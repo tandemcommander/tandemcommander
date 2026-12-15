@@ -220,8 +220,9 @@ static const ush cpdist8[] =
         { \
             b |= ((ulg)NextByte((decomp))) << k; \
             k += 8; \
-            if ((decomp)->Input->Error && (decomp)->Input->Error != IDS_EOF) \
-            { \
+            if ((decomp)->Input->Error && \
+                ((decomp)->Input->Error != IDS_EOF || (decomp)->Input->BytesLeft == 0)) \
+            { /* an input error, or the data ended and the look-ahead used up the zeros (490) */ \
                 TRACE_E("NEEDBITS input error"); \
                 return 4; \
             } \

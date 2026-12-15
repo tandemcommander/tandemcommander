@@ -252,6 +252,16 @@ const ush mask_bits[] = {
    block.  See the huft_build() routine.
  */
 
+// zeros handed out after the end of the input; const: the decoders only read their input (feature 490)
+static const uch InputEndPad[INPUT_END_PAD] = {0};
+
+void InputAtEnd(CDecompressionObject* decompress, int error)
+{
+    decompress->Input->Error = error;
+    decompress->Input->NextByte = const_cast<uch*>(InputEndPad);
+    decompress->Input->BytesLeft = INPUT_END_PAD;
+}
+
 //this function should replace NEXTBYTE macro
 #ifdef _DEBUG
 uch NextByte(CDecompressionObject* decompress)

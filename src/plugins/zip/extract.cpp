@@ -493,19 +493,23 @@ void Refill(CDecompressionObject* decompress)
 {
     CALL_STACK_MESSAGE1("Refill()");
 
+    // every path that hands out no data ends in InputAtEnd: the decoders read on after Refill without
+    // looking at the error, so NextByte must point at something readable (feature 490)
     if (CZIPUNPACK(decompress)->BytesLeft == 0)
     {
         TRACE_E("Pozadavek na doplneni vstupniho bufferu za hranici zkomprimovanych dat");
-        decompress->Input->Error = IDS_EOF;
+        InputAtEnd(decompress, IDS_EOF);
         return;
     }
 
     int s = (int)min(CZIPUNPACK(decompress)->InBufSize, CZIPUNPACK(decompress)->BytesLeft);
-    decompress->Input->Error =
-        CZIPUNPACK(decompress)->SafeRead(CZIPUNPACK(decompress)->InputBuffer, s, NULL);
-
-    if (decompress->Input->Error)
+    int err = CZIPUNPACK(decompress)->SafeRead(CZIPUNPACK(decompress)->InputBuffer, s, NULL);
+    if (err)
+    {
+        InputAtEnd(decompress, err);
         return;
+    }
+    decompress->Input->Error = 0; // as before 490 (Error = the result of SafeRead)
 
     CZIPUNPACK(decompress)->BytesLeft -= s;
 
@@ -522,17 +526,19 @@ void Refill(CDecompressionObject* decompress)
                 int mode = CZIPUNPACK(decompress)->AESContext.mode;
                 DWORD macLen = SAL_AES_MAC_LENGTH(mode);
 
-                decompress->Input->Error =
-                    CZIPUNPACK(decompress)->SafeRead(macFile, macLen, NULL);
-                if (decompress->Input->Error)
+                err = CZIPUNPACK(decompress)->SafeRead(macFile, macLen, NULL);
+                if (err)
+                {
+                    InputAtEnd(decompress, err);
                     return;
+                }
 
                 SalamanderCrypt->AESEnd(&CZIPUNPACK(decompress)->AESContext, mac, &macLen);
                 CZIPUNPACK(decompress)->AESContextValid = FALSE;
 
                 if (memcmp(mac, macFile, macLen) != 0)
                 {
-                    decompress->Input->Error = IDS_MACERROR;
+                    InputAtEnd(decompress, IDS_MACERROR);
                     return;
                 }
             }
@@ -1298,7 +1304,7 @@ static void VerifyRefill(CDecompressionObject* decompress)
     unsigned got = VerifyRead(v);
     if (got == 0)
     {
-        decompress->Input->Error = IDS_EOF;
+        InputAtEnd(decompress, IDS_EOF); // Inflate reads one byte before it looks at the error (490)
         return;
     }
     decompress->Input->NextByte = (__UINT8*)v->Unpack->InputBuffer;
