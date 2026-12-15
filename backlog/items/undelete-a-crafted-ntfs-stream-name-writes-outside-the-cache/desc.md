@@ -7,11 +7,11 @@ area: other-plugins
 source: review:477
 who: agent
 created: 2026-12-14
-updated: 2026-12-14
+updated: 2026-12-15
 verified: -
 effort: S
 feature: -
-related: [undelete-trusts-on-disk-ntfs-fat-and-exfat-structures]
+related: []
 depends-on: []
 reason: -
 ---
@@ -56,3 +56,4 @@ path only. Distinct from the related item, which is about bounds checks of the o
 
 - 2026-12-14 — created (source review:477)
 - 2026-12-14 — moved to Next
+- 2026-12-15 — related item undelete-trusts-on-disk-ntfs-fat-and-exfat-structures done in feature 489
