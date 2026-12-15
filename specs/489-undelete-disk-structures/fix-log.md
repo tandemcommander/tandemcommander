@@ -40,7 +40,7 @@ right content (CONTENT PASS 4). The crafted images:
 | fat32-base | listed with an "Error reading directory clusters." box (the fixture was cut short - T002) |
 | exfat-root-cycle (root directory chain loops) | HANG |
 | exfat-items-mix (more entries in the second pass than the first) | FATAL |
-| exfat-big-cluster (cluster exponent too large) | HANG |
+| exfat-big-cluster (512 KB clusters, larger than the 256 KB buffers) | HANG |
 | exfat-root-far (root cluster past the heap) | access violation at 0, crash report |
 | exfat-spc-exp | listed; *Copy* opened no window |
 | exfat-dir-self, -dir-empty, -fat-short | listed and restored (no visible failure) |
@@ -97,8 +97,8 @@ it), never more clusters than the volume holds. No new UI string, no `.slt` refr
 - Cluster sizes over 256 KB (exFAT allows 32 MB): the copy / test buffers of `fs2.cpp`, the FAT
   vacant-cluster scan and the NTFS / exFAT bitmap loaders read a whole cluster into a 256 KB
   buffer or advanced zero clusters per step (overflow or endless loop) - the buffers now hold at
-  least one cluster. Covered by the probe image exfat-big-cluster (now refused by the geometry
-  rule) and the bitmap-size rule tests.
+  least one cluster. Covered by the probe image exfat-big-cluster (512 KB clusters: before a
+  hang, now listed and restored) and the bitmap-size rule tests.
 - exFAT sector arithmetic in `LoadClusterChain` overflowed 32 bits on volumes over 2 TB - now
   64-bit.
 - `LoadDirectoryTree` freed an array with `delete` instead of `delete[]`.
@@ -131,8 +131,10 @@ it), never more clusters than the volume holds. No new UI string, no `.slt` refr
     leaked the first record, see *Findings*), NOT DRIVEN 2;
   - run 2 (leak fixed): PASS 93, FAIL 0, NOT DRIVEN 2;
   - run 3 (also the FAT low-memory fix): PASS 93, FAIL 0, NOT DRIVEN 2;
-  - run 4 (after review 1's fix, 33 images with `exfat-last-slot`): PASS 97, FAIL 0, NOT DRIVEN 2 -
-    the log kept; saltests then `659286 checks, 0 failed`.
+  - run 4 (after review 1's fix, 33 images with `exfat-last-slot`): PASS 97, FAIL 0, NOT DRIVEN 2;
+    saltests then `659286 checks, 0 failed`;
+  - run 5 (after review 2's fixes, 35 images with `fat12-dir-self` and `fat12-deldir-self`): PASS 103,
+    FAIL 0, NOT DRIVEN 2 - the log kept; saltests `659311 checks, 0 failed`.
   Every crafted image now opens without a crash, hang or process death: a bad boot sector or
   record 0 is refused with the existing message, a bad record is skipped, the rest lists; every
   END row exits 0 with no crash report and no stray window. CONTENT PASS for ntfs-base,
@@ -168,3 +170,41 @@ the LZNT1 and run-list equivalence on valid data) - no regression. No maintainer
   whole, so a partly damaged deleted record main listed no longer appears.
 - **NOTE N3 (accepted):** the FAT directory cap uses `SalExFatDirClusterLimit` - the rule is the same
   (256 MB of clusters, at most the volume's); only the name says exFAT.
+
+### Review 2 (refute-first agent, about 15 minutes)
+
+Re-ran saltests (659,286 / 0) and the probe (PASS 97, FAIL 0, NOT DRIVEN 2); confirmed the M1 fix
+(the rule steps like the old first pass on valid directories; a negative control over a guard page
+without the clamp faults); enumerated NTFS, FAT, exFAT, restore and bitmap callers - no other
+regression.
+
+- **MUST M2 (fixed):** `SalLznt1DecompressUnit` refused a unit whose compressed data ends one byte
+  before the end of its last cluster (`srcLen - s < 2` -> -1), so `stream.h` wrote the raw LZNT1 bytes
+  into the restored file (main decoded it: the reader's zeroed tail made that byte a 0 header) - about
+  one unit in 4096 with 4 KB clusters. Fix: a single 0 byte left at the end ends the unit (the rest
+  zeroed), and the unit ends when the output is full (what follows is slack; main read it as another
+  chunk and failed). Tests: an all-literal chunk of 4093 bytes + the 0 byte (3,638 bytes out, the rest
+  zero), a nonzero byte there = damaged, a full 16-chunk unit followed by slack bytes. Negative
+  control: the old loop head fails 3 of them (run on this tree, reverted).
+- **SHOULD S1 (fixed):** a small crafted exFAT image could make the tree loader allocate 256 MB for
+  each of 200 nested directories (51 GB, not driven: reasoned from the code - a "before" run would
+  load the maintainer's machine). Fix: (1) `CVolume::ImageBytes` (an image's real size) and
+  `SalReadableClusters`: a directory is not read past the image's end, where nothing can be read;
+  (2) each directory keeps only its scanned entries while its subdirectories load, and the path may
+  hold at most 1 GB (`SALEXFAT_MAX_DIR_BYTES_HELD`, `SalExFatDirClusterBudget`) - a directory that
+  would not fit is listed empty. Tests of both rules (the review's 200-level case: four 256 MB
+  directories at most). Limits: a FAT-chain directory stops at its first cluster past a truncated
+  image's end (a chain coming back into the image after it is not followed).
+- **NOTE N4 (fixed):** the fix-log called `exfat-big-cluster` refused - it is the 512 KB-cluster image
+  that hung before and lists now.
+- **NOTE N5 (fixed, severity 1):** `OpenFAT` multiplied `FATLength` by the entries per sector in 32
+  bits; now 64-bit, so its "more than 2^32 entries" check can fire.
+- **Found while fixing S1 (fixed, same class as exFAT `dir-self`):** the FAT loader had no guard
+  against a directory entry pointing to its own or an ancestor's cluster - every read of the cluster
+  scheduled it again (phase 1, existing directories) and a deleted directory holding a deleted entry
+  pointing to itself did the same in phase 2. New probe images `fat12-dir-self` and
+  `fat12-deldir-self`: on the review-1 build both HANG (`probe/result_fat_dirself_before.txt`, OPEN
+  and END FAIL). Fix: a `CSalVisitCounter` in `CFATSnapshot`; a directory scheduled more than
+  `SALEXFAT_MAX_DIR_VISITS` (8) times is listed empty (the FAT32 root counts as visited). Limit: a
+  ninth deleted entry pointing to the same freed directory is listed empty (the eight before show the
+  same contents).

@@ -140,6 +140,7 @@ public:
     DWORD SectorsPerCluster;
     DWORD BytesPerCluster;
     BOOL IsImage; // TRUE when working on disk image, FALSE for physical disks
+    QWORD ImageBytes; // feature 489: the image file's size (0 for a volume or when it is not known)
 
     // valid for FAT volumes
     DWORD FAT_FirstRootDirSecNum;
@@ -181,6 +182,7 @@ CVolume<CHAR>::CVolume()
     SectorsPerCluster = 0;
     BytesPerCluster = 0;
     IsImage = FALSE;
+    ImageBytes = 0;
     // FAT
     FAT_FirstRootDirSecNum = 0;
     FAT_RootDirSectors = 0;
@@ -282,6 +284,10 @@ BOOL CVolume<CHAR>::Open(const CHAR* rootPath)
 
     if (HVolume == INVALID_HANDLE_VALUE)
         return String<CHAR>::SysError(IDS_UNDELETE, IDS_ERROROPENINGVOLUME);
+    ImageBytes = 0;
+    LARGE_INTEGER imageSize;
+    if (IsImage && GetFileSizeEx(HVolume, &imageSize) && imageSize.QuadPart > 0)
+        ImageBytes = (QWORD)imageSize.QuadPart; // feature 489: what the image really holds
 
     // read boot sector
     if (!ReadSectors(&Boot, 0, 1))

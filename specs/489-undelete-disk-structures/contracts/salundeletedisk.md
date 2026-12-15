@@ -1,4 +1,4 @@
-# Contract - `src/common/salundeletedisk.h` (feature 489)
+﻿# Contract - `src/common/salundeletedisk.h` (feature 489)
 
 Header-only, no globals, `<windows.h>`, `<string.h>` and `<stdlib.h>` only. Consumers: the Undelete plug-in's
 library headers and saltests. Not part of the plug-in ABI.
@@ -21,5 +21,7 @@ library headers and saltests. Not part of the plug-in ABI.
 | `SalExFatDirClusterLimit(bpc, count)` | min(max(256 MB / bpc, 1), count) |
 | `SalExFatContiguousFits(first, size, bpc, count, max, &n)` | first in [2, count + 2), n = ceil(size / bpc) in 1..max, first - 2 + n <= count |
 | `SalExFatScanDirectory(buf, bytes, isRoot, &sets)` | the exFAT loader's first pass: counts file entry sets (0x05 / 0x85, skipping their secondaries); ends at type 0, after an unknown type or after a root-only type outside the root; returns where the second pass stops, never past bytes (review of 489) |
+| `SALEXFAT_MAX_DIR_BYTES_HELD`, `SalExFatDirClusterBudget(bpc, count, held)` | 1 GB of directory bytes held at once along the descended path; the budget = min(directory limit, (1 GB - held) / bpc), 0 when nothing is left (review 2 of 489) |
+| `SalReadableClusters(imageBytes, bps, firstDataSector, spc, count)` | the clusters an image of imageBytes holds at least in part (partial sector and cluster count), at most count; count when imageBytes is 0 (a volume) (review 2 of 489) |
 | `SALEXFAT_MAX_DIR_DEPTH` / `SALEXFAT_MAX_DIR_VISITS` | 200 directory levels; a directory's first cluster is listed at most 8 times (a directory tree made into a lattice of shared clusters is otherwise exponential) |
 | `CSalVisitCounter::Visit(key)` | the number of visits of key including this one, saturating at 255; -1 for key 0 or when memory runs out (the caller then stops descending); `Clear()` forgets all |
