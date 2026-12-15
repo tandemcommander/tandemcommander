@@ -1,6 +1,6 @@
-topindex494_probe (feature 494) after
+topindex494_probe (feature 494) after-review1
 Program : D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe
-Date    : 2026-12-15 11:20; registry key existed True; user part of A 239, A\B 370, A\B\C 501, A\B\C\D 503 characters
+Date    : 2026-12-15 11:40; registry key existed True; user part of A 239, A\B 370, A\B\C 501, A\B\C\D 503 characters
 
 SHORT      RUN    PASS        control: every pushed path is short; done: down 1 (0 msg), down 2 (0 msg), up 1 (0 msg), up 2 (0 msg); location reg:\HKEY_CURRENT_USER\Software\TcProbe494\s (44 bytes); expected reg:\HKEY_CURRENT_USER\Software\TcProbe494\s (44 bytes)
 SHORT      END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0

@@ -111,8 +111,9 @@ In the Find window the user chooses *Focus* on a found key or value.
 - **SC-001**: Probe row DEEP: before the fix FAIL (fatal "Buffer is too small" at the second Enter);
   after the fix PASS for walking down and up and for a clean exit.
 - **SC-002**: Probe row SHORT passes before and after (no regression).
-- **SC-003**: `saltests` checks of the memory pass, and a negative control (the old 260-character
-  memory size) fails them.
+- **SC-003**: `saltests` checks of the memory pass, and a negative control (the memory without its
+  length check) fails them; the Registry Editor's build fails when its memory is smaller than the
+  longest key path the panel can show.
 
 ## Assumptions
 

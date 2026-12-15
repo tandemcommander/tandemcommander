@@ -31,7 +31,8 @@ Backlog item `registry-editor-overflows-its-top-index-cache-below-deep-key` (sev
 - Find routes (Grep `GetCurrentPathW(path + len`): `fs3.cpp` CMD_SEARCH, `fs5.cpp` OpenFindDialog,
   `menu.cpp` MID_FIND pass `MAX_FULL_KEYNAME` at `path + 4`; also `menu.cpp` MID_EXPORT (not in the
   item). `fs3.cpp` CMD_EXPORT already passes `MAX_FULL_KEYNAME - len`. Not reachable as an overflow
-  (user part <= 511 characters, write ends at index 516 of 545).
+  (a typed path can hold a key of up to 511 characters plus the root name, `fs2.cpp` around 385: the
+  user part is at most about 534 characters, the write ends near index 538 of 545 - review 1 NOTE).
 - `finddlg2.cpp` CMD_FINDFOCUS: `RegOpenKeyExW` handle never closed (one handle leaked per *Focus*).
 
 ## Out of scope - the three "too long path name" boxes
@@ -81,6 +82,43 @@ interface (maintainer-owned) - Inbox item (stop-rules rule 11), see *New Inbox i
   precomp.h) - left as they are.
 - Top-index values themselves are not observable from a probe (the panel's top index cannot be read
   from outside); the pop order is proven by saltests.
+
+## Findings fixed on the way (severity 5 or less, stop-rules rule 11)
+
+- `menu.cpp` MID_EXPORT passed the whole `MAX_FULL_KEYNAME` at `path + len` (not named by the item;
+  severity 2, not reachable as an overflow - see *Measurement before*). Before: `GetCurrentPathW(path + len,
+  MAX_FULL_KEYNAME)`; after: `MAX_FULL_KEYNAME - len`, like CMD_EXPORT. Proven by reading (the menu
+  Export still proposes the current key - same code path as before for every reachable length).
+- The item's own on-the-way parts (the three find routes, CMD_FINDFOCUS's key handle) are fixed as
+  *Expected* says; proven by reading (a leaked `HKEY` and an oversize count are not observable in a
+  probe).
+
+## Review
+
+### Review 1 (independent agent, refute-first)
+
+No MUST. Re-ran the probe on the branch (4 / 0) and a negative control with the old `regedt.spl`
+built from HEAD~1 in a worktree (DEEP fails at down 2 with "Buffer is too small", as before).
+- SHOULD 1: nothing tied the plug-in's real capacity to the tests - a typedef with `MAX_PATH` still
+  passed the probe (deep levels refused instead of kept) and saltests. Fixed: the template exposes
+  `PathCapacity`; `regedt.h` has `static_assert(CTopIndexMem::PathCapacity >= MAX_FULL_KEYNAME)`.
+  Negative control: the typedef changed to `MAX_PATH` -> `error C2338: static_assert failed:
+  'CTopIndexMem must hold every key path the panel can show'`, BUILD FAILED; restored. Test case 4's
+  comment no longer calls itself a negative control (the bounds' negative control is the build with
+  the length check removed, 0xC0000409).
+- SHOULD 2: the Inbox item for the boxes should name the plug-in-only option (a silent FALSE from
+  `GetCurrentPath`) and why it was not taken. Done in the item's *Notes* (it reverses 380's choice
+  and silently drops the path from the directory line - a maintainer's trade-off).
+- NOTEs: *Findings fixed on the way* section added (above); the find-route bound corrected (about
+  534 characters, index 538 of 545 - still inside); the `CALL_STACK_MESSAGE` lines of `Push` /
+  `FindAndPop` are gone with the move to a `src/common` header (the shared headers do not use the
+  plug-in's call-stack macros) - accepted; the locale-aware comparison is kept on purpose (spec
+  *Clarifications*); CHANGELOG and the 443 checklist line are done at closing; the restored scroll
+  position is proven by saltests only (recorded).
+- After the fixes: `.\build.cmd` BUILD SUCCEEDED, saltests `659414 checks, 0 failed`, probe
+  `result_after.txt` (label after-review1) PASS 4 / FAIL 0, registry restored identical. The
+  remaining findings were SHOULD / NOTE of severity 1-3 and are fixed; no further review round
+  (no MUST).
 
 ## Translations
 

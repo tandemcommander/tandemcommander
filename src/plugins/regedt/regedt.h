@@ -258,6 +258,9 @@ public:
 #define TOP_INDEX_MEM_SIZE 50 // number of remembered top indexes (levels), at least 1
 
 typedef CSalTopIndexMemW<MAX_FULL_KEYNAME, TOP_INDEX_MEM_SIZE> CTopIndexMem;
+// the panel shows a key path of up to MAX_KEYNAME - 1 characters (SetNewPath) and ExecuteOnFS pushes it
+// from a MAX_FULL_KEYNAME buffer: a smaller cache would refuse to remember the deep levels
+static_assert(CTopIndexMem::PathCapacity >= MAX_FULL_KEYNAME, "CTopIndexMem must hold every key path the panel can show");
 
 // ****************************************************************************
 
