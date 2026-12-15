@@ -32,7 +32,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 | Encoding: UTF-8 / WTF-8 contracts, names, dialogs, titles | 052, 058, 066, 068, 069, 075, 092, 093, 100, 101, 121, 248, 256, 261, 264, 283, 289, 300, 379, 381, 397, 398, 445, 446, 453, 464, 465 |
 | Long paths, buffers | 088, 095, 097, 098, 121, 251, 259, 270, 274, 276, 280, 286, 291, 293, 295, 298, 299, 301, 304, 305, 311, 315, 380, 386, 389, 392, 468, 469 |
 | Data-loss guards (same file, links, safe replace, pack over source) | 098, 099, 103, 105, 106, 107, 119, 249, 253, 263, 268, 272, 281, 292, 294, 296, 297, 343, 390, 391, 406, 433 |
-| Archives in the core, disk cache, external archivers | 084, 095, 096, 097, 108, 109, 112, 144, 252, 260, 273, 275, 306, 308, 309, 310, 316, 317, 318, 319, 321, 325, 326, 327, 328, 329, 330, 331, 332, 333, 334, 335, 336, 337, 338, 339, 340, 349, 350, 351, 352, 353, 354, 355, 356, 357, 358, 359, 360, 361, 362, 363, 364, 365, 366, 367, 368, 369, 370, 377, 378, 382, 383, 393, 394, 395, 396, 400, 401, 402, 403, 471, 475, 478, 479, 484, 488 |
+| Archives in the core, disk cache, external archivers | 084, 095, 096, 097, 108, 109, 112, 144, 252, 260, 273, 275, 306, 308, 309, 310, 316, 317, 318, 319, 321, 325, 326, 327, 328, 329, 330, 331, 332, 333, 334, 335, 336, 337, 338, 339, 340, 349, 350, 351, 352, 353, 354, 355, 356, 357, 358, 359, 360, 361, 362, 363, 364, 365, 366, 367, 368, 369, 370, 377, 378, 382, 383, 393, 394, 395, 396, 400, 401, 402, 403, 471, 475, 478, 479, 484, 488, 492 |
 | ZIP plug-in | 086, 094, 106, 110, 113, 119, 271, 290, 320, 399, 480, 481, 490 |
 | 7zip plug-in (engine 26.03, RAR) | 087, 089, 093, 113 |
 | Plug-in interface 107/108/109/110/111, closing for an update (Restart Manager) | 080, 088, 118, 121, 245, 428, 432, 449 |
@@ -8985,3 +8985,28 @@ a few early ones are out of sequence).
     saltests 659,354 / 0 (`TestUndeleteStreamName491`; rule off: 18 failed, 477's rule: 7 failed). Two
     refute-first reviews: 1 no MUST (S1 to the Inbox, S2 dots names, N1 UTF-8 fixed), 2 NOTEs of severity
     1-3 only (one to the Inbox).
+- 492-uniso-met-again-mark: **a whole Unpack of a crafted or damaged disc image with "Delete archive after
+  unpacking" deleted the image although one of its folders was never extracted** - when two ISO 9660 folder
+  records name one directory with the same block and length (a "hard-linked" folder) or a folder names its
+  own ancestor (a loop), the ISO plug-in lists the second path empty (328's visited set) but did not mark
+  the listing, so the unpack counted as complete. Now the listing walk marks the listing incomplete when it
+  meets a folder again (`SalIsoMetAgainMarks`, `src/common/salisowalk.h`; `CISO9660::ListDirectoryRe`), as
+  the UDF and Xbox walks do since 400 - the unpack fails, the image is kept, no window; the quiet fit walk
+  and the Rock Ridge count walks (`FitCheck`) never mark.
+  - **Traps:** the reader's three walks share `ListDirectoryRe` (fit walk, listing walk, `CountUnder`'s
+    count walks in the listing walk's own visited set) - only `FitCheck` FALSE may mark; on 401's plain
+    ISO 9660 images the fit walk meets the same folder first, so a build where only the quiet walks marked
+    passed every plain row (review 2) - the Joliet row JO-HLINK (no fit walk, no count walks) tells them
+    apart; a saltests case of a folder counted and then left out (review 1) models a state the plug-in
+    never reaches (`CountUnder` applies the listing's own length rule first) - removed.
+  - **Limits:** the whole unpack fails silently (no window says why "Delete archive after unpacking" did
+    nothing) - as UDF / Xbox since 400; an empty folder met again also marks (fail closed); Rock Ridge
+    decide mode with a hard-linked folder is covered by the saltests model only; 401's probe now fails its
+    rows IS-LOOP / IS-HLINK by design - `iso492_probe.ps1` replaces them (note in 401's probe).
+  - **Evidence:** from backlog item `iso-plug-in-an-iso-9660-folder-met-again-is-listed-empty-and`
+    (measure:401). Probe `iso492_probe.ps1` (401's five rows + JO-HLINK by `img492.py`) before 8 / 2 (IS-LOOP,
+    IS-HLINK; JO-HLINK FAIL on main's code) -> 12 / 0; negative control (only quiet walks mark) 11 / 1;
+    regressions 328 20 / 0, 400 48 / 0, 368 24 / 0 (G-BIG not driven: no 4 GiB seed), 403 16 / 0, 326
+    28 / 0, 327 77 / 0; saltests 659,354 -> 659,373 / 0 (`TestIsoWalk492`; rule mutants: always 3 failed,
+    never 7 failed). Two refute-first reviews: 1 no MUST (SHOULD 401 probe note, NOTE count-walk test -
+    fixed), 2 no MUST (SHOULD Joliet row, SHOULD model-only case removed, format - fixed).
