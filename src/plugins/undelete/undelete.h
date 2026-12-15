@@ -255,6 +255,7 @@ protected:
 
     HWND hErrParent;
     BOOL SkipAllLongPaths;
+    BOOL SkipAllBadStreamNames; // feature 491: "Skip all" in the box of a stream whose name cannot be used
     DWORD SilentMask;
     QWORD FileProgress, TotalProgress, FileTotal, GrandTotal;
     CCopyProgressDlg* Progress;
@@ -265,6 +266,7 @@ protected:
     BOOL RootPathFromFull(const char* pluginFullPath, char* rootPath, size_t bufferSize);
     BOOL AppendPath(char* buffer, char* path, char* name, BOOL* ret);
     BOOL CopyFile(FILE_RECORD_I<char>* record, char* filename, char* targetPath, BOOL view, int* incompleteFileAnswer);
+    BOOL SkipBadStreamName(const char* streamName);
     BOOL CopyDir(FILE_RECORD_I<char>* record, char* filename, char* targetPath);
     QWORD GetFileSize(FILE_RECORD_I<char>* record, BOOL* encrypted);
     QWORD GetDirSize(FILE_RECORD_I<char>* record, int plus, BOOL* encrypted);

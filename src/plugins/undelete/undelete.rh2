@@ -64,6 +64,7 @@
 #define IDS_PARTIALRECOVER          103
 #define IDS_PARTIALRECOVER_DONTASK  104
 #define IDS_ERRORRECOVER            105
+#define IDS_BADSTREAMNAME           106 // feature 491
 
 #define IDH_UNDELETE             2000
 #define IDH_RESTOREENCRFILES     2001

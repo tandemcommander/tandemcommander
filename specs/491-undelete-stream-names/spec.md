@@ -79,8 +79,8 @@ box, the stream restored with its data.
   for it after *Skip*; no file is created inside an existing file of the same name; on F3 no viewer
   opens.
 - *Skip all*: later refused streams of the same operation are skipped without a box.
-- *Cancel* on a restore: the operation ends; a base file this restore already wrote for that file is
-  removed as on other failures of that file; files restored before stay.
+- *Cancel* on a restore: the operation ends before anything of that file is written (the streams
+  are decided before the file is created); files restored before stay.
 - An encrypted file: the refused stream is left out of the raw EFS data as well.
 - A legal stream name of the maximum length (255 UTF-16 units) is still accepted.
 

@@ -32906,6 +32906,7 @@ static void TestFolderPickShortcut453()
 #include "sshhostkey487_tests.inc" // feature 487: SFTP accepts in a later round only the host key the user approved
 #include "rpmbounds488_tests.inc" // feature 488: the RPM viewer and the cpio reader stay inside what the file holds
 #include "undel489_tests.inc" // feature 489: Undelete checks every on-disk NTFS, FAT and exFAT value before using it
+#include "undel491_tests.inc" // feature 491: Undelete never writes a stream of a deleted file outside the folder it chose
 
 int main(int argc, char** argv)
 {
@@ -33187,6 +33188,7 @@ int main(int argc, char** argv)
     TestSshHostKey487();
     TestRpmBounds488();
     TestUndeleteDisk489();
+    TestUndeleteStreamName491();
     TestGit455();
     TestGit457();
     TestGit458();

@@ -48,12 +48,16 @@
 //          SalClusterRunEnd        the clusters of a data run a stream uses inside a bitmap
 //          SalClusterChainLength   a FAT chain's distinct clusters: a cycle ends at its
 //                                  first repeated cluster, never more than the volume holds
+//   Names  SalUndeleteStreamNameUsableU8  a named NTFS stream's name can follow "<file>:" in a
+//                                  path and stay a stream of <file> (feature 491)
 //
 //*****************************************************************************
 
 #include <windows.h>
 #include <string.h>
 #include <stdlib.h>
+
+#include "salcachename.h" // SalCacheTmpNameIsOneComponentU8 (feature 477), used by feature 491
 
 // ---------------------------------------------------------------------------- shared
 
@@ -715,4 +719,18 @@ inline bool SalExFatContiguousFits(DWORD firstCluster, unsigned __int64 size, DW
         return false;
     *clusters = n;
     return true;
+}
+
+// ---------------------------------------------------------------------------- names (feature 491)
+
+// Undelete writes a deleted file's named NTFS stream to "<target>:<name>" (F3 into the disk cache, Copy /
+// Move into the chosen folder). The name is read from the volume or image as it is: a crafted record named
+// a stream "\..\..\Startup\x.bat", and Windows normalized "<target>:\..\..\Startup\x.bat" to a file two
+// folders up - the stream was written outside the cache or the target folder; ":$DATA" named the file's own
+// data, dots and spaces are trimmed. A name is usable when it is ONE name by the rule of feature 477
+// (SalCacheTmpNameIsOneComponentU8): not NULL, not empty, no '\', '/' or ':', not only dots and spaces.
+// NTFS itself never stores such a stream name, so a real volume never loses a stream to this rule.
+inline BOOL SalUndeleteStreamNameUsableU8(const char* name)
+{
+    return SalCacheTmpNameIsOneComponentU8(name);
 }

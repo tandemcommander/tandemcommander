@@ -1,7 +1,7 @@
 ﻿[EXPORTINFO]
 PROJECTNAME,"translator\projects\_template\undelete\undelete.atp"
 TEXTVERSION,"1.11 (x64)"
-VERSION,"1,1,1,185"
+VERSION,"1,1,1,199"
 
 [TRANSLATION]
 LANGID,1043
@@ -20,10 +20,10 @@ COMMENT,"Nederlandse versie"
 443,285,1,"Herstellen"
 3000,6,7,430,193,1,"Selecteer de &schijf welke u wilt analyseren"
 1103,14,21,414,139,1,""
-1104,14,166,51,10,1,"Schijf &Image"
+1104,14,166,62,10,1,"Schijf &Image"
 1105,14,178,361,14,1,""
 1402,379,178,50,14,1,"&Bladeren..."
-1101,7,208,188,10,1,"Scannen van &vacante clusters op FAT partitie's"
+1101,7,208,200,10,1,"Scannen van &vacante clusters op FAT partitie's"
 1102,7,220,184,10,1,"Laat b&estaande bestanden en mappen zien"
 1106,7,232,184,10,1,"Laat bestanden met grootte van n&ul zien"
 1107,7,244,184,10,1,"&Laat lege mappen zien"
@@ -175,4 +175,5 @@ COMMENT,"Nederlandse versie"
 103,1,"Het volgende bstand kon niet compleet hersteld worden: %s\n\nWilt u het bestand gedeeltelijk herstellen?"
 104,1,"Kies de volgende keer hetzelfde antwoord"
 105,1,"Fout bij herstellen bestand %s"
+106,1,"De naam van deze stream is ongeldig in Windows, waardoor de stream niet kan worden hersteld."
 

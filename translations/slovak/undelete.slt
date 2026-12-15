@@ -1,7 +1,7 @@
 ﻿[EXPORTINFO]
 PROJECTNAME,"translator\projects\_template\undelete\undelete.atp"
 TEXTVERSION,"1.11 (x64)"
-VERSION,"1,1,1,185"
+VERSION,"1,1,1,199"
 
 [TRANSLATION]
 LANGID,1051
@@ -20,9 +20,9 @@ COMMENT,"Slovenská verzia"
 443,285,1,"Obnovenie súborov a adresárov"
 3000,6,7,430,193,1,"Výber &disku na analýzu"
 1103,14,21,414,139,1,""
-1104,14,166,51,10,1,"&Obraz disku"
+1104,14,166,58,10,1,"&Obraz disku"
 1105,14,178,361,14,1,""
-1402,379,178,54,14,1,"&Prechádzať..."
+1402,379,178,53,14,1,"&Prechádzať..."
 1101,7,208,184,10,1,"&Skenovať prázdne clustery na FAT oddieloch"
 1102,7,220,184,10,1,"&Zobraziť existujúce súbory a adresáre"
 1106,7,232,184,10,1,"Zo&braziť súbory s nulovou veľkosťou"
@@ -175,4 +175,5 @@ COMMENT,"Slovenská verzia"
 103,1,"Nasledovný súbor nie je možné kompletne obnoviť: %s\n\nChcete obnoviť aspoň časť súboru?"
 104,1,"Nabudúce zvoliť rovnakú odpoveď"
 105,1,"Chyba pri obnovovaní súboru %s"
+106,1,"Názov tohto streamu nie je v systéme Windows platný, preto nie je možné stream obnoviť."
 

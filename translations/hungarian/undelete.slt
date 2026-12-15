@@ -1,7 +1,7 @@
 ﻿[EXPORTINFO]
 PROJECTNAME,"translator\projects\_template\undelete\undelete.atp"
 TEXTVERSION,"1.11 (x64)"
-VERSION,"1,1,1,185"
+VERSION,"1,1,1,199"
 
 [TRANSLATION]
 LANGID,1038
@@ -23,7 +23,7 @@ COMMENT,"Magyar változat"
 1104,14,166,51,10,1,"&Lemezkép"
 1105,14,178,361,14,1,""
 1402,379,178,50,14,1,"&Tallóz..."
-1101,7,208,188,10,1,"Szabad klaszterek &vizsgálata a FAT partíciókon"
+1101,7,208,200,10,1,"Szabad klaszterek &vizsgálata a FAT partíciókon"
 1102,7,220,184,10,1,"Lét&ező fájlok és mappák"
 1106,7,232,184,10,1,"&Nulla méretű fájlok"
 1107,7,244,184,10,1,"Ü&res mappák"
@@ -175,4 +175,5 @@ COMMENT,"Magyar változat"
 103,1,"A következő fájlt nem lehet teljesen visszaállítani: %s\n\nSzeretné a fájl töredékét visszaállítani?"
 104,1,"Választás megjegyzése"
 105,1,"Fájl visszaállítási hiba: %s"
+106,1,"Ennek a fájlfolyamnak a neve Windows rendszeren nem érvényes, ezért a fájlfolyam nem állítható vissza."
 
