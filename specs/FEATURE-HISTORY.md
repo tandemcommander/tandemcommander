@@ -41,7 +41,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 | Privacy and security | 083, 085, 086, 090, 123, 420, 421, 422, 467, 473 |
 | FTP / SFTP | 051, 056, 085, 090, 094, 099, 116, 121, 258, 269, 277, 279, 288, 303, 323, 341, 345, 347, 348, 384, 385, 410, 476, 477, 487 |
 | PictView | 105, 111, 120, 267, 427, 440, 485 |
-| Undelete | 114, 115, 148, 324, 489 |
+| Undelete | 114, 115, 148, 324, 489, 491 |
 | File Comparator, Renamer, Database Viewer, Checksum, Disk Map, RegEdit | 102, 104, 117, 118, 121, 143, 147, 254, 257, 266, 278, 287, 387, 388, 427, 474, 482, 486 |
 | Crash reporting, antivirus findings | 077, 079 |
 | Cloud status icons | 058, 059 |
@@ -8957,3 +8957,31 @@ a few early ones are out of sequence).
     (zero block without the Explode check: 96 cases decode 62 MB of zeros); probe `zip490_probe.ps1`
     PASS 4 / FAIL 6 (3 crashes) -> 12 / 0 (BADTREE row added by review 1). Two refute-first reviews: no MUST,
     no SHOULD (notes on the contract wording, the tree refusal fixed).
+- 491-undelete-stream-names: **viewing (F3) or restoring a deleted file from a crafted disk image could write
+  one of its NTFS streams anywhere above the chosen folder** - Undelete writes each named stream to
+  `<target>:<name>` with the name read from the image as it is: a stream named `\..\..\x` was written two
+  folders up from the disk-cache copy on F3 (into `%TEMP%`) and from the restore target on Copy / Move, `/`
+  did the same, `:$DATA` named the file's own data (a false "overwrite?" question, the file's other streams
+  lost). Now every named stream is decided before anything of the file is written (`CopyFile`): a name that
+  is empty or holds `\`, `/` or `:` (`SalUndeleteStreamNameUsableU8`, header-only `salundeletedisk.h`)
+  gets the core's Skip / Skip all / Cancel box ("The name of this stream is not valid on Windows, so the
+  stream cannot be recovered.", new string, 8 languages) - Skip keeps the file's own data and its other
+  streams, Cancel writes nothing of the file, a record left with no stream writes nothing and F3 opens no
+  viewer; the encrypted-file (EFS raw) route leaves the same names out.
+  - **On the way:** the module's Skip / Skip all / Cancel boxes loaded their text through the code page
+    into a UTF-8 box (letters outside the system code page lost) - now UTF-8 (`LoadStrU8`, also the old
+    "Target path is too long").
+  - **Traps:** a name only of dots and spaces is NOT trimmed - every write opens the extended-length form
+    (`SalPathToWExtAlloc` collapses only whole `.` / `..` components), so `<file>:.. ` stays a stream and
+    NTFS stores such names; the first rule copied feature 477's one-name check and refused them, losing
+    real streams (review 1).
+  - **Limits:** a crafted deleted file or folder *name* still restores outside the target (F3 is refused
+    by 477) - Inbox `undelete-a-crafted-deleted-file-or-folder-name-restores`; the file's own progress bar
+    stops short of 100% after a skip - Inbox `undelete-the-file-progress-stops-short-of-100-when-a-stream`;
+    EFS and raw volumes not driven (an EFS certificate, admin rights; the same `CopyFile` route).
+  - **Evidence:** from backlog item `undelete-a-crafted-ntfs-stream-name-writes-outside-the-cache`
+    (review:477). Probe `undel491_probe.ps1` (NTFS images by `make_images491.py` on 489's writer) before
+    19 / 13 FAIL -> 54 / 0 (cases bs, fs, colon, dots, ok, skipall, cancel, only); 489's probe 130 / 0;
+    saltests 659,354 / 0 (`TestUndeleteStreamName491`; rule off: 18 failed, 477's rule: 7 failed). Two
+    refute-first reviews: 1 no MUST (S1 to the Inbox, S2 dots names, N1 UTF-8 fixed), 2 NOTEs of severity
+    1-3 only (one to the Inbox).

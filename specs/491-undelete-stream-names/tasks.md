@@ -33,7 +33,7 @@
 
 - [X] T010 Two-stage `.slt` refresh of the module `undelete` (stop-rules §2.13), pins if needed, `slt --verify`, `build.cmd full`
 - [X] T011 Encoding guard, build, saltests, probe `result_after.txt`; record in `fix-log.md`
-- [ ] T012 Independent review; FEATURE-HISTORY, CHANGELOG, closing report
+- [X] T012 Independent review; FEATURE-HISTORY, CHANGELOG, closing report
 
 ## Dependencies
 

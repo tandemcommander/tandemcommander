@@ -42,9 +42,9 @@ F5 = `CopyOrMoveFromFS` -> `CopyFileList` / `CopyDir` -> `CopyFile(view=FALSE)`.
 
 ## Implementation
 
-- `src/common/salundeletedisk.h`: `SalUndeleteStreamNameUsableU8(name)` = feature 477's
-  `SalCacheTmpNameIsOneComponentU8` (refused: NULL, empty, `\`, `/`, `:`, only dots and spaces); includes
-  `salcachename.h` (header-only, already used by plug-ins through `salmaskname.h`).
+- `src/common/salundeletedisk.h`: `SalUndeleteStreamNameUsableU8(name)` - refused: NULL, empty, `\`, `/`,
+  `:`. (First implemented as feature 477's `SalCacheTmpNameIsOneComponentU8`, which also refused names
+  only of dots and spaces; changed by review 1 S2, see *Review*.)
 - `src/plugins/undelete/fs2.cpp` `CopyFile`: every named stream is decided while the streams are
   collected, before anything of the file is written. Refused -> `SkipBadStreamName` (new member):
   `DialogError(hErrParent, BUTTONS_SKIPCANCEL, "<source>:<stream>", IDS_BADSTREAMNAME)` unless
@@ -132,3 +132,22 @@ F5 = `CopyOrMoveFromFS` -> `CopyFileList` / `CopyDir` -> `CopyFile(view=FALSE)`.
 
 After the fixes: `.\build.cmd full` BUILD SUCCEEDED; saltests `659354 checks, 0 failed`; probe
 `probe/result_after.txt` PASS 54, FAIL 0, NOT DRIVEN 2 (dots: no box, `.. ` kept); encoding guard below.
+
+### Review 2 (refute-first agent, at c1d5bbea): no MUST, no SHOULD
+
+Re-ran saltests (`659354 checks, 0 failed`) and the probe (PASS 54, FAIL 0, NOT DRIVEN 2; registry
+identical). Accepting dots-and-spaces names confirmed safe on every route: `\\?\<file>:<name>` created
+streams `..`, `.. `, ` `, `...`, `. .`, `.`, `$DATA`, `$I30`, `x.`, `x ` by those exact names with the file's
+own data untouched; every `SafeFileCreate` call goes through `SalPathToWExtAlloc` (no non-`\\?\`
+fallback), whose canonicaliser removes only whole `.` / `..` components (the last component always holds
+the `:`); EFS writes the name into the raw backup data, never as a Win32 path; the _DEBUG command opens
+through `SplU8ToWExtAlloc`.
+
+- **N1** the *Implementation* bullet of this fix-log still described the rule before review 1 - corrected
+  (record text).
+- **N2** the probe's synopsis still said dots-and-spaces names are skipped - corrected (record text).
+- **N3** (severity 1) the current file's progress bar stops short of 100% when a stream is skipped
+  (`FileTotal` still counts it) - by the maintainer's rule for a round of severity 1-3 only, not fixed:
+  Inbox `undelete-the-file-progress-stops-short-of-100-when-a-stream` (source review:491).
+
+Review rounds end here (only severity 1-3 left).
