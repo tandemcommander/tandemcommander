@@ -1,0 +1,2 @@
+c493_super: scan_ms=869.2 findings=0 items=24 run_check_us=3064.5 equal=200/200 batch_check_us=3553.3 equal=200/200; git status 164,2 ms, a small git run 28,6 ms
+c493_big: scan_ms=126.3 findings=0 items=4 run_check_us=514.5 equal=200/200 batch_check_us=534.4 equal=200/200; git status 70,7 ms, a small git run 28,9 ms

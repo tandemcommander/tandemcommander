@@ -1324,6 +1324,73 @@ inline std::vector<std::string> SalGitNeutralizeArgs(const std::vector<CSalGitTr
     }
     return r;
 }
+
+// feature 493: the trust decision of an open Git Client tab follows its configuration. Every
+// command of a tab first compares a stamp of what the tab's last trust scan read; on a change the
+// scan runs again and this state is updated by SalGitTrustRescanned. A tab is never made trusted by
+// a scan - only by the user's Trust (SalGitTrustAccept) of the findings it showed.
+struct CSalGitTrustState
+{
+    bool Untrusted = false;                    // Open Safely: hooks, fsmonitor, ext off, the keys below off
+    uint32_t TrustValue = 0;                   // the value the tab is trusted under (the stored one, or the shown set's)
+    std::vector<CSalGitTrustFinding> Findings; // the last scan's findings (what Trust lists)
+    std::vector<std::string> Neutralize;       // untrusted: "-c" values switched off (only grows until Trust)
+    bool Rescan = false;                       // the findings hold an include: a full scan at every batch start
+};
+
+inline bool SalGitTrustSameFindings(const std::vector<CSalGitTrustFinding>& a, const std::vector<CSalGitTrustFinding>& b)
+{
+    if (a.size() != b.size())
+        return false;
+    for (size_t i = 0; i < a.size(); i++)
+        if (a[i].Key != b[i].Key || a[i].Value != b[i].Value || a[i].Where != b[i].Where)
+            return false;
+    return true;
+}
+
+// the state after a scan found 'now'; TRUE when what the window shows changed (the band, Trust's
+// list): a trusted tab stays trusted only with no finding or exactly the trusted set (by its value,
+// the rule of the opening); otherwise it drops to Open Safely. An untrusted tab switches off what is
+// found now in addition to what it switched off before.
+inline bool SalGitTrustRescanned(CSalGitTrustState& s, const std::vector<CSalGitTrustFinding>& now)
+{
+    s.Rescan = SalGitFindingsInclude(now);
+    if (!s.Untrusted)
+    {
+        s.Findings = now;
+        if (now.empty() || SalGitTrustHash(now) == s.TrustValue)
+            return false;
+        s.Untrusted = true;
+        s.Neutralize.clear();
+        for (const std::string& v : SalGitNeutralizeArgs(now))
+            s.Neutralize.push_back(v);
+        return true;
+    }
+    bool changed = !SalGitTrustSameFindings(s.Findings, now);
+    s.Findings = now;
+    for (const std::string& v : SalGitNeutralizeArgs(now))
+        if (std::find(s.Neutralize.begin(), s.Neutralize.end(), v) == s.Neutralize.end())
+        {
+            s.Neutralize.push_back(v);
+            changed = true;
+        }
+    return changed;
+}
+
+// the user pressed Trust on a question that listed the set whose value is 'shown': that value is
+// what the tab (and the stored setting) is trusted under; the tab runs trusted only when the
+// current findings are still that set - a set changed while the question was open stays off
+inline bool SalGitTrustAccept(CSalGitTrustState& s, uint32_t shown)
+{
+    s.TrustValue = shown;
+    if (!s.Untrusted)
+        return true;
+    if (SalGitTrustHash(s.Findings) != shown)
+        return false;
+    s.Untrusted = false;
+    s.Neutralize.clear();
+    return true;
+}
 //*****************************************************************************
 //
 // feature 455 (the Git Client audit): pure decisions of the fixes

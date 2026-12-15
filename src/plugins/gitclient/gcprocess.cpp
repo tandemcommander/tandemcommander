@@ -5,6 +5,7 @@
 
 #include "precomp.h"
 #include "gcprocess.h"
+#include "gcgit.h" // 493: GcTrustCheckRun
 #include "gccred.h"
 #include "../../common/salgitparse.h"
 #include "../../common/salgitrules.h"
@@ -705,6 +706,15 @@ static CGcResult GcRunMergeTool(const CGcRun& run)
 // over it) come from one "git config" call (R8-5: a clone's with includes, any includeIf a choice)
 CGcResult GcRun(const CGcRun& runIn)
 {
+    if (runIn.Trust)
+    {
+        // 493: a run of a tab - the tab's configuration checked first (a scan on a change), its current
+        // trust decision applied
+        CGcRun checked = runIn;
+        GcTrustCheckRun(checked);
+        checked.Trust.reset();
+        return GcRun(checked);
+    }
     bool tool = GcIsMergeTool(runIn); // (R5-6: no session, ssh in batch mode)
     if (!tool && !GcCredWants(runIn))
         return GcRunRaw(runIn); // (a read, a program that is not Git)

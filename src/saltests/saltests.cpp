@@ -33055,6 +33055,7 @@ static void TestFolderPickShortcut453()
 #include "zipname481_tests.inc" // feature 481: a ZIP member name never leads outside the target folder
 #include "dbf482_tests.inc" // feature 482: the DB Viewer refuses a DBF whose fields do not fit its record
 #include "git483_tests.inc" // feature 483: the Git Client's trust scan sees a hook named in any letter case
+#include "git493_tests.inc" // feature 493: the Git Client's trust decision follows a configuration changed in an open tab
 #include "isz484_tests.inc" // feature 484: the ISO plug-in's ISZ reader refuses a crafted header
 #include "regexport486_tests.inc" // feature 486: the Registry Editor's Export never loses the file it replaces
 #include "sshhostkey487_tests.inc" // feature 487: SFTP accepts in a later round only the host key the user approved
@@ -33338,6 +33339,7 @@ int main(int argc, char** argv)
     TestZipNames481();
     TestDbfLayout482();
     TestGitHookCase483();
+    TestGitTrustState493();
     TestIszGeometry484();
     TestRegExport486();
     TestSshHostKey487();

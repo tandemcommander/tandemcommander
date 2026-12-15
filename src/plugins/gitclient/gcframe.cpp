@@ -1080,7 +1080,7 @@ void CGcFrame::OpenPath(const std::wstring& request, bool interactive, unsigned 
                 CGcRepoCtx ctx;
                 ctx.Top = res->Paths.TopLevel;
                 ctx.Log = &log;
-                res->Findings = GcTrustScan(ctx, res->Paths);
+                res->Findings = GcTrustScan(ctx, res->Paths, &res->Watch);
             }
         },
         [this, res, interactive, restore, pageSerial]()
@@ -1169,7 +1169,7 @@ void CGcFrame::OpenPathDone(std::shared_ptr<CGcOpenPathResult> res, bool interac
             ShowError(IDS_OP_REFRESH, GcFormatStr(IDS_E_DISCOVER, res->Folder.c_str(), res->Message.c_str()));
         return;
     }
-    GcAddRepoTab(this, res->Paths, std::wstring(), res->Findings, !restore, pageSerial);
+    GcAddRepoTab(this, res->Paths, std::wstring(), res->Findings, !restore, pageSerial, &res->Watch);
 }
 
 // ---------------------------------------------------------------------------
@@ -1289,6 +1289,7 @@ void CGcFrame::Refresh(CGcTabRepo* repo, bool history)
                         refsChanged = true;
                         break;
                     }
+            SyncTrust(repo); // 493: the refresh's runs may have found the configuration changed
             repo->State = d->State;
             if (repo == Repo())
                 UpdateCommitHint();
@@ -2776,9 +2777,29 @@ void CGcFrame::UpdateStatusBar()
     SetPropW(HWindow, L"TcGit.Behind", (HANDLE)(INT_PTR)(repo != nullptr ? repo->Behind : 0));
 }
 
+bool CGcFrame::SyncTrust(CGcTabRepo* repo)
+{
+    if (repo == nullptr || !repo->Live)
+        return false;
+    unsigned serial = 0;
+    CSalGitTrustState st = repo->Live->Get(&serial);
+    if (serial == repo->TrustSerial)
+        return false;
+    repo->TrustSerial = serial;
+    repo->Untrusted = st.Untrusted;
+    repo->Findings = st.Untrusted ? st.Findings : std::vector<CSalGitTrustFinding>();
+    repo->Neutralize.clear();
+    for (const std::string& v : st.Neutralize)
+        repo->Neutralize.push_back(GcW(v));
+    return true;
+}
+
 void CGcFrame::UpdateBanner()
 {
     CGcTabRepo* repo = Repo();
+    SyncTrust(repo);
+    // (493, the GUI probe: the active tab runs in Open Safely mode)
+    SetPropW(HWindow, L"TcGit.Untrusted", (HANDLE)(INT_PTR)(repo != nullptr && repo->Untrusted ? 1 : 0));
     std::vector<CGcBandItem> items;
     int kind = -1;
     std::wstring text;
@@ -2845,8 +2866,7 @@ void CGcFrame::UpdateBanner()
             key = L"untrusted";
             kind = gbkInfo;
             text = GcStr(IDS_B_UNTRUSTED);
-            if (!repo->Findings.empty())
-                buttons = {{CM_B_TRUST, IDS_B_TRUST}};
+            buttons = {{CM_B_TRUST, IDS_B_TRUST}}; // (493: also when the findings went - the user may trust it)
         }
         else if (!repo->Paths.SuperProject.empty())
         {
@@ -3373,6 +3393,10 @@ LRESULT CGcFrame::WndProc(UINT msg, WPARAM wParam, LPARAM lParam)
     case WM_GC_FSCHANGE:
         OnFsChange((int)wParam);
         return 0;
+    case WM_GC_TRUSTCHANGED: // 493: a run of the tab found its configuration changed
+        if (SyncTrust(TabById((int)wParam)))
+            UpdateBanner();
+        return 0;
     case WM_GC_HISTORYCLEARED:
         BuildMenu();
         return 0;
@@ -3696,7 +3720,8 @@ LRESULT CGcFrame::WndProc(UINT msg, WPARAM wParam, LPARAM lParam)
     {
         GcFrameDestroyDrain(HWindow);
         for (const wchar_t* prop : {L"TcGit.Tabs", L"TcGit.HistoryRows", L"TcGit.Staged", L"TcGit.Unstaged", L"TcGit.Busy", L"TcGit.Ahead", L"TcGit.Behind", L"TcGit.SideKind", L"TcGit.SideSection", L"TcGit.SideFold", L"TcGit.ProgressHwnd", L"TcGit.TaskbarState", L"TcGit.StripKind", L"TcGit.Page", L"TcGit.PagePos",
-                                    L"TcGit.StripActive", L"TcGit.WelcomeItems", L"TcGit.RecentCount", L"TcGit.WelcomeFocus", L"TcGit.PlusOff"})
+                                    L"TcGit.StripActive", L"TcGit.WelcomeItems", L"TcGit.RecentCount", L"TcGit.WelcomeFocus", L"TcGit.PlusOff",
+                                    L"TcGit.Untrusted"})
             RemovePropW(HWindow, prop);
         if (CloneCancel)
             CloneCancel->Cancel();

@@ -15,6 +15,8 @@ enum CGcClass
     gccWrite,   // never cancelled, one at a time per repository
 };
 
+struct CGcTrustLive; // gcgit.h (493)
+
 // one command of the log (memory only, Q088)
 struct CGcLogEntry
 {
@@ -128,6 +130,10 @@ struct CGcRun
     bool UserSshNoAsk = false;
     CGcCancel* Cancel = nullptr;
     CGcCommandLog* Log = nullptr;
+    // 493: the shared trust state of the tab the run belongs to (CGcRepoCtx::Make): GcRun compares the
+    // stamp of the tab's configuration first, scans again on a change and applies the tab's current
+    // decision (Untrusted, Neutralize) to the run; the trust scan's own runs carry none
+    std::shared_ptr<CGcTrustLive> Trust;
     size_t OutLimit = 256u * 1024 * 1024;
     // 458 (R7-1): the time limit of a call that never waits for the user (a configuration read, the
     // Sign In dialog's "credential fill"); at its end the job is ended and the result says TimedOut.

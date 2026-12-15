@@ -8,6 +8,7 @@
 #include "gcconfig.h"
 #include "gccred.h"
 #include "../../common/salsamefile.h"
+#include <bcrypt.h> // 493: the stamp's SHA-256 (bcrypt.lib: gccred.cpp)
 
 // ---------------------------------------------------------------------------
 // detection (research D4)
@@ -505,11 +506,177 @@ CGcRepoState GcReadRepoState(const CGcRepoPaths& p)
 // ---------------------------------------------------------------------------
 // trust scan (research D17)
 
+// 493: the stamp of what a trust scan read (CGcTrustWatch)
+static std::wstring GcStampPath(const std::wstring& p)
+{
+    if (p.size() < 240 || p.compare(0, 4, L"\\\\?\\") == 0)
+        return p;
+    if (p.compare(0, 2, L"\\\\") == 0)
+        return L"\\\\?\\UNC\\" + p.substr(2);
+    return L"\\\\?\\" + p;
+}
+
+static std::string GcStampHex(const unsigned char* b, size_t n)
+{
+    static const char hx[] = "0123456789abcdef";
+    std::string r;
+    for (size_t i = 0; i < n; i++)
+    {
+        r += hx[b[i] >> 4];
+        r += hx[b[i] & 15];
+    }
+    return r;
+}
+
+// SHA-256 of a whole file up to 1 MiB ("" = not read: larger, or it could not be read)
+static std::string GcStampDigest(const std::wstring& path, ULONGLONG size)
+{
+    if (size > 1024 * 1024)
+        return std::string();
+    HANDLE h = CreateFileW(GcStampPath(path).c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL,
+                           OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
+    if (h == INVALID_HANDLE_VALUE)
+        return std::string();
+    std::vector<unsigned char> data((size_t)size + 1);
+    DWORD got = 0;
+    BOOL ok = ReadFile(h, data.data(), (DWORD)data.size(), &got, NULL);
+    CloseHandle(h);
+    if (!ok)
+        return std::string();
+    unsigned char out[32];
+    // (opened once - an open per stamp cost about 0.5 ms; an algorithm handle may be shared by threads)
+    static BCRYPT_ALG_HANDLE alg = []
+    {
+        BCRYPT_ALG_HANDLE h = NULL;
+        return BCryptOpenAlgorithmProvider(&h, BCRYPT_SHA256_ALGORITHM, NULL, 0) == 0 ? h : (BCRYPT_ALG_HANDLE)NULL;
+    }();
+    if (alg == NULL)
+    {
+        SecureZeroMemory(data.data(), data.size());
+        return std::string();
+    }
+    NTSTATUS st = BCryptHash(alg, NULL, 0, data.data(), got, out, 32);
+    SecureZeroMemory(data.data(), data.size()); // (a configuration may hold an inline helper's password)
+    return st == 0 ? GcStampHex(out, 32) + ":" + std::to_string(got) : std::string();
+}
+
+static std::string GcStampTimes(const FILETIME& w, const FILETIME& c)
+{
+    char v[64];
+    sprintf_s(v, "%08lx%08lx/%08lx%08lx", w.dwHighDateTime, w.dwLowDateTime, c.dwHighDateTime, c.dwLowDateTime);
+    return v;
+}
+
+static std::string GcStampFile(const std::wstring& path, bool digest)
+{
+    WIN32_FILE_ATTRIBUTE_DATA a;
+    if (!GetFileAttributesExW(GcStampPath(path).c_str(), GetFileExInfoStandard, &a))
+    {
+        DWORD e = GetLastError();
+        return "-" + std::to_string(e == ERROR_FILE_NOT_FOUND || e == ERROR_PATH_NOT_FOUND ? 0 : (int)e);
+    }
+    ULONGLONG size = ((ULONGLONG)a.nFileSizeHigh << 32) | a.nFileSizeLow;
+    std::string r = std::to_string(a.dwFileAttributes) + "|" + std::to_string(size) + "|" + GcStampTimes(a.ftLastWriteTime, a.ftCreationTime);
+    if (digest && (a.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) == 0)
+        r += "|" + GcStampDigest(path, size);
+    return r;
+}
+
+static std::string GcStampDir(const std::wstring& path)
+{
+    WIN32_FIND_DATAW fd;
+    HANDLE f = FindFirstFileW(GcStampPath(path + L"\\*").c_str(), &fd);
+    if (f == INVALID_HANDLE_VALUE)
+        return "-" + std::to_string(GetLastError());
+    std::vector<std::string> entries;
+    do
+    {
+        if (wcscmp(fd.cFileName, L".") == 0 || wcscmp(fd.cFileName, L"..") == 0)
+            continue;
+        // (Git never runs a sample - git init writes 14 of them; one renamed to a hook is a new name)
+        size_t n = wcslen(fd.cFileName);
+        if (n > 7 && _wcsicmp(fd.cFileName + n - 7, L".sample") == 0)
+            continue;
+        entries.push_back(GcU8(fd.cFileName) + "|" + std::to_string(fd.dwFileAttributes) + "|" +
+                          std::to_string(((ULONGLONG)fd.nFileSizeHigh << 32) | fd.nFileSizeLow) + "|" +
+                          GcStampTimes(fd.ftLastWriteTime, fd.ftCreationTime));
+    } while (FindNextFileW(f, &fd));
+    FindClose(f);
+    std::sort(entries.begin(), entries.end());
+    std::string r;
+    for (const std::string& e : entries)
+        r += e + "/";
+    return r;
+}
+
+// the names of the folders in 'path' (a module that appears; files and times do not count)
+static std::string GcStampNames(const std::wstring& path)
+{
+    WIN32_FIND_DATAW fd;
+    HANDLE f = FindFirstFileW(GcStampPath(path + L"\\*").c_str(), &fd);
+    if (f == INVALID_HANDLE_VALUE)
+        return "-" + std::to_string(GetLastError());
+    std::vector<std::string> entries;
+    do
+    {
+        if ((fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) == 0 || wcscmp(fd.cFileName, L".") == 0 || wcscmp(fd.cFileName, L"..") == 0)
+            continue;
+        entries.push_back(GcU8(fd.cFileName) + ((fd.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) != 0 ? "|r" : ""));
+    } while (FindNextFileW(f, &fd));
+    FindClose(f);
+    std::sort(entries.begin(), entries.end());
+    std::string r;
+    for (const std::string& e : entries)
+        r += e + "/";
+    return r;
+}
+
+static std::string GcStampItem(char kind, const std::wstring& path, bool digest)
+{
+    return std::string(1, kind) + GcU8(path) + "=" +
+           (kind == 'F' ? GcStampFile(path, digest) : kind == 'N' ? GcStampNames(path)
+                                                                  : GcStampDir(path)) +
+           "\n";
+}
+
+void CGcTrustWatch::File(const std::wstring& path)
+{
+    Items.push_back({'F', path});
+    Quick += GcStampItem('F', path, false);
+    Stamp += GcStampItem('F', path, true);
+}
+
+void CGcTrustWatch::Dir(const std::wstring& path)
+{
+    Items.push_back({'D', path});
+    std::string it = GcStampItem('D', path, false);
+    Quick += it;
+    Stamp += it;
+}
+
+void CGcTrustWatch::Names(const std::wstring& path)
+{
+    Items.push_back({'N', path});
+    std::string it = GcStampItem('N', path, false);
+    Quick += it;
+    Stamp += it;
+}
+
+// the stamp of the same items now
+static std::string GcStampNow(const std::vector<std::pair<char, std::wstring>>& items, bool digest)
+{
+    std::string r;
+    for (const auto& it : items)
+        r += GcStampItem(it.first, it.second, digest);
+    return r;
+}
+
 // the hooks Git runs in a repository: `core.hooksPath` when it names a folder (relative = from
 // the work tree's top), else <common dir>\hooks; each hook with "<size>:<last write>" (455 S4: a
 // replaced hook is another finding)
 static std::vector<std::pair<std::string, std::string>> GcListHooks(const std::vector<std::pair<std::string, std::string>>& cfg,
-                                                                    const std::wstring& top, const std::wstring& commonDir)
+                                                                    const std::wstring& top, const std::wstring& commonDir,
+                                                                    CGcTrustWatch* watch)
 {
     std::wstring dir = commonDir + L"\\hooks";
     for (auto& kv : cfg)
@@ -528,6 +695,8 @@ static std::vector<std::pair<std::string, std::string>> GcListHooks(const std::v
     std::vector<std::pair<std::string, std::string>> hooks;
     if (dir.empty())
         return hooks;
+    if (watch != nullptr)
+        watch->Dir(dir); // 493 (before the listing)
     std::wstring pat = dir + L"\\*";
     if (pat.size() >= 240 && pat.compare(0, 4, L"\\\\?\\") != 0)
         pat = L"\\\\?\\" + pat;
@@ -571,10 +740,11 @@ static bool GcReparseBelow(const std::wstring& base, const std::wstring& rel)
     return false;
 }
 
-std::vector<CSalGitTrustFinding> GcTrustScan(const CGcRepoCtx& ctxIn, const CGcRepoPaths& p)
+std::vector<CSalGitTrustFinding> GcTrustScan(const CGcRepoCtx& ctxIn, const CGcRepoPaths& p, CGcTrustWatch* watch)
 {
     CGcRepoCtx ctx = ctxIn;
     ctx.Untrusted = true;
+    ctx.Live.reset(); // 493: the scan's own runs are never checked (no recursion)
     std::vector<CSalGitTrustFinding> findings;
     std::vector<std::wstring> scanned; // common folders whose configuration was read
     int configs = 0;
@@ -635,9 +805,14 @@ std::vector<CSalGitTrustFinding> GcTrustScan(const CGcRepoCtx& ctxIn, const CGcR
     };
     // the repository itself: .git/config and (extensions.worktreeConfig) config.worktree
     {
+        if (watch != nullptr) // 493 (stamped before they are read)
+        {
+            watch->File(p.CommonDir + L"\\config");
+            watch->File(p.GitDir + L"\\config.worktree");
+        }
         auto cfg = readConfig(ctx, {{L"config", L"--local", L"--list", L"-z", L"--includes"},
                                     {L"config", L"--worktree", L"--list", L"-z", L"--includes"}});
-        add(SalGitTrustFindingsAt(cfg, GcListHooks(cfg, p.TopLevel, p.CommonDir), ""));
+        add(SalGitTrustFindingsAt(cfg, GcListHooks(cfg, p.TopLevel, p.CommonDir, watch), ""));
         wipeConfig(cfg);
         scanned.push_back(p.CommonDir);
         configs++;
@@ -701,9 +876,14 @@ std::vector<CSalGitTrustFinding> GcTrustScan(const CGcRepoCtx& ctxIn, const CGcR
                     seen = true;
             if (!seen)
             {
+                if (watch != nullptr) // 493
+                {
+                    watch->File(common + L"\\config");
+                    watch->File(GcWinPath(lines[0]) + L"\\config.worktree");
+                }
                 auto cfg = readConfig(sc, {{L"config", L"--local", L"--list", L"-z", L"--includes"},
                                            {L"config", L"--worktree", L"--list", L"-z", L"--includes"}});
-                add(SalGitTrustFindingsAt(cfg, GcListHooks(cfg, dir, common), where));
+                add(SalGitTrustFindingsAt(cfg, GcListHooks(cfg, dir, common, watch), where));
                 wipeConfig(cfg);
                 scanned.push_back(common);
                 configs++;
@@ -713,11 +893,22 @@ std::vector<CSalGitTrustFinding> GcTrustScan(const CGcRepoCtx& ctxIn, const CGcR
     }
     // the configurations under .git/modules (submodules not checked out now, nested): a later
     // `submodule update` enters them (review:449)
-    std::vector<std::pair<std::wstring, int>> dirs = {{p.CommonDir + L"\\modules", 0}};
+    struct CModDir
+    {
+        std::wstring first;
+        int second;    // depth
+        bool Inside;   // 493: inside a module's own Git folder (objects, refs, ...), not its "modules"
+        bool IsModule; // a module's Git folder (config + HEAD)
+    };
+    std::vector<CModDir> dirs = {{p.CommonDir + L"\\modules", 0, false, false}};
     while (!dirs.empty())
     {
-        std::pair<std::wstring, int> d = dirs.back();
+        CModDir d = dirs.back();
         dirs.pop_back();
+        // 493: a module that appears later - the names of the folders that can hold one (before the
+        // listing); the inside of a module's Git folder changes with every Git run there and holds none
+        if (watch != nullptr && !d.Inside)
+            watch->Names(d.first);
         std::wstring pat = d.first + L"\\*";
         if (pat.size() >= 240 && pat.compare(0, 4, L"\\\\?\\") != 0)
             pat = L"\\\\?\\" + pat;
@@ -739,7 +930,8 @@ std::vector<CSalGitTrustFinding> GcTrustScan(const CGcRepoCtx& ctxIn, const CGcR
                 marker(SALGIT_SCAN_REPARSE, sub, where); // 455 S1: fail closed, never skipped silently
                 continue;
             }
-            if (GcFileExists(sub + L"\\config") && GcFileExists(sub + L"\\HEAD"))
+            bool isModule = GcFileExists(sub + L"\\config") && GcFileExists(sub + L"\\HEAD");
+            if (isModule)
             {
                 bool seen = false;
                 for (auto& x : scanned)
@@ -753,6 +945,8 @@ std::vector<CSalGitTrustFinding> GcTrustScan(const CGcRepoCtx& ctxIn, const CGcR
                         break;
                     }
                     std::vector<std::pair<std::string, std::string>> cfg;
+                    if (watch != nullptr)
+                        watch->File(sub + L"\\config"); // 493
                     CGcResult res = GcRun(ctx.Make({L"config", L"--file", sub + L"\\config", L"--list", L"-z", L"--includes"}));
                     if (res.Ok())
                     {
@@ -766,14 +960,14 @@ std::vector<CSalGitTrustFinding> GcTrustScan(const CGcRepoCtx& ctxIn, const CGcR
                         }
                     }
                     GcWipe(res.Out);
-                    add(SalGitTrustFindingsAt(cfg, GcListHooks(cfg, sub, sub), where));
+                    add(SalGitTrustFindingsAt(cfg, GcListHooks(cfg, sub, sub, watch), where));
                     wipeConfig(cfg);
                     scanned.push_back(sub);
                     configs++;
                 }
             }
             if (d.second < 8)
-                dirs.push_back({sub, d.second + 1});
+                dirs.push_back({sub, d.second + 1, d.Inside || (d.IsModule && _wcsicmp(md.cFileName, L"modules") != 0), isModule});
             else
                 incomplete = true;
         } while (FindNextFileW(mf, &md));
@@ -784,18 +978,98 @@ std::vector<CSalGitTrustFinding> GcTrustScan(const CGcRepoCtx& ctxIn, const CGcR
     return findings;
 }
 
-void GcTrustRecheck(const CGcRepoCtx& ctx)
+void GcTrustApply(CGcTrustLive& live, CGcRun& run)
 {
-    if (!ctx.Untrusted || !ctx.Live)
+    std::lock_guard<std::mutex> g(live.Lock);
+    if (!live.State.Untrusted)
         return;
+    run.Untrusted = true;
+    for (const std::string& v8 : live.State.Neutralize)
+    {
+        std::wstring v = GcW(v8);
+        if (std::find(run.Neutralize.begin(), run.Neutralize.end(), v) == run.Neutralize.end())
+            run.Neutralize.push_back(v);
+    }
+}
+
+// 493: the stamp compared and, after a scan, the tab's state updated. 'mode': 0 = before a run (sizes,
+// times, folder entries: a few file-system calls), 1 = before a batch (also the configuration files'
+// SHA-256 - an edit that kept the size and put the old time back), 2 = the whole scan anyway (an
+// include). FALSE = the scan was stopped by 'cancel' (nothing of it is kept - the next check scans again)
+static bool GcTrustCheck(CGcTrustLive& live, CGcCommandLog* log, CGcCancel* cancel, int mode)
+{
+    std::lock_guard<std::mutex> scan(live.ScanLock); // (a second run of the tab waits, then sees the new stamp)
+    ULONGLONG began = GetTickCount64();
+    if (mode < 2)
+    {
+        std::vector<std::pair<char, std::wstring>> items;
+        std::string stamp;
+        {
+            std::lock_guard<std::mutex> g(live.Lock);
+            // (the runs of one batch follow each other within milliseconds - the batch began with a
+            // check: a run's check right after another is skipped, measured cost in fix-log 493)
+            if (mode == 0 && !live.Watch.Stamp.empty() && began - live.Checked < 250)
+                return true;
+            items = live.Watch.Items;
+            stamp = mode == 0 ? live.Watch.Quick : live.Watch.Stamp;
+        }
+        if (!stamp.empty() && GcStampNow(items, mode == 1) == stamp)
+        {
+            std::lock_guard<std::mutex> g(live.Lock);
+            live.Checked = began;
+            return true;
+        }
+    }
     // (only reads the configuration: `config --list` runs none of the repository's programs). The
     // whole scan, submodules included: an include of a submodule's configuration is read by a fetch
     // that recurses into it (fetch.recurseSubmodules=on-demand) - the top level's alone is not enough
-    // (verification 2 F2). Only tabs whose scan found an include pay for it.
-    std::vector<std::wstring> now;
-    for (const std::string& v : SalGitNeutralizeArgs(GcTrustScan(ctx, ctx.Live->Paths)))
-        now.push_back(GcW(v));
-    ctx.Live->Add(now);
+    // (verification 2 F2)
+    CGcRepoCtx ctx;
+    ctx.Top = live.Top;
+    ctx.Ceiling = live.Ceiling;
+    ctx.SafeDir = live.SafeDir;
+    ctx.Log = log;
+    ctx.Cancel = cancel;
+    CGcTrustWatch w;
+    std::vector<CSalGitTrustFinding> now = GcTrustScan(ctx, live.Paths, &w);
+    if (cancel != nullptr && cancel->IsCancelled())
+        return false;
+    bool changed;
+    {
+        std::lock_guard<std::mutex> g(live.Lock);
+        changed = SalGitTrustRescanned(live.State, now);
+        live.Watch = std::move(w);
+        live.Checked = began;
+        if (changed)
+            live.Serial++;
+    }
+    if (changed && live.Owner != NULL)
+        PostMessageW(live.Owner, WM_GC_TRUSTCHANGED, (WPARAM)live.TabId, 0);
+    return true;
+}
+
+void GcTrustRecheck(const CGcRepoCtx& ctx)
+{
+    if (!ctx.Live)
+        return;
+    bool full;
+    {
+        std::lock_guard<std::mutex> g(ctx.Live->Lock);
+        full = ctx.Live->State.Rescan; // (455 D-F1: an include may come into force with no file of the stamp changed)
+    }
+    GcTrustCheck(*ctx.Live, ctx.Log, ctx.Cancel, full ? 2 : 1);
+}
+
+void GcTrustCheckRun(CGcRun& run)
+{
+    std::shared_ptr<CGcTrustLive> live = run.Trust;
+    if (!live)
+        return;
+    // (a write the user cannot cancel is not left half-checked by a cancel it ignores)
+    CGcCancel* cancel = run.Class == gccWrite && !run.CancelWrite ? nullptr : run.Cancel;
+    if (!GcTrustCheck(*live, run.Log, cancel, 0))
+        run.Untrusted = true; // (stopped: the run is cancelled anyway - never trusted on an unscanned configuration)
+    GcTrustApply(*live, run);
 }
 
 // ---------------------------------------------------------------------------
@@ -828,8 +1102,13 @@ bool GcReadStatus(const CGcRepoCtx& ctx, CSalGitStatus* st, std::wstring* err)
 {
     // 455 S1: Git enters a submodule to see whether it is dirty - with the submodule's own
     // configuration; for a repository not trusted only its recorded commit is compared
-    CGcResult r = GcRun(ctx.Make({L"status", L"--porcelain=v2", L"-z", L"--branch", L"--untracked-files=all", L"--renames",
-                                  ctx.Untrusted ? L"--ignore-submodules=dirty" : L"--ignore-submodules=none"}));
+    // (493: the tab's trust decided first - the submodule argument follows it)
+    CGcRun run = ctx.Make({L"status"});
+    GcTrustCheckRun(run);
+    run.Trust.reset();
+    run.Args = {L"status", L"--porcelain=v2", L"-z", L"--branch", L"--untracked-files=all", L"--renames",
+                run.Untrusted ? L"--ignore-submodules=dirty" : L"--ignore-submodules=none"};
+    CGcResult r = GcRun(run);
     if (!r.Ok())
     {
         if (err != nullptr)
@@ -1024,6 +1303,65 @@ extern "C" __declspec(dllexport) int GcTest458Trust(const wchar_t* op, const wch
         int hitsResult = len > 0 ? GcTestFreedScanEnd(&sizes2) : -1;
         rep = "trustscan findings=" + std::to_string(findings) + " freed-with-secret=" + std::to_string(hits) + " sizes=" + sizes +
               " freed-with-secret-incl-result=" + std::to_string(hits < 0 ? -1 : hits + hitsResult);
+    }
+    if (report != nullptr && reportSize > 0)
+    {
+        size_t n = (std::min)(rep.size(), (size_t)reportSize - 1);
+        memcpy(report, rep.data(), n);
+        report[n] = 0;
+    }
+    return 0;
+}
+
+// 493: the test export GcTest493Stamp - the cost of the trust stamp ('arg' = "<dir>|<git.exe>"): one
+// full scan of the repository 'dir' with its watch list (ms), then the average of 200 stamp checks
+// (microseconds) and whether the stamp stayed equal
+extern "C" __declspec(dllexport) int GcTest493Stamp(const wchar_t* arg, char* report, int reportSize)
+{
+    std::wstring a = arg != nullptr ? arg : L"";
+    size_t bar = a.find(L'|');
+    std::string rep;
+    if (bar == std::wstring::npos)
+        rep = "usage: <dir>|<git.exe>";
+    else
+    {
+        GcSetGitExe(a.substr(bar + 1));
+        CGcRepoCtx ctx;
+        ctx.Top = a.substr(0, bar);
+        CGcRepoPaths p;
+        p.TopLevel = ctx.Top;
+        p.GitDir = p.CommonDir = ctx.Top + L"\\.git";
+        LARGE_INTEGER f, t0, t1, t2;
+        QueryPerformanceFrequency(&f);
+        QueryPerformanceCounter(&t0);
+        CGcTrustWatch w;
+        std::vector<CSalGitTrustFinding> found = GcTrustScan(ctx, p, &w);
+        QueryPerformanceCounter(&t1);
+        int same = 0, sameQ = 0;
+        for (int i = 0; i < 200; i++)
+            sameQ += GcStampNow(w.Items, false) == w.Quick ? 1 : 0;
+        QueryPerformanceCounter(&t2);
+        LARGE_INTEGER t3;
+        for (int i = 0; i < 200; i++)
+            same += GcStampNow(w.Items, true) == w.Stamp ? 1 : 0;
+        QueryPerformanceCounter(&t3);
+        std::string per;
+        for (const auto& it : w.Items)
+        {
+            LARGE_INTEGER a0, a1;
+            QueryPerformanceCounter(&a0);
+            for (int i = 0; i < 50; i++)
+                GcStampItem(it.first, it.second, false);
+            QueryPerformanceCounter(&a1);
+            char one[64];
+            sprintf_s(one, " %c%.0f", it.first, (a1.QuadPart - a0.QuadPart) * 1e6 / f.QuadPart / 50);
+            per += one;
+        }
+        char v[256];
+        sprintf_s(v, "scan_ms=%.1f findings=%d items=%d run_check_us=%.1f equal=%d/200 batch_check_us=%.1f equal=%d/200",
+                  (t1.QuadPart - t0.QuadPart) * 1000.0 / f.QuadPart, (int)found.size(), (int)w.Items.size(),
+                  (t2.QuadPart - t1.QuadPart) * 1e6 / f.QuadPart / 200, sameQ, (t3.QuadPart - t2.QuadPart) * 1e6 / f.QuadPart / 200, same);
+        rep = std::string(v) + " per-item-us:" + per;
     }
     if (report != nullptr && reportSize > 0)
     {

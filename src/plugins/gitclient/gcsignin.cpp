@@ -547,7 +547,7 @@ CGcSignInFailure GcSignInFailure(const CGcRepoCtx* ctx, const CGcResult& r)
     default:
         break;
     }
-    bool untrusted = r.SignIn.Untrusted || (ctx != nullptr && ctx->Untrusted);
+    bool untrusted = r.SignIn.Untrusted || (ctx != nullptr && ctx->IsUntrusted());
     if (untrusted)
     {
         f.Text = GcFormatStr(IDS_SI_F_UNTRUSTED, hostMid.c_str()) + L" " + GcStr(IDS_SI_F_UNTRUSTED2);

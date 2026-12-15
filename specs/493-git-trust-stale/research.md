@@ -17,14 +17,22 @@
 
 - **Decision**: the scan records, immediately before it reads each item: each configuration file it
   reads (`<common>\config`, `<gitdir>\config.worktree`, `.git\modules\...\config`) - existence, size,
-  write and creation time and, up to 1 MiB, its SHA-256; each hooks folder it lists and each
-  `.git\modules` folder it walks - its entries (name, attributes, size, write and creation time).
-  Stamping before the read makes a change during the scan visible at the next check.
+  write and creation time and, up to 1 MiB, its SHA-256 ('F'); each hooks folder it lists - its
+  entries except `*.sample` (Git never runs a sample; one renamed to a hook is a new name) with size
+  and times ('D'); each folder of the `.git\modules` walk that can hold a module's Git folder - only the
+  names of its folders ('N'; the inside of a module's Git folder - objects, refs, index - changes with
+  every Git run in the submodule and holds no module). Stamping before the read makes a change during
+  the scan visible at the next check.
+- **Two depths** (measured, R6): before every run only sizes, times and folder entries ("quick"),
+  skipped when the tab's last check began less than 250 ms ago (the runs of one batch); before every
+  batch (refresh, job step, diff load, Undo) also the files' SHA-256 (an edit that kept the size and
+  put the old time back).
 - **Not covered**: the index (the gitlinks): `git status` rewrites it at refreshes, a stamp of it
   would rescan at nearly every refresh; include targets: a tab with an include is scanned in full
   at every batch start (455 D-F1), now also when trusted.
 - **Alternatives**: `git config --list` output hashed per run - two extra Git processes per run (and
-  per submodule); metadata only - `touch -r` with the same size keeps it.
+  per submodule); whole folder listings of `.git\modules` (first version: 114 items in a repository
+  with 5 submodules, never equal - every run rescanned, 14.5 ms per check).
 
 ## R3 State transition (pure rule)
 
@@ -51,5 +59,10 @@
 
 ## R6 Measured cost (SC-004)
 
-To be measured during implementation (fix-log): a refresh of a repository with submodules, command
-log timing before/after.
+`probe/cost493.ps1` (Debug build, the Debug-only export `GcTest493Stamp`, `probe/result_cost.txt`):
+a repository with 5 submodules - 24 items, a run's check 2.0 ms, a batch check 2.5 ms, the full scan
+870 ms; a repository of 3000 files - 4 items, 0.25 / 0.33 ms, scan 125 ms. A refresh is 12 Git runs
+(`git status` 160 / 71 ms, a small run 29 ms: about 480 / 390 ms): with the 250 ms skip it pays one
+batch check plus about one run check per 250 ms of the refresh - about 6.5 ms of 480 ms (1.4 %) with
+5 submodules, about 1 ms of 390 ms (0.3 %) without (Debug; Release is faster). The full scan runs
+only on a change - and, as since 455, at every batch start of a tab with an include.
