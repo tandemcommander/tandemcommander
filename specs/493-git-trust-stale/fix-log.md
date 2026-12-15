@@ -232,6 +232,49 @@ LFS-OWN row (the real git-lfs 3.7.1 hooks pass the rule, mutated ones do not).
 The Debug export `GcTest493Stamp` takes an optional command run after the scan and reports whether
 the stamp still equals (`after=<quick>/<batch>`); `cost493.cpp` passes it.
 
+### Round 4 (independent agent, refute-first) - one MUST: the run stops
+
+The reviewer confirmed the round-3 fixes (saltests 659,461 / 0; `review3_stamp.ps1` 5 / 0; the echo
+form of `SalGitIsLfsHookText` safe) and found two more ways for configuration to come into force in a
+tab **opened safely** with an include while every stamped item stays equal - where main rescanned
+such a tab in full at every batch start (455 D-F1). Scripts and fixtures: `%TEMP%\rv493_4`
+(`rv4.ps1`, `rv4b.ps1`, `rv4c.ps1`), not kept in the repository.
+
+- **M1 (MUST)**: an include target (or `.git\config`, `config.worktree`) that is a **symbolic link**:
+  `GcStampFile` (`GetFileAttributesExW`) stamps the link itself (size 0, the link's times) and the
+  digest reads one byte; Git follows the link. `include.path = ../../inc.cfg`, `inc.cfg` a link to
+  `real.cfg`, `real.cfg` rewritten with a filter after the scan: `full=0 after=1/1`, the filter in
+  force (a plain file: `after=0/0`). Reached with `core.symlinks=true` and Developer Mode or admin,
+  a tracked `.gitconfig` link arriving by a pull.
+- **S1 (SHOULD)**: the repository the tab's commands reach can be redirected without a stamped item
+  changing: a work tree's gitfile `.git` rewritten to `gitdir: <Y>`, or a linked worktree's
+  `commondir` pointed at Y (Y with a filter): `after=1/1`, the filter in force. Needs a non-Git
+  writer into `.git`.
+- **N1 (NOTE)**: a ref file that is a symbolic link (`mklink HEAD refs\heads\safe`): `GcStampRef`
+  follows the link and stamps the content; Git reads the link as a symbolic ref - re-pointing it at
+  `evil` gives `after=1/1`. Git for Windows never writes such refs.
+- **N2 (NOTE)**: a symbolic ref of more than 1024 bytes is cut by `GcStampRef` and the chain follows a
+  wrong path.
+
+**Stop (stop-rules row 3, SKILL.md step 7):** the review rejected the fix with MUST findings three
+times (rounds 1, 3 and 4). Every MUST of rounds 3 and 4 comes from one design choice made for round
+1's S3 (the cost of a full scan per batch for a trusted tab with an include): tabs with an include no
+longer get main's full scan at every batch start but rely on the include stamp, and each round found a
+way around the stamp.
+
+**What the next run should do** (the code on this branch otherwise reviewed clean):
+
+1. Give a tab **opened safely** whose findings hold an include main's full scan at every batch start
+   again (`GcTrustRecheck`: `full = State.Rescan && (Watch.Full || State.Untrusted)`): nothing then
+   regresses against main for Open Safely tabs, whatever the stamp misses.
+2. For a **trusted** tab with an include (main never rechecked it at all), either keep the include
+   stamp with round 4's fixes - a reparse point among the stamped config / include files or refs sets
+   `Watch.Full`; `TopLevel\.git` (`Entry`) and `GitDir\commondir` (`File`) stamped; a symbolic ref
+   over 1024 bytes ends the chain as not followable - or use the full scan there too (about 200 ms in
+   Debug per batch for such tabs; FR-003 as first written).
+3. Re-run `review3_stamp.ps1`, the reviewer's `rv4*.ps1` cases as new rows, probe493, and a fresh
+   review.
+
 ## Accepted analyze findings
 
 - I1 (LOW): FR-007 "the band appears" vs. the edge case "a dismissed band stays dismissed" - the
