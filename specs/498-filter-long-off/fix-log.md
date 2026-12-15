@@ -130,3 +130,20 @@ the longer filter.
 - NOTE 4 - over 333 CJK characters are refused at OK although typing allows 1000 characters, with
   the message that calls the filter a path (270's wording). Accepted: as the spec says (bytes are the
   limit; no new UI string, FR-008).
+
+### Review 2 (refute-first, general-purpose agent)
+
+No MUST, no SHOULD. Re-ran the probe: 20 / 0; saltests 659642 / 0; encoding 0. Checked the new
+header against the old inline code in a separate program (297 cases: disk, archive, plug-in file
+system, paths with and without a trailing backslash, UNC, UTF-8, filters up to 259 bytes): the same
+text and `pathLen`; the only differences are the intended ones (a filter of 260 bytes and more is
+no longer cut; an empty location no longer reads `buf[-1]`, unreachable). Compiled the header test
+against a cutting copy: 3 of 8 fail.
+
+- NOTE 1 - the test guards the header, not its call site in `fileswn1.cpp`. Accepted: the line's
+  text cannot be read from outside the program.
+- NOTE 2 - the FEATURE-HISTORY entry must name the change of 270's limit. Done at closing.
+- NOTE 3 - 270's probe printed only M in its header. Fixed (it also prints MF).
+
+Only notes of severity 1-3 left: no further review round (maintainer rule: low-severity findings
+do not start another fixing round).
