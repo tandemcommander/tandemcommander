@@ -343,12 +343,13 @@ healthy FAT or exFAT volume needs (the FAT12/16 root is read with `ReadSectors`,
   file. Fix (the reviewer's second direction): the exFAT loader counts no reads at all - a directory is
   read along every path that reaches it (as before 489); cycles are found by the path
   (`SalClusterOnPath`, since review 4) and the depth limit; growth is bounded by the listing's
-  budget of 8 x the medium's clusters (review 5) - a healthy volume never reaches it (renames at many
-  levels multiply the reads, but the budget is 8 reads of every cluster of the volume; before 489
-  there was no bound at all), a crafted one ends there (`exfat-live-dag`: 81,399 records, seconds).
+  budget of 8 x the medium's clusters (review 5) - a crafted image ends there (`exfat-live-dag`:
+  81,399 records, seconds). (Corrected by review 7: a healthy volume's live tree never reaches it, but
+  a deep tree with rename leftovers at every level can - see review 7, S2.)
   The review-5 deferral is reverted (it only mattered for the count). Both images are probe images now
   and must list and restore their file: PASS. FAT keeps its count: it drops a deleted directory whose
-  cluster is in use before counting, so a rename's copies never reach it (`fat12-renamed`).
+  cluster is in use before counting, so a live folder's rename copies never reach it (`fat12-renamed`)
+  - a deleted folder's copies do (corrected by review 7, S1).
 - **NOTE N13 (gone):** the deferral's pending list held `capacity` entries outside `DirBytesHeld` -
   the deferral is reverted.
 - **NOTE N14 (accepted):** the saltests of review 5 check the arithmetic, not that the loaders call it;
@@ -358,3 +359,36 @@ healthy FAT or exFAT volume needs (the FAT12/16 root is read with `ReadSectors`,
 - **NOTE N15 (accepted):** in `Mark`'s low-memory fallback, records marked by the fallback may still
   be on the stack and are then skipped, so their other names' parents are not marked - only when a
   `malloc` of the stack failed; listing only.
+
+### Review 7 (refute-first agent, about 18 minutes)
+
+No MUST. The reviewer re-ran the probe (`-Only exfat-*,fat12-renamed,fat12-deldir-self`: PASS 55,
+FAIL 0). Confirmed for 08a1ac85: no read escapes the budget (a call recurses only after a read of at
+least one cluster, charged exactly; an empty or unusable chain has no entries; a budget of 0 gives
+chains of 0), so the calls are at most budget x entries per cluster; a Release build opened 260
+nested directories (1 and 3 live sets per level) - OPEN, RESTORE, CONTENT, END PASS (the main
+thread's stack is 3 MB); memory stays linear in the image (review 5's N11).
+
+All findings are severity 3 or lower, listing-only or older than 489, so by the run's rule (a round
+with only severity 1-3 findings: no more fixing) they went to the Inbox; only the claims they proved
+wrong were corrected (the comments of `SALEXFAT_MAX_DIR_VISITS` and `SalDirClustersTotal`, the exFAT
+loader's comment, the review-6 text above).
+
+- **SHOULD S1 (Inbox, severity 3):** FAT keeps its count of 8 reads per directory, and `IgnoreEntry`
+  drops only deleted directories whose cluster is in use - a deleted folder's rename copies are all
+  counted. Deleted D renamed twice holding deleted E renamed twice: E has 9 paths, the 9th is empty
+  (reviewer's `fat12-delren1` CONTENT FAIL on HEAD, PASS on pre-489). No data lost.
+- **SHOULD S2 (Inbox, severity 3):** a deep healthy exFAT tree with one rename leftover per level
+  reads 2^d copies at depth d; depth-first order reads them before the live path, so the budget cuts
+  the real path (reviewer's `exfat-deepren16`, 4 MB: "Path not found." on HEAD, PASS on pre-489;
+  `exfat-deepren6` PASS on both). No data lost. Both in
+  `undelete-hides-a-deleted-folder-behind-rename-copies` (the direction: FAT finds cycles by the
+  ancestors; exFAT reads live entries first so the budget cuts copies).
+- **NOTE N1 (older than 489, Debug only; in the same item's notes):** exFAT's trace path
+  (`StrCat_s(tracePath, MAX_PATH, ...)`) asserts past about 86 short levels - the Debug probe cannot
+  cover deep trees.
+- **NOTE N2 (recorded):** review 6's healthy-volume reasoning holds only as "no worse than main"; main
+  had no bound.
+- **NOTE N3 (Inbox, severity 3, older than 489):** exFAT `EncodeClusterChain` walks a FAT-chained
+  file's whole chain, bounded by the cluster count, not the file's size - many entries into one long
+  chain are quadratic. Item `undelete-exfat-walks-a-whole-fat-chain-for-every-file`.
