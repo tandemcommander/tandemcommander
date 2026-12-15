@@ -276,8 +276,10 @@ void CFilterDialog::Validate(CTransferInfo& ti)
 {
     CALL_STACK_MESSAGE1("CFilterDialog::Validate()");
     // feature 270: Transfer stores the field (masks string, history) also when the filter is not
-    // used - a filter whose UTF-8 form does not fit is refused, never stored cut
-    if (!DlgItemTextFitsU8(HWindow, IDE_FILTER, &ti, MAX_PATH))
+    // used - a filter whose UTF-8 form does not fit is refused, never stored cut; feature 498: the
+    // limit is the panel's group (MAX_GROUPMASK, also a tab's filter), so the panel's own filter
+    // always fits and "Do not use filter" / an unchanged long filter is never refused
+    if (!DlgItemTextFitsU8(HWindow, IDE_FILTER, &ti, MAX_GROUPMASK))
         return;
     BOOL useFilter;
     ti.RadioButton(IDC_DONTUSEFILTER, FALSE, useFilter);
@@ -289,8 +291,8 @@ void CFilterDialog::Validate(CTransferInfo& ti)
         // it was (a tab's filter can be longer than the MAX_PATH backup that used to restore it)
         CMaskGroup check;
         check.SetMasksString("", Filter->GetExtendedMode());
-        // the field fits MAX_PATH (DlgItemTextFitsU8 above); the group's buffer is MAX_GROUPMASK
-        ti.EditLine(IDE_FILTER, check.GetWritableMasksString(), MAX_PATH);
+        // the field fits MAX_GROUPMASK (DlgItemTextFitsU8 above), the group's buffer
+        ti.EditLine(IDE_FILTER, check.GetWritableMasksString(), MAX_GROUPMASK);
         int errorPos;
         if (!check.PrepareMasks(errorPos))
         {
@@ -324,12 +326,12 @@ void CFilterDialog::Transfer(CTransferInfo& ti)
         if (ti.Type == ttDataToWindow)
         {
             LoadComboFromStdHistoryValues(hWnd, history, FILTER_HISTORY_SIZE);
-            SendMessage(hWnd, CB_LIMITTEXT, MAX_PATH - 1, 0);
+            SendMessage(hWnd, CB_LIMITTEXT, MAX_GROUPMASK - 1, 0); // feature 498: the panel's capacity (units; Validate measures bytes)
             SalSetWindowTextU8(hWnd, Filter->GetMasksString()); // mask matched against UTF-8 names (feature 005)
         }
         else
         {
-            SalGetWindowTextU8(hWnd, Filter->GetWritableMasksString(), MAX_PATH);
+            SalGetWindowTextU8(hWnd, Filter->GetWritableMasksString(), MAX_GROUPMASK); // fits: Validate
             AddValueToStdHistoryValues(history, FILTER_HISTORY_SIZE, Filter->GetMasksString(), FALSE);
         }
     }

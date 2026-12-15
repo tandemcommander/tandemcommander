@@ -6,38 +6,38 @@ regression probe of feature 392.
 
 ## Phase 1: Setup
 
-- [ ] T001 Start `specs/498-filter-long-off/fix-log.md` with the measurement at a86506e6 (commands, rows, results from `probe/result_before.txt` and `probe/result_before_groups.txt`)
+- [X] T001 Start `specs/498-filter-long-off/fix-log.md` with the measurement at a86506e6 (commands, rows, results from `probe/result_before.txt` and `probe/result_before_groups.txt`)
 
 ## Phase 2: Foundational
 
-- [ ] T002 Add rows `utf8-1000` (333 CJK letters + `*`, 1000 bytes, accepted and shown whole) and `utf8-1003` (334 + `*`, refused "too long", F kept) to `specs/498-filter-long-off/probe/fltlong_probe.ps1`; make the probe self-contained in its folder: default `-Lib` resolves to `specs/098-long-path-overruns/probe/fix_probe_lib.ps1` from `specs/498-filter-long-off/probe/fltlong_probe.ps1`; file saved as UTF-8 with BOM like the other probes
+- [X] T002 Add rows `utf8-1000` (333 CJK letters + `*`, 1000 bytes, accepted and shown whole) and `utf8-1003` (334 + `*`, refused "too long", F kept) to `specs/498-filter-long-off/probe/fltlong_probe.ps1`; make the probe self-contained in its folder: default `-Lib` resolves to `specs/098-long-path-overruns/probe/fix_probe_lib.ps1` from `specs/498-filter-long-off/probe/fltlong_probe.ps1`; file saved as UTF-8 with BOM like the other probes
 
 ## Phase 3: User Story 1 + 2 - switch off, keep or edit a long filter (P1)
 
 **Goal**: OK of Change Filter works for any text up to 1000 bytes in both modes.
 **Independent Test**: probe rows dontuse, unchanged, edited, type-at-end, max-1000.
 
-- [ ] T003 [US1] In `src/dialogs3.cpp` `CFilterDialog::Validate`: measure the field against `MAX_GROUPMASK` (`DlgItemTextFitsU8`) and read it into the check group with `ti.EditLine(..., MAX_GROUPMASK)`; update the comments (feature 498)
-- [ ] T004 [US2] In `src/dialogs3.cpp` `CFilterDialog::Transfer`: `CB_LIMITTEXT` to `MAX_GROUPMASK - 1`, `SalGetWindowTextU8(..., MAX_GROUPMASK)`
+- [X] T003 [US1] In `src/dialogs3.cpp` `CFilterDialog::Validate`: measure the field against `MAX_GROUPMASK` (`DlgItemTextFitsU8`) and read it into the check group with `ti.EditLine(..., MAX_GROUPMASK)`; update the comments (feature 498)
+- [X] T004 [US2] In `src/dialogs3.cpp` `CFilterDialog::Transfer`: `CB_LIMITTEXT` to `MAX_GROUPMASK - 1`, `SalGetWindowTextU8(..., MAX_GROUPMASK)`
 
 ## Phase 4: User Story 3 - over the capacity refused (P2)
 
 **Independent Test**: probe row over-1001 (passes before and after: the control row).
 
-- [ ] T005 [US3] Confirm no other path stores the field: `Transfer` runs only after a good `Validate` (`src/dialogs3.cpp`); nothing else to change
+- [X] T005 [US3] Confirm no other path stores the field: `Transfer` runs only after a good `Validate` (`src/dialogs3.cpp`); nothing else to change
 
 ## Phase 5: User Story 4 - a long filter survives a restart (P2)
 
 **Independent Test**: probe row restart.
 
-- [ ] T006 [US4] In `src/mainwnd2.cpp` (panel configuration load, `PANEL_FILTER`): read the panel's `Filter` value into `char[MAX_GROUPMASK]`; bound the `ConfigVersion < 22` conversion so that `"|"` + the history entry is used only when it fits the buffer (never `strcat` past it)
+- [X] T006 [US4] In `src/mainwnd2.cpp` (panel configuration load, `PANEL_FILTER`): read the panel's `Filter` value into `char[MAX_GROUPMASK]`; bound the `ConfigVersion < 22` conversion so that `"|"` + the history entry is used only when it fits the buffer (never `strcat` past it)
 
 ## Phase 6: Polish & cross-cutting
 
-- [ ] T007 Finding on the way (severity 3): `src/fileswn1.cpp` `DirectoryLineSetText` - size the buffer `pathLen + strlen(filter) + 4` and copy the filter whole (was `lstrcpyn(..., MAX_PATH)` into `pathLen + MAX_PATH + 4`)
-- [ ] T008 `.\build.cmd` -> BUILD SUCCEEDED; `python tools/check_encoding.py --strict` -> TOTAL: 0; saltests -> 0 failed
-- [ ] T009 Run `probe/fltlong_probe.ps1` after the fix (all rows PASS) -> `probe/result_after.txt`; run feature 392's probe as regression -> `probe/regress_392.txt` (8 / 0) and feature 270's `flt`, `flt-unused`, `flt-ctl` rows -> `probe/regress_270_flt.txt` (expected: `flt` / `flt-unused` now accepted - the intended change, recorded in fix-log; `flt-ctl` PASS)
-- [ ] T010 Record before / after, checks and the finding in `specs/498-filter-long-off/fix-log.md`
+- [X] T007 Finding on the way (severity 3): `src/fileswn1.cpp` `DirectoryLineSetText` - size the buffer `pathLen + strlen(filter) + 4` and copy the filter whole (was `lstrcpyn(..., MAX_PATH)` into `pathLen + MAX_PATH + 4`)
+- [X] T008 `.\build.cmd` -> BUILD SUCCEEDED; `python tools/check_encoding.py --strict` -> TOTAL: 0; saltests -> 0 failed
+- [X] T009 Run `probe/fltlong_probe.ps1` after the fix (all rows PASS) -> `probe/result_after.txt`; run feature 392's probe as regression -> `probe/regress_392.txt` (8 / 0) and feature 270's `flt`, `flt-unused`, `flt-ctl` rows -> `probe/regress_270_flt.txt` (expected: `flt` / `flt-unused` now accepted - the intended change, recorded in fix-log; `flt-ctl` PASS)
+- [X] T010 Record before / after, checks and the finding in `specs/498-filter-long-off/fix-log.md`
 
 ## Dependencies
 

@@ -1,0 +1,26 @@
+long filter probe after
+Program : D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe
+Date    : 2026-12-15 15:09; ACP 1250; registry key existed True
+F = 300 bytes, tail '....x042;*.last'; edited 306 bytes; groups 1000 / 1001 bytes
+
+dontuse    RUN    PASS        first dialog showed 300 bytes (whole: True); typed: nothing (field unchanged); dialog stayed: False; asked: nothing; the panel lists first 'a.zzz' (expected 'a.zzz'); the next dialog shows 300 bytes (expected 300): True, tail '....x042;*.last', Use filter False (expected False)
+dontuse    END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+unchanged  RUN    PASS        first dialog showed 300 bytes (whole: True); typed: nothing (field unchanged); dialog stayed: False; asked: nothing; the panel lists first 'b.last' (expected 'b.last'); the next dialog shows 300 bytes (expected 300): True, tail '....x042;*.last', Use filter True (expected True)
+unchanged  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+edited     RUN    PASS        first dialog showed 300 bytes (whole: True); typed: 306 bytes; dialog stayed: False; asked: nothing; the panel lists first 'a.zzz' (expected 'a.zzz'); the next dialog shows 306 bytes (expected 306): True, tail '...*.last;*.zzz', Use filter True (expected True); history entry 1: 306 bytes, whole: True
+edited     END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+max-1000   RUN    PASS        first dialog showed 300 bytes (whole: True); typed: 1000 bytes; dialog stayed: False; asked: nothing; the panel lists first 'a.zzz' (expected 'a.zzz'); the next dialog shows 1000 bytes (expected 1000): True, tail '...qqqqqqqqqqqq', Use filter True (expected True)
+max-1000   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+over-1001  RUN    PASS        typed 1001 bytes in 1001 units; dialog stayed: True; asked: [#32770 'Error'] The path specified is too long. |; the panel lists first 'b.last' (expected 'b.last'); the next dialog shows 300 bytes (F 300): True
+over-1001  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+utf8-1000  RUN    PASS        first dialog showed 300 bytes (whole: True); typed: 1000 bytes; dialog stayed: False; asked: nothing; the panel lists first '' (expected ''); the next dialog shows 1000 bytes (expected 1000): True, tail '...\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D*', Use filter True (expected True)
+utf8-1000  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+utf8-1003  RUN    PASS        typed 1003 bytes in 335 units; dialog stayed: True; asked: [#32770 'Error'] The path specified is too long. |; the panel lists first 'b.last' (expected 'b.last'); the next dialog shows 300 bytes (F 300): True
+utf8-1003  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+type-at-end RUN    PASS        the field held 300 units (F whole: True); after one typed ';' at its end it holds 301 units (expected 301)
+type-at-end END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+restart    RUN    PASS        before the close the panel listed 'b.last'; saved panel Filter 300 bytes; at the start shown: nothing; then the panel lists 'b.last' (expected 'b.last'); Change Filter shows 300 bytes (F whole: True), Use filter True
+restart    END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+Registry: restored; identical=True; SHA-256 before 1CC8F22DE54C4E8FDE2C59B490C83BB1DD1AEF2355E9FDBB15DA7D53B6393866 / after 1CC8F22DE54C4E8FDE2C59B490C83BB1DD1AEF2355E9FDBB15DA7D53B6393866
+
+Rows: PASS 18, FAIL 0, NOT DRIVEN 0. Left running: 0; fixture removed: True; registry restored+identical: True

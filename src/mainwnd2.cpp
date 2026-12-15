@@ -2932,8 +2932,10 @@ void CMainWindow::LoadPanelConfig(char* panelPath, CFilesWindow* panel, HKEY hSa
             GetValue(actKey, PANEL_FILTER_ENABLE, REG_DWORD, &panel->FilterEnabled,
                      sizeof(DWORD));
 
-            char filter[MAX_PATH];
-            if (!GetValue(actKey, PANEL_FILTER, REG_SZ, filter, MAX_PATH))
+            // feature 498: the panel's capacity (a tab's filter, Change Filter) - SaveConfig writes the
+            // filter whole; a MAX_PATH buffer failed with ERROR_MORE_DATA (a box) and lost it
+            char filter[MAX_GROUPMASK];
+            if (!GetValue(actKey, PANEL_FILTER, REG_SZ, filter, MAX_GROUPMASK))
             {
                 filter[0] = 0;
                 if (Configuration.ConfigVersion < 22)
@@ -2946,11 +2948,15 @@ void CMainWindow::LoadPanelConfig(char* panelPath, CFilesWindow* panel, HKEY hSa
                         DWORD filterInverse = FALSE;
                         if (panel->FilterEnabled && Configuration.ConfigVersion < 14) // conversion: the inverse filter checkbox was removed
                             GetValue(actKey, PANEL_FILTER_INVERSE, REG_DWORD, &filterInverse, sizeof(DWORD));
-                        if (filterInverse)
-                            strcpy(filter, "|");
-                        else
-                            filter[0] = 0;
-                        strcat(filter, filterHistory[0]);
+                        // feature 498: used only when it fits the buffer (never cut, never overrun)
+                        if ((filterInverse ? 1 : 0) + strlen(filterHistory[0]) < sizeof(filter))
+                        {
+                            if (filterInverse)
+                                strcpy(filter, "|");
+                            else
+                                filter[0] = 0;
+                            strcat(filter, filterHistory[0]);
+                        }
                         free(filterHistory[0]);
                     }
                 }
