@@ -1,16 +1,16 @@
 ---
 title: Session IPC objects trust any writer: process list and copy-hook memory
 type: bug
-status: open
+status: in-progress
 severity: 5
 area: privacy-security
 source: analysis:2026_12_13
 who: agent
 created: 2026-12-13
-updated: 2026-12-13
-verified: -
+updated: 2026-12-15
+verified: 2026-12-15 ab6b8830
 effort: M
-feature: -
+feature: 495
 related: [shell-extension-runtime-self-registration, copy-hook-for-drag-out-of-archives]
 depends-on: []
 reason: -
@@ -70,3 +70,5 @@ it.
 
 - 2026-12-13 — created (source analysis:2026_12_13)
 - 2026-12-13 — moved to Next
+- 2026-12-15 — verified at ab6b8830: reproduced at ab6b8830 by a hidden-desktop probe: Everyone GA descriptors, count 0xFFFFFFFF and 600 crash, 4 KB section crash, held copy-hook mutex hangs the start, forged paste freezes, Low-labelled squat obeyed
+- 2026-12-15 — run started, feature 495
