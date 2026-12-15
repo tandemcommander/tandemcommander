@@ -7,8 +7,8 @@ area: archives
 source: review:332
 who: agent
 created: 2026-10-24
-updated: 2026-10-24
-verified: -
+updated: 2026-12-15
+verified: 2026-12-15 b84392b0
 effort: M
 feature: -
 related: []
@@ -56,3 +56,4 @@ what they are). Directory hard links are resolved or reported.
 
 - 2026-10-24 — created (source review:332)
 - 2026-10-24 — moved to Next position 27
+- 2026-12-15 — verified at b84392b0: reproduced at b84392b0: crafted xorriso HFS+ image, links unpack empty, iNode101 at the HFS root, image deleted (probe iso500 before)
