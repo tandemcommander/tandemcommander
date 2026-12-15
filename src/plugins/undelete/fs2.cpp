@@ -67,6 +67,7 @@ CPluginFSInterface::CPluginFSInterface()
     IsSnapshotValid = FALSE;
     Snapshot = NULL;
     SnapshotState = NULL;
+    SkipAllBadStreamNames = FALSE; // feature 491 (set again at the start of every Copy / Move and F3)
     Flags = 0;
     if (ConfigScanVacantClusters)
         Flags |= UF_SCANVACANTCLUSTERS;
@@ -695,6 +696,16 @@ BOOL CFileList::RenameDuplicateFiles()
 //  CopyOrMoveFromFS
 //
 
+// Feature 491 (review 1 N1): the text of a resource in UTF-8 - DialogError shows its text as UTF-8, and the
+// code-page LoadStr lost every letter outside the system code page (Romanian "s-comma" under 1250); the
+// code-page text is the fallback only when the conversion fails (as FormatResU8 of miscstr.cpp does)
+static const char* LoadStrU8(int resID, char* buf, int bufSize)
+{
+    if (SplWToU8(String<wchar_t>::LoadStr(resID), buf, bufSize) <= 0)
+        lstrcpyn(buf, String<char>::LoadStr(resID), bufSize);
+    return buf;
+}
+
 BOOL CPluginFSInterface::AppendPath(char* buffer, char* path, char* name, BOOL* ret)
 {
     CALL_STACK_MESSAGE1("CPluginFSInterface::AppendPath(, , , )");
@@ -708,8 +719,9 @@ BOOL CPluginFSInterface::AppendPath(char* buffer, char* path, char* name, BOOL* 
         *ret = TRUE;
         if (!SkipAllLongPaths)
         {
+            char text[1024];
             switch (SalamanderGeneral->DialogError(hErrParent, BUTTONS_SKIPCANCEL, name,
-                                                   String<char>::LoadStr(IDS_PATHTOOLONG), NULL))
+                                                   LoadStrU8(IDS_PATHTOOLONG, text, sizeof(text)), NULL))
             {
             case DIALOG_SKIPALL:
                 SkipAllLongPaths = TRUE;
@@ -1305,8 +1317,9 @@ BOOL CPluginFSInterface::SkipBadStreamName(const char* streamName)
     const char* name = streamName;
     if (shown.Printf("%s:%s", SourcePath, streamName))
         name = shown.Text();
+    char text[1024];
     switch (SalamanderGeneral->DialogError(hErrParent, BUTTONS_SKIPCANCEL, name,
-                                           String<char>::LoadStr(IDS_BADSTREAMNAME), NULL))
+                                           LoadStrU8(IDS_BADSTREAMNAME, text, sizeof(text)), NULL))
     {
     case DIALOG_SKIPALL:
         SkipAllBadStreamNames = TRUE;

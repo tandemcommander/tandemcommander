@@ -11,9 +11,10 @@ restore). `DSName` is the attribute's name read from the image, unchecked; Win32
 turns `<name>:\..\..\x` into a file two folders up.
 
 Approach: one pure rule `SalUndeleteStreamNameUsableU8` in the header-only
-`src/common/salundeletedisk.h` (feature 489's rule header of the plug-in), defined as feature 477's
-one-name rule `SalCacheTmpNameIsOneComponentU8` (`salcachename.h`): empty, `\`, `/`, `:`, only dots and
-spaces are refused. `CopyFile` decides every named stream while it collects the streams, before
+`src/common/salundeletedisk.h` (feature 489's rule header of the plug-in): empty, `\`, `/`, `:` are
+refused (first defined as feature 477's one-name rule, which also refuses names only of dots and spaces;
+review 1 measured that such names stay streams of the file - every write opens the extended-length form -
+and the rule now accepts them). `CopyFile` decides every named stream while it collects the streams, before
 anything is written: a refused stream is reported with the core's `DialogError`
 (`BUTTONS_SKIPCANCEL`, the file name `<source>:<stream>`, new text `IDS_BADSTREAMNAME`) - *Skip*
 leaves it out, *Skip all* sets `SkipAllBadStreamNames` for the operation, *Cancel* ends the copy
@@ -68,7 +69,7 @@ specs/491-undelete-stream-names/
 ### Source Code (repository root)
 
 ```text
-src/common/salundeletedisk.h            # SalUndeleteStreamNameUsableU8 (includes salcachename.h)
+src/common/salundeletedisk.h            # SalUndeleteStreamNameUsableU8
 src/plugins/undelete/fs2.cpp            # CopyFile: decide streams before writing; TestUndeleteOnExistingFile
 src/plugins/undelete/undelete.h, fs*.cpp # SkipAllBadStreamNames, reset with SkipAllLongPaths and on F3
 src/plugins/undelete/library/stream.h   # EFS raw import leaves refused names out

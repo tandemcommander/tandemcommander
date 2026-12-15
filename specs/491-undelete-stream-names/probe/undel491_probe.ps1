@@ -20,6 +20,7 @@
       RESTORE  Select All, Copy (F5) into the output folder, boxes answered as on F3: the case's number
                of boxes, each naming the stream (Skip all: one box for two crafted streams).
       ESCAPE   no file under the case root outside the output folder.
+      KEPT     dots: the stream ".. " (a usable name) is among the restored file's streams.
       CONTENT  restored cases: out\ntthird.txt holds the file's own data (the colon case replaced it
                before) and its stream Zone.Identifier the well-named stream's data; Cancel and a record
                of only a crafted stream: nothing written in the target.
@@ -205,6 +206,10 @@ function Run-Case($c) {
             $mainNow = Read-Main $f
             $goodNow = Read-Stream $f 'Zone.Identifier'
             $mainOk = ($mainNow -ceq $c.main); $goodOk = ($goodNow -ceq $c.good)
+            # a usable name of dots and spaces (review 1 of 491) is restored as a stream of the file
+            $streams = @(); try { $streams = @(Get-Item -LiteralPath $f -Stream * -ErrorAction Stop | ForEach-Object { $_.Stream }) } catch { }
+            $keptMissing = @(@($c.kept) | Where-Object { $_ -and ($streams -notcontains $_) })
+            if (@($c.kept).Count) { Row $Case 'KEPT' (V ($keptMissing.Count -eq 0)) ("streams of the restored file: {0}; expected kept: {1}" -f (($streams | ForEach-Object { "'" + $_ + "'" }) -join ', '), ((@($c.kept) | ForEach-Object { "'" + $_ + "'" }) -join ', ')) }
             Row $Case 'CONTENT' (V ($mainOk -and $goodOk)) ("own data {0}{1}; Zone.Identifier {2}; files in the target: {3}" -f $(if ($mainOk) { 'intact' } else { 'WRONG' }), $(if (-not $mainOk -and $null -ne $mainNow -and $mainNow.StartsWith('TC491 crafted')) { ' (replaced by the crafted stream)' } elseif ($null -eq $mainNow) { ' (missing)' } else { '' }), $(if ($goodOk) { 'restored' } elseif ($null -eq $goodNow) { 'missing' } else { 'WRONG' }), ($inside -join ', '))
         }
         else {

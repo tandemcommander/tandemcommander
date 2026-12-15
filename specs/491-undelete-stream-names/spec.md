@@ -14,7 +14,7 @@
 ### Session 2026-12-15
 
 - Q: What happens to a stream whose name cannot be used? → A: the stream is skipped and the user is told with the box Undelete already uses for a target it cannot write (*Skip / Skip all / Cancel*, the file and stream named, a new text saying the stream's name is not valid): *Skip* copies the rest of the file (its own data and its other streams), *Skip all* skips every further such stream of the operation without asking, *Cancel* ends the operation (on F3 no viewer opens) (autonomous run: item - "the stream is skipped with a message")
-- Q: Which stream names are refused? → A: the rule of feature 477 for one name in a folder: empty, any `\`, `/` or `:`, or only dots and spaces - the name must stay a stream of the file it belongs to (autonomous run: item + rule of 477, `SalCacheTmpNameIsOneComponentU8`)
+- Q: Which stream names are refused? → A: empty, or holding any `\`, `/` or `:` - the item's list; a name only of dots and spaces is accepted: every write opens the stream in the extended-length form, which keeps it a stream of the file, and NTFS stores such names (review 1 changed the first answer, which also refused dots and spaces after feature 477's one-name rule, on a measured wrong premise) (autonomous run: item)
 - Q: Is the check made once for all routes that write a stream? → A: yes - F3 (the disk-cache copy), Copy / Move out of Undelete (the restore, also inside restored folders) and an encrypted file's raw EFS data take the same decision; the debug-only "Test Undelete on All Existing Files" command skips such a stream without a box (autonomous run: conservative)
 - Q: On F3, what happens when every data stream of the record was skipped, so no copy was written? → A: the view fails as a failed copy does today - no viewer opens on a file that was never written, the disk-cache entry is released as for a failed copy; on a restore such a record writes nothing (autonomous run: conservative)
 
@@ -74,7 +74,8 @@ box, the stream restored with its data.
 
 ### Edge Cases
 
-- A stream name of only dots and spaces (`.. `): Windows trims it; refused.
+- A stream name of only dots and spaces (`.. `): a real stream of the file (written in the
+  extended-length form, nothing trims it) - restored without a box, as before.
 - A record whose only data stream is a refused named stream (no unnamed stream): nothing is written
   for it after *Skip*; no file is created inside an existing file of the same name; on F3 no viewer
   opens.
@@ -88,8 +89,8 @@ box, the stream restored with its data.
 
 ### Functional Requirements
 
-- **FR-001**: A deleted file's named stream whose name is empty, holds `\`, `/` or `:`, or consists
-  only of dots and spaces MUST never be appended to a target path - not on F3 (the disk-cache copy),
+- **FR-001**: A deleted file's named stream whose name is empty or holds `\`, `/` or `:` MUST never be
+  appended to a target path - not on F3 (the disk-cache copy),
   not on Copy / Move out of Undelete (also inside restored folders), not into an encrypted file's raw
   EFS data.
 - **FR-002**: Such a stream MUST be reported with a *Skip / Skip all / Cancel* box naming the file and
@@ -98,8 +99,8 @@ box, the stream restored with its data.
 - **FR-003**: A skipped stream MUST NOT stop the file's own data and its well-named streams from being
   copied, and the file's times MUST still be set as before.
 - **FR-004**: Streams with valid names MUST be restored and viewed exactly as before.
-- **FR-005**: The decision MUST be a pure rule in a header under `src/common/` with `saltests` checks,
-  the same rule as feature 477's one-name check.
+- **FR-005**: The decision MUST be a pure rule in a header under `src/common/` with `saltests` checks
+  (feature 477's one-name check without its dots-and-spaces part).
 - **FR-006**: The new box text MUST be translated for every enabled language (two-stage `.slt`
   refresh of the module `undelete`).
 

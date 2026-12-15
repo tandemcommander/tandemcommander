@@ -5,21 +5,23 @@
 // cache or the restore target): saltests of SalUndeleteStreamNameUsableU8 in src/common/salundeletedisk.h
 // (contract specs/491-undelete-stream-names/contracts/stream-name.md). Included by saltests.cpp.
 
-// an independent statement of the rule: refused when NULL, empty, holding '\', '/' or ':', or only dots
-// and spaces
+// an independent statement of the rule: refused when NULL, empty or holding '\', '/' or ':'
 static bool StreamNameOracle491(const char* s)
 {
     if (s == NULL || *s == 0)
         return false;
-    bool other = false;
+    return strchr(s, '\\') == NULL && strchr(s, '/') == NULL && strchr(s, ':') == NULL;
+}
+
+// a name only of dots and spaces (the one difference from feature 477's one-name rule)
+static bool OnlyDotsSpaces491(const char* s)
+{
+    if (s == NULL || *s == 0)
+        return false;
     for (; *s != 0; s++)
-    {
-        if (*s == '\\' || *s == '/' || *s == ':')
-            return false;
         if (*s != '.' && *s != ' ')
-            other = true;
-    }
-    return other;
+            return false;
+    return true;
 }
 
 static void TestUndeleteStreamName491()
@@ -36,11 +38,7 @@ static void TestUndeleteStreamName491()
     CHECK(!SalUndeleteStreamNameUsableU8("a\\b"));
     CHECK(!SalUndeleteStreamNameUsableU8("a/b"));
     CHECK(!SalUndeleteStreamNameUsableU8("x\\"));
-    CHECK(!SalUndeleteStreamNameUsableU8(".. ")); // dots and spaces (probe dots)
-    CHECK(!SalUndeleteStreamNameUsableU8("."));
-    CHECK(!SalUndeleteStreamNameUsableU8(".."));
-    CHECK(!SalUndeleteStreamNameUsableU8(" "));
-    CHECK(!SalUndeleteStreamNameUsableU8("   "));
+    CHECK(!SalUndeleteStreamNameUsableU8("..\\x"));
     CHECK(!SalUndeleteStreamNameUsableU8("\xC4\x8D\\x")); // a separator after a UTF-8 letter
     // accepted: names a real NTFS volume stores
     CHECK(SalUndeleteStreamNameUsableU8("Zone.Identifier"));
@@ -52,6 +50,14 @@ static void TestUndeleteStreamName491()
     CHECK(SalUndeleteStreamNameUsableU8("..x"));
     CHECK(SalUndeleteStreamNameUsableU8("\xC4\x8D\xC3\xA1st"));  // UTF-8 letters
     CHECK(SalUndeleteStreamNameUsableU8("\xED\xA0\x80x"));       // WTF-8: an unpaired surrogate
+    // review 1 of 491: a name only of dots and spaces stays a stream of the file - every write opens
+    // "\\?\<file>:<name>", nothing trims or collapses it - and NTFS stores such names (probe dots: ".. ")
+    CHECK(SalUndeleteStreamNameUsableU8(".. "));
+    CHECK(SalUndeleteStreamNameUsableU8("."));
+    CHECK(SalUndeleteStreamNameUsableU8(".."));
+    CHECK(SalUndeleteStreamNameUsableU8("..."));
+    CHECK(SalUndeleteStreamNameUsableU8(" "));
+    CHECK(SalUndeleteStreamNameUsableU8(". ."));
     {
         // the longest stream name NTFS stores: 255 UTF-16 units, here 255 CJK letters = 765 bytes
         char longName[3 * 255 + 1];
@@ -67,8 +73,8 @@ static void TestUndeleteStreamName491()
         longName[3 * 254 + 1] = 0;
         CHECK(!SalUndeleteStreamNameUsableU8(longName));
     }
-    // every name of up to 4 characters over the characters that matter equals the independent oracle
-    // and feature 477's one-name rule (the shared definition)
+    // every name of up to 4 characters over the characters that matter equals the independent oracle,
+    // and feature 477's one-name rule except for the names only of dots and spaces
     const char alphabet[] = {'a', '.', ' ', '\\', '/', ':', '\xC4', '$'};
     const int n = (int)sizeof(alphabet);
     int mismatches = 0, tried = 0;
@@ -89,7 +95,9 @@ static void TestUndeleteStreamName491()
             name[len] = 0;
             tried++;
             BOOL got = SalUndeleteStreamNameUsableU8(name);
-            if ((got != FALSE) != StreamNameOracle491(name) || got != SalCacheTmpNameIsOneComponentU8(name))
+            if ((got != FALSE) != StreamNameOracle491(name))
+                mismatches++;
+            if ((got != FALSE) != (SalCacheTmpNameIsOneComponentU8(name) != FALSE || OnlyDotsSpaces491(name)))
                 mismatches++;
         }
     }

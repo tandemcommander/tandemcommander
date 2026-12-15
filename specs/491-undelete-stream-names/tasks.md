@@ -9,8 +9,8 @@
 
 ## Phase 2: Foundational (the rule)
 
-- [X] T002 Add `SalUndeleteStreamNameUsableU8` to `src/common/salundeletedisk.h` (includes `salcachename.h`; the 477 one-name rule) with its header comment
-- [X] T003 Add `TestUndeleteStreamName491` in `src/saltests/undel491_tests.inc` (refused: NULL, "", `\..\..\x`, `/../../x`, `:$DATA`, `a:b`, `.`, `..`, `.. `, `   `; accepted: `Zone.Identifier`, `x.`, ` x`, `..x`, a CJK name, 255-unit name; equal to `SalCacheTmpNameIsOneComponentU8` over the corpus) and wire it into `src/saltests/saltests.cpp`
+- [X] T002 Add `SalUndeleteStreamNameUsableU8` to `src/common/salundeletedisk.h` (empty, `\`, `/`, `:` refused; review 1: dots and spaces accepted) with its header comment
+- [X] T003 Add `TestUndeleteStreamName491` in `src/saltests/undel491_tests.inc` (refused: NULL, "", `\..\..\x`, `/../../x`, `:$DATA`, `a:b`; accepted: `Zone.Identifier`, `x.`, ` x`, `..x`, `.`, `..`, `.. `, a CJK name, 255-unit name; equal to an oracle and to `SalCacheTmpNameIsOneComponentU8` except dots-and-spaces names over the corpus) and wire it into `src/saltests/saltests.cpp`
 
 ## Phase 3: User Story 1 - a crafted stream name cannot place a file outside the folder (P1)
 
