@@ -17,6 +17,7 @@
 - Q: What bounds the tracks of many ETNF / ETN2 chunks together (each within the per-chunk bound)? → A: the image-wide track bound the CUEX reader uses since feature 350 (4,950 + 99 tracks); a chunk that would take the image's track table past it is skipped (autonomous run: item - "as the CUEX reader does since feature 350"; conservative - the same bound, so no real image that opens today is refused)
 - Q: Does the ETN2 reader get the image-wide bound too? → A: yes - measured at 3d0d02b9 (E-ETN2MANY: window not answering for 180 s, 508 MB), severity 4: a finding on the way, fixed here (autonomous run: rule - stop-rules rule 11)
 - Q: What happens to tracks already made when an entry read comes up short? → A: they stay, the reader stops (as `readETN2` / `readCUEX`); `ReadNRGRoot` continues at the chunk's declared end (autonomous run: conservative - as the siblings)
+- Q: Should a skipped ETNF / ETN2 chunk show a message or mark the listing incomplete? → A: no - it is skipped silently like an unknown chunk, as `readCUEX` / `readETN2` / `readCDTX` skip theirs (no new UI string, no new behaviour of an unpack) (autonomous run: conservative)
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -67,6 +68,7 @@ entries, or the most a disc holds: 99 tracks).
 - A chunk whose size is not a whole number of entries: only the whole entries are read; the rest is skipped.
 - An image whose size cannot be read: the chunk is skipped (as `readCUEX`).
 - A short read inside the chunk (file changed while reading): no track from the partial entry, the reader stops.
+- A skipped chunk shows no message and does not mark the listing incomplete (as the sibling readers).
 
 ## Requirements *(mandatory)*
 
