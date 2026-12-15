@@ -1,16 +1,16 @@
 ---
 title: ISO plug-in: NRG CUEX index records are paired into wrong tracks
 type: bug
-status: open
+status: in-progress
 severity: 4
 area: archives
 source: measure:350
 who: agent
 created: 2026-10-31
-updated: 2026-10-31
-verified: -
+updated: 2026-12-15
+verified: 2026-12-15 1f862e42
 effort: M
-feature: -
+feature: 502
 related: []
 depends-on: []
 reason: -
@@ -66,3 +66,5 @@ index points list as before (feature 329's, 331's and 350's probe images).
 - 2026-10-31 — extended: review 3 NOTE 2 of feature 350 (odd record counts now open)
 - 2026-10-31 — moved to Next position 32
 - 2026-10-31 — related item iso-plug-in-a-track-of-a-ccd-or-nrg-image-may-keep-an done in feature 351
+- 2026-12-15 — verified at 1f862e42: reproduced at 1f862e42: two-session DAO NRG probe, session 1 with index points - session 2 not read (3 of 3 rows fail, 2 controls pass)
+- 2026-12-15 — run started, feature 502
