@@ -19,8 +19,9 @@
                fixed: PASS when nothing fatal happened.
       CONTENT  base images, fat2, ntfs mix-kind (one data kind per stream: the resident copy),
                ntfs mark-dag (opened with "Show empty directories" off), exfat last-slot (a file
-               entry in the directory's last slot; the rest still lists) and exfat renamed-qdel (a
-               deleted folder below renamed ones, opened at its real path - review 5 of 489):
+               entry in the directory's last slot; the rest still lists) and exfat renamed-qdel,
+               moved8, deforder (a deleted folder below renamed or moved ones, opened at its real
+               path - reviews 5 and 6 of 489):
                every expected deleted file's content is among the restored files.
       END      the instance closes normally: exit 0, no stray window, no new crash report.
     -Expect before marks OPEN / RESTORE rows INFO (the outcome is the measurement).
@@ -114,13 +115,13 @@ function Outcome($Id, $r) {
 
 function Open-Deleted([int]$Id, [string]$Image) {
     # review 4 of 489: exfat-renamed is opened at the live path below renamed directories
-    $target = 'del:' + $Image + '\' + $(if ($Image -like '*exfat-renamed*') { 'olddir\P\Q' } else { $AllDeleted })
+    $target = 'del:' + $Image + '\' + $(if ($Image -like '*exfat-deforder*') { 'M\D\E' } elseif ($Image -like '*exfat-moved*') { 'M\B\Q\X' } elseif ($Image -like '*exfat-renamed*') { 'olddir\P\Q' } else { $AllDeleted })
     [void](Do-ChangeDir $Id $target)
     $r = Serve $Id $OpenSeconds @(1, 6)
     $o = Outcome $Id $r
     $loc = ''
     if ($o -eq 'ok') { Sync $Id; $loc = Get-Loc $Id }
-    return [pscustomobject]@{ Outcome = $o; Listed = ($loc -like ('*' + $AllDeleted) -or $loc -like '*\P\Q'); Loc = $loc; Msgs = (Msgs $r); Fatal = $r.Fatal }
+    return [pscustomobject]@{ Outcome = $o; Listed = ($loc -like ('*' + $AllDeleted) -or $loc -like '*\P\Q' -or $loc -like '*\Q\X' -or $loc -like '*\D\E'); Loc = $loc; Msgs = (Msgs $r); Fatal = $r.Fatal }
 }
 
 # Select All + Copy (F5) into the other panel; answers the Damaged Filename dialog (C-caron, All on the
@@ -194,7 +195,7 @@ function Run-Case($c) {
         if ($o.Fatal) { $fatal = $o.Fatal }
         # the images whose content is checked must list (a refusal is a FAIL there - review 4 of 489:
         # the healthy exfat-renamed answered "Path not found." and passed); the others may be refused
-        $mustList = @('base', 'renamed', 'renamed-qdel', 'fat2', 'mix-kind', 'last-slot', 'mark-dag') -contains $c.mutation
+        $mustList = @('base', 'renamed', 'renamed-qdel', 'moved8', 'deforder', 'fat2', 'mix-kind', 'last-slot', 'mark-dag') -contains $c.mutation
         if ($Fixed) { $v = V ($o.Outcome -eq 'ok' -and ($o.Listed -or (-not $mustList -and $o.Msgs -ne 'no window'))) } else { $v = 'INFO' }
         Row $Case 'OPEN' $v $facts
         if ($o.Outcome -ne 'ok') { return }

@@ -43,6 +43,11 @@ Mutations (one value each; the well-formed image is the base):
                        (review 5 of 489: the copies of the renames were read first and hid it)
          live-dag      a 10 MB image claiming 2^30 - 16 clusters; 40 directories, each named twice in the
                        one before through live entry sets (2^40 reads without a bound; review 5 of 489)
+         moved8        healthy: folder Q moved through M/A1..A8 (each move leaves a deleted set "Q"), now
+                       live at M/B/Q, holding deleted folder X with a deleted file; opened at M/B/Q/X
+         deforder      healthy: M holds deleted D, then live L; D holds deleted E (opened at M/D/E), L
+                       holds 8 deleted sets of E (review 6 of 489: a count of reads per directory hid
+                       the real path behind the copies in both)
          items-mix     a subdirectory where an unknown entry stops the counting pass, three file
                        sets after it (DirItems written past its end)
          dir-self      a deleted directory whose first cluster is its parent's (endless recursion)
@@ -597,6 +602,74 @@ def make_exfat_live_dag(depth=40):
     return bytes(img), [{'name': 'dagdel.txt', 'content': d.decode('ascii')}]
 
 
+def make_exfat_moved(nmoves):
+    """review 6 of 489 (the reviewer's image): folder Q moved through M\\A1..An (each move leaves a
+    deleted set "Q" in the old parent), now live at M\\B\\Q; inside Q a deleted folder X holding a
+    deleted file"""
+    img, _ = make_exfat(None)
+    img = bytearray(img)
+    bpc, heap_off = 512, 128
+
+    def cl_off(cl):
+        return heap_off * SECTOR + (cl - 2) * bpc
+    mcl = 20            # M: 2 contiguous clusters 20, 21
+    acl = [30 + i for i in range(nmoves)]
+    bcl, qcl, xcl, fcl = 60, 61, 62, 63
+    d = content('x-qdel-moved')
+    img[cl_off(fcl):cl_off(fcl) + len(d)] = d
+    x = exfat_file_set('qdel.txt', fcl, len(d), True)
+    img[cl_off(xcl):cl_off(xcl) + len(x)] = x
+    q = exfat_file_set('X', xcl, bpc, True, attr=0x10)
+    img[cl_off(qcl):cl_off(qcl) + len(q)] = q
+    b = exfat_file_set('Q', qcl, bpc, False, attr=0x10)
+    img[cl_off(bcl):cl_off(bcl) + len(b)] = b
+    m = bytearray()
+    for i, c in enumerate(acl):
+        a = exfat_file_set('Q', qcl, bpc, True, attr=0x10)
+        img[cl_off(c):cl_off(c) + len(a)] = a
+        m += exfat_file_set('A%d' % (i + 1), c, bpc, False, attr=0x10)
+    m += exfat_file_set('B', bcl, bpc, False, attr=0x10)
+    assert len(m) <= 2 * bpc
+    img[cl_off(mcl):cl_off(mcl) + len(m)] = m
+    # the root's olddir set (offset 384..480 of cluster 5) replaced by M
+    mset = exfat_file_set('M', mcl, 2 * bpc, False, attr=0x10)
+    assert len(mset) == 96
+    img[cl_off(5) + 384:cl_off(5) + 480] = mset
+    for c in [mcl, mcl + 1, bcl, qcl] + acl:
+        i = c - 2
+        img[cl_off(2) + i // 8] |= 1 << (i % 8)
+    return bytes(img), [{'name': 'qdel.txt', 'content': d.decode('ascii')}]
+
+
+def make_exfat_deforder():
+    """review 6 of 489 (the reviewer's image): M holds deleted D (first) and live L (second); D holds
+    deleted E (its real path M\\D\\E); L holds 8 deleted sets of E (E renamed 8 times in L, then moved
+    into D, then D deleted)"""
+    img, _ = make_exfat(None)
+    img = bytearray(img)
+    bpc, heap_off = 512, 128
+
+    def cl_off(cl):
+        return heap_off * SECTOR + (cl - 2) * bpc
+    mcl, dcl, lcl, ecl, fcl = 20, 22, 23, 26, 27
+    d = content('x-qdel-order')
+    img[cl_off(fcl):cl_off(fcl) + len(d)] = d
+    e = exfat_file_set('qdel.txt', fcl, len(d), True)
+    img[cl_off(ecl):cl_off(ecl) + len(e)] = e
+    dd = exfat_file_set('E', ecl, bpc, True, attr=0x10)
+    img[cl_off(dcl):cl_off(dcl) + len(dd)] = dd
+    sets = b''.join(exfat_file_set('E%d' % i, ecl, bpc, True, attr=0x10) for i in range(8))
+    assert len(sets) <= 2 * bpc
+    img[cl_off(lcl):cl_off(lcl) + len(sets)] = sets
+    m = exfat_file_set('D', dcl, bpc, True, attr=0x10) + exfat_file_set('L', lcl, 2 * bpc, False, attr=0x10)
+    img[cl_off(mcl):cl_off(mcl) + len(m)] = m
+    img[cl_off(5) + 384:cl_off(5) + 480] = exfat_file_set('M', mcl, bpc, False, attr=0x10)
+    for c in [mcl, lcl, lcl + 1]:
+        i = c - 2
+        img[cl_off(2) + i // 8] |= 1 << (i % 8)
+    return bytes(img), [{'name': 'qdel.txt', 'content': d.decode('ascii')}]
+
+
 # ================================================================ cases
 NTFS_MUTS = ['base-huge', 'attr-len0', 'runs-off', 'resident-len', 'usa-off', 'name-off', 'fname-len',
              'parent-huge', 'first-off', 'cpmr-neg', 'cpmr-pos', 'mft-empty', 'mix-kind', 'cu-255', 'runs-wide',
@@ -617,6 +690,10 @@ def all_cases():
                         'files': files, 'data': img})
     img, files = make_exfat_live_dag()
     out.append({'image': 'exfat-live-dag.img', 'fs': 'exfat', 'mutation': 'live-dag', 'files': files, 'data': img})
+    img, files = make_exfat_moved(8)
+    out.append({'image': 'exfat-moved8.img', 'fs': 'exfat', 'mutation': 'moved8', 'files': files, 'data': img})
+    img, files = make_exfat_deforder()
+    out.append({'image': 'exfat-deforder.img', 'fs': 'exfat', 'mutation': 'deforder', 'files': files, 'data': img})
     return out
 
 
