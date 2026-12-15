@@ -581,12 +581,13 @@ inline DWORD SalReadableClusters(unsigned __int64 imageBytes, DWORD bytesPerSect
 // directories are listed empty
 const DWORD SALEXFAT_MAX_DIR_DEPTH = 200;
 
-// how many times the tree loaders read one directory (by its first cluster): a deleted directory may
-// legitimately point to a cluster another directory now uses, but a directory that contains itself, or
-// two entries of a directory that point to the same directory at every level, made the loading endless
-// or exponential. Past this count the directory is listed empty. (Review 4 of 489: the exFAT loader
-// counts only the reads through deleted entry sets and finds cycles by the path - SalClusterOnPath;
-// growth through live sets ends with SalDirClustersTotal.)
+// how many times the FAT tree loader reads one directory (by its first cluster): a deleted directory
+// may legitimately point to a cluster another directory now uses, but a directory that contains itself,
+// or two entries of a directory that point to the same directory at every level, made the loading
+// endless or exponential. Past this count the directory is listed empty. (FAT drops a deleted directory
+// whose cluster is in use before counting. The exFAT loader counts nothing since review 6 of 489: it
+// finds cycles by the path - SalClusterOnPath - and a directory reached along many paths, as the copies
+// renames and moves leave, is read along each until SalDirClustersTotal ends the listing's reads.)
 const BYTE SALEXFAT_MAX_DIR_VISITS = 8;
 
 // the directory clusters one listing reads in all (FAT and exFAT): SALEXFAT_MAX_DIR_VISITS times the

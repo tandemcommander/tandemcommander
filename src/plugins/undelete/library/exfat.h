@@ -146,7 +146,7 @@ private:
     BOOL OpenFAT();
     DWORD GetFATItem(DWORD index);
     QWORD GetFATItems() { return FATItems; }
-    BOOL LoadDirectoryTree(FILE_RECORD_I<CHAR>* parent, DWORD dirFirstCluster, QWORD dirFileSize, BOOL dirClusterChainInFAT, BOOL isRootDirectory, CHAR* tracePath, BOOL dirInUse = TRUE);
+    BOOL LoadDirectoryTree(FILE_RECORD_I<CHAR>* parent, DWORD dirFirstCluster, QWORD dirFileSize, BOOL dirClusterChainInFAT, BOOL isRootDirectory, CHAR* tracePath);
     QWORD GetClusterChainLen(DWORD index, QWORD cap, DWORD validCount = 0xFFFFFFFF);                                                         // return number of distinct clusters in cluster chain starting at 'index' (at most 'cap', 0 = 'index' is not a cluster)
     BOOL LoadClusterChain(BYTE** buff, DWORD firstCluster, QWORD fileSize, BOOL chainInFAT, QWORD* clusters); // allocate 'buffer' and read clusters based on cluster chain starting at 'index', returns number of 'clusters'
     DWORD ConvertExFATAttr(DWORD exfatattr);
@@ -179,10 +179,9 @@ private:
 
     DWORD VirtualDirsCount;
 
-    // feature 489: the directory tree's nesting while it is loaded and how often each directory was
-    // read (a directory that contained itself recursed for ever)
+    // feature 489: the directory tree's nesting while it is loaded (a directory that contained itself
+    // recursed for ever)
     DWORD DirTreeDepth;
-    CSalVisitCounter DirVisits;
     DWORD DirPath[SALEXFAT_MAX_DIR_DEPTH + 1]; // review 4 of 489: first clusters of the directories on the path
     QWORD DirClustersLeft; // review 3 of 489: directory clusters the listing may still read (SalDirClustersTotal)
     QWORD DirBytesHeld; // review 2 of 489: the directory bytes held along the path (SALEXFAT_MAX_DIR_BYTES_HELD)
@@ -253,7 +252,6 @@ void CExFATSnapshot<CHAR>::Free()
     DirTreeDepth = 0;
     DirBytesHeld = 0;
     DirClustersLeft = 0;
-    DirVisits.Clear();
 }
 
 static WORD UpdateEntriesChecksum(WORD checksum, EXFAT_DIRENTRY* item, BOOL primary)
@@ -280,7 +278,7 @@ static WORD UpdateEntriesChecksum(WORD checksum, EXFAT_DIRENTRY* item, BOOL prim
 }
 
 template <typename CHAR>
-BOOL CExFATSnapshot<CHAR>::LoadDirectoryTree(FILE_RECORD_I<CHAR>* parent, DWORD dirFirstCluster, QWORD dirFileSize, BOOL dirClusterChainInFAT, BOOL isRootDirectory, CHAR* tracePath, BOOL dirInUse)
+BOOL CExFATSnapshot<CHAR>::LoadDirectoryTree(FILE_RECORD_I<CHAR>* parent, DWORD dirFirstCluster, QWORD dirFileSize, BOOL dirClusterChainInFAT, BOOL isRootDirectory, CHAR* tracePath)
 {
     CALL_STACK_MESSAGE_NONE
 
@@ -296,21 +294,19 @@ BOOL CExFATSnapshot<CHAR>::LoadDirectoryTree(FILE_RECORD_I<CHAR>* parent, DWORD 
     delete backslash;
 #endif
 
-    // feature 489: a directory nested deeper than SALEXFAT_MAX_DIR_DEPTH, or read more than
-    // SALEXFAT_MAX_DIR_VISITS times (it contains itself, or entries of a tree meet again), is listed
-    // empty - a directory whose first cluster was its parent's recursed until the stack overflowed
-    // (review 4 of 489: a cycle is a directory whose first cluster is on the path being loaded; only
-    // the reads through deleted entry sets are counted - a renamed directory leaves deleted sets
-    // pointing to the live one, which was hidden when every read counted; growth through live sets of
-    // a crafted image ends with the listing's directory cluster budget, which the image's size bounds;
-    // review 5 of 489: a directory's deleted sets are followed after its live ones)
+    // feature 489: a directory nested deeper than SALEXFAT_MAX_DIR_DEPTH, or one that contains itself
+    // or an ancestor (its first cluster is on the path being loaded - SalClusterOnPath), is listed empty:
+    // a directory whose first cluster was its parent's recursed until the stack overflowed. A directory
+    // reached along many paths is read along each (reviews 4-6 of 489: a rename or a move leaves deleted
+    // entry sets pointing to the directory, and any count of reads per directory hid the real path of a
+    // deleted folder behind those copies); growth through entries of a crafted image that name the same
+    // directory again and again ends with the listing's directory cluster budget, which the image's or
+    // volume's size bounds (SalDirClustersTotal)
     if (!isRootDirectory)
     {
-        int visits = dirInUse ? 0 : DirVisits.Visit(dirFirstCluster);
-        if (DirTreeDepth >= SALEXFAT_MAX_DIR_DEPTH || SalClusterOnPath(DirPath, DirTreeDepth, dirFirstCluster) ||
-            visits < 0 || visits > SALEXFAT_MAX_DIR_VISITS)
+        if (DirTreeDepth >= SALEXFAT_MAX_DIR_DEPTH || SalClusterOnPath(DirPath, DirTreeDepth, dirFirstCluster))
         {
-            TRACE_E("LoadDirectoryTree() directory at cluster " << dirFirstCluster << " not read: depth " << DirTreeDepth << ", visits " << visits);
+            TRACE_E("LoadDirectoryTree() directory at cluster " << dirFirstCluster << " not read: depth " << DirTreeDepth);
 #ifdef TRACE_ENABLE
             tracePath[tracePathLen] = 0;
 #endif
@@ -356,19 +352,6 @@ BOOL CExFATSnapshot<CHAR>::LoadDirectoryTree(FILE_RECORD_I<CHAR>* parent, DWORD 
     EXFAT_DIRENTRY* scanEnd = (EXFAT_DIRENTRY*)(dirClusterChain + scanBytes);
     EXFAT_DIRENTRY* iter;
     BOOL exit;
-
-    // review 5 of 489: the subdirectories reached through deleted entry sets are loaded after the
-    // live ones (the reads through deleted sets are counted per directory, and the copies a rename
-    // leaves were read before the live path - a deleted folder opened at its real path was empty)
-    struct CDeletedDir
-    {
-        FILE_RECORD_I<CHAR>* Record;
-        DWORD FirstCluster;
-        QWORD FileSize;
-        BOOL ChainInFAT;
-    };
-    CDeletedDir* deletedDirs = NULL;
-    DWORD deletedDirsCount = 0;
 
     // the items the scan counted; the root also gets {All Deleted Files} and {Metafiles}
     DWORD capacity = entriesCount;
@@ -526,24 +509,10 @@ BOOL CExFATSnapshot<CHAR>::LoadDirectoryTree(FILE_RECORD_I<CHAR>* parent, DWORD 
                             alldel = NULL;
                     }
 
-                    if (isDir && alldel != NULL && !inUse)
-                    {
-                        if (deletedDirs == NULL)
-                            deletedDirs = (CDeletedDir*)malloc(capacity * sizeof(CDeletedDir));
-                        if (deletedDirs != NULL && deletedDirsCount < capacity)
-                        {
-                            CDeletedDir* dd = deletedDirs + deletedDirsCount++;
-                            dd->Record = alldel;
-                            dd->FirstCluster = firstCluster;
-                            dd->FileSize = fileSize;
-                            dd->ChainInFAT = chainInFAT;
-                            alldel = NULL; // loaded below, after the live subdirectories
-                        }
-                    }
                     if (isDir && alldel != NULL) // feature 489: 'alldel' was read uninitialised when no item was added
                     {
                         DirTreeDepth++;
-                        BOOL loaded = LoadDirectoryTree(alldel, firstCluster, fileSize, chainInFAT, FALSE, tracePath, inUse);
+                        BOOL loaded = LoadDirectoryTree(alldel, firstCluster, fileSize, chainInFAT, FALSE, tracePath);
                         DirTreeDepth--;
                         if (!loaded)
                         {
@@ -568,19 +537,6 @@ BOOL CExFATSnapshot<CHAR>::LoadDirectoryTree(FILE_RECORD_I<CHAR>* parent, DWORD 
     }
     delete[] dirClusterChain;
     DirBytesHeld -= heldBytes;
-
-    // review 5 of 489: then the subdirectories of the deleted entry sets (this directory's entries are
-    // no longer needed: they are not held while these load)
-    for (DWORD i = 0; i < deletedDirsCount && ret; i++)
-    {
-        CDeletedDir* dd = deletedDirs + i;
-        DirTreeDepth++;
-        BOOL loaded = LoadDirectoryTree(dd->Record, dd->FirstCluster, dd->FileSize, dd->ChainInFAT, FALSE, tracePath, FALSE);
-        DirTreeDepth--;
-        if (!loaded && this->Progress->GetWantCancel())
-            ret = FALSE;
-    }
-    free(deletedDirs);
 #ifdef TRACE_ENABLE
     tracePath[tracePathLen] = 0;
 #endif

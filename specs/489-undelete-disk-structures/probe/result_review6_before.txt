@@ -1,0 +1,41 @@
+(review 6 of 489: the reviewer's runs - head.txt and deforder_head.txt on e0d140e9, deforder_r4.txt with the ffeb498d plug-in; rows of the new images only)
+== head.txt
+Date    : 2026-12-15 03:21; desktop 'tc_probe_30612'; registry key existed True
+exfat-moved7 OPEN   PASS        ok; listed True; windows: no window
+exfat-moved7 RESTORE PASS        ok; files restored 1; damaged-name prompts 0; boxes 0
+exfat-moved7 CONTENT PASS        expected 1 deleted file(s), restored 1; missing: none
+exfat-moved7 END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+exfat-moved8 OPEN   PASS        ok; listed True; windows: no window
+exfat-moved8 RESTORE PASS        ok; files restored 0; damaged-name prompts 0; boxes 1 [Copy (727) opened no window]
+exfat-moved8 CONTENT FAIL        expected 1 deleted file(s), restored 0; missing: qdel.txt
+exfat-moved8 END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+exfat-renamed-qdel OPEN   PASS        ok; listed True; windows: no window
+exfat-renamed-qdel RESTORE PASS        ok; files restored 1; damaged-name prompts 0; boxes 0
+exfat-renamed-qdel CONTENT PASS        expected 1 deleted file(s), restored 1; missing: none
+exfat-renamed-qdel END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+Registry: restored; identical=True; SHA-256 before 1CC8F22DE54C4E8FDE2C59B490C83BB1DD1AEF2355E9FDBB15DA7D53B6393866 / after 1CC8F22DE54C4E8FDE2C59B490C83BB1DD1AEF2355E9FDBB15DA7D53B6393866
+Rows: PASS 11, FAIL 1, NOT DRIVEN 0. Left running: 0; fixture removed: True; registry restored+identical: True
+== deforder_head.txt
+Date    : 2026-12-15 03:24; desktop 'tc_probe_34740'; registry key existed True
+exfat-deforder OPEN   PASS        ok; listed True; windows: no window
+exfat-deforder RESTORE PASS        ok; files restored 0; damaged-name prompts 0; boxes 1 [Copy (727) opened no window]
+exfat-deforder CONTENT FAIL        expected 1 deleted file(s), restored 0; missing: qdel.txt
+exfat-deforder END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+Registry: restored; identical=True; SHA-256 before 1CC8F22DE54C4E8FDE2C59B490C83BB1DD1AEF2355E9FDBB15DA7D53B6393866 / after 1CC8F22DE54C4E8FDE2C59B490C83BB1DD1AEF2355E9FDBB15DA7D53B6393866
+Rows: PASS 3, FAIL 1, NOT DRIVEN 0. Left running: 0; fixture removed: True; registry restored+identical: True
+== deforder_r4.txt
+Date    : 2026-12-15 03:25; desktop 'tc_probe_11492'; registry key existed True
+exfat-deforder OPEN   PASS        ok; listed True; windows: no window
+exfat-deforder RESTORE PASS        ok; files restored 1; damaged-name prompts 0; boxes 0
+exfat-deforder CONTENT PASS        expected 1 deleted file(s), restored 1; missing: none
+exfat-deforder END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+exfat-moved8 OPEN   PASS        ok; listed True; windows: no window
+exfat-moved8 RESTORE PASS        ok; files restored 0; damaged-name prompts 0; boxes 1 [Copy (727) opened no window]
+exfat-moved8 CONTENT FAIL        expected 1 deleted file(s), restored 0; missing: qdel.txt
+exfat-moved8 END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+exfat-renamed-qdel OPEN   PASS        ok; listed True; windows: no window
+exfat-renamed-qdel RESTORE PASS        ok; files restored 0; damaged-name prompts 0; boxes 1 [Copy (727) opened no window]
+exfat-renamed-qdel CONTENT FAIL        expected 1 deleted file(s), restored 0; missing: qdel.txt
+exfat-renamed-qdel END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+Registry: restored; identical=True; SHA-256 before 1CC8F22DE54C4E8FDE2C59B490C83BB1DD1AEF2355E9FDBB15DA7D53B6393866 / after 1CC8F22DE54C4E8FDE2C59B490C83BB1DD1AEF2355E9FDBB15DA7D53B6393866
+Rows: PASS 10, FAIL 2, NOT DRIVEN 0. Left running: 0; fixture removed: True; registry restored+identical: True

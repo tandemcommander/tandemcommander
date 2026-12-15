@@ -1,7 +1,7 @@
 undel489_probe (feature 489), expect: fixed
 Program : D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe
-Date    : 2026-12-15 02:58; desktop 'tc_probe_20056'; registry key existed True
-Images  : wrote 40 images
+Date    : 2026-12-15 03:33; desktop 'tc_probe_7280'; registry key existed True
+Images  : wrote 42 images
 
 ntfs-base  OPEN   PASS        ok; listed True; windows: no window
 ntfs-base  RESTORE PASS        ok; files restored 3; damaged-name prompts 0; boxes 0
@@ -125,8 +125,12 @@ exfat-renamed-qdel END    PASS        exit 0x00000000; alive True; WM_NULL True;
 exfat-live-dag OPEN   PASS        ok; listed True; windows: no window
 exfat-live-dag RESTORE PASS        ok; files restored 81399; damaged-name prompts 0; boxes 0
 exfat-live-dag END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+exfat-moved8 OPEN   FAIL        ok; listed False; windows: no window
+exfat-moved8 END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+exfat-deforder OPEN   FAIL        ok; listed False; windows: no window
+exfat-deforder END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
 nd         ROUTE  NOT DRIVEN  raw volumes (\\.\X:): opening a volume needs admin rights; the same snapshot parsers read it
 nd         ROUTE  NOT DRIVEN  the Connect dialog image box: driven by 104 (und-image); it ends in the same RootPathFromFull / CVolume::Open
 Registry: restored; identical=True; SHA-256 before 1CC8F22DE54C4E8FDE2C59B490C83BB1DD1AEF2355E9FDBB15DA7D53B6393866 / after 1CC8F22DE54C4E8FDE2C59B490C83BB1DD1AEF2355E9FDBB15DA7D53B6393866
 
-Rows: PASS 122, FAIL 0, NOT DRIVEN 2. Left running: 0; fixture removed: True; registry restored+identical: True
+Rows: PASS 124, FAIL 2, NOT DRIVEN 2. Left running: 0; fixture removed: True; registry restored+identical: True

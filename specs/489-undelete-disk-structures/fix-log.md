@@ -143,7 +143,12 @@ it), never more clusters than the volume holds. No new UI string, no `.slt` refr
   - run 8 (after review 5's fixes, 40 images with `exfat-renamed-qdel` and `exfat-live-dag`): PASS
     122, FAIL 0, NOT DRIVEN 2 - the log kept; then the NTFS `Mark` change of N10 rebuilt and the 16
     NTFS images run again (`-Only ntfs-*`, `probe/result_after_ntfs.txt`): PASS 51, FAIL 0; saltests
-    `659322 checks, 0 failed`.
+    `659322 checks, 0 failed`;
+  - run 9 (after review 6's fix, 42 images with `exfat-moved8` and `exfat-deforder`): PASS 124, FAIL 2,
+    NOT DRIVEN 2 - the two FAILs were the probe's own: it did not recognise the new opened paths
+    (`M\B\Q\X`, `M\D\E`) as a listing. Fixed in the probe, the 17 exFAT images run again
+    (`-Only exfat-*`, `probe/result_after_review6.txt`): PASS 48, FAIL 0, moved8 and deforder
+    CONTENT PASS; the run-9 log kept as `probe/result_after.txt`. saltests `659322 checks, 0 failed`.
   Every crafted image now opens without a crash, hang or process death: a bad boot sector or
   record 0 is refused with the existing message, a bad record is skipped, the rest lists; every
   END row exits 0 with no crash report and no stray window. CONTENT PASS for ntfs-base,
@@ -318,3 +323,38 @@ healthy chain needs; the progress walk only feeds the bar).
   it (every cluster belongs to one directory at most).
 - **NOTE N12 (fixed):** the fixture gap that let S3 through - `exfat-renamed-qdel` added, it must
   list and restore its file.
+
+### Review 6 (refute-first agent, about 14 minutes)
+
+No MUST. Confirmed sound: the review-5 deferral's bookkeeping (`DirPath`, `DirTreeDepth`,
+`DirBytesHeld`, cancel, freeing), `MediaBytes` on every open path (image: the file size; NT volume:
+`IOCTL_DISK_GET_LENGTH_INFO`, 0 keeps the claim; the Win9x path: 0), the budget never below what a
+healthy FAT or exFAT volume needs (the FAT12/16 root is read with `ReadSectors`, outside the budget;
+`FAT_FirstDataSec` is cluster 2's sector, the base `ReadClusters` uses), the `Mark` fallback ends.
+
+- **SHOULD S4 (fixed, a regression of reviews 4 and 5):** any count of reads per exFAT directory
+  hides a deleted folder's real path behind the copies renames and moves leave, whatever the order -
+  without timestamps the real path cannot be told from a copy. The reviewer's healthy images:
+  `exfat-moved8` (Q moved through 8 folders, now live at `M\B\Q`, holding a deleted folder X with a
+  deleted file; opened at `M\B\Q\X`) CONTENT FAIL on review 4's and 5's plug-ins, PASS before 489;
+  `exfat-deforder` (M holds deleted D, then live L; D holds deleted E, L holds 8 deleted sets of E;
+  opened at `M\D\E`) PASS on review 4's plug-in, CONTENT FAIL on review 5's - its live-first order
+  was the new cause (`probe/result_review6_before.txt`). No data lost: `{All Deleted Files}` had the
+  file. Fix (the reviewer's second direction): the exFAT loader counts no reads at all - a directory is
+  read along every path that reaches it (as before 489); cycles are found by the path
+  (`SalClusterOnPath`, since review 4) and the depth limit; growth is bounded by the listing's
+  budget of 8 x the medium's clusters (review 5) - a healthy volume never reaches it (renames at many
+  levels multiply the reads, but the budget is 8 reads of every cluster of the volume; before 489
+  there was no bound at all), a crafted one ends there (`exfat-live-dag`: 81,399 records, seconds).
+  The review-5 deferral is reverted (it only mattered for the count). Both images are probe images now
+  and must list and restore their file: PASS. FAT keeps its count: it drops a deleted directory whose
+  cluster is in use before counting, so a rename's copies never reach it (`fat12-renamed`).
+- **NOTE N13 (gone):** the deferral's pending list held `capacity` entries outside `DirBytesHeld` -
+  the deferral is reverted.
+- **NOTE N14 (accepted):** the saltests of review 5 check the arithmetic, not that the loaders call it;
+  the exFAT call is covered by `exfat-live-dag` (it hangs without it), the FAT call by reading
+  (`fat.h` `Update`, the same expression) - a FAT image claiming more clusters than it holds needs a
+  FAT of that size, which a small crafted image cannot hold readable.
+- **NOTE N15 (accepted):** in `Mark`'s low-memory fallback, records marked by the fallback may still
+  be on the stack and are then skipped, so their other names' parents are not marked - only when a
+  `malloc` of the stack failed; listing only.
