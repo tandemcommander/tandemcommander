@@ -38,7 +38,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 | Plug-in interface 107/108/109/110/111, closing for an update (Restart Manager) | 080, 088, 118, 121, 245, 428, 432, 449 |
 | Git Client plug-in (window, Git engine, operations, Undo, LFS, progress window, New Tab page, sidebar, repository lock, tab order and drag) | 449, 451, 452, 455, 457, 458, 459, 460, 461, 462, 463, 466, 483 |
 | WebView2 viewers (Markdown, Code) | 081, 085, 262, 314, 408, 424, 430, 450 |
-| Privacy and security | 083, 085, 086, 090, 123, 420, 421, 422, 467, 473 |
+| Privacy and security | 083, 085, 086, 090, 123, 420, 421, 422, 467, 473, 495 |
 | FTP / SFTP | 051, 056, 085, 090, 094, 099, 116, 121, 258, 269, 277, 279, 288, 303, 323, 341, 345, 347, 348, 384, 385, 410, 476, 477, 487 |
 | PictView | 105, 111, 120, 267, 427, 440, 485 |
 | Undelete | 114, 115, 148, 324, 489, 491 |
@@ -9034,3 +9034,40 @@ a few early ones are out of sequence).
     old `regedt.spl` fails the same way; saltests 659,373 -> 659,414 / 0 (`TestTopIndexMem494`; the length
     check removed ends in 0xC0000409; a `MAX_PATH` typedef fails the build). Refute-first review 1: no MUST
     (SHOULD capacity tie and the boxes item's Notes, NOTEs - fixed).
+- 495-session-ipc-trust: **any program of the session could break, end, re-path or freeze a running
+  copy, or crash every new start** - the process list (memory, mutex, the Tasks / "only one instance" /
+  Break events) and the copy-hook memory of the Explorer extension were session objects with an
+  Everyone GENERIC_ALL descriptor and no label, and every reader trusted the item count (0xFFFFFFFF or
+  600 crashed the next start and the Tasks dialog), the mapped size (a 4 KB section claiming 200 items
+  crashed the start), the texts (no terminator) and the copy-hook mutex (held = no main window; a forged
+  paste event froze the main window). Now every object belongs to one class - the user's account at one
+  integrity level: its name is `<base>_<user SID>_<integrity RID hex>` (still the session namespace,
+  after the portable scope of 428), its descriptor `D:P(A;;GA;;;<sid>)(A;;GA;;;SY)S:(ML;;NWNRNX;;;
+  S-1-16-<rid>)`; an object found existing is used only when its owner is the user (or the token's
+  default owner) and its label is not below the copy's level, a view only when it holds the whole
+  structure, a count only bounded (read once), the texts only terminated; anything untrusted = the copy
+  runs alone (fail closed; the first-instance mark is decided independently). Copy-hook objects are made
+  only when the shell extension is registered, every wait on their mutex is bounded to 5 s (the step is
+  skipped), the extension opens the names of its own class and checks them the same way. The settings
+  import also looks for a copy of another class by image path in the session (an unreadable process of
+  the same name counts). Pure rules: `src/common/salipcobj.h` (C, no CRT).
+  - **Traps:** the handle checker has no `CreateMutexW` / `CreateFileMappingW` (`NOHANDLES` for create
+    and close); the paste event now appears after the control thread started - its wait set is rebuilt
+    on a process-local re-arm event; the shell extension links no CRT and is not in the normal build
+    (built separately into `%TEMP%`); `tools/salbreak`'s linker writes into its ignored `Release`
+    folder whatever `OutDir` says.
+  - **Limits:** copies of 0.6.0 and older and this version do not see each other (other names); an
+    elevated and a normal copy are separate classes (no "only one instance" between them, Tasks shows
+    only its class); the copy hook of an elevated copy is not reachable from Explorer (Medium); an
+    elevated copy and another account were not drivable in the run (person check; the reviewer drove
+    the Low case); the bounded wait of
+    a registered copy is not driven by the probe (the Debug tree registers no extension).
+  - **Evidence:** from backlog item `session-ipc-objects-trust-any-writer-process-list-copy-hook`
+    (analysis:2026_12_13 SEC-04 / SEC-13 / TC-SEC-011 / TC-SEC-035). Probe `ipcsquat_probe.ps1` (DESC, COUNTSTART, COUNTTASKS, SMALL, SQUATLOW,
+    HOLD, PASTE + controls BREAKCTL, ACTIVATE) before 2 PASS / 7 FAIL -> 9 / 0, registry identical;
+    saltests 659,414 -> 659,474 / 0 (`TestIpcObj495`; out-of-tree negative controls: no count bound 5
+    failed, any view 4 failed); refute-first review 1: no MUST - it drove the Low
+    integrity case the run could not (a Low token is refused with error 5 on all four list objects;
+    control: an unlabelled object opens); SHOULD 1 (import misses a copy of another path or version),
+    NOTE 1/3/4 (COUNTSTART proof, self-break hang without the list, salbreak unchecked) - severity 1-3,
+    to the Inbox by the maintainer's rule.

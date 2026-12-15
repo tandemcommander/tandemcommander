@@ -273,6 +273,7 @@ still shows a few "too long path name" boxes (Inbox `registry-editor-shows-up-to
 - [ ] PictView *Exif information* of a real Canon camera JPEG: highlight one entry that 0.6.0 also listed (e.g. a Canon *Macro Mode*) and one listed only since feature 485 (e.g. *Spot Metering Mode* or *AF Info*); end and start Tandem Commander, open the same photo's Exif window - exactly those two entries are highlighted; and a highlight stored with 0.6.0 on such a photo still marks the same entry after the update (feature 485; saltests prove the numbering rule, no probe drove the highlights)
 - [ ] Registry Editor *Export* onto a `.reg` file that is a file symbolic link (`mklink link.reg real\real.reg`, needs administrator rights or Developer Mode): answer *Yes* - `real\real.reg` holds the new export, `link.reg` is still a link to it, no `tcr*.tmp` is left in either folder (feature 486; the hidden-desktop probe could not create a link)
 - [ ] A real PKZIP 1.x / 2.x archive with imploded (method 6) members, unpacked with Alt+F9 and copied out of the panel: every member identical to what PKZIP or 7-Zip extracts, no error box (feature 490; only test-encoder streams confirmed by 7-Zip were driven)
+- [ ] Session objects per account and level (feature 495): on a machine with the shell extension registered (Release installer), run a normal copy and an elevated (Run as administrator) copy together - both start at once, Tasks (Ctrl+Shift+Esc in the program) in each lists only the copies of its own kind, a second normal start with -o hands over to the normal copy; then copy a file from inside a ZIP in the normal copy's panel (Ctrl+C) and paste it in an Explorer folder (Ctrl+V) - the file is extracted there, and Explorer does not hang when the elevated copy is the only one running (the run had Medium IL only and no registered extension)
 
 ## Log
 
@@ -354,3 +355,4 @@ still shows a few "too long path name" boxes (Inbox `registry-editor-shows-up-to
 - 2026-12-15 — edited Steps
 - 2026-12-15 — note on the deep-key check updated: the top-index overflow fixed by feature 494
 - 2026-12-15 — related item registry-editor-overflows-its-top-index-cache-below-deep-key done in feature 494
+- 2026-12-15 — added to Steps
