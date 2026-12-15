@@ -30,6 +30,9 @@
 
 .NOTES
     Windows PowerShell 5.1; pure ASCII. Built on specs\400-uniso-walk-after-unreadable\probe\iso400_probe.ps1.
+    Since feature 492 a folder met again (same block, same length) marks the listing incomplete, so on a
+    build with 492 the rows IS-LOOP and IS-HLINK fail here by design (the image is kept); the regression
+    probe for these rows is specs\492-uniso-met-again-mark\probe\iso492_probe.ps1 (the same five rows).
 #>
 [CmdletBinding()]
 param(
