@@ -1,0 +1,92 @@
+# Fix log - 492-uniso-met-again-mark
+
+Backlog item `iso-plug-in-an-iso-9660-folder-met-again-is-listed-empty-and` - "ISO plug-in: an ISO 9660
+folder met again is listed empty and the image deleted". Item decisions: none.
+
+## Measurement at 7da5092f (main, before any change)
+
+- `.\build.cmd` (Debug x64, incremental: up to date).
+- 401's probe, rows IS-HLINK and IS-LOOP, hidden desktop:
+  `powershell -File tools\run_on_hidden_desktop.ps1 -Log %TEMP%\tc-measure-iso\before.txt -CommandLine "powershell -NoProfile -ExecutionPolicy Bypass -File specs\401-uniso-share-length\probe\iso401_probe.ps1 -Exe build\tandemcommander\Debug_x64\tandemcommander.exe -Label before-main -Only IS-HLINK,IS-LOOP"`
+  - IS-HLINK: files A/X.TXT, TOP.TXT - b/x.txt never extracted - no window, **image deleted**.
+  - IS-LOOP: five files, A/L/L met again (listed empty), no window, **image deleted**.
+  - The defect is present and reachable: Unpack (Alt+F9) of the whole image with "Delete archive after
+    unpacking" -> `CPluginInterfaceForArchiver::UnpackWholeArchive` (`uniso.cpp`) -> the listing
+    (`CISOImage::ListImage` -> `CISO9660::ListDirectory` -> `ListDirectoryRe`) -> a folder met again
+    returns `ERR_OK`, `ListingLeftOut.Incomplete` stays false -> the unpack succeeds -> the core deletes
+    the image.
+
+## Consumers of the met-again path (enumerated)
+
+`CISO9660::ListDirectoryRe` is called from three places (`grep -n "ListDirectoryRe(" iso9660.cpp`):
+
+1. `ListDirectory`, the fit walk (`FitCheck` TRUE, its own `fitVisited`) - quiet.
+2. `ListDirectory`, the listing walk (`FitCheck` FALSE, its own `visited`) - the one that must mark.
+3. `CountUnder` (called by `PickDirName` while the listing walk decides a Rock Ridge folder name):
+   `FitCheck` TRUE, shares the listing walk's `Visited`, its keys taken out afterwards (`VisitedLog`) - quiet.
+4. Recursion inside `ListDirectoryRe` - inherits the walk's `FitCheck`.
+
+The reader already marks with `if (!FitCheck) Image->ListingLeftOut.SetIncomplete();` elsewhere (a chain
+out of memory, a chain not listed) - the same convention. `.` / `..` records are skipped before descent
+(first identifier byte 0x00 / 0x01; Joliet identifier length 1), so a well-formed image never meets a
+folder again.
+
+## Change
+
+- `src/common/salisowalk.h`: `SalIsoMetAgainMarks(bool quietWalk)` - a folder met again marks the
+  listing only in a walk that is not quiet.
+- `src/plugins/uniso/iso9660.cpp` `CISO9660::ListDirectoryRe`: on `!Visited->insert(key).second`,
+  `if (SalIsoMetAgainMarks(FitCheck != FALSE)) Image->ListingLeftOut.SetIncomplete();` then `ERR_OK`
+  as before (the folder listed empty, the walk goes on). Comments in `ListDirectory` updated.
+- `src/saltests/saltests.cpp`: `TestIsoWalk492` - the rule, and a model of the listing walk with 328's
+  count walks sharing its visited set (401's five images + a well-formed tree, with and without count
+  walks; a count walk meeting a folder of the listing walk stays quiet; count walks leave no keys).
+- `specs/492-uniso-met-again-mark/probe/iso492_probe.ps1`: 401's probe with IS-LOOP and IS-HLINK
+  expecting the image kept (images by 401's `img401.py`).
+
+## Probe
+
+- Before (main's code, the build of 7da5092f): `probe/result_before.txt` - PASS 8 / FAIL 2 (IS-LOOP,
+  IS-HLINK: image kept False, want True).
+- After: `probe/result_after.txt` - PASS 10 / FAIL 0; IS-SHARE / IS-SHARE2 / IS-MANY delete the image with
+  every file as before; IS-LOOP / IS-HLINK keep it, no window; registry restored and identical.
+
+## Checks
+
+- `.\build.cmd` -> BUILD SUCCEEDED (warnings C4267 in xdvdfs.cpp:119, iso9660.cpp:467, udf.cpp:859 are
+  pre-existing - not lines of this change).
+- saltests: 659,373 checks, 0 failed (`TestIsoWalk492` adds 19 checks).
+
+## Regressions (the same build)
+
+- 328 `iso328_probe.ps1` -> `probe/regress_328.txt`: PASS 20 / FAIL 0 (LOOP-RR / LOOP-J answer; G / X /
+  L / J rows of well-formed images unchanged).
+- 400 `iso400_probe.ps1` -> `probe/regress_400.txt`: PASS 48 / FAIL 0.
+- 368 `iso368_probe.ps1` -> `probe/regress_iso368.txt`: PASS 24 / FAIL 0 / NOT DRIVEN 1 (G-BIG: its 4 GiB
+  seed `big.iso` is made only by `mkimg368.sh` in WSL and is absent here - a multi-extent file row, not
+  the folder walk; 368's own record ran it).
+- 403 `iso403_probe.ps1` -> `probe/regress_iso403.txt`: PASS 16 / FAIL 0.
+- 326 `iso326_probe.ps1` -> `probe/regress_iso326.txt`: PASS 28 / FAIL 0.
+- 327 `iso327_probe.ps1` -> `probe/regress_iso327.txt`: PASS 77 / FAIL 0.
+
+## Negative controls (T007)
+
+- The probe's own negative control is the before run: main's code (the rule absent = "never marks")
+  fails IS-LOOP and IS-HLINK (8 / 2).
+- Mutant A of `SalIsoMetAgainMarks` (`return true;` - quiet walks mark too): saltests 659,373 checks,
+  **3 failed** (the rule; the fit walk alone on IS-HLINK and IS-LOOP).
+- Mutant B (`return false;` - never marks): saltests **7 failed** (the rule; IS-HLINK / IS-LOOP with
+  and without count walks; the hard link met by the listing walk after a count walk; the loop).
+- Header restored from a copy (`git diff` shows only the feature's 14 lines), rebuilt: BUILD SUCCEEDED,
+  saltests 659,373 / 0, `uniso.spl` newer than the header.
+- Note: in a well-formed image a count walk never meets a folder again (its keys leave the set after
+  it, `.` / `..` are skipped), so mutant A is expected to pass the probes (reasoned, not run); the quiet rule matters only for crafted
+  images and is held by saltests (the item's *Notes*: "a count walk must stay quiet").
+
+## Encoding guard
+
+- `python tools/check_encoding.py --strict` -> `TOTAL: 0 finding(s)`.
+
+## Translations
+
+- None: no UI string, menu or dialog changed (no `.rc` / `.rh` touched).

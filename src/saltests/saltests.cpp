@@ -28852,6 +28852,161 @@ static void TestIsoWalk401()
     CHECK(walked == 1 + 31); // root and one walk per length (2048 .. 63488)
 }
 
+// Feature 492: an ISO 9660 folder met again (the same block and length) marks the listing
+// incomplete in the listing walk and never in a quiet walk (SalIsoMetAgainMarks,
+// src/common/salisowalk.h). The model is CISO9660::ListDirectoryRe's: one visited set for the
+// listing walk; before descending a folder the listing walk may run a quiet count walk of it
+// (328's CountUnder) in the same set, which takes its own keys out again afterwards.
+struct IsoWalk492
+{
+    const IsoImage401* Img;
+    std::set<unsigned long long> Visited;
+    std::vector<unsigned long long>* Log; // a count walk: the keys it added
+    bool Quiet;                           // FitCheck: the fit walk and count walks
+    bool CountFirst;                      // the listing walk counts every folder before descending it
+    bool Marked;                          // Image->ListingLeftOut.Incomplete
+    std::vector<std::string> Listed;
+
+    IsoWalk492(const IsoImage401& img) : Img(&img), Log(NULL), Quiet(false), CountFirst(false), Marked(false) {}
+
+    void Walk(unsigned long start, unsigned long length, const std::string& path)
+    {
+        unsigned long long key = SalIsoFolderVisitKey(start, length);
+        if (!Visited.insert(key).second)
+        {
+            if (SalIsoMetAgainMarks(Quiet))
+                Marked = true;
+            return; // listed empty
+        }
+        if (Log != NULL)
+            Log->push_back(key);
+        auto it = Img->find(start);
+        if (it == Img->end())
+            return;
+        for (const IsoRec401& r : it->second)
+        {
+            if ((unsigned long long)r.Sector * 2048 >= length)
+                continue;
+            std::string p = path.empty() ? std::string(r.Name) : path + "/" + r.Name;
+            if (r.Dir)
+            {
+                if (CountFirst && !Quiet)
+                {
+                    // CountUnder: a quiet walk of the folder in the same set, its keys taken out again
+                    std::vector<unsigned long long> countLog;
+                    std::vector<std::string> saveListed = Listed;
+                    Quiet = true;
+                    Log = &countLog;
+                    Walk(r.Start, r.Length, p);
+                    Log = NULL;
+                    Quiet = false;
+                    Listed = saveListed;
+                    for (unsigned long long k : countLog)
+                        Visited.erase(k);
+                }
+                Walk(r.Start, r.Length, p);
+            }
+            else if (!Quiet)
+                Listed.push_back(p);
+        }
+    }
+};
+
+static bool IsoMarked492(const IsoImage401& img, bool countFirst, bool quiet = false, size_t* listed = NULL)
+{
+    IsoWalk492 w(img);
+    w.CountFirst = countFirst;
+    w.Quiet = quiet;
+    w.Walk(20, 2048, "");
+    if (listed != NULL)
+        *listed = w.Listed.size();
+    return w.Marked;
+}
+
+static void TestIsoWalk492()
+{
+    // the rule
+    CHECK(SalIsoMetAgainMarks(false));  // the listing walk marks
+    CHECK(!SalIsoMetAgainMarks(true));  // a quiet walk (fit check, count walk) never does
+
+    // 401's images (IsoImage401): IS-HLINK and IS-LOOP meet a folder again, the others do not
+    IsoImage401 hlink;
+    hlink[20] = {{"A", true, 21, 2048, 0}, {"B", true, 21, 2048, 0}, {"TOP", false, 0, 0, 0}};
+    hlink[21] = {{"X", false, 0, 0, 0}};
+    IsoImage401 loop;
+    loop[20] = {{"A", true, 21, 2048, 0}, {"TOP", false, 0, 0, 0}, {"ZLAST", true, 26, 2048, 0}};
+    loop[21] = {{"A1", false, 0, 0, 0}, {"L", true, 21, 4096, 0}, {"A2", false, 0, 0, 1}};
+    loop[26] = {{"Z", false, 0, 0, 0}};
+    IsoImage401 share;
+    share[20] = {{"A", true, 21, 2048, 0}, {"B", true, 21, 4096, 0}, {"TOP", false, 0, 0, 0}};
+    share[21] = {{"A1", false, 0, 0, 0}, {"A2", false, 0, 0, 1}};
+    IsoImage401 many;
+    many[20] = {{"A", true, 21, 2048, 0}};
+    for (int k = 0; k < 40; k++)
+        many[20].push_back({"F", true, 21, (unsigned long)(k + 2) * 2048, 0});
+    many[21] = {{"A1", false, 0, 0, 0}};
+    // a well-formed tree: one record per directory
+    IsoImage401 good;
+    good[20] = {{"A", true, 21, 2048, 0}, {"B", true, 22, 2048, 0}, {"TOP", false, 0, 0, 0}};
+    good[21] = {{"X", false, 0, 0, 0}, {"C", true, 23, 2048, 0}};
+    good[22] = {{"Y", false, 0, 0, 0}};
+    good[23] = {{"Z", false, 0, 0, 0}};
+
+    size_t n = 0;
+    for (int countFirst = 0; countFirst < 2; countFirst++)
+    {
+        CHECK(IsoMarked492(hlink, countFirst != 0, false, &n) && n == 2); // a/x, top: b listed empty, marked
+        CHECK(IsoMarked492(loop, countFirst != 0, false, &n) && n == 5);  // a/l/l met again: marked
+        CHECK(!IsoMarked492(share, countFirst != 0, false, &n) && n == 4); // other lengths: walked, not marked
+        CHECK(!IsoMarked492(many, countFirst != 0, false, &n) && n == 41);
+        CHECK(!IsoMarked492(good, countFirst != 0, false, &n) && n == 4);
+    }
+    // a quiet walk alone (the fit walk) never marks, also where the listing walk would
+    CHECK(!IsoMarked492(hlink, false, true));
+    CHECK(!IsoMarked492(loop, false, true));
+
+    // a count walk meets a folder the listing walk met already (B names A's directory, and the
+    // listing walk counts B's subtree first): the count walk stays quiet - the mark comes from the
+    // listing walk's own meeting, and a tree where only a count walk meets a folder again is not marked
+    {
+        // the count walk of A meets D (inside A) that names the same directory as A's child C: the
+        // count walk of A walks C, then D met again - quiet; then the listing walk walks C and D -
+        // D met again in the listing walk: marked (a real hard link)
+        IsoImage401 t;
+        t[20] = {{"A", true, 21, 2048, 0}};
+        t[21] = {{"C", true, 22, 2048, 0}, {"D", true, 22, 2048, 0}};
+        t[22] = {{"F", false, 0, 0, 0}};
+        IsoWalk492 w(t);
+        w.CountFirst = true;
+        w.Walk(20, 2048, "");
+        CHECK(w.Marked && w.Listed.size() == 1);
+    }
+    {
+        // the count walks are the only walks that meet a folder again: the listing walk counts A
+        // (A's subtree enters the set, then leaves it), then walks A - every folder once: not marked
+        IsoImage401 t;
+        t[20] = {{"A", true, 21, 2048, 0}, {"B", true, 22, 2048, 0}};
+        t[21] = {{"C", true, 23, 2048, 0}};
+        t[22] = {{"E", false, 0, 0, 0}};
+        t[23] = {{"F", false, 0, 0, 0}};
+        IsoWalk492 w(t);
+        w.CountFirst = true;
+        w.Walk(20, 2048, "");
+        CHECK(!w.Marked && w.Listed.size() == 2);
+        CHECK(w.Visited.size() == 4); // root, A, B, C - the count walks left nothing behind
+    }
+    {
+        // a count walk meeting a folder the listing walk met (an ancestor: the loop L inside A) is
+        // quiet; without its keys erased, the listing walk would meet A/L again (the trap 328's
+        // review 2 shows) - the mark here is the listing walk's own A/L/L
+        IsoWalk492 w(loop);
+        w.CountFirst = true;
+        w.Walk(20, 2048, "");
+        CHECK(w.Marked);
+        CHECK(w.Listed.size() == 5);
+    }
+}
+
 // Feature 403: the length of an ISO 9660 directory the walk allocates and reads
 // (src/common/salisowalk.h) - 1 .. 256 MiB; a length of 2 GiB or more (a negative int in
 // CISO9660::ListDirectoryRe: the core's memory box, the program ended) and anything above the
@@ -33154,6 +33309,7 @@ int main(int argc, char** argv)
     TestFindSeed398();
     TestIsoWalk400();
     TestIsoWalk401();
+    TestIsoWalk492();
     TestIsoXboxEntry402();
     TestIsoDirLength403();
     TestFtpRootMatch410();

@@ -804,7 +804,8 @@ BOOL CISO9660::ListDirectory(char* path, int session,
     // feature 330: a directory that could not be read (read error, a record failing the checks, out of
     // memory) ends its walk, and its result reaches the top as ERR_CONTINUE / ERR_TERMINATE - the
     // listing is incomplete, so a whole unpack fails and "Delete archive after unpacking" keeps the
-    // image (it was deleted). A directory met again (Visited) returns ERR_OK. Feature 400: later folders
+    // image (it was deleted). A directory met again (Visited) returns ERR_OK and marks the listing itself
+    // (feature 492). Feature 400: later folders
     // are still descended (only out of memory stops the walk) and the failure is kept on the way up
     if (walked != ERR_OK)
         Image->ListingLeftOut.SetIncomplete();
@@ -833,7 +834,11 @@ int CISO9660::ListDirectoryRe(char* path, CDirectoryRecord* root,
     // directory met again is listed as an empty folder. Feature 401: a directory is the block and the
     // record's data length together (SalIsoFolderVisitKey) - every folder record gives its own length, and a
     // folder at a block met before with a longer length was listed empty without a mark (the files of its
-    // longer part never listed, the image deleted by a whole unpack); a loop still ends (each pair once)
+    // longer part never listed, the image deleted by a whole unpack); a loop still ends (each pair once).
+    // Feature 492: a folder met again (the same block and length - a hard-linked folder, a loop) marks the
+    // listing incomplete in the listing walk, as the UDF and Xbox walks do since 400 - its path is listed
+    // empty and never extracted, and a whole unpack with "Delete archive after unpacking" deleted the
+    // image; the quiet fit and count walks (FitCheck) never mark (SalIsoMetAgainMarks)
     if (Visited != NULL)
     {
         unsigned long long key = SalIsoFolderVisitKey(block, (unsigned long)length);
@@ -841,7 +846,11 @@ int CISO9660::ListDirectoryRe(char* path, CDirectoryRecord* root,
         try
         {
             if (!Visited->insert(key).second)
+            {
+                if (SalIsoMetAgainMarks(FitCheck != FALSE))
+                    Image->ListingLeftOut.SetIncomplete();
                 return ERR_OK;
+            }
             added = true;
             if (VisitedLog != NULL) // a count walk: CountUnder takes its directories out again
                 VisitedLog->push_back(key);
