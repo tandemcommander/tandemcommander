@@ -93,6 +93,20 @@ inline unsigned long long SalIsoFolderVisitKey(unsigned long start, unsigned lon
     return ((unsigned long long)length << 32) | (unsigned long long)start;
 }
 
+// Feature 492: does a folder the walk met before (the same SalIsoFolderVisitKey) mark
+// the listing incomplete? A folder met again is never descended again and is listed
+// empty - in a crafted or damaged image two records name one directory (a "hard-linked"
+// folder) or a folder names its own ancestor (a loop), and that second path is never
+// extracted. The listing walk marks the listing (fail closed: a whole unpack fails and
+// "Delete archive after unpacking" keeps the image, as the UDF and Xbox walks do since
+// feature 400); a quiet walk (the ISO 9660 reader's fit check and count walks, feature
+// 328) never does - a count walk meets the folders of the listing walk it runs in by
+// design, and the fit walk walks the tree the listing walk walks after it.
+inline bool SalIsoMetAgainMarks(bool quietWalk)
+{
+    return !quietWalk;
+}
+
 // Feature 403: the largest length the ISO 9660 walk takes as a directory's length. A
 // 2048-byte sector holds about 6 (long Rock Ridge names) to 40 (short ISO names)
 // records, so 256 MiB is far more than any real folder holds; a larger length (and
