@@ -116,8 +116,9 @@ the editor; *Trust* makes the tab trusted and the filter runs at the next refres
   unaffected; the dismissed band stays dismissed (existing band rule).
 - A submodule's configuration or hooks change: they are part of the scan (feature 455 S1) and are
   watched the same way.
-- A configuration file far larger than any real one: watched by its size and times only (no long
-  read before every command).
+- A configuration file larger than 1 MiB: watched by its size and times only (no long read before
+  every command).
+- A drop never changes the stored trust value; the next opening of the repository asks as today.
 
 ## Requirements *(mandatory)*
 
@@ -193,3 +194,11 @@ the editor; *Trust* makes the tab trusted and the filter runs at the next refres
 ### Maintainer decisions
 
 - none (the item has no `## Decisions`)
+
+### Session 2026-12-15
+
+- Q: When a trusted tab's command finds new program keys, should the window ask at once or drop the tab to Open Safely and show the band? → A: drop to Open Safely, show the band with *Trust* (a command runs on a worker and cannot ask; a question popping up during an automatic refresh would interrupt the user; the item allows either) (autonomous run: recommended)
+- Q: Does a drop change the stored trust value of the repository? → A: no - the stored value stays; the next opening compares the findings with it as today and asks (autonomous run: conservative)
+- Q: Does a tab opened safely whose findings later disappear become trusted by itself? → A: no - it stays in Open Safely mode until the user presses *Trust* (FR-006) (autonomous run: conservative)
+- Q: Up to which size is a configuration file's content digested for the stamp? → A: 1 MiB; a larger file is watched by size, write time and creation time only (a real configuration is a few KB; FR-001) (autonomous run: conservative)
+- Q: Which commands check the stamp? → A: every Git run built from a tab's context (FR-002), plus the full rescan of tabs with includes at the starts of refresh, job step, diff load and Undo as in 455 (FR-003) (autonomous run: item)
