@@ -1,16 +1,16 @@
 ---
 title: Git Client trust decision goes stale when the config changes in an open tab
 type: bug
-status: open
+status: in-progress
 severity: 5
 area: git-client
 source: analysis:2026_12_13
 who: agent
 created: 2026-12-13
-updated: 2026-12-13
-verified: -
+updated: 2026-12-15
+verified: 2026-12-15 7def073c
 effort: M
-feature: -
+feature: 493
 related: [git-client-trust-value-is-a-32-bit-hash-and-a-hook-is, git-client-review-round-4-leftovers-cut-output-temp-copies]
 depends-on: []
 reason: -
@@ -57,3 +57,5 @@ includes); measure a change detector on a large repository with submodules.
 
 - 2026-12-13 — created (source analysis:2026_12_13)
 - 2026-12-13 — moved to Next
+- 2026-12-15 — verified at 7def073c: probe493 at 7def073c: fsmonitor added to a trusted tab ran at refresh; a filter added to a safe tab ran; Trust button lists open-time findings only
+- 2026-12-15 — run started, feature 493
