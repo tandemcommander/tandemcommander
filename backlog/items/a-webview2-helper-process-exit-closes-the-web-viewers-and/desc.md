@@ -7,8 +7,8 @@ area: webview
 source: manual
 who: agent
 created: 2026-12-03
-updated: 2026-12-04
-verified: -
+updated: 2026-12-15
+verified: 2026-12-15 9b9d5d0f
 effort: S
 feature: -
 related: []
@@ -79,3 +79,4 @@ machines often enough to matter is not measured.
 - 2026-12-03 — created (source manual)
 - 2026-12-04 — related item prohlizec-souboru-pomaly done in feature 450
 - 2026-12-04 — moved to Next position 2
+- 2026-12-15 — verified at 9b9d5d0f: reproduced at 9b9d5d0f on the hidden desktop: killing the GPU or a utility process under an open Code/Markdown Viewer shows engine unavailable, closes the viewer and disarms the keeper
