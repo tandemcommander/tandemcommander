@@ -1,16 +1,16 @@
 ---
 title: Registry Editor overflows its top-index cache below a key deeper than 259 chars
 type: bug
-status: open
+status: in-progress
 severity: 5
 area: other-plugins
 source: analysis:2026_12_13
 who: agent
 created: 2026-12-13
-updated: 2026-12-13
-verified: -
+updated: 2026-12-15
+verified: 2026-12-15 cc7e41fd
 effort: S
-feature: -
+feature: 494
 related: [manual-checks-owed-before-the-next-release]
 depends-on: []
 reason: -
@@ -60,3 +60,5 @@ the manual release checklist (443) should reach the deep key by a typed path, no
 
 - 2026-12-13 — created (source analysis:2026_12_13)
 - 2026-12-13 — moved to Next
+- 2026-12-15 — verified at cc7e41fd: reproduced at cc7e41fd: hidden-desktop probe, Enter down HKCU chain to a 370-char key then Enter again -> Debug assertion Buffer is too small (wcscpy into CTopIndexMem Path)
+- 2026-12-15 — run started, feature 494
