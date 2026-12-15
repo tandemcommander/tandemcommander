@@ -1393,8 +1393,9 @@ inline bool SalGitTrustAccept(CSalGitTrustState& s, uint32_t shown)
 }
 
 // 493 (review 2, N-A): is 'text' a hook exactly as "git lfs install" writes it for hook 'name'?
-// Three lines: "#!/bin/sh", the "git-lfs not found" guard - a printf of a message without '"', '$', '`'
-// and with '\\' only as "\\n" (nothing in it can run) - and "git lfs <name> \"$@\"". LF or CRLF
+// Three lines: "#!/bin/sh", the "git-lfs not found" guard - a printf (git-lfs 3.x) or an echo (2.x
+// and 3.0) of a message without '"', '$', '`' and with '\\' only as "\\n" (nothing in it can run) -
+// and "git lfs <name> \"$@\"". LF or CRLF
 // line ends, an optional final line end; anything else (another command, a longer file) is not.
 inline bool SalGitIsLfsHookText(const std::string& name, const std::string& text)
 {
@@ -1418,13 +1419,17 @@ inline bool SalGitIsLfsHookText(const std::string& name, const std::string& text
     }
     if (lines.size() != 3 || lines[0] != "#!/bin/sh" || lines[2] != "git lfs " + name + " \"$@\"")
         return false;
-    const std::string head = "command -v git-lfs >/dev/null 2>&1 || { printf >&2 \"\\n%s\\n\\n\" \"";
+    const std::string printfHead = "command -v git-lfs >/dev/null 2>&1 || { printf >&2 \"\\n%s\\n\\n\" \"";
+    const std::string echoHead = "command -v git-lfs >/dev/null 2>&1 || { echo >&2 \"";
     const std::string tail = "\"; exit 2; }";
     const std::string& g = lines[1];
-    if (g.size() < head.size() + tail.size() || g.compare(0, head.size(), head) != 0 ||
-        g.compare(g.size() - tail.size(), tail.size(), tail) != 0)
+    size_t head = 0;
+    for (const std::string* h : {&printfHead, &echoHead})
+        if (g.size() >= h->size() + tail.size() && g.compare(0, h->size(), *h) == 0)
+            head = h->size();
+    if (head == 0 || g.compare(g.size() - tail.size(), tail.size(), tail) != 0)
         return false;
-    std::string msg = g.substr(head.size(), g.size() - head.size() - tail.size());
+    std::string msg = g.substr(head, g.size() - head - tail.size());
     for (size_t i = 0; i < msg.size(); i++)
     {
         char c = msg[i];

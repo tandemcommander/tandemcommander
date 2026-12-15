@@ -94,6 +94,7 @@ struct CGcTrustWatch
     void File(const std::wstring& path);
     void Entry(const std::wstring& path); // exists, and a folder or a file (a submodule's .git)
     void Dir(const std::wstring& path);
+    std::string Ref(const std::wstring& path); // a ref file (review 3): its symbolic target, or ""
     void Names(const std::wstring& path);
 };
 

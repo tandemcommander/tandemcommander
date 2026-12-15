@@ -246,11 +246,21 @@ static void TestGitTrustState493()
         std::string noEnd = lfsHook("post-commit");
         noEnd.pop_back();
         CHECK(SalGitIsLfsHookText("post-commit", noEnd));
-        // git-lfs 2.x: the message ends with "\n" inside the quotes
+        // a message with "\n" inside the quotes
         CHECK(SalGitIsLfsHookText("pre-push", "#!/bin/sh\ncommand -v git-lfs >/dev/null 2>&1 || { printf >&2 \"\\n%s\\n\\n\" \"This "
                                               "repository is configured for Git LFS but 'git-lfs' was not found on your path. "
                                               "If you no longer wish to use Git LFS, remove this hook by deleting "
                                               ".git/hooks/pre-push.\\n\"; exit 2; }\ngit lfs pre-push \"$@\"\n"));
+        // git-lfs 2.x and 3.0 (lfs/hook.go): an echo instead of the printf (review 3, N1)
+        std::string echo2 = "#!/bin/sh\ncommand -v git-lfs >/dev/null 2>&1 || { echo >&2 \"\\nThis repository is configured for Git "
+                            "LFS but 'git-lfs' was not found on your path. If you no longer wish to use Git LFS, remove this hook "
+                            "by deleting .git/hooks/pre-push.\\n\"; exit 2; }\ngit lfs pre-push \"$@\"\n";
+        CHECK(SalGitIsLfsHookText("pre-push", echo2));
+        std::string echoSub = echo2;
+        echoSub.replace(echoSub.find("This repository"), 4, "$(x)");
+        CHECK(!SalGitIsLfsHookText("pre-push", echoSub));
+        CHECK(!SalGitIsLfsHookText("pre-push", "#!/bin/sh\ncommand -v git-lfs >/dev/null 2>&1 || { echo >&2 \"x\"; exit 2; }; evil\n"
+                                               "git lfs pre-push \"$@\"\n"));    // (the tail is not the line's end)
         CHECK(!SalGitIsLfsHookText("post-checkout", lfsHook("pre-push")));       // another hook's command
         CHECK(!SalGitIsLfsHookText("pre-push", lfsHook("pre-push") + "evil\n")); // a fourth line
         CHECK(!SalGitIsLfsHookText("pre-push", "#!/bin/sh\nC:/x/evil.exe\ngit lfs pre-push \"$@\"\n"));

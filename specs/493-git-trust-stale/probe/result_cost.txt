@@ -1,3 +1,5 @@
-c493_super: scan_ms=889.5 findings=0 items=29 full=0 run_check_us=2465.3 equal=200/200 batch_check_us=3397.5 equal=200/200 per-item-us: F62 F38 D89 E100 F60 F43 D89 E100 F60 F36 D91 E101 F60 F37 D92 E100 F60 F36 D90 E102 F60 F36 D90 N116 N117 N118 N118 N117 N121; git status 160,8 ms, a small git run 28,5 ms
-c493_big: scan_ms=126.9 findings=0 items=4 full=0 run_check_us=251.5 equal=200/200 batch_check_us=431.0 equal=200/200 per-item-us: F106 F39 D93 N37; git status 71,2 ms, a small git run 28,4 ms
-c493_inc: scan_ms=236.8 findings=2 items=9 full=0 run_check_us=546.2 equal=200/200 batch_check_us=943.7 equal=200/200 per-item-us: F59 F40 F60 F59 F59 F60 F37 D89 N35; git status 71,8 ms, a small git run 29,0 ms
+'vswhere.exe' is not recognized as an internal or external command,
+operable program or batch file.
+c493_super: scan_ms=888.5 findings=0 items=29 full=0 run_check_us=2445.4 equal=200/200 batch_check_us=3319.3 equal=200/200 per-item-us: F61 F37 D95 E101 F59 F36 D89 E102 F59 F36 D89 E101 F59 F37 D88 E101 F59 F36 D87 E100 F60 F37 D87 N111 N122 N114 N118 N116 N114; git status 161,3 ms, a small git run 28,4 ms
+c493_big: scan_ms=125.1 findings=0 items=4 full=0 run_check_us=249.1 equal=200/200 batch_check_us=332.9 equal=200/200 per-item-us: F61 F37 D89 N37; git status 71,0 ms, a small git run 29,3 ms
+c493_inc: scan_ms=234.7 findings=2 items=10 full=0 run_check_us=670.4 equal=200/200 batch_check_us=975.5 equal=200/200 per-item-us: F62 F40 F61 F65 R76 R80 F61 F40 D93 N37; git status 71,9 ms, a small git run 29,2 ms

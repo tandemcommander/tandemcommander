@@ -19,7 +19,7 @@ int wmain(int argc, wchar_t** argv)
 {
     if (argc < 4)
     {
-        fwprintf(stderr, L"usage: cost493 <gitclient.spl> <repository> <git.exe>\n");
+        fwprintf(stderr, L"usage: cost493 <gitclient.spl> <repository> <git.exe> [<command line run after the scan>]\n");
         return 2;
     }
     HMODULE m = LoadLibraryW(argv[1]);
@@ -30,7 +30,9 @@ int wmain(int argc, wchar_t** argv)
         return 3;
     }
     std::wstring arg = std::wstring(argv[2]) + L"|" + argv[3];
-    char rep[512] = {0};
+    if (argc >= 5)
+        arg += std::wstring(L"|") + argv[4]; // (review 3: a change made after the scan)
+    char rep[2048] = {0};
     f(arg.c_str(), rep, sizeof(rep));
     printf("%s\n", rep);
     return 0;
