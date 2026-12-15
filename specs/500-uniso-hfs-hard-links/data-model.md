@@ -6,10 +6,11 @@ first), as `SalHfsFileContentKind` (339) reads it.
 | Field | Bytes | Use |
 |---|---|---|
 | `permissions.special` (`iNodeNum`) | 44-47 | the link number n |
+| `flags` | 2-3 | `kHFSHasLinkChainMask` 0x20 required for a directory link |
 | `userInfo.fdType` | 48-51 | `hlnk` file link, `fdrp` directory link |
 | `userInfo.fdCreator` | 52-55 | `hfs+` file link, `MACS` directory link |
 | `dataFork.logicalSize` | 88-95 | must be 0 for a link |
-| `resourceFork.logicalSize` | 168-175 | must be 0 for a link |
+| `resourceFork.logicalSize` | 168-175 | must be 0 for a file link (a directory link holds its alias record) |
 
 ## Rules (src/common/salhfscatalog.h)
 

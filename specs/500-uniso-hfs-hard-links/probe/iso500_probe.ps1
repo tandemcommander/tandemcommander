@@ -13,7 +13,8 @@
       hfs_link.iso     pd renamed the metadata folder; link1.txt and link2.txt hard links to iNode101
       hfs_nolink.iso   as hfs_link.iso, but link1.txt links to iNode103 (not there: damaged)
       hfs_dirlink.iso  as hfs_link.iso, and pdd renamed ".HFS+ Private Directory Data<CR>", c/dlink a
-                       directory hard link to dir_7
+                       directory hard link to dir_7 as macOS writes it (kHFSHasLinkChainMask, a 464-byte
+                       alias record in the resource fork; review 1)
     Unpack rows: the left panel shows <row>\src, Home, End focuses the image, Alt+F9 (851), the target
     field (210) set to <row>\tgt, "Delete archive after unpacking" (6210) checked, OK. Boxes answered
     with OK / Yes. A known "Cannot read sector #00000020." box of xorriso hybrids is not counted.
@@ -25,7 +26,9 @@
                  no box, the image KEPT (the listing is incomplete). Before 500: both empty, image deleted
       H-DIRLINK  hfs_dirlink.iso: the directory hard link c/dlink is not extracted as an empty file, the
                  directory data folder's dir_7/in.txt still extracted, no box, the image KEPT (the link
-                 is not resolved: the listing is incomplete). Before 500: c/dlink empty, image deleted
+                 is not resolved: the listing is incomplete). Before 500: feature 339's "only in its
+                 resource fork" box for c/dlink (the first image of this probe, without the flag and
+                 the alias record, extracted c/dlink empty and deleted the image)
     Names are compared without case (the ISO 9660 part is upper case). Every row also fails on a program
     exit, a bug report, a fatal window, or a main window that does not answer within 30 s (End-Row).
     Without WSL Ubuntu every row is NOT DRIVEN.
@@ -90,9 +93,10 @@ function Check-Files([string]$Tgt, $Want) {
     return @($ok, $f)
 }
 
-# Unpack (Alt+F9) of the whole image into tgt with "Delete archive after unpacking"; no box but the known
-# one; $Kept = the image must stay
-function Unpack-Row([string]$Case, [string]$Iso, $Want, [switch]$Kept) {
+# Unpack (Alt+F9) of the whole image into tgt with "Delete archive after unpacking"; $Box = a regex every
+# box but the known one must match ('' = no box), answered by its first button (OK / Skip); $Boxes = how
+# many; $Kept = the image must stay
+function Unpack-Row([string]$Case, [string]$Iso, $Want, [string]$Box, [int]$Boxes, [switch]$Kept) {
     if (-not (Want $Case)) { return }
     if (-not [IO.File]::Exists($Iso)) { Row $Case 'RUN' 'NOT DRIVEN' ('no image ' + $Iso); return }
     $d = $Root + '\' + $Case; $tgt = $d + '\tgt'; NewDir ($d + '\src'); NewDir $tgt
@@ -113,7 +117,7 @@ function Unpack-Row([string]$Case, [string]$Iso, $Want, [switch]$Kept) {
         [void][Drv098f]::Send($btn, 0x00F1, 1, 0, 5000)   # BM_SETCHECK BST_CHECKED
         Click-Ok $dlg
         Start-Sleep -Milliseconds 800
-        $r = Serve $id 90 @(1, 6)
+        $r = Serve $id 90 @(1, 6, 173)   # OK, Yes, Skip (the Error dialog of feature 339)
         $msgs = Msgs $r
         $fatal = Fatal-Win $id
         End-Row $Case $id $fatal $before; $id = 0
@@ -121,9 +125,10 @@ function Unpack-Row([string]$Case, [string]$Iso, $Want, [switch]$Kept) {
         $isKept = [IO.File]::Exists($LP + $img)
         $other = @($r.Messages | Where-Object { $_ -notmatch [regex]::Escape($KnownBox) })
         $n = $other.Count
-        $winOk = ($n -eq 0)
+        if ($Box) { $winOk = ($n -eq $Boxes) -and (@($other | Where-Object { $_ -notmatch $Box }).Count -eq 0) }
+        else { $winOk = ($n -eq 0) }
         $ok = $c[0] -and (-not $fatal) -and $winOk -and ($isKept -eq [bool]$Kept)
-        Row $Case 'RUN' (V $ok) ('{0}; files ok: {1}; image kept: {2} (want {3}); no box: {4} ({5}); fatal: {6}; windows: {7}' -f $c[1], $c[0], $isKept, [bool]$Kept, $winOk, $n, (Tail ([string]$fatal) 200), (Tail $msgs 700))
+        Row $Case 'RUN' (V $ok) ('{0}; files ok: {1}; image kept: {2} (want {3}); boxes as expected ({4}, {5} box(es)): {6}; fatal: {7}; windows: {8}' -f $c[1], $c[0], $isKept, [bool]$Kept, $(if ($Box) { '"' + $Box + '"' } else { 'none' }), $n, $winOk, (Tail ([string]$fatal) 200), (Tail $msgs 700))
     }
     catch { Row $Case 'ERROR' 'FAIL' ($_.Exception.Message + ' @ ' + $_.ScriptStackTrace) }
     finally { if ($id) { End-Row $Case $id $fatal $before } }
@@ -171,10 +176,12 @@ try {
         # main before 500: the links empty, iNode101 at the HFS+ root (its folder is not listed)
         $link = Tree @{ 'a/link1.txt' = ''; 'b/link2.txt' = ''; 'b/plain.txt' = 'P'; 'c/dlink' = ''; 'iNode101' = 'LINKED'; 'pdd/dir_7/in.txt' = 'IN' }
         $nolink = $link
-        $dirlink = Tree @{ 'a/link1.txt' = ''; 'b/link2.txt' = ''; 'b/plain.txt' = 'P'; 'c/dlink' = ''; 'iNode101' = 'LINKED'; ($DD + 'dir_7/in.txt') = 'IN' }
+        # the directory link as macOS writes it (a 464-byte alias in its resource fork, review 1): feature
+        # 339's "only in its resource fork" box, Skip, not written, the image kept
+        $dirlink = Tree @{ 'a/link1.txt' = ''; 'b/link2.txt' = ''; 'b/plain.txt' = 'P'; 'iNode101' = 'LINKED'; ($DD + 'dir_7/in.txt') = 'IN' }
         Unpack-Row 'H-LINK' "$s\hfs_link.iso" $link
         Unpack-Row 'H-NOLINK' "$s\hfs_nolink.iso" $nolink
-        Unpack-Row 'H-DIRLINK' "$s\hfs_dirlink.iso" $dirlink
+        Unpack-Row 'H-DIRLINK' "$s\hfs_dirlink.iso" $dirlink 'resource fork' 1 -Kept
     }
     else {
         $link = Tree @{ 'a/link1.txt' = 'LINKED'; 'b/link2.txt' = 'LINKED'; 'b/plain.txt' = 'P'; 'c/dlink' = ''; 'pdd/dir_7/in.txt' = 'IN' }

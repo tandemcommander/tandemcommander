@@ -18,13 +18,17 @@
 
 ## R2 Directory hard links
 
-- Decision: a file record with `fdType` `fdrp`, `fdCreator` `MACS` and both forks empty is a directory
-  hard link (Mac OS X 10.5+, Time Machine; its folder `dir_<n>` in ".HFS+ Private Directory Data<CR>").
+- Decision: a file record with `fdType` `fdrp`, `fdCreator` `MACS`, `kHFSHasLinkChainMask` (0x20 in the
+  record's `flags`) and an empty data fork is a directory hard link (Mac OS X 10.5+, Time Machine; its
+  folder `dir_<n>` in ".HFS+ Private Directory Data<CR>"). Corrected by review 1: macOS writes a 464-byte
+  alias record into the link's resource fork (xnu `cat_createlink` / `cat_makealias`) so older systems see
+  an alias, and tells a directory link from a Finder alias by the flag (`cat_lookupbykey`) - the first rule
+  required both forks empty and never matched a Mac-made directory link.
   Not resolved: not listed, the listing marked incomplete; the directory data folder stays listed.
 - Rationale: resolving would need each linked subtree listed under every link (Time Machine links one
   folder from many snapshots) - the listing maps one folder ID to one path. A Finder alias to a folder
-  has the same type / creator but its alias record in the resource fork: the empty-forks test keeps
-  aliases as they are (339 refuses their resource-only content).
+  has the same type / creator but not the flag: aliases stay as they are (339 refuses their
+  resource-only content).
 - Alternatives: list the link as an empty folder (would extract as an empty folder counted as success -
   data loss with "Delete archive after unpacking"); resolve a single link by mapping `dir_<n>`'s ID to
   the link's path (wrong for the second link, depends on catalog order).

@@ -12,13 +12,15 @@ $exe = $env:OPENSAL_BUILD_DIR + 'tandemcommander\Debug_x64\saltests\saltests.exe
 $orig = [IO.File]::ReadAllBytes($hdr)
 $text = [Text.Encoding]::UTF8.GetString($orig)
 $mutants = [ordered]@{
-    'forks not checked'        = @('    if (!forksEmpty)', '    if (false && !forksEmpty)')
-    'resource fork ignored'    = @(' && Be32(rec + 168) == 0 && Be32(rec + 172) == 0;', ';')
-    'link number from byte 40' = @('        *linkNum = Be32(rec + 44);', '        *linkNum = Be32(rec + 40);')
-    'leading zero accepted'    = @("    if (units > pre + 1 && Be16(nameBE + 2 * pre) == '0')", '    if (false)')
-    'no 32-bit bound'          = @('    if (n > 0xFFFFFFFFULL)', '    if (false)')
-    'private folder anywhere'  = @('        if (Be32(rec + 2) != 2 || nameLength', '        if (nameLength')
-    'last iNode wins'          = @('return a.Num < b.Num; });', 'return a.Num < b.Num; }); std::reverse(Items.begin(), Items.end()); std::stable_sort(Items.begin(), Items.end(), [](const Item& a, const Item& b) { return a.Num < b.Num; });')
+    'data fork not checked'          = @('    if (!dataEmpty)', '    if (false && !dataEmpty)')
+    'file link resource fork ignored' = @('creator == 0x6866732B && rsrcEmpty)', 'creator == 0x6866732B)')
+    'link-chain flag not checked'    = @('(Be16(rec + 2) & hasLinkChain) != 0)', '(Be16(rec + 2) & hasLinkChain) >= 0)')
+    'first rule: dir link forks empty' = @('creator == 0x4D414353 && (Be16', 'creator == 0x4D414353 && rsrcEmpty && (Be16')
+    'link number from byte 40'       = @('        *linkNum = Be32(rec + 44);', '        *linkNum = Be32(rec + 40);')
+    'leading zero accepted'          = @("    if (units > pre + 1 && Be16(nameBE + 2 * pre) == '0')", '    if (false)')
+    'no 32-bit bound'                = @('    if (n > 0xFFFFFFFFULL)', '    if (false)')
+    'private folder anywhere'        = @('        if (Be32(rec + 2) != 2 || nameLength', '        if (nameLength')
+    'last iNode wins'                = @('return a.Num < b.Num; });', 'return a.Num < b.Num; }); std::reverse(Items.begin(), Items.end()); std::stable_sort(Items.begin(), Items.end(), [](const Item& a, const Item& b) { return a.Num < b.Num; });')
 }
 try {
     foreach ($k in $mutants.Keys) {

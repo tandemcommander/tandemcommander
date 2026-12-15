@@ -2,7 +2,8 @@
 macOS stores them (TN1150, "Hard Links"): a file hard link is a file record of type 'hlnk', creator 'hfs+',
 empty forks, its link number in the permissions' special field (iNodeNum); the data is the file
 "iNode<n>" in the folder "<4 x U+0000>HFS+ Private Data" of the root. A directory hard link (Mac OS X
-10.5+) is a file record of type 'fdrp', creator 'MACS', empty forks; its folder is "dir_<n>" in the
+10.5+) is a file record of type 'fdrp', creator 'MACS', kHFSHasLinkChainMask (0x20) in its flags, an empty
+data fork and a 464-byte alias record in its resource fork; its folder is "dir_<n>" in the
 folder ".HFS+ Private Directory Data<CR>" of the root.
 
   python -I img500.py dump <src>                 the leaf records in catalog order
@@ -85,6 +86,8 @@ def parse(r):
         d["creator"] = r[body + 52 : body + 56]
         d["special"] = be32(r, body + 44)
         d["size"] = struct.unpack_from(">Q", r, body + 88)[0]
+        d["rsrc"] = struct.unpack_from(">Q", r, body + 168)[0]
+        d["flags"] = be16(r, body + 2)
     elif t in (3, 4):
         d["tparent"] = be32(r, body + 4)
         tl = be16(r, body + 8)
@@ -100,7 +103,7 @@ def show(recs):
         if d["type"] == 1:
             extra = " id %d" % d["id"]
         elif d["type"] == 2:
-            extra = " id %d %s/%s special %d size %d" % (d["id"], d["ftype"], d["creator"], d["special"], d["size"])
+            extra = " id %d %s/%s special %d size %d rsrc %d flags 0x%x" % (d["id"], d["ftype"], d["creator"], d["special"], d["size"], d["rsrc"], d["flags"])
         elif d["type"] in (3, 4):
             extra = " -> parent %d %s" % (d["tparent"], ascii(d["tname"]))
         print("key parent %3d %-36s %s%s" % (d["parent"], ascii(d["name"]), kind, extra))
@@ -141,12 +144,16 @@ def rename(recs, rec, name):
     return out
 
 
-def patch_file(recs, rec, ftype, creator, special):
+def patch_file(recs, rec, ftype, creator, special, flags=0, rsrc=0):
+    """an empty file record made a link: type, creator, iNodeNum; 'flags' OR-ed into the record's flags
+    (kHFSHasLinkChainMask 0x20), 'rsrc' = the resource fork's logical size (no blocks: never read)"""
     d = parse(rec)
     if d["size"] != 0:
         raise SystemExit("the file %r is not empty" % d["name"])
     b = d["body"]
     r = bytearray(rec)
+    struct.pack_into(">H", r, b + 2, be16(r, b + 2) | flags)
+    struct.pack_into(">Q", r, b + 168, rsrc)
     struct.pack_into(">I", r, b + 44, special)
     r[b + 48 : b + 52] = ftype
     r[b + 52 : b + 56] = creator
@@ -218,7 +225,9 @@ def main(argv):
             if how == "hlink":
                 recs = patch_file(recs, rec, b"hlnk", b"hfs+", int(n))
             else:
-                recs = patch_file(recs, rec, b"fdrp", b"MACS", int(n))
+                # as macOS writes it (xnu cat_createlink / cat_makealias): kHFSHasLinkChainMask and a
+                # 464-byte alias record in the resource fork (review 1 of feature 500)
+                recs = patch_file(recs, rec, b"fdrp", b"MACS", int(n), 0x20, 464)
             print("%s: %s -> %s" % (how, path, n))
         elif how == "rename":
             path, name = rest.rsplit(":", 1)

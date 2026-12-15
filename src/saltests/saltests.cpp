@@ -27002,9 +27002,11 @@ static void TestHfsFileContent339()
 // feature 500: an HFS+ file record (HFSPlusCatalogFile, the record type first) with the Finder type /
 // creator, the permissions' special field (iNodeNum) and the fork sizes
 static std::string Hfs500File(const char* type, const char* creator, unsigned special, unsigned long long dataSize,
-                              unsigned long long rsrcSize)
+                              unsigned long long rsrcSize, unsigned flags = 0)
 {
     std::string r = Hfs339Record(0, 0100644, dataSize, rsrcSize);
+    r[2] = (char)(flags >> 8); // HFSPlusCatalogFile.flags (kHFSHasLinkChainMask 0x20)
+    r[3] = (char)flags;
     for (int i = 0; i < 4; i++)
     {
         r[44 + i] = (char)(special >> (24 - 8 * i));
@@ -27072,12 +27074,22 @@ static void TestHfsLinks500()
     CHECK(Hfs500Kind(Hfs500File("hlnk", "hfs+", 101, 0, 0), &n) == SAL_HFSLINK_FILE && n == 101);
     CHECK(Hfs500Kind(Hfs500File("hlnk", "hfs+", 0xFFFFFFFFu, 0, 0), &n) == SAL_HFSLINK_FILE && n == 0xFFFFFFFFu);
     CHECK(Hfs500Kind(Hfs500File("hlnk", "hfs+", 7, 0, 0), NULL) == SAL_HFSLINK_FILE);
-    // a directory hard link: 'fdrp' / 'MACS', both forks empty
+    // a directory hard link as macOS writes it (review 1): 'fdrp' / 'MACS', kHFSHasLinkChainMask (0x20) in
+    // the flags, an empty data fork, the 464-byte alias record in the resource fork (xnu cat_makealias)
+    const unsigned chain = 0x20;
     n = 0;
-    CHECK(Hfs500Kind(Hfs500File("fdrp", "MACS", 7, 0, 0), &n) == SAL_HFSLINK_DIR && n == 7);
-    // a fork that is not empty: no link (a Finder alias to a folder keeps its alias record in the resource
-    // fork; a link record has empty forks) - also a size only in the high half
-    CHECK(Hfs500Kind(Hfs500File("fdrp", "MACS", 7, 0, 300), &n) == SAL_HFSLINK_NONE);
+    CHECK(Hfs500Kind(Hfs500File("fdrp", "MACS", 7, 0, 464, chain), &n) == SAL_HFSLINK_DIR && n == 7);
+    CHECK(Hfs500Kind(Hfs500File("fdrp", "MACS", 9, 0, 0, chain), &n) == SAL_HFSLINK_DIR && n == 9);
+    CHECK(Hfs500Kind(Hfs500File("fdrp", "MACS", 7, 0, 464, chain | 0x0003), &n) == SAL_HFSLINK_DIR); // locked, thread
+    // a Finder alias to a folder: the same type and creator without the flag - no link, whatever its forks
+    CHECK(Hfs500Kind(Hfs500File("fdrp", "MACS", 7, 0, 464), &n) == SAL_HFSLINK_NONE);
+    CHECK(Hfs500Kind(Hfs500File("fdrp", "MACS", 7, 0, 0), &n) == SAL_HFSLINK_NONE);
+    CHECK(Hfs500Kind(Hfs500File("fdrp", "MACS", 7, 0, 464, 0x0010 | 0x0040), &n) == SAL_HFSLINK_NONE); // other flags
+    // a directory link record with a data fork: not a link (its data extracts as before)
+    CHECK(Hfs500Kind(Hfs500File("fdrp", "MACS", 7, 10, 464, chain), &n) == SAL_HFSLINK_NONE);
+    // a file link with a fork that is not empty: no link (macOS writes file link records without forks) -
+    // also a size only in the high half; the link-chain flag does not matter for a file link
+    CHECK(Hfs500Kind(Hfs500File("hlnk", "hfs+", 101, 0, 0, chain), &n) == SAL_HFSLINK_FILE && n == 101);
     CHECK(Hfs500Kind(Hfs500File("hlnk", "hfs+", 101, 6, 0), &n) == SAL_HFSLINK_NONE);
     CHECK(Hfs500Kind(Hfs500File("hlnk", "hfs+", 101, 0, 1), &n) == SAL_HFSLINK_NONE);
     CHECK(Hfs500Kind(Hfs500File("hlnk", "hfs+", 101, 0x100000000ULL, 0), &n) == SAL_HFSLINK_NONE);

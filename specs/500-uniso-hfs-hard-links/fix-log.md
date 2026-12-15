@@ -86,3 +86,44 @@ review:332). No maintainer decisions on the item.
 
 - Severity 1: 332's probe row U-FILE expected the UDF listing to stop at the damaged entry (before 400);
   expectation updated (above).
+
+## Review
+
+### Review 1 (refute-first agent)
+
+Re-ran the probe (8 / 0), saltests (659,740 / 0), checked the callers (`ListRecord` from the main loop and
+`TakePending`; `UnpackFile` by `Extent`; `CISOImage::NoteListedFileStarts` reads `Extent` only for ISO 9660
+records), the metadata subtree skip and the fail-closed paths; no maintainer decisions on the item.
+
+- **MUST M1 - fixed.** macOS writes a directory hard link with an alias record in its resource fork
+  (464 bytes, xnu `cat_createlink` -> `cat_makealias`) and `kHFSHasLinkChainMask` (0x20) in the record's
+  flags; xnu `cat_lookupbykey` tells it from a Finder alias by the flag. The first rule required both forks
+  empty, so a Mac-made directory link was NONE - listed as a 0-byte file, Unpack showed feature 339's
+  "only in its resource fork" box (image kept, as on main): FR-005 never applied to a real image, and
+  the probe's empty-fork `dlink`, the saltests case and research R2 shared the wrong premise.
+  Fix: `SalHfsFileLinkKind` - DIR = `fdrp` / `MACS` + the flag + an empty data fork (the resource fork is
+  not looked at); FILE still needs both forks empty (xnu writes file link records without forks). Tests:
+  the Mac shape (flag + 464-byte resource fork) -> DIR, flag with empty forks -> DIR, other flags with it,
+  no flag (a Finder alias, with or without a resource fork) -> NONE, other flags only -> NONE, a data fork
+  -> NONE, the flag on a file link does not matter. `img500.py dlink` now writes the flag and a 464-byte
+  resource fork size (no blocks: never read); the probe's `-Before` expectation for H-DIRLINK is the
+  339 box (Skip, the image kept; the probe answers Skip now, button 173). Spec, research R2, data model
+  corrected.
+- NOTE N1 - the mutant run's builds count 659,714 checks against 659,740 in the main build folder: the
+  restored header in the same separate build folder also gives 659,714 / 0, so the 26 checks differ by
+  the build folder (tests that look for files beside the exe), not by `TestHfsLinks500`. Recorded.
+- NOTE N2 - xnu names iNode files with `%d`: a link number of 2^31 or more would be `iNode-...`, which
+  `SalHfsINodeName` refuses - the link is left out and the listing marked incomplete (fails closed; such
+  CNIDs do not occur). Accepted.
+- NOTE N3 - an iNode no link names and the folder's `temp<n>` files are not listed and do not mark the
+  listing: the spec's clarification (macOS metadata, not user files). Accepted as decided.
+- NOTE N4 / N5 - 332's probe expectation change and the known xorriso "Cannot read sector #00000020."
+  box: not this feature's. No change.
+
+After the fix: `.\build.cmd` BUILD SUCCEEDED; saltests 659,746 / 0; probe `probe/result_after_review1.txt`
+8 / 0 (H-DIRLINK with the Mac-shaped link: no `c/dlink`, no box, image KEPT).
+- Negative control after review 1 (`probe/mutants500.txt`, the list updated for the new rule): data fork
+  not checked 3 failed, file link resource fork ignored 2, link-chain flag not checked 3, the first rule
+  (directory link needs an empty resource fork) 2, link number from byte 40 6, leading zero accepted 2, no
+  32-bit bound 1, metadata folder outside the root 3, last iNode wins 1; restored 0 failed (659,720 checks
+  in that build folder, see N1).

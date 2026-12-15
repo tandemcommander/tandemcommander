@@ -1,8 +1,10 @@
-forks not checked: exit 5; saltests: 659714 checks, 5 failed; lines naming the test 0
-resource fork ignored: exit 3; saltests: 659714 checks, 3 failed; lines naming the test 0
-link number from byte 40: exit 4; saltests: 659714 checks, 4 failed; lines naming the test 0
-leading zero accepted: exit 2; saltests: 659714 checks, 2 failed; lines naming the test 0
-no 32-bit bound: exit 1; saltests: 659714 checks, 1 failed; lines naming the test 0
-private folder anywhere: exit 3; saltests: 659714 checks, 3 failed; lines naming the test 1
-last iNode wins: exit 1; saltests: 659714 checks, 1 failed; lines naming the test 0
-restored: saltests: 659714 checks, 0 failed
+data fork not checked: exit 3; saltests: 659720 checks, 3 failed; lines naming the test 0
+file link resource fork ignored: exit 2; saltests: 659720 checks, 2 failed; lines naming the test 0
+link-chain flag not checked: exit 3; saltests: 659720 checks, 3 failed; lines naming the test 0
+first rule: dir link forks empty: exit 2; saltests: 659720 checks, 2 failed; lines naming the test 0
+link number from byte 40: exit 6; saltests: 659720 checks, 6 failed; lines naming the test 0
+leading zero accepted: exit 2; saltests: 659720 checks, 2 failed; lines naming the test 0
+no 32-bit bound: exit 1; saltests: 659720 checks, 1 failed; lines naming the test 0
+private folder anywhere: exit 3; saltests: 659720 checks, 3 failed; lines naming the test 1
+last iNode wins: exit 1; saltests: 659720 checks, 1 failed; lines naming the test 0
+restored: saltests: 659720 checks, 0 failed
