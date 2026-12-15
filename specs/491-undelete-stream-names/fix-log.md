@@ -96,3 +96,6 @@ F5 = `CopyOrMoveFromFS` -> `CopyFileList` / `CopyDir` -> `CopyFile(view=FALSE)`.
   Merge again -> the pins applied as `human`; only the intended rows changed.
 - `python -m translate.slt --verify` -> round-trip byte-exact for every file (306 files).
 - `.\build.cmd full` -> BUILD SUCCEEDED.
+- Regression of feature 489 (listing and restoring 42 NTFS / FAT / exFAT images, crafted and healthy):
+  `specs\489-undelete-disk-structures\probe\undel489_probe.ps1` on this build ->
+  `probe/result_489_regression.txt` PASS 130, FAIL 0, NOT DRIVEN 2; registry restored and identical.
