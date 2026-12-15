@@ -1,0 +1,3 @@
+#pragma once
+#define IDS_EOF 1011
+#define IDS_MACERROR 1199

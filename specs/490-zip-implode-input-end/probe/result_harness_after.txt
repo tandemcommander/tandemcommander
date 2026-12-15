@@ -1,0 +1,13 @@
+(harness built with InputAtEnd from D:/Projects/tandemcommander)
+== explode: 300 cases, 0 s, return codes {'0': 127, '2': 1, '4': 172}, findings 0
+== unreduce: 300 cases, 0 s, return codes {'0': 88, '1': 212}, findings 0
+== inflate: 310 cases, 1 s, return codes {'0': 101, '1': 59, '2': 80, '4': 70}, findings 0
+   valid lit8k_text.txt: ret 0, 120000 of 120000 bytes, identical
+   valid lit4k_code.txt: ret 0, 26283 of 26283 bytes, identical
+   valid nolit8k_mixed.bin: ret 0, 90011 of 90011 bytes, identical
+   valid nolit4k_random.bin: ret 0, 30000 of 30000 bytes, identical
+   valid nolit4k_zeros.bin: ret 0, 70000 of 70000 bytes, identical
+   valid lit8k_one.bin: ret 0, 1 of 1 bytes, identical
+   valid lit8k_boundary16k.bin: ret 0, 14129 of 14129 bytes, identical
+== valid: 7 cases, 0 s, return codes {'0': 7}, findings 0
+== cut: 3 cases, 0 s, return codes {'4': 3}, findings 0

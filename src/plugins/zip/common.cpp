@@ -2287,7 +2287,7 @@ void InflateBufferRefill(CDecompressionObject* decompress)
 {
     CALL_STACK_MESSAGE1("InflateBufferRefill()");
 
-    decompress->Input->Error = 1;
+    InputAtEnd(decompress, 1); // the whole input was handed out at the start; nothing behind it (490)
 }
 
 int InflateBufferFlush(unsigned bytes, CDecompressionObject* decompress)

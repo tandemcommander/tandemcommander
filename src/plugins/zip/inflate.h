@@ -132,6 +132,15 @@ int huft_build(CDecompressionObject* decompress,
 
 int huft_free(CDecompressionObject* decompress, struct huft* t);
 
+// The end of a member's input (feature 490): a refill routine that hands out no data - the end of the
+// compressed data, a read error, a failed authentication code - calls InputAtEnd with that error. The
+// input then points at INPUT_END_PAD read-only zero bytes, so NextByte() never reads outside a buffer;
+// every further refill calls InputAtEnd again. Inflate, Unreduce and Unshrink stop at the first error;
+// Explode may look ahead past the last byte (a valid stream needs at most 2 bytes) and stops when it
+// uses up the zero bytes (contract: specs/490-zip-implode-input-end/contracts/input-end.md).
+#define INPUT_END_PAD 4
+void InputAtEnd(CDecompressionObject* decompress, int error);
+
 #ifdef _DEBUG
 uch NextByte(CDecompressionObject* decompress);
 #else
