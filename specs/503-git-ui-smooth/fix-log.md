@@ -243,6 +243,29 @@ After the fixes: build succeeded, saltests 659877 / 0, probe503 full run
 `probe/result_after_review2.txt` 8 / 8 PASS (window 1,071 / 1,081 ms, lists [343], back jumps 0),
 probe 461 `probe/result_regress_461_review2.txt` 65 PASS / 0 FAIL.
 
+### Review 3 (refute-first, independent agent, commit fb54334c)
+
+No MUST, no SHOULD. Its own probe503 run 8 / 8 PASS (window 1,078 - 1,095 ms, veil 1,297 - 1,298
+ms with fades, lists [343], back jumps 0, 2.5 changes a second, 26.3 paints a second, 0.4 straight
+to the screen) - the third independent confirmation. It traced Git 2.51.1 / git-lfs 3.7.1 output
+through `SalGitProgressForStatus` and `CSalGitBarPace`: clone, push, pull (merge), branch switch
+fill the bar without a back jump; the server flag only on `remote:` lines, phases in band order;
+never back to the activity bar inside a step. Its control: `git503_tests.inc` against fb54334c~1's
+header fails 16 of 90 checks (all review 2's), against HEAD 0.
+
+- NOTE 1 (severity 2) -> Inbox `git-client-progress-bar-jumps-back-to-0-when-an-lfs-filter`: LFS
+  repositories (Updating files 100 % -> Filtering content 1 %) and a one-step rebasing pull still
+  see one back jump - FR-004's exception of review 2.
+- NOTE 2 (severity 1, recorded): `git fetch --all --progress` prints no progress (its children run
+  without `--progress`), so review 2's `fetch --all` case does not occur; the restart rule stays
+  for other multi-pack sequences.
+- NOTE 3 (severity 1) -> Inbox `git-client-progress-window-shows-its-first-phase-text-only`: the
+  first phase text is seen ~0.5 s (its dwell counts from the run's start, the window appears at
+  0.3 - 0.4 s).
+
+Only severity 1-2 findings: by the maintainer's rule (a round with only severity 1-3 findings goes
+to the Inbox) the run closes.
+
 ## Decisions of the run
 
 - The note line is reserved while a write step exists (FR-007). A 451 UX review had disliked an
