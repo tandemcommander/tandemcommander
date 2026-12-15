@@ -7,7 +7,7 @@ area: build-release
 source: manual
 who: person
 created: 2026-11-06
-updated: 2026-12-14
+updated: 2026-12-15
 verified: -
 effort: M
 feature: -
@@ -271,6 +271,7 @@ a crash.
 - [ ] Open real ISZ images made by UltraISO (or another ISZ writer) with the ISO plug-in - at least one zlib-compressed and, if the writer offers it, one bzip2-compressed image; ideally one of several GB: Enter lists the image, F5 / Alt+F9 of the whole image extracts every file byte-identical to the original ISO's files (or to 7-Zip's extraction of the ISZ), no error box appears, and a large image unpacks without a long pause before each file. Expected: no "This file does not appear to be a compressed ISZ image" box for a real image - the reader now refuses a header whose total sectors do not end in the last chunk, which only images from the run's own generator were tested against (feature 484)
 - [ ] PictView *Exif information* of a real Canon camera JPEG: highlight one entry that 0.6.0 also listed (e.g. a Canon *Macro Mode*) and one listed only since feature 485 (e.g. *Spot Metering Mode* or *AF Info*); end and start Tandem Commander, open the same photo's Exif window - exactly those two entries are highlighted; and a highlight stored with 0.6.0 on such a photo still marks the same entry after the update (feature 485; saltests prove the numbering rule, no probe drove the highlights)
 - [ ] Registry Editor *Export* onto a `.reg` file that is a file symbolic link (`mklink link.reg real\real.reg`, needs administrator rights or Developer Mode): answer *Yes* - `real\real.reg` holds the new export, `link.reg` is still a link to it, no `tcr*.tmp` is left in either folder (feature 486; the hidden-desktop probe could not create a link)
+- [ ] A real PKZIP 1.x / 2.x archive with imploded (method 6) members, unpacked with Alt+F9 and copied out of the panel: every member identical to what PKZIP or 7-Zip extracts, no error box (feature 490; only test-encoder streams confirmed by 7-Zip were driven)
 
 ## Log
 
@@ -349,3 +350,4 @@ a crash.
 - 2026-12-14 — added to Steps
 - 2026-12-14 — added to Steps
 - 2026-12-14 — added to Steps
+- 2026-12-15 — edited Steps

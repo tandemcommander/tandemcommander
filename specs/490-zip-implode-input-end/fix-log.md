@@ -130,3 +130,16 @@ bound: a valid stream reads at most 1 byte past its end. NOTES and what was done
   returns 4 without an input error; Inflate's 4s always carry an error).
 - After: `build.cmd` BUILD SUCCEEDED; full probe (`result_after.txt`) **PASS 12 / FAIL 0** - BADTREE-UNP:
   one *Error in compressed data.* box, Skip, `ok.txt` identical; every earlier row unchanged.
+
+## Review 2 (refute-first agent, 2026-12-15)
+
+No MUST, no SHOULD (severity 1-3 notes only -> no further review round). The reviewer re-ran the harness at
+1,000 cases per family on one corpus: old code 230 explode crashes + valid boundary 1 + cut 3; this branch 0
+in every family, valid 7/7 identical; unreduce / inflate result files byte-identical old vs new. The
+review-1 change of `ExplodeFile` cannot hide a cancel or an I/O error: return 4 with `Error == 0` comes only
+from `get_tree` (`SafeRead` never returns 0 on failure; `huft_build` returns 0-3; flush / user break 5).
+
+1. Contract item 2 said every further refill points at the zero block again - true after the end of the
+   data; after a read or MAC error `Refill` would read again, but no decoder refills after such an error
+   (only `get_tree` reads unchecked, and the trees lie in the first 16 KiB chunk). Contract reworded.
+2. The read-error and MAC paths stay untested by a seam - already recorded under *Deviations*.
