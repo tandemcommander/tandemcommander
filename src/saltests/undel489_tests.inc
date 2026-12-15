@@ -397,6 +397,54 @@ static void TestUndeleteDisk489()
         CHECK(SalLznt1DecompressUnit(unit, 2 + sizeof(chunk) - 1, dst, 8192) == -1); // a chunk cut off
         CHECK(SalLznt1DecompressUnit(unit + 2 + sizeof(chunk), 2 + 4096, dst, 8192) == -1); // no compressed chunk
         CHECK(SalLznt1DecompressUnit(unit, 0, dst, 8192) == -1);
+
+        // review 2 of 489: a unit whose data ends one byte before the end of its last cluster - one
+        // all-literal chunk of 4093 bytes (header + data = 4095), then a single 0 byte: decoded, the rest
+        // zeroed (the old reader's zeroed tail made that byte a 0 header)
+        {
+            static unsigned char oneByte[4096];
+            static unsigned char out1[65536];
+            memset(oneByte, 0, sizeof(oneByte));
+            Put16_489(oneByte, 0xB000 | (4093 - 1));
+            size_t pos = 2, lits = 0;
+            while (pos < 2 + 4093)
+            {
+                oneByte[pos++] = 0x00; // flag: eight literals
+                for (int k = 0; k < 8 && pos < 2 + 4093; k++, lits++)
+                    oneByte[pos++] = (unsigned char)('a' + lits % 26);
+            }
+            memset(out1, 0xEE, sizeof(out1));
+            CGuarded489 g(oneByte, sizeof(oneByte));
+            if (g.Data != NULL)
+            {
+                int r = SalLznt1DecompressUnit(g.Data, sizeof(oneByte), out1, sizeof(out1));
+                CHECK(r == (int)lits && out1[0] == 'a' && out1[lits - 1] == (unsigned char)('a' + (lits - 1) % 26) &&
+                      out1[lits] == 0 && out1[65535] == 0);
+                g.Data[4095] = 0x07; // a nonzero byte there is a header cut off: damaged
+                CHECK(SalLznt1DecompressUnit(g.Data, sizeof(oneByte), out1, sizeof(out1)) == -1);
+            }
+            else
+                CHECK(!"VirtualAlloc for the one-byte unit failed");
+        }
+        // a full unit (16 chunks of 4096 bytes: a literal, then a 4095-byte reference) ends when the output
+        // is full: a byte or a header of the cluster's slack after it is not read as a chunk
+        {
+            unsigned char full[16 * 6 + 2];
+            for (int c = 0; c < 16; c++)
+            {
+                Put16_489(full + c * 6, 0xB000 | 3);
+                full[c * 6 + 2] = 0x02; // literal, reference
+                full[c * 6 + 3] = (unsigned char)('A' + c);
+                Put16_489(full + c * 6 + 4, 4095 - 3); // 4095 bytes, 1 back
+            }
+            full[96] = 0x55;
+            full[97] = 0x01;
+            static unsigned char out2[65536];
+            int r1 = SalLznt1DecompressUnit(full, 97, out2, sizeof(out2));
+            CHECK(r1 == 4096 && out2[0] == 'A' && out2[4095] == 'A' && out2[15 * 4096] == 'P' && out2[65535] == 'P');
+            CHECK(SalLznt1DecompressUnit(full, 98, out2, sizeof(out2)) == 4096);
+            CHECK(SalLznt1DecompressUnit(full, 96, out2, sizeof(out2)) == 4096);
+        }
         // the unit at the end of a page and the output buffer at the end of another: random units are
         // decoded without reading or writing past either
         int ok = 0;
@@ -589,6 +637,46 @@ static void TestUndeleteDisk489()
         v.Clear();
         CHECK(v.Visit(7) == 1);
         CHECK(SALEXFAT_MAX_DIR_DEPTH == 200 && SALEXFAT_MAX_DIR_VISITS == 8);
+    }
+
+    // ------------------------------------------------------------------ readable clusters (review 2 of 489)
+    {
+        CHECK(SalReadableClusters(0, 512, 128, 8, 1000) == 1000);       // a volume: the claimed count
+        CHECK(SalReadableClusters(4096, 0, 128, 8, 1000) == 1000);      // no geometry: unchanged
+        CHECK(SalReadableClusters(128 * 512, 512, 128, 8, 1000) == 0);  // ends where the heap starts
+        CHECK(SalReadableClusters(100 * 512, 512, 128, 8, 1000) == 0);  // ends before it
+        CHECK(SalReadableClusters(129 * 512, 512, 128, 8, 1000) == 1);  // one sector of cluster 2
+        CHECK(SalReadableClusters(136 * 512, 512, 128, 8, 1000) == 1);  // cluster 2 whole
+        CHECK(SalReadableClusters(136 * 512 + 1, 512, 128, 8, 1000) == 2); // one byte of cluster 3
+        CHECK(SalReadableClusters(1ULL << 40, 512, 128, 8, 1000) == 1000); // a larger image: the claim
+        CHECK(SalReadableClusters(~0ULL, 4096, 0, 1, 0xFFFFFFF5) == 0xFFFFFFF5);
+        // the exFAT case of the review: a 1 MB image claiming 65,736 clusters of 4 KB
+        CHECK(SalReadableClusters(1 << 20, 512, 128, 8, 65736) == (1048576 / 512 - 128) / 8);
+    }
+
+    // ------------------------------------------------------------------ directory bytes held (review 2 of 489)
+    {
+        const unsigned __int64 MB = 1024 * 1024;
+        CHECK(SALEXFAT_MAX_DIR_BYTES_HELD == 1024 * MB);
+        CHECK(SalExFatDirClusterBudget(4096, 0xFFFFFFF5, 0) == 256 * MB / 4096);           // the directory limit
+        CHECK(SalExFatDirClusterBudget(4096, 100, 0) == 100);                              // the volume's clusters
+        CHECK(SalExFatDirClusterBudget(4096, 0xFFFFFFF5, 900 * MB) == 124 * MB / 4096);    // what is left
+        CHECK(SalExFatDirClusterBudget(4096, 0xFFFFFFF5, 1024 * MB) == 0);
+        CHECK(SalExFatDirClusterBudget(4096, 0xFFFFFFF5, 5000 * MB) == 0);
+        CHECK(SalExFatDirClusterBudget(32 * MB, 0xFFFFFFF5, 1000 * MB) == 0);              // less than a cluster left
+        CHECK(SalExFatDirClusterBudget(32 * MB, 0xFFFFFFF5, 0) == 8);
+        CHECK(SalExFatDirClusterBudget(0, 100, 0) == 0);
+        // the review's case: 200 nested directories of 256 MB - at most four are held at once
+        unsigned __int64 held = 0;
+        int full = 0;
+        for (int level = 0; level < 200; level++)
+        {
+            unsigned __int64 n = SalExFatDirClusterBudget(4096, 0xFFFFFFF5, held);
+            held += n * 4096;
+            if (n > 0)
+                full++;
+        }
+        CHECK(full == 4 && held == SALEXFAT_MAX_DIR_BYTES_HELD);
     }
 
     // ------------------------------------------------------------------ exFAT directory scan (review of 489)

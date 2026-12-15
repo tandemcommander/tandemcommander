@@ -30,6 +30,8 @@ Mutations (one value each; the well-formed image is the base):
          fat-small     a 1-sector FAT for 2847 clusters (FAT[] indexed past its end)
          totsec-low    total sectors below the reserved + FAT + root area (data sectors underflow)
          dir-cycle     an existing subdirectory whose FAT chain points to itself
+         dir-self      an existing subdirectory entry pointing to its own directory's cluster
+         deldir-self   a deleted directory holding a deleted directory entry pointing to itself
   FAT32  rootclus      RootClus = 0x0FFFFFF0
   exFAT  root-cycle    the root directory's FAT chain points to itself
          items-mix     a subdirectory where an unknown entry stops the counting pass, three file
@@ -295,6 +297,16 @@ def make_fat12(mut=None):
     put(7, d)
     sub += sfn_entry(b'CDEL    TXT', 0x20, 7, len(d), True)
     files.append({'name': '$DEL.TXT', 'content': d.decode('ascii')})
+    if mut == 'dir-self':
+        # an existing subdirectory entry pointing to its own directory's cluster: every read of the
+        # cluster scheduled it again (review 2 of 489)
+        sub += sfn_entry(b'LOOP       ', 0x10, 3, 0)
+    if mut == 'deldir-self':
+        # a deleted directory (free cluster 8) holding a deleted directory entry pointing to cluster 8
+        sub += sfn_entry(b'OLDDIR     ', 0x10, 8, 0, True)
+        old = sfn_entry(b'.          ', 0x10, 8, 0) + sfn_entry(b'..         ', 0x10, 3, 0)
+        old += sfn_entry(b'SELF       ', 0x10, 8, 0, True)
+        put(8, old)
     put(3, sub)
     rootoff = (rsvd + nfats * fatsz) * SECTOR
     rb = b''.join(root)
@@ -491,7 +503,7 @@ def make_exfat(mut=None):
 # ================================================================ cases
 NTFS_MUTS = ['base-huge', 'attr-len0', 'runs-off', 'resident-len', 'usa-off', 'name-off', 'fname-len',
              'parent-huge', 'first-off', 'cpmr-neg', 'cpmr-pos', 'mft-empty', 'mix-kind', 'cu-255', 'runs-wide']
-FAT12_MUTS = ['fat2', 'fat-small', 'totsec-low', 'dir-cycle']
+FAT12_MUTS = ['fat2', 'fat-small', 'totsec-low', 'dir-cycle', 'dir-self', 'deldir-self']
 FAT32_MUTS = ['rootclus']
 EXFAT_MUTS = ['root-cycle', 'items-mix', 'dir-self', 'dir-empty', 'spc-exp', 'fat-short', 'big-cluster', 'root-far', 'last-slot']
 

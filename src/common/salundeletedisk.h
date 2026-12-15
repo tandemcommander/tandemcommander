@@ -367,18 +367,26 @@ inline int SalLznt1DecompressChunk(const BYTE* src, DWORD len, BYTE* dest, DWORD
 
 // one compression unit of 'srcLen' bytes into 'dest' of 'destLen' bytes, chunk by chunk (a 2-byte
 // header: length - 1 in the low 12 bits; a chunk of 4096 bytes is stored as it is). A header of
-// length 0 ends the unit and zeroes the rest of 'dest'. Returns what the last compressed chunk gave
-// (>= 0), or -1 when a chunk is damaged, a header or a chunk is cut off by the end of the input, or a
-// stored chunk would not fit 'dest' - or when no compressed chunk was met (the caller then takes the
-// raw data, as the plug-in always did).
+// length 0 ends the unit and zeroes the rest of 'dest'; so does a single 0 byte left at the end of the
+// input (the unit's data ends one byte before the end of its last cluster - the Linux driver's case;
+// review 2 of 489: such a unit was restored as raw compressed bytes). The unit also ends when 'dest' is
+// full (what follows is the cluster's slack). Returns what the last compressed chunk gave (>= 0), or -1
+// when a chunk is damaged, a header (other than that 0 byte) or a chunk is cut off by the end of the
+// input, or a stored chunk would not fit 'dest' - or when no compressed chunk was met (the caller then
+// takes the raw data, as the plug-in always did).
 inline int SalLznt1DecompressUnit(const BYTE* src, size_t srcLen, BYTE* dest, size_t destLen)
 {
     size_t s = 0, d = 0;
     int ret = -1;
-    while (s < srcLen)
+    while (s < srcLen && d < destLen)
     {
         if (srcLen - s < 2)
-            return -1;
+        {
+            if (src[s] != 0)
+                return -1;
+            memset(dest + d, 0, destLen - d);
+            break;
+        }
         DWORD len = SalUndRd16(src + s) & 0x0FFF;
         if (len == 0)
         {
@@ -534,6 +542,39 @@ inline size_t SalExFatScanDirectory(const BYTE* buf, size_t bytes, bool isRoot, 
     if (fileSets != NULL)
         *fileSets = sets;
     return off < bytes ? off : bytes;
+}
+
+// the directory bytes the exFAT tree loader holds at once along the path it descends (each directory
+// keeps its scanned entries while its subdirectories load): 1 GB. A directory that would not fit is
+// listed empty (review 2 of 489: 200 nested directories of 256 MB each asked for 51 GB).
+const unsigned __int64 SALEXFAT_MAX_DIR_BYTES_HELD = 4 * SALEXFAT_MAX_DIR_BYTES;
+
+// the most clusters the next directory may occupy when 'held' bytes are already held: the directory
+// limit, and no more than what is left of SALEXFAT_MAX_DIR_BYTES_HELD (0: nothing is left)
+inline unsigned __int64 SalExFatDirClusterBudget(DWORD bytesPerCluster, DWORD clusterCount, unsigned __int64 held)
+{
+    if (bytesPerCluster == 0)
+        return 0;
+    unsigned __int64 left = held < SALEXFAT_MAX_DIR_BYTES_HELD ? SALEXFAT_MAX_DIR_BYTES_HELD - held : 0;
+    unsigned __int64 n = left / bytesPerCluster;
+    unsigned __int64 limit = SalExFatDirClusterLimit(bytesPerCluster, clusterCount);
+    return n < limit ? n : limit;
+}
+
+// the clusters of a data area (cluster 2 at sector 'firstDataSector') an image of 'imageBytes' bytes
+// holds at least in part, at most 'clusterCount'; 'clusterCount' when the size is not known (0: a
+// volume). A cluster past the image's end cannot be read: a directory is not read past it (review 2 of
+// 489: a 1 MB image made the exFAT loader allocate 256 MB for each of 200 nested directories).
+inline DWORD SalReadableClusters(unsigned __int64 imageBytes, DWORD bytesPerSector, unsigned __int64 firstDataSector,
+                                 DWORD sectorsPerCluster, DWORD clusterCount)
+{
+    if (imageBytes == 0 || bytesPerSector == 0 || sectorsPerCluster == 0)
+        return clusterCount;
+    unsigned __int64 sectors = imageBytes / bytesPerSector + (imageBytes % bytesPerSector ? 1 : 0);
+    if (sectors <= firstDataSector)
+        return 0;
+    unsigned __int64 n = (sectors - firstDataSector) / sectorsPerCluster + ((sectors - firstDataSector) % sectorsPerCluster ? 1 : 0);
+    return n < clusterCount ? (DWORD)n : clusterCount;
 }
 
 // the deepest directory nesting the exFAT tree loader follows (as the NTFS tree's Mark): deeper

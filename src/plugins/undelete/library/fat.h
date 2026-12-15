@@ -151,6 +151,10 @@ private:
     DWORD ClustersTotal;
     DWORD VirtualDirsCount;
 
+    // feature 489 (review 2): how often each directory (by its first cluster) was scheduled - a
+    // directory entry pointing to its own or an ancestor's cluster scheduled it for ever
+    CSalVisitCounter DirVisits;
+
     TDirectArray<CLUSTER>* ScanResults;
 
 #ifdef _WIN64
@@ -855,7 +859,15 @@ BOOL CFATSnapshot<CHAR>::ScanDirectoryCluster(BYTE* buffer, DWORD len, BOOL forc
 #endif // _WIN64
 
             int cluster = GetCluster(entry);
-            if (entry->Name[0] == 0xE5 || forcedeleted)
+            // feature 489 (review 2): a directory scheduled more than SALEXFAT_MAX_DIR_VISITS times (or
+            // when the counter has no memory) is listed empty - an entry pointing to its own or an
+            // ancestor's cluster was read again with every read
+            int visits = cluster ? DirVisits.Visit((DWORD)cluster) : 0;
+            if (visits < 0 || visits > SALEXFAT_MAX_DIR_VISITS)
+            {
+                TRACE_E("ScanDirectoryCluster: directory at cluster " << cluster << " not read again (visits " << visits << ")");
+            }
+            else if (entry->Name[0] == 0xE5 || forcedeleted)
             {
                 // deleted directory (or any directory if we are in phase 2)
                 // mark in FAT and store for phase 2
@@ -914,6 +926,7 @@ BOOL CFATSnapshot<CHAR>::LoadExistingDirectories()
     else
     {
         // FAT32 root is possible to read in the same way as any other directory
+        DirVisits.Visit(this->Volume->FATBoot.RootClus); // feature 489: an entry pointing back to it counts
         if (!ScheduleDirectory(this->Root, this->Volume->FATBoot.RootClus))
             return FALSE;
     }
@@ -2527,6 +2540,7 @@ BOOL CFATSnapshot<CHAR>::Update(CSnapshotProgressDlg* progress, DWORD udFlags, C
     HeapBehind1 = &Heap1B;
     HeapAhead2 = &Heap2A;
     HeapBehind2 = &Heap2B;
+    DirVisits.Clear();
 
     // load existing directories
     this->Progress->SetProgressText(IDS_READINGEXISTINGDIRS);

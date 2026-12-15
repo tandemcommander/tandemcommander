@@ -35,8 +35,10 @@ bounded; before it there was no bound at all).
   `mft->Streams->DSSize`, and `MFTItems = DSSize / BytesPerMFTRecord` sizes the `MFT` array;
   `LoadClusterBitmap` - `bitmapBytes = min(stream->DSSize, (volumeClusters + 7) / 8)` with
   `volumeClusters` from the same sector count.
-- `src/plugins/undelete/library/volume.h` `CVolume::Open` opens the image or volume handle but never
-  asks its real length (`GetFileSizeEx` for an image, `IOCTL_DISK_GET_LENGTH_INFO` for a volume).
+- `src/plugins/undelete/library/volume.h`: since review 2 of 489 `CVolume::ImageBytes` holds an
+  image's real size (0 for a volume) and the exFAT directory loader stops at the image's end
+  (`SalReadableClusters` in `src/common/salundeletedisk.h`); the NTFS loader does not use it yet, and
+  a raw volume's length (`IOCTL_DISK_GET_LENGTH_INFO`) is not asked.
 
 ## Expected
 
