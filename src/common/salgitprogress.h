@@ -800,13 +800,28 @@ inline int SalGitOverallPercent(CSalGitPhase ph, bool server, int pct)
     return lo + (hi - lo) * pct / 100;
 }
 
+// a phase of Git's pack transfer, ordered by SalGitPhaseBand (enumerating ... updating files)
+inline bool SalGitPhaseOrdered(CSalGitPhase ph)
+{
+    return ph >= sgphEnumerating && ph <= sgphUpdating;
+}
+
 // the step's bar: an activity bar (-1) until Git gives a percent in the step, then a value that never
-// decreases in the step - no jump back to 0 % between Git's phases, no switch back to the activity bar
-// (only stopping shows it, the value is kept); a new step starts again
+// decreases within one activity of the step - no jump back to 0 % between Git's phases, no switch back
+// to the activity bar (only stopping shows it, the value is kept); a new step starts again.
+// One activity = Git's ordered pack phases from the first one seen (503 review 2: a branch switch
+// prints only "Updating files" - it fills the whole bar, not 92 - 100 %); a pack sequence starting
+// again (`fetch --all`, the next remote) and each other activity (LFS transfer, filtering, rebasing,
+// refreshing the index) start the bar again from 0 % (never the activity bar). A phase the table does
+// not know moves the bar only when it is the step's first.
 struct CSalGitBarPace
 {
     int Step = -2;
     int Value = -1;
+    CSalGitPhase Cur = sgphNone; // the activity's current phase (sgphNone: none yet in the step)
+    bool CurServer = false;
+    int SegLo = 0;      // the band start of the activity's first phase: shown as 0 %
+    bool SegOwn = true; // the phase drives the bar (false: an unknown phase inside an activity)
     // 'step' = the current step; 'pct' = Git's percent of 'ph' (-1 = none); returns the bar (-1 = activity)
     int Feed(int step, CSalGitPhase ph, bool server, int pct, bool stopping)
     {
@@ -814,8 +829,58 @@ struct CSalGitBarPace
         {
             Step = step;
             Value = -1;
+            Cur = sgphNone;
+            SegLo = 0;
+            SegOwn = true;
         }
-        int o = SalGitOverallPercent(ph, server, pct);
+        if (ph != sgphNone && ph != sgphUnknown && (ph != Cur || server != CurServer))
+        {
+            bool restart = Cur == sgphNone || Cur == sgphUnknown || !SalGitPhaseOrdered(ph) || !SalGitPhaseOrdered(Cur);
+            if (!restart)
+            {
+                int lo, hi, clo, chi;
+                SalGitPhaseBand(ph, server, &lo, &hi);
+                SalGitPhaseBand(Cur, CurServer, &clo, &chi);
+                restart = lo < clo; // an earlier phase again: the next pack sequence
+            }
+            if (restart)
+            {
+                int lo = 0, hi = 100;
+                if (SalGitPhaseOrdered(ph))
+                    SalGitPhaseBand(ph, server, &lo, &hi);
+                SegLo = lo;
+                if (Value >= 0 && Cur != sgphNone)
+                    Value = 0;
+            }
+            Cur = ph;
+            CurServer = server;
+        }
+        if (ph != sgphNone && ph != sgphUnknown)
+            SegOwn = true;
+        else if (ph == sgphUnknown)
+        {
+            if (Cur == sgphNone)
+            {
+                Cur = sgphUnknown;
+                SegLo = 0;
+            }
+            SegOwn = Cur == sgphUnknown;
+        }
+        int o = -1;
+        if (pct >= 0 && (SegOwn || ph == sgphNone))
+        {
+            // the phase's band within the activity: from SegLo (0 %) to 100 %
+            int lo, hi;
+            SalGitPhaseBand(ph, server, &lo, &hi);
+            if (lo < SegLo)
+                lo = SegLo;
+            if (hi < lo)
+                hi = lo;
+            int p = pct > 100 ? 100 : pct;
+            o = SegLo >= 100 ? 100 : ((lo - SegLo) * 100 + (hi - lo) * p) / (100 - SegLo);
+            if (o > 100)
+                o = 100;
+        }
         if (o > Value)
             Value = o;
         return stopping ? -1 : Value;

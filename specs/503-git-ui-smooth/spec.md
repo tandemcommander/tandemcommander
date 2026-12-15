@@ -93,7 +93,7 @@ With *AutoRefresh* on (the default), returning to the Git window after files cha
 - **FR-001**: The progress window MUST paint its texts, the bar and its own background through an off-screen buffer in every state and theme; a text or value change repaints only the control that changed.
 - **FR-002**: The bar MUST be repainted only when its value or its activity animation changes; its range is set once.
 - **FR-003**: A layout change of the progress window MUST repaint only what moved, appeared or went (no whole-window erase).
-- **FR-004**: Within one step, the bar MUST show one overall value across Git's phases that never decreases; once a value was shown in a step, the bar MUST NOT switch back to the activity (marquee) mode in that step, except when the run is stopping.
+- **FR-004**: Within one step, the bar MUST show one overall value across Git's phases that never decreases (one activity of the step: Git's pack phases from the first one seen; a new pack sequence - `fetch --all`, the next remote - and another activity - LFS transfer, filtering, rebasing - start again from 0 %, review 2); once a value was shown in a step, the bar MUST NOT switch back to the activity (marquee) mode in that step, except when the run is stopping.
 - **FR-005**: The percent and the detail lines MUST change at most four times a second; a phase name MUST stay at least 0.8 s, except for the states stopping, waiting for a window, waiting for the background fetch and the end.
 - **FR-006**: The percent shown in the window, the strip and the taskbar MUST be the bar's value.
 - **FR-007**: While a run runs, the progress window MUST keep its height: the note's line is reserved from the start when the run has a step that cannot be cancelled.

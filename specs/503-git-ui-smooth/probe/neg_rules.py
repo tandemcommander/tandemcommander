@@ -13,6 +13,8 @@ mutations = [
      '        if (false)\r\n            return true; // held'),
     ('strip at 0.4 s', '#define SALGIT_STRIP_DELAY_MS 300', '#define SALGIT_STRIP_DELAY_MS 400'),
     ('bands overlap', '    case sgphCompressing:\r\n        *lo = 5, *hi = 10;', '    case sgphCompressing:\r\n        *lo = 0, *hi = 100;'),
+    ('bands from 0 % always', '                SegLo = lo;', '                SegLo = 0;'),
+    ('no new pack sequence', '                restart = lo < clo;', '                restart = false;'),
 ]
 ok = True
 for name, a, b in mutations:
