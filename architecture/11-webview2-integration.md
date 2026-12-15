@@ -201,7 +201,7 @@ already been used in the session.
    The host decides by `ProcessFailedKind`, by the pure rule `src/common/salwebprocfail.h`: exits of
    the GPU, utility, sandbox-helper, PPAPI and unknown processes are ignored (the runtime restarts
    them; until 497 they closed every open viewer); a renderer failure (exited, unresponsive,
-   sub-frame) reloads the page - at most 2 times within 60 s - and calls the optional
+   sub-frame) reloads the page - at most 2 times in a row of failures less than 60 s apart - and calls the optional
    `Callbacks::OnPageReloading`, where a consumer starts its per-page state over; only a browser
    exit, a renderer beyond the budget, a refused reload or a kind the build does not know call
    `OnProcessFailed` (the consumer reports and closes). A consumer never handles the kinds itself.

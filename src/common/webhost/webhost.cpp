@@ -240,10 +240,11 @@ struct CTcWebHostImpl
 // feature 497: probe seam of Debug builds (specs/497-webview-helper-exit/probe): when the
 // variable TC_WEBHOST_PROBE_LOG names a file, one ASCII line per process failure, completed
 // navigation and web message is appended to it, so a probe can tell what the host decided and that
-// the reloaded page is the document. Release builds compile nothing of it.
+// the reloaded page is the document. Release builds compile nothing of it: the macro drops the
+// call with its arguments (review 1: a function with an empty body still built the strings).
+#ifdef _DEBUG
 static void HostProbeSeam(const std::string& line)
 {
-#ifdef _DEBUG
     wchar_t path[MAX_PATH];
     DWORD n = GetEnvironmentVariableW(L"TC_WEBHOST_PROBE_LOG", path, _countof(path));
     if (n == 0 || n >= _countof(path)) // unset, or longer than the buffer: never a cut path
@@ -256,10 +257,11 @@ static void HostProbeSeam(const std::string& line)
     DWORD wr = 0;
     WriteFile(h, l.data(), (DWORD)l.size(), &wr, NULL);
     CloseHandle(h);
-#else
-    (void)line;
-#endif
 }
+#define HOST_PROBE_SEAM(line) HostProbeSeam(line)
+#else
+#define HOST_PROBE_SEAM(line) ((void)0)
+#endif
 
 // feature 497: the pure rule takes the SDK's kinds as ints - they must be the same values
 static_assert(SAL_WEB_PF_BROWSER_EXITED == COREWEBVIEW2_PROCESS_FAILED_KIND_BROWSER_PROCESS_EXITED, "497");
@@ -566,14 +568,14 @@ static void ApplyControllerReady(CTcWebHostImpl* impl, ICoreWebView2Controller* 
                 SalWebViewerProcFailAction act = SalWebViewerProcFailDecide(kind, impl->reloadBudget, GetTickCount64());
                 const char* actName = act == SWPF_IGNORE ? "ignore" : act == SWPF_RELOAD ? "reload" : "fail";
                 TRACE_I(impl->cfg.TraceName << ": process failed, kind " << kind << " -> " << actName);
-                HostProbeSeam(impl->cfg.TraceName + " failed kind=" + std::to_string(kind) + " action=" + actName);
+                HOST_PROBE_SEAM(impl->cfg.TraceName + " failed kind=" + std::to_string(kind) + " action=" + actName);
                 if (act == SWPF_IGNORE)
                     return S_OK;
                 if (act == SWPF_RELOAD)
                 {
                     if (sender != NULL && SUCCEEDED(sender->Reload()))
                     {
-                        HostProbeSeam(impl->cfg.TraceName + " reloading");
+                        HOST_PROBE_SEAM(impl->cfg.TraceName + " reloading");
                         if (impl->cb.OnPageReloading)
                             impl->cb.OnPageReloading();
                         return S_OK;
@@ -616,7 +618,7 @@ static void ApplyControllerReady(CTcWebHostImpl* impl, ICoreWebView2Controller* 
                 BOOL ok = FALSE;
                 if (FAILED(args->get_IsSuccess(&ok)))
                     ok = FALSE;
-                HostProbeSeam(impl->cfg.TraceName + " completed latest=" + (latest ? "1" : "0") + " ok=" + (ok ? "1" : "0"));
+                HOST_PROBE_SEAM(impl->cfg.TraceName + " completed latest=" + (latest ? "1" : "0") + " ok=" + (ok ? "1" : "0"));
                 if (impl->cb.OnNavigationCompleted)
                     impl->cb.OnNavigationCompleted(latest, ok != FALSE);
                 return S_OK;
@@ -639,7 +641,7 @@ static void ApplyControllerReady(CTcWebHostImpl* impl, ICoreWebView2Controller* 
                         CoTaskMemFree(src);
                     if (s.rfind(impl->originPrefix, 0) != 0)
                         return S_OK;
-                    HostProbeSeam(impl->cfg.TraceName + " message"); // feature 497: the page's script runs
+                    HOST_PROBE_SEAM(impl->cfg.TraceName + " message"); // feature 497: the page's script runs
                     LPWSTR json = NULL;
                     if (SUCCEEDED(args->get_WebMessageAsJson(&json)) && json)
                     {

@@ -12,7 +12,7 @@ every `ProcessFailed` event as the death of the engine. Now both read
 
 - viewer page: GPU / utility / sandbox-helper / PPAPI / unknown-process exits → **ignore**; main-frame
   renderer exit, unresponsive renderer, sub-frame renderer exit → **reload** the page (host calls
-  `ICoreWebView2::Reload`, at most 2 reloads per 60 s, then **fail**); browser exit, an unreadable kind
+  `ICoreWebView2::Reload`, at most 2 in a row - a failure less than 60 s after the previous one continues the row - then **fail**); browser exit, an unreadable kind
   or a kind newer than this build → **fail** (the viewer's existing `OnProcessFailed`: box + close);
 - keeper: browser exit (either event), its own renderer's exit, an unreadable or unknown kind →
   **disarm**; everything else → **stay armed**.
@@ -23,7 +23,7 @@ resets its scroll-keep sequence (`CSalScrollKeep::Reset`) so a read cut off by t
 never leave it stuck.
 
 Maintainer decisions followed: none (the item has none). Autonomous choices are in the spec's
-*Clarifications* (host reloads; unresponsive = reload; limit 2 per 60 s; no notice; no kept offset).
+*Clarifications* (host reloads; unresponsive = reload; limit 2 in a row, a row ends after 60 s without a failure; no notice; no kept offset).
 
 ## Technical Context
 

@@ -20,12 +20,13 @@ value, or a failed read (passed as `-1`), is *unknown*.
 
 | Field | Meaning |
 |---|---|
-| `windowStart` (ULONGLONG ms) | start of the current 60 s window (0 = none yet) |
-| `reloads` (int) | reloads granted within the window |
+| `LastFailure` (ULONGLONG ms) | the row's last renderer failure (meaningful when `Reloads > 0`) |
+| `Reloads` (int) | reloads granted in the row |
 
 Transitions (`SalWebViewerProcFailDecide(kind, budget, now)`):
 
 - ignore kinds → `SWPF_IGNORE`, budget unchanged;
-- reload kinds: if no window or `now - windowStart >= 60000` → new window (`windowStart = now`,
-  `reloads = 0`); then `reloads < 2` → `reloads++`, `SWPF_RELOAD`; else `SWPF_FAIL`;
+- reload kinds: if `Reloads > 0` and (`now - LastFailure >= 60000` or the clock went back) → a new
+  row (`Reloads = 0`); then `LastFailure = now`; `Reloads < 2` → `Reloads++`, `SWPF_RELOAD`; else
+  `SWPF_FAIL`;
 - fail kinds / unknown → `SWPF_FAIL`, budget unchanged.

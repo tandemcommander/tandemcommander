@@ -36,4 +36,5 @@ Internal to the plug-ins that compile `src/common/webhost/` (codeview, mdview). 
 | 4 utility, 5 sandbox helper, 6 GPU, 7 PPAPI plug-in, 8 PPAPI broker, 9 unknown process | ignore | stay |
 | other value, unreadable (-1) | fail | disarm |
 
-Budget: 2 reloads per 60 s window per host instance.
+Budget: per host instance, at most 2 reloads in a row; a renderer failure less than 60 s after the
+previous one continues the row, 60 s without one starts a new row.

@@ -19,7 +19,7 @@ powershell -File tools\run_on_hidden_desktop.ps1 -Log specs\497-webview-helper-e
 
 Expected after: every `CHECK` PASS - GPU (code, md) and utility rows: no box, viewer stays, keeper
 stays armed; renderer rows: no box, viewer stays, a renderer runs again; renderer-limit: the third
-kill within the minute reports; browser row: reported, closed, keeper disarmed, next view re-arms;
+kill (each kill some seconds after the previous) reports; browser row: reported, closed, keeper disarmed, next view re-arms;
 registry restored identical. Expected before: the GPU / utility / renderer rows FAIL, the browser
 row PASS.
 

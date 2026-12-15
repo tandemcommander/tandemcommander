@@ -22,9 +22,13 @@
 // threshold; a browser exit closes every control.
 //
 // Viewer: ignore the non-fatal kinds; reload the page for a renderer kind, at
-// most SAL_WEB_RELOADS_PER_WINDOW times within SAL_WEB_RELOAD_WINDOW_MS (then
-// the page cannot be kept: fail); fail on a browser exit and on any kind this
-// build does not know (the behaviour before 497 - conservative).
+// most SAL_WEB_RELOADS_PER_WINDOW times in a row - a renderer failure less than
+// SAL_WEB_RELOAD_WINDOW_MS after the previous one continues the streak, a longer
+// quiet time ends it (review 1: a window counted from its first reload let a
+// page that dies 31 s after every load reload forever, and a burst across the
+// window's end reload 4 times in 61 s); beyond that the page cannot be kept:
+// fail. Fail on a browser exit and on any kind this build does not know (the
+// behaviour before 497 - conservative).
 // Keeper: disarm on a browser exit, on its own renderer's exit and on an
 // unknown kind; stay armed otherwise (it never shows a page, never takes input).
 //
@@ -44,8 +48,8 @@
 #define SAL_WEB_PF_UNKNOWN_PROCESS_EXITED 9
 #define SAL_WEB_PF_UNREADABLE (-1)
 
-#define SAL_WEB_RELOAD_WINDOW_MS 60000ULL // the reload budget's window
-#define SAL_WEB_RELOADS_PER_WINDOW 2      // reloads granted within one window
+#define SAL_WEB_RELOAD_WINDOW_MS 60000ULL // a failure this soon after the previous one continues the streak
+#define SAL_WEB_RELOADS_PER_WINDOW 2      // reloads granted in one streak
 
 enum SalWebViewerProcFailAction
 {
@@ -60,11 +64,11 @@ enum SalWebKeeperProcFailAction
     SWKF_DISARM, // disarm; the next view arms a fresh keeper
 };
 
-// Per viewer page host: the current window of the reload budget.
+// Per viewer page host: the current streak of reloads.
 struct SalWebReloadBudget
 {
-    unsigned long long WindowStart = 0; // tick (ms) of the window's first reload; meaningful when Reloads > 0
-    int Reloads = 0;                    // reloads granted within the window
+    unsigned long long LastFailure = 0; // tick (ms) of the streak's last renderer failure; meaningful when Reloads > 0
+    int Reloads = 0;                    // reloads granted in the streak
 };
 
 // The kind's class, shared by both decisions: 0 = not fatal, 1 = the page's renderer, 2 = fatal / unknown.
@@ -89,7 +93,7 @@ inline int SalWebProcFailClass(int kind)
 }
 
 // A viewer's page got ProcessFailed of 'kind' at tick 'nowMs'. A reload is granted (and counted
-// in 'budget') only while the budget allows; a renderer failure beyond it fails.
+// in 'budget') only while the streak allows; a renderer failure beyond it fails.
 inline SalWebViewerProcFailAction SalWebViewerProcFailDecide(int kind, SalWebReloadBudget& budget,
                                                              unsigned long long nowMs)
 {
@@ -98,11 +102,9 @@ inline SalWebViewerProcFailAction SalWebViewerProcFailDecide(int kind, SalWebRel
     case 0:
         return SWPF_IGNORE;
     case 1:
-        if (budget.Reloads <= 0 || nowMs < budget.WindowStart || nowMs - budget.WindowStart >= SAL_WEB_RELOAD_WINDOW_MS)
-        {
-            budget.WindowStart = nowMs; // a new window starts with this reload
-            budget.Reloads = 0;
-        }
+        if (budget.Reloads > 0 && (nowMs < budget.LastFailure || nowMs - budget.LastFailure >= SAL_WEB_RELOAD_WINDOW_MS))
+            budget.Reloads = 0; // quiet long enough since the last failure (or a clock that went back): a new streak
+        budget.LastFailure = nowMs;
         if (budget.Reloads >= SAL_WEB_RELOADS_PER_WINDOW)
             return SWPF_FAIL;
         budget.Reloads++;

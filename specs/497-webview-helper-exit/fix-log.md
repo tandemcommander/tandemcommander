@@ -127,3 +127,38 @@ export / import; the fixtures copied from `specs/081-mdview-shared-webhost/fixtu
 Not driven: an unresponsive renderer (no real input reaches the page on the hidden desktop) - the
 rule's checks cover the decision (reload, reload, fail at 15 s intervals); the host path is the one
 of the renderer-exit rows. Not owed to a person (the item's *Expected* names the GPU row, which runs).
+
+## Review
+
+### Review 1 (independent, refute-first) - no MUST, 1 SHOULD, 5 NOTE
+
+Re-ran the measurement itself: `before gpu-md` reproduces (4 FAIL), `after all` 39 rows / 0 FAIL;
+saltests 0 failed; callers (codeview, mdview only) checked; no maintainer decisions.
+
+- **SHOULD 1** (`salwebprocfail.h`, the reload budget) - a fixed 60 s window counted from its first
+  reload: a page whose renderer dies more than 30 s after each load reloaded forever (failures at 0,
+  31, 62, 93 s → reload, reload, new window, reload ...), and a burst across the window's end reloaded
+  4 times in 61 s (FR-004 said at most 2 within 60 s). **Fixed**: a row of renderer failures, each
+  less than 60 s after the previous one (`LastFailure`, updated by every renderer failure, also a
+  failing one); at most 2 reloads in a row; 60 s without one starts a new row. saltests cases for 31 s
+  spacing, 59 s spacing over an hour (exactly 2 reloads), the 0/59/60/61 s burst, 60 s spacing (always
+  a reload). Negative control - the window logic put back with the new tests: **17 failed**
+  (lines of the 31 s, 59 s and burst cases among them); restored, touched, rebuilt: 0 failed
+  (659,634 checks). spec FR-004 / SC-004 / scenario 3 / clarification, plan, research R4, data model,
+  contract and architecture 11 say "in a row" now. Probe after re-run: 39 rows, 0 FAIL.
+- **NOTE 3** (`webhost.cpp`) - "Release builds compile nothing of it" was not true: the function body
+  was compiled out but the call's string arguments were still built on every navigation and message.
+  **Fixed**: `HOST_PROBE_SEAM(line)` expands to `((void)0)` in Release, the function exists only in
+  Debug. Measured: `build.cmd release` BUILD SUCCEEDED; the Release `codeview.spl` / `mdview.spl`
+  hold 0 copies of `TC_WEBHOST_PROBE_LOG`, ` reloading`, ` completed latest=` (Debug: 1 each).
+- NOTE 2 (`mdview/viewer.cpp`, `ScrollKeep.Reset()`) - a rebuild in flight when the renderer dies
+  during the offset read is dropped once (the reload shows the current text; a pending Find jump and
+  the kept offset are lost once; later rebuilds work). Accepted: the spec's clarification already
+  says the reloaded page opens as a new one; a renderer death exactly during the read is rare.
+- NOTE 4 - an unresponsive renderer: a same-site `Reload()` may stay in the hung process, so a hung
+  page now reports at its third report (about 30 s after the first) instead of the first. Accepted
+  (the spec's clarification); not drivable on the hidden desktop.
+- NOTE 5 - the renderer rows kill every renderer, the keeper's too; no row shows a viewer-only
+  renderer exit with the keeper staying armed. Not required by the item; the keeper's rule for its
+  own renderer is in saltests.
+- NOTE 6 - T016 still open at the time (closing records) - done at closing.
