@@ -27,7 +27,7 @@ a hidden-desktop probe, stop-rules §2.5 / §2.7).
 **Goal**: a Latin-1 title lists as the right UTF-8 characters; a UTF-8 title is kept.
 **Independent Test**: probe rows L-LATIN1, L-UTF8, L-EMPTY.
 
-- [ ] T005 [US2] `TestNrgAudioName499` in `src/saltests/saltests.cpp`: the strict UTF-8 test (overlong, surrogates, above U+10FFFF, cut sequences, 4-byte forms) and the ISO 8859-1 conversion (every byte 0x00-0xFF, a 4096-byte title whole, result always strict UTF-8)
+- [ ] T005 [US2] `TestNrgAudioName499` in `src/saltests/saltests.cpp`: the strict UTF-8 test (overlong, surrogates, above U+10FFFF, cut sequences, 4-byte forms; agrees with `MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS)` - `EnsureU8Name`'s test - for every 1-3-byte sequence and the 4-byte boundaries) and the ISO 8859-1 conversion (every byte 0x00-0xFF, a 4096-byte title whole, result always strict UTF-8)
 - [ ] T006 [US2] Mutants: skip the conversion / skip the cleaning / keep invalid UTF-8 - each makes checks of `TestNrgAudioName499` fail; record in `specs/499-nrg-audio-names/fix-log.md`
 
 ## Phase 5: Polish & verification

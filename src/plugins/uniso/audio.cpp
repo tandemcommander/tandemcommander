@@ -96,8 +96,10 @@ BOOL CAudio::ListDirectory(char* path, int session, CSalamanderDirectoryAbstract
 
     // feature 331: the whole name on the heap - a CD-Text label of any length (it was formatted into
     // char[MAX_PATH]: a label of 257+ bytes overran the stack); AddFileDir's listing rule lists it or
-    // leaves it out and reports it (329)
-    char* audioTrack = SalNrgAudioTrackNameAlloc(Track + 1, Image->GetTrack(Track)->GetLabel());
+    // leaves it out and reports it (329). Feature 499: the CD-Text title made UTF-8 (strict UTF-8 kept,
+    // else ISO 8859-1) and the name made safe by feature 087's one-name rule, as every other reader's
+    // names since 326 / 327 (it was listed byte for byte: "02 ..\..\X", invalid UTF-8)
+    char* audioTrack = SalNrgAudioTrackListedNameAlloc(Track + 1, Image->GetTrack(Track)->GetLabel());
     if (audioTrack == NULL)
     {
         Image->ListingLeftOut.SetIncomplete();

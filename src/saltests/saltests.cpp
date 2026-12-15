@@ -28354,6 +28354,174 @@ static void TestNrgCdText331()
     free(n303);
 }
 
+// feature 499: the listed name of an NRG audio track - the CD-Text title made UTF-8 (strict UTF-8 kept,
+// else ISO 8859-1) and made safe by feature 087's one-name rule (salnrgcdtext.h)
+
+static std::string NrgListed499(int number, const std::string& label)
+{
+    char* n = SalNrgAudioTrackListedNameAlloc(number, label.c_str());
+    if (n == NULL)
+        return "<null>";
+    std::string s(n);
+    free(n);
+    return s;
+}
+
+static bool NrgStrict499(const std::string& s)
+{
+    return SalNrgTextIsStrictUtf8((const unsigned char*)s.data(), s.size());
+}
+
+// the Windows test EnsureU8Name uses for "valid UTF-8"
+static bool NrgWinUtf8_499(const unsigned char* s, int len)
+{
+    return len == 0 || MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, (const char*)s, len, NULL, 0) > 0;
+}
+
+static void TestNrgAudioName499()
+{
+    // US1: characters a file name cannot hold, control bytes, trailing dots / spaces -> '_'
+    CHECK(NrgListed499(1, "..\\..\\X") == "01 .._.._X");
+    CHECK(NrgListed499(2, "a:b|c") == "02 a_b_c");
+    CHECK(NrgListed499(3, "<x>\"y\"/z?*") == "03 _x__y__z__");
+    CHECK(NrgListed499(4, "end.") == "04 end_");
+    CHECK(NrgListed499(5, "end. .") == "05 end___");
+    CHECK(NrgListed499(6, std::string("t\x01\x1F" "ab\tc")) == "06 t__ab_c");
+    CHECK(NrgListed499(7, "C:\\Windows\\x.dll") == "07 C__Windows_x.dll");
+    CHECK(NrgListed499(8, "\\\\server\\share") == "08 __server_share");
+    // a name already safe: byte for byte as SalNrgAudioTrackNameAlloc (FR-005)
+    CHECK(NrgListed499(1, "One") == "01 One");
+    CHECK(NrgListed499(12, "Track (live) [2001] - A&B, c=d") == "12 Track (live) [2001] - A&B, c=d");
+    CHECK(NrgListed499(1, "") == "Audio Track 01");
+    CHECK(NrgListed499(100, "") == "Audio Track 100");
+    CHECK(NrgListed499(2, "con") == "02 con"); // the number keeps it from being a device name
+    // every safe ASCII title of length 0..300 gives exactly the old name
+    bool sameOk = true;
+    for (size_t l = 0; l <= 300; l++)
+    {
+        std::string label;
+        for (size_t i = 0; i < l; i++)
+            label += (char)('A' + i % 26);
+        char* old = SalNrgAudioTrackNameAlloc(9, label.c_str());
+        if (old == NULL || NrgListed499(9, label) != old)
+            sameOk = false;
+        free(old);
+    }
+    CHECK(sameOk);
+
+    // US2: a title that is not UTF-8 is read as ISO 8859-1
+    CHECK(NrgListed499(1, "Caf\xE9") == "01 Caf\xC3\xA9");
+    CHECK(NrgListed499(2, "na\xEFve.") == "02 na\xC3\xAFve_");
+    CHECK(NrgListed499(3, "\xFF\x80\xA0") == "03 \xC3\xBF\xC2\x80\xC2\xA0");
+    // valid UTF-8 is kept byte for byte (also 3- and 4-byte characters)
+    CHECK(NrgListed499(1, "Caf\xC3\xA9") == "01 Caf\xC3\xA9");
+    CHECK(NrgListed499(2, "\xE6\x97\xA5\xE6\x9C\xAC") == "02 \xE6\x97\xA5\xE6\x9C\xAC");
+    CHECK(NrgListed499(3, "\xF0\x9F\x8E\xB5 x") == "03 \xF0\x9F\x8E\xB5 x");
+    // one invalid byte makes the whole title ISO 8859-1 (a UTF-8 pair next to it too)
+    CHECK(NrgListed499(4, "\xC3\xA9\xE9") == "04 \xC3\x83\xC2\xA9\xC3\xA9");
+    // the conversion comes before the cleaning: a Latin-1 title with a separator
+    CHECK(NrgListed499(5, "\xE9:\\.") == "05 \xC3\xA9___");
+
+    // every single byte 0x01..0xFF as a title: strict UTF-8 result, the right character
+    bool byteOk = true;
+    for (int b = 1; b <= 0xFF; b++)
+    {
+        std::string label(1, (char)b);
+        std::string n = NrgListed499(1, label);
+        if (b == '.' || b == ' ')
+        {
+            // the name ends in the title's dot or space and the separator space: both trailing
+            if (n != "01__")
+                byteOk = false;
+            continue;
+        }
+        if (!NrgStrict499(n) || n.compare(0, 3, "01 ") != 0)
+        {
+            byteOk = false;
+            continue;
+        }
+        std::wstring w(4, L'\0');
+        int wl = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, n.c_str() + 3, (int)n.size() - 3, &w[0], 4);
+        bool unsafe = b < 0x20 || strchr("\\/:<>\"|?*. ", b) != NULL;
+        if (wl != 1 || (unsafe ? w[0] != L'_' : w[0] != (wchar_t)b))
+            byteOk = false;
+    }
+    CHECK(byteOk);
+    // a 4096-byte Latin-1 title: whole, 8192 bytes of UTF-8 after "01 "
+    {
+        std::string n = NrgListed499(1, std::string(4096, '\xE9'));
+        CHECK(n.size() == 3 + 8192 && NrgStrict499(n) && n.compare(n.size() - 2, 2, "\xC3\xA9") == 0);
+    }
+    // the result is always strict UTF-8 and the cleaning has nothing left to do (idempotent), for
+    // titles of every byte pair
+    bool pairOk = true;
+    for (int a = 1; a <= 0xFF && pairOk; a++)
+        for (int b = 1; b <= 0xFF; b++)
+        {
+            char t[3] = {(char)a, (char)b, 0};
+            std::string n = NrgListed499(42, t);
+            std::vector<char> again(n.begin(), n.end());
+            again.resize(n.size() + 2, 0);
+            SalArcCleanItemName(again.data(), again.size());
+            if (!NrgStrict499(n) || n != again.data())
+            {
+                pairOk = false;
+                break;
+            }
+        }
+    CHECK(pairOk);
+
+    // the strict test agrees with Windows' (EnsureU8Name's) for every sequence of 1..3 bytes and for 4-byte
+    // sequences around every lead byte's limits
+    bool winOk = true;
+    unsigned char s[4];
+    for (int a = 0; a <= 0xFF; a++)
+    {
+        s[0] = (unsigned char)a;
+        if (SalNrgTextIsStrictUtf8(s, 1) != NrgWinUtf8_499(s, 1))
+            winOk = false;
+        for (int b = 0; b <= 0xFF; b++)
+        {
+            s[1] = (unsigned char)b;
+            if (SalNrgTextIsStrictUtf8(s, 2) != NrgWinUtf8_499(s, 2))
+                winOk = false;
+            if (a < 0xC0) // 3-byte sequences: only those starting with a lead byte differ from 1 + 2
+                continue;
+            for (int c = 0; c <= 0xFF; c++)
+            {
+                s[2] = (unsigned char)c;
+                if (SalNrgTextIsStrictUtf8(s, 3) != NrgWinUtf8_499(s, 3))
+                    winOk = false;
+            }
+        }
+    }
+    const unsigned char seconds[] = {0x7F, 0x80, 0x8F, 0x90, 0xBF, 0xC0};
+    for (int a = 0xF0; a <= 0xF8; a++)
+        for (unsigned char b : seconds)
+            for (unsigned char c : {0x7F, 0x80, 0xBF, 0xC0})
+                for (unsigned char d : {0x7F, 0x80, 0xBF, 0xC0})
+                {
+                    s[0] = (unsigned char)a;
+                    s[1] = b;
+                    s[2] = c;
+                    s[3] = d;
+                    if (SalNrgTextIsStrictUtf8(s, 4) != NrgWinUtf8_499(s, 4))
+                        winOk = false;
+                }
+    CHECK(winOk);
+    // the strict cases named in the spec
+    CHECK(NrgStrict499(""));
+    CHECK(NrgStrict499("\x01\x7F"));
+    CHECK(!NrgStrict499("\xC0\xAF"));             // overlong '/'
+    CHECK(!NrgStrict499("\xE0\x80\xAF"));         // overlong
+    CHECK(!NrgStrict499("\xED\xA0\x80"));         // U+D800
+    CHECK(NrgStrict499("\xED\x9F\xBF"));          // U+D7FF
+    CHECK(NrgStrict499("\xF4\x8F\xBF\xBF"));      // U+10FFFF
+    CHECK(!NrgStrict499("\xF4\x90\x80\x80"));     // U+110000
+    CHECK(!NrgStrict499("\xE6\x97"));             // cut
+    CHECK(!NrgStrict499(std::string("\xC3", 1))); // cut at the end
+}
+
 // feature 398: the viewer's Find seed (salfindseed.h)
 
 static std::wstring Seed398(const std::string& bytes, int enc, UINT cp = 1250, int outCap = 201,
@@ -33271,6 +33439,7 @@ int main(int argc, char** argv)
     TestIsoLeftOut329();
     TestHfsFolderOrder349();
     TestNrgCdText331();
+    TestNrgAudioName499();
     TestNrgCuex350();
     TestIsoTrackMarks334();
     TestIsoCcdTrackKind_351();

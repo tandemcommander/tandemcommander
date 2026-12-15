@@ -31,6 +31,9 @@
 //   - an audio track's listed name is built on the heap whole, never cut
 //     (SalNrgAudioTrackNameAlloc; it was formatted into char[MAX_PATH]) -
 //     the panel listing's rule then lists it or leaves it out (feature 329);
+//     feature 499: the title made UTF-8 (strict UTF-8 kept, else ISO 8859-1) and
+//     the name made safe by feature 087's one-name rule first
+//     (SalNrgAudioTrackListedNameAlloc - the label was listed byte for byte);
 //   - the CUEX chunk: Nero writes 8-byte index records (the lead-in, per track
 //     index 0 and each index 1..99, the lead-out); the reader takes the first
 //     16 bytes as a header and makes one audio track per following 16 bytes
@@ -57,6 +60,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+
+#include "salarcname.h" // feature 499: SalArcCleanItemName for the listed audio track name
 
 #define SAL_NRG_CDTX_FLAGS 4  // bytes of flags before the first block
 #define SAL_NRG_CDTX_TEXT 12  // text bytes of a block
@@ -176,6 +181,122 @@ inline char* SalNrgAudioTrackNameAlloc(int number, const char* label)
     else
         snprintf(name, (size_t)n + 1, "Audio Track %02d", number);
     return name;
+}
+
+// Feature 499: true when text[0, len) is strict UTF-8 - the test of EnsureU8Name (uniso.cpp,
+// MultiByteToWideChar with MB_ERR_INVALID_CHARS): no overlong form, no encoded surrogate
+// (U+D800-U+DFFF), nothing above U+10FFFF, no cut sequence; ASCII (control bytes too) is UTF-8
+inline bool SalNrgTextIsStrictUtf8(const unsigned char* text, size_t len)
+{
+    size_t i = 0;
+    while (i < len)
+    {
+        unsigned char c = text[i];
+        if (c < 0x80)
+        {
+            i++;
+            continue;
+        }
+        size_t n;
+        unsigned char lo = 0x80, hi = 0xBF; // the allowed range of the second byte
+        if (c >= 0xC2 && c <= 0xDF)
+            n = 2;
+        else if (c >= 0xE0 && c <= 0xEF)
+        {
+            n = 3;
+            if (c == 0xE0)
+                lo = 0xA0; // overlong
+            else if (c == 0xED)
+                hi = 0x9F; // a surrogate
+        }
+        else if (c >= 0xF0 && c <= 0xF4)
+        {
+            n = 4;
+            if (c == 0xF0)
+                lo = 0x90; // overlong
+            else if (c == 0xF4)
+                hi = 0x8F; // above U+10FFFF
+        }
+        else
+            return false; // a continuation byte, an overlong lead (C0, C1) or F5..FF
+        if (n > len - i)
+            return false; // cut
+        if (text[i + 1] < lo || text[i + 1] > hi)
+            return false;
+        for (size_t k = 2; k < n; k++)
+            if ((text[i + k] & 0xC0) != 0x80)
+                return false;
+        i += n;
+    }
+    return true;
+}
+
+// Feature 499: the CD-Text title 'label' (0-terminated, as readCDTX stores it) as UTF-8 in a buffer of
+// malloc() (the caller frees it): a copy when it is strict UTF-8 (the bytes are kept, as the other
+// readers keep valid UTF-8 names), else read as ISO 8859-1 - CD-Text's default character code - every
+// byte the code point of its value (one byte below 0x80, two from 0x80), independent of the system code
+// page. Never cut; NULL only when out of memory. (The character code a disc declares in its
+// size-information pack is not read: the reader splits the text by single terminators, which an MS-JIS
+// text's two-byte terminators do not match - such titles are listed as ISO 8859-1 characters.)
+inline char* SalNrgLabelToU8Alloc(const char* label)
+{
+    size_t len = strlen(label);
+    const unsigned char* src = (const unsigned char*)label;
+    if (SalNrgTextIsStrictUtf8(src, len))
+    {
+        char* copy = (char*)malloc(len + 1);
+        if (copy != NULL)
+            memcpy(copy, label, len + 1);
+        return copy;
+    }
+    size_t out = len;
+    for (size_t i = 0; i < len; i++)
+        if (src[i] >= 0x80)
+            out++;
+    char* u8 = (char*)malloc(out + 1);
+    if (u8 == NULL)
+        return NULL;
+    size_t w = 0;
+    for (size_t i = 0; i < len; i++)
+    {
+        unsigned char c = src[i];
+        if (c < 0x80)
+            u8[w++] = (char)c;
+        else
+        {
+            u8[w++] = (char)(0xC0 | (c >> 6));
+            u8[w++] = (char)(0x80 | (c & 0x3F));
+        }
+    }
+    u8[w] = 0;
+    return u8;
+}
+
+// Feature 499: the listed name of audio track 'number' (1-based) with the CD-Text title 'label' - the
+// title made UTF-8 (SalNrgLabelToU8Alloc), the name built whole (SalNrgAudioTrackNameAlloc: "NN title"
+// or "Audio Track NN"), then made safe by feature 087's one-name rule (SalArcCleanItemName, feature
+// 327: control characters and \ / : < > " | ? * -> '_', trailing dots and spaces -> '_', a device name
+// gets a '_' prefix) in a buffer one byte larger for that prefix. In that order: the conversion first,
+// the cleaning on UTF-8 (feature 326). A buffer of malloc() (the caller frees it); never cut; NULL when
+// out of memory or the name cannot be formatted. The panel listing's rule decides afterwards (329).
+inline char* SalNrgAudioTrackListedNameAlloc(int number, const char* label)
+{
+    char* u8 = SalNrgLabelToU8Alloc(label);
+    if (u8 == NULL)
+        return NULL;
+    char* name = SalNrgAudioTrackNameAlloc(number, u8);
+    free(u8);
+    if (name == NULL)
+        return NULL;
+    size_t len = strlen(name);
+    char* safe = (char*)realloc(name, len + 2);
+    if (safe == NULL)
+    {
+        free(name);
+        return NULL;
+    }
+    SalArcCleanItemName(safe, len + 2);
+    return safe;
 }
 
 // Feature 365: the track-at-once tables of an NRG image - ETNF (Nero v1, 20 bytes a track: start and
