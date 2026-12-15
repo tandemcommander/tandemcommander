@@ -13,7 +13,7 @@ procedure: `RELEASE.md`.
 
 Last triaged: 2026-12-14
 
-Go to: [In progress](#in-progress) (0) · [Next](#next) (223) · [Decisions for the maintainer](#decisions-for-the-maintainer) (34) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (14) · [Parked](#parked) (52) · [Rejected](#rejected) (16) · [Legend](#legend)
+Go to: [In progress](#in-progress) (0) · [Next](#next) (223) · [Decisions for the maintainer](#decisions-for-the-maintainer) (34) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (15) · [Parked](#parked) (52) · [Rejected](#rejected) (16) · [Legend](#legend)
 
 ## In progress
 
@@ -24,7 +24,7 @@ Go to: [In progress](#in-progress) (0) · [Next](#next) (223) · [Decisions for 
 
 | # | Item | Type | Sev | Area | Who | Effort | Status |
 |---|---|---|---|---|---|---|---|
-| 1 | [Git Client trust decision goes stale when the config changes in an open tab](items/git-client-trust-decision-goes-stale-when-the-config-changes/desc.md) | bug | 5 | git-client | agent | M | open |
+| 1 | [Git Client trust decision goes stale when the config changes in an open tab](items/git-client-trust-decision-goes-stale-when-the-config-changes/desc.md) | bug | 5 | git-client | agent | M | blocked |
 | 2 | [Registry Editor overflows its top-index cache below a key deeper than 259 chars](items/registry-editor-overflows-its-top-index-cache-below-deep-key/desc.md) | bug | 5 | other-plugins | agent | S | open |
 | 3 | [Session IPC objects trust any writer: process list and copy-hook memory](items/session-ipc-objects-trust-any-writer-process-list-copy-hook/desc.md) | bug | 5 | privacy-security | agent | M | open |
 | 4 | [winget publishing runs an unverified wingetcreate with the publishing token](items/winget-publishing-runs-an-unverified-wingetcreate-with-token/desc.md) | bug | 5 | build-release | both | S | open |
@@ -408,6 +408,7 @@ Go to: [In progress](#in-progress) (0) · [Next](#next) (223) · [Decisions for 
 | [TAR: the RPM viewer leaks its header buffers when the signature padding is cut off](items/tar-the-rpm-viewer-leaks-its-header-buffers-when-the/desc.md) | bug | 2 | archives | review:488 | 2026-12-14 |
 | [UnCAB: should the next-disk label of a cabinet header be checked at all](items/uncab-should-the-next-disk-label-of-a-cabinet-header-be/desc.md) | decision | 3 | other-plugins | review:479 | 2026-12-14 |
 | [ZIP probe 481: the DEL-TWIN row passes whichever of the two twins is deleted](items/zip-probe-481-the-del-twin-row-passes-whichever-of-the-two/desc.md) | tech-debt | 1 | archives | review:481 | 2026-12-14 |
+| [Git Client: a 170 MB diff grows the peak working set by 262 MB again (455 P8 bound)](items/git-client-a-170-mb-diff-grows-the-peak-working-set-by-262/desc.md) | bug | 6 | git-client | measure:493 | 2026-12-15 |
 | [Undelete: a crafted deleted file or folder name restores outside the target folder](items/undelete-a-crafted-deleted-file-or-folder-name-restores/desc.md) | bug | 6 | other-plugins | review:491 | 2026-12-15 |
 | [Undelete exFAT walks a whole FAT chain for every file pointing into it](items/undelete-exfat-walks-a-whole-fat-chain-for-every-file/desc.md) | bug | 3 | other-plugins | review:489 | 2026-12-15 |
 | [Undelete hides a deleted folder at its real path behind rename copies](items/undelete-hides-a-deleted-folder-behind-rename-copies/desc.md) | bug | 3 | other-plugins | review:489 | 2026-12-15 |

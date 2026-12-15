@@ -1,19 +1,19 @@
 ---
 title: Git Client trust decision goes stale when the config changes in an open tab
 type: bug
-status: open
+status: blocked
 severity: 5
 area: git-client
 source: analysis:2026_12_13
 who: agent
 created: 2026-12-13
-updated: 2026-12-13
+updated: 2026-12-15
 verified: -
 effort: M
 feature: -
 related: [git-client-trust-value-is-a-32-bit-hash-and-a-hook-is, git-client-review-round-4-leftovers-cut-output-temp-copies]
 depends-on: []
-reason: -
+reason: review rejected the fix with MUST findings three times: the include stamp that replaced the full scan per batch is bypassed by a symlinked include and a redirected gitdir - next run: full scan again for tabs opened safely, see fix-log (feature 493, branch 493-git-trust-stale)
 ---
 
 # Git Client trust decision goes stale when the config changes in an open tab
@@ -57,3 +57,4 @@ includes); measure a change detector on a large repository with submodules.
 
 - 2026-12-13 — created (source analysis:2026_12_13)
 - 2026-12-13 — moved to Next
+- 2026-12-15 — blocked: review rejected the fix with MUST findings three times: the include stamp that replaced the full scan per batch is bypassed by a symlinked include and a redirected gitdir - next run: full scan again for tabs opened safely, see fix-log (feature 493, branch 493-git-trust-stale)
