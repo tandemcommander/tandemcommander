@@ -7,8 +7,8 @@ area: archives
 source: measure:401
 who: agent
 created: 2026-11-02
-updated: 2026-11-02
-verified: -
+updated: 2026-12-15
+verified: 2026-12-15 7da5092f
 effort: S
 feature: -
 related: []
@@ -60,3 +60,4 @@ image (one record per directory) are unchanged.
 
 - 2026-11-02 — created (source measure:401)
 - 2026-11-02 — moved to Next position 3
+- 2026-12-15 — verified at 7da5092f: reproduced at 7da5092f: 401 probe IS-HLINK - B listed empty, b/x.txt never extracted, image deleted by Unpack with delete
