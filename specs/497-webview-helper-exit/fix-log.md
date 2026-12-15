@@ -1,0 +1,129 @@
+# Fix log - 497 webview-helper-exit
+
+Backlog item `a-webview2-helper-process-exit-closes-the-web-viewers-and` - "A WebView2 helper-process
+exit closes the web viewers and drops the keeper". No maintainer decisions (the item has no
+`## Decisions`).
+
+## Measurement before the change (main at 9b9d5d0f)
+
+Sites found by name (the item's line numbers had moved):
+
+- `src/common/webhost/webhost.cpp` `add_ProcessFailed` handler: ignores the event arguments, calls
+  `cb.OnProcessFailed()` for every kind.
+- `src/plugins/codeview/viewer.cpp` `cb.OnProcessFailed` → `CViewerWindow::EngineFailed`: box
+  `IDS_ENGINE_UNAVAILABLE`, then `WM_CLOSE`.
+- `src/plugins/mdview/viewer.cpp` `cb.OnProcessFailed` → `WM_APP + 1` → `EngineFailed`: box, then
+  `DestroyWindow` (the item said "falls back to its text view" - not on this path: it reports and
+  closes like the Code Viewer).
+- `src/common/webhost/webkeeper.cpp`: `ProcessFailed` and `BrowserProcessExited` both post
+  `TC_KEEPER_DIED` → `Disarm`.
+
+Reachable: F3 on a source file / Markdown file opens the viewer (default configuration, keeper on);
+any process of the engine that exits raises `ProcessFailed` on every web view of the environment.
+
+Probe written for it: `probe/wvfail_probe.ps1` + `probe/run_wvfail.cmd` (one instance with its own
+engine data folder `WEBVIEW2_USER_DATA_FOLDER` under `%TEMP%\tc497`, F3 by a posted `CM_VIEW`, one
+process type of THAT instance's `msedgewebview2.exe` tree killed - found by the parent chain from the
+instance's pid; keeper armed = its hidden window `TandemCvKeeperWnd` / `TandemMdKeeperWnd` exists;
+registry key exported before, imported after and compared by hash; refuses while any
+`tandemcommander.exe` runs). The before build is `build\tandemcommander\Debug_x64_before497\` (a copy
+of the Debug build of 9b9d5d0f, `*.pdb` etc. left out).
+
+```text
+powershell -File tools\run_on_hidden_desktop.ps1 -Log specs\497-webview-helper-exit\probe\result_before.txt -CommandLine "specs\497-webview-helper-exit\probe\run_wvfail.cmd before all"
+```
+
+| Row | Before (9b9d5d0f) |
+|---|---|
+| GPU process killed under the Code Viewer | box "WebView2 runtime is not available ...", viewer closed, keeper disarmed |
+| GPU process killed under the Markdown Viewer | the same |
+| utility processes (2) killed, Code Viewer | the same |
+| renderers killed, Code / Markdown Viewer | the same; no renderer comes back |
+| renderers killed 3 times, Code Viewer | ends at the first kill (box, closed) |
+| browser process killed (control) | box, viewer closed, keeper disarmed; next F3 works and re-arms - PASS |
+
+### Probe development (findings on the way, recorded)
+
+- First draft read "viewer alive" while the box was still up (the viewer closes after the answer):
+  now the probe reads the box, answers it as a user would, then reads the viewer.
+- **Negative control that did not fail**: a PrintWindow (`PW_RENDERFULLCONTENT`) capture compared
+  before / after a renderer kill showed 0.09 % different pixels on the build before the change, with
+  no renderer left - the capture returns the last composed frame, not the crashed page. Dropped; a
+  reload is proved by a renderer coming back and by the host's Debug seam (below).
+- The probe instance writes into the shared key while it runs although it is ended with
+  `Stop-Process` (measured: panel paths, the `plugins.ver` stamp, a plug-in menu name, the update
+  check's times - the same as feature 450 recorded), so the probe always imports the export back and
+  compares the hash. Seen in passing: the File Comparator's stored `Configuration` blob of the Debug
+  build carries `0xFE` / `0xCC` bytes after the font name's terminating zero (the Debug CRT's
+  `strcpy_s` fill and uninitialised padding) - bytes nobody reads, no user effect, not a defect;
+  not fixed.
+
+## Design (spec *Clarifications*)
+
+- Pure rule `src/common/salwebprocfail.h`: viewer - GPU / utility / sandbox helper / PPAPI plug-in /
+  PPAPI broker / unknown-process exits → ignore; renderer exited / unresponsive / sub-frame exited →
+  reload, at most 2 within 60 s, then fail; browser exit, an unreadable kind (-1) or a kind newer than
+  the SDK of this build → fail (as before). Keeper - browser exit, own renderer exit, unknown /
+  unreadable → disarm; everything else → stay armed. `webhost.cpp` asserts at compile time that the
+  constants equal the SDK's `COREWEBVIEW2_PROCESS_FAILED_KIND_*`.
+- The host reloads (`ICoreWebView2::Reload` on the sender) and calls the new optional
+  `Callbacks::OnPageReloading`; a refused reload → `OnProcessFailed`. Code Viewer: `PageReady =
+  FALSE` (the reloaded page posts `ready`, which re-sends the init); Markdown Viewer:
+  `ScrollKeep.Reset()` (a scroll read the dead renderer never answers would otherwise leave every later
+  rebuild waiting).
+- `OnProcessFailed` keeps its signature (the item's *Approach* - pass the kind to the viewers - was a
+  suggestion; one policy in the host is architecture 11's rule).
+- Debug-only probe seam `HostProbeSeam` in `webhost.cpp`: with `TC_WEBHOST_PROBE_LOG` set it appends
+  `<host> failed kind=<n> action=...`, `<host> reloading`, `<host> completed latest=.. ok=..` and
+  `<host> message` (own-origin page message) - ASCII, no document text; a path longer than the buffer
+  is refused, never cut. Release builds compile nothing of it.
+- `architecture/11-webview2-integration.md`: §2.3 *A failed engine process*, §2.4 keeper re-arm
+  wording.
+
+## Checks
+
+| Check | Command | Result |
+|---|---|---|
+| encoding guard | `python tools/check_encoding.py --strict` | `TOTAL: 0 finding(s)` |
+| WebView settings guard | `python tools/check_webview_settings.py` | OK (2 controller creators) |
+| build | `.\build.cmd` | `BUILD SUCCEEDED` |
+| saltests | `build\tandemcommander\Debug_x64\saltests\saltests.exe` | `saltests: 659612 checks, 0 failed` |
+| negative control | the rule's class function returning "fatal" for every kind (as before 497), saltests rebuilt | `100 failed` (all in `webprocfail497_tests.inc`); restored, rebuilt, 0 failed |
+
+Trap met: restoring the header with `Copy-Item` kept the copy's older time stamp, so the next build
+compiled nothing and saltests still showed the 100 failures - the restored header was touched and
+everything rebuilt (0 failed).
+
+## Probe after the change
+
+```text
+powershell -File tools\run_on_hidden_desktop.ps1 -Log specs\497-webview-helper-exit\probe\result_after.txt -CommandLine "specs\497-webview-helper-exit\probe\run_wvfail.cmd after all"
+```
+
+| Row | Before | After |
+|---|---|---|
+| gpu-code (no box, viewer stays, keeper armed, host decided ignore kind=6) | FAIL | PASS |
+| gpu-md (the same, kind=6) | FAIL | PASS |
+| utility-code (the same, kind=4 twice) | FAIL | PASS |
+| renderer-code (no box, viewer stays, renderer back, the document completed ok after `reloading`, page message) | FAIL | PASS |
+| renderer-md (the same, no script on that page: completion only) | FAIL | PASS |
+| renderer-limit (kills 1-2 reload, kill 3 → box + decided fail) | FAIL | PASS |
+| browser-code (control: box, closed, keeper disarmed, next view re-arms) | PASS | PASS |
+| registry restored identical | PASS | PASS |
+
+After (`probe/result_after.txt`): 39 CHECK rows, 0 FAIL. Before (`probe/result_before.txt`): 33
+rows, 24 FAIL - every GPU / utility / renderer row (the seam rows too: that build has no seam; the
+renderer-limit row ends at its first kill, the viewer is gone) - and the browser control and the
+registry row PASS. A probe bug met on the way: an empty seam (the before build) made
+`[array]::IndexOf` throw on `$null` - the lines are now always an array; both runs repeated.
+
+Regression - the 081 probe, all scenarios (smoke, 9 hostile fixtures, keeper warmth over 65 s, crash
+re-arm, 10 close-during-cold-start cycles, cross-plugin warmth), through
+`specs/450-prohlizec-souboru-pomaly/probe/regress450.ps1 -English` (own engine folder, registry
+export / import; the fixtures copied from `specs/081-mdview-shared-webhost/fixtures/security` to
+`%TEMP%\md081` first): **24 PASS, 0 FAIL**, registry identical
+(`probe/result_regress081_after.txt`).
+
+Not driven: an unresponsive renderer (no real input reaches the page on the hidden desktop) - the
+rule's checks cover the decision (reload, reload, fail at 15 s intervals); the host path is the one
+of the renderer-exit rows. Not owed to a person (the item's *Expected* names the GPU row, which runs).

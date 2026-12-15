@@ -27,6 +27,7 @@
 #include "webenvopts.h"    // feature 085
 #include "../saldpirect.h" // feature 424
 #include "../salviewrefresh.h" // feature 430: SalSameDocumentAddress
+#include "../salwebprocfail.h"  // feature 497: what a failed engine process means for a view
 
 #include <map>
 #include <memory>
@@ -233,7 +234,44 @@ struct CTcWebHostImpl
     // Navigate() was asked for last - never by the order of the events (SalSameDocumentAddress)
     std::wstring lastNavigateUrl;
     std::map<UINT64, std::wstring> ownNavUris; // navigation id -> address, until it completes
+    SalWebReloadBudget reloadBudget;           // feature 497: reloads after a renderer failure
 };
+
+// feature 497: probe seam of Debug builds (specs/497-webview-helper-exit/probe): when the
+// variable TC_WEBHOST_PROBE_LOG names a file, one ASCII line per process failure, completed
+// navigation and web message is appended to it, so a probe can tell what the host decided and that
+// the reloaded page is the document. Release builds compile nothing of it.
+static void HostProbeSeam(const std::string& line)
+{
+#ifdef _DEBUG
+    wchar_t path[MAX_PATH];
+    DWORD n = GetEnvironmentVariableW(L"TC_WEBHOST_PROBE_LOG", path, _countof(path));
+    if (n == 0 || n >= _countof(path)) // unset, or longer than the buffer: never a cut path
+        return;
+    HANDLE h = CreateFileW(path, FILE_APPEND_DATA, FILE_SHARE_READ | FILE_SHARE_WRITE, NULL, OPEN_ALWAYS,
+                           FILE_ATTRIBUTE_NORMAL, NULL);
+    if (h == INVALID_HANDLE_VALUE)
+        return;
+    std::string l = line + "\r\n";
+    DWORD wr = 0;
+    WriteFile(h, l.data(), (DWORD)l.size(), &wr, NULL);
+    CloseHandle(h);
+#else
+    (void)line;
+#endif
+}
+
+// feature 497: the pure rule takes the SDK's kinds as ints - they must be the same values
+static_assert(SAL_WEB_PF_BROWSER_EXITED == COREWEBVIEW2_PROCESS_FAILED_KIND_BROWSER_PROCESS_EXITED, "497");
+static_assert(SAL_WEB_PF_RENDER_EXITED == COREWEBVIEW2_PROCESS_FAILED_KIND_RENDER_PROCESS_EXITED, "497");
+static_assert(SAL_WEB_PF_RENDER_UNRESPONSIVE == COREWEBVIEW2_PROCESS_FAILED_KIND_RENDER_PROCESS_UNRESPONSIVE, "497");
+static_assert(SAL_WEB_PF_FRAME_RENDER_EXITED == COREWEBVIEW2_PROCESS_FAILED_KIND_FRAME_RENDER_PROCESS_EXITED, "497");
+static_assert(SAL_WEB_PF_UTILITY_EXITED == COREWEBVIEW2_PROCESS_FAILED_KIND_UTILITY_PROCESS_EXITED, "497");
+static_assert(SAL_WEB_PF_SANDBOX_HELPER_EXITED == COREWEBVIEW2_PROCESS_FAILED_KIND_SANDBOX_HELPER_PROCESS_EXITED, "497");
+static_assert(SAL_WEB_PF_GPU_EXITED == COREWEBVIEW2_PROCESS_FAILED_KIND_GPU_PROCESS_EXITED, "497");
+static_assert(SAL_WEB_PF_PPAPI_PLUGIN_EXITED == COREWEBVIEW2_PROCESS_FAILED_KIND_PPAPI_PLUGIN_PROCESS_EXITED, "497");
+static_assert(SAL_WEB_PF_PPAPI_BROKER_EXITED == COREWEBVIEW2_PROCESS_FAILED_KIND_PPAPI_BROKER_PROCESS_EXITED, "497");
+static_assert(SAL_WEB_PF_UNKNOWN_PROCESS_EXITED == COREWEBVIEW2_PROCESS_FAILED_KIND_UNKNOWN_PROCESS_EXITED, "497");
 
 static std::wstring PathOnly(const std::wstring& u)
 {
@@ -514,10 +552,34 @@ static void ApplyControllerReady(CTcWebHostImpl* impl, ICoreWebView2Controller* 
             .Get(),
         &impl->permTok);
 
+    // feature 497: which process failed decides - until 497 every kind closed the view, so a GPU or
+    // utility process the runtime restarts by itself (sleep/resume, docking, RDP, a driver reset)
+    // closed every open viewer. The rule and its reasons: src/common/salwebprocfail.h.
     wv->add_ProcessFailed(
         Callback<ICoreWebView2ProcessFailedEventHandler>(
-            [impl](ICoreWebView2*, ICoreWebView2ProcessFailedEventArgs*) -> HRESULT
+            [impl](ICoreWebView2* sender, ICoreWebView2ProcessFailedEventArgs* args) -> HRESULT
             {
+                COREWEBVIEW2_PROCESS_FAILED_KIND k;
+                int kind = SAL_WEB_PF_UNREADABLE;
+                if (args != NULL && SUCCEEDED(args->get_ProcessFailedKind(&k)))
+                    kind = (int)k;
+                SalWebViewerProcFailAction act = SalWebViewerProcFailDecide(kind, impl->reloadBudget, GetTickCount64());
+                const char* actName = act == SWPF_IGNORE ? "ignore" : act == SWPF_RELOAD ? "reload" : "fail";
+                TRACE_I(impl->cfg.TraceName << ": process failed, kind " << kind << " -> " << actName);
+                HostProbeSeam(impl->cfg.TraceName + " failed kind=" + std::to_string(kind) + " action=" + actName);
+                if (act == SWPF_IGNORE)
+                    return S_OK;
+                if (act == SWPF_RELOAD)
+                {
+                    if (sender != NULL && SUCCEEDED(sender->Reload()))
+                    {
+                        HostProbeSeam(impl->cfg.TraceName + " reloading");
+                        if (impl->cb.OnPageReloading)
+                            impl->cb.OnPageReloading();
+                        return S_OK;
+                    }
+                    TRACE_I(impl->cfg.TraceName << ": the reload was refused");
+                }
                 if (impl->cb.OnProcessFailed)
                     impl->cb.OnProcessFailed();
                 return S_OK;
@@ -551,13 +613,12 @@ static void ApplyControllerReady(CTcWebHostImpl* impl, ICoreWebView2Controller* 
                         impl->ownNavUris.erase(it);
                     }
                 }
+                BOOL ok = FALSE;
+                if (FAILED(args->get_IsSuccess(&ok)))
+                    ok = FALSE;
+                HostProbeSeam(impl->cfg.TraceName + " completed latest=" + (latest ? "1" : "0") + " ok=" + (ok ? "1" : "0"));
                 if (impl->cb.OnNavigationCompleted)
-                {
-                    BOOL ok = FALSE;
-                    if (FAILED(args->get_IsSuccess(&ok)))
-                        ok = FALSE;
                     impl->cb.OnNavigationCompleted(latest, ok != FALSE);
-                }
                 return S_OK;
             })
             .Get(),
@@ -578,6 +639,7 @@ static void ApplyControllerReady(CTcWebHostImpl* impl, ICoreWebView2Controller* 
                         CoTaskMemFree(src);
                     if (s.rfind(impl->originPrefix, 0) != 0)
                         return S_OK;
+                    HostProbeSeam(impl->cfg.TraceName + " message"); // feature 497: the page's script runs
                     LPWSTR json = NULL;
                     if (SUCCEEDED(args->get_WebMessageAsJson(&json)) && json)
                     {

@@ -14,6 +14,8 @@ set "W=%TEMP%\tc497\%~1-%~2"
 if exist "%W%" rmdir /s /q "%W%"
 mkdir "%W%"
 set "WEBVIEW2_USER_DATA_FOLDER=%W%\udf"
+:: the host's probe seam of Debug builds (webhost.cpp HostProbeSeam, feature 497)
+set "TC_WEBHOST_PROBE_LOG=%W%\seam.log"
 powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0wvfail_probe.ps1" -Exe "%EXE%" -Work "%W%" -Scenario %~2
 exit /b %ERRORLEVEL%
 :usage

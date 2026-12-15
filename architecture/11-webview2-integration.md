@@ -197,6 +197,15 @@ already been used in the session.
    a superseded page can come before the newer navigation's `NavigationStarting` (430 review 1). mdview uses both to keep the scroll
    offset across every rebuild of its page; codeview uses neither.
 
+   **A failed engine process** (feature 497, `specs/497-webview-helper-exit/contracts/webhost-process-failed.md`).
+   The host decides by `ProcessFailedKind`, by the pure rule `src/common/salwebprocfail.h`: exits of
+   the GPU, utility, sandbox-helper, PPAPI and unknown processes are ignored (the runtime restarts
+   them; until 497 they closed every open viewer); a renderer failure (exited, unresponsive,
+   sub-frame) reloads the page - at most 2 times within 60 s - and calls the optional
+   `Callbacks::OnPageReloading`, where a consumer starts its per-page state over; only a browser
+   exit, a renderer beyond the budget, a refused reload or a kind the build does not know call
+   `OnProcessFailed` (the consumer reports and closes). A consumer never handles the kinds itself.
+
 4. **Keeper symmetry** — the shared component exists (`CTcWebKeeper`), and
    each WebView2 plugin still arms its **own** instance of it at its **own
    first use** (never earlier:
@@ -215,7 +224,9 @@ already been used in the session.
      `MemoryUsageTargetLevel(LOW)` (QueryInterface, skip if unavailable);
    - never navigates, never focused, invisible to Alt+Tab/taskbar;
    - all failures silent (no dialogs outside an actual view attempt);
-     re-arm at the next use after `ProcessFailed`/`BrowserProcessExited`;
+     re-arm at the next use after `BrowserProcessExited`, a `ProcessFailed` of the browser
+     or of the keeper's own renderer, or of a kind the build does not know - a helper process the
+     runtime restarts leaves it armed (497, `salwebprocfail.h`);
    - disarmed on the plugin's config toggle-off, in
      `CPluginInterface::Release`, and at process exit;
    - user-facing opt-out: mdview persists `CONFIG_KEEPREADY`

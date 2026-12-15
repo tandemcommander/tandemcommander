@@ -17,6 +17,7 @@
 #include "webhost.h"
 #include "webkeeper.h"
 #include "webenvopts.h" // feature 085: the one options builder
+#include "../salwebprocfail.h" // feature 497: which process failures disarm the keeper
 
 using namespace Microsoft::WRL;
 
@@ -137,11 +138,18 @@ void CTcWebKeeper::ControllerReady(void* controllerRaw)
     if (!TcWebApplyDataFolderSettings(s->webview.Get()))
         TRACE_I(s->cfg.TraceName << ": the data-folder settings are not all in force (older runtime?)");
     HWND hwnd = s->hwnd;
+    // feature 497: only a browser exit, the keeper's own renderer exit or a kind this build does not
+    // know disarm it - until 497 a GPU or utility process the runtime restarts by itself disarmed it
+    // too, and the next view was a cold start (src/common/salwebprocfail.h)
     s->webview->add_ProcessFailed(
         Callback<ICoreWebView2ProcessFailedEventHandler>(
-            [hwnd](ICoreWebView2*, ICoreWebView2ProcessFailedEventArgs*) -> HRESULT
+            [hwnd](ICoreWebView2*, ICoreWebView2ProcessFailedEventArgs* args) -> HRESULT
             {
-                if (hwnd != NULL)
+                COREWEBVIEW2_PROCESS_FAILED_KIND k;
+                int kind = SAL_WEB_PF_UNREADABLE;
+                if (args != NULL && SUCCEEDED(args->get_ProcessFailedKind(&k)))
+                    kind = (int)k;
+                if (hwnd != NULL && SalWebKeeperProcFailDecide(kind) == SWKF_DISARM)
                     PostMessage(hwnd, TC_KEEPER_DIED, 0, 0);
                 return S_OK;
             })

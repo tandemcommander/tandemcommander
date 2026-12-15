@@ -33063,6 +33063,7 @@ static void TestFolderPickShortcut453()
 #include "undel491_tests.inc" // feature 491: Undelete never writes a stream of a deleted file outside the folder it chose
 #include "topindex494_tests.inc" // feature 494: the Registry Editor's top-index memory stays inside its bounds
 #include "ipcobj495_tests.inc" // feature 495: session IPC objects of one class (account + integrity level), bounded reads
+#include "webprocfail497_tests.inc" // feature 497: a WebView2 helper-process exit leaves the viewers and the keeper alone
 
 int main(int argc, char** argv)
 {
@@ -33348,6 +33349,7 @@ int main(int argc, char** argv)
     TestUndeleteStreamName491();
     TestTopIndexMem494();
     TestIpcObj495();
+    TestWebProcFail497();
     TestGit455();
     TestGit457();
     TestGit458();
