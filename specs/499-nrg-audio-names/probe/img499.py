@@ -15,6 +15,8 @@ Kinds (album title; track 1 title; track 2 title):
   latin1  "Album"; "Caf\\xE9"; "na\\xEFve."              "01 Caf\\u00E9", "02 na\\u00EFve_" (ISO 8859-1, CD-Text's
                                                          default; before: invalid UTF-8)
   utf8    "Album"; "Caf\\xC3\\xA9" (valid UTF-8); "x"    "01 Caf\\u00E9" kept byte for byte, "02 x"
+  cp1252  "Album"; "Don\\x92t"; "\\x93x\\x94"           review 1: 0x80..0x9F as windows-1252 - "01 Don\\u2019t",
+                                                         "02 \\u201Cx\\u201D" (before: invalid UTF-8)
   empty   "Album"; ""; "con"                            "Audio Track 01", "02 con" (a safe name as it is)
 """
 import struct
@@ -28,6 +30,7 @@ KINDS = {
     "latin1": [b"Album", b"Caf\xe9", b"na\xefve."],
     "utf8": [b"Album", b"Caf\xc3\xa9", b"x"],
     "empty": [b"Album", b"", b"con"],
+    "cp1252": [b"Album", b"Don\x92t", b"\x93x\x94"],
 }
 
 

@@ -31,7 +31,8 @@
 //   - an audio track's listed name is built on the heap whole, never cut
 //     (SalNrgAudioTrackNameAlloc; it was formatted into char[MAX_PATH]) -
 //     the panel listing's rule then lists it or leaves it out (feature 329);
-//     feature 499: the title made UTF-8 (strict UTF-8 kept, else ISO 8859-1) and
+//     feature 499: the title made UTF-8 (strict UTF-8 kept, else ISO 8859-1 with
+//     0x80..0x9F as windows-1252) and
 //     the name made safe by feature 087's one-name rule first
 //     (SalNrgAudioTrackListedNameAlloc - the label was listed byte for byte);
 //   - the CUEX chunk: Nero writes 8-byte index records (the lead-in, per track
@@ -231,13 +232,26 @@ inline bool SalNrgTextIsStrictUtf8(const unsigned char* text, size_t len)
     return true;
 }
 
+// Feature 499 (review 1): the code point a CD-Text byte 0x80..0xFF that is not part of UTF-8 stands
+// for - ISO 8859-1 (the byte's value) for 0xA0..0xFF, and windows-1252 for 0x80..0x9F, where ISO 8859-1
+// has only invisible C1 control characters: Windows burning programs write their code page's text
+// (`Don't` with 0x92) and web browsers read text labelled ISO 8859-1 the same way. The five bytes
+// windows-1252 leaves undefined keep their C1 code point, as MultiByteToWideChar(1252) maps them.
+inline unsigned int SalNrgCdTextCodePoint(unsigned char c)
+{
+    static const unsigned short cp1252[32] = {
+        0x20AC, 0x0081, 0x201A, 0x0192, 0x201E, 0x2026, 0x2020, 0x2021, 0x02C6, 0x2030, 0x0160, 0x2039, 0x0152, 0x008D, 0x017D, 0x008F,
+        0x0090, 0x2018, 0x2019, 0x201C, 0x201D, 0x2022, 0x2013, 0x2014, 0x02DC, 0x2122, 0x0161, 0x203A, 0x0153, 0x009D, 0x017E, 0x0178};
+    return c >= 0x80 && c <= 0x9F ? cp1252[c - 0x80] : c;
+}
+
 // Feature 499: the CD-Text title 'label' (0-terminated, as readCDTX stores it) as UTF-8 in a buffer of
 // malloc() (the caller frees it): a copy when it is strict UTF-8 (the bytes are kept, as the other
-// readers keep valid UTF-8 names), else read as ISO 8859-1 - CD-Text's default character code - every
-// byte the code point of its value (one byte below 0x80, two from 0x80), independent of the system code
-// page. Never cut; NULL only when out of memory. (The character code a disc declares in its
-// size-information pack is not read: the reader splits the text by single terminators, which an MS-JIS
-// text's two-byte terminators do not match - such titles are listed as ISO 8859-1 characters.)
+// readers keep valid UTF-8 names), else read as ISO 8859-1 - CD-Text's default character code - with
+// 0x80..0x9F read as windows-1252 (SalNrgCdTextCodePoint), independent of the system code page. Never
+// cut; NULL only when out of memory. (The character code a disc declares in its size-information pack
+// is not read: the reader splits the text by single terminators, which an MS-JIS text's two-byte
+// terminators do not match - such titles are listed as ISO 8859-1 characters.)
 inline char* SalNrgLabelToU8Alloc(const char* label)
 {
     size_t len = strlen(label);
@@ -249,23 +263,31 @@ inline char* SalNrgLabelToU8Alloc(const char* label)
             memcpy(copy, label, len + 1);
         return copy;
     }
-    size_t out = len;
+    size_t out = 0;
     for (size_t i = 0; i < len; i++)
-        if (src[i] >= 0x80)
-            out++;
+    {
+        unsigned int cp = SalNrgCdTextCodePoint(src[i]);
+        out += cp < 0x80 ? 1 : cp < 0x800 ? 2 : 3;
+    }
     char* u8 = (char*)malloc(out + 1);
     if (u8 == NULL)
         return NULL;
     size_t w = 0;
     for (size_t i = 0; i < len; i++)
     {
-        unsigned char c = src[i];
-        if (c < 0x80)
-            u8[w++] = (char)c;
+        unsigned int cp = SalNrgCdTextCodePoint(src[i]);
+        if (cp < 0x80)
+            u8[w++] = (char)cp;
+        else if (cp < 0x800)
+        {
+            u8[w++] = (char)(0xC0 | (cp >> 6));
+            u8[w++] = (char)(0x80 | (cp & 0x3F));
+        }
         else
         {
-            u8[w++] = (char)(0xC0 | (c >> 6));
-            u8[w++] = (char)(0x80 | (c & 0x3F));
+            u8[w++] = (char)(0xE0 | (cp >> 12));
+            u8[w++] = (char)(0x80 | ((cp >> 6) & 0x3F));
+            u8[w++] = (char)(0x80 | (cp & 0x3F));
         }
     }
     u8[w] = 0;

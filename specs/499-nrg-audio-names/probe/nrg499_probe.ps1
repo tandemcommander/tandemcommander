@@ -12,6 +12,8 @@
       latin1  Caf<E9>, na<EF>ve.          -> "01 Caf\u00E9", "02 na\u00EFve_"
       utf8    Caf<C3 A9> (valid UTF-8), x -> "01 Caf\u00E9" (kept), "02 x"
       empty   "", con                     -> "02 con", "Audio Track 01" (sorted by name)
+      cp1252  Don<92>t, <93>x<94>         -> "01 Don\u2019t", "02 \u201Cx\u201D" (review 1: 0x80..0x9F as
+                                             windows-1252, not ISO 8859-1's invisible C1 controls)
     Each row starts the program with the image in the left panel (-l) and checks it opened (Change
     Directory shows the image), then for each of the two tracks: Home, Down (the first track) or End (the
     last), Copy (727) - the copy question names the focused file; the probe answers it and the box
@@ -100,7 +102,7 @@ try {
     $s = $Root + '\seeds'; NewDir $s
     $old = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
     $made = @()
-    foreach ($k in @('plain', 'bslash', 'latin1', 'utf8', 'empty')) { $made += (& python -I (Join-Path $Here 'img499.py') $k "$s\$k.nrg" 2>&1 | ForEach-Object { "$_" }) }
+    foreach ($k in @('plain', 'bslash', 'latin1', 'utf8', 'empty', 'cp1252')) { $made += (& python -I (Join-Path $Here 'img499.py') $k "$s\$k.nrg" 2>&1 | ForEach-Object { "$_" }) }
     $ErrorActionPreference = $old
     Out ('img499: ' + ($made -join '; '))
     Nrg-Row 'L-PLAIN' "$s\plain.nrg" '01 One' '02 Two'
@@ -108,6 +110,7 @@ try {
     Nrg-Row 'L-LATIN1' "$s\latin1.nrg" '01 Caf\u00E9' '02 na\u00EFve_'
     Nrg-Row 'L-UTF8' "$s\utf8.nrg" '01 Caf\u00E9' '02 x'
     Nrg-Row 'L-EMPTY' "$s\empty.nrg" '02 con' 'Audio Track 01'
+    Nrg-Row 'L-CP1252' "$s\cp1252.nrg" '01 Don\u2019t' '02 \u201Cx\u201D'
 }
 catch { Out ('PROBE ERROR: ' + $_.Exception.Message + ' @ ' + $_.ScriptStackTrace) }
 finally {

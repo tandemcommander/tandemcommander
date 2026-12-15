@@ -1,6 +1,6 @@
 """Applies one mutant of feature 499's rule to src/common/salnrgcdtext.h (run from the repository root).
 
-  python -I specs/499-nrg-audio-names/probe/mutate499.py <no_convert | no_clean | lax_utf8>
+  python -I specs/499-nrg-audio-names/probe/mutate499.py <no_convert | no_clean | no_cp1252 | lax_utf8>
 """
 import sys
 
@@ -11,6 +11,8 @@ M = {
                    "    if (true)\n    {\n        char* copy"),
     # the name not cleaned
     "no_clean": ("    SalArcCleanItemName(safe, len + 2);\n", "    (void)0;\n"),
+    # review 1: 0x80..0x9F as ISO 8859-1's C1 controls, not windows-1252
+    "no_cp1252": ("    return c >= 0x80 && c <= 0x9F ? cp1252[c - 0x80] : c;", "    return (void)cp1252, c;"),
     # encoded surrogates and values above U+10FFFF taken for UTF-8
     "lax_utf8": ("                hi = 0x9F; // a surrogate", "                hi = 0xBF; // a surrogate"),
 }
