@@ -7,11 +7,11 @@ area: enterprise
 source: manual
 who: both
 created: 2026-12-13
-updated: 2026-12-13
+updated: 2026-12-15
 verified: -
 effort: M
 feature: -
-related: [winget-publishing-runs-an-unverified-wingetcreate-with-token, pr-comment-guard-passes-prs-whose-changes-it-never-checked, release-signing-passes-files-whose-signature-lacks-timestamp]
+related: [pr-comment-guard-passes-prs-whose-changes-it-never-checked, release-signing-passes-files-whose-signature-lacks-timestamp]
 depends-on: []
 reason: -
 ---
@@ -49,3 +49,4 @@ CI actions pinned by commit SHA; SHA-256 of every release asset published in the
 - 2026-12-13 — extended from analysis:2026_12_13 (SEC-22, TC-SEC-026)
 - 2026-12-13 — relations from analysis:2026_12_13
 - 2026-12-13 — moved to Next
+- 2026-12-15 — related item winget-publishing-runs-an-unverified-wingetcreate-with-token done in feature 496
