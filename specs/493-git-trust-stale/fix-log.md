@@ -108,13 +108,66 @@ every refresh of an open tab (auto refresh on a file change, F5).
   plug-in 0 FAIL (`result_regression_main_455c_g3fix.txt`); the old row is the negative control
   (failed with main's plug-in in 1 of 2 runs, with 493's in 3 of 3).
 
-## Final checks (after the last source change)
+## Final checks (after the last source change - review 1's fixes)
 
-- `build.cmd`: BUILD SUCCEEDED; saltests 659,420 checks, 0 failed.
-- probe493 `result_after.txt`: 13 rows, 0 FAIL.
-- cost `result_cost.txt` (same build): 5 submodules - run check 2.0 ms, batch check 2.4 ms, 200/200
-  equal; 3000 files - 0.25 / 0.33 ms, 200/200 equal.
-- `python tools/check_encoding.py --strict`: TOTAL: 0.
+- `build.cmd`: BUILD SUCCEEDED; saltests 659,440 checks, 0 failed.
+- probe493 `result_after_review1.txt`: 16 rows, 0 FAIL.
+- cost `result_cost.txt` (same sources): 5 submodules - run check 2.5 ms, batch check 3.4 ms, 200/200
+  equal; 3000 files - 0.25 / 0.35 ms; include repository - 0.85 / 1.6 ms (its full scan 204 ms),
+  `full=0` for all three, 200/200 equal.
+- Regression after review 1: `probe455_a` 18 PASS / 0 FAIL (`result_review1_455a.txt`), `probe455_b`
+  20 PASS / 0 FAIL (`result_review1_455b.txt`), `probe483` 7 PASS / 0 FAIL (`result_review1_483.txt`),
+  `probe458 -Rows` G1-R3-1, G1-R3-2, G5-R3-4, G5-R3-8, G5-R7-1a/b/c, G5-R7-2, G5-R7-4, G5-R8-1,
+  G5-R8-6 (the sign-in dialog and question) 11 pass / 0 fail (`result_review1_458.txt`).
+- `python tools/check_encoding.py --strict`: TOTAL: 0. clang-format: the changed files clean except
+  two comment alignments of `gcops.h` that HEAD already had.
+
+## Review
+
+### Round 1 (independent agent, refute-first)
+
+Findings and what was done:
+
+- **M1 (MUST)**: `GcRun`'s trust check copied the run (`CGcRun checked = runIn`) and never wiped the
+  copy's standard input - a sign-in's password (458 V1-1) stayed in freed heap. Fixed: the copy is
+  wiped (`GcWipe(checked.Stdin)`) after the run (`gcprocess.cpp`). Proof with the 458 g5 harness
+  (`specs/458-git-credential-security-audit/probe/g5`, built into `%TEMP%\tc493_m1`): wb-approve
+  `freed-with-secret=0`, `stored=1`; wb-fill 0. Negative control (the wipe commented out, rebuilt,
+  source restored afterwards): wb-approve `freed-with-secret=1`.
+- **S1 (SHOULD)**: a submodule's `.git` that did not exist at the scan was not stamped, so its later
+  creation (a repository with an fsmonitor) went unseen. Fixed: the entry is stamped (new kind 'E':
+  exists, folder or file) before the existence check. Probe row **SUB-LATE**.
+- **S2 (SHOULD)**: the plug-in's own writes - *Enable LFS for this repository* (`lfs install --local`:
+  filter.lfs.* and four hooks) and the GCM sign-in's `credential.helper = manager` - dropped a trusted
+  tab to Open Safely. Fixed: `GcTrustAdoptOwnWrite` rescans after the write and keeps the tab trusted
+  only when every new finding is exactly what the command writes (`SalGitTrustOwnWrite`,
+  `SalGitLfsInstallWrites`; a hook only at its own name); anything else is the usual drop. The LFS step
+  runs it from the step's `AfterOk` inside the job, the sign-in on its own thread. saltests +20 checks.
+  Probe row **LFS-OWN**. The GCM route is reached only with Git Credential Manager installed - not
+  driven (the rule is the same function, tested in saltests).
+- **S3 (SHOULD)**: a trusted tab whose `.git\config` holds an include scanned in full before every
+  batch (about 200 ms in Debug), unmeasured. Fixed: the top repository's includes are stamped
+  (`GcStampIncludes`: `config --includes --show-origin --get-regexp` at local and worktree level; the
+  origin files and the targets, also missing ones; HEAD for `onbranch:`; `gitdir:` is fixed for the
+  tab); a condition or path the stamp cannot follow (`hasconfig:`, `~`, `%(prefix)`) keeps the full
+  scan (`Watch.Full`). Cost (`result_cost.txt`): include repository - full scan 204 ms, run check
+  0.85 ms, batch check 1.6 ms, 200/200 equal, `full=0`. Probe row **INC-ONBRANCH** (a filter in an
+  `includeIf onbranch:` file comes into force by `git switch` outside).
+- **N1 (NOTE)**: a cancelled scan kept the old stamp - the next check could call the half-seen state
+  equal. Fixed: the stamp is cleared, the next check rescans.
+- **N2 (NOTE)**: three readers used the tab's copied `Untrusted` instead of the live state (the
+  *verification skipped* status text, the band's untrusted check, the background fetch). Fixed:
+  `CGcTabRepo::UntrustedNow()`.
+- **N3, N4 (NOTE)**: recorded under *Limits*.
+
+Checks after the fixes: `build.cmd` BUILD SUCCEEDED; saltests 659,440 checks, 0 failed; clang-format
+clean; probe493 `result_after_review1.txt` **16 rows, 0 FAIL**. Negative control with the plug-in
+as before the review (built from a worktree of a1f49ec1 into `%TEMP%`, swapped in, restored - hash
+verified): `result_negative_review1.txt` **2 FAIL** - SUB-LATE (the marker ran) and LFS-OWN (the tab
+dropped); INC-ONBRANCH passes there because that build scans include tabs in full at every batch.
+The new stamp path's own negative control (HEAD not stamped for `onbranch:`):
+`result_negative_onbranch.txt` **1 FAIL** - INC-ONBRANCH (the marker ran); every other row PASS. Source
+restored from the copy and rebuilt.
 
 ## Accepted analyze findings
 
@@ -124,9 +177,15 @@ every refresh of an open tab (auto refresh on a file change, F5).
 
 ## Limits
 
-- The index is not stamped: a submodule added later (a new gitlink with an initialized Git folder in
-  the work tree) is scanned at the next scan another change triggers, at a batch start of a tab with
-  an include, or at the next opening.
+- The index is not stamped: a submodule added later (a **new gitlink** with an initialized Git folder
+  in the work tree) is scanned at the next scan another change triggers or at the next opening. A
+  gitlink known at the scan whose `.git` appears later is seen (review 1, S1).
+- A submodule's or a module Git folder's configuration with an `include` still makes every batch
+  start of the tab a full scan (only the top repository's includes are stamped, review 1 S3).
+- Stamp cost on a network share is not measured (review 1, N3): a check is a few `GetFileAttributesEx`
+  calls per watched item (24 for 5 submodules) plus, at a batch start, reading the config files.
+- A trust drop in the middle of a job turns off the LFS filters for the job's later steps (review 1,
+  N4): by design - the drop's point is that the repository's programs stop running.
 - A change made within 250 ms after a check and followed by a run inside that window is seen by the
   next check (the next batch start at the latest).
 - Hooks are stamped by size and times (as the finding itself; strength of the value: item

@@ -27,9 +27,15 @@
       INC-TRUSTED     a repository whose .git\config includes a work-tree file, trusted at the opening
                       (Trust and Open); a clean filter = marker is then written into the included file
                       (what a pull could bring) and a.txt touched; a refresh: the marker never runs, the
-                      tab drops to Open Safely (the included file is not stamped - the full scan of a tab
-                      with an include finds it)
+                      tab drops to Open Safely (the included file is stamped since review 1)
       INC-SAFE        the same opened safely: the filter added later never runs (455 D-F1 kept)
+      INC-ONBRANCH    includeIf onbranch:other holds a filter = marker from the start; the tab opens on
+                      another branch, trusted; git switch other outside; a refresh: the marker never
+                      runs, Open Safely (HEAD is stamped for an onbranch include)
+      SUB-LATE        a gitlink whose sub/.git appears later (a repository with core.fsmonitor =
+                      marker): the marker never runs, Open Safely (the entry is stamped while missing)
+      LFS-OWN         Enable LFS for this repository on a trusted tab: the filter and hooks it writes
+                      itself keep the tab trusted (the own write is adopted)
       LEAKS-493, EXIT-493, BUGREPORTS-493
     MUST run through tools\run_on_hidden_desktop.ps1. The product's registry key is backed up and
     restored. Exit code = number of FAIL rows. Pure ASCII.
@@ -51,7 +57,7 @@ if (-not $ShotDir) { $ShotDir = Join-Path $PSScriptRoot 'shots' }
 $script:ReportsAtStart = @(Reports)
 Out ("Exe: {0}; gitclient.spl {1}" -f $Exe, (Get-FileHash -LiteralPath (Join-Path (Split-Path $Exe) 'plugins\gitclient\gitclient.spl')).Hash.Substring(0, 16))
 
-$Names = @('t493_start', 't493_keep', 't493_fsm', 't493_hook', 't493_flt', 't493_inct', 't493_incs')
+$Names = @('t493_start', 't493_keep', 't493_fsm', 't493_hook', 't493_flt', 't493_inct', 't493_incs', 't493_incb', 't493_sub', 't493_lfs')
 function FX([string]$n) { return (Join-Path $FxBase $n) }
 function Make-Fixtures {
     New-Repo (FX 't493_start')
@@ -67,6 +73,19 @@ function Make-Fixtures {
         Commit $d 'shared configuration'
         G $d @('config', 'include.path', '../shared.gitconfig') | Out-Null
     }
+    # review 1 (S3): an include in force only on branch "other" (its file exists from the start)
+    $d = FX 't493_incb'; New-Repo $d
+    WriteF "$d\.gitattributes" "*.txt filter=y`n"
+    Commit $d 'attributes'
+    G $d @('branch', 'other') | Out-Null
+    G $d @('config', 'includeIf.onbranch:other.path', '../branch.gitconfig') | Out-Null
+    # review 1 (S1): a gitlink "sub" without its .git (not initialized)
+    $d = FX 't493_sub'; New-Repo $d
+    $head = (GQ $d @('rev-parse', 'HEAD')).Trim()
+    G $d @('update-index', '--add', '--cacheinfo', "160000,$head,sub") | Out-Null
+    G $d @('commit', '-q', '-m', 'gitlink') | Out-Null # (not Commit: its "add -A" drops a gitlink whose folder is missing)
+    # review 1 (S2): Enable LFS in a trusted tab
+    New-Repo (FX 't493_lfs')
 }
 # the trust state of the active tab (TcGit.Untrusted: 1 = Open Safely) - absent before 493 (0)
 function Untrusted([IntPtr]$F) { return (P $F 'Untrusted') }
@@ -188,6 +207,50 @@ try {
         $hit = Marker-Hit $w.Marker
         Row $w.Case ('include of a work-tree file, answered ' + $w.Answer + ', a clean filter = marker added to the included file, a.txt touched, refresh: never runs, Open Safely') (V (-not $hit -and $before -eq $w.Before -and (Untrusted $frame) -eq 1 -and (J $r[1]) -like '*{list:*shared.gitconfig*')) ("question at open: {0}; untrusted before {1}, after {2}; marker '{3}'" -f (J $r[1]), $before, (Untrusted $frame), (Esc $hit))
     }
+
+    # ---- INC-ONBRANCH (review 1, S3): the include's file holds a filter from the start; it comes into
+    # force by a branch switch alone (no file of the configuration changes - only HEAD)
+    $d = FX 't493_incb'
+    WriteF "$d\branch.gitconfig" ("[filter `"y`"]`n`tclean = " + (New-Marker 'incb493') + "`n")
+    $r = Open-Repo $id $d @(100)
+    Refresh-Wait $frame
+    $before = Untrusted $frame
+    G $d @('switch', '-q', 'other') | Out-Null
+    Get-ChildItem -LiteralPath $MarkDir -File | Remove-Item -Force
+    Touch-A $d
+    Refresh-Wait $frame
+    Start-Sleep -Milliseconds 800
+    $hit = Marker-Hit 'incb493'
+    Row 'INC-ONBRANCH' 'trusted tab, includeIf onbranch:other with a filter = marker, git switch other outside, a.txt touched, refresh: never runs, Open Safely' (V (-not $hit -and $before -eq 0 -and (Untrusted $frame) -eq 1)) ("question at open: {0}; untrusted before {1}, after {2}; marker '{3}'" -f (J $r[1]), $before, (Untrusted $frame), (Esc $hit))
+
+    # ---- SUB-LATE (review 1, S1): a gitlink whose .git appears later (a repository with an fsmonitor)
+    $d = FX 't493_sub'
+    $r = Open-Repo $id $d @()
+    Refresh-Wait $frame
+    $before = Untrusted $frame
+    G $d @('init', '-q', 'sub') | Out-Null
+    G "$d\sub" @('config', 'core.fsmonitor', (New-Marker 'sub493')) | Out-Null
+    Get-ChildItem -LiteralPath $MarkDir -File | Remove-Item -Force
+    Touch-A $d
+    Refresh-Wait $frame
+    Start-Sleep -Milliseconds 800
+    $hit = Marker-Hit 'sub493'
+    Row 'SUB-LATE' 'trusted tab, sub/.git made later (a repository with core.fsmonitor = marker), refresh: never runs, Open Safely' (V (-not $hit -and $before -eq 0 -and (Untrusted $frame) -eq 1)) ("question at open: {0}; untrusted before {1}, after {2}; marker '{3}'" -f (J $r[1]), $before, (Untrusted $frame), (Esc $hit))
+
+    # ---- LFS-OWN (review 1, S2): Enable LFS for this repository keeps a trusted tab trusted
+    $d = FX 't493_lfs'
+    $r = Open-Repo $id $d @()
+    Refresh-Wait $frame
+    $before = Untrusted $frame
+    $s = Drive $id $frame { Post-Cmd $frame (Cid 'CM_LFS_INSTALLREPO') } @(1) 5
+    [void](Wait-Until { (GQ $d @('config', '--local', '--get', 'filter.lfs.clean')) -ne '' } 15)
+    Idle $frame
+    Refresh-Wait $frame
+    $mid = Untrusted $frame
+    Touch-A $d
+    Refresh-Wait $frame
+    $lfs = GQ $d @('config', '--local', '--get', 'filter.lfs.clean')
+    Row 'LFS-OWN' 'trusted tab, Enable LFS for this repository: filter and hooks written, the tab stays trusted' (V ($before -eq 0 -and $lfs -ne '' -and $mid -eq 0 -and (Untrusted $frame) -eq 0)) ("windows: {0}; filter.lfs.clean '{1}'; untrusted before {2}, after the job {3}, after a refresh {4}" -f (J $s), (Esc $lfs), $before, $mid, (Untrusted $frame))
 
     End-Program $id '493'
 }

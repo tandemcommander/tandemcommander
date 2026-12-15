@@ -50,6 +50,9 @@ struct CGcJobStep
     std::function<bool(const CGcRepoCtx& ctx, std::vector<std::wstring>* args, std::string* error)> Prepare;
     // 455 P1: a step that changes files but may be cancelled (a merge tool waiting for a window)
     bool Cancellable = false;
+    // 493 (review 1, S2): run on the worker right after the step succeeded, before anything else of
+    // the job (the trust state after the plug-in's own change of the configuration)
+    std::function<void(const CGcRepoCtx& ctx)> AfterOk;
 };
 
 // one write / network operation of a tab: runs its steps on a worker, journals it (refs, index

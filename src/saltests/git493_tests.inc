@@ -145,4 +145,84 @@ static void TestGitTrustState493()
     CHECK(!SalGitTrustSameFindings(hook, hookTouched));
     std::vector<CSalGitTrustFinding> inSub = {{"core.editor", "notepad.exe", "sub"}};
     CHECK(!SalGitTrustSameFindings(editor, inSub));
+
+    // review 1 (S2): the Git Client's own change of a trusted tab's configuration
+    std::vector<std::pair<std::string, std::string>> lfs = SalGitLfsInstallWrites();
+    std::vector<std::pair<std::string, std::string>> gcm = {{"credential.helper", "manager"}};
+    std::vector<CSalGitTrustFinding> editorLfs = {{"core.editor", "notepad.exe", ""},
+                                                  {"filter.lfs.clean", "git-lfs clean -- %f", ""},
+                                                  {"filter.lfs.smudge", "git-lfs smudge -- %f", ""},
+                                                  {"filter.lfs.process", "git-lfs filter-process", ""},
+                                                  {"hook:pre-push", "120:0a", ""},
+                                                  {"hook:post-checkout", "120:0b", ""}};
+    // Enable LFS in a trusted tab: stays trusted, the new set is the trusted one (its value to store)
+    {
+        CSalGitTrustState before;
+        before.Findings = editor;
+        before.TrustValue = SalGitTrustHash(editor);
+        CSalGitTrustState s = before;
+        CHECK(SalGitTrustRescanned(s, editorLfs)); // (what a run's check alone would do: the drop)
+        CHECK(s.Untrusted);
+        CHECK(SalGitTrustOwnWrite(s, before, editorLfs, lfs));
+        CHECK(!s.Untrusted && s.Neutralize.empty());
+        CHECK(s.TrustValue == SalGitTrustHash(editorLfs));
+        CHECK(SalGitTrustSameFindings(s.Findings, editorLfs));
+        CHECK(!SalGitTrustRescanned(s, editorLfs)); // the next check keeps it trusted
+        CHECK(!s.Untrusted);
+    }
+    // ... also from a tab trusted with no findings at all
+    {
+        CSalGitTrustState before, s;
+        std::vector<CSalGitTrustFinding> onlyLfs(editorLfs.begin() + 1, editorLfs.end());
+        CHECK(SalGitTrustOwnWrite(s, before, onlyLfs, lfs));
+        CHECK(!s.Untrusted && s.TrustValue == SalGitTrustHash(onlyLfs));
+    }
+    // a finding the change did not write (an fsmonitor beside it) refuses - nothing changed
+    {
+        CSalGitTrustState before;
+        before.Findings = editor;
+        before.TrustValue = SalGitTrustHash(editor);
+        std::vector<CSalGitTrustFinding> more = editorLfs;
+        more.push_back({"core.fsmonitor", "C:/x/m.exe", ""});
+        CSalGitTrustState s = before;
+        SalGitTrustRescanned(s, more);
+        CSalGitTrustState kept = s;
+        CHECK(!SalGitTrustOwnWrite(s, before, more, lfs));
+        CHECK(s.Untrusted && SalGitTrustSameFindings(s.Findings, kept.Findings) && s.TrustValue == kept.TrustValue);
+    }
+    // a written key with another value (a filter command that is not git-lfs) refuses
+    {
+        CSalGitTrustState before;
+        std::vector<CSalGitTrustFinding> evil = {{"filter.lfs.clean", "C:/x/evil.exe", ""}};
+        CSalGitTrustState s;
+        CHECK(!SalGitTrustOwnWrite(s, before, evil, lfs));
+        std::vector<CSalGitTrustFinding> other = {{"credential.helper", "C:/x/steal.exe", ""}};
+        CHECK(!SalGitTrustOwnWrite(s, before, other, gcm));
+        std::vector<CSalGitTrustFinding> mgr = {{"credential.helper", "manager", ""}};
+        CHECK(SalGitTrustOwnWrite(s, before, mgr, gcm));
+    }
+    // a written key in a submodule is not the change's (it writes the repository itself)
+    {
+        CSalGitTrustState before, s;
+        std::vector<CSalGitTrustFinding> sub = {{"credential.helper", "manager", "sub"}};
+        CHECK(!SalGitTrustOwnWrite(s, before, sub, gcm));
+    }
+    // a tab that was not trusted before the change is never made trusted by it
+    {
+        CSalGitTrustState before;
+        before.Untrusted = true;
+        before.Findings = editor;
+        CSalGitTrustState s = before;
+        CHECK(!SalGitTrustOwnWrite(s, before, editorLfs, lfs));
+        CHECK(s.Untrusted);
+    }
+    // a finding removed by the change (GCM unsets other helpers) does not refuse
+    {
+        CSalGitTrustState before;
+        before.Findings = {{"credential.helper", "store", ""}, {"core.editor", "notepad.exe", ""}};
+        CSalGitTrustState s;
+        std::vector<CSalGitTrustFinding> after = {{"core.editor", "notepad.exe", ""}, {"credential.helper", "manager", ""}};
+        CHECK(SalGitTrustOwnWrite(s, before, after, gcm));
+        CHECK(!s.Untrusted);
+    }
 }

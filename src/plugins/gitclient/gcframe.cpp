@@ -3066,7 +3066,7 @@ void CGcFrame::BackgroundFetchTick()
     {
         // never for a repository not trusted yet (its configuration could run programs), never
         // while an operation runs; quiet: no credential prompt (GCM_INTERACTIVE=never)
-        if (t->Untrusted || !t->Loaded || t->BusyOp != 0 || t->BgFetching || t->Remotes.empty())
+        if (t->UntrustedNow() || !t->Loaded || t->BusyOp != 0 || t->BgFetching || t->Remotes.empty())
             continue;
         // 458 (R3-4, decisions Q4): paused after the server refused a background run - until a password
         // of that server changed (FinishRun lifts it for a foreground network run that worked)

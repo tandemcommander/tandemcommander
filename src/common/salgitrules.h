@@ -1391,6 +1391,53 @@ inline bool SalGitTrustAccept(CSalGitTrustState& s, uint32_t shown)
     s.Neutralize.clear();
     return true;
 }
+
+// 493 (review 1, S2): a change of the repository's configuration the Git Client made itself at the
+// user's command (Enable LFS for this repository, Git Credential Manager for this repository). 'before'
+// = the tab's state before that change, 'now' = the scan after it, 'written' = (key, value) of what the
+// change writes, lower-case keys, the value exact or "*" (any - a hook's size and time). The tab stays
+// trusted - 'now' becomes the trusted set, s.TrustValue its value (the caller stores it) - only when it
+// was trusted before and every finding of 'now' that 'before' did not have is one of 'written' in the
+// repository itself (not a submodule). Else nothing is changed and FALSE (the usual check decides)
+inline bool SalGitTrustOwnWrite(CSalGitTrustState& s, const CSalGitTrustState& before, const std::vector<CSalGitTrustFinding>& now,
+                                const std::vector<std::pair<std::string, std::string>>& written)
+{
+    if (before.Untrusted)
+        return false;
+    for (const CSalGitTrustFinding& f : now)
+    {
+        bool known = false;
+        for (const CSalGitTrustFinding& b : before.Findings)
+            known = known || (b.Key == f.Key && b.Value == f.Value && b.Where == f.Where);
+        if (known)
+            continue;
+        bool own = false;
+        if (f.Where.empty())
+            for (const auto& w : written)
+                own = own || (SalGitLower(f.Key) == w.first && (w.second == "*" || f.Value == w.second));
+        if (!own)
+            return false;
+    }
+    s.Untrusted = false;
+    s.Findings = now;
+    s.Neutralize.clear();
+    s.TrustValue = SalGitTrustHash(now);
+    s.Rescan = SalGitFindingsInclude(now);
+    return true;
+}
+
+// what "git lfs install --local" writes (git-lfs 3.x: the filter's commands, its four hooks)
+inline std::vector<std::pair<std::string, std::string>> SalGitLfsInstallWrites()
+{
+    return {{"filter.lfs.clean", "git-lfs clean -- %f"},
+            {"filter.lfs.smudge", "git-lfs smudge -- %f"},
+            {"filter.lfs.process", "git-lfs filter-process"},
+            {"filter.lfs.required", "true"},
+            {"hook:pre-push", "*"},
+            {"hook:post-checkout", "*"},
+            {"hook:post-commit", "*"},
+            {"hook:post-merge", "*"}};
+}
 //*****************************************************************************
 //
 // feature 455 (the Git Client audit): pure decisions of the fixes

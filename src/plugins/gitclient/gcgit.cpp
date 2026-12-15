@@ -631,12 +631,23 @@ static std::string GcStampNames(const std::wstring& path)
     return r;
 }
 
+// a submodule's ".git" (review 1 of 493, S1): whether it exists and its kind - a folder by its kind
+// alone (its times change with every Git run inside), a file ("gitdir: ...") as a file
+static std::string GcStampEntry(const std::wstring& path, bool digest)
+{
+    DWORD attr = GetFileAttributesW(GcStampPath(path).c_str());
+    if (attr != INVALID_FILE_ATTRIBUTES && (attr & FILE_ATTRIBUTE_DIRECTORY) != 0)
+        return "d" + std::to_string(attr & (FILE_ATTRIBUTE_DIRECTORY | FILE_ATTRIBUTE_REPARSE_POINT));
+    return GcStampFile(path, digest);
+}
+
 static std::string GcStampItem(char kind, const std::wstring& path, bool digest)
 {
-    return std::string(1, kind) + GcU8(path) + "=" +
-           (kind == 'F' ? GcStampFile(path, digest) : kind == 'N' ? GcStampNames(path)
-                                                                  : GcStampDir(path)) +
-           "\n";
+    std::string v = kind == 'F'   ? GcStampFile(path, digest)
+                    : kind == 'E' ? GcStampEntry(path, digest)
+                    : kind == 'N' ? GcStampNames(path)
+                                  : GcStampDir(path);
+    return std::string(1, kind) + GcU8(path) + "=" + v + "\n";
 }
 
 void CGcTrustWatch::File(const std::wstring& path)
@@ -644,6 +655,13 @@ void CGcTrustWatch::File(const std::wstring& path)
     Items.push_back({'F', path});
     Quick += GcStampItem('F', path, false);
     Stamp += GcStampItem('F', path, true);
+}
+
+void CGcTrustWatch::Entry(const std::wstring& path)
+{
+    Items.push_back({'E', path});
+    Quick += GcStampItem('E', path, false);
+    Stamp += GcStampItem('E', path, true);
 }
 
 void CGcTrustWatch::Dir(const std::wstring& path)
@@ -740,6 +758,101 @@ static bool GcReparseBelow(const std::wstring& base, const std::wstring& rel)
     return false;
 }
 
+// 493 (review 1, S3): does a configuration listing hold an include (in force or not)?
+static bool GcConfigHasInclude(const std::vector<std::pair<std::string, std::string>>& cfg)
+{
+    for (const auto& kv : cfg)
+    {
+        std::string k = SalGitLower(kv.first);
+        if (k == "include.path" || (k.size() > 15 && k.compare(0, 10, "includeif.") == 0 && SalGitEndsWith(k, ".path")))
+            return true;
+    }
+    return false;
+}
+
+// a path as the file system names it ("..\" resolved: a long path's "\\?\" form takes it literally)
+static std::wstring GcFullPath(const std::wstring& p)
+{
+    DWORD n = GetFullPathNameW(p.c_str(), 0, NULL, NULL);
+    if (n == 0)
+        return p;
+    std::wstring r(n, L'\0');
+    DWORD m = GetFullPathNameW(p.c_str(), n, &r[0], NULL);
+    if (m == 0 || m >= n)
+        return p;
+    r.resize(m);
+    return r;
+}
+
+// 493 (review 1, S3): the files the repository's own configuration includes - also those not in force
+// or missing now - and the files holding the includes are stamped, and HEAD for an "onbranch:"
+// condition; so a tab with an include needs no full scan before every batch. FALSE = an include the
+// stamp cannot follow (a "hasconfig:" or unknown condition, a "~" or "%(prefix)" path, a listing that
+// failed): such a tab scans in full at every batch start (455 D-F1)
+static bool GcStampIncludes(const CGcRepoCtx& ctx, const CGcRepoPaths& p, CGcTrustWatch* watch)
+{
+    bool ok = true;
+    for (const wchar_t* level : {L"--local", L"--worktree"})
+    {
+        CGcResult r = GcRun(ctx.Make({L"config", level, L"--includes", L"--show-origin", L"-z", L"--get-regexp", L"^include(if\\..*)?\\.path$"}));
+        if (r.Started && r.Exit == 1 && r.Out.empty())
+            continue; // (no include at that level)
+        if (!r.Ok())
+        {
+            ok = false;
+            continue;
+        }
+        std::vector<std::string> parts = SalGitSplit(r.Out, '\0');
+        if (!parts.empty() && parts.back().empty())
+            parts.pop_back();
+        if (parts.size() % 2 != 0)
+            ok = false;
+        for (size_t i = 0; i + 1 < parts.size(); i += 2)
+        {
+            const std::string& origin = parts[i];
+            const std::string& kv = parts[i + 1];
+            size_t nl = kv.find('\n');
+            if (origin.compare(0, 5, "file:") != 0 || nl == std::string::npos)
+            {
+                ok = false;
+                continue;
+            }
+            std::string key = SalGitLower(kv.substr(0, nl));
+            if (key != "include.path")
+            {
+                std::string cond = key.size() > 15 ? key.substr(10, key.size() - 15) : std::string();
+                if (cond.compare(0, 7, "gitdir:") == 0 || cond.compare(0, 9, "gitdir/i:") == 0)
+                    ; // (the repository's place: fixed for the tab)
+                else if (cond.compare(0, 9, "onbranch:") == 0)
+                    watch->File(p.GitDir + L"\\HEAD");
+                else
+                    ok = false;
+            }
+            std::wstring o = GcW(SalGitToWindowsPath(origin.substr(5)));
+            if (!(o.size() >= 2 && (o[1] == L':' || (o[0] == L'\\' && o[1] == L'\\'))))
+                o = ctx.Top + L"\\" + o;
+            o = GcFullPath(o);
+            watch->File(o); // (an included file that holds a further include)
+            std::wstring v = GcW(SalGitToWindowsPath(kv.substr(nl + 1)));
+            std::wstring target;
+            if (v.size() >= 2 && (v[1] == L':' || (v[0] == L'\\' && v[1] == L'\\')))
+                target = v;
+            else if (!v.empty() && v[0] != L'\\' && v[0] != L'~' && v[0] != L'%')
+            {
+                size_t s = o.find_last_of(L'\\');
+                target = (s == std::wstring::npos ? o : o.substr(0, s)) + L"\\" + v;
+            }
+            if (target.empty())
+            {
+                ok = false;
+                continue;
+            }
+            watch->File(GcFullPath(target));
+        }
+    }
+    return ok;
+}
+
 std::vector<CSalGitTrustFinding> GcTrustScan(const CGcRepoCtx& ctxIn, const CGcRepoPaths& p, CGcTrustWatch* watch)
 {
     CGcRepoCtx ctx = ctxIn;
@@ -813,6 +926,8 @@ std::vector<CSalGitTrustFinding> GcTrustScan(const CGcRepoCtx& ctxIn, const CGcR
         auto cfg = readConfig(ctx, {{L"config", L"--local", L"--list", L"-z", L"--includes"},
                                     {L"config", L"--worktree", L"--list", L"-z", L"--includes"}});
         add(SalGitTrustFindingsAt(cfg, GcListHooks(cfg, p.TopLevel, p.CommonDir, watch), ""));
+        if (watch != nullptr && GcConfigHasInclude(cfg) && !GcStampIncludes(ctx, p, watch))
+            watch->Full = true; // 493 (review 1, S3)
         wipeConfig(cfg);
         scanned.push_back(p.CommonDir);
         configs++;
@@ -848,6 +963,8 @@ std::vector<CSalGitTrustFinding> GcTrustScan(const CGcRepoCtx& ctxIn, const CGcR
             std::string where = cur.Where.empty() ? path : cur.Where + "/" + path;
             std::wstring dotGit = dir + L"\\.git";
             std::wstring q = dotGit.size() >= 240 && dotGit.compare(0, 4, L"\\\\?\\") != 0 ? L"\\\\?\\" + dotGit : dotGit;
+            if (watch != nullptr)
+                watch->Entry(dotGit); // 493 (review 1, S1): a ".git" made later makes Git enter it
             if (GetFileAttributesW(q.c_str()) == INVALID_FILE_ATTRIBUTES)
                 continue; // not initialized: Git does not enter it
             if (GcReparseBelow(cur.Top, rel + L"\\.git"))
@@ -884,6 +1001,8 @@ std::vector<CSalGitTrustFinding> GcTrustScan(const CGcRepoCtx& ctxIn, const CGcR
                 auto cfg = readConfig(sc, {{L"config", L"--local", L"--list", L"-z", L"--includes"},
                                            {L"config", L"--worktree", L"--list", L"-z", L"--includes"}});
                 add(SalGitTrustFindingsAt(cfg, GcListHooks(cfg, dir, common, watch), where));
+                if (watch != nullptr && GcConfigHasInclude(cfg))
+                    watch->Full = true; // 493 (review 1, S3: a submodule's include - scanned in full)
                 wipeConfig(cfg);
                 scanned.push_back(common);
                 configs++;
@@ -961,6 +1080,8 @@ std::vector<CSalGitTrustFinding> GcTrustScan(const CGcRepoCtx& ctxIn, const CGcR
                     }
                     GcWipe(res.Out);
                     add(SalGitTrustFindingsAt(cfg, GcListHooks(cfg, sub, sub, watch), where));
+                    if (watch != nullptr && GcConfigHasInclude(cfg))
+                        watch->Full = true; // 493 (review 1, S3)
                     wipeConfig(cfg);
                     scanned.push_back(sub);
                     configs++;
@@ -1033,7 +1154,13 @@ static bool GcTrustCheck(CGcTrustLive& live, CGcCommandLog* log, CGcCancel* canc
     CGcTrustWatch w;
     std::vector<CSalGitTrustFinding> now = GcTrustScan(ctx, live.Paths, &w);
     if (cancel != nullptr && cancel->IsCancelled())
+    {
+        // (review 1 of 493, N1: the stamp is dropped - the next check of any kind scans in full, also a
+        // restore step nobody can cancel)
+        std::lock_guard<std::mutex> g(live.Lock);
+        live.Watch = CGcTrustWatch();
         return false;
+    }
     bool changed;
     {
         std::lock_guard<std::mutex> g(live.Lock);
@@ -1048,6 +1175,43 @@ static bool GcTrustCheck(CGcTrustLive& live, CGcCommandLog* log, CGcCancel* canc
     return true;
 }
 
+bool GcTrustAdoptOwnWrite(const CGcRepoCtx& ctx, const CSalGitTrustState& before,
+                          const std::vector<std::pair<std::string, std::string>>& written, uint32_t* value)
+{
+    if (!ctx.Live)
+        return false;
+    CGcTrustLive& live = *ctx.Live;
+    std::lock_guard<std::mutex> scan(live.ScanLock);
+    ULONGLONG began = GetTickCount64();
+    CGcRepoCtx c; // (not cancellable: the change is made - its scan is finished)
+    c.Top = live.Top;
+    c.Ceiling = live.Ceiling;
+    c.SafeDir = live.SafeDir;
+    c.Log = ctx.Log;
+    CGcTrustWatch w;
+    std::vector<CSalGitTrustFinding> now = GcTrustScan(c, live.Paths, &w);
+    bool adopted, changed;
+    {
+        std::lock_guard<std::mutex> g(live.Lock);
+        bool wasUntrusted = live.State.Untrusted;
+        std::vector<CSalGitTrustFinding> had = live.State.Findings;
+        adopted = SalGitTrustOwnWrite(live.State, before, now, written);
+        if (adopted)
+            changed = wasUntrusted || !SalGitTrustSameFindings(had, live.State.Findings);
+        else
+            changed = SalGitTrustRescanned(live.State, now); // (the usual decision)
+        live.Watch = std::move(w);
+        live.Checked = began;
+        if (changed)
+            live.Serial++;
+        if (adopted && value != nullptr)
+            *value = live.State.TrustValue;
+    }
+    if (changed && live.Owner != NULL)
+        PostMessageW(live.Owner, WM_GC_TRUSTCHANGED, (WPARAM)live.TabId, 0);
+    return adopted;
+}
+
 void GcTrustRecheck(const CGcRepoCtx& ctx)
 {
     if (!ctx.Live)
@@ -1055,7 +1219,9 @@ void GcTrustRecheck(const CGcRepoCtx& ctx)
     bool full;
     {
         std::lock_guard<std::mutex> g(ctx.Live->Lock);
-        full = ctx.Live->State.Rescan; // (455 D-F1: an include may come into force with no file of the stamp changed)
+        // (455 D-F1: an include may come into force with no file of the stamp changed - review 1 of 493,
+        // S3: unless the scan stamped what the includes name and HEAD for "onbranch:")
+        full = ctx.Live->State.Rescan && ctx.Live->Watch.Full;
     }
     GcTrustCheck(*ctx.Live, ctx.Log, ctx.Cancel, full ? 2 : 1);
 }
@@ -1358,8 +1524,8 @@ extern "C" __declspec(dllexport) int GcTest493Stamp(const wchar_t* arg, char* re
             per += one;
         }
         char v[256];
-        sprintf_s(v, "scan_ms=%.1f findings=%d items=%d run_check_us=%.1f equal=%d/200 batch_check_us=%.1f equal=%d/200",
-                  (t1.QuadPart - t0.QuadPart) * 1000.0 / f.QuadPart, (int)found.size(), (int)w.Items.size(),
+        sprintf_s(v, "scan_ms=%.1f findings=%d items=%d full=%d run_check_us=%.1f equal=%d/200 batch_check_us=%.1f equal=%d/200",
+                  (t1.QuadPart - t0.QuadPart) * 1000.0 / f.QuadPart, (int)found.size(), (int)w.Items.size(), w.Full ? 1 : 0,
                   (t2.QuadPart - t1.QuadPart) * 1e6 / f.QuadPart / 200, sameQ, (t3.QuadPart - t2.QuadPart) * 1e6 / f.QuadPart / 200, same);
         rep = std::string(v) + " per-item-us:" + per;
     }

@@ -1253,6 +1253,14 @@ static void GcSaveRepoSettings(CGcTabRepo* repo)
     GcRepoTouch(repo->Settings);
 }
 
+void CGcFrame::AdoptTrustValue(CGcTabRepo* repo, uint32_t value)
+{
+    repo->Settings.Trust = value;
+    SyncTrust(repo);
+    GcSaveRepoSettings(repo);
+    UpdateBanner();
+}
+
 // ---------------------------------------------------------------------------
 // the command dispatcher
 
@@ -1804,7 +1812,7 @@ void CGcFrame::OnCommand(int id, HWND from, int code)
     {
         HMENU m = CreatePopupMenu();
         GcMenuAdd(m, 1, GcStr(IDS_S_SIGNOFF), true, CommitSignOff);
-        GcMenuAdd(m, 2, GcStr(IDS_S_NOVERIFY), !repo->Untrusted, CommitNoVerify);
+        GcMenuAdd(m, 2, GcStr(IDS_S_NOVERIFY), !repo->UntrustedNow(), CommitNoVerify);
         GcMenuAddSep(m);
         GcMenuAdd(m, 3, GcStr(IDS_S_RESETAUTHOR));
         // the last 20 messages of this repository: one picked replaces the text of the box
@@ -3325,7 +3333,7 @@ void CGcFrame::OnCommand(int id, HWND from, int code)
                 files.push_back(f);
         if (files.empty())
             return;
-        if (repo->Untrusted)
+        if (repo->UntrustedNow())
         {
             ShowInfo(GcStr(IDS_B_UNTRUSTED));
             return;
@@ -3453,8 +3461,36 @@ void CGcFrame::OnCommand(int id, HWND from, int code)
     case CM_LFS_INSTALLREPO:
     {
         std::wstring cfgFile = (repo->Paths.CommonDir.empty() ? repo->Paths.GitDir : repo->Paths.CommonDir) + L"\\config";
-        if (GcAsk(this, GcFormatStr(IDS_Q_LFSINSTALLREPO, cfgFile.c_str()), IDS_BTN_ENABLE))
-            GcSimpleJob(this, IDS_OP_LFS, {L"lfs", L"install", L"--local"});
+        int askTab = repo->Id;
+        if (!GcAsk(this, GcFormatStr(IDS_Q_LFSINSTALLREPO, cfgFile.c_str()), IDS_BTN_ENABLE))
+            return;
+        repo = TabById(askTab); // (the question dispatched messages: the tab may have closed)
+        if (repo == nullptr)
+            return;
+        // 493 (review 1, S2): the filter and hooks LFS writes are findings - a trusted tab stays
+        // trusted with exactly them (SalGitTrustOwnWrite), the new set's value is stored
+        CGcJob job;
+        job.OpId = IDS_OP_LFS;
+        job.TabId = repo->Id;
+        CGcJobStep s;
+        s.Args = {L"lfs", L"install", L"--local"};
+        CSalGitTrustState before;
+        before.Untrusted = true; // (no trust state: nothing is adopted)
+        if (repo->Live)
+            before = repo->Live->Get(nullptr);
+        auto adopted = std::make_shared<std::pair<bool, uint32_t>>(false, 0);
+        s.AfterOk = [before, adopted](const CGcRepoCtx& ctx)
+        { adopted->first = GcTrustAdoptOwnWrite(ctx, before, SalGitLfsInstallWrites(), &adopted->second); };
+        job.Steps.push_back(s);
+        int tabId = repo->Id;
+        job.After = [this, tabId, adopted](const CGcResult&)
+        {
+            CGcTabRepo* t = TabById(tabId);
+            if (adopted->first && t != nullptr)
+                AdoptTrustValue(t, adopted->second);
+            return false;
+        };
+        GcRunJob(this, job);
         return;
     }
     case CM_LFS_INSTALLUSER:
