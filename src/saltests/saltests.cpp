@@ -28412,7 +28412,10 @@ static void TestNrgAudioName499()
     // US2: a title that is not UTF-8 is read as ISO 8859-1
     CHECK(NrgListed499(1, "Caf\xE9") == "01 Caf\xC3\xA9");
     CHECK(NrgListed499(2, "na\xEFve.") == "02 na\xC3\xAFve_");
-    CHECK(NrgListed499(3, "\xFF\x80\xA0") == "03 \xC3\xBF\xC2\x80\xC2\xA0");
+    CHECK(NrgListed499(3, "\xFF\x80\xA0") == "03 \xC3\xBF\xE2\x82\xAC\xC2\xA0"); // 0x80 as windows-1252: U+20AC
+    // review 1: 0x80..0x9F are windows-1252 (Windows burning programs), not ISO 8859-1's C1 controls
+    CHECK(NrgListed499(1, "Don\x92t") == "01 Don\xE2\x80\x99t");
+    CHECK(NrgListed499(2, "\x93x\x94 \x96 \x81") == "02 \xE2\x80\x9Cx\xE2\x80\x9D \xE2\x80\x93 \xC2\x81");
     // valid UTF-8 is kept byte for byte (also 3- and 4-byte characters)
     CHECK(NrgListed499(1, "Caf\xC3\xA9") == "01 Caf\xC3\xA9");
     CHECK(NrgListed499(2, "\xE6\x97\xA5\xE6\x9C\xAC") == "02 \xE6\x97\xA5\xE6\x9C\xAC");
@@ -28422,7 +28425,8 @@ static void TestNrgAudioName499()
     // the conversion comes before the cleaning: a Latin-1 title with a separator
     CHECK(NrgListed499(5, "\xE9:\\.") == "05 \xC3\xA9___");
 
-    // every single byte 0x01..0xFF as a title: strict UTF-8 result, the right character
+    // every single byte 0x01..0xFF as a title: strict UTF-8 result, the right character - the byte's
+    // value, for 0x80..0xFF windows-1252 as Windows maps it (= ISO 8859-1 from 0xA0)
     bool byteOk = true;
     for (int b = 1; b <= 0xFF; b++)
     {
@@ -28443,7 +28447,16 @@ static void TestNrgAudioName499()
         std::wstring w(4, L'\0');
         int wl = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, n.c_str() + 3, (int)n.size() - 3, &w[0], 4);
         bool unsafe = b < 0x20 || strchr("\\/:<>\"|?*. ", b) != NULL;
-        if (wl != 1 || (unsafe ? w[0] != L'_' : w[0] != (wchar_t)b))
+        wchar_t want = (wchar_t)b;
+        if (b >= 0x80)
+        {
+            char one = (char)b;
+            if (MultiByteToWideChar(1252, 0, &one, 1, &want, 1) != 1)
+                want = 0;
+            if (b >= 0xA0 && want != (wchar_t)b)
+                byteOk = false;
+        }
+        if (wl != 1 || (unsafe ? w[0] != L'_' : w[0] != want))
             byteOk = false;
     }
     CHECK(byteOk);
