@@ -55,7 +55,8 @@ folder again.
 
 - `.\build.cmd` -> BUILD SUCCEEDED (warnings C4267 in xdvdfs.cpp:119, iso9660.cpp:467, udf.cpp:859 are
   pre-existing - not lines of this change).
-- saltests: 659,373 checks, 0 failed (`TestIsoWalk492` adds 19 checks).
+- saltests: 659,354 (main, 491's record) -> 659,373 checks, 0 failed (`TestIsoWalk492`, 19 checks); after
+  review 1: 659,377 / 0 (23 checks).
 
 ## Regressions (the same build)
 
@@ -90,3 +91,27 @@ folder again.
 ## Translations
 
 - None: no UI string, menu or dialog changed (no `.rc` / `.rh` touched).
+
+## Review
+
+### Review 1 (refute-first, independent agent) - no MUST
+
+- Re-ran: build, saltests 659,373 / 0; the probe 10 / 0; its own negative control (main's `iso9660.cpp`
+  in a scratch worktree, `uniso.spl` swapped into a copy of the build tree) 8 / 2 (IS-LOOP, IS-HLINK
+  image kept False); mutant A 3 failed; 328's probe 20 / 0. Callers enumerated (fit walk, listing walk,
+  `CountUnder`; `ListImage` one `ListDirectory` per session; `ListingLeftOut` read only by the whole
+  unpack); CL / RE never followed; no data-loss path (fail closed only).
+- SHOULD 1 (severity 2, in scope - fixed): 401's probe now fails IS-LOOP / IS-HLINK by design and only
+  quickstart said so - a note in `specs/401-uniso-share-length/probe/iso401_probe.ps1` .NOTES names
+  `iso492_probe.ps1` as the regression probe for those rows; the FEATURE-HISTORY entry says it too.
+- NOTE 1 (severity 2, in scope - fixed): no test showed a count walk staying quiet (under mutant A
+  every count-walk check passed); two test comments were wrong (a "B" that the image does not have;
+  "only count walks meet a folder again" in a tree where none is met again). Fixed: the model gained
+  `LeftOut` (a folder the listing counts, then leaves out - 328's refused name); a new case where only
+  the count walk of such a folder meets an ancestor again (not marked; the same tree listed: marked);
+  comments corrected. Mutant A now fails **4** (the new `!w.Marked`, saltests.cpp in `TestIsoWalk492`),
+  mutant B **8**; header restored, rebuilt, saltests 659,377 / 0; probe `probe/result_final.txt` 10 / 0.
+- NOTE 2 (whole unpack fails silently, image kept, no window): FR-003 by design, as UDF / Xbox since
+  400 - recorded, no change.
+- NOTE 3 (Rock Ridge decide mode + hard-linked folder not driven through the product): covered by the
+  saltests model only - recorded.
