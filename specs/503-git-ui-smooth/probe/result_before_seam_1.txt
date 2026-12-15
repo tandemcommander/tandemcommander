@@ -1,0 +1,15 @@
+Probe environment: saved tabs set aside; GitPath removed
+SESSION: pid 16220; Git window 'work \u2014 Git Client'; tabs 2; seam503 True; options BackgroundFetch=0 AutoRefresh=1
+ROW SHORT       fast run 1 FAIL       operation (lock) 1,045 ms; window 0.39-1.09 (699 ms); veil 0.40-1.10 (699 ms) (alphas 150); strip 0.50-1.09 (591 ms); toolbar locked look 0.06-1.10 (1,045 ms); list heights [343,325]; git 0.00-0.34 (339 ms), 0.39-1.29 (903 ms), 1.34-1.59 (249 ms); samples 199; SHOWN SHORTER THAN 900 MS: window 699 ms, veil 699 ms, strip 591 ms; THE VIEWS JUMPED
+ROW SHORT       relay run 1 FAIL       operation (lock) 1,207 ms; window 0.39-1.27 (878 ms); veil 0.39-1.27 (878 ms) (alphas 150); strip 0.49-1.27 (783 ms); toolbar locked look 0.06-1.27 (1,207 ms); list heights [343,325]; git 0.00-1.10 (1,098 ms), 1.16-1.35 (189 ms), 1.40-1.81 (410 ms); samples 211; SHOWN SHORTER THAN 900 MS: window 878 ms, veil 878 ms, strip 783 ms; THE VIEWS JUMPED
+ROW LONG        run 1    FAIL       running 6.8 s (294 samples); heights [265] changes 0; bar mode switches 2, backward jumps 1 (max 98); phases: Working... 79ms / Contacting origin... 856ms / Server: Compressing objects 62ms / Downloading objects 5,237ms / Merging... 439ms; percent text 7.2/s, detail text 7.2/s; marker repaints bar=19.5/s phase=0.6/s percent=7.2/s detail=7.2/s elapsed=1.0/s; paints 38.3/s, straight to the screen 38.3/s; NOT SMOOTH: bar jumped back 1 times (max 98), 1 phase texts shown < 600 ms, percent text 7.2 changes/s, detail text 7.2 changes/s, 38.3 paints/s straight to the screen
+ROW BANNER      run 1    FAIL       before the activation: banner seen True, stale seam True; after the activation: banner 0.00-0.50 (502 ms); stale at the end 1; list heights [325,343]; THE BANNER FLASHED; THE VIEWS JUMPED
+ROW BANNER-TAB  run 1    FAIL       before the activation: banner seen False, stale seam True; after the activation: banner 0.01-0.49 (484 ms); stale at the end 1; list heights [343,325]; THE BANNER FLASHED; THE VIEWS JUMPED
+ROW EXIT        -        PASS       exit code 0x00000000
+Probe environment: saved tabs set aside; GitPath removed
+SESSION: pid 23224; Git window 'work \u2014 Git Client'; tabs 2; seam503 True; options BackgroundFetch=0 AutoRefresh=0
+ROW BANNER-OFF  run 1    PASS       before the activation: banner seen True, stale seam False; after the activation: banner 0.00-3.99 (3,986 ms); stale at the end 0; list heights [343,325]; expected: the banner shown and kept (AutoRefresh off)
+ROW EXIT        -        PASS       exit code 0x00000000
+Registry: restored; identical=True; SHA-256 before 5963B8BA2878CCC04AA76C1449AB878CBB8539F62A76132FC0B20C1CC36CD29C / after 5963B8BA2878CCC04AA76C1449AB878CBB8539F62A76132FC0B20C1CC36CD29C
+Registry: restored identical
+SUMMARY: 8 rows, 3 PASS, 5 FAIL
