@@ -57,8 +57,6 @@
 #include <string.h>
 #include <stdlib.h>
 
-#include "salcachename.h" // SalCacheTmpNameIsOneComponentU8 (feature 477), used by feature 491
-
 // ---------------------------------------------------------------------------- shared
 
 inline bool SalUndIsPow2(unsigned __int64 v) { return v != 0 && (v & (v - 1)) == 0; }
@@ -725,12 +723,21 @@ inline bool SalExFatContiguousFits(DWORD firstCluster, unsigned __int64 size, DW
 
 // Undelete writes a deleted file's named NTFS stream to "<target>:<name>" (F3 into the disk cache, Copy /
 // Move into the chosen folder). The name is read from the volume or image as it is: a crafted record named
-// a stream "\..\..\Startup\x.bat", and Windows normalized "<target>:\..\..\Startup\x.bat" to a file two
-// folders up - the stream was written outside the cache or the target folder; ":$DATA" named the file's own
-// data, dots and spaces are trimmed. A name is usable when it is ONE name by the rule of feature 477
-// (SalCacheTmpNameIsOneComponentU8): not NULL, not empty, no '\', '/' or ':', not only dots and spaces.
-// NTFS itself never stores such a stream name, so a real volume never loses a stream to this rule.
+// a stream "\..\..\Startup\x.bat", and "<target>:\..\..\Startup\x.bat" was normalized to a file two folders
+// up - the stream was written outside the cache or the target folder; ":$DATA" named the file's own data.
+// Refused: NULL, an empty name, any '\', '/' or ':' (NTFS never stores them in a stream name). Accepted:
+// every other name, also one only of dots and spaces - every route that writes a stream opens it in the
+// "\\?\" form (the core's SafeFileCreate: SalPathToWExtAlloc collapses only whole "." / ".." components and
+// trims nothing; the plug-in's SplU8ToWExtAlloc), so "<file>:.. " stays a stream of <file>, and NTFS stores
+// such names (review 1 of 491: "...", " ", ". ." created and listed by "dir /r").
 inline BOOL SalUndeleteStreamNameUsableU8(const char* name)
 {
-    return SalCacheTmpNameIsOneComponentU8(name);
+    if (name == NULL || name[0] == 0)
+        return FALSE;
+    for (const char* s = name; *s != 0; s++)
+    {
+        if (*s == '\\' || *s == '/' || *s == ':')
+            return FALSE;
+    }
+    return TRUE;
 }

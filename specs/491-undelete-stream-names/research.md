@@ -2,12 +2,16 @@
 
 ## R1 Which names escape, measured
 
-- Decision: refuse empty, `\`, `/`, `:`, only dots and spaces (feature 477's one-name rule).
+- Decision: refuse empty, `\`, `/`, `:` (first: also only dots and spaces, after feature 477's one-name
+  rule - changed by review 1, see below).
 - Rationale: measured at 8ce80b3f (`probe/result_before.txt`): `\..\..\x` and `/../../x` were written two
   folders up from the cache copy (F3) and from the restore target (Copy); `:$DATA` names the file's own
-  unnamed stream (a false overwrite question, the other stream lost); dots and spaces are trimmed by
-  Windows. NTFS itself never stores a stream name with `\`, `/` or `:` (they are invalid in stream names),
-  so a real volume never loses a stream to the rule.
+  unnamed stream (a false overwrite question, the other stream lost). NTFS itself never stores a stream
+  name with `\`, `/` or `:`, so a real volume never loses a stream to the rule. Review 1: a name only of
+  dots and spaces is NOT trimmed - the core's `SafeFileCreate` opens `SalPathToWExtAlloc`'s extended-length
+  form (only whole `.` / `..` components collapse, nothing is trimmed), the plug-in's other opens use
+  `SplU8ToWExtAlloc`; the measurement before restored the `.. ` stream as a stream of the file without a
+  box, and NTFS stores `...`, ` `, `. .` - refusing them lost real streams.
 - Alternatives: open the stream with the `\\?\` prefix (no normalization) - rejected: the core's
   `SafeFileCreate` decides the prefix, and `:` / dots stay harmful; sanitizing the name (replace `\`
   by `_`) - rejected: writes a stream under a name that never existed; the item asks to skip.

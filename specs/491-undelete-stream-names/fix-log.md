@@ -99,3 +99,36 @@ F5 = `CopyOrMoveFromFS` -> `CopyFileList` / `CopyDir` -> `CopyFile(view=FALSE)`.
 - Regression of feature 489 (listing and restoring 42 NTFS / FAT / exFAT images, crafted and healthy):
   `specs\489-undelete-disk-structures\probe\undel489_probe.ps1` on this build ->
   `probe/result_489_regression.txt` PASS 130, FAIL 0, NOT DRIVEN 2; registry restored and identical.
+
+## Review
+
+### Review 1 (refute-first agent, at 05c958e4): no MUST
+
+- **S1** a crafted deleted file / folder *name* (not a stream) restores outside the target folder
+  (`..\..\x.txt` measured; F3 refused by the core, 477). Outside this item (the file's own name, not
+  `"<file>:<stream>"`), severity 6 -> Inbox `undelete-a-crafted-deleted-file-or-folder-name-restores`
+  (source review:491).
+- **S2** names only of dots and spaces were refused on a wrong premise ("Windows trims it"): every write
+  opens the stream in the extended-length form (core `SafeFileCreate` -> `SalPathToWExtAlloc`: collapses
+  only whole `.` / `..` components, trims nothing; plug-in `SplU8ToWExtAlloc`), the measurement before
+  restored the `.. ` stream as a stream without a box, and NTFS stores `...`, ` `, `. .`. Severity <= 5,
+  fixed: `SalUndeleteStreamNameUsableU8` refuses only NULL, empty, `\`, `/`, `:` (the item's own list;
+  `salcachename.h` no longer included); spec Q2 / edge case / FR-001 / FR-005, contract, research, plan
+  updated; saltests: the dots names accepted, the exhaustive loop compares with an oracle and with the 477
+  rule except names only of dots and spaces; probe case dots now expects no box and the `.. ` stream kept
+  (row KEPT). Negative control: the rule switched back to the 477 rule -> `659354 checks, 7 failed` (the
+  six dots names + the exhaustive comparison).
+- **N1** the box texts were loaded through the code page (`String<char>::LoadStr`) into `DialogError`,
+  which shows UTF-8 (Romanian "s-comma" lost under 1250). Fixed for both boxes of the module
+  (`IDS_BADSTREAMNAME`, and `AppendPath`'s `IDS_PATHTOOLONG`, finding on the way): new static
+  `LoadStrU8` in `fs2.cpp` (UTF-16 resource -> UTF-8, code-page fallback as `FormatResU8`). Not driven in
+  another language (the probe runs English).
+- **N2** `SkipAllBadStreamNames` not set in the constructor - set there now (harmless before: reset on
+  both routes before it is read).
+- **N3** layout drift of the translation merge (1-2 widened controls per language): the pipeline's normal
+  output (stop-rules §2.13), accepted.
+- **N4** `CopyFileList` returns TRUE after Cancel - pre-existing, its callers stop on the per-file
+  result; not changed.
+
+After the fixes: `.\build.cmd full` BUILD SUCCEEDED; saltests `659354 checks, 0 failed`; probe
+`probe/result_after.txt` PASS 54, FAIL 0, NOT DRIVEN 2 (dots: no box, `.. ` kept); encoding guard below.

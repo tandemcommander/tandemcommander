@@ -15,7 +15,9 @@ Cases (the crafted stream's name):
   fs       "/../../tc491_esc_fs.txt"      the same with '/'
   colon    ":$DATA"                       "<name>::$DATA" is the unnamed stream: the stream's data
                                           replaced the file's own data
-  dots     ".. "                          a name of dots and spaces (trimmed by Windows)
+  dots     ".. "                          a name of dots and spaces: a real stream name (every write
+                                          opens the extended-length form of "<file>:.. "), restored
+                                          without a box
   ok       none                           only the well-named stream (the control: it is restored)
   skipall  two crafted names              answered Skip all on the first: one box, both left out
   cancel   one crafted name               answered Cancel: nothing of the file written, no viewer
@@ -40,7 +42,8 @@ CASES = [
     ('bs', ['\\..\\..\\tc491_esc_bs.txt'], ['tc491_esc_bs.txt'], True, 173, 1, True, True),
     ('fs', ['/../../tc491_esc_fs.txt'], ['tc491_esc_fs.txt'], True, 173, 1, True, True),
     ('colon', [':$DATA'], [], True, 173, 1, True, True),
-    ('dots', ['.. '], [], True, 173, 1, True, True),
+    # review 1 of 491: a name only of dots and spaces stays a stream of the file - restored, no box
+    ('dots', ['.. '], [], True, 173, 0, True, True),
     ('ok', [], [], True, 173, 0, True, True),
     # Skip all on the first of two crafted streams: the second is skipped without a box
     ('skipall', ['\\..\\..\\tc491_esc_sa1.txt', '/../../tc491_esc_sa2.txt'], ['tc491_esc_sa1.txt', 'tc491_esc_sa2.txt'],
@@ -114,7 +117,8 @@ def main_(out):
         name = 'ntfs-%s.img' % case
         with open(os.path.join(out, name), 'wb') as f:
             f.write(img)
-        cases.append({'image': name, 'case': case, 'streams': bads, 'escapes': escs, 'pick': pick,
+        kept = bads if boxes == 0 else []  # crafted-looking names that are usable: restored as streams
+        cases.append({'image': name, 'case': case, 'streams': bads, 'kept': kept, 'escapes': escs, 'pick': pick,
                       'boxes': boxes, 'restored': restored, 'viewer': viewer,
                       'main': main.decode('ascii'), 'good': good.decode('ascii'), 'bad': bad.decode('ascii')})
     with open(os.path.join(out, 'cases.json'), 'w', encoding='ascii') as f:
