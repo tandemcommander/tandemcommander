@@ -67,3 +67,113 @@ Every paint of the window is made straight to the screen (38 a second while the 
 toolbar greys at 0.04 - 0.06 s, long before the veil (0.39 s); the veil's opacity is one step (150).
 The `TcGit.Stale` seam is written only by the run timer (UpdateLock): with nothing running it is
 stale - it is written by UpdateBanner too from the fix on (probe seam only).
+
+## The fix (T004 - T012)
+
+- Pure rules (`src/common/salgitprogress.h`, 461 block): `SALGIT_STRIP_DELAY_MS` 400 -> 300,
+  `SALGIT_MIN_SHOWN_MS` 1000, `SALGIT_PHASE_DWELL_MS` 800, `SALGIT_NUMBER_PACE_MS` 250, the veil
+  fades 150 / 200 ms; `CSalGitPaced<T>` (a value shown at most every N ms, an urgent one at once),
+  `SalGitPhaseBand` / `SalGitOverallPercent` (each phase owns a band of the overall bar - one bar
+  0-100 for a whole step, never back), `CSalGitBarPace` (monotonic within a step, resets on a new
+  step, a stop / an indeterminate phase passes), `CSalGitShowHold` (shown at least 1 s),
+  `SalGitLingerMs`, `SalGitFadeAlpha`.
+- Tests: `src/saltests/git503_tests.inc` (`TestGit503`: pace, bands, monotonic bar, hold, fade),
+  included from saltests.cpp after git460. tasks.md named it `TestGitSmooth503` inside
+  saltests.cpp; it follows the project's one-file-per-feature `.inc` pattern instead. The 451
+  strip test moved to 10299 / 10300 ms (the new delay).
+- Progress window (`gcprogress.cpp`): every static and the bar paint into an off-screen buffer
+  (`CGcBuffer`), the dialog's background too (WM_ERASEBKGND does nothing); a static's WM_SETTEXT no
+  longer paints at once (redraw off around it, one invalidate); the bar's range is set once, its
+  position only when it changes; Layout invalidates only what moved and keeps the note line while a
+  write step exists (FR-007); the run's shown phase / detail / percent / bar go through the pace
+  (`GcRunPace`) - window, strip and taskbar show the same numbers (FR-006); urgent: stopping, a
+  wait window, waiting for the background download, the end.
+- Quick operation (US2): a window shown less than 1 s after a clean success stays as "finished"
+  (heading of success, bar full, disabled) until it has been shown 1 s (`CGcFrame::PwLinger`,
+  `EndLingers`; destroyed earlier when its tab closes, the frame is minimised or another operation
+  starts; in a modal loop it is hidden and destroyed afterwards). The lock ends exactly as before
+  (461's rule) - only the look lingers. `HoldRun` no longer hides the window (it did before the
+  auto-close; now `GcNoteQuestion` hides the asking run's window, so a question is still never
+  under it - 461's R5).
+- Veil (`gcveil.*`): fades in 150 ms and out 200 ms (timer, `SalGitFadeAlpha`; HC full alpha 170),
+  stays at least 1 s (`VeilHold`), lets the mouse through (HTTRANSPARENT) once the lock ended;
+  `LockShown` = the veil is shown, and the toolbar / commit bar take their locked look from it
+  (`CmdEnabled(id, look=true)`) - the commands themselves keep the lock's rule.
+- Strip: appears at 0.3 s, held 1 s with "finished" after a success, and lies over the views of the
+  locked active tab instead of moving them (`StripOverlay`, WS_CLIPSIBLINGS on the details view,
+  raised to the top after Layout).
+- Banner (US3): with AutoRefresh on the stale banner is not shown; the view is read again when the
+  Git window or a progress window is activated (`RefreshStaleOnActivate`). With AutoRefresh off, and
+  after "Stop reading" (`StaleAsk`), the banner stays as before.
+
+## Measurement after the fix (T013)
+
+Three separate probe processes, one run each (same command as above with `-Tag _after_N`; the
+hidden-desktop logs kept as `probe/result_after_{1,2,3}.txt`), each 8 / 8 PASS, registry restored
+identical:
+
+| row | run 1 | run 2 | run 3 |
+|---|---|---|---|
+| SHORT fast: lock / window / veil / strip / toolbar look | 943 / 1,081 / 1,286 / 1,081 / 1,081 ms | 955 / 1,098 / 1,177 / 1,098 / 973 | 1,036 / 1,084 / 1,288 / 1,084 / 1,084 |
+| SHORT relay | 1,085 / 1,083 / 1,178 / 1,083 / 975 | 1,103 / 1,072 / 1,275 / 1,072 / 1,072 | 1,073 / 1,086 / 1,292 / 1,086 / 1,086 |
+| veil alpha | ramps 0 -> 150 -> 0 in 15 - 23 steps | same | same |
+| SHORT list heights | [343] constant | [343] | [343] |
+| LONG: heights, back jumps | [290] constant, 0 | [290], 0 | [290], 0 |
+| LONG: shortest phase | 456 ms (Working...) | 392 ms (Merging...) | 455 ms (Merging...) |
+| LONG: percent / detail changes/s | 2.5 / 2.5 | 2.6 / 2.6 | 2.5 / 2.5 |
+| LONG: paints/s, straight to the screen/s | 25.3 / 0.4 | 25.8 / 0.5 | 26.2 / 0.4 |
+| BANNER / BANNER-TAB | none, stale 0 at the end | none | none |
+| BANNER-OFF | kept 3,996 ms (wanted) | 3,993 ms | 3,994 ms |
+
+(The phases seen shorter than 0.8 s are the first "Working..." - its dwell runs from the run's
+start, the window appears only at 0.4 s - and the last "Merging..." - the end is urgent by FR-005;
+every inner phase stays >= 0.8 s.) The paints still made
+straight to the screen (0.4 - 0.5 a second) are the push buttons (state change at the end, the
+first paint); FR-001 covers texts, bar and background.
+
+Attempts on the way: `probe/result_try1_no_linger.txt` (6 / 8: the window was 599 / 693 ms -
+`HoldRun` hid it before `AckRun` could keep it; moved the hide to `GcNoteQuestion`),
+`probe/result_try2.txt` (8 / 8).
+
+Visual check (`-Only SHOT`, `probe/result_after_shots.txt`, 3 / 3 PASS): every control of a running
+window is painted (colours per control 15 - 80, none blank), `shot_running.png`; the lingering
+window reads "Pull finished.", disabled, `shot_linger.png`.
+
+## Negative control of the rules
+
+`probe/neg_rules.py` builds `probe/neg_harness/main.cpp` with copies of the header and the tests
+in %TEMP% and mutates the rules; the result `probe/result_neg_rules.txt`: the harness alone 66
+checks 0 failed; "bar may go back" 2 failed, "no pace" 4, "no hold" 2, "strip at 0.4 s" 1, "bands
+overlap" 12 - every mutation is caught. The probe's own negative control is the "before" above:
+the same probe on the seam build fails 5 rows in each of three runs.
+
+## Regression probes
+
+- 461 (`specs/461-git-progress-autoclose/probe/probe461.ps1 -Tag _503regress`, all sessions,
+  `probe/result_regress_461.txt`): 65 PASS, 0 FAIL, 4 NOT DRIVEN (the same real-pointer / keyboard /
+  icon-look rows as 461's own runs). The 461 runs are longer than 1.3 s, so its "window gone
+  within 0.15 s of the last git exit" rows are unaffected by the linger.
+- 457 flicker (`specs/457-git-sign-in-credentials/probe/flicker.ps1`,
+  `probe/result_regress_457_flicker.txt`): after a failed pull no control repaints in 3.5 s, 0
+  WinEvents over 8 s with the pointer away and over the window - as 457's result after its fix.
+
+## Checks
+
+- `python tools/check_encoding.py --strict`: TOTAL: 0 finding(s).
+- `.\build.cmd`: BUILD SUCCEEDED (exit 0).
+- saltests: 659853 checks, 0 failed.
+
+## Findings fixed on the way (severity <= 5)
+
+- (1) `gcframe.cpp` WM_DESTROY left the window props of 461 (`TcGit.ProgressHwnd`, ...) on the
+  destroyed window; removed there together with the new 503 props (seam commit 903b3a38).
+- (3) "Stop reading" (CM_B_STOPREADS) relied on the stale banner to say the view is no longer
+  updated; with the AutoRefresh rule it would have vanished - `StaleAsk` keeps it for that case.
+
+## Decisions of the run
+
+- The note line is reserved while a write step exists (FR-007). A 451 UX review had disliked an
+  empty band under the bar; FR-007 (no resize during a run) takes precedence, and the band is
+  there only for operations that write.
+- 461's lock ending is unchanged; the window's lingering "finished" look and the veil's hold are
+  visual only (the veil lets the mouse through after the unlock).

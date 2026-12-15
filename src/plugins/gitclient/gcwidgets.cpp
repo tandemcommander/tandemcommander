@@ -1810,6 +1810,12 @@ static bool GcTabAnimationsOn()
     return on != FALSE;
 }
 
+// 503: the same setting for the veil's fade (gcveil.h)
+bool GcAnimationsOn()
+{
+    return GcTabAnimationsOn();
+}
+
 int CGcTabs::GlideOf(int id) const
 {
     for (const CGlide& g : Glides)

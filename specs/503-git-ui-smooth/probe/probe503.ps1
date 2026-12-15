@@ -330,6 +330,58 @@ function Row-Short([int]$n, [string]$Mode) {
     Rec 'SHORT' ("{0} run {1}" -f $Mode, $n) (V ($flash.Count -eq 0 -and $hh.Count -le 1)) $facts
     Clean-Up
 }
+# SHOT (only with -Only SHOT): the window as the screen shows it while it runs and while a quick
+# success stays its minimum second - every text control must have painted its text (more than one
+# colour in its rectangle), the shots go into the result folder for a person
+function Ink([string]$File, [IntPtr]$Win, [IntPtr]$Ctl) {
+    if ($Ctl -eq [IntPtr]::Zero -or -not [Drv098f]::IsWindowVisible($Ctl)) { return -1 }
+    $wr = New-Object Drv098f+RECT; [void][Drv098f]::GetWindowRect($Win, [ref]$wr)
+    $cr = New-Object Drv098f+RECT; [void][Drv098f]::GetWindowRect($Ctl, [ref]$cr)
+    Add-Type -AssemblyName System.Drawing
+    $bmp = [Drawing.Bitmap]::FromFile($File)
+    try {
+        $set = @{}
+        for ($y = $cr.Top - $wr.Top; $y -lt $cr.Bottom - $wr.Top; $y++) {
+            for ($x = $cr.Left - $wr.Left; $x -lt $cr.Right - $wr.Left; $x++) {
+                if ($x -ge 0 -and $y -ge 0 -and $x -lt $bmp.Width -and $y -lt $bmp.Height) { $set[$bmp.GetPixel($x, $y).ToArgb()] = 1 }
+            }
+        }
+        return $set.Count
+    } finally { $bmp.Dispose() }
+}
+function Row-Shot {
+    Set-Origin $script:SlowUrl
+    Other-Push 'SHOT' 320; Refresh-Wait; Slow 700 400000
+    if (-not (Start-Pull)) { Rec 'SHOT' 'running' 'FAIL' 'no Pull dialog'; return }
+    $script:pwS = [IntPtr]::Zero
+    $seen = Wait-Until { $script:pwS = [IntPtr][Tc449]::Prop($frame, 'TcGit.ProgressHwnd'); $script:pwS -ne [IntPtr]::Zero -and ([Drv098f]::GetText((KidAny $script:pwS 4518), 100)) -like '*%*' } 25
+    if (-not $seen) { Rec 'SHOT' 'running' 'FAIL' 'no running window with a percent'; Clean-Up; return }
+    Start-Sleep -Milliseconds 600
+    $f = Join-Path $ResultDir 'shot_running.png'
+    $e = [Tc449]::Shot($script:pwS, $f)
+    $ink = @{}
+    foreach ($k in @(@('heading', 4510), @('sub', 4511), @('step1', 4520), @('step2', 4521), @('phase', 4512), @('percent', 4518), @('bar', 4513), @('detail', 4514), @('elapsed', 4515))) { $ink[$k[0]] = Ink $f $script:pwS (KidAny $script:pwS $k[1]) }
+    $bad = @($ink.Keys | Where-Object { $ink[$_] -eq 0 -or $ink[$_] -eq 1 })
+    $txt = (($ink.Keys | Sort-Object | ForEach-Object { "$_=$($ink[$_])" }) -join ' ')
+    Rec 'SHOT' 'running' (V ($e -eq '' -and $bad.Count -eq 0)) ("colours per control (-1 hidden): $txt; shot $f $e" + $(if ($bad.Count) { '; NO INK: ' + ($bad -join ',') } else { '' }))
+    [void](Wait-Until { [Tc449]::Prop($frame, 'TcGit.Locked') -eq 0 -and [Tc449]::Prop($frame, 'TcGit.ProgressHwnd') -eq 0 } 40)
+    Clean-Up
+    # a quick success: the window staying its second, disabled, "finished"
+    Set-Origin $Remote
+    Other-Push 'SHOT quick'; Refresh-Wait
+    if (-not (Start-Pull)) { Rec 'SHOT' 'linger' 'FAIL' 'no Pull dialog'; Set-Origin $script:SlowUrl; return }
+    $script:pwL = [IntPtr]::Zero
+    $seen = Wait-Until { $script:pwL = [IntPtr][Tc449]::Prop($frame, 'TcGit.ProgressHwnd'); $script:pwL -ne [IntPtr]::Zero -and [Tc449]::Prop($frame, 'TcGit.Locked') -eq 0 -and [Drv098f]::IsWindowVisible($script:pwL) } 10
+    if (-not $seen) { Rec 'SHOT' 'linger' 'FAIL' 'no window staying after the end'; Set-Origin $script:SlowUrl; Clean-Up; return }
+    $f2 = Join-Path $ResultDir 'shot_linger.png'
+    $e2 = [Tc449]::Shot($script:pwL, $f2)
+    $head = [Drv098f]::GetText((KidAny $script:pwL 4510), 200)
+    $enabled = [Drv098f]::IsWindowEnabled($script:pwL)
+    $hi = Ink $f2 $script:pwL (KidAny $script:pwL 4510)
+    Rec 'SHOT' 'linger' (V ($e2 -eq '' -and $head -like '*finished*' -and -not $enabled -and $hi -gt 1)) ("heading '$(Esc $head)'; enabled $enabled; heading colours $hi; shot $f2 $e2")
+    Set-Origin $script:SlowUrl
+    Clean-Up
+}
 function Row-Long([int]$n) {
     Set-Origin $script:SlowUrl
     Other-Push "LONG $n" 320; Refresh-Wait; Slow 700 400000
@@ -449,6 +501,7 @@ try {
     $env:GIT_CONFIG_NOSYSTEM = '1'
     Make-Fixture
     Start-Session @{ AutoRefresh = 1; BackgroundFetch = 0 }
+    if ($Only -and (Want 'SHOT')) { Row-Shot }
     for ($n = 1; $n -le $Runs; $n++) {
         $script:RunLabel = "run $n"
         if (Want 'SHORT') { Row-Short $n 'fast'; Row-Short $n 'relay' }

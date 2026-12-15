@@ -1698,7 +1698,8 @@ void CGcFilesView::ListContext(CGcList* l, int row, POINT screen)
 
 HWND CGcDetailsView::Create(HWND parent, int id)
 {
-    CGcWnd::Create(L"TandemGitClientWidget", WS_CHILD | WS_CLIPCHILDREN, 0, parent, id);
+    // (503: WS_CLIPSIBLINGS - the progress strip may lie over its bottom, FR-011)
+    CGcWnd::Create(L"TandemGitClientWidget", WS_CHILD | WS_CLIPCHILDREN | WS_CLIPSIBLINGS, 0, parent, id);
     Message = GcCreateEdit(HWindow, IDW_DETAILSMSG, true, true, std::wstring());
     SendMessageW(Message, EM_SETMARGINS, EC_LEFTMARGIN | EC_RIGHTMARGIN, MAKELPARAM(0, 0));
     return HWindow;

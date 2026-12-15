@@ -1199,6 +1199,15 @@ void CGcFrame::OnFsChange(int tabId)
     UpdateBanner();
 }
 
+// 503 (FR-012): the Git window or one of its progress windows was activated - the active tab's view
+// changed meanwhile is read again (AutoRefresh on; a running operation refreshes at its end)
+void CGcFrame::RefreshStaleOnActivate()
+{
+    CGcTabRepo* r = Repo();
+    if (r != nullptr && r->Stale && GcConfigGet().Options.AutoRefresh && r->BusyOp == 0)
+        Refresh(r, false);
+}
+
 void CGcFrame::Refresh(CGcTabRepo* repo, bool history)
 {
     if (repo == nullptr)
@@ -1212,6 +1221,7 @@ void CGcFrame::Refresh(CGcTabRepo* repo, bool history)
     }
     repo->Refreshing = true;
     repo->Stale = false;
+    repo->StaleAsk = false;
     repo->RefreshPending = false;
     unsigned gen = ++repo->Generation;
     int id = repo->Id;
@@ -2497,11 +2507,15 @@ void CGcFrame::Layout()
     int sbh = GcDip(22, dpi);
     int bottom = c.bottom - sbh;
     place(StatusBar.HWindow, 0, bottom, c.right, sbh);
+    int stripTop = bottom;
     if (IsWindowVisible(ProgressBar.HWindow))
     {
         int ph = GcDip(32, dpi);
-        bottom -= ph;
-        place(ProgressBar.HWindow, 0, bottom, c.right, ph);
+        stripTop = bottom - ph;
+        place(ProgressBar.HWindow, 0, stripTop, c.right, ph);
+        // 503 (FR-011): over the views of the locked active tab - they keep their size
+        if (!StripOverlay)
+            bottom = stripTop;
     }
     int split = GcDip(5, dpi);
     int x = 0;
@@ -2514,7 +2528,7 @@ void CGcFrame::Layout()
         x = sw + split;
     }
     MainRect = {x, y, c.right, bottom};
-    VeilRect = {0, veilTop, c.right, bottom};
+    VeilRect = {0, veilTop, c.right, stripTop}; // (503: never under the strip lying over the views)
     int mw = c.right - x;
     CGcTabRepo* repo = Repo();
     place(Welcome.HWindow, x, y, mw, bottom - y);
@@ -2608,6 +2622,9 @@ void CGcFrame::Layout()
         CommitBoxRect = {x, cy, c.right, cy + ch - cbh};
     }
     EndDeferWindowPos(dwp);
+    // 503: the strip lying over the views is above them (they clip it: WS_CLIPSIBLINGS)
+    if (StripOverlay && IsWindowVisible(ProgressBar.HWindow))
+        SetWindowPos(ProgressBar.HWindow, HWND_TOP, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
     if (sidebar)
         Sidebar.PlaceFilter();
     if (CommitEdit != NULL && IsWindowVisible(CommitEdit))
@@ -2815,7 +2832,9 @@ void CGcFrame::UpdateBanner()
             if (repo->BgSignInButton)
                 buttons = {{CM_SIGNIN, IDS_B_SIGNIN}};
         }
-        else if (repo->Stale)
+        // 503 (FR-012): with AutoRefresh on a stale view is refreshed when the window comes back
+        // (RefreshStaleOnActivate) - no "Press F5" flashes before it; with it off the banner stays
+        else if (repo->Stale && (!GcConfigGet().Options.AutoRefresh || repo->StaleAsk))
         {
             kind = gbkInfo;
             text = GcStr(IDS_B_STALE);
@@ -2880,6 +2899,8 @@ void CGcFrame::UpdateBanner()
                     kind = -1;
     }
     bool visible = kind >= 0;
+    // 503 probe seam (contracts/smooth-feedback.md): the active tab's stale state
+    SetPropW(HWindow, L"TcGit.Stale", (HANDLE)(INT_PTR)(repo != nullptr && repo->Stale ? 1 : 0));
     if (visible)
     {
         const CGcPalette& p = GcPal();
@@ -3649,9 +3670,7 @@ LRESULT CGcFrame::WndProc(UINT msg, WPARAM wParam, LPARAM lParam)
     case WM_ACTIVATE:
         if (LOWORD(wParam) != WA_INACTIVE)
         {
-            CGcTabRepo* r = Repo();
-            if (r != nullptr && r->Stale && GcConfigGet().Options.AutoRefresh && r->BusyOp == 0)
-                Refresh(r, false);
+            RefreshStaleOnActivate();
             if (LastFocus != NULL && IsWindow(LastFocus))
                 SetFocus(LastFocus);
         }

@@ -120,6 +120,12 @@ public:
     CGcProgressWnd* Wnd = nullptr; // the window (owned by the Git window; it deletes itself)
     unsigned long long LastAnnounce = 0, PhaseSince = 0;
     std::wstring PhaseKey, AnnouncedKey; // the phase shown / announced last (M1)
+    // 503 (FR-004 - FR-006): what the window, the strip and the taskbar show, at a readable pace - one
+    // value for all three (GcRunPace; UI thread)
+    CSalGitPaced<std::wstring> ShownPhase, ShownDetail;
+    CSalGitPaced<int> ShownPct; // the bar and its percent (-1 = the activity bar)
+    CSalGitBarPace Bar;         // the step's bar across Git's phases, never back
+    unsigned long long ShownAt = 0; // 503 (FR-008): when its window was first shown (0 = never)
 
 private:
     mutable std::mutex Lock;
@@ -173,6 +179,9 @@ public:
     void Activate(); // the user asked for it (Details, View > Operation Progress)
     void ExpandOutputAtMessage();
     bool IsVisible() const { return Hwnd != NULL && IsWindowVisible(Hwnd); }
+    // 503 (FR-008): the ended window of a quick success stays its minimum time - disabled, nothing
+    // more to do in it; the Git window destroys it (CGcFrame::EndLingers)
+    void Linger();
     // a window of a process of the job (a sign-in prompt, a hook's dialog), NULL = none (D8)
     HWND WaitWindow = NULL;
     void OnThemeChanged();
@@ -215,11 +224,16 @@ private:
     bool Tracking = false;
     int OutputLinesDip = 160;
     std::map<int, std::wstring> Texts; // the texts set (no flicker on equal updates)
+    int BarShown = -2;                 // 503: the bar's value set last (-1 = activity, -2 = none yet)
+    bool Lingering = false;            // 503: Linger() - an ended success shown its minimum time
     bool LiveRegionSet = false;
 };
 
 // the frame's command: a run's window was asked for (Details, the menu)
 void GcProgressShowRun(CGcFrame* f, const std::shared_ptr<CGcOpRun>& run, bool activate);
+
+// 503: feeds the run's pace (its phase, bar and detail) at 'now'; nothing after the end
+void GcRunPace(CGcOpRun& r, unsigned long long now);
 
 // 461 (FR-007): the run whose follow-up questions are asked now (GcRunJob sets it around the job's
 // After on the Git window's thread); a box or a form shown meanwhile marks it Asked
