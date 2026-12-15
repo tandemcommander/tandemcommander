@@ -1,7 +1,7 @@
 ---
 title: ISO plug-in: an ISO 9660 folder met again is listed empty and the image deleted
 type: bug
-status: open
+status: in-progress
 severity: 5
 area: archives
 source: measure:401
@@ -10,7 +10,7 @@ created: 2026-11-02
 updated: 2026-12-15
 verified: 2026-12-15 7da5092f
 effort: S
-feature: -
+feature: 492
 related: []
 depends-on: []
 reason: -
@@ -61,3 +61,4 @@ image (one record per directory) are unchanged.
 - 2026-11-02 — created (source measure:401)
 - 2026-11-02 — moved to Next position 3
 - 2026-12-15 — verified at 7da5092f: reproduced at 7da5092f: 401 probe IS-HLINK - B listed empty, b/x.txt never extracted, image deleted by Unpack with delete
+- 2026-12-15 — run started, feature 492
