@@ -15,6 +15,7 @@
 
 - Q: What does the program show for an Implode member whose data ends before its declared size? → A: the existing *Error in compressed data* box (Skip / Skip all / Cancel) that damaged data already shows; the partial file is deleted as for other data errors - no new message (autonomous run: item)
 - Q: How many bytes past the end may the Implode decoder still look at? → A: a valid stream needs at most two bytes of look-ahead past its last byte (the longest single bit request of the decoder is 9 bits); the decoder is handed a few zero bytes after the end and reports a data error once it asks for more than that allowance - never more than a fixed handful of bytes (autonomous run: conservative)
+- Q: Do the decoders that already stop at the first input error (Inflate / Deflate64, Unreduce, Unshrink) get the same look-ahead allowance? → A: no - they keep stopping at the first end-of-data or input error exactly as today; they only read the zero block instead of the memory behind the buffer (autonomous run: conservative)
 
 ## User Scenarios & Testing *(mandatory)*
 
