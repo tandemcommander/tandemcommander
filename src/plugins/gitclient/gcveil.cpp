@@ -108,7 +108,10 @@ void CGcVeil::Place(const RECT& r, bool show)
     Where = r;
     bool coming = !Target;
     Target = true;
-    Blocking = true; // (the frame lets a held veil's clicks through: SetBlocking)
+    // (the frame lets a held veil's clicks through: SetBlocking; a re-placing of a shown veil -
+    // Layout during the held second - keeps that, review 2)
+    if (coming)
+        Blocking = true;
     if (!GcVeilVisible(HWindow))
     {
         // (503) it comes in from nothing: transparent before it is shown

@@ -1,0 +1,15 @@
+Probe environment: saved tabs set aside; GitPath removed
+SESSION: pid 32936; Git window 'work \u2014 Git Client'; tabs 2; seam503 True; options BackgroundFetch=0 AutoRefresh=1
+ROW SHORT       fast run 1 PASS       operation (lock) 1,035 ms; window 0.40-1.48 (1,081 ms); veil 0.40-1.69 (1,286 ms) (alphas 0,15,47,62,78,93,109,140,150,139,127,115,104,92,80,69,57,45,33,21,10); strip 0.40-1.48 (1,081 ms); toolbar locked look 0.40-1.48 (1,081 ms); list heights [343]; git 0.00-0.84 (842 ms), 0.89-1.08 (188 ms), 1.12-1.56 (438 ms); samples 204
+ROW SHORT       relay run 1 PASS       operation (lock) 1,083 ms; window 0.41-1.48 (1,071 ms); veil 0.41-1.68 (1,276 ms) (alphas 0,16,47,63,79,94,125,150,139,127,116,92,81,69,57,45,33,22,10); strip 0.41-1.48 (1,071 ms); toolbar locked look 0.41-1.48 (1,071 ms); list heights [343]; git 0.00-0.97 (972 ms), 1.02-1.59 (569 ms); samples 204
+ROW LONG        run 1    PASS       running 6.7 s (339 samples); heights [290] changes 0; bar mode switches 2, backward jumps 0 (max 0); phases: Working... 520ms / Contacting origin... 858ms / Downloading objects 4,777ms / Merging... 454ms; percent text 2.5/s, detail text 2.5/s; marker repaints bar=15.4/s phase=0.4/s percent=2.5/s detail=2.5/s elapsed=1.0/s; paints 25.3/s, straight to the screen 0.4/s
+ROW BANNER      run 1    PASS       before the activation: banner seen False, stale seam True; after the activation: banner none; stale at the end 0; list heights [343]
+ROW BANNER-TAB  run 1    PASS       before the activation: banner seen False, stale seam False; after the activation: banner none; stale at the end 0; list heights [343]
+ROW EXIT        -        PASS       exit code 0x00000000
+Probe environment: saved tabs set aside; GitPath removed
+SESSION: pid 3464; Git window 'work \u2014 Git Client'; tabs 2; seam503 True; options BackgroundFetch=0 AutoRefresh=0
+ROW BANNER-OFF  run 1    PASS       before the activation: banner seen True, stale seam True; after the activation: banner 0.00-4.00 (4,000 ms); stale at the end 1; list heights [343,325]; expected: the banner shown and kept (AutoRefresh off)
+ROW EXIT        -        PASS       exit code 0x00000000
+Registry: restored; identical=True; SHA-256 before 5963B8BA2878CCC04AA76C1449AB878CBB8539F62A76132FC0B20C1CC36CD29C / after 5963B8BA2878CCC04AA76C1449AB878CBB8539F62A76132FC0B20C1CC36CD29C
+Registry: restored identical
+SUMMARY: 8 rows, 8 PASS, 0 FAIL

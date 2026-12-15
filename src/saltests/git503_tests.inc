@@ -61,7 +61,8 @@ static void TestGitBarPace503()
 {
     CSalGitBarPace b;
     CHECK(b.Feed(0, sgphNone, false, -1, false) == -1);         // no percent yet: the activity bar
-    CHECK(b.Feed(0, sgphCounting, true, 100, false) == 5);      // the server counts
+    CHECK(b.Feed(0, sgphEnumerating, true, 100, false) == 2);   // a fetch: the server enumerates ...
+    CHECK(b.Feed(0, sgphCounting, true, 100, false) == 5);      // ... and counts
     CHECK(b.Feed(0, sgphCompressing, true, 0, false) == 5);     // the next phase starts at 0 %: no jump back
     CHECK(b.Feed(0, sgphCompressing, true, 100, false) == 10);
     CHECK(b.Feed(0, sgphReceiving, false, 0, false) == 10);
@@ -72,7 +73,41 @@ static void TestGitBarPace503()
     CHECK(b.Feed(0, sgphResolving, false, 100, true) == -1);    // stopping: the activity bar ...
     CHECK(b.Value == 90);                                       // ... the value kept
     CHECK(b.Feed(1, sgphNone, false, -1, false) == -1);         // a new step starts again
-    CHECK(b.Feed(1, sgphUpdating, false, 0, false) == 92);
+    // 503 review 2: the activity starts at its first phase - a branch switch prints only
+    // "Updating files", which fills the whole bar (451's "Updating files: 45%" reads 45 %)
+    CHECK(b.Feed(1, sgphUpdating, false, 0, false) == 0);
+    CHECK(b.Feed(1, sgphUpdating, false, 45, false) == 45);
+    CHECK(b.Feed(1, sgphUpdating, false, 100, false) == 100);
+    // another activity in the step (LFS content filtered after the files): from 0 %, no activity bar
+    CHECK(b.Feed(1, sgphFiltering, false, -1, false) == 0);
+    CHECK(b.Feed(1, sgphFiltering, false, 30, false) == 30);
+    CHECK(b.Feed(1, sgphFiltering, false, 20, false) == 30);
+    // `fetch --all`: the next remote's pack sequence starts again
+    CSalGitBarPace f;
+    CHECK(f.Feed(0, sgphEnumerating, true, 100, false) == 2);
+    CHECK(f.Feed(0, sgphReceiving, false, 100, false) == 80);
+    CHECK(f.Feed(0, sgphResolving, false, 100, false) == 90);
+    CHECK(f.Feed(0, sgphChecking, false, 100, false) == 92);   // still the same sequence
+    CHECK(f.Feed(0, sgphEnumerating, true, 0, false) == 0);    // the next remote
+    CHECK(f.Feed(0, sgphReceiving, false, 50, false) == 45);
+    // a push with LFS: the LFS upload, then the pack - each fills the bar
+    CSalGitBarPace p;
+    CHECK(p.Feed(0, sgphLfsUpload, false, 100, false) == 100);
+    CHECK(p.Feed(0, sgphEnumerating, false, 0, false) == 0);
+    CHECK(p.Feed(0, sgphWriting, false, 50, false) == 50);
+    CHECK(p.Feed(0, sgphResolving, true, 50, false) == 95);
+    // a first phase found late (no enumerating seen): its band start is 0 %
+    CSalGitBarPace r;
+    CHECK(r.Feed(0, sgphReceiving, false, 0, false) == 0);
+    CHECK(r.Feed(0, sgphReceiving, false, 50, false) == 38);   // 10..80 of 10..100
+    CHECK(r.Feed(0, sgphResolving, false, 100, false) == 88);
+    // an unknown phase: drives the bar only as the step's first
+    CSalGitBarPace u;
+    CHECK(u.Feed(0, sgphUnknown, false, 37, false) == 37);
+    CHECK(u.Feed(0, sgphUnknown, false, 60, false) == 60);
+    CHECK(u.Feed(0, sgphRebasing, false, 25, false) == 25);    // a known activity after it
+    CHECK(u.Feed(0, sgphUnknown, false, 90, false) == 25);     // inside an activity: kept
+    CHECK(u.Feed(0, sgphRebasing, false, 50, false) == 50);
 }
 
 // FR-001, FR-006: shown at least a second; the hold ends; a clock before the start never holds forever

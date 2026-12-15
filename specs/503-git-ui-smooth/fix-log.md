@@ -212,6 +212,37 @@ After the fixes: build succeeded, saltests 659853 / 0, probe503 full run
 `probe/result_after_review1.txt` 8 / 8 PASS (window 1,081 / 1,084 ms, lists [343], back jumps 0),
 probe 461 again `probe/result_regress_461_review1.txt` 65 PASS / 0 FAIL.
 
+### Review 2 (refute-first, independent agent, commit 69a1d828)
+
+No MUST. Its own probe503 run 8 / 8 PASS (window 1,084 - 1,094 ms, veil 1,273 - 1,282 ms, lists
+[343], back jumps 0, 2.6 changes a second, 26.1 paints a second, 0.5 straight to the screen) and
+`-Only SHOT` 3 / 3 PASS - the second independent confirmation. It drove review 1's SHOULD 1 path
+with its own probe (a pull failing at 0.5 s on an untracked-file clash, the window closed by Close
+or WM_CLOSE): the strip went from failed to hidden in 40 - 50 ms, 4 / 4 PASS.
+
+- SHOULD (reviewer: severity 3; the run takes it as 4 - a regression of 451's "Updating files:
+  45%" on a branch switch, a frequent action, against FR-013 - and fixes it): the fixed phase bands
+  assumed every step runs Git's whole fetch sequence once - a branch switch's "Updating files"
+  read 92 - 96 %, an LFS upload filled the bar before the pack upload, a filter after the files
+  sat at 100 %, `fetch --all`'s second remote stayed at ~90 %. Now `CSalGitBarPace` works per
+  activity: the ordered pack phases count from the first one seen (its band start is 0 %), an
+  earlier pack phase again starts the next sequence, every other activity (LFS, filtering,
+  rebasing, refreshing) starts again from 0 % (never the activity bar), an unknown phase moves the
+  bar only as the step's first. FR-004 says so now. saltests +24 checks (switch 0 / 45 / 100,
+  filter after the files, `fetch --all`, push with LFS, a late first phase, unknown phases);
+  negative control +2 mutations ("bands from 0 % always" 5 failed, "no new pack sequence" 2
+  failed), `probe/result_neg_rules.txt` 8 / 8 OK.
+- NOTE 2 (severity 1, fixed): `CGcVeil::Place` set `Blocking` on every call, so a Layout during the
+  held second made the veil eat clicks until the next lock tick (~100 ms); now only when the veil
+  comes.
+- NOTE 1 (recorded, by design): after a quick success the toolbar keeps its locked look while the
+  veil is held (up to ~1 s), and the toolbar ignores clicks on a disabled button - FR-010 (the
+  look follows the veil, no grey flash) chosen over clicks in that second; menus and keys work.
+
+After the fixes: build succeeded, saltests 659877 / 0, probe503 full run
+`probe/result_after_review2.txt` 8 / 8 PASS (window 1,071 / 1,081 ms, lists [343], back jumps 0),
+probe 461 `probe/result_regress_461_review2.txt` 65 PASS / 0 FAIL.
+
 ## Decisions of the run
 
 - The note line is reserved while a write step exists (FR-007). A 451 UX review had disliked an
