@@ -13,13 +13,12 @@ procedure: `RELEASE.md`.
 
 Last triaged: 2026-12-14
 
-Go to: [In progress](#in-progress) (1) · [Next](#next) (222) · [Decisions for the maintainer](#decisions-for-the-maintainer) (34) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (16) · [Parked](#parked) (52) · [Rejected](#rejected) (16) · [Legend](#legend)
+Go to: [In progress](#in-progress) (0) · [Next](#next) (222) · [Decisions for the maintainer](#decisions-for-the-maintainer) (34) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (16) · [Parked](#parked) (52) · [Rejected](#rejected) (16) · [Legend](#legend)
 
 ## In progress
 
 | # | Item | Type | Sev | Area | Feature |
 |---|---|---|---|---|---|
-| 1 | [Registry Editor overflows its top-index cache below a key deeper than 259 chars](items/registry-editor-overflows-its-top-index-cache-below-deep-key/desc.md) | bug | 5 | other-plugins | 494 |
 
 ## Next
 

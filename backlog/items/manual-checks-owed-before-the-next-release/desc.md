@@ -11,7 +11,7 @@ updated: 2026-12-15
 verified: -
 effort: M
 feature: -
-related: [registry-editor-overflows-its-top-index-cache-below-deep-key]
+related: []
 depends-on: []
 reason: -
 ---
@@ -40,7 +40,8 @@ Before the release, every line below is ticked (`BL step <slug> <n> --done`). Or
 Analysis: [Antigravity](../../../analysis/2026_12_13/analysis_agy_neon_high_2026_12_13.md) TC-SEC-020 - the deep-registry-key check (feature 443) uses the setup that reaches the
 Registry Editor's top-index overflow (`registry-editor-overflows-its-top-index-cache-below-deep-key`):
 until that item is fixed, reach the deep key by a typed path, not by Enter down the chain, or expect
-a crash.
+a crash. Fixed by feature 494: Enter down the chain is safe now; below a key over 259 bytes each step
+still shows a few "too long path name" boxes (Inbox `registry-editor-shows-up-to-five-too-long-boxes-on-each`) - confirm them with OK.
 
 ## Steps
 
@@ -351,3 +352,5 @@ a crash.
 - 2026-12-14 — added to Steps
 - 2026-12-14 — added to Steps
 - 2026-12-15 — edited Steps
+- 2026-12-15 — note on the deep-key check updated: the top-index overflow fixed by feature 494
+- 2026-12-15 — related item registry-editor-overflows-its-top-index-cache-below-deep-key done in feature 494
