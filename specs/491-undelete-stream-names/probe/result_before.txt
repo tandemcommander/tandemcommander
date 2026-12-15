@@ -1,0 +1,42 @@
+undel491_probe (feature 491), expect: before
+Program : D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe
+Date    : 2026-12-15 05:00; registry key existed True
+Images  : 5 images
+
+bs         OPEN   PASS        ok; listed True; windows: no window
+bs         VIEW   FAIL        ok; viewer '...Users\pavel\AppData\Local\Temp\SAL767.tmp\ntthird.txt [Plain Text] - Code Viewer'; boxes 0 (naming the stream 0)
+bs         VESCAPE FAIL        escape file outside the cache: C:\Users\pavel\AppData\Local\Temp\tc491_esc_bs.txt (removed)
+bs         RESTORE FAIL        ok; boxes 0 (naming the stream 0)
+bs         ESCAPE FAIL        files outside the target folder: C:\Users\pavel\AppData\Local\Temp\tc491_un\c_bs\x\tc491_esc_bs.txt
+bs         CONTENT PASS        own data intact; Zone.Identifier restored; files in the target: ntthird.txt
+bs         END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0; Debug note: monitored handles
+fs         OPEN   PASS        ok; listed True; windows: no window
+fs         VIEW   FAIL        ok; viewer '...Users\pavel\AppData\Local\Temp\SALCDC.tmp\ntthird.txt [Plain Text] - Code Viewer'; boxes 0 (naming the stream 0)
+fs         VESCAPE FAIL        escape file outside the cache: C:\Users\pavel\AppData\Local\Temp\tc491_esc_fs.txt (removed)
+fs         RESTORE FAIL        ok; boxes 0 (naming the stream 0)
+fs         ESCAPE FAIL        files outside the target folder: C:\Users\pavel\AppData\Local\Temp\tc491_un\c_fs\x\tc491_esc_fs.txt
+fs         CONTENT PASS        own data intact; Zone.Identifier restored; files in the target: ntthird.txt
+fs         END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0; Debug note: monitored handles
+colon      OPEN   PASS        ok; listed True; windows: no window
+colon      VIEW   FAIL        ok; viewer '...Users\pavel\AppData\Local\Temp\SAL251.tmp\ntthird.txt [Plain Text] - Code Viewer'; boxes 0 (naming the stream 0)
+colon      RESTORE FAIL        ok; boxes 1 (naming the stream 0) [...2] 45, 15.12.2026, 5:01:38, A | [Static id=1151] With file: | [Static id=184] 50, 15.10.2026, 1:21:06 | [Button id=6] &Yes | [Button id=185] &All | [Button id=173] &Skip | [Button id=174] S&kip All | [Button id=2] Cancel]
+colon      ESCAPE PASS        files outside the target folder: none
+colon      CONTENT FAIL        own data intact; Zone.Identifier missing; files in the target: ntthird.txt
+colon      END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0; Debug note: monitored handles
+dots       OPEN   PASS        ok; listed True; windows: no window
+dots       VIEW   FAIL        ok; viewer '...Users\pavel\AppData\Local\Temp\SALD64.tmp\ntthird.txt [Plain Text] - Code Viewer'; boxes 0 (naming the stream 0)
+dots       RESTORE FAIL        ok; boxes 0 (naming the stream 0)
+dots       ESCAPE PASS        files outside the target folder: none
+dots       CONTENT PASS        own data intact; Zone.Identifier restored; files in the target: ntthird.txt
+dots       END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0; Debug note: monitored handles
+ok         OPEN   PASS        ok; listed True; windows: no window
+ok         VIEW   PASS        ok; viewer '...Users\pavel\AppData\Local\Temp\SAL2BA.tmp\ntthird.txt [Plain Text] - Code Viewer'; boxes 0 (naming the stream 0)
+ok         RESTORE PASS        ok; boxes 0 (naming the stream 0)
+ok         ESCAPE PASS        files outside the target folder: none
+ok         CONTENT PASS        own data intact; Zone.Identifier restored; files in the target: ntthird.txt
+ok         END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0; Debug note: monitored handles
+nd         ROUTE  NOT DRIVEN  an encrypted (EFS) deleted file: the raw EFS import names its streams inside the backup format; needs an EFS certificate and an encrypted record
+nd         ROUTE  NOT DRIVEN  raw volumes (\\.\X:): admin rights; the same CopyFile route as an image
+Registry: restored; identical=True; SHA-256 before 1CC8F22DE54C4E8FDE2C59B490C83BB1DD1AEF2355E9FDBB15DA7D53B6393866 / after 1CC8F22DE54C4E8FDE2C59B490C83BB1DD1AEF2355E9FDBB15DA7D53B6393866
+
+Rows: PASS 19, FAIL 13, NOT DRIVEN 2. Left running: 0; fixture removed: True; registry restored+identical: True
