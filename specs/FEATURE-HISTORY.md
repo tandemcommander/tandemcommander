@@ -24,7 +24,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 
 | Area | Features |
 |------|----------|
-| Build, signing, installer, winget, CI | 002, 050, 072, 077, 080, 091, 428, 441, 443, 447, 456 |
+| Build, signing, installer, winget, CI | 002, 050, 072, 077, 080, 091, 428, 441, 443, 447, 456, 496 |
 | Backlog and project tooling | 242, 243, 247, 265, 342, 344, 371, 411, 412, 414, 415, 419, 426, 429, 435, 437, 438, 439, 470 |
 | Releases and pre-release reviews | 056, 068, 243, 343 |
 | Translations (pipeline, policy, pins) | 038, 039, 055, 409, 462 (Git terminology, access-key clashes); string additions in 084, 101, 106, 123, 420, 421 |
@@ -9071,3 +9071,34 @@ a few early ones are out of sequence).
     control: an unlabelled object opens); SHOULD 1 (import misses a copy of another path or version),
     NOTE 1/3/4 (COUNTSTART proof, self-break hang without the list, salbreak unchecked) - severity 1-3,
     to the Inbox by the maintainer's rule.
+- 496-pinned-wingetcreate: `tools/winget/publish.ps1 -Submit` handed the publishing token (a classic
+  PAT able to write the account's public repositories and release assets) to whatever `wingetcreate`
+  it found - first on PATH, a reused `%TEMP%\wingetcreate.exe`, or the floating
+  `aka.ms/wingetcreate/latest` - unchecked, and `-SkipSignatureCheck -Submit` only warned - now only
+  the release pinned in `tools/winget/wingetcreate-pin.ps1` (1.28.1.0, versioned URL, SHA-256) runs:
+  put into a new `%TEMP%\tc-wingetcreate-<guid>` folder (a plain PATH file only as the source of a
+  copy), checked there (SHA-256, Authenticode Valid, subject exactly Microsoft Corporation, issuer
+  `Microsoft Code Signing PCA`), started once with `--help` without the token (a .NET host error
+  `0x800080xx` stops it with the runtime named), and only then is the token looked up; every
+  wingetcreate start gets an environment without the token variables and without `DOTNET_*` /
+  `CORECLR_*` / `COR_*` / `COMPlus_*`, with the real `ProgramFiles`; `winget validate` runs without the
+  token; `-Submit -SkipSignatureCheck` is refused. The workflow's first step tests the secret's
+  presence by an expression and the token step starts `powershell.exe` by its full path. README: the
+  pin, the bump procedure, the errors.
+  - **Traps:** the pinned release is framework-dependent (needs `Microsoft.NETCore.App` 9.0 x64; the
+    run's machine had 6/7/8) - the hash pins only the launcher, the runtime is chosen by `DOTNET_ROOT`
+    and friends (a planted `hostfxr.dll` got the token in review 2); the Store `wingetcreate` is an
+    app-alias reparse point that cannot be hashed; a helper variable named like a parameter is
+    overwritten by the dot-source (`$WingetCreatePinnedUrl`); Windows PowerShell 5.1 throws on a native
+    program's redirected stderr under `Stop`; this session spells the variable `PROGRAMFILES`.
+  - **Limits:** a machine that submits needs the .NET 9 runtime, whose support ended 2026-11-10
+    (runner images may drop it - then move the pin); the token step's own `pwsh` is still found on
+    PATH by the runner (Inbox `winget-workflow-token-step-runs-pwsh-found-on-path`); a fork-limited
+    token and a protected `release` environment are the person's part (release checklist); the issuer
+    check alone has no test file; the changed workflow has not run on GitHub yet.
+  - **Evidence:** from backlog item `winget-publishing-runs-an-unverified-wingetcreate-with-token`
+    (analysis:2026_12_13 SEC-06, TC-SEC-025, TC-SEC-060 part 3). Script probe `winget_publish_probe.ps1`
+    (R1-R9; `-Network` downloads the real pin, `-DotNet9Root` a private .NET 9 for the control): `main`
+    7 FAIL / 2 NOT DRIVEN (a fake wingetcreate on PATH and a fake `winget` received the token) -> 9 / 0;
+    refute-first reviews: 1 no MUST (S1 the step's pwsh -> Inbox, 3 NOTEs fixed), 2 MUST (the .NET 9
+    requirement; `DOTNET_ROOT` hijack) fixed, 3 no MUST (4 NOTEs fixed).
