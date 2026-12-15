@@ -37,7 +37,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 | 7zip plug-in (engine 26.03, RAR) | 087, 089, 093, 113 |
 | Plug-in interface 107/108/109/110/111, closing for an update (Restart Manager) | 080, 088, 118, 121, 245, 428, 432, 449 |
 | Git Client plug-in (window, Git engine, operations, Undo, LFS, progress window, New Tab page, sidebar, repository lock, tab order and drag) | 449, 451, 452, 455, 457, 458, 459, 460, 461, 462, 463, 466, 483 |
-| WebView2 viewers (Markdown, Code) | 081, 085, 262, 314, 408, 424, 430, 450 |
+| WebView2 viewers (Markdown, Code) | 081, 085, 262, 314, 408, 424, 430, 450, 497 |
 | Privacy and security | 083, 085, 086, 090, 123, 420, 421, 422, 467, 473, 495 |
 | FTP / SFTP | 051, 056, 085, 090, 094, 099, 116, 121, 258, 269, 277, 279, 288, 303, 323, 341, 345, 347, 348, 384, 385, 410, 476, 477, 487 |
 | PictView | 105, 111, 120, 267, 427, 440, 485 |
@@ -9102,3 +9102,33 @@ a few early ones are out of sequence).
     7 FAIL / 2 NOT DRIVEN (a fake wingetcreate on PATH and a fake `winget` received the token) -> 9 / 0;
     refute-first reviews: 1 no MUST (S1 the step's pwsh -> Inbox, 3 NOTEs fixed), 2 MUST (the .NET 9
     requirement; `DOTNET_ROOT` hijack) fixed, 3 no MUST (4 NOTEs fixed).
+- 497-webview-helper-exit: **any WebView2 engine helper process that ended (GPU, utility, network,
+  sandbox, crashpad) or a renderer that crashed closed the Code / Markdown Viewer with "the web
+  engine is not available" and dropped the warm keeper** (the host treated every `ProcessFailed` as
+  fatal) - now the shared host decides by the failure's kind (`src/common/salwebprocfail.h`, pure,
+  saltests): helper kinds 4-9 (utility, sandbox helper, GPU, PPAPI, "unknown process") are ignored
+  (the engine restarts them), a renderer that exited or hangs (kinds 1-3) reloads the viewer's page -
+  at most 2 reloads in a row of failures less than 60 s apart, the third reports as before - and only
+  a browser exit, an unreadable kind or one newer than the build is fatal; the keeper disarms only on
+  those or its own renderer. The reload goes to the view's
+  document (`Reload()` when the view shows it, else `Navigate(lastNavigateUrl)`, nothing when nothing
+  was asked for yet); new optional callback `OnPageReloading` lets Code Viewer reset its ready state
+  and status bar and Markdown Viewer its scroll-keep sequence. Architecture 11 §2.3 / §2.4 amended.
+  - **Traps:** a fixed 60 s window let a page that dies every 31 s reload for ever (review 1 - a row
+    of failures instead); `Reload()` of `about:blank` (a renderer dead before the first document) is
+    silently cancelled by the navigation gate - blank viewer, Code Viewer waiting for `ready` (review
+    2); the probe seam `TC_WEBHOST_PROBE_LOG` is a macro, compiled out of Release (strings too); a
+    probe instance writes into the product key even when killed - export / import / hash check;
+    `Copy-Item` keeps the old time stamp, a restored header is not recompiled; a screenshot cannot
+    tell a reloaded page on the hidden desktop (negative control did not fail - dropped).
+  - **Limits:** an unresponsive renderer is not drivable (the rule covers it; a same-site reload may
+    stay in the hung process, the box comes at the third report); a renderer dying during a Markdown
+    rebuild reloads the older shown address and the next rebuild opens at the top once (Inbox
+    `a-renderer-reload-during-a-markdown-rebuild-opens-the-page`); that the page paints after a GPU
+    process exit is a release-checklist line.
+  - **Evidence:** from backlog item `a-webview2-helper-process-exit-closes-the-web-viewers-and`.
+    Probe `wvfail_probe.ps1` (hidden desktop, own engine folder, kills GPU / utility / renderer /
+    browser processes of a real viewer): `main` 33 rows, 24 FAIL -> 39 rows, 0 FAIL; 081 regression
+    24 PASS; saltests 659,634 checks (negative controls 100 and 17 failed); refute-first reviews: 1
+    no MUST (SHOULD reload budget, NOTE Release strings fixed), 2 no MUST (3 NOTEs fixed), 3 no MUST
+    (NOTE 1 -> Inbox).

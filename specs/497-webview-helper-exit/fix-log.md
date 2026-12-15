@@ -192,3 +192,20 @@ updated on a failing row 17. Release `.spl` files hold no seam string. Both revi
 
 Checks after the review 2 fixes: `build.cmd` BUILD SUCCEEDED; saltests 659,634 checks, 0 failed;
 probe `after all` 39 rows, 0 FAIL (`probe/result_after.txt`).
+
+### Review 3 (independent, refute-first) - no MUST, no SHOULD, 4 NOTE
+
+Re-ran the measurement and the checks; both review 2 fixes confirmed. Only severity 1-3 findings,
+so by the rule for such a round nothing more is changed in this feature:
+
+- NOTE 1 (`webhost.cpp`, the reload) - when the renderer dies while a newer Markdown navigation is in
+  flight, `Reload()` reloads the older address that is shown; its completion is not the latest, so the
+  next rebuild opens at the top once (the content is current). **Inbox item**
+  `a-renderer-reload-during-a-markdown-rebuild-opens-the-page` (severity 2, source `review:497`).
+- NOTE 2 - the "nothing to reload" path still counts a reload of the budget: no visible effect (the
+  plugin's first navigation starts a renderer of its own). Recorded in the same Inbox item.
+- NOTE 3 - the Release build had not been rebuilt after the review 2 fixes. Done at closing:
+  `build.cmd release` exit 0 (up to date: the Release `codeview.spl` / `mdview.spl` are newer than
+  the review 2 sources) and both hold 0 copies of `TC_WEBHOST_PROBE_LOG`.
+- NOTE 4 - closing records still open at the time - done at closing; clang-format alignment of the
+  new code is not enforced by the build (recorded only).
