@@ -1,16 +1,16 @@
 ---
 title: Git Client UI is not smooth: the progress window flickers and the window flashes
 type: bug
-status: open
+status: in-progress
 severity: 3
 area: git-client
 source: manual
 who: agent
 created: 2026-12-15
 updated: 2026-12-15
-verified: -
+verified: 2026-12-15 bf4aca21
 effort: L
-feature: -
+feature: 503
 related: []
 depends-on: []
 reason: -
@@ -173,3 +173,5 @@ the user's point of view" as the goal).
 - 2026-12-15 — created (source manual)
 - 2026-12-15 — moved to Next position 1
 - 2026-12-15 — added to Decisions
+- 2026-12-15 — verified at bf4aca21: still present at bf4aca21: probe503 on the HEAD build - window/veil/strip shown 0.5-0.8 s for a 1 s pull, views jump, banner flashes ~0.45 s, percent/detail 7.5 changes/s, bar back-jump 99, a phase shown 94 ms
+- 2026-12-15 — run started, feature 503
