@@ -177,7 +177,7 @@ try {
     $udAll = [ordered]@{ 'ISO (TC332)/a/side.txt' = 'SIDE'; 'ISO (TC332)/top.txt' = 'TOP'; 'ISO (TC332)/zlast/z.txt' = 'Z'
         'UDF (TC332)/a/side.txt' = 'SIDE'; 'UDF (TC332)/top.txt' = 'TOP'; 'UDF (TC332)/zlast/z.txt' = 'Z' }
     $udFile = [ordered]@{ 'ISO (TC332)/a/side.txt' = 'SIDE'; 'ISO (TC332)/top.txt' = 'TOP'; 'ISO (TC332)/zlast/z.txt' = 'Z'
-        'UDF (TC332)/top.txt' = 'TOP' }
+        'UDF (TC332)/top.txt' = 'TOP'; 'UDF (TC332)/zlast/z.txt' = 'Z' } # z.txt since feature 400 (later folders walked)
     Unpack-Row 'U-OK' "$s\ud.iso" $udAll
     Unpack-Row 'U-FILE' "$s\ud_file.iso" $udFile -Damaged
 }
