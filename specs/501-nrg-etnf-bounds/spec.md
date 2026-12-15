@@ -17,7 +17,7 @@
 - Q: What bounds the tracks of many ETNF / ETN2 chunks together (each within the per-chunk bound)? → A: the image-wide track bound the CUEX reader uses since feature 350 (4,950 + 99 tracks); a chunk that would take the image's track table past it is skipped (autonomous run: item - "as the CUEX reader does since feature 350"; conservative - the same bound, so no real image that opens today is refused)
 - Q: Does the ETN2 reader get the image-wide bound too? → A: yes - measured at 3d0d02b9 (E-ETN2MANY: window not answering for 180 s, 508 MB), severity 4: a finding on the way, fixed here (autonomous run: rule - stop-rules rule 11)
 - Q: What happens to tracks already made when an entry read comes up short? → A: they stay, the reader stops (as `readETN2` / `readCUEX`); `ReadNRGRoot` continues at the chunk's declared end (autonomous run: conservative - as the siblings)
-- Q: Should a skipped ETNF / ETN2 chunk show a message or mark the listing incomplete? → A: no - it is skipped silently like an unknown chunk, as `readCUEX` / `readETN2` / `readCDTX` skip theirs (no new UI string, no new behaviour of an unpack) (autonomous run: conservative)
+- Q: Should a skipped ETNF / ETN2 chunk show a message or mark the listing incomplete? → A: no message; but a chunk the bounds skip (and a short read inside a chunk) marks the listing incomplete - in ETNF, ETN2 and CUEX - so a whole unpack fails and keeps the image (as `readSINF` since 369). First answered "silent, as the siblings"; changed after review 1's NOTE 1: the tracks the skipped chunk describes are not listed, and CLAUDE.md's "a safe-to-delete check fails closed" rule (098) decides (autonomous run: rule)
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -68,7 +68,8 @@ entries, or the most a disc holds: 99 tracks).
 - A chunk whose size is not a whole number of entries: only the whole entries are read; the rest is skipped.
 - An image whose size cannot be read: the chunk is skipped (as `readCUEX`).
 - A short read inside the chunk (file changed while reading): no track from the partial entry, the reader stops.
-- A skipped chunk shows no message and does not mark the listing incomplete (as the sibling readers).
+- A chunk skipped by the bounds (ETNF, ETN2, CUEX) or cut by a short read shows no message and marks the listing
+  incomplete: a whole unpack with "Delete archive after unpacking" keeps the image (review 1).
 
 ## Requirements *(mandatory)*
 
@@ -83,6 +84,8 @@ entries, or the most a disc holds: 99 tracks).
   reader uses (4,950 + 99 tracks) MUST be skipped, no track from it.
 - **FR-005**: Well-formed ETNF images MUST give the same tracks as before (start, end, mode, sector size,
   extent per entry unchanged).
+- **FR-007**: A chunk skipped by the per-chunk or image-wide bound, or a short read inside a chunk, in the ETNF,
+  ETN2 and CUEX readers MUST mark the listing incomplete (no message), so a whole unpack keeps the image.
 - **FR-006**: The bound decisions MUST be pure rules in `src/common/salnrgcdtext.h` with `saltests` checks.
 
 ### Key Entities
