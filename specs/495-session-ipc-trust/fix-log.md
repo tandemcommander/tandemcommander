@@ -1,4 +1,4 @@
-# Fix log - 495-session-ipc-trust
+﻿# Fix log - 495-session-ipc-trust
 
 Backlog item `session-ipc-objects-trust-any-writer-process-list-copy-hook`. Maintainer decisions: none.
 
@@ -104,3 +104,31 @@ drivable in the run (Medium IL, one account) - a person check on the release che
   the ACL with `GetLengthSid(PSID*)` - now the SID (severity 1).
 - salbreak's `Init` returned with the process-list mutex still taken on any failure after the wait
   - now released (severity 3).
+
+## Review
+
+Review 1 (refute-first agent, HEAD dd12ef55): **no MUST**. It re-ran build (BUILD SUCCEEDED),
+saltests (659,474 / 0), the encoding guard and `check_portable_regsites.py` (pass), the probe
+`-Naming new` on the hidden desktop (9 / 9 PASS; its registry hash step failed in its shell, the
+restore was checked by hand: SHA-256 equal to the backup). It drove the **Low integrity case** the
+run could not: with a Low impersonation token the list memory (read and write), the mutex and both
+events were refused with error 5, a Medium open succeeded; control - a Low token opens an unlabelled
+object. Negative controls of the rules from a header copy: trust ignoring the label 4 failed, SID
+text letting `)` through 2 failed. Decisions: none on the item.
+
+- SHOULD 1 (severity about 3): the settings import's check of another copy counts a copy of another
+  class only by the same full path - a copy from another folder or of 0.6.0 and older is missed.
+- NOTE 1: COUNTSTART would pass if the second copy refused the list and ran alone.
+- NOTE 2: HOLD and PASTE pass because the copy-hook objects are not made without a registered
+  extension (already recorded above).
+- NOTE 3: self-break paths hang (`while (1) Sleep`) without a report when the list is not available.
+- NOTE 4: `tools/salbreak` opens the scoped objects without the owner / label check.
+- NOTE 5: T017 open (closing) - done in step 8.
+
+Only findings of severity 1-3: by the maintainer's rule (a review round with only severity 1-3
+findings is not fixed further) they went to the Inbox - SHOULD 1 as
+`settings-import-misses-a-running-copy-from-another-folder`, NOTE 3 as
+`a-self-break-hangs-without-a-report-when-the-process-list-is`, NOTE 1 + NOTE 4 as
+`ipc-probe-countstart-does-not-prove-the-count-bound-salbreak`. Sketches of the first two fixes were
+written after the review and reverted (the tree is the reviewed dd12ef55 code); NOTE 2 is the
+release-checklist line.

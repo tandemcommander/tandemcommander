@@ -42,7 +42,7 @@
 
 - [X] T015 Encoding guard `python tools/check_encoding.py --strict`, `build.cmd`, saltests, negative control of the clamp rule
 - [X] T016 Probe `-Naming new` on the hidden desktop → `specs/495-session-ipc-trust/probe/result_after.txt`, all rows PASS
-- [ ] T017 Release-checklist line: the elevated-copy check (person); fix-log, review, FEATURE-HISTORY, CHANGELOG, closing report
+- [X] T017 Release-checklist line: the elevated-copy check (person); fix-log, review, FEATURE-HISTORY, CHANGELOG, closing report
 
 ## Dependencies
 

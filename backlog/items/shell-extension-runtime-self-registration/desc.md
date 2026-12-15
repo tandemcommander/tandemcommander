@@ -7,11 +7,11 @@ area: enterprise
 source: manual
 who: agent
 created: 2026-12-13
-updated: 2026-12-13
+updated: 2026-12-15
 verified: -
 effort: S
 feature: -
-related: [session-ipc-objects-trust-any-writer-process-list-copy-hook]
+related: []
 depends-on: []
 reason: -
 ---
@@ -47,3 +47,4 @@ The runtime registration is compiled out of normal builds (or removed); if the e
 - 2026-12-13 — extended from analysis:2026_12_13 (TC-SEC-012, TC-SEC-022, TC-SEC-037)
 - 2026-12-13 — relations from analysis:2026_12_13
 - 2026-12-13 — moved to Next
+- 2026-12-15 — related item session-ipc-objects-trust-any-writer-process-list-copy-hook done in feature 495
