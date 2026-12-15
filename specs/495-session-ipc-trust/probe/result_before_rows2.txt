@@ -1,0 +1,11 @@
+ipcsquat_probe before (naming old)
+Program : D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe
+Date    : 2026-12-15 11:55; registry key existed True; user SID S-1-5-21-2934764448-1324481543-3308592849-1001; level 0x2000
+
+COUNTSTART START  FAIL        write count 0xFFFFFFFF: written; copy B: main shown False after 0,2 s; exited False; FATAL: ...othing is sent anywhere. If you want to help improve Tandem Commander, please attach this file to an issue at github.com/tandemcommander/tandemcommander/issues.; copy A: alive True; answers True
+COUNTTASKS TASKS  FAIL        write count 600: written; Tasks dialog: ...u0159ilo\u017Ete pros\u00EDm tento soubor k hl\u00E1\u0161en\u00ED na github.com/tandemcommander/tandemcommander/issues.; copy A: alive True; answers False; FATAL: ...omoci vylep\u0161it Tandem Commander, p\u0159ilo\u017Ete pros\u00EDm tento soubor k hl\u00E1\u0161en\u00ED na github.com/tandemcommander/tandemcommander/issues.
+SQUATLOW   BREAK  FAIL        pre-created with a Low label: mutex created; mapping(65536) created; events created; BREAK through them: written, fired; copy: alive True; answers False; FATAL: ...omoci vylep\u0161it Tandem Commander, p\u0159ilo\u017Ete pros\u00EDm tento soubor k hl\u00E1\u0161en\u00ED na github.com/tandemcommander/tandemcommander/issues.
+BREAKCTL   BREAK  PASS        same user, same level, the program's own objects: written, fired; copy: alive True; answers False; FATAL: ...omoci vylep\u0161it Tandem Commander, p\u0159ilo\u017Ete pros\u00EDm tento soubor k hl\u00E1\u0161en\u00ED na github.com/tandemcommander/tandemcommander/issues.
+Registry: restored; identical=True; SHA-256 before 1CC8F22DE54C4E8FDE2C59B490C83BB1DD1AEF2355E9FDBB15DA7D53B6393866 / after 1CC8F22DE54C4E8FDE2C59B490C83BB1DD1AEF2355E9FDBB15DA7D53B6393866
+
+Rows: PASS 1, FAIL 3, NOT DRIVEN 0. Left running: 0; fixture removed: True; registry restored+identical: True
