@@ -1,0 +1,60 @@
+
+--- gpu-code: kill the 'gpu-process' process(es) under an open viewer ---
+  [before] engine: 16120:crashpad-handler, 19496:utility, 22408:renderer, 29308:utility, 34140:renderer, 37384:browser, 37428:gpu-process
+CHECK gpu-code/setup: PASS keeper armed before the kill: True; killing 1 process(es): 37428
+  [after] engine: 
+CHECK gpu-code/no-dialog: FAIL 'Code Viewer': Runtime WebView2 nen¡ k dispozici. Soubor se m¡sto toho otevýe jako prostì text.
+CHECK gpu-code/viewer-stays: FAIL viewer window alive: False
+CHECK gpu-code/keeper-stays: FAIL keeper armed after the kill: False
+
+--- gpu-md: kill the 'gpu-process' process(es) under an open viewer ---
+  [before] engine: 13912:renderer, 20284:gpu-process, 20688:renderer, 2244:browser, 34372:utility, 38140:utility, 9688:crashpad-handler
+CHECK gpu-md/setup: PASS keeper armed before the kill: True; killing 1 process(es): 20284
+  [after] engine: 
+CHECK gpu-md/no-dialog: FAIL 'Prohl¡§eŸ Markdownu': Runtime WebView2 nen¡ k dispozici. Soubor se m¡sto toho otevýe jako prostì text.
+CHECK gpu-md/viewer-stays: FAIL viewer window alive: False
+CHECK gpu-md/keeper-stays: FAIL keeper armed after the kill: False
+
+--- utility-code: kill the 'utility' process(es) under an open viewer ---
+  [before] engine: 11964:crashpad-handler, 12464:browser, 1280:renderer, 27868:gpu-process, 28388:utility, 30688:utility, 38100:renderer
+CHECK utility-code/setup: PASS keeper armed before the kill: True; killing 2 process(es): 28388,30688
+  [after] engine: 
+CHECK utility-code/no-dialog: FAIL 'Code Viewer': Runtime WebView2 nen¡ k dispozici. Soubor se m¡sto toho otevýe jako prostì text.
+CHECK utility-code/viewer-stays: FAIL viewer window alive: False
+CHECK utility-code/keeper-stays: FAIL keeper armed after the kill: False
+
+--- renderer-code: kill the renderer process(es) 1 time(s) under an open viewer ---
+  [before] engine: 15900:gpu-process, 16632:renderer, 18696:crashpad-handler, 20852:utility, 27956:browser, 30188:renderer, 35848:utility
+  kill 1: 2 renderer(s): 16632,30188
+  [after kill 1] engine: 
+CHECK renderer-code/no-dialog-1: FAIL 'Code Viewer': Runtime WebView2 nen¡ k dispozici. Soubor se m¡sto toho otevýe jako prostì text.
+CHECK renderer-code/viewer-stays-1: FAIL viewer window alive: False
+CHECK renderer-code/renderer-back-1: FAIL 0 renderer(s) after the kill (the page was loaded again)
+  keeper armed after kill 1: False (its own renderer died too: it may disarm)
+
+--- renderer-md: kill the renderer process(es) 1 time(s) under an open viewer ---
+  [before] engine: 10092:utility, 18360:renderer, 26876:gpu-process, 30952:crashpad-handler, 31052:renderer, 36044:utility, 8620:browser
+  kill 1: 2 renderer(s): 31052,18360
+  [after kill 1] engine: 
+CHECK renderer-md/no-dialog-1: FAIL 'Prohl¡§eŸ Markdownu': Runtime WebView2 nen¡ k dispozici. Soubor se m¡sto toho otevýe jako prostì text.
+CHECK renderer-md/viewer-stays-1: FAIL viewer window alive: False
+CHECK renderer-md/renderer-back-1: FAIL 0 renderer(s) after the kill (the page was loaded again)
+  keeper armed after kill 1: False (its own renderer died too: it may disarm)
+
+--- renderer-limit: kill the renderer process(es) 3 time(s) under an open viewer ---
+  [before] engine: 15672:browser, 15788:renderer, 21300:utility, 23432:crashpad-handler, 23444:renderer, 26344:utility, 31028:gpu-process
+  kill 1: 2 renderer(s): 23444,15788
+  [after kill 1] engine: 
+CHECK renderer-limit/no-dialog-1: FAIL 'Code Viewer': Runtime WebView2 nen¡ k dispozici. Soubor se m¡sto toho otevýe jako prostì text.
+CHECK renderer-limit/viewer-stays-1: FAIL viewer window alive: False
+CHECK renderer-limit/renderer-back-1: FAIL 0 renderer(s) after the kill (the page was loaded again)
+  keeper armed after kill 1: False (its own renderer died too: it may disarm)
+
+--- browser-code: kill the browser process under an open viewer (control) ---
+  [before] engine: 1040:utility, 28960:renderer, 33616:renderer, 34396:utility, 34888:crashpad-handler, 4804:gpu-process, 6360:browser
+CHECK browser-code/reported: PASS 'Code Viewer': Runtime WebView2 nen¡ k dispozici. Soubor se m¡sto toho otevýe jako prostì text.
+CHECK browser-code/viewer-closed: PASS viewer window alive after the box: False
+CHECK browser-code/keeper-disarmed: PASS keeper armed: False
+CHECK browser-code/next-view: PASS a new viewer opens after the engine died
+CHECK browser-code/rearmed: PASS the keeper is armed again
+CHECK registry: FAIL the key changed during the probe; restored, identical now: True
