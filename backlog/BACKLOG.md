@@ -13,13 +13,12 @@ procedure: `RELEASE.md`.
 
 Last triaged: 2026-12-14
 
-Go to: [In progress](#in-progress) (1) · [Next](#next) (224) · [Decisions for the maintainer](#decisions-for-the-maintainer) (34) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (13) · [Parked](#parked) (52) · [Rejected](#rejected) (16) · [Legend](#legend)
+Go to: [In progress](#in-progress) (0) · [Next](#next) (224) · [Decisions for the maintainer](#decisions-for-the-maintainer) (34) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (14) · [Parked](#parked) (52) · [Rejected](#rejected) (16) · [Legend](#legend)
 
 ## In progress
 
 | # | Item | Type | Sev | Area | Feature |
 |---|---|---|---|---|---|
-| 1 | [Undelete: a crafted NTFS stream name writes outside the cache or the restore target](items/undelete-a-crafted-ntfs-stream-name-writes-outside-the-cache/desc.md) | bug | 6 | other-plugins | 491 |
 
 ## Next
 
@@ -414,6 +413,7 @@ Go to: [In progress](#in-progress) (1) · [Next](#next) (224) · [Decisions for 
 | [Undelete exFAT walks a whole FAT chain for every file pointing into it](items/undelete-exfat-walks-a-whole-fat-chain-for-every-file/desc.md) | bug | 3 | other-plugins | review:489 | 2026-12-15 |
 | [Undelete hides a deleted folder at its real path behind rename copies](items/undelete-hides-a-deleted-folder-behind-rename-copies/desc.md) | bug | 3 | other-plugins | review:489 | 2026-12-15 |
 | [Undelete sizes the NTFS MFT and bitmap by the boot sector, not the image](items/undelete-sizes-the-ntfs-mft-and-bitmap-by-the-boot-sector/desc.md) | bug | 3 | other-plugins | review:489 | 2026-12-15 |
+| [Undelete: the file progress stops short of 100% when a stream is skipped](items/undelete-the-file-progress-stops-short-of-100-when-a-stream/desc.md) | bug | 1 | other-plugins | review:491 | 2026-12-15 |
 
 ## Parked
 

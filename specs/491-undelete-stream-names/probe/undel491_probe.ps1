@@ -2,8 +2,9 @@
 .SYNOPSIS
     Feature 491 probe: Undelete never writes a deleted file's NTFS stream outside the disk cache (F3)
     or outside the restore target (Copy) when the stream's name, read from the volume, holds '\',
-    '/' or ':' or only dots and spaces; such a stream is skipped with a Skip / Skip all / Cancel box,
-    the file's own data and its well-named streams are still copied.
+    '/' or ':'; such a stream is skipped with a Skip / Skip all / Cancel box, the file's own data and
+    its well-named streams are still copied. A name only of dots and spaces is a real stream name
+    (review 1 of 491): restored without a box.
 
 .DESCRIPTION
     Fixtures under %TEMP%\tc491_un (removed at the end): make_images491.py writes small NTFS images,
