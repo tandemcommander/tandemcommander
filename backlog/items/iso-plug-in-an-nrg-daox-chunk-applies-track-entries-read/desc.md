@@ -7,11 +7,11 @@ area: archives
 source: measure:369
 who: agent
 created: 2026-11-01
-updated: 2026-11-01
+updated: 2026-12-15
 verified: -
 effort: S
 feature: -
-related: [iso-plug-in-nrg-cuex-index-records-are-paired-into-wrong]
+related: []
 depends-on: []
 reason: -
 ---
@@ -52,3 +52,4 @@ none beyond them and marks the listing incomplete (a whole unpack fails, the ima
 
 - 2026-11-01 — created (source measure:369)
 - 2026-11-01 — moved to Next position 33
+- 2026-12-15 — related item iso-plug-in-nrg-cuex-index-records-are-paired-into-wrong done in feature 502

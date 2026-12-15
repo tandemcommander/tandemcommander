@@ -279,6 +279,7 @@ still shows a few "too long path name" boxes (Inbox `registry-editor-shows-up-to
 - [ ] A WebView2 helper-process exit on a real desktop: open a source file in the Code Viewer (F3) and a .md file in the Markdown Viewer, then in Task Manager (Details, the `msedgewebview2.exe` with the command line `--type=gpu-process` under `tandemcommander.exe`) end the GPU process. Expected: no box, both viewers stay open, their pages still draw and scroll (a short flash is allowed), and the next F3 opens at once (the engine stays warm) (feature 497)
 - [ ] ISO plug-in, HFS+ hard links with a Mac-made image: on a Mac, make an HFS+ disk image (`hdiutil create -fs HFS+ -size 20m -volname TC500 x.dmg`, mount it), create `a/f.txt` with some text, `ln a/f.txt b/g.txt`, then a hybrid ISO or the .dmg itself (`hdiutil makehybrid -hfs -iso -o x.iso <folder>` keeps hard links only from a mounted HFS+ volume - prefer opening the .dmg's HFS+ part or a CD/DVD image burnt from it). Open it in Tandem Commander and Unpack (Alt+F9) with "Delete archive after unpacking". Expected: `a/f.txt` and `b/g.txt` both hold the text and show its size in the panel, no `iNode<n>` file anywhere, the image deleted (feature 500)
 - [ ] ISO plug-in, a directory hard link in a Mac-made image (only Time Machine makes them; a Time Machine backup disk image, if one is at hand): Unpack the image with "Delete archive after unpacking". Expected: no empty file under a linked folder's name, the folder `.HFS+ Private Directory Data_` holds the linked folders as `dir_<n>`, the unpack reports failure and the image is kept (feature 500)
+- [ ] ISO plug-in, a real Nero image with index points: open an `.nrg` that Nero burned or saved disc-at-once from a disc whose tracks have index points (a classical-music CD with movement indexes, a test CD; ideally a multi-session disc whose first session has them) and Unpack (Alt+F9) it whole. Expected: the panel lists exactly the disc's tracks (no extra `Audio Track` entries), every data session's files are extracted with their content and no "Error reading directory structure" box shows (feature 502; the run had only crafted images in Nero's layout per libmirage)
 
 ## Log
 
@@ -360,6 +361,7 @@ still shows a few "too long path name" boxes (Inbox `registry-editor-shows-up-to
 - 2026-12-15 — edited Steps
 - 2026-12-15 — note on the deep-key check updated: the top-index overflow fixed by feature 494
 - 2026-12-15 — related item registry-editor-overflows-its-top-index-cache-below-deep-key done in feature 494
+- 2026-12-15 — added to Steps
 - 2026-12-15 — added to Steps
 - 2026-12-15 — added to Steps
 - 2026-12-15 — added to Steps

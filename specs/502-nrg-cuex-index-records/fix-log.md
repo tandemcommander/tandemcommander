@@ -73,6 +73,29 @@ image-wide bound unchanged; no BCD decoding needed.
 - FR-007: `git diff main...HEAD -- src` changes only `salnrgcdtext.h`, `nrg.cpp`, `saltests.cpp`; no string,
   no other chunk reader, no plug-in interface header. No UI string -> no `.slt` refresh.
 
+## Review
+
+Review 1 (refute-first, independent agent): **no MUST, no SHOULD**.
+- Its own negative control: `uniso.spl` built from 1f862e42 in a separate worktree, put into a copy of the
+  feature build, committed `nrg502_probe.ps1` -> PASS 7, FAIL 3 (same messages / sectors as
+  `result_before.txt`); the feature build 10 / 0; saltests 659,787 / 0; registry restored identical.
+- Extra regression it ran: feature 351's `iso351_probe.ps1` 10 / 0 (its `nrg_undesc` image takes the kept
+  old 16-byte reading with a non-zero sector). It checked that the CUEX chunks of 329 / 350 / 351 / 499's
+  generators all have index byte 0 (old reading).
+- NOTE 1 (a track number without an index 1 record dropped silently, DAOX then skips its entry) and NOTE 2
+  (a non-adjacent repeat 1, 2, 1 makes three tracks): damaged images only, not regressions (the pairing went
+  equally wrong) - severity 3; by the maintainer's rule for a review round of only severity 1-3 findings,
+  Inbox item `iso-plug-in-a-damaged-nrg-cuex-track-order-is-read-without-a` (review:502), not fixed here.
+- NOTE 3 (a chunk past the image-wide bound is now read, at most 79 KB, before it is skipped): accepted,
+  recorded above (N-MANY unchanged at 0.6 s).
+- NOTE 4 (the spec's User Story 2 named the probes of 329, 351, 499 too): spec corrected - 351 run by the
+  reviewer (10 / 0); 329 and 499 not run - their chunks are zero bytes and take the unchanged old reading
+  (covered by 350's ok / odd / zero kinds, 351's run and the saltests equivalence check); a later probe run
+  was not possible while the maintainer's own Tandem Commander was running (the probes refuse then).
+- NOTE 5 (`result_before.txt` written by the probe under its scratch name): rows identical; the reviewer's
+  negative control reproduces them with the committed probe.
+- NOTE 6 (no CHANGELOG / FEATURE-HISTORY entry yet): written at closing.
+
 ## Owed to a person
 
 - A real Nero (DAO) image of a disc with index points - ideally multi-session - opens with exactly its tracks
