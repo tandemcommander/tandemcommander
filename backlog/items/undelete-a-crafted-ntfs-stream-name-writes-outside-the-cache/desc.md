@@ -1,7 +1,7 @@
 ---
 title: Undelete: a crafted NTFS stream name writes outside the cache or the restore target
 type: bug
-status: open
+status: in-progress
 severity: 6
 area: other-plugins
 source: review:477
@@ -10,7 +10,7 @@ created: 2026-12-14
 updated: 2026-12-15
 verified: 2026-12-15 8ce80b3f
 effort: S
-feature: -
+feature: 491
 related: []
 depends-on: []
 reason: -
@@ -58,3 +58,4 @@ path only. Distinct from the related item, which is about bounds checks of the o
 - 2026-12-14 — moved to Next
 - 2026-12-15 — related item undelete-trusts-on-disk-ntfs-fat-and-exfat-structures done in feature 489
 - 2026-12-15 — verified at 8ce80b3f: reproduced at 8ce80b3f: probe undel491 on NTFS images, F3 wrote TEMP\tc491_esc_bs.txt, Copy wrote target\..\tc491_esc_bs.txt (also /), 13 FAIL rows
+- 2026-12-15 — run started, feature 491
