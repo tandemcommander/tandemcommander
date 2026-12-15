@@ -33,7 +33,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 | Long paths, buffers | 088, 095, 097, 098, 121, 251, 259, 270, 274, 276, 280, 286, 291, 293, 295, 298, 299, 301, 304, 305, 311, 315, 380, 386, 389, 392, 468, 469 |
 | Data-loss guards (same file, links, safe replace, pack over source) | 098, 099, 103, 105, 106, 107, 119, 249, 253, 263, 268, 272, 281, 292, 294, 296, 297, 343, 390, 391, 406, 433 |
 | Archives in the core, disk cache, external archivers | 084, 095, 096, 097, 108, 109, 112, 144, 252, 260, 273, 275, 306, 308, 309, 310, 316, 317, 318, 319, 321, 325, 326, 327, 328, 329, 330, 331, 332, 333, 334, 335, 336, 337, 338, 339, 340, 349, 350, 351, 352, 353, 354, 355, 356, 357, 358, 359, 360, 361, 362, 363, 364, 365, 366, 367, 368, 369, 370, 377, 378, 382, 383, 393, 394, 395, 396, 400, 401, 402, 403, 471, 475, 478, 479, 484, 488 |
-| ZIP plug-in | 086, 094, 106, 110, 113, 119, 271, 290, 320, 399, 480, 481 |
+| ZIP plug-in | 086, 094, 106, 110, 113, 119, 271, 290, 320, 399, 480, 481, 490 |
 | 7zip plug-in (engine 26.03, RAR) | 087, 089, 093, 113 |
 | Plug-in interface 107/108/109/110/111, closing for an update (Restart Manager) | 080, 088, 118, 121, 245, 428, 432, 449 |
 | Git Client plug-in (window, Git engine, operations, Undo, LFS, progress window, New Tab page, sidebar, repository lock, tab order and drag) | 449, 451, 452, 455, 457, 458, 459, 460, 461, 462, 463, 466, 483 |
@@ -8931,3 +8931,29 @@ a few early ones are out of sequence).
     reviews: 1 MUST (exFAT scan past the buffer), 2 MUST (LZNT1 unit end) + SHOULD, 3 SHOULD (quadratic
     reads, Mark lattice), 4 SHOULD (renamed directories hidden), 5 MUST (budget by the boot sector) +
     SHOULD, 6 SHOULD (any read count hides copies), 7 severity 1-3 only (two Inbox items; one more from review 1).
+- 490-zip-implode-input-end: **unpacking a crafted or truncated old ZIP crashed the program or wrote its
+  memory into the extracted file** - when an Implode (method 6, PKZIP 1.x) member's data ended before its
+  declared size, the ZIP plug-in (on by default) kept reading the heap behind its 16 KiB input buffer until
+  it had produced that size (Unpack / Copy: access violation; until then heap contents decoded into the
+  file). The refill routines (`Refill`, `VerifyRefill`, `InflateBufferRefill`) reported the end or an
+  error but left `NextByte` at the end of the buffer, and `NextByte()` reads on after a refill without
+  looking. Now every non-data refill path calls `InputAtEnd`: the input points at 4 read-only zero bytes;
+  Inflate / Unreduce / Unshrink stop at the first error as before, Explode's `NEEDBITS` stops when its
+  look-ahead uses the zeros up (a valid stream needs at most 1-2 bytes), and the member shows the existing
+  *Error in compressed data* box (partial file deleted).
+  - **On the way:** a *valid* Implode stream ending exactly on the 16 KiB boundary read one byte behind the
+    buffer for its look-ahead; Deflate cut there did too; a refused Implode tree description (`get_tree`
+    4 with no input error) dropped the member silently - now the data-error box (review 1, severity 4).
+  - **Traps:** the decoder legitimately looks ahead past the last byte (9-bit look-up, shorter last code) -
+    treating `IDS_EOF` as an error at once refuses valid members (a 1-byte zero block fails the boundary
+    member); the harness corpus was built from `explode.cpp` / `inflate.cpp` themselves, so editing them
+    changed the corpus - the sample texts are pinned to 7ec78f9c with `git show`.
+  - **Limits:** only streams of the run's own encoder (`mkimplode490.py`, confirmed by `7z t`) were tested -
+    a real PKZIP archive with imploded members is a release check; the read-error and AES MAC paths of
+    `Refill` are changed by inspection (no injection seam).
+  - **Evidence:** from backlog item `zip-a-crafted-implode-member-makes-the-decoder-read-past-its` (measure:480).
+    ASan harness `mutate490` (from 480's `mutate480`) before 51 explode + 1 valid + 3 cut findings -> 0
+    (300 and 2,000 per family), unreduce / inflate results identical before and after; negative control
+    (zero block without the Explode check: 96 cases decode 62 MB of zeros); probe `zip490_probe.ps1`
+    PASS 4 / FAIL 6 (3 crashes) -> 12 / 0 (BADTREE row added by review 1). Two refute-first reviews: no MUST,
+    no SHOULD (notes on the contract wording, the tree refusal fixed).
