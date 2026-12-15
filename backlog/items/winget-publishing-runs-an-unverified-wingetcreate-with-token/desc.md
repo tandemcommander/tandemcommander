@@ -7,8 +7,8 @@ area: build-release
 source: analysis:2026_12_13
 who: both
 created: 2026-12-13
-updated: 2026-12-13
-verified: -
+updated: 2026-12-15
+verified: 2026-12-15 96e86b5b
 effort: S
 feature: -
 related: [release-provenance-and-pinned-ci-actions, winget-records-stale-claims-from-072-audit, winget-readme-names-a-publish-ps1-check-that-does-not-exist]
@@ -54,3 +54,4 @@ the wingetcreate version - record the bump procedure in `tools/winget/README.md`
 
 - 2026-12-13 — created (source analysis:2026_12_13)
 - 2026-12-13 — moved to Next
+- 2026-12-15 — verified at 96e86b5b: probe at 96e86b5b: a fake wingetcreate first on PATH received WINGET_PAT, also with -SkipSignatureCheck -Submit (exit 0)
