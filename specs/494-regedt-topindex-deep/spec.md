@@ -7,6 +7,14 @@
 
 ## Clarifications
 
+### Session 2026-12-15
+
+- Q: Should the memory grow to hold every path the panel can show, or refuse paths over 259 characters? → A: Grow to the plug-in's full key-name size (545 characters with the terminator) and also check the length before copying; a path that still does not fit clears the memory (autonomous run: item - "holds any path the panel can show (MAX_FULL_KEYNAME, bounded copy), or refuses"; both parts, so deep keys keep their remembered scroll positions).
+- Q: Where do the memory's rules live so that they can be tested without the GUI? → A: In a header-only rule under `src/common/` (the plug-in cannot compile a `.cpp` from there), used by the Registry Editor and checked by `saltests` (autonomous run: rule - `CLAUDE.md` *Working method* "Put pure decisions in a header under `src/common/` with `saltests` checks" and *Plugins and shared engines* "header-only").
+- Q: Does the comparison of the remembered path change (it is a locale-aware, case-insensitive comparison)? → A: No - kept as it is; only the bounds change (autonomous run: conservative - existing behaviour for every case the item does not name).
+- Q: Are the three "too long path name" boxes on entering a key over 259 characters fixed here? → A: No - they come from the core's 260-byte path buffers of the plug-in interface; an Inbox item records them (autonomous run: rule - stop-rules rule 11, a fix that needs the plug-in interface is an item).
+- Q: Do the other plug-ins' copies of the memory (FTP, Undelete, DemoPlug) change? → A: No - each keeps paths no longer than its own path buffer (measured by reading: Undelete copies from its `MAX_PATH` path, FTP sizes it `FTP_MAX_PATH`; DemoPlug is off) (autonomous run: conservative).
+
 ### Maintainer decisions
 
 None (the item has no `## Decisions`).
