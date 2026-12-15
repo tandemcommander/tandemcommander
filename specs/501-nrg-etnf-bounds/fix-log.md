@@ -106,3 +106,19 @@ TC-SEC-043). No maintainer decisions on the item.
 - After the fixes: `.\build.cmd` BUILD SUCCEEDED; saltests 659,765 / 0; regressions
   `probe/regress_350.txt` 20 / 0, `probe/regress_369.txt` 10 / 0, `probe/regress_365.txt` 22 / 0;
   registry identical in every run.
+
+### Review 2 (refute-first agent) - no MUST, no SHOULD
+
+- Re-measured on the branch build: saltests 659,765 / 0; probe 24 / 0 (E-PAST / E-HUGE 76 MB, the bound
+  rows answering within 2.6 s); its own negative control (410bc91a's `uniso.spl` in a copy of the build):
+  D-ETNF / D-ETN2 / D-CUEX fail (image deleted), D-FIT passes - the D rows prove the mark and D-FIT that a
+  well-formed ETNF image is not marked. Callers: `ReadNRGRoot` ignores the readers' results and seeks to
+  each declared end; `Incomplete` is read only by `UnpackWholeArchive` (`ret = FALSE`, no window).
+  A short read inside a fitting chunk cannot happen (`CBufferedFile::Read` fills the whole count).
+- NOTE 1 (severity 2): no positive control unpacks a well-formed DAO (CUEX + DAOX) data image - the CUEX
+  marks are shown not to hit real images only by code reading → Inbox
+  `iso-plug-in-no-probe-unpacks-a-well-formed-dao-data-nrg` (review:501; the maintainer's rule: a round
+  with only severity 1-3 findings closes the run).
+- NOTE 2: the short-read marks cannot be driven by a probe (fail-safe) - accepted.
+- NOTE 3: a chunk that does not fit the image still gives no mark (older behaviour, the plain-image
+  fallback; item `iso-plug-in-a-failed-nrg-table-read-leaves-its-tracks-for`) - already recorded.

@@ -13,13 +13,12 @@ procedure: `RELEASE.md`.
 
 Last triaged: 2026-12-14
 
-Go to: [In progress](#in-progress) (1) · [Next](#next) (215) · [Decisions for the maintainer](#decisions-for-the-maintainer) (34) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (23) · [Parked](#parked) (52) · [Rejected](#rejected) (16) · [Legend](#legend)
+Go to: [In progress](#in-progress) (0) · [Next](#next) (215) · [Decisions for the maintainer](#decisions-for-the-maintainer) (34) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (24) · [Parked](#parked) (52) · [Rejected](#rejected) (16) · [Legend](#legend)
 
 ## In progress
 
 | # | Item | Type | Sev | Area | Feature |
 |---|---|---|---|---|---|
-| 1 | [ISO plug-in: an NRG ETNF chunk claiming a huge size allocates it whole](items/iso-plug-in-an-nrg-etnf-chunk-claiming-a-huge-size/desc.md) | bug | 4 | archives | 501 |
 
 ## Next
 
@@ -406,6 +405,7 @@ Go to: [In progress](#in-progress) (1) · [Next](#next) (215) · [Decisions for 
 | [Git Client: a 170 MB diff grows the peak working set by 262 MB again (455 P8 bound)](items/git-client-a-170-mb-diff-grows-the-peak-working-set-by-262/desc.md) | bug | 6 | git-client | measure:493 | 2026-12-15 |
 | [IPC probe COUNTSTART does not prove the count bound; salbreak opens objects unchecked](items/ipc-probe-countstart-does-not-prove-the-count-bound-salbreak/desc.md) | tech-debt | 2 | tooling | review:495 | 2026-12-15 |
 | [ISO plug-in: HFS+ files are read from the track their catalog record index names](items/iso-plug-in-hfs-files-are-read-from-the-track-their-catalog/desc.md) | bug | 6 | archives | review:500 | 2026-12-15 |
+| [ISO plug-in: no probe unpacks a well-formed DAO data NRG image with delete](items/iso-plug-in-no-probe-unpacks-a-well-formed-dao-data-nrg/desc.md) | tech-debt | 2 | archives | review:501 | 2026-12-15 |
 | [ISO plug-in: which code page reads a non-UTF-8 NRG CD-Text title](items/iso-plug-in-which-code-page-reads-a-non-utf-8-nrg-cd-text/desc.md) | decision | 3 | archives | review:499 | 2026-12-15 |
 | [Registry Editor shows up to five too-long boxes on each Enter below a 259-byte key](items/registry-editor-shows-up-to-five-too-long-boxes-on-each/desc.md) | bug | 4 | long-paths | measure:494 | 2026-12-15 |
 | [Settings import misses a running copy from another folder, level or older version](items/settings-import-misses-a-running-copy-from-another-folder/desc.md) | bug | 3 | data-safety | review:495 | 2026-12-15 |

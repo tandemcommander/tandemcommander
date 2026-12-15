@@ -7,11 +7,11 @@ area: archives
 source: review:402
 who: agent
 created: 2026-11-02
-updated: 2026-12-13
+updated: 2026-12-15
 verified: -
 effort: S
 feature: -
-related: [iso-plug-in-an-nrg-etnf-chunk-claiming-a-huge-size]
+related: []
 depends-on: []
 reason: -
 ---
@@ -59,3 +59,4 @@ dead code. Reusing `SalIsoDirTake` / `SAL_ISO_DIR_MAX_LENGTH` is suggested.
 - 2026-11-02 — created (source review:402)
 - 2026-11-02 — moved to Next position 89
 - 2026-12-13 — extended from analysis:2026_12_13 (TC-SEC-043)
+- 2026-12-15 — related item iso-plug-in-an-nrg-etnf-chunk-claiming-a-huge-size done in feature 501

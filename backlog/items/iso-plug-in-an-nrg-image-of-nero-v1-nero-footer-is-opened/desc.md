@@ -7,11 +7,11 @@ area: archives
 source: measure:365
 who: agent
 created: 2026-11-01
-updated: 2026-11-01
+updated: 2026-12-15
 verified: -
 effort: M
 feature: -
-related: [iso-plug-in-an-nrg-etnf-chunk-claiming-a-huge-size]
+related: []
 depends-on: []
 reason: -
 ---
@@ -56,3 +56,4 @@ when everything was listed.
 
 - 2026-11-01 — created (source measure:365)
 - 2026-11-01 — moved to Next position 34
+- 2026-12-15 — related item iso-plug-in-an-nrg-etnf-chunk-claiming-a-huge-size done in feature 501

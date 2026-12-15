@@ -32,7 +32,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 | Encoding: UTF-8 / WTF-8 contracts, names, dialogs, titles | 052, 058, 066, 068, 069, 075, 092, 093, 100, 101, 121, 248, 256, 261, 264, 283, 289, 300, 379, 381, 397, 398, 445, 446, 453, 464, 465 |
 | Long paths, buffers | 088, 095, 097, 098, 121, 251, 259, 270, 274, 276, 280, 286, 291, 293, 295, 298, 299, 301, 304, 305, 311, 315, 380, 386, 389, 392, 468, 469, 498 |
 | Data-loss guards (same file, links, safe replace, pack over source) | 098, 099, 103, 105, 106, 107, 119, 249, 253, 263, 268, 272, 281, 292, 294, 296, 297, 343, 390, 391, 406, 433 |
-| Archives in the core, disk cache, external archivers | 084, 095, 096, 097, 108, 109, 112, 144, 252, 260, 273, 275, 306, 308, 309, 310, 316, 317, 318, 319, 321, 325, 326, 327, 328, 329, 330, 331, 332, 333, 334, 335, 336, 337, 338, 339, 340, 349, 350, 351, 352, 353, 354, 355, 356, 357, 358, 359, 360, 361, 362, 363, 364, 365, 366, 367, 368, 369, 370, 377, 378, 382, 383, 393, 394, 395, 396, 400, 401, 402, 403, 471, 475, 478, 479, 484, 488, 492, 499, 500 |
+| Archives in the core, disk cache, external archivers | 084, 095, 096, 097, 108, 109, 112, 144, 252, 260, 273, 275, 306, 308, 309, 310, 316, 317, 318, 319, 321, 325, 326, 327, 328, 329, 330, 331, 332, 333, 334, 335, 336, 337, 338, 339, 340, 349, 350, 351, 352, 353, 354, 355, 356, 357, 358, 359, 360, 361, 362, 363, 364, 365, 366, 367, 368, 369, 370, 377, 378, 382, 383, 393, 394, 395, 396, 400, 401, 402, 403, 471, 475, 478, 479, 484, 488, 492, 499, 500, 501 |
 | ZIP plug-in | 086, 094, 106, 110, 113, 119, 271, 290, 320, 399, 480, 481, 490 |
 | 7zip plug-in (engine 26.03, RAR) | 087, 089, 093, 113 |
 | Plug-in interface 107/108/109/110/111, closing for an update (Restart Manager) | 080, 088, 118, 121, 245, 428, 432, 449 |
@@ -9198,3 +9198,22 @@ a few early ones are out of sequence).
   332 16 / 0, 339 20 / 0, 349 10 / 0; saltests 659,746 / 0 (`TestHfsLinks500`; 9 mutants fail 1-6 each);
   refute-first reviews: 1 (MUST fixed: the directory-link shape), 2 (no MUST; SHOULD spec wording fixed,
   clang-format fixed, NOTE track selection -> Inbox).
+- 501-nrg-etnf-bounds: opening a Nero disc image (`.nrg`) whose track-at-once table (ETNF chunk) claimed a huge
+  size made the ISO plug-in allocate and zero that size before reading (1 GiB claimed in a 47 KB image: 1.1 GB;
+  0xFFFFFFF0: 4.2 GB), and an ETNF chunk lying within the image - or 96 MiB of back-to-back chunks of 99 entries,
+  ETNF or ETN2 - built a track per entry and froze the window for minutes. Now `readETNF` reads as `readETN2`:
+  only a chunk within the image (`SalNrgChunkFits`), of at most a disc's 99 entries (`SalNrgEtnChunkPlausible`)
+  and keeping the image's track table within the CUEX reader's 4,950 + 99 (`SalNrgEtnTotalPlausible`, also
+  in `readETN2` - a finding on the way), entry by entry with the read length checked, decoded as before
+  (`src/common/salnrgcdtext.h`). Review 1's NOTE: a chunk the bounds skip, or a short read inside one, now marks
+  the listing incomplete in the ETNF, ETN2 and CUEX readers, so Unpack with "Delete archive after unpacking"
+  keeps the image (it was deleted with tracks never extracted; as `readSINF`, 369). Traps: PowerShell's
+  `if (Want (...) -or $k -eq 'ok')` passes `-or ...` to the function as arguments (review 1 SHOULD: partial
+  probe runs failed every bound row); the audio-track probe images cannot show the mark (audio is not
+  extracted), so the D rows use 334's genisoimage seeds. Limits: a chunk that does not fit the image still
+  ends the chunk list (plain-image fallback, Inbox `iso-plug-in-a-failed-nrg-table-read-leaves-its-tracks-for`);
+  no positive control for a DAO data image (Inbox `iso-plug-in-no-probe-unpacks-a-well-formed-dao-data-nrg`).
+  From backlog item `iso-plug-in-an-nrg-etnf-chunk-claiming-a-huge-size` (analysis TC-SEC-043). Probe
+  `nrg501_probe` (images by `img501.py`) on `main` 8 / 8 -> 16 / 0, with review 1's D rows 5 / 3 (410bc91a)
+  -> 24 / 0; regressions 350 20 / 0, 365 22 / 0, 369 10 / 0; saltests 659,765 / 0 (+20); refute-first
+  reviews: 1 (no MUST; SHOULD probe fixed, NOTE 1 incomplete mark taken), 2 (no MUST / SHOULD; NOTE -> Inbox).

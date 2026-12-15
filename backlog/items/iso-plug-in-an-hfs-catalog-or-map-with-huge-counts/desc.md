@@ -7,11 +7,11 @@ area: other-plugins
 source: analysis:2026_12_13
 who: agent
 created: 2026-12-13
-updated: 2026-12-13
+updated: 2026-12-15
 verified: -
 effort: S
 feature: -
-related: [iso-plug-in-an-xbox-folder-entry-claiming-a-huge-size, iso-plug-in-an-nrg-etnf-chunk-claiming-a-huge-size]
+related: [iso-plug-in-an-xbox-folder-entry-claiming-a-huge-size]
 depends-on: []
 reason: -
 ---
@@ -52,3 +52,4 @@ Severity 3: denial of service only. It could be done together with the Xbox and 
 
 - 2026-12-13 — created (source analysis:2026_12_13)
 - 2026-12-13 — moved to Next
+- 2026-12-15 — related item iso-plug-in-an-nrg-etnf-chunk-claiming-a-huge-size done in feature 501
