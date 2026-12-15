@@ -14,6 +14,9 @@
   reading the size-information pack's character code and converting MS-JIS through code page 932 -
   rejected: MS-JIS text uses two-byte terminators the reader's split does not handle, and no sample
   image exists; recorded as a limit.
+- Review 1: the bytes 0x80-0x9F are only C1 control characters in ISO 8859-1; Windows burning programs
+  write windows-1252 text (`Don<92>t`). They are read as windows-1252 (the WHATWG reading of
+  "ISO 8859-1"), checked against `MultiByteToWideChar(1252)` in saltests.
 
 ## R2. Where is the name made safe?
 

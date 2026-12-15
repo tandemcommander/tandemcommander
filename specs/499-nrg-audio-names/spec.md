@@ -61,8 +61,10 @@ the copy questions name `01 Café` and `02 naïve_`.
 - A title whose cleaned name would be a reserved device name: impossible - the name always starts
   with the two-digit track number and a space; the one-name rule still applies to the whole name.
 - Control characters (bytes below 0x20) in a title: replaced by `_` by the one-name rule.
-- A title with bytes 0x80-0x9F (C1 controls in ISO 8859-1): converted to the characters U+0080-U+009F,
-  which a Windows file name may hold; not replaced.
+- A title with bytes 0x80-0x9F (only invisible C1 controls in ISO 8859-1): read as windows-1252
+  (`Don<92>t` -> `Don’t`), as Windows burning programs write them and as web browsers read text
+  labelled ISO 8859-1; the five bytes windows-1252 leaves undefined keep U+0081 / U+008D / U+008F /
+  U+0090 / U+009D (review 1).
 - Out of memory while building the name: the listing is marked incomplete and "insufficient memory"
   is reported, as today.
 
@@ -72,7 +74,7 @@ the copy questions name `01 Café` and `02 naïve_`.
 
 - **FR-001**: The listed name of an NRG audio track with a CD-Text title MUST be valid UTF-8: a title
   that is valid UTF-8 is kept byte for byte; any other title is converted from ISO 8859-1 (every byte
-  to the character of the same value). "Valid" is strict UTF-8 as the other readers test it: an
+  to the character of the same value), with the bytes 0x80-0x9F read as windows-1252 (review 1). "Valid" is strict UTF-8 as the other readers test it: an
   overlong form, an encoded surrogate (U+D800-U+DFFF), a value above U+10FFFF or a cut sequence makes
   the whole title "not UTF-8".
 - **FR-002**: The listed name MUST then be made safe by feature 087's one-name rule
@@ -101,7 +103,8 @@ the copy questions name `01 Café` and `02 naïve_`.
 ### Measurable Outcomes
 
 - **SC-001**: The probe `nrg499_probe` goes from 8 PASS / 2 FAIL (measured at 9bf6ad47) to 10 PASS /
-  0 FAIL: every listed audio track name of its five images is the expected safe UTF-8 name.
+  0 FAIL: every listed audio track name of its five images is the expected safe UTF-8 name (12 / 0
+  with review 1's windows-1252 image).
 - **SC-002**: `saltests` checks of the new rule pass, and a mutant that skips the conversion or the
   cleaning makes at least one check fail.
 - **SC-003**: The images whose names were already safe (plain, utf8, empty) list the same names as
@@ -128,6 +131,13 @@ the copy questions name `01 Café` and `02 naïve_`.
   valid UTF-8? → A: No - strict UTF-8, as `EnsureU8Name` tests it (`MB_ERR_INVALID_CHARS`); such a
   title is converted from ISO 8859-1 as a whole, so the listed name is always valid UTF-8 (autonomous
   run: conservative).
+- Q: (review 1) What do the bytes 0x80-0x9F of a non-UTF-8 title become - ISO 8859-1's invisible C1
+  control characters, or windows-1252's characters (`’`, `“`, `€`, ...)? → A: windows-1252 for those 32
+  bytes (undefined ones keep their C1 code point, as Windows' code page 1252 maps them); 0xA0-0xFF stay
+  ISO 8859-1 (identical in both). Windows burning programs write their code page's text into CD-Text;
+  before 499 the core showed such bytes through the system code page (`’` on 1250 / 1252), the strict
+  ISO 8859-1 reading made them invisible (autonomous run: review 1's recommendation, severity 3 finding
+  fixed in the feature by stop-rules rule 11).
 
 ### Maintainer decisions
 
