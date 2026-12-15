@@ -115,6 +115,7 @@ protected:
     HANDLE EventProcessed;     // pokud jeden z procesu provede cinnost v Todo, nastavi tento
                                // event na signaled na znameni ridicimu procesu, ze je hotovo
     HANDLE TerminateEvent;     // event pro ukonceni break-threadu
+    HANDLE RearmEvent;         // feature 495: process-local; wakes the control thread to rebuild its wait set
     HANDLE ControlThread;      // control-thread (ceka na eventy, ktere obratem odbavi)
     BOOL OK;                   // probehla konstrukce o.k.?
 
@@ -122,7 +123,17 @@ public:
     CTaskList();
     ~CTaskList();
 
+    // feature 495: TRUE = the shared process list of this user's copies at this integrity level is in use;
+    // FALSE = this copy runs without it (the control thread still runs for the copy-hook paste event)
     BOOL Init();
+
+    // feature 495: called by InitSalShLib once SalShExtDoPasteEvent exists (the shell extension is
+    // registered): the control thread starts listening to it
+    void ListenForShellExtPaste();
+
+    // feature 495: FALSE when the process list could not be opened (an untrusted object of the same
+    // name, a failed wait) - then nobody can tell from the list whether another copy runs
+    BOOL IsListAvailable() { return OK; }
 
     // naplni polozky task-listu, items - pole alespon MAX_TL_ITEMS struktur CTLItem, vraci pocet polozek
     // 'items' muze byt NULL, pokud nas zajima pouze 'itemsStateUID'
@@ -143,6 +154,11 @@ public:
     BOOL SetProcessState(DWORD processState, HWND hMainWindow, BOOL* timeouted = NULL);
 
 protected:
+    // feature 495: creates or joins the process list (scoped names, user + SYSTEM descriptor with a
+    // label, found objects checked, the view checked); FALSE = closed again, not used
+    BOOL OpenProcessList();
+    void CloseProcessList();
+
     // projde seznam procesu a vytridi neexistujici polozky
     // nutne volat po uspesnem vstupu kriticke sekce 'FMOMutex'!
     // nastavi 'changed' na TRUE, pokud byla nejaka polozka zahozena, jinak na FALSE

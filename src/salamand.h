@@ -1236,13 +1236,19 @@ HANDLE SalUserOpenMutex(const char* base, DWORD access, BOOL* inNamespace);
 // on success returns TRUE, otherwise FALSE and zeros the entire 'sidMD5' array
 BOOL GetSidMD5(BYTE* sidMD5);
 
-// prepares SECURITY_ATTRIBUTES so that objects created with them (mutexes, mapped memory) are protected
-// this means that the Everyone group is denied WRITE_DAC | WRITE_OWNER access; otherwise everything is allowed
-// provides stronger security than a "NULL DACL", where the object is fully open to everyone
-// can be called on any OS; returns a pointer on Windows 2000 and newer, otherwise returns NULL
-// if it returns 'psidEveryone' or 'paclNewDacl' non-NULL, they must be destroyed
-SECURITY_ATTRIBUTES* CreateAccessableSecurityAttributes(SECURITY_ATTRIBUTES* sa, SECURITY_DESCRIPTOR* sd,
-                                                        DWORD allowedAccessMask, PSID* psidEveryone, PACL* paclNewDacl);
+// feature 495: session objects shared only by this user's copies at this integrity level (the process
+// list, the copy-hook memory; src/common/salipcobj.h, specs/495-session-ipc-trust/contracts/session-ipc.md).
+// SalIpcObjectName: '<base>_<user SID>_<integrity RID hex>' (base ASCII, already portable-scoped); FALSE (and
+// an empty buffer) when the identity is unknown or the name does not fit - then no such object is used.
+// SalIpcCreateAttributes: user + SYSTEM, a mandatory label at this level (no write / read / execute up);
+// LocalFree(*sd) after use; FALSE when the identity is unknown.
+// SalIpcFoundObjectTrusted: an object that existed before this copy created it may be used - its owner is
+// the user or the token's default owner and its label is not below this copy's level ('h' needs READ_CONTROL).
+// SalIpcViewTrusted: the mapped view at 'view' is committed and holds 'structSize' bytes.
+BOOL SalIpcObjectName(const char* base, WCHAR* buf, int size);
+BOOL SalIpcCreateAttributes(SECURITY_ATTRIBUTES* sa, PSECURITY_DESCRIPTOR* sd);
+BOOL SalIpcFoundObjectTrusted(HANDLE h);
+BOOL SalIpcViewTrusted(const void* view, SIZE_T structSize);
 
 // On success returns TRUE and fills the DWORD referenced by 'integrityLevel'
 // otherwise (on failure or on OS older than Vista) returns FALSE

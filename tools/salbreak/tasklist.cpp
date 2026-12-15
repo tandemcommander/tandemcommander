@@ -2,9 +2,11 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <windows.h>
+#include <sddl.h>
 
 #include "salbreak.h"
 #include "tasklist.h"
+#include "../../src/common/salipcobj.h" // feature 495
 
 #define NOHANDLES(function) function // obrana proti zanaseni maker HANDLES do zdrojaku pomoci CheckHnd
 
@@ -69,12 +71,40 @@ CTaskList::CTaskList()
     EventProcessed = NULL;
 }
 
+// feature 495: the process list's objects carry the class of the copies that share it - the user's
+// SID and the integrity level (salipcobj.h); this tool reaches the copies of its own class
+static BOOL ScopedName(const char* base, WCHAR* buf)
+{
+    BOOL ok = FALSE;
+    HANDLE token;
+    if (!OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &token))
+        return FALSE;
+    DWORD user[64];
+    DWORD label[64];
+    DWORD len;
+    if (GetTokenInformation(token, TokenUser, user, sizeof(user), &len) &&
+        GetTokenInformation(token, TokenIntegrityLevel, label, sizeof(label), &len))
+    {
+        PSID il = ((TOKEN_MANDATORY_LABEL*)label)->Label.Sid;
+        UCHAR n = *GetSidSubAuthorityCount(il);
+        char* sid = NULL;
+        if (n > 0 && ConvertSidToStringSidA(((TOKEN_USER*)user)->User.Sid, &sid))
+        {
+            ok = SalIpcScopedNameW(buf, SAL_IPC_NAME_MAX, base, sid, *GetSidSubAuthority(il, n - 1));
+            LocalFree(sid);
+        }
+    }
+    CloseHandle(token);
+    return ok;
+}
+
 BOOL CTaskList::Init()
 {
     OK = FALSE;
 
+    WCHAR name[SAL_IPC_NAME_MAX];
     //---  pokusime se pripojit na FMO-mutex - zaroven test jestli uz nejaky Salamander bezi
-    FMOMutex = NOHANDLES(OpenMutex(SYNCHRONIZE, FALSE, AS_PROCESSLIST_MUTEX_NAME));
+    FMOMutex = ScopedName(AS_PROCESSLIST_MUTEX_NAME, name) ? NOHANDLES(OpenMutexW(SYNCHRONIZE, FALSE, name)) : NULL;
     if (FMOMutex == NULL) // zadny Salamander 3.0 nebo novejsi v lokalni sessione = koncime
     {
         return FALSE;
@@ -83,29 +113,38 @@ BOOL CTaskList::Init()
     {
         //---  zabereme FMO
         DWORD waitRet = WaitForSingleObject(FMOMutex, TASKLIST_TODO_TIMEOUT);
-        if (waitRet == WAIT_TIMEOUT)
+        if (waitRet != WAIT_OBJECT_0 && waitRet != WAIT_ABANDONED)
             return FALSE; // fail
 
         //---  pripojime se na ostatni systemove objekty pro komunikaci
-        FMO = NOHANDLES(OpenFileMapping(FILE_MAP_WRITE, FALSE, AS_PROCESSLIST_NAME));
-        if (FMO == NULL)
-            return FALSE;                                                                    // fail
-        ProcessList = (CProcessList*)NOHANDLES(MapViewOfFile(FMO, FILE_MAP_WRITE, 0, 0, 0)); // FIXME_X64 nepredavame x86/x64 nekompatibilni data?
-        if (ProcessList == NULL)
-            return FALSE; // fail
-        // aby na event bylo mozne volat SetEvent(), musi mit nahozeny EVENT_MODIFY_STATE, pro Wait* potrebuje SYNCHRONIZE
-        Event = NOHANDLES(OpenEvent(SYNCHRONIZE | EVENT_MODIFY_STATE, FALSE, AS_PROCESSLIST_EVENT_NAME));
-        if (Event == NULL)
-            return FALSE; // fail
-        EventProcessed = NOHANDLES(OpenEvent(SYNCHRONIZE | EVENT_MODIFY_STATE, FALSE, AS_PROCESSLIST_EVENT_PROCESSED_NAME));
-        if (EventProcessed == NULL)
-            return FALSE; // fail
+        BOOL ok = FALSE;
+        FMO = ScopedName(AS_PROCESSLIST_NAME, name) ? NOHANDLES(OpenFileMappingW(FILE_MAP_WRITE, FALSE, name)) : NULL;
+        if (FMO != NULL)
+            ProcessList = (CProcessList*)NOHANDLES(MapViewOfFile(FMO, FILE_MAP_WRITE, 0, 0, 0)); // FIXME_X64 nepredavame x86/x64 nekompatibilni data?
+        MEMORY_BASIC_INFORMATION mbi;
+        if (ProcessList != NULL && (VirtualQuery(ProcessList, &mbi, sizeof(mbi)) != sizeof(mbi) ||
+                                    !SalIpcViewHolds(mbi.RegionSize, sizeof(CProcessList))))
+        {
+            NOHANDLES(UnmapViewOfFile(ProcessList)); // feature 495: smaller than the list
+            ProcessList = NULL;
+        }
+        if (ProcessList != NULL)
+        {
+            // aby na event bylo mozne volat SetEvent(), musi mit nahozeny EVENT_MODIFY_STATE, pro Wait* potrebuje SYNCHRONIZE
+            if (ScopedName(AS_PROCESSLIST_EVENT_NAME, name))
+                Event = NOHANDLES(OpenEventW(SYNCHRONIZE | EVENT_MODIFY_STATE, FALSE, name));
+            if (Event != NULL && ScopedName(AS_PROCESSLIST_EVENT_PROCESSED_NAME, name))
+                EventProcessed = NOHANDLES(OpenEventW(SYNCHRONIZE | EVENT_MODIFY_STATE, FALSE, name));
+            ok = EventProcessed != NULL;
+        }
 
         //---  pridame zaznam do sdilene pameti
         // my nejsme Salamander, nic nepridavame
 
-        //---  uvolnime FMO
+        //---  uvolnime FMO (feature 495: also on a failure - it was left taken before)
         ReleaseMutex(FMOMutex);
+        if (!ok)
+            return FALSE; // fail
     }
 
     OK = TRUE;
@@ -134,7 +173,8 @@ int CTaskList::GetItems(CProcessListItem* items, DWORD* itemsStateUID, BOOL* tim
     {
         BOOL changed = FALSE;
         //---  zabereme FMO
-        if (WaitForSingleObject(FMOMutex, TASKLIST_TODO_TIMEOUT) == WAIT_TIMEOUT)
+        DWORD waitRet = WaitForSingleObject(FMOMutex, TASKLIST_TODO_TIMEOUT);
+        if (waitRet != WAIT_OBJECT_0 && waitRet != WAIT_ABANDONED)
         {
             if (timeouted != NULL)
                 *timeouted = TRUE;
@@ -146,15 +186,17 @@ int CTaskList::GetItems(CProcessListItem* items, DWORD* itemsStateUID, BOOL* tim
         //---  vyhodime killnute procesy
         RemoveKilledItems(&changed);
 
+        // feature 495: the count read once and bounded - 'items' holds MAX_TL_ITEMS entries
+        int count = (int)SalIpcClampCount(ProcessList->ItemsCount, MAX_TL_ITEMS);
+
         //---  navratove hodnoty
         if (items != NULL)
-            memcpy(items, ptr, ProcessList->ItemsCount * sizeof(CProcessListItem));
+            memcpy(items, ptr, count * sizeof(CProcessListItem));
         if (changed)
             ProcessList->ItemsStateUID++;
         if (itemsStateUID != NULL)
             *itemsStateUID = ProcessList->ItemsStateUID;
 
-        int count = ProcessList->ItemsCount;
         //---  uvolnime FMO
         ReleaseMutex(FMOMutex);
         return count;
@@ -188,7 +230,8 @@ BOOL CTaskList::FireEvent(DWORD todo, DWORD pid, BOOL* timeouted)
 
         if (todo == TASKLIST_TODO_BREAK)
         {
-            for (DWORD i = 0; i < ProcessList->ItemsCount; i++)
+            DWORD count = SalIpcClampCount(ProcessList->ItemsCount, MAX_TL_ITEMS); // feature 495
+            for (DWORD i = 0; i < count; i++)
             {
                 if (ProcessList->Items[i].PID == pid)
                 {
@@ -230,7 +273,7 @@ BOOL CTaskList::RemoveKilledItems(BOOL* changed)
     if (changed != NULL)
         *changed = FALSE;
     CProcessListItem* ptr = ProcessList->Items;
-    int c = ProcessList->ItemsCount;
+    int c = (int)SalIpcClampCount(ProcessList->ItemsCount, MAX_TL_ITEMS); // feature 495
 
     int i;
     for (i = 0; i < c; i++)

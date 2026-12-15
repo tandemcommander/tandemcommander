@@ -11,6 +11,7 @@ extern "C"
 #include "shexreg.h"
 }
 #include "salshlib.h"
+#include "salipcobj.h" // feature 495
 
 #pragma warning(disable : 4074)
 #pragma init_seg(compiler) // inicializaci provedeme co nejdrive
@@ -65,11 +66,6 @@ DWORD WINAPI FControlThread(void* param)
 
     SetThreadNameInVC("ControlThread");
 
-    HANDLE arr[3];
-    arr[0] = tasklist->TerminateEvent;
-    arr[1] = tasklist->Event;
-    arr[2] = SalShExtDoPasteEvent;
-
     DWORD lastTodoUID = 0;
 
     DWORD ourPID = GetCurrentProcessId();
@@ -77,16 +73,48 @@ DWORD WINAPI FControlThread(void* param)
     BOOL loop = TRUE;
     while (loop)
     {
-        DWORD waitRet = WaitForMultipleObjects(arr[2] == NULL ? 2 : 3, arr, FALSE, INFINITE);
-        switch (waitRet)
+        // feature 495: the wait set is built on every round - the process list's event only when the
+        // list is in use, the copy-hook paste event only once InitSalShLib created it (the shell
+        // extension is registered); RearmEvent wakes the thread to take a new paste event in
+        enum
         {
-        case WAIT_OBJECT_0 + 0: // tasklist->TerminateEvent
+            ctTerminate,
+            ctRearm,
+            ctList,
+            ctPaste
+        };
+        HANDLE arr[4];
+        int kinds[4];
+        int n = 0;
+        arr[n] = tasklist->TerminateEvent;
+        kinds[n++] = ctTerminate;
+        arr[n] = tasklist->RearmEvent;
+        kinds[n++] = ctRearm;
+        if (tasklist->OK && tasklist->Event != NULL)
+        {
+            arr[n] = tasklist->Event;
+            kinds[n++] = ctList;
+        }
+        HANDLE pasteEvent = SalShExtDoPasteEvent;
+        if (pasteEvent != NULL)
+        {
+            arr[n] = pasteEvent;
+            kinds[n++] = ctPaste;
+        }
+        DWORD waitRet = WaitForMultipleObjects(n, arr, FALSE, INFINITE);
+        int kind = waitRet < WAIT_OBJECT_0 + (DWORD)n ? kinds[waitRet - WAIT_OBJECT_0] : -1;
+        switch (kind)
+        {
+        case ctTerminate:
         {
             loop = FALSE;
             break;
         }
 
-        case WAIT_OBJECT_0 + 1: // tasklist->Event
+        case ctRearm: // a new wait set (SalShExtDoPasteEvent appeared)
+            break;
+
+        case ctList: // tasklist->Event
         {
             // zabereme ProcessList
             waitRet = WaitForSingleObject(tasklist->FMOMutex, TASKLIST_TODO_TIMEOUT);
@@ -137,6 +165,11 @@ DWORD WINAPI FControlThread(void* param)
             memcpy(&processList, tasklist->ProcessList, sizeof(CProcessList));
             // a uvolnime sdilenou pamet
             ReleaseMutex(tasklist->FMOMutex);
+            // feature 495: the command is carried out from this copy; its texts end inside their fields
+            SalIpcForceNul(processList.CommandLineParams.LeftPath, sizeof(processList.CommandLineParams.LeftPath));
+            SalIpcForceNul(processList.CommandLineParams.RightPath, sizeof(processList.CommandLineParams.RightPath));
+            SalIpcForceNul(processList.CommandLineParams.ActivePath, sizeof(processList.CommandLineParams.ActivePath));
+            SalIpcForceNul(processList.CommandLineParams.TitlePrefix, sizeof(processList.CommandLineParams.TitlePrefix));
 
             switch (processList.Todo)
             {
@@ -207,16 +240,15 @@ DWORD WINAPI FControlThread(void* param)
             break;
         }
 
-        case WAIT_OBJECT_0 + 2: // SalShExtDoPasteEvent
+        case ctPaste: // SalShExtDoPasteEvent
         {
             BOOL sleep = TRUE;
-            if (SalShExtSharedMemMutex != NULL)
+            if (SalShExtSharedMemMutex != NULL && SalShExtLockSharedMem()) // feature 495: bounded wait
             {
-                WaitForSingleObject(SalShExtSharedMemMutex, INFINITE);
                 if (HSafeMainWindow != NULL && SalShExtSharedMemView != NULL &&
                     SalShExtSharedMemView->SalamanderMainWnd == (UINT64)(DWORD_PTR)HSafeMainWindow)
                 {
-                    ResetEvent(SalShExtDoPasteEvent); // "zdrojovy" Salamander uz se nasel, dalsi hledani je zbytecne
+                    ResetEvent(pasteEvent); // "zdrojovy" Salamander uz se nasel, dalsi hledani je zbytecne
                     sleep = FALSE;
                     PostMessage(HSafeMainWindow, WM_USER_SALSHEXT_PASTE, SalShExtSharedMemView->PostMsgIndex, 0);
                 }
@@ -248,6 +280,7 @@ CTaskList::CTaskList()
     Event = NULL;
     EventProcessed = NULL;
     TerminateEvent = NULL;
+    RearmEvent = NULL;
     ControlThread = NULL;
     // vnitrni synchronizace mezi ControlThread a hlavnim vlaknem
     NOHANDLES(InitializeCriticalSection(&CommandLineParamsCS));
@@ -270,108 +303,14 @@ BOOL CTaskList::Init()
     LOADSAVE_REGISTRY_MUTEX_NAME = PortableScopedName(LOADSAVE_REGISTRY_MUTEX_NAME);
 #endif
 
-    PSID psidEveryone;
-    PACL paclNewDacl;
-    SECURITY_ATTRIBUTES sa;
-    SECURITY_DESCRIPTOR sd;
-    SECURITY_ATTRIBUTES* saPtr = CreateAccessableSecurityAttributes(&sa, &sd, GENERIC_ALL, &psidEveryone, &paclNewDacl);
-
-    //---  nejdrive takova bokovka: pod Vista+ vytvorime event pro komunikaci s copy-hookem (ceka se na nej v control-threadu)
-    if (WindowsVistaAndLater)
-    {
-        SalShExtDoPasteEvent = NOHANDLES(CreateEvent(saPtr, TRUE, FALSE, PortableScopedName(SALSHEXT_DOPASTEEVENTNAME))); // 428: no copy hook reaches a portable copy
-        if (SalShExtDoPasteEvent == NULL)
-            SalShExtDoPasteEvent = NOHANDLES(OpenEvent(SYNCHRONIZE | EVENT_MODIFY_STATE, FALSE, PortableScopedName(SALSHEXT_DOPASTEEVENTNAME)));
-        if (SalShExtDoPasteEvent == NULL)
-            TRACE_E("CTaskList::Init(): unable to create event object for communicating with copy-hook shell extension!");
-    }
-
-    //---  pokusime se pripojit na FMO-mutex - zaroven test jestli uz nejaky Salamander bezi
-    FMOMutex = NOHANDLES(OpenMutex(SYNCHRONIZE, FALSE, AS_PROCESSLIST_MUTEX_NAME));
-    if (FMOMutex == NULL) // jsme prvni Salamander 3.0 nebo novejsi v lokalni sessione
-    {
-        //---  vytvoreni systemovych objektu pro komunikaci, zabereme FMO
-        FMOMutex = NOHANDLES(CreateMutex(saPtr, TRUE, AS_PROCESSLIST_MUTEX_NAME)); // task list je platny pouze pro danou session, mutex patri do local namespace
-        if (FMOMutex == NULL)
-            return FALSE; // fail
-        FMO = NOHANDLES(CreateFileMapping(INVALID_HANDLE_VALUE, saPtr, PAGE_READWRITE | SEC_COMMIT,
-                                          0, sizeof(CProcessList), AS_PROCESSLIST_NAME));
-        if (FMO == NULL)
-            return FALSE; // fail
-        ProcessList = (CProcessList*)NOHANDLES(MapViewOfFile(FMO, FILE_MAP_WRITE, 0, 0, 0));
-        if (ProcessList == NULL)
-            return FALSE; // fail
-        Event = NOHANDLES(CreateEvent(saPtr, TRUE, FALSE, AS_PROCESSLIST_EVENT_NAME));
-        if (Event == NULL)
-            return FALSE; // fail
-        EventProcessed = NOHANDLES(CreateEvent(saPtr, TRUE, FALSE, AS_PROCESSLIST_EVENT_PROCESSED_NAME));
-        if (EventProcessed == NULL)
-            return FALSE; // fail
-
-        //---  inicializace sdilene pameti
-        ZeroMemory(ProcessList, sizeof(CProcessList));
-        ProcessList->Version = 1; // 3.0 beta 4
-
-        ProcessList->ItemsCount = 1;
-        ProcessList->ItemsStateUID++;
-        ProcessList->Items[0] = CProcessListItem();
-
-        //---  uvolnime FMO
-        ReleaseMutex(FMOMutex);
-    }
-    else // dalsi instance, jen se pripojime ...
-    {
-        //---  zabereme FMO
-        DWORD waitRet = WaitForSingleObject(FMOMutex, TASKLIST_TODO_TIMEOUT);
-        if (waitRet == WAIT_TIMEOUT)
-            return FALSE; // fail
-
-        //---  pripojime se na ostatni systemove objekty pro komunikaci
-        FMO = NOHANDLES(OpenFileMapping(FILE_MAP_WRITE, FALSE, AS_PROCESSLIST_NAME));
-        if (FMO == NULL)
-            return FALSE; // fail
-        ProcessList = (CProcessList*)NOHANDLES(MapViewOfFile(FMO, FILE_MAP_WRITE, 0, 0, 0));
-        if (ProcessList == NULL)
-            return FALSE; // fail
-        // aby na event bylo mozne volat SetEvent(), musi mit nahozeny EVENT_MODIFY_STATE, pro Wait* potrebuje SYNCHRONIZE
-        Event = NOHANDLES(OpenEvent(SYNCHRONIZE | EVENT_MODIFY_STATE, FALSE, AS_PROCESSLIST_EVENT_NAME));
-        if (Event == NULL)
-            return FALSE; // fail
-        EventProcessed = NOHANDLES(OpenEvent(SYNCHRONIZE | EVENT_MODIFY_STATE, FALSE, AS_PROCESSLIST_EVENT_PROCESSED_NAME));
-        if (EventProcessed == NULL)
-            return FALSE; // fail
-
-        //---  pridame zaznam do sdilene pameti
-        BOOL attempt = 0;
-    AGAIN:
-        int c = ProcessList->ItemsCount;
-        if (c < MAX_TL_ITEMS) // pokud jich neni prilis, pridame tento proces
-        {
-            ProcessList->ItemsCount++;
-            ProcessList->ItemsStateUID++;
-            ProcessList->Items[c] = CProcessListItem();
-        }
-        else
-        {
-            if (attempt == 0)
-            {
-                // pole je plne, zkusime ho setrast (nektery z procesu mohl chcipnout a nedat nam vedet)
-                RemoveKilledItems(NULL);
-                attempt++;
-                goto AGAIN;
-            }
-        }
-
-        //---  uvolnime FMO
-        ReleaseMutex(FMOMutex);
-    }
-
     // detekce ostatnich instanci Salamandera
     // feature 473: the mark lived as Global\<name>_<SID> with an Everyone descriptor - any user of a
     // shared host could create it first, and this copy then never counted as the first one (the
     // TEMP clean-up was never offered). It lives in the user's private namespace now (all sessions
     // of the user, nobody else). Without the namespace this copy is not the first: the clean-up
     // could otherwise delete files a copy in another session still uses (fail closed).
+    // feature 495: decided first - it no longer depends on the process list (an untrusted list must
+    // not change it).
     BOOL existed, inNamespace;
     HANDLE hMutex = SalUserCreateMutex(FIRST_SALAMANDER_MUTEX_NAME, FALSE, &existed, &inNamespace); // held until the process ends
     FirstInstance_3_or_later = hMutex != NULL && inNamespace && !existed;
@@ -382,30 +321,152 @@ BOOL CTaskList::Init()
         hMutex = NULL;
     }
 
-    if (psidEveryone != NULL)
-        FreeSid(psidEveryone);
-    if (paclNewDacl != NULL)
-        LocalFree(paclNewDacl);
+    // feature 495: the shared process list of this user's copies at this integrity level; when it
+    // cannot be had safely, this copy runs without it (no command is accepted from anybody)
+    BOOL listOK = OpenProcessList();
+    if (!listOK)
+        TRACE_E("CTaskList::Init(): the process list is not used by this copy");
 
     TerminateEvent = NOHANDLES(CreateEvent(NULL, TRUE, FALSE, NULL));
-    if (TerminateEvent == NULL)
+    RearmEvent = NOHANDLES(CreateEvent(NULL, FALSE, FALSE, NULL)); // auto-reset, process-local
+    if (TerminateEvent == NULL || RearmEvent == NULL)
+    {
+        CloseProcessList();
         return FALSE; // fail
+    }
 
     // vnitrni synchronizace mezi ControlThread a hlavnim vlaknem
     CommandLineParamsProcessed = CreateEvent(NULL, TRUE, FALSE, NULL); // manual, nonsignaled
     if (CommandLineParamsProcessed == NULL)
+    {
+        CloseProcessList();
         return FALSE; // failed
+    }
+
+    // the control thread also serves the copy-hook paste event (feature 495: created later, by
+    // InitSalShLib, only when the shell extension is registered) - it runs without the list too
+    OK = listOK;
 
     // nelze pouzit _beginthreadex, protoze jeste nemusi byt inicializovana knihovna
     DWORD id;
     ControlThread = NOHANDLES(CreateThread(NULL, 0, FControlThread, this, 0, &id));
     if (ControlThread == NULL)
+    {
+        OK = FALSE;
+        CloseProcessList();
         return FALSE; // fail
+    }
     // tenhle thread se musi dostat k lizu i kdyby na chleba nebylo ...
     SetThreadPriority(ControlThread, THREAD_PRIORITY_TIME_CRITICAL);
 
-    OK = TRUE;
-    return TRUE;
+    return OK;
+}
+
+// feature 495: the names <base>_<user SID>_<integrity RID>, the descriptor user + SYSTEM with a label at
+// this level (no write / read / execute up); an object found existing is used only when its owner and
+// label say it is this class's (SalIpcFoundObjectTrusted), the memory only when its view holds the list
+BOOL CTaskList::OpenProcessList()
+{
+    WCHAR mutexName[SAL_IPC_NAME_MAX], mapName[SAL_IPC_NAME_MAX], eventName[SAL_IPC_NAME_MAX],
+        eventProcessedName[SAL_IPC_NAME_MAX];
+    if (!SalIpcObjectName(AS_PROCESSLIST_MUTEX_NAME, mutexName, SAL_IPC_NAME_MAX) ||
+        !SalIpcObjectName(AS_PROCESSLIST_NAME, mapName, SAL_IPC_NAME_MAX) ||
+        !SalIpcObjectName(AS_PROCESSLIST_EVENT_NAME, eventName, SAL_IPC_NAME_MAX) ||
+        !SalIpcObjectName(AS_PROCESSLIST_EVENT_PROCESSED_NAME, eventProcessedName, SAL_IPC_NAME_MAX))
+    {
+        return FALSE;
+    }
+    SECURITY_ATTRIBUTES sa;
+    PSECURITY_DESCRIPTOR sd = NULL;
+    if (!SalIpcCreateAttributes(&sa, &sd))
+        return FALSE;
+
+    BOOL ok = FALSE;
+    FMOMutex = NOHANDLES(CreateMutexW(&sa, FALSE, mutexName)); // task list je platny pouze pro danou session (local namespace)
+    BOOL existed = GetLastError() == ERROR_ALREADY_EXISTS;
+    if (FMOMutex != NULL && (!existed || SalIpcFoundObjectTrusted(FMOMutex)))
+    {
+        //---  zabereme FMO
+        DWORD waitRet = WaitForSingleObject(FMOMutex, TASKLIST_TODO_TIMEOUT);
+        if (waitRet == WAIT_OBJECT_0 || waitRet == WAIT_ABANDONED)
+        {
+            FMO = NOHANDLES(CreateFileMappingW(INVALID_HANDLE_VALUE, &sa, PAGE_READWRITE | SEC_COMMIT,
+                                               0, sizeof(CProcessList), mapName));
+            BOOL created = FMO != NULL && GetLastError() != ERROR_ALREADY_EXISTS;
+            if (FMO != NULL && (created || SalIpcFoundObjectTrusted(FMO)))
+            {
+                ProcessList = (CProcessList*)NOHANDLES(MapViewOfFile(FMO, FILE_MAP_WRITE, 0, 0, 0));
+                if (ProcessList != NULL && SalIpcViewTrusted(ProcessList, sizeof(CProcessList)))
+                {
+                    // aby na event bylo mozne volat SetEvent(), musi mit nahozeny EVENT_MODIFY_STATE, pro Wait* potrebuje SYNCHRONIZE
+                    Event = NOHANDLES(CreateEventW(&sa, TRUE, FALSE, eventName));
+                    BOOL eventOK = Event != NULL && (GetLastError() != ERROR_ALREADY_EXISTS || SalIpcFoundObjectTrusted(Event));
+                    EventProcessed = NOHANDLES(CreateEventW(&sa, TRUE, FALSE, eventProcessedName));
+                    BOOL processedOK = EventProcessed != NULL &&
+                                       (GetLastError() != ERROR_ALREADY_EXISTS || SalIpcFoundObjectTrusted(EventProcessed));
+                    if (eventOK && processedOK)
+                    {
+                        if (created) // jsme prvni v teto tride: inicializace sdilene pameti
+                        {
+                            ZeroMemory(ProcessList, sizeof(CProcessList));
+                            ProcessList->Version = 1; // 3.0 beta 4
+                            ProcessList->ItemsCount = 1;
+                            ProcessList->ItemsStateUID++;
+                            ProcessList->Items[0] = CProcessListItem();
+                        }
+                        else // dalsi instance: pridame zaznam do sdilene pameti
+                        {
+                            for (int attempt = 0; attempt < 2; attempt++)
+                            {
+                                DWORD c = SalIpcClampCount(ProcessList->ItemsCount, MAX_TL_ITEMS);
+                                if (c < MAX_TL_ITEMS) // pokud jich neni prilis, pridame tento proces
+                                {
+                                    ProcessList->Items[c] = CProcessListItem();
+                                    ProcessList->ItemsCount = c + 1;
+                                    ProcessList->ItemsStateUID++;
+                                    break;
+                                }
+                                // pole je plne, zkusime ho setrast (nektery z procesu mohl chcipnout a nedat nam vedet)
+                                RemoveKilledItems(NULL);
+                            }
+                        }
+                        ok = TRUE;
+                    }
+                }
+            }
+            //---  uvolnime FMO
+            ReleaseMutex(FMOMutex);
+        }
+    }
+    LocalFree(sd);
+    if (!ok)
+        CloseProcessList();
+    return ok;
+}
+
+void CTaskList::CloseProcessList()
+{
+    if (ProcessList != NULL)
+        NOHANDLES(UnmapViewOfFile(ProcessList));
+    ProcessList = NULL;
+    if (FMO != NULL)
+        NOHANDLES(CloseHandle(FMO));
+    FMO = NULL;
+    if (FMOMutex != NULL)
+        NOHANDLES(CloseHandle(FMOMutex));
+    FMOMutex = NULL;
+    if (Event != NULL)
+        NOHANDLES(CloseHandle(Event));
+    Event = NULL;
+    if (EventProcessed != NULL)
+        NOHANDLES(CloseHandle(EventProcessed));
+    EventProcessed = NULL;
+}
+
+void CTaskList::ListenForShellExtPaste()
+{
+    if (RearmEvent != NULL)
+        SetEvent(RearmEvent); // the control thread rebuilds its wait set with SalShExtDoPasteEvent
 }
 
 CTaskList::~CTaskList()
@@ -418,15 +479,18 @@ CTaskList::~CTaskList()
     }
     if (TerminateEvent != NULL)
         NOHANDLES(CloseHandle(TerminateEvent));
+    if (RearmEvent != NULL)
+        NOHANDLES(CloseHandle(RearmEvent));
 
     // vyradime se ze seznamu
     if (OK)
     {
         //---  zabereme FMO
-        if (WaitForSingleObject(FMOMutex, TASKLIST_TODO_TIMEOUT) != WAIT_TIMEOUT)
+        DWORD waitRet = WaitForSingleObject(FMOMutex, TASKLIST_TODO_TIMEOUT);
+        if (waitRet == WAIT_OBJECT_0 || waitRet == WAIT_ABANDONED)
         {
             CProcessListItem* ptr = ProcessList->Items;
-            int c = ProcessList->ItemsCount;
+            int c = (int)SalIpcClampCount(ProcessList->ItemsCount, MAX_TL_ITEMS); // feature 495
 
             //---  vyhodime aktualni proces, ukoncuje se ...
             DWORD PID = GetCurrentProcessId();
@@ -449,16 +513,7 @@ CTaskList::~CTaskList()
         }
     }
 
-    if (ProcessList != NULL)
-        NOHANDLES(UnmapViewOfFile(ProcessList));
-    if (FMO != NULL)
-        NOHANDLES(CloseHandle(FMO));
-    if (FMOMutex != NULL)
-        NOHANDLES(CloseHandle(FMOMutex));
-    if (Event != NULL)
-        NOHANDLES(CloseHandle(Event));
-    if (EventProcessed != NULL)
-        NOHANDLES(CloseHandle(EventProcessed));
+    CloseProcessList();
     if (CommandLineParamsProcessed != NULL)
         NOHANDLES(CloseHandle(CommandLineParamsProcessed));
     NOHANDLES(DeleteCriticalSection(&CommandLineParamsCS));
@@ -482,7 +537,7 @@ BOOL CTaskList::SetProcessState(DWORD processState, HWND hMainWindow, BOOL* time
         {
             // dohledame se v seznamu procesu a nastavime processState a hMainWindow
             CProcessListItem* ptr = ProcessList->Items;
-            int c = ProcessList->ItemsCount;
+            int c = (int)SalIpcClampCount(ProcessList->ItemsCount, MAX_TL_ITEMS); // feature 495
             DWORD PID = GetCurrentProcessId();
             int i;
             for (i = 0; i < c; i++)
@@ -515,11 +570,12 @@ int CTaskList::GetItems(CProcessListItem* items, DWORD* itemsStateUID, BOOL* tim
     {
         BOOL changed = FALSE;
         //---  zabereme FMO
-        if (WaitForSingleObject(FMOMutex, TASKLIST_TODO_TIMEOUT) == WAIT_TIMEOUT)
+        DWORD waitRet = WaitForSingleObject(FMOMutex, TASKLIST_TODO_TIMEOUT);
+        if (waitRet != WAIT_OBJECT_0 && waitRet != WAIT_ABANDONED)
         {
             if (timeouted != NULL)
-                *timeouted = TRUE;
-            return 0; // fail
+                *timeouted = TRUE; // also a failed wait: the callers treat the list as busy (fail closed)
+            return 0;              // fail
         }
 
         CProcessListItem* ptr = ProcessList->Items;
@@ -527,15 +583,17 @@ int CTaskList::GetItems(CProcessListItem* items, DWORD* itemsStateUID, BOOL* tim
         //---  vyhodime killnute procesy
         RemoveKilledItems(&changed);
 
+        // feature 495: the count read once and bounded - 'items' holds MAX_TL_ITEMS entries
+        int count = (int)SalIpcClampCount(ProcessList->ItemsCount, MAX_TL_ITEMS);
+
         //---  navratove hodnoty
         if (items != NULL)
-            memcpy(items, ptr, ProcessList->ItemsCount * sizeof(CProcessListItem));
+            memcpy(items, ptr, count * sizeof(CProcessListItem));
         if (changed)
             ProcessList->ItemsStateUID++;
         if (itemsStateUID != NULL)
             *itemsStateUID = ProcessList->ItemsStateUID;
 
-        int count = ProcessList->ItemsCount;
         //---  uvolnime FMO
         ReleaseMutex(FMOMutex);
         return count;
@@ -570,7 +628,8 @@ BOOL CTaskList::FireEvent(DWORD todo, DWORD pid, BOOL* timeouted)
         // pri breaknuti jine instance ji pustime nad nas (feature 079: zobrazuje hlaseni o padu sama)
         if (todo == TASKLIST_TODO_BREAK)
         {
-            for (DWORD i = 0; i < ProcessList->ItemsCount; i++)
+            DWORD c = SalIpcClampCount(ProcessList->ItemsCount, MAX_TL_ITEMS); // feature 495
+            for (DWORD i = 0; i < c; i++)
             {
                 if (ProcessList->Items[i].PID == pid)
                 {
@@ -627,8 +686,9 @@ BOOL CTaskList::ActivateRunningInstance(const CCommandLineParams* cmdLineParams,
             return FALSE;
         if (ret != WAIT_TIMEOUT) // obdrzeli jsme mutex
         {
+            int c = (int)SalIpcClampCount(ProcessList->ItemsCount, MAX_TL_ITEMS); // feature 495
             int i;
-            for (i = 0; i < (int)ProcessList->ItemsCount; i++)
+            for (i = 0; i < c; i++)
             {
                 CProcessListItem* item = &ProcessList->Items[i];
                 // hledam pouze procesy v nasi tride (shodny IntegrityLevel a SID)
@@ -702,13 +762,14 @@ BOOL CTaskList::ActivateRunningInstance(const CCommandLineParams* cmdLineParams,
 
 BOOL CTaskList::RemoveKilledItems(BOOL* changed)
 {
-    if (!OK)
-        return FALSE;
-
     if (changed != NULL)
         *changed = FALSE;
+    // feature 495: also called from OpenProcessList (before OK is set; formerly a no-op there)
+    if (ProcessList == NULL)
+        return FALSE;
+
     CProcessListItem* ptr = ProcessList->Items;
-    int c = ProcessList->ItemsCount;
+    int c = (int)SalIpcClampCount(ProcessList->ItemsCount, MAX_TL_ITEMS); // feature 495
 
     int i;
     for (i = 0; i < c; i++)

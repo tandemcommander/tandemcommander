@@ -404,7 +404,7 @@ SECURITY_ATTRIBUTES* CreateAccessableSecurityAttributes(SECURITY_ATTRIBUTES* sa,
         goto ErrorExit;
     }
 
-    nAclSize = GetLengthSid(psidEveryone) * 2 + sizeof(ACCESS_ALLOWED_ACE) + sizeof(ACCESS_DENIED_ACE) + sizeof(ACL);
+    nAclSize = GetLengthSid(*psidEveryone) * 2 /* feature 495: the SID, not the pointer to it */ + sizeof(ACCESS_ALLOWED_ACE) + sizeof(ACCESS_DENIED_ACE) + sizeof(ACL);
     *paclNewDacl = (PACL)LocalAlloc(LPTR, nAclSize);
     if (*paclNewDacl == NULL)
     {

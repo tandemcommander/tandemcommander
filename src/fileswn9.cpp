@@ -150,16 +150,18 @@ BOOL CFilesWindow::ClipboardPaste(BOOL onlyLinks, BOOL onlyTest, const char* pas
         if (!onlyLinks && !onlyTest && IsFakeDataObject(dataObj, NULL, NULL, 0) && SalShExtSharedMemView != NULL)
         { // Salamander "fake" data object on the clipboard -> paste files/directories from the archive
             BOOL pasteFromOurData = FALSE;
-            WaitForSingleObject(SalShExtSharedMemMutex, INFINITE);
-            if (SalShExtSharedMemView->DoPasteFromSalamander &&
-                SalShExtSharedMemView->SalamanderMainWndPID == GetCurrentProcessId() &&
-                SalShExtSharedMemView->SalamanderMainWndTID == GetCurrentThreadId() &&
-                SalShExtSharedMemView->PastedDataID == SalShExtPastedData.GetDataID())
+            if (SalShExtLockSharedMem()) // feature 495: bounded; busy = not our paste
             {
-                pasteFromOurData = TRUE;
-                SalShExtSharedMemView->ClipDataObjLastGetDataTime = GetTickCount() - 60000; // probably no longer needed on W2K+: set last GetData() time one minute back to ensure smooth Release of the data object
+                if (SalShExtSharedMemView->DoPasteFromSalamander &&
+                    SalShExtSharedMemView->SalamanderMainWndPID == GetCurrentProcessId() &&
+                    SalShExtSharedMemView->SalamanderMainWndTID == GetCurrentThreadId() &&
+                    SalShExtSharedMemView->PastedDataID == SalShExtPastedData.GetDataID())
+                {
+                    pasteFromOurData = TRUE;
+                    SalShExtSharedMemView->ClipDataObjLastGetDataTime = GetTickCount() - 60000; // probably no longer needed on W2K+: set last GetData() time one minute back to ensure smooth Release of the data object
+                }
+                ReleaseMutex(SalShExtSharedMemMutex);
             }
-            ReleaseMutex(SalShExtSharedMemMutex);
 
             if (pasteFromOurData)
             {
