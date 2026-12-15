@@ -1,0 +1,33 @@
+nrg501_probe (feature 501) after_review1
+Program : D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe
+Date    : 2026-12-15 19:58; registry key existed True
+
+img501: ok: 47120 bytes, chunks at 47040; odd: 47124 bytes, chunks at 47040; t99: 467716 bytes, chunks at 465696; past: 47128 bytes, chunks at 47040; huge: 47128 bytes, chunks at 47040; inside: 100710424 bytes, chunks at 47040; many: 100709500 bytes, chunks at 47040; etn2many: 100707288 bytes, chunks at 47040
+E-OK       END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+E-OK       RUN    PASS        opened: True (want True; panel C:\Users\pavel\AppData\Local\Temp\tc501\E-OK\ok.nrg); 2 tracks listed: True; peak working set 92 MB (E-OK 92 MB, bound False: True); answering after 0,6 s; at the open: no window; copy: ...'] [Static id=209] Copy 2 files from archive to | [Button id=1] OK | [Button id=2] Cancel | [Button id=9] Help || [#32770 'UnISO'] [Static id=2477] Audio tracks cannot be extracted. | [Button id=1] OK
+E-ODD      END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+E-ODD      RUN    PASS        opened: True (want True; panel C:\Users\pavel\AppData\Local\Temp\tc501\E-ODD\odd.nrg); 2 tracks listed: True; peak working set 76 MB (E-OK 92 MB, bound False: True); answering after 0,5 s; at the open: no window; copy: ...'] [Static id=209] Copy 2 files from archive to | [Button id=1] OK | [Button id=2] Cancel | [Button id=9] Help || [#32770 'UnISO'] [Static id=2477] Audio tracks cannot be extracted. | [Button id=1] OK
+E-T99      END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+E-T99      RUN    PASS        opened: True (want True; panel C:\Users\pavel\AppData\Local\Temp\tc501\E-T99\t99.nrg); 99 tracks listed: True; peak working set 76 MB (E-OK 92 MB, bound False: True); answering after 0,5 s; at the open: no window; copy: ...] [Static id=209] Copy 99 files from archive to | [Button id=1] OK | [Button id=2] Cancel | [Button id=9] Help || [#32770 'UnISO'] [Static id=2477] Audio tracks cannot be extracted. | [Button id=1] OK
+E-PAST     END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+E-PAST     RUN    PASS        opened: False (want any; panel C:\Users\pavel\AppData\Local\Temp\tc501\E-T99); 2 tracks listed: False; peak working set 76 MB (E-OK 92 MB, bound True: True); answering after 0,5 s; at the open: [#32770 'UnISO'] [Static id=2477] Unknown file format or not a valid ISO image. If you are sure this is a valid ISO image, Please report it at github.com/tandemcommander/tandemcommander/issues and help us to support this format. | [Button id=1] OK; copy: <not copied>
+E-HUGE     END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+E-HUGE     RUN    PASS        opened: False (want any; panel C:\Users\pavel\AppData\Local\Temp\tc501\E-T99); 2 tracks listed: False; peak working set 76 MB (E-OK 92 MB, bound True: True); answering after 0,5 s; at the open: [#32770 'UnISO'] [Static id=2477] Unknown file format or not a valid ISO image. If you are sure this is a valid ISO image, Please report it at github.com/tandemcommander/tandemcommander/issues and help us to support this format. | [Button id=1] OK; copy: <not copied>
+E-INSIDE   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+E-INSIDE   RUN    PASS        opened: True (want True; panel C:\Users\pavel\AppData\Local\Temp\tc501\E-INSIDE\inside.nrg); 2 tracks listed: True; peak working set 76 MB (E-OK 92 MB, bound True: True); answering after 0,5 s; at the open: no window; copy: ...'] [Static id=209] Copy 2 files from archive to | [Button id=1] OK | [Button id=2] Cancel | [Button id=9] Help || [#32770 'UnISO'] [Static id=2477] Audio tracks cannot be extracted. | [Button id=1] OK
+E-MANY     END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+E-MANY     RUN    PASS        opened: False (want any; panel C:\Users\pavel\AppData\Local\Temp\tc501\E-INSIDE); 2 tracks listed: False; peak working set 77 MB (E-OK 92 MB, bound True: True); answering after 2,5 s; at the open: [#32770 'UnISO'] [Static id=2477] Unknown file format or not a valid ISO image. If you are sure this is a valid ISO image, Please report it at github.com/tandemcommander/tandemcommander/issues and help us to support this format. | [Button id=1] OK; copy: <not copied>
+E-ETN2MANY END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+E-ETN2MANY RUN    PASS        opened: False (want any; panel C:\Users\pavel\AppData\Local\Temp\tc501\E-INSIDE); 2 tracks listed: False; peak working set 77 MB (E-OK 92 MB, bound True: True); answering after 2,4 s; at the open: [#32770 'UnISO'] [Static id=2477] Unknown file format or not a valid ISO image. If you are sure this is a valid ISO image, Please report it at github.com/tandemcommander/tandemcommander/issues and help us to support this format. | [Button id=1] OK; copy: <not copied>
+img501 (data): dfit: 720988 bytes, two data tracks, added chunk 0 bytes; detnf: 722996 bytes, two data tracks, added chunk 2008 bytes; detn2: 724196 bytes, two data tracks, added chunk 3208 bytes; dcuex: 800228 bytes, two data tracks, added chunk 79240 bytes
+D-FIT      END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+D-FIT      RUN    PASS        files 2: Session 01/a.txt, Session 02/b.txt; files ok: True; image kept: False (want False); no window: True; fatal: ; windows: no window
+D-ETNF     END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+D-ETNF     RUN    PASS        files 2: Session 01/a.txt, Session 02/b.txt; files ok: True; image kept: True (want True); no window: True; fatal: ; windows: no window
+D-ETN2     END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+D-ETN2     RUN    PASS        files 2: Session 01/a.txt, Session 02/b.txt; files ok: True; image kept: True (want True); no window: True; fatal: ; windows: no window
+D-CUEX     END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+D-CUEX     RUN    PASS        files 2: Session 01/a.txt, Session 02/b.txt; files ok: True; image kept: True (want True); no window: True; fatal: ; windows: no window
+Registry: restored; identical=True; SHA-256 before 1CC8F22DE54C4E8FDE2C59B490C83BB1DD1AEF2355E9FDBB15DA7D53B6393866 / after 1CC8F22DE54C4E8FDE2C59B490C83BB1DD1AEF2355E9FDBB15DA7D53B6393866
+
+Rows: PASS 24, FAIL 0, NOT DRIVEN 0. Left running: 0; fixture removed: True; registry restored+identical: True

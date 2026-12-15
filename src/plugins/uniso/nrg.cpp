@@ -149,7 +149,10 @@ readCUEX(CFile& file, NRGHeader* header, CISOImage* iso)
     {
         // (reviews 1, 2) larger than any disc's CUEX (99 tracks of index 0..99), or (review 3) more
         // tracks than all CUEX chunks of a disc can give - a damaged chunk lying within the image would
-        // still build one track per 16 bytes of it: skipped like a chunk that does not fit, no track
+        // still build one track per 16 bytes of it: skipped like a chunk that does not fit, no track;
+        // feature 501 (review 1): the tracks it may describe are not listed - the listing is marked
+        // incomplete, so a whole unpack fails and keeps the image (as readSINF)
+        iso->ListingLeftOut.SetIncomplete();
         file.Seek(pos + header->Size, FILE_BEGIN);
         return FALSE;
     }
@@ -157,7 +160,10 @@ readCUEX(CFile& file, NRGHeader* header, CISOImage* iso)
     {
         BYTE cuex_hdr[SAL_NRG_CUEX_HEADER];
         if (!file.Read(&cuex_hdr, sizeof(cuex_hdr), &read, NULL, NULL) || read != sizeof(cuex_hdr))
+        {
+            iso->ListingLeftOut.SetIncomplete(); // feature 501 (review 1)
             return FALSE;
+        }
     }
 
     unsigned long long i;
@@ -165,7 +171,10 @@ readCUEX(CFile& file, NRGHeader* header, CISOImage* iso)
     {
         BYTE data[SAL_NRG_CUEX_ENTRY];
         if (!file.Read(&data, sizeof(data), &read, NULL, NULL) || read != sizeof(data))
+        {
+            iso->ListingLeftOut.SetIncomplete(); // feature 501 (review 1): the chunk's other entries not listed
             return FALSE;
+        }
 
         CISOImage::Track* track = new CAudioTrack;
         track->ExtentOffset = getDWord(data + 0x04);
@@ -241,6 +250,8 @@ readETNF(CFile& file, NRGHeader* header, CISOImage* iso)
     if (!SalNrgEtnChunkPlausible(header->Size, false) ||
         !SalNrgEtnTotalPlausible((unsigned long long)iso->GetTrackCount(), entries))
     {
+        // (review 1) the tracks it may describe are not listed: marked incomplete, a whole unpack keeps the image
+        iso->ListingLeftOut.SetIncomplete();
         file.Seek(pos + header->Size, FILE_BEGIN);
         return FALSE;
     }
@@ -251,7 +262,10 @@ readETNF(CFile& file, NRGHeader* header, CISOImage* iso)
     {
         BYTE data[SAL_NRG_ETNF_ENTRY];
         if (!file.Read(&data, sizeof(data), &read, NULL, NULL) || read != sizeof(data))
+        {
+            iso->ListingLeftOut.SetIncomplete(); // feature 501 (review 1): the chunk's other entries not listed
             return FALSE;
+        }
 
         CISOImage::Track* track = new CISOImage::Track;
 
@@ -300,6 +314,8 @@ readETN2(CFile& file, NRGHeader* header, CISOImage* iso, LONGLONG* firstSector)
     if (!SalNrgEtn2ChunkPlausible(header->Size) ||
         !SalNrgEtnTotalPlausible((unsigned long long)iso->GetTrackCount(), entries))
     {
+        // (review 1) the tracks it may describe are not listed: marked incomplete, a whole unpack keeps the image
+        iso->ListingLeftOut.SetIncomplete();
         file.Seek(pos + header->Size, FILE_BEGIN);
         return FALSE;
     }
@@ -310,7 +326,10 @@ readETN2(CFile& file, NRGHeader* header, CISOImage* iso, LONGLONG* firstSector)
     {
         BYTE data[SAL_NRG_ETN2_ENTRY];
         if (!file.Read(&data, sizeof(data), &read, NULL, NULL) || read != sizeof(data))
+        {
+            iso->ListingLeftOut.SetIncomplete(); // feature 501 (review 1): the chunk's other entries not listed
             return FALSE;
+        }
 
         SalNrgEtnEntry entry;
         SalNrgEtnDecode(data, true, entry);

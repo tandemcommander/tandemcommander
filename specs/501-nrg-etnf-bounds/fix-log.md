@@ -81,4 +81,28 @@ TC-SEC-043). No maintainer decisions on the item.
 
 ## Review
 
-(pending)
+### Review 1 (refute-first agent) - no MUST
+
+- Confirmed: every clause of *Expected*; decoding unchanged; no decisions on the item; saltests 659,765 / 0;
+  full probe 16 / 0; its own negative control (main's `uniso.spl` swapped into a copy of the build): E-PAST
+  1108 MB, E-HUGE 4170 MB, E-INSIDE not answering after 180 s.
+- **SHOULD** (severity 2, the probe): `if (Want (...) -or $k -eq 'ok')` passed `-or ...` to `Want` as
+  arguments, so with `-Only` leaving out E-OK no `ok.nrg` was made and every bound row failed against a
+  peak of -1. **Fixed**: `if ((Want (...)) -or $k -eq 'ok')`; E-OK is added to `-Only` only when an E- row
+  is asked for. Checked: `-Only D-...` (below) made ok.nrg and ran only the D rows.
+- **NOTE 1** (judged severity 4 - CLAUDE.md "a safe-to-delete check fails closed", 098): a chunk the
+  bounds skip gives no tracks but did not mark the listing incomplete, so a whole unpack with "Delete
+  archive after unpacking" deleted the image although tracks it may describe were not extracted. The
+  same for `readCUEX` (350) and `readETN2` (365). **Fixed**: `iso->ListingLeftOut.SetIncomplete()` on
+  the bound skip and on a short read inside the chunk in all three readers (as `readSINF`, 369); the
+  spec's clarification changed (it said "silent, as the siblings"), FR-007 added. A chunk that does not
+  fit the image is unchanged: the chunk list then ends at the file's end and the plain-image fallback
+  takes over (item `iso-plug-in-a-failed-nrg-table-read-leaves-its-tracks-for`).
+  - New probe rows D-FIT / D-ETNF / D-ETN2 / D-CUEX (Unpack + delete, two Mode 1 data tracks from
+    feature 334's `mkimg334.sh`, built as 369's rows): on the build of 410bc91a (no mark) -
+    `probe/result_before_review1.txt` PASS 5 / FAIL 3 (D-ETNF, D-ETN2, D-CUEX: image deleted); after
+    the fix - `probe/result_after_review1.txt` PASS 24 / FAIL 0 (images kept, both files extracted).
+- **NOTE 2** (the image-wide bound is 51 x a disc's tracks, shared with CUEX): accepted, as research R3.
+- After the fixes: `.\build.cmd` BUILD SUCCEEDED; saltests 659,765 / 0; regressions
+  `probe/regress_350.txt` 20 / 0, `probe/regress_369.txt` 10 / 0, `probe/regress_365.txt` 22 / 0;
+  registry identical in every run.
