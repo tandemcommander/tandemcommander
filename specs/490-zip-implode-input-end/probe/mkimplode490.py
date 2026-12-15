@@ -260,6 +260,18 @@ def short_member(rng):
     return 'short.bin', 6, 200 * 1000 * 1000, s[:len(s) // 2], zlib.crc32(data) & 0xffffffff
 
 
+def badtree_member():
+    """A literal tree description that gives 255 codes instead of 256 (get_tree refuses it), then a valid
+    rest; review finding of 490: the member was dropped without the data-error box."""
+    enc = Implode(6)
+    data = b'bad tree 490 ' * 30
+    good = enc.encode(data)
+    lit = describe(LIT_LENGTHS)
+    bad = describe(LIT_LENGTHS[:-1])  # one code short
+    assert good.startswith(lit) and len(bad) == len(lit)
+    return 'badtree.bin', 6, len(data), bad + good[len(lit):], zlib.crc32(data) & 0xffffffff
+
+
 def zip_bytes(entries):
     """entries: (name, method, flag, crc, csize, usize, data) -> ZIP archive bytes."""
     out = bytearray()
@@ -296,6 +308,9 @@ def main():
     ok = b'ok - the member after the damaged one\r\n'
     open(os.path.join(orig_dir, 'ok.txt'), 'wb').write(ok)
     open(os.path.join(out_dir, 'mixed490.zip'), 'wb').write(zip_bytes(
+        [(name, 6, flag, crc, len(s), usize, s), ('ok.txt', 0, 0, zlib.crc32(ok) & 0xffffffff, len(ok), len(ok), ok)]))
+    name, flag, usize, s, crc = badtree_member()
+    open(os.path.join(out_dir, 'badtree490.zip'), 'wb').write(zip_bytes(
         [(name, 6, flag, crc, len(s), usize, s), ('ok.txt', 0, 0, zlib.crc32(ok) & 0xffffffff, len(ok), len(ok), ok)]))
     print('written:', out_dir)
 

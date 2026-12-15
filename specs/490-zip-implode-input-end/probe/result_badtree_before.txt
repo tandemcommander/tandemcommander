@@ -1,0 +1,9 @@
+zip490_probe (ZIP Implode members, short and valid) badtree-before
+Program : D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe
+Date    : 2026-12-15 04:42; registry key existed True; ACP 1250
+
+BADTREE-UNP END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+BADTREE-UNP RUN    FAIL        tgt: 1 file(s) of 1; identical; outside tgt: none; windows: no window
+Registry: restored; identical=True; SHA-256 before 1CC8F22DE54C4E8FDE2C59B490C83BB1DD1AEF2355E9FDBB15DA7D53B6393866 / after 1CC8F22DE54C4E8FDE2C59B490C83BB1DD1AEF2355E9FDBB15DA7D53B6393866
+
+Rows: PASS 1, FAIL 1, NOT DRIVEN 0. Left running: 0; fixture removed: True; registry restored+identical: True

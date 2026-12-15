@@ -1,9 +1,9 @@
-(harness built with InputAtEnd from C:\Users\pavel\AppData\Local\Temp/tc490/negroot)
+(harness built with InputAtEnd from C:\Users\pavel\AppData\Local\Temp/tc490/wt-neg)
 == explode: 300 cases, 0 s, return codes {'0': 223, '2': 1, '4': 76}, findings 0
 == unreduce: 300 cases, 0 s, return codes {'0': 88, '1': 212}, findings 0
-== inflate: 310 cases, 1 s, return codes {'0': 112, '1': 56, '2': 81, '4': 61}, findings 0
+== inflate: 310 cases, 0 s, return codes {'0': 101, '1': 59, '2': 80, '4': 70}, findings 0
    valid lit8k_text.txt: ret 0, 120000 of 120000 bytes, identical
-   valid lit4k_code.txt: ret 0, 27060 of 27060 bytes, identical
+   valid lit4k_code.txt: ret 0, 26283 of 26283 bytes, identical
    valid nolit8k_mixed.bin: ret 0, 90011 of 90011 bytes, identical
    valid nolit4k_random.bin: ret 0, 30000 of 30000 bytes, identical
    valid nolit4k_zeros.bin: ret 0, 70000 of 70000 bytes, identical

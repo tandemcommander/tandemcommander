@@ -883,7 +883,8 @@ int CZipUnpack::ExplodeFile(CFileInfo* fileInfo, int* errorID)
 
     case 4:
     {
-        if (decompress.Input->Error == IDS_EOF)
+        // no input error: get_tree refused a tree description - damaged data, not a cancel (490)
+        if (decompress.Input->Error == IDS_EOF || decompress.Input->Error == 0)
             goto BadData;
         if (decompress.Input->Error == IDS_MACERROR)
         {

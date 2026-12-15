@@ -18,7 +18,7 @@ Maintainer decisions: none.
   `InflateBuffer`: the add path and the self-extractor comment text).
 - Not affected: Unreduce's `NextByte2` and the Unshrink input check the error after `Refill` before reading;
   the self-extractor stub (`selfextr/inflate.cpp`) checks `InPtr >= InEnd` before every read and has no
-  Explode.
+  Explode; `zip2sfx`'s copy likewise (checked by the review).
 - Reachable: Unpack / Copy / view of a method 6 member -> `CZipUnpack::ExplodeFile` -> `Explode`; `zip=on`.
 
 ## Fixtures
@@ -77,8 +77,9 @@ Maintainer decisions: none.
     4 KiB, no literal tree, 25 data bytes, 100 declared) returns 0 both times with other garbage - its data
     ends within the 3 tolerated look-ahead bytes, which are now zeros instead of stale bytes (the CRC check
     rejects either).
-- Negative control (T013, `result_harness_negative.txt`): the fix with Explode's new `NEEDBITS` condition
-  removed (only the zero block): no ASan finding, but **96 explode cases return 0 instead of 4 and decode
+- Negative control (T013, `result_harness_negative.txt`, rerun on the pinned corpus from a detached
+  worktree of 4be9c880 with the condition reverted there): the fix with Explode's new `NEEDBITS` condition
+  removed (only the zero block): no ASan finding, unreduce / inflate / valid / cut identical to the fix, but **96 explode cases return 0 instead of 4 and decode
   62,398,051 bytes from the zeros** up to their declared sizes - the condition is what stops the decoder
   (in the plug-in a declared size up to 4 GiB of garbage). The before run is the negative control of the
   zero block.
@@ -99,3 +100,33 @@ Maintainer decisions: none.
   lit8k_boundary16k, before) - fixed by the same zero block; now identical, no finding.
 - `VerifyRefill` and `InflateBufferRefill` let Inflate read one byte behind their input - fixed with
   `InputAtEnd` (inside the item's "every decoder of the plug-in").
+
+## Review 1 (refute-first agent, 2026-12-15)
+
+No MUST, no SHOULD. The reviewer re-ran the harness (old code from a worktree of 7ec78f9c: 51 / 1 / 3
+findings; this branch: 0; unreduce / inflate identical) and three negative controls of its own: the new
+Explode check with the old `Refill` (51 over-reads remain - the zero block is needed); the zero block
+without the check (96 cases decode 62,398,051 bytes - the check is needed); a 1-byte zero block (no
+look-ahead: `lit8k_boundary16k` fails - the allowance is needed and the valid family tests it). Look-ahead
+bound: a valid stream reads at most 1 byte past its end. NOTES and what was done:
+
+1. Contract item 4 overstated the limit: `get_tree` reads the tree descriptions with `NextByte` without a
+   check (up to 257 zero bytes per tree, always in bounds) - contract reworded.
+2. (pre-existing) A malformed tree description makes `get_tree` return 4 with `Error == 0`; `ExplodeFile`
+   took the else branch (`DEC_CANCEL`, `*errorID = 0`). Severity 4 (a damaged member dropped without a
+   message) -> fixed here, see *Findings fixed on the way*.
+3. The stored negative-control result predated pinning the sample texts - rerun on the pinned corpus
+   (identical explode numbers, other families now identical to the fix).
+4. Contract item 1 said a refill leaves `Error` unchanged (`Refill` sets 0 on success, as before) -
+   reworded; `zip2sfx` named in the measurement.
+
+### Finding 2 fixed (review 1, severity 4)
+
+- Fixture `badtree490.zip` (`mkimplode490.py`): an Implode member whose literal tree description gives 255
+  codes, then a stored `ok.txt`; `7z t` -> `Data Error : badtree.bin`. Probe row BADTREE-UNP.
+- Before (build of 4be9c880, `result_badtree_before.txt`): **FAIL** - no box at all; the member is silently
+  left out, `ok.txt` extracted.
+- Change: `ExplodeFile` case 4 also goes to the data-error box when `Input->Error == 0` (only `get_tree`
+  returns 4 without an input error; Inflate's 4s always carry an error).
+- After: `build.cmd` BUILD SUCCEEDED; full probe (`result_after.txt`) **PASS 12 / FAIL 0** - BADTREE-UNP:
+  one *Error in compressed data.* box, Skip, `ok.txt` identical; every earlier row unchanged.
