@@ -142,46 +142,65 @@ readCUEX(CFile& file, NRGHeader* header, CISOImage* iso)
         return FALSE;
     }
 
-    DWORD read;
-    unsigned long long entries = SalNrgCuexEntryCount(header->Size);
-    if (!SalNrgCuexSizePlausible(header->Size) ||
-        !SalNrgCuexTotalPlausible((unsigned long long)iso->GetTrackCount(), entries))
+    if (!SalNrgCuexSizePlausible(header->Size))
     {
-        // (reviews 1, 2) larger than any disc's CUEX (99 tracks of index 0..99), or (review 3) more
-        // tracks than all CUEX chunks of a disc can give - a damaged chunk lying within the image would
-        // still build one track per 16 bytes of it: skipped like a chunk that does not fit, no track;
-        // feature 501 (review 1): the tracks it may describe are not listed - the listing is marked
-        // incomplete, so a whole unpack fails and keeps the image (as readSINF)
+        // (reviews 1, 2) larger than any disc's CUEX (99 tracks of index 0..99) - a damaged chunk lying
+        // within the image would still build one track per 16 bytes of it: skipped like a chunk that does
+        // not fit, no track; feature 501 (review 1): the tracks it may describe are not listed - the
+        // listing is marked incomplete, so a whole unpack fails and keeps the image (as readSINF)
         iso->ListingLeftOut.SetIncomplete();
         file.Seek(pos + header->Size, FILE_BEGIN);
         return FALSE;
     }
-    if (header->Size >= SAL_NRG_CUEX_HEADER)
+
+    // feature 502: the chunk (at most 79,216 bytes, above) is read whole and decoded as Nero's 8-byte
+    // index records - one track per track number, its extent offset the sector of its index 1
+    // (SalNrgCuexDecode). The 16-byte pairing made extra tracks of a disc with index points, and a later
+    // session's DAOX entries then filled them (measured: session 2 of a two-session image not read). A
+    // chunk with no record of a track's index 1 (not that layout) keeps the old reading below
+    BYTE* data = NULL;
+    if (header->Size > 0)
     {
-        BYTE cuex_hdr[SAL_NRG_CUEX_HEADER];
-        if (!file.Read(&cuex_hdr, sizeof(cuex_hdr), &read, NULL, NULL) || read != sizeof(cuex_hdr))
+        data = (BYTE*)malloc(header->Size);
+        DWORD read;
+        if (data == NULL || !file.Read(data, header->Size, &read, NULL, NULL) || read != header->Size)
         {
-            iso->ListingLeftOut.SetIncomplete(); // feature 501 (review 1)
+            free(data);
+            iso->ListingLeftOut.SetIncomplete(); // feature 501 (review 1): the chunk's tracks not listed
+            file.Seek(pos + header->Size, FILE_BEGIN);
             return FALSE;
         }
+    }
+
+    SalNrgCuexTrack tracks[SAL_NRG_CUEX_MAX_TRACKS];
+    size_t count = 0;
+    SalNrgCuexLayout layout = SalNrgCuexDecode(data, header->Size, tracks, count);
+    // the old reading: the first 16 bytes a header, one track per following whole 16 bytes
+    unsigned long long entries = layout == salNrgCuexRecords ? count : SalNrgCuexEntryCount(header->Size);
+    if (layout == salNrgCuexTooManyTracks ||
+        !SalNrgCuexTotalPlausible((unsigned long long)iso->GetTrackCount(), entries))
+    {
+        // more tracks than a disc has (502), or (350 review 3) than all CUEX chunks of a disc can give:
+        // skipped as damaged, no track, the listing marked incomplete (501)
+        free(data);
+        iso->ListingLeftOut.SetIncomplete();
+        file.Seek(pos + header->Size, FILE_BEGIN);
+        return FALSE;
     }
 
     unsigned long long i;
     for (i = 0; i < entries; i++)
     {
-        BYTE data[SAL_NRG_CUEX_ENTRY];
-        if (!file.Read(&data, sizeof(data), &read, NULL, NULL) || read != sizeof(data))
-        {
-            iso->ListingLeftOut.SetIncomplete(); // feature 501 (review 1): the chunk's other entries not listed
-            return FALSE;
-        }
-
         CISOImage::Track* track = new CAudioTrack;
-        track->ExtentOffset = getDWord(data + 0x04);
+        if (layout == salNrgCuexRecords)
+            track->ExtentOffset = tracks[i].Sector;
+        else
+            track->ExtentOffset = getDWord(data + SAL_NRG_CUEX_HEADER + i * SAL_NRG_CUEX_ENTRY + 0x04);
         iso->AddTrack(track);
     } // for
+    free(data);
 
-    // the bytes after the last whole entry (a chunk under 16 bytes: all of it) are not entries
+    // the next chunk header follows the chunk (the bytes after the last whole record / entry are neither)
     if (file.Seek(pos + header->Size, FILE_BEGIN) == -1)
         return FALSE;
 
