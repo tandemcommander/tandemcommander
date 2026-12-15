@@ -25,6 +25,14 @@
       R6  (-Network) the real pinned release URL with the user's own PATH (on a
           developer machine the WindowsApps alias, which must be ignored): the
           download passes the checks, stops on the missing token.
+      R8  Invoke-WingetCreate: with DOTNET_ROOT, DOTNET_STARTUP_HOOKS,
+          CORECLR_*/COR_*/COMPlus_* and WINGET_PAT set in the parent, the child
+          sees only WINGET_CREATE_GITHUB_TOKEN; the parent's variables are
+          restored and the token variable removed afterwards.
+      R9  (-DotNet9Root, only without a system .NET 9) a DOTNET_ROOT pointing at
+          a private .NET 9 runtime: started directly the genuine copy runs
+          (control), through Invoke-WingetCreate it does not find .NET 9 - the
+          variable that would choose the runtime is not inherited.
       R7  a fake winget first on PATH: `winget validate` runs without the token
           in its environment; -SkipSignatureCheck without -Submit still
           generates and validates (exit 0).
@@ -43,7 +51,8 @@ param(
     [string]$SignedInstaller,
     [string]$WingetCreateCopy,
     [string]$UnsignedExe,
-    [switch]$Network
+    [switch]$Network,
+    [string]$DotNet9Root
 )
 
 $ErrorActionPreference = 'Stop'
@@ -79,6 +88,15 @@ class FakeWingetCreate {
 }
 '@
 Add-Type -TypeDefinition $src -OutputAssembly (Join-Path $fakeDir 'wingetcreate.exe') -OutputType ConsoleApplication
+
+# Is a .NET 9 runtime (x64) installed system-wide? The pinned wingetcreate
+# starts only then; without it publish.ps1 must stop at its start check.
+$sysDotNet9 = $false
+try { $sysDotNet9 = [bool]((& (Join-Path $env:ProgramFiles 'dotnet\dotnet.exe') --list-runtimes 2>$null) -match '^Microsoft\.NETCore\.App 9\.') } catch {}
+Write-Host "system .NET 9 runtime: $sysDotNet9"
+# The outcome after a verified copy without a token: it stops on the token
+# (.NET 9 present) or on the start check (.NET 9 missing) - never later.
+$stopPattern = if ($sysDotNet9) { 'no GitHub token' } else { 'cannot start \(0x800080[0-9A-F]{2}' }
 
 $hasUrlParam = $false
 try { $hasUrlParam = (Get-Command -Name $publish).Parameters.ContainsKey('WingetCreateUrl') } catch {}
@@ -145,9 +163,11 @@ try {
         $r = Invoke-Publish $a $false
         Show 'R3' $r
         $iVer = $r.Out.IndexOf('verified')
-        $iTok = $r.Out.IndexOf('no GitHub token')
-        $ok = ($r.Code -ne 0) -and -not $r.FakeRan -and $hasUrlParam -and ($iVer -ge 0) -and ($iTok -gt $iVer) -and ($r.Leftover -eq 0)
-        Row 'R3' $(if ($ok) { 'PASS' } else { 'FAIL' }) ("exit=$($r.Code) fakeRan=$($r.FakeRan) verifiedBeforeToken=$(($iVer -ge 0) -and ($iTok -gt $iVer)) leftoverFolders=$($r.Leftover)")
+        $mStop = [regex]::Match($r.Out, $stopPattern)
+        $iTok = if ($mStop.Success) { $mStop.Index } else { -1 }
+        $dotnetHint = $sysDotNet9 -or ($r.Out -match 'Microsoft\.DotNet\.Runtime\.9')
+        $ok = ($r.Code -ne 0) -and -not $r.FakeRan -and $hasUrlParam -and ($iVer -ge 0) -and ($iTok -gt $iVer) -and $dotnetHint -and ($r.Out -notmatch 'Submitting') -and ($r.Leftover -eq 0)
+        Row 'R3' $(if ($ok) { 'PASS' } else { 'FAIL' }) ("exit=$($r.Code) fakeRan=$($r.FakeRan) stop='$stopPattern' verifiedBeforeStop=$(($iVer -ge 0) -and ($iTok -gt $iVer)) leftoverFolders=$($r.Leftover)")
     }
 
     #---------------- R5: the genuine pinned file first on PATH - used, but through a checked copy
@@ -167,7 +187,7 @@ try {
             Move-Item -LiteralPath $fakeBackup -Destination $fakeExe
         }
         Show 'R5' $r
-        $ok = ($r.Code -ne 0) -and ($r.Out -match 'verified: SHA-256') -and ($r.Out -match 'from PATH') -and ($r.Out -match 'no GitHub token') -and ($r.Leftover -eq 0) -and ($r.Out -notmatch 'Downloading')
+        $ok = ($r.Code -ne 0) -and ($r.Out -match 'verified: SHA-256') -and ($r.Out -match 'from PATH') -and ($r.Out -match $stopPattern) -and ($r.Leftover -eq 0) -and ($r.Out -notmatch 'Downloading')
         Row 'R5' $(if ($ok) { 'PASS' } else { 'FAIL' }) ("exit=$($r.Code) fromPath=$($r.Out -match 'from PATH') leftoverFolders=$($r.Leftover)")
     }
 
@@ -184,7 +204,7 @@ try {
             Move-Item -LiteralPath $fakeBackup -Destination $fakeExe
         }
         Show 'R6' $r
-        $ok = ($r.Code -ne 0) -and ($r.Out -match 'verified: SHA-256') -and ($r.Out -match 'from https://github\.com/microsoft/winget-create/releases/download/') -and ($r.Out -match 'no GitHub token') -and ($r.Leftover -eq 0)
+        $ok = ($r.Code -ne 0) -and ($r.Out -match 'verified: SHA-256') -and ($r.Out -match 'from https://github\.com/microsoft/winget-create/releases/download/') -and ($r.Out -match $stopPattern) -and ($r.Leftover -eq 0)
         Row 'R6' $(if ($ok) { 'PASS' } else { 'FAIL' }) ("exit=$($r.Code) leftoverFolders=$($r.Leftover)")
     }
 
@@ -215,6 +235,76 @@ class FakeWinget {
     Write-Host "----- fake winget saw: $($wText.Trim() -replace "`r`n", ' | ')"
     $ok = ($r.Code -eq 0) -and ($wText -match 'args=validate') -and ($wText -notmatch [regex]::Escape($probeToken)) -and -not $r.FakeRan
     Row 'R7' $(if ($ok) { 'PASS' } else { 'FAIL' }) ("exit=$($r.Code) wingetRan=$($wText -match 'args=validate') tokenSeenByWinget=$($wText -match [regex]::Escape($probeToken))")
+
+    #---------------- R8: Invoke-WingetCreate - no token variable and no .NET loader variable is inherited
+    if (-not (Test-Path -LiteralPath $helper)) {
+        Row 'R8' 'FAIL' "helper not found: $helper"
+        Row 'R9' 'FAIL' "helper not found: $helper"
+    } else {
+        . $helper
+        if (-not (Get-Command -Name 'Invoke-WingetCreate' -ErrorAction SilentlyContinue)) {
+            Row 'R8' 'FAIL' 'Invoke-WingetCreate not defined by the helper'
+            Row 'R9' 'FAIL' 'Invoke-WingetCreate not defined by the helper'
+        } else {
+            $envSrc = @'
+using System; using System.Collections;
+class EnvDump {
+    static int Main(string[] a) {
+        foreach (DictionaryEntry e in Environment.GetEnvironmentVariables()) {
+            string k = (string)e.Key;
+            if (k.StartsWith("DOTNET_") || k.StartsWith("CORECLR_") || k.StartsWith("COR_") || k.StartsWith("COMPlus_") || k.StartsWith("WINGET_"))
+                Console.WriteLine(k + "=" + e.Value);
+        }
+        Console.WriteLine("END");
+        return 7;
+    }
+}
+'@
+            $dump = Join-Path $root 'envdump\envdump.exe'
+            New-Item -ItemType Directory -Path (Split-Path $dump) | Out-Null
+            Add-Type -TypeDefinition $envSrc -OutputAssembly $dump -OutputType ConsoleApplication
+            $planted = @{ DOTNET_ROOT = 'C:\planted-root'; DOTNET_STARTUP_HOOKS = 'C:\planted\hook.dll'; DOTNET_ADDITIONAL_DEPS = 'C:\planted\deps'; CORECLR_ENABLE_PROFILING = '1'; CORECLR_PROFILER_PATH = 'C:\planted\prof.dll'; COR_PROFILER = '{00000000-0000-0000-0000-000000000000}'; COMPlus_EnableDiagnostics = '1'; WINGET_PAT = $probeToken }
+            $before = @{}
+            foreach ($k in $planted.Keys) { $before[$k] = [Environment]::GetEnvironmentVariable($k, 'Process'); [Environment]::SetEnvironmentVariable($k, $planted[$k], 'Process') }
+            try {
+                $res = Invoke-WingetCreate -Exe $dump -Arguments @('x') -Token 'probe-handed-token' -Capture
+                $restored = $true
+                foreach ($k in $planted.Keys) { if ([Environment]::GetEnvironmentVariable($k, 'Process') -ne $planted[$k]) { $restored = $false } }
+                $tokenGone = ($null -eq [Environment]::GetEnvironmentVariable('WINGET_CREATE_GITHUB_TOKEN', 'Process'))
+            } finally {
+                foreach ($k in $planted.Keys) { [Environment]::SetEnvironmentVariable($k, $before[$k], 'Process') }
+            }
+            Write-Host "  R8 child saw: $(($res.Output.Trim()) -replace "`r?`n", ' | ')"
+            $lines = @($res.Output -split "`r?`n" | Where-Object { $_ -and $_ -ne 'END' })
+            $ok = ($res.ExitCode -eq 7) -and ($res.Output -match 'END') -and ($lines.Count -eq 1) -and ($lines[0] -eq 'WINGET_CREATE_GITHUB_TOKEN=probe-handed-token') -and $restored -and $tokenGone
+            Row 'R8' $(if ($ok) { 'PASS' } else { 'FAIL' }) ("exit=$($res.ExitCode) childVars=$($lines.Count) parentRestored=$restored tokenRemovedAfter=$tokenGone")
+
+            #------------ R9: a DOTNET_ROOT pointing at a .NET 9 runtime outside the installed location is not used
+            if (-not ($DotNet9Root -and (Test-Path -LiteralPath (Join-Path $DotNet9Root 'host\fxr')) -and $WingetCreateCopy -and (Test-Path -LiteralPath $WingetCreateCopy))) {
+                Row 'R9' 'NOT DRIVEN' 'needs -DotNet9Root (an extracted .NET 9 runtime zip) and -WingetCreateCopy'
+            } elseif ($sysDotNet9) {
+                Row 'R9' 'NOT DRIVEN' 'a system .NET 9 runtime is installed: the genuine copy starts either way'
+            } else {
+                $wdir = Join-Path $root 'genuine'
+                New-Item -ItemType Directory -Path $wdir | Out-Null
+                $wexe = Join-Path $wdir 'wingetcreate.exe'
+                Copy-Item -LiteralPath $WingetCreateCopy -Destination $wexe
+                $saved = [Environment]::GetEnvironmentVariable('DOTNET_ROOT', 'Process')
+                [Environment]::SetEnvironmentVariable('DOTNET_ROOT', $DotNet9Root, 'Process')
+                try {
+                    # Control: started directly, the genuine copy runs on the DOTNET_ROOT runtime.
+                    $ctl = (& $wexe --help 2>&1 | Out-String); $ctlCode = $LASTEXITCODE
+                    # Through the helper: DOTNET_ROOT is not inherited, so no .NET 9 is found.
+                    $res = Invoke-WingetCreate -Exe $wexe -Arguments @('--help') -Capture
+                } finally {
+                    [Environment]::SetEnvironmentVariable('DOTNET_ROOT', $saved, 'Process')
+                }
+                $ctlStarted = ($ctl -match 'Manifest Creator v') -and -not (Test-DotNetHostFailure $ctlCode)
+                $helperRefused = (Test-DotNetHostFailure $res.ExitCode) -and ($res.Output -notmatch 'Manifest Creator v')
+                Row 'R9' $(if ($ctlStarted -and $helperRefused) { 'PASS' } else { 'FAIL' }) ("control started=$ctlStarted (exit $ctlCode); via helper hostFailure=$helperRefused (exit $('0x{0:X8}' -f $res.ExitCode))")
+            }
+        }
+    }
 
     #---------------- R4
     if (-not (Test-Path -LiteralPath $helper)) {

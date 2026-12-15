@@ -18,7 +18,9 @@
     request through wingetcreate. Only the release pinned in
     wingetcreate-pin.ps1 is run: it is put into a new private folder and its
     SHA-256 and Microsoft signature are checked there before the token is even
-    looked up; a wingetcreate on PATH is never run (feature 496).
+    looked up; a wingetcreate on PATH is never run (feature 496). It needs
+    the .NET 9 runtime (x64) and runs with the .NET loader variables
+    (DOTNET_*, CORECLR_*, COR_*, COMPlus_*) removed from its environment.
 
     The manifests declare a single machine-scope installer with no switches.
     A per-user entry was tried first and failed the catalogue's Installation
@@ -365,6 +367,16 @@ $submitExit = 1
 try {
     Write-Host "wingetcreate $WingetCreateVersion verified: SHA-256 $WingetCreateSha256, signed by Microsoft Corporation (from $($wc.Source))"
 
+    # Does it start? Still without the token. The pinned release is
+    # framework-dependent: it needs the .NET runtime it was built for, from
+    # its installed location (the .NET loader variables are not inherited).
+    $probe = Invoke-WingetCreate -Exe $wc.Path -Arguments @('--help') -Capture
+    if (Test-DotNetHostFailure $probe.ExitCode) {
+        $first = (($probe.Output -split "`r?`n") | Where-Object { $_.Trim() } | Select-Object -First 1)
+        $hex = '0x{0:X8}' -f $probe.ExitCode
+        Fail "wingetcreate $WingetCreateVersion cannot start ($hex`: $first) - it needs the .NET $WingetCreateDotNetMajor runtime (x64), e.g. winget install Microsoft.DotNet.Runtime.$WingetCreateDotNetMajor"
+    }
+
     if (-not $Token) { $Token = $env:WINGET_PAT }
     if (-not $Token) {
         Fail 'no GitHub token - pass -Token or set WINGET_PAT (classic PAT with the public_repo and workflow scopes)'
@@ -372,17 +384,11 @@ try {
 
     Write-Host "Submitting to microsoft/winget-pkgs via $($wc.Path)"
 
-    # Hand the token over in the environment rather than on the command line:
+    # The token goes over in the environment rather than on the command line:
     # wingetcreate warns that --token can end up in a log, which matters most in
     # CI, where the run log is kept and readable. See https://aka.ms/winget-create-token.
-    # The variable is scoped to this process and removed again either way.
-    $env:WINGET_CREATE_GITHUB_TOKEN = $Token
-    try {
-        & $wc.Path submit $OutDir
-        $submitExit = $LASTEXITCODE
-    } finally {
-        Remove-Item Env:\WINGET_CREATE_GITHUB_TOKEN -ErrorAction SilentlyContinue
-    }
+    # Invoke-WingetCreate sets it for this one run and removes it again.
+    $submitExit = (Invoke-WingetCreate -Exe $wc.Path -Arguments @('submit', $OutDir) -Token $Token).ExitCode
 } finally {
     Remove-Item -LiteralPath $wc.Folder -Recurse -Force -ErrorAction SilentlyContinue
 }

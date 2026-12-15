@@ -59,7 +59,7 @@ No maintainer decisions on the item.
 
 ## Measurement after
 
-`probe/result_after.txt` (branch 496, `-Network`): 7/7 PASS.
+`probe/result_after.txt` (branch 496, `-Network`): 7/7 PASS at round 1; 9/9 after round 2 (see Review).
 
 | Row | What | Before (main, `result_before.txt`) | After |
 |---|---|---|---|
@@ -133,3 +133,48 @@ non-zero exit led to "wingetcreate submit failed", exit 1, no folder left). Call
   the item; no change.
 
 After the fixes: probe `result_after.txt` 7/7 PASS (R4 5 cases); encoding guard TOTAL: 0.
+
+### Round 2 (independent agent, refute-first)
+
+Reproduced the branch (a2dc56c0) 7/7 PASS and `main` 5 FAIL / 2 NOT DRIVEN; checked the round-1 fixes
+(all right).
+
+- **M1** (MUST) the pinned `wingetcreate.exe` is framework-dependent and needs .NET 9; this machine has
+  6.0.11 / 7.0.8 / 8.0.5, so a local `-Submit` (the fallback `backlog/RELEASE.md` names) would print
+  "verified" and then fail to start; the README said nothing has to be installed; no row ever started
+  the genuine file. Measured by me: `wingetcreate.exe --help` → exit `0x80008096` "You must install or
+  update .NET ... Framework: 'Microsoft.NETCore.App', version '9.0.0' (x64)". With a private .NET
+  9.0.23 runtime (zip from `builds.dotnet.microsoft.com`, SHA-512 equal to the release metadata,
+  extracted under the run's temp folder, nothing installed) and `DOTNET_ROOT` pointing at it:
+  `--help` prints "Windows Package Manager Manifest Creator v1.28.1.0" and the command list, exit 1,
+  318 ms. Done: `$WingetCreateDotNetMajor = '9'` in the pin; after the checks publish.ps1 starts the
+  copy once with `--help` (no token, clean environment) and stops on a .NET host error
+  (`0x800080xx`) with "cannot start (...) - it needs the .NET 9 runtime (x64), e.g. winget install
+  Microsoft.DotNet.Runtime.9", before the token is looked up; README (prerequisite, steps, bump step 3,
+  Troubleshooting) and the script's help say so; the runner image's .NET 9 is an assumption checked
+  by the release-checklist line (first release run). Keeping the pin is the item's *Expected*; the
+  Store alias stays unused (it cannot be checked).
+- **S1** (SHOULD) the hash pins only the launcher; `DOTNET_ROOT` (and `DOTNET_STARTUP_HOOKS`,
+  `DOTNET_ADDITIONAL_DEPS`, `CORECLR_*`, `COR_*`, ...) choose the runtime code that gets the token -
+  reproduced by the reviewer with a planted `hostfxr.dll` (it recorded the token; "Pull request opened",
+  nothing submitted). Done: `Invoke-WingetCreate` runs every wingetcreate start with the token
+  variables and every `DOTNET_*` / `CORECLR_*` / `COR_*` / `COMPlus_*` variable removed (restored
+  afterwards) and sets `WINGET_CREATE_GITHUB_TOKEN` for the submitting run only.
+- **N1** (NOTE) the error said "the downloaded wingetcreate" also for a PATH copy. Done: "the
+  wingetcreate copy from <source>".
+- **N2** (NOTE) no row started the genuine copy. Done: R3/R5/R6 now pass the start check's outcome
+  (on this machine they stop on "cannot start (0x80008096" with the runtime named, after "verified",
+  before any token; with a system .NET 9 they expect "no GitHub token"), R9 starts the genuine copy.
+
+New probe rows: **R8** `Invoke-WingetCreate` with `DOTNET_ROOT`, `DOTNET_STARTUP_HOOKS`,
+`DOTNET_ADDITIONAL_DEPS`, `CORECLR_ENABLE_PROFILING`, `CORECLR_PROFILER_PATH`, `COR_PROFILER`,
+`COMPlus_EnableDiagnostics` and `WINGET_PAT` set in the parent: the child (an env-dumping exe) sees only
+`WINGET_CREATE_GITHUB_TOKEN`; the parent's values are back afterwards and the token variable gone.
+**R9** (`-DotNet9Root`, only without a system .NET 9) the genuine copy with `DOTNET_ROOT` at the
+private .NET 9: started directly it runs (control: banner, exit 1); through `Invoke-WingetCreate` the
+host finds no .NET 9 (exit `0x80008096`) - the variable is not inherited. A planted `hostfxr.dll` row
+was not added (it needs a native build in the probe); R9 shows the same variable has no effect.
+
+After: `probe/result_after.txt` 9/9 PASS (`-Network -DotNet9Root`); encoding guard TOTAL: 0.
+Owed to a person (release checklist line updated): the first release run shows no "cannot start"; on
+the fallback machine install the .NET 9 runtime once and see `verified` then `no GitHub token`.

@@ -137,6 +137,12 @@ commands; the troubleshooting part lists the new errors.
   copy); the SHA-256 pin and the signer check MUST still apply to whatever it fetches.
 - **FR-010**: `tools/winget/README.md` MUST describe the pin, the bump procedure and the new errors;
   the script's help MUST no longer say wingetcreate is taken from PATH.
+- **FR-012**: After the checks and before the token is looked up, the script MUST start the checked
+  copy once without the token (`--help`) and stop with an error naming the required .NET runtime when
+  the .NET host cannot start it (exit codes `0x800080xx`).
+- **FR-013**: Every run of wingetcreate MUST get an environment without the token variables and without
+  the .NET loader variables (`DOTNET_*`, `CORECLR_*`, `COR_*`, `COMPlus_*`), so the runtime it runs on is
+  the machine's installed one; the token is set only for the submitting run.
 - **FR-011**: The release workflow MUST NOT expose the token to the step that only decides whether to
   submit (it tests the secret's presence without putting it into that step's environment), and MUST
   start Windows PowerShell by its full system path rather than by a PATH lookup.
@@ -156,8 +162,9 @@ commands; the troubleshooting part lists the new errors.
   exit 1, before the token is looked up.
 - **SC-003**: `-SkipSignatureCheck -Submit` ends with exit 1 and writes 0 manifest files.
 - **SC-004**: After every probe row, 0 private folders are left behind.
-- **SC-005**: The genuine pinned file passes the checks (the probe's positive row), so a real
-  submission is not blocked.
+- **SC-005**: The genuine pinned file passes the checks (the probe's positive rows), and on a
+  machine with the .NET 9 runtime it starts (measured with a private .NET 9.0.23 runtime: `--help` prints
+  the tool's banner); on a machine without it the script stops before the token with the runtime named.
 
 ## Clarifications
 
@@ -170,6 +177,8 @@ commands; the troubleshooting part lists the new errors.
 - Q: The person part (a fork-limited token, a protected `release` environment)? → A: Owed to a person: two lines of the release checklist item; the run does not change GitHub settings or add an `environment:` to the workflow (autonomous run: item - "Person part").
 - Q: How is the probe able to test the download without the network and without a real submission? → A: A `-WingetCreateUrl` test parameter (default: the pinned URL); the pin and the signer check apply to whatever it fetches, so it cannot make an unverified file run. Rows that would run the genuine wingetcreate run without a token, so nothing is submitted (autonomous run: conservative).
 - Q: Should the script print which wingetcreate it verified before submitting? → A: Yes - one line "wingetcreate <version> verified: SHA-256 <hash>, signed by Microsoft Corporation" before the token is looked up, and a line naming an ignored PATH program (autonomous run: recommended - an auditable CI log).
+- Q: The pinned release is framework-dependent (needs `Microsoft.NETCore.App` 9.0, x64; the run's machine has 6/7/8 only, so it cannot start there - review round 2, M1). Keep the pin or fall back to the Store alias? → A: Keep the pin (the item asks for exactly that); state the .NET 9 runtime requirement in the README and the script's help, check before the token is read that the copy starts (FR-012), and owe a person the one-time runtime install on the fallback machine (release checklist) (autonomous run: item).
+- Q: A framework-dependent launcher runs on whatever runtime `DOTNET_ROOT` and similar variables choose (review round 2, S1, reproduced with a planted hostfxr) - how is that closed? → A: wingetcreate runs with those variables removed (FR-013); the runtime comes from its installed location (registry / Program Files, admin-writable) (autonomous run: conservative).
 - Q: Fixes met on the way (severity ≤ 5, stop-rules rule 11)? → A: `winget validate` runs without the token in its environment; the workflow's first step tests the secret's presence through an expression instead of receiving it, and the workflow starts `powershell.exe` by its full path (autonomous run: rule).
 
 ## Assumptions
