@@ -24,6 +24,8 @@ Mutations (one value each; the well-formed image is the base):
          mft-empty     the $MFT stream's size 0 (an array of 0 items, item 0 written)
          mix-kind      a resident $DATA followed by a non-resident one of the same stream
          cu-255        CompressionUnit 255 on a compressed non-resident stream
+         mark-dag      98 directories, each named in the next two (a lattice); probed with "Show empty
+                       directories" off (review 3 of 489)
          runs-wide     a data run header 0x9F (15 length bytes, 9 offset bytes)
   FAT12  fat2          a well-formed volume of 680 clusters whose 2-sector FAT holds exactly 682
                        entries (the loader wrote one entry past the array)
@@ -148,9 +150,10 @@ def make_ntfs(mut=None):
     img[0:SECTOR] = bs
 
     recs = {}
-    mftsize = 0 if mut == 'mft-empty' else NT_MFT_CLUSTERS * NT_CLUSTER
+    mftcl = 32 if mut == 'mark-dag' else NT_MFT_CLUSTERS   # mark-dag: 128 records (up to LCN 36)
+    mftsize = 0 if mut == 'mft-empty' else mftcl * NT_CLUSTER
     recs[0] = [nt_resident(0x10, nt_si()), nt_resident(0x30, nt_fn('$MFT', size=mftsize)),
-               nt_nonresident(0x80, nt_run(NT_MFT_CLUSTERS, NT_MFT_LCN) + b'\0', mftsize, NT_MFT_CLUSTERS - 1)]
+               nt_nonresident(0x80, nt_run(mftcl, NT_MFT_LCN) + b'\0', mftsize, mftcl - 1)]
     rec_flags = {0: (True, False)}
     recs[5] = [nt_resident(0x10, nt_si()), nt_resident(0x30, nt_fn('.', isdir=True))]
     rec_flags[5] = (True, True)
@@ -186,6 +189,15 @@ def make_ntfs(mut=None):
         recs[25][2] = nt_nonresident(0x80, nt_run(1, NT_DATA_LCN + 1) + b'\0', len(d25), 0, flags=0x0001, cu=255)
     if mut == 'runs-wide':
         recs[25][2] = nt_nonresident(0x80, bytes([0x9F]) + b'\x01' * 24 + b'\0', len(d25), 0)
+    if mut == 'mark-dag':
+        # review 3 of 489: directories 30..127, each with two names whose parents are the next two
+        # directories; the deleted file 24 lives in directory 30. With "Show empty directories" off
+        # Mark() walked every path up to the root: Fibonacci(97) calls
+        for k in range(30, 128):
+            ps = [p for p in (k + 1, k + 2) if p < 128] or [5]
+            recs[k] = [nt_resident(0x10, nt_si())] + [nt_resident(0x30, nt_fn('d%d_%d' % (k, p), parent=p, isdir=True)) for p in ps]
+            rec_flags[k] = (True, True)
+        recs[24][1] = nt_resident(0x30, nt_fn('ntres.txt', parent=30, size=len(d24)))
 
     for n, attrs in recs.items():
         inuse, isdir = rec_flags[n]
@@ -502,7 +514,8 @@ def make_exfat(mut=None):
 
 # ================================================================ cases
 NTFS_MUTS = ['base-huge', 'attr-len0', 'runs-off', 'resident-len', 'usa-off', 'name-off', 'fname-len',
-             'parent-huge', 'first-off', 'cpmr-neg', 'cpmr-pos', 'mft-empty', 'mix-kind', 'cu-255', 'runs-wide']
+             'parent-huge', 'first-off', 'cpmr-neg', 'cpmr-pos', 'mft-empty', 'mix-kind', 'cu-255', 'runs-wide',
+             'mark-dag']
 FAT12_MUTS = ['fat2', 'fat-small', 'totsec-low', 'dir-cycle', 'dir-self', 'deldir-self']
 FAT32_MUTS = ['rootclus']
 EXFAT_MUTS = ['root-cycle', 'items-mix', 'dir-self', 'dir-empty', 'spc-exp', 'fat-short', 'big-cluster', 'root-far', 'last-slot']

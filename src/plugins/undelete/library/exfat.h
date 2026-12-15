@@ -183,6 +183,7 @@ private:
     // read (a directory that contained itself recursed for ever)
     DWORD DirTreeDepth;
     CSalVisitCounter DirVisits;
+    QWORD DirClustersLeft; // review 3 of 489: directory clusters the listing may still read (SalDirClustersTotal)
     QWORD DirBytesHeld; // review 2 of 489: the directory bytes held along the path (SALEXFAT_MAX_DIR_BYTES_HELD)
 
     EXFAT_DIRENTRY_BITMAP DirEntryBitmap;
@@ -203,6 +204,7 @@ CExFATSnapshot<CHAR>::CExFATSnapshot(CVolume<CHAR>* volume)
     VirtualDirsCount = 0;
     DirTreeDepth = 0;
     DirBytesHeld = 0;
+    DirClustersLeft = 0;
     BitmapFileRecord = NULL;
     ZeroMemory(&DirEntryBitmap, sizeof(DirEntryBitmap));
     ZeroMemory(&DirEntryUpCase, sizeof(DirEntryUpCase));
@@ -249,6 +251,7 @@ void CExFATSnapshot<CHAR>::Free()
     BitmapFileRecord = NULL;
     DirTreeDepth = 0;
     DirBytesHeld = 0;
+    DirClustersLeft = 0;
     DirVisits.Clear();
 }
 
@@ -750,6 +753,7 @@ BOOL CExFATSnapshot<CHAR>::Update(CSnapshotProgressDlg* progress, DWORD udFlags,
 #else
     CHAR* tracePath = NULL;
 #endif
+    DirClustersLeft = SalDirClustersTotal(this->Volume->ExFATBoot.ClusterCount); // review 3 of 489
     if (!LoadDirectoryTree(this->Root, this->Volume->ExFATBoot.RootDirFirstCluster, -1, TRUE, TRUE, tracePath))
     {
         Free();
@@ -844,7 +848,8 @@ BOOL CExFATSnapshot<CHAR>::LoadClusterChain(BYTE** buff, DWORD firstCluster, QWO
     // of a crafted size allocated and read past the volume, a chain that looped never ended; an empty
     // or unusable chain is an empty directory)
     DWORD clusterCount = this->Volume->ExFATBoot.ClusterCount;
-    QWORD maxClusters = SalExFatDirClusterBudget(this->Volume->BytesPerCluster, clusterCount, DirBytesHeld);
+    QWORD maxClusters = SalDirClustersCap(SalExFatDirClusterBudget(this->Volume->BytesPerCluster, clusterCount, DirBytesHeld),
+                                          DirClustersLeft); // review 3 of 489: and what the listing may still read
     // (review 2 of 489: within what is left of the bytes the path may hold; nor past the image's end - nothing can be read there, and a small image made the
     // loader allocate 256 MB for each nested directory)
     DWORD readable = SalReadableClusters(this->Volume->ImageBytes, this->Volume->BytesPerSector,
@@ -866,6 +871,7 @@ BOOL CExFATSnapshot<CHAR>::LoadClusterChain(BYTE** buff, DWORD firstCluster, QWO
         return TRUE;
     }
 
+    DirClustersLeft -= min(DirClustersLeft, chainLen); // review 3 of 489
     *buff = new BYTE[(size_t)(chainLen * this->Volume->BytesPerCluster)];
     if (*buff == NULL)
         return String<CHAR>::Error(IDS_UNDELETE, IDS_LOWMEM);

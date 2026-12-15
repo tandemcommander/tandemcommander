@@ -17,8 +17,9 @@
       RESTORE  when the listing opened: Select All, Copy (F5) into the output folder, every box
                answered (Skip / Yes / OK; the Damaged Filename dialog with C-caron and All).
                fixed: PASS when nothing fatal happened.
-      CONTENT  base images, fat2, ntfs mix-kind (one data kind per stream: the resident copy) and
-               exfat last-slot (a file entry in the directory's last slot; the rest still lists):
+      CONTENT  base images, fat2, ntfs mix-kind (one data kind per stream: the resident copy),
+               ntfs mark-dag (opened with "Show empty directories" off) and exfat last-slot (a file
+               entry in the directory's last slot; the rest still lists):
                every expected deleted file's content is among the restored files.
       END      the instance closes normally: exit 0, no stray window, no new crash report.
     -Expect before marks OPEN / RESTORE rows INFO (the outcome is the measurement).
@@ -178,6 +179,12 @@ function Run-Case($c) {
     $Case = $c.image -replace '\.img$', ''
     $out = $Root + '\out_' + $Case; NewDir $out
     $id = 0; $before = Reports; $fatal = $null
+    # review 3 of 489: mark-dag is opened with "Show empty directories" off (the marking of the
+    # directories that hold deleted files runs only then); every other image with the default (on).
+    # The whole key is restored at the end.
+    $cfg = 'HKCU:\Software\Tandem Commander\Settings\Plugins Configuration\UNDELETE'
+    if (-not (Test-Path -LiteralPath $cfg)) { [void](New-Item -Path $cfg) }
+    Set-ItemProperty -LiteralPath $cfg -Name 'Show Empty Dirs' -Value ([int]($c.mutation -ne 'mark-dag')) -Type DWord
     try {
         $id = Start-P $StartDir $out
         $o = Open-Deleted $id ($ImgDir + '\' + $c.image)
@@ -193,7 +200,7 @@ function Run-Case($c) {
         $got = @(Contents $out)
         if ($Fixed) { $v = V ($ro -eq 'ok') } else { $v = 'INFO' }
         Row $Case 'RESTORE' $v ("{0}; files restored {1}; damaged-name prompts {2}; boxes {3}{4}" -f $ro, $got.Count, $r.Prompts, $r.Boxes.Count, $(if ($r.Boxes.Count) { ' [' + (($r.Boxes | Select-Object -First 4) -join ' || ') + ']' } else { '' }))
-        if ($c.mutation -eq 'base' -or $c.mutation -eq 'fat2' -or $c.mutation -eq 'mix-kind' -or $c.mutation -eq 'last-slot') {
+        if ($c.mutation -eq 'base' -or $c.mutation -eq 'fat2' -or $c.mutation -eq 'mix-kind' -or $c.mutation -eq 'last-slot' -or $c.mutation -eq 'mark-dag') {
             $miss = @($c.files | Where-Object { $got -notcontains $_.content } | ForEach-Object { $_.name })
             Row $Case 'CONTENT' (V ($miss.Count -eq 0)) ("expected {0} deleted file(s), restored {1}; missing: {2}" -f @($c.files).Count, $got.Count, $(if ($miss.Count) { $miss -join ', ' } else { 'none' }))
         }

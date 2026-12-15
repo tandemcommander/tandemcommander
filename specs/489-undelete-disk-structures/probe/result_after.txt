@@ -1,7 +1,7 @@
 undel489_probe (feature 489), expect: fixed
 Program : D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe
-Date    : 2026-12-15 01:30; desktop 'tc_probe_2984'; registry key existed True
-Images  : wrote 35 images
+Date    : 2026-12-15 02:03; desktop 'tc_probe_15480'; registry key existed True
+Images  : wrote 36 images
 
 ntfs-base  OPEN   PASS        ok; listed True; windows: no window
 ntfs-base  RESTORE PASS        ok; files restored 3; damaged-name prompts 0; boxes 0
@@ -50,6 +50,10 @@ ntfs-cu-255 END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 
 ntfs-runs-wide OPEN   PASS        ok; listed True; windows: no window
 ntfs-runs-wide RESTORE PASS        ok; files restored 3; damaged-name prompts 0; boxes 1 [...o you want to recover only part of the file? | [Button id=6] &Yes | [Button id=7] &No | [Button id=2] Cancel | [Button id=2478] Choose the same answer next time]
 ntfs-runs-wide END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+ntfs-mark-dag OPEN   PASS        ok; listed True; windows: no window
+ntfs-mark-dag RESTORE PASS        ok; files restored 3; damaged-name prompts 0; boxes 0
+ntfs-mark-dag CONTENT PASS        expected 3 deleted file(s), restored 3; missing: none
+ntfs-mark-dag END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
 fat12-base OPEN   PASS        ok; listed True; windows: no window
 fat12-base RESTORE PASS        ok; files restored 3; damaged-name prompts 1; boxes 0
 fat12-base CONTENT PASS        expected 3 deleted file(s), restored 3; missing: none
@@ -110,4 +114,4 @@ nd         ROUTE  NOT DRIVEN  raw volumes (\\.\X:): opening a volume needs admin
 nd         ROUTE  NOT DRIVEN  the Connect dialog image box: driven by 104 (und-image); it ends in the same RootPathFromFull / CVolume::Open
 Registry: restored; identical=True; SHA-256 before 1CC8F22DE54C4E8FDE2C59B490C83BB1DD1AEF2355E9FDBB15DA7D53B6393866 / after 1CC8F22DE54C4E8FDE2C59B490C83BB1DD1AEF2355E9FDBB15DA7D53B6393866
 
-Rows: PASS 103, FAIL 0, NOT DRIVEN 2. Left running: 0; fixture removed: True; registry restored+identical: True
+Rows: PASS 107, FAIL 0, NOT DRIVEN 2. Left running: 0; fixture removed: True; registry restored+identical: True

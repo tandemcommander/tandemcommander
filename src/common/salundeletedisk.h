@@ -587,6 +587,22 @@ const DWORD SALEXFAT_MAX_DIR_DEPTH = 200;
 // endless or exponential. Past this count the directory is listed empty.
 const BYTE SALEXFAT_MAX_DIR_VISITS = 8;
 
+// the directory clusters one listing reads in all (FAT and exFAT): SALEXFAT_MAX_DIR_VISITS times the
+// volume's clusters. Every cluster of a healthy volume belongs to one directory at most, so the budget
+// is never met there; a crafted image whose directories all start at successive clusters of one long
+// chain read about 8 x N directories of N clusters each (review 3 of 489: 16 GB of reads from a 1.44 MB
+// image). Past the budget a directory is listed empty, or ends where the budget ended.
+inline unsigned __int64 SalDirClustersTotal(DWORD clusterCount)
+{
+    return (unsigned __int64)SALEXFAT_MAX_DIR_VISITS * clusterCount + SALEXFAT_MAX_DIR_VISITS;
+}
+
+// the clusters the next directory may take: its own limit, and no more than is left of the budget
+inline unsigned __int64 SalDirClustersCap(unsigned __int64 limit, unsigned __int64 left)
+{
+    return limit < left ? limit : left;
+}
+
 // counts of DWORD keys (key 0 is not allowed: cluster numbers start at 2); open addressing, grows by
 // doubling. Visit() returns the key's count after this visit (saturating at 255), or -1 when memory
 // for the table could not be allocated.
