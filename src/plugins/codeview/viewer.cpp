@@ -1194,8 +1194,15 @@ LRESULT CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         cb.OnInitFailed = [self]() { self->EngineFailed(); };
         cb.OnProcessFailed = [self]() { self->EngineFailed(); };
         // feature 497: the host reloads the page after its renderer failed; the reloaded page posts
-        // "ready" again (OnPageMessage re-sends the init) - until then nothing is posted to it
-        cb.OnPageReloading = [self]() { self->PageReady = FALSE; };
+        // "ready" again (OnPageMessage re-sends the init) - until then nothing is posted to it. The
+        // reloaded page starts at its top with no find run: the status bar says so (review 2)
+        cb.OnPageReloading = [self]()
+        {
+            self->PageReady = FALSE;
+            self->FindCurrent = self->FindTotal = 0;
+            self->CaretLine = self->CaretCol = 1;
+            self->UpdateStatus();
+        };
         cb.OnZoomChanged = [self](int pct)
         {
             self->Zoom = pct;

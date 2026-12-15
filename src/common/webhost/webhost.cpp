@@ -573,7 +573,25 @@ static void ApplyControllerReady(CTcWebHostImpl* impl, ICoreWebView2Controller* 
                     return S_OK;
                 if (act == SWPF_RELOAD)
                 {
-                    if (sender != NULL && SUCCEEDED(sender->Reload()))
+                    // review 2: Reload() reloads what the web view shows - before our document ever
+                    // loaded that is about:blank, which the gate would cancel silently (a blank view,
+                    // the Code Viewer waiting for "ready" for ever). Then the document asked for last
+                    // is navigated to instead; nothing asked for yet = nothing to reload (the
+                    // plugin's first Navigate() starts a renderer of its own).
+                    LPWSTR src = NULL;
+                    bool shown = sender != NULL && SUCCEEDED(sender->get_Source(&src)) && src != NULL &&
+                                 std::wstring(src).rfind(impl->baseUrl, 0) == 0;
+                    if (src != NULL)
+                        CoTaskMemFree(src);
+                    if (!shown && impl->lastNavigateUrl.empty())
+                    {
+                        HOST_PROBE_SEAM(impl->cfg.TraceName + " nothing to reload");
+                        return S_OK;
+                    }
+                    HRESULT hrReload = E_FAIL;
+                    if (sender != NULL)
+                        hrReload = shown ? sender->Reload() : sender->Navigate(impl->lastNavigateUrl.c_str());
+                    if (SUCCEEDED(hrReload))
                     {
                         HOST_PROBE_SEAM(impl->cfg.TraceName + " reloading");
                         if (impl->cb.OnPageReloading)
