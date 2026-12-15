@@ -33,6 +33,9 @@ $WingetCreateSha256        = '63D980BA79E97042395BD6EB5992C2DB9E01E9E7A8A22958A9
 $WingetCreatePinnedUrl     = "https://github.com/microsoft/winget-create/releases/download/v$WingetCreateVersion/wingetcreate.exe"
 $WingetCreateSignerSubject = 'CN=Microsoft Corporation, O=Microsoft Corporation, L=Redmond, S=Washington, C=US'
 $WingetCreateIssuerPrefix  = 'CN=Microsoft Code Signing PCA'
+# The release is framework-dependent: it starts only with this major version
+# of the .NET runtime (Microsoft.NETCore.App, x64) installed (measured on 1.28.1.0).
+$WingetCreateDotNetMajor   = '9'
 
 # Returns $null when the file at $Path is the pinned wingetcreate, otherwise
 # the reason it is not. Checks the hash first: a file that is not the pinned
@@ -113,7 +116,7 @@ function Get-VerifiedWingetCreate([string]$Url = $script:WingetCreatePinnedUrl) 
         # The check that counts: on the copy in the private folder, which is
         # the file that will run.
         $why = Test-WingetCreateFile -Path $exe
-        if ($why) { throw "the downloaded wingetcreate is not the pinned release $script:WingetCreateVersion - $why" }
+        if ($why) { throw "the wingetcreate copy from $source is not the pinned release $script:WingetCreateVersion - $why" }
 
         return @{ Path = $exe; Folder = $folder; Source = $source }
     } catch {
@@ -122,15 +125,63 @@ function Get-VerifiedWingetCreate([string]$Url = $script:WingetCreatePinnedUrl) 
     }
 }
 
-# Runs $Action with the publishing token removed from this process's
-# environment, so a child process (winget validate) cannot inherit it.
-function Invoke-WithoutToken([scriptblock]$Action) {
-    $names = @('WINGET_PAT', 'WINGET_CREATE_GITHUB_TOKEN')
+# Names a child process must not inherit: the publishing token, and the
+# variables that make the .NET host load code from elsewhere (DOTNET_ROOT,
+# DOTNET_STARTUP_HOOKS, DOTNET_ADDITIONAL_DEPS, profilers, ...). The pinned
+# wingetcreate is framework-dependent: its checked file is only the launcher,
+# and these variables would choose the runtime that actually runs it.
+$TokenVariableNames = @('WINGET_PAT', 'WINGET_CREATE_GITHUB_TOKEN')
+$LoaderVariablePattern = '^(DOTNET_|CORECLR_|COR_|COMPlus_)'
+
+# Runs $Action with the given process environment variables removed and
+# restores them afterwards.
+function Invoke-WithoutVariables([string[]]$Names, [scriptblock]$Action) {
     $saved = @{}
-    foreach ($n in $names) {
+    foreach ($n in $Names) {
         $v = [Environment]::GetEnvironmentVariable($n, 'Process')
         if ($null -ne $v) { $saved[$n] = $v; [Environment]::SetEnvironmentVariable($n, $null, 'Process') }
     }
     try { & $Action }
     finally { foreach ($n in $saved.Keys) { [Environment]::SetEnvironmentVariable($n, $saved[$n], 'Process') } }
+}
+
+# Runs $Action with the publishing token removed from this process's
+# environment, so a child process (winget validate) cannot inherit it.
+function Invoke-WithoutToken([scriptblock]$Action) {
+    Invoke-WithoutVariables -Names $script:TokenVariableNames -Action $Action
+}
+
+# Runs the checked wingetcreate with a clean environment: no token variable
+# and no .NET loader variable inherited; the token, when given, is set in
+# WINGET_CREATE_GITHUB_TOKEN for this run only. With -Capture returns
+# @{ ExitCode; Output } (the output as text); otherwise the output goes to
+# the console and @{ ExitCode } is returned.
+function Invoke-WingetCreate([string]$Exe, [string[]]$Arguments, [string]$Token, [switch]$Capture) {
+    $names = @($script:TokenVariableNames) +
+             @([Environment]::GetEnvironmentVariables('Process').Keys | Where-Object { $_ -match $script:LoaderVariablePattern })
+    $result = @{ ExitCode = $null; Output = $null }
+    Invoke-WithoutVariables -Names $names -Action {
+        # A native program's stderr redirected under 'Stop' would throw in
+        # Windows PowerShell 5.1; the exit code decides here.
+        $ErrorActionPreference = 'Continue'
+        try {
+            if ($Token) { [Environment]::SetEnvironmentVariable('WINGET_CREATE_GITHUB_TOKEN', $Token, 'Process') }
+            if ($Capture) {
+                $result.Output = (& $Exe @Arguments 2>&1 | Out-String)
+            } else {
+                & $Exe @Arguments | Out-Host
+            }
+            $result.ExitCode = $LASTEXITCODE
+        } finally {
+            [Environment]::SetEnvironmentVariable('WINGET_CREATE_GITHUB_TOKEN', $null, 'Process')
+        }
+    } | Out-Null
+    return $result
+}
+
+# Whether the exit code is one of the .NET host's own errors (0x800080xx:
+# the framework is missing, the host cannot be found, ...) - the program
+# itself never started.
+function Test-DotNetHostFailure([int]$ExitCode) {
+    return (($ExitCode -band 0xFFFFFF00) -eq 0x80008000)
 }

@@ -67,11 +67,17 @@ on its own.
 4. **For local submission**, set it in the shell instead:
    `$env:WINGET_PAT = '<token>'`.
 
-Nothing has to be installed for `wingetcreate`: with `-Submit` the script
-fetches the release pinned in `wingetcreate-pin.ps1` itself (see *The pinned
+`wingetcreate` itself need not be installed: with `-Submit` the script
+fetches the release pinned in `wingetcreate-pin.ps1` (see *The pinned
 wingetcreate*). A `wingetcreate` you installed (`winget install
 Microsoft.WingetCreate`) is never run by the script - the Store install is an
-app alias that cannot be checked.
+app alias that cannot be checked. The pinned release is framework-dependent,
+so a machine that submits needs the **.NET 9 runtime (x64)** installed
+(`winget install Microsoft.DotNet.Runtime.9`; 1.28.1.0 asks for
+`Microsoft.NETCore.App` 9.0). Without it `-Submit` stops with *cannot start*
+before the token is read. The workflow relies on GitHub's Windows runner
+image providing it (not yet seen in a run after feature 496 - the first
+release run is a line of the release checklist).
 
 ## Publishing a version
 
@@ -204,8 +210,8 @@ which looks like a defect but is not one.
 ## The pinned wingetcreate
 
 The token handed to `wingetcreate` can write this account's public
-repositories, release assets included, so `publish.ps1` runs exactly one file
-(feature 496): the `wingetcreate.exe` of the release pinned in
+repositories, release assets included, so `publish.ps1` runs exactly one
+program file (feature 496): the `wingetcreate.exe` of the release pinned in
 [`wingetcreate-pin.ps1`](wingetcreate-pin.ps1) - its version, its release URL
 and its SHA-256, defined once. Before it runs, the script
 
@@ -218,8 +224,20 @@ and its SHA-256, defined once. Before it runs, the script
   L=Redmond, S=Washington, C=US`, issued by a `Microsoft Code Signing PCA`. A
   PATH copy that fails is discarded and the pinned release downloaded instead;
   a download that fails stops the script **before the token is read**;
-- prints `wingetcreate <version> verified: ...`, reads the token, runs the
-  checked copy, and removes the folder.
+- prints `wingetcreate <version> verified: ...` and starts the checked copy
+  once with `--help`, still without the token, to see that it starts at all
+  (it needs the .NET 9 runtime; the .NET host's own errors `0x800080xx` stop
+  the script here);
+- reads the token, runs the checked copy, and removes the folder.
+
+The checked file is the launcher; the .NET runtime it runs on is the one
+installed on the machine. Every run of `wingetcreate` gets a cleaned
+environment: no `WINGET_PAT`, and none of the variables that make the .NET
+host load code from elsewhere (`DOTNET_*` such as `DOTNET_ROOT` and
+`DOTNET_STARTUP_HOOKS`, `CORECLR_*`, `COR_*`, `COMPlus_*`); the token is set
+in `WINGET_CREATE_GITHUB_TOKEN` for the submitting run only. So the runtime
+is found at its installed location, never where an earlier step of a CI job
+pointed it.
 
 `-WingetCreateUrl <url>` fetches from another address instead of the pinned
 URL - for tests only (the probe of feature 496 uses `file:///` copies); the
@@ -243,7 +261,10 @@ Pinning the hash pins the version. To move to a newer release:
    with the `digest` GitHub shows for the asset (the release page, or
    `https://api.github.com/repos/microsoft/winget-create/releases/tags/v<version>`).
 3. In `wingetcreate-pin.ps1` change `$WingetCreateVersion` and
-   `$WingetCreateSha256` together (the URL is built from the version). If
+   `$WingetCreateSha256` together (the URL is built from the version), and
+   `$WingetCreateDotNetMajor` when the new release asks for another .NET
+   (start it with `--help` on a machine without that runtime: the message
+   names the framework version). If
    Microsoft changes the signer's subject or the issuer's name, change those
    constants only after checking the new certificate chains to Microsoft.
 4. Check without submitting: run the probe of feature 496
@@ -310,6 +331,12 @@ just copy the new hash into the pin without that check.
 `unexpected issuer`** — the file matches the pin but its signature does not
 check out (for example, the machine cannot verify the chain or the
 certificate was revoked). Investigate before changing anything.
+
+**`wingetcreate 1.28.1.0 cannot start (0x80008096: ...)`** — the pinned
+release needs the .NET 9 runtime (x64), and this machine does not have it:
+`winget install Microsoft.DotNet.Runtime.9`, then run again. Nothing was
+submitted and the token was not read. A `DOTNET_ROOT` pointing at a private
+runtime is deliberately not passed on.
 
 **`wingetcreate not run: could not download wingetcreate`** — no network, or
 the pinned release asset is gone; in the latter case move the pin as above.
