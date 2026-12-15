@@ -1101,7 +1101,7 @@ MENU_TEMPLATE_ITEM PanelMenu[] =
         WCHAR path[MAX_FULL_KEYNAME];
         int len = StrToWStr(path, MAX_FULL_KEYNAME, AssignedFSName);
         path[len - 1] = L':';
-        if (!GetCurrentPathW(path + len, MAX_FULL_KEYNAME))
+        if (!GetCurrentPathW(path + len, MAX_FULL_KEYNAME - len)) // feature 494: the room left after "reg:"
         {
             wcscpy(path + len, L"\\");
         }

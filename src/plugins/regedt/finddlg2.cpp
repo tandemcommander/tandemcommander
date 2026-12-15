@@ -948,11 +948,15 @@ CFindDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                     HKEY hKey;
                     int ret = RegOpenKeyExW(PredefinedHKeys[root].HKey, key,
                                             0, KEY_QUERY_VALUE, &hKey);
-                    if (ret == ERROR_SUCCESS && !data->IsDir)
+                    if (ret == ERROR_SUCCESS)
                     {
-                        DWORD existType;
-                        ret = RegQueryValueExW(hKey,
-                                               data->Default ? NULL : data->Name, 0, &existType, NULL, 0);
+                        if (!data->IsDir)
+                        {
+                            DWORD existType;
+                            ret = RegQueryValueExW(hKey,
+                                                   data->Default ? NULL : data->Name, 0, &existType, NULL, 0);
+                        }
+                        RegCloseKey(hKey); // feature 494: the key was only opened to test that it exists
                     }
 
                     if (ret != ERROR_FILE_NOT_FOUND)

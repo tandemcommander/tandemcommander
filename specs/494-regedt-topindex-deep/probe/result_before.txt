@@ -1,0 +1,9 @@
+topindex494_probe (feature 494) before
+Program : D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe
+Date    : 2026-12-15 11:06; registry key existed True; user part of A 239, A\B 370, A\B\C 501, A\B\C\D 503 characters
+
+DEEP       RUN    FAIL        pushed paths of 239, 370 and 501 characters; done: down 1 (3 msg); FAILED AT down 2: [#32770 'Microsoft Visual C++ Runtime Library'] [Button id=3] &P\u0159eru\u0161it | [Button id=4] &Opakovat | [Button id=5] Ignor&ovat | [Static id=65535] Debug Assertion Failed! Program: ...commander\build\tandemcommander\Debug_x64\tandemcommander.exe File: minkernel\crts\ucrt\inc\corecrt_internal_string_templates.h Line: 81 Expression: (L"Buffer is too small" && 0) For information on how your program can cause an assertion failure, see the Visual C++ documentation on asserts. (Press Retry to debug the application) 
+DEEP       END    FAIL        exit ended by the probe; alive True; WM_NULL False; stray 0; new reports 0; FATAL: [#32770 'Microsoft Visual C++ Runtime Library'] [Button id=3] &P\u0159eru\u0161it | [Button id=4] &Opakovat | [Button id=5] Ignor&ovat | [Static id=65535] Debug Assertion Failed! Program: ...commander\build\tandemcommander\Debug_x64\tandemcommander.exe File: minkernel\crts\ucrt\inc\corecrt_internal_string_templates.h Line: 81 Expression: (L"Buffer is too small" && 0) For information on how your program can cause an assertion failure, see the Visual C++ documentation on asserts. (Press Retry to debug the application) 
+Registry: restored; identical=True; SHA-256 before 1CC8F22DE54C4E8FDE2C59B490C83BB1DD1AEF2355E9FDBB15DA7D53B6393866 / after 1CC8F22DE54C4E8FDE2C59B490C83BB1DD1AEF2355E9FDBB15DA7D53B6393866
+
+Rows: PASS 0, FAIL 2, NOT DRIVEN 0. Left running: 0; fixture removed: True; fixture key removed: True; registry restored+identical: True
