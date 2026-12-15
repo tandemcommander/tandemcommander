@@ -1,7 +1,7 @@
 ---
 title: winget publishing runs an unverified wingetcreate with the publishing token
 type: bug
-status: open
+status: in-progress
 severity: 5
 area: build-release
 source: analysis:2026_12_13
@@ -10,7 +10,7 @@ created: 2026-12-13
 updated: 2026-12-15
 verified: 2026-12-15 96e86b5b
 effort: S
-feature: -
+feature: 496
 related: [release-provenance-and-pinned-ci-actions, winget-records-stale-claims-from-072-audit, winget-readme-names-a-publish-ps1-check-that-does-not-exist]
 depends-on: []
 reason: -
@@ -55,3 +55,4 @@ the wingetcreate version - record the bump procedure in `tools/winget/README.md`
 - 2026-12-13 — created (source analysis:2026_12_13)
 - 2026-12-13 — moved to Next
 - 2026-12-15 — verified at 96e86b5b: probe at 96e86b5b: a fake wingetcreate first on PATH received WINGET_PAT, also with -SkipSignatureCheck -Submit (exit 0)
+- 2026-12-15 — run started, feature 496
