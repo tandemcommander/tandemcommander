@@ -1648,15 +1648,19 @@ void CGcFrame::OnCommand(int id, HWND from, int code)
         return;
     case CM_B_TRUST:
     {
-        if (!repo->Untrusted || repo->Findings.empty())
+        // 493: the findings now (a run may have found more since the band was drawn)
+        SyncTrust(repo);
+        if (!repo->Untrusted)
             return;
+        int trustTab = repo->Id;
+        std::vector<CSalGitTrustFinding> shown = repo->Findings;
         CGcForm form;
         form.Title = GcStr(IDS_G_TRUST_TITLE);
         form.IconKind = 2;
         form.WidthDip = 540;
         form.AddText(GcFormatStr(IDS_G_TRUST_TEXT, repo->Paths.TopLevel.c_str()));
         std::vector<std::wstring> items;
-        for (const CSalGitTrustFinding& fd : repo->Findings)
+        for (const CSalGitTrustFinding& fd : shown)
             items.push_back(GcFindingText(fd));
         form.AddList(std::wstring(), items, (std::min)(8, (int)items.size() + 1));
         form.AddText(GcStr(IDS_G_TRUST_HINT), GcPal().Text2);
@@ -1669,11 +1673,19 @@ void CGcFrame::OnCommand(int id, HWND from, int code)
         }
         if (b != 100)
             return;
-        repo->Settings.Trust = SalGitTrustHash(repo->Findings);
-        repo->Untrusted = false;
-        repo->Neutralize.clear();
-        repo->Live.reset();
-        repo->Findings.clear();
+        repo = TabById(trustTab); // (the tab may have closed while the question was open)
+        if (repo == nullptr || !repo->Live)
+            return;
+        // 493: exactly the shown set is trusted - its value stored; the tab runs trusted only when the
+        // set is still the current one (else it stays in Open Safely mode and the band lists the new set)
+        uint32_t value = SalGitTrustHash(shown);
+        {
+            std::lock_guard<std::mutex> g(repo->Live->Lock);
+            SalGitTrustAccept(repo->Live->State, value);
+            repo->Live->Serial++;
+        }
+        repo->Settings.Trust = value;
+        SyncTrust(repo);
         GcSaveRepoSettings(repo);
         UpdateBanner();
         Refresh(repo, true);

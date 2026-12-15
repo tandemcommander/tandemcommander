@@ -482,7 +482,7 @@ static std::map<std::string, std::string> GcReadAllRefs(const CGcRepoCtx& ctx, b
 static bool GcStepHasHook(const CGcRepoCtx& ctx, CSalGitStepKind kind)
 {
     std::vector<const char*> hooks = SalGitStepHooks(kind);
-    if (hooks.empty() || ctx.Untrusted) // an untrusted repository runs no hooks
+    if (hooks.empty() || ctx.IsUntrusted()) // an untrusted repository runs no hooks (493: the tab's state now)
         return false;
     std::vector<std::wstring> args = {L"rev-parse"};
     for (const char* h : hooks)

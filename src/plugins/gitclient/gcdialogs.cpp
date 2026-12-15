@@ -205,6 +205,7 @@ void GcOpenWithSafeDir(CGcFrame* f, const std::wstring& folder, const std::wstri
         CGcRepoPaths Paths;
         std::wstring Message;
         std::vector<CSalGitTrustFinding> Findings;
+        CGcTrustWatch Watch; // 493
     };
     auto res = std::make_shared<CRes>();
     f->Progress(IDS_OP_REFRESH, std::wstring(), -1);
@@ -220,7 +221,7 @@ void GcOpenWithSafeDir(CGcFrame* f, const std::wstring& folder, const std::wstri
                 ctx.Top = res->Paths.TopLevel;
                 ctx.SafeDir = safeDir;
                 ctx.Log = &log;
-                res->Findings = GcTrustScan(ctx, res->Paths);
+                res->Findings = GcTrustScan(ctx, res->Paths, &res->Watch);
             }
         },
         [f, res, folder, safeDir, pageSerial]()
@@ -235,7 +236,7 @@ void GcOpenWithSafeDir(CGcFrame* f, const std::wstring& folder, const std::wstri
                     f->ShowError(IDS_OP_REFRESH, GcFormatStr(IDS_E_DISCOVER, folder.c_str(), res->Message.c_str()));
                     return;
                 }
-                GcAddRepoTab(f, res->Paths, safeDir, res->Findings, true, pageSerial); });
+                GcAddRepoTab(f, res->Paths, safeDir, res->Findings, true, pageSerial, &res->Watch); });
         });
     if (ae != 0) // (458 review round 1, V1-4: no worker - the progress ends with the reason)
         f->ShowError(IDS_OP_REFRESH, GcFormatStr(IDS_E_DISCOVER, folder.c_str(), GcAsyncFailText(ae).c_str()));
@@ -349,7 +350,7 @@ static void GcActivateOpenTab(CGcFrame* f, int open, unsigned pageSerial, bool i
 }
 
 void GcAddRepoTab(CGcFrame* f, const CGcRepoPaths& paths, const std::wstring& safeDir, const std::vector<CSalGitTrustFinding>& findings,
-                  bool interactive, unsigned pageSerial)
+                  bool interactive, unsigned pageSerial, const CGcTrustWatch* watch)
 {
     int open = f->TabOfRepo(paths.Identity, paths.TopLevel);
     if (open >= 0)
@@ -400,13 +401,23 @@ void GcAddRepoTab(CGcFrame* f, const CGcRepoPaths& paths, const std::wstring& sa
         t->Findings = findings;
     for (const std::string& v : SalGitNeutralizeArgs(findings))
         t->Neutralize.push_back(GcW(v));
-    if (untrusted && SalGitFindingsInclude(findings))
-    {
-        // review round 4 (D-F1): an include may come into force later - scanned again before
-        // every job step and refresh (GcTrustRecheck)
-        t->Live = std::make_shared<CGcTrustLive>();
-        t->Live->Paths = paths;
-    }
+    // 493: the tab's shared trust state - every run of the tab compares the stamp of what this scan
+    // read and scans again on a change (a tab with an include also before every batch, D-F1)
+    t->Live = std::make_shared<CGcTrustLive>();
+    t->Live->Paths = paths;
+    t->Live->Top = paths.TopLevel;
+    t->Live->Ceiling = SalGitCeilingOf(paths.TopLevel);
+    t->Live->SafeDir = safeDir;
+    t->Live->Owner = f->HWindow;
+    t->Live->TabId = t->Id;
+    t->Live->State.Untrusted = untrusted;
+    t->Live->State.TrustValue = s.Trust; // (the stored value: the opening's rule - a later set equal to it stays trusted)
+    t->Live->State.Findings = findings;
+    t->Live->State.Rescan = SalGitFindingsInclude(findings);
+    if (untrusted)
+        t->Live->State.Neutralize = SalGitNeutralizeArgs(findings);
+    if (watch != nullptr)
+        t->Live->Watch = *watch;
     t->SafeDir = safeDir;
     t->OwnerWnd = f->HWindow;
     t->View = paths.Bare ? 1 : s.View;

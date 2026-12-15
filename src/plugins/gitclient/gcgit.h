@@ -78,30 +78,62 @@ struct CGcRepoState
 
 CGcRepoState GcReadRepoState(const CGcRepoPaths& p);
 
-// review round 4 (D-F1): Open Safely of a repository whose configuration includes other files. An
-// include can come into force after the scan - `includeIf "onbranch:..."` / `hasconfig:` follow HEAD
-// and the remotes, and a target in the work tree arrives with a checkout - and the keys it brings
-// were never switched off: the repository's filters ran after a Switch. The scan is therefore
-// repeated before every step of a job and before every refresh (GcTrustRecheck), and what it finds
-// is switched off for every later command of the tab (all copies of its context share this set).
+#define WM_GC_TRUSTCHANGED (WM_APP + 4499) // 493: a tab's trust state changed (wParam = tab id)
+
+// 493: what a trust scan read, each item stamped immediately before it was read (a change made while
+// the scan runs shows at the next check): 'F' a configuration file - its size, times and, up to 1 MiB,
+// its SHA-256; 'D' a hooks folder - its entries with their sizes and times; 'N' a folder that can hold a
+// submodule's Git folder (.git/modules, nested) - the names of its folders
+struct CGcTrustWatch
+{
+    std::vector<std::pair<char, std::wstring>> Items;
+    std::string Stamp; // with the configuration files' SHA-256 (checked before a batch)
+    std::string Quick; // without (checked before every run)
+    void File(const std::wstring& path);
+    void Dir(const std::wstring& path);
+    void Names(const std::wstring& path);
+};
+
+// 493 (review round 4 of 455, D-F1, generalised): the trust state of a tab, shared by every copy of
+// its context and every run built from it. Every Git run of the tab first compares the stamp of what
+// the last scan read (GcRun -> GcTrustCheckRun: sizes, times and folder entries - skipped within 250 ms
+// of the tab's last check, the runs of one batch), every batch start also the configuration files'
+// content (GcTrustRecheck: refresh, job step, diff load, Undo); on a change the whole scan runs again and
+// SalGitTrustRescanned decides: a trusted tab whose findings differ from the trusted set drops to Open
+// Safely, a tab opened safely switches off what is found now too. A tab whose configuration includes
+// other files is also scanned in full before every job step, refresh, diff load and Undo
+// (GcTrustRecheck): an `includeIf "onbranch:..."` / `hasconfig:` comes into force without any file of
+// the stamp changing. A change the window shows is posted to it (WM_GC_TRUSTCHANGED).
 struct CGcTrustLive
 {
+    // what the scan runs with (the tab's, set once when the tab opens)
     CGcRepoPaths Paths;
-    std::mutex Lock;
-    std::vector<std::wstring> Extra; // "-c" values found after the tab was opened
-    void Add(const std::vector<std::wstring>& v)
+    std::wstring Top, Ceiling, SafeDir;
+    HWND Owner = NULL;
+    int TabId = 0;
+    std::mutex Lock;     // State, Serial, Watch, Stamp
+    std::mutex ScanLock; // one check (and scan) of the tab at a time
+    CSalGitTrustState State;
+    unsigned Serial = 0;   // increments with every change the window shows
+    CGcTrustWatch Watch;   // what the last scan read ("" stamp: scan at the next check)
+    ULONGLONG Checked = 0; // GetTickCount64 when the last check began (a run's check within 250 ms is skipped)
+    bool IsUntrusted()
     {
         std::lock_guard<std::mutex> g(Lock);
-        for (const std::wstring& x : v)
-            if (std::find(Extra.begin(), Extra.end(), x) == Extra.end())
-                Extra.push_back(x);
+        return State.Untrusted;
     }
-    std::vector<std::wstring> Get()
+    CSalGitTrustState Get(unsigned* serial)
     {
         std::lock_guard<std::mutex> g(Lock);
-        return Extra;
+        if (serial != nullptr)
+            *serial = Serial;
+        return State;
     }
 };
+
+// 493: the tab's current decision applied to a run (untrusted switches, the keys switched off); a run
+// is never made trusted by it
+void GcTrustApply(CGcTrustLive& live, CGcRun& run);
 
 // a repository's context for running commands
 struct CGcRepoCtx
@@ -117,10 +149,14 @@ struct CGcRepoCtx
     // the window) may close while the job still runs Git (the job then writes into a log no one reads)
     std::shared_ptr<CGcCommandLog> KeepLog;
     std::shared_ptr<CGcCancel> KeepCancel;
-    std::shared_ptr<CGcTrustLive> Live; // untrusted with includes: the set found later (D-F1)
+    std::shared_ptr<CGcTrustLive> Live; // 493: the tab's shared trust state (every tab context has one)
     HWND SignInOwner = NULL;            // 457: the Git window a sign-in question goes to
     int TabId = 0;
     std::wstring TabTitle;
+
+    // 493: the decision now - the context's own flag or the tab's state (a scan may have dropped the tab
+    // to Open Safely after the context was copied)
+    bool IsUntrusted() const { return Untrusted || (Live && Live->IsUntrusted()); }
 
     CGcRun Make(std::initializer_list<std::wstring> args, CGcClass cls = gccRead) const
     {
@@ -133,10 +169,11 @@ struct CGcRepoCtx
         r.Cancel = Cancel;
         r.Log = Log;
         r.Neutralize = Neutralize;
-        if (Untrusted && Live)
-            for (const std::wstring& v : Live->Get())
-                if (std::find(r.Neutralize.begin(), r.Neutralize.end(), v) == r.Neutralize.end())
-                    r.Neutralize.push_back(v);
+        if (Live)
+        {
+            r.Trust = Live; // (GcRun checks the stamp and applies the decision again)
+            GcTrustApply(*Live, r);
+        }
         if (!Ceiling.empty())
             r.Env.push_back({L"GIT_CEILING_DIRECTORIES", Ceiling});
         r.SignInOwner = SignInOwner;
@@ -152,9 +189,14 @@ struct CGcRepoCtx
     }
 };
 
-std::vector<CSalGitTrustFinding> GcTrustScan(const CGcRepoCtx& ctx, const CGcRepoPaths& p);
-// D-F1: an untrusted context with includes scans again and switches off what it finds now (worker)
+// 'watch' (493): receives what the scan read, stamped (optional)
+std::vector<CSalGitTrustFinding> GcTrustScan(const CGcRepoCtx& ctx, const CGcRepoPaths& p, CGcTrustWatch* watch = nullptr);
+// 493: before a batch (job step, refresh, diff load, Undo) of a tab: the stamp checked (a tab with an
+// include: a full scan) and the tab's state updated (worker)
 void GcTrustRecheck(const CGcRepoCtx& ctx);
+// 493: GcRun's first step for a run with a trust state: the stamp checked, a scan on a change, the
+// decision applied to the run; a scan stopped by the run's cancel leaves the run untrusted
+void GcTrustCheckRun(CGcRun& run);
 
 // readers
 bool GcReadRefs(const CGcRepoCtx& ctx, std::vector<CSalGitRef>* refs, std::wstring* err);

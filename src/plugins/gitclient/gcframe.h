@@ -97,10 +97,13 @@ struct CGcTabRepo
     CGcRepoSettings Settings;
     std::shared_ptr<CGcCommandLog> Log = std::make_shared<CGcCommandLog>(); // shared with running jobs
     std::shared_ptr<CGcCancel> Cancel = std::make_shared<CGcCancel>();
+    // 493: copies of the shared trust state (Live) for the window's decisions - refreshed from it by
+    // CGcFrame::SyncTrust (WM_GC_TRUSTCHANGED, a refresh's end, Trust); every run reads Live itself
     bool Untrusted = false;
     std::vector<std::wstring> Neutralize;      // Untrusted: "-c" values that switch the repository's programs off
-    std::vector<CSalGitTrustFinding> Findings; // Untrusted: what the trust scan found (the band's Trust)
-    std::shared_ptr<CGcTrustLive> Live;        // Untrusted with includes: scanned again (review round 4, D-F1)
+    std::vector<CSalGitTrustFinding> Findings; // Untrusted: what the trust scan found now (the band's Trust)
+    std::shared_ptr<CGcTrustLive> Live;        // 493: the tab's trust state, scanned again on a change
+    unsigned TrustSerial = 0;                  // 493: the Live serial the copies above are of
     std::wstring SafeDir;
     HWND OwnerWnd = NULL; // 457: the Git window (a sign-in question of the tab's runs goes there)
     CGcRepoState State;
@@ -178,10 +181,8 @@ struct CGcTabRepo
         c.Ceiling = SalGitCeilingOf(Paths.TopLevel); // review round 4 (F-F1)
         c.Untrusted = Untrusted;
         if (Untrusted)
-        {
             c.Neutralize = Neutralize;
-            c.Live = Live;
-        }
+        c.Live = Live; // 493: every tab (a trusted one may drop to Open Safely)
         c.SafeDir = SafeDir;
         c.Log = Log.get();
         c.Cancel = Cancel.get();
@@ -411,6 +412,7 @@ struct CGcOpenPathResult
     CGcRepoPaths Paths;
     std::wstring Message;
     std::vector<CSalGitTrustFinding> Findings;
+    CGcTrustWatch Watch; // 493: what the scan read, stamped
     std::wstring Folder;
 };
 
@@ -511,6 +513,9 @@ public:
     bool ReadsStalled = false;  // a read printed nothing for 30 s (the band "Git does not answer")
     void BackgroundFetchTick(); // Q045: the opt-in background fetch of the open repositories
     void UpdateBanner();
+    // 493: the tab's copies of its shared trust state brought up to date (TRUE = they changed; the band
+    // and the probe property follow)
+    bool SyncTrust(CGcTabRepo* repo);
     void UpdateTitle();
     void UpdateTabs();
     void UpdateCommitBar();

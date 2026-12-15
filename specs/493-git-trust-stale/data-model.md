@@ -21,5 +21,8 @@ posted) + `Lock` (state) and `ScanLock` (check + scan).
 
 ## Stamp item
 
-`F <path>` → `exists|size|write|creation|sha256-or-"big"`; `D <path>` → the sorted entries
-`name|attributes|size|write|creation`.
+`F <path>` → `attributes|size|write/creation|sha256:length` (the digest only in the batch stamp and up
+to 1 MiB); `D <path>` → the sorted entries except `*.sample`, `name|attributes|size|write/creation`;
+`N <path>` → the sorted names of its folders (`|r` for a link). A missing item stamps as `-0`.
+`CGcTrustWatch` keeps the items, the batch stamp (`Stamp`) and the run stamp (`Quick`);
+`CGcTrustLive::Checked` the start of the last check (a run's check within 250 ms is skipped).

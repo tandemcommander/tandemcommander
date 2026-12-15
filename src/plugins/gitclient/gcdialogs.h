@@ -29,8 +29,9 @@ void GcOpenWithSafeDir(CGcFrame* f, const std::wstring& folder, const std::wstri
 // repository opened for the first time (interactive); 'pageSerial' (452): the serial of the "New
 // Tab" page the request was made on (0 = another route) - the repository takes that page's place
 std::wstring GcFindingText(const CSalGitTrustFinding& fd); // a trust finding as one line
+// ('watch', 493: what the scan of 'findings' read, stamped; nullptr = the first run scans again)
 void GcAddRepoTab(CGcFrame* f, const CGcRepoPaths& paths, const std::wstring& safeDir, const std::vector<CSalGitTrustFinding>& findings,
-                  bool interactive, unsigned pageSerial);
+                  bool interactive, unsigned pageSerial, const CGcTrustWatch* watch);
 
 // --- File menu --- ('pageSerial' as in GcAddRepoTab: the clone's / the new repository's tab
 // replaces that page when it ends)

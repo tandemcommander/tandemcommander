@@ -130,8 +130,10 @@ the editor; *Trust* makes the tab trusted and the filter runs at the next refres
   walked.
 - **FR-002**: Before every Git command of a tab (refresh reads, job steps, diff loads, Undo,
   history, background fetch and every other run built from the tab's context), the stamp MUST be
-  compared with the files now; on any difference the whole trust scan MUST run again before the
-  command starts.
+  compared with the files now - by sizes, times and folder entries before a command, also by the
+  configuration files' content at the start of a refresh, job step, diff load and Undo; a command
+  that starts within 250 ms of the tab's last check (the commands of one batch) relies on that
+  check. On any difference the whole trust scan MUST run again before the command starts.
 - **FR-003**: A tab whose scan found an include MUST keep being scanned in full before every
   refresh, job step, diff load and Undo (feature 455 D-F1), whether it is trusted or opened safely.
 - **FR-004**: When a trusted tab's new scan finds program keys or hooks whose set differs from the
@@ -202,3 +204,4 @@ the editor; *Trust* makes the tab trusted and the filter runs at the next refres
 - Q: Does a tab opened safely whose findings later disappear become trusted by itself? → A: no - it stays in Open Safely mode until the user presses *Trust* (FR-006) (autonomous run: conservative)
 - Q: Up to which size is a configuration file's content digested for the stamp? → A: 1 MiB; a larger file is watched by size, write time and creation time only (a real configuration is a few KB; FR-001) (autonomous run: conservative)
 - Q: Which commands check the stamp? → A: every Git run built from a tab's context (FR-002), plus the full rescan of tabs with includes at the starts of refresh, job step, diff load and Undo as in 455 (FR-003) (autonomous run: item)
+- Q: (implementation, measured) How often is the stamp compared within one batch of commands? → A: a refresh, job step, diff load and Undo begin with the full stamp (content digests); a command within 250 ms of the tab's last check relies on it, a later one compares sizes, times and folder entries; measured cost about 1.4 % of a refresh with 5 submodules in the Debug build (research R6) (autonomous run: conservative - the cost target SC-004 with every batch still checked)

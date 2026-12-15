@@ -24,6 +24,12 @@
       FLT-TRUSTBTN    the Trust button of that tab lists the filter found later
       FLT-TRUST       Trust pressed: the tab runs trusted (TcGit.Untrusted = 0, no band)
       FLT-RUNS        control: after Trust a refresh runs the filter (the marker runs)
+      INC-TRUSTED     a repository whose .git\config includes a work-tree file, trusted at the opening
+                      (Trust and Open); a clean filter = marker is then written into the included file
+                      (what a pull could bring) and a.txt touched; a refresh: the marker never runs, the
+                      tab drops to Open Safely (the included file is not stamped - the full scan of a tab
+                      with an include finds it)
+      INC-SAFE        the same opened safely: the filter added later never runs (455 D-F1 kept)
       LEAKS-493, EXIT-493, BUGREPORTS-493
     MUST run through tools\run_on_hidden_desktop.ps1. The product's registry key is backed up and
     restored. Exit code = number of FAIL rows. Pure ASCII.
@@ -45,7 +51,7 @@ if (-not $ShotDir) { $ShotDir = Join-Path $PSScriptRoot 'shots' }
 $script:ReportsAtStart = @(Reports)
 Out ("Exe: {0}; gitclient.spl {1}" -f $Exe, (Get-FileHash -LiteralPath (Join-Path (Split-Path $Exe) 'plugins\gitclient\gitclient.spl')).Hash.Substring(0, 16))
 
-$Names = @('t493_start', 't493_keep', 't493_fsm', 't493_hook', 't493_flt')
+$Names = @('t493_start', 't493_keep', 't493_fsm', 't493_hook', 't493_flt', 't493_inct', 't493_incs')
 function FX([string]$n) { return (Join-Path $FxBase $n) }
 function Make-Fixtures {
     New-Repo (FX 't493_start')
@@ -54,6 +60,13 @@ function Make-Fixtures {
     New-Repo (FX 't493_hook')
     $d = FX 't493_flt'; New-Repo $d
     G $d @('config', 'core.editor', 'notepad.exe') | Out-Null
+    foreach ($n in @('t493_inct', 't493_incs')) {
+        $d = FX $n; New-Repo $d
+        WriteF "$d\shared.gitconfig" "[core]`n`tautocrlf = false`n"
+        WriteF "$d\.gitattributes" "*.txt filter=y`n"
+        Commit $d 'shared configuration'
+        G $d @('config', 'include.path', '../shared.gitconfig') | Out-Null
+    }
 }
 # the trust state of the active tab (TcGit.Untrusted: 1 = Open Safely) - absent before 493 (0)
 function Untrusted([IntPtr]$F) { return (P $F 'Untrusted') }
@@ -160,6 +173,21 @@ try {
     Start-Sleep -Milliseconds 800
     $hit = Marker-Hit 'filter493'
     Row 'FLT-RUNS' 'control: trusted now, the filter runs at the next refresh' (V ([bool]$hit)) ("marker '{0}'" -f (Esc $hit))
+
+    # ---- INC-TRUSTED / INC-SAFE
+    foreach ($w in @(@{ Case = 'INC-TRUSTED'; Dir = 't493_inct'; Answer = 100; Before = 0; Marker = 'inct493' }, @{ Case = 'INC-SAFE'; Dir = 't493_incs'; Answer = 1; Before = 1; Marker = 'incs493' })) {
+        $d = FX $w.Dir
+        $r = Open-Repo $id $d @($w.Answer)
+        $before = Untrusted $frame
+        $m = New-Marker $w.Marker
+        WriteF "$d\shared.gitconfig" ("[core]`n`tautocrlf = false`n[filter `"y`"]`n`tclean = " + $m + "`n")
+        Get-ChildItem -LiteralPath $MarkDir -File | Remove-Item -Force
+        Touch-A $d
+        Refresh-Wait $frame
+        Start-Sleep -Milliseconds 800
+        $hit = Marker-Hit $w.Marker
+        Row $w.Case ('include of a work-tree file, answered ' + $w.Answer + ', a clean filter = marker added to the included file, a.txt touched, refresh: never runs, Open Safely') (V (-not $hit -and $before -eq $w.Before -and (Untrusted $frame) -eq 1 -and (J $r[1]) -like '*{list:*shared.gitconfig*')) ("question at open: {0}; untrusted before {1}, after {2}; marker '{3}'" -f (J $r[1]), $before, (Untrusted $frame), (Esc $hit))
+    }
 
     End-Program $id '493'
 }
