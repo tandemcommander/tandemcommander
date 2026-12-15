@@ -40,6 +40,8 @@
 #include <limits.h>
 #include <stdlib.h>
 #include <string.h>
+#include <algorithm>
+#include <vector>
 
 #define SAL_HFSCAT_OK 0
 #define SAL_HFSCAT_NOT_HEADER 1 // the first node is not a header node
@@ -71,6 +73,21 @@ namespace SalHfsCatalogDetail
     inline unsigned Be32(const unsigned char* p)
     {
         return ((unsigned)p[0] << 24) | ((unsigned)p[1] << 16) | ((unsigned)p[2] << 8) | p[3];
+    }
+    // the key of a catalog record rec[0..) whose name lies inside it (SalHfsCatalogKeyView): is it the
+    // hard-link metadata folder's name "\0\0\0\0HFS+ Private Data" (21 units) under the root (ID 2)?
+    // Feature 332's test, shared with feature 500's SalHfsIsPrivateDataFolder
+    inline bool IsPrivateDataKey(const unsigned char* rec, unsigned nameLength)
+    {
+        static const char privateData[] = "\0\0\0\0HFS+ Private Data"; // 21 units, kHFSRootFolderID 2
+        if (Be32(rec + 2) != 2 || nameLength != sizeof(privateData) - 1)
+            return false;
+        for (size_t i = 0; i < sizeof(privateData) - 1; i++)
+        {
+            if (Be16(rec + 8 + 2 * i) != (unsigned char)privateData[i])
+                return false;
+        }
+        return true;
     }
 } // namespace SalHfsCatalogDetail
 
@@ -237,15 +254,7 @@ inline int SalHfsCatalogRecordClass(const unsigned char* rec, size_t avail, bool
             return SAL_HFSREC_DAMAGED;
         if (!nul)
             return SAL_HFSREC_FOLDER;
-        static const char privateData[] = "\0\0\0\0HFS+ Private Data"; // 21 units, kHFSRootFolderID 2
-        if (parent != 2 || key->NameLength != sizeof(privateData) - 1)
-            return SAL_HFSREC_DAMAGED;
-        for (size_t i = 0; i < sizeof(privateData) - 1; i++)
-        {
-            if (Be16(rec + 8 + 2 * i) != (unsigned char)privateData[i])
-                return SAL_HFSREC_DAMAGED;
-        }
-        return SAL_HFSREC_NOT_ENTRY;
+        return IsPrivateDataKey(rec, key->NameLength) ? SAL_HFSREC_NOT_ENTRY : SAL_HFSREC_DAMAGED;
     }
     if (type == 2)
     {
@@ -330,3 +339,126 @@ inline int SalHfsFileContentKind(const unsigned char* rec, size_t avail)
         return SAL_HFSFILE_RESOURCE_ONLY;
     return SAL_HFSFILE_DATA;
 }
+
+// Feature 500: HFS+ hard links (TN1150, "Hard Links"). macOS stores a hard-linked file as a link file record
+// under each of its names - type 'hlnk', creator 'hfs+', both forks empty, the link number in the
+// permissions' special field (iNodeNum, bytes 44-47) - and the data in the file "iNode<n>" of the metadata
+// folder "\0\0\0\0HFS+ Private Data" in the root. The reader listed the link records as empty files and the
+// iNode files at the HFS+ root. A hard-linked folder (Mac OS X 10.5+, Time Machine) is a file record of type
+// 'fdrp', creator 'MACS', both forks empty; its folder is "dir_<n>" of ".HFS+ Private Directory Data\r".
+//   FILE  a file hard link: the reader lists it with its iNode file's record (size, date, data)
+//   DIR   a directory hard link: not resolved - not listed, the listing marked incomplete
+//   NONE  anything else, also these types with a non-empty fork (a Finder alias to a folder has the type
+//         and creator of a directory link, its alias record in the resource fork) and a record shorter
+//         than 248 bytes
+// rec[0..avail) is the file record (HFSPlusCatalogFile, its record type first); *linkNum = n for FILE / DIR.
+#define SAL_HFSLINK_NONE 0
+#define SAL_HFSLINK_FILE 1
+#define SAL_HFSLINK_DIR 2
+
+inline int SalHfsFileLinkKind(const unsigned char* rec, size_t avail, unsigned* linkNum)
+{
+    using namespace SalHfsCatalogDetail;
+    if (rec == NULL || avail < SAL_HFSCAT_FILE_REC_SIZE)
+        return SAL_HFSLINK_NONE;
+    bool forksEmpty = Be32(rec + 88) == 0 && Be32(rec + 92) == 0 && Be32(rec + 168) == 0 && Be32(rec + 172) == 0;
+    if (!forksEmpty)
+        return SAL_HFSLINK_NONE;
+    unsigned type = Be32(rec + 48), creator = Be32(rec + 52);
+    int kind = SAL_HFSLINK_NONE;
+    if (type == 0x686C6E6B && creator == 0x6866732B) // 'hlnk' / 'hfs+'
+        kind = SAL_HFSLINK_FILE;
+    else if (type == 0x66647270 && creator == 0x4D414353) // 'fdrp' / 'MACS'
+        kind = SAL_HFSLINK_DIR;
+    if (kind != SAL_HFSLINK_NONE && linkNum != NULL)
+        *linkNum = Be32(rec + 44);
+    return kind;
+}
+
+// Feature 500: is the catalog name nameBE[0..units) (UTF-16 big endian, as in the key) "iNode<n>" with n in
+// decimal as macOS writes it ("%d": 1..10 digits, no leading zero but "iNode0", at most 0xFFFFFFFF)? *num = n.
+// A name that only looks alike ("iNode01", "inode1", "iNode1a") is no iNode file.
+inline bool SalHfsINodeName(const unsigned char* nameBE, size_t units, unsigned* num)
+{
+    using namespace SalHfsCatalogDetail;
+    static const char prefix[] = "iNode";
+    const size_t pre = sizeof(prefix) - 1;
+    if (nameBE == NULL || units <= pre || units > pre + 10)
+        return false;
+    for (size_t i = 0; i < pre; i++)
+    {
+        if (Be16(nameBE + 2 * i) != (unsigned char)prefix[i])
+            return false;
+    }
+    if (units > pre + 1 && Be16(nameBE + 2 * pre) == '0')
+        return false; // a leading zero
+    unsigned long long n = 0;
+    for (size_t i = pre; i < units; i++)
+    {
+        size_t c = Be16(nameBE + 2 * i);
+        if (c < '0' || c > '9')
+            return false;
+        n = n * 10 + (c - '0');
+    }
+    if (n > 0xFFFFFFFFULL)
+        return false;
+    if (num != NULL)
+        *num = (unsigned)n;
+    return true;
+}
+
+// Feature 500: is the catalog leaf record rec[0..avail) the hard-link metadata folder - a folder record
+// "\0\0\0\0HFS+ Private Data" in the root (the record feature 332's class calls NOT_ENTRY for its name)?
+inline bool SalHfsIsPrivateDataFolder(const unsigned char* rec, size_t avail)
+{
+    using namespace SalHfsCatalogDetail;
+    SalHfsCatalogKey key;
+    if (!SalHfsCatalogKeyView(rec, avail, &key))
+        return false;
+    if (Be16(rec + key.BodyOffset) != 1 || key.BodyAvail < SAL_HFSCAT_FOLDER_REC_SIZE)
+        return false;
+    return IsPrivateDataKey(rec, key.NameLength);
+}
+
+// Feature 500: the iNode files of the metadata folder by their link number. Add each, Seal once, then Find:
+// the catalog record index of the first iNode record added for n (a damaged catalog may name two), or -1.
+// false from Add / Seal = out of memory (the caller ends the HFS+ listing, as for its folders).
+class CSalHfsINodeIndex
+{
+public:
+    void Clear() { Items.clear(); }
+    bool Add(unsigned num, int recordIndex)
+    {
+        try
+        {
+            Items.push_back(Item{num, recordIndex});
+            return true;
+        }
+        catch (...)
+        {
+            return false;
+        }
+    }
+    bool Seal()
+    {
+        std::stable_sort(Items.begin(), Items.end(), [](const Item& a, const Item& b) { return a.Num < b.Num; });
+        return true;
+    }
+    int Find(unsigned num) const
+    {
+        std::vector<Item>::const_iterator it =
+            std::lower_bound(Items.begin(), Items.end(), num, [](const Item& a, unsigned n) { return a.Num < n; });
+        if (it == Items.end() || it->Num != num)
+            return -1;
+        return it->Index;
+    }
+    size_t Size() const { return Items.size(); }
+
+private:
+    struct Item
+    {
+        unsigned Num;
+        int Index;
+    };
+    std::vector<Item> Items; // sorted by Num after Seal; equal numbers in the order added
+};

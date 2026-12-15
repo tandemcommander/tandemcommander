@@ -98,6 +98,8 @@ CHFS::CHFS(CISOImage* image) : CUnISOFSAbstract(image)
     pFolders = NULL;
     bSkipRootParent = false;
     Declared = FALSE;
+    HasPrivateData = false;
+    PrivateDataID = 0;
 }
 
 CHFS::~CHFS()
@@ -348,12 +350,28 @@ BOOL CHFS::ListDirectory(char* rootPath, int session,
     // listing lists are collected first; before a record is taken, the folders above it not taken yet
     // are taken (listed, left out or skipped by the code of their own record), outermost first.
     CSalHfsFolderOrder order;
+    // feature 500: the hard-link metadata folder (the first in catalog order; a damaged catalog may name two)
+    HasPrivateData = false;
+    PrivateDataID = 0;
+    INodes.Clear();
     for (int i = 0; i < nRecords; i++)
     {
         size_t avail;
         HFSPlusCatalogKey* pKey = (HFSPlusCatalogKey*)pCatalog->GetRecord(i, &avail);
         SalHfsCatalogKey key;
-        if (SalHfsCatalogRecordClass((const unsigned char*)pKey, avail, bSkipRootParent, &key) != SAL_HFSREC_FOLDER)
+        int kind = SalHfsCatalogRecordClass((const unsigned char*)pKey, avail, bSkipRootParent, &key);
+        if (kind == SAL_HFSREC_NOT_ENTRY && !HasPrivateData && SalHfsIsPrivateDataFolder((const unsigned char*)pKey, avail))
+        {
+            // a reserved ID (below 16, TN1150; the root is 2) is a damaged record: leaving out "its" contents
+            // would leave out the whole volume (349's review 1) - not used, its contents stay as before
+            UInt32 id = ((HFSPlusCatalogFolder*)((char*)pKey + key.BodyOffset))->folderID;
+            if (FromM32(id) >= SAL_HFS_FIRST_USER_ID)
+            {
+                HasPrivateData = true;
+                PrivateDataID = id;
+            }
+        }
+        if (kind != SAL_HFSREC_FOLDER)
             continue;
         HFSPlusCatalogFolder* folder = (HFSPlusCatalogFolder*)((char*)pKey + key.BodyOffset);
         // the order rule compares IDs in host order (reserved IDs below 16 are not kept, review 1)
@@ -367,6 +385,44 @@ BOOL CHFS::ListDirectory(char* rootPath, int session,
     {
         Image->ListingLeftOut.SetIncomplete();
         return Error(IDS_INSUFFICIENT_MEMORY, FALSE);
+    }
+
+    // feature 500: HFS+ hard links (TN1150) - a file hard link is a record under each name with empty forks,
+    // its data the file "iNode<n>" of the metadata folder. The links were listed as empty files and the
+    // iNode files at the HFS+ root (their folder is not listed). Now the folder's intact iNode<n> file
+    // records are indexed by n (ListRecord lists a link with its iNode's record) and everything inside the
+    // folder is left out silently, as 329 leaves out the contents of a left-out folder.
+    if (HasPrivateData)
+    {
+        for (int i = 0; i < nRecords; i++)
+        {
+            size_t avail;
+            HFSPlusCatalogKey* pKey = (HFSPlusCatalogKey*)pCatalog->GetRecord(i, &avail);
+            SalHfsCatalogKey key;
+            unsigned num;
+            int kind = SalHfsCatalogRecordClass((const unsigned char*)pKey, avail, bSkipRootParent, &key);
+            if (kind == SAL_HFSREC_FOLDER && ((HFSPlusCatalogFolder*)((char*)pKey + key.BodyOffset))->folderID == PrivateDataID)
+            {
+                // a damaged catalog: a listed folder with the metadata folder's ID - its contents are left
+                // out with the metadata, so the listing is incomplete (a whole unpack fails, the image is kept)
+                TRACE_E("CHFS::ListDirectory(): a folder shares the hard-link metadata folder's ID");
+                Image->ListingLeftOut.SetIncomplete();
+                continue;
+            }
+            if (kind != SAL_HFSREC_FILE || pKey->parentID != PrivateDataID ||
+                !SalHfsINodeName((const unsigned char*)pKey->nodeName.unicode, key.NameLength, &num))
+                continue;
+            if (!INodes.Add(num, i))
+            {
+                Image->ListingLeftOut.SetIncomplete();
+                return Error(IDS_INSUFFICIENT_MEMORY, FALSE);
+            }
+        }
+        if (!INodes.Seal() || !leftOutFolders.Add(PrivateDataID))
+        {
+            Image->ListingLeftOut.SetIncomplete();
+            return Error(IDS_INSUFFICIENT_MEMORY, FALSE); // the iNode files could land at the root
+        }
     }
 
     for (int i = 0; i < nRecords; i++)
@@ -457,6 +513,28 @@ BOOL CHFS::TakePending(UInt32 parentID, char* rootPath, CSalamanderDirectoryAbst
     return TRUE;
 }
 
+// Feature 500: the iNode file of a file hard link with the link number 'linkNum' - the catalog record index of
+// an intact file record "iNode<linkNum>" in the hard-link metadata folder (indexed by ListDirectory) and in
+// *target its file record; -1 = none (no metadata folder, no such iNode, or the iNode is itself a link - a
+// damaged catalog: its empty forks would be extracted as the data).
+int CHFS::FindLinkTarget(unsigned linkNum, HFSPlusCatalogFile** target)
+{
+    int index = INodes.Find(linkNum);
+    if (index < 0)
+        return -1;
+    size_t avail;
+    HFSPlusCatalogKey* pKey = (HFSPlusCatalogKey*)pCatalog->GetRecord(index, &avail);
+    SalHfsCatalogKey key;
+    // indexed only as an intact file record (SAL_HFSREC_FILE: the whole HFSPlusCatalogFile is there)
+    if (SalHfsCatalogRecordClass((const unsigned char*)pKey, avail, bSkipRootParent, &key) != SAL_HFSREC_FILE)
+        return -1;
+    HFSPlusCatalogFile* file = (HFSPlusCatalogFile*)((char*)pKey + key.BodyOffset);
+    if (SalHfsFileLinkKind((const unsigned char*)file, key.BodyAvail, NULL) != SAL_HFSLINK_NONE)
+        return -1;
+    *target = file;
+    return index;
+}
+
 // One catalog record that may be listed (a folder or a file record with its whole structure, 332): listed
 // under its parent's path, left out by the listing rule (329) or skipped inside a left-out folder. TRUE =
 // go on, FALSE = the HFS+ listing ends. (The body of ListDirectory's loop before feature 349.)
@@ -508,6 +586,35 @@ BOOL CHFS::ListRecord(int i, HFSPlusCatalogKey* pKey, const SalHfsCatalogKey& ke
     }
     if (under == SAL_ISO_UNDER_SKIPPED)
         return TRUE;
+    // feature 500: a hard link (SalHfsFileLinkKind) - a file hard link is listed with its iNode file's record
+    // (size, date, read-only; UnpackFile reads the record at CFilePos::Extent, so every extraction writes the
+    // iNode's data, 338 / 339 included); it was listed as an empty file. A link without its iNode and a
+    // directory hard link (not resolved) are left out and the listing is marked incomplete - a whole unpack
+    // fails, the image is kept, no message (as 332's damaged records); the directory data folder stays listed.
+    int recordIndex = i;
+    if (!isFolder)
+    {
+        unsigned linkNum = 0;
+        int linkKind = SalHfsFileLinkKind((const unsigned char*)rec.file, key.BodyAvail, &linkNum);
+        if (linkKind == SAL_HFSLINK_DIR)
+        {
+            TRACE_E("CHFS::ListDirectory(): a directory hard link, not resolved - left out");
+            Image->ListingLeftOut.SetIncomplete();
+            return TRUE;
+        }
+        if (linkKind == SAL_HFSLINK_FILE)
+        {
+            HFSPlusCatalogFile* target = NULL;
+            recordIndex = FindLinkTarget(linkNum, &target);
+            if (recordIndex < 0)
+            {
+                TRACE_E("CHFS::ListDirectory(): a file hard link whose iNode file is not in the image - left out");
+                Image->ListingLeftOut.SetIncomplete();
+                return TRUE;
+            }
+            rec.file = target;
+        }
+    }
     memset(&fd, 0, sizeof(CFileData));
     // File Name
     fd.Name = SalamanderGeneral->DupStr(fileName);
@@ -532,7 +639,7 @@ BOOL CHFS::ListRecord(int i, HFSPlusCatalogKey* pKey, const SalHfsCatalogKey& ke
         return Error(IDS_INSUFFICIENT_MEMORY, FALSE);
     }
     filePos->Partition = 0; // Not initialized by ctor
-    filePos->Extent = i;    // # of record in catalog file
+    filePos->Extent = recordIndex; // # of record in catalog file (feature 500: a hard link's iNode file)
     filePos->Type = FS_TYPE_HFS;
     fd.PluginData = (DWORD_PTR)filePos;
 

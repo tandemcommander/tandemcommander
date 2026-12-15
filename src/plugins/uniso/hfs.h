@@ -413,8 +413,15 @@ private:
     // feature 333: Open found an HFS+ volume header signature (SalHfsVolumeHeaderDeclaresHfsPlus) - a
     // part that then does not open marks the hybrid's listing incomplete (CUDFISO::Open)
     BOOL Declared;
+    // feature 500: the hard-link metadata folder "\0\0\0\0HFS+ Private Data" (its catalog ID as stored) and
+    // the catalog record indexes of its iNode<n> files by n (SalHfsFileLinkKind, salhfscatalog.h)
+    bool HasPrivateData;
+    UInt32 PrivateDataID;
+    CSalHfsINodeIndex INodes;
 
     BOOL DeclaredBehindDamagedMap(); // feature 333 (review 1): see hfs.cpp
+    // feature 500: the iNode file record of a file hard link (-1 = none); see hfs.cpp
+    int FindLinkTarget(unsigned linkNum, HFSPlusCatalogFile** target);
     // feature 349: ListDirectory takes the folders above a record first (see hfs.cpp)
     BOOL TakePending(UInt32 parentID, char* rootPath, CSalamanderDirectoryAbstract* dir,
                      CPluginDataInterfaceAbstract*& pluginData, CSalLeftOutIds& leftOutFolders,

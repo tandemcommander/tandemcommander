@@ -26999,6 +26999,169 @@ static void TestHfsFileContent339()
     CHECK(SalHfsFileContentKind((const unsigned char*)full.data(), SAL_HFSCAT_FILE_REC_SIZE + 10) == SAL_HFSFILE_RESOURCE_ONLY);
 }
 
+// feature 500: an HFS+ file record (HFSPlusCatalogFile, the record type first) with the Finder type /
+// creator, the permissions' special field (iNodeNum) and the fork sizes
+static std::string Hfs500File(const char* type, const char* creator, unsigned special, unsigned long long dataSize,
+                              unsigned long long rsrcSize)
+{
+    std::string r = Hfs339Record(0, 0100644, dataSize, rsrcSize);
+    for (int i = 0; i < 4; i++)
+    {
+        r[44 + i] = (char)(special >> (24 - 8 * i));
+        r[48 + i] = type[i];
+        r[52 + i] = creator[i];
+    }
+    return r;
+}
+
+static int Hfs500Kind(const std::string& r, unsigned* n)
+{
+    return SalHfsFileLinkKind((const unsigned char*)r.data(), r.size(), n);
+}
+
+// a catalog name as the key stores it (UTF-16 big endian); the units of 'name' (may hold '\0')
+static bool Hfs500INode(const std::string& name, unsigned* n)
+{
+    std::string be;
+    for (char c : name)
+    {
+        be += '\0';
+        be += c;
+    }
+    return SalHfsINodeName((const unsigned char*)be.data(), name.size(), n);
+}
+
+// a catalog leaf record: key (parent, name) + a folder record body (or a file record body)
+static std::string Hfs500Leaf(unsigned parent, const std::string& name, bool folder)
+{
+    std::string r;
+    size_t keyLength = 6 + 2 * name.size();
+    r += (char)(keyLength >> 8);
+    r += (char)keyLength;
+    for (int i = 0; i < 4; i++)
+        r += (char)(parent >> (24 - 8 * i));
+    r += (char)(name.size() >> 8);
+    r += (char)name.size();
+    for (char c : name)
+    {
+        r += '\0';
+        r += c;
+    }
+    if (folder)
+    {
+        std::string body(SAL_HFSCAT_FOLDER_REC_SIZE, '\0');
+        body[1] = 1;
+        r += body;
+    }
+    else
+        r += Hfs339Record(0, 0100644, 0, 0);
+    return r;
+}
+
+static bool Hfs500Private(const std::string& r)
+{
+    return SalHfsIsPrivateDataFolder((const unsigned char*)r.data(), r.size());
+}
+
+// Feature 500: HFS+ hard links (src/common/salhfscatalog.h) - a link record is recognised by type, creator
+// and empty forks, its iNode file by the name "iNode<n>" in the metadata folder; the index finds it
+static void TestHfsLinks500()
+{
+    unsigned n = 12345;
+    // a file hard link: 'hlnk' / 'hfs+', both forks empty; the link number from bytes 44-47
+    CHECK(Hfs500Kind(Hfs500File("hlnk", "hfs+", 101, 0, 0), &n) == SAL_HFSLINK_FILE && n == 101);
+    CHECK(Hfs500Kind(Hfs500File("hlnk", "hfs+", 0xFFFFFFFFu, 0, 0), &n) == SAL_HFSLINK_FILE && n == 0xFFFFFFFFu);
+    CHECK(Hfs500Kind(Hfs500File("hlnk", "hfs+", 7, 0, 0), NULL) == SAL_HFSLINK_FILE);
+    // a directory hard link: 'fdrp' / 'MACS', both forks empty
+    n = 0;
+    CHECK(Hfs500Kind(Hfs500File("fdrp", "MACS", 7, 0, 0), &n) == SAL_HFSLINK_DIR && n == 7);
+    // a fork that is not empty: no link (a Finder alias to a folder keeps its alias record in the resource
+    // fork; a link record has empty forks) - also a size only in the high half
+    CHECK(Hfs500Kind(Hfs500File("fdrp", "MACS", 7, 0, 300), &n) == SAL_HFSLINK_NONE);
+    CHECK(Hfs500Kind(Hfs500File("hlnk", "hfs+", 101, 6, 0), &n) == SAL_HFSLINK_NONE);
+    CHECK(Hfs500Kind(Hfs500File("hlnk", "hfs+", 101, 0, 1), &n) == SAL_HFSLINK_NONE);
+    CHECK(Hfs500Kind(Hfs500File("hlnk", "hfs+", 101, 0x100000000ULL, 0), &n) == SAL_HFSLINK_NONE);
+    CHECK(Hfs500Kind(Hfs500File("hlnk", "hfs+", 101, 0, 0x100000000ULL), &n) == SAL_HFSLINK_NONE);
+    // other types / creators: ordinary files (the swapped pairs, a symbolic link, case matters)
+    CHECK(Hfs500Kind(Hfs500File("hlnk", "MACS", 101, 0, 0), &n) == SAL_HFSLINK_NONE);
+    CHECK(Hfs500Kind(Hfs500File("fdrp", "hfs+", 101, 0, 0), &n) == SAL_HFSLINK_NONE);
+    CHECK(Hfs500Kind(Hfs500File("slnk", "rhap", 0, 0, 0), &n) == SAL_HFSLINK_NONE);
+    CHECK(Hfs500Kind(Hfs500File("HLNK", "HFS+", 101, 0, 0), &n) == SAL_HFSLINK_NONE);
+    CHECK(Hfs500Kind(Hfs500File("\0\0\0\0", "\0\0\0\0", 0, 0, 0), &n) == SAL_HFSLINK_NONE);
+    // the number is not read from byte 40 (the BSD flags / mode) or 56 (the Finder flags)
+    std::string shifted = Hfs500File("hlnk", "hfs+", 0, 0, 0);
+    shifted[43] = 5;
+    shifted[57] = 9;
+    CHECK(Hfs500Kind(shifted, &n) == SAL_HFSLINK_FILE && n == 0);
+    // a record shorter than HFSPlusCatalogFile, or none
+    std::string full = Hfs500File("hlnk", "hfs+", 101, 0, 0);
+    CHECK(SalHfsFileLinkKind((const unsigned char*)full.data(), SAL_HFSCAT_FILE_REC_SIZE - 1, &n) == SAL_HFSLINK_NONE);
+    CHECK(SalHfsFileLinkKind(NULL, SAL_HFSCAT_FILE_REC_SIZE, &n) == SAL_HFSLINK_NONE);
+
+    // iNode names: "iNode" + decimal as macOS writes it
+    n = 0;
+    CHECK(Hfs500INode("iNode101", &n) && n == 101);
+    CHECK(Hfs500INode("iNode0", &n) && n == 0);
+    CHECK(Hfs500INode("iNode4294967295", &n) && n == 0xFFFFFFFFu);
+    CHECK(Hfs500INode("iNode9", NULL));
+    CHECK(!Hfs500INode("iNode4294967296", &n)); // over 32 bits
+    CHECK(!Hfs500INode("iNode99999999999", &n)); // 11 digits
+    CHECK(!Hfs500INode("iNode", &n));
+    CHECK(!Hfs500INode("iNode01", &n)); // a leading zero: another name than iNode1
+    CHECK(!Hfs500INode("iNode00", &n));
+    CHECK(!Hfs500INode("inode101", &n));
+    CHECK(!Hfs500INode("INODE101", &n));
+    CHECK(!Hfs500INode("iNode10a", &n));
+    CHECK(!Hfs500INode("iNode-1", &n));
+    CHECK(!Hfs500INode("iNode 1", &n));
+    CHECK(!Hfs500INode("xiNode1", &n));
+    CHECK(!Hfs500INode("temp101", &n));
+    CHECK(!Hfs500INode(std::string("iNode1\0", 7), &n));
+    CHECK(!SalHfsINodeName(NULL, 8, &n));
+    // a unit above 0xFF whose low byte is a digit is no digit
+    std::string wide("\0i\0N\0o\0d\0e\x01" "1", 12);
+    CHECK(!SalHfsINodeName((const unsigned char*)wide.data(), 6, &n));
+
+    // the metadata folder: exactly "\0\0\0\0HFS+ Private Data", a folder record, in the root (ID 2)
+    const std::string priv("\0\0\0\0HFS+ Private Data", 21);
+    CHECK(Hfs500Private(Hfs500Leaf(2, priv, true)));
+    CHECK(!Hfs500Private(Hfs500Leaf(3, priv, true)));  // not in the root
+    CHECK(!Hfs500Private(Hfs500Leaf(2, priv, false))); // a file record of that name
+    CHECK(!Hfs500Private(Hfs500Leaf(2, std::string("\0\0\0\0HFS+ Private Dat", 20), true)));
+    CHECK(!Hfs500Private(Hfs500Leaf(2, std::string("\0\0\0\0HFS+ private Data", 21), true)));
+    CHECK(!Hfs500Private(Hfs500Leaf(2, "HFS+ Private Data", true)));
+    CHECK(!Hfs500Private(Hfs500Leaf(2, ".HFS+ Private Directory Data\r", true)));
+    std::string cut = Hfs500Leaf(2, priv, true);
+    CHECK(!SalHfsIsPrivateDataFolder((const unsigned char*)cut.data(), cut.size() - 1)); // the record cut
+    CHECK(!SalHfsIsPrivateDataFolder(NULL, 200));
+    // feature 332's class keeps its answers with the shared name test
+    SalHfsCatalogKey key;
+    std::string privRec = Hfs500Leaf(2, priv, true);
+    CHECK(SalHfsCatalogRecordClass((const unsigned char*)privRec.data(), privRec.size(), true, &key) == SAL_HFSREC_NOT_ENTRY);
+    std::string privElsewhere = Hfs500Leaf(5, priv, true);
+    CHECK(SalHfsCatalogRecordClass((const unsigned char*)privElsewhere.data(), privElsewhere.size(), true, &key) == SAL_HFSREC_DAMAGED);
+    std::string nulOther = Hfs500Leaf(2, std::string("\0\0\0\0HFS+ Private Datb", 21), true);
+    CHECK(SalHfsCatalogRecordClass((const unsigned char*)nulOther.data(), nulOther.size(), true, &key) == SAL_HFSREC_DAMAGED);
+    std::string dirData = Hfs500Leaf(2, ".HFS+ Private Directory Data\r", true);
+    CHECK(SalHfsCatalogRecordClass((const unsigned char*)dirData.data(), dirData.size(), true, &key) == SAL_HFSREC_FOLDER);
+
+    // the index: the first record added for a number wins, unknown numbers are -1
+    CSalHfsINodeIndex index;
+    CHECK(index.Find(101) == -1);
+    CHECK(index.Add(200, 9) && index.Add(101, 7) && index.Add(101, 3) && index.Add(0, 1) &&
+          index.Add(0xFFFFFFFFu, 4));
+    CHECK(index.Seal());
+    CHECK(index.Size() == 5);
+    CHECK(index.Find(101) == 7);
+    CHECK(index.Find(200) == 9);
+    CHECK(index.Find(0) == 1);
+    CHECK(index.Find(0xFFFFFFFFu) == 4);
+    CHECK(index.Find(102) == -1);
+    CHECK(index.Find(1) == -1);
+    index.Clear();
+    CHECK(index.Size() == 0 && index.Find(101) == -1);
+}
+
 // feature 340: walks the session counts as CISOImage::ListTracks does - sessionOf[t] = the session
 // (1-based) track t is listed in, 0 = no session lists it; returns false when a track index outside
 // [0, trackCount) would be read; 'incomplete' = a count did not fit
@@ -33481,6 +33644,7 @@ int main(int argc, char** argv)
     TestIsoWholeUnpack_338();
     TestIsoMultiExtent_368();
     TestHfsFileContent339();
+    TestHfsLinks500();
     TestIsoSessionTracks_340();
     TestIsoSessionDump_370();
     TestRenameInPlaceKey346();
