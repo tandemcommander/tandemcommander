@@ -40,6 +40,20 @@ reloads it (or recreates the control); an unresponsive renderer is reported repe
 15 s) while it stays unresponsive and the app chooses its threshold; a sub-frame renderer exit leaves
 the main frame intact; a browser-process exit closes every control - they must be recreated.
 
+## Clarifications
+
+### Maintainer decisions
+
+None - the item has no `## Decisions` section.
+
+### Session 2026-12-15
+
+- Q: Who reloads the page after a renderer failure - the shared host or each viewer? → A: the shared host (one place for both viewers, architecture 11: host code lives in `src/common/webhost/` and is never copied); the viewers only reset their per-page state through a new optional host callback; the item's *Approach* (pass the kind to the viewers) is not a decision (autonomous run: rule)
+- Q: How is an unresponsive renderer handled, given that it is reported again about every 15 s while it hangs? → A: as a renderer failure - reload, counted against the reload limit, so a page that keeps hanging ends in "engine unavailable" instead of looping (autonomous run: recommended - Microsoft names Reload as the remedy and leaves the threshold to the app)
+- Q: How many reloads within what time before the viewer gives up? → A: at most 2 reloads within 60 seconds per viewer; the third renderer failure within the window reports "engine unavailable" (autonomous run: conservative - a crash loop ends within about a minute, one or two unrelated failures never close a viewer)
+- Q: Is the user told that the page was reloaded? → A: no - no new UI string or notice (FR-009); a trace line records the kind and the action (autonomous run: conservative)
+- Q: Does the Markdown Viewer keep its scroll offset over a renderer reload? → A: no - the dead renderer's offset cannot be read; the reloaded page opens as a newly opened one; later rebuilds keep the offset again as feature 430 does (autonomous run: conservative)
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - An open viewer survives a helper-process exit (Priority: P1)
@@ -186,19 +200,10 @@ the box.
 
 ## Assumptions
 
-- Assumption (autonomous run): the reload is done by the shared host itself (one place, both
-  viewers), not by each viewer - architecture 11 keeps host code in `src/common/webhost/`; the
-  viewers only reset their per-page state through a new optional host callback. The item's
-  *Approach* (pass the kind to the viewers' callback) is a suggestion, not a decision; the effect
-  required by *Expected* is the same.
-- Assumption (autonomous run): an unresponsive renderer is treated as a renderer failure (reload,
-  counted against the limit) - Microsoft names reload as the remedy, and the limit stops a page that
-  keeps hanging; never waiting forever on a hung page.
-- Assumption (autonomous run): the limit is 2 reloads per 60 seconds per viewer (a third failure
-  within the minute reports) - small enough that a crash loop ends within about a minute, large
-  enough that one or two unrelated failures never close a viewer.
 - Assumption (autonomous run): a renderer exit of the keeper disarms it, as the item says, although
   warmth lives in the browser process - following the item literally.
+- The reload decisions (who reloads, unresponsive renderer, the limit, no notice, no kept offset)
+  are recorded under *Clarifications*.
 - An unresponsive renderer cannot be driven on the hidden desktop (no real input reaches the page);
   it is covered by the pure rule's checks and owed as nothing more.
 - Whether GPU or utility exits happen often on ordinary machines is not measured (item *Notes*).
