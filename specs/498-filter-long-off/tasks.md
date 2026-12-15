@@ -39,6 +39,12 @@ regression probe of feature 392.
 - [X] T009 Run `probe/fltlong_probe.ps1` after the fix (all rows PASS) -> `probe/result_after.txt`; run feature 392's probe as regression -> `probe/regress_392.txt` (8 / 0) and feature 270's `flt`, `flt-unused`, `flt-ctl` rows -> `probe/regress_270_flt.txt` (expected: `flt` / `flt-unused` now accepted - the intended change, recorded in fix-log; `flt-ctl` PASS)
 - [X] T010 Record before / after, checks and the finding in `specs/498-filter-long-off/fix-log.md`
 
+## Phase 7: Review 1 follow-ups
+
+- [X] T011 SHOULD 1: move the directory line's text into `src/common/saldirlinefilter.h` (`SalDirLineWithFilterAlloc`), use it in `src/fileswn1.cpp`, checks in `src/saltests/dirlinefilter498_tests.inc`; negative control recorded
+- [X] T012 SHOULD 2: move feature 270's filter rows to the new limit in `specs/270-mask-filter-label-fits/probe/mask270_probe.ps1`; run them -> `probe/regress_270_flt.txt`
+- [X] T013 NOTE 1: probe row `restart-utf8` in `specs/498-filter-long-off/probe/fltlong_probe.ps1`; full probe run -> `probe/result_after.txt`
+
 ## Dependencies
 
 T001-T002 first; T003-T004 (same file, sequential); T006 and T007 independent of them; T008 after all

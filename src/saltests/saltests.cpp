@@ -33064,6 +33064,7 @@ static void TestFolderPickShortcut453()
 #include "topindex494_tests.inc" // feature 494: the Registry Editor's top-index memory stays inside its bounds
 #include "ipcobj495_tests.inc" // feature 495: session IPC objects of one class (account + integrity level), bounded reads
 #include "webprocfail497_tests.inc" // feature 497: a WebView2 helper-process exit leaves the viewers and the keeper alone
+#include "dirlinefilter498_tests.inc" // feature 498: the directory line shows a panel filter whole
 
 int main(int argc, char** argv)
 {
@@ -33350,6 +33351,7 @@ int main(int argc, char** argv)
     TestTopIndexMem494();
     TestIpcObj495();
     TestWebProcFail497();
+    TestDirLineFilter498();
     TestGit455();
     TestGit457();
     TestGit458();

@@ -16,11 +16,12 @@
       conv-mask  Convert (814), the focused file M.txt (LF line ends), the mask M*Q, line ends CRLF:
                  cut, M* matches M.txt and converts it. PASS = refused, the file unchanged
       conv-ctl   Convert, the mask M* (fits): accepted, M.txt converted to CRLF
-      flt        Change Filter (779), Use filter, the mask M*Q: cut, the panel shows other files.
+      flt        Change Filter (779), Use filter, the mask MF*Q (MF = 333 CJK letters; 1001 bytes:
+                 the buffer is the panel's group of 1001 bytes since feature 498, was 260 with M*Q):
                  PASS = refused; FAIL = the next Change Filter shows another text
       flt-unused the same field with "Don't use filter": the text is still stored (masks string,
                  history) - PASS = refused
-      flt-ctl    Change Filter, M* (fits): accepted, the next Change Filter shows it whole
+      flt-ctl    Change Filter, MF* (1000 bytes, fits): accepted, the next Change Filter shows it whole
       vol        Drive Information (752) of the fixture's drive, a label of 140 'r-caron' (280
                  bytes): cut to 129 letters and written with SetVolumeLabel. Driven only when the
                  probe is NOT elevated (the call then fails for the system drive, the label cannot
@@ -63,6 +64,9 @@ $TooLong = 'too long'
 
 function Cjk([int]$n, [int]$base = 0x4E00) { return (-join (1..$n | ForEach-Object { [char]($base + $_) })) }
 $M = Cjk 86
+# feature 498: Change Filter's buffer is the panel's group (MAX_GROUPMASK = 1001 bytes with the
+# zero), no longer 260 bytes - the filter rows use MF = 333 CJK letters (999 bytes) instead of M
+$MF = Cjk 333
 function Reg-Set([string]$sub, [string]$name, $value, [string]$type) {
     $k = $Key01 + $(if ($sub) { '\' + $sub } else { '' })
     if (-not (Test-Path $k)) { [void](New-Item -Path $k -Force) }
@@ -283,9 +287,9 @@ $Cases['conv-ctl'] = {
     $d = Seed-ConvDir 'conv-ctl'
     Mask-Row 'conv-ctl' $d "$d\$M.txt" 814 101 ($M + '*') { param($g) Click (Find-Btn $g 2494) } 'history' -Fits -Check { $n = ReadLE "$d\$M.txt"; Res270 ($n -eq 2) ("M.txt CRLF line ends: $n (2 = converted)") }
 }
-$Cases['flt'] = { Mask-Row 'flt' $StartDir $null 779 409 ($M + '*Q') { param($g) Click (Find-Btn $g 407) } 'field' }
-$Cases['flt-unused'] = { Mask-Row 'flt-unused' $StartDir $null 779 409 ($M + '*Q') { param($g) Click (Find-Btn $g 406) } 'history' }
-$Cases['flt-ctl'] = { Mask-Row 'flt-ctl' $StartDir $null 779 409 ($M + '*') { param($g) Click (Find-Btn $g 407) } 'field' -Fits }
+$Cases['flt'] = { Mask-Row 'flt' $StartDir $null 779 409 ($MF + '*Q') { param($g) Click (Find-Btn $g 407) } 'field' }
+$Cases['flt-unused'] = { Mask-Row 'flt-unused' $StartDir $null 779 409 ($MF + '*Q') { param($g) Click (Find-Btn $g 406) } 'history' }
+$Cases['flt-ctl'] = { Mask-Row 'flt-ctl' $StartDir $null 779 409 ($MF + '*') { param($g) Click (Find-Btn $g 407) } 'field' -Fits }
 $Cases['vol'] = {
     $elevated = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
     $drive = New-Object IO.DriveInfo ($TempRoot.Substring(0, 1))

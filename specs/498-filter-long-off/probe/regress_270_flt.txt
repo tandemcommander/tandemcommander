@@ -1,14 +1,14 @@
 mask270_probe (feature 270) 
 Program : D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe
-Date    : 2026-12-15 15:14; ACP 1250; registry key existed True
+Date    : 2026-12-15 15:35; ACP 1250; registry key existed True
 M = 86 CJK letters (258 bytes)
 
-flt        RUN    FAIL        typed 88 units / 260 bytes; dialog stayed: False; asked: nothing; the next dialog's field: 88 units / 260 bytes, same as typed: True, tail '...\u4E53\u4E54\u4E55\u4E56*Q'
+flt        RUN    PASS        typed 335 units / 1001 bytes; dialog stayed: True; asked: [#32770 'Error'] The path specified is too long. |; (refused) the field at the refusal: 335 units, same as typed: True
 flt        END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
-flt-unused RUN    FAIL        typed 88 units / 260 bytes; dialog stayed: False; asked: nothing; the next dialog's history: 88 units / 260 bytes, same as typed: True, tail '...\u4E53\u4E54\u4E55\u4E56*Q'
+flt-unused RUN    PASS        typed 335 units / 1001 bytes; dialog stayed: True; asked: [#32770 'Error'] The path specified is too long. |; (refused) the field at the refusal: 335 units, same as typed: True
 flt-unused END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
-flt-ctl    RUN    PASS        typed 87 units / 259 bytes; dialog stayed: False; asked: nothing; the next dialog's field: 87 units / 259 bytes, same as typed: True, tail '...\u4E52\u4E53\u4E54\u4E55\u4E56*'
+flt-ctl    RUN    PASS        typed 334 units / 1000 bytes; dialog stayed: False; asked: nothing; the next dialog's field: 334 units / 1000 bytes, same as typed: True, tail '...\u4F49\u4F4A\u4F4B\u4F4C\u4F4D*'
 flt-ctl    END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
 Registry: restored; identical=True; SHA-256 before 1CC8F22DE54C4E8FDE2C59B490C83BB1DD1AEF2355E9FDBB15DA7D53B6393866 / after 1CC8F22DE54C4E8FDE2C59B490C83BB1DD1AEF2355E9FDBB15DA7D53B6393866
 
-Rows: PASS 4, FAIL 2, NOT DRIVEN 0. Left running: 0; fixture removed: True; registry restored+identical: True
+Rows: PASS 6, FAIL 0, NOT DRIVEN 0. Left running: 0; fixture removed: True; registry restored+identical: True

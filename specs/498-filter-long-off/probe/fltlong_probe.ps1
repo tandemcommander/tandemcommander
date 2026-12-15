@@ -27,6 +27,8 @@
       restart     tab 1 (F) active, the program closed normally (configuration saved) and started
                   again: no message at the start, Change Filter shows F whole, the panel lists
                   b.last
+      restart-utf8 the same with the tab filter 333 CJK letters + '*' (1000 bytes, the panel's
+                  capacity): nothing at the start, the filter whole, the panel lists no file
     Driver of 098's library. MUST run through tools\run_on_hidden_desktop.ps1. Registry exported,
     restored and verified.
 #>
@@ -278,9 +280,9 @@ $Cases['type-at-end'] = {
         Row 'type-at-end' 'RUN' (V $ok) ("the field held {0} units (F whole: {1}); after one typed ';' at its end it holds {2} units (expected {3})" -f $before.Length, ($before -ceq $F), $after.Length, ($F.Length + 1))
     }
 }
-$Cases['restart'] = {
-    Run-Row 'restart' {
-        $id = Start-OnTab1 $F
+function Restart-Row([string]$Case, [string]$TabF, [string]$List) {
+    Run-Row $Case {
+        $id = Start-OnTab1 $TabF
         $listed1 = Listed $id
         # a normal close saves the configuration (End-Row's way)
         [void][Drv098f]::PostMessageW((Get-Main $id), 0x0010, [IntPtr]::Zero, [IntPtr]::Zero)
@@ -308,11 +310,13 @@ $Cases['restart'] = {
         $listed2 = '<not read>'; $q = $null
         if (-not $script:RowFatal) { $listed2 = Listed $id; $q = Peek $id }
         $shownAt = $(if ($atStart.Count) { $atStart -join ' || ' } else { 'nothing' })
-        $kept = ($null -ne $q) -and ($q.Text -ceq $F) -and $q.Use
-        $ok = (-not $script:RowFatal) -and ($listed1 -ceq 'b.last') -and ($shownAt -eq 'nothing') -and $kept -and ($listed2 -ceq 'b.last')
-        Row 'restart' 'RUN' (V $ok) ("before the close the panel listed '{0}'; saved panel Filter {1} bytes; at the start shown: {2}; then the panel lists '{3}' (expected 'b.last'); Change Filter shows {4} bytes (F whole: {5}), Use filter {6}" -f $listed1, $(if ($saved) { U8 $saved } else { 0 }), $shownAt, $listed2, $(if ($q) { U8 $q.Text } else { 0 }), $kept, $(if ($q) { $q.Use } else { '?' }))
+        $kept = ($null -ne $q) -and ($q.Text -ceq $TabF) -and $q.Use
+        $ok = (-not $script:RowFatal) -and ($listed1 -ceq $List) -and ($shownAt -eq 'nothing') -and $kept -and ($listed2 -ceq $List)
+        Row $Case 'RUN' (V $ok) ("before the close the panel listed '{0}'; saved panel Filter {1} bytes; at the start shown: {2}; then the panel lists '{3}' (expected '{7}'); Change Filter shows {4} bytes (the tab's filter whole: {5}), Use filter {6}" -f $listed1, $(if ($saved) { U8 $saved } else { 0 }), $shownAt, $listed2, $(if ($q) { U8 $q.Text } else { 0 }), $kept, $(if ($q) { $q.Use } else { '?' }), $List)
     }
 }
+$Cases['restart'] = { Restart-Row 'restart' $F 'b.last' }
+$Cases['restart-utf8'] = { Restart-Row 'restart-utf8' $U1000 '' }
 
 # ---- main --------------------------------------------------------------------------
 $backup = Join-Path $env:TEMP 'tcfltlong_backup.reg'
