@@ -127,3 +127,30 @@ After the fix: `.\build.cmd` BUILD SUCCEEDED; saltests 659,746 / 0; probe `probe
   (directory link needs an empty resource fork) 2, link number from byte 40 6, leading zero accepted 2, no
   32-bit bound 1, metadata folder outside the root 3, last iNode wins 1; restored 0 failed (659,720 checks
   in that build folder, see N1).
+
+### Review 2 (refute-first agent, with review 1's findings)
+
+No MUST. Re-ran saltests (659,746 / 0), the probe on the hidden desktop (8 / 0, H-DIRLINK with the
+Mac-shaped link), a negative control in its own worktree (the flag requirement dropped: the three
+Finder-alias checks fail), checked M1's fix against xnu's `hfs_catalog.c` (`cat_lookupbykey`,
+`cat_makealias`: 464 bytes, resource fork only) - right and complete, the file-link half unchanged.
+
+- SHOULD S1 - fixed: the spec's *Assumptions* bullet still described the first rule (empty forks, no
+  flag); now: file links by both forks empty, directory links by the flag and an empty data fork.
+- NOTE N1 - xnu also checks a link's creation date against the metadata folder's: not added, recorded in
+  the spec's *Assumptions* - with the test, a genuine link carrying another date would extract empty and
+  count as extracted (the image deleted); without it, a hand-typed `hlnk` / `hfs+` user file is left out
+  and keeps the image unless its number names a real iNode (contrived). The rule keeps the side that keeps
+  the image.
+- NOTE N2 - a hard-linked Finder alias: its iNode has `fdrp` / `MACS` with the link-chain flag, so
+  `FindLinkTarget` refuses it (a directory link) - left out, listing incomplete (fails closed; before 500
+  it extracted empty). Accepted.
+- NOTE N3 - a directory link is reported only by the incomplete mark, no message (the existing report's
+  text is "file name too long"; a message needs a new string). The spec's clarification; accepted.
+- NOTE N4 - `CISOImage::UnpackFile` picks the track by `GetTrackFromExtent(fp->Extent)`, which is a catalog
+  record index for HFS+ (pre-existing; feature 336's history notes HFS+ `Extent` is not a disc address).
+  500 changes only which index a link carries. Not changed here.
+- NOTE N5 - fixed: clang-format violations in the new code (two lambdas in `CSalHfsINodeIndex`, the comment
+  alignment beside `filePos->Extent`, three in `TestHfsLinks500`) - formatted (the changed regions only;
+  `saltests.cpp` keeps its 1,411 pre-existing violations, as on main). Rebuilt: BUILD SUCCEEDED, saltests
+  659,746 / 0, encoding guard TOTAL: 0.
