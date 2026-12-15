@@ -16,6 +16,7 @@
 - Q: What happens to a stream whose name cannot be used? → A: the stream is skipped and the user is told with the box Undelete already uses for a target it cannot write (*Skip / Skip all / Cancel*, the file and stream named, a new text saying the stream's name is not valid): *Skip* copies the rest of the file (its own data and its other streams), *Skip all* skips every further such stream of the operation without asking, *Cancel* ends the operation (on F3 no viewer opens) (autonomous run: item - "the stream is skipped with a message")
 - Q: Which stream names are refused? → A: the rule of feature 477 for one name in a folder: empty, any `\`, `/` or `:`, or only dots and spaces - the name must stay a stream of the file it belongs to (autonomous run: item + rule of 477, `SalCacheTmpNameIsOneComponentU8`)
 - Q: Is the check made once for all routes that write a stream? → A: yes - F3 (the disk-cache copy), Copy / Move out of Undelete (the restore, also inside restored folders) and an encrypted file's raw EFS data take the same decision; the debug-only "Test Undelete on All Existing Files" command skips such a stream without a box (autonomous run: conservative)
+- Q: On F3, what happens when every data stream of the record was skipped, so no copy was written? → A: the view fails as a failed copy does today - no viewer opens on a file that was never written, the disk-cache entry is released as for a failed copy; on a restore such a record writes nothing (autonomous run: conservative)
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -75,7 +76,8 @@ box, the stream restored with its data.
 
 - A stream name of only dots and spaces (`.. `): Windows trims it; refused.
 - A record whose only data stream is a refused named stream (no unnamed stream): nothing is written
-  for it after *Skip*; no file is created inside an existing file of the same name.
+  for it after *Skip*; no file is created inside an existing file of the same name; on F3 no viewer
+  opens.
 - *Skip all*: later refused streams of the same operation are skipped without a box.
 - *Cancel* on a restore: the operation ends; a base file this restore already wrote for that file is
   removed as on other failures of that file; files restored before stay.
