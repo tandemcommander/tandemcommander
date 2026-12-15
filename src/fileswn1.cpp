@@ -1976,16 +1976,19 @@ void CFilesWindow::DirectoryLineSetText()
 
     if (FilterEnabled)
     {
-        // feature 011: a disk/archive path may be long (feature 004), the
-        // filter mask is bounded by MAX_PATH - size for both, never overflow
+        // feature 011: a disk/archive path may be long (feature 004) - size for both, never overflow
         int pathLen = (int)strlen(path);
         // feature 097: sized for the location (an archive name + the path inside it can pass
-        // SAL_MAX_PATH_UTF8) + the filter text (was a stack buffer of SAL_MAX_PATH_UTF8 + MAX_PATH + 4)
+        // SAL_MAX_PATH_UTF8) + the filter text (was a stack buffer of SAL_MAX_PATH_UTF8 + MAX_PATH + 4);
+        // feature 498: + the whole filter (up to MAX_GROUPMASK - 1 bytes; was cut at MAX_PATH - 1,
+        // possibly inside a UTF-8 character)
+        const char* masks = Filter.GetMasksString();
+        int masksLen = (int)strlen(masks);
         struct CBufFree
         {
             char* P;
             ~CBufFree() { free(P); }
-        } bufFree = {(char*)malloc(pathLen + MAX_PATH + 4)};
+        } bufFree = {(char*)malloc(pathLen + masksLen + 4)};
         char* buf = bufFree.P;
         if (buf == NULL)
         {
@@ -1999,7 +2002,7 @@ void CFilesWindow::DirectoryLineSetText()
             memcpy(buf, path, l);
             if (buf[l - 1] != '\\')
                 buf[l++] = '\\';
-            lstrcpyn(buf + l, Filter.GetMasksString(), MAX_PATH);
+            memcpy(buf + l, masks, masksLen + 1);
         }
         else
         {
@@ -2009,7 +2012,7 @@ void CFilesWindow::DirectoryLineSetText()
                 memcpy(buf, path, l);
                 buf[l++] = ':';
                 //        if (FilterInverse) buf[l++] = '-';
-                lstrcpyn(buf + l, Filter.GetMasksString(), MAX_PATH);
+                memcpy(buf + l, masks, masksLen + 1);
             }
         }
         QFSetDirLineText(buf, pathLen); // feature 244: the running search after the path

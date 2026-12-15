@@ -1,0 +1,10 @@
+long filter probe after
+Program : D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe
+Date    : 2026-12-15 15:08; ACP 1250; registry key existed True
+F = 300 bytes, tail '....x042;*.last'; edited 306 bytes; groups 1000 / 1001 bytes
+
+restart    RUN    PASS        before the close the panel listed 'b.last'; saved panel Filter 300 bytes; at the start shown: nothing; then the panel lists 'b.last' (expected 'b.last'); Change Filter shows 300 bytes (F whole: True), Use filter True
+restart    END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+Registry: restored; identical=True; SHA-256 before 1CC8F22DE54C4E8FDE2C59B490C83BB1DD1AEF2355E9FDBB15DA7D53B6393866 / after 1CC8F22DE54C4E8FDE2C59B490C83BB1DD1AEF2355E9FDBB15DA7D53B6393866
+
+Rows: PASS 2, FAIL 0, NOT DRIVEN 0. Left running: 0; fixture removed: True; registry restored+identical: True

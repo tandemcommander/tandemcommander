@@ -1,0 +1,16 @@
+filter probe regress498
+Program : D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe
+Date    : 2026-12-15 15:12; ACP 1250; registry key existed True
+F = 300 bytes, tail '....x042;*.last'
+
+long-refused RUN    PASS        tab filter 300 bytes; the first dialog showed 300 bytes (whole: True); typed '*.txt|'; dialog stayed: True; asked: [#32770 'Error'] File mask is syntactically incorrect. |; the next dialog shows 300 bytes, as expected (300 bytes): True, tail '....x042;*.last'; the panel lists first: before the dialog 'a.last' (expected 'a.last'), after it 'a.last' (expected 'a.last')
+long-refused END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+short-refused RUN    PASS        tab filter 11 bytes; the first dialog showed 11 bytes (whole: True); typed '*.txt|'; dialog stayed: True; asked: [#32770 'Error'] File mask is syntactically incorrect. |; the next dialog shows 11 bytes, as expected (11 bytes): True, tail '*.abc;*.def'; the panel lists first: before the dialog '' (expected ''), after it '' (expected '')
+short-refused END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+long-valid RUN    PASS        tab filter 300 bytes; the first dialog showed 300 bytes (whole: True); typed '*.txt'; dialog stayed: False; asked: nothing; the next dialog shows 5 bytes, as expected (5 bytes): True, tail '*.txt'; the panel lists first: before the dialog 'a.last' (expected 'a.last'), after it 'b.txt' (expected 'b.txt')
+long-valid END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+long-refused-then-valid RUN    PASS        tab filter 300 bytes; the first dialog showed 300 bytes (whole: True); typed '*.txt|'; dialog stayed: False; asked: [#32770 'Error'] File mask is syntactically incorrect. |; the next dialog shows 5 bytes, as expected (5 bytes): True, tail '*.cpp'; corrected to '*.cpp', OK, dialog stayed again: False; the panel lists first: before the dialog 'a.last' (expected 'a.last'), after it '' (expected '')
+long-refused-then-valid END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+Registry: restored; identical=True; SHA-256 before 1CC8F22DE54C4E8FDE2C59B490C83BB1DD1AEF2355E9FDBB15DA7D53B6393866 / after 1CC8F22DE54C4E8FDE2C59B490C83BB1DD1AEF2355E9FDBB15DA7D53B6393866
+
+Rows: PASS 8, FAIL 0, NOT DRIVEN 0. Left running: 0; fixture removed: True; registry restored+identical: True

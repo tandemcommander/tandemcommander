@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     Probe of the Change Filter dialog with a panel filter longer than 259 bytes: it must be
     switchable off, keepable unchanged and editable up to the panel's capacity (1000 bytes),
@@ -19,7 +19,11 @@
       max-1000    field := a valid 1000-byte group, OK: accepted, next dialog shows it whole
       over-1001   field := a valid 1001-byte group, OK: refused ("too long"), the dialog stays;
                   after Cancel the next Change Filter shows F (the panel's filter untouched)
-      history     after 'edited': the filter combo's first history entry is the 306-byte text whole
+      utf8-1000   field := 333 CJK letters + '*' (1000 bytes, 334 units), OK: accepted, the panel
+                  lists no file, the next dialog shows it whole
+      utf8-1003   field := 334 CJK letters + '*' (1003 bytes, 335 units), OK: refused like
+                  over-1001 (the limit counts UTF-8 bytes, not units)
+                  ('edited' also checks the filter combo's first history entry: the text whole)
       restart     tab 1 (F) active, the program closed normally (configuration saved) and started
                   again: no message at the start, Change Filter shows F whole, the panel lists
                   b.last
@@ -57,6 +61,10 @@ $Fedit = $F + ';*.zzz'
 function Make-Group([int]$n) { $head = '*.zzz;*.'; return $head + ('q' * ($n - $head.Length)) }
 $G1000 = Make-Group 1000
 $G1001 = Make-Group 1001
+# UTF-8: 333 CJK letters + '*' = 1000 bytes in 334 units (accepted); 334 + '*' = 1003 bytes in 335
+# units (refused although far below the 1000-unit typing limit: the check counts bytes)
+$U1000 = ([string][char]0x4E2D * 333) + '*'
+$U1003 = ([string][char]0x4E2D * 334) + '*'
 
 Add-Type -TypeDefinition @'
 using System;
@@ -237,17 +245,20 @@ $Cases['dontuse'] = { Accept-Row 'dontuse' $null $IDC_DONTUSEFILTER $F 'a.zzz' $
 $Cases['unchanged'] = { Accept-Row 'unchanged' $null $IDC_USEFILTER $F 'b.last' $true }
 $Cases['edited'] = { Accept-Row 'edited' $Fedit 0 $Fedit 'a.zzz' $true -CheckHistory }
 $Cases['max-1000'] = { Accept-Row 'max-1000' $G1000 0 $G1000 'a.zzz' $true }
-$Cases['over-1001'] = {
-    Run-Row 'over-1001' {
+function Over-Row([string]$Case, [string]$Text) {
+    Run-Row $Case {
         $id = Start-OnTab1 $F
-        $c = Confirm $id $G1001 0 $F
+        $c = Confirm $id $Text 0 $F
         $listed = '<not read>'; $p = $null
         if (-not $script:RowFatal) { $listed = Listed $id; $p = Peek $id }
         $kept = ($null -ne $p) -and ($p.Text -ceq $F)
         $ok = (-not $script:RowFatal) -and (-not $c.TimedOut) -and $c.Stayed -and ($c.Shown -match $TooLong) -and $kept -and ($listed -ceq 'b.last')
-        Row 'over-1001' 'RUN' (V $ok) ("typed {0} bytes; dialog stayed: {1}; asked: {2}; the panel lists first '{3}' (expected 'b.last'); the next dialog shows {4} bytes (F {5}): {6}" -f (U8 $G1001), $c.Stayed, $c.Shown, $listed, $(if ($p) { U8 $p.Text } else { 0 }), (U8 $F), $kept)
+        Row $Case 'RUN' (V $ok) ("typed {0} bytes in {1} units; dialog stayed: {2}; asked: {3}; the panel lists first '{4}' (expected 'b.last'); the next dialog shows {5} bytes (F {6}): {7}" -f (U8 $Text), $Text.Length, $c.Stayed, $c.Shown, $listed, $(if ($p) { U8 $p.Text } else { 0 }), (U8 $F), $kept)
     }
 }
+$Cases['over-1001'] = { Over-Row 'over-1001' $G1001 }
+$Cases['utf8-1000'] = { Accept-Row 'utf8-1000' $U1000 0 $U1000 '' $true }
+$Cases['utf8-1003'] = { Over-Row 'utf8-1003' $U1003 }
 $Cases['type-at-end'] = {
     Run-Row 'type-at-end' {
         $id = Start-OnTab1 $F
@@ -284,7 +295,8 @@ $Cases['restart'] = {
         $sw = [Diagnostics.Stopwatch]::StartNew()
         $atStart = New-Object System.Collections.ArrayList
         while ($sw.Elapsed.TotalSeconds -lt 60 -and (Test-Alive $id) -and (Get-Main $id) -eq [IntPtr]::Zero) {
-            foreach ($h in @(Get-Tops $id | Where-Object { [Drv098f]::Cls($_) -eq '#32770' })) { [void]$atStart.Add((Short (WinDesc $h))); $b = Buttons $h | Where-Object { @(1, 6) -contains [Drv098f]::GetDlgCtrlID($_) } | Select-Object -First 1; if ($b) { Click $b } else { Close-Win $h }; Start-Sleep -Milliseconds 400 }
+            # a message box has buttons; the splash screen (an untitled #32770 without any) is left alone
+            foreach ($h in @(Get-Tops $id | Where-Object { [Drv098f]::Cls($_) -eq '#32770' -and @(Buttons $_).Count -gt 0 })) { [void]$atStart.Add((Short (WinDesc $h))); $b = Buttons $h | Where-Object { @(1, 6) -contains [Drv098f]::GetDlgCtrlID($_) } | Select-Object -First 1; if ($b) { Click $b } else { Close-Win $h }; Start-Sleep -Milliseconds 400 }
             Start-Sleep -Milliseconds 100
         }
         if ((Get-Main $id) -eq [IntPtr]::Zero) { throw 'the second instance showed no main window' }
