@@ -20,6 +20,8 @@
 - Q: What does the percent next to the phase show once the bar is one overall bar? → A: The bar's own value (the step's overall progress across Git's phases), so the label never disagrees with the bar; the strip and the taskbar show the same value (autonomous run: conservative - one number in three places).
 - Q: Which pace? → A: Percent and detail at most four changes a second (250 ms); a phase name stays at least 0.8 s unless the run stops, waits for a window or for the background fetch (autonomous run: item - "about four times a second", "a phase stays visible long enough to read").
 - Q: Veil fade timing? → A: In 150 ms, out 200 ms; none when Windows animation effects are off (autonomous run: recommended - 463's rule for the tab glide).
+- Q: Do the veils of a locked repository's diff windows change too? → A: They fade in and out the same way (one veil); their show / hide decision stays 461's (no minimum time) (autonomous run: conservative - the item names the Git window's veil).
+- Q: What does a window that stays its minimum time after a clean success show? → A: The success heading with its icon and the bar full; its layout does not change and it takes no input; the status bar's "finished" note comes at the end as today (autonomous run: conservative - no resize at the end, FR-007).
 - Q: Stale banner with AutoRefresh on? → A: Never shown; the refresh runs on the window's activation, on a tab switch, after a running operation (its end refreshes) and also when the progress window is activated (autonomous run: item; the last case so no stale state is left without a hint or a refresh).
 
 ## User Scenarios & Testing *(mandatory)*
