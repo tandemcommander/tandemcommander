@@ -164,6 +164,10 @@ function Invoke-WingetCreate([string]$Exe, [string[]]$Arguments, [string]$Token,
         # A native program's stderr redirected under 'Stop' would throw in
         # Windows PowerShell 5.1; the exit code decides here.
         $ErrorActionPreference = 'Continue'
+        # Where the .NET host looks when no install location is registered:
+        # the real Program Files folder, not whatever the variable was set to.
+        $savedProgramFiles = $env:ProgramFiles
+        $env:ProgramFiles = [Environment]::GetFolderPath('ProgramFiles')
         try {
             if ($Token) { [Environment]::SetEnvironmentVariable('WINGET_CREATE_GITHUB_TOKEN', $Token, 'Process') }
             if ($Capture) {
@@ -174,6 +178,7 @@ function Invoke-WingetCreate([string]$Exe, [string[]]$Arguments, [string]$Token,
             $result.ExitCode = $LASTEXITCODE
         } finally {
             [Environment]::SetEnvironmentVariable('WINGET_CREATE_GITHUB_TOKEN', $null, 'Process')
+            $env:ProgramFiles = $savedProgramFiles
         }
     } | Out-Null
     return $result

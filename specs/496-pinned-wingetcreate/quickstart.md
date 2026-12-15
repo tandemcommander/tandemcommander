@@ -10,11 +10,13 @@ powershell -NoProfile -ExecutionPolicy Bypass -File specs\496-pinned-wingetcreat
   -SignedInstaller setup\output\tandemcommander-0.6.0-x64-setup.exe `
   -WingetCreateCopy <path>\wingetcreate.exe `
   -UnsignedExe build\tandemcommander\Debug_x64\tandemcommander.exe `
-  -Network
+  -Network `
+  -DotNet9Root <an extracted .NET 9 runtime zip, e.g. dotnet-runtime-9.0.23-win-x64.zip>
 ```
 
-Expected: R1-R7 PASS, `rows: 7, failed: 0`, exit 0; `git status` clean afterwards (the probe's
-`tools\winget\manifests\9.9.9` is removed). Before the fix (main's publish.ps1): 5 FAIL, 2 NOT DRIVEN; the fake on PATH received the token. `-Network` (R6) downloads the real pinned release from GitHub; without it R6 is NOT DRIVEN.
+Expected: R1-R9 PASS, `rows: 9, failed: 0`, exit 0; `git status` clean afterwards (the probe's
+`tools\winget\manifests\9.9.9` is removed). Before the fix (main's publish.ps1): 7 FAIL, 2 NOT DRIVEN; the fake on PATH received the token. `-Network` (R6) downloads the real pinned release from GitHub; without it R6 is NOT DRIVEN; without `-DotNet9Root` (or on a machine with a system .NET 9) R9 is NOT DRIVEN.
 
-Nothing is submitted: no row that reaches a genuine wingetcreate has a token (R3, R5, R6 stop on
-`no GitHub token`).
+Nothing is submitted: no row that reaches a genuine wingetcreate has a token. R3, R5 and R6 stop on
+`no GitHub token` when the machine has a system .NET 9 runtime, otherwise on `cannot start (0x80008096`
+(the start check, also before the token).

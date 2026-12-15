@@ -77,7 +77,11 @@ so a machine that submits needs the **.NET 9 runtime (x64)** installed
 `Microsoft.NETCore.App` 9.0). Without it `-Submit` stops with *cannot start*
 before the token is read. The workflow relies on GitHub's Windows runner
 image providing it (not yet seen in a run after feature 496 - the first
-release run is a line of the release checklist).
+release run is a line of the release checklist). Microsoft's support of .NET
+9 has ended (2026-11-10), and runner images drop unsupported runtimes: when
+the workflow stops on *cannot start*, move the pin to a wingetcreate release
+built for a supported .NET (*Updating the pinned wingetcreate*) - or install
+.NET 9 in a workflow step before the publishing step.
 
 ## Publishing a version
 
@@ -235,9 +239,11 @@ installed on the machine. Every run of `wingetcreate` gets a cleaned
 environment: no `WINGET_PAT`, and none of the variables that make the .NET
 host load code from elsewhere (`DOTNET_*` such as `DOTNET_ROOT` and
 `DOTNET_STARTUP_HOOKS`, `CORECLR_*`, `COR_*`, `COMPlus_*`); the token is set
-in `WINGET_CREATE_GITHUB_TOKEN` for the submitting run only. So the runtime
-is found at its installed location, never where an earlier step of a CI job
-pointed it.
+in `WINGET_CREATE_GITHUB_TOKEN` for the submitting run only; `ProgramFiles`
+is set to the real Program Files folder (the host's default location when no
+install location is registered). So the runtime is found at its registered or
+default installed location, not where an earlier step of a CI job pointed it
+through these variables.
 
 `-WingetCreateUrl <url>` fetches from another address instead of the pinned
 URL - for tests only (the probe of feature 496 uses `file:///` copies); the

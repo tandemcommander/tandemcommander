@@ -25,9 +25,9 @@ Wrote D:\Projects\tandemcommander\tools\winget\manifests\9.9.9\PavelStupka.Tande
 
 Manifest validation succeeded.
 
-Not using the wingetcreate on PATH (C:\Users\pavel\AppData\Local\Temp\tc-wgprobe-012ef82cedbf48c4b94ab98ff3e9513a\fakebin\wingetcreate.exe): SHA-256 mismatch: expected 63D980BA79E97042395BD6EB5992C2DB9E01E9E7A8A22958A95C288F27310413, got E150C9FC795517215C6DF8933544B6BDDF58C6D30E4D6824AA07F90F89B7DEF4 - using the pinned release 1.28.1.0.
-Downloading wingetcreate 1.28.1.0 from file:///C:/Users/pavel/AppData/Local/Temp/tc-wgprobe-012ef82cedbf48c4b94ab98ff3e9513a/tampered/wingetcreate.exe
-ERROR: wingetcreate not run: the wingetcreate copy from file:///C:/Users/pavel/AppData/Local/Temp/tc-wgprobe-012ef82cedbf48c4b94ab98ff3e9513a/tampered/wingetcreate.exe is not the pinned release 1.28.1.0 - SHA-256 mismatch: expected 63D980BA79E97042395BD6EB5992C2DB9E01E9E7A8A22958A95C288F27310413, got 555A911CD284C86AAB3C9201D3A1B3C17E911AE929A621BEF2FBB78CCB508412
+Not using the wingetcreate on PATH (C:\Users\pavel\AppData\Local\Temp\tc-wgprobe-6125f6e2e6904e89839e1e9382d39b12\fakebin\wingetcreate.exe): SHA-256 mismatch: expected 63D980BA79E97042395BD6EB5992C2DB9E01E9E7A8A22958A95C288F27310413, got 4D435B1A57E57B116BA45D9A0A2104B1528929214D43B4D6C91FAE00AFC8C9EC - using the pinned release 1.28.1.0.
+Downloading wingetcreate 1.28.1.0 from file:///C:/Users/pavel/AppData/Local/Temp/tc-wgprobe-6125f6e2e6904e89839e1e9382d39b12/tampered/wingetcreate.exe
+ERROR: wingetcreate not run: the wingetcreate copy from file:///C:/Users/pavel/AppData/Local/Temp/tc-wgprobe-6125f6e2e6904e89839e1e9382d39b12/tampered/wingetcreate.exe is not the pinned release 1.28.1.0 - SHA-256 mismatch: expected 63D980BA79E97042395BD6EB5992C2DB9E01E9E7A8A22958A95C288F27310413, got 555A911CD284C86AAB3C9201D3A1B3C17E911AE929A621BEF2FBB78CCB508412
 R2 PASS - exit=1 fakeRan=False leftoverFolders=0 urlParam=True
 ----- R3 output (exit 1) -----
 WARNING: no CHANGELOG.md heading for 9.9.9 - using today's date 2026-12-15
@@ -52,7 +52,7 @@ Wrote D:\Projects\tandemcommander\tools\winget\manifests\9.9.9\PavelStupka.Tande
 
 Manifest validation succeeded.
 
-Not using the wingetcreate on PATH (C:\Users\pavel\AppData\Local\Temp\tc-wgprobe-012ef82cedbf48c4b94ab98ff3e9513a\fakebin\wingetcreate.exe): SHA-256 mismatch: expected 63D980BA79E97042395BD6EB5992C2DB9E01E9E7A8A22958A95C288F27310413, got E150C9FC795517215C6DF8933544B6BDDF58C6D30E4D6824AA07F90F89B7DEF4 - using the pinned release 1.28.1.0.
+Not using the wingetcreate on PATH (C:\Users\pavel\AppData\Local\Temp\tc-wgprobe-6125f6e2e6904e89839e1e9382d39b12\fakebin\wingetcreate.exe): SHA-256 mismatch: expected 63D980BA79E97042395BD6EB5992C2DB9E01E9E7A8A22958A95C288F27310413, got 4D435B1A57E57B116BA45D9A0A2104B1528929214D43B4D6C91FAE00AFC8C9EC - using the pinned release 1.28.1.0.
 Downloading wingetcreate 1.28.1.0 from file:///C:/Users/pavel/AppData/Local/Temp/tc-wingetcreate-run/wingetcreate-1.28.1.0.exe
 wingetcreate 1.28.1.0 verified: SHA-256 63D980BA79E97042395BD6EB5992C2DB9E01E9E7A8A22958A95C288F27310413, signed by Microsoft Corporation (from file:///C:/Users/pavel/AppData/Local/Temp/tc-wingetcreate-run/wingetcreate-1.28.1.0.exe)
 ERROR: wingetcreate 1.28.1.0 cannot start (0x80008096: wingetcreate.exe : You must install or update .NET to run this application.) - it needs the .NET 9 runtime (x64), e.g. winget install Microsoft.DotNet.Runtime.9
@@ -80,7 +80,7 @@ Wrote D:\Projects\tandemcommander\tools\winget\manifests\9.9.9\PavelStupka.Tande
 
 Manifest validation succeeded.
 
-wingetcreate 1.28.1.0 verified: SHA-256 63D980BA79E97042395BD6EB5992C2DB9E01E9E7A8A22958A95C288F27310413, signed by Microsoft Corporation (from PATH (C:\Users\pavel\AppData\Local\Temp\tc-wgprobe-012ef82cedbf48c4b94ab98ff3e9513a\fakebin\wingetcreate.exe))
+wingetcreate 1.28.1.0 verified: SHA-256 63D980BA79E97042395BD6EB5992C2DB9E01E9E7A8A22958A95C288F27310413, signed by Microsoft Corporation (from PATH (C:\Users\pavel\AppData\Local\Temp\tc-wgprobe-6125f6e2e6904e89839e1e9382d39b12\fakebin\wingetcreate.exe))
 ERROR: wingetcreate 1.28.1.0 cannot start (0x80008096: wingetcreate.exe : You must install or update .NET to run this application.) - it needs the .NET 9 runtime (x64), e.g. winget install Microsoft.DotNet.Runtime.9
 R5 PASS - exit=1 fromPath=True leftoverFolders=0
 ----- R6 output (exit 1) -----
@@ -138,8 +138,8 @@ Manifest validation succeeded.
 Manifests ready. Review them, then re-run with -Submit to open the pull request.
 ----- fake winget saw: args=validate --manifest D:\Projects\tandemcommander\tools\winget\manifests\9.9.9 | token= | pat=
 R7 PASS - exit=0 wingetRan=True tokenSeenByWinget=False
-  R8 child saw: WINGET_CREATE_GITHUB_TOKEN=probe-handed-token | END
-R8 PASS - exit=7 childVars=1 parentRestored=True tokenRemovedAfter=True
+  R8 child saw: WINGET_CREATE_GITHUB_TOKEN=probe-handed-token | PROGRAMFILES=C:\Program Files | END
+R8 PASS - exit=7 childVars=2 parentRestored=True tokenRemovedAfter=True
 R9 PASS - control started=True (exit 1); via helper hostFailure=True (exit 0x80008096)
   R4 case 'genuine pinned file': accepted=True expected=True reason=
   R4 case 'tampered copy': accepted=False expected=False reason=SHA-256 mismatch: expected 63D980BA79E97042395BD6EB5992C2DB9E01E9E7A8A22958A95C288F27310413, got 555A911CD284C86AAB3C9201D3A1B3C17E911AE929A621BEF2FBB78CCB508412
@@ -155,7 +155,7 @@ R3 PASS - exit=1 fakeRan=False stop='cannot start \(0x800080[0-9A-F]{2}' verifie
 R5 PASS - exit=1 fromPath=True leftoverFolders=0
 R6 PASS - exit=1 leftoverFolders=0
 R7 PASS - exit=0 wingetRan=True tokenSeenByWinget=False
-R8 PASS - exit=7 childVars=1 parentRestored=True tokenRemovedAfter=True
+R8 PASS - exit=7 childVars=2 parentRestored=True tokenRemovedAfter=True
 R9 PASS - control started=True (exit 1); via helper hostFailure=True (exit 0x80008096)
 R4 PASS - 5 cases
 rows: 9, failed: 0
