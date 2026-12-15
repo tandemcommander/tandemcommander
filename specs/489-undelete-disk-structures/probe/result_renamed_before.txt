@@ -1,0 +1,14 @@
+undel489_probe (feature 489), expect: fixed
+Program : D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe
+Date    : 2026-12-15 02:26; desktop 'tc_probe_26428'; registry key existed True
+Images  : wrote 38 images
+
+fat12-renamed OPEN   PASS        ok; listed True; windows: no window
+fat12-renamed RESTORE PASS        ok; files restored 3; damaged-name prompts 1; boxes 0
+fat12-renamed CONTENT PASS        expected 3 deleted file(s), restored 3; missing: none
+fat12-renamed END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+exfat-renamed OPEN   FAIL        ok; listed False; windows: [#32770 'Undelete'] [Static id=2477] Path not found. | [Button id=1] OK || Change Directory dialog opened
+exfat-renamed END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+Registry: restored; identical=True; SHA-256 before 1CC8F22DE54C4E8FDE2C59B490C83BB1DD1AEF2355E9FDBB15DA7D53B6393866 / after 1CC8F22DE54C4E8FDE2C59B490C83BB1DD1AEF2355E9FDBB15DA7D53B6393866
+
+Rows: PASS 5, FAIL 1, NOT DRIVEN 0. Left running: 0; fixture removed: True; registry restored+identical: True

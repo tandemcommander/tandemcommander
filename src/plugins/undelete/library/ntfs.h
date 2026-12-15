@@ -890,35 +890,50 @@ void CMFTSnapshot<CHAR>::Mark(FILE_RECORD_I<CHAR>* r, DWORD depth)
 {
     CALL_STACK_MESSAGE_NONE
     // CALL_STACK_MESSAGE2("CMFTSnapshot::Mark(, %d)", depth);
+    (void)depth;
 
-    // infinite recursion check (unlikely, FS would have to be corrupted)
-    if (depth > 200)
+    // mark the record and the parents of all its hardlinks, up to the root (feature 489, reviews 3 and
+    // 4: iteratively, each record once - a record already marked had its parents marked then. The
+    // recursion walked a lattice of directories, each named in the next two, along every path
+    // (Fibonacci many), and its depth cut of 200 left the ancestors of a deep record unmarked once
+    // already-marked records were skipped)
+    FILE_RECORD_I<CHAR>* local[64];
+    FILE_RECORD_I<CHAR>** stack = local;
+    size_t cap = _countof(local), n = 0;
+    stack[n++] = r;
+    while (n > 0)
     {
-        TRACE_E("depth > 200 !!! (cyclic hardlinks?)");
-        return;
-    }
-
-    // review 3 of 489: a record already marked has had its parents marked too - without this check a
-    // lattice of directories, each named in the next two, was walked along every path (Fibonacci many)
-    if (r->DirItems == (DIR_ITEM_I<CHAR>*)~NULL)
-        return;
-
-    // mark this record
-    r->DirItems = (DIR_ITEM_I<CHAR>*)~NULL;
-
-    // ...and parents of all hardlinks
-    FILE_NAME_I<CHAR>* fname = r->FileNames;
-    while (fname != NULL)
-    {
-        if (IsValidRef(fname->ParentRecord))
+        FILE_RECORD_I<CHAR>* rec = stack[--n];
+        if (rec->DirItems == (DIR_ITEM_I<CHAR>*)~NULL)
+            continue;
+        rec->DirItems = (DIR_ITEM_I<CHAR>*)~NULL;
+        for (FILE_NAME_I<CHAR>* fname = rec->FileNames; fname != NULL; fname = fname->FNNext)
         {
+            if (!IsValidRef(fname->ParentRecord))
+                continue;
             FILE_RECORD_I<CHAR>* parent = MFT[LODWORD(fname->ParentRecord)];
-            if (parent != r) // parent to himself is only root, in such case we will end
-                Mark(parent, depth + 1);
-            // todo: to speed up we can test if it is already marked from some level and end?
+            if (parent == rec || parent->DirItems == (DIR_ITEM_I<CHAR>*)~NULL) // the root is its own parent
+                continue;
+            if (n == cap)
+            {
+                FILE_RECORD_I<CHAR>** bigger = (FILE_RECORD_I<CHAR>**)malloc(2 * cap * sizeof(FILE_RECORD_I<CHAR>*));
+                if (bigger == NULL)
+                {
+                    TRACE_E("CMFTSnapshot::Mark: low memory, marking stopped");
+                    n = 0;
+                    break;
+                }
+                memcpy(bigger, stack, n * sizeof(FILE_RECORD_I<CHAR>*));
+                if (stack != local)
+                    free(stack);
+                stack = bigger;
+                cap *= 2;
+            }
+            stack[n++] = parent;
         }
-        fname = fname->FNNext;
     }
+    if (stack != local)
+        free(stack);
 }
 
 template <typename CHAR>

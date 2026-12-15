@@ -135,8 +135,11 @@ it), never more clusters than the volume holds. No new UI string, no `.slt` refr
     saltests then `659286 checks, 0 failed`;
   - run 5 (after review 2's fixes, 35 images with `fat12-dir-self` and `fat12-deldir-self`): PASS 103,
     FAIL 0, NOT DRIVEN 2; saltests `659311 checks, 0 failed`;
-  - run 6 (after review 3's fixes, 36 images with `ntfs-mark-dag`): PASS 107, FAIL 0, NOT DRIVEN 2 -
-    the log kept; saltests `659315 checks, 0 failed`.
+  - run 6 (after review 3's fixes, 36 images with `ntfs-mark-dag`): PASS 107, FAIL 0, NOT DRIVEN 2;
+    saltests `659315 checks, 0 failed`;
+  - run 7 (after review 4's fixes, 38 images with `fat12-renamed` and `exfat-renamed`; the images
+    whose content is checked must list): PASS 115, FAIL 0, NOT DRIVEN 2 - the log kept; saltests
+    `659318 checks, 0 failed`.
   Every crafted image now opens without a crash, hang or process death: a bad boot sector or
   record 0 is refused with the existing message, a bad record is skipped, the rest lists; every
   END row exits 0 with no crash report and no stray window. CONTENT PASS for ntfs-base,
@@ -238,3 +241,35 @@ checked the exFAT shrink and `DirBytesHeld` on every return path, `chainEnd` aga
 - **NOTE N7 (recorded):** the exFAT second pass now stops where the first pass stopped, so deleted
   sets after an unknown entry type are no longer listed (main listed them while writing past
   `DirItems`) - a behaviour change of the spec's bound.
+
+### Review 4 (refute-first agent, about 12 minutes)
+
+No MUST. Re-ran saltests (659,315 / 0) and the probe rows of the new images (17 / 17); the
+listing-wide budget hides no directory of a healthy volume (FAT phase 1 reads each directory cluster
+once, phase 2 only free clusters, `ScanVacantClusters` is outside the budget); the `Mark` early
+return is safe (only `Mark` writes the mark).
+
+- **SHOULD S2 (fixed, a regression of this feature):** on a healthy exFAT volume a rename or a move
+  leaves deleted entry sets pointing to the live directory; the per-first-cluster visit limit counted
+  them, the counts multiplied down the tree (P with 2 leftovers, its child Q with 2: Q read 9 times),
+  and the live path - read last - was listed empty, so `del:<image>\olddir\P\Q` answered "Path not
+  found." (`{All Deleted Files}` still restored the file). Reproduced by the reviewer and here:
+  probe image `exfat-renamed` (opened at that live path) on the review-3 build OPEN FAIL "Path not
+  found." (`probe/result_renamed_before.txt`; the probe passed it at first, because a refusal counted
+  as a pass - the images whose content is checked must now list). `fat12-renamed` (8 deleted entries
+  pointing to the live SUB) passes before and after: FAT's `IgnoreEntry` drops a deleted directory
+  whose cluster is in use. Fix: a cycle is now found by the path being loaded (`SalClusterOnPath`
+  over `DirPath`, the first clusters of the directories from the root down); only reads through
+  deleted entry sets are counted (at most 8 per first cluster); growth through live sets of a crafted
+  image ends with the listing's directory cluster budget (review 3). The exFAT `dir-self` image (a
+  deleted directory whose first cluster is the root's) is caught by the path.
+- **NOTE N8 (fixed, severity 2):** with the early return of review 3, `Mark`'s depth cut of 200 could
+  leave the ancestors of a deep directory unmarked (the file listed under a wrong path with "Show
+  empty directories" off). `Mark` is now iterative (its own stack, each record marked once, no depth
+  cut; the root is its own parent). Probe `ntfs-mark-dag` covers the lattice; the deep chain is
+  reasoned.
+- **NOTE N9 (fixed, severity 3, existed before):** FAT `AddToProgress` walked each entry's whole chain
+  (many entries into one long chain: quadratic) - the walk is for the progress bar only and now never
+  goes past what is left of the progress total (a healthy volume's existing chains add up to its used
+  clusters); `EncodeExistingChain` ("Show existing files") encodes at most the clusters the file's
+  size needs (a healthy chain has exactly those).
