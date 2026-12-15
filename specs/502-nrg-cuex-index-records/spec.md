@@ -117,8 +117,8 @@ N-IDX2 / N-IDX20 still pass.
 - **FR-004**: A chunk whose records make more than 99 tracks MUST be skipped like a damaged chunk: no
   track from it, the listing marked incomplete.
 - **FR-005**: The bounds of features 350 and 501 MUST stay: a chunk is read only when it lies within the
-  image and is no larger than a disc's CUEX; the tracks it adds MUST keep the image within the existing
-  image-wide track bound (counted with the tracks it really adds); a chunk the bounds skip or a short
+  image and is no larger than a disc's CUEX; the tracks it adds MUST keep the image within the existing,
+  unchanged image-wide track bound (4,950 + 99, counted with the tracks it really adds); a chunk the bounds skip or a short
   read MUST mark the listing incomplete; the next chunk header MUST be read where the chunk ends by its
   header.
 - **FR-006**: The rule that turns a chunk's bytes into tracks MUST be a pure function in a header under
@@ -161,6 +161,10 @@ N-IDX2 / N-IDX20 still pass.
 - Q: Are track and index numbers decoded from BCD? → A: no decoding is needed: index 1 is 0x01 in both
   readings, track numbers are compared only for equality and for the lead-in 0x00 / lead-out 0xAA
   (autonomous run: conservative).
+- Q: Does the image-wide track bound (4,950 + 99 tracks, `SalNrgCuexTotalPlausible`, shared with the
+  ETNF / ETN2 readers since 501) change now that a record-layout chunk gives at most 99 tracks? → A: no;
+  it is kept unchanged and checked with the number of tracks the chunk really adds (autonomous run:
+  conservative).
 
 ### Maintainer decisions
 
