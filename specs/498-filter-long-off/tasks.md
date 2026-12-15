@@ -10,7 +10,7 @@ regression probe of feature 392.
 
 ## Phase 2: Foundational
 
-- [ ] T002 Make the probe self-contained in its folder: default `-Lib` resolves to `specs/098-long-path-overruns/probe/fix_probe_lib.ps1` from `specs/498-filter-long-off/probe/fltlong_probe.ps1`; file saved as UTF-8 with BOM like the other probes
+- [ ] T002 Add rows `utf8-1000` (333 CJK letters + `*`, 1000 bytes, accepted and shown whole) and `utf8-1003` (334 + `*`, refused "too long", F kept) to `specs/498-filter-long-off/probe/fltlong_probe.ps1`; make the probe self-contained in its folder: default `-Lib` resolves to `specs/098-long-path-overruns/probe/fix_probe_lib.ps1` from `specs/498-filter-long-off/probe/fltlong_probe.ps1`; file saved as UTF-8 with BOM like the other probes
 
 ## Phase 3: User Story 1 + 2 - switch off, keep or edit a long filter (P1)
 
@@ -36,7 +36,7 @@ regression probe of feature 392.
 
 - [ ] T007 Finding on the way (severity 3): `src/fileswn1.cpp` `DirectoryLineSetText` - size the buffer `pathLen + strlen(filter) + 4` and copy the filter whole (was `lstrcpyn(..., MAX_PATH)` into `pathLen + MAX_PATH + 4`)
 - [ ] T008 `.\build.cmd` -> BUILD SUCCEEDED; `python tools/check_encoding.py --strict` -> TOTAL: 0; saltests -> 0 failed
-- [ ] T009 Run `probe/fltlong_probe.ps1` after the fix (all rows PASS) -> `probe/result_after.txt`; run feature 392's probe as regression -> `probe/regress_392.txt`
+- [ ] T009 Run `probe/fltlong_probe.ps1` after the fix (all rows PASS) -> `probe/result_after.txt`; run feature 392's probe as regression -> `probe/regress_392.txt` (8 / 0) and feature 270's `flt`, `flt-unused`, `flt-ctl` rows -> `probe/regress_270_flt.txt` (expected: `flt` / `flt-unused` now accepted - the intended change, recorded in fix-log; `flt-ctl` PASS)
 - [ ] T010 Record before / after, checks and the finding in `specs/498-filter-long-off/fix-log.md`
 
 ## Dependencies
