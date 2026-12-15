@@ -16,6 +16,8 @@ extern "C"
 #include "shexreg.h"
 }
 #include "salshlib.h"
+#include "tasklist.h"
+#include "salipcobj.h" // feature 495
 
 // mutex for access to shared memory
 HANDLE SalShExtSharedMemMutex = NULL;
@@ -45,48 +47,61 @@ CSalShExtPastedData SalShExtPastedData;
 
 //*****************************************************************************
 
+BOOL SalShExtLockSharedMem()
+{
+    // feature 495: never an unbounded wait - another program holding the mutex must not freeze or
+    // hang this copy; on a timeout the caller skips its step as if there were no shared memory
+    if (SalShExtSharedMemMutex == NULL)
+        return FALSE;
+    DWORD ret = WaitForSingleObject(SalShExtSharedMemMutex, SAL_IPC_LOCK_MS);
+    if (ret == WAIT_OBJECT_0 || ret == WAIT_ABANDONED)
+        return TRUE;
+    TRACE_E("SalShExtLockSharedMem(): the copy-hook memory is busy (" << ret << ") - the step is skipped");
+    return FALSE;
+}
+
 void InitSalShLib()
 {
     CALL_STACK_MESSAGE1("InitSalShLib()");
-    PSID psidEveryone;
-    PACL paclNewDacl;
-    SECURITY_ATTRIBUTES sa;
-    SECURITY_DESCRIPTOR sd;
-    SECURITY_ATTRIBUTES* saPtr = CreateAccessableSecurityAttributes(&sa, &sd, GENERIC_ALL, &psidEveryone, &paclNewDacl);
-
+    // feature 495: called only when the shell extension is registered (salamdr1.cpp) - without it nothing
+    // reads these objects, and they were an open door (a held mutex hung the start, a forged paste event
+    // froze the main window). The objects belong to this user's copies at this integrity level (names
+    // <base>_<user SID>_<RID>, user + SYSTEM with a label); found objects and the view are checked.
     // feature 428: in the portable edition the names carry this copy's scope - the copy hook of an
     // installed program (fixed names) never finds a portable copy's data (FR-006a, FR-011a)
-    SalShExtSharedMemMutex = HANDLES_Q(CreateMutex(saPtr, FALSE, PortableScopedName(SALSHEXT_SHAREDMEMMUTEXNAME)));
-    if (SalShExtSharedMemMutex == NULL)
-        SalShExtSharedMemMutex = HANDLES_Q(OpenMutex(SYNCHRONIZE, FALSE, PortableScopedName(SALSHEXT_SHAREDMEMMUTEXNAME)));
-    if (SalShExtSharedMemMutex != NULL)
+    WCHAR mutexName[SAL_IPC_NAME_MAX], memName[SAL_IPC_NAME_MAX], eventName[SAL_IPC_NAME_MAX];
+    SECURITY_ATTRIBUTES sa;
+    PSECURITY_DESCRIPTOR sd = NULL;
+    if (!SalIpcObjectName(PortableScopedName(SALSHEXT_SHAREDMEMMUTEXNAME), mutexName, SAL_IPC_NAME_MAX) ||
+        !SalIpcObjectName(PortableScopedName(SALSHEXT_SHAREDMEMNAME), memName, SAL_IPC_NAME_MAX) ||
+        !SalIpcObjectName(PortableScopedName(SALSHEXT_DOPASTEEVENTNAME), eventName, SAL_IPC_NAME_MAX) ||
+        !SalIpcCreateAttributes(&sa, &sd))
     {
-        WaitForSingleObject(SalShExtSharedMemMutex, INFINITE);
-        SalShExtSharedMem = HANDLES_Q(CreateFileMapping(INVALID_HANDLE_VALUE, saPtr, PAGE_READWRITE, // FIXME_X64 are we passing incompatible x86/x64 data?
-                                                        0, sizeof(CSalShExtSharedMem),
-                                                        PortableScopedName(SALSHEXT_SHAREDMEMNAME)));
-        BOOL created;
-        if (SalShExtSharedMem == NULL)
-        {
-            SalShExtSharedMem = HANDLES_Q(OpenFileMapping(FILE_MAP_WRITE, FALSE, PortableScopedName(SALSHEXT_SHAREDMEMNAME)));
-            created = FALSE;
-        }
-        else
-        {
-            created = (GetLastError() != ERROR_ALREADY_EXISTS);
-        }
+        TRACE_E("InitSalShLib(): no names or descriptor for the copy-hook objects - not created");
+        return;
+    }
 
-        if (SalShExtSharedMem != NULL)
+    BOOL ok = FALSE;
+    SalShExtSharedMemMutex = NOHANDLES(CreateMutexW(&sa, FALSE, mutexName)); // the handle checker has no W form
+    if (SalShExtSharedMemMutex != NULL &&
+        (GetLastError() != ERROR_ALREADY_EXISTS || SalIpcFoundObjectTrusted(SalShExtSharedMemMutex)) &&
+        SalShExtLockSharedMem())
+    {
+        SalShExtSharedMem = NOHANDLES(CreateFileMappingW(INVALID_HANDLE_VALUE, &sa, PAGE_READWRITE, // FIXME_X64 are we passing incompatible x86/x64 data?
+                                                         0, sizeof(CSalShExtSharedMem), memName));
+        BOOL created = SalShExtSharedMem != NULL && GetLastError() != ERROR_ALREADY_EXISTS;
+        if (SalShExtSharedMem != NULL && (created || SalIpcFoundObjectTrusted(SalShExtSharedMem)))
         {
             SalShExtSharedMemView = (CSalShExtSharedMem*)HANDLES(MapViewOfFile(SalShExtSharedMem, // FIXME_X64 are we passing incompatible x86/x64 data?
                                                                                FILE_MAP_WRITE, 0, 0, 0));
-            if (SalShExtSharedMemView != NULL)
+            if (SalShExtSharedMemView != NULL && SalIpcViewTrusted(SalShExtSharedMemView, sizeof(CSalShExtSharedMem)))
             {
                 if (created)
                 {
                     memset(SalShExtSharedMemView, 0, sizeof(CSalShExtSharedMem)); // it should already be zeroed, but we do not count on it
                     SalShExtSharedMemView->Size = sizeof(CSalShExtSharedMem);
                 }
+                ok = TRUE;
             }
             else
                 TRACE_E("InitSalShLib(): unable to map view of shared memory!");
@@ -98,10 +113,30 @@ void InitSalShLib()
     else
         TRACE_E("InitSalShLib(): unable to create mutex object for access to shared memory!");
 
-    if (psidEveryone != NULL)
-        FreeSid(psidEveryone);
-    if (paclNewDacl != NULL)
-        LocalFree(paclNewDacl);
+    if (ok)
+    {
+        // the event through which the copy hook asks the source copy to paste (waited for in the
+        // control thread, CTaskList; it closes the handle after the thread ends)
+        HANDLE ev = NOHANDLES(CreateEventW(&sa, TRUE, FALSE, eventName));
+        if (ev != NULL && GetLastError() == ERROR_ALREADY_EXISTS && !SalIpcFoundObjectTrusted(ev))
+        {
+            NOHANDLES(CloseHandle(ev));
+            ev = NULL;
+        }
+        if (ev != NULL)
+        {
+            SalShExtDoPasteEvent = ev;
+            TaskList.ListenForShellExtPaste();
+        }
+        else
+        {
+            TRACE_E("InitSalShLib(): unable to create event object for communicating with copy-hook shell extension!");
+            ok = FALSE;
+        }
+    }
+    LocalFree(sd);
+    if (!ok)
+        ReleaseSalShLib(); // nothing half-made stays in use
 }
 
 void ReleaseSalShLib()
@@ -116,10 +151,10 @@ void ReleaseSalShLib()
         HANDLES(UnmapViewOfFile(SalShExtSharedMemView));
     SalShExtSharedMemView = NULL;
     if (SalShExtSharedMem != NULL)
-        HANDLES(CloseHandle(SalShExtSharedMem));
+        NOHANDLES(CloseHandle(SalShExtSharedMem)); // created without the handle checker (feature 495)
     SalShExtSharedMem = NULL;
     if (SalShExtSharedMemMutex != NULL)
-        HANDLES(CloseHandle(SalShExtSharedMemMutex));
+        NOHANDLES(CloseHandle(SalShExtSharedMemMutex));
     SalShExtSharedMemMutex = NULL;
 }
 
@@ -375,10 +410,9 @@ CFakeCopyPasteDataObject::Release(void)
             //      TRACE_I("CFakeCopyPasteDataObject::Release(): deleting clipfake directory!");
 
             // now we can cancel the "paste" in shared memory, clean up the fake dir, and remove the data object
-            if (SalShExtSharedMemView != NULL) // store the timestamp in shared memory (to distinguish between paste and another copy/move of the fake dir)
+            if (SalShExtSharedMemView != NULL && SalShExtLockSharedMem()) // store the timestamp in shared memory (to distinguish between paste and another copy/move of the fake dir)
             {
                 //        TRACE_I("CFakeCopyPasteDataObject::Release(): DoPasteFromSalamander = FALSE");
-                WaitForSingleObject(SalShExtSharedMemMutex, INFINITE);
                 SalShExtSharedMemView->DoPasteFromSalamander = FALSE;
                 SalShExtSharedMemView->PasteFakeDirName[0] = 0;
                 ReleaseMutex(SalShExtSharedMemMutex);
@@ -428,9 +462,8 @@ STDMETHODIMP CFakeCopyPasteDataObject::GetData(FORMATETC* formatEtc, STGMEDIUM* 
             if (ti - LastGetDataCallTime >= 100) // optimization: store a new time only if it changes by at least 100 ms
             {
                 LastGetDataCallTime = ti;
-                if (SalShExtSharedMemView != NULL) // store the timestamp in shared memory (to distinguish between paste and another copy/move of the fake dir)
+                if (SalShExtSharedMemView != NULL && SalShExtLockSharedMem()) // store the timestamp in shared memory (to distinguish between paste and another copy/move of the fake dir)
                 {
-                    WaitForSingleObject(SalShExtSharedMemMutex, INFINITE);
                     SalShExtSharedMemView->ClipDataObjLastGetDataTime = ti;
                     ReleaseMutex(SalShExtSharedMemMutex);
                 }

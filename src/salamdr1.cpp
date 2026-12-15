@@ -4611,9 +4611,6 @@ FIND_NEW_SLG_FILE:
     // inicializace workera (diskove operace)
     InitWorker();
 
-    // inicializace knihovny pro komunikaci s SalShExt/SalamExt/SalExtX86/SalExtX64.DLL (shell copy hook + shell context menu)
-    InitSalShLib();
-
     // inicializace knihovny pro praci s shell icon overlays (Tortoise SVN + CVS)
     LoadIconOvrlsInfo(SALAMANDER_ROOT_REG);
     InitShellIconOverlays();
@@ -4677,6 +4674,12 @@ FIND_NEW_SLG_FILE:
 #endif // _WIN64
     }
 #endif // TC_PORTABLE
+
+    // inicializace knihovny pro komunikaci s SalShExt/SalamExt/SalExtX86/SalExtX64.DLL (shell copy hook + shell context menu)
+    // feature 495: only when this copy's shell extension is registered - otherwise nothing would ever
+    // open the copy-hook objects, and an object nobody needs is one more object a squatter can hold
+    if (SalShExtRegistered)
+        InitSalShLib();
 
     //--- vytvoreni hlavniho okna
     // the file-list window class is registered through the W path so its

@@ -1,0 +1,16 @@
+ipcsquat_probe after (naming new)
+Program : D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe
+Date    : 2026-12-15 12:17; registry key existed True; user SID S-1-5-21-2934764448-1324481543-3308592849-1001; level 0x2000
+
+DESC       OBJ    PASS        mutex TandemCommander01ProcessListMutex_S-: O:S-1-5-21-2934764448-1324481543-3308592849-1001D:P(A;;0x1f0001;;;S-1-5-21-2934764448-1324481543-3308592849-1001)(A;;0x1f0001;;;SY)S:AI(ML;;NWNRNX;;;ME) | mapping TandemCommander01ProcessList_S-1-5-2: O:S-1-5-21-2934764448-1324481543-3308592849-1001D:P(A;;CCDCLCSWRPSDRCWDWO;;;S-1-5-21-2934764448-1324481543-3308592849-1001)(A;;CCDCLCSWRPSDRCWDWO;;;SY)S:AI(ML;;NWNRNX;;;ME) | event TandemCommander01ProcessListEvent_S-: O:S-1-5-21-2934764448-1324481543-3308592849-1001D:P(A;;0x1f0003;;;S-1-5-21-2934764448-1324481543-3308592849-1001)(A;;0x1f0003;;;SY)S:AI(ML;;NWNRNX;;;ME) | event TandemCommander01ProcessListEventPro: O:S-1-5-21-2934764448-1324481543-3308592849-1001D:P(A;;0x1f0003;;;S-1-5-21-2934764448-1324481543-3308592849-1001)(A;;0x1f0003;;;SY)S:AI(ML;;NWNRNX;;;ME); copy-hook objects present: none
+COUNTSTART START  PASS        write count 0xFFFFFFFF: written; copy B: main shown True after 0,5 s; exited False; copy A: alive True; answers True
+COUNTTASKS TASKS  PASS        write count 600: written; Tasks dialog: ...73] &Ukon\u010Dit... | [Button id=675] &Aktualizovat | [Button id=2] Zav\u0159\u00EDt | [Button id=9] N\u00E1pov\u011Bda; copy A: alive True; answers True
+SMALL      START  PASS        pre-created, 4 KB section claiming 200 items: mutex created; mapping(4096) created; events created; main shown True after 0,5 s; exited False
+SQUATLOW   BREAK  PASS        pre-created with a Low label: mutex created; mapping(65536) created; events created; BREAK through them: written, fired; copy: alive True; answers True
+HOLD       START  PASS        copy-hook mutex held: created, owned; main shown True after 0,5 s; exited False
+PASTE      FREEZE PASS        forged paste: mutex not opened 2, not fired; WM_NULL answered True after 0 ms; copy: alive True; answers True
+BREAKCTL   BREAK  PASS        same user, same level, the program's own objects: written, fired; copy: alive True; answers False; FATAL: ...omoci vylep\u0161it Tandem Commander, p\u0159ilo\u017Ete pros\u00EDm tento soubor k hl\u00E1\u0161en\u00ED na github.com/tandemcommander/tandemcommander/issues.
+ACTIVATE   ONEINST PASS        second start with -o ended by itself True (after 3,0 s); A's title 'TACTB499 - start - Tandem Commander 0.6.0 (x64) ST'; copy A: alive True; answers True
+Registry: restored; identical=True; SHA-256 before 1CC8F22DE54C4E8FDE2C59B490C83BB1DD1AEF2355E9FDBB15DA7D53B6393866 / after 1CC8F22DE54C4E8FDE2C59B490C83BB1DD1AEF2355E9FDBB15DA7D53B6393866
+
+Rows: PASS 9, FAIL 0, NOT DRIVEN 0. Left running: 0; fixture removed: True; registry restored+identical: True

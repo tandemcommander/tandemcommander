@@ -423,8 +423,65 @@ static BOOL CfgImpProcessRuns(const WCHAR* exeName)
     return found;
 }
 
+// feature 495: the process list holds only the copies of this copy's class (its user and integrity
+// level), so a copy started elevated or under another account is not in it. Every process of this
+// session whose image is this program's file counts; one of the same file name that cannot be asked
+// for its image counts too (fails closed).
+static BOOL CfgImpSameImageRuns()
+{
+    const DWORD pathMax = 32768;
+    WCHAR* self = (WCHAR*)malloc(pathMax * sizeof(WCHAR));
+    WCHAR* other = (WCHAR*)malloc(pathMax * sizeof(WCHAR));
+    BOOL found = FALSE;
+    DWORD selfLen = pathMax;
+    DWORD mySession = 0;
+    HANDLE snap = INVALID_HANDLE_VALUE;
+    if (self == NULL || other == NULL || !QueryFullProcessImageNameW(GetCurrentProcess(), 0, self, &selfLen) ||
+        !ProcessIdToSessionId(GetCurrentProcessId(), &mySession) ||
+        (snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0)) == INVALID_HANDLE_VALUE)
+    {
+        found = TRUE; // cannot tell: assume another copy (FR-024 fails closed)
+    }
+    else
+    {
+        const WCHAR* selfName = wcsrchr(self, L'\\');
+        selfName = selfName != NULL ? selfName + 1 : self;
+        DWORD selfPid = GetCurrentProcessId();
+        PROCESSENTRY32W pe;
+        pe.dwSize = sizeof(pe);
+        if (Process32FirstW(snap, &pe))
+        {
+            do
+            {
+                DWORD session = 0;
+                if (pe.th32ProcessID == selfPid ||
+                    CompareStringOrdinal(pe.szExeFile, -1, selfName, -1, TRUE) != CSTR_EQUAL ||
+                    !ProcessIdToSessionId(pe.th32ProcessID, &session) || session != mySession)
+                {
+                    continue; // not this program's file name, or another session (or gone)
+                }
+                HANDLE h = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pe.th32ProcessID);
+                DWORD len = pathMax;
+                if (h == NULL || !QueryFullProcessImageNameW(h, 0, other, &len) ||
+                    CompareStringOrdinal(other, (int)len, self, (int)selfLen, TRUE) == CSTR_EQUAL)
+                {
+                    found = TRUE; // this program's file, or a process of its name that cannot be asked
+                }
+                if (h != NULL)
+                    CloseHandle(h);
+            } while (!found && Process32NextW(snap, &pe));
+        }
+        CloseHandle(snap);
+    }
+    free(self);
+    free(other);
+    return found;
+}
+
 BOOL CfgImpOtherInstanceRuns()
 {
+    if (!TaskList.IsListAvailable())
+        return TRUE; // feature 495: no list - cannot tell (FR-024 fails closed)
     CProcessListItem items[MAX_TL_ITEMS];
     DWORD uid;
     BOOL timeout = FALSE;
@@ -438,7 +495,7 @@ BOOL CfgImpOtherInstanceRuns()
         if (items[i].PID != self)
             return TRUE;
     }
-    return FALSE;
+    return CfgImpSameImageRuns(); // feature 495: copies of another class are not in the list
 }
 
 

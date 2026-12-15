@@ -5,9 +5,13 @@
 #include <windowsx.h>
 #include <shlobj.h>
 
+#include <sddl.h>
+#include <aclapi.h>
+
 #include "lstrfix.h"
 #include "..\shexreg.h"
 #include "shellext.h"
+#include "salipcobj.h" // feature 495
 
 #undef INTERFACE
 #define INTERFACE ImpICopyHook
@@ -135,6 +139,114 @@ BOOL AreNotProcessesOfTheSameUser(DWORD pid1, DWORD pid2)
     }
 }
 
+//
+// Feature 495: the copy-hook objects carry the class of the copy that made them - its user and
+// integrity level - in their names (salipcobj.h). The hook opens the objects of its own class (the
+// class of the process it runs in), uses one only when its owner is that user and its label is not
+// below that level, uses a view only when it holds the whole structure, and waits on the mutex at
+// most SAL_IPC_LOCK_MS.
+//
+
+typedef struct CH_IpcClass
+{
+    DWORD User[64];  // TOKEN_USER
+    DWORD Owner[64]; // TOKEN_OWNER
+    DWORD Label[64]; // TOKEN_MANDATORY_LABEL
+    char SidText[200];
+    DWORD Rid;
+} CH_IpcClass;
+
+static BOOL CH_TokenInfo(TOKEN_INFORMATION_CLASS cls, DWORD* buf, DWORD size)
+{
+    HANDLE token;
+    DWORD len = 0;
+    BOOL ok;
+    if (!OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &token))
+        return FALSE;
+    ok = GetTokenInformation(token, cls, buf, size, &len);
+    CloseHandle(token);
+    return ok;
+}
+
+static BOOL CH_IpcClassInit(CH_IpcClass* c)
+{
+    char* text = NULL;
+    PSID il;
+    UCHAR n;
+    int i;
+    BOOL ok;
+    if (!CH_TokenInfo(TokenUser, c->User, sizeof(c->User)) ||
+        !CH_TokenInfo(TokenOwner, c->Owner, sizeof(c->Owner)) ||
+        !CH_TokenInfo(TokenIntegrityLevel, c->Label, sizeof(c->Label)))
+    {
+        return FALSE;
+    }
+    il = ((TOKEN_MANDATORY_LABEL*)c->Label)->Label.Sid;
+    n = *GetSidSubAuthorityCount(il);
+    if (n == 0)
+        return FALSE;
+    c->Rid = *GetSidSubAuthority(il, n - 1);
+    if (!ConvertSidToStringSidA(((TOKEN_USER*)c->User)->User.Sid, &text) || text == NULL)
+        return FALSE;
+    for (i = 0; text[i] != 0 && i < (int)sizeof(c->SidText) - 1; i++)
+        c->SidText[i] = text[i];
+    ok = text[i] == 0; // a SID text that does not fit is refused, never cut
+    c->SidText[i] = 0;
+    LocalFree(text);
+    return ok;
+}
+
+static BOOL CH_IpcName(const CH_IpcClass* c, const char* base, WCHAR* buf)
+{
+    return SalIpcScopedNameW(buf, SAL_IPC_NAME_MAX, base, c->SidText, c->Rid);
+}
+
+static BOOL CH_IpcTrusted(const CH_IpcClass* c, HANDLE h)
+{
+    PSID owner = NULL;
+    PACL sacl = NULL;
+    PSECURITY_DESCRIPTOR sd = NULL;
+    BOOL hasLabel = FALSE;
+    DWORD labelRid = 0;
+    BOOL ok;
+    WORD i;
+    if (GetSecurityInfo(h, SE_KERNEL_OBJECT, OWNER_SECURITY_INFORMATION | LABEL_SECURITY_INFORMATION,
+                        &owner, NULL, NULL, &sacl, &sd) != ERROR_SUCCESS)
+    {
+        return FALSE;
+    }
+    if (sacl != NULL)
+    {
+        for (i = 0; i < sacl->AceCount; i++)
+        {
+            ACE_HEADER* ace;
+            if (GetAce(sacl, i, (LPVOID*)&ace) && ace->AceType == SYSTEM_MANDATORY_LABEL_ACE_TYPE)
+            {
+                PSID sid = (PSID) & ((SYSTEM_MANDATORY_LABEL_ACE*)ace)->SidStart;
+                UCHAR n = *GetSidSubAuthorityCount(sid);
+                if (n > 0)
+                {
+                    hasLabel = TRUE;
+                    labelRid = *GetSidSubAuthority(sid, n - 1);
+                }
+                break;
+            }
+        }
+    }
+    ok = owner != NULL &&
+         SalIpcObjectTrusted(EqualSid(owner, ((TOKEN_USER*)c->User)->User.Sid),
+                             EqualSid(owner, ((TOKEN_OWNER*)c->Owner)->Owner), hasLabel, labelRid, c->Rid);
+    if (sd != NULL)
+        LocalFree(sd);
+    return ok;
+}
+
+static BOOL CH_IpcLock(HANDLE mutex)
+{
+    DWORD w = WaitForSingleObject(mutex, SAL_IPC_LOCK_MS);
+    return w == WAIT_OBJECT_0 || w == WAIT_ABANDONED;
+}
+
 STDMETHODIMP_(UINT)
 CH_CopyCallback(THIS_ HWND hwnd, UINT wFunc, UINT wFlags,
                 LPCSTR pszSrcFile, DWORD dwSrcAttribs,
@@ -171,6 +283,10 @@ CH_CopyCallback(THIS_ HWND hwnd, UINT wFunc, UINT wFlags,
     CSalShExtSharedMem* salShExtSharedMemView = NULL;
 
     UINT ret = IDYES;
+    CH_IpcClass ipcClass;
+    WCHAR ipcName[SAL_IPC_NAME_MAX];
+    BOOL locked = FALSE;
+    MEMORY_BASIC_INFORMATION mbi;
     BOOL samePIDAndTIDMsg = FALSE;
     BOOL salBusyMsg = FALSE;
 
@@ -178,14 +294,30 @@ CH_CopyCallback(THIS_ HWND hwnd, UINT wFunc, UINT wFlags,
 
     if (wFunc == FO_MOVE || wFunc == FO_COPY)
     {
-        salShExtSharedMemMutex = OpenMutex(SYNCHRONIZE, FALSE, SALSHEXT_SHAREDMEMMUTEXNAME);
+        if (CH_IpcClassInit(&ipcClass) && CH_IpcName(&ipcClass, SALSHEXT_SHAREDMEMMUTEXNAME, ipcName))
+        {
+            salShExtSharedMemMutex = OpenMutexW(SYNCHRONIZE | READ_CONTROL, FALSE, ipcName);
+            if (salShExtSharedMemMutex != NULL && !CH_IpcTrusted(&ipcClass, salShExtSharedMemMutex))
+            {
+                CloseHandle(salShExtSharedMemMutex); // feature 495: not made by a copy of this class
+                salShExtSharedMemMutex = NULL;
+            }
+        }
         if (salShExtSharedMemMutex != NULL)
         {
 
             WriteToLog("CH_CopyCallback: salShExtSharedMemMutex");
 
-            WaitForSingleObject(salShExtSharedMemMutex, INFINITE);
-            salShExtSharedMem = OpenFileMapping(FILE_MAP_WRITE, FALSE, SALSHEXT_SHAREDMEMNAME);
+            locked = CH_IpcLock(salShExtSharedMemMutex); // feature 495: bounded; busy = no copy to talk to
+            if (locked && CH_IpcName(&ipcClass, SALSHEXT_SHAREDMEMNAME, ipcName))
+            {
+                salShExtSharedMem = OpenFileMappingW(FILE_MAP_WRITE | READ_CONTROL, FALSE, ipcName);
+                if (salShExtSharedMem != NULL && !CH_IpcTrusted(&ipcClass, salShExtSharedMem))
+                {
+                    CloseHandle(salShExtSharedMem);
+                    salShExtSharedMem = NULL;
+                }
+            }
             if (salShExtSharedMem != NULL)
             {
 
@@ -193,6 +325,13 @@ CH_CopyCallback(THIS_ HWND hwnd, UINT wFunc, UINT wFlags,
 
                 salShExtSharedMemView = (CSalShExtSharedMem*)MapViewOfFile(salShExtSharedMem, // FIXME_X64 are we passing x86/x64 incompatible data?
                                                                            FILE_MAP_WRITE, 0, 0, 0);
+                if (salShExtSharedMemView != NULL &&
+                    (VirtualQuery(salShExtSharedMemView, &mbi, sizeof(mbi)) != sizeof(mbi) ||
+                     !SalIpcViewHolds(mbi.RegionSize, sizeof(CSalShExtSharedMem))))
+                {
+                    UnmapViewOfFile(salShExtSharedMemView); // feature 495: smaller than the structure
+                    salShExtSharedMemView = NULL;
+                }
                 if (salShExtSharedMemView != NULL)
                 {
 
@@ -268,7 +407,15 @@ CH_CopyCallback(THIS_ HWND hwnd, UINT wFunc, UINT wFlags,
                             else // another process or at least a different thread -> communication with the main window is possible
                             {
                                 salShExtSharedMemView->SalBusyState = 0 /* will be used to detect whether Salamander reports itself as "busy" */;
-                                salShExtDoPasteEvent = OpenEvent(SYNCHRONIZE | EVENT_MODIFY_STATE, FALSE, SALSHEXT_DOPASTEEVENTNAME);
+                                if (CH_IpcName(&ipcClass, SALSHEXT_DOPASTEEVENTNAME, ipcName))
+                                {
+                                    salShExtDoPasteEvent = OpenEventW(SYNCHRONIZE | EVENT_MODIFY_STATE | READ_CONTROL, FALSE, ipcName);
+                                    if (salShExtDoPasteEvent != NULL && !CH_IpcTrusted(&ipcClass, salShExtDoPasteEvent))
+                                    {
+                                        CloseHandle(salShExtDoPasteEvent);
+                                        salShExtDoPasteEvent = NULL;
+                                    }
+                                }
                                 if (salShExtDoPasteEvent != NULL) // Vista+: PostMessage cannot be used between the copy-hook and Salamander running "as admin", so we use 'salShExtDoPasteEvent' instead
                                 {
 
@@ -291,8 +438,12 @@ CH_CopyCallback(THIS_ HWND hwnd, UINT wFunc, UINT wFlags,
                                 while (1)
                                 {
                                     ReleaseMutex(salShExtSharedMemMutex);
-                                    Sleep(100); // give Salamander 100 ms to react to WM_USER_SALSHEXT_PASTE
-                                    WaitForSingleObject(salShExtSharedMemMutex, INFINITE);
+                                    Sleep(100);                              // give Salamander 100 ms to react to WM_USER_SALSHEXT_PASTE
+                                    if (!CH_IpcLock(salShExtSharedMemMutex)) // feature 495: not taken = nothing to release
+                                    {
+                                        locked = FALSE;
+                                        break;
+                                    }
                                     if (salShExtSharedMemView->SalBusyState != 0 || // if Salamander has already reacted
                                         ++count >= 50)                              // do not wait more than 5 seconds
                                     {
@@ -336,7 +487,8 @@ CH_CopyCallback(THIS_ HWND hwnd, UINT wFunc, UINT wFlags,
                 }
                 CloseHandle(salShExtSharedMem);
             }
-            ReleaseMutex(salShExtSharedMemMutex);
+            if (locked)
+                ReleaseMutex(salShExtSharedMemMutex);
             CloseHandle(salShExtSharedMemMutex);
 
             if (samePIDAndTIDMsg || salBusyMsg)

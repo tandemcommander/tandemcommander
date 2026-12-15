@@ -28,8 +28,13 @@ extern BOOL OurDataOnClipboard; // TRUE = our data object is on the clipboard (c
 
 //*****************************************************************************
 
-// call before using the library
+// call before using the library - feature 495: only when the shell extension is registered
+// (SalShExtRegistered); without it no copy-hook object exists
 void InitSalShLib();
+
+// feature 495: takes SalShExtSharedMemMutex with a bounded wait (SAL_IPC_LOCK_MS); FALSE = not taken
+// (no mutex, busy or failed): skip the step, never ReleaseMutex
+BOOL SalShExtLockSharedMem();
 
 // call to release the library
 void ReleaseSalShLib();

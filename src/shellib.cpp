@@ -1286,9 +1286,8 @@ STDMETHODIMP CImpDropTarget::Drop(IDataObject* pDataObject, DWORD grfKeyState,
             {
                 BOOL success = FALSE;
                 BOOL tooLongTarget = FALSE;
-                if (SalShExtSharedMemView != NULL)
+                if (SalShExtSharedMemView != NULL && SalShExtLockSharedMem()) // feature 495: bounded wait
                 {
-                    WaitForSingleObject(SalShExtSharedMemMutex, INFINITE);
                     if (SalShExtSharedMemView->DoDragDropFromSalamander)
                     {
                         if ((int)strlen(CurDir) < MAX_PATH) // the shellext IPC contract caps the target path (feature 027)
@@ -1386,8 +1385,8 @@ STDMETHODIMP CImpDropTarget::Drop(IDataObject* pDataObject, DWORD grfKeyState,
                         SalShExtSharedMemView != NULL)
                     {
                         BOOL fsTargetTooLong = FALSE;
-                        WaitForSingleObject(SalShExtSharedMemMutex, INFINITE);
-                        if (SalShExtSharedMemView->DoDragDropFromSalamander)
+                        BOOL locked = SalShExtLockSharedMem(); // feature 495: bounded wait
+                        if (locked && SalShExtSharedMemView->DoDragDropFromSalamander)
                         {
                             if ((int)strlen(CurDir) < 2 * MAX_PATH) // the shellext IPC contract caps the target path (feature 027)
                             {
@@ -1399,7 +1398,8 @@ STDMETHODIMP CImpDropTarget::Drop(IDataObject* pDataObject, DWORD grfKeyState,
                             else
                                 fsTargetTooLong = TRUE; // refuse instead of truncating (wrong-target operation)
                         }
-                        ReleaseMutex(SalShExtSharedMemMutex);
+                        if (locked)
+                            ReleaseMutex(SalShExtSharedMemMutex);
                         if (fsTargetTooLong)
                         {
                             SalMessageBox(OwnerWindow, LoadStr(IDS_TOOLONGPATH), LoadStr(IDS_ERRORTITLE),

@@ -33062,6 +33062,7 @@ static void TestFolderPickShortcut453()
 #include "undel489_tests.inc" // feature 489: Undelete checks every on-disk NTFS, FAT and exFAT value before using it
 #include "undel491_tests.inc" // feature 491: Undelete never writes a stream of a deleted file outside the folder it chose
 #include "topindex494_tests.inc" // feature 494: the Registry Editor's top-index memory stays inside its bounds
+#include "ipcobj495_tests.inc" // feature 495: session IPC objects of one class (account + integrity level), bounded reads
 
 int main(int argc, char** argv)
 {
@@ -33346,6 +33347,7 @@ int main(int argc, char** argv)
     TestUndeleteDisk489();
     TestUndeleteStreamName491();
     TestTopIndexMem494();
+    TestIpcObj495();
     TestGit455();
     TestGit457();
     TestGit458();

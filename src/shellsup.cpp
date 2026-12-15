@@ -1196,8 +1196,8 @@ void DoDragFromArchiveOrFS(CFilesWindow* panel, BOOL& dropDone, char* targetPath
                         if (fakeDataObject != NULL)
                         {
                             // initialize shared memory
-                            WaitForSingleObject(SalShExtSharedMemMutex, INFINITE);
-                            BOOL sharedMemOK = SalShExtSharedMemView->Size >= sizeof(CSalShExtSharedMem);
+                            BOOL locked = SalShExtLockSharedMem(); // feature 495: bounded wait
+                            BOOL sharedMemOK = locked && SalShExtSharedMemView->Size >= sizeof(CSalShExtSharedMem);
                             if (sharedMemOK)
                             {
                                 if (SalShExtSharedMemView->DoDragDropFromSalamander)
@@ -1207,7 +1207,8 @@ void DoDragFromArchiveOrFS(CFilesWindow* panel, BOOL& dropDone, char* targetPath
                                 lstrcpyn(SalShExtSharedMemView->DragDropFakeDirName, fakeRootDir, MAX_PATH);
                                 SalShExtSharedMemView->DropDone = FALSE;
                             }
-                            ReleaseMutex(SalShExtSharedMemMutex);
+                            if (locked)
+                                ReleaseMutex(SalShExtSharedMemMutex);
 
                             if (sharedMemOK)
                             {
@@ -1226,18 +1227,20 @@ void DoDragFromArchiveOrFS(CFilesWindow* panel, BOOL& dropDone, char* targetPath
                                 //            the operation result DROPEFFECT_NONE or DROPEFFECT_COPY)
                                 if (hr == DRAGDROP_S_DROP && dropSource->LastEffect != DROPEFFECT_NONE)
                                 {
-                                    WaitForSingleObject(SalShExtSharedMemMutex, INFINITE);
-                                    dropDone = SalShExtSharedMemView->DropDone;
-                                    SalShExtSharedMemView->DoDragDropFromSalamander = FALSE;
-                                    if (dropDone)
+                                    if (SalShExtLockSharedMem()) // feature 495: bounded; busy = treated as no drop result
                                     {
-                                        lstrcpyn(targetPath, SalShExtSharedMemView->TargetPath, 2 * MAX_PATH);
-                                        if (leftMouseButton && dragFromPluginFSWithCopyAndMove)
-                                            operation = (dropSource->LastEffect & DROPEFFECT_MOVE) ? SALSHEXT_MOVE : SALSHEXT_COPY;
-                                        else // archives + FS with Copy or Move (not both) + FS with Copy+Move when dragging with the right button, where the result from the right-button menu is not affected by changing the mouse cursor (the trick with the Copy cursor for a Move effect), so we take the result from the copy-hook (SalShExtSharedMemView->Operation)
-                                            operation = SalShExtSharedMemView->Operation;
+                                        dropDone = SalShExtSharedMemView->DropDone;
+                                        SalShExtSharedMemView->DoDragDropFromSalamander = FALSE;
+                                        if (dropDone)
+                                        {
+                                            lstrcpyn(targetPath, SalShExtSharedMemView->TargetPath, 2 * MAX_PATH);
+                                            if (leftMouseButton && dragFromPluginFSWithCopyAndMove)
+                                                operation = (dropSource->LastEffect & DROPEFFECT_MOVE) ? SALSHEXT_MOVE : SALSHEXT_COPY;
+                                            else // archives + FS with Copy or Move (not both) + FS with Copy+Move when dragging with the right button, where the result from the right-button menu is not affected by changing the mouse cursor (the trick with the Copy cursor for a Move effect), so we take the result from the copy-hook (SalShExtSharedMemView->Operation)
+                                                operation = SalShExtSharedMemView->Operation;
+                                        }
+                                        ReleaseMutex(SalShExtSharedMemMutex);
                                     }
-                                    ReleaseMutex(SalShExtSharedMemMutex);
 
                                     if (!dropDone &&                 // copy-hook does not respond or the user selected Cancel in the drop menu (shown for right-button drag&drop)
                                         dwEffect != DROPEFFECT_NONE) // Cancel detection: because the copy-hook did not kick in, the returned drop effect is valid, so compare it to Cancel
@@ -1248,9 +1251,11 @@ void DoDragFromArchiveOrFS(CFilesWindow* panel, BOOL& dropDone, char* targetPath
                                 }
                                 else
                                 {
-                                    WaitForSingleObject(SalShExtSharedMemMutex, INFINITE);
-                                    SalShExtSharedMemView->DoDragDropFromSalamander = FALSE;
-                                    ReleaseMutex(SalShExtSharedMemMutex);
+                                    if (SalShExtLockSharedMem()) // feature 495: bounded wait
+                                    {
+                                        SalShExtSharedMemView->DoDragDropFromSalamander = FALSE;
+                                        ReleaseMutex(SalShExtSharedMemMutex);
+                                    }
                                 }
                             }
                             else
@@ -1717,8 +1722,8 @@ void ShellAction(CFilesWindow* panel, CShellAction action, BOOL useSelection,
                                                         OurDataOnClipboard = TRUE;
 
                                                         // initialize shared memory
-                                                        WaitForSingleObject(SalShExtSharedMemMutex, INFINITE);
-                                                        BOOL sharedMemOK = SalShExtSharedMemView->Size >= sizeof(CSalShExtSharedMem);
+                                                        BOOL locked = SalShExtLockSharedMem(); // feature 495: bounded wait
+                                                        BOOL sharedMemOK = locked && SalShExtSharedMemView->Size >= sizeof(CSalShExtSharedMem);
                                                         if (sharedMemOK)
                                                         {
                                                             SalShExtSharedMemView->DoPasteFromSalamander = TRUE;
@@ -1740,7 +1745,8 @@ void ShellAction(CFilesWindow* panel, CShellAction action, BOOL useSelection,
                                                         }
                                                         else
                                                             TRACE_E("Shared memory is too small!");
-                                                        ReleaseMutex(SalShExtSharedMemMutex);
+                                                        if (locked)
+                                                            ReleaseMutex(SalShExtSharedMemMutex);
 
                                                         if (!sharedMemOK) // if communication with salextx86.dll or salextx64.dll cannot be established, there is no point in leaving the data object on the clipboard
                                                         {

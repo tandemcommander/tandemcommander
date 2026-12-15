@@ -6714,9 +6714,9 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
     case WM_USER_SALSHEXT_TRYRELDATA:
     {
         //      TRACE_I("WM_USER_SALSHEXT_TRYRELDATA: begin");
-        if (SalShExtSharedMemView != NULL) // shared memory is available (we cannot handle cut/copy&paste errors)
+        if (SalShExtSharedMemView != NULL && // shared memory is available (we cannot handle cut/copy&paste errors)
+            SalShExtLockSharedMem())         // feature 495: bounded; busy = try again at the next message
         {
-            WaitForSingleObject(SalShExtSharedMemMutex, INFINITE);
             BOOL needRelease = TRUE;
             if (!SalShExtSharedMemView->BlockPasteDataRelease)
             {
@@ -6773,8 +6773,8 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
             tgtPath[0] = 0;
             int operation = 0;
             DWORD dataID = -1;
-            WaitForSingleObject(SalShExtSharedMemMutex, INFINITE);
-            if (SalShExtSharedMemView->PostMsgIndex == (int)wParam) // process only the "current" messages
+            BOOL locked = SalShExtLockSharedMem();                            // feature 495: bounded
+            if (locked && SalShExtSharedMemView->PostMsgIndex == (int)wParam) // process only the "current" messages
             {
                 if (SalamanderBusy)
                     SalShExtSharedMemView->SalBusyState = 2 /* Salamander is busy, postpone paste for later */;
@@ -6790,8 +6790,12 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
                     while (count++ < 50) // wait no longer than 5 seconds
                     {
                         ReleaseMutex(SalShExtSharedMemMutex);
-                        Sleep(100); // give the copy hook 100 ms to respond
-                        WaitForSingleObject(SalShExtSharedMemMutex, INFINITE);
+                        Sleep(100);                   // give the copy hook 100 ms to respond
+                        if (!SalShExtLockSharedMem()) // feature 495: not taken = nothing to release
+                        {
+                            locked = FALSE;
+                            break;
+                        }
                         if (SalShExtSharedMemView->PasteDone) // copy hook supplied the target path for Paste and other data
                         {
                             //                TRACE_I("WM_USER_SALSHEXT_PASTE: copy hook returned: paste done!");
@@ -6805,7 +6809,8 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
                     SalamanderBusy = FALSE;
                 }
             }
-            ReleaseMutex(SalShExtSharedMemMutex);
+            if (locked)
+                ReleaseMutex(SalShExtSharedMemMutex);
 
             if (tmpPasteDone && operation == SALSHEXT_COPY && SalShExtPastedData.GetDataID() == dataID) // perform the Paste operation
             {
