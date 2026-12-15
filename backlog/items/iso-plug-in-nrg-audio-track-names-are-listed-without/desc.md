@@ -1,7 +1,7 @@
 ---
 title: ISO plug-in: NRG audio track names are listed without cleaning or UTF-8 conversion
 type: bug
-status: open
+status: in-progress
 severity: 4
 area: archives
 source: review:331
@@ -10,7 +10,7 @@ created: 2026-10-24
 updated: 2026-12-15
 verified: 2026-12-15 9bf6ad47
 effort: S
-feature: -
+feature: 499
 related: []
 depends-on: []
 reason: -
@@ -55,3 +55,4 @@ listing's rule decides. It is never cut.
 - 2026-10-24 — created (source review:331)
 - 2026-10-24 — moved to Next position 27
 - 2026-12-15 — verified at 9bf6ad47: probe nrg499 at 9bf6ad47: copy question names 01 ..\..\X, 02 a:b|c, Latin-1 naive. shown as nadve. via ANSI fallback
+- 2026-12-15 — run started, feature 499
