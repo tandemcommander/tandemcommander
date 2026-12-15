@@ -1573,6 +1573,14 @@ void CGcProgressWnd::Linger()
             InvalidateRect(Hwnd, &ir, FALSE);
         }
     }
+    // (503 review 1: the buttons look as they are - unavailable; a disabled dialog alone keeps
+    // its buttons drawn as if they could be pressed)
+    for (HWND c = GetWindow(Hwnd, GW_CHILD); c != NULL; c = GetWindow(c, GW_HWNDNEXT))
+    {
+        wchar_t cls[16];
+        if (GetClassNameW(c, cls, _countof(cls)) > 0 && lstrcmpiW(cls, L"Button") == 0 && IsWindowEnabled(c))
+            EnableWindow(c, FALSE);
+    }
     EnableWindow(Hwnd, FALSE);
 }
 
@@ -2733,11 +2741,12 @@ void CGcFrame::UpdateProgressStrip()
         items.push_back(t);
         sig = L"P" + s;
     }
-    else if (stripOn && wasVisible)
+    else if (stripOn && wasVisible && StripLastRun && StripLastRun->State == sgrsSucceeded && !StripSig.empty() &&
+             (StripSig[0] == L'R' || StripSig[0] == L'S' || StripSig[0] == L'H'))
     {
-        // 503 (FR-011): held - what the run came to (a success, as its window says), else as it was
-        if (!StripLastRun || StripLastRun->State != sgrsSucceeded)
-            return;
+        // 503 (FR-011): held after a success it showed - "finished", as its window says. A failure,
+        // a cancel or the window's own error closed by the user goes at once (review 1: a held
+        // failure kept its buttons with nothing behind them)
         CGcBandItem icon;
         icon.Kind = gbiIcon;
         icon.IconId = IDR_GCI_SUCCESS;

@@ -170,6 +170,48 @@ the same probe on the seam build fails 5 rows in each of three runs.
 - (3) "Stop reading" (CM_B_STOPREADS) relied on the stale banner to say the view is no longer
   updated; with the AutoRefresh rule it would have vanished - `StaleAsk` keeps it for that case.
 
+## Review
+
+### Review 1 (refute-first, independent agent, commit d687f02a)
+
+No MUST. Its own probe503 run on the hidden desktop: 8 / 8 PASS, values inside the *after* table
+(window 1,080 - 1,101 ms, veil 1,284 - 1,290 ms with ramps, lists [343], back jumps 0, 2.6 changes
+a second, 25.8 paints a second, 0.5 straight to the screen) - the maintainer's independent
+confirmation. Its own negative control: the harness with 3 more mutations (urgent ignored, no
+minimum window time, the fade jumping to its goal) - all caught (1, 1, 3 failed); a second shot
+120 ms later showed the lingering window "finished". Callers checked: `CmdEnabled`, `AckRun` /
+`HoldRun` / `GcNoteQuestion`, `EndOp` and Undo, the diff windows' veils, the lingering window's
+ownership.
+
+- SHOULD 1 (severity 2, fixed): a strip held after a failure or a cancel kept showing it with its
+  buttons once the user had closed it (`StripRun` gone - *Details* then opened the window's own
+  stale error text); the window's own error closed within the second went only at its end. Now
+  only a success the strip showed is held ("finished"); anything else the user closes goes at once
+  (`UpdateProgressStrip`).
+- SHOULD 2 (severity 2, fixed): `shot_linger.png` showed the running state - the shot was taken
+  right at the unlock, before the window's repaint, and the row checked only texts. The SHOT row
+  now waits for the "finished" text and 120 ms, and checks the pixels (the bar full at 10 % and 90 %
+  of its width) and that the window is still there; re-run `probe/result_review1_shots.txt` 3 / 3
+  PASS, the new shot shows "Pull finished.", the bar full, the buttons unavailable.
+- NOTE (fixed): the lingering window was disabled but its *Show Output* button was drawn as
+  available - `Linger()` now disables the buttons too (the SHOT row checks it).
+- NOTE (spec wording): the strip held after the unlock lies over the views for up to its 1 s hold;
+  they are still under the veil then (its hold ends no earlier, then it fades 200 ms - measured
+  strip end 1.47 - 1.51 s, veil end 1.58 - 1.73 s). The clarification now says "never covered once
+  the veil is gone".
+- NOTE (recorded): the LONG row's "straight to the screen > 0.5 a second" threshold equals the
+  measured 0.4 - 0.5 (push buttons) - no margin; the threshold was set before the fix from the
+  spec (texts, bar, background buffered) and is not moved after seeing the numbers.
+- NOTE (recorded): BANNER-TAB does not check that the other tab really went stale (the seam
+  follows the active tab); the same steps made the banner every time before the fix.
+- NOTE (recorded): themes are not measured (one theme on the hidden desktop) - the release
+  checklist line of T014; `WM_SETREDRAW` around a static's text: phase announcements go through
+  `Announce`, unchanged.
+
+After the fixes: build succeeded, saltests 659853 / 0, probe503 full run
+`probe/result_after_review1.txt` 8 / 8 PASS (window 1,081 / 1,084 ms, lists [343], back jumps 0),
+probe 461 again `probe/result_regress_461_review1.txt` 65 PASS / 0 FAIL.
+
 ## Decisions of the run
 
 - The note line is reserved while a write step exists (FR-007). A 451 UX review had disliked an

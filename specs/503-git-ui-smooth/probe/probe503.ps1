@@ -349,6 +349,21 @@ function Ink([string]$File, [IntPtr]$Win, [IntPtr]$Ctl) {
         return $set.Count
     } finally { $bmp.Dispose() }
 }
+# (503 review 1) the bar in a shot is full: its fill at 10 % and at 90 % of its width is the same colour
+function BarFull([string]$File, [IntPtr]$Win, [IntPtr]$Ctl) {
+    if ($Ctl -eq [IntPtr]::Zero) { return $false }
+    $wr = New-Object Drv098f+RECT; [void][Drv098f]::GetWindowRect($Win, [ref]$wr)
+    $cr = New-Object Drv098f+RECT; [void][Drv098f]::GetWindowRect($Ctl, [ref]$cr)
+    Add-Type -AssemblyName System.Drawing
+    $bmp = [Drawing.Bitmap]::FromFile($File)
+    try {
+        $y = [int](($cr.Top + $cr.Bottom) / 2) - $wr.Top
+        $w = $cr.Right - $cr.Left
+        $a = $bmp.GetPixel($cr.Left - $wr.Left + [int]($w * 0.1), $y).ToArgb()
+        $b = $bmp.GetPixel($cr.Left - $wr.Left + [int]($w * 0.9), $y).ToArgb()
+        return ($a -eq $b)
+    } finally { $bmp.Dispose() }
+}
 function Row-Shot {
     Set-Origin $script:SlowUrl
     Other-Push 'SHOT' 320; Refresh-Wait; Slow 700 400000
@@ -373,12 +388,19 @@ function Row-Shot {
     $script:pwL = [IntPtr]::Zero
     $seen = Wait-Until { $script:pwL = [IntPtr][Tc449]::Prop($frame, 'TcGit.ProgressHwnd'); $script:pwL -ne [IntPtr]::Zero -and [Tc449]::Prop($frame, 'TcGit.Locked') -eq 0 -and [Drv098f]::IsWindowVisible($script:pwL) } 10
     if (-not $seen) { Rec 'SHOT' 'linger' 'FAIL' 'no window staying after the end'; Set-Origin $script:SlowUrl; Clean-Up; return }
+    # (503 review 1: the shot right at the unlock could precede the window's repaint - wait for the
+    # "finished" text, give the paint 120 ms, and check the pixels too: the bar full)
+    [void](Wait-Until { ([Drv098f]::GetText((KidAny $script:pwL 4510), 200)) -like '*finished*' } 2)
+    Start-Sleep -Milliseconds 120
+    $stillThere = [Drv098f]::IsWindowVisible($script:pwL)
     $f2 = Join-Path $ResultDir 'shot_linger.png'
     $e2 = [Tc449]::Shot($script:pwL, $f2)
     $head = [Drv098f]::GetText((KidAny $script:pwL 4510), 200)
     $enabled = [Drv098f]::IsWindowEnabled($script:pwL)
+    $btnOut = [Drv098f]::IsWindowEnabled((KidAny $script:pwL 4540))
     $hi = Ink $f2 $script:pwL (KidAny $script:pwL 4510)
-    Rec 'SHOT' 'linger' (V ($e2 -eq '' -and $head -like '*finished*' -and -not $enabled -and $hi -gt 1)) ("heading '$(Esc $head)'; enabled $enabled; heading colours $hi; shot $f2 $e2")
+    $full = BarFull $f2 $script:pwL (KidAny $script:pwL 4513)
+    Rec 'SHOT' 'linger' (V ($stillThere -and $e2 -eq '' -and $head -like '*finished*' -and -not $enabled -and -not $btnOut -and $hi -gt 1 -and $full)) ("visible after 120 ms $stillThere; heading '$(Esc $head)'; enabled $enabled; Show Output button enabled $btnOut; heading colours $hi; bar full in the shot $full; shot $f2 $e2")
     Set-Origin $script:SlowUrl
     Clean-Up
 }
