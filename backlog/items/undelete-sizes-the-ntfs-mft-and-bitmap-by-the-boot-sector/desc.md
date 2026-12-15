@@ -37,8 +37,9 @@ bounded; before it there was no bound at all).
   `volumeClusters` from the same sector count.
 - `src/plugins/undelete/library/volume.h`: since review 2 of 489 `CVolume::ImageBytes` holds an
   image's real size (0 for a volume) and the exFAT directory loader stops at the image's end
-  (`SalReadableClusters` in `src/common/salundeletedisk.h`); the NTFS loader does not use it yet, and
-  a raw volume's length (`IOCTL_DISK_GET_LENGTH_INFO`) is not asked.
+  (`SalReadableClusters` in `src/common/salundeletedisk.h`); since review 5 `CVolume::MediaBytes`
+  holds the image's size or a volume's length (`IOCTL_DISK_GET_LENGTH_INFO`) and bounds the FAT and
+  exFAT directory read budget. The NTFS loader uses neither yet.
 
 ## Expected
 

@@ -301,7 +301,8 @@ BOOL CExFATSnapshot<CHAR>::LoadDirectoryTree(FILE_RECORD_I<CHAR>* parent, DWORD 
     // entry sets pointing to the directory, and any count of reads per directory hid the real path of a
     // deleted folder behind those copies); growth through entries of a crafted image that name the same
     // directory again and again ends with the listing's directory cluster budget, which the image's or
-    // volume's size bounds (SalDirClustersTotal)
+    // volume's size bounds (SalDirClustersTotal; a deep tree of rename copies can meet it too - review 7
+    // of 489, an Inbox item)
     if (!isRootDirectory)
     {
         if (DirTreeDepth >= SALEXFAT_MAX_DIR_DEPTH || SalClusterOnPath(DirPath, DirTreeDepth, dirFirstCluster))

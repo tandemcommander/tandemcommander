@@ -585,7 +585,9 @@ const DWORD SALEXFAT_MAX_DIR_DEPTH = 200;
 // may legitimately point to a cluster another directory now uses, but a directory that contains itself,
 // or two entries of a directory that point to the same directory at every level, made the loading
 // endless or exponential. Past this count the directory is listed empty. (FAT drops a deleted directory
-// whose cluster is in use before counting. The exFAT loader counts nothing since review 6 of 489: it
+// whose cluster is in use before counting; the copies a deleted folder's renames leave are counted, and
+// one reached along more than 8 paths is empty on the later ones - review 7 of 489, an Inbox item. The
+// exFAT loader counts nothing since review 6 of 489: it
 // finds cycles by the path - SalClusterOnPath - and a directory reached along many paths, as the copies
 // renames and moves leave, is read along each until SalDirClustersTotal ends the listing's reads.)
 const BYTE SALEXFAT_MAX_DIR_VISITS = 8;
@@ -594,7 +596,9 @@ const BYTE SALEXFAT_MAX_DIR_VISITS = 8;
 // volume's clusters - those the image or volume really holds (SalReadableClusters), never the boot
 // sector's count alone (review 5 of 489: a 10 MB image claiming 2^30 clusters, with directories that
 // name the next one twice through live entry sets, made the budget 8.6 billion reads). Every cluster of
-// a healthy volume belongs to one directory at most, so the budget is never met there; a crafted image
+// a healthy volume belongs to one live directory at most, so its live tree never meets the budget; the
+// copies renames leave multiply the reads (one leftover per level: 2^d at depth d), and a deep tree of
+// them can meet it - the path read last is then empty (review 7 of 489, an Inbox item); a crafted image
 // whose directories all start at successive clusters of one long chain read about 8 x N directories of
 // N clusters each (review 3 of 489: 16 GB of reads from a 1.44 MB image). Past the budget a directory
 // is listed empty, or ends where the budget ended.
