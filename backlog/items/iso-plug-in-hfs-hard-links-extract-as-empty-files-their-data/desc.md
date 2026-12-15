@@ -1,7 +1,7 @@
 ---
 title: ISO plug-in: HFS+ hard links extract as empty files, their data under iNode names
 type: bug
-status: open
+status: in-progress
 severity: 4
 area: archives
 source: review:332
@@ -10,7 +10,7 @@ created: 2026-10-24
 updated: 2026-12-15
 verified: 2026-12-15 b84392b0
 effort: M
-feature: -
+feature: 500
 related: []
 depends-on: []
 reason: -
@@ -57,3 +57,4 @@ what they are). Directory hard links are resolved or reported.
 - 2026-10-24 — created (source review:332)
 - 2026-10-24 — moved to Next position 27
 - 2026-12-15 — verified at b84392b0: reproduced at b84392b0: crafted xorriso HFS+ image, links unpack empty, iNode101 at the HFS root, image deleted (probe iso500 before)
+- 2026-12-15 — run started, feature 500
