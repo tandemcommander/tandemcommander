@@ -13,13 +13,12 @@ procedure: `RELEASE.md`.
 
 Last triaged: 2026-12-14
 
-Go to: [In progress](#in-progress) (1) · [Next](#next) (219) · [Decisions for the maintainer](#decisions-for-the-maintainer) (34) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (20) · [Parked](#parked) (52) · [Rejected](#rejected) (16) · [Legend](#legend)
+Go to: [In progress](#in-progress) (0) · [Next](#next) (219) · [Decisions for the maintainer](#decisions-for-the-maintainer) (34) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (21) · [Parked](#parked) (52) · [Rejected](#rejected) (16) · [Legend](#legend)
 
 ## In progress
 
 | # | Item | Type | Sev | Area | Feature |
 |---|---|---|---|---|---|
-| 1 | [A WebView2 helper-process exit closes the web viewers and drops the keeper](items/a-webview2-helper-process-exit-closes-the-web-viewers-and/desc.md) | bug | 4 | webview | 497 |
 
 ## Next
 
@@ -405,6 +404,7 @@ Go to: [In progress](#in-progress) (1) · [Next](#next) (219) · [Decisions for 
 | [TAR: the RPM viewer leaks its header buffers when the signature padding is cut off](items/tar-the-rpm-viewer-leaks-its-header-buffers-when-the/desc.md) | bug | 2 | archives | review:488 | 2026-12-14 |
 | [UnCAB: should the next-disk label of a cabinet header be checked at all](items/uncab-should-the-next-disk-label-of-a-cabinet-header-be/desc.md) | decision | 3 | other-plugins | review:479 | 2026-12-14 |
 | [ZIP probe 481: the DEL-TWIN row passes whichever of the two twins is deleted](items/zip-probe-481-the-del-twin-row-passes-whichever-of-the-two/desc.md) | tech-debt | 1 | archives | review:481 | 2026-12-14 |
+| [A renderer reload during a Markdown rebuild opens the page at the top once](items/a-renderer-reload-during-a-markdown-rebuild-opens-the-page/desc.md) | bug | 2 | webview | review:497 | 2026-12-15 |
 | [A self-break hangs without a report when the process list is unavailable](items/a-self-break-hangs-without-a-report-when-the-process-list-is/desc.md) | bug | 2 | privacy-security | review:495 | 2026-12-15 |
 | [Git Client: a 170 MB diff grows the peak working set by 262 MB again (455 P8 bound)](items/git-client-a-170-mb-diff-grows-the-peak-working-set-by-262/desc.md) | bug | 6 | git-client | measure:493 | 2026-12-15 |
 | [IPC probe COUNTSTART does not prove the count bound; salbreak opens objects unchecked](items/ipc-probe-countstart-does-not-prove-the-count-bound-salbreak/desc.md) | tech-debt | 2 | tooling | review:495 | 2026-12-15 |

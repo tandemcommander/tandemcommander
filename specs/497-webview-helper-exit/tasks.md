@@ -39,7 +39,7 @@ contracts/webhost-process-failed.md, quickstart.md)
 - [X] T013 `build.cmd` → `BUILD SUCCEEDED`; `saltests` → 0 failed
 - [X] T014 Probe after: `probe/run_wvfail.cmd after all` → `probe/result_after.txt`, every CHECK PASS
 - [X] T015 Regression: 081 probe keeper-crash / keeper-warm through `specs/450-prohlizec-souboru-pomaly/probe/regress450.ps1` (or recorded NOT DRIVEN with the reason)
-- [ ] T016 fix-log.md: after table, commands, results; CHANGELOG entry under `## [Unreleased]`
+- [X] T016 fix-log.md: after table, commands, results; CHANGELOG entry under `## [Unreleased]`
 
 ## Dependencies
 
