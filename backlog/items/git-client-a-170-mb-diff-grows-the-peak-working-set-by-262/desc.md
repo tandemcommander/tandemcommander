@@ -1,7 +1,7 @@
 ---
 title: Git Client: a 170 MB diff grows the peak working set by 262 MB again (455 P8 bound)
 type: bug
-status: new
+status: open
 severity: 6
 area: git-client
 source: measure:493
@@ -50,3 +50,4 @@ a negative control shows the row failing without the fix.
 
 - 2026-12-15 — created (source measure:493)
 - 2026-12-15 — moved to Inbox
+- 2026-12-15 — moved to Next position 2

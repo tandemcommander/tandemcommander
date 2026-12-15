@@ -1,7 +1,7 @@
 ---
 title: Undelete: a crafted deleted file or folder name restores outside the target folder
 type: bug
-status: new
+status: open
 severity: 6
 area: other-plugins
 source: review:491
@@ -54,3 +54,4 @@ is the file's or folder's own name. Not verified for FAT / exFAT images (same `A
 ## Log
 
 - 2026-12-15 — created (source review:491)
+- 2026-12-15 — moved to Next position 4
