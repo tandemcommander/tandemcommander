@@ -1,0 +1,65 @@
+---
+title: Registry Editor shows up to five too-long boxes on each Enter below a 259-byte key
+type: bug
+status: new
+severity: 4
+area: long-paths
+source: measure:494
+who: agent
+created: 2026-12-15
+updated: 2026-12-15
+verified: -
+effort: M
+feature: -
+related: [relative-path-under-a-deep-plug-in-file-system-path-is]
+depends-on: []
+reason: -
+---
+
+# Registry Editor shows up to five too-long boxes on each Enter below a 259-byte key
+
+## Problem
+
+When the Registry Editor's panel shows a key whose `reg:` path is longer than 259 bytes (reached by
+Enter down a chain of keys - the plug-in allows a key path of up to 511 characters), every Enter,
+also on "..", shows three to five boxes "Unable to finish operation because of too long path name"
+that the user has to confirm one by one. The core asks the plug-in for its current path into
+`char[MAX_PATH]` buffers (directory line, path history, the backup of the current path before a
+change, ...); the plug-in cannot return it there and, since feature 380, refuses with a box instead of
+cutting it. Nothing is lost - the panel does reach and list the key - but walking through deep keys
+means a stream of error boxes.
+
+## Evidence
+
+- Probe `specs/494-regedt-topindex-deep/probe/topindex494_probe.ps1`, `result_after.txt` (at the
+  494 branch): row DEEP `done: down 1 (3 msg), down 2 (5 msg), down 3 (5 msg), up 1 (5 msg),
+  up 2 (5 msg), up 3 (2 msg)` - the counts are boxes answered OK; the first run of the probe before
+  494 showed their text: `[#32770 'Registry Editor - Error'] Unable to finish operation because of
+  too long path name.`
+- Plug-in: `src/plugins/regedt/fs2.cpp` `CPluginFSInterface::GetCurrentPath` (`WCHAR buf[MAX_PATH]`,
+  `GetCurrentPathW(buf, MAX_PATH)`, `Error(IDS_LONGNAME)` through `GetCurrentPathW`, and
+  `WStrToU8(userPart, MAX_PATH, buf)`).
+- Core callers with `char[MAX_PATH]` buffers (at cc7e41fd): `src/fileswn2.cpp`
+  `ChangePathToPluginFS` (`char currentPath[MAX_PATH]` before the change), `src/fileswn1.cpp`
+  `GetGeneralPath`, `src/fileswn2.cpp` `ChangeActualPathData` callers (`char curPath[MAX_PATH]`),
+  `src/mainwnd4.cpp` (`DirHistory->RemoveActualPath`).
+- Interface: `src/plugins/shared/spl_fs.h` `CPluginFSInterfaceAbstract::GetCurrentPath(char* userPart)`
+  - a `MAX_PATH` buffer by contract.
+
+## Expected
+
+Walking down and up a chain of keys deeper than 259 bytes shows no error box when nothing failed for
+the user; the directory line and history either hold the whole path or leave the deep path out
+without a message - never a cut path.
+
+## Notes
+
+Severity 4: a nuisance (several boxes per step), no data at risk. A real fix needs a longer current
+path from the plug-in (a plug-in interface change - maintainer-owned) or a core decision to ask
+without a message; related to `relative-path-under-a-deep-plug-in-file-system-path-is` (the same
+260-byte buffer for typed relative paths). Found while measuring feature 494; not fixed there (the
+fix needs the plug-in interface).
+
+## Log
+
+- 2026-12-15 — created (source measure:494)

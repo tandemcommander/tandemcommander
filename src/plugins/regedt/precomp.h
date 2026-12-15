@@ -45,6 +45,7 @@
 
 #include "../../common/salwideinserts.h" // feature 129
 #include "../../common/salmultisz.h"     // feature 189
+#include "../../common/saltopindexmem.h" // feature 494
 #include "../../common/salregfind.h"     // feature 257
 #include "../../common/salregkeyid.h"    // feature 292
 #include "../../common/salfindsort.h"    // feature 407

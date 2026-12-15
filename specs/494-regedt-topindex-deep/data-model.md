@@ -15,4 +15,4 @@ State transitions:
   dropped when `Levels` are kept); otherwise -> `Path = path`, count 1, top = first.
 - `FindAndPop(path, top)`: `path` equals `Path` (a trailing `\` ignored, case-insensitive) and count
   > 0 -> `Path` loses its last component, the last top is returned; equal with count 0 -> cleared,
-  not found; not equal -> not found, unchanged.
+  not found; not equal -> cleared, not found (a long jump ends the chain).

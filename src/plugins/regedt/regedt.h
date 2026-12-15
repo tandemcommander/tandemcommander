@@ -250,27 +250,14 @@ public:
 // listbox top-index cache in the panel - used by CPluginFSInterface to keep
 // ExecuteOnFS behavior correct (preserve the top index when entering and
 // leaving a subdirectory)
+//
+// feature 494: the path is kept in MAX_FULL_KEYNAME characters (the panel can
+// show a key of 511) and measured before it is copied - a path that does not
+// fit clears the cache (src/common/saltopindexmem.h)
 
 #define TOP_INDEX_MEM_SIZE 50 // number of remembered top indexes (levels), at least 1
 
-class CTopIndexMem
-{
-protected:
-    // path for the last remembered top index
-    WCHAR Path[MAX_PATH];
-    int TopIndexes[TOP_INDEX_MEM_SIZE]; // cached top indexes
-    int TopIndexesCount;                // number of cached top indexes
-
-public:
-    CTopIndexMem() { Clear(); }
-    void Clear()
-    {
-        Path[0] = L'\0';
-        TopIndexesCount = 0;
-    } // clear the cache
-    void Push(LPCWSTR path, int topIndex);        // store the top index for the given path
-    BOOL FindAndPop(LPCWSTR path, int& topIndex); // find the top index for the given path, FALSE -> not found
-};
+typedef CSalTopIndexMemW<MAX_FULL_KEYNAME, TOP_INDEX_MEM_SIZE> CTopIndexMem;
 
 // ****************************************************************************
 

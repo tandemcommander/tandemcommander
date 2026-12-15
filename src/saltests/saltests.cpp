@@ -33061,6 +33061,7 @@ static void TestFolderPickShortcut453()
 #include "rpmbounds488_tests.inc" // feature 488: the RPM viewer and the cpio reader stay inside what the file holds
 #include "undel489_tests.inc" // feature 489: Undelete checks every on-disk NTFS, FAT and exFAT value before using it
 #include "undel491_tests.inc" // feature 491: Undelete never writes a stream of a deleted file outside the folder it chose
+#include "topindex494_tests.inc" // feature 494: the Registry Editor's top-index memory stays inside its bounds
 
 int main(int argc, char** argv)
 {
@@ -33344,6 +33345,7 @@ int main(int argc, char** argv)
     TestRpmBounds488();
     TestUndeleteDisk489();
     TestUndeleteStreamName491();
+    TestTopIndexMem494();
     TestGit455();
     TestGit457();
     TestGit458();

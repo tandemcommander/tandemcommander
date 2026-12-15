@@ -63,7 +63,7 @@ BOOL CPluginInterfaceForMenuExt::ExecuteMenuItem(CSalamanderForOperationsAbstrac
         int len = StrToWStr(path, MAX_FULL_KEYNAME, AssignedFSName);
         path[len - 1] = L':';
         if (!fs ||
-            !fs->GetCurrentPathW(path + len, MAX_FULL_KEYNAME))
+            !fs->GetCurrentPathW(path + len, MAX_FULL_KEYNAME - len)) // feature 494: the room left after "reg:"
         {
             wcscpy(path + len, L"\\");
         }
@@ -98,7 +98,7 @@ BOOL CPluginInterfaceForMenuExt::ExecuteMenuItem(CSalamanderForOperationsAbstrac
         WCHAR path[MAX_FULL_KEYNAME];
         int len = StrToWStr(path, MAX_FULL_KEYNAME, AssignedFSName);
         path[len - 1] = L':';
-        if (fs && fs->GetCurrentPathW(path + len, MAX_FULL_KEYNAME))
+        if (fs && fs->GetCurrentPathW(path + len, MAX_FULL_KEYNAME - len)) // feature 494: the room left after "reg:"
         {
             BOOL isDir;
             const CFileData* fd = SG->GetPanelFocusedItem(PANEL_SOURCE, &isDir);
