@@ -11,8 +11,9 @@ macOS stores a hard-linked file of an HFS+ volume (Apple TN1150, *Hard Links*) a
 (file type `hlnk`, creator `hfs+`, empty forks, the link number in the record's permissions *special*
 field) under each of its names; the file's data is the file `iNode<n>` inside the metadata folder
 "<4 x U+0000>HFS+ Private Data" in the volume's root. Since Mac OS X 10.5 a hard-linked *folder* is a file
-record of type `fdrp`, creator `MACS`, empty forks, whose folder is `dir_<n>` inside the root folder
-".HFS+ Private Directory Data<CR>".
+record of type `fdrp`, creator `MACS`, with the link-chain flag (`kHFSHasLinkChainMask`) and an empty data
+fork - macOS writes a 464-byte alias record into its resource fork - whose folder is `dir_<n>` inside the
+root folder ".HFS+ Private Directory Data<CR>".
 
 Measured at `b84392b0` (crafted image: xorriso `-hfsplus` seed in WSL, records rewritten by a new script
 `img500.py`; probe `iso500_probe.ps1`, Unpack with "Delete archive after unpacking"):
@@ -100,8 +101,9 @@ Data_/dir_7/in.txt` extracted, the image kept.
 
 - A file record of type `hlnk` / creator `hfs+` whose data fork or resource fork is not empty is not a
   hard link (TN1150's link records have empty forks): listed and extracted as before.
-- A file record of type `fdrp` / creator `MACS` with a non-empty resource fork is a Finder alias, not a
-  directory hard link: listed as before (feature 339 refuses its resource-only content).
+- A file record of type `fdrp` / creator `MACS` without the link-chain flag is a Finder alias, not a
+  directory hard link: listed as before (feature 339 refuses its resource-only content). A directory
+  hard link carries the flag and its alias record in the resource fork (review 1).
 - Two `iNode<n>` files with the same number (damaged): the first in catalog order is used.
 - An `iNode<n>` record that is damaged (feature 332's class) is not used: the link counts as without its
   data (User Story 3); the damaged record marks the listing incomplete anyway.
@@ -126,7 +128,8 @@ Data_/dir_7/in.txt` extracted, the image kept.
 - **FR-004**: A file hard link whose `iNode<n>` file record is not found among the metadata folder's
   intact file records MUST NOT be listed and MUST mark the listing incomplete (a whole unpack fails, the
   image is kept), without a message (as feature 332's damaged records).
-- **FR-005**: A directory hard link (file record, type `fdrp`, creator `MACS`, both forks empty) MUST NOT
+- **FR-005**: A directory hard link (file record, type `fdrp`, creator `MACS`, the link-chain flag 0x20 in
+  its flags, an empty data fork; its resource fork holds an alias record) MUST NOT
   be listed as a file and MUST mark the listing incomplete, without a message. The folder ".HFS+ Private
   Directory Data<CR>" stays listed as before.
 - **FR-006**: The rule that recognises link records, reads the link number and matches an `iNode<n>`

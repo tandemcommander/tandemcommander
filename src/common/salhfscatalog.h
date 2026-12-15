@@ -345,12 +345,15 @@ inline int SalHfsFileContentKind(const unsigned char* rec, size_t avail)
 // permissions' special field (iNodeNum, bytes 44-47) - and the data in the file "iNode<n>" of the metadata
 // folder "\0\0\0\0HFS+ Private Data" in the root. The reader listed the link records as empty files and the
 // iNode files at the HFS+ root. A hard-linked folder (Mac OS X 10.5+, Time Machine) is a file record of type
-// 'fdrp', creator 'MACS', both forks empty; its folder is "dir_<n>" of ".HFS+ Private Directory Data\r".
-//   FILE  a file hard link: the reader lists it with its iNode file's record (size, date, data)
+// 'fdrp', creator 'MACS' with kHFSHasLinkChainMask (0x20 in the record's flags, bytes 2-3) and an empty data
+// fork; macOS writes an alias record into its resource fork (464 bytes, xnu cat_makealias) so that older
+// systems see an alias - a Finder alias to a folder has the same type and creator but not the flag (xnu
+// cat_lookupbykey tells them apart by it, review 1). Its folder is "dir_<n>" of ".HFS+ Private Directory
+// Data\r".
+//   FILE  a file hard link ('hlnk' / 'hfs+', both forks empty): listed with its iNode file's record
 //   DIR   a directory hard link: not resolved - not listed, the listing marked incomplete
-//   NONE  anything else, also these types with a non-empty fork (a Finder alias to a folder has the type
-//         and creator of a directory link, its alias record in the resource fork) and a record shorter
-//         than 248 bytes
+//   NONE  anything else: other types, a file link with a non-empty fork, 'fdrp' / 'MACS' without the flag
+//         (a Finder alias) or with a non-empty data fork, a record shorter than 248 bytes
 // rec[0..avail) is the file record (HFSPlusCatalogFile, its record type first); *linkNum = n for FILE / DIR.
 #define SAL_HFSLINK_NONE 0
 #define SAL_HFSLINK_FILE 1
@@ -361,14 +364,16 @@ inline int SalHfsFileLinkKind(const unsigned char* rec, size_t avail, unsigned* 
     using namespace SalHfsCatalogDetail;
     if (rec == NULL || avail < SAL_HFSCAT_FILE_REC_SIZE)
         return SAL_HFSLINK_NONE;
-    bool forksEmpty = Be32(rec + 88) == 0 && Be32(rec + 92) == 0 && Be32(rec + 168) == 0 && Be32(rec + 172) == 0;
-    if (!forksEmpty)
+    bool dataEmpty = Be32(rec + 88) == 0 && Be32(rec + 92) == 0;
+    bool rsrcEmpty = Be32(rec + 168) == 0 && Be32(rec + 172) == 0;
+    if (!dataEmpty)
         return SAL_HFSLINK_NONE;
+    const size_t hasLinkChain = 0x0020; // kHFSHasLinkChainMask
     unsigned type = Be32(rec + 48), creator = Be32(rec + 52);
     int kind = SAL_HFSLINK_NONE;
-    if (type == 0x686C6E6B && creator == 0x6866732B) // 'hlnk' / 'hfs+'
+    if (type == 0x686C6E6B && creator == 0x6866732B && rsrcEmpty) // 'hlnk' / 'hfs+'
         kind = SAL_HFSLINK_FILE;
-    else if (type == 0x66647270 && creator == 0x4D414353) // 'fdrp' / 'MACS'
+    else if (type == 0x66647270 && creator == 0x4D414353 && (Be16(rec + 2) & hasLinkChain) != 0) // 'fdrp' / 'MACS'
         kind = SAL_HFSLINK_DIR;
     if (kind != SAL_HFSLINK_NONE && linkNum != NULL)
         *linkNum = Be32(rec + 44);
