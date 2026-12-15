@@ -184,6 +184,11 @@ bool CGcFrame::UpdateLock(unsigned long long now)
     SetPropW(HWindow, L"TcGit.Locked", (HANDLE)(INT_PTR)(activeLocked ? 1 : 0));
     SetPropW(HWindow, L"TcGit.Veil", (HANDLE)(INT_PTR)(Veil.IsShown() ? 1 : 0));
     SetPropW(HWindow, L"TcGit.DoneNote", (HANDLE)(INT_PTR)(DoneNoteShown ? 1 : 0));
+    // 503 (specs/503-git-ui-smooth/contracts/smooth-feedback.md): the toolbar's locked look and the
+    // active tab's stale state; Seam503 tells a probe that the build has them
+    SetPropW(HWindow, L"TcGit.Seam503", (HANDLE)1);
+    SetPropW(HWindow, L"TcGit.TbLocked", (HANDLE)(INT_PTR)(LockShown ? 1 : 0));
+    SetPropW(HWindow, L"TcGit.Stale", (HANDLE)(INT_PTR)(active != nullptr && active->Stale ? 1 : 0));
     return timer;
 }
 

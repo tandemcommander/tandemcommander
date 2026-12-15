@@ -3696,7 +3696,8 @@ LRESULT CGcFrame::WndProc(UINT msg, WPARAM wParam, LPARAM lParam)
     {
         GcFrameDestroyDrain(HWindow);
         for (const wchar_t* prop : {L"TcGit.Tabs", L"TcGit.HistoryRows", L"TcGit.Staged", L"TcGit.Unstaged", L"TcGit.Busy", L"TcGit.Ahead", L"TcGit.Behind", L"TcGit.SideKind", L"TcGit.SideSection", L"TcGit.SideFold", L"TcGit.ProgressHwnd", L"TcGit.TaskbarState", L"TcGit.StripKind", L"TcGit.Page", L"TcGit.PagePos",
-                                    L"TcGit.StripActive", L"TcGit.WelcomeItems", L"TcGit.RecentCount", L"TcGit.WelcomeFocus", L"TcGit.PlusOff"})
+                                    L"TcGit.StripActive", L"TcGit.WelcomeItems", L"TcGit.RecentCount", L"TcGit.WelcomeFocus", L"TcGit.PlusOff",
+                                    L"TcGit.Locked", L"TcGit.Veil", L"TcGit.DoneNote", L"TcGit.Seam503", L"TcGit.TbLocked", L"TcGit.Stale"})
             RemovePropW(HWindow, prop);
         if (CloneCancel)
             CloneCancel->Cancel();

@@ -770,6 +770,28 @@ static LRESULT CALLBACK GcPwOutputSubclass(HWND h, UINT msg, WPARAM wParam, LPAR
     return DefSubclassProc(h, msg, wParam, lParam);
 }
 
+// 503 probe seam (contracts/smooth-feedback.md): the paints of the window and its controls
+// (TcGit.PwPaint) and those made straight to the screen, not through an off-screen buffer
+// (TcGit.PwScreen) - counted on the dialog
+static void GcPwCountPaint(HWND dlg, bool screen)
+{
+    if (dlg == NULL)
+        return;
+    SetPropW(dlg, L"TcGit.PwPaint", (HANDLE)((INT_PTR)GetPropW(dlg, L"TcGit.PwPaint") + 1));
+    if (screen)
+        SetPropW(dlg, L"TcGit.PwScreen", (HANDLE)((INT_PTR)GetPropW(dlg, L"TcGit.PwScreen") + 1));
+}
+
+// a control painting itself on the screen (the buttons, the output; 503: every control before)
+static LRESULT CALLBACK GcPwCountSubclass(HWND h, UINT msg, WPARAM wParam, LPARAM lParam, UINT_PTR, DWORD_PTR)
+{
+    if (msg == WM_PAINT)
+        GcPwCountPaint(GetParent(h), true);
+    else if (msg == WM_NCDESTROY)
+        RemoveWindowSubclass(h, GcPwCountSubclass, 503);
+    return DefSubclassProc(h, msg, wParam, lParam);
+}
+
 // the bar stays a progress control (screen readers read its value) but is painted as the strip's
 // bar: the accent on the Line track in every theme (UX review 451: the themed bar was green in
 // Light and #264F78 on #1A1A1A - about 2:1 - in Dark, unlike the strip's)
@@ -875,6 +897,9 @@ void CGcProgressWnd::CreateControls()
         SendMessageW(tip, TTM_ADDTOOLW, 0, (LPARAM)&ti);
         SendMessageW(tip, TTM_SETMAXTIPWIDTH, 0, DlgDip(480));
     }
+    // 503 probe seam: every control's paints are counted
+    for (HWND c = GetWindow(Hwnd, GW_CHILD); c != NULL; c = GetWindow(c, GW_HWNDNEXT))
+        SetWindowSubclass(c, GcPwCountSubclass, 503, 0);
     // the bar is not a tab stop; the tab order: output -> left buttons -> right buttons (N11)
     HWND after = HWND_TOP;
     for (int id : {GC_PW_OUTPUT, GC_PW_BTN_OUTPUT, GC_PW_BTN_COPY, GC_PW_BTN_GOTO, GC_PW_BTN_CANCEL, GC_PW_BTN_CLOSE, GC_PW_BTN_SIGNIN})
@@ -1548,6 +1573,8 @@ INT_PTR CALLBACK CGcProgressWnd::DlgProc(HWND hwnd, UINT msg, WPARAM wParam, LPA
     INT_PTR r = w->Proc(msg, wParam, lParam);
     if (msg == WM_NCDESTROY)
     {
+        for (const wchar_t* prop : {L"TcGit.Progress", L"TcGit.PwPaint", L"TcGit.PwScreen"})
+            RemovePropW(hwnd, prop);
         for (; w->Loops > 0; w->Loops--) // (a loop never left: the count stays balanced)
             GcModalLeave();
         SetWindowLongPtrW(hwnd, DWLP_USER, 0);
@@ -1694,6 +1721,7 @@ INT_PTR CGcProgressWnd::Proc(UINT msg, WPARAM wParam, LPARAM lParam)
     }
     case WM_PAINT:
     {
+        GcPwCountPaint(Hwnd, true);
         PAINTSTRUCT ps;
         HDC dc = BeginPaint(Hwnd, &ps);
         HWND h = GetDlgItem(Hwnd, GC_PW_HEADING);
