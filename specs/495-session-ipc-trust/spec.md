@@ -7,6 +7,14 @@
 
 ## Clarifications
 
+### Session 2026-12-15
+
+- Q: Where do the scoped names live - the session's own namespace with the account and level in the name, or the user namespace of feature 473 with a level suffix? → A: The session's namespace (as before) with `_<account SID>_<integrity RID in hex>` appended to every name. The 473 namespace spans all sessions of the user: "only one instance" would hand a start to a copy in another Remote Desktop session the user cannot see, and the Tasks dialog would list copies of other sessions (autonomous run: conservative - keeps the list per session as it was; the item allows either form).
+- Q: What does the program do when an object of its scoped name already exists but is not trusted (another owner, a lower label, a smaller view)? → A: It closes what it opened and runs without the shared process list (no commands accepted, Tasks dialog lists nothing, "only one instance" starts a new window, the settings import counts "another copy may run"); it never falls back to another name (autonomous run: conservative - refuse instead of guessing).
+- Q: Which accesses does the mandatory label refuse from below? → A: Write, read and execute (wait) up: a lower level can neither change, read (the list holds panel paths) nor hold or wait on the objects (autonomous run: conservative).
+- Q: How long may the program wait for the copy-hook mutex, and what happens on a timeout? → A: At most 5 seconds (the existing bound of the process list, `TASKLIST_TODO_TIMEOUT`); on a timeout the step is skipped as if no copy-hook memory existed (autonomous run: rule - the existing bound of the same area).
+- Q: How does the settings import find another copy now that copies of another account or level no longer share the list? → A: The list (another entry, or the list unavailable or busy, both count as "another copy may run"), plus a process snapshot: another process of this session whose image is this program's file (by full path; a process whose path cannot be read counts) (autonomous run: conservative - keeps the import's fail-closed rule of its feature and its old coverage: every copy of the session).
+
 ### Maintainer decisions
 
 None (the item has no `## Decisions`).
@@ -89,13 +97,13 @@ The copy-hook objects (mutex, memory, paste event) serve only the Explorer shell
 ### Functional Requirements
 
 - **FR-001**: The process-list objects (memory, mutex, two events) MUST be created with an access list naming only the user's account and the system account, and a mandatory label at the creating copy's integrity level that refuses writes, reads and waits from below.
-- **FR-002**: Their names MUST carry the user's account identifier and the integrity level, so that copies of different accounts or levels use different objects.
+- **FR-002**: Their names MUST stay in the session's namespace and carry the user's account identifier and the integrity level (`<name>_<account SID>_<RID hex>`), so that copies of different accounts or levels use different objects.
 - **FR-003**: When an object of these names already exists, the program MUST use it only when its owner is the user's account or the copy's default owner and its integrity label is not below the copy's level; otherwise the program runs without the shared process list.
 - **FR-004**: Every reader of the list MUST bound the item count to the 500 maximum before using it and read it once; commands MUST be carried out from a local copy whose text fields are forced to end inside their fields.
 - **FR-005**: The mapped size of the list (and of the copy-hook memory) MUST be checked to hold the whole structure before any use; a smaller view is refused.
 - **FR-006**: The copy-hook objects and the paste listener MUST exist only when the shell extension was registered at start-up; they get the same descriptor, naming and trust rules as FR-001 to FR-003.
-- **FR-007**: Every wait of the program on the copy-hook mutex MUST be bounded; a timeout skips the step.
-- **FR-008**: The settings import's "another copy runs" check MUST keep covering every copy of this program in the session (any account, any level), and MUST count "another copy may run" when the shared list is unavailable.
+- **FR-007**: Every wait of the program on the copy-hook mutex MUST be bounded to 5 seconds; a timeout skips the step.
+- **FR-008**: The settings import's "another copy runs" check MUST keep covering every copy of this program in the session (any account, any level: a process snapshot by the program's full image path, an unreadable path counting as a copy), and MUST count "another copy may run" when the shared list is unavailable or busy.
 - **FR-009**: The helper that built the Everyone descriptor (with its wrong length argument) MUST no longer be used by the program; the shell extension's copy of it gets the length fixed.
 - **FR-010**: The shell extension (not shipped) and the developer tool salbreak MUST use the same naming so that they still reach the copies of their own account and level.
 - **FR-011**: The pure rules (the name, the count bound, the size check, the trust decision, the text bound) MUST be covered by unit rules.
