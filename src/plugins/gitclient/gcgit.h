@@ -87,9 +87,10 @@ CGcRepoState GcReadRepoState(const CGcRepoPaths& p);
 struct CGcTrustWatch
 {
     std::vector<std::pair<char, std::wstring>> Items;
-    std::string Stamp; // with the configuration files' SHA-256 (checked before a batch)
-    std::string Quick; // without (checked before every run)
-    bool Full = false; // 493 (review 1, S3): an include the stamp cannot follow - every batch start scans in full
+    std::string Stamp;     // with the configuration files' SHA-256 (checked before a batch)
+    std::string Quick;     // without (checked before every run)
+    bool Full = false;     // 493 (review 1, S3): an include the stamp cannot follow - every batch start scans in full
+    std::wstring TopHooks; // the repository's hooks folder as the scan listed it (review 2, N-A)
     void File(const std::wstring& path);
     void Entry(const std::wstring& path); // exists, and a folder or a file (a submodule's .git)
     void Dir(const std::wstring& path);
@@ -102,10 +103,12 @@ struct CGcTrustWatch
 // of the tab's last check, the runs of one batch), every batch start also the configuration files'
 // content (GcTrustRecheck: refresh, job step, diff load, Undo); on a change the whole scan runs again and
 // SalGitTrustRescanned decides: a trusted tab whose findings differ from the trusted set drops to Open
-// Safely, a tab opened safely switches off what is found now too. A tab whose configuration includes
-// other files is also scanned in full before every job step, refresh, diff load and Undo
-// (GcTrustRecheck): an `includeIf "onbranch:..."` / `hasconfig:` comes into force without any file of
-// the stamp changing. A change the window shows is posted to it (WM_GC_TRUSTCHANGED).
+// Safely, a tab opened safely switches off what is found now too. The files the repository's own
+// configuration includes are stamped too (and HEAD for an `includeIf "onbranch:..."`); an include the
+// stamp cannot follow (`hasconfig:`, a `~` path, a reftable repository's `onbranch:`, an include of a
+// submodule's configuration) makes every batch start a full scan (Watch.Full: GcTrustRecheck) - such an
+// include comes into force without any file of the stamp changing (review 1 S3, review 2). A change
+// the window shows is posted to it (WM_GC_TRUSTCHANGED).
 struct CGcTrustLive
 {
     // what the scan runs with (the tab's, set once when the tab opens)

@@ -108,17 +108,19 @@ every refresh of an open tab (auto refresh on a file change, F5).
   plug-in 0 FAIL (`result_regression_main_455c_g3fix.txt`); the old row is the negative control
   (failed with main's plug-in in 1 of 2 runs, with 493's in 3 of 3).
 
-## Final checks (after the last source change - review 1's fixes)
+## Final checks (after the last source change - review 2's fixes)
 
-- `build.cmd`: BUILD SUCCEEDED; saltests 659,440 checks, 0 failed.
-- probe493 `result_after_review1.txt`: 16 rows, 0 FAIL.
-- cost `result_cost.txt` (same sources): 5 submodules - run check 2.5 ms, batch check 3.4 ms, 200/200
-  equal; 3000 files - 0.25 / 0.35 ms; include repository - 0.85 / 1.6 ms (its full scan 204 ms),
-  `full=0` for all three, 200/200 equal.
-- Regression after review 1: `probe455_a` 18 PASS / 0 FAIL (`result_review1_455a.txt`), `probe455_b`
-  20 PASS / 0 FAIL (`result_review1_455b.txt`), `probe483` 7 PASS / 0 FAIL (`result_review1_483.txt`),
-  `probe458 -Rows` G1-R3-1, G1-R3-2, G5-R3-4, G5-R3-8, G5-R7-1a/b/c, G5-R7-2, G5-R7-4, G5-R8-1,
-  G5-R8-6 (the sign-in dialog and question) 11 pass / 0 fail (`result_review1_458.txt`).
+- `build.cmd`: BUILD SUCCEEDED; saltests **659,458 checks, 0 failed**.
+- probe493 `result_after_review2.txt`: 16 rows, **0 FAIL** (LFS-OWN with git-lfs 3.7.1's real hooks
+  passes the text check).
+- cost `result_cost.txt`: 5 submodules - run check 2.5 ms, batch check 3.4 ms; 3000 files - 0.25 /
+  0.43 ms; include repository - 0.55 / 0.94 ms (its full scan 237 ms); `full=0`, 200/200 equal for
+  all three.
+- review 2 reproductions (`%TEMP%\rv493me`, the reviewer's `cost493.exe` and git wrapper): S-A scan 1
+  `findings=2` (was 1); S-B reftable `full=1`; N-B main and linked worktree `full=0`.
+- After review 1 (unchanged paths since): `probe455_a` 18 PASS / 0 FAIL, `probe455_b` 20 PASS / 0
+  FAIL, `probe483` 7 PASS / 0 FAIL, `probe458 -Rows` (the 11 rows of the sign-in dialog and question)
+  11 / 0 (`result_review1_*.txt`).
 - `python tools/check_encoding.py --strict`: TOTAL: 0. clang-format: the changed files clean except
   two comment alignments of `gcops.h` that HEAD already had.
 
@@ -168,6 +170,41 @@ dropped); INC-ONBRANCH passes there because that build scans include tabs in ful
 The new stamp path's own negative control (HEAD not stamped for `onbranch:`):
 `result_negative_onbranch.txt` **1 FAIL** - INC-ONBRANCH (the marker ran); every other row PASS. Source
 restored from the copy and rebuilt.
+
+### Round 2 (independent agent, refute-first) - no MUST
+
+The reviewer re-ran probe493 (16 rows, 0 FAIL, registry identical) and saltests, checked M1, S1, S2
+(apart from N-A), N1, N2 and the job's `AfterOk` as correct, the lock order of `GcTrustAdoptOwnWrite`
+/ `GcTrustCheck` (`ScanLock` before `Lock` everywhere) as free of inversion. Findings, all fixed:
+
+- **S-A (SHOULD)**: the include targets and HEAD were stamped *after* the configuration was read
+  (`GcStampIncludes` ran after `readConfig`): a change in between was taken into the stamp but not
+  into the decision. The reviewer's reproduction (a git.exe wrapper under `%TEMP%\rv493` appending a
+  filter to the included file at the listing call): scan 1 `findings=1`, stamp equal 200/200, scan 2
+  `findings=2` - a trusted tab would run the filter. Fixed: when the configuration has an include it
+  is read again after the stamp and the decision rests on that read; an include that came or went in
+  between (the listing's include entries differ from the read's) sets `Watch.Full`. Same
+  reproduction after the fix (`%TEMP%\rv493me`): scan 1 `findings=2`, scan 2 `findings=2`.
+- **S-B (SHOULD)**: in a reftable repository `.git\HEAD` is a fixed stub - an `onbranch:` include
+  coming into force by a switch changed no stamped file. Fixed: with `extensions.refStorage` other than
+  `files` an `onbranch:` include is not stamped and keeps the full scan (`full=1` measured on a
+  `git init --ref-format=reftable` repository with `includeIf.onbranch:other.path`).
+- **S-C (SHOULD)**: FR-003 still demanded the full scan of every include tab. Amended in `spec.md`
+  (FR-003 and the index assumption), `plan.md`, `data-model.md`, `research.md`, the contract (the own
+  write) and the `CGcTrustLive` comment.
+- **N-A (NOTE)**: `"*"` accepted any content at the four LFS hook names: a hook swapped in the
+  ~100 ms between `git lfs install` and the adoption scan would have been adopted. Fixed: the written
+  value is `lfs-hook` - the hook's text is read (`GcReadHookText`: only when the file has exactly the
+  scan's size and time, opened without write sharing, at most 4 KiB) and must be git-lfs's own three
+  lines (`SalGitIsLfsHookText`: the shebang, the "git-lfs not found" guard whose message cannot run
+  anything, `git lfs <name> "$@"`; checked against git-lfs 3.7.1's files and the 2.x form). saltests
+  +18 checks (texts with a fourth line, another command, `$(...)`, a backtick, a closed quote, a
+  backslash, a 5000-byte file, no text, a hook git-lfs does not write).
+- **N-B (NOTE)**: `config --worktree` exits 128 without `extensions.worktreeConfig`, so every include
+  repository with a linked worktree fell back to the full scan. Fixed: that level is listed only with
+  the extension (`full=0` measured for the main and the linked worktree).
+- **N-C (NOTE)**: the SHA-256 algorithm handle was opened once and never closed. Fixed: the
+  `BCRYPT_SHA256_ALG_HANDLE` pseudo-handle (nothing to open or close).
 
 ## Accepted analyze findings
 

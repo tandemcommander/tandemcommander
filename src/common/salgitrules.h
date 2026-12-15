@@ -1392,15 +1392,64 @@ inline bool SalGitTrustAccept(CSalGitTrustState& s, uint32_t shown)
     return true;
 }
 
+// 493 (review 2, N-A): is 'text' a hook exactly as "git lfs install" writes it for hook 'name'?
+// Three lines: "#!/bin/sh", the "git-lfs not found" guard - a printf of a message without '"', '$', '`'
+// and with '\\' only as "\\n" (nothing in it can run) - and "git lfs <name> \"$@\"". LF or CRLF
+// line ends, an optional final line end; anything else (another command, a longer file) is not.
+inline bool SalGitIsLfsHookText(const std::string& name, const std::string& text)
+{
+    if (text.size() > 4096 || name.empty())
+        return false;
+    std::string t;
+    for (size_t i = 0; i < text.size(); i++)
+        if (!(text[i] == '\r' && i + 1 < text.size() && text[i + 1] == '\n'))
+            t += text[i];
+    if (!t.empty() && t.back() == '\n')
+        t.pop_back();
+    std::vector<std::string> lines;
+    size_t pos = 0;
+    for (;;)
+    {
+        size_t e = t.find('\n', pos);
+        lines.push_back(t.substr(pos, e == std::string::npos ? std::string::npos : e - pos));
+        if (e == std::string::npos)
+            break;
+        pos = e + 1;
+    }
+    if (lines.size() != 3 || lines[0] != "#!/bin/sh" || lines[2] != "git lfs " + name + " \"$@\"")
+        return false;
+    const std::string head = "command -v git-lfs >/dev/null 2>&1 || { printf >&2 \"\\n%s\\n\\n\" \"";
+    const std::string tail = "\"; exit 2; }";
+    const std::string& g = lines[1];
+    if (g.size() < head.size() + tail.size() || g.compare(0, head.size(), head) != 0 ||
+        g.compare(g.size() - tail.size(), tail.size(), tail) != 0)
+        return false;
+    std::string msg = g.substr(head.size(), g.size() - head.size() - tail.size());
+    for (size_t i = 0; i < msg.size(); i++)
+    {
+        char c = msg[i];
+        if (c == '"' || c == '$' || c == '`' || (unsigned char)c < 0x20)
+            return false;
+        if (c == '\\' && !(i + 1 < msg.size() && msg[i + 1] == 'n'))
+            return false;
+        if (c == '\\')
+            i++;
+    }
+    return true;
+}
+
 // 493 (review 1, S2): a change of the repository's configuration the Git Client made itself at the
 // user's command (Enable LFS for this repository, Git Credential Manager for this repository). 'before'
 // = the tab's state before that change, 'now' = the scan after it, 'written' = (key, value) of what the
-// change writes, lower-case keys, the value exact or "*" (any - a hook's size and time). The tab stays
-// trusted - 'now' becomes the trusted set, s.TrustValue its value (the caller stores it) - only when it
-// was trusted before and every finding of 'now' that 'before' did not have is one of 'written' in the
-// repository itself (not a submodule). Else nothing is changed and FALSE (the usual check decides)
+// change writes, lower-case keys, the value exact or "lfs-hook" (a hook whose text is git-lfs's own:
+// 'hookTexts' maps its key, "hook:<name>", to the text read from the file with exactly the finding's
+// size and time - review 2, N-A). The tab stays trusted - 'now' becomes the trusted set, s.TrustValue
+// its value (the caller stores it) - only when it was trusted before and every finding of 'now' that
+// 'before' did not have is one of 'written' in the repository itself (not a submodule). Else nothing is
+// changed and FALSE (the usual check decides)
 inline bool SalGitTrustOwnWrite(CSalGitTrustState& s, const CSalGitTrustState& before, const std::vector<CSalGitTrustFinding>& now,
-                                const std::vector<std::pair<std::string, std::string>>& written)
+                                const std::vector<std::pair<std::string, std::string>>& written,
+                                const std::map<std::string, std::string>& hookTexts = std::map<std::string, std::string>())
 {
     if (before.Untrusted)
         return false;
@@ -1413,8 +1462,21 @@ inline bool SalGitTrustOwnWrite(CSalGitTrustState& s, const CSalGitTrustState& b
             continue;
         bool own = false;
         if (f.Where.empty())
+        {
+            std::string key = SalGitLower(f.Key);
             for (const auto& w : written)
-                own = own || (SalGitLower(f.Key) == w.first && (w.second == "*" || f.Value == w.second));
+            {
+                if (key != w.first)
+                    continue;
+                if (w.second == "lfs-hook")
+                {
+                    auto t = hookTexts.find(f.Key);
+                    own = own || (key.compare(0, 5, "hook:") == 0 && t != hookTexts.end() && SalGitIsLfsHookText(f.Key.substr(5), t->second));
+                }
+                else
+                    own = own || f.Value == w.second;
+            }
+        }
         if (!own)
             return false;
     }
@@ -1433,10 +1495,10 @@ inline std::vector<std::pair<std::string, std::string>> SalGitLfsInstallWrites()
             {"filter.lfs.smudge", "git-lfs smudge -- %f"},
             {"filter.lfs.process", "git-lfs filter-process"},
             {"filter.lfs.required", "true"},
-            {"hook:pre-push", "*"},
-            {"hook:post-checkout", "*"},
-            {"hook:post-commit", "*"},
-            {"hook:post-merge", "*"}};
+            {"hook:pre-push", "lfs-hook"},
+            {"hook:post-checkout", "lfs-hook"},
+            {"hook:post-commit", "lfs-hook"},
+            {"hook:post-merge", "lfs-hook"}};
 }
 //*****************************************************************************
 //

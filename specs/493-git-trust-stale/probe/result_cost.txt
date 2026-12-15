@@ -1,5 +1,3 @@
-'vswhere.exe' is not recognized as an internal or external command,
-operable program or batch file.
-c493_super: scan_ms=894.9 findings=0 items=29 full=0 run_check_us=2498.5 equal=200/200 batch_check_us=3410.7 equal=200/200 per-item-us: F62 F38 D88 E100 F61 F38 D89 E100 F60 F39 D88 E99 F59 F37 D90 E100 F59 F37 D91 E99 F59 F37 D90 N114 N116 N118 N117 N115 N118; git status 161,4 ms, a small git run 31,7 ms
-c493_big: scan_ms=127.4 findings=0 items=4 full=0 run_check_us=252.9 equal=200/200 batch_check_us=353.7 equal=200/200 per-item-us: F60 F37 D89 N37; git status 70,8 ms, a small git run 28,8 ms
-c493_inc: scan_ms=204.2 findings=2 items=14 full=0 run_check_us=845.2 equal=200/200 batch_check_us=1585.1 equal=200/200 per-item-us: F60 F41 D91 F60 F61 F59 F61 F38 F59 F59 F59 F59 F39 N36; git status 72,2 ms, a small git run 29,0 ms
+c493_super: scan_ms=889.5 findings=0 items=29 full=0 run_check_us=2465.3 equal=200/200 batch_check_us=3397.5 equal=200/200 per-item-us: F62 F38 D89 E100 F60 F43 D89 E100 F60 F36 D91 E101 F60 F37 D92 E100 F60 F36 D90 E102 F60 F36 D90 N116 N117 N118 N118 N117 N121; git status 160,8 ms, a small git run 28,5 ms
+c493_big: scan_ms=126.9 findings=0 items=4 full=0 run_check_us=251.5 equal=200/200 batch_check_us=431.0 equal=200/200 per-item-us: F106 F39 D93 N37; git status 71,2 ms, a small git run 28,4 ms
+c493_inc: scan_ms=236.8 findings=2 items=9 full=0 run_check_us=546.2 equal=200/200 batch_check_us=943.7 equal=200/200 per-item-us: F59 F40 F60 F59 F59 F60 F37 D89 N35; git status 71,8 ms, a small git run 29,0 ms

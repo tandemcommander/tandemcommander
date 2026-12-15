@@ -544,18 +544,8 @@ static std::string GcStampDigest(const std::wstring& path, ULONGLONG size)
     if (!ok)
         return std::string();
     unsigned char out[32];
-    // (opened once - an open per stamp cost about 0.5 ms; an algorithm handle may be shared by threads)
-    static BCRYPT_ALG_HANDLE alg = []
-    {
-        BCRYPT_ALG_HANDLE h = NULL;
-        return BCryptOpenAlgorithmProvider(&h, BCRYPT_SHA256_ALGORITHM, NULL, 0) == 0 ? h : (BCRYPT_ALG_HANDLE)NULL;
-    }();
-    if (alg == NULL)
-    {
-        SecureZeroMemory(data.data(), data.size());
-        return std::string();
-    }
-    NTSTATUS st = BCryptHash(alg, NULL, 0, data.data(), got, out, 32);
+    // (the pseudo-handle: nothing to open or close - an open per stamp cost about 0.5 ms; review 2, N-C)
+    NTSTATUS st = BCryptHash(BCRYPT_SHA256_ALG_HANDLE, NULL, 0, data.data(), got, out, 32);
     SecureZeroMemory(data.data(), data.size()); // (a configuration may hold an inline helper's password)
     return st == 0 ? GcStampHex(out, 32) + ":" + std::to_string(got) : std::string();
 }
@@ -692,9 +682,8 @@ static std::string GcStampNow(const std::vector<std::pair<char, std::wstring>>& 
 // the hooks Git runs in a repository: `core.hooksPath` when it names a folder (relative = from
 // the work tree's top), else <common dir>\hooks; each hook with "<size>:<last write>" (455 S4: a
 // replaced hook is another finding)
-static std::vector<std::pair<std::string, std::string>> GcListHooks(const std::vector<std::pair<std::string, std::string>>& cfg,
-                                                                    const std::wstring& top, const std::wstring& commonDir,
-                                                                    CGcTrustWatch* watch)
+static std::wstring GcHooksDir(const std::vector<std::pair<std::string, std::string>>& cfg, const std::wstring& top,
+                               const std::wstring& commonDir)
 {
     std::wstring dir = commonDir + L"\\hooks";
     for (auto& kv : cfg)
@@ -710,6 +699,14 @@ static std::vector<std::pair<std::string, std::string>> GcListHooks(const std::v
             else
                 dir = top + L"\\" + v;
         }
+    return dir;
+}
+
+static std::vector<std::pair<std::string, std::string>> GcListHooks(const std::vector<std::pair<std::string, std::string>>& cfg,
+                                                                    const std::wstring& top, const std::wstring& commonDir,
+                                                                    CGcTrustWatch* watch)
+{
+    std::wstring dir = GcHooksDir(cfg, top, commonDir);
     std::vector<std::pair<std::string, std::string>> hooks;
     if (dir.empty())
         return hooks;
@@ -789,10 +786,49 @@ static std::wstring GcFullPath(const std::wstring& p)
 // condition; so a tab with an include needs no full scan before every batch. FALSE = an include the
 // stamp cannot follow (a "hasconfig:" or unknown condition, a "~" or "%(prefix)" path, a listing that
 // failed): such a tab scans in full at every batch start (455 D-F1)
-static bool GcStampIncludes(const CGcRepoCtx& ctx, const CGcRepoPaths& p, CGcTrustWatch* watch)
+// 493 (review 2): the include entries of a configuration listing ("<lower-case key>\n<value>",
+// sorted, each once) - what GcStampIncludes listed is compared with what the scan read after the stamp
+static std::vector<std::string> GcIncludeEntries(const std::vector<std::pair<std::string, std::string>>& cfg)
+{
+    std::vector<std::string> r;
+    for (const auto& kv : cfg)
+    {
+        std::string k = SalGitLower(kv.first);
+        if (k == "include.path" || (k.size() > 15 && k.compare(0, 10, "includeif.") == 0 && SalGitEndsWith(k, ".path")))
+            r.push_back(k + "\n" + kv.second);
+    }
+    std::sort(r.begin(), r.end());
+    r.erase(std::unique(r.begin(), r.end()), r.end());
+    return r;
+}
+
+static bool GcConfigTrue(const std::vector<std::pair<std::string, std::string>>& cfg, const char* key)
+{
+    bool v = false;
+    for (const auto& kv : cfg)
+        if (SalGitLower(kv.first) == key)
+        {
+            std::string x = SalGitLower(kv.second);
+            v = x == "true" || x == "yes" || x == "on" || x == "1";
+        }
+    return v;
+}
+
+static bool GcStampIncludes(const CGcRepoCtx& ctx, const CGcRepoPaths& p, const std::vector<std::pair<std::string, std::string>>& cfg,
+                            CGcTrustWatch* watch, std::vector<std::string>* listed)
 {
     bool ok = true;
-    for (const wchar_t* level : {L"--local", L"--worktree"})
+    // review 2 (S-B): a reftable repository's HEAD file never changes on a switch - "onbranch:" there
+    // is followed by the full scan
+    bool filesRefs = true;
+    for (const auto& kv : cfg)
+        if (SalGitLower(kv.first) == "extensions.refstorage")
+            filesRefs = SalGitLower(kv.second) == "files";
+    // review 2 (N-B): the worktree level exists only with extensions.worktreeConfig (else Git refuses it)
+    std::vector<const wchar_t*> levels = {L"--local"};
+    if (GcConfigTrue(cfg, "extensions.worktreeconfig"))
+        levels.push_back(L"--worktree");
+    for (const wchar_t* level : levels)
     {
         CGcResult r = GcRun(ctx.Make({L"config", level, L"--includes", L"--show-origin", L"-z", L"--get-regexp", L"^include(if\\..*)?\\.path$"}));
         if (r.Started && r.Exit == 1 && r.Out.empty())
@@ -818,12 +854,13 @@ static bool GcStampIncludes(const CGcRepoCtx& ctx, const CGcRepoPaths& p, CGcTru
                 continue;
             }
             std::string key = SalGitLower(kv.substr(0, nl));
+            listed->push_back(key + "\n" + kv.substr(nl + 1));
             if (key != "include.path")
             {
                 std::string cond = key.size() > 15 ? key.substr(10, key.size() - 15) : std::string();
                 if (cond.compare(0, 7, "gitdir:") == 0 || cond.compare(0, 9, "gitdir/i:") == 0)
                     ; // (the repository's place: fixed for the tab)
-                else if (cond.compare(0, 9, "onbranch:") == 0)
+                else if (cond.compare(0, 9, "onbranch:") == 0 && filesRefs)
                     watch->File(p.GitDir + L"\\HEAD");
                 else
                     ok = false;
@@ -850,6 +887,8 @@ static bool GcStampIncludes(const CGcRepoCtx& ctx, const CGcRepoPaths& p, CGcTru
             watch->File(GcFullPath(target));
         }
     }
+    std::sort(listed->begin(), listed->end());
+    listed->erase(std::unique(listed->begin(), listed->end()), listed->end());
     return ok;
 }
 
@@ -923,11 +962,31 @@ std::vector<CSalGitTrustFinding> GcTrustScan(const CGcRepoCtx& ctxIn, const CGcR
             watch->File(p.CommonDir + L"\\config");
             watch->File(p.GitDir + L"\\config.worktree");
         }
-        auto cfg = readConfig(ctx, {{L"config", L"--local", L"--list", L"-z", L"--includes"},
-                                    {L"config", L"--worktree", L"--list", L"-z", L"--includes"}});
+        std::vector<std::vector<std::wstring>> reads = {{L"config", L"--local", L"--list", L"-z", L"--includes"},
+                                                        {L"config", L"--worktree", L"--list", L"-z", L"--includes"}};
+        auto cfg = readConfig(ctx, reads);
+        if (watch != nullptr && GcConfigHasInclude(cfg))
+        {
+            // 493 (review 1, S3): the included files are stamped instead of a full scan per batch.
+            // Review 2 (S-A): stamped before the configuration the decision rests on is read - it is
+            // read again after the stamp; an include that came or went in between (the listing and
+            // the read differ) leaves the tab to the full scan
+            std::vector<std::string> listed;
+            if (!GcStampIncludes(ctx, p, cfg, watch, &listed))
+                watch->Full = true;
+            else
+            {
+                wipeConfig(cfg);
+                cfg = readConfig(ctx, reads);
+                if (GcIncludeEntries(cfg) != listed)
+                    watch->Full = true;
+            }
+            for (std::string& l : listed)
+                GcWipe(l);
+        }
+        if (watch != nullptr)
+            watch->TopHooks = GcHooksDir(cfg, p.TopLevel, p.CommonDir); // (review 2, N-A)
         add(SalGitTrustFindingsAt(cfg, GcListHooks(cfg, p.TopLevel, p.CommonDir, watch), ""));
-        if (watch != nullptr && GcConfigHasInclude(cfg) && !GcStampIncludes(ctx, p, watch))
-            watch->Full = true; // 493 (review 1, S3)
         wipeConfig(cfg);
         scanned.push_back(p.CommonDir);
         configs++;
@@ -1175,6 +1234,38 @@ static bool GcTrustCheck(CGcTrustLive& live, CGcCommandLog* log, CGcCancel* canc
     return true;
 }
 
+// 493 (review 2, N-A): the text of a hook file - only when the file has exactly the size and last
+// write time of the scan's finding ("<size>:<time>", GcListHooks), so the text is the one judged
+static bool GcReadHookText(const std::wstring& dir, const std::string& name, const std::string& value, std::string* text)
+{
+    if (dir.empty() || name.empty() || name.find_first_of("\\/:") != std::string::npos)
+        return false;
+    std::wstring path = dir + L"\\" + GcW(name);
+    if (path.size() >= 240 && path.compare(0, 4, L"\\\\?\\") != 0)
+        path = L"\\\\?\\" + path;
+    HANDLE h = CreateFileW(path.c_str(), GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
+    if (h == INVALID_HANDLE_VALUE)
+        return false;
+    bool ok = false;
+    BY_HANDLE_FILE_INFORMATION fi;
+    if (GetFileInformationByHandle(h, &fi) && fi.nFileSizeHigh == 0 && fi.nFileSizeLow <= 4096)
+    {
+        char v[64];
+        sprintf_s(v, "%llu:%08lx%08lx", (unsigned long long)fi.nFileSizeLow, fi.ftLastWriteTime.dwHighDateTime,
+                  fi.ftLastWriteTime.dwLowDateTime);
+        std::string buf(fi.nFileSizeLow + 1, '\0');
+        DWORD got = 0;
+        if (value == v && ReadFile(h, &buf[0], (DWORD)buf.size(), &got, NULL) && got == fi.nFileSizeLow)
+        {
+            buf.resize(got);
+            *text = buf;
+            ok = true;
+        }
+    }
+    CloseHandle(h);
+    return ok;
+}
+
 bool GcTrustAdoptOwnWrite(const CGcRepoCtx& ctx, const CSalGitTrustState& before,
                           const std::vector<std::pair<std::string, std::string>>& written, uint32_t* value)
 {
@@ -1190,12 +1281,19 @@ bool GcTrustAdoptOwnWrite(const CGcRepoCtx& ctx, const CSalGitTrustState& before
     c.Log = ctx.Log;
     CGcTrustWatch w;
     std::vector<CSalGitTrustFinding> now = GcTrustScan(c, live.Paths, &w);
+    std::map<std::string, std::string> hookTexts; // (the repository's own hooks the rule may adopt)
+    for (const CSalGitTrustFinding& f : now)
+    {
+        std::string text;
+        if (f.Where.empty() && f.Key.compare(0, 5, "hook:") == 0 && GcReadHookText(w.TopHooks, f.Key.substr(5), f.Value, &text))
+            hookTexts[f.Key] = text;
+    }
     bool adopted, changed;
     {
         std::lock_guard<std::mutex> g(live.Lock);
         bool wasUntrusted = live.State.Untrusted;
         std::vector<CSalGitTrustFinding> had = live.State.Findings;
-        adopted = SalGitTrustOwnWrite(live.State, before, now, written);
+        adopted = SalGitTrustOwnWrite(live.State, before, now, written, hookTexts);
         if (adopted)
             changed = wasUntrusted || !SalGitTrustSameFindings(had, live.State.Findings);
         else

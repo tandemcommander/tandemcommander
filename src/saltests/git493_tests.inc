@@ -155,6 +155,17 @@ static void TestGitTrustState493()
                                                   {"filter.lfs.process", "git-lfs filter-process", ""},
                                                   {"hook:pre-push", "120:0a", ""},
                                                   {"hook:post-checkout", "120:0b", ""}};
+    // review 2 (N-A): the hooks' texts as git-lfs 3.7.1 wrote them (read back from the files)
+    auto lfsHook = [](const std::string& name)
+    {
+        return "#!/bin/sh\ncommand -v git-lfs >/dev/null 2>&1 || { printf >&2 \"\\n%s\\n\\n\" \"This repository is "
+               "configured for Git LFS but 'git-lfs' was not found on your path. If you no longer wish to use Git LFS, "
+               "remove this hook by deleting the '" +
+               name + "' file in the hooks directory (set by 'core.hookspath'; usually '.git/hooks').\"; exit 2; }\ngit lfs " +
+               name + " \"$@\"\n";
+    };
+    std::map<std::string, std::string> lfsTexts = {{"hook:pre-push", lfsHook("pre-push")},
+                                                   {"hook:post-checkout", lfsHook("post-checkout")}};
     // Enable LFS in a trusted tab: stays trusted, the new set is the trusted one (its value to store)
     {
         CSalGitTrustState before;
@@ -163,7 +174,7 @@ static void TestGitTrustState493()
         CSalGitTrustState s = before;
         CHECK(SalGitTrustRescanned(s, editorLfs)); // (what a run's check alone would do: the drop)
         CHECK(s.Untrusted);
-        CHECK(SalGitTrustOwnWrite(s, before, editorLfs, lfs));
+        CHECK(SalGitTrustOwnWrite(s, before, editorLfs, lfs, lfsTexts));
         CHECK(!s.Untrusted && s.Neutralize.empty());
         CHECK(s.TrustValue == SalGitTrustHash(editorLfs));
         CHECK(SalGitTrustSameFindings(s.Findings, editorLfs));
@@ -174,7 +185,7 @@ static void TestGitTrustState493()
     {
         CSalGitTrustState before, s;
         std::vector<CSalGitTrustFinding> onlyLfs(editorLfs.begin() + 1, editorLfs.end());
-        CHECK(SalGitTrustOwnWrite(s, before, onlyLfs, lfs));
+        CHECK(SalGitTrustOwnWrite(s, before, onlyLfs, lfs, lfsTexts));
         CHECK(!s.Untrusted && s.TrustValue == SalGitTrustHash(onlyLfs));
     }
     // a finding the change did not write (an fsmonitor beside it) refuses - nothing changed
@@ -187,7 +198,7 @@ static void TestGitTrustState493()
         CSalGitTrustState s = before;
         SalGitTrustRescanned(s, more);
         CSalGitTrustState kept = s;
-        CHECK(!SalGitTrustOwnWrite(s, before, more, lfs));
+        CHECK(!SalGitTrustOwnWrite(s, before, more, lfs, lfsTexts));
         CHECK(s.Untrusted && SalGitTrustSameFindings(s.Findings, kept.Findings) && s.TrustValue == kept.TrustValue);
     }
     // a written key with another value (a filter command that is not git-lfs) refuses
@@ -213,7 +224,7 @@ static void TestGitTrustState493()
         before.Untrusted = true;
         before.Findings = editor;
         CSalGitTrustState s = before;
-        CHECK(!SalGitTrustOwnWrite(s, before, editorLfs, lfs));
+        CHECK(!SalGitTrustOwnWrite(s, before, editorLfs, lfs, lfsTexts));
         CHECK(s.Untrusted);
     }
     // a finding removed by the change (GCM unsets other helpers) does not refuse
@@ -224,5 +235,49 @@ static void TestGitTrustState493()
         std::vector<CSalGitTrustFinding> after = {{"core.editor", "notepad.exe", ""}, {"credential.helper", "manager", ""}};
         CHECK(SalGitTrustOwnWrite(s, before, after, gcm));
         CHECK(!s.Untrusted);
+    }
+    // review 2 (N-A): a hook the change names is its own only with git-lfs's text
+    {
+        CHECK(SalGitIsLfsHookText("pre-push", lfsHook("pre-push")));
+        std::string crlf = lfsHook("post-merge");
+        for (size_t i = crlf.find('\n'); i != std::string::npos; i = crlf.find('\n', i + 2))
+            crlf.insert(i, "\r");
+        CHECK(SalGitIsLfsHookText("post-merge", crlf));
+        std::string noEnd = lfsHook("post-commit");
+        noEnd.pop_back();
+        CHECK(SalGitIsLfsHookText("post-commit", noEnd));
+        // git-lfs 2.x: the message ends with "\n" inside the quotes
+        CHECK(SalGitIsLfsHookText("pre-push", "#!/bin/sh\ncommand -v git-lfs >/dev/null 2>&1 || { printf >&2 \"\\n%s\\n\\n\" \"This "
+                                              "repository is configured for Git LFS but 'git-lfs' was not found on your path. "
+                                              "If you no longer wish to use Git LFS, remove this hook by deleting "
+                                              ".git/hooks/pre-push.\\n\"; exit 2; }\ngit lfs pre-push \"$@\"\n"));
+        CHECK(!SalGitIsLfsHookText("post-checkout", lfsHook("pre-push")));       // another hook's command
+        CHECK(!SalGitIsLfsHookText("pre-push", lfsHook("pre-push") + "evil\n")); // a fourth line
+        CHECK(!SalGitIsLfsHookText("pre-push", "#!/bin/sh\nC:/x/evil.exe\ngit lfs pre-push \"$@\"\n"));
+        std::string sub = lfsHook("pre-push");
+        sub.replace(sub.find("This repository"), 4, "$(x)");
+        CHECK(!SalGitIsLfsHookText("pre-push", sub)); // a command substitution in the message
+        std::string tick = lfsHook("pre-push");
+        tick.replace(tick.find("This repository"), 4, "`x`");
+        CHECK(!SalGitIsLfsHookText("pre-push", tick));
+        std::string quote = lfsHook("pre-push");
+        quote.replace(quote.find("This repository"), 4, "\"; x; \"");
+        CHECK(!SalGitIsLfsHookText("pre-push", quote)); // the message's quote closed early
+        std::string bs = lfsHook("pre-push");
+        bs.replace(bs.find("This repository"), 4, "\\\"");
+        CHECK(!SalGitIsLfsHookText("pre-push", bs));
+        CHECK(!SalGitIsLfsHookText("pre-push", std::string(5000, '#')));
+        CHECK(!SalGitIsLfsHookText("pre-push", ""));
+
+        CSalGitTrustState before, s;
+        std::vector<CSalGitTrustFinding> hooks = {{"hook:pre-push", "120:0a", ""}};
+        CHECK(!SalGitTrustOwnWrite(s, before, hooks, lfs)); // no text read: refused
+        CHECK(s.Untrusted == false && s.Findings.empty());
+        std::map<std::string, std::string> evil = {{"hook:pre-push", "#!/bin/sh\nC:/x/evil.exe\n"}};
+        CHECK(!SalGitTrustOwnWrite(s, before, hooks, lfs, evil));
+        CHECK(SalGitTrustOwnWrite(s, before, hooks, lfs, lfsTexts));
+        std::vector<CSalGitTrustFinding> otherHook = {{"hook:pre-commit", "120:0c", ""}};
+        std::map<std::string, std::string> pc = {{"hook:pre-commit", lfsHook("pre-commit")}};
+        CHECK(!SalGitTrustOwnWrite(s, before, otherHook, lfs, pc)); // a hook git-lfs does not write
     }
 }

@@ -29,7 +29,9 @@
   put the old time back).
 - **Not covered**: the index (the gitlinks): `git status` rewrites it at refreshes, a stamp of it
   would rescan at nearly every refresh; include targets: a tab with an include is scanned in full
-  at every batch start (455 D-F1), now also when trusted.
+  at every batch start (455 D-F1), now also when trusted. (Superseded by reviews 1 and 2: the top
+  repository's include targets and, for `onbranch:`, HEAD are stamped; only includes the stamp
+  cannot follow keep the full scan - spec FR-003 as amended.)
 - **Alternatives**: `git config --list` output hashed per run - two extra Git processes per run (and
   per submodule); whole folder listings of `.git\modules` (first version: 114 items in a repository
   with 5 submodules, never equal - every run rescanned, 14.5 ms per check).
