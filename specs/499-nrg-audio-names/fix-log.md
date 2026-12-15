@@ -104,3 +104,21 @@ review:331). No maintainer decisions.
      shorter (limit).
   3. a Latin-1 title that is strict UTF-8 by chance (`Ã©`) is kept as UTF-8 - accepted limit (spec
      Clarifications, as `EnsureU8Name`).
+- Review 2 (refute-first agent, 2026-12-15): **no MUST, no SHOULD**. Re-ran the probe copy (12 rows
+  PASS + its own R-MIX PASS; R-TRAIL "failed" only through the probe library's whitespace collapse,
+  `fix_probe_lib.ps1` `FullText`, its harness confirmed `01 x C2 A0`); 2,000,000 random titles against
+  a Windows-API reference (strict UTF-8, else code page 1252, then the cleaning) - 0 mismatches; the
+  listing's bound met at 389 x `E9` (781 bytes, NOTE 2 of review 1); the group extracted and run
+  against mutated headers: unchanged 0 / 38, `no_cp1252` 4, no cleaning 12, surrogates 2 - as here;
+  saltests 659,680 / 0. NOTEs:
+  1. a title a Windows program wrote in code page 1250 (`P\xEDse\xF2`) showed right on a 1250 system
+     before 499 (the core's code-page display) and is now `01 Píseò` (ISO 8859-1, the item's
+     *Expected*) - a code-page choice the item made; put to the maintainer as the Inbox `decision`
+     item `iso-plug-in-which-code-page-reads-a-non-utf-8-nrg-cd-text` (source review:499,
+     recommendation: keep A, as built).
+  2. the five bytes windows-1252 leaves undefined (0x81, 0x8D, 0x8F, 0x90, 0x9D) stay C1 controls, as
+     Windows maps them; feature 087's rule leaves C1 controls in every reader - severity 1-2, left.
+  3. probe row L-CP1252 would pass on `main` too on a 1250 system (the core shows 0x92 as `’`
+     there): it guards review 1's change, not the original defect; the saltests mutant `no_cp1252`
+     covers that - recorded.
+  No code changed after review 2: no third review.
