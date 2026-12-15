@@ -1,0 +1,16 @@
+ipcsquat_probe before (naming old)
+Program : D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe
+Date    : 2026-12-15 11:53; registry key existed True; user SID S-1-5-21-2934764448-1324481543-3308592849-1001; level 0x2000
+
+DESC       OBJ    FAIL        mutex TandemCommander01ProcessListMutex: O:S-1-5-21-2934764448-1324481543-3308592849-1001D:(D;;WDWO;;;WD)(A;;0x1f0001;;;WD) | mapping TandemCommander01ProcessList: O:S-1-5-21-2934764448-1324481543-3308592849-1001D:(D;;WDWO;;;WD)(A;;CCDCLCSWRPSDRCWDWO;;;WD) | event TandemCommander01ProcessListEvent: O:S-1-5-21-2934764448-1324481543-3308592849-1001D:(D;;WDWO;;;WD)(A;;0x1f0003;;;WD) | event TandemCommander01ProcessListEventPro: O:S-1-5-21-2934764448-1324481543-3308592849-1001D:(D;;WDWO;;;WD)(A;;0x1f0003;;;WD); copy-hook objects present: TCExten_SharedMemMutex1, TCExten_SharedMem1, TCExten_DoPasteEvent1
+COUNTSTART ERROR  FAIL        Cannot convert value "-1" to type "System.UInt64". Error: "Pro typ UInt64 byla hodnota bu? p??li? velk?, nebo p??li? mal?."
+COUNTTASKS TASKS  PASS        write count 600: written; Tasks dialog: ...u0159ilo\u017Ete pros\u00EDm tento soubor k hl\u00E1\u0161en\u00ED na github.com/tandemcommander/tandemcommander/issues.; copy A: alive True; answers False
+SMALL      START  FAIL        pre-created, 4 KB section claiming 200 items: mutex created; mapping(4096) created; events created; main shown False after 0,2 s; exited False; FATAL: ...othing is sent anywhere. If you want to help improve Tandem Commander, please attach this file to an issue at github.com/tandemcommander/tandemcommander/issues.
+SQUATLOW   BREAK  FAIL        pre-created with a Low label: mutex created; mapping(65536) created; events created; BREAK through them: written, fired; copy: alive True; answers False
+HOLD       START  FAIL        copy-hook mutex held: created, owned; main shown False after 40,2 s; exited False
+PASTE      FREEZE FAIL        forged paste: written, fired; WM_NULL answered False after 1507 ms; copy: alive True; answers True
+BREAKCTL   BREAK  FAIL        same user, same level, the program's own objects: written, fired; copy: alive True; answers False
+ACTIVATE   ONEINST PASS        second start with -o ended by itself True (after 3,0 s); A's title 'TACTB499 - start - Tandem Commander 0.6.0 (x64) ST'; copy A: alive True; answers True
+Registry: restored; identical=True; SHA-256 before 1CC8F22DE54C4E8FDE2C59B490C83BB1DD1AEF2355E9FDBB15DA7D53B6393866 / after 1CC8F22DE54C4E8FDE2C59B490C83BB1DD1AEF2355E9FDBB15DA7D53B6393866
+
+Rows: PASS 2, FAIL 7, NOT DRIVEN 0. Left running: 0; fixture removed: True; registry restored+identical: True
