@@ -41,7 +41,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 | Privacy and security | 083, 085, 086, 090, 123, 420, 421, 422, 467, 473 |
 | FTP / SFTP | 051, 056, 085, 090, 094, 099, 116, 121, 258, 269, 277, 279, 288, 303, 323, 341, 345, 347, 348, 384, 385, 410, 476, 477, 487 |
 | PictView | 105, 111, 120, 267, 427, 440, 485 |
-| Undelete | 114, 115, 148, 324 |
+| Undelete | 114, 115, 148, 324, 489 |
 | File Comparator, Renamer, Database Viewer, Checksum, Disk Map, RegEdit | 102, 104, 117, 118, 121, 143, 147, 254, 257, 266, 278, 287, 387, 388, 427, 474, 482, 486 |
 | Crash reporting, antivirus findings | 077, 079 |
 | Cloud status icons | 058, 059 |
@@ -8899,3 +8899,35 @@ a few early ones are out of sequence).
     over guarded sections, six mutants caught). Three refute-first reviews: 1 one SHOULD (dump budget,
     fixed), 2 one SHOULD (scan budget, fixed) and NOTEs (fixed), 3 NOTEs of severity 1-3 only (one to the
     Inbox).
+- 489-undelete-disk-structures: **opening a crafted or damaged disk image (or volume) in Undelete crashed,
+  killed or hung the program** - the NTFS, FAT and exFAT parsers trusted the boot sector, MFT records,
+  attributes, data runs, LZNT1 units, FAT chains and exFAT directory entries (measured at a46564b5: 12
+  crashes or process deaths, 7 hangs over 32 images). Now a boot sector outside its rules is refused with
+  the existing "Unrecognized volume type" message, a bad MFT record 0 with "first record is damaged",
+  any other bad record, attribute or run is skipped and the rest lists; FAT / exFAT chains go by their
+  distinct length (Brent, no memory) and end at the first repeated cluster; LZNT1 decompresses inside both
+  buffers; exFAT directories are scanned inside their buffer, cycles found by the path, depth 200; a
+  listing reads at most 8 x the clusters the image or volume really holds of directory clusters
+  (`CVolume::MediaBytes`: the image's size or `IOCTL_DISK_GET_LENGTH_INFO`); NTFS `Mark` is iterative -
+  rules in header-only `src/common/salundeletedisk.h`.
+  - **On the way:** buffers of 256 KB smaller than a cluster (exFAT allows 32 MB) overflowed or never
+    advanced; 32-bit sector arithmetic over 2 TB; leaks of the first MFT record on a refusal; a `delete`
+    of a `new[]` array.
+  - **Traps:** every per-directory read count hid a deleted folder's real path behind the copies renames
+    and moves leave (reviews 4-6: three images that main lists correctly failed in turn) - exFAT counts
+    nothing now, only the medium-bound budget ends growth; the budget must come from what the image holds,
+    not the boot sector's claim (review 5: a 10 MB image claiming 2^30 clusters hung); a refusal of a
+    healthy image passed the probe until the images whose content is checked had to list.
+  - **Limits:** FAT still counts 8 reads per directory and a deep tree of rename copies can meet the exFAT
+    budget - the real path of a deleted folder can be empty there (Inbox
+    `undelete-hides-a-deleted-folder-behind-rename-copies`); exFAT encodes a file's whole FAT chain
+    (Inbox `undelete-exfat-walks-a-whole-fat-chain-for-every-file`); the NTFS MFT and bitmap are sized
+    by the boot sector (Inbox `undelete-sizes-the-ntfs-mft-and-bitmap-by-the-boot-sector`). Raw volumes
+    were not driven (admin rights; the same parsers).
+  - **Evidence:** from backlog item `undelete-trusts-on-disk-ntfs-fat-and-exfat-structures`. Probe
+    `undel489_probe.ps1` (fixtures `make_images489.py`, 42 images) before 12 crashes / 7 hangs -> PASS
+    124 rows (the 17 exFAT images rerun 48 / 0 after a probe fix), NOT DRIVEN 2; saltests 659,322 / 0
+    (`TestUndeleteDisk489`, guard-page tests of the attribute and LZNT1 parsers). Seven refute-first
+    reviews: 1 MUST (exFAT scan past the buffer), 2 MUST (LZNT1 unit end) + SHOULD, 3 SHOULD (quadratic
+    reads, Mark lattice), 4 SHOULD (renamed directories hidden), 5 MUST (budget by the boot sector) +
+    SHOULD, 6 SHOULD (any read count hides copies), 7 severity 1-3 only (two Inbox items; one more from review 1).

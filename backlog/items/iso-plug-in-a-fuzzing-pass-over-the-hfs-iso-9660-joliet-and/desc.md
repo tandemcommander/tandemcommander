@@ -7,11 +7,11 @@ area: other-plugins
 source: leftover:322
 who: person
 created: 2026-10-23
-updated: 2026-12-14
+updated: 2026-12-15
 verified: -
 effort: M
 feature: -
-related: [iso-plug-in-an-hfs-catalog-or-map-with-huge-counts, undelete-trusts-on-disk-ntfs-fat-and-exfat-structures]
+related: [iso-plug-in-an-hfs-catalog-or-map-with-huge-counts]
 depends-on: []
 reason: -
 ---
@@ -66,3 +66,4 @@ mutated images live); an autonomous run of feature 322 deliberately made no such
 - 2026-12-13 — relations from analysis:2026_12_13
 - 2026-12-14 — related item iso-plug-in-a-crafted-dmg-writes-past-the-adc-decoder-buffer done in feature 475
 - 2026-12-14 — related item iso-plug-in-a-crafted-isz-header-crashes-the-program-on-open done in feature 484
+- 2026-12-15 — related item undelete-trusts-on-disk-ntfs-fat-and-exfat-structures done in feature 489
