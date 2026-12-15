@@ -892,15 +892,43 @@ BOOL CPluginFSInterface::CopyFile(FILE_RECORD_I<char>* record, char* filename, c
 
     // we want to copy file stream (no ADS streams) first
     // otherwise file overwrite test will be broken beacuse with ADS will be also created base file
+    // Feature 491: a named stream is written to "<path>:<name>" and its name comes from the volume as it
+    // is - a crafted "\..\..\x" was written two folders up (outside the disk cache on F3, outside the
+    // target folder on a restore), ":$DATA" over the file's own data. Such a stream is decided here,
+    // before anything of the file is written: Skip / Skip all leave it out, Cancel ends the copy.
     TDirectArray<DATA_STREAM_I<char>*> copyStreams(10, 10);
     DATA_STREAM_I<char>* stream = record->Streams;
+    int badStreams = 0;
     while (stream != NULL)
     {
         if (stream->DSName != NULL)
-            copyStreams.Add(stream);
+        {
+            if (!SalUndeleteStreamNameUsableU8(stream->DSName))
+            {
+                if (!SkipBadStreamName(stream->DSName))
+                {
+                    SourcePath[oldlen] = 0;
+                    delete[] buffer;
+                    return FALSE; // Cancel: nothing of this file was written
+                }
+                badStreams++;
+                TotalProgress += stream->DSSize; // its share of the total is done
+            }
+            else
+                copyStreams.Add(stream);
+        }
         else
             copyStreams.Insert(0, stream);
         stream = stream->DSNext;
+    }
+    if (badStreams > 0 && copyStreams.Count == 0)
+    {
+        // feature 491: nothing is left to write - F3 has no copy to show (no viewer opens on a file that
+        // was never written), a restore goes on with the next file
+        UpdateProgress();
+        SourcePath[oldlen] = 0;
+        delete[] buffer;
+        return !view;
     }
 
     BOOL encrypted = (record->Attr & FILE_ATTRIBUTE_ENCRYPTED) != 0;
@@ -1265,6 +1293,31 @@ void CPluginFSInterface::UpdateProgress()
         Progress->SetTotalProgress((DWORD)(TotalProgress * 1000 / GrandTotal));
 }
 
+// Feature 491: the box for a named stream whose name cannot follow "<file>:" (SalUndeleteStreamNameUsableU8);
+// TRUE = leave the stream out (Skip, Skip all, or Skip all chosen before in this operation), FALSE = Cancel
+BOOL CPluginFSInterface::SkipBadStreamName(const char* streamName)
+{
+    CALL_STACK_MESSAGE1("CPluginFSInterface::SkipBadStreamName()");
+    TRACE_I("Stream with an unusable name left out: " << SourcePath << ":" << streamName);
+    if (SkipAllBadStreamNames)
+        return TRUE;
+    CSalHeapString shown; // "<file>:<stream>" - the stream name has up to 765 bytes
+    const char* name = streamName;
+    if (shown.Printf("%s:%s", SourcePath, streamName))
+        name = shown.Text();
+    switch (SalamanderGeneral->DialogError(hErrParent, BUTTONS_SKIPCANCEL, name,
+                                           String<char>::LoadStr(IDS_BADSTREAMNAME), NULL))
+    {
+    case DIALOG_SKIPALL:
+        SkipAllBadStreamNames = TRUE;
+        return TRUE;
+    case DIALOG_SKIP:
+        return TRUE;
+    default:
+        return FALSE;
+    }
+}
+
 BOOL CPluginFSInterface::CopyFileList(CFileList& list, char* targetPath)
 {
     CALL_STACK_MESSAGE2("CPluginFSInterface::CopyFileList( , %s)", targetPath);
@@ -1426,6 +1479,7 @@ CPluginFSInterface::CopyOrMoveFromFS(BOOL copy, int mode, const char* fsName, HW
     int index = 0;
     BOOL encrypted;
     SkipAllLongPaths = FALSE;
+    SkipAllBadStreamNames = FALSE; // feature 491
     SilentMask = 0;
     strcpy(SourcePath, Path);
     AllSubstPrefix[0] = 0;
@@ -1595,6 +1649,7 @@ CPluginFSInterface::ViewFile(const char* fsName, HWND parent,
     {
         Progress = NULL;
         SilentMask = SILENT_OVERWRITE_FILE_EXIST | SILENT_OVERWRITE_FILE_SYSHID;
+        SkipAllBadStreamNames = FALSE; // feature 491
         hErrParent = parent;
 
         DIR_ITEM_I<char>* di = (DIR_ITEM_I<char>*)file.PluginData; // we don't need to test snapshot state, during CPluginFSInterface::CopyOrMoveFromFS() it is valid
@@ -1953,6 +2008,12 @@ BOOL CPluginFSInterface::TestUndeleteOnExistingFile(FILE* file, FILE_RECORD_I<ch
             // append stream names
             if (stream->DSName != NULL)
             {
+                if (!SalUndeleteStreamNameUsableU8(stream->DSName)) // feature 491: never a path outside the file
+                {
+                    TRACE_I("Stream with an unusable name left out: " << stream->DSName);
+                    stream = stream->DSNext;
+                    continue;
+                }
                 *pathend = ':';
                 lstrcpyn(pathend + 1, stream->DSName, MAX_PATH - 1);
             }

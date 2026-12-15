@@ -17,9 +17,13 @@ Cases (the crafted stream's name):
                                           replaced the file's own data
   dots     ".. "                          a name of dots and spaces (trimmed by Windows)
   ok       none                           only the well-named stream (the control: it is restored)
+  skipall  two crafted names              answered Skip all on the first: one box, both left out
+  cancel   one crafted name               answered Cancel: nothing of the file written, no viewer
+  only     one crafted name, no own data  after Skip nothing is written, F3 opens no viewer
 
-cases.json: per image its name, the case, the escape file name a broken copy writes, the content
-of the file's own data, of the well-named stream and of the crafted stream.
+cases.json: per image its name, the case, the crafted names, the escape file names a broken copy
+writes, the button the probe answers the stream box with, the boxes, file and viewer it expects, the
+content of the file's own data, of the well-named stream and of the crafted stream.
 """
 import json
 import os
@@ -30,12 +34,21 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '..', '..', '489-undelete-disk-structures', 'probe'))
 import make_images489 as m  # noqa: E402
 
+# (case, crafted stream names, escape file names, own data, button answered, boxes expected,
+#  restored file expected, viewer expected)
 CASES = [
-    ('bs', '\\..\\..\\tc491_esc_bs.txt', 'tc491_esc_bs.txt'),
-    ('fs', '/../../tc491_esc_fs.txt', 'tc491_esc_fs.txt'),
-    ('colon', ':$DATA', ''),
-    ('dots', '.. ', ''),
-    ('ok', None, ''),
+    ('bs', ['\\..\\..\\tc491_esc_bs.txt'], ['tc491_esc_bs.txt'], True, 173, 1, True, True),
+    ('fs', ['/../../tc491_esc_fs.txt'], ['tc491_esc_fs.txt'], True, 173, 1, True, True),
+    ('colon', [':$DATA'], [], True, 173, 1, True, True),
+    ('dots', ['.. '], [], True, 173, 1, True, True),
+    ('ok', [], [], True, 173, 0, True, True),
+    # Skip all on the first of two crafted streams: the second is skipped without a box
+    ('skipall', ['\\..\\..\\tc491_esc_sa1.txt', '/../../tc491_esc_sa2.txt'], ['tc491_esc_sa1.txt', 'tc491_esc_sa2.txt'],
+     True, 174, 1, True, True),
+    # Cancel: nothing of the file is written, F3 opens no viewer
+    ('cancel', ['\\..\\..\\tc491_esc_cn.txt'], ['tc491_esc_cn.txt'], True, 2, 1, False, False),
+    # a record whose only stream is a crafted one: after Skip nothing is written, F3 opens no viewer
+    ('only', ['\\..\\..\\tc491_esc_only.txt'], ['tc491_esc_only.txt'], False, 173, 1, False, False),
 ]
 
 
@@ -44,7 +57,7 @@ def content(tag):
     return s + b'.' * (30 + (sum(s) % 17))
 
 
-def make_image(bad_name):
+def make_image(bad_names, with_main=True):
     img = bytearray(m.NT_SECTORS * m.SECTOR)
     bs = bytearray(m.SECTOR)
     bs[0:3] = b'\xEB\x52\x90'
@@ -74,11 +87,13 @@ def make_image(bad_name):
     main = content('main')
     good = content('zone')
     bad = content('crafted')
-    attrs = [m.nt_resident(0x10, m.nt_si()), m.nt_resident(0x30, m.nt_fn('ntthird.txt', size=len(main))),
-             m.nt_resident(0x80, main)]
-    if bad_name is not None:
-        attrs.append(m.nt_resident(0x80, bad, name=bad_name))
-    attrs.append(m.nt_resident(0x80, good, name='Zone.Identifier'))
+    attrs = [m.nt_resident(0x10, m.nt_si()), m.nt_resident(0x30, m.nt_fn('ntthird.txt', size=len(main)))]
+    if with_main:
+        attrs.append(m.nt_resident(0x80, main))
+    for i, bad_name in enumerate(bad_names):
+        attrs.append(m.nt_resident(0x80, bad + bytes([0x30 + i]), name=bad_name))
+    if with_main:
+        attrs.append(m.nt_resident(0x80, good, name='Zone.Identifier'))
     recs[26] = attrs
     flags[26] = (False, False)
 
@@ -94,12 +109,13 @@ def make_image(bad_name):
 def main_(out):
     os.makedirs(out, exist_ok=True)
     cases = []
-    for case, bad_name, esc in CASES:
-        img, main, good, bad = make_image(bad_name)
+    for case, bads, escs, with_main, pick, boxes, restored, viewer in CASES:
+        img, main, good, bad = make_image(bads, with_main)
         name = 'ntfs-%s.img' % case
         with open(os.path.join(out, name), 'wb') as f:
             f.write(img)
-        cases.append({'image': name, 'case': case, 'stream': bad_name, 'escape': esc,
+        cases.append({'image': name, 'case': case, 'streams': bads, 'escapes': escs, 'pick': pick,
+                      'boxes': boxes, 'restored': restored, 'viewer': viewer,
                       'main': main.decode('ascii'), 'good': good.decode('ascii'), 'bad': bad.decode('ascii')})
     with open(os.path.join(out, 'cases.json'), 'w', encoding='ascii') as f:
         json.dump(cases, f, indent=1)
@@ -107,13 +123,17 @@ def main_(out):
 
 
 def selftest():
-    for case, bad_name, esc in CASES:
-        img, main, good, bad = make_image(bad_name)
+    for case, bads, escs, with_main, pick, boxes, restored, viewer in CASES:
+        img, main, good, bad = make_image(bads, with_main)
         assert len(img) == m.NT_SECTORS * m.SECTOR
         o = m.NT_MFT_LCN * m.NT_CLUSTER + 26 * m.NT_REC
         assert img[o:o + 4] == b'FILE'
-        if bad_name:
-            assert bad_name.encode('utf-16-le') in img[o:o + m.NT_REC]
+        rec = bytearray(img[o:o + m.NT_REC])
+        for i in range(m.NT_REC // m.SECTOR):  # undo the fixup: the last 2 bytes of each sector
+            end = (i + 1) * m.SECTOR - 2
+            rec[end:end + 2] = rec[0x32 + 2 * i:0x34 + 2 * i]
+        for b in bads:
+            assert b.encode('utf-16-le') in rec
     print('selftest OK')
 
 

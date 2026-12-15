@@ -18,7 +18,7 @@
 
 - [ ] T004 [US1] Add `IDS_BADSTREAMNAME` 106 to `src/plugins/undelete/undelete.rh2` and its English text to `src/plugins/undelete/lang/lang.rc2`
 - [ ] T005 [US1] Add `BOOL SkipAllBadStreamNames` to `CPluginFSInterface` in `src/plugins/undelete/undelete.h`; reset it where `SkipAllLongPaths` is reset and at the start of `ViewFile` in `src/plugins/undelete/fs2.cpp`
-- [ ] T006 [US1] In `CPluginFSInterface::CopyFile` (`src/plugins/undelete/fs2.cpp`) decide every named stream while collecting `copyStreams`: refused -> `DialogError(BUTTONS_SKIPCANCEL, "<source>:<stream>", IDS_BADSTREAMNAME)` unless skip-all; Skip / Skip all leave it out (progress counted), Cancel returns FALSE before anything is written; no stream left -> nothing written, FALSE on view, TRUE on restore
+- [ ] T006 [US1] In `CPluginFSInterface::CopyFile` (`src/plugins/undelete/fs2.cpp`) decide every named stream while collecting `copyStreams`: refused -> `DialogError(BUTTONS_SKIPCANCEL, "<source>:<stream>", IDS_BADSTREAMNAME)` unless skip-all; Skip / Skip all leave it out (progress counted), Cancel returns FALSE before anything is written; no stream left -> nothing written, FALSE on view, TRUE on restore; the file times are still set on the last kept stream (FR-003)
 - [ ] T007 [US1] Leave refused names out of the EFS raw enumeration in `src/plugins/undelete/library/stream.h` (`EncryptedFileImportCallback`) and skip them in `TestUndeleteOnExistingFile` (`src/plugins/undelete/fs2.cpp`, _DEBUG)
 
 ## Phase 4: User Story 2 - `:$DATA` cannot disturb the file (P2)

@@ -11,15 +11,18 @@
     "Zone.Identifier"). Per image, one program instance (left panel: an empty folder, right panel:
     the case's output folder <case root>\x\out):
       OPEN     Change Directory "del:<image>\{All Deleted Files}": the listing opens.
-      VIEW     End (focus the file), F3: every box answered (Skip / Yes / OK); the viewer opens or a
-               box refused. PASS when the program lived through it.
-      VESCAPE  no file of the escape name in %TEMP% or its parent (where a stream "\..\..\x" of the
+      VIEW     End (focus the file), F3: the box of a stream with an unusable name answered with the case's
+               button (Skip / Skip all / Cancel), other boxes Skip / Yes / OK. PASS when the program
+               lived, the case's number of boxes appeared (each naming the stream) and the viewer opened
+               or not as the case expects (Cancel and a record of only a crafted stream: no viewer).
+      VESCAPE  no file of an escape name in %TEMP% or its parent (where a stream "\..\..\x" of the
                cache copy %TEMP%\SALnnnn.tmp\ntthird.txt lands); a file found is removed.
-      RESTORE  Select All, Copy (F5) into the output folder, every box answered (Skip / Yes / OK).
-               A crafted case must show at least one box that names the stream; the ok case none.
+      RESTORE  Select All, Copy (F5) into the output folder, boxes answered as on F3: the case's number
+               of boxes, each naming the stream (Skip all: one box for two crafted streams).
       ESCAPE   no file under the case root outside the output folder.
-      CONTENT  out\ntthird.txt holds the file's own data (the colon case replaced it before) and its
-               stream Zone.Identifier the well-named stream's data.
+      CONTENT  restored cases: out\ntthird.txt holds the file's own data (the colon case replaced it
+               before) and its stream Zone.Identifier the well-named stream's data; Cancel and a record
+               of only a crafted stream: nothing written in the target.
       END      the instance closes normally: exit 0, no stray window, no new crash report.
     Run with -Expect before on the build before the fix: the same rows (FAIL = the defect).
 
@@ -75,9 +78,10 @@ function Outcome($Id, $r) {
     if ($m -eq [IntPtr]::Zero -or -not [Drv098f]::Send($m, 0, 0, 0, 10000)) { return 'HANG' }
     return 'ok'
 }
-# answers every box with Skip (173) / Yes (6) / OK (1) until the program is idle; records the boxes;
+# answers the box of a stream with an unusable name with $StreamPick (Skip 173 / Skip all 174 / Cancel 2),
+# every other box with Skip (173) / Yes (6) / OK (1) until the program is idle; records the boxes;
 # a window that is not a dialog (the viewer) is recorded by its title and closed
-function Drive([int]$Id, [double]$Seconds) {
+function Drive([int]$Id, [double]$Seconds, [int]$StreamPick = 173) {
     $res = [pscustomobject]@{ Boxes = New-Object System.Collections.ArrayList; Viewer = ''; Fatal = $null; Died = $false; TimedOut = $false }
     $seen = @{}; $idleSince = $null
     $sw = [Diagnostics.Stopwatch]::StartNew()
@@ -109,7 +113,8 @@ function Drive([int]$Id, [double]$Seconds) {
             if (($ids.Count -eq 1 -and $ids[0] -eq 2) -or ($ids.Count -eq 0)) { continue }   # progress
             [void]$res.Boxes.Add((Tail $d 220))
             $pick = $null
-            foreach ($w in @(173, 6, 1)) { $pick = $btn | Where-Object { [Drv098f]::GetDlgCtrlID($_) -eq $w } | Select-Object -First 1; if ($pick) { break } }
+            $order = @(173, 6, 1); if ($d -match 'stream') { $order = @($StreamPick) }
+            foreach ($w in $order) { $pick = $btn | Where-Object { [Drv098f]::GetDlgCtrlID($_) -eq $w } | Select-Object -First 1; if ($pick) { break } }
             if ($pick) { Click $pick } else { Close-Win $h }
             $seen.Remove($key); Start-Sleep -Milliseconds 600
         }
@@ -149,9 +154,9 @@ function Run-Case($c) {
     $Case = $c.case
     $caseRoot = $Root + '\c_' + $Case
     $out = $caseRoot + '\x\out'; NewDir $out
-    $crafted = [bool]$c.stream
+    $escapes = @($c.escapes)
     $id = 0; $before = Reports; $fatal = $null
-    [void](View-Escapes $c.escape)   # a leftover of an earlier run
+    foreach ($e in $escapes) { [void](View-Escapes $e) }   # a leftover of an earlier run
     try {
         $id = Start-P $StartDir $out
         [void](Do-ChangeDir $id ('del:' + $ImgDir + '\' + $c.image + '\' + $AllDeleted))
@@ -164,38 +169,47 @@ function Run-Case($c) {
         Row $Case 'OPEN' (V ($o -eq 'ok' -and $listed)) ("{0}; listed {1}; windows: {2}" -f $o, $listed, (Tail (Msgs $r) 200))
         if (-not $listed) { return }
 
-        # F3 on the deleted file (the last item of the listing)
+        # F3 on the deleted file (the last item of the listing); the stream box answered with the case's button
         Key $id 0x23
         Post-Cmd (Get-Main $id) 742
-        $v = Drive $id 40
+        $v = Drive $id 40 ([int]$c.pick)
         $vo = Facts $v
         if ($v.Fatal) { $fatal = $v.Fatal }
         $vbox = @($v.Boxes | Where-Object { $_ -match 'stream' }).Count
-        Row $Case 'VIEW' (V ($vo -eq 'ok' -and ((-not $crafted) -or $vbox -ge 1) -and ($crafted -or $v.Boxes.Count -eq 0))) ("{0}; viewer '{1}'; boxes {2} (naming the stream {3}){4}" -f $vo, (Tail $v.Viewer 80), $v.Boxes.Count, $vbox, (BoxText $v))
+        $viewerOk = ([bool]$v.Viewer -eq [bool]$c.viewer)
+        Row $Case 'VIEW' (V ($vo -eq 'ok' -and $vbox -eq [int]$c.boxes -and $v.Boxes.Count -eq [int]$c.boxes -and $viewerOk)) ("{0}; answer {1}; viewer '{2}' (expected {3}); boxes {4} (naming the stream {5}, expected {6}){7}" -f $vo, $c.pick, (Tail $v.Viewer 80), $c.viewer, $v.Boxes.Count, $vbox, $c.boxes, (BoxText $v))
         if ($vo -ne 'ok') { return }
-        $esc = @(View-Escapes $c.escape)
-        if ($c.escape) { Row $Case 'VESCAPE' (V ($esc.Count -eq 0)) ("escape file outside the cache: {0}" -f $(if ($esc.Count) { ($esc -join ', ') + ' (removed)' } else { 'none' })) }
+        if ($escapes.Count) {
+            $esc = @(); foreach ($e in $escapes) { $esc += @(View-Escapes $e) }
+            Row $Case 'VESCAPE' (V ($esc.Count -eq 0)) ("escape files outside the cache: {0}" -f $(if ($esc.Count) { ($esc -join ', ') + ' (removed)' } else { 'none' }))
+        }
 
         # Copy (F5) everything into the output folder
         Post-Cmd (Get-Main $id) 842; Start-Sleep -Milliseconds 1500; Sync $id
         $dlg = Open-ByCmd $id 727 15
         if ($dlg -eq [IntPtr]::Zero) { Row $Case 'RESTORE' 'FAIL' 'Copy (727) opened no window'; return }
         Click-Ok $dlg
-        $rr = Drive $id 90
+        $rr = Drive $id 90 ([int]$c.pick)
         $ro = Facts $rr
         if ($rr.Fatal) { $fatal = $rr.Fatal }
         $rbox = @($rr.Boxes | Where-Object { $_ -match 'stream' }).Count
-        Row $Case 'RESTORE' (V ($ro -eq 'ok' -and ((-not $crafted) -or $rbox -ge 1) -and ($crafted -or $rr.Boxes.Count -eq 0))) ("{0}; boxes {1} (naming the stream {2}){3}" -f $ro, $rr.Boxes.Count, $rbox, (BoxText $rr))
+        Row $Case 'RESTORE' (V ($ro -eq 'ok' -and $rbox -eq [int]$c.boxes -and $rr.Boxes.Count -eq [int]$c.boxes)) ("{0}; answer {1}; boxes {2} (naming the stream {3}, expected {4}){5}" -f $ro, $c.pick, $rr.Boxes.Count, $rbox, $c.boxes, (BoxText $rr))
         if ($ro -ne 'ok') { return }
 
         $all = @(FilesUnder $caseRoot)
         $outside = @($all | Where-Object { -not $_.StartsWith($out + '\', [StringComparison]::OrdinalIgnoreCase) })
         Row $Case 'ESCAPE' (V ($outside.Count -eq 0)) ("files outside the target folder: {0}" -f $(if ($outside.Count) { $outside -join ', ' } else { 'none' }))
+        $inside = @($all | Where-Object { $_.StartsWith($out + '\', [StringComparison]::OrdinalIgnoreCase) } | ForEach-Object { Split-Path -Leaf $_ })
         $f = $out + '\ntthird.txt'
-        $mainNow = Read-Main $f
-        $goodNow = Read-Stream $f 'Zone.Identifier'
-        $mainOk = ($mainNow -ceq $c.main); $goodOk = ($goodNow -ceq $c.good)
-        Row $Case 'CONTENT' (V ($mainOk -and $goodOk)) ("own data {0}{1}; Zone.Identifier {2}; files in the target: {3}" -f $(if ($mainOk) { 'intact' } else { 'WRONG' }), $(if (-not $mainOk -and $mainNow -ceq $c.bad) { ' (replaced by the crafted stream)' } elseif ($null -eq $mainNow) { ' (missing)' } else { '' }), $(if ($goodOk) { 'restored' } elseif ($null -eq $goodNow) { 'missing' } else { 'WRONG' }), (@($all | Where-Object { $_.StartsWith($out + '\', [StringComparison]::OrdinalIgnoreCase) }) | ForEach-Object { Split-Path -Leaf $_ }) -join ', ')
+        if ($c.restored) {
+            $mainNow = Read-Main $f
+            $goodNow = Read-Stream $f 'Zone.Identifier'
+            $mainOk = ($mainNow -ceq $c.main); $goodOk = ($goodNow -ceq $c.good)
+            Row $Case 'CONTENT' (V ($mainOk -and $goodOk)) ("own data {0}{1}; Zone.Identifier {2}; files in the target: {3}" -f $(if ($mainOk) { 'intact' } else { 'WRONG' }), $(if (-not $mainOk -and $null -ne $mainNow -and $mainNow.StartsWith('TC491 crafted')) { ' (replaced by the crafted stream)' } elseif ($null -eq $mainNow) { ' (missing)' } else { '' }), $(if ($goodOk) { 'restored' } elseif ($null -eq $goodNow) { 'missing' } else { 'WRONG' }), ($inside -join ', '))
+        }
+        else {
+            Row $Case 'CONTENT' (V ($inside.Count -eq 0)) ("nothing of the file written (expected); files in the target: {0}" -f $(if ($inside.Count) { $inside -join ', ' } else { 'none' }))
+        }
     }
     catch { Row $Case 'ERROR' 'FAIL' ($_.Exception.Message + ' @ ' + $_.ScriptStackTrace) }
     finally {
@@ -204,7 +218,7 @@ function Run-Case($c) {
             Start-Sleep -Milliseconds 800
             End-Row $Case $id $fatal $before
         }
-        [void](View-Escapes $c.escape)
+        foreach ($e in $escapes) { [void](View-Escapes $e) }
     }
 }
 

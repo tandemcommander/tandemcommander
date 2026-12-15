@@ -1,7 +1,7 @@
 ﻿[EXPORTINFO]
 PROJECTNAME,"translator\projects\_template\undelete\undelete.atp"
 TEXTVERSION,"1.11 (x64)"
-VERSION,"1,1,1,185"
+VERSION,"1,1,1,199"
 
 [TRANSLATION]
 LANGID,1029
@@ -20,7 +20,7 @@ COMMENT,"Česká verze"
 443,285,1,"Obnovení souborů a adresářů"
 3000,6,7,430,193,1,"Výběr &disku k analýze"
 1103,14,21,414,139,1,""
-1104,14,166,51,10,1,"&Obraz disku"
+1104,14,166,58,10,1,"&Obraz disku"
 1105,14,178,361,14,1,""
 1402,379,178,50,14,1,"&Procházet..."
 1101,7,208,184,10,1,"&Skenovat prázdné clustery na FAT oddílech"
@@ -58,7 +58,7 @@ COMMENT,"Česká verze"
 3000,7,7,216,8,1,"Alternativní &dočasný adresář pro zobrazované soubory:"
 1401,7,17,222,14,1,""
 1402,235,17,16,14,0,"..."
-1403,7,39,236,10,1,"&Vždy použít předchozí cluster skenovaných informací na FAT"
+1403,7,39,246,10,1,"&Vždy použít předchozí cluster skenovaných informací na FAT"
 1404,7,50,246,10,1,"Nezobrazit upozornění při obnovení do &stejného logického disku"
 1405,7,61,246,10,1,"Nezobrazit upozornění při obnovení š&ifrovaného souboru na FAT nebo exFAT"
 1,91,80,50,14,0,"OK"
@@ -175,4 +175,5 @@ COMMENT,"Česká verze"
 103,1,"Následující soubor nelze kompletně obnovit: %s\n\nChcete obnovit aspoň část souboru?"
 104,1,"Příště zvolit stejnou odpověď"
 105,1,"Chyba při obnovování souboru %s"
+106,1,"Název tohoto proudu není ve Windows platný, proto nelze proud obnovit."
 

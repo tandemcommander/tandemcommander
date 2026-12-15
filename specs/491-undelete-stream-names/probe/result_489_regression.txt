@@ -1,0 +1,9 @@
+undel489_probe (feature 489), expect: fixed
+Program : D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe
+Date    : 2026-12-15 05:27; desktop 'tc_probe_6112'; registry key existed True
+Images  : wrote 42 images
+
+ntfs-base  OPEN   PASS        ok; listed True; windows: no window
+ntfs-base  RESTORE PASS        ok; files restored 3; damaged-name prompts 0; boxes 0
+ntfs-base  CONTENT PASS        expected 3 deleted file(s), restored 3; missing: none
+ntfs-base  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
