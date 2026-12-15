@@ -133,6 +133,10 @@ The Git Client's operation feedback is calm and smooth:
 - what 451, 457 and 461 decided keeps working (the delays' purpose, the lock, the veil's
   input blocking, screen-reader announcements, the failure view, the probes of those features).
 
+## Decisions
+
+- The fix is tested several times, independently, for smooth repainting of the Git Client's windows (the progress window, the veil, the strip, the banner): repeated measurements of the repaints and of the visibility timeline before and after the fix, each confirmed by an independent check (a separate agent or a separate probe run) - the maintainer wants proof that the windows repaint smoothly, not one passing run (2026-12-15)
+
 ## Approach
 
 Suggested by the analysis, to be measured first:
@@ -168,3 +172,4 @@ the user's point of view" as the goal).
 
 - 2026-12-15 — created (source manual)
 - 2026-12-15 — moved to Next position 1
+- 2026-12-15 — added to Decisions
