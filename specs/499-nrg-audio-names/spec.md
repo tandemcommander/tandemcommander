@@ -72,7 +72,9 @@ the copy questions name `01 Café` and `02 naïve_`.
 
 - **FR-001**: The listed name of an NRG audio track with a CD-Text title MUST be valid UTF-8: a title
   that is valid UTF-8 is kept byte for byte; any other title is converted from ISO 8859-1 (every byte
-  to the character of the same value).
+  to the character of the same value). "Valid" is strict UTF-8 as the other readers test it: an
+  overlong form, an encoded surrogate (U+D800-U+DFFF), a value above U+10FFFF or a cut sequence makes
+  the whole title "not UTF-8".
 - **FR-002**: The listed name MUST then be made safe by feature 087's one-name rule
   (`SalArcCleanItemName`, feature 327): characters a file name cannot hold and control characters
   become `_`, trailing dots and spaces become `_`, a reserved device name gets a `_` prefix.
@@ -122,6 +124,10 @@ the copy questions name `01 Café` and `02 naïve_`.
 - Q: Is the stored label converted (which would also change the image information text)? → A: No:
   only the listed name; the information window prints the label in its code-page text as before
   (autonomous run: conservative - the item names the listed name).
+- Q: Does a title with an overlong UTF-8 form, an encoded surrogate or a value above U+10FFFF count as
+  valid UTF-8? → A: No - strict UTF-8, as `EnsureU8Name` tests it (`MB_ERR_INVALID_CHARS`); such a
+  title is converted from ISO 8859-1 as a whole, so the listed name is always valid UTF-8 (autonomous
+  run: conservative).
 
 ### Maintainer decisions
 
