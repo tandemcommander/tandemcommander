@@ -1,0 +1,6 @@
+R3-REFSTORAGE  reftable + include refStorage = files, onbranch: full scan FAIL        ref format reftable; scan_ms=161.3 findings=2 items=9 full=0 run_check_us=594.3 equal=200/200 batch_check_us=984.5 equal=200/200
+R3-REFTABLE    reftable, onbranch: full scan (control) PASS        ref format reftable; scan_ms=123.5 findings=1 items=6 full=1 run_check_us=391.5 equal=200/200 batch_check_us=631.9 equal=200/200
+R3-SWITCH      files repository, git switch other after the scan: the stamp differs PASS        scan_ms=155.5 findings=1 items=7 full=0 run_check_us=464.6 equal=200/200 batch_check_us=697.4 equal=200/200 after=0/0
+R3-COMMIT      files repository, a commit after the scan: the stamp stays equal (no rescan) PASS        scan_ms=159.2 findings=2 items=7 full=0 run_check_us=526.6 equal=200/200 batch_check_us=700.6 equal=200/200 after=1/1
+R3-SYMCHAIN    HEAD -> main2 -> safe, main2 pointed at evil after the scan: the stamp differs FAIL        filter.y.clean before '', after 'C:/tc493_r3_marker.exe'; scan_ms=155.1 findings=1 items=7 full=0 run_check_us=469.2 equal=200/200 batch_check_us=704.3 equal=200/200 after=1/1
+FAIL rows: 2

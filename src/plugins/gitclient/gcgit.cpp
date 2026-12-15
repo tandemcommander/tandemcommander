@@ -631,11 +631,42 @@ static std::string GcStampEntry(const std::wstring& path, bool digest)
     return GcStampFile(path, digest);
 }
 
+// 493 (review 3, S1): a ref file as "onbranch:" sees it - missing, an object id ("o": a commit does
+// not change it) or a symbolic ref with its target ('target' receives it, else empty)
+static std::string GcStampRef(const std::wstring& path, std::string* target)
+{
+    if (target != nullptr)
+        target->clear();
+    HANDLE h = CreateFileW(GcStampPath(path).c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL,
+                           OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
+    if (h == INVALID_HANDLE_VALUE)
+    {
+        DWORD e = GetLastError();
+        return "-" + std::to_string(e == ERROR_FILE_NOT_FOUND || e == ERROR_PATH_NOT_FOUND ? 0 : (int)e);
+    }
+    char buf[1024];
+    DWORD got = 0;
+    BOOL ok = ReadFile(h, buf, sizeof(buf), &got, NULL);
+    CloseHandle(h);
+    if (!ok)
+        return "?";
+    std::string c(buf, got);
+    if (c.compare(0, 4, "ref:") != 0)
+        return got >= sizeof(buf) ? "?" : "o";
+    size_t b = c.find_first_not_of(" \t", 4);
+    size_t e = c.find_last_not_of(" \t\r\n");
+    std::string t = b == std::string::npos || e == std::string::npos || e < b ? std::string() : c.substr(b, e - b + 1);
+    if (target != nullptr)
+        *target = t;
+    return "r:" + t;
+}
+
 static std::string GcStampItem(char kind, const std::wstring& path, bool digest)
 {
     std::string v = kind == 'F'   ? GcStampFile(path, digest)
                     : kind == 'E' ? GcStampEntry(path, digest)
                     : kind == 'N' ? GcStampNames(path)
+                    : kind == 'R' ? GcStampRef(path, nullptr)
                                   : GcStampDir(path);
     return std::string(1, kind) + GcU8(path) + "=" + v + "\n";
 }
@@ -652,6 +683,16 @@ void CGcTrustWatch::Entry(const std::wstring& path)
     Items.push_back({'E', path});
     Quick += GcStampItem('E', path, false);
     Stamp += GcStampItem('E', path, true);
+}
+
+std::string CGcTrustWatch::Ref(const std::wstring& path)
+{
+    Items.push_back({'R', path});
+    std::string target;
+    std::string it = "R" + GcU8(path) + "=" + GcStampRef(path, &target) + "\n";
+    Quick += it;
+    Stamp += it;
+    return target;
 }
 
 void CGcTrustWatch::Dir(const std::wstring& path)
@@ -782,10 +823,11 @@ static std::wstring GcFullPath(const std::wstring& p)
 }
 
 // 493 (review 1, S3): the files the repository's own configuration includes - also those not in force
-// or missing now - and the files holding the includes are stamped, and HEAD for an "onbranch:"
-// condition; so a tab with an include needs no full scan before every batch. FALSE = an include the
-// stamp cannot follow (a "hasconfig:" or unknown condition, a "~" or "%(prefix)" path, a listing that
-// failed): such a tab scans in full at every batch start (455 D-F1)
+// or missing now - and the files holding the includes are stamped, and HEAD's chain of symbolic refs
+// for an "onbranch:" condition; so a tab with an include needs no full scan before every batch. FALSE =
+// an include the stamp cannot follow (a "hasconfig:" or unknown condition, a "~" or "%(prefix)" path,
+// "onbranch:" in a reftable repository or through a chain it cannot follow, a listing that failed):
+// such a tab scans in full at every batch start (455 D-F1)
 // 493 (review 2): the include entries of a configuration listing ("<lower-case key>\n<value>",
 // sorted, each once) - what GcStampIncludes listed is compared with what the scan read after the stamp
 static std::vector<std::string> GcIncludeEntries(const std::vector<std::pair<std::string, std::string>>& cfg)
@@ -814,16 +856,41 @@ static bool GcConfigTrue(const std::vector<std::pair<std::string, std::string>>&
     return v;
 }
 
+// 493 (review 3, S1): the branch "onbranch:" compares is where HEAD leads through every symbolic ref:
+// each ref file of that chain is stamped ('R': a symbolic ref's target, not the commit an object id
+// names - a commit does not rescan). FALSE = a chain the stamp cannot follow (too long, an odd name)
+static bool GcStampHeadChain(const CGcRepoPaths& p, CGcTrustWatch* watch)
+{
+    std::wstring path = p.GitDir + L"\\HEAD";
+    for (int i = 0; i < 8; i++)
+    {
+        std::string t = watch->Ref(path);
+        if (t.empty())
+            return true; // (an object id, or missing: the chain ends here)
+        if (t.compare(0, 5, "refs/") != 0 || t.find("..") != std::string::npos || t.find_first_of("\\:") != std::string::npos ||
+            t.find("//") != std::string::npos || t.back() == '/')
+            return false;
+        bool perWorktree = t.compare(0, 14, "refs/worktree/") == 0 || t.compare(0, 12, "refs/bisect/") == 0 ||
+                           t.compare(0, 15, "refs/rewritten/") == 0;
+        path = (perWorktree ? p.GitDir : p.CommonDir) + L"\\" + GcW(SalGitToWindowsPath(t));
+    }
+    return false;
+}
+
 static bool GcStampIncludes(const CGcRepoCtx& ctx, const CGcRepoPaths& p, const std::vector<std::pair<std::string, std::string>>& cfg,
                             CGcTrustWatch* watch, std::vector<std::string>* listed)
 {
     bool ok = true;
     // review 2 (S-B): a reftable repository's HEAD file never changes on a switch - "onbranch:" there
-    // is followed by the full scan
-    bool filesRefs = true;
+    // is followed by the full scan. Review 3 (M1): Git takes extensions.refStorage from the repository's
+    // own file only, the listing has the includes too - any value but "files" anywhere, or a reftable
+    // folder, counts as reftable (an include cannot switch the guard off)
+    bool filesRefs = GetFileAttributesW(GcStampPath(p.CommonDir + L"\\reftable").c_str()) == INVALID_FILE_ATTRIBUTES &&
+                     GetFileAttributesW(GcStampPath(p.GitDir + L"\\reftable").c_str()) == INVALID_FILE_ATTRIBUTES;
     for (const auto& kv : cfg)
-        if (SalGitLower(kv.first) == "extensions.refstorage")
-            filesRefs = SalGitLower(kv.second) == "files";
+        if (SalGitLower(kv.first) == "extensions.refstorage" && SalGitLower(kv.second) != "files")
+            filesRefs = false;
+    bool headStamped = false;
     // review 2 (N-B): the worktree level exists only with extensions.worktreeConfig (else Git refuses it)
     std::vector<const wchar_t*> levels = {L"--local"};
     if (GcConfigTrue(cfg, "extensions.worktreeconfig"))
@@ -861,7 +928,11 @@ static bool GcStampIncludes(const CGcRepoCtx& ctx, const CGcRepoPaths& p, const 
                 if (cond.compare(0, 7, "gitdir:") == 0 || cond.compare(0, 9, "gitdir/i:") == 0)
                     ; // (the repository's place: fixed for the tab)
                 else if (cond.compare(0, 9, "onbranch:") == 0 && filesRefs)
-                    watch->File(p.GitDir + L"\\HEAD");
+                {
+                    if (!headStamped && !GcStampHeadChain(p, watch))
+                        ok = false;
+                    headStamped = true;
+                }
                 else
                     ok = false;
             }
@@ -1579,14 +1650,23 @@ extern "C" __declspec(dllexport) int GcTest458Trust(const wchar_t* op, const wch
 
 // 493: the test export GcTest493Stamp - the cost of the trust stamp ('arg' = "<dir>|<git.exe>"): one
 // full scan of the repository 'dir' with its watch list (ms), then the average of 200 stamp checks
-// (microseconds) and whether the stamp stayed equal
+// (microseconds) and whether the stamp stayed equal. Review 3: "<dir>|<git.exe>|<command line>" runs
+// the command after those checks and reports whether the stamps still equal ("after=<quick>/<batch>",
+// 1 = equal: the change would go unseen)
 extern "C" __declspec(dllexport) int GcTest493Stamp(const wchar_t* arg, char* report, int reportSize)
 {
     std::wstring a = arg != nullptr ? arg : L"";
     size_t bar = a.find(L'|');
+    std::wstring cmd;
+    size_t bar2 = bar == std::wstring::npos ? std::wstring::npos : a.find(L'|', bar + 1);
+    if (bar2 != std::wstring::npos)
+    {
+        cmd = a.substr(bar2 + 1);
+        a.resize(bar2);
+    }
     std::string rep;
     if (bar == std::wstring::npos)
-        rep = "usage: <dir>|<git.exe>";
+        rep = "usage: <dir>|<git.exe>[|<command line>]";
     else
     {
         GcSetGitExe(a.substr(bar + 1));
@@ -1626,6 +1706,24 @@ extern "C" __declspec(dllexport) int GcTest493Stamp(const wchar_t* arg, char* re
                   (t1.QuadPart - t0.QuadPart) * 1000.0 / f.QuadPart, (int)found.size(), (int)w.Items.size(), w.Full ? 1 : 0,
                   (t2.QuadPart - t1.QuadPart) * 1e6 / f.QuadPart / 200, sameQ, (t3.QuadPart - t2.QuadPart) * 1e6 / f.QuadPart / 200, same);
         rep = std::string(v) + " per-item-us:" + per;
+        if (!cmd.empty())
+        {
+            STARTUPINFOW si = {sizeof(si)};
+            PROCESS_INFORMATION pi;
+            std::wstring cl = cmd;
+            int afterQ = -1, after = -1;
+            if (CreateProcessW(NULL, &cl[0], NULL, NULL, FALSE, CREATE_NO_WINDOW, NULL, NULL, &si, &pi))
+            {
+                WaitForSingleObject(pi.hProcess, 60000);
+                CloseHandle(pi.hThread);
+                CloseHandle(pi.hProcess);
+                afterQ = GcStampNow(w.Items, false) == w.Quick ? 1 : 0;
+                after = GcStampNow(w.Items, true) == w.Stamp ? 1 : 0;
+            }
+            char z[64];
+            sprintf_s(z, " after=%d/%d", afterQ, after);
+            rep += z;
+        }
     }
     if (report != nullptr && reportSize > 0)
     {

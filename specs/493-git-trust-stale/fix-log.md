@@ -108,16 +108,15 @@ every refresh of an open tab (auto refresh on a file change, F5).
   plug-in 0 FAIL (`result_regression_main_455c_g3fix.txt`); the old row is the negative control
   (failed with main's plug-in in 1 of 2 runs, with 493's in 3 of 3).
 
-## Final checks (after the last source change - review 2's fixes)
+## Final checks (after the last source change - review 3's fixes)
 
-- `build.cmd`: BUILD SUCCEEDED; saltests **659,458 checks, 0 failed**.
-- probe493 `result_after_review2.txt`: 16 rows, **0 FAIL** (LFS-OWN with git-lfs 3.7.1's real hooks
-  passes the text check).
-- cost `result_cost.txt`: 5 submodules - run check 2.5 ms, batch check 3.4 ms; 3000 files - 0.25 /
-  0.43 ms; include repository - 0.55 / 0.94 ms (its full scan 237 ms); `full=0`, 200/200 equal for
-  all three.
-- review 2 reproductions (`%TEMP%\rv493me`, the reviewer's `cost493.exe` and git wrapper): S-A scan 1
-  `findings=2` (was 1); S-B reftable `full=1`; N-B main and linked worktree `full=0`.
+- `build.cmd`: BUILD SUCCEEDED (plug-in `AB993EBDF8C698D3`); saltests **659,461 checks, 0 failed**.
+- probe493 `result_after_review3.txt` on that plug-in: 16 rows, **0 FAIL**.
+- `probe/review3_stamp.ps1` (`result_review3_stamp.txt`): 5 rows, 0 FAIL; negative control
+  (`result_review3_stamp_negative.txt`: HEAD only stamped, the last refStorage value taken) 2 FAIL -
+  R3-REFSTORAGE (`full=0`) and R3-SYMCHAIN (`after=1/1`), the other three PASS.
+- cost `result_cost.txt`: 5 submodules - run check 2.4 ms, batch check 3.3 ms; 3000 files - 0.25 /
+  0.33 ms; include repository - 0.67 / 0.98 ms (its full scan 235 ms); `full=0`, 200/200 equal.
 - After review 1 (unchanged paths since): `probe455_a` 18 PASS / 0 FAIL, `probe455_b` 20 PASS / 0
   FAIL, `probe483` 7 PASS / 0 FAIL, `probe458 -Rows` (the 11 rows of the sign-in dialog and question)
   11 / 0 (`result_review1_*.txt`).
@@ -197,7 +196,7 @@ The reviewer re-ran probe493 (16 rows, 0 FAIL, registry identical) and saltests,
   value is `lfs-hook` - the hook's text is read (`GcReadHookText`: only when the file has exactly the
   scan's size and time, opened without write sharing, at most 4 KiB) and must be git-lfs's own three
   lines (`SalGitIsLfsHookText`: the shebang, the "git-lfs not found" guard whose message cannot run
-  anything, `git lfs <name> "$@"`; checked against git-lfs 3.7.1's files and the 2.x form). saltests
+  anything, `git lfs <name> "$@"`; checked against git-lfs 3.7.1's files; the echo form of 2.x / 3.0 added in round 3). saltests
   +18 checks (texts with a fourth line, another command, `$(...)`, a backtick, a closed quote, a
   backslash, a 5000-byte file, no text, a hook git-lfs does not write).
 - **N-B (NOTE)**: `config --worktree` exits 128 without `extensions.worktreeConfig`, so every include
@@ -205,6 +204,33 @@ The reviewer re-ran probe493 (16 rows, 0 FAIL, registry identical) and saltests,
   the extension (`full=0` measured for the main and the linked worktree).
 - **N-C (NOTE)**: the SHA-256 algorithm handle was opened once and never closed. Fixed: the
   `BCRYPT_SHA256_ALG_HANDLE` pseudo-handle (nothing to open or close).
+
+### Round 3 (independent agent, refute-first) - one MUST
+
+The reviewer re-ran saltests (659,458 / 0) and probe493 on the then current plug-in (16 rows, 0 FAIL -
+the committed `result_after_review2.txt` had been recorded on the build before the last header
+format; N2), confirmed S-A (the wrapper reproduction gives `findings=2` in the first scan),
+`SalGitIsLfsHookText` (no passing text runs anything but `git lfs <name>`), `GcReadHookText` and the
+LFS-OWN row (the real git-lfs 3.7.1 hooks pass the rule, mutated ones do not).
+
+- **M1 (MUST)**: the reftable guard took `extensions.refStorage` from the listing with includes, last
+  value winning - Git takes it from the repository's own file only. An include saying `refStorage =
+  files` made a reftable repository stamp its `.git\HEAD` stub, so `git switch` to the `onbranch:`
+  branch changed nothing stamped; on main a tab opened safely was scanned in full at every batch
+  start - a regression of Open Safely. Fixed: any value but `files` anywhere, or a `reftable` folder in
+  the common or the Git folder, counts as reftable (`full=1`). Row R3-REFSTORAGE.
+- **S1 (SHOULD)**: `onbranch:` resolves HEAD through every symbolic ref; only HEAD was stamped, so
+  pointing `refs/heads/main2` (HEAD's target) at another branch went unseen. Fixed: the chain is
+  stamped (`GcStampHeadChain`, at most 8 links, a name outside `refs/` or with `..` -> full scan) with
+  a new kind 'R' - a symbolic ref's target, an object id as just "o", so a commit does not rescan
+  (R3-COMMIT `after=1/1`). Row R3-SYMCHAIN.
+- **N1 (NOTE)**: the "git-lfs 2.x" test was not what 2.x writes (`echo >&2 "..."`, also 3.0). Fixed:
+  the echo form is accepted under the same message rules; tests +3; the claim corrected.
+- **N2 (NOTE)**: evidence on an older binary - the round-3 results above are on the committed one.
+- **N3 (NOTE)**: the trusted-tab side of M1 / S1 is no regression (main never rechecked trusted tabs).
+
+The Debug export `GcTest493Stamp` takes an optional command run after the scan and reports whether
+the stamp still equals (`after=<quick>/<batch>`); `cost493.cpp` passes it.
 
 ## Accepted analyze findings
 
