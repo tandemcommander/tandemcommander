@@ -24879,6 +24879,28 @@ static void TestNrgEtn365()
     CHECK(SalNrgEtn2ChunkPlausible(99 * 32 + 31));
     CHECK(!SalNrgEtn2ChunkPlausible(100 * 32));
     CHECK(!SalNrgEtn2ChunkPlausible(0xFFFFFFFFull));
+    // feature 501: the ETNF chunk too (the reader allocated and zeroed any size the image claimed)
+    CHECK(SalNrgEtnChunkPlausible(0, false));
+    CHECK(SalNrgEtnChunkPlausible(19, false));
+    CHECK(SalNrgEtnChunkPlausible(2 * 20, false));
+    CHECK(SalNrgEtnChunkPlausible(99 * 20, false));
+    CHECK(SalNrgEtnChunkPlausible(99 * 20 + 19, false));
+    CHECK(!SalNrgEtnChunkPlausible(100 * 20, false));
+    CHECK(!SalNrgEtnChunkPlausible(96ull * 1024 * 1024, false)); // probe E-INSIDE
+    CHECK(!SalNrgEtnChunkPlausible(0x40000000ull, false));       // probe E-PAST
+    CHECK(!SalNrgEtnChunkPlausible(0xFFFFFFF0ull, false));       // probe E-HUGE
+    CHECK(SalNrgEtnChunkPlausible(99 * 32, true) == SalNrgEtn2ChunkPlausible(99 * 32));
+    CHECK(SalNrgEtnChunkPlausible(100 * 32, true) == SalNrgEtn2ChunkPlausible(100 * 32));
+    // the image's whole track table: 99 tracks of one chunk, 99 sessions of one track, a chunk up to the
+    // bound are taken; a chunk past it (E-MANY / E-ETN2MANY: the 52nd chunk of 99) is not
+    CHECK(SalNrgEtnTotalPlausible(0, 99));
+    CHECK(SalNrgEtnTotalPlausible(98, 1));
+    CHECK(SalNrgEtnTotalPlausible(4950, 99));
+    CHECK(SalNrgEtnTotalPlausible(51 * 99, 0));
+    CHECK(!SalNrgEtnTotalPlausible(51 * 99, 99));
+    CHECK(!SalNrgEtnTotalPlausible(5049, 1));
+    CHECK(!SalNrgEtnTotalPlausible(0, 0xFFFFFFFFFFFFFFFFull)); // no wrap
+    CHECK(!SalNrgEtnTotalPlausible(0xFFFFFFFFFFFFFFFFull, 1));
 }
 
 // feature 369: a SINF chunk gives its session's track count only when it is exactly 4 bytes and lies within

@@ -427,12 +427,31 @@ inline unsigned long long SalNrgEtnEntryCount(unsigned long long size, bool v2)
     return size / (v2 ? SAL_NRG_ETN2_ENTRY : SAL_NRG_ETNF_ENTRY);
 }
 
+// feature 501: true when an ETNF ('v2' false) or ETN2 ('v2' true) chunk of 'size' bytes holds no more
+// tracks than a disc can (99) - a larger chunk is skipped as damaged rather than make one track per entry of
+// it (the ETNF reader allocated and zeroed the size the image claimed, 4 GiB for 0xFFFFFFF0, and built a
+// track per 20 bytes of a chunk within the image)
+inline bool SalNrgEtnChunkPlausible(unsigned long long size, bool v2)
+{
+    return SalNrgEtnEntryCount(size, v2) <= SAL_NRG_ETN_MAX_ENTRIES;
+}
+
 // true when an ETN2 chunk of 'size' bytes holds no more tracks than a disc can (99) - the reader made one
 // track a chunk before feature 365; a larger chunk is skipped as damaged rather than make one track per
 // 32 bytes of it (as features 331 / 350 skip CDTX / CUEX chunks)
 inline bool SalNrgEtn2ChunkPlausible(unsigned long long size)
 {
-    return SalNrgEtnEntryCount(size, true) <= SAL_NRG_ETN_MAX_ENTRIES;
+    return SalNrgEtnChunkPlausible(size, true);
+}
+
+// feature 501: true when an ETNF / ETN2 chunk of 'entries' entries may add its tracks to the 'tracks' the
+// image already has - every chunk within SalNrgEtnChunkPlausible, but 96 MiB of back-to-back chunks of 99
+// entries still built a track per 20 (32) bytes and the window did not answer for minutes. The image's whole
+// track table stays within the bound the CUEX reader keeps since feature 350 (one table an image, whatever
+// chunks fill it; a real disc has at most 99 tracks)
+inline bool SalNrgEtnTotalPlausible(unsigned long long tracks, unsigned long long entries)
+{
+    return SalNrgCuexTotalPlausible(tracks, entries);
 }
 
 #define SAL_NRG_SINF_SIZE 4 // bytes of a SINF chunk: the session's track count, big-endian

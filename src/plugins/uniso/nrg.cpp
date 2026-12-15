@@ -222,37 +222,55 @@ readETNF(CFile& file, NRGHeader* header, CISOImage* iso)
 {
     CALL_STACK_MESSAGE3("readETNF(, %p, %p)", header, iso);
 
-    DWORD read;
-    BYTE* data = new BYTE[header->Size];
-    ZeroMemory(data, header->Size);
-
-    if (!file.Read(data, header->Size, &read, NULL, NULL))
+    // feature 501: the chunk's size comes from the image - the reader allocated and zeroed that many bytes
+    // before reading (1 GiB claimed in a 47 KB image: 1.1 GB; 0xFFFFFFF0: 4.2 GB) and built a track per
+    // 20 bytes of a chunk within the image (96 MiB: the window did not answer for minutes). Now, as readETN2:
+    // a chunk outside the image, of more entries than a disc has tracks, or past the image's track bound is
+    // skipped like an unknown chunk; the entries are read one by one, no track from a short read; the next
+    // chunk header follows the chunk
+    DWORD fileSizeHi;
+    DWORD fileSizeLo = file.GetFileSize(&fileSizeHi);
+    __int64 pos = file.Seek(0, FILE_CURRENT);
+    if (fileSizeLo == INVALID_FILE_SIZE || pos < 0 || // (as ReadSessionNRG)
+        !SalNrgChunkFits((unsigned long long)pos, header->Size, ((unsigned long long)fileSizeHi << 32) | fileSizeLo))
     {
-        delete[] data;
+        file.Seek(header->Size, FILE_CURRENT);
+        return FALSE;
+    }
+    unsigned long long entries = SalNrgEtnEntryCount(header->Size, false);
+    if (!SalNrgEtnChunkPlausible(header->Size, false) ||
+        !SalNrgEtnTotalPlausible((unsigned long long)iso->GetTrackCount(), entries))
+    {
+        file.Seek(pos + header->Size, FILE_BEGIN);
         return FALSE;
     }
 
-    int offset = 0;
-    unsigned int i;
-    for (i = 0; i < header->Size / 0x14; i++)
+    DWORD read;
+    unsigned long long i;
+    for (i = 0; i < entries; i++)
     {
+        BYTE data[SAL_NRG_ETNF_ENTRY];
+        if (!file.Read(&data, sizeof(data), &read, NULL, NULL) || read != sizeof(data))
+            return FALSE;
+
         CISOImage::Track* track = new CISOImage::Track;
 
         // sector size; feature 365: by Nero's mode byte - bit 0 made raw Mode 1 (0x05, 2352 bytes) 2336
         // and raw Mode 2 (0x06) 2048, so such a track's file system was not found (salnrgcdtext.h)
-        track->SectorSize = (WORD)SalNrgEtnSectorSize(data[offset + 0x0B], false);
+        track->SectorSize = (WORD)SalNrgEtnSectorSize(data[0x0B], false);
 
-        track->Start = (LONGLONG)getDWord(data + offset + 0x00);
-        track->End = track->Start + (LONGLONG)getDWord(data + offset + 0x04);
-        SetTrackTypeMode(track, data[offset + 0x0B]);
+        track->Start = (LONGLONG)getDWord(data + 0x00);
+        track->End = track->Start + (LONGLONG)getDWord(data + 0x04);
+        SetTrackTypeMode(track, data[0x0B]);
         track->SectorHeaderSize = CISOImage::GetHeaderSizeFromMode(track->Mode, track->SectorSize);
-        track->ExtentOffset = getDWord(data + offset + 0x0C);
+        track->ExtentOffset = getDWord(data + 0x0C);
         iso->AddTrack(track);
-
-        offset += 0x14;
     }
 
-    delete[] data;
+    // the bytes after the last whole entry are not entries
+    if (file.Seek(pos + header->Size, FILE_BEGIN) == -1)
+        return FALSE;
+
     return TRUE;
 }
 
@@ -276,14 +294,17 @@ readETN2(CFile& file, NRGHeader* header, CISOImage* iso, LONGLONG* firstSector)
         file.Seek(header->Size, FILE_CURRENT);
         return FALSE;
     }
-    if (!SalNrgEtn2ChunkPlausible(header->Size))
+    // feature 501: and only while the image's tracks stay within its bound (96 MiB of back-to-back chunks of
+    // 99 entries built a track per 32 bytes - the window did not answer for minutes)
+    unsigned long long entries = SalNrgEtnEntryCount(header->Size, true);
+    if (!SalNrgEtn2ChunkPlausible(header->Size) ||
+        !SalNrgEtnTotalPlausible((unsigned long long)iso->GetTrackCount(), entries))
     {
         file.Seek(pos + header->Size, FILE_BEGIN);
         return FALSE;
     }
 
     DWORD read;
-    unsigned long long entries = SalNrgEtnEntryCount(header->Size, true);
     unsigned long long i;
     for (i = 0; i < entries; i++)
     {
