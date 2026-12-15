@@ -119,7 +119,8 @@ Data_/dir_7/in.txt` extracted, the image kept.
   listed under its own name and folder with the size, modification date and read-only state of its
   `iNode<n>` file record, where `n` is the link's iNode number (permissions *special* field).
 - **FR-002**: Extracting a file hard link MUST write the data of its `iNode<n>` file (including feature
-  339's refusal when that file's content is not in its data fork, and feature 338's tally).
+  339's refusal when that file's content is not in its data fork, and feature 338's tally) - on every way
+  a listed file leaves the image (Unpack, Copy, View).
 - **FR-003**: The contents of the metadata folder "<4 x U+0000>HFS+ Private Data" (as recognised by
   feature 332) MUST NOT be listed, at the root or anywhere, nor its subfolders' contents.
 - **FR-004**: A file hard link whose `iNode<n>` file record is not found among the metadata folder's
@@ -169,6 +170,10 @@ Data_/dir_7/in.txt` extracted, the image kept.
   item)
 - Q: Whose attributes does a link show - the link record's or the iNode's? → A: The iNode's (size,
   date, read-only), as macOS shows a hard link. (autonomous run: conservative)
+- Q: Does a link extract with its data on every way out of the image (Unpack, Copy from the panel, View,
+  a single selected file), or only on a whole Unpack? → A: Every way - they all extract a listed entry
+  from the record the listing named for it; the probe drives the whole Unpack. (autonomous run:
+  recommended)
 
 ### Maintainer decisions
 
