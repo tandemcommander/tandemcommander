@@ -46,16 +46,21 @@ take it: the panel's `Filter` value at start (mainwnd2.cpp) and the directory li
 - `src/mainwnd2.cpp` panel load: `char filter[MAX_GROUPMASK]`, `GetValue(..., MAX_GROUPMASK)`; the
   `ConfigVersion < 22` conversion (`"|"` + an old history entry) is used only when it fits the
   buffer (the old `strcat` was unbounded).
-- `src/fileswn1.cpp` `DirectoryLineSetText`: buffer `pathLen + strlen(filter) + 4`, the filter copied
-  whole (finding on the way, below).
+- `src/fileswn1.cpp` `DirectoryLineSetText`: the line's text is built by the new header-only
+  `src/common/saldirlinefilter.h` (`SalDirLineWithFilterAlloc`: location + `\` or `:` + the whole
+  filter, sized for both) with saltests checks `src/saltests/dirlinefilter498_tests.inc` (finding on
+  the way, below; the first version did the same inline - moved to the header after review 1).
 
 ## Findings fixed on the way (severity 5 or less, stop-rules rule 11)
 
 - Severity 3 - the directory line copied the filter into `MAX_PATH` bytes (`lstrcpyn`): a filter over
   259 bytes was shown cut, possibly inside a UTF-8 character (the standing rule "cut at a whole
-  character"). Now shown whole. Covered by the probe rows that show a long filter (no pixel check;
-  the code path runs in every row with a long filter on - an overrun would trip the Debug heap
-  checks, none seen).
+  character"). Now shown whole. Test: `TestDirLineFilter498` (8 checks: separators, a 1000-byte
+  filter after a 3999-byte location, a 1000-byte UTF-8 filter, empty / NULL arguments). Negative
+  control: the header's copy changed to cut at 259 bytes -> `saltests: 659642 checks, 3 failed`
+  (the three whole-filter checks); restored -> 0 failed. The line's text cannot be read from
+  outside (a custom window; the clipboard is not available on the hidden desktop), so the probe
+  does not read it.
 - Severity 2 - the `ConfigVersion < 22` conversion in mainwnd2.cpp `strcat`ed an old history entry of
   any length into the filter buffer. Now bounded. Not driven (needs a configuration of version < 22).
 
@@ -75,7 +80,10 @@ take it: the panel's `Filter` value at start (mainwnd2.cpp) and the directory li
 | type-at-end | PASS - 301 units |
 | restart | PASS - nothing at start, panel lists `b.last`, F whole with "Use filter" |
 
-Full run `probe/result_after.txt`: 18 PASS / 0 FAIL (9 RUN + 9 END), registry restored identical.
+| restart-utf8 (added after review 1) | PASS - a 1000-byte UTF-8 tab filter survives a restart |
+
+Full run `probe/result_after.txt` (after review 1): 20 PASS / 0 FAIL (10 RUN + 10 END), registry
+restored identical.
 
 Probe fix during the run: the restart row counted the untitled `#32770` splash window shown at every
 start (also before the fix) as a message; it now counts only windows with buttons
@@ -85,17 +93,40 @@ is still caught.
 ## Regression
 
 - Feature 392's probe: 8 PASS / 0 FAIL (`probe/regress_392.txt`).
-- Feature 270's filter rows (`probe/regress_270_flt.txt`): `flt` and `flt-unused` (88 CJK units /
-  260 bytes, expected a refusal at 260 bytes) now FAIL by design - the text is accepted and stored
-  whole (the limit moved to the panel's 1000 bytes, spec FR-007 / SC-002); `flt-ctl` PASS. 270's
-  "byte, not unit" measurement is proven again at the new limit by `utf8-1000` / `utf8-1003`.
+- Feature 270's filter rows: first run with 270's probe unchanged - `flt` and `flt-unused` (88 CJK
+  units / 260 bytes, expected a refusal at 260 bytes) FAIL by design (the text is accepted and
+  stored whole: the limit moved to the panel's 1000 bytes, spec FR-007 / SC-002), `flt-ctl` PASS.
+  After review 1 (SHOULD 2) 270's probe moves those rows to the new limit (MF = 333 CJK letters:
+  `flt` / `flt-unused` type MF*Q = 1001 bytes in 335 units, refused; `flt-ctl` MF* = 1000 bytes,
+  accepted): 6 PASS / 0 FAIL (`probe/regress_270_flt.txt`).
 
 ## Checks
 
 - `python tools/check_encoding.py --strict` -> `TOTAL: 0 finding(s)`
-- `build\tandemcommander\Debug_x64\saltests\saltests.exe` -> `saltests: 659634 checks, 0 failed`
+- `build\tandemcommander\Debug_x64\saltests\saltests.exe` -> `saltests: 659634 checks, 0 failed`;
+  after review 1 (with `TestDirLineFilter498`) `saltests: 659642 checks, 0 failed`
 - No UI string, dialog or resource change -> no `.slt` refresh (stop-rules §2.13 not triggered).
 
 ## Review
 
-(filled in after the independent review)
+### Review 1 (refute-first, general-purpose agent)
+
+No MUST. Re-ran the probe on the branch build: 18 / 0; the before run is a valid negative control.
+Enumerated callers (ChangeFilter, GetFilterFromPanel, tree probe rules, tab save, SaveConfig,
+directory line -> QFSetDirLineText -> CStatusWindow::SetText, history functions, plug-ins): all take
+the longer filter.
+
+- SHOULD 1 - the directory-line fix had no test that a revert would fail. Fixed: the composition
+  moved to `src/common/saldirlinefilter.h` with `TestDirLineFilter498`; negative control fails 3 of
+  8 checks (above).
+- SHOULD 2 - 270's probe rows `flt` / `flt-unused` fail by design but the probe was not updated.
+  Fixed: the rows moved to the new limit (above); the 498 FEATURE-HISTORY entry names the change of
+  270's limit.
+- NOTE 1 - restart not driven for a 1000-byte / UTF-8 filter. Fixed: row `restart-utf8` (PASS).
+- NOTE 2 - the `ConfigVersion < 22` conversion is not driven (as recorded). Accepted: needs a
+  configuration of version < 22; the size check was read correct by the reviewer.
+- NOTE 3 - a downgrade to 0.6.0 with a panel filter over 259 bytes shows "More data is available" at
+  start. Accepted: tab filters could already cause it before 498; an older build is not changed.
+- NOTE 4 - over 333 CJK characters are refused at OK although typing allows 1000 characters, with
+  the message that calls the filter a path (270's wording). Accepted: as the spec says (bytes are the
+  limit; no new UI string, FR-008).

@@ -20,6 +20,7 @@
 #include "geticon.h"
 #include "shiconov.h"
 #include "saluncserver.h" // feature 284
+#include "saldirlinefilter.h" // feature 498
 
 //
 // ****************************************************************************
@@ -1976,44 +1977,21 @@ void CFilesWindow::DirectoryLineSetText()
 
     if (FilterEnabled)
     {
-        // feature 011: a disk/archive path may be long (feature 004) - size for both, never overflow
-        int pathLen = (int)strlen(path);
-        // feature 097: sized for the location (an archive name + the path inside it can pass
-        // SAL_MAX_PATH_UTF8) + the filter text (was a stack buffer of SAL_MAX_PATH_UTF8 + MAX_PATH + 4);
-        // feature 498: + the whole filter (up to MAX_GROUPMASK - 1 bytes; was cut at MAX_PATH - 1,
-        // possibly inside a UTF-8 character)
-        const char* masks = Filter.GetMasksString();
-        int masksLen = (int)strlen(masks);
+        // feature 011 / 097: the location may be long (an archive name + the path inside it can pass
+        // SAL_MAX_PATH_UTF8); feature 498: the filter is shown whole (up to MAX_GROUPMASK - 1 bytes;
+        // it was cut at MAX_PATH - 1, possibly inside a UTF-8 character) - saldirlinefilter.h
+        int pathLen = 0;
         struct CBufFree
         {
             char* P;
             ~CBufFree() { free(P); }
-        } bufFree = {(char*)malloc(pathLen + masksLen + 4)};
+        } bufFree = {SalDirLineWithFilterAlloc(path, Filter.GetMasksString(), Is(ptPluginFS) != FALSE, &pathLen)};
         char* buf = bufFree.P;
         if (buf == NULL)
         {
             TRACE_E(LOW_MEMORY);
             DirectoryLine->SetText(path);
             return;
-        }
-        if (Is(ptDisk) || Is(ptZIPArchive))
-        {
-            int l = pathLen;
-            memcpy(buf, path, l);
-            if (buf[l - 1] != '\\')
-                buf[l++] = '\\';
-            memcpy(buf + l, masks, masksLen + 1);
-        }
-        else
-        {
-            if (Is(ptPluginFS))
-            {
-                int l = pathLen;
-                memcpy(buf, path, l);
-                buf[l++] = ':';
-                //        if (FilterInverse) buf[l++] = '-';
-                memcpy(buf + l, masks, masksLen + 1);
-            }
         }
         QFSetDirLineText(buf, pathLen); // feature 244: the running search after the path
     }
