@@ -13,7 +13,7 @@ procedure: `RELEASE.md`.
 
 Last triaged: 2026-12-14
 
-Go to: [In progress](#in-progress) (1) · [Next](#next) (217) · [Decisions for the maintainer](#decisions-for-the-maintainer) (34) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (21) · [Parked](#parked) (52) · [Rejected](#rejected) (16) · [Legend](#legend)
+Go to: [In progress](#in-progress) (1) · [Next](#next) (217) · [Decisions for the maintainer](#decisions-for-the-maintainer) (34) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (22) · [Parked](#parked) (52) · [Rejected](#rejected) (16) · [Legend](#legend)
 
 ## In progress
 
@@ -407,6 +407,7 @@ Go to: [In progress](#in-progress) (1) · [Next](#next) (217) · [Decisions for 
 | [A self-break hangs without a report when the process list is unavailable](items/a-self-break-hangs-without-a-report-when-the-process-list-is/desc.md) | bug | 2 | privacy-security | review:495 | 2026-12-15 |
 | [Git Client: a 170 MB diff grows the peak working set by 262 MB again (455 P8 bound)](items/git-client-a-170-mb-diff-grows-the-peak-working-set-by-262/desc.md) | bug | 6 | git-client | measure:493 | 2026-12-15 |
 | [IPC probe COUNTSTART does not prove the count bound; salbreak opens objects unchecked](items/ipc-probe-countstart-does-not-prove-the-count-bound-salbreak/desc.md) | tech-debt | 2 | tooling | review:495 | 2026-12-15 |
+| [ISO plug-in: which code page reads a non-UTF-8 NRG CD-Text title](items/iso-plug-in-which-code-page-reads-a-non-utf-8-nrg-cd-text/desc.md) | decision | 3 | archives | review:499 | 2026-12-15 |
 | [Registry Editor shows up to five too-long boxes on each Enter below a 259-byte key](items/registry-editor-shows-up-to-five-too-long-boxes-on-each/desc.md) | bug | 4 | long-paths | measure:494 | 2026-12-15 |
 | [Settings import misses a running copy from another folder, level or older version](items/settings-import-misses-a-running-copy-from-another-folder/desc.md) | bug | 3 | data-safety | review:495 | 2026-12-15 |
 | [Undelete: a crafted deleted file or folder name restores outside the target folder](items/undelete-a-crafted-deleted-file-or-folder-name-restores/desc.md) | bug | 6 | other-plugins | review:491 | 2026-12-15 |
