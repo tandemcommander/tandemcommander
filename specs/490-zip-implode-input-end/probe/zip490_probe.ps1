@@ -19,6 +19,9 @@
                                200 MB (the old decoder read the heap behind its buffer until it crashed)
                                -> one "Error in compressed data." box offering Skip, Skip, nothing in tgt
       MIXED-UNP                the short member, then a stored ok.txt  -> the box, Skip, ok.txt extracted
+      BADTREE-UNP              a literal tree description of 255 codes, then a stored ok.txt (review
+                               finding: the member was dropped without a message)
+                               -> the box, Skip, ok.txt extracted
     END rows: the instance answers, closes with exit code 0, no crash report, no stray window.
     MUST run through tools\run_on_hidden_desktop.ps1. Registry exported, restored and verified.
     Exit code = number of FAIL rows.
@@ -188,6 +191,7 @@ try {
     Unpack-Row 'SHORT-UNP' 'short490.zip' @() 'short.bin'
     Copy-Row 'SHORT-COPY' 'short490.zip' @() 'short.bin'
     Unpack-Row 'MIXED-UNP' 'mixed490.zip' @('ok.txt') 'short.bin'
+    Unpack-Row 'BADTREE-UNP' 'badtree490.zip' @('ok.txt') 'badtree.bin'
 }
 catch { Out ('PROBE ERROR: ' + $_.Exception.Message + ' @ ' + $_.ScriptStackTrace) }
 finally {
