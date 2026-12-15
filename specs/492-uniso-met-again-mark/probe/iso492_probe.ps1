@@ -20,6 +20,11 @@
       IS-MANY    A (S, 2048) and 40 folders F00..F39 at S with lengths 4096..83968 - PASS = the program
                  answers, a/a1.txt, f00/a1.txt .. f39/a1.txt, top.txt, no window, the image deleted
                  (unchanged)
+      JO-HLINK   a Joliet volume (img492.py jolhlink): A and B at one block with one length, TOP.TXT -
+                 PASS = a/x.txt, top.txt, no window, the image KEPT. A Joliet volume has no fit walk and
+                 no count walks, so only the listing walk can mark it (review 2: on the plain images the
+                 fit walk meets the same folder first - a build where only quiet walks marked passed the
+                 other rows) - before: the image deleted
     Unpack rows: the left panel shows <row>\src, Home, End focuses the image, Alt+F9 (851), the target
     field (210) set to <row>\tgt, "Delete archive after unpacking" (6210) checked, OK. Names compared
     without case. Every row also fails on a program exit, a bug report, a fatal window, or a main window
@@ -141,6 +146,7 @@ try {
     $old = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
     $made = @()
     foreach ($k in @('isoshare', 'isoshare2', 'isoloop', 'isohlink', 'isomany')) { $made += & python -I $py $k ("$s\" + $k + '.iso') 2>&1 }
+    $made += & python -I (Join-Path $Here 'img492.py') 'jolhlink' ("$s\" + 'jolhlink.iso') 2>&1
     $ErrorActionPreference = $old
     Out ("seeds: {0}" -f ((@([IO.Directory]::GetFiles($s, '*.*') | ForEach-Object { [IO.Path]::GetFileName($_) }) | Sort-Object) -join ','))
     foreach ($m in $made) { Out ('img401: ' + "$m") }
@@ -154,6 +160,7 @@ try {
     for ($k = 0; $k -lt 40; $k++) { $many[('f{0:D2}/a1.txt' -f $k)] = 'A1' }
     $many['top.txt'] = 'TOP'
     Unpack-Row 'IS-MANY' "$s\isomany.iso" $many
+    Unpack-Row 'JO-HLINK' "$s\jolhlink.iso" ([ordered]@{ 'a/x.txt' = 'X'; 'top.txt' = 'TOP' }) -KeepImage
 }
 catch { Out ('PROBE ERROR: ' + $_.Exception.Message + ' @ ' + $_.ScriptStackTrace) }
 finally {

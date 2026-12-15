@@ -1,0 +1,17 @@
+iso492_probe before-main-iso9660
+Program : D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe
+Date    : 2026-12-15 07:28; registry key existed True
+
+seeds: isohlink.iso,isoloop.iso,isomany.iso,isoshare.iso,isoshare2.iso,jolhlink.iso
+img401: isoshare: A (block 21, 2048 bytes), B (block 21, 4096 bytes), TOP.TXT
+img401: isoshare2: A (block 21, 4096 bytes), B (block 21, 2048 bytes), TOP.TXT
+img401: isoloop: A (block 21, 2048 bytes) holds L (block 21, 4096 bytes), TOP.TXT, ZLAST/Z.TXT
+img401: isohlink: A and B (block 21, 2048 bytes), TOP.TXT
+img401: isomany: A (block 21, 2048 bytes) and F00..F39 (block 21, 4096..83968 bytes), TOP.TXT
+img401: jolhlink: Joliet A and B (block 22, 2048 bytes), TOP.TXT
+
+JO-HLINK   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+JO-HLINK   RUN    FAIL        files 2: A/X.TXT, TOP.TXT; files ok: True; image kept: False (want True); no window: True; fatal: ; windows: no window
+Registry: restored; identical=True; SHA-256 before 1CC8F22DE54C4E8FDE2C59B490C83BB1DD1AEF2355E9FDBB15DA7D53B6393866 / after 1CC8F22DE54C4E8FDE2C59B490C83BB1DD1AEF2355E9FDBB15DA7D53B6393866
+
+Rows: PASS 1, FAIL 1, NOT DRIVEN 0. Left running: 0; fixture removed: True; registry restored+identical: True

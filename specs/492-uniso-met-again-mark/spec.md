@@ -151,6 +151,8 @@ saltests model of the rule.
 
 - **SC-001**: Probe row IS-HLINK: the image is kept after a whole unpack with "Delete archive after
   unpacking" (before: deleted), a/x.txt and top.txt extracted, no window.
+- **SC-001a** (review 2): Probe row JO-HLINK - the same layout on a Joliet volume (no quiet walks): the
+  image is kept (before: deleted); a build where only the quiet walks mark fails it.
 - **SC-002**: Probe row IS-LOOP: the image is kept (before: deleted), the five files extracted, the
   program answers.
 - **SC-003**: Probe rows IS-SHARE, IS-SHARE2, IS-MANY unchanged (image deleted, all files); feature
