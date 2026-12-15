@@ -34,8 +34,11 @@ Mutations (one value each; the well-formed image is the base):
          dir-cycle     an existing subdirectory whose FAT chain points to itself
          dir-self      an existing subdirectory entry pointing to its own directory's cluster
          deldir-self   a deleted directory holding a deleted directory entry pointing to itself
+         renamed       healthy: 8 deleted entries (renames) pointing to the live SUB's cluster
   FAT32  rootclus      RootClus = 0x0FFFFFF0
   exFAT  root-cycle    the root directory's FAT chain points to itself
+         renamed       healthy: P and its child Q each renamed twice (deleted sets pointing to the live
+                       directories); opened at the live path olddir/P/Q (review 4 of 489)
          items-mix     a subdirectory where an unknown entry stops the counting pass, three file
                        sets after it (DirItems written past its end)
          dir-self      a deleted directory whose first cluster is its parent's (endless recursion)
@@ -319,6 +322,11 @@ def make_fat12(mut=None):
         old = sfn_entry(b'.          ', 0x10, 8, 0) + sfn_entry(b'..         ', 0x10, 3, 0)
         old += sfn_entry(b'SELF       ', 0x10, 8, 0, True)
         put(8, old)
+    if mut == 'renamed':
+        # healthy (review 4 of 489): SUB renamed or moved 8 times, each time a deleted entry pointing to
+        # its cluster was left behind - SUB must still list
+        for k in range(8):
+            root.append(sfn_entry(('OLDNAM%d   ' % k).encode(), 0x10, 3, 0, True))
     put(3, sub)
     rootoff = (rsvd + nfats * fatsz) * SECTOR
     rb = b''.join(root)
@@ -494,8 +502,26 @@ def make_exfat(mut=None):
     if mut == 'dir-empty':
         dirsize = 0
     root += exfat_file_set('olddir', dircl, dirsize, True, attr=0x10)
-    if mut == 'items-mix':
-        pass
+    if mut == 'renamed':
+        # healthy (review 4 of 489): directory P (renamed twice: deleted sets P0, P1 point to its cluster)
+        # holds Q (renamed twice too), Q holds one deleted file; the probe opens the live path olddir\P\Q
+        pcl, qcl, fcl = nextcl, nextcl + 1, nextcl + 2
+        nextcl += 3
+        d = content('x-qdel')
+        img[cl_off(fcl):cl_off(fcl) + len(d)] = d
+        qd = exfat_file_set('qdel.txt', fcl, len(d), True)
+        img[cl_off(qcl):cl_off(qcl) + len(qd)] = qd
+        pd = (exfat_file_set('Q0', qcl, bpc, True, attr=0x10) + exfat_file_set('Q1', qcl, bpc, True, attr=0x10) +
+              exfat_file_set('Q', qcl, bpc, False, attr=0x10))
+        img[cl_off(pcl):cl_off(pcl) + len(pd)] = pd
+        extra = (exfat_file_set('P0', pcl, bpc, True, attr=0x10) + exfat_file_set('P1', pcl, bpc, True, attr=0x10) +
+                 exfat_file_set('P', pcl, bpc, False, attr=0x10))
+        assert len(sub) + len(extra) <= bpc
+        img[cl_off(6) + len(sub):cl_off(6) + len(sub) + len(extra)] = extra
+        used.update({pcl, qcl})
+        fat[pcl] = 0xFFFFFFFF
+        fat[qcl] = 0xFFFFFFFF
+        files[:] = [{'name': 'qdel.txt', 'content': d.decode('ascii')}]
     img[cl_off(5):cl_off(5) + len(root)] = root
 
     bm = bytearray(bitmap_len)
@@ -516,9 +542,9 @@ def make_exfat(mut=None):
 NTFS_MUTS = ['base-huge', 'attr-len0', 'runs-off', 'resident-len', 'usa-off', 'name-off', 'fname-len',
              'parent-huge', 'first-off', 'cpmr-neg', 'cpmr-pos', 'mft-empty', 'mix-kind', 'cu-255', 'runs-wide',
              'mark-dag']
-FAT12_MUTS = ['fat2', 'fat-small', 'totsec-low', 'dir-cycle', 'dir-self', 'deldir-self']
+FAT12_MUTS = ['fat2', 'fat-small', 'totsec-low', 'dir-cycle', 'dir-self', 'deldir-self', 'renamed']
 FAT32_MUTS = ['rootclus']
-EXFAT_MUTS = ['root-cycle', 'items-mix', 'dir-self', 'dir-empty', 'spc-exp', 'fat-short', 'big-cluster', 'root-far', 'last-slot']
+EXFAT_MUTS = ['root-cycle', 'items-mix', 'dir-self', 'dir-empty', 'spc-exp', 'fat-short', 'big-cluster', 'root-far', 'last-slot', 'renamed']
 
 
 def all_cases():

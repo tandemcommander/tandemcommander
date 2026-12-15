@@ -112,13 +112,14 @@ function Outcome($Id, $r) {
 }
 
 function Open-Deleted([int]$Id, [string]$Image) {
-    $target = 'del:' + $Image + '\' + $AllDeleted
+    # review 4 of 489: exfat-renamed is opened at the live path below renamed directories
+    $target = 'del:' + $Image + '\' + $(if ($Image -like '*exfat-renamed*') { 'olddir\P\Q' } else { $AllDeleted })
     [void](Do-ChangeDir $Id $target)
     $r = Serve $Id $OpenSeconds @(1, 6)
     $o = Outcome $Id $r
     $loc = ''
     if ($o -eq 'ok') { Sync $Id; $loc = Get-Loc $Id }
-    return [pscustomobject]@{ Outcome = $o; Listed = ($loc -like ('*' + $AllDeleted)); Loc = $loc; Msgs = (Msgs $r); Fatal = $r.Fatal }
+    return [pscustomobject]@{ Outcome = $o; Listed = ($loc -like ('*' + $AllDeleted) -or $loc -like '*\P\Q'); Loc = $loc; Msgs = (Msgs $r); Fatal = $r.Fatal }
 }
 
 # Select All + Copy (F5) into the other panel; answers the Damaged Filename dialog (C-caron, All on the
@@ -190,7 +191,10 @@ function Run-Case($c) {
         $o = Open-Deleted $id ($ImgDir + '\' + $c.image)
         $facts = ("{0}; listed {1}; windows: {2}" -f $o.Outcome, $o.Listed, (Tail $o.Msgs 300))
         if ($o.Fatal) { $fatal = $o.Fatal }
-        if ($Fixed) { $v = V ($o.Outcome -eq 'ok' -and ($o.Listed -or $o.Msgs -ne 'no window')) } else { $v = 'INFO' }
+        # the images whose content is checked must list (a refusal is a FAIL there - review 4 of 489:
+        # the healthy exfat-renamed answered "Path not found." and passed); the others may be refused
+        $mustList = @('base', 'renamed', 'fat2', 'mix-kind', 'last-slot', 'mark-dag') -contains $c.mutation
+        if ($Fixed) { $v = V ($o.Outcome -eq 'ok' -and ($o.Listed -or (-not $mustList -and $o.Msgs -ne 'no window'))) } else { $v = 'INFO' }
         Row $Case 'OPEN' $v $facts
         if ($o.Outcome -ne 'ok') { return }
         if (-not $o.Listed) { return }
@@ -200,7 +204,7 @@ function Run-Case($c) {
         $got = @(Contents $out)
         if ($Fixed) { $v = V ($ro -eq 'ok') } else { $v = 'INFO' }
         Row $Case 'RESTORE' $v ("{0}; files restored {1}; damaged-name prompts {2}; boxes {3}{4}" -f $ro, $got.Count, $r.Prompts, $r.Boxes.Count, $(if ($r.Boxes.Count) { ' [' + (($r.Boxes | Select-Object -First 4) -join ' || ') + ']' } else { '' }))
-        if ($c.mutation -eq 'base' -or $c.mutation -eq 'fat2' -or $c.mutation -eq 'mix-kind' -or $c.mutation -eq 'last-slot' -or $c.mutation -eq 'mark-dag') {
+        if ($mustList) {
             $miss = @($c.files | Where-Object { $got -notcontains $_.content } | ForEach-Object { $_.name })
             Row $Case 'CONTENT' (V ($miss.Count -eq 0)) ("expected {0} deleted file(s), restored {1}; missing: {2}" -f @($c.files).Count, $got.Count, $(if ($miss.Count) { $miss -join ', ' } else { 'none' }))
         }

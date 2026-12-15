@@ -603,6 +603,18 @@ inline unsigned __int64 SalDirClustersCap(unsigned __int64 limit, unsigned __int
     return limit < left ? limit : left;
 }
 
+// whether 'cluster' is the first cluster of one of the 'depth' directories on the path being loaded
+// (review 4 of 489: a directory that contains itself or an ancestor is a cycle - found by the path, not
+// by counting reads: a renamed directory leaves deleted entry sets pointing to the live directory, and
+// counting those hid the live one)
+inline bool SalClusterOnPath(const DWORD* path, DWORD depth, DWORD cluster)
+{
+    for (DWORD i = 0; path != NULL && i < depth; i++)
+        if (path[i] == cluster)
+            return true;
+    return false;
+}
+
 // counts of DWORD keys (key 0 is not allowed: cluster numbers start at 2); open addressing, grows by
 // doubling. Visit() returns the key's count after this visit (saturating at 255), or -1 when memory
 // for the table could not be allocated.

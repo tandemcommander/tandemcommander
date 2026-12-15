@@ -146,7 +146,7 @@ private:
     BOOL OpenFAT();
     DWORD GetFATItem(DWORD index);
     QWORD GetFATItems() { return FATItems; }
-    BOOL LoadDirectoryTree(FILE_RECORD_I<CHAR>* parent, DWORD dirFirstCluster, QWORD dirFileSize, BOOL dirClusterChainInFAT, BOOL isRootDirectory, CHAR* tracePath);
+    BOOL LoadDirectoryTree(FILE_RECORD_I<CHAR>* parent, DWORD dirFirstCluster, QWORD dirFileSize, BOOL dirClusterChainInFAT, BOOL isRootDirectory, CHAR* tracePath, BOOL dirInUse = TRUE);
     QWORD GetClusterChainLen(DWORD index, QWORD cap, DWORD validCount = 0xFFFFFFFF);                                                         // return number of distinct clusters in cluster chain starting at 'index' (at most 'cap', 0 = 'index' is not a cluster)
     BOOL LoadClusterChain(BYTE** buff, DWORD firstCluster, QWORD fileSize, BOOL chainInFAT, QWORD* clusters); // allocate 'buffer' and read clusters based on cluster chain starting at 'index', returns number of 'clusters'
     DWORD ConvertExFATAttr(DWORD exfatattr);
@@ -183,6 +183,7 @@ private:
     // read (a directory that contained itself recursed for ever)
     DWORD DirTreeDepth;
     CSalVisitCounter DirVisits;
+    DWORD DirPath[SALEXFAT_MAX_DIR_DEPTH + 1]; // review 4 of 489: first clusters of the directories on the path
     QWORD DirClustersLeft; // review 3 of 489: directory clusters the listing may still read (SalDirClustersTotal)
     QWORD DirBytesHeld; // review 2 of 489: the directory bytes held along the path (SALEXFAT_MAX_DIR_BYTES_HELD)
 
@@ -279,7 +280,7 @@ static WORD UpdateEntriesChecksum(WORD checksum, EXFAT_DIRENTRY* item, BOOL prim
 }
 
 template <typename CHAR>
-BOOL CExFATSnapshot<CHAR>::LoadDirectoryTree(FILE_RECORD_I<CHAR>* parent, DWORD dirFirstCluster, QWORD dirFileSize, BOOL dirClusterChainInFAT, BOOL isRootDirectory, CHAR* tracePath)
+BOOL CExFATSnapshot<CHAR>::LoadDirectoryTree(FILE_RECORD_I<CHAR>* parent, DWORD dirFirstCluster, QWORD dirFileSize, BOOL dirClusterChainInFAT, BOOL isRootDirectory, CHAR* tracePath, BOOL dirInUse)
 {
     CALL_STACK_MESSAGE_NONE
 
@@ -298,10 +299,15 @@ BOOL CExFATSnapshot<CHAR>::LoadDirectoryTree(FILE_RECORD_I<CHAR>* parent, DWORD 
     // feature 489: a directory nested deeper than SALEXFAT_MAX_DIR_DEPTH, or read more than
     // SALEXFAT_MAX_DIR_VISITS times (it contains itself, or entries of a tree meet again), is listed
     // empty - a directory whose first cluster was its parent's recursed until the stack overflowed
+    // (review 4 of 489: a cycle is a directory whose first cluster is on the path being loaded; only
+    // the reads through deleted entry sets are counted - a renamed directory leaves deleted sets
+    // pointing to the live one, which was hidden when every read counted; growth through live sets of
+    // a crafted image ends with the listing's directory cluster budget)
     if (!isRootDirectory)
     {
-        int visits = DirVisits.Visit(dirFirstCluster);
-        if (DirTreeDepth >= SALEXFAT_MAX_DIR_DEPTH || visits < 0 || visits > SALEXFAT_MAX_DIR_VISITS)
+        int visits = dirInUse ? 0 : DirVisits.Visit(dirFirstCluster);
+        if (DirTreeDepth >= SALEXFAT_MAX_DIR_DEPTH || SalClusterOnPath(DirPath, DirTreeDepth, dirFirstCluster) ||
+            visits < 0 || visits > SALEXFAT_MAX_DIR_VISITS)
         {
             TRACE_E("LoadDirectoryTree() directory at cluster " << dirFirstCluster << " not read: depth " << DirTreeDepth << ", visits " << visits);
 #ifdef TRACE_ENABLE
@@ -310,6 +316,7 @@ BOOL CExFATSnapshot<CHAR>::LoadDirectoryTree(FILE_RECORD_I<CHAR>* parent, DWORD 
             return TRUE;
         }
     }
+    DirPath[DirTreeDepth] = dirFirstCluster; // DirTreeDepth <= SALEXFAT_MAX_DIR_DEPTH here
 
     if (!LoadClusterChain(&dirClusterChain, dirFirstCluster, dirFileSize, dirClusterChainInFAT, &dirClusterCount))
     {
@@ -508,7 +515,7 @@ BOOL CExFATSnapshot<CHAR>::LoadDirectoryTree(FILE_RECORD_I<CHAR>* parent, DWORD 
                     if (isDir && alldel != NULL) // feature 489: 'alldel' was read uninitialised when no item was added
                     {
                         DirTreeDepth++;
-                        BOOL loaded = LoadDirectoryTree(alldel, firstCluster, fileSize, chainInFAT, FALSE, tracePath);
+                        BOOL loaded = LoadDirectoryTree(alldel, firstCluster, fileSize, chainInFAT, FALSE, tracePath, inUse);
                         DirTreeDepth--;
                         if (!loaded)
                         {

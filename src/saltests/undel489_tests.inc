@@ -654,6 +654,14 @@ static void TestUndeleteDisk489()
         CHECK(SalReadableClusters(1 << 20, 512, 128, 8, 65736) == (1048576 / 512 - 128) / 8);
     }
 
+    // ------------------------------------------------------------------ the loaded path (review 4 of 489)
+    {
+        const DWORD path[] = {5, 9, 12};
+        CHECK(SalClusterOnPath(path, 3, 5) && SalClusterOnPath(path, 3, 12) && !SalClusterOnPath(path, 3, 7));
+        CHECK(!SalClusterOnPath(path, 2, 12)); // only the first 'depth' entries are the path
+        CHECK(!SalClusterOnPath(path, 0, 5) && !SalClusterOnPath(NULL, 3, 5));
+    }
+
     // ------------------------------------------------------------------ directory clusters of a listing (review 3 of 489)
     {
         CHECK(SalDirClustersTotal(0) == 8 && SalDirClustersTotal(2847) == 8 * 2847 + 8);

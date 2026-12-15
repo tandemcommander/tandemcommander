@@ -501,7 +501,11 @@ void CFATSnapshot<CHAR>::AddToProgress(DIR_ENTRY_SHORT* entry)
     //CALL_STACK_MESSAGE1("CFATSnapshot::AddToProgress()");
     if (islong(entry->Attr) || entry->Name[0] == 0xE5 || isupdir(entry))
         return;
-    ClustersProcessed += (DWORD)ChainLength(GetCluster(entry), this->Volume->FAT_CountOfClusters); // at most CountOfClusters
+    // review 4 of 489: the walk is for the progress bar only - never past what is left of the total (a
+    // healthy volume's existing chains add up to its used clusters, within the total); many entries
+    // pointing into one long chain walked it again for each entry
+    DWORD left = ClustersTotal > ClustersProcessed ? ClustersTotal - ClustersProcessed : 0;
+    ClustersProcessed += (DWORD)ChainLength(GetCluster(entry), min((QWORD)this->Volume->FAT_CountOfClusters, (QWORD)left));
 }
 
 #ifdef ENABLE_TRACE_X
@@ -1943,7 +1947,10 @@ BOOL CFATSnapshot<CHAR>::EncodeExistingChain(CRunsBuffer<CHAR>* tmpRunsBuffer, F
     // once, up to its end marker or a cluster outside the volume - a first cluster or a link outside
     // the volume read past the FAT array, a chain that looped was encoded for ever; no valid first
     // cluster = no runs, the restore reports the file as unreadable)
-    QWORD len = ChainLength(cluster, this->Volume->FAT_CountOfClusters);
+    // (review 4 of 489: and no more clusters than the file's size needs - a healthy chain has exactly
+    // those; many entries pointing into one long chain encoded it whole for each entry)
+    QWORD sizeClusters = file->Streams->DSSize / this->Volume->BytesPerCluster + 1;
+    QWORD len = ChainLength(cluster, min((QWORD)this->Volume->FAT_CountOfClusters, sizeClusters));
     if (len == 0)
         return TRUE;
     DWORD lcn = cluster;
