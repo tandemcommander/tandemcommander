@@ -1,0 +1,28 @@
+iso500_probe (feature 500) before
+Program : D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe
+Date    : 2026-12-15 17:18; registry key existed True; expectations: before 500
+
+seeds: hfs.iso,hfs_dirlink.iso,hfs_link.iso,hfs_nolink.iso
+img500: private: pd (id 23) renamed '\x00\x00\x00\x00HFS+ Private Data'
+img500: hlink: a/link1.txt -> 101
+img500: hlink: b/link2.txt -> 101
+img500: private: pd (id 23) renamed '\x00\x00\x00\x00HFS+ Private Data'
+img500: hlink: a/link1.txt -> 103
+img500: hlink: b/link2.txt -> 101
+img500: private: pd (id 23) renamed '\x00\x00\x00\x00HFS+ Private Data'
+img500: hlink: a/link1.txt -> 101
+img500: hlink: b/link2.txt -> 101
+img500: dirprivate: pdd (id 25) renamed '.HFS+ Private Directory Data\r'
+img500: dlink: c/dlink -> 7
+
+H-SEED     END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+H-SEED     RUN    PASS        files 8: HFS (TC500)/a/link1.txt=, HFS (TC500)/b/link2.txt=, HFS (TC500)/b/plain.txt=P, HFS (TC500)/c/dlink=, HFS (TC500)/pd/iNode101=LINKED, HFS (TC500)/pdd/dir_7/in.txt=IN, HFS (TC500)/top.txt=TOP, ISO (TC500)/TOP.TXT=TOP; files ok: True; image kept: False (want False); no box: True (0); fatal: ; windows: [#32770 'UnISO'] [Static id=2477] Cannot read sector #00000020. | [Button id=1] OK || [#32770 'UnISO'] [Static id=2477] Cannot read sector #00000020. | [Button id=1] OK
+H-LINK     END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+H-LINK     RUN    PASS        files 8: HFS (TC500)/a/link1.txt=, HFS (TC500)/b/link2.txt=, HFS (TC500)/b/plain.txt=P, HFS (TC500)/c/dlink=, HFS (TC500)/iNode101=LINKED, HFS (TC500)/pdd/dir_7/in.txt=IN, HFS (TC500)/top.txt=TOP, ISO (TC500)/TOP.TXT=TOP; files ok: True; image kept: False (want False); no box: True (0); fatal: ; windows: [#32770 'UnISO'] [Static id=2477] Cannot read sector #00000020. | [Button id=1] OK || [#32770 'UnISO'] [Static id=2477] Cannot read sector #00000020. | [Button id=1] OK
+H-NOLINK   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+H-NOLINK   RUN    PASS        files 8: HFS (TC500)/a/link1.txt=, HFS (TC500)/b/link2.txt=, HFS (TC500)/b/plain.txt=P, HFS (TC500)/c/dlink=, HFS (TC500)/iNode101=LINKED, HFS (TC500)/pdd/dir_7/in.txt=IN, HFS (TC500)/top.txt=TOP, ISO (TC500)/TOP.TXT=TOP; files ok: True; image kept: False (want False); no box: True (0); fatal: ; windows: [#32770 'UnISO'] [Static id=2477] Cannot read sector #00000020. | [Button id=1] OK || [#32770 'UnISO'] [Static id=2477] Cannot read sector #00000020. | [Button id=1] OK
+H-DIRLINK  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+H-DIRLINK  RUN    PASS        files 8: HFS (TC500)/.HFS+ Private Directory Data_/dir_7/in.txt=IN, HFS (TC500)/a/link1.txt=, HFS (TC500)/b/link2.txt=, HFS (TC500)/b/plain.txt=P, HFS (TC500)/c/dlink=, HFS (TC500)/iNode101=LINKED, HFS (TC500)/top.txt=TOP, ISO (TC500)/TOP.TXT=TOP; files ok: True; image kept: False (want False); no box: True (0); fatal: ; windows: [#32770 'UnISO'] [Static id=2477] Cannot read sector #00000020. | [Button id=1] OK || [#32770 'UnISO'] [Static id=2477] Cannot read sector #00000020. | [Button id=1] OK
+Registry: restored; identical=True; SHA-256 before 1CC8F22DE54C4E8FDE2C59B490C83BB1DD1AEF2355E9FDBB15DA7D53B6393866 / after 1CC8F22DE54C4E8FDE2C59B490C83BB1DD1AEF2355E9FDBB15DA7D53B6393866
+
+Rows: PASS 8, FAIL 0, NOT DRIVEN 0. Left running: 0; fixture removed: True; registry restored+identical: True
