@@ -638,7 +638,7 @@ BOOL CHFS::ListRecord(int i, HFSPlusCatalogKey* pKey, const SalHfsCatalogKey& ke
         Image->ListingLeftOut.SetIncomplete();
         return Error(IDS_INSUFFICIENT_MEMORY, FALSE);
     }
-    filePos->Partition = 0; // Not initialized by ctor
+    filePos->Partition = 0;        // Not initialized by ctor
     filePos->Extent = recordIndex; // # of record in catalog file (feature 500: a hard link's iNode file)
     filePos->Type = FS_TYPE_HFS;
     fd.PluginData = (DWORD_PTR)filePos;

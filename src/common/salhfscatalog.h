@@ -446,13 +446,15 @@ public:
     }
     bool Seal()
     {
-        std::stable_sort(Items.begin(), Items.end(), [](const Item& a, const Item& b) { return a.Num < b.Num; });
+        std::stable_sort(Items.begin(), Items.end(), [](const Item& a, const Item& b)
+                         { return a.Num < b.Num; });
         return true;
     }
     int Find(unsigned num) const
     {
         std::vector<Item>::const_iterator it =
-            std::lower_bound(Items.begin(), Items.end(), num, [](const Item& a, unsigned n) { return a.Num < n; });
+            std::lower_bound(Items.begin(), Items.end(), num, [](const Item& a, unsigned n)
+                             { return a.Num < n; });
         if (it == Items.end() || it->Num != num)
             return -1;
         return it->Index;

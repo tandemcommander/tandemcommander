@@ -187,6 +187,10 @@ The item has no `## Decisions` section - none.
 - Assumption (autonomous run): no Mac-made image is available; the crafted records follow TN1150 (link
   number in permissions *special*, `iNode<decimal n>`); a check with a Mac-made image is owed to a
   person (release checklist).
-- Assumption (autonomous run): a link record is recognised by type, creator and empty forks; the
-  `kHFSHasLinkChainBit` flag and the creation-date convention are not required (fail closed: a record
-  that looks like a link but has no iNode marks the listing incomplete).
+- Assumption (autonomous run): a file hard link is recognised by type, creator and both forks empty (the
+  `kHFSHasLinkChainBit` flag not required); a directory hard link by type, creator, the flag and an empty
+  data fork (its resource fork holds the alias record; review 1). xnu's creation-date test (a link's
+  creation date equals the metadata folder's) is not used (review 2's note): a genuine link with another
+  date would then extract empty and count as extracted, while a user file typed `hlnk` / `hfs+` by hand
+  without an iNode of its number is left out and keeps the image - the rule errs on the side that keeps
+  the image.

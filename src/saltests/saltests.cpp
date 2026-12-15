@@ -27116,7 +27116,7 @@ static void TestHfsLinks500()
     CHECK(Hfs500INode("iNode0", &n) && n == 0);
     CHECK(Hfs500INode("iNode4294967295", &n) && n == 0xFFFFFFFFu);
     CHECK(Hfs500INode("iNode9", NULL));
-    CHECK(!Hfs500INode("iNode4294967296", &n)); // over 32 bits
+    CHECK(!Hfs500INode("iNode4294967296", &n));  // over 32 bits
     CHECK(!Hfs500INode("iNode99999999999", &n)); // 11 digits
     CHECK(!Hfs500INode("iNode", &n));
     CHECK(!Hfs500INode("iNode01", &n)); // a leading zero: another name than iNode1
@@ -27131,7 +27131,9 @@ static void TestHfsLinks500()
     CHECK(!Hfs500INode(std::string("iNode1\0", 7), &n));
     CHECK(!SalHfsINodeName(NULL, 8, &n));
     // a unit above 0xFF whose low byte is a digit is no digit
-    std::string wide("\0i\0N\0o\0d\0e\x01" "1", 12);
+    std::string wide("\0i\0N\0o\0d\0e\x01"
+                     "1",
+                     12);
     CHECK(!SalHfsINodeName((const unsigned char*)wide.data(), 6, &n));
 
     // the metadata folder: exactly "\0\0\0\0HFS+ Private Data", a folder record, in the root (ID 2)
