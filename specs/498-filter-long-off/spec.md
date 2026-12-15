@@ -73,7 +73,7 @@ text is checked and stored whole, up to the panel's capacity of 1000 bytes.
 
 **Why this priority**: the same refusal blocks every OK of the dialog while the filter is long.
 
-**Independent Test**: probe rows `unchanged`, `edited`, `type-at-end`, `max-1000`, `history`.
+**Independent Test**: probe rows `unchanged`, `edited` (also checks the first history entry), `type-at-end`, `max-1000`, `utf8-1000`.
 
 **Acceptance Scenarios**:
 
@@ -91,7 +91,8 @@ text is checked and stored whole, up to the panel's capacity of 1000 bytes.
 
 ### User Story 3 - A text the panel cannot hold is refused, never cut (Priority: P2)
 
-**Independent Test**: probe row `over-1001`.
+**Independent Test**: probe rows `over-1001`, `utf8-1003` (333 CJK letters + `*` = 1000 bytes in
+334 characters accepted as `utf8-1000`; 334 + `*` = 1003 bytes in 335 characters refused).
 
 **Acceptance Scenarios**:
 
@@ -137,7 +138,10 @@ text is checked and stored whole, up to the panel's capacity of 1000 bytes.
 - **FR-005**: The panel's saved filter MUST be read back whole at start when it fits the panel's
   capacity: no "Error Loading Configuration" box, the filter restored.
 - **FR-006**: The directory line MUST show the whole filter after the path (finding on the way).
-- **FR-007**: Behaviour for filters up to 259 bytes MUST stay as it is (the 392 and 270 probe rows).
+- **FR-007**: Behaviour for filters up to 259 bytes MUST stay as it is (feature 392's probe). The
+  only intended change of feature 270's filter rows: a 260-byte text is now accepted (the limit
+  moved to 1000 bytes); its byte-not-unit measurement is proven again at the new limit by the rows
+  `utf8-1000` / `utf8-1003`.
 - **FR-008**: No UI string, dialog layout or stored-data layout changes (same registry values, same
   history; only longer values are now read whole).
 
@@ -150,9 +154,11 @@ text is checked and stored whole, up to the panel's capacity of 1000 bytes.
 
 ### Measurable Outcomes
 
-- **SC-001**: The probe's rows dontuse, unchanged, edited, type-at-end, max-1000, over-1001 and
-  restart pass on the fixed build (6 of them fail at a86506e6).
-- **SC-002**: Feature 392's probe and 270's filter rows still pass.
+- **SC-001**: The probe's rows dontuse, unchanged, edited (with its history check), type-at-end,
+  max-1000, over-1001, utf8-1000, utf8-1003 and restart pass on the fixed build (6 of the first
+  seven fail at a86506e6).
+- **SC-002**: Feature 392's probe still passes (8 / 0); feature 270's filter rows `flt` /
+  `flt-unused` (a 260-byte refusal) now show acceptance - the intended change - and `flt-ctl` passes.
 - **SC-003**: Encoding guard, build and saltests pass with 0 findings / failures.
 
 ## Assumptions
