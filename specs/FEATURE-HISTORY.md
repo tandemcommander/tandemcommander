@@ -36,7 +36,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 | ZIP plug-in | 086, 094, 106, 110, 113, 119, 271, 290, 320, 399, 480, 481, 490 |
 | 7zip plug-in (engine 26.03, RAR) | 087, 089, 093, 113 |
 | Plug-in interface 107/108/109/110/111, closing for an update (Restart Manager) | 080, 088, 118, 121, 245, 428, 432, 449 |
-| Git Client plug-in (window, Git engine, operations, Undo, LFS, progress window, New Tab page, sidebar, repository lock, tab order and drag) | 449, 451, 452, 455, 457, 458, 459, 460, 461, 462, 463, 466, 483 |
+| Git Client plug-in (window, Git engine, operations, Undo, LFS, progress window, New Tab page, sidebar, repository lock, tab order and drag) | 449, 451, 452, 455, 457, 458, 459, 460, 461, 462, 463, 466, 483, 503 |
 | WebView2 viewers (Markdown, Code) | 081, 085, 262, 314, 408, 424, 430, 450, 497 |
 | Privacy and security | 083, 085, 086, 090, 123, 420, 421, 422, 467, 473, 495 |
 | FTP / SFTP | 051, 056, 085, 090, 094, 099, 116, 121, 258, 269, 277, 279, 288, 303, 323, 341, 345, 347, 348, 384, 385, 410, 476, 477, 487 |
@@ -9240,3 +9240,40 @@ a few early ones are out of sequence).
   24 / 0, 351 10 / 0 (reviewer); saltests 659,765 -> 659,787 / 0 (`TestNrgCuexRecords502`; mutant "always the
   pairing" 13 failed); refute-first review 1: no MUST / SHOULD (its own negative control - 1f862e42's plug-in -
   7 / 3), NOTEs 1-2 -> Inbox, the rest recorded.
+- 503-git-ui-smooth: the Git Client's operation feedback was restless: every text and the bar of the progress
+  window were painted straight to the screen (38 paints a second while the bar moved, the statics repainting
+  themselves on every text change), the bar jumped back (99 -> 0 between phases), phase texts lasted 62 - 94 ms
+  and the numbers changed 7 times a second; a quick Pull showed the window and the veil for 0.6 - 0.9 s and
+  greyed the toolbar 0.35 s before the veil appeared, the veil was a hard 150 alpha switch, the strip pushed
+  the lists up and down by 18 px, and with AutoRefresh on a "Press F5" banner flashed for 0.4 - 0.5 s when the
+  window came back. Now the progress window paints off-screen (`CGcBuffer`: statics, the bar and the dialog's
+  background; a static's WM_SETTEXT no longer paints at once); phase / detail / percent / bar go through a pace
+  (`CSalGitPaced`, 0.8 s per phase, 4 changes a second for numbers; urgent: stopping, a wait window, the
+  background-download wait, the end) shared by the window, the strip and the taskbar; the bar counts per
+  activity of a step (`CSalGitBarPace`): Git's pack phases share one bar from the first phase seen (bands
+  `SalGitPhaseBand`, never back - a branch switch's "Updating files: 45%" reads 45 %), a new pack sequence or
+  another activity (LFS, filtering, rebasing) starts again from 0 %, never the activity bar again; the note line
+  is reserved while a write step exists (no resize); a window shown less than 1 s after a clean success stays
+  1 s reading "finished", disabled (`PwLinger`) - the lock still ends as 461 decided; the veil fades in 150 /
+  out 200 ms, is held 1 s (`CSalGitShowHold`) and lets the mouse through after the unlock, and the toolbar /
+  commit bar take their locked look from the veil; the strip appears at 0.3 s, is held 1 s with "finished"
+  after a success (a failure or cancel the user closes goes at once), and lies over the views of the locked
+  active tab (WS_CLIPSIBLINGS on the details view) instead of moving them; with AutoRefresh on the stale
+  banner is not shown, the view is read again when the Git window or a progress window is activated (with it
+  off, and after "Stop reading", the banner stays). Traps: `HoldRun` hid the window before `AckRun` could keep
+  it (the first try lingered 0 ms) - the hide for a question moved to `GcNoteQuestion`; a newly created child
+  is at the bottom of the z-order, so the overlaid strip is raised after every Layout; fixed phase bands gave
+  a branch switch 92 - 96 % (review 2) - the bar now starts at the step's first phase; a shot taken right at
+  the unlock precedes the window's repaint (the probe waits and checks pixels). Limits: push buttons still
+  paint straight to the screen (0.4 - 0.5 a second); the toolbar keeps its locked look (ignores clicks) while
+  the veil is held after a quick success (FR-010); LFS / rebasing steps jump back once (Inbox
+  `git-client-progress-bar-jumps-back-to-0-when-an-lfs-filter`); the first phase text is seen ~0.5 s (Inbox
+  `git-client-progress-window-shows-its-first-phase-text-only`); the look in Light / Dark / HC on a real
+  screen is a release-checklist line. From backlog item
+  `git-client-ui-is-not-smooth-the-progress-window-flickers-and`. Probe `probe503` (seams `TcGit.Seam503`,
+  `TcGit.TbLocked`, `TcGit.Stale`, `TcGit.PwPaint` / `TcGit.PwScreen`) at HEAD 3 / 18, on the seam build
+  3 x 3 / 8 -> after the fix 3 x 8 / 8 (+ after reviews 1 and 2, + SHOT 3 / 3), and 8 / 8 in each reviewer's own
+  run (3 independent confirmations, the maintainer's decision); negative control of the rules (`neg_rules.py`,
+  7 mutations all caught); regressions 461 65 / 0 FAIL (3 times), 457 flicker unchanged; saltests 659,787 ->
+  659,877 / 0 (`TestGit503`); refute-first reviews: 1 (no MUST; 2 SHOULD + 1 NOTE fixed), 2 (no MUST; the bar
+  bands SHOULD fixed, NOTE fixed), 3 (no MUST / SHOULD; NOTEs -> Inbox 2).

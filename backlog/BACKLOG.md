@@ -13,13 +13,12 @@ procedure: `RELEASE.md`.
 
 Last triaged: 2026-12-15
 
-Go to: [In progress](#in-progress) (1) · [Next](#next) (217) · [Decisions for the maintainer](#decisions-for-the-maintainer) (34) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (22) · [Parked](#parked) (52) · [Rejected](#rejected) (16) · [Legend](#legend)
+Go to: [In progress](#in-progress) (0) · [Next](#next) (217) · [Decisions for the maintainer](#decisions-for-the-maintainer) (34) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (24) · [Parked](#parked) (52) · [Rejected](#rejected) (16) · [Legend](#legend)
 
 ## In progress
 
 | # | Item | Type | Sev | Area | Feature |
 |---|---|---|---|---|---|
-| 1 | [Git Client UI is not smooth: the progress window flickers and the window flashes](items/git-client-ui-is-not-smooth-the-progress-window-flickers-and/desc.md) | bug | 3 | git-client | 503 |
 
 ## Next
 
@@ -405,6 +404,8 @@ Go to: [In progress](#in-progress) (1) · [Next](#next) (217) · [Decisions for 
 | [ZIP probe 481: the DEL-TWIN row passes whichever of the two twins is deleted](items/zip-probe-481-the-del-twin-row-passes-whichever-of-the-two/desc.md) | tech-debt | 1 | archives | review:481 | 2026-12-14 |
 | [A renderer reload during a Markdown rebuild opens the page at the top once](items/a-renderer-reload-during-a-markdown-rebuild-opens-the-page/desc.md) | bug | 2 | webview | review:497 | 2026-12-15 |
 | [A self-break hangs without a report when the process list is unavailable](items/a-self-break-hangs-without-a-report-when-the-process-list-is/desc.md) | bug | 2 | privacy-security | review:495 | 2026-12-15 |
+| [Git Client progress bar jumps back to 0 % when an LFS filter or a rebase follows in the same step](items/git-client-progress-bar-jumps-back-to-0-when-an-lfs-filter/desc.md) | bug | 2 | git-client | review:503 | 2026-12-15 |
+| [Git Client progress window shows its first phase text only about 0.5 s](items/git-client-progress-window-shows-its-first-phase-text-only/desc.md) | bug | 1 | git-client | review:503 | 2026-12-15 |
 | [IPC probe COUNTSTART does not prove the count bound; salbreak opens objects unchecked](items/ipc-probe-countstart-does-not-prove-the-count-bound-salbreak/desc.md) | tech-debt | 2 | tooling | review:495 | 2026-12-15 |
 | [ISO plug-in: a damaged NRG CUEX track order is read without a mark](items/iso-plug-in-a-damaged-nrg-cuex-track-order-is-read-without-a/desc.md) | bug | 3 | archives | review:502 | 2026-12-15 |
 | [ISO plug-in: no probe unpacks a well-formed DAO data NRG image with delete](items/iso-plug-in-no-probe-unpacks-a-well-formed-dao-data-nrg/desc.md) | tech-debt | 2 | archives | review:501 | 2026-12-15 |
