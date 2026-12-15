@@ -1,16 +1,16 @@
 ---
 title: ISO plug-in: an NRG ETNF chunk claiming a huge size allocates it whole
 type: bug
-status: open
+status: in-progress
 severity: 4
 area: archives
 source: review:350
 who: agent
 created: 2026-10-31
-updated: 2026-12-13
-verified: -
+updated: 2026-12-15
+verified: 2026-12-15 3d0d02b9
 effort: S
-feature: -
+feature: 501
 related: []
 depends-on: []
 reason: -
@@ -60,3 +60,5 @@ Analysis: [Antigravity](../../../analysis/2026_12_13/analysis_agy_neon_high_2026
 - 2026-10-31 — moved to Next position 31
 - 2026-11-01 — related item iso-plug-in-nrg-sinf-and-etn2-chunks-are-read-without-regard done in feature 369
 - 2026-12-13 — extended from analysis:2026_12_13 (TC-SEC-043)
+- 2026-12-15 — verified at 3d0d02b9: reproduced at 3d0d02b9: hidden-desktop probe, ETNF claiming 1 GiB -> 1097 MB, 4 GiB -> 4169 MB, 96 MiB chunk within the image -> window hung 180 s
+- 2026-12-15 — run started, feature 501
