@@ -1,0 +1,85 @@
+
+--- gpu-code: kill the 'gpu-process' process(es) under an open viewer ---
+  [before] engine: 15292:browser, 18984:utility, 26584:renderer, 33248:crashpad-handler, 36172:gpu-process, 5472:utility, 5892:renderer
+CHECK gpu-code/setup: PASS keeper armed before the kill: True; killing 1 process(es): 36172
+  [after] engine: 15292:browser, 16996:gpu-process, 18984:utility, 26584:renderer, 33248:crashpad-handler, 5472:utility, 5892:renderer
+  seam: codeview failed kind=6 action=ignore
+CHECK gpu-code/decided-ignore: PASS 1 failure report(s) to the viewer, 1 ignored: codeview failed kind=6 action=ignore
+CHECK gpu-code/no-dialog: PASS 
+CHECK gpu-code/viewer-stays: PASS viewer window alive: True
+CHECK gpu-code/keeper-stays: PASS keeper armed after the kill: True
+
+--- gpu-md: kill the 'gpu-process' process(es) under an open viewer ---
+  [before] engine: 15504:crashpad-handler, 23520:utility, 32776:renderer, 33316:renderer, 34172:browser, 7088:gpu-process, 8896:utility
+CHECK gpu-md/setup: PASS keeper armed before the kill: True; killing 1 process(es): 7088
+  [after] engine: 15504:crashpad-handler, 22436:gpu-process, 23520:utility, 32776:renderer, 33316:renderer, 34172:browser, 8896:utility
+  seam: mdview failed kind=6 action=ignore
+CHECK gpu-md/decided-ignore: PASS 1 failure report(s) to the viewer, 1 ignored: mdview failed kind=6 action=ignore
+CHECK gpu-md/no-dialog: PASS 
+CHECK gpu-md/viewer-stays: PASS viewer window alive: True
+CHECK gpu-md/keeper-stays: PASS keeper armed after the kill: True
+
+--- utility-code: kill the 'utility' process(es) under an open viewer ---
+  [before] engine: 13308:gpu-process, 16496:utility, 18368:utility, 19848:renderer, 20904:browser, 38032:crashpad-handler, 5832:renderer
+CHECK utility-code/setup: PASS keeper armed before the kill: True; killing 2 process(es): 18368,16496
+  [after] engine: 13308:gpu-process, 15776:utility, 19848:renderer, 20904:browser, 30672:utility, 38032:crashpad-handler, 5832:renderer
+  seam: codeview failed kind=4 action=ignore | codeview failed kind=4 action=ignore
+CHECK utility-code/decided-ignore: PASS 2 failure report(s) to the viewer, 2 ignored: codeview failed kind=4 action=ignore; codeview failed kind=4 action=ignore
+CHECK utility-code/no-dialog: PASS 
+CHECK utility-code/viewer-stays: PASS viewer window alive: True
+CHECK utility-code/keeper-stays: PASS keeper armed after the kill: True
+
+--- renderer-code: kill the renderer process(es) 1 time(s) under an open viewer ---
+  [before] engine: 11448:utility, 15044:crashpad-handler, 23248:utility, 29544:renderer, 31736:renderer, 4700:browser, 7588:gpu-process
+  kill 1: 2 renderer(s): 29544,31736
+  [after kill 1] engine: 11448:utility, 15044:crashpad-handler, 23248:utility, 30072:renderer, 4700:browser, 7588:gpu-process
+  seam: codeview failed kind=1 action=reload | codeview reloading | codeview message | codeview completed latest=1 ok=1 | codeview message | codeview message
+CHECK renderer-code/no-dialog-1: PASS 
+CHECK renderer-code/viewer-stays-1: PASS viewer window alive: True
+CHECK renderer-code/renderer-back-1: PASS 1 renderer(s) after the kill (the page was loaded again)
+CHECK renderer-code/document-reloaded-1: PASS reload at seam line 1; completions of the document after it: 1
+  keeper armed after kill 1: False (its own renderer died too: it may disarm)
+
+--- renderer-md: kill the renderer process(es) 1 time(s) under an open viewer ---
+  [before] engine: 10256:utility, 12736:utility, 22728:renderer, 27964:gpu-process, 30344:renderer, 31696:crashpad-handler, 5672:browser
+  kill 1: 2 renderer(s): 30344,22728
+  [after kill 1] engine: 10256:utility, 12736:utility, 27964:gpu-process, 31696:crashpad-handler, 33916:renderer, 5672:browser
+  seam: mdview failed kind=1 action=reload | mdview reloading | mdview completed latest=1 ok=1
+CHECK renderer-md/no-dialog-1: PASS 
+CHECK renderer-md/viewer-stays-1: PASS viewer window alive: True
+CHECK renderer-md/renderer-back-1: PASS 1 renderer(s) after the kill (the page was loaded again)
+CHECK renderer-md/document-reloaded-1: PASS reload at seam line 1; completions of the document after it: 1
+  keeper armed after kill 1: False (its own renderer died too: it may disarm)
+
+--- renderer-limit: kill the renderer process(es) 3 time(s) under an open viewer ---
+  [before] engine: 10452:renderer, 14676:renderer, 18284:browser, 23636:utility, 2868:crashpad-handler, 3004:utility, 6064:gpu-process
+  kill 1: 2 renderer(s): 10452,14676
+  [after kill 1] engine: 18284:browser, 23636:utility, 25412:renderer, 2868:crashpad-handler, 3004:utility, 6064:gpu-process
+  seam: codeview failed kind=1 action=reload | codeview reloading | codeview message | codeview completed latest=1 ok=1 | codeview message | codeview message
+CHECK renderer-limit/no-dialog-1: PASS 
+CHECK renderer-limit/viewer-stays-1: PASS viewer window alive: True
+CHECK renderer-limit/renderer-back-1: PASS 1 renderer(s) after the kill (the page was loaded again)
+CHECK renderer-limit/document-reloaded-1: PASS reload at seam line 1; completions of the document after it: 1
+  keeper armed after kill 1: False (its own renderer died too: it may disarm)
+  kill 2: 1 renderer(s): 25412
+  [after kill 2] engine: 18284:browser, 23636:utility, 2868:crashpad-handler, 29664:renderer, 3004:utility, 6064:gpu-process
+  seam: codeview failed kind=1 action=reload | codeview reloading | codeview message | codeview completed latest=1 ok=1 | codeview message | codeview message
+CHECK renderer-limit/no-dialog-2: PASS 
+CHECK renderer-limit/viewer-stays-2: PASS viewer window alive: True
+CHECK renderer-limit/renderer-back-2: PASS 1 renderer(s) after the kill (the page was loaded again)
+CHECK renderer-limit/document-reloaded-2: PASS reload at seam line 1; completions of the document after it: 1
+  keeper armed after kill 2: False (its own renderer died too: it may disarm)
+  kill 3: 1 renderer(s): 29664
+  [after kill 3] engine: 
+  seam: codeview failed kind=1 action=fail
+CHECK renderer-limit/gives-up-3: PASS viewer alive: False; dialog: 'Code Viewer': Runtime WebView2 nen¡ k dispozici. Soubor se m¡sto toho otevýe jako prostì text.
+CHECK renderer-limit/decided-fail-3: PASS codeview failed kind=1 action=fail
+
+--- browser-code: kill the browser process under an open viewer (control) ---
+  [before] engine: 18476:renderer, 24136:utility, 24804:utility, 32344:renderer, 34176:browser, 34236:crashpad-handler, 37836:gpu-process
+CHECK browser-code/reported: PASS 'Code Viewer': Runtime WebView2 nen¡ k dispozici. Soubor se m¡sto toho otevýe jako prostì text.
+CHECK browser-code/viewer-closed: PASS viewer window alive after the box: False
+CHECK browser-code/keeper-disarmed: PASS keeper armed: False
+CHECK browser-code/next-view: PASS a new viewer opens after the engine died
+CHECK browser-code/rearmed: PASS the keeper is armed again
+CHECK registry: PASS restored from the export (changed during the run: True); identical now: True

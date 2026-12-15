@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     Probe of the WebView2 process-failure handling of the Code Viewer and the Markdown Viewer
     (backlog item a-webview2-helper-process-exit-closes-the-web-viewers-and).
@@ -135,6 +135,22 @@ function Show-Engine([int]$TargetPid, [string]$label) {
     $desc = @(Get-EngineProcs $TargetPid | ForEach-Object { "{0}:{1}" -f $_.ProcessId, (Get-ProcType $_) }) | Sort-Object
     Write-Host ("  [{0}] engine: {1}" -f $label, ($desc -join ', '))
 }
+# The host's probe seam of Debug builds (TC_WEBHOST_PROBE_LOG, set by run_wvfail.cmd): one line per
+# process failure ("<host> failed kind=<n> action=ignore|reload|fail"), reload ("<host> reloading"),
+# completed navigation ("<host> completed latest=0|1 ok=0|1") and page message ("<host> message").
+# The build before the change writes none of them.
+function Get-SeamCount {
+    if (-not $env:TC_WEBHOST_PROBE_LOG -or -not (Test-Path -LiteralPath $env:TC_WEBHOST_PROBE_LOG)) { return 0 }
+    return @(Get-Content -LiteralPath $env:TC_WEBHOST_PROBE_LOG).Count
+}
+function Get-SeamSince([int]$from) {
+    if (-not $env:TC_WEBHOST_PROBE_LOG -or -not (Test-Path -LiteralPath $env:TC_WEBHOST_PROBE_LOG)) { return @() }
+    return @(Get-Content -LiteralPath $env:TC_WEBHOST_PROBE_LOG | Select-Object -Skip $from)
+}
+function Show-Seam($lines) {
+    Write-Host ("  seam: {0}" -f (($lines | Select-Object -First 12) -join ' | '))
+}
+
 function New-Fixtures {
     New-Item -ItemType Directory -Force $Fixtures | Out-Null
     Get-ChildItem -LiteralPath $Fixtures -File | Remove-Item -Force
@@ -239,7 +255,7 @@ function Close-Dialogs([int]$TargetPid) {
 # --- scenarios ------------------------------------------------------------------------------
 
 # A helper process exits: the viewer and the keeper must not notice.
-function Test-HelperExit([string]$label, [string]$file, [string]$keeperCls, [string]$type) {
+function Test-HelperExit([string]$label, [string]$file, [string]$keeperCls, [string]$type, [string]$hostName) {
     Write-Host "`n--- ${label}: kill the '$type' process(es) under an open viewer ---"
     $procId = Start-App
     try {
@@ -251,9 +267,15 @@ function Test-HelperExit([string]$label, [string]$file, [string]$keeperCls, [str
         if ($targets.Count -eq 0) { Write-Check "$label/target" $false "no '$type' process in the tree"; return }
         $keeper0 = Test-KeeperArmed $procId $keeperCls
         Write-Check "$label/setup" $keeper0 ("keeper armed before the kill: {0}; killing {1} process(es): {2}" -f $keeper0, $targets.Count, (($targets | ForEach-Object { $_.ProcessId }) -join ','))
+        $seam0 = Get-SeamCount
         Stop-Procs $targets
         $a = Read-After $procId $v $keeperCls 6
         Show-Engine $procId 'after'
+        $seam = @(Get-SeamSince $seam0)
+        Show-Seam $seam
+        $failed = @($seam | Where-Object { $_ -like "$hostName failed *" })
+        $ignored = @($failed | Where-Object { $_ -like '* action=ignore' })
+        Write-Check "$label/decided-ignore" ($failed.Count -ge 1 -and $ignored.Count -eq $failed.Count) ("{0} failure report(s) to the viewer, {1} ignored: {2}" -f $failed.Count, $ignored.Count, ($failed -join '; '))
         Write-Check "$label/no-dialog" ($a.Dialogs.Count -eq 0) $a.DialogText
         Write-Check "$label/viewer-stays" $a.ViewerAlive "viewer window alive: $($a.ViewerAlive)"
         Write-Check "$label/keeper-stays" $a.KeeperArmed "keeper armed after the kill: $($a.KeeperArmed)"
@@ -262,7 +284,7 @@ function Test-HelperExit([string]$label, [string]$file, [string]$keeperCls, [str
 }
 
 # The page's renderer exits: the viewer must stay and show its page again (reloaded).
-function Test-RendererExit([string]$label, [string]$file, [string]$keeperCls, [int]$kills) {
+function Test-RendererExit([string]$label, [string]$file, [string]$keeperCls, [int]$kills, [string]$hostName) {
     Write-Host "`n--- ${label}: kill the renderer process(es) $kills time(s) under an open viewer ---"
     $procId = Start-App
     try {
@@ -274,20 +296,33 @@ function Test-RendererExit([string]$label, [string]$file, [string]$keeperCls, [i
             $targets = @(Get-EngineOfType $procId 'renderer')
             Write-Host ("  kill {0}: {1} renderer(s): {2}" -f $k, $targets.Count, (($targets | ForEach-Object { $_.ProcessId }) -join ','))
             if ($targets.Count -eq 0) { Write-Check "$label/target-$k" $false 'no renderer in the tree'; return }
+            $seam0 = Get-SeamCount
             Stop-Procs $targets
             $a = Read-After $procId $v $keeperCls 6
             Show-Engine $procId "after kill $k"
+            $seam = @(Get-SeamSince $seam0)
+            Show-Seam $seam
             if ($k -lt $kills -or $kills -eq 1) {
                 Write-Check "$label/no-dialog-$k" ($a.Dialogs.Count -eq 0) $a.DialogText
                 Write-Check "$label/viewer-stays-$k" $a.ViewerAlive "viewer window alive: $($a.ViewerAlive)"
                 $r = @(Get-EngineOfType $procId 'renderer').Count
                 Write-Check "$label/renderer-back-$k" ($r -ge 1) "$r renderer(s) after the kill (the page was loaded again)"
+                # the reloaded page is the document: a navigation of our own document completed with
+                # success after the reload (and the Code Viewer's page script ran: it posted a message)
+                $iReload = [array]::IndexOf($seam, "$hostName reloading")
+                $after = if ($iReload -ge 0) { @($seam | Select-Object -Skip ($iReload + 1)) } else { @() }
+                $done = @($after | Where-Object { $_ -eq "$hostName completed latest=1 ok=1" })
+                $ok = ($iReload -ge 0) -and ($done.Count -ge 1)
+                if ($hostName -eq 'codeview') { $ok = $ok -and (@($after | Where-Object { $_ -eq "$hostName message" }).Count -ge 1) }
+                Write-Check "$label/document-reloaded-$k" $ok ("reload at seam line {0}; completions of the document after it: {1}" -f $iReload, $done.Count)
                 Write-Host ("  keeper armed after kill {0}: {1} (its own renderer died too: it may disarm)" -f $k, $a.KeeperArmed)
                 if (-not $a.ViewerAlive) { return }
             }
             else {
                 # the last kill within the minute: the page cannot be kept - engine unavailable
                 Write-Check "$label/gives-up-$k" ((-not $a.ViewerAlive) -or $a.Dialogs.Count -gt 0) ("viewer alive: {0}; dialog: {1}" -f $a.ViewerAlive, $a.DialogText)
+                $fail = @($seam | Where-Object { $_ -like "$hostName failed kind=* action=fail" })
+                Write-Check "$label/decided-fail-$k" ($fail.Count -ge 1) ($fail -join '; ')
             }
         }
     }
@@ -341,12 +376,12 @@ $run = if ($Scenario -eq 'all') { @('gpu-code', 'gpu-md', 'utility-code', 'rende
 try {
     foreach ($s in $run) {
         switch ($s) {
-            'gpu-code'       { Test-HelperExit 'gpu-code' 'a.cpp' 'TandemCvKeeperWnd' 'gpu-process' }
-            'gpu-md'         { Test-HelperExit 'gpu-md' 'b.md' 'TandemMdKeeperWnd' 'gpu-process' }
-            'utility-code'   { Test-HelperExit 'utility-code' 'a.cpp' 'TandemCvKeeperWnd' 'utility' }
-            'renderer-code'  { Test-RendererExit 'renderer-code' 'a.cpp' 'TandemCvKeeperWnd' 1 }
-            'renderer-md'    { Test-RendererExit 'renderer-md' 'b.md' 'TandemMdKeeperWnd' 1 }
-            'renderer-limit' { Test-RendererExit 'renderer-limit' 'a.cpp' 'TandemCvKeeperWnd' 3 }
+            'gpu-code'       { Test-HelperExit 'gpu-code' 'a.cpp' 'TandemCvKeeperWnd' 'gpu-process' 'codeview' }
+            'gpu-md'         { Test-HelperExit 'gpu-md' 'b.md' 'TandemMdKeeperWnd' 'gpu-process' 'mdview' }
+            'utility-code'   { Test-HelperExit 'utility-code' 'a.cpp' 'TandemCvKeeperWnd' 'utility' 'codeview' }
+            'renderer-code'  { Test-RendererExit 'renderer-code' 'a.cpp' 'TandemCvKeeperWnd' 1 'codeview' }
+            'renderer-md'    { Test-RendererExit 'renderer-md' 'b.md' 'TandemMdKeeperWnd' 1 'mdview' }
+            'renderer-limit' { Test-RendererExit 'renderer-limit' 'a.cpp' 'TandemCvKeeperWnd' 3 'codeview' }
             'browser-code'   { Test-BrowserExit 'browser-code' 'a.cpp' 'TandemCvKeeperWnd' }
         }
     }

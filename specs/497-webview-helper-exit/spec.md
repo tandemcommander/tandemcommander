@@ -149,8 +149,8 @@ the box.
 
 - **FR-001**: The shared host MUST read which process failed for every process-failure event of a
   viewer's page and decide by it: ignore, reload the page, or report the engine unavailable.
-- **FR-002**: Exits of the GPU process, utility processes, sandbox-helper processes, plug-in
-  (PPAPI) plug-in and broker processes and unknown processes MUST leave an open viewer untouched:
+- **FR-002**: Exits of the GPU process, utility processes, sandbox-helper processes, the PPAPI
+  plug-in and broker processes and unknown processes MUST leave an open viewer untouched:
   no box, no close, no reload.
 - **FR-003**: A main-frame renderer exit, an unresponsive renderer and a sub-frame renderer exit
   MUST reload the viewer's page instead of closing the viewer, while the reload limit allows it.

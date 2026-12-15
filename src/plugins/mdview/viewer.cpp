@@ -1546,6 +1546,11 @@ LRESULT CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         { PostMessage(HWindow, WM_APP + 1, 0, 0); };
         cb.OnProcessFailed = [this]()
         { PostMessage(HWindow, WM_APP + 1, 0, 0); };
+        // feature 497: the host reloads the page after its renderer failed. A read of the offset
+        // the dead renderer never answers must not leave the scroll-keep sequence waiting for it -
+        // every later rebuild would wait too; the reloaded page is a newly opened one (no offset).
+        cb.OnPageReloading = [this]()
+        { ScrollKeep.Reset(); };
         cb.OnZoomChanged = [this](int pct)
         { g_zoom = pct; UpdateTitle(); };
         Web->Create(HWindow, TcWebUserDataFolder(), cfg, cb);

@@ -77,7 +77,16 @@ public:
         std::function<void()> OnReady;                            // controller ready
         std::function<void(const std::wstring&)> OnActivateLink;  // a USER-initiated navigation was refused (085)
         std::function<void()> OnInitFailed;                       // env/controller failure
-        std::function<void()> OnProcessFailed;                    // renderer crashed
+        // feature 497: the engine cannot keep this view (its browser process exited, its page's
+        // renderer failed beyond the reload budget, a kind this build does not know) - the viewer
+        // reports and closes. A helper-process exit (GPU, utility, ...) never calls it; a renderer
+        // failure first reloads the page (src/common/salwebprocfail.h, contract
+        // specs/497-webview-helper-exit/contracts/webhost-process-failed.md).
+        std::function<void()> OnProcessFailed;
+        // feature 497 (optional): the host reloads the page after its renderer failed; the
+        // viewer's per-page state starts over (the reloaded page raises the usual navigation
+        // events). Called on the viewer's thread, after Reload() was accepted.
+        std::function<void()> OnPageReloading;
         std::function<void(int)> OnZoomChanged;                   // engine-driven zoom, percent
         std::function<void(const std::wstring&)> OnWebMessage;    // only when WebMessagesEnabled
         // feature 430: every NavigationCompleted, after the host's own focus handling. 'latest' =

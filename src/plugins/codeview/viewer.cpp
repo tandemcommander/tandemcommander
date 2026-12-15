@@ -1193,6 +1193,9 @@ LRESULT CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         };
         cb.OnInitFailed = [self]() { self->EngineFailed(); };
         cb.OnProcessFailed = [self]() { self->EngineFailed(); };
+        // feature 497: the host reloads the page after its renderer failed; the reloaded page posts
+        // "ready" again (OnPageMessage re-sends the init) - until then nothing is posted to it
+        cb.OnPageReloading = [self]() { self->PageReady = FALSE; };
         cb.OnZoomChanged = [self](int pct)
         {
             self->Zoom = pct;
