@@ -93,8 +93,10 @@ jobs:
           # on a developer machine. The token reaches it through WINGET_PAT, so
           # it never appears on a command line; publish.ps1 hands it only to the
           # pinned wingetcreate it has verified (feature 496). Windows PowerShell
-          # is started by its full path, not looked up on PATH, because this
-          # step carries the token.
+          # is started by its full path rather than looked up on PATH. Limit:
+          # the step's own shell (pwsh) is still found by the runner on PATH,
+          # so it must stay the case that no step before this one can change
+          # PATH (today only actions/checkout runs before it).
           $powershell = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
           $psArgs = @(
             '-NoProfile'

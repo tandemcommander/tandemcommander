@@ -102,4 +102,34 @@ accepted.
 
 ## Review
 
-(filled in by step 7)
+### Round 1 (independent agent, refute-first)
+
+No MUST. Reproduced: probe on the branch 7/7 PASS (own worktree, `-Network`), against `main` 5 FAIL /
+2 NOT DRIVEN; drove the submit path the probe never reaches (pin replaced by the hash of `vswhere.exe`
+in a copy, `-Submit` with a dummy token: the checked copy ran from `%TEMP%\tc-wingetcreate-<guid>`, a
+non-zero exit led to "wingetcreate submit failed", exit 1, no folder left). Callers enumerated
+(workflow, README, `backlog/RELEASE.md`, `/tandem-release` reference): none combines
+`-SkipSignatureCheck -Submit`; feature 447's use of `-SkipSignatureCheck` without `-Submit` still works.
+
+- **S1** (SHOULD) the token-carrying workflow step itself runs under `shell: pwsh`, which the runner
+  finds on PATH (`GITHUB_PATH` first); the new comment claimed more than the full-path
+  `powershell.exe` gives. Done: the comment now states the limit (the step's own shell is found on PATH;
+  only `actions/checkout` runs before it). Changing the step's `shell:` to an absolute path cannot be
+  tested without a run on GitHub (the runner picks the script's extension from the shell name) - a
+  broken release workflow would be worse than the residual risk, so it went to the Inbox:
+  `winget-workflow-token-step-runs-pwsh-found-on-path` (severity 3, `review:496`).
+- **N1** (NOTE) R4 did not prove the subject check on its own (notepad.exe fails both subject and
+  issuer). Done: R4 case `dotnet.exe` (signer `CN=.NET`, issuer `Microsoft Code Signing PCA 2011` -
+  passes the issuer check, fails only the subject): refused "unexpected signer: CN=.NET, ...". R4 5 cases
+  PASS. The issuer check alone still has no file to test with (noted above).
+- **N2** (NOTE) README bump step 4 used `-Version <version>` for the wingetcreate version and would
+  rewrite a released version's committed manifests. Done: step 4 points at the probe's R6, the manual
+  form uses `-Version 9.9.9 -LocalFile <signed installer>` with no token and says to delete
+  `manifests\9.9.9`.
+- **N3** (NOTE) a failing `Copy-Item` of the PATH file ended the script instead of falling back to the
+  download. Done: the copy is inside the try; a failure is named ("cannot be copied: ...") and the pinned
+  release is downloaded. Not driven by a row (a locked file on PATH); read.
+- **N4** (NOTE) same-user code could race the private folder or read the parent's environment - outside
+  the item; no change.
+
+After the fixes: probe `result_after.txt` 7/7 PASS (R4 5 cases); encoding guard TOTAL: 0.

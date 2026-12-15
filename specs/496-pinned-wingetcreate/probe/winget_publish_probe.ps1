@@ -230,6 +230,14 @@ class FakeWinget {
         if ($UnsignedExe -and (Test-Path -LiteralPath $UnsignedExe)) {
             $cases.Add(@{ Name = 'unsigned file, pin = its own hash'; Path = $UnsignedExe; Pin = (Get-FileHash -LiteralPath $UnsignedExe -Algorithm SHA256).Hash; Expect = $false })
         }
+        # Subject check alone: signed through a Microsoft Code Signing PCA (issuer passes) but not by "Microsoft Corporation".
+        $dn = Join-Path $env:ProgramFiles 'dotnet\dotnet.exe'
+        if (Test-Path -LiteralPath $dn) {
+            $dnSig = Get-AuthenticodeSignature -LiteralPath $dn
+            if ($dnSig.Status -eq 'Valid' -and $dnSig.SignerCertificate.Issuer.StartsWith('CN=Microsoft Code Signing PCA') -and $dnSig.SignerCertificate.Subject -notlike 'CN=Microsoft Corporation,*') {
+                $cases.Add(@{ Name = "dotnet.exe ($($dnSig.SignerCertificate.Subject.Split(',')[0])), pin = its own hash"; Path = $dn; Pin = (Get-FileHash -LiteralPath $dn -Algorithm SHA256).Hash; Expect = $false })
+            }
+        }
         $np = Join-Path $env:SystemRoot 'System32\notepad.exe'
         $cases.Add(@{ Name = 'notepad.exe (Microsoft Windows), pin = its own hash'; Path = $np; Pin = (Get-FileHash -LiteralPath $np -Algorithm SHA256).Hash; Expect = $false })
         $all = $true

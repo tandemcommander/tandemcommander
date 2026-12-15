@@ -84,10 +84,15 @@ function Get-VerifiedWingetCreate([string]$Url = $script:WingetCreatePinnedUrl) 
             elseif ($pathItem.Attributes -band [System.IO.FileAttributes]::ReparsePoint) { $why = 'an app alias or link, not a plain file' }
             elseif ($pathItem.Extension -ne '.exe') { $why = 'not an .exe' }
             else {
-                Copy-Item -LiteralPath $pathFile -Destination $exe -ErrorAction Stop
-                $why = Test-WingetCreateFile -Path $exe
-                if ($why) { Remove-Item -LiteralPath $exe -Force -ErrorAction Stop }
-                else { $source = "PATH ($pathFile)" }
+                try {
+                    Copy-Item -LiteralPath $pathFile -Destination $exe -ErrorAction Stop
+                    $why = Test-WingetCreateFile -Path $exe
+                } catch {
+                    $why = "cannot be copied: $($_.Exception.Message)"
+                }
+                if ($why) {
+                    if (Test-Path -LiteralPath $exe) { Remove-Item -LiteralPath $exe -Force -ErrorAction Stop }
+                } else { $source = "PATH ($pathFile)" }
             }
             if (-not $source) {
                 Write-Host "Not using the wingetcreate on PATH ($pathFile): $why - using the pinned release $script:WingetCreateVersion."
