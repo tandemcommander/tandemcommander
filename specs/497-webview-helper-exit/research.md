@@ -46,9 +46,12 @@ Source: https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/proce
 
 ## R4. Reload budget
 
-- Decision: per host instance, a 60 s window starting at the first reload; at most 2 reloads in it;
-  a failure needing a third within the window → fail. `GetTickCount64` (monotonic). Rationale: spec
-  clarification; an unresponsive renderer reported every ~15 s ends after about 45 s.
+- Decision (amended after review 1): per host instance, a row of renderer failures, each less than
+  60 s after the previous one; at most 2 reloads in a row; 60 s without a failure starts a new row.
+  (The first implementation counted a 60 s window from its first reload: a page dying 31 s after each
+  load reloaded forever, and a burst across the window's end reloaded 4 times in 61 s.)
+  `GetTickCount64` (monotonic). Rationale: spec clarification; an unresponsive renderer reported
+  every ~15 s ends at its third report, about 30 s after the first.
 
 ## R5. The keeper
 

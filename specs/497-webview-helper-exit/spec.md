@@ -50,7 +50,7 @@ None - the item has no `## Decisions` section.
 
 - Q: Who reloads the page after a renderer failure - the shared host or each viewer? → A: the shared host (one place for both viewers, architecture 11: host code lives in `src/common/webhost/` and is never copied); the viewers only reset their per-page state through a new optional host callback; the item's *Approach* (pass the kind to the viewers) is not a decision (autonomous run: rule)
 - Q: How is an unresponsive renderer handled, given that it is reported again about every 15 s while it hangs? → A: as a renderer failure - reload, counted against the reload limit, so a page that keeps hanging ends in "engine unavailable" instead of looping (autonomous run: recommended - Microsoft names Reload as the remedy and leaves the threshold to the app)
-- Q: How many reloads within what time before the viewer gives up? → A: at most 2 reloads within 60 seconds per viewer; the third renderer failure within the window reports "engine unavailable" (autonomous run: conservative - a crash loop ends within about a minute, one or two unrelated failures never close a viewer)
+- Q: How many reloads within what time before the viewer gives up? → A: at most 2 reloads in a row per viewer, where a renderer failure less than 60 seconds after the previous one continues the row and 60 seconds without one starts a new row; the third failure of a row reports "engine unavailable" (autonomous run: conservative - a crash loop ends, one or two unrelated failures never close a viewer; amended after review 1: a window counted from its first reload let a page dying 31 s after each load reload forever)
 - Q: Is the user told that the page was reloaded? → A: no - no new UI string or notice (FR-009); a trace line records the kind and the action (autonomous run: conservative)
 - Q: Does the Markdown Viewer keep its scroll offset over a renderer reload? → A: no - the dead renderer's offset cannot be read; the reloaded page opens as a newly opened one; later rebuilds keep the offset again as feature 430 does (autonomous run: conservative)
 
@@ -110,7 +110,7 @@ fails again and again within a short time - the viewer reports "engine unavailab
 viewer.
 
 **Independent Test**: the probe kills the renderers under an open viewer: no box, the viewer stays,
-a renderer runs again (the page was loaded again). Killing them three times within a minute ends in
+a renderer runs again (the page was loaded again). Killing them three times, each less than a minute after the previous kill, ends in
 the box.
 
 **Acceptance Scenarios**:
@@ -118,8 +118,8 @@ the box.
 1. **Given** an open Code Viewer, **When** its renderer exits, **Then** no box appears, the viewer
    stays open and its page is loaded again.
 2. **Given** an open Markdown Viewer, **When** its renderer exits, **Then** the same.
-3. **Given** an open viewer whose renderer was already reloaded twice within the last minute,
-   **When** the renderer fails once more, **Then** the viewer reports "engine unavailable" and
+3. **Given** an open viewer whose renderer was already reloaded twice in a row, each failure less than
+   a minute after the previous one, **When** the renderer fails again less than a minute later, **Then** the viewer reports "engine unavailable" and
    closes (as today).
 
 ---
@@ -154,7 +154,9 @@ the box.
   no box, no close, no reload.
 - **FR-003**: A main-frame renderer exit, an unresponsive renderer and a sub-frame renderer exit
   MUST reload the viewer's page instead of closing the viewer, while the reload limit allows it.
-- **FR-004**: The reload limit MUST allow at most 2 reloads of one viewer's page within 60 seconds;
+- **FR-004**: The reload limit MUST allow at most 2 reloads of one viewer's page in a row, where a
+  renderer failure less than 60 seconds after the previous one continues the row (60 seconds without
+  one starts a new row);
   a renderer failure beyond that MUST report "engine unavailable" as today. A refused reload MUST do
   the same.
 - **FR-005**: A browser-process exit, a failure kind unknown to this build, and an event whose kind
@@ -176,7 +178,7 @@ the box.
   renderer unresponsive, sub-frame renderer exited, utility, sandbox helper, GPU, PPAPI plug-in,
   PPAPI broker, unknown).
 - **Action**: ignore, reload the page, engine unavailable (viewer); stay armed, disarm (keeper).
-- **Reload budget**: per viewer page host - the start of the current 60-second window and the
+- **Reload budget**: per viewer page host - the time of the row's last renderer failure and the
   reloads within it.
 
 ## Success Criteria *(mandatory)*
@@ -190,7 +192,7 @@ the box.
 - **SC-003**: Killing the renderers under an open Code Viewer and an open Markdown Viewer shows no
   box, leaves the viewer open, and a renderer runs again within 6 seconds in 2 of 2 rows (0 of 2
   before).
-- **SC-004**: Killing the renderers three times within a minute ends with the "engine unavailable"
+- **SC-004**: Killing the renderers three times, each less than a minute after the previous kill, ends with the "engine unavailable"
   box on the third (the viewer never loops).
 - **SC-005**: Killing the browser process still reports, closes the viewer, disarms the keeper, and
   the next F3 opens a viewer and re-arms (unchanged from before).
