@@ -679,6 +679,25 @@ static void TestUndeleteDisk489()
                 read += len;
             }
         CHECK(read == SalDirClustersTotal(2847) && left == 0);
+        // review 5 of 489: the budget is by the clusters the medium holds - a 10 MB exFAT image (512-byte
+        // clusters, heap at sector 128) claiming 2^30 - 16 clusters gets 8 x 20,352 + 8 reads, not 8.6 billion
+        DWORD claimed = (1u << 30) - 16;
+        DWORD held = SalReadableClusters(10ULL * 1024 * 1024, 512, 128, 1, claimed);
+        CHECK(held == 20480 - 128);
+        CHECK(SalDirClustersTotal(held) == 8ULL * 20352 + 8);
+        CHECK(SalDirClustersTotal(SalReadableClusters(0, 512, 128, 1, claimed)) == 8ULL * claimed + 8); // unknown size: the claim
+        // the review's live lattice: 40 levels, each naming the next twice (2^40 reads unbounded) - the
+        // budget ends it after at most 8 x 20,352 + 8 one-cluster reads
+        unsigned __int64 budget = SalDirClustersTotal(held), reads = 0;
+        unsigned __int64 levelReads = 1;
+        for (int level = 0; level < 40 && budget > 0; level++, levelReads *= 2)
+            for (unsigned __int64 r = 0; r < levelReads && budget > 0; r++)
+            {
+                unsigned __int64 len = SalDirClustersCap(1, budget);
+                budget -= len;
+                reads += len;
+            }
+        CHECK(reads == SalDirClustersTotal(held) && budget == 0);
     }
 
     // ------------------------------------------------------------------ directory bytes held (review 2 of 489)

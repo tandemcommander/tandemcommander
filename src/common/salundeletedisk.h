@@ -581,17 +581,22 @@ inline DWORD SalReadableClusters(unsigned __int64 imageBytes, DWORD bytesPerSect
 // directories are listed empty
 const DWORD SALEXFAT_MAX_DIR_DEPTH = 200;
 
-// how many times the exFAT tree loader reads one directory (by its first cluster): a deleted directory
-// may legitimately point to a cluster another directory now uses, but a directory that contains itself,
-// or two entries of a directory that point to the same directory at every level, made the loading
-// endless or exponential. Past this count the directory is listed empty.
+// how many times the tree loaders read one directory (by its first cluster): a deleted directory may
+// legitimately point to a cluster another directory now uses, but a directory that contains itself, or
+// two entries of a directory that point to the same directory at every level, made the loading endless
+// or exponential. Past this count the directory is listed empty. (Review 4 of 489: the exFAT loader
+// counts only the reads through deleted entry sets and finds cycles by the path - SalClusterOnPath;
+// growth through live sets ends with SalDirClustersTotal.)
 const BYTE SALEXFAT_MAX_DIR_VISITS = 8;
 
 // the directory clusters one listing reads in all (FAT and exFAT): SALEXFAT_MAX_DIR_VISITS times the
-// volume's clusters. Every cluster of a healthy volume belongs to one directory at most, so the budget
-// is never met there; a crafted image whose directories all start at successive clusters of one long
-// chain read about 8 x N directories of N clusters each (review 3 of 489: 16 GB of reads from a 1.44 MB
-// image). Past the budget a directory is listed empty, or ends where the budget ended.
+// volume's clusters - those the image or volume really holds (SalReadableClusters), never the boot
+// sector's count alone (review 5 of 489: a 10 MB image claiming 2^30 clusters, with directories that
+// name the next one twice through live entry sets, made the budget 8.6 billion reads). Every cluster of
+// a healthy volume belongs to one directory at most, so the budget is never met there; a crafted image
+// whose directories all start at successive clusters of one long chain read about 8 x N directories of
+// N clusters each (review 3 of 489: 16 GB of reads from a 1.44 MB image). Past the budget a directory
+// is listed empty, or ends where the budget ended.
 inline unsigned __int64 SalDirClustersTotal(DWORD clusterCount)
 {
     return (unsigned __int64)SALEXFAT_MAX_DIR_VISITS * clusterCount + SALEXFAT_MAX_DIR_VISITS;

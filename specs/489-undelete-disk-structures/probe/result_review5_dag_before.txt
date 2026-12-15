@@ -1,0 +1,9 @@
+(review 5 of 489: the reviewer's run on ffeb498d, lines cut at 700 characters; full log was C:\Users\pavel\AppData\Local/Temp/rev489_5/head_dag.txt)
+undel489_probe (feature 489), expect: fixed
+Program : D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe
+Date    : 2026-12-15 02:44; desktop 'tc_probe_36028'; registry key existed True
+Images  : wrote C:\Users\pavel\AppData\Local\Temp\tc489_un\img\exfat-live-dag.img depth 40 wrote 39 images
+exfat-live-dag OPEN   FAIL        HANG; listed False; windows: no window
+exfat-live-dag END    FAIL        exit did not exit in 30 s - ended by the probe; alive True; WM_NULL True; stray 282 ([#32770 'Tandem Commander 0.6.0 (x64)'] [Button id=2] OK | [Static id=65535] A problem has occurred, forcing Tandem Commander to close. The bug report could not be saved to: C:\Users\pavel\AppData\Local\Tandem Commander\TC0.6.0X64-20261215-024501.TXT || [#32770 'Undelete'] [Static id=1001] Reading directories... | [Button id=2] Cancel | [Static id=3000] Total: || at exit: [#32770 'Tandem Commander 0.6.0 (x64)'] [Button id=2] OK | [Static id=65535] A problem has occurred, forcing Tandem Commander to close. The bug report could not be saved to: C:\Users\pavel\AppData\Local\Tan
+Registry: restored; identical=True; SHA-256 before 1CC8F22DE54C4E8FDE2C59B490C83BB1DD1AEF2355E9FDBB15DA7D53B6393866 / after 1CC8F22DE54C4E8FDE2C59B490C83BB1DD1AEF2355E9FDBB15DA7D53B6393866
+Rows: PASS 0, FAIL 2, NOT DRIVEN 0. Left running: 0; fixture removed: True; registry restored+identical: True

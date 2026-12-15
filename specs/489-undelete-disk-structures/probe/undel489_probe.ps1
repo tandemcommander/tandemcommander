@@ -18,8 +18,9 @@
                answered (Skip / Yes / OK; the Damaged Filename dialog with C-caron and All).
                fixed: PASS when nothing fatal happened.
       CONTENT  base images, fat2, ntfs mix-kind (one data kind per stream: the resident copy),
-               ntfs mark-dag (opened with "Show empty directories" off) and exfat last-slot (a file
-               entry in the directory's last slot; the rest still lists):
+               ntfs mark-dag (opened with "Show empty directories" off), exfat last-slot (a file
+               entry in the directory's last slot; the rest still lists) and exfat renamed-qdel (a
+               deleted folder below renamed ones, opened at its real path - review 5 of 489):
                every expected deleted file's content is among the restored files.
       END      the instance closes normally: exit 0, no stray window, no new crash report.
     -Expect before marks OPEN / RESTORE rows INFO (the outcome is the measurement).
@@ -193,7 +194,7 @@ function Run-Case($c) {
         if ($o.Fatal) { $fatal = $o.Fatal }
         # the images whose content is checked must list (a refusal is a FAIL there - review 4 of 489:
         # the healthy exfat-renamed answered "Path not found." and passed); the others may be refused
-        $mustList = @('base', 'renamed', 'fat2', 'mix-kind', 'last-slot', 'mark-dag') -contains $c.mutation
+        $mustList = @('base', 'renamed', 'renamed-qdel', 'fat2', 'mix-kind', 'last-slot', 'mark-dag') -contains $c.mutation
         if ($Fixed) { $v = V ($o.Outcome -eq 'ok' -and ($o.Listed -or (-not $mustList -and $o.Msgs -ne 'no window'))) } else { $v = 'INFO' }
         Row $Case 'OPEN' $v $facts
         if ($o.Outcome -ne 'ok') { return }

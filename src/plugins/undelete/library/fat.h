@@ -2554,7 +2554,10 @@ BOOL CFATSnapshot<CHAR>::Update(CSnapshotProgressDlg* progress, DWORD udFlags, C
     HeapAhead2 = &Heap2A;
     HeapBehind2 = &Heap2B;
     DirVisits.Clear();
-    DirClustersLeft = SalDirClustersTotal(this->Volume->FAT_CountOfClusters);
+    // review 5 of 489: by the clusters the image or volume holds, not the boot sector's count
+    DirClustersLeft = SalDirClustersTotal(SalReadableClusters(this->Volume->MediaBytes, this->Volume->BytesPerSector,
+                                                              this->Volume->FAT_FirstDataSec, this->Volume->SectorsPerCluster,
+                                                              this->Volume->FAT_CountOfClusters));
 
     // load existing directories
     this->Progress->SetProgressText(IDS_READINGEXISTINGDIRS);
