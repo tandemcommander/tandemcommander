@@ -7,7 +7,10 @@ Internal to the plug-ins that compile `src/common/webhost/` (codeview, mdview). 
 - The host registers one `ProcessFailed` handler per web view. It reads `ProcessFailedKind` and calls
   `SalWebViewerProcFailDecide` (`src/common/salwebprocfail.h`) with its own reload budget:
   - `SWPF_IGNORE`: nothing happens (a trace line only);
-  - `SWPF_RELOAD`: the host calls `ICoreWebView2::Reload()`; on success it calls
+  - `SWPF_RELOAD`: the host calls `ICoreWebView2::Reload()` when the web view shows its document;
+    otherwise (the renderer died before the document loaded - the view shows `about:blank`, which the
+    gate would cancel) it navigates to the address `Navigate()` was asked for last, and when none was
+    asked for yet it does nothing (review 2); on success it calls
     `Callbacks::OnPageReloading` (optional, may be empty) on the viewer's thread; on failure it
     calls `Callbacks::OnProcessFailed`;
   - `SWPF_FAIL`: `Callbacks::OnProcessFailed` - "the engine cannot keep this view": the viewer

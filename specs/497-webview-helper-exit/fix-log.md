@@ -62,7 +62,7 @@ powershell -File tools\run_on_hidden_desktop.ps1 -Log specs\497-webview-helper-e
 
 - Pure rule `src/common/salwebprocfail.h`: viewer - GPU / utility / sandbox helper / PPAPI plug-in /
   PPAPI broker / unknown-process exits → ignore; renderer exited / unresponsive / sub-frame exited →
-  reload, at most 2 within 60 s, then fail; browser exit, an unreadable kind (-1) or a kind newer than
+  reload, at most 2 in a row of failures less than 60 s apart (review 1), then fail; browser exit, an unreadable kind (-1) or a kind newer than
   the SDK of this build → fail (as before). Keeper - browser exit, own renderer exit, unknown /
   unreadable → disarm; everything else → stay armed. `webhost.cpp` asserts at compile time that the
   constants equal the SDK's `COREWEBVIEW2_PROCESS_FAILED_KIND_*`.
@@ -162,3 +162,33 @@ saltests 0 failed; callers (codeview, mdview only) checked; no maintainer decisi
   renderer exit with the keeper staying armed. Not required by the item; the keeper's rule for its
   own renderer is in saltests.
 - NOTE 6 - T016 still open at the time (closing records) - done at closing.
+
+### Review 2 (independent, refute-first) - no MUST, no SHOULD, 5 NOTE
+
+Re-ran: `before gpu-code` 4 FAIL; `after all` 0 FAIL; saltests 0 failed; encoding and WebView
+guards clean. Its own negative control (the header + the 497 tests in a harness outside the
+repository, 160 checks): every mutant fails - the pre-review-1 window 17, keeper never disarming on
+its own renderer 1, GPU fatal 14, the limit off by one 14, the quiet-time edge 14, `LastFailure` not
+updated on a failing row 17. Release `.spl` files hold no seam string. Both review 1 fixes confirmed.
+
+- **NOTE 1** (`webhost.cpp`, the reload) - `Reload()` reloads what the web view shows; a renderer
+  that dies before our document ever loaded leaves `about:blank`, whose reload the navigation gate
+  cancels silently: a blank viewer, no box, the Code Viewer waiting for `ready` for ever (before 497:
+  the box). **Fixed**: the host reloads only when the view shows its document
+  (`get_Source` starts with `baseUrl`); otherwise it navigates to `lastNavigateUrl`; with nothing
+  asked for yet it does nothing (the plugin's first `Navigate()` starts a renderer of its own; Debug
+  seam line `nothing to reload`). Not drivable on the hidden desktop (a race of a few milliseconds
+  between the controller and the first navigation); the measured path (the view shows its document
+  → `Reload()`) is unchanged: probe after re-run 39 rows, 0 FAIL.
+- **NOTE 2** (`codeview/viewer.cpp`) - after a reload the status bar kept the caret position and the
+  find count of the dead page. **Fixed**: `OnPageReloading` also resets them (line 1, column 1, no
+  find) and repaints the status, as `OpenFile` does for a new page.
+- NOTE 3 - the GPU / utility rows prove the viewer stays and the host ignored the failure, not that
+  the page paints and responds afterwards (screenshots cannot tell on the hidden desktop). Owed to a
+  person as one line of the release checklist (end the GPU process in Task Manager while a Code
+  Viewer is open: the page still draws and scrolls).
+- NOTE 4 - stale wording in *Design* ("within 60 s") - fixed.
+- NOTE 5 - closing records still open at the time - done at closing.
+
+Checks after the review 2 fixes: `build.cmd` BUILD SUCCEEDED; saltests 659,634 checks, 0 failed;
+probe `after all` 39 rows, 0 FAIL (`probe/result_after.txt`).
