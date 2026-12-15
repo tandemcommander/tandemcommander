@@ -122,6 +122,9 @@ commands; the troubleshooting part lists the new errors.
 - **FR-004**: A failed check, a failed download or a failed folder creation MUST end the script with
   exit 1 and an error naming the cause, **before** the token is looked up (`-Token` / `WINGET_PAT`),
   and the checked file MUST NOT be run.
+- **FR-004a**: After the checks pass, the script MUST print one line naming the verified version,
+  its SHA-256 and the signer, before the token is looked up; an ignored PATH program is named in a line
+  of its own.
 - **FR-005**: The checked copy MUST be the file that is run, and the private folder MUST be removed when
   the script ends (success or failure).
 - **FR-006**: `-Submit` together with `-SkipSignatureCheck` MUST be refused at the start, before
@@ -166,6 +169,7 @@ commands; the troubleshooting part lists the new errors.
 - Q: What counts as "before the token is read"? → A: The script looks up `-Token` / `WINGET_PAT` only after the checks passed; a `-Token` value is bound as a parameter at start but handed to nothing before then (autonomous run: item).
 - Q: The person part (a fork-limited token, a protected `release` environment)? → A: Owed to a person: two lines of the release checklist item; the run does not change GitHub settings or add an `environment:` to the workflow (autonomous run: item - "Person part").
 - Q: How is the probe able to test the download without the network and without a real submission? → A: A `-WingetCreateUrl` test parameter (default: the pinned URL); the pin and the signer check apply to whatever it fetches, so it cannot make an unverified file run. Rows that would run the genuine wingetcreate run without a token, so nothing is submitted (autonomous run: conservative).
+- Q: Should the script print which wingetcreate it verified before submitting? → A: Yes - one line "wingetcreate <version> verified: SHA-256 <hash>, signed by Microsoft Corporation" before the token is looked up, and a line naming an ignored PATH program (autonomous run: recommended - an auditable CI log).
 - Q: Fixes met on the way (severity ≤ 5, stop-rules rule 11)? → A: `winget validate` runs without the token in its environment; the workflow's first step tests the secret's presence through an expression instead of receiving it, and the workflow starts `powershell.exe` by its full path (autonomous run: rule).
 
 ## Assumptions
