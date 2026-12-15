@@ -3,7 +3,7 @@
 **Feature Branch**: `492-uniso-met-again-mark`  
 **Created**: 2026-12-15  
 **Status**: Draft  
-**Input**: Backlog item `iso-plug-in-an-iso-9660-folder-met-again-is-listed-empty-and` - "ISO plug-in: an ISO 9660 folder met again is listed empty and the image deleted".
+**Input**: Backlog item `iso-plug-in-an-iso-9660-folder-met-again-is-listed-empty-and` - "ISO plug-in: an ISO 9660 folder met again is listed empty and the image deleted". From backlog item iso-plug-in-an-iso-9660-folder-met-again-is-listed-empty-and.
 
 ## Background (traced and measured at 7da5092f)
 
