@@ -15,7 +15,10 @@
     an unsigned or foreign binary can never be published to the catalogue.
 
     With -Submit the manifests are sent to microsoft/winget-pkgs as a pull
-    request through wingetcreate (downloaded on demand when not on PATH).
+    request through wingetcreate. Only the release pinned in
+    wingetcreate-pin.ps1 is run: it is put into a new private folder and its
+    SHA-256 and Microsoft signature are checked there before the token is even
+    looked up; a wingetcreate on PATH is never run (feature 496).
 
     The manifests declare a single machine-scope installer with no switches.
     A per-user entry was tried first and failed the catalogue's Installation
@@ -47,11 +50,17 @@
     variable. A classic PAT with the public_repo and workflow scopes (workflow
     lets wingetcreate bring the fork up to date); the account owning it
     must have a fork of microsoft/winget-pkgs. It is handed to wingetcreate
-    through WINGET_CREATE_GITHUB_TOKEN, never on a command line.
+    through WINGET_CREATE_GITHUB_TOKEN, never on a command line, and only to
+    the verified wingetcreate.
 
 .PARAMETER SkipSignatureCheck
     Skip the Authenticode verification. For testing an unsigned local build
-    only - never for a real submission.
+    only - refused together with -Submit.
+
+.PARAMETER WingetCreateUrl
+    For tests only: where to fetch wingetcreate from instead of the pinned
+    release URL (e.g. a file:/// URL of a local copy). Whatever it fetches
+    must still match the pinned SHA-256 and signer.
 
 .EXAMPLE
     publish.ps1 -Version 0.1.5
@@ -69,7 +78,8 @@ param(
     [string]$LocalFile,
     [switch]$Submit,
     [string]$Token,
-    [switch]$SkipSignatureCheck
+    [switch]$SkipSignatureCheck,
+    [string]$WingetCreateUrl
 )
 
 $ErrorActionPreference = 'Stop'
@@ -79,17 +89,27 @@ $ProgressPreference = 'SilentlyContinue'
 # Constants
 #------------------------------------------------------------------
 $PackageIdentifier = 'PavelStupka.TandemCommander'
-$WingetCreateUrl   = 'https://aka.ms/wingetcreate/latest'
 $SummaryMaxChars   = 900
 $SummaryWrapColumn = 76
 
 function Fail([string]$Message) { Write-Host "ERROR: $Message"; exit 1 }
 function Warn([string]$Message) { Write-Host "WARNING: $Message" }
 
+# An installer whose signature was not checked is never submitted.
+if ($Submit -and $SkipSignatureCheck) {
+    Fail '-SkipSignatureCheck cannot be combined with -Submit: only a verified installer is submitted'
+}
+
 #------------------------------------------------------------------
 # Locate the repository
 #------------------------------------------------------------------
 $ScriptDir     = Split-Path -Parent $MyInvocation.MyCommand.Path
+
+# The pinned wingetcreate and its checks (feature 496).
+$PinScript = Join-Path $ScriptDir 'wingetcreate-pin.ps1'
+if (-not (Test-Path -LiteralPath $PinScript)) { Fail "not found: $PinScript" }
+. $PinScript
+if (-not $WingetCreateUrl) { $WingetCreateUrl = $WingetCreatePinnedUrl }
 $RepoRoot      = Split-Path -Parent (Split-Path -Parent $ScriptDir)
 $TemplateDir   = Join-Path $ScriptDir 'templates'
 $IssPath       = Join-Path $RepoRoot 'setup\tandemcommander.iss'
@@ -314,7 +334,8 @@ foreach ($w in $written) {
 $wingetCmd = Get-Command winget -ErrorAction SilentlyContinue
 if ($wingetCmd) {
     Write-Host ''
-    $validation = & $wingetCmd.Source validate --manifest $OutDir 2>&1 | Out-String
+    # winget comes from PATH: it never gets the token through the environment.
+    $validation = Invoke-WithoutToken { & $wingetCmd.Source validate --manifest $OutDir 2>&1 | Out-String }
     Write-Host $validation.Trim()
     if ($validation -notmatch 'Manifest validation succeeded') {
         Fail 'winget validate rejected the manifests'
@@ -332,40 +353,38 @@ if (-not $Submit) {
     exit 0
 }
 
-if (-not $Token) { $Token = $env:WINGET_PAT }
-if (-not $Token) {
-    Fail 'no GitHub token - pass -Token or set WINGET_PAT (classic PAT with the public_repo and workflow scopes)'
-}
-
-$wc = Get-Command wingetcreate -ErrorAction SilentlyContinue
-if ($wc) {
-    $wingetCreate = $wc.Source
-} else {
-    $wingetCreate = Join-Path $env:TEMP 'wingetcreate.exe'
-    if (-not (Test-Path -LiteralPath $wingetCreate)) {
-        Write-Host "wingetcreate not on PATH - downloading $WingetCreateUrl"
-        try {
-            [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
-            Invoke-WebRequest -Uri $WingetCreateUrl -OutFile $wingetCreate -UseBasicParsing
-        } catch {
-            Fail "could not obtain wingetcreate: $($_.Exception.Message)"
-        }
-    }
-}
-
+# The pinned wingetcreate, checked in a private folder of its own - before
+# the token is looked up, so a failed check never gets as far as the token.
 Write-Host ''
-Write-Host "Submitting to microsoft/winget-pkgs via $wingetCreate"
-
-# Hand the token over in the environment rather than on the command line:
-# wingetcreate warns that --token can end up in a log, which matters most in
-# CI, where the run log is kept and readable. See https://aka.ms/winget-create-token.
-# The variable is scoped to this process and removed again either way.
-$env:WINGET_CREATE_GITHUB_TOKEN = $Token
 try {
-    & $wingetCreate submit $OutDir
-    $submitExit = $LASTEXITCODE
+    $wc = Get-VerifiedWingetCreate -Url $WingetCreateUrl
+} catch {
+    Fail "wingetcreate not run: $($_.Exception.Message)"
+}
+$submitExit = 1
+try {
+    Write-Host "wingetcreate $WingetCreateVersion verified: SHA-256 $WingetCreateSha256, signed by Microsoft Corporation (from $($wc.Source))"
+
+    if (-not $Token) { $Token = $env:WINGET_PAT }
+    if (-not $Token) {
+        Fail 'no GitHub token - pass -Token or set WINGET_PAT (classic PAT with the public_repo and workflow scopes)'
+    }
+
+    Write-Host "Submitting to microsoft/winget-pkgs via $($wc.Path)"
+
+    # Hand the token over in the environment rather than on the command line:
+    # wingetcreate warns that --token can end up in a log, which matters most in
+    # CI, where the run log is kept and readable. See https://aka.ms/winget-create-token.
+    # The variable is scoped to this process and removed again either way.
+    $env:WINGET_CREATE_GITHUB_TOKEN = $Token
+    try {
+        & $wc.Path submit $OutDir
+        $submitExit = $LASTEXITCODE
+    } finally {
+        Remove-Item Env:\WINGET_CREATE_GITHUB_TOKEN -ErrorAction SilentlyContinue
+    }
 } finally {
-    Remove-Item Env:\WINGET_CREATE_GITHUB_TOKEN -ErrorAction SilentlyContinue
+    Remove-Item -LiteralPath $wc.Folder -Recurse -Force -ErrorAction SilentlyContinue
 }
 if ($submitExit -ne 0) {
     Write-Host ''

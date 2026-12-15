@@ -1,0 +1,121 @@
+----- R1 output (exit 0) -----
+WARNING: no CHANGELOG.md heading for 9.9.9 - using today's date 2026-12-15
+WARNING: no lead paragraph found in CHANGELOG.md for 9.9.9 - using a generic release summary
+WARNING: the installer reports version '0.6.0                                             ' but 9.9.9 is being published
+WARNING: Authenticode verification skipped - do NOT submit this run
+
+============================================================
+ Tandem Commander - winget manifests
+============================================================
+ Package       : PavelStupka.TandemCommander
+ Version       : 9.9.9
+ Release date  : 2026-12-15
+ Installer     : local file (9 508 552 bytes)
+ SHA256        : 3E716709CF52E5B04BEAC12DFCC271C2A84E25E6F336CD1DD5E27943748BAF97
+ Scope         : machine
+ Submit        : yes
+============================================================
+
+Wrote C:\Users\pavel\AppData\Local\Temp\tc-wingetcreate-run\neg-main\tools\winget\manifests\9.9.9\PavelStupka.TandemCommander.yaml
+Wrote C:\Users\pavel\AppData\Local\Temp\tc-wingetcreate-run\neg-main\tools\winget\manifests\9.9.9\PavelStupka.TandemCommander.installer.yaml
+Wrote C:\Users\pavel\AppData\Local\Temp\tc-wingetcreate-run\neg-main\tools\winget\manifests\9.9.9\PavelStupka.TandemCommander.locale.en-US.yaml
+
+Manifest validation succeeded.
+
+Submitting to microsoft/winget-pkgs via C:\Users\pavel\AppData\Local\Temp\tc-wgprobe-22aa15ea432848ba9d2e33609b417fa7\fakebin\wingetcreate.exe
+
+Pull request opened for PavelStupka.TandemCommander 9.9.9.
+----- fake wingetcreate ran: args=submit C:\Users\pavel\AppData\Local\Temp\tc-wingetcreate-run\neg-main\tools\winget\manifests\9.9.9 | token=probe-not-a-real-token | pat=probe-not-a-real-token
+R1 FAIL - exit=0 fakeRan=True manifests=True
+----- R2 output (exit 0) -----
+WARNING: no CHANGELOG.md heading for 9.9.9 - using today's date 2026-12-15
+WARNING: no lead paragraph found in CHANGELOG.md for 9.9.9 - using a generic release summary
+WARNING: the installer reports version '0.6.0                                             ' but 9.9.9 is being published
+
+============================================================
+ Tandem Commander - winget manifests
+============================================================
+ Package       : PavelStupka.TandemCommander
+ Version       : 9.9.9
+ Release date  : 2026-12-15
+ Installer     : local file (9 508 552 bytes)
+ SHA256        : 3E716709CF52E5B04BEAC12DFCC271C2A84E25E6F336CD1DD5E27943748BAF97
+ Scope         : machine
+ Submit        : yes
+============================================================
+
+Wrote C:\Users\pavel\AppData\Local\Temp\tc-wingetcreate-run\neg-main\tools\winget\manifests\9.9.9\PavelStupka.TandemCommander.yaml
+Wrote C:\Users\pavel\AppData\Local\Temp\tc-wingetcreate-run\neg-main\tools\winget\manifests\9.9.9\PavelStupka.TandemCommander.installer.yaml
+Wrote C:\Users\pavel\AppData\Local\Temp\tc-wingetcreate-run\neg-main\tools\winget\manifests\9.9.9\PavelStupka.TandemCommander.locale.en-US.yaml
+
+Manifest validation succeeded.
+
+Submitting to microsoft/winget-pkgs via C:\Users\pavel\AppData\Local\Temp\tc-wgprobe-22aa15ea432848ba9d2e33609b417fa7\fakebin\wingetcreate.exe
+
+Pull request opened for PavelStupka.TandemCommander 9.9.9.
+----- fake wingetcreate ran: args=submit C:\Users\pavel\AppData\Local\Temp\tc-wingetcreate-run\neg-main\tools\winget\manifests\9.9.9 | token=probe-not-a-real-token | pat=probe-not-a-real-token
+R2 FAIL - exit=0 fakeRan=True leftoverFolders=0 urlParam=False
+----- R3 output (exit 1) -----
+WARNING: no CHANGELOG.md heading for 9.9.9 - using today's date 2026-12-15
+WARNING: no lead paragraph found in CHANGELOG.md for 9.9.9 - using a generic release summary
+WARNING: the installer reports version '0.6.0                                             ' but 9.9.9 is being published
+
+============================================================
+ Tandem Commander - winget manifests
+============================================================
+ Package       : PavelStupka.TandemCommander
+ Version       : 9.9.9
+ Release date  : 2026-12-15
+ Installer     : local file (9 508 552 bytes)
+ SHA256        : 3E716709CF52E5B04BEAC12DFCC271C2A84E25E6F336CD1DD5E27943748BAF97
+ Scope         : machine
+ Submit        : yes
+============================================================
+
+Wrote C:\Users\pavel\AppData\Local\Temp\tc-wingetcreate-run\neg-main\tools\winget\manifests\9.9.9\PavelStupka.TandemCommander.yaml
+Wrote C:\Users\pavel\AppData\Local\Temp\tc-wingetcreate-run\neg-main\tools\winget\manifests\9.9.9\PavelStupka.TandemCommander.installer.yaml
+Wrote C:\Users\pavel\AppData\Local\Temp\tc-wingetcreate-run\neg-main\tools\winget\manifests\9.9.9\PavelStupka.TandemCommander.locale.en-US.yaml
+
+Manifest validation succeeded.
+ERROR: no GitHub token - pass -Token or set WINGET_PAT (classic PAT with the public_repo and workflow scopes)
+R3 FAIL - exit=1 fakeRan=False verifiedBeforeToken=False leftoverFolders=0
+R5 NOT DRIVEN - needs -SignedInstaller, -WingetCreateCopy and the new publish.ps1
+R6 NOT DRIVEN - needs -Network, -SignedInstaller and the new publish.ps1
+----- R7 output (exit 0) -----
+WARNING: no CHANGELOG.md heading for 9.9.9 - using today's date 2026-12-15
+WARNING: no lead paragraph found in CHANGELOG.md for 9.9.9 - using a generic release summary
+WARNING: the installer reports version '0.6.0                                             ' but 9.9.9 is being published
+WARNING: Authenticode verification skipped - do NOT submit this run
+
+============================================================
+ Tandem Commander - winget manifests
+============================================================
+ Package       : PavelStupka.TandemCommander
+ Version       : 9.9.9
+ Release date  : 2026-12-15
+ Installer     : local file (9 508 552 bytes)
+ SHA256        : 3E716709CF52E5B04BEAC12DFCC271C2A84E25E6F336CD1DD5E27943748BAF97
+ Scope         : machine
+ Submit        : no (generate and validate only)
+============================================================
+
+Wrote C:\Users\pavel\AppData\Local\Temp\tc-wingetcreate-run\neg-main\tools\winget\manifests\9.9.9\PavelStupka.TandemCommander.yaml
+Wrote C:\Users\pavel\AppData\Local\Temp\tc-wingetcreate-run\neg-main\tools\winget\manifests\9.9.9\PavelStupka.TandemCommander.installer.yaml
+Wrote C:\Users\pavel\AppData\Local\Temp\tc-wingetcreate-run\neg-main\tools\winget\manifests\9.9.9\PavelStupka.TandemCommander.locale.en-US.yaml
+
+Manifest validation succeeded.
+
+Manifests ready. Review them, then re-run with -Submit to open the pull request.
+----- fake winget saw: args=validate --manifest C:\Users\pavel\AppData\Local\Temp\tc-wingetcreate-run\neg-main\tools\winget\manifests\9.9.9 | token= | pat=probe-not-a-real-token
+R7 FAIL - exit=0 wingetRan=True tokenSeenByWinget=True
+R4 FAIL - helper not found: C:\Users\pavel\AppData\Local\Temp\tc-wingetcreate-run\neg-main\tools\winget\wingetcreate-pin.ps1
+
+===== summary =====
+R1 FAIL - exit=0 fakeRan=True manifests=True
+R2 FAIL - exit=0 fakeRan=True leftoverFolders=0 urlParam=False
+R3 FAIL - exit=1 fakeRan=False verifiedBeforeToken=False leftoverFolders=0
+R5 NOT DRIVEN - needs -SignedInstaller, -WingetCreateCopy and the new publish.ps1
+R6 NOT DRIVEN - needs -Network, -SignedInstaller and the new publish.ps1
+R7 FAIL - exit=0 wingetRan=True tokenSeenByWinget=True
+R4 FAIL - helper not found: C:\Users\pavel\AppData\Local\Temp\tc-wingetcreate-run\neg-main\tools\winget\wingetcreate-pin.ps1
+rows: 7, failed: 5

@@ -67,9 +67,11 @@ on its own.
 4. **For local submission**, set it in the shell instead:
    `$env:WINGET_PAT = '<token>'`.
 
-`wingetcreate` is downloaded on demand when it is not on PATH, so nothing has
-to be installed. To have it permanently:
-`winget install Microsoft.WingetCreate`.
+Nothing has to be installed for `wingetcreate`: with `-Submit` the script
+fetches the release pinned in `wingetcreate-pin.ps1` itself (see *The pinned
+wingetcreate*). A `wingetcreate` you installed (`winget install
+Microsoft.WingetCreate`) is never run by the script - the Store install is an
+app alias that cannot be checked.
 
 ## Publishing a version
 
@@ -103,11 +105,15 @@ What the script does, in order:
    instead, for a rehearsal before the release is uploaded.
 3. **Verifies the Authenticode signature** against the thumbprint in
    `tools\codesign\codesign.cfg`. An unsigned or differently signed binary
-   stops the run; `-SkipSignatureCheck` overrides this for testing only.
+   stops the run; `-SkipSignatureCheck` overrides this for testing only and
+   is refused together with `-Submit`.
 4. Computes the SHA256 and renders the three manifests into
    `manifests\<version>\`.
-5. Runs `winget validate`.
-6. With `-Submit`, opens the pull request through `wingetcreate`.
+5. Runs `winget validate` (without the token in its environment).
+6. With `-Submit`: puts the pinned `wingetcreate` into a new private folder
+   and checks it there (SHA-256 and Microsoft signature, see *The pinned
+   wingetcreate*), only then reads the token, and opens the pull request
+   through that checked copy. The folder is removed afterwards.
 
 Commit the generated `manifests\<version>\` directory — it is the record of
 what was submitted.
@@ -195,6 +201,56 @@ means the submission will fail, whatever the manifest says. Run it elevated —
 from a normal shell the UAC prompt cannot be answered and you get exit code 2,
 which looks like a defect but is not one.
 
+## The pinned wingetcreate
+
+The token handed to `wingetcreate` can write this account's public
+repositories, release assets included, so `publish.ps1` runs exactly one file
+(feature 496): the `wingetcreate.exe` of the release pinned in
+[`wingetcreate-pin.ps1`](wingetcreate-pin.ps1) - its version, its release URL
+and its SHA-256, defined once. Before it runs, the script
+
+- creates a new private folder `%TEMP%\tc-wingetcreate-<random>`;
+- copies a `wingetcreate.exe` found on PATH into it when that is a plain file,
+  otherwise (an app alias, a link, a script) downloads the pinned release URL
+  into it - a `wingetcreate` on PATH is **never run** itself;
+- checks the copy in the folder: SHA-256 equal to the pin, Authenticode status
+  `Valid`, signer exactly `CN=Microsoft Corporation, O=Microsoft Corporation,
+  L=Redmond, S=Washington, C=US`, issued by a `Microsoft Code Signing PCA`. A
+  PATH copy that fails is discarded and the pinned release downloaded instead;
+  a download that fails stops the script **before the token is read**;
+- prints `wingetcreate <version> verified: ...`, reads the token, runs the
+  checked copy, and removes the folder.
+
+`-WingetCreateUrl <url>` fetches from another address instead of the pinned
+URL - for tests only (the probe of feature 496 uses `file:///` copies); the
+SHA-256 pin and the signer check still apply.
+
+### Updating the pinned wingetcreate
+
+Pinning the hash pins the version. To move to a newer release:
+
+1. Find the release on <https://github.com/microsoft/winget-create/releases>
+   (`https://aka.ms/wingetcreate/latest` redirects to the newest
+   `wingetcreate.exe`; the tag in that address is the version).
+2. Download its `wingetcreate.exe` into an empty folder and check it:
+
+   ```
+   Get-FileHash .\wingetcreate.exe -Algorithm SHA256
+   Get-AuthenticodeSignature .\wingetcreate.exe | Format-List Status, SignerCertificate
+   ```
+
+   Status must be `Valid`, the signer and issuer as above. Compare the hash
+   with the `digest` GitHub shows for the asset (the release page, or
+   `https://api.github.com/repos/microsoft/winget-create/releases/tags/v<version>`).
+3. In `wingetcreate-pin.ps1` change `$WingetCreateVersion` and
+   `$WingetCreateSha256` together (the URL is built from the version). If
+   Microsoft changes the signer's subject or the issuer's name, change those
+   constants only after checking the new certificate chains to Microsoft.
+4. Check without submitting: run the probe of feature 496
+   (`specs\496-pinned-wingetcreate\quickstart.md`, with `-Network`), or
+   `publish.ps1 -Version <version> -Submit` **without** a token set - it must
+   print `wingetcreate <version> verified` and then stop on `no GitHub token`.
+
 ## Troubleshooting
 
 **`the installer is not validly signed`** — the release asset was built
@@ -236,6 +292,27 @@ changes on 2026-09-17 and 2026-10-03). Two ways out:
 
 **`no GitHub token`** — `-Token` was not passed and `WINGET_PAT` is not set;
 see *One-time setup*.
+
+**`-SkipSignatureCheck cannot be combined with -Submit`** — only an installer
+whose signature was checked is submitted. Drop `-SkipSignatureCheck`.
+
+**`wingetcreate not run: ... SHA-256 mismatch`** — what was downloaded is not
+the pinned release: the release asset was replaced, the download was
+tampered with, or the pin was edited halfway. Nothing was run and the token
+was not read. Check the asset as in *Updating the pinned wingetcreate*; never
+just copy the new hash into the pin without that check.
+
+**`wingetcreate not run: ... signature is not valid` / `unexpected signer` /
+`unexpected issuer`** — the file matches the pin but its signature does not
+check out (for example, the machine cannot verify the chain or the
+certificate was revoked). Investigate before changing anything.
+
+**`wingetcreate not run: could not download wingetcreate`** — no network, or
+the pinned release asset is gone; in the latter case move the pin as above.
+
+**`Not using the wingetcreate on PATH (...)`** — information only: a
+`wingetcreate` you have installed is not the pinned file (or is an app
+alias), so the pinned release is downloaded instead.
 
 **The pull request pipeline fails on installation** — reproduce it with
 `SandboxTest.ps1` above. Almost always the installer, not the manifest.
