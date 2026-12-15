@@ -1,7 +1,7 @@
 ---
 title: A WebView2 helper-process exit closes the web viewers and drops the keeper
 type: bug
-status: open
+status: in-progress
 severity: 4
 area: webview
 source: manual
@@ -10,7 +10,7 @@ created: 2026-12-03
 updated: 2026-12-15
 verified: 2026-12-15 9b9d5d0f
 effort: S
-feature: -
+feature: 497
 related: []
 depends-on: []
 reason: -
@@ -80,3 +80,4 @@ machines often enough to matter is not measured.
 - 2026-12-04 — related item prohlizec-souboru-pomaly done in feature 450
 - 2026-12-04 — moved to Next position 2
 - 2026-12-15 — verified at 9b9d5d0f: reproduced at 9b9d5d0f on the hidden desktop: killing the GPU or a utility process under an open Code/Markdown Viewer shows engine unavailable, closes the viewer and disarms the keeper
+- 2026-12-15 — run started, feature 497
