@@ -62,8 +62,10 @@ review:331). No maintainer decisions.
 ## Checks
 
 - `python tools/check_encoding.py --strict` -> `TOTAL: 0 finding(s)`.
-- `.\build.cmd` -> `BUILD SUCCEEDED` (no warning); `saltests` 659,642 (before the group's last edit:
-  first run) -> **659,678 checks, 0 failed**.
+- `.\build.cmd` -> `BUILD SUCCEEDED`; `saltests` 659,642 (before the group's last edit:
+  first run) -> **659,678 checks, 0 failed**. The build of audio.cpp prints C4267 at
+  `audio.cpp:57` (`fd.NameLen = strlen(fd.Name)`): the same line on `main`, not this feature's; the
+  listing's rule bounds a name to 780 bytes (severity 1, left).
 - Mutants (`probe/mutate499.py`, each built and run, then `git checkout HEAD -- src/common/salnrgcdtext.h`):
   `no_convert` 8 failed, `no_clean` 12 failed, `lax_utf8` (encoded surrogates accepted) 2 failed
   (`winOk`, `!NrgStrict499("\xED\xA0\x80")`).
@@ -80,3 +82,25 @@ review:331). No maintainer decisions.
   stays as before (spec Clarifications; no sample image).
 - The image information (viewer.cpp `DumpTrackInfo`) still prints the stored label bytes in its
   code-page text - not a listed name (spec FR-007).
+
+## Review
+
+- Review 1 (refute-first agent, 2026-12-15): **no MUST, no SHOULD**. Re-ran `nrg499_probe` (its copy
+  with two rows of its own: `..` / ` .` -> `01___` / `02___`; `C3 A9 E9` -> `02 Ã©é`) PASS 14 / 0;
+  3,000,000 random titles against `MultiByteToWideChar(MB_ERR_INVALID_CHARS)` and the expected text,
+  all agree; a 100,000-byte Latin-1 title whole; callers: only `audio.cpp` (+ saltests); no data path
+  (audio tracks are never extracted, the number prefix keeps names unique). NOTEs:
+  1. bytes 0x80-0x9F became invisible C1 controls (`Don<92>t` -> `Don\u0092t`; before, the core showed
+     `’` through code page 1250 / 1252) - **fixed** (severity 3, stop-rules rule 11):
+     `SalNrgCdTextCodePoint` reads 0x80-0x9F as windows-1252 (undefined bytes keep their C1 code point,
+     as Windows' code page 1252 maps them). saltests: `Don\x92t` -> `Don’t`, `\x93x\x94 \x96 \x81`, `\x80`
+     -> `€`, and the single-byte loop now compares every byte 0x80-0xFF with `MultiByteToWideChar(1252)`
+     (and 0xA0-0xFF with ISO 8859-1) -> 659,680 checks, 0 failed. Probe row L-CP1252 added
+     (`01 Don\u2019t`, `02 \u201Cx\u201D`): `probe/result_after_review1.txt` **PASS 12, FAIL 0**.
+     Mutants rerun after the change: `no_cp1252` (the table skipped) -> 4 failed; `no_convert` 10,
+     `no_clean` 12, `lax_utf8` 2 failed; the header restored (`git checkout HEAD --`) and rebuilt.
+  2. a title with more than ~390 bytes >= 0x80 now exceeds the listing's 780-byte bound and is left out
+     and reported (was listed) - accepted: the other readers behave alike, real CD-Text titles are far
+     shorter (limit).
+  3. a Latin-1 title that is strict UTF-8 by chance (`Ã©`) is kept as UTF-8 - accepted limit (spec
+     Clarifications, as `EnsureU8Name`).
