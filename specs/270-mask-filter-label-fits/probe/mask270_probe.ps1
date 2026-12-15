@@ -315,7 +315,7 @@ try {
     Out ("mask270_probe (feature 270) {0}" -f $Label)
     Out ("Program : {0}" -f $Exe)
     Out ("Date    : {0}; ACP {1}; registry key existed {2}" -f (Get-Date -Format 'yyyy-MM-dd HH:mm'), [Drv098f]::GetACP(), $existed)
-    Out 'M = 86 CJK letters (258 bytes)'
+    Out 'M = 86 CJK letters (258 bytes); MF = 333 CJK letters (999 bytes, the filter rows - feature 498)'
     Out ''
     foreach ($k in @($Cases.Keys)) {
         if (Want $k) {

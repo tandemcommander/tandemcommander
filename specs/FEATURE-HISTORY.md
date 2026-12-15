@@ -30,7 +30,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 | Translations (pipeline, policy, pins) | 038, 039, 055, 409, 462 (Git terminology, access-key clashes); string additions in 084, 101, 106, 123, 420, 421 |
 | Rebrand, identity | 046 |
 | Encoding: UTF-8 / WTF-8 contracts, names, dialogs, titles | 052, 058, 066, 068, 069, 075, 092, 093, 100, 101, 121, 248, 256, 261, 264, 283, 289, 300, 379, 381, 397, 398, 445, 446, 453, 464, 465 |
-| Long paths, buffers | 088, 095, 097, 098, 121, 251, 259, 270, 274, 276, 280, 286, 291, 293, 295, 298, 299, 301, 304, 305, 311, 315, 380, 386, 389, 392, 468, 469 |
+| Long paths, buffers | 088, 095, 097, 098, 121, 251, 259, 270, 274, 276, 280, 286, 291, 293, 295, 298, 299, 301, 304, 305, 311, 315, 380, 386, 389, 392, 468, 469, 498 |
 | Data-loss guards (same file, links, safe replace, pack over source) | 098, 099, 103, 105, 106, 107, 119, 249, 253, 263, 268, 272, 281, 292, 294, 296, 297, 343, 390, 391, 406, 433 |
 | Archives in the core, disk cache, external archivers | 084, 095, 096, 097, 108, 109, 112, 144, 252, 260, 273, 275, 306, 308, 309, 310, 316, 317, 318, 319, 321, 325, 326, 327, 328, 329, 330, 331, 332, 333, 334, 335, 336, 337, 338, 339, 340, 349, 350, 351, 352, 353, 354, 355, 356, 357, 358, 359, 360, 361, 362, 363, 364, 365, 366, 367, 368, 369, 370, 377, 378, 382, 383, 393, 394, 395, 396, 400, 401, 402, 403, 471, 475, 478, 479, 484, 488, 492 |
 | ZIP plug-in | 086, 094, 106, 110, 113, 119, 271, 290, 320, 399, 480, 481, 490 |
@@ -9132,3 +9132,21 @@ a few early ones are out of sequence).
     24 PASS; saltests 659,634 checks (negative controls 100 and 17 failed); refute-first reviews: 1
     no MUST (SHOULD reload budget, NOTE Release strings fixed), 2 no MUST (3 NOTEs fixed), 3 no MUST
     (NOTE 1 -> Inbox).
+- 498-filter-long-off: a panel filter longer than 259 bytes (a tab's filter holds 1000) could not
+  be switched off, kept or edited - Change Filter refused every OK with "The path specified is too
+  long.", also with "Do not use filter", and its field took no more typing; after a restart with
+  such a filter active the program showed "Error Loading Configuration: (234) More data is
+  available" and the panel came up without the filter - now the dialog's limit is the panel's
+  group (`MAX_GROUPMASK`: 1000 bytes of UTF-8 measured at OK, 1000 characters of typing), the
+  panel's saved `Filter` is read into the same size, and the directory line shows the whole filter
+  (`src/common/saldirlinefilter.h`; it was cut at 259 bytes, possibly inside a character). This
+  moves feature 270's Change Filter limit from 260 bytes to 1001: 270's probe rows `flt` /
+  `flt-unused` now type 1001 bytes (333 CJK letters + `*Q`). Traps: a probe helper named `Group`
+  is shadowed by PowerShell's `group` alias (empty texts, no error); the untitled `#32770` splash
+  at every start is not a message box. Limits: a saved value over 1000 bytes (hand-edited) is still
+  not read (box at start, as before); the `ConfigVersion < 22` conversion (now bounded) is not
+  driven; the "too long" message still calls a filter a path (270's wording). From backlog item
+  `filter-dialog-cannot-switch-off-a-panel-filter-longer-than`. Probe `fltlong_probe.ps1` 6 of 7
+  rows FAIL -> 10 / 0 (+ END rows, 20 / 0); 392's probe 8 / 0; 270's filter rows 6 / 0 at the new
+  limit; saltests 659,642 / 0 (negative control 3 failed); refute-first reviews: 1 no MUST (2
+  SHOULDs fixed: the header test, 270's rows), 2 no MUST / SHOULD (one cosmetic NOTE fixed).
