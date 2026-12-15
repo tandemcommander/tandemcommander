@@ -136,10 +136,10 @@ static void TestGitElapsedAndTiming451()
     in.State = sgrsRunning;
     in.Now = 5000; // a clock before the start (never wraps into "long ago")
     CHECK(!SalGitWindowWanted(in) && SalGitStripWanted(in) == sgskNone);
-    // strip: running after 0.4 s
-    in.Now = 10399;
+    // strip: running after 0.3 s, with the window (503: was 0.4 s)
+    in.Now = 10299;
     CHECK(SalGitStripWanted(in) == sgskNone);
-    in.Now = 10400;
+    in.Now = 10300;
     CHECK(SalGitStripWanted(in) == sgskRunning);
     // a clean success: not kept, nothing at all (FR-004)
     CSalGitWindowInputs q;

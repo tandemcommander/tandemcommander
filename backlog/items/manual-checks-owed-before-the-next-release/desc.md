@@ -280,6 +280,7 @@ still shows a few "too long path name" boxes (Inbox `registry-editor-shows-up-to
 - [ ] ISO plug-in, HFS+ hard links with a Mac-made image: on a Mac, make an HFS+ disk image (`hdiutil create -fs HFS+ -size 20m -volname TC500 x.dmg`, mount it), create `a/f.txt` with some text, `ln a/f.txt b/g.txt`, then a hybrid ISO or the .dmg itself (`hdiutil makehybrid -hfs -iso -o x.iso <folder>` keeps hard links only from a mounted HFS+ volume - prefer opening the .dmg's HFS+ part or a CD/DVD image burnt from it). Open it in Tandem Commander and Unpack (Alt+F9) with "Delete archive after unpacking". Expected: `a/f.txt` and `b/g.txt` both hold the text and show its size in the panel, no `iNode<n>` file anywhere, the image deleted (feature 500)
 - [ ] ISO plug-in, a directory hard link in a Mac-made image (only Time Machine makes them; a Time Machine backup disk image, if one is at hand): Unpack the image with "Delete archive after unpacking". Expected: no empty file under a linked folder's name, the folder `.HFS+ Private Directory Data_` holds the linked folders as `dir_<n>`, the unpack reports failure and the image is kept (feature 500)
 - [ ] ISO plug-in, a real Nero image with index points: open an `.nrg` that Nero burned or saved disc-at-once from a disc whose tracks have index points (a classical-music CD with movement indexes, a test CD; ideally a multi-session disc whose first session has them) and Unpack (Alt+F9) it whole. Expected: the panel lists exactly the disc's tracks (no extra `Audio Track` entries), every data session's files are extracted with their content and no "Error reading directory structure" box shows (feature 502; the run had only crafted images in Nero's layout per libmirage)
+- [ ] Git Client, smooth operation feedback on a real screen, in the Light, Dark and High Contrast themes (screen recording at 60 fps if at hand): Pull a repository whose pull takes less than a second, then one that runs several seconds. Expected: the progress window does not flicker (no white flashes of its texts or bar), stays at least about 1 s and ends reading "Pull finished."; the veil over the Git window fades in and out (no hard flash) and the toolbar greys only while the veil is shown; the strip at the bottom appears after about 0.3 s, lies over the list (the lists do not jump) and stays about 1 s; the bar only moves forward, phase texts stay readable (about 0.8 s each); after switching to another program and back (AutoRefresh on) no "Press F5" banner flashes before the view updates (feature 503)
 
 ## Log
 
@@ -365,4 +366,6 @@ still shows a few "too long path name" boxes (Inbox `registry-editor-shows-up-to
 - 2026-12-15 — added to Steps
 - 2026-12-15 — added to Steps
 - 2026-12-15 — added to Steps
+- 2026-12-15 — added to Steps
+- 2026-12-15 — feature 503: 1 check of smooth Git Client operation feedback appended (progress window, veil, strip, banner in Light / Dark / HC)
 - 2026-12-15 — added to Steps

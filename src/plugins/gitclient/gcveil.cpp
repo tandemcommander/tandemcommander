@@ -32,15 +32,67 @@ COLORREF CGcVeil::Color() const
     return p.Dark() ? p.BgContent : RGB(0xFF, 0xFF, 0xFF);
 }
 
+// its own visibility (not its parent's: a hidden diff window keeps its veil's state)
+static bool GcVeilVisible(HWND h)
+{
+    return h != NULL && (GetWindowLongPtrW(h, GWL_STYLE) & WS_VISIBLE) != 0;
+}
+
+int CGcVeil::FullAlpha() const
+{
+    // Light: lightened (white over the views), Dark: dimmed (the content colour over them), High
+    // Contrast: the system's window colour, more opaque (FR-019)
+    return GcPal().HC() ? 170 : 150;
+}
+
 void CGcVeil::OnThemeChanged()
 {
     if (HWindow == NULL)
         return;
-    // Light: lightened (white over the views), Dark: dimmed (the content colour over them), High
-    // Contrast: the system's window colour, more opaque (FR-019)
-    BYTE alpha = GcPal().HC() ? 170 : 150;
-    SetLayeredWindowAttributes(HWindow, 0, alpha, LWA_ALPHA);
+    if (FadeMs == 0) // (a fade running ends at the new value: StepFade asks FullAlpha)
+    {
+        Alpha = Target ? FullAlpha() : 0;
+        SetLayeredWindowAttributes(HWindow, 0, (BYTE)Alpha, LWA_ALPHA);
+    }
     InvalidateRect(HWindow, NULL, TRUE);
+}
+
+// 503: the opacity goes from where it is to 'to' (0 or FullAlpha); a fade running is turned from
+// where it is now - never a jump
+void CGcVeil::FadeTo(int to)
+{
+    if (HWindow == NULL)
+        return;
+    unsigned long long dur = to > Alpha ? SALGIT_VEIL_FADE_IN_MS : SALGIT_VEIL_FADE_OUT_MS;
+    if (!GcAnimationsOn() || to == Alpha)
+        dur = 0;
+    FadeFrom = Alpha;
+    FadeGoal = to;
+    FadeStart = GetTickCount64();
+    FadeMs = dur;
+    if (dur != 0)
+        SetTimer(HWindow, 1, 15, NULL);
+    StepFade();
+}
+
+void CGcVeil::StepFade()
+{
+    unsigned long long el = GetTickCount64() - FadeStart;
+    int goal = FadeGoal != 0 ? FullAlpha() : 0;
+    int a = SalGitFadeAlpha(FadeFrom, goal, el, FadeMs);
+    if (a != Alpha || FadeMs == 0 || el >= FadeMs)
+    {
+        Alpha = a;
+        SetLayeredWindowAttributes(HWindow, 0, (BYTE)Alpha, LWA_ALPHA);
+    }
+    if (FadeMs == 0 || el >= FadeMs)
+    {
+        if (FadeMs != 0)
+            KillTimer(HWindow, 1);
+        FadeMs = 0;
+        if (goal == 0 && GcVeilVisible(HWindow))
+            ShowWindow(HWindow, SW_HIDE); // gone out
+    }
 }
 
 void CGcVeil::Place(const RECT& r, bool show)
@@ -54,16 +106,34 @@ void CGcVeil::Place(const RECT& r, bool show)
     }
     bool moved = !EqualRect(&Where, &r);
     Where = r;
+    bool coming = !Target;
+    Target = true;
+    Blocking = true; // (the frame lets a held veil's clicks through: SetBlocking)
+    if (!GcVeilVisible(HWindow))
+    {
+        // (503) it comes in from nothing: transparent before it is shown
+        Alpha = 0;
+        FadeMs = 0;
+        SetLayeredWindowAttributes(HWindow, 0, 0, LWA_ALPHA);
+    }
     // at the top of its siblings (a view shown later is created or raised under it, Layout)
     UINT flags = SWP_NOACTIVATE | SWP_SHOWWINDOW | (moved ? 0 : SWP_NOMOVE | SWP_NOSIZE);
-    if (!IsWindowVisible(HWindow) || moved || GetWindow(GetParent(HWindow), GW_CHILD) != HWindow)
+    if (!GcVeilVisible(HWindow) || moved || GetWindow(GetParent(HWindow), GW_CHILD) != HWindow)
         SetWindowPos(HWindow, HWND_TOP, r.left, r.top, r.right - r.left, r.bottom - r.top, flags);
+    if (coming)
+        FadeTo(FullAlpha());
 }
 
 void CGcVeil::Hide()
 {
-    if (HWindow != NULL && IsWindowVisible(HWindow))
-        ShowWindow(HWindow, SW_HIDE);
+    if (HWindow == NULL)
+        return;
+    Blocking = false; // (a veil going out never eats a click)
+    if (!Target)
+        return;
+    Target = false;
+    if (GcVeilVisible(HWindow))
+        FadeTo(0); // hidden at the fade's end
 }
 
 LRESULT CGcVeil::WndProc(UINT msg, WPARAM wParam, LPARAM lParam)
@@ -84,6 +154,18 @@ LRESULT CGcVeil::WndProc(UINT msg, WPARAM wParam, LPARAM lParam)
         EndPaint(HWindow, &ps);
         return 0;
     }
+    case WM_TIMER:
+        if (wParam == 1)
+        {
+            StepFade();
+            return 0;
+        }
+        break;
+    case WM_NCHITTEST:
+        // 503: held after the lock (its minimum time) or going out: the views beneath get the mouse
+        if (!Blocking)
+            return HTTRANSPARENT;
+        break;
     case WM_MOUSEACTIVATE:
         return MA_ACTIVATEANDEAT; // a click activates the window, nothing beneath gets it
     case WM_SETCURSOR:
@@ -156,19 +238,34 @@ bool CGcFrame::UpdateLock(unsigned long long now)
             activeVeil = SalGitVeilWanted(locked, true, false, ended, held, now, start);
         }
     }
-    if (activeVeil)
+    // 503 (FR-009, FR-010): a veil once shown stays a second at least - held after the lock it lets
+    // the mouse through; it belongs to the active tab (another tab starts again)
+    int tab = active != nullptr ? active->Id : 0;
+    if (tab != VeilTab)
+    {
+        VeilTab = tab;
+        VeilHold.Reset();
+    }
+    bool veilOn = VeilHold.Step(activeVeil, now);
+    if (VeilHold.Holding(activeVeil, now))
+        timer = true; // (the hold's end)
+    if (veilOn)
     {
         if (Veil.HWindow == NULL)
             Veil.CreateVeil(HWindow);
         Veil.Place(VeilRect, true);
+        Veil.SetBlocking(activeLocked);
     }
     else
         Veil.Hide();
-    if (activeLocked != LockShown)
+    // the toolbar's and the commit bar's look follows the veil (503: no grey flash of a quick
+    // operation; the commands of a locked repository are refused all the same - OnCommand)
+    if (veilOn != LockShown)
     {
-        // the toolbar's commands follow (the menus ask CmdEnabled when they open)
-        LockShown = activeLocked;
+        // (the menus ask CmdEnabled when they open)
+        LockShown = veilOn;
         UpdateToolbar();
+        UpdateCommitBar();
     }
     // the status bar's "<op> finished." after an auto-close (FR-025)
     bool note = active != nullptr && active->Run && !activeLocked &&

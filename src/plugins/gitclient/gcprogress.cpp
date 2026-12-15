@@ -524,6 +524,27 @@ static std::wstring GcPwDetail(const CGcOpRun& run, const CGcRunSnap& s, unsigne
     return d;
 }
 
+// 503 (FR-004 - FR-006): the run's phase, bar and detail at a readable pace - one value for the
+// window, the strip and the taskbar: a phase stays 0.8 s, the numbers change four times a second at
+// most, the bar never goes back within a step; stopping and a wait at once
+void GcRunPace(CGcOpRun& r, unsigned long long now)
+{
+    if (SalGitRunEnded(r.State))
+        return;
+    CGcRunSnap s = r.Read();
+    HWND wait = r.Wnd != nullptr ? r.Wnd->WaitWindow : NULL;
+    int pct = -1;
+    std::wstring phase = GcPwPhase(r, s, wait, now, &pct);
+    bool stopping = r.State == sgrsStopping;
+    bool urgent = stopping || wait != NULL || r.WaitingBg;
+    int bar = r.Bar.Feed(s.Current, s.Line.IsProgress ? s.Line.Phase : sgphNone, s.Line.Server, pct, stopping);
+    r.ShownPhase.Feed(phase, now, SALGIT_PHASE_DWELL_MS, urgent);
+    // (the bar's mode - activity or a value - changes at once: only a new step or stopping does it)
+    bool mode = r.ShownPct.Has && (bar < 0) != (r.ShownPct.Shown < 0);
+    r.ShownPct.Feed(bar, now, SALGIT_NUMBER_PACE_MS, urgent || mode);
+    r.ShownDetail.Feed(GcPwDetail(r, s, now), now, SALGIT_NUMBER_PACE_MS, urgent);
+}
+
 static std::wstring GcPwStateWord(CGcStepState s)
 {
     switch (s)
@@ -792,6 +813,57 @@ static LRESULT CALLBACK GcPwCountSubclass(HWND h, UINT msg, WPARAM wParam, LPARA
     return DefSubclassProc(h, msg, wParam, lParam);
 }
 
+// 503 (FR-001): a static of the window (a text, a step row, the note) painted off the screen and
+// copied whole - it was filled with the background and drawn again straight on the screen, so a text
+// changing ten times a second blinked. Its own paint runs into the buffer (WM_PRINTCLIENT: the text,
+// or the window's WM_DRAWITEM for an owner-drawn row)
+static LRESULT CALLBACK GcPwStaticSubclass(HWND h, UINT msg, WPARAM wParam, LPARAM lParam, UINT_PTR, DWORD_PTR)
+{
+    switch (msg)
+    {
+    case WM_ERASEBKGND:
+        return 1; // (painted whole in WM_PAINT)
+    case WM_PAINT:
+    {
+        HWND dlg = GetParent(h);
+        GcPwCountPaint(dlg, false);
+        PAINTSTRUCT ps;
+        HDC dc = BeginPaint(h, &ps);
+        RECT rc;
+        GetClientRect(h, &rc);
+        if (rc.right > rc.left && rc.bottom > rc.top)
+        {
+            CGcBuffer b(h, dc, rc);
+            HDC mem = b.DC();
+            HBRUSH bg = (HBRUSH)SendMessageW(dlg, WM_CTLCOLORSTATIC, (WPARAM)mem, (LPARAM)h);
+            FillRect(mem, &rc, bg != NULL ? bg : GetSysColorBrush(COLOR_BTNFACE));
+            DefSubclassProc(h, WM_PRINTCLIENT, (WPARAM)mem, PRF_CLIENT);
+        }
+        EndPaint(h, &ps);
+        return 0;
+    }
+    case WM_SETTEXT:
+    {
+        // a static paints its new text at once, straight on the screen: held, the paint is left to
+        // WM_PAINT (SetText invalidates it)
+        bool vis = (GetWindowLongPtrW(h, GWL_STYLE) & WS_VISIBLE) != 0;
+        if (vis)
+            DefSubclassProc(h, WM_SETREDRAW, FALSE, 0);
+        LRESULT r = DefSubclassProc(h, msg, wParam, lParam);
+        if (vis)
+        {
+            DefSubclassProc(h, WM_SETREDRAW, TRUE, 0);
+            InvalidateRect(h, NULL, FALSE);
+        }
+        return r;
+    }
+    case WM_NCDESTROY:
+        RemoveWindowSubclass(h, GcPwStaticSubclass, 503);
+        break;
+    }
+    return DefSubclassProc(h, msg, wParam, lParam);
+}
+
 // the bar stays a progress control (screen readers read its value) but is painted as the strip's
 // bar: the accent on the Line track in every theme (UX review 451: the themed bar was green in
 // Light and #264F78 on #1A1A1A - about 2:1 - in Dark, unlike the strip's)
@@ -804,10 +876,14 @@ static LRESULT CALLBACK GcPwBarSubclass(HWND h, UINT msg, WPARAM wParam, LPARAM 
     case WM_PAINT:
     {
         PAINTSTRUCT ps;
-        HDC dc = BeginPaint(h, &ps);
+        HDC target = BeginPaint(h, &ps);
         RECT rc;
         GetClientRect(h, &rc);
         HWND parent = GetParent(h);
+        GcPwCountPaint(parent, false);
+        // 503 (FR-001, FR-002): off the screen, copied whole (the track was seen without its fill)
+        std::unique_ptr<CGcBuffer> buf(rc.right > rc.left && rc.bottom > rc.top ? new CGcBuffer(h, target, rc) : nullptr);
+        HDC dc = buf ? buf->DC() : target;
         HBRUSH bg = (HBRUSH)SendMessageW(parent, WM_CTLCOLORDLG, (WPARAM)dc, (LPARAM)parent);
         FillRect(dc, &rc, bg != NULL ? bg : GetSysColorBrush(COLOR_BTNFACE));
         const CGcPalette& p = GcPal();
@@ -832,6 +908,7 @@ static LRESULT CALLBACK GcPwBarSubclass(HWND h, UINT msg, WPARAM wParam, LPARAM 
         }
         if (fr.right > fr.left)
             GcRoundRect(dc, fr, rad, fill, fill, false);
+        buf.reset(); // (copied to the screen before EndPaint)
         EndPaint(h, &ps);
         return 0;
     }
@@ -860,7 +937,10 @@ void CGcProgressWnd::CreateControls()
     make(L"STATIC", SS_LEFT | SS_NOPREFIX | SS_ENDELLIPSIS, GC_PW_PHASE);
     make(L"STATIC", SS_RIGHT | SS_NOPREFIX, GC_PW_PHASE + 6); // the percent (4518)
     if (HWND bar = make(PROGRESS_CLASSW, PBS_SMOOTH, GC_PW_BAR))
+    {
         SetWindowSubclass(bar, GcPwBarSubclass, 1, 0);
+        SendMessageW(bar, PBM_SETRANGE32, 0, 100); // (503: once - each set painted the bar again)
+    }
     make(L"STATIC", SS_LEFT | SS_NOPREFIX | SS_ENDELLIPSIS, GC_PW_DETAIL);
     make(L"STATIC", SS_RIGHT | SS_NOPREFIX, GC_PW_ELAPSED);
     make(L"STATIC", SS_OWNERDRAW | SS_NOPREFIX, GC_PW_NOTE);
@@ -897,9 +977,16 @@ void CGcProgressWnd::CreateControls()
         SendMessageW(tip, TTM_ADDTOOLW, 0, (LPARAM)&ti);
         SendMessageW(tip, TTM_SETMAXTIPWIDTH, 0, DlgDip(480));
     }
-    // 503 probe seam: every control's paints are counted
+    // 503 (FR-001): the statics paint off the screen; the buttons and the output paint themselves
+    // (counted for the probe seam - they change rarely: a state, a text, the output)
     for (HWND c = GetWindow(Hwnd, GW_CHILD); c != NULL; c = GetWindow(c, GW_HWNDNEXT))
-        SetWindowSubclass(c, GcPwCountSubclass, 503, 0);
+    {
+        WCHAR cls[16];
+        if (GetClassNameW(c, cls, 16) > 0 && _wcsicmp(cls, L"Static") == 0)
+            SetWindowSubclass(c, GcPwStaticSubclass, 503, 0);
+        else if (GetDlgCtrlID(c) != GC_PW_BAR)
+            SetWindowSubclass(c, GcPwCountSubclass, 503, 0);
+    }
     // the bar is not a tab stop; the tab order: output -> left buttons -> right buttons (N11)
     HWND after = HWND_TOP;
     for (int id : {GC_PW_OUTPUT, GC_PW_BTN_OUTPUT, GC_PW_BTN_COPY, GC_PW_BTN_GOTO, GC_PW_BTN_CANCEL, GC_PW_BTN_CLOSE, GC_PW_BTN_SIGNIN})
@@ -949,6 +1036,7 @@ void CGcProgressWnd::Layout()
             SendMessageW(c, WM_SETFONT, (WPARAM)font, FALSE);
     };
     bool moved = false; // 457 (US2): something moved, appeared or went - the window paints again
+    std::vector<HWND> movedCtl; // 503: ... only what moved or appeared (and the window's background)
     auto place = [&](int id, int x, int yy, int w, int h, bool show)
     {
         HWND c = GetDlgItem(Hwnd, id);
@@ -960,6 +1048,8 @@ void CGcProgressWnd::Layout()
         if (it == Placed.end() || !EqualRect(&it->second, &nr) || vis != show)
         {
             moved = true;
+            if (show)
+                movedCtl.push_back(c);
             Placed[id] = nr;
             MoveWindow(c, x, yy, w, h, FALSE);
             ShowWindow(c, show ? SW_SHOWNA : SW_HIDE);
@@ -1024,6 +1114,15 @@ void CGcProgressWnd::Layout()
             noteH = (std::max)(lineH, (int)(tr.bottom - tr.top) + DlgDip(2));
         }
         SelectObject(dc, of);
+        // 503 (FR-007): while a run with a write step runs, its note's line is kept from the start -
+        // the window never grows when "Cancel is off while ..." comes after 1 s
+        if (!ended)
+            for (const CGcRunStep& st : s.Steps)
+                if (st.Class == gccWrite)
+                {
+                    noteH = (std::max)(noteH, lineH);
+                    break;
+                }
     }
     place(GC_PW_NOTE, m, y, cw, noteH, noteH > 0);
     if (noteH > 0)
@@ -1127,8 +1226,13 @@ void CGcProgressWnd::Layout()
     }
     // (WS_CLIPCHILDREN: the window's own invalidation no longer reaches its controls - a control
     // moved inside it is painted again too, review 457 #7)
+    // 503: only what moved or appeared, and the window's background between the controls (buffered)
     if (moved)
-        RedrawWindow(Hwnd, NULL, NULL, RDW_INVALIDATE | RDW_ERASE | RDW_ALLCHILDREN);
+    {
+        InvalidateRect(Hwnd, NULL, FALSE);
+        for (HWND c : movedCtl)
+            InvalidateRect(c, NULL, TRUE);
+    }
 }
 
 void CGcProgressWnd::SetOutputText()
@@ -1190,7 +1294,7 @@ void CGcProgressWnd::Announce(const std::wstring& text)
 
 void CGcProgressWnd::Update()
 {
-    if (Hwnd == NULL)
+    if (Hwnd == NULL || Lingering) // (503: a finished window staying its second shows what Linger set)
         return;
     CGcOpRun& r = *Run;
     CGcRunSnap s = r.Read();
@@ -1293,30 +1397,34 @@ void CGcProgressWnd::Update()
             SetText(GC_PW_STEP0 + i, text);
         }
     }
-    // the phase, the bar, the detail, the time
-    int pct = -1;
-    std::wstring phase = ended ? std::wstring() : GcPwPhase(r, s, WaitWindow, now, &pct);
+    // the phase, the bar, the detail, the time - 503 (FR-004 - FR-006): at the run's pace, the bar's
+    // value and its percent the same everywhere
+    if (!ended)
+        GcRunPace(r, now);
+    int pct = ended || !r.ShownPct.Has ? -1 : r.ShownPct.Shown;
+    std::wstring phase = ended ? std::wstring() : r.ShownPhase.Shown;
     SetText(GC_PW_PHASE, phase);
     SetText(GC_PW_PHASE + 6, pct >= 0 ? GcFormatStr(IDS_PW_PERCENT, pct) : std::wstring());
     HWND bar = GetDlgItem(Hwnd, GC_PW_BAR);
     if (bar != NULL && !ended)
     {
-        bool marquee = pct < 0 || r.State == sgrsStopping;
+        bool marquee = pct < 0; // (stopping: the pace gives the activity bar)
         LONG_PTR style = GetWindowLongPtrW(bar, GWL_STYLE);
         if (marquee != ((style & PBS_MARQUEE) != 0))
         {
             SetWindowLongPtrW(bar, GWL_STYLE, marquee ? (style | PBS_MARQUEE) : (style & ~PBS_MARQUEE));
             SendMessageW(bar, PBM_SETMARQUEE, marquee, 30);
+            InvalidateRect(bar, NULL, FALSE);
         }
-        if (!marquee)
-        {
-            SendMessageW(bar, PBM_SETRANGE32, 0, 100);
+        // (503 FR-002: the position only when it changed - each set painted the bar)
+        int want = marquee ? -1 : pct;
+        if (!marquee && want != BarShown)
             SendMessageW(bar, PBM_SETPOS, pct, 0);
-        }
+        BarShown = want;
     }
     else if (bar != NULL && (GetWindowLongPtrW(bar, GWL_STYLE) & PBS_MARQUEE) != 0)
         SendMessageW(bar, PBM_SETMARQUEE, FALSE, 0); // the hidden bar's marquee timer stops at the end
-    SetText(GC_PW_DETAIL, ended ? std::wstring() : GcPwDetail(r, s, now));
+    SetText(GC_PW_DETAIL, ended ? std::wstring() : r.ShownDetail.Shown);
     unsigned long long el = (ended ? r.EndTick : now) - r.StartTick;
     SetText(GC_PW_ELAPSED, GcFormatStr(IDS_PW_ELAPSED, GcPwElapsed(el).c_str()));
     int icon;
@@ -1422,6 +1530,50 @@ void CGcProgressWnd::ShowNoActivate()
         SetWindowPos(Hwnd, above != NULL && above != Hwnd ? above : HWND_TOP, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
     }
     ShowWindow(Hwnd, SW_SHOWNOACTIVATE);
+    if (Run->ShownAt == 0)
+        Run->ShownAt = GetTickCount64(); // 503 (FR-008): its minimum second starts
+}
+
+void CGcProgressWnd::Linger()
+{
+    // 503 (FR-008): a clean success ended before the window's minimum second - it stays "finished"
+    // for the rest of it: the success heading and its icon, the bar full, the same layout (no
+    // relayout at the end), no input; the Git window destroys it (CGcFrame::EndLingers)
+    if (Hwnd == NULL)
+        return;
+    Lingering = true;
+    SetText(GC_PW_HEADING, GcPwHeading(*Run));
+    SetText(GC_PW_PHASE, std::wstring());
+    SetText(GC_PW_PHASE + 6, std::wstring());
+    SetText(GC_PW_DETAIL, std::wstring());
+    HWND bar = GetDlgItem(Hwnd, GC_PW_BAR);
+    if (bar != NULL)
+    {
+        LONG_PTR style = GetWindowLongPtrW(bar, GWL_STYLE);
+        if ((style & PBS_MARQUEE) != 0)
+        {
+            SendMessageW(bar, PBM_SETMARQUEE, FALSE, 0);
+            SetWindowLongPtrW(bar, GWL_STYLE, style & ~PBS_MARQUEE);
+        }
+        SendMessageW(bar, PBM_SETPOS, 100, 0);
+        InvalidateRect(bar, NULL, FALSE);
+        BarShown = 100;
+    }
+    int iconKey = GcPwHeadingIcon(*Run) * 2;
+    if (iconKey != IconKey)
+    {
+        IconKey = iconKey;
+        HWND h = GetDlgItem(Hwnd, GC_PW_HEADING);
+        if (h != NULL)
+        {
+            RECT hr;
+            GetWindowRect(h, &hr);
+            MapWindowPoints(NULL, Hwnd, (POINT*)&hr, 2);
+            RECT ir = {hr.left - DlgDip(24), hr.top, hr.left, hr.bottom};
+            InvalidateRect(Hwnd, &ir, FALSE);
+        }
+    }
+    EnableWindow(Hwnd, FALSE);
 }
 
 void CGcProgressWnd::Hide()
@@ -1445,6 +1597,8 @@ void CGcProgressWnd::Activate()
     Update();
     ShowWindow(Hwnd, SW_SHOW);
     SetActiveWindow(Hwnd);
+    if (Run->ShownAt == 0)
+        Run->ShownAt = GetTickCount64(); // 503 (FR-008)
     HWND def = GetDlgItem(Hwnd, SalGitRunEnded(Run->State) ? GC_PW_BTN_CLOSE : Run->CanCancel() ? GC_PW_BTN_CANCEL
                                                                                                 : GC_PW_BTN_OUTPUT);
     if (def != NULL)
@@ -1622,6 +1776,9 @@ INT_PTR CGcProgressWnd::Proc(UINT msg, WPARAM wParam, LPARAM lParam)
             // message: posted)
             if (SalGitRunEnded(Run->State) && CloseFocusPending)
                 PostMessageW(Hwnd, WM_APP + 451, 0, 0);
+            // 503 (FR-012): coming back to the operation's window counts as coming back to the Git window
+            if (Frame != nullptr)
+                Frame->RefreshStaleOnActivate();
         }
         return FALSE;
     case WM_APP + 451:
@@ -1719,11 +1876,23 @@ INT_PTR CGcProgressWnd::Proc(UINT msg, WPARAM wParam, LPARAM lParam)
         Layout();
         return TRUE;
     }
+    case WM_ERASEBKGND:
+        // 503 (FR-001): the background is painted with the rest in WM_PAINT, off the screen
+        SetWindowLongPtrW(Hwnd, DWLP_MSGRESULT, 1);
+        return TRUE;
     case WM_PAINT:
     {
-        GcPwCountPaint(Hwnd, true);
+        GcPwCountPaint(Hwnd, false);
         PAINTSTRUCT ps;
-        HDC dc = BeginPaint(Hwnd, &ps);
+        HDC target = BeginPaint(Hwnd, &ps);
+        std::unique_ptr<CGcBuffer> buf;
+        if (ps.rcPaint.right > ps.rcPaint.left && ps.rcPaint.bottom > ps.rcPaint.top)
+            buf.reset(new CGcBuffer(Hwnd, target, ps.rcPaint));
+        HDC dc = buf ? buf->DC() : target;
+        {
+            HBRUSH bg = (HBRUSH)SendMessageW(Hwnd, WM_CTLCOLORDLG, (WPARAM)dc, (LPARAM)Hwnd);
+            FillRect(dc, &ps.rcPaint, bg != NULL ? bg : GetSysColorBrush(COLOR_BTNFACE));
+        }
         HWND h = GetDlgItem(Hwnd, GC_PW_HEADING);
         if (h != NULL)
         {
@@ -1750,6 +1919,7 @@ INT_PTR CGcProgressWnd::Proc(UINT msg, WPARAM wParam, LPARAM lParam)
             FrameRect(dc, &orc, b);
             DeleteObject(b);
         }
+        buf.reset(); // (copied to the screen before EndPaint; WS_CLIPCHILDREN keeps the controls)
         EndPaint(Hwnd, &ps);
         return TRUE;
     }
@@ -1887,7 +2057,13 @@ thread_local int GcFollowUpTab = 0;
 void GcNoteQuestion()
 {
     if (GcAskingRun != nullptr)
+    {
         GcAskingRun->Asked = true; // 461 FR-007: its result stays shown
+        // S20: the question never opens under the operation's live window (503: hidden now, not at
+        // the hold - HoldRun)
+        if (GcAskingRun->Held && GcAskingRun->Wnd != nullptr)
+            GcAskingRun->Wnd->Hide();
+    }
 }
 
 void GcProgressShowRun(CGcFrame* f, const std::shared_ptr<CGcOpRun>& run, bool activate)
@@ -2051,6 +2227,27 @@ void CGcFrame::AckRun(const std::shared_ptr<CGcOpRun>& run)
     {
         HWND h = run->Wnd->Hwnd;
         bool hadFocus = GetActiveWindow() == h;
+        // 503 (FR-008): a quick success's window stays its minimum second, "finished" and disabled
+        // (the lock ends now all the same, 461 FR-021)
+        unsigned long long now = GetTickCount64();
+        unsigned long long left = run->AutoClosed && run->Wnd->IsVisible() && !IsIconic(HWindow) ? SalGitLingerMs(run->ShownAt, now) : 0;
+        if (left > 0)
+        {
+            CGcPwLinger l;
+            l.Hwnd = h;
+            l.Until = now + left;
+            l.TabId = run->TabId;
+            PwLinger.push_back(l);
+            if (hadFocus)
+                SetActiveWindow(HWindow); // (before it is disabled: the focus goes back to the Git window)
+            run->Wnd->Linger();
+            run->Wnd = nullptr; // (destroyed by EndLingers)
+            if (hadFocus && LastFocus != NULL && IsWindow(LastFocus) && IsWindowVisible(LastFocus))
+                SetFocus(LastFocus);
+            TickRuns();
+            UpdateTabs();
+            return;
+        }
         run->Wnd = nullptr; // (the window deletes itself)
         DestroyWindow(h);
         if (hadFocus && IsWindowVisible(HWindow))
@@ -2075,7 +2272,9 @@ void CGcFrame::HoldRun(const std::shared_ptr<CGcOpRun>& run)
         // the window had the focus: it gets it back when it shows again (review 451 N12)
         HWND fg = GetForegroundWindow();
         run->Refocus = run->Wnd->IsVisible() && fg != NULL && fg == run->Wnd->Hwnd;
-        run->Wnd->Hide();
+        // 503 (FR-008): hidden when a question opens (GcNoteQuestion) - a follow-up asking nothing
+        // leaves it on the screen, a quick success's window then stays its minimum second (it was
+        // hidden here and seen for 0.6 s)
     }
 }
 
@@ -2201,6 +2400,37 @@ static BOOL CALLBACK GcPwFindWindow(HWND h, LPARAM lp)
     return FALSE;
 }
 
+void CGcFrame::EndLingers(bool all)
+{
+    if (PwLinger.empty())
+        return;
+    unsigned long long now = GetTickCount64();
+    CGcTabRepo* active = Repo();
+    bool iconic = IsIconic(HWindow) != FALSE;
+    std::vector<CGcPwLinger> keep;
+    for (const CGcPwLinger& l : PwLinger)
+    {
+        if (!IsWindow(l.Hwnd))
+            continue;
+        // its time passed, its tab is not the active one any more, the Git window was minimised
+        bool tabGone = l.TabId != 0 && (active == nullptr || active->Id != l.TabId);
+        if (!all && !iconic && !tabGone && now < l.Until)
+        {
+            keep.push_back(l);
+            continue;
+        }
+        if (GcModalDepth > 0)
+        {
+            // (rule 143: never destroyed inside a menu, a box or a loop of this thread)
+            ShowWindow(l.Hwnd, SW_HIDE);
+            PwDestroyLater.push_back(l.Hwnd);
+        }
+        else
+            DestroyWindow(l.Hwnd);
+    }
+    PwLinger.swap(keep);
+}
+
 void CGcFrame::TickRuns()
 {
     unsigned long long now = GetTickCount64();
@@ -2209,6 +2439,10 @@ void CGcFrame::TickRuns()
     bool iconic = IsIconic(HWindow) != FALSE;
     bool need = false;
     bool fast = false; // something moves: a run, a window owed; else a kept result waits (1 s)
+    // 503 (FR-008): a quick success's window whose second passed goes
+    EndLingers(false);
+    if (!PwLinger.empty())
+        need = fast = true;
     HWND shownHwnd = NULL;
     std::vector<std::shared_ptr<CGcOpRun>> lost; // an ended result whose window could not be made
     auto tick = [&](const std::shared_ptr<CGcOpRun>& run, bool tabActive)
@@ -2278,6 +2512,7 @@ void CGcFrame::TickRuns()
         }
         if (wanted && r.Wnd == nullptr)
         {
+            EndLingers(true); // 503: a new window never stands beside a finished one
             CGcProgressWnd::Create(this, run);
             if (r.Wnd != nullptr)
                 r.Wnd->WaitWindow = waitWnd;
@@ -2338,8 +2573,14 @@ void CGcFrame::TickRuns()
         else
             need = fast = true;
     }
+    // (503: a finished window staying its minimum second is on the screen too)
+    for (const CGcPwLinger& l : PwLinger)
+        if (shownHwnd == NULL && IsWindow(l.Hwnd) && IsWindowVisible(l.Hwnd))
+            shownHwnd = l.Hwnd;
     SetPropW(HWindow, L"TcGit.ProgressHwnd", (HANDLE)shownHwnd);
     UpdateProgressStrip();
+    if (StripHolding)
+        need = fast = true; // 503: the strip's hold ends
     UpdateTaskbar();
     // 461: the lock, the veil and the status bar's note follow the runs
     if (UpdateLock(now))
@@ -2378,6 +2619,21 @@ void CGcFrame::UpdateProgressStrip()
         }
     }
     StripRun = kind != sgskNone ? run : nullptr;
+    // 503 (FR-011): shown, the strip stays its minimum second - of the active tab (another tab
+    // starts again)
+    int stripTab = Repo() != nullptr ? Repo()->Id : 0;
+    if (stripTab != StripTab)
+    {
+        StripTab = stripTab;
+        StripHold.Reset();
+        StripLastRun = nullptr;
+    }
+    bool stripWanted = ErrorShown || StripRun != nullptr || FreeProgress;
+    bool wasVisible = IsWindowVisible(ProgressBar.HWindow) != FALSE;
+    bool stripOn = StripHold.Step(stripWanted, now);
+    StripHolding = stripOn && !stripWanted;
+    if (StripRun)
+        StripLastRun = StripRun;
     // the probe seam: what the strip shows (1 running, 2 done, 3 cancelled, 4 failed, 5 the window's
     // own error, 6 a progress that is no run, 0 nothing)
     SetPropW(HWindow, L"TcGit.StripKind", (HANDLE)(INT_PTR)(ErrorShown ? 5 : StripRun   ? (int)kind
@@ -2408,8 +2664,10 @@ void CGcFrame::UpdateProgressStrip()
         icon.Kind = gbiIcon;
         icon.IconId = r.IconId;
         items.push_back(icon);
-        int pct = -1;
-        std::wstring phase = GcPwPhase(r, s, r.Wnd != nullptr ? r.Wnd->WaitWindow : NULL, now, &pct);
+        // 503 (FR-005, FR-006): the run's pace - the window's phase, bar and percent
+        GcRunPace(r, now);
+        int pct = r.ShownPct.Has ? r.ShownPct.Shown : -1;
+        std::wstring phase = r.ShownPhase.Has ? r.ShownPhase.Shown : std::wstring();
         // "Fetch · Contacting origin...": one ellipsis (the operation's only without a phase, UX review 451)
         // a clone names its folder: "Clone c1 · Downloading objects" (UX review 451 R4: "Clone: Clone")
         std::wstring name = r.TabId == 0 && !r.Repo.empty() ? r.Name + L" " + r.Repo : r.Name;
@@ -2426,7 +2684,7 @@ void CGcFrame::UpdateProgressStrip()
         t.Text = label;
         t.Tooltip = label;
         items.push_back(t);
-        barPct = r.State == sgrsStopping ? -1 : pct;
+        barPct = pct; // (stopping: the pace gives the activity bar)
         sig = L"R" + label;
     }
     else if (StripRun && kind == sgskFailed)
@@ -2475,11 +2733,31 @@ void CGcFrame::UpdateProgressStrip()
         items.push_back(t);
         sig = L"P" + s;
     }
+    else if (stripOn && wasVisible)
+    {
+        // 503 (FR-011): held - what the run came to (a success, as its window says), else as it was
+        if (!StripLastRun || StripLastRun->State != sgrsSucceeded)
+            return;
+        CGcBandItem icon;
+        icon.Kind = gbiIcon;
+        icon.IconId = IDR_GCI_SUCCESS;
+        icon.Color = p.BannerIcon[gbkSuccess];
+        items.push_back(icon);
+        CGcBandItem t;
+        t.Kind = gbiLabel;
+        t.Text = GcFormatStr(IDS_PW_DONE, StripLastRun->Name.c_str());
+        items.push_back(t);
+        sig = L"H" + t.Text;
+    }
     else
     {
+        StripHold.Reset();
+        StripHolding = false;
+        StripLastRun = nullptr;
         if (IsWindowVisible(ProgressBar.HWindow))
         {
             ShowWindow(ProgressBar.HWindow, SW_HIDE);
+            StripOverlay = false;
             Layout();
         }
         StripSig.clear();
@@ -2563,9 +2841,21 @@ void CGcFrame::UpdateProgressStrip()
     }
     else if (barPct == -1)
         InvalidateRect(ProgressBar.HWindow, NULL, FALSE); // the moving part of an activity bar
+    // 503 (FR-011): the strip of the active tab's operation lies over the views - they do not move
+    // when it comes or goes (decided when it comes: the tab locked; kept while it shows that tab's run)
+    CGcTabRepo* a = Repo();
+    std::shared_ptr<CGcOpRun> sr = StripRun ? StripRun : StripLastRun;
+    bool activeRun = a != nullptr && sr && sr == a->Run && !ErrorShown && !(FreeProgress && !StripRun);
+    bool overlay = activeRun && (wasVisible ? StripOverlay : RepoLocked(a));
     if (!IsWindowVisible(ProgressBar.HWindow))
     {
+        StripOverlay = overlay;
         ShowWindow(ProgressBar.HWindow, SW_SHOWNA);
+        Layout();
+    }
+    else if (overlay != StripOverlay)
+    {
+        StripOverlay = overlay;
         Layout();
     }
 }
@@ -2587,9 +2877,11 @@ void CGcFrame::UpdateTaskbar()
             r = CloneRun;
         if (r)
         {
-            CGcRunSnap s = r->Read();
-            if (r->State == sgrsRunning && s.Line.IsProgress && s.Line.Percent >= 0)
-                state = 1, value = s.Line.Percent;
+            // 503 (FR-006): the bar's value - the window's and the strip's
+            GcRunPace(*r, GetTickCount64());
+            int pct = r->ShownPct.Has ? r->ShownPct.Shown : -1;
+            if (r->State == sgrsRunning && pct >= 0)
+                state = 1, value = pct;
             else
                 state = 2;
         }

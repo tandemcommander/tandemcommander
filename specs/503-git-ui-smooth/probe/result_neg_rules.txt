@@ -1,0 +1,10 @@
+503 negative control of the pure rules (probe/neg_rules.py; harness probe/neg_harness/main.cpp with
+copies of src/common/salgitprogress.h, salgitparse.h and src/saltests/git503_tests.inc in %TEMP%\tc503neg;
+cl /std:c++latest). Each mutation of the rules must make TestGit503 fail; the harness itself must pass.
+
+none (the harness itself)    neg: 66 checks, 0 failed                 OK
+bar may go back              neg: 66 checks, 2 failed                 OK
+no pace                      neg: 66 checks, 4 failed                 OK
+no hold                      neg: 66 checks, 2 failed                 OK
+strip at 0.4 s               neg: 66 checks, 1 failed                 OK
+bands overlap                neg: 66 checks, 12 failed                OK

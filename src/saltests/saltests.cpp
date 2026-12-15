@@ -33556,6 +33556,7 @@ static void TestFolderPickShortcut453()
 #include "git457_tests.inc" // feature 457: Git Client sign-in and credentials
 #include "git458_tests.inc" // feature 458: Git Client sign-in security audit
 #include "git460_tests.inc" // feature 460: the Git Client sidebar remembers its folds
+#include "git503_tests.inc" // feature 503: the Git Client's feedback is calm
 #include "str464_tests.inc" // feature 464: menu labels and the program's text under UTF-8
 #include "wt465_tests.inc" // feature 465: window-text reads whole or refused
 #include "mp467_tests.inc" // feature 467: every letter of a new Master Password counts
@@ -33873,6 +33874,7 @@ int main(int argc, char** argv)
     TestGit457();
     TestGit458();
     TestGit460();
+    TestGit503();
 
     printf("saltests: %d checks, %d failed\n", g_checks, g_failures);
     return g_failures;

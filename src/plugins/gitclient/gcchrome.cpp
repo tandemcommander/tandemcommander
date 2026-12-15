@@ -313,7 +313,9 @@ void CGcFrame::UpdateCommitBar()
         am.Id = CM_B_AMEND;
         am.Text = GcNoMnemonic(GcStr(IDS_S_AMEND));
         am.Checked = CommitAmend;
-        am.Enabled = !repo->HeadOid.empty() && repo->BusyOp == 0;
+        // (503: greyed while the veil shows, as the toolbar - CmdEnabled's 'look'; an operation runs
+        // only while the repository is locked, and its views take no click then - LockFilter)
+        am.Enabled = !repo->HeadOid.empty() && !LockShown;
         items.push_back(am);
         CGcBandItem pu;
         pu.Kind = gbiToggle;
@@ -321,7 +323,7 @@ void CGcFrame::UpdateCommitBar()
         std::wstring up = repo->Upstream.size() > 13 ? GcW(repo->Upstream.substr(13)) : GcW(repo->Upstream);
         pu.Text = up.empty() ? GcStr(IDS_S_PUSHNOUPSTREAM) : GcFormat(GcNoMnemonic(GcStr(IDS_S_PUSHAFTER)).c_str(), up.c_str());
         pu.Checked = CommitPush && !repo->Upstream.empty();
-        pu.Enabled = !repo->Upstream.empty() && repo->BusyOp == 0;
+        pu.Enabled = !repo->Upstream.empty() && !LockShown;
         items.push_back(pu);
         CGcBandItem op;
         op.Kind = gbiDropdown;
@@ -335,7 +337,7 @@ void CGcFrame::UpdateCommitBar()
         c.Primary = true;
         c.MinWidthDip = 88;
         CommitSummaryShown = CommitHasSummary();
-        c.Enabled = CmdEnabled(CM_COMMIT) && (CommitAmend || CommitSummaryShown);
+        c.Enabled = CmdEnabled(CM_COMMIT, true) && (CommitAmend || CommitSummaryShown);
         items.push_back(c);
     }
     CommitBar.Bg = p.BgContent;
@@ -405,7 +407,7 @@ void CGcFrame::UpdateRuler()
 // ---------------------------------------------------------------------------
 // command states
 
-bool CGcFrame::CmdEnabled(int id)
+bool CGcFrame::CmdEnabled(int id, bool look)
 {
     CGcTabRepo* repo = Repo();
     switch (id)
@@ -463,9 +465,19 @@ bool CGcFrame::CmdEnabled(int id)
     if (repo == nullptr)
         return false;
     bool busy = repo->BusyOp != 0;
+    if (look)
+    {
+        // 503 (FR-010): the toolbar and the commit bar look locked exactly while the veil shows - from
+        // 0.3 s, its minimum second included: no grey flash of a quick operation, no button coming
+        // back before the veil goes; the commands of a locked repository are refused all the same
+        // (OnCommand asks without 'look')
+        if (LockShown)
+            return id == CM_CLOSETAB && !busy;
+        busy = false;
+    }
     // 461 (FR-018, FR-022): a repository whose operation runs, or whose result is shown, takes no
     // command; its tab may be closed once the operation has ended (its result goes with it)
-    if (RepoLocked(repo))
+    else if (RepoLocked(repo))
         return id == CM_CLOSETAB && !busy;
     bool bare = repo->IsBare();
     bool loaded = repo->Loaded;
@@ -902,7 +914,7 @@ void CGcFrame::UpdateToolbar()
     CGcTabRepo* repo = Repo();
     for (CGcToolButton& b : Toolbar.Buttons)
     {
-        b.Enabled = CmdEnabled(b.Id);
+        b.Enabled = CmdEnabled(b.Id, true);
         b.Badge = 0;
         b.BadgeKind = 0;
         if (repo != nullptr)

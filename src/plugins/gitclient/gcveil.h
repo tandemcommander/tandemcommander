@@ -15,14 +15,30 @@ public:
     // creates it hidden, a child of 'parent' (the Git window or a diff window)
     bool CreateVeil(HWND parent);
     // shown over 'r' (the parent's client coordinates) at the top of its siblings; empty: hidden
+    // 503 (FR-009): its opacity comes in (150 ms) and goes out (200 ms) when the system animates
+    // the client area; at once when it does not
     void Place(const RECT& r, bool show);
     void Hide();
-    bool IsShown() const { return HWindow != NULL && IsWindowVisible(HWindow); }
+    // shown, or coming in (503: the logical state - a veil going out is not shown any more)
+    bool IsShown() const { return HWindow != NULL && Target; }
+    // 503: a veil held after the lock ended (its minimum time) lets the mouse through to the views
+    void SetBlocking(bool blocking) { Blocking = blocking; }
     // the theme changed: the colour and the alpha again
     void OnThemeChanged();
     LRESULT WndProc(UINT msg, WPARAM wParam, LPARAM lParam) override;
 
 private:
     COLORREF Color() const;
+    int FullAlpha() const;
+    void FadeTo(int to);
+    void StepFade();
     RECT Where = {0, 0, 0, 0};
+    bool Target = false;  // 503: shown or coming in
+    bool Blocking = true; // 503: eats the mouse (the repository is locked)
+    int Alpha = 0;        // 503: the opacity now
+    int FadeFrom = 0, FadeGoal = 0;
+    unsigned long long FadeStart = 0, FadeMs = 0; // FadeMs 0 = no fade running
 };
+
+// 503: the system animates the client area (SPI_GETCLIENTAREAANIMATION; gcwidgets.cpp)
+bool GcAnimationsOn();

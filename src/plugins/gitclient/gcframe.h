@@ -135,6 +135,7 @@ struct CGcTabRepo
     int Ahead = 0, Behind = 0;
     bool UsesLfs = false;
     bool Stale = false; // changed while inactive
+    bool StaleAsk = false; // 503: the reads were stopped - the banner asks for F5 also with AutoRefresh on
     bool RefreshPending = false;
     bool Loaded = false;                    // the first refresh arrived
     bool RefsOk = false;                    // 460: the last refresh read the refs (Refs is the whole list)
@@ -546,9 +547,26 @@ public:
     bool UpdateLock(unsigned long long now);                            // the veil, the commands, the note; TRUE: the timer is needed
     bool LockFilter(MSG* msg);                                          // input to a locked view: TRUE = consumed
     bool StartOp(CGcTabRepo* repo, const std::function<bool()>& start); // FR-024: now or after the background fetch
-    bool LockShown = false;                                             // the active tab was locked at the last UpdateLock
+    bool LockShown = false;                                             // the commands look locked (503: while the veil is shown)
     bool DoneNoteShown = false;                                         // the status bar shows "<op> finished." (FR-025)
     std::vector<HWND> PwDestroyLater;                                   // progress windows closed inside a menu, box or loop (rule 143)
+    // --- 503: nothing on screen for less than a second (specs/503-git-ui-smooth) ---
+    CSalGitShowHold VeilHold;  // the active tab's veil
+    int VeilTab = 0;           // ... of this tab (another tab: the hold starts again)
+    CSalGitShowHold StripHold;                // the progress strip
+    int StripTab = 0;                         // ... of this tab (another tab: the hold starts again)
+    std::shared_ptr<CGcOpRun> StripLastRun;   // the run the strip showed last (held: what it came to)
+    bool StripHolding = false;                // the strip is held (the run timer is needed)
+    bool StripOverlay = false;                // the strip lies over the views (the active tab locked when it came): they do not move
+    struct CGcPwLinger
+    {
+        HWND Hwnd = NULL;
+        unsigned long long Until = 0;
+        int TabId = 0;
+    };
+    std::vector<CGcPwLinger> PwLinger; // ended windows of a quick success staying their minimum time
+    void EndLingers(bool all);         // destroys those whose time passed (all: every one)
+    void RefreshStaleOnActivate();     // the active tab refreshed when its window or progress window is activated
     std::shared_ptr<CGcOpRun> CloneRun;
     std::shared_ptr<CGcOpRun> StripRun; // the run the strip shows now (its buttons act on it)
     std::wstring StripSig;              // what the strip shows (no relayout for the same)
@@ -614,7 +632,9 @@ public:
     bool AnyBusy() const;
     int ActiveId();
     std::vector<CGcFileItem> CurrentFiles(int* kind); // the files the Actions commands work on
-    bool CmdEnabled(int id);
+    // 503: 'look' = for the toolbar's and the commit bar's look - a locked repository looks locked only
+    // while the veil shows it (no grey flash for a quick operation; the command is refused anyway)
+    bool CmdEnabled(int id, bool look = false);
     int CmdChecked(int id); // -1 = not a check item, 0 / 1
     void ApplyHistoryFilters();
     void JumpTo(const std::wstring& what);

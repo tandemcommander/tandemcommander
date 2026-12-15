@@ -1686,6 +1686,7 @@ void CGcFrame::OnCommand(int id, HWND from, int code)
             t->Cancel->Cancel();
             t->Cancel = std::make_shared<CGcCancel>(); // later reads run again (running ones keep the old flag)
             t->Stale = true;
+            t->StaleAsk = true; // (503: no change may come - the banner asks for F5 as before)
         }
         ReadsStalled = false;
         UpdateBanner();

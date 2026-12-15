@@ -589,7 +589,7 @@ inline std::string SalGitFormatElapsed(unsigned long long ms)
     return buf;
 }
 
-#define SALGIT_STRIP_DELAY_MS 400        // the strip appears after (451 FR-002)
+#define SALGIT_STRIP_DELAY_MS 300        // the strip appears after (451 FR-002: 400; 503: with the window)
 #define SALGIT_WINDOW_DELAY_MS 300       // 461 FR-002: the window and the veil appear after (451: 1500)
 #define SALGIT_DONE_NOTE_MS 4000         // 461 FR-025: the status bar's "<op> finished." after an auto-close
 #define SALGIT_SILENCE_MS 15000          // "No output from Git for ..." (FR-014)
@@ -709,6 +709,158 @@ inline unsigned long long SalGitSilence(unsigned long long now, unsigned long lo
         return 0;
     unsigned long long q = now - lastOutput;
     return q >= SALGIT_SILENCE_MS ? q : 0;
+}
+
+//*****************************************************************************
+//
+// 503 (specs/503-git-ui-smooth): a calm feedback - texts at a readable pace, one bar that never
+// goes back within a step, nothing on screen for less than a second
+//
+
+#define SALGIT_MIN_SHOWN_MS 1000     // an element once shown (window, veil, strip, locked look) stays at least
+#define SALGIT_PHASE_DWELL_MS 800    // a phase name stays at least
+#define SALGIT_NUMBER_PACE_MS 250    // the percent and the detail change at most four times a second
+#define SALGIT_VEIL_FADE_IN_MS 150   // the veil's opacity comes in
+#define SALGIT_VEIL_FADE_OUT_MS 200  // ... and goes in
+
+// a value shown at a pace: a new value replaces the shown one only when 'minMs' passed since the
+// shown one came, or when it is urgent (a state the person must see now); the first value at once
+template <class T>
+struct CSalGitPaced
+{
+    T Shown{};
+    unsigned long long Since = 0;
+    bool Has = false;
+    // true = 'Shown' changed
+    bool Feed(const T& want, unsigned long long now, unsigned long long minMs, bool urgent = false)
+    {
+        if (Has && want == Shown)
+            return false;
+        if (!Has || urgent || now < Since || now - Since >= minMs)
+        {
+            Shown = want;
+            Since = now;
+            Has = true;
+            return true;
+        }
+        return false;
+    }
+    void Reset() { *this = CSalGitPaced(); }
+};
+
+// the band of the step's bar a phase of Git owns (0..100): one bar across Git's phases, each phase's
+// 0-100 % mapped into it; a phase this table does not order owns the whole bar
+inline void SalGitPhaseBand(CSalGitPhase ph, bool server, int* lo, int* hi)
+{
+    switch (ph)
+    {
+    case sgphEnumerating:
+        *lo = 0, *hi = 2;
+        return;
+    case sgphCounting:
+        *lo = 2, *hi = 5;
+        return;
+    case sgphCompressing:
+        *lo = 5, *hi = 10;
+        return;
+    case sgphWriting: // push: the objects go up, then the server resolves them
+        *lo = 10, *hi = 90;
+        return;
+    case sgphReceiving:
+    case sgphUnpacking:
+        *lo = 10, *hi = 80;
+        return;
+    case sgphResolving:
+        if (server)
+            *lo = 90, *hi = 100;
+        else
+            *lo = 80, *hi = 90;
+        return;
+    case sgphChecking:
+        *lo = 90, *hi = 92;
+        return;
+    case sgphUpdating:
+        *lo = 92, *hi = 100;
+        return;
+    default:
+        *lo = 0, *hi = 100;
+        return;
+    }
+}
+
+// Git's percent of a phase as the step's overall percent; -1 when Git gave none
+inline int SalGitOverallPercent(CSalGitPhase ph, bool server, int pct)
+{
+    if (pct < 0)
+        return -1;
+    if (pct > 100)
+        pct = 100;
+    int lo, hi;
+    SalGitPhaseBand(ph, server, &lo, &hi);
+    return lo + (hi - lo) * pct / 100;
+}
+
+// the step's bar: an activity bar (-1) until Git gives a percent in the step, then a value that never
+// decreases in the step - no jump back to 0 % between Git's phases, no switch back to the activity bar
+// (only stopping shows it, the value is kept); a new step starts again
+struct CSalGitBarPace
+{
+    int Step = -2;
+    int Value = -1;
+    // 'step' = the current step; 'pct' = Git's percent of 'ph' (-1 = none); returns the bar (-1 = activity)
+    int Feed(int step, CSalGitPhase ph, bool server, int pct, bool stopping)
+    {
+        if (step != Step)
+        {
+            Step = step;
+            Value = -1;
+        }
+        int o = SalGitOverallPercent(ph, server, pct);
+        if (o > Value)
+            Value = o;
+        return stopping ? -1 : Value;
+    }
+};
+
+// an element shown at least SALGIT_MIN_SHOWN_MS: Step(wanted) answers whether it is on screen now
+struct CSalGitShowHold
+{
+    unsigned long long ShownAt = 0; // 0 = not shown
+    bool Step(bool wanted, unsigned long long now)
+    {
+        if (wanted)
+        {
+            if (ShownAt == 0)
+                ShownAt = now != 0 ? now : 1;
+            return true;
+        }
+        if (ShownAt != 0 && now >= ShownAt && now - ShownAt < SALGIT_MIN_SHOWN_MS)
+            return true; // held
+        ShownAt = 0;
+        return false;
+    }
+    // shown, but only because of the hold (not wanted any more)
+    bool Holding(bool wanted, unsigned long long now) const
+    {
+        return !wanted && ShownAt != 0 && now >= ShownAt && now - ShownAt < SALGIT_MIN_SHOWN_MS;
+    }
+    void Reset() { ShownAt = 0; }
+};
+
+// how long a window shown at 'shownAt' still stays at 'now' (its minimum time); 0 = none
+inline unsigned long long SalGitLingerMs(unsigned long long shownAt, unsigned long long now)
+{
+    if (shownAt == 0 || now < shownAt || now - shownAt >= SALGIT_MIN_SHOWN_MS)
+        return 0;
+    return SALGIT_MIN_SHOWN_MS - (now - shownAt);
+}
+
+// a fade's opacity 'elapsedMs' after it began, from 'from' to 'to' in 'durationMs' (linear, ends at 'to')
+inline int SalGitFadeAlpha(int from, int to, unsigned long long elapsedMs, unsigned long long durationMs)
+{
+    if (durationMs == 0 || elapsedMs >= durationMs)
+        return to;
+    return from + (int)((long long)(to - from) * (long long)elapsedMs / (long long)durationMs);
 }
 
 //*****************************************************************************

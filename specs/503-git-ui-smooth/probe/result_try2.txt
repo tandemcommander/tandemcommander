@@ -1,0 +1,13 @@
+probe503 started 2026-12-15T22:11:49; exe D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe (2026-12-15T15:58:35); desktop tc_probe_4628; runs 1
+SESSION: pid 20316; Git window 'work \u2014 Git Client'; tabs 2; seam503 True; options BackgroundFetch=0 AutoRefresh=1
+ROW SHORT       fast run 1 PASS       operation (lock) 946 ms; window 0.39-1.47 (1,085 ms); veil 0.39-1.69 (1,304 ms) (alphas 0,16,47,63,79,94,110,125,141,150,139,127,116,104,92,69,57,45,33,22,10); strip 0.39-1.47 (1,085 ms); toolbar locked look 0.39-1.47 (1,085 ms); list heights [343]; git 0.00-0.77 (768 ms), 0.81-0.91 (94 ms), 0.96-1.43 (471 ms); samples 204
+ROW SHORT       relay run 1 PASS       operation (lock) 1,078 ms; window 0.39-1.47 (1,079 ms); veil 0.39-1.67 (1,282 ms) (alphas 0,15,31,46,78,109,150,139,127,115,104,92,81,69,57,33,10); strip 0.39-1.47 (1,079 ms); toolbar locked look 0.39-1.47 (1,079 ms); list heights [343]; git 0.06-1.47 (1,406 ms), 1.51-1.56 (47 ms); samples 204
+ROW LONG        run 1    PASS       running 6.6 s (342 samples); heights [290] changes 0; bar mode switches 2, backward jumps 0 (max 0); phases: Working... 504ms / Contacting origin... 859ms / Downloading objects 4,796ms / Merging... 390ms; percent text 2.6/s, detail text 2.6/s; marker repaints bar=16.6/s phase=0.5/s percent=2.6/s detail=2.6/s elapsed=0.9/s; paints 26.0/s, straight to the screen 0.5/s
+ROW BANNER      run 1    PASS       before the activation: banner seen False, stale seam True; after the activation: banner none; stale at the end 0; list heights [343]
+ROW BANNER-TAB  run 1    PASS       before the activation: banner seen False, stale seam False; after the activation: banner none; stale at the end 0; list heights [343]
+ROW EXIT        -        PASS       exit code 0x00000000
+SESSION: pid 17048; Git window 'work \u2014 Git Client'; tabs 2; seam503 True; options BackgroundFetch=0 AutoRefresh=0
+ROW BANNER-OFF  run 1    PASS       before the activation: banner seen True, stale seam True; after the activation: banner 0.00-3.99 (3,988 ms); stale at the end 1; list heights [343,325]; expected: the banner shown and kept (AutoRefresh off)
+ROW EXIT        -        PASS       exit code 0x00000000
+Registry: restored identical
+SUMMARY: 8 rows, 8 PASS, 0 FAIL

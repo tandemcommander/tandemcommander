@@ -1,0 +1,15 @@
+Probe environment: saved tabs set aside; GitPath removed
+SESSION: pid 7556; Git window 'work \u2014 Git Client'; tabs 2; seam503 True; options BackgroundFetch=0 AutoRefresh=1
+ROW SHORT       fast run 1 PASS       operation (lock) 1,036 ms; window 0.39-1.47 (1,084 ms); veil 0.39-1.68 (1,288 ms) (alphas 0,16,32,47,63,79,94,110,125,141,150,139,127,116,104,92,81,69,57,45,33,22,10); strip 0.39-1.47 (1,084 ms); toolbar locked look 0.39-1.47 (1,084 ms); list heights [343]; git 0.00-1.35 (1,346 ms), 1.39-1.49 (94 ms); samples 203
+ROW SHORT       relay run 1 PASS       operation (lock) 1,073 ms; window 0.39-1.48 (1,086 ms); veil 0.39-1.69 (1,292 ms) (alphas 0,15,31,62,78,93,109,125,140,150,139,127,115,104,92,81,69,57,45,33,21,10); strip 0.39-1.48 (1,086 ms); toolbar locked look 0.39-1.48 (1,086 ms); list heights [343]; git 0.00-0.11 (110 ms), 0.16-0.39 (238 ms), 0.44-0.96 (520 ms), 1.01-1.10 (95 ms), 1.15-1.58 (426 ms); samples 204
+ROW LONG        run 1    PASS       running 6.7 s (331 samples); heights [290] changes 0; bar mode switches 2, backward jumps 0 (max 0); phases: Working... 517ms / Contacting origin... 840ms / Downloading objects 4,783ms / Merging... 455ms; percent text 2.5/s, detail text 2.5/s; marker repaints bar=16.5/s phase=0.4/s percent=2.5/s detail=2.5/s elapsed=1.0/s; paints 26.2/s, straight to the screen 0.4/s
+ROW BANNER      run 1    PASS       before the activation: banner seen False, stale seam True; after the activation: banner none; stale at the end 0; list heights [343]
+ROW BANNER-TAB  run 1    PASS       before the activation: banner seen False, stale seam False; after the activation: banner none; stale at the end 0; list heights [343]
+ROW EXIT        -        PASS       exit code 0x00000000
+Probe environment: saved tabs set aside; GitPath removed
+SESSION: pid 12680; Git window 'work \u2014 Git Client'; tabs 2; seam503 True; options BackgroundFetch=0 AutoRefresh=0
+ROW BANNER-OFF  run 1    PASS       before the activation: banner seen True, stale seam True; after the activation: banner 0.00-3.99 (3,994 ms); stale at the end 1; list heights [343,325]; expected: the banner shown and kept (AutoRefresh off)
+ROW EXIT        -        PASS       exit code 0x00000000
+Registry: restored; identical=True; SHA-256 before 5963B8BA2878CCC04AA76C1449AB878CBB8539F62A76132FC0B20C1CC36CD29C / after 5963B8BA2878CCC04AA76C1449AB878CBB8539F62A76132FC0B20C1CC36CD29C
+Registry: restored identical
+SUMMARY: 8 rows, 8 PASS, 0 FAIL
