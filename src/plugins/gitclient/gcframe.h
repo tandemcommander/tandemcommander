@@ -174,6 +174,8 @@ struct CGcTabRepo
     CSalGitJournalEntry LastOp;        // the last operation (Edit > Undo)
     bool LastOpValid = false;
     std::wstring Title() const;
+    // 493 (review 1, N2): the tab's decision now - the window's copy (Untrusted) may lag behind a run's scan
+    bool UntrustedNow() const { return Live ? Live->IsUntrusted() : Untrusted; }
     CGcRepoCtx Ctx() const
     {
         CGcRepoCtx c;
@@ -516,6 +518,8 @@ public:
     // 493: the tab's copies of its shared trust state brought up to date (TRUE = they changed; the band
     // and the probe property follow)
     bool SyncTrust(CGcTabRepo* repo);
+    // 493 (review 1, S2): the tab stayed trusted through the plug-in's own change - the new set's value stored
+    void AdoptTrustValue(CGcTabRepo* repo, uint32_t value);
     void UpdateTitle();
     void UpdateTabs();
     void UpdateCommitBar();

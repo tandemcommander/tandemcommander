@@ -1062,7 +1062,7 @@ void GcSignInDialog(CGcFrame* f, int tabId, const std::string& remoteUrl)
         return;
     tabId = repo->Id;
     CGcRepoCtx ctx = repo->Ctx();
-    bool untrusted = repo->Untrusted;
+    bool untrusted = repo->UntrustedNow();
     // (the tab may close while a Git call of the dialog waits: its paths and title are kept here -
     // 458 review round 1, N1: before the first wait, which dispatches messages; the tab is looked up
     // again after it)
@@ -1474,7 +1474,23 @@ void GcSignInDialog(CGcFrame* f, int tabId, const std::string& remoteUrl)
             text += L"\n\n" + GcStr(IDS_SI_G_PORTABLE);
         if (!GcAskAction(fm.Hwnd, text, GcNoMnemonic(GcStr(IDS_SI_G_TITLE)), 3, false))
             return;
+        // 493 (review 1, S2): "credential.helper = manager" written into the repository's own file is a
+        // finding - a trusted tab stays trusted with exactly it (SalGitTrustOwnWrite), its value stored
+        CSalGitTrustState before;
+        before.Untrusted = true; // (no trust state: nothing is adopted)
+        if (ctx.Live)
+            before = ctx.Live->Get(nullptr);
         CGcResult r = GcSiGcmApply(fm.Hwnd, ctx, plan, global);
+        if (r.Ok() && !global && ctx.Live)
+        {
+            bool adopted = false;
+            uint32_t value = 0;
+            GcPumped([&]()
+                     { adopted = GcTrustAdoptOwnWrite(ctx, before, {{"credential.helper", "manager"}}, &value); });
+            CGcTabRepo* t = f->TabById(tabId);
+            if (adopted && t != nullptr)
+                f->AdoptTrustValue(t, value);
+        }
         if (!r.Ok() && !r.Cancelled)
             fm.Error(GcFormatStr(IDS_SI_G_FAILED, r.Message().c_str()));
         describe(fm);
@@ -1917,6 +1933,24 @@ extern "C" __declspec(dllexport) int GcTest458SignIn(const wchar_t* op, const wc
     ctx.Top = repoDir != nullptr ? repoDir : L"";
     CGcCommandLog log;
     ctx.Log = &log;
+    if (!ctx.Top.empty())
+    {
+        // 493 (review 1, M1): as a tab's context - with the tab's trust state, so the runs take the
+        // checked path of GcRun (a copy of the run) as they do in the program
+        CGcRepoPaths p;
+        std::wstring msg;
+        if (GcDiscover(ctx.Top, std::wstring(), &p, &msg, &log) == gdrOk)
+        {
+            ctx.Live = std::make_shared<CGcTrustLive>();
+            ctx.Live->Paths = p;
+            ctx.Live->Top = p.TopLevel;
+            ctx.Live->Ceiling = SalGitCeilingOf(p.TopLevel);
+            CGcRepoCtx sc = ctx;
+            std::vector<CSalGitTrustFinding> f = GcTrustScan(sc, p, &ctx.Live->Watch);
+            ctx.Live->State.Findings = f;
+            ctx.Live->State.Rescan = SalGitFindingsInclude(f);
+        }
+    }
     std::string o = GcU8(op != nullptr ? op : L""), a = GcU8(arg != nullptr ? arg : L"");
     std::string rep;
     int ret = 0;

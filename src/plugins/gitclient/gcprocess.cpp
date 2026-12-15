@@ -710,10 +710,14 @@ CGcResult GcRun(const CGcRun& runIn)
     {
         // 493: a run of a tab - the tab's configuration checked first (a scan on a change), its current
         // trust decision applied
+        // (the copy's standard input may hold a password - a Sign In's "credential approve": wiped
+        // before it is freed, as every copy of a secret, 458 V1-1; review 1 of 493, M1)
         CGcRun checked = runIn;
         GcTrustCheckRun(checked);
         checked.Trust.reset();
-        return GcRun(checked);
+        CGcResult r = GcRun(checked);
+        GcWipe(checked.Stdin);
+        return r;
     }
     bool tool = GcIsMergeTool(runIn); // (R5-6: no session, ssh in batch mode)
     if (!tool && !GcCredWants(runIn))

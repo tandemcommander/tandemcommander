@@ -1,4 +1,5 @@
 'vswhere.exe' is not recognized as an internal or external command,
 operable program or batch file.
-c493_super: scan_ms=882.7 findings=0 items=24 run_check_us=2035.2 equal=200/200 batch_check_us=2432.8 equal=200/200 per-item-us: F60 F38 D88 F59 F37 D88 F60 F37 D89 F59 F36 D89 F60 F36 D89 F59 F36 D90 N113 N120 N119 N116 N117 N117; git status 163,1 ms, a small git run 28,6 ms
-c493_big: scan_ms=127.4 findings=0 items=4 run_check_us=251.2 equal=200/200 batch_check_us=333.5 equal=200/200 per-item-us: F62 F38 D90 N36; git status 71,5 ms, a small git run 28,8 ms
+c493_super: scan_ms=894.9 findings=0 items=29 full=0 run_check_us=2498.5 equal=200/200 batch_check_us=3410.7 equal=200/200 per-item-us: F62 F38 D88 E100 F61 F38 D89 E100 F60 F39 D88 E99 F59 F37 D90 E100 F59 F37 D91 E99 F59 F37 D90 N114 N116 N118 N117 N115 N118; git status 161,4 ms, a small git run 31,7 ms
+c493_big: scan_ms=127.4 findings=0 items=4 full=0 run_check_us=252.9 equal=200/200 batch_check_us=353.7 equal=200/200 per-item-us: F60 F37 D89 N37; git status 70,8 ms, a small git run 28,8 ms
+c493_inc: scan_ms=204.2 findings=2 items=14 full=0 run_check_us=845.2 equal=200/200 batch_check_us=1585.1 equal=200/200 per-item-us: F60 F41 D91 F60 F61 F59 F61 F38 F59 F59 F59 F59 F39 N36; git status 72,2 ms, a small git run 29,0 ms

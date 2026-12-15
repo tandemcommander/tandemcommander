@@ -764,6 +764,8 @@ bool GcRunJob(CGcFrame* f, CGcJob job)
                     if (hook)
                         run->SetHooksExist(true);
                     CGcResult r = GcRun(gr);
+                    if (r.Ok() && st.AfterOk)
+                        st.AfterOk(ctx); // 493 (review 1, S2)
                     if (!r.SignIn.NotRemembered.empty())
                         out->NotRemembered = r.SignIn.NotRemembered;
                     // only a push whose process started may have reached the remote (review 451 N4: a

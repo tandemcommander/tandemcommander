@@ -89,7 +89,9 @@ struct CGcTrustWatch
     std::vector<std::pair<char, std::wstring>> Items;
     std::string Stamp; // with the configuration files' SHA-256 (checked before a batch)
     std::string Quick; // without (checked before every run)
+    bool Full = false; // 493 (review 1, S3): an include the stamp cannot follow - every batch start scans in full
     void File(const std::wstring& path);
+    void Entry(const std::wstring& path); // exists, and a folder or a file (a submodule's .git)
     void Dir(const std::wstring& path);
     void Names(const std::wstring& path);
 };
@@ -197,6 +199,12 @@ void GcTrustRecheck(const CGcRepoCtx& ctx);
 // 493: GcRun's first step for a run with a trust state: the stamp checked, a scan on a change, the
 // decision applied to the run; a scan stopped by the run's cancel leaves the run untrusted
 void GcTrustCheckRun(CGcRun& run);
+// 493 (review 1, S2): after the plug-in's own successful change of the tab's configuration ('written':
+// SalGitTrustOwnWrite; 'before' = the tab's state before the change): the scan, and TRUE when the tab
+// stays trusted with the new set - '*value' is that set's value, which the window stores (worker or
+// a pumped wait: a scan)
+bool GcTrustAdoptOwnWrite(const CGcRepoCtx& ctx, const CSalGitTrustState& before,
+                          const std::vector<std::pair<std::string, std::string>>& written, uint32_t* value);
 
 // readers
 bool GcReadRefs(const CGcRepoCtx& ctx, std::vector<CSalGitRef>* refs, std::wstring* err);
