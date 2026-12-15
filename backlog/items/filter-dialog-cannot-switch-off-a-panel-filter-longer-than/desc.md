@@ -1,16 +1,16 @@
 ---
 title: Filter dialog cannot switch off a panel filter longer than 259 bytes
 type: bug
-status: open
+status: in-progress
 severity: 4
 area: long-paths
 source: review:392
 who: agent
 created: 2026-11-02
-updated: 2026-11-02
-verified: -
+updated: 2026-12-15
+verified: 2026-12-15 a86506e6
 effort: S
-feature: -
+feature: 498
 related: []
 depends-on: []
 reason: -
@@ -56,3 +56,5 @@ longer text whole - both need checking before the 260-byte check is widened. Mea
 
 - 2026-11-02 — created (source review:392)
 - 2026-11-02 — moved to Next position 24
+- 2026-12-15 — verified at a86506e6: reproduced at a86506e6 on the hidden desktop: 300-byte tab filter, OK refused with too long for Dont use / unchanged / edited; typing past 259 units blocked; restart shows Error Loading Configuration (234) and drops the filter
+- 2026-12-15 — run started, feature 498

@@ -1,0 +1,12 @@
+long filter probe before
+Program : D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe
+Date    : 2026-12-15 14:57; ACP 1250; registry key existed True
+F = 300 bytes, tail '....x042;*.last'; edited 306 bytes; groups 1000 / 1001 bytes
+
+max-1000   RUN    FAIL        first dialog showed 300 bytes (whole: True); typed: 1000 bytes; dialog stayed: True; asked: [#32770 'Error'] The path specified is too long. |; the panel lists first 'b.last' (expected 'a.zzz'); the next dialog shows 300 bytes (expected 1000): False, tail '....x042;*.last', Use filter True (expected True)
+max-1000   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+over-1001  RUN    PASS        typed 1001 bytes; dialog stayed: True; asked: [#32770 'Error'] The path specified is too long. |; the panel lists first 'b.last' (expected 'b.last'); the next dialog shows 300 bytes (F 300): True
+over-1001  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+Registry: restored; identical=True; SHA-256 before 1CC8F22DE54C4E8FDE2C59B490C83BB1DD1AEF2355E9FDBB15DA7D53B6393866 / after 1CC8F22DE54C4E8FDE2C59B490C83BB1DD1AEF2355E9FDBB15DA7D53B6393866
+
+Rows: PASS 3, FAIL 1, NOT DRIVEN 0. Left running: 0; fixture removed: True; registry restored+identical: True
