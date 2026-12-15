@@ -247,9 +247,13 @@ Pinning the hash pins the version. To move to a newer release:
    Microsoft changes the signer's subject or the issuer's name, change those
    constants only after checking the new certificate chains to Microsoft.
 4. Check without submitting: run the probe of feature 496
-   (`specs\496-pinned-wingetcreate\quickstart.md`, with `-Network`), or
-   `publish.ps1 -Version <version> -Submit` **without** a token set - it must
-   print `wingetcreate <version> verified` and then stop on `no GitHub token`.
+   (`specs\496-pinned-wingetcreate\quickstart.md`, with `-Network`) - row R6
+   downloads the new pin and must print `wingetcreate <new version>
+   verified`. By hand instead: with **no** token set (`WINGET_PAT` empty, no
+   `-Token`), `publish.ps1 -Version 9.9.9 -LocalFile <a signed installer>
+   -Submit` must print the verified line and then stop on `no GitHub token`;
+   delete the `manifests\9.9.9` folder it wrote afterwards. (Never use a
+   released version there: the run rewrites its committed manifests.)
 
 ## Troubleshooting
 

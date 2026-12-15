@@ -24,8 +24,8 @@ Wrote D:\Projects\tandemcommander\tools\winget\manifests\9.9.9\PavelStupka.Tande
 
 Manifest validation succeeded.
 
-Not using the wingetcreate on PATH (C:\Users\pavel\AppData\Local\Temp\tc-wgprobe-900885c6565548c6bc5ddbe3e6917644\fakebin\wingetcreate.exe): SHA-256 mismatch: expected 63D980BA79E97042395BD6EB5992C2DB9E01E9E7A8A22958A95C288F27310413, got 980B9E3ED49F03630A08E56AA1235282C011E3A1B012991F95B4403DBF5B53E5 - using the pinned release 1.28.1.0.
-Downloading wingetcreate 1.28.1.0 from file:///C:/Users/pavel/AppData/Local/Temp/tc-wgprobe-900885c6565548c6bc5ddbe3e6917644/tampered/wingetcreate.exe
+Not using the wingetcreate on PATH (C:\Users\pavel\AppData\Local\Temp\tc-wgprobe-696e7813ab414e7595980353c2a52640\fakebin\wingetcreate.exe): SHA-256 mismatch: expected 63D980BA79E97042395BD6EB5992C2DB9E01E9E7A8A22958A95C288F27310413, got 1C65B3798C8C6CE923A63630664C6A783AF51F9923666FBCC3D0161EFDEDBAF0 - using the pinned release 1.28.1.0.
+Downloading wingetcreate 1.28.1.0 from file:///C:/Users/pavel/AppData/Local/Temp/tc-wgprobe-696e7813ab414e7595980353c2a52640/tampered/wingetcreate.exe
 ERROR: wingetcreate not run: the downloaded wingetcreate is not the pinned release 1.28.1.0 - SHA-256 mismatch: expected 63D980BA79E97042395BD6EB5992C2DB9E01E9E7A8A22958A95C288F27310413, got 555A911CD284C86AAB3C9201D3A1B3C17E911AE929A621BEF2FBB78CCB508412
 R2 PASS - exit=1 fakeRan=False leftoverFolders=0 urlParam=True
 ----- R3 output (exit 1) -----
@@ -51,7 +51,7 @@ Wrote D:\Projects\tandemcommander\tools\winget\manifests\9.9.9\PavelStupka.Tande
 
 Manifest validation succeeded.
 
-Not using the wingetcreate on PATH (C:\Users\pavel\AppData\Local\Temp\tc-wgprobe-900885c6565548c6bc5ddbe3e6917644\fakebin\wingetcreate.exe): SHA-256 mismatch: expected 63D980BA79E97042395BD6EB5992C2DB9E01E9E7A8A22958A95C288F27310413, got 980B9E3ED49F03630A08E56AA1235282C011E3A1B012991F95B4403DBF5B53E5 - using the pinned release 1.28.1.0.
+Not using the wingetcreate on PATH (C:\Users\pavel\AppData\Local\Temp\tc-wgprobe-696e7813ab414e7595980353c2a52640\fakebin\wingetcreate.exe): SHA-256 mismatch: expected 63D980BA79E97042395BD6EB5992C2DB9E01E9E7A8A22958A95C288F27310413, got 1C65B3798C8C6CE923A63630664C6A783AF51F9923666FBCC3D0161EFDEDBAF0 - using the pinned release 1.28.1.0.
 Downloading wingetcreate 1.28.1.0 from file:///C:/Users/pavel/AppData/Local/Temp/tc-wingetcreate-run/wingetcreate-1.28.1.0.exe
 wingetcreate 1.28.1.0 verified: SHA-256 63D980BA79E97042395BD6EB5992C2DB9E01E9E7A8A22958A95C288F27310413, signed by Microsoft Corporation (from file:///C:/Users/pavel/AppData/Local/Temp/tc-wingetcreate-run/wingetcreate-1.28.1.0.exe)
 ERROR: no GitHub token - pass -Token or set WINGET_PAT (classic PAT with the public_repo and workflow scopes)
@@ -79,7 +79,7 @@ Wrote D:\Projects\tandemcommander\tools\winget\manifests\9.9.9\PavelStupka.Tande
 
 Manifest validation succeeded.
 
-wingetcreate 1.28.1.0 verified: SHA-256 63D980BA79E97042395BD6EB5992C2DB9E01E9E7A8A22958A95C288F27310413, signed by Microsoft Corporation (from PATH (C:\Users\pavel\AppData\Local\Temp\tc-wgprobe-900885c6565548c6bc5ddbe3e6917644\fakebin\wingetcreate.exe))
+wingetcreate 1.28.1.0 verified: SHA-256 63D980BA79E97042395BD6EB5992C2DB9E01E9E7A8A22958A95C288F27310413, signed by Microsoft Corporation (from PATH (C:\Users\pavel\AppData\Local\Temp\tc-wgprobe-696e7813ab414e7595980353c2a52640\fakebin\wingetcreate.exe))
 ERROR: no GitHub token - pass -Token or set WINGET_PAT (classic PAT with the public_repo and workflow scopes)
 R5 PASS - exit=1 fromPath=True leftoverFolders=0
 ----- R6 output (exit 1) -----
@@ -140,8 +140,9 @@ R7 PASS - exit=0 wingetRan=True tokenSeenByWinget=False
   R4 case 'genuine pinned file': accepted=True expected=True reason=
   R4 case 'tampered copy': accepted=False expected=False reason=SHA-256 mismatch: expected 63D980BA79E97042395BD6EB5992C2DB9E01E9E7A8A22958A95C288F27310413, got 555A911CD284C86AAB3C9201D3A1B3C17E911AE929A621BEF2FBB78CCB508412
   R4 case 'unsigned file, pin = its own hash': accepted=False expected=False reason=the Authenticode signature is not valid (status: NotSigned)
+  R4 case 'dotnet.exe (CN=.NET), pin = its own hash': accepted=False expected=False reason=unexpected signer: CN=.NET, O=Microsoft Corporation, L=Redmond, S=Washington, C=US
   R4 case 'notepad.exe (Microsoft Windows), pin = its own hash': accepted=False expected=False reason=unexpected signer: CN=Microsoft Windows, O=Microsoft Corporation, L=Redmond, S=Washington, C=US
-R4 PASS - 4 cases
+R4 PASS - 5 cases
 
 ===== summary =====
 R1 PASS - exit=1 fakeRan=False manifests=False
@@ -150,5 +151,5 @@ R3 PASS - exit=1 fakeRan=False verifiedBeforeToken=True leftoverFolders=0
 R5 PASS - exit=1 fromPath=True leftoverFolders=0
 R6 PASS - exit=1 leftoverFolders=0
 R7 PASS - exit=0 wingetRan=True tokenSeenByWinget=False
-R4 PASS - 4 cases
+R4 PASS - 5 cases
 rows: 7, failed: 0

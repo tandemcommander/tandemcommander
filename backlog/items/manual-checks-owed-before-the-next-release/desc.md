@@ -274,6 +274,8 @@ still shows a few "too long path name" boxes (Inbox `registry-editor-shows-up-to
 - [ ] Registry Editor *Export* onto a `.reg` file that is a file symbolic link (`mklink link.reg real\real.reg`, needs administrator rights or Developer Mode): answer *Yes* - `real\real.reg` holds the new export, `link.reg` is still a link to it, no `tcr*.tmp` is left in either folder (feature 486; the hidden-desktop probe could not create a link)
 - [ ] A real PKZIP 1.x / 2.x archive with imploded (method 6) members, unpacked with Alt+F9 and copied out of the panel: every member identical to what PKZIP or 7-Zip extracts, no error box (feature 490; only test-encoder streams confirmed by 7-Zip were driven)
 - [ ] Session objects per account and level (feature 495): on a machine with the shell extension registered (Release installer), run a normal copy and an elevated (Run as administrator) copy together - both start at once, Tasks (Ctrl+Shift+Esc in the program) in each lists only the copies of its own kind, a second normal start with -o hands over to the normal copy; then copy a file from inside a ZIP in the normal copy's panel (Ctrl+C) and paste it in an Explorer folder (Ctrl+V) - the file is extracted there, and Explorer does not hang when the elevated copy is the only one running (the run had Medium IL only and no registered extension)
+- [ ] winget publishing token, the item's person part (feature 496): replace the classic `WINGET_PAT` (public_repo + workflow) with a token that can write only the winget-pkgs fork - a fine-grained token on the fork, or a bot account owning the fork - and move the secret into a protected `release` environment of this repository (required reviewer = the maintainer), adding `environment: release` to the job of `.github/workflows/winget-publish.yml`. Expected: the next release's *Publish to winget* run waits for approval and then submits
+- [ ] First *Publish to winget* run after feature 496 (the next published release): the run log shows `Not using the wingetcreate on PATH` or nothing about PATH, then `Downloading wingetcreate 1.28.1.0 from https://github.com/microsoft/winget-create/releases/download/v1.28.1.0/wingetcreate.exe` and `wingetcreate 1.28.1.0 verified: SHA-256 63D980BA...`, `Submit: True` in the first step when the secret exists, and the pull request opens; locally `tools\winget\publish.ps1 -Version <x.y.z> -Submit` prints the same verified line before it submits (feature 496; the probe drove everything up to the token, nothing was submitted)
 
 ## Log
 
@@ -355,4 +357,5 @@ still shows a few "too long path name" boxes (Inbox `registry-editor-shows-up-to
 - 2026-12-15 — edited Steps
 - 2026-12-15 — note on the deep-key check updated: the top-index overflow fixed by feature 494
 - 2026-12-15 — related item registry-editor-overflows-its-top-index-cache-below-deep-key done in feature 494
+- 2026-12-15 — added to Steps
 - 2026-12-15 — added to Steps
