@@ -32,7 +32,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 | Encoding: UTF-8 / WTF-8 contracts, names, dialogs, titles | 052, 058, 066, 068, 069, 075, 092, 093, 100, 101, 121, 248, 256, 261, 264, 283, 289, 300, 379, 381, 397, 398, 445, 446, 453, 464, 465 |
 | Long paths, buffers | 088, 095, 097, 098, 121, 251, 259, 270, 274, 276, 280, 286, 291, 293, 295, 298, 299, 301, 304, 305, 311, 315, 380, 386, 389, 392, 468, 469, 498 |
 | Data-loss guards (same file, links, safe replace, pack over source) | 098, 099, 103, 105, 106, 107, 119, 249, 253, 263, 268, 272, 281, 292, 294, 296, 297, 343, 390, 391, 406, 433 |
-| Archives in the core, disk cache, external archivers | 084, 095, 096, 097, 108, 109, 112, 144, 252, 260, 273, 275, 306, 308, 309, 310, 316, 317, 318, 319, 321, 325, 326, 327, 328, 329, 330, 331, 332, 333, 334, 335, 336, 337, 338, 339, 340, 349, 350, 351, 352, 353, 354, 355, 356, 357, 358, 359, 360, 361, 362, 363, 364, 365, 366, 367, 368, 369, 370, 377, 378, 382, 383, 393, 394, 395, 396, 400, 401, 402, 403, 471, 475, 478, 479, 484, 488, 492, 499, 500, 501 |
+| Archives in the core, disk cache, external archivers | 084, 095, 096, 097, 108, 109, 112, 144, 252, 260, 273, 275, 306, 308, 309, 310, 316, 317, 318, 319, 321, 325, 326, 327, 328, 329, 330, 331, 332, 333, 334, 335, 336, 337, 338, 339, 340, 349, 350, 351, 352, 353, 354, 355, 356, 357, 358, 359, 360, 361, 362, 363, 364, 365, 366, 367, 368, 369, 370, 377, 378, 382, 383, 393, 394, 395, 396, 400, 401, 402, 403, 471, 475, 478, 479, 484, 488, 492, 499, 500, 501, 502 |
 | ZIP plug-in | 086, 094, 106, 110, 113, 119, 271, 290, 320, 399, 480, 481, 490 |
 | 7zip plug-in (engine 26.03, RAR) | 087, 089, 093, 113 |
 | Plug-in interface 107/108/109/110/111, closing for an update (Restart Manager) | 080, 088, 118, 121, 245, 428, 432, 449 |
@@ -9217,3 +9217,26 @@ a few early ones are out of sequence).
   `nrg501_probe` (images by `img501.py`) on `main` 8 / 8 -> 16 / 0, with review 1's D rows 5 / 3 (410bc91a)
   -> 24 / 0; regressions 350 20 / 0, 365 22 / 0, 369 10 / 0; saltests 659,765 / 0 (+20); refute-first
   reviews: 1 (no MUST; SHOULD probe fixed, NOTE 1 incomplete mark taken), 2 (no MUST / SHOULD; NOTE -> Inbox).
+- 502-nrg-cuex-index-records: a Nero disc image (`.nrg`, disc-at-once) of a disc whose tracks have index points
+  (classical recordings, test discs, a data track with index marks) lost its second session: the ISO plug-in
+  paired the CUEX chunk's 8-byte index records into 16-byte entries and made a track of each, so index points
+  gave extra tracks (2 tracks of index 1..99 made 100), session 2's DAOX entry filled one of session 1's extra
+  tracks with an extent offset from session 1's records, and an unpack gave "Error reading directory structure
+  ... Incomplete content of ISO image." - only `Session 01/a.txt`, with index 1..99 nothing at all (measured; the
+  item had only reasoned it). Now `readCUEX` reads the chunk whole (at most 79,216 bytes by 350's bound) and
+  `SalNrgCuexDecode` (`src/common/salnrgcdtext.h`) makes one track per track number from its index 1 record -
+  the lead-in and lead-out never tracks, a repeated index 1 no second track, more than 99 tracks a damaged chunk
+  (skipped, listing incomplete); a chunk with no track's index 1 record (the zero-filled chunks earlier probes
+  build) keeps the old 16-byte reading, so those images list as before; 350's / 501's bounds and marks kept, the
+  image-wide bound checked with the tracks really added. Traps: every earlier NRG probe (329, 350, 351, 499, 501)
+  builds CUEX chunks of zero bytes - a strict record reader would have stopped them all listing, against the
+  item's *Expected*; for tracks of index 0 and 1 only the decoded sectors equal the pairing's exactly (saltests
+  proves it for 1..99 tracks); no BCD decoding is needed (index 1 is 0x01 either way, track numbers only
+  compared). Limits: a damaged order (a track without index 1, a track number seen again after another) is read
+  without a mark (Inbox `iso-plug-in-a-damaged-nrg-cuex-track-order-is-read-without-a`); a chunk past the
+  image-wide bound is now read (79 KB) before it is skipped; crafted images only (a release-checklist line).
+  From backlog item `iso-plug-in-nrg-cuex-index-records-are-paired-into-wrong`. Probe `nrg502_probe` (images by
+  `img502.py` on 365's genisoimage seeds) 7 / 3 -> 10 / 0; regressions 350 20 / 0, 365 22 / 0, 369 10 / 0, 501
+  24 / 0, 351 10 / 0 (reviewer); saltests 659,765 -> 659,787 / 0 (`TestNrgCuexRecords502`; mutant "always the
+  pairing" 13 failed); refute-first review 1: no MUST / SHOULD (its own negative control - 1f862e42's plug-in -
+  7 / 3), NOTEs 1-2 -> Inbox, the rest recorded.

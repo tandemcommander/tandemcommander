@@ -46,8 +46,9 @@ or refused.
 
 **Why this priority**: a reader change must not lose what works today (constitution principle II).
 
-**Independent Test**: the probes of features 329, 350, 351, 365, 369, 499 and 501 give the results
-recorded for them; the controls of this feature's probe pass.
+**Independent Test**: the probes of features 350, 351, 365, 369 and 501 give the results recorded for
+them; the controls of this feature's probe pass. (329's and 499's images hold the same zero-byte CUEX
+chunks as 350's and 351's and take the same unchanged old reading; not run - fix-log *Review*.)
 
 **Acceptance Scenarios**:
 

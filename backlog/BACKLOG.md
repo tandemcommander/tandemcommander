@@ -13,13 +13,12 @@ procedure: `RELEASE.md`.
 
 Last triaged: 2026-12-14
 
-Go to: [In progress](#in-progress) (1) · [Next](#next) (214) · [Decisions for the maintainer](#decisions-for-the-maintainer) (34) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (24) · [Parked](#parked) (52) · [Rejected](#rejected) (16) · [Legend](#legend)
+Go to: [In progress](#in-progress) (0) · [Next](#next) (214) · [Decisions for the maintainer](#decisions-for-the-maintainer) (34) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (25) · [Parked](#parked) (52) · [Rejected](#rejected) (16) · [Legend](#legend)
 
 ## In progress
 
 | # | Item | Type | Sev | Area | Feature |
 |---|---|---|---|---|---|
-| 1 | [ISO plug-in: NRG CUEX index records are paired into wrong tracks](items/iso-plug-in-nrg-cuex-index-records-are-paired-into-wrong/desc.md) | bug | 4 | archives | 502 |
 
 ## Next
 
@@ -404,6 +403,7 @@ Go to: [In progress](#in-progress) (1) · [Next](#next) (214) · [Decisions for 
 | [A self-break hangs without a report when the process list is unavailable](items/a-self-break-hangs-without-a-report-when-the-process-list-is/desc.md) | bug | 2 | privacy-security | review:495 | 2026-12-15 |
 | [Git Client: a 170 MB diff grows the peak working set by 262 MB again (455 P8 bound)](items/git-client-a-170-mb-diff-grows-the-peak-working-set-by-262/desc.md) | bug | 6 | git-client | measure:493 | 2026-12-15 |
 | [IPC probe COUNTSTART does not prove the count bound; salbreak opens objects unchecked](items/ipc-probe-countstart-does-not-prove-the-count-bound-salbreak/desc.md) | tech-debt | 2 | tooling | review:495 | 2026-12-15 |
+| [ISO plug-in: a damaged NRG CUEX track order is read without a mark](items/iso-plug-in-a-damaged-nrg-cuex-track-order-is-read-without-a/desc.md) | bug | 3 | archives | review:502 | 2026-12-15 |
 | [ISO plug-in: HFS+ files are read from the track their catalog record index names](items/iso-plug-in-hfs-files-are-read-from-the-track-their-catalog/desc.md) | bug | 6 | archives | review:500 | 2026-12-15 |
 | [ISO plug-in: no probe unpacks a well-formed DAO data NRG image with delete](items/iso-plug-in-no-probe-unpacks-a-well-formed-dao-data-nrg/desc.md) | tech-debt | 2 | archives | review:501 | 2026-12-15 |
 | [ISO plug-in: which code page reads a non-UTF-8 NRG CD-Text title](items/iso-plug-in-which-code-page-reads-a-non-utf-8-nrg-cd-text/desc.md) | decision | 3 | archives | review:499 | 2026-12-15 |
