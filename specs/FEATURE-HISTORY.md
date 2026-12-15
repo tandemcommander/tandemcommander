@@ -42,7 +42,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 | FTP / SFTP | 051, 056, 085, 090, 094, 099, 116, 121, 258, 269, 277, 279, 288, 303, 323, 341, 345, 347, 348, 384, 385, 410, 476, 477, 487 |
 | PictView | 105, 111, 120, 267, 427, 440, 485 |
 | Undelete | 114, 115, 148, 324, 489, 491 |
-| File Comparator, Renamer, Database Viewer, Checksum, Disk Map, RegEdit | 102, 104, 117, 118, 121, 143, 147, 254, 257, 266, 278, 287, 387, 388, 427, 474, 482, 486 |
+| File Comparator, Renamer, Database Viewer, Checksum, Disk Map, RegEdit | 102, 104, 117, 118, 121, 143, 147, 254, 257, 266, 278, 287, 387, 388, 427, 474, 482, 486, 494 |
 | Crash reporting, antivirus findings | 077, 079 |
 | Cloud status icons | 058, 059 |
 | Panel Tree view (Alt+1: tree rows, root, empty-folder look, refresh pause, twins) | 454 |
@@ -9010,3 +9010,27 @@ a few early ones are out of sequence).
     28 / 0, 327 77 / 0; saltests 659,354 -> 659,373 / 0 (`TestIsoWalk492`; rule mutants: always 3 failed,
     never 7 failed). Two refute-first reviews: 1 no MUST (SHOULD 401 probe note, NOTE count-walk test -
     fixed), 2 no MUST (SHOULD Joliet row, SHOULD model-only case removed, format - fixed).
+- 494-regedt-topindex-deep: **Enter on a subkey below a Registry Editor key deeper than 259 characters
+  corrupted the plug-in** - the top-index cache (`CTopIndexMem`, the scroll position remembered per level
+  for Enter on "..") kept its path in `WCHAR[MAX_PATH]` while the panel can show a key path of 511
+  characters; `wcscpy` ran past it into the cached indexes and their count, and the next store wrote at
+  an offset taken from the key name (Debug: "Buffer is too small" assertion; Release: a wild write).
+  Now the cache is the header-only `CSalTopIndexMemW<PathCap, Levels>` (`src/common/saltopindexmem.h`):
+  the Registry Editor's holds `MAX_FULL_KEYNAME` (545) characters - `regedt.h` asserts it against the
+  panel limit at compile time - and `Push` measures the path first and clears the cache instead of
+  copying one that does not fit (never cut); the decisions are unchanged. On the way: the Find routes
+  (context Search, Alt+F7, menu Find) and the menu Export pass the room left after `reg:` to
+  `GetCurrentPathW`; Find's *Focus* closes the key it opens to test that the item exists.
+  - **Traps:** the boxes "too long path name" (3-5 per Enter below a 259-byte key) are not this bug -
+    the core asks every plug-in for its path into `char[MAX_PATH]` (Inbox
+    `registry-editor-shows-up-to-five-too-long-boxes-on-each`); a key is listed with "(Default)" after its
+    subkeys, so a probe walks with Home, Down, Enter, not End; a bounded cache of the old size passes the
+    probe too (deep levels just not remembered) - the compile-time assert is what ties the capacity.
+  - **Limits:** the restored scroll position is proven by saltests only (a probe cannot read the panel's top
+    index); FTP, Undelete and DemoPlug keep their own copies (their paths fit their buffers).
+  - **Evidence:** from backlog item `registry-editor-overflows-its-top-index-cache-below-deep-key`
+    (analysis:2026_12_13 TC-SEC-020 / TC-SEC-041). Probe `topindex494_probe.ps1` (chain of 239 / 370 / 501
+    characters) DEEP FAIL at the second Enter -> SHORT and DEEP 4 / 0; reviewer's negative control with the
+    old `regedt.spl` fails the same way; saltests 659,373 -> 659,414 / 0 (`TestTopIndexMem494`; the length
+    check removed ends in 0xC0000409; a `MAX_PATH` typedef fails the build). Refute-first review 1: no MUST
+    (SHOULD capacity tie and the boxes item's Notes, NOTEs - fixed).
