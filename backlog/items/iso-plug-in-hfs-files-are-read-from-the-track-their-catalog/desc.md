@@ -1,7 +1,7 @@
 ---
 title: ISO plug-in: HFS+ files are read from the track their catalog record index names
 type: bug
-status: new
+status: open
 severity: 6
 area: archives
 source: review:500
@@ -57,3 +57,4 @@ extracted), never handed to another track's reader.
 ## Log
 
 - 2026-12-15 — created (source review:500)
+- 2026-12-15 — moved to Next position 3
