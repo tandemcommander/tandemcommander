@@ -6,7 +6,7 @@
 ## Summary
 
 `tools/winget/publish.ps1 -Submit` stops handing the publishing token to whatever `wingetcreate` it
-finds. A new helper `tools/winget/wingetcreate.ps1` (dot-sourced; functions and the pin only) holds the
+finds. A new helper `tools/winget/wingetcreate-pin.ps1` (dot-sourced; functions and the pin only) holds the
 pin of wingetcreate v1.28.1.0 (versioned release URL, SHA-256, signer) and two functions:
 `Test-WingetCreateFile` (SHA-256 + Authenticode Valid + exact Microsoft Corporation subject + Microsoft
 Code Signing PCA issuer; returns `$null` or the reason) and `Get-VerifiedWingetCreate` (creates a fresh
@@ -71,7 +71,7 @@ specs/496-pinned-wingetcreate/
 ```text
 tools/winget/
 ├── publish.ps1          # changed: refusal, token order, verified wingetcreate, validate without token
-├── wingetcreate.ps1     # new: the pin + Test-WingetCreateFile + Get-VerifiedWingetCreate
+├── wingetcreate-pin.ps1    # new: the pin + Test-WingetCreateFile + Get-VerifiedWingetCreate
 └── README.md            # changed: pin, bump procedure, errors
 .github/workflows/winget-publish.yml   # changed: secret presence by expression, powershell.exe by full path
 ```

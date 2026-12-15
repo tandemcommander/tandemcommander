@@ -55,7 +55,9 @@ jobs:
           INPUT_SUBMIT: ${{ inputs.submit }}
           EVENT_NAME: ${{ github.event_name }}
           TAG_NAME: ${{ github.event.release.tag_name }}
-          WINGET_PAT: ${{ secrets.WINGET_PAT }}
+          # Only whether the secret exists - the token itself stays out of this
+          # step (feature 496).
+          HAS_WINGET_PAT: ${{ secrets.WINGET_PAT != '' }}
         run: |
           $version = $env:INPUT_VERSION
           if (-not $version -and $env:TAG_NAME) { $version = $env:TAG_NAME -replace '^v', '' }
@@ -71,7 +73,7 @@ jobs:
 
           # A published release submits; a manual run submits only when asked.
           $submit = ($env:EVENT_NAME -eq 'release') -or ($env:INPUT_SUBMIT -eq 'true')
-          if ($submit -and -not $env:WINGET_PAT) {
+          if ($submit -and $env:HAS_WINGET_PAT -ne 'true') {
             Write-Host "WINGET_PAT is not configured - generating and validating the manifests only."
             Write-Host "Add the secret (classic PAT, public_repo + workflow scopes) to submit automatically; see tools/winget/README.md."
             $submit = $false
@@ -89,7 +91,11 @@ jobs:
         run: |
           # publish.ps1 targets Windows PowerShell 5.1, the same way it is run
           # on a developer machine. The token reaches it through WINGET_PAT, so
-          # it never appears on a command line.
+          # it never appears on a command line; publish.ps1 hands it only to the
+          # pinned wingetcreate it has verified (feature 496). Windows PowerShell
+          # is started by its full path, not looked up on PATH, because this
+          # step carries the token.
+          $powershell = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
           $psArgs = @(
             '-NoProfile'
             '-ExecutionPolicy', 'Bypass'
@@ -97,7 +103,7 @@ jobs:
             '-Version', $env:TC_VERSION
           )
           if ($env:TC_SUBMIT -eq 'True') { $psArgs += '-Submit' }
-          & powershell.exe @psArgs
+          & $powershell @psArgs
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Upload manifests
