@@ -111,8 +111,10 @@ static void TestTopIndexMem494()
         CHECK(g.CanaryIntact());
     }
 
-    // 4. negative control: the size before 494 (MAX_PATH) cannot keep the 370-character path -
-    //    with the bounded copy it refuses instead of writing past (before 494: overflow)
+    // 4. the size before 494 (MAX_PATH) with the bounded copy: the 370-character path is refused, not
+    //    written past the object (before 494: the overflow). This is why the Registry Editor uses
+    //    MAX_FULL_KEYNAME - its regedt.h asserts the capacity at compile time. (The negative control of
+    //    the bounds is a build with the length check removed: these checks then end in 0xC0000409.)
     {
         CTopIndexGuard494<MAX_PATH, TOPINDEX494_LEVELS> g;
         g.Mem.Push(a.c_str(), 11);

@@ -60,6 +60,14 @@ without a message; related to `relative-path-under-a-deep-plug-in-file-system-pa
 260-byte buffer for typed relative paths). Found while measuring feature 494; not fixed there (the
 fix needs the plug-in interface).
 
+A plug-in-only option exists (review of 494): `CPluginFSInterface::GetCurrentPath` (`fs2.cpp`) could
+return FALSE without a box; the core callers that only display or record the path then skip
+(`fileswn2.cpp` around 1734 / 1846 / 1877, `mainwnd4.cpp` around 91, `fileswn1.cpp` around 201). It
+was not taken in 494 because it reverses feature 380's deliberate choice (refuse with a message) and
+leaves the directory line and history silently without the deep path - a trade-off for the
+maintainer, and every core caller (also `fileswn2.cpp` `ChangePathToPluginFS`'s backup of the
+current path) would have to be checked for what a silent FALSE does there.
+
 ## Log
 
 - 2026-12-15 — created (source measure:494)

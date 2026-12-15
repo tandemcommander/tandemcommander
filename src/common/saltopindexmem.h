@@ -42,6 +42,12 @@ protected:
     int TopIndexesCount;    // number of remembered top indexes
 
 public:
+    enum
+    {
+        PathCapacity = PathCap, // characters of the path buffer, with its terminator
+        LevelCapacity = Levels
+    };
+
     CSalTopIndexMemW() { Clear(); }
 
     void Clear() // clear the memory
