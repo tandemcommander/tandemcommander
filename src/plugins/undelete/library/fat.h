@@ -154,6 +154,7 @@ private:
     // feature 489 (review 2): how often each directory (by its first cluster) was scheduled - a
     // directory entry pointing to its own or an ancestor's cluster scheduled it for ever
     CSalVisitCounter DirVisits;
+    QWORD DirClustersLeft; // review 3 of 489: directory clusters the listing may still read (SalDirClustersTotal)
 
     TDirectArray<CLUSTER>* ScanResults;
 
@@ -795,12 +796,15 @@ BOOL CFATSnapshot<CHAR>::ScheduleDirectory(FILE_RECORD_I<CHAR>* dir, int cluster
     // fill directory clusters (feature 489: each cluster of the chain once, at most the clusters a
     // directory can have - a chain that pointed to itself was scheduled for ever)
     dir->NumDirItems = 0;
-    QWORD len = ChainLength((DWORD)cluster, SalExFatDirClusterLimit(this->Volume->BytesPerCluster, this->Volume->FAT_CountOfClusters));
+    // (review 3 of 489: and no more than is left of the listing's directory clusters)
+    QWORD len = ChainLength((DWORD)cluster, SalDirClustersCap(SalExFatDirClusterLimit(this->Volume->BytesPerCluster, this->Volume->FAT_CountOfClusters),
+                                                              DirClustersLeft));
     if (len == 0)
     {
-        TRACE_E("ScheduleDirectory: invalid directory cluster (cluster=" << cluster << ")");
+        TRACE_E("ScheduleDirectory: invalid directory cluster or no directory clusters left (cluster=" << cluster << ")");
         return TRUE; // an empty directory
     }
+    DirClustersLeft -= len;
     for (QWORD k = 0; k < len; k++)
     {
         if (!ScheduleCluster(cluster, dir->NumDirItems++, dir))
@@ -1246,6 +1250,7 @@ BOOL CFATSnapshot<CHAR>::LoadDeletedDirectories()
             while (cluster &&                       // GetNextDirCluster can return zero
                    IsValidCluster(cluster) &&       // feature 489: a cluster of the volume ...
                    nclus < dirClusterLimit &&       // ... and never more than a directory holds (a cycle)
+                   DirClustersLeft > 0 &&           // review 3 of 489: nor more than the listing may read
                    (FAT[cluster] & ~MARK_MASK) == 0 /*&& // cluster could be free,
              (FAT[cluster] & MARK_DEL_DIR) == 0*/
                    )                                // it must not be marked as already collected
@@ -1271,6 +1276,7 @@ BOOL CFATSnapshot<CHAR>::LoadDeletedDirectories()
                 }
 
                 // read cluster
+                DirClustersLeft--;
                 BYTE* p = buffer + nclus * this->Volume->BytesPerCluster;
                 if (!this->Volume->ReadClusters(p, cluster, 1))
                 {
@@ -2541,6 +2547,7 @@ BOOL CFATSnapshot<CHAR>::Update(CSnapshotProgressDlg* progress, DWORD udFlags, C
     HeapAhead2 = &Heap2A;
     HeapBehind2 = &Heap2B;
     DirVisits.Clear();
+    DirClustersLeft = SalDirClustersTotal(this->Volume->FAT_CountOfClusters);
 
     // load existing directories
     this->Progress->SetProgressText(IDS_READINGEXISTINGDIRS);

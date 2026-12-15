@@ -654,6 +654,25 @@ static void TestUndeleteDisk489()
         CHECK(SalReadableClusters(1 << 20, 512, 128, 8, 65736) == (1048576 / 512 - 128) / 8);
     }
 
+    // ------------------------------------------------------------------ directory clusters of a listing (review 3 of 489)
+    {
+        CHECK(SalDirClustersTotal(0) == 8 && SalDirClustersTotal(2847) == 8 * 2847 + 8);
+        CHECK(SalDirClustersTotal(0xFFFFFFF5) == 8ULL * 0xFFFFFFF5 + 8);
+        CHECK(SalDirClustersCap(100, 1000) == 100 && SalDirClustersCap(1000, 100) == 100 && SalDirClustersCap(5, 0) == 0);
+        // the review's model: a 1.44 MB FAT12 image (2,847 clusters) whose directories start at every
+        // cluster of one chain through the whole volume, each scheduled 8 times - the budget ends the
+        // reading after 8 x N + 8 clusters instead of about 8 x N x N / 2
+        unsigned __int64 left = SalDirClustersTotal(2847), read = 0;
+        for (int pass = 0; pass < 8; pass++)
+            for (DWORD first = 2; first < 2847 + 2; first++)
+            {
+                unsigned __int64 len = SalDirClustersCap(2847 + 2 - first, left);
+                left -= len;
+                read += len;
+            }
+        CHECK(read == SalDirClustersTotal(2847) && left == 0);
+    }
+
     // ------------------------------------------------------------------ directory bytes held (review 2 of 489)
     {
         const unsigned __int64 MB = 1024 * 1024;

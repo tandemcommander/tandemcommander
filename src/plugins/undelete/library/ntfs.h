@@ -898,6 +898,11 @@ void CMFTSnapshot<CHAR>::Mark(FILE_RECORD_I<CHAR>* r, DWORD depth)
         return;
     }
 
+    // review 3 of 489: a record already marked has had its parents marked too - without this check a
+    // lattice of directories, each named in the next two, was walked along every path (Fibonacci many)
+    if (r->DirItems == (DIR_ITEM_I<CHAR>*)~NULL)
+        return;
+
     // mark this record
     r->DirItems = (DIR_ITEM_I<CHAR>*)~NULL;
 

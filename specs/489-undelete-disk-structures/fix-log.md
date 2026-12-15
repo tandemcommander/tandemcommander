@@ -134,7 +134,9 @@ it), never more clusters than the volume holds. No new UI string, no `.slt` refr
   - run 4 (after review 1's fix, 33 images with `exfat-last-slot`): PASS 97, FAIL 0, NOT DRIVEN 2;
     saltests then `659286 checks, 0 failed`;
   - run 5 (after review 2's fixes, 35 images with `fat12-dir-self` and `fat12-deldir-self`): PASS 103,
-    FAIL 0, NOT DRIVEN 2 - the log kept; saltests `659311 checks, 0 failed`.
+    FAIL 0, NOT DRIVEN 2; saltests `659311 checks, 0 failed`;
+  - run 6 (after review 3's fixes, 36 images with `ntfs-mark-dag`): PASS 107, FAIL 0, NOT DRIVEN 2 -
+    the log kept; saltests `659315 checks, 0 failed`.
   Every crafted image now opens without a crash, hang or process death: a bad boot sector or
   record 0 is refused with the existing message, a bad record is skipped, the rest lists; every
   END row exits 0 with no crash report and no stray window. CONTENT PASS for ntfs-base,
@@ -208,3 +210,31 @@ regression.
   `SALEXFAT_MAX_DIR_VISITS` (8) times is listed empty (the FAT32 root counts as visited). Limit: a
   ninth deleted entry pointing to the same freed directory is listed empty (the eight before show the
   same contents).
+
+### Review 3 (refute-first agent, about 19 minutes)
+
+No MUST. Re-ran saltests (659,311 / 0); compared the LZNT1 decoders on 40,000 NTFS-style units made
+by `RtlCompressBuffer` (512 B - 4 KB clusters): with zeroed slack identical to main and byte-exact,
+with garbage slack the new code decodes 5,348 units main got wrong (main right by luck in 14);
+checked the exFAT shrink and `DirBytesHeld` on every return path, `chainEnd` against valid sets,
+`ImageBytes` (0 for volumes), the FAT visit counter (`.`/`..` skipped first), every `FAT[]` and
+`MFT[]` index and the copy buffers - no regression.
+
+- **SHOULD (fixed, severity about 4):** the per-first-cluster visit limit still let a small image
+  make the listing quadratic: directories starting at every cluster of one long chain, each read up
+  to 8 times (the reviewer's model: 32 million directory cluster reads, 16.6 GB, from a 1.44 MB
+  FAT12 image; not driven - it would exhaust the machine). Fix: one budget of directory clusters per
+  listing, `SalDirClustersTotal` = 8 x the volume's clusters + 8 (a healthy volume's directories use
+  each cluster once at most, so it is never met there): FAT `ScheduleDirectory` and the phase-2 read
+  loop, and exFAT `LoadClusterChain`, take at most what is left (`SalDirClustersCap`); past it a
+  directory is listed empty. The chain walks are capped by it too, so the work is linear. Test:
+  the rule and the reviewer's model (8 x N + 8 clusters read instead of about 8 x N x N / 2).
+- **NOTE N6 (fixed, existed before):** `CMFTSnapshot::Mark` (only with "Show empty directories" off)
+  walked every path of a lattice of directories, each named in the next two (Fibonacci many). Fix:
+  a record already marked returns at once (its parents are marked). Probe image `ntfs-mark-dag`
+  (98 such directories), opened with the option off (the probe sets `Show Empty Dirs` = 0 for it and
+  1 for every other image; the whole key is restored): before the fix HANG, OPEN and END FAIL
+  (`probe/result_mark_dag_before.txt`, on the review-2 build).
+- **NOTE N7 (recorded):** the exFAT second pass now stops where the first pass stopped, so deleted
+  sets after an unknown entry type are no longer listed (main listed them while writing past
+  `DirItems`) - a behaviour change of the spec's bound.

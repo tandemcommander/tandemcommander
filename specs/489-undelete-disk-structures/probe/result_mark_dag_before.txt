@@ -1,0 +1,14 @@
+undel489_probe (feature 489), expect: fixed
+Program : D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe
+Date    : 2026-12-15 01:58; desktop 'tc_probe_4500'; registry key existed True
+Images  : wrote 36 images
+
+ntfs-base  OPEN   PASS        ok; listed True; windows: no window
+ntfs-base  RESTORE PASS        ok; files restored 3; damaged-name prompts 0; boxes 0
+ntfs-base  CONTENT PASS        expected 3 deleted file(s), restored 3; missing: none
+ntfs-base  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+ntfs-mark-dag OPEN   FAIL        HANG; listed False; windows: no window
+ntfs-mark-dag END    FAIL        exit ended by the probe; alive True; WM_NULL False; stray 1 ([#32770 'Undelete'] [Static id=1001] Analyzing directories... | [Button id=2] Cancel | [Static id=3000] Total:); new reports 0
+Registry: restored; identical=True; SHA-256 before 1CC8F22DE54C4E8FDE2C59B490C83BB1DD1AEF2355E9FDBB15DA7D53B6393866 / after 1CC8F22DE54C4E8FDE2C59B490C83BB1DD1AEF2355E9FDBB15DA7D53B6393866
+
+Rows: PASS 4, FAIL 2, NOT DRIVEN 0. Left running: 0; fixture removed: True; registry restored+identical: True
