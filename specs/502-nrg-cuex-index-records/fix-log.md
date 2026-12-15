@@ -31,4 +31,53 @@ records are paired into wrong tracks. The item has no `## Decisions` section.
 
 ## Decisions of the run
 
-(see spec.md *Clarifications*)
+(see spec.md *Clarifications*) - records read by `SalNrgCuexDecode`; a chunk without a track's index 1
+record keeps the 16-byte reading; more than 99 tracks a chunk = damaged (skipped, incomplete); the
+image-wide bound unchanged; no BCD decoding needed.
+
+## Implementation
+
+- `src/common/salnrgcdtext.h`: `SAL_NRG_CUEX_MAX_TRACKS`, `SalNrgCuexTrack`, `SalNrgCuexLayout`,
+  `SalNrgCuexDecode` (contract `contracts/cuex-decode.md`); the header comment's CUEX bullet and the
+  `SAL_NRG_CUEX_HEADER` / `ENTRY` notes now say the 16-byte pairing is the old reading for non-record chunks.
+- `src/plugins/uniso/nrg.cpp` `readCUEX`: fits + `SalNrgCuexSizePlausible` checked first (as before), then
+  the chunk is read whole into a heap buffer (at most 79,216 bytes; a short read or no memory -> no track,
+  incomplete, continue after the chunk), decoded; too many -> skipped + incomplete; the image-wide bound
+  (`SalNrgCuexTotalPlausible`) checked with the tracks the chunk really adds (records: the decoded count;
+  old layout: the entry count) -> else skipped + incomplete; tracks added (`ExtentOffset` = the index 1
+  sector, or bytes 4..7 of each 16-byte entry for the old layout); the next chunk follows the chunk.
+  Behaviour differences beyond the item: a chunk past the image-wide bound is now read before it is skipped
+  (at most 79 KB a chunk; 350's N-MANY: 1,270 such chunks still answer after 0.6 s, as before); a short read
+  in the middle of a chunk now adds none of its tracks (before: the entries read so far) - both fail-safe,
+  the listing is marked incomplete either way.
+- `src/saltests/saltests.cpp`: `TestNrgCuexRecords502` (22 checks): 2 tracks of index 1..99 -> 2, 20 of
+  index 1..10 -> 20, one track of index 0,1,2 (40 bytes) -> 1, lead-in / lead-out never tracks, zero /
+  "ABCDEFGH" / empty -> not records, trailing partial record ignored, repeated index 1 -> one track, index 0
+  without index 1 -> none, negative sector kept, 99 tracks ok / 100th -> too many, the largest chunk 350
+  admits -> 99 tracks, and 1..99 tracks of index 0 and 1 give exactly the old pairing's count and sectors.
+
+## Measurement after
+
+- `.\build.cmd` -> BUILD SUCCEEDED (no diagnostics in the changed files after touching them and rebuilding).
+- saltests: 659,765 (501) -> **659,787 checks, 0 failed**.
+- Negative control: `SalNrgCuexDecode` mutated to always answer "not records" (the old pairing for every
+  chunk) -> saltests **13 failed** (every record-layout check and the equivalence check); restored, rebuilt,
+  0 failed.
+- `probe/nrg502_probe.ps1` after -> `probe/result_after.txt`: **PASS 10, FAIL 0** (before 7 / 3): R-DIDX3,
+  R-DIDX99 extract `Session 01/a.txt` and `Session 02/b.txt`, image deleted, no window; R-AIDX extracts
+  `Session 02/b.txt`, image kept (audio not extracted), no window; controls pass.
+- Regressions (this build): 350 `probe/regress_350.txt` 20 / 0 (N-IDX2 2 tracks, N-IDX20 20, N-ODD 2,
+  N-MANY 2 tracks, answering after 0.6 s - as 501 recorded); 365 `regress_365.txt` 22 / 0; 369
+  `regress_369.txt` 10 / 0; 501 `regress_501.txt` 24 / 0.
+- `python tools/check_encoding.py --strict` -> TOTAL: 0 finding(s).
+- FR-007: `git diff main...HEAD -- src` changes only `salnrgcdtext.h`, `nrg.cpp`, `saltests.cpp`; no string,
+  no other chunk reader, no plug-in interface header. No UI string -> no `.slt` refresh.
+
+## Owed to a person
+
+- A real Nero (DAO) image of a disc with index points - ideally multi-session - opens with exactly its tracks
+  and both sessions (the run had only crafted images; line of the release checklist).
+
+## Findings fixed on the way
+
+- none.

@@ -36,11 +36,14 @@
 //     the name made safe by feature 087's one-name rule first
 //     (SalNrgAudioTrackListedNameAlloc - the label was listed byte for byte);
 //   - the CUEX chunk: Nero writes 8-byte index records (the lead-in, per track
-//     index 0 and each index 1..99, the lead-out); the reader takes the first
-//     16 bytes as a header and makes one audio track per following 16 bytes
-//     (an "entry" - one track only when every track has index 0 and 1; with
-//     more index points it makes extra tracks the DAOX chunk does not fill,
-//     as before). The chunk gives only the whole entries its own size holds
+//     index 0 and each index 1..99, the lead-out); since feature 502 the
+//     reader makes one track per track number from its index 1 record
+//     (SalNrgCuexDecode; more than 99 tracks = damaged). A chunk with no
+//     record of a track's index 1 (not that layout - e.g. zero bytes) keeps
+//     the old reading: the first 16 bytes a header, one audio track per
+//     following 16 bytes (an "entry"; with index points it made extra tracks,
+//     which shifted a later session's tracks off its DAOX / SINF chunks).
+//     The chunk gives only the whole entries its own size holds
 //     (SalNrgCuexEntryCount, feature 350; (Size - 16) / 16 in 32 bits
 //     underflowed for a chunk under 16 bytes to 268 million entries, one track
 //     built from every 16 bytes up to the end of the file) and is read only
@@ -118,8 +121,9 @@ inline bool SalNrgCdTextNext(const unsigned char* text, size_t len, size_t& pos,
     return true;
 }
 
-#define SAL_NRG_CUEX_HEADER 16 // bytes the reader takes as the CUEX chunk's header (2 records)
-#define SAL_NRG_CUEX_ENTRY 16  // bytes the reader makes one audio track of (2 records)
+// (feature 502: the old reading, kept for a chunk not in Nero's record layout - SalNrgCuexDecode)
+#define SAL_NRG_CUEX_HEADER 16 // bytes the old reading takes as the CUEX chunk's header (2 records)
+#define SAL_NRG_CUEX_ENTRY 16  // bytes the old reading makes one audio track of (2 records)
 
 // feature 350: the number of whole entries a CUEX chunk of 'size' bytes holds after its header
 // (0 for a chunk under 16 + 16 bytes; never more than size / 16)
@@ -158,6 +162,53 @@ inline bool SalNrgCuexSizePlausible(unsigned long long size)
 inline bool SalNrgCuexTotalPlausible(unsigned long long tracks, unsigned long long entries)
 {
     return tracks <= SAL_NRG_CUEX_MAX_IMAGE_ENTRIES && entries <= SAL_NRG_CUEX_MAX_IMAGE_ENTRIES - tracks;
+}
+
+// feature 502: the most tracks one CUEX chunk (one session) can give - a disc has at most 99
+#define SAL_NRG_CUEX_MAX_TRACKS 99
+
+// a track of a CUEX chunk in Nero's record layout: the track byte as stored (BCD) and the sector of its
+// index 1 record (the big-endian 32-bit field as stored - a signed LBA)
+struct SalNrgCuexTrack
+{
+    unsigned char Number;
+    unsigned long Sector;
+};
+
+enum SalNrgCuexLayout
+{
+    salNrgCuexNotRecords,   // no record of a track's index 1: not Nero's layout - the old 16-byte reading
+    salNrgCuexRecords,      // 'count' tracks (1..99)
+    salNrgCuexTooManyTracks // more than 99 tracks: a damaged chunk
+};
+
+// feature 502: decodes the CUEX chunk 'data' ('size' bytes; NULL only for 0) as Nero's 8-byte index
+// records (mode, track, index, 0, sector big-endian - libmirage's NRG_CUE_Block): one track per track
+// number, in the records' order, from its index 1 record. The lead-in (track 0) and the lead-out (0xAA)
+// are never tracks; an index 1 record of the track made last makes no second track; a track without an
+// index 1 record gives none. Only whole records within the chunk are read. Before, the reader paired the
+// records into 16-byte entries (the first 16 bytes skipped), right only when every track had index 0 and
+// 1: index points made extra tracks, and in a multi-session image session 2's DAOX entries filled session
+// 1's extra tracks (session 2 not read). Index 1 is 0x01 in BCD and binary; track numbers are only
+// compared, never converted. 'tracks' has room for SAL_NRG_CUEX_MAX_TRACKS; 'count' = the tracks made
+inline SalNrgCuexLayout SalNrgCuexDecode(const unsigned char* data, size_t size, SalNrgCuexTrack* tracks, size_t& count)
+{
+    count = 0;
+    for (size_t pos = 0; size - pos >= SAL_NRG_CUEX_RECORD; pos += SAL_NRG_CUEX_RECORD) // (pos never passes size)
+    {
+        const unsigned char* r = data + pos;
+        unsigned char number = r[1];
+        if (r[2] != 0x01 || number == 0x00 || number == 0xAA)
+            continue;
+        if (count > 0 && tracks[count - 1].Number == number)
+            continue;
+        if (count == SAL_NRG_CUEX_MAX_TRACKS)
+            return salNrgCuexTooManyTracks;
+        tracks[count].Number = number;
+        tracks[count].Sector = ((unsigned long)r[4] << 24) | ((unsigned long)r[5] << 16) | ((unsigned long)r[6] << 8) | (unsigned long)r[7];
+        count++;
+    }
+    return count > 0 ? salNrgCuexRecords : salNrgCuexNotRecords;
 }
 
 // true when the DAOX track number 'number' (1-based) names one of the 'trackCount' tracks

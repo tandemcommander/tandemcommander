@@ -28422,6 +28422,140 @@ static void TestNrgCuex350()
     CHECK(SalNrgCuexTotalPlausible(5049, 0));
 }
 
+// feature 502: a CUEX chunk in Nero's layout - 8-byte records: mode, track (BCD), index (BCD), 0, sector
+// (big-endian, signed)
+static void NrgCuexRec502(std::vector<unsigned char>& out, int track, int index, long lba)
+{
+    unsigned long s = (unsigned long)lba;
+    unsigned char r[8] = {0x01, (unsigned char)track, (unsigned char)index, 0,
+                          (unsigned char)(s >> 24), (unsigned char)(s >> 16), (unsigned char)(s >> 8), (unsigned char)s};
+    out.insert(out.end(), r, r + 8);
+}
+
+static int NrgBcd502(int n) { return ((n / 10) << 4) | (n % 10); }
+
+// 'tracks' tracks of index 0 and 1..'points', each 'len' sectors from sector 0: the lead-in, the tracks,
+// the lead-out (as feature 350's img350.py real_layout); track t's index 1 is at (t - 1) * len
+static std::vector<unsigned char> NrgCuexChunk502(int tracks, int points, long len)
+{
+    std::vector<unsigned char> c;
+    NrgCuexRec502(c, 0, 0, -150);
+    for (int t = 1; t <= tracks; t++)
+    {
+        long base = (t - 1) * len;
+        NrgCuexRec502(c, NrgBcd502(t), 0, base - (t == 1 ? 150 : 0));
+        for (int i = 1; i <= points; i++)
+            NrgCuexRec502(c, NrgBcd502(t), NrgBcd502(i), base + (i - 1) * len / points);
+    }
+    NrgCuexRec502(c, 0xAA, 1, tracks * len);
+    return c;
+}
+
+static void TestNrgCuexRecords502()
+{
+    SalNrgCuexTrack t[SAL_NRG_CUEX_MAX_TRACKS];
+    size_t n = 7;
+
+    // the item's case: 2 tracks of index 1..99 (202 records; the old reading made 100 tracks) -> 2 tracks
+    // at their index 1 sectors; 20 tracks of index 1..10 (222 records, 110 entries) -> 20
+    std::vector<unsigned char> c = NrgCuexChunk502(2, 99, 990);
+    CHECK(c.size() == 8 * 202 && SalNrgCuexEntryCount(c.size()) == 100);
+    CHECK(SalNrgCuexDecode(c.data(), c.size(), t, n) == salNrgCuexRecords);
+    CHECK(n == 2 && t[0].Number == 0x01 && t[0].Sector == 0 && t[1].Number == 0x02 && t[1].Sector == 990);
+    c = NrgCuexChunk502(20, 10, 100);
+    CHECK(SalNrgCuexDecode(c.data(), c.size(), t, n) == salNrgCuexRecords && n == 20);
+    bool twentyOk = true;
+    for (int k = 0; k < 20; k++)
+        if (t[k].Number != NrgBcd502(k + 1) || t[k].Sector != (unsigned long)(k * 100))
+            twentyOk = false;
+    CHECK(twentyOk);
+
+    // 350's review 3 NOTE 2: one track of index 0, 1, 2 - 5 records, 40 bytes (odd record count) -> 1 track
+    c = NrgCuexChunk502(1, 2, 300);
+    CHECK(c.size() == 40);
+    CHECK(SalNrgCuexDecode(c.data(), c.size(), t, n) == salNrgCuexRecords && n == 1 && t[0].Sector == 0);
+
+    // the lead-in and the lead-out are never tracks, whatever their index field holds
+    c.clear();
+    NrgCuexRec502(c, 0x00, 0x01, -150);
+    NrgCuexRec502(c, 0xAA, 0x01, 500);
+    CHECK(SalNrgCuexDecode(c.data(), c.size(), t, n) == salNrgCuexNotRecords && n == 0);
+    c.clear();
+    NrgCuexRec502(c, 0x00, 0x01, -150);
+    NrgCuexRec502(c, 0x05, 0x00, 1000);
+    NrgCuexRec502(c, 0x05, 0x01, 1150);
+    NrgCuexRec502(c, 0xAA, 0x01, 2000);
+    CHECK(SalNrgCuexDecode(c.data(), c.size(), t, n) == salNrgCuexRecords && n == 1 && t[0].Number == 0x05 && t[0].Sector == 1150);
+
+    // a chunk not in the layout (the earlier probes' zero bytes, 350's "ABCDEFGH") and the empty chunk
+    std::vector<unsigned char> zero(16 + 2 * 16, 0);
+    CHECK(SalNrgCuexDecode(zero.data(), zero.size(), t, n) == salNrgCuexNotRecords && n == 0);
+    const unsigned char abc[] = "ABCDEFGH";
+    CHECK(SalNrgCuexDecode(abc, 8, t, n) == salNrgCuexNotRecords && n == 0);
+    CHECK(SalNrgCuexDecode(NULL, 0, t, n) == salNrgCuexNotRecords && n == 0);
+
+    // only whole records within the chunk: a trailing partial record is not read (its index 1 byte is
+    // there, its sector bytes are not)
+    c = NrgCuexChunk502(2, 1, 100);
+    size_t whole = c.size();
+    NrgCuexRec502(c, 0x03, 0x01, 777);
+    CHECK(SalNrgCuexDecode(c.data(), whole + 7, t, n) == salNrgCuexRecords && n == 2);
+    CHECK(SalNrgCuexDecode(c.data(), whole + 8, t, n) == salNrgCuexRecords && n == 3 && t[2].Sector == 777);
+
+    // a repeated index 1 of the track made last makes no second track (the first one's sector kept); a
+    // track with index 0 but no index 1 gives none
+    c.clear();
+    NrgCuexRec502(c, 0x00, 0x00, -150);
+    NrgCuexRec502(c, 0x01, 0x00, -150);
+    NrgCuexRec502(c, 0x01, 0x01, 0);
+    NrgCuexRec502(c, 0x01, 0x01, 40);
+    NrgCuexRec502(c, 0x02, 0x00, 90);
+    NrgCuexRec502(c, 0x03, 0x00, 100);
+    NrgCuexRec502(c, 0x03, 0x01, 120);
+    NrgCuexRec502(c, 0xAA, 0x01, 200);
+    CHECK(SalNrgCuexDecode(c.data(), c.size(), t, n) == salNrgCuexRecords);
+    CHECK(n == 2 && t[0].Number == 0x01 && t[0].Sector == 0 && t[1].Number == 0x03 && t[1].Sector == 120);
+
+    // a negative sector is kept as stored (the old reading took the same 32 bits)
+    c.clear();
+    NrgCuexRec502(c, 0x01, 0x01, -2);
+    CHECK(SalNrgCuexDecode(c.data(), c.size(), t, n) == salNrgCuexRecords && n == 1 && t[0].Sector == 0xFFFFFFFEul);
+
+    // 99 tracks are a disc's most; a 100th track number is a damaged chunk (never more than 99 written)
+    c = NrgCuexChunk502(99, 1, 10);
+    CHECK(SalNrgCuexDecode(c.data(), c.size(), t, n) == salNrgCuexRecords && n == 99);
+    c.clear();
+    for (int k = 1; k <= 100; k++)
+        NrgCuexRec502(c, k, 0x01, k);
+    CHECK(SalNrgCuexDecode(c.data(), c.size(), t, n) == salNrgCuexTooManyTracks && n == SAL_NRG_CUEX_MAX_TRACKS);
+    // the largest chunk 350's bound admits (99 tracks of index 0..99) decodes to its 99 tracks
+    c = NrgCuexChunk502(99, 99, 1000);
+    CHECK(c.size() == 8 * (2 + 99 * 100) && SalNrgCuexSizePlausible(c.size()));
+    CHECK(SalNrgCuexDecode(c.data(), c.size(), t, n) == salNrgCuexRecords && n == 99 && t[98].Sector == 98000);
+
+    // images without index points keep what the old reading gave: for 1..99 tracks of index 0 and 1 the
+    // tracks and sectors equal the 16-byte entries' (count, bytes 4..7 of each entry)
+    bool sameOk = true;
+    for (int tracks = 1; tracks <= 99; tracks++)
+    {
+        c = NrgCuexChunk502(tracks, 1, 37 + tracks);
+        unsigned long long entries = SalNrgCuexEntryCount(c.size());
+        if (SalNrgCuexDecode(c.data(), c.size(), t, n) != salNrgCuexRecords || n != entries)
+        {
+            sameOk = false;
+            continue;
+        }
+        for (size_t k = 0; k < n; k++)
+        {
+            const unsigned char* e = c.data() + SAL_NRG_CUEX_HEADER + k * SAL_NRG_CUEX_ENTRY + 4;
+            unsigned long old = ((unsigned long)e[0] << 24) | ((unsigned long)e[1] << 16) | ((unsigned long)e[2] << 8) | e[3];
+            if (t[k].Sector != old)
+                sameOk = false;
+        }
+    }
+    CHECK(sameOk);
+}
+
 static void TestNrgCdText331()
 {
     // a chunk is read only when its bytes lie within the image (64-bit, no wrap)
@@ -33653,6 +33787,7 @@ int main(int argc, char** argv)
     TestNrgCdText331();
     TestNrgAudioName499();
     TestNrgCuex350();
+    TestNrgCuexRecords502();
     TestIsoTrackMarks334();
     TestIsoCcdTrackKind_351();
     TestIsoCcdBounds_352();
