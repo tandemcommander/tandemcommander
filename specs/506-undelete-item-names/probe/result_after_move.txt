@@ -1,0 +1,78 @@
+undel506_probe (feature 506), expect: fixed; operation Move (F6)
+Program : D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe
+Date    : 2026-12-16 10:41; registry key existed True
+Images  : 31 images
+
+ntfs-fbs   OPEN   PASS        ok; at 'del:C:\Users\pavel\AppData\Local\Temp\tc506_un\img\ntfs-fbs.img\top'; windows: no window
+ntfs-fbs   RESTORE FAIL        command 728 opened no window
+ntfs-fbs   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+ntfs-ffs   OPEN   PASS        ok; at 'del:C:\Users\pavel\AppData\Local\Temp\tc506_un\img\ntfs-ffs.img\top'; windows: no window
+ntfs-ffs   RESTORE FAIL        command 728 opened no window
+ntfs-ffs   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+ntfs-fcolon OPEN   PASS        ok; at 'del:C:\Users\pavel\AppData\Local\Temp\tc506_un\img\ntfs-fcolon.img\top'; windows: no window
+ntfs-fcolon RESTORE FAIL        command 728 opened no window
+ntfs-fcolon END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+ntfs-fdots OPEN   PASS        ok; at 'del:C:\Users\pavel\AppData\Local\Temp\tc506_un\img\ntfs-fdots.img\top'; windows: no window
+ntfs-fdots RESTORE FAIL        command 728 opened no window
+ntfs-fdots END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+ntfs-dbs   OPEN   PASS        ok; at 'del:C:\Users\pavel\AppData\Local\Temp\tc506_un\img\ntfs-dbs.img\top'; windows: no window
+ntfs-dbs   RESTORE FAIL        command 728 opened no window
+ntfs-dbs   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+ntfs-ddots OPEN   PASS        ok; at 'del:C:\Users\pavel\AppData\Local\Temp\tc506_un\img\ntfs-ddots.img\top'; windows: no window
+ntfs-ddots RESTORE FAIL        command 728 opened no window
+ntfs-ddots END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+ntfs-dsp   OPEN   PASS        ok; at 'del:C:\Users\pavel\AppData\Local\Temp\tc506_un\img\ntfs-dsp.img\top'; windows: no window
+ntfs-dsp   RESTORE FAIL        command 728 opened no window
+ntfs-dsp   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+ntfs-skipall OPEN   PASS        ok; at 'del:C:\Users\pavel\AppData\Local\Temp\tc506_un\img\ntfs-skipall.img\top'; windows: no window
+ntfs-skipall RESTORE FAIL        command 728 opened no window
+ntfs-skipall END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+ntfs-cancel OPEN   PASS        ok; at 'del:C:\Users\pavel\AppData\Local\Temp\tc506_un\img\ntfs-cancel.img\top'; windows: no window
+ntfs-cancel RESTORE FAIL        command 728 opened no window
+ntfs-cancel END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+ntfs-partial OPEN   PASS        ok; at 'del:C:\Users\pavel\AppData\Local\Temp\tc506_un\img\ntfs-partial.img\top'; windows: no window
+ntfs-partial RESTORE FAIL        command 728 opened no window
+ntfs-partial END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+ntfs-ok    OPEN   PASS        ok; at 'del:C:\Users\pavel\AppData\Local\Temp\tc506_un\img\ntfs-ok.img\top'; windows: no window
+ntfs-ok    RESTORE FAIL        command 728 opened no window
+ntfs-ok    END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+fat-fbs    OPEN   PASS        ok; at 'del:C:\Users\pavel\AppData\Local\Temp\tc506_un\img\fat-fbs.img\top'; windows: no window
+fat-fbs    RESTORE FAIL        command 728 opened no window
+fat-fbs    END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+fat-ffs    OPEN   PASS        ok; at 'del:C:\Users\pavel\AppData\Local\Temp\tc506_un\img\fat-ffs.img\top'; windows: no window
+fat-ffs    RESTORE FAIL        command 728 opened no window
+fat-ffs    END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+fat-fcolon OPEN   PASS        ok; at 'del:C:\Users\pavel\AppData\Local\Temp\tc506_un\img\fat-fcolon.img\top'; windows: no window
+fat-fcolon RESTORE FAIL        command 728 opened no window
+fat-fcolon END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+fat-fdots  OPEN   PASS        ok; at 'del:C:\Users\pavel\AppData\Local\Temp\tc506_un\img\fat-fdots.img\top'; windows: no window
+fat-fdots  RESTORE FAIL        command 728 opened no window
+fat-fdots  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+fat-dbs    OPEN   PASS        ok; at 'del:C:\Users\pavel\AppData\Local\Temp\tc506_un\img\fat-dbs.img\top'; windows: no window
+fat-dbs    RESTORE FAIL        command 728 opened no window
+fat-dbs    END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+fat-ddots  OPEN   PASS        ok; at 'del:C:\Users\pavel\AppData\Local\Temp\tc506_un\img\fat-ddots.img\top'; windows: no window
+fat-ddots  RESTORE FAIL        command 728 opened no window
+fat-ddots  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+fat-dsp    OPEN   PASS        ok; at 'del:C:\Users\pavel\AppData\Local\Temp\tc506_un\img\fat-dsp.img\top'; windows: no window
+fat-dsp    RESTORE FAIL        command 728 opened no window
+fat-dsp    END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+fat-skipall OPEN   PASS        ok; at 'del:C:\Users\pavel\AppData\Local\Temp\tc506_un\img\fat-skipall.img\top'; windows: no window
+fat-skipall RESTORE FAIL        command 728 opened no window
+fat-skipall END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+fat-cancel OPEN   PASS        ok; at 'del:C:\Users\pavel\AppData\Local\Temp\tc506_un\img\fat-cancel.img\top'; windows: no window
+fat-cancel RESTORE FAIL        command 728 opened no window
+fat-cancel END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+fat-ok     OPEN   PASS        ok; at 'del:C:\Users\pavel\AppData\Local\Temp\tc506_un\img\fat-ok.img\top'; windows: no window
+fat-ok     RESTORE FAIL        command 728 opened no window
+fat-ok     END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+exfat-fbs  OPEN   PASS        ok; at 'del:C:\Users\pavel\AppData\Local\Temp\tc506_un\img\exfat-fbs.img\top'; windows: no window
+exfat-fbs  RESTORE FAIL        command 728 opened no window
+exfat-fbs  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+exfat-ffs  OPEN   PASS        ok; at 'del:C:\Users\pavel\AppData\Local\Temp\tc506_un\img\exfat-ffs.img\top'; windows: no window
+exfat-ffs  RESTORE FAIL        command 728 opened no window
+exfat-ffs  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+exfat-fcolon OPEN   PASS        ok; at 'del:C:\Users\pavel\AppData\Local\Temp\tc506_un\img\exfat-fcolon.img\top'; windows: no window
+exfat-fcolon RESTORE FAIL        command 728 opened no window
+exfat-fcolon END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+exfat-fdots OPEN   PASS        ok; at 'del:C:\Users\pavel\AppData\Local\Temp\tc506_un\img\exfat-fdots.img\top'; windows: no window

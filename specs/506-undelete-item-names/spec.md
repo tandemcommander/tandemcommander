@@ -105,8 +105,8 @@ of the folder and closes without a leak.
 - **FR-005**: A refused name MUST NOT be changed by the duplicate numbering.
 - **FR-006**: The decision MUST be a pure rule in a header under `src/common/` with `saltests` checks.
 - **FR-007**: The panel listing MUST NOT list a folder named exactly `..` from the volume beside its up-dir.
-- **FR-009**: Answering No to the partial-recovery question MUST leave only that file out; the following items are restored.
 - **FR-008**: Every well-named item MUST be restored exactly as before (names, numbering, content, boxes); Copy and Move behave alike.
+- **FR-009**: Answering No to the partial-recovery question MUST leave only that file out; the following items are restored.
 
 ### Key Entities
 
