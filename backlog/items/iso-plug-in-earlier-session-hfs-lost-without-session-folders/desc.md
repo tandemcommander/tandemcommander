@@ -8,7 +8,7 @@ source: review:505
 who: agent
 created: 2026-12-16
 updated: 2026-12-16
-verified: -
+verified: 2026-12-16 e983772a
 effort: S
 feature: -
 related: []
@@ -72,3 +72,4 @@ area (`specs/505-uniso-hfs-listed-track/probe/regress505.ps1`).
 - 2026-12-16 — created (source review:505)
 - 2026-12-16 — related item iso-plug-in-hfs-files-are-read-from-the-track-their-catalog done in feature 505
 - 2026-12-16 — moved to Next position 3
+- 2026-12-16 — verified at e983772a: reproduced at e983772a: iso505_probe R-FLAT (ms2.nrg, Show Session As Directory 0) extracts 704 files of session 2 only, image deleted, session 1 HFS+ tree lost
