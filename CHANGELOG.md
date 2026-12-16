@@ -10,6 +10,199 @@ numbering*): a release with new features raises MINOR, a fixes-only release
 raises PATCH. Each release also carries an internal build number shared by the
 application and every plugin. Versions up to 0.1.10 raised only the third number.
 
+## [Unreleased]
+
+- **Undelete could restore a crafted deleted file or folder outside the target folder** (feature 506): a
+  deleted item whose name, as stored on a damaged or crafted NTFS, FAT or exFAT volume, was not a valid
+  Windows name (for example `..\..\x` or `x:y`) was written two folders up, into the target's parent or as
+  a hidden stream of another file. Such an item is now refused with one message (Skip / Skip all /
+  Cancel) and nothing of it is written; every other item is restored as before. Cancel inside a folder
+  now ends the whole restore. Still open: such an item cannot be recovered under another name.
+- **The ISO plug-in extracted HFS+ files of a multi-track disc image from the wrong track** (feature 505):
+  in a mixed-mode CD or a multi-session image (NRG, CloneCD) an HFS+ file was not extracted, or written with
+  another session's data, and "Delete archive after unpacking" then deleted the image. Every file is now read
+  by the track it was listed from; a file whose track cannot be told is refused and the image kept. A later
+  session's HFS+ part is now listed under its "Session NN" folder. Still open: with "Show Session As
+  Directory" off, an earlier session's HFS+ part is not listed.
+- **Opening the diff of a huge one-line change took several hundred MB of memory in the Git Client** (feature 504).
+  - **Before:** opening the diff of a very large change written on few lines (a minified or generated file, a data dump of tens of MB on one line) made the program take about 260 MB more memory for a moment while the Git Client recorded the command in its log; a larger output, or a failed Git command with a huge output, could take several times that.
+  - **Now:** the command log and the error message read only the start of a command's output (about 2 MB); the diff shows its too-large notice taking about 63 MB for a moment, as it did before. Limits: a line of more than about 1 MB is left out of the command log; a failed merge or pull with more than about 10,000 conflicts shows hidden (`***`) lines in its message - the progress window still shows them.
+- **The Git Client's progress window flickered and the window flashed during an operation** (feature 503).
+  - **Before:** while a Pull or Push ran, the progress window's texts and bar flickered, the bar jumped back
+    between Git's phases and the texts changed too fast to read; a quick Pull flashed the window and a grey
+    veil for half a second, greyed the toolbar before the veil appeared and moved the lists up and down; with
+    automatic refresh on, a "Press F5" banner flashed when you came back to the window.
+  - **Now:** the window draws without flicker, the bar only moves forward within an activity, phase texts
+    stay readable; a quick operation shows its window about a second, ending "finished", the veil fades in
+    and out, the strip at the bottom lies over the list without moving it; with automatic refresh the view
+    simply updates when you return. Limits: with Git LFS or a rebase the bar starts again once for the next
+    activity.
+- **A Nero disc image of a disc with index points lost its second session** (feature 502).
+  - **Before:** opening or unpacking a disc-at-once `.nrg` image whose first session has index points inside a
+    track (classical recordings, test discs, a data track with index marks) showed "Error reading directory
+    structure ... Incomplete content of ISO image." - the second session's files were not extracted, and with
+    many index points none at all; the image was kept.
+  - **Now:** each track is read once, from its index 1 point, so every session is listed and extracted. Images
+    without index points open as before. Limits: a damaged index table in an unusual order is still read
+    without a warning; tested with crafted images only.
+- **Opening a damaged Nero image (`.nrg`) could take gigabytes of memory or freeze the program** (feature
+  501). An NRG track table (ETNF) claiming a huge size was allocated whole - 1 GiB claimed in a 47 KB
+  file took 1.1 GB, a claim near 4 GiB took 4.2 GB - and a damaged table inside the image built a track
+  for every 20 bytes until the window stopped answering. Now such a table is read only when it lies within
+  the image and holds no more tracks than a disc can; the image opens or is refused at once with normal
+  memory use. When a damaged track table is skipped, "Delete archive after unpacking" keeps the image.
+  Well-formed images list as before.
+- **Hard-linked files of a Mac disc image were extracted empty** (feature 500).
+  - **Before:** a file a Mac stored as a hard link in the HFS+ part of a disc image was listed and extracted as an empty file under each of its names, and its data appeared as an unexplained `iNode<number>` file at the root of `HFS (...)`; with "Delete archive after unpacking" the image was then deleted.
+  - **Now:** each name of the file shows its real size and extracts with its data, and the `iNode` files are not listed. A hard link whose data is not in the image is left out and the unpack keeps the image. Limits: hard-linked folders (made only by Time Machine) are not followed - they are left out, the unpack keeps the image, and their contents are under `.HFS+ Private Directory Data_`.
+- **An NRG disc image's audio track titles were listed with characters a file name cannot hold, or with wrong letters** (feature 499).
+  - **Before:** an audio track of a Nero image (`.nrg`) was listed under its CD-Text title exactly as stored: a title `..\..\X` or `a:b|c` appeared as `01 ..\..\X` / `02 a:b|c` in the panel and in the Copy and Unpack questions, and an accented title (CD-Text's Latin-1) appeared with the letters of the system code page (`naïve` as `naďve` on a Czech system).
+  - **Now:** the title is read as Latin-1 (bytes 0x80-0x9F as Windows-1252, so `Don’t` keeps its apostrophe; a title already in UTF-8 is kept) and made safe as every other name of the ISO plug-in: `01 .._.._X`, `02 a_b_c`, `02 naïve_`. Limits: a title written in another code page (e.g. Czech 1250) shows Latin-1 letters; the character set a disc declares (Japanese MS-JIS) is not read; audio tracks still cannot be extracted.
+- **A panel filter longer than 259 bytes could not be switched off, kept or changed, and was lost at the next start** (feature 498).
+  - **Before:** with a tab's filter longer than 259 bytes (a tab can hold 1000), Change Filter refused every OK with "The path specified is too long." - also with "Do not use filter" - and its field took no more typing; after a restart with such a filter active, the program showed "Error Loading Configuration: More data is available" and the panel came up without the filter. The directory line showed only the first 259 bytes of the filter.
+  - **Now:** Change Filter accepts a filter up to 1000 bytes (the panel's capacity) and switches it off, keeps it or stores an edit whole; the filter is restored whole after a restart and shown whole in the directory line. Limits: a filter over 1000 bytes is refused (with letters outside ASCII the limit counts bytes, so fewer letters fit); the message still speaks of a path.
+- **A WebView2 helper process that ended - the GPU process after a driver reset, a utility or
+  network process - or a crashed page renderer closed the Code Viewer or Markdown Viewer with "the
+  web engine is not available"** (feature 497). The viewers now stay open: an ended helper process
+  is restarted by the engine, and a crashed or hung page is reloaded (at most twice in a row; a page
+  that keeps crashing still reports as before). Only an exit of the engine itself still closes the
+  viewer. The pre-started engine that makes the next viewer open at once survives these too.
+- **Another program of your session could break, end or freeze Tandem Commander, or crash every new start** (feature 495).
+  - **Before:** the shared list of running copies (used by Tasks, "only one instance" and Break) and the memory of the Explorer copy hook could be opened and written by any program of the Windows session, even one at a lower integrity level or started under another account. A wrong item count or a too small shared block crashed the next start or the Tasks dialog, a held lock kept a new copy from opening its window, and a forged paste request froze the main window.
+  - **Now:** these objects belong to your account at one integrity level: only you and the system can open them, a lower level can neither read nor write them, and one made by someone else is not used (the copy then runs alone). Counts and sizes are checked before use, and waits on the copy hook end after 5 seconds. The copy hook's objects are made only when the Explorer extension is registered.
+  - **Limits:** copies of 0.6.0 and older and this version do not see each other while both run; a copy started as administrator and a normal copy are separate (each its own "only one instance" and Tasks list), and Explorer's copy hook reaches only a normal copy.
+- **Enter below a very deep Registry Editor key could crash the program** (feature 494).
+  - **Before:** in the Registry Editor, pressing Enter on a subkey while the panel showed a key whose
+    full path was longer than 259 characters overwrote the plug-in's memory - the program could crash
+    or misbehave later.
+  - **Now:** the Registry Editor remembers the scroll position of every level for any key path the
+    panel can show, and never writes past its memory. Below such a deep key a few "too long path name"
+    messages are still shown on each step (a separate, known limit).
+- **A whole Unpack of a crafted or damaged disc image with "Delete archive after unpacking" deleted
+  the image although one of its folders was never extracted** (feature 492). When two folders of an
+  ISO 9660 image name one directory, or a folder names its own parent folder, the ISO plug-in shows the
+  second one empty; the unpack now fails and the image is kept, as for UDF and Xbox images since
+  feature 400. The unpack still says nothing about why the image was kept.
+- **Undelete no longer writes a deleted file's stream outside the chosen folder** (feature 491) - a
+  crafted disk image could name an NTFS stream of a deleted file `\..\..\x`, and viewing (F3) or
+  restoring the file wrote that stream's data two folders above the temporary folder or the target
+  folder. Now a stream whose name holds `\`, `/` or `:` is reported with Skip / Skip all / Cancel and
+  never written; the file's own data and its other streams are restored. Limit: a crafted name of the
+  deleted file itself is still to be fixed (backlog).
+- **Unpacking a crafted or truncated old ZIP crashed the program or wrote its memory into the file** (feature 490).
+  - **Before:** when the data of an Implode member (PKZIP 1.x, method 6) ended before its declared size, the ZIP plug-in read the program's memory behind its input buffer until it had produced that size: Unpack and Copy ended the program with a crash, and until then other memory of the program went into the extracted file. A damaged Implode tree description made the member disappear without a message.
+  - **Now:** the plug-in stops at the end of the member's data and shows the usual *Error in compressed data* box (Skip / Skip all / Cancel); the partial file is deleted and the other members are extracted. Valid imploded members extract byte for byte as before. Limits: tested with streams of a test encoder confirmed by 7-Zip; a real PKZIP archive is a release check.
+- **Undelete no longer crashes or hangs on a damaged or crafted disk image** (feature 489) - the
+  NTFS, FAT and exFAT parsers trusted the boot sector, MFT records, attributes, data runs,
+  compressed units, FAT chains and exFAT directory entries; 12 of 32 crafted images crashed or
+  ended the program and 7 hung it. Now a boot sector outside its rules is refused with the
+  existing "Unrecognized volume type" message, a damaged first MFT record with "first record is
+  damaged", any other damaged record or entry is skipped and the rest is listed and restored;
+  looping chains end, and a listing reads at most eight times the image's clusters of
+  directories. Limits: on FAT, and in very deep exFAT trees of renamed folders, a deleted folder
+  reached along many renamed paths can be listed empty at one of them (the file stays in
+  `{All Deleted Files}`).
+- **Viewing (F3) a crafted `.rpm` package could crash or hang the program or show bytes of its memory,
+  and opening a crafted `.cpio` or `.rpm` archive could crash it** (feature 488).
+  - **Before:** the RPM viewer trusted the sizes and offsets of the package header: a damaged header
+    crashed the program, made it stop responding, or put unrelated program memory into the view; a cpio
+    member stored with an empty name crashed the program when the archive was opened.
+  - **Now:** a header larger than the package or than rpm itself allows is reported as damaged
+    ("Corrupted file header record."), an entry whose data lies outside its header is shown as damaged,
+    and an archive member with an empty name is refused. The package summary is shown as text. A `.Z`
+    file declaring fewer than 9 bits per code is refused.
+  - **Limits:** the viewer of a very large well-formed header still writes a large temporary listing.
+- **An SFTP host key you approved was not the only key the connection accepted** (feature 487).
+  - **Before:** after you checked an unknown or changed server key and chose *Trust and Store* or *Connect Once*, the plug-in opened a new connection to log in and accepted whatever key that connection presented. An attacker between you and the server could show the real key first and then its own, and receive your password or key login.
+  - **Now:** only exactly the key you approved (for that server and port) is accepted during the rest of the connect. Any other key brings the warning "HOST KEY HAS CHANGED" back, with the key you approved shown as the previous one, and nothing is sent until you decide. Limits: after *Connect Once* the warning calls the approved key "Stored fingerprint" although it was not stored.
+- **The Registry Editor's Export deleted an existing file before the new export succeeded** (feature 486).
+  - **Before:** exporting a registry key into a `.reg` file that already existed and answering *Yes*
+    deleted the file first; when the export then failed (the key was deleted meanwhile, the folder
+    did not allow creating files, a key name with a quotation mark, or the whole registry for an
+    administrator - "Unable to start regedit.exe"), no file was left at all.
+  - **Now:** the export is written into a temporary file in the same folder (`tcr`, four characters,
+    `.tmp`) and replaces the existing file only when it is complete; a failed export leaves the file
+    as it was and says so. Key names with quotation marks export correctly, a path typed with `/`
+    works, and the whole registry can be exported without administrator rights (keys you cannot read
+    are left out).
+- **A crafted photo could crash the program from PictView's Exif window**
+  (feature 485). PictView read Exif data with a 2010 copy of libexif (0.6.20) that lacked every
+  security fix since 2012: an Exif block with too many values, an unterminated Windows title or a
+  Nikon lens record with zero denominators overflowed a buffer or divided by zero inside the
+  program. PictView now uses libexif 0.6.26 (2026). Highlighted Exif entries stay highlighted.
+  A few entries read differently: Gamma in the main image's block is no longer listed, Canon
+  entries stored with an invalid format are skipped, and some titles and values follow the new
+  library (F-Number, Exif version 2.32).
+- **Opening a crafted ISZ image ended the program** (feature 484).
+  - **Before:** an `.isz` file (or any file starting with `IsZ!`) whose header claimed a sector size of 0, a
+    pointer table larger than 4 GiB, or a chunk-pointer width of 0 or more than 4 ended Tandem Commander with an
+    error report or read memory outside the image's tables when it was opened in the ISO plug-in; other
+    impossible headers opened and failed later with series of error boxes.
+  - **Now:** such a header is refused when the image is opened with "This file does not appear to be a
+    compressed ISZ image or is incomplete. It does not contain a valid ISZ header."; the image is kept, also
+    by "Delete archive after unpacking". Large ISZ images with many chunks unpack faster. Limit: a header whose
+    sector count does not end in its last chunk is refused, also when an older version opened it.
+- **A repository whose hook was named in capitals opened in the Git Client without the trust question** (feature 483).
+  - **Before:** a repository copied with its .git folder (an archive, a copy, a share) whose hooks folder held
+    `Post-Checkout` or `PRE-COMMIT.EXE` opened trusted without asking, although Git for Windows runs such a
+    file as the hook - it ran at the next Switch, Commit or Pull, and Open Safely was never offered.
+  - **Now:** hook names are recognized in any letter case and the trust question lists the hook under its
+    name on disk; sample files (`.sample` in any case) are never findings. The repository's choice of a
+    graphical merge or diff tool (`merge.guitool`, `diff.guitool`, `mergetool.guiDefault`) is listed too.
+    A repository you already trusted that holds such a hook or setting asks once more.
+- **A crafted .dbf file showed program memory or hung the Database Viewer** (feature 482).
+  - **Before:** F3 on a .dbf whose header declares fields longer than its records (or a record size of 0,
+    or a header too short for itself) showed bytes of other program memory in the grid, could crash the
+    program, or left the viewer hanging.
+  - **Now:** such a file is not opened as a database table; the viewer shows it as it shows every file
+    that is not a DBF (as text). Well-formed dBase, FoxPro and Visual dBase files open as before. The
+    viewer no longer opens the memo file (.dbt / .fpt) beside a table - memo fields were always shown as
+    "memo". Limit: a dBase II table with no fields and a record size of 0 is now shown as text.
+- **Unpacking a crafted ZIP archive could write files outside the chosen folder** (feature 481). A member
+  named like `../../file` was extracted that many folders above the target - Alt+F9 as well as copying out
+  of the archive panel - so a downloaded archive could create or overwrite a file elsewhere (for example
+  in a Startup folder). Member names are now made safe as the 7-Zip and ISO plug-ins already do: `..` and
+  `.` steps are dropped, and names Windows cannot handle get an underscore (`CON` -> `_CON`, `name.` ->
+  `name_`); the panel shows these names and unpacking creates them, always inside the chosen folder.
+  Archives with ordinary names unpack exactly as before.
+- **A crafted old ZIP archive could crash or hang Tandem Commander** (feature 480). Members compressed
+  with the PKZIP 1.x *Shrink* method were decoded without bounds checks: a crafted member could write
+  outside the decoder's memory, crash the program or make unpacking run for ever. Such a member is now
+  refused with the usual *Error in compressed data* message (Skip continues with the other files);
+  valid Shrink archives extract as before. A Shrink stream whose dictionary fills up without being
+  cleared is refused although 7-Zip accepts it; PKZIP does not write such streams.
+- **Unpacking a .cab file could write files outside the chosen folder** (feature 479).
+  - **Before:** the UnCAB plug-in used the names stored in a cabinet as they were; a file named `..\..\Startup\run.bat` was written two folders above the target, without a question (Unpack and Copy alike). Names with `:` were written into a hidden NTFS stream of another file, and names ending in a dot or named `CON` created files other programs cannot open. A cabinet could name its next volume by a path.
+  - **Now:** every name inside a cabinet is made a safe Windows name inside the target (`..` parts are dropped, `a:b` becomes `a_b`, `t.txt.` becomes `t.txt_`, `CON` becomes `_CON`). A cabinet naming its next volume or disk with a path is refused with a message. Limits: two names that become the same meet the usual overwrite question; a multi-volume set whose disk label contains a colon is refused too (a question for the maintainer).
+- **Unpacking a .gz file could write its data outside the chosen folder** (feature 478).
+  - **Before:** the TAR plug-in named the unpacked data of a .gz file by the "original name" stored in the file, chosen by whoever made it; a name such as `..\..\Startup\run.bat` was written two folders above the target, without a question (Unpack and Copy alike). Tar and cpio members with `:` in their name were written into a hidden NTFS stream of another file, and names ending in a dot or named `CON` created files other programs cannot open.
+  - **Now:** only the last part of a stored name is used, made a safe Windows name; a stored name with no usable last part takes the archive's own name. Every folder and file name inside tar and cpio archives is made safe the same way (`a:b` becomes `a_b`, `t.txt.` becomes `t.txt_`, `CON` becomes `_CON`). Limits: two names that become the same meet the usual overwrite question; a stored name too long for Windows is still refused.
+- **Viewing a file on a hostile SFTP server could write a file anywhere on your computer** (feature 477).
+  - **Before:** a server could list a file whose name holds backslashes and `..` (for example `x\..\..\Startup\run.bat` - a legal name on a Linux server). Pressing F3 on it wrote the server's content where that name pointed outside the program's temporary folder - for example into the Startup folder - overwriting a file already there, and that file was deleted later when the program cleaned its temporary files.
+  - **Now:** the viewed copy always stays in the program's temporary folder under a cleaned name (`x_.._.._Startup_run.bat`), as downloads already did. In addition the temporary-file store refuses any name with a path from any plug-in ("Unable to put file to temporary directory."). Limit: Undelete's restore of a named NTFS stream from a crafted disk is a separate open item.
+- **A hostile SFTP server could corrupt the program's memory when a folder was listed or a file opened** (feature 476).
+  - **Before:** a server that answered the open with an "OK" status and then failed the reply that should follow made the SFTP plug-in free the same memory twice (CVE-2026-66032 in the bundled libssh2 1.11.1) - heap corruption chosen by the server, after a login it accepts.
+  - **Now:** the reply is freed once and the open fails with an error. The bundled libssh2 carries the upstream fix as a local patch. Limits: the library is still 1.11.1 with this and the earlier local patches; in that case the error is reported as a protocol error rather than the real cause.
+- **A crafted DMG disk image could crash the program or corrupt its memory** (feature 475).
+  - **Before:** opening or unpacking a specially made `.dmg` image in the ISO plug-in could write past a buffer of the ADC decompressor - the program crashed or went on with corrupted memory; a damaged block was unpacked silently with garbage in the file, and *Delete archive after unpacking* then deleted the image. A broken block table showed an out-of-memory box or dozens of windows.
+  - **Now:** every compressed block and the image's block table are checked before anything is copied or allocated. A damaged ADC block shows "Unpacking an ADC-compressed block failed. The disk image seems corrupted.", a broken table one message about the property list; when any block cannot be read, the whole unpack fails and the image is kept, while the readable files are still extracted. Valid images open as before (checked with images made in the format the plug-in reads; real images from macOS are still to be checked).
+- **The Registry Editor plug-in ignored the administrator's "Prevent access to registry editing tools" policy** (feature 474).
+  - **Before:** with Windows' `DisableRegistryTools` policy set, Windows' own Registry Editor would not open, but the plug-in still browsed, edited, searched and exported the registry.
+  - **Now:** with the policy set (for the user or the machine, value 1 or 2) the plug-in refuses to open the registry in a panel, and Find, Export, New Key / Value and every edit only say that registry editing has been disabled by your administrator. Without the policy nothing changes. A policy that arrives while the program runs applies from the next step; a registry list already on screen stays until the panel is refreshed.
+- **On a shared host (RDS) another user could keep Tandem Commander from starting** (feature 473).
+  The settings lock and two start-up marks were named objects any user of the computer could create
+  first; the start then waited for ever. They now live in a namespace of your own account that no other
+  user can create. When another copy of your own account holds the settings lock for more than 20 s, a
+  box asks whether to wait again; continuing without waiting makes that copy read-only for the session
+  (it says so, and saves no settings) so that it never overwrites the other copy's settings. Limits:
+  Tandem Commander 0.6.0 and older running at the same time do not share the lock with this version.
+- **A first start in a Windows language Tandem Commander does not ship stopped at a language window** (feature 472).
+  - **Before:** with a Windows display language that has no Tandem Commander translation (Polish, Italian, Swedish, Japanese, Portuguese, Russian, Ukrainian, ...), the first start showed a "Select Language" window before the main window, and its Exit button closed the program. On mandatory or non-persistent profiles (virtual desktops) this happened at every sign-in.
+  - **Now:** the program starts without asking - in the language of Windows when it is installed (or another variant of the same language, e.g. German for German (Austria)), otherwise in English. The language is changed in *Options > Configuration > Languages* as before. An administrator cannot yet preset the language for new profiles; that waits for the planned Group Policy support.
+- **A crafted .bz2 or .tar.bz2 file could corrupt the program's memory** (feature 471).
+  - **Before:** the program (bzip2 members of ZIP archives, DMG images) used bzip2 1.0.6 and the TAR plug-in (.bz2, .tar.bz2, .tbz, RPM) its own copy 1.0.5; a file with an oversized selector count (CVE-2019-12900) made the decoder write past one of its tables, and the TAR copy also lacked the fix for CVE-2010-0405. Vulnerability scanners reported both versions.
+  - **Now:** both use one copy of bzip2 1.0.8: such a file is reported as corrupt, files written by compressors that round the selector count up still open. Limits: none known.
+
 ## [0.6.0] — 2026-12-12
 
 **Build 199.** Feature release. A new Master Password with letters the system
