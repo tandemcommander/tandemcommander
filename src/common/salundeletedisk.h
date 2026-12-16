@@ -50,12 +50,16 @@
 //                                  first repeated cluster, never more than the volume holds
 //   Names  SalUndeleteStreamNameUsableU8  a named NTFS stream's name can follow "<file>:" in a
 //                                  path and stay a stream of <file> (feature 491)
+//          SalUndeleteItemNameUsableU8    a deleted file's or folder's own name is ONE name that can
+//                                  be joined to a restore target (feature 506)
 //
 //*****************************************************************************
 
 #include <windows.h>
 #include <string.h>
 #include <stdlib.h>
+
+#include "salcachename.h" // SalCacheTmpNameIsOneComponentU8 (feature 477) - the one-name rule
 
 // ---------------------------------------------------------------------------- shared
 
@@ -740,4 +744,18 @@ inline BOOL SalUndeleteStreamNameUsableU8(const char* name)
             return FALSE;
     }
     return TRUE;
+}
+
+// Feature 506: Undelete restores (Copy / Move out of its panel) a deleted file or folder as
+// "<target>\<name>", with the name read from the volume or image as it is - a crafted "..\..\x.txt" or
+// "a/../../../x.txt" was written two folders up, a folder ".." was the target's parent (every nested ".."
+// one level more), "x:y" made a file "x" with a stream "y". The name must be ONE name: the core's rule of
+// feature 477 - refused NULL, "", any '\', '/' or ':', and a name only of dots and spaces. Unlike a stream
+// name (SalUndeleteStreamNameUsableU8 keeps ".. ": it always follows "<file>:"), an item's name is a whole
+// path component: "." / ".." collapse in every path form, and the core's folder creation reports ".. " as
+// an invalid name (error 123 measured). Other characters Windows forbids stay accepted: the file system
+// refuses them with its own error, they cannot leave the target folder.
+inline BOOL SalUndeleteItemNameUsableU8(const char* name)
+{
+    return SalCacheTmpNameIsOneComponentU8(name);
 }

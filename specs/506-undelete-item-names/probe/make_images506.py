@@ -20,6 +20,8 @@ Cases (per file system; the items in "wrap" besides ok.txt):
   dsp      folder ".. " + tc506_dsp_<fs>.txt        a dots-and-spaces name
   skipall  two files ("..\\..\\..", "a/../../..")    Skip all on the first: one box, both left out
   cancel   file "..\\..\\tc506_cn_<fs>.txt"          Cancel: nothing restored (ok.txt sorts after it)
+  partial  file "a_part.txt" (NTFS only)            its runs hold one of its three clusters: the question
+                                                    "recover only part?" answered No - only that file left out
   ok       folder "okdir" + inner.txt               the control: everything restored, no box
 
 cases.json: per image its name, file system, case, the crafted names, the escape paths (relative to the
@@ -73,6 +75,8 @@ def cases_for(fs):
         # Cancel inside wrap ends the whole restore: neither wrap\ok.txt nor the later zz.txt is written
         ('cancel', [('file', '..\\..\\tc506_cn_%s.txt' % s, 'cancel')], ['x\\tc506_cn_%s.txt' % s], 2, 1, [],
          [W + 'ok.txt', 'zz.txt']),
+        # found on the way: the partial-recovery question answered No ended the rest of the folder (ok.txt)
+        ('partial', [('pfile', 'a_part.txt', 'partial')], [], 173, 0, [W + 'ok.txt', 'zz.txt'], [W + 'a_part.txt']),
         ('ok', [('dir', 'okdir', [('file', 'inner.txt', 'ok-inner')])], [], 173, 0,
          [W + 'ok.txt', W + 'okdir\\inner.txt', 'zz.txt'], []),
     ]
@@ -84,7 +88,7 @@ def expected_files(items, prefix=''):
     for it in items:
         if it[0] == 'file':
             out[prefix + it[1]] = content(it[2]).decode('ascii')
-        else:
+        elif it[0] == 'dir':
             out.update(expected_files(it[2], prefix + it[1] + '\\'))
     return out
 
@@ -136,6 +140,15 @@ def make_ntfs(items):
             d = content(it[2])
             recs[n] = [m.nt_resident(0x10, m.nt_si()), m.nt_resident(0x30, m.nt_fn(it[1], parent=parent, size=len(d))),
                        m.nt_resident(0x80, d)]
+            flags[n] = (False, False)
+        elif it[0] == 'pfile':
+            # its data runs hold one cluster, its size claims more: the restore asks "recover only part?"
+            d = content(it[2])
+            lcn = m.NT_DATA_LCN + 1
+            img[lcn * m.NT_CLUSTER:lcn * m.NT_CLUSTER + len(d)] = d
+            size = 2 * m.NT_CLUSTER + 10
+            recs[n] = [m.nt_resident(0x10, m.nt_si()), m.nt_resident(0x30, m.nt_fn(it[1], parent=parent, size=size)),
+                       m.nt_nonresident(0x80, m.nt_run(1, lcn) + b'\0', size, 2)]
             flags[n] = (False, False)
         else:
             recs[n] = [m.nt_resident(0x10, m.nt_si()), m.nt_resident(0x30, m.nt_fn(it[1], parent=parent, isdir=True))]
@@ -282,12 +295,17 @@ def make_exfat(items):
     return bytes(img)
 
 
+# boxes other than the name box a case expects: case -> (regex of the box text, button answered, count)
+OTHER_BOXES = {'partial': ('could not be entirely recovered', 7, 1)}
+
 MAKERS = {'ntfs': make_ntfs, 'fat': make_fat, 'exfat': make_exfat}
 
 
 def all_cases():
     for fs in ('ntfs', 'fat', 'exfat'):
         for case, crafted, escapes, pick, boxes, present, absent in cases_for(fs):
+            if case == 'partial' and fs != 'ntfs':
+                continue  # the question comes from the restore, the same on every file system
             items = [('dir', 'wrap', list(crafted) + [('file', 'ok.txt', 'ok-' + fs)]), ('file', 'zz.txt', 'zz-' + fs)]
             yield fs, case, items, escapes, pick, boxes, present, absent
 
@@ -304,7 +322,8 @@ def main_(out):
         cases.append({'image': name, 'fs': fs, 'case': case, 'names': crafted_names(items[0][2][:-1]), 'escapes': escapes,
                       'pick': pick, 'boxes': boxes,
                       'present': {k: exp[k] for k in present},
-                      'absent': absent})
+                      'absent': absent,
+                      'other': dict(zip(('rx', 'pick', 'count'), OTHER_BOXES.get(case, ('', 0, 0))))})
     with open(os.path.join(out, 'cases.json'), 'w', encoding='ascii') as f:
         json.dump(cases, f, indent=1)
     print('%d images' % len(cases))
@@ -314,6 +333,8 @@ def selftest():
     n = 0
     for fs, case, items, escapes, pick, boxes, present, absent in all_cases():
         img = MAKERS[fs](items)
+        exp = expected_files(items)
+        assert all(k in exp for k in present), (fs, case, present)
         for name in crafted_names(items):
             # exFAT stores a name in entries of 15 units, FAT long names in pieces of 5, 6 and 2
             part = {'ntfs': name, 'exfat': name[:15], 'fat': name[:5]}[fs]

@@ -33623,6 +33623,7 @@ static void TestFolderPickShortcut453()
 #include "rpmbounds488_tests.inc" // feature 488: the RPM viewer and the cpio reader stay inside what the file holds
 #include "undel489_tests.inc" // feature 489: Undelete checks every on-disk NTFS, FAT and exFAT value before using it
 #include "undel491_tests.inc" // feature 491: Undelete never writes a stream of a deleted file outside the folder it chose
+#include "undel506_tests.inc" // feature 506: Undelete never restores a deleted file or folder outside the target
 #include "topindex494_tests.inc" // feature 494: the Registry Editor's top-index memory stays inside its bounds
 #include "ipcobj495_tests.inc" // feature 495: session IPC objects of one class (account + integrity level), bounded reads
 #include "webprocfail497_tests.inc" // feature 497: a WebView2 helper-process exit leaves the viewers and the keeper alone
@@ -33914,6 +33915,7 @@ int main(int argc, char** argv)
     TestRpmBounds488();
     TestUndeleteDisk489();
     TestUndeleteStreamName491();
+    TestUndeleteItemName506();
     TestTopIndexMem494();
     TestIpcObj495();
     TestWebProcFail497();

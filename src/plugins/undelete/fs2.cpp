@@ -68,6 +68,7 @@ CPluginFSInterface::CPluginFSInterface()
     Snapshot = NULL;
     SnapshotState = NULL;
     SkipAllBadStreamNames = FALSE; // feature 491 (set again at the start of every Copy / Move and F3)
+    SkipAllBadItemNames = FALSE;   // feature 506 (set again at the start of every Copy / Move)
     Flags = 0;
     if (ConfigScanVacantClusters)
         Flags |= UF_SCANVACANTCLUSTERS;
@@ -472,6 +473,11 @@ CPluginFSInterface::ListCurrentPath(CSalamanderDirectoryAbstract* dir,
     for (i = 0; i < CurrentDir->NumDirItems; i++)
     {
         DIR_ITEM_I<char>* di = &CurrentDir->DirItems[i];
+        // feature 506 (on the way): a folder named ".." read from the volume is not listed - the panel takes
+        // ".." as its up-dir (spl_com.h AddDir): listed beside the real one it leaked memory and Enter on it
+        // went up; it is still met by restoring its parent, where its name is refused (SkipBadItemName)
+        if (di->Record->IsDir && strcmp(di->FileName->FNName, "..") == 0)
+            continue;
         fd.Attr = di->Record->Attr;
         fd.LastWrite = di->Record->TimeLastWrite;
 
@@ -658,8 +664,10 @@ BOOL CFileList::RenameDuplicateFiles()
             int j = i;
             while (j + 1 < Count && String<char>::NameCmp(operator[](i)->Name, operator[](j + 1)->Name) == 0)
                 j++;
+            // feature 506: a name that is not one name is restored nowhere (CopyFile / CopyDir refuse it as
+            // read) - never numbered: "..\..\x (1)" would still be a path, and ".. (1)" another name
             for (int k = i; j > i && k <= j; k++)
-                renumber[k] = TRUE;
+                renumber[k] = SalUndeleteItemNameUsableU8(operator[](k)->Name);
             i = j;
         }
         ok = SalPickNumberedNames(Count, names, renumber, newNames);
@@ -856,6 +864,14 @@ BOOL CPluginFSInterface::CopyFile(FILE_RECORD_I<char>* record, char* filename, c
         SalamanderGeneral->SalPathAppend(SourcePath, filename, MAX_PATH);
         Progress->SetSourceFileName(SourcePath);
 
+        // feature 506: the name read from the volume must be one name - "..\..\x" was written two folders
+        // above the target; decided before the damaged-name dialog (the name as read, never offered to it)
+        if (!SalUndeleteItemNameUsableU8(filename))
+        {
+            SourcePath[oldlen] = 0;
+            return SkipBadItemName(record, filename);
+        }
+
         // fix name if needed
         char* name = FixDamagedName(record, filename);
         if (name == NULL)
@@ -864,6 +880,13 @@ BOOL CPluginFSInterface::CopyFile(FILE_RECORD_I<char>* record, char* filename, c
             return FALSE;
         }
         lstrcpyn(namepos, name, MAX_PATH - (int)(namepos - SourcePath));
+
+        // feature 506: ... and so must the name chosen in the damaged-name dialog
+        if (!SalUndeleteItemNameUsableU8(name))
+        {
+            SourcePath[oldlen] = 0;
+            return SkipBadItemName(record, name);
+        }
 
         // make target path
         if (!AppendPath(path, targetPath, name, &ret))
@@ -945,6 +968,7 @@ BOOL CPluginFSInterface::CopyFile(FILE_RECORD_I<char>* record, char* filename, c
 
     BOOL encrypted = (record->Attr & FILE_ATTRIBUTE_ENCRYPTED) != 0;
     ret = TRUE;
+    BOOL skipThisFile = FALSE; // feature 506: the partial-recovery question answered No
     BOOL deleteTargetOnError = TRUE;
     // feature 115 (review): a record with named streams only (a damaged MFT record) creates
     // "<name>:<stream>" - inside an EXISTING <name> without any overwrite question; the cleanup
@@ -1115,6 +1139,11 @@ BOOL CPluginFSInterface::CopyFile(FILE_RECORD_I<char>* record, char* filename, c
                             }
                             if (dlgRet == DIALOG_NO || dlgRet == DIALOG_CANCEL)
                             {
+                                // feature 506 (on the way): No = not this file - its partial copy is
+                                // removed below, the restore goes on; it returned the same FALSE as
+                                // Cancel, which silently ended the rest of the folder's list
+                                if (!view && dlgRet == DIALOG_NO)
+                                    skipThisFile = TRUE;
                                 ret = FALSE;
                                 break;
                             }
@@ -1179,7 +1208,7 @@ BOOL CPluginFSInterface::CopyFile(FILE_RECORD_I<char>* record, char* filename, c
 
     SourcePath[oldlen] = 0;
     delete[] buffer;
-    return ret;
+    return ret || skipThisFile; // feature 506: No leaves this file out, the restore goes on
 }
 
 BOOL CPluginFSInterface::CopyDir(FILE_RECORD_I<char>* record, char* filename, char* targetPath)
@@ -1192,10 +1221,27 @@ BOOL CPluginFSInterface::CopyDir(FILE_RECORD_I<char>* record, char* filename, ch
     SalamanderGeneral->SalPathAppend(SourcePath, filename, MAX_PATH);
     Progress->SetSourceFileName(SourcePath);
 
+    // feature 506: the folder's name read from the volume must be one name - a folder ".." was created as
+    // the target's parent and its files written there (each nested ".." one level higher); decided before
+    // the damaged-name dialog, and again on the name chosen there
+    if (!SalUndeleteItemNameUsableU8(filename))
+    {
+        SourcePath[oldlen] = 0;
+        return SkipBadItemName(record, filename);
+    }
+
     // fix name if needed
     char* name = FixDamagedName(record, filename);
     if (name == NULL)
+    {
+        SourcePath[oldlen] = 0; // feature 506 (on the way): the next item was shown under this folder
         return FALSE;
+    }
+    if (!SalUndeleteItemNameUsableU8(name))
+    {
+        SourcePath[oldlen] = 0;
+        return SkipBadItemName(record, name);
+    }
 
     // make target path
     char path[MAX_PATH];
@@ -1331,6 +1377,45 @@ BOOL CPluginFSInterface::SkipBadStreamName(const char* streamName)
     }
 }
 
+// Feature 506: the box for a deleted file or folder whose name is not one name (SalUndeleteItemNameUsableU8);
+// 'SourcePath' holds the folder it is listed in, 'name' its name as read (or as chosen in the damaged-name
+// dialog). TRUE = leave it out - a folder with everything in it - (Skip, Skip all, or Skip all chosen before
+// in this operation): its share of the total progress is done; FALSE = Cancel (ends the whole restore)
+BOOL CPluginFSInterface::SkipBadItemName(FILE_RECORD_I<char>* record, const char* name)
+{
+    CALL_STACK_MESSAGE1("CPluginFSInterface::SkipBadItemName()");
+    TRACE_I("File or folder with an unusable name left out: " << SourcePath << " : " << name);
+    BOOL skip = TRUE;
+    if (!SkipAllBadItemNames)
+    {
+        CSalHeapString shown; // "<folder>\<name>" - the name has up to 765 bytes
+        size_t len = strlen(SourcePath);
+        const char* sep = (len > 0 && SourcePath[len - 1] != '\\') ? "\\" : "";
+        const char* text = name;
+        if (shown.Printf("%s%s%s", SourcePath, sep, name))
+            text = shown.Text();
+        char msg[1024];
+        switch (SalamanderGeneral->DialogError(hErrParent, BUTTONS_SKIPCANCEL, text,
+                                               LoadStrU8(IDS_BADITEMNAME, msg, sizeof(msg)), NULL))
+        {
+        case DIALOG_SKIPALL:
+            SkipAllBadItemNames = TRUE;
+            break;
+        case DIALOG_SKIP:
+            break;
+        default:
+            skip = FALSE;
+        }
+    }
+    if (skip)
+    {
+        // the share GetTotalProgress counted for it ('plus' 1): a file its size + 1, a folder its tree
+        TotalProgress += record->IsDir ? GetDirSize(record, 1, NULL) : GetFileSize(record, NULL) + 1;
+        UpdateProgress();
+    }
+    return skip;
+}
+
 BOOL CPluginFSInterface::CopyFileList(CFileList& list, char* targetPath)
 {
     CALL_STACK_MESSAGE2("CPluginFSInterface::CopyFileList( , %s)", targetPath);
@@ -1350,7 +1435,10 @@ BOOL CPluginFSInterface::CopyFileList(CFileList& list, char* targetPath)
             ret = CopyFile(item->Record, item->Name, targetPath, FALSE, &incompleteFileAnswer);
     }
 
-    return TRUE;
+    // feature 506: FALSE (Cancel, or an error that ends the operation) reaches the caller - it was TRUE
+    // always, so a Cancel answered inside a folder ended only that folder's list and the restore went on
+    // with the parent's next items; the top level (CopyOrMoveFromFS) keeps its old handling
+    return ret;
 }
 
 void UndeleteGetResolvedRootPath(const char* path, char* resolvedPath)
@@ -1493,6 +1581,7 @@ CPluginFSInterface::CopyOrMoveFromFS(BOOL copy, int mode, const char* fsName, HW
     BOOL encrypted;
     SkipAllLongPaths = FALSE;
     SkipAllBadStreamNames = FALSE; // feature 491
+    SkipAllBadItemNames = FALSE;   // feature 506
     SilentMask = 0;
     strcpy(SourcePath, Path);
     AllSubstPrefix[0] = 0;
@@ -1567,8 +1656,10 @@ CPluginFSInterface::CopyOrMoveFromFS(BOOL copy, int mode, const char* fsName, HW
             break;
     }
 
-    // copy stream
-    ret = ret && CopyFileList(list, targetPath);
+    // copy stream (feature 506: CopyFileList now reports a Cancel; here its result is not used, as before -
+    // it was always TRUE: what was restored before the Cancel is announced to the target's panel)
+    if (ret)
+        CopyFileList(list, targetPath);
 
     // close progress
     EnableWindow(mainwnd, TRUE);

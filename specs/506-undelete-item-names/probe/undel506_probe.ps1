@@ -14,7 +14,8 @@
       RESTORE  Select All (wrap, zz.txt), Copy (F5) - or Move (F6) with -Move - into the output folder;
                the box naming an item whose name is not one name answered with the case's button (Skip /
                Skip all / Cancel), other boxes Skip / Yes / OK. PASS when the program lived and the case's
-               number of name boxes appeared (and no other box).
+               number of name boxes appeared (and no other box but the case's own: the partial-recovery
+               question of case partial, answered No).
       ESCAPE   no file or folder under the case root outside the output folder (a restore of
                "..\..\f" in wrap writes <case root>\x\f; of a folder ".." in a folder ".." writes into
                <case root>\x).
@@ -79,7 +80,7 @@ function Outcome($Id, $r) {
 }
 # answers the box naming an unusable item name with $NamePick (Skip 173 / Skip all 174 / Cancel 2), every
 # other box with Skip (173) / Yes (6) / OK (1) until the program is idle; records the boxes
-function Drive([int]$Id, [double]$Seconds, [int]$NamePick = 173) {
+function Drive([int]$Id, [double]$Seconds, [int]$NamePick = 173, [string]$OtherRx = '', [int]$OtherPick = 0) {
     $res = [pscustomobject]@{ Boxes = New-Object System.Collections.ArrayList; Fatal = $null; Died = $false; TimedOut = $false }
     $seen = @{}; $idleSince = $null
     $sw = [Diagnostics.Stopwatch]::StartNew()
@@ -107,7 +108,7 @@ function Drive([int]$Id, [double]$Seconds, [int]$NamePick = 173) {
             if (($ids.Count -eq 1 -and $ids[0] -eq 2) -or ($ids.Count -eq 0)) { continue }   # progress
             [void]$res.Boxes.Add((Tail $d 260))
             $pick = $null
-            $order = @(173, 6, 1); if ($d -match $NameBoxRx) { $order = @($NamePick) }
+            $order = @(173, 6, 1); if ($d -match $NameBoxRx) { $order = @($NamePick) } elseif ($OtherRx -and $d -match $OtherRx) { $order = @($OtherPick) }
             foreach ($w in $order) { $pick = $btn | Where-Object { [Drv098f]::GetDlgCtrlID($_) -eq $w } | Select-Object -First 1; if ($pick) { break } }
             if ($pick) { Click $pick } else { Close-Win $h }
             $seen.Remove($key); Start-Sleep -Milliseconds 600
@@ -158,11 +159,12 @@ function Run-Case($c) {
         $dlg = Open-ByCmd $id $OpCmd 15
         if ($dlg -eq [IntPtr]::Zero) { Row $Case 'RESTORE' 'FAIL' ("command {0} opened no window" -f $OpCmd); return }
         Click-Ok $dlg
-        $rr = Drive $id 90 ([int]$c.pick)
+        $rr = Drive $id 90 ([int]$c.pick) ([string]$c.other.rx) ([int]$c.other.pick)
         $ro = Facts $rr
         if ($rr.Fatal) { $fatal = $rr.Fatal }
         $nbox = @($rr.Boxes | Where-Object { $_ -match $NameBoxRx }).Count
-        Row $Case 'RESTORE' (V ($ro -eq 'ok' -and $nbox -eq [int]$c.boxes -and $rr.Boxes.Count -eq [int]$c.boxes)) ("{0}; {1}; answer {2}; boxes {3} (naming an item {4}, expected {5}){6}" -f $ro, $(if ($Move) { 'Move' } else { 'Copy' }), $c.pick, $rr.Boxes.Count, $nbox, $c.boxes, (BoxText $rr))
+        $obox = 0; if ($c.other.rx) { $obox = @($rr.Boxes | Where-Object { $_ -match $c.other.rx }).Count }
+        Row $Case 'RESTORE' (V ($ro -eq 'ok' -and $nbox -eq [int]$c.boxes -and $obox -eq [int]$c.other.count -and $rr.Boxes.Count -eq ([int]$c.boxes + [int]$c.other.count))) ("{0}; {1}; answer {2}; boxes {3} (naming an item {4}, expected {5}; other expected {6}, seen {7}){8}" -f $ro, $(if ($Move) { 'Move' } else { 'Copy' }), $c.pick, $rr.Boxes.Count, $nbox, $c.boxes, [int]$c.other.count, $obox, (BoxText $rr))
         if ($ro -ne 'ok') { return }
 
         $all = @(EntriesUnder $caseRoot)
