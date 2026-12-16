@@ -25913,6 +25913,72 @@ static void TestIsoReadTrack_505()
     CHECK(!SalIsoTrackTakesDiscAddress(99));
 }
 
+static void TestIsoFlatTrack_509()
+{
+    const int N = SAL_ISO_PARTS_NONE, I = SAL_ISO_PARTS_ISO9660, O = SAL_ISO_PARTS_OTHER;
+    // no file system part (raw data, audio, unknown): not tried in every image - its kind or lost content
+    // decides, as before
+    CHECK(SalIsoFlatTrackOutcome(1, N) == SAL_ISO_TRACK_NOT_TRIED);
+    CHECK(SalIsoFlatTrackOutcome(2, N) == SAL_ISO_TRACK_NOT_TRIED);
+    CHECK(SalIsoFlatTrackOutcome(0, N) == SAL_ISO_TRACK_NOT_TRIED);
+    // one session (or a count read as 0 / negative): every other track with a file system is left out
+    CHECK(SalIsoFlatTrackOutcome(1, I) == SAL_ISO_TRACK_LEFT_OUT);
+    CHECK(SalIsoFlatTrackOutcome(1, O) == SAL_ISO_TRACK_LEFT_OUT);
+    CHECK(SalIsoFlatTrackOutcome(1, I | O) == SAL_ISO_TRACK_LEFT_OUT);
+    CHECK(SalIsoFlatTrackOutcome(0, I) == SAL_ISO_TRACK_LEFT_OUT);
+    CHECK(SalIsoFlatTrackOutcome(-3, I) == SAL_ISO_TRACK_LEFT_OUT);
+    // more sessions: ISO 9660 alone is carried by the last session's directory
+    CHECK(SalIsoFlatTrackOutcome(2, I) == SAL_ISO_TRACK_NOT_TRIED);
+    CHECK(SalIsoFlatTrackOutcome(99, I) == SAL_ISO_TRACK_NOT_TRIED);
+    // ... any other part is not (iso509_probe R-FLAT: an earlier hybrid's HFS+ part; R-FLATH: HFS+ alone;
+    // R-FLATV: UDF + ISO 9660)
+    CHECK(SalIsoFlatTrackOutcome(2, O) == SAL_ISO_TRACK_LEFT_OUT);
+    CHECK(SalIsoFlatTrackOutcome(2, I | O) == SAL_ISO_TRACK_LEFT_OUT);
+    CHECK(SalIsoFlatTrackOutcome(255, O) == SAL_ISO_TRACK_LEFT_OUT);
+    // bits the rule does not know: left out (fails closed)
+    CHECK(SalIsoFlatTrackOutcome(2, 4) == SAL_ISO_TRACK_LEFT_OUT);
+    CHECK(SalIsoFlatTrackOutcome(2, I | 8) == SAL_ISO_TRACK_LEFT_OUT);
+    CHECK(SalIsoFlatTrackOutcome(2, -1) == SAL_ISO_TRACK_LEFT_OUT);
+    CHECK(SalIsoFlatTrackOutcome(1, -1) == SAL_ISO_TRACK_LEFT_OUT);
+
+    // with SalIsoTrackMarksListing, against the expression it replaces in CISOImage::ListTracks
+    // ('leftOut = sessions <= 1 && FSType != fsData'): parts by the plug-in's mapping (FlatParts), kind
+    struct Fs
+    {
+        int parts, kind;
+        bool raw; // fsData
+    };
+    const Fs types[] = {
+        {N, SAL_ISO_TRACK_UNKNOWN, false}, // fsUnknown
+        {N, SAL_ISO_TRACK_AUDIO, false},   // fsAudio
+        {I, SAL_ISO_TRACK_DATA, false},    // fsISO9660
+        {I | O, SAL_ISO_TRACK_DATA, false}, // fsUDF_ISO9660, ..._HFS, ..._APFS hybrids
+        {O, SAL_ISO_TRACK_DATA, false},    // fsUDF, fsXbox, fsHFS, fsAPFS, fsUDF_HFS, fsUDF_APFS
+        {N, SAL_ISO_TRACK_DATA, true},     // fsData
+    };
+    int sessions;
+    for (sessions = 1; sessions <= 3; sessions++)
+    {
+        for (const Fs& t : types)
+        {
+            int lost;
+            for (lost = 0; lost <= 1; lost++)
+            {
+                if (lost && !t.raw)
+                    continue; // only a raw data track's content is lost (Track::RawLost)
+                bool oldLeftOut = sessions <= 1 && !t.raw;
+                bool oldMark = SalIsoTrackMarksListing(t.kind, lost != 0, oldLeftOut ? SAL_ISO_TRACK_LEFT_OUT : SAL_ISO_TRACK_NOT_TRIED);
+                bool newMark = SalIsoTrackMarksListing(t.kind, lost != 0, SalIsoFlatTrackOutcome(sessions, t.parts));
+                // changed: more sessions and a part other than ISO 9660 - now marked; every other case as before
+                bool changed = sessions > 1 && t.kind == SAL_ISO_TRACK_DATA && (t.parts & O) != 0;
+                CHECK(newMark == (changed ? true : oldMark));
+                if (changed)
+                    CHECK(!oldMark); // the defect: the old rule did not mark it
+            }
+        }
+    }
+}
+
 static void TestIsoStreamPartial_337()
 {
     // the start track keeps 336's guards
@@ -33868,6 +33934,7 @@ int main(int argc, char** argv)
     TestHfsFileContent339();
     TestHfsLinks500();
     TestIsoReadTrack_505();
+    TestIsoFlatTrack_509();
     TestIsoSessionTracks_340();
     TestIsoSessionDump_370();
     TestRenameInPlaceKey346();

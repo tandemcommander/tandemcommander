@@ -34,7 +34,7 @@
 
 - [ ] T010 `python tools/check_encoding.py --strict` -> TOTAL: 0
 - [ ] T011 Inbox item (decision) for the earlier ISO 9660-only session the last session does not import (Clarifications Q3)
-- [ ] T012 fix-log.md before / after, commands, results
+- [ ] T012 fix-log.md before / after, commands, results (note: 505's iso505_probe is not in regress505.ps1; its R-FLAT is re-expressed in iso509_probe, analyze C1)
 
 ## Dependencies
 
