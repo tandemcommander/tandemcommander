@@ -9,23 +9,29 @@ publishing and the winget submission are the maintainer's steps; an agent
 session only prepares the tree. Steps that need a person and are not
 repeated per release are items in `BACKLOG.md` (*Person steps*).
 
-## Current release: 0.6.0 (build 199) — prepared, not published
+## Current release: 0.6.1 (build 200) — prepared, not published
 
-- The state to release is `main` at the commit "Version 0.6.0: the tree
-  prepared for the release (2026-12-12)" (prepared by `/tandem-release`). It
-  carries features 462–469 (everything since `v0.5.0`; 466 is a GUI probe
-  fix without a changelog entry): a Master Password kept letter for letter
-  (467), long names and paths kept whole or refused - Find's ignore list
-  (469), list edits and dialog fields (468), dialog texts under every code
-  page (465) - menus whole under the Windows UTF-8 setting (464, GitHub #40),
-  and the Git Client's tabs restored in order and dragged live (462, 463).
-  A release on another day runs `/tandem-release 0.6.0` again first (it
-  keeps build 199 and moves every date); a day in 2027 is refused
+- The state to release is `main` at the commit "Version 0.6.1: the tree
+  prepared for the release (2026-12-16)" (prepared by `/tandem-release`). It
+  carries features 471–506 (everything since `v0.6.0`; 470 and 496 are
+  backlog and release tooling without a changelog entry, 493 does not
+  exist), a bug-fix release, mostly for security: names in archives, disc
+  images and deleted items kept inside the target (477-479, 481, 491, 506),
+  crafted archives and images that crashed, hung or corrupted memory (471,
+  475, 480, 482, 484, 485, 488-490, 501), disc images kept or read right
+  (492, 499, 500, 502, 505), SFTP (476, 487), named objects of the own
+  account and session (473, 495), the Registry Editor (474, 486, 494), the
+  Git Client (483, 503, 504), the first start (472), long panel filters
+  (498) and the WebView2 viewers (497). The section's changelog entries were
+  collected from the features' closing reports (commit "CHANGELOG: the
+  [Unreleased] section with the entries of features 471-506").
+  A release on another day runs `/tandem-release 0.6.1` again first (it
+  keeps build 200 and moves every date); a day in 2027 is refused
   (`copyright-year`) until the copyright years of the year change are set.
-  Tag `v0.6.0` only on the commit of the run dated the release day.
-- The previous release, 0.5.0 (build 198), is published: tag `v0.5.0`, the
+  Tag `v0.6.1` only on the commit of the run dated the release day.
+- The previous release, 0.6.0 (build 199), is published: tag `v0.6.0`, the
   GitHub release with its installer and portable ZIP,
-  `microsoft/winget-pkgs#502963` merged.
+  `microsoft/winget-pkgs#504793` merged.
 - Branches that must not be tagged: `release-0.1.10` (on `origin`) —
   feature 132 without 135, whose *Update Thumbnail* damages the maker notes
   of real camera files; `release-0.1.10-final` (on `origin`) — features
