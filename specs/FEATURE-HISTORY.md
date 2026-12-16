@@ -36,7 +36,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 | ZIP plug-in | 086, 094, 106, 110, 113, 119, 271, 290, 320, 399, 480, 481, 490 |
 | 7zip plug-in (engine 26.03, RAR) | 087, 089, 093, 113 |
 | Plug-in interface 107/108/109/110/111, closing for an update (Restart Manager) | 080, 088, 118, 121, 245, 428, 432, 449 |
-| Git Client plug-in (window, Git engine, operations, Undo, LFS, progress window, New Tab page, sidebar, repository lock, tab order and drag) | 449, 451, 452, 455, 457, 458, 459, 460, 461, 462, 463, 466, 483, 503 |
+| Git Client plug-in (window, Git engine, operations, Undo, LFS, progress window, New Tab page, sidebar, repository lock, tab order and drag) | 449, 451, 452, 455, 457, 458, 459, 460, 461, 462, 463, 466, 483, 503, 504 |
 | WebView2 viewers (Markdown, Code) | 081, 085, 262, 314, 408, 424, 430, 450, 497 |
 | Privacy and security | 083, 085, 086, 090, 123, 420, 421, 422, 467, 473, 495 |
 | FTP / SFTP | 051, 056, 085, 090, 094, 099, 116, 121, 258, 269, 277, 279, 288, 303, 323, 341, 345, 347, 348, 384, 385, 410, 476, 477, 487 |
@@ -9277,3 +9277,27 @@ a few early ones are out of sequence).
   7 mutations all caught); regressions 461 65 / 0 FAIL (3 times), 457 flicker unchanged; saltests 659,787 ->
   659,877 / 0 (`TestGit503`); refute-first reviews: 1 (no MUST; 2 SHOULD + 1 NOTE fixed), 2 (no MUST; the bar
   bands SHOULD fixed, NOTE fixed), 3 (no MUST / SHOULD; NOTEs -> Inbox 2).
+- 504-git-diff-peak-memory: **opening the diff of a huge one-line change grew the program's memory by 262 MB
+  again** (455 P8's bound is 150 MB) - now +63 MB, 455's own number. Cause bisected over plug-in builds swapped
+  into a copy of the program: 458 review 2 (1ffac1b9, "the log redacts before it cuts") made the command log's
+  excerpt (`SalGitLogExcerpt`) read to the end of the line its limit falls in and redact all of it - for a line
+  without an end in the 32 MiB the diff window keeps, every byte, copied by each redaction pass (+70 -> +198 ->
+  +230 -> +262 MB over 458's rounds); `GcConfigLogOut` copied every run's whole output too, and
+  `SalGitRunMessage` redacted a failed run's whole stdout (up to 256 MiB). Now `SalGitExcerptEnd`
+  (`salgitcred.h`) bounds both to limit + 1 MiB + 1 MiB (`SALGIT_EXCERPT_LINE_MAX`): byte-identical whenever a
+  line end is within reach (every stderr: GcRun keeps 1 MiB), a longer line left out whole (never cut through,
+  marked cut); the log reads a non-config run's output without a copy. Traps: 455's fixture is ONE line (its
+  format string is single-quoted, the backtick-n stays two characters) - the same change as 1.7 million lines
+  grew only 86 MB and passed, so a probe without the one-line form misses the defect; PowerShell reads a hash
+  like `378e2900` as a number. Limits: a failed merge / pull / cherry-pick / rebase with more than about 10,000
+  conflicts (stdout, stderr empty) shows `***` lines in its message (fails closed, 458's rule); the diff
+  window's own 32 MiB is 455's accepted cost. From backlog item
+  `git-client-a-170-mb-diff-grows-the-peak-working-set-by-262`. Probe `probe504` (unstaged / staged / untracked
+  / commit one-line, many lines, small) one-line rows +262 MB FAIL -> +63 MB PASS (twice; LINES 86 -> 65 MB);
+  455 part E P8 261 -> 63 MB; negative controls: the 249e9dcc plug-in fails 4 rows, review 2's half-reverted
+  build fails at +230 MB; saltests 659,853 -> 660,040 / 0 (`TestGit504`, a debug-heap high-water check: 0 KiB
+  vs 192 MiB for the old rule); regression probes of the area (449 i1-i4, 451, 452, 455 a-f, 457, 458, 459,
+  460, 461, 462, 463, 483, 503) - no row fails that passed before (451, 452, 457 Q5 fail the same with the old
+  plug-in: Inbox items); fixed on the way: 455c G3-LOCALUPSTREAM made timing-safe (493's row change);
+  refute-first reviews: 1 (MUST: five probes missing from the regression set - run, no new FAIL), 2 (no MUST /
+  SHOULD).
