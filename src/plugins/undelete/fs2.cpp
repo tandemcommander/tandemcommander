@@ -1416,12 +1416,18 @@ BOOL CPluginFSInterface::SkipBadItemName(FILE_RECORD_I<char>* record, const char
     return skip;
 }
 
-BOOL CPluginFSInterface::CopyFileList(CFileList& list, char* targetPath)
+BOOL CPluginFSInterface::CopyFileList(CFileList& list, char* targetPath, BOOL* listFailed)
 {
     CALL_STACK_MESSAGE2("CPluginFSInterface::CopyFileList( , %s)", targetPath);
 
+    if (listFailed != NULL)
+        *listFailed = FALSE;
     if (!list.RenameDuplicateFiles())
+    {
+        if (listFailed != NULL)
+            *listFailed = TRUE; // low memory: nothing was restored from this list
         return FALSE;
+    }
 
     int incompleteFileAnswer = -1;
     BOOL ret = TRUE;
@@ -1656,10 +1662,16 @@ CPluginFSInterface::CopyOrMoveFromFS(BOOL copy, int mode, const char* fsName, HW
             break;
     }
 
-    // copy stream (feature 506: CopyFileList now reports a Cancel; here its result is not used, as before -
-    // it was always TRUE: what was restored before the Cancel is announced to the target's panel)
+    // copy stream (feature 506: CopyFileList now reports a Cancel; here a Cancel is not a failure, as before -
+    // what was restored before the Cancel is announced to the target's panel; only a list that could not be
+    // prepared (low memory) fails the operation, as it did before)
     if (ret)
-        CopyFileList(list, targetPath);
+    {
+        BOOL listFailed = FALSE;
+        CopyFileList(list, targetPath, &listFailed);
+        if (listFailed)
+            ret = FALSE;
+    }
 
     // close progress
     EnableWindow(mainwnd, TRUE);

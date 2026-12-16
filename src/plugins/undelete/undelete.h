@@ -275,7 +275,7 @@ protected:
     QWORD GetTotalProgress(int panel, BOOL focused, int plus, BOOL* encrypted);
     void UpdateProgress();
     char* FixDamagedName(FILE_RECORD_I<char>* record, char* name);
-    BOOL CopyFileList(CFileList& list, char* targetPath);
+    BOOL CopyFileList(CFileList& list, char* targetPath, BOOL* listFailed = NULL);
     BOOL PrepareRawAPI(char* targetPath, BOOL allowBackup);
 
 public:

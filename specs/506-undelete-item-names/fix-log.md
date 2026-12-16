@@ -140,6 +140,11 @@ of each probe (`diff` of the row columns):
 
 Registry restored identical after every run; no instance left running.
 
+Feature 324 (named in spec User Story 3 / SC-004) has no GUI probe: its `probe/measure_volume.py`
+measures the Win32 facts behind `UndPathsMayShareVolume` (fs2.cpp, the same-partition warning), which
+this feature does not touch; its pure rule `salsamevolume.h` is checked by `saltests` (660,097 checks,
+0 failed). So 324 has no row in the table (review 2, NOTE 2).
+
 ## Checks (step 6)
 
 - `python tools/check_encoding.py --strict` → TOTAL: 0 finding(s).
@@ -206,3 +211,56 @@ rule). The binding decision followed.
 After review 1: the probe with every case (39 images: 36 restore cases on NTFS, FAT and exFAT + LIST and
 LISTFILE rows) on this branch's build, `probe/result_after.txt` - **PASS 207, FAIL 0, NOT DRIVEN 2**;
 registry restored identical. (Before review 1 the same file held the 31-image run, PASS 161.)
+
+### Review 2 (independent agent, refute-first, with review 1's findings) - no MUST
+
+The reviewer re-ran saltests (660,097 checks, 0 failed), the full 506 probe (PASS 207, FAIL 0, ND 2,
+identical to `result_after.txt`) and the 491 probe (PASS 54, FAIL 0, ND 2, row for row as
+`result_regress_491_branch.txt`), and built its own negative controls in a worktree:
+
+- main's plug-in (75d2f4c2): PASS 30, FAIL 20 - every row review 1 added (dup on NTFS and exFAT, fdmg,
+  ddmg, dmgcancel) and cancel, fbs and ok fail, the crafted items written outside the target;
+- M1, this branch with only `CopyFileList` reverted to `return TRUE`: exactly 4 FAIL (the CONTENT rows of
+  ntfs/fat/exfat `cancel` and `fat-dmgcancel`, `zz.txt` present) - Cancel inside a folder ends the restore
+  only because the result is now passed up.
+
+It confirmed review 1's answers (S1 covered by failing rows; NOTE 4 is the core's rule,
+`src/safefile.cpp` `SafeFileCreate`), enumerated the callers (`CopyFileList` from `CopyDir` and
+`CopyOrMoveFromFS` - F5 and drag and drop; View (F3) keeps the core's rule of feature 477; the other
+`SalPathAppend` sites on deleted names are navigation or Debug-only; `restore.cpp` works on live names) and
+the stops that now end the whole restore from inside a folder (Cancel in the overwrite / create-error /
+write boxes, the progress window's Cancel, Cancel in the damaged-name dialog, EFS errors) - no partial
+copy is left behind differently than before. Process note: the reviewer wrote by mistake one line to this
+tree's `fs2.cpp` (a relative path) and restored it at once with `git checkout --`; nothing was built from
+it; `git status --short` was empty afterwards (checked by the run).
+
+Findings and what was done:
+
+- **NOTE 1 (severity 1, a regression of this feature - fixed):** at the top level a low-memory failure of
+  `RenameDuplicateFiles` used to make `CopyFileList` FALSE and so set `cancelOrHandlePath` and skip the
+  change notification; since `CopyFileList` reports a Cancel, the top level ignored its result, so that
+  failure was no longer reported. Fix: `CopyFileList` gets an optional `BOOL* listFailed`, set only when
+  the list could not be prepared; `CopyOrMoveFromFS` fails the operation on it exactly as before, a
+  Cancel still does not. Not drivable (it needs an allocation failure); checked by reading - the old
+  behaviour on that path is restored, every other path unchanged. After the fix: Debug build, the 506
+  probe `result_after.txt` **PASS 207, FAIL 0, ND 2** again, registry identical; the area's regression
+  probes re-run with this build (*After review 2* below). A narrow refute-first review of this fix alone
+  (agent, by reading): no findings - main's low-memory handling at the top level restored exactly;
+  Cancel, success, the folder caller `CopyDir` (default `NULL`) and drag and drop as at HEAD;
+  `listFailed` set on every path; only two callers. Its NOTE, recorded: a low-memory failure of
+  `RenameDuplicateFiles` *inside a subfolder* now ends the whole restore (on main it ended only that
+  parent's list) - the same rule as a Cancel there (F2); at the top level the result is as on main.
+- **NOTE 2 (documentation):** spec names 324 among the probes; the reason it has no row is added under
+  *Regression probes of the area*.
+- **NOTE 3 (severity 2, recorded):** two deleted files both named `..` in one folder are never offered,
+  not even under a number - the spec's conservative choice (FR-005); the files' contents cannot be
+  recovered by Undelete. To the Inbox (a round with only severity 1-3 findings):
+  `undelete-cannot-recover-deleted-files-whose-names-are-not`.
+
+### After review 2 (the NOTE 1 fix)
+
+Debug build (BUILD SUCCEEDED); `probe/result_after.txt` PASS 207, FAIL 0, ND 2, registry identical; the
+area's regression probes re-run with this build (session script `run_regress_branch.ps1`), row names and
+verdicts identical to the earlier branch runs (and so to main's plug-in):
+114 PASS 33 / FAIL 0 / ND 4, 115 23 / 0 / 2, 489 130 / 0 / 2, 491 54 / 0 / 2 - registry restored identical
+after each; encoding guard TOTAL 0.

@@ -1,6 +1,6 @@
 undel506_probe (feature 506), expect: fixed; operation Copy (F5)
 Program : D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe
-Date    : 2026-12-16 12:27; registry key existed True
+Date    : 2026-12-16 12:59; registry key existed True
 Images  : 39 images
 
 ntfs-fbs   OPEN   PASS        ok; at 'del:C:\Users\pavel\AppData\Local\Temp\tc506_un\img\ntfs-fbs.img\top'; windows: no window

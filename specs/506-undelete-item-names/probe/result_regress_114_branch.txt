@@ -1,6 +1,6 @@
 undelnames_probe (feature 114), expect: fixed
 Program : D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe
-Date    : 2026-12-16 11:11; ACP 1250; OEM 852 (images made for OEM 852); desktop 'tc_probe_19924'; registry key existed True
+Date    : 2026-12-16 13:09; ACP 1250; OEM 852 (images made for OEM 852); desktop 'tc_probe_22740'; registry key existed True
 Images  : wrote fat114.ima (13 files), exfat114.ima (6 files), exfatdup114.ima (2 files of one 334-byte name), OEM cp 852
 
 fat        OPEN   PASS        change directory: panel: ...pData\Local\Temp\tc114_un\img\fat114.ima\{All Deleted Files}; windows: no window

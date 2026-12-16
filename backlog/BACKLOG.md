@@ -13,13 +13,12 @@ procedure: `RELEASE.md`.
 
 Last triaged: 2026-12-15
 
-Go to: [In progress](#in-progress) (1) · [Next](#next) (214) · [Decisions for the maintainer](#decisions-for-the-maintainer) (34) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (27) · [Parked](#parked) (52) · [Rejected](#rejected) (16) · [Legend](#legend)
+Go to: [In progress](#in-progress) (0) · [Next](#next) (214) · [Decisions for the maintainer](#decisions-for-the-maintainer) (34) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (28) · [Parked](#parked) (52) · [Rejected](#rejected) (16) · [Legend](#legend)
 
 ## In progress
 
 | # | Item | Type | Sev | Area | Feature |
 |---|---|---|---|---|---|
-| 1 | [Undelete: a crafted deleted file or folder name restores outside the target folder](items/undelete-a-crafted-deleted-file-or-folder-name-restores/desc.md) | bug | 6 | other-plugins | 506 |
 
 ## Next
 
@@ -418,6 +417,7 @@ Go to: [In progress](#in-progress) (1) · [Next](#next) (214) · [Decisions for 
 | [Git Client veil fade timer can keep running after a fade of length zero](items/git-client-veil-fade-timer-can-keep-running-after-a-fade-of/desc.md) | bug | 2 | git-client | review:503 | 2026-12-16 |
 | [ISO plug-in: an earlier session HFS+ part is lost when session folders are off](items/iso-plug-in-earlier-session-hfs-lost-without-session-folders/desc.md) | bug | 7 | archives | review:505 | 2026-12-16 |
 | [ISO plug-in: an extracted file is not checked against its listed track reader kind](items/iso-plug-in-file-not-checked-against-listed-track-reader/desc.md) | tech-debt | 2 | archives | review:505 | 2026-12-16 |
+| [Undelete cannot recover deleted files whose names are not one name, not even under a number](items/undelete-cannot-recover-deleted-files-whose-names-are-not/desc.md) | improvement | 2 | other-plugins | review:506 | 2026-12-16 |
 
 ## Parked
 
