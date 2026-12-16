@@ -44,3 +44,33 @@ alpha's read end before bravo came - retimed.
   same symptom class (an empty History that F5 / a reload fixes) at the same place - fixed here.
 
 ## Implementation
+
+- `src/common/salgitpage.h`: `SalGitHistoryOnRead(asked, refsChanged, wanted, shown)` -> none / load
+  / keep; `SalGitActivateHistory(loaded, stale, wanted, filteredList)` -> none / read / read with
+  history / load (contract `contracts/history-rules.md`).
+- `src/plugins/gitclient/gcframe.h`: `CGcTabRepo::HistoryWanted`.
+- `src/plugins/gitclient/gcframe.cpp`:
+  - `Refresh`'s completion: the hidden tab keeps `HistoryWanted` before its early return; the shown
+    tab loads on `sghrLoad` (asked, refs changed, or a kept wish);
+  - `LoadHistory` clears `HistoryWanted`;
+  - `ActivateTab`: notes `GraphMode == sggmFiltered` before clearing the filters, clears the two
+    filter fields (only when they hold text; their `EN_CHANGE` -> the 500 ms timer ->
+    `ApplyHistoryFilters` finds field == filter == "" and does nothing), clears the changed-files
+    header with its list, and reads / loads by `SalGitActivateHistory` (the rows of a tab that
+    wants nothing are the old ones: `Refresh(repo, !Loaded)` when stale or never read, else the focus).
+- `src/saltests/git508_tests.inc`: every row of both rules, the rows unchanged from before 508, the
+  item's scenario driven through both rules - new rules load the history; the pre-508 rules, and
+  either rule alone with the other pre-508, do not (negative controls inside the test).
+
+## Checks
+
+| Check | Command | Result |
+|---|---|---|
+| encoding guard | `python tools/check_encoding.py --strict` | `TOTAL: 0 finding(s)` |
+| build | `.\build.cmd` (Debug x64) | `BUILD SUCCEEDED` |
+| unit rules | `build\tandemcommander\Debug_x64\saltests\saltests.exe` | `saltests: 660198 checks, 0 failed` |
+| probe after | probe508 -> `probe/result_after.txt` | **FAIL rows 0**: SWITCH-DURING-LOAD alpha 5 rows, RESTORE-START alpha 5 rows (titles New > alpha 0.7 s > bravo 1.9 s, the same order as before), HEADER-CLEARED second visit none, FILTER-SWITCH alpha 5 rows / field empty, bravo 3 rows / field empty; leaks, exits, bug reports PASS; registry restored identical |
+
+No UI string, menu or dialog changed: no `.slt` refresh (stop-rules §2.13 does not apply).
+| regression 462 | `specs/462-git-tab-order-drag/probe/probe462.ps1` -> `probe/regress_462.txt` | FAIL rows 0 (MOUSE-REAL NOT DRIVEN, as in 462) |
+| regression 459 | `specs/459-git-window-always-tab/probe/probe459.ps1` -> `probe/regress_459.txt` | FAIL rows 0 (START-NOPATH, MOUSE-PAINT NOT DRIVEN, as in 459) |
