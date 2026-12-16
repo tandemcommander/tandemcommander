@@ -16,7 +16,8 @@
                the box naming an item whose name is not one name answered with the case's button (Skip /
                Skip all / Cancel), other boxes Skip / Yes / OK. PASS when the program lived and the case's
                number of name boxes appeared (and no other box but the case's own: the partial-recovery
-               question of case partial, answered No).
+               question of case partial, answered No). FAT's "Damaged Filename" dialog (cases fdmg, ddmg,
+               dmgcancel; review 1 S1) gets the case's text typed and OK / Cancel, and is counted apart.
       ESCAPE   no file or folder under the case root outside the output folder (a restore of
                "..\..\f" in wrap writes <case root>\x\f; of a folder ".." in a folder ".." writes into
                <case root>\x).
@@ -24,6 +25,9 @@
                control's wrap\okdir\inner.txt); the case's "absent" names are not in the target (a
                stream's host file; Cancel inside wrap: wrap\ok.txt and the later zz.txt).
       END      the instance closes normally: exit 0, no stray window, no new crash report.
+    Rows <fs>-list (ddots images: top\wrap holds a deleted FOLDER "..") and <fs>-listfile (fdots
+    images: a deleted FILE ".."; review 1 NOTE 5): the panel lists top\wrap, the instance then
+    closes - OPEN and a clean END (no Debug leak report).
     Run with -Expect before on the build before the fix: the same rows (FAIL = the defect).
 
     MUST run through tools\run_on_hidden_desktop.ps1 (refuses on the Default desktop). Refuses
@@ -81,8 +85,11 @@ function Outcome($Id, $r) {
 }
 # answers the box naming an unusable item name with $NamePick (Skip 173 / Skip all 174 / Cancel 2), every
 # other box with Skip (173) / Yes (6) / OK (1) until the program is idle; records the boxes
-function Drive([int]$Id, [double]$Seconds, [int]$NamePick = 173, [string]$OtherRx = '', [int]$OtherPick = 0) {
-    $res = [pscustomobject]@{ Boxes = New-Object System.Collections.ArrayList; Fatal = $null; Died = $false; TimedOut = $false }
+function Kid([IntPtr]$Dlg, [int]$CtlId, [string]$Cls) { return @([Drv098f]::Kids($Dlg) | Where-Object { [Drv098f]::GetDlgCtrlID($_) -eq $CtlId -and ((-not $Cls) -or [Drv098f]::Cls($_) -eq $Cls) }) | Select-Object -First 1 }
+# the "Damaged Filename" dialog (edit 1301, All 1302): its text replaced by $DmgText (when given), then
+# $DmgPick (1 OK / 2 Cancel); counted apart from the boxes (review 1 S1)
+function Drive([int]$Id, [double]$Seconds, [int]$NamePick = 173, [string]$OtherRx = '', [int]$OtherPick = 0, [string]$DmgText = '', [int]$DmgPick = 1) {
+    $res = [pscustomobject]@{ Boxes = New-Object System.Collections.ArrayList; Damaged = New-Object System.Collections.ArrayList; Fatal = $null; Died = $false; TimedOut = $false }
     $seen = @{}; $idleSince = $null
     $sw = [Diagnostics.Stopwatch]::StartNew()
     while ($true) {
@@ -107,6 +114,15 @@ function Drive([int]$Id, [double]$Seconds, [int]$NamePick = 173, [string]$OtherR
             $btn = Buttons $h
             $ids = @($btn | ForEach-Object { [Drv098f]::GetDlgCtrlID($_) })
             if (($ids.Count -eq 1 -and $ids[0] -eq 2) -or ($ids.Count -eq 0)) { continue }   # progress
+            $ed = Kid $h 1301 'Edit'; $allBtn = Kid $h 1302 'Button'
+            if ($ed -and $allBtn) {
+                if ($DmgText) { [void][Drv098f]::SetText($ed, $DmgText, 5000) }
+                [void]$res.Damaged.Add((Tail $d 200))
+                $b = Kid $h $DmgPick 'Button'
+                if ($b) { Click $b } else { Close-Win $h }
+                $seen.Remove($key); Start-Sleep -Milliseconds 600
+                continue
+            }
             [void]$res.Boxes.Add((Tail $d 260))
             $pick = $null
             $order = @(173, 6, 1); if ($d -match $NameBoxRx) { $order = @($NamePick) } elseif ($OtherRx -and $d -match $OtherRx) { $order = @($OtherPick) }
@@ -160,12 +176,16 @@ function Run-Case($c) {
         $dlg = Open-ByCmd $id $OpCmd 15
         if ($dlg -eq [IntPtr]::Zero) { Row $Case 'RESTORE' 'FAIL' ("command {0} opened no window" -f $OpCmd); return }
         Click-Ok $dlg
-        $rr = Drive $id 90 ([int]$c.pick) ([string]$c.other.rx) ([int]$c.other.pick)
+        $dmgText = ''; $dmgPick = 1; $dmgCount = 0
+        if ($c.damaged) { $dmgText = [string]$c.damaged.text; $dmgPick = [int]$c.damaged.pick; $dmgCount = [int]$c.damaged.count }
+        if ($dmgPick -eq 0) { $dmgPick = 1 }
+        $rr = Drive $id 90 ([int]$c.pick) ([string]$c.other.rx) ([int]$c.other.pick) $dmgText $dmgPick
         $ro = Facts $rr
         if ($rr.Fatal) { $fatal = $rr.Fatal }
         $nbox = @($rr.Boxes | Where-Object { $_ -match $NameBoxRx }).Count
         $obox = 0; if ($c.other.rx) { $obox = @($rr.Boxes | Where-Object { $_ -match $c.other.rx }).Count }
-        Row $Case 'RESTORE' (V ($ro -eq 'ok' -and $nbox -eq [int]$c.boxes -and $obox -eq [int]$c.other.count -and $rr.Boxes.Count -eq ([int]$c.boxes + [int]$c.other.count))) ("{0}; {1}; answer {2}; boxes {3} (naming an item {4}, expected {5}; other expected {6}, seen {7}){8}" -f $ro, $(if ($Move) { 'Move' } else { 'Copy' }), $c.pick, $rr.Boxes.Count, $nbox, $c.boxes, [int]$c.other.count, $obox, (BoxText $rr))
+        $dmgNote = ''; if ($dmgCount -or $rr.Damaged.Count) { $dmgNote = ("; Damaged Filename dialogs {0} (expected {1}, answered '{2}' + {3})" -f $rr.Damaged.Count, $dmgCount, $dmgText, $dmgPick) }
+        Row $Case 'RESTORE' (V ($ro -eq 'ok' -and $nbox -eq [int]$c.boxes -and $obox -eq [int]$c.other.count -and $rr.Boxes.Count -eq ([int]$c.boxes + [int]$c.other.count) -and $rr.Damaged.Count -eq $dmgCount)) ("{0}; {1}; answer {2}; boxes {3} (naming an item {4}, expected {5}; other expected {6}, seen {7}){8}{9}" -f $ro, $(if ($Move) { 'Move' } else { 'Copy' }), $c.pick, $rr.Boxes.Count, $nbox, $c.boxes, [int]$c.other.count, $obox, $dmgNote, (BoxText $rr))
         if ($ro -ne 'ok') { return }
 
         $all = @(EntriesUnder $caseRoot)
@@ -194,8 +214,8 @@ function Run-Case($c) {
 
 # LIST: the panel lists top\wrap of a ddots image - a deleted folder named ".." beside the panel's own
 # up-dir ".."; the instance then closes: no new box, a clean end (no leak report)
-function Run-List($c) {
-    $Case = $c.fs + '-list'
+function Run-List($c, [string]$Suffix = 'list') {
+    $Case = $c.fs + '-' + $Suffix
     $id = 0; $before = Reports; $fatal = $null
     try {
         $id = Start-P $StartDir $StartDir
@@ -241,6 +261,12 @@ try {
         $nm = $c.fs + '-list'
         if ($Only -and -not ($Only | Where-Object { $nm -like $_ })) { continue }
         Run-List $c
+    }
+    # review 1 NOTE 5: a deleted FILE named ".." listed (fdots images): the same clean end
+    foreach ($c in @($cases | Where-Object { $_.case -eq 'fdots' })) {
+        $nm = $c.fs + '-listfile'
+        if ($Only -and -not ($Only | Where-Object { $nm -like $_ })) { continue }
+        Run-List $c 'listfile'
     }
     if (-not $Only) {
         Row 'nd' 'ROUTE' 'NOT DRIVEN' 'raw volumes (\\.\X:): admin rights; the same CopyFileList route as an image'

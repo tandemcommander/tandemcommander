@@ -1,0 +1,23 @@
+undel506_probe (feature 506), expect: fixed; operation Copy (F5)
+Program : D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe
+Date    : 2026-12-16 12:26; registry key existed True
+Images  : 42 images
+
+ntfs-dtrail OPEN   PASS        ok; at 'del:C:\Users\pavel\AppData\Local\Temp\tc506_un\img\ntfs-dtrail.img\top'; windows: no window
+ntfs-dtrail RESTORE FAIL        ok; Copy; answer 173; boxes 2 (naming an item 0, expected 0; other expected 0, seen 0) [...tatic id=1150] Name: | [Static id=1151] Error: | [Static id=172] (123) N\u00E1zev souboru \u010Di adres\u00E1\u0159e nebo jmenovka svazku je nespr\u00E1vn\u00E1.  | [Button id=4] &Retry | [Button id=173] &Skip | [Button id=174] S&kip All | [Button id=2] Cancel || ...tatic id=1150] Name: | [Static id=1151] Error: | [Static id=172] (123) N\u00E1zev souboru \u010Di adres\u00E1\u0159e nebo jmenovka svazku je nespr\u00E1vn\u00E1.  | [Button id=4] &Retry | [Button id=173] &Skip | [Button id=174] S&kip All | [Button id=2] Cancel]
+ntfs-dtrail ESCAPE PASS        outside the target: none
+ntfs-dtrail CONTENT FAIL        'wrap\b \inner.txt' missing, 'wrap\a.\inner.txt' missing; in the target: 'wrap', 'zz.txt', 'wrap\ok.txt'
+ntfs-dtrail END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+fat-dtrail OPEN   PASS        ok; at 'del:C:\Users\pavel\AppData\Local\Temp\tc506_un\img\fat-dtrail.img\top'; windows: no window
+fat-dtrail RESTORE FAIL        ok; Copy; answer 173; boxes 2 (naming an item 0, expected 0; other expected 0, seen 0) [...tatic id=1150] Name: | [Static id=1151] Error: | [Static id=172] (123) N\u00E1zev souboru \u010Di adres\u00E1\u0159e nebo jmenovka svazku je nespr\u00E1vn\u00E1.  | [Button id=4] &Retry | [Button id=173] &Skip | [Button id=174] S&kip All | [Button id=2] Cancel || ...tatic id=1150] Name: | [Static id=1151] Error: | [Static id=172] (123) N\u00E1zev souboru \u010Di adres\u00E1\u0159e nebo jmenovka svazku je nespr\u00E1vn\u00E1.  | [Button id=4] &Retry | [Button id=173] &Skip | [Button id=174] S&kip All | [Button id=2] Cancel]
+fat-dtrail ESCAPE PASS        outside the target: none
+fat-dtrail CONTENT FAIL        'wrap\b \inner.txt' missing, 'wrap\a.\inner.txt' missing; in the target: 'wrap', 'zz.txt', 'wrap\ok.txt'
+fat-dtrail END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+exfat-dtrail OPEN   PASS        ok; at 'del:C:\Users\pavel\AppData\Local\Temp\tc506_un\img\exfat-dtrail.img\top'; windows: no window
+exfat-dtrail RESTORE FAIL        ok; Copy; answer 173; boxes 2 (naming an item 0, expected 0; other expected 0, seen 0) [...tatic id=1150] Name: | [Static id=1151] Error: | [Static id=172] (123) N\u00E1zev souboru \u010Di adres\u00E1\u0159e nebo jmenovka svazku je nespr\u00E1vn\u00E1.  | [Button id=4] &Retry | [Button id=173] &Skip | [Button id=174] S&kip All | [Button id=2] Cancel || ...tatic id=1150] Name: | [Static id=1151] Error: | [Static id=172] (123) N\u00E1zev souboru \u010Di adres\u00E1\u0159e nebo jmenovka svazku je nespr\u00E1vn\u00E1.  | [Button id=4] &Retry | [Button id=173] &Skip | [Button id=174] S&kip All | [Button id=2] Cancel]
+exfat-dtrail ESCAPE PASS        outside the target: none
+exfat-dtrail CONTENT FAIL        'wrap\b \inner.txt' missing, 'wrap\a.\inner.txt' missing; in the target: 'wrap', 'zz.txt', 'wrap\ok.txt'
+exfat-dtrail END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+Registry: restored; identical=True; SHA-256 before 5963B8BA2878CCC04AA76C1449AB878CBB8539F62A76132FC0B20C1CC36CD29C / after 5963B8BA2878CCC04AA76C1449AB878CBB8539F62A76132FC0B20C1CC36CD29C
+
+Rows: PASS 9, FAIL 6, NOT DRIVEN 0. Left running: 0; fixture removed: True; registry restored+identical: True

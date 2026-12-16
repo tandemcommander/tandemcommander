@@ -23,11 +23,23 @@ Cases (per file system; the items in "wrap" besides ok.txt):
   partial  file "a_part.txt" (NTFS only)            its runs hold one of its three clusters: the question
                                                     "recover only part?" answered No - only that file left out
   ok       folder "okdir" + inner.txt               the control: everything restored, no box
+  dup      two files ".." (NTFS, exFAT)             a name refused is never numbered: two boxes, no ".. (1)"
+                                                    or ".. (2)" in the target (FAT numbers equal deleted
+                                                    names itself while it reads the volume)
+  fdmg     file, short name only, first byte lost (FAT only): the "Damaged Filename" dialog answered with
+           "..\\..\\tc506_dm_fat.txt" and OK - the name typed there is refused like a name read
+  ddmg     folder, short name only, first byte lost, + inner.txt (FAT only): the dialog answered with
+           "..\\..\\tc506_ddm_fat" and OK
+  dmgcancel  folder, short name only, first byte lost (FAT only): the dialog answered Cancel - the
+           restore ends (wrap\\ok.txt and zz.txt not written)
+  fnul     files "NUL" and "COM1.txt" (review 1 NOTE 1): device names are one name - no box; the restore
+           writes them as ordinary files (the target is opened in the "\\\\?\\" form), their data kept
 
 cases.json: per image its name, file system, case, the crafted names, the escape paths (relative to the
 case root) a broken restore writes, the button the probe answers the name box with (173 Skip, 174 Skip
 all, 2 Cancel), the number of name boxes expected, the files expected in the target (relative path ->
-content) and the files that must not be there.
+content), the files that must not be there, and the "Damaged Filename" dialogs expected (the text typed,
+the button, how many).
 """
 import json
 import os
@@ -79,7 +91,30 @@ def cases_for(fs):
         ('partial', [('pfile', 'a_part.txt', 'partial')], [], 173, 0, [W + 'ok.txt', 'zz.txt'], [W + 'a_part.txt']),
         ('ok', [('dir', 'okdir', [('file', 'inner.txt', 'ok-inner')])], [], 173, 0,
          [W + 'ok.txt', W + 'okdir\\inner.txt', 'zz.txt'], []),
+        # review 1 S1 (FR-005): two items of one refused name - numbered, both would be restored as ".. (n)"
+        ('dup', [('file', '..', 'dup1'), ('file', '..', 'dup2')], [], 173, 2,
+         [W + 'ok.txt', 'zz.txt'], [W + '.. (1)', W + '.. (2)']),
+        # review 1 S1 (FR-004): the name typed in the Damaged Filename dialog is checked too
+        ('fdmg', [('dfile', 'DMGF', 'TXT', 'fdmg')], ['x\\tc506_dm_%s.txt' % s], 173, 1,
+         [W + 'ok.txt', 'zz.txt'], []),
+        ('ddmg', [('ddir', 'DMGD', [('file', 'inner.txt', 'ddmg-inner')])],
+         ['x\\tc506_ddm_%s' % s, 'x\\tc506_ddm_%s\\inner.txt' % s], 173, 1, [W + 'ok.txt', 'zz.txt'],
+         [W + 'inner.txt']),
+        # review 1 S1 (F4): Cancel in the dialog of a folder ends the restore ('$' sorts before ok.txt)
+        ('dmgcancel', [('ddir', 'DMGC', [('file', 'inner.txt', 'dmgc-inner')])], [], 173, 0,
+         [], [W + 'ok.txt', 'zz.txt']),
+        # review 1 NOTE 1: a deleted "NUL" was feared to go into the null device - measured instead
+        ('fnul', [('file', 'NUL', 'nul'), ('file', 'COM1.txt', 'com1')], [], 173, 0,
+         [W + 'NUL', W + 'COM1.txt', W + 'ok.txt', 'zz.txt'], []),
     ]
+
+
+# the "Damaged Filename" dialogs a case expects: case -> (text typed, button: 1 OK / 2 Cancel, count)
+DAMAGED = {'fdmg': ('..\\..\\tc506_dm_%s.txt', 1, 1), 'ddmg': ('..\\..\\tc506_ddm_%s', 1, 1),
+           'dmgcancel': ('', 2, 1)}
+# the file systems a case is made for (default: all three)
+CASE_FS = {'partial': ('ntfs',), 'dup': ('ntfs', 'exfat'), 'fdmg': ('fat',), 'ddmg': ('fat',),
+           'dmgcancel': ('fat',)}
 
 
 def expected_files(items, prefix=''):
@@ -93,11 +128,20 @@ def expected_files(items, prefix=''):
     return out
 
 
+def shown_name(it):
+    """the name the plug-in lists for an item (a damaged short name: '$' for the lost first byte)"""
+    if it[0] == 'dfile':
+        return '$' + it[1][1:] + '.' + it[2]
+    if it[0] == 'ddir':
+        return '$' + it[1][1:]
+    return it[1]
+
+
 def crafted_names(items):
     names = []
     for it in items:
-        names.append(it[1])
-        if it[0] == 'dir':
+        names.append(shown_name(it))
+        if it[0] in ('dir', 'ddir'):
             names += crafted_names(it[2])
     return names
 
@@ -193,6 +237,18 @@ def make_fat(items):
         cl = nxt[0]
         nxt[0] += 1
         serial[0] += 1
+        if it[0] in ('dfile', 'ddir'):
+            # a short name only (no long name), deleted: its first byte is lost - listed as '$' + the rest
+            raw = it[1].ljust(8).encode('ascii') + (it[2] if it[0] == 'dfile' else '').ljust(3).encode('ascii')
+            if it[0] == 'dfile':
+                d = content(it[3])
+                put_cluster(cl, d)
+                return [m114.sfn_entry(raw, 0x20, cl, len(d), 0, True)]
+            sub = []
+            for x in it[2]:
+                sub += entries_for(x, cl)
+            put_cluster(cl, m114.dot_entries(cl, parent_cl) + b''.join(sub))
+            return [m114.sfn_entry(raw, 0x10, cl, 0, 0, True)]
         # a short name whose lost first byte the plug-in finds again (SalFatLostFirstByteCandidates, its
         # first candidate: the first character Windows keeps, upper case; none kept - the character after
         # up to four leading dots), then a unique tail
@@ -304,10 +360,15 @@ MAKERS = {'ntfs': make_ntfs, 'fat': make_fat, 'exfat': make_exfat}
 def all_cases():
     for fs in ('ntfs', 'fat', 'exfat'):
         for case, crafted, escapes, pick, boxes, present, absent in cases_for(fs):
-            if case == 'partial' and fs != 'ntfs':
-                continue  # the question comes from the restore, the same on every file system
+            if fs not in CASE_FS.get(case, (fs,)):
+                continue  # partial: the question comes from the restore, the same on every file system
             items = [('dir', 'wrap', list(crafted) + [('file', 'ok.txt', 'ok-' + fs)]), ('file', 'zz.txt', 'zz-' + fs)]
             yield fs, case, items, escapes, pick, boxes, present, absent
+
+
+def damaged_for(case, fs):
+    text, pick, count = DAMAGED.get(case, ('', 0, 0))
+    return {'text': text % fs if '%s' in text else text, 'pick': pick, 'count': count}
 
 
 def main_(out):
@@ -323,7 +384,8 @@ def main_(out):
                       'pick': pick, 'boxes': boxes,
                       'present': {k: exp[k] for k in present},
                       'absent': absent,
-                      'other': dict(zip(('rx', 'pick', 'count'), OTHER_BOXES.get(case, ('', 0, 0))))})
+                      'other': dict(zip(('rx', 'pick', 'count'), OTHER_BOXES.get(case, ('', 0, 0)))),
+                      'damaged': damaged_for(case, fs)})
     with open(os.path.join(out, 'cases.json'), 'w', encoding='ascii') as f:
         json.dump(cases, f, indent=1)
     print('%d images' % len(cases))
@@ -336,6 +398,10 @@ def selftest():
         exp = expected_files(items)
         assert all(k in exp for k in present), (fs, case, present)
         for name in crafted_names(items):
+            if name.startswith('$'):
+                # a damaged short name: the rest of it is in the image (8.3, space padded)
+                assert name[1:].split('.')[0].encode('ascii') in img, (fs, case, name)
+                continue
             # exFAT stores a name in entries of 15 units, FAT long names in pieces of 5, 6 and 2
             part = {'ntfs': name, 'exfat': name[:15], 'fat': name[:5]}[fs]
             assert part.encode('utf-16-le') in img, (fs, case, name)
