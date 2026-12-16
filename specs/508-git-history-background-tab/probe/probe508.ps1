@@ -26,10 +26,10 @@
       RESTORE-START       the start of the maintainer's report: alpha restored from the saved tabs
                           (its refresh slowed 6 s), the window opened at bravo (its look-up slowed
                           0.4 s a call, so it arrives after alpha was shown); back to alpha -> 5 commits
-      HEADER-CLEARED      from bravo (header "2 files") to charlie (no commit, no change): the header
-                          is empty
+      HEADER-CLEARED      from bravo (header "2 files") to charlie (no commit, no change), twice (the
+                          second time charlie is not read again): the header is empty
       FILTER-SWITCH       bravo filtered by an author nobody has (0 rows), to alpha and back: the
-                          filter edit is empty and bravo lists its 3 commits
+                          filter edits are empty on alpha and on bravo; bravo lists its 3 commits
       LEAKS-*, EXIT-*, BUGREPORTS
     MUST run through tools\run_on_hidden_desktop.ps1. Exit code = number of FAIL rows. Pure ASCII.
 #>
@@ -300,12 +300,14 @@ try {
     $set = [Tc508]::SetText($ed, 'nobody-508')
     $fRows = Rows-Settled $frame 0 6
     [void](Activate-Name $frame 'alpha'); Guard $frame
-    [void](Rows-Settled $frame 5 6)
+    Start-Sleep -Milliseconds 1200
+    $aRowsF = Rows-Settled $frame 5 6
+    $edA = [Drv098f]::GetText((Author-Edit $frame), 5000)
     [void](Activate-Name $frame 'bravo'); Guard $frame
     Start-Sleep -Milliseconds 1200
     $back = Rows-Settled $frame 3 6
-    $edText = [Drv098f]::Txt((Author-Edit $frame))
-    Row 'FILTER-SWITCH' 'bravo filtered (author nobody-508, 0 rows), to alpha and back: the filter edit is empty and bravo lists its 3 commits' (V ($set -and $fRows -eq 0 -and $back -eq 3 -and $edText -eq '')) ("filtered rows {0}; back on bravo: rows {1} (want 3), author edit '{2}' (want empty)" -f $fRows, $back, (Esc $edText))
+    $edText = [Drv098f]::GetText((Author-Edit $frame), 5000)
+    Row 'FILTER-SWITCH' 'bravo filtered (author nobody-508, 0 rows), to alpha and back: on alpha the filter edit is empty (5 commits); back on bravo the edit is empty and bravo lists its 3 commits' (V ($set -and $fRows -eq 0 -and $aRowsF -eq 5 -and $edA -eq '' -and $back -eq 3 -and $edText -eq '')) ("filtered rows {0}; on alpha: rows {1}, author edit '{2}' (want empty); back on bravo: rows {3} (want 3), author edit '{4}' (want empty)" -f $fRows, $aRowsF, (Esc $edA), $back, (Esc $edText))
     End-Run $id $frame 'run1'
 
     # ===== run 2: the start of the report - a restored tab read in the background ==================
