@@ -13,13 +13,12 @@ procedure: `RELEASE.md`.
 
 Last triaged: 2026-12-16
 
-Go to: [In progress](#in-progress) (1) · [Next](#next) (217) · [Decisions for the maintainer](#decisions-for-the-maintainer) (34) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (28) · [Parked](#parked) (52) · [Rejected](#rejected) (16) · [Legend](#legend)
+Go to: [In progress](#in-progress) (0) · [Next](#next) (217) · [Decisions for the maintainer](#decisions-for-the-maintainer) (34) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (30) · [Parked](#parked) (52) · [Rejected](#rejected) (16) · [Legend](#legend)
 
 ## In progress
 
 | # | Item | Type | Sev | Area | Feature |
 |---|---|---|---|---|---|
-| 1 | [Git Client: Push with tags silently skips a tag created without a message](items/git-client-push-with-tags-skips-lightweight-tags/desc.md) | bug | 5 | other-plugins | 507 |
 
 ## Next
 
@@ -419,6 +418,8 @@ Go to: [In progress](#in-progress) (1) · [Next](#next) (217) · [Decisions for 
 | [Undelete: the file progress stops short of 100% when a stream is skipped](items/undelete-the-file-progress-stops-short-of-100-when-a-stream/desc.md) | bug | 1 | other-plugins | review:491 | 2026-12-15 |
 | [The winget workflow's token step runs a pwsh the runner finds on PATH](items/winget-workflow-token-step-runs-pwsh-found-on-path/desc.md) | bug | 3 | build-release | review:496 | 2026-12-15 |
 | [No Unreleased changelog section after a release; entries stay in closing reports](items/after-a-release-no-unreleased-changelog-section-exists/desc.md) | bug | 4 | build-release | review:243 | 2026-12-16 |
+| [Git Client: push with tags - three small gaps left after feature 507](items/git-client-push-with-tags-three-small-gaps-left-after/desc.md) | improvement | 2 | other-plugins | review:507 | 2026-12-16 |
+| [Git Client: should the quick-sync push also push the tags of the branch](items/git-client-should-the-quick-sync-push-also-push-the-tags-of/desc.md) | decision | 2 | other-plugins | leftover:507 | 2026-12-16 |
 | [Git Client veil fade timer can keep running after a fade of length zero](items/git-client-veil-fade-timer-can-keep-running-after-a-fade-of/desc.md) | bug | 2 | git-client | review:503 | 2026-12-16 |
 | [ISO plug-in: an extracted file is not checked against its listed track reader kind](items/iso-plug-in-file-not-checked-against-listed-track-reader/desc.md) | tech-debt | 2 | archives | review:505 | 2026-12-16 |
 | [Undelete cannot recover deleted files whose names are not one name, not even under a number](items/undelete-cannot-recover-deleted-files-whose-names-are-not/desc.md) | improvement | 2 | other-plugins | review:506 | 2026-12-16 |
