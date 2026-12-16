@@ -1,0 +1,32 @@
+iso509_probe (feature 509) after
+Program : D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe
+Date    : 2026-12-16 21:29; registry key existed True
+
+seeds: b.lba,c.lba,hyb_a.iso,hyb_b.iso,hyb_b0.iso,hyb_c.iso,hyb_d0.iso,hyb_v.iso,hyb_w.iso,ms.nrg,ms2.nrg,ms5.nrg,msu.nrg,msv.nrg,s1.iso,udf1.iso,udf2.iso,v.lba
+img505: relocate: C:\Users\pavel\AppData\Local\Temp\tc509\seeds\hyb_b0.iso -> C:\Users\pavel\AppData\Local\Temp\tc509\seeds\hyb_b.iso, ISO 9660 part from sector 3174 (1 descriptor(s), 1 folder(s))
+img505: relocate: C:\Users\pavel\AppData\Local\Temp\tc509\seeds\hyb_b0.iso -> C:\Users\pavel\AppData\Local\Temp\tc509\seeds\hyb_c.iso, ISO 9660 part from sector 352 (1 descriptor(s), 1 folder(s))
+img505: relocate: C:\Users\pavel\AppData\Local\Temp\tc509\seeds\hyb_b0.iso -> C:\Users\pavel\AppData\Local\Temp\tc509\seeds\hyb_v.iso, ISO 9660 part from sector 421 (1 descriptor(s), 1 folder(s))
+img505: wipeiso: C:\Users\pavel\AppData\Local\Temp\tc509\seeds\hyb_a.iso -> C:\Users\pavel\AppData\Local\Temp\tc509\seeds\hyb_w.iso, 4 descriptor(s) wiped
+img505: nrg: C:\Users\pavel\AppData\Local\Temp\tc509\seeds\ms.nrg, sessions 1,1, tracks s1.iso:0 hyb_b.iso:3174
+img505: nrg: C:\Users\pavel\AppData\Local\Temp\tc509\seeds\ms2.nrg, sessions 1,1, tracks hyb_a.iso:0 hyb_c.iso:352
+img505: nrg: C:\Users\pavel\AppData\Local\Temp\tc509\seeds\msu.nrg, sessions 1,1, tracks s1.iso:0 udf2.iso:3174
+img505: nrg: C:\Users\pavel\AppData\Local\Temp\tc509\seeds\ms5.nrg, sessions 1,1, tracks hyb_w.iso:0 hyb_c.iso:352
+img505: nrg: C:\Users\pavel\AppData\Local\Temp\tc509\seeds\msv.nrg, sessions 1,1, tracks udf1.iso:0 hyb_v.iso:421
+
+R-FLAT     END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+R-FLAT     RUN    PASS        files 704 (want 704); image kept: True (want True); boxes as expected (none, 0 box(es)): True; fatal: ; windows: [#32770 'UnISO'] [Static id=2477] Cannot read sector #00000160. | [Button id=1] OK || [#32770 'UnISO'] [Static id=2477] Cannot read sector #00000160. | [Button id=1] OK
+R-FLATH    END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+R-FLATH    RUN    PASS        files 704 (want 704); image kept: True (want True); boxes as expected (none, 0 box(es)): True; fatal: ; windows: [#32770 'UnISO'] [Static id=2477] Cannot read sector #00000160. | [Button id=1] OK || [#32770 'UnISO'] [Static id=2477] Cannot read sector #00000160. | [Button id=1] OK
+R-FLATV    END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+R-FLATV    RUN    PASS        files 704 (want 704); image kept: True (want True); boxes as expected (none, 0 box(es)): True; fatal: ; windows: [#32770 'UnISO'] [Static id=2477] Cannot read sector #00000160. | [Button id=1] OK || [#32770 'UnISO'] [Static id=2477] Cannot read sector #00000160. | [Button id=1] OK
+R-FLATQ    END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+R-FLATQ    RUN    PASS        files 704 (want 704); image kept: False (want False); boxes as expected (none, 0 box(es)): True; fatal: ; windows: [#32770 'UnISO'] [Static id=2477] Cannot read sector #00000160. | [Button id=1] OK || [#32770 'UnISO'] [Static id=2477] Cannot read sector #00000160. | [Button id=1] OK
+R-FLATS    END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+R-FLATS    RUN    PASS        files 4 (want 4); image kept: False (want False); boxes as expected (none, 0 box(es)): True; fatal: ; windows: no window
+R-MS2      END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+R-MS2      RUN    PASS        files 1408 (want 1408); image kept: False (want False); boxes as expected (none, 0 box(es)): True; fatal: ; windows: [#32770 'UnISO'] [Static id=2477] Cannot read sector #00000160. | [Button id=1] OK
+R-F5       END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+R-F5       RUN    PASS        files 1 (want 1); at open: [#32770 'UnISO'] [Static id=2477] Cannot read sector #00000160. | [Button id=1] OK; boxes besides the Copy dialog: 0; fatal: ; windows: [#32770 'Copy'] [Static id=209] Copy file "top.txt" from archive to | [Button id=1] OK | [Button id=2] Cancel | [Button id=9] Help || [#32770 'UnISO'] [Static id=2477] Cannot read sector #00000160. | [Button id=1] OK
+Registry: restored; identical=True; SHA-256 before 088CC7D4E195E374CE9838C6CB42385CF8F4986BAAC6A1D00BC8DB3FB09E2C29 / after 088CC7D4E195E374CE9838C6CB42385CF8F4986BAAC6A1D00BC8DB3FB09E2C29
+
+Rows: PASS 14, FAIL 0, NOT DRIVEN 0. Left running: 0; fixture removed: True; registry restored+identical: True
