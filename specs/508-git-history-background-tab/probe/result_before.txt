@@ -1,0 +1,13 @@
+Fixture: C:\tc508_probe; exe D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe; git wrapper C:\tc508_probe\bin\git.exe
+  bravo open: title bravo; rows 3
+SWITCH-DURING-LOAD alpha opened (its read slowed 3 s), bravo active at once, back to alpha after the read ended: 5 commits listed without F5 FAIL        alpha tab added True (alpha); after the switch bravo (rows 3); still bravo when the read ended; slowed calls 1; alpha rows 0 (want 5); shot switch_during_load.png
+HEADER-CLEARED bravo (HEAD selected, header "2 files") to charlie (no commit, no change), twice (the second time charlie is not read again): the changed-files header is empty FAIL        bravo header ink (125 px); charlie header none; charlie rows 0; again: bravo ink (125 px), charlie ink (125 px) (want none)
+FILTER-SWITCH bravo filtered (author nobody-508, 0 rows), to alpha and back: the filter edit is empty and bravo lists its 3 commits FAIL        filtered rows 0; back on bravo: rows 0 (want 3), author edit '' (want empty)
+LEAKS-run1 debug heap at the exit PASS        leak box=False; leak lines 0; 0 debug lines 
+EXIT-run1  program exit PASS        exited True; exit code 0x00000000
+RESTORE-START alpha restored (its read slowed 6 s), the window opened at bravo (look-up slowed 0.4 s a call): bravo active when alpha's read ends; back to alpha -> 5 commits FAIL        titles 0,0s New > 0,7s alpha > 1,9s bravo; tabs 2; active after 11 s bravo; slowed calls 5; alpha rows 0 (want 5); shot restore_start.png
+LEAKS-run2 debug heap at the exit PASS        leak box=False; leak lines 0; 0 debug lines 
+EXIT-run2  program exit PASS        exited True; exit code 0x00000000
+Registry: restored; identical=True; SHA-256 before 18E46BD381893E4276B52AC88B20CFF8069DE6AEC5E24D90A0BD1A7022FE39C1 / after 18E46BD381893E4276B52AC88B20CFF8069DE6AEC5E24D90A0BD1A7022FE39C1
+BUGREPORTS bug reports written during the run PASS        0 new: 
+FAIL rows: 4
