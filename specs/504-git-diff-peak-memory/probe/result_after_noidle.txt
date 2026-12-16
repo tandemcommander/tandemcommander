@@ -1,0 +1,11 @@
+Exe: D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe; gitclient.spl 5DCE8FF3D9EA49B2
+Fixtures under C:\tc455_probe
+P8-UNSTAGED a 170 MB diff (unstaged): one notice row, the window answers, the peak working set grows < 150 MB PASS        diff window True 'big.txt \u2014 Unstaged changes \u2014 Git Client'; rows 1 after 1,3 s; WM_NULL True; idle growth 0 MB; working set before 94 MB, peak before 94 MB, peak after 157 MB, growth 63 MB; peak private growth 56 MB; diff reads 1; shot p8_unstaged.png
+LEAKS-UNSTAGED debug heap at the exit PASS        leak box=False; leak lines 0; 0 debug lines 
+EXIT-UNSTAGED program exit PASS        exit code 0x00000000
+P8-LINES   a 170 MB diff (lines): one notice row, the window answers, the peak working set grows < 150 MB PASS        diff window True 'big.txt \u2014 Unstaged changes \u2014 Git Client'; rows 1 after 2,5 s; WM_NULL True; idle growth 0 MB; working set before 83 MB, peak before 83 MB, peak after 148 MB, growth 65 MB; peak private growth 65 MB; diff reads 1; shot p8_lines.png
+LEAKS-LINES debug heap at the exit PASS        leak box=False; leak lines 0; 0 debug lines 
+EXIT-LINES program exit PASS        exit code 0x00000000
+Registry: restored; identical=True; SHA-256 before 5963B8BA2878CCC04AA76C1449AB878CBB8539F62A76132FC0B20C1CC36CD29C / after 5963B8BA2878CCC04AA76C1449AB878CBB8539F62A76132FC0B20C1CC36CD29C
+BUGREPORTS bug reports written during the run PASS        0 new: 
+FAIL rows: 0
