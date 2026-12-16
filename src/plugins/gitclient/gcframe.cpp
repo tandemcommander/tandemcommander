@@ -2190,10 +2190,20 @@ void CGcFrame::CloseTab(int index)
         ShowPage(nullptr);
         return;
     }
+    if (!wasActive)
+    {
+        // 508 review 1: a tab in the background closed - the active tab stays as it is (activating it
+        // again cleared its selection, and since 508 its history filter, reloading a filtered list;
+        // 452: a tab that is active already is not activated again)
+        if (index < Active)
+            Active--;
+        SaveOpenTabs(); // (the active tab's index moved)
+        UpdateTabs();
+        UpdateTitle();
+        return;
+    }
     if (Active >= (int)Tabs.size())
         Active = (int)Tabs.size() - 1;
-    else if (index < Active)
-        Active--;
     int a = Active;
     Active = -1; // ActivateTab does not save the closed tab's draft into another tab
     ActivateTab(a);

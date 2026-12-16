@@ -74,3 +74,34 @@ alpha's read end before bravo came - retimed.
 No UI string, menu or dialog changed: no `.slt` refresh (stop-rules §2.13 does not apply).
 | regression 462 | `specs/462-git-tab-order-drag/probe/probe462.ps1` -> `probe/regress_462.txt` | FAIL rows 0 (MOUSE-REAL NOT DRIVEN, as in 462) |
 | regression 459 | `specs/459-git-window-always-tab/probe/probe459.ps1` -> `probe/regress_459.txt` | FAIL rows 0 (START-NOPATH, MOUSE-PAINT NOT DRIVEN, as in 459) |
+
+## Review
+
+### Review 1 (refute-first agent, 2026-12-16): no MUST, 1 SHOULD, 4 NOTES
+
+Re-measured by the reviewer: negative control (gitclient.spl of 2a36ca4c in a copy of the runtime)
+probe508 4 FAIL as `result_before.txt`; HEAD 0 FAIL; probe462 0 FAIL; saltests 660198 / 0;
+encoding 0; registry identical after every run.
+
+- **SHOULD (severity 3) - fixed.** `CloseTab` of a tab in the background ran `Active = -1;
+  ActivateTab(a)` on the tab that stayed active; with 508's `ActivateTab` that cleared the active
+  tab's filter fields and reloaded its filtered list (before 508 it cleared the filter quietly and
+  the selection - an inconsistency the user did not see). Now a background close keeps the active
+  tab as it is: the index moves, `SaveOpenTabs` (the saved active index moved), `UpdateTabs`,
+  `UpdateTitle` (as the page branch above it does; 452's rule "a tab that is active already is not
+  activated again"). Probe row CLOSE-BACKGROUND added (bravo filtered, alpha closed by a middle
+  click on its strip item: bravo keeps `nobody-508` and 0 rows, 2 tabs left, alpha gone).
+- NOTE 1 (a history load that fails in the background is not retried on activation): an older
+  defect of another cause (`LoadHistoryMore`'s completion shows the error only for the shown tab);
+  severity 2 - not in this feature's scope; recorded here only (the reviewer marks it as pre-existing
+  and of a different cause).
+- NOTE 2 (a background read that sees the references change now reloads that tab's history on the
+  return - one `git log`): intended (contract row `sghrKeep` for `refsChanged`).
+- NOTE 3 (probe tooling: `run_on_hidden_desktop.ps1` started from pwsh 7 passes `PSModulePath` to
+  Windows PowerShell; `Get-FileHash` in `Restore-Reg` then fails after `reg import` ran): the runs of
+  this feature clear `PSModulePath` before the launch from now on; the shared library is not changed
+  here.
+- NOTE 4 (`$ended` computed but unused in SWITCH-DURING-LOAD): the verdict now requires it.
+
+Checks after the fix: `build.cmd` BUILD SUCCEEDED; saltests 660198 checks, 0 failed; encoding
+`TOTAL: 0 finding(s)`.

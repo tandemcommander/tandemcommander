@@ -30,6 +30,8 @@
                           second time charlie is not read again): the header is empty
       FILTER-SWITCH       bravo filtered by an author nobody has (0 rows), to alpha and back: the
                           filter edits are empty on alpha and on bravo; bravo lists its 3 commits
+      CLOSE-BACKGROUND    (review 1) bravo filtered again, the background tab alpha closed by a middle
+                          click: bravo keeps its filter field and its filtered list
       LEAKS-*, EXIT-*, BUGREPORTS
     MUST run through tools\run_on_hidden_desktop.ps1. Exit code = number of FAIL rows. Pure ASCII.
 #>
@@ -60,6 +62,13 @@ public static class Tc508
     {
         IntPtr r;
         return SendMessageTimeoutW(h, 0x000C, IntPtr.Zero, text, 0, 10000, out r) != IntPtr.Zero; // WM_SETTEXT
+    }
+    [DllImport("user32.dll")] static extern IntPtr SendMessageTimeoutW(IntPtr h, uint msg, IntPtr w, IntPtr l, uint flags, uint timeout, out IntPtr result);
+    public static long Send(IntPtr h, uint msg, long w, long l)
+    {
+        IntPtr r;
+        if (SendMessageTimeoutW(h, msg, new IntPtr(w), new IntPtr(l), 0, 10000, out r) == IntPtr.Zero) return -999;
+        return r.ToInt64();
     }
 }
 '@
@@ -205,6 +214,18 @@ function Header-Ink([IntPtr]$F, [string]$Tag) {
     finally { $bmp.Dispose() }
 }
 function Author-Edit([IntPtr]$F) { return (Kid $F (Cid 'IDW_AUTHOR')) }
+# a middle click on strip item $I (GC_TABS_ITEMRECT, WM_USER + 1 of 462: MAKELRESULT(left, right))
+function Middle-Click([IntPtr]$F, [int]$I) {
+    $h = Kid $F (Cid 'IDW_TABS')
+    $r = [Tc508]::Send($h, 0x0401, $I, 0)
+    if ($r -le 0) { return $false }
+    $x = [int]((($r -band 0xFFFF) + (($r -shr 16) -band 0xFFFF)) / 2); $y = 12
+    $l = [long](($y -shl 16) -bor ($x -band 0xFFFF))
+    [void][Tc508]::Send($h, 0x0207, 0x10, $l) # WM_MBUTTONDOWN, MK_MBUTTON
+    [void][Tc508]::Send($h, 0x0208, 0, $l)    # WM_MBUTTONUP
+    Pump $F; Start-Sleep -Milliseconds 500; Pump $F
+    return $true
+}
 function Exit-Program([int]$Id, [IntPtr]$F) {
     if ([Drv098f]::IsWindow($F)) { [void][Drv098f]::PostMessageW($F, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero); [void](Wait-Until { -not [Drv098f]::IsWindow($F) } 10) }
     [void][Drv098f]::PostMessageW((Get-Main $Id), 0x0010, [IntPtr]::Zero, [IntPtr]::Zero)
@@ -272,7 +293,7 @@ try {
     [void](Activate-Name $frame 'alpha'); Guard $frame
     $aRows = Rows-Settled $frame 5 6
     $shot = Snap $frame 'switch_during_load'
-    Row 'SWITCH-DURING-LOAD' 'alpha opened (its read slowed 3 s), bravo active at once, back to alpha after the read ended: 5 commits listed without F5' (V ($added -and $tAway -eq 'bravo' -and $stillAway -eq 'bravo' -and $aRows -eq 5)) ("alpha tab added {0} ({1}); after the switch {2} (rows {3}); still {4} when the read ended; slowed calls {5}; alpha rows {6} (want 5); {7}" -f $added, $tAdded, $tAway, $bAway, $stillAway, ((Slowed) - $before), $aRows, $shot)
+    Row 'SWITCH-DURING-LOAD' 'alpha opened (its read slowed 3 s), bravo active at once, back to alpha after the read ended: 5 commits listed without F5' (V ($added -and $ended -and $tAway -eq 'bravo' -and $stillAway -eq 'bravo' -and $aRows -eq 5)) ("alpha tab added {0} ({1}); after the switch {2} (rows {3}); still {4} when the read ended (ended {8}); slowed calls {5}; alpha rows {6} (want 5); {7}" -f $added, $tAdded, $tAway, $bAway, $stillAway, ((Slowed) - $before), $aRows, $shot, $ended)
 
     # HEADER-CLEARED: bravo with HEAD selected ("2 files"), then charlie (no commit, no change)
     [void](Activate-Name $frame 'bravo'); Guard $frame
@@ -308,6 +329,21 @@ try {
     $back = Rows-Settled $frame 3 6
     $edText = [Drv098f]::GetText((Author-Edit $frame), 5000)
     Row 'FILTER-SWITCH' 'bravo filtered (author nobody-508, 0 rows), to alpha and back: on alpha the filter edit is empty (5 commits); back on bravo the edit is empty and bravo lists its 3 commits' (V ($set -and $fRows -eq 0 -and $aRowsF -eq 5 -and $edA -eq '' -and $back -eq 3 -and $edText -eq '')) ("filtered rows {0}; on alpha: rows {1}, author edit '{2}' (want empty); back on bravo: rows {3} (want 3), author edit '{4}' (want empty)" -f $fRows, $aRowsF, (Esc $edA), $back, (Esc $edText))
+    # CLOSE-BACKGROUND (review 1): bravo filtered again; alpha (strip item 1, in the background) closed
+    # by a middle click - bravo keeps its filter field and its filtered list (0 rows)
+    $tabsBefore = P $frame 'Tabs'
+    $set2 = [Tc508]::SetText((Author-Edit $frame), 'nobody-508')
+    $fRows2 = Rows-Settled $frame 0 6
+    $clicked = Middle-Click $frame 1
+    Start-Sleep -Milliseconds 1500
+    Guard $frame
+    $tabsAfter = P $frame 'Tabs'
+    $tClose = Title $frame
+    $edClose = [Drv098f]::GetText((Author-Edit $frame), 5000)
+    $rowsClose = P $frame 'HistoryRows'
+    $order = @()
+    for ($i = 0; $i -lt $tabsAfter; $i++) { Cmd $frame 'CM_NEXTTAB'; Guard $frame; $order += (Title $frame) }
+    Row 'CLOSE-BACKGROUND' 'bravo filtered (nobody-508, 0 rows), the background tab alpha closed by a middle click: bravo stays active with its filter field and its filtered list' (V ($set2 -and $fRows2 -eq 0 -and $clicked -and $tabsBefore -eq 3 -and $tabsAfter -eq 2 -and $tClose -eq 'bravo' -and $edClose -eq 'nobody-508' -and $rowsClose -eq 0 -and ($order -notcontains 'alpha'))) ("tabs {0} -> {1}; active {2}; author edit '{3}' (want nobody-508); rows {4} (want 0); tabs left {5}" -f $tabsBefore, $tabsAfter, $tClose, (Esc $edClose), $rowsClose, ($order -join ','))
     End-Run $id $frame 'run1'
 
     # ===== run 2: the start of the report - a restored tab read in the background ==================
