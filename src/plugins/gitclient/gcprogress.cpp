@@ -637,14 +637,29 @@ static std::wstring GcPwNote(const CGcOpRun& run, const CGcRunSnap& s, int* icon
     }
     if (!outcome.empty())
         return outcome;
+    // 507: the tags a push with the branch's tags created - the first ten by name, the rest counted
+    std::wstring tags;
+    if (run.State == sgrsSucceeded && !run.TagsPushed.empty())
+    {
+        size_t n = run.TagsPushed.size(), shown = (std::min)(n, (size_t)10);
+        std::wstring list;
+        for (size_t i = 0; i < shown; i++)
+            list += (i > 0 ? L", " : L"") + run.TagsPushed[i];
+        if (n > shown)
+            list = GcFormatStr(IDS_PW_TAGSMORE, list.c_str(), (int)(n - shown));
+        tags = GcFormatStr(IDS_PW_TAGSPUSHED, list.c_str());
+    }
     if (run.State == sgrsSucceeded && run.HasMessage)
     {
         // a local operation has no remote: only a hook can have sent it
         bool network = false;
         for (const CGcRunStep& st : s.Steps)
             network = network || st.Class == gccNetwork;
-        return GcStr(network ? IDS_PW_MESSAGE : IDS_PW_MESSAGE_HOOK);
+        std::wstring msg = GcStr(network ? IDS_PW_MESSAGE : IDS_PW_MESSAGE_HOOK);
+        return tags.empty() ? msg : tags + L"\r\n" + msg;
     }
+    if (!tags.empty())
+        return tags;
     // 461 FR-014: why a success stayed open
     if (run.State == sgrsSucceeded && run.Kept)
         return GcStr(run.Asked ? IDS_PW_KEPT_ASKED : IDS_PW_KEPT_OPTION);
@@ -2321,7 +2336,8 @@ void CGcFrame::FinishRun(const std::shared_ptr<CGcOpRun>& run, const CGcResult& 
             CSalGitFailure why = SalGitFailureHeadline(GcU8(run->Message));
             // 457: what happened, in words (FR-001) - unless Git named something more precise that
             // proves the sign-in worked: a rejected push, a hook's refusal (review 457 #4)
-            if (!run->SignInText.empty() && why.Kind != sgfPushStale && why.Kind != sgfPushBehind && why.Kind != sgfRemoteRefused)
+            if (!run->SignInText.empty() && why.Kind != sgfPushStale && why.Kind != sgfPushBehind && why.Kind != sgfRemoteRefused &&
+                why.Kind != sgfTagExists)
                 why.Kind = sgfLine, why.Text = GcU8(run->SignInText);
             switch (why.Kind)
             {
@@ -2334,6 +2350,9 @@ void CGcFrame::FinishRun(const std::shared_ptr<CGcOpRun>& run, const CGcResult& 
             case sgfRemoteRefused:
                 run->Headline = GcFormatStr(IDS_E_PUSHREFUSED, GcW(why.Text).c_str());
                 break;
+            case sgfTagExists: // 507: a tag the remote has for another object, in words
+                run->Headline = GcFormatStr(IDS_E_PUSHTAGEXISTS, GcW(why.Text).c_str());
+                break;
             default:
                 run->Headline = GcW(why.Text);
             }
@@ -2341,13 +2360,25 @@ void CGcFrame::FinishRun(const std::shared_ptr<CGcOpRun>& run, const CGcResult& 
     }
     else
         run->State = sgrsSucceeded;
+    // 507: a push with the branch's tags names the tags it created (Git's own "[new tag]" lines); the
+    // window stays for them as for a message (the note names them)
+    run->TagsPushed.clear();
+    if (run->State == sgrsSucceeded)
+    {
+        bool reports = false;
+        for (const CGcRunStep& s : run->Read().Steps)
+            reports = reports || s.ReportsTags;
+        if (reports)
+            for (const std::string& t : SalGitPushNewTags(r.Out + "\n" + r.Err))
+                run->TagsPushed.push_back(GcW(t));
+    }
     // 461 (FR-004 - FR-008, FR-013): a success stays only after a question, with a message or with the
     // option off (a run that was on screen); any other success is closed at its end - on an inactive
     // tab too (FR-015), whatever the pointer, the focus, the output or the window's place (FR-005)
     if (run->State == sgrsSucceeded)
     {
-        run->Kept = SalGitSuccessKept(GcConfigGet().Options.AutoCloseProgress != FALSE, run->Asked, run->HasMessage,
-                                      SalGitRanLong(run->StartTick, run->EndTick));
+        run->Kept = SalGitSuccessKept(GcConfigGet().Options.AutoCloseProgress != FALSE, run->Asked,
+                                      run->HasMessage || !run->TagsPushed.empty(), SalGitRanLong(run->StartTick, run->EndTick));
         if (!run->Kept && !run->Acknowledged)
         {
             run->AutoClosed = true; // the status bar says it for 4 s (FR-025)

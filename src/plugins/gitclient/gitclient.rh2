@@ -398,6 +398,11 @@
 #define IDS_Q_PUSHREJECTED 2135
 #define IDS_Q_FORCEPUSH 2136
 
+// 507: a push with the branch's tags (bundle 137's free slots)
+#define IDS_PW_TAGSPUSHED 2192
+#define IDS_PW_TAGSMORE 2193
+#define IDS_E_PUSHTAGEXISTS 2194
+#define IDS_E_PUSHTAGSTOOMANY 2195
 #define IDS_BTN_DISCARD 2200
 #define IDS_BTN_REMOVE 2201
 #define IDS_BTN_TRUST 2202

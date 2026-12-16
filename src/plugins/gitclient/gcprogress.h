@@ -37,6 +37,7 @@ struct CGcRunStep
     std::wstring Target;       // %s of a silent phase ("Checking out %s...")
     std::wstring Remote;       // a fetch: the remote it contacts (or "all remotes")
     bool ErrIsMessage = false; // every stderr line is worth reading (a commit: hooks print there)
+    bool ReportsTags = false;  // 507: a push with the branch's tags - the tags it created are named at the end
     CGcStepState State = gssPending;
 };
 
@@ -107,6 +108,7 @@ public:
     bool Held = false;            // the operation asks its follow-up questions: the window stays hidden (S20)
     bool Flashed = false;         // the taskbar flash of the end was given
     bool HasMessage = false;      // at the end: a message worth reading was seen
+    std::vector<std::wstring> TagsPushed; // 507: a success of a push with tags - the tags it created (the note names them)
     std::wstring Headline;        // failure: why, in words (the strip, the sub-line)
     std::wstring Message;         // failure: the whole message (Details, Copy)
     bool SignInButton = false;    // 457: a sign-in failure of http(s): the window offers Sign In...

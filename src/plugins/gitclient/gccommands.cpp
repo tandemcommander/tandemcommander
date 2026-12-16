@@ -1077,6 +1077,40 @@ static bool GcRunPull(CGcFrame* f, CGcTabRepo* repo, const CGcPullReq& r, const 
     return GcRunJob(f, job);
 }
 
+// 507: a push of the local branch 'branch' with its tags (specs/507-push-tags-lightweight/contracts/
+// push-tags.md C1): right before the push, on the worker, the local tags in the branch are named
+// explicitly - lightweight and annotated alike (--follow-tags pushed only annotated ones: a tag made
+// without a message stayed local while the push said it worked); never all tags, never forced. Git
+// keeps a tag the remote has and refuses one it has for another object (the run fails, naming it).
+static void GcPushTagsStep(CGcJobStep* st, const std::string& branch)
+{
+    st->ReportsTags = true;
+    std::wstring merged = GcW("--merged=refs/heads/" + branch);
+    st->Prepare = [merged](const CGcRepoCtx& c, std::vector<std::wstring>* args, std::string* error)
+    {
+        // the chosen first, then all: a tag made between the two reads is excluded, never sent along
+        CGcResult ch = GcRun(c.Make({L"for-each-ref", merged, L"--format=%(refname)", L"refs/tags/"}));
+        CGcResult al = GcRun(c.Make({L"for-each-ref", L"--format=%(refname)", L"refs/tags/"}));
+        for (const CGcResult* r : {&ch, &al})
+            if (!r->Ok() || r->OutCut)
+            {
+                // nothing is sent: the push without its tags would look like the old silent success
+                std::wstring m = r->OutCut ? std::wstring() : r->Message();
+                *error = !m.empty() ? GcU8(m) : "fatal: the tags of the branch could not be read (git for-each-ref)";
+                return false;
+            }
+        CSalGitPushTagPlan plan = SalGitPushTagPlan(SalGitLines(al.Out), SalGitLines(ch.Out));
+        if (plan.Mode == sgptTooMany)
+        {
+            *error = GcU8(GcFormatStr(IDS_E_PUSHTAGSTOOMANY, (int)plan.Count));
+            return false;
+        }
+        for (const std::string& a : plan.Args)
+            args->push_back(GcW(a));
+        return true;
+    };
+}
+
 // a confirmed force push bound to the remote commit the window shows (FR-079): the confirmation
 // names the commits the remote branch loses; refused for a protected branch
 static void GcForcePush(CGcFrame* f, CGcTabRepo* repo, const CGcPushReq& r)
@@ -1118,8 +1152,8 @@ static void GcForcePush(CGcFrame* f, CGcTabRepo* repo, const CGcPushReq& r)
     std::vector<std::wstring> a = {L"push", L"--progress"};
     if (r.SetUpstream)
         a.push_back(L"--set-upstream");
-    if (r.Tags)
-        a.push_back(L"--follow-tags");
+    if (r.Tags && r.Branch.empty())
+        a.push_back(L"--follow-tags"); // (no branch to choose the tags by: as before 507)
     a.push_back(GcW(SalGitLeaseArg(rb, seenOid)));
     a.push_back(L"--force-if-includes");
     a.push_back(L"--end-of-options");
@@ -1132,6 +1166,8 @@ static void GcForcePush(CGcFrame* f, CGcTabRepo* repo, const CGcPushReq& r)
     job.RefreshHistory = true;
     CGcJobStep st;
     st.Args = a;
+    if (r.Tags && !r.Branch.empty())
+        GcPushTagsStep(&st, r.Branch); // 507: the tags unforced, only the branch under its lease
     job.Steps.push_back(st);
     GcRunJob(f, job);
 }
@@ -2064,7 +2100,10 @@ void CGcFrame::OnCommand(int id, HWND from, int code)
         std::vector<std::wstring> a = {L"push", L"--progress"};
         if (r.SetUpstream)
             a.push_back(L"--set-upstream");
-        if (r.Tags)
+        // 507: with a local branch its tags are named by the step's Prepare; without one (nothing
+        // to choose the tags by) Git's own --follow-tags as before
+        bool tagsNamed = r.Tags && !quick && !r.Branch.empty();
+        if (r.Tags && !tagsNamed)
             a.push_back(L"--follow-tags");
         if (!quick)
         {
@@ -2087,6 +2126,8 @@ void CGcFrame::OnCommand(int id, HWND from, int code)
         job.RefreshHistory = true;
         CGcJobStep s;
         s.Args = a;
+        if (tagsNamed)
+            GcPushTagsStep(&s, r.Branch);
         job.Steps.push_back(s);
         job.After = GcPushAfter(this, repo->Id, r);
         GcRunJob(this, job);

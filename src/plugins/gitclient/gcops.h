@@ -50,6 +50,8 @@ struct CGcJobStep
     std::function<bool(const CGcRepoCtx& ctx, std::vector<std::wstring>* args, std::string* error)> Prepare;
     // 455 P1: a step that changes files but may be cancelled (a merge tool waiting for a window)
     bool Cancellable = false;
+    // 507: a push with the branch's tags - the run names the tags it created (CGcRunStep::ReportsTags)
+    bool ReportsTags = false;
 };
 
 // one write / network operation of a tab: runs its steps on a worker, journals it (refs, index
