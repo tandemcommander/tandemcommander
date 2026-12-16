@@ -1,0 +1,64 @@
+undel491_probe (feature 491), expect: fixed
+Program : D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe
+Date    : 2026-12-16 11:40; registry key existed True
+Images  : 8 images
+
+bs         OPEN   PASS        ok; listed True; windows: no window
+bs         VIEW   PASS        ok; answer 173; viewer '...Users\pavel\AppData\Local\Temp\SALDF4.tmp\ntthird.txt [Plain Text] - Code Viewer' (expected True); boxes 1 (naming the stream 1, expected 1) [...ic id=1150] Name: | [Static id=1151] Error: | [Static id=172] The name of this stream is not valid on Windows, so the stream cannot be recovered. | [Button id=173] &Skip | [Button id=174] S&kip All | [Button id=2] Cancel]
+bs         VESCAPE PASS        escape files outside the cache: none
+bs         RESTORE PASS        ok; answer 173; boxes 1 (naming the stream 1, expected 1) [...ic id=1150] Name: | [Static id=1151] Error: | [Static id=172] The name of this stream is not valid on Windows, so the stream cannot be recovered. | [Button id=173] &Skip | [Button id=174] S&kip All | [Button id=2] Cancel]
+bs         ESCAPE PASS        files outside the target folder: none
+bs         CONTENT PASS        own data intact; Zone.Identifier restored; files in the target: ntthird.txt
+bs         END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0; Debug note: monitored handles
+fs         OPEN   PASS        ok; listed True; windows: no window
+fs         VIEW   PASS        ok; answer 173; viewer '...Users\pavel\AppData\Local\Temp\SALFEC.tmp\ntthird.txt [Plain Text] - Code Viewer' (expected True); boxes 1 (naming the stream 1, expected 1) [...ic id=1150] Name: | [Static id=1151] Error: | [Static id=172] The name of this stream is not valid on Windows, so the stream cannot be recovered. | [Button id=173] &Skip | [Button id=174] S&kip All | [Button id=2] Cancel]
+fs         VESCAPE PASS        escape files outside the cache: none
+fs         RESTORE PASS        ok; answer 173; boxes 1 (naming the stream 1, expected 1) [...ic id=1150] Name: | [Static id=1151] Error: | [Static id=172] The name of this stream is not valid on Windows, so the stream cannot be recovered. | [Button id=173] &Skip | [Button id=174] S&kip All | [Button id=2] Cancel]
+fs         ESCAPE PASS        files outside the target folder: none
+fs         CONTENT PASS        own data intact; Zone.Identifier restored; files in the target: ntthird.txt
+fs         END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0; Debug note: monitored handles
+colon      OPEN   PASS        ok; listed True; windows: no window
+colon      VIEW   PASS        ok; answer 173; viewer '...\Users\pavel\AppData\Local\Temp\SALEB.tmp\ntthird.txt [Plain Text] - Code Viewer' (expected True); boxes 1 (naming the stream 1, expected 1) [...ic id=1150] Name: | [Static id=1151] Error: | [Static id=172] The name of this stream is not valid on Windows, so the stream cannot be recovered. | [Button id=173] &Skip | [Button id=174] S&kip All | [Button id=2] Cancel]
+colon      RESTORE PASS        ok; answer 173; boxes 1 (naming the stream 1, expected 1) [...ic id=1150] Name: | [Static id=1151] Error: | [Static id=172] The name of this stream is not valid on Windows, so the stream cannot be recovered. | [Button id=173] &Skip | [Button id=174] S&kip All | [Button id=2] Cancel]
+colon      ESCAPE PASS        files outside the target folder: none
+colon      CONTENT PASS        own data intact; Zone.Identifier restored; files in the target: ntthird.txt
+colon      END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0; Debug note: monitored handles
+dots       OPEN   PASS        ok; listed True; windows: no window
+dots       VIEW   PASS        ok; answer 173; viewer '...Users\pavel\AppData\Local\Temp\SAL1E9.tmp\ntthird.txt [Plain Text] - Code Viewer' (expected True); boxes 0 (naming the stream 0, expected 0)
+dots       RESTORE PASS        ok; answer 173; boxes 0 (naming the stream 0, expected 0)
+dots       ESCAPE PASS        files outside the target folder: none
+dots       KEPT   PASS        streams of the restored file: ':$DATA', '.. ', 'Zone.Identifier'; expected kept: '.. '
+dots       CONTENT PASS        own data intact; Zone.Identifier restored; files in the target: ntthird.txt
+dots       END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0; Debug note: monitored handles
+ok         OPEN   PASS        ok; listed True; windows: no window
+ok         VIEW   PASS        ok; answer 173; viewer '...Users\pavel\AppData\Local\Temp\SAL730.tmp\ntthird.txt [Plain Text] - Code Viewer' (expected True); boxes 0 (naming the stream 0, expected 0)
+ok         RESTORE PASS        ok; answer 173; boxes 0 (naming the stream 0, expected 0)
+ok         ESCAPE PASS        files outside the target folder: none
+ok         CONTENT PASS        own data intact; Zone.Identifier restored; files in the target: ntthird.txt
+ok         END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0; Debug note: monitored handles
+skipall    OPEN   PASS        ok; listed True; windows: no window
+skipall    VIEW   PASS        ok; answer 174; viewer '...Users\pavel\AppData\Local\Temp\SALC09.tmp\ntthird.txt [Plain Text] - Code Viewer' (expected True); boxes 1 (naming the stream 1, expected 1) [...ic id=1150] Name: | [Static id=1151] Error: | [Static id=172] The name of this stream is not valid on Windows, so the stream cannot be recovered. | [Button id=173] &Skip | [Button id=174] S&kip All | [Button id=2] Cancel]
+skipall    VESCAPE PASS        escape files outside the cache: none
+skipall    RESTORE PASS        ok; answer 174; boxes 1 (naming the stream 1, expected 1) [...ic id=1150] Name: | [Static id=1151] Error: | [Static id=172] The name of this stream is not valid on Windows, so the stream cannot be recovered. | [Button id=173] &Skip | [Button id=174] S&kip All | [Button id=2] Cancel]
+skipall    ESCAPE PASS        files outside the target folder: none
+skipall    CONTENT PASS        own data intact; Zone.Identifier restored; files in the target: ntthird.txt
+skipall    END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0; Debug note: monitored handles
+cancel     OPEN   PASS        ok; listed True; windows: no window
+cancel     VIEW   PASS        ok; answer 2; viewer '' (expected False); boxes 1 (naming the stream 1, expected 1) [...ic id=1150] Name: | [Static id=1151] Error: | [Static id=172] The name of this stream is not valid on Windows, so the stream cannot be recovered. | [Button id=173] &Skip | [Button id=174] S&kip All | [Button id=2] Cancel]
+cancel     VESCAPE PASS        escape files outside the cache: none
+cancel     RESTORE PASS        ok; answer 2; boxes 1 (naming the stream 1, expected 1) [...ic id=1150] Name: | [Static id=1151] Error: | [Static id=172] The name of this stream is not valid on Windows, so the stream cannot be recovered. | [Button id=173] &Skip | [Button id=174] S&kip All | [Button id=2] Cancel]
+cancel     ESCAPE PASS        files outside the target folder: none
+cancel     CONTENT PASS        nothing of the file written (expected); files in the target: none
+cancel     END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+only       OPEN   PASS        ok; listed True; windows: no window
+only       VIEW   PASS        ok; answer 173; viewer '' (expected False); boxes 1 (naming the stream 1, expected 1) [...ic id=1150] Name: | [Static id=1151] Error: | [Static id=172] The name of this stream is not valid on Windows, so the stream cannot be recovered. | [Button id=173] &Skip | [Button id=174] S&kip All | [Button id=2] Cancel]
+only       VESCAPE PASS        escape files outside the cache: none
+only       RESTORE PASS        ok; answer 173; boxes 1 (naming the stream 1, expected 1) [...ic id=1150] Name: | [Static id=1151] Error: | [Static id=172] The name of this stream is not valid on Windows, so the stream cannot be recovered. | [Button id=173] &Skip | [Button id=174] S&kip All | [Button id=2] Cancel]
+only       ESCAPE PASS        files outside the target folder: none
+only       CONTENT PASS        nothing of the file written (expected); files in the target: none
+only       END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+nd         ROUTE  NOT DRIVEN  an encrypted (EFS) deleted file: the raw EFS import names its streams inside the backup format; needs an EFS certificate and an encrypted record
+nd         ROUTE  NOT DRIVEN  raw volumes (\\.\X:): admin rights; the same CopyFile route as an image
+Registry: restored; identical=True; SHA-256 before 5963B8BA2878CCC04AA76C1449AB878CBB8539F62A76132FC0B20C1CC36CD29C / after 5963B8BA2878CCC04AA76C1449AB878CBB8539F62A76132FC0B20C1CC36CD29C
+
+Rows: PASS 54, FAIL 0, NOT DRIVEN 2. Left running: 0; fixture removed: True; registry restored+identical: True

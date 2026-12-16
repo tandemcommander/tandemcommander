@@ -176,4 +176,5 @@ COMMENT,"Slovenská verzia"
 104,1,"Nabudúce zvoliť rovnakú odpoveď"
 105,1,"Chyba pri obnovovaní súboru %s"
 106,1,"Názov tohto streamu nie je v systéme Windows platný, preto nie je možné stream obnoviť."
+107,1,"Tento názov nie je platným názvom súboru alebo priečinka v systéme Windows, preto nie je možné túto položku obnoviť."
 

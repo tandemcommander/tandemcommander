@@ -11,7 +11,8 @@
     crafted items and a well-named file "ok.txt") and a well-named file "zz.txt". Per image, one program
     instance (left panel: an empty folder, right panel: the case's output folder <case root>\x\out):
       OPEN     Change Directory "del:<image>\top": the folder lists.
-      RESTORE  Select All (wrap, zz.txt), Copy (F5) - or Move (F6) with -Move - into the output folder;
+      RESTORE  Select All (wrap, zz.txt), Copy (F5) into the output folder (-Move tries Move (F6): Undelete
+               does not offer it - no FS_SERVICE_MOVEFROMFS; measured: result_move_not_offered.txt);
                the box naming an item whose name is not one name answered with the case's button (Skip /
                Skip all / Cancel), other boxes Skip / Yes / OK. PASS when the program lived and the case's
                number of name boxes appeared (and no other box but the case's own: the partial-recovery

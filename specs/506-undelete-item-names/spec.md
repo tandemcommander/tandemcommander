@@ -105,7 +105,7 @@ of the folder and closes without a leak.
 - **FR-005**: A refused name MUST NOT be changed by the duplicate numbering.
 - **FR-006**: The decision MUST be a pure rule in a header under `src/common/` with `saltests` checks.
 - **FR-007**: The panel listing MUST NOT list a folder named exactly `..` from the volume beside its up-dir.
-- **FR-008**: Every well-named item MUST be restored exactly as before (names, numbering, content, boxes); Copy and Move behave alike.
+- **FR-008**: Every well-named item MUST be restored exactly as before (names, numbering, content, boxes); Copy and drag and drop behave alike (Undelete offers no Move).
 - **FR-009**: Answering No to the partial-recovery question MUST leave only that file out; the following items are restored.
 
 ### Key Entities
@@ -124,5 +124,5 @@ of the folder and closes without a leak.
 ## Assumptions
 
 - Assumption (autonomous run): the box uses the program's standard Skip / Skip all / Cancel error box and a new string of the Undelete module (8 languages by the translation refresh).
-- Assumption (autonomous run): Move out of Undelete is the same operation as Copy (nothing is deleted from an image); both are checked by the probe.
+- Assumption (autonomous run): Move out of Undelete is the same operation as Copy (nothing is deleted from an image); both are checked by the probe. Measured: Undelete does not offer Move (F6) at all (no `FS_SERVICE_MOVEFROMFS`; `probe/result_move_not_offered.txt`) - the restore routes are Copy (F5) and drag and drop (the same `CopyFileList`; drag and drop needs a real mouse: NOT DRIVEN).
 - Out of scope: F3 (the core already refuses), names with other characters Windows forbids (the file system refuses them itself).
