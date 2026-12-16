@@ -1,16 +1,16 @@
 ---
 title: Undelete: a crafted deleted file or folder name restores outside the target folder
 type: bug
-status: open
+status: in-progress
 severity: 6
 area: other-plugins
 source: review:491
 who: agent
 created: 2026-12-15
 updated: 2026-12-16
-verified: -
+verified: 2026-12-16 75d2f4c2
 effort: S
-feature: -
+feature: 506
 related: []
 depends-on: []
 reason: -
@@ -60,3 +60,5 @@ is the file's or folder's own name. Not verified for FAT / exFAT images (same `A
 - 2026-12-15 — created (source review:491)
 - 2026-12-15 — moved to Next position 4
 - 2026-12-16 — added to Decisions
+- 2026-12-16 — verified at 75d2f4c2: reproduced at 75d2f4c2: new probe undel506 on NTFS, FAT12 LFN and exFAT images - files and folders named ..\..\x, a/../../x and nested .. restored outside the target (51 FAIL rows)
+- 2026-12-16 — run started, feature 506
