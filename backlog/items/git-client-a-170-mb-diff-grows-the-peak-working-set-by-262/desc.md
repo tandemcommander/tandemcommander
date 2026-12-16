@@ -8,7 +8,7 @@ source: measure:493
 who: agent
 created: 2026-12-15
 updated: 2026-12-16
-verified: -
+verified: 2026-12-16 249e9dcc
 effort: M
 feature: -
 related: []
@@ -56,3 +56,4 @@ a negative control shows the row failing without the fix.
 - 2026-12-15 — moved to Inbox
 - 2026-12-15 — moved to Next position 2
 - 2026-12-16 — added to Decisions
+- 2026-12-16 — verified at 249e9dcc: reproduced at 249e9dcc: probe455_e P8 growth 261 MB; cause bisected to 1ffac1b9 (log excerpt redacts a whole 32 MiB line)
