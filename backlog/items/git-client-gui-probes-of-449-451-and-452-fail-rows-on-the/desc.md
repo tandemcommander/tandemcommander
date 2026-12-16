@@ -7,7 +7,7 @@ area: tooling
 source: leftover:455
 who: agent
 created: 2026-12-07
-updated: 2026-12-13
+updated: 2026-12-16
 verified: -
 effort: M
 feature: -
@@ -72,3 +72,4 @@ references of G2/G3).
 - 2026-12-07 — created (source leftover:455)
 - 2026-12-07 — related item git-client-audit-stabilization done in feature 455
 - 2026-12-13 — moved to Next
+- 2026-12-16 — measured again after 503 (independent check 2026-12-16, results in the session scratchpad): 451 COMMIT-HOOK, PUSH-FAIL, PUSH-FAIL-ICON fail because the probe takes the lingering Stage All window (503 FR-008) - the probe must wait for the Commit window; 452 MENU-ROUTE, CTRL-TAB, PAGE-OPEN-ALREADY, ESC, CTRL-W fail equally before 503 (New Tab last since 462); 455c G3-LOCALUPSTREAM presses OK = Cancel on a running pull (since 461)

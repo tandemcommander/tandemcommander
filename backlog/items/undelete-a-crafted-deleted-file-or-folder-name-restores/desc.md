@@ -7,7 +7,7 @@ area: other-plugins
 source: review:491
 who: agent
 created: 2026-12-15
-updated: 2026-12-15
+updated: 2026-12-16
 verified: -
 effort: S
 feature: -
@@ -46,6 +46,10 @@ the target as it is: it is refused with a Skip / Skip all / Cancel box (or offer
 name dialog to rename it), on restore of files and of folders. saltests for the decision; a probe image
 with such names (feature 491's `make_images491.py` writes NTFS records).
 
+## Decisions
+
+- Stability and security come first; no regression is acceptable: test the fix explicitly and in detail - every case of Expected measured before and after the fix, the regression probes of the whole area (every earlier feature's probe that touches the changed code), negative controls, and an independent review that re-runs the measurements and looks for regressions; each result recorded in the fix-log - the maintainer's request (2026-12-15)
+
 ## Notes
 
 Distinct from feature 491, which decided the names of a file's NTFS streams (`"<file>:<stream>"`); this
@@ -55,3 +59,4 @@ is the file's or folder's own name. Not verified for FAT / exFAT images (same `A
 
 - 2026-12-15 — created (source review:491)
 - 2026-12-15 — moved to Next position 4
+- 2026-12-16 — added to Decisions

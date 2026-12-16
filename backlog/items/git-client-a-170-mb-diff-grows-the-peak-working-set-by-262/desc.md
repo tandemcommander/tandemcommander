@@ -7,7 +7,7 @@ area: git-client
 source: measure:493
 who: agent
 created: 2026-12-15
-updated: 2026-12-15
+updated: 2026-12-16
 verified: -
 effort: M
 feature: -
@@ -46,8 +46,13 @@ The 170 MB diff of `P8-BIGDIFFMEM` grows the peak working set by less than 150 M
 the too-large notice; the cause is named (bisect over the Git Client commits after b87ee95b), and
 a negative control shows the row failing without the fix.
 
+## Decisions
+
+- Stability and security come first; no regression is acceptable: test the fix explicitly and in detail - every case of Expected measured before and after the fix, the regression probes of the whole area (every earlier feature's probe that touches the changed code), negative controls, and an independent review that re-runs the measurements and looks for regressions; each result recorded in the fix-log - the maintainer's request (2026-12-15)
+
 ## Log
 
 - 2026-12-15 — created (source measure:493)
 - 2026-12-15 — moved to Inbox
 - 2026-12-15 — moved to Next position 2
+- 2026-12-16 — added to Decisions

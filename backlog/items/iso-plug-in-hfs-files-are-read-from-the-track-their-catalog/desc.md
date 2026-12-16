@@ -7,7 +7,7 @@ area: archives
 source: review:500
 who: agent
 created: 2026-12-15
-updated: 2026-12-15
+updated: 2026-12-16
 verified: -
 effort: ?
 feature: -
@@ -46,6 +46,10 @@ An HFS+ (and, if it shares the trait, UDF) file is extracted by the file system 
 listed from, whatever its `Extent` holds; a file whose track cannot be told is refused (counts as not
 extracted), never handed to another track's reader.
 
+## Decisions
+
+- Stability and security come first; no regression is acceptable: test the fix explicitly and in detail - every case of Expected measured before and after the fix, the regression probes of the whole area (every earlier feature's probe that touches the changed code), negative controls, and an independent review that re-runs the measurements and looks for regressions; each result recorded in the fix-log - the maintainer's request (2026-12-15)
+
 ## Notes
 
 - Measure first: build a mixed-mode image (data track with an HFS+ part, then audio tracks) or a
@@ -58,3 +62,4 @@ extracted), never handed to another track's reader.
 
 - 2026-12-15 — created (source review:500)
 - 2026-12-15 — moved to Next position 3
+- 2026-12-16 — added to Decisions
