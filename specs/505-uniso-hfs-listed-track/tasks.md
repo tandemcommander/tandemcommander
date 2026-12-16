@@ -39,9 +39,9 @@
 ## Phase 6: Polish & verification
 
 - [X] T013 Encoding guard `python tools/check_encoding.py --strict`, `.\build.cmd`, saltests 0 failed; record in specs/505-uniso-hfs-listed-track/fix-log.md
-- [X] T014 Run iso505_probe after -> specs/505-uniso-hfs-listed-track/probe/result_after.txt (20 / 0)
-- [ ] T015 Negative controls: saltests mutants of `SalIsoReadTrack`; the probe with the plug-in built from main -> the defect rows fail; record in specs/505-uniso-hfs-listed-track/fix-log.md
-- [ ] T016 Regression probes of research.md R4 before (main's plug-in) and after -> specs/505-uniso-hfs-listed-track/probe/regress_<NNN>.txt; no row that passed before fails
+- [X] T014 Run iso505_probe after -> specs/505-uniso-hfs-listed-track/probe/result_after.txt (18 / 0)
+- [X] T015 Negative controls: saltests mutants of `SalIsoReadTrack`; the probe with the plug-in built from main -> the defect rows fail; record in specs/505-uniso-hfs-listed-track/fix-log.md
+- [X] T016 Regression probes of research.md R4 before (main's plug-in) and after -> specs/505-uniso-hfs-listed-track/probe/regress_<NNN>.txt; no row that passed before fails
 - [ ] T017 A person check of a real Mac multi-session / mixed-mode image added to the release checklist item; closing records (FEATURE-HISTORY, CHANGELOG, closing-report.md)
 
 ## Dependencies
