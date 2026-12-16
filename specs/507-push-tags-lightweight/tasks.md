@@ -36,7 +36,7 @@
 - [ ] T014 Encoding guard `python tools/check_encoding.py --strict` -> `TOTAL: 0 finding(s)`
 - [ ] T015 Two-stage `.slt` refresh of module `gitclient` (stop-rules §2.13), pins in `translations/ui-overrides.json` where needed, `slt --verify`, `build.cmd full`
 - [ ] T016 `saltests.exe` -> `0 failed`
-- [ ] T017 Probe after the fix -> `probe/result_after.txt`, every row PASS or recorded NOT DRIVEN; the regression probe of 461's push rows (R4, 451 PUSH-FAIL) on the new build
+- [ ] T017 Probe after the fix -> `probe/result_after.txt`, every row PASS or recorded NOT DRIVEN; the regression probe of 461's push rows (R4, 451 PUSH-FAIL) on the new build; FR-009: the quick-sync push, commit-and-push, *New Tag*'s push and *Push Tag* checked unchanged (their code untouched in the diff, recorded in fix-log.md)
 - [ ] T018 Record everything in `fix-log.md` (before / after, translations, findings on the way)
 
 ## Dependencies
