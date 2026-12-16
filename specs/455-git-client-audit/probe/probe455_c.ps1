@@ -163,7 +163,14 @@ try {
 
     # ---- G3-LOCALUPSTREAM: work tracks the local main; quick Pull
     $r = Open-Repo $id (FX 'c_g3')
-    $s = Drive $id $frame { Post-Cmd $frame (Cid 'CM_PULL') } @(1, 1) 4
+    # (493: the pull's progress window appears 300 ms after the start; answering it while the fetch
+    # still ran cancelled the fetch - the row failed by timing on any plug-in. The pull is waited
+    # for first; the windows left are described and closed afterwards)
+    $known = @(Get-Tops $id)
+    Post-Cmd $frame (Cid 'CM_PULL')
+    [void](Wait-Until { (Rev (FX 'c_g3') 'work') -eq (Rev (FX 'c_g3') 'main') } 15)
+    Idle $frame
+    $s = Collect $id $known 2 1
     Idle $frame
     $ok = (Rev (FX 'c_g3') 'work') -eq (Rev (FX 'c_g3') 'main')
     Row 'G3-LOCALUPSTREAM' 'pull of a branch whose upstream is local (remote ".")' (V $ok) ("work = main {0}; windows: {1}" -f $ok, (J $s))

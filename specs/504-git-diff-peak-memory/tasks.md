@@ -22,11 +22,11 @@
 
 ## Phase 4: User Story 2 - no regression (P1)
 
-- [ ] T009 [US2] Regression probes of `plan.md` (449 i1-i4, 451, 455 a-f, 457 signin + flicker, 458 probe458, 461, 483, 503) after the fix; every FAIL row re-run with the pre-fix plug-in and compared; results in `specs/504-git-diff-peak-memory/probe/regress/`
+- [X] T009 [US2] Regression probes of `plan.md` (449 i1-i4, 451, 455 a-f, 457 signin + flicker, 458 probe458, 461, 483, 503) after the fix; every FAIL row re-run with the pre-fix plug-in and compared; results in `specs/504-git-diff-peak-memory/probe/regress/`
 
 ## Phase 5: Polish
 
-- [ ] T010 `python tools/check_encoding.py --strict` -> TOTAL: 0; `fix-log.md` complete (before / after, commands, results)
+- [X] T010 `python tools/check_encoding.py --strict` -> TOTAL: 0; `fix-log.md` complete (before / after, commands, results)
 - [ ] T011 Independent refute-first review (SKILL step 7) that re-runs the measurements; findings recorded in `fix-log.md`
 
 ## Dependencies
