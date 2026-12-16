@@ -18,7 +18,7 @@ track's offset; an Xbox file its sector relative to its volume.
 Measured at `0ff74b6a` (new probe `iso505_probe.ps1`; seeds by `mkimg505.sh` in WSL - xorriso ISO 9660 +
 HFS+ hybrids with 700 empty HFS+ files so that `m/zz.txt` is catalog record 709, above the data track's
 352 sectors; NRG images by `img505.py`, which also relocates a hybrid's ISO 9660 part to a later session
-because xorriso refuses one with HFS+), Debug build of HEAD: **8 rows FAIL, the 2 controls PASS**:
+because xorriso refuses one with HFS+), Debug build of HEAD: **7 RUN rows FAIL, the 2 controls PASS**:
 
 - **R-MIX** (one session: hybrid + audio track from sector 352): 358 HFS+ files (`m/zz.txt`,
   `m/e0344` ...) silently not extracted (handed to the audio track's reader); image kept.
@@ -136,7 +136,8 @@ and UDF parts, so two sessions of one Mac disc (same volume name) are two folder
 
 ### Measurable Outcomes
 
-- **SC-001**: iso505_probe: all 10 rows PASS after the change (before: 8 FAIL, 2 PASS); with the plug-in
+- **SC-001**: iso505_probe: all 9 RUN rows (and their 9 END rows) PASS after the change (before: 7 RUN
+  rows FAIL, the 2 controls PASS; R-SAME's END row failed too, 274 questions left open); with the plug-in
   built before the change the defect rows fail again (negative control).
 - **SC-002**: No HFS+ file of a multi-track image is written with another track's data (R-MS, R-MS2,
   R-FLAT, R-F5: 0 wrong files, before 703 / 2 / 2 / 1).

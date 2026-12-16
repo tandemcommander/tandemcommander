@@ -482,6 +482,7 @@ int CISO9660::AddFileDir(const char* path, char* fileName, CDirectoryRecord& dr,
 
     filePos->Extent = (DWORD)dr.LocationOfExtent;
     filePos->Type = FS_TYPE_ISO9660;
+    filePos->ListedTrack = Image->GetOpenedTrack(); // feature 505: recorded; an ISO 9660 file is read by its sector's track
 
     char u[1204];
     sprintf(u, "CISO9960::AddFileDir(): name: %s, Extent: 0x%X", fileName, dr.LocationOfExtent);

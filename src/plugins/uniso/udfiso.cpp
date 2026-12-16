@@ -215,9 +215,13 @@ BOOL CUDFISO::ListDirectory(char* path, int session, CSalamanderDirectoryAbstrac
 
         if (HFS->GetRootName(rootName, SizeOf(rootName)))
         {
-            sprintf(path, "\\HFS (%s)", rootName);
+            // feature 505: appended to the session's folder as the ISO and UDF parts above - it overwrote
+            // 'path', so in "Session NN" mode every session's HFS+ part was listed at the image root (two
+            // sessions of one volume name merged into one folder)
+            sprintf(partPath, "\\HFS (%s)", rootName);
             // feature 327: as the ISO label above ("HFS (...)" is never a device name: no growth)
-            MakeSafeName(path + 1, (int)strlen(path + 1) + 1);
+            MakeSafeName(partPath + 1, (int)strlen(partPath + 1) + 1);
+            strcat(path, partPath);
         }
         else
         {
@@ -241,15 +245,26 @@ int CUDFISO::UnpackFile(CSalamanderForOperationsAbstract* salamander, const char
         return UNPACK_ERROR;
 
     CISOImage::CFilePos* fp = (CISOImage::CFilePos*)fileData->PluginData;
+    if (fp == NULL)
+        return UNPACK_ERROR;
+    // feature 505: a part of this track that did not open (Open: ISO / UDF / HFS stay NULL) reads nothing -
+    // a file of that kind is refused (an ISO 9660 file is routed here by its sector, so another track's
+    // record can land on a hybrid track whose ISO 9660 part is missing); it was dereferenced
     switch (fp->Type)
     {
     case FS_TYPE_ISO9660:
+        if (ISO == NULL)
+            return Error(IDS_UNKNOWN_TRACK_TYPE);
         return ISO->UnpackFile(salamander, srcPath, path, nameInArc, fileData, silent, toSkip);
 
     case FS_TYPE_UDF:
+        if (UDF == NULL)
+            return Error(IDS_UNKNOWN_TRACK_TYPE);
         return UDF->UnpackFile(salamander, srcPath, path, nameInArc, fileData, silent, toSkip);
 
     case FS_TYPE_HFS:
+        if (HFS == NULL)
+            return Error(IDS_UNKNOWN_TRACK_TYPE);
         return HFS->UnpackFile(salamander, srcPath, path, nameInArc, fileData, silent, toSkip);
 
     default:

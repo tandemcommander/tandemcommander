@@ -2137,15 +2137,15 @@ int CISOImage::UnpackFile(CSalamanderForOperationsAbstract* salamander, const ch
     if (fp == NULL)
         return UNPACK_AUDIO_UNSUP;
 
-    //  BYTE track = fp->Track;
-    //  DWORD e = fp->Extent;
-    BYTE track = GetTrackFromExtent(fp->Extent);
-    /*
-  char u[1024];
-  sprintf(u, "CISOImage::UnpackFile(): opening track: %d, Extent: 0x%X", track, fp->Extent);
-  TRACE_I(u);
-*/
-    if (!OpenTrack(track))
+    // feature 505: only an ISO 9660 record's Extent is a disc address (read by the track its sector lies
+    // in); an HFS+ catalog record index, a UDF ICB location or an Xbox volume sector is read by the track
+    // the file was listed from - by the sector rule it was handed to another track's reader (an audio
+    // track, another session's ISO 9660 or HFS+ reader wrote that session's data under the file's name).
+    // A track that cannot be told is refused (-1): nothing is written, the file counts as not extracted
+    int track = SalIsoReadTrack(Tracks.Count, fp->Type == FS_TYPE_ISO9660, fp->Extent, fp->ListedTrack,
+                                [this](int t) -> unsigned long
+                                { return Tracks[t]->ExtentOffset; });
+    if (track < 0 || !OpenTrack(track))
     {
         Error(IDS_UNKNOWN_TRACK_TYPE);
         return UNPACK_ERROR;

@@ -63,3 +63,49 @@ images the old rule lands on the listing track (R-UDF). Xbox: the same trait, no
 speckit-analyze: CRITICAL 0, HIGH 0. C1 (MEDIUM): FR-002 names View (F3), the probe drives Unpack and F5 -
 accepted: F3 extracts through `UnpackOneFile` -> `CISOImage::UnpackFile` as F5 does (`uniso.cpp`), so R-F5 /
 R-F5MIX cover its path. T1 (LOW): "10 rows" = RUN rows, the probe's total counts END rows too - no change.
+
+## Implementation
+
+- `src/common/salisotrack.h` `SalIsoReadTrack` (new pure rule): an ISO 9660 file -> `SalIsoTrackOfExtent`
+  (unchanged rule); any other file -> its listed track; -1 when there are no tracks or the chosen track is
+  < 0, >= the track count or > 255.
+- `isoimage.h`: `CFilePos::ListedTrack` (default -1), `CISOImage::GetOpenedTrack()`.
+- `hfs.cpp` `ListRecord`, `udf.cpp` `AddFileDir`, `xdvdfs.cpp` (file add), `iso9660.cpp` `AddFileDir`
+  (also the El Torito boot image entry, which goes through it): `ListedTrack = Image->GetOpenedTrack()`.
+- `isoimage.cpp` `CISOImage::UnpackFile`: `int track = SalIsoReadTrack(...)`; `track < 0 || !OpenTrack(track)`
+  -> the existing `Error(IDS_UNKNOWN_TRACK_TYPE)`, `UNPACK_ERROR`, before any file is created. The track is
+  an `int` now (was a `BYTE` from `GetTrackFromExtent`; above 255 refused, no wrap).
+- `udfiso.cpp` `CUDFISO::UnpackFile`: `fp == NULL` and a NULL part (`ISO` / `UDF` / `HFS`) refused with
+  `Error(IDS_UNKNOWN_TRACK_TYPE)` (= `UNPACK_ERROR`) - F2.
+- `udfiso.cpp` `CUDFISO::ListDirectory`: `\HFS (<name>)` built into `partPath`, made safe, appended to
+  `path` - F1. In a single-session listing `path` is empty there, so the folder is the same as before.
+- Not changed: `GetTrackFromExtent` (still used by `FileIsForm2`, feature 336's coverage and `CUDF::UnpackFile`'s
+  per-extent track of the file data - disc addresses after the UDF reader's own mapping); the commented-out
+  track code of `rawfs.cpp` / `xdvdfs.cpp`. No UI string, no plug-in API, no stored data.
+
+## Checks
+
+- Encoding guard `python tools/check_encoding.py --strict`: `TOTAL: 0 finding(s)`.
+- `.\build.cmd`: `BUILD SUCCEEDED` (the C4267 warnings of uniso are main's, the same lines in the main build).
+- `saltests`: 660,059 checks, 0 failed (`TestIsoReadTrack_505`: 22 checks).
+- clang-format (VS 2022 LLVM) `--dry-run` warnings per changed file equal main's (salisotrack.h 0, isoimage.cpp
+  3, udfiso.cpp 0, isoimage.h 0, hfs.cpp 0, udf.cpp 4, xdvdfs.cpp 1, iso9660.cpp 6, saltests.cpp 1413) - no new.
+
+## Measurement after
+
+`probe/result_after.txt` (same command, `-Label after`): **PASS 18, FAIL 0** - every RUN row passes:
+R-SEED 704 files deleted; R-MIX 704 files (was 346), kept (the audio track, 334); R-MS 705 files under
+`Session 02\HFS (TC505B)`, one.txt = ONEB, deleted; R-MS2 1408 files, session 2 = B contents; R-SAME 1408
+files in two folders, no question (was 704 + 88 questions + an END failure with 274 left open); R-FLAT
+one.txt / top.txt = ONEB / TOPB; R-F5 TOPB; R-F5MIX zz.txt = ZZA; R-UDF 5 files. Registry restored, identical.
+
+## Negative controls
+
+- Rule mutants (`salisotrack.h` changed temporarily, `saltests` rebuilt, the header restored from a copy
+  and rebuilt - `saltests` 0 failed again):
+  - A: the sector rule for every file (`discAddress` ignored) -> **7 failed**;
+  - B: no refusal (the range check removed) -> **4 failed** (listed track 2, -7, 256 and disc track 256;
+    a listed -1 returns -1 by itself).
+- The plug-in of main (`uniso.vcxproj` of a detached worktree of `main` at 0ff74b6a, Debug x64,
+  `OPENSAL_BUILD_DIR=%TEMP%\tc505mainbuild`) placed into a copy of this build (`%TEMP%\tc505mainexe`):
+  see *Regression probes* (iso505 `_main`).
