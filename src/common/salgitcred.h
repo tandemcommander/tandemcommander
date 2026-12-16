@@ -91,15 +91,40 @@ inline std::string SalGitDropInternalLines(const std::string& text)
 // itself the start of a longer stream (CGcResult::ErrCut / OutCut); that text, and the text this cut further, ends
 // as if a shell's echo marker followed it (SalGitRedact's 'cut': a cut may fall inside an echo before its marker)
 #define SALGIT_EXCERPT_AHEAD (1024 * 1024)
+// feature 504: how far past SALGIT_EXCERPT_AHEAD the end of the line is looked for. The line end was looked for
+// without a bound: a line without an end (a diff of a one-line file of 85 MB) made the log read and redact all
+// of a run's output - 32 MiB of a diff, copied by every redaction pass (+262 MB of peak working set; 455 P8's
+// bound is 150 MB)
+#define SALGIT_EXCERPT_LINE_MAX (1024 * 1024)
+
+// feature 504: the end of the part of 'text' an excerpt of 'limit' bytes reads (SalGitLogExcerpt,
+// SalGitRunMessage) - never past limit + SALGIT_EXCERPT_AHEAD + SALGIT_EXCERPT_LINE_MAX:
+// - the whole text when it ends within limit + SALGIT_EXCERPT_AHEAD + SALGIT_EXCERPT_LINE_MAX and has no line end
+//   after limit + SALGIT_EXCERPT_AHEAD, or when it is no longer than limit + SALGIT_EXCERPT_AHEAD;
+// - else the first line end (CR or LF) at or after limit + SALGIT_EXCERPT_AHEAD, when it is within that bound
+//   (both: as before 504);
+// - else - the line goes on past the bound - the end of the last line that ends before limit +
+//   SALGIT_EXCERPT_AHEAD (0 when none): that line is left out whole, never cut through (a cut through
+//   "https://token@host" leaves the token's start, review round 2 V2-4). Security before readability (458):
+//   hiding a line of more than a MiB from the log is the accepted cost
+inline size_t SalGitExcerptEnd(const std::string& text, size_t limit)
+{
+    if (limit >= text.size() || text.size() - limit <= SALGIT_EXCERPT_AHEAD)
+        return text.size();
+    size_t from = limit + SALGIT_EXCERPT_AHEAD;
+    size_t stop = text.size() - from > SALGIT_EXCERPT_LINE_MAX ? from + SALGIT_EXCERPT_LINE_MAX : text.size();
+    for (size_t i = from; i < stop; i++)
+        if (text[i] == '\r' || text[i] == '\n')
+            return i;
+    if (stop == text.size())
+        return text.size();
+    size_t b = text.find_last_of("\r\n", from - 1);
+    return b == std::string::npos ? 0 : b + 1;
+}
+
 inline std::string SalGitLogExcerpt(const std::string& text, size_t limit, bool cut = false)
 {
-    size_t end = text.size();
-    if (limit < text.size() && text.size() - limit > SALGIT_EXCERPT_AHEAD)
-    {
-        end = text.find_first_of("\r\n", limit + SALGIT_EXCERPT_AHEAD);
-        if (end == std::string::npos)
-            end = text.size();
-    }
+    size_t end = SalGitExcerptEnd(text, limit); // (504: a bounded read)
     std::string r = SalGitRedact(SalGitDropInternalLines(text.substr(0, end)), cut || end < text.size());
     if (r.size() > limit)
     {
@@ -115,12 +140,16 @@ inline std::string SalGitLogExcerpt(const std::string& text, size_t limit, bool 
 // its output ('out', never for a run that carries credentials - 'secret'), without progress and internal
 // lines (455 O1, 457 FR-001), redacted, then capped (SalGitErrorMessage's 64 KiB: review round 2, V2-4 -
 // a cap through an address left its token's start). 458 review round 17 (MUST 1): 'errCut' / 'outCut' - the text is
-// the start of a longer stream (CGcResult::ErrCut / OutCut): it ends as if a shell's echo marker followed it
+// the start of a longer stream (CGcResult::ErrCut / OutCut): it ends as if a shell's echo marker followed it.
+// Feature 504: each is read only as far as an excerpt of the message's 64 KiB reads (SalGitExcerptEnd) - the whole
+// stdout of a failed run (up to 256 MiB) was redacted, copied by every pass; a shortened text counts as cut
 inline std::string SalGitRunMessage(const std::string& errIn, const std::string& outIn, bool secret, bool errCut = false,
                                     bool outCut = false)
 {
-    std::string err = SalGitRedact(SalGitDropInternalLines(errIn), errCut),
-                out = secret ? std::string() : SalGitRedact(SalGitDropInternalLines(outIn), outCut);
+    size_t errEnd = SalGitExcerptEnd(errIn, 64 * 1024), outEnd = secret ? 0 : SalGitExcerptEnd(outIn, 64 * 1024);
+    std::string err = SalGitRedact(SalGitDropInternalLines(errIn.substr(0, errEnd)), errCut || errEnd < errIn.size()),
+                out = secret ? std::string()
+                             : SalGitRedact(SalGitDropInternalLines(outIn.substr(0, outEnd)), outCut || outEnd < outIn.size());
     std::string clean = SalGitErrorMessage(!err.empty() ? err : out);
     if (clean.empty() && !err.empty())
         clean = SalGitErrorMessage(out);

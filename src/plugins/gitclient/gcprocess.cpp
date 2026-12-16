@@ -942,14 +942,20 @@ int GcTestCountLive(const unsigned char* masked, size_t n, unsigned char key)
 // pure SalGitConfigLogOutput (the classic options and Git 2.46's "config list" / "config get"); review round 11
 // (N2): it finds the command after Git's own options itself ("-c <k>=<v> config --get ...") and returns the
 // output of any other command unchanged
-static std::string GcConfigLogOut(const CGcRun& run, const std::string& out)
+// what the command log reads of a run's output: a configuration read's listing redacted (SalGitConfigLogOutput),
+// any other run's output itself - feature 504: never a copy of it (up to the run's OutLimit, 256 MiB); 'holder'
+// keeps the redacted listing
+static const std::string& GcConfigLogOut(const CGcRun& run, const std::string& out, std::string& holder)
 {
     if (run.Args.empty() || out.empty())
         return out;
     std::vector<std::string> args;
     for (auto& x : run.Args)
         args.push_back(GcU8(x));
-    return SalGitConfigLogOutput(args, out);
+    if (!SalGitClassifyConfigArgs(args).Config)
+        return out; // (SalGitConfigLogOutput returns such an output unchanged)
+    holder = SalGitConfigLogOutput(args, out);
+    return holder;
 }
 
 static CGcResult GcRunRaw(const CGcRun& run)
@@ -1421,7 +1427,8 @@ static CGcResult GcRunRaw(const CGcRun& run)
         }
         else
         {
-            e.Out = SalGitLogExcerpt(GcConfigLogOut(run, r.Out), 16 * 1024, r.OutCut);
+            std::string listing;
+            e.Out = SalGitLogExcerpt(GcConfigLogOut(run, r.Out, listing), 16 * 1024, r.OutCut);
             e.Err = SalGitLogExcerpt(r.Err, 64 * 1024, r.ErrCut);
         }
         run.Log->Add(e);
