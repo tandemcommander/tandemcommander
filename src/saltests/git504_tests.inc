@@ -180,7 +180,8 @@ static size_t HeapSum504(const _CrtMemState& s)
 
 // growth of the debug heap's high-water mark while 'f' runs. A ballast first brings the bytes in use up to the
 // earlier high-water mark - else a peak below an earlier test's peak would not show (a vacuous pass)
-template <class F> static size_t HeapPeakGrowth504(F f)
+template <class F>
+static size_t HeapPeakGrowth504(F f)
 {
     _CrtMemState a;
     _CrtMemCheckpoint(&a);
@@ -208,12 +209,17 @@ static void TestGitExcerptMemory504()
     while (manyLines.size() < 32 * MiB)
         manyLines += "-line of the very large file, version one\n";
     size_t r = 0;
-    size_t gNew = HeapPeakGrowth504([&]() { r += SalGitLogExcerpt(oneLine, 16 * 1024, true).size(); });
-    size_t gLines = HeapPeakGrowth504([&]() { r += SalGitLogExcerpt(manyLines, 16 * 1024, true).size(); });
-    size_t gMsg = HeapPeakGrowth504([&]() { r += SalGitRunMessage("", oneLine, false).size(); });
+    size_t gNew = HeapPeakGrowth504([&]()
+                                    { r += SalGitLogExcerpt(oneLine, 16 * 1024, true).size(); });
+    size_t gLines = HeapPeakGrowth504([&]()
+                                      { r += SalGitLogExcerpt(manyLines, 16 * 1024, true).size(); });
+    size_t gMsg = HeapPeakGrowth504([&]()
+                                    { r += SalGitRunMessage("", oneLine, false).size(); });
     // the positive controls: the measurement does see a whole-text redaction - the rule before 504
-    size_t gOld = HeapPeakGrowth504([&]() { r += OldLogExcerpt504(oneLine, 16 * 1024, true).size(); });
-    size_t gOldMsg = HeapPeakGrowth504([&]() { r += OldRunMessage504("", oneLine, false).size(); });
+    size_t gOld = HeapPeakGrowth504([&]()
+                                    { r += OldLogExcerpt504(oneLine, 16 * 1024, true).size(); });
+    size_t gOldMsg = HeapPeakGrowth504([&]()
+                                       { r += OldRunMessage504("", oneLine, false).size(); });
     printf("  504 excerpt peak growth: one line %zu KiB, lines %zu KiB, message %zu KiB; before 504: %zu KiB, message %zu KiB\n",
            gNew / 1024, gLines / 1024, gMsg / 1024, gOld / 1024, gOldMsg / 1024);
     CHECK(gNew < 8 * MiB && gLines < 16 * MiB && gMsg < 16 * MiB);

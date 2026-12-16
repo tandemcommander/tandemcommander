@@ -22,7 +22,7 @@
 
 ## Phase 4: User Story 2 - no regression (P1)
 
-- [X] T009 [US2] Regression probes of `plan.md` (449 i1-i4, 451, 455 a-f, 457 signin + flicker, 458 probe458, 461, 483, 503) after the fix; every FAIL row re-run with the pre-fix plug-in and compared; results in `specs/504-git-diff-peak-memory/probe/regress/`
+- [X] T009 [US2] Regression probes of `plan.md` (449 i1-i4, 451, 452, 455 a-f, 459, 460, 462, 463, 457 signin + flicker, 458 probe458, 461, 483, 503) after the fix; every FAIL row re-run with the pre-fix plug-in and compared; results in `specs/504-git-diff-peak-memory/probe/regress/`
 
 ## Phase 5: Polish
 

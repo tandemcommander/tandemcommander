@@ -68,7 +68,8 @@ src/saltests/git504_tests.inc         new checks (+ include and call in saltests
 
 ## Regression probes of the area (the changed code is reached by every Git run's command log and every failed run's message)
 
-449 `probe_i1`-`probe_i4`; 451 `probe451`; 455 `probe455_a`-`f`; 457 `signin`, `flicker`; 458 `probe458`;
+449 `probe_i1`-`probe_i4`; 451 `probe451`; 452 `probe452`; 459 `probe459`; 460 `probe460`; 462 `probe462`;
+463 `probe463` (they open repositories, so they run Git - review 1); 455 `probe455_a`-`f`; 457 `signin`, `flicker`; 458 `probe458`;
 461 `probe461`; 483 `probe483`; 503 `probe503`. A row that fails after the fix is run again with the
 plug-in before the fix (copy of the program) - it must fail there the same way, else it is a regression.
 
