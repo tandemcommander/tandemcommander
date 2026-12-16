@@ -30,6 +30,6 @@ data track; NOT_TRIED marks it only when its content is lost; audio / unknown ki
 |---|---|
 | fsUnknown, fsAudio, fsData | NONE |
 | fsISO9660 | ISO9660 |
-| fsUDF, fsXbox, fsHFS, fsAPFS | OTHER |
-| fsUDF_ISO9660, fsISO9660_HFS, fsUDF_HFS (CUDFISO), fsUDF_ISO9660_HFS, fsISO9660_APFS, fsUDF_APFS, fsUDF_ISO9660_APFS | ISO9660 \| OTHER (fsUDF_HFS / fsUDF_APFS: OTHER only) |
+| fsUDF, fsXbox, fsHFS, fsAPFS, fsUDF_HFS, fsUDF_APFS | OTHER |
+| fsUDF_ISO9660, fsISO9660_HFS, fsUDF_ISO9660_HFS, fsISO9660_APFS, fsUDF_ISO9660_APFS | ISO9660 \| OTHER |
 | any other value | OTHER (fails closed) |

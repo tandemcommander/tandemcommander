@@ -1992,6 +1992,29 @@ BOOL CISOImage::StreamGapsEmpty(int track, const SalIsoStreamSpan* merged, int n
     return TRUE;
 }
 
+// feature 509: a track's file system parts for the flat listing (salisotrack.h, SalIsoFlatTrackOutcome);
+// a value this switch does not name is a part other than ISO 9660 (fails closed: the listing is marked)
+static int FlatParts(CISOImage::ETrackFSType t)
+{
+    switch (t)
+    {
+    case CISOImage::fsUnknown:
+    case CISOImage::fsAudio:
+    case CISOImage::fsData:
+        return SAL_ISO_PARTS_NONE;
+    case CISOImage::fsISO9660:
+        return SAL_ISO_PARTS_ISO9660;
+    case CISOImage::fsUDF_ISO9660:
+    case CISOImage::fsISO9660_HFS:
+    case CISOImage::fsUDF_ISO9660_HFS:
+    case CISOImage::fsISO9660_APFS:
+    case CISOImage::fsUDF_ISO9660_APFS:
+        return SAL_ISO_PARTS_ISO9660 | SAL_ISO_PARTS_OTHER;
+    default: // fsUDF, fsXbox, fsHFS, fsUDF_HFS, fsAPFS, fsUDF_APFS
+        return SAL_ISO_PARTS_OTHER;
+    }
+}
+
 BOOL CISOImage::ListTracks(CSalamanderDirectoryAbstract* dir, CPluginDataInterfaceAbstract*& pluginData)
 {
     CALL_STACK_MESSAGE1("CISOImage::ListTracks(, )");
@@ -2081,12 +2104,13 @@ BOOL CISOImage::ListTracks(CSalamanderDirectoryAbstract* dir, CPluginDataInterfa
             // (review 2) in an image of one session that directory holds no other track: another data track
             // with a file system is left out; a raw data track in Form 2 sectors (fsData, a Video CD's MPEG
             // track) is not
+            // feature 509: with session folders off, an earlier session's UDF, HFS+, APFS or Xbox part is
+            // left out too - no later session refers to it (the image and its HFS+ files were deleted)
             for (track = 0; track < Tracks.Count; track++)
             {
                 if (track == LastTrack)
                     continue;
-                BOOL leftOut = Session.Count <= 1 && Tracks[track]->FSType != fsData;
-                MarkTrack(track, leftOut ? SAL_ISO_TRACK_LEFT_OUT : SAL_ISO_TRACK_NOT_TRIED);
+                MarkTrack(track, SalIsoFlatTrackOutcome(Session.Count, FlatParts(Tracks[track]->FSType)));
             }
             return ret;
         }

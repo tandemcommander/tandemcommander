@@ -35,6 +35,8 @@
 // volume at its sector 16 is not shown to be zero bytes beyond room for a later volume.
 // Feature 356: and so does a cooked UDF-only image (no ISO 9660 descriptor at sector 16) whose file holds
 // more than its UDF volume - the volume's end read from its anchors, descriptor sequences and partitions.
+// Feature 509: with session folders off, an earlier session's track with a UDF, HFS+, APFS or Xbox part
+// (no later session refers to it) leaves the listing incomplete - SalIsoFlatTrackOutcome.
 //
 //*****************************************************************************
 
@@ -78,6 +80,34 @@ inline bool SalIsoTrackMarksListing(int kind, bool rawLost, int outcome)
     if (rawLost)
         return true;
     return outcome != SAL_ISO_TRACK_NOT_TRIED && outcome != SAL_ISO_TRACK_LISTED;
+}
+
+// Feature 509: the file system parts of a track (a mask; a hybrid is the OR of its parts)
+#define SAL_ISO_PARTS_NONE 0    // no file system part: raw data, audio, unknown
+#define SAL_ISO_PARTS_ISO9660 1 // an ISO 9660 part
+#define SAL_ISO_PARTS_OTHER 2   // a UDF, HFS+, APFS or Xbox part
+
+// Feature 509: the outcome (SAL_ISO_TRACK_*) of a track the flat listing does not list - the listing of
+// the last data track alone, used for an image of one session and, with "Show Session As Directory" off,
+// for an image of 'sessions' sessions. SalIsoTrackMarksListing then decides the mark from it.
+//   - no file system part (raw data, audio, unknown): not tried - its kind or lost content decides, as
+//     before (334, 335);
+//   - one session: every other track with a file system is left out (334 review 2: that directory holds
+//     no other track);
+//   - more sessions, ISO 9660 alone: not tried - the last session's ISO 9660 directory is taken to carry
+//     the earlier sessions' files (334's design);
+//   - more sessions, any other part (UDF, HFS+, APFS, Xbox, alone or in a hybrid - no later session refers
+//     to it), or bits this rule does not know: left out. With session folders off, Unpack with "Delete
+//     archive after unpacking" deleted the image and an earlier session's HFS+ files with it.
+inline int SalIsoFlatTrackOutcome(int sessions, int parts)
+{
+    if (parts == SAL_ISO_PARTS_NONE)
+        return SAL_ISO_TRACK_NOT_TRIED;
+    if (sessions <= 1)
+        return SAL_ISO_TRACK_LEFT_OUT;
+    if (parts == SAL_ISO_PARTS_ISO9660)
+        return SAL_ISO_TRACK_NOT_TRIED;
+    return SAL_ISO_TRACK_LEFT_OUT;
 }
 
 // Feature 334: is the user data of a track's sector at byte offset 'at' (sectorUser bytes) outside an
