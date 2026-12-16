@@ -18,6 +18,7 @@
 - Q: Is the name checked as read from the volume or as it would be written? → A: both - the name as read decides first (a refused name is never numbered as a duplicate and never offered for the damaged-name repair), and the name finally chosen (after the FAT first-character repair, where the user types it) is checked again (autonomous run: conservative)
 - Q: What does Cancel in the new box end? → A: the whole restore, also when the item lies inside a restored folder; measured before: a Cancel answered inside a folder ended only that folder's list and the restore went on with the next items of the parent (autonomous run: conservative - the box's Cancel must mean what it says)
 - Q: A deleted folder named exactly ".." in the panel listing? → A: it is not listed: the panel reserves ".." for its own up-dir item; listed beside it, the program leaked memory (measured) and Enter on it would leave the folder instead of opening it. The folder is still reached by restoring its parent, and then refused by the box (autonomous run: conservative)
+- Q: The partial-recovery question ("recover only part of the file?") answered No returned the same "stop" as Cancel, so the rest of the folder was silently not restored - with Cancel now reaching the top, No would end the whole restore. What does No do? → A: No skips only that file (its partial copy is removed as before); Cancel ends the restore (autonomous run: conservative - the question's own meaning, found on the way)
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -104,6 +105,7 @@ of the folder and closes without a leak.
 - **FR-005**: A refused name MUST NOT be changed by the duplicate numbering.
 - **FR-006**: The decision MUST be a pure rule in a header under `src/common/` with `saltests` checks.
 - **FR-007**: The panel listing MUST NOT list a folder named exactly `..` from the volume beside its up-dir.
+- **FR-009**: Answering No to the partial-recovery question MUST leave only that file out; the following items are restored.
 - **FR-008**: Every well-named item MUST be restored exactly as before (names, numbering, content, boxes); Copy and Move behave alike.
 
 ### Key Entities
