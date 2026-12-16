@@ -1338,8 +1338,15 @@ void CGcFrame::Refresh(CGcTabRepo* repo, bool history)
             if (repo->HeadBranch.empty() && repo->StatusValid && repo->Status.BranchHead != "(detached)")
                 repo->HeadBranch = repo->Status.BranchHead; // unborn branch
             repo->Loaded = true;
+            // 508: a tab in the background keeps the history load its read asks for - its activation
+            // loads it (before, it was dropped: an empty History until F5)
+            CSalGitHistoryOnRead hr = SalGitHistoryOnRead(history, refsChanged, repo->HistoryWanted, repo == Repo());
             if (repo != Repo())
+            {
+                if (hr == sghrKeep)
+                    repo->HistoryWanted = true;
                 return;
+            }
             Sidebar.Rebuild();
             RebuildStatusLists();
             UpdateToolbar();
@@ -1347,7 +1354,7 @@ void CGcFrame::Refresh(CGcTabRepo* repo, bool history)
             UpdateBanner();
             UpdateTabs();
             UpdateCommitBar();
-            if (history || refsChanged)
+            if (hr == sghrLoad)
                 LoadHistory(repo);
             else if (History.ShowWorktreeRow != (repo->StatusValid && !repo->Status.Entries.empty()))
             {
@@ -1450,6 +1457,7 @@ void CGcFrame::LoadHistory(CGcTabRepo* repo)
         return;
     unsigned gen = ++repo->HistoryGen;
     int id = repo->Id;
+    repo->HistoryWanted = false; // 508: the load a background read asked for is this one
     repo->Commits.clear();
     repo->Graph = std::make_unique<CSalGitGraph>(10);
     repo->HistoryLoading = true;
@@ -2072,8 +2080,16 @@ void CGcFrame::ActivateTab(int index)
     History.List.SetFocusRow(-1, false, false);
     History.List.ClearSelection();
     History.ShowWorktreeRow = repo->StatusValid && !repo->Status.Entries.empty() && !repo->IsBare();
+    // 508: the tab's list was loaded with the filters of the view (they are cleared here): such a
+    // list is not the tab's history - it is loaded again below
+    bool filteredList = repo->GraphMode == sggmFiltered;
     History.AuthorFilter.clear();
     History.MessageFilter.clear();
+    // 508: the fields show the filters in force (they kept the left tab's text over the unfiltered
+    // list); their EN_CHANGE finds field and filter equal - nothing is applied again
+    for (HWND e : {History.AuthorEdit, History.MessageEdit})
+        if (e != NULL && GetWindowTextLengthW(e) > 0)
+            SetWindowTextW(e, L"");
     if (CommitEdit != NULL)
         SetCommitText(repo->DraftMessage.c_str());
     UpdateCommitHint();
@@ -2083,6 +2099,7 @@ void CGcFrame::ActivateTab(int index)
     CommitNoVerify = false;
     Changed.Files.clear();
     Changed.List.Reset();
+    Changed.Header.SetText(1, std::wstring()); // 508: the left tab's "N files" goes with its list
     // 455 T3: another tab's files - the rows selected in the previous tab mean nothing here
     StagedList.Files.clear();
     UnstagedList.Files.clear();
@@ -2104,8 +2121,13 @@ void CGcFrame::ActivateTab(int index)
     UpdateCommitBar();
     TickRuns();     // 451: the windows follow their tabs (clarify 2026-12-04)
     SaveOpenTabs(); // 462: the active tab is saved with the tabs (FR-009)
-    if (repo->Stale || !repo->Loaded)
-        Refresh(repo, !repo->Loaded);
+    // 508: also a history load a read asked for while the tab was in the background, or a list
+    // loaded with the filters cleared above
+    CSalGitActivateHistory ah = SalGitActivateHistory(repo->Loaded, repo->Stale, repo->HistoryWanted, filteredList);
+    if (ah == sgahRead || ah == sgahReadWithHistory)
+        Refresh(repo, ah == sgahReadWithHistory);
+    else if (ah == sgahLoad)
+        LoadHistory(repo);
     else if (!repo->Commits.empty())
     {
         int row = repo->FocusOid.empty() ? -1 : repo->Graph->RowOf(repo->FocusOid);

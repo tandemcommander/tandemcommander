@@ -8,30 +8,30 @@ rules with saltests).
 
 ## Phase 1: Setup
 
-- [ ] T001 Start `specs/508-git-history-background-tab/fix-log.md` with the measurement before the fix (probe508 `result_before.txt`: 4 FAIL rows, the commands) and the plan's decisions
+- [X] T001 Start `specs/508-git-history-background-tab/fix-log.md` with the measurement before the fix (probe508 `result_before.txt`: 4 FAIL rows, the commands) and the plan's decisions
 
 ## Phase 2: Foundational (pure rules)
 
-- [ ] T002 Add `CSalGitHistoryOnRead` / `SalGitHistoryOnRead` and `CSalGitActivateHistory` / `SalGitActivateHistory` (contract `contracts/history-rules.md`) to `src/common/salgitpage.h`
-- [ ] T003 Add `src/saltests/git508_tests.inc` (`TestGit508`: every row of both tables, and the pre-508 rules as the negative control that fails the new rows) and include / call it in `src/saltests/saltests.cpp`
-- [ ] T004 Add `bool HistoryWanted = false;` to `CGcTabRepo` in `src/plugins/gitclient/gcframe.h`
+- [X] T002 Add `CSalGitHistoryOnRead` / `SalGitHistoryOnRead` and `CSalGitActivateHistory` / `SalGitActivateHistory` (contract `contracts/history-rules.md`) to `src/common/salgitpage.h`
+- [X] T003 Add `src/saltests/git508_tests.inc` (`TestGit508`: every row of both tables, and the pre-508 rules as the negative control that fails the new rows) and include / call it in `src/saltests/saltests.cpp`
+- [X] T004 Add `bool HistoryWanted = false;` to `CGcTabRepo` in `src/plugins/gitclient/gcframe.h`
 
 ## Phase 3: User Story 1 + 2 - a tab read in the background shows its commits (P1)
 
 **Goal**: a read that ends for a hidden tab keeps its history load; the activation loads it.
 **Independent test**: probe508 SWITCH-DURING-LOAD and RESTORE-START PASS.
 
-- [ ] T005 [US1] (FR-001, FR-006) In `CGcFrame::Refresh`'s completion (`src/plugins/gitclient/gcframe.cpp`) decide with `SalGitHistoryOnRead(history, refsChanged, repo->HistoryWanted, repo == Repo())`: a hidden tab keeps `HistoryWanted = true` before its early return; the shown tab loads on `sghrLoad`
-- [ ] T006 [US1] Clear `repo->HistoryWanted` in `CGcFrame::LoadHistory` (`src/plugins/gitclient/gcframe.cpp`)
-- [ ] T007 [US1] In `CGcFrame::ActivateTab` (`src/plugins/gitclient/gcframe.cpp`) replace `if (repo->Stale || !repo->Loaded) Refresh(repo, !repo->Loaded)` by `SalGitActivateHistory(repo->Loaded, repo->Stale, repo->HistoryWanted, repo->GraphMode == sggmFiltered)`: read with / without history, load, or restore the focus as before
+- [X] T005 [US1] (FR-001, FR-006) In `CGcFrame::Refresh`'s completion (`src/plugins/gitclient/gcframe.cpp`) decide with `SalGitHistoryOnRead(history, refsChanged, repo->HistoryWanted, repo == Repo())`: a hidden tab keeps `HistoryWanted = true` before its early return; the shown tab loads on `sghrLoad`
+- [X] T006 [US1] Clear `repo->HistoryWanted` in `CGcFrame::LoadHistory` (`src/plugins/gitclient/gcframe.cpp`)
+- [X] T007 [US1] In `CGcFrame::ActivateTab` (`src/plugins/gitclient/gcframe.cpp`) replace `if (repo->Stale || !repo->Loaded) Refresh(repo, !repo->Loaded)` by `SalGitActivateHistory(repo->Loaded, repo->Stale, repo->HistoryWanted, repo->GraphMode == sggmFiltered)`: read with / without history, load, or restore the focus as before
 
 ## Phase 4: User Story 3 - no other tab's header or filter left behind (P2)
 
 **Goal**: the switch clears the changed-files header and the filter fields.
 **Independent test**: probe508 HEADER-CLEARED and FILTER-SWITCH PASS.
 
-- [ ] T008 [US3] In `CGcFrame::ActivateTab` (`src/plugins/gitclient/gcframe.cpp`) clear `Changed.Header` item 1 with the list
-- [ ] T009 [US3] In `CGcFrame::ActivateTab` (`src/plugins/gitclient/gcframe.cpp`) clear the text of `History.AuthorEdit` and `History.MessageEdit` with the filters (a filtered list reloads through T007's `filteredList`)
+- [X] T008 [US3] In `CGcFrame::ActivateTab` (`src/plugins/gitclient/gcframe.cpp`) clear `Changed.Header` item 1 with the list
+- [X] T009 [US3] In `CGcFrame::ActivateTab` (`src/plugins/gitclient/gcframe.cpp`) clear the text of `History.AuthorEdit` and `History.MessageEdit` with the filters (a filtered list reloads through T007's `filteredList`)
 
 ## Phase 5: Polish & verification
 
