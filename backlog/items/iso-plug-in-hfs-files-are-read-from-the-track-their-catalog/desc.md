@@ -1,16 +1,16 @@
 ---
 title: ISO plug-in: HFS+ files are read from the track their catalog record index names
 type: bug
-status: open
+status: in-progress
 severity: 6
 area: archives
 source: review:500
 who: agent
 created: 2026-12-15
 updated: 2026-12-16
-verified: -
+verified: 2026-12-16 0ff74b6a
 effort: ?
-feature: -
+feature: 505
 related: []
 depends-on: []
 reason: -
@@ -63,3 +63,5 @@ extracted), never handed to another track's reader.
 - 2026-12-15 — created (source review:500)
 - 2026-12-15 — moved to Next position 3
 - 2026-12-16 — added to Decisions
+- 2026-12-16 — verified at 0ff74b6a: reproduced at 0ff74b6a: iso505_probe 8 FAIL - HFS+ files of a later session written with another session data, mixed-mode files not extracted
+- 2026-12-16 — run started, feature 505
