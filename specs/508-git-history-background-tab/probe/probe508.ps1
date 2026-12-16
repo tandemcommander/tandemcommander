@@ -32,6 +32,8 @@
                           filter edits are empty on alpha and on bravo; bravo lists its 3 commits
       CLOSE-BACKGROUND    (review 1) bravo filtered again, the background tab alpha closed by a middle
                           click: bravo keeps its filter field and its filtered list
+      CLOSE-LEFT          (review 2) charlie active at index 1 with a typed commit message, bravo (index
+                          0, left of it) closed: charlie stays active, the message is kept
       LEAKS-*, EXIT-*, BUGREPORTS
     MUST run through tools\run_on_hidden_desktop.ps1. Exit code = number of FAIL rows. Pure ASCII.
 #>
@@ -344,6 +346,24 @@ try {
     $order = @()
     for ($i = 0; $i -lt $tabsAfter; $i++) { Cmd $frame 'CM_NEXTTAB'; Guard $frame; $order += (Title $frame) }
     Row 'CLOSE-BACKGROUND' 'bravo filtered (nobody-508, 0 rows), the background tab alpha closed by a middle click: bravo stays active with its filter field and its filtered list' (V ($set2 -and $fRows2 -eq 0 -and $clicked -and $tabsBefore -eq 3 -and $tabsAfter -eq 2 -and $tClose -eq 'bravo' -and $edClose -eq 'nobody-508' -and $rowsClose -eq 0 -and ($order -notcontains 'alpha'))) ("tabs {0} -> {1}; active {2}; author edit '{3}' (want nobody-508); rows {4} (want 0); tabs left {5}" -f $tabsBefore, $tabsAfter, $tClose, (Esc $edClose), $rowsClose, ($order -join ','))
+    # CLOSE-LEFT (review 2, written by the reviewer): charlie active (index 1), a commit message typed, bravo (index 0, left of the active) closed
+    [void](Activate-Name $frame 'charlie'); Guard $frame
+    Start-Sleep -Milliseconds 1200
+    Cmd $frame 'CM_FILESTATUS'; Start-Sleep -Milliseconds 800
+    $ce = Kid $frame (Cid 'IDW_COMMITEDIT')
+    $setC = [Tc508]::SetText($ce, 'draft-508-left')
+    Start-Sleep -Milliseconds 300
+    $tabsL0 = P $frame 'Tabs'
+    $stripL0 = P $frame 'StripActive'
+    $clickedL = Middle-Click $frame 0
+    Start-Sleep -Milliseconds 1500
+    Guard $frame
+    $tabsL1 = P $frame 'Tabs'
+    $stripL1 = P $frame 'StripActive'
+    $tL = Title $frame
+    $ceText = [Drv098f]::GetText((Kid $frame (Cid 'IDW_COMMITEDIT')), 5000)
+    Row 'CLOSE-LEFT' 'charlie active at index 1 with a typed commit message; bravo (index 0) closed: charlie stays active, strip active item moves, message kept' (V ($setC -and $clickedL -and $tabsL0 -eq 2 -and $tabsL1 -eq 1 -and $tL -eq 'charlie' -and $stripL1 -eq 0 -and $ceText -eq 'draft-508-left')) ("ce {0}; tabs {1} -> {2}; strip active {3} -> {4}; title {5}; commit text '{6}'" -f $ce, $tabsL0, $tabsL1, $stripL0, $stripL1, $tL, (Esc $ceText))
+    [void][Tc508]::SetText((Kid $frame (Cid 'IDW_COMMITEDIT')), '')
     End-Run $id $frame 'run1'
 
     # ===== run 2: the start of the report - a restored tab read in the background ==================

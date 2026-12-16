@@ -106,7 +106,41 @@ encoding 0; registry identical after every run.
 Checks after the fix: `build.cmd` BUILD SUCCEEDED; saltests 660198 checks, 0 failed; encoding
 `TOTAL: 0 finding(s)`.
 Probe after the review-1 fix (run once the maintainer's own copy of the program had closed - it ran
-20:37 - 20:5x; no probe ran meanwhile): `probe/result_review1.txt` FAIL rows 0 - every row PASS,
+from 20:37; this run did not probe while it ran; review 2's reviewer ran its probes 20:48 - 20:50 and
+20:56 - 20:59, after it had ended, and none overlapped this run's probe started 20:55 - every probe
+refuses to start while any copy runs): `probe/result_review1.txt` FAIL rows 0 - every row PASS,
 CLOSE-BACKGROUND: tabs 3 -> 2, bravo active, field `nobody-508`, 0 rows, alpha gone; registry
 restored identical (its hash differs from the earlier runs: the maintainer's copy saved its
 configuration when it closed).
+
+### Review 2 (refute-first agent, 2026-12-16): no MUST, 1 SHOULD (severity 2), 3 NOTES
+
+Re-measured by the reviewer: probe508 at HEAD (its own build of `gitclient.spl` in a copy of the
+runtime) FAIL rows 0; negative control with the plug-in of 7c1dcc03 (before the review-1 fix): only
+CLOSE-BACKGROUND fails ("author edit '' (want nobody-508); rows 3 (want 0)") - the row proves the
+review-1 fix; saltests 660198 / 0; encoding 0; every `ActivateTab` / `CloseTab` / `LoadHistory`
+caller enumerated; nothing the skipped `ActivateTab` did is needed on a background close (strip,
+title and tab count by `UpdateTabs` / `UpdateTitle`; status bar, toolbar, sidebar are the active
+tab's; 451 run windows by `AckRun`; 452/459 page cases unchanged; 463 drag keyed by id; 462 saved
+active index by the second `SaveOpenTabs`).
+
+The round has only findings of severity 1-3: by the maintainer's rule (2026-12-06 / 12-08) nothing more
+is fixed; the rest goes to the Inbox.
+
+- **SHOULD (severity 2): the `index < Active` branch of the fix was untested, and a benefit was not
+  recorded** - closing any background tab replaced the commit message being typed in the active tab
+  with its old draft (`Active = -1; ActivateTab(a)` skipped `LeaveActiveRepo` and then
+  `SetCommitText(repo->DraftMessage)`; on `main` too). The review-1 fix ends that. Taken over: the
+  reviewer's probe row **CLOSE-LEFT** (charlie active at index 1, a typed commit message
+  `draft-508-left`, bravo at index 0 closed by a middle click: charlie stays active, strip item
+  1 -> 0, the message kept) - reviewer's runs `probe/result_review2_reviewer_head.txt` PASS,
+  `probe/result_review2_reviewer_neg_7c1dcc03.txt` FAIL (commit text ''). No product change.
+- NOTE 1 (the first `SaveOpenTabs` of `CloseTab` saves a wrong active index for a moment; the second
+  call corrects it at once): no effect - recorded.
+- NOTE 2 (stale + wanted + a read running at activation: two history loads) and review 1's NOTE 1
+  (a failed background load not retried / shown) -> Inbox item
+  `git-client-history-load-leftovers-of-508-a-failed-background` (severity 2).
+- NOTE 3 (the timing sentence above) - corrected.
+
+Final probe (all rows, CLOSE-LEFT included): `probe/result_final.txt` **10 PASS, FAIL rows 0**;
+registry restored identical.
