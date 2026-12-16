@@ -21,6 +21,7 @@
 - Q: A force push from the dialog with the box checked? → A: the tags are pushed the same way; a tag is never forced - only the branch is, under its lease (autonomous run: conservative)
 - Q: How does the result name the pushed tags? → A: a push that sent new tags keeps its progress window open after the success, and the window's note names the tags (up to ten by name, the rest as a count); a push whose tags were all on the remote already closes as before (autonomous run: conservative - the progress window is where a success with something to read stays, feature 461)
 - Q: How is a refused tag reported? → A: the push ends as failed; the headline says in user terms that the remote already has a different tag of that name and it was not pushed; Git's output with its own line stays below (autonomous run: item)
+- Q: When the same push is refused both for the branch (the remote has newer commits) and for a clashing tag, which explanation does the user get? → A: the branch's refusal leads - its headline and its Pull / Force Push question as before; the tag's line stays in Git's output below (autonomous run: recommended - the branch must be brought up to date first anyway)
 - Q: What does the checkbox say? → A: "Also push this branch's t&ags the remote does not have" - in user terms, no "annotated"; its access key `a` is not used by any other field of the Push dialog (R, L, N, T, F, P) (autonomous run: item)
 
 ## User Scenarios & Testing *(mandatory)*
@@ -96,6 +97,7 @@ word "annotated" and without an access key that another field of the dialog alre
 - **FR-005**: When the names do not fit one command line, the push MUST use the exclusion form (all tags except every tag not chosen) when that fits, otherwise refuse before sending anything with a message naming the number of tags.
 - **FR-006**: A push that sent new tags MUST keep its progress window after the success with a note naming the tags pushed (at most ten by name, the rest counted).
 - **FR-007**: A tag the remote refuses because it has another tag of that name MUST make the push end as failed with a headline naming the tag; it MUST NOT lead to the branch's Pull / Force Push question.
+- **FR-007a**: When the branch itself is refused as behind the remote in the same push, the branch's headline and question MUST lead as before; the tag's refusal stays in Git's output.
 - **FR-008**: The checkbox MUST read "Also push this branch's t&ags the remote does not have", unchecked by default.
 - **FR-009**: The quick-sync push, the push after a commit, the *New Tag* dialog's push and *Push Tag* MUST behave as before.
 - **FR-010**: New and changed texts MUST be translated in every enabled language (the two-stage `.slt` refresh).
