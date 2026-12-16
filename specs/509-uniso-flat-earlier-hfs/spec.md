@@ -82,6 +82,8 @@ give the same rows as with the build of `main`.
 - **FR-002**: An earlier track whose file system is ISO 9660 only MUST keep today's behaviour (not
   marked: the last session's ISO 9660 directory is taken to carry its files, feature 334's design).
 - **FR-003**: A track type the rule does not know MUST mark the listing (fails closed).
+- **FR-007** (review 1): an ISO 9660-only track MUST mark the listing when the listed last track has no
+  ISO 9660 part, or when it lies after the listed track in the track table.
 - **FR-004**: The decision MUST be a pure rule in a header under `src/common/` (the existing
   `salisotrack.h`) with `saltests` checks, covering every track type and both one and many sessions.
 - **FR-005**: Session-folder mode, single-session images, raw / audio / unknown tracks, the fall-back
@@ -118,9 +120,9 @@ give the same rows as with the build of `main`.
   image changes nothing the user sees except that the image is kept and the unpack reports not all
   extracted.
 - Assumption (autonomous run): an earlier ISO 9660-only session is taken as carried by the last session's
-  ISO 9660 directory (feature 334's design, the item's *Expected*). A crafted image whose later session
-  does not import the earlier one, or whose last track has no ISO 9660 part, still loses that earlier
-  ISO 9660 session's files in the flat view; that is outside this item and is recorded for the
+  ISO 9660 directory (feature 334's design, the item's *Expected*) when the listed track has an ISO 9660
+  part. A crafted image whose later ISO 9660 session does not import the earlier one still loses that
+  earlier session's files in the flat view; that is outside this item and is recorded for the
   maintainer (an Inbox item), not changed here.
 - Assumption (autonomous run): a UDF + ISO 9660 bridge disc written in several sessions now keeps its image
   after a flat whole unpack even when the later session's ISO 9660 directory imported the earlier files -
@@ -136,4 +138,5 @@ give the same rows as with the build of `main`.
 
 - Q: Should the flat listing mark the listing incomplete for an earlier non-ISO 9660 part, or list that part under its own folder? → A: mark it (the image is kept); the flat view's folders and files stay as they are (autonomous run: item - its *Approach* names marking first, its *Notes* warn that listing changes the flat view; conservative)
 - Q: Which earlier tracks count as holding a part the last session cannot carry? → A: every track type with a UDF, HFS+, APFS or Xbox part, alone or in a hybrid with ISO 9660, and any type the rule does not know; ISO 9660-only tracks, raw data, audio and unknown tracks keep their present rules (autonomous run: item - *Expected* "anything but ISO 9660")
-- Q: Is an earlier ISO 9660-only session that the last session's directory does not import (or a last track without an ISO 9660 part) also marked? → A: no - out of this item (*Expected* keeps today's behaviour for ISO 9660-only earlier sessions); recorded for the maintainer as an Inbox item (autonomous run: item)
+- Q: Is an earlier ISO 9660-only session that the last session's ISO 9660 directory does not import also marked? → A: no - out of this item (*Expected* keeps today's behaviour for ISO 9660-only earlier sessions); recorded for the maintainer as an Inbox item (autonomous run: item)
+- Q: Is an ISO 9660-only track marked when the listed last track has no ISO 9660 part, or when it lies after the listed track? → A: yes - no listed ISO 9660 directory can carry it (review 1, S1 / N1; autonomous run: item - *Expected* "a file system part the last session's directory cannot carry")

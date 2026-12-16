@@ -71,3 +71,39 @@ the fixed `uniso.spl` CA9A50E4....
 R-FLAT here is 505's row with the expectation turned (505 recorded the deletion as the behaviour of HEAD).
 505's own `iso505_probe` is not in `regress505.ps1` (analyze C1); its flat row is re-expressed here, its
 session-folder row R-MS2 and copy row R-F5 are re-run here.
+
+## Review
+
+### Review 1 (independent agent, refute-first)
+
+No MUST finding in the code; the fix is correct for the item. Findings:
+
+- **M1** (to close, not a code defect): the regression round was incomplete - round 1
+  (`probe/regress_summary_round1.txt`) ran only 322 / 322_main and 329: from 21:37:44 the maintainer's own
+  copies ran (his portable edition, briefly also the installed one and a copy of this build), and every
+  probe refuses while any tandemcommander.exe runs. -> regression round 2 below, run when no copy ran.
+  Registry: the portable edition never touches HKCU; 329 restored the key identical (hash 088CC7D4...) before
+  the installed copy started; the key's state at round 2's start was exported to
+  `%TEMP%\tc509_key_before_regress.reg` (SHA-256 AB741BA6...) and a watcher
+  (`%TEMP%\tc509_watch.log`) logged every foreign copy during the probes.
+- **S1** (fixed): an earlier ISO 9660-only track was taken as carried even when the listed last track has
+  no ISO 9660 part (HFS+ / UDF / APFS alone) - nothing can carry it, its files were lost for certain. Now
+  `SalIsoFlatTrackOutcome(sessions, parts, listedParts, afterListed)` leaves it out; probe row R-FLATI
+  (msh.nrg: plain ISO 9660 session 1, HFS+-only session 2) KEPT (main's plug-in: DELETED).
+- **S2** (done): the Inbox item `iso-plug-in-flat-listing-trusts-the-last-session-to-carry` raised to
+  severity 7 and its text narrowed to what is left (an ISO 9660 track before a listed ISO 9660 directory
+  that does not refer to it).
+- **N1** (fixed): an ISO 9660-only track *after* the listed track (a later session `CheckForISO` passed over)
+  was exempt too; now left out (`afterListed`). saltests only - no fixture builds such a track.
+- **N2** (done): a comment at 505's `iso505_probe.ps1` R-FLAT row: it fails from 509 on by design; its
+  current form is 509's R-FLAT.
+- **N3** (accepted, spec Assumption 3): multi-session UDF bridge discs keep their image after a flat whole
+  unpack.
+- **N4** (noted): `FlatParts` is a static of the plug-in; saltests test the rule per class of parts, the
+  enum mapping was checked by hand (reviewer and run) against `isoimage.h` `ETrackFSType`.
+
+Checks after the review-1 fixes: `.\build.cmd` `BUILD SUCCEEDED`; `saltests` **660,382 checks, 0 failed**;
+encoding guard `TOTAL: 0 finding(s)`. Mutants: S1 condition dropped (`listedParts` not checked) **6 failed**;
+N1 condition dropped (`afterListed` not checked) **6 failed**. iso509 after **PASS 16, FAIL 0**
+(`result_after.txt`, label after-review1); main's plug-in **PASS 12, FAIL 4** (`result_negative_main.txt`:
+R-FLAT, R-FLATH, R-FLATV, R-FLATI - exactly the defect rows). Registry restored and identical in both.
