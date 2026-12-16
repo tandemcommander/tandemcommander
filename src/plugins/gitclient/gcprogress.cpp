@@ -636,6 +636,11 @@ static std::wstring GcPwNote(const CGcOpRun& run, const CGcRunSnap& s, int* icon
         }
         return note;
     }
+    if (run.State != sgrsSucceeded)
+        tags.clear(); // (a failure without a headline: the note stays as before 507)
+    // (review 507 round 2 S1: the tags a success pushed lead with the outcome, also above a kept note)
+    if (!tags.empty())
+        outcome = outcome.empty() ? tags : outcome + L"\r\n" + tags;
     if (!kept.empty())
     {
         if (outcome.empty())
@@ -649,10 +654,10 @@ static std::wstring GcPwNote(const CGcOpRun& run, const CGcRunSnap& s, int* icon
             *warnAt = note.size();
         return note + kept;
     }
-    if (!outcome.empty())
+    // an outcome of the operation itself wins over the message note as before 507; only the tags
+    // (when they are all of 'outcome') are followed by it
+    if (!outcome.empty() && outcome != tags)
         return outcome;
-    if (run.State != sgrsSucceeded)
-        tags.clear(); // (a failure without a headline: the note stays as before 507)
     if (run.State == sgrsSucceeded && run.HasMessage)
     {
         // a local operation has no remote: only a hook can have sent it
