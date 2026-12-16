@@ -35,11 +35,11 @@ rules with saltests).
 
 ## Phase 5: Polish & verification
 
-- [ ] T010 `python tools/check_encoding.py --strict` -> `TOTAL: 0 finding(s)`
-- [ ] T011 `build.cmd` -> `BUILD SUCCEEDED`; `saltests.exe` -> `0 failed`
-- [ ] T012 Run probe508 after the fix (`probe/result_after.txt`, `shots_after/`): every row PASS
-- [ ] T013 [P] Regression probes of the tab area: `specs/462-git-tab-order-drag/probe/probe462.ps1` and `specs/459-git-window-always-tab/probe/probe459.ps1` keep their results (results into `probe/regress_462.txt`, `probe/regress_459.txt`)
-- [ ] T014 Record before / after, commands and results in `specs/508-git-history-background-tab/fix-log.md`
+- [X] T010 `python tools/check_encoding.py --strict` -> `TOTAL: 0 finding(s)`
+- [X] T011 `build.cmd` -> `BUILD SUCCEEDED`; `saltests.exe` -> `0 failed`
+- [X] T012 Run probe508 after the fix (`probe/result_after.txt`, `shots_after/`): every row PASS
+- [X] T013 [P] Regression probes of the tab area: `specs/462-git-tab-order-drag/probe/probe462.ps1` and `specs/459-git-window-always-tab/probe/probe459.ps1` keep their results (results into `probe/regress_462.txt`, `probe/regress_459.txt`)
+- [X] T014 Record before / after, commands and results in `specs/508-git-history-background-tab/fix-log.md`
 
 ## Dependencies
 
