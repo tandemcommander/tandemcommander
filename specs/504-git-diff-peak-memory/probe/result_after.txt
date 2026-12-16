@@ -1,0 +1,41 @@
+Exe: D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe; gitclient.spl 5DCE8FF3D9EA49B2
+Fixtures under C:\tc455_probe
+P8-UNSTAGED-1 a 170 MB diff (unstaged): one notice row, the window answers, the peak working set grows < 150 MB PASS        diff window True 'big.txt \u2014 Unstaged changes \u2014 Git Client'; rows 1 after 1,4 s; WM_NULL True; idle growth 0 MB; working set before 94 MB, peak before 94 MB, peak after 156 MB, growth 63 MB; peak private growth 56 MB; diff reads 1; shot p8_unstaged-1.png
+LEAKS-UNSTAGED-1 debug heap at the exit PASS        leak box=False; leak lines 0; 0 debug lines 
+EXIT-UNSTAGED-1 program exit PASS        exit code 0x00000000
+P8-UNSTAGED-2 a 170 MB diff (unstaged): one notice row, the window answers, the peak working set grows < 150 MB PASS        diff window True 'big.txt \u2014 Unstaged changes \u2014 Git Client'; rows 1 after 1,4 s; WM_NULL True; idle growth 0 MB; working set before 83 MB, peak before 83 MB, peak after 146 MB, growth 63 MB; peak private growth 63 MB; diff reads 1; shot p8_unstaged-2.png
+LEAKS-UNSTAGED-2 debug heap at the exit PASS        leak box=False; leak lines 0; 0 debug lines 
+EXIT-UNSTAGED-2 program exit PASS        exit code 0x00000000
+P8-LINES-1 a 170 MB diff (lines): one notice row, the window answers, the peak working set grows < 150 MB PASS        diff window True 'big.txt \u2014 Unstaged changes \u2014 Git Client'; rows 1 after 2,5 s; WM_NULL True; idle growth 0 MB; working set before 83 MB, peak before 83 MB, peak after 148 MB, growth 65 MB; peak private growth 65 MB; diff reads 1; shot p8_lines-1.png
+LEAKS-LINES-1 debug heap at the exit PASS        leak box=False; leak lines 0; 0 debug lines 
+EXIT-LINES-1 program exit PASS        exit code 0x00000000
+P8-LINES-2 a 170 MB diff (lines): one notice row, the window answers, the peak working set grows < 150 MB PASS        diff window True 'big.txt \u2014 Unstaged changes \u2014 Git Client'; rows 1 after 2,5 s; WM_NULL True; idle growth 0 MB; working set before 83 MB, peak before 83 MB, peak after 148 MB, growth 65 MB; peak private growth 65 MB; diff reads 1; shot p8_lines-2.png
+LEAKS-LINES-2 debug heap at the exit PASS        leak box=False; leak lines 0; 0 debug lines 
+EXIT-LINES-2 program exit PASS        exit code 0x00000000
+P8-STAGED-1 a 170 MB diff (staged): one notice row, the window answers, the peak working set grows < 150 MB PASS        diff window True 'big.txt \u2014 Staged changes \u2014 Git Client'; rows 1 after 1,4 s; WM_NULL True; idle growth 0 MB; working set before 83 MB, peak before 83 MB, peak after 146 MB, growth 63 MB; peak private growth 63 MB; diff reads 1; shot p8_staged-1.png
+LEAKS-STAGED-1 debug heap at the exit PASS        leak box=False; leak lines 0; 0 debug lines 
+EXIT-STAGED-1 program exit PASS        exit code 0x00000000
+P8-STAGED-2 a 170 MB diff (staged): one notice row, the window answers, the peak working set grows < 150 MB PASS        diff window True 'big.txt \u2014 Staged changes \u2014 Git Client'; rows 1 after 1,4 s; WM_NULL True; idle growth 0 MB; working set before 83 MB, peak before 83 MB, peak after 146 MB, growth 63 MB; peak private growth 63 MB; diff reads 1; shot p8_staged-2.png
+LEAKS-STAGED-2 debug heap at the exit PASS        leak box=False; leak lines 0; 0 debug lines 
+EXIT-STAGED-2 program exit PASS        exit code 0x00000000
+P8-UNTRACKED-1 a 170 MB diff (untracked): one notice row, the window answers, the peak working set grows < 150 MB PASS        diff window True 'big.txt \u2014 Unstaged changes \u2014 Git Client'; rows 1 after 1,1 s; WM_NULL True; idle growth 0 MB; working set before 83 MB, peak before 83 MB, peak after 146 MB, growth 63 MB; peak private growth 63 MB; diff reads 1; shot p8_untracked-1.png
+LEAKS-UNTRACKED-1 debug heap at the exit PASS        leak box=False; leak lines 0; 0 debug lines 
+EXIT-UNTRACKED-1 program exit PASS        exit code 0x00000000
+P8-UNTRACKED-2 a 170 MB diff (untracked): one notice row, the window answers, the peak working set grows < 150 MB PASS        diff window True 'big.txt \u2014 Unstaged changes \u2014 Git Client'; rows 1 after 1,1 s; WM_NULL True; idle growth 0 MB; working set before 83 MB, peak before 83 MB, peak after 146 MB, growth 63 MB; peak private growth 63 MB; diff reads 1; shot p8_untracked-2.png
+LEAKS-UNTRACKED-2 debug heap at the exit PASS        leak box=False; leak lines 0; 0 debug lines 
+EXIT-UNTRACKED-2 program exit PASS        exit code 0x00000000
+P8-COMMIT-1 a 170 MB diff (commit): one notice row, the window answers, the peak working set grows < 150 MB PASS        diff window True 'big.txt \u2014 Commit d4c226f \u2014 Git Client'; rows 1 after 3,0 s; WM_NULL True; idle growth 0 MB; working set before 83 MB, peak before 83 MB, peak after 146 MB, growth 63 MB; peak private growth 63 MB; diff reads 1; shot p8_commit-1.png
+LEAKS-COMMIT-1 debug heap at the exit PASS        leak box=False; leak lines 0; 0 debug lines 
+EXIT-COMMIT-1 program exit PASS        exit code 0x00000000
+P8-COMMIT-2 a 170 MB diff (commit): one notice row, the window answers, the peak working set grows < 150 MB PASS        diff window True 'big.txt \u2014 Commit d4c226f \u2014 Git Client'; rows 1 after 3,0 s; WM_NULL True; idle growth 0 MB; working set before 83 MB, peak before 83 MB, peak after 146 MB, growth 63 MB; peak private growth 63 MB; diff reads 1; shot p8_commit-2.png
+LEAKS-COMMIT-2 debug heap at the exit PASS        leak box=False; leak lines 0; 0 debug lines 
+EXIT-COMMIT-2 program exit PASS        exit code 0x00000000
+P8-SMALL-1 a small diff: shown whole (more than 3 rows), the window answers PASS        diff window True 's.txt \u2014 Unstaged changes \u2014 Git Client'; rows 238 after 1,1 s; WM_NULL True; idle growth 0 MB; working set before 83 MB, peak before 83 MB, peak after 83 MB, growth 1 MB; peak private growth 0 MB; diff reads 1; shot p8_small-1.png
+LEAKS-SMALL-1 debug heap at the exit PASS        leak box=False; leak lines 0; 0 debug lines 
+EXIT-SMALL-1 program exit PASS        exit code 0x00000000
+P8-SMALL-2 a small diff: shown whole (more than 3 rows), the window answers PASS        diff window True 's.txt \u2014 Unstaged changes \u2014 Git Client'; rows 238 after 1,1 s; WM_NULL True; idle growth 0 MB; working set before 83 MB, peak before 83 MB, peak after 83 MB, growth 1 MB; peak private growth 0 MB; diff reads 1; shot p8_small-2.png
+LEAKS-SMALL-2 debug heap at the exit PASS        leak box=False; leak lines 0; 0 debug lines 
+EXIT-SMALL-2 program exit PASS        exit code 0x00000000
+Registry: restored; identical=True; SHA-256 before 5963B8BA2878CCC04AA76C1449AB878CBB8539F62A76132FC0B20C1CC36CD29C / after 5963B8BA2878CCC04AA76C1449AB878CBB8539F62A76132FC0B20C1CC36CD29C
+BUGREPORTS bug reports written during the run PASS        0 new: 
+FAIL rows: 0

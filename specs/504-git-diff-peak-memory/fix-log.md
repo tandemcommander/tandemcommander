@@ -65,3 +65,31 @@ The same unbounded redaction: `SalGitRunMessage` (the message of a failed run) f
   `504 excerpt peak growth: one line 0 KiB, lines 10522 KiB, message 0 KiB; before 504: 196608 KiB, message
   163840 KiB` - the old rule (a copy kept in the test) is the positive control: the measurement does see a
   whole-text redaction (192 MiB for the 32 MiB line, 160 MiB for the message).
+
+## Measurement after (branch 504, Debug x64)
+
+`probe/probe504.ps1 -Repeat 2` (`probe/result_after.txt`), every case in its own program start:
+
+| Case | Before (249e9dcc) | After |
+|---|---|---|
+| UNSTAGED (455's one-line fixture) | +262 MB FAIL | +63 MB, +63 MB PASS |
+| STAGED (one line) | +262 MB FAIL | +63 MB, +63 MB PASS |
+| UNTRACKED (one line, `diff --no-index`) | +262 MB FAIL | +63 MB, +63 MB PASS |
+| COMMIT (one line, from History, `git show`) | +262 MB FAIL | +63 MB, +63 MB PASS |
+| LINES (1.7 million lines) | +86 MB PASS | +65 MB, +65 MB PASS |
+| SMALL (control: shown whole, 238 rows) | +1 MB PASS | +1 MB PASS |
+
+Every big case shows one notice row (the too-large notice, screenshots under `%TEMP%`), the window answers
+(WM_NULL), one `git diff` / `show` run each. `-NoIdle` (the 455 order: the diff at once, the tab still
+loading): UNSTAGED +63 MB, LINES +65 MB PASS (`result_after_noidle.txt`). **455 part E**
+(`result_after_455e.txt`): P8-BIGDIFFMEM **PASS, growth 63 MB** (before 261 MB) - 455's own number; all its
+rows 0 FAIL, registry restored identical.
+
+## Negative control
+
+- The plug-in of 249e9dcc built in the scratch worktree and swapped into the program copy
+  (`probe/result_negative.txt`, gitclient.spl 35B2EE67A31704C8): UNSTAGED, STAGED, UNTRACKED, COMMIT **FAIL
+  +262 MB each**; LINES PASS +86 MB (no line of the bound's length: not the defect's condition); SMALL PASS.
+  FAIL rows: 4 - the probe tells the old plug-in from the new one.
+- saltests: the old excerpt and the old message (copies in `git504_tests.inc`) measured with the same
+  debug-heap high-water function grow 192 MiB / 160 MiB on the 32 MiB line; the new 0 KiB.
