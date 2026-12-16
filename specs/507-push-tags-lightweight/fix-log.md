@@ -46,3 +46,73 @@ uses a branch `feat` of its own now (probe fix 1).
 See the spec's *Clarifications*. Analyze: 0 CRITICAL / 0 HIGH; MEDIUM C2 accepted - the exclusion
 form and the refusal are not driven by the GUI probe (a fixture would need about 1,000 tags); they
 are covered by saltests (`TestGit507`) and the Git measurement above.
+
+## What changed (commit 782c2d13)
+
+- `src/common/salgitrules.h`: `SalGitPushTagPlan` (explicit `refs/tags/<name>` refspecs while they
+  fit `SALGIT_PUSH_TAG_ARGS_BUDGET` = 24,000 characters; else `refs/tags/*:refs/tags/*` plus a
+  negative refspec for every tag that is not in the branch, when that fits; else a refusal),
+  `SalGitIsTagRefLine` (only `refs/tags/` names without whitespace, control characters or
+  `: ^ * ? [ \`), `SalGitPushNewTags` (the `* [new tag]` lines of the push's output),
+  `sgfTagExists` in `SalGitFailureHeadline` (a rejected "already exists" tag; another rejected
+  line leads).
+- `gccommands.cpp`: `GcPushTagsStep` - the push step's `Prepare` lists the branch's tags and all tags
+  on the worker right before the push and appends the plan; a failed or cut listing fails the step
+  with Git's message (nothing pushed); `CM_PUSH` and `GcForcePush` use it instead of
+  `--follow-tags` when a local branch is chosen (without one, `--follow-tags` as before). A force
+  push forces only the branch (under its lease); tags are never forced.
+- `gcprogress.cpp`: a successful run with that step names the tags pushed (first 10, then "and N
+  more") and stays open (461's rule: kept when it has something to say); a clash has its own
+  heading note and does not count as a sign-in failure.
+- Texts: the checkbox `Also push this branch's t&ags the remote does not have`; new 2192-2195.
+
+## Measurement after
+
+- `saltests.exe`: 660,143 checks, 0 failed (`TestGit507` with negative controls of the old
+  `--follow-tags` arguments and the old headline: both fail the new expectations).
+- Probe 507 after the fix (`probe/result_2026-12-16_after.txt`) and again on the `build.cmd full`
+  build with the translations (`probe/result_2026-12-16_final.txt`, log `result_final.txt`):
+
+| Row | After |
+|---|---|
+| T5 checkbox text | PASS - `Also push this branch's t&ags the remote does not have`, default off |
+| T1 up to date, `lw1` + `an1` | PASS - both on the remote; window kept, note "Tags pushed to the remote: an1, lw1." |
+| T2 new commit + `lw2` | PASS - branch and `lw2` pushed, note names `lw2` |
+| T3 clash | PASS - "Push failed.", note names `clash`; remote `clash` unchanged, `lw3` pushed; no Pull / Force question |
+| T4 nothing new | PASS - window closes by itself |
+| T6 force push + `lw6` | PASS - `feat` replaced under its lease, `lw6` pushed |
+| EXIT / BUGRPT | PASS / PASS |
+
+  8 PASS, 0 FAIL, 0 NOT DRIVEN; registry export identical before / after (SHA-256 18E46BD3...E39C1).
+- Regression: `specs/461-git-progress-autoclose/probe/probe461.ps1 -Only R4,R6` on the final build
+  (`probe/result_2026-12-16_regress461.txt`, log `regress_461.txt`): R4 7 PASS (incl. the push whose
+  hook prints - still kept with 461's note), R6 2 PASS, 451 PUSH-FAIL PASS, EXIT, BUGRPT PASS;
+  0 FAIL; registry identical.
+- FR-009: the other pushes are untouched in the diff - commit-and-push (`gccommands.cpp`
+  `s.Args = {L"push", L"--progress"}` of the commit job), *New Tag*'s push (`refs/tags/<name>`),
+  *Push Tag* (`GcSimpleJob(... IDS_OP_PUSH ...)`), deleting a remote tag, and the quick-sync push
+  (`quick`: `--follow-tags` as before; the dialog is not shown, so the option is off).
+- Encoding guard `python tools/check_encoding.py --strict`: `TOTAL: 0 finding(s)`.
+
+Probe runner note: the hidden-desktop child must be Windows PowerShell 5.1 with its own module path
+(`$env:PSModulePath` reset before `run_on_hidden_desktop.ps1`); started from pwsh with the inherited
+path it fails at `Get-FileHash` right after the registry export (nothing changed), and under pwsh
+the probe library's `Add-Type` does not compile.
+
+## Translations (stop-rules §2.13, module gitclient)
+
+- Templates exported; `.origin` of the changed `IDS_G_PUSH_TAGS` (`STRINGTABLE:55:2699`) set to
+  the English fallback in the 8 enabled languages; dry run: 5 gaps per language (~363 characters).
+- Merge (`--formality prefer_more`): 3,216 DeepL characters, 0 validation failures, duplicate
+  accelerators 66 (the module's count before the change).
+- DeepL used wrong terms (cs "vzdálené zařízení" / "značka", hu "címke", ro "Telecomanda", nl
+  "Pus ook") and `IDS_G_PUSH_TAGS` is pinned already: pins in `translations/ui-overrides.json` for
+  2699, 2192, 2194, 2195 in all 8 languages in the module's terminology (tag / remote / push as the
+  existing texts of the module), with free accelerators (cs/sk/hu/ro T, de A, fr/es L, nl A);
+  2193 ("%s and %d more") kept as DeepL wrote it. Second merge: 0 gaps, 0 validation failures.
+- `python -m translate.slt --verify`: 306 files, round-trip byte-exact. `build.cmd full`:
+  BUILD SUCCEEDED, 198 language modules (the gitclient `.slg` files rebuilt).
+
+## Findings fixed on the way
+
+None.
