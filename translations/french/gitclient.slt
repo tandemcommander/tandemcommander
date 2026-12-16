@@ -1,7 +1,7 @@
 ﻿[EXPORTINFO]
 PROJECTNAME,"translator\projects\_template\gitclient\gitclient.atp"
 TEXTVERSION,"1.0 (x64)"
-VERSION,"1,0,0,198"
+VERSION,"1,0,0,200"
 
 [TRANSLATION]
 LANGID,1036
@@ -668,6 +668,10 @@ COMMENT,"Version française"
 2141,1,"{!}%d commit{1:|1|s} ne {1:sera|1|seront} plus sur la branche. Édition > Annuler peut {1:le|1|les} rétablir."
 
 [STRINGTABLE 40]
+2192,1,"Tags poussés vers le dépôt distant : %s."
+2193,1,"%s et %d autres"
+2194,1,"Le dépôt distant a déjà un autre tag nommé %s ; il n’a donc pas été poussé. Renommez le tag local ou supprimez celui du dépôt distant."
+2195,1,"Cette branche a %d tags, trop pour un seul push. Rien n’a été poussé. Faites le push sans l’option des tags, puis poussez les tags nécessaires avec « Push du tag »."
 2200,1,"&Abandonner"
 2201,1,"Supp&rimer"
 2202,1,"&Faire confiance à ce dossier"
@@ -928,7 +932,7 @@ COMMENT,"Version française"
 2696,1,"Push &forcé (force-with-lease)"
 2697,1,"&Dépôt distant :"
 2698,1,"&Nom de la branche distante :"
-2699,1,"Pousser &les tags annotés de la branche"
+2699,1,"Pousser aussi &les tags de cette branche absents du dépôt distant"
 2700,1,"Push"
 2701,1,"&Suivre la branche distante (définir l’upstream)"
 2702,1,"Pousser après &chaque commit"

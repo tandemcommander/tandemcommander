@@ -1,7 +1,7 @@
 ﻿[EXPORTINFO]
 PROJECTNAME,"translator\projects\_template\gitclient\gitclient.atp"
 TEXTVERSION,"1.0 (x64)"
-VERSION,"1,0,0,198"
+VERSION,"1,0,0,200"
 
 [TRANSLATION]
 LANGID,1051
@@ -668,6 +668,10 @@ COMMENT,"Slovenská verzia"
 2141,1,"{!}%d commit{1:ov|0||1|y|4|ov} už {1:nebude|0|nebude|1|nebudú|4|nebude} na vetve. Príkaz Úpravy > Späť {1:ich|0|ho|1|ich} môže vrátiť."
 
 [STRINGTABLE 40]
+2192,1,"Do vzdialeného repozitára boli odoslané tagy: %s."
+2193,1,"%s a ďalších %d"
+2194,1,"Vzdialený repozitár už má iný tag s názvom %s, preto nebol odoslaný. Premenujte lokálny tag alebo odstráňte ten vzdialený."
+2195,1,"Táto vetva má %d tagov – príliš veľa na jeden push. Nič nebolo odoslané. Vykonajte push bez voľby tagov a potrebné tagy potom odošlite príkazom Push tagu."
 2200,1,"&Zahodiť"
 2201,1,"Odst&rániť"
 2202,1,"Dôverovať &tomuto priečinku"
@@ -928,7 +932,7 @@ COMMENT,"Slovenská verzia"
 2696,1,"&Force push (--force-with-lease)"
 2697,1,"V&zdialený repozitár:"
 2698,1,"&Názov vzdialenej vetvy:"
-2699,1,"Push anotovaných &tagov vetvy"
+2699,1,"Push aj &tagov tejto vetvy, ktoré vzdialený repozitár nemá"
 2700,1,"Push"
 2701,1,"&Sledovať vzdialenú vetvu (nastaviť upstream)"
 2702,1,"Vykonať push po &každom commite"

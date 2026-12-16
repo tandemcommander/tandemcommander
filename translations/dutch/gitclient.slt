@@ -1,7 +1,7 @@
 ﻿[EXPORTINFO]
 PROJECTNAME,"translator\projects\_template\gitclient\gitclient.atp"
 TEXTVERSION,"1.0 (x64)"
-VERSION,"1,0,0,198"
+VERSION,"1,0,0,200"
 
 [TRANSLATION]
 LANGID,1043
@@ -668,6 +668,10 @@ COMMENT,"Nederlandse versie"
 2141,1,"{!}%d commit{1:s|0||1|s} {1:staan|0|staat|1|staan} daarna niet meer op de branch. Bewerken > Ongedaan maken kan {1:ze|0|hem|1|ze} terughalen."
 
 [STRINGTABLE 40]
+2192,1,"Naar de remote gepushte tags: %s."
+2193,1,"%s en nog %d"
+2194,1,"De remote heeft al een andere tag met de naam %s, daarom is deze niet gepusht. Wijzig de naam van de lokale tag of verwijder die op de remote."
+2195,1,"Deze branch heeft %d tags – te veel voor één push. Er is niets gepusht. Push zonder de tag-optie en push daarna de benodigde tags met ‘Push van tag’."
 2200,1,"&Verwerpen"
 2201,1,"Ve&rwijderen"
 2202,1,"Ver&trouw deze map"
@@ -928,7 +932,7 @@ COMMENT,"Nederlandse versie"
 2696,1,"&Force push (met lease)"
 2697,1,"&Remote:"
 2698,1,"&Naam van de remote branch:"
-2699,1,"De &geannoteerde tags van de branch pushen"
+2699,1,"Ook de t&ags van deze branch pushen die de remote niet heeft"
 2700,1,"Push"
 2701,1,"&De remote branch volgen (upstream instellen)"
 2702,1,"Pushen na elke &commit"

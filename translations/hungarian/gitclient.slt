@@ -1,7 +1,7 @@
 ﻿[EXPORTINFO]
 PROJECTNAME,"translator\projects\_template\gitclient\gitclient.atp"
 TEXTVERSION,"1.0 (x64)"
-VERSION,"1,0,0,198"
+VERSION,"1,0,0,200"
 
 [TRANSLATION]
 LANGID,1038
@@ -668,6 +668,10 @@ COMMENT,"Magyar változat"
 2141,1,"{!}%d commit{} többé nem lesz az ágon. A Szerkesztés > Visszavonás visszahozhatja őket."
 
 [STRINGTABLE 40]
+2192,1,"A távoli tárolóba pusholt tagek: %s."
+2193,1,"%s és még %d"
+2194,1,"A távoli tárolóban már van egy másik %s nevű tag, ezért nem lett pusholva. Nevezze át a helyi taget, vagy törölje a távolit."
+2195,1,"Ennek az ágnak %d tagje van – ez túl sok egyetlen pushhoz. Semmi sem lett pusholva. Pusholjon a tagek beállítása nélkül, majd a szükséges tageket a „Push: tag” paranccsal pusholja."
 2200,1,"El&vetés"
 2201,1,"E&ltávolítás"
 2202,1,"Mappa megbízhatónak &jelölése"
@@ -928,7 +932,7 @@ COMMENT,"Magyar változat"
 2696,1,"K&ényszerített push (--force-with-lease)"
 2697,1,"Távoli tár&oló:"
 2698,1,"Távoli ág &neve:"
-2699,1,"Az ág annotált &tagjeinek pusholása"
+2699,1,"Az ág azon &tagjeinek pusholása is, amelyek a távoli tárolóban nincsenek meg"
 2700,1,"Push"
 2701,1,"A távoli ág &követése (upstream beállítása)"
 2702,1,"Push minden commit &után"
