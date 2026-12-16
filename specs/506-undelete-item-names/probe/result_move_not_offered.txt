@@ -76,3 +76,34 @@ exfat-fcolon OPEN   PASS        ok; at 'del:C:\Users\pavel\AppData\Local\Temp\tc
 exfat-fcolon RESTORE FAIL        command 728 opened no window
 exfat-fcolon END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
 exfat-fdots OPEN   PASS        ok; at 'del:C:\Users\pavel\AppData\Local\Temp\tc506_un\img\exfat-fdots.img\top'; windows: no window
+exfat-fdots RESTORE FAIL        command 728 opened no window
+exfat-fdots END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+exfat-dbs  OPEN   PASS        ok; at 'del:C:\Users\pavel\AppData\Local\Temp\tc506_un\img\exfat-dbs.img\top'; windows: no window
+exfat-dbs  RESTORE FAIL        command 728 opened no window
+exfat-dbs  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+exfat-ddots OPEN   PASS        ok; at 'del:C:\Users\pavel\AppData\Local\Temp\tc506_un\img\exfat-ddots.img\top'; windows: no window
+exfat-ddots RESTORE FAIL        command 728 opened no window
+exfat-ddots END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+exfat-dsp  OPEN   PASS        ok; at 'del:C:\Users\pavel\AppData\Local\Temp\tc506_un\img\exfat-dsp.img\top'; windows: no window
+exfat-dsp  RESTORE FAIL        command 728 opened no window
+exfat-dsp  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+exfat-skipall OPEN   PASS        ok; at 'del:C:\Users\pavel\AppData\Local\Temp\tc506_un\img\exfat-skipall.img\top'; windows: no window
+exfat-skipall RESTORE FAIL        command 728 opened no window
+exfat-skipall END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+exfat-cancel OPEN   PASS        ok; at 'del:C:\Users\pavel\AppData\Local\Temp\tc506_un\img\exfat-cancel.img\top'; windows: no window
+exfat-cancel RESTORE FAIL        command 728 opened no window
+exfat-cancel END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+exfat-ok   OPEN   PASS        ok; at 'del:C:\Users\pavel\AppData\Local\Temp\tc506_un\img\exfat-ok.img\top'; windows: no window
+exfat-ok   RESTORE FAIL        command 728 opened no window
+exfat-ok   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+ntfs-list  OPEN   PASS        ok; at 'del:C:\Users\pavel\AppData\Local\Temp\tc506_un\img\ntfs-ddots.img\top\wrap'; windows: no window
+ntfs-list  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+fat-list   OPEN   PASS        ok; at 'del:C:\Users\pavel\AppData\Local\Temp\tc506_un\img\fat-ddots.img\top\wrap'; windows: no window
+fat-list   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+exfat-list OPEN   PASS        ok; at 'del:C:\Users\pavel\AppData\Local\Temp\tc506_un\img\exfat-ddots.img\top\wrap'; windows: no window
+exfat-list END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+nd         ROUTE  NOT DRIVEN  raw volumes (\\.\X:): admin rights; the same CopyFileList route as an image
+nd         ROUTE  NOT DRIVEN  an encrypted (EFS) deleted file: needs an EFS certificate; its name takes the same CopyFile route
+Registry: restored; identical=True; SHA-256 before 5963B8BA2878CCC04AA76C1449AB878CBB8539F62A76132FC0B20C1CC36CD29C / after 5963B8BA2878CCC04AA76C1449AB878CBB8539F62A76132FC0B20C1CC36CD29C
+
+Rows: PASS 68, FAIL 31, NOT DRIVEN 2. Left running: 0; fixture removed: True; registry restored+identical: True

@@ -176,4 +176,5 @@ COMMENT,"Česká verze"
 104,1,"Příště zvolit stejnou odpověď"
 105,1,"Chyba při obnovování souboru %s"
 106,1,"Název tohoto proudu není ve Windows platný, proto nelze proud obnovit."
+107,1,"Tento název není v systému Windows platným názvem souboru nebo složky, proto nelze položku obnovit."
 

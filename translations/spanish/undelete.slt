@@ -176,4 +176,5 @@ COMMENT,"Versión en español"
 104,1,"Elija la misma respuesta la próxima vez"
 105,1,"Error al recuperar fichero %s"
 106,1,"El nombre de esta corriente no es válido en Windows, por lo que no es posible recuperarla."
+107,1,"Este nombre no es válido como nombre de archivo o carpeta en Windows, por lo que el elemento no se puede recuperar."
 

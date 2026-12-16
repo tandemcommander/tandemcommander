@@ -176,4 +176,5 @@ COMMENT,"Deutsche Version"
 104,1,"Beim nächsten Mal gleiche Antwort wählen"
 105,1,"Fehler beim Wiederherstellen der Datei %s"
 106,1,"Der Name dieses Stroms ist unter Windows ungültig, daher kann der Strom nicht wiederhergestellt werden."
+107,1,"Dieser Name ist unter Windows kein gültiger Datei- oder Ordnername, daher kann das Element nicht wiederhergestellt werden."
 

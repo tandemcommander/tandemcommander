@@ -176,4 +176,5 @@ COMMENT,"Versiunea romana"
 104,1,"Aele acelasi raspuns data viitoare"
 105,1,"Eroare in recuperarea fisierului %s"
 106,1,"Numele acestui curs nu este valid pe Windows, așa că acest curs nu poate fi recuperat."
+107,1,"Acest nume nu este un nume valid de fișier sau de folder în Windows, așa că elementul nu poate fi recuperat."
 
