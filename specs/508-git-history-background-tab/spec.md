@@ -14,7 +14,7 @@
 ### Session 2026-12-16
 
 - Q: Load the skipped history when the tab is activated, or start it at once in the background? → A: when the tab is activated (the item's first Approach); no `git log` runs for a tab nobody looks at, so restoring many tabs costs nothing more at start-up (autonomous run: item - its Approach names this first and asks to measure the cost of the other before choosing it)
-- Q: The history filter (author / message) is cleared when the user switches tabs, but the tab the user returns to kept the list that was filtered - in scope? → A: yes, fixed here as a finding of the measurement (severity 3, stop-rules rule 11): it is the same symptom (an empty or partial History with no filter shown and no reload) at the same place (the tab switch); a tab whose list was loaded with a filter that is no longer in force loads its history again when it is activated (autonomous run: rule)
+- Q: A tab switch clears the program's history filter (author / message) but not the two filter fields, and the tab the user returns to keeps the list that was filtered (measured: the field still shows `nobody-508` on the other tab, which lists unfiltered commits) - in scope? → A: yes, fixed here as a finding of the measurement (severity 3, stop-rules rule 11): it is the same symptom (an empty or partial History with no filter shown and no reload) at the same place (the tab switch); a tab whose list was loaded with a filter that is no longer in force loads its history again when it is activated (autonomous run: rule)
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -70,7 +70,7 @@ is listed.
 **Acceptance Scenarios**:
 
 1. **Given** the header shows the selected commit's file count, **When** the user switches to a tab where nothing gets selected, **Then** the header is empty.
-2. **Given** a tab whose History is filtered, **When** the user switches to another tab and back, **Then** the filter fields are empty and the History lists every commit.
+2. **Given** a tab whose History is filtered, **When** the user switches to another tab, **Then** the filter fields are empty there; **and when** the user switches back, the fields are empty and the History lists every commit.
 
 ### Edge Cases
 
@@ -89,7 +89,7 @@ is listed.
 - **FR-002**: When the user activates a tab with a remembered history load, its history MUST be loaded (by the read that activation starts, or directly when no read is needed), once.
 - **FR-003**: A tab whose history was loaded and has no remembered load MUST NOT be read again only because it was activated (today's behaviour kept).
 - **FR-004**: Switching tabs MUST clear the changed-files header together with the changed-files list.
-- **FR-005**: When the user activates a tab whose history list was loaded with a history filter, and the switch cleared the filter, the tab's history MUST be loaded again without the filter.
+- **FR-005**: A tab switch MUST clear the history filter fields together with the filter it already clears, and a tab whose history list was loaded with a filter MUST be loaded again without it when the user activates it.
 - **FR-006**: A history load MUST change the shown History view only for the active tab (today's rule: a load never runs for a tab that is not shown, so it never touches the view of the shown one).
 - **FR-007**: No new user-visible text, setting or stored value; no change of what the program runs for tabs nobody looks at.
 
