@@ -36,7 +36,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 | ZIP plug-in | 086, 094, 106, 110, 113, 119, 271, 290, 320, 399, 480, 481, 490 |
 | 7zip plug-in (engine 26.03, RAR) | 087, 089, 093, 113 |
 | Plug-in interface 107/108/109/110/111, closing for an update (Restart Manager) | 080, 088, 118, 121, 245, 428, 432, 449 |
-| Git Client plug-in (window, Git engine, operations, Undo, LFS, progress window, New Tab page, sidebar, repository lock, tab order and drag) | 449, 451, 452, 455, 457, 458, 459, 460, 461, 462, 463, 466, 483, 503, 504 |
+| Git Client plug-in (window, Git engine, operations, Undo, LFS, progress window, New Tab page, sidebar, repository lock, tab order and drag) | 449, 451, 452, 455, 457, 458, 459, 460, 461, 462, 463, 466, 483, 503, 504, 507 |
 | WebView2 viewers (Markdown, Code) | 081, 085, 262, 314, 408, 424, 430, 450, 497 |
 | Privacy and security | 083, 085, 086, 090, 123, 420, 421, 422, 467, 473, 495 |
 | FTP / SFTP | 051, 056, 085, 090, 094, 099, 116, 121, 258, 269, 277, 279, 288, 303, 323, 341, 345, 347, 348, 384, 385, 410, 476, 477, 487 |
@@ -9354,3 +9354,30 @@ a few early ones are out of sequence).
   controls - main's plug-in 20 FAIL, `CopyFileList` back to TRUE 4 FAIL; NOTE 1, the top level no longer
   reporting a low-memory failure, fixed via an optional `listFailed` and reviewed again; two files named
   `..` stay unrecoverable - Inbox `undelete-cannot-recover-deleted-files-whose-names-are-not`).
+- 507-push-tags-lightweight: the Git Client's Push with the tags option pushed only annotated tags
+  (`--follow-tags`): a tag made without a message (a lightweight tag - what *New Tag* makes with an empty
+  message) stayed local while the push reported success, with nothing on screen - now the push names
+  every tag in the pushed branch's history that the remote does not have, lightweight and annotated alike
+  (`refs/tags/<name>` refspecs listed on the worker right before the push, `GcPushTagsStep`; the rules
+  `SalGitPushTagPlan` / `SalGitPushNewTags` in `src/common/salgitrules.h`), the progress window stays open
+  with "Tags pushed to the remote: a, b." (first 10, then "and N more"; also under the reason of a failed push, review 1), and a tag the remote has for
+  another commit fails the push with its own note naming it (`sgfTagExists`; never forced, also in a
+  force push, which forces only the branch under its lease; no Pull / Force Push question). The checkbox
+  reads "Also push this branch's tags the remote does not have". Traps: an explicit tag refspec is
+  refused by Git as "already exists" when the remote has it for another object - that is the clash, not a
+  rejection that a pull fixes (`SalGitPushRejectedBehind` stays false); `for-each-ref --merged` peels
+  annotated and nested tags and leaves out a tag of a tree; a branch with very many tags would exceed the
+  32,767-character command line - beyond 24,000 characters the glob `refs/tags/*:refs/tags/*` with a
+  negative refspec for each other tag is used, beyond that the push is refused naming the count ("push
+  the tags you need with Push Tag"); a failed or cut tag listing fails the step, nothing pushed (a push
+  without its tags would be the old silent success). Without a local branch (detached HEAD) and in the
+  quick-sync push (no dialog, option off) `--follow-tags` stays. Behaviour change: a tag the user moved locally (the remote has the old one; fetch never
+  overwrites a tag) now fails every push with the box checked, and a tag deleted on the remote but still local is pushed back. From backlog item
+  `git-client-push-with-tags-skips-lightweight-tags`. Probe `probe507` 3 / 5 -> 8 / 0 (T5 text, T1
+  up-to-date lightweight + annotated, T2 new commit, T3 clash, T4 clean success closes, T6 force push);
+  461 regression rows R4, R6, 451 PUSH-FAIL 12 / 0; saltests 660,143 / 0 (`TestGit507`, negative
+  controls of the old arguments and headline; the reviewer's five rule mutants all caught); refute-first reviews: 1 (no
+  MUST; S1 FR-009 amended - the tag clash is now said in words for New Tag's push and Push Tag too; S2 a failed push
+  names the tags that landed; N4 the strip's `ShowError` case), 2 (no MUST; S1 a kept "not remembered" note hid the
+  tags - fixed; NOTEs to the Inbox `git-client-push-with-tags-three-small-gaps-left-after`); the quick-sync question
+  is the decision `git-client-should-the-quick-sync-push-also-push-the-tags-of`.
