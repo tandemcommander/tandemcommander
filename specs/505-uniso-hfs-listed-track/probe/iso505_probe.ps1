@@ -277,6 +277,8 @@ try {
     Unpack-Row 'R-MS' "$s\ms.nrg" $ms
     Unpack-Row 'R-MS2' "$s\ms2.nrg" $ms2
     Unpack-Row 'R-SAME' "$s\ms3.nrg" $same
+    # feature 509 keeps this image (session 1's HFS+ part is in no flat listing): R-FLAT FAILS from 509 on - by
+    # design; its current form is specs\509-uniso-flat-earlier-hfs\probe\iso509_probe.ps1 R-FLAT (image KEPT)
     Unpack-Row 'R-FLAT' "$s\ms2.nrg" $flat -Flat
     Copy-Row 'R-F5' "$s\ms2.nrg" 'HFS (TC505B)' 'top.txt' 'TOPB' -Flat
     Copy-Row 'R-F5MIX' "$s\mix.nrg" 'HFS (TC505A)\m' 'zz.txt' 'ZZA'
