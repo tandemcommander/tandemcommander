@@ -1,0 +1,33 @@
+undel506_probe (feature 506), expect: fixed; operation Copy (F5)
+Program : D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe
+Date    : 2026-12-16 12:18; registry key existed True
+Images  : 36 images
+
+ntfs-dup   OPEN   PASS        ok; at 'del:C:\Users\pavel\AppData\Local\Temp\tc506_un\img\ntfs-dup.img\top'; windows: no window
+ntfs-dup   RESTORE FAIL        ok; Copy; answer 173; boxes 0 (naming an item 0, expected 2; other expected 0, seen 0)
+ntfs-dup   ESCAPE PASS        outside the target: none
+ntfs-dup   CONTENT FAIL        'wrap\.. (1)' present, 'wrap\.. (2)' present; in the target: 'wrap', 'zz.txt', 'wrap\.. (1)', 'wrap\.. (2)', 'wrap\ok.txt'
+ntfs-dup   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+fat-fdmg   OPEN   PASS        ok; at 'del:C:\Users\pavel\AppData\Local\Temp\tc506_un\img\fat-fdmg.img\top'; windows: no window
+fat-fdmg   RESTORE FAIL        ok; Copy; answer 173; boxes 0 (naming an item 0, expected 1; other expected 0, seen 0); Damaged Filename dialogs 1 (expected 1, answered '..\..\tc506_dm_fat.txt' + 1)
+fat-fdmg   ESCAPE FAIL        outside the target: 'x\tc506_dm_fat.txt' (1 of the predicted escapes)
+fat-fdmg   CONTENT PASS        as expected; in the target: 'wrap', 'zz.txt', 'wrap\ok.txt'
+fat-fdmg   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+fat-ddmg   OPEN   PASS        ok; at 'del:C:\Users\pavel\AppData\Local\Temp\tc506_un\img\fat-ddmg.img\top'; windows: no window
+fat-ddmg   RESTORE FAIL        ok; Copy; answer 173; boxes 0 (naming an item 0, expected 1; other expected 0, seen 0); Damaged Filename dialogs 1 (expected 1, answered '..\..\tc506_ddm_fat' + 1)
+fat-ddmg   ESCAPE FAIL        outside the target: 'x\tc506_ddm_fat', 'x\tc506_ddm_fat\inner.txt' (2 of the predicted escapes)
+fat-ddmg   CONTENT PASS        as expected; in the target: 'wrap', 'zz.txt', 'wrap\ok.txt'
+fat-ddmg   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+fat-dmgcancel OPEN   PASS        ok; at 'del:C:\Users\pavel\AppData\Local\Temp\tc506_un\img\fat-dmgcancel.img\top'; windows: no window
+fat-dmgcancel RESTORE PASS        ok; Copy; answer 173; boxes 0 (naming an item 0, expected 0; other expected 0, seen 0); Damaged Filename dialogs 1 (expected 1, answered '' + 2)
+fat-dmgcancel ESCAPE PASS        outside the target: none
+fat-dmgcancel CONTENT FAIL        'zz.txt' present; in the target: 'wrap', 'zz.txt'
+fat-dmgcancel END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+exfat-dup  OPEN   PASS        ok; at 'del:C:\Users\pavel\AppData\Local\Temp\tc506_un\img\exfat-dup.img\top'; windows: no window
+exfat-dup  RESTORE FAIL        ok; Copy; answer 173; boxes 0 (naming an item 0, expected 2; other expected 0, seen 0)
+exfat-dup  ESCAPE PASS        outside the target: none
+exfat-dup  CONTENT FAIL        'wrap\.. (1)' present, 'wrap\.. (2)' present; in the target: 'wrap', 'zz.txt', 'wrap\.. (1)', 'wrap\.. (2)', 'wrap\ok.txt'
+exfat-dup  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+Registry: restored; identical=True; SHA-256 before 5963B8BA2878CCC04AA76C1449AB878CBB8539F62A76132FC0B20C1CC36CD29C / after 5963B8BA2878CCC04AA76C1449AB878CBB8539F62A76132FC0B20C1CC36CD29C
+
+Rows: PASS 16, FAIL 9, NOT DRIVEN 0. Left running: 0; fixture removed: True; registry restored+identical: True

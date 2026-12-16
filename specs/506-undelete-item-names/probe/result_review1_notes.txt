@@ -1,0 +1,29 @@
+undel506_probe (feature 506), expect: fixed; operation Copy (F5)
+Program : D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe
+Date    : 2026-12-16 12:23; registry key existed True
+Images  : 39 images
+
+ntfs-fnul  OPEN   PASS        ok; at 'del:C:\Users\pavel\AppData\Local\Temp\tc506_un\img\ntfs-fnul.img\top'; windows: no window
+ntfs-fnul  RESTORE PASS        ok; Copy; answer 173; boxes 0 (naming an item 0, expected 0; other expected 0, seen 0)
+ntfs-fnul  ESCAPE PASS        outside the target: none
+ntfs-fnul  CONTENT PASS        as expected; in the target: 'wrap', 'zz.txt', 'wrap\COM1.txt', 'wrap\NUL', 'wrap\ok.txt'
+ntfs-fnul  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+fat-fnul   OPEN   PASS        ok; at 'del:C:\Users\pavel\AppData\Local\Temp\tc506_un\img\fat-fnul.img\top'; windows: no window
+fat-fnul   RESTORE PASS        ok; Copy; answer 173; boxes 0 (naming an item 0, expected 0; other expected 0, seen 0)
+fat-fnul   ESCAPE PASS        outside the target: none
+fat-fnul   CONTENT PASS        as expected; in the target: 'wrap', 'zz.txt', 'wrap\COM1.txt', 'wrap\NUL', 'wrap\ok.txt'
+fat-fnul   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+exfat-fnul OPEN   PASS        ok; at 'del:C:\Users\pavel\AppData\Local\Temp\tc506_un\img\exfat-fnul.img\top'; windows: no window
+exfat-fnul RESTORE PASS        ok; Copy; answer 173; boxes 0 (naming an item 0, expected 0; other expected 0, seen 0)
+exfat-fnul ESCAPE PASS        outside the target: none
+exfat-fnul CONTENT PASS        as expected; in the target: 'wrap', 'zz.txt', 'wrap\COM1.txt', 'wrap\NUL', 'wrap\ok.txt'
+exfat-fnul END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+ntfs-listfile OPEN   PASS        ok; at 'del:C:\Users\pavel\AppData\Local\Temp\tc506_un\img\ntfs-fdots.img\top\wrap'; windows: no window
+ntfs-listfile END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+fat-listfile OPEN   PASS        ok; at 'del:C:\Users\pavel\AppData\Local\Temp\tc506_un\img\fat-fdots.img\top\wrap'; windows: no window
+fat-listfile END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+exfat-listfile OPEN   PASS        ok; at 'del:C:\Users\pavel\AppData\Local\Temp\tc506_un\img\exfat-fdots.img\top\wrap'; windows: no window
+exfat-listfile END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+Registry: restored; identical=True; SHA-256 before 5963B8BA2878CCC04AA76C1449AB878CBB8539F62A76132FC0B20C1CC36CD29C / after 5963B8BA2878CCC04AA76C1449AB878CBB8539F62A76132FC0B20C1CC36CD29C
+
+Rows: PASS 21, FAIL 0, NOT DRIVEN 0. Left running: 0; fixture removed: True; registry restored+identical: True

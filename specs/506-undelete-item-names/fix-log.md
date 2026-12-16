@@ -147,3 +147,62 @@ Registry restored identical after every run; no instance left running.
 - `saltests.exe` → saltests: 660097 checks, 0 failed.
 - Probe after: PASS 161, FAIL 0, NOT DRIVEN 2 (the full build changed only the language modules).
 - Tasks T001-T018 done.
+
+## Review
+
+### Review 1 (independent agent, refute-first) - no MUST
+
+Re-ran saltests (660,097 / 0) and the probe after (PASS 161, FAIL 0, ND 2), and built a negative control of
+its own (the `CopyDir` checks off: folder cases dbs, ddots, dsp fail on all three file systems, fbs and ok
+still pass). Callers enumerated (CopyFileList from CopyDir and CopyOrMoveFromFS - F5 and drag and drop; View
+unchanged; restore.cpp walks live names; Debug-only sites; the plug-in's own virtual folder names pass the
+rule). The binding decision followed.
+
+- **S1 - FR-004, FR-005 and F4 not driven by any row.** Done: four cases added to the probe
+  (`make_images506.py`, `undel506_probe.ps1` - `Drive` now answers FAT's "Damaged Filename" dialog, edit
+  1301: the case's text typed, then OK / Cancel, counted apart from the boxes):
+  - `dup` (NTFS, exFAT): two deleted files ".." in wrap - FR-005;
+  - `fdmg` (FAT): a short-name-only file with its first byte lost, the dialog answered
+    `..\..\tc506_dm_fat.txt` + OK - FR-004 in `CopyFile`;
+  - `ddmg` (FAT): the same for a folder (`..\..\tc506_ddm_fat`) - FR-004 in `CopyDir`;
+  - `dmgcancel` (FAT): a damaged folder, the dialog answered Cancel - the restore ends.
+
+  Measured (`-Only *-dup,*-fdmg,*-ddmg,*-dmgcancel`):
+  - branch: all 25 rows PASS (in the full run `result_after.txt`);
+  - main plug-in: `result_before_review1.txt` PASS 16, FAIL 9 - dup: no box, `wrap\.. (1)` and
+    `wrap\.. (2)` restored (NTFS, exFAT); fdmg: `x\tc506_dm_fat.txt` written outside the target; ddmg:
+    `x\tc506_ddm_fat\inner.txt` outside; dmgcancel: `zz.txt` restored after Cancel;
+  - N5 (the plug-in with `renumber[k] = TRUE` again): `result_neg_n5_numbered.txt` PASS 21, FAIL 4 - exactly
+    the dup rows (`.. (1)`, `.. (2)` restored);
+  - N6 (the check after the damaged-name dialog off in `CopyFile` and `CopyDir`):
+    `result_neg_n6_typed_name.txt` PASS 21, FAIL 4 - exactly fdmg and ddmg (escapes written).
+
+  F4 (`SourcePath` put back when the damaged-name dialog of a folder is cancelled): since Cancel now ends
+  the whole restore (the result is passed up), the wrong `SourcePath` has no later item to show it - the
+  `dmgcancel` row proves the Cancel itself; the reset stays as cheap hygiene, verified by reading.
+- **NOTE 1 - a deleted file "NUL" feared to go into the null device.** Measured, not confirmed: case `fnul`
+  (files "NUL" and "COM1.txt", all three file systems) - no box, both restored as ordinary files with
+  their data (the core opens the target in the "\\?\" form), the same with the main plug-in
+  (`result_review1_notes.txt`, `result_review1_notes_main.txt`: PASS 21, FAIL 0 each). The case stays in
+  the probe.
+- **NOTE 2 - an EFS error inside a folder now ends the whole restore.** Consistent with the top level (an
+  OK-only error box ended it there already); nothing is lost. No change.
+- **NOTE 3 - FAT numbers equal deleted names while it reads the volume.** Two FAT folders ".." become
+  ".. (1)" / ".. (2)" before the plug-in's list; safe (ordinary names). FR-005 speaks of the plug-in's own
+  numbering; the `dup` case is made for NTFS and exFAT only.
+- **NOTE 4 - a folder whose name ends in a space or a dot.** Measured with a temporary case `dtrail`
+  (folders "b " and "a." with a file each): on every file system one box per folder - "(123) The filename,
+  directory name, or volume label syntax is incorrect", Retry / Skip / Skip all / Cancel - the folder and
+  its files not restored, nothing written elsewhere; identical with the main plug-in
+  (`result_review1_dtrail.txt`, `result_review1_dtrail_main.txt`). The cause is a deliberate rule of the
+  core, not of Undelete: `CSalamanderSafeFile::SafeFileCreate` (src/safefile.cpp, "spaces and dots at the
+  end of the directory name being created are undesirable") refuses such a folder with
+  ERROR_INVALID_NAME for every caller (archive unpack too). Not a defect of this feature; no change. The
+  case was taken out of the committed probe (it fails on both builds by that rule).
+- **NOTE 5 - a FILE named ".." listed: not checked for leaks.** Rows `<fs>-listfile` added (fdots images,
+  top\wrap listed): PASS on all three file systems with this build and with the main plug-in (clean END,
+  no leak report).
+
+After review 1: the probe with every case (39 images: 36 restore cases on NTFS, FAT and exFAT + LIST and
+LISTFILE rows) on this branch's build, `probe/result_after.txt` - **PASS 207, FAIL 0, NOT DRIVEN 2**;
+registry restored identical. (Before review 1 the same file held the 31-image run, PASS 161.)

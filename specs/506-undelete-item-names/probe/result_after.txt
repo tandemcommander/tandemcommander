@@ -1,7 +1,7 @@
 undel506_probe (feature 506), expect: fixed; operation Copy (F5)
 Program : D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe
-Date    : 2026-12-16 10:24; registry key existed True
-Images  : 31 images
+Date    : 2026-12-16 12:27; registry key existed True
+Images  : 39 images
 
 ntfs-fbs   OPEN   PASS        ok; at 'del:C:\Users\pavel\AppData\Local\Temp\tc506_un\img\ntfs-fbs.img\top'; windows: no window
 ntfs-fbs   RESTORE PASS        ok; Copy; answer 173; boxes 1 (naming an item 1, expected 1; other expected 0, seen 0) [[#32770 'Error'] [Static id=1150] Name: | [Static id=1151] Error: | [Static id=172] This name is not a valid file or folder name on Windows, so the item cannot be recovered. | [Button id=173] &Skip | [Button id=174] S&kip All | [Button id=2] Cancel]
@@ -58,6 +58,16 @@ ntfs-ok    RESTORE PASS        ok; Copy; answer 173; boxes 0 (naming an item 0, 
 ntfs-ok    ESCAPE PASS        outside the target: none
 ntfs-ok    CONTENT PASS        as expected; in the target: 'wrap', 'zz.txt', 'wrap\ok.txt', 'wrap\okdir', 'wrap\okdir\inner.txt'
 ntfs-ok    END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+ntfs-dup   OPEN   PASS        ok; at 'del:C:\Users\pavel\AppData\Local\Temp\tc506_un\img\ntfs-dup.img\top'; windows: no window
+ntfs-dup   RESTORE PASS        ok; Copy; answer 173; boxes 2 (naming an item 2, expected 2; other expected 0, seen 0) [[#32770 'Error'] [Static id=1150] Name: | [Static id=1151] Error: | [Static id=172] This name is not a valid file or folder name on Windows, so the item cannot be recovered. | [Button id=173] &Skip | [Button id=174] S&kip All | [Button id=2] Cancel || [#32770 'Error'] [Static id=1150] Name: | [Static id=1151] Error: | [Static id=172] This name is not a valid file or folder name on Windows, so the item cannot be recovered. | [Button id=173] &Skip | [Button id=174] S&kip All | [Button id=2] Cancel]
+ntfs-dup   ESCAPE PASS        outside the target: none
+ntfs-dup   CONTENT PASS        as expected; in the target: 'wrap', 'zz.txt', 'wrap\ok.txt'
+ntfs-dup   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+ntfs-fnul  OPEN   PASS        ok; at 'del:C:\Users\pavel\AppData\Local\Temp\tc506_un\img\ntfs-fnul.img\top'; windows: no window
+ntfs-fnul  RESTORE PASS        ok; Copy; answer 173; boxes 0 (naming an item 0, expected 0; other expected 0, seen 0)
+ntfs-fnul  ESCAPE PASS        outside the target: none
+ntfs-fnul  CONTENT PASS        as expected; in the target: 'wrap', 'zz.txt', 'wrap\COM1.txt', 'wrap\NUL', 'wrap\ok.txt'
+ntfs-fnul  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
 fat-fbs    OPEN   PASS        ok; at 'del:C:\Users\pavel\AppData\Local\Temp\tc506_un\img\fat-fbs.img\top'; windows: no window
 fat-fbs    RESTORE PASS        ok; Copy; answer 173; boxes 1 (naming an item 1, expected 1; other expected 0, seen 0) [[#32770 'Error'] [Static id=1150] Name: | [Static id=1151] Error: | [Static id=172] This name is not a valid file or folder name on Windows, so the item cannot be recovered. | [Button id=173] &Skip | [Button id=174] S&kip All | [Button id=2] Cancel]
 fat-fbs    ESCAPE PASS        outside the target: none
@@ -108,6 +118,26 @@ fat-ok     RESTORE PASS        ok; Copy; answer 173; boxes 0 (naming an item 0, 
 fat-ok     ESCAPE PASS        outside the target: none
 fat-ok     CONTENT PASS        as expected; in the target: 'wrap', 'zz.txt', 'wrap\ok.txt', 'wrap\okdir', 'wrap\okdir\inner.txt'
 fat-ok     END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+fat-fdmg   OPEN   PASS        ok; at 'del:C:\Users\pavel\AppData\Local\Temp\tc506_un\img\fat-fdmg.img\top'; windows: no window
+fat-fdmg   RESTORE PASS        ok; Copy; answer 173; boxes 1 (naming an item 1, expected 1; other expected 0, seen 0); Damaged Filename dialogs 1 (expected 1, answered '..\..\tc506_dm_fat.txt' + 1) [[#32770 'Error'] [Static id=1150] Name: | [Static id=1151] Error: | [Static id=172] This name is not a valid file or folder name on Windows, so the item cannot be recovered. | [Button id=173] &Skip | [Button id=174] S&kip All | [Button id=2] Cancel]
+fat-fdmg   ESCAPE PASS        outside the target: none
+fat-fdmg   CONTENT PASS        as expected; in the target: 'wrap', 'zz.txt', 'wrap\ok.txt'
+fat-fdmg   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+fat-ddmg   OPEN   PASS        ok; at 'del:C:\Users\pavel\AppData\Local\Temp\tc506_un\img\fat-ddmg.img\top'; windows: no window
+fat-ddmg   RESTORE PASS        ok; Copy; answer 173; boxes 1 (naming an item 1, expected 1; other expected 0, seen 0); Damaged Filename dialogs 1 (expected 1, answered '..\..\tc506_ddm_fat' + 1) [[#32770 'Error'] [Static id=1150] Name: | [Static id=1151] Error: | [Static id=172] This name is not a valid file or folder name on Windows, so the item cannot be recovered. | [Button id=173] &Skip | [Button id=174] S&kip All | [Button id=2] Cancel]
+fat-ddmg   ESCAPE PASS        outside the target: none
+fat-ddmg   CONTENT PASS        as expected; in the target: 'wrap', 'zz.txt', 'wrap\ok.txt'
+fat-ddmg   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+fat-dmgcancel OPEN   PASS        ok; at 'del:C:\Users\pavel\AppData\Local\Temp\tc506_un\img\fat-dmgcancel.img\top'; windows: no window
+fat-dmgcancel RESTORE PASS        ok; Copy; answer 173; boxes 0 (naming an item 0, expected 0; other expected 0, seen 0); Damaged Filename dialogs 1 (expected 1, answered '' + 2)
+fat-dmgcancel ESCAPE PASS        outside the target: none
+fat-dmgcancel CONTENT PASS        as expected; in the target: 'wrap'
+fat-dmgcancel END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+fat-fnul   OPEN   PASS        ok; at 'del:C:\Users\pavel\AppData\Local\Temp\tc506_un\img\fat-fnul.img\top'; windows: no window
+fat-fnul   RESTORE PASS        ok; Copy; answer 173; boxes 0 (naming an item 0, expected 0; other expected 0, seen 0)
+fat-fnul   ESCAPE PASS        outside the target: none
+fat-fnul   CONTENT PASS        as expected; in the target: 'wrap', 'zz.txt', 'wrap\COM1.txt', 'wrap\NUL', 'wrap\ok.txt'
+fat-fnul   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
 exfat-fbs  OPEN   PASS        ok; at 'del:C:\Users\pavel\AppData\Local\Temp\tc506_un\img\exfat-fbs.img\top'; windows: no window
 exfat-fbs  RESTORE PASS        ok; Copy; answer 173; boxes 1 (naming an item 1, expected 1; other expected 0, seen 0) [[#32770 'Error'] [Static id=1150] Name: | [Static id=1151] Error: | [Static id=172] This name is not a valid file or folder name on Windows, so the item cannot be recovered. | [Button id=173] &Skip | [Button id=174] S&kip All | [Button id=2] Cancel]
 exfat-fbs  ESCAPE PASS        outside the target: none
@@ -158,14 +188,30 @@ exfat-ok   RESTORE PASS        ok; Copy; answer 173; boxes 0 (naming an item 0, 
 exfat-ok   ESCAPE PASS        outside the target: none
 exfat-ok   CONTENT PASS        as expected; in the target: 'wrap', 'zz.txt', 'wrap\ok.txt', 'wrap\okdir', 'wrap\okdir\inner.txt'
 exfat-ok   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+exfat-dup  OPEN   PASS        ok; at 'del:C:\Users\pavel\AppData\Local\Temp\tc506_un\img\exfat-dup.img\top'; windows: no window
+exfat-dup  RESTORE PASS        ok; Copy; answer 173; boxes 2 (naming an item 2, expected 2; other expected 0, seen 0) [[#32770 'Error'] [Static id=1150] Name: | [Static id=1151] Error: | [Static id=172] This name is not a valid file or folder name on Windows, so the item cannot be recovered. | [Button id=173] &Skip | [Button id=174] S&kip All | [Button id=2] Cancel || [#32770 'Error'] [Static id=1150] Name: | [Static id=1151] Error: | [Static id=172] This name is not a valid file or folder name on Windows, so the item cannot be recovered. | [Button id=173] &Skip | [Button id=174] S&kip All | [Button id=2] Cancel]
+exfat-dup  ESCAPE PASS        outside the target: none
+exfat-dup  CONTENT PASS        as expected; in the target: 'wrap', 'zz.txt', 'wrap\ok.txt'
+exfat-dup  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+exfat-fnul OPEN   PASS        ok; at 'del:C:\Users\pavel\AppData\Local\Temp\tc506_un\img\exfat-fnul.img\top'; windows: no window
+exfat-fnul RESTORE PASS        ok; Copy; answer 173; boxes 0 (naming an item 0, expected 0; other expected 0, seen 0)
+exfat-fnul ESCAPE PASS        outside the target: none
+exfat-fnul CONTENT PASS        as expected; in the target: 'wrap', 'zz.txt', 'wrap\COM1.txt', 'wrap\NUL', 'wrap\ok.txt'
+exfat-fnul END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
 ntfs-list  OPEN   PASS        ok; at 'del:C:\Users\pavel\AppData\Local\Temp\tc506_un\img\ntfs-ddots.img\top\wrap'; windows: no window
 ntfs-list  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
 fat-list   OPEN   PASS        ok; at 'del:C:\Users\pavel\AppData\Local\Temp\tc506_un\img\fat-ddots.img\top\wrap'; windows: no window
 fat-list   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
 exfat-list OPEN   PASS        ok; at 'del:C:\Users\pavel\AppData\Local\Temp\tc506_un\img\exfat-ddots.img\top\wrap'; windows: no window
 exfat-list END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+ntfs-listfile OPEN   PASS        ok; at 'del:C:\Users\pavel\AppData\Local\Temp\tc506_un\img\ntfs-fdots.img\top\wrap'; windows: no window
+ntfs-listfile END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+fat-listfile OPEN   PASS        ok; at 'del:C:\Users\pavel\AppData\Local\Temp\tc506_un\img\fat-fdots.img\top\wrap'; windows: no window
+fat-listfile END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+exfat-listfile OPEN   PASS        ok; at 'del:C:\Users\pavel\AppData\Local\Temp\tc506_un\img\exfat-fdots.img\top\wrap'; windows: no window
+exfat-listfile END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
 nd         ROUTE  NOT DRIVEN  raw volumes (\\.\X:): admin rights; the same CopyFileList route as an image
 nd         ROUTE  NOT DRIVEN  an encrypted (EFS) deleted file: needs an EFS certificate; its name takes the same CopyFile route
 Registry: restored; identical=True; SHA-256 before 5963B8BA2878CCC04AA76C1449AB878CBB8539F62A76132FC0B20C1CC36CD29C / after 5963B8BA2878CCC04AA76C1449AB878CBB8539F62A76132FC0B20C1CC36CD29C
 
-Rows: PASS 161, FAIL 0, NOT DRIVEN 2. Left running: 0; fixture removed: True; registry restored+identical: True
+Rows: PASS 207, FAIL 0, NOT DRIVEN 2. Left running: 0; fixture removed: True; registry restored+identical: True
