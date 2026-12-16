@@ -1,6 +1,6 @@
 undelleft_probe (feature 115), expect: fixed
 Program : D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe
-Date    : 2026-12-16 11:13; ACP 1250; images made for OEM 852; desktop 'tc_probe_15960'; registry key existed True
+Date    : 2026-12-16 13:10; ACP 1250; images made for OEM 852; desktop 'tc_probe_23056'; registry key existed True
 Images  : wrote fatdup115.ima (3 groups), exfatnum115.ima (2 groups), exfatdup114.ima, OEM cp 852
 Hot key : plug-in 18 (undelete\undelete.spl): 2 menu item(s) set
 

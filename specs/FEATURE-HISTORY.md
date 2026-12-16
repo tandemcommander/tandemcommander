@@ -41,7 +41,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 | Privacy and security | 083, 085, 086, 090, 123, 420, 421, 422, 467, 473, 495 |
 | FTP / SFTP | 051, 056, 085, 090, 094, 099, 116, 121, 258, 269, 277, 279, 288, 303, 323, 341, 345, 347, 348, 384, 385, 410, 476, 477, 487 |
 | PictView | 105, 111, 120, 267, 427, 440, 485 |
-| Undelete | 114, 115, 148, 324, 489, 491 |
+| Undelete | 114, 115, 148, 324, 489, 491, 506 |
 | File Comparator, Renamer, Database Viewer, Checksum, Disk Map, RegEdit | 102, 104, 117, 118, 121, 143, 147, 254, 257, 266, 278, 287, 387, 388, 427, 474, 482, 486, 494 |
 | Crash reporting, antivirus findings | 077, 079 |
 | Cloud status icons | 058, 059 |
@@ -9328,3 +9328,29 @@ a few early ones are out of sequence).
   492, 499-502) after and with main's plug-in - every row identical; refute-first reviews: 1 (MUST: probes
   missing from the regression set - run, all identical; SHOULD S1 fixed; S2 Inbox), 2 (no MUST / SHOULD;
   NOTEs to the Inbox).
+- 506-undelete-item-names: Undelete restored a deleted file or folder whose name, read from the volume, was not
+  one name - `..\..\x`, `a/../../x`, `x:y`, `..`, `.. ` (a crafted NTFS, FAT or exFAT image) - outside the target
+  folder (two folders up, into the target's parent) or as a stream of another file, with every restore (F5,
+  drag and drop) - now such an item gets one box "This name is not a valid file or folder name on Windows, so
+  the item cannot be recovered." (`IDS_BADITEMNAME` 107, 8 languages) with Skip / Skip all / Cancel, nothing
+  of it is written, the well-named items around it are restored. The rule is feature 477's one-name rule
+  (`SalUndeleteItemNameUsableU8` = `SalCacheTmpNameIsOneComponentU8`, `src/common/salundeletedisk.h`), checked
+  in `CopyFile` (restore only; View already refused by 477) and `CopyDir` on the name as read and again on the
+  name typed in FAT's "Damaged Filename" dialog; `RenameDuplicateFiles` never numbers a refused name (".. (1)"
+  would be another, valid name). Fixed on the way: F1 - a deleted folder named exactly ".." was listed beside
+  the panel's own up-dir and leaked memory (Debug "Detected memory leaks!"); now left out of the listing;
+  F2 - Cancel inside a folder did not end the restore (`CopyFileList` always returned TRUE); F3 - "No" to the
+  partial-recovery question ended the rest of the folder; F4 - `SourcePath` not reset after a cancelled
+  damaged-name dialog of a folder. Traps: Undelete offers no Move (F6); FAT numbers equal deleted names itself
+  while reading, so the duplicate case is made on NTFS and exFAT; a folder whose name ends in a space or a dot
+  is refused by the core's `SafeFileCreate` (error 123) for every caller - not this feature's. Limits: raw
+  volumes, EFS files and drag and drop not driven (release checklist). From backlog item
+  `undelete-a-crafted-deleted-file-or-folder-name-restores`. Probe `undel506_probe` (39 images, NTFS / FAT12 /
+  exFAT) before 106 / 55 -> after 207 / 0 (main's plug-in on the review-1 cases 16 / 9); negative controls N1
+  (rule off) 51 FAIL, N2-N4 7 FAIL, N5 (refused names numbered) 4, N6 (typed name unchecked) 4; saltests
+  660,097 / 0 (`TestUndeleteItemName506`); regression probes 114 (with 148), 115, 489, 491 identical with
+  main's plug-in; refute-first reviews: 1 (no MUST; S1 - FR-004 / FR-005 / F4 not driven - probe cases added;
+  NOTEs measured: "NUL" restored as an ordinary file, a listed file ".." clean), 2 (no MUST; re-measured, own negative
+  controls - main's plug-in 20 FAIL, `CopyFileList` back to TRUE 4 FAIL; NOTE 1, the top level no longer
+  reporting a low-memory failure, fixed via an optional `listFailed` and reviewed again; two files named
+  `..` stay unrecoverable - Inbox `undelete-cannot-recover-deleted-files-whose-names-are-not`).

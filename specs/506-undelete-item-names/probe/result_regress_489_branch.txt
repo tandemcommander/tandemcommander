@@ -1,6 +1,6 @@
 undel489_probe (feature 489), expect: fixed
 Program : D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe
-Date    : 2026-12-16 11:16; desktop 'tc_probe_28784'; registry key existed True
+Date    : 2026-12-16 13:12; desktop 'tc_probe_3640'; registry key existed True
 Images  : wrote 42 images
 
 ntfs-base  OPEN   PASS        ok; listed True; windows: no window
