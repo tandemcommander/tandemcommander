@@ -1,16 +1,16 @@
 ---
 title: Git Client: a restored tab can show an empty History until it is reopened
 type: bug
-status: open
+status: in-progress
 severity: 5
 area: other-plugins
 source: manual
 who: agent
 created: 2026-12-16
 updated: 2026-12-16
-verified: -
+verified: 2026-12-16 4a6fbb65
 effort: M
-feature: -
+feature: 508
 related: []
 depends-on: []
 reason: -
@@ -118,3 +118,5 @@ for this item at position 2 of *Next* on 2026-12-16.
 - 2026-12-16 — moved to Next position 2
 - 2026-12-16 — attached tandemcommander_5Qhm98o7nU.png (116.0 KB)
 - 2026-12-16 — evidence: the maintainer confirmed F5 brings the history back (2026-12-16)
+- 2026-12-16 — verified at 4a6fbb65: reproduced at 4a6fbb65: hidden-desktop probe, slowed git status - a tab read in the background shows 0 of 5 commits (switch and restore start); also stale header, filter kept
+- 2026-12-16 — run started, feature 508
