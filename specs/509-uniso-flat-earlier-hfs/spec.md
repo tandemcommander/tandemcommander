@@ -131,3 +131,9 @@ give the same rows as with the build of `main`.
 ### Maintainer decisions
 
 - none (the item has no `## Decisions` section)
+
+### Session 2026-12-16
+
+- Q: Should the flat listing mark the listing incomplete for an earlier non-ISO 9660 part, or list that part under its own folder? → A: mark it (the image is kept); the flat view's folders and files stay as they are (autonomous run: item - its *Approach* names marking first, its *Notes* warn that listing changes the flat view; conservative)
+- Q: Which earlier tracks count as holding a part the last session cannot carry? → A: every track type with a UDF, HFS+, APFS or Xbox part, alone or in a hybrid with ISO 9660, and any type the rule does not know; ISO 9660-only tracks, raw data, audio and unknown tracks keep their present rules (autonomous run: item - *Expected* "anything but ISO 9660")
+- Q: Is an earlier ISO 9660-only session that the last session's directory does not import (or a last track without an ISO 9660 part) also marked? → A: no - out of this item (*Expected* keeps today's behaviour for ISO 9660-only earlier sessions); recorded for the maintainer as an Inbox item (autonomous run: item)
