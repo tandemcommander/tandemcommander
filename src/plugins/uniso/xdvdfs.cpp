@@ -132,6 +132,7 @@ int CXDVDFS::AddFileDir(const char* path, char* fileName, CDirectoryEntry* de,
         }
 
         filePos->Extent = (DWORD)de->StartSector;
+        filePos->ListedTrack = Image->GetOpenedTrack(); // feature 505: a volume-relative sector - read by this track's reader
 
         /*
     char u[1024];

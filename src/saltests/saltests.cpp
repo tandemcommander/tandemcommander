@@ -25867,6 +25867,44 @@ static void TestIsoSectorScan_367()
     CHECK(SalIsoSectorScanKind(s) == SAL_ISO_SCAN_MIXED && SalIsoSectorScanSize(s) == 2 * 2324 + 2 * 2048ULL && s.Whole == 1);
 }
 
+static void TestIsoReadTrack_505()
+{
+    // iso505_probe's ms2.nrg: session 1 from sector 0, session 2 from sector 352
+    const unsigned long two[] = {0, 352};
+    auto offTwo = [&](int t) -> unsigned long
+    { return two[t]; };
+    // an ISO 9660 record: the track its sector lies in, whatever track listed it (a later session's
+    // directory names an earlier session's file)
+    CHECK(SalIsoReadTrack(2, true, 24, 1, offTwo) == 0);
+    CHECK(SalIsoReadTrack(2, true, 400, 1, offTwo) == 1);
+    CHECK(SalIsoReadTrack(2, true, 400, -1, offTwo) == 1);
+    CHECK(SalIsoReadTrack(2, true, 352, 0, offTwo) == SalIsoTrackOfExtent(2, 352, offTwo));
+    // HFS+ (a catalog record index), UDF, Xbox: the listed track, whatever the number holds
+    CHECK(SalIsoReadTrack(2, false, 6, 1, offTwo) == 1);   // record 6 maps to session 1 by sector
+    CHECK(SalIsoReadTrack(2, false, 709, 0, offTwo) == 0); // record 709 maps to session 2 by sector
+    CHECK(SalIsoReadTrack(2, false, 0, 0, offTwo) == 0);
+    // the listed track unknown or outside the table: refused
+    CHECK(SalIsoReadTrack(2, false, 6, -1, offTwo) == -1);
+    CHECK(SalIsoReadTrack(2, false, 6, 2, offTwo) == -1);
+    CHECK(SalIsoReadTrack(2, false, 6, -7, offTwo) == -1);
+    // no tracks
+    CHECK(SalIsoReadTrack(0, true, 24, 0, offTwo) == -1);
+    CHECK(SalIsoReadTrack(0, false, 24, 0, offTwo) == -1);
+    CHECK(SalIsoReadTrack(-1, false, 24, 0, offTwo) == -1);
+    // above 255 refused for both kinds (no byte wrap)
+    auto offMany = [](int t) -> unsigned long
+    { return (unsigned long)t * 100; };
+    CHECK(SalIsoReadTrack(300, true, 255 * 100, 0, offMany) == 255);
+    CHECK(SalIsoReadTrack(300, true, 256 * 100, 0, offMany) == -1);
+    CHECK(SalIsoReadTrack(300, false, 1, 255, offMany) == 255);
+    CHECK(SalIsoReadTrack(300, false, 1, 256, offMany) == -1);
+    // one track: every kind reads it
+    auto offOne = [](int) -> unsigned long
+    { return 0; };
+    CHECK(SalIsoReadTrack(1, true, 123456, -1, offOne) == 0);
+    CHECK(SalIsoReadTrack(1, false, 123456, 0, offOne) == 0);
+}
+
 static void TestIsoStreamPartial_337()
 {
     // the start track keeps 336's guards
@@ -33818,6 +33856,7 @@ int main(int argc, char** argv)
     TestIsoMultiExtent_368();
     TestHfsFileContent339();
     TestHfsLinks500();
+    TestIsoReadTrack_505();
     TestIsoSessionTracks_340();
     TestIsoSessionDump_370();
     TestRenameInPlaceKey346();

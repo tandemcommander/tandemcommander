@@ -473,6 +473,26 @@ inline int SalIsoFileStartTrack(int trackCount, unsigned long extent, unsigned l
     return -1;
 }
 
+// Feature 505: the track whose file system extracts a listed file (CISOImage::UnpackFile). Only an ISO 9660
+// record holds a disc address ('discAddress' true): the file is read from the track its first sector lies
+// in (a later session's directory names files written by earlier sessions). Every other reader's number is
+// not a disc address - an HFS+ catalog record index, a UDF ICB location plus its listing track's offset, an
+// Xbox volume-relative sector - and only the reader that listed the file can use it: the track it was
+// listed from ('listedTrack', -1 = unknown). -1 = refuse: no tracks, the chosen track unknown or outside
+// the track table, or above 255 (as SalIsoFileStartTrack: track numbers are kept in a byte elsewhere; a
+// CD has at most 99).
+template <class TExtentOffsetOf>
+inline int SalIsoReadTrack(int trackCount, bool discAddress, unsigned long extent, int listedTrack,
+                           TExtentOffsetOf extentOffsetOf)
+{
+    if (trackCount <= 0)
+        return -1;
+    int t = discAddress ? SalIsoTrackOfExtent(trackCount, extent, extentOffsetOf) : listedTrack;
+    if (t < 0 || t >= trackCount || t > 255)
+        return -1;
+    return t;
+}
+
 template <class TExtentOffsetOf>
 inline void SalIsoNoteFileStart(bool* covered, int trackCount, unsigned long extent, unsigned long long size,
                                 bool discAddress, TExtentOffsetOf extentOffsetOf)

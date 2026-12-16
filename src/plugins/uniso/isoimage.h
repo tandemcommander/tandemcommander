@@ -125,10 +125,15 @@ public:
         // one extent
         SalIsoExtent* Extents;
         DWORD ExtentCount;
+        // feature 505: the track the file was listed from (CISOImage::GetOpenedTrack while its reader listed
+        // it); -1 = unknown. A file whose Extent is not a disc address (HFS+, UDF, Xbox) is read by that
+        // track's file system (SalIsoReadTrack); unknown = refused
+        int ListedTrack;
 
         CFilePos()
         {
             Extent = 0;
+            ListedTrack = -1;
             Type = FS_TYPE_NONE;
             Form2 = FALSE;
             Scanned = FALSE;
@@ -252,6 +257,9 @@ public:
 
     int GetTrackCount() { return Tracks.Count; }
     Track* GetTrack(int track);
+    // feature 505: the open track - while CISOImage::ListDirectory runs, the track being listed (each
+    // reader records it in the CFilePos it creates: CFilePos::ListedTrack)
+    int GetOpenedTrack() { return OpenedTrack; }
     int GetLastTrack() { return LastTrack; }
 
     BYTE GetTrackFromExtent(DWORD extent);

@@ -1,0 +1,35 @@
+iso505_probe (feature 505) after
+Program : D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe
+Date    : 2026-12-16 04:34; registry key existed True
+
+seeds: b.lba,c.lba,hyb_a.iso,hyb_b.iso,hyb_b0.iso,hyb_c.iso,hyb_d.iso,hyb_d0.iso,mix.nrg,ms.nrg,ms2.nrg,ms3.nrg,msu.nrg,s1.iso,udf2.iso
+img505: relocate: C:\Users\pavel\AppData\Local\Temp\tc505\seeds\hyb_b0.iso -> C:\Users\pavel\AppData\Local\Temp\tc505\seeds\hyb_b.iso, ISO 9660 part from sector 3174 (1 descriptor(s), 1 folder(s))
+img505: relocate: C:\Users\pavel\AppData\Local\Temp\tc505\seeds\hyb_b0.iso -> C:\Users\pavel\AppData\Local\Temp\tc505\seeds\hyb_c.iso, ISO 9660 part from sector 352 (1 descriptor(s), 1 folder(s))
+img505: relocate: C:\Users\pavel\AppData\Local\Temp\tc505\seeds\hyb_d0.iso -> C:\Users\pavel\AppData\Local\Temp\tc505\seeds\hyb_d.iso, ISO 9660 part from sector 352 (1 descriptor(s), 1 folder(s))
+img505: nrg: C:\Users\pavel\AppData\Local\Temp\tc505\seeds\mix.nrg, sessions 2, tracks hyb_a.iso:0 audio:300:352
+img505: nrg: C:\Users\pavel\AppData\Local\Temp\tc505\seeds\ms.nrg, sessions 1,1, tracks s1.iso:0 hyb_b.iso:3174
+img505: nrg: C:\Users\pavel\AppData\Local\Temp\tc505\seeds\ms2.nrg, sessions 1,1, tracks hyb_a.iso:0 hyb_c.iso:352
+img505: nrg: C:\Users\pavel\AppData\Local\Temp\tc505\seeds\msu.nrg, sessions 1,1, tracks s1.iso:0 udf2.iso:3174
+img505: nrg: C:\Users\pavel\AppData\Local\Temp\tc505\seeds\ms3.nrg, sessions 1,1, tracks hyb_a.iso:0 hyb_d.iso:352
+
+R-SEED     END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+R-SEED     RUN    PASS        files 704 (want 704); image kept: False (want False); boxes as expected (none, 0 box(es)): True; fatal: ; windows: [#32770 'UnISO'] [Static id=2477] Cannot read sector #00000160. | [Button id=1] OK || [#32770 'UnISO'] [Static id=2477] Cannot read sector #00000160. | [Button id=1] OK
+R-MIX      END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+R-MIX      RUN    PASS        files 704 (want 704); image kept: True (want True); boxes as expected (none, 0 box(es)): True; fatal: ; windows: no window
+R-MS       END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+R-MS       RUN    PASS        files 705 (want 705); image kept: False (want False); boxes as expected (none, 0 box(es)): True; fatal: ; windows: [#32770 'UnISO'] [Static id=2477] Cannot read sector #00000160. | [Button id=1] OK
+R-MS2      END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+R-MS2      RUN    PASS        files 1408 (want 1408); image kept: False (want False); boxes as expected (none, 0 box(es)): True; fatal: ; windows: [#32770 'UnISO'] [Static id=2477] Cannot read sector #00000160. | [Button id=1] OK
+R-SAME     END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+R-SAME     RUN    PASS        files 1408 (want 1408); image kept: False (want False); boxes as expected (none, 0 box(es)): True; fatal: ; windows: [#32770 'UnISO'] [Static id=2477] Cannot read sector #00000160. | [Button id=1] OK
+R-FLAT     END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+R-FLAT     RUN    PASS        files 704 (want 704); image kept: False (want False); boxes as expected (none, 0 box(es)): True; fatal: ; windows: [#32770 'UnISO'] [Static id=2477] Cannot read sector #00000160. | [Button id=1] OK || [#32770 'UnISO'] [Static id=2477] Cannot read sector #00000160. | [Button id=1] OK
+R-F5       END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+R-F5       RUN    PASS        files 1 (want 1); at open: [#32770 'UnISO'] [Static id=2477] Cannot read sector #00000160. | [Button id=1] OK; boxes besides the Copy dialog: 0; fatal: ; windows: [#32770 'Copy'] [Static id=209] Copy file "top.txt" from archive to | [Button id=1] OK | [Button id=2] Cancel | [Button id=9] Help || [#32770 'UnISO'] [Static id=2477] Cannot read sector #00000160. | [Button id=1] OK
+R-F5MIX    END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+R-F5MIX    RUN    PASS        files 1 (want 1); at open: no window; boxes besides the Copy dialog: 0; fatal: ; windows: [#32770 'Copy'] [Static id=209] Copy file "zz.txt" from archive to | [Button id=1] OK | [Button id=2] Cancel | [Button id=9] Help
+R-UDF      END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+R-UDF      RUN    PASS        files 5 (want 5); image kept: False (want False); boxes as expected (none, 0 box(es)): True; fatal: ; windows: no window
+Registry: restored; identical=True; SHA-256 before 5963B8BA2878CCC04AA76C1449AB878CBB8539F62A76132FC0B20C1CC36CD29C / after 5963B8BA2878CCC04AA76C1449AB878CBB8539F62A76132FC0B20C1CC36CD29C
+
+Rows: PASS 18, FAIL 0, NOT DRIVEN 0. Left running: 0; fixture removed: True; registry restored+identical: True

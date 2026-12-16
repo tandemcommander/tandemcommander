@@ -872,6 +872,7 @@ int CUDF::AddFileDir(const char* path, char* fileName, BYTE fileChar, CAD* icb,
         }
 
         filePos->Type = FS_TYPE_UDF;
+        filePos->ListedTrack = Image->GetOpenedTrack(); // feature 505: Extent is meaningful to this track's reader only
         // ExtentOffset is added to help detect which track the file is in
         filePos->Extent = icb->Location + ExtentOffset;
         filePos->Partition = icb->Partition;
