@@ -93,3 +93,36 @@ rows 0 FAIL, registry restored identical.
   FAIL rows: 4 - the probe tells the old plug-in from the new one.
 - saltests: the old excerpt and the old message (copies in `git504_tests.inc`) measured with the same
   debug-heap high-water function grow 192 MiB / 160 MiB on the 32 MiB line; the new 0 KiB.
+
+## Regression probes of the area (T009)
+
+`probe/regress/run_regress.ps1` - every probe of the Git Client area that drives Git runs (each run's command
+log and each failed run's message go through the changed code), one after another on the hidden desktop,
+the working build after the fix (`-Label after`); every probe with a FAIL again on the program copy with the
+plug-in of 249e9dcc (`-Label before`). Results `probe/regress/result_<probe>_<label>.txt` (461 / 503 write
+their own files: moved to `probe/regress/461_*`, `503_*`). Every run restored the registry identical.
+
+| Probe | After 504 | Before 504 (249e9dcc plug-in) | Verdict |
+|---|---|---|---|
+| 449 `probe_i1`-`probe_i4` | 0 FAIL each | - | pass |
+| 451 `probe451` | 9 FAIL (QUICK, FETCH-WINDOW, PULL-STEPS, COMMIT-HOOK, PUSH-FAIL, PUSH-FAIL-ICON, BACKGROUND, REOPEN, OPTION-OFF) | the same 9 rows FAIL, every verdict identical | pre-existing - Inbox item `git-client-gui-probes-of-449-451-and-452-fail-rows-on-the` (451 written before 461 / 503 changed the window's timing) |
+| 455 `a`, `b`, `d`, `e`, `f` | 0 FAIL each (e: P8 +63 MB) | - | pass |
+| 455 `c` | 1 FAIL: G3-LOCALUPSTREAM | the same row FAILs | pre-existing timing-fragile row (493 traced it); fixed on the way, below -> 0 FAIL on both |
+| 457 `signin` | 21 rows, 1 FAIL: Q5 (the next pull after Remember did not pull) | the same row FAILs | pre-existing - Inbox item `probe-457-signin-ps1-row-q5-fails-since-461-the-kept-pull` |
+| 457 `flicker` | 0 repaints, 0 WinEvents over 8 s | - | as 457 / 503 |
+| 458 `probe458` (with the portable edition) | 32 PASS, 0 FAIL, 1 NOT DRIVEN (G2-R1-2, elevation - 458's own person row) | - | pass, as 458 |
+| 461 `probe461` | 0 FAIL; NOT DRIVEN R2, R9, R14 and the icon look (461's own) | - | pass |
+| 483 `probe483` | 0 FAIL | - | pass |
+| 503 `probe503 -Runs 1` | 8 / 8 PASS | - | pass |
+
+No row fails after 504 that passes before it.
+
+## Findings fixed on the way
+
+- (severity 2, a probe row) **455c G3-LOCALUPSTREAM fails by timing on any plug-in**: the row answered the
+  first new window - since 461 the pull's progress window, appearing 300 ms after the start - with button 1
+  while the fetch (a cancellable step) still ran, which cancelled it. 493 traced and fixed the row on its
+  unmerged branch (`493-git-trust-stale`, blocked); its change is taken here unchanged (`git apply` of the
+  file's diff): the pull is posted, the row waits until `work` = `main` (15 s), then describes and closes the
+  windows left. Before: FAIL with 504's and with 249e9dcc's plug-in (`result_455c_after.txt`,
+  `result_455c_before.txt`); after: PASS with both (`result_455c_after_g3fix.txt`, `result_455c_before_g3fix.txt`).
