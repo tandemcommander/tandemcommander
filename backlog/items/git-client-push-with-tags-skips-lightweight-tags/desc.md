@@ -1,7 +1,7 @@
 ---
 title: Git Client: Push with tags silently skips a tag created without a message
 type: bug
-status: open
+status: in-progress
 severity: 5
 area: other-plugins
 source: manual
@@ -10,7 +10,7 @@ created: 2026-12-16
 updated: 2026-12-16
 verified: 2026-12-16 d0e6fec0
 effort: M
-feature: -
+feature: 507
 related: []
 depends-on: []
 reason: -
@@ -115,3 +115,4 @@ position 1 of *Next* on 2026-12-16.
 - 2026-12-16 — created (source manual)
 - 2026-12-16 — moved to Next position 1
 - 2026-12-16 — verified at d0e6fec0: still present at d0e6fec0: CM_PUSH and GcForcePush add --follow-tags; Git 2.51.1 scratch repos: lightweight tag not pushed (exit 0), explicit refs/tags refspec pushes it
+- 2026-12-16 — run started, feature 507
