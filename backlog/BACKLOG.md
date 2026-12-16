@@ -13,13 +13,12 @@ procedure: `RELEASE.md`.
 
 Last triaged: 2026-12-15
 
-Go to: [In progress](#in-progress) (1) · [Next](#next) (215) · [Decisions for the maintainer](#decisions-for-the-maintainer) (34) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (26) · [Parked](#parked) (52) · [Rejected](#rejected) (16) · [Legend](#legend)
+Go to: [In progress](#in-progress) (0) · [Next](#next) (215) · [Decisions for the maintainer](#decisions-for-the-maintainer) (34) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (27) · [Parked](#parked) (52) · [Rejected](#rejected) (16) · [Legend](#legend)
 
 ## In progress
 
 | # | Item | Type | Sev | Area | Feature |
 |---|---|---|---|---|---|
-| 1 | [ISO plug-in: HFS+ files are read from the track their catalog record index names](items/iso-plug-in-hfs-files-are-read-from-the-track-their-catalog/desc.md) | bug | 6 | archives | 505 |
 
 ## Next
 
@@ -418,6 +417,7 @@ Go to: [In progress](#in-progress) (1) · [Next](#next) (215) · [Decisions for 
 | [The winget workflow's token step runs a pwsh the runner finds on PATH](items/winget-workflow-token-step-runs-pwsh-found-on-path/desc.md) | bug | 3 | build-release | review:496 | 2026-12-15 |
 | [Git Client veil fade timer can keep running after a fade of length zero](items/git-client-veil-fade-timer-can-keep-running-after-a-fade-of/desc.md) | bug | 2 | git-client | review:503 | 2026-12-16 |
 | [ISO plug-in: an earlier session HFS+ part is lost when session folders are off](items/iso-plug-in-earlier-session-hfs-lost-without-session-folders/desc.md) | bug | 7 | archives | review:505 | 2026-12-16 |
+| [ISO plug-in: an extracted file is not checked against its listed track reader kind](items/iso-plug-in-file-not-checked-against-listed-track-reader/desc.md) | tech-debt | 2 | archives | review:505 | 2026-12-16 |
 
 ## Parked
 

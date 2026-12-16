@@ -46,7 +46,7 @@
 - [X] T019 Review 1 NOTE 1: `Copy-Row` of specs/505-uniso-hfs-listed-track/probe/iso505_probe.ps1 serves until the program is idle
 - [X] T020 Review 1 S2: Inbox item `iso-plug-in-earlier-session-hfs-lost-without-session-folders` (source review:505)
 - [X] T021 Review 1 M1: specs/505-uniso-hfs-listed-track/probe/regress505.ps1 extended with every probe of the area that reaches the changed code; each run after and with main's plug-in; compared row by row in specs/505-uniso-hfs-listed-track/fix-log.md
-- [ ] T017 A person check of a real Mac multi-session / mixed-mode image added to the release checklist item; closing records (FEATURE-HISTORY, CHANGELOG, closing-report.md)
+- [X] T017 A person check of a real Mac multi-session / mixed-mode image added to the release checklist item; closing records (FEATURE-HISTORY, CHANGELOG, closing-report.md)
 
 ## Dependencies
 
