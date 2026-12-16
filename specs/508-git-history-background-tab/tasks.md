@@ -21,7 +21,7 @@ rules with saltests).
 **Goal**: a read that ends for a hidden tab keeps its history load; the activation loads it.
 **Independent test**: probe508 SWITCH-DURING-LOAD and RESTORE-START PASS.
 
-- [ ] T005 [US1] In `CGcFrame::Refresh`'s completion (`src/plugins/gitclient/gcframe.cpp`) decide with `SalGitHistoryOnRead(history, refsChanged, repo->HistoryWanted, repo == Repo())`: a hidden tab keeps `HistoryWanted = true` before its early return; the shown tab loads on `sghrLoad`
+- [ ] T005 [US1] (FR-001, FR-006) In `CGcFrame::Refresh`'s completion (`src/plugins/gitclient/gcframe.cpp`) decide with `SalGitHistoryOnRead(history, refsChanged, repo->HistoryWanted, repo == Repo())`: a hidden tab keeps `HistoryWanted = true` before its early return; the shown tab loads on `sghrLoad`
 - [ ] T006 [US1] Clear `repo->HistoryWanted` in `CGcFrame::LoadHistory` (`src/plugins/gitclient/gcframe.cpp`)
 - [ ] T007 [US1] In `CGcFrame::ActivateTab` (`src/plugins/gitclient/gcframe.cpp`) replace `if (repo->Stale || !repo->Loaded) Refresh(repo, !repo->Loaded)` by `SalGitActivateHistory(repo->Loaded, repo->Stale, repo->HistoryWanted, repo->GraphMode == sggmFiltered)`: read with / without history, load, or restore the focus as before
 
