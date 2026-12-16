@@ -1,6 +1,6 @@
 iso368_probe (feature 368) regress505
 Program : D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe
-Date    : 2026-12-16 05:10; registry key existed True
+Date    : 2026-12-16 09:26; registry key existed True
 
 img368: img368: brkend.iso, brkname.iso, dirflag.iso, joliet.iso, oddmid.iso, plain.iso, rr.iso, rrfirst.iso, split.iso, zeromid.iso
 

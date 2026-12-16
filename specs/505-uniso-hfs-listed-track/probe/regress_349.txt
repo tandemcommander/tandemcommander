@@ -1,6 +1,6 @@
 iso349_probe (feature 349) regress505
 Program : D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe
-Date    : 2026-12-16 05:04; registry key existed True
+Date    : 2026-12-16 09:19; registry key existed True
 
 seeds: hfs.iso,hfs_cycle.iso,hfs_long.iso,hfs_move.iso,hfs_stray.iso
 img349: move: a (id 16) into b (id 20)
