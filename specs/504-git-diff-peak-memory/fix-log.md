@@ -55,7 +55,9 @@ The same unbounded redaction: `SalGitRunMessage` (the message of a failed run) f
   configuration read - no copy of the whole output.
 - Accepted cost (spec Clarifications): a failed run with an empty stderr and more than ~1.06 MiB of stdout
   gets its message from a cut text - 458's rule then hides its lines that are not Git's own (the command log
-  already did so before 504).
+  already did so before 504). Precisely (review 2): a merge, a pull's merge step, a cherry-pick or a rebase
+  writes its conflicts to stdout with stderr empty - one with more than about 10,000 conflicts shows `***` lines
+  in its message instead of the first 64 KiB of them; the progress window's output pane still shows Git's lines.
 
 ## Checks
 
@@ -150,3 +152,23 @@ byte-identical); `GcConfigLogOut` equivalent, the returned reference valid.
   rebuilt, saltests 660,040 / 0.
 - NOTEs without change: the boundary detail of contract row 4 (consistent with the contract); the G3 probe
   edit is byte-identical to 493's (no conflict when 493 merges).
+
+### Review 2 (refute-first, independent agent, commit 0eb6451d)
+
+No MUST, no SHOULD. Its own runs: build SUCCEEDED; saltests 660,040 / 0 (the same peak numbers);
+`probe504.ps1` 0 FAIL (one-line cases +63 MB, LINES +65 MB, SMALL +1 MB / 238 rows); `probe455_e.ps1` P8 PASS
++63 MB. Its own negative control, different from review 1's: HEAD with only `salgitcred.h` taken from main
+(504's `gcprocess.cpp` kept) - UNSTAGED and COMMIT FAIL +230 MB, SMALL PASS: the probe sees the excerpt fix on
+its own, and the `GcConfigLogOut` change saves one 32 MiB copy (262 - 230). A property check (its own harness,
+1,500 random outputs mixing echo lines, `\r: line N:` pieces, addresses with tokens, `password=` and
+`Authorization:` lines, then a 3 MiB line): no token the old excerpt or message hid shows in the new ones, no
+byte of the long line reaches the excerpt. Callers enumerated (two `SalGitLogExcerpt` sites, `SalGitRunMessage`
+only from `CGcResult::Message`); the regression set complete (the probes outside it - 466 diagnostics, 457
+`rm_askpass`, 458 `stress458` - do not run the changed code).
+
+- NOTE 1: the spec's reason for the accepted message change was partly wrong (conflicts of merge / pull /
+  cherry-pick / rebase go to stdout). Fixed: the spec's clarification and the *Fix* section say precisely which
+  run loses readability (more than about 10,000 conflicts) - accepted (fails closed, security before
+  readability).
+- NOTE 2: its run of 455 part E without a shot folder wrote `shots_e/` into the tree; it moved it out - the tree
+  checked clean (`git status`). (The regression runner passes a shot folder under `%TEMP%`.)
