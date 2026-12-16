@@ -18,6 +18,8 @@
                  ISO 9660-only track (control)
       msu.nrg    (505) two sessions: plain ISO 9660 TC505Q, then UDF + ISO 9660 TC505U - an earlier ISO
                  9660-only track before a UDF + ISO 9660 last session (control)
+      msh.nrg    two sessions: plain ISO 9660 TC505Q from 0, hyb_w.iso (HFS+ only) from b.lba - an earlier ISO
+                 9660-only track before a last session without an ISO 9660 part (review 1, S1)
     Unpack rows (as iso505_probe): Alt+F9 (851) of the image, target <row>\tgt, "Delete archive after
     unpacking" (6210) checked, OK; boxes answered OK / Yes / Skip; the xorriso hybrids' known "Cannot read
     sector #..." box is not counted. With -Flat "Show Session As Directory" = 0.
@@ -29,6 +31,9 @@
                9660-only session is taken as carried by the last session's directory, 334's design)
       R-FLATS  msu.nrg -Flat (control, unchanged): ISO (TC505U) and UDF (TC505U) u.txt / top.txt, the image
                DELETED
+      R-FLATI  msh.nrg -Flat (review 1, S1): session 1 plain ISO 9660 TC505Q, session 2 hyb_w.iso (HFS+ only,
+               from b.lba): the last session's HFS+ files under "TC505A", the image KEPT (no ISO 9660 directory
+               is listed to carry session 1's q.bin). Before: DELETED
       R-MS2    ms2.nrg, session folders on (control, unchanged): every file of both sessions, DELETED
     Copy row (F5 of one file from inside the image, as iso505_probe):
       R-F5     ms2.nrg -Flat, HFS (TC505B)\top.txt -> TOPB, no box (the mark changes nothing for one file)
@@ -230,6 +235,7 @@ try {
         $made += & python -I $py nrg "$s\msu.nrg" '1,1' "data:$s\s1.iso:0" "data:$s\udf2.iso:$b" 2>&1
         $made += & python -I $py nrg "$s\ms5.nrg" '1,1' "data:$s\hyb_w.iso:0" "data:$s\hyb_c.iso:$c" 2>&1
         $made += & python -I $py nrg "$s\msv.nrg" '1,1' "data:$s\udf1.iso:0" "data:$s\hyb_v.iso:$v" 2>&1
+        $made += & python -I $py nrg "$s\msh.nrg" '1,1' "data:$s\s1.iso:0" "data:$s\hyb_w.iso:$b" 2>&1
     }
     $ErrorActionPreference = $old
     Out ("seeds: {0}" -f ((@([IO.Directory]::GetFiles($s, '*.*') | ForEach-Object { [IO.Path]::GetFileName($_) }) | Sort-Object) -join ','))
@@ -249,6 +255,10 @@ try {
     Unpack-Row 'R-FLATV' "$s\msv.nrg" $flat -Flat -Kept
     Unpack-Row 'R-FLATQ' "$s\ms.nrg" $flat -Flat
     Unpack-Row 'R-FLATS' "$s\msu.nrg" $flatu -Flat
+    # review 1, S1: the listed last track is HFS+ only (no ISO 9660 directory carries session 1); an HFS+-only
+    # track lists under its volume name
+    $flati = [ordered]@{}; Hfs-Tree 'TC505A/' 'A' $flati
+    Unpack-Row 'R-FLATI' "$s\msh.nrg" $flati -Flat -Kept
     Unpack-Row 'R-MS2' "$s\ms2.nrg" $ms2
     Copy-Row 'R-F5' "$s\ms2.nrg" 'HFS (TC505B)' 'top.txt' 'TOPB' -Flat
 }

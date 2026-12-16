@@ -2105,12 +2105,14 @@ BOOL CISOImage::ListTracks(CSalamanderDirectoryAbstract* dir, CPluginDataInterfa
             // with a file system is left out; a raw data track in Form 2 sectors (fsData, a Video CD's MPEG
             // track) is not
             // feature 509: with session folders off, an earlier session's UDF, HFS+, APFS or Xbox part is
-            // left out too - no later session refers to it (the image and its HFS+ files were deleted)
+            // left out too - no later session refers to it (the image and its HFS+ files were deleted); so is
+            // an ISO 9660 track when the listed track has no ISO 9660 directory, or when it comes after it
+            int listedParts = FlatParts(Tracks[LastTrack]->FSType);
             for (track = 0; track < Tracks.Count; track++)
             {
                 if (track == LastTrack)
                     continue;
-                MarkTrack(track, SalIsoFlatTrackOutcome(Session.Count, FlatParts(Tracks[track]->FSType)));
+                MarkTrack(track, SalIsoFlatTrackOutcome(Session.Count, FlatParts(Tracks[track]->FSType), listedParts, track > LastTrack));
             }
             return ret;
         }

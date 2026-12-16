@@ -36,7 +36,8 @@
 // Feature 356: and so does a cooked UDF-only image (no ISO 9660 descriptor at sector 16) whose file holds
 // more than its UDF volume - the volume's end read from its anchors, descriptor sequences and partitions.
 // Feature 509: with session folders off, an earlier session's track with a UDF, HFS+, APFS or Xbox part
-// (no later session refers to it) leaves the listing incomplete - SalIsoFlatTrackOutcome.
+// (no later session refers to it) leaves the listing incomplete - SalIsoFlatTrackOutcome; so does an ISO
+// 9660 track no listed ISO 9660 directory can carry (the listed track has none, or the track comes later).
 //
 //*****************************************************************************
 
@@ -89,23 +90,29 @@ inline bool SalIsoTrackMarksListing(int kind, bool rawLost, int outcome)
 
 // Feature 509: the outcome (SAL_ISO_TRACK_*) of a track the flat listing does not list - the listing of
 // the last data track alone, used for an image of one session and, with "Show Session As Directory" off,
-// for an image of 'sessions' sessions. SalIsoTrackMarksListing then decides the mark from it.
+// for an image of 'sessions' sessions. 'parts' are the track's file system parts, 'listedParts' those of
+// the listed track; 'afterListed' = the track lies after the listed one in the track table.
+// SalIsoTrackMarksListing then decides the mark from the outcome.
 //   - no file system part (raw data, audio, unknown): not tried - its kind or lost content decides, as
 //     before (334, 335);
 //   - one session: every other track with a file system is left out (334 review 2: that directory holds
 //     no other track);
-//   - more sessions, ISO 9660 alone: not tried - the last session's ISO 9660 directory is taken to carry
-//     the earlier sessions' files (334's design);
+//   - more sessions, ISO 9660 alone, before a listed track with an ISO 9660 part: not tried - the last
+//     session's ISO 9660 directory is taken to carry the earlier sessions' files (334's design);
 //   - more sessions, any other part (UDF, HFS+, APFS, Xbox, alone or in a hybrid - no later session refers
 //     to it), or bits this rule does not know: left out. With session folders off, Unpack with "Delete
-//     archive after unpacking" deleted the image and an earlier session's HFS+ files with it.
-inline int SalIsoFlatTrackOutcome(int sessions, int parts)
+//     archive after unpacking" deleted the image and an earlier session's HFS+ files with it;
+//   - (review 1, S1) ISO 9660 alone when the listed track has no ISO 9660 part (HFS+, UDF or APFS alone):
+//     no ISO 9660 directory is listed to carry it - left out;
+//   - (review 1, N1) ISO 9660 alone after the listed track (a later session the listing passed over):
+//     an earlier directory cannot carry a later session - left out.
+inline int SalIsoFlatTrackOutcome(int sessions, int parts, int listedParts, bool afterListed)
 {
     if (parts == SAL_ISO_PARTS_NONE)
         return SAL_ISO_TRACK_NOT_TRIED;
     if (sessions <= 1)
         return SAL_ISO_TRACK_LEFT_OUT;
-    if (parts == SAL_ISO_PARTS_ISO9660)
+    if (parts == SAL_ISO_PARTS_ISO9660 && !afterListed && listedParts > 0 && (listedParts & SAL_ISO_PARTS_ISO9660) != 0)
         return SAL_ISO_TRACK_NOT_TRIED;
     return SAL_ISO_TRACK_LEFT_OUT;
 }
