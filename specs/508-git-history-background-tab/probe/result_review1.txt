@@ -1,0 +1,14 @@
+Fixture: C:\tc508_probe; exe D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe; git wrapper C:\tc508_probe\bin\git.exe
+  bravo open: title bravo; rows 3
+SWITCH-DURING-LOAD alpha opened (its read slowed 3 s), bravo active at once, back to alpha after the read ended: 5 commits listed without F5 PASS        alpha tab added True (alpha); after the switch bravo (rows 3); still bravo when the read ended (ended True); slowed calls 1; alpha rows 5 (want 5); shot switch_during_load.png
+HEADER-CLEARED bravo (HEAD selected, header "2 files") to charlie (no commit, no change), twice (the second time charlie is not read again): the changed-files header is empty PASS        bravo header ink (125 px); charlie header none; charlie rows 0; again: bravo ink (125 px), charlie none (want none)
+FILTER-SWITCH bravo filtered (author nobody-508, 0 rows), to alpha and back: on alpha the filter edit is empty (5 commits); back on bravo the edit is empty and bravo lists its 3 commits PASS        filtered rows 0; on alpha: rows 5, author edit '' (want empty); back on bravo: rows 3 (want 3), author edit '' (want empty)
+CLOSE-BACKGROUND bravo filtered (nobody-508, 0 rows), the background tab alpha closed by a middle click: bravo stays active with its filter field and its filtered list PASS        tabs 3 -> 2; active bravo; author edit 'nobody-508' (want nobody-508); rows 0 (want 0); tabs left charlie,bravo
+LEAKS-run1 debug heap at the exit PASS        leak box=False; leak lines 0; 0 debug lines 
+EXIT-run1  program exit PASS        exited True; exit code 0x00000000
+RESTORE-START alpha restored (its read slowed 6 s), the window opened at bravo (look-up slowed 0.4 s a call): bravo active when alpha's read ends; back to alpha -> 5 commits PASS        titles 0,0s New > 0,7s alpha > 3,4s bravo; tabs 2; active after 11 s bravo; slowed calls 5; alpha rows 5 (want 5); shot restore_start.png
+LEAKS-run2 debug heap at the exit PASS        leak box=False; leak lines 0; 0 debug lines 
+EXIT-run2  program exit PASS        exited True; exit code 0x00000000
+Registry: restored; identical=True; SHA-256 before 088CC7D4E195E374CE9838C6CB42385CF8F4986BAAC6A1D00BC8DB3FB09E2C29 / after 088CC7D4E195E374CE9838C6CB42385CF8F4986BAAC6A1D00BC8DB3FB09E2C29
+BUGREPORTS bug reports written during the run PASS        0 new: 
+FAIL rows: 0
