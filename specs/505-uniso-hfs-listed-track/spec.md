@@ -117,7 +117,7 @@ and UDF parts, so two sessions of one Mac disc (same volume name) are two folder
   first sector lies in (unchanged); every other file (HFS+, UDF, Xbox) by the track it was listed from.
 - **FR-003**: A file whose reading track cannot be told (no listing track recorded, a track outside the
   track table, a track number above 255) MUST be refused: not written, counted as not extracted, with the
-  plug-in's existing error message; no new UI string.
+  message shown today when the reading track does not open; no new UI string.
 - **FR-004**: A hybrid track's dispatch to its ISO 9660, UDF or HFS+ reader MUST refuse a file whose reader
   is not open on that track (instead of dereferencing a missing reader).
 - **FR-005**: In "Session NN" mode a session's HFS+ part MUST be listed under that session's folder
@@ -164,6 +164,9 @@ and UDF parts, so two sessions of one Mac disc (same volume name) are two folder
 - Q: Change `GetTrackFromExtent`'s byte result for ISO 9660 files? → A: No - the new rule refuses a track
   above 255 for every kind (as feature 336's coverage rule does), so no file is read from a wrapped
   track; the ISO 9660 rule is otherwise unchanged. (autonomous run: conservative)
+- Q: Which message does a refused file (its track cannot be told) show? → A: The message `UnpackFile`
+  already shows when the reading track does not open (`IDS_UNKNOWN_TRACK_TYPE`), and the result is the
+  existing unpack error - no new UI string, no translation change. (autonomous run: conservative)
 
 ### Maintainer decisions
 
