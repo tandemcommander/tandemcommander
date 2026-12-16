@@ -1,0 +1,18 @@
+Registry backup C:\tc507_probe\reg_backup_0d861d7e432c4bc8abc73e51bc42f20b.reg; reg export SHA-256 before 18E46BD381893E4276B52AC88B20CFF8069DE6AEC5E24D90A0BD1A7022FE39C1
+Fixture C:\tc507_probe\fx; git git version 2.51.1.windows.1
+Probe environment: saved tabs set aside; GitPath removed
+SESSION: pid 13628; Git window 'work \u2014 Git Client'; trust answered 0
+ROW T5    checkbox text and default          PASS       text 'Also push this branch's t&ags the remote does not have'; default 0; after click 1
+ROW T1    up to date: lightweight + annotated PASS       remote tags [an1=9f8a29df0dce57ab787c12bebc1a2544a69b409b lw1=f194861a972f0a65d4f2119e0d6a7ff5e712e7e2]; window kept True; heading 'Push finished.'; note 'Tags pushed to the remote: an1, lw1.'; output ''
+ROW T2    new commit + lightweight tag       PASS       remote main = local True; remote tags [an1=9f8a29df0dce57ab787c12bebc1a2544a69b409b lw1=f194861a972f0a65d4f2119e0d6a7ff5e712e7e2 lw2=3d75e22b2876c4f5aa41458c6e94d8cdc2bb9e41]; window kept True; note 'Tags pushed to the remote: lw2.'
+ROW T3    name clash reported                PASS       heading 'Push failed.'; note 'The remote already has a different tag named clash, so it was not pushed. Rename the local tag or delete the remote one.'; remote clash unchanged True; lw3 on remote True; question windows 0; output '...(delta 0), pack-reused 0 (from 0) | To C:\tc507_probe\fx\remote.git |  * [new tag]         lw3 -> lw3 |  ! [rejected]        clash -> clash (already exists) | error: failed to push some refs to 'C:\tc507_probe\fx\remote.git' | hint: Updates were rejected because the tag already exists in the remote.'
+ROW T4    all tags there: clean success      PASS       window visible False; heading ''; note ''; other windows 0
+ROW T6    force push with tags               PASS       asked True; remote feat = local True; lw6 on remote True; heading 'Push finished.'; note 'Tags pushed to the remote: lw6.'
+ROW EXIT  program ends cleanly               PASS       exit code 0x00000000
+Registry: restored; identical=True; SHA-256 before 18E46BD381893E4276B52AC88B20CFF8069DE6AEC5E24D90A0BD1A7022FE39C1 / after 18E46BD381893E4276B52AC88B20CFF8069DE6AEC5E24D90A0BD1A7022FE39C1
+REGISTRY: export before 18E46BD381893E4276B52AC88B20CFF8069DE6AEC5E24D90A0BD1A7022FE39C1; export after restore 18E46BD381893E4276B52AC88B20CFF8069DE6AEC5E24D90A0BD1A7022FE39C1; identical True
+ROW BUGRPT bug reports during the run         PASS       0 
+
+SUMMARY
+PASS 8  FAIL 0  NOT DRIVEN 0
+FAIL rows: 0
