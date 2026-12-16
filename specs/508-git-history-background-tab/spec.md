@@ -77,7 +77,7 @@ is listed.
 - The tab is closed while its read runs in the background: nothing is loaded, nothing fails.
 - A tab whose repository has no commit: the History stays empty without an error (nothing to load is not a failure).
 - The skipped history load is asked for again by another read (a refresh queued behind the running one): the wish is kept until the tab is shown, never lost and never loaded twice at once.
-- A history load already running for the tab when it is activated: it is not restarted.
+- A history load already running for the tab when it is activated: it is not restarted, unless a read that ended in the background asked for the history again or the list is a filtered one (then the newer load replaces it - a load is never doubled, the replaced one is cancelled).
 - A read of the background tab that finds the references changed (another program committed): the history is loaded when the user returns, not before.
 - A tab that is stale (changed while in the background) and has a skipped history load: the one read on activation also loads the history.
 
@@ -90,7 +90,7 @@ is listed.
 - **FR-003**: A tab whose history was loaded and has no remembered load MUST NOT be read again only because it was activated (today's behaviour kept).
 - **FR-004**: Switching tabs MUST clear the changed-files header together with the changed-files list.
 - **FR-005**: A tab switch MUST clear the history filter fields together with the filter it already clears, and a tab whose history list was loaded with a filter MUST be loaded again without it when the user activates it.
-- **FR-006**: A history load MUST change the shown History view only for the active tab (today's rule: a load never runs for a tab that is not shown, so it never touches the view of the shown one).
+- **FR-006**: A history load MUST be started only for the shown tab (today's rule: a load never runs for a tab that is not shown, so it never touches the view of the shown one); the remembered load of FR-001 keeps it so.
 - **FR-007**: No new user-visible text, setting or stored value; no change of what the program runs for tabs nobody looks at.
 
 ### Key Entities
