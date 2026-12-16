@@ -607,6 +607,7 @@ bool GcRunJob(CGcFrame* f, CGcJob job)
         rs.NoCancelArg = st.NoCancelArg;
         if (st.Cancellable && rs.Class == gccWrite)
             rs.Class = gccNetwork; // 455 P1: the user's cancel ends it (a write step never is)
+        rs.ReportsTags = st.ReportsTags; // 507
         steps.push_back(rs);
     }
     if (steps.size() == 1)

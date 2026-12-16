@@ -1134,6 +1134,7 @@ enum CSalGitFailKind
     sgfPushStale,     // the lease saw another remote commit (stale info)
     sgfPushBehind,    // non-fast-forward / fetch first
     sgfRemoteRefused, // "! [remote rejected]": Text = the remote's reason
+    sgfTagExists,     // 507: a tag the remote has for another object ("(already exists)"): Text = the tag
 };
 struct CSalGitFailure
 {
@@ -1156,6 +1157,10 @@ inline CSalGitFailure SalGitFailureHeadline(const std::string& msg)
         p = e + 1;
     }
     CSalGitFailure r;
+    // 507: a tag the remote has for another object - only when no other ref was rejected (a branch's
+    // rejection leads: its headline and question); Git's hint says it is a tag
+    bool tagHint = msg.find("the tag already exists in the remote") != std::string::npos;
+    std::string tagExists;
     for (const std::string& l : lines)
     {
         bool remote = l.compare(0, 19, "! [remote rejected]") == 0;
@@ -1163,6 +1168,15 @@ inline CSalGitFailure SalGitFailureHeadline(const std::string& msg)
             continue;
         size_t o = l.rfind('(');
         std::string why = o != std::string::npos && l.back() == ')' ? l.substr(o + 1, l.size() - o - 2) : std::string();
+        if (!remote && why == "already exists" && tagHint)
+        {
+            size_t arrow = l.find(" -> ");
+            size_t open = l.rfind(" (");
+            if (tagExists.empty() && arrow != std::string::npos && open != std::string::npos && open > arrow + 4)
+                tagExists = l.substr(arrow + 4, open - arrow - 4);
+            if (!tagExists.empty())
+                continue;
+        }
         if (remote)
         {
             r.Kind = sgfRemoteRefused;
@@ -1174,6 +1188,12 @@ inline CSalGitFailure SalGitFailureHeadline(const std::string& msg)
             r.Kind = sgfPushBehind;
         else
             r.Text = l;
+        return r;
+    }
+    if (!tagExists.empty())
+    {
+        r.Kind = sgfTagExists;
+        r.Text = tagExists;
         return r;
     }
     for (const std::string& l : lines)
@@ -1196,6 +1216,136 @@ inline CSalGitFailure SalGitFailureHeadline(const std::string& msg)
 inline std::string SalGitLeaseArg(const std::string& remoteBranch, const std::string& seenOid)
 {
     return "--force-with-lease=refs/heads/" + remoteBranch + ":" + seenOid;
+}
+
+// --- 507: a push with the branch's tags (specs/507-push-tags-lightweight/contracts/push-tags.md) ---
+
+// the room for the tag refspecs on a push's command line (CreateProcessW takes 32,767 characters; the
+// program, the -c options, the remote and the branch stay well under the rest - research R4)
+#define SALGIT_PUSH_TAG_ARGS_BUDGET 24000
+
+enum CSalGitPushTagMode
+{
+    sgptNone,     // no local tag in the branch: nothing to add
+    sgptExplicit, // Args = "refs/tags/<t>" for every chosen tag
+    sgptExclude,  // Args = "refs/tags/*:refs/tags/*" and "^refs/tags/<o>" for every other local tag
+    sgptTooMany,  // neither list fits: the push is refused (Count = the chosen tags)
+};
+
+struct CSalGitPushTagPlan
+{
+    CSalGitPushTagMode Mode = sgptNone;
+    std::vector<std::string> Args;
+    size_t Count = 0; // the chosen tags
+};
+
+// a line of `for-each-ref --format=%(refname) refs/tags/` that names one tag: "refs/tags/<name>" with
+// a name a refspec cannot read as anything else (no whitespace, control character, ':', '^', '*',
+// '?', '[', '\\'; not ending in '/') - Git never lists another, an odd line is dropped
+inline bool SalGitIsTagRefLine(const std::string& l)
+{
+    if (l.size() <= 10 || l.compare(0, 10, "refs/tags/") != 0 || l.back() == '/')
+        return false;
+    for (size_t i = 10; i < l.size(); i++)
+    {
+        unsigned char c = (unsigned char)l[i];
+        if (c <= ' ' || c == 0x7F || c == ':' || c == '^' || c == '*' || c == '?' || c == '[' || c == '\\')
+            return false;
+    }
+    return true;
+}
+
+// what an argument costs on the command line, counted from above: its UTF-8 bytes (never fewer than
+// its UTF-16 units), a separating space, and the quoting SalGitQuoteArg adds for a '"' (a tag name
+// holds no space or tab: SalGitIsTagRefLine)
+inline size_t SalGitPushTagArgCost(const std::string& a)
+{
+    size_t quotes = 0;
+    for (char c : a)
+        if (c == '"')
+            quotes++;
+    return a.size() + 1 + quotes + (quotes != 0 ? 2 : 0);
+}
+
+// the tag refspecs of a push of one branch: 'chosen' = the local tags in the branch
+// (`for-each-ref --merged=refs/heads/<b>`), 'all' = every local tag; both as Git lists them
+inline CSalGitPushTagPlan SalGitPushTagPlan(const std::vector<std::string>& all, const std::vector<std::string>& chosen,
+                                            size_t budget = SALGIT_PUSH_TAG_ARGS_BUDGET)
+{
+    CSalGitPushTagPlan p;
+    std::set<std::string> in;
+    std::vector<std::string> pick;
+    for (const std::string& l : chosen)
+        if (SalGitIsTagRefLine(l) && in.insert(l).second)
+            pick.push_back(l);
+    p.Count = pick.size();
+    if (pick.empty())
+        return p;
+    size_t cost = 0;
+    for (const std::string& t : pick)
+        cost += SalGitPushTagArgCost(t);
+    if (cost <= budget)
+    {
+        p.Mode = sgptExplicit;
+        p.Args = pick;
+        return p;
+    }
+    // the exclusion form: every local tag but those chosen is excluded - a line of 'all' that is
+    // not a plain tag line is excluded too (the glob would push it otherwise)
+    std::vector<std::string> ex = {"refs/tags/*:refs/tags/*"};
+    std::set<std::string> seen;
+    for (const std::string& l : all)
+        if (in.find(l) == in.end() && seen.insert(l).second)
+        {
+            if (!SalGitIsTagRefLine(l))
+            {
+                p.Mode = sgptTooMany; // (cannot be excluded safely: refuse rather than push it)
+                return p;
+            }
+            ex.push_back("^" + l);
+        }
+    cost = 0;
+    for (const std::string& a : ex)
+        cost += SalGitPushTagArgCost(a);
+    if (cost <= budget)
+    {
+        p.Mode = sgptExclude;
+        p.Args = ex;
+        return p;
+    }
+    p.Mode = sgptTooMany;
+    return p;
+}
+
+// the tags a push created on the remote, from Git's own status lines (LC_ALL=C, stderr):
+// " * [new tag]         <src> -> <dst>" at a line's start; <dst> as Git shows it ("v1.0"); a
+// remote's "remote: ..." echo never counts
+inline std::vector<std::string> SalGitPushNewTags(const std::string& out)
+{
+    std::vector<std::string> r;
+    std::set<std::string> seen;
+    size_t p = 0;
+    while (p <= out.size())
+    {
+        size_t e = out.find_first_of("\r\n", p);
+        std::string l = out.substr(p, e == std::string::npos ? std::string::npos : e - p);
+        if (l.compare(0, 13, " * [new tag] ") == 0)
+        {
+            size_t arrow = l.find(" -> ", 13);
+            if (arrow != std::string::npos && l.find_first_not_of(' ', 13) < arrow)
+            {
+                std::string dst = l.substr(arrow + 4);
+                while (!dst.empty() && dst.back() == ' ')
+                    dst.pop_back();
+                if (!dst.empty() && seen.insert(dst).second)
+                    r.push_back(dst);
+            }
+        }
+        if (e == std::string::npos)
+            break;
+        p = e + 1;
+    }
+    return r;
 }
 
 // --- temporary copies and untrusted repositories (review:449) ---
