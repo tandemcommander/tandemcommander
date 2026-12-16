@@ -11,7 +11,7 @@ updated: 2026-12-16
 verified: -
 effort: S
 feature: -
-related: [iso-plug-in-hfs-files-are-read-from-the-track-their-catalog]
+related: []
 depends-on: []
 reason: -
 ---
@@ -70,3 +70,4 @@ area (`specs/505-uniso-hfs-listed-track/probe/regress505.ps1`).
 ## Log
 
 - 2026-12-16 — created (source review:505)
+- 2026-12-16 — related item iso-plug-in-hfs-files-are-read-from-the-track-their-catalog done in feature 505

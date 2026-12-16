@@ -32,7 +32,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 | Encoding: UTF-8 / WTF-8 contracts, names, dialogs, titles | 052, 058, 066, 068, 069, 075, 092, 093, 100, 101, 121, 248, 256, 261, 264, 283, 289, 300, 379, 381, 397, 398, 445, 446, 453, 464, 465 |
 | Long paths, buffers | 088, 095, 097, 098, 121, 251, 259, 270, 274, 276, 280, 286, 291, 293, 295, 298, 299, 301, 304, 305, 311, 315, 380, 386, 389, 392, 468, 469, 498 |
 | Data-loss guards (same file, links, safe replace, pack over source) | 098, 099, 103, 105, 106, 107, 119, 249, 253, 263, 268, 272, 281, 292, 294, 296, 297, 343, 390, 391, 406, 433 |
-| Archives in the core, disk cache, external archivers | 084, 095, 096, 097, 108, 109, 112, 144, 252, 260, 273, 275, 306, 308, 309, 310, 316, 317, 318, 319, 321, 325, 326, 327, 328, 329, 330, 331, 332, 333, 334, 335, 336, 337, 338, 339, 340, 349, 350, 351, 352, 353, 354, 355, 356, 357, 358, 359, 360, 361, 362, 363, 364, 365, 366, 367, 368, 369, 370, 377, 378, 382, 383, 393, 394, 395, 396, 400, 401, 402, 403, 471, 475, 478, 479, 484, 488, 492, 499, 500, 501, 502 |
+| Archives in the core, disk cache, external archivers | 084, 095, 096, 097, 108, 109, 112, 144, 252, 260, 273, 275, 306, 308, 309, 310, 316, 317, 318, 319, 321, 325, 326, 327, 328, 329, 330, 331, 332, 333, 334, 335, 336, 337, 338, 339, 340, 349, 350, 351, 352, 353, 354, 355, 356, 357, 358, 359, 360, 361, 362, 363, 364, 365, 366, 367, 368, 369, 370, 377, 378, 382, 383, 393, 394, 395, 396, 400, 401, 402, 403, 471, 475, 478, 479, 484, 488, 492, 499, 500, 501, 502, 505 |
 | ZIP plug-in | 086, 094, 106, 110, 113, 119, 271, 290, 320, 399, 480, 481, 490 |
 | 7zip plug-in (engine 26.03, RAR) | 087, 089, 093, 113 |
 | Plug-in interface 107/108/109/110/111, closing for an update (Restart Manager) | 080, 088, 118, 121, 245, 428, 432, 449 |
@@ -9301,3 +9301,30 @@ a few early ones are out of sequence).
   plug-in: Inbox items); fixed on the way: 455c G3-LOCALUPSTREAM made timing-safe (493's row change);
   refute-first reviews: 1 (MUST: five probes missing from the regression set - run, no new FAIL), 2 (no MUST /
   SHOULD).
+- 505-uniso-hfs-listed-track: a disc image of more than one track (a mixed-mode CD, a multi-session NRG / CCD)
+  gave its HFS+ files to the wrong track's reader - `CISOImage::UnpackFile` chose the track by
+  `GetTrackFromExtent(CFilePos::Extent)` as if it were a disc sector, but for HFS+ it is the catalog record
+  index: files were not extracted (handed to an audio track), written with another session's sectors or with
+  another session's file of the same record index - and the image deleted by "Delete archive after
+  unpacking" - now every listed file records `CFilePos::ListedTrack` (`hfs.cpp`, `udf.cpp`, `xdvdfs.cpp`,
+  `iso9660.cpp` set it from `GetOpenedTrack()`), and `SalIsoReadTrack` (`src/common/salisotrack.h`) reads an
+  ISO 9660 record by the track its sector lies in (unchanged) and every other file (HFS+, UDF, Xbox) by its
+  listed track; a track that cannot be told (none recorded, outside the table, above 255) is refused (the
+  existing "Unknown track type.", not written, the image kept). Review 1 (S1): an ISO 9660 record pointing
+  into an HFS+-only / UDF-only / Xbox track is refused too (`SalIsoTrackTakesDiscAddress`, `IsoReaderKind`) -
+  its reader took the sector as its own number and wrote another file. Fixed on the way: F1 - in "Session NN"
+  mode a hybrid's HFS+ part was listed at the image root (`CUDFISO::ListDirectory` overwrote the session
+  prefix; two sessions with one volume name merged, 88 overwrite questions); F2 - `CUDFISO::UnpackFile`
+  dereferenced a missing ISO / UDF / HFS part. Traps: xorriso refuses a later session with `-hfsplus`, so the
+  probe relocates a hybrid's ISO 9660 part (`img505.py relocate`); xorriso keeps a second copy of the volume
+  descriptor set at sector 48 (`wipeiso` must clear sectors 16..128); an HFS+-only track lists under its
+  volume name, not "HFS (...)". Limits: with "Show Session As Directory" off an earlier session's HFS+ part
+  is still not listed and the image deleted (pre-existing, Inbox); a non-ISO file is not checked against its
+  listed track's reader kind (Inbox, severity 2). From backlog item
+  `iso-plug-in-hfs-files-are-read-from-the-track-their-catalog`. Probe `iso505_probe` (crafted NRG images of
+  xorriso hybrids, audio tracks, UDF) 10 / 8 -> 20 / 0 (R-XISO: pre-S1 plug-in FAIL - another file written,
+  image deleted); main's plug-in 11 / 9; saltests 660,065 / 0 (`TestIsoReadTrack_505`, 28 checks), rule
+  mutants fail 7 / 4; regression probes of the whole ISO area (47: 322-370, 377, 378, 400-403, 475, 484,
+  492, 499-502) after and with main's plug-in - every row identical; refute-first reviews: 1 (MUST: probes
+  missing from the regression set - run, all identical; SHOULD S1 fixed; S2 Inbox), 2 (no MUST / SHOULD;
+  NOTEs to the Inbox).

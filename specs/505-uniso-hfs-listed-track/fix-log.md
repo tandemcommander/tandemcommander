@@ -234,3 +234,27 @@ The 15 probes of the first round re-run with the S1 build (`regress_<NNN>.txt` o
 of the first round kept - main did not change): **identical to main in all 15**, the same counts and failing
 rows as the first-round table above. In all, **47 probe runs pair-identical**, no row that passes with main's
 plug-in fails with this branch's.
+
+### Review 2 (independent agent, refute-first)
+
+No MUST, no SHOULD. Re-ran: iso505 on the branch build **20 / 0** (R-XISO: 1406 files, TOP.TXT not written,
+one "Unknown track type." box, image kept); pre-S1 plug-in R-XISO **FAIL** (TOP.TXT = ONEA, image deleted);
+main's plug-in R-MIX / R-MS2 / R-FLAT FAIL as recorded; `saltests` 660,065 / 0; encoding guard 0; clang-format
+warnings equal main's; the 47 regression pairs' counts equal. S1 judged right and complete: all 15
+`ETrackFSType` values mapped correctly; ISO 9660 records exist only on ISO 9660-kind tracks, so no legitimate
+file is newly refused (`fsUnknown` / `fsAPFS` already failed in `OpenTrack`; `fsUDF` read the data sector as
+a file entry - never a correct extraction). `ListedTrack` is always the track being listed (`ListTracks`
+opens each track before `ListDirectory`). F1's buffers fit, F2 returns `UNPACK_ERROR`.
+
+NOTEs (each severity 1-3; a round with only such findings closes the run - they go to the Inbox):
+1. the UDF misrouting case is not shown on an image (well-formed images give the same track by both rules -
+   R-UDF; only a crafted NRG would differ) - covered by `saltests` (`SalIsoReadTrack(2, false, 709, 0) == 0`);
+   recorded;
+2. only the `fsHFS` branch of S1 is probed (R-XISO); `fsUDF` / `fsXbox` by reading the code - recorded;
+3. an ISO 9660 record pointing into an `fsXbox` track starting at sector 0 was read right before and is
+   refused now (no real disc has that layout);
+4. no reader-kind check of a non-ISO file against its listed track (a `.ccd` sidecar added or removed between
+   listing and extraction changes the track table; the old rule had the same dependence);
+5. "Unknown track type." describes the S1 refusal poorly.
+NOTEs 3-5 -> Inbox item `iso-plug-in-file-not-checked-against-listed-track-reader` (source `review:505`,
+severity 2).
