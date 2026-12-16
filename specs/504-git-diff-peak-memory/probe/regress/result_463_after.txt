@@ -1,0 +1,31 @@
+Fixture: C:\tc463_probe; exe D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe; SPI_GETCLIENTAREAANIMATION = 1
+  strip order at the start: alpha,bravo,charlie,delta; active delta-repository
+  layout: 0..90 90..293 293..388 388..532 532..622
+FOLLOW-PIXELS alpha pressed and moved 40 px right: its painted icon and title moved with the pointer (shift 38..42) PASS        best shift 40 px, overlap 947 per mille of the tab's ink
+FOLLOW-SEAM the drawn left of the dragged tab = its left + 40 PASS        drawn-rect seam True; drawn left 40 (want 40)
+ON-TOP     where the dragged alpha overlaps bravo, alpha is painted: bravo's icon is covered PASS        bravo's icon ink overlap before/during 0 per mille (itself 1000)
+CLAMP-LEFT the pointer dragged past the left end: the dragged tab stops at the strip's left end PASS        drawn left 0; strip text 'alpha | bravo-with-a-longer-name | charlie | delta-repository | New Tab'
+CLAMP-RIGHT the pointer past the page and "+": the dragged tab ends at the page's left, the page stays in place PASS        drawn 442..532; page 532..622 (was 532..622)
+SLIDE      alpha moved past bravo's place: bravo slides to alpha's old place (eased, samples between the two places) PASS        bravo from 90 to 0: 90 44 18 5 2 0 0 0 0 0 0 0 0 0 0 0
+DROP-GLIDE released: alpha glides from where it was drawn into its new slot PASS        alpha from 215 to 203: 215 212 207 204 204 203 203 203 203 203 203 203 203 203 203 203 203
+DROP-ORDER the order changed once: bravo, alpha, charlie, delta, the page; alpha active (462) PASS        order bravo,alpha,charlie,delta,NewTab; active alpha
+CANCEL-GLIDE Esc during the drag: delta glides back from where it was drawn to its place, charlie is back PASS        delta from 287 to 388: 287 338 338 368 382 386 386 388 388 388 388 388 388 388 388 388 388 388 388 388 388; charlie drawn at 437 during the drag, 293 after (place 293)
+CANCEL-ORDER after Esc and the release: the order is unchanged, the page still active PASS        order bravo,alpha,charlie,delta,NewTab; page 2 (2 = active)
+CANCEL-ON-TOP a cancelled drag: the tab gliding back stays on top and opaque (alpha's icon under bravo not painted) PASS        captured during the glide True (bravo drawn 110..81); alpha's icon ink overlap 111 per mille; order bravo,alpha,charlie,delta,NewTab
+PRESS-STOPS-GLIDE a press during a glide ends it at once (as the panel strip) PASS        charlie drawn 323 right after its release, 293 after the next press (place 293)
+ACTIVE-DRAG the active tab dragged past its neighbour: moved, still active PASS        active before bravo; order alpha,bravo,charlie,delta,NewTab; active bravo
+LEAKS-run1 debug heap at the exit PASS        leak box=False; leak lines 0; 0 debug lines 
+EXIT-run1  program exit PASS        exited True; exit code 0x00000000
+ANIM-OFF-SLIDE animation effects off: bravo is at alpha's old place at once PASS        bravo before 90, then 0 0 0 0 0 0
+ANIM-OFF-DROP animation effects off: the dropped tab is in its slot at once, still following the pointer before PASS        alpha drawn 205 before the release (want 205: the pointer minus the grab offset); after it 203 203 203 203 203 203 203 (slot 203)
+LEAKS-run2 debug heap at the exit PASS        leak box=False; leak lines 0; 0 debug lines 
+EXIT-run2  program exit PASS        exited True; exit code 0x00000000
+SAME-TITLE a drag of one of two "repo" tabs while a key moves the other into its place: the drag ends, nothing else moves PASS        order before repo,repo,charlie; after repo,repo,charlie (the bug: repo,charlie,repo - the other repo dropped at the end)
+KEYMOVE-IN-GLIDE a key move during the glide after a drop: the tab moved by the key is placed at once PASS        item 1 samples 102 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90; place 90; order repo,charlie,repo
+KEYMOVE-IDLE control: a key move with nothing gliding is placed at once PASS        item 1 samples 90 90 90 90 90 90 90 90 90 90 90 90 90 90; place 90; order repo,repo,charlie
+LEAKS-run3 debug heap at the exit PASS        leak box=False; leak lines 0; 0 debug lines 
+EXIT-run3  program exit PASS        exited True; exit code 0x00000000
+MOUSE-REAL a real mouse drag: smooth to the eye, Light / Dark / High Contrast, 150 % DPI NOT DRIVEN  no input desktop for a real pointer - the rows send the strip its mouse messages; a person check
+Registry: restored; identical=True; SHA-256 before 5963B8BA2878CCC04AA76C1449AB878CBB8539F62A76132FC0B20C1CC36CD29C / after 5963B8BA2878CCC04AA76C1449AB878CBB8539F62A76132FC0B20C1CC36CD29C
+BUGREPORTS bug reports written during the run PASS        0 new: 
+FAIL rows: 0

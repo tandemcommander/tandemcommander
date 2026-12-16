@@ -106,6 +106,8 @@ their own files: moved to `probe/regress/461_*`, `503_*`). Every run restored th
 |---|---|---|---|
 | 449 `probe_i1`-`probe_i4` | 0 FAIL each | - | pass |
 | 451 `probe451` | 9 FAIL (QUICK, FETCH-WINDOW, PULL-STEPS, COMMIT-HOOK, PUSH-FAIL, PUSH-FAIL-ICON, BACKGROUND, REOPEN, OPTION-OFF) | the same 9 rows FAIL, every verdict identical | pre-existing - Inbox item `git-client-gui-probes-of-449-451-and-452-fail-rows-on-the` (451 written before 461 / 503 changed the window's timing) |
+| 452 `probe452` (review 1) | 5 FAIL (MENU-ROUTE, CTRL-TAB, PAGE-OPEN-ALREADY, ESC, CTRL-W) | the same 5 rows FAIL | pre-existing - the same Inbox item `git-client-gui-probes-of-449-451-and-452-fail-rows-on-the` |
+| 459, 460, 462, 463 (review 1) | 0 FAIL each | - | pass |
 | 455 `a`, `b`, `d`, `e`, `f` | 0 FAIL each (e: P8 +63 MB) | - | pass |
 | 455 `c` | 1 FAIL: G3-LOCALUPSTREAM | the same row FAILs | pre-existing timing-fragile row (493 traced it); fixed on the way, below -> 0 FAIL on both |
 | 457 `signin` | 21 rows, 1 FAIL: Q5 (the next pull after Remember did not pull) | the same row FAILs | pre-existing - Inbox item `probe-457-signin-ps1-row-q5-fails-since-461-the-kept-pull` |
@@ -126,3 +128,25 @@ No row fails after 504 that passes before it.
   file's diff): the pull is posted, the row waits until `work` = `main` (15 s), then describes and closes the
   windows left. Before: FAIL with 504's and with 249e9dcc's plug-in (`result_455c_after.txt`,
   `result_455c_before.txt`); after: PASS with both (`result_455c_after_g3fix.txt`, `result_455c_before_g3fix.txt`).
+
+## Review
+
+### Review 1 (refute-first, independent agent, commit 1065d42e)
+
+Its own runs: build SUCCEEDED; saltests 660,040 / 0 (the same peak numbers); `probe504.ps1` 0 FAIL (one-line
+cases +63 MB, LINES +65 MB, SMALL 238 rows); its own negative control (its own worktree, build folder and
+program copy with the 249e9dcc plug-in): UNSTAGED and COMMIT +262 MB FAIL, LINES +86 MB and SMALL PASS;
+`probe455_e.ps1` P8 PASS +63 MB. No code defect; security of `SalGitExcerptEnd` checked (cut only at a line
+start, a cut text hides at least what the whole text hid, stderr always within the bound - the 458 matrix
+byte-identical); `GcConfigLogOut` equivalent, the returned reference valid.
+
+- MUST 1 (a record gap under the binding decision): the probes of 452, 459, 460, 462, 463 open repositories
+  and so run Git, but were not in the regression set. Fixed: added to `plan.md`, `tasks.md` and
+  `run_regress.ps1`, run here (`regress/result_{452,459,460,462,463}_after.txt`): 459 / 460 / 462 / 463 0 FAIL;
+  452 5 FAIL, the same 5 rows with the 249e9dcc plug-in (`result_452_before.txt`) - the reviewer measured
+  the same in its own runs.
+- NOTE: the failed-run message's accepted change (spec Clarifications) - no change needed.
+- NOTE: `clang-format --dry-run` found 6 layout warnings in `git504_tests.inc`: formatted (`clang-format -i`),
+  rebuilt, saltests 660,040 / 0.
+- NOTEs without change: the boundary detail of contract row 4 (consistent with the contract); the G3 probe
+  edit is byte-identical to 493's (no conflict when 493 merges).

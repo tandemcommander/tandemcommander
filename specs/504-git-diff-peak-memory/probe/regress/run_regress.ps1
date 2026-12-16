@@ -29,6 +29,11 @@ $probes = [ordered]@{
     'i3'        = @{ F = 'specs\449-git-client-plugin\probe\probe_i3.ps1'; A = '' }
     'i4'        = @{ F = 'specs\449-git-client-plugin\probe\probe_i4.ps1'; A = '' }
     '451'       = @{ F = 'specs\451-git-operation-progress\probe\probe451.ps1'; A = '' }
+    '452'       = @{ F = 'specs\452-git-client-new-tab-panel\probe\probe452.ps1'; A = '' }
+    '459'       = @{ F = 'specs\459-git-window-always-tab\probe\probe459.ps1'; A = '' }
+    '460'       = @{ F = 'specs\460-git-sidebar-expand-state\probe\probe460.ps1'; A = '' }
+    '462'       = @{ F = 'specs\462-git-tab-order-drag\probe\probe462.ps1'; A = '' }
+    '463'       = @{ F = 'specs\463-git-tab-drag-live\probe\probe463.ps1'; A = '' }
     '455a'      = @{ F = 'specs\455-git-client-audit\probe\probe455_a.ps1'; A = '' }
     '455b'      = @{ F = 'specs\455-git-client-audit\probe\probe455_b.ps1'; A = '' }
     '455c'      = @{ F = 'specs\455-git-client-audit\probe\probe455_c.ps1'; A = '' }
