@@ -157,3 +157,33 @@ caught (3, 8, 1, 1, 1 failed checks); probe 507 on the hidden desktop 8 / 0, reg
 
 After the fixes: `build.cmd` BUILD SUCCEEDED, saltests 660,143 / 0, probe 507 8 / 0, 461 rows R4,
 R6, 451 PUSH-FAIL 12 / 0 (`probe/result_2026-12-16_regress461_review1.txt`), registry identical.
+
+### Review 2 (refute-first, independent agent)
+
+No MUST. Re-measured (Git 2.51.1: old arguments leave `lw1` and a UTF-8 tag `česk` local; the
+new ones push them; a clash inside a `--force-with-lease --force-if-includes` push is never forced);
+saltests 660,143 / 0; probe 507 8 / 0 (T3 note names `clash` and `lw3`, no question window),
+registry identical; access keys of the Push dialog free in all 8 languages (the old English text
+clashed with the &Push button); every `GcPwNote` path of a run without tags unchanged; every push
+route's arguments unchanged except `CM_PUSH` / `GcForcePush` with a local branch.
+
+- S1 (severity 2) a successful push whose password the store did not take (458 R2-5) kept its window
+  for the tags but returned the "not remembered" note alone. Fixed: the tags of a success join the
+  outcome, which leads above a kept note (`GcPwNote`); for runs without tags every return is the
+  same as before (`outcome != tags` is `!outcome.empty()` when `tags` is empty). Not driven (needs a
+  credential store that refuses), by reading; probe 507 8 / 0 and the 461 rows R4, R6, 451 12 / 0
+  after it (`probe/result_2026-12-16_review2.txt`, `probe/result_2026-12-16_regress461_review2.txt`),
+  registry identical.
+- N-a the branch rejected as behind while tags landed: the Pull / Force question takes over, the
+  tags are not named - Inbox (with N-e, N-f).
+- N-b several clashes: the note names the first, the rest in Git's output - as specified.
+- N-c a tag deleted on the remote but still local is pushed back with the box checked (fetch never
+  prunes tags) - as the label says; in the changelog entry and the feature history with N1.
+- N-d the changelog / history lines were not yet written - done at closing.
+- N-e no local branch at all (`r.Branch` empty): `--follow-tags` stays - practically unreachable
+  (the dialog picks a local branch when one exists) - Inbox.
+- N-f the two `for-each-ref` reads in `Prepare` cannot be cancelled while they run (very large
+  repositories only) - Inbox.
+
+Only severity 1-3 left after round 2: no further round (the maintainer's rule of 2026-12-06 /
+2026-12-08); the NOTEs above that need work go to one Inbox item.
