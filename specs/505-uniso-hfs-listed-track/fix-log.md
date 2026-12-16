@@ -141,3 +141,44 @@ text of every failing row identical too (times and dates masked):
 No row that passed before fails after. The failing rows are older features' intended changes that the
 probes' expectations predate (each named in its feature's record); they are not this feature's, and the
 features that changed them recorded it - no Inbox item.
+
+## Review
+
+### Review 1 (independent agent, refute-first)
+
+- **M1 (MUST)**: the regression set missed probes that reach the changed code - UDF 358-364, 377, 378;
+  Xbox 402; multi-session 340, 352-355, 365, 370, 499, 501, 502; other unpacks 327, 328, 335, 337, 338,
+  367, 401, 403, 475, 484, 492. The reviewer ran 402 (10 / 0), 377 (12 / 0), 378 (22 / 0) on both builds
+  and 358 (52 / 0) on the branch before the maintainer's program started. -> `regress505.ps1` extended
+  with all of them (+ 367's `iso337_r367_probe`, key `337r`) and `-MainExe` (each probe right after with
+  main's plug-in); results in *Regression probes, round 2* below.
+- **S1 (SHOULD, severity 5 - fixed here)**: an ISO 9660 record whose disc sector lies in a track whose
+  reader takes the number as its own (an HFS+-only track: a catalog record index; UDF-only; Xbox) was
+  handed to that reader - another file's content written under the name. Fixed: `SalIsoTrackTakesDiscAddress`
+  (`salisotrack.h`, reader kinds ISO 9660 / raw / audio / own; 6 `saltests` checks) and
+  `IsoReaderKind(FSType)` in `isoimage.cpp`; `CISOImage::UnpackFile` refuses such a file (the existing
+  `Error(IDS_UNKNOWN_TRACK_TYPE)`, `UNPACK_ERROR`, nothing written). Every type with an ISO 9660 part
+  (CUDFISO / CISO9660, also fsUDF_HFS whose missing ISO part refuses by F2), fsData and fsAudio keep the
+  sector rule. New probe row **R-XISO** (`ms4.nrg`: session 1 = hyb_a with every ISO 9660 descriptor wiped
+  - `img505.py wipeiso`, sectors 16..128: xorriso keeps a copy of the set at sector 48 - so an HFS+-only
+  track listed as `Session 01\TC505A`; session 2 = hyb_c whose `TOP.TXT` record points to sector 6 -
+  `img505.py setext`):
+  - before S1 (plug-in of commit 1a0d3333, built in a detached worktree `%TEMP%\tc505_s1pre`,
+    `probe/result_xiso_before_s1.txt`): **FAIL** - `Session 02/ISO (TC505B)/TOP.TXT` written with
+    **ONEA** (session 1's HFS+ record 6 = a/one.txt), no box, the image **deleted**;
+  - main (`result_negative_main.txt`): FAIL - session 1's HFS+ tree in the wrong place, the image deleted;
+  - after (`result_after.txt`): **PASS** - 1406 HFS+ files, TOP.TXT not written, one box
+    "Unknown track type.", the image **kept**.
+- **S2 (SHOULD, severity 7 - pre-existing, Inbox)**: with "Show Session As Directory" off only the last
+  track is listed and earlier tracks are not marked left out (334's design for ISO 9660), so an earlier
+  session's HFS+ / UDF part is lost when "Delete archive after unpacking" deletes the image (R-FLAT shows
+  it, expecting HEAD's behaviour). -> Inbox item
+  `iso-plug-in-earlier-session-hfs-lost-without-session-folders` (source `review:505`).
+- **NOTE 1**: R-F5MIX's END row was flaky (a copy progress window still open when the first `Serve`
+  ended). -> `Copy-Row` now serves until no window but the main one is left for 3 s (at most 60 s).
+- **NOTE 2**: the new `Error` calls ignore silent mode - as the existing calls of the plug-in; recorded only.
+- **NOTE 3**: T017 open - done at closing.
+
+Checks after the S1 fix: encoding guard `TOTAL: 0 finding(s)`; `.\build.cmd` `BUILD SUCCEEDED`;
+`saltests` **660,065 checks, 0 failed**. iso505 (with R-XISO and the new `Copy-Row`): after **PASS 20,
+FAIL 0**; main **PASS 11, FAIL 9** (the 8 of before + R-XISO).

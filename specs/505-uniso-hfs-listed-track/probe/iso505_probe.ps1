@@ -23,6 +23,9 @@
                  3174: u.txt (UDF1), top.txt (TOPU) - a control of UDF files in a later session
       ms3.nrg    two sessions: hyb_a.iso, then the B tree under session 1's volume name TC505A from sector 352
                  (a later session of the same disc)
+      ms4.nrg    two sessions: hyb_a.iso with its ISO 9660 descriptors wiped (img505.py wipeiso: an HFS+-only
+                 track), then hyb_c.iso whose ISO 9660 record TOP.TXT points to sector 6 (img505.py setext) -
+                 into session 1, whose HFS+ reader takes 6 as a catalog record index (review 1 of 505, S1)
     Unpack rows (as iso500_probe): the left panel shows <row>\src, Home, End focuses the image, Alt+F9 (851),
     target (210) <row>\tgt, "Delete archive after unpacking" (6210) checked, OK; boxes answered OK / Yes /
     Skip. The xorriso hybrids' known "Cannot read sector #..." box is not counted. Every row expects the
@@ -41,8 +44,13 @@
       R-FLAT   ms2.nrg with "Show Session As Directory" = 0 (only the last session is listed): its files,
                no box, the image DELETED. Before 505: HFS+ a/one.txt = ONEA, top.txt = TOPA
       R-UDF    (control) msu.nrg: every file of both sessions, no box, the image DELETED
+      R-XISO   ms4.nrg: every HFS+ file of both sessions (session 1's under "TC505A": an HFS+-only track lists
+               under its volume name), Session 02's ISO top.txt NOT written, exactly one box "Unknown track
+               type." (the record points into the HFS+-only track 1), the image KEPT. Before the S1 fix:
+               session 1's HFS+ reader read sector number 6 as a catalog record index
     Copy rows (F5 of one file from inside the image, UnpackOneFile; the left panel opens <image>\<folder>,
-    End focuses the folder's last file, F5, the Copy dialog OK):
+    End focuses the folder's last file, F5, the Copy dialog OK; boxes are served until no window but the main one
+    is left for 3 s - a progress window still open at the first Serve's end made R-F5MIX's END row flaky, review 1):
       R-F5     ms2.nrg, "Show Session As Directory" = 0, HFS (TC505B)\top.txt -> TOPB. Before 505: TOPA
       R-F5MIX  mix.nrg, HFS (TC505A)\m\zz.txt -> ZZA. Before 505: not copied
     Files are compared exactly (relative path without case, content byte for byte as text); the facts name
@@ -183,6 +191,17 @@ function Copy-Row([string]$Case, [string]$Iso, [string]$Sub, [string]$Name, [str
         Start-Sleep -Milliseconds 800
         Post-Cmd (Get-Main $id) 727
         $r = Serve $id 60 @(1, 6)
+        # review 1, NOTE 1: serve again until no window but the main one is left (a progress window of the copy
+        # still open at the first Serve's end made the END row's 30 s answer check flaky)
+        $more = @(); $quiet = 0; $sw2 = [Diagnostics.Stopwatch]::StartNew()
+        while ($quiet -lt 3 -and $sw2.Elapsed.TotalSeconds -lt 60 -and (Test-Alive $id)) {
+            Start-Sleep -Milliseconds 1000
+            if (@(Get-Tops $id | Where-Object { [Drv098f]::Cls($_) -ne $MainClass }).Count) {
+                $quiet = 0; $more += @((Serve $id 5 @(1, 6)).Messages)
+            }
+            else { $quiet++ }
+        }
+        $r = [pscustomobject]@{ Messages = @(@($r.Messages) + $more) }
         $msgs = Msgs $r
         $fatal = Fatal-Win $id
         End-Row $Case $id $fatal $before; $id = 0
@@ -231,6 +250,9 @@ try {
         $made += & python -I $py nrg "$s\ms2.nrg" '1,1' "data:$s\hyb_a.iso:0" "data:$s\hyb_c.iso:$c" 2>&1
         $made += & python -I $py nrg "$s\msu.nrg" '1,1' "data:$s\s1.iso:0" "data:$s\udf2.iso:$b" 2>&1
         $made += & python -I $py nrg "$s\ms3.nrg" '1,1' "data:$s\hyb_a.iso:0" "data:$s\hyb_d.iso:$c" 2>&1
+        $made += & python -I $py wipeiso "$s\hyb_a.iso" "$s\hyb_w.iso" 2>&1
+        $made += & python -I $py setext "$s\hyb_c.iso" "$s\hyb_x.iso" 'TOP.TXT' 6 $c 2>&1
+        $made += & python -I $py nrg "$s\ms4.nrg" '1,1' "data:$s\hyb_w.iso:0" "data:$s\hyb_x.iso:$c" 2>&1
     }
     $ErrorActionPreference = $old
     Out ("seeds: {0}" -f ((@([IO.Directory]::GetFiles($s, '*.*') | ForEach-Object { [IO.Path]::GetFileName($_) }) | Sort-Object) -join ','))
@@ -259,6 +281,9 @@ try {
     Copy-Row 'R-F5' "$s\ms2.nrg" 'HFS (TC505B)' 'top.txt' 'TOPB' -Flat
     Copy-Row 'R-F5MIX' "$s\mix.nrg" 'HFS (TC505A)\m' 'zz.txt' 'ZZA'
     Unpack-Row 'R-UDF' "$s\msu.nrg" $msu
+    # an HFS+-only track lists under its volume name (no "HFS (...)" folder)
+    $xiso = [ordered]@{}; Hfs-Tree 'Session 01/TC505A/' 'A' $xiso; Hfs-Tree 'Session 02/HFS (TC505B)/' 'B' $xiso
+    Unpack-Row 'R-XISO' "$s\ms4.nrg" $xiso '\] Unknown track type\.' 1 -Kept
 }
 catch { Out ('PROBE ERROR: ' + $_.Exception.Message + ' @ ' + $_.ScriptStackTrace) }
 finally {

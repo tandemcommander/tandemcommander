@@ -493,6 +493,30 @@ inline int SalIsoReadTrack(int trackCount, bool discAddress, unsigned long exten
     return t;
 }
 
+// Feature 505 (review 1, S1): the reader kinds of a track (CISOImage::Track::FSType, mapped by the plug-in)
+// as far as an ISO 9660 record's file is concerned. Such a file goes to the track its sector lies in
+// (SalIsoReadTrack); only a reader that reads it by its disc address may take it:
+//   SAL_ISO_READER_ISO9660 - a track with an ISO 9660 part, alone or in a hybrid (the hybrid dispatches by
+//                            the file's kind, a missing part refuses);
+//   SAL_ISO_READER_RAW     - raw sectors read at the address (a Video CD's Form 2 stream track, 335 / 366);
+//   SAL_ISO_READER_AUDIO   - an audio track (answers "not extractable", as before);
+//   SAL_ISO_READER_OWN     - a reader that takes the number as its own: HFS+ (a catalog record index), UDF
+//                            alone (an ICB location), Xbox (a volume sector), APFS - it would write another
+//                            file's content under the name; refused.
+enum
+{
+    SAL_ISO_READER_ISO9660 = 1,
+    SAL_ISO_READER_RAW = 2,
+    SAL_ISO_READER_AUDIO = 3,
+    SAL_ISO_READER_OWN = 4,
+};
+
+inline bool SalIsoTrackTakesDiscAddress(int readerKind)
+{
+    return readerKind == SAL_ISO_READER_ISO9660 || readerKind == SAL_ISO_READER_RAW ||
+           readerKind == SAL_ISO_READER_AUDIO;
+}
+
 template <class TExtentOffsetOf>
 inline void SalIsoNoteFileStart(bool* covered, int trackCount, unsigned long extent, unsigned long long size,
                                 bool discAddress, TExtentOffsetOf extentOffsetOf)
