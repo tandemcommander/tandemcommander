@@ -1,6 +1,6 @@
 iso336_probe (feature 336) regress505 (Session NN folders off)
 Program : D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe
-Date    : 2026-12-16 05:01; registry key existed True
+Date    : 2026-12-16 09:17; registry key existed True
 
 seeds: ccd_nofs_f1.ccd,ccd_nofs_f1.img,ccd_nofs_m1.ccd,ccd_nofs_m1.img,ccd_vcd.ccd,ccd_vcd.img,ccd_vcdcov.ccd,ccd_vcdcov.img,ccd_vcdreal.ccd,ccd_vcdreal.img,multi_ff_f1.nrg,multi_form2.nrg,multi_form2cov.nrg,multi_nofs.nrg,multi_nofs_f1.nrg,multi_ok_2336.nrg,multi_txt_f1.nrg,multi_u16_f1.nrg,multi_u16s_f1.nrg,s1.iso,s1c.iso,s2.iso,s2.lba,single_nofs.nrg,single_raw.nrg,single_short.nrg,single_vcd.nrg,single_vcdcov.nrg,single_vcdcov2.nrg,single_vcdpart.nrg,single_vcdzero.nrg
 img: multi_nofs: 720988 bytes, track 2 from sector 176; track 2 Mode 1, 2 volume descriptors destroyed

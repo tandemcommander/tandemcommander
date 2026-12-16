@@ -1,6 +1,6 @@
 iso500_probe (feature 500) regress505
 Program : D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe
-Date    : 2026-12-16 05:12; registry key existed True; expectations: after 500
+Date    : 2026-12-16 09:31; registry key existed True; expectations: after 500
 
 seeds: hfs.iso,hfs_dirlink.iso,hfs_link.iso,hfs_nolink.iso
 img500: private: pd (id 23) renamed '\x00\x00\x00\x00HFS+ Private Data'

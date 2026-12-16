@@ -182,3 +182,55 @@ features that changed them recorded it - no Inbox item.
 Checks after the S1 fix: encoding guard `TOTAL: 0 finding(s)`; `.\build.cmd` `BUILD SUCCEEDED`;
 `saltests` **660,065 checks, 0 failed**. iso505 (with R-XISO and the new `Copy-Row`): after **PASS 20,
 FAIL 0**; main **PASS 11, FAIL 9** (the 8 of before + R-XISO).
+
+## Regression probes, round 2 (review 1 M1; build with the S1 fix)
+
+`probe/regress505.ps1 -Exe build\tandemcommander\Debug_x64\tandemcommander.exe -MainExe %TEMP%\tc505mainexe\Debug_x64\tandemcommander.exe`
+(images of 367: `img367.py %TEMP%\rev335c\data %TEMP%\tc505img367`, `-Img367`): every probe of the area whose rows
+reach `CISOImage::UnpackFile` or a changed reader, each run with this branch's build and right after with main's
+plug-in. Compared row by row (`%TEMP%\tc505_scratch\cmp505.py`: every row's verdict, and the text of every
+failing row with times and dates masked) - **identical in all 32 pairs**:
+
+| Probe | after | main | Failing rows (both builds) |
+|---|---|---|---|
+| 327 | 77 / 0 | 77 / 0 | |
+| 328 | 20 / 0 | 20 / 0 | |
+| 335 | 28 / 4 | 28 / 4 | M-FORM2, S-VCD, C-VCD, C-VCDREAL - 336's intended change, recorded since 336 (340, 351, 365 fix-logs) |
+| 337 | 54 / 20 | 54 / 20 | the 20 synthetic-stream rows 367 recorded as its intended change (367, 368 fix-logs) |
+| 337r (367's `iso337_r367_probe`) | 74 / 0 | 74 / 0 | |
+| 338 | 24 / 0 | 24 / 0 | |
+| 340 | 14 / 0 | 14 / 0 | |
+| 352 | 21 / 1 | 21 / 1 | R-ABS - 365's intended change (FEATURE-HISTORY 365: "R-ABS now extracts both sessions and deletes the image") |
+| 353 | 16 / 0 | 16 / 0 | |
+| 354 | 28 / 0 | 28 / 0 | |
+| 355 | 40 / 0 | 40 / 0 | |
+| 358 | 52 / 0 | 52 / 0 | |
+| 359 | 14 / 0 | 14 / 0 | |
+| 360 | 50 / 0 | 50 / 0 | |
+| 361 | 24 / 0 | 24 / 0 | |
+| 362 | 34 / 0 | 34 / 0 | |
+| 363 | 23 / 1 | 23 / 1 | R-SIU - expects 330's "the walk ends at the unreadable folder"; 400 made it go on (`ZLAST/Z.TXT` extracted), as 330's RD-* rows |
+| 364 | 28 / 0 | 28 / 0 | |
+| 365 | 22 / 0 | 22 / 0 | |
+| 367 (`-ImgDir %TEMP%\tc505img367`) | 40 / 0 | 40 / 0 | |
+| 370 | 16 / 0 | 16 / 0 | |
+| 377 | 12 / 0 | 12 / 0 | |
+| 378 | 22 / 0 | 22 / 0 | |
+| 401 | 8 / 2 | 8 / 2 | IS-LOOP, IS-HLINK - 492 changed them by design and replaced them with `iso492_probe` (FEATURE-HISTORY 492) |
+| 402 | 10 / 0 | 10 / 0 | (Xbox) |
+| 403 | 16 / 0 | 16 / 0 | |
+| 475 | 40 / 0 | 40 / 0 | (DMG) |
+| 484 | 34 / 0 | 34 / 0 | (ISZ) |
+| 492 | 12 / 0 | 12 / 0 | |
+| 499 | 12 / 0 | 12 / 0 | |
+| 501 | 24 / 0 | 24 / 0 | |
+| 502 | 10 / 0 | 10 / 0 | |
+
+No row that passes with main's plug-in fails with this branch's. Not run: 368's G-BIG (needs a 4 GB seed,
+`-BigSeed`; NOT DRIVEN as in 368's own regressions) - single-track, one ISO 9660 file: `SalIsoReadTrack` gives
+track 0 by both rules.
+
+The 15 probes of the first round re-run with the S1 build (`regress_<NNN>.txt` overwritten; the `_main` files
+of the first round kept - main did not change): **identical to main in all 15**, the same counts and failing
+rows as the first-round table above. In all, **47 probe runs pair-identical**, no row that passes with main's
+plug-in fails with this branch's.

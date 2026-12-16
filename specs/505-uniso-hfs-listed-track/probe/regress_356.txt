@@ -1,6 +1,6 @@
 iso356_probe (feature 356) regress505
 Program : D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe
-Date    : 2026-12-16 05:05; registry key existed True
+Date    : 2026-12-16 09:20; registry key existed True
 
 seeds: anchor600.bin=1865728,anchorrest.bin=923648,data100.bin=1384448,i2.iso=45056,joiniso.bin=1224704,mk_bdr.img=655360,mk_cd.img=8192000,mk_cdr.img=614400,mk_cdrclosed.img=1052672,mk_cdrw.img=8192000,mk_dvd.img=8192000,mk_dvdr.img=589824,mk_dvdrw.img=8192000,mk_hd.img=4096000,mk_hd512.img=4096000,mkdvd256.bin=8716288,mkhd256.bin=4620288,noanchor.bin=1179648,plain.bin=1179648,rest16.bin=667648,rest17.bin=669696,short.bin=614400,two.bin=2359296,twoabs.bin=2359296,u1.iso=1179648,u2.iso=1179648,u250.iso=1507328,zero100.bin=1384448,zero300.bin=1794048,zero512.bin=1683456,zero513.bin=1685504,zerolate.bin=1249280
 imapiudf356: C:\Users\pavel\AppData\Local\Temp\tc356\seeds\u1.iso: 1179648 bytes, 576 blocks

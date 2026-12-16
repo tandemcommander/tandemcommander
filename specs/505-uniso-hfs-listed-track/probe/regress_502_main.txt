@@ -1,0 +1,24 @@
+nrg502_probe (feature 502) regress505_main
+Program : C:\Users\pavel\AppData\Local\Temp\tc505mainexe\Debug_x64\tandemcommander.exe
+Date    : 2026-12-16 09:02; registry key existed True
+
+seeds: a_idx.nrg,a_plain.nrg,d_idx3.nrg,d_idx99.nrg,d_plain.nrg,s1.iso,s2.iso,s2.lba
+img: d_plain: 721164 bytes; session 1 176 sectors, CUEX 4 records (1 of the old reader's 16-byte entries); session 2 track 2 at LBA 11576
+img: d_idx3: 721180 bytes; session 1 176 sectors, CUEX 6 records (2 of the old reader's 16-byte entries); session 2 track 2 at LBA 11576
+img: d_idx99: 721948 bytes; session 1 176 sectors, CUEX 102 records (50 of the old reader's 16-byte entries); session 2 track 2 at LBA 11576
+img: a_plain: 774726 bytes; session 1 176 sectors, CUEX 6 records (2 of the old reader's 16-byte entries); session 2 track 3 at LBA 11576
+img: a_idx: 774758 bytes; session 1 176 sectors, CUEX 10 records (4 of the old reader's 16-byte entries); session 2 track 3 at LBA 11576
+
+C-DPLAIN   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+C-DPLAIN   RUN    PASS        files 2: Session 01/a.txt, Session 02/b.txt; files ok: True; image kept: False (want False); no window: True; fatal: ; windows: no window
+R-DIDX3    END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+R-DIDX3    RUN    PASS        files 2: Session 01/a.txt, Session 02/b.txt; files ok: True; image kept: False (want False); no window: True; fatal: ; windows: no window
+R-DIDX99   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+R-DIDX99   RUN    PASS        files 2: Session 01/a.txt, Session 02/b.txt; files ok: True; image kept: False (want False); no window: True; fatal: ; windows: no window
+C-APLAIN   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+C-APLAIN   RUN    PASS        files 1: Session 02/b.txt; files ok: True; image kept: True (want True); no window: True; fatal: ; windows: no window
+R-AIDX     END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+R-AIDX     RUN    PASS        files 1: Session 02/b.txt; files ok: True; image kept: True (want True); no window: True; fatal: ; windows: no window
+Registry: restored; identical=True; SHA-256 before 5963B8BA2878CCC04AA76C1449AB878CBB8539F62A76132FC0B20C1CC36CD29C / after 5963B8BA2878CCC04AA76C1449AB878CBB8539F62A76132FC0B20C1CC36CD29C
+
+Rows: PASS 10, FAIL 0, NOT DRIVEN 0. Left running: 0; fixture removed: True; registry restored+identical: True
