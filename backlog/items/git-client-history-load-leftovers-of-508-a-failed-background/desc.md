@@ -11,7 +11,7 @@ updated: 2026-12-16
 verified: -
 effort: S
 feature: -
-related: [git-client-tab-loaded-in-background-shows-empty-history]
+related: []
 depends-on: []
 reason: -
 ---
@@ -64,3 +64,4 @@ running read slowed), 1 needs a failing `git log` (the wrapper of 455 can make o
 ## Log
 
 - 2026-12-16 — created (source review:508)
+- 2026-12-16 — related item git-client-tab-loaded-in-background-shows-empty-history done in feature 508

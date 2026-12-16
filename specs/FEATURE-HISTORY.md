@@ -36,7 +36,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 | ZIP plug-in | 086, 094, 106, 110, 113, 119, 271, 290, 320, 399, 480, 481, 490 |
 | 7zip plug-in (engine 26.03, RAR) | 087, 089, 093, 113 |
 | Plug-in interface 107/108/109/110/111, closing for an update (Restart Manager) | 080, 088, 118, 121, 245, 428, 432, 449 |
-| Git Client plug-in (window, Git engine, operations, Undo, LFS, progress window, New Tab page, sidebar, repository lock, tab order and drag) | 449, 451, 452, 455, 457, 458, 459, 460, 461, 462, 463, 466, 483, 503, 504, 507 |
+| Git Client plug-in (window, Git engine, operations, Undo, LFS, progress window, New Tab page, sidebar, repository lock, tab order and drag) | 449, 451, 452, 455, 457, 458, 459, 460, 461, 462, 463, 466, 483, 503, 504, 507, 508 |
 | WebView2 viewers (Markdown, Code) | 081, 085, 262, 314, 408, 424, 430, 450, 497 |
 | Privacy and security | 083, 085, 086, 090, 123, 420, 421, 422, 467, 473, 495 |
 | FTP / SFTP | 051, 056, 085, 090, 094, 099, 116, 121, 258, 269, 277, 279, 288, 303, 323, 341, 345, 347, 348, 384, 385, 410, 476, 477, 487 |
@@ -9381,3 +9381,31 @@ a few early ones are out of sequence).
   names the tags that landed; N4 the strip's `ShowError` case), 2 (no MUST; S1 a kept "not remembered" note hid the
   tags - fixed; NOTEs to the Inbox `git-client-push-with-tags-three-small-gaps-left-after`); the quick-sync question
   is the decision `git-client-should-the-quick-sync-push-also-push-the-tags-of`.
+- 508-git-history-background-tab: a Git Client tab whose first read ended while another tab was
+  active (a tab restored at the start and replaced a moment later by the panel's repository - the
+  maintainer's report -, or any switch during a first or stale read) showed an empty History ("0
+  commits") until F5 or reopening: `Refresh`'s completion returned for a hidden tab before its
+  history load, and `ActivateTab` read only a tab that was `Stale` or never read. Now the hidden tab
+  keeps the load as `CGcTabRepo::HistoryWanted` and its activation loads it (pure rules
+  `SalGitHistoryOnRead` / `SalGitActivateHistory` in `salgitpage.h`, saltests `git508_tests.inc`); no
+  `git log` for tabs nobody looks at. The switch also clears the changed-files header (the left
+  tab's "N files" stayed over an empty list) and the two history filter fields (the program's
+  filter was cleared, the fields kept the text over another tab's unfiltered list, and the filtered
+  list came back without a filter shown - a list loaded with a filter is now loaded again), and
+  closing a tab in the background no longer re-activates the active tab (review 1: that cleared its
+  filter and, also before 508, replaced the commit message being typed with its old draft).
+  - **Traps:** a probe reads another process's edit text with `WM_GETTEXT`, not `GetWindowText` (the
+    caption, always empty); the header's first-visit check passed before the fix (a first read's
+    history load clears it - the second visit of a loaded tab shows the defect); the slow-git
+    wrapper of 455 times the background read (`slow <ms> <repo>.* status` slows the tab read only);
+    `run_on_hidden_desktop.ps1` from pwsh 7 needs `PSModulePath` cleared (Windows PowerShell's
+    `Get-FileHash` in `Restore-Reg` fails otherwise, after `reg import` ran).
+  - **Limits:** a history load that fails in the background is not retried or shown on activation,
+    and a stale tab with a read still running loads its history twice - Inbox
+    `git-client-history-load-leftovers-of-508-a-failed-background` (severity 2).
+  - From backlog item `git-client-tab-loaded-in-background-shows-empty-history`. Probe `probe508`
+    4 FAIL -> 10 PASS / 0 FAIL (SWITCH-DURING-LOAD, RESTORE-START 0 -> 5 of 5 commits, HEADER-CLEARED,
+    FILTER-SWITCH, CLOSE-BACKGROUND, CLOSE-LEFT; negative controls on the plug-ins of 2a36ca4c and
+    7c1dcc03); regressions probe462 / probe459 0 FAIL; saltests 660,198 / 0; refute-first reviews 1 (no
+    MUST, SHOULD the background close - fixed) and 2 (no MUST, severity 1-2 only - probe row taken
+    over, the rest to the Inbox).
