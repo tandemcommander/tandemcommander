@@ -8,7 +8,7 @@ source: manual
 who: agent
 created: 2026-12-16
 updated: 2026-12-16
-verified: -
+verified: 2026-12-16 d0e6fec0
 effort: M
 feature: -
 related: []
@@ -114,3 +114,4 @@ position 1 of *Next* on 2026-12-16.
 
 - 2026-12-16 — created (source manual)
 - 2026-12-16 — moved to Next position 1
+- 2026-12-16 — verified at d0e6fec0: still present at d0e6fec0: CM_PUSH and GcForcePush add --follow-tags; Git 2.51.1 scratch repos: lightweight tag not pushed (exit 0), explicit refs/tags refspec pushes it
