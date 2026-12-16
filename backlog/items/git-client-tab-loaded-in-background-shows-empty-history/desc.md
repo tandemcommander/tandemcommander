@@ -64,7 +64,10 @@ reproduced on the build):
      switches to another tab before that refresh ends.
 4. Paths that do recover it: *Refresh* / F5 (`CM_REFRESH`,
    `gccommands.cpp:1445` -> `Refresh(repo, true)` while active), a change
-   of the refs, closing and reopening the tab.
+   of the refs, closing and reopening the tab. Confirmed by the
+   maintainer on 2026-12-16: F5 on the empty tab brings the history back -
+   consistent with a skipped history load, not with a failed `git log` or
+   damaged tab state.
 5. Changed-files header: `ActivateTab` clears `Changed.Files` and resets
    the list (`:2084`) but not `Changed.Header` (set only in the selection
    paths, `:1651`, `:1712`, `:1754`), so the previous tab's
@@ -114,3 +117,4 @@ for this item at position 2 of *Next* on 2026-12-16.
 - 2026-12-16 — no related item
 - 2026-12-16 — moved to Next position 2
 - 2026-12-16 — attached tandemcommander_5Qhm98o7nU.png (116.0 KB)
+- 2026-12-16 — evidence: the maintainer confirmed F5 brings the history back (2026-12-16)
