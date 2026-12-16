@@ -99,7 +99,7 @@ word "annotated" and without an access key that another field of the dialog alre
 - **FR-007**: A tag the remote refuses because it has another tag of that name MUST make the push end as failed with a headline naming the tag; it MUST NOT lead to the branch's Pull / Force Push question.
 - **FR-007a**: When the branch itself is refused as behind the remote in the same push, the branch's headline and question MUST lead as before; the tag's refusal stays in Git's output.
 - **FR-008**: The checkbox MUST read "Also push this branch's t&ags the remote does not have", unchecked by default.
-- **FR-009**: The quick-sync push, the push after a commit, the *New Tag* dialog's push and *Push Tag* MUST behave as before.
+- **FR-009**: The quick-sync push, the push after a commit, the *New Tag* dialog's push and *Push Tag* MUST push what they pushed before (their arguments unchanged). Amended after review 1 (S1): their failure line shares the push headline rule, so a tag the remote has for another commit is now said in words there too (`IDS_E_PUSHTAGEXISTS`) instead of Git's raw `! [rejected] ... (already exists)` line.
 - **FR-010**: New and changed texts MUST be translated in every enabled language (the two-stage `.slt` refresh).
 
 ### Key Entities

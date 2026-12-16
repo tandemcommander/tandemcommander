@@ -88,7 +88,7 @@ are covered by saltests (`TestGit507`) and the Git measurement above.
   (`probe/result_2026-12-16_regress461.txt`, log `regress_461.txt`): R4 7 PASS (incl. the push whose
   hook prints - still kept with 461's note), R6 2 PASS, 451 PUSH-FAIL PASS, EXIT, BUGRPT PASS;
   0 FAIL; registry identical.
-- FR-009: the other pushes are untouched in the diff - commit-and-push (`gccommands.cpp`
+- FR-009 (as amended after review 1): the arguments of the other pushes are untouched in the diff - commit-and-push (`gccommands.cpp`
   `s.Args = {L"push", L"--progress"}` of the commit job), *New Tag*'s push (`refs/tags/<name>`),
   *Push Tag* (`GcSimpleJob(... IDS_OP_PUSH ...)`), deleting a remote tag, and the quick-sync push
   (`quick`: `--follow-tags` as before; the dialog is not shown, so the option is off).
@@ -116,3 +116,44 @@ the probe library's `Add-Type` does not compile.
 ## Findings fixed on the way
 
 None.
+
+## Review
+
+### Review 1 (refute-first, independent agent)
+
+No MUST. Re-measured with Git 2.51.1 (follow-tags vs explicit refspecs, the exclusion form, a clash
+inside a `--force-with-lease` push never forced, `--set-upstream` kept on a rejected tag, UTF-8 tag
+names); saltests 660,143 / 0; five mutants of `salgitrules.h` run against `TestGit507` - every one
+caught (3, 8, 1, 1, 1 failed checks); probe 507 on the hidden desktop 8 / 0, registry identical.
+
+- S1 (severity 2) FR-009 said the *New Tag* push and *Push Tag* behave as before, but their failure
+  line shares `SalGitFailureHeadline`: a tag clash there is now said in words. Not reverted (an
+  improvement): FR-009 amended in the spec (arguments unchanged; the failure wording shared), the
+  FR-009 line above reworded.
+- S2 (severity 4) a failed push with tags did not name what landed (T3: `lw3` and the branch reached
+  the remote, the window said only the clash). Fixed: `FinishRun` fills `TagsPushed` for a failed
+  run too, `GcPwNote` puts "Tags pushed to the remote: ..." under the failure line. Probe T3 now
+  requires `Tags pushed to the remote: lw3.` in the note: before the fix it would FAIL (the note was
+  the clash line only, `result_2026-12-16_final.txt`), after it PASS
+  (`probe/result_2026-12-16_review1.txt`, 8 / 0, registry identical). The note band is measured with
+  `DT_CALCRECT`, so the second line is shown whole.
+- N1 a tag moved locally (the remote has it at the old commit; `git fetch` never overwrites a tag)
+  now fails every push with the box checked, where `--follow-tags` said up to date - intended (the
+  item: a tag the remote has differently is reported); said in the changelog entry and the feature
+  history.
+- N2 a branch with too many tags for both forms is refused, `--follow-tags` pushed - the spec's
+  choice (FR-007b), announced, nothing sent. No change.
+- N3 a tag made between the listing and the push is pushed by the glob of the exclusion form (only
+  with ~1,400+ tags). Accepted: it needs a tag made by another process in that moment; it is the
+  user's own local tag, never forced, and the window names it. No change.
+- N4 `CGcFrame::ShowError` had no `sgfTagExists` case (the bare tag name would be the headline; no
+  push output reaches it today). Fixed: `IDS_E_PUSHTAGEXISTS` there too (`gcframe.cpp`).
+- N5 lightweight tags from other sources in the branch are pushed now - what the checkbox says and
+  the item asks. No change.
+- N6 the quick-sync tag choice is the maintainer's question (item *Notes*): recorded as a decision
+  item in the Inbox at closing.
+- N7 the exclusion form and the refusal are not driven by the GUI probe - covered by saltests and
+  two Git measurements (fix-log, review 1). No change.
+
+After the fixes: `build.cmd` BUILD SUCCEEDED, saltests 660,143 / 0, probe 507 8 / 0, 461 rows R4,
+R6, 451 PUSH-FAIL 12 / 0 (`probe/result_2026-12-16_regress461_review1.txt`), registry identical.

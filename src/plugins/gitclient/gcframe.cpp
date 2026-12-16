@@ -2990,6 +2990,9 @@ void CGcFrame::ShowError(int opId, const std::wstring& message)
     case sgfRemoteRefused:
         first = GcFormatStr(IDS_E_PUSHREFUSED, GcW(why.Text).c_str());
         break;
+    case sgfTagExists: // 507 (review NOTE 4): never the bare tag name
+        first = GcFormatStr(IDS_E_PUSHTAGEXISTS, GcW(why.Text).c_str());
+        break;
     default:
         first = GcW(why.Text);
     }
