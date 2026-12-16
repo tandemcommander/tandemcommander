@@ -18,7 +18,7 @@
          the window stays and names them
       T2 a new commit with a lightweight tag: branch and tag pushed
       T3 the remote has 'clash' elsewhere: the push fails naming it, 'clash' unchanged on the
-         remote, the other new tag pushed, no Pull / Force Push question
+         remote, the other new tag pushed and named, no Pull / Force Push question
       T4 every tag already there: a clean success closes its window
       T6 force push (option on) with the box: the branch replaced under its lease, a new lightweight
          tag pushed
@@ -250,7 +250,7 @@ function Row-T3 {
     Start-Sleep -Milliseconds 800
     $s = Pw-State
     $question = @(Others | Where-Object { $before -notcontains $_ } | Where-Object { (Find-Button $_ 'Pull') -ne [IntPtr]::Zero -or (Find-Button $_ 'Force Push') -ne [IntPtr]::Zero })
-    $ok = $p.Opened -and $s.Vis -and $s.Heading -like '*failed*' -and $s.Note -like '*clash*' -and (Rev $Remote 'refs/tags/clash') -eq $remoteClash -and (RemoteHas 'lw3') -and $question.Count -eq 0
+    $ok = $p.Opened -and $s.Vis -and $s.Heading -like '*failed*' -and $s.Note -like '*clash*' -and $s.Note -like '*Tags pushed to the remote: lw3.*' -and (Rev $Remote 'refs/tags/clash') -eq $remoteClash -and (RemoteHas 'lw3') -and $question.Count -eq 0
     Rec 'T3' 'name clash reported' (V $ok) ("heading '{0}'; note '{1}'; remote clash unchanged {2}; lw3 on remote {3}; question windows {4}; output '{5}'" -f (Esc $s.Heading), (Esc $s.Note), ((Rev $Remote 'refs/tags/clash') -eq $remoteClash), (RemoteHas 'lw3'), $question.Count, (Tail ($s.Out -replace "`r`n", ' | ') 300))
     Clean-Up
     G $Work @('tag', '-d', 'clash') | Out-Null

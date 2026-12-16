@@ -609,10 +609,24 @@ static std::wstring GcPwNote(const CGcOpRun& run, const CGcRunSnap& s, int* icon
     if (!run.NotRemembered.empty())
         kept = run.NotRemembered + (kept.empty() ? std::wstring() : L"\r\n" + kept);
     std::wstring outcome = GcPwOutcome(run);
+    // 507: the tags a push with the branch's tags created - the first ten by name, the rest counted
+    std::wstring tags;
+    if (!run.TagsPushed.empty())
+    {
+        size_t n = run.TagsPushed.size(), shown = (std::min)(n, (size_t)10);
+        std::wstring list;
+        for (size_t i = 0; i < shown; i++)
+            list += (i > 0 ? L", " : L"") + run.TagsPushed[i];
+        if (n > shown)
+            list = GcFormatStr(IDS_PW_TAGSMORE, list.c_str(), (int)(n - shown));
+        tags = GcFormatStr(IDS_PW_TAGSPUSHED, list.c_str());
+    }
     if (run.State == sgrsFailed && !run.Headline.empty())
     {
         *icon = 0;
-        std::wstring note = run.Headline + (outcome.empty() ? std::wstring() : L"\r\n" + outcome);
+        // (review 507 S2: what did land follows the reason the push failed)
+        std::wstring note = run.Headline + (tags.empty() ? std::wstring() : L"\r\n" + tags) +
+                            (outcome.empty() ? std::wstring() : L"\r\n" + outcome);
         if (!kept.empty())
         {
             note += L"\r\n";
@@ -637,18 +651,8 @@ static std::wstring GcPwNote(const CGcOpRun& run, const CGcRunSnap& s, int* icon
     }
     if (!outcome.empty())
         return outcome;
-    // 507: the tags a push with the branch's tags created - the first ten by name, the rest counted
-    std::wstring tags;
-    if (run.State == sgrsSucceeded && !run.TagsPushed.empty())
-    {
-        size_t n = run.TagsPushed.size(), shown = (std::min)(n, (size_t)10);
-        std::wstring list;
-        for (size_t i = 0; i < shown; i++)
-            list += (i > 0 ? L", " : L"") + run.TagsPushed[i];
-        if (n > shown)
-            list = GcFormatStr(IDS_PW_TAGSMORE, list.c_str(), (int)(n - shown));
-        tags = GcFormatStr(IDS_PW_TAGSPUSHED, list.c_str());
-    }
+    if (run.State != sgrsSucceeded)
+        tags.clear(); // (a failure without a headline: the note stays as before 507)
     if (run.State == sgrsSucceeded && run.HasMessage)
     {
         // a local operation has no remote: only a hook can have sent it
@@ -2362,8 +2366,10 @@ void CGcFrame::FinishRun(const std::shared_ptr<CGcOpRun>& run, const CGcResult& 
         run->State = sgrsSucceeded;
     // 507: a push with the branch's tags names the tags it created (Git's own "[new tag]" lines); the
     // window stays for them as for a message (the note names them)
+    // (review 507 S2: a failed push names them too - the branch or another tag can have been refused
+    // while these landed)
     run->TagsPushed.clear();
-    if (run->State == sgrsSucceeded)
+    if (run->State == sgrsSucceeded || run->State == sgrsFailed)
     {
         bool reports = false;
         for (const CGcRunStep& s : run->Read().Steps)
