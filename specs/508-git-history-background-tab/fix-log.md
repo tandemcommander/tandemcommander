@@ -105,3 +105,8 @@ encoding 0; registry identical after every run.
 
 Checks after the fix: `build.cmd` BUILD SUCCEEDED; saltests 660198 checks, 0 failed; encoding
 `TOTAL: 0 finding(s)`.
+Probe after the review-1 fix (run once the maintainer's own copy of the program had closed - it ran
+20:37 - 20:5x; no probe ran meanwhile): `probe/result_review1.txt` FAIL rows 0 - every row PASS,
+CLOSE-BACKGROUND: tabs 3 -> 2, bravo active, field `nobody-508`, 0 rows, alpha gone; registry
+restored identical (its hash differs from the earlier runs: the maintainer's copy saved its
+configuration when it closed).
