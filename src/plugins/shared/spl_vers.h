@@ -36,7 +36,7 @@
 // backlog/RELEASE.md, "Version numbering"); the configuration root does not depend on them.
 #define VERSINFO_SALAMANDER_MAJOR 0
 #define VERSINFO_SALAMANDER_MINORA 6
-#define VERSINFO_SALAMANDER_MINORB 0
+#define VERSINFO_SALAMANDER_MINORB 1
 
 #define VERSINFO_SALAMANDER_VERSION VERSINFO_xstr(VERSINFO_SALAMANDER_MAJOR) "." VERSINFO_xstr(VERSINFO_SALAMANDER_MINORA) "." VERSINFO_xstr(VERSINFO_SALAMANDER_MINORB) VERSINFO_BETAVERSION_TXT
 // the crash report name's version tag: dotted (feature 343) - digits run together are ambiguous
@@ -278,10 +278,28 @@
 //       464; Git Client tabs: restored in order with the active one, New Tab
 //       last, drag and drop with live movement - features 462, 463; see
 //       CHANGELOG.md)
+// 200 - Tandem Commander 0.6.1 (names in archives, images and deleted
+//       items kept inside the target: .gz, tar, cpio, CAB, ZIP, an SFTP
+//       file viewed, Undelete streams and items - features 477-479, 481,
+//       491, 506; crafted archives and images no longer crash, hang or
+//       corrupt memory: bzip2, DMG, old ZIP methods, .dbf, ISZ, Exif,
+//       RPM and cpio, Undelete disk structures, Nero track tables -
+//       features 471, 475, 480, 482, 484, 485, 488-490, 501; disc images:
+//       kept after an incomplete unpack, Mac hard links, Nero audio track
+//       names and index points, HFS+ files by their track - features 492,
+//       499, 500, 502, 505; SFTP: a double free, only the approved host
+//       key - features 476, 487; named objects of the own account and
+//       session: the start on a shared host, the list of running copies -
+//       features 473, 495; Registry Editor: the administrator's policy, a
+//       safe Export, deep keys - features 474, 486, 494; Git Client: hook
+//       names in any case, smooth progress, bounded command output -
+//       features 483, 503, 504; a first start without a language window -
+//       feature 472; long panel filters - feature 498; viewers survive an
+//       ended WebView2 helper - feature 497; see CHANGELOG.md)
 
 // ! DULEZITE: nova cisla buildu je nutne zapsat do vetve "default", a pak
 //             teprve do vedlejsi vetve (kompletni seznam je jen v "default" vetvi)
-#define VERSINFO_BUILDNUMBER 199
+#define VERSINFO_BUILDNUMBER 200
 
 // VERSINFO_BETAVERSION_TXT:
 //

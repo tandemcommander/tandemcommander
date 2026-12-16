@@ -1,5 +1,5 @@
 #define MyAppName "Tandem Commander"
-#define MyAppVersion "0.6.0"
+#define MyAppVersion "0.6.1"
 #define MyAppPublisher "Pavel Stupka"
 #define MyAppURL "https://tandemcommander.org/"
 #define MyAppExeName "tandemcommander.exe"

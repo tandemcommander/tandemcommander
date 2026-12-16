@@ -10,7 +10,19 @@ numbering*): a release with new features raises MINOR, a fixes-only release
 raises PATCH. Each release also carries an internal build number shared by the
 application and every plugin. Versions up to 0.1.10 raised only the third number.
 
-## [Unreleased]
+## [0.6.1] — 2026-12-16
+
+**Build 200.** Bug-fix release, mostly for security. A crafted archive, disc
+image or deleted file can no longer write files outside the folder you unpack
+or restore to, and an unpack that missed part of a disc image keeps the image
+instead of deleting it. Crafted ZIP, bzip2, DMG, ISZ, Nero, RPM and dBase
+files and photos no longer crash, hang or corrupt the program. A hostile SFTP
+server can no longer swap the host key you approved or corrupt memory. Another
+user or program can no longer keep Tandem Commander from starting or break a
+running copy; a copy of 0.6.0 or older running at the same time is not seen.
+The Registry Editor obeys the administrator's policy and its Export no longer
+deletes the old file first; the Git Client's progress window no longer
+flickers.
 
 - **Undelete could restore a crafted deleted file or folder outside the target folder** (feature 506): a
   deleted item whose name, as stored on a damaged or crafted NTFS, FAT or exFAT volume, was not a valid

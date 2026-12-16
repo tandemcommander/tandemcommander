@@ -29,9 +29,9 @@ add *Recent Changes* / *Active Technologies* sections.
 
 ## Product identity
 
-- **Tandem Commander 0.6.0** (internal build 199, release dated 2026-12-12;
-  carries features 462–469; previous: 0.5.0 / build 198 / tag
-  `v0.5.0`). Plugin interface version (`LAST_VERSION_OF_SALAMANDER`) **107**
+- **Tandem Commander 0.6.1** (internal build 200, release dated 2026-12-16;
+  carries features 471–506; previous: 0.6.0 / build 199 / tag
+  `v0.6.0`). Plugin interface version (`LAST_VERSION_OF_SALAMANDER`) **107**
   in 0.1.10, **108** in 0.3.0 (245), **109** in 0.4.0 (428), **110** (432), **111** in the tree (449) — independent,
   changes only with the plugin API.
 - **A release** sets the eight *Release records* of `backlog/RELEASE.md`
@@ -246,13 +246,13 @@ Each is one line of a longer story; the number is the feature whose entry in
 - Every script in `bin/` answers `--help` (what it is for, how to run it, exit 0);
   `tools/test_bin_help.py` checks it (247, amended 2026-10-24).
 
-## Status (2026-12-12)
+## Status (2026-12-16)
 
-Features up to 469 are done. The tree is **prepared for the 0.6.0
-release** (build 199, commit "Version 0.6.0: the tree prepared for the
-release (2026-12-12)" on `main`, nothing pushed; carries 462–469): no person
-step gates it; then the maintainer's steps in `backlog/RELEASE.md`
-(*Releasing*); a release on a later day runs `/tandem-release 0.6.0` again
-first. 0.5.0 is published and in the winget catalogue
-(`microsoft/winget-pkgs#502963`, merged); nothing waits for an earlier
-release. Next work: `backlog/BACKLOG.md`.
+Features up to 506 are done. The tree is **prepared for the 0.6.1
+release** (build 200, commit "Version 0.6.1: the tree prepared for the
+release (2026-12-16)" on `main`, nothing pushed; carries 471–506, a bug-fix
+release): no person step gates it; then the maintainer's steps in
+`backlog/RELEASE.md` (*Releasing*); a release on a later day runs
+`/tandem-release 0.6.1` again first. 0.6.0 is published and in the winget
+catalogue (`microsoft/winget-pkgs#504793`, merged); nothing waits for an
+earlier release. Next work: `backlog/BACKLOG.md`.
