@@ -1,7 +1,7 @@
 ﻿[EXPORTINFO]
 PROJECTNAME,"translator\projects\_template\gitclient\gitclient.atp"
 TEXTVERSION,"1.0 (x64)"
-VERSION,"1,0,0,198"
+VERSION,"1,0,0,200"
 
 [TRANSLATION]
 LANGID,1029
@@ -668,6 +668,10 @@ COMMENT,"Česká verze"
 2141,1,"{!}%d commit{1:ů|0||1|y|4|ů} už {1:nebude|0|nebude|1|nebudou|4|nebude} na větvi. Příkaz Úpravy > Zpět {1:je|0|ho|1|je} může vrátit."
 
 [STRINGTABLE 40]
+2192,1,"Do vzdáleného repozitáře byly odeslány tagy: %s."
+2193,1,"%s a dalších %d"
+2194,1,"Vzdálený repozitář už má jiný tag s názvem %s, proto nebyl odeslán. Přejmenujte lokální tag, nebo smažte ten vzdálený."
+2195,1,"Tato větev má %d tagů – příliš mnoho na jeden push. Nic nebylo odesláno. Proveďte push bez volby tagů a potřebné tagy pak odešlete příkazem Push tagu."
 2200,1,"&Zahodit"
 2201,1,"Odst&ranit"
 2202,1,"Důvěřova&t této složce"
@@ -928,7 +932,7 @@ COMMENT,"Česká verze"
 2696,1,"&Force push (--force-with-lease)"
 2697,1,"V&zdálený repozitář:"
 2698,1,"Název &vzdálené větve:"
-2699,1,"Push anotovaných &tagů větve"
+2699,1,"Push i &tagů této větve, které vzdálený repozitář nemá"
 2700,1,"Push"
 2701,1,"&Sledovat vzdálenou větev (nastavit upstream)"
 2702,1,"Push p&o každém commitu"

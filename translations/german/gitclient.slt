@@ -1,7 +1,7 @@
 ﻿[EXPORTINFO]
 PROJECTNAME,"translator\projects\_template\gitclient\gitclient.atp"
 TEXTVERSION,"1.0 (x64)"
-VERSION,"1,0,0,198"
+VERSION,"1,0,0,200"
 
 [TRANSLATION]
 LANGID,1031
@@ -668,6 +668,10 @@ COMMENT,"Deutsche Version"
 2141,1,"{!}%d Commit{1:s|0||1|s} {1:sind|0|ist|1|sind} danach nicht mehr auf dem Branch. Bearbeiten > Rückgängig kann {1:sie|0|ihn|1|sie} zurückholen."
 
 [STRINGTABLE 40]
+2192,1,"Zum Remote gepushte Tags: %s."
+2193,1,"%s und %d weitere"
+2194,1,"Das Remote hat bereits ein anderes Tag namens %s, daher wurde es nicht gepusht. Benennen Sie das lokale Tag um oder löschen Sie das Tag auf dem Remote."
+2195,1,"Dieser Branch hat %d Tags – zu viele für einen Push. Es wurde nichts gepusht. Pushen Sie ohne die Tag-Option und pushen Sie die benötigten Tags dann mit „Push von Tag“."
 2200,1,"&Verwerfen"
 2201,1,"Entfe&rnen"
 2202,1,"Diesen Ordner ver&trauen"
@@ -928,7 +932,7 @@ COMMENT,"Deutsche Version"
 2696,1,"&Force-Push (mit Lease)"
 2697,1,"&Remote:"
 2698,1,"&Name des Remote-Branches:"
-2699,1,"&Annotierte Tags des Branches pushen"
+2699,1,"&Auch die Tags dieses Branches pushen, die das Remote nicht hat"
 2700,1,"Push"
 2701,1,"Remo&te-Branch verfolgen (Upstream setzen)"
 2702,1,"Nach jedem &Commit pushen"

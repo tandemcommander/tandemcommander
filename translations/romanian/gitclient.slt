@@ -1,7 +1,7 @@
 ﻿[EXPORTINFO]
 PROJECTNAME,"translator\projects\_template\gitclient\gitclient.atp"
 TEXTVERSION,"1.0 (x64)"
-VERSION,"1,0,0,198"
+VERSION,"1,0,0,200"
 
 [TRANSLATION]
 LANGID,1048
@@ -668,6 +668,10 @@ COMMENT,"Versiunea romana"
 2141,1,"{!}%d {1:commituri nu vor mai fi|0|commit nu va mai fi|1|commituri nu vor mai fi|19|de commituri nu vor mai fi} pe ramură. Editare > Anulare {1:le|0|îl|1|le} poate readuce."
 
 [STRINGTABLE 40]
+2192,1,"Taguri trimise prin push în depozitul la distanță: %s."
+2193,1,"%s și încă %d"
+2194,1,"Depozitul la distanță are deja un alt tag numit %s, așa că nu a fost trimis prin push. Redenumiți tagul local sau ștergeți-l pe cel din depozitul la distanță."
+2195,1,"Această ramură are %d taguri – prea multe pentru un singur push. Nu s-a trimis nimic. Faceți push fără opțiunea pentru taguri, apoi trimiteți tagurile necesare cu „Push tag”."
 2200,1,"&Renunțare"
 2201,1,"E&liminare"
 2202,1,"&Încredere în acest folder"
@@ -928,7 +932,7 @@ COMMENT,"Versiunea romana"
 2696,1,"&Force push (--force-with-lease)"
 2697,1,"&Depozit la distanță:"
 2698,1,"&Numele ramurii la distanță:"
-2699,1,"Include &tagurile adnotate ale ramurii în push"
+2699,1,"Include în push și &tagurile ramurii care lipsesc din depozitul la distanță"
 2700,1,"Push"
 2701,1,"&Urmărește ramura la distanță (setează upstream)"
 2702,1,"Push după fiecare &commit"

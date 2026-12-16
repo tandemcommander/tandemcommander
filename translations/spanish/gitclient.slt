@@ -1,7 +1,7 @@
 ﻿[EXPORTINFO]
 PROJECTNAME,"translator\projects\_template\gitclient\gitclient.atp"
 TEXTVERSION,"1.0 (x64)"
-VERSION,"1,0,0,198"
+VERSION,"1,0,0,200"
 
 [TRANSLATION]
 LANGID,3082
@@ -668,6 +668,10 @@ COMMENT,"Versión en español"
 2141,1,"{!}%d commit{1:s|0||1|s} ya no {1:estarán|0|estará|1|estarán} en la rama. Edición > Deshacer puede recuperar{1:los|0|lo|1|los}."
 
 [STRINGTABLE 40]
+2192,1,"Se hizo push de estos tags al remoto: %s."
+2193,1,"%s y %d más"
+2194,1,"El remoto ya tiene otro tag llamado %s, por lo que no se hizo push. Cambie el nombre del tag local o elimine el del remoto."
+2195,1,"Esta rama tiene %d tags, demasiados para un solo push. No se hizo push de nada. Haga push sin la opción de tags y después haga push de los tags que necesite con «Push del tag»."
 2200,1,"D&escartar"
 2201,1,"Elimina&r"
 2202,1,"Confiar en es&ta carpeta"
@@ -928,7 +932,7 @@ COMMENT,"Versión en español"
 2696,1,"Push &forzado (with lease)"
 2697,1,"&Remoto:"
 2698,1,"&Nombre de la rama remota:"
-2699,1,"Hacer push de &los tags anotados de la rama"
+2699,1,"Hacer push también de &los tags de esta rama que el remoto no tiene"
 2700,1,"Push"
 2701,1,"Seguir la rama remo&ta (establecer upstream)"
 2702,1,"Hacer push después de cada &commit"
