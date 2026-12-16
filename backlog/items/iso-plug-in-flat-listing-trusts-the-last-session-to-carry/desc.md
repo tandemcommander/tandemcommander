@@ -2,7 +2,7 @@
 title: ISO plug-in: flat listing trusts the last session to carry earlier ISO 9660 sessions
 type: decision
 status: new
-severity: 5
+severity: 7
 area: archives
 source: measure:509
 who: person
@@ -23,21 +23,24 @@ reason: -
 With the ISO plug-in's "Show Session As Directory" off (non-default), a multi-session image lists only its
 last data track. Feature 334 takes an earlier ISO 9660-only session as carried by the last session's ISO
 9660 directory (a burner that imports the previous session repeats its records), and feature 509 kept that
-for ISO 9660-only tracks (its item's *Expected*). When the last session did **not** import the earlier one
-(written as a new volume; a crafted image; or a last track with no ISO 9660 part, e.g. UDF only), the
-earlier session's files are in no listing, the listing is not marked incomplete, and Unpack with "Delete
-archive after unpacking" deletes the image with those files in it. Feature 509 marks only earlier tracks
-with a UDF / HFS+ / APFS / Xbox part.
+for ISO 9660-only tracks (its item's *Expected*). When the last session's ISO 9660 directory did **not**
+import the earlier one (written as a new volume; a crafted image), the earlier session's files are in no
+listing, the listing is not marked incomplete, and Unpack with "Delete archive after unpacking" deletes the
+image with those files in it. Feature 509 marks earlier tracks with a UDF / HFS+ / APFS / Xbox part, an ISO
+9660 track when the listed track has no ISO 9660 part (review 1, S1: nothing can carry it) and one after the
+listed track; what is left is an ISO 9660 track before a listed track that has an ISO 9660 directory which
+does not refer to it.
 
 ## Evidence
 
-- `src/common/salisotrack.h` `SalIsoFlatTrackOutcome` (feature 509): `parts == SAL_ISO_PARTS_ISO9660` with
-  more than one session -> `SAL_ISO_TRACK_NOT_TRIED` (not marked); used by `CISOImage::ListTracks`
+- `src/common/salisotrack.h` `SalIsoFlatTrackOutcome` (feature 509): `parts == SAL_ISO_PARTS_ISO9660`, more
+  than one session, before a listed track with an ISO 9660 part -> `SAL_ISO_TRACK_NOT_TRIED` (not marked); used by `CISOImage::ListTracks`
   (`src/plugins/uniso/isoimage.cpp`, the flat branch).
 - `specs/509-uniso-flat-earlier-hfs/probe/iso509_probe.ps1`, row R-FLATQ: `ms.nrg` (session 1 = plain ISO
   9660 TC505Q with `q.bin`, session 2 = hybrid TC505B that does not import session 1) with the option off
   extracts the 704 files of session 2 and DELETES the image - `q.bin` (6 MB) is lost. The row expects
   that (unchanged behaviour, the control of 509). Row R-FLATS likewise for a UDF + ISO 9660 last session.
+- Severity 7 (review 1 of 509, S2): the same reproduced data loss as 509's item.
 - `specs/509-uniso-flat-earlier-hfs/spec.md`, *Clarifications* (Q3).
 
 ## Expected
@@ -78,3 +81,4 @@ disc; the dropped-files case only keeps an image (no data lost).
 ## Log
 
 - 2026-12-16 — created (source measure:509)
+- 2026-12-16 — severity 7: the same data loss as the parent item (review 1 of 509, S2); the case of a listed track without an ISO 9660 part fixed in 509

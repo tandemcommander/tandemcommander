@@ -422,7 +422,7 @@ Go to: [In progress](#in-progress) (1) · [Next](#next) (215) · [Decisions for 
 | [Git Client: should the quick-sync push also push the tags of the branch](items/git-client-should-the-quick-sync-push-also-push-the-tags-of/desc.md) | decision | 2 | other-plugins | leftover:507 | 2026-12-16 |
 | [Git Client veil fade timer can keep running after a fade of length zero](items/git-client-veil-fade-timer-can-keep-running-after-a-fade-of/desc.md) | bug | 2 | git-client | review:503 | 2026-12-16 |
 | [ISO plug-in: an extracted file is not checked against its listed track reader kind](items/iso-plug-in-file-not-checked-against-listed-track-reader/desc.md) | tech-debt | 2 | archives | review:505 | 2026-12-16 |
-| [ISO plug-in: flat listing trusts the last session to carry earlier ISO 9660 sessions](items/iso-plug-in-flat-listing-trusts-the-last-session-to-carry/desc.md) | decision | 5 | archives | measure:509 | 2026-12-16 |
+| [ISO plug-in: flat listing trusts the last session to carry earlier ISO 9660 sessions](items/iso-plug-in-flat-listing-trusts-the-last-session-to-carry/desc.md) | decision | 7 | archives | measure:509 | 2026-12-16 |
 | [Undelete cannot recover deleted files whose names are not one name, not even under a number](items/undelete-cannot-recover-deleted-files-whose-names-are-not/desc.md) | improvement | 2 | other-plugins | review:506 | 2026-12-16 |
 
 ## Parked
