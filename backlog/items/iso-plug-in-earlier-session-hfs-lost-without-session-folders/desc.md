@@ -1,7 +1,7 @@
 ---
 title: ISO plug-in: an earlier session HFS+ part is lost when session folders are off
 type: bug
-status: new
+status: open
 severity: 7
 area: archives
 source: review:505
@@ -71,3 +71,4 @@ area (`specs/505-uniso-hfs-listed-track/probe/regress505.ps1`).
 
 - 2026-12-16 — created (source review:505)
 - 2026-12-16 — related item iso-plug-in-hfs-files-are-read-from-the-track-their-catalog done in feature 505
+- 2026-12-16 — moved to Next position 3
