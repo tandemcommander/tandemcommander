@@ -57,3 +57,9 @@ images the old rule lands on the listing track (R-UDF). Xbox: the same trait, no
   HFS+ branches append). Two sessions with one HFS+ volume name merge (R-SAME). Fixed in this feature.
 - F2 (severity 3): `CUDFISO::UnpackFile` dereferences `ISO` / `UDF` / `HFS` without a NULL check - a file
   routed to a hybrid track whose part of that kind did not open would crash. Fixed (refused).
+
+## Analyze
+
+speckit-analyze: CRITICAL 0, HIGH 0. C1 (MEDIUM): FR-002 names View (F3), the probe drives Unpack and F5 -
+accepted: F3 extracts through `UnpackOneFile` -> `CISOImage::UnpackFile` as F5 does (`uniso.cpp`), so R-F5 /
+R-F5MIX cover its path. T1 (LOW): "10 rows" = RUN rows, the probe's total counts END rows too - no change.
