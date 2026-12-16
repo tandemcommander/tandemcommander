@@ -25903,6 +25903,14 @@ static void TestIsoReadTrack_505()
     { return 0; };
     CHECK(SalIsoReadTrack(1, true, 123456, -1, offOne) == 0);
     CHECK(SalIsoReadTrack(1, false, 123456, 0, offOne) == 0);
+
+    // review 1 (S1): which reader may take an ISO 9660 record's file by its disc address
+    CHECK(SalIsoTrackTakesDiscAddress(SAL_ISO_READER_ISO9660));
+    CHECK(SalIsoTrackTakesDiscAddress(SAL_ISO_READER_RAW));
+    CHECK(SalIsoTrackTakesDiscAddress(SAL_ISO_READER_AUDIO));
+    CHECK(!SalIsoTrackTakesDiscAddress(SAL_ISO_READER_OWN));
+    CHECK(!SalIsoTrackTakesDiscAddress(0));
+    CHECK(!SalIsoTrackTakesDiscAddress(99));
 }
 
 static void TestIsoStreamPartial_337()

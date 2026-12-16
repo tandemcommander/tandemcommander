@@ -125,6 +125,10 @@ and UDF parts, so two sessions of one Mac disc (same volume name) are two folder
 - **FR-006**: The track rule MUST be a pure, tested rule in `src/common/` (`saltests` checks).
 - **FR-007**: Every other behaviour of the area is kept: the regression probes of the features that
   touch the changed code pass as before.
+- **FR-008** (review 1, S1): An ISO 9660 record's file whose first sector lies in a track whose reader
+  does not read disc addresses (an HFS+-only, UDF-only or Xbox track: it would take the sector number as
+  its own catalog record index / ICB location / volume sector) MUST be refused as FR-003 says, never
+  handed to that reader.
 
 ### Key Entities
 
@@ -138,7 +142,8 @@ and UDF parts, so two sessions of one Mac disc (same volume name) are two folder
 
 - **SC-001**: iso505_probe: all 9 RUN rows (and their 9 END rows) PASS after the change (before: 7 RUN
   rows FAIL, the 2 controls PASS; R-SAME's END row failed too, 274 questions left open); with the plug-in
-  built before the change the defect rows fail again (negative control).
+  built before the change the defect rows fail again (negative control). Review 1 added R-XISO (FR-008):
+  10 RUN rows, 20 / 0 after; before the S1 fix R-XISO fails (another file's content, the image deleted).
 - **SC-002**: No HFS+ file of a multi-track image is written with another track's data (R-MS, R-MS2,
   R-FLAT, R-F5: 0 wrong files, before 703 / 2 / 2 / 1).
 - **SC-003**: The regression probes of the area (ISO plug-in features whose probes unpack HFS+, UDF,

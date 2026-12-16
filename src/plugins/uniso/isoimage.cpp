@@ -2123,6 +2123,30 @@ BOOL CISOImage::ListTracks(CSalamanderDirectoryAbstract* dir, CPluginDataInterfa
     }
 }
 
+// feature 505 (review 1, S1): a track's reader kind for an ISO 9660 record's file (salisotrack.h) - every
+// track type with an ISO 9660 part is a CUDFISO / CISO9660 that reads the file by its disc address
+static int IsoReaderKind(CISOImage::ETrackFSType t)
+{
+    switch (t)
+    {
+    case CISOImage::fsISO9660:
+    case CISOImage::fsUDF_ISO9660:
+    case CISOImage::fsISO9660_HFS:
+    case CISOImage::fsUDF_HFS: // CUDFISO: dispatches by the file's kind, a missing ISO part refuses
+    case CISOImage::fsUDF_ISO9660_HFS:
+    case CISOImage::fsISO9660_APFS:
+    case CISOImage::fsUDF_APFS:
+    case CISOImage::fsUDF_ISO9660_APFS:
+        return SAL_ISO_READER_ISO9660;
+    case CISOImage::fsData:
+        return SAL_ISO_READER_RAW;
+    case CISOImage::fsAudio:
+        return SAL_ISO_READER_AUDIO;
+    default: // fsUDF, fsHFS, fsXbox, fsAPFS, fsUnknown
+        return SAL_ISO_READER_OWN;
+    }
+}
+
 //
 int CISOImage::UnpackFile(CSalamanderForOperationsAbstract* salamander, const char* srcPath, const char* path,
                           const CFileData* fileData, DWORD& silent, BOOL& toSkip)
@@ -2145,6 +2169,13 @@ int CISOImage::UnpackFile(CSalamanderForOperationsAbstract* salamander, const ch
     int track = SalIsoReadTrack(Tracks.Count, fp->Type == FS_TYPE_ISO9660, fp->Extent, fp->ListedTrack,
                                 [this](int t) -> unsigned long
                                 { return Tracks[t]->ExtentOffset; });
+    // review 1 (S1): an ISO 9660 record pointing into a track whose reader takes the number as its own
+    // (HFS+ alone: a catalog record index; UDF alone; Xbox) would get another file's content - refused
+    if (track >= 0 && fp->Type == FS_TYPE_ISO9660 && !SalIsoTrackTakesDiscAddress(IsoReaderKind(Tracks[track]->FSType)))
+    {
+        TRACE_I("CISOImage::UnpackFile(): an ISO 9660 file in track " << track << ", whose reader does not read disc addresses - refused");
+        track = -1;
+    }
     if (track < 0 || !OpenTrack(track))
     {
         Error(IDS_UNKNOWN_TRACK_TYPE);

@@ -13,7 +13,7 @@ procedure: `RELEASE.md`.
 
 Last triaged: 2026-12-15
 
-Go to: [In progress](#in-progress) (1) · [Next](#next) (215) · [Decisions for the maintainer](#decisions-for-the-maintainer) (34) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (25) · [Parked](#parked) (52) · [Rejected](#rejected) (16) · [Legend](#legend)
+Go to: [In progress](#in-progress) (1) · [Next](#next) (215) · [Decisions for the maintainer](#decisions-for-the-maintainer) (34) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (26) · [Parked](#parked) (52) · [Rejected](#rejected) (16) · [Legend](#legend)
 
 ## In progress
 
@@ -417,6 +417,7 @@ Go to: [In progress](#in-progress) (1) · [Next](#next) (215) · [Decisions for 
 | [Undelete: the file progress stops short of 100% when a stream is skipped](items/undelete-the-file-progress-stops-short-of-100-when-a-stream/desc.md) | bug | 1 | other-plugins | review:491 | 2026-12-15 |
 | [The winget workflow's token step runs a pwsh the runner finds on PATH](items/winget-workflow-token-step-runs-pwsh-found-on-path/desc.md) | bug | 3 | build-release | review:496 | 2026-12-15 |
 | [Git Client veil fade timer can keep running after a fade of length zero](items/git-client-veil-fade-timer-can-keep-running-after-a-fade-of/desc.md) | bug | 2 | git-client | review:503 | 2026-12-16 |
+| [ISO plug-in: an earlier session HFS+ part is lost when session folders are off](items/iso-plug-in-earlier-session-hfs-lost-without-session-folders/desc.md) | bug | 7 | archives | review:505 | 2026-12-16 |
 
 ## Parked
 

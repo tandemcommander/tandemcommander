@@ -6,6 +6,12 @@
       a disc is. xorriso refuses a later session while HFS+ is on ("May not grow ISO image while -hfsplus
       is enabled"); an HFS+ part is addressed from its own volume's start (the track's start), so it is
       left as it is.
+  python -I img505.py wipeiso <src.iso> <dst.iso>
+      a copy whose volume descriptors (sectors 16..128) are no longer ISO 9660 ("CD001" -> "XXXXX"): an
+      ISO 9660 + HFS+ hybrid becomes an HFS+-only track (review 1 of 505, S1).
+  python -I img505.py setext <src.iso> <dst.iso> <NAME> <n> <base>
+      a copy whose ISO 9660 root-folder record NAME (e.g. TOP.TXT) points to sector <n> (both byte orders):
+      a record pointing into another track; <base> = the disc sector the copy starts at (its relocation).
   python -I img505.py nrg <out.nrg> <counts> <track>...
       an NRG (Nero, "NER5") image: <counts> = the tracks of each session, comma separated ("2" = one
       session of two tracks, "1,1" = two sessions); <track> = data:<file.iso>:<first sector> (Mode 1,
@@ -95,6 +101,45 @@ def relocate(src, dst, n):
     print("relocate: %s -> %s, ISO 9660 part from sector %d (%d descriptor(s), %d folder(s))" % (src, dst, n, count, len(seen)))
 
 
+def wipeiso(src, dst):
+    img = bytearray(open(src, "rb").read())
+    n = 0
+    # every descriptor the plug-in's scan sees (sectors 16..128; xorriso keeps a copy of the set at 48)
+    for s in range(16, min(len(img) // SECTOR, 129)):
+        if img[s * SECTOR + 1 : s * SECTOR + 6] == b"CD001":
+            img[s * SECTOR + 1 : s * SECTOR + 6] = b"XXXXX"
+            n += 1
+    open(dst, "wb").write(img)
+    print("wipeiso: %s -> %s, %d descriptor(s) wiped" % (src, dst, n))
+
+
+def setext(src, dst, name, n, base):
+    img = bytearray(open(src, "rb").read())
+    o = 16 * SECTOR
+    if img[o + 1 : o + 6] != b"CD001" or img[o] != 1:
+        raise SystemExit("no primary volume descriptor at sector 16")
+    # the root folder's extent is a disc address; this file starts at disc sector <base>
+    p = (le32(img, o + 156 + 2) - base) * SECTOR
+    length = le32(img, o + 156 + 10)
+    found = False
+    q = 0
+    while q < length:
+        rlen = img[p + q]
+        if rlen == 0:
+            q = (q // SECTOR + 1) * SECTOR  # records never cross a sector
+            continue
+        nlen = img[p + q + 32]
+        rec = bytes(img[p + q + 33 : p + q + 33 + nlen]).split(b";")[0].decode("ascii", "replace")
+        if rec == name:
+            put_both(img, p + q + 2, n)
+            found = True
+        q += rlen
+    if not found:
+        raise SystemExit("record %s not found" % name)
+    open(dst, "wb").write(img)
+    print("setext: %s -> %s, %s points to sector %d" % (src, dst, name, n))
+
+
 def chunk(cid, body):
     return cid + struct.pack(">I", len(body)) + body
 
@@ -128,6 +173,12 @@ def nrg(dst, counts, tracks):
 def main(argv):
     if len(argv) == 4 and argv[0] == "relocate":
         relocate(argv[1], argv[2], int(argv[3]))
+        return 0
+    if len(argv) == 3 and argv[0] == "wipeiso":
+        wipeiso(argv[1], argv[2])
+        return 0
+    if len(argv) == 6 and argv[0] == "setext":
+        setext(argv[1], argv[2], argv[3], int(argv[4]), int(argv[5]))
         return 0
     if len(argv) >= 4 and argv[0] == "nrg":
         nrg(argv[1], argv[2], argv[3:])
