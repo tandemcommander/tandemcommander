@@ -146,6 +146,9 @@ struct CGcTabRepo
     std::vector<CSalGitLogRecord> Commits;
     std::unique_ptr<CSalGitGraph> Graph = std::make_unique<CSalGitGraph>(10);
     bool HistoryLoading = false, HistoryComplete = false, HistoryCapped = false;
+    // 508: a read asked for the history while the tab was not shown - its activation loads it
+    // (SalGitHistoryOnRead / SalGitActivateHistory); LoadHistory clears it
+    bool HistoryWanted = false;
     unsigned HistoryGen = 0;
     // 455 O2: how the loaded history's parents are drawn (first parent only, or none when a
     // filter leaves out the commits between); 455 P9: the history load's own cancel - a new load

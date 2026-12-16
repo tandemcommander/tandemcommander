@@ -298,3 +298,46 @@ inline int SalGitFocusAfterRemove(int index, int recentBefore)
         return 0;
     return index < after ? index : after - 1;
 }
+
+// 508 (specs/508-git-history-background-tab/contracts/history-rules.md): the history of a repository
+// tab whose read ends while another tab is shown, and of a tab that is activated.
+
+// what a finished read of a tab does with its history: the read asked for it ('asked': F5, a first
+// read, an operation's end), the references changed, or an earlier read's load is still wanted ->
+// the shown tab loads it now; a tab in the background keeps it wanted for its activation (before 508
+// the background tab's load was dropped: an empty History until F5)
+enum CSalGitHistoryOnRead
+{
+    sghrNone, // nothing to load
+    sghrLoad, // load the history now
+    sghrKeep, // keep the load wanted (the tab is not shown)
+};
+
+inline CSalGitHistoryOnRead SalGitHistoryOnRead(bool asked, bool refsChanged, bool wanted, bool shown)
+{
+    if (!asked && !refsChanged && !wanted)
+        return sghrNone;
+    return shown ? sghrLoad : sghrKeep;
+}
+
+// what activating a tab reads: a tab never read, or changed while in the background ('stale'), is
+// read (with its history when it was never read or a load is wanted); a read tab with a wanted load,
+// or with a list loaded with a history filter ('filteredList' - the activation clears the filters),
+// loads its history; any other tab is shown as it is
+enum CSalGitActivateHistory
+{
+    sgahNone,            // nothing is read
+    sgahRead,            // read the tab (status, references), no history
+    sgahReadWithHistory, // read the tab and load its history
+    sgahLoad,            // load the history only
+};
+
+inline CSalGitActivateHistory SalGitActivateHistory(bool loaded, bool stale, bool wanted, bool filteredList)
+{
+    bool want = wanted || filteredList;
+    if (!loaded)
+        return sgahReadWithHistory;
+    if (stale)
+        return want ? sgahReadWithHistory : sgahRead;
+    return want ? sgahLoad : sgahNone;
+}
