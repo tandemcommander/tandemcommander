@@ -916,10 +916,24 @@ static void ThemePaintOptionButton(HWND hWnd, HDC hDC)
         DefSubclassProc(hWnd, WM_PRINTCLIENT, (WPARAM)memDC, PRF_CLIENT);
         BOOL enabled = IsWindowEnabled(hWnd);
 
+        // overlay the glyph square with a dark-drawn radio / checkbox
+        int g = ThemeCheckGlyphSize(GetDeviceCaps(hDC, LOGPIXELSY), h);
+        RECT gr = ThemeCheckGlyphRect(w, h, g, (style & BS_LEFTTEXT) != 0);
+
+        // feature 512 (F-10): a checkbox keeps its native (DarkMode_Explorer) label, drawn #CCCCCC
+        // when disabled - scaled to the grey text; only a disabled checkbox pays for it
+        if (isCheckbox && !enabled && bits != NULL)
+        {
+            GdiFlush();
+            COLORREF face = ThemeSysColor(COLOR_BTNFACE);
+            COLORREF ink = ThemeSysColor(COLOR_GRAYTEXT);
+            ThemeRemapDisabledLabel(bits, w, h, gr, (GetRValue(face) + GetGValue(face) + GetBValue(face)) / 3,
+                                    (GetRValue(ink) + GetGValue(ink) + GetBValue(ink)) / 3);
+        }
         // feature 511: classic drawing etches a disabled label with the real 3D
         // highlight / shadow colours (white + #A0A0A0, brighter than the enabled
         // labels) - remap it to the flat dark grey of a disabled menu item
-        if (!enabled && bits != NULL)
+        else if (!enabled && bits != NULL)
         {
             GdiFlush();
             COLORREF hil = GetSysColor(COLOR_3DHILIGHT);
@@ -936,9 +950,6 @@ static void ThemePaintOptionButton(HWND hWnd, HDC hDC)
             }
         }
 
-        // overlay the glyph square with a dark-drawn radio / checkbox
-        int g = ThemeCheckGlyphSize(GetDeviceCaps(hDC, LOGPIXELSY), h);
-        RECT gr = ThemeCheckGlyphRect(w, h, g, (style & BS_LEFTTEXT) != 0);
         FillRect(memDC, &gr, ThemeSysColorBrush(COLOR_BTNFACE));
         LRESULT check = SendMessage(hWnd, BM_GETCHECK, 0, 0);
         if (isCheckbox)
@@ -1987,11 +1998,21 @@ static BOOL CALLBACK ThemeApplyChildEnumProc(HWND hChild, LPARAM lParam)
         // boxes keep the theme's black text (unreadable on the dark
         // background) - strip those to classic drawing, which honors the
         // WM_CTLCOLORSTATIC text color from ThemeHandleCtlColor
-        // feature 512 (F-09): checkboxes (not push-like) join the radios - classic drawing and the
-        // glyph overlay (DarkMode_Explorer filled a checked box with the accent colour); push
-        // buttons keep DarkMode_Explorer with their ring remapped (F-18)
+        // feature 512 (F-09): checkboxes (not push-like) get the radios' glyph overlay
+        // (DarkMode_Explorer filled a checked box with the accent colour) but keep DarkMode_Explorer
+        // for the rest: classic drawing put the label 2 px further right and cut the end of a
+        // label that fills the control (round 1 regression); push buttons keep DarkMode_Explorer
+        // with their ring remapped (F-18)
         int kind = ThemeDarkButtonKind(true, (DWORD)GetWindowLongPtr(hChild, GWL_STYLE));
-        if (kind == tbkRadio || kind == tbkCheckbox || kind == tbkGroupBox)
+        if (kind == tbkCheckbox)
+        {
+            SetWindowTheme(hChild, dark ? L"DarkMode_Explorer" : NULL, NULL);
+            if (dark)
+                SetWindowSubclass(hChild, ThemeRadioGlyphSubclassProc, 7, 0);
+            else
+                RemoveWindowSubclass(hChild, ThemeRadioGlyphSubclassProc, 7);
+        }
+        else if (kind == tbkRadio || kind == tbkGroupBox)
         {
             SetWindowTheme(hChild, dark ? L"" : NULL, dark ? L"" : NULL);
             // classic drawing gets the label color right but paints its

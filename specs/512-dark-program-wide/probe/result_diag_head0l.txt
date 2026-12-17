@@ -1,0 +1,61 @@
+diag512_paint head0l on C:\Users\pavel\AppData\Local\Temp\tc512_before_build\Debug_x64\tandemcommander.exe; themes Dark,Default
+  tree items: General | Panels | History | Recycle Bin | Language | Main Window | Appearance | Tabs | Colors | Keyboard | Confirmations | Change Drive Menu and Drive Bar | Drives | Views | Tree View | User Menu | Hot Paths | Command Shell | Security | Icon Overlays | Viewers and Editors | Archivers | Archives Associations in Panels | External Archivers Locations | Packers in Pack Dialog Box | Unpackers in Unpack Dialog Box | Viewers | Alternate Viewers | Editors | Internal Viewer
+ROW INV head0l dark hot-paths: children 40, visible 22 [#32770=1 Button=5 ComboBox=1 Edit=2 ScrollBar=1 Static=8 SysHeader32=1 SysListView32=1 SysTreeView32=1 WinLib Universal Window2=1]
+ROW IDLE head0l dark hot-paths: 0 ms CPU in 2000 ms; GDI objects 688
+ROW SETTLED head0l dark hot-paths: page content PrintWindow 26268 / window DC 26268; OK button PrintWindow 0 / window DC 0
+ROW PAINT head0l dark hot-paths: median 39 ms to 97 % content (runs 40,38,39,37,42); not reached in 10 s: 0; median CPU per repaint 16 ms
+ROW UPDATENOW head0l dark hot-paths: median 15,3 ms for RedrawWindow(INVALIDATE|ERASE|FRAME|ALLCHILDREN|UPDATENOW) (runs 15,17,8,16,3,13,9,14,4,16,4,15,3)
+ROW CHILD head0l dark hot-paths: SysTreeView32 id 1 at 14,38,232,697: median 2,48 ms
+ROW CHILD head0l dark hot-paths: SysListView32 id 371 at 240,95,683,562: median 4,46 ms
+ROW CHILD head0l dark hot-paths: SysHeader32 id 0 at 242,97,664,121: median 0,34 ms
+ROW CHILD head0l dark hot-paths: Static id 1153 at 240,572,294,585: median 0,22 ms
+ROW CHILD head0l dark hot-paths: Edit id 376 at 298,568,592,588: median 0,41 ms
+ROW CHILD head0l dark hot-paths: Static id 1154 at 604,572,630,585: median 0,17 ms
+ROW CHILD head0l dark hot-paths: ComboBox id 377 at 631,568,682,594: median 0,26 ms
+ROW CHILD head0l dark hot-paths: Static id 1150 at 240,598,294,611: median 0,18 ms
+ROW CHILD head0l dark hot-paths: Edit id 373 at 298,594,658,614: median 0,39 ms
+ROW CHILD head0l dark hot-paths: Button id 372 at 664,594,682,614: median 0,21 ms
+ROW CHILD head0l dark hot-paths: Static id 1151 at 240,642,563,655: median 0,32 ms
+ROW CHILD head0l dark hot-paths: Static id 1152 at 240,658,561,671: median 0,3 ms
+ROW CHILD head0l dark hot-paths: Button id 374 at 240,677,530,697: median 0,34 ms
+ROW CHILD head0l dark hot-paths: Static id 375 at 240,71,683,95: median 0,49 ms
+ROW CHILD head0l dark hot-paths: WinLib Universal Window2 id 0 at 594,72,682,94: median 0,16 ms
+ROW CHILD head0l dark hot-paths: Static id 3 at 238,38,687,62: median 1,26 ms
+ROW CHILD head0l dark hot-paths: Static id 11 at 14,704,687,705: median 0,14 ms
+ROW CHILD head0l dark hot-paths: Button id 5 at 446,712,521,735: median 0,25 ms
+ROW CHILD head0l dark hot-paths: Button id 2 at 528,712,603,735: median 0,25 ms
+ROW CHILD head0l dark hot-paths: Button id 9 at 610,712,685,735: median 0,3 ms
+ROW CHILD head0l dark hot-paths: ScrollBar id 10 at 676,725,693,742: median 0,21 ms
+ROW LISTVIEW head0l dark hot-paths: items 30; whole (frame) 4,94 ms; client 3,89 ms; client without the state image list 3,54 ms; after putting it back 3,9 ms
+ROW CLOSE head0l dark: Configuration closed by Cancel: True
+  tree items: General | Panels | History | Recycle Bin | Language | Main Window | Appearance | Tabs | Colors | Keyboard | Confirmations | Change Drive Menu and Drive Bar | Drives | Views | Tree View | User Menu | Hot Paths | Command Shell | Security | Icon Overlays | Viewers and Editors | Archivers | Archives Associations in Panels | External Archivers Locations | Packers in Pack Dialog Box | Unpackers in Unpack Dialog Box | Viewers | Alternate Viewers | Editors | Internal Viewer
+ROW INV head0l default hot-paths: children 22, visible 22 [#32770=1 Button=5 ComboBox=1 Edit=2 ScrollBar=1 Static=8 SysHeader32=1 SysListView32=1 SysTreeView32=1 WinLib Universal Window2=1]
+ROW IDLE head0l default hot-paths: 0 ms CPU in 2000 ms; GDI objects 575
+ROW SETTLED head0l default hot-paths: page content PrintWindow 23412 / window DC 23412; OK button PrintWindow 0 / window DC 0
+ROW PAINT head0l default hot-paths: median 42 ms to 97 % content (runs 36,45,42,47,34); not reached in 10 s: 0; median CPU per repaint 16 ms
+ROW UPDATENOW head0l default hot-paths: median 16 ms for RedrawWindow(INVALIDATE|ERASE|FRAME|ALLCHILDREN|UPDATENOW) (runs 18,3,17,1,14,6,15,6,16,16,3,14,8)
+ROW CHILD head0l default hot-paths: SysTreeView32 id 1 at 14,38,232,697: median 1,84 ms
+ROW CHILD head0l default hot-paths: SysListView32 id 371 at 240,95,683,562: median 4,85 ms
+ROW CHILD head0l default hot-paths: SysHeader32 id 0 at 242,97,664,121: median 0,33 ms
+ROW CHILD head0l default hot-paths: Static id 1153 at 240,572,294,585: median 0,19 ms
+ROW CHILD head0l default hot-paths: Edit id 376 at 298,568,592,588: median 0,43 ms
+ROW CHILD head0l default hot-paths: Static id 1154 at 604,572,630,585: median 0,16 ms
+ROW CHILD head0l default hot-paths: ComboBox id 377 at 631,568,682,594: median 0,28 ms
+ROW CHILD head0l default hot-paths: Static id 1150 at 240,598,294,611: median 0,18 ms
+ROW CHILD head0l default hot-paths: Edit id 373 at 298,594,658,614: median 0,42 ms
+ROW CHILD head0l default hot-paths: Button id 372 at 664,594,682,614: median 0,19 ms
+ROW CHILD head0l default hot-paths: Static id 1151 at 240,642,563,655: median 0,36 ms
+ROW CHILD head0l default hot-paths: Static id 1152 at 240,658,561,671: median 0,34 ms
+ROW CHILD head0l default hot-paths: Button id 374 at 240,677,530,697: median 0,34 ms
+ROW CHILD head0l default hot-paths: Static id 375 at 240,71,683,95: median 0,44 ms
+ROW CHILD head0l default hot-paths: WinLib Universal Window2 id 0 at 594,72,682,94: median 0,19 ms
+ROW CHILD head0l default hot-paths: Static id 3 at 238,38,687,62: median 1 ms
+ROW CHILD head0l default hot-paths: Static id 11 at 14,704,687,705: median 0,09 ms
+ROW CHILD head0l default hot-paths: Button id 5 at 446,712,521,735: median 0,27 ms
+ROW CHILD head0l default hot-paths: Button id 2 at 528,712,603,735: median 0,26 ms
+ROW CHILD head0l default hot-paths: Button id 9 at 610,712,685,735: median 0,3 ms
+ROW CHILD head0l default hot-paths: ScrollBar id 10 at 676,725,693,742: median 0,17 ms
+ROW LISTVIEW head0l default hot-paths: items 30; whole (frame) 4,36 ms; client 4,47 ms; client without the state image list 3,3 ms; after putting it back 3,91 ms
+ROW CLOSE head0l default: Configuration closed by Cancel: True
+Registry: restored; identical=True; SHA-256 before AB741BA6A34CB803C329065D06BADBB3060C3A3D793AE6C70EEA3F8EB555424F / after AB741BA6A34CB803C329065D06BADBB3060C3A3D793AE6C70EEA3F8EB555424F
+registry restored+identical: True
