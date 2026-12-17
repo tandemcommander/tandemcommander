@@ -3,7 +3,7 @@
 **Feature Branch**: `512-dark-program-wide`
 **Created**: 2026-12-17
 **Status**: Draft
-**Input**: User description: "Backlog item dark-theme-code-view-md-view-chrome-and-program-wide-review - implement exactly what it describes."
+**Input**: User description: "Backlog item dark-theme-code-view-md-view-chrome-and-program-wide-review - implement exactly what it describes." From backlog item dark-theme-code-view-md-view-chrome-and-program-wide-review.
 
 ## Background
 

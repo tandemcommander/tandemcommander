@@ -1,7 +1,7 @@
 ---
 title: Dark theme: Code View and MD View chrome, black submenu arrows, program-wide review
 type: bug
-status: open
+status: in-progress
 severity: 4
 area: other-plugins
 source: manual
@@ -10,7 +10,7 @@ created: 2026-12-17
 updated: 2026-12-17
 verified: 2026-12-17 a3e853aa
 effort: L
-feature: -
+feature: 512
 related: [file-comparator-settings-the-colors-page-blocks-a-repaint-in, dark-theme-group-box-frames-are-nearly-invisible, dark-theme-pictview-zoom-dialog-combo-box-shows-a-white, dark-sheet-tab-strip-icon-inset-and-selected-tab-growth-do]
 depends-on: []
 reason: -
@@ -87,3 +87,4 @@ this item at position 1 of *Next* right after 511 and to run it at once.
 - 2026-12-17 — attached mdview_1.png (230.5 KB)
 - 2026-12-17 — moved to Next position 1
 - 2026-12-17 — verified at a3e853aa: present at a3e853aa: codeview/mdview darkmenu.cpp draw no submenu arrow and paint no menu-bar line; checkboxes keep DarkMode_Explorer accent; code same as the maintainer screenshots (b97edcc8)
+- 2026-12-17 — run started, feature 512
