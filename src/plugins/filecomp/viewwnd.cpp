@@ -202,17 +202,6 @@ CFileViewWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         return ret;
     }
 
-    case WM_PRINT:
-    {
-        // feature 512 (F-32): a window printed with its frame (PrintWindow, WM_PRINT with
-        // PRF_NONCLIENT) gets the system's light edge without a WM_NCPAINT - the content-view
-        // frame pair there too
-        LRESULT ret = CWindow::WindowProc(uMsg, wParam, lParam);
-        if (lParam & PRF_NONCLIENT)
-            PaintDarkStaticEdgeDC(HWindow, (HDC)wParam);
-        return ret;
-    }
-
     case WM_USER_CREATE:
     {
         RECT cr;
