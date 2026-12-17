@@ -438,6 +438,26 @@ CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
     CALL_STACK_MESSAGE4("CViewerWindow::WindowProc(0x%X, 0x%IX, 0x%IX)", uMsg, wParam, lParam);
 
+    // feature 512 (F-03): the dark menus - before the fatal-error state below, which hands every
+    // other message to DefWindowProc (the menu stays usable in that state)
+    {
+        LRESULT menuResult = 0;
+        if (ViewerMenuHandleMessage(HWindow, uMsg, wParam, lParam, menuResult))
+            return menuResult;
+        if ((uMsg == WM_NCPAINT || uMsg == WM_NCACTIVATE) && ViewerMenuIsDark())
+        {
+            LRESULT r = CWindow::WindowProc(uMsg, wParam, lParam);
+            ViewerMenuPaintBarLine(HWindow, NULL); // F-02: the light row under the bar
+            return r;
+        }
+        if (uMsg == WM_PRINT && (lParam & PRF_NONCLIENT) != 0 && ViewerMenuIsDark())
+        {
+            LRESULT r = CWindow::WindowProc(uMsg, wParam, lParam);
+            ViewerMenuPaintBarLine(HWindow, (HDC)wParam); // the same row in a WM_PRINT copy
+            return r;
+        }
+    }
+
     if (WaitForViewerRefresh && // "fatal error" state, waiting for recovery via WM_USER_VIEWERREFRESH
         uMsg != WM_SETCURSOR && // these messages are handled identically in both states (ok and fatal)
         uMsg != WM_DESTROY)
@@ -841,6 +861,11 @@ CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         ThemeApplyToTopLevel(HWindow);
         SetWindowTheme(HWindow, IsDarkThemeActive() ? L"DarkMode_Explorer" : NULL, NULL);
         ThemeApplyToTooltip(HToolTip); // feature 049 (E4)
+        // feature 512 (F-03): the menu follows a live theme switch both ways (the first window to
+        // get the broadcast converts or restores the shared menu; every window redraws its bar)
+        ViewerMenuSyncTheme();
+        DrawMenuBar(HWindow);
+        RedrawWindow(HWindow, NULL, NULL, RDW_FRAME | RDW_INVALIDATE);
         InvalidateRect(HWindow, NULL, TRUE);
         ConfigHasChanged();
         return 0;
@@ -3187,8 +3212,10 @@ CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
                 POINT p;
                 GetCursorPos(&p);
+                ViewerMenuApplyPopup(subMenu); // feature 512 (F-03): the dark context menu
                 DWORD cmd = TrackPopupMenuEx(subMenu, TPM_RETURNCMD | TPM_LEFTALIGN | TPM_RIGHTBUTTON,
                                              p.x, p.y, HWindow, NULL);
+                ViewerMenuReleasePopup(subMenu);
                 if (cmd != 0)
                     PostMessage(HWindow, WM_COMMAND, cmd, 0);
             }
@@ -3633,6 +3660,7 @@ MENU_TEMPLATE_ITEM ViewerCodingMenu[] =
             {
                 CheckMenuItem(subMenu, CM_VIEWER_AUTOCOPY, MF_BYCOMMAND | (Configuration.AutoCopySelection ? MF_CHECKED : MF_UNCHECKED));
             }
+            ViewerMenuPrepare(HWindow); // feature 512 (F-03): the items added above drawn dark too
         }
         break;
     }

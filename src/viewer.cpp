@@ -16,6 +16,7 @@
 #include "dialogs.h"     // feature 311: DlgItemTextFitsU8
 #include "salhexfield.h" // feature 397: SalHexFieldTidyW
 #include "salfindseed.h" // feature 398: SalFindSeedDecodeW
+#include "themes_darkmenu.h" // feature 512 (F-03): the Dark look of the viewer's native menus
 
 const char* CVIEWERWINDOW_CLASSNAME = "Salamander's Viewer Window";
 
@@ -41,6 +42,151 @@ HACCEL ViewerTable = NULL;
 BOOL UseCustomViewerFont = FALSE;
 LOGFONT ViewerLogFont;
 HMENU ViewerMenu = NULL;
+
+// Feature 512 (F-03): ViewerMenu's Dark state. The menu is shared by the viewer windows of every
+// thread, so its conversion is serialised; restored items keep their paint data until ReleaseViewer
+// (another viewer's thread might be drawing one of them at the moment of a theme switch).
+static SRWLOCK ViewerMenuThemeLock = SRWLOCK_INIT;
+static BOOL ViewerMenuDark = FALSE;
+static UINT ViewerMenuDpi = 0; // the DPI its items were last measured at (0 = not known yet)
+
+static COLORREF ViewerMenuThemeColor(int index) { return ThemeSysColor(index); }
+static HBRUSH ViewerMenuThemeBrush(int index) { return ThemeSysColorBrush(index); }
+
+void ViewerMenuSyncTheme()
+{
+    BOOL dark = IsDarkThemeActive();
+    AcquireSRWLockExclusive(&ViewerMenuThemeLock);
+    ThemeDarkMenuSetPalette(ViewerMenuThemeColor, ViewerMenuThemeBrush);
+    if (ViewerMenu != NULL && dark != ViewerMenuDark)
+    {
+        if (dark)
+            ThemeDarkMenuApply(ViewerMenu);
+        else
+            ThemeDarkMenuRestore(ViewerMenu, false);
+        ViewerMenuDark = dark;
+        ViewerMenuDpi = 0;
+    }
+    ReleaseSRWLockExclusive(&ViewerMenuThemeLock);
+}
+
+void ViewerMenuPrepare(HWND hwnd)
+{
+    BOOL redrawBar = FALSE;
+    AcquireSRWLockExclusive(&ViewerMenuThemeLock);
+    if (ViewerMenuDark && ViewerMenu != NULL)
+    {
+        ThemeDarkMenuApply(ViewerMenu); // the items added since (the coding submenu at its first opening)
+        UINT dpi = ThemeDarkMenuWindowDpi(hwnd);
+        if (ViewerMenuDpi != 0 && dpi != 0 && dpi != ViewerMenuDpi)
+        {
+            ThemeDarkMenuRemeasure(ViewerMenu); // feature 424: a window on a monitor of another scaling
+            redrawBar = TRUE;
+        }
+        if (dpi != 0)
+            ViewerMenuDpi = dpi;
+    }
+    ReleaseSRWLockExclusive(&ViewerMenuThemeLock);
+    if (redrawBar)
+        DrawMenuBar(hwnd);
+}
+
+void ViewerMenuWindowCreated(HWND hwnd)
+{
+    // winlib attaches the window object at WM_CREATE: the bar's WM_MEASUREITEM sent while
+    // CreateWindowEx computed the non-client area went to DefWindowProc (zero sizes, the bar items
+    // drawn over each other - measured on the build). The items are measured again now.
+    BOOL redraw = FALSE;
+    AcquireSRWLockExclusive(&ViewerMenuThemeLock);
+    if (ViewerMenuDark && ViewerMenu != NULL)
+    {
+        ThemeDarkMenuRemeasure(ViewerMenu);
+        UINT dpi = ThemeDarkMenuWindowDpi(hwnd);
+        if (dpi != 0)
+            ViewerMenuDpi = dpi;
+        redraw = TRUE;
+    }
+    ReleaseSRWLockExclusive(&ViewerMenuThemeLock);
+    if (redraw)
+        DrawMenuBar(hwnd);
+}
+
+BOOL ViewerMenuIsDark()
+{
+    return ViewerMenuDark;
+}
+
+void ViewerMenuPaintBarLine(HWND hwnd, HDC printDC)
+{
+    if (ViewerMenuDark)
+        ThemeDarkMenuPaintBarLine(hwnd, printDC); // F-02: the light 1-px row under the dark menu bar
+}
+
+void ViewerMenuApplyPopup(HMENU popup)
+{
+    if (popup != NULL && IsDarkThemeActive())
+    {
+        ThemeDarkMenuSetPalette(ViewerMenuThemeColor, ViewerMenuThemeBrush);
+        ThemeDarkMenuApplyPopup(popup);
+    }
+}
+
+void ViewerMenuReleasePopup(HMENU popup)
+{
+    if (popup != NULL)
+        ThemeDarkMenuRestore(popup, true); // nothing of this code in it (Default): no change
+}
+
+// The viewer window's messages for its dark menus; TRUE = handled, 'result' is the answer. Called at
+// the start of CViewerWindow::WindowProc, also in the fatal-error state (which hands every other
+// message to DefWindowProc).
+BOOL ViewerMenuHandleMessage(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam, LRESULT& result)
+{
+    switch (uMsg)
+    {
+    case WM_MEASUREITEM:
+        if (wParam == 0 && ThemeDarkMenuMeasureItem((MEASUREITEMSTRUCT*)lParam, ThemeDarkMenuWindowDpi(hwnd)))
+        {
+            result = TRUE;
+            return TRUE;
+        }
+        break;
+
+    case WM_DRAWITEM:
+        if (wParam == 0 && ThemeDarkMenuDrawItem((const DRAWITEMSTRUCT*)lParam, ThemeDarkMenuWindowDpi(hwnd)))
+        {
+            result = TRUE;
+            return TRUE;
+        }
+        break;
+
+    case WM_MENUCHAR:
+    {
+        // owner-drawn items lose the automatic '&' mnemonic matching (a menu without items of this
+        // code answers MNC_IGNORE and the default handling runs)
+        LRESULT r = ThemeDarkMenuHandleMenuChar(hwnd, (HMENU)lParam, wParam);
+        if (HIWORD(r) != MNC_IGNORE)
+        {
+            result = r;
+            return TRUE;
+        }
+        break;
+    }
+
+    case WM_DPICHANGED:
+        if (ViewerMenuDark)
+        {
+            AcquireSRWLockExclusive(&ViewerMenuThemeLock);
+            if (ViewerMenu != NULL)
+                ThemeDarkMenuRemeasure(ViewerMenu);
+            ViewerMenuDpi = HIWORD(wParam);
+            ReleaseSRWLockExclusive(&ViewerMenuThemeLock);
+            DrawMenuBar(hwnd);
+        }
+        break; // the window's own handling (the new size) runs as before
+    }
+    return FALSE;
+}
 int CharWidth = 1,  // character width (in points); we divide by this value, so we will never set it to zero
     CharHeight = 1; // character height (in points); we divide by this value, so we will never set it to zero
 
@@ -1621,7 +1767,11 @@ void ClearViewerHistory(BOOL dataOnly)
 void ReleaseViewer()
 {
     if (ViewerMenu != NULL)
+    {
+        ThemeDarkMenuRestore(ViewerMenu, true); // feature 512: the paint data of a dark menu
         DestroyMenu(ViewerMenu);
+    }
+    ThemeDarkMenuReleaseResources();
     ClearViewerHistory(TRUE); // we only want to clear the data
     if (ViewerContinue != NULL)
         HANDLES(CloseHandle(ViewerContinue));

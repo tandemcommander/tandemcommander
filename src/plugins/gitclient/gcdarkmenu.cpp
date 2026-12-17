@@ -7,6 +7,7 @@
 
 #include "precomp.h"
 #include "gcdarkmenu.h"
+#include "../../common/themes_menu.h" // feature 512: the submenu arrow and separator rules
 
 // paint data attached to each owner-drawn item via dwItemData
 struct GcDarkMenuItemData
@@ -14,6 +15,7 @@ struct GcDarkMenuItemData
     std::wstring text; // label incl. '&' mnemonic and optional "\tCtrl+X" accel
     bool isSeparator;
     bool isBarItem;
+    bool hasSubmenu = false; // feature 512 (F-01): recorded at GcDarkMenuApply; read live as a fallback
     bool lightBar = false; // a Light menu bar item on the chrome colour (V2-14): GcLightBar* colours
 };
 
@@ -131,6 +133,7 @@ static void ApplyToMenu(HMENU menu, bool barLevel)
         d->text = GcMenuItemText(menu, i);
         d->isSeparator = (mii.fType & MFT_SEPARATOR) != 0;
         d->isBarItem = barLevel;
+        d->hasSubmenu = mii.hSubMenu != NULL;
 
         MENUITEMINFOW set;
         memset(&set, 0, sizeof(set));
@@ -354,6 +357,21 @@ static void DrawMenuGlyph(HDC dc, int x, int y, UINT dfcs, COLORREF fg, COLORREF
     DeleteDC(mem);
 }
 
+// feature 512 (F-01): whether the item opens a submenu - recorded at GcDarkMenuApply, read live from
+// the menu as well (an item given a submenu later)
+static bool GcDarkMenuItemHasSubmenu(const DRAWITEMSTRUCT* dis, const GcDarkMenuItemData* d)
+{
+    if (d->isBarItem || d->isSeparator)
+        return false;
+    if (d->hasSubmenu)
+        return true;
+    MENUITEMINFOW mii;
+    memset(&mii, 0, sizeof(mii));
+    mii.cbSize = sizeof(mii);
+    mii.fMask = MIIM_SUBMENU;
+    return GetMenuItemInfoW((HMENU)dis->hwndItem, dis->itemID, FALSE, &mii) && mii.hSubMenu != NULL;
+}
+
 BOOL GcDarkMenuDrawItem(const DRAWITEMSTRUCT* dis, UINT dpi)
 {
     if (dis->CtlType != ODT_MENU || dis->itemData == 0)
@@ -391,9 +409,13 @@ BOOL GcDarkMenuDrawItem(const DRAWITEMSTRUCT* dis, UINT dpi)
 
     if (d->isSeparator)
     {
-        int y = (rc.top + rc.bottom) / 2;
-        RECT line = {rc.left + 8, y, rc.right - 8, y + 1};
-        FillRect(dc, &line, SalamanderGeneral->GetThemeSysColorBrush(COLOR_3DLIGHT));
+        // feature 512 (F-04): the core's etched pair, dark row over light row
+        int y = ThemeMenuSeparatorTop(rc.top, rc.bottom);
+        for (int row = 0; row < 2; row++)
+        {
+            RECT line = {rc.left + 8, y + row, rc.right - 8, y + row + 1};
+            FillRect(dc, &line, SalamanderGeneral->GetThemeSysColorBrush(ThemeMenuSeparatorInkIndex(row)));
+        }
         return TRUE;
     }
 
@@ -445,6 +467,19 @@ BOOL GcDarkMenuDrawItem(const DRAWITEMSTRUCT* dis, UINT dpi)
                 dfcs = DFCS_MENUBULLET;
             int gy = rc.top + ((rc.bottom - rc.top) - GetSystemMetricsForDpi(SM_CYMENUCHECK, GcDarkMenuDpi(dpi))) / 2;
             DrawMenuGlyph(dc, rc.left + 3, gy, dfcs, txtColor, bkColor, dpi);
+        }
+        if (GcDarkMenuItemHasSubmenu(dis, d))
+        {
+            // feature 512 (F-01): the arrow in the row's text ink; the system's own (black) arrow,
+            // drawn into this DC after WM_DRAWITEM, is clipped away
+            bool disabled = (dis->itemState & (ODS_GRAYED | ODS_DISABLED)) != 0;
+            COLORREF ink = SalamanderGeneral->GetThemeSysColor(ThemeMenuArrowInkIndex(disabled, selected != FALSE));
+            int glyph = GetSystemMetricsForDpi(SM_CXMENUCHECK, GcDarkMenuDpi(dpi));
+            RECT box = ThemeMenuArrowBox(rc, glyph, MulDiv(2, (int)GcDarkMenuDpi(dpi), 96));
+            DrawMenuGlyph(dc, box.left, box.top, DFCS_MENUARROW, ink, bkColor, dpi);
+            SelectObject(dc, oldFont);
+            ExcludeClipRect(dc, rc.left, rc.top, rc.right, rc.bottom);
+            return TRUE;
         }
     }
     SelectObject(dc, oldFont);
