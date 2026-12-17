@@ -17,7 +17,7 @@ implementation packages.
 - [ ] T003 [P] Agent M1 (material, core): write specs/512-dark-program-wide/probe/dark512_core.ps1 per contracts/material.md and the catalogue (main window, menus, context menu, every Configuration page with control states, the core's dialogs)
 - [ ] T004 [P] Agent M2 (material, plug-ins): write specs/512-dark-program-wide/probe/dark512_plugins.ps1 per contracts/material.md (every shipped plug-in's windows, menus with submenus, configuration dialogs / sheets, main dialogs; Code View and MD View menu-bar row and submenu arrows measured)
 - [ ] T005 Run both probes with label `before` (one at a time) -> specs/512-dark-program-wide/probe/captures_before/index.tsv; record NOT DRIVEN entries in fix-log.md
-- [ ] T006 [P] Agents R-A, R-B, R-C (independent UI review) -> specs/512-dark-program-wide/review/reviewer_A.md, reviewer_B.md, reviewer_C.md per contracts/findings.md
+- [ ] T006 [P] Agents R-A, R-B, R-C (independent UI review) -> specs/512-dark-program-wide/review/reviewer_A.md, reviewer_B.md, reviewer_C.md per contracts/findings.md; each also judges the three related 511 items (group box frames, PictView Zoom combo focus frame, sheet tab strip DPI insets) and notes File Comparator's Colors page
 - [ ] T007 Agent C1 (coordinator) -> specs/512-dark-program-wide/review/consolidated.md with the palette table, findings F-nn, packages; copy the palette table into fix-log.md
 - [ ] T008 Add the pure rules header src/common/themes_controls.h and saltests TestDarkControls512 in src/saltests/saltests.cpp (checkbox colours, field border colours, submenu arrow box; Default = native)
 
@@ -45,14 +45,14 @@ implementation packages.
 - [ ] T014 [US3] Agent I3 (only if consolidated.md has I3 findings): fixes in the plug-ins' own code under src/plugins/<name>/
 - [ ] T015 [US3] Merge the I1 / I2 / I3 work into the branch, `.\build.cmd full`, saltests; write specs/512-dark-program-wide/review/addressed_1.md
 - [ ] T016 [US3] Run both probes with label `after1`; measured rows recorded in fix-log.md
-- [ ] T017 [US3] UI checker iteration 1: two independent agents -> review/check_1_x.md, review/check_1_y.md; fix every RETURN of severity 4+
-- [ ] T018 [US3] UI checker iteration 2 (and further until ITERATION PASS) with a new after label; severity 1-3 leftovers to the Inbox
+- [ ] T017 [US3] UI checker iteration 1: two independent agents, each given the before captures, review/consolidated.md, the after1 captures and review/addressed_1.md -> review/check_1_x.md, review/check_1_y.md; fix every RETURN of severity 4+
+- [ ] T018 [US3] UI checker iteration 2 (and further until ITERATION PASS): review/addressed_<n>.md, a new after label, fresh checker agents with the same four inputs; severity 1-3 leftovers to the Inbox
 
 ## Phase 6: Polish
 
 - [ ] T019 Live theme switch rows (Dark <-> Default with a viewer and a dialog open) in the probes; idle CPU / GDI object row
 - [ ] T020 Default and Classic icon set unchanged (`DEFAULT-SAME` rows against `before`)
-- [ ] T021 Encoding guard, build, saltests; fix-log.md complete; the closing report's per-item statement for the three related 511 items
+- [ ] T021 Encoding guard, build, saltests; plug-in ABI unchanged (no change under src/plugins/shared/spl_*.h, FR-012); fix-log.md complete; the closing report's per-item statement for the three related 511 items
 
 ## Dependencies
 
