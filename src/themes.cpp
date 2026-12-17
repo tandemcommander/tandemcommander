@@ -985,6 +985,91 @@ static LRESULT CALLBACK ThemeRadioGlyphSubclassProc(HWND hWnd, UINT uMsg, WPARAM
 // and its grayscale pixels are remapped (white -> dark field, black ->
 // light text); strongly chromatic pixels - the blue segment selection - are
 // preserved (feature 049). The Default theme passes through.
+// the remap of a native light rendering: grayscale pixels from white (the field) to black (the
+// text) become the Dark field .. text range; strongly chromatic pixels stay
+static void ThemeRemapGrayscaleField(DWORD* px, int count)
+{
+    COLORREF fieldC = ThemeSysColor(COLOR_WINDOW);
+    COLORREF textC = ThemeSysColor(COLOR_WINDOWTEXT);
+    int field = GetRValue(fieldC); // both palette entries are gray
+    int text = GetRValue(textC);
+    int i;
+    for (i = 0; i < count; i++)
+    {
+        DWORD p = px[i];
+        int pr = (int)((p >> 16) & 0xFF);
+        int pg = (int)((p >> 8) & 0xFF);
+        int pb = (int)(p & 0xFF);
+        int maxc = pr > pg ? (pr > pb ? pr : pb) : (pg > pb ? pg : pb);
+        int minc = pr < pg ? (pr < pb ? pr : pb) : (pg < pb ? pg : pb);
+        // keep strongly chromatic pixels (segment selection);
+        // weakly tinted ClearType fringes are remapped smoothly
+        if (maxc - minc > 64)
+            continue;
+        int v = (pr + pg + pb) / 3;
+        int nv = text + MulDiv(v, field - text, 255);
+        px[i] = ((DWORD)nv << 16) | ((DWORD)nv << 8) | (DWORD)nv;
+    }
+}
+
+static BOOL ThemeIsHotKeyControl(HWND hWnd)
+{
+    WCHAR cls[32];
+    return GetClassNameW(hWnd, cls, _countof(cls)) > 0 && _wcsicmp(cls, HOTKEY_CLASSW) == 0;
+}
+
+// feature 511: msctls_hotkey32 paints nothing for WM_PRINTCLIENT (the Screen Capture dialog's
+// hot key field was blank in Dark), and given a memory DC as WM_PAINT's wParam it still drew
+// its text on the screen (review round 2: black text on a white box). So it paints itself as
+// usual (its own BeginPaint / EndPaint), then its client area is read back from the window
+// DC, remapped and put back; the caret is hidden meanwhile so that its XOR pixels are neither
+// remapped nor left inverted
+static void ThemePaintDarkHotKey(HWND hWnd)
+{
+    BOOL caretHidden = HideCaret(hWnd); // FALSE when the caret is not this window's
+    RECT r;
+    GetClientRect(hWnd, &r);
+    int w = r.right;
+    int h = r.bottom;
+    // the whole field is painted anew on white: what is read back is then always the native
+    // light rendering, never pixels this function already remapped (which would invert back)
+    HDC hDC = (w > 0 && h > 0) ? GetDC(hWnd) : NULL;
+    if (hDC != NULL)
+        FillRect(hDC, &r, (HBRUSH)GetStockObject(WHITE_BRUSH));
+    InvalidateRect(hWnd, NULL, FALSE);
+    DefSubclassProc(hWnd, WM_PAINT, 0, 0);
+    if (hDC != NULL)
+    {
+        BITMAPINFO bi;
+        memset(&bi, 0, sizeof(bi));
+        bi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
+        bi.bmiHeader.biWidth = w;
+        bi.bmiHeader.biHeight = -h; // top-down
+        bi.bmiHeader.biPlanes = 1;
+        bi.bmiHeader.biBitCount = 32;
+        bi.bmiHeader.biCompression = BI_RGB;
+        void* bits = NULL;
+        HDC memDC = HANDLES(CreateCompatibleDC(hDC));
+        HBITMAP hDib = HANDLES(CreateDIBSection(hDC, &bi, DIB_RGB_COLORS, &bits, NULL, 0));
+        if (memDC != NULL && hDib != NULL && bits != NULL)
+        {
+            HBITMAP hOldBmp = (HBITMAP)SelectObject(memDC, hDib);
+            BitBlt(memDC, 0, 0, w, h, hDC, 0, 0, SRCCOPY);
+            GdiFlush();
+            ThemeRemapGrayscaleField((DWORD*)bits, w * h);
+            BitBlt(hDC, 0, 0, w, h, memDC, 0, 0, SRCCOPY);
+            SelectObject(memDC, hOldBmp);
+        }
+        if (hDib != NULL)
+            HANDLES(DeleteObject(hDib));
+        if (memDC != NULL)
+            HANDLES(DeleteDC(memDC));
+        ReleaseDC(hWnd, hDC);
+    }
+    if (caretHidden)
+        ShowCaret(hWnd);
+}
+
 static LRESULT CALLBACK ThemeGrayscaleRemapSubclassProc(HWND hWnd, UINT uMsg, WPARAM wParam,
                                                         LPARAM lParam, UINT_PTR uIdSubclass,
                                                         DWORD_PTR dwRefData)
@@ -1021,10 +1106,34 @@ static LRESULT CALLBACK ThemeGrayscaleRemapSubclassProc(HWND hWnd, UINT uMsg, WP
         return 0;
     }
 
+    case WM_SETFOCUS:
+    case WM_KILLFOCUS:
+    case WM_KEYDOWN:
+    case WM_KEYUP:
+    case WM_SYSKEYDOWN:
+    case WM_SYSKEYUP:
+    case WM_ENABLE:
+    case HKM_SETHOTKEY:
+    {
+        // feature 511 review round 2: the hot key control may draw its text straight on the
+        // screen when its state changes; a repaint lets the remapped WM_PAINT below cover it
+        if (!IsDarkThemeActive() || !ThemeIsHotKeyControl(hWnd))
+            break;
+        LRESULT res = DefSubclassProc(hWnd, uMsg, wParam, lParam);
+        InvalidateRect(hWnd, NULL, FALSE);
+        return res;
+    }
+
     case WM_PAINT:
     {
         if (!IsDarkThemeActive())
             break; // normal drawing
+
+        if (ThemeIsHotKeyControl(hWnd))
+        {
+            ThemePaintDarkHotKey(hWnd);
+            return 0;
+        }
 
         PAINTSTRUCT ps;
         HDC hDC = BeginPaint(hWnd, &ps);
@@ -1050,40 +1159,9 @@ static LRESULT CALLBACK ThemeGrayscaleRemapSubclassProc(HWND hWnd, UINT uMsg, WP
                 HBITMAP hOldBmp = (HBITMAP)SelectObject(memDC, hDib);
                 // the native painter assumes the light window background
                 FillRect(memDC, &r, (HBRUSH)GetStockObject(WHITE_BRUSH));
-                // feature 511: msctls_hotkey32 paints nothing for WM_PRINTCLIENT (the Screen
-                // Capture dialog's hot key field was blank in Dark); like the other common
-                // controls it paints into the DC passed as WM_PAINT's wParam
-                WCHAR cls[32];
-                BOOL hotKey = GetClassNameW(hWnd, cls, _countof(cls)) > 0 && _wcsicmp(cls, HOTKEY_CLASSW) == 0;
-                if (hotKey)
-                    DefSubclassProc(hWnd, WM_PAINT, (WPARAM)memDC, 0);
-                else
-                    DefSubclassProc(hWnd, WM_PRINTCLIENT, (WPARAM)memDC, PRF_CLIENT);
+                DefSubclassProc(hWnd, WM_PRINTCLIENT, (WPARAM)memDC, PRF_CLIENT);
                 GdiFlush();
-
-                COLORREF fieldC = ThemeSysColor(COLOR_WINDOW);
-                COLORREF textC = ThemeSysColor(COLOR_WINDOWTEXT);
-                int field = GetRValue(fieldC); // both palette entries are gray
-                int text = GetRValue(textC);
-                DWORD* px = (DWORD*)bits;
-                int count = w * h;
-                int i;
-                for (i = 0; i < count; i++)
-                {
-                    DWORD p = px[i];
-                    int pr = (int)((p >> 16) & 0xFF);
-                    int pg = (int)((p >> 8) & 0xFF);
-                    int pb = (int)(p & 0xFF);
-                    int maxc = pr > pg ? (pr > pb ? pr : pb) : (pg > pb ? pg : pb);
-                    int minc = pr < pg ? (pr < pb ? pr : pb) : (pg < pb ? pg : pb);
-                    // keep strongly chromatic pixels (segment selection);
-                    // weakly tinted ClearType fringes are remapped smoothly
-                    if (maxc - minc > 64)
-                        continue;
-                    int v = (pr + pg + pb) / 3;
-                    int nv = text + MulDiv(v, field - text, 255);
-                    px[i] = ((DWORD)nv << 16) | ((DWORD)nv << 8) | (DWORD)nv;
-                }
+                ThemeRemapGrayscaleField((DWORD*)bits, w * h);
                 BitBlt(hDC, 0, 0, w, h, memDC, 0, 0, SRCCOPY);
                 SelectObject(memDC, hOldBmp);
             }

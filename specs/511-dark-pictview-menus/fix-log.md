@@ -264,3 +264,105 @@ from capture artefacts, no GDI leak, the round-1 findings gone. Their findings, 
 - **S2**: the fix-log did not record after3 and the probe failed on the dropped page 5 - both done.
 - **N2**: the rebar reset in Default - see D above. **N4** (disabled group boxes etched): not so - the
   core's `ThemeGroupBoxSubclassProc` already draws a disabled group label in `COLOR_GRAYTEXT`.
+
+## Probe runs before2 / after5 / after6 / after7
+
+- **before2** (the old build, HEAD0 `c144d697`, built in the worktree `%TEMP%\tc511_before_wt` with
+  `build.cmd` - no runtime data, so its menus show the Classic fallback icons): every Dark defect of
+  the item shown again, now also across the program - core menus 1.46:1, the panels' empty-area
+  context menu 1.46:1, `PV-LINE` / `PV-EDGE` light pixels, `PV-BACK` `#ABABAB`, the FTP and File
+  Comparator sheets with a light frame (22132 / 16688 light px) and a light tab strip (`#F3F3F3` /
+  `#F0F0F0`), the etched separators light (908 px on FTP page 1), the hot key field blank.
+  `ROWS: 41 FAIL` (Dark), the Default rows INFO.
+- **File Comparator's *Colors* page** blocks a synchronous repaint in Dark **in the old build too**
+  (`result_before2.txt`, `PV-SHEET-filecomp1/2` NOT DRIVEN) - not caused by 511. After it the
+  program no longer served the probe, so the first before2 / after5 pair lost every later Dark row
+  (PictView). The probe now runs the plug-in sheets last (in `Run-Theme`'s `finally`) and a failure
+  in one theme no longer stops the other. Inbox item
+  `file-comparator-settings-the-colors-page-blocks-a-repaint-in` (severity 6, measure:511) and a
+  line of the release checklist.
+- **after5** (new build): every Dark row PASS except `PV-SHEET-ftp4` (the whole-window capture
+  missed the strip 3 times and the composed capture of the tab control alone did too, while its
+  print-path capture held the dark strip with labels - the fallback now accepts either) and the
+  two File Comparator pages NOT DRIVEN. Its Default theme did not run: `Guard-Mine` found another
+  `tandemcommander.exe` (pid 34032, not the probe's) between the themes; the after6 quick run met
+  another one (pid 6780) at its start. Neither was running a minute later and none was seen in a
+  60 s watch before after7. `Guard-Mine` now logs the path, start time and parent of such a process.
+  The registry was restored and identical after both runs.
+- **after6** (`-Only dlg`, the hot key fix of review round 2 below): Dark did not run (the guard
+  above); Default `PV-HOTKEY` INFO.
+- **after7** (the full run, final build): **every Dark row PASS** except the two File Comparator
+  pages NOT DRIVEN (pre-existing, above). `PV-HOTKEY-capture` PASS: field `#383838`, 55 text pixels,
+  0 pixels darker than the field. Panels' empty-area context menu 4.66:1, View > Pages 4.66:1,
+  `PV-BACK` `#202020`, `PV-LINE` / `PV-EDGE` 0 light px, every PictView / FTP / File Comparator
+  page 0 light frame pixels. `ROWS: 14 FAIL` - all `DEFAULT-SAME` against before2, explained:
+  - before2's icons are the Classic fallback (the worktree build has no Fluent files) - the icon
+    column x 5..21 differs in every core menu;
+  - several before captures were taken before the popup finished painting (rows or submenu arrows
+    missing: `core2`, `core6`, `pv1`, the arrow of *Advanced* / *Multipage Images*; `core5` and
+    `panel_bgcontext` differ in size);
+  - `core3` differs in the *Paste (Change Directory)* row: the clipboard held a path in after7;
+  - `pv_context` / `pv_window_whole` / `cv_window`: captured mid-paint or with other content.
+  Compared with the first before run (`captures_before`, the same Fluent icons), every row painted
+  in both captures is identical pixel for pixel: the differences are only the submenu arrows
+  (16 px each), the clipboard row and the half-painted before captures (band analysis in this
+  session). Default is unchanged.
+- The Inbox item `pictview-multipage-images-in-the-view-menu-shows-no-submenu` (added in
+  verification round 1) was a capture artefact of the same kind. With stable captures,
+  *Multipage Images*, *Recent Files* and *Recent Directories* show their arrows in both themes
+  (`captures_after7/pv3_DEFAULT.png`, `pv_view_DARK.png`, `pv1_*`). Removed as not reproduced.
+
+## Review round 2 (step 7)
+
+Independent refute-first agent (no GUI probe while the run's probes ran; saltests in its own
+worktree: 660429 checks, 0 failed). Not clean:
+- **M1 (MUST)**: the hot key fix of c49af57b drew black text on a white box inside the dark field
+  (`captures_after4/dlg_capture_DARK.png`: `#FFFFFF` x159 + black glyphs), and `PV-HOTKEY` passed
+  on the white pixels. Cause: `msctls_hotkey32` given a memory DC as `WM_PAINT`'s wParam still
+  drew its text on the screen. Fixed: `ThemePaintDarkHotKey` (`src/themes.cpp`) lets the control
+  paint itself as usual (its own `BeginPaint`) on a white-filled, fully invalidated field. It then
+  reads the client area back from the window DC, remaps it like the other remapped controls
+  (`ThemeRemapGrayscaleField`, shared now) and puts it back. The caret is hidden meanwhile. Focus,
+  key, enable and `HKM_SETHOTKEY` messages repaint the field in Dark. The probe row is stricter: the
+  field's most frequent colour must be dark, >= 15 light pixels, and **no pixel darker than the
+  field**. Negative control: the after4 and after5 captures give 18 darker pixels -> FAIL; after7
+  PASS (0 darker, 55 text px).
+- **S1**: decision 4 - the work after verification round 2 (hot key, separator NC paint, the
+  across / sheet captures) had no independent verification. Verification round 3 runs on the after7
+  captures (below).
+- **S2**: File Comparator's *Colors* page block not in the backlog - Inbox item and release
+  checklist line (above).
+- **S3**: *Expected* says the Classic icon set is unchanged; the probe ran only Fluent 2. The probe
+  has `-IconSet`; run `after7classic` (`-Only core -IconSet 1`) below. Reading: 511 changes no
+  icon artwork; in Dark a disabled row's icon is drawn flat grey whatever the set.
+- **N1**: Code Viewer's menus have no disabled row - the spec says Git Client / Markdown Viewer /
+  Code Viewer disabled ink is covered by code reading. **N2**: the fix-log wording of the separator
+  edge - `ThemeEtchedLineSubclassProc` draws `EDGE_SUNKEN` with the Dark 3D colours. **N3**: the
+  icon on a selected disabled row ~2.9:1, as the contract says. **N4**: `RGB(32,32,32)` is the
+  chosen PictView background (decision 3), not read from the panel colour - the comment is
+  corrected.
+
+## The Classic icon set (review round 2, S3)
+
+- `after7classic` (new build, `-Only core -IconSet 1`): every Dark core menu PASS (disabled rows
+  4.66:1), `ROWS: 0 FAIL`.
+- The first comparison against before2 differed in every disabled icon. The cause was the old
+  build's output folder: the worktree build (`build.cmd`, not `full`) has no `iconsets` /
+  `toolbars`, so it draws fallback icons. The two folders were copied from the new build into the
+  old build's output (data only; 511 changes no icon file) and the old build was run again:
+  `before3classic` (Classic) and `before3` (Fluent 2), both `-Only core`.
+- Default, old against new with the same data:
+  - Classic: `core2`, `core4`, `core6`, `core7`, `core8` identical; `core1` / `core3` differ only
+    by a submenu arrow (16 px, capture timing);
+  - Fluent 2: the same, plus `core3`'s clipboard row and `core6` half-painted in before3;
+  - `core5` (Plugins) differs in width in both sets: the old configuration lists the plug-ins
+    under their cached Czech names - content, not drawing.
+- The Default theme and the Classic icon set are unchanged. In Dark, a disabled row's icon is
+  drawn as a flat grey silhouette whatever the set: the drawing changed, not the artwork.
+
+## Checks after review round 2
+
+- `build.cmd`: BUILD SUCCEEDED.
+- saltests: 660455 checks, 0 failed.
+- `check_encoding --strict`: TOTAL 0.
+- `BL check`: TOTAL 0.

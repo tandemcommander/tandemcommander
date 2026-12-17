@@ -225,7 +225,8 @@ background; a user who chose a colour keeps it.
 
 - Assumption (autonomous run): the program-wide scope is the core's shared popup menu - the menus of
   plug-ins that draw their own menus already draw disabled items readably (read in the code: Markdown Viewer,
-  Code Viewer, Git Client use the Dark grey text colour; Code Viewer's menus captured); plug-ins with native (system-drawn) menus
+  Code Viewer, Git Client use the Dark grey text colour; Code Viewer's menus captured, but they hold
+  no disabled row, so the disabled ink of these three is covered by code reading only); plug-ins with native (system-drawn) menus
   show light system menus in which disabled items are the system's readable grey.
 - Assumption (autonomous run): no change to the plug-in interface - PictView uses the interface's
   existing theme services; the core's menu code serves every plug-in through the existing menu

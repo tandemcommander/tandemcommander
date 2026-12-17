@@ -383,9 +383,10 @@ CButtonData ToolBarButtons[] =
 // sets colors for the entries defined by vceCount
 void RebuildColors(SALCOLOR* colors)
 {
-    // feature 511: in Dark the default area around the picture is near black (the file panels'
-    // background) - the system's application-workspace grey (#ABABAB) glared around the image; a
-    // colour the user chose (no SCF_DEFAULT) is never changed. Rebuilt on every theme switch
+    // feature 511: in Dark the default area around the picture is near black (#202020, the
+    // maintainer's choice towards black; a constant, not read from the panels' colours) - the
+    // system's application-workspace grey (#ABABAB) glared around the image; a colour the user
+    // chose (no SCF_DEFAULT) is never changed. Rebuilt on every theme switch
     // (PLUGINEVENT_COLORSCHANGED -> InitGlobalGUIParameters)
     if (GetFValue(colors[vceBackground]) & SCF_DEFAULT)
         SetRGBPart(&colors[vceBackground], SalamanderGeneral->IsDarkThemeActive() ? RGB(32, 32, 32) : GetSysColor(COLOR_APPWORKSPACE));
