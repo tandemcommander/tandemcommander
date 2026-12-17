@@ -299,6 +299,34 @@ public static class P512
     }
     public static Bitmap WholeTimed(IntPtr h, int ms) { var t = System.Threading.Tasks.Task.Run(() => Whole(h)); return t.Wait(ms) ? t.Result : null; }
     // the window's own surface (BitBlt from its window DC, no repaint asked)
+    // feature 512 N-B: the frame of a captioned top-level window (title bar, borders) is drawn by DWM,
+    // not by the window; on the hidden desktop the window DC holds the maintainer's real screen there.
+    // Every window-DC capture masks that frame grey, so no capture can show his screen.
+    [DllImport("user32.dll", EntryPoint = "GetWindowLongW")] static extern int NbGetWindowLong(IntPtr h, int i);
+    [DllImport("user32.dll", EntryPoint = "GetWindowRect")] static extern bool NbGetWindowRect(IntPtr h, out NbRECT r);
+    [DllImport("user32.dll", EntryPoint = "ClientToScreen")] static extern bool NbClientToScreen(IntPtr h, ref NbPOINT p);
+    [DllImport("user32.dll", EntryPoint = "GetMenuBarInfo")] static extern bool NbGetMenuBarInfo(IntPtr h, int obj, int item, ref NbMENUBARINFO m);
+    [StructLayout(LayoutKind.Sequential)] public struct NbRECT { public int left, top, right, bottom; }
+    [StructLayout(LayoutKind.Sequential)] public struct NbPOINT { public int x, y; }
+    [StructLayout(LayoutKind.Sequential)] public struct NbMENUBARINFO { public int cbSize; public NbRECT rcBar; public IntPtr hMenu, hwndMenu; public int flags; }
+    public static void MaskFrame(IntPtr h, Bitmap b)
+    {
+        int st = NbGetWindowLong(h, -16);
+        if ((st & 0x40000000) != 0 || (st & 0x00C00000) != 0x00C00000) return; // a child or no caption: no DWM frame
+        NbRECT wr; NbGetWindowRect(h, out wr);
+        NbPOINT o; o.x = 0; o.y = 0; NbClientToScreen(h, ref o);
+        int side = Math.Max(0, o.x - wr.left), top = Math.Max(0, o.y - wr.top);
+        var m = new NbMENUBARINFO(); m.cbSize = Marshal.SizeOf(typeof(NbMENUBARINFO));
+        if (NbGetMenuBarInfo(h, unchecked((int)0xFFFFFFFD), 0, ref m) && m.rcBar.bottom > m.rcBar.top) top = Math.Max(0, Math.Min(top, m.rcBar.top - wr.top));
+        using (var g = Graphics.FromImage(b))
+        using (var br = new SolidBrush(Color.FromArgb(128, 128, 128)))
+        {
+            g.FillRectangle(br, 0, 0, b.Width, top);
+            g.FillRectangle(br, 0, 0, side, b.Height);
+            g.FillRectangle(br, b.Width - side, 0, side, b.Height);
+            g.FillRectangle(br, 0, b.Height - side, b.Width, side);
+        }
+    }
     public static Bitmap Surface(IntPtr h)
     {
         RECT r; GetWindowRect(h, out r);
@@ -310,6 +338,7 @@ public static class P512
             BitBlt(dc, 0, 0, w, hh, src, 0, 0, 0x00CC0020);
             ReleaseDC(h, src); g.ReleaseHdc(dc);
         }
+        MaskFrame(h, bmp);
         return bmp;
     }
     public static int[] Px(Bitmap b)

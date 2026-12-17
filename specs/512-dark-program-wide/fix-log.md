@@ -927,3 +927,61 @@ Retaken from the window DC:
 STRIP-SUMMARY 0 / 30 in both themes. Sweep after6 -> after7: 634 identical, 15 within 2, 171 more. The "more" ones
 are cue underlines, times, captions, the popups and the retakes; `renamer-dlg` was checked by montage.
 `review/addressed_4.md` is complete. Checker iteration 3 judges after7.
+
+### Checker iteration 3
+
+**Checker A (`review/check_3_a.md`): ITERATION PASS.**
+- Content: no loss in either theme. All 820 inventory pairs are identical; a per-control sweep stricter than the gate
+  found only the requested colour changes and before3's cue focus rectangles.
+- Unpainted strips counted over every Default run: HEAD0 10 in 7 runs (1.43 per run), fixed 14 in 10 (1.40). After7
+  has every strip.
+- Speed: none over the gate. p6 1.006; dialogs 1.049 / 1.043.
+- F-nn: DONE 27, statuses confirmed 8, no RETURN. The previous iteration's items are all verified.
+- New, all below severity 4:
+  - N3A-1 (2): a capture retaken from the window DC shows wallpaper in the title bar; the client area is
+    pixel-identical to before2. This is a limitation of the probe, not of the program. The detector also counts
+    small or disabled buttons.
+  - N3A-2 (1): the internal viewer's PrintWindow light row is back in after7. `addressed_4.md` is corrected: after6
+    only; the window DC is clean in both.
+  - N3A-3 (2): the Plugins Manager disabled checkbox label is remapped on every paint (0.23 -> 0.46 ms), inside the
+    gate. Inbox.
+
+## Review
+
+### Refute-first review (step 7, launched 22:20 on dacd8c1e): NO MUST FINDINGS; NO FUNCTIONAL REGRESSION FOUND
+
+Checked by the reviewer:
+- **Decisions:** all five followed. The 511 items are untouched, and the File Comparator Colors page is not fixed,
+  as decided.
+- **Tests:** saltests built in a separate worktree, 661,222 checks, 0 failed.
+- **Negative control:** `ThemeMaskPasswordText` masking nothing and `ThemeFieldRingsCoverEdge` loosened give 5
+  failures (saltests.cpp 34115-34124). The tests catch both.
+- **Speed recomputed:** p6 1.006, dialogs 1.049 / 1.043. "Default unchanged" rests on the code: every subclass is Dark
+  only, and the Default branch of `CreateCheckboxImagelistEx` is the same as before. st5 is noise (same-build drift
+  0.828).
+- **Code found sound:**
+  - the kept scratch DIB: DC reset, SaveDC / RestoreDC, nesting, per-thread lifetime, no GDI leak, the cap;
+  - password masking with `SecureZeroMemory`;
+  - the border shortcut, which applies only with no scrollbar and all four insets equal to the rings;
+  - the shared viewer menu across threads: one lock, data retired not freed, consistent lock order;
+  - the plug-in message ids and menu restores;
+  - the list-view state image list replacement.
+
+SHOULD and NOTE findings, decided by the maintainer's rule that a round with only severity 1-3 findings goes to the
+Inbox and the run closes:
+- **SHOULD 1, severity 3, Inbox; a person check is added.** The checkbox and push-button overlays repaint after a
+  check, state or enable change, but not after `WM_SETFOCUS` / `WM_KILLFOCUS` / `WM_UPDATEUISTATE`. If the native
+  control draws those changes straight on the screen, the glyph could show the old look until the next repaint.
+  Cosmetic, not proven. The captures go through the overlay, so they cannot show it.
+- **SHOULD 2, severity 2, Inbox; the same as checker A's N3A-3.** The disabled checkbox label remap runs on every
+  paint (0.23 -> 0.46 ms for one control). Dialogs stay within +5 %.
+- **NOTEs, recorded in the closing report:**
+  - the password text is read before it is masked (the length would suffice);
+  - the viewer menu's retired paint data, about 100 small records per Dark -> Default switch while a viewer is open,
+    are freed only in `ReleaseViewer`;
+  - File Comparator / Disk Map keep up to 16 menu fonts after unload;
+  - the kept DIB holds up to 4 MB per GUI thread;
+  - the per-control rises of the 511 date-picker remap.
+
+`git status --short` after the review: only this run's `fix-log.md` / `addressed_4.md`. The reviewer removed its
+worktree.
