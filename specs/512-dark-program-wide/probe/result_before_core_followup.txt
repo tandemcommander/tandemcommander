@@ -1,0 +1,84 @@
+dark512_core before on D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe; OS 10.0.26300.0; themes Dark,Default; only 'viewer,lists,states,dpi,filesnew,usermenudlg'
+---- theme dark
+ROWS: VIEW-LINE-viewer dark PrintWindow: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..975: 967 [#F0F0F0x967]; row colours y48..y52: y48:#FFFFFFx967 y49:#F2F2F2x967 y50:#F0F0F0x967 y51:#1E1E1Ex967 y52:#1E1E1Ex967
+ROWS: VIEW-LINE-viewer dark WindowDC: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..975: 967 [#F0F0F0x967]; row colours y48..y52: y48:#FFFFFFx967 y49:#F2F2F2x967 y50:#F0F0F0x967 y51:#1E1E1Ex967 y52:#1E1E1Ex967
+  core-viewer menu bar: 7 items: '&File' '&Edit' '&Search' '&View' '&Convert' '&Options' '&Help'
+ROWS: MENU-ARROW-viewer-file dark 'Other Files' rows y56-78: bg #F9F9F9, darkest #282828 (14,00:1), most contrasting #282828 14,00:1, ink px 24
+ROWS: MENU-ARROW-viewer-file-SURFACE dark 'Other Files' rows y56-78: bg #F9F9F9, darkest #282828 (14,00:1), most contrasting #282828 14,00:1, ink px 24
+ROWS: MENU-ARROW-viewer-file-WMPRINT dark 'Other Files' rows y56-78: bg #F9F9F9, darkest #282828 (14,00:1), most contrasting #282828 14,00:1, ink px 24
+  core-viewer-menu-file: 6 items, submenus at 3
+ROWS: MENU-ARROW-viewer-file-selected-other-files dark 'Other Files' [selected] rows y56-78: bg #F9F9F9, darkest #000000 (19,95:1), most contrasting #000000 19,95:1, ink px 86
+ROWS: MENU-ARROW-viewer-file-selected-other-files-SURFACE dark 'Other Files' [selected] rows y56-78: bg #F9F9F9, darkest #000000 (19,95:1), most contrasting #000000 19,95:1, ink px 86
+ROWS: MENU-ARROW-viewer-file-selected-other-files-WMPRINT dark 'Other Files' [selected] rows y56-78: bg #F9F9F9, darkest #000000 (19,95:1), most contrasting #000000 19,95:1, ink px 86
+  core-viewer-menu-edit: 4 items, submenus at 
+  core-viewer-menu-search: 3 items, submenus at 
+  core-viewer-menu-view: 12 items, submenus at 
+  core-viewer-menu-convert: 42 items, submenus at 
+  core-viewer-menu-options: 3 items, submenus at 
+  core-viewer-menu-help: 2 items, submenus at 
+  section viewer dark: 23 s
+  section lists dark: 16 s
+ROWS: SPIN-HOT dark Configuration > Appearance: 0 pixels of the spin differ between a stable rest and the posted mouse move (no hot state drawn - not drivable this way)
+  NOT DRIVEN core-state-spin-hot dark: a posted WM_MOUSEMOVE draws no hot state (the up-down control tracks the real cursor, which the hidden desktop does not move); the rest state is core-state-spin-rest
+  state chkfocus dark: on General
+  state chkdisabled dark: on General
+  state droplist dark: on Panels
+  state combodisabled dark: on General
+  state listbox dark: on Colors
+  state editsel dark: on Select (mask)
+  state spin dark: on Appearance
+  section states dark: 55 s
+  NOT DRIVEN core-dpi150-checkbox dark: the program has no per-process DPI seam (no command-line option or TC_PROBE_* variable for the DPI; searched src/ for one) and the hidden desktop runs at the system DPI (96); changing the display scaling is not allowed - person step: check the checkboxes, a sheet tab strip, the spins and the viewer menus at 150 % on a real desktop
+  NOT DRIVEN core-dpi150-tabstrip dark: the program has no per-process DPI seam (no command-line option or TC_PROBE_* variable for the DPI; searched src/ for one) and the hidden desktop runs at the system DPI (96); changing the display scaling is not allowed - person step: check the checkboxes, a sheet tab strip, the spins and the viewer menus at 150 % on a real desktop
+  NOT DRIVEN core-dpi150-spin dark: the program has no per-process DPI seam (no command-line option or TC_PROBE_* variable for the DPI; searched src/ for one) and the hidden desktop runs at the system DPI (96); changing the display scaling is not allowed - person step: check the checkboxes, a sheet tab strip, the spins and the viewer menus at 150 % on a real desktop
+  NOT DRIVEN core-dpi150-viewer-menu dark: the program has no per-process DPI seam (no command-line option or TC_PROBE_* variable for the DPI; searched src/ for one) and the hidden desktop runs at the system DPI (96); changing the display scaling is not allowed - person step: check the checkboxes, a sheet tab strip, the spins and the viewer menus at 150 % on a real desktop
+  section dpi dark: 0 s
+  submenu try 1: 2 popups, 2 of them 30x20 or smaller - again
+  submenu opened at try 2
+  section filesnew dark: 5 s
+  core-dlg-usermenu dark: [#32770 'Configuration'] [#32770 id=0] User Menu | [Static id=361] M&enu Contents: | [Button id=366] Su&bmenu | [Button id=364] &Separator | [Button id=365] C&hange Icon... | [Static id=1150] &Command: | [Static id=1151] &Arguments: | [Static id=1152] &Initial directory: | [Button id=353] E&xecute through shell | [Button id=355] &Open shell window | [Button id=354] Close shell &window | [Button id=363] Show item in &User Menu bar | [Button id=5] OK | [Button id=2] Cancel | [Button id=9] Help
+  section usermenudlg dark: 3 s
+---- theme default
+ROWS: VIEW-LINE-viewer default PrintWindow: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..975: 967 [#F0F0F0x967]; row colours y48..y52: y48:#FFFFFFx967 y49:#F2F2F2x967 y50:#F0F0F0x967 y51:#FFFFFFx967 y52:#FFFFFFx967
+ROWS: VIEW-LINE-viewer default WindowDC: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..975: 967 [#F0F0F0x967]; row colours y48..y52: y48:#FFFFFFx967 y49:#F2F2F2x967 y50:#F0F0F0x967 y51:#FFFFFFx967 y52:#FFFFFFx967
+  core-viewer menu bar: 7 items: '&File' '&Edit' '&Search' '&View' '&Convert' '&Options' '&Help'
+ROWS: MENU-ARROW-viewer-file default 'Other Files' rows y56-78: bg #F9F9F9, darkest #282828 (14,00:1), most contrasting #282828 14,00:1, ink px 24
+ROWS: MENU-ARROW-viewer-file-SURFACE default 'Other Files' rows y56-78: bg #F9F9F9, darkest #282828 (14,00:1), most contrasting #282828 14,00:1, ink px 24
+ROWS: MENU-ARROW-viewer-file-WMPRINT default 'Other Files' rows y56-78: bg #F9F9F9, darkest #282828 (14,00:1), most contrasting #282828 14,00:1, ink px 24
+  core-viewer-menu-file: 6 items, submenus at 3
+ROWS: MENU-ARROW-viewer-file-selected-other-files default 'Other Files' [selected] rows y56-78: bg #F9F9F9, darkest #000000 (19,95:1), most contrasting #000000 19,95:1, ink px 86
+ROWS: MENU-ARROW-viewer-file-selected-other-files-SURFACE default 'Other Files' [selected] rows y56-78: bg #F9F9F9, darkest #000000 (19,95:1), most contrasting #000000 19,95:1, ink px 86
+ROWS: MENU-ARROW-viewer-file-selected-other-files-WMPRINT default 'Other Files' [selected] rows y56-78: bg #F9F9F9, darkest #000000 (19,95:1), most contrasting #000000 19,95:1, ink px 86
+  core-viewer-menu-edit: 4 items, submenus at 
+  core-viewer-menu-search: 3 items, submenus at 
+  core-viewer-menu-view: 12 items, submenus at 
+  core-viewer-menu-convert: 42 items, submenus at 
+  core-viewer-menu-options: 3 items, submenus at 
+  core-viewer-menu-help: 2 items, submenus at 
+  section viewer default: 23 s
+  section lists default: 16 s
+ROWS: SPIN-HOT default Configuration > Appearance: 0 pixels of the spin differ between a stable rest and the posted mouse move (no hot state drawn - not drivable this way)
+  NOT DRIVEN core-state-spin-hot default: a posted WM_MOUSEMOVE draws no hot state (the up-down control tracks the real cursor, which the hidden desktop does not move); the rest state is core-state-spin-rest
+  state chkfocus default: on General
+  state chkdisabled default: on General
+  state droplist default: on Panels
+  state combodisabled default: on General
+  state listbox default: on Colors
+  state editsel default: on Select (mask)
+  state spin default: on Appearance
+  section states default: 58 s
+  NOT DRIVEN core-dpi150-checkbox default: the program has no per-process DPI seam (no command-line option or TC_PROBE_* variable for the DPI; searched src/ for one) and the hidden desktop runs at the system DPI (96); changing the display scaling is not allowed - person step: check the checkboxes, a sheet tab strip, the spins and the viewer menus at 150 % on a real desktop
+  NOT DRIVEN core-dpi150-tabstrip default: the program has no per-process DPI seam (no command-line option or TC_PROBE_* variable for the DPI; searched src/ for one) and the hidden desktop runs at the system DPI (96); changing the display scaling is not allowed - person step: check the checkboxes, a sheet tab strip, the spins and the viewer menus at 150 % on a real desktop
+  NOT DRIVEN core-dpi150-spin default: the program has no per-process DPI seam (no command-line option or TC_PROBE_* variable for the DPI; searched src/ for one) and the hidden desktop runs at the system DPI (96); changing the display scaling is not allowed - person step: check the checkboxes, a sheet tab strip, the spins and the viewer menus at 150 % on a real desktop
+  NOT DRIVEN core-dpi150-viewer-menu default: the program has no per-process DPI seam (no command-line option or TC_PROBE_* variable for the DPI; searched src/ for one) and the hidden desktop runs at the system DPI (96); changing the display scaling is not allowed - person step: check the checkboxes, a sheet tab strip, the spins and the viewer menus at 150 % on a real desktop
+  section dpi default: 0 s
+  submenu try 1: 2 popups, 2 of them 30x20 or smaller - again
+  submenu try 2: 2 popups, 1 of them 30x20 or smaller - again
+  submenu opened at try 3
+  section filesnew default: 6 s
+  core-dlg-usermenu default: [#32770 'Configuration'] [#32770 id=0] User Menu | [Static id=361] M&enu Contents: | [Button id=366] Su&bmenu | [Button id=364] &Separator | [Button id=365] C&hange Icon... | [Static id=1150] &Command: | [Static id=1151] &Arguments: | [Static id=1152] &Initial directory: | [Button id=353] E&xecute through shell | [Button id=355] &Open shell window | [Button id=354] Close shell &window | [Button id=363] Show item in &User Menu bar | [Button id=5] OK | [Button id=2] Cancel | [Button id=9] Help
+  section usermenudlg default: 3 s
+Registry: restored; identical=True; SHA-256 before AB741BA6A34CB803C329065D06BADBB3060C3A3D793AE6C70EEA3F8EB555424F / after AB741BA6A34CB803C329065D06BADBB3060C3A3D793AE6C70EEA3F8EB555424F
+registry restored+identical: True
+index.tsv rebuilt: 335 core lines + 474 lines of the other probes' index files
+captures: dark 57, default 57; NOT DRIVEN entries 10; ROWS lines 18

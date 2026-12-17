@@ -60,6 +60,7 @@ $script:Foreign = $false
 $script:Index = New-Object System.Collections.ArrayList
 $script:Done = @{}
 $script:CoreArrows = @{}
+$script:OldIndex = [ordered]@{}
 
 # ---- a backup left by an aborted run -------------------------------------------------------------
 if ($RestoreOnly) {
@@ -197,6 +198,77 @@ public static class Pl512
         using (var g = Graphics.FromImage(bmp)) { IntPtr dc = g.GetHdc(); PrintWindow(h, dc, flags); g.ReleaseHdc(dc); }
         return bmp;
     }
+    public static Bitmap WholeFlagsTimed(IntPtr h, uint flags, int ms) { var t = System.Threading.Tasks.Task.Run(() => WholeFlags(h, flags)); return t.Wait(ms) ? t.Result : null; }
+    [DllImport("user32.dll")] static extern int GetDlgCtrlID(IntPtr h);
+    [DllImport("user32.dll")] public static extern uint GetDpiForSystem();
+    [DllImport("user32.dll")] public static extern uint GetDpiForWindow(IntPtr h);
+    // a tab control's item text in another process (TCM_GETITEMW through a remote TCITEMW)
+    public static string TabText(IntPtr tab, int item)
+    {
+        uint pid; GetWindowThreadProcessId(tab, out pid);
+        IntPtr p = OpenProcess(0x0008 | 0x0010 | 0x0020 | 0x0400, false, pid);
+        if (p == IntPtr.Zero) return "";
+        IntPtr mem = VirtualAllocEx(p, IntPtr.Zero, (IntPtr)4096, 0x3000, 0x04);
+        try
+        {
+            var b = new byte[64];
+            BitConverter.GetBytes(1).CopyTo(b, 0);                        // mask TCIF_TEXT
+            BitConverter.GetBytes((long)mem + 1024).CopyTo(b, 16);        // pszText
+            BitConverter.GetBytes(500).CopyTo(b, 24);                     // cchTextMax
+            IntPtr w; WriteProcessMemory(p, mem, b, (IntPtr)b.Length, out w);
+            if (Send(tab, 0x133C, item, (long)mem) <= 0) return "";       // TCM_GETITEMW
+            var t = new byte[1000]; IntPtr r; ReadProcessMemory(p, mem + 1024, t, (IntPtr)t.Length, out r);
+            string sres = Encoding.Unicode.GetString(t); int z = sres.IndexOf('\0'); return z >= 0 ? sres.Substring(0, z) : sres;
+        }
+        finally { VirtualFreeEx(p, mem, IntPtr.Zero, 0x8000); CloseHandle(p); }
+    }
+    // selects a page of a tab control that is not a property sheet's: TCM_SETCURSEL and the
+    // TCN_SELCHANGE notification its parent switches the page on (a remote NMHDR)
+    public static RECT TabRect(IntPtr tab, int item)
+    {
+        var res = new RECT();
+        uint pid; GetWindowThreadProcessId(tab, out pid);
+        IntPtr p = OpenProcess(0x0008 | 0x0010 | 0x0020 | 0x0400, false, pid);
+        if (p == IntPtr.Zero) return res;
+        IntPtr mem = VirtualAllocEx(p, IntPtr.Zero, (IntPtr)4096, 0x3000, 0x04);
+        try
+        {
+            if (Send(tab, 0x130A, item, (long)mem) == 0) return res;    // TCM_GETITEMRECT
+            var t = new byte[16]; IntPtr r; ReadProcessMemory(p, mem, t, (IntPtr)16, out r);
+            res.left = BitConverter.ToInt32(t, 0); res.top = BitConverter.ToInt32(t, 4); res.right = BitConverter.ToInt32(t, 8); res.bottom = BitConverter.ToInt32(t, 12);
+            return res;
+        }
+        finally { VirtualFreeEx(p, mem, IntPtr.Zero, 0x8000); CloseHandle(p); }
+    }
+    // activates a window through its own thread's input state (AttachThreadInput + SetActiveWindow):
+    // no real keyboard, no foreground change on the user's desktop
+    [DllImport("user32.dll")] static extern IntPtr SetActiveWindow(IntPtr h);
+    public static string Activate(IntPtr h)
+    {
+        uint pid; uint tid = GetWindowThreadProcessId(h, out pid); uint me = GetCurrentThreadId();
+        if (!AttachThreadInput(me, tid, true)) return "AttachThreadInput failed";
+        try { SetActiveWindow(h); return "ok"; } finally { AttachThreadInput(me, tid, false); }
+    }
+    public static int TabSelectNotify(IntPtr dlg, IntPtr tab, int item)
+    {
+        Send(tab, 0x130C, item, 0);                                       // TCM_SETCURSEL
+        uint pid; GetWindowThreadProcessId(tab, out pid);
+        IntPtr p = OpenProcess(0x0008 | 0x0010 | 0x0020 | 0x0400, false, pid);
+        if (p == IntPtr.Zero) return -1;
+        IntPtr mem = VirtualAllocEx(p, IntPtr.Zero, (IntPtr)4096, 0x3000, 0x04);
+        try
+        {
+            int id = GetDlgCtrlID(tab);
+            var b = new byte[24];
+            BitConverter.GetBytes((long)tab).CopyTo(b, 0);
+            BitConverter.GetBytes((long)id).CopyTo(b, 8);
+            BitConverter.GetBytes(-551).CopyTo(b, 16);                    // TCN_SELCHANGE
+            IntPtr w; WriteProcessMemory(p, mem, b, (IntPtr)b.Length, out w);
+            Send(dlg, 0x004E, id, (long)mem);                             // WM_NOTIFY
+            return (int)Send(tab, 0x130B, 0, 0);                          // TCM_GETCURSEL
+        }
+        finally { VirtualFreeEx(p, mem, IntPtr.Zero, 0x8000); CloseHandle(p); }
+    }
     // a capture given up after 'ms' (null: blocked - File Comparator's Colors page in Dark, 511)
     public static Bitmap WholeTimed(IntPtr h, int ms) { var t = System.Threading.Tasks.Task.Run(() => Whole(h)); return t.Wait(ms) ? t.Result : null; }
     // the window's own surface read from its window DC (no repaint asked)
@@ -332,12 +404,26 @@ function Clean([string]$S) { return (($S -replace '&', '' -replace "`t.*$", '').
 function Mnemonic([string]$S) { $m = [regex]::Match($S, '&([^&])'); if ($m.Success) { return [int][char]::ToLower($m.Groups[1].Value[0]) }; return 0 }
 function Tsv([string]$S) { if ($null -eq $S) { return '' }; return ($S -replace "[`t`r`n]+", ' ') }
 function Add-Index([string]$Id, [string]$Theme, [string]$File, [string]$Window, [string]$What, [string]$State, [string]$Notes) {
+    $key = "$Id|$Theme"
+    if ($script:Done.ContainsKey($key)) {
+        # the same entry captured again in this run: the newer line replaces the older
+        $old = @($script:Index | Where-Object { $_.StartsWith("$Id`t$Theme`t") })
+        foreach ($o in $old) { $script:Index.Remove($o) }
+    }
+    if ($script:OldIndex.Contains($key) -and $File -eq '-') {
+        # recaptured as NOT DRIVEN: the old run's file of this entry goes (only this probe's own files)
+        $of = $script:OldIndex[$key].Split("`t")[2]
+        if ($of -ne '-' -and $of -notmatch '^core-' -and $of -match '^[a-z0-9][a-z0-9-]*__(dark|default)\.png$') { Remove-Item -LiteralPath (Join-Path $CapDir $of) -Force -ErrorAction SilentlyContinue }
+    }
     [void]$script:Index.Add(((Tsv $Id), (Tsv $Theme), (Tsv $File), (Tsv $Window), (Tsv $What), (Tsv $State), (Tsv $Notes)) -join "`t")
-    $script:Done["$Id|$Theme"] = $File
+    $script:Done[$key] = $File
     Write-IndexFile
 }
 function Write-IndexFile {
-    $lines = @("id`ttheme`tfile`twindow`twhat`tstate`tnotes") + @($script:Index)
+    # a run with -Only keeps the lines of the entries it did not capture again (the old index merged)
+    $keep = @()
+    if ($script:OldIndex.Count) { foreach ($k in @($script:OldIndex.Keys)) { if ($k -and -not $script:Done.ContainsKey([string]$k)) { $keep += $script:OldIndex[$k] } } }
+    $lines = @("id`ttheme`tfile`twindow`twhat`tstate`tnotes") + $keep + @($script:Index)
     [IO.File]::WriteAllLines($IndexFile, [string[]]$lines, (New-Object Text.UTF8Encoding($false)))
 }
 function Save-Cap($Bmp, [string]$Id, [string]$Theme, [string]$Window, [string]$What, [string]$State = 'normal', [string]$Notes = '') {
@@ -353,12 +439,12 @@ function Not-Driven([string]$Id, [string]$Theme, [string]$Window, [string]$What,
 function Rect-Of([IntPtr]$H) { $r = New-Object Pl512+RECT; [void][Pl512]::GetWindowRect($H, [ref]$r); return $r }
 # a capture that is fully painted: two captures 60 ms apart equal (at most 6 tries); each capture is
 # given up after 15 s ($null: the window blocked the capture)
-function Stable-Capture([IntPtr]$H) {
-    $a = [Pl512]::WholeTimed($H, 15000)
+function Stable-Capture([IntPtr]$H, [int]$Flags = 2) {
+    $a = [Pl512]::WholeFlagsTimed($H, [uint32]$Flags, 15000)
     if ($null -eq $a) { return $null }
     for ($i = 0; $i -lt 6; $i++) {
         Start-Sleep -Milliseconds 60
-        $b = [Pl512]::WholeTimed($H, 15000)
+        $b = [Pl512]::WholeFlagsTimed($H, [uint32]$Flags, 15000)
         if ($null -eq $b) { return $a }
         $same = ([Pl512]::Diff($a, $b) -eq 0)
         $a.Dispose(); $a = $b
@@ -610,7 +696,7 @@ function Alt-Captures([IntPtr]$Pop, [IntPtr]$HMenu, [string]$IdS, [string]$Theme
     $w.Dispose()
 }
 # VIEW-LINE: the rows between the menu bar's bottom and the client area's top
-function View-Line([IntPtr]$W, [string]$Area, [string]$Theme) {
+function View-Line([IntPtr]$W, [string]$Area, [string]$Theme, [switch]$NoSave) {
     $bar = [Pl512]::BarRect($W)
     if ($bar.bottom -le $bar.top) { Rows "VIEW-LINE-$Area" $Theme 'no menu bar rectangle (GetMenuBarInfo failed)'; return }
     $wr = Rect-Of $W; $co = [Pl512]::ClientOrigin($W); $cr = New-Object Pl512+RECT; [void][Pl512]::GetClientRect($W, [ref]$cr)
@@ -626,12 +712,16 @@ function View-Line([IntPtr]$W, [string]$Area, [string]$Theme) {
         $n = [Pl512]::Light($b, 110, $x0, $y0, $x1, $y1, [ref]$cols)
         $rc = [Pl512]::RowColours($b, $x0, $x1, [Math]::Max(0, $y0 - 2), $y1 + 2)
         Rows "VIEW-LINE-$Area" $Theme ("{0}: menu bar bottom y{1}, client top y{2}{3}; light neutral pixels in y{1}..y{4} x{5}..{6}: {7} [{8}]; row colours y{9}..y{10}: {11}" -f $kind, $y0, $y1, $note, ($y1 - 1), $x0, $x1, $n, $cols, [Math]::Max(0, $y0 - 2), ($y1 + 1), $rc)
-        if ($kind -eq 'WindowDC') { Save-Cap $b "$Area-window-surface" $Theme ("{0} window" -f $Area) 'whole window read from the window DC (BitBlt, no repaint)' 'normal' 'second capture method for the row under the menu bar; on a hidden desktop the window DC can be stale or black - compare with the PrintWindow capture' }
+        if ($kind -eq 'WindowDC' -and -not $NoSave) { Save-Cap $b "$Area-window-surface" $Theme ("{0} window" -f $Area) 'whole window read from the window DC (BitBlt, no repaint)' 'normal' 'second capture method for the row under the menu bar; on a hidden desktop the window DC can be stale or black - compare with the PrintWindow capture' }
         $b.Dispose()
     }
 }
 
 # ---- core-style menu bars (PictView, DB Viewer, Renamer: the core's CMenuBar / PopupMenuClass) ---
+# (M-4 of the review: a core popup is captured through PrintWindow(0) = WM_PRINT - measured: its
+# PW_RENDERFULLCONTENT capture lacked the rows after a submenu item (DB Viewer File: separator, Exit,
+# the Other Files arrow; PictView File / View) while the window DC and WM_PRINT held them all; two
+# successive captures must be pixel-equal)
 # a click on the bar at x plus the keys given; the popups once 'Want' of them show
 function Try-Open([int]$Id, [IntPtr]$Bar, [int]$X, [int[]]$Keys, [int]$Want) {
     for ($w = 0; $w -lt 30 -and @(Popups-Any $Id).Count; $w++) { Start-Sleep -Milliseconds 100 }
@@ -643,7 +733,7 @@ function Try-Open([int]$Id, [IntPtr]$Bar, [int]$X, [int[]]$Keys, [int]$Want) {
     $p = @(Wait-PopupsStable $Id $Want 1.5)
     if ($p.Count -lt $Want) { return @() }
     $res = @()
-    foreach ($h in ($p | Sort-Object { (Rect-Of $_).left })) { $res += [pscustomobject]@{ H = $h; Left = (Rect-Of $h).left; Bmp = (Stable-Capture $h) } }
+    foreach ($h in ($p | Sort-Object { (Rect-Of $_).left })) { $res += [pscustomobject]@{ H = $h; Left = (Rect-Of $h).left; Bmp = (Stable-Capture $h 0) } }
     return $res
 }
 function Close-Core([int]$Id, $Got) {
@@ -782,6 +872,40 @@ function Sec-PictView([int]$Id, [string]$T) {
     else { Rows 'ZOOM-COMBO-FOCUS' $T 'no combo box in the Zoom dialog' }
     Close-Dlg $d
 }
+# diagnosis (only with -Only diagpopup): how a core popup grows after a click on the menu bar
+function Sec-DiagPopup([int]$Id, [string]$T) {
+    $v = Open-Viewer512 $Id (Join-Path $Left 'data.csv') 'DBVIEWER'
+    [void][Cap416]::SetWindowPos($v, [IntPtr]::Zero, 40, 40, 1000, 700, 0x0014); Start-Sleep -Milliseconds 1500
+    $bar = Find-CoreBar $v
+    foreach ($x in @(8, 8)) {
+        $r = Rect-Of $bar; $y = [int](($r.bottom - $r.top) / 2); $lp = [IntPtr](($y -shl 16) -bor $x)
+        [void][Drv098f]::PostMessageW($bar, 0x0201, [IntPtr]1, $lp); [void][Drv098f]::PostMessageW($bar, 0x0202, [IntPtr]::Zero, $lp)
+        $sw = [Diagnostics.Stopwatch]::StartNew(); $prev = $null; $log = @()
+        while ($sw.ElapsedMilliseconds -lt 2500) {
+            $p = @(Popups-Any $Id | Where-Object { [Drv098f]::IsWindowVisible($_) })
+            if ($p.Count) {
+                $q = Rect-Of $p[0]; $b = [Pl512]::Whole($p[0])
+                $d = if ($prev) { [Pl512]::Diff($prev, $b) } else { -2 }
+                $log += ("{0}ms {1}x{2} diff {3} {4}" -f $sw.ElapsedMilliseconds, ($q.right - $q.left), ($q.bottom - $q.top), $d, [Cap416]::Stats($b))
+                if ($prev) { $prev.Dispose() }; $prev = $b
+            }
+            else { $log += ("{0}ms none" -f $sw.ElapsedMilliseconds) }
+            Start-Sleep -Milliseconds 25
+        }
+        Out ("  diag: " + ($log -join ' | '))
+        if ($prev) { Save-Png $prev (Join-Path $CapDir 'diag-last.png'); $prev.Dispose() }
+        $r = Rect-Of $bar; $y = [int](($r.bottom - $r.top) / 2); $lp = [IntPtr](($y -shl 16) -bor $x)
+        [void][Drv098f]::PostMessageW($bar, 0x0201, [IntPtr]1, $lp); [void][Drv098f]::PostMessageW($bar, 0x0202, [IntPtr]::Zero, $lp)
+        $p = @(Wait-PopupsStable $Id 1 1.5)
+        if ($p.Count) {
+            Start-Sleep -Milliseconds 150
+            $a1 = [Pl512]::Surface($p[0]); $a2 = [Pl512]::WholeFlags($p[0], 0); $a3 = [Pl512]::WholeFlags($p[0], 1)
+            Save-Png $a1 (Join-Path $CapDir 'diag-surface.png'); Save-Png $a2 (Join-Path $CapDir 'diag-wmprint.png'); Save-Png $a3 (Join-Path $CapDir 'diag-client.png')
+            Out ("  diag alt: surface {0}; wmprint {1}" -f [Cap416]::Stats($a1), [Cap416]::Stats($a2))
+        }
+        Close-All-Popups $Id $v
+    }
+}
 function Sec-DbViewer([int]$Id, [string]$T) { $v = Viewer-Section $Id $T 'dbviewer' (Join-Path $Left 'data.csv') 'DBVIEWER' 'DB Viewer' }
 function Sec-PeViewer([int]$Id, [string]$T) {
     $v = Viewer-Section $Id $T 'peviewer' (Join-Path $Left 'small.dll') '' 'PE Viewer'
@@ -903,32 +1027,73 @@ function Select-LvItem([IntPtr]$Lv, [int]$I) {
 function Skipped-Pages([string]$Key, [string]$Name, [string]$T, [int]$From, [int]$N) {
     for ($q = $From; $q -lt $N; $q++) { Not-Driven ("{0}-config-{1}-page{1}" -f $Key, $q) $T ("Plugins Manager > Configure {0} > page {1}" -f $Name, ($q + 1)) 'whole sheet' 'not reached: an earlier page of this sheet blocked the program' }
 }
+# the tab strip of a captured sheet is there: pixels differing from the strip's own colour (511: a
+# whole-window capture taken too early can miss the strip - FTP pages 0 and 3 in the first before run)
+function Strip-Info($B, [IntPtr]$Sh, [IntPtr]$Tab, [IntPtr]$Pg) {
+    $o = Rect-Of $Sh; $tr = Rect-Of $Tab
+    $x0 = [Math]::Max(0, $tr.left - $o.left); $x1 = [Math]::Min($B.Width, $tr.right - $o.left); $y0 = [Math]::Max(0, $tr.top - $o.top)
+    $yb = $y0 + 28
+    if ($Pg -ne [IntPtr]::Zero) { $pr = Rect-Of $Pg; $yb = [Math]::Min($pr.top - $o.top, $y0 + 60) }
+    $y1 = [Math]::Min($B.Height, $yb)
+    if ($y1 -le $y0 -or $x1 -le $x0) { return @{ Ok = $false; Mode = 0; Other = 0; Rect = '' } }
+    $px = [Pl512]::Px($B); $m = [Pl512]::Mode($px, $B.Width, $x0, $y0, $x1, $y1); $other = 0
+    for ($y = $y0; $y -lt $y1; $y++) { for ($x = $x0; $x -lt $x1; $x++) { if ($px[$y * $B.Width + $x] -ne $m) { $other++ } } }
+    return @{ Ok = ($other -ge 150); Mode = $m; Other = $other; Rect = ("x{0}..{1} y{2}..{3}" -f $x0, $x1, $y0, $y1) }
+}
+# every page of a configuration with a tab control: a property sheet (PSM_SETCURSEL) or a dialog
+# with its own tab control (Git Client's options, M-2: TCM_SETCURSEL + TCN_SELCHANGE); each page
+# captured once two captures are equal and its tab strip is painted (up to 4 tries, longer waits)
 function Sheet-Pages([int]$Id, [IntPtr]$Sh, [string]$Key, [string]$Name, [string]$T) {
     $tab = @([Cap416]::Kids($Sh) | Where-Object { [Cap416]::Cls($_) -eq 'SysTabControl32' -and [Cap416]::GetParent($_) -eq $Sh }) | Select-Object -First 1
     $n = if ($tab) { [int][Pl512]::Send($tab, 0x1304, 0, 0) } else { 0 }
-    Out ("  {0} sheet '{1}': {2} pages" -f $Key, (Tail ([Drv098f]::Txt($Sh)) 60), $n)
+    $p0 = [Pl512]::Send($Sh, 0x0476, 0, 0)
+    $isProp = ($p0 -ne 0 -and $p0 -ne -999)
+    Out ("  {0} sheet '{1}': {2} pages, {3}" -f $Key, (Tail ([Drv098f]::Txt($Sh)) 60), $n, $(if ($isProp) { 'a property sheet' } else { 'a dialog with its own tab control' }))
     for ($page = 0; $page -lt $n; $page++) {
         Guard-Mine
-        [void][Pl512]::Send($Sh, 0x0465, $page, 0); Start-Sleep -Milliseconds 700   # PSM_SETCURSEL
-        $pg = [IntPtr]([Pl512]::Send($Sh, 0x0476, 0, 0))                           # PSM_GETCURRENTPAGEHWND
-        $title = if ($pg -ne [IntPtr]::Zero -and $pg.ToInt64() -ne -999) { [Drv098f]::Txt($pg) } else { '' }
-        $ps = Slug $title; if (-not $ps) { $ps = "page$page" }
+        $pg = [IntPtr]::Zero; $title = ''; $sel = ''
+        if ($isProp) {
+            [void][Pl512]::Send($Sh, 0x0465, $page, 0); Start-Sleep -Milliseconds 700   # PSM_SETCURSEL
+            $pg = [IntPtr]([Pl512]::Send($Sh, 0x0476, 0, 0))                           # PSM_GETCURRENTPAGEHWND
+            if ($pg.ToInt64() -eq -999) { $pg = [IntPtr]::Zero }
+            $title = if ($pg -ne [IntPtr]::Zero) { [Drv098f]::Txt($pg) } else { '' }
+            $ps = Slug $title; if (-not $ps) { $ps = "page$page" }
+        }
+        else {
+            # a click at the tab's own rectangle: the tab control selects it and notifies its parent
+            $tr = [Pl512]::TabRect($tab, $page)
+            $cx = [int](($tr.left + $tr.right) / 2); $cy = [int](($tr.top + $tr.bottom) / 2)
+            Post-Click $tab $cx $cy; Start-Sleep -Milliseconds 900
+            $cur = [int][Pl512]::Send($tab, 0x130B, 0, 0)
+            $title = [Pl512]::TabText($tab, $page); $ps = "page$page"   # (ids of the first before run kept)
+            $sel = "; selected by a click at its tab (x{0} y{1}); the tab control reports page {2}" -f $cx, $cy, $cur
+        }
         $idS = "{0}-config-{1}-{2}" -f $Key, $page, $ps
         $win = "Plugins Manager > Configure {0} > page '{1}'" -f $Name, $title
-        if (-not [Pl512]::RepaintTimed($Sh, 15000)) { Not-Driven $idS $T $win 'whole sheet' 'the repaint (RedrawWindow) of this page blocked the probe for 15 s - the program stays blocked; the rest of this sheet and section skipped (feature 511: File Comparator Colors in Dark)'; Skipped-Pages $Key $Name $T ($page + 1) $n; return $false }
-        Start-Sleep -Milliseconds 300
-        $b = [Pl512]::WholeTimed($Sh, 15000)
-        if ($null -eq $b) { Not-Driven $idS $T $win 'whole sheet' 'the capture (PrintWindow) of this page blocked for 15 s; the rest skipped'; Skipped-Pages $Key $Name $T ($page + 1) $n; return $false }
-        Start-Sleep -Milliseconds 80
-        $b2 = [Pl512]::WholeTimed($Sh, 15000)
-        if ($null -ne $b2) { if ([Pl512]::Diff($b, $b2) -ne 0) { $b.Dispose(); $b = $b2 } else { $b2.Dispose() } }
-        Save-Cap $b $idS $T $win 'whole sheet' 'normal' ("page {0} of {1}" -f ($page + 1), $n)
-        if ($page -eq 0 -and $tab -and $pg -ne [IntPtr]::Zero) {
-            $o = Rect-Of $Sh; $tr = Rect-Of $tab; $pr = Rect-Of $pg
-            $px = [Pl512]::Px($b)
-            $x0 = [Math]::Max(0, $tr.left - $o.left); $x1 = [Math]::Min($b.Width, $tr.right - $o.left); $y0 = [Math]::Max(0, $tr.top - $o.top); $y1 = [Math]::Min($b.Height, [Math]::Min($pr.top - $o.top, $y0 + 60))
-            if ($y1 -gt $y0 -and $x1 -gt $x0) { Rows "SHEET-TABS-$Key" $T ("tab strip (tab control top to page top, x{0}..{1} y{2}..{3}) most frequent colour #{4:X6}" -f $x0, $x1, $y0, $y1, [Pl512]::Mode($px, $b.Width, $x0, $y0, $x1, $y1)) }
+        $b = $null; $tries = 0; $si = $null
+        foreach ($wait in @(300, 700, 1200, 2000)) {
+            $tries++
+            if ($b) { $b.Dispose(); $b = $null }
+            if (-not [Pl512]::RepaintTimed($Sh, 15000)) { Not-Driven $idS $T $win 'whole sheet' 'the repaint (RedrawWindow) of this page blocked the probe for 15 s - the program stays blocked; the rest of this sheet and section skipped (feature 511: File Comparator Colors in Dark)'; Skipped-Pages $Key $Name $T ($page + 1) $n; return $false }
+            Start-Sleep -Milliseconds $wait
+            $b = [Pl512]::WholeTimed($Sh, 15000)
+            if ($null -eq $b) { Not-Driven $idS $T $win 'whole sheet' 'the capture (PrintWindow) of this page blocked for 15 s; the rest skipped'; Skipped-Pages $Key $Name $T ($page + 1) $n; return $false }
+            Start-Sleep -Milliseconds 150
+            $b2 = [Pl512]::WholeTimed($Sh, 15000)
+            $same = $false
+            if ($null -ne $b2) { $same = ([Pl512]::Diff($b, $b2) -eq 0); $b.Dispose(); $b = $b2 }
+            $si = if ($tab) { Strip-Info $b $Sh $tab $pg } else { @{ Ok = $true; Mode = 0; Other = 0; Rect = '' } }
+            if ($same -and $si.Ok) { break }
         }
+        $note = "page {0} of {1}; capture try {2}{3}" -f ($page + 1), $n, $tries, $sel
+        if (-not $si.Ok) {
+            # the strip missing in every whole-window capture: the sheet's window DC instead, if it holds it
+            $sf = [Pl512]::Surface($Sh); $s2 = if ($tab) { Strip-Info $sf $Sh $tab $pg } else { $si }
+            if ($s2.Ok) { $b.Dispose(); $b = $sf; $si = $s2; $note += '; the whole-window captures lacked the tab strip - this one is read from the window DC (BitBlt)' }
+            else { $sf.Dispose(); $note += '; the tab strip is missing in every capture (4 PrintWindow tries and the window DC)' }
+        }
+        Save-Cap $b $idS $T $win 'whole sheet' 'normal' $note
+        if ($page -eq 0 -and $tab) { Rows "SHEET-TABS-$Key" $T ("tab strip ({0}) most frequent colour #{1:X6}, pixels of other colours {2}" -f $si.Rect, $si.Mode, $si.Other) }
         $b.Dispose()
     }
     return $true
@@ -977,7 +1142,7 @@ $Sections = [ordered]@{
     diskmap = { param($i, $t) Sec-DiskMap $i $t }; regedt = { param($i, $t) Sec-Regedt $i $t }; gitclient = { param($i, $t) Sec-GitClient $i $t }
     renamer = { param($i, $t) Sec-Renamer $i $t }; checksum = { param($i, $t) Sec-Checksum $i $t }; ftp = { param($i, $t) Sec-Ftp $i $t }
     sftp = { param($i, $t) Sec-Sftp $i $t }; undelete = { param($i, $t) Sec-Undelete $i $t }; fsplugins = { param($i, $t) Sec-FsPlugins $i $t }
-    sheets = { param($i, $t) Sec-Sheets $i $t }
+    sheets = { param($i, $t) Sec-Sheets $i $t }; diagpopup = { param($i, $t) Sec-DiagPopup $i $t }
 }
 function Run-Section([string]$Name, [string]$T, [int]$Mode) {
     Out ("--- {0} {1} ({2})" -f $Name, $T, (Get-Date -Format 'HH:mm:ss'))
@@ -994,6 +1159,97 @@ function Run-Section([string]$Name, [string]$T, [int]$Mode) {
     }
     finally {
         if ($id -and -not $script:Foreign) { try { Stop-P $id } catch { Out ("  stop failed: " + $_.Exception.Message) } }
+    }
+}
+
+# ---- M-6: a live theme switch with non-modal windows open ----------------------------------------
+# one instance started in Default; Code View, MD View, PictView, the internal viewer (Alt+F3 on a text
+# file), File Comparator, Git Client and the core's Find window opened; then the main window's
+# commands 2944 (Dark) and 2943 (Default); every window captured after each step (0 = as opened in
+# Default, 1 = after the switch to Dark, 2 = after the switch back), plus Code View's and File
+# Comparator's View popup (window DC and WM_PRINT) and the row under the native menu bars
+function Live-Popup([int]$Id, [IntPtr]$W, [string]$IdS, [string]$Theme, [string]$Window) {
+    $bar = [Pl512]::GetMenu($W)
+    if ($bar -eq [IntPtr]::Zero) { Not-Driven $IdS $Theme $Window 'View popup' 'no native menu bar'; return }
+    $k = -1
+    for ($i = 0; $i -lt [Pl512]::GetMenuItemCount($bar); $i++) { if ((Clean ([Pl512]::MenuText($bar, $i))) -eq 'View') { $k = $i; break } }
+    if ($k -lt 0) { Not-Driven $IdS $Theme $Window 'View popup' 'no View item on the menu bar'; return }
+    $act = [Pl512]::Activate($W); Start-Sleep -Milliseconds 400
+    $p = @(Open-Native $Id $W $k (Mnemonic ([Pl512]::MenuText($bar, $k))))
+    if (-not $p.Count) { Not-Driven $IdS $Theme $Window 'View popup' ("the popup did not open (window activated through its input queue: {0})" -f $act); return }
+    Start-Sleep -Milliseconds $NativeSettleMs
+    $sf = [Pl512]::Surface($p[0]); Save-Cap $sf $IdS $Theme $Window 'View popup read from its window DC (BitBlt)' 'normal' 'live switch; opened from the keyboard (first row selected)'; $sf.Dispose()
+    $wp = [Pl512]::WholeFlags($p[0], 0); Save-Cap $wp "$IdS-wmprint" $Theme $Window 'View popup through PrintWindow(0) (WM_PRINT)' 'normal' 'live switch'; $wp.Dispose()
+    Close-All-Popups $Id $W
+}
+function Run-Live {
+    Out ("--- live (Default -> Dark -> Default) ({0})" -f (Get-Date -Format 'HH:mm:ss'))
+    & reg.exe add $CfgKey /v 'Theme Mode' /t REG_DWORD /d 0 /f | Out-Null
+    $id = 0
+    try {
+        $id = Start-P $Left $StartDir
+        $main = Get-Main $id
+        $wins = [ordered]@{}
+        $names = @{ codeview = 'Code View'; mdview = 'MD View'; pictview = 'PictView'; intviewer = 'Internal viewer (Alt+F3)'; filecomp = 'File Comparator'; gitclient = 'Git Client'; findwindow = 'Find (core)' }
+        $wins['codeview'] = Open-Viewer512 $id (Join-Path $Left 'code.cpp') 'CodeView'
+        $wins['mdview'] = Open-Viewer512 $id (Join-Path $Left 'readme.md') 'MDView'
+        $wins['pictview'] = Open-Viewer512 $id (Join-Path $Left 'image.png') 'PICTVIEW'
+        [void](Do-ChangeDir $id (Join-Path $Left 'notes.txt')); [void](Serve $id 3); Sync $id
+        $known = Get-Tops $id; Post-Cmd $main 753   # CM_ALTVIEW
+        $wins['intviewer'] = Wait-New $id $known 20
+        [void](Do-ChangeDir $id ($Root + '\fc')); [void](Serve $id 3)
+        Post-Cmd $main 842; Start-Sleep -Milliseconds 800; Sync $id
+        $h = Open-ByKey $id 0x43
+        if ($h -ne [IntPtr]::Zero -and [Drv098f]::Cls($h) -eq '#32770') { $known = Get-Tops $id; Click-Ok $h; $h = Wait-New $id $known 20 'SFC Window Class' }
+        $wins['filecomp'] = $h
+        if ($h -ne [IntPtr]::Zero) { [void](Wait-Until { [Drv098f]::Txt($h) -notmatch 'Computing' -and [Drv098f]::IsWindowEnabled($h) } 30) }
+        [void](Do-ChangeDir $id ($Root + '\repo')); [void](Serve $id 3)
+        $wins['gitclient'] = Open-ByKey $id 0x47 20 'TandemGitClientFrame'
+        [void](Do-ChangeDir $id $Left); [void](Serve $id 3)
+        $known = Get-Tops $id; Post-Cmd $main 741   # CM_FINDFILE
+        $wins['findwindow'] = Wait-New $id $known 15
+        $k = 0
+        foreach ($a in @($wins.Keys)) {
+            $w = $wins[$a]
+            if ($w -eq [IntPtr]::Zero) { continue }
+            Out ("  live {0}: {1}" -f $a, (WinDesc $w))
+            [void][Pl512]::ShowWindow($w, 9)
+            if ($a -eq 'findwindow') { [void][Cap416]::SetWindowPos($w, [IntPtr]::Zero, 60, 60, 0, 0, 0x0015) } else { [void][Cap416]::SetWindowPos($w, [IntPtr]::Zero, 30 + 20 * $k, 30 + 20 * $k, 1000, 700, 0x0014) }
+            $k++
+        }
+        Start-Sleep -Seconds 3
+        foreach ($step in @(@(0, 'default', 0), @(1, 'dark', 2944), @(2, 'default', 2943))) {
+            Guard-Mine
+            $n = $step[0]; $t = $step[1]
+            if ($step[2]) { Post-Cmd $main $step[2]; Start-Sleep -Seconds 4; Sync $id; Start-Sleep -Milliseconds 800 }
+            foreach ($a in @($wins.Keys)) {
+                $w = $wins[$a]; $idS = "{0}-live-{1}-{2}" -f $a, $n, $t
+                $what = @('whole window as opened in Default', 'whole window after the live switch Default -> Dark (command 2944)', 'whole window after the switch back Dark -> Default (command 2943)')[$n]
+                if ($w -eq [IntPtr]::Zero) { Not-Driven $idS $t ("{0} (live switch)" -f $names[$a]) $what 'the window did not open'; continue }
+                if (-not [Drv098f]::IsWindow($w)) { Not-Driven $idS $t ("{0} (live switch)" -f $names[$a]) $what 'the window closed during the switch'; continue }
+                [void](Cap-Win $w $idS $t ("{0} (live switch)" -f $names[$a]) $what 'normal' ("window class {0}; one instance, the window stays open through the switches" -f [Drv098f]::Cls($w)))
+                if ([Pl512]::GetMenu($w) -ne [IntPtr]::Zero) { View-Line $w ("{0}-live-{1}" -f $a, $n) $t -NoSave }
+            }
+            foreach ($a in @('codeview', 'filecomp')) {
+                $w = $wins[$a]
+                if ($w -ne [IntPtr]::Zero -and [Drv098f]::IsWindow($w)) { Live-Popup $id $w ("{0}-live-{1}-{2}-menu-view" -f $a, $n, $t) $t ("{0} > View menu (live switch)" -f $names[$a]) }
+            }
+        }
+    }
+    catch {
+        Rethrow-Foreign
+        Out ("  SECTION FAILED live: {0} @ {1}" -f $_.Exception.Message, $_.ScriptStackTrace)
+        Not-Driven 'live-section' 'default' 'live switch' 'the rest of the section' ("the section failed: {0}" -f $_.Exception.Message)
+    }
+    finally { if ($id -and -not $script:Foreign) { try { Stop-P $id } catch { Out ("  stop failed: " + $_.Exception.Message) } } }
+}
+# M-10: another DPI - only through a per-process seam, never the user's display settings
+function Run-Dpi([string[]]$ThemeList) {
+    $sys = [Pl512]::GetDpiForSystem()
+    $reason = ("no per-process DPI seam: the program has no DPI override (no option, setting or test seam in src/), the hidden desktop shares the system DPI ({0} = {1} %), and the display scaling is the user's setting the probe must not change - owed to a person: a plug-in sheet tab strip and a viewer menu at 150 % on a real desktop" -f $sys, [int]($sys * 100 / 96))
+    foreach ($t in $ThemeList) {
+        Not-Driven 'dpi150-ftp-config-tabs' $t 'Plugins Manager > Configure FTP Client at 150 %' 'tab strip' $reason
+        Not-Driven 'dpi150-codeview-menu-view' $t 'Code View > View menu at 150 %' 'popup with submenu arrows' $reason
     }
 }
 
@@ -1072,25 +1328,34 @@ try {
     [void][IO.Directory]::CreateDirectory($CapDir)
     # the folder is shared with the core probe (M1): only the files this probe wrote before (the
     # 'file' column of its own index_plugins.tsv, plug-in ids only, never core-*) are removed
-    $oldIndex = Join-Path $CapDir 'index_plugins.tsv'
-    if (Test-Path -LiteralPath $oldIndex) {
-        foreach ($line in @(Get-Content -LiteralPath $oldIndex -Encoding UTF8 | Select-Object -Skip 1)) {
+    # (not $oldIndex: PowerShell names are case-insensitive - that is $script:OldIndex)
+    $oldIndexFile = Join-Path $CapDir 'index_plugins.tsv'
+    if ($Only -and (Test-Path -LiteralPath $oldIndexFile)) {
+        foreach ($line in @(Get-Content -LiteralPath $oldIndexFile -Encoding UTF8 | Select-Object -Skip 1)) { $f = $line.Split("`t"); if ($f.Count -ge 3) { $script:OldIndex["{0}|{1}" -f $f[0], $f[1]] = $line } }
+        Out ("-Only run: {0} lines of the old index_plugins.tsv kept unless captured again" -f $script:OldIndex.Count)
+    }
+    elseif (Test-Path -LiteralPath $oldIndexFile) {
+        foreach ($line in @(Get-Content -LiteralPath $oldIndexFile -Encoding UTF8 | Select-Object -Skip 1)) {
             $f = $line.Split("`t")
             if ($f.Count -lt 3 -or $f[2] -eq '-' -or $f[2] -notmatch '^[a-z0-9][a-z0-9-]*__(dark|default)\.png$' -or $f[2] -match '^core-') { continue }
             $p = Join-Path $CapDir $f[2]
             if (Test-Path -LiteralPath $p) { Remove-Item -LiteralPath $p -Force }
         }
     }
+    $script:IndexReady = $true
     $existed = Backup-Reg $backup
     Set-Content -LiteralPath $marker -Value $(if ($existed) { '1' } else { '0' })
+    $script:BackedUp = $true
     Out ("dark512_plugins {0} on {1}; OS {2}; registry key existed {3}, backup {4}" -f $Label, $Exe, [Environment]::OSVersion.Version, $existed, $backup)
     Make-Fixture
     Set-ProbeConfig
     $themeList = @($Themes.Split(',') | ForEach-Object { $_.Trim().ToLower() } | Where-Object { $_ })
     foreach ($t in $themeList) {
         $mode = if ($t -eq 'dark') { 1 } else { 0 }
-        foreach ($s in $Sections.Keys) { if (Want $s) { Guard-Mine; Run-Section $s $t $mode } }
+        foreach ($s in $Sections.Keys) { if (Want $s -and ($s -ne 'diagpopup' -or $Only)) { Guard-Mine; Run-Section $s $t $mode } }
     }
+    if (Want 'live') { Guard-Mine; Run-Live }
+    if (Want 'dpi') { Run-Dpi $themeList }
     # DEFAULT-SAME: the Default captures of this label against the before run's
     if ($Label -ne $BeforeLabel -and (Test-Path -LiteralPath (Join-Path $BeforeDir 'index_plugins.tsv'))) {
         foreach ($line in @(Get-Content -LiteralPath (Join-Path $BeforeDir 'index_plugins.tsv') -Encoding UTF8 | Select-Object -Skip 1)) {
@@ -1121,11 +1386,11 @@ finally {
             $restored = Restore-Reg $backup $existed
             if ($restored) { Remove-Item -LiteralPath $backup, $marker -Force -ErrorAction SilentlyContinue }
         }
-        Out ("registry restored+identical: {0}" -f $restored)
-        if (-not $restored -and -not $exitCode) { $exitCode = 2 }
+        if ($script:BackedUp) { Out ("registry restored+identical: {0}" -f $restored) } else { Out 'registry: not backed up by this run (it ended before the backup) - not touched' }
+        if ($script:BackedUp -and -not $restored -and -not $exitCode) { $exitCode = 2 }
     }
     try { Remove-Fixture } catch { Out ("fixture not removed: " + $_.Exception.Message) }
-    try { Write-IndexFile } catch { }
+    if ($script:IndexReady) { try { Write-IndexFile } catch { } }
     $nd = @($script:Index | Where-Object { $_ -match "`tNOT DRIVEN" }).Count
     Out ("index: {0} lines ({1} NOT DRIVEN) in {2}" -f $script:Index.Count, $nd, $IndexFile)
     Release-Mutex

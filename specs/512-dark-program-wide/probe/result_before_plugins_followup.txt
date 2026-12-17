@@ -1,0 +1,278 @@
+dark512_plugins before: waiting for the mutex Local\Tandem512Probe (10:55:54)
+dark512_plugins before: mutex taken (10:55:54)
+-Only run: 474 lines of the old index_plugins.tsv kept unless captured again
+dark512_plugins before on D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe; OS 10.0.26300.0; registry key existed True, backup C:\Users\pavel\AppData\Local\Temp\tc512pl_backup.reg
+probe configuration: English, hot keys [regedt.spl item 1: hot key 0x1034A; checksum.spl item 1: hot key 0x1034B]; FTP / SFTP bookmarks and histories, Git Client tabs / recent / GitPath set aside
+--- pictview dark (10:55:56)
+  pictview: [PICTVIEW - WinLib Universal Window2 '...robe_pl\left\image.png (360 x 260 x 16777216 colors - 100%) - PictView'] 
+  captured pictview-window__dark.png (1000x700)
+  captured pictview-menu-1__dark.png (333x420)
+ROWS: MENU-ARROW-pictview-1 DARK 18 text rows; rows with ink in the arrow column (submenu arrows, heuristic): row 5 y126+12: bg #2D2D2D, darkest #2D2D2D (1,00:1), most contrasting #F0F0F0 12,08:1, ink px 16 | row 14 y333+9: bg #2D2D2D, darkest #2D2D2D (1,00:1), most contrasting #F0F0F0 12,08:1, ink px 16 | row 15 y354+9: bg #2D2D2D, darkest #2D2D2D (1,00:1), most contrasting #F0F0F0 12,08:1, ink px 16 | row 16 y375+9: bg #2D2D2D, darkest #2D2D2D (1,00:1), most contrasting #F0F0F0 12,08:1, ink px 16
+  captured pictview-menu-2__dark.png (168x213)
+  captured pictview-menu-3__dark.png (167x240)
+ROWS: MENU-ARROW-pictview-3 DARK 10 text rows; rows with ink in the arrow column (submenu arrows, heuristic): row 9 y222+12: bg #2D2D2D, darkest #2D2D2D (1,00:1), most contrasting #F0F0F0 12,08:1, ink px 16
+  captured pictview-menu-4__dark.png (134x117)
+  captured pictview-menu-5__dark.png (141x96)
+  pictview dark: 5 popups at bar x 8,40,72,112,160
+  captured pictview-menu-1-selected-row5__dark.png (333x420)
+ROWS: MENU-ARROW-pictview-1-selected-row5 DARK 18 text rows; rows with ink in the arrow column (submenu arrows, heuristic): row 5 y120+21: bg #264F78, darkest #264F78 (1,00:1), most contrasting #FFFFFF 8,50:1, ink px 16 | row 14 y333+9: bg #2D2D2D, darkest #2D2D2D (1,00:1), most contrasting #F0F0F0 12,08:1, ink px 16 | row 15 y354+9: bg #2D2D2D, darkest #2D2D2D (1,00:1), most contrasting #F0F0F0 12,08:1, ink px 16 | row 16 y375+9: bg #2D2D2D, darkest #2D2D2D (1,00:1), most contrasting #F0F0F0 12,08:1, ink px 16
+  captured pictview-menu-1-sub-row5__dark.png (138x117)
+  captured pictview-menu-1-selected-row14__dark.png (333x420)
+ROWS: MENU-ARROW-pictview-1-selected-row14 DARK 18 text rows; rows with ink in the arrow column (submenu arrows, heuristic): row 5 y126+12: bg #2D2D2D, darkest #2D2D2D (1,00:1), most contrasting #F0F0F0 12,08:1, ink px 16 | row 14 y327+21: bg #264F78, darkest #264F78 (1,00:1), most contrasting #FFFFFF 8,50:1, ink px 16 | row 15 y354+9: bg #2D2D2D, darkest #2D2D2D (1,00:1), most contrasting #F0F0F0 12,08:1, ink px 16 | row 16 y375+9: bg #2D2D2D, darkest #2D2D2D (1,00:1), most contrasting #F0F0F0 12,08:1, ink px 16
+  captured pictview-menu-1-sub-row14__dark.png (246x144)
+  captured pictview-menu-1-selected-row15__dark.png (333x420)
+ROWS: MENU-ARROW-pictview-1-selected-row15 DARK 18 text rows; rows with ink in the arrow column (submenu arrows, heuristic): row 5 y126+12: bg #2D2D2D, darkest #2D2D2D (1,00:1), most contrasting #F0F0F0 12,08:1, ink px 16 | row 14 y333+9: bg #2D2D2D, darkest #2D2D2D (1,00:1), most contrasting #F0F0F0 12,08:1, ink px 16 | row 15 y348+21: bg #264F78, darkest #264F78 (1,00:1), most contrasting #FFFFFF 8,50:1, ink px 16 | row 16 y375+9: bg #2D2D2D, darkest #2D2D2D (1,00:1), most contrasting #F0F0F0 12,08:1, ink px 16
+  captured pictview-menu-1-sub-row15__dark.png (475x216)
+  captured pictview-menu-1-selected-row16__dark.png (333x420)
+ROWS: MENU-ARROW-pictview-1-selected-row16 DARK 18 text rows; rows with ink in the arrow column (submenu arrows, heuristic): row 5 y126+12: bg #2D2D2D, darkest #2D2D2D (1,00:1), most contrasting #F0F0F0 12,08:1, ink px 16 | row 14 y333+9: bg #2D2D2D, darkest #2D2D2D (1,00:1), most contrasting #F0F0F0 12,08:1, ink px 16 | row 15 y354+9: bg #2D2D2D, darkest #2D2D2D (1,00:1), most contrasting #F0F0F0 12,08:1, ink px 16 | row 16 y369+21: bg #264F78, darkest #264F78 (1,00:1), most contrasting #FFFFFF 8,50:1, ink px 16
+  captured pictview-menu-1-sub-row16__dark.png (389x216)
+  captured pictview-menu-3-selected-row9__dark.png (167x240)
+ROWS: MENU-ARROW-pictview-3-selected-row9 DARK 10 text rows; rows with ink in the arrow column (submenu arrows, heuristic): row 9 y216+21: bg #264F78, darkest #264F78 (1,00:1), most contrasting #FFFFFF 8,50:1, ink px 16
+  captured pictview-menu-3-sub-row9__dark.png (217x123)
+  captured pictview-dlg-zoom__dark.png (198x133)
+  captured pictview-dlg-zoom-combo-focused__dark.png (198x133)
+ROWS: ZOOM-COMBO-FOCUS DARK the combo box's 1-px border ring (most frequent colour): not focused #9B9B9B, focused #FFFFFF; combo style 0x50010202
+--- dbviewer dark (10:57:19)
+  dbviewer: [DBVIEWER - WinLib Universal Window2 '...pavel\AppData\Local\Temp\tc512probe_pl\left\data.csv - Database Viewer'] 
+  captured dbviewer-window__dark.png (1000x700)
+  captured dbviewer-menu-1__dark.png (173x123)
+ROWS: MENU-ARROW-dbviewer-1 DARK 5 text rows; rows with ink in the arrow column (submenu arrows, heuristic): row 3 y78+9: bg #2D2D2D, darkest #2D2D2D (1,00:1), most contrasting #F0F0F0 12,08:1, ink px 16
+  captured dbviewer-menu-2__dark.png (249x213)
+  captured dbviewer-menu-3__dark.png (158x81)
+  captured dbviewer-menu-4__dark.png (235x762)
+  captured dbviewer-menu-5__dark.png (134x48)
+  captured dbviewer-menu-6__dark.png (132x96)
+  dbviewer dark: 6 popups at bar x 8,40,72,112,176,232
+  captured dbviewer-menu-1-selected-row3__dark.png (173x123)
+ROWS: MENU-ARROW-dbviewer-1-selected-row3 DARK 5 text rows; rows with ink in the arrow column (submenu arrows, heuristic): row 3 y72+21: bg #264F78, darkest #264F78 (1,00:1), most contrasting #FFFFFF 8,50:1, ink px 16
+  captured dbviewer-menu-1-sub-row3__dark.png (246x144)
+--- renamer dark (10:58:28)
+  captured renamer-dlg__dark.png (816x664)
+  captured renamer-menu-1__dark.png (145x96)
+  captured renamer-menu-2__dark.png (277x90)
+  captured renamer-menu-3__dark.png (228x159)
+  captured renamer-menu-4__dark.png (220x171)
+  captured renamer-menu-5__dark.png (197x48)
+  renamer dark: 5 popups at bar x 8,80,120,160,216
+--- sheets dark (10:59:58)
+  plugins manager: 21 plug-ins: 7zip=7-Zip; checksum=Checksum; codeview=Code Viewer; dbviewer=Database Viewer; diskmap=DiskMap; ftp=FTP Client; filecomp=File Comparator; folders=Folders; gitclient=Git Client; mdview=Markdown Viewer; pictview=PictView; portables=Portable Devices; peviewer=Portable Executable Viewer; regedt=Registry Editor; renamer=Renamer; sftp=SFTP Client; tar=TAR; uncab=UnCAB; uniso=UnISO; undelete=Undelete; zip=ZIP
+  captured 7zip-config__dark.png (346x364)
+  captured checksum-config__dark.png (300x216)
+  captured codeview-config__dark.png (466x348)
+  captured dbviewer-config__dark.png (439x210)
+  ftp sheet 'FTP Configuration': 8 pages, a property sheet
+  captured ftp-config-0-general__dark.png (545x462)
+ROWS: SHEET-TABS-ftp DARK tab strip (x14..531 y38..60) most frequent colour #262626, pixels of other colours 6152
+  captured ftp-config-1-defaults__dark.png (545x462)
+  captured ftp-config-2-confirmations__dark.png (545x462)
+  captured ftp-config-3-operations-1__dark.png (545x462)
+  captured ftp-config-4-operations-2__dark.png (545x462)
+  captured ftp-config-5-advanced__dark.png (545x462)
+  captured ftp-config-6-logs__dark.png (545x462)
+  captured ftp-config-7-servers__dark.png (545x462)
+  gitclient sheet 'Git Client Options': 7 pages, a dialog with its own tab control
+  captured gitclient-config-0-page0__dark.png (536x579)
+ROWS: SHEET-TABS-gitclient DARK tab strip (x20..516 y43..71) most frequent colour #2D2D2D, pixels of other colours 2189
+  captured gitclient-config-1-page1__dark.png (536x579)
+  captured gitclient-config-2-page2__dark.png (536x579)
+  captured gitclient-config-3-page3__dark.png (536x579)
+  captured gitclient-config-4-page4__dark.png (536x579)
+  captured gitclient-config-5-page5__dark.png (536x579)
+  captured gitclient-config-6-page6__dark.png (536x579)
+  captured mdview-config__dark.png (421x218)
+  pictview sheet 'PictView Configuration': 5 pages, a property sheet
+  captured pictview-config-0-appearance__dark.png (438x352)
+ROWS: SHEET-TABS-pictview DARK tab strip (x14..424 y38..60) most frequent colour #2D2D2D, pixels of other colours 5148
+  captured pictview-config-1-colors__dark.png (438x352)
+  captured pictview-config-2-keyboard-mouse__dark.png (438x352)
+  captured pictview-config-3-tools__dark.png (438x352)
+  captured pictview-config-4-advanced__dark.png (438x352)
+  captured peviewer-config__dark.png (535x289)
+  captured regedt-config__dark.png (436x205)
+  captured renamer-config__dark.png (402x299)
+  captured sftp-config__dark.png (565x445)
+  captured uncab-config__dark.png (346x177)
+  captured uniso-config__dark.png (346x174)
+  captured undelete-config__dark.png (402x202)
+  captured zip-config__dark.png (484x489)
+  filecomp sheet 'File Comparator Configuration': 3 pages, a property sheet
+  captured filecomp-config-0-general__dark.png (417x467)
+ROWS: SHEET-TABS-filecomp DARK tab strip (x14..403 y38..60) most frequent colour #2D2D2D, pixels of other colours 3744
+  NOT DRIVEN filecomp-config-1-page1 dark: the repaint (RedrawWindow) of this page blocked the probe for 15 s - the program stays blocked; the rest of this sheet and section skipped (feature 511: File Comparator Colors in Dark)
+  NOT DRIVEN filecomp-config-2-page2 dark: not reached: an earlier page of this sheet blocked the program
+  filecomp: the program blocked - the section ends here
+--- pictview default (11:02:28)
+  pictview: [PICTVIEW - WinLib Universal Window2 '...robe_pl\left\image.png (360 x 260 x 16777216 colors - 100%) - PictView'] 
+  captured pictview-window__default.png (1000x700)
+  captured pictview-menu-1__default.png (333x420)
+ROWS: MENU-ARROW-pictview-1 DEFAULT 18 text rows; rows with ink in the arrow column (submenu arrows, heuristic): row 5 y126+12: bg #F0F0F0, darkest #000000 (18,43:1), most contrasting #000000 18,43:1, ink px 16 | row 14 y333+9: bg #F0F0F0, darkest #000000 (18,43:1), most contrasting #000000 18,43:1, ink px 16 | row 15 y354+9: bg #F0F0F0, darkest #000000 (18,43:1), most contrasting #000000 18,43:1, ink px 16 | row 16 y375+9: bg #F0F0F0, darkest #000000 (18,43:1), most contrasting #000000 18,43:1, ink px 16
+  captured pictview-menu-2__default.png (168x213)
+  captured pictview-menu-3__default.png (167x240)
+ROWS: MENU-ARROW-pictview-3 DEFAULT 10 text rows; rows with ink in the arrow column (submenu arrows, heuristic): row 9 y222+12: bg #F0F0F0, darkest #000000 (18,43:1), most contrasting #000000 18,43:1, ink px 16
+  captured pictview-menu-4__default.png (134x117)
+  captured pictview-menu-5__default.png (141x96)
+  pictview default: 5 popups at bar x 8,40,72,112,160
+  captured pictview-menu-1-selected-row5__default.png (333x420)
+ROWS: MENU-ARROW-pictview-1-selected-row5 DEFAULT 18 text rows; rows with ink in the arrow column (submenu arrows, heuristic): row 5 y120+21: bg #0078D7, darkest #0078D7 (1,00:1), most contrasting #FFFFFF 4,50:1, ink px 16 | row 14 y333+9: bg #F0F0F0, darkest #000000 (18,43:1), most contrasting #000000 18,43:1, ink px 16 | row 15 y354+9: bg #F0F0F0, darkest #000000 (18,43:1), most contrasting #000000 18,43:1, ink px 16 | row 16 y375+9: bg #F0F0F0, darkest #000000 (18,43:1), most contrasting #000000 18,43:1, ink px 16
+  captured pictview-menu-1-sub-row5__default.png (138x117)
+  captured pictview-menu-1-selected-row14__default.png (333x420)
+ROWS: MENU-ARROW-pictview-1-selected-row14 DEFAULT 18 text rows; rows with ink in the arrow column (submenu arrows, heuristic): row 5 y126+12: bg #F0F0F0, darkest #000000 (18,43:1), most contrasting #000000 18,43:1, ink px 16 | row 14 y327+21: bg #0078D7, darkest #0078D7 (1,00:1), most contrasting #FFFFFF 4,50:1, ink px 16 | row 15 y354+9: bg #F0F0F0, darkest #000000 (18,43:1), most contrasting #000000 18,43:1, ink px 16 | row 16 y375+9: bg #F0F0F0, darkest #000000 (18,43:1), most contrasting #000000 18,43:1, ink px 16
+  captured pictview-menu-1-sub-row14__default.png (246x144)
+  captured pictview-menu-1-selected-row15__default.png (333x420)
+ROWS: MENU-ARROW-pictview-1-selected-row15 DEFAULT 18 text rows; rows with ink in the arrow column (submenu arrows, heuristic): row 5 y126+12: bg #F0F0F0, darkest #000000 (18,43:1), most contrasting #000000 18,43:1, ink px 16 | row 14 y333+9: bg #F0F0F0, darkest #000000 (18,43:1), most contrasting #000000 18,43:1, ink px 16 | row 15 y348+21: bg #0078D7, darkest #0078D7 (1,00:1), most contrasting #FFFFFF 4,50:1, ink px 16 | row 16 y375+9: bg #F0F0F0, darkest #000000 (18,43:1), most contrasting #000000 18,43:1, ink px 16
+  captured pictview-menu-1-sub-row15__default.png (475x216)
+  captured pictview-menu-1-selected-row16__default.png (333x420)
+ROWS: MENU-ARROW-pictview-1-selected-row16 DEFAULT 18 text rows; rows with ink in the arrow column (submenu arrows, heuristic): row 5 y126+12: bg #F0F0F0, darkest #000000 (18,43:1), most contrasting #000000 18,43:1, ink px 16 | row 14 y333+9: bg #F0F0F0, darkest #000000 (18,43:1), most contrasting #000000 18,43:1, ink px 16 | row 15 y354+9: bg #F0F0F0, darkest #000000 (18,43:1), most contrasting #000000 18,43:1, ink px 16 | row 16 y369+21: bg #0078D7, darkest #0078D7 (1,00:1), most contrasting #FFFFFF 4,50:1, ink px 16
+  captured pictview-menu-1-sub-row16__default.png (389x216)
+  captured pictview-menu-3-selected-row9__default.png (167x240)
+ROWS: MENU-ARROW-pictview-3-selected-row9 DEFAULT 10 text rows; rows with ink in the arrow column (submenu arrows, heuristic): row 9 y216+21: bg #0078D7, darkest #0078D7 (1,00:1), most contrasting #FFFFFF 4,50:1, ink px 16
+  captured pictview-menu-3-sub-row9__default.png (217x123)
+  captured pictview-dlg-zoom__default.png (198x133)
+  captured pictview-dlg-zoom-combo-focused__default.png (198x133)
+ROWS: ZOOM-COMBO-FOCUS DEFAULT the combo box's 1-px border ring (most frequent colour): not focused #8D8D8D, focused #0078D4; combo style 0x50010202
+--- dbviewer default (11:03:51)
+  dbviewer: [DBVIEWER - WinLib Universal Window2 '...pavel\AppData\Local\Temp\tc512probe_pl\left\data.csv - Database Viewer'] 
+  captured dbviewer-window__default.png (1000x700)
+  captured dbviewer-menu-1__default.png (173x123)
+ROWS: MENU-ARROW-dbviewer-1 DEFAULT 5 text rows; rows with ink in the arrow column (submenu arrows, heuristic): row 3 y78+9: bg #F0F0F0, darkest #000000 (18,43:1), most contrasting #000000 18,43:1, ink px 16
+  captured dbviewer-menu-2__default.png (249x213)
+  captured dbviewer-menu-3__default.png (158x81)
+  captured dbviewer-menu-4__default.png (235x762)
+  captured dbviewer-menu-5__default.png (134x48)
+  captured dbviewer-menu-6__default.png (132x96)
+  dbviewer default: 6 popups at bar x 8,40,72,112,176,232
+  captured dbviewer-menu-1-selected-row3__default.png (173x123)
+ROWS: MENU-ARROW-dbviewer-1-selected-row3 DEFAULT 5 text rows; rows with ink in the arrow column (submenu arrows, heuristic): row 3 y72+21: bg #0078D7, darkest #0078D7 (1,00:1), most contrasting #FFFFFF 4,50:1, ink px 16
+  captured dbviewer-menu-1-sub-row3__default.png (246x144)
+--- renamer default (11:05:00)
+  captured renamer-dlg__default.png (816x664)
+  captured renamer-menu-1__default.png (145x96)
+  captured renamer-menu-2__default.png (277x90)
+  captured renamer-menu-3__default.png (228x159)
+  captured renamer-menu-4__default.png (220x171)
+  captured renamer-menu-5__default.png (197x48)
+  renamer default: 5 popups at bar x 8,80,120,160,216
+--- sheets default (11:06:30)
+  plugins manager: 21 plug-ins: 7zip=7-Zip; checksum=Checksum; codeview=Code Viewer; dbviewer=Database Viewer; diskmap=DiskMap; ftp=FTP Client; filecomp=File Comparator; folders=Folders; gitclient=Git Client; mdview=Markdown Viewer; pictview=PictView; portables=Portable Devices; peviewer=Portable Executable Viewer; regedt=Registry Editor; renamer=Renamer; sftp=SFTP Client; tar=TAR; uncab=UnCAB; uniso=UnISO; undelete=Undelete; zip=ZIP
+  captured 7zip-config__default.png (346x364)
+  captured checksum-config__default.png (300x216)
+  captured codeview-config__default.png (466x348)
+  captured dbviewer-config__default.png (439x210)
+  ftp sheet 'FTP Configuration': 8 pages, a property sheet
+  captured ftp-config-0-general__default.png (545x462)
+ROWS: SHEET-TABS-ftp DEFAULT tab strip (x14..531 y38..60) most frequent colour #F0F0F0, pixels of other colours 512
+  captured ftp-config-1-defaults__default.png (545x462)
+  captured ftp-config-2-confirmations__default.png (545x462)
+  captured ftp-config-3-operations-1__default.png (545x462)
+  captured ftp-config-4-operations-2__default.png (545x462)
+  captured ftp-config-5-advanced__default.png (545x462)
+  captured ftp-config-6-logs__default.png (545x462)
+  captured ftp-config-7-servers__default.png (545x462)
+  gitclient sheet 'Git Client Options': 7 pages, a dialog with its own tab control
+  captured gitclient-config-0-page0__default.png (536x579)
+ROWS: SHEET-TABS-gitclient DEFAULT tab strip (x20..516 y43..71) most frequent colour #F0F0F0, pixels of other colours 2189
+  captured gitclient-config-1-page1__default.png (536x579)
+  captured gitclient-config-2-page2__default.png (536x579)
+  captured gitclient-config-3-page3__default.png (536x579)
+  captured gitclient-config-4-page4__default.png (536x579)
+  captured gitclient-config-5-page5__default.png (536x579)
+  captured gitclient-config-6-page6__default.png (536x579)
+  captured mdview-config__default.png (421x218)
+  pictview sheet 'PictView Configuration': 5 pages, a property sheet
+  captured pictview-config-0-appearance__default.png (438x352)
+ROWS: SHEET-TABS-pictview DEFAULT tab strip (x14..424 y38..60) most frequent colour #F3F3F3, pixels of other colours 6018
+  captured pictview-config-1-colors__default.png (438x352)
+  captured pictview-config-2-keyboard-mouse__default.png (438x352)
+  captured pictview-config-3-tools__default.png (438x352)
+  captured pictview-config-4-advanced__default.png (438x352)
+  captured peviewer-config__default.png (535x289)
+  captured regedt-config__default.png (436x205)
+  captured renamer-config__default.png (402x299)
+  captured sftp-config__default.png (565x445)
+  captured uncab-config__default.png (346x177)
+  captured uniso-config__default.png (346x174)
+  captured undelete-config__default.png (402x202)
+  captured zip-config__default.png (484x489)
+  filecomp sheet 'File Comparator Configuration': 3 pages, a property sheet
+  captured filecomp-config-0-general__default.png (417x467)
+ROWS: SHEET-TABS-filecomp DEFAULT tab strip (x14..403 y38..60) most frequent colour #F0F0F0, pixels of other colours 4916
+  captured filecomp-config-1-colors__default.png (417x467)
+  captured filecomp-config-2-default-compare-options__default.png (417x467)
+--- live (Default -> Dark -> Default) (11:08:42)
+  live codeview: [CodeView - WinLib Universal Window2 '...vel\AppData\Local\Temp\tc512probe_pl\left\code.cpp [C++] - Code Viewer'] [Static id=0]  17 lines | Ln 1, Col 1 | UTF-8 | CRLF | C++ | 100% | [Chrome_WidgetWin_1 id=0] Code Viewer | [Chrome_RenderWidgetHostHWND id=24] Chrome Legacy Window
+  live mdview: [MDView - WinLib Universal Window2 '...pData\Local\Temp\tc512probe_pl\left\readme.md - Markdown Viewer (100%)'] [Chrome_WidgetWin_1 id=0] mdview.invalid/doc.html?v=2 | [Chrome_RenderWidgetHostHWND id=49] Chrome Legacy Window
+  live pictview: [PICTVIEW - WinLib Universal Window2 '...robe_pl\left\image.png (360 x 260 x 16777216 colors - 100%) - PictView'] 
+  live intviewer: [Salamander's Viewer Window '...:\Users\pavel\AppData\Local\Temp\tc512probe_pl\left\notes.txt - Viewer'] 
+  live filecomp: [SFC Window Class 'a.txt : b.txt - File Comparator - 2 Differences'] 
+  live gitclient: [TandemGitClientFrame 'repo \u2014 Git Client'] [TandemGitClientWidget id=100] repo
+  live findwindow: [#32770 'Find'] [Static id=1150] &Named: | [Button id=1] F&ind Now | [Static id=1151] &Look in: | [Button id=2502] &Add | [Button id=2503] Search &subdirectories | [Button id=2508] Sea&rch file content | [Static id=2520] &Containing: | [Button id=2516] HE&X-mode | [Button id=2515] Case sensi&tive | [Button id=2514] &Whole words | [Button id=2513] Re&gular expression | [Button id=2506] A&dvanced... | [Static id=2512] Fo&und Items: (%d)
+  captured codeview-live-0-default__default.png (1000x700)
+ROWS: VIEW-LINE-codeview-live-0 DEFAULT PrintWindow: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..992: 984 [#F0F0F0x984]; row colours y48..y52: y48:#FFFFFFx984 y49:#F2F2F2x984 y50:#F0F0F0x984 y51:#FFFFFFx984 y52:#FFFFFFx984
+ROWS: VIEW-LINE-codeview-live-0 DEFAULT WindowDC: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..992: 984 [#F0F0F0x984]; row colours y48..y52: y48:#FFFFFFx984 y49:#F2F2F2x984 y50:#F0F0F0x984 y51:#FFFFFFx984 y52:#FFFFFFx984
+  captured mdview-live-0-default__default.png (1000x700)
+ROWS: VIEW-LINE-mdview-live-0 DEFAULT PrintWindow: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..992: 984 [#F0F0F0x984]; row colours y48..y52: y48:#FFFFFFx984 y49:#F2F2F2x984 y50:#F0F0F0x984 y51:#F2F3F5x984 y52:#F2F3F5x984
+ROWS: VIEW-LINE-mdview-live-0 DEFAULT WindowDC: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..992: 984 [#F0F0F0x984]; row colours y48..y52: y48:#FFFFFFx984 y49:#F2F2F2x984 y50:#F0F0F0x984 y51:#F2F3F5x984 y52:#F2F3F5x984
+  captured pictview-live-0-default__default.png (1000x700)
+  captured intviewer-live-0-default__default.png (1000x700)
+ROWS: VIEW-LINE-intviewer-live-0 DEFAULT PrintWindow: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..975: 967 [#F0F0F0x967]; row colours y48..y52: y48:#FFFFFFx967 y49:#F2F2F2x967 y50:#F0F0F0x967 y51:#FFFFFFx967 y52:#FFFFFFx967
+ROWS: VIEW-LINE-intviewer-live-0 DEFAULT WindowDC: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..975: 967 [#F0F0F0x967]; row colours y48..y52: y48:#FFFFFFx967 y49:#F2F2F2x967 y50:#F0F0F0x967 y51:#FFFFFFx967 y52:#FFFFFFx967
+  captured filecomp-live-0-default__default.png (1000x700)
+ROWS: VIEW-LINE-filecomp-live-0 DEFAULT PrintWindow: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..992: 984 [#F0F0F0x984]; row colours y48..y52: y48:#FFFFFFx984 y49:#F2F2F2x984 y50:#F0F0F0x984 y51:#F0F0F0x982,#FFFFFFx1,#A0A0A0x1 y52:#A0A0A0x710,#F0F0F0x272,#FFFFFFx2
+ROWS: VIEW-LINE-filecomp-live-0 DEFAULT WindowDC: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..992: 984 [#F0F0F0x984]; row colours y48..y52: y48:#FFFFFFx984 y49:#F2F2F2x984 y50:#F0F0F0x984 y51:#F0F0F0x982,#FFFFFFx1,#A0A0A0x1 y52:#A0A0A0x710,#F0F0F0x272,#FFFFFFx2
+  captured gitclient-live-0-default__default.png (1000x700)
+ROWS: VIEW-LINE-gitclient-live-0 DEFAULT PrintWindow: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..992: 984 [#F0F0F0x984]; row colours y48..y52: y48:#F0F0F0x984 y49:#F0F0F0x984 y50:#F0F0F0x984 y51:#F0F0F0x894,#0F6CBDx90 y52:#F0F0F0x894,#0F6CBDx90
+ROWS: VIEW-LINE-gitclient-live-0 DEFAULT WindowDC: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..992: 984 [#F0F0F0x984]; row colours y48..y52: y48:#F0F0F0x984 y49:#F0F0F0x984 y50:#F0F0F0x984 y51:#F0F0F0x894,#0F6CBDx90 y52:#F0F0F0x894,#0F6CBDx90
+  captured findwindow-live-0-default__default.png (1092x811)
+  captured codeview-live-0-default-menu-view__default.png (226x200)
+  captured codeview-live-0-default-menu-view-wmprint__default.png (226x200)
+  captured filecomp-live-0-default-menu-view__default.png (317x319)
+  captured filecomp-live-0-default-menu-view-wmprint__default.png (317x319)
+  captured codeview-live-1-dark__dark.png (1000x700)
+ROWS: VIEW-LINE-codeview-live-1 DARK PrintWindow: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..992: 984 [#F0F0F0x984]; row colours y48..y52: y48:#FFFFFFx984 y49:#F2F2F2x984 y50:#F0F0F0x984 y51:#FFFFFFx984 y52:#FFFFFFx984
+ROWS: VIEW-LINE-codeview-live-1 DARK WindowDC: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..992: 984 [#F0F0F0x984]; row colours y48..y52: y48:#FFFFFFx984 y49:#F2F2F2x984 y50:#F0F0F0x984 y51:#FFFFFFx984 y52:#FFFFFFx984
+  captured mdview-live-1-dark__dark.png (1000x700)
+ROWS: VIEW-LINE-mdview-live-1 DARK PrintWindow: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..992: 984 [#F0F0F0x984]; row colours y48..y52: y48:#FFFFFFx984 y49:#F2F2F2x984 y50:#F0F0F0x984 y51:#F2F3F5x984 y52:#F2F3F5x984
+ROWS: VIEW-LINE-mdview-live-1 DARK WindowDC: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..992: 984 [#F0F0F0x984]; row colours y48..y52: y48:#FFFFFFx984 y49:#F2F2F2x984 y50:#F0F0F0x984 y51:#F2F3F5x984 y52:#F2F3F5x984
+  captured pictview-live-1-dark__dark.png (1000x700)
+  captured intviewer-live-1-dark__dark.png (1000x700)
+ROWS: VIEW-LINE-intviewer-live-1 DARK PrintWindow: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..975: 967 [#F0F0F0x967]; row colours y48..y52: y48:#FFFFFFx967 y49:#F2F2F2x967 y50:#F0F0F0x967 y51:#1E1E1Ex967 y52:#1E1E1Ex967
+ROWS: VIEW-LINE-intviewer-live-1 DARK WindowDC: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..975: 967 [#F0F0F0x967]; row colours y48..y52: y48:#FFFFFFx967 y49:#F2F2F2x967 y50:#F0F0F0x967 y51:#1E1E1Ex967 y52:#1E1E1Ex967
+  captured filecomp-live-1-dark__dark.png (1000x700)
+ROWS: VIEW-LINE-filecomp-live-1 DARK PrintWindow: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..992: 984 [#F0F0F0x984]; row colours y48..y52: y48:#FFFFFFx984 y49:#F2F2F2x984 y50:#F0F0F0x984 y51:#2D2D2Dx982,#464646x1,#1A1A1Ax1 y52:#1A1A1Ax710,#2D2D2Dx272,#464646x2
+ROWS: VIEW-LINE-filecomp-live-1 DARK WindowDC: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..992: 984 [#F0F0F0x984]; row colours y48..y52: y48:#FFFFFFx984 y49:#F2F2F2x984 y50:#F0F0F0x984 y51:#2D2D2Dx982,#464646x1,#1A1A1Ax1 y52:#1A1A1Ax710,#2D2D2Dx272,#464646x2
+  captured gitclient-live-1-dark__dark.png (1000x700)
+ROWS: VIEW-LINE-gitclient-live-1 DARK PrintWindow: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..992: 0 []; row colours y48..y52: y48:#2D2D2Dx984 y49:#2D2D2Dx984 y50:#2D2D2Dx984 y51:#2D2D2Dx894,#1F6FBFx90 y52:#2D2D2Dx894,#1F6FBFx90
+ROWS: VIEW-LINE-gitclient-live-1 DARK WindowDC: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..992: 0 []; row colours y48..y52: y48:#2D2D2Dx984 y49:#2D2D2Dx984 y50:#2D2D2Dx984 y51:#2D2D2Dx894,#1F6FBFx90 y52:#2D2D2Dx894,#1F6FBFx90
+  captured findwindow-live-1-dark__dark.png (1092x811)
+  captured codeview-live-1-dark-menu-view__dark.png (226x200)
+  captured codeview-live-1-dark-menu-view-wmprint__dark.png (226x200)
+  captured filecomp-live-1-dark-menu-view__dark.png (317x319)
+  captured filecomp-live-1-dark-menu-view-wmprint__dark.png (317x319)
+  captured codeview-live-2-default__default.png (1000x700)
+ROWS: VIEW-LINE-codeview-live-2 DEFAULT PrintWindow: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..992: 984 [#F0F0F0x984]; row colours y48..y52: y48:#FFFFFFx984 y49:#F2F2F2x984 y50:#F0F0F0x984 y51:#FFFFFFx984 y52:#FFFFFFx984
+ROWS: VIEW-LINE-codeview-live-2 DEFAULT WindowDC: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..992: 984 [#F0F0F0x984]; row colours y48..y52: y48:#FFFFFFx984 y49:#F2F2F2x984 y50:#F0F0F0x984 y51:#FFFFFFx984 y52:#FFFFFFx984
+  captured mdview-live-2-default__default.png (1000x700)
+ROWS: VIEW-LINE-mdview-live-2 DEFAULT PrintWindow: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..992: 984 [#F0F0F0x984]; row colours y48..y52: y48:#FFFFFFx984 y49:#F2F2F2x984 y50:#F0F0F0x984 y51:#F2F3F5x984 y52:#F2F3F5x984
+ROWS: VIEW-LINE-mdview-live-2 DEFAULT WindowDC: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..992: 984 [#F0F0F0x984]; row colours y48..y52: y48:#FFFFFFx984 y49:#F2F2F2x984 y50:#F0F0F0x984 y51:#F2F3F5x984 y52:#F2F3F5x984
+  captured pictview-live-2-default__default.png (1000x700)
+  captured intviewer-live-2-default__default.png (1000x700)
+ROWS: VIEW-LINE-intviewer-live-2 DEFAULT PrintWindow: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..975: 967 [#F0F0F0x967]; row colours y48..y52: y48:#FFFFFFx967 y49:#F2F2F2x967 y50:#F0F0F0x967 y51:#FFFFFFx967 y52:#FFFFFFx967
+ROWS: VIEW-LINE-intviewer-live-2 DEFAULT WindowDC: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..975: 967 [#F0F0F0x967]; row colours y48..y52: y48:#FFFFFFx967 y49:#F2F2F2x967 y50:#F0F0F0x967 y51:#FFFFFFx967 y52:#FFFFFFx967
+  captured filecomp-live-2-default__default.png (1000x700)
+ROWS: VIEW-LINE-filecomp-live-2 DEFAULT PrintWindow: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..992: 984 [#F0F0F0x984]; row colours y48..y52: y48:#FFFFFFx984 y49:#F2F2F2x984 y50:#F0F0F0x984 y51:#F0F0F0x982,#FFFFFFx1,#A0A0A0x1 y52:#A0A0A0x710,#F0F0F0x272,#FFFFFFx2
+ROWS: VIEW-LINE-filecomp-live-2 DEFAULT WindowDC: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..992: 984 [#F0F0F0x984]; row colours y48..y52: y48:#FFFFFFx984 y49:#F2F2F2x984 y50:#F0F0F0x984 y51:#F0F0F0x982,#FFFFFFx1,#A0A0A0x1 y52:#A0A0A0x710,#F0F0F0x272,#FFFFFFx2
+  captured gitclient-live-2-default__default.png (1000x700)
+ROWS: VIEW-LINE-gitclient-live-2 DEFAULT PrintWindow: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..992: 984 [#F0F0F0x984]; row colours y48..y52: y48:#F0F0F0x984 y49:#F0F0F0x984 y50:#F0F0F0x984 y51:#F0F0F0x894,#0F6CBDx90 y52:#F0F0F0x894,#0F6CBDx90
+ROWS: VIEW-LINE-gitclient-live-2 DEFAULT WindowDC: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..992: 984 [#F0F0F0x984]; row colours y48..y52: y48:#F0F0F0x984 y49:#F0F0F0x984 y50:#F0F0F0x984 y51:#F0F0F0x894,#0F6CBDx90 y52:#F0F0F0x894,#0F6CBDx90
+  captured findwindow-live-2-default__default.png (1092x811)
+  captured codeview-live-2-default-menu-view__default.png (226x200)
+  captured codeview-live-2-default-menu-view-wmprint__default.png (226x200)
+  captured filecomp-live-2-default-menu-view__default.png (317x319)
+  captured filecomp-live-2-default-menu-view-wmprint__default.png (317x319)
+  NOT DRIVEN dpi150-ftp-config-tabs dark: no per-process DPI seam: the program has no DPI override (no option, setting or test seam in src/), the hidden desktop shares the system DPI (96 = 100 %), and the display scaling is the user's setting the probe must not change - owed to a person: a plug-in sheet tab strip and a viewer menu at 150 % on a real desktop
+  NOT DRIVEN dpi150-codeview-menu-view dark: no per-process DPI seam: the program has no DPI override (no option, setting or test seam in src/), the hidden desktop shares the system DPI (96 = 100 %), and the display scaling is the user's setting the probe must not change - owed to a person: a plug-in sheet tab strip and a viewer menu at 150 % on a real desktop
+  NOT DRIVEN dpi150-ftp-config-tabs default: no per-process DPI seam: the program has no DPI override (no option, setting or test seam in src/), the hidden desktop shares the system DPI (96 = 100 %), and the display scaling is the user's setting the probe must not change - owed to a person: a plug-in sheet tab strip and a viewer menu at 150 % on a real desktop
+  NOT DRIVEN dpi150-codeview-menu-view default: no per-process DPI seam: the program has no DPI override (no option, setting or test seam in src/), the hidden desktop shares the system DPI (96 = 100 %), and the display scaling is the user's setting the probe must not change - owed to a person: a plug-in sheet tab strip and a viewer menu at 150 % on a real desktop
+Registry: restored; identical=True; SHA-256 before AB741BA6A34CB803C329065D06BADBB3060C3A3D793AE6C70EEA3F8EB555424F / after AB741BA6A34CB803C329065D06BADBB3060C3A3D793AE6C70EEA3F8EB555424F
+registry restored+identical: True
+index: 183 lines (14 NOT DRIVEN) in D:\Projects\tandemcommander\specs\512-dark-program-wide\probe\captures_before\index_plugins.tsv

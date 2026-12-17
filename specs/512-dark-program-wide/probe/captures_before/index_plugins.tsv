@@ -51,33 +51,6 @@ mdview-menu-view-selected-page-width-wmprint	dark	mdview-menu-view-selected-page
 mdview-menu-help	dark	mdview-menu-help__dark.png	MD View > Help menu	popup	normal	window class #32768; opened from the keyboard (first row selected)
 mdview-menu-help-surface	dark	mdview-menu-help-surface__dark.png	MD View > Help menu	popup read from its window DC (BitBlt)	normal	second capture method: what is on the popup surface
 mdview-menu-help-wmprint	dark	mdview-menu-help-wmprint__dark.png	MD View > Help menu	popup through PrintWindow(0) (WM_PRINT)	normal	third capture method: the popup paints itself into the capture
-pictview-window	dark	pictview-window__dark.png	PictView	whole window with image.png	normal	window class PICTVIEW - WinLib Universal Window2; 1000x700
-pictview-menu-1	dark	pictview-menu-1__dark.png	PictView > menu 1 (from the left)	popup	normal	opened by a click on the menu bar at x 8; the core's popup menu (PopupMenuClass)
-pictview-menu-2	dark	pictview-menu-2__dark.png	PictView > menu 2 (from the left)	popup	normal	opened by a click on the menu bar at x 40; the core's popup menu (PopupMenuClass)
-pictview-menu-3	dark	pictview-menu-3__dark.png	PictView > menu 3 (from the left)	popup	normal	opened by a click on the menu bar at x 72; the core's popup menu (PopupMenuClass)
-pictview-menu-4	dark	pictview-menu-4__dark.png	PictView > menu 4 (from the left)	popup	normal	opened by a click on the menu bar at x 112; the core's popup menu (PopupMenuClass)
-pictview-menu-5	dark	pictview-menu-5__dark.png	PictView > menu 5 (from the left)	popup	normal	opened by a click on the menu bar at x 160; the core's popup menu (PopupMenuClass)
-pictview-menu-1-selected-row5	dark	pictview-menu-1-selected-row5__dark.png	PictView > menu 1	popup, text row 5 (opens a submenu) selected from the keyboard	selected-row	the submenu is open beside it
-pictview-menu-1-sub-row5	dark	pictview-menu-1-sub-row5__dark.png	PictView > menu 1 > row 5	submenu of text row 5	normal	opened from the keyboard (Right); its first row selected
-pictview-menu-1-selected-row14	dark	pictview-menu-1-selected-row14__dark.png	PictView > menu 1	popup, text row 14 (opens a submenu) selected from the keyboard	selected-row	the submenu is open beside it
-pictview-menu-1-sub-row14	dark	pictview-menu-1-sub-row14__dark.png	PictView > menu 1 > row 14	submenu of text row 14	normal	opened from the keyboard (Right); its first row selected
-pictview-menu-1-selected-row15	dark	pictview-menu-1-selected-row15__dark.png	PictView > menu 1	popup, text row 15 (opens a submenu) selected from the keyboard	selected-row	the submenu is open beside it
-pictview-menu-1-sub-row15	dark	pictview-menu-1-sub-row15__dark.png	PictView > menu 1 > row 15	submenu of text row 15	normal	opened from the keyboard (Right); its first row selected
-pictview-menu-1-selected-row16	dark	pictview-menu-1-selected-row16__dark.png	PictView > menu 1	popup, text row 16 (opens a submenu) selected from the keyboard	selected-row	the submenu is open beside it; the row shows no submenu arrow in the closed popup (found by trying the last row)
-pictview-menu-1-sub-row16	dark	pictview-menu-1-sub-row16__dark.png	PictView > menu 1 > row 16	submenu of text row 16	normal	opened from the keyboard (Right); its first row selected
-pictview-menu-3-selected-row9	dark	pictview-menu-3-selected-row9__dark.png	PictView > menu 3	popup, text row 9 (opens a submenu) selected from the keyboard	selected-row	the submenu is open beside it; the row shows no submenu arrow in the closed popup (found by trying the last row)
-pictview-menu-3-sub-row9	dark	pictview-menu-3-sub-row9__dark.png	PictView > menu 3 > row 9	submenu of text row 9	normal	opened from the keyboard (Right); its first row selected
-pictview-dlg-zoom	dark	pictview-dlg-zoom__dark.png	PictView > Zoom	whole dialog (focus on OK)	normal	
-pictview-dlg-zoom-combo-focused	dark	pictview-dlg-zoom-combo-focused__dark.png	PictView > Zoom	whole dialog, control: the zoom combo box focused	focused	
-dbviewer-window	dark	dbviewer-window__dark.png	DB Viewer	whole window with data.csv	normal	window class DBVIEWER - WinLib Universal Window2; 1000x700
-dbviewer-menu-1	dark	dbviewer-menu-1__dark.png	DB Viewer > menu 1 (from the left)	popup	normal	opened by a click on the menu bar at x 8; the core's popup menu (PopupMenuClass)
-dbviewer-menu-2	dark	dbviewer-menu-2__dark.png	DB Viewer > menu 2 (from the left)	popup	normal	opened by a click on the menu bar at x 40; the core's popup menu (PopupMenuClass)
-dbviewer-menu-3	dark	dbviewer-menu-3__dark.png	DB Viewer > menu 3 (from the left)	popup	normal	opened by a click on the menu bar at x 72; the core's popup menu (PopupMenuClass)
-dbviewer-menu-4	dark	dbviewer-menu-4__dark.png	DB Viewer > menu 4 (from the left)	popup	normal	opened by a click on the menu bar at x 112; the core's popup menu (PopupMenuClass)
-dbviewer-menu-5	dark	dbviewer-menu-5__dark.png	DB Viewer > menu 5 (from the left)	popup	normal	opened by a click on the menu bar at x 176; the core's popup menu (PopupMenuClass)
-dbviewer-menu-6	dark	dbviewer-menu-6__dark.png	DB Viewer > menu 6 (from the left)	popup	normal	opened by a click on the menu bar at x 232; the core's popup menu (PopupMenuClass)
-dbviewer-menu-1-selected-row3	dark	dbviewer-menu-1-selected-row3__dark.png	DB Viewer > menu 1	popup, text row 3 (opens a submenu) selected from the keyboard	selected-row	the submenu is open beside it; the row shows no submenu arrow in the closed popup (found by trying the last row)
-dbviewer-menu-1-sub-row3	dark	dbviewer-menu-1-sub-row3__dark.png	DB Viewer > menu 1 > row 3	submenu of text row 3	normal	opened from the keyboard (Right); its first row selected
 peviewer-window	dark	peviewer-window__dark.png	PE Viewer	whole window with small.dll	normal	window class Salamander's Viewer Window; 1000x700
 peviewer-window-surface	dark	peviewer-window-surface__dark.png	peviewer window	whole window read from the window DC (BitBlt, no repaint)	normal	second capture method for the row under the menu bar; on a hidden desktop the window DC can be stale or black - compare with the PrintWindow capture
 peviewer-menu-file	dark	peviewer-menu-file__dark.png	PE Viewer > File menu	popup	normal	window class #32768; opened from the keyboard (first row selected)
@@ -183,12 +156,6 @@ gitclient-menu-tools-wmprint	dark	gitclient-menu-tools-wmprint__dark.png	Git Cli
 gitclient-menu-help	dark	gitclient-menu-help__dark.png	Git Client > Help menu	popup	normal	window class #32768; opened from the keyboard (first row selected)
 gitclient-menu-help-surface	dark	gitclient-menu-help-surface__dark.png	Git Client > Help menu	popup read from its window DC (BitBlt)	normal	second capture method: what is on the popup surface
 gitclient-menu-help-wmprint	dark	gitclient-menu-help-wmprint__dark.png	Git Client > Help menu	popup through PrintWindow(0) (WM_PRINT)	normal	third capture method: the popup paints itself into the capture
-renamer-dlg	dark	renamer-dlg__dark.png	Renamer	whole dialog, three selected files	normal	#32770; title 'Batch Rename'
-renamer-menu-1	dark	renamer-menu-1__dark.png	Renamer > menu 1 (from the left)	popup	normal	opened by a click on the menu bar at x 8; the core's popup menu (PopupMenuClass)
-renamer-menu-2	dark	renamer-menu-2__dark.png	Renamer > menu 2 (from the left)	popup	normal	opened by a click on the menu bar at x 80; the core's popup menu (PopupMenuClass)
-renamer-menu-3	dark	renamer-menu-3__dark.png	Renamer > menu 3 (from the left)	popup	normal	opened by a click on the menu bar at x 120; the core's popup menu (PopupMenuClass)
-renamer-menu-4	dark	renamer-menu-4__dark.png	Renamer > menu 4 (from the left)	popup	normal	opened by a click on the menu bar at x 160; the core's popup menu (PopupMenuClass)
-renamer-menu-5	dark	renamer-menu-5__dark.png	Renamer > menu 5 (from the left)	popup	normal	opened by a click on the menu bar at x 216; the core's popup menu (PopupMenuClass)
 checksum-dlg-verify	dark	checksum-dlg-verify__dark.png	Checksum > Verify Checksums	whole dialog, file.md5 verified (one file, OK)	normal	#32770; title 'Verify MD5'
 checksum-dlg-calculate	dark	checksum-dlg-calculate__dark.png	Checksum > Calculate Checksums	whole dialog, file.bin	normal	#32770; title 'Calculate Checksums'
 ftp-dlg-connect	dark	ftp-dlg-connect__dark.png	FTP > Connect to FTP Server	whole dialog	normal	#32770; title 'Connect to FTP Server'; the probe set the FTP bookmarks and histories aside (default list)
@@ -196,46 +163,6 @@ sftp-dlg-connect	dark	sftp-dlg-connect__dark.png	SFTP > Connect to SFTP Server	w
 undelete-dlg-restore	dark	undelete-dlg-restore__dark.png	Undelete > Restore Deleted Files and Directories	whole dialog (first dialog of the command)	normal	#32770; title 'Undelete'
 folders-panel	dark	folders-panel__dark.png	Folders (in the left panel)	main window, the left panel after Change Directory to 'fld:'	normal	panel location: fld:; windows answered: no window
 portables-panel	dark	portables-panel__dark.png	Portables (in the left panel)	main window, the left panel after Change Directory to 'pd:'	normal	panel location: pd:\; windows answered: no window
-7zip-config	dark	7zip-config__dark.png	Plugins Manager > Configure 7-Zip	whole dialog	normal	#32770; title '7-Zip Configuration'
-checksum-config	dark	checksum-config__dark.png	Plugins Manager > Configure Checksum	whole dialog	normal	#32770; title 'Checksum Configuration'
-codeview-config	dark	codeview-config__dark.png	Plugins Manager > Configure Code Viewer	whole dialog	normal	#32770; title 'Code Viewer Configuration'
-dbviewer-config	dark	dbviewer-config__dark.png	Plugins Manager > Configure Database Viewer	whole dialog	normal	#32770; title 'Database Viewer Configuration'
-diskmap-config	dark	-	Plugins Manager > Configure DiskMap	configuration	-	NOT DRIVEN: the Configure button is disabled for this plug-in (no configuration dialog)
-ftp-config-0-general	dark	ftp-config-0-general__dark.png	Plugins Manager > Configure FTP Client > page 'General'	whole sheet	normal	page 1 of 8
-ftp-config-1-defaults	dark	ftp-config-1-defaults__dark.png	Plugins Manager > Configure FTP Client > page 'Defaults'	whole sheet	normal	page 2 of 8
-ftp-config-2-confirmations	dark	ftp-config-2-confirmations__dark.png	Plugins Manager > Configure FTP Client > page 'Confirmations'	whole sheet	normal	page 3 of 8
-ftp-config-3-operations-1	dark	ftp-config-3-operations-1__dark.png	Plugins Manager > Configure FTP Client > page 'Operations 1'	whole sheet	normal	page 4 of 8
-ftp-config-4-operations-2	dark	ftp-config-4-operations-2__dark.png	Plugins Manager > Configure FTP Client > page 'Operations 2'	whole sheet	normal	page 5 of 8
-ftp-config-5-advanced	dark	ftp-config-5-advanced__dark.png	Plugins Manager > Configure FTP Client > page 'Advanced'	whole sheet	normal	page 6 of 8
-ftp-config-6-logs	dark	ftp-config-6-logs__dark.png	Plugins Manager > Configure FTP Client > page 'Logs'	whole sheet	normal	page 7 of 8
-ftp-config-7-servers	dark	ftp-config-7-servers__dark.png	Plugins Manager > Configure FTP Client > page 'Servers'	whole sheet	normal	page 8 of 8
-folders-config	dark	-	Plugins Manager > Configure Folders	configuration	-	NOT DRIVEN: the Configure button is disabled for this plug-in (no configuration dialog)
-gitclient-config-0-page0	dark	gitclient-config-0-page0__dark.png	Plugins Manager > Configure Git Client > page ''	whole sheet	normal	page 1 of 7
-gitclient-config-1-page1	dark	gitclient-config-1-page1__dark.png	Plugins Manager > Configure Git Client > page ''	whole sheet	normal	page 2 of 7
-gitclient-config-2-page2	dark	gitclient-config-2-page2__dark.png	Plugins Manager > Configure Git Client > page ''	whole sheet	normal	page 3 of 7
-gitclient-config-3-page3	dark	gitclient-config-3-page3__dark.png	Plugins Manager > Configure Git Client > page ''	whole sheet	normal	page 4 of 7
-gitclient-config-4-page4	dark	gitclient-config-4-page4__dark.png	Plugins Manager > Configure Git Client > page ''	whole sheet	normal	page 5 of 7
-gitclient-config-5-page5	dark	gitclient-config-5-page5__dark.png	Plugins Manager > Configure Git Client > page ''	whole sheet	normal	page 6 of 7
-gitclient-config-6-page6	dark	gitclient-config-6-page6__dark.png	Plugins Manager > Configure Git Client > page ''	whole sheet	normal	page 7 of 7
-mdview-config	dark	mdview-config__dark.png	Plugins Manager > Configure Markdown Viewer	whole dialog	normal	#32770; title 'Markdown Viewer Configuration'
-pictview-config-0-appearance	dark	pictview-config-0-appearance__dark.png	Plugins Manager > Configure PictView > page 'Appearance'	whole sheet	normal	page 1 of 5
-pictview-config-1-colors	dark	pictview-config-1-colors__dark.png	Plugins Manager > Configure PictView > page 'Colors'	whole sheet	normal	page 2 of 5
-pictview-config-2-keyboard-mouse	dark	pictview-config-2-keyboard-mouse__dark.png	Plugins Manager > Configure PictView > page 'Keyboard && Mouse'	whole sheet	normal	page 3 of 5
-pictview-config-3-tools	dark	pictview-config-3-tools__dark.png	Plugins Manager > Configure PictView > page 'Tools'	whole sheet	normal	page 4 of 5
-pictview-config-4-advanced	dark	pictview-config-4-advanced__dark.png	Plugins Manager > Configure PictView > page 'Advanced'	whole sheet	normal	page 5 of 5
-portables-config	dark	-	Plugins Manager > Configure Portable Devices	configuration	-	NOT DRIVEN: the Configure button is disabled for this plug-in (no configuration dialog)
-peviewer-config	dark	peviewer-config__dark.png	Plugins Manager > Configure Portable Executable Viewer	whole dialog	normal	#32770; title 'Portable Executable Viewer Configuration'
-regedt-config	dark	regedt-config__dark.png	Plugins Manager > Configure Registry Editor	whole dialog	normal	#32770; title 'Registry Editor Configuration'
-renamer-config	dark	renamer-config__dark.png	Plugins Manager > Configure Renamer	whole dialog	normal	#32770; title 'Renamer Advanced Options'
-sftp-config	dark	sftp-config__dark.png	Plugins Manager > Configure SFTP Client	whole dialog	normal	#32770; title 'SFTP Configuration'
-tar-config	dark	-	Plugins Manager > Configure TAR	configuration	-	NOT DRIVEN: the Configure button is disabled for this plug-in (no configuration dialog)
-uncab-config	dark	uncab-config__dark.png	Plugins Manager > Configure UnCAB	whole dialog	normal	#32770; title 'UnCAB Configuration'
-uniso-config	dark	uniso-config__dark.png	Plugins Manager > Configure UnISO	whole dialog	normal	#32770; title 'UnISO Configuration'
-undelete-config	dark	undelete-config__dark.png	Plugins Manager > Configure Undelete	whole dialog	normal	#32770; title 'Undelete Configuration'
-zip-config	dark	zip-config__dark.png	Plugins Manager > Configure ZIP	whole dialog	normal	#32770; title 'ZIP Configuration'
-filecomp-config-0-general	dark	filecomp-config-0-general__dark.png	Plugins Manager > Configure File Comparator > page 'General'	whole sheet	normal	page 1 of 3
-filecomp-config-1-page1	dark	-	Plugins Manager > Configure File Comparator > page ''	whole sheet	-	NOT DRIVEN: the repaint (RedrawWindow) of this page blocked the probe for 15 s - the program stays blocked; the rest of this sheet and section skipped (feature 511: File Comparator Colors in Dark)
-filecomp-config-2-page2	dark	-	Plugins Manager > Configure File Comparator > page 3	whole sheet	-	NOT DRIVEN: not reached: an earlier page of this sheet blocked the program
 codeview-window	default	codeview-window__default.png	Code View	whole window with code.cpp	normal	window class CodeView - WinLib Universal Window2; 1000x700
 codeview-window-surface	default	codeview-window-surface__default.png	codeview window	whole window read from the window DC (BitBlt, no repaint)	normal	second capture method for the row under the menu bar; on a hidden desktop the window DC can be stale or black - compare with the PrintWindow capture
 codeview-menu-file	default	codeview-menu-file__default.png	Code View > File menu	popup	normal	window class #32768; opened from the keyboard (first row selected)
@@ -288,33 +215,6 @@ mdview-menu-view-selected-page-width-wmprint	default	mdview-menu-view-selected-p
 mdview-menu-help	default	mdview-menu-help__default.png	MD View > Help menu	popup	normal	window class #32768; opened from the keyboard (first row selected)
 mdview-menu-help-surface	default	mdview-menu-help-surface__default.png	MD View > Help menu	popup read from its window DC (BitBlt)	normal	second capture method: what is on the popup surface
 mdview-menu-help-wmprint	default	mdview-menu-help-wmprint__default.png	MD View > Help menu	popup through PrintWindow(0) (WM_PRINT)	normal	third capture method: the popup paints itself into the capture
-pictview-window	default	pictview-window__default.png	PictView	whole window with image.png	normal	window class PICTVIEW - WinLib Universal Window2; 1000x700
-pictview-menu-1	default	pictview-menu-1__default.png	PictView > menu 1 (from the left)	popup	normal	opened by a click on the menu bar at x 8; the core's popup menu (PopupMenuClass)
-pictview-menu-2	default	pictview-menu-2__default.png	PictView > menu 2 (from the left)	popup	normal	opened by a click on the menu bar at x 40; the core's popup menu (PopupMenuClass)
-pictview-menu-3	default	pictview-menu-3__default.png	PictView > menu 3 (from the left)	popup	normal	opened by a click on the menu bar at x 72; the core's popup menu (PopupMenuClass)
-pictview-menu-4	default	pictview-menu-4__default.png	PictView > menu 4 (from the left)	popup	normal	opened by a click on the menu bar at x 112; the core's popup menu (PopupMenuClass)
-pictview-menu-5	default	pictview-menu-5__default.png	PictView > menu 5 (from the left)	popup	normal	opened by a click on the menu bar at x 160; the core's popup menu (PopupMenuClass)
-pictview-menu-1-selected-row5	default	pictview-menu-1-selected-row5__default.png	PictView > menu 1	popup, text row 5 (opens a submenu) selected from the keyboard	selected-row	the submenu is open beside it
-pictview-menu-1-sub-row5	default	pictview-menu-1-sub-row5__default.png	PictView > menu 1 > row 5	submenu of text row 5	normal	opened from the keyboard (Right); its first row selected
-pictview-menu-1-selected-row14	default	pictview-menu-1-selected-row14__default.png	PictView > menu 1	popup, text row 14 (opens a submenu) selected from the keyboard	selected-row	the submenu is open beside it
-pictview-menu-1-sub-row14	default	pictview-menu-1-sub-row14__default.png	PictView > menu 1 > row 14	submenu of text row 14	normal	opened from the keyboard (Right); its first row selected
-pictview-menu-1-selected-row15	default	pictview-menu-1-selected-row15__default.png	PictView > menu 1	popup, text row 15 (opens a submenu) selected from the keyboard	selected-row	the submenu is open beside it
-pictview-menu-1-sub-row15	default	pictview-menu-1-sub-row15__default.png	PictView > menu 1 > row 15	submenu of text row 15	normal	opened from the keyboard (Right); its first row selected
-pictview-menu-1-selected-row16	default	pictview-menu-1-selected-row16__default.png	PictView > menu 1	popup, text row 16 (opens a submenu) selected from the keyboard	selected-row	the submenu is open beside it
-pictview-menu-1-sub-row16	default	pictview-menu-1-sub-row16__default.png	PictView > menu 1 > row 16	submenu of text row 16	normal	opened from the keyboard (Right); its first row selected
-pictview-menu-3-selected-row9	default	pictview-menu-3-selected-row9__default.png	PictView > menu 3	popup, text row 9 (opens a submenu) selected from the keyboard	selected-row	the submenu is open beside it
-pictview-menu-3-sub-row9	default	pictview-menu-3-sub-row9__default.png	PictView > menu 3 > row 9	submenu of text row 9	normal	opened from the keyboard (Right); its first row selected
-pictview-dlg-zoom	default	pictview-dlg-zoom__default.png	PictView > Zoom	whole dialog (focus on OK)	normal	
-pictview-dlg-zoom-combo-focused	default	pictview-dlg-zoom-combo-focused__default.png	PictView > Zoom	whole dialog, control: the zoom combo box focused	focused	
-dbviewer-window	default	dbviewer-window__default.png	DB Viewer	whole window with data.csv	normal	window class DBVIEWER - WinLib Universal Window2; 1000x700
-dbviewer-menu-1	default	dbviewer-menu-1__default.png	DB Viewer > menu 1 (from the left)	popup	normal	opened by a click on the menu bar at x 8; the core's popup menu (PopupMenuClass)
-dbviewer-menu-2	default	dbviewer-menu-2__default.png	DB Viewer > menu 2 (from the left)	popup	normal	opened by a click on the menu bar at x 40; the core's popup menu (PopupMenuClass)
-dbviewer-menu-3	default	dbviewer-menu-3__default.png	DB Viewer > menu 3 (from the left)	popup	normal	opened by a click on the menu bar at x 72; the core's popup menu (PopupMenuClass)
-dbviewer-menu-4	default	dbviewer-menu-4__default.png	DB Viewer > menu 4 (from the left)	popup	normal	opened by a click on the menu bar at x 112; the core's popup menu (PopupMenuClass)
-dbviewer-menu-5	default	dbviewer-menu-5__default.png	DB Viewer > menu 5 (from the left)	popup	normal	opened by a click on the menu bar at x 176; the core's popup menu (PopupMenuClass)
-dbviewer-menu-6	default	dbviewer-menu-6__default.png	DB Viewer > menu 6 (from the left)	popup	normal	opened by a click on the menu bar at x 232; the core's popup menu (PopupMenuClass)
-dbviewer-menu-1-selected-row3	default	dbviewer-menu-1-selected-row3__default.png	DB Viewer > menu 1	popup, text row 3 (opens a submenu) selected from the keyboard	selected-row	the submenu is open beside it; the row shows no submenu arrow in the closed popup (found by trying the last row)
-dbviewer-menu-1-sub-row3	default	dbviewer-menu-1-sub-row3__default.png	DB Viewer > menu 1 > row 3	submenu of text row 3	normal	opened from the keyboard (Right); its first row selected
 peviewer-window	default	peviewer-window__default.png	PE Viewer	whole window with small.dll	normal	window class Salamander's Viewer Window; 1000x700
 peviewer-window-surface	default	peviewer-window-surface__default.png	peviewer window	whole window read from the window DC (BitBlt, no repaint)	normal	second capture method for the row under the menu bar; on a hidden desktop the window DC can be stale or black - compare with the PrintWindow capture
 peviewer-menu-file	default	peviewer-menu-file__default.png	PE Viewer > File menu	popup	normal	window class #32768; opened from the keyboard (first row selected)
@@ -420,12 +320,6 @@ gitclient-menu-tools-wmprint	default	gitclient-menu-tools-wmprint__default.png	G
 gitclient-menu-help	default	gitclient-menu-help__default.png	Git Client > Help menu	popup	normal	window class #32768; opened from the keyboard (first row selected)
 gitclient-menu-help-surface	default	gitclient-menu-help-surface__default.png	Git Client > Help menu	popup read from its window DC (BitBlt)	normal	second capture method: what is on the popup surface
 gitclient-menu-help-wmprint	default	gitclient-menu-help-wmprint__default.png	Git Client > Help menu	popup through PrintWindow(0) (WM_PRINT)	normal	third capture method: the popup paints itself into the capture
-renamer-dlg	default	renamer-dlg__default.png	Renamer	whole dialog, three selected files	normal	#32770; title 'Batch Rename'
-renamer-menu-1	default	renamer-menu-1__default.png	Renamer > menu 1 (from the left)	popup	normal	opened by a click on the menu bar at x 8; the core's popup menu (PopupMenuClass)
-renamer-menu-2	default	renamer-menu-2__default.png	Renamer > menu 2 (from the left)	popup	normal	opened by a click on the menu bar at x 80; the core's popup menu (PopupMenuClass)
-renamer-menu-3	default	renamer-menu-3__default.png	Renamer > menu 3 (from the left)	popup	normal	opened by a click on the menu bar at x 120; the core's popup menu (PopupMenuClass)
-renamer-menu-4	default	renamer-menu-4__default.png	Renamer > menu 4 (from the left)	popup	normal	opened by a click on the menu bar at x 160; the core's popup menu (PopupMenuClass)
-renamer-menu-5	default	renamer-menu-5__default.png	Renamer > menu 5 (from the left)	popup	normal	opened by a click on the menu bar at x 216; the core's popup menu (PopupMenuClass)
 checksum-dlg-verify	default	checksum-dlg-verify__default.png	Checksum > Verify Checksums	whole dialog, file.md5 verified (one file, OK)	normal	#32770; title 'Verify MD5'
 checksum-dlg-calculate	default	checksum-dlg-calculate__default.png	Checksum > Calculate Checksums	whole dialog, file.bin	normal	#32770; title 'Calculate Checksums'
 ftp-dlg-connect	default	ftp-dlg-connect__default.png	FTP > Connect to FTP Server	whole dialog	normal	#32770; title 'Connect to FTP Server'; the probe set the FTP bookmarks and histories aside (default list)
@@ -433,33 +327,139 @@ sftp-dlg-connect	default	sftp-dlg-connect__default.png	SFTP > Connect to SFTP Se
 undelete-dlg-restore	default	undelete-dlg-restore__default.png	Undelete > Restore Deleted Files and Directories	whole dialog (first dialog of the command)	normal	#32770; title 'Undelete'
 folders-panel	default	folders-panel__default.png	Folders (in the left panel)	main window, the left panel after Change Directory to 'fld:'	normal	panel location: fld:; windows answered: no window
 portables-panel	default	portables-panel__default.png	Portables (in the left panel)	main window, the left panel after Change Directory to 'pd:'	normal	panel location: pd:\; windows answered: no window
+pictview-window	dark	pictview-window__dark.png	PictView	whole window with image.png	normal	window class PICTVIEW - WinLib Universal Window2; 1000x700
+pictview-menu-1	dark	pictview-menu-1__dark.png	PictView > menu 1 (from the left)	popup	normal	opened by a click on the menu bar at x 8; the core's popup menu (PopupMenuClass)
+pictview-menu-2	dark	pictview-menu-2__dark.png	PictView > menu 2 (from the left)	popup	normal	opened by a click on the menu bar at x 40; the core's popup menu (PopupMenuClass)
+pictview-menu-3	dark	pictview-menu-3__dark.png	PictView > menu 3 (from the left)	popup	normal	opened by a click on the menu bar at x 72; the core's popup menu (PopupMenuClass)
+pictview-menu-4	dark	pictview-menu-4__dark.png	PictView > menu 4 (from the left)	popup	normal	opened by a click on the menu bar at x 112; the core's popup menu (PopupMenuClass)
+pictview-menu-5	dark	pictview-menu-5__dark.png	PictView > menu 5 (from the left)	popup	normal	opened by a click on the menu bar at x 160; the core's popup menu (PopupMenuClass)
+pictview-menu-1-selected-row5	dark	pictview-menu-1-selected-row5__dark.png	PictView > menu 1	popup, text row 5 (opens a submenu) selected from the keyboard	selected-row	the submenu is open beside it
+pictview-menu-1-sub-row5	dark	pictview-menu-1-sub-row5__dark.png	PictView > menu 1 > row 5	submenu of text row 5	normal	opened from the keyboard (Right); its first row selected
+pictview-menu-1-selected-row14	dark	pictview-menu-1-selected-row14__dark.png	PictView > menu 1	popup, text row 14 (opens a submenu) selected from the keyboard	selected-row	the submenu is open beside it
+pictview-menu-1-sub-row14	dark	pictview-menu-1-sub-row14__dark.png	PictView > menu 1 > row 14	submenu of text row 14	normal	opened from the keyboard (Right); its first row selected
+pictview-menu-1-selected-row15	dark	pictview-menu-1-selected-row15__dark.png	PictView > menu 1	popup, text row 15 (opens a submenu) selected from the keyboard	selected-row	the submenu is open beside it
+pictview-menu-1-sub-row15	dark	pictview-menu-1-sub-row15__dark.png	PictView > menu 1 > row 15	submenu of text row 15	normal	opened from the keyboard (Right); its first row selected
+pictview-menu-1-selected-row16	dark	pictview-menu-1-selected-row16__dark.png	PictView > menu 1	popup, text row 16 (opens a submenu) selected from the keyboard	selected-row	the submenu is open beside it
+pictview-menu-1-sub-row16	dark	pictview-menu-1-sub-row16__dark.png	PictView > menu 1 > row 16	submenu of text row 16	normal	opened from the keyboard (Right); its first row selected
+pictview-menu-3-selected-row9	dark	pictview-menu-3-selected-row9__dark.png	PictView > menu 3	popup, text row 9 (opens a submenu) selected from the keyboard	selected-row	the submenu is open beside it
+pictview-menu-3-sub-row9	dark	pictview-menu-3-sub-row9__dark.png	PictView > menu 3 > row 9	submenu of text row 9	normal	opened from the keyboard (Right); its first row selected
+pictview-dlg-zoom	dark	pictview-dlg-zoom__dark.png	PictView > Zoom	whole dialog (focus on OK)	normal	
+pictview-dlg-zoom-combo-focused	dark	pictview-dlg-zoom-combo-focused__dark.png	PictView > Zoom	whole dialog, control: the zoom combo box focused	focused	
+dbviewer-window	dark	dbviewer-window__dark.png	DB Viewer	whole window with data.csv	normal	window class DBVIEWER - WinLib Universal Window2; 1000x700
+dbviewer-menu-1	dark	dbviewer-menu-1__dark.png	DB Viewer > menu 1 (from the left)	popup	normal	opened by a click on the menu bar at x 8; the core's popup menu (PopupMenuClass)
+dbviewer-menu-2	dark	dbviewer-menu-2__dark.png	DB Viewer > menu 2 (from the left)	popup	normal	opened by a click on the menu bar at x 40; the core's popup menu (PopupMenuClass)
+dbviewer-menu-3	dark	dbviewer-menu-3__dark.png	DB Viewer > menu 3 (from the left)	popup	normal	opened by a click on the menu bar at x 72; the core's popup menu (PopupMenuClass)
+dbviewer-menu-4	dark	dbviewer-menu-4__dark.png	DB Viewer > menu 4 (from the left)	popup	normal	opened by a click on the menu bar at x 112; the core's popup menu (PopupMenuClass)
+dbviewer-menu-5	dark	dbviewer-menu-5__dark.png	DB Viewer > menu 5 (from the left)	popup	normal	opened by a click on the menu bar at x 176; the core's popup menu (PopupMenuClass)
+dbviewer-menu-6	dark	dbviewer-menu-6__dark.png	DB Viewer > menu 6 (from the left)	popup	normal	opened by a click on the menu bar at x 232; the core's popup menu (PopupMenuClass)
+dbviewer-menu-1-selected-row3	dark	dbviewer-menu-1-selected-row3__dark.png	DB Viewer > menu 1	popup, text row 3 (opens a submenu) selected from the keyboard	selected-row	the submenu is open beside it
+dbviewer-menu-1-sub-row3	dark	dbviewer-menu-1-sub-row3__dark.png	DB Viewer > menu 1 > row 3	submenu of text row 3	normal	opened from the keyboard (Right); its first row selected
+renamer-dlg	dark	renamer-dlg__dark.png	Renamer	whole dialog, three selected files	normal	#32770; title 'Batch Rename'
+renamer-menu-1	dark	renamer-menu-1__dark.png	Renamer > menu 1 (from the left)	popup	normal	opened by a click on the menu bar at x 8; the core's popup menu (PopupMenuClass)
+renamer-menu-2	dark	renamer-menu-2__dark.png	Renamer > menu 2 (from the left)	popup	normal	opened by a click on the menu bar at x 80; the core's popup menu (PopupMenuClass)
+renamer-menu-3	dark	renamer-menu-3__dark.png	Renamer > menu 3 (from the left)	popup	normal	opened by a click on the menu bar at x 120; the core's popup menu (PopupMenuClass)
+renamer-menu-4	dark	renamer-menu-4__dark.png	Renamer > menu 4 (from the left)	popup	normal	opened by a click on the menu bar at x 160; the core's popup menu (PopupMenuClass)
+renamer-menu-5	dark	renamer-menu-5__dark.png	Renamer > menu 5 (from the left)	popup	normal	opened by a click on the menu bar at x 216; the core's popup menu (PopupMenuClass)
+7zip-config	dark	7zip-config__dark.png	Plugins Manager > Configure 7-Zip	whole dialog	normal	#32770; title '7-Zip Configuration'
+checksum-config	dark	checksum-config__dark.png	Plugins Manager > Configure Checksum	whole dialog	normal	#32770; title 'Checksum Configuration'
+codeview-config	dark	codeview-config__dark.png	Plugins Manager > Configure Code Viewer	whole dialog	normal	#32770; title 'Code Viewer Configuration'
+dbviewer-config	dark	dbviewer-config__dark.png	Plugins Manager > Configure Database Viewer	whole dialog	normal	#32770; title 'Database Viewer Configuration'
+diskmap-config	dark	-	Plugins Manager > Configure DiskMap	configuration	-	NOT DRIVEN: the Configure button is disabled for this plug-in (no configuration dialog)
+ftp-config-0-general	dark	ftp-config-0-general__dark.png	Plugins Manager > Configure FTP Client > page 'General'	whole sheet	normal	page 1 of 8; capture try 4
+ftp-config-1-defaults	dark	ftp-config-1-defaults__dark.png	Plugins Manager > Configure FTP Client > page 'Defaults'	whole sheet	normal	page 2 of 8; capture try 2
+ftp-config-2-confirmations	dark	ftp-config-2-confirmations__dark.png	Plugins Manager > Configure FTP Client > page 'Confirmations'	whole sheet	normal	page 3 of 8; capture try 1
+ftp-config-3-operations-1	dark	ftp-config-3-operations-1__dark.png	Plugins Manager > Configure FTP Client > page 'Operations 1'	whole sheet	normal	page 4 of 8; capture try 3
+ftp-config-4-operations-2	dark	ftp-config-4-operations-2__dark.png	Plugins Manager > Configure FTP Client > page 'Operations 2'	whole sheet	normal	page 5 of 8; capture try 4
+ftp-config-5-advanced	dark	ftp-config-5-advanced__dark.png	Plugins Manager > Configure FTP Client > page 'Advanced'	whole sheet	normal	page 6 of 8; capture try 1
+ftp-config-6-logs	dark	ftp-config-6-logs__dark.png	Plugins Manager > Configure FTP Client > page 'Logs'	whole sheet	normal	page 7 of 8; capture try 1
+ftp-config-7-servers	dark	ftp-config-7-servers__dark.png	Plugins Manager > Configure FTP Client > page 'Servers'	whole sheet	normal	page 8 of 8; capture try 1
+folders-config	dark	-	Plugins Manager > Configure Folders	configuration	-	NOT DRIVEN: the Configure button is disabled for this plug-in (no configuration dialog)
+gitclient-config-0-page0	dark	gitclient-config-0-page0__dark.png	Plugins Manager > Configure Git Client > page 'General'	whole sheet	normal	page 1 of 7; capture try 1; selected by a click at its tab (x28 y12); the tab control reports page 0
+gitclient-config-1-page1	dark	gitclient-config-1-page1__dark.png	Plugins Manager > Configure Git Client > page 'History'	whole sheet	normal	page 2 of 7; capture try 2; selected by a click at its tab (x79 y12); the tab control reports page 1
+gitclient-config-2-page2	dark	gitclient-config-2-page2__dark.png	Plugins Manager > Configure Git Client > page 'Diff'	whole sheet	normal	page 3 of 7; capture try 1; selected by a click at its tab (x120 y12); the tab control reports page 2
+gitclient-config-3-page3	dark	gitclient-config-3-page3__dark.png	Plugins Manager > Configure Git Client > page 'Commit'	whole sheet	normal	page 4 of 7; capture try 2; selected by a click at its tab (x163 y12); the tab control reports page 3
+gitclient-config-4-page4	dark	gitclient-config-4-page4__dark.png	Plugins Manager > Configure Git Client > page 'Remotes'	whole sheet	normal	page 5 of 7; capture try 1; selected by a click at its tab (x220 y12); the tab control reports page 4
+gitclient-config-5-page5	dark	gitclient-config-5-page5__dark.png	Plugins Manager > Configure Git Client > page 'Passwords'	whole sheet	normal	page 6 of 7; capture try 2; selected by a click at its tab (x282 y12); the tab control reports page 5
+gitclient-config-6-page6	dark	gitclient-config-6-page6__dark.png	Plugins Manager > Configure Git Client > page 'Advanced'	whole sheet	normal	page 7 of 7; capture try 1; selected by a click at its tab (x348 y12); the tab control reports page 6
+mdview-config	dark	mdview-config__dark.png	Plugins Manager > Configure Markdown Viewer	whole dialog	normal	#32770; title 'Markdown Viewer Configuration'
+pictview-config-0-appearance	dark	pictview-config-0-appearance__dark.png	Plugins Manager > Configure PictView > page 'Appearance'	whole sheet	normal	page 1 of 5; capture try 1
+pictview-config-1-colors	dark	pictview-config-1-colors__dark.png	Plugins Manager > Configure PictView > page 'Colors'	whole sheet	normal	page 2 of 5; capture try 1
+pictview-config-2-keyboard-mouse	dark	pictview-config-2-keyboard-mouse__dark.png	Plugins Manager > Configure PictView > page 'Keyboard && Mouse'	whole sheet	normal	page 3 of 5; capture try 2
+pictview-config-3-tools	dark	pictview-config-3-tools__dark.png	Plugins Manager > Configure PictView > page 'Tools'	whole sheet	normal	page 4 of 5; capture try 2
+pictview-config-4-advanced	dark	pictview-config-4-advanced__dark.png	Plugins Manager > Configure PictView > page 'Advanced'	whole sheet	normal	page 5 of 5; capture try 1
+portables-config	dark	-	Plugins Manager > Configure Portable Devices	configuration	-	NOT DRIVEN: the Configure button is disabled for this plug-in (no configuration dialog)
+peviewer-config	dark	peviewer-config__dark.png	Plugins Manager > Configure Portable Executable Viewer	whole dialog	normal	#32770; title 'Portable Executable Viewer Configuration'
+regedt-config	dark	regedt-config__dark.png	Plugins Manager > Configure Registry Editor	whole dialog	normal	#32770; title 'Registry Editor Configuration'
+renamer-config	dark	renamer-config__dark.png	Plugins Manager > Configure Renamer	whole dialog	normal	#32770; title 'Renamer Advanced Options'
+sftp-config	dark	sftp-config__dark.png	Plugins Manager > Configure SFTP Client	whole dialog	normal	#32770; title 'SFTP Configuration'
+tar-config	dark	-	Plugins Manager > Configure TAR	configuration	-	NOT DRIVEN: the Configure button is disabled for this plug-in (no configuration dialog)
+uncab-config	dark	uncab-config__dark.png	Plugins Manager > Configure UnCAB	whole dialog	normal	#32770; title 'UnCAB Configuration'
+uniso-config	dark	uniso-config__dark.png	Plugins Manager > Configure UnISO	whole dialog	normal	#32770; title 'UnISO Configuration'
+undelete-config	dark	undelete-config__dark.png	Plugins Manager > Configure Undelete	whole dialog	normal	#32770; title 'Undelete Configuration'
+zip-config	dark	zip-config__dark.png	Plugins Manager > Configure ZIP	whole dialog	normal	#32770; title 'ZIP Configuration'
+filecomp-config-0-general	dark	filecomp-config-0-general__dark.png	Plugins Manager > Configure File Comparator > page 'General'	whole sheet	normal	page 1 of 3; capture try 4; the whole-window captures lacked the tab strip - this one is read from the window DC (BitBlt)
+filecomp-config-1-page1	dark	-	Plugins Manager > Configure File Comparator > page ''	whole sheet	-	NOT DRIVEN: the repaint (RedrawWindow) of this page blocked the probe for 15 s - the program stays blocked; the rest of this sheet and section skipped (feature 511: File Comparator Colors in Dark)
+filecomp-config-2-page2	dark	-	Plugins Manager > Configure File Comparator > page 3	whole sheet	-	NOT DRIVEN: not reached: an earlier page of this sheet blocked the program
+pictview-window	default	pictview-window__default.png	PictView	whole window with image.png	normal	window class PICTVIEW - WinLib Universal Window2; 1000x700
+pictview-menu-1	default	pictview-menu-1__default.png	PictView > menu 1 (from the left)	popup	normal	opened by a click on the menu bar at x 8; the core's popup menu (PopupMenuClass)
+pictview-menu-2	default	pictview-menu-2__default.png	PictView > menu 2 (from the left)	popup	normal	opened by a click on the menu bar at x 40; the core's popup menu (PopupMenuClass)
+pictview-menu-3	default	pictview-menu-3__default.png	PictView > menu 3 (from the left)	popup	normal	opened by a click on the menu bar at x 72; the core's popup menu (PopupMenuClass)
+pictview-menu-4	default	pictview-menu-4__default.png	PictView > menu 4 (from the left)	popup	normal	opened by a click on the menu bar at x 112; the core's popup menu (PopupMenuClass)
+pictview-menu-5	default	pictview-menu-5__default.png	PictView > menu 5 (from the left)	popup	normal	opened by a click on the menu bar at x 160; the core's popup menu (PopupMenuClass)
+pictview-menu-1-selected-row5	default	pictview-menu-1-selected-row5__default.png	PictView > menu 1	popup, text row 5 (opens a submenu) selected from the keyboard	selected-row	the submenu is open beside it
+pictview-menu-1-sub-row5	default	pictview-menu-1-sub-row5__default.png	PictView > menu 1 > row 5	submenu of text row 5	normal	opened from the keyboard (Right); its first row selected
+pictview-menu-1-selected-row14	default	pictview-menu-1-selected-row14__default.png	PictView > menu 1	popup, text row 14 (opens a submenu) selected from the keyboard	selected-row	the submenu is open beside it
+pictview-menu-1-sub-row14	default	pictview-menu-1-sub-row14__default.png	PictView > menu 1 > row 14	submenu of text row 14	normal	opened from the keyboard (Right); its first row selected
+pictview-menu-1-selected-row15	default	pictview-menu-1-selected-row15__default.png	PictView > menu 1	popup, text row 15 (opens a submenu) selected from the keyboard	selected-row	the submenu is open beside it
+pictview-menu-1-sub-row15	default	pictview-menu-1-sub-row15__default.png	PictView > menu 1 > row 15	submenu of text row 15	normal	opened from the keyboard (Right); its first row selected
+pictview-menu-1-selected-row16	default	pictview-menu-1-selected-row16__default.png	PictView > menu 1	popup, text row 16 (opens a submenu) selected from the keyboard	selected-row	the submenu is open beside it
+pictview-menu-1-sub-row16	default	pictview-menu-1-sub-row16__default.png	PictView > menu 1 > row 16	submenu of text row 16	normal	opened from the keyboard (Right); its first row selected
+pictview-menu-3-selected-row9	default	pictview-menu-3-selected-row9__default.png	PictView > menu 3	popup, text row 9 (opens a submenu) selected from the keyboard	selected-row	the submenu is open beside it
+pictview-menu-3-sub-row9	default	pictview-menu-3-sub-row9__default.png	PictView > menu 3 > row 9	submenu of text row 9	normal	opened from the keyboard (Right); its first row selected
+pictview-dlg-zoom	default	pictview-dlg-zoom__default.png	PictView > Zoom	whole dialog (focus on OK)	normal	
+pictview-dlg-zoom-combo-focused	default	pictview-dlg-zoom-combo-focused__default.png	PictView > Zoom	whole dialog, control: the zoom combo box focused	focused	
+dbviewer-window	default	dbviewer-window__default.png	DB Viewer	whole window with data.csv	normal	window class DBVIEWER - WinLib Universal Window2; 1000x700
+dbviewer-menu-1	default	dbviewer-menu-1__default.png	DB Viewer > menu 1 (from the left)	popup	normal	opened by a click on the menu bar at x 8; the core's popup menu (PopupMenuClass)
+dbviewer-menu-2	default	dbviewer-menu-2__default.png	DB Viewer > menu 2 (from the left)	popup	normal	opened by a click on the menu bar at x 40; the core's popup menu (PopupMenuClass)
+dbviewer-menu-3	default	dbviewer-menu-3__default.png	DB Viewer > menu 3 (from the left)	popup	normal	opened by a click on the menu bar at x 72; the core's popup menu (PopupMenuClass)
+dbviewer-menu-4	default	dbviewer-menu-4__default.png	DB Viewer > menu 4 (from the left)	popup	normal	opened by a click on the menu bar at x 112; the core's popup menu (PopupMenuClass)
+dbviewer-menu-5	default	dbviewer-menu-5__default.png	DB Viewer > menu 5 (from the left)	popup	normal	opened by a click on the menu bar at x 176; the core's popup menu (PopupMenuClass)
+dbviewer-menu-6	default	dbviewer-menu-6__default.png	DB Viewer > menu 6 (from the left)	popup	normal	opened by a click on the menu bar at x 232; the core's popup menu (PopupMenuClass)
+dbviewer-menu-1-selected-row3	default	dbviewer-menu-1-selected-row3__default.png	DB Viewer > menu 1	popup, text row 3 (opens a submenu) selected from the keyboard	selected-row	the submenu is open beside it
+dbviewer-menu-1-sub-row3	default	dbviewer-menu-1-sub-row3__default.png	DB Viewer > menu 1 > row 3	submenu of text row 3	normal	opened from the keyboard (Right); its first row selected
+renamer-dlg	default	renamer-dlg__default.png	Renamer	whole dialog, three selected files	normal	#32770; title 'Batch Rename'
+renamer-menu-1	default	renamer-menu-1__default.png	Renamer > menu 1 (from the left)	popup	normal	opened by a click on the menu bar at x 8; the core's popup menu (PopupMenuClass)
+renamer-menu-2	default	renamer-menu-2__default.png	Renamer > menu 2 (from the left)	popup	normal	opened by a click on the menu bar at x 80; the core's popup menu (PopupMenuClass)
+renamer-menu-3	default	renamer-menu-3__default.png	Renamer > menu 3 (from the left)	popup	normal	opened by a click on the menu bar at x 120; the core's popup menu (PopupMenuClass)
+renamer-menu-4	default	renamer-menu-4__default.png	Renamer > menu 4 (from the left)	popup	normal	opened by a click on the menu bar at x 160; the core's popup menu (PopupMenuClass)
+renamer-menu-5	default	renamer-menu-5__default.png	Renamer > menu 5 (from the left)	popup	normal	opened by a click on the menu bar at x 216; the core's popup menu (PopupMenuClass)
 7zip-config	default	7zip-config__default.png	Plugins Manager > Configure 7-Zip	whole dialog	normal	#32770; title '7-Zip Configuration'
 checksum-config	default	checksum-config__default.png	Plugins Manager > Configure Checksum	whole dialog	normal	#32770; title 'Checksum Configuration'
 codeview-config	default	codeview-config__default.png	Plugins Manager > Configure Code Viewer	whole dialog	normal	#32770; title 'Code Viewer Configuration'
 dbviewer-config	default	dbviewer-config__default.png	Plugins Manager > Configure Database Viewer	whole dialog	normal	#32770; title 'Database Viewer Configuration'
 diskmap-config	default	-	Plugins Manager > Configure DiskMap	configuration	-	NOT DRIVEN: the Configure button is disabled for this plug-in (no configuration dialog)
-ftp-config-0-general	default	ftp-config-0-general__default.png	Plugins Manager > Configure FTP Client > page 'General'	whole sheet	normal	page 1 of 8
-ftp-config-1-defaults	default	ftp-config-1-defaults__default.png	Plugins Manager > Configure FTP Client > page 'Defaults'	whole sheet	normal	page 2 of 8
-ftp-config-2-confirmations	default	ftp-config-2-confirmations__default.png	Plugins Manager > Configure FTP Client > page 'Confirmations'	whole sheet	normal	page 3 of 8
-ftp-config-3-operations-1	default	ftp-config-3-operations-1__default.png	Plugins Manager > Configure FTP Client > page 'Operations 1'	whole sheet	normal	page 4 of 8
-ftp-config-4-operations-2	default	ftp-config-4-operations-2__default.png	Plugins Manager > Configure FTP Client > page 'Operations 2'	whole sheet	normal	page 5 of 8
-ftp-config-5-advanced	default	ftp-config-5-advanced__default.png	Plugins Manager > Configure FTP Client > page 'Advanced'	whole sheet	normal	page 6 of 8
-ftp-config-6-logs	default	ftp-config-6-logs__default.png	Plugins Manager > Configure FTP Client > page 'Logs'	whole sheet	normal	page 7 of 8
-ftp-config-7-servers	default	ftp-config-7-servers__default.png	Plugins Manager > Configure FTP Client > page 'Servers'	whole sheet	normal	page 8 of 8
+ftp-config-0-general	default	ftp-config-0-general__default.png	Plugins Manager > Configure FTP Client > page 'General'	whole sheet	normal	page 1 of 8; capture try 4
+ftp-config-1-defaults	default	ftp-config-1-defaults__default.png	Plugins Manager > Configure FTP Client > page 'Defaults'	whole sheet	normal	page 2 of 8; capture try 1
+ftp-config-2-confirmations	default	ftp-config-2-confirmations__default.png	Plugins Manager > Configure FTP Client > page 'Confirmations'	whole sheet	normal	page 3 of 8; capture try 1
+ftp-config-3-operations-1	default	ftp-config-3-operations-1__default.png	Plugins Manager > Configure FTP Client > page 'Operations 1'	whole sheet	normal	page 4 of 8; capture try 4; the whole-window captures lacked the tab strip - this one is read from the window DC (BitBlt)
+ftp-config-4-operations-2	default	ftp-config-4-operations-2__default.png	Plugins Manager > Configure FTP Client > page 'Operations 2'	whole sheet	normal	page 5 of 8; capture try 3
+ftp-config-5-advanced	default	ftp-config-5-advanced__default.png	Plugins Manager > Configure FTP Client > page 'Advanced'	whole sheet	normal	page 6 of 8; capture try 2
+ftp-config-6-logs	default	ftp-config-6-logs__default.png	Plugins Manager > Configure FTP Client > page 'Logs'	whole sheet	normal	page 7 of 8; capture try 4
+ftp-config-7-servers	default	ftp-config-7-servers__default.png	Plugins Manager > Configure FTP Client > page 'Servers'	whole sheet	normal	page 8 of 8; capture try 4; the whole-window captures lacked the tab strip - this one is read from the window DC (BitBlt)
 folders-config	default	-	Plugins Manager > Configure Folders	configuration	-	NOT DRIVEN: the Configure button is disabled for this plug-in (no configuration dialog)
-gitclient-config-0-page0	default	gitclient-config-0-page0__default.png	Plugins Manager > Configure Git Client > page ''	whole sheet	normal	page 1 of 7
-gitclient-config-1-page1	default	gitclient-config-1-page1__default.png	Plugins Manager > Configure Git Client > page ''	whole sheet	normal	page 2 of 7
-gitclient-config-2-page2	default	gitclient-config-2-page2__default.png	Plugins Manager > Configure Git Client > page ''	whole sheet	normal	page 3 of 7
-gitclient-config-3-page3	default	gitclient-config-3-page3__default.png	Plugins Manager > Configure Git Client > page ''	whole sheet	normal	page 4 of 7
-gitclient-config-4-page4	default	gitclient-config-4-page4__default.png	Plugins Manager > Configure Git Client > page ''	whole sheet	normal	page 5 of 7
-gitclient-config-5-page5	default	gitclient-config-5-page5__default.png	Plugins Manager > Configure Git Client > page ''	whole sheet	normal	page 6 of 7
-gitclient-config-6-page6	default	gitclient-config-6-page6__default.png	Plugins Manager > Configure Git Client > page ''	whole sheet	normal	page 7 of 7
+gitclient-config-0-page0	default	gitclient-config-0-page0__default.png	Plugins Manager > Configure Git Client > page 'General'	whole sheet	normal	page 1 of 7; capture try 1; selected by a click at its tab (x28 y12); the tab control reports page 0
+gitclient-config-1-page1	default	gitclient-config-1-page1__default.png	Plugins Manager > Configure Git Client > page 'History'	whole sheet	normal	page 2 of 7; capture try 1; selected by a click at its tab (x79 y12); the tab control reports page 1
+gitclient-config-2-page2	default	gitclient-config-2-page2__default.png	Plugins Manager > Configure Git Client > page 'Diff'	whole sheet	normal	page 3 of 7; capture try 1; selected by a click at its tab (x120 y12); the tab control reports page 2
+gitclient-config-3-page3	default	gitclient-config-3-page3__default.png	Plugins Manager > Configure Git Client > page 'Commit'	whole sheet	normal	page 4 of 7; capture try 4; selected by a click at its tab (x163 y12); the tab control reports page 3
+gitclient-config-4-page4	default	gitclient-config-4-page4__default.png	Plugins Manager > Configure Git Client > page 'Remotes'	whole sheet	normal	page 5 of 7; capture try 3; selected by a click at its tab (x220 y12); the tab control reports page 4
+gitclient-config-5-page5	default	gitclient-config-5-page5__default.png	Plugins Manager > Configure Git Client > page 'Passwords'	whole sheet	normal	page 6 of 7; capture try 1; selected by a click at its tab (x282 y12); the tab control reports page 5
+gitclient-config-6-page6	default	gitclient-config-6-page6__default.png	Plugins Manager > Configure Git Client > page 'Advanced'	whole sheet	normal	page 7 of 7; capture try 1; selected by a click at its tab (x348 y12); the tab control reports page 6
 mdview-config	default	mdview-config__default.png	Plugins Manager > Configure Markdown Viewer	whole dialog	normal	#32770; title 'Markdown Viewer Configuration'
-pictview-config-0-appearance	default	pictview-config-0-appearance__default.png	Plugins Manager > Configure PictView > page 'Appearance'	whole sheet	normal	page 1 of 5
-pictview-config-1-colors	default	pictview-config-1-colors__default.png	Plugins Manager > Configure PictView > page 'Colors'	whole sheet	normal	page 2 of 5
-pictview-config-2-keyboard-mouse	default	pictview-config-2-keyboard-mouse__default.png	Plugins Manager > Configure PictView > page 'Keyboard && Mouse'	whole sheet	normal	page 3 of 5
-pictview-config-3-tools	default	pictview-config-3-tools__default.png	Plugins Manager > Configure PictView > page 'Tools'	whole sheet	normal	page 4 of 5
-pictview-config-4-advanced	default	pictview-config-4-advanced__default.png	Plugins Manager > Configure PictView > page 'Advanced'	whole sheet	normal	page 5 of 5
+pictview-config-0-appearance	default	pictview-config-0-appearance__default.png	Plugins Manager > Configure PictView > page 'Appearance'	whole sheet	normal	page 1 of 5; capture try 3
+pictview-config-1-colors	default	pictview-config-1-colors__default.png	Plugins Manager > Configure PictView > page 'Colors'	whole sheet	normal	page 2 of 5; capture try 1
+pictview-config-2-keyboard-mouse	default	pictview-config-2-keyboard-mouse__default.png	Plugins Manager > Configure PictView > page 'Keyboard && Mouse'	whole sheet	normal	page 3 of 5; capture try 3
+pictview-config-3-tools	default	pictview-config-3-tools__default.png	Plugins Manager > Configure PictView > page 'Tools'	whole sheet	normal	page 4 of 5; capture try 1
+pictview-config-4-advanced	default	pictview-config-4-advanced__default.png	Plugins Manager > Configure PictView > page 'Advanced'	whole sheet	normal	page 5 of 5; capture try 1
 portables-config	default	-	Plugins Manager > Configure Portable Devices	configuration	-	NOT DRIVEN: the Configure button is disabled for this plug-in (no configuration dialog)
 peviewer-config	default	peviewer-config__default.png	Plugins Manager > Configure Portable Executable Viewer	whole dialog	normal	#32770; title 'Portable Executable Viewer Configuration'
 regedt-config	default	regedt-config__default.png	Plugins Manager > Configure Registry Editor	whole dialog	normal	#32770; title 'Registry Editor Configuration'
@@ -470,6 +470,43 @@ uncab-config	default	uncab-config__default.png	Plugins Manager > Configure UnCAB
 uniso-config	default	uniso-config__default.png	Plugins Manager > Configure UnISO	whole dialog	normal	#32770; title 'UnISO Configuration'
 undelete-config	default	undelete-config__default.png	Plugins Manager > Configure Undelete	whole dialog	normal	#32770; title 'Undelete Configuration'
 zip-config	default	zip-config__default.png	Plugins Manager > Configure ZIP	whole dialog	normal	#32770; title 'ZIP Configuration'
-filecomp-config-0-general	default	filecomp-config-0-general__default.png	Plugins Manager > Configure File Comparator > page 'General'	whole sheet	normal	page 1 of 3
-filecomp-config-1-colors	default	filecomp-config-1-colors__default.png	Plugins Manager > Configure File Comparator > page 'Colors'	whole sheet	normal	page 2 of 3
-filecomp-config-2-default-compare-options	default	filecomp-config-2-default-compare-options__default.png	Plugins Manager > Configure File Comparator > page 'Default Compare Options'	whole sheet	normal	page 3 of 3
+filecomp-config-0-general	default	filecomp-config-0-general__default.png	Plugins Manager > Configure File Comparator > page 'General'	whole sheet	normal	page 1 of 3; capture try 1
+filecomp-config-1-colors	default	filecomp-config-1-colors__default.png	Plugins Manager > Configure File Comparator > page 'Colors'	whole sheet	normal	page 2 of 3; capture try 1
+filecomp-config-2-default-compare-options	default	filecomp-config-2-default-compare-options__default.png	Plugins Manager > Configure File Comparator > page 'Default Compare Options'	whole sheet	normal	page 3 of 3; capture try 3
+codeview-live-0-default	default	codeview-live-0-default__default.png	Code View (live switch)	whole window as opened in Default	normal	window class CodeView - WinLib Universal Window2; one instance, the window stays open through the switches
+mdview-live-0-default	default	mdview-live-0-default__default.png	MD View (live switch)	whole window as opened in Default	normal	window class MDView - WinLib Universal Window2; one instance, the window stays open through the switches
+pictview-live-0-default	default	pictview-live-0-default__default.png	PictView (live switch)	whole window as opened in Default	normal	window class PICTVIEW - WinLib Universal Window2; one instance, the window stays open through the switches
+intviewer-live-0-default	default	intviewer-live-0-default__default.png	Internal viewer (Alt+F3) (live switch)	whole window as opened in Default	normal	window class Salamander's Viewer Window; one instance, the window stays open through the switches
+filecomp-live-0-default	default	filecomp-live-0-default__default.png	File Comparator (live switch)	whole window as opened in Default	normal	window class SFC Window Class; one instance, the window stays open through the switches
+gitclient-live-0-default	default	gitclient-live-0-default__default.png	Git Client (live switch)	whole window as opened in Default	normal	window class TandemGitClientFrame; one instance, the window stays open through the switches
+findwindow-live-0-default	default	findwindow-live-0-default__default.png	Find (core) (live switch)	whole window as opened in Default	normal	window class #32770; one instance, the window stays open through the switches
+codeview-live-0-default-menu-view	default	codeview-live-0-default-menu-view__default.png	Code View > View menu (live switch)	View popup read from its window DC (BitBlt)	normal	live switch; opened from the keyboard (first row selected)
+codeview-live-0-default-menu-view-wmprint	default	codeview-live-0-default-menu-view-wmprint__default.png	Code View > View menu (live switch)	View popup through PrintWindow(0) (WM_PRINT)	normal	live switch
+filecomp-live-0-default-menu-view	default	filecomp-live-0-default-menu-view__default.png	File Comparator > View menu (live switch)	View popup read from its window DC (BitBlt)	normal	live switch; opened from the keyboard (first row selected)
+filecomp-live-0-default-menu-view-wmprint	default	filecomp-live-0-default-menu-view-wmprint__default.png	File Comparator > View menu (live switch)	View popup through PrintWindow(0) (WM_PRINT)	normal	live switch
+codeview-live-1-dark	dark	codeview-live-1-dark__dark.png	Code View (live switch)	whole window after the live switch Default -> Dark (command 2944)	normal	window class CodeView - WinLib Universal Window2; one instance, the window stays open through the switches
+mdview-live-1-dark	dark	mdview-live-1-dark__dark.png	MD View (live switch)	whole window after the live switch Default -> Dark (command 2944)	normal	window class MDView - WinLib Universal Window2; one instance, the window stays open through the switches
+pictview-live-1-dark	dark	pictview-live-1-dark__dark.png	PictView (live switch)	whole window after the live switch Default -> Dark (command 2944)	normal	window class PICTVIEW - WinLib Universal Window2; one instance, the window stays open through the switches
+intviewer-live-1-dark	dark	intviewer-live-1-dark__dark.png	Internal viewer (Alt+F3) (live switch)	whole window after the live switch Default -> Dark (command 2944)	normal	window class Salamander's Viewer Window; one instance, the window stays open through the switches
+filecomp-live-1-dark	dark	filecomp-live-1-dark__dark.png	File Comparator (live switch)	whole window after the live switch Default -> Dark (command 2944)	normal	window class SFC Window Class; one instance, the window stays open through the switches
+gitclient-live-1-dark	dark	gitclient-live-1-dark__dark.png	Git Client (live switch)	whole window after the live switch Default -> Dark (command 2944)	normal	window class TandemGitClientFrame; one instance, the window stays open through the switches
+findwindow-live-1-dark	dark	findwindow-live-1-dark__dark.png	Find (core) (live switch)	whole window after the live switch Default -> Dark (command 2944)	normal	window class #32770; one instance, the window stays open through the switches
+codeview-live-1-dark-menu-view	dark	codeview-live-1-dark-menu-view__dark.png	Code View > View menu (live switch)	View popup read from its window DC (BitBlt)	normal	live switch; opened from the keyboard (first row selected)
+codeview-live-1-dark-menu-view-wmprint	dark	codeview-live-1-dark-menu-view-wmprint__dark.png	Code View > View menu (live switch)	View popup through PrintWindow(0) (WM_PRINT)	normal	live switch
+filecomp-live-1-dark-menu-view	dark	filecomp-live-1-dark-menu-view__dark.png	File Comparator > View menu (live switch)	View popup read from its window DC (BitBlt)	normal	live switch; opened from the keyboard (first row selected)
+filecomp-live-1-dark-menu-view-wmprint	dark	filecomp-live-1-dark-menu-view-wmprint__dark.png	File Comparator > View menu (live switch)	View popup through PrintWindow(0) (WM_PRINT)	normal	live switch
+codeview-live-2-default	default	codeview-live-2-default__default.png	Code View (live switch)	whole window after the switch back Dark -> Default (command 2943)	normal	window class CodeView - WinLib Universal Window2; one instance, the window stays open through the switches
+mdview-live-2-default	default	mdview-live-2-default__default.png	MD View (live switch)	whole window after the switch back Dark -> Default (command 2943)	normal	window class MDView - WinLib Universal Window2; one instance, the window stays open through the switches
+pictview-live-2-default	default	pictview-live-2-default__default.png	PictView (live switch)	whole window after the switch back Dark -> Default (command 2943)	normal	window class PICTVIEW - WinLib Universal Window2; one instance, the window stays open through the switches
+intviewer-live-2-default	default	intviewer-live-2-default__default.png	Internal viewer (Alt+F3) (live switch)	whole window after the switch back Dark -> Default (command 2943)	normal	window class Salamander's Viewer Window; one instance, the window stays open through the switches
+filecomp-live-2-default	default	filecomp-live-2-default__default.png	File Comparator (live switch)	whole window after the switch back Dark -> Default (command 2943)	normal	window class SFC Window Class; one instance, the window stays open through the switches
+gitclient-live-2-default	default	gitclient-live-2-default__default.png	Git Client (live switch)	whole window after the switch back Dark -> Default (command 2943)	normal	window class TandemGitClientFrame; one instance, the window stays open through the switches
+findwindow-live-2-default	default	findwindow-live-2-default__default.png	Find (core) (live switch)	whole window after the switch back Dark -> Default (command 2943)	normal	window class #32770; one instance, the window stays open through the switches
+codeview-live-2-default-menu-view	default	codeview-live-2-default-menu-view__default.png	Code View > View menu (live switch)	View popup read from its window DC (BitBlt)	normal	live switch; opened from the keyboard (first row selected)
+codeview-live-2-default-menu-view-wmprint	default	codeview-live-2-default-menu-view-wmprint__default.png	Code View > View menu (live switch)	View popup through PrintWindow(0) (WM_PRINT)	normal	live switch
+filecomp-live-2-default-menu-view	default	filecomp-live-2-default-menu-view__default.png	File Comparator > View menu (live switch)	View popup read from its window DC (BitBlt)	normal	live switch; opened from the keyboard (first row selected)
+filecomp-live-2-default-menu-view-wmprint	default	filecomp-live-2-default-menu-view-wmprint__default.png	File Comparator > View menu (live switch)	View popup through PrintWindow(0) (WM_PRINT)	normal	live switch
+dpi150-ftp-config-tabs	dark	-	Plugins Manager > Configure FTP Client at 150 %	tab strip	-	NOT DRIVEN: no per-process DPI seam: the program has no DPI override (no option, setting or test seam in src/), the hidden desktop shares the system DPI (96 = 100 %), and the display scaling is the user's setting the probe must not change - owed to a person: a plug-in sheet tab strip and a viewer menu at 150 % on a real desktop
+dpi150-codeview-menu-view	dark	-	Code View > View menu at 150 %	popup with submenu arrows	-	NOT DRIVEN: no per-process DPI seam: the program has no DPI override (no option, setting or test seam in src/), the hidden desktop shares the system DPI (96 = 100 %), and the display scaling is the user's setting the probe must not change - owed to a person: a plug-in sheet tab strip and a viewer menu at 150 % on a real desktop
+dpi150-ftp-config-tabs	default	-	Plugins Manager > Configure FTP Client at 150 %	tab strip	-	NOT DRIVEN: no per-process DPI seam: the program has no DPI override (no option, setting or test seam in src/), the hidden desktop shares the system DPI (96 = 100 %), and the display scaling is the user's setting the probe must not change - owed to a person: a plug-in sheet tab strip and a viewer menu at 150 % on a real desktop
+dpi150-codeview-menu-view	default	-	Code View > View menu at 150 %	popup with submenu arrows	-	NOT DRIVEN: no per-process DPI seam: the program has no DPI override (no option, setting or test seam in src/), the hidden desktop shares the system DPI (96 = 100 %), and the display scaling is the user's setting the probe must not change - owed to a person: a plug-in sheet tab strip and a viewer menu at 150 % on a real desktop
