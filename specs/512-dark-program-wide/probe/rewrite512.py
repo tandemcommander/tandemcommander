@@ -101,7 +101,10 @@ def main():
         env = dict(os.environ, GIT_INDEX_FILE=tmpidx)
         git('read-tree', c, env=env)
         if upd:
-            git('update-index', '--index-info', inp='\n'.join(upd) + '\n', env=env)
+            # bytes: a text pipe on Windows would end the lines with CR LF and the paths with CR
+            r = subprocess.run(['git', 'update-index', '--index-info'], input=('\n'.join(upd) + '\n').encode('utf-8'), capture_output=True, env=env)
+            if r.returncode or r.stderr:
+                raise SystemExit('update-index: %s' % r.stderr.decode('utf-8', 'replace'))
         tree = git('write-tree', env=env).strip()
         def who(v):
             # "Name <mail> 1234567890 +0100"
