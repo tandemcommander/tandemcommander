@@ -36,7 +36,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 | ZIP plug-in | 086, 094, 106, 110, 113, 119, 271, 290, 320, 399, 480, 481, 490 |
 | 7zip plug-in (engine 26.03, RAR) | 087, 089, 093, 113 |
 | Plug-in interface 107/108/109/110/111, closing for an update (Restart Manager) | 080, 088, 118, 121, 245, 428, 432, 449 |
-| Git Client plug-in (window, Git engine, operations, Undo, LFS, progress window, New Tab page, sidebar, repository lock, tab order and drag) | 449, 451, 452, 455, 457, 458, 459, 460, 461, 462, 463, 466, 483, 503, 504, 507, 508 |
+| Git Client plug-in (window, Git engine, operations, Undo, LFS, progress window, New Tab page, sidebar, repository lock, tab order and drag) | 449, 451, 452, 455, 457, 458, 459, 460, 461, 462, 463, 466, 483, 503, 504, 507, 508, 510 |
 | WebView2 viewers (Markdown, Code) | 081, 085, 262, 314, 408, 424, 430, 450, 497 |
 | Privacy and security | 083, 085, 086, 090, 123, 420, 421, 422, 467, 473, 495 |
 | FTP / SFTP | 051, 056, 085, 090, 094, 099, 116, 121, 258, 269, 277, 279, 288, 303, 323, 341, 345, 347, 348, 384, 385, 410, 476, 477, 487 |
@@ -9432,3 +9432,27 @@ a few early ones are out of sequence).
     (`regress505.ps1`, 47 probes, now also `509`) after and with main's plug-in - 47 pairs identical;
     refute-first reviews 1 (MUST: regression round incomplete - run; SHOULD S1 fixed, S2 severity raised)
     and 2 (no MUST / SHOULD; the probe added to the runner).
+- 510-lfs-progress-stdout: while the Git Client downloaded Git LFS content (*Fetch LFS Content*, *Pull LFS
+  Content*) its progress window, strip and taskbar said "Contacting origin..." with an activity bar for the whole
+  download, and a push that uploaded LFS files did the same - git-lfs prints its meter on **stdout**, the window
+  took a status line only from stderr. Now `SalGitProgressForStatusStream` (`src/common/salgitprogress.h`) takes a
+  stdout line too when it is in Git's exact progress form (458 round 16), without "remote: " and names one of Git
+  LFS's meters (Downloading / Uploading / Checking out LFS objects): the window shows "Downloading Git LFS files"
+  with the bar, "n of m · amount · rate" and the taskbar value; new phase "Checking out Git LFS files"
+  (`IDS_PW_PH_LFSCHECKOUT`, id 2196, 8 languages, pinned to the module's "Checkout" term).
+  - **Found on the way (severity 5, fixed):** *Checkout LFS Files* and the checkout step of *Pull LFS Content* did
+    nothing - every run passes `--literal-pathspecs`, Git hands it to git-lfs as `GIT_LITERAL_PATHSPECS=1` and
+    `git lfs checkout` then matches nothing (exit 0, no output). `SalGitLiteralPathspecsFor`
+    (`salgitrules.h`): `lfs checkout` / `lfs pull` without a path run without it (449 contract amended).
+  - **Traps:** the meter is padded to 80 columns and ends in CR (below the 256-character bound); a commit subject
+    "Fix: 12" has the exact form too - only the LFS phases count on stdout; the push's pre-push hook prints the
+    upload meter on stdout as well (not in the item); a probe command posted during the 1 s lock / veil hold of
+    the previous run (461 / 503) is not taken; LFS throttled for the probe by a custom standalone transfer agent
+    (`probe/slow_lfs_agent.py`).
+  - **Limits:** the probe's checkout (< 1 s) never shows its phase - a release-checklist line; "Working..."
+    before the first meter line is the existing Inbox item `git-client-progress-window-shows-its-first-phase-text-only`.
+  - From backlog item `git-client-lfs-progress-on-stdout-not-shown`. Probe `probe510` (local LFS remote, slow agent;
+    L1 fetch, L2 checkout, L3 push) before 2 / 2 (L1 'Contacting origin...' x140, L2 6/6 pointers) -> 5 / 0;
+    old-rule build 2 / 3; regression probe 507 8 / 0; saltests 660,382 -> 660,433 / 0 (`TestGit510`, rule
+    mutants fail 8 / 5); refute-first reviews 1 (no MUST; SHOULD - the 449 contract - fixed) and 2 (no MUST /
+    SHOULD).
