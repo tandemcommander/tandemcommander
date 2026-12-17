@@ -1582,6 +1582,17 @@ LRESULT CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             return TRUE;
         break;
 
+    case WM_NCPAINT:
+    case WM_NCACTIVATE:
+        if (DarkMenus)
+        {
+            // feature 512 (F-02): the light 1-px row under the dark menu bar painted in the bar's colour
+            LRESULT r = CWindow::WindowProc(uMsg, wParam, lParam);
+            DarkMenuPaintBarLine(HWindow);
+            return r;
+        }
+        break;
+
     case WM_MENUCHAR:
         if (DarkMenus)
         {
