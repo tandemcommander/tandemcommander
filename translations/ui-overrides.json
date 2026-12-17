@@ -1628,7 +1628,8 @@
       "IDS_G_O_RELATIVE": "&Zobrazit relativní data (před 2 hodinami)",
       "IDS_PW_TAGSPUSHED": "Do vzdáleného repozitáře byly odeslány tagy: %s.",
       "IDS_E_PUSHTAGEXISTS": "Vzdálený repozitář už má jiný tag s názvem %s, proto nebyl odeslán. Přejmenujte lokální tag, nebo smažte ten vzdálený.",
-      "IDS_E_PUSHTAGSTOOMANY": "Tato větev má %d tagů – příliš mnoho na jeden push. Nic nebylo odesláno. Proveďte push bez volby tagů a potřebné tagy pak odešlete příkazem Push tagu."
+      "IDS_E_PUSHTAGSTOOMANY": "Tato větev má %d tagů – příliš mnoho na jeden push. Nic nebylo odesláno. Proveďte push bez volby tagů a potřebné tagy pak odešlete příkazem Push tagu.",
+      "IDS_PW_PH_LFSCHECKOUT": "Checkout souborů Git LFS"
     },
     "german": {
       "IDS_SI_F_THESERVERMID": "den Server",
@@ -2392,7 +2393,8 @@
       "IDS_SI_D_REMEMBER": "&Enregistrer dans le magasin du client Git",
       "IDS_PW_TAGSPUSHED": "Tags poussés vers le dépôt distant : %s.",
       "IDS_E_PUSHTAGEXISTS": "Le dépôt distant a déjà un autre tag nommé %s ; il n’a donc pas été poussé. Renommez le tag local ou supprimez celui du dépôt distant.",
-      "IDS_E_PUSHTAGSTOOMANY": "Cette branche a %d tags, trop pour un seul push. Rien n’a été poussé. Faites le push sans l’option des tags, puis poussez les tags nécessaires avec « Push du tag »."
+      "IDS_E_PUSHTAGSTOOMANY": "Cette branche a %d tags, trop pour un seul push. Rien n’a été poussé. Faites le push sans l’option des tags, puis poussez les tags nécessaires avec « Push du tag ».",
+      "IDS_PW_PH_LFSCHECKOUT": "Checkout des fichiers Git LFS"
     },
     "dutch": {
       "IDS_SI_D_TITLE_NOHOST": "Aanmelden",
@@ -3278,7 +3280,8 @@
       "IDS_G_O_AUTOCLOSE": "A &folyamatablak bezárása, ha a művelet sikeres",
       "IDS_PW_TAGSPUSHED": "A távoli tárolóba pusholt tagek: %s.",
       "IDS_E_PUSHTAGEXISTS": "A távoli tárolóban már van egy másik %s nevű tag, ezért nem lett pusholva. Nevezze át a helyi taget, vagy törölje a távolit.",
-      "IDS_E_PUSHTAGSTOOMANY": "Ennek az ágnak %d tagje van – ez túl sok egyetlen pushhoz. Semmi sem lett pusholva. Pusholjon a tagek beállítása nélkül, majd a szükséges tageket a „Push: tag” paranccsal pusholja."
+      "IDS_E_PUSHTAGSTOOMANY": "Ennek az ágnak %d tagje van – ez túl sok egyetlen pushhoz. Semmi sem lett pusholva. Pusholjon a tagek beállítása nélkül, majd a szükséges tageket a „Push: tag” paranccsal pusholja.",
+      "IDS_PW_PH_LFSCHECKOUT": "Checkout: Git LFS-fájlok"
     },
     "romanian": {
       "IDS_SI_D_TITLE_NOHOST": "Conectați-vă",
@@ -3715,7 +3718,8 @@
       "IDS_G_O_SNAPDAYS": "&Păstrează instantanee de siguranță pentru (zile):",
       "IDS_PW_TAGSPUSHED": "Taguri trimise prin push în depozitul la distanță: %s.",
       "IDS_E_PUSHTAGEXISTS": "Depozitul la distanță are deja un alt tag numit %s, așa că nu a fost trimis prin push. Redenumiți tagul local sau ștergeți-l pe cel din depozitul la distanță.",
-      "IDS_E_PUSHTAGSTOOMANY": "Această ramură are %d taguri – prea multe pentru un singur push. Nu s-a trimis nimic. Faceți push fără opțiunea pentru taguri, apoi trimiteți tagurile necesare cu „Push tag”."
+      "IDS_E_PUSHTAGSTOOMANY": "Această ramură are %d taguri – prea multe pentru un singur push. Nu s-a trimis nimic. Faceți push fără opțiunea pentru taguri, apoi trimiteți tagurile necesare cu „Push tag”.",
+      "IDS_PW_PH_LFSCHECKOUT": "Checkout pentru fișierele Git LFS"
     },
     "slovak": {
       "IDS_SI_D_TITLE_NOHOST": "Prihlásenie",
@@ -4108,7 +4112,8 @@
       "IDS_G_O_DIFFVIEW": "Zobraziť rozdiely &ako:",
       "IDS_PW_TAGSPUSHED": "Do vzdialeného repozitára boli odoslané tagy: %s.",
       "IDS_E_PUSHTAGEXISTS": "Vzdialený repozitár už má iný tag s názvom %s, preto nebol odoslaný. Premenujte lokálny tag alebo odstráňte ten vzdialený.",
-      "IDS_E_PUSHTAGSTOOMANY": "Táto vetva má %d tagov – príliš veľa na jeden push. Nič nebolo odoslané. Vykonajte push bez voľby tagov a potrebné tagy potom odošlite príkazom Push tagu."
+      "IDS_E_PUSHTAGSTOOMANY": "Táto vetva má %d tagov – príliš veľa na jeden push. Nič nebolo odoslané. Vykonajte push bez voľby tagov a potrebné tagy potom odošlite príkazom Push tagu.",
+      "IDS_PW_PH_LFSCHECKOUT": "Checkout súborov Git LFS"
     },
     "spanish": {
       "IDS_SI_D_TITLE_NOHOST": "Inicie sesión",
@@ -4486,7 +4491,8 @@
       "IDS_M_ABORT": "Cancelar operac&ión",
       "IDS_PW_TAGSPUSHED": "Se hizo push de estos tags al remoto: %s.",
       "IDS_E_PUSHTAGEXISTS": "El remoto ya tiene otro tag llamado %s, por lo que no se hizo push. Cambie el nombre del tag local o elimine el del remoto.",
-      "IDS_E_PUSHTAGSTOOMANY": "Esta rama tiene %d tags, demasiados para un solo push. No se hizo push de nada. Haga push sin la opción de tags y después haga push de los tags que necesite con «Push del tag»."
+      "IDS_E_PUSHTAGSTOOMANY": "Esta rama tiene %d tags, demasiados para un solo push. No se hizo push de nada. Haga push sin la opción de tags y después haga push de los tags que necesite con «Push del tag».",
+      "IDS_PW_PH_LFSCHECKOUT": "Checkout de archivos Git LFS"
     },
     "_feature_452": [
       "452: 'open in a tab' is a state (the repository is open), not a command - every engine rendered the imperative.",
@@ -4540,6 +4546,9 @@
     ],
     "_feature_507": [
       "507: the Push dialog's tags option (IDS_G_PUSH_TAGS, its pin replaced - the English changed) and the texts naming pushed / refused tags keep the module's terms: 'tag' (never 'značka' / 'címke' / 'etiqueta' / 'balise'), the remote as the pinned IDS_G_TAG_PUSH / IDS_E_PUSHREFUSED name it (DeepL gave 'remote device', 'remote server', ro 'telecomanda'), 'Push Tag' as the context command IDS_C_PUSHTAG; formal register; the checkbox's access key free among the dialog's other fields in each language. IDS_PW_TAGSMORE stays DeepL's."
+    ],
+    "_feature_510": [
+      "510: the new phase 'Checking out Git LFS files' (IDS_PW_PH_LFSCHECKOUT) keeps the module's term of the menu 'Checkout LFS Files' (IDS_M_LFS_CHECKOUT): DeepL gave cs 'Odebrani' (removing), sk 'Odhlasenie' (logging off), hu 'kivezetese', and fr / es / ro 'Extraction' / 'Extraccion' / 'Extragerea' where the module says 'Checkout'. de / nl (auschecken / uitchecken) already agree."
     ]
   },
   "uncab": {

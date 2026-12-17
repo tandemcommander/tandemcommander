@@ -45,6 +45,7 @@ enum CSalGitPhase
     sgphLfsDownload,
     sgphRefreshing, // refresh index
     sgphRebasing,   // "Rebasing (3/12)"
+    sgphLfsCheckout, // 510: Git LFS's "Checking out LFS objects" (appended: no other phase's value moves)
     sgphCount
 };
 
@@ -82,6 +83,7 @@ inline CSalGitPhase SalGitPhaseOf(const std::string& name)
         {"Filtering content", sgphFiltering},
         {"Uploading LFS objects", sgphLfsUpload},
         {"Downloading LFS objects", sgphLfsDownload},
+        {"Checking out LFS objects", sgphLfsCheckout}, // 510
         {"Refresh index", sgphRefreshing},
         {"Refreshing index", sgphRefreshing},
         {"Rebasing", sgphRebasing},
@@ -236,6 +238,27 @@ inline CSalGitProgressLine SalGitProgressForStatus(const std::string& piece)
     if (!SalGitLineIsGitProgress(piece))
         return CSalGitProgressLine();
     return SalGitProgressClassify(piece);
+}
+
+// 510: one of Git LFS's own meters (git-lfs prints them on stdout)
+inline bool SalGitPhaseIsLfs(CSalGitPhase ph)
+{
+    return ph == sgphLfsDownload || ph == sgphLfsUpload || ph == sgphLfsCheckout;
+}
+
+// 510: the status line from a piece of either stream of a running step. stderr: exactly
+// SalGitProgressForStatus (458 round 16). stdout carries the command's own output - free data such as a
+// commit subject "Fix: 12" has the exact form too - so a stdout piece counts only as one of Git LFS's
+// meters, which git-lfs prints there ("Downloading LFS objects:  33% (1/3), 5.5 MB | 2.5 MB/s" during
+// `git lfs fetch`, "Checking out LFS objects: ..." during `git lfs checkout`, "Uploading LFS objects: ..."
+// from the pre-push hook of `git push`; measured with git-lfs 3.7.1), in Git's exact form and without a
+// "remote: " prefix (a server's line comes on stderr)
+inline CSalGitProgressLine SalGitProgressForStatusStream(const std::string& piece, bool err)
+{
+    CSalGitProgressLine p = SalGitProgressForStatus(piece);
+    if (!err && p.IsProgress && (p.Server || !SalGitPhaseIsLfs(p.Phase)))
+        return CSalGitProgressLine();
+    return p;
 }
 
 // 455 (O1): the message of a failed command - every line of Git's output that is not progress

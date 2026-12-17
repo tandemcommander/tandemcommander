@@ -1829,3 +1829,15 @@ inline bool SalGitEnvSshHintDropped(const std::string& name, bool toolRun)
 {
     return !toolRun && SalGitLower(name) == "ssh_askpass_prompt";
 }
+
+// 510 (found on the way): every run of the Git Client passes Git's global option --literal-pathspecs, and Git
+// hands it on to git-lfs as GIT_LITERAL_PATHSPECS=1 - `git lfs checkout` (and `git lfs pull`) without a path
+// then match their default "every file" filter literally and put no file into the working tree (exit 0, no
+// output; measured with git-lfs 3.7.1): the Git Client's Checkout LFS Files and the checkout step of Pull
+// LFS Content did nothing. These two commands run without the option when they name no path (the Git
+// Client's own form) - they take no name of the user's, so the literal reading protects nothing there;
+// every other command keeps it
+inline bool SalGitLiteralPathspecsFor(const std::vector<std::string>& args)
+{
+    return !(args.size() == 2 && args[0] == "lfs" && (args[1] == "checkout" || args[1] == "pull"));
+}

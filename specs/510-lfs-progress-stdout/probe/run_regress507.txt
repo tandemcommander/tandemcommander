@@ -1,0 +1,18 @@
+Registry backup C:\tc507_probe\reg_backup_fecdc340ab8047a0b6ebe242abd583d8.reg; reg export SHA-256 before AB741BA6A34CB803C329065D06BADBB3060C3A3D793AE6C70EEA3F8EB555424F
+Fixture C:\tc507_probe\fx; git git version 2.51.1.windows.1
+Probe environment: saved tabs set aside; GitPath removed
+SESSION: pid 19316; Git window 'work \u2014 Git Client'; trust answered 0
+ROW T5    checkbox text and default          PASS       text 'Also push this branch's t&ags the remote does not have'; default 0; after click 1
+ROW T1    up to date: lightweight + annotated PASS       remote tags [an1=d17000ff5c7c5893685f6366bcb7901f63acd24c lw1=755834157d62befc831234e2ae9a4ac75d24c5cc]; window kept True; heading 'Push finished.'; note 'Tags pushed to the remote: an1, lw1.'; output ''
+ROW T2    new commit + lightweight tag       PASS       remote main = local True; remote tags [an1=d17000ff5c7c5893685f6366bcb7901f63acd24c lw1=755834157d62befc831234e2ae9a4ac75d24c5cc lw2=201ba0fe42ab712ad7997a80d27be9f897b08752]; window kept True; note 'Tags pushed to the remote: lw2.'
+ROW T3    name clash reported                PASS       heading 'Push failed.'; note 'The remote already has a different tag named clash, so it was not pushed. Rename the local tag or delete the remote one.\u000D\u000ATags pushed to the remote: lw3.'; remote clash unchanged True; lw3 on remote True; question windows 0; output '...(delta 0), pack-reused 0 (from 0) | To C:\tc507_probe\fx\remote.git |  * [new tag]         lw3 -> lw3 |  ! [rejected]        clash -> clash (already exists) | error: failed to push some refs to 'C:\tc507_probe\fx\remote.git' | hint: Updates were rejected because the tag already exists in the remote.'
+ROW T4    all tags there: clean success      PASS       window visible False; heading ''; note ''; other windows 0
+ROW T6    force push with tags               PASS       asked True; remote feat = local True; lw6 on remote True; heading 'Push finished.'; note 'Tags pushed to the remote: lw6.'
+ROW EXIT  program ends cleanly               PASS       exit code 0x00000000
+Registry: restored; identical=True; SHA-256 before AB741BA6A34CB803C329065D06BADBB3060C3A3D793AE6C70EEA3F8EB555424F / after AB741BA6A34CB803C329065D06BADBB3060C3A3D793AE6C70EEA3F8EB555424F
+REGISTRY: export before AB741BA6A34CB803C329065D06BADBB3060C3A3D793AE6C70EEA3F8EB555424F; export after restore AB741BA6A34CB803C329065D06BADBB3060C3A3D793AE6C70EEA3F8EB555424F; identical True
+ROW BUGRPT bug reports during the run         PASS       0 
+
+SUMMARY
+PASS 8  FAIL 0  NOT DRIVEN 0
+FAIL rows: 0
