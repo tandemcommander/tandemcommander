@@ -306,7 +306,7 @@ inline void ThemeDarkMenuRestoreLevel(HMENU menu, bool freeNow, int depth)
         MENUITEMINFOW mii;
         memset(&mii, 0, sizeof(mii));
         mii.cbSize = sizeof(mii);
-        mii.fMask = MIIM_FTYPE | MIIM_SUBMENU | MIIM_DATA;
+        mii.fMask = MIIM_FTYPE | MIIM_SUBMENU | MIIM_DATA | MIIM_BITMAP;
         if (!GetMenuItemInfoW(menu, i, TRUE, &mii))
             continue;
         if (ThemeDarkMenuIsOurs(mii.dwItemData))
@@ -315,9 +315,13 @@ inline void ThemeDarkMenuRestoreLevel(HMENU menu, bool freeNow, int depth)
             MENUITEMINFOW set;
             memset(&set, 0, sizeof(set));
             set.cbSize = sizeof(set);
-            set.fMask = MIIM_FTYPE | MIIM_DATA;
+            // the bitmap set again (its own value) makes Windows measure the item anew - without it
+            // the native item kept the owner-drawn size: a menu bar 1 px taller after Dark -> Default
+            // (measured on the build, File Comparator and Disk Map)
+            set.fMask = MIIM_FTYPE | MIIM_DATA | MIIM_BITMAP;
             set.fType = mii.fType & ~MFT_OWNERDRAW;
             set.dwItemData = 0;
+            set.hbmpItem = mii.hbmpItem;
             SetMenuItemInfoW(menu, i, TRUE, &set);
             AcquireSRWLockExclusive(&g.Lock);
             g.Live.erase(d);
@@ -594,7 +598,10 @@ inline LRESULT ThemeDarkMenuHandleMenuChar(HWND hwnd, HMENU menu, WPARAM wParam)
 // F-02: the system draws a 1-px row of the light theme between a menu bar with owner-drawn items and
 // the client area; painted over in the bar's colour after WM_NCPAINT / WM_NCACTIVATE (Git Client's
 // CGcFrame::PaintMenuBarLine). Call only while the window's bar is dark.
-inline void ThemeDarkMenuPaintBarLine(HWND hwnd)
+// 'printDC' (WM_PRINT with PRF_NONCLIENT, e.g. PrintWindow): the row is painted into that DC (window
+// coordinates) - the non-client part DefWindowProc prints there does not pass WM_NCPAINT (measured:
+// a window switched to Dark live printed the light row while its screen surface was dark)
+inline void ThemeDarkMenuPaintBarLine(HWND hwnd, HDC printDC = NULL)
 {
     if (hwnd == NULL || GetMenu(hwnd) == NULL || IsIconic(hwnd))
         return;
@@ -604,6 +611,11 @@ inline void ThemeDarkMenuPaintBarLine(HWND hwnd)
     GetWindowRect(hwnd, &window);
     OffsetRect(&client, -window.left, -window.top);
     RECT line = {client.left, client.top - 1, client.right, client.top};
+    if (printDC != NULL)
+    {
+        FillRect(printDC, &line, ThemeDarkMenuBrush(COLOR_MENUBAR));
+        return;
+    }
     HDC dc = GetWindowDC(hwnd);
     if (dc != NULL)
     {

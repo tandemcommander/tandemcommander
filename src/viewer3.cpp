@@ -447,7 +447,13 @@ CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         if ((uMsg == WM_NCPAINT || uMsg == WM_NCACTIVATE) && ViewerMenuIsDark())
         {
             LRESULT r = CWindow::WindowProc(uMsg, wParam, lParam);
-            ViewerMenuPaintBarLine(HWindow); // F-02: the light row under the bar
+            ViewerMenuPaintBarLine(HWindow, NULL); // F-02: the light row under the bar
+            return r;
+        }
+        if (uMsg == WM_PRINT && (lParam & PRF_NONCLIENT) != 0 && ViewerMenuIsDark())
+        {
+            LRESULT r = CWindow::WindowProc(uMsg, wParam, lParam);
+            ViewerMenuPaintBarLine(HWindow, (HDC)wParam); // the same row in a printed copy (PrintWindow)
             return r;
         }
     }

@@ -486,7 +486,7 @@ void ViewerMenuSyncTheme();               // before a viewer window is created; 
 void ViewerMenuPrepare(HWND hwnd);        // WM_INITMENU: items added since (the coding submenu), DPI
 void ViewerMenuWindowCreated(HWND hwnd);  // after CreateEx: the bar measured by the window's own code
 BOOL ViewerMenuIsDark();                  // ViewerMenu is drawn by the program now
-void ViewerMenuPaintBarLine(HWND hwnd);   // after WM_NCPAINT / WM_NCACTIVATE (F-02)
+void ViewerMenuPaintBarLine(HWND hwnd, HDC printDC);   // after WM_NCPAINT / WM_NCACTIVATE (F-02)
 void ViewerMenuApplyPopup(HMENU popup);   // a context menu before TrackPopupMenu (Dark only)
 void ViewerMenuReleasePopup(HMENU popup); // ... and after it, before DestroyMenu
 BOOL ViewerMenuHandleMessage(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam, LRESULT& result);
