@@ -3077,6 +3077,8 @@ CCfgPageAppearance::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             // drawing the dialog on a slow machine looked odd
             // (the UpDown was drawn only after all the other controls)
             SetWindowPos(hWnd, hEdit, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE);
+            // feature 512 (F-14): created after the page was themed - theme the spin too (Dark only)
+            ThemeApplyToWindowTree(hWnd);
         }
 
         // feature 416: the previews of both icon sets in the active theme, built by the toolbars' code
@@ -3650,7 +3652,9 @@ CCfgPageChangeDrive::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             {
                 RECT rr = r;
                 InflateRect(&rr, -1, -1);
-                FillRect(hDC, &rr, (HBRUSH)(UINT_PTR)((focused ? COLOR_HIGHLIGHT : COLOR_3DFACE) + 1));
+                // feature 512 (F-08): the theme's brush - the system brush (HBRUSH)(COLOR_3DFACE + 1)
+                // is the light one, so Dark drew a light chip under the light letter (1.00:1)
+                FillRect(hDC, &rr, ThemeSysColorBrush(focused ? COLOR_HIGHLIGHT : COLOR_3DFACE));
             }
 
             int textColor;

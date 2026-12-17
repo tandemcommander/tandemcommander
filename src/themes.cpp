@@ -18,6 +18,7 @@
 #include "themes_bitmap.h" // feature 427: ThemeDarkAdaptBitmap
 #include "salsortarrow.h" // feature 407: the sort arrow of a dark header
 #include "themes_menu.h"  // feature 511: ThemeDisabledEtchRemap
+#include "themes_controls.h" // feature 512: the Dark control rules (glyphs, lines, remaps)
 
 // theme-aware checkbox state glyphs for listviews (declared in gui.h, which
 // carries heavy include-order dependencies - forward-declare instead)
@@ -481,14 +482,15 @@ static LRESULT CALLBACK ThemeEtchedLineSubclassProc(HWND hWnd, UINT uMsg, WPARAM
             return 0;
         }
         FillRect(hDC, &r, ThemeSysColorBrush(COLOR_BTNFACE));
-        // mirror the native geometry: the horizontal/vertical variants draw
-        // a two-pixel etched line at the top/left of the client area
+        // feature 512 (F-16): one 1-px structure line L1 instead of the etched pair (1.38:1, nearly
+        // invisible) - at the top / left of the client area as the native line, a rectangle for
+        // SS_ETCHEDFRAME; the group boxes draw the same line
         DWORD type = (DWORD)GetWindowLongPtr(hWnd, GWL_STYLE) & SS_TYPEMASK;
         if (type == SS_ETCHEDHORZ)
-            r.bottom = r.top + 2;
+            r.bottom = r.top + 1;
         else if (type == SS_ETCHEDVERT)
-            r.right = r.left + 2;
-        ThemeDrawEdge(hDC, &r, EDGE_ETCHED, BF_RECT);
+            r.right = r.left + 1;
+        FrameRect(hDC, &r, ThemeSysColorBrush(ThemeStructureLineIndex(true)));
         EndPaint(hWnd, &ps);
         return 0;
     }
@@ -509,7 +511,36 @@ static LRESULT CALLBACK ThemeEtchedLineSubclassProc(HWND hWnd, UINT uMsg, WPARAM
         HDC dc = GetWindowDC(hWnd);
         if (dc != NULL)
         {
-            ThemeDrawEdge(dc, &w, EDGE_SUNKEN, BF_RECT);
+            // feature 512 (F-16): the separator's edge is one 1-px L1 line at the top (a line wider
+            // than high) or at the left, its second row the face; a larger window gets an L1
+            // rectangle with a face ring inside (the client area is painted above)
+            HBRUSH line = ThemeSysColorBrush(ThemeStructureLineIndex(true));
+            RECT cl;
+            GetClientRect(hWnd, &cl);
+            if (cl.right > cl.left && cl.bottom > cl.top)
+            {
+                // the client area (painted by WM_PAINT) stays out of the non-client repaint
+                RECT wr;
+                GetWindowRect(hWnd, &wr);
+                MapWindowPoints(hWnd, NULL, (POINT*)&cl, 2);
+                OffsetRect(&cl, -wr.left, -wr.top);
+                ExcludeClipRect(dc, cl.left, cl.top, cl.right, cl.bottom);
+            }
+            FillRect(dc, &w, ThemeSysColorBrush(COLOR_BTNFACE));
+            GetClientRect(hWnd, &cl);
+            if (cl.right <= cl.left || cl.bottom <= cl.top)
+            {
+                RECT l = w;
+                if (w.right - w.left >= w.bottom - w.top)
+                    l.bottom = l.top + 1;
+                else
+                    l.right = l.left + 1;
+                FillRect(dc, &l, line);
+            }
+            else
+            {
+                FrameRect(dc, &w, line);
+            }
             ReleaseDC(hWnd, dc);
         }
         return ret;
@@ -801,7 +832,8 @@ static LRESULT CALLBACK ThemeGroupBoxSubclassProc(HWND hWnd, UINT uMsg, WPARAM w
         // classic geometry: the frame's top edge runs through the label middle
         RECT frame = r;
         frame.top += tm.tmHeight / 2 - 1;
-        ThemeDrawEdge(hDC, &frame, EDGE_ETCHED, BF_RECT);
+        // feature 512 (F-16): one 1-px L1 rectangle instead of the etched pair (#101010, 1.38:1)
+        FrameRect(hDC, &frame, ThemeSysColorBrush(ThemeStructureLineIndex(true)));
         if (len > 0)
         {
             SIZE textSize;
@@ -847,6 +879,139 @@ static LRESULT CALLBACK ThemeGroupBoxSubclassProc(HWND hWnd, UINT uMsg, WPARAM w
 // face (feature 049). Render the classic paint into a memory DC and overlay
 // just the glyph square with a dark-drawn radio; label, focus rectangle and
 // prefix rendering stay pixel-native. The Default theme passes through.
+// Feature 512 (F-09, F-10): checkboxes join the family - classic drawing too (DarkMode_Explorer
+// filled a checked box with the user's accent colour) and a square glyph overlay: inside
+// COLOR_WINDOW, a 1-px COLOR_GRAYTEXT border, the check mark / the indeterminate bar in
+// COLOR_BTNTEXT; disabled: inside the face, mark and label COLOR_GRAYTEXT (the 511 etch remap).
+// The geometry and the inks are the pure rules of themes_controls.h.
+static void ThemePaintOptionButton(HWND hWnd, HDC hDC)
+{
+    RECT r;
+    GetClientRect(hWnd, &r);
+    int w = r.right;
+    int h = r.bottom;
+    if (w <= 0 || h <= 0)
+        return;
+    DWORD style = (DWORD)GetWindowLongPtr(hWnd, GWL_STYLE);
+    BOOL isCheckbox = ThemeDarkButtonKind(true, style) == tbkCheckbox;
+    HDC memDC = HANDLES(CreateCompatibleDC(hDC));
+    // a 32-bit top-down DIB, so that a disabled label's pixels can be remapped (511)
+    BITMAPINFO bi;
+    ZeroMemory(&bi, sizeof(bi));
+    bi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
+    bi.bmiHeader.biWidth = w;
+    bi.bmiHeader.biHeight = -h;
+    bi.bmiHeader.biPlanes = 1;
+    bi.bmiHeader.biBitCount = 32;
+    bi.bmiHeader.biCompression = BI_RGB;
+    DWORD* bits = NULL;
+    HBITMAP hBmp = HANDLES(CreateDIBSection(hDC, &bi, DIB_RGB_COLORS, (void**)&bits, NULL, 0));
+    if (memDC != NULL && hBmp != NULL)
+    {
+        HBITMAP hOldBmp = (HBITMAP)SelectObject(memDC, hBmp);
+        // classic button paint does not erase: fill the face first;
+        // the label colors then come from the parent's
+        // WM_CTLCOLORSTATIC (already dark) during WM_PRINTCLIENT
+        FillRect(memDC, &r, ThemeSysColorBrush(COLOR_BTNFACE));
+        DefSubclassProc(hWnd, WM_PRINTCLIENT, (WPARAM)memDC, PRF_CLIENT);
+        BOOL enabled = IsWindowEnabled(hWnd);
+
+        // feature 511: classic drawing etches a disabled label with the real 3D
+        // highlight / shadow colours (white + #A0A0A0, brighter than the enabled
+        // labels) - remap it to the flat dark grey of a disabled menu item
+        if (!enabled && bits != NULL)
+        {
+            GdiFlush();
+            COLORREF hil = GetSysColor(COLOR_3DHILIGHT);
+            COLORREF sha = GetSysColor(COLOR_3DSHADOW);
+            COLORREF face = ThemeSysColor(COLOR_BTNFACE);
+            COLORREF ink = ThemeSysColor(COLOR_GRAYTEXT);
+            for (int i = 0; i < w * h; i++)
+            {
+                DWORD p = bits[i]; // 0x00RRGGBB
+                COLORREF px = RGB((p >> 16) & 0xFF, (p >> 8) & 0xFF, p & 0xFF);
+                COLORREF m = ThemeDisabledEtchRemap(px, hil, sha, face, ink);
+                if (m != px)
+                    bits[i] = ((DWORD)GetRValue(m) << 16) | ((DWORD)GetGValue(m) << 8) | GetBValue(m);
+            }
+        }
+
+        // overlay the glyph square with a dark-drawn radio / checkbox
+        int g = ThemeCheckGlyphSize(GetDeviceCaps(hDC, LOGPIXELSY), h);
+        RECT gr = ThemeCheckGlyphRect(w, h, g, (style & BS_LEFTTEXT) != 0);
+        FillRect(memDC, &gr, ThemeSysColorBrush(COLOR_BTNFACE));
+        LRESULT check = SendMessage(hWnd, BM_GETCHECK, 0, 0);
+        if (isCheckbox)
+        {
+            CThemeCheckInk ink = ThemeCheckGlyphInk(enabled != FALSE);
+            FillRect(memDC, &gr, ThemeSysColorBrush(ink.Fill));
+            FrameRect(memDC, &gr, ThemeSysColorBrush(ink.Border));
+            int mark = ThemeCheckMarkOf(check);
+            if (mark == tcmCheck)
+            {
+                POINT pts[3];
+                ThemeCheckMarkPoints(gr, pts);
+                int stroke = ThemeCheckStroke(g);
+                HPEN pen = HANDLES(CreatePen(PS_SOLID, 1, ThemeSysColor(ink.Mark)));
+                if (pen != NULL)
+                {
+                    HPEN hOldPen = (HPEN)SelectObject(memDC, pen);
+                    for (int i = 0; i < stroke; i++)
+                    {
+                        Polyline(memDC, pts, 3);
+                        SetPixel(memDC, pts[2].x, pts[2].y, ThemeSysColor(ink.Mark)); // Polyline leaves out the last point
+                        for (int k = 0; k < 3; k++)
+                            pts[k].y++;
+                    }
+                    SelectObject(memDC, hOldPen);
+                    HANDLES(DeleteObject(pen));
+                }
+            }
+            else if (mark == tcmBar)
+            {
+                RECT bar = ThemeCheckBarRect(gr);
+                FillRect(memDC, &bar, ThemeSysColorBrush(ink.Mark));
+            }
+        }
+        else
+        {
+            BOOL checked = (check & BST_CHECKED) != 0;
+            HPEN ring = HANDLES(CreatePen(PS_SOLID, 1, ThemeSysColor(COLOR_GRAYTEXT)));
+            HBRUSH interior = ThemeSysColorBrush(enabled ? COLOR_WINDOW : COLOR_BTNFACE);
+            if (ring != NULL)
+            {
+                HPEN hOldPen = (HPEN)SelectObject(memDC, ring);
+                HBRUSH hOldBrush = (HBRUSH)SelectObject(memDC, interior);
+                Ellipse(memDC, gr.left + 1, gr.top + 1, gr.right - 1, gr.bottom - 1);
+                if (checked)
+                {
+                    HBRUSH dot = ThemeSysColorBrush(enabled ? COLOR_BTNTEXT : COLOR_GRAYTEXT);
+                    RECT dr = gr;
+                    InflateRect(&dr, -(g / 3), -(g / 3));
+                    SelectObject(memDC, dot);
+                    HPEN dotPen = HANDLES(CreatePen(PS_SOLID, 1, ThemeSysColor(enabled ? COLOR_BTNTEXT : COLOR_GRAYTEXT)));
+                    if (dotPen != NULL)
+                    {
+                        SelectObject(memDC, dotPen);
+                        Ellipse(memDC, dr.left, dr.top, dr.right, dr.bottom);
+                        SelectObject(memDC, hOldPen);
+                        HANDLES(DeleteObject(dotPen));
+                    }
+                }
+                SelectObject(memDC, hOldPen);
+                SelectObject(memDC, hOldBrush);
+                HANDLES(DeleteObject(ring));
+            }
+        }
+        BitBlt(hDC, 0, 0, w, h, memDC, 0, 0, SRCCOPY);
+        SelectObject(memDC, hOldBmp);
+    }
+    if (hBmp != NULL)
+        HANDLES(DeleteObject(hBmp));
+    if (memDC != NULL)
+        HANDLES(DeleteDC(memDC));
+}
+
 static LRESULT CALLBACK ThemeRadioGlyphSubclassProc(HWND hWnd, UINT uMsg, WPARAM wParam,
                                                     LPARAM lParam, UINT_PTR uIdSubclass,
                                                     DWORD_PTR dwRefData)
@@ -860,6 +1025,27 @@ static LRESULT CALLBACK ThemeRadioGlyphSubclassProc(HWND hWnd, UINT uMsg, WPARAM
         return TRUE; // WM_PAINT covers the whole client area
     }
 
+    case BM_SETCHECK:
+    case BM_SETSTATE:
+    case WM_ENABLE:
+    {
+        // feature 512: a state change the button may draw at once with its classic glyph (the
+        // light one) - repaint it through the overlay below
+        LRESULT ret = DefSubclassProc(hWnd, uMsg, wParam, lParam);
+        if (IsDarkThemeActive())
+            InvalidateRect(hWnd, NULL, FALSE);
+        return ret;
+    }
+
+    case WM_PRINTCLIENT:
+    {
+        // feature 512: a capture (PrintWindow, WM_PRINT) gets the overlaid look as well
+        if (!IsDarkThemeActive() || (GetWindowLongPtr(hWnd, GWL_STYLE) & BS_PUSHLIKE))
+            break;
+        ThemePaintOptionButton(hWnd, (HDC)wParam);
+        return 0;
+    }
+
     case WM_PAINT:
     {
         if (!IsDarkThemeActive())
@@ -871,100 +1057,7 @@ static LRESULT CALLBACK ThemeRadioGlyphSubclassProc(HWND hWnd, UINT uMsg, WPARAM
 
         PAINTSTRUCT ps;
         HDC hDC = BeginPaint(hWnd, &ps);
-        RECT r;
-        GetClientRect(hWnd, &r);
-        int w = r.right;
-        int h = r.bottom;
-        if (w > 0 && h > 0)
-        {
-            HDC memDC = HANDLES(CreateCompatibleDC(hDC));
-            // a 32-bit top-down DIB, so that a disabled label's pixels can be remapped (511)
-            BITMAPINFO bi;
-            ZeroMemory(&bi, sizeof(bi));
-            bi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
-            bi.bmiHeader.biWidth = w;
-            bi.bmiHeader.biHeight = -h;
-            bi.bmiHeader.biPlanes = 1;
-            bi.bmiHeader.biBitCount = 32;
-            bi.bmiHeader.biCompression = BI_RGB;
-            DWORD* bits = NULL;
-            HBITMAP hBmp = HANDLES(CreateDIBSection(hDC, &bi, DIB_RGB_COLORS, (void**)&bits, NULL, 0));
-            if (memDC != NULL && hBmp != NULL)
-            {
-                HBITMAP hOldBmp = (HBITMAP)SelectObject(memDC, hBmp);
-                // classic button paint does not erase: fill the face first;
-                // the label colors then come from the parent's
-                // WM_CTLCOLORSTATIC (already dark) during WM_PRINTCLIENT
-                FillRect(memDC, &r, ThemeSysColorBrush(COLOR_BTNFACE));
-                DefSubclassProc(hWnd, WM_PRINTCLIENT, (WPARAM)memDC, PRF_CLIENT);
-                BOOL enabled = IsWindowEnabled(hWnd);
-
-                // feature 511: classic drawing etches a disabled label with the real 3D
-                // highlight / shadow colours (white + #A0A0A0, brighter than the enabled
-                // labels) - remap it to the flat dark grey of a disabled menu item
-                if (!enabled && bits != NULL)
-                {
-                    GdiFlush();
-                    COLORREF hil = GetSysColor(COLOR_3DHILIGHT);
-                    COLORREF sha = GetSysColor(COLOR_3DSHADOW);
-                    COLORREF face = ThemeSysColor(COLOR_BTNFACE);
-                    COLORREF ink = ThemeSysColor(COLOR_GRAYTEXT);
-                    for (int i = 0; i < w * h; i++)
-                    {
-                        DWORD p = bits[i]; // 0x00RRGGBB
-                        COLORREF px = RGB((p >> 16) & 0xFF, (p >> 8) & 0xFF, p & 0xFF);
-                        COLORREF m = ThemeDisabledEtchRemap(px, hil, sha, face, ink);
-                        if (m != px)
-                            bits[i] = ((DWORD)GetRValue(m) << 16) | ((DWORD)GetGValue(m) << 8) | GetBValue(m);
-                    }
-                }
-
-                // overlay the glyph square with a dark-drawn radio
-                int g = MulDiv(13, GetDeviceCaps(hDC, LOGPIXELSY), 96);
-                if (g > h)
-                    g = h;
-                DWORD style = (DWORD)GetWindowLongPtr(hWnd, GWL_STYLE);
-                RECT gr;
-                gr.left = (style & BS_LEFTTEXT) ? w - g : 0;
-                gr.top = (h - g) / 2;
-                gr.right = gr.left + g;
-                gr.bottom = gr.top + g;
-                FillRect(memDC, &gr, ThemeSysColorBrush(COLOR_BTNFACE));
-                BOOL checked = (SendMessage(hWnd, BM_GETCHECK, 0, 0) & BST_CHECKED) != 0;
-                HPEN ring = HANDLES(CreatePen(PS_SOLID, 1, ThemeSysColor(COLOR_GRAYTEXT)));
-                HBRUSH interior = ThemeSysColorBrush(enabled ? COLOR_WINDOW : COLOR_BTNFACE);
-                if (ring != NULL)
-                {
-                    HPEN hOldPen = (HPEN)SelectObject(memDC, ring);
-                    HBRUSH hOldBrush = (HBRUSH)SelectObject(memDC, interior);
-                    Ellipse(memDC, gr.left + 1, gr.top + 1, gr.right - 1, gr.bottom - 1);
-                    if (checked)
-                    {
-                        HBRUSH dot = ThemeSysColorBrush(enabled ? COLOR_BTNTEXT : COLOR_GRAYTEXT);
-                        RECT dr = gr;
-                        InflateRect(&dr, -(g / 3), -(g / 3));
-                        SelectObject(memDC, dot);
-                        HPEN dotPen = HANDLES(CreatePen(PS_SOLID, 1, ThemeSysColor(enabled ? COLOR_BTNTEXT : COLOR_GRAYTEXT)));
-                        if (dotPen != NULL)
-                        {
-                            SelectObject(memDC, dotPen);
-                            Ellipse(memDC, dr.left, dr.top, dr.right, dr.bottom);
-                            SelectObject(memDC, hOldPen);
-                            HANDLES(DeleteObject(dotPen));
-                        }
-                    }
-                    SelectObject(memDC, hOldPen);
-                    SelectObject(memDC, hOldBrush);
-                    HANDLES(DeleteObject(ring));
-                }
-                BitBlt(hDC, 0, 0, w, h, memDC, 0, 0, SRCCOPY);
-                SelectObject(memDC, hOldBmp);
-            }
-            if (hBmp != NULL)
-                HANDLES(DeleteObject(hBmp));
-            if (memDC != NULL)
-                HANDLES(DeleteDC(memDC));
-        }
+        ThemePaintOptionButton(hWnd, hDC);
         EndPaint(hWnd, &ps);
         return 0;
     }
@@ -976,6 +1069,49 @@ static LRESULT CALLBACK ThemeRadioGlyphSubclassProc(HWND hWnd, UINT uMsg, WPARAM
     }
     }
     return DefSubclassProc(hWnd, uMsg, wParam, lParam);
+}
+
+// Feature 512 (F-12, F-13, F-15): the border of a field or a list in Dark, painted over the native
+// non-client edge in window coordinates: the outer 1-px ring in 'borderIdx', the second ring of a
+// 2-px client edge in 'innerIdx' (the field's own fill - no white line). The edge width follows the
+// styles: WS_EX_CLIENTEDGE 2 px, WS_BORDER / WS_EX_STATICEDGE 1 px; no edge - nothing drawn.
+static void ThemePaintFieldFrameDC(HWND hWnd, HDC dc, int borderIdx, int innerIdx)
+{
+    if (borderIdx < 0)
+        return;
+    LONG_PTR exStyle = GetWindowLongPtr(hWnd, GWL_EXSTYLE);
+    LONG_PTR style = GetWindowLongPtr(hWnd, GWL_STYLE);
+    BOOL client = (exStyle & WS_EX_CLIENTEDGE) != 0;
+    if (!client && (style & WS_BORDER) == 0 && (exStyle & WS_EX_STATICEDGE) == 0)
+        return;
+    RECT w;
+    GetWindowRect(hWnd, &w);
+    OffsetRect(&w, -w.left, -w.top);
+    FrameRect(dc, &w, ThemeSysColorBrush(borderIdx));
+    if (client && innerIdx >= 0)
+    {
+        InflateRect(&w, -1, -1);
+        FrameRect(dc, &w, ThemeSysColorBrush(innerIdx));
+    }
+}
+
+static void ThemePaintFieldFrame(HWND hWnd, int borderIdx, int innerIdx)
+{
+    if (borderIdx < 0)
+        return;
+    HDC dc = GetWindowDC(hWnd);
+    if (dc != NULL)
+    {
+        ThemePaintFieldFrameDC(hWnd, dc, borderIdx, innerIdx);
+        ReleaseDC(hWnd, dc);
+    }
+}
+
+// the focus of a field: the window itself or one of its children (a combo's edit, a picker's spin)
+static BOOL ThemeHasFocusWithin(HWND hWnd)
+{
+    HWND f = GetFocus();
+    return f != NULL && (f == hWnd || IsChild(hWnd, f));
 }
 
 // the remap of a native light rendering: grayscale pixels from white (the field) to black (the
@@ -1097,15 +1233,23 @@ static LRESULT CALLBACK ThemeGrayscaleRemapSubclassProc(HWND hWnd, UINT uMsg, WP
         DWORD exStyle = (DWORD)GetWindowLongPtr(hWnd, GWL_EXSTYLE);
         if ((exStyle & WS_EX_CLIENTEDGE) == 0)
             break;
-        HDC hDC = GetWindowDC(hWnd);
-        if (hDC != NULL)
+        if (ThemeIsHotKeyControl(hWnd))
         {
-            RECT r;
-            GetWindowRect(hWnd, &r);
-            OffsetRect(&r, -r.left, -r.top);
-            ThemeDrawEdge(hDC, &r, EDGE_SUNKEN, BF_RECT);
-            ReleaseDC(hWnd, hDC);
+            HDC hDC = GetWindowDC(hWnd);
+            if (hDC != NULL)
+            {
+                RECT r;
+                GetWindowRect(hWnd, &r);
+                OffsetRect(&r, -r.left, -r.top);
+                ThemeDrawEdge(hDC, &r, EDGE_SUNKEN, BF_RECT);
+                ReleaseDC(hWnd, hDC);
+            }
+            return 0;
         }
+        // feature 512 (F-15): the date / time picker takes the field border rule
+        BOOL enabled = IsWindowEnabled(hWnd);
+        ThemePaintFieldFrame(hWnd, ThemeFieldBorderIndex(true, enabled != FALSE, ThemeHasFocusWithin(hWnd) != FALSE),
+                             ThemeFieldInnerIndex(true, enabled != FALSE));
         return 0;
     }
 
@@ -1120,8 +1264,17 @@ static LRESULT CALLBACK ThemeGrayscaleRemapSubclassProc(HWND hWnd, UINT uMsg, WP
     {
         // feature 511 review round 2: the hot key control may draw its text straight on the
         // screen when its state changes; a repaint lets the remapped WM_PAINT below cover it
-        if (!IsDarkThemeActive() || !ThemeIsHotKeyControl(hWnd))
+        if (!IsDarkThemeActive())
             break;
+        if (!ThemeIsHotKeyControl(hWnd))
+        {
+            // feature 512 (F-15): the date picker's border follows its focus
+            if (uMsg != WM_SETFOCUS && uMsg != WM_KILLFOCUS && uMsg != WM_ENABLE)
+                break;
+            LRESULT res = DefSubclassProc(hWnd, uMsg, wParam, lParam);
+            RedrawWindow(hWnd, NULL, NULL, RDW_FRAME | RDW_INVALIDATE | RDW_NOCHILDREN);
+            return res;
+        }
         LRESULT res = DefSubclassProc(hWnd, uMsg, wParam, lParam);
         InvalidateRect(hWnd, NULL, FALSE);
         return res;
@@ -1164,7 +1317,31 @@ static LRESULT CALLBACK ThemeGrayscaleRemapSubclassProc(HWND hWnd, UINT uMsg, WP
                 FillRect(memDC, &r, (HBRUSH)GetStockObject(WHITE_BRUSH));
                 DefSubclassProc(hWnd, WM_PRINTCLIENT, (WPARAM)memDC, PRF_CLIENT);
                 GdiFlush();
-                ThemeRemapGrayscaleField((DWORD*)bits, w * h, TRUE);
+                // feature 512 (F-15): only the real highlight block (the edited segment) keeps a
+                // colour - the Dark selection; every other pixel, the ClearType fringes too, is
+                // remapped by its brightness; the grey text of a disabled picker (or of an empty
+                // DTS_SHOWNONE one) becomes the flat disabled grey, drawn once
+                BOOL enabled = IsWindowEnabled(hWnd);
+                BOOL none = FALSE;
+                if (enabled && (GetWindowLongPtr(hWnd, GWL_STYLE) & DTS_SHOWNONE))
+                {
+                    SYSTEMTIME st;
+                    none = SendMessage(hWnd, DTM_GETSYSTEMTIME, 0, (LPARAM)&st) == GDT_NONE;
+                }
+                CThemeDatePickerColors dc;
+                dc.RealHighlight = GetSysColor(COLOR_HIGHLIGHT);
+                dc.RealGrayText = GetSysColor(COLOR_GRAYTEXT);
+                dc.Field = ThemeSysColor(enabled ? COLOR_WINDOW : COLOR_BTNFACE);
+                dc.Text = ThemeSysColor(COLOR_WINDOWTEXT);
+                dc.Ink = ThemeSysColor(COLOR_GRAYTEXT);
+                dc.Highlight = ThemeSysColor(COLOR_HIGHLIGHT);
+                dc.HighlightText = ThemeSysColor(COLOR_HIGHLIGHTTEXT);
+                ThemeRemapDatePicker((DWORD*)bits, w, h, dc, !enabled || none);
+                // the themed picker draws its border inside the client area (a picker with a
+                // non-client edge gets it in WM_NCPAINT above): the field border rule
+                LONG_PTR exStyle = GetWindowLongPtr(hWnd, GWL_EXSTYLE);
+                if ((exStyle & (WS_EX_CLIENTEDGE | WS_EX_STATICEDGE)) == 0 && (GetWindowLongPtr(hWnd, GWL_STYLE) & WS_BORDER) == 0)
+                    FrameRect(memDC, &r, ThemeSysColorBrush(ThemeFieldBorderIndex(true, enabled != FALSE, ThemeHasFocusWithin(hWnd) != FALSE)));
                 BitBlt(hDC, 0, 0, w, h, memDC, 0, 0, SRCCOPY);
                 SelectObject(memDC, hOldBmp);
             }
@@ -1303,6 +1480,499 @@ static LRESULT CALLBACK ThemeListViewHeaderSubclassProc(HWND hWnd, UINT uMsg, WP
     return DefSubclassProc(hWnd, uMsg, wParam, lParam);
 }
 
+// ****************************************************************************
+// Feature 512: fields, lists, push buttons, spins and list-view checkboxes in Dark
+// (specs/512-dark-program-wide/review/consolidated.md, palette 1.3 - 1.6)
+
+// the kinds of ThemeFieldFrameSubclassProc (its dwRefData)
+#define THEME_FRAME_EDIT 1  // text box: border by state (L1 rest, L2 focused, disabled)
+#define THEME_FRAME_LIST 2  // list box / list view / tree in a dialog: L1 + inner field fill
+#define THEME_FRAME_COMBO 3 // combo box: the 1-px outline in the client area by state
+
+// a disabled combo box (F-17): the face, the disabled border, the flat grey text and chevron - the
+// look of a disabled text box (049); owner-drawn and simple combos keep the native paint
+static BOOL ThemeComboOwnPaintDisabled(HWND hWnd)
+{
+    if (IsWindowEnabled(hWnd))
+        return FALSE;
+    DWORD style = (DWORD)GetWindowLongPtr(hWnd, GWL_STYLE);
+    if (style & (CBS_OWNERDRAWFIXED | CBS_OWNERDRAWVARIABLE))
+        return FALSE;
+    return (style & 3) != CBS_SIMPLE;
+}
+
+static void ThemePaintDisabledCombo(HWND hWnd, HDC hDC)
+{
+    RECT r;
+    GetClientRect(hWnd, &r);
+    FillRect(hDC, &r, ThemeSysColorBrush(COLOR_BTNFACE));
+    COMBOBOXINFO cbi;
+    memset(&cbi, 0, sizeof(cbi));
+    cbi.cbSize = sizeof(cbi);
+    BOOL haveInfo = GetComboBoxInfo(hWnd, &cbi);
+    int dpi = GetDeviceCaps(hDC, LOGPIXELSY);
+    DWORD style = (DWORD)GetWindowLongPtr(hWnd, GWL_STYLE);
+    if ((style & 3) == CBS_DROPDOWNLIST)
+    {
+        // the selected item's text (an editable combo's edit child paints its own text, 049)
+        int sel = (int)SendMessageW(hWnd, CB_GETCURSEL, 0, 0);
+        if (sel >= 0)
+        {
+            int len = (int)SendMessageW(hWnd, CB_GETLBTEXTLEN, sel, 0);
+            if (len > 0)
+            {
+                WCHAR stackBuf[256];
+                WCHAR* text = len + 1 <= _countof(stackBuf) ? stackBuf : (WCHAR*)malloc(((size_t)len + 1) * sizeof(WCHAR));
+                if (text != NULL)
+                {
+                    text[0] = 0;
+                    SendMessageW(hWnd, CB_GETLBTEXT, sel, (LPARAM)text);
+                    RECT tr = haveInfo ? cbi.rcItem : r;
+                    tr.left += ThemeScaleInset(2, dpi);
+                    HFONT hFont = (HFONT)SendMessage(hWnd, WM_GETFONT, 0, 0);
+                    HFONT hOldFont = hFont != NULL ? (HFONT)SelectObject(hDC, hFont) : NULL;
+                    int oldBkMode = SetBkMode(hDC, TRANSPARENT);
+                    COLORREF oldClr = SetTextColor(hDC, ThemeSysColor(COLOR_GRAYTEXT));
+                    DrawTextW(hDC, text, -1, &tr, DT_SINGLELINE | DT_VCENTER | DT_NOPREFIX | DT_END_ELLIPSIS);
+                    SetTextColor(hDC, oldClr);
+                    SetBkMode(hDC, oldBkMode);
+                    if (hOldFont != NULL)
+                        SelectObject(hDC, hOldFont);
+                    if (text != stackBuf)
+                        free(text);
+                }
+            }
+        }
+    }
+    if (haveInfo && cbi.rcButton.right > cbi.rcButton.left)
+    {
+        POINT pts[3];
+        ThemeChevronPoints(cbi.rcButton, dpi, pts);
+        HPEN pen = HANDLES(CreatePen(PS_SOLID, 1, ThemeSysColor(COLOR_GRAYTEXT)));
+        if (pen != NULL)
+        {
+            HPEN hOldPen = (HPEN)SelectObject(hDC, pen);
+            Polyline(hDC, pts, 3);
+            SetPixel(hDC, pts[2].x, pts[2].y, ThemeSysColor(COLOR_GRAYTEXT));
+            SelectObject(hDC, hOldPen);
+            HANDLES(DeleteObject(pen));
+        }
+    }
+    FrameRect(hDC, &r, ThemeSysColorBrush(ThemeFieldBorderIndex(true, false, false)));
+}
+
+static int ThemeComboBorderIndex(HWND hWnd)
+{
+    BOOL focused = ThemeHasFocusWithin(hWnd) || SendMessage(hWnd, CB_GETDROPPEDSTATE, 0, 0) != 0;
+    return ThemeFieldBorderIndex(true, IsWindowEnabled(hWnd) != FALSE, focused != FALSE);
+}
+
+static LRESULT CALLBACK ThemeFieldFrameSubclassProc(HWND hWnd, UINT uMsg, WPARAM wParam,
+                                                    LPARAM lParam, UINT_PTR uIdSubclass,
+                                                    DWORD_PTR dwRefData)
+{
+    switch (uMsg)
+    {
+    case WM_NCPAINT:
+    {
+        if (!IsDarkThemeActive() || dwRefData == THEME_FRAME_COMBO)
+            break;
+        // the native edge first (it may also draw the scrollbars), then the border over it
+        LRESULT ret = DefSubclassProc(hWnd, uMsg, wParam, lParam);
+        BOOL enabled = IsWindowEnabled(hWnd);
+        if (dwRefData == THEME_FRAME_EDIT)
+            ThemePaintFieldFrame(hWnd, ThemeFieldBorderIndex(true, enabled != FALSE, GetFocus() == hWnd),
+                                 ThemeFieldInnerIndex(true, enabled != FALSE));
+        else
+            ThemePaintFieldFrame(hWnd, ThemeListBorderIndex(true), COLOR_WINDOW);
+        return ret;
+    }
+
+    case WM_PRINT:
+    {
+        // a capture of the whole window (WM_PRINT with PRF_NONCLIENT) gets the same border
+        if (!IsDarkThemeActive() || dwRefData == THEME_FRAME_COMBO || (lParam & PRF_NONCLIENT) == 0)
+            break;
+        LRESULT ret = DefSubclassProc(hWnd, uMsg, wParam, lParam);
+        BOOL enabled = IsWindowEnabled(hWnd);
+        if (dwRefData == THEME_FRAME_EDIT)
+            ThemePaintFieldFrameDC(hWnd, (HDC)wParam, ThemeFieldBorderIndex(true, enabled != FALSE, GetFocus() == hWnd),
+                                   ThemeFieldInnerIndex(true, enabled != FALSE));
+        else
+            ThemePaintFieldFrameDC(hWnd, (HDC)wParam, ThemeListBorderIndex(true), COLOR_WINDOW);
+        return ret;
+    }
+
+    case WM_PAINT:
+    {
+        if (!IsDarkThemeActive() || dwRefData != THEME_FRAME_COMBO ||
+            (GetWindowLongPtr(hWnd, GWL_STYLE) & 3) == CBS_SIMPLE) // a simple combo: no outline of its own
+            break;
+        if (ThemeComboOwnPaintDisabled(hWnd))
+        {
+            PAINTSTRUCT ps;
+            HDC hDC = BeginPaint(hWnd, &ps);
+            ThemePaintDisabledCombo(hWnd, hDC);
+            EndPaint(hWnd, &ps);
+            return 0;
+        }
+        // the native paint, then its 1-px outline in the state's line (a post-paint on the
+        // validated window - nothing is invalidated here)
+        LRESULT ret = DefSubclassProc(hWnd, uMsg, wParam, lParam);
+        HDC hDC = GetDC(hWnd);
+        if (hDC != NULL)
+        {
+            RECT r;
+            GetClientRect(hWnd, &r);
+            FrameRect(hDC, &r, ThemeSysColorBrush(ThemeComboBorderIndex(hWnd)));
+            ReleaseDC(hWnd, hDC);
+        }
+        return ret;
+    }
+
+    case WM_PRINTCLIENT:
+    {
+        if (!IsDarkThemeActive() || dwRefData != THEME_FRAME_COMBO ||
+            (GetWindowLongPtr(hWnd, GWL_STYLE) & 3) == CBS_SIMPLE) // a simple combo: no outline of its own
+            break;
+        HDC hDC = (HDC)wParam;
+        if (ThemeComboOwnPaintDisabled(hWnd))
+        {
+            ThemePaintDisabledCombo(hWnd, hDC);
+            return 0;
+        }
+        LRESULT ret = DefSubclassProc(hWnd, uMsg, wParam, lParam);
+        RECT r;
+        GetClientRect(hWnd, &r);
+        FrameRect(hDC, &r, ThemeSysColorBrush(ThemeComboBorderIndex(hWnd)));
+        return ret;
+    }
+
+    case WM_SETFOCUS:
+    case WM_KILLFOCUS:
+    case WM_ENABLE:
+    case WM_COMMAND:
+    case CB_SHOWDROPDOWN:
+    {
+        if (!IsDarkThemeActive() || dwRefData == THEME_FRAME_LIST)
+            break;
+        if (uMsg == WM_COMMAND && (dwRefData != THEME_FRAME_COMBO ||
+                                   (HIWORD(wParam) != EN_SETFOCUS && HIWORD(wParam) != EN_KILLFOCUS)))
+            break;
+        LRESULT ret = DefSubclassProc(hWnd, uMsg, wParam, lParam);
+        // the border follows the focus: a combo repaints (its outline is client), an edit gets its
+        // non-client border drawn at once (the native edge may already be on the screen)
+        if (dwRefData == THEME_FRAME_COMBO)
+            InvalidateRect(hWnd, NULL, FALSE);
+        else
+        {
+            BOOL enabled = IsWindowEnabled(hWnd);
+            ThemePaintFieldFrame(hWnd, ThemeFieldBorderIndex(true, enabled != FALSE, GetFocus() == hWnd),
+                                 ThemeFieldInnerIndex(true, enabled != FALSE));
+        }
+        return ret;
+    }
+
+    case WM_NCDESTROY:
+    {
+        RemoveWindowSubclass(hWnd, ThemeFieldFrameSubclassProc, 10);
+        break;
+    }
+    }
+    return DefSubclassProc(hWnd, uMsg, wParam, lParam);
+}
+
+// Native push buttons (F-18): DarkMode_Explorer draws a #9B9B9B ring at rest and a white one for
+// the default or focused button. The button is rendered natively into a memory DIB and the
+// neutral pixels of its outer band lighter than the face are remapped by brightness to the
+// state's line: rest L1, default or focused L2, disabled COLOR_BTNHIGHLIGHT. The core's own
+// owner-drawn CButton (attached as a CWindow, F-19) paints itself and is left alone.
+static LRESULT CALLBACK ThemePushRingSubclassProc(HWND hWnd, UINT uMsg, WPARAM wParam,
+                                                  LPARAM lParam, UINT_PTR uIdSubclass,
+                                                  DWORD_PTR dwRefData)
+{
+    switch (uMsg)
+    {
+    case WM_ERASEBKGND:
+    {
+        if (!IsDarkThemeActive() || WindowsManager.GetWindowPtr(hWnd) != NULL)
+            break;
+        return TRUE; // WM_PAINT covers the whole client area
+    }
+
+    case WM_SETFOCUS:
+    case WM_KILLFOCUS:
+    case WM_ENABLE:
+    case BM_SETSTATE:
+    case BM_SETSTYLE:
+    case WM_CAPTURECHANGED:
+    case WM_MOUSELEAVE:
+    {
+        // the button may draw a state change at once - repaint it through the remap below
+        LRESULT ret = DefSubclassProc(hWnd, uMsg, wParam, lParam);
+        if (IsDarkThemeActive() && WindowsManager.GetWindowPtr(hWnd) == NULL)
+            InvalidateRect(hWnd, NULL, FALSE);
+        return ret;
+    }
+
+    case WM_PAINT:
+    {
+        if (!IsDarkThemeActive() || WindowsManager.GetWindowPtr(hWnd) != NULL)
+            break;
+        PAINTSTRUCT ps;
+        HDC hDC = BeginPaint(hWnd, &ps);
+        RECT r;
+        GetClientRect(hWnd, &r);
+        int w = r.right;
+        int h = r.bottom;
+        if (w > 0 && h > 0)
+        {
+            BITMAPINFO bi;
+            memset(&bi, 0, sizeof(bi));
+            bi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
+            bi.bmiHeader.biWidth = w;
+            bi.bmiHeader.biHeight = -h; // top-down
+            bi.bmiHeader.biPlanes = 1;
+            bi.bmiHeader.biBitCount = 32;
+            bi.bmiHeader.biCompression = BI_RGB;
+            void* bits = NULL;
+            HDC memDC = HANDLES(CreateCompatibleDC(hDC));
+            HBITMAP hDib = HANDLES(CreateDIBSection(hDC, &bi, DIB_RGB_COLORS, &bits, NULL, 0));
+            if (memDC != NULL && hDib != NULL && bits != NULL)
+            {
+                HBITMAP hOldBmp = (HBITMAP)SelectObject(memDC, hDib);
+                FillRect(memDC, &r, ThemeSysColorBrush(COLOR_BTNFACE));
+                DefSubclassProc(hWnd, WM_PRINTCLIENT, (WPARAM)memDC, PRF_CLIENT | PRF_ERASEBKGND);
+                GdiFlush();
+                BOOL emphasized = GetFocus() == hWnd ||
+                                  (GetWindowLongPtr(hWnd, GWL_STYLE) & BS_TYPEMASK) == BS_DEFPUSHBUTTON;
+                int target = ThemePushRingIndex(true, IsWindowEnabled(hWnd) != FALSE, emphasized != FALSE);
+                COLORREF tc = ThemeSysColor(target);
+                COLORREF fc = ThemeSysColor(COLOR_BTNFACE);
+                ThemeRemapPushRing((DWORD*)bits, w, h, ThemeScaleInset(2, GetDeviceCaps(hDC, LOGPIXELSY)),
+                                   (GetRValue(fc) + GetGValue(fc) + GetBValue(fc)) / 3,
+                                   (GetRValue(tc) + GetGValue(tc) + GetBValue(tc)) / 3);
+                BitBlt(hDC, 0, 0, w, h, memDC, 0, 0, SRCCOPY);
+                SelectObject(memDC, hOldBmp);
+            }
+            if (hDib != NULL)
+                HANDLES(DeleteObject(hDib));
+            if (memDC != NULL)
+                HANDLES(DeleteDC(memDC));
+        }
+        EndPaint(hWnd, &ps);
+        return 0;
+    }
+
+    case WM_NCDESTROY:
+    {
+        RemoveWindowSubclass(hWnd, ThemePushRingSubclassProc, 11);
+        break;
+    }
+    }
+    return DefSubclassProc(hWnd, uMsg, wParam, lParam);
+}
+
+// List-view checkboxes (F-11): the Dark state images are installed for every list view with
+// LVS_EX_CHECKBOXES - also when a dialog sets the style in its WM_INITDIALOG, after the dialog was
+// themed (NotifDlgJustCreated runs first), and again when the list view replaced our list with a
+// native one (turning the style off and on). The property holds our image list.
+static void ThemeInstallDarkCheckboxes(HWND hList)
+{
+    if (!(ListView_GetExtendedListViewStyle(hList) & LVS_EX_CHECKBOXES))
+        return;
+    HIMAGELIST ours = (HIMAGELIST)GetPropA(hList, THEME_DARKCHK_PROP);
+    if (ours != NULL && ListView_GetImageList(hList, LVSIL_STATE) == ours)
+        return; // installed and still in place
+    HIMAGELIST hIL = CreateCheckboxImagelist(IconSizes[ICONSIZE_16]);
+    if (hIL != NULL)
+    {
+        HIMAGELIST hOld = ListView_SetImageList(hList, hIL, LVSIL_STATE);
+        if (hOld != NULL && hOld != hIL)
+            ImageList_Destroy(hOld); // detached native list
+        SetPropA(hList, THEME_DARKCHK_PROP, (HANDLE)hIL);
+    }
+}
+
+static LRESULT CALLBACK ThemeListViewCheckSubclassProc(HWND hWnd, UINT uMsg, WPARAM wParam,
+                                                       LPARAM lParam, UINT_PTR uIdSubclass,
+                                                       DWORD_PTR dwRefData)
+{
+    switch (uMsg)
+    {
+    case LVM_SETEXTENDEDLISTVIEWSTYLE:
+    {
+        LRESULT ret = DefSubclassProc(hWnd, uMsg, wParam, lParam);
+        if (IsDarkThemeActive())
+            ThemeInstallDarkCheckboxes(hWnd);
+        return ret;
+    }
+
+    case WM_NCDESTROY:
+    {
+        RemoveWindowSubclass(hWnd, ThemeListViewCheckSubclassProc, 12);
+        break;
+    }
+    }
+    return DefSubclassProc(hWnd, uMsg, wParam, lParam);
+}
+
+// The spin / up-down control (F-14): Windows draws its buttons light (no dark class renders it in
+// the palette), so Dark paints it: both buttons in the field's fill (hot or pressed:
+// COLOR_BTNHIGHLIGHT), the outline and the divider L1, the arrows in the text colour (disabled:
+// COLOR_GRAYTEXT); geometry and inks from themes_controls.h
+static void ThemePaintSpin(HWND hWnd, HDC hDC)
+{
+    RECT r;
+    GetClientRect(hWnd, &r);
+    if (r.right <= 0 || r.bottom <= 0)
+        return;
+    BOOL horz = (GetWindowLongPtr(hWnd, GWL_STYLE) & UDS_HORZ) != 0;
+    BOOL enabled = IsWindowEnabled(hWnd);
+    // hot: the half under the mouse (the window under the cursor is this one, or it holds the
+    // capture while a button is pressed)
+    POINT screen;
+    GetCursorPos(&screen);
+    POINT cur = screen;
+    ScreenToClient(hWnd, &cur);
+    BOOL inside = PtInRect(&r, cur) && (WindowFromPoint(screen) == hWnd || GetCapture() == hWnd);
+    RECT part[2];
+    part[0] = r; // up / left
+    part[1] = r; // down / right
+    if (horz)
+    {
+        part[0].right = r.right / 2;
+        part[1].left = part[0].right;
+    }
+    else
+    {
+        part[0].bottom = r.bottom / 2;
+        part[1].top = part[0].bottom;
+    }
+    int dpi = GetDeviceCaps(hDC, LOGPIXELSY);
+    for (int i = 0; i < 2; i++)
+    {
+        BOOL hot = inside && PtInRect(&part[i], cur);
+        CThemeSpinInk ink = ThemeSpinInk(enabled != FALSE, hot != FALSE);
+        FillRect(hDC, &part[i], ThemeSysColorBrush(ink.Fill));
+        POINT pts[3];
+        int dir = horz ? (i == 0 ? tadLeft : tadRight) : (i == 0 ? tadUp : tadDown);
+        ThemeSpinArrowPoints(part[i], dir, dpi, pts);
+        HBRUSH arrow = ThemeSysColorBrush(ink.Arrow);
+        HPEN pen = HANDLES(CreatePen(PS_SOLID, 1, ThemeSysColor(ink.Arrow)));
+        if (pen != NULL)
+        {
+            HPEN hOldPen = (HPEN)SelectObject(hDC, pen);
+            HBRUSH hOldBrush = (HBRUSH)SelectObject(hDC, arrow);
+            Polygon(hDC, pts, 3);
+            SelectObject(hDC, hOldBrush);
+            SelectObject(hDC, hOldPen);
+            HANDLES(DeleteObject(pen));
+        }
+    }
+    HBRUSH line = ThemeSysColorBrush(ThemeSpinInk(true, false).Line);
+    FrameRect(hDC, &r, line);
+    RECT div = r;
+    if (horz)
+    {
+        div.left = part[0].right;
+        div.right = div.left + 1;
+    }
+    else
+    {
+        div.top = part[0].bottom;
+        div.bottom = div.top + 1;
+    }
+    FillRect(hDC, &div, line);
+}
+
+static LRESULT CALLBACK ThemeSpinSubclassProc(HWND hWnd, UINT uMsg, WPARAM wParam,
+                                              LPARAM lParam, UINT_PTR uIdSubclass,
+                                              DWORD_PTR dwRefData)
+{
+    switch (uMsg)
+    {
+    case WM_ERASEBKGND:
+    {
+        if (!IsDarkThemeActive())
+            break;
+        return TRUE;
+    }
+
+    case WM_PAINT:
+    {
+        if (!IsDarkThemeActive())
+            break;
+        PAINTSTRUCT ps;
+        HDC hDC = BeginPaint(hWnd, &ps);
+        ThemePaintSpin(hWnd, hDC);
+        EndPaint(hWnd, &ps);
+        return 0;
+    }
+
+    case WM_PRINTCLIENT:
+    {
+        if (!IsDarkThemeActive())
+            break;
+        ThemePaintSpin(hWnd, (HDC)wParam);
+        return 0;
+    }
+
+    case WM_MOUSEMOVE:
+    case WM_MOUSELEAVE:
+    case WM_LBUTTONDOWN:
+    case WM_LBUTTONUP:
+    case WM_CAPTURECHANGED:
+    case WM_ENABLE:
+    {
+        LRESULT ret = DefSubclassProc(hWnd, uMsg, wParam, lParam);
+        if (IsDarkThemeActive())
+        {
+            if (uMsg == WM_MOUSEMOVE)
+            {
+                TRACKMOUSEEVENT tme;
+                memset(&tme, 0, sizeof(tme));
+                tme.cbSize = sizeof(tme);
+                tme.dwFlags = TME_LEAVE;
+                tme.hwndTrack = hWnd;
+                TrackMouseEvent(&tme);
+            }
+            InvalidateRect(hWnd, NULL, FALSE);
+        }
+        return ret;
+    }
+
+    case WM_NCDESTROY:
+    {
+        RemoveWindowSubclass(hWnd, ThemeSpinSubclassProc, 13);
+        break;
+    }
+    }
+    return DefSubclassProc(hWnd, uMsg, wParam, lParam);
+}
+
+// whether a control lies in a dialog (its top-level window is of the dialog class): the field and
+// list border rules are dialog rules; the main window's chrome (044 / 418) is not touched
+static BOOL ThemeIsInDialog(HWND hWnd)
+{
+    HWND root = GetAncestor(hWnd, GA_ROOT);
+    char cls[16];
+    return root != NULL && GetClassNameA(root, cls, _countof(cls)) > 0 && strcmp(cls, "#32770") == 0;
+}
+
+// installs (Dark, in a dialog) or removes a ThemeFieldFrameSubclassProc of the given kind and has
+// the non-client border repainted
+static void ThemeSetFieldFrame(HWND hChild, BOOL dark, int kind)
+{
+    BOOL changed;
+    if (dark && ThemeIsInDialog(hChild))
+        changed = SetWindowSubclass(hChild, ThemeFieldFrameSubclassProc, 10, (DWORD_PTR)kind);
+    else
+        changed = RemoveWindowSubclass(hChild, ThemeFieldFrameSubclassProc, 10);
+    if (changed && kind != THEME_FRAME_COMBO)
+        SetWindowPos(hChild, NULL, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
+}
+
 static BOOL CALLBACK ThemeApplyChildEnumProc(HWND hChild, LPARAM lParam)
 {
     BOOL dark = (BOOL)lParam;
@@ -1317,14 +1987,17 @@ static BOOL CALLBACK ThemeApplyChildEnumProc(HWND hChild, LPARAM lParam)
         // boxes keep the theme's black text (unreadable on the dark
         // background) - strip those to classic drawing, which honors the
         // WM_CTLCOLORSTATIC text color from ThemeHandleCtlColor
-        DWORD type = (DWORD)GetWindowLongPtr(hChild, GWL_STYLE) & BS_TYPEMASK;
-        if (type == BS_RADIOBUTTON || type == BS_AUTORADIOBUTTON || type == BS_GROUPBOX)
+        // feature 512 (F-09): checkboxes (not push-like) join the radios - classic drawing and the
+        // glyph overlay (DarkMode_Explorer filled a checked box with the accent colour); push
+        // buttons keep DarkMode_Explorer with their ring remapped (F-18)
+        int kind = ThemeDarkButtonKind(true, (DWORD)GetWindowLongPtr(hChild, GWL_STYLE));
+        if (kind == tbkRadio || kind == tbkCheckbox || kind == tbkGroupBox)
         {
             SetWindowTheme(hChild, dark ? L"" : NULL, dark ? L"" : NULL);
             // classic drawing gets the label color right but paints its
             // chrome (etched frame / radio glyph) with real system colors -
             // repaint those parts dark (see the subclasses above)
-            if (type == BS_GROUPBOX)
+            if (kind == tbkGroupBox)
             {
                 if (dark)
                     SetWindowSubclass(hChild, ThemeGroupBoxSubclassProc, 6, 0);
@@ -1340,7 +2013,16 @@ static BOOL CALLBACK ThemeApplyChildEnumProc(HWND hChild, LPARAM lParam)
             }
         }
         else
+        {
             SetWindowTheme(hChild, dark ? L"DarkMode_Explorer" : NULL, NULL);
+            if (kind == tbkPushButton)
+            {
+                if (dark)
+                    SetWindowSubclass(hChild, ThemePushRingSubclassProc, 11, 0);
+                else
+                    RemoveWindowSubclass(hChild, ThemePushRingSubclassProc, 11);
+            }
+        }
     }
     else if (_stricmp(className, "Edit") == 0)
     {
@@ -1360,11 +2042,25 @@ static BOOL CALLBACK ThemeApplyChildEnumProc(HWND hChild, LPARAM lParam)
             SetWindowSubclass(hChild, ThemeFlatDisabledEditSubclassProc, 4, 0);
         else
             RemoveWindowSubclass(hChild, ThemeFlatDisabledEditSubclassProc, 4);
+        // feature 512 (F-12): the border by state - rest L1, focused L2, disabled
+        ThemeSetFieldFrame(hChild, dark, THEME_FRAME_EDIT);
     }
-    else if (_stricmp(className, "ListBox") == 0 ||
-             _stricmp(className, "ScrollBar") == 0)
+    else if (_stricmp(className, "ListBox") == 0)
     {
         SetWindowTheme(hChild, dark ? L"DarkMode_Explorer" : NULL, NULL);
+        ThemeSetFieldFrame(hChild, dark, THEME_FRAME_LIST); // feature 512 (F-13)
+    }
+    else if (_stricmp(className, "ScrollBar") == 0)
+    {
+        SetWindowTheme(hChild, dark ? L"DarkMode_Explorer" : NULL, NULL);
+    }
+    else if (_stricmp(className, UPDOWN_CLASSA) == 0)
+    {
+        // feature 512 (F-14): the spin buttons painted in the palette (see the subclass above)
+        if (dark)
+            SetWindowSubclass(hChild, ThemeSpinSubclassProc, 13, 0);
+        else
+            RemoveWindowSubclass(hChild, ThemeSpinSubclassProc, 13);
     }
     else if (_stricmp(className, "Static") == 0)
     {
@@ -1401,6 +2097,9 @@ static BOOL CALLBACK ThemeApplyChildEnumProc(HWND hChild, LPARAM lParam)
              _stricmp(className, "ComboBoxEx32") == 0)
     {
         SetWindowTheme(hChild, dark ? L"DarkMode_CFD" : NULL, NULL);
+        // feature 512 (F-12, F-17): the outline by state, a disabled combo drawn flat
+        if (_stricmp(className, "ComboBox") == 0)
+            ThemeSetFieldFrame(hChild, dark, THEME_FRAME_COMBO);
     }
     else if (_stricmp(className, "SysDateTimePick32") == 0 ||
              _stricmp(className, "msctls_hotkey32") == 0)
@@ -1458,22 +2157,17 @@ static BOOL CALLBACK ThemeApplyChildEnumProc(HWND hChild, LPARAM lParam)
         // so a light-theme run never touches native state (passthrough).
         // The listview owns and destroys the current state image list at
         // window destruction (no LVS_SHAREIMAGELISTS anywhere).
+        // Feature 512 (F-11): also when the style is set after the theming (the dialogs set it in
+        // their WM_INITDIALOG, after NotifDlgJustCreated themed them) - the subclass watches it
+        if (dark)
+            SetWindowSubclass(hChild, ThemeListViewCheckSubclassProc, 12, 0);
+        else
+            RemoveWindowSubclass(hChild, ThemeListViewCheckSubclassProc, 12);
+        ThemeSetFieldFrame(hChild, dark, THEME_FRAME_LIST); // feature 512 (F-13)
         if (ListView_GetExtendedListViewStyle(hChild) & LVS_EX_CHECKBOXES)
         {
             if (dark)
-            {
-                if (GetPropA(hChild, THEME_DARKCHK_PROP) == NULL)
-                {
-                    HIMAGELIST hIL = CreateCheckboxImagelist(IconSizes[ICONSIZE_16]);
-                    if (hIL != NULL)
-                    {
-                        HIMAGELIST hOld = ListView_SetImageList(hChild, hIL, LVSIL_STATE);
-                        if (hOld != NULL)
-                            ImageList_Destroy(hOld); // detached native list
-                        SetPropA(hChild, THEME_DARKCHK_PROP, (HANDLE)1);
-                    }
-                }
-            }
+                ThemeInstallDarkCheckboxes(hChild);
             else if (GetPropA(hChild, THEME_DARKCHK_PROP) != NULL)
             {
                 // regenerate light glyphs without re-toggling the extended
@@ -1494,6 +2188,7 @@ static BOOL CALLBACK ThemeApplyChildEnumProc(HWND hChild, LPARAM lParam)
         SetWindowTheme(hChild, dark ? L"DarkMode_Explorer" : L"Explorer", NULL);
         TreeView_SetBkColor(hChild, dark ? ThemeSysColor(COLOR_WINDOW) : (COLORREF)-1);
         TreeView_SetTextColor(hChild, dark ? ThemeSysColor(COLOR_WINDOWTEXT) : (COLORREF)-1);
+        ThemeSetFieldFrame(hChild, dark, THEME_FRAME_LIST); // feature 512 (F-13)
     }
     else if (_stricmp(className, WC_HEADERA) == 0)
     {
@@ -1674,6 +2369,12 @@ static void ThemePaintSheetTabs(HWND hTab, HDC dc)
     int oldMode = SetBkMode(dc, TRANSPARENT);
     HIMAGELIST images = TabCtrl_GetImageList(hTab);
     HBRUSH outline = ThemeSysColorBrush(COLOR_BTNHIGHLIGHT);
+    // feature 512 (F-20): the fixed insets (defined at 96 DPI) scale with the tab control's DPI
+    int dpi = GetDeviceCaps(dc, LOGPIXELSY);
+    int grow = ThemeScaleInset(2, dpi);
+    int growBottom = ThemeScaleInset(1, dpi);
+    int iconInset = ThemeScaleInset(6, dpi);
+    int focusInset = ThemeScaleInset(3, dpi);
 
     // the body: from the bottom of the tab rows to the bottom of the control (the page covers its inside)
     int rowsBottom = c.top;
@@ -1702,10 +2403,10 @@ static void ThemePaintSheetTabs(HWND hTab, HDC dc)
                 continue;
             if (isSel)
             {
-                r.left -= 2;
-                r.top -= 2;
-                r.right += 2;
-                r.bottom += 1;
+                r.left -= grow;
+                r.top -= grow;
+                r.right += grow;
+                r.bottom += growBottom;
             }
             FillRect(dc, &r, ThemeSysColorBrush(isSel ? COLOR_BTNFACE : COLOR_APPWORKSPACE));
             RECT line = {r.left, r.top, r.right, r.top + 1};
@@ -1727,8 +2428,8 @@ static void ThemePaintSheetTabs(HWND hTab, HDC dc)
             {
                 int cx = 0, cy = 0;
                 ImageList_GetIconSize(images, &cx, &cy);
-                ImageList_Draw(images, ti.iImage, dc, tr.left + 6, tr.top + (tr.bottom - tr.top - cy) / 2, ILD_TRANSPARENT);
-                tr.left += 6 + cx;
+                ImageList_Draw(images, ti.iImage, dc, tr.left + iconInset, tr.top + (tr.bottom - tr.top - cy) / 2, ILD_TRANSPARENT);
+                tr.left += iconInset + cx;
             }
             SetTextColor(dc, ThemeSysColor(isSel ? COLOR_BTNTEXT : COLOR_INACTIVECAPTIONTEXT));
             UINT dt = DT_CENTER | DT_VCENTER | DT_SINGLELINE;
@@ -1738,7 +2439,7 @@ static void ThemePaintSheetTabs(HWND hTab, HDC dc)
             if (isSel && GetFocus() == hTab && (ui & UISF_HIDEFOCUS) == 0)
             {
                 RECT fr = r;
-                InflateRect(&fr, -3, -3);
+                InflateRect(&fr, -focusInset, -focusInset);
                 SetTextColor(dc, ThemeSysColor(COLOR_BTNTEXT));
                 SetBkColor(dc, ThemeSysColor(COLOR_BTNFACE));
                 DrawFocusRect(dc, &fr);
