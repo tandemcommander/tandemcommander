@@ -55,6 +55,23 @@ Default):
 - Q: Does the Default theme change? → A: no - every change applies only while the Dark theme is
   active; Default (and High Contrast, which turns Dark off) draws exactly as before (autonomous run:
   item *Expected*).
+- Q: What did the independent UI review (maintainer decision 1) settle? → A: three UI-specialist
+  agents analysed the before captures on their own (record in `fix-log.md`, *UI review*); the
+  consolidation: disabled text flat `#969696` (the Dark grey text colour, 4.66:1 on the menu; 3 of
+  3); a selected disabled row `#AAAAAA` (the Dark inactive-caption text colour, 3.66:1 on the
+  selection; 2 of 3, the third `#B4B4B4`); a disabled icon, check mark and submenu arrow a flat
+  silhouette in the same colour as the text; the line between menu bar and toolbar etched in the
+  Dark 3D pair `#1A1A1A` over `#464646` (3 of 3); the image window's sunken edge in the Dark 3D
+  colours (outer `#1A1A1A` / `#464646`, inner `#101010` / `#3A3A3A`); the default background
+  `#202020` (the file panels' background - the maintainer's "towards black"; the agents proposed
+  `#262626`, `#262626`, `#202020`). Also found and in scope (decision 1, severity 5 or less, rule
+  11): the Histogram window's light title bar and light frame lines of its colour strips; the light
+  top line of the etched separators in PictView's dialogs (Screen Capture, settings pages, Image
+  Properties); and the light frame, tab strip and button row of PictView's settings sheet in Dark -
+  measured also in the reporter's real screenshot of GitHub #25 (frame 240,240,240); its cause is
+  the sheet's centring helper (PictView, File Comparator and FTP share the pattern) which restores
+  an old window procedure and so drops the Dark frame subclass installed in between (autonomous
+  run: UI review consolidated; the root cause measured in code).
 
 ### Maintainer decisions
 
@@ -146,22 +163,22 @@ background; a user who chose a colour keeps it.
 ### Functional Requirements
 
 - **FR-001**: In Dark, the program's shared popup menus MUST draw the text of a disabled item flat
-  (no etched shadow copy) in a grey whose contrast to the menu background is at least 3:1 and at most
-  0.75 times that of enabled text.
-- **FR-002**: In Dark, a disabled item that is the selected row MUST draw its text in a grey readable
-  on the selection colour (at least 3:1).
+  (no etched shadow copy) in the Dark grey text colour (`#969696`), whose contrast to the menu
+  background is at least 3:1 and at most 0.75 times that of enabled text.
+- **FR-002**: In Dark, a disabled item that is the selected row MUST draw its text in `#AAAAAA`
+  (the Dark inactive-caption text colour), readable on the selection colour (at least 3:1).
 - **FR-003**: In Dark, the icon, check mark and submenu arrow of a disabled item MUST be drawn flat in
-  the disabled grey, without the etched shadow.
+  the same colour as its text, without the etched shadow.
 - **FR-004**: In Default, the shared popup menus MUST draw exactly as before (pixel-identical).
 - **FR-005**: In Dark, PictView's rebar MUST draw its background, band borders and lines in the Dark
   palette (no light line between the menu bar and the toolbar); on a switch to Default it returns to
   the classic colours.
 - **FR-006**: In Dark, PictView's image window MUST draw its sunken edge in the Dark palette's 3D
-  colours (no light edge around it, no white line above the status bar); in Default the system's
-  edge as before.
-- **FR-007**: In Dark, PictView's default background colour (normal view) MUST be a neutral near-black
-  colour (every channel at most 32); a colour the user set MUST be kept; in Default the default stays
-  the system's application-workspace colour.
+  colours (outer `#1A1A1A` top-left / `#464646` bottom-right, inner `#101010` / `#3A3A3A`; no light
+  edge around it, no white line above the status bar); in Default the system's edge as before.
+- **FR-007**: In Dark, PictView's default background colour (normal view) MUST be `#202020` (neutral,
+  every channel at most 32); a colour the user set MUST be kept; in Default the default stays the
+  system's application-workspace colour.
 - **FR-008**: A theme switch with PictView open MUST bring its chrome and its default background to
   the new theme without reopening the viewer.
 - **FR-009**: The decision of which colours a disabled menu item uses in which theme MUST be one pure
@@ -169,6 +186,13 @@ background; a user who chose a colour keeps it.
 - **FR-010**: Before / after captures of the application (main window menus, PictView window, every
   PictView menu and *View > Pages*, context menu, full screen, dialogs and settings) MUST be taken on
   the hidden desktop and reviewed by independent verification agents until clean.
+- **FR-011**: In Dark, PictView's Histogram window MUST have a dark title bar and draw the frame
+  lines of its colour strips in Dark colours; in Default as before.
+- **FR-012**: In Dark, the etched separator lines in PictView's dialogs (Screen Capture, the
+  settings pages, Image Properties) MUST hold no light line; in Default as before.
+- **FR-013**: In Dark, the frame of a plug-in's settings sheet (the background around the pages, the
+  tab strip, the button row) MUST be dark - PictView's, and File Comparator's and FTP's, which use
+  the same centring helper; the centring itself keeps working; in Default as before.
 
 ### Key Entities
 
@@ -191,6 +215,9 @@ background; a user who chose a colour keeps it.
   the before run.
 - **SC-006**: The independent verification agents report no remaining Dark defect of this item in the
   after captures.
+- **SC-007**: In Dark, PictView's settings sheet frame (left and right margin, button row) holds no
+  light neutral pixel (before: 240,240,240), the Histogram window's title bar is dark, and the
+  dialog separators hold no light line.
 
 ## Assumptions
 
