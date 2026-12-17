@@ -423,8 +423,26 @@ MENU_TEMPLATE_ITEM PluginMenu[] =
         MENU_SKILLLEVEL_ALL);
 }
 
+// feature 512 (F-27): a Disk Map window of this process (each runs in its own thread)
+static BOOL CALLBACK DiskMapPostColorsChanged(HWND hWnd, LPARAM)
+{
+    DWORD pid = 0;
+    GetWindowThreadProcessId(hWnd, &pid);
+    TCHAR cls[64];
+    if (pid == GetCurrentProcessId() && GetClassName(hWnd, cls, ARRAYSIZE(cls)) > 0 &&
+        lstrcmp(cls, szMainWindowWindowClass) == 0)
+    {
+        // the window's own colour-change path: the path bar recomputes its colours and repaints
+        PostMessage(hWnd, WM_SYSCOLORCHANGE, 0, 0);
+    }
+    return TRUE;
+}
+
 void WINAPI CPluginInterface::Event(int event, DWORD param)
 {
+    // feature 512 (F-27): a live theme switch - the path bar of every open map follows it
+    if (event == PLUGINEVENT_COLORSCHANGED)
+        EnumWindows(DiskMapPostColorsChanged, 0);
 }
 
 CPluginInterfaceForMenuExtAbstract* WINAPI CPluginInterface::GetInterfaceForMenuExt()

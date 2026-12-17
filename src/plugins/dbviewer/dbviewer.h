@@ -140,6 +140,9 @@ protected:
 
     BOOL InitializeGraphics();
     BOOL ReleaseGraphics();
+    void ApplyRendererTheme();                  // feature 512 (F-26): the grid's scrollbars
+    void ApplyRebarColors(BOOL resetInDefault); // feature 512 (F-26): the rebar in the Dark palette
+    BOOL RendererDarkened;                      // feature 512: Dark set the grid window's theme
 
     BOOL InitCodingSubmenu();
     BOOL GetCodingMenuIndex(const char* coding);

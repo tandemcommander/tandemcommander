@@ -11,6 +11,85 @@
 
 const TCHAR szDirectoryLineClass[] = TEXT("Zar.DM.DirLine.WC");
 
+#ifdef SALAMANDER
+extern CSalamanderGeneralAbstract* SalamanderGeneral; // defined in DiskMapPlugin.cpp
+#endif
+
+// feature 512 (F-27): the path bar's colours follow the program's theme - the system colour in
+// the Default theme, the Dark palette's entry of the same index in Dark (the panels' directory
+// line rule: active COLOR_ACTIVECAPTION, inactive COLOR_INACTIVECAPTION, ...)
+inline COLORREF DirLineSysColor(int index)
+{
+#ifdef SALAMANDER
+    if (SalamanderGeneral != NULL)
+        return SalamanderGeneral->GetThemeSysColor(index);
+#endif
+    return GetSysColor(index);
+}
+
+inline HBRUSH DirLineSysColorBrush(int index)
+{
+#ifdef SALAMANDER
+    if (SalamanderGeneral != NULL)
+        return SalamanderGeneral->GetThemeSysColorBrush(index); // owned by the core
+#endif
+    return GetSysColorBrush(index);
+}
+
+// feature 512 (F-27): DrawEdge paints with the light system 3D colours; in Dark the path bar's
+// edges are the palette's pair - the light side COLOR_BTNHIGHLIGHT, the dark side COLOR_BTNSHADOW
+// (raised: light top / left; sunken: light bottom / right), 1 px as BDR_*INNER / BDR_*OUTER are
+inline void DirLineDrawEdge(HDC hdc, RECT* rc, UINT edge, UINT flags)
+{
+#ifdef SALAMANDER
+    if (SalamanderGeneral != NULL && SalamanderGeneral->IsDarkThemeActive())
+    {
+        BOOL sunken = (edge & (BDR_SUNKENOUTER | BDR_SUNKENINNER)) != 0;
+        HBRUSH tl = SalamanderGeneral->GetThemeSysColorBrush(sunken ? COLOR_BTNSHADOW : COLOR_BTNHIGHLIGHT);
+        HBRUSH br = SalamanderGeneral->GetThemeSysColorBrush(sunken ? COLOR_BTNHIGHLIGHT : COLOR_BTNSHADOW);
+        RECT r = *rc;
+        RECT line;
+        if (flags & BF_TOP)
+        {
+            line = r;
+            line.bottom = line.top + 1;
+            FillRect(hdc, &line, tl);
+        }
+        if (flags & BF_LEFT)
+        {
+            line = r;
+            line.right = line.left + 1;
+            FillRect(hdc, &line, tl);
+        }
+        if (flags & BF_BOTTOM)
+        {
+            line = r;
+            line.top = line.bottom - 1;
+            FillRect(hdc, &line, br);
+        }
+        if (flags & BF_RIGHT)
+        {
+            line = r;
+            line.left = line.right - 1;
+            FillRect(hdc, &line, br);
+        }
+        if (flags & BF_ADJUST)
+        {
+            if (flags & BF_LEFT)
+                rc->left++;
+            if (flags & BF_TOP)
+                rc->top++;
+            if (flags & BF_RIGHT)
+                rc->right--;
+            if (flags & BF_BOTTOM)
+                rc->bottom--;
+        }
+        return;
+    }
+#endif
+    DrawEdge(hdc, rc, edge, flags);
+}
+
 #define MAX_LONGSIZELEN 64
 #define MAX_SHORTSIZELEN 32
 #define LAST_NODEX 0x7fffffff
@@ -359,22 +438,22 @@ protected:
     {
         if (this->_isActive)
         {
-            this->_backColor = GetSysColor(COLOR_ACTIVECAPTION);
+            this->_backColor = DirLineSysColor(COLOR_ACTIVECAPTION);
             //this->_rootColor = RGB(0,0,128);
-            this->_textColor = GetSysColor(COLOR_CAPTIONTEXT);
+            this->_textColor = DirLineSysColor(COLOR_CAPTIONTEXT);
             this->_rootColorHot = RGB(192, 96, 96); //RGB(128,0,0);
             this->_textColorHot = RGB(255, 128, 128);
         }
         else
         {
-            this->_backColor = GetSysColor(COLOR_INACTIVECAPTION);
+            this->_backColor = DirLineSysColor(COLOR_INACTIVECAPTION);
             //this->_rootColor = RGB(0,0,128);
-            this->_textColor = GetSysColor(COLOR_INACTIVECAPTIONTEXT);
+            this->_textColor = DirLineSysColor(COLOR_INACTIVECAPTIONTEXT);
             this->_rootColorHot = RGB(0, 0, 0);
             this->_textColorHot = RGB(128, 128, 128);
         }
 
-        COLORREF ch = GetSysColor(COLOR_HIGHLIGHT);
+        COLORREF ch = DirLineSysColor(COLOR_HIGHLIGHT);
         this->_rootColor = CZColors::Grey(CZColors::Mix34(this->_textColor, this->_backColor));
 
         this->_textColorHot = CZColors::Mix(this->_textColor, ch);
@@ -397,11 +476,11 @@ protected:
         GetClientRect(this->_hWnd, &rct);
 
         //edge painting
-        DrawEdge(hdc, &rct, BDR_RAISEDINNER, BF_BOTTOM | BF_TOP);
+        DirLineDrawEdge(hdc, &rct, BDR_RAISEDINNER, BF_BOTTOM | BF_TOP); // feature 512 (F-27)
 
         //background painting
         RECT trct;
-        SetBkColor(hdc, GetSysColor(COLOR_BTNFACE));
+        SetBkColor(hdc, DirLineSysColor(COLOR_BTNFACE));
 
         //top part
         trct.top = rct.top + 1;
@@ -429,7 +508,7 @@ protected:
         ExtTextOut(hdc, 0, 0, ETO_OPAQUE, &trct, NULL, 0, NULL);
 
         if (this->_hicon)
-            DrawIconEx(hdc, rct.left + 1 + 3, rct.top + 1 + 3 + this->_iconTop, this->_hicon, 0, 0, 0, GetSysColorBrush(COLOR_BTNFACE), DI_NORMAL);
+            DrawIconEx(hdc, rct.left + 1 + 3, rct.top + 1 + 3 + this->_iconTop, this->_hicon, 0, 0, 0, DirLineSysColorBrush(COLOR_BTNFACE), DI_NORMAL);
 
         /*RECT xrc;
 		xrc.left = rct.left;
@@ -443,7 +522,7 @@ protected:
         rct.right -= 1;
         rct.bottom -= 3;
 
-        DrawEdge(hdc, &rct, BDR_SUNKENOUTER, BF_ADJUST | BF_RECT);
+        DirLineDrawEdge(hdc, &rct, BDR_SUNKENOUTER, BF_ADJUST | BF_RECT); // feature 512 (F-27)
 
         SetBkColor(hdc, this->_backColor);
 
@@ -788,6 +867,7 @@ public:
     void OnSysColorChange()
     {
         this->CalcColors(this->_isActive);
+        this->Repaint(FALSE); // feature 512 (F-27): also sent on a theme switch (DiskMapPlugin.cpp)
     }
 
     void OnMouseMove(int x, int y, WPARAM keyFlags)

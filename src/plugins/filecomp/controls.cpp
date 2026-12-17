@@ -135,12 +135,20 @@ void PaintDarkStaticEdge(HWND hWnd)
 {
     if (!SG->IsDarkThemeActive() || (GetWindowLongPtr(hWnd, GWL_EXSTYLE) & WS_EX_STATICEDGE) == 0)
         return;
-    RECT r;
-    GetWindowRect(hWnd, &r);
-    OffsetRect(&r, -r.left, -r.top);
     HDC dc = GetWindowDC(hWnd);
     if (dc == NULL)
         return;
+    PaintDarkStaticEdgeDC(hWnd, dc);
+    ReleaseDC(hWnd, dc);
+}
+
+void PaintDarkStaticEdgeDC(HWND hWnd, HDC dc)
+{
+    if (dc == NULL || !SG->IsDarkThemeActive() || (GetWindowLongPtr(hWnd, GWL_EXSTYLE) & WS_EX_STATICEDGE) == 0)
+        return;
+    RECT r;
+    GetWindowRect(hWnd, &r);
+    OffsetRect(&r, -r.left, -r.top);
     // the system draws the static edge with the light theme's shadow (top, left) and highlight
     // (bottom, right) - the white lines around the views in Dark; the core's Dark bevel pair
     HPEN shadow = CreatePen(PS_SOLID, 1, SG->GetThemeSysColor(COLOR_BTNSHADOW));
@@ -161,7 +169,6 @@ void PaintDarkStaticEdge(HWND hWnd)
         DeleteObject(shadow);
     if (light != NULL)
         DeleteObject(light);
-    ReleaseDC(hWnd, dc);
 }
 
 LRESULT
@@ -175,6 +182,15 @@ CFileHeaderWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     {
         LRESULT ret = CWindow::WindowProc(uMsg, wParam, lParam);
         PaintDarkStaticEdge(HWindow); // feature 427
+        return ret;
+    }
+
+    case WM_PRINT:
+    {
+        // feature 512 (F-32): the frame of a printed window (see CFileViewWindow)
+        LRESULT ret = CWindow::WindowProc(uMsg, wParam, lParam);
+        if (lParam & PRF_NONCLIENT)
+            PaintDarkStaticEdgeDC(HWindow, (HDC)wParam);
         return ret;
     }
 

@@ -16,6 +16,10 @@
 // [0, 0] - for open viewer windows: Salamander regenerated fonts, we must call SetFont() on the lists
 #define WM_USER_SETTINGCHANGE (WM_APP + 3248)
 
+// feature 512 (F-31): the program's theme changed (PLUGINEVENT_COLORSCHANGED) - the window
+// re-applies the theme to itself and repaints its lists
+#define WM_USER_THEMECHANGED (WM_APP + 3249)
+
 // TODO: use it
 extern BOOL MinBeepWhenDone;
 

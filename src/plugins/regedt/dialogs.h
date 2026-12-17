@@ -16,6 +16,10 @@
 
 #define WM_USER_BUTTONS (WM_APP + 4)
 
+// feature 512 (F-28): the program's theme changed (PLUGINEVENT_COLORSCHANGED) - the Find window
+// re-applies the theme to itself and its status bar
+#define WM_USER_THEMECHANGED (WM_APP + 5)
+
 extern CSalamanderGeneralAbstract* SG;
 extern HINSTANCE DLLInstance; //dll instance handle
 
