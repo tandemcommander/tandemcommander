@@ -585,6 +585,12 @@ static LRESULT CALLBACK ThemeFlatDisabledEditSubclassProc(HWND hWnd, UINT uMsg, 
         if (textLen + 1 > _countof(stackBuf))
             text = (WCHAR*)malloc(((size_t)textLen + 1) * sizeof(WCHAR));
         int len = text != NULL ? GetWindowTextW(hWnd, text, textLen + 1) : 0;
+        if (len > 0 && (style & ES_PASSWORD))
+        {
+            // checker iteration 2: never the password itself - the edit's own mask characters
+            // (themes_controls.h ThemeMaskPasswordText)
+            ThemeMaskPasswordText(text, len, (WCHAR)SendMessage(hWnd, EM_GETPASSWORDCHAR, 0, 0));
+        }
         if (len > 0)
         {
             RECT fr;
@@ -611,6 +617,8 @@ static LRESULT CALLBACK ThemeFlatDisabledEditSubclassProc(HWND hWnd, UINT uMsg, 
             if (hOldFont != NULL)
                 SelectObject(hDC, hOldFont);
         }
+        if (text != NULL)
+            SecureZeroMemory(text, ((size_t)textLen + 1) * sizeof(WCHAR)); // a password's copy is not left behind
         if (text != NULL && text != stackBuf)
             free(text);
         EndPaint(hWnd, &ps);

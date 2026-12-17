@@ -103,3 +103,14 @@ inline int ThemeMenuSeparatorTop(int top, int bottom)
     int y = (top + bottom) / 2 - 1;
     return y < top ? top : y;
 }
+
+// Feature 512 (F-03, checker iteration 2): the right end of the 1-px row under a dark menu bar, in
+// window coordinates. The row runs across the whole width inside the frame - a vertical scrollbar is
+// non-client and lies outside the client rectangle, so a row cut at the client's right edge left a
+// light 17-px segment over the scrollbar column. The frame is symmetric: the right border is as wide
+// as the left one (clientLeft); a client wider than that (no border) keeps its own right edge.
+inline int ThemeMenuBarLineRight(int clientLeft, int clientRight, int windowWidth)
+{
+    int right = windowWidth - clientLeft;
+    return right > clientRight ? right : clientRight;
+}

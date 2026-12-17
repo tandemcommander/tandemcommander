@@ -1014,6 +1014,11 @@ static void TestDarkMenuArrowAndSeparator512()
     CHECK(ThemeMenuSeparatorTop(100, 105) == 101);
     CHECK(ThemeMenuSeparatorTop(0, 6) == 2);    // the core: yOffset + Height / 2 - 1
     CHECK(ThemeMenuSeparatorTop(10, 11) == 10); // never above the item
+    // feature 512 (F-03, checker iteration 2): the row under a dark menu bar spans the scrollbar column
+    CHECK(ThemeMenuBarLineRight(8, 975, 1000) == 992);  // client 8..975, a 17-px scrollbar, 8-px borders
+    CHECK(ThemeMenuBarLineRight(8, 992, 1000) == 992);  // no scrollbar: the client's own edge
+    CHECK(ThemeMenuBarLineRight(0, 500, 500) == 500);   // no border
+    CHECK(ThemeMenuBarLineRight(8, 600, 500) == 600);   // never left of the client's edge
     CHECK(ThemeMenuSeparatorTop(100, 105) + 1 < 105);
 }
 
@@ -34111,6 +34116,14 @@ static void TestDarkControls512()
     CHECK(!ThemeFieldRingsCoverEdge(2, 2, 2, 19, 2, false));                                          // a vertical scrollbar's room
     CHECK(!ThemeFieldRingsCoverEdge(0, 0, 0, 0, 0, false));                                           // no edge
     CHECK(!ThemeFieldRingsCoverEdge(1, 2, 2, 2, 2, false));                                           // wider than the ring
+    {
+        // checker iteration 2: a disabled password edit painted in Dark shows its mask, never the text
+        WCHAR pw[] = L"secret";
+        CHECK(ThemeMaskPasswordText(pw, 6, L'*') == 6 && wcscmp(pw, L"******") == 0);
+        WCHAR pw2[] = L"ab";
+        CHECK(ThemeMaskPasswordText(pw2, 2, 0) == 2 && pw2[0] == (WCHAR)0x25CF && pw2[1] == (WCHAR)0x25CF && pw2[2] == 0);
+        CHECK(ThemeMaskPasswordText(NULL, 3, L'*') == 0 && ThemeMaskPasswordText(pw2, 0, L'*') == 0);
+    }
 
     // the core's owner-drawn button: flat, the same lines
     CThemeOwnerButtonInk ob = ThemeOwnerButtonInk(true, false, false);

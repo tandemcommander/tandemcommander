@@ -19,6 +19,7 @@ param([Parameter(Mandatory = $true)][string]$Exe, [Parameter(Mandatory = $true)]
       [Parameter(Mandatory = $true)][string]$Label, [string]$Only = '', [string]$Themes = 'Dark,Default',
       [string]$BeforeLabel = 'before')
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'tc512_foreign.ps1') # the portable edition does not share the key
 $Repo = [IO.Path]::GetFullPath($Repo)
 $Exe = [IO.Path]::GetFullPath($Exe)
 . (Join-Path $Repo 'specs\098-long-path-overruns\probe\fix_probe_lib.ps1')
@@ -29,7 +30,7 @@ $Mtx = New-Object Threading.Mutex($false, 'Local\Tandem512Probe')
 $gotMtx = $false
 try { $gotMtx = $Mtx.WaitOne([TimeSpan]::FromMinutes(30)) } catch [Threading.AbandonedMutexException] { $gotMtx = $true }
 if (-not $gotMtx) { Write-Output 'REFUSED: another probe holds the mutex'; exit 98 }
-if (@(Get-Process tandemcommander -ErrorAction SilentlyContinue).Count) { Write-Output 'REFUSED: tandemcommander.exe already runs'; $Mtx.ReleaseMutex(); exit 99 }
+if (@(Get-Tc512KeyCopies).Count) { Write-Output 'REFUSED: tandemcommander.exe already runs'; $Mtx.ReleaseMutex(); exit 99 }
 
 $ProbeDir = Join-Path $Repo 'specs\512-dark-program-wide\probe'
 $CapDir = Join-Path $ProbeDir ("captures_{0}" -f $Label)
@@ -91,6 +92,23 @@ public static class P512
     public static IntPtr Send(IntPtr h, uint msg, IntPtr w, IntPtr l) { IntPtr r; SendMessageTimeoutW(h, msg, w, l, 0, 10000, out r); return r; }
     public static bool Repaint(IntPtr h) { return RedrawWindow(h, IntPtr.Zero, IntPtr.Zero, 0x0001 | 0x0004 | 0x0400 | 0x0080 | 0x0100); }
     public static bool RepaintTimed(IntPtr h, int ms) { var t = System.Threading.Tasks.Task.Run(() => Repaint(h)); return t.Wait(ms); }
+    // checker iteration 2 (C-1): the state of a control that a capture shows unpainted
+    [DllImport("user32.dll")] static extern bool GetUpdateRect(IntPtr h, out RECT r, bool erase);
+    public static string Pending(IntPtr h) { RECT r; return GetUpdateRect(h, out r, false) ? string.Format("pending {0},{1},{2},{3}", r.left, r.top, r.right, r.bottom) : "none"; }
+    public static bool RepaintOne(IntPtr h) { return RedrawWindow(h, IntPtr.Zero, IntPtr.Zero, 0x0001 | 0x0004 | 0x0400 | 0x0100); }
+    public static int EdgesIn(Bitmap b, int x0, int y0, int x1, int y1)
+    {
+        x0 = Math.Max(0, x0); y0 = Math.Max(0, y0); x1 = Math.Min(b.Width - 1, x1); y1 = Math.Min(b.Height - 1, y1);
+        if (x1 <= x0 || y1 <= y0) return 0;
+        int[] px = Px(b); int n = 0;
+        Func<int, int> g = c => (((c >> 16) & 255) * 299 + ((c >> 8) & 255) * 587 + (c & 255) * 114) / 1000;
+        for (int y = y0; y < y1; y++) for (int x = x0; x < x1; x++)
+        {
+            int v = g(px[y * b.Width + x]);
+            if (Math.Abs(v - g(px[y * b.Width + x + 1])) > 24 || Math.Abs(v - g(px[(y + 1) * b.Width + x])) > 24) n++;
+        }
+        return n;
+    }
     // the whole window (frame included) as the program paints it (PW_RENDERFULLCONTENT)
     // ---- feature 512 regression hunt: a truthful whole-window capture ----------------------------
     // On the hidden desktop PrintWindow(PW_RENDERFULLCONTENT) was measured returning a stale DWM
@@ -138,6 +156,34 @@ public static class P512
         var sw = System.Diagnostics.Stopwatch.StartNew();
         FxRedrawWindow(h, IntPtr.Zero, IntPtr.Zero, 0x0001 | 0x0004 | 0x0400 | 0x0080 | 0x0100);
         lock (FxSamples) FxSamples.Add(sw.Elapsed.TotalMilliseconds);
+        FxSettle(h);
+    }
+    // checker iteration 2 (C-1): the timed repaint above invalidates every child; a cross-thread
+    // RDW_UPDATENOW returned before the children of the other thread had painted, and the capture right
+    // after it showed a dialog's buttons unpainted (OK / Cancel / Help, a lower half) - on HEAD0 too
+    // (sth1, Packers page) and with the window DC holding the painted buttons a moment later, nothing
+    // pending. The capture therefore waits (up to 3 s, not timed) until no visible window of the tree
+    // has a pending update region and the window's thread is back in its message loop (WM_NULL).
+    [DllImport("user32.dll", EntryPoint = "GetUpdateRect")] static extern bool FxGetUpdateRect(IntPtr h, IntPtr r, bool erase);
+    [DllImport("user32.dll", EntryPoint = "SendMessageTimeoutW")] static extern IntPtr FxSendTimeout(IntPtr h, uint m, IntPtr w, IntPtr l, uint f, uint ms, out IntPtr res);
+    public static int FxSettleWaits = 0;
+    static bool FxPending(IntPtr h)
+    {
+        bool any = FxIsVisible(h) && FxGetUpdateRect(h, IntPtr.Zero, false);
+        if (!any) FxEnumChildWindows(h, (c, l) => { if (FxIsVisible(c) && FxGetUpdateRect(c, IntPtr.Zero, false)) { any = true; return false; } return true; }, IntPtr.Zero);
+        return any;
+    }
+    public static void FxSettle(IntPtr h)
+    {
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        IntPtr res;
+        for (int round = 0; sw.ElapsedMilliseconds < 3000; round++)
+        {
+            FxSendTimeout(h, 0, IntPtr.Zero, IntPtr.Zero, 0, 3000, out res); // WM_NULL: the thread is back in its loop
+            if (!FxPending(h)) break;
+            if (round == 0) System.Threading.Interlocked.Increment(ref FxSettleWaits);
+            System.Threading.Thread.Sleep(20);
+        }
     }
     public static string FxTakePaint()
     {
@@ -270,6 +316,17 @@ public static class P512
         for (int i = 0; i < Math.Min(3, keys.Count); i++) sb.AppendFormat("{0}#{1:X6}({2}%)", i == 0 ? "" : " ", keys[i].Key, 100 * keys[i].Value / Math.Max(1, n));
         return sb.ToString();
     }
+    public static int Light(int[] px, int w, int h, int x0, int y0, int x1, int y1, int minLum)
+    {
+        int n = 0;
+        for (int y = Math.Max(0, y0); y < Math.Min(h, y1); y++)
+            for (int x = Math.Max(0, x0); x < Math.Min(w, x1); x++)
+            {
+                int c = px[y * w + x];
+                if ((((c >> 16) & 255) * 299 + ((c >> 8) & 255) * 587 + (c & 255) * 114) / 1000 >= minLum) n++;
+            }
+        return n;
+    }
     public static int Saturated(int[] px, int w, int h, int x0, int y0, int x1, int y1, int chroma)
     {
         int n = 0;
@@ -321,8 +378,9 @@ public static class P512
 
 # ---- guard, index, rows ----------------------------------------------------------------------
 function Guard-Mine {
-    # the maintainer's own instance must never run beside the probe's (they share the registry key)
-    foreach ($p in @(Get-Process tandemcommander -ErrorAction SilentlyContinue)) {
+    # the maintainer's own instance must never run beside the probe's (they share the registry key);
+    # the portable edition keeps its own hive and is not counted (tc512_foreign.ps1)
+    foreach ($p in @(Get-Tc512KeyCopies)) {
         if ($Started -notcontains $p.Id) {
             $path = '?'; try { $path = $p.Path } catch { }
             $script:Foreign = $true
@@ -847,7 +905,9 @@ function Config-Capture([IntPtr]$h) {
                 if (([P512]::Send($c, 0x00F0, [IntPtr]::Zero, [IntPtr]::Zero)).ToInt64() -ne 1) { continue }
                 $r = Win-Rel $h $c; $sq = [Math]::Max(13, [Math]::Min(20, ($r[3] - $r[1]) + 3))
                 $x0 = if ([P512]::Style($c) -band 0x20) { $r[2] - $sq } else { $r[0] }
-                if ([P512]::Saturated($pxa, $b.Width, $b.Height, $x0, $r[1], $x0 + $sq, $r[3], 60) -lt 20) { $glyphless = $true; break }
+                # checker iteration 2: the Dark check mark of feature 512 is neutral (#F0F0F0 on #383838), not the
+                # accent colour - a mark is saturated pixels (Default) or light pixels inside the box (Dark)
+                if ([P512]::Saturated($pxa, $b.Width, $b.Height, $x0, $r[1], $x0 + $sq, $r[3], 60) -lt 20 -and [P512]::Light($pxa, $b.Width, $b.Height, $x0 + 1, $r[1], $x0 + [Math]::Min($sq, 14), $r[3], 200) -lt 8) { $glyphless = $true; break }
             }
         }
         if ((-not $blank -and -not $glyphless) -or $retries -ge 4) { break }
@@ -855,8 +915,31 @@ function Config-Capture([IntPtr]$h) {
     }
     return [pscustomobject]@{ B = $b; Page = $page; Retries = $retries; Blank = $blank; Glyphless = $glyphless }
 }
+function Strip-Check([IntPtr]$h, $b, [string]$Name, [string]$Theme) {
+    $btns = @(Kids $h | Where-Object { [P512]::GetParent($_) -eq $h -and [Drv098f]::IsWindowVisible($_) -and [Cap416]::Cls($_) -eq 'Button' })
+    $bad = @()
+    foreach ($c in $btns) { $r = Win-Rel $h $c; $e = [P512]::EdgesIn($b, $r[0] + 2, $r[1] + 2, $r[2] - 2, $r[3] - 2); if ($e -lt 20) { $bad += , @($c, $r, $e) } }
+    $script:StripPages++
+    if (-not $bad.Count) { return }
+    $script:StripBad++
+    $s = [P512]::Surface($h)
+    $parts = @()
+    foreach ($x in $bad) {
+        $c = $x[0]; $r = $x[1]
+        $parts += ("'{0}' capture {1}, window DC {2}, {3}, style 0x{4:X8}" -f ([Drv098f]::Txt($c)), $x[2], [P512]::EdgesIn($s, $r[0] + 2, $r[1] + 2, $r[2] - 2, $r[3] - 2), [P512]::Pending($c), [P512]::Style($c))
+    }
+    $s.Dispose()
+    $hold = ("holder style 0x{0:X8}, {1}" -f [P512]::Style($h), [P512]::Pending($h))
+    foreach ($x in $bad) { [void][P512]::RepaintOne($x[0]) }
+    Start-Sleep -Milliseconds 300
+    $s2 = [P512]::Surface($h); $after = @()
+    foreach ($x in $bad) { $r = $x[1]; $after += [P512]::EdgesIn($s2, $r[0] + 2, $r[1] + 2, $r[2] - 2, $r[3] - 2) }
+    $s2.Dispose()
+    Rows ("STRIP-{0}" -f $Name) $Theme ("{0} of {1} dialog buttons unpainted: {2}; {3}; after RedrawWindow of the button alone: window DC {4}" -f $bad.Count, $btns.Count, ($parts -join ' | '), $hold, ($after -join ','))
+}
 function Run-Config([int]$Id, [string]$Theme) {
     Guard-Mine
+    $script:StripBad = 0; $script:StripPages = 0
     $known = Get-Tops $Id
     Post-Cmd (Get-Main $Id) 686
     $h = Find-Holder $Id $known
@@ -885,6 +968,9 @@ function Run-Config([int]$Id, [string]$Theme) {
         $dis = @($ctls | Where-Object { -not [P512]::IsWindowEnabled($_) -and (@('Button', 'Edit', 'ComboBox') -contains [Cap416]::Cls($_)) -and -not (Is-GroupBox $_) })
         $grp = @($ctls | Where-Object { Is-GroupBox $_ })
         Save-Cap $b ("core-config-{0}" -f $slug) $Theme ("Configuration > {0}" -f $it.Path) 'whole dialog, the page selected in the tree' 'normal' ("checkboxes {0} checked / {1} unchecked; disabled controls {2}; group boxes {3}; page dialog {4}{5}" -f $on.Count, $off.Count, $dis.Count, $grp.Count, $(if ($page) { 'found' } else { 'NOT found' }), $retryNote)
+        # checker iteration 2 (C-1): the dialog's own buttons (OK / Cancel / Help) painted in the capture? When
+        # one is not: the window DC now, its pending update region, then the button alone repainted
+        Strip-Check $h $b ("config-{0}" -f $slug) $Theme
         # CHECK row: saturated pixels inside the glyph squares of the checked checkboxes
         if ($on.Count) {
             $px = [P512]::Px($b); $tot = 0; $first = -1
@@ -922,6 +1008,7 @@ function Run-Config([int]$Id, [string]$Theme) {
         }
         $b.Dispose()
     }
+    Rows 'STRIP-SUMMARY' $Theme ("{0} of {1} Configuration pages captured with an unpainted dialog button" -f [int]$script:StripBad, [int]$script:StripPages)
     if (-not $haveChecks) { Not-Driven 'core-config-checkbox' $Theme 'Configuration' 'control: checkbox' 'checked' 'no page holds both a checked and an unchecked checkbox' }
     if (-not $haveDisabled) { Not-Driven 'core-config-disabled' $Theme 'Configuration' 'control: a disabled control' 'disabled' 'no page holds a visible disabled button, edit or combo box' }
     if (-not $haveGroup) { Not-Driven 'core-config-groupbox' $Theme 'Configuration' 'control: group box' 'normal' 'no page holds a group box' }

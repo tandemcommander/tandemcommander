@@ -12,8 +12,9 @@
 param([Parameter(Mandatory = $true)][string]$Exe, [Parameter(Mandatory = $true)][string]$Repo,
       [Parameter(Mandatory = $true)][string]$Tag, [string]$Themes = 'Dark,Default',
       [string]$Pages = 'General,Panels,History,Change Drive Menu and Drive Bar,Drives,Appearance,Hot Paths',
-      [string]$Detail = '', [switch]$Main)
+      [string]$Detail = '', [switch]$Main, [string]$Dialogs = '')
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'tc512_foreign.ps1') # the portable edition does not share the key
 $Repo = [IO.Path]::GetFullPath($Repo); $Exe = [IO.Path]::GetFullPath($Exe)
 . (Join-Path $Repo 'specs\098-long-path-overruns\probe\fix_probe_lib.ps1')
 
@@ -21,7 +22,7 @@ $Mtx = New-Object Threading.Mutex($false, 'Local\Tandem512Probe')
 $gotMtx = $false
 try { $gotMtx = $Mtx.WaitOne([TimeSpan]::FromMinutes(30)) } catch [Threading.AbandonedMutexException] { $gotMtx = $true }
 if (-not $gotMtx) { Write-Output 'REFUSED: another probe holds the mutex'; exit 98 }
-if (@(Get-Process tandemcommander -ErrorAction SilentlyContinue).Count) { Write-Output 'REFUSED: tandemcommander.exe already runs'; $Mtx.ReleaseMutex(); exit 99 }
+if (@(Get-Tc512KeyCopies).Count) { Write-Output 'REFUSED: tandemcommander.exe already runs'; $Mtx.ReleaseMutex(); exit 99 }
 
 $OutDir = Join-Path $Repo ('specs\512-dark-program-wide\probe\diag_' + $Tag)
 [void][IO.Directory]::CreateDirectory($OutDir)
@@ -50,6 +51,7 @@ public static class D512
     [DllImport("user32.dll")] static extern bool EnumChildWindows(IntPtr h, EnumProc p, IntPtr l);
     [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
     [DllImport("user32.dll")] public static extern int GetDlgCtrlID(IntPtr h);
+    [DllImport("user32.dll")] public static extern int GetWindowLongW(IntPtr h, int i);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassNameW(IntPtr h, StringBuilder s, int n);
     [DllImport("user32.dll")] static extern IntPtr SendMessageTimeoutW(IntPtr h, uint m, IntPtr w, IntPtr l, uint f, uint t, out IntPtr r);
     [DllImport("user32.dll")] static extern uint GetGuiResources(IntPtr p, uint f);
@@ -138,7 +140,7 @@ public static class D512
 '@
 
 function Guard {
-    foreach ($p in @(Get-Process tandemcommander -ErrorAction SilentlyContinue)) {
+    foreach ($p in @(Get-Tc512KeyCopies)) {
         if ($Started -notcontains $p.Id) { $script:Foreign = $true; $script:ForeignWhat = ("pid {0}, {1}" -f $p.Id, $p.Path); throw 'FOREIGN' }
     }
 }
@@ -276,11 +278,41 @@ function Measure-Main([int]$Id, [string]$Theme) {
         Out ("ROW MAINCHILD {0} {1}: {2} id {3} at {4}: median {5} ms (min {6})" -f $Tag, $Theme, [D512]::Cls($c), [D512]::GetDlgCtrlID($c), ($rr -join ','), ($t | Sort-Object)[4], ($t | Sort-Object)[0])
     }
 }
+# -Dialogs "748,815" (checker iteration 2, S-1): dialogs opened by a main-window command (every item of
+# the left panel selected first, as dark512_core's dialogs section does) - 9 synchronous repaints of the
+# whole dialog, then 9 of each visible child; rows in the -Detail format (page 'dlg<command>')
+function Measure-Dialogs([int]$Id, [string]$Theme) {
+    $m = Get-Main $Id
+    Post-Cmd $m 842; Start-Sleep -Milliseconds 800 # Select All
+    foreach ($cmd in @($Dialogs.Split(',') | ForEach-Object { $_.Trim() } | Where-Object { $_ })) {
+        Guard
+        $known = @(Get-Tops $Id)
+        Post-Cmd $m ([int]$cmd)
+        $h = [IntPtr]::Zero
+        for ($w = 0; $w -lt 120 -and $h -eq [IntPtr]::Zero; $w++) { Start-Sleep -Milliseconds 100; foreach ($t in (Get-Tops $Id)) { if ($known -notcontains $t -and [Drv098f]::Cls($t) -eq '#32770') { $h = $t } } }
+        if ($h -eq [IntPtr]::Zero) { Out ("  {0}: command {1} opened no dialog" -f $Theme, $cmd); continue }
+        Start-Sleep -Milliseconds 2000
+        $slug = "dlg$cmd"
+        $un = @(); for ($k = 0; $k -lt 9; $k++) { Guard; $un += [Math]::Round([D512]::UpdateNow($h), 2); Start-Sleep -Milliseconds 200 }
+        Out ("ROW UPDATENOW {0} {1} {2}: median {3} ms for RedrawWindow(INVALIDATE|ERASE|FRAME|ALLCHILDREN|UPDATENOW) (runs {4})" -f $Tag, $Theme, $slug, ($un | Sort-Object)[4], ($un -join ','))
+        foreach ($c in @([D512]::Kids($h) | Where-Object { [D512]::IsWindowVisible($_) -and [D512]::Cls($_) -ne '#32770' })) {
+            $t = @(); for ($k = 0; $k -lt 9; $k++) { $t += [Math]::Round([D512]::UpdateNow($c), 3) }
+            $rr = Rel $h $c
+            $st = [D512]::GetWindowLongW($c, -16)
+            Out ("ROW CHILD {0} {1} {2}: {3} id {4} at {5}: median {6} ms (style 0x{7:X8}, enabled {8})" -f $Tag, $Theme, $slug, [D512]::Cls($c), [D512]::GetDlgCtrlID($c), ($rr -join ','), ($t | Sort-Object)[4], $st, [Drv098f]::IsWindowEnabled($c))
+        }
+        [void][Drv098f]::PostMessageW($h, 0x0111, [IntPtr]2, [IntPtr]::Zero)
+        Start-Sleep -Milliseconds 800
+        if ([Drv098f]::IsWindow($h)) { [void][Drv098f]::PostMessageW($h, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero); Start-Sleep -Milliseconds 800 }
+        Out ("  {0} {1}: closed {2}" -f $Theme, $slug, (-not [Drv098f]::IsWindow($h)))
+    }
+}
 function Run-Theme([string]$Theme) {
     $mode = if ($Theme -eq 'dark') { 1 } else { 0 }
     & reg.exe add $CfgKey /v 'Theme Mode' /t REG_DWORD /d $mode /f | Out-Null
     $id = Start-Diag
     if ($Main) { try { Measure-Main $id $Theme } finally { if (-not $script:Foreign) { Stop-Tc $id } }; return }
+    if ($Dialogs) { try { Measure-Dialogs $id $Theme } finally { if (-not $script:Foreign) { Stop-Tc $id } }; return }
     try {
         $known = @(Get-Tops $id)
         Post-Cmd (Get-Main $id) 686

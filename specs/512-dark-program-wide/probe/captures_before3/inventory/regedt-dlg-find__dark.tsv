@@ -1,0 +1,64 @@
+level	class	id	visible	text	rect
+top	UAC_InputIndicatorOverlayWnd	0	1		0,0,50,50
+top	UAC Input Indicator	0	1		0,0,50,50
+child	DirectUIHWND	0	1		0,0,50,50
+top	#32770	0	1	Windows Registry Search	0,0,516,429
+child	Static	700	1	&Search for:	17,47,79,60
+child	ComboBox	136	1		100,44,415,65
+child	Edit	1001	1		103,47,395,62
+child	Button	1	1	&Find Now	424,42,499,65
+child	Static	701	1	&Look in:	17,75,79,88
+child	ComboBox	137	1		100,72,415,93
+child	Edit	1001	1		103,75,395,90
+child	Button	9	1	&Help	424,70,499,93
+child	Button	139	1	Show &Options	409,99,499,119
+child	Button	140	0	Include su&bkeys	100,99,229,119
+child	Static	141	0	Look at:	17,129,79,142
+child	Button	142	0	&Keys	100,125,183,145
+child	Button	145	0	&Values	217,125,300,145
+child	Button	146	0	&Data	334,125,417,145
+child	Static	154	0	Options:	17,155,79,168
+child	Button	147	0	HE&X-mode	100,151,190,171
+child	Button	143	0	Case sensi&tive	217,151,343,171
+child	Button	144	0	&Whole words	100,172,190,192
+child	Button	150	0	Re&gular expression	217,172,330,192
+child	Static	155	0	&Newer or equal to:	100,202,214,215
+child	Edit	152	0		217,198,337,218
+child	Static	157	0	hh:mm:ss dd.mm.yyyy	346,202,468,215
+child	Static	156	0	Olde&r or equal to:	100,228,214,241
+child	Edit	153	0		217,224,337,244
+child	Static	158	0	hh:mm:ss dd.mm.yyyy	346,228,468,241
+child	Static	148	1	Found &Items:	17,106,181,119
+child	SysListView32	149	1		17,121,499,390
+child	SysHeader32	0	1		19,123,497,147
+child	RegEdt - WinLib Universal Window	159	1		8,401,508,421
+top	TandemCommanderMainWindowVer01	0	1	T512 - Microsoft - Tandem Commander 0.6.1 (x64) ST	0,0,1679,1142
+child	ReBarWindow32	0	1		8,31,1671,108
+child	WinLib Universal Window2	0	1		19,84,1669,106
+child	WinLib Universal Window2	0	1		846,59,1669,81
+child	WinLib Universal Window2	0	1		19,58,831,82
+child	WinLib Universal Window2	0	1		19,33,1669,56
+child	WinLib Universal Window2	0	1		9,108,838,1088
+child	WinLib Universal Window2	951	1		9,1068,838,1088
+child	WinLib Universal Window2	952	1		9,137,838,160
+child	WinLib Universal Window2	0	1		9,137,42,160
+child	SalamanderItemsBox	950	1		9,160,838,1068
+child	WinLib Universal Window2	0	1		10,1050,837,1067
+child	ScrollBar	0	1		10,1050,820,1067
+child	ScrollBar	0	1		820,161,837,1050
+child	WinLib Universal Window2	0	1		10,161,820,180
+child	WinLib Universal Window2	958	1		9,108,838,137
+child	WinLib Universal Window2	0	1		841,108,1670,1088
+child	WinLib Universal Window2	951	1		841,1068,1670,1088
+child	WinLib Universal Window2	952	1		841,137,1670,160
+child	WinLib Universal Window2	0	1		841,137,874,160
+child	SalamanderItemsBox	950	1		841,160,1670,1068
+child	WinLib Universal Window2	0	1		842,1050,1669,1067
+child	ScrollBar	0	1		842,1050,1652,1067
+child	ScrollBar	0	1		1652,161,1669,1050
+child	WinLib Universal Window2	0	1		842,161,1652,180
+child	WinLib Universal Window2	958	1		841,108,1670,137
+child	WinLib Universal Window2	0	1		9,1113,1670,1134
+child	ComboBox	955	1		8,1090,1671,1113
+child	Edit	1001	1		22,1094,1651,1109
+child	Static	957	1		12,1094,22,1109

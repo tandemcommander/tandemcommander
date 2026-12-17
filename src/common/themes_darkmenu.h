@@ -612,6 +612,7 @@ inline void ThemeDarkMenuPaintBarLine(HWND hwnd, HDC printDC = NULL)
     GetWindowRect(hwnd, &window);
     OffsetRect(&client, -window.left, -window.top);
     RECT line = {client.left, client.top - 1, client.right, client.top};
+    line.right = ThemeMenuBarLineRight(client.left, client.right, window.right - window.left); // F-03: over the scrollbar column too
     if (printDC != NULL)
     {
         FillRect(printDC, &line, ThemeDarkMenuBrush(COLOR_MENUBAR));

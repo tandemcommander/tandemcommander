@@ -282,7 +282,8 @@ after the session stop from its own committed state (no work redone).
   backup - nothing changed. Run again with `powershell.exe`.
 - Core probe `after1`, second try (12:00-12:18): the probe's guard found a foreign instance
   (`Desktop\Tandem Commander\tandemcommander.exe`, the maintainer's own copy, started 12:14:36 while
-  the key was in the probe's state) during the Default pass and aborted WITHOUT restoring the key
+  the key was in the probe's state - correction 19:40: that copy is the portable edition and never reads the key,
+  see *The maintainer's portable copy and the probes' guard*) during the Default pass and aborted WITHOUT restoring the key
   (backup `%TEMP%\tc512_core_backup.reg` kept). Captured: the whole Dark pass (160) and Default
   main / menus / config / part of dialogs (103). A watcher restores the key from the backup (after
   exporting the state of that moment to `%TEMP%\tc512_state_at_abort.reg`) once no copy has run for
@@ -658,3 +659,211 @@ before the abort:
   Timings fixed / HEAD0 0.931.
 - `p5h1` / `p5f1` (core config + menus + dialogs + states, Dark, 92 windows): 1.009.
 The rest of the chain runs once the key is restored.
+
+### The maintainer's portable copy and the probes' guard (19:20-19:40)
+
+The maintainer (through a peer session) said the copy that stops the probes, `Desktop\Tandem Commander`, is the
+portable edition (feature 428). The portable edition keeps its configuration in a private hive and never touches
+`HKCU\Software\Tandem Commander`. Measured before relying on it:
+- The copy's folder has `README-portable.txt` and `settings\tandemcommander.reg`. Its private hive is
+  `%TEMP%\TandemCommander-portable-1ae6db651c7b3818\session.dat`.
+- Its configuration differs from the key: `czech.slg`, Light, Recycle Bin on, left panel `C:\`. The key held the
+  probe's configuration: `english.slg`, Dark, Recycle Bin off, `%TEMP%`.
+- While it ran and saved its settings file (19:30:18), the key's hash stayed
+  `F80D540D...B2814E8BFA` at 19:33:57, 19:35:07 and 19:36:49.
+- The key's last write (every subkey of `Settings`) was 19:21:20, with the probe's values, so not the portable copy.
+  The writer is not identified: the aborted probe ends its own instance with `Stop-Process -Force`. Not repeated
+  since.
+- The statement of 12:14 ("the copy loaded the probe's settings") was wrong for this copy.
+
+The guard is changed accordingly. `probe/tc512_foreign.ps1` decides which copies count:
+- A copy counts as portable only with both marker files next to its exe.
+- A copy whose path cannot be read, and every other copy (an installed or a built one), still counts as foreign.
+
+The core, plug-in and diag probes use it at their start and in `Guard-Mine` / `Guard`; so do the restore watcher and
+the chains. The probes find windows only by their own process ids (`EnumWindows` + `GetWindowThreadProcessId`
+against `$Started`), on their own hidden desktop, and end only their own pids. The maintainer's windows are
+neither seen nor driven.
+
+The key was then restored from the probe's backup at 19:37:45, the state of that moment exported to
+`%TEMP%\tc512_state_at_abort_20261217_193745.reg`. Identical: SHA-256 AB741BA6...555424F, the known
+pre-probe state. The control runs continue with the portable copy open.
+
+### Checker iteration 2 returned (both checkers RETURN) - work on the returns (19:40-)
+
+The reports are `review/check_2_a.md` and `review/check_2_b.md`. They returned four findings of severity 4 or more:
+- **C-1** (severity 9): in Default, OK / Cancel / Help and the size grip are not painted on the Viewers page
+  (after2, after3, after5) and on External Archivers Locations (after3, after5).
+- **C-2**: the lower half of `ftp-dlg-connect` in Default is not proven.
+- **S-1**: Plugins Manager is +20 % and Change Attributes +14 %. The per-control timings do not cover their
+  disabled and tri-state checkboxes.
+- **N-2**: the gate cannot see a missing button strip.
+
+Severity 1-3 returns, for the Inbox unless fixed on the way:
+- a light row in the viewer's PrintWindow capture;
+- the disabled time-picker spin;
+- ClearType fringes on disabled combo text;
+- the FTP disabled Password field shows its text in Dark (also on HEAD0);
+- a 17-px light segment under the internal viewer's / PE Viewer's menu bar over the scrollbar column (F-03);
+- Code View / MD View live switch.
+
+**N-2, the gate sees a control that is not painted.** `probe/gate512.py` has a new gate, CONTROL. For each visible
+child window of the captured window, present in both inventories with the same rectangle, it compares the edge
+pixels of the child's crop before and after. A child with at least 30 edges before and under half of them after
+fails. Crops of a control and child dialogs are skipped.
+- before2 -> after5: exactly the returned cases. `core-config-viewers` Default: OK, Cancel, Help and the grip,
+  549 -> 0 edges. `core-config-external-archivers-locations` Default: Cancel, Help and the grip.
+  `ftp-dlg-connect` Default: 8 buttons.
+- The run takes 2.5 min for 787 pairs. The old `gate.md` of after5 is kept as `gate_from_before2.md`.
+
+**C-1, measured across every run.** The edges of the OK button's rectangle on the Viewers page, Default:
+
+| HEAD0 | edges | fixed | edges |
+|---|---|---|---|
+| before | 549 | after1 | 549 |
+| before2 | 549 | after2 | 0 |
+| before3 (19:41, today's probe) | 549 | after3 | 0 |
+| cfh0 (config only) | 549 | after5 | 0 |
+| cueh0 | 549 | cffx (config only) | 549 |
+|  |  | cuefx | 549 |
+
+The strip on the General page was missing in `before` (HEAD0) and in `after1`. So HEAD0 has shown the same symptom,
+on another page. The fixed build shows it on Viewers in every full run since round 1. It does not show it in the
+config-only runs.
+
+It is not a PrintWindow artefact. The capture's cross-check (`FxTruthful`) takes the window DC whenever it differs
+and holds more content. These captures carry no such note, so the window DC lacked the strip as well. Two capture
+methods agree. The capture comes after `RedrawWindow(...ALLCHILDREN|UPDATENOW)`, a 400 ms wait, another redraw
+inside `Whole` and up to five captures 80 ms apart that must be equal. So the buttons stayed unpainted for more
+than a second.
+
+Ruled out:
+- The inventories of before3 and after5 are the same: OK, Cancel, Help, the grip and the separator, all visible,
+  same rectangles. The page dialog (238,69,687,697) does not overlap the strip.
+- The keyboard-cue state is not linked. before3 and after2 show the underlines, the others do not, and the strip
+  is missing or present in both groups.
+- `ThemeApplyToDialog` is a strict no-op in Default (never darkened). Every subclass of feature 512 is installed
+  only in Dark. The Default-reachable changes are `CreateCheckboxImagelistEx` and the CButton Dark branch (Dark
+  only); neither is on these pages.
+
+The full run differs from the config-only runs: the Default pass runs the `main` and `menus` sections first.
+
+Next measurement: the core probe's new STRIP row (`Strip-Check`, every Configuration page). When a dialog button
+is unpainted in the capture, it records:
+- the button's edges in the window DC now;
+- `GetUpdateRect` of the button (a paint pending?);
+- the holder's style and update region;
+- the button's edges after `RedrawWindow` of the button alone.
+
+A `STRIP-SUMMARY` row counts the pages. Runs: `-Only main,menus,config -Themes Default`, alternating fixed / HEAD0.
+
+**S-1.** `probe/diag512_paint.ps1 -Dialogs "748,815"` opens each dialog by its command after Select All. It times
+9 synchronous repaints of the whole dialog, then 9 of each visible child, with the style and enabled state of each.
+
+**FTP Password field shown as plain text when disabled (Dark).** Checker A, severity 2, also on HEAD0. The flat
+repaint of a disabled edit (`ThemeFlatDisabledEditSubclassProc`) drew `GetWindowTextW` as it is. It now masks an
+`ES_PASSWORD` edit's text with its password character (`EM_GETPASSWORDCHAR`, U+25CF when none) through
+`ThemeMaskPasswordText` (`themes_controls.h`, 3 saltests checks), and wipes the copy (`SecureZeroMemory`) before
+freeing it. Built 19:53; saltests 661,244 checks, 0 failed; `check_encoding.py --strict` 0.
+
+**C-1 root cause, measured (chain K, 20:13-).** STRIP rows, `-Only main,menus,config -Themes Default`, alternating:
+
+| run | build | pages with an unpainted dialog button |
+|---|---|---|
+| stf1 | fixed | 1 of 30 (External Archivers Locations) |
+| sth1 | HEAD0 | 1 of 30 (Packers in Pack Dialog Box) |
+| stf2 | fixed | 0 of 30 |
+| sth2 | HEAD0 | 1 of 30 (Alternate Viewers) |
+
+Every row reads the same. In the capture: OK 0, Cancel 0, Help 0 edges. In the window DC a moment later: 202, 296
+and 248 edges. No update region pending on the buttons or on the holder. After `RedrawWindow` of each button
+alone: the same 202, 296, 248.
+
+So the buttons were painted shortly after the capture with no repaint asked for. The capture had caught a
+transient state, and HEAD0 shows it as often as the fixed build.
+
+The probe causes it itself:
+- `Whole()` calls `FxMeasure()` right before `PrintWindow`.
+- `FxMeasure` is the timed `RedrawWindow(INVALIDATE|ERASE|FRAME|ALLCHILDREN|UPDATENOW)` of the performance gate.
+- Across threads it returns before every child of the other thread has painted. The holder's background is
+  erased, and the buttons are not painted yet.
+- The stability loop repeats `Whole()`, so each capture re-invalidates and lands in the same phase. The
+  "stable" capture is then stably partial.
+
+The Default paint time of the affected pages is not higher on the fixed build: Viewers before2 14.48 ms, after5
+14.18 ms; External Archivers Locations 8.61 vs 8.33 ms.
+
+The same transient explains `ftp-dlg-connect` Default in after5 (C-2): the dialog painted down to the Password
+label, the rest not. That happened in one fixed run of five; after2, after3, plfxb and every HEAD0 run were
+complete.
+
+**Probe fix (both probes, `FxSettle`).** After the timed repaint, the capture waits up to 3 s, untimed, until:
+- the window's thread answers `WM_NULL`, so it is back in its message loop;
+- no visible window of the tree has an update region.
+
+The timing values are unchanged because the wait comes after the stopwatch. It is in use from p5f2 on: the
+running chain read the scripts at each run's start. The material is captured again as after6 with it.
+
+**S-1 measured (diag `-Dialogs "748,815"`, Dark, ABAB dgh1 dgf1 dgh2 dgf2).** Median of 9 whole-dialog repaints:
+
+| dialog | HEAD0 | fixed | ratio |
+|---|---|---|---|
+| Change Attributes (748, Select All) | 10.62 / 10.57 ms | 11.23 / 11.00 ms | 1.05 |
+| Plugins Manager (815) | 12.81 / 12.95 ms | 13.49 / 13.37 ms | 1.04 |
+
+Sum of the per-child medians: 748 1.044, 815 1.056. The largest single costs:
+- the disabled checkbox of Plugins Manager (2621): 0.23 -> 0.46 ms, the disabled-label remap;
+- the disabled time pickers of Change Attributes: +0.06 to +0.23 ms, the 511 grayscale remap.
+
+Both dialogs are inside the +10 % gate. The +20 % / +14 % of iteration 2 came from one capture pair under load.
+The HEAD0 runs before2 and before3 of the same build differ in 120 PERF entries of the gate, so a single pair
+proves nothing either way.
+
+**PE Viewer configuration list (CONTROL gate before3 -> after5, Dark).** Edges 1848 -> 729. This is the intended
+border change: the list's white frame is now L1. It is also the keyboard-cue state: an empty list shows a dotted
+focus rectangle only when cues are on, 1450 / 1848 / 1223 depending on the run. The content is complete (seen in
+`scratchpad` montage before3 / after5 / shfx2 / shh03). Not a loss.
+
+**F-03 remaining segment (checker B, severity 2), fixed.** The 1-px row under the dark menu bar was painted from the
+client's left to its right edge. A vertical scrollbar is non-client, so its 17-px column kept the light row
+(#F0F0F0 at y 50, x 975-991, internal viewer and PE Viewer).
+- New pure rule `ThemeMenuBarLineRight` (`themes_menu.h`, 4 saltests checks): the row ends at the frame's inner
+  right edge (window width minus the left border width), never left of the client's edge.
+- Used by all four painters: `ThemeDarkMenuPaintBarLine` (internal viewer, File Comparator, Disk Map) and the
+  `DarkMenuPaintBarLine` copies of Code View and MD View.
+
+**Control runs p5 / st5 (chain K) and a second probe artefact.**
+- `perfcmp512.py st5h1,st5h2 st5f1,st5f2 default`: median mean ratio 0.873. The pairs are 0.784 and 0.986; the same
+  build differs by 0.828 between its two runs.
+- `perfcmp512.py p5h1,p5h2 p5f1,p5f2 dark`: median mean ratio 1.106, best-of 1.021. The pairs are 1.011 and 1.215;
+  the same build differs by 1.028.
+
+The fixed build's sections took twice as long on the wall clock:
+
+| section | HEAD0 p5h1 / p5h2 | fixed p5f1 / p5f2 |
+|---|---|---|
+| config | 67 s / 67 s | 168 s / 171 s |
+| states | 54 s / 55 s | 111 s / 115 s |
+
+Cause:
+- `Config-Capture` retakes a capture up to 4 times when a checked checkbox "has no glyph".
+- It judged the glyph by saturated pixels (chroma > 60), the accent-blue fill.
+- Feature 512 (F-09) made the Dark check mark neutral: #F0F0F0 on #383838, no accent.
+- So 15 Configuration pages of every fixed Dark run were retaken 4 times, noted "STILL blank/glyphless". HEAD0
+  had 1 such page.
+
+The glyph is there. The enlarged crops `core-config-general-checkbox-checked__dark` / `-unchecked__dark` of after5
+show the white mark in the grey box. The retakes only add repaints, which also feed the timing medians of those
+captures.
+
+Probe fix: a mark is now saturated pixels (Default) or at least 8 light pixels (luminance >= 200) inside the box's
+first 14 columns (Dark), `P512.Light`. In use from after6 on, with a fresh ABAB pair p6h1 p6f1 p6h2 p6f2 under the
+fixed probe.
+
+Seen on the way: "Allow only one instance of Tandem Commander at once" on Configuration > General is cut at the
+control's right edge ("... at one"). It is the same in before3 and after5, Dark and Default: the last ink column is
+278 of 285 in all four. It is pre-existing, from the dialog template's control width, and goes to the Inbox.
+
+**Build 20:43** with F-03 and the password mask: saltests 661,248 checks, 0 failed; `check_encoding.py --strict` 0.
+Code View, MD View and File Comparator rebuilt. Chain L (after6 core and plug-ins with the fixed probe, then p6
+ABAB) started 20:45.

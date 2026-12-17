@@ -1,0 +1,32 @@
+dark512_core st5h2 on C:\Users\pavel\AppData\Local\Temp\tc512_before_build\Debug_x64\tandemcommander.exe; OS 10.0.26300.0; themes Default; only 'states'
+---- theme default
+ROWS: SPIN-HOT default Configuration > Appearance: 0 pixels of the spin differ between a stable rest and the posted mouse move (no hot state drawn - not drivable this way)
+  NOT DRIVEN core-state-spin-hot default: a posted WM_MOUSEMOVE draws no hot state (the up-down control tracks the real cursor, which the hidden desktop does not move); the rest state is core-state-spin-rest
+  state chkfocus default: on General
+  state chkdisabled default: on General
+  state droplist default: on Panels
+  state combodisabled default: on General
+  state listbox default: on Colors
+  state editsel default: on Select (mask)
+  state spin default: on Appearance
+  section states default: 55 s
+ROWS: DEFAULT-SAME default core-state-button-default-focused__default.png: 84 pixels differ from before3
+ROWS: DEFAULT-SAME default core-state-button-default-while-other-focused__default.png: 0 pixels differ from before3
+ROWS: DEFAULT-SAME default core-state-button-default__default.png: 0 pixels differ from before3
+ROWS: DEFAULT-SAME default core-state-button-focused-nondefault__default.png: 84 pixels differ from before3
+ROWS: DEFAULT-SAME default core-state-buttons-cancel-focused__default.png: 247 pixels differ from before3
+ROWS: DEFAULT-SAME default core-state-buttons-default-focused__default.png: 247 pixels differ from before3
+ROWS: DEFAULT-SAME default core-state-checkbox-disabled-checked__default.png: 6 pixels differ from before3
+ROWS: DEFAULT-SAME default core-state-checkbox-focused__default.png: 147 pixels differ from before3
+ROWS: DEFAULT-SAME default core-state-checkbox-indeterminate__default.png: 83 pixels differ from before3
+ROWS: DEFAULT-SAME default core-state-combo-disabled__default.png: 10 pixels differ from before3
+ROWS: DEFAULT-SAME default core-state-combo-droplist-focused__default.png: 0 pixels differ from before3
+ROWS: DEFAULT-SAME default core-state-combo-droplist-rest__default.png: 0 pixels differ from before3
+ROWS: DEFAULT-SAME default core-state-edit-focused-selected__default.png: 33 pixels differ from before3
+ROWS: DEFAULT-SAME default core-state-listbox-selected-focused__default.png: 0 pixels differ from before3
+ROWS: DEFAULT-SAME default core-state-listbox-selected-unfocused__default.png: 0 pixels differ from before3
+ROWS: DEFAULT-SAME default core-state-spin-rest__default.png: 10 pixels differ from before3
+Registry: restored; identical=True; SHA-256 before AB741BA6A34CB803C329065D06BADBB3060C3A3D793AE6C70EEA3F8EB555424F / after AB741BA6A34CB803C329065D06BADBB3060C3A3D793AE6C70EEA3F8EB555424F
+registry restored+identical: True
+index.tsv rebuilt: 17 core lines + 0 lines of the other probes' index files
+captures: dark 0, default 16; NOT DRIVEN entries 1; ROWS lines 17
