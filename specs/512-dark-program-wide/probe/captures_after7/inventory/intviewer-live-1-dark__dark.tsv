@@ -1,0 +1,119 @@
+level	class	id	visible	text	rect
+top	UAC_InputIndicatorOverlayWnd	0	1		0,0,50,50
+top	UAC Input Indicator	0	1		0,0,50,50
+child	DirectUIHWND	0	1		0,0,50,50
+top	#32770	0	1	Find	0,0,1092,811
+child	Static	2518	1		8,53,1084,55
+child	Static	1150	1	&Named:	17,67,59,80
+child	ComboBox	2505	1		100,64,993,85
+child	Edit	1001	1		103,67,973,82
+child	Button	1	1	F&ind Now	1000,62,1075,85
+child	Static	1151	1	&Look in:	17,96,59,109
+child	ComboBox	2501	1		100,93,993,114
+child	Edit	1001	1		103,96,973,111
+child	Button	2502	1	&Add	1000,91,1075,114
+child	Button	2503	1	Search &subdirectories	100,120,231,140
+child	Button	2522	0	Search archives	233,120,364,140
+child	Button	2508	1	Sea&rch file content	17,143,126,163
+child	Static	2519	1		129,153,1075,155
+child	Static	2520	1	&Containing:	17,172,79,185
+child	ComboBox	2504	1		100,169,1050,190
+child	Edit	1001	1		103,172,1030,187
+child	Button	2523	1		1057,169,1075,190
+child	Button	2516	1	HE&X-mode	100,197,190,217
+child	Button	2515	1	Case sensi&tive	233,197,323,217
+child	Button	2514	1	&Whole words	100,216,190,236
+child	Button	2513	1	Re&gular expression	233,216,347,236
+child	Static	2511	0		80,168,86,244
+child	Button	2506	1	A&dvanced...	17,250,92,273
+child	Edit	2507	1		100,252,1075,273
+child	Static	2512	1	Fo&und Items: (%d)	17,282,1075,306
+child	WinLib Universal Window2	0	1		18,283,252,305
+child	SysListView32	2510	1		17,306,1075,780
+child	SysHeader32	0	1		19,308,1073,332
+child	msctls_statusbar32	2517	1		8,780,1084,803
+child	WinLib Universal Window2	0	1		8,30,1084,53
+top	TandemGitClientFrame	0	1	repo — Git Client	0,0,1000,700
+child	Edit	103	1		23,198,386,215
+child	Edit	108	1		413,123,413,140
+child	Edit	107	1		413,123,413,140
+child	Edit	106	1		841,123,977,140
+child	TandemGitClientWidget	100	1	repo	8,51,992,80
+child	TandemGitClientWidget	101	1		8,80,992,116
+child	TandemGitClientWidget	102	1		8,116,401,670
+child	TandemGitClientWidget	104	1		406,116,992,148
+child	TandemGitClientWidget	105	1		406,148,992,445
+child	TandemGitClientWidget	110	1		406,450,706,480
+child	TandemGitClientWidget	109	1		406,480,706,670
+child	TandemGitClientWidget	111	1		711,450,992,670
+child	Edit	112	1		723,581,980,666
+child	TandemGitClientWidget	117	0		8,51,8,51
+child	TandemGitClientWidget	114	0		8,51,8,51
+child	TandemGitClientWidget	116	0		8,51,8,51
+child	TandemGitClientWidget	113	0		8,51,8,51
+child	TandemGitClientWidget	115	0		8,51,8,51
+child	TandemGitClientWidget	124	0		8,51,8,51
+child	Edit	119	0		8,51,8,51
+child	TandemGitClientWidget	118	0		8,51,8,51
+child	TandemGitClientWidget	120	0		8,51,8,51
+child	TandemGitClientWidget	121	0		8,698,1092,730
+child	TandemGitClientWidget	122	1		8,670,992,692
+child	TandemGitClientWidget	123	0	Open a repository..., A folder with a Git working tree on this computer Choose a repository for this tab	406,116,992,670
+top	SFC Window Class	0	1	a.txt : b.txt - File Comparator - 2 Differences	0,0,1000,700
+child	ReBarWindow32	100	1		8,51,992,74
+child	ComboBox	102	1		280,51,992,74
+child	Edit	1001	1		283,54,972,71
+child	ToolbarWindow32	101	1		17,51,207,73
+child	FILECOMP - WinLib Universal Window	0	1		8,80,499,99
+child	FILECOMP - WinLib Universal Window	0	1		502,80,992,99
+child	SFC File View Window Class	103	1		8,101,499,692
+child	SFC File View Window Class	104	1		502,101,992,692
+child	SFC Split Bar Class	0	1		499,80,502,692
+top	Salamander's Viewer Window	0	1	C:\Users\pavel\AppData\Local\Temp\tc512probe_pl\left\notes.txt - Viewer	0,0,1000,700
+top	PICTVIEW - WinLib Universal Window2	0	1	C:\Users\pavel\AppData\Local\Temp\tc512probe_pl\left\image.png (360 x 260 x 16777216 colors - 100%) - PictView	0,0,1000,700
+child	ReBarWindow32	0	1		8,31,996,78
+child	WinLib Universal Window2	0	1		8,56,996,78
+child	WinLib Universal Window2	0	1		8,31,996,54
+child	PICTVIEW - WinLib Universal Window2	0	1		8,78,992,669
+child	msctls_statusbar32	0	1		8,669,992,692
+top	MDView - WinLib Universal Window2	0	1	C:\Users\pavel\AppData\Local\Temp\tc512probe_pl\left\readme.md - Markdown Viewer (100%)	0,0,1000,700
+child	Chrome_WidgetWin_0	0	1		8,51,992,692
+child	Chrome_WidgetWin_1	0	1	mdview.invalid/doc.html?v=2	8,51,992,692
+child	Chrome_RenderWidgetHostHWND	49	1	Chrome Legacy Window	8,51,992,692
+child	Intermediate D3D Window	0	1		8,51,992,692
+top	CodeView - WinLib Universal Window2	0	1	C:\Users\pavel\AppData\Local\Temp\tc512probe_pl\left\code.cpp [C++] - Code Viewer	0,0,1000,700
+child	Static	0	1	 17 lines | Ln 1, Col 1 | UTF-8 | CRLF | C++ | 100%	8,671,992,692
+child	Chrome_WidgetWin_0	0	1		8,51,992,671
+child	Chrome_WidgetWin_1	0	1	Code Viewer	8,51,992,671
+child	Chrome_RenderWidgetHostHWND	24	1	Chrome Legacy Window	8,51,992,671
+child	Intermediate D3D Window	0	1		8,51,992,671
+top	TandemCommanderMainWindowVer01	0	1	T512 - left - Tandem Commander 0.6.1 (x64) ST	0,0,1679,1142
+child	ReBarWindow32	0	1		8,31,1671,108
+child	WinLib Universal Window2	0	1		19,84,1669,106
+child	WinLib Universal Window2	0	1		846,59,1669,81
+child	WinLib Universal Window2	0	1		19,58,831,82
+child	WinLib Universal Window2	0	1		19,33,1669,56
+child	WinLib Universal Window2	0	1		9,108,838,1088
+child	WinLib Universal Window2	951	1		9,1068,838,1088
+child	WinLib Universal Window2	952	1		9,137,838,160
+child	WinLib Universal Window2	0	1		9,137,42,160
+child	SalamanderItemsBox	950	1		9,160,838,1068
+child	WinLib Universal Window2	0	1		10,1050,837,1067
+child	ScrollBar	0	1		10,1050,820,1067
+child	ScrollBar	0	1		820,161,837,1050
+child	WinLib Universal Window2	0	1		10,161,820,180
+child	WinLib Universal Window2	958	1		9,108,838,137
+child	WinLib Universal Window2	0	1		841,108,1670,1088
+child	WinLib Universal Window2	951	1		841,1068,1670,1088
+child	WinLib Universal Window2	952	1		841,137,1670,160
+child	WinLib Universal Window2	0	1		841,137,874,160
+child	SalamanderItemsBox	950	1		841,160,1670,1068
+child	WinLib Universal Window2	0	1		842,1050,1669,1067
+child	ScrollBar	0	1		842,1050,1652,1067
+child	ScrollBar	0	1		1652,161,1669,1050
+child	WinLib Universal Window2	0	1		842,161,1652,180
+child	WinLib Universal Window2	958	1		841,108,1670,137
+child	WinLib Universal Window2	0	1		9,1113,1670,1134
+child	ComboBox	955	1		8,1090,1671,1113
+child	Edit	1001	1		11,1093,1651,1110
+child	Static	957	1		12,1094,320,1109

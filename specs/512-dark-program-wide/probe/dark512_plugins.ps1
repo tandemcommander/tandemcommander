@@ -342,6 +342,34 @@ public static class Pl512
         using (var g = Graphics.FromImage(bmp)) { IntPtr dc = g.GetHdc(); PrintWindow(h, dc, 2u); g.ReleaseHdc(dc); }
         return FxTruthful(h, bmp);
     }
+    // checker iteration 3 preparation (C-1): visible push buttons of the window whose rectangle holds
+    // fewer than 20 edge pixels in the capture - a dialog's OK / Cancel / Help not painted at that moment
+    public static int UnpaintedButtons(IntPtr top, Bitmap b)
+    {
+        FxRECT tr; FxGetWindowRect(top, out tr);
+        int[] px = Px(b); int bw = b.Width, bh = b.Height, n = 0;
+        FxEnumChildWindows(top, (c, l) =>
+        {
+            if (!FxIsVisible(c)) return true;
+            var s = new StringBuilder(32); FxClass(c, s, 32);
+            if (s.ToString() != "Button") return true;
+            long st = GetWindowLongPtrW(c, -16).ToInt64() & 0xF;
+            if (st != 0 && st != 1) return true;
+            FxRECT r; FxGetWindowRect(c, out r);
+            int x0 = r.left - tr.left + 2, y0 = r.top - tr.top + 2, x1 = r.right - tr.left - 2, y1 = r.bottom - tr.top - 2;
+            if (x1 - x0 < 16 || y1 - y0 < 8 || x0 < 0 || y0 < 0 || x1 >= bw || y1 >= bh) return true;
+            int e = 0;
+            for (int y = y0; y < y1 && e < 20; y++) for (int x = x0; x < x1 && e < 20; x++)
+            {
+                int p = px[y * bw + x], q = px[y * bw + x + 1], d = px[(y + 1) * bw + x];
+                if (Math.Abs(Lum8(p) - Lum8(q)) > 24 || Math.Abs(Lum8(p) - Lum8(d)) > 24) e++;
+            }
+            if (e < 20) n++;
+            return true;
+        }, IntPtr.Zero);
+        return n;
+    }
+    static int Lum8(int c) { return (((c >> 16) & 255) * 299 + ((c >> 8) & 255) * 587 + (c & 255) * 114) / 1000; }
     public static Bitmap WholeFlags(IntPtr h, uint flags)
     {
         RECT r; GetWindowRect(h, out r);
@@ -609,12 +637,31 @@ function Stable-Capture([IntPtr]$H, [int]$Flags = 2) {
     return $a
 }
 # a window captured after a timed repaint; $null when the repaint or the capture blocked
+# checker iteration 3 preparation (C-1, C-2): see dark512_core.ps1 Fix-Unpainted
+function Fix-Unpainted([IntPtr]$W, $B, [int]$Count, [scriptblock]$Grab, [scriptblock]$Measure) {
+    if ($Count -le 0 -or $null -eq $B) { return $B }
+    for ($k = 1; $k -le 3; $k++) {
+        Start-Sleep -Milliseconds 500
+        $c = & $Grab $W
+        if ($null -eq $c -or $c.Width -ne $B.Width -or $c.Height -ne $B.Height) { if ($c) { $c.Dispose() }; continue }
+        $left = & $Measure $W $c
+        if ($left -eq 0) {
+            $c.Tag = ("{0} push button(s) unpainted in the capture after the timed repaint - captured again from the window DC without a repaint ({1}. try, 500 ms apart)" -f $Count, $k)
+            $B.Dispose(); return $c
+        }
+        $c.Dispose()
+    }
+    $t = ("{0} push button(s) unpainted in the capture, still after 3 window-DC tries" -f $Count)
+    $B.Tag = if ($B.Tag) { "$($B.Tag); $t" } else { $t }
+    return $B
+}
 function Cap-Win([IntPtr]$H, [string]$Id, [string]$Theme, [string]$Window, [string]$What, [string]$State = 'normal', [string]$Notes = '', [switch]$NoRepaint) {
     Guard-Mine
     if (-not [Drv098f]::IsWindow($H)) { Not-Driven $Id $Theme $Window $What 'the window is gone'; return $false }
     if (-not $NoRepaint) { if (-not [Pl512]::RepaintTimed($H, 15000)) { Not-Driven $Id $Theme $Window $What 'the repaint (RedrawWindow) blocked for 15 s (the program stayed responding?)'; return $false }; Start-Sleep -Milliseconds 300 }
     $b = Stable-Capture $H
     if ($null -eq $b) { Not-Driven $Id $Theme $Window $What 'the capture (PrintWindow) blocked for 15 s'; return $false }
+    $b = Fix-Unpainted $H $b ([Pl512]::UnpaintedButtons($H, $b)) { param($w) [Pl512]::Surface($w) } { param($w, $x) [Pl512]::UnpaintedButtons($w, $x) }
     Save-Cap $b $Id $Theme $Window $What $State $Notes
     $b.Dispose()
     return $true

@@ -1,0 +1,68 @@
+level	class	id	visible	text	rect
+top	UAC_InputIndicatorOverlayWnd	0	1		0,0,50,50
+top	UAC Input Indicator	0	1		0,0,50,50
+child	DirectUIHWND	0	1		0,0,50,50
+top	#32770	0	1	Compare Directories	0,0,399,351
+child	Static	1150	1	At first all names will be unselected in both panels.	22,41,280,54
+child	Static	1151	1	Files existing only in one panel will be selected.	22,55,301,68
+child	Static	1152	1	Compare files with same name by	22,81,185,94
+child	Static	1161	1		188,88,385,90
+child	Button	197	1	Si&ze	34,101,79,121
+child	Button	192	1	&Date and time	34,125,124,145
+child	Button	194	1	&Attributes	34,150,103,170
+child	Button	193	1	&Content	34,174,100,194
+child	Static	1160	1	Bigger files will be selected.	145,104,288,117
+child	Static	1153	1	Newer files will be selected.	145,129,288,142
+child	Static	1154	1	Files with different attributes will be selected.	145,153,376,166
+child	Static	1155	1	Files with different content will be selected.	145,177,366,190
+child	Static	1156	1	Subdirectories options	22,210,131,223
+child	Static	1162	1		134,216,385,218
+child	Button	195	1	Compare &subdirectories	34,231,172,251
+child	Button	196	0	C&ompare attributes of subdirectories 	34,286,238,306
+child	Button	231	0	S&elect subdirectories contained only in one panel	34,328,354,348
+child	Static	1157	1	Directories with different content will be selected.	52,250,304,263
+child	Static	1158	1	Directories existing only in one panel will be selected.	52,265,324,278
+child	Static	198	0	Directories with different attributes will be selected.	52,306,313,319
+child	Static	232	0	More options	22,363,87,376
+child	Static	233	0		90,369,385,371
+child	Button	234	0	Ignore &files:	34,384,142,404
+child	Edit	235	0		149,384,373,404
+child	Button	236	0	Ig&nore directories:	34,410,145,430
+child	Edit	237	0		149,410,373,430
+child	Static	102	0	mask hints	245,432,371,445
+child	Static	238	1		14,299,384,301
+child	Button	1	1	OK	29,310,104,333
+child	Button	2	1	Cancel	118,310,193,333
+child	Button	212	1	&More	206,310,281,333
+child	Button	9	1	Help	295,310,370,333
+child	Static	220	0		404,298,418,456
+top	TandemCommanderMainWindowVer01	0	1	T512 - left - Tandem Commander 0.6.1 (x64) ST	0,0,1679,1142
+child	ReBarWindow32	0	1		8,31,1671,108
+child	WinLib Universal Window2	0	1		19,84,1669,106
+child	WinLib Universal Window2	0	1		846,59,1669,81
+child	WinLib Universal Window2	0	1		19,58,831,82
+child	WinLib Universal Window2	0	1		19,33,1669,56
+child	WinLib Universal Window2	0	1		9,108,838,1088
+child	WinLib Universal Window2	951	1		9,1068,838,1088
+child	WinLib Universal Window2	952	1		9,137,838,160
+child	WinLib Universal Window2	0	1		9,137,42,160
+child	SalamanderItemsBox	950	1		9,160,838,1068
+child	WinLib Universal Window2	0	1		10,1050,837,1067
+child	ScrollBar	0	1		10,1050,820,1067
+child	ScrollBar	0	1		820,161,837,1050
+child	WinLib Universal Window2	0	1		10,161,820,180
+child	WinLib Universal Window2	958	1		9,108,838,137
+child	WinLib Universal Window2	0	1		841,108,1670,1088
+child	WinLib Universal Window2	951	1		841,1068,1670,1088
+child	WinLib Universal Window2	952	1		841,137,1670,160
+child	WinLib Universal Window2	0	1		841,137,874,160
+child	SalamanderItemsBox	950	1		841,160,1670,1068
+child	WinLib Universal Window2	0	1		842,1050,1669,1067
+child	ScrollBar	0	1		842,1050,1652,1067
+child	ScrollBar	0	1		1652,161,1669,1050
+child	WinLib Universal Window2	0	1		842,161,1652,180
+child	WinLib Universal Window2	958	1		841,108,1670,137
+child	WinLib Universal Window2	0	1		9,1113,1670,1134
+child	ComboBox	955	1		8,1090,1671,1113
+child	Edit	1001	1		305,1094,1651,1109
+child	Static	957	1		12,1094,305,1109

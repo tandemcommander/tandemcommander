@@ -1,0 +1,1077 @@
+dark512_plugins after7: waiting for the mutex Local\Tandem512Probe (21:51:02)
+dark512_plugins after7: mutex taken (21:51:02)
+dark512_plugins after7 on D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe; OS 10.0.26300.0; registry key existed True, backup C:\Users\pavel\AppData\Local\Temp\tc512pl_backup.reg
+probe configuration: English, hot keys [regedt.spl item 1: hot key 0x1034A; checksum.spl item 1: hot key 0x1034B]; FTP / SFTP bookmarks and histories, Git Client tabs / recent / GitPath set aside
+--- codeview dark (21:51:03)
+  codeview: [CodeView - WinLib Universal Window2 '...vel\AppData\Local\Temp\tc512probe_pl\left\code.cpp [C++] - Code Viewer'] [Static id=0]  17 lines | Ln 1, Col 1 | UTF-8 | CRLF | C++ | 100% | [Chrome_WidgetWin_1 id=0] Code Viewer | [Chrome_RenderWidgetHostHWND id=24] Chrome Legacy Window
+  captured codeview-window__dark.png (1000x700)
+ROWS: VIEW-LINE-codeview DARK PrintWindow: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..992: 0 []; row colours y48..y52: y48:#2D2D2Dx984 y49:#2D2D2Dx984 y50:#2D2D2Dx984 y51:#FFFFFFx984 y52:#FFFFFFx984
+ROWS: VIEW-LINE-codeview DARK WindowDC: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..992: 0 []; row colours y48..y52: y48:#2D2D2Dx984 y49:#2D2D2Dx984 y50:#2D2D2Dx984 y51:#FFFFFFx984 y52:#FFFFFFx984
+  captured codeview-window-surface__dark.png (1000x700)
+  codeview menu bar: 4 items: '&File' '&Edit' '&View' '&Help'
+  captured codeview-menu-file__dark.png (211x80)
+  captured codeview-menu-file-surface__dark.png (211x80)
+  captured codeview-menu-file-wmprint__dark.png (211x80)
+  codeview-menu-file items (4, popup 211x80): 0:'Next File' state 0x180 y3-26; 1:'Previous File' state 0x100 y26-49; 2:'' state 0x903 y49-54; 3:'Close' state 0x100 y54-77
+  captured codeview-menu-edit__dark.png (204x154)
+  captured codeview-menu-edit-surface__dark.png (204x154)
+  captured codeview-menu-edit-wmprint__dark.png (204x154)
+  codeview-menu-edit items (8, popup 204x154): 0:'Copy' state 0x180 y3-26; 1:'Select All' state 0x100 y26-49; 2:'' state 0x903 y49-54; 3:'Find' state 0x100 y54-77; 4:'Find Next' state 0x100 y77-100; 5:'Find Previous' state 0x100 y100-123; 6:'' state 0x903 y123-128; 7:'Go to Line' state 0x100 y128-151
+  captured codeview-menu-view__dark.png (185x200)
+ROWS: MENU-ARROW-codeview-view DARK 'Color Scheme' [selected] rows y3-26: bg #264F78, darkest #264F78 (1,00:1), most contrasting #FFFFFF 8,50:1, ink px 16 | 'Encoding' rows y26-49: bg #2D2D2D, darkest #2D2D2D (1,00:1), most contrasting #F0F0F0 12,08:1, ink px 16
+  captured codeview-menu-view-surface__dark.png (185x200)
+ROWS: MENU-ARROW-codeview-view-SURFACE DARK 'Color Scheme' [selected] rows y3-26: bg #264F78, darkest #264F78 (1,00:1), most contrasting #FFFFFF 8,50:1, ink px 16 | 'Encoding' rows y26-49: bg #2D2D2D, darkest #2D2D2D (1,00:1), most contrasting #F0F0F0 12,08:1, ink px 16
+  captured codeview-menu-view-wmprint__dark.png (185x200)
+ROWS: MENU-ARROW-codeview-view-WMPRINT DARK 'Color Scheme' [selected] rows y3-26: bg #264F78, darkest #264F78 (1,00:1), most contrasting #FFFFFF 8,50:1, ink px 16 | 'Encoding' rows y26-49: bg #2D2D2D, darkest #2D2D2D (1,00:1), most contrasting #F0F0F0 12,08:1, ink px 16
+  codeview-menu-view items (10, popup 185x200): 0:'Color Scheme' state 0xE90 sub y3-26; 1:'Encoding' state 0x2710 sub y26-49; 2:'' state 0x903 y49-54; 3:'Word Wrap' state 0x100 y54-77; 4:'Line Numbers' state 0x108 y77-100; 5:'Show Whitespace' state 0x100 y100-123; 6:'' state 0x903 y123-128; 7:'Zoom In' state 0x100 y128-151; 8:'Zoom Out' state 0x100 y151-174; 9:'Reset Zoom' state 0x100 y174-197
+  captured codeview-menu-view-selected-color-scheme__dark.png (185x200)
+ROWS: MENU-ARROW-codeview-view-selected-color-scheme DARK 'Color Scheme' [selected] rows y3-26: bg #264F78, darkest #264F78 (1,00:1), most contrasting #FFFFFF 8,50:1, ink px 16 | 'Encoding' rows y26-49: bg #2D2D2D, darkest #2D2D2D (1,00:1), most contrasting #F0F0F0 12,08:1, ink px 16
+  captured codeview-menu-view-sub-color-scheme__dark.png (204x310)
+  captured codeview-menu-view-sub-color-scheme-surface__dark.png (204x310)
+  captured codeview-menu-view-sub-color-scheme-wmprint__dark.png (204x310)
+  captured codeview-menu-view-selected-color-scheme-surface__dark.png (185x200)
+ROWS: MENU-ARROW-codeview-view-selected-color-scheme-SURFACE DARK 'Color Scheme' [selected] rows y3-26: bg #264F78, darkest #264F78 (1,00:1), most contrasting #FFFFFF 8,50:1, ink px 16 | 'Encoding' rows y26-49: bg #2D2D2D, darkest #2D2D2D (1,00:1), most contrasting #F0F0F0 12,08:1, ink px 16
+  captured codeview-menu-view-selected-color-scheme-wmprint__dark.png (185x200)
+ROWS: MENU-ARROW-codeview-view-selected-color-scheme-WMPRINT DARK 'Color Scheme' [selected] rows y3-26: bg #264F78, darkest #264F78 (1,00:1), most contrasting #FFFFFF 8,50:1, ink px 16 | 'Encoding' rows y26-49: bg #2D2D2D, darkest #2D2D2D (1,00:1), most contrasting #F0F0F0 12,08:1, ink px 16
+  captured codeview-menu-view-selected-encoding__dark.png (185x200)
+ROWS: MENU-ARROW-codeview-view-selected-encoding DARK 'Color Scheme' rows y3-26: bg #2D2D2D, darkest #2D2D2D (1,00:1), most contrasting #F0F0F0 12,08:1, ink px 16 | 'Encoding' [selected] rows y26-49: bg #264F78, darkest #264F78 (1,00:1), most contrasting #FFFFFF 8,50:1, ink px 16
+  captured codeview-menu-view-sub-encoding__dark.png (239x813)
+  captured codeview-menu-view-sub-encoding-surface__dark.png (239x813)
+  captured codeview-menu-view-sub-encoding-wmprint__dark.png (239x813)
+  captured codeview-menu-view-selected-encoding-surface__dark.png (185x200)
+ROWS: MENU-ARROW-codeview-view-selected-encoding-SURFACE DARK 'Color Scheme' rows y3-26: bg #2D2D2D, darkest #2D2D2D (1,00:1), most contrasting #F0F0F0 12,08:1, ink px 16 | 'Encoding' [selected] rows y26-49: bg #264F78, darkest #264F78 (1,00:1), most contrasting #FFFFFF 8,50:1, ink px 16
+  captured codeview-menu-view-selected-encoding-wmprint__dark.png (185x200)
+ROWS: MENU-ARROW-codeview-view-selected-encoding-WMPRINT DARK 'Color Scheme' rows y3-26: bg #2D2D2D, darkest #2D2D2D (1,00:1), most contrasting #F0F0F0 12,08:1, ink px 16 | 'Encoding' [selected] rows y26-49: bg #264F78, darkest #264F78 (1,00:1), most contrasting #FFFFFF 8,50:1, ink px 16
+  captured codeview-menu-help__dark.png (167x29)
+  captured codeview-menu-help-surface__dark.png (167x29)
+  captured codeview-menu-help-wmprint__dark.png (167x29)
+  codeview-menu-help items (1, popup 167x29): 0:'About Code Viewer' state 0x180 y3-26
+--- mdview dark (21:51:27)
+  mdview: [MDView - WinLib Universal Window2 '...pData\Local\Temp\tc512probe_pl\left\readme.md - Markdown Viewer (100%)'] [Chrome_WidgetWin_1 id=0] mdview.invalid/doc.html?v=2 | [Chrome_RenderWidgetHostHWND id=24] Chrome Legacy Window
+  captured mdview-window__dark.png (1000x700)
+ROWS: VIEW-LINE-mdview DARK PrintWindow: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..992: 0 []; row colours y48..y52: y48:#2D2D2Dx984 y49:#2D2D2Dx984 y50:#2D2D2Dx984 y51:#F2F3F5x984 y52:#F2F3F5x984
+ROWS: VIEW-LINE-mdview DARK WindowDC: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..992: 0 []; row colours y48..y52: y48:#2D2D2Dx984 y49:#2D2D2Dx984 y50:#2D2D2Dx984 y51:#F2F3F5x984 y52:#F2F3F5x984
+  captured mdview-window-surface__dark.png (1000x700)
+  mdview menu bar: 4 items: '&File' '&Edit' '&View' '&Help'
+  captured mdview-menu-file__dark.png (188x57)
+  captured mdview-menu-file-surface__dark.png (188x57)
+  captured mdview-menu-file-wmprint__dark.png (188x57)
+  mdview-menu-file items (3, popup 188x57): 0:'View Source' state 0x180 y3-26; 1:'' state 0x903 y26-31; 2:'Close' state 0x100 y31-54
+  captured mdview-menu-edit__dark.png (204x75)
+  captured mdview-menu-edit-surface__dark.png (204x75)
+  captured mdview-menu-edit-wmprint__dark.png (204x75)
+  mdview-menu-edit items (3, popup 204x75): 0:'Find' state 0x180 y3-26; 1:'Find Next' state 0x100 y26-49; 2:'Find Previous' state 0x100 y49-72
+  captured mdview-menu-view__dark.png (185x205)
+ROWS: MENU-ARROW-mdview-view DARK 'Color Scheme' [selected] rows y3-26: bg #264F78, darkest #264F78 (1,00:1), most contrasting #FFFFFF 8,50:1, ink px 16 | 'Page Width' rows y26-49: bg #2D2D2D, darkest #2D2D2D (1,00:1), most contrasting #F0F0F0 12,08:1, ink px 16
+  captured mdview-menu-view-surface__dark.png (185x205)
+ROWS: MENU-ARROW-mdview-view-SURFACE DARK 'Color Scheme' [selected] rows y3-26: bg #264F78, darkest #264F78 (1,00:1), most contrasting #FFFFFF 8,50:1, ink px 16 | 'Page Width' rows y26-49: bg #2D2D2D, darkest #2D2D2D (1,00:1), most contrasting #F0F0F0 12,08:1, ink px 16
+  captured mdview-menu-view-wmprint__dark.png (185x205)
+ROWS: MENU-ARROW-mdview-view-WMPRINT DARK 'Color Scheme' [selected] rows y3-26: bg #264F78, darkest #264F78 (1,00:1), most contrasting #FFFFFF 8,50:1, ink px 16 | 'Page Width' rows y26-49: bg #2D2D2D, darkest #2D2D2D (1,00:1), most contrasting #F0F0F0 12,08:1, ink px 16
+  mdview-menu-view items (11, popup 185x205): 0:'Color Scheme' state 0xC90 sub y3-26; 1:'Page Width' state 0x410 sub y26-49; 2:'' state 0x903 y49-54; 3:'Zoom In' state 0x100 y54-77; 4:'Zoom Out' state 0x100 y77-100; 5:'Reset Zoom' state 0x100 y100-123; 6:'' state 0x903 y123-128; 7:'Load Remote Images' state 0x100 y128-151; 8:'' state 0x903 y151-156; 9:'Refresh' state 0x100 y156-179; 10:'Automatic Refresh' state 0x108 y179-202
+  captured mdview-menu-view-selected-color-scheme__dark.png (185x205)
+ROWS: MENU-ARROW-mdview-view-selected-color-scheme DARK 'Color Scheme' [selected] rows y3-26: bg #264F78, darkest #264F78 (1,00:1), most contrasting #FFFFFF 8,50:1, ink px 16 | 'Page Width' rows y26-49: bg #2D2D2D, darkest #2D2D2D (1,00:1), most contrasting #F0F0F0 12,08:1, ink px 16
+  captured mdview-menu-view-sub-color-scheme__dark.png (181x264)
+  captured mdview-menu-view-sub-color-scheme-surface__dark.png (181x264)
+  captured mdview-menu-view-sub-color-scheme-wmprint__dark.png (181x264)
+  captured mdview-menu-view-selected-color-scheme-surface__dark.png (185x205)
+ROWS: MENU-ARROW-mdview-view-selected-color-scheme-SURFACE DARK 'Color Scheme' [selected] rows y3-26: bg #264F78, darkest #264F78 (1,00:1), most contrasting #FFFFFF 8,50:1, ink px 16 | 'Page Width' rows y26-49: bg #2D2D2D, darkest #2D2D2D (1,00:1), most contrasting #F0F0F0 12,08:1, ink px 16
+  captured mdview-menu-view-selected-color-scheme-wmprint__dark.png (185x205)
+ROWS: MENU-ARROW-mdview-view-selected-color-scheme-WMPRINT DARK 'Color Scheme' [selected] rows y3-26: bg #264F78, darkest #264F78 (1,00:1), most contrasting #FFFFFF 8,50:1, ink px 16 | 'Page Width' rows y26-49: bg #2D2D2D, darkest #2D2D2D (1,00:1), most contrasting #F0F0F0 12,08:1, ink px 16
+  captured mdview-menu-view-selected-page-width__dark.png (185x205)
+ROWS: MENU-ARROW-mdview-view-selected-page-width DARK 'Color Scheme' rows y3-26: bg #2D2D2D, darkest #2D2D2D (1,00:1), most contrasting #F0F0F0 12,08:1, ink px 16 | 'Page Width' [selected] rows y26-49: bg #264F78, darkest #264F78 (1,00:1), most contrasting #FFFFFF 8,50:1, ink px 16
+  captured mdview-menu-view-sub-page-width__dark.png (131x98)
+  captured mdview-menu-view-sub-page-width-surface__dark.png (131x98)
+  captured mdview-menu-view-sub-page-width-wmprint__dark.png (131x98)
+  captured mdview-menu-view-selected-page-width-surface__dark.png (185x205)
+ROWS: MENU-ARROW-mdview-view-selected-page-width-SURFACE DARK 'Color Scheme' rows y3-26: bg #2D2D2D, darkest #2D2D2D (1,00:1), most contrasting #F0F0F0 12,08:1, ink px 16 | 'Page Width' [selected] rows y26-49: bg #264F78, darkest #264F78 (1,00:1), most contrasting #FFFFFF 8,50:1, ink px 16
+  captured mdview-menu-view-selected-page-width-wmprint__dark.png (185x205)
+ROWS: MENU-ARROW-mdview-view-selected-page-width-WMPRINT DARK 'Color Scheme' rows y3-26: bg #2D2D2D, darkest #2D2D2D (1,00:1), most contrasting #F0F0F0 12,08:1, ink px 16 | 'Page Width' [selected] rows y26-49: bg #264F78, darkest #264F78 (1,00:1), most contrasting #FFFFFF 8,50:1, ink px 16
+  captured mdview-menu-help__dark.png (196x29)
+  captured mdview-menu-help-surface__dark.png (196x29)
+  captured mdview-menu-help-wmprint__dark.png (196x29)
+  mdview-menu-help items (1, popup 196x29): 0:'About Markdown Viewer' state 0x180 y3-26
+--- pictview dark (21:51:51)
+  pictview: [PICTVIEW - WinLib Universal Window2 '...robe_pl\left\image.png (360 x 260 x 16777216 colors - 100%) - PictView'] 
+  captured pictview-window__dark.png (1000x700)
+  captured pictview-menu-1__dark.png (333x420)
+ROWS: MENU-ARROW-pictview-1 DARK 18 text rows; rows with ink in the arrow column (submenu arrows, heuristic): row 5 y126+12: bg #2D2D2D, darkest #2D2D2D (1,00:1), most contrasting #F0F0F0 12,08:1, ink px 16 | row 14 y333+9: bg #2D2D2D, darkest #2D2D2D (1,00:1), most contrasting #F0F0F0 12,08:1, ink px 16 | row 15 y354+9: bg #2D2D2D, darkest #2D2D2D (1,00:1), most contrasting #F0F0F0 12,08:1, ink px 16 | row 16 y375+9: bg #2D2D2D, darkest #2D2D2D (1,00:1), most contrasting #F0F0F0 12,08:1, ink px 16
+  captured pictview-menu-2__dark.png (168x213)
+  captured pictview-menu-3__dark.png (167x240)
+ROWS: MENU-ARROW-pictview-3 DARK 10 text rows; rows with ink in the arrow column (submenu arrows, heuristic): row 9 y222+12: bg #2D2D2D, darkest #2D2D2D (1,00:1), most contrasting #F0F0F0 12,08:1, ink px 16
+  captured pictview-menu-4__dark.png (134x117)
+  captured pictview-menu-5__dark.png (141x96)
+  pictview dark: 5 popups at bar x 8,40,72,112,160
+  captured pictview-menu-1-selected-row5__dark.png (333x420)
+ROWS: MENU-ARROW-pictview-1-selected-row5 DARK 18 text rows; rows with ink in the arrow column (submenu arrows, heuristic): row 5 y120+21: bg #264F78, darkest #264F78 (1,00:1), most contrasting #FFFFFF 8,50:1, ink px 16 | row 14 y333+9: bg #2D2D2D, darkest #2D2D2D (1,00:1), most contrasting #F0F0F0 12,08:1, ink px 16 | row 15 y354+9: bg #2D2D2D, darkest #2D2D2D (1,00:1), most contrasting #F0F0F0 12,08:1, ink px 16 | row 16 y375+9: bg #2D2D2D, darkest #2D2D2D (1,00:1), most contrasting #F0F0F0 12,08:1, ink px 16
+  captured pictview-menu-1-sub-row5__dark.png (138x117)
+  captured pictview-menu-1-selected-row14__dark.png (333x420)
+ROWS: MENU-ARROW-pictview-1-selected-row14 DARK 18 text rows; rows with ink in the arrow column (submenu arrows, heuristic): row 5 y126+12: bg #2D2D2D, darkest #2D2D2D (1,00:1), most contrasting #F0F0F0 12,08:1, ink px 16 | row 14 y327+21: bg #264F78, darkest #264F78 (1,00:1), most contrasting #FFFFFF 8,50:1, ink px 16 | row 15 y354+9: bg #2D2D2D, darkest #2D2D2D (1,00:1), most contrasting #F0F0F0 12,08:1, ink px 16 | row 16 y375+9: bg #2D2D2D, darkest #2D2D2D (1,00:1), most contrasting #F0F0F0 12,08:1, ink px 16
+  captured pictview-menu-1-sub-row14__dark.png (246x144)
+  captured pictview-menu-1-selected-row15__dark.png (333x420)
+ROWS: MENU-ARROW-pictview-1-selected-row15 DARK 18 text rows; rows with ink in the arrow column (submenu arrows, heuristic): row 5 y126+12: bg #2D2D2D, darkest #2D2D2D (1,00:1), most contrasting #F0F0F0 12,08:1, ink px 16 | row 14 y333+9: bg #2D2D2D, darkest #2D2D2D (1,00:1), most contrasting #F0F0F0 12,08:1, ink px 16 | row 15 y348+21: bg #264F78, darkest #264F78 (1,00:1), most contrasting #FFFFFF 8,50:1, ink px 16 | row 16 y375+9: bg #2D2D2D, darkest #2D2D2D (1,00:1), most contrasting #F0F0F0 12,08:1, ink px 16
+  captured pictview-menu-1-sub-row15__dark.png (475x216)
+  captured pictview-menu-1-selected-row16__dark.png (333x420)
+ROWS: MENU-ARROW-pictview-1-selected-row16 DARK 18 text rows; rows with ink in the arrow column (submenu arrows, heuristic): row 5 y126+12: bg #2D2D2D, darkest #2D2D2D (1,00:1), most contrasting #F0F0F0 12,08:1, ink px 16 | row 14 y333+9: bg #2D2D2D, darkest #2D2D2D (1,00:1), most contrasting #F0F0F0 12,08:1, ink px 16 | row 15 y354+9: bg #2D2D2D, darkest #2D2D2D (1,00:1), most contrasting #F0F0F0 12,08:1, ink px 16 | row 16 y369+21: bg #264F78, darkest #264F78 (1,00:1), most contrasting #FFFFFF 8,50:1, ink px 16
+  captured pictview-menu-1-sub-row16__dark.png (389x216)
+  captured pictview-menu-3-selected-row9__dark.png (167x240)
+ROWS: MENU-ARROW-pictview-3-selected-row9 DARK 10 text rows; rows with ink in the arrow column (submenu arrows, heuristic): row 9 y216+21: bg #264F78, darkest #264F78 (1,00:1), most contrasting #FFFFFF 8,50:1, ink px 16
+  captured pictview-menu-3-sub-row9__dark.png (217x123)
+  captured pictview-dlg-zoom__dark.png (198x133)
+  captured pictview-dlg-zoom-combo-focused__dark.png (198x133)
+ROWS: ZOOM-COMBO-FOCUS DARK the combo box's 1-px border ring (most frequent colour): not focused #555555, focused #969696; combo style 0x50010202
+--- dbviewer dark (21:53:14)
+  dbviewer: [DBVIEWER - WinLib Universal Window2 '...pavel\AppData\Local\Temp\tc512probe_pl\left\data.csv - Database Viewer'] 
+  captured dbviewer-window__dark.png (1000x700)
+  captured dbviewer-menu-1__dark.png (173x123)
+ROWS: MENU-ARROW-dbviewer-1 DARK 5 text rows; rows with ink in the arrow column (submenu arrows, heuristic): row 3 y78+9: bg #2D2D2D, darkest #2D2D2D (1,00:1), most contrasting #F0F0F0 12,08:1, ink px 16
+  captured dbviewer-menu-2__dark.png (249x213)
+  captured dbviewer-menu-3__dark.png (158x81)
+  captured dbviewer-menu-4__dark.png (235x762)
+  captured dbviewer-menu-5__dark.png (134x48)
+  captured dbviewer-menu-6__dark.png (132x96)
+  dbviewer dark: 6 popups at bar x 8,40,72,112,176,232
+  captured dbviewer-menu-1-selected-row3__dark.png (173x123)
+ROWS: MENU-ARROW-dbviewer-1-selected-row3 DARK 5 text rows; rows with ink in the arrow column (submenu arrows, heuristic): row 3 y72+21: bg #264F78, darkest #264F78 (1,00:1), most contrasting #FFFFFF 8,50:1, ink px 16
+  captured dbviewer-menu-1-sub-row3__dark.png (246x144)
+--- peviewer dark (21:54:24)
+  peviewer: [Salamander's Viewer Window '...a\Local\Temp\tc512probe_pl\left\small.dll - Portable Executable Viewer'] 
+  captured peviewer-window__dark.png (1000x700)
+ROWS: VIEW-LINE-peviewer DARK PrintWindow: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..975: 967 [#F0F0F0x967]; row colours y48..y52: y48:#2D2D2Dx967 y49:#2D2D2Dx967 y50:#F0F0F0x967 y51:#1E1E1Ex967 y52:#1E1E1Ex967
+ROWS: VIEW-LINE-peviewer DARK WindowDC: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..975: 0 []; row colours y48..y52: y48:#2D2D2Dx967 y49:#2D2D2Dx967 y50:#2D2D2Dx967 y51:#1E1E1Ex967 y52:#1E1E1Ex967
+  captured peviewer-window-surface__dark.png (1000x700)
+  peviewer menu bar: 7 items: '&File' '&Edit' '&Search' '&View' '&Convert' '&Options' '&Help'
+  captured peviewer-menu-file__dark.png (169x108)
+ROWS: MENU-ARROW-peviewer-file DARK 'Other Files' rows y54-77: bg #2D2D2D, darkest #2D2D2D (1,00:1), most contrasting #F0F0F0 12,08:1, ink px 16
+  captured peviewer-menu-file-surface__dark.png (169x108)
+ROWS: MENU-ARROW-peviewer-file-SURFACE DARK 'Other Files' rows y54-77: bg #2D2D2D, darkest #2D2D2D (1,00:1), most contrasting #F0F0F0 12,08:1, ink px 16
+  captured peviewer-menu-file-wmprint__dark.png (169x108)
+ROWS: MENU-ARROW-peviewer-file-WMPRINT DARK 'Other Files' rows y54-77: bg #2D2D2D, darkest #2D2D2D (1,00:1), most contrasting #F0F0F0 12,08:1, ink px 16
+  peviewer-menu-file items (6, popup 169x108): 0:'Open' state 0x180 y3-26; 1:'Refresh' state 0x100 y26-49; 2:'' state 0x903 y49-54; 3:'Other Files' state 0x810 sub y54-77; 4:'' state 0x903 y77-82; 5:'Exit' state 0x100 y82-105
+  captured peviewer-menu-file-selected-other-files__dark.png (169x108)
+ROWS: MENU-ARROW-peviewer-file-selected-other-files DARK 'Other Files' [selected] rows y54-77: bg #264F78, darkest #264F78 (1,00:1), most contrasting #FFFFFF 8,50:1, ink px 16
+  captured peviewer-menu-file-sub-other-files__dark.png (275x154)
+  captured peviewer-menu-file-sub-other-files-surface__dark.png (275x154)
+  captured peviewer-menu-file-sub-other-files-wmprint__dark.png (275x154)
+  captured peviewer-menu-file-selected-other-files-surface__dark.png (169x108)
+ROWS: MENU-ARROW-peviewer-file-selected-other-files-SURFACE DARK 'Other Files' [selected] rows y54-77: bg #264F78, darkest #264F78 (1,00:1), most contrasting #FFFFFF 8,50:1, ink px 16
+  captured peviewer-menu-file-selected-other-files-wmprint__dark.png (169x108)
+ROWS: MENU-ARROW-peviewer-file-selected-other-files-WMPRINT DARK 'Other Files' [selected] rows y54-77: bg #264F78, darkest #264F78 (1,00:1), most contrasting #FFFFFF 8,50:1, ink px 16
+  captured peviewer-menu-edit__dark.png (197x80)
+  captured peviewer-menu-edit-surface__dark.png (197x80)
+  captured peviewer-menu-edit-wmprint__dark.png (197x80)
+  peviewer-menu-edit items (4, popup 197x80): 0:'Copy' state 0x181 y3-26; 1:'Copy to File' state 0x100 y26-49; 2:'' state 0x903 y49-54; 3:'Select All' state 0x100 y54-77
+  captured peviewer-menu-search__dark.png (198x75)
+  captured peviewer-menu-search-surface__dark.png (198x75)
+  captured peviewer-menu-search-wmprint__dark.png (198x75)
+  peviewer-menu-search items (3, popup 198x75): 0:'Find' state 0x180 y3-26; 1:'Find Next' state 0x100 y26-49; 2:'Find Previous' state 0x100 y49-72
+  captured peviewer-menu-view__dark.png (207x192)
+  captured peviewer-menu-view-surface__dark.png (207x192)
+  captured peviewer-menu-view-wmprint__dark.png (207x192)
+  peviewer-menu-view items (12, popup 207x192): 0:'Auto-Select' state 0x188 y3-26; 1:'' state 0x903 y26-31; 2:'Hex' state 0x100 y31-54; 3:'Text' state 0x308 y54-77; 4:'' state 0x903 y77-82; 5:'Set as Default' state 0x100 y82-105; 6:'' state 0x903 y105-110; 7:'Full Screen' state 0x100 y110-133; 8:'' state 0x903 y133-138; 9:'Go To Offset' state 0x100 y138-161; 10:'' state 0x903 y161-166; 11:'Wrap' state 0x108 y166-189
+  captured peviewer-menu-convert__dark.png (250x846)
+  captured peviewer-menu-convert-surface__dark.png (250x846)
+  captured peviewer-menu-convert-wmprint__dark.png (250x846)
+  peviewer-menu-convert items (42, popup 250x846): 0:'Auto-Select' state 0x188 y3-26; 1:'' state 0x903 y26-31; 2:'UTF-8' state 0x100 y31-54; 3:'Don't Convert' state 0x308 y54-77; 4:'' state 0x903 y77-82; 5:'ISO-8859-2 - CP1250' state 0x100 y82-105; 6:'Kameni\u010Dt\u00ED - CP1250' state 0x100 y105-128; 7:'CP852 - CP1250' state 0x100 y128-151; 8:'MAC CE - CP1250' state 0x100 y151-174; 9:'KOI-8 \u010CS2 - CP1250' state 0x100 y174-197; 10:'ISO-8859-1 - CP1250' state 0x100 y197-220; 11:'EBCDIC IBM International - CP1250' state 0x100 y220-243; 12:'Cork - CP1250' state 0x100 y243-266; 13:'' state 0x903 y266-271; 14:'CP1250 - ISO-8859-2' state 0x100 y271-294; 15:'CP1250 - CP852' state 0x100 y294-317; 16:'CP1250 - Kameni\u010Dt\u00ED' state 0x100 y317-340; 17:'CP1250 - MAC CE' state 0x100 y340-363; 18:'CP1250 - KOI-8 \u010CS2' state 0x100 y363-386; 19:'CP1250 - ISO-8859-1' state 0x100 y386-409; 20:'CP1250 - EBCDIC IBM International' state 0x100 y409-432; 21:'CP1250 - Cork' state 0x100 y432-455; 22:'' state 0x903 y455-460; 23:'CP1250 - ASCII' state 0x100 y460-483; 24:'ISO-8859-2 - ASCII' state 0x100 y483-506; 25:'CP852 - ASCII' state 0x100 y506-529; 26:'Kameni\u010Dt\u00ED - ASCII' state 0x100 y529-552; 27:'MAC CE - ASCII' state 0x100 y552-575; 28:'KOI-8 \u010CS2 - ASCII' state 0x100 y575-598; 29:'ISO-8859-1 - ASCII' state 0x100 y598-621; 30:'EBCDIC IBM International - ASCII' state 0x100 y621-644; 31:'Cork - ASCII' state 0x100 y644-667; 32:'' state 0x903 y667-672; 33:'Kameni\u010Dt\u00ED - CP852' state 0x100 y672-695; 34:'CP852 - Kameni\u010Dt\u00ED' state 0x100 y695-718; 35:'' state 0x903 y718-723; 36:'OEM - ANSI' state 0x100 y723-746; 37:'ANSI - OEM' state 0x100 y746-769; 38:'' state 0x903 y769-774; 39:'Set as Default' state 0x100 y774-797; 40:'Next' state 0x100 y797-820; 41:'Previous' state 0x100 y820-843
+  captured peviewer-menu-options__dark.png (249x57)
+  captured peviewer-menu-options-surface__dark.png (249x57)
+  captured peviewer-menu-options-wmprint__dark.png (249x57)
+  peviewer-menu-options items (3, popup 249x57): 0:'Configuration' state 0x180 y3-26; 1:'' state 0x903 y26-31; 2:'Auto-Copy Selection to Clipboard' state 0x100 y31-54
+  captured peviewer-menu-help__dark.png (175x52)
+  captured peviewer-menu-help-surface__dark.png (175x52)
+  captured peviewer-menu-help-wmprint__dark.png (175x52)
+  peviewer-menu-help items (2, popup 175x52): 0:'Contents' state 0x180 y3-26; 1:'Keyboard Shortcuts' state 0x100 y26-49
+--- filecomp dark (21:54:50)
+  captured filecomp-dlg-compare__dark.png (357x190)
+  captured filecomp-window__dark.png (1000x700)
+ROWS: VIEW-LINE-filecomp DARK PrintWindow: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..992: 0 []; row colours y48..y52: y48:#2D2D2Dx984 y49:#2D2D2Dx984 y50:#2D2D2Dx984 y51:#2D2D2Dx982,#464646x1,#1A1A1Ax1 y52:#1A1A1Ax710,#2D2D2Dx272,#464646x2
+ROWS: VIEW-LINE-filecomp DARK WindowDC: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..992: 0 []; row colours y48..y52: y48:#2D2D2Dx984 y49:#2D2D2Dx984 y50:#2D2D2Dx984 y51:#2D2D2Dx982,#464646x1,#1A1A1Ax1 y52:#1A1A1Ax710,#2D2D2Dx272,#464646x2
+  captured filecomp-window-surface__dark.png (1000x700)
+  filecomp menu bar: 5 items: '&File' '&Edit' '&View' '&Options' '&Help'
+  captured filecomp-menu-file__dark.png (179x80)
+  captured filecomp-menu-file-surface__dark.png (179x80)
+  captured filecomp-menu-file-wmprint__dark.png (179x80)
+  filecomp-menu-file items (4, popup 179x80): 0:'Compare' state 0x180 y3-26; 1:'Recompare' state 0x100 y26-49; 2:'' state 0x903 y49-54; 3:'Exit' state 0x100 y54-77
+  captured filecomp-menu-edit__dark.png (141x29)
+  captured filecomp-menu-edit-surface__dark.png (141x29)
+  captured filecomp-menu-edit-wmprint__dark.png (141x29)
+  filecomp-menu-edit items (1, popup 141x29): 0:'Copy' state 0x181 y3-26
+  captured filecomp-menu-view__dark.png (279x320)
+  captured filecomp-menu-view-surface__dark.png (279x320)
+  captured filecomp-menu-view-wmprint__dark.png (279x320)
+  filecomp-menu-view items (16, popup 279x320): 0:'Show White Space' state 0x180 y3-26; 1:'Show Only Differences' state 0x100 y26-49; 2:'Detailed Differences' state 0x108 y49-72; 3:'' state 0x903 y72-77; 4:'First Difference' state 0x101 y77-100; 5:'Previous Difference' state 0x101 y100-123; 6:'Next Difference' state 0x100 y123-146; 7:'Last Difference' state 0x100 y146-169; 8:'' state 0x903 y169-174; 9:'Show Caret' state 0x100 y174-197; 10:'' state 0x903 y197-202; 11:'Maximize Left File View' state 0x100 y202-225; 12:'Maximize Right File View' state 0x100 y225-248; 13:'Size File Views Equally' state 0x100 y248-271; 14:'Toggle Full Screen' state 0x100 y271-294; 15:'Horizontal View' state 0x100 y294-317
+  captured filecomp-menu-options__dark.png (249x57)
+  captured filecomp-menu-options-surface__dark.png (249x57)
+  captured filecomp-menu-options-wmprint__dark.png (249x57)
+  filecomp-menu-options items (3, popup 249x57): 0:'Auto-Copy Selection to Clipboard' state 0x180 y3-26; 1:'' state 0x903 y26-31; 2:'Configuration' state 0x100 y31-54
+  captured filecomp-menu-help__dark.png (175x80)
+  captured filecomp-menu-help-surface__dark.png (175x80)
+  captured filecomp-menu-help-wmprint__dark.png (175x80)
+  filecomp-menu-help items (4, popup 175x80): 0:'Contents' state 0x180 y3-26; 1:'Keyboard Shortcuts' state 0x100 y26-49; 2:'' state 0x903 y49-54; 3:'About' state 0x100 y54-77
+--- diskmap dark (21:55:12)
+  captured diskmap-window__dark.png (1000x700)
+ROWS: VIEW-LINE-diskmap DARK PrintWindow: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..992: 0 []; row colours y48..y52: y48:#2D2D2Dx984 y49:#2D2D2Dx984 y50:#2D2D2Dx984 y51:#1A1A1Ax984 y52:#464646x984
+ROWS: VIEW-LINE-diskmap DARK WindowDC: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..992: 0 []; row colours y48..y52: y48:#2D2D2Dx984 y49:#2D2D2Dx984 y50:#2D2D2Dx984 y51:#1A1A1Ax984 y52:#464646x984
+  captured diskmap-window-surface__dark.png (1000x700)
+  diskmap menu bar: 4 items: '&File' '&View' '&Options' '&Help'
+  captured diskmap-menu-file__dark.png (172x131)
+  captured diskmap-menu-file-surface__dark.png (172x131)
+  captured diskmap-menu-file-wmprint__dark.png (172x131)
+  diskmap-menu-file items (7, popup 172x131): 0:'Open File' state 0x181 y3-26; 1:'Focus in Panel' state 0x101 y26-49; 2:'' state 0x903 y49-54; 3:'Abort' state 0x101 y54-77; 4:'Refresh' state 0x100 y77-100; 5:'' state 0x903 y100-105; 6:'Close' state 0x100 y105-128
+  captured diskmap-menu-view__dark.png (232x103)
+  captured diskmap-menu-view-surface__dark.png (232x103)
+  captured diskmap-menu-view-wmprint__dark.png (232x103)
+  diskmap-menu-view items (5, popup 232x103): 0:'Zoom In' state 0x181 y3-26; 1:'Zoom Out' state 0x101 y26-49; 2:'Unzoom' state 0x101 y49-72; 3:'' state 0x903 y72-77; 4:'Log Window' state 0x100 y77-100
+  captured diskmap-menu-options__dark.png (207x103)
+ROWS: MENU-ARROW-diskmap-options DARK 'Tooltip Path Format' rows y49-72: bg #2D2D2D, darkest #2D2D2D (1,00:1), most contrasting #F0F0F0 12,08:1, ink px 16
+  captured diskmap-menu-options-surface__dark.png (207x103)
+ROWS: MENU-ARROW-diskmap-options-SURFACE DARK 'Tooltip Path Format' rows y49-72: bg #2D2D2D, darkest #2D2D2D (1,00:1), most contrasting #F0F0F0 12,08:1, ink px 16
+  captured diskmap-menu-options-wmprint__dark.png (207x103)
+ROWS: MENU-ARROW-diskmap-options-WMPRINT DARK 'Tooltip Path Format' rows y49-72: bg #2D2D2D, darkest #2D2D2D (1,00:1), most contrasting #F0F0F0 12,08:1, ink px 16
+  diskmap-menu-options items (5, popup 207x103): 0:'Highlight Folders' state 0x188 y3-26; 1:'Display Tooltip' state 0x108 y26-49; 2:'Tooltip Path Format' state 0x310 sub y49-72; 3:'' state 0x903 y72-77; 4:'Confirm Close on Esc' state 0x108 y77-100
+  captured diskmap-menu-options-selected-tooltip-path-format__dark.png (207x103)
+ROWS: MENU-ARROW-diskmap-options-selected-tooltip-path-format DARK 'Tooltip Path Format' [selected] rows y49-72: bg #264F78, darkest #264F78 (1,00:1), most contrasting #FFFFFF 8,50:1, ink px 16
+  captured diskmap-menu-options-sub-tooltip-path-format__dark.png (115x75)
+  captured diskmap-menu-options-sub-tooltip-path-format-surface__dark.png (115x75)
+  captured diskmap-menu-options-sub-tooltip-path-format-wmprint__dark.png (115x75)
+  captured diskmap-menu-options-selected-tooltip-path-format-surface__dark.png (207x103)
+ROWS: MENU-ARROW-diskmap-options-selected-tooltip-path-format-SURFACE DARK 'Tooltip Path Format' [selected] rows y49-72: bg #264F78, darkest #264F78 (1,00:1), most contrasting #FFFFFF 8,50:1, ink px 16
+  captured diskmap-menu-options-selected-tooltip-path-format-wmprint__dark.png (207x103)
+ROWS: MENU-ARROW-diskmap-options-selected-tooltip-path-format-WMPRINT DARK 'Tooltip Path Format' [selected] rows y49-72: bg #264F78, darkest #264F78 (1,00:1), most contrasting #FFFFFF 8,50:1, ink px 16
+  captured diskmap-menu-help__dark.png (108x29)
+  captured diskmap-menu-help-surface__dark.png (108x29)
+  captured diskmap-menu-help-wmprint__dark.png (108x29)
+  diskmap-menu-help items (1, popup 108x29): 0:'About' state 0x180 y3-26
+--- regedt dark (21:55:37)
+  captured regedt-panel__dark.png (1679x1142)
+  captured regedt-dlg-find__dark.png (516x429)
+--- gitclient dark (21:55:50)
+  captured gitclient-window__dark.png (1100x760)
+ROWS: VIEW-LINE-gitclient DARK PrintWindow: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..1092: 0 []; row colours y48..y52: y48:#2D2D2Dx1084 y49:#2D2D2Dx1084 y50:#2D2D2Dx1084 y51:#2D2D2Dx994,#1F6FBFx90 y52:#2D2D2Dx994,#1F6FBFx90
+ROWS: VIEW-LINE-gitclient DARK WindowDC: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..1092: 0 []; row colours y48..y52: y48:#2D2D2Dx1084 y49:#2D2D2Dx1084 y50:#2D2D2Dx1084 y51:#2D2D2Dx994,#1F6FBFx90 y52:#2D2D2Dx994,#1F6FBFx90
+  captured gitclient-window-surface__dark.png (1100x760)
+  gitclient menu bar: 7 items: '&File' '&Edit' '&View' '&Repository' '&Actions' '&Tools' '&Help'
+  captured gitclient-menu-file__dark.png (254x177)
+ROWS: MENU-ARROW-gitclient-file DARK 'Recent Repositories' rows y49-72: bg #2D2D2D, darkest #2D2D2D (1,00:1), most contrasting #F0F0F0 12,08:1, ink px 16
+  captured gitclient-menu-file-surface__dark.png (254x177)
+ROWS: MENU-ARROW-gitclient-file-SURFACE DARK 'Recent Repositories' rows y49-72: bg #2D2D2D, darkest #2D2D2D (1,00:1), most contrasting #F0F0F0 12,08:1, ink px 16
+  captured gitclient-menu-file-wmprint__dark.png (254x177)
+ROWS: MENU-ARROW-gitclient-file-WMPRINT DARK 'Recent Repositories' rows y49-72: bg #2D2D2D, darkest #2D2D2D (1,00:1), most contrasting #F0F0F0 12,08:1, ink px 16
+  gitclient-menu-file items (9, popup 254x177): 0:'New Tab' state 0x180 y3-26; 1:'Open Repository' state 0x100 y26-49; 2:'Recent Repositories' state 0x110 sub y49-72; 3:'' state 0x903 y72-77; 4:'Clone' state 0x100 y77-100; 5:'Initialize Repository' state 0x100 y100-123; 6:'' state 0x903 y123-128; 7:'Close Tab' state 0x100 y128-151; 8:'Close Window' state 0x100 y151-174
+  captured gitclient-menu-file-selected-recent-repositories__dark.png (254x177)
+ROWS: MENU-ARROW-gitclient-file-selected-recent-repositories DARK 'Recent Repositories' [selected] rows y49-72: bg #264F78, darkest #264F78 (1,00:1), most contrasting #FFFFFF 8,50:1, ink px 16
+  captured gitclient-menu-file-sub-recent-repositories__dark.png (382x29)
+  captured gitclient-menu-file-sub-recent-repositories-surface__dark.png (382x29)
+  captured gitclient-menu-file-sub-recent-repositories-wmprint__dark.png (382x29)
+  captured gitclient-menu-file-selected-recent-repositories-surface__dark.png (254x177)
+ROWS: MENU-ARROW-gitclient-file-selected-recent-repositories-SURFACE DARK 'Recent Repositories' [selected] rows y49-72: bg #264F78, darkest #264F78 (1,00:1), most contrasting #FFFFFF 8,50:1, ink px 16
+  captured gitclient-menu-file-selected-recent-repositories-wmprint__dark.png (254x177)
+ROWS: MENU-ARROW-gitclient-file-selected-recent-repositories-WMPRINT DARK 'Recent Repositories' [selected] rows y49-72: bg #264F78, darkest #264F78 (1,00:1), most contrasting #FFFFFF 8,50:1, ink px 16
+  captured gitclient-menu-edit__dark.png (232x136)
+  captured gitclient-menu-edit-surface__dark.png (232x136)
+  captured gitclient-menu-edit-wmprint__dark.png (232x136)
+  gitclient-menu-edit items (8, popup 232x136): 0:'Undo Last Operation' state 0x181 y3-26; 1:'' state 0x903 y26-31; 2:'Copy' state 0x100 y31-54; 3:'Select All' state 0x100 y54-77; 4:'' state 0x903 y77-82; 5:'Jump To' state 0x100 y82-105; 6:'' state 0x903 y105-110; 7:'Options' state 0x100 y110-133
+  captured gitclient-menu-view__dark.png (189x353)
+  captured gitclient-menu-view-surface__dark.png (189x353)
+  captured gitclient-menu-view-wmprint__dark.png (189x353)
+  gitclient-menu-view items (19, popup 189x353): 0:'File Status' state 0x180 y3-26; 1:'History' state 0x108 y26-49; 2:'' state 0x903 y49-54; 3:'Refresh' state 0x100 y54-77; 4:'' state 0x903 y77-82; 5:'All Branches' state 0x108 y82-105; 6:'Current Branch' state 0x100 y105-128; 7:'Show Remote Branches' state 0x108 y128-151; 8:'Show Tags' state 0x108 y151-174; 9:'' state 0x903 y174-179; 10:'Date Order' state 0x108 y179-202; 11:'Ancestor Order' state 0x100 y202-225; 12:'First Parent Only' state 0x100 y225-248; 13:'' state 0x903 y248-253; 14:'Sidebar' state 0x108 y253-276; 15:'Toolbar Labels' state 0x108 y276-299; 16:'' state 0x903 y299-304; 17:'Command Log' state 0x100 y304-327; 18:'Operation Progress' state 0x101 y327-350
+  captured gitclient-menu-repository__dark.png (269x440)
+ROWS: MENU-ARROW-gitclient-repository DARK 'Git LFS' rows y266-289: bg #2D2D2D, darkest #2D2D2D (1,00:1), most contrasting #F0F0F0 12,08:1, ink px 16
+  captured gitclient-menu-repository-surface__dark.png (269x440)
+ROWS: MENU-ARROW-gitclient-repository-SURFACE DARK 'Git LFS' rows y266-289: bg #2D2D2D, darkest #2D2D2D (1,00:1), most contrasting #F0F0F0 12,08:1, ink px 16
+  captured gitclient-menu-repository-wmprint__dark.png (269x440)
+ROWS: MENU-ARROW-gitclient-repository-WMPRINT DARK 'Git LFS' rows y266-289: bg #2D2D2D, darkest #2D2D2D (1,00:1), most contrasting #F0F0F0 12,08:1, ink px 16
+  gitclient-menu-repository items (22, popup 269x440): 0:'Refresh Remote Status' state 0x181 y3-26; 1:'Fetch' state 0x101 y26-49; 2:'Pull' state 0x101 y49-72; 3:'Push' state 0x101 y72-95; 4:'' state 0x903 y95-100; 5:'Checkout' state 0x100 y100-123; 6:'Branch' state 0x100 y123-146; 7:'Merge' state 0x100 y146-169; 8:'Rebase' state 0x100 y169-192; 9:'Tag' state 0x100 y192-215; 10:'Stash' state 0x100 y215-238; 11:'Reset Current Branch' state 0x100 y238-261; 12:'' state 0x903 y261-266; 13:'Git LFS' state 0xA10 sub y266-289; 14:'' state 0x903 y289-294; 15:'Optimize History Loading' state 0x100 y294-317; 16:'Sign In' state 0x100 y317-340; 17:'Repository Settings' state 0x100 y340-363; 18:'' state 0x903 y363-368; 19:'Show in Panel' state 0x100 y368-391; 20:'Open in Explorer' state 0x100 y391-414; 21:'Terminal' state 0x100 y414-437
+  captured gitclient-menu-repository-selected-git-lfs__dark.png (269x440)
+ROWS: MENU-ARROW-gitclient-repository-selected-git-lfs DARK 'Git LFS' [selected] rows y266-289: bg #264F78, darkest #264F78 (1,00:1), most contrasting #FFFFFF 8,50:1, ink px 16
+  captured gitclient-menu-repository-sub-git-lfs__dark.png (246x200)
+  captured gitclient-menu-repository-sub-git-lfs-surface__dark.png (246x200)
+  captured gitclient-menu-repository-sub-git-lfs-wmprint__dark.png (246x200)
+  captured gitclient-menu-repository-selected-git-lfs-surface__dark.png (269x440)
+ROWS: MENU-ARROW-gitclient-repository-selected-git-lfs-SURFACE DARK 'Git LFS' [selected] rows y266-289: bg #264F78, darkest #264F78 (1,00:1), most contrasting #FFFFFF 8,50:1, ink px 16
+  captured gitclient-menu-repository-selected-git-lfs-wmprint__dark.png (269x440)
+ROWS: MENU-ARROW-gitclient-repository-selected-git-lfs-WMPRINT DARK 'Git LFS' [selected] rows y266-289: bg #264F78, darkest #264F78 (1,00:1), most contrasting #FFFFFF 8,50:1, ink px 16
+  captured gitclient-menu-actions__dark.png (291x440)
+ROWS: MENU-ARROW-gitclient-actions DARK 'Resolve Conflicts' rows y271-294: bg #2D2D2D, darkest #2D2D2D (1,00:1), most contrasting #969696 4,66:1, ink px 16
+  captured gitclient-menu-actions-surface__dark.png (291x440)
+ROWS: MENU-ARROW-gitclient-actions-SURFACE DARK 'Resolve Conflicts' rows y271-294: bg #2D2D2D, darkest #2D2D2D (1,00:1), most contrasting #969696 4,66:1, ink px 16
+  captured gitclient-menu-actions-wmprint__dark.png (291x440)
+ROWS: MENU-ARROW-gitclient-actions-WMPRINT DARK 'Resolve Conflicts' rows y271-294: bg #2D2D2D, darkest #2D2D2D (1,00:1), most contrasting #969696 4,66:1, ink px 16
+  gitclient-menu-actions items (22, popup 291x440): 0:'Commit' state 0x181 y3-26; 1:'Stage All and Commit' state 0x100 y26-49; 2:'' state 0x903 y49-54; 3:'Stage Selected' state 0x101 y54-77; 4:'Unstage Selected' state 0x101 y77-100; 5:'Stage All' state 0x100 y100-123; 6:'Unstage All' state 0x101 y123-146; 7:'Discard' state 0x100 y146-169; 8:'Remove' state 0x101 y169-192; 9:'' state 0x903 y192-197; 10:'Show Diff' state 0x100 y197-220; 11:'View' state 0x100 y220-243; 12:'Edit' state 0x100 y243-266; 13:'' state 0x903 y266-271; 14:'Resolve Conflicts' state 0x811 sub y271-294; 15:'Continue Operation' state 0x101 y294-317; 16:'Skip Commit' state 0x101 y317-340; 17:'Abort Operation' state 0x101 y340-363; 18:'' state 0x903 y363-368; 19:'Ignore' state 0x101 y368-391; 20:'Stop Tracking' state 0x101 y391-414; 21:'Copy Path' state 0x100 y414-437
+  NOT DRIVEN gitclient-menu-actions-sub-resolve-conflicts dark: the item is disabled (grayed) - its submenu cannot open; the disabled row is in the popup capture
+  captured gitclient-menu-tools__dark.png (151x80)
+  captured gitclient-menu-tools-surface__dark.png (151x80)
+  captured gitclient-menu-tools-wmprint__dark.png (151x80)
+  gitclient-menu-tools items (4, popup 151x80): 0:'Detect Git Again' state 0x180 y3-26; 1:'Command Log' state 0x100 y26-49; 2:'' state 0x903 y49-54; 3:'Options' state 0x100 y54-77
+  captured gitclient-menu-help__dark.png (187x80)
+  captured gitclient-menu-help-surface__dark.png (187x80)
+  captured gitclient-menu-help-wmprint__dark.png (187x80)
+  gitclient-menu-help items (4, popup 187x80): 0:'Git Documentation' state 0x180 y3-26; 1:'Git LFS Documentation' state 0x100 y26-49; 2:'' state 0x903 y49-54; 3:'About Git Client' state 0x100 y54-77
+--- renamer dark (21:56:29)
+  captured renamer-dlg__dark.png (816x664)
+  captured renamer-menu-1__dark.png (145x96)
+  captured renamer-menu-2__dark.png (277x90)
+  captured renamer-menu-3__dark.png (228x159)
+  captured renamer-menu-4__dark.png (220x171)
+  captured renamer-menu-5__dark.png (197x48)
+  renamer dark: 5 popups at bar x 8,80,120,160,216
+--- checksum dark (21:57:59)
+  captured checksum-dlg-verify__dark.png (433x301)
+  captured checksum-dlg-calculate__dark.png (662x301)
+--- ftp dark (21:58:22)
+  captured ftp-dlg-connect__dark.png (639x306)
+--- sftp dark (21:58:30)
+  captured sftp-dlg-connect__dark.png (560x445)
+--- undelete dark (21:58:38)
+  captured undelete-dlg-restore__dark.png (681x502)
+--- fsplugins dark (21:58:46)
+  captured folders-panel__dark.png (1679x1142)
+  captured portables-panel__dark.png (1679x1142)
+--- sheets dark (21:59:08)
+  plugins manager: 21 plug-ins: 7zip=7-Zip; checksum=Checksum; codeview=Code Viewer; dbviewer=Database Viewer; diskmap=DiskMap; ftp=FTP Client; filecomp=File Comparator; folders=Folders; gitclient=Git Client; mdview=Markdown Viewer; pictview=PictView; portables=Portable Devices; peviewer=Portable Executable Viewer; regedt=Registry Editor; renamer=Renamer; sftp=SFTP Client; tar=TAR; uncab=UnCAB; uniso=UnISO; undelete=Undelete; zip=ZIP
+  captured 7zip-config__dark.png (346x364)
+  captured checksum-config__dark.png (300x216)
+  captured codeview-config__dark.png (466x348)
+  captured dbviewer-config__dark.png (439x210)
+  ftp sheet 'FTP Configuration': 8 pages, a property sheet
+  captured ftp-config-0-general__dark.png (545x462)
+ROWS: SHEET-TABS-ftp DARK tab strip (x14..531 y38..60) most frequent colour #262626, pixels of other colours 6152
+  captured ftp-config-1-defaults__dark.png (545x462)
+  captured ftp-config-2-confirmations__dark.png (545x462)
+  captured ftp-config-3-operations-1__dark.png (545x462)
+  captured ftp-config-4-operations-2__dark.png (545x462)
+  captured ftp-config-5-advanced__dark.png (545x462)
+  captured ftp-config-6-logs__dark.png (545x462)
+  captured ftp-config-7-servers__dark.png (545x462)
+  gitclient sheet 'Git Client Options': 7 pages, a dialog with its own tab control
+  captured gitclient-config-0-page0__dark.png (536x579)
+ROWS: SHEET-TABS-gitclient DARK tab strip (x20..516 y43..71) most frequent colour #2D2D2D, pixels of other colours 2309
+  captured gitclient-config-1-page1__dark.png (536x579)
+  captured gitclient-config-2-page2__dark.png (536x579)
+  captured gitclient-config-3-page3__dark.png (536x579)
+  captured gitclient-config-4-page4__dark.png (536x579)
+  captured gitclient-config-5-page5__dark.png (536x579)
+  captured gitclient-config-6-page6__dark.png (536x579)
+  captured mdview-config__dark.png (421x218)
+  pictview sheet 'PictView Configuration': 5 pages, a property sheet
+  captured pictview-config-0-appearance__dark.png (438x352)
+ROWS: SHEET-TABS-pictview DARK tab strip (x14..424 y38..60) most frequent colour #2D2D2D, pixels of other colours 5148
+  captured pictview-config-1-colors__dark.png (438x352)
+  captured pictview-config-2-keyboard-mouse__dark.png (438x352)
+  captured pictview-config-3-tools__dark.png (438x352)
+  captured pictview-config-4-advanced__dark.png (438x352)
+  captured peviewer-config__dark.png (535x289)
+  captured regedt-config__dark.png (436x205)
+  captured renamer-config__dark.png (402x299)
+  captured sftp-config__dark.png (565x445)
+  captured uncab-config__dark.png (346x177)
+  captured uniso-config__dark.png (346x174)
+  captured undelete-config__dark.png (402x202)
+  captured zip-config__dark.png (484x489)
+  filecomp sheet 'File Comparator Configuration': 3 pages, a property sheet
+  captured filecomp-config-0-general__dark.png (417x467)
+ROWS: SHEET-TABS-filecomp DARK tab strip (x14..403 y38..60) most frequent colour #2D2D2D, pixels of other colours 3744
+  NOT DRIVEN filecomp-config-1-page1 dark: the repaint (RedrawWindow) of this page blocked the probe for 15 s - the program stays blocked; the rest of this sheet and section skipped (feature 511: File Comparator Colors in Dark)
+  NOT DRIVEN filecomp-config-2-page2 dark: not reached: an earlier page of this sheet blocked the program
+  filecomp: the program blocked - the section ends here
+--- codeview default (22:01:28)
+  codeview: [CodeView - WinLib Universal Window2 '...vel\AppData\Local\Temp\tc512probe_pl\left\code.cpp [C++] - Code Viewer'] [Static id=0]  17 lines | Ln 1, Col 1 | UTF-8 | CRLF | C++ | 100% | [Chrome_WidgetWin_1 id=0] Code Viewer | [Chrome_RenderWidgetHostHWND id=24] Chrome Legacy Window
+  captured codeview-window__default.png (1000x700)
+ROWS: VIEW-LINE-codeview DEFAULT PrintWindow: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..992: 984 [#F0F0F0x984]; row colours y48..y52: y48:#FFFFFFx984 y49:#F2F2F2x984 y50:#F0F0F0x984 y51:#FFFFFFx984 y52:#FFFFFFx984
+ROWS: VIEW-LINE-codeview DEFAULT WindowDC: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..992: 984 [#F0F0F0x984]; row colours y48..y52: y48:#FFFFFFx984 y49:#F2F2F2x984 y50:#F0F0F0x984 y51:#FFFFFFx984 y52:#FFFFFFx984
+  captured codeview-window-surface__default.png (1000x700)
+  codeview menu bar: 4 items: '&File' '&Edit' '&View' '&Help'
+  captured codeview-menu-file__default.png (220x81)
+  captured codeview-menu-file-surface__default.png (220x81)
+  captured codeview-menu-file-wmprint__default.png (220x81)
+  codeview-menu-file items (4, popup 220x81): 0:'Next File' state 0x80 y3-25; 1:'Previous File' state 0x0 y25-47; 2:'' state 0x803 y47-56; 3:'Close' state 0x0 y56-78
+  captured codeview-menu-edit__default.png (213x156)
+  captured codeview-menu-edit-surface__default.png (213x156)
+  captured codeview-menu-edit-wmprint__default.png (213x156)
+  codeview-menu-edit items (8, popup 213x156): 0:'Copy' state 0x80 y3-25; 1:'Select All' state 0x0 y25-47; 2:'' state 0x803 y47-56; 3:'Find' state 0x0 y56-78; 4:'Find Next' state 0x0 y78-100; 5:'Find Previous' state 0x0 y100-122; 6:'' state 0x803 y122-131; 7:'Go to Line' state 0x0 y131-153
+  captured codeview-menu-view__default.png (226x200)
+ROWS: MENU-ARROW-codeview-view DEFAULT 'Color Scheme' [selected] rows y3-25: bg #F0F0F0, darkest #272727 (13,11:1), most contrasting #272727 13,11:1, ink px 24 | 'Encoding' rows y25-47: bg #F9F9F9, darkest #282828 (14,00:1), most contrasting #282828 14,00:1, ink px 24
+  captured codeview-menu-view-surface__default.png (226x200)
+ROWS: MENU-ARROW-codeview-view-SURFACE DEFAULT 'Color Scheme' [selected] rows y3-25: bg #F0F0F0, darkest #272727 (13,11:1), most contrasting #272727 13,11:1, ink px 24 | 'Encoding' rows y25-47: bg #F9F9F9, darkest #282828 (14,00:1), most contrasting #282828 14,00:1, ink px 24
+  captured codeview-menu-view-wmprint__default.png (226x200)
+ROWS: MENU-ARROW-codeview-view-WMPRINT DEFAULT 'Color Scheme' [selected] rows y3-25: bg #F0F0F0, darkest #272727 (13,11:1), most contrasting #272727 13,11:1, ink px 24 | 'Encoding' rows y25-47: bg #F9F9F9, darkest #282828 (14,00:1), most contrasting #282828 14,00:1, ink px 24
+  codeview-menu-view items (10, popup 226x200): 0:'Color Scheme' state 0xE90 sub y3-25; 1:'Encoding' state 0x2710 sub y25-47; 2:'' state 0x803 y47-56; 3:'Word Wrap' state 0x0 y56-78; 4:'Line Numbers' state 0x8 y78-100; 5:'Show Whitespace' state 0x0 y100-122; 6:'' state 0x803 y122-131; 7:'Zoom In' state 0x0 y131-153; 8:'Zoom Out' state 0x0 y153-175; 9:'Reset Zoom' state 0x0 y175-197
+  captured codeview-menu-view-selected-color-scheme__default.png (226x200)
+ROWS: MENU-ARROW-codeview-view-selected-color-scheme DEFAULT 'Color Scheme' [selected] rows y3-25: bg #F9F9F9, darkest #000000 (19,95:1), most contrasting #000000 19,95:1, ink px 86 | 'Encoding' rows y25-47: bg #F9F9F9, darkest #282828 (14,00:1), most contrasting #282828 14,00:1, ink px 24
+  captured codeview-menu-view-sub-color-scheme__default.png (237x301)
+  captured codeview-menu-view-sub-color-scheme-surface__default.png (237x301)
+  captured codeview-menu-view-sub-color-scheme-wmprint__default.png (237x301)
+  captured codeview-menu-view-selected-color-scheme-surface__default.png (226x200)
+ROWS: MENU-ARROW-codeview-view-selected-color-scheme-SURFACE DEFAULT 'Color Scheme' [selected] rows y3-25: bg #F9F9F9, darkest #000000 (19,95:1), most contrasting #000000 19,95:1, ink px 86 | 'Encoding' rows y25-47: bg #F9F9F9, darkest #282828 (14,00:1), most contrasting #282828 14,00:1, ink px 24
+  captured codeview-menu-view-selected-color-scheme-wmprint__default.png (226x200)
+ROWS: MENU-ARROW-codeview-view-selected-color-scheme-WMPRINT DEFAULT 'Color Scheme' [selected] rows y3-25: bg #F9F9F9, darkest #000000 (19,95:1), most contrasting #000000 19,95:1, ink px 86 | 'Encoding' rows y25-47: bg #F9F9F9, darkest #282828 (14,00:1), most contrasting #282828 14,00:1, ink px 24
+  captured codeview-menu-view-selected-encoding__default.png (226x200)
+ROWS: MENU-ARROW-codeview-view-selected-encoding DEFAULT 'Color Scheme' rows y3-25: bg #F9F9F9, darkest #282828 (14,00:1), most contrasting #282828 14,00:1, ink px 24 | 'Encoding' [selected] rows y25-47: bg #F9F9F9, darkest #000000 (19,95:1), most contrasting #000000 19,95:1, ink px 86
+  captured codeview-menu-view-sub-encoding__default.png (282x799)
+  captured codeview-menu-view-sub-encoding-surface__default.png (282x799)
+  captured codeview-menu-view-sub-encoding-wmprint__default.png (282x799)
+  captured codeview-menu-view-selected-encoding-surface__default.png (226x200)
+ROWS: MENU-ARROW-codeview-view-selected-encoding-SURFACE DEFAULT 'Color Scheme' rows y3-25: bg #F9F9F9, darkest #282828 (14,00:1), most contrasting #282828 14,00:1, ink px 24 | 'Encoding' [selected] rows y25-47: bg #F9F9F9, darkest #000000 (19,95:1), most contrasting #000000 19,95:1, ink px 86
+  captured codeview-menu-view-selected-encoding-wmprint__default.png (226x200)
+ROWS: MENU-ARROW-codeview-view-selected-encoding-WMPRINT DEFAULT 'Color Scheme' rows y3-25: bg #F9F9F9, darkest #282828 (14,00:1), most contrasting #282828 14,00:1, ink px 24 | 'Encoding' [selected] rows y25-47: bg #F9F9F9, darkest #000000 (19,95:1), most contrasting #000000 19,95:1, ink px 86
+  captured codeview-menu-help__default.png (200x28)
+  captured codeview-menu-help-surface__default.png (200x28)
+  captured codeview-menu-help-wmprint__default.png (200x28)
+  codeview-menu-help items (1, popup 200x28): 0:'About Code Viewer' state 0x80 y3-25
+--- mdview default (22:01:52)
+  mdview: [MDView - WinLib Universal Window2 '...pData\Local\Temp\tc512probe_pl\left\readme.md - Markdown Viewer (100%)'] [Chrome_WidgetWin_1 id=0] mdview.invalid/doc.html?v=2 | [Chrome_RenderWidgetHostHWND id=24] Chrome Legacy Window
+  captured mdview-window__default.png (1000x700)
+ROWS: VIEW-LINE-mdview DEFAULT PrintWindow: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..992: 984 [#F0F0F0x984]; row colours y48..y52: y48:#FFFFFFx984 y49:#F2F2F2x984 y50:#F0F0F0x984 y51:#F2F3F5x984 y52:#F2F3F5x984
+ROWS: VIEW-LINE-mdview DEFAULT WindowDC: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..992: 984 [#F0F0F0x984]; row colours y48..y52: y48:#FFFFFFx984 y49:#F2F2F2x984 y50:#F0F0F0x984 y51:#F2F3F5x984 y52:#F2F3F5x984
+  captured mdview-window-surface__default.png (1000x700)
+  mdview menu bar: 4 items: '&File' '&Edit' '&View' '&Help'
+  captured mdview-menu-file__default.png (197x59)
+  captured mdview-menu-file-surface__default.png (197x59)
+  captured mdview-menu-file-wmprint__default.png (197x59)
+  mdview-menu-file items (3, popup 197x59): 0:'View Source' state 0x80 y3-25; 1:'' state 0x803 y25-34; 2:'Close' state 0x0 y34-56
+  captured mdview-menu-edit__default.png (213x72)
+  captured mdview-menu-edit-surface__default.png (213x72)
+  captured mdview-menu-edit-wmprint__default.png (213x72)
+  mdview-menu-edit items (3, popup 213x72): 0:'Find' state 0x80 y3-25; 1:'Find Next' state 0x0 y25-47; 2:'Find Previous' state 0x0 y47-69
+  captured mdview-menu-view__default.png (244x209)
+ROWS: MENU-ARROW-mdview-view DEFAULT 'Color Scheme' [selected] rows y3-25: bg #F0F0F0, darkest #272727 (13,11:1), most contrasting #272727 13,11:1, ink px 24 | 'Page Width' rows y25-47: bg #F9F9F9, darkest #282828 (14,00:1), most contrasting #282828 14,00:1, ink px 24
+  captured mdview-menu-view-surface__default.png (244x209)
+ROWS: MENU-ARROW-mdview-view-SURFACE DEFAULT 'Color Scheme' [selected] rows y3-25: bg #F0F0F0, darkest #272727 (13,11:1), most contrasting #272727 13,11:1, ink px 24 | 'Page Width' rows y25-47: bg #F9F9F9, darkest #282828 (14,00:1), most contrasting #282828 14,00:1, ink px 24
+  captured mdview-menu-view-wmprint__default.png (244x209)
+ROWS: MENU-ARROW-mdview-view-WMPRINT DEFAULT 'Color Scheme' [selected] rows y3-25: bg #F0F0F0, darkest #272727 (13,11:1), most contrasting #272727 13,11:1, ink px 24 | 'Page Width' rows y25-47: bg #F9F9F9, darkest #282828 (14,00:1), most contrasting #282828 14,00:1, ink px 24
+  mdview-menu-view items (11, popup 244x209): 0:'Color Scheme' state 0xC90 sub y3-25; 1:'Page Width' state 0x410 sub y25-47; 2:'' state 0x803 y47-56; 3:'Zoom In' state 0x0 y56-78; 4:'Zoom Out' state 0x0 y78-100; 5:'Reset Zoom' state 0x0 y100-122; 6:'' state 0x803 y122-131; 7:'Load Remote Images' state 0x0 y131-153; 8:'' state 0x803 y153-162; 9:'Refresh' state 0x0 y162-184; 10:'Automatic Refresh' state 0x8 y184-206
+  captured mdview-menu-view-selected-color-scheme__default.png (244x209)
+ROWS: MENU-ARROW-mdview-view-selected-color-scheme DEFAULT 'Color Scheme' [selected] rows y3-25: bg #F9F9F9, darkest #000000 (19,95:1), most contrasting #000000 19,95:1, ink px 86 | 'Page Width' rows y25-47: bg #F9F9F9, darkest #282828 (14,00:1), most contrasting #282828 14,00:1, ink px 24
+  captured mdview-menu-view-sub-color-scheme__default.png (214x257)
+  captured mdview-menu-view-sub-color-scheme-surface__default.png (214x257)
+  captured mdview-menu-view-sub-color-scheme-wmprint__default.png (214x257)
+  captured mdview-menu-view-selected-color-scheme-surface__default.png (244x209)
+ROWS: MENU-ARROW-mdview-view-selected-color-scheme-SURFACE DEFAULT 'Color Scheme' [selected] rows y3-25: bg #F9F9F9, darkest #000000 (19,95:1), most contrasting #000000 19,95:1, ink px 86 | 'Page Width' rows y25-47: bg #F9F9F9, darkest #282828 (14,00:1), most contrasting #282828 14,00:1, ink px 24
+  captured mdview-menu-view-selected-color-scheme-wmprint__default.png (244x209)
+ROWS: MENU-ARROW-mdview-view-selected-color-scheme-WMPRINT DEFAULT 'Color Scheme' [selected] rows y3-25: bg #F9F9F9, darkest #000000 (19,95:1), most contrasting #000000 19,95:1, ink px 86 | 'Page Width' rows y25-47: bg #F9F9F9, darkest #282828 (14,00:1), most contrasting #282828 14,00:1, ink px 24
+  captured mdview-menu-view-selected-page-width__default.png (244x209)
+ROWS: MENU-ARROW-mdview-view-selected-page-width DEFAULT 'Color Scheme' rows y3-25: bg #F9F9F9, darkest #282828 (14,00:1), most contrasting #282828 14,00:1, ink px 24 | 'Page Width' [selected] rows y25-47: bg #F9F9F9, darkest #000000 (19,95:1), most contrasting #000000 19,95:1, ink px 86
+  captured mdview-menu-view-sub-page-width__default.png (164x94)
+  captured mdview-menu-view-sub-page-width-surface__default.png (164x94)
+  captured mdview-menu-view-sub-page-width-wmprint__default.png (164x94)
+  captured mdview-menu-view-selected-page-width-surface__default.png (244x209)
+ROWS: MENU-ARROW-mdview-view-selected-page-width-SURFACE DEFAULT 'Color Scheme' rows y3-25: bg #F9F9F9, darkest #282828 (14,00:1), most contrasting #282828 14,00:1, ink px 24 | 'Page Width' [selected] rows y25-47: bg #F9F9F9, darkest #000000 (19,95:1), most contrasting #000000 19,95:1, ink px 86
+  captured mdview-menu-view-selected-page-width-wmprint__default.png (244x209)
+ROWS: MENU-ARROW-mdview-view-selected-page-width-WMPRINT DEFAULT 'Color Scheme' rows y3-25: bg #F9F9F9, darkest #282828 (14,00:1), most contrasting #282828 14,00:1, ink px 24 | 'Page Width' [selected] rows y25-47: bg #F9F9F9, darkest #000000 (19,95:1), most contrasting #000000 19,95:1, ink px 86
+  captured mdview-menu-help__default.png (229x28)
+  captured mdview-menu-help-surface__default.png (229x28)
+  captured mdview-menu-help-wmprint__default.png (229x28)
+  mdview-menu-help items (1, popup 229x28): 0:'About Markdown Viewer' state 0x80 y3-25
+--- pictview default (22:02:16)
+  pictview: [PICTVIEW - WinLib Universal Window2 '...robe_pl\left\image.png (360 x 260 x 16777216 colors - 100%) - PictView'] 
+  captured pictview-window__default.png (1000x700)
+  captured pictview-menu-1__default.png (333x420)
+ROWS: MENU-ARROW-pictview-1 DEFAULT 18 text rows; rows with ink in the arrow column (submenu arrows, heuristic): row 5 y126+12: bg #F0F0F0, darkest #000000 (18,43:1), most contrasting #000000 18,43:1, ink px 16 | row 14 y333+9: bg #F0F0F0, darkest #000000 (18,43:1), most contrasting #000000 18,43:1, ink px 16 | row 15 y354+9: bg #F0F0F0, darkest #000000 (18,43:1), most contrasting #000000 18,43:1, ink px 16 | row 16 y375+9: bg #F0F0F0, darkest #000000 (18,43:1), most contrasting #000000 18,43:1, ink px 16
+  captured pictview-menu-2__default.png (168x213)
+  captured pictview-menu-3__default.png (167x240)
+ROWS: MENU-ARROW-pictview-3 DEFAULT 10 text rows; rows with ink in the arrow column (submenu arrows, heuristic): row 9 y222+12: bg #F0F0F0, darkest #000000 (18,43:1), most contrasting #000000 18,43:1, ink px 16
+  captured pictview-menu-4__default.png (134x117)
+  captured pictview-menu-5__default.png (141x96)
+  pictview default: 5 popups at bar x 8,40,72,112,160
+  captured pictview-menu-1-selected-row5__default.png (333x420)
+ROWS: MENU-ARROW-pictview-1-selected-row5 DEFAULT 18 text rows; rows with ink in the arrow column (submenu arrows, heuristic): row 5 y120+21: bg #0078D7, darkest #0078D7 (1,00:1), most contrasting #FFFFFF 4,50:1, ink px 16 | row 14 y333+9: bg #F0F0F0, darkest #000000 (18,43:1), most contrasting #000000 18,43:1, ink px 16 | row 15 y354+9: bg #F0F0F0, darkest #000000 (18,43:1), most contrasting #000000 18,43:1, ink px 16 | row 16 y375+9: bg #F0F0F0, darkest #000000 (18,43:1), most contrasting #000000 18,43:1, ink px 16
+  captured pictview-menu-1-sub-row5__default.png (138x117)
+  captured pictview-menu-1-selected-row14__default.png (333x420)
+ROWS: MENU-ARROW-pictview-1-selected-row14 DEFAULT 18 text rows; rows with ink in the arrow column (submenu arrows, heuristic): row 5 y126+12: bg #F0F0F0, darkest #000000 (18,43:1), most contrasting #000000 18,43:1, ink px 16 | row 14 y327+21: bg #0078D7, darkest #0078D7 (1,00:1), most contrasting #FFFFFF 4,50:1, ink px 16 | row 15 y354+9: bg #F0F0F0, darkest #000000 (18,43:1), most contrasting #000000 18,43:1, ink px 16 | row 16 y375+9: bg #F0F0F0, darkest #000000 (18,43:1), most contrasting #000000 18,43:1, ink px 16
+  captured pictview-menu-1-sub-row14__default.png (246x144)
+  captured pictview-menu-1-selected-row15__default.png (333x420)
+ROWS: MENU-ARROW-pictview-1-selected-row15 DEFAULT 18 text rows; rows with ink in the arrow column (submenu arrows, heuristic): row 5 y126+12: bg #F0F0F0, darkest #000000 (18,43:1), most contrasting #000000 18,43:1, ink px 16 | row 14 y333+9: bg #F0F0F0, darkest #000000 (18,43:1), most contrasting #000000 18,43:1, ink px 16 | row 15 y348+21: bg #0078D7, darkest #0078D7 (1,00:1), most contrasting #FFFFFF 4,50:1, ink px 16 | row 16 y375+9: bg #F0F0F0, darkest #000000 (18,43:1), most contrasting #000000 18,43:1, ink px 16
+  captured pictview-menu-1-sub-row15__default.png (475x216)
+  captured pictview-menu-1-selected-row16__default.png (333x420)
+ROWS: MENU-ARROW-pictview-1-selected-row16 DEFAULT 18 text rows; rows with ink in the arrow column (submenu arrows, heuristic): row 5 y126+12: bg #F0F0F0, darkest #000000 (18,43:1), most contrasting #000000 18,43:1, ink px 16 | row 14 y333+9: bg #F0F0F0, darkest #000000 (18,43:1), most contrasting #000000 18,43:1, ink px 16 | row 15 y354+9: bg #F0F0F0, darkest #000000 (18,43:1), most contrasting #000000 18,43:1, ink px 16 | row 16 y369+21: bg #0078D7, darkest #0078D7 (1,00:1), most contrasting #FFFFFF 4,50:1, ink px 16
+  captured pictview-menu-1-sub-row16__default.png (389x216)
+  captured pictview-menu-3-selected-row9__default.png (167x240)
+ROWS: MENU-ARROW-pictview-3-selected-row9 DEFAULT 10 text rows; rows with ink in the arrow column (submenu arrows, heuristic): row 9 y216+21: bg #0078D7, darkest #0078D7 (1,00:1), most contrasting #FFFFFF 4,50:1, ink px 16
+  captured pictview-menu-3-sub-row9__default.png (217x123)
+  captured pictview-dlg-zoom__default.png (198x133)
+  captured pictview-dlg-zoom-combo-focused__default.png (198x133)
+ROWS: ZOOM-COMBO-FOCUS DEFAULT the combo box's 1-px border ring (most frequent colour): not focused #8D8D8D, focused #0078D4; combo style 0x50010202
+--- dbviewer default (22:03:40)
+  dbviewer: [DBVIEWER - WinLib Universal Window2 '...pavel\AppData\Local\Temp\tc512probe_pl\left\data.csv - Database Viewer'] 
+  captured dbviewer-window__default.png (1000x700)
+  captured dbviewer-menu-1__default.png (173x123)
+ROWS: MENU-ARROW-dbviewer-1 DEFAULT 5 text rows; rows with ink in the arrow column (submenu arrows, heuristic): row 3 y78+9: bg #F0F0F0, darkest #000000 (18,43:1), most contrasting #000000 18,43:1, ink px 16
+  captured dbviewer-menu-2__default.png (249x213)
+  captured dbviewer-menu-3__default.png (158x81)
+  captured dbviewer-menu-4__default.png (235x762)
+  captured dbviewer-menu-5__default.png (134x48)
+  captured dbviewer-menu-6__default.png (132x96)
+  dbviewer default: 6 popups at bar x 8,40,72,112,176,232
+  captured dbviewer-menu-1-selected-row3__default.png (173x123)
+ROWS: MENU-ARROW-dbviewer-1-selected-row3 DEFAULT 5 text rows; rows with ink in the arrow column (submenu arrows, heuristic): row 3 y72+21: bg #0078D7, darkest #0078D7 (1,00:1), most contrasting #FFFFFF 4,50:1, ink px 16
+  captured dbviewer-menu-1-sub-row3__default.png (246x144)
+--- peviewer default (22:04:49)
+  peviewer: [Salamander's Viewer Window '...a\Local\Temp\tc512probe_pl\left\small.dll - Portable Executable Viewer'] 
+  captured peviewer-window__default.png (1000x700)
+ROWS: VIEW-LINE-peviewer DEFAULT PrintWindow: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..975: 967 [#F0F0F0x967]; row colours y48..y52: y48:#FFFFFFx967 y49:#F2F2F2x967 y50:#F0F0F0x967 y51:#FFFFFFx967 y52:#FFFFFFx967
+ROWS: VIEW-LINE-peviewer DEFAULT WindowDC: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..975: 967 [#F0F0F0x967]; row colours y48..y52: y48:#FFFFFFx967 y49:#F2F2F2x967 y50:#F0F0F0x967 y51:#FFFFFFx967 y52:#FFFFFFx967
+  captured peviewer-window-surface__default.png (1000x700)
+  peviewer menu bar: 7 items: '&File' '&Edit' '&Search' '&View' '&Convert' '&Options' '&Help'
+  captured peviewer-menu-file__default.png (190x112)
+ROWS: MENU-ARROW-peviewer-file DEFAULT 'Other Files' rows y56-78: bg #F9F9F9, darkest #282828 (14,00:1), most contrasting #282828 14,00:1, ink px 24
+  captured peviewer-menu-file-surface__default.png (190x112)
+ROWS: MENU-ARROW-peviewer-file-SURFACE DEFAULT 'Other Files' rows y56-78: bg #F9F9F9, darkest #282828 (14,00:1), most contrasting #282828 14,00:1, ink px 24
+  captured peviewer-menu-file-wmprint__default.png (190x112)
+ROWS: MENU-ARROW-peviewer-file-WMPRINT DEFAULT 'Other Files' rows y56-78: bg #F9F9F9, darkest #282828 (14,00:1), most contrasting #282828 14,00:1, ink px 24
+  peviewer-menu-file items (6, popup 190x112): 0:'Open' state 0x80 y3-25; 1:'Refresh' state 0x0 y25-47; 2:'' state 0x803 y47-56; 3:'Other Files' state 0x810 sub y56-78; 4:'' state 0x803 y78-87; 5:'Exit' state 0x0 y87-109
+  captured peviewer-menu-file-selected-other-files__default.png (190x112)
+ROWS: MENU-ARROW-peviewer-file-selected-other-files DEFAULT 'Other Files' [selected] rows y56-78: bg #F9F9F9, darkest #000000 (19,95:1), most contrasting #000000 19,95:1, ink px 86
+  captured peviewer-menu-file-sub-other-files__default.png (277x156)
+  captured peviewer-menu-file-sub-other-files-surface__default.png (277x156)
+  captured peviewer-menu-file-sub-other-files-wmprint__default.png (277x156)
+  captured peviewer-menu-file-selected-other-files-surface__default.png (190x112)
+ROWS: MENU-ARROW-peviewer-file-selected-other-files-SURFACE DEFAULT 'Other Files' [selected] rows y56-78: bg #F9F9F9, darkest #000000 (19,95:1), most contrasting #000000 19,95:1, ink px 86
+  captured peviewer-menu-file-selected-other-files-wmprint__default.png (190x112)
+ROWS: MENU-ARROW-peviewer-file-selected-other-files-WMPRINT DEFAULT 'Other Files' [selected] rows y56-78: bg #F9F9F9, darkest #000000 (19,95:1), most contrasting #000000 19,95:1, ink px 86
+  captured peviewer-menu-edit__default.png (205x81)
+  captured peviewer-menu-edit-surface__default.png (205x81)
+  captured peviewer-menu-edit-wmprint__default.png (205x81)
+  peviewer-menu-edit items (4, popup 205x81): 0:'Copy' state 0x81 y3-25; 1:'Copy to File' state 0x0 y25-47; 2:'' state 0x803 y47-56; 3:'Select All' state 0x0 y56-78
+  captured peviewer-menu-search__default.png (205x72)
+  captured peviewer-menu-search-surface__default.png (205x72)
+  captured peviewer-menu-search-wmprint__default.png (205x72)
+  peviewer-menu-search items (3, popup 205x72): 0:'Find' state 0x80 y3-25; 1:'Find Next' state 0x0 y25-47; 2:'Find Previous' state 0x0 y47-69
+  captured peviewer-menu-view__default.png (211x205)
+  captured peviewer-menu-view-surface__default.png (211x205)
+  captured peviewer-menu-view-wmprint__default.png (211x205)
+  peviewer-menu-view items (12, popup 211x205): 0:'Auto-Select' state 0x88 y3-25; 1:'' state 0x803 y25-34; 2:'Hex' state 0x0 y34-56; 3:'Text' state 0x208 y56-78; 4:'' state 0x803 y78-87; 5:'Set as Default' state 0x0 y87-109; 6:'' state 0x803 y109-118; 7:'Full Screen' state 0x0 y118-140; 8:'' state 0x803 y140-149; 9:'Go To Offset' state 0x0 y149-171; 10:'' state 0x803 y171-180; 11:'Wrap' state 0x8 y180-202
+  captured peviewer-menu-convert__default.png (326x839)
+  captured peviewer-menu-convert-surface__default.png (326x839)
+  captured peviewer-menu-convert-wmprint__default.png (326x839)
+  peviewer-menu-convert items (42, popup 326x839): 0:'Auto-Select' state 0x88 y3-25; 1:'' state 0x803 y25-34; 2:'UTF-8' state 0x0 y34-56; 3:'Don't Convert' state 0x208 y56-78; 4:'' state 0x803 y78-87; 5:'ISO-8859-2 - CP1250' state 0x0 y87-109; 6:'Kameni\u010Dt\u00ED - CP1250' state 0x0 y109-131; 7:'CP852 - CP1250' state 0x0 y131-153; 8:'MAC CE - CP1250' state 0x0 y153-175; 9:'KOI-8 \u010CS2 - CP1250' state 0x0 y175-197; 10:'ISO-8859-1 - CP1250' state 0x0 y197-219; 11:'EBCDIC IBM International - CP1250' state 0x0 y219-241; 12:'Cork - CP1250' state 0x0 y241-263; 13:'' state 0x803 y263-272; 14:'CP1250 - ISO-8859-2' state 0x0 y272-294; 15:'CP1250 - CP852' state 0x0 y294-316; 16:'CP1250 - Kameni\u010Dt\u00ED' state 0x0 y316-338; 17:'CP1250 - MAC CE' state 0x0 y338-360; 18:'CP1250 - KOI-8 \u010CS2' state 0x0 y360-382; 19:'CP1250 - ISO-8859-1' state 0x0 y382-404; 20:'CP1250 - EBCDIC IBM International' state 0x0 y404-426; 21:'CP1250 - Cork' state 0x0 y426-448; 22:'' state 0x803 y448-457; 23:'CP1250 - ASCII' state 0x0 y457-479; 24:'ISO-8859-2 - ASCII' state 0x0 y479-501; 25:'CP852 - ASCII' state 0x0 y501-523; 26:'Kameni\u010Dt\u00ED - ASCII' state 0x0 y523-545; 27:'MAC CE - ASCII' state 0x0 y545-567; 28:'KOI-8 \u010CS2 - ASCII' state 0x0 y567-589; 29:'ISO-8859-1 - ASCII' state 0x0 y589-611; 30:'EBCDIC IBM International - ASCII' state 0x0 y611-633; 31:'Cork - ASCII' state 0x0 y633-655; 32:'' state 0x803 y655-664; 33:'Kameni\u010Dt\u00ED - CP852' state 0x0 y664-686; 34:'CP852 - Kameni\u010Dt\u00ED' state 0x0 y686-708; 35:'' state 0x803 y708-717; 36:'OEM - ANSI' state 0x0 y717-739; 37:'ANSI - OEM' state 0x0 y739-761; 38:'' state 0x803 y761-770; 39:'Set as Default' state 0x0 y770-792; 40:'Next' state 0x0 y792-814; 41:'Previous' state 0x0 y814-836
+  captured peviewer-menu-options__default.png (277x59)
+  captured peviewer-menu-options-surface__default.png (277x59)
+  captured peviewer-menu-options-wmprint__default.png (277x59)
+  peviewer-menu-options items (3, popup 277x59): 0:'Configuration' state 0x80 y3-25; 1:'' state 0x803 y25-34; 2:'Auto-Copy Selection to Clipboard' state 0x0 y34-56
+  captured peviewer-menu-help__default.png (213x50)
+  captured peviewer-menu-help-surface__default.png (213x50)
+  captured peviewer-menu-help-wmprint__default.png (213x50)
+  peviewer-menu-help items (2, popup 213x50): 0:'Contents' state 0x80 y3-25; 1:'Keyboard Shortcuts' state 0x0 y25-47
+--- filecomp default (22:05:16)
+  captured filecomp-dlg-compare__default.png (357x190)
+  captured filecomp-window__default.png (1000x700)
+ROWS: VIEW-LINE-filecomp DEFAULT PrintWindow: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..992: 984 [#F0F0F0x984]; row colours y48..y52: y48:#FFFFFFx984 y49:#F2F2F2x984 y50:#F0F0F0x984 y51:#F0F0F0x982,#FFFFFFx1,#A0A0A0x1 y52:#A0A0A0x710,#F0F0F0x272,#FFFFFFx2
+ROWS: VIEW-LINE-filecomp DEFAULT WindowDC: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..992: 984 [#F0F0F0x984]; row colours y48..y52: y48:#FFFFFFx984 y49:#F2F2F2x984 y50:#F0F0F0x984 y51:#F0F0F0x982,#FFFFFFx1,#A0A0A0x1 y52:#A0A0A0x710,#F0F0F0x272,#FFFFFFx2
+  captured filecomp-window-surface__default.png (1000x700)
+  filecomp menu bar: 5 items: '&File' '&Edit' '&View' '&Options' '&Help'
+  captured filecomp-menu-file__default.png (194x81)
+  captured filecomp-menu-file-surface__default.png (194x81)
+  captured filecomp-menu-file-wmprint__default.png (194x81)
+  filecomp-menu-file items (4, popup 194x81): 0:'Compare' state 0x80 y3-25; 1:'Recompare' state 0x0 y25-47; 2:'' state 0x803 y47-56; 3:'Exit' state 0x0 y56-78
+  captured filecomp-menu-edit__default.png (161x28)
+  captured filecomp-menu-edit-surface__default.png (161x28)
+  captured filecomp-menu-edit-wmprint__default.png (161x28)
+  filecomp-menu-edit items (1, popup 161x28): 0:'Copy' state 0x81 y3-25
+  captured filecomp-menu-view__default.png (317x319)
+  captured filecomp-menu-view-surface__default.png (317x319)
+  captured filecomp-menu-view-wmprint__default.png (317x319)
+  filecomp-menu-view items (16, popup 317x319): 0:'Show White Space' state 0x80 y3-25; 1:'Show Only Differences' state 0x0 y25-47; 2:'Detailed Differences' state 0x8 y47-69; 3:'' state 0x803 y69-78; 4:'First Difference' state 0x1 y78-100; 5:'Previous Difference' state 0x1 y100-122; 6:'Next Difference' state 0x0 y122-144; 7:'Last Difference' state 0x0 y144-166; 8:'' state 0x803 y166-175; 9:'Show Caret' state 0x0 y175-197; 10:'' state 0x803 y197-206; 11:'Maximize Left File View' state 0x0 y206-228; 12:'Maximize Right File View' state 0x0 y228-250; 13:'Size File Views Equally' state 0x0 y250-272; 14:'Toggle Full Screen' state 0x0 y272-294; 15:'Horizontal View' state 0x0 y294-316
+  captured filecomp-menu-options__default.png (277x59)
+  captured filecomp-menu-options-surface__default.png (277x59)
+  captured filecomp-menu-options-wmprint__default.png (277x59)
+  filecomp-menu-options items (3, popup 277x59): 0:'Auto-Copy Selection to Clipboard' state 0x80 y3-25; 1:'' state 0x803 y25-34; 2:'Configuration' state 0x0 y34-56
+  captured filecomp-menu-help__default.png (213x81)
+  captured filecomp-menu-help-surface__default.png (213x81)
+  captured filecomp-menu-help-wmprint__default.png (213x81)
+  filecomp-menu-help items (4, popup 213x81): 0:'Contents' state 0x80 y3-25; 1:'Keyboard Shortcuts' state 0x0 y25-47; 2:'' state 0x803 y47-56; 3:'About' state 0x0 y56-78
+--- diskmap default (22:05:38)
+  captured diskmap-window__default.png (1000x700)
+ROWS: VIEW-LINE-diskmap DEFAULT PrintWindow: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..992: 984 [#F0F0F0x984]; row colours y48..y52: y48:#FFFFFFx984 y49:#F2F2F2x984 y50:#F0F0F0x984 y51:#A0A0A0x984 y52:#FFFFFFx984
+ROWS: VIEW-LINE-diskmap DEFAULT WindowDC: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..992: 984 [#F0F0F0x984]; row colours y48..y52: y48:#FFFFFFx984 y49:#F2F2F2x984 y50:#F0F0F0x984 y51:#A0A0A0x984 y52:#FFFFFFx984
+  captured diskmap-window-surface__default.png (1000x700)
+  diskmap menu bar: 4 items: '&File' '&View' '&Options' '&Help'
+  captured diskmap-menu-file__default.png (209x134)
+  captured diskmap-menu-file-surface__default.png (209x134)
+  captured diskmap-menu-file-wmprint__default.png (209x134)
+  diskmap-menu-file items (7, popup 209x134): 0:'Open File' state 0x81 y3-25; 1:'Focus in Panel' state 0x1 y25-47; 2:'' state 0x803 y47-56; 3:'Abort' state 0x1 y56-78; 4:'Refresh' state 0x0 y78-100; 5:'' state 0x803 y100-109; 6:'Close' state 0x0 y109-131
+  captured diskmap-menu-view__default.png (264x103)
+  captured diskmap-menu-view-surface__default.png (264x103)
+  captured diskmap-menu-view-wmprint__default.png (264x103)
+  diskmap-menu-view items (5, popup 264x103): 0:'Zoom In' state 0x81 y3-25; 1:'Zoom Out' state 0x1 y25-47; 2:'Unzoom' state 0x1 y47-69; 3:'' state 0x803 y69-78; 4:'Log Window' state 0x0 y78-100
+  captured diskmap-menu-options__default.png (246x103)
+ROWS: MENU-ARROW-diskmap-options DEFAULT 'Tooltip Path Format' rows y47-69: bg #F9F9F9, darkest #282828 (14,00:1), most contrasting #282828 14,00:1, ink px 24
+  captured diskmap-menu-options-surface__default.png (246x103)
+ROWS: MENU-ARROW-diskmap-options-SURFACE DEFAULT 'Tooltip Path Format' rows y47-69: bg #F9F9F9, darkest #282828 (14,00:1), most contrasting #282828 14,00:1, ink px 24
+  captured diskmap-menu-options-wmprint__default.png (246x103)
+ROWS: MENU-ARROW-diskmap-options-WMPRINT DEFAULT 'Tooltip Path Format' rows y47-69: bg #F9F9F9, darkest #282828 (14,00:1), most contrasting #282828 14,00:1, ink px 24
+  diskmap-menu-options items (5, popup 246x103): 0:'Highlight Folders' state 0x88 y3-25; 1:'Display Tooltip' state 0x8 y25-47; 2:'Tooltip Path Format' state 0x310 sub y47-69; 3:'' state 0x803 y69-78; 4:'Confirm Close on Esc' state 0x8 y78-100
+  captured diskmap-menu-options-selected-tooltip-path-format__default.png (246x103)
+ROWS: MENU-ARROW-diskmap-options-selected-tooltip-path-format DEFAULT 'Tooltip Path Format' [selected] rows y47-69: bg #F9F9F9, darkest #000000 (19,95:1), most contrasting #000000 19,95:1, ink px 86
+  captured diskmap-menu-options-sub-tooltip-path-format__default.png (146x72)
+  captured diskmap-menu-options-sub-tooltip-path-format-surface__default.png (146x72)
+  captured diskmap-menu-options-sub-tooltip-path-format-wmprint__default.png (146x72)
+  captured diskmap-menu-options-selected-tooltip-path-format-surface__default.png (246x103)
+ROWS: MENU-ARROW-diskmap-options-selected-tooltip-path-format-SURFACE DEFAULT 'Tooltip Path Format' [selected] rows y47-69: bg #F9F9F9, darkest #000000 (19,95:1), most contrasting #000000 19,95:1, ink px 86
+  captured diskmap-menu-options-selected-tooltip-path-format-wmprint__default.png (246x103)
+ROWS: MENU-ARROW-diskmap-options-selected-tooltip-path-format-WMPRINT DEFAULT 'Tooltip Path Format' [selected] rows y47-69: bg #F9F9F9, darkest #000000 (19,95:1), most contrasting #000000 19,95:1, ink px 86
+  captured diskmap-menu-help__default.png (140x28)
+  captured diskmap-menu-help-surface__default.png (140x28)
+  captured diskmap-menu-help-wmprint__default.png (140x28)
+  diskmap-menu-help items (1, popup 140x28): 0:'About' state 0x80 y3-25
+--- regedt default (22:06:03)
+  captured regedt-panel__default.png (1679x1142)
+  captured regedt-dlg-find__default.png (516x429)
+--- gitclient default (22:06:17)
+  captured gitclient-window__default.png (1100x760)
+ROWS: VIEW-LINE-gitclient DEFAULT PrintWindow: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..1092: 1084 [#F0F0F0x1084]; row colours y48..y52: y48:#F0F0F0x1084 y49:#F0F0F0x1084 y50:#F0F0F0x1084 y51:#F0F0F0x994,#0F6CBDx90 y52:#F0F0F0x994,#0F6CBDx90
+ROWS: VIEW-LINE-gitclient DEFAULT WindowDC: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..1092: 1084 [#F0F0F0x1084]; row colours y48..y52: y48:#F0F0F0x1084 y49:#F0F0F0x1084 y50:#F0F0F0x1084 y51:#F0F0F0x994,#0F6CBDx90 y52:#F0F0F0x994,#0F6CBDx90
+  captured gitclient-window-surface__default.png (1100x760)
+  gitclient menu bar: 7 items: '&File' '&Edit' '&View' '&Repository' '&Actions' '&Tools' '&Help'
+  captured gitclient-menu-file__default.png (277x178)
+ROWS: MENU-ARROW-gitclient-file DEFAULT 'Recent Repositories' rows y47-69: bg #F9F9F9, darkest #282828 (14,00:1), most contrasting #282828 14,00:1, ink px 24
+  captured gitclient-menu-file-surface__default.png (277x178)
+ROWS: MENU-ARROW-gitclient-file-SURFACE DEFAULT 'Recent Repositories' rows y47-69: bg #F9F9F9, darkest #282828 (14,00:1), most contrasting #282828 14,00:1, ink px 24
+  captured gitclient-menu-file-wmprint__default.png (277x178)
+ROWS: MENU-ARROW-gitclient-file-WMPRINT DEFAULT 'Recent Repositories' rows y47-69: bg #F9F9F9, darkest #282828 (14,00:1), most contrasting #282828 14,00:1, ink px 24
+  gitclient-menu-file items (9, popup 277x178): 0:'New Tab' state 0x80 y3-25; 1:'Open Repository' state 0x0 y25-47; 2:'Recent Repositories' state 0x110 sub y47-69; 3:'' state 0x803 y69-78; 4:'Clone' state 0x0 y78-100; 5:'Initialize Repository' state 0x0 y100-122; 6:'' state 0x803 y122-131; 7:'Close Tab' state 0x0 y131-153; 8:'Close Window' state 0x0 y153-175
+  captured gitclient-menu-file-selected-recent-repositories__default.png (277x178)
+ROWS: MENU-ARROW-gitclient-file-selected-recent-repositories DEFAULT 'Recent Repositories' [selected] rows y47-69: bg #F9F9F9, darkest #000000 (19,95:1), most contrasting #000000 19,95:1, ink px 86
+  captured gitclient-menu-file-sub-recent-repositories__default.png (414x28)
+  captured gitclient-menu-file-sub-recent-repositories-surface__default.png (414x28)
+  captured gitclient-menu-file-sub-recent-repositories-wmprint__default.png (414x28)
+  captured gitclient-menu-file-selected-recent-repositories-surface__default.png (277x178)
+ROWS: MENU-ARROW-gitclient-file-selected-recent-repositories-SURFACE DEFAULT 'Recent Repositories' [selected] rows y47-69: bg #F9F9F9, darkest #000000 (19,95:1), most contrasting #000000 19,95:1, ink px 86
+  captured gitclient-menu-file-selected-recent-repositories-wmprint__default.png (277x178)
+ROWS: MENU-ARROW-gitclient-file-selected-recent-repositories-WMPRINT DEFAULT 'Recent Repositories' [selected] rows y47-69: bg #F9F9F9, darkest #000000 (19,95:1), most contrasting #000000 19,95:1, ink px 86
+  captured gitclient-menu-edit__default.png (242x143)
+  captured gitclient-menu-edit-surface__default.png (242x143)
+  captured gitclient-menu-edit-wmprint__default.png (242x143)
+  gitclient-menu-edit items (8, popup 242x143): 0:'Undo Last Operation' state 0x81 y3-25; 1:'' state 0x803 y25-34; 2:'Copy' state 0x0 y34-56; 3:'Select All' state 0x0 y56-78; 4:'' state 0x803 y78-87; 5:'Jump To' state 0x0 y87-109; 6:'' state 0x803 y109-118; 7:'Options' state 0x0 y118-140
+  captured gitclient-menu-view__default.png (255x359)
+  captured gitclient-menu-view-surface__default.png (255x359)
+  captured gitclient-menu-view-wmprint__default.png (255x359)
+  gitclient-menu-view items (19, popup 255x359): 0:'File Status' state 0x80 y3-25; 1:'History' state 0x8 y25-47; 2:'' state 0x803 y47-56; 3:'Refresh' state 0x0 y56-78; 4:'' state 0x803 y78-87; 5:'All Branches' state 0x8 y87-109; 6:'Current Branch' state 0x0 y109-131; 7:'Show Remote Branches' state 0x8 y131-153; 8:'Show Tags' state 0x8 y153-175; 9:'' state 0x803 y175-184; 10:'Date Order' state 0x8 y184-206; 11:'Ancestor Order' state 0x0 y206-228; 12:'First Parent Only' state 0x0 y228-250; 13:'' state 0x803 y250-259; 14:'Sidebar' state 0x8 y259-281; 15:'Toolbar Labels' state 0x8 y281-303; 16:'' state 0x803 y303-312; 17:'Command Log' state 0x0 y312-334; 18:'Operation Progress' state 0x1 y334-356
+  captured gitclient-menu-repository__default.png (312x438)
+ROWS: MENU-ARROW-gitclient-repository DEFAULT 'Git LFS' rows y263-285: bg #F9F9F9, darkest #282828 (14,00:1), most contrasting #282828 14,00:1, ink px 24
+  captured gitclient-menu-repository-surface__default.png (312x438)
+ROWS: MENU-ARROW-gitclient-repository-SURFACE DEFAULT 'Git LFS' rows y263-285: bg #F9F9F9, darkest #282828 (14,00:1), most contrasting #282828 14,00:1, ink px 24
+  captured gitclient-menu-repository-wmprint__default.png (312x438)
+ROWS: MENU-ARROW-gitclient-repository-WMPRINT DEFAULT 'Git LFS' rows y263-285: bg #F9F9F9, darkest #282828 (14,00:1), most contrasting #282828 14,00:1, ink px 24
+  gitclient-menu-repository items (22, popup 312x438): 0:'Refresh Remote Status' state 0x81 y3-25; 1:'Fetch' state 0x1 y25-47; 2:'Pull' state 0x1 y47-69; 3:'Push' state 0x1 y69-91; 4:'' state 0x803 y91-100; 5:'Checkout' state 0x0 y100-122; 6:'Branch' state 0x0 y122-144; 7:'Merge' state 0x0 y144-166; 8:'Rebase' state 0x0 y166-188; 9:'Tag' state 0x0 y188-210; 10:'Stash' state 0x0 y210-232; 11:'Reset Current Branch' state 0x0 y232-254; 12:'' state 0x803 y254-263; 13:'Git LFS' state 0xA10 sub y263-285; 14:'' state 0x803 y285-294; 15:'Optimize History Loading' state 0x0 y294-316; 16:'Sign In' state 0x0 y316-338; 17:'Repository Settings' state 0x0 y338-360; 18:'' state 0x803 y360-369; 19:'Show in Panel' state 0x0 y369-391; 20:'Open in Explorer' state 0x0 y391-413; 21:'Terminal' state 0x0 y413-435
+  captured gitclient-menu-repository-selected-git-lfs__default.png (312x438)
+ROWS: MENU-ARROW-gitclient-repository-selected-git-lfs DEFAULT 'Git LFS' [selected] rows y263-285: bg #F9F9F9, darkest #000000 (19,95:1), most contrasting #000000 19,95:1, ink px 86
+  captured gitclient-menu-repository-sub-git-lfs__default.png (279x200)
+  captured gitclient-menu-repository-sub-git-lfs-surface__default.png (279x200)
+  captured gitclient-menu-repository-sub-git-lfs-wmprint__default.png (279x200)
+  captured gitclient-menu-repository-selected-git-lfs-surface__default.png (312x438)
+ROWS: MENU-ARROW-gitclient-repository-selected-git-lfs-SURFACE DEFAULT 'Git LFS' [selected] rows y263-285: bg #F9F9F9, darkest #000000 (19,95:1), most contrasting #000000 19,95:1, ink px 86
+  captured gitclient-menu-repository-selected-git-lfs-wmprint__default.png (312x438)
+ROWS: MENU-ARROW-gitclient-repository-selected-git-lfs-WMPRINT DEFAULT 'Git LFS' [selected] rows y263-285: bg #F9F9F9, darkest #000000 (19,95:1), most contrasting #000000 19,95:1, ink px 86
+  captured gitclient-menu-actions__default.png (306x438)
+ROWS: MENU-ARROW-gitclient-actions DEFAULT 'Resolve Conflicts' rows y272-294: bg #F9F9F9, darkest #F9F9F9 (1,00:1), most contrasting #F9F9F9 1,00:1, ink px 0
+  captured gitclient-menu-actions-surface__default.png (306x438)
+ROWS: MENU-ARROW-gitclient-actions-SURFACE DEFAULT 'Resolve Conflicts' rows y272-294: bg #F9F9F9, darkest #A5A5A5 (2,34:1), most contrasting #A5A5A5 2,34:1, ink px 24
+  captured gitclient-menu-actions-wmprint__default.png (306x438)
+ROWS: MENU-ARROW-gitclient-actions-WMPRINT DEFAULT 'Resolve Conflicts' rows y272-294: bg #F9F9F9, darkest #A5A5A5 (2,34:1), most contrasting #A5A5A5 2,34:1, ink px 24
+  gitclient-menu-actions items (22, popup 306x438): 0:'Commit' state 0x81 y3-25; 1:'Stage All and Commit' state 0x0 y25-47; 2:'' state 0x803 y47-56; 3:'Stage Selected' state 0x1 y56-78; 4:'Unstage Selected' state 0x1 y78-100; 5:'Stage All' state 0x0 y100-122; 6:'Unstage All' state 0x1 y122-144; 7:'Discard' state 0x0 y144-166; 8:'Remove' state 0x1 y166-188; 9:'' state 0x803 y188-197; 10:'Show Diff' state 0x0 y197-219; 11:'View' state 0x0 y219-241; 12:'Edit' state 0x0 y241-263; 13:'' state 0x803 y263-272; 14:'Resolve Conflicts' state 0x811 sub y272-294; 15:'Continue Operation' state 0x1 y294-316; 16:'Skip Commit' state 0x1 y316-338; 17:'Abort Operation' state 0x1 y338-360; 18:'' state 0x803 y360-369; 19:'Ignore' state 0x1 y369-391; 20:'Stop Tracking' state 0x1 y391-413; 21:'Copy Path' state 0x0 y413-435
+  NOT DRIVEN gitclient-menu-actions-sub-resolve-conflicts default: the item is disabled (grayed) - its submenu cannot open; the disabled row is in the popup capture
+  captured gitclient-menu-tools__default.png (184x81)
+  captured gitclient-menu-tools-surface__default.png (184x81)
+  captured gitclient-menu-tools-wmprint__default.png (184x81)
+  gitclient-menu-tools items (4, popup 184x81): 0:'Detect Git Again' state 0x80 y3-25; 1:'Command Log' state 0x0 y25-47; 2:'' state 0x803 y47-56; 3:'Options' state 0x0 y56-78
+  captured gitclient-menu-help__default.png (220x81)
+  captured gitclient-menu-help-surface__default.png (220x81)
+  captured gitclient-menu-help-wmprint__default.png (220x81)
+  gitclient-menu-help items (4, popup 220x81): 0:'Git Documentation' state 0x80 y3-25; 1:'Git LFS Documentation' state 0x0 y25-47; 2:'' state 0x803 y47-56; 3:'About Git Client' state 0x0 y56-78
+--- renamer default (22:06:56)
+  captured renamer-dlg__default.png (816x664)
+  captured renamer-menu-1__default.png (145x96)
+  captured renamer-menu-2__default.png (277x90)
+  captured renamer-menu-3__default.png (228x159)
+  captured renamer-menu-4__default.png (220x171)
+  captured renamer-menu-5__default.png (197x48)
+  renamer default: 5 popups at bar x 8,80,120,160,216
+--- checksum default (22:08:26)
+  captured checksum-dlg-verify__default.png (433x301)
+  captured checksum-dlg-calculate__default.png (662x301)
+--- ftp default (22:08:49)
+  captured ftp-dlg-connect__default.png (639x306)
+--- sftp default (22:08:57)
+  captured sftp-dlg-connect__default.png (560x445)
+--- undelete default (22:09:06)
+  captured undelete-dlg-restore__default.png (681x502)
+--- fsplugins default (22:09:14)
+  captured folders-panel__default.png (1679x1142)
+  captured portables-panel__default.png (1679x1142)
+--- sheets default (22:09:37)
+  plugins manager: 21 plug-ins: 7zip=7-Zip; checksum=Checksum; codeview=Code Viewer; dbviewer=Database Viewer; diskmap=DiskMap; ftp=FTP Client; filecomp=File Comparator; folders=Folders; gitclient=Git Client; mdview=Markdown Viewer; pictview=PictView; portables=Portable Devices; peviewer=Portable Executable Viewer; regedt=Registry Editor; renamer=Renamer; sftp=SFTP Client; tar=TAR; uncab=UnCAB; uniso=UnISO; undelete=Undelete; zip=ZIP
+  captured 7zip-config__default.png (346x364)
+  captured checksum-config__default.png (300x216)
+  captured codeview-config__default.png (466x348)
+  captured dbviewer-config__default.png (439x210)
+  ftp sheet 'FTP Configuration': 8 pages, a property sheet
+  captured ftp-config-0-general__default.png (545x462)
+ROWS: SHEET-TABS-ftp DEFAULT tab strip (x14..531 y38..60) most frequent colour #F3F3F3, pixels of other colours 6053
+  captured ftp-config-1-defaults__default.png (545x462)
+  captured ftp-config-2-confirmations__default.png (545x462)
+  captured ftp-config-3-operations-1__default.png (545x462)
+  captured ftp-config-4-operations-2__default.png (545x462)
+  captured ftp-config-5-advanced__default.png (545x462)
+  captured ftp-config-6-logs__default.png (545x462)
+  captured ftp-config-7-servers__default.png (545x462)
+  gitclient sheet 'Git Client Options': 7 pages, a dialog with its own tab control
+  captured gitclient-config-0-page0__default.png (536x579)
+ROWS: SHEET-TABS-gitclient DEFAULT tab strip (x20..516 y43..71) most frequent colour #F0F0F0, pixels of other colours 2189
+  captured gitclient-config-1-page1__default.png (536x579)
+  captured gitclient-config-2-page2__default.png (536x579)
+  captured gitclient-config-3-page3__default.png (536x579)
+  captured gitclient-config-4-page4__default.png (536x579)
+  captured gitclient-config-5-page5__default.png (536x579)
+  captured gitclient-config-6-page6__default.png (536x579)
+  captured mdview-config__default.png (421x218)
+  pictview sheet 'PictView Configuration': 5 pages, a property sheet
+  captured pictview-config-0-appearance__default.png (438x352)
+ROWS: SHEET-TABS-pictview DEFAULT tab strip (x14..424 y38..60) most frequent colour #F3F3F3, pixels of other colours 6018
+  captured pictview-config-1-colors__default.png (438x352)
+  captured pictview-config-2-keyboard-mouse__default.png (438x352)
+  captured pictview-config-3-tools__default.png (438x352)
+  captured pictview-config-4-advanced__default.png (438x352)
+  captured peviewer-config__default.png (535x289)
+  captured regedt-config__default.png (436x205)
+  captured renamer-config__default.png (402x299)
+  captured sftp-config__default.png (565x445)
+  captured uncab-config__default.png (346x177)
+  captured uniso-config__default.png (346x174)
+  captured undelete-config__default.png (402x202)
+  captured zip-config__default.png (484x489)
+  filecomp sheet 'File Comparator Configuration': 3 pages, a property sheet
+  captured filecomp-config-0-general__default.png (417x467)
+ROWS: SHEET-TABS-filecomp DEFAULT tab strip (x14..403 y38..60) most frequent colour #F0F0F0, pixels of other colours 4916
+  captured filecomp-config-1-colors__default.png (417x467)
+  captured filecomp-config-2-default-compare-options__default.png (417x467)
+--- live (Default -> Dark -> Default) (22:11:28)
+  live codeview: [CodeView - WinLib Universal Window2 '...vel\AppData\Local\Temp\tc512probe_pl\left\code.cpp [C++] - Code Viewer'] [Static id=0]  17 lines | Ln 1, Col 1 | UTF-8 | CRLF | C++ | 100% | [Chrome_WidgetWin_1 id=0] Code Viewer | [Chrome_RenderWidgetHostHWND id=24] Chrome Legacy Window
+  live mdview: [MDView - WinLib Universal Window2 '...pData\Local\Temp\tc512probe_pl\left\readme.md - Markdown Viewer (100%)'] [Chrome_WidgetWin_1 id=0] mdview.invalid/doc.html?v=2 | [Chrome_RenderWidgetHostHWND id=49] Chrome Legacy Window
+  live pictview: [PICTVIEW - WinLib Universal Window2 '...robe_pl\left\image.png (360 x 260 x 16777216 colors - 100%) - PictView'] 
+  live intviewer: [Salamander's Viewer Window '...:\Users\pavel\AppData\Local\Temp\tc512probe_pl\left\notes.txt - Viewer'] 
+  live filecomp: [SFC Window Class 'a.txt : b.txt - File Comparator - 2 Differences'] 
+  live gitclient: [TandemGitClientFrame 'repo \u2014 Git Client'] [TandemGitClientWidget id=100] repo
+  live findwindow: [#32770 'Find'] [Static id=1150] &Named: | [Button id=1] F&ind Now | [Static id=1151] &Look in: | [Button id=2502] &Add | [Button id=2503] Search &subdirectories | [Button id=2508] Sea&rch file content | [Static id=2520] &Containing: | [Button id=2516] HE&X-mode | [Button id=2515] Case sensi&tive | [Button id=2514] &Whole words | [Button id=2513] Re&gular expression | [Button id=2506] A&dvanced... | [Static id=2512] Fo&und Items: (%d)
+  captured codeview-live-0-default__default.png (1000x700)
+ROWS: VIEW-LINE-codeview-live-0 DEFAULT PrintWindow: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..992: 984 [#F0F0F0x984]; row colours y48..y52: y48:#FFFFFFx984 y49:#F2F2F2x984 y50:#F0F0F0x984 y51:#FFFFFFx984 y52:#FFFFFFx984
+ROWS: VIEW-LINE-codeview-live-0 DEFAULT WindowDC: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..992: 984 [#F0F0F0x984]; row colours y48..y52: y48:#FFFFFFx984 y49:#F2F2F2x984 y50:#F0F0F0x984 y51:#FFFFFFx984 y52:#FFFFFFx984
+  captured mdview-live-0-default__default.png (1000x700)
+ROWS: VIEW-LINE-mdview-live-0 DEFAULT PrintWindow: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..992: 984 [#F0F0F0x984]; row colours y48..y52: y48:#FFFFFFx984 y49:#F2F2F2x984 y50:#F0F0F0x984 y51:#F2F3F5x984 y52:#F2F3F5x984
+ROWS: VIEW-LINE-mdview-live-0 DEFAULT WindowDC: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..992: 984 [#F0F0F0x984]; row colours y48..y52: y48:#FFFFFFx984 y49:#F2F2F2x984 y50:#F0F0F0x984 y51:#F2F3F5x984 y52:#F2F3F5x984
+  captured pictview-live-0-default__default.png (1000x700)
+  captured intviewer-live-0-default__default.png (1000x700)
+ROWS: VIEW-LINE-intviewer-live-0 DEFAULT PrintWindow: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..975: 967 [#F0F0F0x967]; row colours y48..y52: y48:#FFFFFFx967 y49:#F2F2F2x967 y50:#F0F0F0x967 y51:#FFFFFFx967 y52:#FFFFFFx967
+ROWS: VIEW-LINE-intviewer-live-0 DEFAULT WindowDC: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..975: 967 [#F0F0F0x967]; row colours y48..y52: y48:#FFFFFFx967 y49:#F2F2F2x967 y50:#F0F0F0x967 y51:#FFFFFFx967 y52:#FFFFFFx967
+  captured filecomp-live-0-default__default.png (1000x700)
+ROWS: VIEW-LINE-filecomp-live-0 DEFAULT PrintWindow: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..992: 984 [#F0F0F0x984]; row colours y48..y52: y48:#FFFFFFx984 y49:#F2F2F2x984 y50:#F0F0F0x984 y51:#F0F0F0x982,#FFFFFFx1,#A0A0A0x1 y52:#A0A0A0x710,#F0F0F0x272,#FFFFFFx2
+ROWS: VIEW-LINE-filecomp-live-0 DEFAULT WindowDC: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..992: 984 [#F0F0F0x984]; row colours y48..y52: y48:#FFFFFFx984 y49:#F2F2F2x984 y50:#F0F0F0x984 y51:#F0F0F0x982,#FFFFFFx1,#A0A0A0x1 y52:#A0A0A0x710,#F0F0F0x272,#FFFFFFx2
+  captured gitclient-live-0-default__default.png (1000x700)
+ROWS: VIEW-LINE-gitclient-live-0 DEFAULT PrintWindow: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..992: 984 [#F0F0F0x984]; row colours y48..y52: y48:#F0F0F0x984 y49:#F0F0F0x984 y50:#F0F0F0x984 y51:#F0F0F0x894,#0F6CBDx90 y52:#F0F0F0x894,#0F6CBDx90
+ROWS: VIEW-LINE-gitclient-live-0 DEFAULT WindowDC: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..992: 984 [#F0F0F0x984]; row colours y48..y52: y48:#F0F0F0x984 y49:#F0F0F0x984 y50:#F0F0F0x984 y51:#F0F0F0x894,#0F6CBDx90 y52:#F0F0F0x894,#0F6CBDx90
+  captured findwindow-live-0-default__default.png (1092x811)
+  captured codeview-live-0-default-menu-view__default.png (226x200)
+  captured codeview-live-0-default-menu-view-wmprint__default.png (226x200)
+  captured filecomp-live-0-default-menu-view__default.png (317x319)
+  captured filecomp-live-0-default-menu-view-wmprint__default.png (317x319)
+  captured codeview-live-1-dark__dark.png (1000x700)
+ROWS: VIEW-LINE-codeview-live-1 DARK PrintWindow: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..992: 984 [#F0F0F0x984]; row colours y48..y52: y48:#FFFFFFx984 y49:#F2F2F2x984 y50:#F0F0F0x984 y51:#FFFFFFx984 y52:#FFFFFFx984
+ROWS: VIEW-LINE-codeview-live-1 DARK WindowDC: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..992: 984 [#F0F0F0x984]; row colours y48..y52: y48:#FFFFFFx984 y49:#F2F2F2x984 y50:#F0F0F0x984 y51:#FFFFFFx984 y52:#FFFFFFx984
+  captured mdview-live-1-dark__dark.png (1000x700)
+ROWS: VIEW-LINE-mdview-live-1 DARK PrintWindow: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..992: 984 [#F0F0F0x984]; row colours y48..y52: y48:#FFFFFFx984 y49:#F2F2F2x984 y50:#F0F0F0x984 y51:#F2F3F5x984 y52:#F2F3F5x984
+ROWS: VIEW-LINE-mdview-live-1 DARK WindowDC: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..992: 984 [#F0F0F0x984]; row colours y48..y52: y48:#FFFFFFx984 y49:#F2F2F2x984 y50:#F0F0F0x984 y51:#F2F3F5x984 y52:#F2F3F5x984
+  captured pictview-live-1-dark__dark.png (1000x700)
+  captured intviewer-live-1-dark__dark.png (1000x700)
+ROWS: VIEW-LINE-intviewer-live-1 DARK PrintWindow: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..975: 0 []; row colours y48..y52: y48:#2D2D2Dx967 y49:#2D2D2Dx967 y50:#2D2D2Dx967 y51:#1E1E1Ex967 y52:#1E1E1Ex967
+ROWS: VIEW-LINE-intviewer-live-1 DARK WindowDC: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..975: 0 []; row colours y48..y52: y48:#2D2D2Dx967 y49:#2D2D2Dx967 y50:#2D2D2Dx967 y51:#1E1E1Ex967 y52:#1E1E1Ex967
+  captured filecomp-live-1-dark__dark.png (1000x700)
+ROWS: VIEW-LINE-filecomp-live-1 DARK PrintWindow: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..992: 0 []; row colours y48..y52: y48:#2D2D2Dx984 y49:#2D2D2Dx984 y50:#2D2D2Dx984 y51:#2D2D2Dx982,#464646x1,#1A1A1Ax1 y52:#1A1A1Ax710,#2D2D2Dx272,#464646x2
+ROWS: VIEW-LINE-filecomp-live-1 DARK WindowDC: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..992: 0 []; row colours y48..y52: y48:#2D2D2Dx984 y49:#2D2D2Dx984 y50:#2D2D2Dx984 y51:#2D2D2Dx982,#464646x1,#1A1A1Ax1 y52:#1A1A1Ax710,#2D2D2Dx272,#464646x2
+  captured gitclient-live-1-dark__dark.png (1000x700)
+ROWS: VIEW-LINE-gitclient-live-1 DARK PrintWindow: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..992: 0 []; row colours y48..y52: y48:#2D2D2Dx984 y49:#2D2D2Dx984 y50:#2D2D2Dx984 y51:#2D2D2Dx894,#1F6FBFx90 y52:#2D2D2Dx894,#1F6FBFx90
+ROWS: VIEW-LINE-gitclient-live-1 DARK WindowDC: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..992: 0 []; row colours y48..y52: y48:#2D2D2Dx984 y49:#2D2D2Dx984 y50:#2D2D2Dx984 y51:#2D2D2Dx894,#1F6FBFx90 y52:#2D2D2Dx894,#1F6FBFx90
+  captured findwindow-live-1-dark__dark.png (1092x811)
+  captured codeview-live-1-dark-menu-view__dark.png (226x200)
+  captured codeview-live-1-dark-menu-view-wmprint__dark.png (226x200)
+  captured filecomp-live-1-dark-menu-view__dark.png (279x320)
+  captured filecomp-live-1-dark-menu-view-wmprint__dark.png (279x320)
+  captured codeview-live-2-default__default.png (1000x700)
+ROWS: VIEW-LINE-codeview-live-2 DEFAULT PrintWindow: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..992: 984 [#F0F0F0x984]; row colours y48..y52: y48:#FFFFFFx984 y49:#F2F2F2x984 y50:#F0F0F0x984 y51:#FFFFFFx984 y52:#FFFFFFx984
+ROWS: VIEW-LINE-codeview-live-2 DEFAULT WindowDC: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..992: 984 [#F0F0F0x984]; row colours y48..y52: y48:#FFFFFFx984 y49:#F2F2F2x984 y50:#F0F0F0x984 y51:#FFFFFFx984 y52:#FFFFFFx984
+  captured mdview-live-2-default__default.png (1000x700)
+ROWS: VIEW-LINE-mdview-live-2 DEFAULT PrintWindow: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..992: 984 [#F0F0F0x984]; row colours y48..y52: y48:#FFFFFFx984 y49:#F2F2F2x984 y50:#F0F0F0x984 y51:#F2F3F5x984 y52:#F2F3F5x984
+ROWS: VIEW-LINE-mdview-live-2 DEFAULT WindowDC: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..992: 984 [#F0F0F0x984]; row colours y48..y52: y48:#FFFFFFx984 y49:#F2F2F2x984 y50:#F0F0F0x984 y51:#F2F3F5x984 y52:#F2F3F5x984
+  captured pictview-live-2-default__default.png (1000x700)
+  captured intviewer-live-2-default__default.png (1000x700)
+ROWS: VIEW-LINE-intviewer-live-2 DEFAULT PrintWindow: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..975: 967 [#F0F0F0x967]; row colours y48..y52: y48:#FFFFFFx967 y49:#F2F2F2x967 y50:#F0F0F0x967 y51:#FFFFFFx967 y52:#FFFFFFx967
+ROWS: VIEW-LINE-intviewer-live-2 DEFAULT WindowDC: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..975: 967 [#F0F0F0x967]; row colours y48..y52: y48:#FFFFFFx967 y49:#F2F2F2x967 y50:#F0F0F0x967 y51:#FFFFFFx967 y52:#FFFFFFx967
+  captured filecomp-live-2-default__default.png (1000x700)
+ROWS: VIEW-LINE-filecomp-live-2 DEFAULT PrintWindow: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..992: 984 [#F0F0F0x984]; row colours y48..y52: y48:#FFFFFFx984 y49:#F2F2F2x984 y50:#F0F0F0x984 y51:#F0F0F0x982,#FFFFFFx1,#A0A0A0x1 y52:#A0A0A0x710,#F0F0F0x272,#FFFFFFx2
+ROWS: VIEW-LINE-filecomp-live-2 DEFAULT WindowDC: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..992: 984 [#F0F0F0x984]; row colours y48..y52: y48:#FFFFFFx984 y49:#F2F2F2x984 y50:#F0F0F0x984 y51:#F0F0F0x982,#FFFFFFx1,#A0A0A0x1 y52:#A0A0A0x710,#F0F0F0x272,#FFFFFFx2
+  captured gitclient-live-2-default__default.png (1000x700)
+ROWS: VIEW-LINE-gitclient-live-2 DEFAULT PrintWindow: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..992: 984 [#F0F0F0x984]; row colours y48..y52: y48:#F0F0F0x984 y49:#F0F0F0x984 y50:#F0F0F0x984 y51:#F0F0F0x894,#0F6CBDx90 y52:#F0F0F0x894,#0F6CBDx90
+ROWS: VIEW-LINE-gitclient-live-2 DEFAULT WindowDC: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..992: 984 [#F0F0F0x984]; row colours y48..y52: y48:#F0F0F0x984 y49:#F0F0F0x984 y50:#F0F0F0x984 y51:#F0F0F0x894,#0F6CBDx90 y52:#F0F0F0x894,#0F6CBDx90
+  captured findwindow-live-2-default__default.png (1092x811)
+  captured codeview-live-2-default-menu-view__default.png (226x200)
+  captured codeview-live-2-default-menu-view-wmprint__default.png (226x200)
+  captured filecomp-live-2-default-menu-view__default.png (317x319)
+  captured filecomp-live-2-default-menu-view-wmprint__default.png (317x319)
+  NOT DRIVEN dpi150-ftp-config-tabs dark: no per-process DPI seam: the program has no DPI override (no option, setting or test seam in src/), the hidden desktop shares the system DPI (96 = 100 %), and the display scaling is the user's setting the probe must not change - owed to a person: a plug-in sheet tab strip and a viewer menu at 150 % on a real desktop
+  NOT DRIVEN dpi150-codeview-menu-view dark: no per-process DPI seam: the program has no DPI override (no option, setting or test seam in src/), the hidden desktop shares the system DPI (96 = 100 %), and the display scaling is the user's setting the probe must not change - owed to a person: a plug-in sheet tab strip and a viewer menu at 150 % on a real desktop
+  NOT DRIVEN dpi150-ftp-config-tabs default: no per-process DPI seam: the program has no DPI override (no option, setting or test seam in src/), the hidden desktop shares the system DPI (96 = 100 %), and the display scaling is the user's setting the probe must not change - owed to a person: a plug-in sheet tab strip and a viewer menu at 150 % on a real desktop
+  NOT DRIVEN dpi150-codeview-menu-view default: no per-process DPI seam: the program has no DPI override (no option, setting or test seam in src/), the hidden desktop shares the system DPI (96 = 100 %), and the display scaling is the user's setting the probe must not change - owed to a person: a plug-in sheet tab strip and a viewer menu at 150 % on a real desktop
+ROWS: DEFAULT-SAME DEFAULT codeview-window__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT codeview-window-surface__default.png: 49576 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT codeview-menu-file__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT codeview-menu-file-surface__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT codeview-menu-file-wmprint__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT codeview-menu-edit__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT codeview-menu-edit-surface__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT codeview-menu-edit-wmprint__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT codeview-menu-view__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT codeview-menu-view-surface__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT codeview-menu-view-wmprint__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT codeview-menu-view-selected-color-scheme__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT codeview-menu-view-sub-color-scheme__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT codeview-menu-view-sub-color-scheme-surface__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT codeview-menu-view-sub-color-scheme-wmprint__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT codeview-menu-view-selected-color-scheme-surface__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT codeview-menu-view-selected-color-scheme-wmprint__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT codeview-menu-view-selected-encoding__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT codeview-menu-view-sub-encoding__default.png: 213146 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT codeview-menu-view-sub-encoding-surface__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT codeview-menu-view-sub-encoding-wmprint__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT codeview-menu-view-selected-encoding-surface__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT codeview-menu-view-selected-encoding-wmprint__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT codeview-menu-help__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT codeview-menu-help-surface__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT codeview-menu-help-wmprint__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT mdview-window__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT mdview-window-surface__default.png: 49576 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT mdview-menu-file__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT mdview-menu-file-surface__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT mdview-menu-file-wmprint__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT mdview-menu-edit__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT mdview-menu-edit-surface__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT mdview-menu-edit-wmprint__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT mdview-menu-view__default.png: 833 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT mdview-menu-view-surface__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT mdview-menu-view-wmprint__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT mdview-menu-view-selected-color-scheme__default.png: 833 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT mdview-menu-view-sub-color-scheme__default.png: 1698 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT mdview-menu-view-sub-color-scheme-surface__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT mdview-menu-view-sub-color-scheme-wmprint__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT mdview-menu-view-selected-color-scheme-surface__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT mdview-menu-view-selected-color-scheme-wmprint__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT mdview-menu-view-selected-page-width__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT mdview-menu-view-sub-page-width__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT mdview-menu-view-sub-page-width-surface__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT mdview-menu-view-sub-page-width-wmprint__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT mdview-menu-view-selected-page-width-surface__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT mdview-menu-view-selected-page-width-wmprint__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT mdview-menu-help__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT mdview-menu-help-surface__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT mdview-menu-help-wmprint__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT pictview-window__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT pictview-menu-1__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT pictview-menu-2__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT pictview-menu-3__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT pictview-menu-4__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT pictview-menu-5__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT pictview-menu-1-selected-row5__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT pictview-menu-1-sub-row5__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT pictview-menu-1-selected-row14__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT pictview-menu-1-sub-row14__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT pictview-menu-1-selected-row15__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT pictview-menu-1-sub-row15__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT pictview-menu-1-selected-row16__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT pictview-menu-1-sub-row16__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT pictview-menu-3-selected-row9__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT pictview-menu-3-sub-row9__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT pictview-dlg-zoom__default.png: 335 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT pictview-dlg-zoom-combo-focused__default.png: 251 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT dbviewer-window__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT dbviewer-menu-1__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT dbviewer-menu-2__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT dbviewer-menu-3__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT dbviewer-menu-4__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT dbviewer-menu-5__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT dbviewer-menu-6__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT dbviewer-menu-1-selected-row3__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT dbviewer-menu-1-sub-row3__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT peviewer-window__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT peviewer-window-surface__default.png: 39288 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT peviewer-menu-file__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT peviewer-menu-file-surface__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT peviewer-menu-file-wmprint__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT peviewer-menu-file-selected-other-files__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT peviewer-menu-file-sub-other-files__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT peviewer-menu-file-sub-other-files-surface__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT peviewer-menu-file-sub-other-files-wmprint__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT peviewer-menu-file-selected-other-files-surface__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT peviewer-menu-file-selected-other-files-wmprint__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT peviewer-menu-edit__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT peviewer-menu-edit-surface__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT peviewer-menu-edit-wmprint__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT peviewer-menu-search__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT peviewer-menu-search-surface__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT peviewer-menu-search-wmprint__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT peviewer-menu-view__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT peviewer-menu-view-surface__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT peviewer-menu-view-wmprint__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT peviewer-menu-convert__default.png: 17942 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT peviewer-menu-convert-surface__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT peviewer-menu-convert-wmprint__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT peviewer-menu-options__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT peviewer-menu-options-surface__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT peviewer-menu-options-wmprint__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT peviewer-menu-help__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT peviewer-menu-help-surface__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT peviewer-menu-help-wmprint__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT filecomp-dlg-compare__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT filecomp-window__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT filecomp-window-surface__default.png: 39288 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT filecomp-menu-file__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT filecomp-menu-file-surface__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT filecomp-menu-file-wmprint__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT filecomp-menu-edit__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT filecomp-menu-edit-surface__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT filecomp-menu-edit-wmprint__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT filecomp-menu-view__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT filecomp-menu-view-surface__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT filecomp-menu-view-wmprint__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT filecomp-menu-options__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT filecomp-menu-options-surface__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT filecomp-menu-options-wmprint__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT filecomp-menu-help__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT filecomp-menu-help-surface__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT filecomp-menu-help-wmprint__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT diskmap-window__default.png: 148 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT diskmap-window-surface__default.png: 39476 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT diskmap-menu-file__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT diskmap-menu-file-surface__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT diskmap-menu-file-wmprint__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT diskmap-menu-view__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT diskmap-menu-view-surface__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT diskmap-menu-view-wmprint__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT diskmap-menu-options__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT diskmap-menu-options-surface__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT diskmap-menu-options-wmprint__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT diskmap-menu-options-selected-tooltip-path-format__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT diskmap-menu-options-sub-tooltip-path-format__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT diskmap-menu-options-sub-tooltip-path-format-surface__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT diskmap-menu-options-sub-tooltip-path-format-wmprint__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT diskmap-menu-options-selected-tooltip-path-format-surface__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT diskmap-menu-options-selected-tooltip-path-format-wmprint__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT diskmap-menu-help__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT diskmap-menu-help-surface__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT diskmap-menu-help-wmprint__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT regedt-panel__default.png: 928 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT regedt-dlg-find__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT gitclient-window__default.png: 1206 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT gitclient-window-surface__default.png: 55642 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT gitclient-menu-file__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT gitclient-menu-file-surface__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT gitclient-menu-file-wmprint__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT gitclient-menu-file-selected-recent-repositories__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT gitclient-menu-file-sub-recent-repositories__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT gitclient-menu-file-sub-recent-repositories-surface__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT gitclient-menu-file-sub-recent-repositories-wmprint__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT gitclient-menu-file-selected-recent-repositories-surface__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT gitclient-menu-file-selected-recent-repositories-wmprint__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT gitclient-menu-edit__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT gitclient-menu-edit-surface__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT gitclient-menu-edit-wmprint__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT gitclient-menu-view__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT gitclient-menu-view-surface__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT gitclient-menu-view-wmprint__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT gitclient-menu-repository__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT gitclient-menu-repository-surface__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT gitclient-menu-repository-wmprint__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT gitclient-menu-repository-selected-git-lfs__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT gitclient-menu-repository-sub-git-lfs__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT gitclient-menu-repository-sub-git-lfs-surface__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT gitclient-menu-repository-sub-git-lfs-wmprint__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT gitclient-menu-repository-selected-git-lfs-surface__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT gitclient-menu-repository-selected-git-lfs-wmprint__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT gitclient-menu-actions__default.png: 6217 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT gitclient-menu-actions-surface__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT gitclient-menu-actions-wmprint__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT gitclient-menu-tools__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT gitclient-menu-tools-surface__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT gitclient-menu-tools-wmprint__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT gitclient-menu-help__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT gitclient-menu-help-surface__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT gitclient-menu-help-wmprint__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT renamer-dlg__default.png: 25595 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT renamer-menu-1__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT renamer-menu-2__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT renamer-menu-3__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT renamer-menu-4__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT renamer-menu-5__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT checksum-dlg-verify__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT checksum-dlg-calculate__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT ftp-dlg-connect__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT sftp-dlg-connect__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT undelete-dlg-restore__default.png: 265 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT folders-panel__default.png: 548 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT portables-panel__default.png: 542 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT 7zip-config__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT checksum-config__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT codeview-config__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT dbviewer-config__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT ftp-config-0-general__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT ftp-config-1-defaults__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT ftp-config-2-confirmations__default.png: 16895 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT ftp-config-3-operations-1__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT ftp-config-4-operations-2__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT ftp-config-5-advanced__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT ftp-config-6-logs__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT ftp-config-7-servers__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT gitclient-config-0-page0__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT gitclient-config-1-page1__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT gitclient-config-2-page2__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT gitclient-config-3-page3__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT gitclient-config-4-page4__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT gitclient-config-5-page5__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT gitclient-config-6-page6__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT mdview-config__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT pictview-config-0-appearance__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT pictview-config-1-colors__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT pictview-config-2-keyboard-mouse__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT pictview-config-3-tools__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT pictview-config-4-advanced__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT peviewer-config__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT regedt-config__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT renamer-config__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT sftp-config__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT uncab-config__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT uniso-config__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT undelete-config__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT zip-config__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT filecomp-config-0-general__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT filecomp-config-1-colors__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT filecomp-config-2-default-compare-options__default.png: 12927 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT codeview-live-0-default__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT mdview-live-0-default__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT pictview-live-0-default__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT intviewer-live-0-default__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT filecomp-live-0-default__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT gitclient-live-0-default__default.png: 1206 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT findwindow-live-0-default__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT codeview-live-0-default-menu-view__default.png: 1971 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT codeview-live-0-default-menu-view-wmprint__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT filecomp-live-0-default-menu-view__default.png: 6170 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT filecomp-live-0-default-menu-view-wmprint__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT codeview-live-2-default__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT mdview-live-2-default__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT pictview-live-2-default__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT intviewer-live-2-default__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT filecomp-live-2-default__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT gitclient-live-2-default__default.png: 1206 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT findwindow-live-2-default__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT codeview-live-2-default-menu-view__default.png: 1971 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT codeview-live-2-default-menu-view-wmprint__default.png: 0 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT filecomp-live-2-default-menu-view__default.png: 6170 pixels differ from before3 (-1: another size)
+ROWS: DEFAULT-SAME DEFAULT filecomp-live-2-default-menu-view-wmprint__default.png: 0 pixels differ from before3 (-1: another size)
+Registry: restored; identical=True; SHA-256 before AB741BA6A34CB803C329065D06BADBB3060C3A3D793AE6C70EEA3F8EB555424F / after AB741BA6A34CB803C329065D06BADBB3060C3A3D793AE6C70EEA3F8EB555424F
+registry restored+identical: True
+index: 511 lines (16 NOT DRIVEN) in D:\Projects\tandemcommander\specs\512-dark-program-wide\probe\captures_after7\index_plugins.tsv

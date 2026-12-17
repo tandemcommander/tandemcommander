@@ -106,7 +106,9 @@ Pixel diff after3 -> after5 (round 2 -> round 3):
 
 ## Control runs of the round 3 build (HEAD0 / fixed alternating)
 
-CONTROL-RUNS-PLACEHOLDER
+The control runs of the round 3 build were finished after checker iteration 2 had started. They are reported, with
+the iteration's returns, in `addressed_4.md` (*Speed*, *C-1 in detail*) and in `fix-log.md`: the STRIP runs stf / sth, the
+dialog runs dg, the perf pairs p5, p6 and st5.
 
 ## Severity 1-3: to the Inbox at the close (unless fixed on the way)
 
