@@ -130,6 +130,10 @@ by the same code path as the download.
 - **FR-005**: While an LFS meter line is the status, the window MUST NOT show the connecting or
   working text.
 - **FR-006**: The output (*Details*) MUST be unchanged: every line still appears there as today.
+- **FR-007** (found on the way, severity 5): *Checkout LFS Files* and the checkout step of *Pull LFS
+  Content* MUST put the LFS files into the working tree: `git lfs checkout` / `git lfs pull` without a path
+  run without Git's `--literal-pathspecs` (which git-lfs reads as `GIT_LITERAL_PATHSPECS=1` and then checks
+  out nothing); every other command keeps it.
 
 ### Key Entities
 

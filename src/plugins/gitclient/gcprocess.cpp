@@ -164,8 +164,13 @@ static const WCHAR* GcGlobalOptions[] = {
 static std::vector<std::wstring> GcFullArgs(const CGcRun& run, const std::shared_ptr<CGcCredSession>& cred)
 {
     std::vector<std::wstring> a;
+    std::vector<std::string> args8; // 510: `lfs checkout` / `lfs pull` without --literal-pathspecs
+    for (const std::wstring& x : run.Args)
+        args8.push_back(GcU8(x));
+    bool literal = SalGitLiteralPathspecsFor(args8);
     for (const WCHAR* o : GcGlobalOptions)
-        a.push_back(o);
+        if (literal || wcscmp(o, L"--literal-pathspecs") != 0)
+            a.push_back(o);
     for (const std::string& v : SalGitGlobalConfigArgs())
     {
         a.push_back(L"-c");

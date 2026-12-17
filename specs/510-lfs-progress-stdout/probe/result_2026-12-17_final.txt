@@ -1,0 +1,20 @@
+probe510 started 2026-12-17T02:18:50; exe D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe; desktop tc_probe_22916
+Registry backup C:\tc510_probe\reg_backup_f7f26333179445cbb9f63a7bfde21f16.reg; reg export SHA-256 before AB741BA6A34CB803C329065D06BADBB3060C3A3D793AE6C70EEA3F8EB555424F
+Fixture C:\tc510_probe\fx; remote LFS objects 6; work LFS objects 0; big1.bin pointer True; agent C:\Program Files\Python314\python.exe (1500 ms per object)
+git git version 2.51.1.windows.1; git-lfs/3.7.1 (GitHub; windows amd64; go 1.25.1; git b84b3384)
+SESSION: pid 32336; Git window 'work \u2014 Git Client'; trust answered 1
+ROW L1     Fetch LFS Content: phase, bar, detail PASS       samples 180 over 11,2 s, window visible 149; 'Downloading Git LFS files' 140 (from 0,92 s); contacting 0 (after the first LFS phase 0); bar value samples 119 (max 83); detail 'n of m' 140 (last '5 of 6 \u00B7 124 MB \u00B7 12 MB/s'); taskbar value 140; LFS objects 0 -> 6
+   L1 phases: 'Working...' x9 > 'Downloading Git LFS files' x140
+ROW L2     Checkout LFS Files                 PASS       files still pointers 0/6; window visible samples 17; 'Checking out Git LFS files' 0; 'Working...' after it 0; phases 'Working...' x7 > '' x10
+   command log (lfs): 02:19:17  exit code 0, 765 ms  git lfs checkout
+   command log (lfs): 02:19:11  exit code 0, 9593 ms  git lfs fetch
+ROW L3     Push uploads LFS objects           PASS       samples 110, window visible 79; 'Uploading Git LFS files' 70; bar value samples 70; remote LFS objects 6 -> 9; remote main = local True
+   L3 phases: 'Working...' x8 > 'Uploading Git LFS files' x70 > 'Uploading objects' x1
+ROW EXIT   program ends cleanly               PASS       exit code 0x00000000
+Registry: restored; identical=True; SHA-256 before AB741BA6A34CB803C329065D06BADBB3060C3A3D793AE6C70EEA3F8EB555424F / after AB741BA6A34CB803C329065D06BADBB3060C3A3D793AE6C70EEA3F8EB555424F
+REGISTRY: export before AB741BA6A34CB803C329065D06BADBB3060C3A3D793AE6C70EEA3F8EB555424F; export after restore AB741BA6A34CB803C329065D06BADBB3060C3A3D793AE6C70EEA3F8EB555424F; identical True
+ROW BUGRPT bug reports during the run         PASS       0 
+
+SUMMARY
+PASS 5  FAIL 0  NOT DRIVEN 0
+FAIL rows: 0

@@ -77,12 +77,11 @@ void CGcOpRun::Output(const std::string& piece, bool cr, bool err)
     bool errIsMessage = Snap.Current >= 0 && Snap.Current < (int)ErrIsMessage.size() && ErrIsMessage[Snap.Current];
     Out.Add(piece, cr, err, errIsMessage);
     Snap.LastOutput = GetTickCount64();
-    if (err)
-    {
-        CSalGitProgressLine p = SalGitProgressForStatus(piece); // (458 review round 16: Git's exact form only)
-        if (p.IsProgress)
-            Snap.Line = p;
-    }
+    // (458 review round 16: Git's exact form only; 510: Git LFS's meters come on stdout - the only stdout
+    // lines that count)
+    CSalGitProgressLine p = SalGitProgressForStatusStream(piece, err);
+    if (p.IsProgress)
+        Snap.Line = p;
     Snap.OutGen++;
     Snap.Gen++;
 }
@@ -414,6 +413,9 @@ static std::wstring GcPwPhaseText(const CSalGitProgressLine& l)
         break;
     case sgphLfsDownload:
         id = IDS_PW_PH_LFSDOWN;
+        break;
+    case sgphLfsCheckout:
+        id = IDS_PW_PH_LFSCHECKOUT;
         break;
     case sgphRefreshing:
         id = IDS_PW_PH_REFRESH;

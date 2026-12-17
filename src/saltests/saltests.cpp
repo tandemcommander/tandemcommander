@@ -33697,6 +33697,7 @@ static void TestFolderPickShortcut453()
 #include "git504_tests.inc" // feature 504: a very large diff stays within its memory bound
 #include "git507_tests.inc" // feature 507: Push with tags pushes every tag of the branch, lightweight too
 #include "git508_tests.inc" // feature 508: a tab read in the background shows its History
+#include "git510_tests.inc" // feature 510: the Git Client shows Git LFS's progress (printed on stdout)
 #include "str464_tests.inc" // feature 464: menu labels and the program's text under UTF-8
 #include "wt465_tests.inc" // feature 465: window-text reads whole or refused
 #include "mp467_tests.inc" // feature 467: every letter of a new Master Password counts
@@ -34022,6 +34023,7 @@ int main(int argc, char** argv)
     TestGit504();
     TestGit507();
     TestGit508();
+    TestGit510();
 
     printf("saltests: %d checks, %d failed\n", g_checks, g_failures);
     return g_failures;

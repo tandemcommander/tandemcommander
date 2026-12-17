@@ -711,6 +711,7 @@ STRINGTABLE
  IDS_PW_PH_FILTER,         "Filtering content"
  IDS_PW_PH_LFSUP,          "Uploading Git LFS files"
  IDS_PW_PH_LFSDOWN,        "Downloading Git LFS files"
+ IDS_PW_PH_LFSCHECKOUT,    "Checking out Git LFS files"
  IDS_PW_PH_REFRESH,        "Refreshing the index"
  IDS_PW_PH_REBASECOMMITS,  "Rebasing commits"
  IDS_PW_PH_COMMITTING,     "Committing..."
