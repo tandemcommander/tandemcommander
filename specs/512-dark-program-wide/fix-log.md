@@ -213,3 +213,33 @@ measure before fixing; one owner per file.
 - **R5**: the material agents extend their probes for the gaps M-1..M-11 and capture the new
   entries' before images now, on the HEAD0 build still in `build\` (the implementation agents
   build in their own worktrees, so `build\` stays HEAD0 until the merge).
+
+## Material follow-up (R5; M1 and M2, before the merge, on the HEAD0 build)
+
+- M1 (`result_before_core_followup.txt`): new sections `viewer`, `lists`, `states`, `dpi` (+ the
+  `-Only` sections `filesnew`, `usermenudlg`): the core's internal viewer with every native popup
+  (`-surface` / `-wmprint`), Find's *Ignore* list, the settings import list, the archiver
+  auto-configuration list, control-state crops (focused / disabled-checked / indeterminate
+  checkbox, default / focused push buttons, drop-list and disabled combo, list box selected
+  focused / unfocused, edit with selected text, spin); *Files > New* and the *User menu* dialog
+  recaptured. Measured before: internal viewer menu bar and popups light in Dark, rows y48-50 under
+  its bar light (967 px a row); Find *Ignore* checkboxes black squares in Dark (a toggle changes
+  0 px; Default 165 px).
+- M2 (`result_before_plugins_followup.txt`): Git Client options pages, settled PictView / DB Viewer
+  popups, FTP sheet pages with their tab strips, live switches Default -> Dark -> Default with
+  non-modal windows open (Code View, MD View, PictView, Git Client, File Comparator, Find). The run
+  was cut by the session's stop after it had finished: the registry was restored and identical
+  (same SHA-256), no backup left, no program running.
+- NOT DRIVEN: anything at 150 % (the program has no per-process DPI seam; the display scaling is
+  the user's) - owed to a person; a hot spin (a posted mouse move draws no hot state).
+- `index.tsv` rebuilt after both: 846 entries, 26 NOT DRIVEN, no duplicate id / theme, no missing file.
+
+## Session stop and resume (2026-12-17)
+
+The maintainer's session was stopped while the run waited for a usage limit and resumed on another
+account. Found on resume: branch `512-dark-program-wide` at `53a1c921`, the lock held by this item;
+the material follow-up of M1 and M2 complete but uncommitted (committed now); no
+`tandemcommander.exe` running, no `%TEMP%\tc512*_backup.reg` left (the product key was restored by
+each probe, verified in their logs). The implementation agents' worktrees keep their commits:
+I1 `worktree-agent-aec45d5753c60095f` (5 commits), I2 `worktree-agent-a3290219041f6ffae`
+(3 commits), I3 `worktree-agent-a41dfc1a8ddaf6fdb` (2 commits, finished before the stop).

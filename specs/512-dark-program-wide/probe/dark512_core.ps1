@@ -37,13 +37,16 @@ $BeforeDir = Join-Path $ProbeDir ('captures_' + $BeforeLabel)
 $Root = $TempRoot + '\tc512probe'
 $Left = $Root + '\left'
 $Right = $Root + '\right'
+$ViewDir = $Root + '\view'
+$ViewFile = $ViewDir + '\viewme.zzz'   # an extension no viewer plug-in claims: the core's own viewer
 $StartDir = $Right
 $CfgKey = "$RegKey\Settings\Configuration"
 $PopupClass = 'PopupMenuClass'
 $ThemeList = @($Themes.Split(',') | ForEach-Object { $_.Trim() } | Where-Object { $_ })
 [void][IO.Directory]::CreateDirectory($CapDir)
-# only this probe's captures are removed (the plug-in probe writes into the same folder)
-Get-ChildItem -LiteralPath $CapDir -Filter 'core-*.png' -ErrorAction SilentlyContinue | Remove-Item -Force
+# only this probe's captures are removed (the plug-in probe writes into the same folder), and only
+# by a full run: a run with -Only adds to the label's captures (a file of the same id is overwritten)
+if (-not $Only) { Get-ChildItem -LiteralPath $CapDir -Filter 'core-*.png' -ErrorAction SilentlyContinue | Remove-Item -Force }
 $script:Index = New-Object Collections.ArrayList
 $script:Foreign = $false
 $script:RowCount = 0
@@ -343,7 +346,7 @@ function Try-Open([int]$Id, [IntPtr]$Bar, [int]$X, [int[]]$Keys, [int]$Want) {
     while ($sw.Elapsed.TotalSeconds -lt 1.5) { $p = @(Popups $Id); if ($p.Count -ge $Want) { break }; Start-Sleep -Milliseconds 15 }
     if ($p.Count -lt $Want) { return @() }
     $prev = ''
-    for ($s = 0; $s -lt 20; $s++) {
+    for ($s = 0; $s -lt $(if ($Want -ge 2) { 40 } else { 20 }); $s++) {
         $p = @(Popups $Id)
         $cur = ($p | ForEach-Object { $q = Rect-Of $_; "{0}x{1}" -f ($q.right - $q.left), ($q.bottom - $q.top) }) -join ','
         $big = @($p | Where-Object { $q = Rect-Of $_; ($q.right - $q.left) -gt 30 -and ($q.bottom - $q.top) -gt 20 }).Count
@@ -428,6 +431,19 @@ $Subs = @{
     5 = @(@('pluginscfg', 'Plugins configuration', @(0x28, 0x28, 0x27)), @('theme', 'Theme', @(0x28, 0x28, 0x28, 0x28, 0x28, 0x27)), @('show', 'Show (toolbars)', @(0x28, 0x28, 0x28, 0x28, 0x28, 0x28, 0x27)))
     6 = @(@('go', 'Go', @(0x28, 0x28, 0x27)), @('tabs', 'Tabs', @(0x26, 0x27)))
 }
+# a popup with its submenu opened from the keyboard; accepted only when both popups are larger than
+# 30x20 (M-3: Files > New is filled by the shell and was captured at 1x1 in the first before run)
+function Open-Sub([int]$Id, [IntPtr]$Bar, [int]$X, [int[]]$Keys) {
+    for ($try = 0; $try -lt 6; $try++) {
+        $got = @(Try-Open $Id $Bar $X $Keys 2)
+        $small = @($got | Where-Object { $_.Bmp.Width -le 30 -or $_.Bmp.Height -le 20 }).Count
+        if ($got.Count -ge 2 -and -not $small) { if ($try) { Out ("  submenu opened at try {0}" -f ($try + 1)) }; return $got }
+        if ($got.Count) { Out ("  submenu try {0}: {1} popups, {2} of them 30x20 or smaller - again" -f ($try + 1), $got.Count, $small) }
+        foreach ($q in $got) { $q.Bmp.Dispose() }
+        Wait-NoPopups $Id; Start-Sleep -Milliseconds 500
+    }
+    return @()
+}
 function Run-Menus([int]$Id, [string]$Theme) {
     $main = Get-Main $Id
     $mrb = @(Get-Desc $main 'ReBarWindow32') | Select-Object -First 1
@@ -459,12 +475,12 @@ function Run-Menus([int]$Id, [string]$Theme) {
             Guard-Mine
             $cid = "core-menu-{0}-{1}" -f $MenuNames[$i], $s[0]
             $got = @()
-            for ($try = 0; $try -lt 4 -and $got.Count -lt 2; $try++) { foreach ($q in $got) { $q.Bmp.Dispose() }; $got = @(Try-Open $Id $bar $xs[$i] ([int[]]$s[2]) 2) }
+            $got = @(Open-Sub $Id $bar $xs[$i] ([int[]]$s[2]))
             if ($got.Count -ge 2) {
                 Save-Cap $got[1].Bmp $cid $Theme ("Main menu > {0} > {1}" -f $MenuTitles[$i], $s[1]) ("submenu {0}" -f $s[1]) 'normal' ("opened by keys {0} from a click on the bar; the submenu's first row is selected (opened from the keyboard)" -f (($s[2] | ForEach-Object { '0x{0:X2}' -f $_ }) -join ' '))
                 Save-Cap $got[0].Bmp ($cid + '-parent') $Theme ("Main menu > {0}" -f $MenuTitles[$i]) ("the parent popup while {0} is open" -f $s[1]) 'selected-row' 'the item that opened the submenu is selected (hot)'
             }
-            else { Not-Driven $cid $Theme ("Main menu > {0} > {1}" -f $MenuTitles[$i], $s[1]) ("submenu {0}" -f $s[1]) 'normal' 'the submenu did not open from the keyboard in 4 tries (or the item is disabled / hidden at this skill level)' }
+            else { Not-Driven $cid $Theme ("Main menu > {0} > {1}" -f $MenuTitles[$i], $s[1]) ("submenu {0}" -f $s[1]) 'normal' 'the submenu did not open (or stayed smaller than 30x20) from the keyboard in 6 tries (or the item is disabled / hidden at this skill level)' }
             foreach ($q in $got) { $q.Bmp.Dispose() }
             Wait-NoPopups $Id
         }
@@ -502,9 +518,16 @@ function Group-Row($Bmp, [IntPtr]$Top, [string]$Tag, [string]$Theme) {
     return $r
 }
 function Capture-Dialog([int]$Id, [IntPtr]$D, [string]$CapId, [string]$Theme, [string]$Window, [string]$Notes = '') {
-    $b = Dialog-Bitmap $D
+    # M-5: a Configuration opened by a command (Hot Paths, User Menu) is captured only after its page
+    # has painted (Config-Capture: a blank page is captured again)
+    $retryNote = ''
+    if (@(Kids $D | Where-Object { [Drv098f]::Cls($_) -eq 'SysTreeView32' }).Count) {
+        $cc = Config-Capture $D; $b = $cc.B
+        if ($cc.Retries) { $retryNote = ("; captured again {0} times (blank page: a capture artefact){1}" -f $cc.Retries, $(if ($cc.Blank) { ' - STILL blank after the retries' } else { '' })) }
+    }
+    else { $b = Dialog-Bitmap $D }
     if ($null -eq $b) { Not-Driven $CapId $Theme $Window 'whole dialog' 'normal' 'the repaint or the capture blocked for 15 s'; return }
-    Save-Cap $b $CapId $Theme $Window 'whole dialog' 'normal' ("title '{0}'; class {1}{2}" -f (Tail ([Drv098f]::Txt($D)) 60), [Drv098f]::Cls($D), $(if ($Notes) { '; ' + $Notes } else { '' }))
+    Save-Cap $b $CapId $Theme $Window 'whole dialog' 'normal' ("title '{0}'; class {1}{2}{3}" -f (Tail ([Drv098f]::Txt($D)) 60), [Drv098f]::Cls($D), $(if ($Notes) { '; ' + $Notes } else { '' }), $retryNote)
     $gr = Group-Row $b $D ($CapId -replace '^core-dlg-', '') $Theme
     $b.Dispose()
 }
@@ -820,6 +843,630 @@ function Run-Live([int]$Id) {
     Close-Strays $Id $known
 }
 
+# ======== follow-up of the review (review\consolidated.md section 5): M-1, M-3, M-5, M-7, M-8, M-10 ========
+if (-not ('N512' -as [type])) {
+    Add-Type -ReferencedAssemblies System.Drawing -TypeDefinition @'
+using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.Drawing.Imaging;
+using System.Runtime.InteropServices;
+using System.Text;
+public static class N512
+{
+    [StructLayout(LayoutKind.Sequential)] public struct RECT { public int left, top, right, bottom; }
+    [StructLayout(LayoutKind.Sequential)] public struct POINT { public int x, y; }
+    [StructLayout(LayoutKind.Sequential)] public struct MENUBARINFO { public int cbSize; public RECT rcBar; public IntPtr hMenu; public IntPtr hwndMenu; public int flags; }
+    [DllImport("user32.dll")] public static extern IntPtr GetMenu(IntPtr h);
+    [DllImport("user32.dll")] public static extern int GetMenuItemCount(IntPtr m);
+    [DllImport("user32.dll")] public static extern IntPtr GetSubMenu(IntPtr m, int pos);
+    [DllImport("user32.dll")] public static extern uint GetMenuState(IntPtr m, uint id, uint flags);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetMenuStringW(IntPtr m, uint id, StringBuilder s, int n, uint flags);
+    [DllImport("user32.dll")] static extern bool GetMenuItemRect(IntPtr h, IntPtr m, uint item, out RECT r);
+    [DllImport("user32.dll")] static extern bool GetMenuBarInfo(IntPtr h, int obj, int item, ref MENUBARINFO mbi);
+    [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
+    [DllImport("user32.dll")] public static extern bool GetClientRect(IntPtr h, out RECT r);
+    [DllImport("user32.dll")] static extern bool ClientToScreen(IntPtr h, ref POINT p);
+    [DllImport("user32.dll")] static extern bool PrintWindow(IntPtr h, IntPtr dc, uint flags);
+    [DllImport("user32.dll")] static extern bool PostMessageW(IntPtr h, uint m, IntPtr w, IntPtr l);
+    [DllImport("user32.dll")] static extern IntPtr SendMessageTimeoutW(IntPtr h, uint m, IntPtr w, IntPtr l, uint f, uint t, out IntPtr r);
+    [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int cmd);
+    public static long Send(IntPtr h, uint m, long w, long l) { IntPtr r; if (SendMessageTimeoutW(h, m, (IntPtr)w, (IntPtr)l, 0, 10000, out r) == IntPtr.Zero) return -999; return r.ToInt64(); }
+    public static void Post(IntPtr h, uint m, long w, long l) { PostMessageW(h, m, (IntPtr)w, (IntPtr)l); }
+    public static void Key(IntPtr h, int vk) { PostMessageW(h, 0x0100, (IntPtr)vk, (IntPtr)1); PostMessageW(h, 0x0101, (IntPtr)vk, unchecked((IntPtr)0xC0000001)); }
+    public static string MenuText(IntPtr m, int pos) { var s = new StringBuilder(512); GetMenuStringW(m, (uint)pos, s, 512, 0x400); return s.ToString(); }
+    public static RECT ItemRect(IntPtr m, int pos) { RECT r; if (!GetMenuItemRect(IntPtr.Zero, m, (uint)pos, out r)) { r = new RECT(); } return r; }
+    public static RECT BarRect(IntPtr h) { var mbi = new MENUBARINFO(); mbi.cbSize = Marshal.SizeOf(typeof(MENUBARINFO)); if (!GetMenuBarInfo(h, unchecked((int)0xFFFFFFFD), 0, ref mbi)) return new RECT(); return mbi.rcBar; }
+    public static POINT ClientOrigin(IntPtr h) { POINT p; p.x = 0; p.y = 0; ClientToScreen(h, ref p); return p; }
+    public static Bitmap WholeFlags(IntPtr h, uint flags)
+    {
+        RECT r; GetWindowRect(h, out r);
+        int w = Math.Max(1, r.right - r.left), hh = Math.Max(1, r.bottom - r.top);
+        var bmp = new Bitmap(w, hh, PixelFormat.Format32bppRgb);
+        using (var g = Graphics.FromImage(bmp)) { IntPtr dc = g.GetHdc(); PrintWindow(h, dc, flags); g.ReleaseHdc(dc); }
+        return bmp;
+    }
+    static int[] Px(Bitmap b)
+    {
+        var d = b.LockBits(new Rectangle(0, 0, b.Width, b.Height), ImageLockMode.ReadOnly, PixelFormat.Format32bppRgb);
+        int[] px = new int[b.Width * b.Height];
+        for (int y = 0; y < b.Height; y++) Marshal.Copy(IntPtr.Add(d.Scan0, y * d.Stride), px, y * b.Width, b.Width);
+        b.UnlockBits(d);
+        for (int i = 0; i < px.Length; i++) px[i] &= 0xFFFFFF;
+        return px;
+    }
+    static double Lin(int v) { double s = v / 255.0; return s <= 0.03928 ? s / 12.92 : Math.Pow((s + 0.055) / 1.055, 2.4); }
+    static double Lum(int c) { return 0.2126 * Lin((c >> 16) & 255) + 0.7152 * Lin((c >> 8) & 255) + 0.0722 * Lin(c & 255); }
+    static double Contrast(int a, int b) { double x = Lum(a), y = Lum(b); return (Math.Max(x, y) + 0.05) / (Math.Min(x, y) + 0.05); }
+    static int Mode(int[] px, int w, int x0, int y0, int x1, int y1)
+    {
+        var h = new Dictionary<int, int>();
+        for (int y = y0; y < y1; y++) for (int x = x0; x < x1; x++) { int c = px[y * w + x]; int v; h.TryGetValue(c, out v); h[c] = v + 1; }
+        int bg = 0, top = -1; foreach (var kv in h) if (kv.Value > top) { top = kv.Value; bg = kv.Key; }
+        return bg;
+    }
+    public static int Light(Bitmap b, int lo, int x0, int y0, int x1, int y1, out string colours)
+    {
+        int[] px = Px(b); int n = 0; var h = new Dictionary<int, int>();
+        for (int y = Math.Max(0, y0); y < Math.Min(b.Height, y1); y++)
+            for (int x = Math.Max(0, x0); x < Math.Min(b.Width, x1); x++)
+            {
+                int c = px[y * b.Width + x], r = (c >> 16) & 255, g = (c >> 8) & 255, bb = c & 255;
+                if (r >= lo && g >= lo && bb >= lo && Math.Max(r, Math.Max(g, bb)) - Math.Min(r, Math.Min(g, bb)) < 24) { n++; int v; h.TryGetValue(c, out v); h[c] = v + 1; }
+            }
+        var sb = new StringBuilder(); var keys = new List<KeyValuePair<int, int>>(h); keys.Sort((p, q) => q.Value.CompareTo(p.Value));
+        for (int i = 0; i < Math.Min(6, keys.Count); i++) sb.AppendFormat("#{0:X6}x{1} ", keys[i].Key, keys[i].Value);
+        colours = sb.ToString().Trim();
+        return n;
+    }
+    public static string RowColours(Bitmap b, int x0, int x1, int y0, int y1)
+    {
+        int[] px = Px(b); var sb = new StringBuilder();
+        for (int y = Math.Max(0, y0); y < Math.Min(b.Height, y1); y++)
+        {
+            var h = new Dictionary<int, int>();
+            for (int x = Math.Max(0, x0); x < Math.Min(b.Width, x1); x++) { int c = px[y * b.Width + x]; int v; h.TryGetValue(c, out v); h[c] = v + 1; }
+            var keys = new List<KeyValuePair<int, int>>(h); keys.Sort((p, q) => q.Value.CompareTo(p.Value));
+            sb.AppendFormat("y{0}:", y);
+            for (int i = 0; i < Math.Min(3, keys.Count); i++) sb.AppendFormat("#{0:X6}x{1}{2}", keys[i].Key, keys[i].Value, i + 1 < Math.Min(3, keys.Count) ? "," : "");
+            sb.Append(' ');
+        }
+        return sb.ToString().Trim();
+    }
+    // the arrow column ax0..x1 of a menu row: the row's background, its darkest pixel and the pixel
+    // of the highest contrast to the background
+    public static string Arrow(Bitmap b, int x0, int y0, int x1, int y1, int ax0, out double maxC, out int ink)
+    {
+        int[] px = Px(b); int w = b.Width;
+        x0 = Math.Max(0, x0); y0 = Math.Max(0, y0); x1 = Math.Min(w, x1); y1 = Math.Min(b.Height, y1); ax0 = Math.Max(x0, ax0);
+        maxC = 1; ink = 0;
+        if (x1 <= x0 || y1 <= y0 || x1 <= ax0) return "empty";
+        int bg = Mode(px, w, x0, y0, x1, y1);
+        int dark = bg; double dl = Lum(bg); int best = bg;
+        for (int y = y0; y < y1; y++) for (int x = ax0; x < x1; x++)
+        {
+            int c = px[y * w + x]; double l = Lum(c), k = Contrast(c, bg);
+            if (l < dl) { dl = l; dark = c; }
+            if (k > maxC) { maxC = k; best = c; }
+            if (k > 1.12) ink++;
+        }
+        return string.Format("bg #{0:X6}, darkest #{1:X6} ({2:0.00}:1), most contrasting #{3:X6} {4:0.00}:1, ink px {5}", bg, dark, Contrast(dark, bg), best, maxC, ink);
+    }
+}
+'@
+}
+$NativeSettleMs = 1200
+$ViewerClass = "Salamander's Viewer Window"
+function NClean([string]$S) { return (($S -replace '&', '' -replace "`t.*$", '').Trim() -replace '\.\.\.$', '') }
+function NSlug([string]$S) { $x = ($S -replace '&', '' -replace "`t.*$", '').ToLower() -replace '[^a-z0-9]+', '-'; return $x.Trim('-') }
+function NMnemonic([string]$S) { $m = [regex]::Match($S, '&([^&])'); if ($m.Success) { return [int][char]::ToLower($m.Groups[1].Value[0]) }; return 0 }
+function Wait-PopupsStable([int]$Id, [int]$Want, [double]$Seconds = 2.5) {
+    $p = @()
+    $sw = [Diagnostics.Stopwatch]::StartNew()
+    while ($sw.Elapsed.TotalSeconds -lt $Seconds) { $p = @(Popups-Any $Id | Where-Object { [Drv098f]::IsWindowVisible($_) }); if ($p.Count -ge $Want) { break }; Start-Sleep -Milliseconds 15 }
+    if ($p.Count -lt $Want) { return @() }
+    $prev = ''
+    for ($s = 0; $s -lt 20; $s++) {
+        $p = @(Popups-Any $Id | Where-Object { [Drv098f]::IsWindowVisible($_) })
+        $cur = ($p | ForEach-Object { $q = Rect-Of $_; "{0}x{1}" -f ($q.right - $q.left), ($q.bottom - $q.top) }) -join ','
+        $big = @($p | Where-Object { $q = Rect-Of $_; ($q.right - $q.left) -gt 30 -and ($q.bottom - $q.top) -gt 20 }).Count
+        if ($p.Count -ge $Want -and $big -eq $p.Count -and $cur -eq $prev) { break }
+        $prev = $cur; Start-Sleep -Milliseconds 30
+    }
+    Start-Sleep -Milliseconds 100
+    return $p
+}
+function Close-NPopups([int]$Id, [IntPtr]$Owner) {
+    foreach ($h in @(Popups-Any $Id)) { [N512]::Key($h, 0x1B) }
+    if ($Owner -ne [IntPtr]::Zero) { [N512]::Post($Owner, 0x001F, 0, 0) }
+    for ($w = 0; $w -lt 30 -and @(Popups-Any $Id | Where-Object { [Drv098f]::IsWindowVisible($_) }).Count; $w++) { Start-Sleep -Milliseconds 100 }
+}
+# a native popup (#32768): the rows of its items that open a submenu (GetMenuItemRect while shown)
+function Measure-NativeArrows($Bmp, [IntPtr]$Pop, [IntPtr]$HMenu, [string]$RowId, [string]$Theme) {
+    $pr = Rect-Of $Pop; $n = [N512]::GetMenuItemCount($HMenu); $parts = @()
+    for ($j = 0; $j -lt $n; $j++) {
+        if ([N512]::GetSubMenu($HMenu, $j) -eq [IntPtr]::Zero) { continue }
+        $r = [N512]::ItemRect($HMenu, $j)
+        if ($r.right -le $r.left) { $parts += ("item {0}: no rectangle" -f $j); continue }
+        $x0 = $r.left - $pr.left; $y0 = $r.top - $pr.top; $x1 = $r.right - $pr.left; $y1 = $r.bottom - $pr.top
+        $mc = 0.0; $ink = 0
+        $a = [N512]::Arrow($Bmp, $x0, $y0, $x1, $y1, $x1 - 20, [ref]$mc, [ref]$ink)
+        $sel = if (([N512]::GetMenuState($HMenu, [uint32]$j, 0x400) -band 0x80) -ne 0) { ' [selected]' } else { '' }
+        $nm = NClean ([N512]::MenuText($HMenu, $j)); if (-not $nm) { $nm = "item $j" }
+        $parts += ("'{0}'{1} rows y{2}-{3}: {4}" -f $nm, $sel, $y0, $y1, $a)
+    }
+    if ($parts.Count) { Rows $RowId $Theme ($parts -join ' | ') }
+    return $parts.Count
+}
+# opens popup k of a window's native menu bar (its mnemonic, else Alt-mode + Right x k + Down); with
+# $Sel >= 0 also selects item Sel of the popup and opens its submenu (Right); returns the popups
+function Open-Native([int]$Id, [IntPtr]$W, [int]$K, [int]$Letter, [int]$Sel = -1, [IntPtr]$Sub = [IntPtr]::Zero) {
+    for ($attempt = 0; $attempt -lt 3; $attempt++) {
+        Close-NPopups $Id $W
+        if ($Letter -and $attempt -lt 2) { [N512]::Post($W, 0x0112, 0xF100, $Letter) }
+        else { [N512]::Post($W, 0x0112, 0xF100, 0); Start-Sleep -Milliseconds 200; for ($i = 0; $i -lt $K; $i++) { [N512]::Key($W, 0x27) }; [N512]::Key($W, 0x28) }
+        $p = @(Wait-PopupsStable $Id 1)
+        if (-not $p.Count) { continue }
+        if ($Sel -lt 0) { return $p }
+        $pop = $p[0]
+        [void][N512]::Send($pop, 0x01E5, $Sel, 0)   # MN_SELECTITEM
+        Start-Sleep -Milliseconds 120
+        if ($Sub -ne [IntPtr]::Zero -and ([N512]::GetMenuState($Sub, [uint32]$Sel, 0x400) -band 0x80) -eq 0) {
+            for ($d = 0; $d -lt 40 -and ([N512]::GetMenuState($Sub, [uint32]$Sel, 0x400) -band 0x80) -eq 0; $d++) { [N512]::Key($pop, 0x28); Start-Sleep -Milliseconds 60 }
+        }
+        [N512]::Key($pop, 0x27)
+        $p2 = @(Wait-PopupsStable $Id 2)
+        if ($p2.Count -ge 2) { return $p2 }
+    }
+    return @()
+}
+# a native popup captured twice more: its window DC (BitBlt) and PrintWindow(0) (WM_PRINT)
+function Alt-Captures([IntPtr]$Pop, [IntPtr]$HMenu, [string]$IdS, [string]$Theme, [string]$Window, [string]$RowId) {
+    if (-not [Drv098f]::IsWindow($Pop)) { return }
+    $s = [P512]::Surface($Pop)
+    Save-Cap $s "$IdS-surface" $Theme $Window 'popup read from its window DC (BitBlt)' 'normal' 'second capture method: what is on the popup surface'
+    [void](Measure-NativeArrows $s $Pop $HMenu ("{0}-SURFACE" -f $RowId) $Theme)
+    $s.Dispose()
+    $w = [N512]::WholeFlags($Pop, 0)
+    Save-Cap $w "$IdS-wmprint" $Theme $Window 'popup through PrintWindow(0) (WM_PRINT)' 'normal' 'third capture method: the popup paints itself into the capture'
+    [void](Measure-NativeArrows $w $Pop $HMenu ("{0}-WMPRINT" -f $RowId) $Theme)
+    $w.Dispose()
+}
+# VIEW-LINE: light pixels in the rows between the menu bar's bottom and the client area's top
+function View-Line([IntPtr]$W, [string]$IdArea, [string]$RowArea, [string]$Window, [string]$Theme) {
+    $bar = [N512]::BarRect($W)
+    if ($bar.bottom -le $bar.top) { Rows "VIEW-LINE-$RowArea" $Theme 'no menu bar rectangle (GetMenuBarInfo failed)'; return }
+    $wr = Rect-Of $W; $co = [N512]::ClientOrigin($W); $cr = New-Object N512+RECT; [void][N512]::GetClientRect($W, [ref]$cr)
+    $y0 = $bar.bottom - $wr.top; $y1 = $co.y - $wr.top
+    $x0 = $co.x - $wr.left; $x1 = $x0 + $cr.right
+    $note = ''
+    if ($y1 -le $y0) { $note = ' (no gap: the row just above the client area measured)'; $y0 = $y1 - 1 }
+    [void][P512]::RepaintTimed($W, 10000); Start-Sleep -Milliseconds 400
+    foreach ($kind in @('PrintWindow', 'WindowDC')) {
+        $b = if ($kind -eq 'PrintWindow') { [P512]::WholeTimed($W, 15000) } else { [P512]::Surface($W) }
+        if ($null -eq $b) { Rows "VIEW-LINE-$RowArea" $Theme "$kind capture blocked"; continue }
+        $cols = ''
+        $n = [N512]::Light($b, 110, $x0, $y0, $x1, $y1, [ref]$cols)
+        $rc = [N512]::RowColours($b, $x0, $x1, [Math]::Max(0, $y0 - 2), $y1 + 2)
+        Rows "VIEW-LINE-$RowArea" $Theme ("{0}: menu bar bottom y{1}, client top y{2}{3}; light neutral pixels in y{1}..y{4} x{5}..{6}: {7} [{8}]; row colours y{9}..y{10}: {11}" -f $kind, $y0, $y1, $note, ($y1 - 1), $x0, $x1, $n, $cols, [Math]::Max(0, $y0 - 2), ($y1 + 1), $rc)
+        if ($kind -eq 'WindowDC') { Save-Cap $b "$IdArea-window-surface" $Theme $Window 'whole window read from the window DC (BitBlt, no repaint)' 'normal' 'second capture method for the row under the menu bar; on a hidden desktop the window DC can be stale - compare with the PrintWindow capture' }
+        $b.Dispose()
+    }
+}
+# every popup of a native menu bar with every submenu; ids <IdArea>-menu-<slug>[-sub-<s> | -selected-<s>][-surface | -wmprint]
+function Scan-Native([int]$Id, [IntPtr]$W, [string]$IdArea, [string]$RowArea, [string]$WinName, [string]$Theme) {
+    $bar = [N512]::GetMenu($W)
+    if ($bar -eq [IntPtr]::Zero) { Not-Driven "$IdArea-menu" $Theme $WinName 'menu bar' 'normal' 'the window has no native menu bar (GetMenu)'; return }
+    $n = [N512]::GetMenuItemCount($bar)
+    if ($n -le 0) { Not-Driven "$IdArea-menu" $Theme $WinName 'menu bar' 'normal' 'the menu bar has no items'; return }
+    Out ("  {0} menu bar: {1} items: {2}" -f $IdArea, $n, ((0..($n - 1) | ForEach-Object { "'" + (Esc ([N512]::MenuText($bar, $_))) + "'" }) -join ' '))
+    for ($k = 0; $k -lt $n; $k++) {
+        Guard-Mine
+        $sub = [N512]::GetSubMenu($bar, $k)
+        if ($sub -eq [IntPtr]::Zero) { continue }
+        $txt = [N512]::MenuText($bar, $k); $name = NClean $txt; $slug = NSlug $txt
+        if (-not $slug) { $slug = "item$k"; $name = "item $k" }
+        $letter = NMnemonic $txt
+        $mid = "$IdArea-menu-$slug"
+        $p = @(Open-Native $Id $W $k $letter)
+        if (-not $p.Count) { Not-Driven $mid $Theme ("{0} > {1} menu" -f $WinName, $name) 'popup' 'normal' 'the popup did not open (SC_KEYMENU)'; continue }
+        $pop = $p[0]
+        Start-Sleep -Milliseconds $NativeSettleMs   # owner-drawn rows of a dark popup paint late
+        $hm = [IntPtr]([N512]::Send($pop, 0x01E1, 0, 0))   # MN_GETHMENU
+        if ($hm -eq [IntPtr]::Zero -or $hm.ToInt64() -eq -999) { $hm = $sub }
+        $b = Stable-Capture $pop
+        $subs = @()
+        if ($b) {
+            Save-Cap $b $mid $Theme ("{0} > {1} menu" -f $WinName, $name) 'popup' 'normal' ("window class {0}; opened from the keyboard (SC_KEYMENU, first row selected)" -f [Drv098f]::Cls($pop))
+            [void](Measure-NativeArrows $b $pop $hm ("MENU-ARROW-{0}-{1}" -f $RowArea, $slug) $Theme)
+            $b.Dispose()
+            Alt-Captures $pop $hm $mid $Theme ("{0} > {1} menu" -f $WinName, $name) ("MENU-ARROW-{0}-{1}" -f $RowArea, $slug)
+        }
+        $cnt = [N512]::GetMenuItemCount($hm)
+        for ($j = 0; $j -lt $cnt; $j++) { if ([N512]::GetSubMenu($hm, $j) -ne [IntPtr]::Zero) { $subs += $j } }
+        Out ("  {0}: {1} items, submenus at {2}" -f $mid, $cnt, ($subs -join ','))
+        $names = @{}; foreach ($j in $subs) { $names[$j] = [N512]::MenuText($hm, $j) }
+        Close-NPopups $Id $W
+        foreach ($j in $subs) {
+            Guard-Mine
+            $sn = NClean $names[$j]; $ss = NSlug $names[$j]; if (-not $ss) { $ss = "item$j"; $sn = "item $j" }
+            $sid = "$IdArea-menu-$slug-sub-$ss"
+            $q = @(Open-Native $Id $W $k $letter $j $hm)
+            if ($q.Count -lt 2) { Not-Driven $sid $Theme ("{0} > {1} > {2}" -f $WinName, $name, $sn) ("submenu {0}" -f $sn) 'normal' $(if (([N512]::GetMenuState($hm, [uint32]$j, 0x400) -band 3) -ne 0) { 'the item is disabled (grayed) - its submenu cannot open; the disabled row is in the popup capture' } else { 'the submenu did not open (MN_SELECTITEM / Down + Right)' }); continue }
+            $par = $null; $chi = $null
+            foreach ($h in $q) { if ([IntPtr]([N512]::Send($h, 0x01E1, 0, 0)) -eq $hm) { $par = $h } else { $chi = $h } }
+            if (-not $par) { $par = $q[0]; $chi = $q[1] }
+            Start-Sleep -Milliseconds $NativeSettleMs
+            $bc = Stable-Capture $chi; $bp = Stable-Capture $par
+            if ($bp) {
+                Save-Cap $bp "$IdArea-menu-$slug-selected-$ss" $Theme ("{0} > {1} menu" -f $WinName, $name) ("popup, the row '{0}' (opens a submenu) selected from the keyboard" -f $sn) 'selected-row' 'the submenu is open beside it'
+                [void](Measure-NativeArrows $bp $par $hm ("MENU-ARROW-{0}-{1}-selected-{2}" -f $RowArea, $slug, $ss) $Theme)
+                $bp.Dispose()
+            }
+            if ($bc) {
+                Save-Cap $bc $sid $Theme ("{0} > {1} > {2}" -f $WinName, $name, $sn) ("submenu {0}" -f $sn) 'normal' ("opened from the keyboard (Right); window class {0}" -f [Drv098f]::Cls($chi))
+                $hc = [IntPtr]([N512]::Send($chi, 0x01E1, 0, 0))
+                if ($hc -ne [IntPtr]::Zero -and $hc.ToInt64() -ne -999) { [void](Measure-NativeArrows $bc $chi $hc ("MENU-ARROW-{0}-{1}-{2}" -f $RowArea, $slug, $ss) $Theme) }
+                $bc.Dispose()
+                if ($hc -ne [IntPtr]::Zero -and $hc.ToInt64() -ne -999) { Alt-Captures $chi $hc $sid $Theme ("{0} > {1} > {2}" -f $WinName, $name, $sn) ("MENU-ARROW-{0}-{1}-{2}" -f $RowArea, $slug, $ss) }
+                Alt-Captures $par $hm "$IdArea-menu-$slug-selected-$ss" $Theme ("{0} > {1} menu" -f $WinName, $name) ("MENU-ARROW-{0}-{1}-selected-{2}" -f $RowArea, $slug, $ss)
+            }
+            Close-NPopups $Id $W
+        }
+    }
+    Close-NPopups $Id $W
+}
+
+# ---- M-1: the core's internal viewer (a text file of an extension no plug-in claims) ----------
+function Run-Viewer([int]$Id, [string]$Theme) {
+    $main = Get-Main $Id
+    $v = [IntPtr]::Zero; $how = ''
+    foreach ($cmd in @(742, 753)) {   # F3, then Alt+F3
+        Guard-Mine
+        [void](Do-ChangeDir $Id $ViewFile); Sync $Id; Start-Sleep -Milliseconds 600
+        $known = Get-Tops $Id
+        Post-Cmd $main $cmd
+        $w = Wait-New $Id $known 30
+        if ($w -eq [IntPtr]::Zero) { Out ("  viewer: command {0} opened no window" -f $cmd); continue }
+        Start-Sleep -Milliseconds 2000
+        if ([Drv098f]::Cls($w) -eq $ViewerClass) { $v = $w; $how = $(if ($cmd -eq 742) { 'F3 (CM_VIEW)' } else { 'Alt+F3 (CM_ALTVIEW)' }); break }
+        Out ("  viewer: command {0} opened {1} - closed" -f $cmd, (WinDesc $w))
+        [void][Drv098f]::PostMessageW($w, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero); Start-Sleep -Milliseconds 1500
+        Close-Strays $Id $known
+    }
+    if ($v -eq [IntPtr]::Zero) { Not-Driven 'core-viewer-window' $Theme 'Internal viewer' 'whole window' 'normal' ("neither F3 nor Alt+F3 on {0} opened the class '{1}'" -f (Split-Path $ViewFile -Leaf), $ViewerClass); [void](Do-ChangeDir $Id $Left); return }
+    try {
+        [void][N512]::ShowWindow($v, 9); [void][Cap416]::SetWindowPos($v, [IntPtr]::Zero, 40, 40, 1000, 700, 0x0014); Start-Sleep -Milliseconds 1500
+        [void][P512]::RepaintTimed($v, 15000); Start-Sleep -Milliseconds 500
+        $b = Stable-Capture $v
+        Save-Cap $b 'core-viewer-window' $Theme 'Internal viewer' ("whole window with {0}" -f (Split-Path $ViewFile -Leaf)) 'normal' ("opened by {0}; window class {1}; 1000x700" -f $how, $ViewerClass)
+        $b.Dispose()
+        View-Line $v 'core-viewer' 'viewer' 'Internal viewer' $Theme
+        Scan-Native $Id $v 'core-viewer' 'viewer' 'Internal viewer' $Theme
+    }
+    finally {
+        Close-NPopups $Id $v
+        [void][Drv098f]::PostMessageW($v, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero); Start-Sleep -Milliseconds 1500
+        [void](Do-ChangeDir $Id $Left); Sync $Id
+    }
+}
+
+# ---- M-3: Files > New alone (the shell fills it; captured once both popups are larger than 30x20)
+function Run-FilesNew([int]$Id, [string]$Theme) {
+    $main = Get-Main $Id
+    $mrb = @(Get-Desc $main 'ReBarWindow32') | Select-Object -First 1
+    $bar = $null; if ($mrb) { $bar = @(Get-Desc $mrb 'WinLib Universal Window2') | Select-Object -First 1 }
+    if (-not $bar) { Not-Driven 'core-menu-files-new' $Theme 'Main menu > Files > New' 'submenu New' 'normal' 'the main menu bar was not found'; return }
+    # the x of the second popup of the bar (Files)
+    $r = Rect-Of $bar; $seen = @(); $fx = -1
+    for ($x = 8; $x -lt ($r.right - $r.left) - 4 -and $fx -lt 0; $x += 8) {
+        $got = @(Try-Open $Id $bar $x @() 1)
+        if ($got.Count) { if ($seen -notcontains $got[0].Left) { $seen += $got[0].Left; if ($seen.Count -eq 2) { $fx = $x } } }
+        foreach ($q in $got) { $q.Bmp.Dispose() }
+    }
+    Wait-NoPopups $Id
+    if ($fx -lt 0) { Not-Driven 'core-menu-files-new' $Theme 'Main menu > Files > New' 'submenu New' 'normal' 'the Files popup was not found on the bar'; return }
+    $got = @(Open-Sub $Id $bar $fx @(0x26, 0x26, 0x27))
+    if ($got.Count -ge 2) {
+        Save-Cap $got[1].Bmp 'core-menu-files-new' $Theme 'Main menu > Files > New' 'submenu New' 'normal' ("opened by keys 0x26 0x26 0x27 from a click on the bar; the submenu's first row is selected (opened from the keyboard); M-3: captured once both popups were larger than 30x20 ({0}x{1})" -f $got[1].Bmp.Width, $got[1].Bmp.Height)
+        Save-Cap $got[0].Bmp 'core-menu-files-new-parent' $Theme 'Main menu > Files' 'the parent popup while New is open' 'selected-row' 'the item that opened the submenu is selected (hot)'
+    }
+    else { Not-Driven 'core-menu-files-new' $Theme 'Main menu > Files > New' 'submenu New' 'normal' 'the shell-filled submenu did not reach 30x20 in 6 tries' }
+    foreach ($q in $got) { $q.Bmp.Dispose() }
+    Wait-NoPopups $Id
+}
+
+# ---- M-7: checkbox lists ------------------------------------------------------------------------
+function List-States([IntPtr]$Lv) {
+    $n = [N512]::Send($Lv, 0x1004, 0, 0)   # LVM_GETITEMCOUNT
+    $on = 0; $off = 0
+    for ($i = 0; $i -lt $n; $i++) { $st = ([N512]::Send($Lv, 0x102C, $i, 0xF000) -shr 12); if ($st -eq 2) { $on++ } elseif ($st -eq 1) { $off++ } }
+    return ("{0} rows: {1} checked, {2} unchecked" -f $n, $on, $off)
+}
+function Run-Lists([int]$Id, [string]$Theme) {
+    $main = Get-Main $Id
+    # Find > Options > Ignore: the names list (CEditListBox with checkbox icons)
+    Guard-Mine
+    $known = Get-Tops $Id
+    Post-Cmd $main 741
+    $f = Wait-New $Id $known 12
+    if ($f -eq [IntPtr]::Zero) { Not-Driven 'core-dlg-find-ignore' $Theme 'Find > Options > Ignore' 'whole dialog' 'normal' 'the Find window did not open' }
+    else {
+        Start-Sleep -Milliseconds 1200
+        $k2 = Get-Tops $Id
+        [void][P512]::PostMessageW($f, 0x0111, [IntPtr]2293, [IntPtr]::Zero)   # CM_FIND_IGNORE
+        $d = Wait-New $Id $k2 10
+        if ($d -eq [IntPtr]::Zero) { Not-Driven 'core-dlg-find-ignore' $Theme 'Find > Options > Ignore' 'whole dialog' 'normal' 'CM_FIND_IGNORE opened no window' }
+        else {
+            Start-Sleep -Milliseconds 800
+            $lb = @(Kids $d | Where-Object { [Drv098f]::GetDlgCtrlID($_) -eq 2531 -and [Drv098f]::IsWindowVisible($_) }) | Select-Object -First 1
+            $cnt = if ($lb) { [N512]::Send($lb, 0x018B, 0, 0) } else { -1 }   # LB_GETCOUNT
+            $b = Dialog-Bitmap $d
+            if ($b) {
+                Save-Cap $b 'core-dlg-find-ignore' $Theme 'Find > Options > Ignore (names list)' 'whole dialog' 'normal' ("the list of ignored folders with checkbox icons (finddlg2.cpp, CreateCheckboxImagelist); {0} rows (the last may be the empty new-item row)" -f $cnt)
+                if ($lb) { Save-Crop $b (Win-Rel $d $lb) 4 'core-list-find-ignore' $Theme 'Find > Options > Ignore' 'control: the names list (checkbox icons)' 'normal' 'as the dialog opened (the first row selected)' }
+                $b.Dispose()
+            }
+            # the first row's checkbox toggled with Space (the dialog works on a copy; it is cancelled)
+            if ($lb -and $cnt -ge 2) {
+                [void][N512]::Send($lb, 0x0186, 0, 0)   # LB_SETCURSEL 0
+                [void][P512]::PostMessageW($d, 0x0028, $lb, [IntPtr]1); Start-Sleep -Milliseconds 300
+                [N512]::Key($lb, 0x20); Start-Sleep -Milliseconds 700
+                $b = Dialog-Bitmap $d
+                if ($b) {
+                    Save-Cap $b 'core-dlg-find-ignore-toggled' $Theme 'Find > Options > Ignore (names list)' 'whole dialog, the first row toggled with Space' 'checked/unchecked' 'the first row''s checkbox toggled once (Space) so that both states show; the dialog works on a copy and is cancelled - nothing saved'
+                    Save-Crop $b (Win-Rel $d $lb) 4 'core-list-find-ignore-toggled' $Theme 'Find > Options > Ignore' 'control: the names list, the first row toggled' 'checked/unchecked' 'compare with core-list-find-ignore: the first row in the other state'
+                    $b.Dispose()
+                }
+            }
+            elseif ($lb) { Not-Driven 'core-list-find-ignore-toggled' $Theme 'Find > Options > Ignore' 'control: the names list, a row toggled' 'checked/unchecked' ("the list has {0} rows" -f $cnt) }
+            [void](Close-Dlg $d); Start-Sleep -Milliseconds 400
+        }
+        [void](Close-Dlg $f); Start-Sleep -Milliseconds 600
+        Close-Strays $Id $known
+    }
+    # Options > Import Settings from Salamander: the source page, Next (reads the source, imports
+    # nothing), the groups page (a check box list view), Cancel
+    Guard-Mine
+    $known = Get-Tops $Id
+    Post-Cmd $main 2948
+    $p0 = Wait-New $Id $known 12
+    if ($p0 -eq [IntPtr]::Zero) { Not-Driven 'core-dlg-import-groups' $Theme 'Import Settings from Salamander' 'whole dialog' 'normal' 'command 2948 opened no window' }
+    else {
+        Start-Sleep -Milliseconds 1000
+        Capture-Dialog $Id $p0 'core-dlg-import-source' $Theme 'Import Settings from Salamander - source page'
+        $ok = @(Kids $p0 | Where-Object { [Drv098f]::GetDlgCtrlID($_) -eq 1 -and [Drv098f]::Cls($_) -eq 'Button' }) | Select-Object -First 1
+        if ($ok -and [P512]::IsWindowEnabled($ok)) {
+            $k2 = Get-Tops $Id
+            Post-Cmd $p0 1   # Next: the source is read, nothing is imported
+            $p1 = Wait-New $Id $k2 15
+            if ($p1 -ne [IntPtr]::Zero) {
+                Start-Sleep -Milliseconds 1200
+                $lv = @(Kids $p1 | Where-Object { [Drv098f]::Cls($_) -eq 'SysListView32' -and [Drv098f]::IsWindowVisible($_) }) | Select-Object -First 1
+                if ($lv) {
+                    $st = List-States $lv
+                    $b = Dialog-Bitmap $p1
+                    if ($b) {
+                        Save-Cap $b 'core-dlg-import-groups' $Theme 'Import Settings from Salamander - groups page' 'whole dialog' 'normal' ("the groups list view with check boxes (cfgimpdlg.cpp, LVS_EX_CHECKBOXES): {0}; reached with Next from the source page (read-only), cancelled - nothing imported" -f $st)
+                        Save-Crop $b (Win-Rel $p1 $lv) 4 'core-list-import-groups' $Theme 'Import Settings from Salamander - groups page' 'control: the groups list (check boxes)' 'checked/unchecked' $st
+                        $b.Dispose()
+                    }
+                }
+                else { Capture-Dialog $Id $p1 'core-dlg-import-next' $Theme 'Import Settings from Salamander - after Next'; Not-Driven 'core-dlg-import-groups' $Theme 'Import Settings from Salamander - groups page' 'whole dialog' 'normal' ("Next opened [{0}] without a list view (captured as core-dlg-import-next)" -f (Tail ([Drv098f]::Txt($p1)) 50)) }
+                [void](Close-Dlg $p1 -AllowOk:(-not $lv)); Start-Sleep -Milliseconds 600
+            }
+            else { Not-Driven 'core-dlg-import-groups' $Theme 'Import Settings from Salamander - groups page' 'whole dialog' 'normal' 'Next opened no window' }
+        }
+        else { Not-Driven 'core-dlg-import-groups' $Theme 'Import Settings from Salamander - groups page' 'whole dialog' 'normal' 'the source page offers no source (Next disabled)' }
+        foreach ($h in @(Get-Tops $Id | Where-Object { $known -notcontains $_ })) { [void](Close-Dlg $h) }
+        Close-Strays $Id $known
+    }
+    # Options > Archivers Autoconfiguration: the list of found archivers (no disk scan at the start)
+    Guard-Mine
+    $known = Get-Tops $Id
+    Post-Cmd $main 685
+    $ac = Wait-New $Id $known 15
+    if ($ac -eq [IntPtr]::Zero) { Not-Driven 'core-dlg-autoconfig' $Theme 'Archivers Autoconfiguration' 'whole dialog' 'normal' 'command 685 opened no window' }
+    else {
+        Start-Sleep -Milliseconds 2500
+        $lv = @(Kids $ac | Where-Object { [Drv098f]::GetDlgCtrlID($_) -eq 1017 }) | Select-Object -First 1
+        $st = if ($lv) { List-States $lv } else { 'list 1017 not found' }
+        $b = Dialog-Bitmap $ac
+        if ($b) {
+            Save-Cap $b 'core-dlg-autoconfig' $Theme 'Archivers Autoconfiguration' 'whole dialog' 'normal' ("the found archivers' list view with check boxes (packac.cpp): {0}; the known locations only, no disk scan; cancelled - nothing changed" -f $st)
+            if ($lv) { Save-Crop $b (Win-Rel $ac $lv) 4 'core-list-autoconfig' $Theme 'Archivers Autoconfiguration' 'control: the archivers list (check boxes)' 'checked/unchecked' $st }
+            $b.Dispose()
+        }
+        [void](Close-Dlg $ac); Start-Sleep -Milliseconds 600
+        Close-Strays $Id $known
+    }
+    Sync $Id
+}
+
+# ---- M-8: control-state crops ---------------------------------------------------------------------
+function State-Crop([IntPtr]$D, [IntPtr]$Ctl, [string]$CapId, [string]$Theme, [string]$Window, [string]$What, [string]$State, [string]$Notes = '', [switch]$Plain) {
+    if ($Plain) { $b = Dialog-Bitmap $D } else { $cc = Config-Capture $D; $b = $cc.B }
+    if ($null -eq $b) { Not-Driven $CapId $Theme $Window $What $State 'the capture blocked'; return $null }
+    $fw = [P512]::FocusOf($D); $foc = ($fw -eq $Ctl -or [P512]::GetParent($fw) -eq $Ctl)
+    Save-Crop $b (Win-Rel $D $Ctl) 6 $CapId $Theme $Window $What $State ("{0}; the thread's focus is on this control: {1}" -f $Notes, $foc)
+    return $b
+}
+function Run-States([int]$Id, [string]$Theme) {
+    $main = Get-Main $Id
+    $script:EditSelOn = $null
+    [void](Do-ChangeDir $Id $Left); Sync $Id
+    $lists = Get-Lists $Id
+    # an indeterminate checkbox: Change Attributes for files and folders of mixed attributes
+    if ($lists.Count) { Post-Click $lists[0] 60 6 }
+    Post-Cmd $main 842; Sync $Id; Start-Sleep -Milliseconds 500
+    $known = Get-Tops $Id
+    Post-Cmd $main 748
+    $d = Wait-New $Id $known 12
+    if ($d -ne [IntPtr]::Zero) {
+        Start-Sleep -Milliseconds 1000
+        $ind = @(Kids $d | Where-Object { (Is-Checkbox $_) -and [Drv098f]::IsWindowVisible($_) -and ([P512]::Send($_, 0x00F0, [IntPtr]::Zero, [IntPtr]::Zero)).ToInt64() -eq 2 }) | Select-Object -First 1
+        if ($ind) { $b = State-Crop $d $ind 'core-state-checkbox-indeterminate' $Theme 'Change Attributes (all items selected)' ("control: checkbox '{0}'" -f (Tail ([Drv098f]::Txt($ind)) 40)) 'indeterminate' 'BST_INDETERMINATE: the selection mixes items with and without the attribute' -Plain; if ($b) { $b.Dispose() } }
+        else { Not-Driven 'core-state-checkbox-indeterminate' $Theme 'Change Attributes' 'control: checkbox' 'indeterminate' 'no checkbox of the dialog was BST_INDETERMINATE' }
+        [void](Close-Dlg $d); Start-Sleep -Milliseconds 400
+    }
+    else { Not-Driven 'core-state-checkbox-indeterminate' $Theme 'Change Attributes' 'control: checkbox' 'indeterminate' 'command 748 opened no window' }
+    Close-Strays $Id $known
+    # push buttons: Select (mask) - OK is the default; then OK focused; then Cancel focused
+    Guard-Mine
+    $known = Get-Tops $Id
+    Post-Cmd $main 841
+    $d = Wait-New $Id $known 12
+    if ($d -ne [IntPtr]::Zero) {
+        Start-Sleep -Milliseconds 900
+        $okb = @(Kids $d | Where-Object { [Drv098f]::GetDlgCtrlID($_) -eq 1 -and [Drv098f]::Cls($_) -eq 'Button' }) | Select-Object -First 1
+        $cab = @(Kids $d | Where-Object { [Drv098f]::GetDlgCtrlID($_) -eq 2 -and [Drv098f]::Cls($_) -eq 'Button' }) | Select-Object -First 1
+        # the mask field has the focus with its whole text selected as the dialog opens
+        $fw = [P512]::FocusOf($d)
+        if ($fw -ne [IntPtr]::Zero -and [Cap416]::Cls($fw) -eq 'Edit') {
+            $es = [N512]::Send($fw, 0x00B0, 0, 0); $s0 = $es -band 0xFFFF; $s1 = ($es -shr 16) -band 0xFFFF
+            if ($s1 -gt $s0) {
+                $box = $fw; if ([Cap416]::Cls([P512]::GetParent($fw)) -eq 'ComboBox') { $box = [P512]::GetParent($fw) }
+                $b = State-Crop $d $box 'core-state-edit-focused-selected' $Theme 'Select (mask)' 'control: edit (of a drop-down combo) with selected text' 'focused+selected' ("the mask field as the dialog opens; EM_GETSEL {0}..{1} of '{2}'" -f $s0, $s1, (Tail ([Drv098f]::Txt($fw)) 30)) -Plain
+                if ($b) { $b.Dispose(); $script:EditSelOn = 'Select (mask)' }
+            }
+        }
+        if ($okb -and $cab) {
+            $def = { param($h) if (([P512]::Style($h) -band 0xF) -eq 1) { 'BS_DEFPUSHBUTTON' } else { 'BS_PUSHBUTTON' } }
+            $b = State-Crop $d $okb 'core-state-button-default' $Theme 'Select (mask)' 'control: push button OK' 'default' ("OK at rest, the focus in the mask field; style {0}" -f (& $def $okb)) -Plain; if ($b) { $b.Dispose() }
+            [void][P512]::PostMessageW($d, 0x0028, $okb, [IntPtr]1); Start-Sleep -Milliseconds 600
+            $b = State-Crop $d $okb 'core-state-button-default-focused' $Theme 'Select (mask)' 'control: push button OK' 'default+focused' ("WM_NEXTDLGCTL to OK; style {0}" -f (& $def $okb)) -Plain
+            if ($b) { Save-Cap $b 'core-state-buttons-default-focused' $Theme 'Select (mask)' 'whole dialog, OK focused' 'focused'; $b.Dispose() }
+            [void][P512]::PostMessageW($d, 0x0028, $cab, [IntPtr]1); Start-Sleep -Milliseconds 600
+            $b = State-Crop $d $cab 'core-state-button-focused-nondefault' $Theme 'Select (mask)' 'control: push button Cancel' 'focused' ("WM_NEXTDLGCTL to Cancel (not the dialog's default id); Cancel style {0}, OK style {1} - Windows makes a focused push button the temporary default" -f (& $def $cab), (& $def $okb)) -Plain
+            if ($b) {
+                Save-Crop $b (Win-Rel $d $okb) 6 'core-state-button-default-while-other-focused' $Theme 'Select (mask)' 'control: push button OK while Cancel is focused' 'normal' ("OK style {0}" -f (& $def $okb))
+                Save-Cap $b 'core-state-buttons-cancel-focused' $Theme 'Select (mask)' 'whole dialog, Cancel focused' 'focused'
+                $b.Dispose()
+            }
+        }
+        else { Not-Driven 'core-state-button-default' $Theme 'Select (mask)' 'control: push buttons' 'default' 'OK / Cancel not found' }
+        [void](Close-Dlg $d); Start-Sleep -Milliseconds 400
+    }
+    else { Not-Driven 'core-state-button-default' $Theme 'Select (mask)' 'control: push buttons' 'default' 'command 841 opened no window' }
+    Close-Strays $Id $known
+    Post-Cmd $main 844; Sync $Id
+    # Configuration: the other states, each on the first page that has the control
+    Guard-Mine
+    $known = Get-Tops $Id
+    Post-Cmd $main 686
+    $h = Find-Holder $Id $known
+    if ($h -eq [IntPtr]::Zero) { Not-Driven 'core-state-config' $Theme 'Configuration' 'control states' 'normal' 'command 686 opened no window'; return }
+    Start-Sleep -Milliseconds 1500
+    $tree = @(Kids $h | Where-Object { [Drv098f]::Cls($_) -eq 'SysTreeView32' }) | Select-Object -First 1
+    $items = Tree-Items $tree
+    $want = [ordered]@{ chkfocus = $null; chkdisabled = $null; droplist = $null; combodisabled = $null; listbox = $null; editsel = $script:EditSelOn; spin = $null }
+    $firstChecked = $null
+    foreach ($it in $items) {
+        Guard-Mine
+        if (-not @($want.Keys | Where-Object { -not $want[$_] }).Count -and $firstChecked) { break }
+        Select-Item $tree $it.H; Start-Sleep -Milliseconds 900
+        $page = Current-Page $h
+        if (-not $page) { continue }
+        $ctls = @(Kids $page | Where-Object { [Drv098f]::IsWindowVisible($_) })
+        $win = "Configuration > " + $it.Path
+        $chk = @($ctls | Where-Object { Is-Checkbox $_ })
+        $en = @($chk | Where-Object { [P512]::IsWindowEnabled($_) })
+        if (-not $firstChecked) { $firstChecked = @($en | Where-Object { ([P512]::Send($_, 0x00F0, [IntPtr]::Zero, [IntPtr]::Zero)).ToInt64() -eq 1 }) | Select-Object -First 1; if ($firstChecked) { $fcItem = $it } }
+        if (-not $want.chkfocus -and $en.Count) {
+            $c = $en[0]
+            [void][P512]::PostMessageW($h, 0x0028, $c, [IntPtr]1); Start-Sleep -Milliseconds 600
+            $b = State-Crop $h $c 'core-state-checkbox-focused' $Theme $win ("control: checkbox '{0}'" -f (Tail ([Drv098f]::Txt($c)) 40)) 'focused' 'WM_NEXTDLGCTL; the focus rectangle is drawn only when the keyboard cues are on'
+            if ($b) { $b.Dispose() }; $want.chkfocus = $it.Path
+            [void][P512]::PostMessageW($h, 0x0028, $tree, [IntPtr]1); Start-Sleep -Milliseconds 300
+        }
+        if (-not $want.chkdisabled) {
+            $c = @($chk | Where-Object { -not [P512]::IsWindowEnabled($_) -and ([P512]::Send($_, 0x00F0, [IntPtr]::Zero, [IntPtr]::Zero)).ToInt64() -eq 1 }) | Select-Object -First 1
+            if ($c) { $b = State-Crop $h $c 'core-state-checkbox-disabled-checked' $Theme $win ("control: checkbox '{0}'" -f (Tail ([Drv098f]::Txt($c)) 40)) 'disabled+checked' 'as the page shows it'; if ($b) { $b.Dispose() }; $want.chkdisabled = $it.Path }
+        }
+        if (-not $want.droplist) {
+            $c = @($ctls | Where-Object { [Cap416]::Cls($_) -eq 'ComboBox' -and [P512]::IsWindowEnabled($_) -and ([P512]::Style($_) -band 3) -eq 3 }) | Select-Object -First 1
+            if ($c) {
+                $b = State-Crop $h $c 'core-state-combo-droplist-rest' $Theme $win 'control: drop-down list combo box' 'normal' 'CBS_DROPDOWNLIST at rest'; if ($b) { $b.Dispose() }
+                [void][P512]::PostMessageW($h, 0x0028, $c, [IntPtr]1); Start-Sleep -Milliseconds 600
+                $b = State-Crop $h $c 'core-state-combo-droplist-focused' $Theme $win 'control: drop-down list combo box' 'focused' 'CBS_DROPDOWNLIST focused (WM_NEXTDLGCTL)'; if ($b) { $b.Dispose() }
+                [void][P512]::PostMessageW($h, 0x0028, $tree, [IntPtr]1); Start-Sleep -Milliseconds 300
+                $want.droplist = $it.Path
+            }
+        }
+        if (-not $want.combodisabled) {
+            $c = @($ctls | Where-Object { [Cap416]::Cls($_) -eq 'ComboBox' -and -not [P512]::IsWindowEnabled($_) }) | Select-Object -First 1
+            if ($c) { $b = State-Crop $h $c 'core-state-combo-disabled' $Theme $win 'control: combo box' 'disabled' ("style 0x{0:X}" -f [P512]::Style($c)); if ($b) { $b.Dispose() }; $want.combodisabled = $it.Path }
+        }
+        if (-not $want.listbox) {
+            $c = @($ctls | Where-Object { [Cap416]::Cls($_) -eq 'ListBox' -and [P512]::IsWindowEnabled($_) -and [N512]::Send($_, 0x018B, 0, 0) -gt 0 }) | Select-Object -First 1
+            if ($c) {
+                $sel = [N512]::Send($c, 0x0188, 0, 0); $setNote = ''
+                if ($sel -lt 0) { [void][N512]::Send($c, 0x0186, 0, 0); $setNote = '; the first row selected by the probe (LB_SETCURSEL, no notification; the dialog is cancelled)' }
+                $b = State-Crop $h $c 'core-state-listbox-selected-unfocused' $Theme $win 'control: list box with a selected row' 'selected-row' ("the focus elsewhere (the tree){0}" -f $setNote); if ($b) { $b.Dispose() }
+                [void][P512]::PostMessageW($h, 0x0028, $c, [IntPtr]1); Start-Sleep -Milliseconds 600
+                $b = State-Crop $h $c 'core-state-listbox-selected-focused' $Theme $win 'control: list box with a selected row' 'focused+selected-row' 'WM_NEXTDLGCTL'; if ($b) { $b.Dispose() }
+                [void][P512]::PostMessageW($h, 0x0028, $tree, [IntPtr]1); Start-Sleep -Milliseconds 300
+                $want.listbox = $it.Path
+            }
+        }
+        if (-not $want.editsel) {
+            $c = @($ctls | Where-Object { [Cap416]::Cls($_) -eq 'Edit' -and [P512]::IsWindowEnabled($_) -and [Cap416]::Cls([P512]::GetParent($_)) -ne 'ComboBox' -and ((Rect-Of $_).right - (Rect-Of $_).left) -ge 40 -and [Drv098f]::Txt($_) }) | Select-Object -First 1
+            if ($c) {
+                [void][P512]::PostMessageW($h, 0x0028, $c, [IntPtr]1); Start-Sleep -Milliseconds 600
+                $es = [N512]::Send($c, 0x00B0, 0, 0)   # EM_GETSEL: LOWORD start, HIWORD end
+                $b = State-Crop $h $c 'core-state-edit-focused-selected' $Theme $win 'control: edit with selected text' 'focused+selected' ("WM_NEXTDLGCTL selects the whole text; EM_GETSEL {0}..{1}" -f ($es -band 0xFFFF), (($es -shr 16) -band 0xFFFF)); if ($b) { $b.Dispose() }
+                [void][P512]::PostMessageW($h, 0x0028, $tree, [IntPtr]1); Start-Sleep -Milliseconds 300
+                $want.editsel = $it.Path
+            }
+        }
+        if (-not $want.spin) {
+            $c = @($ctls | Where-Object { [Cap416]::Cls($_) -eq 'msctls_updown32' -and [P512]::IsWindowEnabled($_) }) | Select-Object -First 1
+            if ($c) {
+                # the rest state: the page painted and two crops of the spin equal (the first capture after a page
+                # change was blank once); the hot state counts only against a stable rest
+                $r = Win-Rel $h $c; $x0 = [Math]::Max(0, $r[0]); $y0 = [Math]::Max(0, $r[1])
+                $cropDiff = { param($a, $b) if (-not $a -or -not $b) { return -2 }; $cw = [Math]::Min([Math]::Min($a.Width, $b.Width), $r[2]) - $x0; $ch = [Math]::Min([Math]::Min($a.Height, $b.Height), $r[3]) - $y0; if ($cw -le 0 -or $ch -le 0) { return -2 }; $ca = $a.Clone((New-Object Drawing.Rectangle $x0, $y0, $cw, $ch), [Drawing.Imaging.PixelFormat]::Format32bppRgb); $cb = $b.Clone((New-Object Drawing.Rectangle $x0, $y0, $cw, $ch), [Drawing.Imaging.PixelFormat]::Format32bppRgb); $n = [P512]::Diff($ca, $cb); $ca.Dispose(); $cb.Dispose(); return $n }
+                [void][P512]::RepaintTimed($h, 10000); Start-Sleep -Milliseconds 800
+                $b0 = (Config-Capture $h).B; $stable = $false
+                for ($k = 0; $k -lt 4 -and $b0; $k++) { Start-Sleep -Milliseconds 400; $bx = (Config-Capture $h).B; $same = ((& $cropDiff $b0 $bx) -eq 0); $b0.Dispose(); $b0 = $bx; if ($same) { $stable = $true; break } }
+                if ($b0) { Save-Crop $b0 $r 6 'core-state-spin-rest' $Theme $win 'control: spin (up-down)' 'normal' ('at rest; two equal captures: {0}' -f $stable) }
+                $sr = Rect-Of $c; $lp = [IntPtr]((([int](($sr.bottom - $sr.top) / 4)) -shl 16) -bor ([int](($sr.right - $sr.left) / 2)))
+                [void][P512]::PostMessageW($c, 0x0200, [IntPtr]::Zero, $lp); Start-Sleep -Milliseconds 500
+                $b1 = (Config-Capture $h).B
+                $dd = if ($stable) { & $cropDiff $b0 $b1 } else { -3 }
+                Rows 'SPIN-HOT' $Theme ("{0}: {1} pixels of the spin differ between a stable rest and the posted mouse move ({2})" -f $win, $dd, $(if ($dd -gt 0) { 'the hot state was drawn' } elseif ($dd -eq -3) { 'the rest state never settled - not measured' } else { 'no hot state drawn - not drivable this way' }))
+                if ($dd -gt 0) { Save-Crop $b1 $r 6 'core-state-spin-hot' $Theme $win 'control: spin (up-down), its upper half hot' 'hot' 'a WM_MOUSEMOVE posted over the upper arrow (no real mouse on the hidden desktop)' }
+                else { Not-Driven 'core-state-spin-hot' $Theme $win 'control: spin (up-down), hot' 'hot' 'a posted WM_MOUSEMOVE draws no hot state (the up-down control tracks the real cursor, which the hidden desktop does not move); the rest state is core-state-spin-rest' }
+                [void][P512]::PostMessageW($c, 0x02A3, [IntPtr]::Zero, [IntPtr]::Zero)   # WM_MOUSELEAVE
+                if ($b0) { $b0.Dispose() }; if ($b1) { $b1.Dispose() }
+                $want.spin = $it.Path
+            }
+        }
+    }
+    # a disabled checked checkbox: none on any page - one checked box disabled for the capture only
+    if (-not $want.chkdisabled -and $firstChecked) {
+        Select-Item $tree $fcItem.H; Start-Sleep -Milliseconds 900
+        [void][P512]::EnableWindow($firstChecked, $false); Start-Sleep -Milliseconds 500
+        $b = State-Crop $h $firstChecked 'core-state-checkbox-disabled-checked' $Theme ("Configuration > " + $fcItem.Path) ("control: checkbox '{0}'" -f (Tail ([Drv098f]::Txt($firstChecked)) 40)) 'disabled+checked' 'no page shows a disabled checked box: this checked box was disabled by the probe (EnableWindow) for the capture and enabled again; the dialog is cancelled'
+        if ($b) { $b.Dispose() }
+        [void][P512]::EnableWindow($firstChecked, $true); Start-Sleep -Milliseconds 300
+        $want.chkdisabled = $fcItem.Path
+    }
+    $names = @{ chkfocus = 'core-state-checkbox-focused'; chkdisabled = 'core-state-checkbox-disabled-checked'; droplist = 'core-state-combo-droplist-focused'; combodisabled = 'core-state-combo-disabled'; listbox = 'core-state-listbox-selected-focused'; editsel = 'core-state-edit-focused-selected'; spin = 'core-state-spin-hot' }
+    foreach ($k in @($want.Keys)) { if (-not $want[$k]) { Not-Driven $names[$k] $Theme 'Configuration' 'control state' 'normal' 'no page of Configuration has such a control' } else { Out ("  state {0} {1}: on {2}" -f $k, $Theme, $want[$k]) } }
+    [void](Close-Dlg $h); Start-Sleep -Milliseconds 600
+    Close-Strays $Id $known
+    Sync $Id
+}
+
+# ---- M-10: another DPI ----------------------------------------------------------------------------
+function Run-Dpi([int]$Id, [string]$Theme) {
+    $why = 'the program has no per-process DPI seam (no command-line option or TC_PROBE_* variable for the DPI; searched src/ for one) and the hidden desktop runs at the system DPI (96); changing the display scaling is not allowed - person step: check the checkboxes, a sheet tab strip, the spins and the viewer menus at 150 % on a real desktop'
+    foreach ($e in @(@('core-dpi150-checkbox', 'Configuration > General at 150 %', 'control: checkbox'), @('core-dpi150-tabstrip', 'a property sheet at 150 % (e.g. a plug-in configuration)', 'tab strip'), @('core-dpi150-spin', 'Configuration at 150 %', 'control: spin'), @('core-dpi150-viewer-menu', 'Internal viewer menus at 150 %', 'popup'))) {
+        Not-Driven $e[0] $Theme $e[1] $e[2] 'normal' $why
+    }
+}
+
 function Want([string]$Section) { return (-not $Only -or (@($Only.Split(',') | ForEach-Object { $_.Trim() }) -contains $Section)) }
 function Run-Theme([string]$ThemeName) {
     $t = $ThemeName.ToLowerInvariant()
@@ -829,9 +1476,13 @@ function Run-Theme([string]$ThemeName) {
     Out ("---- theme {0}" -f $t)
     $id = Start-Tc512
     try {
-        $sections = @(@('main', { Run-Main $id $t }), @('menus', { Run-Menus $id $t }), @('config', { Run-Config $id $t }), @('dialogs', { Run-Dialogs $id $t }))
+        # filesnew and usermenudlg repeat parts of menus / dialogs: they run only when named in -Only
+        $sections = @(@('main', { Run-Main $id $t }), @('menus', { Run-Menus $id $t }), @('config', { Run-Config $id $t }), @('dialogs', { Run-Dialogs $id $t }),
+            @('viewer', { Run-Viewer $id $t }), @('lists', { Run-Lists $id $t }), @('states', { Run-States $id $t }), @('dpi', { Run-Dpi $id $t }),
+            @('filesnew', { Run-FilesNew $id $t }), @('usermenudlg', { Run-Dialog $id 926 'core-dlg-usermenu' $t 'User menu editor (Configuration opened on its page)' 1.5 -Notes 'M-5: captured once the page painted (two equal captures, blank / glyphless page retried)' }))
         foreach ($s in $sections) {
             if (-not (Want $s[0])) { continue }
+            if (-not $Only -and @('filesnew', 'usermenudlg') -contains $s[0]) { continue }
             $sw = [Diagnostics.Stopwatch]::StartNew()
             try { & $s[1] } catch { Rethrow-Foreign; Out ("  SECTION {0} {1} FAILED: {2} @ {3}" -f $s[0], $t, $_.Exception.Message, $_.ScriptStackTrace); Close-Strays $id @() }
             Out ("  section {0} {1}: {2:0} s" -f $s[0], $t, $sw.Elapsed.TotalSeconds)
@@ -869,6 +1520,9 @@ try {
     WriteFile "$Right\todo.txt" "todo`r`n"
     WriteFile "$Right\notes\a.txt" "a`r`n"
     WriteFile "$Right\report.md" "# Report`r`n"
+    # the viewer's file in a folder of its own (the panels of the other sections stay as they were)
+    NewDir $ViewDir
+    WriteFile $ViewFile ((1..40 | ForEach-Object { "Line {0:00}: Tandem Commander internal viewer probe text - the quick brown fox jumps over the lazy dog." -f $_ }) -join "`r`n")
     $img = New-Object Drawing.Bitmap 120, 80
     $gr = [Drawing.Graphics]::FromImage($img); $gr.Clear([Drawing.Color]::FromArgb(60, 120, 180)); $gr.FillEllipse([Drawing.Brushes]::Orange, 20, 10, 60, 50); $gr.Dispose()
     $img.Save("$Left\image.png", [Drawing.Imaging.ImageFormat]::Png); $img.Dispose()
@@ -887,7 +1541,7 @@ try {
     if ($Label -ne $BeforeLabel -and (Test-Path $BeforeDir)) {
         foreach ($f in @(Get-ChildItem -LiteralPath $BeforeDir -Filter 'core-*__default.png')) {
             $b = Join-Path $CapDir $f.Name
-            if (-not (Test-Path $b)) { Rows 'DEFAULT-SAME' 'default' ("{0}: missing in this run" -f $f.Name); continue }
+            if (-not (Test-Path $b)) { if (-not $Only) { Rows 'DEFAULT-SAME' 'default' ("{0}: missing in this run" -f $f.Name) }; continue }
             $x = New-Object Drawing.Bitmap $f.FullName; $y = New-Object Drawing.Bitmap $b
             $d = [P512]::Diff($x, $y); $x.Dispose(); $y.Dispose()
             Rows 'DEFAULT-SAME' 'default' ("{0}: {1} pixels differ from {2}{3}" -f $f.Name, $d, $BeforeLabel, $(if ($d -lt 0) { ' (a different size)' } else { '' }))
@@ -914,18 +1568,25 @@ finally {
         if (-not $restored) { $exit = 3 }
     }
     try { if ([IO.Directory]::Exists($LP + $Root)) { [IO.Directory]::Delete($LP + $Root, $true) } } catch { }
-    # the index: this probe's lines in index_core.tsv, merged into index.tsv (other lines kept)
+    # the index: this probe's lines in index_core.tsv - a full run writes it anew, a run with -Only
+    # keeps the lines of the entries it did not capture again (same id and theme); then index.tsv is
+    # rebuilt as the header + index_core.tsv + the other probes' index_*.tsv (index_plugins.tsv)
     $hdr = "id`ttheme`tfile`twindow`twhat`tstate`tnotes"
     $mine = @($script:Index)
-    [IO.File]::WriteAllLines((Join-Path $CapDir 'index_core.tsv'), [string[]](@($hdr) + $mine), $Utf8)
-    $idx = Join-Path $CapDir 'index.tsv'
-    $keep = @()
-    if (Test-Path -LiteralPath $idx) { $keep = @([IO.File]::ReadAllLines($idx) | Select-Object -Skip 1 | Where-Object { $_ -and $_ -notmatch '^core-' }) }
-    # the other probes' own index files (index_plugins.tsv, ...) are merged too
-    foreach ($o in @(Get-ChildItem -LiteralPath $CapDir -Filter 'index_*.tsv' | Where-Object { $_.Name -ne 'index_core.tsv' })) {
-        foreach ($l in @([IO.File]::ReadAllLines($o.FullName) | Select-Object -Skip 1)) { if ($l -and $l -notmatch '^core-' -and $keep -notcontains $l) { $keep += $l } }
+    $coreFile = Join-Path $CapDir 'index_core.tsv'
+    $coreLines = $mine
+    if ($Only -and (Test-Path -LiteralPath $coreFile)) {
+        $now = @{}; foreach ($l in $mine) { $c = $l -split "`t"; $now[$c[0] + '|' + $c[1]] = 1 }
+        $old = @([IO.File]::ReadAllLines($coreFile) | Select-Object -Skip 1 | Where-Object { $_ -and -not $now.ContainsKey((($_ -split "`t")[0]) + '|' + (($_ -split "`t")[1])) })
+        $coreLines = @($old) + $mine
     }
-    [IO.File]::WriteAllLines($idx, [string[]](@($hdr) + $keep + $mine), $Utf8)
+    [IO.File]::WriteAllLines($coreFile, [string[]](@($hdr) + $coreLines), $Utf8)
+    $others = @()
+    foreach ($o in @(Get-ChildItem -LiteralPath $CapDir -Filter 'index_*.tsv' | Where-Object { $_.Name -ne 'index_core.tsv' } | Sort-Object Name)) {
+        $others += @([IO.File]::ReadAllLines($o.FullName) | Select-Object -Skip 1 | Where-Object { $_ })
+    }
+    [IO.File]::WriteAllLines((Join-Path $CapDir 'index.tsv'), [string[]](@($hdr) + $coreLines + $others), $Utf8)
+    Out ("index.tsv rebuilt: {0} core lines + {1} lines of the other probes' index files" -f $coreLines.Count, $others.Count)
     $nd = @($mine | Where-Object { $_ -match "`tNOT DRIVEN" }).Count
     $dk = @($mine | Where-Object { ($_ -split "`t")[1] -eq 'dark' -and ($_ -split "`t")[2] -ne '-' }).Count
     $df = @($mine | Where-Object { ($_ -split "`t")[1] -eq 'default' -and ($_ -split "`t")[2] -ne '-' }).Count
