@@ -423,26 +423,14 @@ MENU_TEMPLATE_ITEM PluginMenu[] =
         MENU_SKILLLEVEL_ALL);
 }
 
-// feature 512 (F-27): a Disk Map window of this process (each runs in its own thread)
-static BOOL CALLBACK DiskMapPostColorsChanged(HWND hWnd, LPARAM)
-{
-    DWORD pid = 0;
-    GetWindowThreadProcessId(hWnd, &pid);
-    TCHAR cls[64];
-    if (pid == GetCurrentProcessId() && GetClassName(hWnd, cls, ARRAYSIZE(cls)) > 0 &&
-        lstrcmp(cls, szMainWindowWindowClass) == 0)
-    {
-        // the window's own colour-change path: the path bar recomputes its colours and repaints
-        PostMessage(hWnd, WM_SYSCOLORCHANGE, 0, 0);
-    }
-    return TRUE;
-}
+static void DiskMapBroadcastThemeChanged(); // below, next to the window list
 
 void WINAPI CPluginInterface::Event(int event, DWORD param)
 {
-    // feature 512 (F-27): a live theme switch - the path bar of every open map follows it
+    // feature 512: a live theme switch reaches every open map window - its menus (F-03) and its
+    // path bar (F-27, the window's own WM_SYSCOLORCHANGE path)
     if (event == PLUGINEVENT_COLORSCHANGED)
-        EnumWindows(DiskMapPostColorsChanged, 0);
+        DiskMapBroadcastThemeChanged();
 }
 
 CPluginInterfaceForMenuExtAbstract* WINAPI CPluginInterface::GetInterfaceForMenuExt()
@@ -485,6 +473,20 @@ struct TThreadInfoItem
 
 TThreadInfoItem BaseThreadItem;
 TThreadInfoItem* FirstThreadItem = &BaseThreadItem;
+
+static void DiskMapBroadcastThemeChanged()
+{
+    // the walk of Release(): the window handle is copied, it can change at any time
+    for (TThreadInfoItem* item = FirstThreadItem; item != NULL; item = item->Next)
+    {
+        HWND threadWindow = item->MainWindow;
+        if (item->Thread != 0 && threadWindow != 0)
+        {
+            PostMessage(threadWindow, WM_APP_THEMECHANGED, 0, 0); // the menus (F-03)
+            PostMessage(threadWindow, WM_SYSCOLORCHANGE, 0, 0);   // the path bar's colours (F-27)
+        }
+    }
+}
 
 // variant of starting the viewer thread without using the CThread object
 struct CTVData

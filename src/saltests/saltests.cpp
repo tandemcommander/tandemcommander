@@ -950,6 +950,73 @@ static void TestDarkMenuDisabledLook511()
     CHECK(ContrastRatio(pal[COLOR_3DHILIGHT], face) < 1.6 && ContrastRatio(pal[COLOR_3DSHADOW], face) < 1.6);
 }
 
+// Feature 512 (F-01, F-04): the submenu arrow and the separator of the viewers' own dark menus
+// (src/common/themes_menu.h) - the arrow in the row's text ink, readable on every row; the
+// separator the core's etched pair
+static void TestDarkMenuArrowAndSeparator512()
+{
+    COLORREF pal[64];
+    for (int i = 0; i < 64; i++)
+        pal[i] = 0;
+#define TC_FILL(idx, r, g, b) pal[idx] = RGB(r, g, b);
+    THEME_DARK_SYSCOLORS(TC_FILL)
+#undef TC_FILL
+
+    // the ink is the row's text ink
+    CHECK(ThemeMenuArrowInkIndex(false, false) == COLOR_MENUTEXT);
+    CHECK(ThemeMenuArrowInkIndex(false, true) == COLOR_HIGHLIGHTTEXT);
+    CHECK(ThemeMenuArrowInkIndex(true, false) == COLOR_GRAYTEXT);
+    CHECK(ThemeMenuArrowInkIndex(true, false) == ThemeMenuDisabledInkIndex(false));
+    CHECK(ThemeMenuArrowInkIndex(true, true) == ThemeMenuDisabledInkIndex(true));
+    // SC-002: every arrow >= 4.5:1 on its row (before: the system's black arrow, 1.52:1 on the face)
+    COLORREF face = pal[COLOR_MENU];
+    COLORREF sel = pal[COLOR_HIGHLIGHT];
+    CHECK(ContrastRatio(pal[ThemeMenuArrowInkIndex(false, false)], face) >= 4.5);
+    CHECK(ContrastRatio(pal[ThemeMenuArrowInkIndex(false, true)], sel) >= 4.5);
+    CHECK(ContrastRatio(pal[ThemeMenuArrowInkIndex(true, false)], face) >= 4.5);
+    // a disabled row on the selection (the core highlights disabled rows; the viewers' menus do not):
+    // the 511 rule's readable grey (3.66:1)
+    CHECK(ContrastRatio(pal[ThemeMenuArrowInkIndex(true, true)], sel) >= 3.0);
+    CHECK(ContrastRatio(RGB(0, 0, 0), face) < 1.6); // the defect replaced
+    // a disabled arrow stays dimmer than an enabled one
+    CHECK(ContrastRatio(pal[ThemeMenuArrowInkIndex(true, false)], face) <
+          ContrastRatio(pal[ThemeMenuArrowInkIndex(false, false)], face));
+
+    // the box: right-aligned square, vertically centred, inside the item
+    RECT item = {10, 20, 210, 43}; // 200 x 23
+    RECT b = ThemeMenuArrowBox(item, 15, 2);
+    CHECK(b.right == 208 && b.left == 193);
+    CHECK(b.bottom - b.top == 15 && b.top == 24);
+    CHECK(b.top >= item.top && b.bottom <= item.bottom);
+    // 150 % (glyph 23 px) in a 35-px row
+    RECT item2 = {0, 0, 300, 35};
+    RECT b2 = ThemeMenuArrowBox(item2, 23, 3);
+    CHECK(b2.right == 297 && b2.left == 274 && b2.top == 6 && b2.bottom == 29);
+    // an item narrower than the glyph: clamped to the item's left edge, never left of it
+    RECT tiny = {50, 0, 60, 20};
+    RECT b3 = ThemeMenuArrowBox(tiny, 15, 2);
+    CHECK(b3.left == 50 && b3.right == 65);
+    // degenerate inputs
+    RECT b4 = ThemeMenuArrowBox(item, -5, -1);
+    CHECK(b4.left == b4.right && b4.right == item.right);
+
+    // the separator: the core's pair (src/menu3.cpp), dark row over light row
+    CHECK(ThemeMenuSeparatorInkIndex(0) == COLOR_BTNSHADOW);
+    CHECK(ThemeMenuSeparatorInkIndex(1) == COLOR_BTNHIGHLIGHT);
+    CHECK(pal[ThemeMenuSeparatorInkIndex(0)] == RGB(26, 26, 26));
+    CHECK(pal[ThemeMenuSeparatorInkIndex(1)] == RGB(70, 70, 70));
+    CHECK(Luminance(pal[ThemeMenuSeparatorInkIndex(0)]) < Luminance(face));
+    CHECK(Luminance(pal[ThemeMenuSeparatorInkIndex(1)]) > Luminance(face));
+    // before: one COLOR_3DLIGHT row, 1.21:1 or less on the face; the pair's light row is more visible
+    CHECK(ContrastRatio(pal[ThemeMenuSeparatorInkIndex(1)], face) > ContrastRatio(pal[COLOR_3DLIGHT], face));
+    // the rows: one pixel above the middle, both inside the item (5-px separator items of the viewers,
+    // the core's 6-px ones)
+    CHECK(ThemeMenuSeparatorTop(100, 105) == 101);
+    CHECK(ThemeMenuSeparatorTop(0, 6) == 2);    // the core: yOffset + Height / 2 - 1
+    CHECK(ThemeMenuSeparatorTop(10, 11) == 10); // never above the item
+    CHECK(ThemeMenuSeparatorTop(100, 105) + 1 < 105);
+}
+
 // Feature 511 (verification round 1): a disabled classic radio button's etched label, drawn with the
 // real system colours, is remapped to the flat Dark look (ThemeDisabledEtchRemap)
 static void TestDarkDisabledRadioLabel511()
@@ -34039,6 +34106,7 @@ int main(int argc, char** argv)
     TestFindDarkModeSurfaces();
     TestDarkRebarEtchedPair418();
     TestDarkMenuDisabledLook511();
+    TestDarkMenuArrowAndSeparator512();
     TestDarkDisabledRadioLabel511();
     TestDarkIconColorAdaptation();
     TestComposedMessageEncoding();

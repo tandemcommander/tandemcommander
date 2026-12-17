@@ -251,6 +251,9 @@ unsigned ThreadViewerMessageLoopBody(void* parameter)
     //  TRACE_I("MoresStanislav: ThreadViewerMessageLoopBody 2");
     //  CALL_STACK_MESSAGE1("MoresStanislav: ThreadViewerMessageLoopBody 2");
     data->Success = /*CoInitialize(NULL) == S_OK &&*/ OleInitialize(NULL) == S_OK;
+
+    // feature 512 (F-03): the shared menu in the current theme before the window measures its bar
+    ViewerMenuSyncTheme();
     //  TRACE_I("MoresStanislav: ThreadViewerMessageLoopBody 3 succes="<<data->Success);
     //  CALL_STACK_MESSAGE1("MoresStanislav: ThreadViewerMessageLoopBody 3");
 
@@ -272,6 +275,7 @@ unsigned ThreadViewerMessageLoopBody(void* parameter)
         //    CALL_STACK_MESSAGE1("MoresStanislav: ThreadViewerMessageLoopBody 4");
         view->SetObjectOrigin(ooAllocated); // switch from ooStatic because the window was created successfully
         data->Success = TRUE;
+        ViewerMenuWindowCreated(view->HWindow); // feature 512 (F-03): the dark bar's items measured
         // feature 028: dark title bar + class background + scrollbars before
         // the first show
         if (IsDarkThemeActive())

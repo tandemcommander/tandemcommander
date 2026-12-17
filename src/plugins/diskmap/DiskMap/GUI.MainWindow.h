@@ -33,6 +33,7 @@
 #include "GUI.DirectoryLine.h"
 #include "GUI.DiskMapView.h"
 #include "GUI.ViewConnectorBase.h"
+#include "GUI.DarkMenu.h" // feature 512 (F-03)
 
 const TCHAR szMainWindowWindowClass[] = TEXT("Zar.DM.MainWin.WC");
 
@@ -127,6 +128,8 @@ protected:
         if (hWnd != NULL)
         {
             SalamanderGeneral->ThemeApplyToTopLevel(hWnd); // feature 036: dark title bar
+            if (DiskMapDarkMenuSync(hWnd))                 // feature 512 (F-03): the dark menu bar
+                DrawMenuBar(hWnd);
             // feature 118 (interface 107): the map holds nothing to lose - it only reads the
             // folder, also while the scan is running (an abort loses nothing but the time) - so
             // an installer's close request is not declined because of it; Release() closes it

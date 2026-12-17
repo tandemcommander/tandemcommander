@@ -48,6 +48,11 @@ extern CBandParams BandsParams[2];
 
 extern const char* MAINWINDOW_CLASSNAME;
 
+// feature 512 (F-03): the Dark look of the native menus (mainwnd.cpp, src/common/themes_darkmenu.h)
+BOOL FcDarkMenuSync(HWND hwnd);                      // the window's bar in the current theme; TRUE = changed
+void FcDarkMenuPopup(HMENU popup, BOOL beforeTrack); // a context menu around TrackPopupMenu
+BOOL FcDarkMenuMessage(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam, LRESULT& result);
+
 class CMainWindow : public CWindow
 {
 protected:
