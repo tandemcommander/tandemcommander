@@ -354,11 +354,13 @@ BOOL CPreviewWindow::CustomDraw(LPNMLVCUSTOMDRAW cd, LRESULT& result)
             break;
         }
 
+        // feature 512 (F-31): the theme's colours - in Dark the real system COLOR_GRAYTEXT
+        // (#6D6D6D) was 2.27:1 on the dark list; the palette's dimmed-content grey is #969696
         if (subItem == CI_NEWNAME &&
             strcmp(GetItemText(item, CI_OLDNAME), GetItemText(item, CI_NEWNAME)) == 0)
-            cd->clrText = GetSysColor(COLOR_GRAYTEXT);
+            cd->clrText = SG->GetThemeSysColor(COLOR_GRAYTEXT);
         else
-            cd->clrText = GetSysColor(COLOR_WINDOWTEXT);
+            cd->clrText = SG->GetThemeSysColor(COLOR_WINDOWTEXT);
         result = CDRF_NEWFONT;
         return TRUE;
     }
@@ -692,8 +694,9 @@ CPreviewWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     case WM_CTLCOLORSTATIC:
         if (HWND(lParam) == Static)
         {
-            SetTextColor((HDC)wParam, GetSysColor(COLOR_WINDOWTEXT));
-            return (LRESULT)GetSysColorBrush(COLOR_WINDOW);
+            // feature 512: the list's message text in the theme's colours
+            SetTextColor((HDC)wParam, SG->GetThemeSysColor(COLOR_WINDOWTEXT));
+            return (LRESULT)SG->GetThemeSysColorBrush(COLOR_WINDOW);
         }
         break;
 

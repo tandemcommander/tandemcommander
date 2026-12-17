@@ -26,7 +26,9 @@ void CRendererWindow::PaintTopMargin(HDC hDC, HRGN hUpdateRgn, const RECT* clipR
 
     COLORREF oldTextColor = SetTextColor(hDC, SalGeneral->GetThemeSysColor(COLOR_BTNTEXT));
     COLORREF normalBkColor = SalGeneral->GetThemeSysColor(COLOR_BTNFACE);
-    COLORREF selectionBkColor = RGB(182, 190, 210);
+    COLORREF normalTextColor = SalGeneral->GetThemeSysColor(COLOR_BTNTEXT);
+    COLORREF selectionBkColor = GetSelectionBkColor();     // feature 512 (F-25)
+    COLORREF selectionTextColor = GetSelectionTextColor(); // feature 512 (F-25)
     COLORREF oldBkColor = SetBkColor(hDC, normalBkColor);
     HPEN hOldPen = (HPEN)SelectObject(hDC, HGrayPen);
 
@@ -70,6 +72,7 @@ void CRendererWindow::PaintTopMargin(HDC hDC, HRGN hUpdateRgn, const RECT* clipR
                     if (Selection.ContainsColumn(visibleIndex))
                     {
                         SetBkColor(hDC, selectionBkColor);
+                        SetTextColor(hDC, selectionTextColor);
                         SelectObject(hDC, HSelectionPen);
                         inSelection = TRUE;
                     }
@@ -114,6 +117,7 @@ void CRendererWindow::PaintTopMargin(HDC hDC, HRGN hUpdateRgn, const RECT* clipR
                     if (inSelection)
                     {
                         SetBkColor(hDC, normalBkColor);
+                        SetTextColor(hDC, normalTextColor);
                         SelectObject(hDC, HGrayPen);
                     }
                 }
@@ -142,7 +146,9 @@ void CRendererWindow::PaintBody(HDC hDC, HRGN hUpdateRgn, const RECT* clipRect, 
 {
     COLORREF oldTextColor = SetTextColor(hDC, SalGeneral->GetThemeSysColor(COLOR_BTNTEXT));
     COLORREF normalBkColor = SalGeneral->GetThemeSysColor(COLOR_WINDOW);
-    COLORREF selectionBkColor = RGB(182, 190, 210);
+    COLORREF normalTextColor = SalGeneral->GetThemeSysColor(COLOR_BTNTEXT);
+    COLORREF selectionBkColor = GetSelectionBkColor();     // feature 512 (F-25)
+    COLORREF selectionTextColor = GetSelectionTextColor(); // feature 512 (F-25)
     COLORREF oldBkColor = SetBkColor(hDC, normalBkColor);
     HPEN hOldPen = (HPEN)GetCurrentObject(hDC, OBJ_PEN);
 
@@ -281,6 +287,7 @@ void CRendererWindow::PaintBody(HDC hDC, HRGN hUpdateRgn, const RECT* clipRect, 
                             if (Selection.Contains(visibleIndex, i))
                             {
                                 SetBkColor(hDC, selectionBkColor);
+                                SetTextColor(hDC, selectionTextColor);
                                 inSelection = TRUE;
                             }
                             if (!Database.GetIsUnicode())
@@ -301,6 +308,7 @@ void CRendererWindow::PaintBody(HDC hDC, HRGN hUpdateRgn, const RECT* clipRect, 
                             if (inSelection)
                             {
                                 SetBkColor(hDC, normalBkColor);
+                                SetTextColor(hDC, normalTextColor);
                                 if (Selection.IsFocus(visibleIndex, i))
                                 {
                                     SelectObject(hDC, HBlackPen);

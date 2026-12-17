@@ -656,8 +656,12 @@ INT_PTR CConnectDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     {
         if (Parent != NULL)
             SalamanderGeneral->MultiMonCenterWindow(HWindow, Parent, TRUE);
+        // feature 512 (F-30): the core themed the dialog before this WM_INITDIALOG (the list got
+        // DarkMode_Explorer in Dark); the light "explorer" style set here replaced it - the light
+        // horizontal scrollbar. Dark keeps the dark variant of the same style; Default unchanged
         if (IsAppThemed())
-            SetWindowTheme(GetDlgItem(HWindow, IDC_LIST_VOLUMES), L"explorer", NULL);
+            SetWindowTheme(GetDlgItem(HWindow, IDC_LIST_VOLUMES),
+                           SalamanderGeneral->IsDarkThemeActive() ? L"DarkMode_Explorer" : L"explorer", NULL);
         InitDrives();
         break;
     }

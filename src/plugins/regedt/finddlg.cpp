@@ -27,6 +27,7 @@ CStatusBar::CStatusBar()
     TextWidth = 0;
     Height = 0;
     HBitmap = NULL;
+    BitmapDark = FALSE;
 }
 
 CStatusBar::~CStatusBar()
@@ -35,6 +36,47 @@ CStatusBar::~CStatusBar()
     //  CALL_STACK_MESSAGE1("CStatusBar::~CStatusBar()");
     if (HBitmap != NULL)
         DeleteObject(HBitmap);
+}
+
+// feature 512 (F-28): the 044 status bar look of the core's status bars in Dark - the face, the
+// part edge (ThemeDrawEdge BDR_SUNKENOUTER: COLOR_3DDKSHADOW top / left, COLOR_3DLIGHT bottom /
+// right) and the size grip's diagonal COLOR_3DLIGHT / COLOR_BTNSHADOW line pairs
+// (ThemeStatusBarSubclassProc); this bar is the plug-in's own window, which the core's status
+// bar theming does not reach
+static void PaintDarkStatusBarFrame(HDC dc, int width, int height)
+{
+    RECT r = {0, 0, width, height};
+    FillRect(dc, &r, SG->GetThemeSysColorBrush(COLOR_BTNFACE));
+    RECT line = {0, 0, width, 1};
+    FillRect(dc, &line, SG->GetThemeSysColorBrush(COLOR_3DDKSHADOW)); // top
+    line = {0, 0, 1, height};
+    FillRect(dc, &line, SG->GetThemeSysColorBrush(COLOR_3DDKSHADOW)); // left
+    line = {0, height - 1, width, height};
+    FillRect(dc, &line, SG->GetThemeSysColorBrush(COLOR_3DLIGHT)); // bottom
+    line = {width - 1, 0, width, height};
+    FillRect(dc, &line, SG->GetThemeSysColorBrush(COLOR_3DLIGHT)); // right
+    HPEN penLight = CreatePen(PS_SOLID, 1, SG->GetThemeSysColor(COLOR_3DLIGHT));
+    HPEN penDark = CreatePen(PS_SOLID, 1, SG->GetThemeSysColor(COLOR_BTNSHADOW));
+    if (penLight != NULL && penDark != NULL)
+    {
+        HPEN hOldPen = (HPEN)SelectObject(dc, penLight);
+        int x = width - 1;
+        int y = height - 1;
+        for (int o = 4; o <= 12; o += 4)
+        {
+            SelectObject(dc, penLight);
+            MoveToEx(dc, x - o - 1, y, NULL);
+            LineTo(dc, x + 1, y - o - 2);
+            SelectObject(dc, penDark);
+            MoveToEx(dc, x - o, y, NULL);
+            LineTo(dc, x + 1, y - o - 1);
+        }
+        SelectObject(dc, hOldPen);
+    }
+    if (penLight != NULL)
+        DeleteObject(penLight);
+    if (penDark != NULL)
+        DeleteObject(penDark);
 }
 
 void CStatusBar::AllocateBitmap()
@@ -54,21 +96,27 @@ void CStatusBar::AllocateBitmap()
             RECT r;
             SetRect(&r, 0, 0, Width, Height);
 
-            DrawEdge(dc, &r, BDR_SUNKENOUTER, BF_RECT);
+            BitmapDark = SG->IsDarkThemeActive();
+            if (BitmapDark)
+                PaintDarkStatusBarFrame(dc, Width, Height); // feature 512 (F-28)
+            else
+            {
+                DrawEdge(dc, &r, BDR_SUNKENOUTER, BF_RECT);
 
-            r.top++;
-            r.bottom--;
-            r.left = TextWidth;
-            r.right--;
+                r.top++;
+                r.bottom--;
+                r.left = TextWidth;
+                r.right--;
 
-            DrawFrameControl(dc, &r, DFC_SCROLL, DFCS_SCROLLSIZEGRIP);
-            HPEN pen = CreatePen(PS_SOLID, 0, GetSysColor(COLOR_BTNFACE));
-            HPEN oldPen = (HPEN)SelectObject(dc, pen);
-            MoveToEx(dc, r.left + 2, r.bottom, NULL);
-            LineTo(dc, r.right, r.bottom);
-            LineTo(dc, r.right, r.bottom - GetSystemMetrics(SM_CYVSCROLL) + 3);
-            SelectObject(dc, oldPen);
-            DeleteObject(pen);
+                DrawFrameControl(dc, &r, DFC_SCROLL, DFCS_SCROLLSIZEGRIP);
+                HPEN pen = CreatePen(PS_SOLID, 0, GetSysColor(COLOR_BTNFACE));
+                HPEN oldPen = (HPEN)SelectObject(dc, pen);
+                MoveToEx(dc, r.left + 2, r.bottom, NULL);
+                LineTo(dc, r.right, r.bottom);
+                LineTo(dc, r.right, r.bottom - GetSystemMetrics(SM_CYVSCROLL) + 3);
+                SelectObject(dc, oldPen);
+                DeleteObject(pen);
+            }
 
             SelectObject(dc, oldBmp);
             DeleteDC(dc);
@@ -193,6 +241,9 @@ CStatusBar::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
     case WM_PAINT:
     {
+        // feature 512 (F-28): a bitmap drawn for the other theme is drawn again for this one
+        if (HBitmap != NULL && BitmapDark != SG->IsDarkThemeActive())
+            AllocateBitmap();
         PAINTSTRUCT ps;
         BeginPaint(HWindow, &ps);
         if (HBitmap)
@@ -203,8 +254,8 @@ CStatusBar::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 HBITMAP oldBmp = (HBITMAP)SelectObject(dc, HBitmap);
 
                 HFONT oldFont = (HFONT)SelectObject(dc, EnvFont);
-                SetTextColor(dc, GetSysColor(COLOR_BTNTEXT));
-                SetBkColor(dc, GetSysColor(COLOR_BTNFACE));
+                SetTextColor(dc, SG->GetThemeSysColor(COLOR_BTNTEXT)); // feature 512 (F-28)
+                SetBkColor(dc, SG->GetThemeSysColor(COLOR_BTNFACE));
 
                 Section.Enter();
                 RECT r;

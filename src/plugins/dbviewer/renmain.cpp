@@ -687,7 +687,27 @@ void CRendererWindow::CreateGraphics()
     HGrayPen = CreatePen(PS_SOLID, 0, SalGeneral->GetThemeSysColor(COLOR_BTNSHADOW));
     HLtGrayPen = CreatePen(PS_SOLID, 0, SalGeneral->GetThemeSysColor(COLOR_BTNFACE));
     HSelectionPen = CreatePen(PS_SOLID, 0, SalGeneral->GetThemeSysColor(COLOR_ACTIVECAPTION));
-    HBlackPen = CreatePen(PS_SOLID, 0, SalGeneral->GetThemeSysColor(COLOR_BTNTEXT));
+    // feature 512 (F-25): the focused cell's frame - in Dark the selection rule's focus line
+    // COLOR_GRAYTEXT on the COLOR_HIGHLIGHT cell; Default keeps COLOR_BTNTEXT
+    HBlackPen = CreatePen(PS_SOLID, 0, SalGeneral->GetThemeSysColor(SalGeneral->IsDarkThemeActive() ? COLOR_GRAYTEXT : COLOR_BTNTEXT));
+}
+
+// feature 512 (F-25): the selected cells and their column / row headers - Default keeps the
+// classic light grey-blue RGB(182, 190, 210) with the normal text; Dark follows the palette's
+// selection rule (COLOR_HIGHLIGHT with COLOR_HIGHLIGHTTEXT) - the light fill carried #F0F0F0
+// text at 1.63:1
+COLORREF CRendererWindow::GetSelectionBkColor()
+{
+    if (SalGeneral->IsDarkThemeActive())
+        return SalGeneral->GetThemeSysColor(COLOR_HIGHLIGHT);
+    return RGB(182, 190, 210);
+}
+
+COLORREF CRendererWindow::GetSelectionTextColor()
+{
+    if (SalGeneral->IsDarkThemeActive())
+        return SalGeneral->GetThemeSysColor(COLOR_HIGHLIGHTTEXT);
+    return SalGeneral->GetThemeSysColor(COLOR_BTNTEXT); // the normal text, as before
 }
 
 void CRendererWindow::ReleaseGraphics()
@@ -1465,6 +1485,42 @@ void CRendererWindow::ResetMouseWheelAccumulatorHandler(UINT uMsg, WPARAM wParam
 #define WM_MOUSEHWHEEL 0x020E
 #endif // WM_MOUSEHWHEEL
 
+// feature 512 (F-26): in Dark, the grid window's WS_EX_CLIENTEDGE (two rings, drawn by the system
+// in the light 3D colours) repainted as the palette's content-view frame - the sunken pair,
+// COLOR_BTNSHADOW top / left and COLOR_BTNHIGHLIGHT bottom / right on both rings, as File
+// Comparator's views draw it; call after the default WM_NCPAINT (printDC NULL: the window DC) or
+// the default WM_PRINT with PRF_NONCLIENT (printDC: its DC); a no-op in the Default theme
+void PaintDarkContentFrame(HWND hWnd, HDC printDC)
+{
+    if (hWnd == NULL || !SalGeneral->IsDarkThemeActive() ||
+        (GetWindowLongPtr(hWnd, GWL_EXSTYLE) & WS_EX_CLIENTEDGE) == 0)
+        return;
+    RECT r;
+    GetWindowRect(hWnd, &r);
+    OffsetRect(&r, -r.left, -r.top);
+    HDC dc = printDC != NULL ? printDC : GetWindowDC(hWnd);
+    if (dc == NULL)
+        return;
+    HBRUSH tl = SalGeneral->GetThemeSysColorBrush(COLOR_BTNSHADOW); // owned by the core
+    HBRUSH br = SalGeneral->GetThemeSysColorBrush(COLOR_BTNHIGHLIGHT);
+    for (int ring = 0; ring < 2; ring++)
+    {
+        RECT e = {r.left + ring, r.top + ring, r.right - ring, r.bottom - ring};
+        if (e.right - e.left < 2 || e.bottom - e.top < 2)
+            break;
+        RECT line = {e.left, e.top, e.right - 1, e.top + 1}; // top
+        FillRect(dc, &line, tl);
+        line = {e.left, e.top, e.left + 1, e.bottom - 1}; // left
+        FillRect(dc, &line, tl);
+        line = {e.left, e.bottom - 1, e.right, e.bottom}; // bottom
+        FillRect(dc, &line, br);
+        line = {e.right - 1, e.top, e.right, e.bottom}; // right
+        FillRect(dc, &line, br);
+    }
+    if (printDC == NULL)
+        ReleaseDC(hWnd, dc);
+}
+
 LRESULT
 CRendererWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
@@ -1552,6 +1608,24 @@ CRendererWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
     switch (uMsg)
     {
+    case WM_NCPAINT:
+    {
+        // feature 512 (F-26): the system draws the grid's client edge in the light 3D colours
+        LRESULT ret = CWindow::WindowProc(uMsg, wParam, lParam);
+        PaintDarkContentFrame(HWindow, NULL);
+        return ret;
+    }
+
+    case WM_PRINT:
+    {
+        // feature 512 (F-26): a printed window (PrintWindow) gets the system's edge without a
+        // WM_NCPAINT - the same frame there
+        LRESULT ret = CWindow::WindowProc(uMsg, wParam, lParam);
+        if (lParam & PRF_NONCLIENT)
+            PaintDarkContentFrame(HWindow, (HDC)wParam);
+        return ret;
+    }
+
     case WM_CREATE:
     {
         DragAcceptFiles(HWindow, TRUE);
