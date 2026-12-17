@@ -978,16 +978,12 @@ static LRESULT CALLBACK ThemeRadioGlyphSubclassProc(HWND hWnd, UINT uMsg, WPARAM
     return DefSubclassProc(hWnd, uMsg, wParam, lParam);
 }
 
-// SysDateTimePick32 and msctls_hotkey32 have no dark visual-style class and
-// their classic fallback still paints with real system colors. A full owner
-// redraw would lose the date picker's per-segment edit highlight (a
-// functional cue), so instead the native rendering is captured into a DIB
-// and its grayscale pixels are remapped (white -> dark field, black ->
-// light text); strongly chromatic pixels - the blue segment selection - are
-// preserved (feature 049). The Default theme passes through.
 // the remap of a native light rendering: grayscale pixels from white (the field) to black (the
-// text) become the Dark field .. text range; strongly chromatic pixels stay
-static void ThemeRemapGrayscaleField(DWORD* px, int count)
+// text) become the Dark field .. text range; strongly chromatic pixels stay when 'keepChromatic'
+// (the date picker's segment selection) - the hot key control has no colour of its own, so there
+// every pixel is remapped by its brightness, also its ClearType fringes (511 verification round 3:
+// kept as on white they drew yellow / navy / cyan columns through the light text)
+static void ThemeRemapGrayscaleField(DWORD* px, int count, BOOL keepChromatic)
 {
     COLORREF fieldC = ThemeSysColor(COLOR_WINDOW);
     COLORREF textC = ThemeSysColor(COLOR_WINDOWTEXT);
@@ -1004,7 +1000,7 @@ static void ThemeRemapGrayscaleField(DWORD* px, int count)
         int minc = pr < pg ? (pr < pb ? pr : pb) : (pg < pb ? pg : pb);
         // keep strongly chromatic pixels (segment selection);
         // weakly tinted ClearType fringes are remapped smoothly
-        if (maxc - minc > 64)
+        if (keepChromatic && maxc - minc > 64)
             continue;
         int v = (pr + pg + pb) / 3;
         int nv = text + MulDiv(v, field - text, 255);
@@ -1056,7 +1052,7 @@ static void ThemePaintDarkHotKey(HWND hWnd)
             HBITMAP hOldBmp = (HBITMAP)SelectObject(memDC, hDib);
             BitBlt(memDC, 0, 0, w, h, hDC, 0, 0, SRCCOPY);
             GdiFlush();
-            ThemeRemapGrayscaleField((DWORD*)bits, w * h);
+            ThemeRemapGrayscaleField((DWORD*)bits, w * h, FALSE);
             BitBlt(hDC, 0, 0, w, h, memDC, 0, 0, SRCCOPY);
             SelectObject(memDC, hOldBmp);
         }
@@ -1070,6 +1066,13 @@ static void ThemePaintDarkHotKey(HWND hWnd)
         ShowCaret(hWnd);
 }
 
+// SysDateTimePick32 and msctls_hotkey32 have no dark visual-style class and
+// their classic fallback still paints with real system colors. A full owner
+// redraw would lose the date picker's per-segment edit highlight (a
+// functional cue), so instead the native rendering is captured into a DIB
+// and its grayscale pixels are remapped (white -> dark field, black ->
+// light text); strongly chromatic pixels - the blue segment selection - are
+// preserved (feature 049). The Default theme passes through.
 static LRESULT CALLBACK ThemeGrayscaleRemapSubclassProc(HWND hWnd, UINT uMsg, WPARAM wParam,
                                                         LPARAM lParam, UINT_PTR uIdSubclass,
                                                         DWORD_PTR dwRefData)
@@ -1161,7 +1164,7 @@ static LRESULT CALLBACK ThemeGrayscaleRemapSubclassProc(HWND hWnd, UINT uMsg, WP
                 FillRect(memDC, &r, (HBRUSH)GetStockObject(WHITE_BRUSH));
                 DefSubclassProc(hWnd, WM_PRINTCLIENT, (WPARAM)memDC, PRF_CLIENT);
                 GdiFlush();
-                ThemeRemapGrayscaleField((DWORD*)bits, w * h);
+                ThemeRemapGrayscaleField((DWORD*)bits, w * h, TRUE);
                 BitBlt(hDC, 0, 0, w, h, memDC, 0, 0, SRCCOPY);
                 SelectObject(memDC, hOldBmp);
             }
