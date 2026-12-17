@@ -193,6 +193,12 @@ CFileViewWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                              wParam, lParam);
     if (CheckMouseWheelMsg(HWindow, uMsg, wParam, lParam))
         return 0;
+    {
+        // feature 512 (F-03): the dark context menu below is owned by this window
+        LRESULT menuResult = 0;
+        if (FcDarkMenuMessage(HWindow, uMsg, wParam, lParam, menuResult))
+            return menuResult;
+    }
     switch (uMsg)
     {
     case WM_NCPAINT:
@@ -478,7 +484,9 @@ CFileViewWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             EnableMenuItem(hSubMenu, CM_COPY, IsSelected() ? (MF_BYCOMMAND | MF_ENABLED) : (MF_BYCOMMAND | MF_GRAYED));
             EnableMenuItem(hSubMenu, CM_SELECTALL, MF_BYCOMMAND | (ViewMode == fvmStandard ? MF_ENABLED : MF_GRAYED));
             HCURSOR oldCursor = SetCursor(HArrowCursor);
+            FcDarkMenuPopup(hSubMenu, TRUE); // feature 512 (F-03): the dark context menu
             TrackPopupMenuEx(hSubMenu, TPM_LEFTALIGN | TPM_TOPALIGN | TPM_RIGHTBUTTON, p.x, p.y, HWindow, NULL);
+            FcDarkMenuPopup(hSubMenu, FALSE);
             if (oldCursor)
                 SetCursor(oldCursor);
             DestroyMenu(hMenu);

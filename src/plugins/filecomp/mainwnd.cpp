@@ -3,6 +3,7 @@
 
 #include "precomp.h"
 #include "../../common/themes_bitmap.h" // feature 427: Dark adaptation of the toolbar glyphs
+#include "../../common/themes_darkmenu.h" // feature 512 (F-03): the Dark look of the native menus
 
 using namespace std;
 
@@ -698,6 +699,7 @@ void CMainWindow::UpdateToolbarButtons(DWORD flags)
             {
                 ModifyMenu(menu, CM_MAXLEFTVIEW, MF_BYCOMMAND | MF_STRING, CM_MAXLEFTVIEW, LoadStr(IDS_MAXTOPVIEW));
                 ModifyMenu(menu, CM_MAXRIGHTVIEW, MF_BYCOMMAND | MF_STRING, CM_MAXRIGHTVIEW, LoadStr(IDS_MAXBOTTOMVIEW));
+                FcDarkMenuSync(HWindow); // feature 512: ModifyMenu gave the two items the native type back
             }
             EnableMenuItem(menu, CM_RECOMPARE, MF_BYCOMMAND | MF_ENABLED);
             EnableToolbarButton(CM_RECOMPARE, TRUE);
@@ -1147,18 +1149,117 @@ bool CMainWindow::TextFilesDiffer(CTextCompareResults<CChar>* res, char* message
     return TRUE;
 }
 
+// ****************************************************************************
+//
+// Feature 512 (F-03): the menu bar, its popups and the context menus drawn in the Dark palette
+// (src/common/themes_darkmenu.h - the look of Code View / MD View); native again in Default, also
+// after a live switch (PLUGINEVENT_COLORSCHANGED -> WM_USER_CFGCHNG CC_COLORS)
+//
+
+static COLORREF FcDarkMenuColor(int index) { return SG->GetThemeSysColor(index); }
+static HBRUSH FcDarkMenuBrush(int index) { return SG->GetThemeSysColorBrush(index); }
+
+BOOL FcDarkMenuSync(HWND hwnd)
+{
+    HMENU menu = GetMenu(hwnd);
+    if (menu == NULL)
+        return FALSE;
+    ThemeDarkMenuSetPalette(FcDarkMenuColor, FcDarkMenuBrush);
+    BOOL applied = ThemeDarkMenuIsApplied(menu);
+    if (SG->IsDarkThemeActive())
+    {
+        ThemeDarkMenuApply(menu); // also the items a ModifyMenu gave the native type back
+        return !applied;
+    }
+    if (applied)
+    {
+        ThemeDarkMenuRestore(menu, true); // only this window's thread draws its menu
+        return TRUE;
+    }
+    return FALSE;
+}
+
+void FcDarkMenuPopup(HMENU popup, BOOL beforeTrack)
+{
+    if (popup == NULL)
+        return;
+    if (beforeTrack)
+    {
+        if (SG->IsDarkThemeActive())
+        {
+            ThemeDarkMenuSetPalette(FcDarkMenuColor, FcDarkMenuBrush);
+            ThemeDarkMenuApplyPopup(popup);
+        }
+    }
+    else
+        ThemeDarkMenuRestore(popup, true);
+}
+
+BOOL FcDarkMenuMessage(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam, LRESULT& result)
+{
+    switch (uMsg)
+    {
+    case WM_MEASUREITEM:
+        if (wParam == 0 && ThemeDarkMenuMeasureItem((MEASUREITEMSTRUCT*)lParam, ThemeDarkMenuWindowDpi(hwnd)))
+        {
+            result = TRUE;
+            return TRUE;
+        }
+        break;
+
+    case WM_DRAWITEM:
+        if (wParam == 0 && ThemeDarkMenuDrawItem((const DRAWITEMSTRUCT*)lParam, ThemeDarkMenuWindowDpi(hwnd)))
+        {
+            result = TRUE;
+            return TRUE;
+        }
+        break;
+
+    case WM_MENUCHAR:
+    {
+        LRESULT r = ThemeDarkMenuHandleMenuChar(hwnd, (HMENU)lParam, wParam); // owner-drawn items' mnemonics
+        if (HIWORD(r) != MNC_IGNORE)
+        {
+            result = r;
+            return TRUE;
+        }
+        break;
+    }
+    }
+    return FALSE;
+}
+
 LRESULT
 CMainWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
     SLOW_CALL_STACK_MESSAGE4("CMainWindow::WindowProc(0x%X, 0x%IX, 0x%IX)", uMsg,
                              wParam, lParam);
     //TRACE_I("CMainWindow::WindowProc(uMsg " << (void *)uMsg << " wParam " << wParam << " lParam " << lParam);
+    {
+        // feature 512 (F-03): the dark menu
+        LRESULT menuResult = 0;
+        if (FcDarkMenuMessage(HWindow, uMsg, wParam, lParam, menuResult))
+            return menuResult;
+        if ((uMsg == WM_NCPAINT || uMsg == WM_NCACTIVATE) && ThemeDarkMenuIsApplied(GetMenu(HWindow)))
+        {
+            LRESULT r = CWindow::WindowProc(uMsg, wParam, lParam);
+            ThemeDarkMenuPaintBarLine(HWindow); // F-02: the light row under the bar
+            return r;
+        }
+        if (uMsg == WM_DPICHANGED && ThemeDarkMenuIsApplied(GetMenu(HWindow)))
+        {
+            ThemeDarkMenuRemeasure(GetMenu(HWindow)); // feature 424: the items at the new DPI
+            DrawMenuBar(HWindow);
+        }
+    }
     switch (uMsg)
     {
     case WM_CREATE:
     {
         if (!Init())
             return -1;
+        if (FcDarkMenuSync(HWindow)) // feature 512 (F-03)
+            DrawMenuBar(HWindow);
         // feature 118 (interface 107): the comparator window holds nothing to lose - it only
         // reads the two files, also while it is comparing - so an installer's close request is not
         // declined because of it; Release() then closes it without a question (CM_EXIT cancels a
@@ -1273,6 +1374,7 @@ CMainWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             CheckMenuItem(hMenu, CM_VIEW_HORIZONTAL, MF_BYCOMMAND | (bHoriz ? MF_CHECKED : MF_UNCHECKED));
             ModifyMenu(hMenu, CM_MAXLEFTVIEW, MF_BYCOMMAND | MF_STRING, CM_MAXLEFTVIEW, LoadStr(bHoriz ? IDS_MAXTOPVIEW : IDS_MAXLEFTVIEW));
             ModifyMenu(hMenu, CM_MAXRIGHTVIEW, MF_BYCOMMAND | MF_STRING, CM_MAXRIGHTVIEW, LoadStr(bHoriz ? IDS_MAXBOTTOMVIEW : IDS_MAXRIGHTVIEW));
+            FcDarkMenuSync(HWindow); // feature 512: ModifyMenu gave the two items the native type back
             LayoutChilds();
             return 0;
         }
@@ -2378,6 +2480,11 @@ CMainWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     {
         if (wParam & CC_COLORS)
         {
+            if (FcDarkMenuSync(HWindow)) // feature 512 (F-03): the menu follows a live theme switch
+            {
+                DrawMenuBar(HWindow);
+                RedrawWindow(HWindow, NULL, NULL, RDW_FRAME | RDW_INVALIDATE);
+            }
             if (Initialized)
                 RefreshThemeChrome(); // feature 427: the theme may have changed
             UpdateDefaultColors(Colors, Palette);
@@ -2492,6 +2599,7 @@ CMainWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
     case WM_DESTROY:
     {
+        ThemeDarkMenuRestore(GetMenu(HWindow), true); // feature 512: the dark menu's paint data
         // feature 266: the close began - the worker wait below dispatches the views' posted
         // messages (a hex view's pending file error), which must not show a box any more
         if (FileView[fviLeft])
