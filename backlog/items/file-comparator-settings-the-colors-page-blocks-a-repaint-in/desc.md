@@ -11,7 +11,7 @@ updated: 2026-12-17
 verified: -
 effort: M
 feature: -
-related: [dark-theme-code-view-md-view-chrome-and-program-wide-review]
+related: []
 depends-on: []
 reason: -
 ---
@@ -66,3 +66,4 @@ that stops painting.
 - 2026-12-17 — created (source measure:511)
 - 2026-12-17 — moved to Next position 2
 - 2026-12-17 — related to the program-wide Dark item; runs right after it (maintainer 2026-12-17)
+- 2026-12-17 — related item dark-theme-code-view-md-view-chrome-and-program-wide-review done in feature 512

@@ -1033,3 +1033,25 @@ instruction (relayed by their session, 2026-12-17), the unpushed branch was rebu
 visible. Reported to the maintainer's session. main is not rewritten here; the maintainer decides.
 Other probes in main that read the screen (`CopyFromScreen` / `GetDC(0)` / `GetWindowDC`: 071, 081, 404, 405, 413,
 423, 458) are not checked by this run. They go to an Inbox item and a person check.
+
+## Checker B iteration 3 and the close
+
+**Checker B (`review/check_3_b.md`): ITERATION PASS.**
+- Content: no loss in either theme.
+- F-nn: 25 DONE and 9 statuses confirmed; F-33 is improved to 3.19:1.
+- RETURN, severity 2: F-18 on the Confirm Delete box only (white default-button ring, also on HEAD0). Inbox.
+- New:
+  - N-B (3, privacy): fixed above;
+  - N-C (2): the gate misses partial popups;
+  - N-D (1): viewer activation in Default;
+  - N-E (2): the disabled push-button text;
+  - N-F (1): sunken header strips.
+
+  All go to the Inbox; N-C and N-D share one item.
+- Open point, the slow Dark config section in after6 / after7: answered by the alternating p6 runs. The config
+  section took 68 / 67 s on HEAD0 and 68 / 68 s on the fixed build; dialogs 90 s and states 54 s in all four runs.
+  It was load, not the program.
+
+Every finding left is severity 1-3, so by the maintainer's rule the run closes. 16 Inbox items and 3 lines of the
+release checklist were added (see `closing-report.md`). `CLAUDE.md` got one line under *Working method*: a committed
+capture never shows the screen outside the probe's window.

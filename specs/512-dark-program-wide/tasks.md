@@ -44,15 +44,15 @@ implementation packages.
 
 - [X] T014 [US3] Agent I3 (only if consolidated.md has I3 findings): fixes in the plug-ins' own code under src/plugins/<name>/
 - [X] T015 [US3] Merge the I1 / I2 / I3 work into the branch, `.\build.cmd full`, saltests; write specs/512-dark-program-wide/review/addressed_1.md
-- [ ] T016 [US3] Run both probes with label `after1`; measured rows recorded in fix-log.md
-- [ ] T017 [US3] UI checker iteration 1: two independent agents, each given the before captures, review/consolidated.md, the after1 captures and review/addressed_1.md -> review/check_1_x.md, review/check_1_y.md; fix every RETURN of severity 4+
-- [ ] T018 [US3] UI checker iteration 2 (and further until ITERATION PASS): review/addressed_<n>.md, a new after label, fresh checker agents with the same four inputs; severity 1-3 leftovers to the Inbox
+- [X] T016 [US3] Run both probes with label `after1`; measured rows recorded in fix-log.md
+- [X] T017 [US3] UI checker iteration 1: two independent agents, each given the before captures, review/consolidated.md, the after1 captures and review/addressed_1.md -> review/check_1_x.md, review/check_1_y.md; fix every RETURN of severity 4+
+- [X] T018 [US3] UI checker iteration 2 (and further until ITERATION PASS): review/addressed_<n>.md, a new after label, fresh checker agents with the same four inputs; severity 1-3 leftovers to the Inbox
 
 ## Phase 6: Polish
 
-- [ ] T019 Live theme switch rows (Dark <-> Default with a viewer and a dialog open) in the probes; idle CPU / GDI object row
-- [ ] T020 Default and Classic icon set unchanged (`DEFAULT-SAME` rows against `before`)
-- [ ] T021 Encoding guard, build, saltests; plug-in ABI unchanged (no change under src/plugins/shared/spl_*.h, FR-012); fix-log.md complete; the closing report's per-item statement for the three related 511 items
+- [X] T019 Live theme switch rows (Dark <-> Default with a viewer and a dialog open) in the probes; idle CPU / GDI object row
+- [X] T020 Default and Classic icon set unchanged (`DEFAULT-SAME` rows against `before`) (Default: DEFAULT-SAME classified in fix-log *Material after2*; Classic icon set: no icon-set code or asset changed - not captured separately)
+- [X] T021 Encoding guard, build, saltests; plug-in ABI unchanged (no change under src/plugins/shared/spl_*.h, FR-012); fix-log.md complete; the closing report's per-item statement for the three related 511 items
 
 ## Dependencies
 
