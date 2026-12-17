@@ -1605,7 +1605,8 @@ static LRESULT CALLBACK ThemeFieldFrameSubclassProc(HWND hWnd, UINT uMsg, WPARAM
 
     case WM_PAINT:
     {
-        if (!IsDarkThemeActive() || dwRefData != THEME_FRAME_COMBO)
+        if (!IsDarkThemeActive() || dwRefData != THEME_FRAME_COMBO ||
+            (GetWindowLongPtr(hWnd, GWL_STYLE) & 3) == CBS_SIMPLE) // a simple combo: no outline of its own
             break;
         if (ThemeComboOwnPaintDisabled(hWnd))
         {
@@ -1631,7 +1632,8 @@ static LRESULT CALLBACK ThemeFieldFrameSubclassProc(HWND hWnd, UINT uMsg, WPARAM
 
     case WM_PRINTCLIENT:
     {
-        if (!IsDarkThemeActive() || dwRefData != THEME_FRAME_COMBO)
+        if (!IsDarkThemeActive() || dwRefData != THEME_FRAME_COMBO ||
+            (GetWindowLongPtr(hWnd, GWL_STYLE) & 3) == CBS_SIMPLE) // a simple combo: no outline of its own
             break;
         HDC hDC = (HDC)wParam;
         if (ThemeComboOwnPaintDisabled(hWnd))
