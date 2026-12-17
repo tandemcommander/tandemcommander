@@ -33792,6 +33792,227 @@ static void TestFolderPickShortcut453()
 #include "webprocfail497_tests.inc" // feature 497: a WebView2 helper-process exit leaves the viewers and the keeper alone
 #include "dirlinefilter498_tests.inc" // feature 498: the directory line shows a panel filter whole
 
+// ---------------------------------------------------------------------------
+// Feature 512: the Dark rules of the core's dialog controls (src/common/themes_controls.h) - the
+// checkbox glyph of the radio family, the field / list / structure lines, the push-button ring
+// remap, the spin, the date picker's pixel rule, the DPI-scaled insets; Default = native everywhere
+#include "themes_controls.h" // feature 512
+
+static void TestDarkControls512()
+{
+    COLORREF pal[64];
+    for (int i = 0; i < 64; i++)
+        pal[i] = 0;
+#define TC_FILL(idx, r, g, b) pal[idx] = RGB(r, g, b);
+    THEME_DARK_SYSCOLORS(TC_FILL)
+#undef TC_FILL
+    COLORREF face = pal[COLOR_BTNFACE];
+
+    // which treatment a button gets: Default never changes anything
+    const DWORD types[] = {BS_PUSHBUTTON, BS_DEFPUSHBUTTON, BS_CHECKBOX, BS_AUTOCHECKBOX, BS_RADIOBUTTON, BS_3STATE,
+                           BS_AUTO3STATE, BS_GROUPBOX, BS_USERBUTTON, BS_AUTORADIOBUTTON, BS_OWNERDRAW};
+    for (DWORD t : types)
+    {
+        CHECK(ThemeDarkButtonKind(false, t) == tbkNative);
+        CHECK(ThemeDarkButtonKind(false, t | BS_PUSHLIKE) == tbkNative);
+    }
+    CHECK(ThemeDarkButtonKind(true, BS_CHECKBOX) == tbkCheckbox);
+    CHECK(ThemeDarkButtonKind(true, BS_AUTOCHECKBOX | WS_TABSTOP) == tbkCheckbox);
+    CHECK(ThemeDarkButtonKind(true, BS_3STATE) == tbkCheckbox);
+    CHECK(ThemeDarkButtonKind(true, BS_AUTO3STATE | BS_LEFTTEXT) == tbkCheckbox);
+    CHECK(ThemeDarkButtonKind(true, BS_AUTOCHECKBOX | BS_PUSHLIKE) == tbkNative); // push-like stays a button
+    CHECK(ThemeDarkButtonKind(true, BS_AUTORADIOBUTTON) == tbkRadio);
+    CHECK(ThemeDarkButtonKind(true, BS_GROUPBOX) == tbkGroupBox);
+    CHECK(ThemeDarkButtonKind(true, BS_PUSHBUTTON) == tbkPushButton);
+    CHECK(ThemeDarkButtonKind(true, BS_DEFPUSHBUTTON) == tbkPushButton);
+    CHECK(ThemeDarkButtonKind(true, BS_OWNERDRAW) == tbkNative);
+    CHECK(ThemeDarkButtonKind(true, BS_SPLITBUTTON) == tbkNative);
+
+    // the glyph: 13 px at 96 DPI, scaled, never taller than the control
+    CHECK(ThemeCheckGlyphSize(96, 20) == 13);
+    CHECK(ThemeCheckGlyphSize(120, 40) == 16);
+    CHECK(ThemeCheckGlyphSize(144, 40) == 20);
+    CHECK(ThemeCheckGlyphSize(192, 40) == 26);
+    CHECK(ThemeCheckGlyphSize(192, 17) == 17);
+    RECT gr = ThemeCheckGlyphRect(100, 17, 13, false);
+    CHECK(gr.left == 0 && gr.top == 2 && gr.right == 13 && gr.bottom == 15);
+    gr = ThemeCheckGlyphRect(100, 17, 13, true);
+    CHECK(gr.left == 87 && gr.right == 100);
+
+    // the inks: the radio family, readable, monochrome (no accent)
+    CThemeCheckInk on = ThemeCheckGlyphInk(true);
+    CThemeCheckInk off = ThemeCheckGlyphInk(false);
+    CHECK(on.Fill == COLOR_WINDOW && on.Border == COLOR_GRAYTEXT && on.Mark == COLOR_BTNTEXT);
+    CHECK(off.Fill == COLOR_BTNFACE && off.Border == COLOR_GRAYTEXT && off.Mark == COLOR_GRAYTEXT);
+    CHECK(ContrastRatio(pal[on.Border], face) >= 4.5);
+    CHECK(ContrastRatio(pal[on.Mark], pal[on.Fill]) >= 10.0);
+    CHECK(ContrastRatio(pal[off.Mark], pal[off.Fill]) >= 4.5);
+    for (int idx : {on.Fill, on.Border, on.Mark, off.Fill})
+    {
+        COLORREF c = pal[idx];
+        CHECK(GetRValue(c) == GetGValue(c) && GetGValue(c) == GetBValue(c)); // neutral grey
+    }
+    CHECK(ThemeCheckMarkOf(BST_UNCHECKED) == tcmNone);
+    CHECK(ThemeCheckMarkOf(BST_CHECKED) == tcmCheck);
+    CHECK(ThemeCheckMarkOf(BST_INDETERMINATE) == tcmBar);
+
+    // the mark and the bar stay inside the border at every size; the stroke scales (2 px at 13)
+    CHECK(ThemeCheckStroke(13) == 2 && ThemeCheckStroke(26) == 4 && ThemeCheckStroke(5) >= 1);
+    for (int g = 13; g <= 32; g++)
+    {
+        RECT box = {10, 20, 10 + g, 20 + g};
+        POINT pts[3];
+        ThemeCheckMarkPoints(box, pts);
+        int stroke = ThemeCheckStroke(g);
+        for (int k = 0; k < 3; k++)
+        {
+            CHECK(pts[k].x > box.left && pts[k].x < box.right - 1);
+            CHECK(pts[k].y > box.top && pts[k].y + stroke - 1 < box.bottom - 1);
+        }
+        CHECK(pts[0].x < pts[1].x && pts[1].x < pts[2].x); // a check: down, then up to the right
+        CHECK(pts[1].y > pts[0].y && pts[2].y < pts[0].y);
+        RECT bar = ThemeCheckBarRect(box);
+        CHECK(bar.left > box.left && bar.right < box.right && bar.top > box.top && bar.bottom < box.bottom);
+        CHECK(bar.bottom - bar.top == stroke);
+        CHECK((bar.left - box.left) - (box.right - bar.right) <= 1 && (box.right - bar.right) - (bar.left - box.left) <= 1);
+    }
+
+    // lines: L1 rest, L2 focus, disabled; Default native
+    CHECK(ThemeFieldBorderIndex(false, true, true) == -1 && ThemeFieldBorderIndex(false, false, false) == -1);
+    CHECK(ThemeFieldInnerIndex(false, true) == -1);
+    CHECK(ThemeListBorderIndex(false) == -1 && ThemeStructureLineIndex(false) == -1);
+    CHECK(ThemePushRingIndex(false, true, true) == -1);
+    int rest = ThemeFieldBorderIndex(true, true, false);
+    int focus = ThemeFieldBorderIndex(true, true, true);
+    int dis = ThemeFieldBorderIndex(true, false, true);
+    CHECK(rest == COLOR_WINDOWFRAME && focus == COLOR_GRAYTEXT && dis == COLOR_BTNHIGHLIGHT);
+    CHECK(ContrastRatio(pal[focus], pal[rest]) >= 1.5); // SC-004: focus told apart from rest
+    CHECK(GetRValue(pal[focus]) < 0xA0 && GetGValue(pal[focus]) < 0xA0 && GetBValue(pal[focus]) < 0xA0);
+    CHECK(ContrastRatio(pal[rest], face) >= 1.5);
+    CHECK(ThemeFieldInnerIndex(true, true) == COLOR_WINDOW && ThemeFieldInnerIndex(true, false) == COLOR_BTNFACE);
+    CHECK(ThemeListBorderIndex(true) == rest && ThemeStructureLineIndex(true) == rest); // one line family
+    CHECK(ContrastRatio(pal[ThemeStructureLineIndex(true)], face) > ContrastRatio(pal[COLOR_3DDKSHADOW], face));
+    CHECK(ThemePushRingIndex(true, true, false) == rest && ThemePushRingIndex(true, true, true) == focus &&
+          ThemePushRingIndex(true, false, true) == dis);
+
+    // the ring remap: kept below the base, the brightest ring pixel becomes the target, monotonic
+    CHECK(ThemeRingRemapValue(45, 45, 155, 85) == 45);
+    CHECK(ThemeRingRemapValue(51, 45, 155, 85) == 51);
+    CHECK(ThemeRingRemapValue(155, 45, 155, 85) == 85);
+    CHECK(ThemeRingRemapValue(255, 45, 255, 150) == 150);
+    CHECK(ThemeRingRemapValue(100, 45, 40, 85) == 100); // no ring in this rendering: nothing changes
+    int prev = 0;
+    for (int v = 52; v <= 155; v++)
+    {
+        int nv = ThemeRingRemapValue(v, 45, 155, 85);
+        CHECK(nv >= prev && nv >= 45 && nv <= 85);
+        prev = nv;
+    }
+    {
+        // a 12 x 8 button: face 51, a 1-px ring 155 with an anti-aliased corner 100, a label 240
+        // and an accent pixel inside the band
+        const int W = 12, H = 8;
+        DWORD px[W * H];
+        for (int i = 0; i < W * H; i++)
+            px[i] = 0x333333;
+        for (int x = 0; x < W; x++)
+            px[x] = px[(H - 1) * W + x] = 0x9B9B9B;
+        for (int y = 0; y < H; y++)
+            px[y * W] = px[y * W + W - 1] = 0x9B9B9B;
+        px[0] = 0x646464;
+        px[4 * W + 5] = 0xF0F0F0; // the label, outside the band
+        px[1 * W + 3] = 0x0078D7; // a chromatic pixel inside the band
+        int changed = ThemeRemapPushRing(px, W, H, 2, 45, 85);
+        CHECK(changed == 2 * W + 2 * (H - 2));
+        CHECK(px[1] == 0x555555 && px[W] == 0x555555);
+        CHECK(px[0] > 0x2D2D2D && px[0] < 0x555555);
+        CHECK(px[4 * W + 5] == 0xF0F0F0 && px[1 * W + 3] == 0x0078D7 && px[2 * W + 2] == 0x333333);
+        // a second pass over the result changes nothing (the target is now the brightest ring)
+        CHECK(ThemeRemapPushRing(px, W, H, 2, 45, 85) == 0 || px[1] == 0x555555);
+        CHECK(px[1] == 0x555555);
+    }
+
+    // the core's owner-drawn button: flat, the same lines
+    CThemeOwnerButtonInk ob = ThemeOwnerButtonInk(true, false, false);
+    CHECK(ob.Face == COLOR_BTNFACE && ob.Frame == rest && ob.Text == COLOR_BTNTEXT);
+    ob = ThemeOwnerButtonInk(true, true, false);
+    CHECK(ob.Frame == focus);
+    ob = ThemeOwnerButtonInk(true, false, true);
+    CHECK(ob.Face == COLOR_3DLIGHT && ob.Frame == focus);
+    ob = ThemeOwnerButtonInk(false, true, true);
+    CHECK(ob.Face == COLOR_BTNFACE && ob.Frame == dis && ob.Text == COLOR_GRAYTEXT);
+
+    // the spin: the field's fill, L1, light arrows; hot COLOR_BTNHIGHLIGHT; arrows inside their half
+    CThemeSpinInk si = ThemeSpinInk(true, false);
+    CHECK(si.Fill == COLOR_WINDOW && si.Line == rest && si.Arrow == COLOR_WINDOWTEXT);
+    CHECK(ContrastRatio(pal[si.Arrow], pal[si.Fill]) >= 10.0);
+    CHECK(ThemeSpinInk(true, true).Fill == COLOR_BTNHIGHLIGHT && ThemeSpinInk(false, true).Fill == COLOR_WINDOW);
+    CHECK(ThemeSpinInk(false, false).Arrow == COLOR_GRAYTEXT);
+    for (int dpi : {96, 120, 144, 192})
+        for (int dir = tadUp; dir <= tadRight; dir++)
+            for (int hh = 4; hh <= 24; hh += 5)
+            {
+                RECT half = {3, 7, 3 + 17, 7 + hh};
+                POINT pts[3];
+                ThemeSpinArrowPoints(half, dir, dpi, pts);
+                for (int k = 0; k < 3; k++)
+                    CHECK(pts[k].x >= half.left && pts[k].x < half.right && pts[k].y >= half.top && pts[k].y < half.bottom);
+            }
+    {
+        RECT b = {0, 0, 17, 20};
+        POINT pts[3];
+        ThemeChevronPoints(b, 96, pts);
+        CHECK(pts[0].y == pts[2].y && pts[1].y > pts[0].y && pts[1].x == 8);
+        for (int k = 0; k < 3; k++)
+            CHECK(pts[k].x >= 0 && pts[k].x < 17 && pts[k].y >= 0 && pts[k].y < 20);
+    }
+
+    // the date picker: the field remapped by brightness, fringes too; the segment block in the Dark
+    // selection with its white text; a disabled picker's grey text flat in the disabled grey
+    {
+        CThemeDatePickerColors c;
+        c.RealHighlight = RGB(0, 120, 215);
+        c.RealGrayText = RGB(109, 109, 109);
+        c.Field = pal[COLOR_WINDOW];
+        c.Text = pal[COLOR_WINDOWTEXT];
+        c.Ink = pal[COLOR_GRAYTEXT];
+        c.Highlight = pal[COLOR_HIGHLIGHT];
+        c.HighlightText = pal[COLOR_HIGHLIGHTTEXT];
+        const int W = 8, H = 3;
+        DWORD px[W * H];
+        for (int i = 0; i < W * H; i++)
+            px[i] = 0xFFFFFF;
+        px[0] = 0x000000;                           // text
+        px[1] = 0xFFE8B9;                           // a ClearType fringe
+        px[2] = 0xB9E8FF;                           // another fringe
+        px[5] = px[6] = px[13] = px[14] = 0x0078D7; // the segment block (2 x 2)
+        px[21] = 0x0078D7;                          // the block's bottom row
+        px[22] = 0x0078D7;
+        px[13] = 0xFFFFFF; // white text inside the block
+        ThemeRemapDatePicker(px, W, H, c, false);
+        CHECK(px[0] == ThemeRgbPixel(c.Text));
+        CHECK(px[3] == ThemeRgbPixel(c.Field));
+        for (int k = 1; k <= 2; k++)
+            CHECK(((px[k] >> 16) & 0xFF) == ((px[k] >> 8) & 0xFF) && ((px[k] >> 8) & 0xFF) == (px[k] & 0xFF));
+        CHECK(px[5] == ThemeRgbPixel(c.Highlight) && px[14] == ThemeRgbPixel(c.Highlight));
+        CHECK(px[13] == ThemeRgbPixel(c.HighlightText));
+        for (int i = 0; i < W * H; i++) // nothing of the system accent survives
+            CHECK(!ThemeNearColor(px[i], RGB(0, 120, 215), 40));
+        DWORD d[4] = {0x6D6D6D, 0xFFFFFF, 0x000000, 0xB9E8FF};
+        c.Field = pal[COLOR_BTNFACE];
+        ThemeRemapDatePicker(d, 4, 1, c, true);
+        CHECK(d[0] == ThemeRgbPixel(c.Ink) && d[1] == ThemeRgbPixel(c.Field) && d[2] == ThemeRgbPixel(c.Ink));
+        CHECK(((d[3] >> 16) & 0xFF) == (d[3] & 0xFF));
+    }
+
+    // the sheet tab strip's insets at 96 / 120 / 144 / 192 DPI
+    CHECK(ThemeScaleInset(2, 96) == 2 && ThemeScaleInset(2, 120) == 3 && ThemeScaleInset(2, 144) == 3 && ThemeScaleInset(2, 192) == 4);
+    CHECK(ThemeScaleInset(1, 96) == 1 && ThemeScaleInset(1, 144) == 2 && ThemeScaleInset(1, 192) == 2);
+    CHECK(ThemeScaleInset(6, 96) == 6 && ThemeScaleInset(6, 120) == 8 && ThemeScaleInset(6, 144) == 9 && ThemeScaleInset(6, 192) == 12);
+    CHECK(ThemeScaleInset(3, 96) == 3 && ThemeScaleInset(3, 120) == 4 && ThemeScaleInset(3, 144) == 5 && ThemeScaleInset(3, 192) == 6);
+    CHECK(ThemeScaleInset(6, 0) == 6); // an unknown DPI is 96
+}
+
 int main(int argc, char** argv)
 {
     // feature 126: "saltests --package-path <family>" prints what the program's real package
@@ -34095,6 +34316,7 @@ int main(int argc, char** argv)
     TestGit507();
     TestGit508();
     TestGit510();
+    TestDarkControls512();
 
     printf("saltests: %d checks, %d failed\n", g_checks, g_failures);
     return g_failures;
