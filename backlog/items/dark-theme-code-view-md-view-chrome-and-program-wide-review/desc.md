@@ -8,7 +8,7 @@ source: manual
 who: agent
 created: 2026-12-17
 updated: 2026-12-17
-verified: -
+verified: 2026-12-17 a3e853aa
 effort: L
 feature: -
 related: [file-comparator-settings-the-colors-page-blocks-a-repaint-in, dark-theme-group-box-frames-are-nearly-invisible, dark-theme-pictview-zoom-dialog-combo-box-shows-a-white, dark-sheet-tab-strip-icon-inset-and-selected-tab-growth-do]
@@ -86,3 +86,4 @@ this item at position 1 of *Next* right after 511 and to run it at once.
 - 2026-12-17 — attached codeview_2.png (19.4 KB)
 - 2026-12-17 — attached mdview_1.png (230.5 KB)
 - 2026-12-17 — moved to Next position 1
+- 2026-12-17 — verified at a3e853aa: present at a3e853aa: codeview/mdview darkmenu.cpp draw no submenu arrow and paint no menu-bar line; checkboxes keep DarkMode_Explorer accent; code same as the maintainer screenshots (b97edcc8)
