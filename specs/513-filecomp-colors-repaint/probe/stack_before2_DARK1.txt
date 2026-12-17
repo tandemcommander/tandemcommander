@@ -1,0 +1,190 @@
+Opened log file 'D:\Projects\tandemcommander\specs\513-filecomp-colors-repaint\probe\stack_before2_DARK1.txt'
+
+************* Preparing the environment for Debugger Extensions Gallery repositories **************
+   ExtensionRepository : Implicit
+   UseExperimentalFeatureForNugetShare : true
+   AllowNugetExeUpdate : true
+   NonInteractiveNuget : true
+   AllowNugetMSCredentialProviderInstall : true
+   AllowParallelInitializationOfLocalRepositories : true
+
+   EnableRedirectToV8JsProvider : false
+
+   -- Configuring repositories
+      ----> Repository : LocalInstalled, Enabled: true
+      ----> Repository : UserExtensions, Enabled: true
+
+>>>>>>>>>>>>> Preparing the environment for Debugger Extensions Gallery repositories completed, duration 0.000 seconds
+
+************* Waiting for Debugger Extensions Gallery to Initialize **************
+
+>>>>>>>>>>>>> Waiting for Debugger Extensions Gallery to Initialize completed, duration 0.015 seconds
+   ----> Repository : UserExtensions, Enabled: true, Packages count: 0
+   ----> Repository : LocalInstalled, Enabled: true, Packages count: 30
+
+Microsoft (R) Windows Debugger Version 10.0.26100.7705 AMD64
+Copyright (c) Microsoft Corporation. All rights reserved.
+
+*** wait with pending attach
+NatVis script successfully loaded from 'C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\Visualizers\atlmfc.natvis'
+NatVis script successfully loaded from 'C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\Visualizers\ObjectiveC.natvis'
+NatVis script successfully loaded from 'C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\Visualizers\concurrency.natvis'
+NatVis script successfully loaded from 'C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\Visualizers\cpp_rest.natvis'
+NatVis script successfully loaded from 'C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\Visualizers\stl.natvis'
+NatVis script successfully loaded from 'C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\Visualizers\Windows.Data.Json.natvis'
+NatVis script successfully loaded from 'C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\Visualizers\Windows.Devices.Geolocation.natvis'
+NatVis script successfully loaded from 'C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\Visualizers\Windows.Devices.Sensors.natvis'
+NatVis script successfully loaded from 'C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\Visualizers\Windows.Media.natvis'
+NatVis script successfully loaded from 'C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\Visualizers\windows.natvis'
+NatVis script successfully loaded from 'C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\Visualizers\winrt.natvis'
+
+************* Path validation summary **************
+Response                         Time (ms)     Location
+OK                                             D:\Projects\tandemcommander\build\tandemcommander\Debug_x64
+OK                                             D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\plugins\filecomp
+Symbol search path is: D:\Projects\tandemcommander\build\tandemcommander\Debug_x64;D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\plugins\filecomp
+Executable search path is: 
+WARNING: Process 31368 is not attached as a debuggee
+         The process can be examined but debug events will not be received
+................................................................
+................................................................
+............................................
+Loading unloaded module list
+.....
+(7a88.3c8c): Wake debugger - code 80000007 (first chance)
+
++------------------------------------------------------------------------+
+| This target supports Hardware-enforced Stack Protection. A HW based    |
+| "Shadow Stack" may be available to assist in debugging and analysis.   |
+| See aka.ms/userhsp for more info.                                      |
+|                                                                        |
+| dps @ssp                                                               |
+|                                                                        |
++------------------------------------------------------------------------+
+
+ntdll!NtWaitForSingleObject+0x14:
+00007ffb`a43b6474 c3              ret
+0:000> .symopt+0x10;~0 kn 80;qd
+Symbol options are 0xB0337:
+  0x00000001 - SYMOPT_CASE_INSENSITIVE
+  0x00000002 - SYMOPT_UNDNAME
+  0x00000004 - SYMOPT_DEFERRED_LOADS
+  0x00000010 - SYMOPT_LOAD_LINES
+  0x00000020 - SYMOPT_OMAP_FIND_NEAREST
+  0x00000100 - SYMOPT_NO_UNQUALIFIED_LOADS
+  0x00000200 - SYMOPT_FAIL_CRITICAL_ERRORS
+  0x00010000 - SYMOPT_AUTO_PUBLICS
+  0x00020000 - SYMOPT_NO_IMAGE_SEARCH
+  0x00080000 - SYMOPT_NO_PROMPTS
+ # Child-SP          RetAddr               Call Site
+00 00000000`006bbcf8 00007ffb`a156427f     ntdll!NtWaitForSingleObject+0x14
+*** WARNING: Unable to verify checksum for D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe
+01 00000000`006bbd00 00000100`043ed7c8     KERNELBASE!WaitForSingleObjectEx+0xaf
+02 00000000`006bbda0 00000100`043ef284     tandemcommander!CCallStack::HandleException+0x308 [D:\Projects\tandemcommander\src\callstk.cpp @ 975]
+03 00000000`006bbf40 00007ffb`a165fac3     tandemcommander!TopLevelExceptionFilter+0x34 [D:\Projects\tandemcommander\src\callstk.cpp @ 167]
+04 00000000`006bc060 00007ffb`a43b4918     KERNELBASE!UnhandledExceptionFilter+0x1f3
+05 00000000`006bc150 00007ffb`a43ba3a0     ntdll!RtlEncodeRemotePointer+0x948
+06 00000000`006bc2b0 00007ffb`a43bab4f     ntdll!KiUserApcDispatcher+0xb0
+07 00000000`006bc2f0 00007ffb`a4316995     ntdll!_chkstk+0x9f
+08 00000000`006bc320 00007ffb`a43ba48e     ntdll!RtlWow64GetCurrentMachine+0x655
+09 00000000`006bca80 00000100`2230601f     ntdll!KiUserExceptionDispatcher+0x2e
+*** WARNING: Unable to verify checksum for D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\plugins\filecomp\filecomp.spl
+0a 00000000`006bd190 00000100`22306cc2     filecomp!CPropPageColors::ItemChanged+0x19f [D:\Projects\tandemcommander\src\plugins\filecomp\dialogs2.cpp @ 128]
+0b 00000000`006bd320 00000100`223056c7     filecomp!CPropPageColors::UpdateColors+0xd2 [D:\Projects\tandemcommander\src\plugins\filecomp\dialogs2.cpp @ 174]
+0c 00000000`006bd470 00000100`2229ffa9     filecomp!CPropPageColors::DialogProc+0x967 [D:\Projects\tandemcommander\src\plugins\filecomp\dialogs2.cpp @ 374]
+0d 00000000`006bdbc0 00007ffb`a33a4214     filecomp!CPropSheetPage::CPropSheetPageProc+0x489 [D:\Projects\tandemcommander\src\plugins\shared\winliblt.cpp @ 1012]
+0e 00000000`006bdd60 00007ffb`a33a3604     USER32!GetFocus+0x14e4
+0f 00000000`006bde50 00007ffb`a33a3369     USER32!GetFocus+0x8d4
+10 00000000`006bdf00 00007ffb`a33a52e6     USER32!GetFocus+0x639
+11 00000000`006bdf40 00007ffb`a33a6fa5     USER32!CallWindowProcW+0x6a6
+12 00000000`006be0a0 00007ffb`a33a6974     USER32!SendMessageW+0x935
+13 00000000`006be140 00007ffb`a33a675f     USER32!SendMessageW+0x304
+14 00000000`006be190 00007ffb`82d41c9a     USER32!SendMessageW+0xef
+15 00000000`006be1e0 00007ffb`82dfffe4     COMCTL32!DSA_DeleteItem+0x1ffa
+16 00000000`006be2f0 00007ffb`82e3322a     COMCTL32!DestroyPropertySheetPage+0x2334
+17 00000000`006be320 00007ffb`a33a52e6     COMCTL32!DSA_Sort+0x48da
+18 00000000`006be3f0 00007ffb`a33a6fa5     USER32!CallWindowProcW+0x6a6
+19 00000000`006be550 00007ffb`a33a6974     USER32!SendMessageW+0x935
+1a 00000000`006be5f0 00007ffb`a33a675f     USER32!SendMessageW+0x304
+1b 00000000`006be640 00007ffb`9cfadf2c     USER32!SendMessageW+0xef
+1c 00000000`006be690 00000100`04961815     UxTheme!SetWindowTheme+0x7c
+1d 00000000`006be6d0 00007ffb`a33cee6b     tandemcommander!ThemeApplyChildEnumProc+0x285 [D:\Projects\tandemcommander\src\themes.cpp @ 2191]
+1e 00000000`006beaa0 00000100`04962720     USER32!EnumChildWindows+0x1db
+1f 00000000`006beb30 00000100`04a38831     tandemcommander!ThemeApplyToDialog+0x80 [D:\Projects\tandemcommander\src\themes.cpp @ 2398]
+20 00000000`006bec50 00000100`2229fd3c     tandemcommander!CSalamanderGeneral::ThemeApplyToDialog+0x31 [D:\Projects\tandemcommander\src\zip.cpp @ 5554]
+21 00000000`006bed50 00007ffb`a33a426e     filecomp!CPropSheetPage::CPropSheetPageProc+0x21c [D:\Projects\tandemcommander\src\plugins\shared\winliblt.cpp @ 966]
+22 00000000`006beef0 00007ffb`a33a3604     USER32!GetFocus+0x153e
+23 00000000`006befe0 00007ffb`a33a3369     USER32!GetFocus+0x8d4
+24 00000000`006bf090 00007ffb`a33a52e6     USER32!GetFocus+0x639
+25 00000000`006bf0d0 00007ffb`a33a6fa5     USER32!CallWindowProcW+0x6a6
+26 00000000`006bf230 00007ffb`a33b0142     USER32!SendMessageW+0x935
+27 00000000`006bf2d0 00007ffb`a33aef77     USER32!CreateDialogIndirectParamAorW+0x1222
+28 00000000`006bf4b0 00007ffb`a33aef0b     USER32!CreateDialogIndirectParamAorW+0x57
+29 00000000`006bf500 00007ffb`82e50fd9     USER32!CreateDialogIndirectParamA+0x1b
+2a 00000000`006bf540 00007ffb`82e3b939     COMCTL32!Ordinal174+0x2a9
+2b 00000000`006bf590 00007ffb`82df6530     COMCTL32!DSA_Sort+0xcfe9
+2c 00000000`006bf5d0 00007ffb`82e3e8c1     COMCTL32!LoadIconWithScaleDown+0x2410
+2d 00000000`006bf840 00007ffb`82df0747     COMCTL32!DSA_Sort+0xff71
+2e 00000000`006bf870 00007ffb`a33a4214     COMCTL32!FlatSB_GetScrollPropPtr+0x1f47
+2f 00000000`006bf970 00007ffb`a33a3604     USER32!GetFocus+0x14e4
+30 00000000`006bfa60 00007ffb`a33a3526     USER32!GetFocus+0x8d4
+31 00000000`006bfb10 00007ffb`a33a52e6     USER32!GetFocus+0x7f6
+32 00000000`006bfb50 00007ffb`a33a4dac     USER32!CallWindowProcW+0x6a6
+33 00000000`006bfcb0 00007ffb`82d5ced8     USER32!CallWindowProcW+0x16c
+34 00000000`006bfd20 00007ffb`82d5ce08     COMCTL32!DefSubclassProc+0x158
+35 00000000`006bfdb0 00000100`0496c931     COMCTL32!DefSubclassProc+0x88
+36 00000000`006bfe00 00007ffb`82d5ced8     tandemcommander!ThemePropSheetFrameSubclassProc+0x181 [D:\Projects\tandemcommander\src\themes.cpp @ 2530]
+37 00000000`006bff50 00007ffb`82d5ccaf     COMCTL32!DefSubclassProc+0x158
+38 00000000`006bffe0 00007ffb`a33a52e6     COMCTL32!GetWindowSubclass+0xb9f
+39 00000000`006c0080 00007ffb`a33a4b6c     USER32!CallWindowProcW+0x6a6
+3a 00000000`006c01e0 00007ffb`a33cf543     USER32!GetFocus+0x1e3c
+3b 00000000`006c0240 00007ffb`a43ba434     USER32!GetWindowDpiAwarenessContext+0x4d3
+3c 00000000`006c02a0 00007ffb`a1ec1364     ntdll!KiUserCallbackDispatcher+0x24
+3d 00000000`006c0328 00007ffb`a33bae52     win32u!NtUserGetMessage+0x14
+3e 00000000`006c0330 00007ffb`82df4579     USER32!GetMessageW+0x22
+3f 00000000`006c0390 00007ffb`82e581a3     COMCTL32!LoadIconWithScaleDown+0x459
+40 00000000`006c0460 00007ffb`82e58af6     COMCTL32!CreatePropertySheetPage+0x6ff3
+41 00000000`006c0490 00000100`222a2bd1     COMCTL32!PropertySheet+0x66
+42 00000000`006c0530 00000100`22312812     filecomp!CPropertyDialog::Execute+0x271 [D:\Projects\tandemcommander\src\plugins\shared\winliblt.cpp @ 1058]
+43 00000000`006c0760 00000100`0481b1e8     filecomp!CPluginInterface::Configuration+0xa2 [D:\Projects\tandemcommander\src\plugins\filecomp\filecomp.cpp @ 674]
+44 00000000`006c0f60 00000100`0481b103     tandemcommander!CPluginInterfaceEncapsulation::Configuration+0x68 [D:\Projects\tandemcommander\src\plugins.h @ 460]
+45 00000000`006c1070 00000100`044ace23     tandemcommander!CPluginData::Configuration+0x133 [D:\Projects\tandemcommander\src\plugins1.cpp @ 3009]
+46 00000000`006c11e0 00000100`04440d06     tandemcommander!CPluginsDlg::DialogProc+0xb53 [D:\Projects\tandemcommander\src\dialogs5.cpp @ 675]
+47 00000000`006c4b10 00007ffb`a33a4214     tandemcommander!CDialog::CDialogProc+0x3f6 [D:\Projects\tandemcommander\src\common\winlib.cpp @ 789]
+48 00000000`006c4ca0 00007ffb`a33a3604     USER32!GetFocus+0x14e4
+49 00000000`006c4d90 00007ffb`a33a3369     USER32!GetFocus+0x8d4
+4a 00000000`006c4e40 00007ffb`a33a52e6     USER32!GetFocus+0x639
+4b 00000000`006c4e80 00007ffb`a33a5dbd     USER32!CallWindowProcW+0x6a6
+4c 00000000`006c4fe0 00007ffb`a33a21ab     USER32!IsWindowUnicode+0x20d
+4d 00000000`006c5060 00007ffb`a33a1414     USER32!IsDialogMessageW+0x13b
+4e 00000000`006c50c0 00007ffb`a33b0e77     USER32!IsDialogMessageA+0x414
+4f 00000000`006c5170 00007ffb`a33f01fc     USER32!GetClassInfoExA+0x357
+50 00000000`006c51d0 00007ffb`a33f8005     USER32!DialogBoxIndirectParamAorW+0x6c
+51 00000000`006c5210 00000100`04444a73     USER32!DialogBoxParamA+0x75
+52 00000000`006c5250 00000100`04780b24     tandemcommander!CDialog::Execute+0xc3 [D:\Projects\tandemcommander\src\common\winlib.cpp @ 640]
+53 00000000`006c5360 00000100`0444155f     tandemcommander!CMainWindow::WindowProc+0x79a4 [D:\Projects\tandemcommander\src\mainwnd3.cpp @ 3657]
+54 00000000`006fbde0 00000100`04440e86     tandemcommander!CWindow::CWindowProcInt+0x6af [D:\Projects\tandemcommander\src\common\winlib.cpp @ 486]
+55 00000000`006fbfb0 00007ffb`a33a52e6     tandemcommander!CWindow::CWindowProc+0x56 [D:\Projects\tandemcommander\src\common\winlib.cpp @ 369]
+56 00000000`006fc0c0 00007ffb`a33a5dbd     USER32!CallWindowProcW+0x6a6
+57 00000000`006fc220 00000100`0487f241     USER32!IsWindowUnicode+0x20d
+58 00000000`006fc2a0 00000100`048816bd     tandemcommander!WinMainBody+0x2931 [D:\Projects\tandemcommander\src\salamdr1.cpp @ 5005]
+59 00000000`006ffbf0 00000100`04a803d2     tandemcommander!WinMain+0x5d [D:\Projects\tandemcommander\src\salamdr1.cpp @ 5360]
+5a 00000000`006ffd30 00000100`04a802c2     tandemcommander!invoke_main+0x32 [D:\a\_work\1\s\src\vctools\crt\vcstartup\src\startup\exe_common.inl @ 107]
+5b 00000000`006ffd70 00000100`04a8017e     tandemcommander!__scrt_common_main_seh+0x132 [D:\a\_work\1\s\src\vctools\crt\vcstartup\src\startup\exe_common.inl @ 288]
+5c 00000000`006ffde0 00000100`04a8046e     tandemcommander!__scrt_common_main+0xe [D:\a\_work\1\s\src\vctools\crt\vcstartup\src\startup\exe_common.inl @ 331]
+5d 00000000`006ffe10 00000100`04874d94     tandemcommander!WinMainCRTStartup+0xe [D:\a\_work\1\s\src\vctools\crt\vcstartup\src\startup\exe_winmain.cpp @ 17]
+5e 00000000`006ffe40 00007ffb`a2bcdda7     tandemcommander!MyEntryPoint+0x34 [D:\Projects\tandemcommander\src\salamdr1.cpp @ 143]
+5f 00000000`006fff60 00007ffb`a4319c6c     KERNEL32!BaseThreadInitThunk+0x17
+60 00000000`006fff90 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+quit:
+NatVis script unloaded from 'C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\Visualizers\atlmfc.natvis'
+NatVis script unloaded from 'C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\Visualizers\ObjectiveC.natvis'
+NatVis script unloaded from 'C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\Visualizers\concurrency.natvis'
+NatVis script unloaded from 'C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\Visualizers\cpp_rest.natvis'
+NatVis script unloaded from 'C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\Visualizers\stl.natvis'
+NatVis script unloaded from 'C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\Visualizers\Windows.Data.Json.natvis'
+NatVis script unloaded from 'C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\Visualizers\Windows.Devices.Geolocation.natvis'
+NatVis script unloaded from 'C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\Visualizers\Windows.Devices.Sensors.natvis'
+NatVis script unloaded from 'C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\Visualizers\Windows.Media.natvis'
+NatVis script unloaded from 'C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\Visualizers\windows.natvis'
+NatVis script unloaded from 'C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\Visualizers\winrt.natvis'

@@ -1,0 +1,25 @@
+Excerpt (lines 1-23) of the crash report TC0.6.1X64-20261217-234605.TXT written by the before2 run; the full report (module list, disks) is not committed
+
+Tandem Commander Bug Report File
+
+Tandem Commander 0.6.1 (x64) (DEBUG)
+
+Information About Exception:
+  Exception: access violation: read on 0x0000001BFFFFFFFF
+  Exception origin: thread ID = 0x3C8C, execution address = 0x000001002230601F (filecomp.spl: 0x10601F)
+
+Call Stacks:
+  Thread with Exception (ID: 0x3C8C): in File Comparator
+  WinMainBody(0x0000010004000000, , -t T098 -l "C:\Users\pavel\AppData\Local\Temp\tc513probe\left" -r "C:\Users\pavel\AppData\Local\Temp\tc513probe\start" -p 1 , 1)
+  WinMainBody::FindLatestConfiguration
+  WinMainBody::StartupDialog
+  WinMainBody::inicialization
+  WinMainBody::load_config
+  WinMainBody::message_loop
+  CMainWindow::WindowProc(0x111, 0x32F, 0x0)
+  CPluginsDlg::DialogProc(0x111, 0xA2E, 0x0)
+  CPluginData::Configuration(0x00000000039A09DC) (filecomp\filecomp.spl v. 1.19)
+  CPluginInterface::Configuration()
+  CPropPageColors::DialogProc(0x4E, 0x6F, 0x6BE248)
+  CPropPageColors::UpdateColors(-1)
+  CPropPageColors::ItemChanged(-1)
