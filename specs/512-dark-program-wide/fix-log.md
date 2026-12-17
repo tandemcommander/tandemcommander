@@ -150,3 +150,66 @@ fixture was touched; the agent removed exactly those 8 items from the Recycle Bi
 sets *Use Recycle Bin* = 0 and the delete confirmation on in the backed-up key, checks both before
 driving Delete, deletes nothing (Delete runs last on `archive.zip` only and is answered *No*) and
 logs that the fixture is intact.
+
+## UI review and consolidation (T006-T007, agents R-A, R-B, R-C, C1)
+
+- Three independent reviewers on the before material: `review/reviewer_A.md` (23 findings),
+  `reviewer_B.md` (22), `reviewer_C.md` (28). All three found, each on its own: the black checkbox
+  strip of *Configuration > Confirmations* (severity 5), the unreadable drive chips of *Change
+  Drive Menu and Drive Bar* (4-5), the maintainer's four points, the accent checkboxes, the white
+  focus border, the light list frames, DB Viewer's unreadable current cell.
+- Coordinator C1: `review/consolidated.md` - 73 reviewer findings merged into 35 (`F-01..F-35`):
+  27 `fix`, 4 `inbox` (F-06, F-22, F-23, F-33), 1 `limit` (F-21: the text selection inside edits /
+  list boxes is drawn by Windows with the system highlight), 2 `artefact` (F-24 live switch with the
+  modal Configuration - unreachable by a user; F-34 PictView popup rows, provisional), 1 `next
+  item` (F-35 File Comparator *Colors*). Root causes read in the code (to be confirmed on the build,
+  guard G11): F-07 `CreateCheckboxImagelist` Dark path adds a bitmap still selected in a DC; F-11
+  dialogs themed before their own `WM_INITDIALOG` sets `LVS_EX_CHECKBOXES`; F-08 a real light
+  brush `(HBRUSH)(COLOR_3DFACE + 1)` in `dialogs5.cpp`.
+
+### Palette table (FR-006; the full table with contrasts and sites: `review/consolidated.md` §1)
+
+| Kind | Dark rule |
+|---|---|
+| Structure line (group box frame, dialog separator, field / list rest border, push-button rest ring) | L1 = `COLOR_WINDOWFRAME` #555555, 1 px |
+| Focus / emphasis line (focused field, focused or default push button) | L2 = `COLOR_GRAYTEXT` #969696, 1 px |
+| Disabled field / button border | `COLOR_BTNHIGHLIGHT` #464646 |
+| Checkbox (radio family) | inside `COLOR_WINDOW` #383838, border #969696, mark / dash `COLOR_BTNTEXT` #F0F0F0; disabled: inside face, mark #969696, label flat #969696; no hot look; list-view / tree checkboxes the same glyph |
+| Radio (049, unchanged) | ring #969696, inside #383838, dot #F0F0F0 |
+| Text box / combo | fill as Windows draws (edit / editable combo #383838, drop-list #333333), border L1 / L2 on focus (also a drop-list); disabled face fill, #464646 border, text #969696 flat |
+| List box / list view / tree in a dialog | client edge = outer L1 + inner `COLOR_WINDOW` (no white line) |
+| Selection target | `COLOR_HIGHLIGHT` #264F78 / `COLOR_HIGHLIGHTTEXT`; unfocused #464646 / #F0F0F0 (edits / list boxes: limit F-21; list views / trees: Inbox F-22) |
+| Spin | buttons #383838, outline L1, arrows #F0F0F0 (disabled #969696), hot #464646 |
+| Date / time picker | grayscale remap keeping only the real highlight block; disabled through the 511 etch rule |
+| Core owner-drawn buttons (`CButton`) | flat: face, L1, L2 when focused / default, pressed face #3A3A3A |
+| Sheet tab strip (511) | colours unchanged; insets scaled by DPI |
+| Content view frame (viewer panes, grids) | sunken pair #1A1A1A / #464646 |
+| Status bar | 044 look (also Registry Editor's own `CStatusBar`) |
+| Menu bar, the row under a menu bar | `COLOR_MENUBAR`; the 1-px row under a menu bar painted `COLOR_MENUBAR` (Git Client's rule) |
+| Popup separator | `COLOR_BTNSHADOW` #1A1A1A over `COLOR_BTNHIGHLIGHT` #464646 (the core's; viewers change to it) |
+| Submenu arrow | the row's text ink: #F0F0F0, selected #FFFFFF, disabled #969696; system arrow clipped |
+| Grid current cell (DB Viewer) | the selection rule, focus frame #969696 |
+
+Guards G1-G12 (`consolidated.md` §6): Default untouched; no colour outside the table; one look per
+control kind; never the system accent in a program-drawn pixel; pure rules in
+`src/common/themes_controls.h` / `themes_menu.h` with saltests; DPI-scaled; keyboard cues; leave
+push-like / owner-drawn / system dialogs alone; never hide chrome; no repaint loops or GDI leaks;
+measure before fixing; one owner per file.
+
+### The run's decisions on C1's open points
+
+- **R1** (F-03): the white native menu bars of the core's internal viewer (also PE Viewer's
+  window), File Comparator and Disk Map are created by the program and can take the existing
+  owner-drawn dark menu technique (documented APIs) - **fixed in this feature** (package I1). The
+  spec clarification on native menus meant menus Windows owns (system menus, shell items); it is
+  sharpened accordingly. Reason: item *Expected* "no light lines in any window's chrome ... every
+  other plug-in window with a menu bar", severity 3 (rule 11: <= 5 fixed here).
+- **R2** (F-18): accepted - the push-button rest ring takes L1 #555555 like fields and lists (one
+  line family; the coordinator's consistency guard G3).
+- **R3** (F-16): accepted - the dialog separators of 511 change to L1 with the group boxes (FR-005).
+- **R4**: the Inbox items F-06, F-22, F-23, F-33 are added at closing (`review:512`); the
+  *Zrušit* / *Nápověda* leftover already has the Inbox item
+  `plug-in-property-sheets-show-cancel-and-help-in-the-system` (511) - not duplicated.
+- **R5**: the material agents extend their probes for the gaps M-1..M-11 and capture the new
+  entries' before images now, on the HEAD0 build still in `build\` (the implementation agents
+  build in their own worktrees, so `build\` stays HEAD0 until the merge).
