@@ -1,16 +1,16 @@
 ---
 title: Git Client: a Git LFS download shows "Connecting to the remote" instead of its progress
 type: bug
-status: open
+status: in-progress
 severity: 4
 area: other-plugins
 source: manual
 who: agent
 created: 2026-12-16
-updated: 2026-12-16
-verified: -
+updated: 2026-12-17
+verified: 2026-12-17 6e655f1c
 effort: M
-feature: -
+feature: 510
 related: []
 depends-on: []
 reason: -
@@ -117,3 +117,5 @@ backlog on 2026-12-16 (an *Inbox* has no positions: placed in *Next*).
 
 - 2026-12-16 — created (source manual)
 - 2026-12-16 — moved to Next position 4
+- 2026-12-17 — verified at 6e655f1c: still present at 6e655f1c: lfs fetch/checkout and git push (LFS pre-push) print the meter on stdout; CGcOpRun::Output takes progress only from stderr
+- 2026-12-17 — run started, feature 510
