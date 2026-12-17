@@ -47,6 +47,40 @@ $PopupClass = 'PopupMenuClass'
 if ([IO.Directory]::Exists($CapDir)) { Get-ChildItem -LiteralPath $CapDir -Filter '*.png' | Remove-Item -Force }
 [void][IO.Directory]::CreateDirectory($CapDir)
 
+# review round 3 (S1, S2): the hot key field read from the dialog's own surface (BitBlt from its
+# window DC, no repaint asked) - a PrintWindow capture can miss that field's paint under load
+if (-not ('HkSurf511' -as [type])) {
+    Add-Type -ReferencedAssemblies System.Drawing -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+public static class HkSurf511
+{
+    [StructLayout(LayoutKind.Sequential)] public struct RECT { public int left, top, right, bottom; }
+    [DllImport("user32.dll")] public static extern IntPtr SendMessageW(IntPtr h, uint m, IntPtr w, IntPtr l);
+    [DllImport("user32.dll")] public static extern bool PostMessageW(IntPtr h, uint m, IntPtr w, IntPtr l);
+    [DllImport("user32.dll")] public static extern bool EnableWindow(IntPtr h, bool e);
+    [DllImport("user32.dll")] public static extern bool RedrawWindow(IntPtr h, ref RECT r, IntPtr g, uint f);
+    [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
+    [DllImport("user32.dll")] public static extern IntPtr GetWindowDC(IntPtr h);
+    [DllImport("user32.dll")] public static extern int ReleaseDC(IntPtr h, IntPtr dc);
+    [DllImport("user32.dll")] public static extern uint GetGuiResources(IntPtr p, uint f);
+    [DllImport("gdi32.dll")] public static extern bool BitBlt(IntPtr d, int x, int y, int w, int h, IntPtr s, int sx, int sy, uint rop);
+    public static System.Drawing.Bitmap Surface(IntPtr dlg)
+    {
+        RECT r; GetWindowRect(dlg, out r);
+        int w = r.right - r.left, hh = r.bottom - r.top;
+        var bmp = new System.Drawing.Bitmap(w, hh, System.Drawing.Imaging.PixelFormat.Format32bppRgb);
+        using (var g = System.Drawing.Graphics.FromImage(bmp))
+        {
+            IntPtr dc = g.GetHdc(); IntPtr src = GetWindowDC(dlg);
+            BitBlt(dc, 0, 0, w, hh, src, 0, 0, 0x00CC0020);
+            ReleaseDC(dlg, src); g.ReleaseHdc(dc);
+        }
+        return bmp;
+    }
+}
+'@
+}
 if (-not ('Px511' -as [type])) {
     Add-Type -ReferencedAssemblies System.Drawing -TypeDefinition @'
 using System;
@@ -487,24 +521,40 @@ function Measure-DialogChrome($Bmp, [IntPtr]$D, [string]$Tag, [string]$Theme) {
     foreach ($s in @([Cap416]::Kids($D))) {
         if ([Cap416]::Cls($s) -ne 'msctls_hotkey32' -or -not [Cap416]::IsWindowVisible($s)) { continue }
         if ($null -eq $px2) { $px2 = [Px511]::Px($Bmp) }
-        # review round 2: light pixels alone also count a white box with black text (the after4
-        # capture); in Dark the field's own colour must be dark and nothing may be darker than it
-        $r = Win-Rel $D $s; $ink = 0; $darker = 0; $hist = @{}; $all = New-Object Collections.Generic.List[int]
-        for ($y = [Math]::Max(0, $r[1] + 2); $y -lt [Math]::Min($Bmp.Height, $r[3] - 2); $y++) {
-            for ($x = [Math]::Max(0, $r[0] + 2); $x -lt [Math]::Min($Bmp.Width, $r[2] - 2); $x++) {
-                $v = $px2[$y * $Bmp.Width + $x]; $l = [Px511]::Lum($v); $all.Add($v)
-                $hist[$v] = 1 + $(if ($hist.ContainsKey($v)) { $hist[$v] } else { 0 })
-                if (($Theme -eq 'DARK' -and $l -gt 0.3) -or ($Theme -ne 'DARK' -and $l -lt 0.2)) { $ink++ }
-            }
-        }
-        $fieldC = 0; $fieldN = 0
-        foreach ($k in $hist.Keys) { if ($hist[$k] -gt $fieldN) { $fieldN = $hist[$k]; $fieldC = $k } }
-        $fmax = [Math]::Max(($fieldC -shr 16) -band 0xFF, [Math]::Max(($fieldC -shr 8) -band 0xFF, $fieldC -band 0xFF))
-        foreach ($v in $all) { $m = [Math]::Max(($v -shr 16) -band 0xFF, [Math]::Max(($v -shr 8) -band 0xFF, $v -band 0xFF)); if ($m -lt $fmax - 16) { $darker++ } }
-        $okH = ($ink -ge 15 -and [Px511]::Lum($fieldC) -lt 0.3 -and $darker -eq 0)
-        Row $Theme ("PV-HOTKEY-{0}" -f $Tag) $(if ($Theme -eq 'DARK') { V $okH } else { 'INFO' }) ("hot key field {0}: field colour #{1:X6}, text pixels {2}, pixels darker than the field {3} (enabled {4})" -f ($r -join ','), $fieldC, $ink, $darker, (-not ([Px511]::Style($s) -band 0x08000000)))
+        $r = Win-Rel $D $s
+        $j = Judge-HotKey $px2 $Bmp.Width $Bmp.Height $r $Theme 0.3
+        # review round 3 (S1): a PrintWindow capture of this dialog can miss the hot key field's
+        # paint (the field read back from the window DC) under load - this row is INFO, the rows of
+        # Hot-Key-States below read the window's own surface and decide
+        Row $Theme ("PV-HOTKEYPW-{0}" -f $Tag) 'INFO' ("PrintWindow capture, hot key field {0}: {1} (enabled {2})" -f ($r -join ','), $j.Text, (-not ([Px511]::Style($s) -band 0x08000000)))
     }
     if ($nr) { Row $Theme ("PV-DISRADIO-{0}" -f $Tag) $(if ($Theme -eq 'DARK') { V ($etch -eq 0 -and $flat -ge 20) } else { 'INFO' }) ("{0} disabled radio buttons: etched-colour pixels {1}, flat grey pixels {2}" -f $nr, $etch, $flat) }
+}
+# a hot key field in pixels 'px' (width W, height H) at the rectangle r: in Dark the field's most
+# frequent colour must be dark, there must be text (>= 15 pixels lighter than 'inkLum'; 5 when
+# disabled), and no pixel may be darker than the field (by its brightest channel or by luminance)
+# or coloured (chroma > 40) - review round 2: a white box with black text passed on its light
+# pixels; verification round 3: ClearType fringes kept as on white (#000066, #FFDB90 ...)
+function Judge-HotKey($px2, [int]$W, [int]$H, $r, [string]$Theme, [double]$InkLum, [int]$MinInk = 15) {
+    $ink = 0; $darker = 0; $hist = @{}; $all = New-Object Collections.Generic.List[int]
+    for ($y = [Math]::Max(0, $r[1] + 2); $y -lt [Math]::Min($H, $r[3] - 2); $y++) {
+        for ($x = [Math]::Max(0, $r[0] + 2); $x -lt [Math]::Min($W, $r[2] - 2); $x++) {
+            $v = $px2[$y * $W + $x] -band 0xFFFFFF; $l = [Px511]::Lum($v); $all.Add($v)
+            $hist[$v] = 1 + $(if ($hist.ContainsKey($v)) { $hist[$v] } else { 0 })
+            if (($Theme -eq 'DARK' -and $l -gt $InkLum) -or ($Theme -ne 'DARK' -and $l -lt 0.2)) { $ink++ }
+        }
+    }
+    $fieldC = 0; $fieldN = 0
+    foreach ($k in $hist.Keys) { if ($hist[$k] -gt $fieldN) { $fieldN = $hist[$k]; $fieldC = $k } }
+    $fmax = [Math]::Max(($fieldC -shr 16) -band 0xFF, [Math]::Max(($fieldC -shr 8) -band 0xFF, $fieldC -band 0xFF))
+    $fl = [Px511]::Lum($fieldC)
+    foreach ($v in $all) {
+        $c0 = ($v -shr 16) -band 0xFF; $c1 = ($v -shr 8) -band 0xFF; $c2 = $v -band 0xFF
+        $m = [Math]::Max($c0, [Math]::Max($c1, $c2)); $n = [Math]::Min($c0, [Math]::Min($c1, $c2))
+        if ($m -lt $fmax - 16 -or [Px511]::Lum($v) -lt $fl - 0.005 -or ($m - $n) -gt 40) { $darker++ }
+    }
+    $ok = ($ink -ge $MinInk -and $fl -lt 0.3 -and $darker -eq 0)
+    return @{ Ok = $ok; Text = ("field colour #{0:X6}, text pixels {1}, pixels darker than the field or coloured {2}" -f $fieldC, $ink, $darker) }
 }
 # a property sheet: the frame outside the tab control, the buttons and the page (light pixels), and
 # the tab control outside the page (its most frequent colour - the tab strip and the body border)
@@ -544,6 +594,40 @@ function Measure-Sheet($Bmp, [IntPtr]$Sheet, [string]$Tag, [string]$Theme, [swit
     if ($NoRow) { return $present }
     Row $Theme ("PV-SHEET-{0}" -f $Tag) $(if ($Theme -eq 'DARK') { V $ok } else { 'INFO' }) ("frame light pixels {0} [{1}]; tab strip colour #{2:X6}, label pixels {3}, pixels not of the strip colour {4}{5}" -f $n, $cols, $tabMode, $labels, $other, $Note)
 }
+# review round 3 (S2): the hot key field in its states - set by HKM_SETHOTKEY, a partial repaint,
+# focused (caret), after a key, disabled, enabled again - each judged on the dialog's own surface;
+# then the program's idle CPU and GDI objects (no repaint loop, no leak)
+function Hot-Key-States([int]$Id, [IntPtr]$D, [string]$Theme) {
+    $hk = @([Cap416]::Kids($D) | Where-Object { [Cap416]::Cls($_) -eq 'msctls_hotkey32' }) | Select-Object -First 1
+    if (-not $hk) { Row $Theme 'PV-HOTKEY-STATES' 'FAIL' 'no hot key control in the Screen Capture dialog'; return }
+    $proc = [Diagnostics.Process]::GetProcessById($Id)
+    $gdi0 = [HkSurf511]::GetGuiResources($proc.Handle, 0)
+    $old = [HkSurf511]::SendMessageW($hk, 0x0402, [IntPtr]::Zero, [IntPtr]::Zero)   # HKM_GETHOTKEY
+    $steps = @(
+        @{ Tag = 'idle'; Do = { } },
+        @{ Tag = 'set'; Do = { [void][HkSurf511]::SendMessageW($hk, 0x0401, [IntPtr]0x0351, [IntPtr]::Zero) } },   # Ctrl+Shift+Q
+        @{ Tag = 'partial'; Do = { $rc = New-Object HkSurf511+RECT; $rc.right = 12; $rc.bottom = 6; [void][HkSurf511]::RedrawWindow($hk, [ref]$rc, [IntPtr]::Zero, 0x0105) } },
+        @{ Tag = 'focus'; Do = { [void][HkSurf511]::PostMessageW($D, 0x0028, $hk, [IntPtr]1) } },   # WM_NEXTDLGCTL
+        @{ Tag = 'key'; Do = { [void][HkSurf511]::PostMessageW($hk, 0x0100, [IntPtr]0x5A, [IntPtr]0x002C0001); Start-Sleep -Milliseconds 100; [void][HkSurf511]::PostMessageW($hk, 0x0101, [IntPtr]0x5A, [IntPtr]([long]0xC02C0001)) } },
+        @{ Tag = 'disabled'; Do = { [void][HkSurf511]::EnableWindow($hk, $false) } },
+        @{ Tag = 'enabled'; Do = { [void][HkSurf511]::EnableWindow($hk, $true) } }
+    )
+    foreach ($st in $steps) {
+        & $st.Do
+        Start-Sleep -Milliseconds 600
+        $b = [HkSurf511]::Surface($D)
+        Save-Png $b (Join-Path $CapDir ("hotkey_{0}_{1}.png" -f $st.Tag, $Theme))
+        $px = [Px511]::Px($b); $r = Win-Rel $D $hk
+        $dis = ($st.Tag -eq 'disabled')
+        $j = Judge-HotKey $px $b.Width $b.Height $r $Theme $(if ($dis) { 0.1 } else { 0.3 }) $(if ($dis) { 5 } else { 15 })
+        $b.Dispose()
+        Row $Theme ("PV-HOTKEY-{0}" -f $st.Tag) $(if ($Theme -eq 'DARK') { V $j.Ok } else { 'INFO' }) ("hot key field ({0}, read from the window's surface): {1}" -f $st.Tag, $j.Text)
+    }
+    [void][HkSurf511]::SendMessageW($hk, 0x0401, $old, [IntPtr]::Zero)   # the dialog is cancelled anyway
+    $proc.Refresh(); $c0 = $proc.TotalProcessorTime.TotalMilliseconds; Start-Sleep -Seconds 3; $proc.Refresh(); $c1 = $proc.TotalProcessorTime.TotalMilliseconds
+    $gdi1 = [HkSurf511]::GetGuiResources($proc.Handle, 0)
+    Row $Theme 'PV-HOTKEY-IDLE' $(if ($Theme -eq 'DARK') { V (($c1 - $c0) -lt 500 -and $gdi1 -le $gdi0 + 5) } else { 'INFO' }) ("after the states: program CPU {0:0} ms in 3 s idle, GDI objects {1} -> {2}" -f ($c1 - $c0), $gdi0, $gdi1)
+}
 function Dialog-Capture([int]$Id, [IntPtr]$Viewer, [int]$Cmd, [string]$Tag, [string]$Theme) {
     $known = Get-Tops $Id
     Post-Cmd $Viewer $Cmd
@@ -555,6 +639,7 @@ function Dialog-Capture([int]$Id, [IntPtr]$Viewer, [int]$Cmd, [string]$Tag, [str
     Row $Theme ("PV-DLG-{0}" -f $Tag) 'INFO' ("captured: {0}" -f (Tail ([Drv098f]::Txt($d)) 60))
     Measure-DialogChrome $b $d $Tag $Theme
     $b.Dispose()
+    if ($Tag -eq 'capture') { Hot-Key-States $Id $d $Theme }
     Close-Win $d; Start-Sleep -Milliseconds 600
     if ([Drv098f]::IsWindow($d) -and [Drv098f]::IsWindowVisible($d)) { [void][Px511]::PostMessageW($d, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero); Start-Sleep -Milliseconds 600 }
 }

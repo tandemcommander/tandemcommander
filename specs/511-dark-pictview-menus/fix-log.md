@@ -366,3 +366,65 @@ worktree: 660429 checks, 0 failed). Not clean:
 - saltests: 660455 checks, 0 failed.
 - `check_encoding --strict`: TOTAL 0.
 - `BL check`: TOTAL 0.
+
+## Verification round 3 (maintainer decision 4, on the after7 captures)
+
+An independent agent judged every before / after pair from the captures, read-only. Verdict:
+NOT CLEAN, one defect. Everything else is clean (disabled rows 4.66:1 everywhere, flat icons and
+arrows in Fluent 2 and Classic, the selected disabled row `#AAAAAA` on `#264F78`, PictView's
+chrome / edge / `#202020` background, the live switch, every dialog and sheet dark and readable,
+tabs aligned). It diffed every Default pair: identical, or different for a reason it checked
+itself.
+- **F1 (severity 5, new in 511, fixed)**: the hot key text was drawn in coloured ClearType fringes
+  (`#FFDB90`, `#3A3A90`, `#000066`, `#B6FFFF` ...). `ThemeRemapGrayscaleField` keeps every pixel
+  with chroma > 64 for the date picker's blue selection, so the fringes stayed as on white, now on
+  the dark field. Now `ThemeRemapGrayscaleField(px, count, keepChromatic)`: the date picker keeps
+  its colours (TRUE, as since 049); the hot key control, which has no colour of its own, remaps
+  every pixel by its brightness (FALSE). The `PV-HOTKEY` row now also counts a pixel darker than
+  the field by luminance or with chroma > 40. Negative control: the after7 capture gives 72 such
+  pixels -> FAIL.
+- **F2 (2)**: `captures_after7/pv_context_*` are half-painted (capture timing). The full context
+  menu with its disabled rows flat `#969696` is in `captures_after5/pv_context_DARK.png` (that
+  build differs only in the hot key code).
+- **F3 (1)**: keyboard cues (focus rectangle, access-key underlines) differ between runs: UI state
+  at capture time, not 511.
+- **F4 (1)**: some disabled icons become solid silhouettes (*Properties*): the flat-silhouette rule
+  of the contract. They were as shapeless, and darker, before.
+
+## Review round 3 (step 7)
+
+An independent refute-first agent ran 4 probe runs of its own copy on the hidden desktop
+(`-Only dlg`, the registry restored identical, nothing written into the repository) and
+saltests (660455 / 0).
+- **M1 (MUST)**: the ClearType fringes of the hot key text survive the remap. It is the same
+  defect as verification round 3's F1 and was already being fixed in the working tree:
+  `keepChromatic`, with the probe counting coloured pixels.
+- **S1 (SHOULD)**: under CPU load (saltests running beside it), `PrintWindow(PW_RENDERFULLCONTENT)`
+  of the Screen Capture dialog showed the hot key field white with black text, and the controls
+  after it in tab order were missing, 3 times out of 3. Reading the window DC directly at the
+  same moments gave the dark field. So what the user sees is right, but a capture of that one
+  window, by the probe or by a screenshot tool, can be wrong. Done:
+  - the `PrintWindow` row is now INFO (`PV-HOTKEYPW-*`);
+  - the deciding rows read the dialog's own surface (BitBlt from its window DC, `HkSurf511`).
+- **S2 (SHOULD)**: only the first state was checked. Done: `Hot-Key-States` checks seven states,
+  each on the surface: idle, `HKM_SETHOTKEY` Ctrl+Shift+Q, a partial repaint, focus with the caret,
+  a key, disabled, enabled again. It then checks the program's idle CPU and its GDI objects. This
+  follows the reviewer's `Hot-Key-Dynamic`.
+- **NOTE**: a disabled field keeps the field colour, with the text in a mid grey. Default shows
+  the button face, so this is cosmetic, and the field reads as disabled (`hotkey_disabled_DARK.png`).
+  The white fill before the native paint showed no flicker in any stable state. GDI 706 -> 704
+  after about 3,800 repaints. The caret is hidden and shown in pairs. The feature 049 comment
+  that had come to sit above `ThemeRemapGrayscaleField` is moved back above the subclass
+  procedure.
+
+**after8** (`-Only dlg`, final build):
+- Dark: `ROWS: 0 FAIL`. `PV-HOTKEY-idle/set/partial/focus/key/disabled/enabled` all PASS: field
+  `#383838`, 0 pixels darker than the field or coloured; text pixels 45 / 155 / 155 / 155 / 16 /
+  33 / 16.
+- `PV-HOTKEY-IDLE` PASS: 0 ms CPU in 3 s, GDI 706 -> 704.
+- Negative control: the same judgement on `captures_after7/dlg_capture_DARK.png`, the build before
+  this fix, finds 72 coloured or darker pixels -> FAIL.
+- Checked by eye at 3x: light grey "Ctrl + Shift + Q" on the dark field, no fringes.
+
+Checks: `build.cmd` BUILD SUCCEEDED, saltests 660455 / 0, `check_encoding --strict` TOTAL 0,
+`BL check` TOTAL 0.
