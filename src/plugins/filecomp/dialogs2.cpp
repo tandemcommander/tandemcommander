@@ -98,6 +98,11 @@ CPropPageColors::CPropPageColors(SALCOLOR* colors, DWORD* changeFlag,
     HPalette = NULL;
     ChangeFlag = changeFlag;
     PageGeneral = pageGeneral;
+    // feature 513: the page can get messages before its own WM_INITDIALOG (the Dark theming of its
+    // controls runs first and a themed button notifies the page) - nothing created yet is used
+    memset(ColorButtons, 0, sizeof(ColorButtons));
+    Preview1 = NULL;
+    Preview2 = NULL;
     UpdateDefaultColors(TempColors, HPalette);
 }
 
@@ -116,6 +121,10 @@ int TextIDs[] = {IDB_TEXT1, IDB_TEXT2, IDB_TEXT3, IDB_TEXT4};
 void CPropPageColors::ItemChanged(int i)
 {
     CALL_STACK_MESSAGE2("CPropPageColors::ItemChanged(%d)", i);
+    // feature 513: no item selected (CB_ERR) or the page not initialised yet - nothing to show;
+    // ColorItems[-1] was read here (a crash when the Colors page was created in Dark)
+    if (i < 0 || i >= CD_NUMBER_OF_ITEMS || ColorButtons[0][LINENUM_COLOR_BTN] == NULL)
+        return;
     int j;
     for (j = 0; j < ColorItems[i].ButtonsCount; j++)
     {
@@ -124,6 +133,8 @@ void CPropPageColors::ItemChanged(int i)
             TRACE_E("j >= 4!");
             continue;
         }
+        if (ColorButtons[j][LINENUM_COLOR_BTN] == NULL || ColorButtons[j][TEXT_COLOR_BTN] == NULL)
+            continue; // AttachColorArrowButton failed for this row
         ShowWindow(GetDlgItem(HWindow, DescriptionIDs[j]), SW_SHOW);
         SetWindowText(GetDlgItem(HWindow, DescriptionIDs[j]), LoadStr(ColorItems[i].Buttons[j].TextID));
 
@@ -172,8 +183,10 @@ void CPropPageColors::UpdateColors(int i)
     CALL_STACK_MESSAGE2("CPropPageColors::UpdateColors(%d)", i);
     UpdateDefaultColors(TempColors, HPalette);
     ItemChanged(i);
-    Preview1->ColorsChanged();
-    Preview2->ColorsChanged();
+    if (Preview1 != NULL) // feature 513: NULL until WM_INITDIALOG created the previews
+        Preview1->ColorsChanged();
+    if (Preview2 != NULL)
+        Preview2->ColorsChanged();
     if (UsePalette)
     {
         PostMessage(HWindow, WM_QUERYNEWPALETTE, 0, 0);
@@ -320,6 +333,8 @@ CPropPageColors::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         case IDB_LINENUM4:
         {
             LRESULT i = SendMessage(GetDlgItem(HWindow, IDC_ITEMS), CB_GETCURSEL, 0, 0);
+            if (i < 0 || i >= CD_NUMBER_OF_ITEMS) // feature 513: no item selected
+                return 0;
             int colorFG = ColorItems[i].Buttons[LOWORD(wParam) - IDB_LINENUM1].ColorLineNumFG;
             int colorBK = ColorItems[i].Buttons[LOWORD(wParam) - IDB_LINENUM1].ColorLineNumBK;
             RECT r;
@@ -336,6 +351,8 @@ CPropPageColors::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         case IDB_TEXT4:
         {
             LRESULT i = SendMessage(GetDlgItem(HWindow, IDC_ITEMS), CB_GETCURSEL, 0, 0);
+            if (i < 0 || i >= CD_NUMBER_OF_ITEMS) // feature 513: no item selected
+                return 0;
             int colorFG = ColorItems[i].Buttons[LOWORD(wParam) - IDB_TEXT1].ColorTextFG;
             int colorBK = ColorItems[i].Buttons[LOWORD(wParam) - IDB_TEXT1].ColorTextBK;
             RECT r;
@@ -359,13 +376,16 @@ CPropPageColors::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
     case WM_NOTIFY:
     {
-        if (((NMHDR*)lParam)->code == PSN_SETACTIVE) // page activation
+        if (((NMHDR*)lParam)->code == PSN_SETACTIVE && Preview1 != NULL && Preview2 != NULL) // page activation
         {
             // set the font for the preview
             Preview1->SetFont(PageGeneral->GetCurrentFont());
             Preview2->SetFont(PageGeneral->GetCurrentFont());
-            break;
         }
+        // feature 513: every notification ends here - other codes (a themed button's custom draw,
+        // page deactivation, apply) fell through into WM_SYSCOLORCHANGE and refreshed the colours;
+        // in Dark one arrived before WM_INITDIALOG and crashed the program
+        break;
     }
 
     case WM_SYSCOLORCHANGE:
@@ -409,8 +429,10 @@ CPropPageColors::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 // ColorButtons[i][LINENUM_COLOR_BTN]->RePaint();
                 // ColorButtons[i][TEXT_COLOR_BTN]->RePaint();
             }
-            Preview1->RePaint();
-            Preview2->RePaint();
+            if (Preview1 != NULL) // feature 513: NULL before WM_INITDIALOG
+                Preview1->RePaint();
+            if (Preview2 != NULL)
+                Preview2->RePaint();
             return TRUE;
         }
         return FALSE;
@@ -438,8 +460,10 @@ CPropPageColors::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 // ColorButtons[i][LINENUM_COLOR_BTN]->RePaint();
                 // ColorButtons[i][TEXT_COLOR_BTN]->RePaint();
             }
-            Preview1->RePaint();
-            Preview2->RePaint();
+            if (Preview1 != NULL) // feature 513: NULL before WM_INITDIALOG
+                Preview1->RePaint();
+            if (Preview2 != NULL)
+                Preview2->RePaint();
         }
     }
     }

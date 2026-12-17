@@ -1,0 +1,53 @@
+fccolors_probe after on D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe; OS 10.0.26300.0
+  DARK sheet: File Comparator Configuration
+DARK       FC-IDLE-0 PASS        program CPU 0 ms in 3 s without any probe action
+DARK       FC-PAINTS-0 INFO        children with a pending update region (samples of 40): none
+DARK       FC-REPAINT-0 PASS        7 synchronous repaints of the sheet returned; median 8,0 ms, all: 8,3 8,1 7,6 8,0 8,1 7,7 7,7
+DARK       FC-CONTENT-0 PASS        20 visible controls; blank captures before this one 0; ...ber of context lines to show if only differences are viewed:' Edit#141'' Static#305'&Tab size:' Edit#143'' Static#306'&White space character:' ComboBox#138'' Button#139'Show &detailed differences by default' Button#140'Split file view &horizontally' Static#307'File view font' Static#308'' Button#137'&Font' Edit#136'' Static#309'Other' Static#310'' Button#144'&Load plugin on Tandem Commander start'
+DARK       FC-IDLE-1 PASS        program CPU 0 ms in 3 s without any probe action
+DARK       FC-PAINTS-1 INFO        children with a pending update region (samples of 40): none
+DARK       FC-REPAINT-1 PASS        7 synchronous repaints of the sheet returned; median 6,4 ms, all: 6,4 6,2 6,4 7,5 6,4 6,1 7,5
+DARK       FC-CONTENT-1 PASS        13 visible controls; Colors page: list items 3, selected 0, visible descriptions 107,108, visible colour buttons 111,115,116, preview colours 193 / 181; blank captures before this one 0; Static#300'&Item' ComboBox#106'' Static#301'Line numbers:' Static#302'Text:' Static#107'Unchanged text' Static#108'Selected text' Button#111'text' Button#115'text' Button#116'text' Button#120'&Restore Defaults' Static#121'' Static#122'' Static#303'Preview'
+DARK       FC-ITEMS PASS        per item (descriptions / visible colour buttons): 0:d2/b111,115,116 1:d4/b111,112,114,115,116,117,118 2:d4/b111,112,114,115,116,117,118; sheet answers True
+DARK       FC-SYSCOLOR PASS        WM_SYSCOLORCHANGE posted to the page: sheet answers True, repaint 6,3 ms
+DARK       FC-DEFAULTBTN PASS        Restore Defaults pressed (button found True): sheet answers True, repaint 6,7 ms
+DARK       FC-IDLE-2 PASS        program CPU 0 ms in 3 s without any probe action
+DARK       FC-PAINTS-2 INFO        children with a pending update region (samples of 40): none
+DARK       FC-REPAINT-2 PASS        7 synchronous repaints of the sheet returned; median 10,8 ms, all: 12,5 10,7 11,0 10,9 10,8 10,6 10,6
+DARK       FC-CONTENT-2 PASS        32 visible controls; blank captures before this one 0; ...st file:' Static#305'Second file:' Edit#151'' Edit#152'' Button#153'' Button#154'' Static#306'Line Ends' Static#307'' Static#308'First file:' Button#139'CR/LF' Button#141'CR' Button#143'LF' Button#145'NULL' Button#140'CR/LF' Button#142'CR' Button#144'LF' Button#146'NULL' Static#309'Second file:' Static#310'Unicode Options' Static#311'' Button#147'Combine &diacritic marks to precomposed characters'
+DARK       FC-ALIVE PASS        main window answers WM_NULL True; Change Directory opened True; a repaint or capture blocked False
+DARK       FC-CRASH PASS        new crash reports during the run: 0
+  DEFAULT sheet: File Comparator Configuration
+DEFAULT    FC-IDLE-0 PASS        program CPU 0 ms in 3 s without any probe action
+DEFAULT    FC-PAINTS-0 INFO        children with a pending update region (samples of 40): none
+DEFAULT    FC-REPAINT-0 PASS        7 synchronous repaints of the sheet returned; median 8,8 ms, all: 9,6 8,9 8,8 8,8 8,7 8,7 8,8
+DEFAULT    FC-CONTENT-0 PASS        20 visible controls; blank captures before this one 0; ...ber of context lines to show if only differences are viewed:' Edit#141'' Static#305'&Tab size:' Edit#143'' Static#306'&White space character:' ComboBox#138'' Button#139'Show &detailed differences by default' Button#140'Split file view &horizontally' Static#307'File view font' Static#308'' Button#137'&Font' Edit#136'' Static#309'Other' Static#310'' Button#144'&Load plugin on Tandem Commander start'
+DEFAULT    FC-SAME-0 PASS        0 pixels of the page differ from the before2 run's capture
+DEFAULT    FC-IDLE-1 PASS        program CPU 0 ms in 3 s without any probe action
+DEFAULT    FC-PAINTS-1 INFO        children with a pending update region (samples of 40): none
+DEFAULT    FC-REPAINT-1 PASS        7 synchronous repaints of the sheet returned; median 7,0 ms, all: 7,4 7,6 7,0 6,9 7,3 6,7 6,9
+DEFAULT    FC-CONTENT-1 PASS        13 visible controls; Colors page: list items 3, selected 0, visible descriptions 107,108, visible colour buttons 111,115,116, preview colours 169 / 160; blank captures before this one 0; Static#300'&Item' ComboBox#106'' Static#301'Line numbers:' Static#302'Text:' Static#107'Unchanged text' Static#108'Selected text' Button#111'text' Button#115'text' Button#116'text' Button#120'&Restore Defaults' Static#121'' Static#122'' Static#303'Preview'
+DEFAULT    FC-SAME-1 PASS        0 pixels of the page differ from the before2 run's capture
+DEFAULT    FC-ITEMS PASS        per item (descriptions / visible colour buttons): 0:d2/b111,115,116 1:d4/b111,112,114,115,116,117,118 2:d4/b111,112,114,115,116,117,118; sheet answers True
+DEFAULT    FC-SYSCOLOR PASS        WM_SYSCOLORCHANGE posted to the page: sheet answers True, repaint 7,0 ms
+DEFAULT    FC-DEFAULTBTN PASS        Restore Defaults pressed (button found True): sheet answers True, repaint 7,0 ms
+DEFAULT    FC-IDLE-2 PASS        program CPU 0 ms in 3 s without any probe action
+DEFAULT    FC-PAINTS-2 INFO        children with a pending update region (samples of 40): none
+DEFAULT    FC-REPAINT-2 PASS        7 synchronous repaints of the sheet returned; median 12,2 ms, all: 13,0 12,2 11,8 12,1 11,8 12,5 12,9
+DEFAULT    FC-CONTENT-2 PASS        32 visible controls; blank captures before this one 0; ...st file:' Static#305'Second file:' Edit#151'' Edit#152'' Button#153'' Button#154'' Static#306'Line Ends' Static#307'' Static#308'First file:' Button#139'CR/LF' Button#141'CR' Button#143'LF' Button#145'NULL' Button#140'CR/LF' Button#142'CR' Button#144'LF' Button#146'NULL' Static#309'Second file:' Static#310'Unicode Options' Static#311'' Button#147'Combine &diacritic marks to precomposed characters'
+DEFAULT    FC-SAME-2 PASS        0 pixels of the page differ from the before2 run's capture
+DEFAULT    FC-ALIVE PASS        main window answers WM_NULL True; Change Directory opened True; a repaint or capture blocked False
+DEFAULT    FC-CRASH PASS        new crash reports during the run: 0
+BOTH       FC-INV-SAME-0 PASS        the page shows the same controls (class, id, text) in Dark and in Default
+BOTH       FC-INV-SAME-1 PASS        the page shows the same controls (class, id, text) in Dark and in Default
+BOTH       FC-INV-SAME-2 PASS        the page shows the same controls (class, id, text) in Dark and in Default
+BOTH       FC-ITEMS-SAME PASS        DARK 0:d2/b111,115,116 1:d4/b111,112,114,115,116,117,118 2:d4/b111,112,114,115,116,117,118 / DEFAULT 0:d2/b111,115,116 1:d4/b111,112,114,115,116,117,118 2:d4/b111,112,114,115,116,117,118
+DARK       FC-SPEED-0 PASS        repaint median 8,0 ms; the before2 run 7,7 ms; bound 12,7 ms
+DARK       FC-SPEED-1 PASS        repaint median 6,4 ms; this run's Default (no before2 value) 7,0 ms; bound 12,0 ms
+DARK       FC-SPEED-2 PASS        repaint median 10,8 ms; this run's Default (no before2 value) 12,2 ms; bound 17,2 ms
+DEFAULT    FC-SPEED-0 PASS        repaint median 8,8 ms; the before2 run 8,7 ms; bound 13,7 ms
+DEFAULT    FC-SPEED-1 PASS        repaint median 7,0 ms; the before2 run 11,0 ms; bound 16,0 ms
+DEFAULT    FC-SPEED-2 PASS        repaint median 12,2 ms; the before2 run 12,4 ms; bound 17,4 ms
+Registry: restored; identical=True; SHA-256 before AB741BA6A34CB803C329065D06BADBB3060C3A3D793AE6C70EEA3F8EB555424F / after AB741BA6A34CB803C329065D06BADBB3060C3A3D793AE6C70EEA3F8EB555424F
+registry restored+identical: True
+ROWS: 0 FAIL

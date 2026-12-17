@@ -13,7 +13,7 @@ procedure: `RELEASE.md`.
 
 Last triaged: 2026-12-17
 
-Go to: [In progress](#in-progress) (1) · [Next](#next) (214) · [Decisions for the maintainer](#decisions-for-the-maintainer) (34) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (55) · [Parked](#parked) (52) · [Rejected](#rejected) (16) · [Legend](#legend)
+Go to: [In progress](#in-progress) (1) · [Next](#next) (214) · [Decisions for the maintainer](#decisions-for-the-maintainer) (34) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (56) · [Parked](#parked) (52) · [Rejected](#rejected) (16) · [Legend](#legend)
 
 ## In progress
 
@@ -443,6 +443,7 @@ Go to: [In progress](#in-progress) (1) · [Next](#next) (214) · [Decisions for 
 | [Dark theme: sunken header strips keep the dark etched edge](items/dark-theme-sunken-header-strips-keep-the-dark-etched-edge/desc.md) | bug | 1 | panels-ui | review:512 | 2026-12-17 |
 | [Dark theme: the native popups of Code View, MD View and Git Client keep a light frame](items/dark-theme-the-native-popups-of-code-view-md-view-and-git/desc.md) | bug | 2 | other-plugins | review:512 | 2026-12-17 |
 | [Dark theme: what should the Colors and Internal Viewer pages show as samples](items/dark-theme-what-should-the-colors-and-internal-viewer-pages/desc.md) | decision | 2 | panels-ui | review:512 | 2026-12-17 |
+| [DB Viewer: a click on its menu bar while the program closes crashes in CMenuBar](items/db-viewer-a-click-on-its-menu-bar-while-the-program-closes/desc.md) | bug | 7 | other-plugins | measure:513 | 2026-12-17 |
 | [PictView Image Properties shows Compression: No error.](items/pictview-image-properties-shows-compression-no-error/desc.md) | bug | 2 | pictview | review:511 | 2026-12-17 |
 | [Plug-in property sheets show Cancel and Help in the system language](items/plug-in-property-sheets-show-cancel-and-help-in-the-system/desc.md) | bug | 1 | translations | review:511 | 2026-12-17 |
 | [Probe captures committed by earlier features may show the maintainer's screen](items/probe-captures-committed-by-earlier-features-may-show-the/desc.md) | bug | 6 | privacy-security | measure:512 | 2026-12-17 |
