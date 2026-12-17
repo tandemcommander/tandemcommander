@@ -135,6 +135,9 @@ shown change with it, and presses *Default*; the previews still paint.
 - **SC-003**: The *Colors* page shows its full content in both themes (the list, the visible colour
   buttons, both previews painted) - checked by the probe's content inventory.
 - **SC-004**: Selecting each item of the list changes the visible colour buttons as before.
+- **SC-005**: The median repaint time of each page that worked before the fix is no slower after
+  it (within noise: at most the larger of +20 % and +5 ms); the Colors page in Dark repaints in the
+  same range as in Default.
 
 ## Clarifications
 
@@ -148,6 +151,10 @@ shown change with it, and presses *Default*; the previews still paint.
   after every page's own initialisation? → A: in File Comparator's page (the fall-through and the
   guards); the order of the shared code is established since feature 036 and serves every plug-in's
   pages - changing it is outside the item and risks other pages (autonomous run: conservative).
+- Q: How fast must the pages repaint after the fix, beyond "within 2 s"? → A: no slower than
+  before the fix - the median of repeated synchronous repaints of each page that worked before
+  (all pages in Default, page 0 in Dark) within measurement noise; the Colors page in Dark in the
+  same range as in Default (autonomous run: rule - the maintainer's "function first, then speed").
 
 ### Maintainer decisions
 
