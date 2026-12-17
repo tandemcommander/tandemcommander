@@ -1,0 +1,106 @@
+# Fix log - 512-dark-program-wide
+
+Backlog item `dark-theme-code-view-md-view-chrome-and-program-wide-review`. HEAD0 `a3e853aa` (main).
+
+## Measurement before (step 3)
+
+- HEAD0 differs from the maintainer's screenshot tree `b97edcc8` only in backlog files
+  (`git diff --stat b97edcc8 a3e853aa`: `backlog/` only), so the two attachments are a real-desktop
+  reproduction at HEAD: `codeview_2.png` (black submenu arrows of *Barevné schéma* / *Kódování* on
+  `#2D2D2D`), `mdview_1.png` (a light 1 px row under the menu bar across the window).
+- Code reading at HEAD0:
+  - `src/plugins/codeview/darkmenu.cpp` and `src/plugins/mdview/darkmenu.cpp` (byte-identical) and
+    `src/plugins/gitclient/gcdarkmenu.cpp`: `DarkMenuDrawItem` / `GcDarkMenuDrawItem` draw the
+    label, accelerator and check glyph; nothing draws a submenu arrow, so the system draws its own
+    (black) after `WM_DRAWITEM`.
+  - Git Client paints over the light row under its owner-drawn menu bar
+    (`CGcFrame::PaintMenuBarLine`, `gcframe.cpp`, after `WM_NCPAINT` / `WM_NCACTIVATE`); Code View
+    (`viewer.cpp`) and MD View (`viewer.cpp`) have no such handler.
+  - `src/themes.cpp` `ThemeApplyChildEnumProc`: radio buttons and group boxes get classic drawing
+    plus the dark subclasses `ThemeRadioGlyphSubclassProc` (grey ring `COLOR_GRAYTEXT`, inside
+    `COLOR_WINDOW`, dot `COLOR_BTNTEXT`) / `ThemeGroupBoxSubclassProc` (`EDGE_ETCHED` in the Dark 3D
+    pair: `#101010` line on `#2D2D2D`, 1.3:1 per 511's verification); every other `Button`
+    (checkboxes, push buttons) gets the system's `DarkMode_Explorer` style - its checked checkbox is
+    filled with the user's accent colour. Edits (no own scrollbars) and combo boxes get
+    `DarkMode_CFD`, whose focused border is drawn by the system.
+- The full before material (the whole program, Dark and Default) is captured in the material phase
+  below (maintainer decision 1a).
+
+## The system (maintainer decision 1, written before any fix)
+
+Roles are separate `general-purpose` agents; each gets only its brief and the files it names.
+
+1. **(a) Material - agents M1 (core) and M2 (plug-ins).** Each writes one probe
+   (`probe/dark512_core.ps1`, `probe/dark512_plugins.ps1`, contract `contracts/material.md`) that
+   captures its part of the catalogue below in Dark and Default, with `index.tsv` naming every
+   capture, and measures the rows of `quickstart.md` that fall in its part. The run executes the
+   probes with label `before` on the HEAD0 build, later `after1`, `after2`, ... on the merged
+   branch. One probe at a time: mutex `Local\Tandem512Probe`, registry backup / restore / verify,
+   abort without touching the key when a foreign `tandemcommander.exe` appears.
+2. **(b) UI review - agents R-A, R-B, R-C**, independent, at the same time. Each gets the before
+   captures and their index, the Dark palette (`src/common/themes_palette.h`), the maintainer's
+   report and two screenshots, and the three related 511 items. Each names every defect it sees
+   (where, what, measured colour, why wrong, severity, proposal; contract `contracts/findings.md`)
+   into `review/reviewer_<A|B|C>.md`. None sees another's report.
+3. **(c) Coordinator - agent C1.** Gets the three reports, the captures, the palette and the code
+   sites; writes `review/consolidated.md`: the palette table (one rule per control kind and state),
+   the findings `F-nn` (merged, severity, status fix / limit / inbox / next item, package), the
+   disagreements and how they were decided, the related items. The palette table is copied below.
+   The coordinator is asked again whenever a fix would need a new rule (consistency guard).
+4. **(d) Implementation - agents I1 (the plug-ins' own dark menus and viewer chrome: Code View, MD
+   View, Git Client), I2 (the core's control theming in `src/themes.cpp` + the pure rules
+   `src/common/themes_controls.h` with saltests), I3 (plug-in specific findings, only if any).**
+   Each works in its own git worktree with its own build folder, follows only the palette table,
+   commits there and reports per `F-nn`. The run merges their commits, builds `full`, runs saltests
+   and both probes (`after<n>`), and writes `review/addressed_<n>.md`.
+5. **(e) UI check - two fresh agents per iteration (V-x, V-y)**, each given the original before
+   captures, `review/consolidated.md`, the after captures and `review/addressed_<n>.md`; each
+   returns per `F-nn` DONE or RETURN and names new defects (`review/check_<n>_<x|y>.md`). Every
+   RETURN of severity 4+ is fixed (by the I agent of its package or the run), then a new iteration
+   with fresh checkers. End: at least two iterations and an iteration without a RETURN of severity
+   4+; severity 1-3 leftovers become Inbox items.
+6. Then the run's own step-7 refute-first review (separate from the checkers).
+
+## Material catalogue (FR-013, before the first capture)
+
+Both themes for every entry (Dark is the subject, Default the control). Control states where the
+window shows them: a checked and an unchecked checkbox, a disabled control, a focused edit and a
+focused combo box, a selected list row, a hot (hovered) item where a probe can drive it.
+
+**Core (M1)**
+- main window: panels, the menu bar, the top rebar (toolbar, drive bar), the command line focused,
+  the status / information line; both panels with a selection;
+- every popup of the main menu bar, with a submenu opened where there is one (e.g. *View > Sort*);
+  the panels' context menu; the drive menu; a menu with a disabled item;
+- *Configuration*: every page of the tree (each page a capture; one page with a focused edit, one
+  with a focused combo box, one with a checked and an unchecked checkbox, one with a group box);
+- the core's dialogs reachable by one command: Copy, Move, Delete (confirmation), Create
+  directory, Change Directory, Find (with its options), Change Attributes, Pack, Unpack, Compare
+  directories, Select / Unselect (mask), Plugins Manager, Hot paths (*Configuration* page or
+  dialog), User menu editor, Calculate occupied space, Properties of the program's *About*;
+  any confirmation box (a message box);
+- a live switch Default -> Dark -> Default with *Configuration* open (where drivable).
+
+**Plug-ins (M2)** - every plug-in `on` in `plugins.cfg` (7zip, checksum, codeview, dbviewer,
+diskmap, filecomp, folders, gitclient, ftp, mdview, peviewer, pictview, portables, regedt, renamer,
+sftp, tar, uncab, undelete, uniso, zip):
+- the viewers' windows with a file: Code View, MD View (with the menu-bar row measured), PictView,
+  DB Viewer, PE Viewer, File Comparator (two files), Disk Map, Registry Editor, Git Client (a
+  fixture repository), Renamer, Checksum (calculate / verify dialog);
+- every menu-bar popup of the windows that have one, with every submenu (Code View *View > Colour
+  scheme / Encoding*, MD View, Git Client, PictView, File Comparator, Registry Editor, DB Viewer,
+  PE Viewer), measured: the submenu arrow colour;
+- each plug-in's configuration dialog or sheet with every page (from the Plugins Manager >
+  Configure), and its main dialogs that one command opens (FTP / SFTP connect, Undelete's restore,
+  ZIP / 7-Zip pack options, Folders, Portables, UnISO / UnCAB / TAR where they have a dialog);
+- File Comparator's *Colors* page: captured if it returns, else NOT DRIVEN (the next item's
+  repaint block, maintainer decision 4).
+
+NOT DRIVEN entries are listed below with the reason after the before run.
+
+## Build of HEAD0 (T002)
+
+`.\build.cmd full` at `a3e853aa` (branch 512 holds only specs at this point): `BUILD SUCCEEDED`,
+21 plug-ins in `plugins.ver`, 198 language modules. A runtime copy without intermediates is kept in
+`%TEMP%\tc512_before_build\Debug_x64` (72 MB) for later before re-captures; the material runs use
+`build\` itself (the plug-in registration in the registry names the build's path).

@@ -9,8 +9,8 @@ implementation packages.
 
 ## Phase 1: Setup
 
-- [ ] T001 Write the system, the material catalogue and the measurement-before section in specs/512-dark-program-wide/fix-log.md (decision 1: before any fix)
-- [ ] T002 Build the HEAD0 tree (`.\build.cmd full`) and record the build in specs/512-dark-program-wide/fix-log.md
+- [X] T001 Write the system, the material catalogue and the measurement-before section in specs/512-dark-program-wide/fix-log.md (decision 1: before any fix)
+- [X] T002 Build the HEAD0 tree (`.\build.cmd full`) and record the build in specs/512-dark-program-wide/fix-log.md
 
 ## Phase 2: Foundational - material and review (blocks every fix)
 
