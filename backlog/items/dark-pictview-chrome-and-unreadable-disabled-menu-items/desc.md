@@ -1,7 +1,7 @@
 ---
 title: Dark theme: PictView has a light menu line and background; disabled menu items unreadable
 type: bug
-status: open
+status: in-progress
 severity: 4
 area: pictview
 source: manual
@@ -10,7 +10,7 @@ created: 2026-12-17
 updated: 2026-12-17
 verified: 2026-12-17 c144d697
 effort: L
-feature: -
+feature: 511
 related: [dark-checkbox-labels-other-windows-builds]
 depends-on: []
 reason: -
@@ -96,3 +96,4 @@ once; it should ship in 0.6.1.
 - 2026-12-17 — attached pictview_dark_2.png (78.4 KB)
 - 2026-12-17 — moved to Next position 1
 - 2026-12-17 — verified at c144d697: still present at c144d697: probe pvdark511 Dark - core CMenuPopup disabled items 1.46:1 in 6 of 8 main menus and PictView menus; PictView chrome 2655 light px; background ABABAB
+- 2026-12-17 — run started, feature 511
