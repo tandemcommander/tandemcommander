@@ -41,7 +41,7 @@ verification agents in iterations until clean, then the run's own review).
 **Project Type**: desktop application (core + plug-ins)
 **Performance Goals**: no measurable change (a menu item is drawn with one text pass instead of two in Dark)
 **Constraints**: Default theme pixel-identical (menus, PictView window); no plug-in interface change; no new UI strings
-**Scale/Scope**: `src/menu3.cpp`, `src/menu.h`, `src/themes.cpp`, `src/common/themes_menu.h`, `src/saltests/saltests.cpp`, `src/plugins/pictview/{pictview.cpp,pictview.h,histwnd.cpp,histwnd.h?,dialogs.cpp}`, `src/plugins/filecomp/dialogs4.cpp`, `src/plugins/ftp/dialogs1.cpp`, `src/plugins/demoplug/dialogs.cpp`, `src/plugins/demoview/dialogs.cpp`, `src/plugins/shared/spl_sheetcenter.h` (new, header-only)
+**Scale/Scope**: `src/menu3.cpp`, `src/menu.h`, `src/themes.cpp`, `src/common/themes_menu.h`, `src/saltests/saltests.cpp`, `src/plugins/pictview/{pictview.cpp,pictview.h,histwnd.cpp,dialogs.cpp}`, `src/plugins/filecomp/dialogs4.cpp`, `src/plugins/ftp/dialogs1.cpp`, `src/plugins/demoplug/dialogs.cpp`, `src/plugins/demoview/dialogs.cpp`, `src/plugins/shared/spl_sheetcenter.h` (new, header-only)
 
 ## Constitution Check
 

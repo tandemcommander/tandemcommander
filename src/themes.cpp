@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 Pavel Stupka
+﻿// SPDX-FileCopyrightText: 2026 Pavel Stupka
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
@@ -482,6 +482,28 @@ static LRESULT CALLBACK ThemeEtchedLineSubclassProc(HWND hWnd, UINT uMsg, WPARAM
         ThemeDrawEdge(hDC, &r, EDGE_ETCHED, BF_RECT);
         EndPaint(hWnd, &ps);
         return 0;
+    }
+
+    case WM_NCPAINT:
+    {
+        // feature 511: the system gives an etched static WS_EX_STATICEDGE; a separator one or two
+        // pixels high has no client area at all, so its whole line is that non-client edge, drawn
+        // with the light theme's shadow / highlight (#A0A0A0 / #FFFFFF in Dark). Repaint the edge
+        // with the dark etched pair (top / left dark shadow, bottom / right light - as the client
+        // repaint above); the Default theme keeps the native edge
+        if (!IsDarkThemeActive() || (GetWindowLongPtr(hWnd, GWL_EXSTYLE) & (WS_EX_STATICEDGE | WS_EX_CLIENTEDGE)) == 0)
+            break;
+        LRESULT ret = DefSubclassProc(hWnd, uMsg, wParam, lParam);
+        RECT w;
+        GetWindowRect(hWnd, &w);
+        OffsetRect(&w, -w.left, -w.top);
+        HDC dc = GetWindowDC(hWnd);
+        if (dc != NULL)
+        {
+            ThemeDrawEdge(dc, &w, EDGE_SUNKEN, BF_RECT);
+            ReleaseDC(hWnd, dc);
+        }
+        return ret;
     }
 
     case WM_NCDESTROY:
@@ -1505,6 +1527,170 @@ static LRESULT CALLBACK ThemePropSheetFrameSubclassProc(HWND hWnd, UINT uMsg, WP
     return DefSubclassProc(hWnd, uMsg, wParam, lParam);
 }
 
+// Feature 511: the tab strip of a property sheet. The system draws the tabs with the light visual
+// style whatever the window theme (DarkMode_Explorer has no dark tab part): light headers and body
+// border around the dark pages of every plug-in's settings sheet. In Dark the strip is painted
+// here: the selected tab in the page colour, merging with the page; the others darker; a 1-px
+// outline in the Dark 3D highlight; the label in the text colour (others: the inactive-caption
+// grey); the focus rectangle with keyboard cues. The Default theme passes through untouched.
+static void ThemePaintSheetTabs(HWND hTab, HDC dc)
+{
+    RECT c;
+    GetClientRect(hTab, &c);
+    FillRect(dc, &c, ThemeSysColorBrush(COLOR_BTNFACE));
+    int n = TabCtrl_GetItemCount(hTab);
+    int sel = TabCtrl_GetCurSel(hTab);
+    LRESULT ui = SendMessage(hTab, WM_QUERYUISTATE, 0, 0);
+    HFONT font = (HFONT)SendMessage(hTab, WM_GETFONT, 0, 0);
+    HFONT oldFont = font != NULL ? (HFONT)SelectObject(dc, font) : NULL;
+    int oldMode = SetBkMode(dc, TRANSPARENT);
+    HIMAGELIST images = TabCtrl_GetImageList(hTab);
+    HBRUSH outline = ThemeSysColorBrush(COLOR_BTNHIGHLIGHT);
+
+    // the body: from the bottom of the tab rows to the bottom of the control (the page covers its inside)
+    int rowsBottom = c.top;
+    for (int i = 0; i < n; i++)
+    {
+        RECT r;
+        if (TabCtrl_GetItemRect(hTab, i, &r) && r.bottom > rowsBottom)
+            rowsBottom = r.bottom;
+    }
+    if (n > 0)
+    {
+        RECT body = {c.left, rowsBottom, c.right, c.bottom};
+        FrameRect(dc, &body, outline);
+    }
+
+    // the other tabs first, the selected one last (it is larger and covers the body's top line)
+    for (int pass = 0; pass < 2; pass++)
+    {
+        for (int i = 0; i < n; i++)
+        {
+            BOOL isSel = (i == sel);
+            if ((pass == 0) == isSel)
+                continue;
+            RECT r;
+            if (!TabCtrl_GetItemRect(hTab, i, &r))
+                continue;
+            if (isSel)
+            {
+                r.left -= 2;
+                r.top -= 2;
+                r.right += 2;
+                r.bottom += 1;
+            }
+            FillRect(dc, &r, ThemeSysColorBrush(isSel ? COLOR_BTNFACE : COLOR_APPWORKSPACE));
+            RECT line = {r.left, r.top, r.right, r.top + 1};
+            FillRect(dc, &line, outline);
+            line = {r.left, r.top, r.left + 1, r.bottom};
+            FillRect(dc, &line, outline);
+            line = {r.right - 1, r.top, r.right, r.bottom};
+            FillRect(dc, &line, outline);
+
+            WCHAR text[256] = {};
+            TCITEMW ti = {};
+            ti.mask = TCIF_TEXT | TCIF_IMAGE;
+            ti.pszText = text;
+            ti.cchTextMax = _countof(text) - 1;
+            ti.iImage = -1;
+            SendMessageW(hTab, TCM_GETITEMW, i, (LPARAM)&ti);
+            RECT tr = r;
+            if (images != NULL && ti.iImage >= 0)
+            {
+                int cx = 0, cy = 0;
+                ImageList_GetIconSize(images, &cx, &cy);
+                ImageList_Draw(images, ti.iImage, dc, tr.left + 6, tr.top + (tr.bottom - tr.top - cy) / 2, ILD_TRANSPARENT);
+                tr.left += 6 + cx;
+            }
+            SetTextColor(dc, ThemeSysColor(isSel ? COLOR_BTNTEXT : COLOR_INACTIVECAPTIONTEXT));
+            UINT dt = DT_CENTER | DT_VCENTER | DT_SINGLELINE;
+            if (ui & UISF_HIDEACCEL)
+                dt |= DT_HIDEPREFIX;
+            DrawTextW(dc, text, -1, &tr, dt);
+            if (isSel && GetFocus() == hTab && (ui & UISF_HIDEFOCUS) == 0)
+            {
+                RECT fr = r;
+                InflateRect(&fr, -3, -3);
+                SetTextColor(dc, ThemeSysColor(COLOR_BTNTEXT));
+                SetBkColor(dc, ThemeSysColor(COLOR_BTNFACE));
+                DrawFocusRect(dc, &fr);
+            }
+        }
+    }
+    SetBkMode(dc, oldMode);
+    if (oldFont != NULL)
+        SelectObject(dc, oldFont);
+}
+
+static LRESULT CALLBACK ThemeSheetTabSubclassProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam,
+                                                  UINT_PTR uIdSubclass, DWORD_PTR dwRefData)
+{
+    switch (uMsg)
+    {
+    case WM_ERASEBKGND:
+    {
+        if (IsDarkThemeActive())
+            return TRUE; // WM_PAINT fills everything
+        break;
+    }
+
+    case WM_PRINTCLIENT:
+    {
+        if (IsDarkThemeActive())
+        {
+            ThemePaintSheetTabs(hWnd, (HDC)wParam);
+            return 0;
+        }
+        break;
+    }
+
+    case WM_PAINT:
+    {
+        if (!IsDarkThemeActive())
+            break;
+        PAINTSTRUCT ps;
+        HDC dc = BeginPaint(hWnd, &ps);
+        RECT c;
+        GetClientRect(hWnd, &c);
+        // the pages are siblings lying over the body: never paint over them
+        HWND parent = GetParent(hWnd);
+        for (HWND s = GetWindow(parent, GW_CHILD); s != NULL; s = GetWindow(s, GW_HWNDNEXT))
+        {
+            if (s == hWnd || !IsWindowVisible(s))
+                continue;
+            RECT sr;
+            GetWindowRect(s, &sr);
+            MapWindowPoints(NULL, hWnd, (POINT*)&sr, 2);
+            ExcludeClipRect(dc, sr.left, sr.top, sr.right, sr.bottom);
+        }
+        // painted off screen first: no flicker when the selection moves
+        HDC mem = CreateCompatibleDC(dc);
+        HBITMAP bmp = mem != NULL ? CreateCompatibleBitmap(dc, c.right - c.left, c.bottom - c.top) : NULL;
+        if (bmp != NULL)
+        {
+            HBITMAP oldBmp = (HBITMAP)SelectObject(mem, bmp);
+            ThemePaintSheetTabs(hWnd, mem);
+            BitBlt(dc, 0, 0, c.right - c.left, c.bottom - c.top, mem, 0, 0, SRCCOPY);
+            SelectObject(mem, oldBmp);
+            DeleteObject(bmp);
+        }
+        else
+            ThemePaintSheetTabs(hWnd, dc);
+        if (mem != NULL)
+            DeleteDC(mem);
+        EndPaint(hWnd, &ps);
+        return 0;
+    }
+
+    case WM_NCDESTROY:
+    {
+        RemoveWindowSubclass(hWnd, ThemeSheetTabSubclassProc, uIdSubclass);
+        break;
+    }
+    }
+    return DefSubclassProc(hWnd, uMsg, wParam, lParam);
+}
+
 void ThemeSubclassPropSheetFrame(HWND hFrame)
 {
     if (hFrame == NULL)
@@ -1512,7 +1698,15 @@ void ThemeSubclassPropSheetFrame(HWND hFrame)
     if (!IsDarkThemeActive() && GetPropA(hFrame, THEME_DARKENED_PROP) == NULL)
         return;                                                       // strict Default-theme passthrough
     SetWindowSubclass(hFrame, ThemePropSheetFrameSubclassProc, 1, 0); // idempotent
-    ThemeApplyToDialog(hFrame);                                       // DWM title bar + tree/buttons/tab children
+    // feature 511: the tab strip - a direct child of the class SysTabControl32 (looked up, never
+    // asked by PSM_GETTABCONTROL: the core's tree sheets are no comctl sheets and have none)
+    HWND hTab = FindWindowExW(hFrame, NULL, WC_TABCONTROLW, NULL);
+    if (hTab != NULL)
+    {
+        SetWindowSubclass(hTab, ThemeSheetTabSubclassProc, 1, 0); // idempotent; inert in Default
+        InvalidateRect(hTab, NULL, TRUE);
+    }
+    ThemeApplyToDialog(hFrame); // DWM title bar + tree/buttons/tab children
 }
 
 //

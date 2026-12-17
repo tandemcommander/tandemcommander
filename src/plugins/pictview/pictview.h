@@ -399,6 +399,7 @@ protected:
 
     BOOL InitializeGraphics();
     void ApplyRendererTheme(); // feature 427 (review 4, M5)
+    void ApplyRebarColors(BOOL resetInDefault); // feature 511: the rebar in the Dark palette
     BOOL ReleaseGraphics();
     BOOL FillToolBar();
     BOOL InsertMenuBand();
@@ -414,7 +415,6 @@ protected:
 // [0, 0] - for open viewer windows: plugin configuration changed
 #define WM_USER_VIEWERCFGCHNG WM_APP + 3246
 
-#define WM_USER_CFGDLGDETACH WM_APP + 3247
 
 // [0, 0] - for open viewer windows: Salamander regenerated fonts, call SetFont() on lists
 #define WM_USER_SETTINGCHANGE WM_APP + 3248
@@ -490,6 +490,10 @@ void FillMenuHistory(CGUIMenuPopupAbstract* popup, int cmdFirst, BOOL filesHisto
 // refreshes G.rgbXXX items
 void InitGlobalGUIParameters(void);
 void RebuildColors(SALCOLOR* colors);
+// feature 511: in Dark, repaints a window's WS_EX_CLIENTEDGE / WS_EX_STATICEDGE (drawn by the
+// system in the light 3D colours) in the Dark palette's 3D colours; call after the default
+// WM_NCPAINT; a no-op in the Default theme
+void PaintDarkNCEdge(HWND hWnd);
 
 int ShowOneTimeMessage(HWND HParent, int msg, BOOL* pChecked, int flags = MSGBOXEX_YESNO | MSGBOXEX_SILENT,
                        int dontShowMsg = IDS_DONT_SHOW_AGAIN);

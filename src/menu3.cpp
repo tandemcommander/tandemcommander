@@ -6,6 +6,7 @@
 
 #include "bitmap.h"
 #include "menu.h"
+#include "themes_menu.h" // feature 511
 
 #define COLUMN_L1_L2_MARGIN 5 // space between column L1 and L2
 #define STANDARD_BITMAP_SIZE 17
@@ -25,6 +26,9 @@ CMenuSharedResources::CMenuSharedResources()
     SelectedTextColor = 0xFFFFFFFF;
     HilightColor = 0xFFFFFFFF;
     GrayTextColor = 0xFFFFFFFF;
+    DisabledFlat = FALSE;
+    DisabledInkIndex = COLOR_GRAYTEXT;
+    DisabledSelInkIndex = COLOR_GRAYTEXT;
 
     CacheBitmap = NULL;
     MonoBitmap = NULL;
@@ -92,6 +96,10 @@ BOOL CMenuSharedResources::Create(HWND hParent, int width, int height)
     SelectedTextColor = ThemeSysColor(COLOR_HIGHLIGHTTEXT);
     HilightColor = ThemeSysColor(COLOR_3DHILIGHT);
     GrayTextColor = ThemeSysColor(COLOR_3DSHADOW);
+    // feature 511: the etched pair is unreadable on the Dark menu (1.46:1) - Dark draws flat
+    DisabledFlat = ThemeMenuDisabledIsFlat(IsDarkThemeActive() != FALSE);
+    DisabledInkIndex = ThemeMenuDisabledInkIndex(false);
+    DisabledSelInkIndex = ThemeMenuDisabledInkIndex(true);
 
     // generate a copy and a bold version from the menu font
     NONCLIENTMETRICS ncm;
@@ -641,9 +649,10 @@ void CMenuPopup::DrawCheckBitmap(HDC hDC, CMenuItem* item, int yOffset, BOOL sel
             int oldBkColor = SetBkColor(SharedRes->CacheBitmap->HMemDC, RGB(255, 255, 255));
             int oldTextColor = SetTextColor(SharedRes->CacheBitmap->HMemDC, RGB(0, 0, 0));
             HBRUSH hOldBrush2 = (HBRUSH)SelectObject(SharedRes->CacheBitmap->HMemDC, HMenuHilightBrush);
-            StretchBlt(SharedRes->CacheBitmap->HMemDC, 1 + xO + 1, myYOffset + 1 + yO + 1, targetBmpW, targetBmpH,
-                       hSourceDC, bmpX, 0, bmpW, bmpH, ROP_PSDPxax);
-            SelectObject(SharedRes->CacheBitmap->HMemDC, HMenuGrayTextBrush);
+            if (!SharedRes->DisabledFlat) // feature 511: Dark - a flat silhouette, no highlight copy
+                StretchBlt(SharedRes->CacheBitmap->HMemDC, 1 + xO + 1, myYOffset + 1 + yO + 1, targetBmpW, targetBmpH,
+                           hSourceDC, bmpX, 0, bmpW, bmpH, ROP_PSDPxax);
+            SelectObject(SharedRes->CacheBitmap->HMemDC, SharedRes->DisabledFlat ? ThemeSysColorBrush(SharedRes->DisabledInkIndex) : HMenuGrayTextBrush);
             StretchBlt(SharedRes->CacheBitmap->HMemDC, 1 + xO, myYOffset + 1 + yO, targetBmpW, targetBmpH,
                        hSourceDC, bmpX, 0, bmpW, bmpH, ROP_PSDPxax);
             SelectObject(SharedRes->CacheBitmap->HMemDC, hOldBrush2);
@@ -797,9 +806,10 @@ void CMenuPopup::DrawCheckImage(HDC hDC, CMenuItem* item, int yOffset, BOOL sele
         int oldBkColor = SetBkColor(SharedRes->CacheBitmap->HMemDC, RGB(255, 255, 255));
         int oldTextColor = SetTextColor(SharedRes->CacheBitmap->HMemDC, RGB(0, 0, 0));
         HBRUSH hOldBrush2 = (HBRUSH)SelectObject(SharedRes->CacheBitmap->HMemDC, HMenuHilightBrush);
-        StretchBlt(SharedRes->CacheBitmap->HMemDC, 1 + xO + 1, myYOffset + 1 + yO + 1, targetBmpW, targetBmpH,
-                   hSourceDC, 0, 0, iconSize, iconSize, ROP_PSDPxax);
-        SelectObject(SharedRes->CacheBitmap->HMemDC, HMenuGrayTextBrush);
+        if (!SharedRes->DisabledFlat) // feature 511: Dark - a flat silhouette, no highlight copy
+            StretchBlt(SharedRes->CacheBitmap->HMemDC, 1 + xO + 1, myYOffset + 1 + yO + 1, targetBmpW, targetBmpH,
+                       hSourceDC, 0, 0, iconSize, iconSize, ROP_PSDPxax);
+        SelectObject(SharedRes->CacheBitmap->HMemDC, SharedRes->DisabledFlat ? ThemeSysColorBrush(SharedRes->DisabledInkIndex) : HMenuGrayTextBrush);
         StretchBlt(SharedRes->CacheBitmap->HMemDC, 1 + xO, myYOffset + 1 + yO, targetBmpW, targetBmpH,
                    hSourceDC, 0, 0, iconSize, iconSize, ROP_PSDPxax);
         SelectObject(SharedRes->CacheBitmap->HMemDC, hOldBrush2);
@@ -929,7 +939,9 @@ void CMenuPopup::DrawItem(HDC hDC, CMenuItem* item, int yOffset, BOOL selected)
 
                 if (item->State & MENU_STATE_GRAYED)
                 {
-                    if (!selected)
+                    if (SharedRes->DisabledFlat) // feature 511: Dark - flat, one pass, readable
+                        SetTextColor(hDC, ThemeSysColor(selected ? SharedRes->DisabledSelInkIndex : SharedRes->DisabledInkIndex));
+                    else if (!selected)
                     {
                         SetTextColor(hDC, SharedRes->HilightColor);
                         RECT textR2 = textR;
@@ -971,7 +983,9 @@ void CMenuPopup::DrawItem(HDC hDC, CMenuItem* item, int yOffset, BOOL selected)
                 int columnWLen = columnW != NULL ? (int)wcslen(columnW) : 0;
                 if (item->State & MENU_STATE_GRAYED)
                 {
-                    if (!selected)
+                    if (SharedRes->DisabledFlat) // feature 511: Dark - flat, one pass, readable
+                        SetTextColor(hDC, ThemeSysColor(selected ? SharedRes->DisabledSelInkIndex : SharedRes->DisabledInkIndex));
+                    else if (!selected)
                     {
                         SetTextColor(hDC, SharedRes->HilightColor);
                         RECT textR2 = textR;
@@ -1019,7 +1033,9 @@ void CMenuPopup::DrawItem(HDC hDC, CMenuItem* item, int yOffset, BOOL selected)
                 int columnWLen = columnW != NULL ? (int)wcslen(columnW) : 0;
                 if (item->State & MENU_STATE_GRAYED)
                 {
-                    if (!selected)
+                    if (SharedRes->DisabledFlat) // feature 511: Dark - flat, one pass, readable
+                        SetTextColor(hDC, ThemeSysColor(selected ? SharedRes->DisabledSelInkIndex : SharedRes->DisabledInkIndex));
+                    else if (!selected)
                     {
                         SetTextColor(hDC, SharedRes->HilightColor);
                         RECT textR2 = textR;
@@ -1102,10 +1118,11 @@ void CMenuPopup::DrawItem(HDC hDC, CMenuItem* item, int yOffset, BOOL selected)
                         int oldBkColor = SetBkColor(hDC, RGB(255, 255, 255));
                         int oldTextColor = SetTextColor(hDC, RGB(0, 0, 0));
                         HBRUSH hOldBrush2 = (HBRUSH)SelectObject(hDC, HMenuHilightBrush);
-                        BitBlt(hDC, SharedRes->TextItemHeight + 1 + 2 + 1, yOffset + 1 + 1,
-                               bitmap.bmWidth, bitmap.bmHeight,
-                               SharedRes->MonoBitmap->HMemDC, 0, 0, ROP_PSDPxax);
-                        SelectObject(hDC, HMenuGrayTextBrush);
+                        if (!SharedRes->DisabledFlat) // feature 511: Dark - flat, no highlight copy
+                            BitBlt(hDC, SharedRes->TextItemHeight + 1 + 2 + 1, yOffset + 1 + 1,
+                                   bitmap.bmWidth, bitmap.bmHeight,
+                                   SharedRes->MonoBitmap->HMemDC, 0, 0, ROP_PSDPxax);
+                        SelectObject(hDC, SharedRes->DisabledFlat ? ThemeSysColorBrush(selected ? SharedRes->DisabledSelInkIndex : SharedRes->DisabledInkIndex) : HMenuGrayTextBrush);
                         BitBlt(hDC, SharedRes->TextItemHeight + 1 + 2, yOffset + 1,
                                bitmap.bmWidth, bitmap.bmHeight,
                                SharedRes->MonoBitmap->HMemDC, 0, 0, ROP_PSDPxax);
@@ -1193,7 +1210,12 @@ void CMenuPopup::DrawItem(HDC hDC, CMenuItem* item, int yOffset, BOOL selected)
         int oldTextColor = SetTextColor(hDC, RGB(0, 0, 0));
 
         HBRUSH hOldBrush2;
-        if (item->State & MENU_STATE_GRAYED)
+        if (item->State & MENU_STATE_GRAYED && SharedRes->DisabledFlat)
+        {
+            // feature 511: Dark - the arrow in the disabled text's colour, flat
+            hOldBrush2 = (HBRUSH)SelectObject(hDC, ThemeSysColorBrush(selected ? SharedRes->DisabledSelInkIndex : SharedRes->DisabledInkIndex));
+        }
+        else if (item->State & MENU_STATE_GRAYED)
         {
             if (!selected)
             {

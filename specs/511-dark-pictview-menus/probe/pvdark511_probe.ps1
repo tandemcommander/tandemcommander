@@ -198,8 +198,21 @@ function Try-Open([int]$Id, [IntPtr]$Bar, [int]$X, [int[]]$Keys, [int]$Want) {
     if ($p.Count -lt $Want) { return @() }
     Start-Sleep -Milliseconds 80
     $res = @()
-    foreach ($h in ($p | Sort-Object { (Rect-Of $_).left })) { $res += [pscustomobject]@{ H = $h; Left = (Rect-Of $h).left; Bmp = [Px511]::Whole($h) } }
+    foreach ($h in ($p | Sort-Object { (Rect-Of $_).left })) { $res += [pscustomobject]@{ H = $h; Left = (Rect-Of $h).left; Bmp = (Stable-Capture $h) } }
     return $res
+}
+# a popup captured only once it is fully painted: two captures 60 ms apart must be equal (at most
+# 6 tries) - a capture taken while the popup still paints its last items differed from the next run
+function Stable-Capture([IntPtr]$H) {
+    $a = [Px511]::Whole($H)
+    for ($i = 0; $i -lt 6; $i++) {
+        Start-Sleep -Milliseconds 60
+        $b = [Px511]::Whole($H)
+        $same = ([Cap416]::Diff($a, $b) -eq 0)
+        $a.Dispose(); $a = $b
+        if ($same) { break }
+    }
+    return $a
 }
 # measures and saves a captured popup
 function Measure-Bmp($Bmp, [string]$Tag, [string]$Theme) {
@@ -322,6 +335,92 @@ function Dialog-Capture([int]$Id, [IntPtr]$Viewer, [int]$Cmd, [string]$Tag, [str
     if ([Drv098f]::IsWindow($d) -and [Drv098f]::IsWindowVisible($d)) { [void][Px511]::PostMessageW($d, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero); Start-Sleep -Milliseconds 600 }
 }
 
+# PictView's chrome in a capture of its client area: PV-LINE (light pixels above the image window's
+# client, outside the bars), PV-EDGE (light pixels in the image window's edge, all four sides) and
+# PV-BACK (the colour around the picture); returns the image window
+function Measure-PvChrome([IntPtr]$viewer, $cap, [string]$Prefix, [string]$t, [bool]$Dark) {
+    $rb = @(Get-Desc $viewer 'ReBarWindow32') | Select-Object -First 1
+    # the image window: the largest visible direct child that is neither the rebar nor the status bar
+    $rend = $null; $best = 0
+    foreach ($k in @([Cap416]::Kids($viewer))) {
+        if ([Cap416]::GetParent($k) -ne $viewer -or -not [Cap416]::IsWindowVisible($k)) { continue }
+        $c = [Cap416]::Cls($k); if ($c -eq 'ReBarWindow32' -or $c -eq 'msctls_statusbar32') { continue }
+        $q = Rect-Of $k; $area = ($q.right - $q.left) * ($q.bottom - $q.top)
+        if ($area -gt $best) { $best = $area; $rend = $k }
+    }
+    if (-not ($rb -and $rend)) { Row $t ($Prefix + 'PV-LINE') 'FAIL' 'rebar or image window not found'; return $rend }
+    $rr = Window-Rect $viewer $rb
+    $ren = Window-Rect $viewer $rend
+    $renC = Client-Rect $viewer $rend
+    $skip = @()
+    foreach ($bar in @(Get-Desc $rb 'WinLib Universal Window2')) { $skip += (Window-Rect $viewer $bar) }
+    $skip += $renC
+    # the chrome above the image window's client area: the rebar and the image window's top edge
+    $cols = ''
+    $n = [Px511]::Light($cap, 110, 0, 0, $cap.Width, $renC[1], [int[]]$skip, [ref]$cols)
+    Row $t ($Prefix + 'PV-LINE') $(if ($Dark) { V ($n -eq 0) } else { 'INFO' }) ("light neutral pixels in the chrome above the image (outside the menu bar and toolbar windows): {0} [{1}]; rebar y {2}..{3}, image window y {4}, its client y {5}" -f $n, $cols, $rr[1], $rr[3], $ren[1], $renC[1])
+    Out ("  {0}PV-LINE {1} row colours at x 300 (rebar to image client): {2}" -f $Prefix, $t, [Px511]::RowColours($cap, 300, 301, $rr[1], $renC[1] + 1))
+    # the image window's edge on all four sides (its window rectangle outside its client area)
+    $cols = ''
+    $e = [Px511]::Light($cap, 110, $ren[0], $ren[1], $ren[2], $ren[3], [int[]]$renC, [ref]$cols)
+    Row $t ($Prefix + 'PV-EDGE') $(if ($Dark) { V ($e -eq 0) } else { 'INFO' }) ("light neutral pixels in the image window's edge: {0} [{1}]" -f $e, $cols)
+    $px = [Px511]::Px($cap)
+    $bg = [Px511]::Mode($px, $cap.Width, $renC[0], $renC[1], $renC[2], $renC[3])
+    $r = ($bg -shr 16) -band 255; $g = ($bg -shr 8) -band 255; $b = $bg -band 255
+    $ok = ($r -le 32 -and $g -le 32 -and $b -le 32 -and ([Math]::Max($r, [Math]::Max($g, $b)) - [Math]::Min($r, [Math]::Min($g, $b))) -le 4)
+    Row $t ($Prefix + 'PV-BACK') $(if ($Dark) { V $ok } else { 'INFO' }) ("the background around the picture: #{0:X6}" -f $bg)
+    $script:Num[("{0}PV-BACK {1}" -f $Prefix, $t)] = ('{0:X6}' -f $bg)
+    return $rend
+}
+# FR-008: a live theme switch with PictView and its Histogram open - started in Default, the main
+# window's command 2944 switches to Dark (rows as in a window opened in Dark), 2943 back to Default
+# (the viewer equals the Default run's capture of a viewer opened in Default)
+function Run-Live {
+    & reg.exe add $CfgKey /v 'Theme Mode' /t REG_DWORD /d 0 /f | Out-Null
+    Guard-Mine
+    $id = Start-Tc $Left
+    [void](Serve $id 6)
+    try {
+        $viewer = Open-Viewer $id
+        if ($viewer -eq [IntPtr]::Zero) { Row 'LIVE' 'LIVE-OPEN' 'FAIL' 'the viewer did not open'; return }
+        [void][Cap416]::SetWindowPos($viewer, [IntPtr]::Zero, 40, 40, 900, 640, 0x0014); Start-Sleep -Milliseconds 1500
+        Post-Cmd $viewer 137; Start-Sleep -Milliseconds 1500
+        $known = Get-Tops $id
+        Post-Cmd $viewer 189
+        $hist = Wait-NewWin $id $known 10
+        Start-Sleep -Milliseconds 1200
+        foreach ($step in @(@(2944, 'DARK'), @(2943, 'DEFAULT'))) {
+            Post-Cmd (Get-Main $id) $step[0]
+            Start-Sleep -Milliseconds 4000
+            [void][Drv098f]::Send($viewer, 0, 0, 0, 10000)
+            [void][Px511]::Repaint($viewer); if ($hist -ne [IntPtr]::Zero) { [void][Px511]::Repaint($hist) }
+            Start-Sleep -Milliseconds 800
+            $cap = [Cap416]::Capture($viewer, $true); Save-Png $cap (Join-Path $CapDir ("live_pv_window_{0}.png" -f $step[1]))
+            if ($step[1] -eq 'DARK') {
+                [void](Measure-PvChrome $viewer $cap 'LIVE-' 'DARK' $true)
+                if ($hist -ne [IntPtr]::Zero) {
+                    $hb = [Px511]::Whole($hist); Save-Png $hb (Join-Path $CapDir 'live_histogram_DARK.png')
+                    Measure-DialogChrome $hb $hist 'live-histogram' 'DARK'; $hb.Dispose()
+                }
+                else { Row 'DARK' 'LIVE-CAPTION-histogram' 'FAIL' 'the histogram did not open' }
+            }
+            else {
+                $ref = Join-Path $CapDir 'pv_window_DEFAULT.png'
+                if (Test-Path $ref) {
+                    $x = New-Object Drawing.Bitmap $ref
+                    $d = [Cap416]::Diff($x, $cap); $x.Dispose()
+                    Row 'DEFAULT' 'LIVE-BACK-TO-DEFAULT' (V ($d -ge 0 -and $d -le 200)) ("the viewer after Dark -> Default: {0} px differ from a viewer opened in Default (allowed 200: the status bar's text)" -f $d)
+                }
+                else { Row 'DEFAULT' 'LIVE-BACK-TO-DEFAULT' 'FAIL' 'no Default capture of this run' }
+            }
+            $cap.Dispose()
+        }
+        if ($hist -ne [IntPtr]::Zero) { [void][Px511]::PostMessageW($hist, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero); Start-Sleep -Milliseconds 800 }
+        [void][Drv098f]::PostMessageW($viewer, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero); Start-Sleep -Milliseconds 1500
+    }
+    finally { Stop-Tc $id }
+}
+
 function Run-Theme([int]$Theme) {
     $t = if ($Theme -eq 1) { 'DARK' } else { 'DEFAULT' }
     & reg.exe add $CfgKey /v 'Theme Mode' /t REG_DWORD /d $Theme /f | Out-Null
@@ -349,35 +448,7 @@ function Run-Theme([int]$Theme) {
         [void][Px511]::Repaint($viewer); Start-Sleep -Milliseconds 800
         $cap = [Cap416]::Capture($viewer, $true); Save-Png $cap (Join-Path $CapDir ("pv_window_{0}.png" -f $t))
         $rb = @(Get-Desc $viewer 'ReBarWindow32') | Select-Object -First 1
-        # the image window: the largest visible direct child that is neither the rebar nor the status bar
-        $rend = $null; $best = 0
-        foreach ($k in @([Cap416]::Kids($viewer))) {
-            if ([Cap416]::GetParent($k) -ne $viewer -or -not [Cap416]::IsWindowVisible($k)) { continue }
-            $c = [Cap416]::Cls($k); if ($c -eq 'ReBarWindow32' -or $c -eq 'msctls_statusbar32') { continue }
-            $q = Rect-Of $k; $area = ($q.right - $q.left) * ($q.bottom - $q.top)
-            if ($area -gt $best) { $best = $area; $rend = $k }
-        }
-        if ($rend) { Out ("  image window class '{0}'" -f [Cap416]::Cls($rend)) }
-        if ($rb -and $rend) {
-            $rr = Window-Rect $viewer $rb
-            $ren = Window-Rect $viewer $rend
-            $renC = Client-Rect $viewer $rend
-            $skip = @()
-            foreach ($bar in @(Get-Desc $rb 'WinLib Universal Window2')) { $skip += (Window-Rect $viewer $bar) }
-            $skip += $renC
-            # the chrome above the image window's client area: the rebar and the image window's top edge
-            $cols = ''
-            $n = [Px511]::Light($cap, 110, 0, 0, $cap.Width, $renC[1], [int[]]$skip, [ref]$cols)
-            Row $t 'PV-LINE' $(if ($Theme -eq 1) { V ($n -eq 0) } else { 'INFO' }) ("light neutral pixels in the chrome above the image (outside the menu bar and toolbar windows): {0} [{1}]; rebar y {2}..{3}, image window y {4}, its client y {5}" -f $n, $cols, $rr[1], $rr[3], $ren[1], $renC[1])
-            Out ("  PV-LINE {0} row colours at x 300 (rebar to image client): {1}" -f $t, [Px511]::RowColours($cap, 300, 301, $rr[1], $renC[1] + 1))
-            $px = [Px511]::Px($cap)
-            $bg = [Px511]::Mode($px, $cap.Width, $renC[0], $renC[1], $renC[2], $renC[3])
-            $r = ($bg -shr 16) -band 255; $g = ($bg -shr 8) -band 255; $b = $bg -band 255
-            $ok = ($r -le 32 -and $g -le 32 -and $b -le 32 -and ([Math]::Max($r, [Math]::Max($g, $b)) - [Math]::Min($r, [Math]::Min($g, $b))) -le 4)
-            Row $t 'PV-BACK' $(if ($Theme -eq 1) { V $ok } else { 'INFO' }) ("the background around the picture: #{0:X6}" -f $bg)
-            $script:Num["PV-BACK $t"] = ('{0:X6}' -f $bg)
-        }
-        else { Row $t 'PV-LINE' 'FAIL' 'rebar or image window not found' }
+        $rend = Measure-PvChrome $viewer $cap '' $t ($Theme -eq 1)
         $cap.Dispose()
         # ---- PictView's menu bar: every popup, then View > Pages
         $pbar = $null
@@ -415,7 +486,7 @@ function Run-Theme([int]$Theme) {
                 $sw = [Diagnostics.Stopwatch]::StartNew()
                 while ($sw.Elapsed.TotalSeconds -lt 1.5) { $p = @(Popups $id); if ($p.Count) { break }; Start-Sleep -Milliseconds 15 }
             }
-            if ($p.Count) { for ($s = 0; $s -lt 20; $s++) { $q = Rect-Of $p[0]; if (($q.right - $q.left) -gt 30 -and ($q.bottom - $q.top) -gt 20) { break }; Start-Sleep -Milliseconds 30 }; Start-Sleep -Milliseconds 110; $bm = [Px511]::Whole($p[0]); Measure-Bmp $bm 'pv_context' $t; $bm.Dispose() } else { Row $t 'MENU-pv_context' 'FAIL' 'the context menu did not open' }
+            if ($p.Count) { for ($s = 0; $s -lt 20; $s++) { $q = Rect-Of $p[0]; if (($q.right - $q.left) -gt 30 -and ($q.bottom - $q.top) -gt 20) { break }; Start-Sleep -Milliseconds 30 }; Start-Sleep -Milliseconds 110; $bm = Stable-Capture $p[0]; Measure-Bmp $bm 'pv_context' $t; $bm.Dispose() } else { Row $t 'MENU-pv_context' 'FAIL' 'the context menu did not open' }
             for ($w = 0; $w -lt 30 -and (Popups $id).Count; $w++) { Start-Sleep -Milliseconds 100 }
         }
         # ---- the viewer's other faces, for the UI review
@@ -473,6 +544,7 @@ try {
     Out ("pvdark511_probe {0} on {1}; OS {2}" -f $Label, $Exe, [Environment]::OSVersion.Version)
     Run-Theme 1
     Run-Theme 0
+    if ($Label -ne 'before' -and -not $Only) { Run-Live }
     if ($Label -ne 'before' -and (Test-Path $BeforeDir)) {
         foreach ($f in @(Get-ChildItem -LiteralPath $BeforeDir -Filter '*_DEFAULT.png')) {
             $b = Join-Path $CapDir $f.Name

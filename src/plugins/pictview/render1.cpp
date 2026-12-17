@@ -1932,6 +1932,14 @@ LRESULT CRendererWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     }
 #endif // ENABLE_TWAIN32
 
+    if (uMsg == WM_NCPAINT)
+    {
+        // feature 511: the client edge in the Dark palette (the system draws it light)
+        LRESULT ret = CWindow::WindowProc(uMsg, wParam, lParam);
+        PaintDarkNCEdge(HWindow);
+        return ret;
+    }
+
     if (uMsg == WM_MOUSEWHEEL)
     {
         int cnt = (signed short int)HIWORD(wParam);
