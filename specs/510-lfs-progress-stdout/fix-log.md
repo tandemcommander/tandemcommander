@@ -110,3 +110,26 @@ Regression: probe 507 on the final build 8 / 0 (`probe/regress_507.txt`).
   archivos Git LFS', fr 'Checkout des fichiers Git LFS'; de 'Auschecken von Git-LFS-Dateien' / nl 'Git
   LFS-bestanden uitchecken' kept (the module's auschecken / uitchecken). Second merge: 0 characters.
 - `slt --verify`: 306 files, round-trip byte-exact. Re-laid-out controls: 0 (a string only).
+
+## Review
+
+### Review 1 (refute-first, independent agent) - no MUST
+
+- Re-ran the measurement (git-lfs pads the meter to 80 columns, `COLUMNS=300` changes nothing - below the
+  256-character bound); `git --literal-pathspecs lfs pull` leaves pointers too (the `pull` exemption is right).
+- Every `lfs` command the plug-in runs compared with / without `--literal-pathspecs` (`track`, `untrack`,
+  `track --filename 'a[1].txt'`, `fetch`, `prune --dry-run`, `ls-files`): identical; only `checkout` / `pull` differ.
+- Data: a content-edited LFS file and a hand-edited pointer are left untouched by the checkout (both `M`).
+- Own negative controls on header copies: 5 mutations, each caught (1 - 4 failed checks each).
+- probe510 from a scratch copy: 5 / 0, registry identical.
+- **SHOULD 1** the exception contradicts `specs/449-git-client-plugin/contracts/git-invocation.md` ("pathspecs
+  are always literal") -> fixed: the 449 contract amended (with a pointer), 510 contract
+  `contracts/literal-pathspecs.md` written.
+- NOTE 1 the new phase text is never sampled in the GUI (the checkout is < 1 s) -> one line added to the release
+  checklist `manual-checks-owed-before-the-next-release` (a long LFS checkout).
+- NOTE 2 the `pull` exemption is unused today (no route runs `git lfs pull`) - kept, harmless and measured.
+- NOTE 3 a stdout line in the exact LFS meter form from another command would become the headline - no route
+  found where such a line stands alone; the strict form carries no free text (458 kept) - accepted.
+- NOTE 4 "Working..." before the first step's meter (`st == nullptr`) is pre-existing (HEAD shows it too); it is
+  the area of the existing Inbox item `git-client-progress-window-shows-its-first-phase-text-only` (503) -
+  nothing new recorded.
