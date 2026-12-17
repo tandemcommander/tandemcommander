@@ -119,3 +119,31 @@ Directory afterwards.
   Inbox item: `db-viewer-a-click-on-its-menu-bar-while-the-program-closes` (measure:513).
 - The item's severity 6 understated the defect: it is a crash in a common scenario in Dark (a user
   opening File Comparator's Colors settings) - recorded here; the item closes with this feature.
+
+## Review
+
+Round 1 (independent refute-first agent, branch HEAD 86fc343a): **no MUST**.
+
+- Re-measured: probe label `review1` (fixed build) 0 FAIL; Dark medians 7.8 / 6.4 / 11.0 ms,
+  Default 8.6 / 6.8 / 12.4 ms; Default page captures pixel-identical to `before2`; the Dark Colors
+  capture inspected - every control and both previews present.
+- Own negative control: `main` (b3ce291a) File Comparator built alone into a scratch build folder
+  and dropped into a copy of the build tree, label `review1neg`, Dark: 3 FAIL (repaint, alive,
+  crash; the same `0x0000001BFFFFFFFF` access violation) - the plug-in change alone removes the
+  defect. The reviewer deleted its own probe files; `git status` clean afterwards.
+- Callers enumerated (ItemChanged, UpdateColors, the preview calls); every path that needs the
+  colour refresh calls `UpdateColors` directly; `PSN_KILLACTIVE` / `PSN_APPLY` / `Transfer` still
+  reach the base class as before; no change to what is stored.
+- SHOULD 1: the trap is shared - in Dark every plug-in dialog / property page built on winliblt
+  (`CDialogProc`, `CPropSheetPageProc`) gets `WM_NOTIFY` from its themed push buttons before its own
+  `WM_INITDIALOG`. The reviewer's scan of the plug-ins' `case WM_NOTIFY:` handlers found none other
+  that uses state set up in `WM_INITDIALOG` (each filters on code, id or a NULL check first).
+  Done: the FEATURE-HISTORY entry states the trap, and `CLAUDE.md` gets one standing-rule line.
+- NOTE 1 (ItemChanged gives up for the whole item if row 0's button failed to attach): accepted -
+  attaching is not expected to fail; before the fix it was a NULL dereference.
+- NOTE 2 (FR-006 "refresh after a colour is picked" not driven - the popup menu and the Choose
+  Color dialog): the path is unchanged and calls `UpdateColors` directly; a line of the release
+  checklist (`manual-checks-owed-before-the-next-release`) asks a person to pick a colour in Dark.
+- NOTE 3 (the break and the guards each prevent the crash): kept as defence in depth.
+- NOTE 4 (FEATURE-HISTORY / CHANGELOG): written at closing.
+- NOTE 5 (the probe moves its own crash reports to `%TEMP%\tc513_reports`): by design.

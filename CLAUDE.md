@@ -173,6 +173,8 @@ Each is one line of a longer story; the number is the feature whose entry in
   `src/common/webhost/` and is never copied (081, 085).
 - Shared rules for projects that cannot compile a `.cpp` from `src/common`
   (ZIP and other plugins) are header-only.
+- In Dark a winliblt dialog or page gets `WM_NOTIFY` from its themed controls before its own
+  `WM_INITDIALOG` (theming runs first): its handlers never touch state that init creates unchecked (513).
 
 **Public claims, installer, translations**
 - `PRIVACY.md` (*Privacy statement*) is a public claim referenced by winget.

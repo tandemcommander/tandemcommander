@@ -7,7 +7,7 @@ area: build-release
 source: manual
 who: person
 created: 2026-11-06
-updated: 2026-12-17
+updated: 2026-12-18
 verified: -
 effort: M
 feature: -
@@ -291,6 +291,7 @@ still shows a few "too long path name" boxes (Inbox `registry-editor-shows-up-to
 - [ ] Dark theme at 150 % DPI on a real screen (feature 512): set Windows scaling to 150 %, switch to Dark, open Configuration (General, Panels, Viewers) and Change Attributes, the Code Viewer and the Markdown Viewer (F3 on a .cpp and a .md file) with their menus and submenus, and PictView's / FTP Client's settings sheets. Expected: checkbox glyphs, spin buttons and the sheet tab strip (icon inset, the selected tab not growing over its neighbours) are drawn at the same proportions as at 100 %; submenu arrows in the row colour; no light line under a viewer's menu bar.
 - [ ] Dark theme, hover and focus on a real screen (feature 512): in Dark move the mouse over the spin buttons of Configuration > Panels and over the push buttons of any dialog, then press Tab through a dialog with checkboxes and press Alt once. Expected: a hot spin / push button lights up and returns; the checkbox glyphs keep the Dark look (no accent-blue or light glyph left behind) after the focus moves and after Alt shows the access keys.
 - [ ] Before the next push: no probe capture in the repository shows the maintainer's desktop (feature 512, privacy finding N-B). Delete the local branch `backup/512-before-rewrite` (it keeps the unmasked feature 512 captures; `git branch -D backup/512-before-rewrite`). Look at the eight `specs/511-dark-pictview-menus/probe/captures_after8/hotkey_*.png` (wallpaper in their frame; in main since b97edcc8) and decide whether to mask them and rewrite unpushed history; see the Inbox item `probe-captures-committed-by-earlier-features-may-show-the` for the other probes. Also decide whether captures of the shell context menu (`core-ctx-panel-item`), which list the shell extensions installed on this machine, may be published.
+- [ ] Dark theme, File Comparator > Configuration > Colors (from the Plugins Manager or the plug-in's menu): the page opens without a crash and shows the item list, the colour buttons and both previews; pick a new colour through a colour button (its menu, then the Choose Color dialog) and press Restore Defaults - the button swatch and both previews update each time, the program stays responsive (feature 513)
 
 ## Log
 
@@ -384,3 +385,4 @@ still shows a few "too long path name" boxes (Inbox `registry-editor-shows-up-to
 - 2026-12-17 — added to Steps
 - 2026-12-17 — added to Steps
 - 2026-12-17 — added to Steps
+- 2026-12-18 — edited Steps

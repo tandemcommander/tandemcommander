@@ -42,7 +42,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 | FTP / SFTP | 051, 056, 085, 090, 094, 099, 116, 121, 258, 269, 277, 279, 288, 303, 323, 341, 345, 347, 348, 384, 385, 410, 476, 477, 487 |
 | PictView | 105, 111, 120, 267, 427, 440, 485, 511 |
 | Undelete | 114, 115, 148, 324, 489, 491, 506 |
-| File Comparator, Renamer, Database Viewer, Checksum, Disk Map, RegEdit | 102, 104, 117, 118, 121, 143, 147, 254, 257, 266, 278, 287, 387, 388, 427, 474, 482, 486, 494 |
+| File Comparator, Renamer, Database Viewer, Checksum, Disk Map, RegEdit | 102, 104, 117, 118, 121, 143, 147, 254, 257, 266, 278, 287, 387, 388, 427, 474, 482, 486, 494, 513 |
 | Crash reporting, antivirus findings | 077, 079 |
 | Cloud status icons | 058, 059 |
 | Panel Tree view (Alt+1: tree rows, root, empty-folder look, refresh pause, twins) | 454 |
@@ -9542,3 +9542,30 @@ a few early ones are out of sequence).
     1.043. saltests 661,248 / 0.
   - **Reviews:** UI checkers 1-2 RETURN, 3 PASS (both); refute-first review: no MUST, no functional regression;
     16 Inbox items (`review:512`, `measure:512`).
+- 513-filecomp-colors-repaint: in the Dark theme, opening File Comparator's configuration and
+  clicking the *Colors* tab crashed the whole program (the 511 probe saw it as a repaint that never
+  returned; 33 crash reports of 2026-12-17 were this) - now the page opens and works in Dark as in
+  Default.
+  - **Cause:** winliblt's `CPropSheetPageProc` (and `CDialogProc`) applies the Dark theme to a page's
+    controls **before** the page's own `WM_INITDIALOG` (feature 036); a themed push button then sends
+    `WM_NOTIFY` to the page. `CPropPageColors::DialogProc` broke only for `PSN_SETACTIVE` and let every
+    other notification fall through into `WM_SYSCOLORCHANGE` -> `UpdateColors(CB_ERR)` ->
+    `ItemChanged(-1)` -> `ColorItems[-1]`, an access violation; the main thread then sat in the crash
+    handler. Default: `ThemeApplyToDialog` is a strict no-op, no early notification.
+  - **Fix** (`dialogs2.cpp`): `break` for every `WM_NOTIFY`; `Preview1/2` and `ColorButtons` NULL
+    from the constructor and guarded; `ItemChanged` and the colour-button commands refuse an index
+    outside the item table. The shared winliblt order is unchanged.
+  - **Trap (shared):** in Dark every plug-in dialog or property page built on winliblt gets
+    `WM_NOTIFY` (and other messages) from its themed controls before its own `WM_INITDIALOG` - its
+    handlers must be safe on state not created yet (standing rule in `CLAUDE.md`). A review scan of
+    the plug-ins' `WM_NOTIFY` handlers found no other page using such state.
+  - **On the way:** the fall-through also re-ran the colour refresh on every button paint
+    notification; the Colors page in Default now repaints in 7.0 ms instead of 11.0 ms (captures
+    identical). A different crash in the day's reports (DB Viewer's menu bar during shutdown) went to
+    the Inbox (`db-viewer-a-click-on-its-menu-bar-while-the-program-closes`).
+  - **Limits:** picking a colour through the popup and the Choose Color dialog is not driven (path
+    unchanged) - a release-checklist line.
+  - From backlog item `file-comparator-settings-the-colors-page-blocks-a-repaint-in`. Probe
+    `fccolors_probe` before2 -> after: 3 FAIL (Dark crash) -> 0 FAIL, Default page captures 0 pixels
+    different, medians within bounds; refute-first review: no MUST (own negative control with the old
+    plug-in: 3 FAIL).
