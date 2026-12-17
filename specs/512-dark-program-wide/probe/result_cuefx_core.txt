@@ -1,0 +1,83 @@
+dark512_core cuefx on D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe; OS 10.0.26300.0; themes Default; only 'config'
+---- theme default
+  Configuration default: 30 pages: General | Panels | History | Recycle Bin | Language | Main Window | Appearance | Tabs | Colors | Keyboard | Confirmations | Change Drive Menu and Drive Bar | Drives | Views | Tree View | User Menu | Hot Paths | Command Shell | Security | Icon Overlays | Viewers and Editors | Viewers and Editors > Viewers | Viewers and Editors > Alternate Viewers | Viewers and Editors > Editors | Viewers and Editors > Internal Viewer | Archivers | Archivers > Archives Associations in Panels | Archivers > External Archivers Locations | Archivers > Packers in Pack Dialog Box | Archivers > Unpackers in Unpack Dialog Box
+ROWS: CHECK-config-general default 1425 px in 8 checked boxes (first box 177 px); first unchecked box 16 px (PrintWindow, chroma > 60)
+ROWS: CHECK-config-panels default 1404 px in 8 checked boxes (first box 171 px); first unchecked box 21 px (PrintWindow, chroma > 60)
+ROWS: CHECK-config-history default 523 px in 3 checked boxes (first box 177 px); first unchecked box 13 px (PrintWindow, chroma > 60)
+ROWS: GROUP-config-recycle-bin default frame line #DCDCDC, contrast 1,20:1 to the face #F0F0F0 (left edge columns: x+0 #DCDCDC 1,20:1, x+1 #F0F0F0 1,00:1, x+2 #F0F0F0 1,00:1; bottom row #DCDCDC; PrintWindow)
+ROWS: GROUP-config-language default frame line #DCDCDC, contrast 1,20:1 to the face #F0F0F0 (left edge columns: x+0 #DCDCDC 1,20:1, x+1 #F0F0F0 1,00:1, x+2 #F0F0F0 1,00:1; bottom row #DCDCDC; PrintWindow)
+ROWS: CHECK-config-main-window default 349 px in 2 checked boxes (first box 177 px); first unchecked box 13 px (PrintWindow, chroma > 60)
+ROWS: CHECK-config-appearance default 702 px in 4 checked boxes (first box 171 px); first unchecked box 6 px (PrintWindow, chroma > 60)
+ROWS: GROUP-config-appearance default frame line #DCDCDC, contrast 1,20:1 to the face #F0F0F0 (left edge columns: x+0 #DCDCDC 1,20:1, x+1 #F0F0F0 1,00:1, x+2 #F0F0F0 1,00:1; bottom row #DCDCDC; PrintWindow)
+ROWS: CHECK-config-tabs default 352 px in 2 checked boxes (first box 177 px); first unchecked box - px (PrintWindow, chroma > 60)
+ROWS: CHECK-config-colors default 179 px in 1 checked boxes (first box 179 px); first unchecked box - px (PrintWindow, chroma > 60)
+ROWS: CHECK-config-change-drive-menu-and-drive-bar default 1055 px in 6 checked boxes (first box 172 px); first unchecked box - px (PrintWindow, chroma > 60)
+ROWS: GROUP-config-change-drive-menu-and-drive-bar default frame line #DCDCDC, contrast 1,20:1 to the face #F0F0F0 (left edge columns: x+0 #DCDCDC 1,20:1, x+1 #F0F0F0 1,00:1, x+2 #F0F0F0 1,00:1; bottom row #DCDCDC; PrintWindow)
+ROWS: CHECK-config-drives default 1038 px in 6 checked boxes (first box 173 px); first unchecked box 9 px (PrintWindow, chroma > 60)
+ROWS: CHECK-config-views default 349 px in 2 checked boxes (first box 172 px); first unchecked box 6 px (PrintWindow, chroma > 60)
+ROWS: GROUP-config-views default frame line #DCDCDC, contrast 1,20:1 to the face #F0F0F0 (left edge columns: x+0 #DCDCDC 1,20:1, x+1 #F0F0F0 1,00:1, x+2 #F0F0F0 1,00:1; bottom row #DCDCDC; PrintWindow)
+ROWS: CHECK-config-tree-view default 354 px in 2 checked boxes (first box 177 px); first unchecked box 13 px (PrintWindow, chroma > 60)
+ROWS: CHECK-config-hot-paths default 176 px in 1 checked boxes (first box 176 px); first unchecked box - px (PrintWindow, chroma > 60)
+ROWS: GROUP-config-command-shell default frame line #DCDCDC, contrast 1,20:1 to the face #F0F0F0 (left edge columns: x+0 #DCDCDC 1,20:1, x+1 #F0F0F0 1,00:1, x+2 #F0F0F0 1,00:1; bottom row #DCDCDC; PrintWindow)
+ROWS: GROUP-config-security default frame line #DCDCDC, contrast 1,20:1 to the face #F0F0F0 (left edge columns: x+0 #DCDCDC 1,20:1, x+1 #F0F0F0 1,00:1, x+2 #F0F0F0 1,00:1; bottom row #DCDCDC; PrintWindow)
+ROWS: CHECK-config-icon-overlays default 172 px in 1 checked boxes (first box 172 px); first unchecked box - px (PrintWindow, chroma > 60)
+ROWS: GROUP-config-viewers default frame line #DCDCDC, contrast 1,20:1 to the face #F0F0F0 (left edge columns: x+0 #DCDCDC 1,20:1, x+1 #F0F0F0 1,00:1, x+2 #F0F0F0 1,00:1; bottom row #DCDCDC; PrintWindow)
+ROWS: GROUP-config-alternate-viewers default frame line #DCDCDC, contrast 1,20:1 to the face #F0F0F0 (left edge columns: x+0 #DCDCDC 1,20:1, x+1 #F0F0F0 1,00:1, x+2 #F0F0F0 1,00:1; bottom row #DCDCDC; PrintWindow)
+ROWS: CHECK-config-internal-viewer default 887 px in 5 checked boxes (first box 179 px); first unchecked box - px (PrintWindow, chroma > 60)
+ROWS: GROUP-config-archives-associations-in-panels default frame line #DCDCDC, contrast 1,20:1 to the face #F0F0F0 (left edge columns: x+0 #DCDCDC 1,20:1, x+1 #F0F0F0 1,00:1, x+2 #F0F0F0 1,00:1; bottom row #DCDCDC; PrintWindow)
+ROWS: GROUP-config-external-archivers-locations default frame line #DCDCDC, contrast 1,20:1 to the face #F0F0F0 (left edge columns: x+0 #DCDCDC 1,20:1, x+1 #F0F0F0 1,00:1, x+2 #F0F0F0 1,00:1; bottom row #DCDCDC; PrintWindow)
+ROWS: GROUP-config-packers-in-pack-dialog-box default frame line #DCDCDC, contrast 1,20:1 to the face #F0F0F0 (left edge columns: x+0 #DCDCDC 1,20:1, x+1 #F0F0F0 1,00:1, x+2 #F0F0F0 1,00:1; bottom row #DCDCDC; PrintWindow)
+ROWS: GROUP-config-unpackers-in-unpack-dialog-box default frame line #DCDCDC, contrast 1,20:1 to the face #F0F0F0 (left edge columns: x+0 #DCDCDC 1,20:1, x+1 #F0F0F0 1,00:1, x+2 #F0F0F0 1,00:1; bottom row #DCDCDC; PrintWindow)
+ROWS: FIELD-REST default edit on General: PrintWindow ring0 #ECECEC(46%) #838383(31%) #E6E6E6(15%); ring1 #FEFEFE(82%) #F7F7F7(14%) #DDDDDD(1%) | surface ring0 #ECECEC(46%) #838383(31%) #E6E6E6(15%); ring1 #FEFEFE(82%) #F7F7F7(14%) #DDDDDD(1%); rect 514,180,556,200
+ROWS: FIELD-FOCUS-edit default edit on General: PrintWindow ring0 #ECECEC(45%) #0067C0(35%) #DDE4E9(13%); ring1 #FFFFFF(62%) #0067C0(35%) #FBFBFB(1%) | surface ring0 #ECECEC(45%) #0067C0(35%) #DDE4E9(13%); ring1 #FFFFFF(62%) #0067C0(35%) #FBFBFB(1%); the thread's focus window 11599940 [Edit] is the field: True; PrintWindow retries 0
+ROWS: FIELD-REST-combo default combo on Panels: PrintWindow ring0 #D2D2D2(51%) #BCBCBC(47%) #D4D4D4(0%); ring1 #FDFDFD(99%) #F5F5F5(0%) | surface ring0 #D2D2D2(51%) #BCBCBC(47%) #D4D4D4(0%); ring1 #FDFDFD(99%) #F5F5F5(0%); rect 313,119,678,140
+ROWS: FIELD-FOCUS-combo default combo on Panels: PrintWindow ring0 #D2D2D2(51%) #BCBCBC(47%) #D4D4D4(0%); ring1 #FDFDFD(99%) #F5F5F5(0%) | surface ring0 #D2D2D2(51%) #BCBCBC(47%) #D4D4D4(0%); ring1 #FDFDFD(99%) #F5F5F5(0%); the thread's focus window 12651812 [ComboBox] is the field: True; PrintWindow retries 0
+  section config default: 68 s
+ROWS: DEFAULT-SAME default core-config-alternate-viewers__default.png: 0 pixels differ from cueh0
+ROWS: DEFAULT-SAME default core-config-appearance__default.png: 0 pixels differ from cueh0
+ROWS: DEFAULT-SAME default core-config-archivers__default.png: 0 pixels differ from cueh0
+ROWS: DEFAULT-SAME default core-config-archives-associations-in-panels__default.png: 5284 pixels differ from cueh0
+ROWS: DEFAULT-SAME default core-config-change-drive-menu-and-drive-bar__default.png: 0 pixels differ from cueh0
+ROWS: DEFAULT-SAME default core-config-colors__default.png: 0 pixels differ from cueh0
+ROWS: DEFAULT-SAME default core-config-command-shell__default.png: 0 pixels differ from cueh0
+ROWS: DEFAULT-SAME default core-config-confirmations__default.png: 5284 pixels differ from cueh0
+ROWS: DEFAULT-SAME default core-config-drives__default.png: 0 pixels differ from cueh0
+ROWS: DEFAULT-SAME default core-config-editors__default.png: 0 pixels differ from cueh0
+ROWS: DEFAULT-SAME default core-config-external-archivers-locations__default.png: 0 pixels differ from cueh0
+ROWS: DEFAULT-SAME default core-config-general-checkbox-checked__default.png: 0 pixels differ from cueh0
+ROWS: DEFAULT-SAME default core-config-general-checkbox-unchecked__default.png: 0 pixels differ from cueh0
+ROWS: DEFAULT-SAME default core-config-general-disabled__default.png: 0 pixels differ from cueh0
+ROWS: DEFAULT-SAME default core-config-general-edit-focused-crop__default.png: 13 pixels differ from cueh0
+ROWS: DEFAULT-SAME default core-config-general-edit-focused-surface__default.png: 13 pixels differ from cueh0
+ROWS: DEFAULT-SAME default core-config-general-edit-focused__default.png: 13 pixels differ from cueh0
+ROWS: DEFAULT-SAME default core-config-general-edit-rest-surface__default.png: 0 pixels differ from cueh0
+ROWS: DEFAULT-SAME default core-config-general-edit-rest__default.png: 0 pixels differ from cueh0
+ROWS: DEFAULT-SAME default core-config-general__default.png: 0 pixels differ from cueh0
+ROWS: DEFAULT-SAME default core-config-history__default.png: 0 pixels differ from cueh0
+ROWS: DEFAULT-SAME default core-config-hot-paths__default.png: 0 pixels differ from cueh0
+ROWS: DEFAULT-SAME default core-config-icon-overlays__default.png: 0 pixels differ from cueh0
+ROWS: DEFAULT-SAME default core-config-internal-viewer__default.png: 0 pixels differ from cueh0
+ROWS: DEFAULT-SAME default core-config-keyboard__default.png: 0 pixels differ from cueh0
+ROWS: DEFAULT-SAME default core-config-language__default.png: 0 pixels differ from cueh0
+ROWS: DEFAULT-SAME default core-config-main-window__default.png: 0 pixels differ from cueh0
+ROWS: DEFAULT-SAME default core-config-packers-in-pack-dialog-box__default.png: 0 pixels differ from cueh0
+ROWS: DEFAULT-SAME default core-config-panels-combo-focused-crop__default.png: 0 pixels differ from cueh0
+ROWS: DEFAULT-SAME default core-config-panels-combo-focused-surface__default.png: 0 pixels differ from cueh0
+ROWS: DEFAULT-SAME default core-config-panels-combo-focused__default.png: 0 pixels differ from cueh0
+ROWS: DEFAULT-SAME default core-config-panels-combo-rest-surface__default.png: 0 pixels differ from cueh0
+ROWS: DEFAULT-SAME default core-config-panels-combo-rest__default.png: 0 pixels differ from cueh0
+ROWS: DEFAULT-SAME default core-config-panels__default.png: 0 pixels differ from cueh0
+ROWS: DEFAULT-SAME default core-config-recycle-bin-groupbox__default.png: 0 pixels differ from cueh0
+ROWS: DEFAULT-SAME default core-config-recycle-bin__default.png: 0 pixels differ from cueh0
+ROWS: DEFAULT-SAME default core-config-security__default.png: 24 pixels differ from cueh0
+ROWS: DEFAULT-SAME default core-config-tabs__default.png: 0 pixels differ from cueh0
+ROWS: DEFAULT-SAME default core-config-tree-view__default.png: 0 pixels differ from cueh0
+ROWS: DEFAULT-SAME default core-config-unpackers-in-unpack-dialog-box__default.png: 0 pixels differ from cueh0
+ROWS: DEFAULT-SAME default core-config-user-menu__default.png: 0 pixels differ from cueh0
+ROWS: DEFAULT-SAME default core-config-viewers-and-editors__default.png: 0 pixels differ from cueh0
+ROWS: DEFAULT-SAME default core-config-viewers__default.png: 0 pixels differ from cueh0
+ROWS: DEFAULT-SAME default core-config-views__default.png: 0 pixels differ from cueh0
+Registry: restored; identical=True; SHA-256 before AB741BA6A34CB803C329065D06BADBB3060C3A3D793AE6C70EEA3F8EB555424F / after AB741BA6A34CB803C329065D06BADBB3060C3A3D793AE6C70EEA3F8EB555424F
+registry restored+identical: True
+index.tsv rebuilt: 44 core lines + 0 lines of the other probes' index files
+captures: dark 0, default 44; NOT DRIVEN entries 0; ROWS lines 75

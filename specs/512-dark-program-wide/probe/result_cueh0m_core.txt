@@ -1,0 +1,95 @@
+dark512_core cueh0 on C:\Users\pavel\AppData\Local\Temp\tc512_before_build\Debug_x64\tandemcommander.exe; OS 10.0.26300.0; themes Default; only 'menus'
+---- theme default
+  menu bar default: 8 popups at x 8,40,80,112,192,248,304,352
+  submenu try 1: 2 popups, 1 of them 30x20 or smaller - again
+  submenu opened at try 2
+  NOT DRIVEN core-menu-files-viewwith default: the submenu did not open (or stayed smaller than 30x20) from the keyboard in 6 tries (or the item is disabled / hidden at this skill level)
+  submenu try 2: 2 popups, 2 of them 30x20 or smaller - again
+  submenu try 3: 2 popups, 2 of them 30x20 or smaller - again
+  submenu opened at try 4
+  core-ctx-panel-item default: the popup closed before its capture - opened again
+  core-ctx-panel-item default: the popup closed before its capture - opened again
+  section menus default: 86 s
+ROWS: DEFAULT-SAME default core-config-alternate-viewers__default.png: 867 pixels differ from before2
+ROWS: DEFAULT-SAME default core-config-appearance__default.png: 221 pixels differ from before2
+ROWS: DEFAULT-SAME default core-config-archivers__default.png: 20 pixels differ from before2
+ROWS: DEFAULT-SAME default core-config-archives-associations-in-panels__default.png: 498 pixels differ from before2
+ROWS: DEFAULT-SAME default core-config-change-drive-menu-and-drive-bar__default.png: 2651 pixels differ from before2
+ROWS: DEFAULT-SAME default core-config-colors__default.png: 4279 pixels differ from before2
+ROWS: DEFAULT-SAME default core-config-command-shell__default.png: 2008 pixels differ from before2
+ROWS: DEFAULT-SAME default core-config-confirmations__default.png: 9399 pixels differ from before2
+ROWS: DEFAULT-SAME default core-config-drives__default.png: 2670 pixels differ from before2
+ROWS: DEFAULT-SAME default core-config-editors__default.png: 616 pixels differ from before2
+ROWS: DEFAULT-SAME default core-config-external-archivers-locations__default.png: 1902 pixels differ from before2
+ROWS: DEFAULT-SAME default core-config-general-checkbox-checked__default.png: 6 pixels differ from before2
+ROWS: DEFAULT-SAME default core-config-general-checkbox-unchecked__default.png: 14 pixels differ from before2
+ROWS: DEFAULT-SAME default core-config-general-disabled__default.png: 10 pixels differ from before2
+ROWS: DEFAULT-SAME default core-config-general-edit-focused-crop__default.png: 16 pixels differ from before2
+ROWS: DEFAULT-SAME default core-config-general-edit-focused-surface__default.png: 16 pixels differ from before2
+ROWS: DEFAULT-SAME default core-config-general-edit-focused__default.png: 111 pixels differ from before2
+ROWS: DEFAULT-SAME default core-config-general-edit-rest-surface__default.png: 3 pixels differ from before2
+ROWS: DEFAULT-SAME default core-config-general-edit-rest__default.png: 3 pixels differ from before2
+ROWS: DEFAULT-SAME default core-config-general__default.png: 98 pixels differ from before2
+ROWS: DEFAULT-SAME default core-config-history__default.png: 8952 pixels differ from before2
+ROWS: DEFAULT-SAME default core-config-hot-paths__default.png: 2060 pixels differ from before2
+ROWS: DEFAULT-SAME default core-config-icon-overlays__default.png: 14 pixels differ from before2
+ROWS: DEFAULT-SAME default core-config-internal-viewer__default.png: 3493 pixels differ from before2
+ROWS: DEFAULT-SAME default core-config-keyboard__default.png: 4416 pixels differ from before2
+ROWS: DEFAULT-SAME default core-config-language__default.png: 7754 pixels differ from before2
+ROWS: DEFAULT-SAME default core-config-main-window__default.png: 21 pixels differ from before2
+ROWS: DEFAULT-SAME default core-config-packers-in-pack-dialog-box__default.png: 1166 pixels differ from before2
+ROWS: DEFAULT-SAME default core-config-panels-combo-focused-crop__default.png: 355 pixels differ from before2
+ROWS: DEFAULT-SAME default core-config-panels-combo-focused-surface__default.png: 355 pixels differ from before2
+ROWS: DEFAULT-SAME default core-config-panels-combo-focused__default.png: 1141 pixels differ from before2
+ROWS: DEFAULT-SAME default core-config-panels-combo-rest-surface__default.png: 0 pixels differ from before2
+ROWS: DEFAULT-SAME default core-config-panels-combo-rest__default.png: 0 pixels differ from before2
+ROWS: DEFAULT-SAME default core-config-panels__default.png: 786 pixels differ from before2
+ROWS: DEFAULT-SAME default core-config-recycle-bin-groupbox__default.png: 3226 pixels differ from before2
+ROWS: DEFAULT-SAME default core-config-recycle-bin__default.png: 8010 pixels differ from before2
+ROWS: DEFAULT-SAME default core-config-security__default.png: 3178 pixels differ from before2
+ROWS: DEFAULT-SAME default core-config-tabs__default.png: 246 pixels differ from before2
+ROWS: DEFAULT-SAME default core-config-tree-view__default.png: 2289 pixels differ from before2
+ROWS: DEFAULT-SAME default core-config-unpackers-in-unpack-dialog-box__default.png: 758 pixels differ from before2
+ROWS: DEFAULT-SAME default core-config-user-menu__default.png: 667 pixels differ from before2
+ROWS: DEFAULT-SAME default core-config-viewers-and-editors__default.png: 491 pixels differ from before2
+ROWS: DEFAULT-SAME default core-config-viewers__default.png: 867 pixels differ from before2
+ROWS: DEFAULT-SAME default core-config-views__default.png: 4157 pixels differ from before2
+ROWS: DEFAULT-SAME default core-ctx-panel-empty__default.png: -1 pixels differ from before2 (a different size)
+ROWS: DEFAULT-SAME default core-ctx-panel-item__default.png: -1 pixels differ from before2 (a different size)
+ROWS: DEFAULT-SAME default core-menu-commands-folders-parent__default.png: 3515 pixels differ from before2
+ROWS: DEFAULT-SAME default core-menu-commands-folders__default.png: 0 pixels differ from before2
+ROWS: DEFAULT-SAME default core-menu-commands-usermenu-parent__default.png: 3531 pixels differ from before2
+ROWS: DEFAULT-SAME default core-menu-commands-usermenu__default.png: 0 pixels differ from before2
+ROWS: DEFAULT-SAME default core-menu-commands__default.png: 3515 pixels differ from before2
+ROWS: DEFAULT-SAME default core-menu-drive__default.png: 282 pixels differ from before2
+ROWS: DEFAULT-SAME default core-menu-edit-advanced-parent__default.png: 8082 pixels differ from before2
+ROWS: DEFAULT-SAME default core-menu-edit-advanced__default.png: 10531 pixels differ from before2
+ROWS: DEFAULT-SAME default core-menu-edit__default.png: 8066 pixels differ from before2
+ROWS: DEFAULT-SAME default core-menu-files-new-parent__default.png: 13218 pixels differ from before2
+ROWS: DEFAULT-SAME default core-menu-files-new__default.png: 0 pixels differ from before2
+ROWS: DEFAULT-SAME default core-menu-files__default.png: 13218 pixels differ from before2
+ROWS: DEFAULT-SAME default core-menu-help__default.png: 0 pixels differ from before2
+ROWS: DEFAULT-SAME default core-menu-left-go-parent__default.png: 0 pixels differ from before2
+ROWS: DEFAULT-SAME default core-menu-left-go__default.png: 0 pixels differ from before2
+ROWS: DEFAULT-SAME default core-menu-left-tabs-parent__default.png: 16 pixels differ from before2
+ROWS: DEFAULT-SAME default core-menu-left-tabs__default.png: 0 pixels differ from before2
+ROWS: DEFAULT-SAME default core-menu-left__default.png: 0 pixels differ from before2
+ROWS: DEFAULT-SAME default core-menu-options-pluginscfg-parent__default.png: 0 pixels differ from before2
+ROWS: DEFAULT-SAME default core-menu-options-pluginscfg__default.png: 0 pixels differ from before2
+ROWS: DEFAULT-SAME default core-menu-options-show-parent__default.png: 0 pixels differ from before2
+ROWS: DEFAULT-SAME default core-menu-options-show__default.png: 0 pixels differ from before2
+ROWS: DEFAULT-SAME default core-menu-options-theme-parent__default.png: 0 pixels differ from before2
+ROWS: DEFAULT-SAME default core-menu-options-theme__default.png: 0 pixels differ from before2
+ROWS: DEFAULT-SAME default core-menu-options__default.png: 0 pixels differ from before2
+ROWS: DEFAULT-SAME default core-menu-plugins-lastplugin-parent__default.png: 0 pixels differ from before2
+ROWS: DEFAULT-SAME default core-menu-plugins-lastplugin__default.png: 0 pixels differ from before2
+ROWS: DEFAULT-SAME default core-menu-plugins__default.png: 0 pixels differ from before2
+ROWS: DEFAULT-SAME default core-menu-right-go-parent__default.png: 0 pixels differ from before2
+ROWS: DEFAULT-SAME default core-menu-right-go__default.png: 0 pixels differ from before2
+ROWS: DEFAULT-SAME default core-menu-right-tabs-parent__default.png: 0 pixels differ from before2
+ROWS: DEFAULT-SAME default core-menu-right-tabs__default.png: 0 pixels differ from before2
+ROWS: DEFAULT-SAME default core-menu-right__default.png: 0 pixels differ from before2
+Registry: restored; identical=True; SHA-256 before AB741BA6A34CB803C329065D06BADBB3060C3A3D793AE6C70EEA3F8EB555424F / after AB741BA6A34CB803C329065D06BADBB3060C3A3D793AE6C70EEA3F8EB555424F
+registry restored+identical: True
+index.tsv rebuilt: 80 core lines + 0 lines of the other probes' index files
+captures: dark 0, default 35; NOT DRIVEN entries 1; ROWS lines 79

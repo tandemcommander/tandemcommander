@@ -379,3 +379,85 @@ not repeat); window-DC time to content varies +-8 ms in both directions, in Defa
 is inactive; program CPU per synchronous repaint -5 % .. +9 % (Default -2 % .. +5 %); UPDATENOW +-1.2 ms. Within
 the noise of the machine, below the +10 % gate. The PERF gate of the material (perf.tsv, `gate512.py`) checks every
 captured window as well.
+
+## Material after2 (fixed build, the probes of `ea5a9ab0`) - core
+
+`probe/result_after2_core.txt`: 162 Dark + 163 Default captures, 10 NOT DRIVEN (as `before2`), registry restored
+identical. Two rows needed a look:
+
+- `CHECK-config-main-window` / `-appearance` Dark report "STILL blank/glyphless after the retries". The row counts
+  accent-blue pixels (chroma > 60) in checked boxes: 341 / 686 on HEAD0, 21 / 46 now - the accent is gone (F-09);
+  the retry heuristic expects HEAD0's blue glyph. The captures show every check mark (#F0F0F0 on #383838) and every
+  label whole. Not a defect; the heuristic is HEAD0-specific.
+- `DEFAULT-SAME`: 95 of 163 Default captures differ from `before2`. Classified by a tolerance pass (difference > 3
+  per channel) and side-by-side images: (a) keyboard-cue underlines and focus rectangles shown in after2, hidden in
+  before / before2 / after1; (b) OK / Cancel / Help strip present in one run and missing in the other (the stale
+  PrintWindow frame / window-DC choice, both directions); (c) clipboard state (Edit > Paste enabled); (d) the Edit
+  menu's *Advanced* arrow present only in after2 (drawn by the unchanged `menu3.cpp`, `DrawFrameControl` into a
+  bitmap at start); (e) caret blink, size grip, 1-unit ClearType shifts; (f) the internal viewer's caption
+  (DWM). No source file the Default path runs changed for (a), (c), (d): neither the code nor the probe touches the
+  UI state, `SPI_GETKEYBOARDCUES` is 0. Proof run under the same conditions (rule 3), `-Only config -Themes Default`
+  HEAD0 then fixed, back to back (`probe/result_cueh0_core.txt`, `result_cuefx_core.txt`, `captures_cueh0/`,
+  `captures_cuefx/`): HEAD0 shows the same underlines now; 38 of 44 Default captures are pixel-identical between the
+  builds, the other 6 are the OK / Cancel / Help strip (one page each way: a stale frame), a size-grip pixel block
+  and a caret column. The keyboard cues follow the last input of the session (`UIS_INITIALIZE` at the dialog's
+  start), i.e. the maintainer's keyboard or mouse on his own desktop while the probe ran. Default is unchanged.
+
+The menus under the same conditions (`-Only menus -Themes Default`, HEAD0 then fixed, `probe/result_cueh0m_core.txt`,
+`result_cuefxm_core.txt`): 68 Default captures pixel-identical. Differences: the submenu arrow of the menu's last
+item (Edit > *Advanced*, Commands > *Open Folder* selected, 16 px) and two popups that closed before their capture
+(1x1 files; the log says "the popup closed before its capture - opened again" - the session's input moved while the
+probe ran). The last item's arrow is the very last BitBlt of a popup's paint (`menu3.cpp`, unchanged): on HEAD0 it
+is in `before2` Dark and missing in `before` Dark (the same build, ink 16 vs 0 px in the arrow box), missing in
+`after1` Dark and present in `after2` Dark - it depends on the moment of the capture, not on the build.
+
+### PERF gate of after2 and the alternating Dark runs
+
+`gate512.py before2 after2` (it now reads `index_plugins.tsv` as well): BLANK 4, INVENTORY 0, MISSING 0, PERF 88.
+The PERF rows are Dark core windows (median +20 %; the core's own popup menus +25 .. +120 %, though no line of
+their code changed) and Default plug-in windows (+15 .. +30 %, where the plug-ins run the unchanged system paint);
+the Default core windows under the same conditions as HEAD0 (`cueh0` / `cuefx`): median ratio 1.001 (0.92-1.06).
+Proof run (rule 3, performance gate): `-Only config,menus,dialogs -Themes Dark`, HEAD0, fixed, HEAD0, fixed, back to
+back (`probe/result_perfh1|perff1|perfh2|perff2_core.txt`, `captures_perf*/inventory/perf.tsv`), 80 windows:
+
+| ratio (median per window) | value |
+|---|---|
+| fixed / HEAD0 (mean of the two runs each) | 0.884 |
+| perff1 / perfh1, perff2 / perfh2 | 0.893, 0.990 |
+| perfh2 / perfh1 (the same build) | 0.749 |
+| sum of the paint times HEAD0 / fixed | 777 ms / 663 ms |
+
+The fixed build is not slower in Dark; the same build varies by 25 % between two runs minutes apart, which is the
+size of the after2 deviation. Single windows above +10 % in the means: `core-menu-files-new` (one spike 7.4 ms in
+perff1, 1.3 ms in perff2), `core-ctx-panel-item` (0.09 ms in perfh2: a capture of a closing popup), and
+`core-config-panels-combo-focused` 14.2 -> 15.8 ms, where the same page's other captures go the other way
+(`core-config-panels` 19.2 -> 15.2 ms) - noise of +-25 % per capture.
+
+### Cost of the per-pixel remaps in Dark paint paths (performance rule 3)
+
+`probe/remapbench/` (`build.cmd`: the real functions of `themes_menu.h` / `themes_controls.h`, a copy of
+`themes.cpp`'s static `ThemeRemapGrayscaleField`), microseconds per remap of one control:
+
+| remap (feature) | control size | /Od (Debug, what the probes run) | /O2 (Release) |
+|---|---|---|---|
+| hot key field grayscale remap (511) | 200x21 / 400x42 | 22 / 110 | 14 / 56 |
+| disabled radio label, `ThemeDisabledEtchRemap` (511) | 300x20 / 600x40 | 46 / 184 | 7 / 28 |
+| disabled checkbox label, `ThemeRemapDisabledLabel` (512) | 300x20 / 600x40 | 113 / 302 | 21 / 85 |
+| push button ring, `ThemeRemapPushRing` band only (512) | 75x23 / 150x46 | 7 / 28 | 2 / 8 |
+
+Every remap runs only for its control kind and state (a disabled label, a hot key field, a push button) and costs
+well under 1 % of a page repaint (10-20 ms) per control in Release; the push ring visits only the ring band since
+the regression fix. No remap runs in a list, a menu loop or a per-item path.
+
+### BLANK 4 of the after2 gate: native plug-in menus in Default captured mid-paint
+
+`codeview-menu-view-sub-color-scheme`, `mdview-menu-view-sub-color-scheme`, `gitclient-menu-repository`,
+`gitclient-menu-view` (Default, window class #32768, system-drawn: the plug-ins' dark menu code converts items only
+in Dark). The first capture of each shows the top rows only; the `-surface` (window DC) and `-wmprint` captures of
+the same popup, taken right after, are whole (edge density equal to before2's). The same partial first capture
+happens on HEAD0: `codeview-menu-view-sub-color-scheme` in `before` (HEAD0) 4062 edges = after2's 4062, surface 7150
+in both; `mdview-menu-view-sub-color-scheme` in `plh0` (HEAD0, the control run of 14:40) 3992 = after2's 3992,
+surface 6197 in both. A native menu paints row by row; a capture in the middle of that paint is partial on either
+build. Not a content loss. (The plug-in control run `plh0` was aborted at 14:43 by the maintainer's own copy of the
+fixed build - the probe ended its own instances and left the key untouched; the key was restored by
+`restore_when_free2.ps1` once no copy had run for 30 s; `plfx` did not run.)

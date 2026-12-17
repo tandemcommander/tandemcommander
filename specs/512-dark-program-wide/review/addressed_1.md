@@ -1,11 +1,21 @@
-# Addressed report 1 - feature 512, fix round 1
+# Addressed report 1 - feature 512, fix round 1 (+ the round 1 regression fixes)
 
-Merged into `512-dark-program-wide`: I3 (`0fb15252`), I2 (`3cfd30dd`), I1 (`3dfb0356`). After
-material: label `after1` (both probes, the merged build). The numbers "before -> after" below are
-the implementation agents' own measurements on their builds; the checkers judge the `after1`
-captures against `captures_before`.
+Merged into `512-dark-program-wide`: I3 (`0fb15252`), I2 (`3cfd30dd`), I1 (`3dfb0356`), then the
+regression fixes of `ea5a9ab0` (see the section *Regression fixes after round 1* at the end and
+`fix-log.md`, *Regression hunt after round 1*).
 
-Capture ids: `probe/captures_before/index.tsv` and `probe/captures_after1/index.tsv` (same ids).
+Material for this check:
+- `probe/captures_before/` - the original screenshots the assessment was made on (HEAD0);
+- `probe/captures_before2/` - HEAD0 captured again with the improved probes (truthful capture,
+  `inventory/<id>__<theme>.tsv` child-window inventory, `inventory/perf.tsv` paint time) - the
+  content and speed baseline;
+- `probe/captures_after2/` - the fixed build, the same probes and ids;
+- `probe/captures_after2/gate.md` - `python probe/gate512.py before2 after2` (BLANK, INVENTORY,
+  PERF, MISSING, full lists).
+`probe/captures_after1/` is the material that showed the blank pages (kept as evidence; superseded).
+
+The numbers "before -> after" in the tables below are the implementation agents' own measurements
+on their builds; the checkers judge the `after2` captures against `before2` / `before`.
 
 ## Package I1 - the plug-ins' own dark menus and viewer chrome
 
@@ -24,15 +34,15 @@ Capture ids: `probe/captures_before/index.tsv` and `probe/captures_after1/index.
 |---|---|---|---|---|
 | F-07 Confirmations black strip | fixed | `gui.cpp` `CreateCheckboxImagelist`: the bitmap leaves the DC before `ImageList_Add` (the cause, confirmed); the glyph from `themes_controls.h` | `core-config-confirmations`, `core-list-find-ignore(-toggled)` | black strip -> dark checkboxes; Find *Ignore* toggle visible |
 | F-08 drive chips | fixed | `dialogs5.cpp`: `ThemeSysColorBrush(focused ? COLOR_HIGHLIGHT : COLOR_3DFACE)` | `core-config-change-drive-menu-and-drive-bar` | light chips -> face #2D2D2D, readable letters |
-| F-09 accent checkboxes, F-10 disabled labels | fixed | `themes.cpp` `ThemePaintOptionButton` + the radio overlay subclass for checkboxes (square glyph, unchecked / checked / indeterminate / disabled, DPI); disabled labels through the 511 etch remap | every Configuration page with checkboxes, `core-state-checkbox-*` | 167-175 accent px per box -> 0 (10-15 px left are label ClearType fringes, also on unchecked boxes) |
-| F-11 list-view checkboxes | fixed | `ThemeInstallDarkCheckboxes` + `ThemeListViewCheckSubclassProc` (catches a later `LVM_SETEXTENDEDLISTVIEWSTYLE`) | Views columns, Hot Paths, `core-list-import-groups`, `core-list-autoconfig` | light glyphs -> dark glyphs |
+| F-09 accent checkboxes, F-10 disabled labels | fixed (changed after round 1) | `themes.cpp`: checkboxes keep `DarkMode_Explorer` (the label native, pixel for pixel HEAD0's) and only the glyph square is overlaid by `ThemePaintOptionButton` (unchecked / checked / indeterminate / disabled, DPI); a disabled checkbox's native label #CCCCCC is scaled to #969696 by `ThemeRemapDisabledLabel` (`themes_controls.h`). Round 1 had used classic drawing, which cut long labels (see the end) | every Configuration page with checkboxes, `core-state-checkbox-*` | 167-175 accent px per box -> 0 (10-15 px left are label ClearType fringes, also on unchecked boxes) |
+| F-11 list-view checkboxes | fixed | `ThemeInstallDarkCheckboxes` + `ThemeListViewCheckSubclassProc` (catches a later `LVM_SETEXTENDEDLISTVIEWSTYLE`); the Dark image list is 24-bit without a mask since the regression fix (speed) | Views columns, Hot Paths, `core-list-import-groups`, `core-list-autoconfig` | light glyphs -> dark glyphs |
 | F-12 field borders | fixed | `ThemeFieldFrameSubclassProc` (edit non-client border, combo outline; focus inside or dropped = focused) | `core-config-*` field crops, `core-state-combo-*`, `core-state-edit-focused-selected`, PictView Zoom | edit rest #9B9B9B -> #555555, focused #FFFFFF -> #969696; combo rest -> #555555, focused -> #969696; disabled #464646 |
 | F-13 list frames | fixed | the same subclass, list kind | Configuration tree, list boxes, list views in dialogs | outer #555555, inner #383838 |
 | F-14 spins | fixed | `ThemePaintSpin` / `ThemeSpinSubclassProc`; spins created after the theming themed (Appearance in `dialogs5.cpp`, Find Advanced in `src/filter.cpp`) | `core-state-spin-rest`, Appearance, Find Advanced | light -> dark, L1 outline. Hot state NOT DRIVEN |
 | F-15 date picker | fixed | `ThemeRemapDatePicker` + field border rule | Change Attributes, Find Advanced | accent fringes and #818181 border gone |
 | F-16 group boxes and separators | fixed | group box `FrameRect` L1; etched separators one 1-px L1 line | Configuration pages with group boxes, dialogs with separators | #101010 1.38:1 -> #555555 1.85:1 |
 | F-17 disabled combo text | fixed | `ThemePaintDisabledCombo` | `core-state-combo-disabled` | flat #969696, border #464646 |
-| F-18 push buttons | fixed | `ThemePushRingSubclassProc` ring remap (not the core's `CButton`) | `core-state-button*`, every dialog | rest #555555, default / focused #969696, disabled #464646. Known: Windows' hover animation is not shown in Dark |
+| F-18 push buttons | fixed | `ThemePushRingSubclassProc` ring remap (not the core's `CButton`); the remap visits only the ring band since the regression fix | `core-state-button*`, every dialog | rest #555555, default / focused #969696, disabled #464646. Known: Windows' hover animation is not shown in Dark |
 | F-19 the core's owner-drawn buttons | fixed | `gui.cpp` `CButton` flat Dark branch | Options / More / Font ▸ / browse buttons | 3D -> flat, square corners |
 | F-20 sheet tab insets | fixed by code | `ThemePaintSheetTabs` insets `MulDiv(n, dpi, 96)` | sheet tab strips (96 DPI: unchanged) | 150 % NOT DRIVEN (no DPI seam) - owed to a person |
 | F-21 | limit | text selection in edits / list boxes stays Windows' highlight | - | - |
@@ -57,7 +67,7 @@ Capture ids: `probe/captures_before/index.tsv` and `probe/captures_after1/index.
 
 ## Default theme (G1)
 
-Each agent compared its Default captures against `before`: 0 px difference on every Configuration
+Each agent compared its Default captures against `before`; the `after2` run compares against `before2`: 0 px difference on every Configuration
 page, every menu `-surface` / `-wmprint`, DB Viewer, File Comparator, Undelete; the differences left
 are capture content (clock, caret, title-bar activation, Disk Map's debug overlay, live registry,
 file times). The `after1` `DEFAULT-SAME` rows of both probes are the run's check.
@@ -66,6 +76,23 @@ file times). The `after1` `DEFAULT-SAME` rows of both probes are the run's check
 
 - Accelerator underlines show on the Appearance page in I2's Dark captures (cause not found;
   cosmetic).
-- Classic checkbox drawing moves labels about 3 px right (as radios since 049).
+- Radio buttons keep classic drawing (049, unchanged from HEAD0): their labels sit 2 px right of a native label, as on HEAD0.
 - Code View and MD View take the theme when they open (036): an open viewer does not follow a live
   switch (pre-existing).
+
+## Regression fixes after round 1 (maintainer's alarm, `fix-log.md`)
+
+The `after1` material showed blank Configuration pages. Measured (`probe/diag512_paint.ps1`,
+HEAD0 vs round 1, Dark and Default): the blank captures were stale PrintWindow frames - the
+window DC showed the whole page at the same moment, also in Default and on HEAD0 (the `before2`
+run took the window DC's client area for 88 core captures of HEAD0); the child inventories equal
+HEAD0's. Two real regressions of round 1 were found and fixed:
+
+| Regression | Measured before the fix | Fix | Measured after |
+|---|---|---|---|
+| Checkbox labels cut (content) | classic label at x 258 vs native 256: "Allow only one instance of Tandem Commander at one" ended "... at on" | checkboxes keep `DarkMode_Explorer`, only the glyph overlaid | labels start at x 256, whole; glyph #383838 / #969696 / #F0F0F0 |
+| List-view checkbox image list slow (speed) | Hot Paths list 9.1 ms (HEAD0 4.5), page 23.1 ms (HEAD0 11.9) | 24-bit image list without a mask | list 2.95 ms, page 12.3 ms |
+
+Speed against HEAD0, alternating runs alone on the machine: within noise on every measured page,
+Dark and Default (`fix-log.md`, table). Every captured window's paint time is compared by the PERF
+gate (`gate.md`).

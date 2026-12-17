@@ -31,11 +31,17 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 
 
 def load_index(label):
-    path = os.path.join(HERE, 'captures_' + label, 'index.tsv')
+    # index.tsv (the core probe; it merges the other probes' index files present when it ran) and
+    # index_plugins.tsv (the plug-ins probe, which may have run after the core probe)
     rows = {}
-    with open(path, encoding='utf-8-sig', newline='') as f:
-        for r in csv.DictReader(f, delimiter='\t'):
-            rows[(r['id'], r['theme'])] = r
+    for name in ('index.tsv', 'index_plugins.tsv'):
+        path = os.path.join(HERE, 'captures_' + label, name)
+        if not os.path.exists(path):
+            continue
+        with open(path, encoding='utf-8-sig', newline='') as f:
+            for r in csv.DictReader(f, delimiter='\t'):
+                if r.get('id') and r.get('theme'):
+                    rows[(r['id'], r['theme'].lower())] = r
     return rows
 
 

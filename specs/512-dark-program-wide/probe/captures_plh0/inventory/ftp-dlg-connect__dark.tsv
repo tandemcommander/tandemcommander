@@ -1,0 +1,61 @@
+level	class	id	visible	text	rect
+top	UAC_InputIndicatorOverlayWnd	0	1		0,0,50,50
+top	UAC Input Indicator	0	1		0,0,50,50
+child	DirectUIHWND	0	1		0,0,50,50
+top	#32770	0	1	Connect to FTP Server	0,0,639,306
+child	ListBox	561	1		19,42,259,252
+child	Static	562	1	&Address:	280,46,327,59
+child	ComboBox	563	1		341,42,620,63
+child	Edit	1001	1		344,45,600,60
+child	Static	564	1	Initial &path:	280,68,342,81
+child	ComboBox	565	1		341,65,620,86
+child	Edit	1001	1		344,68,600,83
+child	Static	3000	1		386,107,619,109
+child	Button	566	1	 Anony&mous login	280,99,383,119
+child	Static	576	1	&User name:	295,125,357,138
+child	Edit	567	1		359,122,620,142
+child	Static	577	1	Pass&word:	295,148,354,161
+child	Edit	568	1		359,145,620,165
+child	Edit	559	0		359,145,541,165
+child	Button	579	0	Unl&ock...	545,143,620,166
+child	Button	569	1	&Save password	295,168,391,188
+child	Static	578	1	it is not secure	394,171,618,184
+child	Button	570	1	Ad&vanced...	280,205,355,228
+child	Edit	571	1		359,207,620,227
+child	Button	572	1	&New...	17,262,92,285
+child	Button	573	1	&Rename...	100,262,175,285
+child	Button	574	1	R&emove...	182,262,257,285
+child	Button	1	1	Connect	298,262,373,285
+child	Button	575	1	&Close	380,262,455,285
+child	Button	2	1	Cancel	463,262,538,285
+child	Button	9	1	Help	545,262,620,285
+top	TandemCommanderMainWindowVer01	0	1	T512 - left - Tandem Commander 0.6.1 (x64) ST	0,0,1679,1142
+child	ReBarWindow32	0	1		8,31,1671,108
+child	WinLib Universal Window2	0	1		19,84,1669,106
+child	WinLib Universal Window2	0	1		846,59,1669,81
+child	WinLib Universal Window2	0	1		19,58,831,82
+child	WinLib Universal Window2	0	1		19,33,1669,56
+child	WinLib Universal Window2	0	1		9,108,838,1088
+child	WinLib Universal Window2	951	1		9,1068,838,1088
+child	WinLib Universal Window2	952	1		9,137,838,160
+child	WinLib Universal Window2	0	1		9,137,42,160
+child	SalamanderItemsBox	950	1		9,160,838,1068
+child	WinLib Universal Window2	0	1		10,1050,837,1067
+child	ScrollBar	0	1		10,1050,820,1067
+child	ScrollBar	0	1		820,161,837,1050
+child	WinLib Universal Window2	0	1		10,161,820,180
+child	WinLib Universal Window2	958	1		9,108,838,137
+child	WinLib Universal Window2	0	1		841,108,1670,1088
+child	WinLib Universal Window2	951	1		841,1068,1670,1088
+child	WinLib Universal Window2	952	1		841,137,1670,160
+child	WinLib Universal Window2	0	1		841,137,874,160
+child	SalamanderItemsBox	950	1		841,160,1670,1068
+child	WinLib Universal Window2	0	1		842,1050,1669,1067
+child	ScrollBar	0	1		842,1050,1652,1067
+child	ScrollBar	0	1		1652,161,1669,1050
+child	WinLib Universal Window2	0	1		842,161,1652,180
+child	WinLib Universal Window2	958	1		841,108,1670,137
+child	WinLib Universal Window2	0	1		9,1113,1670,1134
+child	ComboBox	955	1		8,1090,1671,1113
+child	Edit	1001	1		320,1094,1651,1109
+child	Static	957	1		12,1094,320,1109
