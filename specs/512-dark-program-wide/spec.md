@@ -55,7 +55,11 @@ run's material phase (maintainer decision 1a) and recorded in `fix-log.md`.
 - Q: Are the system's own (native, not program-drawn) menus and the system's common dialogs (Open /
   Save, Browse for folder, colour and font pickers) in scope? → A: no - they are drawn by Windows;
   the reviewers may name them, and such findings are recorded as limits, not fixed (autonomous run:
-  conservative; 511 recorded native menus as a limit).
+  conservative; 511 recorded native menus as a limit). Sharpened after the review (C1's R1): a
+  menu bar the program creates itself (the core's internal viewer, File Comparator, Disk Map) is
+  not a Windows-owned menu - it takes the program's owner-drawn dark menu technique and is in
+  scope; menus Windows owns (system menus, shell-extension items) stay limits (autonomous run:
+  item *Expected* "every other plug-in window with a menu bar").
 - Q: Which controls count as "one rule per control kind"? → A: checkboxes, radio buttons, push
   buttons, text boxes, combo boxes, list boxes and list views, group boxes, tab strips, separators,
   focus rectangles, menus (bar, popup, submenu arrow, check mark, disabled item) and window chrome
