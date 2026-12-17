@@ -56,7 +56,7 @@ iteration 2 returned* to the end.
 | S-1 (A sev 9, B): Plugins Manager +20 %, Change Attributes +14 % | A, B | ABAB per dialog and per control (`diag512_paint.ps1 -Dialogs "748,815"`, dgh1 dgf1 dgh2 dgf2), see *Speed* | `result_diag_dg*.txt` |
 | S-1 (B): round 3 speed proven by one pair only | B | Two new ABAB sets: p5 (with the glyph-retake artefact on the fixed side) and p6 (fixed probe): Dark 1.006 | `perfcmp512.py p6h1,p6h2 p6f1,p6f2 dark` |
 | N-2 (A, B): the gate is blind to a missing strip | A, B | CONTROL gate (above) | `gate512.py` |
-| F-03 RETURN (B sev 2): 17-px light segment over the scrollbar column | B | Fixed (above). after6 / after7: no light pixel in row 50 of `core-viewer-window-surface__dark` and `peviewer-window-surface__dark`; the internal viewer's PrintWindow capture lost its light row too | the two `-surface` captures |
+| F-03 RETURN (B sev 2): 17-px light segment over the scrollbar column | B | Fixed (above). after6 / after7: no light pixel in row 50 of `core-viewer-window-surface__dark` and `peviewer-window-surface__dark`; the internal viewer's PrintWindow capture lost its light row in after6 but has it again in after7 (a PrintWindow-only row, severity 1, checker A N3A-2; the window DC is clean in both) | the two `-surface` captures |
 | FTP disabled Password text (A sev 2) | A | Fixed (above): bullets in `ftp-dlg-connect__dark` | crop x 355-625, y 140-170 |
 
 ### C-1 in detail
