@@ -15,6 +15,7 @@
 #include "salclip.h"
 #include "themes_palette.h"
 #include "themes_bitmap.h" // feature 427
+#include "themes_menu.h"   // feature 511
 #include "salshell.h" // feature 071
 #include "saltabs.h"  // feature 078
 #include "salbugreport.h" // feature 079
@@ -911,6 +912,42 @@ static void TestDarkRebarEtchedPair418()
     CHECK(Luminance(chrome[COLOR_BTNHIGHLIGHT]) < Luminance(RGB(160, 160, 160)) / 4);
     // the line stays visible against the face it is drawn on
     CHECK(ContrastRatio(chrome[COLOR_BTNHIGHLIGHT], chrome[COLOR_BTNSHADOW]) >= 1.5);
+}
+
+// ---------------------------------------------------------------------------
+// Feature 511: a disabled item of the core's shared popup menu (src/common/themes_menu.h) - flat
+// and readable in Dark, still clearly dimmer than an enabled item; the etched look in Default
+
+static void TestDarkMenuDisabledLook511()
+{
+    COLORREF pal[64];
+    for (int i = 0; i < 64; i++)
+        pal[i] = 0;
+#define TC_FILL(idx, r, g, b) pal[idx] = RGB(r, g, b);
+    THEME_DARK_SYSCOLORS(TC_FILL)
+#undef TC_FILL
+
+    CHECK(ThemeMenuDisabledIsFlat(true));
+    CHECK(!ThemeMenuDisabledIsFlat(false)); // Default keeps the classic etched code
+
+    // the menu is drawn on COLOR_BTNFACE (CMenuSharedResources::NormalBkColor); COLOR_MENU is the same
+    COLORREF face = pal[COLOR_BTNFACE];
+    CHECK(face == pal[COLOR_MENU]);
+    COLORREF ink = pal[ThemeMenuDisabledInkIndex(false)];
+    COLORREF selInk = pal[ThemeMenuDisabledInkIndex(true)];
+    double enabled = ContrastRatio(pal[COLOR_BTNTEXT], face);
+    double disabled = ContrastRatio(ink, face);
+    CHECK(disabled >= 3.0);             // readable (before: 1.46 for the etched 70 / 26 pair)
+    CHECK(disabled <= 0.75 * enabled);  // still visibly disabled
+    // the selected row: on the selection colour, readable, dimmer than the selected enabled text
+    double selDisabled = ContrastRatio(selInk, pal[COLOR_HIGHLIGHT]);
+    CHECK(selDisabled >= 3.0); // before: the menu face colour on the selection, 1.63
+    CHECK(selDisabled < ContrastRatio(pal[COLOR_HIGHLIGHTTEXT], pal[COLOR_HIGHLIGHT]));
+    // neutral greys, as the UI review settled them (#969696, #AAAAAA)
+    CHECK(ink == RGB(150, 150, 150));
+    CHECK(selInk == RGB(170, 170, 170));
+    // the old etched pair really was unreadable - the defect this rule replaces
+    CHECK(ContrastRatio(pal[COLOR_3DHILIGHT], face) < 1.6 && ContrastRatio(pal[COLOR_3DSHADOW], face) < 1.6);
 }
 
 // ---------------------------------------------------------------------------
@@ -33748,6 +33785,7 @@ int main(int argc, char** argv)
     TestDarkThemePalette();
     TestFindDarkModeSurfaces();
     TestDarkRebarEtchedPair418();
+    TestDarkMenuDisabledLook511();
     TestDarkIconColorAdaptation();
     TestComposedMessageEncoding();
     TestUiTextEncoding();

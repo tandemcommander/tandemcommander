@@ -15,25 +15,28 @@ DARK       PV-LINE FAIL        light neutral pixels in the chrome above the imag
   PV-LINE DARK row colours at x 300 (rebar to image client): 0:#2D2D2D 1:#2D2D2D 2:#2D2D2D 3:#2D2D2D 4:#2D2D2D 5:#2D2D2D 6:#2D2D2D 7:#2D2D2D 8:#2D2D2D 9:#2D2D2D 10:#2D2D2D 11:#2D2D2D 12:#2D2D2D 13:#2D2D2D 14:#2D2D2D 15:#2D2D2D 16:#2D2D2D 17:#2D2D2D 18:#2D2D2D 19:#2D2D2D 20:#2D2D2D 21:#2D2D2D 22:#2D2D2D 23:#A0A0A0 24:#FFFFFF 25:#2D2D2D 26:#2D2D2D 27:#2D2D2D 28:#2D2D2D 29:#DADADA 30:#DADADA 31:#DADADA 32:#2D2D2D 33:#2D2D2D 34:#2D2D2D 35:#2D2D2D 36:#2D2D2D 37:#2D2D2D 38:#2D2D2D 39:#2D2D2D 40:#2D2D2D 41:#2D2D2D 42:#2D2D2D 43:#2D2D2D 44:#2D2D2D 45:#2D2D2D 46:#2D2D2D 47:#A0A0A0 48:#696969 49:#ABABAB
 DARK       PV-BACK FAIL        the background around the picture: #ABABAB
 DARK       MENU-pv1 FAIL        17 text rows, lowest contrast 1,46; rows y+h:contrast(ink/bg): 9+12:12,08(#F0F0F0/#2D2D2D) 30+9:12,08(#F0F0F0/#2D2D2D) 51+9:12,08(#F0F0F0/#2D2D2D) 78+12:12,08(#F0F0F0/#2D2D2D) 99+12:12,08(#F0F0F0/#2D2D2D) 126+12:12,08(#F0F0F0/#2D2D2D) 153+12:12,08(#F0F0F0/#2D2D2D) 174+10:1,46(#464646/#2D2D2D) 195+12:12,08(#F0F0F0/#2D2D2D) 222+9:12,08(#F0F0F0/#2D2D2D) 243+12:12,08(#F0F0F0/#2D2D2D) 264+9:12,08(#F0F0F0/#2D2D2D) 285+12:12,08(#F0F0F0/#2D2D2D) 306+9:12,08(#F0F0F0/#2D2D2D) 333+9:12,08(#F0F0F0/#2D2D2D) 354+9:12,08(#F0F0F0/#2D2D2D) 375+9:12,08(#F0F0F0/#2D2D2D)
-DARK       MENU-pv2 FAIL        0 text rows, lowest contrast 99,00; rows y+h:contrast(ink/bg): too small
-DARK       MENU-pv3 FAIL        9 text rows, lowest contrast 1,46; rows y+h:contrast(ink/bg): 9+12:12,08(#F0F0F0/#2D2D2D) 30+10:1,46(#464646/#2D2D2D) 57+9:12,08(#F0F0F0/#2D2D2D) 78+10:1,46(#464646/#2D2D2D) 105+9:12,08(#F0F0F0/#2D2D2D) 126+12:12,08(#F0F0F0/#2D2D2D) 147+9:12,08(#F0F0F0/#2D2D2D) 174+12:12,08(#F0F0F0/#2D2D2D) 195+12:12,08(#F0F0F0/#2D2D2D)
-DARK       MENU-pv4 PASS        10 text rows, lowest contrast 12,08; rows y+h:contrast(ink/bg): 9+9:12,08(#F0F0F0/#2D2D2D) 30+9:12,08(#F0F0F0/#2D2D2D) 51+9:12,08(#F0F0F0/#2D2D2D) 78+9:12,08(#F0F0F0/#2D2D2D) 99+9:12,08(#F0F0F0/#2D2D2D) 120+11:12,08(#F0F0F0/#2D2D2D) 147+9:12,08(#F0F0F0/#2D2D2D) 168+9:12,08(#F0F0F0/#2D2D2D) 195+9:12,08(#F0F0F0/#2D2D2D) 222+12:12,08(#F0F0F0/#2D2D2D)
-DARK       MENU-pv5 PASS        5 text rows, lowest contrast 12,08; rows y+h:contrast(ink/bg): 9+9:12,08(#F0F0F0/#2D2D2D) 30+9:12,08(#F0F0F0/#2D2D2D) 51+9:12,08(#F0F0F0/#2D2D2D) 72+9:12,08(#F0F0F0/#2D2D2D) 99+12:12,08(#F0F0F0/#2D2D2D)
-DARK       MENU-pv6 PASS        4 text rows, lowest contrast 12,08; rows y+h:contrast(ink/bg): 9+9:12,08(#F0F0F0/#2D2D2D) 30+9:12,08(#F0F0F0/#2D2D2D) 51+9:12,08(#F0F0F0/#2D2D2D) 78+9:12,08(#F0F0F0/#2D2D2D)
-  pv DARK: popups at bar x 8,16,40,72,112,160
-DARK       PV-MENUBAR INFO        6 popups of the viewer menu bar measured
-DARK       PV-PAGES FAIL        View > Pages did not open
-DARK       MENU-pv_context FAIL        0 text rows, lowest contrast 99,00; rows y+h:contrast(ink/bg): too small
+DARK       MENU-pv2 FAIL        9 text rows, lowest contrast 1,46; rows y+h:contrast(ink/bg): 9+12:12,08(#F0F0F0/#2D2D2D) 30+10:1,46(#464646/#2D2D2D) 57+9:12,08(#F0F0F0/#2D2D2D) 78+10:1,46(#464646/#2D2D2D) 105+9:12,08(#F0F0F0/#2D2D2D) 126+12:12,08(#F0F0F0/#2D2D2D) 147+9:12,08(#F0F0F0/#2D2D2D) 174+12:12,08(#F0F0F0/#2D2D2D) 195+12:12,08(#F0F0F0/#2D2D2D)
+DARK       MENU-pv3 PASS        10 text rows, lowest contrast 12,08; rows y+h:contrast(ink/bg): 9+9:12,08(#F0F0F0/#2D2D2D) 30+9:12,08(#F0F0F0/#2D2D2D) 51+9:12,08(#F0F0F0/#2D2D2D) 78+9:12,08(#F0F0F0/#2D2D2D) 99+9:12,08(#F0F0F0/#2D2D2D) 120+11:12,08(#F0F0F0/#2D2D2D) 147+9:12,08(#F0F0F0/#2D2D2D) 168+9:12,08(#F0F0F0/#2D2D2D) 195+9:12,08(#F0F0F0/#2D2D2D) 222+12:12,08(#F0F0F0/#2D2D2D)
+DARK       MENU-pv4 PASS        5 text rows, lowest contrast 12,08; rows y+h:contrast(ink/bg): 9+9:12,08(#F0F0F0/#2D2D2D) 30+9:12,08(#F0F0F0/#2D2D2D) 51+9:12,08(#F0F0F0/#2D2D2D) 72+9:12,08(#F0F0F0/#2D2D2D) 99+12:12,08(#F0F0F0/#2D2D2D)
+DARK       MENU-pv5 PASS        4 text rows, lowest contrast 12,08; rows y+h:contrast(ink/bg): 9+9:12,08(#F0F0F0/#2D2D2D) 30+9:12,08(#F0F0F0/#2D2D2D) 51+9:12,08(#F0F0F0/#2D2D2D) 78+9:12,08(#F0F0F0/#2D2D2D)
+  pv DARK: popups at bar x 8,40,72,112,160
+DARK       PV-MENUBAR INFO        5 popups of the viewer menu bar measured
+DARK       MENU-pv_view PASS        10 text rows, lowest contrast 8,50; rows y+h:contrast(ink/bg): 9+9:12,08(#F0F0F0/#2D2D2D) 30+9:12,08(#F0F0F0/#2D2D2D) 51+9:12,08(#F0F0F0/#2D2D2D) 78+9:12,08(#F0F0F0/#2D2D2D) 99+9:12,08(#F0F0F0/#2D2D2D) 120+11:12,08(#F0F0F0/#2D2D2D) 147+9:12,08(#F0F0F0/#2D2D2D) 168+9:12,08(#F0F0F0/#2D2D2D) 195+9:12,08(#F0F0F0/#2D2D2D) 216+21:8,50(#FFFFFF/#264F78)
+DARK       MENU-pv_pages FAIL        5 text rows, lowest contrast 1,46; rows y+h:contrast(ink/bg): 3+21:1,63(#2B2D2D/#264F78) 30+13:1,46(#464646/#2D2D2D) 57+13:1,46(#464646/#2D2D2D) 78+13:1,46(#464646/#2D2D2D) 105+13:1,46(#464646/#2D2D2D)
+DARK       PV-PAGES FAIL        disabled rows (the first, selected, not counted) 4: contrast 1,46..1,46; enabled rows of View from 8,50
+DARK       MENU-pv_context FAIL        14 text rows, lowest contrast 1,46; rows y+h:contrast(ink/bg): 9+13:1,46(#464646/#2D2D2D) 30+12:12,08(#F0F0F0/#2D2D2D) 51+12:12,08(#F0F0F0/#2D2D2D) 72+12:1,46(#464646/#2D2D2D) 99+12:12,08(#F0F0F0/#2D2D2D) 120+12:1,46(#464646/#2D2D2D) 141+12:12,08(#F0F0F0/#2D2D2D) 168+12:12,08(#F0F0F0/#2D2D2D) 189+13:1,46(#464646/#2D2D2D) 210+13:1,46(#464646/#2D2D2D) 237+9:12,08(#F0F0F0/#2D2D2D) 258+9:12,08(#F0F0F0/#2D2D2D) 279+9:12,08(#F0F0F0/#2D2D2D) 306+9:12,08(#F0F0F0/#2D2D2D)
 DARK       PV-FULL INFO        full screen captured
 DARK       PV-DLG-zoom INFO        captured: Zoom To
 DARK       PV-CAPTION-zoom PASS        title bar colour #202020
 DARK       PV-DLG-info INFO        captured: Image Properties
 DARK       PV-CAPTION-info PASS        title bar colour #202020
+  separator info DARK: window 11,317,264,319 client 251x0 exstyle 0x20004
 DARK       PV-SEP-info FAIL        1 etched separators, light pixels in them 255 [#A0A0A0x252 #FFFFFFx3]
 DARK       PV-DLG-histogram INFO        captured: Histogram
 DARK       PV-CAPTION-histogram FAIL        title bar colour #F3F3F3
 DARK       PV-DLG-capture INFO        captured: Screen Capture
 DARK       PV-CAPTION-capture PASS        title bar colour #202020
+  separator capture DARK: window 11,302,273,304 client 260x0 exstyle 0x20004
 DARK       PV-SEP-capture FAIL        1 etched separators, light pixels in them 264 [#A0A0A0x261 #FFFFFFx3]
 DARK       PV-SHEET-settings0 FAIL        frame light pixels 16211 [#F0F0F0x16211]; tab strip colour #F3F3F3
 DARK       PV-CAPTION-settings0 PASS        title bar colour #202020
@@ -45,9 +48,11 @@ DARK       PV-SHEET-settings3 FAIL        frame light pixels 16211 [#F0F0F0x1621
 DARK       PV-CAPTION-settings3 PASS        title bar colour #202020
 DARK       PV-SHEET-settings4 FAIL        frame light pixels 16211 [#F0F0F0x16211]; tab strip colour #F3F3F3
 DARK       PV-CAPTION-settings4 PASS        title bar colour #202020
+  separator settings4 DARK: window 39,143,399,145 client 358x0 exstyle 0x20004
 DARK       PV-SEP-settings4 FAIL        1 etched separators, light pixels in them 362 [#A0A0A0x359 #FFFFFFx3]
 DARK       PV-SHEET-settings5 FAIL        frame light pixels 16211 [#F0F0F0x16211]; tab strip colour #F3F3F3
 DARK       PV-CAPTION-settings5 PASS        title bar colour #202020
+  separator settings5 DARK: window 39,143,399,145 client 358x0 exstyle 0x20004
 DARK       PV-SEP-settings5 FAIL        1 etched separators, light pixels in them 362 [#A0A0A0x359 #FFFFFFx3]
 DARK       PV-DLG-settings INFO        settings pages captured
   core rebar children: 357,142-2007,165 357,167-1169,191 1184,168-2007,190 357,193-2007,215
@@ -81,11 +86,13 @@ DEFAULT    PV-DLG-zoom INFO        captured: Zoom To
 DEFAULT    PV-CAPTION-zoom INFO        title bar colour #F3F3F3
 DEFAULT    PV-DLG-info INFO        captured: Image Properties
 DEFAULT    PV-CAPTION-info INFO        title bar colour #F3F3F3
+  separator info DEFAULT: window 11,317,264,319 client 251x0 exstyle 0x20004
 DEFAULT    PV-SEP-info INFO        1 etched separators, light pixels in them 506 [#FFFFFFx254 #A0A0A0x252]
 DEFAULT    PV-DLG-histogram INFO        captured: Histogram
 DEFAULT    PV-CAPTION-histogram INFO        title bar colour #F3F3F3
 DEFAULT    PV-DLG-capture INFO        captured: Screen Capture
 DEFAULT    PV-CAPTION-capture INFO        title bar colour #F3F3F3
+  separator capture DEFAULT: window 11,302,273,304 client 260x0 exstyle 0x20004
 DEFAULT    PV-SEP-capture INFO        1 etched separators, light pixels in them 524 [#FFFFFFx263 #A0A0A0x261]
 DEFAULT    PV-SHEET-settings0 INFO        frame light pixels 16211 [#F0F0F0x16211]; tab strip colour #F3F3F3
 DEFAULT    PV-CAPTION-settings0 INFO        title bar colour #F3F3F3
@@ -97,9 +104,11 @@ DEFAULT    PV-SHEET-settings3 INFO        frame light pixels 16211 [#F0F0F0x1621
 DEFAULT    PV-CAPTION-settings3 INFO        title bar colour #F3F3F3
 DEFAULT    PV-SHEET-settings4 INFO        frame light pixels 16211 [#F0F0F0x16211]; tab strip colour #F3F3F3
 DEFAULT    PV-CAPTION-settings4 INFO        title bar colour #F3F3F3
+  separator settings4 DEFAULT: window 39,143,399,145 client 358x0 exstyle 0x20004
 DEFAULT    PV-SEP-settings4 INFO        1 etched separators, light pixels in them 720 [#FFFFFFx361 #A0A0A0x359]
 DEFAULT    PV-SHEET-settings5 INFO        frame light pixels 16211 [#F0F0F0x16211]; tab strip colour #F0F0F0
 DEFAULT    PV-CAPTION-settings5 INFO        title bar colour #F3F3F3
+  separator settings5 DEFAULT: window 39,143,399,145 client 358x0 exstyle 0x20004
 DEFAULT    PV-SEP-settings5 INFO        1 etched separators, light pixels in them 720 [#F0F0F0x720]
 DEFAULT    PV-DLG-settings INFO        settings pages captured
 Registry: restored; identical=True; SHA-256 before AB741BA6A34CB803C329065D06BADBB3060C3A3D793AE6C70EEA3F8EB555424F / after AB741BA6A34CB803C329065D06BADBB3060C3A3D793AE6C70EEA3F8EB555424F

@@ -92,6 +92,11 @@ public:
     COLORREF SelectedTextColor;
     COLORREF HilightColor;
     COLORREF GrayTextColor;
+    // feature 511: Dark draws a disabled item flat in a readable grey (src/common/themes_menu.h);
+    // FALSE keeps the classic etched look (HilightColor + GrayTextColor) of the Default theme
+    BOOL DisabledFlat;
+    int DisabledInkIndex;    // the ThemeSysColor index of a disabled item (text, icon, arrow)
+    int DisabledSelInkIndex; // the same on the selected row
 
     // cache DC
     CBitmap* CacheBitmap;

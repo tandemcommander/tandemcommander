@@ -11,6 +11,8 @@
 
 #include "precomp.h"
 
+#include "spl_sheetcenter.h" // feature 511
+
 //****************************************************************************
 //
 // CCommonDialog
@@ -78,36 +80,14 @@ void CConfigPageViewer::Transfer(CTransferInfo& ti)
 // CConfigDialog
 //
 
-// helper object for centering the configuration dialog to the parent
-class CCenteredPropertyWindow : public CWindow
+// feature 511: centres the configuration sheet over its parent (spl_sheetcenter.h: a comctl
+// subclass, so the core's Dark frame subclass installed in the meantime stays in place)
+static void CenterSheetOverParent(HWND hSheet)
 {
-protected:
-    virtual LRESULT WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
-    {
-        switch (uMsg)
-        {
-        case WM_WINDOWPOSCHANGING:
-        {
-            WINDOWPOS* pos = (WINDOWPOS*)lParam;
-            if (pos->flags & SWP_SHOWWINDOW)
-            {
-                HWND hParent = GetParent(HWindow);
-                if (hParent != NULL)
-                    SalamanderGeneral->MultiMonCenterWindow(HWindow, hParent, TRUE);
-            }
-            break;
-        }
-
-        case WM_APP + 1000: // detach from the dialog (it is already centered)
-        {
-            DetachWindow();
-            delete this; // a bit of a hack, but nobody will touch 'this' anymore, so it's fine
-            return 0;
-        }
-        }
-        return CWindow::WindowProc(uMsg, wParam, lParam);
-    }
-};
+    HWND hParent = GetParent(hSheet);
+    if (hParent != NULL)
+        SalamanderGeneral->MultiMonCenterWindow(hSheet, hParent, TRUE);
+}
 
 #ifndef LPDLGTEMPLATEEX
 #include <pshpack1.h>
@@ -130,20 +110,8 @@ typedef struct DLGTEMPLATEEX
 // helper callback for centering the configuration dialog to the parent and removing the '?' button from the caption
 int CALLBACK CenterCallback(HWND HWindow, UINT uMsg, LPARAM lParam)
 {
-    if (uMsg == PSCB_INITIALIZED) // attach to the dialog
-    {
-        CCenteredPropertyWindow* wnd = new CCenteredPropertyWindow;
-        if (wnd != NULL)
-        {
-            wnd->AttachToWindow(HWindow);
-            if (wnd->HWindow == NULL)
-                delete wnd; // window is not attached, destroy it right here
-            else
-            {
-                PostMessage(wnd->HWindow, WM_APP + 1000, 0, 0); // to detach CCenteredPropertyWindow from the dialog
-            }
-        }
-    }
+    if (uMsg == PSCB_INITIALIZED) // centre the sheet when it is shown (feature 511: comctl subclass)
+        SplAttachSheetCentering(HWindow, CenterSheetOverParent);
     if (uMsg == PSCB_PRECREATE) // remove the '?' button from the property sheet header
     {
         // Remove the DS_CONTEXTHELP style from the dialog box template

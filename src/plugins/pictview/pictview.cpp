@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2023 Open Salamander Authors
+﻿// SPDX-FileCopyrightText: 2023 Open Salamander Authors
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
@@ -383,8 +383,12 @@ CButtonData ToolBarButtons[] =
 // sets colors for the entries defined by vceCount
 void RebuildColors(SALCOLOR* colors)
 {
+    // feature 511: in Dark the default area around the picture is near black (the file panels'
+    // background) - the system's application-workspace grey (#ABABAB) glared around the image; a
+    // colour the user chose (no SCF_DEFAULT) is never changed. Rebuilt on every theme switch
+    // (PLUGINEVENT_COLORSCHANGED -> InitGlobalGUIParameters)
     if (GetFValue(colors[vceBackground]) & SCF_DEFAULT)
-        SetRGBPart(&colors[vceBackground], GetSysColor(COLOR_APPWORKSPACE));
+        SetRGBPart(&colors[vceBackground], SalamanderGeneral->IsDarkThemeActive() ? RGB(32, 32, 32) : GetSysColor(COLOR_APPWORKSPACE));
     if (GetFValue(colors[vceTransparent]) & SCF_DEFAULT)
         SetRGBPart(&colors[vceTransparent], GetSysColor(COLOR_WINDOW));
     if (GetFValue(colors[vceFSBackground]) & SCF_DEFAULT)
@@ -2250,6 +2254,75 @@ void CViewerWindow::ApplyRendererTheme()
     SetWindowPos(Renderer.HWindow, NULL, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
 }
 
+// feature 511: the line under the menu bar - the unthemed rebar paints its background, band
+// borders and etched lines with the classic system colours (#A0A0A0 / #FFFFFF in Dark); the Dark
+// palette, as File Comparator's rebar (427) and the core's top rebar get it; back to the system
+// colours after a switch to Default. Every band keeps the colours it was inserted with, so the
+// bands are set too (a toolbar shown later is a new band: ToggleToolBar calls this again)
+void CViewerWindow::ApplyRebarColors(BOOL resetInDefault)
+{
+    if (HRebar == NULL)
+        return;
+    BOOL dark = SalamanderGeneral->IsDarkThemeActive();
+    if (!dark && !resetInDefault)
+        return; // a window opened in Default is never touched
+    SendMessage(HRebar, RB_SETBKCOLOR, 0, (LPARAM)(dark ? SalamanderGeneral->GetThemeSysColor(COLOR_BTNFACE) : CLR_DEFAULT));
+    SendMessage(HRebar, RB_SETTEXTCOLOR, 0, (LPARAM)(dark ? SalamanderGeneral->GetThemeSysColor(COLOR_BTNTEXT) : CLR_DEFAULT));
+    COLORSCHEME cs;
+    cs.dwSize = sizeof(cs);
+    cs.clrBtnHighlight = dark ? SalamanderGeneral->GetThemeSysColor(COLOR_BTNHIGHLIGHT) : CLR_DEFAULT;
+    cs.clrBtnShadow = dark ? SalamanderGeneral->GetThemeSysColor(COLOR_BTNSHADOW) : CLR_DEFAULT;
+    SendMessage(HRebar, RB_SETCOLORSCHEME, 0, (LPARAM)&cs);
+    int bands = (int)SendMessage(HRebar, RB_GETBANDCOUNT, 0, 0);
+    for (int i = 0; i < bands; i++)
+    {
+        REBARBANDINFO rbbi;
+        memset(&rbbi, 0, sizeof(rbbi));
+        rbbi.cbSize = sizeof(REBARBANDINFO);
+        rbbi.fMask = RBBIM_COLORS;
+        rbbi.clrFore = dark ? SalamanderGeneral->GetThemeSysColor(COLOR_BTNTEXT) : CLR_DEFAULT;
+        rbbi.clrBack = dark ? SalamanderGeneral->GetThemeSysColor(COLOR_BTNFACE) : CLR_DEFAULT;
+        SendMessage(HRebar, RB_SETBANDINFO, i, (LPARAM)&rbbi);
+    }
+    RedrawWindow(HRebar, NULL, NULL, RDW_INVALIDATE | RDW_ERASE | RDW_FRAME | RDW_ALLCHILDREN);
+}
+
+void PaintDarkNCEdge(HWND hWnd)
+{
+    if (hWnd == NULL || !SalamanderGeneral->IsDarkThemeActive())
+        return;
+    LONG_PTR ex = GetWindowLongPtr(hWnd, GWL_EXSTYLE);
+    BOOL clientEdge = (ex & WS_EX_CLIENTEDGE) != 0;
+    if (!clientEdge && (ex & WS_EX_STATICEDGE) == 0)
+        return;
+    RECT r;
+    GetWindowRect(hWnd, &r);
+    OffsetRect(&r, -r.left, -r.top);
+    HDC dc = GetWindowDC(hWnd);
+    if (dc == NULL)
+        return;
+    // the sunken edge with the Dark palette's 3D colours: outer shadow (top, left) / highlight
+    // (bottom, right); a client edge also has the inner dark shadow / light pair
+    int rings = clientEdge ? 2 : 1;
+    for (int ring = 0; ring < rings; ring++)
+    {
+        HBRUSH tl = SalamanderGeneral->GetThemeSysColorBrush(ring == 0 ? COLOR_3DSHADOW : COLOR_3DDKSHADOW);
+        HBRUSH br = SalamanderGeneral->GetThemeSysColorBrush(ring == 0 ? COLOR_3DHILIGHT : COLOR_3DLIGHT);
+        RECT e = {r.left + ring, r.top + ring, r.right - ring, r.bottom - ring};
+        if (e.right - e.left < 2 || e.bottom - e.top < 2)
+            break;
+        RECT line = {e.left, e.top, e.right - 1, e.top + 1}; // top
+        FillRect(dc, &line, tl);
+        line = {e.left, e.top, e.left + 1, e.bottom - 1}; // left
+        FillRect(dc, &line, tl);
+        line = {e.left, e.bottom - 1, e.right, e.bottom}; // bottom
+        FillRect(dc, &line, br);
+        line = {e.right - 1, e.top, e.right, e.bottom}; // right
+        FillRect(dc, &line, br);
+    }
+    ReleaseDC(hWnd, dc);
+}
+
 // feature 427: repaints a top-level window of the viewer's thread and all its children
 static BOOL CALLBACK RepaintThreadWindow427(HWND hWnd, LPARAM)
 {
@@ -2754,6 +2827,7 @@ void CViewerWindow::ToggleToolBar()
         ToolBar->CreateWnd(HRebar);
         FillToolBar();
         InsertToolBarBand();
+        ApplyRebarColors(FALSE); // feature 511: the new band gets the Dark colours too
         G.ToolbarVisible = TRUE;
     }
     else
@@ -3060,6 +3134,7 @@ CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
         UpdateEnablers();
         ApplyRendererTheme(); // feature 427 (review 4, M5): the image window's scrollbars in Dark
+        ApplyRebarColors(FALSE); // feature 511: no light line under the menu bar in Dark
 
         break;
     }
@@ -3215,6 +3290,9 @@ CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             InitializeGraphics();
             SalamanderGeneral->ThemeApplyToDialog(HWindow); // feature 427: the status bar follows the switch
             ApplyRendererTheme();
+            ApplyRebarColors(TRUE); // feature 511: the rebar follows the switch both ways
+            if (HHistogramWindow != NULL)
+                SalamanderGeneral->ThemeApplyToTopLevel(HHistogramWindow); // feature 511: its title bar
             if (StatusBar != NULL)
                 StatusBar->LoadIcons(); // feature 427: the part icons for the new theme
             // every window of this viewer's thread (the toolbar, the histogram window and its

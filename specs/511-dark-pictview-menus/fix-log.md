@@ -86,3 +86,73 @@ detach restores the saved procedure - the original sheet procedure - and so unho
 subclass chain (its header stays, later `SetWindowSubclass` calls see it and do not re-hook). The
 same helper is copied in File Comparator (`dialogs4.cpp`), FTP (`dialogs1.cpp`) and the two sample
 plug-ins.
+
+## Baseline (T001) - the full before run
+
+`probe/result_before.txt` / `result_before_rows.txt` (third run at `c144d697`'s build; the second one
+caught half-open popups in PictView's bar - the probe now waits until a popup is larger than 30x20
+and its size is stable). Registry restored and identical. 24 FAIL rows, all Dark:
+
+- `MENU-core1..5, core7`, `MENU-pv1, pv2`, `MENU-pv_pages`, `MENU-pv_context`: lowest 1.46
+  (`#464646` on `#2D2D2D`); `PV-PAGES`: disabled rows 1.46, the selected first row 1.63
+  (`#2B2D2D` on `#264F78`); enabled rows of View 8.50 (lowest; others 12.08).
+- `PV-LINE` 2655 light px; `PV-BACK` `#ABABAB`.
+- `PV-CAPTION-histogram` `#F3F3F3` (the other dialogs' title bars `#202020`).
+- `PV-SEP-info / capture / settings4 / settings5`: `#A0A0A0` lines. Diagnostics: each separator is
+  2 px high with **client height 0** and ex-style `0x20004` (`WS_EX_STATICEDGE`, which the system
+  gives an etched static) - the whole line is the non-client edge, drawn with the light 3D colours;
+  the core's etched-line subclass (044) repaints only the client area.
+- `PV-SHEET-settings0..5`: 16211 light px `#F0F0F0` in the frame, tab strip `#F3F3F3`.
+- Default: disabled rows 2.29 (`#A0A0A0` on `#F0F0F0`), the reference for `DEFAULT-SAME`.
+
+## Analyze
+
+Run 1: HIGH E1 - nothing tested a live theme switch (FR-008); fixed by T019 (probe part `Run-Live`:
+start in Default with PictView and the Histogram, command 2944 to Dark, rows `LIVE-PV-*` and the
+Histogram's caption; 2943 back, the viewer compared with a viewer opened in Default). LOW U1 (a
+placeholder in the plan) fixed; LOW E2 (user-set background kept) covered by code review - the
+rule only rewrites a value with `SCF_DEFAULT`. Run 2: no CRITICAL / HIGH.
+
+## Implementation
+
+- `src/common/themes_menu.h` (new): `ThemeMenuDisabledIsFlat(dark)`, `ThemeMenuDisabledInkIndex(selected)`
+  -> `COLOR_GRAYTEXT` / `COLOR_INACTIVECAPTIONTEXT`. `saltests` `TestDarkMenuDisabledLook511`.
+- `src/menu.h`, `src/menu3.cpp`: `CMenuSharedResources::DisabledFlat` / `DisabledInkIndex` /
+  `DisabledSelInkIndex` set in `Create`; Dark draws disabled text once in the ink (selected row: the
+  selected ink), icons (`DrawCheckBitmap` mono path, `DrawCheckImage`), `MENU_TYPE_BITMAP` items and
+  the submenu arrow without the +1 px highlight copy, with `ThemeSysColorBrush(ink)`. Default runs
+  the old code unchanged. The 32-bit alpha icon path (AlphaBlend at 128) is unchanged in both.
+- `src/themes.cpp`: (a) `ThemeEtchedLineSubclassProc` repaints the non-client static edge of an
+  etched static in Dark (`ThemeDrawEdge` `EDGE_SUNKEN` -> 3DDKSHADOW / 3DLIGHT, the dark etched pair);
+  (b) `ThemeSubclassPropSheetFrame` subclasses the sheet's `SysTabControl32` child (looked up by
+  class, never `PSM_GETTABCONTROL`: the core's tree sheets are no comctl sheets) and paints the tab
+  strip in Dark (`ThemePaintSheetTabs`; pages excluded from the clip, off-screen buffer, focus
+  rectangle with keyboard cues, prefix hidden when the accelerator cues are).
+- `src/plugins/shared/spl_sheetcenter.h` (new): the sheet centring as a comctl subclass that removes
+  itself; PictView, File Comparator, FTP, DemoPlug, DemoView use it instead of the `CWindow`
+  attach / posted detach (the cause of the light frame; `WM_USER_CFGDLGDETACH` removed from PictView).
+- PictView: `CViewerWindow::ApplyRebarColors` (creation, a new toolbar band, every
+  `WM_USER_VIEWERCFGCHNG` with reset); `PaintDarkNCEdge` after the default `WM_NCPAINT` of the image
+  window (2-px client edge: 3DSHADOW / 3DHILIGHT outer, 3DDKSHADOW / 3DLIGHT inner) and of the
+  Histogram graph (1-px static edge); `RebuildColors`: `SCF_DEFAULT` background `RGB(32,32,32)` in
+  Dark; Histogram: `ThemeApplyToTopLevel` in `WM_CREATE` and from the viewer on a switch, its
+  separator pens made at paint time from `GetThemeSysColor`.
+
+Checks: `.\build.cmd` BUILD SUCCEEDED (one pre-existing warning `zip.cpp(6177)` C4244, not this
+feature's); `saltests`: 660443 checks, 0 failed; `python tools/check_encoding.py --strict`: TOTAL 0.
+
+## After run 1 (T016, T019)
+
+`probe/result_after.txt` / `result_after_rows.txt`, captures `probe/captures_after/`; registry restored
+and identical. Dark, every row PASS: `MENU-*` lowest 4.66 (`#969696` on `#2D2D2D`; enabled 12.08);
+`MENU-pv_pages` selected disabled row 3.66 (`#AAAAAA` on `#264F78`); `PV-PAGES` disabled 4.66 <= 0.75 x
+8.50; `PV-LINE` 0 (was 2655); `PV-EDGE` 0; `PV-BACK` `#202020` (was `#ABABAB`); `PV-CAPTION-histogram`
+`#202020` (was `#F3F3F3`); `PV-SEP-*` 0 (were 255-362); `PV-SHEET-settings0..5` frame 0 light px (was
+16211), tab strip `#2D2D2D` (was `#F3F3F3`). Live switch: `LIVE-PV-LINE` 0, `LIVE-PV-EDGE` 0,
+`LIVE-PV-BACK` `#202020`, `PV-CAPTION-live-histogram` `#202020`, `LIVE-BACK-TO-DEFAULT` 0 px.
+Default: `DEFAULT-SAME` 0 px for 33 of 34 captures (all menus but one, the PictView window, all
+dialogs). `ROWS: 1 FAIL`: `core2_DEFAULT.png` 724 px - the **before** capture was taken while the
+popup still painted its last items (the arrow of *New* and the item *Exit* missing; the before Dark
+capture of the same popup also has one text row fewer, 21 vs 22). Not a regression: the Default path
+of `menu3.cpp` is the unchanged code (`DisabledFlat` FALSE). The probe now takes a popup capture only
+when two captures 60 ms apart are equal (`Stable-Capture`).

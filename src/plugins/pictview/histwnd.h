@@ -44,9 +44,6 @@ protected:
     BOOL ShowOtherChannels;
     CBackbufferedDC DC;
     HPEN Pen[5];
-    HPEN LightHPen;
-    HPEN FaceHPen;
-    HPEN ShadowHPen;
     void Paint();
     virtual LRESULT WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam);
 };

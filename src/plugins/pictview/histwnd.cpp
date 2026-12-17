@@ -42,10 +42,6 @@ CHistogramControl::CHistogramControl(LPDWORD* data)
     Pen[Green] = CreatePen(PS_SOLID, 0, 0x00FF00);
     Pen[Blue] = CreatePen(PS_SOLID, 0, 0xFF4020);
 
-    LightHPen = CreatePen(PS_SOLID, 0, GetSysColor(COLOR_3DHILIGHT));
-    FaceHPen = CreatePen(PS_SOLID, 0, GetSysColor(COLOR_3DFACE));
-    ShadowHPen = CreatePen(PS_SOLID, 0, GetSysColor(COLOR_3DSHADOW));
-
     DWORD peak[5] = {0, 0, 0, 0, 0};
     double average = 0;
     int c;
@@ -85,9 +81,6 @@ CHistogramControl::~CHistogramControl()
     int c;
     for (c = 0; c < 4; c++)
         DeleteObject(Pen[c]);
-    DeleteObject(LightHPen);
-    DeleteObject(FaceHPen);
-    DeleteObject(ShadowHPen);
 }
 
 int CHistogramControl::SetChannel(int channel)
@@ -149,23 +142,30 @@ void CHistogramControl::Paint()
         }
     }
 
-    // draw the separator
+    // draw the separator; feature 511: in the theme's 3D colours, made at paint time so that they
+    // follow a theme switch (the system's light colours were a white line in Dark)
+    HPEN lightHPen = CreatePen(PS_SOLID, 0, SalamanderGeneral->GetThemeSysColor(COLOR_3DHILIGHT));
+    HPEN faceHPen = CreatePen(PS_SOLID, 0, SalamanderGeneral->GetThemeSysColor(COLOR_3DFACE));
+    HPEN shadowHPen = CreatePen(PS_SOLID, 0, SalamanderGeneral->GetThemeSysColor(COLOR_3DSHADOW));
     int top = height;
-    oldPen = HPEN(SelectObject(DC, LightHPen));
+    oldPen = HPEN(SelectObject(DC, lightHPen));
     MoveToEx(DC, 0, top, NULL);
     LineTo(DC, DC.GetRect().right - DC.GetRect().left, top);
     top++;
 
-    HPEN(SelectObject(DC, FaceHPen));
+    HPEN(SelectObject(DC, faceHPen));
     MoveToEx(DC, 0, top, NULL);
     LineTo(DC, DC.GetRect().right - DC.GetRect().left, top);
     top++;
 
-    HPEN(SelectObject(DC, ShadowHPen));
+    HPEN(SelectObject(DC, shadowHPen));
     MoveToEx(DC, 0, top, NULL);
     LineTo(DC, DC.GetRect().right - DC.GetRect().left, top);
     top++;
     SelectObject(DC, oldPen);
+    DeleteObject(lightHPen);
+    DeleteObject(faceHPen);
+    DeleteObject(shadowHPen);
 
     // draw the tonal band below the histogram
     DWORD color;
@@ -216,6 +216,14 @@ CHistogramControl::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
     case WM_ERASEBKGND:
         return 1;
+
+    case WM_NCPAINT:
+    {
+        // feature 511: the static edge in the Dark palette (the system draws it light)
+        LRESULT ret = CWindow::WindowProc(uMsg, wParam, lParam);
+        PaintDarkNCEdge(HWindow);
+        return ret;
+    }
     }
     return CWindow::WindowProc(uMsg, wParam, lParam);
 }
@@ -416,6 +424,9 @@ CHistogramWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     {
     case WM_CREATE:
     {
+        // feature 511: a dark title bar in Dark (the viewer's own window has one since 036); the
+        // viewer re-applies it on a theme switch (WM_USER_VIEWERCFGCHNG)
+        SalamanderGeneral->ThemeApplyToTopLevel(HWindow);
         if (!Init())
             return -1;
         break;
