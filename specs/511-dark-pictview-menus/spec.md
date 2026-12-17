@@ -26,8 +26,9 @@ Default):
   etched way. In Default the same items are `#A0A0A0` etched on `#F0F0F0` (2.29:1) - the classic
   look, which stays.
 - The plug-ins that draw their own dark menus (Markdown Viewer, Code Viewer, Git Client) already
-  draw disabled text flat in the Dark grey text colour (150,150,150; 4.66:1 on the menu) - readable,
-  not changed.
+  draw disabled text flat in the Dark grey text colour (150,150,150; 4.66:1 on the menu) - read in
+  their code; Code Viewer's File / Edit / View menus are also captured by the probe (review round 1
+  of 511: before, the claim rested on code reading only) - readable, not changed.
 - PictView's chrome above the image holds 2655 light neutral pixels (`#A0A0A0` x1768, `#FFFFFF`
   x886): the rebar's band border drawn in the classic light colours (the rebar is unthemed) and the
   image window's sunken client edge drawn by the system in its light 3D colours (also the white line
@@ -205,7 +206,8 @@ background; a user who chose a colour keeps it.
 ### Measurable Outcomes
 
 - **SC-001**: In Dark, every text row of every measured menu (8 main menus, 5 PictView menus,
-  *View > Pages*, PictView's context menu) reaches at least 3.0:1 (before: 1.46:1 in 13 of them).
+  *View > Pages*, PictView's context menu, the panels' file and empty-area context menus, Code
+  Viewer's menus) reaches at least 3.0:1 (before: 1.46:1 in 13 of them).
 - **SC-002**: In Dark, the disabled rows of *View > Pages* are at most 0.75 times as contrasting as
   the enabled rows of *View* (still visibly disabled).
 - **SC-003**: In Dark, PictView's chrome above the image holds 0 light neutral pixels (before 2655).
@@ -222,8 +224,8 @@ background; a user who chose a colour keeps it.
 ## Assumptions
 
 - Assumption (autonomous run): the program-wide scope is the core's shared popup menu - the menus of
-  plug-ins that draw their own menus already draw disabled items readably (measured: Markdown Viewer,
-  Code Viewer, Git Client use the Dark grey text colour); plug-ins with native (system-drawn) menus
+  plug-ins that draw their own menus already draw disabled items readably (read in the code: Markdown Viewer,
+  Code Viewer, Git Client use the Dark grey text colour; Code Viewer's menus captured); plug-ins with native (system-drawn) menus
   show light system menus in which disabled items are the system's readable grey.
 - Assumption (autonomous run): no change to the plug-in interface - PictView uses the interface's
   existing theme services; the core's menu code serves every plug-in through the existing menu

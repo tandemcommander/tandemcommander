@@ -1,0 +1,200 @@
+pvdark511_probe after4 on D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe; OS 10.0.26300.0
+  core rebar children: 357,142-2007,165 357,167-1169,191 1184,168-2007,190 357,193-2007,215
+DARK       MENU-core1 PASS        18 text rows, lowest contrast 4,66; rows y+h:contrast(ink/bg): 9+12:12,08(#F0F0F0/#2D2D2D) 30+9:12,08(#F0F0F0/#2D2D2D) 57+9:12,08(#F0F0F0/#2D2D2D) 78+9:12,08(#F0F0F0/#2D2D2D) 99+9:12,08(#F0F0F0/#2D2D2D) 120+9:12,08(#F0F0F0/#2D2D2D) 141+9:12,08(#F0F0F0/#2D2D2D) 162+9:12,08(#F0F0F0/#2D2D2D) 183+12:12,08(#F0F0F0/#2D2D2D) 210+9:4,66(#969696/#2D2D2D) 237+12:12,08(#F0F0F0/#2D2D2D) 258+9:12,08(#F0F0F0/#2D2D2D) 279+9:12,08(#F0F0F0/#2D2D2D) 306+10:12,08(#F0F0F0/#2D2D2D) 327+12:12,08(#F0F0F0/#2D2D2D) 354+9:12,08(#F0F0F0/#2D2D2D) 375+9:12,08(#F0F0F0/#2D2D2D) 402+9:12,08(#F0F0F0/#2D2D2D)
+DARK       MENU-core2 PASS        21 text rows, lowest contrast 4,66; rows y+h:contrast(ink/bg): 9+10:4,66(#969696/#2D2D2D) 30+9:4,66(#969696/#2D2D2D) 51+9:4,66(#969696/#2D2D2D) 72+9:4,66(#969696/#2D2D2D) 93+9:4,66(#969696/#2D2D2D) 114+9:4,66(#969696/#2D2D2D) 135+9:4,66(#969696/#2D2D2D) 156+9:12,08(#F0F0F0/#2D2D2D) 177+12:4,66(#969696/#2D2D2D) 198+10:4,66(#969696/#2D2D2D) 219+9:4,66(#969696/#2D2D2D) 240+9:4,66(#969696/#2D2D2D) 261+12:4,66(#969696/#2D2D2D) 282+12:4,66(#969696/#2D2D2D) 309+12:4,66(#969696/#2D2D2D) 330+9:12,08(#F0F0F0/#2D2D2D) 351+12:4,66(#969696/#2D2D2D) 372+9:4,66(#969696/#2D2D2D) 393+9:4,66(#969696/#2D2D2D) 414+12:4,66(#969696/#2D2D2D) 441+9:12,08(#F0F0F0/#2D2D2D)
+DARK       MENU-core3 PASS        15 text rows, lowest contrast 4,66; rows y+h:contrast(ink/bg): 9+9:4,66(#969696/#2D2D2D) 30+12:4,66(#969696/#2D2D2D) 51+9:4,66(#969696/#2D2D2D) 72+9:4,66(#969696/#2D2D2D) 99+12:4,66(#969696/#2D2D2D) 120+12:4,66(#969696/#2D2D2D) 141+12:12,08(#F0F0F0/#2D2D2D) 162+12:4,66(#969696/#2D2D2D) 189+9:12,08(#F0F0F0/#2D2D2D) 210+9:4,66(#969696/#2D2D2D) 231+9:12,08(#F0F0F0/#2D2D2D) 252+9:12,08(#F0F0F0/#2D2D2D) 273+9:4,66(#969696/#2D2D2D) 294+9:4,66(#969696/#2D2D2D) 321+9:12,08(#F0F0F0/#2D2D2D)
+DARK       MENU-core4 PASS        18 text rows, lowest contrast 4,66; rows y+h:contrast(ink/bg): 9+12:12,08(#F0F0F0/#2D2D2D) 30+12:12,08(#F0F0F0/#2D2D2D) 51+12:12,08(#F0F0F0/#2D2D2D) 72+12:4,66(#969696/#2D2D2D) 93+12:12,08(#F0F0F0/#2D2D2D) 114+9:12,08(#F0F0F0/#2D2D2D) 135+9:12,08(#F0F0F0/#2D2D2D) 156+9:4,66(#969696/#2D2D2D) 177+12:4,66(#969696/#2D2D2D) 204+12:4,66(#969696/#2D2D2D) 225+12:4,66(#969696/#2D2D2D) 252+9:12,08(#F0F0F0/#2D2D2D) 273+9:12,08(#F0F0F0/#2D2D2D) 294+9:12,08(#F0F0F0/#2D2D2D) 321+10:12,08(#F0F0F0/#2D2D2D) 342+9:12,08(#F0F0F0/#2D2D2D) 369+9:12,08(#F0F0F0/#2D2D2D) 390+12:12,08(#F0F0F0/#2D2D2D)
+DARK       MENU-core5 PASS        14 text rows, lowest contrast 4,66; rows y+h:contrast(ink/bg): 9+12:12,08(#F0F0F0/#2D2D2D) 36+9:4,66(#969696/#2D2D2D) 63+12:12,08(#F0F0F0/#2D2D2D) 84+9:12,08(#F0F0F0/#2D2D2D) 105+12:12,08(#F0F0F0/#2D2D2D) 126+9:12,08(#F0F0F0/#2D2D2D) 147+12:12,08(#F0F0F0/#2D2D2D) 168+9:12,08(#F0F0F0/#2D2D2D) 189+9:12,08(#F0F0F0/#2D2D2D) 210+12:12,08(#F0F0F0/#2D2D2D) 231+9:12,08(#F0F0F0/#2D2D2D) 252+9:12,08(#F0F0F0/#2D2D2D) 273+9:12,08(#F0F0F0/#2D2D2D) 294+9:12,08(#F0F0F0/#2D2D2D)
+DARK       MENU-core6 PASS        7 text rows, lowest contrast 12,08; rows y+h:contrast(ink/bg): 9+12:12,08(#F0F0F0/#2D2D2D) 30+12:12,08(#F0F0F0/#2D2D2D) 57+9:12,08(#F0F0F0/#2D2D2D) 78+12:12,08(#F0F0F0/#2D2D2D) 105+9:12,08(#F0F0F0/#2D2D2D) 126+9:12,08(#F0F0F0/#2D2D2D) 147+9:12,08(#F0F0F0/#2D2D2D)
+DARK       MENU-core7 PASS        18 text rows, lowest contrast 4,66; rows y+h:contrast(ink/bg): 9+12:12,08(#F0F0F0/#2D2D2D) 30+9:12,08(#F0F0F0/#2D2D2D) 57+9:12,08(#F0F0F0/#2D2D2D) 78+9:12,08(#F0F0F0/#2D2D2D) 99+9:12,08(#F0F0F0/#2D2D2D) 120+9:12,08(#F0F0F0/#2D2D2D) 141+9:12,08(#F0F0F0/#2D2D2D) 162+9:12,08(#F0F0F0/#2D2D2D) 183+12:12,08(#F0F0F0/#2D2D2D) 210+9:4,66(#969696/#2D2D2D) 237+12:12,08(#F0F0F0/#2D2D2D) 258+9:12,08(#F0F0F0/#2D2D2D) 279+9:12,08(#F0F0F0/#2D2D2D) 306+10:12,08(#F0F0F0/#2D2D2D) 327+12:12,08(#F0F0F0/#2D2D2D) 354+9:12,08(#F0F0F0/#2D2D2D) 375+9:12,08(#F0F0F0/#2D2D2D) 402+9:12,08(#F0F0F0/#2D2D2D)
+DARK       MENU-core8 PASS        2 text rows, lowest contrast 12,08; rows y+h:contrast(ink/bg): 9+9:12,08(#F0F0F0/#2D2D2D) 30+9:12,08(#F0F0F0/#2D2D2D)
+  core DARK: popups at bar x 8,40,80,112,192,248,304,352
+DARK       CORE-MENUBAR INFO        8 popups of the main menu bar measured
+DARK       PV-LINE PASS        light neutral pixels in the chrome above the image (outside the menu bar and toolbar windows): 0 []; rebar y 0..47, image window y 47, its client y 49
+  PV-LINE DARK row colours at x 300 (rebar to image client): 0:#2D2D2D 1:#2D2D2D 2:#2D2D2D 3:#2D2D2D 4:#2D2D2D 5:#2D2D2D 6:#2D2D2D 7:#2D2D2D 8:#2D2D2D 9:#2D2D2D 10:#2D2D2D 11:#2D2D2D 12:#2D2D2D 13:#2D2D2D 14:#2D2D2D 15:#2D2D2D 16:#2D2D2D 17:#2D2D2D 18:#2D2D2D 19:#2D2D2D 20:#2D2D2D 21:#2D2D2D 22:#2D2D2D 23:#1A1A1A 24:#464646 25:#2D2D2D 26:#2D2D2D 27:#2D2D2D 28:#2D2D2D 29:#DADADA 30:#DADADA 31:#DADADA 32:#2D2D2D 33:#2D2D2D 34:#2D2D2D 35:#2D2D2D 36:#2D2D2D 37:#2D2D2D 38:#2D2D2D 39:#2D2D2D 40:#2D2D2D 41:#2D2D2D 42:#2D2D2D 43:#2D2D2D 44:#2D2D2D 45:#2D2D2D 46:#2D2D2D 47:#1A1A1A 48:#101010 49:#202020
+DARK       PV-EDGE PASS        light neutral pixels in the image window's edge: 0 []
+DARK       PV-BACK PASS        the background around the picture: #202020
+DARK       MENU-pv1 PASS        17 text rows, lowest contrast 4,66; rows y+h:contrast(ink/bg): 9+12:12,08(#F0F0F0/#2D2D2D) 30+9:12,08(#F0F0F0/#2D2D2D) 51+9:12,08(#F0F0F0/#2D2D2D) 78+12:12,08(#F0F0F0/#2D2D2D) 99+12:12,08(#F0F0F0/#2D2D2D) 126+12:12,08(#F0F0F0/#2D2D2D) 153+12:12,08(#F0F0F0/#2D2D2D) 174+9:4,66(#969696/#2D2D2D) 195+12:12,08(#F0F0F0/#2D2D2D) 222+9:12,08(#F0F0F0/#2D2D2D) 243+12:12,08(#F0F0F0/#2D2D2D) 264+9:12,08(#F0F0F0/#2D2D2D) 285+12:12,08(#F0F0F0/#2D2D2D) 306+9:12,08(#F0F0F0/#2D2D2D) 333+9:12,08(#F0F0F0/#2D2D2D) 354+9:12,08(#F0F0F0/#2D2D2D) 375+9:12,08(#F0F0F0/#2D2D2D)
+DARK       MENU-pv2 PASS        9 text rows, lowest contrast 4,66; rows y+h:contrast(ink/bg): 9+12:12,08(#F0F0F0/#2D2D2D) 30+9:4,66(#969696/#2D2D2D) 57+9:12,08(#F0F0F0/#2D2D2D) 78+9:4,66(#969696/#2D2D2D) 105+9:12,08(#F0F0F0/#2D2D2D) 126+12:12,08(#F0F0F0/#2D2D2D) 147+9:12,08(#F0F0F0/#2D2D2D) 174+12:12,08(#F0F0F0/#2D2D2D) 195+12:12,08(#F0F0F0/#2D2D2D)
+DARK       MENU-pv3 PASS        10 text rows, lowest contrast 12,08; rows y+h:contrast(ink/bg): 9+9:12,08(#F0F0F0/#2D2D2D) 30+9:12,08(#F0F0F0/#2D2D2D) 51+9:12,08(#F0F0F0/#2D2D2D) 78+9:12,08(#F0F0F0/#2D2D2D) 99+9:12,08(#F0F0F0/#2D2D2D) 120+11:12,08(#F0F0F0/#2D2D2D) 147+9:12,08(#F0F0F0/#2D2D2D) 168+9:12,08(#F0F0F0/#2D2D2D) 195+9:12,08(#F0F0F0/#2D2D2D) 222+12:12,08(#F0F0F0/#2D2D2D)
+DARK       MENU-pv4 PASS        5 text rows, lowest contrast 12,08; rows y+h:contrast(ink/bg): 9+9:12,08(#F0F0F0/#2D2D2D) 30+9:12,08(#F0F0F0/#2D2D2D) 51+9:12,08(#F0F0F0/#2D2D2D) 72+9:12,08(#F0F0F0/#2D2D2D) 99+12:12,08(#F0F0F0/#2D2D2D)
+DARK       MENU-pv5 PASS        4 text rows, lowest contrast 12,08; rows y+h:contrast(ink/bg): 9+9:12,08(#F0F0F0/#2D2D2D) 30+9:12,08(#F0F0F0/#2D2D2D) 51+9:12,08(#F0F0F0/#2D2D2D) 78+9:12,08(#F0F0F0/#2D2D2D)
+  pv DARK: popups at bar x 8,40,72,112,160
+DARK       PV-MENUBAR INFO        5 popups of the viewer menu bar measured
+DARK       MENU-pv_view PASS        10 text rows, lowest contrast 8,50; rows y+h:contrast(ink/bg): 9+9:12,08(#F0F0F0/#2D2D2D) 30+9:12,08(#F0F0F0/#2D2D2D) 51+9:12,08(#F0F0F0/#2D2D2D) 78+9:12,08(#F0F0F0/#2D2D2D) 99+9:12,08(#F0F0F0/#2D2D2D) 120+11:12,08(#F0F0F0/#2D2D2D) 147+9:12,08(#F0F0F0/#2D2D2D) 168+9:12,08(#F0F0F0/#2D2D2D) 195+9:12,08(#F0F0F0/#2D2D2D) 216+21:8,50(#FFFFFF/#264F78)
+DARK       MENU-pv_pages PASS        5 text rows, lowest contrast 3,66; rows y+h:contrast(ink/bg): 3+21:3,66(#AAAAAA/#264F78) 30+12:4,66(#969696/#2D2D2D) 57+12:4,66(#969696/#2D2D2D) 78+12:4,66(#969696/#2D2D2D) 105+12:4,66(#969696/#2D2D2D)
+DARK       PV-PAGES PASS        disabled rows (the first, selected, not counted) 4: contrast 4,66..4,66; enabled rows of View from 8,50
+DARK       MENU-pv_context PASS        14 text rows, lowest contrast 4,66; rows y+h:contrast(ink/bg): 9+12:4,66(#969696/#2D2D2D) 30+12:12,08(#F0F0F0/#2D2D2D) 51+12:12,08(#F0F0F0/#2D2D2D) 72+9:4,66(#969696/#2D2D2D) 99+12:12,08(#F0F0F0/#2D2D2D) 120+9:4,66(#969696/#2D2D2D) 141+12:12,08(#F0F0F0/#2D2D2D) 168+12:12,08(#F0F0F0/#2D2D2D) 189+12:4,66(#969696/#2D2D2D) 210+12:4,66(#969696/#2D2D2D) 237+9:12,08(#F0F0F0/#2D2D2D) 258+9:12,08(#F0F0F0/#2D2D2D) 279+9:12,08(#F0F0F0/#2D2D2D) 306+9:12,08(#F0F0F0/#2D2D2D)
+DARK       PV-FULL INFO        full screen captured
+DARK       PV-DLG-zoom INFO        captured: Zoom To
+DARK       PV-CAPTION-zoom PASS        title bar colour #202020
+DARK       PV-DLG-info INFO        captured: Image Properties
+DARK       PV-CAPTION-info PASS        title bar colour #202020
+  separator info DARK: window 11,317,264,319 client 251x0 exstyle 0x20004
+DARK       PV-SEP-info PASS        1 etched separators, light pixels in them 0 []
+DARK       PV-DLG-histogram INFO        captured: Histogram
+DARK       PV-CAPTION-histogram PASS        title bar colour #202020
+DARK       PV-DLG-capture INFO        captured: Screen Capture
+DARK       PV-CAPTION-capture PASS        title bar colour #202020
+  separator capture DARK: window 11,302,273,304 client 260x0 exstyle 0x20004
+DARK       PV-SEP-capture PASS        1 etched separators, light pixels in them 0 []
+DARK       PV-HOTKEY-capture PASS        hot key field 95,203,211,223: text pixels 215 (enabled True)
+DARK       PV-DISRADIO-capture PASS        1 disabled radio buttons: etched-colour pixels 0, flat grey pixels 443
+  sheet settings0 DARK: child #32770 18,60,420,304 style 0x5001044C
+  sheet settings0 DARK: child Button 187,314,262,337 style 0x50030001
+  sheet settings0 DARK: child Button 268,314,343,337 style 0x50010000
+  sheet settings0 DARK: child Button 349,314,424,337 style 0x50030000
+  sheet settings0 DARK: child SysTabControl32 14,38,424,308 style 0x54030240
+DARK       PV-SHEET-settings0 PASS        frame light pixels 0 []; tab strip colour #2D2D2D, label pixels 191, pixels not of the strip colour 5148; captures with a blank strip before this one 0
+DARK       PV-CAPTION-settings0 PASS        title bar colour #221E23
+  sheet settings1 DARK: child #32770 18,60,420,304 style 0x5001044C
+  sheet settings1 DARK: child Button 187,314,262,337 style 0x50030000
+  sheet settings1 DARK: child Button 268,314,343,337 style 0x50010000
+  sheet settings1 DARK: child Button 349,314,424,337 style 0x50030000
+  sheet settings1 DARK: child SysTabControl32 14,38,424,308 style 0x54030240
+DARK       PV-SHEET-settings1 PASS        frame light pixels 0 []; tab strip colour #2D2D2D, label pixels 207, pixels not of the strip colour 5474; captures with a blank strip before this one 0
+DARK       PV-CAPTION-settings1 PASS        title bar colour #221E23
+  sheet settings2 DARK: child #32770 18,60,420,304 style 0x5001044C
+  sheet settings2 DARK: child Button 187,314,262,337 style 0x50030001
+  sheet settings2 DARK: child Button 268,314,343,337 style 0x50010000
+  sheet settings2 DARK: child Button 349,314,424,337 style 0x50030000
+  sheet settings2 DARK: child SysTabControl32 14,38,424,308 style 0x54030240
+DARK       PV-SHEET-settings2 PASS        frame light pixels 0 []; tab strip colour #2D2D2D, label pixels 183, pixels not of the strip colour 4718; captures with a blank strip before this one 0
+DARK       PV-CAPTION-settings2 PASS        title bar colour #221E23
+  sheet settings3 DARK: child #32770 18,60,420,304 style 0x5001044C
+  sheet settings3 DARK: child Button 187,314,262,337 style 0x50030001
+  sheet settings3 DARK: child Button 268,314,343,337 style 0x50010000
+  sheet settings3 DARK: child Button 349,314,424,337 style 0x50030000
+  sheet settings3 DARK: child SysTabControl32 14,38,424,308 style 0x54030240
+DARK       PV-SHEET-settings3 PASS        frame light pixels 0 []; tab strip colour #2D2D2D, label pixels 208, pixels not of the strip colour 5452; captures with a blank strip before this one 0
+DARK       PV-CAPTION-settings3 PASS        title bar colour #202020
+  sheet settings4 DARK: child #32770 18,60,420,304 style 0x5001044C
+  sheet settings4 DARK: child Button 187,314,262,337 style 0x50030001
+  sheet settings4 DARK: child Button 268,314,343,337 style 0x50010000
+  sheet settings4 DARK: child Button 349,314,424,337 style 0x50030000
+  sheet settings4 DARK: child SysTabControl32 14,38,424,308 style 0x54030240
+DARK       PV-SHEET-settings4 PASS        frame light pixels 0 []; tab strip colour #2D2D2D, label pixels 202, pixels not of the strip colour 5288; captures with a blank strip before this one 0
+DARK       PV-CAPTION-settings4 PASS        title bar colour #202020
+  separator settings4 DARK: window 39,143,399,145 client 358x0 exstyle 0x20004
+DARK       PV-SEP-settings4 PASS        1 etched separators, light pixels in them 0 []
+DARK       PV-DLG-settings INFO        settings pages captured
+  core rebar children: 357,142-2007,165 357,167-1169,191 1184,168-2007,190 357,193-2007,215
+DEFAULT    MENU-core1 INFO        18 text rows, lowest contrast 2,29; rows y+h:contrast(ink/bg): 9+12:18,43(#000000/#F0F0F0) 30+9:18,43(#000000/#F0F0F0) 57+9:18,43(#000000/#F0F0F0) 78+9:18,43(#000000/#F0F0F0) 99+9:18,43(#000000/#F0F0F0) 120+9:18,43(#000000/#F0F0F0) 141+9:18,43(#000000/#F0F0F0) 162+9:18,43(#000000/#F0F0F0) 183+12:18,43(#000000/#F0F0F0) 210+10:2,29(#A0A0A0/#F0F0F0) 237+12:18,43(#000000/#F0F0F0) 258+9:18,43(#000000/#F0F0F0) 279+9:18,43(#000000/#F0F0F0) 306+10:18,43(#000000/#F0F0F0) 327+12:18,43(#000000/#F0F0F0) 354+9:18,43(#000000/#F0F0F0) 375+9:18,43(#000000/#F0F0F0) 402+9:18,43(#000000/#F0F0F0)
+DEFAULT    MENU-core2 INFO        22 text rows, lowest contrast 2,29; rows y+h:contrast(ink/bg): 9+11:2,29(#A0A0A0/#F0F0F0) 30+10:2,29(#A0A0A0/#F0F0F0) 51+10:2,29(#A0A0A0/#F0F0F0) 72+10:2,29(#A0A0A0/#F0F0F0) 93+10:2,29(#A0A0A0/#F0F0F0) 114+10:2,29(#A0A0A0/#F0F0F0) 135+10:2,29(#A0A0A0/#F0F0F0) 156+9:18,43(#000000/#F0F0F0) 177+13:2,29(#A0A0A0/#F0F0F0) 198+10:2,29(#A0A0A0/#F0F0F0) 219+10:2,29(#A0A0A0/#F0F0F0) 240+10:2,29(#A0A0A0/#F0F0F0) 261+13:2,29(#A0A0A0/#F0F0F0) 282+13:2,29(#A0A0A0/#F0F0F0) 309+13:2,29(#A0A0A0/#F0F0F0) 330+9:18,43(#000000/#F0F0F0) 351+13:2,29(#A0A0A0/#F0F0F0) 372+10:2,29(#A0A0A0/#F0F0F0) 393+10:2,29(#A0A0A0/#F0F0F0) 414+13:2,29(#A0A0A0/#F0F0F0) 441+9:18,43(#000000/#F0F0F0) 468+9:18,43(#000000/#F0F0F0)
+DEFAULT    MENU-core3 INFO        15 text rows, lowest contrast 2,29; rows y+h:contrast(ink/bg): 9+10:2,29(#A0A0A0/#F0F0F0) 30+13:2,29(#A0A0A0/#F0F0F0) 51+10:2,29(#A0A0A0/#F0F0F0) 72+10:2,29(#A0A0A0/#F0F0F0) 99+13:2,29(#A0A0A0/#F0F0F0) 120+13:2,29(#A0A0A0/#F0F0F0) 141+12:18,43(#000000/#F0F0F0) 162+13:2,29(#A0A0A0/#F0F0F0) 189+9:18,43(#000000/#F0F0F0) 210+10:2,29(#A0A0A0/#F0F0F0) 231+9:18,43(#000000/#F0F0F0) 252+9:18,43(#000000/#F0F0F0) 273+10:2,29(#A0A0A0/#F0F0F0) 294+10:2,29(#A0A0A0/#F0F0F0) 321+9:18,43(#000000/#F0F0F0)
+DEFAULT    MENU-core4 INFO        18 text rows, lowest contrast 2,29; rows y+h:contrast(ink/bg): 9+12:18,43(#000000/#F0F0F0) 30+12:18,43(#000000/#F0F0F0) 51+12:18,43(#000000/#F0F0F0) 72+13:2,29(#A0A0A0/#F0F0F0) 93+12:18,43(#000000/#F0F0F0) 114+9:18,43(#000000/#F0F0F0) 135+9:18,43(#000000/#F0F0F0) 156+10:2,29(#A0A0A0/#F0F0F0) 177+13:2,29(#A0A0A0/#F0F0F0) 204+13:2,29(#A0A0A0/#F0F0F0) 225+13:2,29(#A0A0A0/#F0F0F0) 252+9:18,43(#000000/#F0F0F0) 273+9:18,43(#000000/#F0F0F0) 294+9:18,43(#000000/#F0F0F0) 321+10:18,43(#000000/#F0F0F0) 342+9:18,43(#000000/#F0F0F0) 369+9:18,43(#000000/#F0F0F0) 390+12:18,43(#000000/#F0F0F0)
+DEFAULT    MENU-core5 INFO        14 text rows, lowest contrast 2,29; rows y+h:contrast(ink/bg): 9+12:18,43(#000000/#F0F0F0) 36+10:2,29(#A0A0A0/#F0F0F0) 63+12:18,43(#000000/#F0F0F0) 84+9:18,43(#000000/#F0F0F0) 105+12:18,43(#000000/#F0F0F0) 126+9:18,43(#000000/#F0F0F0) 147+12:18,43(#000000/#F0F0F0) 168+9:18,43(#000000/#F0F0F0) 189+9:18,43(#000000/#F0F0F0) 210+12:18,43(#000000/#F0F0F0) 231+9:18,43(#000000/#F0F0F0) 252+9:18,43(#000000/#F0F0F0) 273+9:18,43(#000000/#F0F0F0) 294+9:18,43(#000000/#F0F0F0)
+DEFAULT    MENU-core6 INFO        7 text rows, lowest contrast 18,43; rows y+h:contrast(ink/bg): 9+12:18,43(#000000/#F0F0F0) 30+12:18,43(#000000/#F0F0F0) 57+9:18,43(#000000/#F0F0F0) 78+12:18,43(#000000/#F0F0F0) 105+9:18,43(#000000/#F0F0F0) 126+9:18,43(#000000/#F0F0F0) 147+9:18,43(#000000/#F0F0F0)
+DEFAULT    MENU-core7 INFO        18 text rows, lowest contrast 2,29; rows y+h:contrast(ink/bg): 9+12:18,43(#000000/#F0F0F0) 30+9:18,43(#000000/#F0F0F0) 57+9:18,43(#000000/#F0F0F0) 78+9:18,43(#000000/#F0F0F0) 99+9:18,43(#000000/#F0F0F0) 120+9:18,43(#000000/#F0F0F0) 141+9:18,43(#000000/#F0F0F0) 162+9:18,43(#000000/#F0F0F0) 183+12:18,43(#000000/#F0F0F0) 210+10:2,29(#A0A0A0/#F0F0F0) 237+12:18,43(#000000/#F0F0F0) 258+9:18,43(#000000/#F0F0F0) 279+9:18,43(#000000/#F0F0F0) 306+10:18,43(#000000/#F0F0F0) 327+12:18,43(#000000/#F0F0F0) 354+9:18,43(#000000/#F0F0F0) 375+9:18,43(#000000/#F0F0F0) 402+9:18,43(#000000/#F0F0F0)
+DEFAULT    MENU-core8 INFO        2 text rows, lowest contrast 18,43; rows y+h:contrast(ink/bg): 9+9:18,43(#000000/#F0F0F0) 30+9:18,43(#000000/#F0F0F0)
+  core DEFAULT: popups at bar x 8,40,80,112,192,248,304,352
+DEFAULT    CORE-MENUBAR INFO        8 popups of the main menu bar measured
+DEFAULT    PV-LINE INFO        light neutral pixels in the chrome above the image (outside the menu bar and toolbar windows): 2655 [#A0A0A0x1768 #FFFFFFx886 #E3E3E3x1]; rebar y 0..47, image window y 47, its client y 49
+  PV-LINE DEFAULT row colours at x 300 (rebar to image client): 0:#F0F0F0 1:#F0F0F0 2:#F0F0F0 3:#F0F0F0 4:#F0F0F0 5:#F0F0F0 6:#F0F0F0 7:#F0F0F0 8:#F0F0F0 9:#F0F0F0 10:#F0F0F0 11:#F0F0F0 12:#F0F0F0 13:#F0F0F0 14:#F0F0F0 15:#F0F0F0 16:#F0F0F0 17:#F0F0F0 18:#F0F0F0 19:#F0F0F0 20:#F0F0F0 21:#F0F0F0 22:#F0F0F0 23:#A0A0A0 24:#FFFFFF 25:#F0F0F0 26:#F0F0F0 27:#F0F0F0 28:#F0F0F0 29:#040404 30:#040404 31:#040404 32:#F0F0F0 33:#F0F0F0 34:#F0F0F0 35:#F0F0F0 36:#F0F0F0 37:#F0F0F0 38:#F0F0F0 39:#F0F0F0 40:#F0F0F0 41:#F0F0F0 42:#F0F0F0 43:#F0F0F0 44:#F0F0F0 45:#F0F0F0 46:#F0F0F0 47:#A0A0A0 48:#696969 49:#ABABAB
+DEFAULT    PV-EDGE INFO        light neutral pixels in the image window's edge: 4236 [#FFFFFFx1414 #A0A0A0x1412 #E3E3E3x1410]
+DEFAULT    PV-BACK INFO        the background around the picture: #ABABAB
+DEFAULT    MENU-pv1 INFO        17 text rows, lowest contrast 2,29; rows y+h:contrast(ink/bg): 9+12:18,43(#000000/#F0F0F0) 30+9:18,43(#000000/#F0F0F0) 51+9:18,43(#000000/#F0F0F0) 78+12:18,43(#000000/#F0F0F0) 99+12:18,43(#000000/#F0F0F0) 126+12:18,43(#000000/#F0F0F0) 153+12:18,43(#000000/#F0F0F0) 174+10:2,29(#A0A0A0/#F0F0F0) 195+12:18,43(#000000/#F0F0F0) 222+9:18,43(#000000/#F0F0F0) 243+12:18,43(#000000/#F0F0F0) 264+9:18,43(#000000/#F0F0F0) 285+12:18,43(#000000/#F0F0F0) 306+9:18,43(#000000/#F0F0F0) 333+9:18,43(#000000/#F0F0F0) 354+9:18,43(#000000/#F0F0F0) 375+9:18,43(#000000/#F0F0F0)
+DEFAULT    MENU-pv2 INFO        9 text rows, lowest contrast 2,29; rows y+h:contrast(ink/bg): 9+12:18,43(#000000/#F0F0F0) 30+10:2,29(#A0A0A0/#F0F0F0) 57+9:18,43(#000000/#F0F0F0) 78+10:2,29(#A0A0A0/#F0F0F0) 105+9:18,43(#000000/#F0F0F0) 126+12:18,43(#000000/#F0F0F0) 147+9:18,43(#000000/#F0F0F0) 174+12:18,43(#000000/#F0F0F0) 195+12:18,43(#000000/#F0F0F0)
+DEFAULT    MENU-pv3 INFO        10 text rows, lowest contrast 18,43; rows y+h:contrast(ink/bg): 9+9:18,43(#000000/#F0F0F0) 30+9:18,43(#000000/#F0F0F0) 51+9:18,43(#000000/#F0F0F0) 78+9:18,43(#000000/#F0F0F0) 99+9:18,43(#000000/#F0F0F0) 120+11:18,43(#000000/#F0F0F0) 147+9:18,43(#000000/#F0F0F0) 168+9:18,43(#000000/#F0F0F0) 195+9:18,43(#000000/#F0F0F0) 222+12:18,43(#000000/#F0F0F0)
+DEFAULT    MENU-pv4 INFO        5 text rows, lowest contrast 18,43; rows y+h:contrast(ink/bg): 9+9:18,43(#000000/#F0F0F0) 30+9:18,43(#000000/#F0F0F0) 51+9:18,43(#000000/#F0F0F0) 72+9:18,43(#000000/#F0F0F0) 99+12:18,43(#000000/#F0F0F0)
+DEFAULT    MENU-pv5 INFO        4 text rows, lowest contrast 18,43; rows y+h:contrast(ink/bg): 9+9:18,43(#000000/#F0F0F0) 30+9:18,43(#000000/#F0F0F0) 51+9:18,43(#000000/#F0F0F0) 78+9:18,43(#000000/#F0F0F0)
+  pv DEFAULT: popups at bar x 8,40,72,112,160
+DEFAULT    PV-MENUBAR INFO        5 popups of the viewer menu bar measured
+DEFAULT    MENU-pv_view INFO        10 text rows, lowest contrast 4,50; rows y+h:contrast(ink/bg): 9+9:18,43(#000000/#F0F0F0) 30+9:18,43(#000000/#F0F0F0) 51+9:18,43(#000000/#F0F0F0) 78+9:18,43(#000000/#F0F0F0) 99+9:18,43(#000000/#F0F0F0) 120+11:18,43(#000000/#F0F0F0) 147+9:18,43(#000000/#F0F0F0) 168+9:18,43(#000000/#F0F0F0) 195+9:18,43(#000000/#F0F0F0) 216+21:4,50(#FFFFFF/#0078D7)
+DEFAULT    MENU-pv_pages INFO        5 text rows, lowest contrast 2,29; rows y+h:contrast(ink/bg): 3+21:3,95(#F0F0F0/#0078D7) 30+13:2,29(#A0A0A0/#F0F0F0) 57+13:2,29(#A0A0A0/#F0F0F0) 78+13:2,29(#A0A0A0/#F0F0F0) 105+13:2,29(#A0A0A0/#F0F0F0)
+DEFAULT    PV-PAGES INFO        disabled rows (the first, selected, not counted) 4: contrast 2,29..2,29; enabled rows of View from 18,43
+DEFAULT    MENU-pv_context INFO        14 text rows, lowest contrast 2,29; rows y+h:contrast(ink/bg): 9+13:2,29(#A0A0A0/#F0F0F0) 30+12:18,43(#000000/#F0F0F0) 51+12:18,43(#000000/#F0F0F0) 72+12:2,29(#A0A0A0/#F0F0F0) 99+12:18,43(#000000/#F0F0F0) 120+12:2,29(#A0A0A0/#F0F0F0) 141+12:18,43(#000000/#F0F0F0) 168+12:18,43(#000000/#F0F0F0) 189+13:2,29(#A0A0A0/#F0F0F0) 210+13:2,29(#A0A0A0/#F0F0F0) 237+9:18,43(#000000/#F0F0F0) 258+9:18,43(#000000/#F0F0F0) 279+9:18,43(#000000/#F0F0F0) 306+9:18,43(#000000/#F0F0F0)
+DEFAULT    PV-FULL INFO        full screen captured
+DEFAULT    PV-DLG-zoom INFO        captured: Zoom To
+DEFAULT    PV-CAPTION-zoom INFO        title bar colour #F3F3F3
+DEFAULT    PV-DLG-info INFO        captured: Image Properties
+DEFAULT    PV-CAPTION-info INFO        title bar colour #F3F3F3
+  separator info DEFAULT: window 11,317,264,319 client 251x0 exstyle 0x20004
+DEFAULT    PV-SEP-info INFO        1 etched separators, light pixels in them 506 [#FFFFFFx254 #A0A0A0x252]
+DEFAULT    PV-DLG-histogram INFO        captured: Histogram
+DEFAULT    PV-CAPTION-histogram INFO        title bar colour #F3F3F3
+DEFAULT    PV-DLG-capture INFO        captured: Screen Capture
+DEFAULT    PV-CAPTION-capture INFO        title bar colour #F3F3F3
+  separator capture DEFAULT: window 11,302,273,304 client 260x0 exstyle 0x20004
+DEFAULT    PV-SEP-capture INFO        1 etched separators, light pixels in them 524 [#FFFFFFx263 #A0A0A0x261]
+DEFAULT    PV-HOTKEY-capture INFO        hot key field 95,203,211,223: text pixels 45 (enabled True)
+DEFAULT    PV-DISRADIO-capture INFO        1 disabled radio buttons: etched-colour pixels 0, flat grey pixels 0
+  sheet settings0 DEFAULT: child #32770 18,60,420,304 style 0x5001044C
+  sheet settings0 DEFAULT: child Button 187,314,262,337 style 0x50030001
+  sheet settings0 DEFAULT: child Button 268,314,343,337 style 0x50010000
+  sheet settings0 DEFAULT: child Button 349,314,424,337 style 0x50030000
+  sheet settings0 DEFAULT: child SysTabControl32 14,38,424,308 style 0x54030240
+DEFAULT    PV-SHEET-settings0 INFO        frame light pixels 16211 [#F0F0F0x16211]; tab strip colour #F3F3F3, label pixels 7674, pixels not of the strip colour 6018; captures with a blank strip before this one 0
+DEFAULT    PV-CAPTION-settings0 INFO        title bar colour #F7F0F9
+  sheet settings1 DEFAULT: child #32770 18,60,420,304 style 0x5001044C
+  sheet settings1 DEFAULT: child Button 187,314,262,337 style 0x50030000
+  sheet settings1 DEFAULT: child Button 268,314,343,337 style 0x50010000
+  sheet settings1 DEFAULT: child Button 349,314,424,337 style 0x50030000
+  sheet settings1 DEFAULT: child SysTabControl32 14,38,424,308 style 0x54030240
+DEFAULT    PV-SHEET-settings1 INFO        frame light pixels 16211 [#F0F0F0x16211]; tab strip colour #F3F3F3, label pixels 7674, pixels not of the strip colour 5720; captures with a blank strip before this one 0
+DEFAULT    PV-CAPTION-settings1 INFO        title bar colour #F7F0F9
+  sheet settings2 DEFAULT: child #32770 18,60,420,304 style 0x5001044C
+  sheet settings2 DEFAULT: child Button 187,314,262,337 style 0x50030001
+  sheet settings2 DEFAULT: child Button 268,314,343,337 style 0x50010000
+  sheet settings2 DEFAULT: child Button 349,314,424,337 style 0x50030000
+  sheet settings2 DEFAULT: child SysTabControl32 14,38,424,308 style 0x54030240
+DEFAULT    PV-SHEET-settings2 INFO        frame light pixels 16211 [#F0F0F0x16211]; tab strip colour #F3F3F3, label pixels 7674, pixels not of the strip colour 6412; captures with a blank strip before this one 0
+DEFAULT    PV-CAPTION-settings2 INFO        title bar colour #F7F0F9
+  sheet settings3 DEFAULT: child #32770 18,60,420,304 style 0x5001044C
+  sheet settings3 DEFAULT: child Button 187,314,262,337 style 0x50030001
+  sheet settings3 DEFAULT: child Button 268,314,343,337 style 0x50010000
+  sheet settings3 DEFAULT: child Button 349,314,424,337 style 0x50030000
+  sheet settings3 DEFAULT: child SysTabControl32 14,38,424,308 style 0x54030240
+DEFAULT    PV-SHEET-settings3 INFO        frame light pixels 16211 [#F0F0F0x16211]; tab strip colour #F3F3F3, label pixels 7674, pixels not of the strip colour 5740; captures with a blank strip before this one 0
+DEFAULT    PV-CAPTION-settings3 INFO        title bar colour #F7F0F9
+  sheet settings4 DEFAULT: child #32770 18,60,420,304 style 0x5001044C
+  sheet settings4 DEFAULT: child Button 187,314,262,337 style 0x50030001
+  sheet settings4 DEFAULT: child Button 268,314,343,337 style 0x50010000
+  sheet settings4 DEFAULT: child Button 349,314,424,337 style 0x50030000
+  sheet settings4 DEFAULT: child SysTabControl32 14,38,424,308 style 0x54030240
+DEFAULT    PV-SHEET-settings4 INFO        frame light pixels 16211 [#F0F0F0x16211]; tab strip colour #F3F3F3, label pixels 7674, pixels not of the strip colour 5854; captures with a blank strip before this one 0
+DEFAULT    PV-CAPTION-settings4 INFO        title bar colour #F3F3F3
+  separator settings4 DEFAULT: window 39,143,399,145 client 358x0 exstyle 0x20004
+DEFAULT    PV-SEP-settings4 INFO        1 etched separators, light pixels in them 720 [#FFFFFFx361 #A0A0A0x359]
+DEFAULT    PV-DLG-settings INFO        settings pages captured
+DARK       LIVE-PV-LINE PASS        light neutral pixels in the chrome above the image (outside the menu bar and toolbar windows): 0 []; rebar y 0..47, image window y 47, its client y 49
+  LIVE-PV-LINE DARK row colours at x 300 (rebar to image client): 0:#2D2D2D 1:#2D2D2D 2:#2D2D2D 3:#2D2D2D 4:#2D2D2D 5:#2D2D2D 6:#2D2D2D 7:#2D2D2D 8:#2D2D2D 9:#2D2D2D 10:#2D2D2D 11:#2D2D2D 12:#2D2D2D 13:#2D2D2D 14:#2D2D2D 15:#2D2D2D 16:#2D2D2D 17:#2D2D2D 18:#2D2D2D 19:#2D2D2D 20:#2D2D2D 21:#2D2D2D 22:#2D2D2D 23:#1A1A1A 24:#464646 25:#2D2D2D 26:#2D2D2D 27:#2D2D2D 28:#2D2D2D 29:#DADADA 30:#DADADA 31:#DADADA 32:#2D2D2D 33:#2D2D2D 34:#2D2D2D 35:#2D2D2D 36:#2D2D2D 37:#2D2D2D 38:#2D2D2D 39:#2D2D2D 40:#2D2D2D 41:#2D2D2D 42:#2D2D2D 43:#2D2D2D 44:#2D2D2D 45:#2D2D2D 46:#2D2D2D 47:#1A1A1A 48:#101010 49:#202020
+DARK       LIVE-PV-EDGE PASS        light neutral pixels in the image window's edge: 0 []
+DARK       LIVE-PV-BACK PASS        the background around the picture: #202020
+DARK       PV-CAPTION-live-histogram PASS        title bar colour #202020
+DEFAULT    LIVE-BACK-TO-DEFAULT PASS        the viewer after Dark -> Default: 0 px differ from a viewer opened in Default (allowed 200: the status bar's text)
+DEFAULT    DEFAULT-SAME PASS        core1_DEFAULT.png: 0 pixels differ from the before run
+DEFAULT    DEFAULT-SAME FAIL        core2_DEFAULT.png: 724 pixels differ from the before run
+DEFAULT    DEFAULT-SAME PASS        core3_DEFAULT.png: 0 pixels differ from the before run
+DEFAULT    DEFAULT-SAME PASS        core4_DEFAULT.png: 0 pixels differ from the before run
+DEFAULT    DEFAULT-SAME PASS        core5_DEFAULT.png: 0 pixels differ from the before run
+DEFAULT    DEFAULT-SAME PASS        core6_DEFAULT.png: 0 pixels differ from the before run
+DEFAULT    DEFAULT-SAME PASS        core7_DEFAULT.png: 0 pixels differ from the before run
+DEFAULT    DEFAULT-SAME PASS        core8_DEFAULT.png: 0 pixels differ from the before run
+DEFAULT    DEFAULT-SAME INFO        core_window_DEFAULT.png: 1392 pixels differ from the before run
+DEFAULT    DEFAULT-SAME INFO        dlg_capture_DEFAULT.png: 0 pixels differ from the before run
+DEFAULT    DEFAULT-SAME INFO        dlg_histogram_DEFAULT.png: 0 pixels differ from the before run
+DEFAULT    DEFAULT-SAME INFO        dlg_info_DEFAULT.png: 0 pixels differ from the before run
+DEFAULT    DEFAULT-SAME INFO        dlg_settings0_DEFAULT.png: 13578 pixels differ from the before run
+DEFAULT    DEFAULT-SAME INFO        dlg_settings1_DEFAULT.png: 13578 pixels differ from the before run
+DEFAULT    DEFAULT-SAME INFO        dlg_settings2_DEFAULT.png: 126529 pixels differ from the before run
+DEFAULT    DEFAULT-SAME INFO        dlg_settings3_DEFAULT.png: 13578 pixels differ from the before run
+DEFAULT    DEFAULT-SAME INFO        dlg_settings4_DEFAULT.png: 0 pixels differ from the before run
+DEFAULT    DEFAULT-SAME INFO        dlg_zoom_DEFAULT.png: 0 pixels differ from the before run
+DEFAULT    DEFAULT-SAME PASS        pv1_DEFAULT.png: 0 pixels differ from the before run
+DEFAULT    DEFAULT-SAME PASS        pv2_DEFAULT.png: 0 pixels differ from the before run
+DEFAULT    DEFAULT-SAME PASS        pv3_DEFAULT.png: 0 pixels differ from the before run
+DEFAULT    DEFAULT-SAME PASS        pv4_DEFAULT.png: 0 pixels differ from the before run
+DEFAULT    DEFAULT-SAME PASS        pv5_DEFAULT.png: 0 pixels differ from the before run
+DEFAULT    DEFAULT-SAME PASS        pv_context_DEFAULT.png: 0 pixels differ from the before run
+DEFAULT    DEFAULT-SAME INFO        pv_fullscreen_DEFAULT.png: 0 pixels differ from the before run
+DEFAULT    DEFAULT-SAME PASS        pv_pages_DEFAULT.png: 0 pixels differ from the before run
+DEFAULT    DEFAULT-SAME PASS        pv_view_DEFAULT.png: 0 pixels differ from the before run
+DEFAULT    DEFAULT-SAME PASS        pv_window_DEFAULT.png: 0 pixels differ from the before run
+DEFAULT    DEFAULT-SAME PASS        pv_window_whole_DEFAULT.png: 0 pixels differ from the before run
+Registry: restored; identical=True; SHA-256 before AB741BA6A34CB803C329065D06BADBB3060C3A3D793AE6C70EEA3F8EB555424F / after AB741BA6A34CB803C329065D06BADBB3060C3A3D793AE6C70EEA3F8EB555424F
+registry restored+identical: True
+NUM PV-BACK DARK 202020
+NUM LIVE-PV-BACK DARK 202020
+NUM PV-BACK DEFAULT ABABAB
+ROWS: 1 FAIL

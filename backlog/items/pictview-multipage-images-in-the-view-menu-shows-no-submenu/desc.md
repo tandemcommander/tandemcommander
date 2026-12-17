@@ -36,6 +36,15 @@ submenu open) show no arrow in the arrow column - pre-existing, both themes. Why
 
 The item shows the submenu arrow like every other submenu item.
 
+## Notes
+
+A second verification agent of 511 saw the same in the File menu: *Recent Directories* shows no
+arrow in all eight `pv1_*` captures (before and after, both themes); the separator and *Exit* below
+it are also missing there, so part of that capture may be the probe catching the popup before its
+last rows are painted - but *Multipage Images* in `pv_view_DARK.png` is the selected row with its
+submenu open and still has no arrow. Check both submenus (and *Recent Files*) on a real desktop
+first.
+
 ## Log
 
 - 2026-12-17 — created (source review:511)

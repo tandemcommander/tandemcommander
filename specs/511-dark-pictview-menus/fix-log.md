@@ -199,3 +199,68 @@ measurements. Verdict of both: **not clean**.
   the dialogs 0 px).
 
 Checks after the changes: `.\build.cmd` BUILD SUCCEEDED; `saltests` 660455 checks, 0 failed.
+
+## Probe runs after3 / after4
+
+- `after3` (`probe/result_after3.txt`, build with the radio remap): every Dark row PASS - the sheet
+  pages 0-4 with no blank capture (labels 183-208), `PV-DISRADIO-capture` 0 etched pixels / 443 flat.
+  `ROWS: 1 FAIL` = `DEFAULT-SAME dlg_settings5_DEFAULT.png: missing` - the dropped invalid page index
+  (the probe now skips that comparison). Default: `core2` 0 px this time (the before capture and
+  this one both half-painted - see below); `dlg_settings0/1/3` 13578 px, all in the title bar rows
+  0-30 (`#F3F3F3` vs `#F7F0F9`: active / inactive caption tint), client 0 px.
+- `after4` (`probe/result_after4.txt`, build with the hot key and separator fixes below): every Dark
+  row PASS, `PV-HOTKEY-capture` 215 text pixels (was 0), separators 2 rows; `ROWS: 1 FAIL` =
+  `core2_DEFAULT` 724 px against the half-painted before capture.
+
+## Verification round 2 (maintainer decision 4, T017)
+
+Two fresh agents (C: the captures against the spec; D: the code against the captures), on
+`captures_after3`. Verdict of both: **CLEAN** - every promise measured kept, Default unchanged apart
+from capture artefacts, no GDI leak, the round-1 findings gone. Their findings, all severity 1-4:
+
+- **D: the hot key field of Screen Capture is blank in Dark (severity 4, pre-existing)**:
+  `msctls_hotkey32` paints nothing for `WM_PRINTCLIENT`, which `ThemeGrayscaleRemapSubclassProc`
+  (049) uses to render it before the remap. Fixed here (rule 11): the hot key class is rendered with
+  `WM_PAINT` and the memory DC as `wParam`. Probe row `PV-HOTKEY-capture`: 0 -> 215 text pixels.
+- **D: a Dark etched separator 3 rows tall (severity 2)**: the client repaint (044) drew its 2-px line
+  from the client origin of a static with no client area (`CS_PARENTDC`), over the non-client edge
+  and one row below the window. Fixed: no client paint when the client area is empty.
+- **C / D: evidence gaps** - File Comparator's and FTP's sheets never captured (FR-013), the panels'
+  context menus and an own-drawn plug-in menu never captured (decision 2): closed by the probe
+  sections below (review round 1, same findings).
+- **C: some popups captured before their last rows are painted** (`pv1` *Recent Directories*,
+  `core2` *New* / *Exit*), in every run before and after: a capture artefact of the hidden desktop;
+  `core2_DEFAULT` compares two half-painted images in some runs. Handled by the before2 baseline
+  below.
+- **D: severity 1** - the tab paint's 6-px icon inset and 2-px selected-tab growth are not DPI
+  scaled (Inbox item); `ApplyRebarColors(TRUE)` sets `CLR_DEFAULT` on every configuration change in
+  Default, which is what an untouched rebar has (comment corrected, no behaviour change).
+- **Pre-existing, outside the scope**: a white top row of the default push button in Dark (the
+  system's dark button style, not program code - not recorded); "Compression: No error.", sheet
+  buttons in the Windows language, the Zoom combo focus frame (Inbox items of round 1).
+
+## Review round 1 (step 7)
+
+- **M1 (MUST)**: decision 2 asks for the disabled colour measured with screenshots *across the
+  program* (the core's menus, the panels' context menus, every plug-in's menus); the probe covered
+  the core's main menus and PictView only, and the spec claimed Markdown Viewer / Code Viewer / Git
+  Client "measured" while they were only read in the code. Done: probe section `Run-Across` - the
+  panel's file context menu and empty-area context menu (both the core's shared popup menu with the
+  shell's items; the empty-area menu has disabled rows: 1.46 -> 4.66 in Dark) and Code Viewer's
+  File / Edit / View menus (system popups owner-drawn by the plug-in, 037: readable before and
+  after, not changed). Git Client's and Markdown Viewer's menus are drawn by the same kind of
+  owner-draw code as Code Viewer's and are covered by code reading - recorded as such in the spec.
+  The spec's claims corrected.
+- **S1 (SHOULD)**: File Comparator's and FTP's sheets (centring rewritten, the core's tab paint) never
+  captured. Done: probe section `Run-PluginSheets` - each opened from the Plugins Manager, every page
+  measured like PictView's, `SHEET-CENTRED-*` (centre against the owner, <= 2 px). FTP: 8 pages in
+  one tab row (English). Two capture traps met and handled in the probe: (a) a whole-window
+  capture of some FTP pages shows the tab control unpainted three times running, while a capture of
+  the tab control alone, taken right after, holds the painted strip (labels, outline) - a capture
+  artefact, the row says so; (b) in Dark, repainting or capturing File Comparator's *Colors* page
+  blocks the probe (the program stays idle and responding) - recorded NOT DRIVEN after a 15 s
+  limit, owed to a person. Before that limit existed it stopped two full runs (the registry was
+  restored by hand from the probe's backup both times, hash identical).
+- **S2**: the fix-log did not record after3 and the probe failed on the dropped page 5 - both done.
+- **N2**: the rebar reset in Default - see D above. **N4** (disabled group boxes etched): not so - the
+  core's `ThemeGroupBoxSubclassProc` already draws a disabled group label in `COLOR_GRAYTEXT`.
