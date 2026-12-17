@@ -17,6 +17,7 @@
 
 #include "mainwnd.h"
 #include "salgrowpair.h" // feature 295
+#include "themes_controls.h" // feature 512: the Dark checkbox glyph, the flat owner-drawn button
 
 //****************************************************************************
 //
@@ -2194,6 +2195,59 @@ CButton::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 }
                 CloseThemeData(hTheme);
             }
+            else if (IsDarkThemeActive())
+            {
+                // feature 512 (F-19): flat in Dark, the look of the push buttons and fields next to
+                // it - the face (pressed / checked COLOR_3DLIGHT), a 1-px frame L1 (focused or
+                // default L2, disabled COLOR_BTNHIGHLIGHT), the split line L1; no 3D bevel
+                BOOL checkedNow = (Flags & BTF_CHECKBOX) && Checked;
+                CThemeOwnerButtonInk ink = ThemeOwnerButtonInk(enabled != FALSE, (focused || DefPushButton) != FALSE,
+                                                               (down || checkedNow) != FALSE);
+                FillRect(hMemDC, &ClientRect, ThemeSysColorBrush(ink.Face));
+
+                RECT ddR = ClientRect;
+                if (Flags & BTF_DROPDOWN)
+                {
+                    ddR.left = ddR.right - GetDropPartWidth() - 1;
+                    if (enabled && DropDownPressed && Pressed)
+                    {
+                        RECT pr = ddR;
+                        InflateRect(&pr, 0, -1);
+                        pr.right--;
+                        FillRect(hMemDC, &pr, ThemeSysColorBrush(ThemeOwnerButtonInk(true, true, true).Face));
+                    }
+                }
+
+                RECT fr = ClientRect;
+                fr.left += 4;
+                fr.top += 4;
+                fr.right -= 4;
+                fr.bottom -= 4;
+                PaintFace(hMemDC, &fr, enabled);
+
+                if (Flags & BTF_DROPDOWN)
+                {
+                    RECT split = ddR;
+                    split.right = split.left + 1;
+                    InflateRect(&split, 0, -1);
+                    FillRect(hMemDC, &split, ThemeSysColorBrush(ThemeOwnerButtonInk(true, false, false).Frame));
+                    PaintDrop(hMemDC, &ddR, enabled);
+                }
+                FrameRect(hMemDC, &ClientRect, ThemeSysColorBrush(ink.Frame));
+
+                if (focused)
+                {
+                    RECT r = ClientRect;
+                    InflateRect(&r, -3, -3);
+                    if (Flags & BTF_DROPDOWN)
+                        r.right -= GetDropPartWidth();
+                    int oldColor = SetTextColor(hMemDC, ThemeSysColor(COLOR_BTNFACE));
+                    int oldBkColor = SetBkColor(hMemDC, ThemeSysColor(COLOR_BTNTEXT));
+                    DrawFocusRect(hMemDC, &r);
+                    SetTextColor(hMemDC, oldColor);
+                    SetBkColor(hMemDC, oldBkColor);
+                }
+            }
             else
             {
                 // otherwise we draw it ourselves
@@ -3828,44 +3882,47 @@ HIMAGELIST CreateCheckboxImagelist(int itemSize)
     if (IsDarkThemeActive())
     {
         // feature 028: the visual-style checkbox parts are light-only; draw
-        // flat dark glyphs (box + check mark) from the dark palette instead
-        HPEN hFramePen = HANDLES(CreatePen(PS_SOLID, 0, ThemeSysColor(COLOR_WINDOWFRAME)));
-        HPEN hCheckPen = HANDLES(CreatePen(PS_SOLID, 0, ThemeSysColor(COLOR_WINDOWTEXT)));
-        RECT box = r;
-        InflateRect(&box, -1, -1);
+        // flat dark glyphs (box + check mark) from the dark palette instead.
+        // Feature 512 (F-07): the dialog checkbox's glyph (themes_controls.h, the radio family:
+        // inside COLOR_WINDOW, border COLOR_GRAYTEXT, mark COLOR_BTNTEXT), centred in the cell; and
+        // the bitmap is deselected from the memory DC before ImageList_Add reads it - it stayed
+        // selected (the loop re-selected the bitmap itself), so every image was black
+        CThemeCheckInk ink = ThemeCheckGlyphInk(true);
+        int g = MulDiv(13, itemSize, 16); // 13 px in the 16-px cell at 96 DPI, scaled with the cell
+        RECT box;
+        box.left = (itemSize - g) / 2;
+        box.top = (itemSize - g) / 2;
+        box.right = box.left + g;
+        box.bottom = box.top + g;
+        HPEN hCheckPen = HANDLES(CreatePen(PS_SOLID, 1, ThemeSysColor(ink.Mark)));
+        SelectObject(hMemDC, hOldBitmap); // the loop selects the bitmap for each image
         int i;
         for (i = 0; i <= 1; i++) // 0 = unchecked, 1 = checked
         {
             HBITMAP hOldBmp = (HBITMAP)SelectObject(hMemDC, hBitmap);
             FillRect(hMemDC, &r, ThemeSysColorBrush(COLOR_WINDOW));
-            HPEN hOldPen = (HPEN)SelectObject(hMemDC, hFramePen);
-            HBRUSH hOldBrush = (HBRUSH)SelectObject(hMemDC, GetStockObject(NULL_BRUSH));
-            Rectangle(hMemDC, box.left, box.top, box.right, box.bottom);
-            if (i == 1)
+            FillRect(hMemDC, &box, ThemeSysColorBrush(ink.Fill));
+            FrameRect(hMemDC, &box, ThemeSysColorBrush(ink.Border));
+            if (i == 1 && hCheckPen != NULL)
             {
-                SelectObject(hMemDC, hCheckPen);
-                int w = box.right - box.left;
-                int h = box.bottom - box.top;
+                HPEN hOldPen = (HPEN)SelectObject(hMemDC, hCheckPen);
                 POINT check[3];
-                check[0].x = box.left + w / 4;
-                check[0].y = box.top + h / 2;
-                check[1].x = box.left + w * 2 / 5;
-                check[1].y = box.top + h * 7 / 10;
-                check[2].x = box.left + w * 3 / 4;
-                check[2].y = box.top + h / 4;
-                Polyline(hMemDC, check, 3);
-                check[0].y++;
-                check[1].y++;
-                check[2].y++;
-                Polyline(hMemDC, check, 3); // 2px stroke for legibility
+                ThemeCheckMarkPoints(box, check);
+                int stroke = ThemeCheckStroke(g);
+                for (int k = 0; k < stroke; k++)
+                {
+                    Polyline(hMemDC, check, 3);
+                    SetPixel(hMemDC, check[2].x, check[2].y, ThemeSysColor(ink.Mark)); // Polyline leaves out the last point
+                    for (int p = 0; p < 3; p++)
+                        check[p].y++;
+                }
+                SelectObject(hMemDC, hOldPen);
             }
-            SelectObject(hMemDC, hOldBrush);
-            SelectObject(hMemDC, hOldPen);
-            SelectObject(hMemDC, hOldBmp);
+            SelectObject(hMemDC, hOldBmp); // deselect before the image list reads the bitmap
             ImageList_Add(hIL, hBitmap, NULL);
         }
-        HANDLES(DeleteObject(hFramePen));
-        HANDLES(DeleteObject(hCheckPen));
+        if (hCheckPen != NULL)
+            HANDLES(DeleteObject(hCheckPen));
         fallBack = FALSE;
     }
     else if (IsAppThemed())

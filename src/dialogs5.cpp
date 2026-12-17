@@ -3650,7 +3650,9 @@ CCfgPageChangeDrive::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             {
                 RECT rr = r;
                 InflateRect(&rr, -1, -1);
-                FillRect(hDC, &rr, (HBRUSH)(UINT_PTR)((focused ? COLOR_HIGHLIGHT : COLOR_3DFACE) + 1));
+                // feature 512 (F-08): the theme's brush - the system brush (HBRUSH)(COLOR_3DFACE + 1)
+                // is the light one, so Dark drew a light chip under the light letter (1.00:1)
+                FillRect(hDC, &rr, ThemeSysColorBrush(focused ? COLOR_HIGHLIGHT : COLOR_3DFACE));
             }
 
             int textColor;
