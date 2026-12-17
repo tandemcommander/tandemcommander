@@ -985,3 +985,51 @@ Inbox and the run closes:
 
 `git status --short` after the review: only this run's `fix-log.md` / `addressed_4.md`. The reviewer removed its
 worktree.
+
+## Privacy finding N-B (checker B, iteration 3): the maintainer's screen in window-DC captures - fixed, history rebuilt
+
+**What.** On the hidden desktop, a BitBlt from `GetWindowDC` of a captioned top-level window returns the frame DWM
+draws (title bar, borders) not from the window but from the maintainer's real screen at that place. Checker B found
+a browser window with readable tab titles in eight after7 captures. after6 and older runs show the wallpaper or
+other screen content there. Measured against the PrintWindow siblings (scratch `leakscan.py`, 1,334 `-surface` pairs):
+- The difference sits only in the frame: top 31 rows, 8 px at the left, right and bottom.
+- Popup menus and control crops have no DWM frame. Their bands equal the PrintWindow capture.
+- The interior differences are partial paints (a WebView2 area flat in the window DC, the File Comparator focus
+  frame). None of them is screen content.
+
+**Root cause fixed in the probes.** `MaskFrame` (dark512_core / dark512_plugins / diag512_paint) runs in every
+`Surface()`. For a captioned, non-child window it fills grey everything outside the client area, but keeps the menu
+bar. Measured on a test form of our own (numbers only, nothing saved): client origin (8,31) gives a mask of 31 rows
+at the top and 8 px at the sides. With a menu, the client origin is (8,51), the mask is still 31 rows and the menu bar
+stays.
+
+**Files.** `probe/privacy512.py` masks the same frame (31 / 8 px, grey 128) in every window-DC capture. It finds them by
+name (`-window-surface__`, `__surface.png`, `diag-surface.png`) and by the run index notes for the window-DC retakes
+(`captured again from the window DC`, `read from the window DC (BitBlt)`). That is 242 tracked and 74 untracked files;
+`--check` reports 0 unmasked.
+
+**History.** A masking commit alone would leave the leaked blobs in the branch history. On the maintainer's
+instruction (relayed by their session, 2026-12-17), the unpushed branch was rebuilt:
+- Backup: `backup/512-before-rewrite` = 77dcd2a5. It still holds the leaked blobs and must be deleted by the
+  maintainer before any push.
+- `probe/rewrite512.py a3e853aa 77dcd2a5` rebuilt all 36 commits with each window-DC capture masked. It keeps the DAG
+  (three merges), the messages, authors and dates. 181 distinct blobs were masked; the new tip is 994b2e8c.
+- The branch ref was moved with `git update-ref` (compare-and-swap from 77dcd2a5).
+- The tree is byte-identical: `git diff backup/512-before-rewrite HEAD` is empty for the whole tree, so also for
+  `src` and `tools`.
+
+**Verified** with `probe/verify_privacy512.py a3e853aa 994b2e8c 77dcd2a5`:
+1. 117 window-DC capture blobs in the new range, 0 unmasked.
+2. 181 unmasked blobs in the old range; one is still reachable. Its content is the same as
+   `captures_after2/dbviewer-menu-1__default.png`: the plug-in's `diag-surface.png` was a popup menu with no frame,
+   so it was masked only because of its name.
+3. 1,504 PNG blobs scanned. Seven whole-window captures have a many-coloured outer ring. All seven are native popup
+   menus (`core-ctx-panel-item`, `core-menu-files-new`); I looked at them, and they contain no desktop.
+   NOTE: the shell context menu captures list the shell extensions installed on the maintainer's machine. That is
+   product content, not the screen, but it goes to the closing report for the maintainer.
+
+**Feature 511 (already in main).** `pvdark511_probe.ps1` `HkSurf511.Surface` takes the same kind of capture. The eight
+`captures_after8/hotkey_*.png` show the maintainer's wallpaper in the top 31 rows and the frame; no other window is
+visible. Reported to the maintainer's session. main is not rewritten here; the maintainer decides.
+Other probes in main that read the screen (`CopyFromScreen` / `GetDC(0)` / `GetWindowDC`: 071, 081, 404, 405, 413,
+423, 458) are not checked by this run. They go to an Inbox item and a person check.
