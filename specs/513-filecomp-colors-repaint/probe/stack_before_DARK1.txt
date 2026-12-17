@@ -1,0 +1,662 @@
+Opened log file 'C:\Users\pavel\AppData\Local\Temp\tc098_fix\out\stack_before_DARK1.txt'
+
+************* Preparing the environment for Debugger Extensions Gallery repositories **************
+   ExtensionRepository : Implicit
+   UseExperimentalFeatureForNugetShare : true
+   AllowNugetExeUpdate : true
+   NonInteractiveNuget : true
+   AllowNugetMSCredentialProviderInstall : true
+   AllowParallelInitializationOfLocalRepositories : true
+
+   EnableRedirectToV8JsProvider : false
+
+   -- Configuring repositories
+      ----> Repository : LocalInstalled, Enabled: true
+      ----> Repository : UserExtensions, Enabled: true
+
+>>>>>>>>>>>>> Preparing the environment for Debugger Extensions Gallery repositories completed, duration 0.015 seconds
+
+************* Waiting for Debugger Extensions Gallery to Initialize **************
+
+>>>>>>>>>>>>> Waiting for Debugger Extensions Gallery to Initialize completed, duration 0.157 seconds
+   ----> Repository : UserExtensions, Enabled: true, Packages count: 0
+   ----> Repository : LocalInstalled, Enabled: true, Packages count: 30
+
+Microsoft (R) Windows Debugger Version 10.0.26100.7705 AMD64
+Copyright (c) Microsoft Corporation. All rights reserved.
+
+*** wait with pending attach
+NatVis script successfully loaded from 'C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\Visualizers\atlmfc.natvis'
+NatVis script successfully loaded from 'C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\Visualizers\ObjectiveC.natvis'
+NatVis script successfully loaded from 'C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\Visualizers\concurrency.natvis'
+NatVis script successfully loaded from 'C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\Visualizers\cpp_rest.natvis'
+NatVis script successfully loaded from 'C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\Visualizers\stl.natvis'
+NatVis script successfully loaded from 'C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\Visualizers\Windows.Data.Json.natvis'
+NatVis script successfully loaded from 'C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\Visualizers\Windows.Devices.Geolocation.natvis'
+NatVis script successfully loaded from 'C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\Visualizers\Windows.Devices.Sensors.natvis'
+NatVis script successfully loaded from 'C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\Visualizers\Windows.Media.natvis'
+NatVis script successfully loaded from 'C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\Visualizers\windows.natvis'
+NatVis script successfully loaded from 'C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\Visualizers\winrt.natvis'
+
+************* Path validation summary **************
+Response                         Time (ms)     Location
+OK                                             D:\Projects\tandemcommander\build\tandemcommander\Debug_x64
+OK                                             D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\plugins\filecomp
+Symbol search path is: D:\Projects\tandemcommander\build\tandemcommander\Debug_x64;D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\plugins\filecomp
+Executable search path is: 
+WARNING: Process 23144 is not attached as a debuggee
+         The process can be examined but debug events will not be received
+................................................................
+................................................................
+............................................
+Loading unloaded module list
+.....
+(5a68.49a4): Wake debugger - code 80000007 (first chance)
+
++------------------------------------------------------------------------+
+| This target supports Hardware-enforced Stack Protection. A HW based    |
+| "Shadow Stack" may be available to assist in debugging and analysis.   |
+| See aka.ms/userhsp for more info.                                      |
+|                                                                        |
+| dps @ssp                                                               |
+|                                                                        |
++------------------------------------------------------------------------+
+
+ntdll!NtWaitForSingleObject+0x14:
+00007ffb`a43b6474 c3              ret
+0:000> .symopt+0x10;~0 kn 80;~* kn 12;qd
+Symbol options are 0xB0337:
+  0x00000001 - SYMOPT_CASE_INSENSITIVE
+  0x00000002 - SYMOPT_UNDNAME
+  0x00000004 - SYMOPT_DEFERRED_LOADS
+  0x00000010 - SYMOPT_LOAD_LINES
+  0x00000020 - SYMOPT_OMAP_FIND_NEAREST
+  0x00000100 - SYMOPT_NO_UNQUALIFIED_LOADS
+  0x00000200 - SYMOPT_FAIL_CRITICAL_ERRORS
+  0x00010000 - SYMOPT_AUTO_PUBLICS
+  0x00020000 - SYMOPT_NO_IMAGE_SEARCH
+  0x00080000 - SYMOPT_NO_PROMPTS
+ # Child-SP          RetAddr               Call Site
+00 00000000`006bbcf8 00007ffb`a156427f     ntdll!NtWaitForSingleObject+0x14
+*** WARNING: Unable to verify checksum for D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe
+01 00000000`006bbd00 00000100`043ed7c8     KERNELBASE!WaitForSingleObjectEx+0xaf
+02 00000000`006bbda0 00000100`043ef284     tandemcommander!CCallStack::HandleException+0x308 [D:\Projects\tandemcommander\src\callstk.cpp @ 975]
+03 00000000`006bbf40 00007ffb`a165fac3     tandemcommander!TopLevelExceptionFilter+0x34 [D:\Projects\tandemcommander\src\callstk.cpp @ 167]
+04 00000000`006bc060 00007ffb`a43b4918     KERNELBASE!UnhandledExceptionFilter+0x1f3
+05 00000000`006bc150 00007ffb`a43ba3a0     ntdll!RtlEncodeRemotePointer+0x948
+06 00000000`006bc2b0 00007ffb`a43bab4f     ntdll!KiUserApcDispatcher+0xb0
+07 00000000`006bc2f0 00007ffb`a4316995     ntdll!_chkstk+0x9f
+08 00000000`006bc320 00007ffb`a43ba48e     ntdll!RtlWow64GetCurrentMachine+0x655
+09 00000000`006bca80 00000100`2230601f     ntdll!KiUserExceptionDispatcher+0x2e
+*** WARNING: Unable to verify checksum for D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\plugins\filecomp\filecomp.spl
+0a 00000000`006bd190 00000100`22306cc2     filecomp!CPropPageColors::ItemChanged+0x19f [D:\Projects\tandemcommander\src\plugins\filecomp\dialogs2.cpp @ 128]
+0b 00000000`006bd320 00000100`223056c7     filecomp!CPropPageColors::UpdateColors+0xd2 [D:\Projects\tandemcommander\src\plugins\filecomp\dialogs2.cpp @ 174]
+0c 00000000`006bd470 00000100`2229ffa9     filecomp!CPropPageColors::DialogProc+0x967 [D:\Projects\tandemcommander\src\plugins\filecomp\dialogs2.cpp @ 374]
+0d 00000000`006bdbc0 00007ffb`a33a4214     filecomp!CPropSheetPage::CPropSheetPageProc+0x489 [D:\Projects\tandemcommander\src\plugins\shared\winliblt.cpp @ 1012]
+0e 00000000`006bdd60 00007ffb`a33a3604     USER32!GetFocus+0x14e4
+0f 00000000`006bde50 00007ffb`a33a3369     USER32!GetFocus+0x8d4
+10 00000000`006bdf00 00007ffb`a33a52e6     USER32!GetFocus+0x639
+11 00000000`006bdf40 00007ffb`a33a6fa5     USER32!CallWindowProcW+0x6a6
+12 00000000`006be0a0 00007ffb`a33a6974     USER32!SendMessageW+0x935
+13 00000000`006be140 00007ffb`a33a675f     USER32!SendMessageW+0x304
+14 00000000`006be190 00007ffb`82d41c9a     USER32!SendMessageW+0xef
+15 00000000`006be1e0 00007ffb`82dfffe4     COMCTL32!DSA_DeleteItem+0x1ffa
+16 00000000`006be2f0 00007ffb`82e3322a     COMCTL32!DestroyPropertySheetPage+0x2334
+17 00000000`006be320 00007ffb`a33a52e6     COMCTL32!DSA_Sort+0x48da
+18 00000000`006be3f0 00007ffb`a33a6fa5     USER32!CallWindowProcW+0x6a6
+19 00000000`006be550 00007ffb`a33a6974     USER32!SendMessageW+0x935
+1a 00000000`006be5f0 00007ffb`a33a675f     USER32!SendMessageW+0x304
+1b 00000000`006be640 00007ffb`9cfadf2c     USER32!SendMessageW+0xef
+1c 00000000`006be690 00000100`04961815     UxTheme!SetWindowTheme+0x7c
+1d 00000000`006be6d0 00007ffb`a33cee6b     tandemcommander!ThemeApplyChildEnumProc+0x285 [D:\Projects\tandemcommander\src\themes.cpp @ 2191]
+1e 00000000`006beaa0 00000100`04962720     USER32!EnumChildWindows+0x1db
+1f 00000000`006beb30 00000100`04a38831     tandemcommander!ThemeApplyToDialog+0x80 [D:\Projects\tandemcommander\src\themes.cpp @ 2398]
+20 00000000`006bec50 00000100`2229fd3c     tandemcommander!CSalamanderGeneral::ThemeApplyToDialog+0x31 [D:\Projects\tandemcommander\src\zip.cpp @ 5554]
+21 00000000`006bed50 00007ffb`a33a426e     filecomp!CPropSheetPage::CPropSheetPageProc+0x21c [D:\Projects\tandemcommander\src\plugins\shared\winliblt.cpp @ 966]
+22 00000000`006beef0 00007ffb`a33a3604     USER32!GetFocus+0x153e
+23 00000000`006befe0 00007ffb`a33a3369     USER32!GetFocus+0x8d4
+24 00000000`006bf090 00007ffb`a33a52e6     USER32!GetFocus+0x639
+25 00000000`006bf0d0 00007ffb`a33a6fa5     USER32!CallWindowProcW+0x6a6
+26 00000000`006bf230 00007ffb`a33b0142     USER32!SendMessageW+0x935
+27 00000000`006bf2d0 00007ffb`a33aef77     USER32!CreateDialogIndirectParamAorW+0x1222
+28 00000000`006bf4b0 00007ffb`a33aef0b     USER32!CreateDialogIndirectParamAorW+0x57
+29 00000000`006bf500 00007ffb`82e50fd9     USER32!CreateDialogIndirectParamA+0x1b
+2a 00000000`006bf540 00007ffb`82e3b939     COMCTL32!Ordinal174+0x2a9
+2b 00000000`006bf590 00007ffb`82df6530     COMCTL32!DSA_Sort+0xcfe9
+2c 00000000`006bf5d0 00007ffb`82e3e8c1     COMCTL32!LoadIconWithScaleDown+0x2410
+2d 00000000`006bf840 00007ffb`82df0747     COMCTL32!DSA_Sort+0xff71
+2e 00000000`006bf870 00007ffb`a33a4214     COMCTL32!FlatSB_GetScrollPropPtr+0x1f47
+2f 00000000`006bf970 00007ffb`a33a3604     USER32!GetFocus+0x14e4
+30 00000000`006bfa60 00007ffb`a33a3526     USER32!GetFocus+0x8d4
+31 00000000`006bfb10 00007ffb`a33a52e6     USER32!GetFocus+0x7f6
+32 00000000`006bfb50 00007ffb`a33a4dac     USER32!CallWindowProcW+0x6a6
+33 00000000`006bfcb0 00007ffb`82d5ced8     USER32!CallWindowProcW+0x16c
+34 00000000`006bfd20 00007ffb`82d5ce08     COMCTL32!DefSubclassProc+0x158
+35 00000000`006bfdb0 00000100`0496c931     COMCTL32!DefSubclassProc+0x88
+36 00000000`006bfe00 00007ffb`82d5ced8     tandemcommander!ThemePropSheetFrameSubclassProc+0x181 [D:\Projects\tandemcommander\src\themes.cpp @ 2530]
+37 00000000`006bff50 00007ffb`82d5ccaf     COMCTL32!DefSubclassProc+0x158
+38 00000000`006bffe0 00007ffb`a33a52e6     COMCTL32!GetWindowSubclass+0xb9f
+39 00000000`006c0080 00007ffb`a33a4b6c     USER32!CallWindowProcW+0x6a6
+3a 00000000`006c01e0 00007ffb`a33cf543     USER32!GetFocus+0x1e3c
+3b 00000000`006c0240 00007ffb`a43ba434     USER32!GetWindowDpiAwarenessContext+0x4d3
+3c 00000000`006c02a0 00007ffb`a1ec1364     ntdll!KiUserCallbackDispatcher+0x24
+3d 00000000`006c0328 00007ffb`a33bae52     win32u!NtUserGetMessage+0x14
+3e 00000000`006c0330 00007ffb`82df4579     USER32!GetMessageW+0x22
+3f 00000000`006c0390 00007ffb`82e581a3     COMCTL32!LoadIconWithScaleDown+0x459
+40 00000000`006c0460 00007ffb`82e58af6     COMCTL32!CreatePropertySheetPage+0x6ff3
+41 00000000`006c0490 00000100`222a2bd1     COMCTL32!PropertySheet+0x66
+42 00000000`006c0530 00000100`22312812     filecomp!CPropertyDialog::Execute+0x271 [D:\Projects\tandemcommander\src\plugins\shared\winliblt.cpp @ 1058]
+43 00000000`006c0760 00000100`0481b1e8     filecomp!CPluginInterface::Configuration+0xa2 [D:\Projects\tandemcommander\src\plugins\filecomp\filecomp.cpp @ 674]
+44 00000000`006c0f60 00000100`0481b103     tandemcommander!CPluginInterfaceEncapsulation::Configuration+0x68 [D:\Projects\tandemcommander\src\plugins.h @ 460]
+45 00000000`006c1070 00000100`044ace23     tandemcommander!CPluginData::Configuration+0x133 [D:\Projects\tandemcommander\src\plugins1.cpp @ 3009]
+46 00000000`006c11e0 00000100`04440d06     tandemcommander!CPluginsDlg::DialogProc+0xb53 [D:\Projects\tandemcommander\src\dialogs5.cpp @ 675]
+47 00000000`006c4b10 00007ffb`a33a4214     tandemcommander!CDialog::CDialogProc+0x3f6 [D:\Projects\tandemcommander\src\common\winlib.cpp @ 789]
+48 00000000`006c4ca0 00007ffb`a33a3604     USER32!GetFocus+0x14e4
+49 00000000`006c4d90 00007ffb`a33a3369     USER32!GetFocus+0x8d4
+4a 00000000`006c4e40 00007ffb`a33a52e6     USER32!GetFocus+0x639
+4b 00000000`006c4e80 00007ffb`a33a5dbd     USER32!CallWindowProcW+0x6a6
+4c 00000000`006c4fe0 00007ffb`a33a21ab     USER32!IsWindowUnicode+0x20d
+4d 00000000`006c5060 00007ffb`a33a1414     USER32!IsDialogMessageW+0x13b
+4e 00000000`006c50c0 00007ffb`a33b0e77     USER32!IsDialogMessageA+0x414
+4f 00000000`006c5170 00007ffb`a33f01fc     USER32!GetClassInfoExA+0x357
+50 00000000`006c51d0 00007ffb`a33f8005     USER32!DialogBoxIndirectParamAorW+0x6c
+51 00000000`006c5210 00000100`04444a73     USER32!DialogBoxParamA+0x75
+52 00000000`006c5250 00000100`04780b24     tandemcommander!CDialog::Execute+0xc3 [D:\Projects\tandemcommander\src\common\winlib.cpp @ 640]
+53 00000000`006c5360 00000100`0444155f     tandemcommander!CMainWindow::WindowProc+0x79a4 [D:\Projects\tandemcommander\src\mainwnd3.cpp @ 3657]
+54 00000000`006fbde0 00000100`04440e86     tandemcommander!CWindow::CWindowProcInt+0x6af [D:\Projects\tandemcommander\src\common\winlib.cpp @ 486]
+55 00000000`006fbfb0 00007ffb`a33a52e6     tandemcommander!CWindow::CWindowProc+0x56 [D:\Projects\tandemcommander\src\common\winlib.cpp @ 369]
+56 00000000`006fc0c0 00007ffb`a33a5dbd     USER32!CallWindowProcW+0x6a6
+57 00000000`006fc220 00000100`0487f241     USER32!IsWindowUnicode+0x20d
+58 00000000`006fc2a0 00000100`048816bd     tandemcommander!WinMainBody+0x2931 [D:\Projects\tandemcommander\src\salamdr1.cpp @ 5005]
+59 00000000`006ffbf0 00000100`04a803d2     tandemcommander!WinMain+0x5d [D:\Projects\tandemcommander\src\salamdr1.cpp @ 5360]
+5a 00000000`006ffd30 00000100`04a802c2     tandemcommander!invoke_main+0x32 [D:\a\_work\1\s\src\vctools\crt\vcstartup\src\startup\exe_common.inl @ 107]
+5b 00000000`006ffd70 00000100`04a8017e     tandemcommander!__scrt_common_main_seh+0x132 [D:\a\_work\1\s\src\vctools\crt\vcstartup\src\startup\exe_common.inl @ 288]
+5c 00000000`006ffde0 00000100`04a8046e     tandemcommander!__scrt_common_main+0xe [D:\a\_work\1\s\src\vctools\crt\vcstartup\src\startup\exe_common.inl @ 331]
+5d 00000000`006ffe10 00000100`04874d94     tandemcommander!WinMainCRTStartup+0xe [D:\a\_work\1\s\src\vctools\crt\vcstartup\src\startup\exe_winmain.cpp @ 17]
+5e 00000000`006ffe40 00007ffb`a2bcdda7     tandemcommander!MyEntryPoint+0x34 [D:\Projects\tandemcommander\src\salamdr1.cpp @ 143]
+5f 00000000`006fff60 00007ffb`a4319c6c     KERNEL32!BaseThreadInitThunk+0x17
+60 00000000`006fff90 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+
+.  0  Id: 5a68.49a4 Suspend: 1 Teb: 00000000`003bf000 Unfrozen
+ # Child-SP          RetAddr               Call Site
+00 00000000`006bbcf8 00007ffb`a156427f     ntdll!NtWaitForSingleObject+0x14
+01 00000000`006bbd00 00000100`043ed7c8     KERNELBASE!WaitForSingleObjectEx+0xaf
+02 00000000`006bbda0 00000100`043ef284     tandemcommander!CCallStack::HandleException+0x308 [D:\Projects\tandemcommander\src\callstk.cpp @ 975]
+03 00000000`006bbf40 00007ffb`a165fac3     tandemcommander!TopLevelExceptionFilter+0x34 [D:\Projects\tandemcommander\src\callstk.cpp @ 167]
+04 00000000`006bc060 00007ffb`a43b4918     KERNELBASE!UnhandledExceptionFilter+0x1f3
+05 00000000`006bc150 00007ffb`a43ba3a0     ntdll!RtlEncodeRemotePointer+0x948
+06 00000000`006bc2b0 00007ffb`a43bab4f     ntdll!KiUserApcDispatcher+0xb0
+07 00000000`006bc2f0 00007ffb`a4316995     ntdll!_chkstk+0x9f
+08 00000000`006bc320 00007ffb`a43ba48e     ntdll!RtlWow64GetCurrentMachine+0x655
+09 00000000`006bca80 00000100`2230601f     ntdll!KiUserExceptionDispatcher+0x2e
+0a 00000000`006bd190 00000100`22306cc2     filecomp!CPropPageColors::ItemChanged+0x19f [D:\Projects\tandemcommander\src\plugins\filecomp\dialogs2.cpp @ 128]
+0b 00000000`006bd320 00000100`223056c7     filecomp!CPropPageColors::UpdateColors+0xd2 [D:\Projects\tandemcommander\src\plugins\filecomp\dialogs2.cpp @ 174]
+0c 00000000`006bd470 00000100`2229ffa9     filecomp!CPropPageColors::DialogProc+0x967 [D:\Projects\tandemcommander\src\plugins\filecomp\dialogs2.cpp @ 374]
+0d 00000000`006bdbc0 00007ffb`a33a4214     filecomp!CPropSheetPage::CPropSheetPageProc+0x489 [D:\Projects\tandemcommander\src\plugins\shared\winliblt.cpp @ 1012]
+0e 00000000`006bdd60 00007ffb`a33a3604     USER32!GetFocus+0x14e4
+0f 00000000`006bde50 00007ffb`a33a3369     USER32!GetFocus+0x8d4
+10 00000000`006bdf00 00007ffb`a33a52e6     USER32!GetFocus+0x639
+11 00000000`006bdf40 00007ffb`a33a6fa5     USER32!CallWindowProcW+0x6a6
+
+   1  Id: 5a68.7d9c Suspend: 1 Teb: 00000000`003c1000 Unfrozen
+ # Child-SP          RetAddr               Call Site
+00 00000000`00c5fbf8 00007ffb`a4274d0e     ntdll!NtWaitForWorkViaWorkerFactory+0x14
+01 00000000`00c5fc00 00007ffb`a2bcdda7     ntdll!TpCallbackMayRunLong+0x1a0e
+02 00000000`00c5ff60 00007ffb`a4319c6c     KERNEL32!BaseThreadInitThunk+0x17
+03 00000000`00c5ff90 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+
+   2  Id: 5a68.1b0 Suspend: 1 Teb: 00000000`003c3000 Unfrozen
+ # Child-SP          RetAddr               Call Site
+00 00000000`00f5fbf8 00007ffb`a4274d0e     ntdll!NtWaitForWorkViaWorkerFactory+0x14
+01 00000000`00f5fc00 00007ffb`a2bcdda7     ntdll!TpCallbackMayRunLong+0x1a0e
+02 00000000`00f5ff60 00007ffb`a4319c6c     KERNEL32!BaseThreadInitThunk+0x17
+03 00000000`00f5ff90 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+
+   3  Id: 5a68.949c Suspend: 1 Teb: 00000000`003c5000 Unfrozen
+ # Child-SP          RetAddr               Call Site
+00 00000000`0125fbf8 00007ffb`a4274d0e     ntdll!NtWaitForWorkViaWorkerFactory+0x14
+01 00000000`0125fc00 00007ffb`a2bcdda7     ntdll!TpCallbackMayRunLong+0x1a0e
+02 00000000`0125ff60 00007ffb`a4319c6c     KERNEL32!BaseThreadInitThunk+0x17
+03 00000000`0125ff90 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+
+   4  Id: 5a68.7e68 Suspend: 1 Teb: 00000000`003c7000 Unfrozen
+ # Child-SP          RetAddr               Call Site
+00 00000001`0227dce8 00007ffb`a33a13ba     win32u!NtUserWaitMessage+0x14
+01 00000001`0227dcf0 00007ffb`a33b0e77     USER32!IsDialogMessageA+0x3ba
+02 00000001`0227dda0 00007ffb`a33b1a66     USER32!GetClassInfoExA+0x357
+03 00000001`0227de00 00007ffb`a33ed2f2     USER32!SoftModalMessageBox+0x5b6
+04 00000001`0227df50 00007ffb`a33ecd4f     USER32!MessageBoxIndirectA+0x562
+05 00000001`0227e100 00007ffb`a33ecba5     USER32!MessageBoxTimeoutW+0x18f
+06 00000001`0227e200 00000100`043eedc0     USER32!MessageBoxW+0x45
+07 00000001`0227e240 00000100`043ef066     tandemcommander!ShowBugReportMessage+0x130 [D:\Projects\tandemcommander\src\callstk.cpp @ 891]
+08 00000001`0227e370 00007ffb`a2bcdda7     tandemcommander!CCallStack::ThreadBugReportF+0x246 [D:\Projects\tandemcommander\src\callstk.cpp @ 711]
+09 00000001`0227ff60 00007ffb`a4319c6c     KERNEL32!BaseThreadInitThunk+0x17
+0a 00000001`0227ff90 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+
+   5  Id: 5a68.240c Suspend: 1 Teb: 00000000`003c9000 Unfrozen
+ # Child-SP          RetAddr               Call Site
+00 00000001`0257d9d8 00007ffb`a156ab53     ntdll!ZwWaitForMultipleObjects+0x14
+01 00000001`0257d9e0 00007ffb`a156aa21     KERNELBASE!WaitForMultipleObjectsEx+0x123
+02 00000001`0257dcd0 00000100`043e821b     KERNELBASE!WaitForMultipleObjects+0x11
+03 00000001`0257dd10 00000100`043e76c7     tandemcommander!CCacheHandles::WaitForObjects+0x21b [D:\Projects\tandemcommander\src\cache.cpp @ 1001]
+04 00000001`0257e130 00000100`043e7aec     tandemcommander!ThreadCacheHandlesBody+0x117 [D:\Projects\tandemcommander\src\cache.cpp @ 797]
+05 00000001`0257e3d0 00000100`043e7538     tandemcommander!ThreadCacheHandlesEH+0x2c [D:\Projects\tandemcommander\src\cache.cpp @ 846]
+06 00000001`0257e4f0 00007ffb`a2bcdda7     tandemcommander!ThreadCacheHandles+0x68 [D:\Projects\tandemcommander\src\cache.cpp @ 864]
+07 00000001`0257ff60 00007ffb`a4319c6c     KERNEL32!BaseThreadInitThunk+0x17
+08 00000001`0257ff90 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+
+   6  Id: 5a68.46e0 Suspend: 1 Teb: 00000000`003cb000 Unfrozen
+ # Child-SP          RetAddr               Call Site
+00 00000001`02bd7ef8 00007ffb`a156ab53     ntdll!ZwWaitForMultipleObjects+0x14
+01 00000001`02bd7f00 00007ffb`a156aa21     KERNELBASE!WaitForMultipleObjectsEx+0x123
+02 00000001`02bd81f0 00000100`0495e9b7     KERNELBASE!WaitForMultipleObjects+0x11
+03 00000001`02bd8230 00007ffb`a2bcdda7     tandemcommander!FControlThread+0x1b7 [D:\Projects\tandemcommander\src\tasklist.cpp @ 104]
+04 00000001`02bdff60 00007ffb`a4319c6c     KERNEL32!BaseThreadInitThunk+0x17
+05 00000001`02bdff90 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+
+   7  Id: 5a68.6d8c Suspend: 1 Teb: 00000000`003cd000 Unfrozen
+ # Child-SP          RetAddr               Call Site
+00 00000001`0303fb28 00007ffb`a156427f     ntdll!NtWaitForSingleObject+0x14
+01 00000001`0303fb30 00007ffb`3fa8b2e3     KERNELBASE!WaitForSingleObjectEx+0xaf
+02 00000001`0303fbd0 00007ffb`3fa4db2f     CONCRT140D!Concurrency::details::_TaskCollection::_Schedule+0x1663
+03 00000001`0303fc10 00007ffb`3fa8dbd6     CONCRT140D!Concurrency::scheduler_resource_allocation_error::get_error_code+0x28df
+04 00000001`0303fcc0 00007ffb`3fa546a8     CONCRT140D!Concurrency::_Trace_ppl_function+0xbb6
+05 00000001`0303fd10 00007ffb`3fa50449     CONCRT140D!Concurrency::scheduler_resource_allocation_error::get_error_code+0x9458
+06 00000001`0303fdb0 00007ffb`3fa4e40f     CONCRT140D!Concurrency::scheduler_resource_allocation_error::get_error_code+0x51f9
+07 00000001`0303fe60 00007ffb`3fa8b3a8     CONCRT140D!Concurrency::scheduler_resource_allocation_error::get_error_code+0x31bf
+08 00000001`0303fef0 00007ffb`a2bcdda7     CONCRT140D!Concurrency::details::_TaskCollection::_Schedule+0x1728
+09 00000001`0303ff60 00007ffb`a4319c6c     KERNEL32!BaseThreadInitThunk+0x17
+0a 00000001`0303ff90 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+
+   8  Id: 5a68.2ecc Suspend: 1 Teb: 00000000`003cf000 Unfrozen
+ # Child-SP          RetAddr               Call Site
+00 00000001`0475fab8 00007ffb`701738fc     win32u!NtUserMsgWaitForMultipleObjectsEx+0x14
+01 00000001`0475fac0 00007ffb`701736d6     DUser!GetMessageExA+0x51c
+02 00000001`0475fbb0 00007ffb`a33cfcff     DUser!GetMessageExA+0x2f6
+03 00000001`0475fbf0 00007ffb`8f0af8c3     USER32!MsgWaitForMultipleObjects+0x8f
+04 00000001`0475fc30 00007ffb`8f0b0622     msctfmonitor!DoMsCtfMonitor+0x6c3
+05 00000001`0475ff30 00007ffb`a2bcdda7     msctfmonitor!DoMsCtfMonitor+0x1422
+06 00000001`0475ff60 00007ffb`a4319c6c     KERNEL32!BaseThreadInitThunk+0x17
+07 00000001`0475ff90 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+
+   9  Id: 5a68.91a8 Suspend: 1 Teb: 00000000`003d1000 Unfrozen
+ # Child-SP          RetAddr               Call Site
+00 00000001`04a5ead8 00007ffb`a35d366a     ntdll!ZwAlpcSendWaitReceivePort+0x14
+01 00000001`04a5eae0 00007ffb`a35d2f6a     MSCTF!TF_CreateInputProcessorProfiles+0xdf4a
+02 00000001`04a5fc10 00007ffb`a362a833     MSCTF!TF_CreateInputProcessorProfiles+0xd84a
+03 00000001`04a5ff30 00007ffb`a2bcdda7     MSCTF!TF_IsCtfmonRunning+0x7be3
+04 00000001`04a5ff60 00007ffb`a4319c6c     KERNEL32!BaseThreadInitThunk+0x17
+05 00000001`04a5ff90 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+
+  10  Id: 5a68.7708 Suspend: 1 Teb: 00000000`003d3000 Unfrozen
+ # Child-SP          RetAddr               Call Site
+00 00000001`04e45bb8 00007ffb`a156427f     ntdll!NtWaitForSingleObject+0x14
+01 00000001`04e45bc0 00000100`048c3344     KERNELBASE!WaitForSingleObjectEx+0xaf
+02 00000001`04e45c60 00000100`048c353c     tandemcommander!ThreadCheckPathFBody+0xa4 [D:\Projects\tandemcommander\src\salamdr5.cpp @ 259]
+03 00000001`04e5e3d0 00000100`048c3228     tandemcommander!ThreadCheckPathFEH+0x2c [D:\Projects\tandemcommander\src\salamdr5.cpp @ 320]
+04 00000001`04e5e4f0 00007ffb`a2bcdda7     tandemcommander!ThreadCheckPathF+0x68 [D:\Projects\tandemcommander\src\salamdr5.cpp @ 339]
+05 00000001`04e5ff60 00007ffb`a4319c6c     KERNEL32!BaseThreadInitThunk+0x17
+06 00000001`04e5ff90 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+
+  11  Id: 5a68.9b40 Suspend: 1 Teb: 00000000`003d5000 Unfrozen
+ # Child-SP          RetAddr               Call Site
+00 00000001`07b1fbf8 00007ffb`a4274d0e     ntdll!NtWaitForWorkViaWorkerFactory+0x14
+01 00000001`07b1fc00 00007ffb`a2bcdda7     ntdll!TpCallbackMayRunLong+0x1a0e
+02 00000001`07b1ff60 00007ffb`a4319c6c     KERNEL32!BaseThreadInitThunk+0x17
+03 00000001`07b1ff90 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+
+  12  Id: 5a68.82b4 Suspend: 1 Teb: 00000000`003d7000 Unfrozen
+ # Child-SP          RetAddr               Call Site
+00 00000001`0863fbf8 00007ffb`a4274d0e     ntdll!NtWaitForWorkViaWorkerFactory+0x14
+01 00000001`0863fc00 00007ffb`a2bcdda7     ntdll!TpCallbackMayRunLong+0x1a0e
+02 00000001`0863ff60 00007ffb`a4319c6c     KERNEL32!BaseThreadInitThunk+0x17
+03 00000001`0863ff90 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+
+  13  Id: 5a68.352c Suspend: 1 Teb: 00000000`003d9000 Unfrozen
+ # Child-SP          RetAddr               Call Site
+00 00000001`0a07fd78 00007ffb`70173ffb     win32u!NtUserMsgWaitForMultipleObjectsEx+0x14
+01 00000001`0a07fd80 00007ffb`70173449     DUser!GetMessageExA+0xc1b
+02 00000001`0a07fe10 00007ffb`70172bba     DUser!GetMessageExA+0x69
+03 00000001`0a07fe60 00007ffb`a3fef0ad     DUser!InitGadgets+0x2ea
+04 00000001`0a07ff00 00007ffb`a3fef17c     msvcrt!beginthreadex+0x12d
+05 00000001`0a07ff30 00007ffb`a2bcdda7     msvcrt!endthreadex+0xac
+06 00000001`0a07ff60 00007ffb`a4319c6c     KERNEL32!BaseThreadInitThunk+0x17
+07 00000001`0a07ff90 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+
+  14  Id: 5a68.8e48 Suspend: 1 Teb: 00000000`003dd000 Unfrozen
+ # Child-SP          RetAddr               Call Site
+00 00000001`08c8fbf8 00007ffb`a4274d0e     ntdll!NtWaitForWorkViaWorkerFactory+0x14
+01 00000001`08c8fc00 00007ffb`a2bcdda7     ntdll!TpCallbackMayRunLong+0x1a0e
+02 00000001`08c8ff60 00007ffb`a4319c6c     KERNEL32!BaseThreadInitThunk+0x17
+03 00000001`08c8ff90 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+
+  15  Id: 5a68.4f88 Suspend: 1 Teb: 00000000`003df000 Unfrozen
+ # Child-SP          RetAddr               Call Site
+00 00000001`0902d8a8 00007ffb`a156ab53     ntdll!ZwWaitForMultipleObjects+0x14
+01 00000001`0902d8b0 00007ffb`a156aa21     KERNELBASE!WaitForMultipleObjectsEx+0x123
+02 00000001`0902dba0 00000100`0491b4ee     KERNELBASE!WaitForMultipleObjects+0x11
+03 00000001`0902dbe0 00000100`0491ce1c     tandemcommander!ThreadSnooperBody+0x4de [D:\Projects\tandemcommander\src\snooper.cpp @ 98]
+04 00000001`0902e3d0 00000100`0491af98     tandemcommander!ThreadSnooperEH+0x2c [D:\Projects\tandemcommander\src\snooper.cpp @ 411]
+05 00000001`0902e4f0 00007ffb`a2bcdda7     tandemcommander!ThreadSnooper+0x68 [D:\Projects\tandemcommander\src\snooper.cpp @ 429]
+06 00000001`0902ff60 00007ffb`a4319c6c     KERNEL32!BaseThreadInitThunk+0x17
+07 00000001`0902ff90 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+
+  16  Id: 5a68.4654 Suspend: 1 Teb: 00000000`003e1000 Unfrozen
+ # Child-SP          RetAddr               Call Site
+00 00000001`0932e168 00007ffb`a156427f     ntdll!NtWaitForSingleObject+0x14
+01 00000001`0932e170 00000100`0491abdb     KERNELBASE!WaitForSingleObjectEx+0xaf
+02 00000001`0932e210 00000100`0491ae4c     tandemcommander!ThreadFindCloseChangeNotificationBody+0x7b [D:\Projects\tandemcommander\src\snooper.cpp @ 679]
+03 00000001`0932e3d0 00000100`0491aae8     tandemcommander!ThreadFindCloseChangeNotificationEH+0x2c [D:\Projects\tandemcommander\src\snooper.cpp @ 719]
+04 00000001`0932e4f0 00007ffb`a2bcdda7     tandemcommander!ThreadFindCloseChangeNotification+0x68 [D:\Projects\tandemcommander\src\snooper.cpp @ 737]
+05 00000001`0932ff60 00007ffb`a4319c6c     KERNEL32!BaseThreadInitThunk+0x17
+06 00000001`0932ff90 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+
+  17  Id: 5a68.4a4c Suspend: 1 Teb: 00000000`003e3000 Unfrozen
+ # Child-SP          RetAddr               Call Site
+00 00000001`09b7fbf8 00007ffb`a4274d0e     ntdll!NtWaitForWorkViaWorkerFactory+0x14
+01 00000001`09b7fc00 00007ffb`a2bcdda7     ntdll!TpCallbackMayRunLong+0x1a0e
+02 00000001`09b7ff60 00007ffb`a4319c6c     KERNEL32!BaseThreadInitThunk+0x17
+03 00000001`09b7ff90 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+
+  18  Id: 5a68.92b0 Suspend: 1 Teb: 00000000`003e5000 Unfrozen
+ # Child-SP          RetAddr               Call Site
+00 00000001`0c37f7f8 00007ffb`5347875c     win32u!NtUserMsgWaitForMultipleObjectsEx+0x14
+01 00000001`0c37f800 00007ffb`532cb656     drivefsext!uprv_getICUData_n4m+0x38740c
+02 00000001`0c37f8f0 00007ffb`530e7b98     drivefsext!uprv_getICUData_n4m+0x1da306
+03 00000001`0c37fb00 00007ffb`530e7eb2     drivefsext!DllInstall+0x910c8
+04 00000001`0c37fbe0 00007ffb`5335a6b8     drivefsext!DllInstall+0x913e2
+05 00000001`0c37fc50 00007ffb`5312360a     drivefsext!uprv_getICUData_n4m+0x269368
+06 00000001`0c37fdf0 00007ffb`531231ad     drivefsext!uprv_getICUData_n4m+0x322ba
+07 00000001`0c37fee0 00007ffb`5375cdc3     drivefsext!uprv_getICUData_n4m+0x31e5d
+08 00000001`0c37ff30 00007ffb`a2bcdda7     drivefsext!jump_fcontext+0x109d43
+09 00000001`0c37ff60 00007ffb`a4319c6c     KERNEL32!BaseThreadInitThunk+0x17
+0a 00000001`0c37ff90 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+
+  19  Id: 5a68.47f8 Suspend: 1 Teb: 00000000`003e7000 Unfrozen
+ # Child-SP          RetAddr               Call Site
+00 00000001`0c67f7f8 00007ffb`5347875c     win32u!NtUserMsgWaitForMultipleObjectsEx+0x14
+01 00000001`0c67f800 00007ffb`532cb656     drivefsext!uprv_getICUData_n4m+0x38740c
+02 00000001`0c67f8f0 00007ffb`530e7b98     drivefsext!uprv_getICUData_n4m+0x1da306
+03 00000001`0c67fb00 00007ffb`530e7eb2     drivefsext!DllInstall+0x910c8
+04 00000001`0c67fbe0 00007ffb`5335a6b8     drivefsext!DllInstall+0x913e2
+05 00000001`0c67fc50 00007ffb`5312360a     drivefsext!uprv_getICUData_n4m+0x269368
+06 00000001`0c67fdf0 00007ffb`531231ad     drivefsext!uprv_getICUData_n4m+0x322ba
+07 00000001`0c67fee0 00007ffb`5375cdc3     drivefsext!uprv_getICUData_n4m+0x31e5d
+08 00000001`0c67ff30 00007ffb`a2bcdda7     drivefsext!jump_fcontext+0x109d43
+09 00000001`0c67ff60 00007ffb`a4319c6c     KERNEL32!BaseThreadInitThunk+0x17
+0a 00000001`0c67ff90 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+
+  20  Id: 5a68.8a94 Suspend: 1 Teb: 00000000`003e9000 Unfrozen
+ # Child-SP          RetAddr               Call Site
+00 00000001`0e24f7f8 00007ffb`5347875c     win32u!NtUserMsgWaitForMultipleObjectsEx+0x14
+01 00000001`0e24f800 00007ffb`532cb656     drivefsext!uprv_getICUData_n4m+0x38740c
+02 00000001`0e24f8f0 00007ffb`530e7b98     drivefsext!uprv_getICUData_n4m+0x1da306
+03 00000001`0e24fb00 00007ffb`530e7eb2     drivefsext!DllInstall+0x910c8
+04 00000001`0e24fbe0 00007ffb`5335a6b8     drivefsext!DllInstall+0x913e2
+05 00000001`0e24fc50 00007ffb`5312360a     drivefsext!uprv_getICUData_n4m+0x269368
+06 00000001`0e24fdf0 00007ffb`531231ad     drivefsext!uprv_getICUData_n4m+0x322ba
+07 00000001`0e24fee0 00007ffb`5375cdc3     drivefsext!uprv_getICUData_n4m+0x31e5d
+08 00000001`0e24ff30 00007ffb`a2bcdda7     drivefsext!jump_fcontext+0x109d43
+09 00000001`0e24ff60 00007ffb`a4319c6c     KERNEL32!BaseThreadInitThunk+0x17
+0a 00000001`0e24ff90 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+
+  21  Id: 5a68.894 Suspend: 1 Teb: 00000000`003eb000 Unfrozen
+ # Child-SP          RetAddr               Call Site
+00 00000001`0e56f7f8 00007ffb`5347875c     win32u!NtUserMsgWaitForMultipleObjectsEx+0x14
+01 00000001`0e56f800 00007ffb`532cb656     drivefsext!uprv_getICUData_n4m+0x38740c
+02 00000001`0e56f8f0 00007ffb`530e7b98     drivefsext!uprv_getICUData_n4m+0x1da306
+03 00000001`0e56fb00 00007ffb`530e7eb2     drivefsext!DllInstall+0x910c8
+04 00000001`0e56fbe0 00007ffb`5335a6b8     drivefsext!DllInstall+0x913e2
+05 00000001`0e56fc50 00007ffb`5312360a     drivefsext!uprv_getICUData_n4m+0x269368
+06 00000001`0e56fdf0 00007ffb`531231ad     drivefsext!uprv_getICUData_n4m+0x322ba
+07 00000001`0e56fee0 00007ffb`5375cdc3     drivefsext!uprv_getICUData_n4m+0x31e5d
+08 00000001`0e56ff30 00007ffb`a2bcdda7     drivefsext!jump_fcontext+0x109d43
+09 00000001`0e56ff60 00007ffb`a4319c6c     KERNEL32!BaseThreadInitThunk+0x17
+0a 00000001`0e56ff90 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+
+  22  Id: 5a68.44a0 Suspend: 1 Teb: 00000000`003ed000 Unfrozen "ChangeNotify"
+ # Child-SP          RetAddr               Call Site
+00 00000001`0e9ffd08 00007ffb`9e82c64c     win32u!NtUserMsgWaitForMultipleObjectsEx+0x14
+01 00000001`0e9ffd10 00007ffb`9eb03d5a     windows_storage!Ordinal850+0x20ec
+02 00000001`0e9ffd50 00007ffb`9eb03ffe     windows_storage!DllCanUnloadNow+0x1c21a
+03 00000001`0e9ffdf0 00007ffb`a3153a8c     windows_storage!DllCanUnloadNow+0x1c4be
+04 00000001`0e9ffe70 00007ffb`a2bcdda7     shcore!SHCreateThreadRef+0x1fc
+05 00000001`0e9fff60 00007ffb`a4319c6c     KERNEL32!BaseThreadInitThunk+0x17
+06 00000001`0e9fff90 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+
+  23  Id: 5a68.3280 Suspend: 1 Teb: 00000000`003ef000 Unfrozen
+ # Child-SP          RetAddr               Call Site
+00 00000001`0ecff958 00007ffb`a156ab53     ntdll!ZwWaitForMultipleObjects+0x14
+01 00000001`0ecff960 00007ffb`a20374fe     KERNELBASE!WaitForMultipleObjectsEx+0x123
+02 00000001`0ecffc50 00007ffb`a20f64fb     combase!CoWaitForMultipleHandles+0x65ce
+03 00000001`0ecffec0 00007ffb`a20f629f     combase!CLSIDFromString+0x7fb
+04 00000001`0ecfff30 00007ffb`a2bcdda7     combase!CLSIDFromString+0x59f
+05 00000001`0ecfff60 00007ffb`a4319c6c     KERNEL32!BaseThreadInitThunk+0x17
+06 00000001`0ecfff90 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+
+  24  Id: 5a68.56d8 Suspend: 1 Teb: 00000000`003f1000 Unfrozen
+ # Child-SP          RetAddr               Call Site
+00 00000001`0efffbf8 00007ffb`a4274d0e     ntdll!NtWaitForWorkViaWorkerFactory+0x14
+01 00000001`0efffc00 00007ffb`a2bcdda7     ntdll!TpCallbackMayRunLong+0x1a0e
+02 00000001`0effff60 00007ffb`a4319c6c     KERNEL32!BaseThreadInitThunk+0x17
+03 00000001`0effff90 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+
+  25  Id: 5a68.8024 Suspend: 1 Teb: 00000000`003f3000 Unfrozen
+ # Child-SP          RetAddr               Call Site
+00 00000001`0f31c448 00007ffb`a156ab53     ntdll!ZwWaitForMultipleObjects+0x14
+01 00000001`0f31c450 00007ffb`a156aa21     KERNELBASE!WaitForMultipleObjectsEx+0x123
+02 00000001`0f31c740 00000100`045ac9b8     KERNELBASE!WaitForMultipleObjects+0x11
+03 00000001`0f31c780 00000100`045b08cc     tandemcommander!IconThreadThreadFBody+0x238 [D:\Projects\tandemcommander\src\fileswn1.cpp @ 541]
+04 00000001`0f31e3d0 00000100`045ac708     tandemcommander!IconThreadThreadFEH+0x2c [D:\Projects\tandemcommander\src\fileswn1.cpp @ 1479]
+05 00000001`0f31e4f0 00007ffb`a2bcdda7     tandemcommander!IconThreadThreadF+0x68 [D:\Projects\tandemcommander\src\fileswn1.cpp @ 1498]
+06 00000001`0f31ff60 00007ffb`a4319c6c     KERNEL32!BaseThreadInitThunk+0x17
+07 00000001`0f31ff90 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+
+  26  Id: 5a68.9bc8 Suspend: 1 Teb: 00000000`003f5000 Unfrozen
+ # Child-SP          RetAddr               Call Site
+00 00000001`0f67f7f8 00007ffb`5347875c     win32u!NtUserMsgWaitForMultipleObjectsEx+0x14
+01 00000001`0f67f800 00007ffb`532cb656     drivefsext!uprv_getICUData_n4m+0x38740c
+02 00000001`0f67f8f0 00007ffb`530e7b98     drivefsext!uprv_getICUData_n4m+0x1da306
+03 00000001`0f67fb00 00007ffb`530e7eb2     drivefsext!DllInstall+0x910c8
+04 00000001`0f67fbe0 00007ffb`5335a6b8     drivefsext!DllInstall+0x913e2
+05 00000001`0f67fc50 00007ffb`5312360a     drivefsext!uprv_getICUData_n4m+0x269368
+06 00000001`0f67fdf0 00007ffb`531231ad     drivefsext!uprv_getICUData_n4m+0x322ba
+07 00000001`0f67fee0 00007ffb`5375cdc3     drivefsext!uprv_getICUData_n4m+0x31e5d
+08 00000001`0f67ff30 00007ffb`a2bcdda7     drivefsext!jump_fcontext+0x109d43
+09 00000001`0f67ff60 00007ffb`a4319c6c     KERNEL32!BaseThreadInitThunk+0x17
+0a 00000001`0f67ff90 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+
+  27  Id: 5a68.4350 Suspend: 1 Teb: 00000000`003f7000 Unfrozen
+ # Child-SP          RetAddr               Call Site
+00 00000001`0f97f7f8 00007ffb`5347875c     win32u!NtUserMsgWaitForMultipleObjectsEx+0x14
+01 00000001`0f97f800 00007ffb`532cb656     drivefsext!uprv_getICUData_n4m+0x38740c
+02 00000001`0f97f8f0 00007ffb`530e7b98     drivefsext!uprv_getICUData_n4m+0x1da306
+03 00000001`0f97fb00 00007ffb`530e7eb2     drivefsext!DllInstall+0x910c8
+04 00000001`0f97fbe0 00007ffb`5335a6b8     drivefsext!DllInstall+0x913e2
+05 00000001`0f97fc50 00007ffb`5312360a     drivefsext!uprv_getICUData_n4m+0x269368
+06 00000001`0f97fdf0 00007ffb`531231ad     drivefsext!uprv_getICUData_n4m+0x322ba
+07 00000001`0f97fee0 00007ffb`5375cdc3     drivefsext!uprv_getICUData_n4m+0x31e5d
+08 00000001`0f97ff30 00007ffb`a2bcdda7     drivefsext!jump_fcontext+0x109d43
+09 00000001`0f97ff60 00007ffb`a4319c6c     KERNEL32!BaseThreadInitThunk+0x17
+0a 00000001`0f97ff90 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+
+  28  Id: 5a68.158c Suspend: 1 Teb: 00000000`003f9000 Unfrozen
+ # Child-SP          RetAddr               Call Site
+00 00000001`0fc7f7f8 00007ffb`5347875c     win32u!NtUserMsgWaitForMultipleObjectsEx+0x14
+01 00000001`0fc7f800 00007ffb`532cb656     drivefsext!uprv_getICUData_n4m+0x38740c
+02 00000001`0fc7f8f0 00007ffb`530e7b98     drivefsext!uprv_getICUData_n4m+0x1da306
+03 00000001`0fc7fb00 00007ffb`530e7eb2     drivefsext!DllInstall+0x910c8
+04 00000001`0fc7fbe0 00007ffb`5335a6b8     drivefsext!DllInstall+0x913e2
+05 00000001`0fc7fc50 00007ffb`5312360a     drivefsext!uprv_getICUData_n4m+0x269368
+06 00000001`0fc7fdf0 00007ffb`531231ad     drivefsext!uprv_getICUData_n4m+0x322ba
+07 00000001`0fc7fee0 00007ffb`5375cdc3     drivefsext!uprv_getICUData_n4m+0x31e5d
+08 00000001`0fc7ff30 00007ffb`a2bcdda7     drivefsext!jump_fcontext+0x109d43
+09 00000001`0fc7ff60 00007ffb`a4319c6c     KERNEL32!BaseThreadInitThunk+0x17
+0a 00000001`0fc7ff90 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+
+  29  Id: 5a68.19d0 Suspend: 1 Teb: 00000000`003fb000 Unfrozen
+ # Child-SP          RetAddr               Call Site
+00 00000001`0ff7f7f8 00007ffb`5347875c     win32u!NtUserMsgWaitForMultipleObjectsEx+0x14
+01 00000001`0ff7f800 00007ffb`532cb656     drivefsext!uprv_getICUData_n4m+0x38740c
+02 00000001`0ff7f8f0 00007ffb`530e7b98     drivefsext!uprv_getICUData_n4m+0x1da306
+03 00000001`0ff7fb00 00007ffb`530e7eb2     drivefsext!DllInstall+0x910c8
+04 00000001`0ff7fbe0 00007ffb`5335a6b8     drivefsext!DllInstall+0x913e2
+05 00000001`0ff7fc50 00007ffb`5312360a     drivefsext!uprv_getICUData_n4m+0x269368
+06 00000001`0ff7fdf0 00007ffb`531231ad     drivefsext!uprv_getICUData_n4m+0x322ba
+07 00000001`0ff7fee0 00007ffb`5375cdc3     drivefsext!uprv_getICUData_n4m+0x31e5d
+08 00000001`0ff7ff30 00007ffb`a2bcdda7     drivefsext!jump_fcontext+0x109d43
+09 00000001`0ff7ff60 00007ffb`a4319c6c     KERNEL32!BaseThreadInitThunk+0x17
+0a 00000001`0ff7ff90 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+
+  30  Id: 5a68.84f8 Suspend: 1 Teb: 00000000`003fd000 Unfrozen
+ # Child-SP          RetAddr               Call Site
+00 00000001`1034c448 00007ffb`a156ab53     ntdll!ZwWaitForMultipleObjects+0x14
+01 00000001`1034c450 00007ffb`a156aa21     KERNELBASE!WaitForMultipleObjectsEx+0x123
+02 00000001`1034c740 00000100`045ac9b8     KERNELBASE!WaitForMultipleObjects+0x11
+03 00000001`1034c780 00000100`045b08cc     tandemcommander!IconThreadThreadFBody+0x238 [D:\Projects\tandemcommander\src\fileswn1.cpp @ 541]
+04 00000001`1034e3d0 00000100`045ac708     tandemcommander!IconThreadThreadFEH+0x2c [D:\Projects\tandemcommander\src\fileswn1.cpp @ 1479]
+05 00000001`1034e4f0 00007ffb`a2bcdda7     tandemcommander!IconThreadThreadF+0x68 [D:\Projects\tandemcommander\src\fileswn1.cpp @ 1498]
+06 00000001`1034ff60 00007ffb`a4319c6c     KERNEL32!BaseThreadInitThunk+0x17
+07 00000001`1034ff90 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+
+  31  Id: 5a68.3fe8 Suspend: 1 Teb: 00000000`00200000 Unfrozen
+ # Child-SP          RetAddr               Call Site
+00 00000001`1064f7f8 00007ffb`5347875c     win32u!NtUserMsgWaitForMultipleObjectsEx+0x14
+01 00000001`1064f800 00007ffb`532cb656     drivefsext!uprv_getICUData_n4m+0x38740c
+02 00000001`1064f8f0 00007ffb`530e7b98     drivefsext!uprv_getICUData_n4m+0x1da306
+03 00000001`1064fb00 00007ffb`530e7eb2     drivefsext!DllInstall+0x910c8
+04 00000001`1064fbe0 00007ffb`5335a6b8     drivefsext!DllInstall+0x913e2
+05 00000001`1064fc50 00007ffb`5312360a     drivefsext!uprv_getICUData_n4m+0x269368
+06 00000001`1064fdf0 00007ffb`531231ad     drivefsext!uprv_getICUData_n4m+0x322ba
+07 00000001`1064fee0 00007ffb`5375cdc3     drivefsext!uprv_getICUData_n4m+0x31e5d
+08 00000001`1064ff30 00007ffb`a2bcdda7     drivefsext!jump_fcontext+0x109d43
+09 00000001`1064ff60 00007ffb`a4319c6c     KERNEL32!BaseThreadInitThunk+0x17
+0a 00000001`1064ff90 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+
+  32  Id: 5a68.5f5c Suspend: 1 Teb: 00000000`00202000 Unfrozen
+ # Child-SP          RetAddr               Call Site
+00 00000001`1094f7f8 00007ffb`5347875c     win32u!NtUserMsgWaitForMultipleObjectsEx+0x14
+01 00000001`1094f800 00007ffb`532cb656     drivefsext!uprv_getICUData_n4m+0x38740c
+02 00000001`1094f8f0 00007ffb`530e7b98     drivefsext!uprv_getICUData_n4m+0x1da306
+03 00000001`1094fb00 00007ffb`530e7eb2     drivefsext!DllInstall+0x910c8
+04 00000001`1094fbe0 00007ffb`5335a6b8     drivefsext!DllInstall+0x913e2
+05 00000001`1094fc50 00007ffb`5312360a     drivefsext!uprv_getICUData_n4m+0x269368
+06 00000001`1094fdf0 00007ffb`531231ad     drivefsext!uprv_getICUData_n4m+0x322ba
+07 00000001`1094fee0 00007ffb`5375cdc3     drivefsext!uprv_getICUData_n4m+0x31e5d
+08 00000001`1094ff30 00007ffb`a2bcdda7     drivefsext!jump_fcontext+0x109d43
+09 00000001`1094ff60 00007ffb`a4319c6c     KERNEL32!BaseThreadInitThunk+0x17
+0a 00000001`1094ff90 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+
+  33  Id: 5a68.2d0c Suspend: 1 Teb: 00000000`00204000 Unfrozen
+ # Child-SP          RetAddr               Call Site
+00 00000001`10c4f7f8 00007ffb`5347875c     win32u!NtUserMsgWaitForMultipleObjectsEx+0x14
+01 00000001`10c4f800 00007ffb`532cb656     drivefsext!uprv_getICUData_n4m+0x38740c
+02 00000001`10c4f8f0 00007ffb`530e7b98     drivefsext!uprv_getICUData_n4m+0x1da306
+03 00000001`10c4fb00 00007ffb`530e7eb2     drivefsext!DllInstall+0x910c8
+04 00000001`10c4fbe0 00007ffb`5335a6b8     drivefsext!DllInstall+0x913e2
+05 00000001`10c4fc50 00007ffb`5312360a     drivefsext!uprv_getICUData_n4m+0x269368
+06 00000001`10c4fdf0 00007ffb`531231ad     drivefsext!uprv_getICUData_n4m+0x322ba
+07 00000001`10c4fee0 00007ffb`5375cdc3     drivefsext!uprv_getICUData_n4m+0x31e5d
+08 00000001`10c4ff30 00007ffb`a2bcdda7     drivefsext!jump_fcontext+0x109d43
+09 00000001`10c4ff60 00007ffb`a4319c6c     KERNEL32!BaseThreadInitThunk+0x17
+0a 00000001`10c4ff90 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+
+  34  Id: 5a68.76a8 Suspend: 1 Teb: 00000000`00206000 Unfrozen
+ # Child-SP          RetAddr               Call Site
+00 00000001`10f4f7f8 00007ffb`5347875c     win32u!NtUserMsgWaitForMultipleObjectsEx+0x14
+01 00000001`10f4f800 00007ffb`532cb656     drivefsext!uprv_getICUData_n4m+0x38740c
+02 00000001`10f4f8f0 00007ffb`530e7b98     drivefsext!uprv_getICUData_n4m+0x1da306
+03 00000001`10f4fb00 00007ffb`530e7eb2     drivefsext!DllInstall+0x910c8
+04 00000001`10f4fbe0 00007ffb`5335a6b8     drivefsext!DllInstall+0x913e2
+05 00000001`10f4fc50 00007ffb`5312360a     drivefsext!uprv_getICUData_n4m+0x269368
+06 00000001`10f4fdf0 00007ffb`531231ad     drivefsext!uprv_getICUData_n4m+0x322ba
+07 00000001`10f4fee0 00007ffb`5375cdc3     drivefsext!uprv_getICUData_n4m+0x31e5d
+08 00000001`10f4ff30 00007ffb`a2bcdda7     drivefsext!jump_fcontext+0x109d43
+09 00000001`10f4ff60 00007ffb`a4319c6c     KERNEL32!BaseThreadInitThunk+0x17
+0a 00000001`10f4ff90 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+
+  35  Id: 5a68.52ec Suspend: 1 Teb: 00000000`00208000 Unfrozen
+ # Child-SP          RetAddr               Call Site
+00 00000001`11cfde78 00007ffb`a33a26d8     win32u!NtUserGetMessage+0x14
+01 00000001`11cfde80 00000100`04894581     USER32!GetMessageA+0x48
+02 00000001`11cfdee0 00000100`04894dea     tandemcommander!ThreadSafeWaitWindowFBody+0x151 [D:\Projects\tandemcommander\src\salamdr2.cpp @ 375]
+03 00000001`11cfe3d0 00000100`048943af     tandemcommander!ThreadSafeWaitWindowFEH+0x2a [D:\Projects\tandemcommander\src\salamdr2.cpp @ 552]
+04 00000001`11cfe4f0 00007ffb`a2bcdda7     tandemcommander!ThreadSafeWaitWindowF+0x6f [D:\Projects\tandemcommander\src\salamdr2.cpp @ 569]
+05 00000001`11cfff60 00007ffb`a4319c6c     KERNEL32!BaseThreadInitThunk+0x17
+06 00000001`11cfff90 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+
+  36  Id: 5a68.2308 Suspend: 1 Teb: 00000000`0020a000 Unfrozen
+ # Child-SP          RetAddr               Call Site
+00 00000001`125fd878 00007ffb`a156ab53     ntdll!ZwWaitForMultipleObjects+0x14
+01 00000001`125fd880 00007ffb`a156aa21     KERNELBASE!WaitForMultipleObjectsEx+0x123
+02 00000001`125fdb70 00000100`222966b7     KERNELBASE!WaitForMultipleObjects+0x11
+03 00000001`125fdbb0 00000100`223465dd     filecomp!CMessageCenter::WaitForMessage+0xc7 [D:\Projects\tandemcommander\src\plugins\shared\lukas\messages.cpp @ 198]
+04 00000001`125fdcf0 00000100`222909f8     filecomp!CRemoteComparator::Body+0x11d [D:\Projects\tandemcommander\src\plugins\filecomp\remote.cpp @ 108]
+05 00000001`125fdf10 00000100`04819b4a     filecomp!CThread::UniversalBody+0xf8 [D:\Projects\tandemcommander\src\plugins\shared\auxtools.cpp @ 382]
+06 00000001`125fe0f0 00000100`04819963     tandemcommander!CallWithCallStackEHBody+0xca [D:\Projects\tandemcommander\src\plugins1.cpp @ 432]
+07 00000001`125fe260 00000100`04819890     tandemcommander!CSalamanderDebug::CallWithCallStackEH+0x53 [D:\Projects\tandemcommander\src\plugins1.cpp @ 442]
+08 00000001`125fe390 00000100`222908d3     tandemcommander!CSalamanderDebug::CallWithCallStack+0x80 [D:\Projects\tandemcommander\src\plugins1.cpp @ 461]
+09 00000001`125ffe00 00007ffb`a2bcdda7     filecomp!CThreadQueue::ThreadBase+0x83 [D:\Projects\tandemcommander\src\plugins\shared\auxtools.cpp @ 289]
+0a 00000001`125fff60 00007ffb`a4319c6c     KERNEL32!BaseThreadInitThunk+0x17
+0b 00000001`125fff90 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+
+  37  Id: 5a68.7df8 Suspend: 1 Teb: 00000000`0020c000 Unfrozen
+ # Child-SP          RetAddr               Call Site
+00 00000001`12cddc98 00007ffb`a33a26d8     win32u!NtUserGetMessage+0x14
+*** WARNING: Unable to verify checksum for D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\plugins\ftp\ftp.spl
+01 00000001`12cddca0 00000001`128e9b65     USER32!GetMessageA+0x48
+02 00000001`12cddd00 00000001`1271b088     ftp!CSocketsThread::Body+0x1f5 [D:\Projects\tandemcommander\src\plugins\ftp\sockets.cpp @ 3160]
+03 00000001`12cddf10 00000100`04819b4a     ftp!CThread::UniversalBody+0xf8 [D:\Projects\tandemcommander\src\plugins\shared\auxtools.cpp @ 382]
+04 00000001`12cde0f0 00000100`04819963     tandemcommander!CallWithCallStackEHBody+0xca [D:\Projects\tandemcommander\src\plugins1.cpp @ 432]
+05 00000001`12cde260 00000100`04819890     tandemcommander!CSalamanderDebug::CallWithCallStackEH+0x53 [D:\Projects\tandemcommander\src\plugins1.cpp @ 442]
+06 00000001`12cde390 00000001`1271af63     tandemcommander!CSalamanderDebug::CallWithCallStack+0x80 [D:\Projects\tandemcommander\src\plugins1.cpp @ 461]
+07 00000001`12cdfe00 00007ffb`a2bcdda7     ftp!CThreadQueue::ThreadBase+0x83 [D:\Projects\tandemcommander\src\plugins\shared\auxtools.cpp @ 289]
+08 00000001`12cdff60 00007ffb`a4319c6c     KERNEL32!BaseThreadInitThunk+0x17
+09 00000001`12cdff90 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+
+  38  Id: 5a68.2714 Suspend: 1 Teb: 00000000`0020e000 Unfrozen
+ # Child-SP          RetAddr               Call Site
+00 00000001`12fdcf68 00007ffb`a156427f     ntdll!NtWaitForSingleObject+0x14
+01 00000001`12fdcf70 00000001`12890797     KERNELBASE!WaitForSingleObjectEx+0xaf
+02 00000001`12fdd010 00000001`1271b088     ftp!CFTPDiskThread::Body+0x1c7 [D:\Projects\tandemcommander\src\plugins\ftp\operats5.cpp @ 2400]
+03 00000001`12fddf10 00000100`04819b4a     ftp!CThread::UniversalBody+0xf8 [D:\Projects\tandemcommander\src\plugins\shared\auxtools.cpp @ 382]
+04 00000001`12fde0f0 00000100`04819963     tandemcommander!CallWithCallStackEHBody+0xca [D:\Projects\tandemcommander\src\plugins1.cpp @ 432]
+05 00000001`12fde260 00000100`04819890     tandemcommander!CSalamanderDebug::CallWithCallStackEH+0x53 [D:\Projects\tandemcommander\src\plugins1.cpp @ 442]
+06 00000001`12fde390 00000001`1271af63     tandemcommander!CSalamanderDebug::CallWithCallStack+0x80 [D:\Projects\tandemcommander\src\plugins1.cpp @ 461]
+07 00000001`12fdfe00 00007ffb`a2bcdda7     ftp!CThreadQueue::ThreadBase+0x83 [D:\Projects\tandemcommander\src\plugins\shared\auxtools.cpp @ 289]
+08 00000001`12fdff60 00007ffb`a4319c6c     KERNEL32!BaseThreadInitThunk+0x17
+09 00000001`12fdff90 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+
+  39  Id: 5a68.6df8 Suspend: 1 Teb: 00000000`00210000 Unfrozen
+ # Child-SP          RetAddr               Call Site
+00 00000001`16a8feb8 00007ffb`7feea01b     win32u!NtUserMsgWaitForMultipleObjectsEx+0x14
+01 00000001`16a8fec0 00007ffb`7ff197fe     gdiplus!GdipCreateTexture+0xb9b
+02 00000001`16a8ff30 00007ffb`a2bcdda7     gdiplus!GdipIsOutlineVisiblePathPointI+0x1de
+03 00000001`16a8ff60 00007ffb`a4319c6c     KERNEL32!BaseThreadInitThunk+0x17
+04 00000001`16a8ff90 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+
+  40  Id: 5a68.55b4 Suspend: 1 Teb: 00000000`00214000 Unfrozen
+ # Child-SP          RetAddr               Call Site
+00 00000001`1708fbf8 00007ffb`a4274d0e     ntdll!NtWaitForWorkViaWorkerFactory+0x14
+01 00000001`1708fc00 00007ffb`a2bcdda7     ntdll!TpCallbackMayRunLong+0x1a0e
+02 00000001`1708ff60 00007ffb`a4319c6c     KERNEL32!BaseThreadInitThunk+0x17
+03 00000001`1708ff90 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+
+  41  Id: 5a68.1738 Suspend: 1 Teb: 00000000`00216000 Unfrozen
+ # Child-SP          RetAddr               Call Site
+00 00000001`1738fbf8 00007ffb`a4274d0e     ntdll!NtWaitForWorkViaWorkerFactory+0x14
+01 00000001`1738fc00 00007ffb`a2bcdda7     ntdll!TpCallbackMayRunLong+0x1a0e
+02 00000001`1738ff60 00007ffb`a4319c6c     KERNEL32!BaseThreadInitThunk+0x17
+03 00000001`1738ff90 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+quit:
+NatVis script unloaded from 'C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\Visualizers\atlmfc.natvis'
+NatVis script unloaded from 'C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\Visualizers\ObjectiveC.natvis'
+NatVis script unloaded from 'C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\Visualizers\concurrency.natvis'
+NatVis script unloaded from 'C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\Visualizers\cpp_rest.natvis'
+NatVis script unloaded from 'C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\Visualizers\stl.natvis'
+NatVis script unloaded from 'C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\Visualizers\Windows.Data.Json.natvis'
+NatVis script unloaded from 'C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\Visualizers\Windows.Devices.Geolocation.natvis'
+NatVis script unloaded from 'C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\Visualizers\Windows.Devices.Sensors.natvis'
+NatVis script unloaded from 'C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\Visualizers\Windows.Media.natvis'
+NatVis script unloaded from 'C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\Visualizers\windows.natvis'
+NatVis script unloaded from 'C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\Visualizers\winrt.natvis'

@@ -1,16 +1,16 @@
 ---
 title: File Comparator settings: the Colors page blocks a repaint in Dark
 type: bug
-status: open
+status: in-progress
 severity: 6
 area: other-plugins
 source: measure:511
 who: agent
 created: 2026-12-17
 updated: 2026-12-17
-verified: -
+verified: 2026-12-17 b3ce291a
 effort: M
-feature: -
+feature: 513
 related: []
 depends-on: []
 reason: -
@@ -67,3 +67,5 @@ that stops painting.
 - 2026-12-17 — moved to Next position 2
 - 2026-12-17 — related to the program-wide Dark item; runs right after it (maintainer 2026-12-17)
 - 2026-12-17 — related item dark-theme-code-view-md-view-chrome-and-program-wide-review done in feature 512
+- 2026-12-17 — verified at b3ce291a: still present at b3ce291a: a crash, not a hang - Dark page creation, early WM_NOTIFY falls into UpdateColors(-1), AV in ItemChanged (cdb stack)
+- 2026-12-17 — run started, feature 513

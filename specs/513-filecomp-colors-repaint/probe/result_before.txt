@@ -1,0 +1,24 @@
+fccolors_probe before on D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe; OS 10.0.26300.0
+  sheet: File Comparator Configuration
+DARK       FC-IDLE-0 PASS        program CPU 0 ms in 3 s without any probe action
+DARK       FC-PAINTS-0 INFO        children with a pending update region (samples of 40): none
+DARK       FC-REPAINT-0 PASS        a synchronous repaint of the sheet returned in 8 ms
+DARK       FC-IDLE-1 PASS        program CPU 0 ms in 3 s without any probe action
+DARK       FC-PAINTS-1 INFO        children with a pending update region (samples of 40): none
+DARK       FC-REPAINT-1 FAIL        a synchronous repaint of the sheet did not return in 15 s; program CPU 0 ms in 3 s meanwhile
+DARK       FC-STACK-1 INFO        C:\Users\pavel\AppData\Local\Temp\tc098_fix\out\stack_before_DARK1.txt
+DARK       FC-ALIVE FAIL        main window answers WM_NULL False; Change Directory opened False; a repaint blocked True
+  sheet: File Comparator Configuration
+DEFAULT    FC-IDLE-0 PASS        program CPU 0 ms in 3 s without any probe action
+DEFAULT    FC-PAINTS-0 INFO        children with a pending update region (samples of 40): none
+DEFAULT    FC-REPAINT-0 PASS        a synchronous repaint of the sheet returned in 9 ms
+DEFAULT    FC-IDLE-1 PASS        program CPU 0 ms in 3 s without any probe action
+DEFAULT    FC-PAINTS-1 INFO        children with a pending update region (samples of 40): none
+DEFAULT    FC-REPAINT-1 PASS        a synchronous repaint of the sheet returned in 11 ms
+DEFAULT    FC-IDLE-2 PASS        program CPU 0 ms in 3 s without any probe action
+DEFAULT    FC-PAINTS-2 INFO        children with a pending update region (samples of 40): none
+DEFAULT    FC-REPAINT-2 PASS        a synchronous repaint of the sheet returned in 12 ms
+DEFAULT    FC-ALIVE PASS        main window answers WM_NULL True; Change Directory opened True; a repaint blocked False
+Registry: restored; identical=True; SHA-256 before AB741BA6A34CB803C329065D06BADBB3060C3A3D793AE6C70EEA3F8EB555424F / after AB741BA6A34CB803C329065D06BADBB3060C3A3D793AE6C70EEA3F8EB555424F
+registry restored+identical: True
+ROWS: 2 FAIL
