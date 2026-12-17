@@ -127,3 +127,17 @@ UD-EXT / UD-TAG / XD-EXT; 334 S-RAW; 335 C-VCD / C-VCDREAL / M-FORM2 / S-VCD; 33
 S-VCDCOV / S-VCDCOV2 / S-VCDPART; 336f MF-FORM2COV; 337 the 20 synthetic-stream rows of 367; 352 R-ABS;
 363 R-SIU; 366 C-F1SUB / C-MIXED / C-NOXA; 368 G-BIG (NOT DRIVEN, needs a 4 GB seed); 401 IS-HLINK /
 IS-LOOP. No row that passes with main's plug-in fails with this branch's.
+
+### Review 2 (independent agent, refute-first; previous findings given)
+
+No MUST, no SHOULD. The reviewer re-ran saltests (660,382 / 0), iso509 with this build (its rows PASS, image
+kept for R-FLAT / R-FLATV / R-FLATI, R-FLATQ deleted, registry identical) and with main's plug-in (R-FLAT,
+R-FLATI FAIL - the defect), and compared all 47 regression pairs itself (only volatile texts differ: CPU
+times, dates in a box, fixture volume dates, working set). M1 of review 1 confirmed closed.
+
+- **N1** (done): the area's regression runner did not include 509's probe. `regress505.ps1` now runs
+  `iso509_probe.ps1` as key `509` (with a comment that 505's own R-FLAT expects the pre-509 deletion).
+  Checked: `regress505.ps1 -Only 509` -> `509: Rows: PASS 16, FAIL 0` (132 s), registry identical.
+- **N2** (noted, pre-existing): the probe ignores the xorriso hybrids' known box "Cannot read sector
+  #00000160." (the same with main's plug-in, 505's `$KnownBox`); a new box with the same text would not be
+  seen. Not 509's.
