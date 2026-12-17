@@ -144,7 +144,8 @@ protected:
         RECT rect;
         GetClientRect(this->_hWnd, &rect);
 
-        DrawEdge(hdc, &rect, BDR_SUNKENOUTER, BF_ADJUST | BF_TOP);
+        // feature 512 (F-27): the sunken line above the path bar - the Dark pair in Dark
+        DirLineDrawEdge(hdc, &rect, BDR_SUNKENOUTER, BF_ADJUST | BF_TOP);
     }
 
     void OnActivate(UINT state, HWND hwndActDeact, BOOL fMinimized)

@@ -10,9 +10,6 @@ extern HBRUSH HDitheredBrush;
 // feature 427: repaints a WS_EX_STATICEDGE border with the Dark palette's bevel colours (after
 // the default WM_NCPAINT); nothing in the Default theme
 void PaintDarkStaticEdge(HWND hWnd);
-// feature 512 (F-32): the same into a given DC with window coordinates (WM_PRINT with
-// PRF_NONCLIENT - the system draws the light edge there without a WM_NCPAINT)
-void PaintDarkStaticEdgeDC(HWND hWnd, HDC dc);
 
 // ****************************************************************************
 //
