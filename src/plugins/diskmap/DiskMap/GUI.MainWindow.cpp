@@ -15,6 +15,16 @@ LRESULT CMainWindow::WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lPar
     if (message == WM_APP_CLOSEABANDONED)
         return this->OnCloseAbandoned(), 0;
 
+#ifdef SALAMANDER
+    {
+        // feature 512 (F-03): the dark menu bar (before the shell menu's handler, which is handed every
+        // message while a shell context menu is open - its items are never this code's)
+        LRESULT menuResult = 0;
+        if (DiskMapDarkMenuMessage(hWnd, message, wParam, lParam, menuResult))
+            return menuResult;
+    }
+#endif
+
     if (this->_shellmenu && this->_shellmenu->HandleMenuMessage(message, wParam, lParam))
     {
         return 0;

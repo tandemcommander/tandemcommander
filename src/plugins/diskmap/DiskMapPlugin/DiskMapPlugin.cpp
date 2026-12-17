@@ -423,8 +423,13 @@ MENU_TEMPLATE_ITEM PluginMenu[] =
         MENU_SKILLLEVEL_ALL);
 }
 
+static void DiskMapBroadcastThemeChanged(); // below, next to the window list
+
 void WINAPI CPluginInterface::Event(int event, DWORD param)
 {
+    // feature 512 (F-03): a live theme switch reaches the open map windows (their menus)
+    if (event == PLUGINEVENT_COLORSCHANGED)
+        DiskMapBroadcastThemeChanged();
 }
 
 CPluginInterfaceForMenuExtAbstract* WINAPI CPluginInterface::GetInterfaceForMenuExt()
@@ -467,6 +472,17 @@ struct TThreadInfoItem
 
 TThreadInfoItem BaseThreadItem;
 TThreadInfoItem* FirstThreadItem = &BaseThreadItem;
+
+static void DiskMapBroadcastThemeChanged()
+{
+    // the walk of Release(): the window handle is copied, it can change at any time
+    for (TThreadInfoItem* item = FirstThreadItem; item != NULL; item = item->Next)
+    {
+        HWND threadWindow = item->MainWindow;
+        if (item->Thread != 0 && threadWindow != 0)
+            PostMessage(threadWindow, WM_APP_THEMECHANGED, 0, 0);
+    }
+}
 
 // variant of starting the viewer thread without using the CThread object
 struct CTVData
