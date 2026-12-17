@@ -32,7 +32,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 | Encoding: UTF-8 / WTF-8 contracts, names, dialogs, titles | 052, 058, 066, 068, 069, 075, 092, 093, 100, 101, 121, 248, 256, 261, 264, 283, 289, 300, 379, 381, 397, 398, 445, 446, 453, 464, 465 |
 | Long paths, buffers | 088, 095, 097, 098, 121, 251, 259, 270, 274, 276, 280, 286, 291, 293, 295, 298, 299, 301, 304, 305, 311, 315, 380, 386, 389, 392, 468, 469, 498 |
 | Data-loss guards (same file, links, safe replace, pack over source) | 098, 099, 103, 105, 106, 107, 119, 249, 253, 263, 268, 272, 281, 292, 294, 296, 297, 343, 390, 391, 406, 433 |
-| Archives in the core, disk cache, external archivers | 084, 095, 096, 097, 108, 109, 112, 144, 252, 260, 273, 275, 306, 308, 309, 310, 316, 317, 318, 319, 321, 325, 326, 327, 328, 329, 330, 331, 332, 333, 334, 335, 336, 337, 338, 339, 340, 349, 350, 351, 352, 353, 354, 355, 356, 357, 358, 359, 360, 361, 362, 363, 364, 365, 366, 367, 368, 369, 370, 377, 378, 382, 383, 393, 394, 395, 396, 400, 401, 402, 403, 471, 475, 478, 479, 484, 488, 492, 499, 500, 501, 502, 505 |
+| Archives in the core, disk cache, external archivers | 084, 095, 096, 097, 108, 109, 112, 144, 252, 260, 273, 275, 306, 308, 309, 310, 316, 317, 318, 319, 321, 325, 326, 327, 328, 329, 330, 331, 332, 333, 334, 335, 336, 337, 338, 339, 340, 349, 350, 351, 352, 353, 354, 355, 356, 357, 358, 359, 360, 361, 362, 363, 364, 365, 366, 367, 368, 369, 370, 377, 378, 382, 383, 393, 394, 395, 396, 400, 401, 402, 403, 471, 475, 478, 479, 484, 488, 492, 499, 500, 501, 502, 505, 509 |
 | ZIP plug-in | 086, 094, 106, 110, 113, 119, 271, 290, 320, 399, 480, 481, 490 |
 | 7zip plug-in (engine 26.03, RAR) | 087, 089, 093, 113 |
 | Plug-in interface 107/108/109/110/111, closing for an update (Restart Manager) | 080, 088, 118, 121, 245, 428, 432, 449 |
@@ -9409,3 +9409,26 @@ a few early ones are out of sequence).
     7c1dcc03); regressions probe462 / probe459 0 FAIL; saltests 660,198 / 0; refute-first reviews 1 (no
     MUST, SHOULD the background close - fixed) and 2 (no MUST, severity 1-2 only - probe row taken
     over, the rest to the Inbox).
+- 509-uniso-flat-earlier-hfs: with the ISO plug-in's "Show Session As Directory" off (non-default), Unpack of a
+  multi-session NRG / CloneCD image with "Delete archive after unpacking" extracted the last session and
+  deleted the image although an earlier session's HFS+ / UDF / APFS / Xbox part (referred to by no later
+  session) was in no listing - now `SalIsoFlatTrackOutcome` (`src/common/salisotrack.h`, the flat branch of
+  `CISOImage::ListTracks` with `FlatParts`) leaves such a track out, so the listing is incomplete, the whole
+  unpack fails and the image is kept; review 1 added an ISO 9660-only track when the listed last track has no
+  ISO 9660 part (S1) or the track lies after it (N1). Panel, F3 / F5, boxes unchanged; no UI string.
+  - **Traps:** `FSType` is detected for every track at `Open`, so the rule needs no track opened; audio /
+    unknown tracks moved from LEFT_OUT to NOT_TRIED in a one-session image without effect (their kind marks
+    them); the regression runner refuses while any tandemcommander.exe runs (the maintainer's portable
+    copy stopped round 1), and a background command's 2 h limit cut round 2 inside a probe - its key was
+    restored from the probe's backup.
+  - **Limits:** an earlier ISO 9660-only session before a listed ISO 9660 directory that does not import it
+    is still taken as carried and deleted with the image - Inbox decision
+    `iso-plug-in-flat-listing-trusts-the-last-session-to-carry` (severity 7); multi-session UDF bridge discs
+    now keep their image after a flat whole unpack (fails closed).
+  - From backlog item `iso-plug-in-earlier-session-hfs-lost-without-session-folders`. Probe `iso509_probe`
+    (crafted NRG images: earlier hybrid HFS+, HFS+-only, UDF + ISO 9660, ISO 9660 before an HFS+-only last
+    session; ISO 9660-only controls) 16 / 0, main's plug-in 12 / 4 (exactly the four defect rows); saltests
+    660,382 / 0 (`TestIsoFlatTrack_509`), rule mutants fail 10 / 2 / 6 / 6; regression probes of the area
+    (`regress505.ps1`, 47 probes, now also `509`) after and with main's plug-in - 47 pairs identical;
+    refute-first reviews 1 (MUST: regression round incomplete - run; SHOULD S1 fixed, S2 severity raised)
+    and 2 (no MUST / SHOULD; the probe added to the runner).

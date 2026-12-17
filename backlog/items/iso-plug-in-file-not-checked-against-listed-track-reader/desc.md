@@ -7,11 +7,11 @@ area: archives
 source: review:505
 who: agent
 created: 2026-12-16
-updated: 2026-12-16
+updated: 2026-12-17
 verified: -
 effort: S
 feature: -
-related: [iso-plug-in-earlier-session-hfs-lost-without-session-folders]
+related: []
 depends-on: []
 reason: -
 ---
@@ -63,3 +63,4 @@ refresh). Every probe of `specs/505-uniso-hfs-listed-track/probe/regress505.ps1`
 ## Log
 
 - 2026-12-16 — created (source review:505)
+- 2026-12-17 — related item iso-plug-in-earlier-session-hfs-lost-without-session-folders done in feature 509
