@@ -19,6 +19,8 @@
 
 #include <windows.h>
 
+// (the label remap at the end of this file is checked by TestDarkDisabledRadioLabel511)
+
 // true: draw a disabled item flat in ThemeMenuDisabledInkIndex(); false: the classic etched look
 inline bool ThemeMenuDisabledIsFlat(bool dark)
 {
@@ -29,4 +31,24 @@ inline bool ThemeMenuDisabledIsFlat(bool dark)
 inline int ThemeMenuDisabledInkIndex(bool selected)
 {
     return selected ? COLOR_INACTIVECAPTIONTEXT : COLOR_GRAYTEXT;
+}
+
+// Feature 511 (verification): a disabled classic radio button's label. Dark strips radio buttons to
+// classic drawing (049), whose disabled label is etched with the REAL system colours: the text in
+// COLOR_3DHILIGHT (white) shifted by one pixel, then in COLOR_3DSHADOW (#A0A0A0) - brighter than
+// the enabled labels, so a disabled choice read as enabled. The etched text is drawn through a
+// monochrome mask (DrawState DSS_DISABLED), so it consists of exactly those two colours; the
+// remap turns the highlight copy into the face (it disappears) and the shadow copy into the grey
+// text colour - the same flat look as a disabled menu item. Any other pixel is kept.
+//   px, realHilight, realShadow: COLORREF values compared exactly; face, ink: the Dark colours.
+inline COLORREF ThemeDisabledEtchRemap(COLORREF px, COLORREF realHilight, COLORREF realShadow,
+                                       COLORREF face, COLORREF ink)
+{
+    if (realHilight == realShadow)
+        return px; // degenerate system palette: cannot tell the two copies apart - keep
+    if (px == realHilight)
+        return face;
+    if (px == realShadow)
+        return ink;
+    return px;
 }

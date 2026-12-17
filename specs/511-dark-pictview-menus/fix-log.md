@@ -156,3 +156,46 @@ popup still painted its last items (the arrow of *New* and the item *Exit* missi
 capture of the same popup also has one text row fewer, 21 vs 22). Not a regression: the Default path
 of `menu3.cpp` is the unchanged code (`DisabledFlat` FALSE). The probe now takes a popup capture only
 when two captures 60 ms apart are equal (`Stable-Capture`).
+
+## Verification round 1 (maintainer decision 4, T017)
+
+Two independent agents (A, B) checked `probe/captures_after/` against the spec, each by its own pixel
+measurements. Verdict of both: **not clean**.
+
+- **F1 (severity 7, both agents)**: `dlg_settings0_DARK.png` has no tab strip at all - the strip area is
+  one colour `#2D2D2D`; the `PV-SHEET` row passed on the colour alone (a negative control that did not
+  fail). Changes: (a) the tab paint no longer excludes every visible sibling from its clip (the page
+  was not in place on the first paint) - only the tab's display area (`TabCtrl_AdjustRect`) is left
+  out; (b) `PV-SHEET` now needs tab labels (light pixels >= 40) and an outline (pixels differing from
+  the strip colour >= 200). Run `after2` (`probe/result_after2.txt`): pages 0-3 and 5 PASS (labels
+  183-208, other 4718-5474); **page 4 FAIL**, the whole tab control (strip and body frame) unpainted,
+  the page itself painted. The blank capture moved from page 0 (run 1) to page 4 (run 2); the Default
+  captures of the same sheet vary between runs as well (`dlg_settings2_DEFAULT` / `5`: 112951 px,
+  whole pages unpainted in the before run, the system's own drawing) - pointing at the capture
+  (`PrintWindow` 300 ms after a repaint, no stable check). (c) The probe now captures dialogs with
+  `Stable-Capture`, takes a sheet page again (repaint + stable capture, up to 3 times) when its strip
+  is blank and counts the blank captures in the row, in both themes; page index 5 (an invalid index
+  that repeated page 4) is dropped.
+- **Disabled radio buttons (agent B, severity 4, pre-existing, core-wide)**: Dark strips radio
+  buttons to classic drawing (049); a disabled one's label is etched with the real system colours
+  (`#FFFFFF` + `#A0A0A0`) and is brighter than the enabled labels - "Virtual screen" in
+  `dlg_capture_DARK.png`. Same defect class as the item (disabled text unreadable / misleading in
+  Dark, decision 2: fix at the source) -> fixed here (stop-rules rule 11, severity <= 5):
+  `ThemeRadioGlyphSubclassProc` renders into a 32-bit DIB and, for a disabled button, remaps the two
+  etch colours (`ThemeDisabledEtchRemap`, `src/common/themes_menu.h`: highlight -> face, shadow ->
+  `#969696`); `saltests` `TestDarkDisabledRadioLabel511`; probe row `PV-DISRADIO-*`.
+- **Contract wording (A F2, B F3, severity 1-2)**: on a selected disabled row the icon stays
+  `#969696` (the icon cell is not part of the selection) and a disabled 32-bit bitmap keeps the
+  half-opacity drawing - `contracts/dark-look.md` now says so (the code is right).
+- **Not covered by a capture (B F2)**: a disabled checked item and a selected disabled item with a
+  submenu arrow - covered by code reading (`DrawCheckBitmap` / `DrawCheckImage` and the arrow branch
+  use the same ink as the text); the Default "Keyboard & Mouse" page had no usable before capture.
+- **Pre-existing, outside the scope, to the Inbox (severity 1-2)**: *Multipage Images* without a
+  submenu arrow (both themes, before 511), group box frames at about 1.3:1 in Dark, a white focus
+  frame of the Zoom combo box, sheet buttons in the Windows language, "Compression: No error." in
+  Image Properties.
+- `core2_DEFAULT` 724 px (`DEFAULT-SAME`, both after runs): both agents confirmed the **before**
+  capture is the half-painted one; nothing else in Default changed (every menu, the PictView window,
+  the dialogs 0 px).
+
+Checks after the changes: `.\build.cmd` BUILD SUCCEEDED; `saltests` 660455 checks, 0 failed.
