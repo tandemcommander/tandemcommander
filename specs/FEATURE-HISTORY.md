@@ -40,7 +40,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 | WebView2 viewers (Markdown, Code) | 081, 085, 262, 314, 408, 424, 430, 450, 497 |
 | Privacy and security | 083, 085, 086, 090, 123, 420, 421, 422, 467, 473, 495 |
 | FTP / SFTP | 051, 056, 085, 090, 094, 099, 116, 121, 258, 269, 277, 279, 288, 303, 323, 341, 345, 347, 348, 384, 385, 410, 476, 477, 487 |
-| PictView | 105, 111, 120, 267, 427, 440, 485 |
+| PictView | 105, 111, 120, 267, 427, 440, 485, 511 |
 | Undelete | 114, 115, 148, 324, 489, 491, 506 |
 | File Comparator, Renamer, Database Viewer, Checksum, Disk Map, RegEdit | 102, 104, 117, 118, 121, 143, 147, 254, 257, 266, 278, 287, 387, 388, 427, 474, 482, 486, 494 |
 | Crash reporting, antivirus findings | 077, 079 |
@@ -9456,3 +9456,48 @@ a few early ones are out of sequence).
     old-rule build 2 / 3; regression probe 507 8 / 0; saltests 660,382 -> 660,433 / 0 (`TestGit510`, rule
     mutants fail 8 / 5); refute-first reviews 1 (no MUST; SHOULD - the 449 contract - fixed) and 2 (no MUST /
     SHOULD).
+- 511-dark-pictview-menus: in the Dark theme PictView showed a light line under its menu bar, a light
+  edge around the image and a light grey (`#ABABAB`) area around the picture. Disabled menu items
+  everywhere were almost unreadable: the core's shared popup menu (`CMenuPopup`) drew them etched,
+  `#464646` on `#2D2D2D`, 1.46:1. That menu serves the core's menus, the panels' context menus and
+  every plug-in menu built with SalamanderGUI.
+  - **Now, in Dark:**
+    - disabled text is drawn flat in `COLOR_GRAYTEXT` (`#969696`, 4.66:1; a selected row
+      `#AAAAAA` on `#264F78`), its icons, bitmaps and submenu arrows as flat grey silhouettes
+      (`themes_menu.h`, `menu3.cpp`; Default runs the old etched code);
+    - PictView's rebar takes the Dark colours, the image window and the Histogram graph get a dark
+      client edge, and the default background is `#202020` (a colour the user chose stays);
+    - the Histogram window is themed and follows a live switch.
+  - **Found on the way and fixed:**
+    - the plug-ins' property sheets (PictView, File Comparator, FTP, DemoPlug, DemoView) had a
+      light frame because the centring `CWindow` attach / detach dropped the core's sheet subclass;
+      now `spl_sheetcenter.h`, a comctl subclass that removes itself;
+    - the comctl tab strip of a sheet was light; the core paints it in Dark
+      (`ThemePaintSheetTabs`);
+    - etched separators kept a white line; disabled radio labels were etched;
+    - the hot key field (`msctls_hotkey32`) was blank in Dark. It paints nothing for
+      `WM_PRINTCLIENT` and draws its text on the screen even when given a memory DC, so it now paints
+      itself and the field is read back from the window DC and remapped by brightness. Keeping its
+      ClearType fringes drew coloured columns.
+  - **Traps:**
+    - on the hidden desktop the core's popups close about 0.4 s after opening, and a capture taken
+      too early lacks the last rows and the submenu arrows (two Inbox items were capture
+      artefacts; one was removed again);
+    - `PrintWindow` can miss the tab strip of a sheet or the hot key's paint under load, so
+      decisions read the tab control alone or the window's own surface;
+    - File Comparator's *Colors* page blocks a synchronous repaint in Dark, also before 511
+      (Inbox item);
+    - a worktree build without `full` has no icon data, so it draws other icons in a before
+      comparison.
+  - **Limits:** native (system) menus stay light; Git Client, Markdown Viewer and Code Viewer draw
+    their own dark menus (disabled ink by code reading). From backlog item
+    `dark-pictview-chrome-and-unreadable-disabled-menu-items`.
+  - **Evidence:** probe `pvdark511_probe`: before: Dark menus 1.46, `PV-LINE` 2655 px,
+    `PV-EDGE` 4236 px, `PV-BACK` `#ABABAB`, sheet frames 16211-22132 light px. after7 / after8:
+    every Dark row PASS (4.66, 0, 0, `#202020`, 0), except File Comparator pages 1-2 NOT DRIVEN.
+    Default and the Classic icon set unchanged against the old build with the same icon data.
+    saltests 660,433 -> 660,455 / 0 (`TestDarkMenuDisabledLook511`, `TestDarkDisabledRadioLabel511`).
+  - **Reviews:** three UI agents (decision 1); verification rounds 1-4 (decision 4); refute-first
+    reviews 1 (screenshots across the program and plug-in sheets missing), 2 (hot key white box),
+    3 (ClearType fringes) and 4 (no MUST; the remap rule's saltests and a date-picker capture to
+    the Inbox).
