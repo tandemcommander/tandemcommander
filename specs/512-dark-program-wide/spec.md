@@ -61,6 +61,25 @@ run's material phase (maintainer decision 1a) and recorded in `fix-log.md`.
   focus rectangles, menus (bar, popup, submenu arrow, check mark, disabled item) and window chrome
   lines (menu bar, rebar, toolbar, status bar edges); each kind gets one look in Dark, written in
   the palette table of `fix-log.md` by the coordinator (autonomous run: item *Expected*).
+- Q: What family of look does a checked checkbox take in Dark - a muted accent, or the
+  monochrome look of the program's dark radio buttons (grey frame, dark inside, light mark)? → A:
+  the monochrome family of the radio buttons, so the two kinds agree; the exact colours are the
+  coordinator's palette table (autonomous run: recommended - the item says the accent "does not
+  fit the dark concept", and one rule per control kind).
+- Q: What does "every window, dialog, menu and control state" cover in the material? → A: a
+  catalogue written in `fix-log.md` before the first capture: the main window with every menu-bar
+  popup and the panels' context menu; every page of *Configuration*; the core's dialogs reachable
+  by one command (Copy, Move, Delete, Find, Change Attributes, Change Directory, Pack / Unpack,
+  Plugins Manager, Hot paths, User menu, Compare directories, About, ...); for every plug-in that
+  `plugins.cfg` ships, its own windows (viewers with every menu and submenu), its configuration
+  dialog or sheet with every page, and its main dialogs; and the control states checked,
+  unchecked, disabled and focused where a dialog shows them. What a probe cannot drive is recorded
+  NOT DRIVEN with the reason (autonomous run: item *Expected* and maintainer decision 1a; the
+  conservative bound).
+- Q: When do the UI checker iterations end? → A: after at least two iterations, once an iteration
+  returns no finding as "not done right" of severity 4 or more; findings of severity 1-3 left in a
+  final iteration become Inbox items (autonomous run: rule - maintainer decision 5 "until the UI
+  checkers pass", and the maintainer's rule that a round with only severity 1-3 findings closes).
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -179,6 +198,11 @@ consolidated findings, iteration by iteration, until each finding is accepted as
   items in the backlog.
 - **FR-012**: The plug-in interface MUST NOT change (no new or changed exported function of the
   plug-in API); plug-ins use what they can reach today.
+- **FR-013**: The material catalogue (windows, dialogs, menus, control states) MUST be written in
+  `fix-log.md` before the first capture; each entry is captured in Dark and Default or recorded NOT
+  DRIVEN with its reason.
+- **FR-014**: The UI checker iterations MUST run at least twice and end only when an iteration
+  returns no finding of severity 4 or more as "not done right".
 
 ### Key Entities
 
