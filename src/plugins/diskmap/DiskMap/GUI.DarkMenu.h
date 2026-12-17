@@ -87,7 +87,7 @@ inline BOOL DiskMapDarkMenuMessage(HWND hwnd, UINT message, WPARAM wParam, LPARA
         if ((lParam & PRF_NONCLIENT) != 0 && ThemeDarkMenuIsApplied(GetMenu(hwnd)))
         {
             result = DefWindowProc(hwnd, message, wParam, lParam);
-            ThemeDarkMenuPaintBarLine(hwnd, (HDC)wParam); // the same row in a printed copy (PrintWindow)
+            ThemeDarkMenuPaintBarLine(hwnd, (HDC)wParam); // the same row in a WM_PRINT copy
             return TRUE;
         }
         break;

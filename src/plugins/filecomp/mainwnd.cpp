@@ -1249,7 +1249,7 @@ CMainWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         if (uMsg == WM_PRINT && (lParam & PRF_NONCLIENT) != 0 && ThemeDarkMenuIsApplied(GetMenu(HWindow)))
         {
             LRESULT r = CWindow::WindowProc(uMsg, wParam, lParam);
-            ThemeDarkMenuPaintBarLine(HWindow, (HDC)wParam); // the same row in a printed copy (PrintWindow)
+            ThemeDarkMenuPaintBarLine(HWindow, (HDC)wParam); // the same row in a WM_PRINT copy
             return r;
         }
         if (uMsg == WM_DPICHANGED && ThemeDarkMenuIsApplied(GetMenu(HWindow)))

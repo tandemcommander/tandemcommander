@@ -453,7 +453,7 @@ CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         if (uMsg == WM_PRINT && (lParam & PRF_NONCLIENT) != 0 && ViewerMenuIsDark())
         {
             LRESULT r = CWindow::WindowProc(uMsg, wParam, lParam);
-            ViewerMenuPaintBarLine(HWindow, (HDC)wParam); // the same row in a printed copy (PrintWindow)
+            ViewerMenuPaintBarLine(HWindow, (HDC)wParam); // the same row in a WM_PRINT copy
             return r;
         }
     }

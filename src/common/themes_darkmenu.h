@@ -598,9 +598,10 @@ inline LRESULT ThemeDarkMenuHandleMenuChar(HWND hwnd, HMENU menu, WPARAM wParam)
 // F-02: the system draws a 1-px row of the light theme between a menu bar with owner-drawn items and
 // the client area; painted over in the bar's colour after WM_NCPAINT / WM_NCACTIVATE (Git Client's
 // CGcFrame::PaintMenuBarLine). Call only while the window's bar is dark.
-// 'printDC' (WM_PRINT with PRF_NONCLIENT, e.g. PrintWindow): the row is painted into that DC (window
-// coordinates) - the non-client part DefWindowProc prints there does not pass WM_NCPAINT (measured:
-// a window switched to Dark live printed the light row while its screen surface was dark)
+// 'printDC' (WM_PRINT with PRF_NONCLIENT): the row is painted into that DC (window coordinates) - the
+// non-client part DefWindowProc prints there does not pass WM_NCPAINT. Not a cure for every copy:
+// PrintWindow with PW_RENDERFULLCONTENT does not send WM_PRINT here - measured, the internal viewer's
+// such copy still shows the light row while its screen surface (window DC) is dark
 inline void ThemeDarkMenuPaintBarLine(HWND hwnd, HDC printDC = NULL)
 {
     if (hwnd == NULL || GetMenu(hwnd) == NULL || IsIconic(hwnd))
