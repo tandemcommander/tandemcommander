@@ -76,6 +76,9 @@ $probes = [ordered]@{
     '499'  = 'specs\499-nrg-audio-names\probe\nrg499_probe.ps1'
     '501'  = 'specs\501-nrg-etnf-bounds\probe\nrg501_probe.ps1'
     '502'  = 'specs\502-nrg-cuex-index-records\probe\nrg502_probe.ps1'
+    # feature 509 (review 2, N1): the flat listing of a multi-session image keeps an image with an earlier
+    # session's UDF / HFS+ part (505's iso505_probe R-FLAT expects the deletion of before 509)
+    '509'  = 'specs\509-uniso-flat-earlier-hfs\probe\iso509_probe.ps1'
 }
 # -MainExe: each probe runs with -Exe (suffix -Suffix) and then with -MainExe (suffix '_main'), so the pairs
 # finished are complete even when a run is cut short
