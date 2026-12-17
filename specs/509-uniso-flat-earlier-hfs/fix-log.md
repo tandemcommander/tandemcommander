@@ -107,3 +107,23 @@ encoding guard `TOTAL: 0 finding(s)`. Mutants: S1 condition dropped (`listedPart
 N1 condition dropped (`afterListed` not checked) **6 failed**. iso509 after **PASS 16, FAIL 0**
 (`result_after.txt`, label after-review1); main's plug-in **PASS 12, FAIL 4** (`result_negative_main.txt`:
 R-FLAT, R-FLATH, R-FLATV, R-FLATI - exactly the defect rows). Registry restored and identical in both.
+
+## Regression probes, round 2 (build with the review-1 fixes; review 1 M1)
+
+`specs\505-uniso-hfs-listed-track\probe\regress505.ps1 -Exe build\tandemcommander\Debug_x64\tandemcommander.exe -MainExe %TEMP%\tc509mainexe\Debug_x64\tandemcommander.exe -OutDir specs\509-uniso-flat-earlier-hfs\probe -Img366 %TEMP%\tc505img366 -Img367 %TEMP%\tc505img367`
+(all 47 probes of 505's set, each with this build and right after with main's plug-in), in two parts:
+`probe/regress_summary_round2.txt` (22:05 - 00:05, stopped by the 2 h limit of a background command in
+`358_main`) and `probe/regress_summary_round2b.txt` (358 - 502 again). The interrupted `358_main` left the
+key in its probe state: restored at 00:06 from its backup `tc358_backup.reg` (no copy of the program ran;
+the state at the interruption exported to `%TEMP%\tc509_key_at_interrupt.reg` first) - identical, SHA-256
+AB741BA6... = the state exported before the round.
+Watcher `%TEMP%\tc509_watch.log` (every 3 s, every tandemcommander.exe outside this build and the main copy):
+no foreign copy from 22:01 to 01:26.
+
+Compared row by row (`cmp509.py`: every row's verdict, and the text of every row that does not pass, with
+times, dates, pids and hashes masked): **47 pairs identical, 0 different**. Rows that do not pass, the
+same in both builds and recorded by earlier features (505's tables): 330 RD-EXT / RD-REC / RD-ZERO /
+UD-EXT / UD-TAG / XD-EXT; 334 S-RAW; 335 C-VCD / C-VCDREAL / M-FORM2 / S-VCD; 336 C-VCDCOV / M-FORM2COV /
+S-VCDCOV / S-VCDCOV2 / S-VCDPART; 336f MF-FORM2COV; 337 the 20 synthetic-stream rows of 367; 352 R-ABS;
+363 R-SIU; 366 C-F1SUB / C-MIXED / C-NOXA; 368 G-BIG (NOT DRIVEN, needs a 4 GB seed); 401 IS-HLINK /
+IS-LOOP. No row that passes with main's plug-in fails with this branch's.
