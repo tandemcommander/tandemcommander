@@ -1,0 +1,223 @@
+pvdark511_probe after5 on D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe; OS 10.0.26300.0
+  core rebar children: 357,142-2007,165 357,167-1169,191 1184,168-2007,190 357,193-2007,215
+DARK       MENU-core1 PASS        18 text rows, lowest contrast 4,66; rows y+h:contrast(ink/bg): 9+12:12,08(#F0F0F0/#2D2D2D) 30+9:12,08(#F0F0F0/#2D2D2D) 57+9:12,08(#F0F0F0/#2D2D2D) 78+9:12,08(#F0F0F0/#2D2D2D) 99+9:12,08(#F0F0F0/#2D2D2D) 120+9:12,08(#F0F0F0/#2D2D2D) 141+9:12,08(#F0F0F0/#2D2D2D) 162+9:12,08(#F0F0F0/#2D2D2D) 183+12:12,08(#F0F0F0/#2D2D2D) 210+9:4,66(#969696/#2D2D2D) 237+12:12,08(#F0F0F0/#2D2D2D) 258+9:12,08(#F0F0F0/#2D2D2D) 279+9:12,08(#F0F0F0/#2D2D2D) 306+10:12,08(#F0F0F0/#2D2D2D) 327+12:12,08(#F0F0F0/#2D2D2D) 354+9:12,08(#F0F0F0/#2D2D2D) 375+9:12,08(#F0F0F0/#2D2D2D) 402+9:12,08(#F0F0F0/#2D2D2D)
+DARK       MENU-core2 PASS        22 text rows, lowest contrast 4,66; rows y+h:contrast(ink/bg): 9+10:4,66(#969696/#2D2D2D) 30+9:4,66(#969696/#2D2D2D) 51+9:4,66(#969696/#2D2D2D) 72+9:4,66(#969696/#2D2D2D) 93+9:4,66(#969696/#2D2D2D) 114+9:4,66(#969696/#2D2D2D) 135+9:4,66(#969696/#2D2D2D) 156+9:12,08(#F0F0F0/#2D2D2D) 177+12:4,66(#969696/#2D2D2D) 198+10:4,66(#969696/#2D2D2D) 219+9:4,66(#969696/#2D2D2D) 240+9:4,66(#969696/#2D2D2D) 261+12:4,66(#969696/#2D2D2D) 282+12:4,66(#969696/#2D2D2D) 309+12:4,66(#969696/#2D2D2D) 330+9:12,08(#F0F0F0/#2D2D2D) 351+12:4,66(#969696/#2D2D2D) 372+9:4,66(#969696/#2D2D2D) 393+9:4,66(#969696/#2D2D2D) 414+12:4,66(#969696/#2D2D2D) 441+9:12,08(#F0F0F0/#2D2D2D) 468+9:12,08(#F0F0F0/#2D2D2D)
+DARK       MENU-core3 PASS        15 text rows, lowest contrast 4,66; rows y+h:contrast(ink/bg): 9+9:4,66(#969696/#2D2D2D) 30+12:4,66(#969696/#2D2D2D) 51+9:4,66(#969696/#2D2D2D) 72+9:4,66(#969696/#2D2D2D) 99+12:4,66(#969696/#2D2D2D) 120+12:4,66(#969696/#2D2D2D) 141+12:12,08(#F0F0F0/#2D2D2D) 162+12:4,66(#969696/#2D2D2D) 189+9:12,08(#F0F0F0/#2D2D2D) 210+9:4,66(#969696/#2D2D2D) 231+9:12,08(#F0F0F0/#2D2D2D) 252+9:12,08(#F0F0F0/#2D2D2D) 273+9:4,66(#969696/#2D2D2D) 294+9:4,66(#969696/#2D2D2D) 321+9:12,08(#F0F0F0/#2D2D2D)
+DARK       MENU-core4 PASS        18 text rows, lowest contrast 4,66; rows y+h:contrast(ink/bg): 9+12:12,08(#F0F0F0/#2D2D2D) 30+12:12,08(#F0F0F0/#2D2D2D) 51+12:12,08(#F0F0F0/#2D2D2D) 72+12:4,66(#969696/#2D2D2D) 93+12:12,08(#F0F0F0/#2D2D2D) 114+9:12,08(#F0F0F0/#2D2D2D) 135+9:12,08(#F0F0F0/#2D2D2D) 156+9:4,66(#969696/#2D2D2D) 177+12:4,66(#969696/#2D2D2D) 204+12:4,66(#969696/#2D2D2D) 225+12:4,66(#969696/#2D2D2D) 252+9:12,08(#F0F0F0/#2D2D2D) 273+9:12,08(#F0F0F0/#2D2D2D) 294+9:12,08(#F0F0F0/#2D2D2D) 321+10:12,08(#F0F0F0/#2D2D2D) 342+9:12,08(#F0F0F0/#2D2D2D) 369+9:12,08(#F0F0F0/#2D2D2D) 390+12:12,08(#F0F0F0/#2D2D2D)
+DARK       MENU-core5 PASS        14 text rows, lowest contrast 4,66; rows y+h:contrast(ink/bg): 9+12:12,08(#F0F0F0/#2D2D2D) 36+9:4,66(#969696/#2D2D2D) 63+12:12,08(#F0F0F0/#2D2D2D) 84+9:12,08(#F0F0F0/#2D2D2D) 105+12:12,08(#F0F0F0/#2D2D2D) 126+9:12,08(#F0F0F0/#2D2D2D) 147+12:12,08(#F0F0F0/#2D2D2D) 168+9:12,08(#F0F0F0/#2D2D2D) 189+9:12,08(#F0F0F0/#2D2D2D) 210+12:12,08(#F0F0F0/#2D2D2D) 231+9:12,08(#F0F0F0/#2D2D2D) 252+9:12,08(#F0F0F0/#2D2D2D) 273+9:12,08(#F0F0F0/#2D2D2D) 294+9:12,08(#F0F0F0/#2D2D2D)
+DARK       MENU-core6 PASS        12 text rows, lowest contrast 12,08; rows y+h:contrast(ink/bg): 9+12:12,08(#F0F0F0/#2D2D2D) 30+12:12,08(#F0F0F0/#2D2D2D) 57+9:12,08(#F0F0F0/#2D2D2D) 78+12:12,08(#F0F0F0/#2D2D2D) 105+9:12,08(#F0F0F0/#2D2D2D) 126+9:12,08(#F0F0F0/#2D2D2D) 147+9:12,08(#F0F0F0/#2D2D2D) 168+12:12,08(#F0F0F0/#2D2D2D) 195+12:12,08(#F0F0F0/#2D2D2D) 216+12:12,08(#F0F0F0/#2D2D2D) 237+12:12,08(#F0F0F0/#2D2D2D) 258+12:12,08(#F0F0F0/#2D2D2D)
+DARK       MENU-core7 PASS        18 text rows, lowest contrast 4,66; rows y+h:contrast(ink/bg): 9+12:12,08(#F0F0F0/#2D2D2D) 30+9:12,08(#F0F0F0/#2D2D2D) 57+9:12,08(#F0F0F0/#2D2D2D) 78+9:12,08(#F0F0F0/#2D2D2D) 99+9:12,08(#F0F0F0/#2D2D2D) 120+9:12,08(#F0F0F0/#2D2D2D) 141+9:12,08(#F0F0F0/#2D2D2D) 162+9:12,08(#F0F0F0/#2D2D2D) 183+12:12,08(#F0F0F0/#2D2D2D) 210+9:4,66(#969696/#2D2D2D) 237+12:12,08(#F0F0F0/#2D2D2D) 258+9:12,08(#F0F0F0/#2D2D2D) 279+9:12,08(#F0F0F0/#2D2D2D) 306+10:12,08(#F0F0F0/#2D2D2D) 327+12:12,08(#F0F0F0/#2D2D2D) 354+9:12,08(#F0F0F0/#2D2D2D) 375+9:12,08(#F0F0F0/#2D2D2D) 402+9:12,08(#F0F0F0/#2D2D2D)
+DARK       MENU-core8 PASS        2 text rows, lowest contrast 12,08; rows y+h:contrast(ink/bg): 9+9:12,08(#F0F0F0/#2D2D2D) 30+9:12,08(#F0F0F0/#2D2D2D)
+  core DARK: popups at bar x 8,40,80,112,192,248,304,352
+DARK       CORE-MENUBAR INFO        8 popups of the main menu bar measured
+  panel_context DARK: the popup closed before its capture - opened again
+DARK       MENU-panel_context PASS        19 text rows, lowest contrast 12,08; rows y+h:contrast(ink/bg): 9+9:12,08(#F0F0F0/#2D2D2D) 30+12:12,08(#F0F0F0/#2D2D2D) 51+12:12,08(#F0F0F0/#2D2D2D) 72+9:12,08(#F0F0F0/#2D2D2D) 93+12:12,08(#F0F0F0/#2D2D2D) 114+12:12,08(#F0F0F0/#2D2D2D) 135+9:12,08(#F0F0F0/#2D2D2D) 156+12:12,08(#F0F0F0/#2D2D2D) 177+12:12,08(#F0F0F0/#2D2D2D) 198+12:12,08(#F0F0F0/#2D2D2D) 219+12:12,08(#F0F0F0/#2D2D2D) 246+12:12,08(#F0F0F0/#2D2D2D) 267+12:12,08(#F0F0F0/#2D2D2D) 294+12:12,08(#F0F0F0/#2D2D2D) 315+12:12,08(#F0F0F0/#2D2D2D) 336+12:12,08(#F0F0F0/#2D2D2D) 357+9:12,08(#F0F0F0/#2D2D2D) 378+12:12,08(#F0F0F0/#2D2D2D) 405+9:12,08(#F0F0F0/#2D2D2D)
+DARK       MENU-panel_context-CLASS INFO        window class PopupMenuClass (the core's shared popup menu)
+DARK       MENU-panel_bgcontext PASS        9 text rows, lowest contrast 4,66; rows y+h:contrast(ink/bg): 9+9:12,08(#F0F0F0/#2D2D2D) 36+9:4,66(#969696/#2D2D2D) 57+9:4,66(#969696/#2D2D2D) 84+9:12,08(#F0F0F0/#2D2D2D) 105+12:12,08(#F0F0F0/#2D2D2D) 126+12:12,08(#F0F0F0/#2D2D2D) 147+9:12,08(#F0F0F0/#2D2D2D) 174+12:12,08(#F0F0F0/#2D2D2D) 201+12:12,08(#F0F0F0/#2D2D2D)
+DARK       MENU-panel_bgcontext-CLASS INFO        window class PopupMenuClass (the core's shared popup menu)
+  viewer for code.cpp: [CodeView - WinLib Universal Window2 '...\pavel\AppData\Local\Temp\tc511probe\left\code.cpp [C++] - Code Viewer'] [Static id=0]  5 lines | Ln 1, Col 1 | UTF-8 | CRLF | C++ | 100% | [Chrome_WidgetWin_1 id=0] Code Viewer | [Chrome_RenderWidgetHostHWND id=24] Chrome Legacy Window
+DARK       MENU-cv1 PASS        3 text rows, lowest contrast 8,50; rows y+h:contrast(ink/bg): 3+23:8,50(#FFFFFF/#264F78) 33+12:12,08(#F0F0F0/#2D2D2D) 61+9:12,08(#F0F0F0/#2D2D2D)
+DARK       MENU-cv1-CLASS INFO        window class #32768 (a system popup menu)
+DARK       MENU-cv2 PASS        6 text rows, lowest contrast 8,50; rows y+h:contrast(ink/bg): 3+23:8,50(#FFFFFF/#264F78) 33+9:12,08(#F0F0F0/#2D2D2D) 61+9:12,08(#F0F0F0/#2D2D2D) 84+9:12,08(#F0F0F0/#2D2D2D) 107+9:12,08(#F0F0F0/#2D2D2D) 135+9:12,08(#F0F0F0/#2D2D2D)
+DARK       MENU-cv2-CLASS INFO        window class #32768 (a system popup menu)
+DARK       MENU-cv3 PASS        2 text rows, lowest contrast 8,50; rows y+h:contrast(ink/bg): 3+23:8,50(#FFFFFF/#264F78) 33+12:12,08(#F0F0F0/#2D2D2D)
+DARK       MENU-cv3-CLASS INFO        window class #32768 (a system popup menu)
+DARK       PV-LINE PASS        light neutral pixels in the chrome above the image (outside the menu bar and toolbar windows): 0 []; rebar y 0..47, image window y 47, its client y 49
+  PV-LINE DARK row colours at x 300 (rebar to image client): 0:#2D2D2D 1:#2D2D2D 2:#2D2D2D 3:#2D2D2D 4:#2D2D2D 5:#2D2D2D 6:#2D2D2D 7:#2D2D2D 8:#2D2D2D 9:#2D2D2D 10:#2D2D2D 11:#2D2D2D 12:#2D2D2D 13:#2D2D2D 14:#2D2D2D 15:#2D2D2D 16:#2D2D2D 17:#2D2D2D 18:#2D2D2D 19:#2D2D2D 20:#2D2D2D 21:#2D2D2D 22:#2D2D2D 23:#1A1A1A 24:#464646 25:#2D2D2D 26:#2D2D2D 27:#2D2D2D 28:#2D2D2D 29:#DADADA 30:#DADADA 31:#DADADA 32:#2D2D2D 33:#2D2D2D 34:#2D2D2D 35:#2D2D2D 36:#2D2D2D 37:#2D2D2D 38:#2D2D2D 39:#2D2D2D 40:#2D2D2D 41:#2D2D2D 42:#2D2D2D 43:#2D2D2D 44:#2D2D2D 45:#2D2D2D 46:#2D2D2D 47:#1A1A1A 48:#101010 49:#202020
+DARK       PV-EDGE PASS        light neutral pixels in the image window's edge: 0 []
+DARK       PV-BACK PASS        the background around the picture: #202020
+DARK       MENU-pv1 PASS        17 text rows, lowest contrast 4,66; rows y+h:contrast(ink/bg): 9+12:12,08(#F0F0F0/#2D2D2D) 30+9:12,08(#F0F0F0/#2D2D2D) 51+9:12,08(#F0F0F0/#2D2D2D) 78+12:12,08(#F0F0F0/#2D2D2D) 99+12:12,08(#F0F0F0/#2D2D2D) 126+12:12,08(#F0F0F0/#2D2D2D) 153+12:12,08(#F0F0F0/#2D2D2D) 174+9:4,66(#969696/#2D2D2D) 195+12:12,08(#F0F0F0/#2D2D2D) 222+9:12,08(#F0F0F0/#2D2D2D) 243+12:12,08(#F0F0F0/#2D2D2D) 264+9:12,08(#F0F0F0/#2D2D2D) 285+12:12,08(#F0F0F0/#2D2D2D) 306+9:12,08(#F0F0F0/#2D2D2D) 333+9:12,08(#F0F0F0/#2D2D2D) 354+9:12,08(#F0F0F0/#2D2D2D) 375+9:12,08(#F0F0F0/#2D2D2D)
+DARK       MENU-pv2 PASS        9 text rows, lowest contrast 4,66; rows y+h:contrast(ink/bg): 9+12:12,08(#F0F0F0/#2D2D2D) 30+9:4,66(#969696/#2D2D2D) 57+9:12,08(#F0F0F0/#2D2D2D) 78+9:4,66(#969696/#2D2D2D) 105+9:12,08(#F0F0F0/#2D2D2D) 126+12:12,08(#F0F0F0/#2D2D2D) 147+9:12,08(#F0F0F0/#2D2D2D) 174+12:12,08(#F0F0F0/#2D2D2D) 195+12:12,08(#F0F0F0/#2D2D2D)
+DARK       MENU-pv3 PASS        10 text rows, lowest contrast 12,08; rows y+h:contrast(ink/bg): 9+9:12,08(#F0F0F0/#2D2D2D) 30+9:12,08(#F0F0F0/#2D2D2D) 51+9:12,08(#F0F0F0/#2D2D2D) 78+9:12,08(#F0F0F0/#2D2D2D) 99+9:12,08(#F0F0F0/#2D2D2D) 120+11:12,08(#F0F0F0/#2D2D2D) 147+9:12,08(#F0F0F0/#2D2D2D) 168+9:12,08(#F0F0F0/#2D2D2D) 195+9:12,08(#F0F0F0/#2D2D2D) 222+12:12,08(#F0F0F0/#2D2D2D)
+DARK       MENU-pv4 PASS        5 text rows, lowest contrast 12,08; rows y+h:contrast(ink/bg): 9+9:12,08(#F0F0F0/#2D2D2D) 30+9:12,08(#F0F0F0/#2D2D2D) 51+9:12,08(#F0F0F0/#2D2D2D) 72+9:12,08(#F0F0F0/#2D2D2D) 99+12:12,08(#F0F0F0/#2D2D2D)
+DARK       MENU-pv5 PASS        4 text rows, lowest contrast 12,08; rows y+h:contrast(ink/bg): 9+9:12,08(#F0F0F0/#2D2D2D) 30+9:12,08(#F0F0F0/#2D2D2D) 51+9:12,08(#F0F0F0/#2D2D2D) 78+9:12,08(#F0F0F0/#2D2D2D)
+  pv DARK: popups at bar x 8,40,72,112,160
+DARK       PV-MENUBAR INFO        5 popups of the viewer menu bar measured
+DARK       MENU-pv_view PASS        10 text rows, lowest contrast 8,50; rows y+h:contrast(ink/bg): 9+9:12,08(#F0F0F0/#2D2D2D) 30+9:12,08(#F0F0F0/#2D2D2D) 51+9:12,08(#F0F0F0/#2D2D2D) 78+9:12,08(#F0F0F0/#2D2D2D) 99+9:12,08(#F0F0F0/#2D2D2D) 120+11:12,08(#F0F0F0/#2D2D2D) 147+9:12,08(#F0F0F0/#2D2D2D) 168+9:12,08(#F0F0F0/#2D2D2D) 195+9:12,08(#F0F0F0/#2D2D2D) 216+21:8,50(#FFFFFF/#264F78)
+DARK       MENU-pv_pages PASS        5 text rows, lowest contrast 3,66; rows y+h:contrast(ink/bg): 3+21:3,66(#AAAAAA/#264F78) 30+12:4,66(#969696/#2D2D2D) 57+12:4,66(#969696/#2D2D2D) 78+12:4,66(#969696/#2D2D2D) 105+12:4,66(#969696/#2D2D2D)
+DARK       PV-PAGES PASS        disabled rows (the first, selected, not counted) 4: contrast 4,66..4,66; enabled rows of View from 8,50
+DARK       MENU-pv_context PASS        14 text rows, lowest contrast 4,66; rows y+h:contrast(ink/bg): 9+12:4,66(#969696/#2D2D2D) 30+12:12,08(#F0F0F0/#2D2D2D) 51+12:12,08(#F0F0F0/#2D2D2D) 72+9:4,66(#969696/#2D2D2D) 99+12:12,08(#F0F0F0/#2D2D2D) 120+9:4,66(#969696/#2D2D2D) 141+12:12,08(#F0F0F0/#2D2D2D) 168+12:12,08(#F0F0F0/#2D2D2D) 189+12:4,66(#969696/#2D2D2D) 210+12:4,66(#969696/#2D2D2D) 237+9:12,08(#F0F0F0/#2D2D2D) 258+9:12,08(#F0F0F0/#2D2D2D) 279+9:12,08(#F0F0F0/#2D2D2D) 306+9:12,08(#F0F0F0/#2D2D2D)
+DARK       PV-FULL INFO        full screen captured
+DARK       PV-DLG-zoom INFO        captured: Zoom To
+DARK       PV-CAPTION-zoom PASS        title bar colour #202020
+DARK       PV-DLG-info INFO        captured: Image Properties
+DARK       PV-CAPTION-info PASS        title bar colour #202020
+  separator info DARK: window 11,317,264,319 client 251x0 exstyle 0x20004
+DARK       PV-SEP-info PASS        1 etched separators, light pixels in them 0 []
+DARK       PV-DLG-histogram INFO        captured: Histogram
+DARK       PV-CAPTION-histogram PASS        title bar colour #202020
+DARK       PV-DLG-capture INFO        captured: Screen Capture
+DARK       PV-CAPTION-capture PASS        title bar colour #202020
+  separator capture DARK: window 11,302,273,304 client 260x0 exstyle 0x20004
+DARK       PV-SEP-capture PASS        1 etched separators, light pixels in them 0 []
+DARK       PV-HOTKEY-capture PASS        hot key field 95,203,211,223: text pixels 215 (enabled True)
+DARK       PV-DISRADIO-capture PASS        1 disabled radio buttons: etched-colour pixels 0, flat grey pixels 443
+  sheet settings0 DARK: child #32770 18,60,420,304 style 0x5001044C
+  sheet settings0 DARK: child Button 187,314,262,337 style 0x50030001
+  sheet settings0 DARK: child Button 268,314,343,337 style 0x50010000
+  sheet settings0 DARK: child Button 349,314,424,337 style 0x50030000
+  sheet settings0 DARK: child SysTabControl32 14,38,424,308 style 0x54030240
+DARK       PV-SHEET-settings0 PASS        frame light pixels 0 []; tab strip colour #2D2D2D, label pixels 191, pixels not of the strip colour 5148; captures with a blank strip before this one 0
+DARK       PV-CAPTION-settings0 PASS        title bar colour #221E23
+  sheet settings1 DARK: child #32770 18,60,420,304 style 0x5001044C
+  sheet settings1 DARK: child Button 187,314,262,337 style 0x50030000
+  sheet settings1 DARK: child Button 268,314,343,337 style 0x50010000
+  sheet settings1 DARK: child Button 349,314,424,337 style 0x50030000
+  sheet settings1 DARK: child SysTabControl32 14,38,424,308 style 0x54030240
+DARK       PV-SHEET-settings1 PASS        frame light pixels 0 []; tab strip colour #2D2D2D, label pixels 207, pixels not of the strip colour 5474; captures with a blank strip before this one 0
+DARK       PV-CAPTION-settings1 PASS        title bar colour #221E23
+  sheet settings2 DARK: child #32770 18,60,420,304 style 0x5001044C
+  sheet settings2 DARK: child Button 187,314,262,337 style 0x50030001
+  sheet settings2 DARK: child Button 268,314,343,337 style 0x50010000
+  sheet settings2 DARK: child Button 349,314,424,337 style 0x50030000
+  sheet settings2 DARK: child SysTabControl32 14,38,424,308 style 0x54030240
+DARK       PV-SHEET-settings2 PASS        frame light pixels 0 []; tab strip colour #2D2D2D, label pixels 183, pixels not of the strip colour 4718; captures with a blank strip before this one 0
+DARK       PV-CAPTION-settings2 PASS        title bar colour #221E23
+  sheet settings3 DARK: child #32770 18,60,420,304 style 0x5001044C
+  sheet settings3 DARK: child Button 187,314,262,337 style 0x50030001
+  sheet settings3 DARK: child Button 268,314,343,337 style 0x50010000
+  sheet settings3 DARK: child Button 349,314,424,337 style 0x50030000
+  sheet settings3 DARK: child SysTabControl32 14,38,424,308 style 0x54030240
+DARK       PV-SHEET-settings3 PASS        frame light pixels 0 []; tab strip colour #2D2D2D, label pixels 208, pixels not of the strip colour 5452; captures with a blank strip before this one 0
+DARK       PV-CAPTION-settings3 PASS        title bar colour #202020
+  sheet settings4 DARK: child #32770 18,60,420,304 style 0x5001044C
+  sheet settings4 DARK: child Button 187,314,262,337 style 0x50030001
+  sheet settings4 DARK: child Button 268,314,343,337 style 0x50010000
+  sheet settings4 DARK: child Button 349,314,424,337 style 0x50030000
+  sheet settings4 DARK: child SysTabControl32 14,38,424,308 style 0x54030240
+DARK       PV-SHEET-settings4 PASS        frame light pixels 0 []; tab strip colour #2D2D2D, label pixels 202, pixels not of the strip colour 5288; captures with a blank strip before this one 0
+DARK       PV-CAPTION-settings4 PASS        title bar colour #202020
+  separator settings4 DARK: window 39,143,399,145 client 358x0 exstyle 0x20004
+DARK       PV-SEP-settings4 PASS        1 etched separators, light pixels in them 0 []
+DARK       PV-DLG-settings INFO        settings pages captured
+DARK       PV-CAPTION-pluginsmgr PASS        title bar colour #202020
+  plugins manager: list 61212612, description 40371132; children: Static#2619 WinLib Universal Window2#0 SysListView32#2601 SysHeader32#0 Button#2602 Button#2603 Button#2606 Button#2622 Button#2604 Button#2616 Button#2605 Button#2607 Button#2608 Static#1154 Static#2610 Static#1155 Static#2611 Static#1159 Static#2618 Static#1156 Static#2612 Static#1157 Static#2615 Static#1160 Edit#2617 Static#1158 Static#2613 Button#2620 Button#2621 Button#9 Button#1
+  ftp sheet: FTP Configuration
+DARK       SHEET-CENTRED-ftp PASS        centre offset from the owner [Plugins Manager] 0,0 px
+  ftp sheet: 8 pages, 1 tab rows, tab style 0x54030240
+  ftp page 0 DARK: switching
+  ftp page 0 DARK: capturing
+  ftp page 0 DARK: measuring
+  sheet ftp0 DARK: child #32770 18,60,527,414 style 0x5001044C
+  sheet ftp0 DARK: child Button 294,424,369,447 style 0x50030001
+  sheet ftp0 DARK: child Button 375,424,450,447 style 0x50010000
+  sheet ftp0 DARK: child Button 456,424,531,447 style 0x50030000
+  sheet ftp0 DARK: child SysTabControl32 14,38,531,418 style 0x54030240
+DARK       PV-SHEET-ftp0 PASS        frame light pixels 0 []; tab strip colour #262626, label pixels 312, pixels not of the strip colour 6152; captures with a blank strip before this one 0
+DARK       PV-CAPTION-ftp0 PASS        title bar colour #291D1A
+  ftp page 1 DARK: switching
+  ftp page 1 DARK: capturing
+  ftp page 1 DARK: measuring
+  sheet ftp1 DARK: child #32770 18,60,527,414 style 0x5001044C
+  sheet ftp1 DARK: child Button 294,424,369,447 style 0x50030001
+  sheet ftp1 DARK: child Button 375,424,450,447 style 0x50010000
+  sheet ftp1 DARK: child Button 456,424,531,447 style 0x50030000
+  sheet ftp1 DARK: child SysTabControl32 14,38,531,418 style 0x54030240
+DARK       PV-SHEET-ftp1 PASS        frame light pixels 0 []; tab strip colour #262626, label pixels 314, pixels not of the strip colour 6177; captures with a blank strip before this one 0
+DARK       PV-CAPTION-ftp1 PASS        title bar colour #202020
+  separator ftp1 DARK: window 232,75,513,77 client 279x0 exstyle 0x20004
+  separator ftp1 DARK: window 250,214,513,216 client 261x0 exstyle 0x20004
+  separator ftp1 DARK: window 155,296,513,298 client 356x0 exstyle 0x20004
+DARK       PV-SEP-ftp1 PASS        3 etched separators, light pixels in them 0 []
+  ftp page 2 DARK: switching
+  ftp page 2 DARK: capturing
+  ftp page 2 DARK: tab control alone, PrintWindow 0: strip colour #262626, other pixels 8556, label pixels 313
+  ftp page 2 DARK: tab control alone, PrintWindow 2: strip colour #2D2D2D, other pixels 8068, label pixels 313
+  ftp page 2 DARK: measuring
+  sheet ftp2 DARK: child #32770 18,60,527,414 style 0x5001044C
+  sheet ftp2 DARK: child Button 294,424,369,447 style 0x50030001
+  sheet ftp2 DARK: child Button 375,424,450,447 style 0x50010000
+  sheet ftp2 DARK: child Button 456,424,531,447 style 0x50030000
+  sheet ftp2 DARK: child SysTabControl32 14,38,531,418 style 0x54030240
+DARK       PV-SHEET-ftp2 PASS        frame light pixels 0 []; tab strip colour #2D2D2D, label pixels 0, pixels not of the strip colour 0; captures with a blank strip before this one 3; the whole-window capture missed the strip 3 times - the tab control's own composed capture holds it (dark #2D2D2D, label pixels 313, other 8068): a capture artefact
+DARK       PV-CAPTION-ftp2 PASS        title bar colour #202020
+  ftp page 3 DARK: switching
+  ftp page 3 DARK: capturing
+  ftp page 3 DARK: measuring
+  sheet ftp3 DARK: child #32770 18,60,527,414 style 0x5001044C
+  sheet ftp3 DARK: child Button 294,424,369,447 style 0x50030001
+  sheet ftp3 DARK: child Button 375,424,450,447 style 0x50010000
+  sheet ftp3 DARK: child Button 456,424,531,447 style 0x50030000
+  sheet ftp3 DARK: child SysTabControl32 14,38,531,418 style 0x54030240
+DARK       PV-SHEET-ftp3 PASS        frame light pixels 0 []; tab strip colour #262626, label pixels 312, pixels not of the strip colour 6477; captures with a blank strip before this one 0
+DARK       PV-CAPTION-ftp3 PASS        title bar colour #202020
+  separator ftp3 DARK: window 187,75,522,77 client 333x0 exstyle 0x20004
+  separator ftp3 DARK: window 190,262,522,264 client 330x0 exstyle 0x20004
+  separator ftp3 DARK: window 133,312,522,314 client 387x0 exstyle 0x20004
+DARK       PV-SEP-ftp3 PASS        3 etched separators, light pixels in them 0 []
+  ftp page 4 DARK: switching
+  ftp page 4 DARK: capturing
+  ftp page 4 DARK: tab control alone, PrintWindow 0: strip colour #262626, other pixels 8541, label pixels 310
+  ftp page 4 DARK: tab control alone, PrintWindow 2: strip colour #2D2D2D, other pixels 0, label pixels 0
+  ftp page 4 DARK: measuring
+  sheet ftp4 DARK: child #32770 18,60,527,414 style 0x5001044C
+  sheet ftp4 DARK: child Button 294,424,369,447 style 0x50030001
+  sheet ftp4 DARK: child Button 375,424,450,447 style 0x50010000
+  sheet ftp4 DARK: child Button 456,424,531,447 style 0x50030000
+  sheet ftp4 DARK: child SysTabControl32 14,38,531,418 style 0x54030240
+DARK       PV-SHEET-ftp4 FAIL        frame light pixels 0 []; tab strip colour #2D2D2D, label pixels 0, pixels not of the strip colour 0; captures with a blank strip before this one 3
+DARK       PV-CAPTION-ftp4 PASS        title bar colour #202020
+  separator ftp4 DARK: window 175,75,522,77 client 345x0 exstyle 0x20004
+DARK       PV-SEP-ftp4 PASS        1 etched separators, light pixels in them 0 []
+  ftp page 5 DARK: switching
+  ftp page 5 DARK: capturing
+  ftp page 5 DARK: measuring
+  sheet ftp5 DARK: child #32770 18,60,527,414 style 0x5001044C
+  sheet ftp5 DARK: child Button 294,424,369,447 style 0x50030001
+  sheet ftp5 DARK: child Button 375,424,450,447 style 0x50010000
+  sheet ftp5 DARK: child Button 456,424,531,447 style 0x50030000
+  sheet ftp5 DARK: child SysTabControl32 14,38,531,418 style 0x54030240
+DARK       PV-SHEET-ftp5 PASS        frame light pixels 0 []; tab strip colour #262626, label pixels 315, pixels not of the strip colour 6291; captures with a blank strip before this one 0
+DARK       PV-CAPTION-ftp5 PASS        title bar colour #202020
+  ftp page 6 DARK: switching
+  ftp page 6 DARK: capturing
+  ftp page 6 DARK: measuring
+  sheet ftp6 DARK: child #32770 18,60,527,414 style 0x5001044C
+  sheet ftp6 DARK: child Button 294,424,369,447 style 0x50030001
+  sheet ftp6 DARK: child Button 375,424,450,447 style 0x50010000
+  sheet ftp6 DARK: child Button 456,424,531,447 style 0x50030000
+  sheet ftp6 DARK: child SysTabControl32 14,38,531,418 style 0x54030240
+DARK       PV-SHEET-ftp6 PASS        frame light pixels 0 []; tab strip colour #262626, label pixels 321, pixels not of the strip colour 6125; captures with a blank strip before this one 0
+DARK       PV-CAPTION-ftp6 PASS        title bar colour #202020
+  separator ftp6 DARK: window 265,80,513,82 client 246x0 exstyle 0x20004
+DARK       PV-SEP-ftp6 PASS        1 etched separators, light pixels in them 0 []
+  ftp page 7 DARK: switching
+  ftp page 7 DARK: capturing
+  ftp page 7 DARK: measuring
+  sheet ftp7 DARK: child #32770 18,60,527,414 style 0x5001044C
+  sheet ftp7 DARK: child Button 294,424,369,447 style 0x50030001
+  sheet ftp7 DARK: child Button 375,424,450,447 style 0x50010000
+  sheet ftp7 DARK: child Button 456,424,531,447 style 0x50030000
+  sheet ftp7 DARK: child SysTabControl32 14,38,531,418 style 0x54030240
+DARK       PV-SHEET-ftp7 PASS        frame light pixels 0 []; tab strip colour #262626, label pixels 314, pixels not of the strip colour 6174; captures with a blank strip before this one 0
+DARK       PV-CAPTION-ftp7 PASS        title bar colour #202020
+  filecomp sheet: File Comparator Configuration
+DARK       SHEET-CENTRED-filecomp PASS        centre offset from the owner [Plugins Manager] 0,0,5 px
+  filecomp sheet: 3 pages, 1 tab rows, tab style 0x54030240
+  filecomp page 0 DARK: switching
+  filecomp page 0 DARK: capturing
+  filecomp page 0 DARK: measuring
+  sheet filecomp0 DARK: child #32770 18,60,399,419 style 0x5001044C
+  sheet filecomp0 DARK: child Button 166,429,241,452 style 0x50030001
+  sheet filecomp0 DARK: child Button 247,429,322,452 style 0x50010000
+  sheet filecomp0 DARK: child Button 328,429,403,452 style 0x50030000
+  sheet filecomp0 DARK: child SysTabControl32 14,38,403,423 style 0x54030240
+DARK       PV-SHEET-filecomp0 PASS        frame light pixels 0 []; tab strip colour #2D2D2D, label pixels 149, pixels not of the strip colour 3744; captures with a blank strip before this one 0
+DARK       PV-CAPTION-filecomp0 PASS        title bar colour #291D1A
+  separator filecomp0 DARK: window 99,78,389,80 client 288x0 exstyle 0x20004
+  separator filecomp0 DARK: window 112,125,388,127 client 274x0 exstyle 0x20004
+  separator filecomp0 DARK: window 97,263,388,265 client 289x0 exstyle 0x20004
+  separator filecomp0 DARK: window 61,320,389,322 client 326x0 exstyle 0x20004
+DARK       PV-SEP-filecomp0 PASS        4 etched separators, light pixels in them 0 []
+  filecomp page 1 DARK: switching
+  filecomp page 1 DARK: capturing
+DARK       PV-SHEET-filecomp1 NOT DRIVEN  the repaint (RedrawWindow) of this page blocked the probe for 15 s (the program stayed responding) - owed to a person
+  filecomp page 2 DARK: switching
+  filecomp page 2 DARK: capturing
+DARK       PV-SHEET-filecomp2 NOT DRIVEN  the repaint (RedrawWindow) of this page blocked the probe for 15 s (the program stayed responding) - owed to a person
+PROBE      ERROR  FAIL        another tandemcommander.exe (pid 34032) runs - the probe stops @ at Guard-Mine, D:\Projects\tandemcommander\specs\511-dark-pictview-menus\probe\pvdark511_probe.ps1: line 171
+at <ScriptBlock>, D:\Projects\tandemcommander\specs\511-dark-pictview-menus\probe\pvdark511_probe.ps1: line 781
+Registry: restored; identical=True; SHA-256 before AB741BA6A34CB803C329065D06BADBB3060C3A3D793AE6C70EEA3F8EB555424F / after AB741BA6A34CB803C329065D06BADBB3060C3A3D793AE6C70EEA3F8EB555424F
+registry restored+identical: True
+NUM PV-BACK DARK 202020
+ROWS: 2 FAIL

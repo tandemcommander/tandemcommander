@@ -27,7 +27,7 @@
 #               Histogram, Capture) - INFO rows for the UI review
 [CmdletBinding()]
 param([Parameter(Mandatory = $true)][string]$Exe, [Parameter(Mandatory = $true)][string]$Repo,
-      [Parameter(Mandatory = $true)][string]$Label, [string]$Only = '', [string]$BeforeLabel = 'before')
+      [Parameter(Mandatory = $true)][string]$Label, [string]$Only = '', [string]$BeforeLabel = 'before', [int]$IconSet = 0)
 $ErrorActionPreference = 'Stop'
 $others = @(Get-Process tandemcommander -ErrorAction SilentlyContinue)
 if ($others.Count) { Write-Output 'REFUSED: tandemcommander.exe already runs'; exit 99 }
@@ -168,7 +168,13 @@ public static class Px511
 
 function Guard-Mine {
     # the maintainer's own instance must never run beside the probe's (they share the registry key)
-    foreach ($p in @(Get-Process tandemcommander -ErrorAction SilentlyContinue)) { if ($Started -notcontains $p.Id) { throw ("another tandemcommander.exe (pid {0}) runs - the probe stops" -f $p.Id) } }
+    foreach ($p in @(Get-Process tandemcommander -ErrorAction SilentlyContinue)) {
+        if ($Started -notcontains $p.Id) {
+            $w = Get-CimInstance Win32_Process -Filter ("ProcessId={0}" -f $p.Id) -ErrorAction SilentlyContinue
+            $pp = if ($w) { Get-CimInstance Win32_Process -Filter ("ProcessId={0}" -f $w.ParentProcessId) -ErrorAction SilentlyContinue } else { $null }
+            throw ("another tandemcommander.exe (pid {0}, {1}, started {2}, parent {3} {4}) runs - the probe stops" -f $p.Id, $(if ($w) { $w.ExecutablePath } else { '?' }), $(if ($w) { $w.CreationDate } else { '?' }), $(if ($w) { $w.ParentProcessId } else { '?' }), $(if ($pp) { $pp.Name } else { '?' }))
+        }
+    }
 }
 function Popups([int]$Id) { return @([Drv098f]::Top([uint32]$Id) | Where-Object { [Drv098f]::Cls($_) -eq $PopupClass }) }
 function Wait-Popups([int]$Id, [int]$Count, [double]$Seconds = 4) {
@@ -316,7 +322,8 @@ function Run-PluginSheets([int]$Id, [string]$Theme) {
                     for ($y = 0; $y -lt [Math]::Min($th, 26); $y++) { for ($x = 0; $x -lt $tw; $x++) { if ($tp[$y * $tw + $x] -ne $m) { $odd++ } } }
                     $lt = ''; $lab = [Px511]::Light($tb, 150, 0, 0, $tw, [Math]::Min($th, 26), [int[]]@(), [ref]$lt)
                     Out ("  {0} page {1} {2}: tab control alone, PrintWindow {3}: strip colour #{4:X6}, other pixels {5}, label pixels {6}" -f $tag, $page, $Theme, $fl, $m, $odd, $lab)
-                    if ($fl -eq 2 -and $odd -ge 200 -and $lab -ge 40 -and ((Is-DarkColour $m) -or $Theme -ne 'DARK')) { $tabAlone = ("; the whole-window capture missed the strip 3 times - the tab control's own composed capture holds it (dark #{0:X6}, label pixels {1}, other {2}): a capture artefact" -f $m, $lab, $odd) }
+                    # after5: on FTP page 4 the composed capture (2) was blank too, the print path (0) held the strip
+                    if (-not $tabAlone -and $odd -ge 200 -and $lab -ge 40 -and ((Is-DarkColour $m) -or $Theme -ne 'DARK')) { $tabAlone = ("; the whole-window capture missed the strip 3 times - the tab control's own capture (PrintWindow {3}) holds it (dark #{0:X6}, label pixels {1}, other {2}): a capture artefact" -f $m, $lab, $odd, $fl) }
                     $tb.Dispose()
                 }
             }
@@ -480,14 +487,22 @@ function Measure-DialogChrome($Bmp, [IntPtr]$D, [string]$Tag, [string]$Theme) {
     foreach ($s in @([Cap416]::Kids($D))) {
         if ([Cap416]::Cls($s) -ne 'msctls_hotkey32' -or -not [Cap416]::IsWindowVisible($s)) { continue }
         if ($null -eq $px2) { $px2 = [Px511]::Px($Bmp) }
-        $r = Win-Rel $D $s; $ink = 0
+        # review round 2: light pixels alone also count a white box with black text (the after4
+        # capture); in Dark the field's own colour must be dark and nothing may be darker than it
+        $r = Win-Rel $D $s; $ink = 0; $darker = 0; $hist = @{}; $all = New-Object Collections.Generic.List[int]
         for ($y = [Math]::Max(0, $r[1] + 2); $y -lt [Math]::Min($Bmp.Height, $r[3] - 2); $y++) {
             for ($x = [Math]::Max(0, $r[0] + 2); $x -lt [Math]::Min($Bmp.Width, $r[2] - 2); $x++) {
-                $v = $px2[$y * $Bmp.Width + $x]; $l = [Px511]::Lum($v)
+                $v = $px2[$y * $Bmp.Width + $x]; $l = [Px511]::Lum($v); $all.Add($v)
+                $hist[$v] = 1 + $(if ($hist.ContainsKey($v)) { $hist[$v] } else { 0 })
                 if (($Theme -eq 'DARK' -and $l -gt 0.3) -or ($Theme -ne 'DARK' -and $l -lt 0.2)) { $ink++ }
             }
         }
-        Row $Theme ("PV-HOTKEY-{0}" -f $Tag) $(if ($Theme -eq 'DARK') { V ($ink -ge 15) } else { 'INFO' }) ("hot key field {0}: text pixels {1} (enabled {2})" -f ($r -join ','), $ink, (-not ([Px511]::Style($s) -band 0x08000000)))
+        $fieldC = 0; $fieldN = 0
+        foreach ($k in $hist.Keys) { if ($hist[$k] -gt $fieldN) { $fieldN = $hist[$k]; $fieldC = $k } }
+        $fmax = [Math]::Max(($fieldC -shr 16) -band 0xFF, [Math]::Max(($fieldC -shr 8) -band 0xFF, $fieldC -band 0xFF))
+        foreach ($v in $all) { $m = [Math]::Max(($v -shr 16) -band 0xFF, [Math]::Max(($v -shr 8) -band 0xFF, $v -band 0xFF)); if ($m -lt $fmax - 16) { $darker++ } }
+        $okH = ($ink -ge 15 -and [Px511]::Lum($fieldC) -lt 0.3 -and $darker -eq 0)
+        Row $Theme ("PV-HOTKEY-{0}" -f $Tag) $(if ($Theme -eq 'DARK') { V $okH } else { 'INFO' }) ("hot key field {0}: field colour #{1:X6}, text pixels {2}, pixels darker than the field {3} (enabled {4})" -f ($r -join ','), $fieldC, $ink, $darker, (-not ([Px511]::Style($s) -band 0x08000000)))
     }
     if ($nr) { Row $Theme ("PV-DISRADIO-{0}" -f $Tag) $(if ($Theme -eq 'DARK') { V ($etch -eq 0 -and $flat -ge 20) } else { 'INFO' }) ("{0} disabled radio buttons: etched-colour pixels {1}, flat grey pixels {2}" -f $nr, $etch, $flat) }
 }
@@ -650,7 +665,8 @@ function Run-Theme([int]$Theme) {
         }
         # ---- across the program (decision 2): the panels' context menus, Code Viewer's menus
         if (-not $Only -or $Only -match 'across') { Run-Across $id $t }
-        if (-not $Only -or $Only -match 'sheets') { Run-PluginSheets $id $t }
+        # the plug-in sheets run last (in finally below): File Comparator's Colors page blocks a
+        # repaint or capture in Dark - also at HEAD0 - and the program is not usable for the probe after it
         if ($Only -and $Only -notmatch 'pv|dlg') { return }
         # ---- PictView
         $viewer = Open-Viewer $id
@@ -746,7 +762,13 @@ function Run-Theme([int]$Theme) {
         }
         [void][Drv098f]::PostMessageW($viewer, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero); Start-Sleep -Milliseconds 1500
     }
-    finally { Stop-Tc $id }
+    finally {
+        if (-not $Only -or $Only -match 'sheets') {
+            try { Run-PluginSheets $id $t }
+            catch { Row $t 'SHEETS' 'FAIL' ("the plug-in sheets failed: {0} @ {1}" -f $_.Exception.Message, $_.ScriptStackTrace) }
+        }
+        Stop-Tc $id
+    }
 }
 
 $backup = Join-Path $env:TEMP 'tc511_backup.reg'
@@ -767,10 +789,13 @@ try {
     Copy-Item -LiteralPath (Join-Path $Left 'image.png') -Destination (Join-Path $Left 'image2.png')
     [IO.File]::WriteAllText((Join-Path $Left 'code.cpp'), "// fixture`r`nint main()`r`n{`r`n    return 0;`r`n}`r`n", (New-Object Text.ASCIIEncoding))
     Set-Config
-    & reg.exe add $CfgKey /v 'Toolbar Icon Set' /t REG_DWORD /d 0 /f | Out-Null
+    # review round 2 (S3): -IconSet 1 runs the menus with the Classic icon set
+    & reg.exe add $CfgKey /v 'Toolbar Icon Set' /t REG_DWORD /d $IconSet /f | Out-Null
     Out ("pvdark511_probe {0} on {1}; OS {2}" -f $Label, $Exe, [Environment]::OSVersion.Version)
-    Run-Theme 1
-    Run-Theme 0
+    # a failure in one theme is a FAIL row of that theme; the other theme still runs
+    try { Run-Theme 1 } catch { Row 'DARK' 'THEME-RUN' 'FAIL' ($_.Exception.Message + ' @ ' + $_.ScriptStackTrace) }
+    Guard-Mine
+    try { Run-Theme 0 } catch { Row 'DEFAULT' 'THEME-RUN' 'FAIL' ($_.Exception.Message + ' @ ' + $_.ScriptStackTrace) }
     if ($Label -notmatch '^before' -and -not $Only) { Run-Live }
     if ($Label -notmatch '^before' -and -not $Only -and (Test-Path $BeforeDir)) {
         foreach ($f in @(Get-ChildItem -LiteralPath $BeforeDir -Filter '*_DEFAULT.png')) {

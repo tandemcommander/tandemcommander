@@ -426,8 +426,8 @@ Go to: [In progress](#in-progress) (1) · [Next](#next) (214) · [Decisions for 
 | [Dark sheet tab strip: icon inset and selected-tab growth do not scale with DPI](items/dark-sheet-tab-strip-icon-inset-and-selected-tab-growth-do/desc.md) | tech-debt | 1 | panels-ui | review:511 | 2026-12-17 |
 | [Dark theme: group box frames are nearly invisible](items/dark-theme-group-box-frames-are-nearly-invisible/desc.md) | bug | 2 | panels-ui | review:511 | 2026-12-17 |
 | [Dark theme: PictView Zoom dialog combo box shows a white focus frame](items/dark-theme-pictview-zoom-dialog-combo-box-shows-a-white/desc.md) | bug | 2 | pictview | review:511 | 2026-12-17 |
+| [File Comparator settings: the Colors page blocks a repaint in Dark](items/file-comparator-settings-the-colors-page-blocks-a-repaint-in/desc.md) | bug | 6 | other-plugins | measure:511 | 2026-12-17 |
 | [PictView Image Properties shows Compression: No error.](items/pictview-image-properties-shows-compression-no-error/desc.md) | bug | 2 | pictview | review:511 | 2026-12-17 |
-| [PictView: Multipage Images in the View menu shows no submenu arrow](items/pictview-multipage-images-in-the-view-menu-shows-no-submenu/desc.md) | bug | 2 | pictview | review:511 | 2026-12-17 |
 | [Plug-in property sheets show Cancel and Help in the system language](items/plug-in-property-sheets-show-cancel-and-help-in-the-system/desc.md) | bug | 1 | translations | review:511 | 2026-12-17 |
 
 ## Parked
