@@ -1,0 +1,61 @@
+level	class	id	visible	text	rect
+top	#32768	0	1		0,0,277,178
+top	UAC_InputIndicatorOverlayWnd	0	1		0,0,50,50
+top	UAC Input Indicator	0	1		0,0,50,50
+child	DirectUIHWND	0	1		0,0,50,50
+top	TandemGitClientFrame	0	1	repo — Git Client	0,0,1100,760
+child	Edit	103	1		23,218,426,235
+child	Edit	108	1		453,143,453,160
+child	Edit	107	1		453,143,453,160
+child	Edit	106	1		941,143,1077,160
+child	TandemGitClientWidget	100	1	repo	8,51,1092,80
+child	TandemGitClientWidget	101	1		8,80,1092,136
+child	TandemGitClientWidget	102	1		8,136,441,730
+child	TandemGitClientWidget	104	1		446,136,1092,168
+child	TandemGitClientWidget	105	1		446,168,1092,488
+child	TandemGitClientWidget	110	1		446,493,776,523
+child	TandemGitClientWidget	109	1		446,523,776,730
+child	TandemGitClientWidget	111	1		781,493,1092,730
+child	Edit	112	1		793,624,1080,726
+child	TandemGitClientWidget	117	0		8,51,8,51
+child	TandemGitClientWidget	114	0		8,51,8,51
+child	TandemGitClientWidget	116	0		8,51,8,51
+child	TandemGitClientWidget	113	0		8,51,8,51
+child	TandemGitClientWidget	115	0		8,51,8,51
+child	TandemGitClientWidget	124	0		8,51,8,51
+child	Edit	119	0		8,51,8,51
+child	TandemGitClientWidget	118	0		8,51,8,51
+child	TandemGitClientWidget	120	0		8,51,8,51
+child	TandemGitClientWidget	121	0		8,698,1092,730
+child	TandemGitClientWidget	122	1		8,730,1092,752
+child	TandemGitClientWidget	123	0	Open a repository..., A folder with a Git working tree on this computer Choose a repository for this tab	446,136,1092,730
+top	TandemCommanderMainWindowVer01	0	1	T512 - repo - Tandem Commander 0.6.1 (x64) ST	0,0,1679,1142
+child	ReBarWindow32	0	1		8,31,1671,108
+child	WinLib Universal Window2	0	1		19,84,1669,106
+child	WinLib Universal Window2	0	1		846,59,1669,81
+child	WinLib Universal Window2	0	1		19,58,831,82
+child	WinLib Universal Window2	0	1		19,33,1669,56
+child	WinLib Universal Window2	0	1		9,108,838,1088
+child	WinLib Universal Window2	951	1		9,1068,838,1088
+child	WinLib Universal Window2	952	1		9,137,838,160
+child	WinLib Universal Window2	0	1		9,137,42,160
+child	SalamanderItemsBox	950	1		9,160,838,1068
+child	WinLib Universal Window2	0	1		10,1050,837,1067
+child	ScrollBar	0	1		10,1050,820,1067
+child	ScrollBar	0	1		820,161,837,1050
+child	WinLib Universal Window2	0	1		10,161,820,180
+child	WinLib Universal Window2	958	1		9,108,838,137
+child	WinLib Universal Window2	0	1		841,108,1670,1088
+child	WinLib Universal Window2	951	1		841,1068,1670,1088
+child	WinLib Universal Window2	952	1		841,137,1670,160
+child	WinLib Universal Window2	0	1		841,137,874,160
+child	SalamanderItemsBox	950	1		841,160,1670,1068
+child	WinLib Universal Window2	0	1		842,1050,1669,1067
+child	ScrollBar	0	1		842,1050,1652,1067
+child	ScrollBar	0	1		1652,161,1669,1050
+child	WinLib Universal Window2	0	1		842,161,1652,180
+child	WinLib Universal Window2	958	1		841,108,1670,137
+child	WinLib Universal Window2	0	1		9,1113,1670,1134
+child	ComboBox	955	1		8,1090,1671,1113
+child	Edit	1001	1		327,1094,1651,1109
+child	Static	957	1		12,1094,327,1109

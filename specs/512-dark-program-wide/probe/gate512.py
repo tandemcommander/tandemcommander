@@ -16,6 +16,12 @@ captures_<after>/gate.md with the FULL lists:
              (InternalGetWindowText; checker round 1)
   PERF       every pair whose paint time (median RDW_UPDATENOW of the captured window) is above
              before * (1 + threshold) and more than 'floor' ms slower
+  CONTROL    every visible child window (class, control id, rectangle) of the captured window that is
+             present in both inventories with the same rectangle and whose crop has at least 30 edge
+             pixels before and less than half of them after - a control not painted (a missing
+             button strip, a blank list) that the whole-image BLANK gate cannot see (checker
+             iteration 2, N-2); crops of a control and child dialogs (#32770, their children are
+             checked one by one) are skipped
   MISSING    captures present before and missing after (a NOT DRIVEN entry is listed separately)
 
 Exit code: 0 all gates clean, 1 a gate failed, 2 bad input. Pure ASCII, standard library + PIL.
@@ -44,6 +50,71 @@ def load_index(label):
                 if r.get('id') and r.get('theme'):
                     rows[(r['id'], r['theme'].lower())] = r
     return rows
+
+
+def edge_count(im):
+    # edge pixels of a greyscale image (see BLANK)
+    w, h = im.size
+    if w < 2 or h < 2:
+        return 0
+    base = im.crop((0, 0, w - 1, h - 1))
+    right = im.crop((1, 0, w, h - 1))
+    down = im.crop((0, 1, w - 1, h))
+    lut = [0] * 25 + [255] * 231
+    e1 = ImageChops.difference(base, right).point(lut)
+    e2 = ImageChops.difference(base, down).point(lut)
+    return ImageChops.lighter(e1, e2).histogram()[255]
+
+
+def load_tops(label, cid, theme):
+    # the inventory as a list of (top rectangle, [(class, id, rect tuple)] of its visible children)
+    path = os.path.join(HERE, 'captures_' + label, 'inventory', '%s__%s.tsv' % (cid, theme))
+    tops = []
+    if not os.path.exists(path):
+        return tops
+    with open(path, encoding='utf-8', newline='') as f:
+        rd = csv.reader(f, delimiter='\t')
+        next(rd, None)
+        for row in rd:
+            if len(row) < 6:
+                continue
+            try:
+                r = tuple(int(x) for x in row[5].split(','))
+            except ValueError:
+                continue
+            if row[0] == 'top':
+                tops.append((r, []))
+            elif row[0] == 'child' and tops and row[3] == '1':
+                tops[-1][1].append((row[1], row[2], r))
+    return tops
+
+
+def control_blank(bpath, apath, btops, atops):
+    # CONTROL: children of the captured window (the top whose size is the capture's) painted
+    # before and (nearly) empty after
+    bim, aim = Image.open(bpath).convert('L'), Image.open(apath).convert('L')
+    if bim.size != aim.size:
+        return []
+    w, h = bim.size
+
+    def kids(tops):
+        for r, ch in tops:
+            if r[2] - r[0] == w and r[3] - r[1] == h:
+                return set(ch)
+        return set()
+    found = []
+    for cls, cid, r in sorted(kids(btops) & kids(atops)):
+        if cls == '#32770' or r[2] - r[0] < 6 or r[3] - r[1] < 6:
+            continue
+        if r[0] < 0 or r[1] < 0 or r[2] > w or r[3] > h:
+            continue
+        eb = edge_count(bim.crop(r))
+        if eb < 30:
+            continue
+        ea = edge_count(aim.crop(r))
+        if ea < eb * 0.5:
+            found.append((cls, cid, r, eb, ea))
+    return found
 
 
 def edge_density(path):
@@ -112,7 +183,7 @@ def main():
         print('bad input: %s' % e)
         return 2
     bdir, adir = os.path.join(HERE, 'captures_' + a.before), os.path.join(HERE, 'captures_' + a.after)
-    blank, inv, perf_bad, missing, notdriven, noinv = [], [], [], [], [], 0
+    blank, inv, perf_bad, missing, notdriven, noinv, ctrl = [], [], [], [], [], 0, []
     bperf, aperf = load_perf(a.before), load_perf(a.after)
     pairs = 0
     for key in sorted(bi):
@@ -129,6 +200,11 @@ def main():
         ratio = (ea / float(eb)) if eb else 1.0
         if (eb >= 50 and ratio < 0.70) or (ua > 0.98 and ub <= 0.98):
             blank.append((key, eb, ea, ratio, ub, ua, r.get('notes', '')))
+        if 'crop of the whole capture' not in (b.get('notes', '') + r.get('notes', '')):
+            cb = control_blank(os.path.join(bdir, b['file']), os.path.join(adir, r['file']),
+                               load_tops(a.before, *key), load_tops(a.after, *key))
+            if cb:
+                ctrl.append((key, cb))
         ib, ia = load_inventory(a.before, *key), load_inventory(a.after, *key)
         if ib is None or ia is None:
             noinv += 1
@@ -158,18 +234,21 @@ def main():
     out.append('\n## PERF (%d; threshold +%d %% and > %.1f ms)\n' % (len(perf_bad), int(a.perf_threshold * 100), a.perf_floor))
     for (cid, th), pb, pa in perf_bad:
         out.append('- %s %s: %.2f ms -> %.2f ms (%+.0f %%)\n' % (cid, th, pb, pa, (pa / pb - 1) * 100 if pb else 0))
+    out.append('\n## CONTROL (%d captures; a child painted before, under half its edges after)\n' % len(ctrl))
+    for (cid, th), cb in ctrl:
+        out.append('- %s %s: %s\n' % (cid, th, '; '.join('%s id %s at %s: edges %d -> %d' % (c, i, ','.join(map(str, r)), eb, ea) for c, i, r, eb, ea in cb)))
     out.append('\n## MISSING (%d)\n' % len(missing))
     for (cid, th), _ in missing:
         out.append('- %s %s\n' % (cid, th))
     out.append('\n## NOT DRIVEN after, captured before (%d)\n' % len(notdriven))
     for (cid, th), notes in notdriven:
         out.append('- %s %s: %s\n' % (cid, th, notes[:200]))
-    ok = not blank and not inv and not perf_bad and not missing
+    ok = not blank and not inv and not perf_bad and not missing and not ctrl
     out.append('\nVERDICT: %s\n' % ('GATES CLEAN' if ok else 'GATES FAILED'))
     with open(os.path.join(adir, 'gate.md'), 'w', encoding='utf-8', newline='\n') as f:
         f.writelines(out)
     print(''.join(out[:2]).strip())
-    print('BLANK %d, INVENTORY %d, PERF %d, MISSING %d, NOT DRIVEN %d -> %s' % (len(blank), len(inv), len(perf_bad), len(missing), len(notdriven), 'GATES CLEAN' if ok else 'GATES FAILED'))
+    print('BLANK %d, INVENTORY %d, CONTROL %d, PERF %d, MISSING %d, NOT DRIVEN %d -> %s' % (len(blank), len(inv), len(ctrl), len(perf_bad), len(missing), len(notdriven), 'GATES CLEAN' if ok else 'GATES FAILED'))
     return 0 if ok else 1
 
 

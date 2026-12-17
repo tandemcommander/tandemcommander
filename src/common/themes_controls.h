@@ -175,6 +175,21 @@ inline bool ThemeFieldRingsCoverEdge(int rings, int left, int top, int right, in
     return !scrollbars && rings > 0 && left == rings && top == rings && right == rings && bottom == rings;
 }
 
+// checker iteration 2 (found by checker A, present on HEAD0): a disabled edit is painted flat in Dark
+// from its own text (GetWindowText returns the real text inside the process), so an ES_PASSWORD
+// field showed its password in plain text. The text to draw is masked first: every character
+// becomes the edit's password character (EM_GETPASSWORDCHAR); 0 = none set - a bullet then, never
+// the text. Returns the number of characters masked.
+inline int ThemeMaskPasswordText(WCHAR* text, int len, WCHAR passwordChar)
+{
+    if (text == NULL || len <= 0)
+        return 0;
+    WCHAR c = passwordChar != 0 ? passwordChar : (WCHAR)0x25CF; // BLACK CIRCLE, the edit's default
+    for (int i = 0; i < len; i++)
+        text[i] = c;
+    return len;
+}
+
 // the frame of a list box / list view / tree in a dialog (F-13): no focus change of the frame
 inline int ThemeListBorderIndex(bool dark)
 {

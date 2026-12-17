@@ -29,6 +29,7 @@ param([Parameter(Mandatory = $true)][string]$Exe, [Parameter(Mandatory = $true)]
       [Parameter(Mandatory = $true)][string]$Label, [string]$Only = '', [string]$Themes = 'Dark,Default',
       [string]$BeforeLabel = 'before', [switch]$RestoreOnly)
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'tc512_foreign.ps1') # the portable edition does not share the key
 $Repo = [IO.Path]::GetFullPath($Repo)
 $Exe = [IO.Path]::GetFullPath($Exe)
 . (Join-Path $Repo 'specs\098-long-path-overruns\probe\fix_probe_lib.ps1')
@@ -42,7 +43,7 @@ try { $got = $script:Mutex.WaitOne([TimeSpan]::FromMinutes(30)) } catch [Threadi
 if (-not $got) { Write-Output 'REFUSED: another probe holds the mutex'; exit 98 }
 Write-Output ("dark512_plugins {0}: mutex taken ({1})" -f $Label, (Get-Date -Format 'HH:mm:ss'))
 function Release-Mutex { try { $script:Mutex.ReleaseMutex() } catch { } }
-if (@(Get-Process tandemcommander -ErrorAction SilentlyContinue).Count) { Write-Output 'REFUSED: tandemcommander.exe already runs'; Release-Mutex; exit 99 }
+if (@(Get-Tc512KeyCopies).Count) { Write-Output 'REFUSED: tandemcommander.exe already runs'; Release-Mutex; exit 99 }
 
 $ProbeDir = Join-Path $Repo 'specs\512-dark-program-wide\probe'
 $CapDir = Join-Path $ProbeDir ("captures_{0}" -f $Label)
@@ -228,6 +229,34 @@ public static class Pl512
         var sw = System.Diagnostics.Stopwatch.StartNew();
         FxRedrawWindow(h, IntPtr.Zero, IntPtr.Zero, 0x0001 | 0x0004 | 0x0400 | 0x0080 | 0x0100);
         lock (FxSamples) FxSamples.Add(sw.Elapsed.TotalMilliseconds);
+        FxSettle(h);
+    }
+    // checker iteration 2 (C-1): the timed repaint above invalidates every child; a cross-thread
+    // RDW_UPDATENOW returned before the children of the other thread had painted, and the capture right
+    // after it showed a dialog's buttons unpainted (OK / Cancel / Help, a lower half) - on HEAD0 too
+    // (sth1, Packers page) and with the window DC holding the painted buttons a moment later, nothing
+    // pending. The capture therefore waits (up to 3 s, not timed) until no visible window of the tree
+    // has a pending update region and the window's thread is back in its message loop (WM_NULL).
+    [DllImport("user32.dll", EntryPoint = "GetUpdateRect")] static extern bool FxGetUpdateRect(IntPtr h, IntPtr r, bool erase);
+    [DllImport("user32.dll", EntryPoint = "SendMessageTimeoutW")] static extern IntPtr FxSendTimeout(IntPtr h, uint m, IntPtr w, IntPtr l, uint f, uint ms, out IntPtr res);
+    public static int FxSettleWaits = 0;
+    static bool FxPending(IntPtr h)
+    {
+        bool any = FxIsVisible(h) && FxGetUpdateRect(h, IntPtr.Zero, false);
+        if (!any) FxEnumChildWindows(h, (c, l) => { if (FxIsVisible(c) && FxGetUpdateRect(c, IntPtr.Zero, false)) { any = true; return false; } return true; }, IntPtr.Zero);
+        return any;
+    }
+    public static void FxSettle(IntPtr h)
+    {
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        IntPtr res;
+        for (int round = 0; sw.ElapsedMilliseconds < 3000; round++)
+        {
+            FxSendTimeout(h, 0, IntPtr.Zero, IntPtr.Zero, 0, 3000, out res); // WM_NULL: the thread is back in its loop
+            if (!FxPending(h)) break;
+            if (round == 0) System.Threading.Interlocked.Increment(ref FxSettleWaits);
+            System.Threading.Thread.Sleep(20);
+        }
     }
     public static string FxTakePaint()
     {
@@ -592,8 +621,9 @@ function Cap-Win([IntPtr]$H, [string]$Id, [string]$Theme, [string]$Window, [stri
 }
 
 function Guard-Mine {
-    # the maintainer's own instance must never run beside the probe's (they share the registry key)
-    foreach ($p in @(Get-Process tandemcommander -ErrorAction SilentlyContinue)) {
+    # the maintainer's own instance must never run beside the probe's (they share the registry key);
+    # the portable edition keeps its own hive and is not counted (tc512_foreign.ps1)
+    foreach ($p in @(Get-Tc512KeyCopies)) {
         if ($Started -notcontains $p.Id) {
             $script:Foreign = $true
             $path = '?'; try { $path = $p.Path } catch { }
