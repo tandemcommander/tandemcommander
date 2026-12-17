@@ -14,9 +14,9 @@ implementation packages.
 
 ## Phase 2: Foundational - material and review (blocks every fix)
 
-- [ ] T003 [P] Agent M1 (material, core): write specs/512-dark-program-wide/probe/dark512_core.ps1 per contracts/material.md and the catalogue (main window, menus, context menu, every Configuration page with control states, the core's dialogs)
-- [ ] T004 [P] Agent M2 (material, plug-ins): write specs/512-dark-program-wide/probe/dark512_plugins.ps1 per contracts/material.md (every shipped plug-in's windows, menus with submenus, configuration dialogs / sheets, main dialogs; Code View and MD View menu-bar row and submenu arrows measured)
-- [ ] T005 Run both probes with label `before` (one at a time) -> specs/512-dark-program-wide/probe/captures_before/index.tsv; record NOT DRIVEN entries in fix-log.md
+- [X] T003 [P] Agent M1 (material, core): write specs/512-dark-program-wide/probe/dark512_core.ps1 per contracts/material.md and the catalogue (main window, menus, context menu, every Configuration page with control states, the core's dialogs)
+- [X] T004 [P] Agent M2 (material, plug-ins): write specs/512-dark-program-wide/probe/dark512_plugins.ps1 per contracts/material.md (every shipped plug-in's windows, menus with submenus, configuration dialogs / sheets, main dialogs; Code View and MD View menu-bar row and submenu arrows measured)
+- [X] T005 Run both probes with label `before` (one at a time) -> specs/512-dark-program-wide/probe/captures_before/index.tsv; record NOT DRIVEN entries in fix-log.md
 - [ ] T006 [P] Agents R-A, R-B, R-C (independent UI review) -> specs/512-dark-program-wide/review/reviewer_A.md, reviewer_B.md, reviewer_C.md per contracts/findings.md; each also judges the three related 511 items (group box frames, PictView Zoom combo focus frame, sheet tab strip DPI insets) and notes File Comparator's Colors page
 - [ ] T007 Agent C1 (coordinator) -> specs/512-dark-program-wide/review/consolidated.md with the palette table, findings F-nn, packages; copy the palette table into fix-log.md
 - [ ] T008 Add the pure rules header src/common/themes_controls.h and saltests TestDarkControls512 in src/saltests/saltests.cpp (checkbox colours, field border colours, submenu arrow box; Default = native)
