@@ -75,8 +75,9 @@ BOOL InitDialogs()
         ReleaseDialogs();
         return FALSE;
     }
-    ImageList_SetImageCount(HSymbolsImageList, 3);                      // initialization
-    ImageList_SetBkColor(HSymbolsImageList, GetSysColor(COLOR_WINDOW)); // so transparent icons work under XP
+    ImageList_SetImageCount(HSymbolsImageList, 3); // initialization
+    // so transparent icons work under XP; feature 512: the theme's list colour
+    ImageList_SetBkColor(HSymbolsImageList, SG->GetThemeSysColor(COLOR_WINDOW));
 
     // pull icons from shell32:
     int indexes[] = {ILS_DIRECTORY, ILS_FILE, -1};

@@ -288,6 +288,8 @@ protected:
     void PaintTopMargin(HDC hDC, HRGN hUpdateRgn, const RECT* clipRect, BOOL selChangeOnly);
     void PaintBody(HDC hDC, HRGN hUpdateRgn, const RECT* clipRect, BOOL selChangeOnly);
     void Paint(HDC hDC, HRGN hUpdateRgn, BOOL selChangeOnly);
+    COLORREF GetSelectionBkColor();   // feature 512 (F-25)
+    COLORREF GetSelectionTextColor(); // feature 512 (F-25)
 
     void EnsureColumnIsVisible(int x);
     void EnsureRowIsVisible(int y);

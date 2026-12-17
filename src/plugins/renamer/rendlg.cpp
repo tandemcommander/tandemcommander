@@ -2361,6 +2361,15 @@ CRenamerDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         return 0;
     }
 
+    case WM_USER_THEMECHANGED:
+    {
+        // feature 512 (F-31): a live theme switch - the dialog's controls (the core's theming,
+        // undone in Default) and the preview list (its custom draw reads the theme's colours)
+        SG->ThemeApplyToDialog(HWindow);
+        RedrawWindow(HWindow, NULL, NULL, RDW_INVALIDATE | RDW_ERASE | RDW_FRAME | RDW_ALLCHILDREN | RDW_UPDATENOW);
+        return 0;
+    }
+
     case WM_TIMER:
     {
         if (wParam == 666) // we should post WM_CLOSE; the blocking dialog is hopefully shot down already
