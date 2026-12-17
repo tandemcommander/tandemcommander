@@ -346,3 +346,36 @@ uniform image, INVENTORY of visible child windows, PERF paint time > +10 % and >
 fed by the probes' inventories and `inventory/perf.tsv` (a timed synchronous repaint before each
 capture). Next: the whole material again on HEAD0 (`before2`) and on the fixed build (`after2`) with
 the new probes, then the gates over every capture.
+
+### Speed check of the fixed build, alternating with HEAD0 (the maintainer's question, 13:20-13:33)
+
+The fix1 diag run reported "time to 97 % content" (PrintWindow polling) of 84-150 ms on the fixed build against
+34-41 ms of the earlier HEAD0 runs, and process CPU of 16 / 31 ms per repaint. That run had no HEAD0 run under
+the same conditions, PrintWindow can be stale on the hidden desktop, and the process time has a 15.6 ms tick
+(16 / 31 ms = one / two ticks). The diag now also measures the time to content from the window DC (polled every
+5 ms) and the program CPU in cycles (QueryProcessCycleTime), and ran alone on the machine alternating HEAD0, fixed,
+HEAD0, fixed (`probe/result_diag_h1|f1|h2|f2.txt`, `probe/diag_compare.py h1,h2 f1,f2`). Median of the two runs
+per build (H = HEAD0, F = fixed):
+
+| theme | page | PAINT ms H / F | PAINTDC ms H / F | UPDATENOW ms H / F | UPDATECPU Mcyc H / F |
+|---|---|---|---|---|---|
+| dark | appearance | 42.0 / 37.5 | 43.0 / 47.5 | 16.7 / 15.9 | 53.6 / 50.8 |
+| dark | change-drive-menu-and-drive-bar | 43.0 / 42.0 | 41.0 / 48.5 | 16.4 / 17.0 | 53.7 / 53.8 |
+| dark | drives | 39.0 / 41.5 | 40.5 / 41.0 | 16.3 / 17.7 | 51.1 / 55.5 |
+| dark | general | 39.5 / 40.0 | 48.5 / 44.5 | 15.1 / 16.1 | 48.0 / 51.0 |
+| dark | history | 37.5 / 33.5 | 45.5 / 48.5 | 10.8 / 10.9 | 35.3 / 33.9 |
+| dark | hot-paths | 38.0 / 40.0 | 54.5 / 53.0 | 16.1 / 17.2 | 50.9 / 53.5 |
+| dark | panels | 41.0 / 45.5 | 48.0 / 54.0 | 17.1 / 15.9 | 54.3 / 51.6 |
+| default | appearance | 41.0 / 40.0 | 45.5 / 53.0 | 17.0 / 16.8 | 54.0 / 55.0 |
+| default | change-drive-menu-and-drive-bar | 43.0 / 38.5 | 53.0 / 46.5 | 17.4 / 17.6 | 56.5 / 55.5 |
+| default | drives | 39.5 / 39.0 | 42.5 / 39.0 | 15.9 / 16.1 | 50.8 / 51.4 |
+| default | general | 40.5 / 40.0 | 46.0 / 46.0 | 16.8 / 17.2 | 47.0 / 49.5 |
+| default | history | 36.0 / 37.0 | 45.0 / 46.0 | 11.4 / 11.0 | 36.2 / 36.2 |
+| default | hot-paths | 41.5 / 37.5 | 54.0 / 44.5 | 15.7 / 16.1 | 51.0 / 50.9 |
+| default | panels | 40.0 / 40.5 | 43.5 / 51.5 | 16.6 / 16.1 | 52.8 / 51.6 |
+
+Result: the fixed build is not slower. PrintWindow time to content 33-45 ms on both builds (the fix1 values did
+not repeat); window-DC time to content varies +-8 ms in both directions, in Default as well, where the new code
+is inactive; program CPU per synchronous repaint -5 % .. +9 % (Default -2 % .. +5 %); UPDATENOW +-1.2 ms. Within
+the noise of the machine, below the +10 % gate. The PERF gate of the material (perf.tsv, `gate512.py`) checks every
+captured window as well.

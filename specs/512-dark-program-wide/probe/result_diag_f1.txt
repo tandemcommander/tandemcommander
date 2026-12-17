@@ -1,0 +1,105 @@
+diag512_paint f1 on D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe; themes Dark,Default
+  tree items: General | Panels | History | Recycle Bin | Language | Main Window | Appearance | Tabs | Colors | Keyboard | Confirmations | Change Drive Menu and Drive Bar | Drives | Views | Tree View | User Menu | Hot Paths | Command Shell | Security | Icon Overlays | Viewers and Editors | Archivers | Archives Associations in Panels | External Archivers Locations | Packers in Pack Dialog Box | Unpackers in Unpack Dialog Box | Viewers | Alternate Viewers | Editors | Internal Viewer
+ROW INV f1 dark general: children 44, visible 26 [#32770=1 Button=17 ComboBox=1 Edit=1 ScrollBar=1 Static=4 SysTreeView32=1]
+ROW IDLE f1 dark general: 0 ms CPU in 2000 ms; GDI objects 661
+ROW SETTLED f1 dark general: page content PrintWindow 6111 / window DC 6111; OK button PrintWindow 0 / window DC 0
+ROW PAINT f1 dark general: median 39 ms to 97 % content (runs 41,39,38,51,39); not reached in 10 s: 0; median CPU per repaint 16 ms
+ROW PAINTDC f1 dark general: median 44 ms to 97 % content in the window DC (runs 49,34,47,38,44,39,46); not reached in 10 s: 0; median program CPU per repaint 35,1 Mcycles (runs 39,1,33,5,36,8,35,1,35,9,34,7,33,7)
+ROW UPDATECPU f1 dark general: median 51,2 Mcycles of program CPU per synchronous repaint (runs 52,1,51,1,51,2,53,4,51,50,2,52,2)
+ROW UPDATENOW f1 dark general: median 16,2 ms for RedrawWindow(INVALIDATE|ERASE|FRAME|ALLCHILDREN|UPDATENOW) (runs 17,3,16,4,16,1,16,7,16,2,15,4,15,7)
+ROW INV f1 dark panels: children 70, visible 33 [#32770=1 Button=16 ComboBox=2 Edit=1 ScrollBar=1 Static=11 SysTreeView32=1]
+ROW IDLE f1 dark panels: 16 ms CPU in 2000 ms; GDI objects 664
+ROW SETTLED f1 dark panels: page content PrintWindow 10012 / window DC 10012; OK button PrintWindow 0 / window DC 0
+ROW PAINT f1 dark panels: median 42 ms to 97 % content (runs 42,52,38,47,39); not reached in 10 s: 0; median CPU per repaint 16 ms
+ROW PAINTDC f1 dark panels: median 51 ms to 97 % content in the window DC (runs 56,51,44,38,59,49,53); not reached in 10 s: 0; median program CPU per repaint 39,3 Mcycles (runs 40,6,42,36,9,37,5,39,9,39,3,37,8)
+ROW UPDATECPU f1 dark panels: median 56,4 Mcycles of program CPU per synchronous repaint (runs 66,5,56,3,60,8,56,4,52,7,57,8,53)
+ROW UPDATENOW f1 dark panels: median 17,6 ms for RedrawWindow(INVALIDATE|ERASE|FRAME|ALLCHILDREN|UPDATENOW) (runs 21,4,17,6,18,6,17,6,16,3,17,7,16,7)
+ROW INV f1 dark history: children 79, visible 16 [#32770=1 Button=8 ScrollBar=1 Static=5 SysTreeView32=1]
+ROW IDLE f1 dark history: 16 ms CPU in 2000 ms; GDI objects 665
+ROW SETTLED f1 dark history: page content PrintWindow 2909 / window DC 2909; OK button PrintWindow 0 / window DC 0
+ROW PAINT f1 dark history: median 40 ms to 97 % content (runs 29,43,29,40,41); not reached in 10 s: 0; median CPU per repaint 16 ms
+ROW PAINTDC f1 dark history: median 52 ms to 97 % content in the window DC (runs 49,42,52,38,53,55,53); not reached in 10 s: 0; median program CPU per repaint 28,7 Mcycles (runs 27,8,28,7,27,5,28,7,30,4,31,3,25)
+ROW UPDATECPU f1 dark history: median 36,9 Mcycles of program CPU per synchronous repaint (runs 40,9,36,3,36,9,40,1,34,5,36,4,38,8)
+ROW UPDATENOW f1 dark history: median 12,5 ms for RedrawWindow(INVALIDATE|ERASE|FRAME|ALLCHILDREN|UPDATENOW) (runs 13,6,11,3,12,5,12,7,10,4,11,1,13,4)
+ROW INV f1 dark appearance: children 105, visible 33 [#32770=1 Button=20 Edit=3 msctls_updown32=1 ScrollBar=1 Static=6 SysTreeView32=1]
+ROW IDLE f1 dark appearance: 0 ms CPU in 2000 ms; GDI objects 681
+ROW SETTLED f1 dark appearance: page content PrintWindow 7023 / window DC 7023; OK button PrintWindow 0 / window DC 0
+ROW PAINT f1 dark appearance: median 38 ms to 97 % content (runs 38,46,37,45,37); not reached in 10 s: 0; median CPU per repaint 16 ms
+ROW PAINTDC f1 dark appearance: median 54 ms to 97 % content in the window DC (runs 50,55,56,53,53,54,54); not reached in 10 s: 0; median program CPU per repaint 43,1 Mcycles (runs 43,7,43,3,42,5,54,2,43,1,42,8,42,5)
+ROW UPDATECPU f1 dark appearance: median 55,8 Mcycles of program CPU per synchronous repaint (runs 59,7,56,55,8,54,5,55,58,2,55,1)
+ROW UPDATENOW f1 dark appearance: median 17,7 ms for RedrawWindow(INVALIDATE|ERASE|FRAME|ALLCHILDREN|UPDATENOW) (runs 19,1,18,3,17,1,17,17,7,18,3,16,7)
+ROW INV f1 dark change-drive-menu-and-drive-bar: children 124, visible 26 [#32770=1 Button=11 ListBox=2 ScrollBar=1 Static=10 SysTreeView32=1]
+ROW IDLE f1 dark change-drive-menu-and-drive-bar: 0 ms CPU in 2000 ms; GDI objects 682
+ROW SETTLED f1 dark change-drive-menu-and-drive-bar: page content PrintWindow 6437 / window DC 6437; OK button PrintWindow 0 / window DC 0
+ROW PAINT f1 dark change-drive-menu-and-drive-bar: median 39 ms to 97 % content (runs 37,51,34,49,39); not reached in 10 s: 0; median CPU per repaint 16 ms
+ROW PAINTDC f1 dark change-drive-menu-and-drive-bar: median 48 ms to 97 % content in the window DC (runs 48,39,53,39,54,38,52); not reached in 10 s: 0; median program CPU per repaint 46 Mcycles (runs 47,1,44,47,6,45,7,47,8,39,8,46)
+ROW UPDATECPU f1 dark change-drive-menu-and-drive-bar: median 57,5 Mcycles of program CPU per synchronous repaint (runs 58,3,56,7,60,2,57,5,59,3,56,9,57,3)
+ROW UPDATENOW f1 dark change-drive-menu-and-drive-bar: median 18,6 ms for RedrawWindow(INVALIDATE|ERASE|FRAME|ALLCHILDREN|UPDATENOW) (runs 18,8,18,1,19,6,18,9,18,6,18,18,3)
+ROW INV f1 dark drives: children 149, visible 32 [#32770=1 Button=15 Edit=1 ScrollBar=1 Static=13 SysTreeView32=1]
+ROW IDLE f1 dark drives: 0 ms CPU in 2000 ms; GDI objects 684
+ROW SETTLED f1 dark drives: page content PrintWindow 5052 / window DC 5052; OK button PrintWindow 0 / window DC 0
+ROW PAINT f1 dark drives: median 39 ms to 97 % content (runs 39,44,39,47,37); not reached in 10 s: 0; median CPU per repaint 16 ms
+ROW PAINTDC f1 dark drives: median 38 ms to 97 % content in the window DC (runs 48,38,53,36,52,36,37); not reached in 10 s: 0; median program CPU per repaint 39,2 Mcycles (runs 40,1,34,38,2,39,6,39,2,39,9,38,3)
+ROW UPDATECPU f1 dark drives: median 53,3 Mcycles of program CPU per synchronous repaint (runs 58,45,3,51,6,57,7,53,3,52,1,55,7)
+ROW UPDATENOW f1 dark drives: median 17,5 ms for RedrawWindow(INVALIDATE|ERASE|FRAME|ALLCHILDREN|UPDATENOW) (runs 18,4,13,9,16,8,18,3,17,3,17,5,18,7)
+ROW INV f1 dark hot-paths: children 164, visible 22 [#32770=1 Button=5 ComboBox=1 Edit=2 ScrollBar=1 Static=8 SysHeader32=1 SysListView32=1 SysTreeView32=1 WinLib Universal Window2=1]
+ROW IDLE f1 dark hot-paths: 0 ms CPU in 2000 ms; GDI objects 710
+ROW SETTLED f1 dark hot-paths: page content PrintWindow 25342 / window DC 25342; OK button PrintWindow 0 / window DC 0
+ROW PAINT f1 dark hot-paths: median 38 ms to 97 % content (runs 38,46,36,53,35); not reached in 10 s: 0; median CPU per repaint 16 ms
+ROW PAINTDC f1 dark hot-paths: median 53 ms to 97 % content in the window DC (runs 51,37,53,54,54,54,53); not reached in 10 s: 0; median program CPU per repaint 46,4 Mcycles (runs 48,8,45,5,44,2,43,1,47,4,46,4,48,4)
+ROW UPDATECPU f1 dark hot-paths: median 52,4 Mcycles of program CPU per synchronous repaint (runs 52,4,51,53,3,52,4,51,4,53,5,50,2)
+ROW UPDATENOW f1 dark hot-paths: median 16,4 ms for RedrawWindow(INVALIDATE|ERASE|FRAME|ALLCHILDREN|UPDATENOW) (runs 16,2,16,4,17,4,16,7,16,2,17,6,15,5)
+ROW CLOSE f1 dark: Configuration closed by Cancel: True
+  tree items: General | Panels | History | Recycle Bin | Language | Main Window | Appearance | Tabs | Colors | Keyboard | Confirmations | Change Drive Menu and Drive Bar | Drives | Views | Tree View | User Menu | Hot Paths | Command Shell | Security | Icon Overlays | Viewers and Editors | Archivers | Archives Associations in Panels | External Archivers Locations | Packers in Pack Dialog Box | Unpackers in Unpack Dialog Box | Viewers | Alternate Viewers | Editors | Internal Viewer
+ROW INV f1 default general: children 41, visible 26 [#32770=1 Button=17 ComboBox=1 Edit=1 ScrollBar=1 Static=4 SysTreeView32=1]
+ROW IDLE f1 default general: 0 ms CPU in 2000 ms; GDI objects 577
+ROW SETTLED f1 default general: page content PrintWindow 8050 / window DC 8050; OK button PrintWindow 0 / window DC 0
+ROW PAINT f1 default general: median 40 ms to 97 % content (runs 31,44,36,41,40); not reached in 10 s: 0; median CPU per repaint 16 ms
+ROW PAINTDC f1 default general: median 53 ms to 97 % content in the window DC (runs 50,37,55,53,55,52,55); not reached in 10 s: 0; median program CPU per repaint 35,2 Mcycles (runs 35,2,35,6,35,3,34,9,33,9,33,1,35,8)
+ROW UPDATECPU f1 default general: median 47,6 Mcycles of program CPU per synchronous repaint (runs 49,7,44,9,47,6,47,6,49,37,7,45,6)
+ROW UPDATENOW f1 default general: median 16,2 ms for RedrawWindow(INVALIDATE|ERASE|FRAME|ALLCHILDREN|UPDATENOW) (runs 17,9,15,6,16,2,17,16,7,12,7,15,9)
+ROW INV f1 default panels: children 67, visible 33 [#32770=1 Button=16 ComboBox=2 Edit=1 ScrollBar=1 Static=11 SysTreeView32=1]
+ROW IDLE f1 default panels: 0 ms CPU in 2000 ms; GDI objects 579
+ROW SETTLED f1 default panels: page content PrintWindow 10203 / window DC 10203; OK button PrintWindow 0 / window DC 0
+ROW PAINT f1 default panels: median 43 ms to 97 % content (runs 45,44,38,43,34); not reached in 10 s: 0; median CPU per repaint 16 ms
+ROW PAINTDC f1 default panels: median 51 ms to 97 % content in the window DC (runs 51,38,55,38,54,37,53); not reached in 10 s: 0; median program CPU per repaint 37,6 Mcycles (runs 37,6,37,7,40,1,39,7,36,9,37,1,35,4)
+ROW UPDATECPU f1 default panels: median 51,3 Mcycles of program CPU per synchronous repaint (runs 52,2,51,3,51,9,50,4,49,5,50,2,52,1)
+ROW UPDATENOW f1 default panels: median 16,1 ms for RedrawWindow(INVALIDATE|ERASE|FRAME|ALLCHILDREN|UPDATENOW) (runs 17,1,17,2,16,5,16,1,15,1,15,2,15,9)
+ROW INV f1 default history: children 76, visible 16 [#32770=1 Button=8 ScrollBar=1 Static=5 SysTreeView32=1]
+ROW IDLE f1 default history: 0 ms CPU in 2000 ms; GDI objects 580
+ROW SETTLED f1 default history: page content PrintWindow 2901 / window DC 2901; OK button PrintWindow 0 / window DC 0
+ROW PAINT f1 default history: median 37 ms to 97 % content (runs 30,46,37,43,29); not reached in 10 s: 0; median CPU per repaint 16 ms
+ROW PAINTDC f1 default history: median 38 ms to 97 % content in the window DC (runs 50,38,37,37,53,38,35); not reached in 10 s: 0; median program CPU per repaint 26,8 Mcycles (runs 23,4,23,5,26,8,29,1,25,5,28,27,6)
+ROW UPDATECPU f1 default history: median 36,1 Mcycles of program CPU per synchronous repaint (runs 36,3,36,1,36,2,36,7,27,2,35,35,2)
+ROW UPDATENOW f1 default history: median 10,9 ms for RedrawWindow(INVALIDATE|ERASE|FRAME|ALLCHILDREN|UPDATENOW) (runs 11,1,10,9,11,5,12,1,8,2,10,8,10,6)
+ROW INV f1 default appearance: children 102, visible 33 [#32770=1 Button=20 Edit=3 msctls_updown32=1 ScrollBar=1 Static=6 SysTreeView32=1]
+ROW IDLE f1 default appearance: 0 ms CPU in 2000 ms; GDI objects 595
+ROW SETTLED f1 default appearance: page content PrintWindow 8213 / window DC 8213; OK button PrintWindow 0 / window DC 0
+ROW PAINT f1 default appearance: median 37 ms to 97 % content (runs 33,43,37,47,36); not reached in 10 s: 0; median CPU per repaint 31 ms
+ROW PAINTDC f1 default appearance: median 53 ms to 97 % content in the window DC (runs 51,53,53,54,52,55,38); not reached in 10 s: 0; median program CPU per repaint 42 Mcycles (runs 41,4,42,6,42,7,47,5,41,2,42,39,9)
+ROW UPDATECPU f1 default appearance: median 54,2 Mcycles of program CPU per synchronous repaint (runs 55,8,54,8,54,2,52,8,53,8,52,54,2)
+ROW UPDATENOW f1 default appearance: median 16,5 ms for RedrawWindow(INVALIDATE|ERASE|FRAME|ALLCHILDREN|UPDATENOW) (runs 17,5,17,6,17,6,16,3,16,5,15,7,16,4)
+ROW INV f1 default change-drive-menu-and-drive-bar: children 121, visible 26 [#32770=1 Button=11 ListBox=2 ScrollBar=1 Static=10 SysTreeView32=1]
+ROW IDLE f1 default change-drive-menu-and-drive-bar: 0 ms CPU in 2000 ms; GDI objects 596
+ROW SETTLED f1 default change-drive-menu-and-drive-bar: page content PrintWindow 6496 / window DC 6496; OK button PrintWindow 0 / window DC 0
+ROW PAINT f1 default change-drive-menu-and-drive-bar: median 38 ms to 97 % content (runs 35,41,36,53,38); not reached in 10 s: 0; median CPU per repaint 16 ms
+ROW PAINTDC f1 default change-drive-menu-and-drive-bar: median 53 ms to 97 % content in the window DC (runs 51,53,56,55,53,39,56); not reached in 10 s: 0; median program CPU per repaint 44,3 Mcycles (runs 47,4,43,5,43,1,44,7,44,3,42,44,7)
+ROW UPDATECPU f1 default change-drive-menu-and-drive-bar: median 56 Mcycles of program CPU per synchronous repaint (runs 56,57,4,55,3,54,8,52,3,62,2,57,1)
+ROW UPDATENOW f1 default change-drive-menu-and-drive-bar: median 17,5 ms for RedrawWindow(INVALIDATE|ERASE|FRAME|ALLCHILDREN|UPDATENOW) (runs 17,5,17,5,17,2,16,6,16,4,19,2,17,6)
+ROW INV f1 default drives: children 146, visible 32 [#32770=1 Button=15 Edit=1 ScrollBar=1 Static=13 SysTreeView32=1]
+ROW IDLE f1 default drives: 0 ms CPU in 2000 ms; GDI objects 598
+ROW SETTLED f1 default drives: page content PrintWindow 5265 / window DC 5265; OK button PrintWindow 0 / window DC 0
+ROW PAINT f1 default drives: median 41 ms to 97 % content (runs 37,50,31,46,41); not reached in 10 s: 0; median CPU per repaint 16 ms
+ROW PAINTDC f1 default drives: median 38 ms to 97 % content in the window DC (runs 49,38,36,38,55,40,36); not reached in 10 s: 0; median program CPU per repaint 36 Mcycles (runs 37,5,36,36,9,35,33,4,35,9,36)
+ROW UPDATECPU f1 default drives: median 51,2 Mcycles of program CPU per synchronous repaint (runs 51,2,55,3,51,2,50,4,57,3,48,8,48)
+ROW UPDATENOW f1 default drives: median 16 ms for RedrawWindow(INVALIDATE|ERASE|FRAME|ALLCHILDREN|UPDATENOW) (runs 16,2,17,7,16,15,5,18,3,15,1,15,1)
+ROW INV f1 default hot-paths: children 146, visible 22 [#32770=1 Button=5 ComboBox=1 Edit=2 ScrollBar=1 Static=8 SysHeader32=1 SysListView32=1 SysTreeView32=1 WinLib Universal Window2=1]
+ROW IDLE f1 default hot-paths: 0 ms CPU in 2000 ms; GDI objects 598
+ROW SETTLED f1 default hot-paths: page content PrintWindow 23412 / window DC 23412; OK button PrintWindow 0 / window DC 0
+ROW PAINT f1 default hot-paths: median 39 ms to 97 % content (runs 36,48,39,43,33); not reached in 10 s: 0; median CPU per repaint 16 ms
+ROW PAINTDC f1 default hot-paths: median 38 ms to 97 % content in the window DC (runs 52,37,37,38,53,37,42); not reached in 10 s: 0; median program CPU per repaint 44,2 Mcycles (runs 43,7,44,2,42,7,41,3,45,9,44,9,45,1)
+ROW UPDATECPU f1 default hot-paths: median 50,6 Mcycles of program CPU per synchronous repaint (runs 49,6,51,3,50,6,48,4,51,7,59,1,48,4)
+ROW UPDATENOW f1 default hot-paths: median 15,6 ms for RedrawWindow(INVALIDATE|ERASE|FRAME|ALLCHILDREN|UPDATENOW) (runs 15,15,6,15,6,17,2,15,7,18,8,14,6)
+ROW CLOSE f1 default: Configuration closed by Cancel: True
+Registry: restored; identical=True; SHA-256 before AB741BA6A34CB803C329065D06BADBB3060C3A3D793AE6C70EEA3F8EB555424F / after AB741BA6A34CB803C329065D06BADBB3060C3A3D793AE6C70EEA3F8EB555424F
+registry restored+identical: True

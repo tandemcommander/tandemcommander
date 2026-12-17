@@ -1,0 +1,2 @@
+dark512_core after2 on D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe; OS 10.0.26300.0; themes Dark,Default; only ''
+---- theme dark
