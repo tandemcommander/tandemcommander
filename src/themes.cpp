@@ -17,6 +17,7 @@
 #include "themes_palette.h"
 #include "themes_bitmap.h" // feature 427: ThemeDarkAdaptBitmap
 #include "salsortarrow.h" // feature 407: the sort arrow of a dark header
+#include "themes_menu.h"  // feature 511: ThemeDisabledEtchRemap
 
 // theme-aware checkbox state glyphs for listviews (declared in gui.h, which
 // carries heavy include-order dependencies - forward-declare instead)
@@ -869,7 +870,17 @@ static LRESULT CALLBACK ThemeRadioGlyphSubclassProc(HWND hWnd, UINT uMsg, WPARAM
         if (w > 0 && h > 0)
         {
             HDC memDC = HANDLES(CreateCompatibleDC(hDC));
-            HBITMAP hBmp = HANDLES(CreateCompatibleBitmap(hDC, w, h));
+            // a 32-bit top-down DIB, so that a disabled label's pixels can be remapped (511)
+            BITMAPINFO bi;
+            ZeroMemory(&bi, sizeof(bi));
+            bi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
+            bi.bmiHeader.biWidth = w;
+            bi.bmiHeader.biHeight = -h;
+            bi.bmiHeader.biPlanes = 1;
+            bi.bmiHeader.biBitCount = 32;
+            bi.bmiHeader.biCompression = BI_RGB;
+            DWORD* bits = NULL;
+            HBITMAP hBmp = HANDLES(CreateDIBSection(hDC, &bi, DIB_RGB_COLORS, (void**)&bits, NULL, 0));
             if (memDC != NULL && hBmp != NULL)
             {
                 HBITMAP hOldBmp = (HBITMAP)SelectObject(memDC, hBmp);
@@ -878,6 +889,27 @@ static LRESULT CALLBACK ThemeRadioGlyphSubclassProc(HWND hWnd, UINT uMsg, WPARAM
                 // WM_CTLCOLORSTATIC (already dark) during WM_PRINTCLIENT
                 FillRect(memDC, &r, ThemeSysColorBrush(COLOR_BTNFACE));
                 DefSubclassProc(hWnd, WM_PRINTCLIENT, (WPARAM)memDC, PRF_CLIENT);
+                BOOL enabled = IsWindowEnabled(hWnd);
+
+                // feature 511: classic drawing etches a disabled label with the real 3D
+                // highlight / shadow colours (white + #A0A0A0, brighter than the enabled
+                // labels) - remap it to the flat dark grey of a disabled menu item
+                if (!enabled && bits != NULL)
+                {
+                    GdiFlush();
+                    COLORREF hil = GetSysColor(COLOR_3DHILIGHT);
+                    COLORREF sha = GetSysColor(COLOR_3DSHADOW);
+                    COLORREF face = ThemeSysColor(COLOR_BTNFACE);
+                    COLORREF ink = ThemeSysColor(COLOR_GRAYTEXT);
+                    for (int i = 0; i < w * h; i++)
+                    {
+                        DWORD p = bits[i]; // 0x00RRGGBB
+                        COLORREF px = RGB((p >> 16) & 0xFF, (p >> 8) & 0xFF, p & 0xFF);
+                        COLORREF m = ThemeDisabledEtchRemap(px, hil, sha, face, ink);
+                        if (m != px)
+                            bits[i] = ((DWORD)GetRValue(m) << 16) | ((DWORD)GetGValue(m) << 8) | GetBValue(m);
+                    }
+                }
 
                 // overlay the glyph square with a dark-drawn radio
                 int g = MulDiv(13, GetDeviceCaps(hDC, LOGPIXELSY), 96);
@@ -890,7 +922,6 @@ static LRESULT CALLBACK ThemeRadioGlyphSubclassProc(HWND hWnd, UINT uMsg, WPARAM
                 gr.right = gr.left + g;
                 gr.bottom = gr.top + g;
                 FillRect(memDC, &gr, ThemeSysColorBrush(COLOR_BTNFACE));
-                BOOL enabled = IsWindowEnabled(hWnd);
                 BOOL checked = (SendMessage(hWnd, BM_GETCHECK, 0, 0) & BST_CHECKED) != 0;
                 HPEN ring = HANDLES(CreatePen(PS_SOLID, 1, ThemeSysColor(COLOR_GRAYTEXT)));
                 HBRUSH interior = ThemeSysColorBrush(enabled ? COLOR_WINDOW : COLOR_BTNFACE);
@@ -1652,17 +1683,13 @@ static LRESULT CALLBACK ThemeSheetTabSubclassProc(HWND hWnd, UINT uMsg, WPARAM w
         HDC dc = BeginPaint(hWnd, &ps);
         RECT c;
         GetClientRect(hWnd, &c);
-        // the pages are siblings lying over the body: never paint over them
-        HWND parent = GetParent(hWnd);
-        for (HWND s = GetWindow(parent, GW_CHILD); s != NULL; s = GetWindow(s, GW_HWNDNEXT))
-        {
-            if (s == hWnd || !IsWindowVisible(s))
-                continue;
-            RECT sr;
-            GetWindowRect(s, &sr);
-            MapWindowPoints(NULL, hWnd, (POINT*)&sr, 2);
-            ExcludeClipRect(dc, sr.left, sr.top, sr.right, sr.bottom);
-        }
+        // the page lies over the body's inside (the display area): never paint there. Only that
+        // rectangle is left out - excluding every visible sibling's rectangle (511 first try) left
+        // the whole strip unpainted on the sheet's first paint, while the page was not in place yet
+        RECT inside = c;
+        TabCtrl_AdjustRect(hWnd, FALSE, &inside);
+        if (inside.right > inside.left && inside.bottom > inside.top)
+            ExcludeClipRect(dc, inside.left, inside.top, inside.right, inside.bottom);
         // painted off screen first: no flicker when the selection moves
         HDC mem = CreateCompatibleDC(dc);
         HBITMAP bmp = mem != NULL ? CreateCompatibleBitmap(dc, c.right - c.left, c.bottom - c.top) : NULL;

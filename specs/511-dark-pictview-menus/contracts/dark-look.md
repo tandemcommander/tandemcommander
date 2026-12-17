@@ -8,10 +8,18 @@ No plug-in interface change (`LAST_VERSION_OF_SALAMANDER` unchanged). What the p
 |---|---|---|
 | disabled item text | flat `COLOR_GRAYTEXT` of the Dark palette (`#969696`) | unchanged: etched 3DHILIGHT + 3DSHADOW |
 | disabled item text, selected row | flat `#AAAAAA` (`COLOR_INACTIVECAPTIONTEXT`) on the selection | unchanged: `COLOR_BTNFACE` |
-| disabled icon / check / bitmap item / submenu arrow | silhouette in the text's colour, no offset copy | unchanged |
+| disabled icon / check mark / monochrome bitmap item | flat silhouette in `#969696`, no offset copy - also on a selected row, where the icon cell keeps the menu background (it is not part of the selection) | unchanged |
+| disabled submenu arrow | flat, in the text's colour of its row (`#969696`, selected `#AAAAAA`) | unchanged |
+| disabled 32-bit item bitmap (alpha) | unchanged: drawn at half opacity, as before | unchanged |
 | separators, frame, enabled items | unchanged | unchanged |
 
 An owner-drawn item (`MENU_TYPE_OWNERDRAW`, shell extensions) draws itself as before.
+
+## Disabled radio buttons in dialogs (core theme, every dialog the theme reaches)
+
+Dark draws radio buttons classically (049). A disabled one's label was etched with the real system
+colours (`#FFFFFF` + `#A0A0A0`, brighter than enabled labels); it is now flat `#969696`, the same as a
+disabled menu item (`ThemeDisabledEtchRemap`, `src/common/themes_menu.h`). Default: unchanged.
 
 ## Plug-in property sheets (winliblt `CPropertyDialog` + `ThemeSubclassPropSheetFrame`)
 

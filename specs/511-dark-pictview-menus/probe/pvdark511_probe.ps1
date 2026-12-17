@@ -294,10 +294,27 @@ function Measure-DialogChrome($Bmp, [IntPtr]$D, [string]$Tag, [string]$Theme) {
         if ($cols) { $all += $cols + ' ' }
     }
     if ($k) { Row $Theme ("PV-SEP-{0}" -f $Tag) $(if ($Theme -eq 'DARK') { V ($n -eq 0) } else { 'INFO' }) ("{0} etched separators, light pixels in them {1} [{2}]" -f $k, $n, $all.Trim()) }
+    # disabled radio buttons (511 verification round 1): the etched label's real colours (#FFFFFF /
+    # #A0A0A0) must be gone, the flat grey text (#969696) there
+    $nr = 0; $etch = 0; $flat = 0; $px2 = $null
+    foreach ($s in @([Cap416]::Kids($D))) {
+        if ([Cap416]::Cls($s) -ne 'Button' -or -not [Cap416]::IsWindowVisible($s)) { continue }
+        $st = [Px511]::Style($s); $bt = $st -band 0xF
+        if (($bt -ne 4 -and $bt -ne 9) -or -not ($st -band 0x08000000)) { continue }
+        if ($null -eq $px2) { $px2 = [Px511]::Px($Bmp) }
+        $r = Win-Rel $D $s; $nr++
+        for ($y = [Math]::Max(0, $r[1]); $y -lt [Math]::Min($Bmp.Height, $r[3]); $y++) {
+            for ($x = [Math]::Max(0, $r[0]); $x -lt [Math]::Min($Bmp.Width, $r[2]); $x++) {
+                $v = $px2[$y * $Bmp.Width + $x]
+                if ($v -eq 0xFFFFFF -or $v -eq 0xA0A0A0) { $etch++ } elseif ($v -eq 0x969696) { $flat++ }
+            }
+        }
+    }
+    if ($nr) { Row $Theme ("PV-DISRADIO-{0}" -f $Tag) $(if ($Theme -eq 'DARK') { V ($etch -eq 0 -and $flat -ge 20) } else { 'INFO' }) ("{0} disabled radio buttons: etched-colour pixels {1}, flat grey pixels {2}" -f $nr, $etch, $flat) }
 }
 # a property sheet: the frame outside the tab control, the buttons and the page (light pixels), and
 # the tab control outside the page (its most frequent colour - the tab strip and the body border)
-function Measure-Sheet($Bmp, [IntPtr]$Sheet, [string]$Tag, [string]$Theme) {
+function Measure-Sheet($Bmp, [IntPtr]$Sheet, [string]$Tag, [string]$Theme, [switch]$NoRow, [string]$Note = '') {
     $c = Client-Rect $Sheet $Sheet; $o = Rect-Of $Sheet
     $p = New-Object Cap416+POINT; $p.x = 0; $p.y = 0; [void][Cap416]::ClientToScreen($Sheet, [ref]$p)
     $cx = $p.x - $o.left; $cy = $p.y - $o.top
@@ -307,18 +324,27 @@ function Measure-Sheet($Bmp, [IntPtr]$Sheet, [string]$Tag, [string]$Theme) {
         $cls = [Cap416]::Cls($k)
         if ($cls -eq 'SysTabControl32') { $tab = $k } elseif ($cls -eq '#32770') { $page = $k }
         $skip += (Win-Rel $Sheet $k)
+        if (-not $NoRow) { Out ("  sheet {0} {1}: child {2} {3} style 0x{4:X}" -f $Tag, $Theme, $cls, ((Win-Rel $Sheet $k) -join ','), [Px511]::Style($k)) }
     }
     $cols = ''
     $n = [Px511]::Light($Bmp, 110, $cx, $cy, $cx + $c[2], $cy + $c[3], [int[]]$skip, [ref]$cols)
-    $tabMode = 0
+    $tabMode = 0; $labels = 0; $other = 0
     if ($tab -and $page) {
         $t = Win-Rel $Sheet $tab; $g = Win-Rel $Sheet $page
         $px = [Px511]::Px($Bmp)
         # the strip of tab headers: from the tab control's top to the page's top
         $tabMode = [Px511]::Mode($px, $Bmp.Width, $t[0], $t[1], $t[2], $g[1])
+        # a strip that is there at all (511 verification round 1: a blank strip passed on its colour):
+        # tab labels (light pixels) and the tabs' outline (pixels differing from the strip's colour)
+        $tc = ''
+        $labels = [Px511]::Light($Bmp, 150, $t[0], $t[1], $t[2], $g[1], [int[]]@(), [ref]$tc)
+        $other = 0
+        for ($y = $t[1]; $y -lt $g[1]; $y++) { for ($x = $t[0]; $x -lt $t[2]; $x++) { if ($px[$y * $Bmp.Width + $x] -ne $tabMode) { $other++ } } }
     }
-    $ok = ($n -eq 0 -and $tab -and (Is-DarkColour $tabMode))
-    Row $Theme ("PV-SHEET-{0}" -f $Tag) $(if ($Theme -eq 'DARK') { V $ok } else { 'INFO' }) ("frame light pixels {0} [{1}]; tab strip colour #{2:X6}" -f $n, $cols, $tabMode)
+    $ok = ($n -eq 0 -and $tab -and (Is-DarkColour $tabMode) -and $labels -ge 40 -and $other -ge 200)
+    $present = ($labels -ge 40 -and $other -ge 200)
+    if ($NoRow) { return $present }
+    Row $Theme ("PV-SHEET-{0}" -f $Tag) $(if ($Theme -eq 'DARK') { V $ok } else { 'INFO' }) ("frame light pixels {0} [{1}]; tab strip colour #{2:X6}, label pixels {3}, pixels not of the strip colour {4}{5}" -f $n, $cols, $tabMode, $labels, $other, $Note)
 }
 function Dialog-Capture([int]$Id, [IntPtr]$Viewer, [int]$Cmd, [string]$Tag, [string]$Theme) {
     $known = Get-Tops $Id
@@ -327,7 +353,7 @@ function Dialog-Capture([int]$Id, [IntPtr]$Viewer, [int]$Cmd, [string]$Tag, [str
     if ($d -eq [IntPtr]::Zero) { Row $Theme ("PV-DLG-{0}" -f $Tag) 'INFO' 'no window opened'; return }
     Start-Sleep -Milliseconds 1200
     [void][Px511]::Repaint($d); Start-Sleep -Milliseconds 500
-    $b = [Px511]::Whole($d); Save-Png $b (Join-Path $CapDir ("dlg_{0}_{1}.png" -f $Tag, $Theme))
+    $b = Stable-Capture $d; Save-Png $b (Join-Path $CapDir ("dlg_{0}_{1}.png" -f $Tag, $Theme))
     Row $Theme ("PV-DLG-{0}" -f $Tag) 'INFO' ("captured: {0}" -f (Tail ([Drv098f]::Txt($d)) 60))
     Measure-DialogChrome $b $d $Tag $Theme
     $b.Dispose()
@@ -506,11 +532,24 @@ function Run-Theme([int]$Theme) {
             Post-Cmd $viewer 112
             $pv = Wait-NewWin $id $known 15
             if ($pv -ne [IntPtr]::Zero) {
-                for ($page = 0; $page -lt 6; $page++) {
+                # the sheet has 5 pages (0-4); verification round 1: page index 5 only repeated page 4.
+                # A capture whose tab strip is blank is taken again (up to 3 times, each after a
+                # repaint) and every blank capture is counted in the row - in both themes, so that
+                # a capture artefact (whole blank pages were seen in Default too) and a paint defect
+                # of the Dark tab strip can be told apart
+                for ($page = 0; $page -lt 5; $page++) {
                     [void][Cap416]::Send($pv, 0x0465, [IntPtr]$page, [IntPtr]::Zero); Start-Sleep -Milliseconds 700
-                    [void][Px511]::Repaint($pv); Start-Sleep -Milliseconds 300
-                    $b = [Px511]::Whole($pv); Save-Png $b (Join-Path $CapDir ("dlg_settings{0}_{1}.png" -f $page, $t))
-                    Measure-Sheet $b $pv ("settings{0}" -f $page) $t
+                    $blank = 0; $b = $null
+                    for ($try = 0; $try -lt 3; $try++) {
+                        if ($b) { $b.Dispose() }
+                        [void][Px511]::Repaint($pv); Start-Sleep -Milliseconds 300
+                        $b = Stable-Capture $pv
+                        if (Measure-Sheet $b $pv ("settings{0}" -f $page) $t -NoRow) { break }
+                        $blank++
+                        Save-Png $b (Join-Path $CapDir ("dlg_settings{0}_{1}_blank{2}.png" -f $page, $t, $blank))
+                    }
+                    Save-Png $b (Join-Path $CapDir ("dlg_settings{0}_{1}.png" -f $page, $t))
+                    Measure-Sheet $b $pv ("settings{0}" -f $page) $t -Note ("; captures with a blank strip before this one {0}" -f $blank)
                     Measure-DialogChrome $b $pv ("settings{0}" -f $page) $t
                     $b.Dispose()
                 }
@@ -548,6 +587,8 @@ try {
     if ($Label -ne 'before' -and (Test-Path $BeforeDir)) {
         foreach ($f in @(Get-ChildItem -LiteralPath $BeforeDir -Filter '*_DEFAULT.png')) {
             $b = Join-Path $CapDir $f.Name
+            # dlg_settings5: the before run asked for page index 5 of a 5-page sheet (a repeat of page 4); dropped
+            if ($f.Name -eq 'dlg_settings5_DEFAULT.png') { continue }
             if (-not (Test-Path $b)) { Row 'DEFAULT' 'DEFAULT-SAME' 'FAIL' ("{0}: missing in this run" -f $f.Name); continue }
             $x = New-Object Drawing.Bitmap $f.FullName; $y = New-Object Drawing.Bitmap $b
             $d = [Cap416]::Diff($x, $y); $x.Dispose(); $y.Dispose()

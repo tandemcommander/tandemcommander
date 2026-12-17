@@ -950,6 +950,38 @@ static void TestDarkMenuDisabledLook511()
     CHECK(ContrastRatio(pal[COLOR_3DHILIGHT], face) < 1.6 && ContrastRatio(pal[COLOR_3DSHADOW], face) < 1.6);
 }
 
+// Feature 511 (verification round 1): a disabled classic radio button's etched label, drawn with the
+// real system colours, is remapped to the flat Dark look (ThemeDisabledEtchRemap)
+static void TestDarkDisabledRadioLabel511()
+{
+    COLORREF pal[64];
+    for (int i = 0; i < 64; i++)
+        pal[i] = 0;
+#define TC_FILL(idx, r, g, b) pal[idx] = RGB(r, g, b);
+    THEME_DARK_SYSCOLORS(TC_FILL)
+#undef TC_FILL
+    const COLORREF realHil = RGB(255, 255, 255); // Windows 11 COLOR_3DHILIGHT
+    const COLORREF realSha = RGB(160, 160, 160); // Windows 11 COLOR_3DSHADOW
+    COLORREF face = pal[COLOR_BTNFACE];
+    COLORREF ink = pal[COLOR_GRAYTEXT];
+
+    // the highlight copy disappears, the shadow copy becomes the grey text
+    CHECK(ThemeDisabledEtchRemap(realHil, realHil, realSha, face, ink) == face);
+    CHECK(ThemeDisabledEtchRemap(realSha, realHil, realSha, face, ink) == ink);
+    // the result is the disabled menu item's look: readable, dimmer than enabled text
+    double c = ContrastRatio(ThemeDisabledEtchRemap(realSha, realHil, realSha, face, ink), face);
+    CHECK(c >= 3.0 && c <= 0.75 * ContrastRatio(pal[COLOR_BTNTEXT], face));
+    // before: the etched label was brighter than an enabled label (white on the dark face)
+    CHECK(ContrastRatio(realHil, face) > ContrastRatio(pal[COLOR_BTNTEXT], face));
+    // every other pixel is kept: the face, the enabled text, the glyph colours, near misses
+    const COLORREF keep[] = {face, pal[COLOR_BTNTEXT], pal[COLOR_WINDOW], pal[COLOR_GRAYTEXT],
+                             RGB(254, 255, 255), RGB(160, 160, 161), RGB(0, 0, 0)};
+    for (COLORREF k : keep)
+        CHECK(ThemeDisabledEtchRemap(k, realHil, realSha, face, ink) == k);
+    // a palette where both colours are equal cannot be remapped safely - nothing changes
+    CHECK(ThemeDisabledEtchRemap(realSha, realSha, realSha, face, ink) == realSha);
+}
+
 // ---------------------------------------------------------------------------
 // Feature 029: dark adaptation of toolbar glyph colors
 // (ThemeDarkAdaptColor in src/common/themes_palette.h; SC-002: adapted
@@ -33786,6 +33818,7 @@ int main(int argc, char** argv)
     TestFindDarkModeSurfaces();
     TestDarkRebarEtchedPair418();
     TestDarkMenuDisabledLook511();
+    TestDarkDisabledRadioLabel511();
     TestDarkIconColorAdaptation();
     TestComposedMessageEncoding();
     TestUiTextEncoding();
