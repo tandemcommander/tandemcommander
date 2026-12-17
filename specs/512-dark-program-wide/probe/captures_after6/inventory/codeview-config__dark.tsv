@@ -1,0 +1,87 @@
+level	class	id	visible	text	rect
+top	UAC_InputIndicatorOverlayWnd	0	1		0,0,50,50
+top	UAC Input Indicator	0	1		0,0,50,50
+child	DirectUIHWND	0	1		0,0,50,50
+top	#32770	0	1	Code Viewer Configuration	0,0,466,348
+child	Static	3002	1	&Font:	19,46,109,59
+child	Edit	312	1		113,42,338,62
+child	Static	3003	1	Si&ze (0 = default):	19,72,109,85
+child	Edit	313	1		113,68,173,88
+child	Static	3004	1	&Tab width:	19,98,109,111
+child	Edit	314	1		113,94,173,114
+child	Static	3005	1	&Highlighting limit (KB):	19,130,154,143
+child	Edit	315	1		173,127,233,147
+child	Static	3006	1	Larger files are shown as plain text.	241,130,448,143
+child	Static	3007	1	&Maximum line length:	19,156,154,169
+child	Edit	317	1		173,153,233,173
+child	Static	3008	1	Files with longer lines are shown as plain text.	241,156,448,169
+child	Static	3009	1	&Viewer limit (MB):	19,182,154,195
+child	Edit	316	1		173,179,233,199
+child	Static	3010	1	Larger files open in the built-in viewer.	241,182,448,195
+child	Button	311	1	&Keep the rendering engine ready for instant viewing	19,215,448,231
+child	Static	3011	1	Files then open instantly after the first view in a session, at the cost of a small amount of memory held for the rest of the session.	35,237,448,265
+child	Button	318	1	&Restore Default File Types	19,275,184,298
+child	Button	1	1	OK	290,306,365,329
+child	Button	2	1	Cancel	373,306,448,329
+top	#32770	0	1	Plugins Manager	0,0,595,476
+child	Static	2619	1	Installed &Plugins: (total: 21, loaded: 2)	16,38,496,62
+child	WinLib Universal Window2	0	1		429,39,495,61
+child	SysListView32	2601	1		16,62,496,247
+child	SysHeader32	0	1		18,64,477,88
+child	Button	2602	1	&Add...	505,39,580,62
+child	Button	2603	1	&Remove...	505,70,580,93
+child	Button	2606	1	&Configure...	505,101,580,124
+child	Button	2622	1	&Keyboard...	505,132,580,155
+child	Button	2604	1	&Test	505,163,580,186
+child	Button	2616	1	T&est All	505,194,580,217
+child	Button	2605	1	&Unload	505,224,580,247
+child	Button	2607	1	A&bout	505,255,580,278
+child	Button	2608	1	&Focus	505,286,580,309
+child	Static	1154	1	Description:	16,255,79,268
+child	Static	2610	1	Shows source code and configuration files with syntax highlighting when you press F3.	85,255,495,268
+child	Static	1155	1	Copyright:	16,273,79,286
+child	Static	2611	1	Copyright © 2026 Pavel Stupka	85,273,495,286
+child	Static	1159	1	&Web:	16,291,79,304
+child	Static	2618	1		85,291,495,304
+child	Static	1156	1	Archives:	16,309,79,322
+child	Static	2612	1	(none)	85,309,495,322
+child	Static	1157	1	FS Name:	16,327,79,340
+child	Static	2615	1	(none)	85,327,495,340
+child	Static	1160	1	Thumbnails:	16,345,82,358
+child	Edit	2617	1		82,345,495,365
+child	Static	1158	1	Functions:	16,364,79,377
+child	Static	2613	1	File Viewer	85,364,495,416
+child	Button	2620	1	&Show Code Viewer icon in Plugin bar	16,423,466,443
+child	Button	2621	1	Sh&ow FS item in Change Drive menu and Drive bar	16,442,466,462
+child	Button	9	1	&Help	505,406,580,429
+child	Button	1	1	Close	505,437,580,460
+top	TandemCommanderMainWindowVer01	0	1	T512 - left - Tandem Commander 0.6.1 (x64) ST	0,0,1679,1142
+child	ReBarWindow32	0	1		8,31,1671,108
+child	WinLib Universal Window2	0	1		19,84,1669,106
+child	WinLib Universal Window2	0	1		846,59,1669,81
+child	WinLib Universal Window2	0	1		19,58,831,82
+child	WinLib Universal Window2	0	1		19,33,1669,56
+child	WinLib Universal Window2	0	1		9,108,838,1088
+child	WinLib Universal Window2	951	1		9,1068,838,1088
+child	WinLib Universal Window2	952	1		9,137,838,160
+child	WinLib Universal Window2	0	1		9,137,42,160
+child	SalamanderItemsBox	950	1		9,160,838,1068
+child	WinLib Universal Window2	0	1		10,1050,837,1067
+child	ScrollBar	0	1		10,1050,820,1067
+child	ScrollBar	0	1		820,161,837,1050
+child	WinLib Universal Window2	0	1		10,161,820,180
+child	WinLib Universal Window2	958	1		9,108,838,137
+child	WinLib Universal Window2	0	1		841,108,1670,1088
+child	WinLib Universal Window2	951	1		841,1068,1670,1088
+child	WinLib Universal Window2	952	1		841,137,1670,160
+child	WinLib Universal Window2	0	1		841,137,874,160
+child	SalamanderItemsBox	950	1		841,160,1670,1068
+child	WinLib Universal Window2	0	1		842,1050,1669,1067
+child	ScrollBar	0	1		842,1050,1652,1067
+child	ScrollBar	0	1		1652,161,1669,1050
+child	WinLib Universal Window2	0	1		842,161,1652,180
+child	WinLib Universal Window2	958	1		841,108,1670,137
+child	WinLib Universal Window2	0	1		9,1113,1670,1134
+child	ComboBox	955	1		8,1090,1671,1113
+child	Edit	1001	1		320,1094,1651,1109
+child	Static	957	1		12,1094,320,1109

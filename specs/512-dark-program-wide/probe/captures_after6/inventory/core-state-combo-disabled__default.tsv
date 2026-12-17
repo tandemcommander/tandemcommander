@@ -1,0 +1,81 @@
+level	class	id	visible	text	rect
+top	UAC_InputIndicatorOverlayWnd	0	1		0,0,50,50
+top	UAC Input Indicator	0	1		0,0,50,50
+child	DirectUIHWND	0	1		0,0,50,50
+top	#32770	0	1	Configuration	0,0,701,750
+child	SysTreeView32	1	1		14,38,232,697
+child	#32770	0	1	General	238,69,687,697
+child	Button	301	1	&Save configuration on exit	240,74,390,94
+child	Button	304	1	&Clear read-only attribute when copying from Compact Disc	240,95,554,115
+child	Button	604	1	&Allow only one instance of Tandem Commander at one time	240,116,513,136
+child	Button	303	1	&Use speaker beep to announce finishing of work in inactive window	240,137,597,157
+child	Button	354	1	C&lose shell window after command execution (in Command line)	240,158,581,178
+child	Button	312	1	Co&mpare Directories: ignore time differences up to	240,180,513,200
+child	Edit	313	1		514,180,556,200
+child	Static	1151	1	s	562,183,571,196
+child	Button	316	1	Com&pare Directories: ignore time differences of exactly one or two hours	240,201,624,221
+child	Button	597	1	&Open files through salopen.exe (it bypasses shell extensions errors)	240,222,597,242
+child	Button	603	1	S&elect also filename extension in Quick Rename and Pack commands	240,243,605,263
+child	Button	623	1	Select also f&ilename extension in Edit New File command	240,264,543,284
+child	Button	622	1	Use &fast directory move on Novell NetWare	240,285,474,305
+child	Button	624	1	Copy files: use faster asy&nchronous algorithm on network (Windows 7 and later)	240,306,663,326
+child	Button	625	1	&Keep environment variables updated to system values	240,327,530,347
+child	Button	6255	1	Check for a new &version of Tandem Commander at start-up	240,349,663,369
+child	Static	6297	1	&When a new version is found:	256,375,676,388
+child	ComboBox	6298	1		256,392,676,413
+child	#32770	0	0	User Menu	238,69,687,697
+child	Static	361	0	M&enu Contents:	240,71,683,95
+child	WinLib Universal Window2	0	0		572,72,682,94
+child	ListBox	351	0		240,95,683,531
+child	Button	366	0	Su&bmenu	240,542,311,562
+child	Button	364	0	&Separator	426,542,497,562
+child	Button	365	0	C&hange Icon...	588,540,683,563
+child	Static	1150	0	&Command:	240,578,299,591
+child	Edit	352	0		324,574,657,594
+child	Button	360	0		664,574,682,594
+child	Static	1151	0	&Arguments:	240,604,303,617
+child	Edit	359	0		324,600,657,620
+child	Button	358	0		664,600,682,620
+child	Static	1152	0	&Initial directory:	240,630,323,643
+child	Edit	357	0		324,626,657,646
+child	Button	356	0		664,626,682,646
+child	Button	353	0	E&xecute through shell	240,657,368,677
+child	Button	355	0	&Open shell window	426,657,540,677
+child	Button	354	0	Close shell &window	240,677,354,697
+child	Button	363	0	Show item in &User Menu bar	426,677,588,697
+child	Static	3	1		238,38,687,62
+child	Static	11	1		14,704,687,705
+child	Button	5	1	OK	446,712,521,735
+child	Button	2	1	Cancel	528,712,603,735
+child	Button	9	1	Help	610,712,685,735
+child	ScrollBar	10	1		676,725,693,742
+top	TandemCommanderMainWindowVer01	0	1	T512 - left - Tandem Commander 0.6.1 (x64) ST	0,0,1679,1142
+child	ReBarWindow32	0	1		8,31,1671,108
+child	WinLib Universal Window2	0	1		19,84,1669,106
+child	WinLib Universal Window2	0	1		846,59,1669,81
+child	WinLib Universal Window2	0	1		19,58,831,82
+child	WinLib Universal Window2	0	1		19,33,1669,56
+child	WinLib Universal Window2	0	1		9,108,838,1088
+child	WinLib Universal Window2	951	1		9,1068,838,1088
+child	WinLib Universal Window2	952	1		9,137,838,160
+child	WinLib Universal Window2	0	1		9,137,42,160
+child	SalamanderItemsBox	950	1		9,160,838,1068
+child	WinLib Universal Window2	0	1		10,1050,837,1067
+child	ScrollBar	0	1		10,1050,820,1067
+child	ScrollBar	0	1		820,161,837,1050
+child	WinLib Universal Window2	0	1		10,161,820,180
+child	WinLib Universal Window2	958	1		9,108,838,137
+child	WinLib Universal Window2	0	1		841,108,1670,1088
+child	WinLib Universal Window2	951	1		841,1068,1670,1088
+child	WinLib Universal Window2	952	1		841,137,1670,160
+child	WinLib Universal Window2	0	1		841,137,874,160
+child	SalamanderItemsBox	950	1		841,160,1670,1068
+child	WinLib Universal Window2	0	1		842,1050,1669,1067
+child	ScrollBar	0	1		842,1050,1652,1067
+child	ScrollBar	0	1		1652,161,1669,1050
+child	WinLib Universal Window2	0	1		842,161,1652,180
+child	WinLib Universal Window2	958	1		841,108,1670,137
+child	WinLib Universal Window2	0	1		9,1113,1670,1134
+child	ComboBox	955	1		8,1090,1671,1113
+child	Edit	1001	1		305,1094,1651,1109
+child	Static	957	1		12,1094,305,1109

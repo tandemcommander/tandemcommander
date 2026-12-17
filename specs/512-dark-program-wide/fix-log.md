@@ -867,3 +867,63 @@ control's right edge ("... at one"). It is the same in before3 and after5, Dark 
 **Build 20:43** with F-03 and the password mask: saltests 661,248 checks, 0 failed; `check_encoding.py --strict` 0.
 Code View, MD View and File Comparator rebuilt. Chain L (after6 core and plug-ins with the fixed probe, then p6
 ABAB) started 20:45.
+
+**Correction (21:20): `FxSettle` does not remove the unpainted strips.** after6 core (with `FxSettle`) still has one:
+`STRIP-config-hot-paths` Default, all three buttons with 0 edges in the capture. In the window DC a moment later they
+have 202 / 296 / 248 edges, with nothing pending.
+
+So the state is not a pending paint. The statement above ("the capture landed in the same phase of the probe's own
+repaint") is too narrow. The plug-in probe captures without a timed repaint right before `PrintWindow`, and
+`ftp-dlg-connect` (after5) and `undelete-dlg-restore` (after6) were partial there too.
+
+What stays measured:
+- The state follows a cross-process `RedrawWindow(INVALIDATE|ERASE|ALLCHILDREN|UPDATENOW)` of a dialog.
+- HEAD0 shows it as often as the fixed build in the same mode: sth1 1/30, sth2 1/30, stf1 1/30, stf2 0/30, after6
+  1/30, and HEAD0's `before` run lost the General page's strip.
+- The window DC holds the buttons shortly after, with no repaint asked for.
+
+A likely mechanism, not proven: the Configuration holder has no `WS_CLIPCHILDREN` (style 0x94CC08CC), so a late
+erase of the holder can paint over children that are already valid. It is the same code on HEAD0, and a user does
+not send such repaints. It is not a regression of this feature.
+
+**Probe change for complete material (`Fix-Unpainted`, both probes).** When a capture shows a visible push button of
+the window with under 20 edge pixels (`UnpaintedButtons`), the probe:
+- takes the capture again from the window DC without a repaint, up to 3 tries 500 ms apart;
+- notes it in index.tsv ("N push button(s) unpainted in the capture after the timed repaint - captured again from the
+  window DC without a repaint");
+- keeps a capture that is still missing buttons, with the count in its note.
+
+The material is captured once more as **after7** (core 21:40 and plug-ins).
+
+**Results of chain L.**
+- p6 ABAB, Dark, `-Only config,menus,dialogs,states`, with the fixed glyph check: median mean ratio 1.006, best-of
+  1.006; pair 1 1.019, pair 2 1.005; the same build 1.001.
+- Sections are now equal: config 68 / 68 / 67 / 68 s, states 54 s in all four runs.
+- F-03 in after6:
+  - The 17-px segment at y 50, x 975-991 is gone from `core-viewer-window-surface__dark` and from
+    `peviewer-window-surface__dark` (window DC). It was there in after5.
+  - The internal viewer's PrintWindow capture lost its 984-px light row as well.
+  - PE Viewer's PrintWindow capture still has it while its window DC is clean: capture only, severity 1, Inbox.
+- FTP disabled Password field in Dark: after6 shows bullets; before3 and after5 showed `anonymous@example.com`.
+- Gate before3 -> after6, one pass each (20:45-21:19): INVENTORY 0, MISSING 0.
+  - CONTROL 3: the Hot Paths Default strip above; `undelete-dlg-restore` Default partial (old probe, no retake);
+    the PE Viewer list (intended, above).
+  - PERF 48, of them 22 in Default, whose code path is unchanged. A single pass under load. The ABAB pairs are the
+    measurement.
+
+**Material after7 (chain M, core 21:40-21:51, plug-ins -22:13)** with `Fix-Unpainted`. Gate before3 -> after7, 820 pairs:
+- INVENTORY 0, MISSING 0.
+- CONTROL 1: the PE Viewer list, intended, see above.
+- BLANK 7:
+  - 4 Dark crops differ only by before3's keyboard-cue focus rectangles; before2 and after7 have none.
+  - 3 Default native popups (Git Client Actions, MD View Color Scheme, PE Viewer Convert) are partial in the
+    PrintWindow capture only. Their `-surface` and `-wmprint` captures of the same run equal before3's edge counts.
+- PERF 39 (33 Dark, 6 Default), single pass.
+
+Retaken from the window DC:
+- Configuration Tabs, Viewers and Command Shell, Default.
+- `sftp-dlg-connect`: button 614 (27 x 20) has 15 edges in before3 too; a false alarm, both identical.
+
+STRIP-SUMMARY 0 / 30 in both themes. Sweep after6 -> after7: 634 identical, 15 within 2, 171 more. The "more" ones
+are cue underlines, times, captions, the popups and the retakes; `renamer-dlg` was checked by montage.
+`review/addressed_4.md` is complete. Checker iteration 3 judges after7.
