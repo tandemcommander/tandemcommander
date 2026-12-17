@@ -1,0 +1,50 @@
+level	class	id	visible	text	rect
+top	UAC_InputIndicatorOverlayWnd	0	1		0,0,50,50
+top	UAC Input Indicator	0	1		0,0,50,50
+child	DirectUIHWND	0	1		0,0,50,50
+top	#32770	0	1	Undelete	0,0,681,502
+child	Button	3000	1	Select &disk to analyze	17,42,662,356
+child	SysListView32	1103	1		29,65,650,291
+child	SysHeader32	0	1		31,67,648,91
+child	Button	1104	1	Disk &Image	29,301,106,317
+child	Edit	1105	1		29,320,571,343
+child	Button	1402	1	&Browse...	577,320,652,343
+child	Button	1101	1	Scan &vacant clusters on FAT partitions	19,369,295,385
+child	Button	1102	1	Show e&xisting files and directories	19,389,295,405
+child	Button	1106	1	Show files with &zero size	19,408,295,424
+child	Button	1107	1	Show &empty directories	19,428,295,444
+child	Button	1108	1	Show &metafiles	19,447,295,463
+child	Button	1109	1	Estimate &files damage	19,467,295,483
+child	Button	1	1	OK	425,460,500,483
+child	Button	2	1	Cancel	506,460,581,483
+child	Button	9	1	Help	587,460,662,483
+top	TandemCommanderMainWindowVer01	0	1	T512 - left - Tandem Commander 0.6.1 (x64) ST	0,0,1679,1142
+child	ReBarWindow32	0	1		8,31,1671,108
+child	WinLib Universal Window2	0	1		19,84,1669,106
+child	WinLib Universal Window2	0	1		846,59,1669,81
+child	WinLib Universal Window2	0	1		19,58,831,82
+child	WinLib Universal Window2	0	1		19,33,1669,56
+child	WinLib Universal Window2	0	1		9,108,838,1088
+child	WinLib Universal Window2	951	1		9,1068,838,1088
+child	WinLib Universal Window2	952	1		9,137,838,160
+child	WinLib Universal Window2	0	1		9,137,42,160
+child	SalamanderItemsBox	950	1		9,160,838,1068
+child	WinLib Universal Window2	0	1		10,1050,837,1067
+child	ScrollBar	0	1		10,1050,820,1067
+child	ScrollBar	0	1		820,161,837,1050
+child	WinLib Universal Window2	0	1		10,161,820,180
+child	WinLib Universal Window2	958	1		9,108,838,137
+child	WinLib Universal Window2	0	1		841,108,1670,1088
+child	WinLib Universal Window2	951	1		841,1068,1670,1088
+child	WinLib Universal Window2	952	1		841,137,1670,160
+child	WinLib Universal Window2	0	1		841,137,874,160
+child	SalamanderItemsBox	950	1		841,160,1670,1068
+child	WinLib Universal Window2	0	1		842,1050,1669,1067
+child	ScrollBar	0	1		842,1050,1652,1067
+child	ScrollBar	0	1		1652,161,1669,1050
+child	WinLib Universal Window2	0	1		842,161,1652,180
+child	WinLib Universal Window2	958	1		841,108,1670,137
+child	WinLib Universal Window2	0	1		9,1113,1670,1134
+child	ComboBox	955	1		8,1090,1671,1113
+child	Edit	1001	1		320,1094,1651,1109
+child	Static	957	1		12,1094,320,1109

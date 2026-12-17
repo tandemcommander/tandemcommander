@@ -54,6 +54,8 @@ public static class D512
     [DllImport("user32.dll")] static extern IntPtr SendMessageTimeoutW(IntPtr h, uint m, IntPtr w, IntPtr l, uint f, uint t, out IntPtr r);
     [DllImport("user32.dll")] static extern uint GetGuiResources(IntPtr p, uint f);
     public static uint Gdi(IntPtr p) { return GetGuiResources(p, 0); }
+    [DllImport("kernel32.dll")] static extern bool QueryProcessCycleTime(IntPtr p, out ulong c);
+    public static double Mcycles(IntPtr p) { ulong c; QueryProcessCycleTime(p, out c); return c / 1e6; }
     [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
     [DllImport("kernel32.dll")] static extern IntPtr OpenProcess(uint access, bool inherit, uint pid);
     [DllImport("kernel32.dll")] static extern IntPtr VirtualAllocEx(IntPtr p, IntPtr a, IntPtr size, uint type, uint protect);
@@ -210,9 +212,34 @@ function Measure-Page([int]$Id, [IntPtr]$H, [string]$Theme, [string]$Name) {
     $med = if ($times.Count) { ($times | Sort-Object)[[int][Math]::Floor($times.Count / 2)] } else { -1 }
     $cmed = ($cpus | Sort-Object)[2]
     Out ("ROW PAINT {0} {1} {2}: median {3} ms to 97 % content (runs {4}); not reached in 10 s: {5}; median CPU per repaint {6:0} ms" -f $Tag, $Theme, $slug, $med, ($times -join ','), $fails, $cmed)
-    $un = @()
-    for ($k = 0; $k -lt 7; $k++) { Guard; $un += [Math]::Round([D512]::UpdateNow($H), 1); Start-Sleep -Milliseconds 250 }
+    # the same "time to content" read from the window DC (what DWM composes; PrintWindow can be
+    # stale on the hidden desktop), and the program's CPU in cycles (the process time has a
+    # 15.6 ms tick)
+    $ph = $script:Procs[$Id].Handle
+    $dt = @(); $dc = @(); $dfails = 0
+    for ($k = 0; $k -lt 7; $k++) {
+        Guard
+        $y0 = [D512]::Mcycles($ph)
+        $sw = [Diagnostics.Stopwatch]::StartNew()
+        [D512]::Invalidate($H)
+        $done = $false
+        while ($sw.ElapsedMilliseconds -lt 10000) {
+            $b = [D512]::Surface($H); $v = [D512]::Content($b, $pr[0], $pr[1], $pr[2], $pr[3]); $b.Dispose()
+            if ($v -ge 0.97 * $refS) { $done = $true; break }
+            Start-Sleep -Milliseconds 5
+        }
+        $ms = $sw.ElapsedMilliseconds
+        Start-Sleep -Milliseconds 300
+        $y1 = [D512]::Mcycles($ph)
+        if ($done) { $dt += $ms } else { $dfails++ }
+        $dc += [Math]::Round($y1 - $y0, 1)
+    }
+    $dmed = if ($dt.Count) { ($dt | Sort-Object)[[int][Math]::Floor($dt.Count / 2)] } else { -1 }
+    Out ("ROW PAINTDC {0} {1} {2}: median {3} ms to 97 % content in the window DC (runs {4}); not reached in 10 s: {5}; median program CPU per repaint {6} Mcycles (runs {7})" -f $Tag, $Theme, $slug, $dmed, ($dt -join ','), $dfails, ($dc | Sort-Object)[3], ($dc -join ','))
+    $un = @(); $uc = @()
+    for ($k = 0; $k -lt 7; $k++) { Guard; $y0 = [D512]::Mcycles($ph); $un += [Math]::Round([D512]::UpdateNow($H), 1); $uc += [Math]::Round([D512]::Mcycles($ph) - $y0, 1); Start-Sleep -Milliseconds 250 }
     $unm = ($un | Sort-Object)[3]
+    Out ("ROW UPDATECPU {0} {1} {2}: median {3} Mcycles of program CPU per synchronous repaint (runs {4})" -f $Tag, $Theme, $slug, ($uc | Sort-Object)[3], ($uc -join ','))
     Out ("ROW UPDATENOW {0} {1} {2}: median {3} ms for RedrawWindow(INVALIDATE|ERASE|FRAME|ALLCHILDREN|UPDATENOW) (runs {4})" -f $Tag, $Theme, $slug, $unm, ($un -join ','))
     if (@($Detail.Split(',') | ForEach-Object { $_.Trim() }) -contains $Name) {
         # each visible control on its own: which one paints slower
