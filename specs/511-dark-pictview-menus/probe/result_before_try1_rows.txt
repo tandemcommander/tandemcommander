@@ -1,0 +1,24 @@
+pvdark511_probe before on D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe; OS 10.0.26300.0
+DARK       CORE-MENUBAR INFO        0 popups of the main menu bar measured
+DARK       PV-LINE FAIL        rebar or image window not found
+DARK       MENU-pv1 FAIL        17 text rows, lowest contrast 1,46; rows y+h:contrast(ink/bg): 9+12:12,08(#F0F0F0/#2D2D2D) 30+9:12,08(#F0F0F0/#2D2D2D) 51+9:12,08(#F0F0F0/#2D2D2D) 78+12:12,08(#F0F0F0/#2D2D2D) 99+12:12,08(#F0F0F0/#2D2D2D) 126+12:12,08(#F0F0F0/#2D2D2D) 153+12:12,08(#F0F0F0/#2D2D2D) 174+10:1,46(#464646/#2D2D2D) 195+12:12,08(#F0F0F0/#2D2D2D) 222+9:12,08(#F0F0F0/#2D2D2D) 243+12:12,08(#F0F0F0/#2D2D2D) 264+9:12,08(#F0F0F0/#2D2D2D) 285+12:12,08(#F0F0F0/#2D2D2D) 306+9:12,08(#F0F0F0/#2D2D2D) 333+9:12,08(#F0F0F0/#2D2D2D) 354+9:12,08(#F0F0F0/#2D2D2D) 375+9:12,08(#F0F0F0/#2D2D2D)
+DARK       PV-MENUBAR INFO        1 popups of the viewer menu bar measured
+DARK       PV-FULL INFO        full screen captured
+DARK       PV-DLG-zoom INFO        captured: Zoom To
+DARK       PV-DLG-info INFO        captured: Image Properties
+DARK       PV-DLG-histogram INFO        captured: Histogram
+DARK       PV-DLG-capture INFO        captured: Screen Capture
+DARK       PV-DLG-settings INFO        settings pages captured
+DEFAULT    CORE-MENUBAR INFO        0 popups of the main menu bar measured
+DEFAULT    PV-LINE FAIL        rebar or image window not found
+DEFAULT    MENU-pv1 INFO        17 text rows, lowest contrast 2,29; rows y+h:contrast(ink/bg): 9+12:18,43(#000000/#F0F0F0) 30+9:18,43(#000000/#F0F0F0) 51+9:18,43(#000000/#F0F0F0) 78+12:18,43(#000000/#F0F0F0) 99+12:18,43(#000000/#F0F0F0) 126+12:18,43(#000000/#F0F0F0) 153+12:18,43(#000000/#F0F0F0) 174+10:2,29(#A0A0A0/#F0F0F0) 195+12:18,43(#000000/#F0F0F0) 222+9:18,43(#000000/#F0F0F0) 243+12:18,43(#000000/#F0F0F0) 264+9:18,43(#000000/#F0F0F0) 285+12:18,43(#000000/#F0F0F0) 306+9:18,43(#000000/#F0F0F0) 333+9:18,43(#000000/#F0F0F0) 354+9:18,43(#000000/#F0F0F0) 375+9:18,43(#000000/#F0F0F0)
+DEFAULT    PV-MENUBAR INFO        1 popups of the viewer menu bar measured
+DEFAULT    PV-FULL INFO        full screen captured
+DEFAULT    PV-DLG-zoom INFO        captured: Zoom To
+DEFAULT    PV-DLG-info INFO        captured: Image Properties
+DEFAULT    PV-DLG-histogram INFO        captured: Histogram
+DEFAULT    PV-DLG-capture INFO        captured: Screen Capture
+DEFAULT    PV-DLG-settings INFO        settings pages captured
+Registry: restored; identical=True; SHA-256 before AB741BA6A34CB803C329065D06BADBB3060C3A3D793AE6C70EEA3F8EB555424F / after AB741BA6A34CB803C329065D06BADBB3060C3A3D793AE6C70EEA3F8EB555424F
+registry restored+identical: True
+ROWS: 3 FAIL
