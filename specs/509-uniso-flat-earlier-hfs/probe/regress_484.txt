@@ -1,0 +1,61 @@
+isz484_probe regress505
+Program : D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe
+Date    : 2026-12-17 01:10; registry key existed True
+
+seeds: big.txt,cbigblock.isz,cbigchunk.isz,cfewer.isz,cmore.isz,cnblocks0.isz,cnotdiv.isz,coverflow.isz,csect0.isz,ctablepast.isz,cwidth0.isz,cwidth5.isz,far.txt,vbzip2.isz,vcopy.isz,vmany.isz,vsect512.isz,vwidth4.isz,vzlib.isz
+isz484: vzlib: C:\Users\pavel\AppData\Local\Temp\tc484\seeds\vzlib.isz (1196 bytes)
+isz484: vbzip2: C:\Users\pavel\AppData\Local\Temp\tc484\seeds\vbzip2.isz (986 bytes)
+isz484: vcopy: C:\Users\pavel\AppData\Local\Temp\tc484\seeds\vcopy.isz (41017 bytes)
+isz484: vwidth4: C:\Users\pavel\AppData\Local\Temp\tc484\seeds\vwidth4.isz (1199 bytes)
+isz484: vsect512: C:\Users\pavel\AppData\Local\Temp\tc484\seeds\vsect512.isz (1196 bytes)
+isz484: csect0: C:\Users\pavel\AppData\Local\Temp\tc484\seeds\csect0.isz (1196 bytes)
+isz484: cwidth0: C:\Users\pavel\AppData\Local\Temp\tc484\seeds\cwidth0.isz (1196 bytes)
+isz484: cwidth5: C:\Users\pavel\AppData\Local\Temp\tc484\seeds\cwidth5.isz (1202 bytes)
+isz484: coverflow: C:\Users\pavel\AppData\Local\Temp\tc484\seeds\coverflow.isz (1441 bytes)
+isz484: cnblocks0: C:\Users\pavel\AppData\Local\Temp\tc484\seeds\cnblocks0.isz (1187 bytes)
+isz484: ctablepast: C:\Users\pavel\AppData\Local\Temp\tc484\seeds\ctablepast.isz (1196 bytes)
+isz484: cbigblock: C:\Users\pavel\AppData\Local\Temp\tc484\seeds\cbigblock.isz (1196 bytes)
+isz484: cnotdiv: C:\Users\pavel\AppData\Local\Temp\tc484\seeds\cnotdiv.isz (1196 bytes)
+isz484: cmore: C:\Users\pavel\AppData\Local\Temp\tc484\seeds\cmore.isz (1199 bytes)
+isz484: cfewer: C:\Users\pavel\AppData\Local\Temp\tc484\seeds\cfewer.isz (1196 bytes)
+isz484: cbigchunk: C:\Users\pavel\AppData\Local\Temp\tc484\seeds\cbigchunk.isz (1199 bytes)
+isz484: vmany: C:\Users\pavel\AppData\Local\Temp\tc484\seeds\vmany.isz (33717090 bytes)
+
+V-ZLIB     END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+V-ZLIB     RUN    PASS        valid: files 2: BIG.TXT, TOP.TXT; files ok: True; image kept: False (want False); windows 0 (want 0); died: False; timed out: False; fatal: ; windows: no window
+V-BZIP2    END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+V-BZIP2    RUN    PASS        valid: files 2: BIG.TXT, TOP.TXT; files ok: True; image kept: False (want False); windows 0 (want 0); died: False; timed out: False; fatal: ; windows: no window
+V-COPY     END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+V-COPY     RUN    PASS        valid: files 2: BIG.TXT, TOP.TXT; files ok: True; image kept: False (want False); windows 0 (want 0); died: False; timed out: False; fatal: ; windows: no window
+V-WIDTH4   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+V-WIDTH4   RUN    PASS        valid: files 2: BIG.TXT, TOP.TXT; files ok: True; image kept: False (want False); windows 0 (want 0); died: False; timed out: False; fatal: ; windows: no window
+V-SECT512  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+V-SECT512  RUN    PASS        valid: files 2: BIG.TXT, TOP.TXT; files ok: True; image kept: False (want False); windows 0 (want 0); died: False; timed out: False; fatal: ; windows: no window
+V-MANY     END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+V-MANY     RUN    PASS        valid: files 2: FAR.TXT, TOP.TXT; files ok: True; image kept: False (want False); windows 0 (want 0); died: False; timed out: False; fatal: ; windows: no window
+V-MANY took 8,3 s
+C-SECT0    END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+C-SECT0    RUN    PASS        crafted: files 0: ; image kept: True (want True); windows 1 (expected box 1, memory box False); died: False; timed out: False; fatal: ; windows: [#32770 'UnISO'] [Static id=2477] This file does not appear to be a compressed ISZ image or is incomplete. It does not contain a valid ISZ header. | [Button id=1] OK
+C-WIDTH0   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+C-WIDTH0   RUN    PASS        crafted: files 0: ; image kept: True (want True); windows 1 (expected box 1, memory box False); died: False; timed out: False; fatal: ; windows: [#32770 'UnISO'] [Static id=2477] This file does not appear to be a compressed ISZ image or is incomplete. It does not contain a valid ISZ header. | [Button id=1] OK
+C-WIDTH5   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+C-WIDTH5   RUN    PASS        crafted: files 0: ; image kept: True (want True); windows 1 (expected box 1, memory box False); died: False; timed out: False; fatal: ; windows: [#32770 'UnISO'] [Static id=2477] This file does not appear to be a compressed ISZ image or is incomplete. It does not contain a valid ISZ header. | [Button id=1] OK
+C-OVERFLOW END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+C-OVERFLOW RUN    PASS        crafted: files 0: ; image kept: True (want True); windows 1 (expected box 1, memory box False); died: False; timed out: False; fatal: ; windows: [#32770 'UnISO'] [Static id=2477] This file does not appear to be a compressed ISZ image or is incomplete. It does not contain a valid ISZ header. | [Button id=1] OK
+C-NBLOCKS0 END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+C-NBLOCKS0 RUN    PASS        crafted: files 0: ; image kept: True (want True); windows 1 (expected box 1, memory box False); died: False; timed out: False; fatal: ; windows: [#32770 'UnISO'] [Static id=2477] This file does not appear to be a compressed ISZ image or is incomplete. It does not contain a valid ISZ header. | [Button id=1] OK
+C-TABLEPAST END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+C-TABLEPAST RUN    PASS        crafted: files 0: ; image kept: True (want True); windows 1 (expected box 1, memory box False); died: False; timed out: False; fatal: ; windows: [#32770 'UnISO'] [Static id=2477] This file does not appear to be a compressed ISZ image or is incomplete. It does not contain a valid ISZ header. | [Button id=1] OK
+C-BIGBLOCK END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+C-BIGBLOCK RUN    PASS        crafted: files 0: ; image kept: True (want True); windows 1 (expected box 1, memory box False); died: False; timed out: False; fatal: ; windows: [#32770 'UnISO'] [Static id=2477] This file does not appear to be a compressed ISZ image or is incomplete. It does not contain a valid ISZ header. | [Button id=1] OK
+C-NOTDIV   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+C-NOTDIV   RUN    PASS        crafted: files 0: ; image kept: True (want True); windows 1 (expected box 1, memory box False); died: False; timed out: False; fatal: ; windows: [#32770 'UnISO'] [Static id=2477] This file does not appear to be a compressed ISZ image or is incomplete. It does not contain a valid ISZ header. | [Button id=1] OK
+C-MORE     END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+C-MORE     RUN    PASS        crafted: files 0: ; image kept: True (want True); windows 1 (expected box 1, memory box False); died: False; timed out: False; fatal: ; windows: [#32770 'UnISO'] [Static id=2477] This file does not appear to be a compressed ISZ image or is incomplete. It does not contain a valid ISZ header. | [Button id=1] OK
+C-FEWER    END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+C-FEWER    RUN    PASS        crafted: files 0: ; image kept: True (want True); windows 1 (expected box 1, memory box False); died: False; timed out: False; fatal: ; windows: [#32770 'UnISO'] [Static id=2477] This file does not appear to be a compressed ISZ image or is incomplete. It does not contain a valid ISZ header. | [Button id=1] OK
+C-BIGCHUNK END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+C-BIGCHUNK RUN    PASS        crafted: files 0: ; image kept: True (want True); windows 1 (expected box 1, memory box False); died: False; timed out: False; fatal: ; windows: [#32770 'UnISO'] [Static id=2477] This file does not appear to be a compressed ISZ image or is incomplete. It does not contain a valid ISZ header. | [Button id=1] OK
+Registry: restored; identical=True; SHA-256 before AB741BA6A34CB803C329065D06BADBB3060C3A3D793AE6C70EEA3F8EB555424F / after AB741BA6A34CB803C329065D06BADBB3060C3A3D793AE6C70EEA3F8EB555424F
+
+Rows: PASS 34, FAIL 0, NOT DRIVEN 0. Left running: 0; fixture removed: True; registry restored+identical: True
