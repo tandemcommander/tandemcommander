@@ -10,6 +10,7 @@
 
 #include "precomp.h"
 #include "darkmenu.h"
+#include "../../common/themes_menu.h" // feature 512: the submenu arrow and separator rules
 
 // paint data attached to each owner-drawn item via dwItemData
 struct DarkMenuItemData
@@ -17,6 +18,7 @@ struct DarkMenuItemData
     std::wstring text; // label incl. '&' mnemonic and optional "\tCtrl+X" accel
     bool isSeparator;
     bool isBarItem;
+    bool hasSubmenu; // feature 512 (F-01): recorded at DarkMenuApply; read live as a fallback
 };
 
 // One menu font per DPI (feature 424: the viewer windows are per-monitor aware, a window on a
@@ -122,6 +124,7 @@ static void ApplyToMenu(HMENU menu, bool barLevel)
         d->text = DarkMenuItemText(menu, i);
         d->isSeparator = (mii.fType & MFT_SEPARATOR) != 0;
         d->isBarItem = barLevel;
+        d->hasSubmenu = mii.hSubMenu != NULL;
 
         MENUITEMINFOW set;
         memset(&set, 0, sizeof(set));
@@ -294,6 +297,21 @@ static void DrawMenuGlyph(HDC dc, int x, int y, UINT dfcs, COLORREF fg, COLORREF
     DeleteDC(mem);
 }
 
+// feature 512 (F-01): whether the item opens a submenu - recorded at DarkMenuApply, read live from the
+// menu as well (an item given a submenu later)
+static bool DarkMenuItemHasSubmenu(const DRAWITEMSTRUCT* dis, const DarkMenuItemData* d)
+{
+    if (d->isBarItem || d->isSeparator)
+        return false;
+    if (d->hasSubmenu)
+        return true;
+    MENUITEMINFOW mii;
+    memset(&mii, 0, sizeof(mii));
+    mii.cbSize = sizeof(mii);
+    mii.fMask = MIIM_SUBMENU;
+    return GetMenuItemInfoW((HMENU)dis->hwndItem, dis->itemID, FALSE, &mii) && mii.hSubMenu != NULL;
+}
+
 BOOL DarkMenuDrawItem(const DRAWITEMSTRUCT* dis, UINT dpi)
 {
     if (dis->CtlType != ODT_MENU || dis->itemData == 0)
@@ -314,9 +332,13 @@ BOOL DarkMenuDrawItem(const DRAWITEMSTRUCT* dis, UINT dpi)
 
     if (d->isSeparator)
     {
-        int y = (rc.top + rc.bottom) / 2;
-        RECT line = {rc.left + 8, y, rc.right - 8, y + 1};
-        FillRect(dc, &line, SalamanderGeneral->GetThemeSysColorBrush(COLOR_3DLIGHT));
+        // feature 512 (F-04): the core's etched pair, dark row over light row
+        int y = ThemeMenuSeparatorTop(rc.top, rc.bottom);
+        for (int row = 0; row < 2; row++)
+        {
+            RECT line = {rc.left + 8, y + row, rc.right - 8, y + row + 1};
+            FillRect(dc, &line, SalamanderGeneral->GetThemeSysColorBrush(ThemeMenuSeparatorInkIndex(row)));
+        }
         return TRUE;
     }
 
@@ -369,9 +391,40 @@ BOOL DarkMenuDrawItem(const DRAWITEMSTRUCT* dis, UINT dpi)
             int gy = rc.top + ((rc.bottom - rc.top) - GetSystemMetricsForDpi(SM_CYMENUCHECK, DarkMenuDpi(dpi))) / 2;
             DrawMenuGlyph(dc, rc.left + 3, gy, dfcs, txtColor, bkColor, dpi);
         }
+        if (DarkMenuItemHasSubmenu(dis, d))
+        {
+            // feature 512 (F-01): the arrow in the row's text ink; the system's own (black) arrow,
+            // drawn into this DC after WM_DRAWITEM, is clipped away
+            bool disabled = (dis->itemState & (ODS_GRAYED | ODS_DISABLED)) != 0;
+            COLORREF ink = SalamanderGeneral->GetThemeSysColor(ThemeMenuArrowInkIndex(disabled, selected != FALSE));
+            int glyph = GetSystemMetricsForDpi(SM_CXMENUCHECK, DarkMenuDpi(dpi));
+            RECT box = ThemeMenuArrowBox(rc, glyph, MulDiv(2, (int)DarkMenuDpi(dpi), 96));
+            DrawMenuGlyph(dc, box.left, box.top, DFCS_MENUARROW, ink, bkColor, dpi);
+            SelectObject(dc, oldFont);
+            ExcludeClipRect(dc, rc.left, rc.top, rc.right, rc.bottom);
+            return TRUE;
+        }
     }
     SelectObject(dc, oldFont);
     return TRUE;
+}
+
+void DarkMenuPaintBarLine(HWND hwnd)
+{
+    if (hwnd == NULL || GetMenu(hwnd) == NULL || IsIconic(hwnd))
+        return;
+    RECT client, window;
+    GetClientRect(hwnd, &client);
+    MapWindowPoints(hwnd, NULL, (POINT*)&client, 2);
+    GetWindowRect(hwnd, &window);
+    OffsetRect(&client, -window.left, -window.top);
+    RECT line = {client.left, client.top - 1, client.right, client.top};
+    HDC dc = GetWindowDC(hwnd);
+    if (dc != NULL)
+    {
+        FillRect(dc, &line, SalamanderGeneral->GetThemeSysColorBrush(COLOR_MENUBAR));
+        ReleaseDC(hwnd, dc);
+    }
 }
 
 LRESULT DarkMenuHandleMenuChar(HWND hwnd, HMENU menu, WPARAM wParam)

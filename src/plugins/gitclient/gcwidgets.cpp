@@ -1413,7 +1413,27 @@ void CGcBand::Paint(HDC dc)
         {
             int box = Dip(13);
             RECT br = {r.left, (r.top + r.bottom - box) / 2, r.left + box, (r.top + r.bottom - box) / 2 + box};
-            if (it.Checked)
+            if (p.Dark())
+            {
+                // feature 512 (F-05): the program's checkbox in Dark - the radio family of the palette:
+                // inside COLOR_WINDOW (disabled COLOR_BTNFACE), a 1-px square border COLOR_GRAYTEXT, the
+                // mark COLOR_BTNTEXT (disabled COLOR_GRAYTEXT); no hot look. High Contrast and the
+                // light theme keep the look below.
+                FillRect(dc, &br, SalamanderGeneral->GetThemeSysColorBrush(it.Enabled ? COLOR_WINDOW : COLOR_BTNFACE));
+                FrameRect(dc, &br, SalamanderGeneral->GetThemeSysColorBrush(COLOR_GRAYTEXT));
+                if (it.Checked)
+                {
+                    HPEN pen = CreatePen(PS_SOLID, (std::max)(1, Dip(2)),
+                                         SalamanderGeneral->GetThemeSysColor(it.Enabled ? COLOR_BTNTEXT : COLOR_GRAYTEXT));
+                    HPEN old = (HPEN)SelectObject(dc, pen);
+                    MoveToEx(dc, br.left + box * 3 / 13, br.top + box * 7 / 13, NULL);
+                    LineTo(dc, br.left + box * 5 / 13, br.top + box * 9 / 13);
+                    LineTo(dc, br.left + box * 10 / 13, br.top + box * 4 / 13);
+                    SelectObject(dc, old);
+                    DeleteObject(pen);
+                }
+            }
+            else if (it.Checked)
             {
                 GcRoundRect(dc, br, Dip(2), p.HC() ? p.Text : p.SelFocusBg, p.SelFocusBg, false);
                 // the check mark

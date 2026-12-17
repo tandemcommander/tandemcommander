@@ -52,3 +52,54 @@ inline COLORREF ThemeDisabledEtchRemap(COLORREF px, COLORREF realHilight, COLORR
         return ink;
     return px;
 }
+
+// Feature 512 (F-01): the submenu arrow of the plug-ins' and the viewers' own dark menus (owner-drawn
+// items of native menus: Code View, MD View, Git Client, the core's internal viewer, File Comparator,
+// Disk Map). The system draws its arrow after WM_DRAWITEM in black (1.52:1 on the dark face), so the
+// owner draw paints the arrow itself in the row's text ink and clips the system's away. The ink is
+// the ink of the row's text: normal COLOR_MENUTEXT, selected COLOR_HIGHLIGHTTEXT, disabled
+// COLOR_GRAYTEXT and - where a menu highlights a disabled row - ThemeMenuDisabledInkIndex(true).
+inline int ThemeMenuArrowInkIndex(bool disabled, bool selected)
+{
+    if (disabled)
+        return ThemeMenuDisabledInkIndex(selected);
+    return selected ? COLOR_HIGHLIGHTTEXT : COLOR_MENUTEXT;
+}
+
+// The arrow's box inside the item rectangle: a square of 'glyph' pixels (SM_CXMENUCHECK at the
+// window's DPI - the size of the system's own arrow) at the right edge, 'rightPad' pixels in from it,
+// centred vertically. An item narrower than the glyph gets a box clamped to the item's left edge.
+inline RECT ThemeMenuArrowBox(const RECT& item, int glyph, int rightPad)
+{
+    RECT r;
+    if (glyph < 0)
+        glyph = 0;
+    if (rightPad < 0)
+        rightPad = 0;
+    r.right = item.right - rightPad;
+    r.left = r.right - glyph;
+    if (r.left < item.left)
+    {
+        r.left = item.left;
+        r.right = r.left + glyph;
+    }
+    int h = item.bottom - item.top;
+    r.top = item.top + (h - glyph) / 2;
+    r.bottom = r.top + glyph;
+    return r;
+}
+
+// Feature 512 (F-04): a popup separator is the core's etched pair (src/menu3.cpp): one row
+// COLOR_BTNSHADOW over one row COLOR_BTNHIGHLIGHT, the upper row one pixel above the item's middle.
+// row 0 = the upper row, 1 = the lower row.
+inline int ThemeMenuSeparatorInkIndex(int row)
+{
+    return row == 0 ? COLOR_BTNSHADOW : COLOR_BTNHIGHLIGHT;
+}
+
+// the y of the upper separator row in an item spanning [top, bottom)
+inline int ThemeMenuSeparatorTop(int top, int bottom)
+{
+    int y = (top + bottom) / 2 - 1;
+    return y < top ? top : y;
+}

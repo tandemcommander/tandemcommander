@@ -41,3 +41,9 @@ LRESULT DarkMenuHandleMenuChar(HWND hwnd, HMENU menu, WPARAM wParam);
 
 // Releases the cached menu font (module cleanup; call from ReleaseViewer).
 void DarkMenuReleaseFont();
+
+// Feature 512 (F-02): the system draws a 1-px row of the light theme between a menu bar with
+// owner-drawn items and the client area (the non-client area's last row). Paints it over in the
+// bar's colour; call after WM_NCPAINT / WM_NCACTIVATE were handled, only while the dark menu is on
+// (the technique of Git Client's CGcFrame::PaintMenuBarLine).
+void DarkMenuPaintBarLine(HWND hwnd);
