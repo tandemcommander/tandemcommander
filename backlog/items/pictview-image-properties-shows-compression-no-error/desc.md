@@ -7,8 +7,8 @@ area: pictview
 source: review:511
 who: agent
 created: 2026-12-17
-updated: 2026-12-17
-verified: -
+updated: 2026-12-18
+verified: 2026-12-18 38734c3b
 effort: S
 feature: -
 related: []
@@ -39,3 +39,4 @@ The field names the compression of the image, or stays empty when unknown.
 ## Log
 
 - 2026-12-17 — created (source review:511)
+- 2026-12-18 — verified at 38734c3b: still true at 38734c3b: src/plugins/pictview/dialogs.cpp:258 still passes PVII->Compression to PVGetErrorText (unchanged by 512 / 513)

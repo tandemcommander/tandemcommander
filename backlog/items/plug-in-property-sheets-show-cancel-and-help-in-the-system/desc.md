@@ -7,8 +7,8 @@ area: translations
 source: review:511
 who: agent
 created: 2026-12-17
-updated: 2026-12-17
-verified: -
+updated: 2026-12-18
+verified: 2026-12-18 38734c3b
 effort: S
 feature: -
 related: []
@@ -37,3 +37,4 @@ The sheet buttons follow the program language.
 ## Log
 
 - 2026-12-17 — created (source review:511)
+- 2026-12-18 — verified at 38734c3b: still true at 38734c3b: 512 / 513 changed neither winliblt nor src/plugins/shared; the comctl sheet labels its standard buttons from its own resources
