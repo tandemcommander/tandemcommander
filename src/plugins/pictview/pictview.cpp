@@ -2265,7 +2265,8 @@ void CViewerWindow::ApplyRebarColors(BOOL resetInDefault)
         return;
     BOOL dark = SalamanderGeneral->IsDarkThemeActive();
     if (!dark && !resetInDefault)
-        return; // a window opened in Default is never touched
+        return; // creation / a new band in Default: untouched; a configuration change in Default
+                // (resetInDefault) sets CLR_DEFAULT again - what an untouched rebar has anyway
     SendMessage(HRebar, RB_SETBKCOLOR, 0, (LPARAM)(dark ? SalamanderGeneral->GetThemeSysColor(COLOR_BTNFACE) : CLR_DEFAULT));
     SendMessage(HRebar, RB_SETTEXTCOLOR, 0, (LPARAM)(dark ? SalamanderGeneral->GetThemeSysColor(COLOR_BTNTEXT) : CLR_DEFAULT));
     COLORSCHEME cs;

@@ -472,6 +472,14 @@ static LRESULT CALLBACK ThemeEtchedLineSubclassProc(HWND hWnd, UINT uMsg, WPARAM
         HDC hDC = BeginPaint(hWnd, &ps);
         RECT r;
         GetClientRect(hWnd, &r);
+        if (r.right <= r.left || r.bottom <= r.top)
+        {
+            // feature 511: no client area (a 2-px separator with WS_EX_STATICEDGE) - the line is
+            // the non-client edge (WM_NCPAINT below); a 2-px line drawn here would land on the
+            // edge's bottom row and one row below the window (the static class is CS_PARENTDC)
+            EndPaint(hWnd, &ps);
+            return 0;
+        }
         FillRect(hDC, &r, ThemeSysColorBrush(COLOR_BTNFACE));
         // mirror the native geometry: the horizontal/vertical variants draw
         // a two-pixel etched line at the top/left of the client area
@@ -1042,7 +1050,15 @@ static LRESULT CALLBACK ThemeGrayscaleRemapSubclassProc(HWND hWnd, UINT uMsg, WP
                 HBITMAP hOldBmp = (HBITMAP)SelectObject(memDC, hDib);
                 // the native painter assumes the light window background
                 FillRect(memDC, &r, (HBRUSH)GetStockObject(WHITE_BRUSH));
-                DefSubclassProc(hWnd, WM_PRINTCLIENT, (WPARAM)memDC, PRF_CLIENT);
+                // feature 511: msctls_hotkey32 paints nothing for WM_PRINTCLIENT (the Screen
+                // Capture dialog's hot key field was blank in Dark); like the other common
+                // controls it paints into the DC passed as WM_PAINT's wParam
+                WCHAR cls[32];
+                BOOL hotKey = GetClassNameW(hWnd, cls, _countof(cls)) > 0 && _wcsicmp(cls, HOTKEY_CLASSW) == 0;
+                if (hotKey)
+                    DefSubclassProc(hWnd, WM_PAINT, (WPARAM)memDC, 0);
+                else
+                    DefSubclassProc(hWnd, WM_PRINTCLIENT, (WPARAM)memDC, PRF_CLIENT);
                 GdiFlush();
 
                 COLORREF fieldC = ThemeSysColor(COLOR_WINDOW);

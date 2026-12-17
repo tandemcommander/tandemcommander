@@ -13,7 +13,7 @@ procedure: `RELEASE.md`.
 
 Last triaged: 2026-12-17
 
-Go to: [In progress](#in-progress) (1) · [Next](#next) (214) · [Decisions for the maintainer](#decisions-for-the-maintainer) (34) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (37) · [Parked](#parked) (52) · [Rejected](#rejected) (16) · [Legend](#legend)
+Go to: [In progress](#in-progress) (1) · [Next](#next) (214) · [Decisions for the maintainer](#decisions-for-the-maintainer) (34) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (38) · [Parked](#parked) (52) · [Rejected](#rejected) (16) · [Legend](#legend)
 
 ## In progress
 
@@ -423,6 +423,7 @@ Go to: [In progress](#in-progress) (1) · [Next](#next) (214) · [Decisions for 
 | [ISO plug-in: an extracted file is not checked against its listed track reader kind](items/iso-plug-in-file-not-checked-against-listed-track-reader/desc.md) | tech-debt | 2 | archives | review:505 | 2026-12-16 |
 | [ISO plug-in: flat listing trusts the last session to carry earlier ISO 9660 sessions](items/iso-plug-in-flat-listing-trusts-the-last-session-to-carry/desc.md) | decision | 7 | archives | measure:509 | 2026-12-16 |
 | [Undelete cannot recover deleted files whose names are not one name, not even under a number](items/undelete-cannot-recover-deleted-files-whose-names-are-not/desc.md) | improvement | 2 | other-plugins | review:506 | 2026-12-16 |
+| [Dark sheet tab strip: icon inset and selected-tab growth do not scale with DPI](items/dark-sheet-tab-strip-icon-inset-and-selected-tab-growth-do/desc.md) | tech-debt | 1 | panels-ui | review:511 | 2026-12-17 |
 | [Dark theme: group box frames are nearly invisible](items/dark-theme-group-box-frames-are-nearly-invisible/desc.md) | bug | 2 | panels-ui | review:511 | 2026-12-17 |
 | [Dark theme: PictView Zoom dialog combo box shows a white focus frame](items/dark-theme-pictview-zoom-dialog-combo-box-shows-a-white/desc.md) | bug | 2 | pictview | review:511 | 2026-12-17 |
 | [PictView Image Properties shows Compression: No error.](items/pictview-image-properties-shows-compression-no-error/desc.md) | bug | 2 | pictview | review:511 | 2026-12-17 |

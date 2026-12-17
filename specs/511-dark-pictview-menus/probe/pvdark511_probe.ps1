@@ -27,7 +27,7 @@
 #               Histogram, Capture) - INFO rows for the UI review
 [CmdletBinding()]
 param([Parameter(Mandatory = $true)][string]$Exe, [Parameter(Mandatory = $true)][string]$Repo,
-      [Parameter(Mandatory = $true)][string]$Label, [string]$Only = '')
+      [Parameter(Mandatory = $true)][string]$Label, [string]$Only = '', [string]$BeforeLabel = 'before')
 $ErrorActionPreference = 'Stop'
 $others = @(Get-Process tandemcommander -ErrorAction SilentlyContinue)
 if ($others.Count) { Write-Output 'REFUSED: tandemcommander.exe already runs'; exit 99 }
@@ -37,7 +37,7 @@ $Exe = [IO.Path]::GetFullPath($Exe)
 . (Join-Path $Repo 'specs\416-fluent-icon-set\probe\capture416_lib.ps1')
 $ProbeDir = Join-Path $Repo 'specs\511-dark-pictview-menus\probe'
 $CapDir = Join-Path $ProbeDir ("captures_{0}" -f $Label)
-$BeforeDir = Join-Path $ProbeDir 'captures_before'
+$BeforeDir = Join-Path $ProbeDir ('captures_' + $BeforeLabel)
 $OutFile = Join-Path $ProbeDir ("result_{0}_rows.txt" -f $Label)
 $Root = $TempRoot + '\tc511probe'
 $StartDir = $Root + '\start'
@@ -58,6 +58,12 @@ using System.Text;
 public static class Px511
 {
     [StructLayout(LayoutKind.Sequential)] public struct RECT { public int left, top, right, bottom; }
+    [DllImport("user32.dll")] public static extern IntPtr GetWindow(IntPtr h, uint cmd);
+    // 511 verification: a capture of File Comparator's Colors page blocked the probe for good while
+    // the program stayed idle and responding - the repaint and the capture run on a worker thread
+    // and are given up after 'ms' (null / false: blocked)
+    public static Bitmap WholeTimed(IntPtr h, int ms) { var t = System.Threading.Tasks.Task.Run(() => Whole(h)); return t.Wait(ms) ? t.Result : null; }
+    public static bool RepaintTimed(IntPtr h, int ms) { var t = System.Threading.Tasks.Task.Run(() => Repaint(h)); return t.Wait(ms); }
     [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
     [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr h, IntPtr dc, uint flags);
     [DllImport("user32.dll")] public static extern bool PostMessageW(IntPtr h, uint m, IntPtr w, IntPtr l);
@@ -169,6 +175,165 @@ function Wait-Popups([int]$Id, [int]$Count, [double]$Seconds = 4) {
     $sw = [Diagnostics.Stopwatch]::StartNew()
     while ($sw.Elapsed.TotalSeconds -lt $Seconds) { $p = Popups $Id; if ($p.Count -ge $Count) { Start-Sleep -Milliseconds 700; return (Popups $Id) }; Start-Sleep -Milliseconds 100 }
     return (Popups $Id)
+}
+# every popup menu of the process: the core's (PopupMenuClass) and the system's (#32768: native
+# menus, the plug-ins' own owner-drawn dark menus)
+function Popups-Any([int]$Id) { return @([Drv098f]::Top([uint32]$Id) | Where-Object { $c = [Drv098f]::Cls($_); $c -eq $PopupClass -or $c -eq '#32768' }) }
+# a popup opened by $Trigger, captured once it stopped growing and is fully painted; measured as
+# '$Tag' (Measure-Bmp) with its window class in a row of its own; the popup is closed afterwards
+function Capture-AnyPopup([int]$Id, [scriptblock]$Trigger, [IntPtr]$Owner, [string]$Tag, [string]$Theme, [double]$Wait = 2.5) {
+    # a popup that closed before it was captured (a window class '' or a capture smaller than
+    # 30x20 - seen in the before2 run) is opened again, at most 4 times
+    $bm = $null; $cls = ''
+    for ($attempt = 0; $attempt -lt 4 -and -not $bm; $attempt++) {
+        for ($w = 0; $w -lt 30 -and (Popups-Any $Id | Where-Object { [Drv098f]::IsWindowVisible($_) }).Count; $w++) { Start-Sleep -Milliseconds 100 }
+        $p = @()
+        for ($try = 0; $try -lt 3 -and -not $p.Count; $try++) {
+            & $Trigger
+            $sw = [Diagnostics.Stopwatch]::StartNew()
+            while ($sw.Elapsed.TotalSeconds -lt $Wait) { $p = @(Popups-Any $Id | Where-Object { [Drv098f]::IsWindowVisible($_) }); if ($p.Count) { break }; Start-Sleep -Milliseconds 15 }
+        }
+        if (-not $p.Count) { continue }
+        $prev = ''
+        for ($s = 0; $s -lt 20; $s++) {
+            $q = Rect-Of $p[0]; $cur = "{0}x{1}" -f ($q.right - $q.left), ($q.bottom - $q.top)
+            if (($q.right - $q.left) -gt 30 -and ($q.bottom - $q.top) -gt 20 -and $cur -eq $prev) { break }
+            $prev = $cur; Start-Sleep -Milliseconds 30
+        }
+        Start-Sleep -Milliseconds 80
+        $cls = [Drv098f]::Cls($p[0])
+        $cap = Stable-Capture $p[0]
+        $alive = [Drv098f]::IsWindow($p[0]) -and $cls -ne ''
+        if ($alive -and $cap.Width -gt 30 -and $cap.Height -gt 20) { $bm = $cap } else { $cap.Dispose(); Out ("  {0} {1}: the popup closed before its capture - opened again" -f $Tag, $Theme) }
+        # close it: Escape to the popup, cancel mode to its owner
+        foreach ($h in @(Popups-Any $Id)) { [void][Px511]::PostMessageW($h, 0x0100, [IntPtr]0x1B, [IntPtr]1); [void][Px511]::PostMessageW($h, 0x0101, [IntPtr]0x1B, [IntPtr]0xC0000001) }
+        if ($Owner -ne [IntPtr]::Zero) { [void][Px511]::PostMessageW($Owner, 0x001F, [IntPtr]::Zero, [IntPtr]::Zero) }
+        for ($w = 0; $w -lt 30 -and (Popups-Any $Id | Where-Object { [Drv098f]::IsWindowVisible($_) }).Count; $w++) { Start-Sleep -Milliseconds 100 }
+    }
+    if (-not $bm) { Row $Theme ("MENU-{0}" -f $Tag) 'FAIL' 'the menu did not open (or closed before every capture)'; return }
+    Measure-Bmp $bm $Tag $Theme; $bm.Dispose()
+    Row $Theme ("MENU-{0}-CLASS" -f $Tag) 'INFO' ("window class {0} ({1})" -f $cls, $(if ($cls -eq $PopupClass) { "the core's shared popup menu" } else { 'a system popup menu' }))
+}
+# decision 2 of the item: the disabled colour measured across the program - the panels' context
+# menus (the core's shared popup menu holding the shell's items) and a plug-in that draws its own
+# dark menus (Code Viewer: native owner-drawn popups, feature 037)
+function Run-Across([int]$Id, [string]$Theme) {
+    $main = Get-Main $Id
+    # the context menu of a file (right button on the second row: '..', then code.cpp; a
+    # WM_CONTEXTMENU from the keyboard opened nothing on the hidden desktop)
+    [void](Do-ChangeDir $Id (Join-Path $Left 'image.png')); [void](Serve $Id 6)
+    $list = Get-LeftList $Id
+    $fp = [IntPtr]((48 -shl 16) -bor 40)
+    Capture-AnyPopup $Id { [void][Px511]::PostMessageW($list, 0x0204, [IntPtr]2, $fp); [void][Px511]::PostMessageW($list, 0x0205, [IntPtr]::Zero, $fp) } $main 'panel_context' $Theme 8
+    # the context menu of the panel's empty area (right button below the last item)
+    $lr = Rect-Of $list; $lx = 60; $ly = ($lr.bottom - $lr.top) - 30
+    $lp = [IntPtr](($ly -shl 16) -bor $lx)
+    Capture-AnyPopup $Id { [void][Px511]::PostMessageW($list, 0x0204, [IntPtr]2, $lp); [void][Px511]::PostMessageW($list, 0x0205, [IntPtr]::Zero, $lp) } $main 'panel_bgcontext' $Theme
+    # Code Viewer: a source file, its menu bar opened through the keyboard menu command
+    [void](Do-ChangeDir $Id (Join-Path $Left 'code.cpp')); [void](Serve $Id 6)
+    $known = Get-Tops $Id
+    Post-Cmd $main 742
+    $cv = [IntPtr]::Zero
+    $sw = [Diagnostics.Stopwatch]::StartNew()
+    while ($sw.Elapsed.TotalSeconds -lt 30) { $cv = @(Get-Tops $Id | Where-Object { $known -notcontains $_ -and [Drv098f]::Cls($_) -ne '#32770' -and [Drv098f]::IsWindowVisible($_) }) | Select-Object -First 1; if ($cv) { break }; Start-Sleep -Milliseconds 200 }
+    if (-not $cv) { Row $Theme 'MENU-cv' 'FAIL' 'Code Viewer did not open'; return }
+    Start-Sleep -Milliseconds 2500
+    Out ("  viewer for code.cpp: " + (WinDesc $cv))
+    $b = [Px511]::Whole($cv); Save-Png $b (Join-Path $CapDir ("cv_window_{0}.png" -f $Theme)); $b.Dispose()
+    $k = 0
+    foreach ($ch in @(0x66, 0x65, 0x76)) {   # f, e, v: File, Edit, View
+        $k++
+        Capture-AnyPopup $Id { [void][Px511]::PostMessageW($cv, 0x0112, [IntPtr]0xF100, [IntPtr]$ch) } $cv ("cv{0}" -f $k) $Theme
+    }
+    [void][Drv098f]::PostMessageW($cv, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero); Start-Sleep -Milliseconds 1500
+}
+# review of 511 (S1): the other plug-in sheets whose centring changed (spl_sheetcenter.h) and that
+# get the core's tab strip paint - FTP (8 pages) and File Comparator - opened from the Plugins
+# Manager (the plug-in selected by typing its name into the list, then Configure...); every page
+# measured like PictView's, and the sheet's centre against its owner's
+function Run-PluginSheets([int]$Id, [string]$Theme) {
+    $pm = Open-ByCmd $Id 815
+    if ($pm -eq [IntPtr]::Zero) { Row $Theme 'PLUGIN-SHEETS' 'FAIL' 'the Plugins Manager did not open'; return }
+    Start-Sleep -Milliseconds 800
+    $b = Stable-Capture $pm; Save-Png $b (Join-Path $CapDir ("dlg_pluginsmgr_{0}.png" -f $Theme)); Measure-DialogChrome $b $pm 'pluginsmgr' $Theme; $b.Dispose()
+    $lv = @([Cap416]::Kids($pm) | Where-Object { [Drv098f]::GetDlgCtrlID($_) -eq 2601 }) | Select-Object -First 1; $desc = @([Cap416]::Kids($pm) | Where-Object { [Drv098f]::GetDlgCtrlID($_) -eq 2610 }) | Select-Object -First 1
+    Out ("  plugins manager: list {0}, description {1}; children: {2}" -f $lv, $desc, ((@([Cap416]::Kids($pm)) | ForEach-Object { "{0}#{1}" -f [Cap416]::Cls($_), [Drv098f]::GetDlgCtrlID($_) }) -join ' '))
+    # the description as the list shows it: from the plug-in's language module, or the cached one
+    # (seen in Czech in a run of the old build) - both languages are matched (ASCII patterns only)
+    foreach ($pl in @(@('ftp', '* FTP.'), @('filecomp', '*comparison of two*|*porovn*dvou*'))) {
+        $tag = $pl[0]
+        # select the plug-in: Home, then Down until the description line names it
+        [void][Cap416]::Send($lv, 0x0100, [IntPtr]0x24, [IntPtr]1); [void][Cap416]::Send($lv, 0x0101, [IntPtr]0x24, [IntPtr]0xC0000001)
+        $found = $false
+        for ($i = 0; $i -lt 30; $i++) {
+            Start-Sleep -Milliseconds 150
+            $dt = [Drv098f]::Txt($desc)
+            if (@($pl[1].Split('|') | Where-Object { $dt -like $_ }).Count) { $found = $true; break }
+            [void][Cap416]::Send($lv, 0x0100, [IntPtr]0x28, [IntPtr]1); [void][Cap416]::Send($lv, 0x0101, [IntPtr]0x28, [IntPtr]0xC0000001)
+        }
+        if (-not $found) { Row $Theme ("PV-SHEET-{0}" -f $tag) 'FAIL' ("the plug-in was not found in the list (description '{0}')" -f (Tail ([Drv098f]::Txt($desc)) 40)); continue }
+        $known = Get-Tops $Id
+        Post-Cmd $pm 2606   # IDB_PLUGINCONFIG
+        $sh = Wait-NewWin $Id $known 15
+        if ($sh -eq [IntPtr]::Zero) { Row $Theme ("PV-SHEET-{0}" -f $tag) 'FAIL' 'the configuration did not open'; continue }
+        Start-Sleep -Milliseconds 1500
+        Out ("  {0} sheet: {1}" -f $tag, (Tail ([Drv098f]::Txt($sh)) 60))
+        # centred over its owner (the Plugins Manager): the centres at most 2 px apart
+        $own = [Px511]::GetWindow($sh, 4); $a = Rect-Of $sh; $o = Rect-Of $own
+        $dx = [Math]::Abs((($a.left + $a.right) - ($o.left + $o.right)) / 2.0); $dy = [Math]::Abs((($a.top + $a.bottom) - ($o.top + $o.bottom)) / 2.0)
+        Row $Theme ("SHEET-CENTRED-{0}" -f $tag) (V ($dx -le 2 -and $dy -le 2)) ("centre offset from the owner [{0}] {1},{2} px" -f (Tail ([Drv098f]::Txt($own)) 30), $dx, $dy)
+        $tab = @([Cap416]::Kids($sh) | Where-Object { [Cap416]::Cls($_) -eq 'SysTabControl32' }) | Select-Object -First 1
+        $n = if ($tab) { ([Cap416]::Send($tab, 0x1304, [IntPtr]::Zero, [IntPtr]::Zero)).ToInt32() } else { 0 }   # TCM_GETITEMCOUNT
+        $rows = if ($tab) { ([Cap416]::Send($tab, 0x132C, [IntPtr]::Zero, [IntPtr]::Zero)).ToInt32() } else { 0 }  # TCM_GETROWCOUNT
+        Out ("  {0} sheet: {1} pages, {2} tab rows, tab style 0x{3:X}" -f $tag, $n, $rows, $(if ($tab) { [Px511]::Style($tab) } else { 0 }))
+        for ($page = 0; $page -lt [Math]::Max(1, $n); $page++) {
+            Out ("  {0} page {1} {2}: switching" -f $tag, $page, $Theme)
+            [void][Cap416]::Send($sh, 0x0465, [IntPtr]$page, [IntPtr]::Zero); Start-Sleep -Milliseconds 700
+            Out ("  {0} page {1} {2}: capturing" -f $tag, $page, $Theme)
+            $blank = 0; $b = $null; $blocked = $false
+            for ($try = 0; $try -lt 3; $try++) {
+                if ($b) { $b.Dispose(); $b = $null }
+                if (-not [Px511]::RepaintTimed($sh, 15000)) { $blocked = 'the repaint (RedrawWindow)'; break }
+                Start-Sleep -Milliseconds 300
+                $b = [Px511]::WholeTimed($sh, 15000)
+                if ($null -eq $b) { $blocked = 'the capture (PrintWindow)'; break }
+                Start-Sleep -Milliseconds 60
+                $b2 = [Px511]::WholeTimed($sh, 15000)
+                if ($null -ne $b2) { if ([Cap416]::Diff($b, $b2) -ne 0) { $b.Dispose(); $b = $b2 } else { $b2.Dispose() } }
+                if (Measure-Sheet $b $sh ("{0}{1}" -f $tag, $page) $Theme -NoRow) { break }
+                $blank++
+            }
+            $tabAlone = ''
+            if (-not $blocked -and $blank -ge 3 -and $tab) {
+                # diagnosis of a blank strip: the tab control captured alone, through its own print
+                # path (PrintWindow 0: WM_PRINT) and as composed (2: PW_RENDERFULLCONTENT)
+                foreach ($fl in @(0, 2)) {
+                    $tr = Rect-Of $tab; $tw = $tr.right - $tr.left; $th = $tr.bottom - $tr.top
+                    $tb = New-Object Drawing.Bitmap $tw, $th, ([Drawing.Imaging.PixelFormat]::Format32bppRgb)
+                    $gg = [Drawing.Graphics]::FromImage($tb); $hdc = $gg.GetHdc(); [void][Px511]::PrintWindow($tab, $hdc, [uint32]$fl); $gg.ReleaseHdc($hdc); $gg.Dispose()
+                    Save-Png $tb (Join-Path $CapDir ("dlg_{0}{1}_{2}_tabonly{3}.png" -f $tag, $page, $Theme, $fl))
+                    $tp = [Px511]::Px($tb); $m = [Px511]::Mode($tp, $tw, 0, 0, $tw, [Math]::Min($th, 26)); $odd = 0
+                    for ($y = 0; $y -lt [Math]::Min($th, 26); $y++) { for ($x = 0; $x -lt $tw; $x++) { if ($tp[$y * $tw + $x] -ne $m) { $odd++ } } }
+                    $lt = ''; $lab = [Px511]::Light($tb, 150, 0, 0, $tw, [Math]::Min($th, 26), [int[]]@(), [ref]$lt)
+                    Out ("  {0} page {1} {2}: tab control alone, PrintWindow {3}: strip colour #{4:X6}, other pixels {5}, label pixels {6}" -f $tag, $page, $Theme, $fl, $m, $odd, $lab)
+                    if ($fl -eq 2 -and $odd -ge 200 -and $lab -ge 40 -and ((Is-DarkColour $m) -or $Theme -ne 'DARK')) { $tabAlone = ("; the whole-window capture missed the strip 3 times - the tab control's own composed capture holds it (dark #{0:X6}, label pixels {1}, other {2}): a capture artefact" -f $m, $lab, $odd) }
+                    $tb.Dispose()
+                }
+            }
+            if ($blocked) {
+                Row $Theme ("PV-SHEET-{0}{1}" -f $tag, $page) 'NOT DRIVEN' ("{0} of this page blocked the probe for 15 s (the program stayed responding) - owed to a person" -f $blocked)
+                continue
+            }
+            Save-Png $b (Join-Path $CapDir ("dlg_{0}{1}_{2}.png" -f $tag, $page, $Theme))
+            Out ("  {0} page {1} {2}: measuring" -f $tag, $page, $Theme)
+            Measure-Sheet $b $sh ("{0}{1}" -f $tag, $page) $Theme -Note ("; captures with a blank strip before this one {0}{1}" -f $blank, $tabAlone) -StripElsewhere:([bool]$tabAlone)
+            Measure-DialogChrome $b $sh ("{0}{1}" -f $tag, $page) $Theme
+            $b.Dispose()
+        }
+        Post-Cmd $sh 2; Start-Sleep -Milliseconds 800
+        if ([Drv098f]::IsWindow($sh)) { Close-Win $sh; Start-Sleep -Milliseconds 600 }
+    }
+    Close-Win $pm; Start-Sleep -Milliseconds 600
 }
 function Rect-Of([IntPtr]$H) { $r = New-Object Px511+RECT; [void][Px511]::GetWindowRect($H, [ref]$r); return $r }
 # A popup of the core's menus closes by itself about 0.4 s after it opened on the hidden desktop (its
@@ -310,11 +475,25 @@ function Measure-DialogChrome($Bmp, [IntPtr]$D, [string]$Tag, [string]$Theme) {
             }
         }
     }
+    # a hot key field (511 verification round 2: blank in Dark - msctls_hotkey32 ignores
+    # WM_PRINTCLIENT): its text must be there - light pixels in Dark, dark ones in Default
+    foreach ($s in @([Cap416]::Kids($D))) {
+        if ([Cap416]::Cls($s) -ne 'msctls_hotkey32' -or -not [Cap416]::IsWindowVisible($s)) { continue }
+        if ($null -eq $px2) { $px2 = [Px511]::Px($Bmp) }
+        $r = Win-Rel $D $s; $ink = 0
+        for ($y = [Math]::Max(0, $r[1] + 2); $y -lt [Math]::Min($Bmp.Height, $r[3] - 2); $y++) {
+            for ($x = [Math]::Max(0, $r[0] + 2); $x -lt [Math]::Min($Bmp.Width, $r[2] - 2); $x++) {
+                $v = $px2[$y * $Bmp.Width + $x]; $l = [Px511]::Lum($v)
+                if (($Theme -eq 'DARK' -and $l -gt 0.3) -or ($Theme -ne 'DARK' -and $l -lt 0.2)) { $ink++ }
+            }
+        }
+        Row $Theme ("PV-HOTKEY-{0}" -f $Tag) $(if ($Theme -eq 'DARK') { V ($ink -ge 15) } else { 'INFO' }) ("hot key field {0}: text pixels {1} (enabled {2})" -f ($r -join ','), $ink, (-not ([Px511]::Style($s) -band 0x08000000)))
+    }
     if ($nr) { Row $Theme ("PV-DISRADIO-{0}" -f $Tag) $(if ($Theme -eq 'DARK') { V ($etch -eq 0 -and $flat -ge 20) } else { 'INFO' }) ("{0} disabled radio buttons: etched-colour pixels {1}, flat grey pixels {2}" -f $nr, $etch, $flat) }
 }
 # a property sheet: the frame outside the tab control, the buttons and the page (light pixels), and
 # the tab control outside the page (its most frequent colour - the tab strip and the body border)
-function Measure-Sheet($Bmp, [IntPtr]$Sheet, [string]$Tag, [string]$Theme, [switch]$NoRow, [string]$Note = '') {
+function Measure-Sheet($Bmp, [IntPtr]$Sheet, [string]$Tag, [string]$Theme, [switch]$NoRow, [string]$Note = '', [switch]$StripElsewhere) {
     $c = Client-Rect $Sheet $Sheet; $o = Rect-Of $Sheet
     $p = New-Object Cap416+POINT; $p.x = 0; $p.y = 0; [void][Cap416]::ClientToScreen($Sheet, [ref]$p)
     $cx = $p.x - $o.left; $cy = $p.y - $o.top
@@ -331,6 +510,10 @@ function Measure-Sheet($Bmp, [IntPtr]$Sheet, [string]$Tag, [string]$Theme, [swit
     $tabMode = 0; $labels = 0; $other = 0
     if ($tab -and $page) {
         $t = Win-Rel $Sheet $tab; $g = Win-Rel $Sheet $page
+        # the strip lies inside the capture and above the page (a page rectangle outside the
+        # capture made the pixel loops below run for hours - 511 verification, File Comparator)
+        $t[0] = [Math]::Max(0, $t[0]); $t[2] = [Math]::Min($Bmp.Width, $t[2]); $t[1] = [Math]::Max(0, $t[1])
+        $g[1] = [Math]::Min([Math]::Min($Bmp.Height, $g[1]), $t[1] + 120)
         $px = [Px511]::Px($Bmp)
         # the strip of tab headers: from the tab control's top to the page's top
         $tabMode = [Px511]::Mode($px, $Bmp.Width, $t[0], $t[1], $t[2], $g[1])
@@ -341,7 +524,7 @@ function Measure-Sheet($Bmp, [IntPtr]$Sheet, [string]$Tag, [string]$Theme, [swit
         $other = 0
         for ($y = $t[1]; $y -lt $g[1]; $y++) { for ($x = $t[0]; $x -lt $t[2]; $x++) { if ($px[$y * $Bmp.Width + $x] -ne $tabMode) { $other++ } } }
     }
-    $ok = ($n -eq 0 -and $tab -and (Is-DarkColour $tabMode) -and $labels -ge 40 -and $other -ge 200)
+    $ok = ($n -eq 0 -and $tab -and (Is-DarkColour $tabMode) -and (($labels -ge 40 -and $other -ge 200) -or $StripElsewhere))
     $present = ($labels -ge 40 -and $other -ge 200)
     if ($NoRow) { return $present }
     Row $Theme ("PV-SHEET-{0}" -f $Tag) $(if ($Theme -eq 'DARK') { V $ok } else { 'INFO' }) ("frame light pixels {0} [{1}]; tab strip colour #{2:X6}, label pixels {3}, pixels not of the strip colour {4}{5}" -f $n, $cols, $tabMode, $labels, $other, $Note)
@@ -465,6 +648,10 @@ function Run-Theme([int]$Theme) {
             else { $xs = Scan-MenuBar $id $mbar 'core' $t; Row $t 'CORE-MENUBAR' $(if ($xs.Count -ge 5) { 'INFO' } else { 'FAIL' }) ("{0} popups of the main menu bar measured" -f $xs.Count) }
             $mc = [Px511]::Whole($main); Save-Png $mc (Join-Path $CapDir ("core_window_{0}.png" -f $t)); $mc.Dispose()
         }
+        # ---- across the program (decision 2): the panels' context menus, Code Viewer's menus
+        if (-not $Only -or $Only -match 'across') { Run-Across $id $t }
+        if (-not $Only -or $Only -match 'sheets') { Run-PluginSheets $id $t }
+        if ($Only -and $Only -notmatch 'pv|dlg') { return }
         # ---- PictView
         $viewer = Open-Viewer $id
         if ($viewer -eq [IntPtr]::Zero) { Row $t 'PV-OPEN' 'FAIL' 'the viewer did not open'; return }
@@ -578,13 +765,14 @@ try {
     for ($q = 0; $q -lt 9; $q++) { $gr.FillEllipse([Drawing.Brushes]::DarkOliveGreen, $q * 40, 120 + ($q % 3) * 20, 60, 90) }
     $gr.Dispose(); $img.Save((Join-Path $Left 'image.png'), [Drawing.Imaging.ImageFormat]::Png); $img.Dispose()
     Copy-Item -LiteralPath (Join-Path $Left 'image.png') -Destination (Join-Path $Left 'image2.png')
+    [IO.File]::WriteAllText((Join-Path $Left 'code.cpp'), "// fixture`r`nint main()`r`n{`r`n    return 0;`r`n}`r`n", (New-Object Text.ASCIIEncoding))
     Set-Config
     & reg.exe add $CfgKey /v 'Toolbar Icon Set' /t REG_DWORD /d 0 /f | Out-Null
     Out ("pvdark511_probe {0} on {1}; OS {2}" -f $Label, $Exe, [Environment]::OSVersion.Version)
     Run-Theme 1
     Run-Theme 0
-    if ($Label -ne 'before' -and -not $Only) { Run-Live }
-    if ($Label -ne 'before' -and (Test-Path $BeforeDir)) {
+    if ($Label -notmatch '^before' -and -not $Only) { Run-Live }
+    if ($Label -notmatch '^before' -and -not $Only -and (Test-Path $BeforeDir)) {
         foreach ($f in @(Get-ChildItem -LiteralPath $BeforeDir -Filter '*_DEFAULT.png')) {
             $b = Join-Path $CapDir $f.Name
             # dlg_settings5: the before run asked for page index 5 of a 5-page sheet (a repeat of page 4); dropped

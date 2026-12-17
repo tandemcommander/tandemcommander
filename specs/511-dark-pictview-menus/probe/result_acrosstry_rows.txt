@@ -1,0 +1,26 @@
+pvdark511_probe acrosstry on D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe; OS 10.0.26300.0
+DARK       MENU-panel_context PASS        18 text rows, lowest contrast 12,08; rows y+h:contrast(ink/bg): 9+9:12,08(#F0F0F0/#2D2D2D) 30+12:12,08(#F0F0F0/#2D2D2D) 51+9:12,08(#F0F0F0/#2D2D2D) 72+12:12,08(#F0F0F0/#2D2D2D) 93+12:12,08(#F0F0F0/#2D2D2D) 114+9:12,08(#F0F0F0/#2D2D2D) 135+12:12,08(#F0F0F0/#2D2D2D) 156+12:12,08(#F0F0F0/#2D2D2D) 177+12:12,08(#F0F0F0/#2D2D2D) 198+12:12,08(#F0F0F0/#2D2D2D) 225+12:12,08(#F0F0F0/#2D2D2D) 246+12:12,08(#F0F0F0/#2D2D2D) 273+12:12,08(#F0F0F0/#2D2D2D) 294+12:12,08(#F0F0F0/#2D2D2D) 315+12:12,08(#F0F0F0/#2D2D2D) 336+9:12,08(#F0F0F0/#2D2D2D) 357+12:12,08(#F0F0F0/#2D2D2D) 384+9:12,08(#F0F0F0/#2D2D2D)
+DARK       MENU-panel_context-CLASS INFO        window class PopupMenuClass (the core's shared popup menu)
+DARK       MENU-panel_bgcontext PASS        9 text rows, lowest contrast 4,66; rows y+h:contrast(ink/bg): 9+9:12,08(#F0F0F0/#2D2D2D) 36+9:4,66(#969696/#2D2D2D) 57+9:4,66(#969696/#2D2D2D) 84+9:12,08(#F0F0F0/#2D2D2D) 105+12:12,08(#F0F0F0/#2D2D2D) 126+12:12,08(#F0F0F0/#2D2D2D) 147+9:12,08(#F0F0F0/#2D2D2D) 174+12:12,08(#F0F0F0/#2D2D2D) 201+12:12,08(#F0F0F0/#2D2D2D)
+DARK       MENU-panel_bgcontext-CLASS INFO        window class PopupMenuClass (the core's shared popup menu)
+  viewer for code.cpp: [CodeView - WinLib Universal Window2 '...\pavel\AppData\Local\Temp\tc511probe\left\code.cpp [C++] - Code Viewer'] [Static id=0]  5 lines | Ln 1, Col 1 | UTF-8 | CRLF | C++ | 100% | [Chrome_WidgetWin_1 id=0] Code Viewer | [Chrome_RenderWidgetHostHWND id=24] Chrome Legacy Window
+DARK       MENU-cv1 PASS        3 text rows, lowest contrast 8,50; rows y+h:contrast(ink/bg): 3+23:8,50(#FFFFFF/#264F78) 33+12:12,08(#F0F0F0/#2D2D2D) 61+9:12,08(#F0F0F0/#2D2D2D)
+DARK       MENU-cv1-CLASS INFO        window class #32768 (a system popup menu)
+DARK       MENU-cv2 PASS        6 text rows, lowest contrast 8,50; rows y+h:contrast(ink/bg): 3+23:8,50(#FFFFFF/#264F78) 33+9:12,08(#F0F0F0/#2D2D2D) 61+9:12,08(#F0F0F0/#2D2D2D) 84+9:12,08(#F0F0F0/#2D2D2D) 107+9:12,08(#F0F0F0/#2D2D2D) 135+9:12,08(#F0F0F0/#2D2D2D)
+DARK       MENU-cv2-CLASS INFO        window class #32768 (a system popup menu)
+DARK       MENU-cv3 PASS        2 text rows, lowest contrast 8,50; rows y+h:contrast(ink/bg): 3+23:8,50(#FFFFFF/#264F78) 33+12:12,08(#F0F0F0/#2D2D2D)
+DARK       MENU-cv3-CLASS INFO        window class #32768 (a system popup menu)
+DEFAULT    MENU-panel_context INFO        18 text rows, lowest contrast 18,43; rows y+h:contrast(ink/bg): 9+9:18,43(#000000/#F0F0F0) 30+12:18,43(#000000/#F0F0F0) 51+9:18,43(#000000/#F0F0F0) 72+12:18,43(#000000/#F0F0F0) 93+12:18,43(#000000/#F0F0F0) 114+9:18,43(#000000/#F0F0F0) 135+12:18,43(#000000/#F0F0F0) 156+12:18,43(#000000/#F0F0F0) 177+12:18,43(#000000/#F0F0F0) 198+12:18,43(#000000/#F0F0F0) 225+12:18,43(#000000/#F0F0F0) 246+12:18,43(#000000/#F0F0F0) 273+12:18,43(#000000/#F0F0F0) 294+12:18,43(#000000/#F0F0F0) 315+12:18,43(#000000/#F0F0F0) 336+9:18,43(#000000/#F0F0F0) 357+12:18,43(#000000/#F0F0F0) 384+9:18,43(#000000/#F0F0F0)
+DEFAULT    MENU-panel_context-CLASS INFO        window class PopupMenuClass (the core's shared popup menu)
+DEFAULT    MENU-panel_bgcontext INFO        9 text rows, lowest contrast 2,29; rows y+h:contrast(ink/bg): 9+9:18,43(#000000/#F0F0F0) 36+12:2,29(#A0A0A0/#F0F0F0) 57+12:2,29(#A0A0A0/#F0F0F0) 84+9:18,43(#000000/#F0F0F0) 105+12:18,43(#000000/#F0F0F0) 126+12:18,43(#000000/#F0F0F0) 147+9:18,43(#000000/#F0F0F0) 174+12:18,43(#000000/#F0F0F0) 201+12:18,43(#000000/#F0F0F0)
+DEFAULT    MENU-panel_bgcontext-CLASS INFO        window class PopupMenuClass (the core's shared popup menu)
+  viewer for code.cpp: [CodeView - WinLib Universal Window2 '...\pavel\AppData\Local\Temp\tc511probe\left\code.cpp [C++] - Code Viewer'] [Static id=0]  5 lines | Ln 1, Col 1 | UTF-8 | CRLF | C++ | 100% | [Chrome_WidgetWin_1 id=0] Code Viewer | [Chrome_RenderWidgetHostHWND id=24] Chrome Legacy Window
+DEFAULT    MENU-cv1 INFO        3 text rows, lowest contrast 18,43; rows y+h:contrast(ink/bg): 9+12:18,43(#000000/#F0F0F0) 31+12:19,95(#000000/#F9F9F9) 62+9:19,95(#000000/#F9F9F9)
+DEFAULT    MENU-cv1-CLASS INFO        window class #32768 (a system popup menu)
+DEFAULT    MENU-cv2 INFO        6 text rows, lowest contrast 18,43; rows y+h:contrast(ink/bg): 9+12:18,43(#000000/#F0F0F0) 31+9:19,95(#000000/#F9F9F9) 62+9:19,95(#000000/#F9F9F9) 84+9:19,95(#000000/#F9F9F9) 106+9:19,95(#000000/#F9F9F9) 137+9:19,95(#000000/#F9F9F9)
+DEFAULT    MENU-cv2-CLASS INFO        window class #32768 (a system popup menu)
+DEFAULT    MENU-cv3 INFO        8 text rows, lowest contrast 18,43; rows y+h:contrast(ink/bg): 9+11:18,43(#000000/#F0F0F0) 31+12:19,95(#000000/#F9F9F9) 62+12:19,95(#000000/#F9F9F9) 84+9:19,95(#000000/#F9F9F9) 106+12:19,95(#000000/#F9F9F9) 137+9:19,95(#000000/#F9F9F9) 159+9:19,95(#000000/#F9F9F9) 181+9:19,95(#000000/#F9F9F9)
+DEFAULT    MENU-cv3-CLASS INFO        window class #32768 (a system popup menu)
+Registry: restored; identical=True; SHA-256 before AB741BA6A34CB803C329065D06BADBB3060C3A3D793AE6C70EEA3F8EB555424F / after AB741BA6A34CB803C329065D06BADBB3060C3A3D793AE6C70EEA3F8EB555424F
+registry restored+identical: True
+ROWS: 0 FAIL
