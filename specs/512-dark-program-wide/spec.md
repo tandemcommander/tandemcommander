@@ -9,7 +9,7 @@
 
 In the Dark theme the program still does not look like one product. The maintainer reported on
 2026-12-17, on tree `b97edcc8` (after feature 511), Windows 11, with two screenshots
-(`attachments/codeview_2.png`, `attachments/mdview_1.png`):
+(`evidence/attachments/codeview_2.png`, `evidence/attachments/mdview_1.png`):
 
 1. a light line under the menu bar of Code View and Markdown Viewer (MD View) - the defect feature
    511 removed from PictView;

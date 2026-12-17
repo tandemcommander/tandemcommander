@@ -46,7 +46,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 | Crash reporting, antivirus findings | 077, 079 |
 | Cloud status icons | 058, 059 |
 | Panel Tree view (Alt+1: tree rows, root, empty-folder look, refresh pause, twins) | 454 |
-| User-facing features (Command Shell, panel tabs, new version check, quick search filter, settings import, network drive names, UNC share lists) | 071, 078, 123, 244, 245, 246, 284, 285, 312, 313, 346, 372, 373, 374, 375, 376, 404, 405, 407, 413, 416, 417, 418, 420, 421, 422, 423, 425, 431, 442, 444, 448, 454 |
+| User-facing features (Command Shell, panel tabs, new version check, quick search filter, settings import, network drive names, UNC share lists) | 071, 078, 123, 244, 245, 246, 284, 285, 312, 313, 346, 372, 373, 374, 375, 376, 404, 405, 407, 413, 416, 417, 418, 420, 421, 422, 423, 425, 431, 442, 444, 448, 454, 512 |
 
 ## Feature notes
 
@@ -9501,3 +9501,44 @@ a few early ones are out of sequence).
     reviews 1 (screenshots across the program and plug-in sheets missing), 2 (hot key white box),
     3 (ClearType fringes) and 4 (no MUST; the remap rule's saltests and a date-picker capture to
     the Inbox).
+- 512-dark-program-wide: the Dark theme was inconsistent across the program. Checkboxes showed the
+  accent blue (Configuration > Confirmations a black strip); fields, lists and group boxes had white or almost
+  invisible frames; Code View and MD View drew black submenu arrows; the internal viewer (= PE Viewer's window), File
+  Comparator and Disk Map kept white menu bars; several plug-ins kept light parts.
+  - **How:** the maintainer's system. Material agents captured every window, dialog, menu and control state in Dark
+    and Default; three independent UI reviewers judged them (73 findings); a coordinator merged them into 35 (F-01..F-35)
+    with one palette table and one rule per control kind (`review/consolidated.md`); implementation agents worked in
+    three packages; two UI checkers per iteration verified the result until ITERATION PASS (3 iterations).
+  - **Now, in Dark** (Default runs the old code):
+    - one checkbox glyph, also in list views and trees: inside #383838, border #969696, mark #F0F0F0; disabled flat;
+    - structure line #555555 for field, list, group box, separator and push-button rings; #969696 focused or default;
+      #464646 disabled;
+    - dark spins and date pickers;
+    - dark owner-drawn menu bars in every viewer (`themes_darkmenu.h`), submenu arrows in the row ink, the row under
+      a menu bar over the scrollbar column too (`ThemeMenuBarLineRight`);
+    - DB Viewer, the Disk Map path bar, the Registry Editor status bar, Undelete and Renamer follow the palette;
+    - pure rules in `themes_controls.h` / `themes_menu.h`.
+  - **Found on the way:** a disabled password field showed its text in Dark (also before); now masked
+    (`ThemeMaskPasswordText`).
+  - **Traps:**
+    - the first fix round made checkbox labels cut and list checkboxes slow, and round 3 regressed again; only the
+      material with content inventories caught it. Dark checkboxes are now drawn through one kept DIB per thread
+      (DC reset per use);
+    - on the hidden desktop Default captures miss push-button strips about once per run on both builds (a capture
+      artefact; the probes retake from the window DC);
+    - **privacy:** a BitBlt from the window DC of a captioned top-level window returns the maintainer's real screen
+      in the DWM frame. Captures showed a browser window. The probes now mask the frame (`MaskFrame`), and the
+      unpushed branch was rebuilt with every such capture masked (`probe/rewrite512.py`, `verify_privacy512.py`).
+      Feature 511 has the same leak (wallpaper) in eight captures in main; the maintainer decides. Any new probe
+      must not commit a window-DC or screen capture with its frame.
+  - **Limits:**
+    - menus Windows owns, and the outer frame of the Code View / MD View / Git Client popups, stay light;
+    - the text selection inside edits stays the system blue;
+    - 150 % DPI and real-screen hover / focus are person checks.
+  - From backlog item `dark-theme-code-view-md-view-chrome-and-program-wide-review`. The 511 items: group box frames
+    fixed, PictView Zoom combo focus frame fixed, sheet tab insets fixed by code (150 % owed).
+  - **Evidence:** probes `dark512_core` / `dark512_plugins` (820 captures per run), gate before3 -> after7:
+    INVENTORY 0, MISSING 0, CONTROL 1 (intended). Speed against HEAD0, alternating: Dark 1.006, dialogs 1.049 /
+    1.043. saltests 661,248 / 0.
+  - **Reviews:** UI checkers 1-2 RETURN, 3 PASS (both); refute-first review: no MUST, no functional regression;
+    16 Inbox items (`review:512`, `measure:512`).

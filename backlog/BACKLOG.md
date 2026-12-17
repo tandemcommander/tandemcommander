@@ -13,13 +13,12 @@ procedure: `RELEASE.md`.
 
 Last triaged: 2026-12-17
 
-Go to: [In progress](#in-progress) (1) · [Next](#next) (215) · [Decisions for the maintainer](#decisions-for-the-maintainer) (34) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (39) · [Parked](#parked) (52) · [Rejected](#rejected) (16) · [Legend](#legend)
+Go to: [In progress](#in-progress) (0) · [Next](#next) (215) · [Decisions for the maintainer](#decisions-for-the-maintainer) (34) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (55) · [Parked](#parked) (52) · [Rejected](#rejected) (16) · [Legend](#legend)
 
 ## In progress
 
 | # | Item | Type | Sev | Area | Feature |
 |---|---|---|---|---|---|
-| 1 | [Dark theme: Code View and MD View chrome, black submenu arrows, program-wide review](items/dark-theme-code-view-md-view-chrome-and-program-wide-review/desc.md) | bug | 4 | other-plugins | 512 |
 
 ## Next
 
@@ -424,13 +423,29 @@ Go to: [In progress](#in-progress) (1) · [Next](#next) (215) · [Decisions for 
 | [ISO plug-in: an extracted file is not checked against its listed track reader kind](items/iso-plug-in-file-not-checked-against-listed-track-reader/desc.md) | tech-debt | 2 | archives | review:505 | 2026-12-16 |
 | [ISO plug-in: flat listing trusts the last session to carry earlier ISO 9660 sessions](items/iso-plug-in-flat-listing-trusts-the-last-session-to-carry/desc.md) | decision | 7 | archives | measure:509 | 2026-12-16 |
 | [Undelete cannot recover deleted files whose names are not one name, not even under a number](items/undelete-cannot-recover-deleted-files-whose-names-are-not/desc.md) | improvement | 2 | other-plugins | review:506 | 2026-12-16 |
+| [Code View and MD View do not follow a live theme switch until reopened](items/code-view-and-md-view-do-not-follow-a-live-theme-switch/desc.md) | bug | 3 | other-plugins | review:512 | 2026-12-17 |
+| [Configuration > General: the 'Allow only one instance' checkbox label is cut](items/configuration-general-the-allow-only-one-instance-checkbox/desc.md) | bug | 2 | panels-ui | review:512 | 2026-12-17 |
+| [Dark probes: the BLANK gate misses partly painted popups](items/dark-probes-the-blank-gate-misses-partly-painted-popups/desc.md) | improvement | 2 | tooling | review:512 | 2026-12-17 |
 | [Dark remap of date picker and hot key pixels has no saltests rule](items/dark-remap-of-date-picker-and-hot-key-pixels-has-no-saltests/desc.md) | tech-debt | 2 | panels-ui | review:511 | 2026-12-17 |
 | [Dark sheet tab strip: icon inset and selected-tab growth do not scale with DPI](items/dark-sheet-tab-strip-icon-inset-and-selected-tab-growth-do/desc.md) | tech-debt | 1 | panels-ui | review:511 | 2026-12-17 |
+| [Dark theme: a checkbox may show the accent glyph after a focus or Alt change](items/dark-theme-a-checkbox-may-show-the-accent-glyph-after-a/desc.md) | bug | 3 | panels-ui | review:512 | 2026-12-17 |
+| [Dark theme: a disabled checkbox label is remapped pixel by pixel on every paint](items/dark-theme-a-disabled-checkbox-label-is-remapped-pixel-by/desc.md) | improvement | 2 | panels-ui | review:512 | 2026-12-17 |
+| [Dark theme: a disabled combo box's text keeps coloured ClearType fringes](items/dark-theme-a-disabled-combo-box-s-text-keeps-coloured/desc.md) | bug | 1 | panels-ui | review:512 | 2026-12-17 |
+| [Dark theme: a disabled date picker's spin buttons keep the enabled look](items/dark-theme-a-disabled-date-picker-s-spin-buttons-keep-the/desc.md) | bug | 1 | panels-ui | review:512 | 2026-12-17 |
 | [Dark theme: a disabled hot key field keeps the enabled field colour](items/dark-theme-a-disabled-hot-key-field-keeps-the-enabled-field/desc.md) | bug | 3 | panels-ui | review:511 | 2026-12-17 |
+| [Dark theme: a disabled push button's text looks brighter than disabled labels](items/dark-theme-a-disabled-push-button-s-text-looks-brighter-than/desc.md) | bug | 2 | panels-ui | review:512 | 2026-12-17 |
+| [Dark theme: a PrintWindow copy of the viewer shows a light row under the menu bar](items/dark-theme-a-printwindow-copy-of-the-viewer-shows-a-light/desc.md) | bug | 1 | viewer | review:512 | 2026-12-17 |
+| [Dark theme: Confirm Delete keeps the white default-button ring](items/dark-theme-confirm-delete-keeps-the-white-default-button/desc.md) | bug | 2 | panels-ui | review:512 | 2026-12-17 |
+| [Dark theme: DB Viewer's First and Last menu icons are navy on the dark face](items/dark-theme-db-viewer-s-first-and-last-menu-icons-are-navy-on/desc.md) | bug | 1 | other-plugins | review:512 | 2026-12-17 |
 | [Dark theme: group box frames are nearly invisible](items/dark-theme-group-box-frames-are-nearly-invisible/desc.md) | bug | 2 | panels-ui | review:511 | 2026-12-17 |
+| [Dark theme: list views and trees select with the accent colour and an accent focus frame](items/dark-theme-list-views-and-trees-select-with-the-accent/desc.md) | bug | 2 | panels-ui | review:512 | 2026-12-17 |
 | [Dark theme: PictView Zoom dialog combo box shows a white focus frame](items/dark-theme-pictview-zoom-dialog-combo-box-shows-a-white/desc.md) | bug | 2 | pictview | review:511 | 2026-12-17 |
+| [Dark theme: sunken header strips keep the dark etched edge](items/dark-theme-sunken-header-strips-keep-the-dark-etched-edge/desc.md) | bug | 1 | panels-ui | review:512 | 2026-12-17 |
+| [Dark theme: the native popups of Code View, MD View and Git Client keep a light frame](items/dark-theme-the-native-popups-of-code-view-md-view-and-git/desc.md) | bug | 2 | other-plugins | review:512 | 2026-12-17 |
+| [Dark theme: what should the Colors and Internal Viewer pages show as samples](items/dark-theme-what-should-the-colors-and-internal-viewer-pages/desc.md) | decision | 2 | panels-ui | review:512 | 2026-12-17 |
 | [PictView Image Properties shows Compression: No error.](items/pictview-image-properties-shows-compression-no-error/desc.md) | bug | 2 | pictview | review:511 | 2026-12-17 |
 | [Plug-in property sheets show Cancel and Help in the system language](items/plug-in-property-sheets-show-cancel-and-help-in-the-system/desc.md) | bug | 1 | translations | review:511 | 2026-12-17 |
+| [Probe captures committed by earlier features may show the maintainer's screen](items/probe-captures-committed-by-earlier-features-may-show-the/desc.md) | bug | 6 | privacy-security | measure:512 | 2026-12-17 |
 
 ## Parked
 

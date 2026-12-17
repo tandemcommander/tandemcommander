@@ -208,6 +208,9 @@ Each is one line of a longer story; the number is the feature whose entry in
   key — back it up and restore it; never write the real wallpaper (dry-run
   seam, 111). No real keyboard or clipboard there: record such rows as NOT
   DRIVEN and as a step owed to a person.
+  A committed capture never shows the screen outside the probe's window: there a window-DC or screen
+  read returns the maintainer's real screen in the DWM frame - use PrintWindow or mask the frame
+  (`MaskFrame`, 512).
 - Dark list headers are painted by the program (`ThemePaintDarkHeaderItem`, 044 / 049): a header
   format flag (sort arrow, …) is drawn there too, and a probe checks the painted pixels, not only
   the bits (407).
