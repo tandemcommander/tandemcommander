@@ -19,31 +19,31 @@ implementation packages.
 - [X] T005 Run both probes with label `before` (one at a time) -> specs/512-dark-program-wide/probe/captures_before/index.tsv; record NOT DRIVEN entries in fix-log.md
 - [X] T006 [P] Agents R-A, R-B, R-C (independent UI review) -> specs/512-dark-program-wide/review/reviewer_A.md, reviewer_B.md, reviewer_C.md per contracts/findings.md; each also judges the three related 511 items (group box frames, PictView Zoom combo focus frame, sheet tab strip DPI insets) and notes File Comparator's Colors page
 - [X] T007 Agent C1 (coordinator) -> specs/512-dark-program-wide/review/consolidated.md with the palette table, findings F-nn, packages; copy the palette table into fix-log.md
-- [ ] T008 Add the pure rules header src/common/themes_controls.h and saltests TestDarkControls512 in src/saltests/saltests.cpp (checkbox colours, field border colours, submenu arrow box; Default = native)
+- [X] T008 Add the pure rules header src/common/themes_controls.h and saltests TestDarkControls512 in src/saltests/saltests.cpp (checkbox colours, field border colours, submenu arrow box; Default = native)
 
 ## Phase 3: User Story 1 - viewer chrome and submenu arrows (P1)
 
 **Goal**: no light line under Code View / MD View menu bars; arrows drawn in the item's colour in Code View, MD View and Git Client menus.
 **Independent test**: probe rows `VIEW-LINE-*`, `MENU-ARROW-*` (quickstart.md).
 
-- [ ] T009 [P] [US1] Agent I1: menu-bar line paint in src/plugins/codeview/viewer.cpp and src/plugins/mdview/viewer.cpp (WM_NCPAINT / WM_NCACTIVATE, Dark only)
-- [ ] T010 [P] [US1] Agent I1: submenu arrows in src/plugins/codeview/darkmenu.cpp, src/plugins/mdview/darkmenu.cpp, src/plugins/gitclient/gcdarkmenu.cpp (own arrow in the text colour, system arrow clipped) and any other I1 finding of consolidated.md
+- [X] T009 [P] [US1] Agent I1: menu-bar line paint in src/plugins/codeview/viewer.cpp and src/plugins/mdview/viewer.cpp (WM_NCPAINT / WM_NCACTIVATE, Dark only)
+- [X] T010 [P] [US1] Agent I1: submenu arrows in src/plugins/codeview/darkmenu.cpp, src/plugins/mdview/darkmenu.cpp, src/plugins/gitclient/gcdarkmenu.cpp (own arrow in the text colour, system arrow clipped) and any other I1 finding of consolidated.md
 
 ## Phase 4: User Story 2 - controls in one dark palette (P1)
 
 **Goal**: checkboxes, edit / combo borders, group boxes and the other core-control findings follow the palette table.
 **Independent test**: probe rows `CHECK-*`, `FIELD-FOCUS-*`, `GROUP-*`, `DEFAULT-SAME`.
 
-- [ ] T011 [US2] Agent I2: checkbox overlay in src/themes.cpp (ThemeApplyChildEnumProc + subclass, rules from themes_controls.h)
-- [ ] T012 [US2] Agent I2: edit and combo box rest / focus borders in src/themes.cpp
-- [ ] T013 [US2] Agent I2: group box frame and sheet tab strip DPI insets in src/themes.cpp, plus the other I2 findings of consolidated.md
+- [X] T011 [US2] Agent I2: checkbox overlay in src/themes.cpp (ThemeApplyChildEnumProc + subclass, rules from themes_controls.h)
+- [X] T012 [US2] Agent I2: edit and combo box rest / focus borders in src/themes.cpp
+- [X] T013 [US2] Agent I2: group box frame and sheet tab strip DPI insets in src/themes.cpp, plus the other I2 findings of consolidated.md
 
 ## Phase 5: User Story 3 - the rest of the review (P2)
 
 **Goal**: every consolidated finding has a status; plug-in specific ones fixed.
 
-- [ ] T014 [US3] Agent I3 (only if consolidated.md has I3 findings): fixes in the plug-ins' own code under src/plugins/<name>/
-- [ ] T015 [US3] Merge the I1 / I2 / I3 work into the branch, `.\build.cmd full`, saltests; write specs/512-dark-program-wide/review/addressed_1.md
+- [X] T014 [US3] Agent I3 (only if consolidated.md has I3 findings): fixes in the plug-ins' own code under src/plugins/<name>/
+- [X] T015 [US3] Merge the I1 / I2 / I3 work into the branch, `.\build.cmd full`, saltests; write specs/512-dark-program-wide/review/addressed_1.md
 - [ ] T016 [US3] Run both probes with label `after1`; measured rows recorded in fix-log.md
 - [ ] T017 [US3] UI checker iteration 1: two independent agents, each given the before captures, review/consolidated.md, the after1 captures and review/addressed_1.md -> review/check_1_x.md, review/check_1_y.md; fix every RETURN of severity 4+
 - [ ] T018 [US3] UI checker iteration 2 (and further until ITERATION PASS): review/addressed_<n>.md, a new after label, fresh checker agents with the same four inputs; severity 1-3 leftovers to the Inbox

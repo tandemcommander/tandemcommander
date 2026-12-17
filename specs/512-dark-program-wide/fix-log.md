@@ -243,3 +243,34 @@ the material follow-up of M1 and M2 complete but uncommitted (committed now); no
 each probe, verified in their logs). The implementation agents' worktrees keep their commits:
 I1 `worktree-agent-aec45d5753c60095f` (5 commits), I2 `worktree-agent-a3290219041f6ffae`
 (3 commits), I3 `worktree-agent-a41dfc1a8ddaf6fdb` (2 commits, finished before the stop).
+
+## Implementation round 1 (T008-T015)
+
+The three implementation agents worked in separate worktrees from `53a1c921`; each was resumed
+after the session stop from its own committed state (no work redone).
+
+- **I3** (`0fb15252`, merged first): F-25..F-31 in DB Viewer, Disk Map's path bar, Registry
+  search's status bar, Undelete, Renamer. F-32 proposed as a capture artefact: the File
+  Comparator's right pane shows its dark frame pair on screen (window DC); only a full-content
+  `PrintWindow` shows the light pair. DB Viewer's `precomp.h` needed a `GetGValue` workaround for
+  `/RTCc` (the macro truncates a `COLORREF` in a debug build).
+- **I2** (`3cfd30dd`): pure rules `src/common/themes_controls.h` + saltests `TestDarkControls512`;
+  `src/themes.cpp` checkbox glyph and overlay (radio family), list-view checkboxes, field / list
+  frame subclass (rest L1, focus L2, disabled #464646), spins, date picker remap, disabled combo,
+  push-button ring, group box `FrameRect` L1, etched separators L1, sheet tab insets by DPI;
+  `src/gui.cpp` the cause of F-07 (the checkbox bitmap was still selected in a DC when
+  `ImageList_Add` copied it - Windows then copies black) and the flat Dark `CButton`;
+  `src/dialogs5.cpp` drive chips; `src/filter.cpp` (outside its list, two lines: the Find Advanced
+  spin is created after the theming and is themed explicitly).
+- **I1** (`3dfb0356`): `src/common/themes_menu.h` arrow / separator rules + saltests
+  `TestDarkMenuArrowAndSeparator512`; the new shared header `src/common/themes_darkmenu.h` (the
+  program-created menu bars of the internal viewer / PE Viewer, File Comparator and Disk Map, run
+  decision R1); Code View / MD View / Git Client arrows, separator pair and the row under the bar;
+  Git Client's toggle. One merge conflict in `DiskMapPlugin.cpp` (I1 and I3 both broadcast the
+  theme event to the map windows): I1's thread-list broadcast kept, it now posts both
+  `WM_APP_THEMECHANGED` (menus) and `WM_SYSCOLORCHANGE` (path bar); I3's `EnumWindows` copy removed.
+- Checks on the merged tree: `python tools/check_encoding.py --strict` TOTAL: 0; `build.cmd full`
+  BUILD SUCCEEDED (21 plug-ins, 198 language modules); saltests 661,172 checks, 0 failed.
+- Open after I1: a full-content `PrintWindow` of the internal viewer still shows the light row under
+  its menu bar (the window DC on screen shows 0 light px) - judged by the checkers on `-surface`.
+- `review/addressed_1.md` written for the checkers.
