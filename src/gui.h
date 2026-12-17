@@ -472,6 +472,7 @@ void CopyToolTipAnswer(const char* toolTipText, char* dst);
 // vytvori imagelist obsahujici dva stavy checkboxu (unchecked a checked)
 // a vrati jeho handle; 'itemSize' je sirka a vyska jedne polozky v bodech
 HIMAGELIST CreateCheckboxImagelist(int itemSize);
+HIMAGELIST CreateCheckboxImagelistEx(int cx, int cy, int glyph); // feature 512: a cx x cy cell, glyph side (0 = default)
 
 //
 //  ****************************************************************************

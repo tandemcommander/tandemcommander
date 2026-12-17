@@ -12,7 +12,8 @@ captures_<after>/gate.md with the FULL lists:
              before's did not
   INVENTORY  every pair whose visible child windows (class, control id) of the program's windows
              differ: a control visible before and missing or hidden after, or a different count;
-             changed texts are listed (InternalGetWindowText)
+             changed texts and changed rectangles (a control moved or resized) are listed
+             (InternalGetWindowText; checker round 1)
   PERF       every pair whose paint time (median RDW_UPDATENOW of the captured window) is above
              before * (1 + threshold) and more than 'floor' ms slower
   MISSING    captures present before and missing after (a NOT DRIVEN entry is listed separately)
@@ -69,6 +70,7 @@ def load_inventory(label, cid, theme):
         return None
     vis = collections.Counter()
     texts = {}
+    rects = {}
     with open(path, encoding='utf-8', newline='') as f:
         rd = csv.reader(f, delimiter='\t')
         next(rd, None)
@@ -78,7 +80,8 @@ def load_inventory(label, cid, theme):
             key = (row[1], row[2])
             vis[key] += 1
             texts.setdefault(key, []).append(row[4])
-    return vis, texts
+            rects.setdefault(key, []).append(row[5])
+    return vis, texts, rects
 
 
 def load_perf(label):
@@ -130,12 +133,14 @@ def main():
         if ib is None or ia is None:
             noinv += 1
         else:
-            (vb, tb), (va, ta) = ib, ia
+            (vb, tb, rb), (va, ta, ra) = ib, ia
             lost = [(k, vb[k], va.get(k, 0)) for k in vb if va.get(k, 0) < vb[k]]
             extra = [(k, vb.get(k, 0), va[k]) for k in va if vb.get(k, 0) < va[k]]
             changed = [(k, tb[k], ta[k]) for k in vb if k in va and sorted(tb[k]) != sorted(ta[k])]
-            if lost or extra or changed:
-                inv.append((key, lost, extra, changed))
+            # checker round 1 (N-2): a control moved or resized is a change of content as well
+            moved = [(k, rb[k], ra[k]) for k in vb if k in va and vb[k] == va[k] and sorted(rb[k]) != sorted(ra[k])]
+            if lost or extra or changed or moved:
+                inv.append((key, lost, extra, changed + [(k, ['rect ' + x for x in r1], ['rect ' + x for x in r2]) for k, r1, r2 in moved]))
         if key in bperf and key in aperf:
             pb, pa = bperf[key], aperf[key]
             if pa > pb * (1 + a.perf_threshold) and pa - pb > a.perf_floor:

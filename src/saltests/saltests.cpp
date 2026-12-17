@@ -34036,7 +34036,8 @@ static void TestDarkControls512()
     }
     {
         // a disabled checkbox's native label (F-10): #CCCCCC scaled to the grey text, the face and
-        // the glyph square kept, an anti-aliased pixel keeps its coverage, colour is not touched
+        // the glyph square kept, an anti-aliased pixel keeps its coverage, a ClearType fringe turns
+        // grey (checker round 1), a strongly coloured pixel is not touched
         const int W = 20, H = 6;
         DWORD px[W * H];
         for (int i = 0; i < W * H; i++)
@@ -34046,10 +34047,17 @@ static void TestDarkControls512()
         px[2 * W + 8] = 0xCCCCCC;  // the label's brightest
         px[2 * W + 9] = 0x7C7C7C;  // half coverage
         px[3 * W + 10] = 0x0078D7; // a chromatic pixel
+        px[4 * W + 12] = 0xB4B482; // ClearType fringes measured by the checkers
+        px[4 * W + 13] = 0xCCCCB4;
         int changed = ThemeRemapDisabledLabel(px, W, H, skip, 0x2D, 0x96);
-        CHECK(changed == 2);
+        CHECK(changed == 4);
         CHECK(px[2 * W + 8] == 0x969696);
         CHECK(px[2 * W + 9] > 0x2D2D2D && px[2 * W + 9] < 0x7C7C7C);
+        for (int f = 12; f <= 13; f++)
+        {
+            DWORD q = px[4 * W + f];
+            CHECK(ThemeIsNeutralPixel(q) && ThemePixelGrey(q) <= 0x96 && ThemePixelGrey(q) > 0x2D);
+        }
         CHECK(px[1 * W + 1] == 0xF0F0F0 && px[3 * W + 10] == 0x0078D7 && px[0] == 0x2D2D2D);
         // already grey: nothing changes; a target not above the face: nothing changes
         CHECK(ThemeRemapDisabledLabel(px, W, H, skip, 0x2D, 0x96) == 0);

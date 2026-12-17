@@ -162,7 +162,9 @@ public static class P512
                 using (var g = Graphics.FromImage(s)) { IntPtr dc = g.GetHdc(); IntPtr src = FxGetWindowDC(h); FxBitBlt(dc, 0, 0, pw.Width, pw.Height, src, 0, 0, 0x00CC0020); FxReleaseDC(h, src); g.ReleaseHdc(dc); }
                 int a = FxContent(pw, cx, cy, cx + cw, cy + ch), b = FxContent(s, cx, cy, cx + cw, cy + ch);
                 int diff = FxDiff(pw, s, cx, cy, cx + cw, cy + ch), total = ((cw + 1) / 2) * ((ch + 1) / 2);
-                if (diff > total / 100)
+                // checker round 1 (N-2): a missing OK / Cancel / Help strip is about 1 % of the client area -
+                // the window DC is taken also below 1 % whenever it holds more content than PrintWindow
+                if (diff > total / 100 || (diff > 0 && b > a))
                 {
                     if (b * 2 >= a)
                     {

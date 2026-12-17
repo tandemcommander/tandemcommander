@@ -252,7 +252,9 @@ public static class Pl512
                 using (var g = Graphics.FromImage(s)) { IntPtr dc = g.GetHdc(); IntPtr src = FxGetWindowDC(h); FxBitBlt(dc, 0, 0, pw.Width, pw.Height, src, 0, 0, 0x00CC0020); FxReleaseDC(h, src); g.ReleaseHdc(dc); }
                 int a = FxContent(pw, cx, cy, cx + cw, cy + ch), b = FxContent(s, cx, cy, cx + cw, cy + ch);
                 int diff = FxDiff(pw, s, cx, cy, cx + cw, cy + ch), total = ((cw + 1) / 2) * ((ch + 1) / 2);
-                if (diff > total / 100)
+                // checker round 1 (N-2): a missing OK / Cancel / Help strip is about 1 % of the client area -
+                // the window DC is taken also below 1 % whenever it holds more content than PrintWindow
+                if (diff > total / 100 || (diff > 0 && b > a))
                 {
                     if (b * 2 >= a)
                     {
@@ -1312,7 +1314,23 @@ function Run-Live {
     & reg.exe add $CfgKey /v 'Theme Mode' /t REG_DWORD /d 0 /f | Out-Null
     $id = 0
     try {
-        $id = Start-P $Left $StartDir
+        # checker round 1 (N-1): in full runs the section failed at its start ("the program did not
+        # show its main window") - the previous section's instance may still be ending; wait for
+        # every started instance to be gone, and on a failed start log what the new instance showed
+        # and try once more
+        $sw = [Diagnostics.Stopwatch]::StartNew()
+        while ($sw.Elapsed.TotalSeconds -lt 30 -and @($Started | Where-Object { Test-Alive $_ }).Count) { Start-Sleep -Milliseconds 250 }
+        Start-Sleep -Milliseconds 1500
+        try { $id = Start-P $Left $StartDir }
+        catch {
+            if ($_.Exception.Message -notmatch 'main window') { throw }
+            $last = @($Started)[-1]
+            $tops = @(Get-Tops $last | ForEach-Object { "[{0} '{1}']" -f [Drv098f]::Cls($_), [Drv098f]::Txt($_) }) -join ' '
+            Out ("  live: the first start showed no main window (pid {0}, alive {1}, windows: {2}) - started again" -f $last, (Test-Alive $last), $tops)
+            try { Stop-P $last } catch { }
+            Start-Sleep -Seconds 3
+            $id = Start-P $Left $StartDir
+        }
         $main = Get-Main $id
         $wins = [ordered]@{}
         $names = @{ codeview = 'Code View'; mdview = 'MD View'; pictview = 'PictView'; intviewer = 'Internal viewer (Alt+F3)'; filecomp = 'File Comparator'; gitclient = 'Git Client'; findwindow = 'Find (core)' }
@@ -1479,7 +1497,8 @@ try {
     $themeList = @($Themes.Split(',') | ForEach-Object { $_.Trim().ToLower() } | Where-Object { $_ })
     foreach ($t in $themeList) {
         $mode = if ($t -eq 'dark') { 1 } else { 0 }
-        foreach ($s in $Sections.Keys) { if (Want $s -and ($s -ne 'diagpopup' -or $Only)) { Guard-Mine; Run-Section $s $t $mode } }
+        # (Want $s) in parentheses: without them '-and (...)' went to Want as arguments and diagpopup ran in full runs
+        foreach ($s in $Sections.Keys) { if ((Want $s) -and ($s -ne 'diagpopup' -or $Only)) { Guard-Mine; Run-Section $s $t $mode } }
     }
     if (Want 'live') { Guard-Mine; Run-Live }
     if (Want 'dpi') { Run-Dpi $themeList }
