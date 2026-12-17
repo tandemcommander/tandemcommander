@@ -1337,6 +1337,11 @@ static LRESULT CALLBACK ThemeGrayscaleRemapSubclassProc(HWND hWnd, UINT uMsg, WP
                 dc.Highlight = ThemeSysColor(COLOR_HIGHLIGHT);
                 dc.HighlightText = ThemeSysColor(COLOR_HIGHLIGHTTEXT);
                 ThemeRemapDatePicker((DWORD*)bits, w, h, dc, !enabled || none);
+                // the themed picker draws its border inside the client area (a picker with a
+                // non-client edge gets it in WM_NCPAINT above): the field border rule
+                LONG_PTR exStyle = GetWindowLongPtr(hWnd, GWL_EXSTYLE);
+                if ((exStyle & (WS_EX_CLIENTEDGE | WS_EX_STATICEDGE)) == 0 && (GetWindowLongPtr(hWnd, GWL_STYLE) & WS_BORDER) == 0)
+                    FrameRect(memDC, &r, ThemeSysColorBrush(ThemeFieldBorderIndex(true, enabled != FALSE, ThemeHasFocusWithin(hWnd) != FALSE)));
                 BitBlt(hDC, 0, 0, w, h, memDC, 0, 0, SRCCOPY);
                 SelectObject(memDC, hOldBmp);
             }

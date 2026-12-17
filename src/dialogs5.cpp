@@ -3077,6 +3077,8 @@ CCfgPageAppearance::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             // drawing the dialog on a slow machine looked odd
             // (the UpDown was drawn only after all the other controls)
             SetWindowPos(hWnd, hEdit, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE);
+            // feature 512 (F-14): created after the page was themed - theme the spin too (Dark only)
+            ThemeApplyToWindowTree(hWnd);
         }
 
         // feature 416: the previews of both icon sets in the active theme, built by the toolbars' code
