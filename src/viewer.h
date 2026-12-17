@@ -482,13 +482,13 @@ extern HACCEL ViewerTable;
 // Feature 512 (F-03): the Dark look of the viewer windows' native menus (src/common/themes_darkmenu.h).
 // ViewerMenu is one menu shared by every viewer window (each on its own thread): it is converted
 // while Dark is active and given its native items back on a switch to Default.
-void ViewerMenuSyncTheme();               // before a viewer window is created; on WM_USER_CFGCHANGED
-void ViewerMenuPrepare(HWND hwnd);        // WM_INITMENU: items added since (the coding submenu), DPI
-void ViewerMenuWindowCreated(HWND hwnd);  // after CreateEx: the bar measured by the window's own code
-BOOL ViewerMenuIsDark();                  // ViewerMenu is drawn by the program now
-void ViewerMenuPaintBarLine(HWND hwnd, HDC printDC);   // after WM_NCPAINT / WM_NCACTIVATE (F-02)
-void ViewerMenuApplyPopup(HMENU popup);   // a context menu before TrackPopupMenu (Dark only)
-void ViewerMenuReleasePopup(HMENU popup); // ... and after it, before DestroyMenu
+void ViewerMenuSyncTheme();                          // before a viewer window is created; on WM_USER_CFGCHANGED
+void ViewerMenuPrepare(HWND hwnd);                   // WM_INITMENU: items added since (the coding submenu), DPI
+void ViewerMenuWindowCreated(HWND hwnd);             // after CreateEx: the bar measured by the window's own code
+BOOL ViewerMenuIsDark();                             // ViewerMenu is drawn by the program now
+void ViewerMenuPaintBarLine(HWND hwnd, HDC printDC); // after WM_NCPAINT / WM_NCACTIVATE (F-02)
+void ViewerMenuApplyPopup(HMENU popup);              // a context menu before TrackPopupMenu (Dark only)
+void ViewerMenuReleasePopup(HMENU popup);            // ... and after it, before DestroyMenu
 BOOL ViewerMenuHandleMessage(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam, LRESULT& result);
 extern int CharWidth, // character width (in points)
     CharHeight;       // character height (in points)
