@@ -1,4 +1,4 @@
-# Feature 511 probe (backlog item dark-pictview-chrome-and-unreadable-disabled-menu-items):
+﻿# Feature 511 probe (backlog item dark-pictview-chrome-and-unreadable-disabled-menu-items):
 # PictView's Dark chrome (the line under its menu bar, the background around the picture) and the
 # disabled items of the core's shared popup menus (CMenuPopup: the core's menus, PictView's, every
 # plug-in that uses the core's menus), in Dark and in Default (unchanged).
@@ -19,6 +19,10 @@
 #   PV-PAGES    View > Pages: its five disabled rows >= 3.0 and clearly dimmer than the enabled rows of
 #               View (highest disabled <= 0.75 x lowest enabled)
 #   DEFAULT-SAME (after only) the Default theme's captures equal the before run's
+#   PV-CAPTION-* a dialog's title bar colour - Dark: dark (every channel < 80)
+#   PV-SEP-*    light pixels in a dialog's etched separator lines - Dark: 0
+#   PV-SHEET-*  the settings sheet: light pixels in its frame outside the tab control, the buttons and
+#               the page, and the tab strip's colour - Dark: 0 and dark
 #   PV-FULL, PV-DLG-*  captures only (full screen, the settings pages, Zoom, Image Information,
 #               Histogram, Capture) - INFO rows for the UI review
 [CmdletBinding()]
@@ -58,6 +62,9 @@ public static class Px511
     [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr h, IntPtr dc, uint flags);
     [DllImport("user32.dll")] public static extern bool PostMessageW(IntPtr h, uint m, IntPtr w, IntPtr l);
     [DllImport("user32.dll")] static extern bool RedrawWindow(IntPtr h, IntPtr r, IntPtr g, uint f);
+    [DllImport("user32.dll")] static extern IntPtr GetWindowLongPtrW(IntPtr h, int i);
+    public static long Style(IntPtr h) { return GetWindowLongPtrW(h, -16).ToInt64(); }
+    public static long ExStyle(IntPtr h) { return GetWindowLongPtrW(h, -20).ToInt64(); }
     public static bool Repaint(IntPtr h) { return RedrawWindow(h, IntPtr.Zero, IntPtr.Zero, 0x0001 | 0x0004 | 0x0400 | 0x0080 | 0x0100); }
     // the whole window (frame included) as the program paints it
     public static Bitmap Whole(IntPtr h)
@@ -178,7 +185,18 @@ function Try-Open([int]$Id, [IntPtr]$Bar, [int]$X, [int[]]$Keys, [int]$Want) {
     $sw = [Diagnostics.Stopwatch]::StartNew(); $p = @()
     while ($sw.Elapsed.TotalSeconds -lt 1.5) { $p = @(Popups $Id); if ($p.Count -ge $Want) { break }; Start-Sleep -Milliseconds 15 }
     if ($p.Count -lt $Want) { return @() }
-    Start-Sleep -Milliseconds 110
+    # the popup may still be growing (opening): wait until every popup is larger than 30x20 and
+    # its size is the same in two polls 30 ms apart (at most 0.6 s)
+    $prev = ''
+    for ($s = 0; $s -lt 20; $s++) {
+        $p = @(Popups $Id)
+        $cur = ($p | ForEach-Object { $q = Rect-Of $_; "{0}x{1}" -f ($q.right - $q.left), ($q.bottom - $q.top) }) -join ','
+        $big = @($p | Where-Object { $q = Rect-Of $_; ($q.right - $q.left) -gt 30 -and ($q.bottom - $q.top) -gt 20 }).Count
+        if ($p.Count -ge $Want -and $big -eq $p.Count -and $cur -eq $prev) { break }
+        $prev = $cur; Start-Sleep -Milliseconds 30
+    }
+    if ($p.Count -lt $Want) { return @() }
+    Start-Sleep -Milliseconds 80
     $res = @()
     foreach ($h in ($p | Sort-Object { (Rect-Of $_).left })) { $res += [pscustomobject]@{ H = $h; Left = (Rect-Of $h).left; Bmp = [Px511]::Whole($h) } }
     return $res
@@ -234,6 +252,61 @@ function Window-Rect([IntPtr]$Top, [IntPtr]$H) {
     $rc = New-Object Cap416+RECT; [void][Cap416]::GetWindowRect($H, [ref]$rc)
     return @(($rc.left - $o.x), ($rc.top - $o.y), ($rc.right - $o.x), ($rc.bottom - $o.y))
 }
+# a child's window rectangle in the coordinates of a whole-window capture of $Top (PrintWindow)
+function Win-Rel([IntPtr]$Top, [IntPtr]$H) {
+    $o = Rect-Of $Top; $r = Rect-Of $H
+    return @(($r.left - $o.left), ($r.top - $o.top), ($r.right - $o.left), ($r.bottom - $o.top))
+}
+function Is-DarkColour([int]$C) { $r = ($C -shr 16) -band 255; $g = ($C -shr 8) -band 255; $b = $C -band 255; return ($r -lt 80 -and $g -lt 80 -and $b -lt 80) }
+# a dialog's title bar (its most frequent colour between the window top and the client top) and its
+# etched separator lines (SS_ETCHEDHORZ / VERT / FRAME statics: light pixels inside them)
+function Measure-DialogChrome($Bmp, [IntPtr]$D, [string]$Tag, [string]$Theme) {
+    $c = Client-Rect $D $D; $o = Rect-Of $D
+    $p = New-Object Cap416+POINT; $p.x = 0; $p.y = 0; [void][Cap416]::ClientToScreen($D, [ref]$p)
+    $capH = $p.y - $o.top
+    if ($capH -gt 4) {
+        $px = [Px511]::Px($Bmp)
+        $m = [Px511]::Mode($px, $Bmp.Width, 8, 2, $Bmp.Width - 8, $capH - 1)
+        Row $Theme ("PV-CAPTION-{0}" -f $Tag) $(if ($Theme -eq 'DARK') { V (Is-DarkColour $m) } else { 'INFO' }) ("title bar colour #{0:X6}" -f $m)
+    }
+    $n = 0; $k = 0; $all = ''
+    foreach ($s in @([Cap416]::Kids($D))) {
+        if ([Cap416]::Cls($s) -ne 'Static' -or -not [Cap416]::IsWindowVisible($s)) { continue }
+        $type = [Px511]::Style($s) -band 0x1F
+        if ($type -lt 0x10 -or $type -gt 0x12) { continue }
+        $r = Win-Rel $D $s; $cols = ''
+        $cr = New-Object Cap416+RECT; [void][Cap416]::GetClientRect($s, [ref]$cr)
+        Out ("  separator {0} {1}: window {2} client {3}x{4} exstyle 0x{5:X}" -f $Tag, $Theme, ($r -join ','), $cr.right, $cr.bottom, [Px511]::ExStyle($s))
+        $n += [Px511]::Light($Bmp, 110, $r[0], $r[1], $r[2], $r[3], [int[]]@(), [ref]$cols); $k++
+        if ($cols) { $all += $cols + ' ' }
+    }
+    if ($k) { Row $Theme ("PV-SEP-{0}" -f $Tag) $(if ($Theme -eq 'DARK') { V ($n -eq 0) } else { 'INFO' }) ("{0} etched separators, light pixels in them {1} [{2}]" -f $k, $n, $all.Trim()) }
+}
+# a property sheet: the frame outside the tab control, the buttons and the page (light pixels), and
+# the tab control outside the page (its most frequent colour - the tab strip and the body border)
+function Measure-Sheet($Bmp, [IntPtr]$Sheet, [string]$Tag, [string]$Theme) {
+    $c = Client-Rect $Sheet $Sheet; $o = Rect-Of $Sheet
+    $p = New-Object Cap416+POINT; $p.x = 0; $p.y = 0; [void][Cap416]::ClientToScreen($Sheet, [ref]$p)
+    $cx = $p.x - $o.left; $cy = $p.y - $o.top
+    $skip = @(); $tab = $null; $page = $null
+    foreach ($k in @([Cap416]::Kids($Sheet))) {
+        if ([Cap416]::GetParent($k) -ne $Sheet -or -not [Cap416]::IsWindowVisible($k)) { continue }
+        $cls = [Cap416]::Cls($k)
+        if ($cls -eq 'SysTabControl32') { $tab = $k } elseif ($cls -eq '#32770') { $page = $k }
+        $skip += (Win-Rel $Sheet $k)
+    }
+    $cols = ''
+    $n = [Px511]::Light($Bmp, 110, $cx, $cy, $cx + $c[2], $cy + $c[3], [int[]]$skip, [ref]$cols)
+    $tabMode = 0
+    if ($tab -and $page) {
+        $t = Win-Rel $Sheet $tab; $g = Win-Rel $Sheet $page
+        $px = [Px511]::Px($Bmp)
+        # the strip of tab headers: from the tab control's top to the page's top
+        $tabMode = [Px511]::Mode($px, $Bmp.Width, $t[0], $t[1], $t[2], $g[1])
+    }
+    $ok = ($n -eq 0 -and $tab -and (Is-DarkColour $tabMode))
+    Row $Theme ("PV-SHEET-{0}" -f $Tag) $(if ($Theme -eq 'DARK') { V $ok } else { 'INFO' }) ("frame light pixels {0} [{1}]; tab strip colour #{2:X6}" -f $n, $cols, $tabMode)
+}
 function Dialog-Capture([int]$Id, [IntPtr]$Viewer, [int]$Cmd, [string]$Tag, [string]$Theme) {
     $known = Get-Tops $Id
     Post-Cmd $Viewer $Cmd
@@ -241,8 +314,10 @@ function Dialog-Capture([int]$Id, [IntPtr]$Viewer, [int]$Cmd, [string]$Tag, [str
     if ($d -eq [IntPtr]::Zero) { Row $Theme ("PV-DLG-{0}" -f $Tag) 'INFO' 'no window opened'; return }
     Start-Sleep -Milliseconds 1200
     [void][Px511]::Repaint($d); Start-Sleep -Milliseconds 500
-    $b = [Px511]::Whole($d); Save-Png $b (Join-Path $CapDir ("dlg_{0}_{1}.png" -f $Tag, $Theme)); $b.Dispose()
+    $b = [Px511]::Whole($d); Save-Png $b (Join-Path $CapDir ("dlg_{0}_{1}.png" -f $Tag, $Theme))
     Row $Theme ("PV-DLG-{0}" -f $Tag) 'INFO' ("captured: {0}" -f (Tail ([Drv098f]::Txt($d)) 60))
+    Measure-DialogChrome $b $d $Tag $Theme
+    $b.Dispose()
     Close-Win $d; Start-Sleep -Milliseconds 600
     if ([Drv098f]::IsWindow($d) -and [Drv098f]::IsWindowVisible($d)) { [void][Px511]::PostMessageW($d, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero); Start-Sleep -Milliseconds 600 }
 }
@@ -340,7 +415,7 @@ function Run-Theme([int]$Theme) {
                 $sw = [Diagnostics.Stopwatch]::StartNew()
                 while ($sw.Elapsed.TotalSeconds -lt 1.5) { $p = @(Popups $id); if ($p.Count) { break }; Start-Sleep -Milliseconds 15 }
             }
-            if ($p.Count) { Start-Sleep -Milliseconds 110; $bm = [Px511]::Whole($p[0]); Measure-Bmp $bm 'pv_context' $t; $bm.Dispose() } else { Row $t 'MENU-pv_context' 'FAIL' 'the context menu did not open' }
+            if ($p.Count) { for ($s = 0; $s -lt 20; $s++) { $q = Rect-Of $p[0]; if (($q.right - $q.left) -gt 30 -and ($q.bottom - $q.top) -gt 20) { break }; Start-Sleep -Milliseconds 30 }; Start-Sleep -Milliseconds 110; $bm = [Px511]::Whole($p[0]); Measure-Bmp $bm 'pv_context' $t; $bm.Dispose() } else { Row $t 'MENU-pv_context' 'FAIL' 'the context menu did not open' }
             for ($w = 0; $w -lt 30 -and (Popups $id).Count; $w++) { Start-Sleep -Milliseconds 100 }
         }
         # ---- the viewer's other faces, for the UI review
@@ -362,7 +437,11 @@ function Run-Theme([int]$Theme) {
             if ($pv -ne [IntPtr]::Zero) {
                 for ($page = 0; $page -lt 6; $page++) {
                     [void][Cap416]::Send($pv, 0x0465, [IntPtr]$page, [IntPtr]::Zero); Start-Sleep -Milliseconds 700
-                    $b = [Px511]::Whole($pv); Save-Png $b (Join-Path $CapDir ("dlg_settings{0}_{1}.png" -f $page, $t)); $b.Dispose()
+                    [void][Px511]::Repaint($pv); Start-Sleep -Milliseconds 300
+                    $b = [Px511]::Whole($pv); Save-Png $b (Join-Path $CapDir ("dlg_settings{0}_{1}.png" -f $page, $t))
+                    Measure-Sheet $b $pv ("settings{0}" -f $page) $t
+                    Measure-DialogChrome $b $pv ("settings{0}" -f $page) $t
+                    $b.Dispose()
                 }
                 Row $t 'PV-DLG-settings' 'INFO' 'settings pages captured'
                 Close-Win $pv
