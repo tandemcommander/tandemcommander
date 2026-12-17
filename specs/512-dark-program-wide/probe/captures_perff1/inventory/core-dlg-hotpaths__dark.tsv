@@ -1,0 +1,57 @@
+level	class	id	visible	text	rect
+top	UAC_InputIndicatorOverlayWnd	0	1		0,0,50,50
+top	UAC Input Indicator	0	1		0,0,50,50
+child	DirectUIHWND	0	1		0,0,50,50
+top	#32770	0	1	Configuration	0,0,701,750
+child	SysTreeView32	1	1		14,38,232,697
+child	#32770	0	1	Hot Paths	238,69,687,697
+child	SysListView32	371	1		240,95,683,562
+child	SysHeader32	0	1		242,97,664,121
+child	Static	1153	1	&Name:	240,572,294,585
+child	Edit	376	1		298,568,592,588
+child	Static	1154	1	&Icon:	604,572,630,585
+child	ComboBox	377	1		631,568,682,594
+child	Static	1150	1	&Path:	240,598,294,611
+child	Edit	373	1		298,594,658,614
+child	Button	372	1		664,594,682,614
+child	Static	1151	1	Checked Hot Paths will be displayed in the Change Drive menu.	240,642,563,655
+child	Static	1152	1	You can use Ctrl+Shift+number to assign Hot Path from panel.	240,658,561,671
+child	Button	374	1	&Open this page when Hot Path is assigned from panel	240,677,530,697
+child	Static	375	1	Defined &Hot Paths:	240,71,683,95
+child	WinLib Universal Window2	0	1		594,72,682,94
+child	Static	3	1		238,38,687,62
+child	Static	11	1		14,704,687,705
+child	Button	5	1	OK	446,712,521,735
+child	Button	2	1	Cancel	528,712,603,735
+child	Button	9	1	Help	610,712,685,735
+child	ScrollBar	10	1		676,725,693,742
+top	TandemCommanderMainWindowVer01	0	1	T512 - left - Tandem Commander 0.6.1 (x64) ST	0,0,1679,1142
+child	ReBarWindow32	0	1		8,31,1671,108
+child	WinLib Universal Window2	0	1		19,84,1669,106
+child	WinLib Universal Window2	0	1		846,59,1669,81
+child	WinLib Universal Window2	0	1		19,58,831,82
+child	WinLib Universal Window2	0	1		19,33,1669,56
+child	WinLib Universal Window2	0	1		9,108,838,1088
+child	WinLib Universal Window2	951	1		9,1068,838,1088
+child	WinLib Universal Window2	952	1		9,137,838,160
+child	WinLib Universal Window2	0	1		9,137,42,160
+child	SalamanderItemsBox	950	1		9,160,838,1068
+child	WinLib Universal Window2	0	1		10,1050,837,1067
+child	ScrollBar	0	1		10,1050,820,1067
+child	ScrollBar	0	1		820,161,837,1050
+child	WinLib Universal Window2	0	1		10,161,820,180
+child	WinLib Universal Window2	958	1		9,108,838,137
+child	WinLib Universal Window2	0	1		841,108,1670,1088
+child	WinLib Universal Window2	951	1		841,1068,1670,1088
+child	WinLib Universal Window2	952	1		841,137,1670,160
+child	WinLib Universal Window2	0	1		841,137,874,160
+child	SalamanderItemsBox	950	1		841,160,1670,1068
+child	WinLib Universal Window2	0	1		842,1050,1669,1067
+child	ScrollBar	0	1		842,1050,1652,1067
+child	ScrollBar	0	1		1652,161,1669,1050
+child	WinLib Universal Window2	0	1		842,161,1652,180
+child	WinLib Universal Window2	958	1		841,108,1670,137
+child	WinLib Universal Window2	0	1		9,1113,1670,1134
+child	ComboBox	955	1		8,1090,1671,1113
+child	Edit	1001	1		305,1094,1651,1109
+child	Static	957	1		12,1094,305,1109

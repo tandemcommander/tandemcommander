@@ -1,0 +1,70 @@
+dark512_core perfh1 on C:\Users\pavel\AppData\Local\Temp\tc512_before_build\Debug_x64\tandemcommander.exe; OS 10.0.26300.0; themes Dark; only 'config,menus,dialogs'
+---- theme dark
+  menu bar dark: 8 popups at x 8,40,80,112,192,248,304,352
+  submenu try 1: 2 popups, 1 of them 30x20 or smaller - again
+  submenu try 2: 2 popups, 1 of them 30x20 or smaller - again
+  submenu try 3: 2 popups, 1 of them 30x20 or smaller - again
+  submenu opened at try 4
+  NOT DRIVEN core-menu-files-viewwith dark: the submenu did not open (or stayed smaller than 30x20) from the keyboard in 6 tries (or the item is disabled / hidden at this skill level)
+  submenu try 1: 2 popups, 2 of them 30x20 or smaller - again
+  submenu opened at try 2
+  submenu try 1: 2 popups, 1 of them 30x20 or smaller - again
+  submenu opened at try 2
+  core-ctx-panel-empty dark: the popup closed before its capture - opened again
+  section menus dark: 90 s
+  Configuration dark: 30 pages: General | Panels | History | Recycle Bin | Language | Main Window | Appearance | Tabs | Colors | Keyboard | Confirmations | Change Drive Menu and Drive Bar | Drives | Views | Tree View | User Menu | Hot Paths | Command Shell | Security | Icon Overlays | Viewers and Editors | Viewers and Editors > Viewers | Viewers and Editors > Alternate Viewers | Viewers and Editors > Editors | Viewers and Editors > Internal Viewer | Archivers | Archivers > Archives Associations in Panels | Archivers > External Archivers Locations | Archivers > Packers in Pack Dialog Box | Archivers > Unpackers in Unpack Dialog Box
+ROWS: CHECK-config-general dark 1393 px in 8 checked boxes (first box 173 px); first unchecked box 16 px (PrintWindow, chroma > 60)
+ROWS: CHECK-config-panels dark 1372 px in 8 checked boxes (first box 167 px); first unchecked box 21 px (PrintWindow, chroma > 60)
+ROWS: CHECK-config-history dark 511 px in 3 checked boxes (first box 173 px); first unchecked box 13 px (PrintWindow, chroma > 60)
+ROWS: GROUP-config-recycle-bin dark frame line #101010, contrast 1,38:1 to the face #2D2D2D (left edge columns: x+0 #101010 1,38:1, x+1 #2D2D2D 1,00:1, x+2 #2D2D2D 1,00:1; bottom row #2D2D2D; PrintWindow)
+ROWS: GROUP-config-language dark frame line #101010, contrast 1,38:1 to the face #2D2D2D (left edge columns: x+0 #101010 1,38:1, x+1 #2D2D2D 1,00:1, x+2 #2D2D2D 1,00:1; bottom row #2D2D2D; PrintWindow)
+ROWS: CHECK-config-main-window dark 341 px in 2 checked boxes (first box 173 px); first unchecked box 13 px (PrintWindow, chroma > 60)
+ROWS: CHECK-config-appearance dark 686 px in 4 checked boxes (first box 167 px); first unchecked box 6 px (PrintWindow, chroma > 60)
+ROWS: GROUP-config-appearance dark frame line #101010, contrast 1,38:1 to the face #2D2D2D (left edge columns: x+0 #101010 1,38:1, x+1 #2D2D2D 1,00:1, x+2 #2D2D2D 1,00:1; bottom row #2D2D2D; PrintWindow)
+ROWS: CHECK-config-tabs dark 344 px in 2 checked boxes (first box 173 px); first unchecked box - px (PrintWindow, chroma > 60)
+ROWS: CHECK-config-colors dark 175 px in 1 checked boxes (first box 175 px); first unchecked box - px (PrintWindow, chroma > 60)
+ROWS: CHECK-config-change-drive-menu-and-drive-bar dark 1031 px in 6 checked boxes (first box 168 px); first unchecked box - px (PrintWindow, chroma > 60)
+ROWS: GROUP-config-change-drive-menu-and-drive-bar dark frame line #101010, contrast 1,38:1 to the face #2D2D2D (left edge columns: x+0 #101010 1,38:1, x+1 #2D2D2D 1,00:1, x+2 #2D2D2D 1,00:1; bottom row #2D2D2D; PrintWindow)
+ROWS: CHECK-config-drives dark 1014 px in 6 checked boxes (first box 169 px); first unchecked box 9 px (PrintWindow, chroma > 60)
+ROWS: CHECK-config-views dark 341 px in 2 checked boxes (first box 168 px); first unchecked box 6 px (PrintWindow, chroma > 60)
+ROWS: GROUP-config-views dark frame line #101010, contrast 1,38:1 to the face #2D2D2D (left edge columns: x+0 #101010 1,38:1, x+1 #2D2D2D 1,00:1, x+2 #2D2D2D 1,00:1; bottom row #2D2D2D; PrintWindow)
+ROWS: CHECK-config-tree-view dark 346 px in 2 checked boxes (first box 173 px); first unchecked box 13 px (PrintWindow, chroma > 60)
+ROWS: CHECK-config-hot-paths dark 172 px in 1 checked boxes (first box 172 px); first unchecked box - px (PrintWindow, chroma > 60)
+ROWS: GROUP-config-command-shell dark frame line #101010, contrast 1,38:1 to the face #2D2D2D (left edge columns: x+0 #101010 1,38:1, x+1 #2D2D2D 1,00:1, x+2 #2D2D2D 1,00:1; bottom row #2D2D2D; PrintWindow)
+ROWS: GROUP-config-security dark frame line #101010, contrast 1,38:1 to the face #2D2D2D (left edge columns: x+0 #101010 1,38:1, x+1 #2D2D2D 1,00:1, x+2 #2D2D2D 1,00:1; bottom row #2D2D2D; PrintWindow)
+ROWS: CHECK-config-icon-overlays dark 168 px in 1 checked boxes (first box 168 px); first unchecked box - px (PrintWindow, chroma > 60)
+ROWS: GROUP-config-viewers dark frame line #101010, contrast 1,38:1 to the face #2D2D2D (left edge columns: x+0 #101010 1,38:1, x+1 #2D2D2D 1,00:1, x+2 #2D2D2D 1,00:1; bottom row #2D2D2D; PrintWindow)
+ROWS: GROUP-config-alternate-viewers dark frame line #101010, contrast 1,38:1 to the face #2D2D2D (left edge columns: x+0 #101010 1,38:1, x+1 #2D2D2D 1,00:1, x+2 #2D2D2D 1,00:1; bottom row #2D2D2D; PrintWindow)
+ROWS: CHECK-config-internal-viewer dark 867 px in 5 checked boxes (first box 175 px); first unchecked box - px (PrintWindow, chroma > 60)
+ROWS: GROUP-config-archives-associations-in-panels dark frame line #101010, contrast 1,38:1 to the face #2D2D2D (left edge columns: x+0 #101010 1,38:1, x+1 #2D2D2D 1,00:1, x+2 #2D2D2D 1,00:1; bottom row #2D2D2D; PrintWindow)
+ROWS: GROUP-config-external-archivers-locations dark frame line #101010, contrast 1,38:1 to the face #2D2D2D (left edge columns: x+0 #101010 1,38:1, x+1 #2D2D2D 1,00:1, x+2 #2D2D2D 1,00:1; bottom row #2D2D2D; PrintWindow)
+ROWS: GROUP-config-packers-in-pack-dialog-box dark frame line #101010, contrast 1,38:1 to the face #2D2D2D (left edge columns: x+0 #101010 1,38:1, x+1 #2D2D2D 1,00:1, x+2 #2D2D2D 1,00:1; bottom row #2D2D2D; PrintWindow)
+ROWS: GROUP-config-unpackers-in-unpack-dialog-box dark frame line #101010, contrast 1,38:1 to the face #2D2D2D (left edge columns: x+0 #101010 1,38:1, x+1 #2D2D2D 1,00:1, x+2 #2D2D2D 1,00:1; bottom row #2D2D2D; PrintWindow)
+ROWS: FIELD-REST dark edit on General: PrintWindow ring0 #9B9B9B(100%); ring1 #383838(100%) | surface ring0 #9B9B9B(100%); ring1 #383838(100%); rect 514,180,556,200
+ROWS: FIELD-FOCUS-edit dark edit on General: PrintWindow ring0 #FFFFFF(100%); ring1 #383838(100%) | surface ring0 #FFFFFF(100%); ring1 #383838(100%); the thread's focus window 65472630 [Edit] is the field: True; PrintWindow retries 0
+ROWS: FIELD-REST-combo dark combo on Panels: PrintWindow ring0 #9B9B9B(100%); ring1 #333333(100%) | surface ring0 #9B9B9B(100%); ring1 #333333(100%); rect 313,119,678,140
+ROWS: FIELD-FOCUS-combo dark combo on Panels: PrintWindow ring0 #9B9B9B(100%); ring1 #333333(100%) | surface ring0 #9B9B9B(100%); ring1 #333333(100%); the thread's focus window 89394412 [ComboBox] is the field: True; PrintWindow retries 0
+  section config dark: 73 s
+  core-dlg-copy dark: [#32770 'Copy'] [Static id=209] &Copy 5 files and 3 directories to | [Button id=1] OK | [Button id=2] Cancel | [Button id=212] &Options | [Button id=9] Help
+  core-dlg-move dark: [#32770 'Move/Rename'] [Static id=209] &Move 5 files and 3 directories to | [Button id=1] OK | [Button id=2] Cancel | [Button id=212] &Options | [Button id=9] Help
+  core-dlg-createdir dark: [#32770 'Create Directory'] [Static id=209] Directory Name: | [Button id=1] OK | [Button id=2] Cancel | [Button id=9] Help
+  core-dlg-changedir dark: [#32770 'Change Directory'] [Static id=1150] &Change directory to | [Button id=456] &Send path directly to plugin | [Button id=1] OK | [Button id=2] Cancel | [Button id=9] Help
+  core-dlg-changeattr dark: [#32770 'Change Attributes'] [Static id=1151] Set Attributes | [Button id=242] &Archive | [Button id=243] &Hidden | [Button id=246] &Compressed | [Button id=244] &Read-only | [Button id=245] S&ystem | [Button id=256] &Encrypted | [Static id=1156] Change Date and Time | [Static id=1153] &Modified: | [Static id=1154] Crea&ted: | [Static id=1155] Accesse&d: | [Button id=255] Set C&urrent | [Static id=1158] Options | [Button id=248] Include &subdirectories | [Button id=1] OK | [Button id=2] Cancel | [Button id=9] Help
+  core-dlg-pack dark: [#32770 'Pack'] [Static id=209] Pack 5 files and 3 directories to archive | [Static id=1150] &Packer: | [Button id=512] &Delete files from disk after packing to archive | [Button id=1] OK | [Button id=2] Cancel | [Button id=9] Help
+  core-dlg-comparedirs dark: [#32770 'Compare Directories'] [Static id=1150] At first all names will be unselected in both panels. | [Static id=1151] Files existing only in one panel will be selected. | [Static id=1152] Compare files with same name by | [Button id=197] Si&ze | [Button id=192] &Date and time | [Button id=194] &Attributes | [Button id=193] &Co ...(258)...  Subdirectories options | [Button id=195] Compare &subdirectories | [Static id=1157] Directories with different content will be selected. | [Static id=1158] Directories existing only in one panel will be selected. | [Button id=1] OK | [Button id=2] Cancel | [Button id=212] &More | [Button id=9] Help
+  core-dlg-select dark: [#32770 'Select'] [Static id=1150] &Select files: | [Static id=102] mask hints | [Button id=1] OK | [Button id=2] Cancel | [Button id=9] Help
+  core-dlg-unselect dark: [#32770 'Unselect'] [Static id=1150] &Unselect files: | [Static id=102] mask hints | [Button id=1] OK | [Button id=2] Cancel | [Button id=9] Help
+  core-dlg-pluginsmgr dark: [#32770 'Plugins Manager'] [Static id=2619] Installed &Plugins: (total: 21, loaded: 21) | [Button id=2602] &Add... | [Button id=2603] &Remove... | [Button id=2606] &Configure... | [Button id=2622] &Keyboard... | [Button id=2604] &Test | [Button id=2616] T&est All | [Button id=2605] &Unload | [Button id=2607] A&bout | [Button  ...(453)... st and Unpack Archive in Panel, Pack to and Delete from Archive in Panel, Packer in Pack Dialog, Unpacker in Unpack Dialog, Menu Extension | [Button id=2620] &Show 7-Zip icon in Plugin bar | [Button id=2621] Sh&ow FS item in Change Drive menu and Drive bar | [Button id=9] &Help | [Button id=1] Close
+  core-dlg-hotpaths dark: [#32770 'Configuration'] [#32770 id=0] Hot Paths | [Static id=1153] &Name: | [Static id=1154] &Icon: | [Static id=1150] &Path: | [Static id=1151] Checked Hot Paths will be displayed in the Change Drive menu. | [Static id=1152] You can use Ctrl+Shift+number to assign Hot Path from panel. | [Button id=374] &Open this page when Hot Path is assigned from panel | [Static id=375] Defined &Hot Paths: | [Button id=5] OK | [Button id=2] Cancel | [Button id=9] Help
+  core-dlg-usermenu dark: [#32770 'Configuration'] [#32770 id=0] User Menu | [Static id=361] M&enu Contents: | [Button id=366] Su&bmenu | [Button id=364] &Separator | [Button id=365] C&hange Icon... | [Static id=1150] &Command: | [Static id=1151] &Arguments: | [Static id=1152] &Initial directory: | [Button id=353] E&xecute through shell | [Button id=355] &Open shell window | [Button id=354] Close shell &window | [Button id=363] Show item in &User Menu bar | [Button id=5] OK | [Button id=2] Cancel | [Button id=9] Help
+  core-dlg-occupied dark: [#32770 'Calculate Occupied Space'] [Static id=1150] Number of directories: | [Static id=1151] Number of files: | [Static id=1152] Results | [Static id=1153] Total size: | [Static id=1154] Occupied disk space: | [Static id=1155] Disk space utilization: | [Static id=1156] Total compressed size: | [Static id=1157] Compress ratio: | [Static id=1158] Estimate needed space | [Static id=1160] For &cluster size: | [Static id=1161] bytes | [Static id=1162] Estimated space: | [Static id=1163] Cluster utilization: | [Button id=1] Close | [Button id=9] Help
+  core-dlg-about dark: [#32770 ''] [Button id=1] Close | [Static id=271] Tandem Commander 0.6.1 (x64) | [Static id=6253] This is the latest version (checked 16. prosince 2026). | [Static id=1150] Copyright \u00A9 2026 Pavel Stupka | [Static id=1151] Copyright \u00A9 1997-2026 Open Salamander Authors | [Static id=1152] Web: | [Static id=272] tandemcommander.org | [Static id=1153] Tandem Commander is free software | [Static id=1154] Licensed under GNU General Public License version 2 or later
+  unpack: archive.zip focused from the keyboard True; windows now: TandemCommanderMainWindowVer01'...andem Commander 0.6.1 (x64) ST'
+  core-dlg-unpack dark: [#32770 'Unpack'] [Static id=209] Unpack archive "archive.zip" to | [Static id=1150] &Unpacker: | [Button id=6210] &Delete archive after unpacking | [Static id=1151] Unpack &files: | [Static id=102] mask hints | [Button id=1] OK | [Button id=2] Cancel | [Button id=9] Help
+  core-dlg-delete dark: [#32770 'Confirm Delete'] [Static id=2477] Are you sure you want to delete file "archive.zip"? | [Button id=6] &Yes | [Button id=7] &No
+  FIXTURE after Delete dark: archive.zip exists True, readme.txt exists True
+  section dialogs dark: 92 s
+Registry: restored; identical=True; SHA-256 before AB741BA6A34CB803C329065D06BADBB3060C3A3D793AE6C70EEA3F8EB555424F / after AB741BA6A34CB803C329065D06BADBB3060C3A3D793AE6C70EEA3F8EB555424F
+registry restored+identical: True
+index.tsv rebuilt: 103 core lines + 0 lines of the other probes' index files
+captures: dark 102, default 0; NOT DRIVEN entries 1; ROWS lines 31

@@ -1,0 +1,246 @@
+dark512_plugins plh0: waiting for the mutex Local\Tandem512Probe (14:40:50)
+dark512_plugins plh0: mutex taken (14:40:50)
+dark512_plugins plh0 on C:\Users\pavel\AppData\Local\Temp\tc512_before_build\Debug_x64\tandemcommander.exe; OS 10.0.26300.0; registry key existed True, backup C:\Users\pavel\AppData\Local\Temp\tc512pl_backup.reg
+probe configuration: English, hot keys [regedt.spl item 1: hot key 0x1034A; checksum.spl item 1: hot key 0x1034B]; FTP / SFTP bookmarks and histories, Git Client tabs / recent / GitPath set aside
+--- codeview dark (14:40:51)
+  codeview: [CodeView - WinLib Universal Window2 '...vel\AppData\Local\Temp\tc512probe_pl\left\code.cpp [C++] - Code Viewer'] [Static id=0]  17 lines | Ln 1, Col 1 | UTF-8 | CRLF | C++ | 100% | [Chrome_WidgetWin_1 id=0] Code Viewer | [Chrome_RenderWidgetHostHWND id=24] Chrome Legacy Window
+  captured codeview-window__dark.png (1000x700)
+ROWS: VIEW-LINE-codeview DARK PrintWindow: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..992: 984 [#F0F0F0x984]; row colours y48..y52: y48:#2D2D2Dx984 y49:#2D2D2Dx984 y50:#F0F0F0x984 y51:#FFFFFFx984 y52:#FFFFFFx984
+ROWS: VIEW-LINE-codeview DARK WindowDC: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..992: 984 [#F0F0F0x984]; row colours y48..y52: y48:#2D2D2Dx984 y49:#2D2D2Dx984 y50:#F0F0F0x984 y51:#FFFFFFx984 y52:#FFFFFFx984
+  captured codeview-window-surface__dark.png (1000x700)
+  codeview menu bar: 4 items: '&File' '&Edit' '&View' '&Help'
+  captured codeview-menu-file__dark.png (211x80)
+  captured codeview-menu-file-surface__dark.png (211x80)
+  captured codeview-menu-file-wmprint__dark.png (211x80)
+  codeview-menu-file items (4, popup 211x80): 0:'Next File' state 0x180 y3-26; 1:'Previous File' state 0x100 y26-49; 2:'' state 0x903 y49-54; 3:'Close' state 0x100 y54-77
+  captured codeview-menu-edit__dark.png (204x154)
+  captured codeview-menu-edit-surface__dark.png (204x154)
+  captured codeview-menu-edit-wmprint__dark.png (204x154)
+  codeview-menu-edit items (8, popup 204x154): 0:'Copy' state 0x180 y3-26; 1:'Select All' state 0x100 y26-49; 2:'' state 0x903 y49-54; 3:'Find' state 0x100 y54-77; 4:'Find Next' state 0x100 y77-100; 5:'Find Previous' state 0x100 y100-123; 6:'' state 0x903 y123-128; 7:'Go to Line' state 0x100 y128-151
+  captured codeview-menu-view__dark.png (185x200)
+ROWS: MENU-ARROW-codeview-view DARK 'Color Scheme' [selected] rows y3-26: bg #264F78, darkest #264F78 (1,00:1), most contrasting #FFFFFF 8,50:1, ink px 16 | 'Encoding' rows y26-49: bg #2D2D2D, darkest #2D2D2D (1,00:1), most contrasting #2D2D2D 1,00:1, ink px 0
+  captured codeview-menu-view-surface__dark.png (185x200)
+ROWS: MENU-ARROW-codeview-view-SURFACE DARK 'Color Scheme' [selected] rows y3-26: bg #264F78, darkest #264F78 (1,00:1), most contrasting #FFFFFF 8,50:1, ink px 16 | 'Encoding' rows y26-49: bg #2D2D2D, darkest #000000 (1,52:1), most contrasting #000000 1,52:1, ink px 16
+  captured codeview-menu-view-wmprint__dark.png (185x200)
+ROWS: MENU-ARROW-codeview-view-WMPRINT DARK 'Color Scheme' [selected] rows y3-26: bg #264F78, darkest #264F78 (1,00:1), most contrasting #FFFFFF 8,50:1, ink px 16 | 'Encoding' rows y26-49: bg #2D2D2D, darkest #000000 (1,52:1), most contrasting #000000 1,52:1, ink px 16
+  codeview-menu-view items (10, popup 185x200): 0:'Color Scheme' state 0xE90 sub y3-26; 1:'Encoding' state 0x2710 sub y26-49; 2:'' state 0x903 y49-54; 3:'Word Wrap' state 0x100 y54-77; 4:'Line Numbers' state 0x108 y77-100; 5:'Show Whitespace' state 0x100 y100-123; 6:'' state 0x903 y123-128; 7:'Zoom In' state 0x100 y128-151; 8:'Zoom Out' state 0x100 y151-174; 9:'Reset Zoom' state 0x100 y174-197
+  captured codeview-menu-view-selected-color-scheme__dark.png (185x200)
+ROWS: MENU-ARROW-codeview-view-selected-color-scheme DARK 'Color Scheme' [selected] rows y3-26: bg #264F78, darkest #264F78 (1,00:1), most contrasting #FFFFFF 8,50:1, ink px 16 | 'Encoding' rows y26-49: bg #2D2D2D, darkest #2D2D2D (1,00:1), most contrasting #2D2D2D 1,00:1, ink px 0
+  captured codeview-menu-view-sub-color-scheme__dark.png (204x310)
+  captured codeview-menu-view-sub-color-scheme-surface__dark.png (204x310)
+  captured codeview-menu-view-sub-color-scheme-wmprint__dark.png (204x310)
+  captured codeview-menu-view-selected-color-scheme-surface__dark.png (185x200)
+ROWS: MENU-ARROW-codeview-view-selected-color-scheme-SURFACE DARK 'Color Scheme' [selected] rows y3-26: bg #264F78, darkest #264F78 (1,00:1), most contrasting #FFFFFF 8,50:1, ink px 16 | 'Encoding' rows y26-49: bg #2D2D2D, darkest #000000 (1,52:1), most contrasting #000000 1,52:1, ink px 16
+  captured codeview-menu-view-selected-color-scheme-wmprint__dark.png (185x200)
+ROWS: MENU-ARROW-codeview-view-selected-color-scheme-WMPRINT DARK 'Color Scheme' [selected] rows y3-26: bg #264F78, darkest #264F78 (1,00:1), most contrasting #FFFFFF 8,50:1, ink px 16 | 'Encoding' rows y26-49: bg #2D2D2D, darkest #000000 (1,52:1), most contrasting #000000 1,52:1, ink px 16
+  captured codeview-menu-view-selected-encoding__dark.png (185x200)
+ROWS: MENU-ARROW-codeview-view-selected-encoding DARK 'Color Scheme' rows y3-26: bg #2D2D2D, darkest #000000 (1,52:1), most contrasting #000000 1,52:1, ink px 16 | 'Encoding' [selected] rows y26-49: bg #264F78, darkest #264F78 (1,00:1), most contrasting #264F78 1,00:1, ink px 0
+  captured codeview-menu-view-sub-encoding__dark.png (239x813)
+  captured codeview-menu-view-sub-encoding-surface__dark.png (239x813)
+  captured codeview-menu-view-sub-encoding-wmprint__dark.png (239x813)
+  captured codeview-menu-view-selected-encoding-surface__dark.png (185x200)
+ROWS: MENU-ARROW-codeview-view-selected-encoding-SURFACE DARK 'Color Scheme' rows y3-26: bg #2D2D2D, darkest #000000 (1,52:1), most contrasting #000000 1,52:1, ink px 16 | 'Encoding' [selected] rows y26-49: bg #264F78, darkest #264F78 (1,00:1), most contrasting #FFFFFF 8,50:1, ink px 16
+  captured codeview-menu-view-selected-encoding-wmprint__dark.png (185x200)
+ROWS: MENU-ARROW-codeview-view-selected-encoding-WMPRINT DARK 'Color Scheme' rows y3-26: bg #2D2D2D, darkest #000000 (1,52:1), most contrasting #000000 1,52:1, ink px 16 | 'Encoding' [selected] rows y26-49: bg #264F78, darkest #264F78 (1,00:1), most contrasting #FFFFFF 8,50:1, ink px 16
+  captured codeview-menu-help__dark.png (167x29)
+  captured codeview-menu-help-surface__dark.png (167x29)
+  captured codeview-menu-help-wmprint__dark.png (167x29)
+  codeview-menu-help items (1, popup 167x29): 0:'About Code Viewer' state 0x180 y3-26
+--- mdview dark (14:41:15)
+  mdview: [MDView - WinLib Universal Window2 '...pData\Local\Temp\tc512probe_pl\left\readme.md - Markdown Viewer (100%)'] [Chrome_WidgetWin_1 id=0] mdview.invalid/doc.html?v=2 | [Chrome_RenderWidgetHostHWND id=24] Chrome Legacy Window
+  captured mdview-window__dark.png (1000x700)
+ROWS: VIEW-LINE-mdview DARK PrintWindow: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..992: 984 [#F0F0F0x984]; row colours y48..y52: y48:#2D2D2Dx984 y49:#2D2D2Dx984 y50:#F0F0F0x984 y51:#F2F3F5x984 y52:#F2F3F5x984
+ROWS: VIEW-LINE-mdview DARK WindowDC: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..992: 984 [#F0F0F0x984]; row colours y48..y52: y48:#2D2D2Dx984 y49:#2D2D2Dx984 y50:#F0F0F0x984 y51:#F2F3F5x984 y52:#F2F3F5x984
+  captured mdview-window-surface__dark.png (1000x700)
+  mdview menu bar: 4 items: '&File' '&Edit' '&View' '&Help'
+  captured mdview-menu-file__dark.png (188x57)
+  captured mdview-menu-file-surface__dark.png (188x57)
+  captured mdview-menu-file-wmprint__dark.png (188x57)
+  mdview-menu-file items (3, popup 188x57): 0:'View Source' state 0x180 y3-26; 1:'' state 0x903 y26-31; 2:'Close' state 0x100 y31-54
+  captured mdview-menu-edit__dark.png (204x75)
+  captured mdview-menu-edit-surface__dark.png (204x75)
+  captured mdview-menu-edit-wmprint__dark.png (204x75)
+  mdview-menu-edit items (3, popup 204x75): 0:'Find' state 0x180 y3-26; 1:'Find Next' state 0x100 y26-49; 2:'Find Previous' state 0x100 y49-72
+  captured mdview-menu-view__dark.png (185x205)
+ROWS: MENU-ARROW-mdview-view DARK 'Color Scheme' [selected] rows y3-26: bg #264F78, darkest #264F78 (1,00:1), most contrasting #FFFFFF 8,50:1, ink px 16 | 'Page Width' rows y26-49: bg #2D2D2D, darkest #2D2D2D (1,00:1), most contrasting #2D2D2D 1,00:1, ink px 0
+  captured mdview-menu-view-surface__dark.png (185x205)
+ROWS: MENU-ARROW-mdview-view-SURFACE DARK 'Color Scheme' [selected] rows y3-26: bg #264F78, darkest #264F78 (1,00:1), most contrasting #FFFFFF 8,50:1, ink px 16 | 'Page Width' rows y26-49: bg #2D2D2D, darkest #000000 (1,52:1), most contrasting #000000 1,52:1, ink px 16
+  captured mdview-menu-view-wmprint__dark.png (185x205)
+ROWS: MENU-ARROW-mdview-view-WMPRINT DARK 'Color Scheme' [selected] rows y3-26: bg #264F78, darkest #264F78 (1,00:1), most contrasting #FFFFFF 8,50:1, ink px 16 | 'Page Width' rows y26-49: bg #2D2D2D, darkest #000000 (1,52:1), most contrasting #000000 1,52:1, ink px 16
+  mdview-menu-view items (11, popup 185x205): 0:'Color Scheme' state 0xC90 sub y3-26; 1:'Page Width' state 0x410 sub y26-49; 2:'' state 0x903 y49-54; 3:'Zoom In' state 0x100 y54-77; 4:'Zoom Out' state 0x100 y77-100; 5:'Reset Zoom' state 0x100 y100-123; 6:'' state 0x903 y123-128; 7:'Load Remote Images' state 0x100 y128-151; 8:'' state 0x903 y151-156; 9:'Refresh' state 0x100 y156-179; 10:'Automatic Refresh' state 0x108 y179-202
+  captured mdview-menu-view-selected-color-scheme__dark.png (185x205)
+ROWS: MENU-ARROW-mdview-view-selected-color-scheme DARK 'Color Scheme' [selected] rows y3-26: bg #264F78, darkest #264F78 (1,00:1), most contrasting #FFFFFF 8,50:1, ink px 16 | 'Page Width' rows y26-49: bg #2D2D2D, darkest #2D2D2D (1,00:1), most contrasting #2D2D2D 1,00:1, ink px 0
+  captured mdview-menu-view-sub-color-scheme__dark.png (181x264)
+  captured mdview-menu-view-sub-color-scheme-surface__dark.png (181x264)
+  captured mdview-menu-view-sub-color-scheme-wmprint__dark.png (181x264)
+  captured mdview-menu-view-selected-color-scheme-surface__dark.png (185x205)
+ROWS: MENU-ARROW-mdview-view-selected-color-scheme-SURFACE DARK 'Color Scheme' [selected] rows y3-26: bg #264F78, darkest #264F78 (1,00:1), most contrasting #FFFFFF 8,50:1, ink px 16 | 'Page Width' rows y26-49: bg #2D2D2D, darkest #000000 (1,52:1), most contrasting #000000 1,52:1, ink px 16
+  captured mdview-menu-view-selected-color-scheme-wmprint__dark.png (185x205)
+ROWS: MENU-ARROW-mdview-view-selected-color-scheme-WMPRINT DARK 'Color Scheme' [selected] rows y3-26: bg #264F78, darkest #264F78 (1,00:1), most contrasting #FFFFFF 8,50:1, ink px 16 | 'Page Width' rows y26-49: bg #2D2D2D, darkest #000000 (1,52:1), most contrasting #000000 1,52:1, ink px 16
+  captured mdview-menu-view-selected-page-width__dark.png (185x205)
+ROWS: MENU-ARROW-mdview-view-selected-page-width DARK 'Color Scheme' rows y3-26: bg #2D2D2D, darkest #000000 (1,52:1), most contrasting #000000 1,52:1, ink px 16 | 'Page Width' [selected] rows y26-49: bg #264F78, darkest #264F78 (1,00:1), most contrasting #264F78 1,00:1, ink px 0
+  captured mdview-menu-view-sub-page-width__dark.png (131x98)
+  captured mdview-menu-view-sub-page-width-surface__dark.png (131x98)
+  captured mdview-menu-view-sub-page-width-wmprint__dark.png (131x98)
+  captured mdview-menu-view-selected-page-width-surface__dark.png (185x205)
+ROWS: MENU-ARROW-mdview-view-selected-page-width-SURFACE DARK 'Color Scheme' rows y3-26: bg #2D2D2D, darkest #000000 (1,52:1), most contrasting #000000 1,52:1, ink px 16 | 'Page Width' [selected] rows y26-49: bg #264F78, darkest #264F78 (1,00:1), most contrasting #FFFFFF 8,50:1, ink px 16
+  captured mdview-menu-view-selected-page-width-wmprint__dark.png (185x205)
+ROWS: MENU-ARROW-mdview-view-selected-page-width-WMPRINT DARK 'Color Scheme' rows y3-26: bg #2D2D2D, darkest #000000 (1,52:1), most contrasting #000000 1,52:1, ink px 16 | 'Page Width' [selected] rows y26-49: bg #264F78, darkest #264F78 (1,00:1), most contrasting #FFFFFF 8,50:1, ink px 16
+  captured mdview-menu-help__dark.png (196x29)
+  captured mdview-menu-help-surface__dark.png (196x29)
+  captured mdview-menu-help-wmprint__dark.png (196x29)
+  mdview-menu-help items (1, popup 196x29): 0:'About Markdown Viewer' state 0x180 y3-26
+--- gitclient dark (14:41:40)
+  captured gitclient-window__dark.png (1100x760)
+ROWS: VIEW-LINE-gitclient DARK PrintWindow: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..1092: 0 []; row colours y48..y52: y48:#2D2D2Dx1084 y49:#2D2D2Dx1084 y50:#2D2D2Dx1084 y51:#2D2D2Dx994,#1F6FBFx90 y52:#2D2D2Dx994,#1F6FBFx90
+ROWS: VIEW-LINE-gitclient DARK WindowDC: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..1092: 0 []; row colours y48..y52: y48:#2D2D2Dx1084 y49:#2D2D2Dx1084 y50:#2D2D2Dx1084 y51:#2D2D2Dx994,#1F6FBFx90 y52:#2D2D2Dx994,#1F6FBFx90
+  captured gitclient-window-surface__dark.png (1100x760)
+  gitclient menu bar: 7 items: '&File' '&Edit' '&View' '&Repository' '&Actions' '&Tools' '&Help'
+  captured gitclient-menu-file__dark.png (254x177)
+ROWS: MENU-ARROW-gitclient-file DARK 'Recent Repositories' rows y49-72: bg #2D2D2D, darkest #2D2D2D (1,00:1), most contrasting #2D2D2D 1,00:1, ink px 0
+  captured gitclient-menu-file-surface__dark.png (254x177)
+ROWS: MENU-ARROW-gitclient-file-SURFACE DARK 'Recent Repositories' rows y49-72: bg #2D2D2D, darkest #000000 (1,52:1), most contrasting #000000 1,52:1, ink px 16
+  captured gitclient-menu-file-wmprint__dark.png (254x177)
+ROWS: MENU-ARROW-gitclient-file-WMPRINT DARK 'Recent Repositories' rows y49-72: bg #2D2D2D, darkest #000000 (1,52:1), most contrasting #000000 1,52:1, ink px 16
+  gitclient-menu-file items (9, popup 254x177): 0:'New Tab' state 0x180 y3-26; 1:'Open Repository' state 0x100 y26-49; 2:'Recent Repositories' state 0x110 sub y49-72; 3:'' state 0x903 y72-77; 4:'Clone' state 0x100 y77-100; 5:'Initialize Repository' state 0x100 y100-123; 6:'' state 0x903 y123-128; 7:'Close Tab' state 0x100 y128-151; 8:'Close Window' state 0x100 y151-174
+  captured gitclient-menu-file-selected-recent-repositories__dark.png (254x177)
+ROWS: MENU-ARROW-gitclient-file-selected-recent-repositories DARK 'Recent Repositories' [selected] rows y49-72: bg #264F78, darkest #264F78 (1,00:1), most contrasting #264F78 1,00:1, ink px 0
+  captured gitclient-menu-file-sub-recent-repositories__dark.png (382x29)
+  captured gitclient-menu-file-sub-recent-repositories-surface__dark.png (382x29)
+  captured gitclient-menu-file-sub-recent-repositories-wmprint__dark.png (382x29)
+  captured gitclient-menu-file-selected-recent-repositories-surface__dark.png (254x177)
+ROWS: MENU-ARROW-gitclient-file-selected-recent-repositories-SURFACE DARK 'Recent Repositories' [selected] rows y49-72: bg #264F78, darkest #264F78 (1,00:1), most contrasting #FFFFFF 8,50:1, ink px 16
+  captured gitclient-menu-file-selected-recent-repositories-wmprint__dark.png (254x177)
+ROWS: MENU-ARROW-gitclient-file-selected-recent-repositories-WMPRINT DARK 'Recent Repositories' [selected] rows y49-72: bg #264F78, darkest #264F78 (1,00:1), most contrasting #FFFFFF 8,50:1, ink px 16
+  captured gitclient-menu-edit__dark.png (232x136)
+  captured gitclient-menu-edit-surface__dark.png (232x136)
+  captured gitclient-menu-edit-wmprint__dark.png (232x136)
+  gitclient-menu-edit items (8, popup 232x136): 0:'Undo Last Operation' state 0x181 y3-26; 1:'' state 0x903 y26-31; 2:'Copy' state 0x100 y31-54; 3:'Select All' state 0x100 y54-77; 4:'' state 0x903 y77-82; 5:'Jump To' state 0x100 y82-105; 6:'' state 0x903 y105-110; 7:'Options' state 0x100 y110-133
+  captured gitclient-menu-view__dark.png (189x353)
+  captured gitclient-menu-view-surface__dark.png (189x353)
+  captured gitclient-menu-view-wmprint__dark.png (189x353)
+  gitclient-menu-view items (19, popup 189x353): 0:'File Status' state 0x180 y3-26; 1:'History' state 0x108 y26-49; 2:'' state 0x903 y49-54; 3:'Refresh' state 0x100 y54-77; 4:'' state 0x903 y77-82; 5:'All Branches' state 0x108 y82-105; 6:'Current Branch' state 0x100 y105-128; 7:'Show Remote Branches' state 0x108 y128-151; 8:'Show Tags' state 0x108 y151-174; 9:'' state 0x903 y174-179; 10:'Date Order' state 0x108 y179-202; 11:'Ancestor Order' state 0x100 y202-225; 12:'First Parent Only' state 0x100 y225-248; 13:'' state 0x903 y248-253; 14:'Sidebar' state 0x108 y253-276; 15:'Toolbar Labels' state 0x108 y276-299; 16:'' state 0x903 y299-304; 17:'Command Log' state 0x100 y304-327; 18:'Operation Progress' state 0x101 y327-350
+  captured gitclient-menu-repository__dark.png (269x440)
+ROWS: MENU-ARROW-gitclient-repository DARK 'Git LFS' rows y266-289: bg #2D2D2D, darkest #2D2D2D (1,00:1), most contrasting #2D2D2D 1,00:1, ink px 0
+  captured gitclient-menu-repository-surface__dark.png (269x440)
+ROWS: MENU-ARROW-gitclient-repository-SURFACE DARK 'Git LFS' rows y266-289: bg #2D2D2D, darkest #000000 (1,52:1), most contrasting #000000 1,52:1, ink px 16
+  captured gitclient-menu-repository-wmprint__dark.png (269x440)
+ROWS: MENU-ARROW-gitclient-repository-WMPRINT DARK 'Git LFS' rows y266-289: bg #2D2D2D, darkest #000000 (1,52:1), most contrasting #000000 1,52:1, ink px 16
+  gitclient-menu-repository items (22, popup 269x440): 0:'Refresh Remote Status' state 0x181 y3-26; 1:'Fetch' state 0x101 y26-49; 2:'Pull' state 0x101 y49-72; 3:'Push' state 0x101 y72-95; 4:'' state 0x903 y95-100; 5:'Checkout' state 0x100 y100-123; 6:'Branch' state 0x100 y123-146; 7:'Merge' state 0x100 y146-169; 8:'Rebase' state 0x100 y169-192; 9:'Tag' state 0x100 y192-215; 10:'Stash' state 0x100 y215-238; 11:'Reset Current Branch' state 0x100 y238-261; 12:'' state 0x903 y261-266; 13:'Git LFS' state 0xA10 sub y266-289; 14:'' state 0x903 y289-294; 15:'Optimize History Loading' state 0x100 y294-317; 16:'Sign In' state 0x100 y317-340; 17:'Repository Settings' state 0x100 y340-363; 18:'' state 0x903 y363-368; 19:'Show in Panel' state 0x100 y368-391; 20:'Open in Explorer' state 0x100 y391-414; 21:'Terminal' state 0x100 y414-437
+  captured gitclient-menu-repository-selected-git-lfs__dark.png (269x440)
+ROWS: MENU-ARROW-gitclient-repository-selected-git-lfs DARK 'Git LFS' [selected] rows y266-289: bg #264F78, darkest #264F78 (1,00:1), most contrasting #264F78 1,00:1, ink px 0
+  captured gitclient-menu-repository-sub-git-lfs__dark.png (246x200)
+  captured gitclient-menu-repository-sub-git-lfs-surface__dark.png (246x200)
+  captured gitclient-menu-repository-sub-git-lfs-wmprint__dark.png (246x200)
+  captured gitclient-menu-repository-selected-git-lfs-surface__dark.png (269x440)
+ROWS: MENU-ARROW-gitclient-repository-selected-git-lfs-SURFACE DARK 'Git LFS' [selected] rows y266-289: bg #264F78, darkest #264F78 (1,00:1), most contrasting #FFFFFF 8,50:1, ink px 16
+  captured gitclient-menu-repository-selected-git-lfs-wmprint__dark.png (269x440)
+ROWS: MENU-ARROW-gitclient-repository-selected-git-lfs-WMPRINT DARK 'Git LFS' [selected] rows y266-289: bg #264F78, darkest #264F78 (1,00:1), most contrasting #FFFFFF 8,50:1, ink px 16
+  captured gitclient-menu-actions__dark.png (291x440)
+ROWS: MENU-ARROW-gitclient-actions DARK 'Resolve Conflicts' rows y271-294: bg #2D2D2D, darkest #2D2D2D (1,00:1), most contrasting #2D2D2D 1,00:1, ink px 0
+  captured gitclient-menu-actions-surface__dark.png (291x440)
+ROWS: MENU-ARROW-gitclient-actions-SURFACE DARK 'Resolve Conflicts' rows y271-294: bg #2D2D2D, darkest #000000 (1,52:1), most contrasting #000000 1,52:1, ink px 16
+  captured gitclient-menu-actions-wmprint__dark.png (291x440)
+ROWS: MENU-ARROW-gitclient-actions-WMPRINT DARK 'Resolve Conflicts' rows y271-294: bg #2D2D2D, darkest #000000 (1,52:1), most contrasting #000000 1,52:1, ink px 16
+  gitclient-menu-actions items (22, popup 291x440): 0:'Commit' state 0x181 y3-26; 1:'Stage All and Commit' state 0x100 y26-49; 2:'' state 0x903 y49-54; 3:'Stage Selected' state 0x101 y54-77; 4:'Unstage Selected' state 0x101 y77-100; 5:'Stage All' state 0x100 y100-123; 6:'Unstage All' state 0x101 y123-146; 7:'Discard' state 0x100 y146-169; 8:'Remove' state 0x101 y169-192; 9:'' state 0x903 y192-197; 10:'Show Diff' state 0x100 y197-220; 11:'View' state 0x100 y220-243; 12:'Edit' state 0x100 y243-266; 13:'' state 0x903 y266-271; 14:'Resolve Conflicts' state 0x811 sub y271-294; 15:'Continue Operation' state 0x101 y294-317; 16:'Skip Commit' state 0x101 y317-340; 17:'Abort Operation' state 0x101 y340-363; 18:'' state 0x903 y363-368; 19:'Ignore' state 0x101 y368-391; 20:'Stop Tracking' state 0x101 y391-414; 21:'Copy Path' state 0x100 y414-437
+  NOT DRIVEN gitclient-menu-actions-sub-resolve-conflicts dark: the item is disabled (grayed) - its submenu cannot open; the disabled row is in the popup capture
+  captured gitclient-menu-tools__dark.png (151x80)
+  captured gitclient-menu-tools-surface__dark.png (151x80)
+  captured gitclient-menu-tools-wmprint__dark.png (151x80)
+  gitclient-menu-tools items (4, popup 151x80): 0:'Detect Git Again' state 0x180 y3-26; 1:'Command Log' state 0x100 y26-49; 2:'' state 0x903 y49-54; 3:'Options' state 0x100 y54-77
+  captured gitclient-menu-help__dark.png (187x80)
+  captured gitclient-menu-help-surface__dark.png (187x80)
+  captured gitclient-menu-help-wmprint__dark.png (187x80)
+  gitclient-menu-help items (4, popup 187x80): 0:'Git Documentation' state 0x180 y3-26; 1:'Git LFS Documentation' state 0x100 y26-49; 2:'' state 0x903 y49-54; 3:'About Git Client' state 0x100 y54-77
+--- ftp dark (14:42:19)
+  captured ftp-dlg-connect__dark.png (639x306)
+--- codeview default (14:42:27)
+  codeview: [CodeView - WinLib Universal Window2 '...vel\AppData\Local\Temp\tc512probe_pl\left\code.cpp [C++] - Code Viewer'] [Static id=0]  17 lines | Ln 1, Col 1 | UTF-8 | CRLF | C++ | 100% | [Chrome_WidgetWin_1 id=0] Code Viewer | [Chrome_RenderWidgetHostHWND id=24] Chrome Legacy Window
+  captured codeview-window__default.png (1000x700)
+ROWS: VIEW-LINE-codeview DEFAULT PrintWindow: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..992: 984 [#F0F0F0x984]; row colours y48..y52: y48:#FFFFFFx984 y49:#F2F2F2x984 y50:#F0F0F0x984 y51:#FFFFFFx984 y52:#FFFFFFx984
+ROWS: VIEW-LINE-codeview DEFAULT WindowDC: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..992: 984 [#F0F0F0x984]; row colours y48..y52: y48:#FFFFFFx984 y49:#F2F2F2x984 y50:#F0F0F0x984 y51:#FFFFFFx984 y52:#FFFFFFx984
+  captured codeview-window-surface__default.png (1000x700)
+  codeview menu bar: 4 items: '&File' '&Edit' '&View' '&Help'
+  captured codeview-menu-file__default.png (220x81)
+  captured codeview-menu-file-surface__default.png (220x81)
+  captured codeview-menu-file-wmprint__default.png (220x81)
+  codeview-menu-file items (4, popup 220x81): 0:'Next File' state 0x80 y3-25; 1:'Previous File' state 0x0 y25-47; 2:'' state 0x803 y47-56; 3:'Close' state 0x0 y56-78
+  captured codeview-menu-edit__default.png (213x156)
+  captured codeview-menu-edit-surface__default.png (213x156)
+  captured codeview-menu-edit-wmprint__default.png (213x156)
+  codeview-menu-edit items (8, popup 213x156): 0:'Copy' state 0x80 y3-25; 1:'Select All' state 0x0 y25-47; 2:'' state 0x803 y47-56; 3:'Find' state 0x0 y56-78; 4:'Find Next' state 0x0 y78-100; 5:'Find Previous' state 0x0 y100-122; 6:'' state 0x803 y122-131; 7:'Go to Line' state 0x0 y131-153
+  captured codeview-menu-view__default.png (226x200)
+ROWS: MENU-ARROW-codeview-view DEFAULT 'Color Scheme' [selected] rows y3-25: bg #F0F0F0, darkest #272727 (13,11:1), most contrasting #272727 13,11:1, ink px 24 | 'Encoding' rows y25-47: bg #F9F9F9, darkest #282828 (14,00:1), most contrasting #282828 14,00:1, ink px 24
+  captured codeview-menu-view-surface__default.png (226x200)
+ROWS: MENU-ARROW-codeview-view-SURFACE DEFAULT 'Color Scheme' [selected] rows y3-25: bg #F0F0F0, darkest #272727 (13,11:1), most contrasting #272727 13,11:1, ink px 24 | 'Encoding' rows y25-47: bg #F9F9F9, darkest #282828 (14,00:1), most contrasting #282828 14,00:1, ink px 24
+  captured codeview-menu-view-wmprint__default.png (226x200)
+ROWS: MENU-ARROW-codeview-view-WMPRINT DEFAULT 'Color Scheme' [selected] rows y3-25: bg #F0F0F0, darkest #272727 (13,11:1), most contrasting #272727 13,11:1, ink px 24 | 'Encoding' rows y25-47: bg #F9F9F9, darkest #282828 (14,00:1), most contrasting #282828 14,00:1, ink px 24
+  codeview-menu-view items (10, popup 226x200): 0:'Color Scheme' state 0xE90 sub y3-25; 1:'Encoding' state 0x2710 sub y25-47; 2:'' state 0x803 y47-56; 3:'Word Wrap' state 0x0 y56-78; 4:'Line Numbers' state 0x8 y78-100; 5:'Show Whitespace' state 0x0 y100-122; 6:'' state 0x803 y122-131; 7:'Zoom In' state 0x0 y131-153; 8:'Zoom Out' state 0x0 y153-175; 9:'Reset Zoom' state 0x0 y175-197
+  captured codeview-menu-view-selected-color-scheme__default.png (226x200)
+ROWS: MENU-ARROW-codeview-view-selected-color-scheme DEFAULT 'Color Scheme' [selected] rows y3-25: bg #F9F9F9, darkest #000000 (19,95:1), most contrasting #000000 19,95:1, ink px 86 | 'Encoding' rows y25-47: bg #F9F9F9, darkest #282828 (14,00:1), most contrasting #282828 14,00:1, ink px 24
+  captured codeview-menu-view-sub-color-scheme__default.png (237x301)
+  captured codeview-menu-view-sub-color-scheme-surface__default.png (237x301)
+  captured codeview-menu-view-sub-color-scheme-wmprint__default.png (237x301)
+  captured codeview-menu-view-selected-color-scheme-surface__default.png (226x200)
+ROWS: MENU-ARROW-codeview-view-selected-color-scheme-SURFACE DEFAULT 'Color Scheme' [selected] rows y3-25: bg #F9F9F9, darkest #000000 (19,95:1), most contrasting #000000 19,95:1, ink px 86 | 'Encoding' rows y25-47: bg #F9F9F9, darkest #282828 (14,00:1), most contrasting #282828 14,00:1, ink px 24
+  captured codeview-menu-view-selected-color-scheme-wmprint__default.png (226x200)
+ROWS: MENU-ARROW-codeview-view-selected-color-scheme-WMPRINT DEFAULT 'Color Scheme' [selected] rows y3-25: bg #F9F9F9, darkest #000000 (19,95:1), most contrasting #000000 19,95:1, ink px 86 | 'Encoding' rows y25-47: bg #F9F9F9, darkest #282828 (14,00:1), most contrasting #282828 14,00:1, ink px 24
+  captured codeview-menu-view-selected-encoding__default.png (226x200)
+ROWS: MENU-ARROW-codeview-view-selected-encoding DEFAULT 'Color Scheme' rows y3-25: bg #F9F9F9, darkest #282828 (14,00:1), most contrasting #282828 14,00:1, ink px 24 | 'Encoding' [selected] rows y25-47: bg #F9F9F9, darkest #000000 (19,95:1), most contrasting #000000 19,95:1, ink px 86
+  captured codeview-menu-view-sub-encoding__default.png (282x799)
+  captured codeview-menu-view-sub-encoding-surface__default.png (282x799)
+  captured codeview-menu-view-sub-encoding-wmprint__default.png (282x799)
+  captured codeview-menu-view-selected-encoding-surface__default.png (226x200)
+ROWS: MENU-ARROW-codeview-view-selected-encoding-SURFACE DEFAULT 'Color Scheme' rows y3-25: bg #F9F9F9, darkest #282828 (14,00:1), most contrasting #282828 14,00:1, ink px 24 | 'Encoding' [selected] rows y25-47: bg #F9F9F9, darkest #000000 (19,95:1), most contrasting #000000 19,95:1, ink px 86
+  captured codeview-menu-view-selected-encoding-wmprint__default.png (226x200)
+ROWS: MENU-ARROW-codeview-view-selected-encoding-WMPRINT DEFAULT 'Color Scheme' rows y3-25: bg #F9F9F9, darkest #282828 (14,00:1), most contrasting #282828 14,00:1, ink px 24 | 'Encoding' [selected] rows y25-47: bg #F9F9F9, darkest #000000 (19,95:1), most contrasting #000000 19,95:1, ink px 86
+  captured codeview-menu-help__default.png (200x28)
+  captured codeview-menu-help-surface__default.png (200x28)
+  captured codeview-menu-help-wmprint__default.png (200x28)
+  codeview-menu-help items (1, popup 200x28): 0:'About Code Viewer' state 0x80 y3-25
+--- mdview default (14:42:52)
+  mdview: [MDView - WinLib Universal Window2 '...pData\Local\Temp\tc512probe_pl\left\readme.md - Markdown Viewer (100%)'] [Chrome_WidgetWin_1 id=0] mdview.invalid/doc.html?v=2 | [Chrome_RenderWidgetHostHWND id=24] Chrome Legacy Window
+  captured mdview-window__default.png (1000x700)
+ROWS: VIEW-LINE-mdview DEFAULT PrintWindow: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..992: 984 [#F0F0F0x984]; row colours y48..y52: y48:#FFFFFFx984 y49:#F2F2F2x984 y50:#F0F0F0x984 y51:#F2F3F5x984 y52:#F2F3F5x984
+ROWS: VIEW-LINE-mdview DEFAULT WindowDC: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..992: 984 [#F0F0F0x984]; row colours y48..y52: y48:#FFFFFFx984 y49:#F2F2F2x984 y50:#F0F0F0x984 y51:#F2F3F5x984 y52:#F2F3F5x984
+  captured mdview-window-surface__default.png (1000x700)
+  mdview menu bar: 4 items: '&File' '&Edit' '&View' '&Help'
+  captured mdview-menu-file__default.png (197x59)
+  captured mdview-menu-file-surface__default.png (197x59)
+  captured mdview-menu-file-wmprint__default.png (197x59)
+  mdview-menu-file items (3, popup 197x59): 0:'View Source' state 0x80 y3-25; 1:'' state 0x803 y25-34; 2:'Close' state 0x0 y34-56
+  captured mdview-menu-edit__default.png (213x72)
+  captured mdview-menu-edit-surface__default.png (213x72)
+  captured mdview-menu-edit-wmprint__default.png (213x72)
+  mdview-menu-edit items (3, popup 213x72): 0:'Find' state 0x80 y3-25; 1:'Find Next' state 0x0 y25-47; 2:'Find Previous' state 0x0 y47-69
+  captured mdview-menu-view__default.png (244x209)
+ROWS: MENU-ARROW-mdview-view DEFAULT 'Color Scheme' [selected] rows y3-25: bg #F0F0F0, darkest #272727 (13,11:1), most contrasting #272727 13,11:1, ink px 24 | 'Page Width' rows y25-47: bg #F9F9F9, darkest #282828 (14,00:1), most contrasting #282828 14,00:1, ink px 24
+  captured mdview-menu-view-surface__default.png (244x209)
+ROWS: MENU-ARROW-mdview-view-SURFACE DEFAULT 'Color Scheme' [selected] rows y3-25: bg #F0F0F0, darkest #272727 (13,11:1), most contrasting #272727 13,11:1, ink px 24 | 'Page Width' rows y25-47: bg #F9F9F9, darkest #282828 (14,00:1), most contrasting #282828 14,00:1, ink px 24
+  captured mdview-menu-view-wmprint__default.png (244x209)
+ROWS: MENU-ARROW-mdview-view-WMPRINT DEFAULT 'Color Scheme' [selected] rows y3-25: bg #F0F0F0, darkest #272727 (13,11:1), most contrasting #272727 13,11:1, ink px 24 | 'Page Width' rows y25-47: bg #F9F9F9, darkest #282828 (14,00:1), most contrasting #282828 14,00:1, ink px 24
+  mdview-menu-view items (11, popup 244x209): 0:'Color Scheme' state 0xC90 sub y3-25; 1:'Page Width' state 0x410 sub y25-47; 2:'' state 0x803 y47-56; 3:'Zoom In' state 0x0 y56-78; 4:'Zoom Out' state 0x0 y78-100; 5:'Reset Zoom' state 0x0 y100-122; 6:'' state 0x803 y122-131; 7:'Load Remote Images' state 0x0 y131-153; 8:'' state 0x803 y153-162; 9:'Refresh' state 0x0 y162-184; 10:'Automatic Refresh' state 0x8 y184-206
+  captured mdview-menu-view-selected-color-scheme__default.png (244x209)
+ROWS: MENU-ARROW-mdview-view-selected-color-scheme DEFAULT 'Color Scheme' [selected] rows y3-25: bg #F9F9F9, darkest #000000 (19,95:1), most contrasting #000000 19,95:1, ink px 86 | 'Page Width' rows y25-47: bg #F9F9F9, darkest #282828 (14,00:1), most contrasting #282828 14,00:1, ink px 24
+  captured mdview-menu-view-sub-color-scheme__default.png (214x257)
+  captured mdview-menu-view-sub-color-scheme-surface__default.png (214x257)
+  captured mdview-menu-view-sub-color-scheme-wmprint__default.png (214x257)
+  captured mdview-menu-view-selected-color-scheme-surface__default.png (244x209)
+ROWS: MENU-ARROW-mdview-view-selected-color-scheme-SURFACE DEFAULT 'Color Scheme' [selected] rows y3-25: bg #F9F9F9, darkest #000000 (19,95:1), most contrasting #000000 19,95:1, ink px 86 | 'Page Width' rows y25-47: bg #F9F9F9, darkest #282828 (14,00:1), most contrasting #282828 14,00:1, ink px 24
+  captured mdview-menu-view-selected-color-scheme-wmprint__default.png (244x209)
+ROWS: MENU-ARROW-mdview-view-selected-color-scheme-WMPRINT DEFAULT 'Color Scheme' [selected] rows y3-25: bg #F9F9F9, darkest #000000 (19,95:1), most contrasting #000000 19,95:1, ink px 86 | 'Page Width' rows y25-47: bg #F9F9F9, darkest #282828 (14,00:1), most contrasting #282828 14,00:1, ink px 24
+  captured mdview-menu-view-selected-page-width__default.png (244x209)
+ROWS: MENU-ARROW-mdview-view-selected-page-width DEFAULT 'Color Scheme' rows y3-25: bg #F9F9F9, darkest #282828 (14,00:1), most contrasting #282828 14,00:1, ink px 24 | 'Page Width' [selected] rows y25-47: bg #F9F9F9, darkest #000000 (19,95:1), most contrasting #000000 19,95:1, ink px 86
+  captured mdview-menu-view-sub-page-width__default.png (164x94)
+  captured mdview-menu-view-sub-page-width-surface__default.png (164x94)
+  captured mdview-menu-view-sub-page-width-wmprint__default.png (164x94)
+  captured mdview-menu-view-selected-page-width-surface__default.png (244x209)
+ROWS: MENU-ARROW-mdview-view-selected-page-width-SURFACE DEFAULT 'Color Scheme' rows y3-25: bg #F9F9F9, darkest #282828 (14,00:1), most contrasting #282828 14,00:1, ink px 24 | 'Page Width' [selected] rows y25-47: bg #F9F9F9, darkest #000000 (19,95:1), most contrasting #000000 19,95:1, ink px 86
+  captured mdview-menu-view-selected-page-width-wmprint__default.png (244x209)
+ROWS: MENU-ARROW-mdview-view-selected-page-width-WMPRINT DEFAULT 'Color Scheme' rows y3-25: bg #F9F9F9, darkest #282828 (14,00:1), most contrasting #282828 14,00:1, ink px 24 | 'Page Width' [selected] rows y25-47: bg #F9F9F9, darkest #000000 (19,95:1), most contrasting #000000 19,95:1, ink px 86
+  captured mdview-menu-help__default.png (229x28)
+  captured mdview-menu-help-surface__default.png (229x28)
+  captured mdview-menu-help-wmprint__default.png (229x28)
+  mdview-menu-help items (1, popup 229x28): 0:'About Markdown Viewer' state 0x80 y3-25
+ABORTED: foreign instance - a tandemcommander.exe the probe did not start appeared; the probe's own instances were ended, the registry key was NOT touched; backup kept at C:\Users\pavel\AppData\Local\Temp\tc512pl_backup.reg - run again with -RestoreOnly when no foreign copy runs
+index: 141 lines (1 NOT DRIVEN) in D:\Projects\tandemcommander\specs\512-dark-program-wide\probe\captures_plh0\index_plugins.tsv
