@@ -91,6 +91,26 @@ void ViewerMenuPrepare(HWND hwnd)
         DrawMenuBar(hwnd);
 }
 
+void ViewerMenuWindowCreated(HWND hwnd)
+{
+    // winlib attaches the window object at WM_CREATE: the bar's WM_MEASUREITEM sent while
+    // CreateWindowEx computed the non-client area went to DefWindowProc (zero sizes, the bar items
+    // drawn over each other - measured on the build). The items are measured again now.
+    BOOL redraw = FALSE;
+    AcquireSRWLockExclusive(&ViewerMenuThemeLock);
+    if (ViewerMenuDark && ViewerMenu != NULL)
+    {
+        ThemeDarkMenuRemeasure(ViewerMenu);
+        UINT dpi = ThemeDarkMenuWindowDpi(hwnd);
+        if (dpi != 0)
+            ViewerMenuDpi = dpi;
+        redraw = TRUE;
+    }
+    ReleaseSRWLockExclusive(&ViewerMenuThemeLock);
+    if (redraw)
+        DrawMenuBar(hwnd);
+}
+
 BOOL ViewerMenuIsDark()
 {
     return ViewerMenuDark;

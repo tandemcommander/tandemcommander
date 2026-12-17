@@ -49,8 +49,8 @@ struct ThemeDarkMenuState
     ThemeDarkMenuColorFn Color = NULL;
     ThemeDarkMenuBrushFn Brush = NULL;
     SRWLOCK Lock = SRWLOCK_INIT;
-    std::unordered_set<ThemeDarkMenuItemData*> Live;   // paint data attached to an item now
-    std::vector<ThemeDarkMenuItemData*> Retired;        // detached while another thread might still draw it
+    std::unordered_set<ThemeDarkMenuItemData*> Live; // paint data attached to an item now
+    std::vector<ThemeDarkMenuItemData*> Retired;     // detached while another thread might still draw it
     struct FontEntry
     {
         UINT Dpi;

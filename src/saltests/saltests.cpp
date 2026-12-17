@@ -1012,7 +1012,7 @@ static void TestDarkMenuArrowAndSeparator512()
     // the rows: one pixel above the middle, both inside the item (5-px separator items of the viewers,
     // the core's 6-px ones)
     CHECK(ThemeMenuSeparatorTop(100, 105) == 101);
-    CHECK(ThemeMenuSeparatorTop(0, 6) == 2); // the core: yOffset + Height / 2 - 1
+    CHECK(ThemeMenuSeparatorTop(0, 6) == 2);    // the core: yOffset + Height / 2 - 1
     CHECK(ThemeMenuSeparatorTop(10, 11) == 10); // never above the item
     CHECK(ThemeMenuSeparatorTop(100, 105) + 1 < 105);
 }
