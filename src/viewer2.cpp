@@ -275,6 +275,7 @@ unsigned ThreadViewerMessageLoopBody(void* parameter)
         //    CALL_STACK_MESSAGE1("MoresStanislav: ThreadViewerMessageLoopBody 4");
         view->SetObjectOrigin(ooAllocated); // switch from ooStatic because the window was created successfully
         data->Success = TRUE;
+        ViewerMenuWindowCreated(view->HWindow); // feature 512 (F-03): the dark bar's items measured
         // feature 028: dark title bar + class background + scrollbars before
         // the first show
         if (IsDarkThemeActive())
