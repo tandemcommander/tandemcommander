@@ -15,6 +15,11 @@ Binding for `gcprocess.cpp`, `gcgit.cpp`, `gcops.cpp`, `gcsafety.cpp`. Rationale
   `--pathspec-from-file=- --pathspec-file-nul` (commands that support it) or as `-z` input.
 - Pathspecs are always literal: `--literal-pathspecs` is given as a global option (names with
   `*`, `?`, `[` are never patterns, FR-030); a path starting with `-` follows `--`.
+  **Amended by 510:** `git lfs checkout` and `git lfs pull` with no further argument run without
+  `--literal-pathspecs` - Git hands the option on to git-lfs as `GIT_LITERAL_PATHSPECS=1`, and git-lfs
+  then checks out no file (exit 0, measured with git-lfs 3.7.1). They take no name of the user's; with a
+  path they keep it (`SalGitLiteralPathspecsFor`, `src/common/salgitrules.h`; contract
+  `specs/510-lfs-progress-stdout/contracts/literal-pathspecs.md`).
 
 ## Environment and global options
 
@@ -28,6 +33,8 @@ As research D3: inherited environment minus the redirecting `GIT_*` variables; `
 -c log.showSignature=false -c diff.noprefix=false -c diff.mnemonicPrefix=false
 -c diff.external= -c core.pager=cat
 ```
+
+(`--literal-pathspecs`: every command except the two of the 510 amendment above.)
 
 Untrusted repository (until the user trusted it): `-c core.fsmonitor=false` added to reads.
 "Open this time only" after dubious ownership: `-c safe.directory=<path>` added to every command

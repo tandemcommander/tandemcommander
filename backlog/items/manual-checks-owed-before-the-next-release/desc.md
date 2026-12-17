@@ -7,7 +7,7 @@ area: build-release
 source: manual
 who: person
 created: 2026-11-06
-updated: 2026-12-16
+updated: 2026-12-17
 verified: -
 effort: M
 feature: -
@@ -283,6 +283,7 @@ still shows a few "too long path name" boxes (Inbox `registry-editor-shows-up-to
 - [ ] Git Client, smooth operation feedback on a real screen, in the Light, Dark and High Contrast themes (screen recording at 60 fps if at hand): Pull a repository whose pull takes less than a second, then one that runs several seconds. Expected: the progress window does not flicker (no white flashes of its texts or bar), stays at least about 1 s and ends reading "Pull finished."; the veil over the Git window fades in and out (no hard flash) and the toolbar greys only while the veil is shown; the strip at the bottom appears after about 0.3 s, lies over the list (the lists do not jump) and stays about 1 s; the bar only moves forward, phase texts stay readable (about 0.8 s each); after switching to another program and back (AutoRefresh on) no "Press F5" banner flashes before the view updates (feature 503)
 - [ ] ISO plug-in, a real multi-track Mac disc image: open a mixed-mode or enhanced CD image (a data track with an HFS+ part, then audio tracks) and a multi-session Mac / PC hybrid disc image (NRG or CloneCD), unpack each whole (Alt+F9) and copy one HFS+ file with F5. Expected: every HFS+ file is extracted with its own content (compare a few with the files on the Mac), a later session's HFS+ part is listed under its "Session NN" folder, and no file holds another session's data (feature 505; the run had only crafted images: xorriso hybrids in NRG track tables)
 - [ ] Undelete, a crafted deleted name on a real volume (as administrator): on a scratch USB stick or VHD, list a deleted folder with Undelete through the raw volume (`\\.\X:`) and restore it to a folder of the other panel twice - once with F5, once by dragging it from the Undelete panel onto the other panel - plus one deleted EFS-encrypted file restored with F5. Expected: ordinary names are restored as before; an item whose name is not one valid Windows name (made with the probe's `make_images506.py` on a VHD) gets the box "This name is not a valid file or folder name on Windows, so the item cannot be recovered." with Skip / Skip all / Cancel and nothing is written outside the target folder (feature 506; the run drove disk images only)
+- [ ] Git Client, a long Git LFS checkout: in a repository with many large LFS files downloaded but not yet in the working tree (e.g. after *Fetch LFS Content*), run *Checkout LFS Files* (or *Pull LFS Content*) where the checkout lasts several seconds. Expected: the files become their content, and while the checkout runs the progress window reads "Checking out Git LFS files" (translated in the program language) with a moving bar and "n of m" counts, not "Working..." (feature 510; the probe's checkout lasted under 1 s, shorter than the first phase text's dwell)
 
 ## Log
 
@@ -373,3 +374,4 @@ still shows a few "too long path name" boxes (Inbox `registry-editor-shows-up-to
 - 2026-12-15 — added to Steps
 - 2026-12-16 — added to Steps
 - 2026-12-16 — added to Steps
+- 2026-12-17 — added to Steps
