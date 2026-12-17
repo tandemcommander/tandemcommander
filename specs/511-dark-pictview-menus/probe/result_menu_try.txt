@@ -1,0 +1,11 @@
+  pv down only x12: popups every 100 ms: 1111100000000000000000000000
+  after Esc popups: popups every 100 ms: 0000000000
+  pv Down to viewer (bar loop?): popups every 100 ms: 0000000000000000000
+  after Esc popups: popups every 100 ms: 000000000
+  viewer alive: True
+  pv down+up x40: popups every 100 ms: 0111100000000000000000000000
+  after Esc popups: popups every 100 ms: 0000000000
+  core down only x30: popups every 100 ms: 011110000000000000000000000
+  after Esc popups: popups every 100 ms: 0000000000
+Registry: restored; identical=True; SHA-256 before AB741BA6A34CB803C329065D06BADBB3060C3A3D793AE6C70EEA3F8EB555424F / after AB741BA6A34CB803C329065D06BADBB3060C3A3D793AE6C70EEA3F8EB555424F
+registry restored+identical: True

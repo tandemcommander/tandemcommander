@@ -1,0 +1,38 @@
+pvdark511_probe before on D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe; OS 10.0.26300.0
+  core rebar children: 357,142-2007,165 357,167-1169,191 1184,168-2007,190 357,193-2007,215
+  core DARK: opened by click; popup lefts 
+DARK       CORE-MENUBAR FAIL        0 popups of the main menu bar measured
+  image window class 'PICTVIEW - WinLib Universal Window2'
+DARK       PV-LINE FAIL        light neutral pixels in the chrome above the image (outside the menu bar and toolbar windows): 2655 [#A0A0A0x1768 #FFFFFFx886 #E3E3E3x1]; rebar y 0..47, image window y 47, its client y 49
+  PV-LINE DARK row colours at x 300 (rebar to image client): 0:#2D2D2D 1:#2D2D2D 2:#2D2D2D 3:#2D2D2D 4:#2D2D2D 5:#2D2D2D 6:#2D2D2D 7:#2D2D2D 8:#2D2D2D 9:#2D2D2D 10:#2D2D2D 11:#2D2D2D 12:#2D2D2D 13:#2D2D2D 14:#2D2D2D 15:#2D2D2D 16:#2D2D2D 17:#2D2D2D 18:#2D2D2D 19:#2D2D2D 20:#2D2D2D 21:#2D2D2D 22:#2D2D2D 23:#A0A0A0 24:#FFFFFF 25:#2D2D2D 26:#2D2D2D 27:#2D2D2D 28:#2D2D2D 29:#DADADA 30:#DADADA 31:#DADADA 32:#2D2D2D 33:#2D2D2D 34:#2D2D2D 35:#2D2D2D 36:#2D2D2D 37:#2D2D2D 38:#2D2D2D 39:#2D2D2D 40:#2D2D2D 41:#2D2D2D 42:#2D2D2D 43:#2D2D2D 44:#2D2D2D 45:#2D2D2D 46:#2D2D2D 47:#A0A0A0 48:#696969 49:#ABABAB
+DARK       PV-BACK FAIL        the background around the picture: #ABABAB
+  pv DARK: opened by click; popup lefts 
+DARK       PV-MENUBAR FAIL        0 popups of the viewer menu bar measured
+DARK       PV-PAGES FAIL        the View menu did not open
+DARK       MENU-pv_context FAIL        the context menu did not open
+DARK       PV-FULL INFO        full screen captured
+DARK       PV-DLG-zoom INFO        no window opened
+DARK       PV-DLG-info INFO        no window opened
+DARK       PV-DLG-histogram INFO        no window opened
+DARK       PV-DLG-capture INFO        no window opened
+  core rebar children: 357,142-2007,165 357,167-1169,191 1184,168-2007,190 357,193-2007,215
+  core DEFAULT: opened by click; popup lefts 
+DEFAULT    CORE-MENUBAR FAIL        0 popups of the main menu bar measured
+  image window class 'PICTVIEW - WinLib Universal Window2'
+DEFAULT    PV-LINE INFO        light neutral pixels in the chrome above the image (outside the menu bar and toolbar windows): 2655 [#A0A0A0x1768 #FFFFFFx886 #E3E3E3x1]; rebar y 0..47, image window y 47, its client y 49
+  PV-LINE DEFAULT row colours at x 300 (rebar to image client): 0:#F0F0F0 1:#F0F0F0 2:#F0F0F0 3:#F0F0F0 4:#F0F0F0 5:#F0F0F0 6:#F0F0F0 7:#F0F0F0 8:#F0F0F0 9:#F0F0F0 10:#F0F0F0 11:#F0F0F0 12:#F0F0F0 13:#F0F0F0 14:#F0F0F0 15:#F0F0F0 16:#F0F0F0 17:#F0F0F0 18:#F0F0F0 19:#F0F0F0 20:#F0F0F0 21:#F0F0F0 22:#F0F0F0 23:#A0A0A0 24:#FFFFFF 25:#F0F0F0 26:#F0F0F0 27:#F0F0F0 28:#F0F0F0 29:#040404 30:#040404 31:#040404 32:#F0F0F0 33:#F0F0F0 34:#F0F0F0 35:#F0F0F0 36:#F0F0F0 37:#F0F0F0 38:#F0F0F0 39:#F0F0F0 40:#F0F0F0 41:#F0F0F0 42:#F0F0F0 43:#F0F0F0 44:#F0F0F0 45:#F0F0F0 46:#F0F0F0 47:#A0A0A0 48:#696969 49:#ABABAB
+DEFAULT    PV-BACK INFO        the background around the picture: #ABABAB
+  pv DEFAULT: opened by click; popup lefts 
+DEFAULT    PV-MENUBAR FAIL        0 popups of the viewer menu bar measured
+DEFAULT    PV-PAGES FAIL        the View menu did not open
+DEFAULT    MENU-pv_context FAIL        the context menu did not open
+DEFAULT    PV-FULL INFO        full screen captured
+DEFAULT    PV-DLG-zoom INFO        no window opened
+DEFAULT    PV-DLG-info INFO        no window opened
+DEFAULT    PV-DLG-histogram INFO        no window opened
+DEFAULT    PV-DLG-capture INFO        no window opened
+Registry: restored; identical=True; SHA-256 before AB741BA6A34CB803C329065D06BADBB3060C3A3D793AE6C70EEA3F8EB555424F / after AB741BA6A34CB803C329065D06BADBB3060C3A3D793AE6C70EEA3F8EB555424F
+registry restored+identical: True
+NUM PV-BACK DEFAULT ABABAB
+NUM PV-BACK DARK ABABAB
+ROWS: 10 FAIL

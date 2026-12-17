@@ -8,7 +8,7 @@ source: manual
 who: agent
 created: 2026-12-17
 updated: 2026-12-17
-verified: -
+verified: 2026-12-17 c144d697
 effort: L
 feature: -
 related: [dark-checkbox-labels-other-windows-builds]
@@ -95,3 +95,4 @@ once; it should ship in 0.6.1.
 - 2026-12-17 — attached pictview_dark_1.png (71.2 KB)
 - 2026-12-17 — attached pictview_dark_2.png (78.4 KB)
 - 2026-12-17 — moved to Next position 1
+- 2026-12-17 — verified at c144d697: still present at c144d697: probe pvdark511 Dark - core CMenuPopup disabled items 1.46:1 in 6 of 8 main menus and PictView menus; PictView chrome 2655 light px; background ABABAB
