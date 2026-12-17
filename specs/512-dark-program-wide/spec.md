@@ -174,8 +174,8 @@ consolidated findings, iteration by iteration, until each finding is accepted as
   submenu arrow themselves in the item's text colour (normal, selected, disabled), and the system's
   black arrow MUST NOT be visible.
 - **FR-003**: In Dark, checkboxes drawn by the program's dialogs (core and plug-ins) MUST use the
-  palette's checkbox look - no accent colour - in their checked, unchecked, indeterminate, disabled,
-  hot and focused states.
+  palette's checkbox look - no accent colour - in their checked, unchecked, indeterminate, disabled
+  and focused states, and hot where the control kind shows a hot look.
 - **FR-004**: In Dark, text boxes and combo boxes MUST show the palette's border colours: one for
   rest, one for focus; the focus border MUST NOT be near white and MUST remain distinguishable from
   rest.
