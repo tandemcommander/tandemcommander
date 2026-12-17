@@ -18,4 +18,6 @@ no output; git-lfs 3.7.1, measured in fix-log.md). The two forms name no path of
 reading protects nothing there. Inherited `GIT_LITERAL_PATHSPECS` / `GIT_GLOB_PATHSPECS` /
 `GIT_NOGLOB_PATHSPECS` / `GIT_ICASE_PATHSPECS` are still removed from the environment (unchanged). Measured
 by the review: `track`, `untrack`, `track --filename`, `fetch`, `prune`, `ls-files` behave the same with and
-without the option; a modified working-tree file is never overwritten by the checkout.
+without the option; a modified working-tree file is never overwritten by the checkout (review 2: a deletion
+staged with `git rm` is kept - git-lfs works from the index; an LFS file deleted but not staged is recreated,
+as any checkout does).
