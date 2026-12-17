@@ -1283,6 +1283,8 @@ CFilterCriteriaDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             // on a slow machine the dialog display looked odd
             // (the UpDown was drawn after all the other controls)
             SetWindowPos(hWnd, hEdit, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE);
+            // feature 512 (F-14): created after the dialog was themed - theme the spin too (Dark only)
+            ThemeApplyToWindowTree(hWnd);
         }
         if (!EnableDirectory)
             EnableWindow(GetDlgItem(HWindow, IDC_FFA_ATTRDIRECTORY), FALSE);
