@@ -104,3 +104,49 @@ NOT DRIVEN entries are listed below with the reason after the before run.
 21 plug-ins in `plugins.ver`, 198 language modules. A runtime copy without intermediates is kept in
 `%TEMP%\tc512_before_build\Debug_x64` (72 MB) for later before re-captures; the material runs use
 `build\` itself (the plug-in registration in the registry names the build's path).
+
+## Material - the before run (T003-T005, agents M1 and M2)
+
+Probes `probe/dark512_core.ps1` (M1) and `probe/dark512_plugins.ps1` (M2), label `before`, HEAD0
+build, hidden desktop, mutex `Local\Tandem512Probe`; registry key restored and verified identical
+(same SHA-256) after each run. `captures_before/`: 345 Dark + 346 Default captures,
+`index.tsv` = header + `index_core.tsv` (217) + `index_plugins.tsv` (474). Logs
+`result_before_core.txt`, `result_before_plugins.txt`.
+
+- Core: main window, 8 main-menu popups + 14 submenus, disabled items, panel context menus, drive
+  menu, all 30 *Configuration* pages, control-state crops, 16 dialogs, Find with its menus, a live
+  switch with *Configuration* open. Nothing NOT DRIVEN.
+- Plug-ins: windows, every menu-bar popup and submenu, configuration dialogs / sheets with every
+  page, the connect / restore / verify / calculate / compare / zoom dialogs of the 21 shipped
+  plug-ins.
+- NOT DRIVEN (both themes unless said): File Comparator configuration pages 1 (*Colors*) and 2 in
+  Dark (the repaint block of the next item, Next #2; both captured in Default); the *Configure*
+  button is disabled for Disk Map, Folders, Portables and TAR (no configuration dialog); Git Client
+  *Actions > Resolve Conflicts* submenu (the item is disabled; its row is in the popup capture).
+- Capture notes for reviewers: native owner-drawn popups in Dark are complete only in the window-DC
+  (`-surface`) and `WM_PRINT` (`-wmprint`) captures - PrintWindow shows two or three rows; the
+  Code View / MD View text areas show the colour scheme of the maintainer's configuration.
+
+Measured before (Dark / Default):
+
+| Row | Dark | Default |
+|---|---|---|
+| VIEW-LINE codeview / mdview | 984 light px, row `#F0F0F0` | same |
+| VIEW-LINE gitclient | 0 (`#2D2D2D`) | 1084 |
+| VIEW-LINE peviewer / filecomp / diskmap (native light menu bars) | 967 / 984 / 984 | same |
+| MENU-ARROW Code View, MD View, Git Client (unselected row) | `#000000` on `#2D2D2D`, 1.52:1 | `#282828` on `#F9F9F9`, 14:1 |
+| CHECK, checked checkbox (16 Configuration pages) | 167-175 accent px per box | 171-179 |
+| FIELD edit rest / focused | `#9B9B9B` / `#FFFFFF` | `#838383` / accent `#0067C0` |
+| FIELD combo rest / focused | `#9B9B9B` / unchanged | `#D2D2D2` / unchanged |
+| ZOOM-COMBO-FOCUS (PictView) | `#9B9B9B` / `#FFFFFF` | `#8D8D8D` / `#0078D4` |
+| GROUP (14 Configuration pages) | `#101010` on `#2D2D2D`, 1.38:1 | `#DCDCDC` on `#F0F0F0`, 1.20:1 |
+| SHEET-TABS ftp / pictview / filecomp | `#2D2D2D` | `#F0F0F0` / `#F3F3F3` / `#F0F0F0` |
+| LIVE switch with Configuration open | Default->Dark: tree and frame stay light | Dark->Default: clean |
+
+**Incident in a material test run (M1, label try3core)**: the probe's Delete step really deleted
+its own fixture folder `%TEMP%\tc512probe\left` (8 items) to the Recycle Bin without a question -
+the program's *Use Recycle Bin* option with the shell's own confirmation off. Only the probe's
+fixture was touched; the agent removed exactly those 8 items from the Recycle Bin. The probe now
+sets *Use Recycle Bin* = 0 and the delete confirmation on in the backed-up key, checks both before
+driving Delete, deletes nothing (Delete runs last on `archive.zip` only and is answered *No*) and
+logs that the fixture is intact.
