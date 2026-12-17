@@ -223,11 +223,23 @@ inline bool ThemeInRingBand(int x, int y, int w, int h, int band)
     return x < band || y < band || x >= w - band || y >= h - band;
 }
 
+// whether a pixel is a text pixel of a native label: neutral, or a ClearType fringe (a tint of the
+// text over the face, chroma up to about 100); a strongly coloured pixel is not text
+inline bool ThemeIsLabelTextPixel(DWORD p)
+{
+    int r = (int)((p >> 16) & 0xFF), g = (int)((p >> 8) & 0xFF), b = (int)(p & 0xFF);
+    int mx = r > g ? (r > b ? r : b) : (g > b ? g : b);
+    int mn = r < g ? (r < b ? r : b) : (g < b ? g : b);
+    return mx - mn <= 128;
+}
+
 // A disabled checkbox's native label (F-10): DarkMode_Explorer draws it #CCCCCC, nearly as bright as
-// an enabled one. Over its rendering (0x00RRGGBB, top-down, w x h) the neutral pixels lighter than
-// the face, outside 'skip' (the glyph square), are scaled so that the brightest becomes 'target'
-// (the grey text) and the face stays; anti-aliased edges keep their coverage. Only a disabled
-// control is remapped (painted rarely). Returns the number of pixels changed.
+// an enabled one. Over its rendering (0x00RRGGBB, top-down, w x h) the text pixels lighter than the
+// face, outside 'skip' (the glyph square), are scaled so that the brightest becomes 'target' (the
+// grey text) and the face stays; anti-aliased edges keep their coverage. The ClearType fringes become
+// grey as well (checker round 1: kept as they were, #B4B482 / #CCCCB4, a third of the label stayed
+// brighter than the grey text). Only a disabled control is remapped (painted rarely). Returns the
+// number of pixels changed.
 inline int ThemeRemapDisabledLabel(DWORD* px, int w, int h, RECT skip, int face, int target)
 {
     if (px == NULL || w <= 0 || h <= 0 || target <= face)
@@ -239,7 +251,7 @@ inline int ThemeRemapDisabledLabel(DWORD* px, int w, int h, RECT skip, int face,
             if (x >= skip.left && x < skip.right && y >= skip.top && y < skip.bottom)
                 continue;
             DWORD p = px[y * w + x];
-            if (ThemeIsNeutralPixel(p) && ThemePixelGrey(p) > vmax)
+            if (ThemeIsLabelTextPixel(p) && ThemePixelGrey(p) > vmax)
                 vmax = ThemePixelGrey(p);
         }
     if (vmax <= target)
@@ -251,11 +263,13 @@ inline int ThemeRemapDisabledLabel(DWORD* px, int w, int h, RECT skip, int face,
             if (x >= skip.left && x < skip.right && y >= skip.top && y < skip.bottom)
                 continue;
             DWORD p = px[y * w + x];
-            if (!ThemeIsNeutralPixel(p))
+            if (!ThemeIsLabelTextPixel(p))
                 continue;
             int v = ThemePixelGrey(p);
             if (v <= face)
                 continue;
+            if (v > vmax)
+                v = vmax;
             int nv = face + MulDiv(v - face, target - face, vmax - face);
             px[y * w + x] = ((DWORD)nv << 16) | ((DWORD)nv << 8) | (DWORD)nv;
             changed++;

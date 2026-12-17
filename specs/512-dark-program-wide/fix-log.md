@@ -460,4 +460,29 @@ in both; `mdview-menu-view-sub-color-scheme` in `plh0` (HEAD0, the control run o
 surface 6197 in both. A native menu paints row by row; a capture in the middle of that paint is partial on either
 build. Not a content loss. (The plug-in control run `plh0` was aborted at 14:43 by the maintainer's own copy of the
 fixed build - the probe ended its own instances and left the key untouched; the key was restored by
-`restore_when_free2.ps1` once no copy had run for 30 s; `plfx` did not run.)
+`restore_when_free2.ps1` once no copy had run for 30 s; `plfx` did not run.) The control `-Only gitclient,ftp` HEAD0 then fixed (`probe/result_plh0b_plugins.txt`,
+`result_plfxb_plugins.txt`): `gitclient-menu-repository` 13497 / 13497 and `gitclient-menu-view` 9323 / 9323 edges
+on both builds, first capture and surface alike - whole; the after2 partial captures were the capture's moment.
+
+## UI checker iteration 1 (check_1_a.md, check_1_b.md): RETURN - and fix round 2
+
+Both checkers returned the iteration. Their severity 4+ findings and what was done:
+
+| finding | checker | measured / decided | fix |
+|---|---|---|---|
+| Dark pages with checkboxes and push buttons slower (S-1 / S-2: plug-in sheets +10 % median in two alternating pairs `shh0`/`shfx`, `shfx2`/`shh02`; core pages 12-22 %; `ftp-config-0-general` dark 6.7 -> 9.2 ms in the control) | A, B | per control (`probe/result_diag_ch_h0.txt` / `ch_fx`, `-Detail`): every Dark checkbox / push button +0.03 .. +0.17 ms; a DC + DIB section created and deleted per paint 17 us (`probe/remapbench/gdibench.cpp`), plus the offscreen render and copy | an enabled checkbox is painted straight into the target DC with the glyph square clipped out (native label, no offscreen copy); push buttons, radios and disabled checkboxes reuse one DIB per thread (`CThemeScratchDib`, nested paints get their own); pens: `DC_PEN` |
+| List-view checkbox cells 3 px wider in Dark (C-1 of B, sev 9: one more character cut in a shortened column; N-1 of A) | A, B | the native state list is 13 x 13 (`probe/remapbench/lvstate.cpp`, every theme), ours was 16 x 16 | `CreateCheckboxImagelistEx(cx, cy, glyph)`; the Dark list keeps the replaced list's cell size, the glyph fills it; the Default regeneration after a live switch keeps it too |
+| `core-dlg-autoconfig` Default status bar line / grip (C-1 of A, C-2 of B) | A, B | no second capture - recaptured on both builds back to back (below) | - |
+| Live switch with non-modal windows not captured (N-1 of B, sev 6) | B | the section failed at its start in full runs only; alone it runs (`probe/result_livetry_plugins.txt`) | the section waits for the previous instances to end and retries once, logging what a failed start showed; the section filter `(Want $s) -and ...` (diagpopup ran in full runs) |
+| The probe and the gate miss a missing button strip (N-2 of B, sev 4) | B | the window-DC fallback needed > 1 % of differing pixels; the gate ignored rectangles | the window DC is taken whenever it differs and holds more content; the INVENTORY gate compares the rectangles too (0 moved controls in after2, as checker A found) |
+| `core-ctx-panel-item` slower (S-3 of A) | A, B | the control runs captured other shell menus (B) - measured again in the alternating runs of round 2 | - |
+
+Severity 1-3 (Inbox at the close unless fixed on the way): F-10 ClearType fringes of a disabled checkbox label (A sev 3,
+B sev 2) - fixed (`ThemeIsLabelTextPixel`: fringes up to chroma 128 are scaled to grey as well, saltests); the
+internal viewer's light row in a PrintWindow capture only (A sev 2, B sev 1); a disabled time picker's spin keeps the
+enabled look (B sev 1); Code View / MD View do not follow a live theme switch (the live run of round 2; also on HEAD0,
+`captures_before` `codeview-live-1-dark`: the window stays light until reopened - sev 3).
+
+Build after round 2: `build.cmd` BUILD SUCCEEDED; saltests 661,229 / 0 failed; `check_encoding.py --strict` TOTAL 0.
+Quick check (`probe/captures_quick3`, config / lists / states, Dark): labels whole, list text at HEAD0's x, disabled
+labels grey; the remaining differences against after2 are the keyboard cues of that run.

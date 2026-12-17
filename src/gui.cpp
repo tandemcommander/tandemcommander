@@ -3870,17 +3870,26 @@ int GetWindowFontHeight(HWND hWindow)
 
 HIMAGELIST CreateCheckboxImagelist(int itemSize)
 {
+    return CreateCheckboxImagelistEx(itemSize, itemSize, 0);
+}
+
+// feature 512 (checker round 1): a cell of cx x cy pixels; 'glyph' = the Dark glyph's side (0 = 13 px
+// per 16 px of the cell). A list view's own checkbox list has 13 x 13 cells filled by the glyph - the
+// Dark list that replaces it keeps that size, so the rows' text and icons stay where they were.
+HIMAGELIST CreateCheckboxImagelistEx(int cx, int cy, int glyph)
+{
+    int itemSize = cx; // the light (Default) glyphs are drawn in a square cell
     // feature 512: the Dark glyphs are opaque (drawn on COLOR_WINDOW) - a 24-bit list without a mask
     // draws them with a plain blit; the 32-bit masked list cost 5 ms per repaint of a 30-row list
     // view (Configuration > Hot Paths, diag512_paint.ps1), the native list 0.7 ms
-    HIMAGELIST hIL = ImageList_Create(itemSize, itemSize,
+    HIMAGELIST hIL = ImageList_Create(cx, cy,
                                       IsDarkThemeActive() ? ILC_COLOR24 : (GetImageListColorFlags() | ILC_MASK), 0, 1);
 
     HDC hDC = HANDLES(GetDC(NULL));
-    HBITMAP hBitmap = HANDLES(CreateCompatibleBitmap(hDC, itemSize, itemSize));
+    HBITMAP hBitmap = HANDLES(CreateCompatibleBitmap(hDC, cx, cy));
     HDC hMemDC = HANDLES(CreateCompatibleDC(hDC));
     HBITMAP hOldBitmap = (HBITMAP)SelectObject(hMemDC, hBitmap);
-    RECT r = {0, 0, itemSize, itemSize};
+    RECT r = {0, 0, cx, cy};
 
     BOOL fallBack = TRUE;
     if (IsDarkThemeActive())
@@ -3892,10 +3901,13 @@ HIMAGELIST CreateCheckboxImagelist(int itemSize)
         // the bitmap is deselected from the memory DC before ImageList_Add reads it - it stayed
         // selected (the loop re-selected the bitmap itself), so every image was black
         CThemeCheckInk ink = ThemeCheckGlyphInk(true);
-        int g = MulDiv(13, itemSize, 16); // 13 px in the 16-px cell at 96 DPI, scaled with the cell
+        int side = cx < cy ? cx : cy;
+        int g = glyph > 0 ? glyph : MulDiv(13, side, 16); // 13 px in the 16-px cell at 96 DPI, scaled with the cell
+        if (g > side)
+            g = side;
         RECT box;
-        box.left = (itemSize - g) / 2;
-        box.top = (itemSize - g) / 2;
+        box.left = (cx - g) / 2;
+        box.top = (cy - g) / 2;
         box.right = box.left + g;
         box.bottom = box.top + g;
         HPEN hCheckPen = HANDLES(CreatePen(PS_SOLID, 1, ThemeSysColor(ink.Mark)));

@@ -23,6 +23,7 @@
 // theme-aware checkbox state glyphs for listviews (declared in gui.h, which
 // carries heavy include-order dependencies - forward-declare instead)
 HIMAGELIST CreateCheckboxImagelist(int itemSize);
+HIMAGELIST CreateCheckboxImagelistEx(int cx, int cy, int glyph);
 
 #pragma comment(lib, "Dwmapi.lib")
 
@@ -879,11 +880,180 @@ static LRESULT CALLBACK ThemeGroupBoxSubclassProc(HWND hWnd, UINT uMsg, WPARAM w
 // face (feature 049). Render the classic paint into a memory DC and overlay
 // just the glyph square with a dark-drawn radio; label, focus rectangle and
 // prefix rendering stay pixel-native. The Default theme passes through.
-// Feature 512 (F-09, F-10): checkboxes join the family - classic drawing too (DarkMode_Explorer
-// filled a checked box with the user's accent colour) and a square glyph overlay: inside
-// COLOR_WINDOW, a 1-px COLOR_GRAYTEXT border, the check mark / the indeterminate bar in
-// COLOR_BTNTEXT; disabled: inside the face, mark and label COLOR_GRAYTEXT (the 511 etch remap).
-// The geometry and the inks are the pure rules of themes_controls.h.
+// Feature 512 (F-09, F-10): checkboxes keep their native DarkMode_Explorer drawing (label, focus
+// rectangle) and get a square glyph instead of the accent-filled one: inside COLOR_WINDOW, a 1-px
+// COLOR_GRAYTEXT border, the check mark / the indeterminate bar in COLOR_BTNTEXT; disabled: inside
+// the face, mark COLOR_GRAYTEXT and the native label scaled to the grey text. An enabled checkbox
+// is painted straight into the target DC with the glyph square clipped out (no offscreen copy);
+// a radio or a disabled checkbox goes through the thread's reused DIB. The geometry and the inks
+// are the pure rules of themes_controls.h.
+// Feature 512 (checker round 1, S-1 / S-2): a Dark control rendered offscreen needs a 32-bit
+// top-down DIB; creating and deleting a memory DC and a DIB section on every paint of every push
+// button / disabled checkbox / radio made the Dark pages 10-20 % slower. One DIB per thread is kept
+// and reused while the control size repeats (the buttons of a dialog share their size). A nested
+// paint (a control painting inside another's paint) gets its own temporary DIB.
+struct CThemeScratchDib
+{
+    HDC Dc = NULL;
+    HBITMAP Bmp = NULL;
+    HBITMAP OldBmp = NULL;
+    DWORD* Bits = NULL;
+    int W = 0;
+    int H = 0;
+    BOOL InUse = FALSE;
+
+    void Release()
+    {
+        if (Dc != NULL)
+        {
+            if (OldBmp != NULL)
+                SelectObject(Dc, OldBmp);
+            DeleteDC(Dc);
+        }
+        if (Bmp != NULL)
+            DeleteObject(Bmp);
+        Dc = NULL;
+        Bmp = OldBmp = NULL;
+        Bits = NULL;
+        W = H = 0;
+    }
+    ~CThemeScratchDib() { Release(); }
+};
+
+static thread_local CThemeScratchDib ThemeScratchDib;
+
+static HBITMAP ThemeCreateDib32(HDC ref, int w, int h, DWORD** bits)
+{
+    BITMAPINFO bi;
+    ZeroMemory(&bi, sizeof(bi));
+    bi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
+    bi.bmiHeader.biWidth = w;
+    bi.bmiHeader.biHeight = -h; // top-down
+    bi.bmiHeader.biPlanes = 1;
+    bi.bmiHeader.biBitCount = 32;
+    bi.bmiHeader.biCompression = BI_RGB;
+    *bits = NULL;
+    return CreateDIBSection(ref, &bi, DIB_RGB_COLORS, (void**)bits, NULL, 0);
+}
+
+// a memory DC holding a w x h 32-bit top-down DIB (stride w); ThemeScratchEnd hands it back
+struct CThemeScratch
+{
+    HDC Dc;
+    DWORD* Bits;
+    BOOL Shared; // ThemeScratchDib, else a temporary DC + DIB of this paint
+    HBITMAP TempBmp;
+    HBITMAP TempOld;
+};
+
+static BOOL ThemeScratchBegin(HDC ref, int w, int h, CThemeScratch* s)
+{
+    ZeroMemory(s, sizeof(*s));
+    CThemeScratchDib& d = ThemeScratchDib;
+    if (!d.InUse)
+    {
+        if (d.Dc == NULL || d.W != w || d.H != h || d.Bits == NULL)
+        {
+            d.Release();
+            d.Dc = CreateCompatibleDC(ref);
+            d.Bmp = d.Dc != NULL ? ThemeCreateDib32(ref, w, h, &d.Bits) : NULL;
+            if (d.Dc == NULL || d.Bmp == NULL || d.Bits == NULL)
+            {
+                d.Release();
+                return FALSE;
+            }
+            d.OldBmp = (HBITMAP)SelectObject(d.Dc, d.Bmp);
+            d.W = w;
+            d.H = h;
+        }
+        d.InUse = TRUE;
+        s->Dc = d.Dc;
+        s->Bits = d.Bits;
+        s->Shared = TRUE;
+        return TRUE;
+    }
+    s->Dc = CreateCompatibleDC(ref);
+    s->TempBmp = s->Dc != NULL ? ThemeCreateDib32(ref, w, h, &s->Bits) : NULL;
+    if (s->Dc == NULL || s->TempBmp == NULL || s->Bits == NULL)
+    {
+        if (s->TempBmp != NULL)
+            DeleteObject(s->TempBmp);
+        if (s->Dc != NULL)
+            DeleteDC(s->Dc);
+        ZeroMemory(s, sizeof(*s));
+        return FALSE;
+    }
+    s->TempOld = (HBITMAP)SelectObject(s->Dc, s->TempBmp);
+    return TRUE;
+}
+
+static void ThemeScratchEnd(CThemeScratch* s)
+{
+    if (s->Shared)
+        ThemeScratchDib.InUse = FALSE;
+    else if (s->Dc != NULL)
+    {
+        SelectObject(s->Dc, s->TempOld);
+        DeleteObject(s->TempBmp);
+        DeleteDC(s->Dc);
+    }
+    ZeroMemory(s, sizeof(*s));
+}
+
+// the dark radio / checkbox glyph into 'gr' (ThemeCheckGlyphRect) of 'dc'; 'check' = BM_GETCHECK
+static void ThemeDrawOptionGlyph(HDC dc, const RECT& gr, int g, BOOL isCheckbox, BOOL enabled, LRESULT check)
+{
+    HGDIOBJ oldPen = SelectObject(dc, GetStockObject(DC_PEN));
+    COLORREF oldPenColor = GetDCPenColor(dc);
+    FillRect(dc, &gr, ThemeSysColorBrush(COLOR_BTNFACE));
+    if (isCheckbox)
+    {
+        CThemeCheckInk ink = ThemeCheckGlyphInk(enabled != FALSE);
+        FillRect(dc, &gr, ThemeSysColorBrush(ink.Fill));
+        FrameRect(dc, &gr, ThemeSysColorBrush(ink.Border));
+        int mark = ThemeCheckMarkOf(check);
+        if (mark == tcmCheck)
+        {
+            POINT pts[3];
+            ThemeCheckMarkPoints(gr, pts);
+            int stroke = ThemeCheckStroke(g);
+            COLORREF mc = ThemeSysColor(ink.Mark);
+            SetDCPenColor(dc, mc);
+            for (int i = 0; i < stroke; i++)
+            {
+                Polyline(dc, pts, 3);
+                SetPixel(dc, pts[2].x, pts[2].y, mc); // Polyline leaves out the last point
+                for (int k = 0; k < 3; k++)
+                    pts[k].y++;
+            }
+        }
+        else if (mark == tcmBar)
+        {
+            RECT bar = ThemeCheckBarRect(gr);
+            FillRect(dc, &bar, ThemeSysColorBrush(ink.Mark));
+        }
+    }
+    else
+    {
+        BOOL checked = (check & BST_CHECKED) != 0;
+        HGDIOBJ oldBrush = SelectObject(dc, ThemeSysColorBrush(enabled ? COLOR_WINDOW : COLOR_BTNFACE));
+        SetDCPenColor(dc, ThemeSysColor(COLOR_GRAYTEXT));
+        Ellipse(dc, gr.left + 1, gr.top + 1, gr.right - 1, gr.bottom - 1);
+        if (checked)
+        {
+            int dotIdx = enabled ? COLOR_BTNTEXT : COLOR_GRAYTEXT;
+            RECT dr = gr;
+            InflateRect(&dr, -(g / 3), -(g / 3));
+            SelectObject(dc, ThemeSysColorBrush(dotIdx));
+            SetDCPenColor(dc, ThemeSysColor(dotIdx));
+            Ellipse(dc, dr.left, dr.top, dr.right, dr.bottom);
+        }
+        SelectObject(dc, oldBrush);
+    }
+    SetDCPenColor(dc, oldPenColor);
+    SelectObject(dc, oldPen);
+}
+
 static void ThemePaintOptionButton(HWND hWnd, HDC hDC)
 {
     RECT r;
@@ -894,133 +1064,72 @@ static void ThemePaintOptionButton(HWND hWnd, HDC hDC)
         return;
     DWORD style = (DWORD)GetWindowLongPtr(hWnd, GWL_STYLE);
     BOOL isCheckbox = ThemeDarkButtonKind(true, style) == tbkCheckbox;
-    HDC memDC = HANDLES(CreateCompatibleDC(hDC));
-    // a 32-bit top-down DIB, so that a disabled label's pixels can be remapped (511)
-    BITMAPINFO bi;
-    ZeroMemory(&bi, sizeof(bi));
-    bi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
-    bi.bmiHeader.biWidth = w;
-    bi.bmiHeader.biHeight = -h;
-    bi.bmiHeader.biPlanes = 1;
-    bi.bmiHeader.biBitCount = 32;
-    bi.bmiHeader.biCompression = BI_RGB;
-    DWORD* bits = NULL;
-    HBITMAP hBmp = HANDLES(CreateDIBSection(hDC, &bi, DIB_RGB_COLORS, (void**)&bits, NULL, 0));
-    if (memDC != NULL && hBmp != NULL)
+    BOOL enabled = IsWindowEnabled(hWnd);
+    int g = ThemeCheckGlyphSize(GetDeviceCaps(hDC, LOGPIXELSY), h);
+    RECT gr = ThemeCheckGlyphRect(w, h, g, (style & BS_LEFTTEXT) != 0);
+    LRESULT check = SendMessage(hWnd, BM_GETCHECK, 0, 0);
+
+    if (isCheckbox && enabled)
     {
-        HBITMAP hOldBmp = (HBITMAP)SelectObject(memDC, hBmp);
-        // classic button paint does not erase: fill the face first;
-        // the label colors then come from the parent's
-        // WM_CTLCOLORSTATIC (already dark) during WM_PRINTCLIENT
-        FillRect(memDC, &r, ThemeSysColorBrush(COLOR_BTNFACE));
-        DefSubclassProc(hWnd, WM_PRINTCLIENT, (WPARAM)memDC, PRF_CLIENT);
-        BOOL enabled = IsWindowEnabled(hWnd);
-
-        // overlay the glyph square with a dark-drawn radio / checkbox
-        int g = ThemeCheckGlyphSize(GetDeviceCaps(hDC, LOGPIXELSY), h);
-        RECT gr = ThemeCheckGlyphRect(w, h, g, (style & BS_LEFTTEXT) != 0);
-
-        // feature 512 (F-10): a checkbox keeps its native (DarkMode_Explorer) label, drawn #CCCCCC
-        // when disabled - scaled to the grey text; only a disabled checkbox pays for it
-        if (isCheckbox && !enabled && bits != NULL)
-        {
-            GdiFlush();
-            COLORREF face = ThemeSysColor(COLOR_BTNFACE);
-            COLORREF ink = ThemeSysColor(COLOR_GRAYTEXT);
-            ThemeRemapDisabledLabel(bits, w, h, gr, (GetRValue(face) + GetGValue(face) + GetBValue(face)) / 3,
-                                    (GetRValue(ink) + GetGValue(ink) + GetBValue(ink)) / 3);
-        }
-        // feature 511: classic drawing etches a disabled label with the real 3D
-        // highlight / shadow colours (white + #A0A0A0, brighter than the enabled
-        // labels) - remap it to the flat dark grey of a disabled menu item
-        else if (!enabled && bits != NULL)
-        {
-            GdiFlush();
-            COLORREF hil = GetSysColor(COLOR_3DHILIGHT);
-            COLORREF sha = GetSysColor(COLOR_3DSHADOW);
-            COLORREF face = ThemeSysColor(COLOR_BTNFACE);
-            COLORREF ink = ThemeSysColor(COLOR_GRAYTEXT);
-            for (int i = 0; i < w * h; i++)
-            {
-                DWORD p = bits[i]; // 0x00RRGGBB
-                COLORREF px = RGB((p >> 16) & 0xFF, (p >> 8) & 0xFF, p & 0xFF);
-                COLORREF m = ThemeDisabledEtchRemap(px, hil, sha, face, ink);
-                if (m != px)
-                    bits[i] = ((DWORD)GetRValue(m) << 16) | ((DWORD)GetGValue(m) << 8) | GetBValue(m);
-            }
-        }
-
-        FillRect(memDC, &gr, ThemeSysColorBrush(COLOR_BTNFACE));
-        LRESULT check = SendMessage(hWnd, BM_GETCHECK, 0, 0);
-        if (isCheckbox)
-        {
-            CThemeCheckInk ink = ThemeCheckGlyphInk(enabled != FALSE);
-            FillRect(memDC, &gr, ThemeSysColorBrush(ink.Fill));
-            FrameRect(memDC, &gr, ThemeSysColorBrush(ink.Border));
-            int mark = ThemeCheckMarkOf(check);
-            if (mark == tcmCheck)
-            {
-                POINT pts[3];
-                ThemeCheckMarkPoints(gr, pts);
-                int stroke = ThemeCheckStroke(g);
-                HPEN pen = HANDLES(CreatePen(PS_SOLID, 1, ThemeSysColor(ink.Mark)));
-                if (pen != NULL)
-                {
-                    HPEN hOldPen = (HPEN)SelectObject(memDC, pen);
-                    for (int i = 0; i < stroke; i++)
-                    {
-                        Polyline(memDC, pts, 3);
-                        SetPixel(memDC, pts[2].x, pts[2].y, ThemeSysColor(ink.Mark)); // Polyline leaves out the last point
-                        for (int k = 0; k < 3; k++)
-                            pts[k].y++;
-                    }
-                    SelectObject(memDC, hOldPen);
-                    HANDLES(DeleteObject(pen));
-                }
-            }
-            else if (mark == tcmBar)
-            {
-                RECT bar = ThemeCheckBarRect(gr);
-                FillRect(memDC, &bar, ThemeSysColorBrush(ink.Mark));
-            }
-        }
-        else
-        {
-            BOOL checked = (check & BST_CHECKED) != 0;
-            HPEN ring = HANDLES(CreatePen(PS_SOLID, 1, ThemeSysColor(COLOR_GRAYTEXT)));
-            HBRUSH interior = ThemeSysColorBrush(enabled ? COLOR_WINDOW : COLOR_BTNFACE);
-            if (ring != NULL)
-            {
-                HPEN hOldPen = (HPEN)SelectObject(memDC, ring);
-                HBRUSH hOldBrush = (HBRUSH)SelectObject(memDC, interior);
-                Ellipse(memDC, gr.left + 1, gr.top + 1, gr.right - 1, gr.bottom - 1);
-                if (checked)
-                {
-                    HBRUSH dot = ThemeSysColorBrush(enabled ? COLOR_BTNTEXT : COLOR_GRAYTEXT);
-                    RECT dr = gr;
-                    InflateRect(&dr, -(g / 3), -(g / 3));
-                    SelectObject(memDC, dot);
-                    HPEN dotPen = HANDLES(CreatePen(PS_SOLID, 1, ThemeSysColor(enabled ? COLOR_BTNTEXT : COLOR_GRAYTEXT)));
-                    if (dotPen != NULL)
-                    {
-                        SelectObject(memDC, dotPen);
-                        Ellipse(memDC, dr.left, dr.top, dr.right, dr.bottom);
-                        SelectObject(memDC, hOldPen);
-                        HANDLES(DeleteObject(dotPen));
-                    }
-                }
-                SelectObject(memDC, hOldPen);
-                SelectObject(memDC, hOldBrush);
-                HANDLES(DeleteObject(ring));
-            }
-        }
-        BitBlt(hDC, 0, 0, w, h, memDC, 0, 0, SRCCOPY);
-        SelectObject(memDC, hOldBmp);
+        // feature 512 (checker round 1, S-1 / S-2): an enabled checkbox is drawn natively
+        // (DarkMode_Explorer: background, label, focus rectangle - HEAD0's paint) straight into the
+        // target DC with the glyph square clipped out, then the dark glyph goes into the square -
+        // no offscreen copy
+        int saved = SaveDC(hDC);
+        ExcludeClipRect(hDC, gr.left, gr.top, gr.right, gr.bottom);
+        DefSubclassProc(hWnd, WM_PRINTCLIENT, (WPARAM)hDC, PRF_CLIENT);
+        RestoreDC(hDC, saved);
+        ThemeDrawOptionGlyph(hDC, gr, g, TRUE, TRUE, check);
+        return;
     }
-    if (hBmp != NULL)
-        HANDLES(DeleteObject(hBmp));
-    if (memDC != NULL)
-        HANDLES(DeleteDC(memDC));
+
+    // a radio (classic drawing, 049) or a disabled checkbox: rendered into a 32-bit DIB so that the
+    // disabled label's pixels can be remapped
+    CThemeScratch s;
+    if (!ThemeScratchBegin(hDC, w, h, &s))
+        return;
+    HDC memDC = s.Dc;
+    DWORD* bits = s.Bits;
+    // classic button paint does not erase: fill the face first;
+    // the label colors then come from the parent's
+    // WM_CTLCOLORSTATIC (already dark) during WM_PRINTCLIENT
+    FillRect(memDC, &r, ThemeSysColorBrush(COLOR_BTNFACE));
+    DefSubclassProc(hWnd, WM_PRINTCLIENT, (WPARAM)memDC, PRF_CLIENT);
+
+    // feature 512 (F-10): a checkbox keeps its native (DarkMode_Explorer) label, drawn #CCCCCC
+    // when disabled - scaled to the grey text; only a disabled checkbox pays for it
+    if (isCheckbox && !enabled)
+    {
+        GdiFlush();
+        COLORREF face = ThemeSysColor(COLOR_BTNFACE);
+        COLORREF ink = ThemeSysColor(COLOR_GRAYTEXT);
+        ThemeRemapDisabledLabel(bits, w, h, gr, (GetRValue(face) + GetGValue(face) + GetBValue(face)) / 3,
+                                (GetRValue(ink) + GetGValue(ink) + GetBValue(ink)) / 3);
+    }
+    // feature 511: classic drawing etches a disabled label with the real 3D
+    // highlight / shadow colours (white + #A0A0A0, brighter than the enabled
+    // labels) - remap it to the flat dark grey of a disabled menu item
+    else if (!enabled)
+    {
+        GdiFlush();
+        COLORREF hil = GetSysColor(COLOR_3DHILIGHT);
+        COLORREF sha = GetSysColor(COLOR_3DSHADOW);
+        COLORREF face = ThemeSysColor(COLOR_BTNFACE);
+        COLORREF ink = ThemeSysColor(COLOR_GRAYTEXT);
+        for (int i = 0; i < w * h; i++)
+        {
+            DWORD p = bits[i]; // 0x00RRGGBB
+            COLORREF px = RGB((p >> 16) & 0xFF, (p >> 8) & 0xFF, p & 0xFF);
+            COLORREF m = ThemeDisabledEtchRemap(px, hil, sha, face, ink);
+            if (m != px)
+                bits[i] = ((DWORD)GetRValue(m) << 16) | ((DWORD)GetGValue(m) << 8) | GetBValue(m);
+        }
+    }
+
+    // overlay the glyph square with a dark-drawn radio / checkbox
+    ThemeDrawOptionGlyph(memDC, gr, g, isCheckbox, enabled, check);
+    BitBlt(hDC, 0, 0, w, h, memDC, 0, 0, SRCCOPY);
+    ThemeScratchEnd(&s);
 }
 
 static LRESULT CALLBACK ThemeRadioGlyphSubclassProc(HWND hWnd, UINT uMsg, WPARAM wParam,
@@ -1736,22 +1845,12 @@ static LRESULT CALLBACK ThemePushRingSubclassProc(HWND hWnd, UINT uMsg, WPARAM w
         GetClientRect(hWnd, &r);
         int w = r.right;
         int h = r.bottom;
-        if (w > 0 && h > 0)
+        CThemeScratch s; // the thread's reused DIB (checker round 1, S-1 / S-2)
+        if (w > 0 && h > 0 && ThemeScratchBegin(hDC, w, h, &s))
         {
-            BITMAPINFO bi;
-            memset(&bi, 0, sizeof(bi));
-            bi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
-            bi.bmiHeader.biWidth = w;
-            bi.bmiHeader.biHeight = -h; // top-down
-            bi.bmiHeader.biPlanes = 1;
-            bi.bmiHeader.biBitCount = 32;
-            bi.bmiHeader.biCompression = BI_RGB;
-            void* bits = NULL;
-            HDC memDC = HANDLES(CreateCompatibleDC(hDC));
-            HBITMAP hDib = HANDLES(CreateDIBSection(hDC, &bi, DIB_RGB_COLORS, &bits, NULL, 0));
-            if (memDC != NULL && hDib != NULL && bits != NULL)
+            HDC memDC = s.Dc;
+            DWORD* bits = s.Bits;
             {
-                HBITMAP hOldBmp = (HBITMAP)SelectObject(memDC, hDib);
                 FillRect(memDC, &r, ThemeSysColorBrush(COLOR_BTNFACE));
                 DefSubclassProc(hWnd, WM_PRINTCLIENT, (WPARAM)memDC, PRF_CLIENT | PRF_ERASEBKGND);
                 GdiFlush();
@@ -1764,12 +1863,8 @@ static LRESULT CALLBACK ThemePushRingSubclassProc(HWND hWnd, UINT uMsg, WPARAM w
                                    (GetRValue(fc) + GetGValue(fc) + GetBValue(fc)) / 3,
                                    (GetRValue(tc) + GetGValue(tc) + GetBValue(tc)) / 3);
                 BitBlt(hDC, 0, 0, w, h, memDC, 0, 0, SRCCOPY);
-                SelectObject(memDC, hOldBmp);
             }
-            if (hDib != NULL)
-                HANDLES(DeleteObject(hDib));
-            if (memDC != NULL)
-                HANDLES(DeleteDC(memDC));
+            ThemeScratchEnd(&s);
         }
         EndPaint(hWnd, &ps);
         return 0;
@@ -1793,9 +1888,18 @@ static void ThemeInstallDarkCheckboxes(HWND hList)
     if (!(ListView_GetExtendedListViewStyle(hList) & LVS_EX_CHECKBOXES))
         return;
     HIMAGELIST ours = (HIMAGELIST)GetPropA(hList, THEME_DARKCHK_PROP);
-    if (ours != NULL && ListView_GetImageList(hList, LVSIL_STATE) == ours)
+    HIMAGELIST current = ListView_GetImageList(hList, LVSIL_STATE);
+    if (ours != NULL && current == ours)
         return; // installed and still in place
-    HIMAGELIST hIL = CreateCheckboxImagelist(IconSizes[ICONSIZE_16]);
+    // checker round 1: the cells keep the size of the list it replaces (the native list's 13 x 13 at
+    // 96 DPI, filled by its glyph) - a 16-px cell moved every row's text and icon 3 px to the right and
+    // cut one more character of a shortened column
+    int cx = 0, cy = 0;
+    HIMAGELIST hIL = NULL;
+    if (current != NULL && ImageList_GetIconSize(current, &cx, &cy) && cx > 0 && cy > 0)
+        hIL = CreateCheckboxImagelistEx(cx, cy, cx < cy ? cx : cy);
+    else
+        hIL = CreateCheckboxImagelist(IconSizes[ICONSIZE_16]);
     if (hIL != NULL)
     {
         HIMAGELIST hOld = ListView_SetImageList(hList, hIL, LVSIL_STATE);
@@ -2192,8 +2296,13 @@ static BOOL CALLBACK ThemeApplyChildEnumProc(HWND hChild, LPARAM lParam)
             else if (GetPropA(hChild, THEME_DARKCHK_PROP) != NULL)
             {
                 // regenerate light glyphs without re-toggling the extended
-                // style (a style toggle would reset the item check states)
-                HIMAGELIST hIL = CreateCheckboxImagelist(IconSizes[ICONSIZE_16]);
+                // style (a style toggle would reset the item check states); feature 512: in the
+                // cell size of the list it replaces (the row layout stays)
+                int cx = 0, cy = 0;
+                HIMAGELIST cur = ListView_GetImageList(hChild, LVSIL_STATE);
+                HIMAGELIST hIL = (cur != NULL && ImageList_GetIconSize(cur, &cx, &cy) && cx > 0 && cy > 0)
+                                     ? CreateCheckboxImagelistEx(cx, cy, 0)
+                                     : CreateCheckboxImagelist(IconSizes[ICONSIZE_16]);
                 if (hIL != NULL)
                 {
                     HIMAGELIST hOld = ListView_SetImageList(hChild, hIL, LVSIL_STATE);
