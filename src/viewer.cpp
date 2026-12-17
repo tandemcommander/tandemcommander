@@ -116,10 +116,10 @@ BOOL ViewerMenuIsDark()
     return ViewerMenuDark;
 }
 
-void ViewerMenuPaintBarLine(HWND hwnd)
+void ViewerMenuPaintBarLine(HWND hwnd, HDC printDC)
 {
     if (ViewerMenuDark)
-        ThemeDarkMenuPaintBarLine(hwnd); // F-02: the light 1-px row under the dark menu bar
+        ThemeDarkMenuPaintBarLine(hwnd, printDC); // F-02: the light 1-px row under the dark menu bar
 }
 
 void ViewerMenuApplyPopup(HMENU popup)
