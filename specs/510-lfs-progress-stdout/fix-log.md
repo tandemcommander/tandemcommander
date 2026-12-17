@@ -133,3 +133,16 @@ Regression: probe 507 on the final build 8 / 0 (`probe/regress_507.txt`).
 - NOTE 4 "Working..." before the first step's meter (`st == nullptr`) is pre-existing (HEAD shows it too); it is
   the area of the existing Inbox item `git-client-progress-window-shows-its-first-phase-text-only` (503) -
   nothing new recorded.
+
+### Review 2 (refute-first, independent agent, on the review-1 fixes and the whole change) - no MUST, no SHOULD
+
+- Re-ran the stream measurement and the `--literal-pathspecs` defect (also with a name `a[1].bin`); checked data
+  safety of the now-working checkout (an edited file kept, a staged deletion kept, an unstaged deleted LFS file
+  recreated as any checkout does); callers of the rule and of `GcFullArgs`; translations, contracts, the
+  checklist line; own negative control (removing the `p.Server` check) caught at `git510_tests.inc:54`;
+  probe510 from a scratch copy 5 / 0, registry identical.
+- NOTE 1 the `case sgphLfsCheckout` -> `IDS_PW_PH_LFSCHECKOUT` mapping is proved by no automated check (L2 never
+  sees the phase) - the release-checklist line of review 1 covers it; accepted.
+- NOTE 2 the contract could name the deleted-file behaviour -> added to `contracts/literal-pathspecs.md`.
+- NOTE 3 started from PowerShell 7 the probe runner fails at once (Get-FileHash module path) before touching the
+  registry; Windows `powershell -File` (as quickstart.md says) works - no change.
