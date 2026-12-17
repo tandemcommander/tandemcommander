@@ -1,0 +1,63 @@
+level	class	id	visible	text	rect
+top	UAC_InputIndicatorOverlayWnd	0	1		0,0,50,50
+top	UAC Input Indicator	0	1		0,0,50,50
+child	DirectUIHWND	0	1		0,0,50,50
+top	#32770	0	1	Connect to SFTP Server	0,0,560,445
+child	Static	625	1	&Bookmarks:	19,42,169,55
+child	ListBox	600	1		19,59,184,356
+child	Button	620	1	&New	19,363,97,386
+child	Button	623	1	D&uplicate	103,363,184,386
+child	Button	621	1	&Rename	19,392,97,415
+child	Button	622	1	&Delete	103,392,184,415
+child	Static	601	1	&Host:	196,46,255,59
+child	Edit	602	1		267,42,447,62
+child	Static	603	1	P&ort:	453,46,498,59
+child	Edit	604	1		498,42,537,62
+child	Static	605	1	&User:	196,72,255,85
+child	Edit	606	1		267,68,447,88
+child	Button	607	1	&Password	267,101,357,117
+child	Button	608	1	Private &key	365,101,485,117
+child	Static	609	1	Pass&word:	196,127,255,140
+child	Edit	610	1		267,124,447,144
+child	Button	611	1	&Save password	267,148,537,164
+child	Static	612	1	Key &file:	196,176,255,189
+child	Edit	613	1		267,172,417,192
+child	Button	614	1	...	420,172,447,192
+child	Static	615	1	Pass&phrase:	196,202,255,215
+child	Edit	616	1		267,198,447,218
+child	Button	617	1	Save p&assphrase	267,223,537,239
+child	Static	618	1	&Initial path:	196,250,255,263
+child	Edit	619	1		267,247,447,267
+child	Button	624	1	Co&nnect	285,392,360,415
+child	Button	626	1	Sa&ve	369,392,444,415
+child	Button	2	1	Cancel	462,392,537,415
+top	TandemCommanderMainWindowVer01	0	1	T512 - left - Tandem Commander 0.6.1 (x64) ST	0,0,1679,1142
+child	ReBarWindow32	0	1		8,31,1671,108
+child	WinLib Universal Window2	0	1		19,84,1669,106
+child	WinLib Universal Window2	0	1		846,59,1669,81
+child	WinLib Universal Window2	0	1		19,58,831,82
+child	WinLib Universal Window2	0	1		19,33,1669,56
+child	WinLib Universal Window2	0	1		9,108,838,1088
+child	WinLib Universal Window2	951	1		9,1068,838,1088
+child	WinLib Universal Window2	952	1		9,137,838,160
+child	WinLib Universal Window2	0	1		9,137,42,160
+child	SalamanderItemsBox	950	1		9,160,838,1068
+child	WinLib Universal Window2	0	1		10,1050,837,1067
+child	ScrollBar	0	1		10,1050,820,1067
+child	ScrollBar	0	1		820,161,837,1050
+child	WinLib Universal Window2	0	1		10,161,820,180
+child	WinLib Universal Window2	958	1		9,108,838,137
+child	WinLib Universal Window2	0	1		841,108,1670,1088
+child	WinLib Universal Window2	951	1		841,1068,1670,1088
+child	WinLib Universal Window2	952	1		841,137,1670,160
+child	WinLib Universal Window2	0	1		841,137,874,160
+child	SalamanderItemsBox	950	1		841,160,1670,1068
+child	WinLib Universal Window2	0	1		842,1050,1669,1067
+child	ScrollBar	0	1		842,1050,1652,1067
+child	ScrollBar	0	1		1652,161,1669,1050
+child	WinLib Universal Window2	0	1		842,161,1652,180
+child	WinLib Universal Window2	958	1		841,108,1670,137
+child	WinLib Universal Window2	0	1		9,1113,1670,1134
+child	ComboBox	955	1		8,1090,1671,1113
+child	Edit	1001	1		320,1094,1651,1109
+child	Static	957	1		12,1094,320,1109

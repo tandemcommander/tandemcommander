@@ -1,0 +1,90 @@
+dark512_plugins shh02: waiting for the mutex Local\Tandem512Probe (14:59:46)
+dark512_plugins shh02: mutex taken (14:59:46)
+dark512_plugins shh02 on C:\Users\pavel\AppData\Local\Temp\tc512_before_build\Debug_x64\tandemcommander.exe; OS 10.0.26300.0; registry key existed True, backup C:\Users\pavel\AppData\Local\Temp\tc512pl_backup.reg
+probe configuration: English, hot keys [regedt.spl item 1: hot key 0x1034A; checksum.spl item 1: hot key 0x1034B]; FTP / SFTP bookmarks and histories, Git Client tabs / recent / GitPath set aside
+--- sheets dark (14:59:47)
+  plugins manager: 21 plug-ins: 7zip=7-Zip; checksum=Checksum; codeview=Code Viewer; dbviewer=Database Viewer; diskmap=DiskMap; ftp=FTP Client; filecomp=File Comparator; folders=Folders; gitclient=Git Client; mdview=Markdown Viewer; pictview=PictView; portables=Portable Devices; peviewer=Portable Executable Viewer; regedt=Registry Editor; renamer=Renamer; sftp=SFTP Client; tar=TAR; uncab=UnCAB; uniso=UnISO; undelete=Undelete; zip=ZIP
+  captured 7zip-config__dark.png (346x364)
+  captured checksum-config__dark.png (300x216)
+  captured codeview-config__dark.png (466x348)
+  captured dbviewer-config__dark.png (439x210)
+  ftp sheet 'FTP Configuration': 8 pages, a property sheet
+  captured ftp-config-0-general__dark.png (545x462)
+ROWS: SHEET-TABS-ftp DARK tab strip (x14..531 y38..60) most frequent colour #262626, pixels of other colours 6152
+  captured ftp-config-1-defaults__dark.png (545x462)
+  captured ftp-config-2-confirmations__dark.png (545x462)
+  captured ftp-config-3-operations-1__dark.png (545x462)
+  captured ftp-config-4-operations-2__dark.png (545x462)
+  captured ftp-config-5-advanced__dark.png (545x462)
+  captured ftp-config-6-logs__dark.png (545x462)
+  captured ftp-config-7-servers__dark.png (545x462)
+  gitclient sheet 'Git Client Options': 7 pages, a dialog with its own tab control
+  captured gitclient-config-0-page0__dark.png (536x579)
+ROWS: SHEET-TABS-gitclient DARK tab strip (x20..516 y43..71) most frequent colour #2D2D2D, pixels of other colours 2189
+  captured gitclient-config-1-page1__dark.png (536x579)
+  captured gitclient-config-2-page2__dark.png (536x579)
+  captured gitclient-config-3-page3__dark.png (536x579)
+  captured gitclient-config-4-page4__dark.png (536x579)
+  captured gitclient-config-5-page5__dark.png (536x579)
+  captured gitclient-config-6-page6__dark.png (536x579)
+  captured mdview-config__dark.png (421x218)
+  pictview sheet 'PictView Configuration': 5 pages, a property sheet
+  captured pictview-config-0-appearance__dark.png (438x352)
+ROWS: SHEET-TABS-pictview DARK tab strip (x14..424 y38..60) most frequent colour #2D2D2D, pixels of other colours 5148
+  captured pictview-config-1-colors__dark.png (438x352)
+  captured pictview-config-2-keyboard-mouse__dark.png (438x352)
+  captured pictview-config-3-tools__dark.png (438x352)
+  captured pictview-config-4-advanced__dark.png (438x352)
+  captured peviewer-config__dark.png (535x289)
+  captured regedt-config__dark.png (436x205)
+  captured renamer-config__dark.png (402x299)
+  captured sftp-config__dark.png (565x445)
+  captured uncab-config__dark.png (346x177)
+  captured uniso-config__dark.png (346x174)
+  captured undelete-config__dark.png (402x202)
+  captured zip-config__dark.png (484x489)
+  filecomp sheet 'File Comparator Configuration': 3 pages, a property sheet
+  captured filecomp-config-0-general__dark.png (417x467)
+ROWS: SHEET-TABS-filecomp DARK tab strip (x14..403 y38..60) most frequent colour #2D2D2D, pixels of other colours 3744
+  NOT DRIVEN filecomp-config-1-page1 dark: the repaint (RedrawWindow) of this page blocked the probe for 15 s - the program stays blocked; the rest of this sheet and section skipped (feature 511: File Comparator Colors in Dark)
+  NOT DRIVEN filecomp-config-2-page2 dark: not reached: an earlier page of this sheet blocked the program
+  filecomp: the program blocked - the section ends here
+ROWS: DEFAULT-SAME DEFAULT 7zip-config__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT checksum-config__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT codeview-config__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT dbviewer-config__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT ftp-config-0-general__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT ftp-config-1-defaults__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT ftp-config-2-confirmations__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT ftp-config-3-operations-1__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT ftp-config-4-operations-2__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT ftp-config-5-advanced__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT ftp-config-6-logs__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT ftp-config-7-servers__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT gitclient-config-0-page0__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT gitclient-config-1-page1__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT gitclient-config-2-page2__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT gitclient-config-3-page3__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT gitclient-config-4-page4__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT gitclient-config-5-page5__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT gitclient-config-6-page6__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT mdview-config__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT pictview-config-0-appearance__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT pictview-config-1-colors__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT pictview-config-2-keyboard-mouse__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT pictview-config-3-tools__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT pictview-config-4-advanced__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT peviewer-config__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT regedt-config__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT renamer-config__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT sftp-config__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT uncab-config__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT uniso-config__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT undelete-config__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT zip-config__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT filecomp-config-0-general__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT filecomp-config-1-colors__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT filecomp-config-2-default-compare-options__default.png: missing in this run
+Registry: restored; identical=True; SHA-256 before AB741BA6A34CB803C329065D06BADBB3060C3A3D793AE6C70EEA3F8EB555424F / after AB741BA6A34CB803C329065D06BADBB3060C3A3D793AE6C70EEA3F8EB555424F
+registry restored+identical: True
+index: 40 lines (6 NOT DRIVEN) in D:\Projects\tandemcommander\specs\512-dark-program-wide\probe\captures_shh02\index_plugins.tsv

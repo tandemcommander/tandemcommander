@@ -1,0 +1,16 @@
+dark512_core lsfx on D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe; OS 10.0.26300.0; themes Default; only 'lists'
+---- theme default
+  section lists default: 17 s
+ROWS: DEFAULT-SAME default core-dlg-autoconfig__default.png: 450 pixels differ from before2
+ROWS: DEFAULT-SAME default core-dlg-find-ignore-toggled__default.png: 1956 pixels differ from before2
+ROWS: DEFAULT-SAME default core-dlg-find-ignore__default.png: 1956 pixels differ from before2
+ROWS: DEFAULT-SAME default core-dlg-import-groups__default.png: 5927 pixels differ from before2
+ROWS: DEFAULT-SAME default core-dlg-import-source__default.png: 5292 pixels differ from before2
+ROWS: DEFAULT-SAME default core-list-autoconfig__default.png: 127 pixels differ from before2
+ROWS: DEFAULT-SAME default core-list-find-ignore-toggled__default.png: 0 pixels differ from before2
+ROWS: DEFAULT-SAME default core-list-find-ignore__default.png: 0 pixels differ from before2
+ROWS: DEFAULT-SAME default core-list-import-groups__default.png: 523 pixels differ from before2
+Registry: restored; identical=True; SHA-256 before AB741BA6A34CB803C329065D06BADBB3060C3A3D793AE6C70EEA3F8EB555424F / after AB741BA6A34CB803C329065D06BADBB3060C3A3D793AE6C70EEA3F8EB555424F
+registry restored+identical: True
+index.tsv rebuilt: 9 core lines + 0 lines of the other probes' index files
+captures: dark 0, default 9; NOT DRIVEN entries 0; ROWS lines 9

@@ -1,0 +1,125 @@
+level	class	id	visible	text	rect
+top	UAC_InputIndicatorOverlayWnd	0	1		0,0,50,50
+top	UAC Input Indicator	0	1		0,0,50,50
+child	DirectUIHWND	0	1		0,0,50,50
+top	#32770	0	1	Git Client Options	0,0,536,579
+child	SysTabControl32	2999	1		20,43,516,513
+child	msctls_updown32	1	0		-8,44,30,63
+child	Button	1000	0	&Refresh automatically when files change	36,79,500,99
+child	Button	1001	0	Reopen the repository &tabs of the last session	36,103,500,123
+child	Button	1002	0	Close the progress &window when an operation succeeds	36,127,500,147
+child	Static	-1	0	The window stays open after a failure, a cancel, a message from the remote or a hook, or a question during the operation.	53,157,500,187
+child	Static	-1	0	Re&cent repositories remembered:	36,201,334,216
+child	Edit	1004	0	20	334,197,414,220
+child	Static	-1	0	Git	36,236,500,251
+child	Static	-1	0	C:\Program Files\Git\cmd\git.exe  (Git 2.51.1.windows.1, LFS 3.7.1)	36,261,500,276
+child	Static	-1	0	The Git Client uses the Git installed in Windows (the command git). Install or update Git for Windows to change it.	36,286,500,316
+child	Static	-1	0	&Commits loaded at once (0 = all):	36,83,334,98
+child	Edit	1008	0	10000	334,79,414,102
+child	Static	-1	0	More commits load when you scroll to the end or choose Load more.	36,112,500,127
+child	Static	-1	0	Dates &show:	36,137,500,152
+child	ComboBox	1010	0		36,156,500,179
+child	Button	1011	0	Show &relative dates (2 hours ago)	36,189,500,209
+child	Static	-1	0	Show diffs &as:	36,79,500,94
+child	ComboBox	1012	0		36,98,500,121
+child	Static	-1	0	&Lines of context:	36,135,334,150
+child	Edit	1013	0	3	334,131,414,154
+child	Static	-1	0	&Tab width:	36,168,334,183
+child	Edit	1014	0	4	334,164,414,187
+child	Button	1015	0	&Ignore Whitespace	36,197,500,217
+child	Button	1016	0	&Show Whitespace	36,221,500,241
+child	Button	1017	1	Show the &50 / 72 character guides in the commit message	36,79,500,99
+child	Static	-1	1	&Warn before staging files larger than (MB, 0 = never):	36,113,334,128
+child	Edit	1018	1	50	334,109,414,132
+child	Button	1019	0	Pull, push and fetch &without their dialogs when the branch has an upstream	36,79,500,99
+child	Button	1020	0	Remove remote branches that &no longer exist	36,103,500,123
+child	Button	1021	0	Allow &force push (with lease)	36,127,500,147
+child	Static	-1	0	Force push rewrites the history on the remote. Protected branches are never force-pushed.	36,157,500,187
+child	Button	1023	0	Fetch the remotes in the &background (open repositories)	36,197,500,217
+child	Static	-1	0	Fetch &every (minutes):	36,231,334,246
+child	Edit	1024	0	10	334,227,414,250
+child	Static	-1	0	A background fetch never asks for a password and never changes your branches. Off: Git goes to the network only when you fetch, pull, push or clone.	36,260,500,290
+child	Static	-1	0	Where the Git Client keeps passwords	36,79,500,94
+child	Button	1027	0	Use &Git's own setup (recommended)	36,104,500,124
+child	Button	1028	0	Use the Git Client's own &store	36,128,500,148
+child	Static	-1	0	Git's setup:	36,164,500,179
+child	Static	-1	0	Windows Credential Manager (wincred) - from your configuration (C:/Users/pavel/.gitconfig)	36,189,500,219
+child	Static	-1	0	The Git Client's store	36,235,500,250
+child	Static	-1	0	File: C:\Users\pavel\AppData\Local\Tandem Commander\Git Client\credentials.dat	36,260,500,275
+child	Static	-1	0	Encrypted with Windows data protection (DPAPI) for your Windows account: other Windows users and other accounts cannot read it, not even a copy of the file - programs that run under your own account can, as with Windows Credential Manager. Under another a	36,285,500,345
+child	ListBox	1034	0		36,355,500,438
+child	Static	-1	0	(no stored passwords)	36,448,500,463
+child	Static	-1	0	Keep safety &snapshots for (days):	36,83,334,98
+child	Edit	1036	0	30	334,79,414,102
+child	Static	-1	0	&Always keep at least this many snapshots:	36,116,334,131
+child	Edit	1037	0	50	334,112,414,135
+child	Static	-1	0	Before Discard, Reset --hard and similar operations the Git Client stores the files they throw away, so Edit > Undo can bring them back.	36,145,500,175
+child	Button	110	0	&Add...	36,471,124,497
+child	Button	111	0	&Edit...	132,471,220,497
+child	Button	112	0	Dele&te	228,471,316,497
+child	Button	113	0	Delete A&ll	324,471,412,497
+child	Button	1	1	OK	332,533,420,559
+child	Button	2	1	Cancel	428,533,516,559
+child	Button	101	1	&Detect Again	20,533,122,559
+top	#32770	0	1	Plugins Manager	0,0,595,476
+child	Static	2619	1	Installed &Plugins: (total: 21, loaded: 21)	16,38,496,62
+child	WinLib Universal Window2	0	1		429,39,495,61
+child	SysListView32	2601	1		16,62,496,247
+child	SysHeader32	0	1		18,64,477,88
+child	Button	2602	1	&Add...	505,39,580,62
+child	Button	2603	1	&Remove...	505,70,580,93
+child	Button	2606	1	&Configure...	505,101,580,124
+child	Button	2622	1	&Keyboard...	505,132,580,155
+child	Button	2604	1	&Test	505,163,580,186
+child	Button	2616	1	T&est All	505,194,580,217
+child	Button	2605	1	&Unload	505,224,580,247
+child	Button	2607	1	A&bout	505,255,580,278
+child	Button	2608	1	&Focus	505,286,580,309
+child	Static	1154	1	Description:	16,255,79,268
+child	Static	2610	1	A graphical Git client in its own window: history with the commit graph, staging and committing, branches, remotes and Git LFS. Uses the Git installed in Windows.	85,255,495,268
+child	Static	1155	1	Copyright:	16,273,79,286
+child	Static	2611	1	Copyright © 2026 Pavel Stupka	85,273,495,286
+child	Static	1159	1	&Web:	16,291,79,304
+child	Static	2618	1		85,291,495,304
+child	Static	1156	1	Archives:	16,309,79,322
+child	Static	2612	1	(none)	85,309,495,322
+child	Static	1157	1	FS Name:	16,327,79,340
+child	Static	2615	1	(none)	85,327,495,340
+child	Static	1160	1	Thumbnails:	16,345,82,358
+child	Edit	2617	1		82,345,495,365
+child	Static	1158	1	Functions:	16,364,79,377
+child	Static	2613	1	Menu Extension	85,364,495,416
+child	Button	2620	1	&Show Git Client icon in Plugin bar	16,423,466,443
+child	Button	2621	1	Sh&ow FS item in Change Drive menu and Drive bar	16,442,466,462
+child	Button	9	1	&Help	505,406,580,429
+child	Button	1	1	Close	505,437,580,460
+top	TandemCommanderMainWindowVer01	0	1	T512 - left - Tandem Commander 0.6.1 (x64) ST	0,0,1679,1142
+child	ReBarWindow32	0	1		8,31,1671,108
+child	WinLib Universal Window2	0	1		19,84,1669,106
+child	WinLib Universal Window2	0	1		846,59,1669,81
+child	WinLib Universal Window2	0	1		19,58,831,82
+child	WinLib Universal Window2	0	1		19,33,1669,56
+child	WinLib Universal Window2	0	1		9,108,838,1088
+child	WinLib Universal Window2	951	1		9,1068,838,1088
+child	WinLib Universal Window2	952	1		9,137,838,160
+child	WinLib Universal Window2	0	1		9,137,42,160
+child	SalamanderItemsBox	950	1		9,160,838,1068
+child	WinLib Universal Window2	0	1		10,1050,837,1067
+child	ScrollBar	0	1		10,1050,820,1067
+child	ScrollBar	0	1		820,161,837,1050
+child	WinLib Universal Window2	0	1		10,161,820,180
+child	WinLib Universal Window2	958	1		9,108,838,137
+child	WinLib Universal Window2	0	1		841,108,1670,1088
+child	WinLib Universal Window2	951	1		841,1068,1670,1088
+child	WinLib Universal Window2	952	1		841,137,1670,160
+child	WinLib Universal Window2	0	1		841,137,874,160
+child	SalamanderItemsBox	950	1		841,160,1670,1068
+child	WinLib Universal Window2	0	1		842,1050,1669,1067
+child	ScrollBar	0	1		842,1050,1652,1067
+child	ScrollBar	0	1		1652,161,1669,1050
+child	WinLib Universal Window2	0	1		842,161,1652,180
+child	WinLib Universal Window2	958	1		841,108,1670,137
+child	WinLib Universal Window2	0	1		9,1113,1670,1134
+child	ComboBox	955	1		8,1090,1671,1113
+child	Edit	1001	1		320,1094,1651,1109
+child	Static	957	1		12,1094,320,1109

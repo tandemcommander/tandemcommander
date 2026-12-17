@@ -1,0 +1,124 @@
+level	class	id	visible	text	rect
+top	UAC_InputIndicatorOverlayWnd	0	1		0,0,50,50
+top	UAC Input Indicator	0	1		0,0,50,50
+child	DirectUIHWND	0	1		0,0,50,50
+top	#32770	0	1	FTP Configuration	0,0,545,462
+child	#32770	0	1	Defaults	18,60,527,414
+child	Static	3000	1		232,75,513,77
+child	Static	3001	1	Default advanced options for connections	26,68,229,81
+child	Static	3002	1	&Proxy server:	39,88,107,101
+child	ComboBox	531	1		108,84,429,105
+child	Button	532	1	A&dd...	440,83,515,106
+child	Button	521	1	U&se passive transfer mode (may help if you are behind firewall or proxy server)	39,107,456,127
+child	Button	522	1	&Keep connections alive (prevents server from disconnecting you due to no activity)	39,128,473,148
+child	Button	588	1	&Maximal number of concurrent connections to server:	582,283,870,303
+child	Edit	589	1		872,283,916,303
+child	Button	590	1	T&otal speed limit for server:	582,305,753,325
+child	Edit	591	1		872,305,916,325
+child	Button	593	1	Us&e cache for viewed files and lists of files and directories on server (faster browsing)	39,149,486,169
+child	Button	598	1	Compress data transfers if server supports compression (MODE &Z)	39,171,465,191
+child	Static	3003	1	KB/s	921,309,953,322
+child	Static	3004	1		250,214,513,216
+child	Static	3005	1	Default settings for keeping connections alive	26,208,247,221
+child	Static	3006	1	Se&nd:	39,231,74,244
+child	ComboBox	527	1		74,227,245,248
+child	Static	3007	1	e&very:	252,231,287,244
+child	Edit	528	1		290,227,334,247
+child	Static	3008	1	seconds	339,231,390,244
+child	Static	3009	1	S&top sending after:	39,255,140,268
+child	Edit	529	1		201,252,245,272
+child	Static	3010	1	minutes	252,255,303,268
+child	Static	3011	1		155,296,513,298
+child	Static	3012	1	Default file transfer mode	26,289,152,302
+child	Button	523	1	&Binary mode (no changes during tranfers)	39,305,270,325
+child	Button	524	1	AS&CII mode (convert files to use system default line ends)	39,327,350,347
+child	Button	525	1	A&utomatic - ASCII mode for:	39,348,201,368
+child	Edit	526	1		201,348,515,368
+child	Static	530	1	mask hints	387,370,513,383
+child	#32770	0	0	General	18,60,527,414
+child	Button	501	0	Sho&w window with welcome message from server after connect	26,68,365,88
+child	Button	502	0	&Give priority to connections used in panels (faster browsing)	560,271,881,291
+child	Button	503	0	&Total speed limit for FTP client:	560,292,736,312
+child	Edit	504	0		738,292,780,312
+child	Button	506	0	A&ccept hex escape sequences in paths (known from web browsers, e.g. "%20" to " ")	26,89,478,109
+child	Button	507	0	Cl&ose operation dialog automatically when operation is successfully finished in untouched dialog	26,110,526,130
+child	Button	508	0	Op&en Solve Error dialogs for errors automatically if operation dialog is idle	26,132,415,152
+child	Static	3000	0	KB/s	786,296,819,309
+child	Static	3001	0	&Password for anonymous connections (your e-mail):	26,172,290,185
+child	Edit	505	0		291,169,519,189
+child	#32770	0	0	Logs	18,60,527,414
+child	Static	3000	0	KB	405,97,426,110
+child	Static	3001	0		265,80,513,82
+child	Button	651	0	&Enable logging of communication with servers	26,71,262,91
+child	Button	652	0	&Limit size of log for one server to:	39,94,227,114
+child	Edit	653	0		357,94,399,114
+child	Button	654	0	&Maximal number of kept logs for disconnected connections:	39,117,357,137
+child	Edit	655	0		357,117,399,137
+child	Button	656	0	&Disable logging for connections used for file operations	39,140,333,160
+child	Button	1	1	OK	294,424,369,447
+child	Button	2	1	Zrušit	375,424,450,447
+child	Button	12321	0	Použí&t	456,424,531,447
+child	Button	9	1	Nápověda	456,424,531,447
+child	SysTabControl32	12320	1		14,38,531,418
+top	#32770	0	1	Plugins Manager	0,0,595,476
+child	Static	2619	1	Installed &Plugins: (total: 21, loaded: 4)	16,38,496,62
+child	WinLib Universal Window2	0	1		429,39,495,61
+child	SysListView32	2601	1		16,62,496,247
+child	SysHeader32	0	1		18,64,477,88
+child	Button	2602	1	&Add...	505,39,580,62
+child	Button	2603	1	&Remove...	505,70,580,93
+child	Button	2606	1	&Configure...	505,101,580,124
+child	Button	2622	1	&Keyboard...	505,132,580,155
+child	Button	2604	1	&Test	505,163,580,186
+child	Button	2616	1	T&est All	505,194,580,217
+child	Button	2605	1	&Unload	505,224,580,247
+child	Button	2607	1	A&bout	505,255,580,278
+child	Button	2608	1	&Focus	505,286,580,309
+child	Static	1154	1	Description:	16,255,79,268
+child	Static	2610	1	Transfer files and directories over FTP.	85,255,495,268
+child	Static	1155	1	Copyright:	16,273,79,286
+child	Static	2611	1	Copyright © 2002-2026 Open Salamander Authors, © 2026 Pavel Stupka	85,273,495,286
+child	Static	1159	1	&Web:	16,291,79,304
+child	Static	2618	1		85,291,495,304
+child	Static	1156	1	Archives:	16,309,79,322
+child	Static	2612	1	(none)	85,309,495,322
+child	Static	1157	1	FS Name:	16,327,79,340
+child	Static	2615	1	ftp;ftps	85,327,495,340
+child	Static	1160	1	Thumbnails:	16,345,82,358
+child	Edit	2617	1		82,345,495,365
+child	Static	1158	1	Functions:	16,364,79,377
+child	Static	2613	1	Menu Extension, File System (FS)	85,364,495,416
+child	Button	2620	1	&Show FTP Client icon in Plugin bar	16,423,466,443
+child	Button	2621	1	Sh&ow FTP Client item in Change Drive menu and Drive bar	16,442,466,462
+child	Button	9	1	&Help	505,406,580,429
+child	Button	1	1	Close	505,437,580,460
+top	TandemCommanderMainWindowVer01	0	1	T512 - left - Tandem Commander 0.6.1 (x64) ST	0,0,1679,1142
+child	ReBarWindow32	0	1		8,31,1671,108
+child	WinLib Universal Window2	0	1		19,84,1669,106
+child	WinLib Universal Window2	0	1		846,59,1669,81
+child	WinLib Universal Window2	0	1		19,58,831,82
+child	WinLib Universal Window2	0	1		19,33,1669,56
+child	WinLib Universal Window2	0	1		9,108,838,1088
+child	WinLib Universal Window2	951	1		9,1068,838,1088
+child	WinLib Universal Window2	952	1		9,137,838,160
+child	WinLib Universal Window2	0	1		9,137,42,160
+child	SalamanderItemsBox	950	1		9,160,838,1068
+child	WinLib Universal Window2	0	1		10,1050,837,1067
+child	ScrollBar	0	1		10,1050,820,1067
+child	ScrollBar	0	1		820,161,837,1050
+child	WinLib Universal Window2	0	1		10,161,820,180
+child	WinLib Universal Window2	958	1		9,108,838,137
+child	WinLib Universal Window2	0	1		841,108,1670,1088
+child	WinLib Universal Window2	951	1		841,1068,1670,1088
+child	WinLib Universal Window2	952	1		841,137,1670,160
+child	WinLib Universal Window2	0	1		841,137,874,160
+child	SalamanderItemsBox	950	1		841,160,1670,1068
+child	WinLib Universal Window2	0	1		842,1050,1669,1067
+child	ScrollBar	0	1		842,1050,1652,1067
+child	ScrollBar	0	1		1652,161,1669,1050
+child	WinLib Universal Window2	0	1		842,161,1652,180
+child	WinLib Universal Window2	958	1		841,108,1670,137
+child	WinLib Universal Window2	0	1		9,1113,1670,1134
+child	ComboBox	955	1		8,1090,1671,1113
+child	Edit	1001	1		320,1094,1651,1109
+child	Static	957	1		12,1094,320,1109

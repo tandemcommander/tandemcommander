@@ -1,0 +1,114 @@
+level	class	id	visible	text	rect
+top	UAC_InputIndicatorOverlayWnd	0	1		0,0,50,50
+top	UAC Input Indicator	0	1		0,0,50,50
+child	DirectUIHWND	0	1		0,0,50,50
+top	#32770	0	1	Configuration	0,0,701,750
+child	SysTreeView32	1	1		14,38,232,697
+child	#32770	0	1	History	238,69,687,697
+child	Static	1151	1	You can choose whether recently used values (history) will be stored in Registry as a part of configuration of Tandem Commander and plugins.	240,76,621,102
+child	Button	2646	1	&Save history	240,108,321,128
+child	Button	2650	1	Save List of &Working Directories	255,129,432,149
+child	Static	1152	1	For Command line history (it can contain passwords) you can choose special options.	240,167,582,193
+child	Button	2647	1	&Enable Command line history	240,199,611,219
+child	Button	2648	1	S&ave Command line history	240,220,611,240
+child	Static	1153	1	You can clear all history related data now.	240,258,456,271
+child	Button	2649	1	&Clear History...	240,274,330,297
+child	#32770	0	0	Panels	238,69,687,697
+child	Button	596	0	&Hide files and directories with hidden or system attribute (Ctrl+H)	240,74,588,94
+child	Button	302	0	I&nclude directories to select/unselect operations	240,93,500,113
+child	Static	1150	0	&Show names:	240,123,312,136
+child	ComboBox	393	0		313,119,678,140
+child	Static	1154	0	Sho&w sizes:	240,149,303,162
+child	ComboBox	394	0		313,145,678,166
+child	Static	1151	0	Keyboard	240,171,289,184
+child	Static	1156	0		292,178,682,180
+child	Button	305	0	Redirect t&yping from panel to Command line (hold ALT for Quick Search)	253,189,637,209
+child	Button	307	0	Quick search finds text &anywhere in names and shows only the matches	253,209,637,229
+child	Button	615	0	&Use Shift+number for go to Hot Path (it conflicts with national keyboard layouts)	253,228,676,248
+child	Static	1152	0	Mouse	240,253,274,266
+child	Static	1157	0		277,259,682,261
+child	Button	315	0	&Right-click to open shortcut menu (hold CTRL to select/unselect)	253,271,595,291
+child	Button	306	0	R&ename by slowly clicking the name twice	253,290,483,310
+child	Button	310	0	Cancel &drag-and-drop operations shorter than:	253,310,508,330
+child	Edit	314	0		510,310,552,330
+child	Static	1153	0	ms	558,313,578,326
+child	Static	1155	0	Sorting	240,331,277,344
+child	Static	1158	0		280,337,682,339
+child	Button	386	0	S&ort strings with respect to Regional Settings	253,345,498,365
+child	Button	390	0	Use nu&merical sort for numbers contained in strings	253,365,532,385
+child	Button	391	0	Sor&t by Time order: newer items on top	253,384,472,404
+child	Button	395	0	Sort by T&ime: sort directories by name	253,404,465,424
+child	Button	392	0	Treat dire&ctories as if have extensions (also show extensions in Ext column)	253,423,651,443
+child	#32770	0	0	General	238,69,687,697
+child	Button	301	0	&Save configuration on exit	240,74,390,94
+child	Button	304	0	&Clear read-only attribute when copying from Compact Disc	240,95,554,115
+child	Button	604	0	&Allow only one instance of Tandem Commander at one time	240,116,513,136
+child	Button	303	0	&Use speaker beep to announce finishing of work in inactive window	240,137,597,157
+child	Button	354	0	C&lose shell window after command execution (in Command line)	240,158,581,178
+child	Button	312	0	Co&mpare Directories: ignore time differences up to	240,180,513,200
+child	Edit	313	0		514,180,556,200
+child	Static	1151	0	s	562,183,571,196
+child	Button	316	0	Com&pare Directories: ignore time differences of exactly one or two hours	240,201,624,221
+child	Button	597	0	&Open files through salopen.exe (it bypasses shell extensions errors)	240,222,597,242
+child	Button	603	0	S&elect also filename extension in Quick Rename and Pack commands	240,243,605,263
+child	Button	623	0	Select also f&ilename extension in Edit New File command	240,264,543,284
+child	Button	622	0	Use &fast directory move on Novell NetWare	240,285,474,305
+child	Button	624	0	Copy files: use faster asy&nchronous algorithm on network (Windows 7 and later)	240,306,663,326
+child	Button	625	0	&Keep environment variables updated to system values	240,327,530,347
+child	Button	6255	0	Check for a new &version of Tandem Commander at start-up	240,349,663,369
+child	Static	6297	0	&When a new version is found:	256,375,676,388
+child	ComboBox	6298	0		256,392,676,413
+child	#32770	0	0	Recycle Bin	238,69,687,697
+child	Static	1150	0	You can choose whether deleted files and directories will be placed in the Recycle Bin or will be permanently deleted from your disk.	240,76,657,102
+child	Button	1160	0	    	241,115,684,208
+child	Static	1153	0	Hold SHIFT to delete files and directories permanently.	252,137,531,150
+child	Static	1154	0	Confirmations are driven by Recycle Bin properties.	252,152,513,165
+child	Static	1155	0	Delete operation is performed by Windows, so advanced functions 	252,167,593,180
+child	Static	1156	0	such as detailed progress bar, skip, and retry are not supported.	252,181,582,194
+child	Button	1159	0	    	241,223,684,283
+child	Static	1151	0	Hold SHIFT to move files and directories to the Recycle Bin.	252,243,555,256
+child	Static	1152	0	Confirmations are driven by Confirmations page.	252,258,498,271
+child	Button	1161	0	    	241,300,684,393
+child	Button	539	0	Move &all deleted files and directories to the Recycle Bin	252,113,537,133
+child	Button	538	0	&Remove files and directories immediately when deleted	252,220,536,240
+child	Button	540	0	Move &following files to the Recycle Bin, delete others permanently	252,298,590,318
+child	Static	1157	0	Hold SHIFT to delete files and directories permanently.	252,357,531,370
+child	Static	1158	0	Confirmations are driven by Confirmations page.	252,371,498,384
+child	Edit	541	0		252,323,671,343
+child	Static	102	0	mask hints	544,344,670,357
+child	Static	3	1		238,38,687,62
+child	Static	11	1		14,704,687,705
+child	Button	5	1	OK	446,712,521,735
+child	Button	2	1	Cancel	528,712,603,735
+child	Button	9	1	Help	610,712,685,735
+child	ScrollBar	10	1		676,725,693,742
+top	TandemCommanderMainWindowVer01	0	1	T512 - left - Tandem Commander 0.6.1 (x64) ST	0,0,1679,1142
+child	ReBarWindow32	0	1		8,31,1671,108
+child	WinLib Universal Window2	0	1		19,84,1669,106
+child	WinLib Universal Window2	0	1		846,59,1669,81
+child	WinLib Universal Window2	0	1		19,58,831,82
+child	WinLib Universal Window2	0	1		19,33,1669,56
+child	WinLib Universal Window2	0	1		9,108,838,1088
+child	WinLib Universal Window2	951	1		9,1068,838,1088
+child	WinLib Universal Window2	952	1		9,137,838,160
+child	WinLib Universal Window2	0	1		9,137,42,160
+child	SalamanderItemsBox	950	1		9,160,838,1068
+child	WinLib Universal Window2	0	1		10,1050,837,1067
+child	ScrollBar	0	1		10,1050,820,1067
+child	ScrollBar	0	1		820,161,837,1050
+child	WinLib Universal Window2	0	1		10,161,820,180
+child	WinLib Universal Window2	958	1		9,108,838,137
+child	WinLib Universal Window2	0	1		841,108,1670,1088
+child	WinLib Universal Window2	951	1		841,1068,1670,1088
+child	WinLib Universal Window2	952	1		841,137,1670,160
+child	WinLib Universal Window2	0	1		841,137,874,160
+child	SalamanderItemsBox	950	1		841,160,1670,1068
+child	WinLib Universal Window2	0	1		842,1050,1669,1067
+child	ScrollBar	0	1		842,1050,1652,1067
+child	ScrollBar	0	1		1652,161,1669,1050
+child	WinLib Universal Window2	0	1		842,161,1652,180
+child	WinLib Universal Window2	958	1		841,108,1670,137
+child	WinLib Universal Window2	0	1		9,1113,1670,1134
+child	ComboBox	955	1		8,1090,1671,1113
+child	Edit	1001	1		305,1094,1651,1109
+child	Static	957	1		12,1094,305,1109

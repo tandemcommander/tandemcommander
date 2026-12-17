@@ -1,0 +1,50 @@
+dark512_core quick3 on D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe; OS 10.0.26300.0; themes Dark; only 'config,lists,states'
+---- theme dark
+  Configuration dark: 30 pages: General | Panels | History | Recycle Bin | Language | Main Window | Appearance | Tabs | Colors | Keyboard | Confirmations | Change Drive Menu and Drive Bar | Drives | Views | Tree View | User Menu | Hot Paths | Command Shell | Security | Icon Overlays | Viewers and Editors | Viewers and Editors > Viewers | Viewers and Editors > Alternate Viewers | Viewers and Editors > Editors | Viewers and Editors > Internal Viewer | Archivers | Archivers > Archives Associations in Panels | Archivers > External Archivers Locations | Archivers > Packers in Pack Dialog Box | Archivers > Unpackers in Unpack Dialog Box
+ROWS: CHECK-config-general dark 113 px in 8 checked boxes (first box 13 px); first unchecked box 16 px (PrintWindow, chroma > 60); captured again 4 times (blank page or a checked box without its glyph: a capture artefact) - STILL blank/glyphless after the retries
+ROWS: CHECK-config-panels dark 92 px in 8 checked boxes (first box 7 px); first unchecked box 21 px (PrintWindow, chroma > 60); captured again 4 times (blank page or a checked box without its glyph: a capture artefact) - STILL blank/glyphless after the retries
+ROWS: CHECK-config-history dark 31 px in 3 checked boxes (first box 13 px); first unchecked box 13 px (PrintWindow, chroma > 60); captured again 4 times (blank page or a checked box without its glyph: a capture artefact) - STILL blank/glyphless after the retries
+ROWS: GROUP-config-recycle-bin dark frame line #555555, contrast 1,85:1 to the face #2D2D2D (left edge columns: x+0 #555555 1,85:1, x+1 #2D2D2D 1,00:1, x+2 #2D2D2D 1,00:1; bottom row #2D2D2D; PrintWindow)
+ROWS: GROUP-config-language dark frame line #555555, contrast 1,85:1 to the face #2D2D2D (left edge columns: x+0 #555555 1,85:1, x+1 #2D2D2D 1,00:1, x+2 #2D2D2D 1,00:1; bottom row #2D2D2D; PrintWindow)
+ROWS: CHECK-config-main-window dark 21 px in 2 checked boxes (first box 13 px); first unchecked box 13 px (PrintWindow, chroma > 60); captured again 4 times (blank page or a checked box without its glyph: a capture artefact) - STILL blank/glyphless after the retries
+ROWS: CHECK-config-appearance dark 46 px in 4 checked boxes (first box 7 px); first unchecked box 6 px (PrintWindow, chroma > 60); captured again 4 times (blank page or a checked box without its glyph: a capture artefact) - STILL blank/glyphless after the retries
+ROWS: GROUP-config-appearance dark frame line #555555, contrast 1,85:1 to the face #2D2D2D (left edge columns: x+0 #555555 1,85:1, x+1 #2D2D2D 1,00:1, x+2 #2D2D2D 1,00:1; bottom row #2D2D2D; PrintWindow)
+ROWS: CHECK-config-tabs dark 24 px in 2 checked boxes (first box 13 px); first unchecked box - px (PrintWindow, chroma > 60); captured again 4 times (blank page or a checked box without its glyph: a capture artefact) - STILL blank/glyphless after the retries
+ROWS: CHECK-config-colors dark 15 px in 1 checked boxes (first box 15 px); first unchecked box - px (PrintWindow, chroma > 60); captured again 4 times (blank page or a checked box without its glyph: a capture artefact) - STILL blank/glyphless after the retries
+ROWS: CHECK-config-change-drive-menu-and-drive-bar dark 71 px in 6 checked boxes (first box 8 px); first unchecked box - px (PrintWindow, chroma > 60); captured again 4 times (blank page or a checked box without its glyph: a capture artefact) - STILL blank/glyphless after the retries
+ROWS: GROUP-config-change-drive-menu-and-drive-bar dark frame line #555555, contrast 1,85:1 to the face #2D2D2D (left edge columns: x+0 #555555 1,85:1, x+1 #2D2D2D 1,00:1, x+2 #2D2D2D 1,00:1; bottom row #2D2D2D; PrintWindow)
+ROWS: CHECK-config-drives dark 54 px in 6 checked boxes (first box 9 px); first unchecked box 9 px (PrintWindow, chroma > 60); captured again 4 times (blank page or a checked box without its glyph: a capture artefact) - STILL blank/glyphless after the retries
+ROWS: CHECK-config-views dark 21 px in 2 checked boxes (first box 8 px); first unchecked box 6 px (PrintWindow, chroma > 60); captured again 4 times (blank page or a checked box without its glyph: a capture artefact) - STILL blank/glyphless after the retries
+ROWS: GROUP-config-views dark frame line #555555, contrast 1,85:1 to the face #2D2D2D (left edge columns: x+0 #555555 1,85:1, x+1 #2D2D2D 1,00:1, x+2 #2D2D2D 1,00:1; bottom row #2D2D2D; PrintWindow)
+ROWS: CHECK-config-tree-view dark 26 px in 2 checked boxes (first box 13 px); first unchecked box 13 px (PrintWindow, chroma > 60); captured again 4 times (blank page or a checked box without its glyph: a capture artefact) - STILL blank/glyphless after the retries
+ROWS: CHECK-config-hot-paths dark 12 px in 1 checked boxes (first box 12 px); first unchecked box - px (PrintWindow, chroma > 60); captured again 4 times (blank page or a checked box without its glyph: a capture artefact) - STILL blank/glyphless after the retries
+ROWS: GROUP-config-command-shell dark frame line #555555, contrast 1,85:1 to the face #2D2D2D (left edge columns: x+0 #555555 1,85:1, x+1 #2D2D2D 1,00:1, x+2 #2D2D2D 1,00:1; bottom row #2D2D2D; PrintWindow)
+ROWS: GROUP-config-security dark frame line #555555, contrast 1,85:1 to the face #2D2D2D (left edge columns: x+0 #555555 1,85:1, x+1 #2D2D2D 1,00:1, x+2 #2D2D2D 1,00:1; bottom row #2D2D2D; PrintWindow)
+ROWS: CHECK-config-icon-overlays dark 8 px in 1 checked boxes (first box 8 px); first unchecked box - px (PrintWindow, chroma > 60); captured again 4 times (blank page or a checked box without its glyph: a capture artefact) - STILL blank/glyphless after the retries
+ROWS: GROUP-config-viewers dark frame line #555555, contrast 1,85:1 to the face #2D2D2D (left edge columns: x+0 #555555 1,85:1, x+1 #2D2D2D 1,00:1, x+2 #2D2D2D 1,00:1; bottom row #2D2D2D; PrintWindow)
+ROWS: GROUP-config-alternate-viewers dark frame line #555555, contrast 1,85:1 to the face #2D2D2D (left edge columns: x+0 #555555 1,85:1, x+1 #2D2D2D 1,00:1, x+2 #2D2D2D 1,00:1; bottom row #2D2D2D; PrintWindow)
+ROWS: CHECK-config-internal-viewer dark 67 px in 5 checked boxes (first box 15 px); first unchecked box - px (PrintWindow, chroma > 60); captured again 4 times (blank page or a checked box without its glyph: a capture artefact) - STILL blank/glyphless after the retries
+ROWS: GROUP-config-archives-associations-in-panels dark frame line #555555, contrast 1,85:1 to the face #2D2D2D (left edge columns: x+0 #555555 1,85:1, x+1 #2D2D2D 1,00:1, x+2 #2D2D2D 1,00:1; bottom row #2D2D2D; PrintWindow)
+ROWS: GROUP-config-external-archivers-locations dark frame line #555555, contrast 1,85:1 to the face #2D2D2D (left edge columns: x+0 #555555 1,85:1, x+1 #2D2D2D 1,00:1, x+2 #2D2D2D 1,00:1; bottom row #2D2D2D; PrintWindow)
+ROWS: GROUP-config-packers-in-pack-dialog-box dark frame line #555555, contrast 1,85:1 to the face #2D2D2D (left edge columns: x+0 #555555 1,85:1, x+1 #2D2D2D 1,00:1, x+2 #2D2D2D 1,00:1; bottom row #2D2D2D; PrintWindow)
+ROWS: GROUP-config-unpackers-in-unpack-dialog-box dark frame line #555555, contrast 1,85:1 to the face #2D2D2D (left edge columns: x+0 #555555 1,85:1, x+1 #2D2D2D 1,00:1, x+2 #2D2D2D 1,00:1; bottom row #2D2D2D; PrintWindow)
+ROWS: FIELD-REST dark edit on General: PrintWindow ring0 #555555(100%); ring1 #383838(100%) | surface ring0 #555555(100%); ring1 #383838(100%); rect 514,180,556,200
+ROWS: FIELD-FOCUS-edit dark edit on General: PrintWindow ring0 #969696(100%); ring1 #383838(100%) | surface ring0 #969696(100%); ring1 #383838(100%); the thread's focus window 48104832 [Edit] is the field: True; PrintWindow retries 4
+ROWS: FIELD-REST-combo dark combo on Panels: PrintWindow ring0 #555555(100%); ring1 #333333(100%) | surface ring0 #555555(100%); ring1 #333333(100%); rect 313,119,678,140
+ROWS: FIELD-FOCUS-combo dark combo on Panels: PrintWindow ring0 #969696(100%); ring1 #333333(100%) | surface ring0 #969696(100%); ring1 #333333(100%); the thread's focus window 12716018 [ComboBox] is the field: True; PrintWindow retries 4
+  section config dark: 172 s
+  section lists dark: 17 s
+ROWS: SPIN-HOT dark Configuration > Appearance: 0 pixels of the spin differ between a stable rest and the posted mouse move (no hot state drawn - not drivable this way)
+  NOT DRIVEN core-state-spin-hot dark: a posted WM_MOUSEMOVE draws no hot state (the up-down control tracks the real cursor, which the hidden desktop does not move); the rest state is core-state-spin-rest
+  state chkfocus dark: on General
+  state chkdisabled dark: on General
+  state droplist dark: on Panels
+  state combodisabled dark: on General
+  state listbox dark: on Colors
+  state editsel dark: on Select (mask)
+  state spin dark: on Appearance
+  section states dark: 114 s
+Registry: restored; identical=True; SHA-256 before AB741BA6A34CB803C329065D06BADBB3060C3A3D793AE6C70EEA3F8EB555424F / after AB741BA6A34CB803C329065D06BADBB3060C3A3D793AE6C70EEA3F8EB555424F
+registry restored+identical: True
+index.tsv rebuilt: 70 core lines + 0 lines of the other probes' index files
+captures: dark 69, default 0; NOT DRIVEN entries 1; ROWS lines 32

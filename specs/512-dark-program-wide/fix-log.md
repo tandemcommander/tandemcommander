@@ -486,3 +486,175 @@ enabled look (B sev 1); Code View / MD View do not follow a live theme switch (t
 Build after round 2: `build.cmd` BUILD SUCCEEDED; saltests 661,229 / 0 failed; `check_encoding.py --strict` TOTAL 0.
 Quick check (`probe/captures_quick3`, config / lists / states, Dark): labels whole, list text at HEAD0's x, disabled
 labels grey; the remaining differences against after2 are the keyboard cues of that run.
+
+## Material after3 and the speed proofs of round 2 (2026-12-17 afternoon)
+
+`probe/captures_after3/` - the build of round 2 (`7707dc4e`), full core and plug-in probes, the live section
+included (it ran in the full run). Registry restored identical after every run below.
+
+Gate `python probe/gate512.py before2 after3` (`captures_after3/gate.md`): 787 pairs, **BLANK 0, INVENTORY 0 (with
+rectangles), MISSING 0, NOT DRIVEN 0**, PERF 13 (single-pass values, each settled below). Whole-run medians
+after3 / before2 (`probe/perfcmp512.py before2 after3 <theme>`): Dark 0.999 (138 windows), Default 1.004 (142).
+
+Alternating control runs, HEAD0 (`%TEMP%\tc512_before_build`) and the fixed build in the same session, ratio =
+median over the windows of fixed / HEAD0 (`probe/perfcmp512.py H1,H2 F1,F2 <theme>`):
+
+| runs | what | windows | fixed / HEAD0 (mean, best-of) | same build drift |
+|---|---|---|---|---|
+| `perfh3` `perff3` `perfh4` `perff4` | core config + menus + dialogs, Dark | 77 | **0.96**, 0.988 (pairs 0.948, 0.981; sums 657.8 -> 612.1 ms) | 1.003 |
+| `shfx3` `shh03` `shfx4` `shh04` | plug-in configuration sheets, Dark | 21 | **0.896**, 0.913 (pairs 0.843, 1.002) | 0.905 |
+| `ach1` `acfx1` `acfx2` `ach2` | core dialogs, Default | 23 | **0.995**, 0.979 (pairs 0.976, 1.027) | 1.006 |
+| `diag dmh1` `dmf1` `dmf2` `dmh2` (`diag512_paint.ps1 -Main`, 15 repaints per run) | main window, Dark | 1 + 6 children | 16.96 / 17.69 ms -> 16.53 / 17.51 ms = **0.98**; CPU 48.9 / 49.6 -> 49.3 / 50.7 Mcycles | - |
+| same | main window, Default | 1 + 6 children | 14.67 / 15.14 ms -> 14.58 / 15.22 ms = **1.00** | - |
+
+Per child of the main window (Dark, median of 9, HEAD0 pair -> fixed pair): command line (ComboBox 955) 0.95 / 0.99
+-> 0.93 / 0.87 ms, rebar 6.29 / 6.60 -> 6.25 / 6.16, panels 2.02 / 1.96 and 1.97 / 1.94 -> 1.77 / 1.82 and 1.75 /
+1.76, scrollbars 0.28-0.33 both. `core-main-cmdline-focused` (+58 % in after3, 2 samples) and `core-main-window`
+were the pass's noise: the `main` section alternated (`mainh1` `mainf1` `mainf2` `mainh2`, 2 samples each) gave
+the same build 1.24 / 1.32 apart, the 15-sample diag above gives no difference.
+
+Single windows checked:
+- `ftp-config-0-general` Dark (checker S-1, 7.75 -> 61.93 ms in after2): HEAD0 6.70 / 7.00, fixed 5.51 / 7.33 ms
+  (8 samples each) - the after2 value was one spike; the Git Client pages 2 / 3 are in the sheets' 0.896.
+- `core-ctx-panel-item` Dark (checker S-3): HEAD0 10.97 ms (perfh3), fixed 6.73 ms (perff3); the 4th runs caught
+  the closing popup (0.00 / 0.02 ms) on both builds. Not slower where both have a valid sample.
+- `ach0` -> `acfx` (Default dialogs, one pair) was 1.255 for every dialog alike: that pair ran under load; the ABBA
+  repetition above gives 0.995, and after3 / before2 1.004.
+- `core-dlg-autoconfig` Default (checker A C-1, checker B C-2: the status bar's top line and grip missing in
+  after2): the line #D7D7D7 at y 292 and 108 grip pixels are in before, before2, after1, **after3**; after2 had
+  #F0F0F0 and 68. Back to back `lsh0` (HEAD0) / `lsfx` (fixed), `-Only lists -Themes Default`: all 9 captures
+  pixel-identical, gate CLEAN. The after2 capture was taken before the status bar finished painting; no code of
+  the status bar or of Default changed.
+
+## Fix round 3: Dark checkboxes still slower on the Panels page (found before checker iteration 2)
+
+Control run `diag512_paint.ps1 -Themes Dark -Pages Panels -Detail Panels`, ABBA (`result_diag_dph1/dpf1/dpf2/dph2.txt`):
+the whole page HEAD0 16.9 / 15.8 ms, round 2 build 18.1 / 19.1 ms (+14 %); each enabled checkbox HEAD0 0.24-0.32 ms,
+round 2 0.31-0.56 ms (+0.1..+0.25 ms; 14 checkboxes = the page's +2.3 ms). Combo boxes, the tree, the edit and the
+push buttons are equal.
+
+Root cause, measured in isolation (`probe/remapbench/chkbench.cpp`, `build_chk.cmd`; 14 `BS_AUTOCHECKBOX`,
+DarkMode_Explorer, dark parent, `RedrawWindow(...UPDATENOW)` per checkbox, median of 40, two passes, hidden desktop):
+
+| path | /Od us per checkbox | /O2 |
+|---|---|---|
+| native paint (HEAD0) | 200 / 226 | 196 / 205 |
+| round 2: `WM_PRINTCLIENT` straight into the window DC, glyph square clipped out, glyph | 272 / 286 | 269 / 290 |
+| `WM_PRINTCLIENT` into a reused 32-bit DIB, glyph, one BitBlt | **156 / 160** | **157 / 165** |
+| native `WM_PAINT`, then the glyph through `GetDC` | 323 / 320 | 253 / 270 |
+
+The native button renders faster into a memory DIB than into the window DC; the per-paint cost of round 1 was the
+DC + DIB created each time, not the offscreen render. And the round 2 scratch DIB was kept only for one exact size:
+the checkboxes of a page have a dozen widths, so it was recreated on almost every checkbox.
+
+Fix (`src/themes.cpp`): every Dark radio and checkbox renders into the thread's DIB again; the DIB only grows
+(rounded up to 64 x 16 px, at most 2048 x 512; a larger control or a nested paint gets a temporary one) and a control
+uses its top-left part - `CThemeScratch::Stride`. `ThemeRemapDisabledLabel` and `ThemeRemapPushRing`
+(`themes_controls.h`) take the row length (`stride`, default = w); saltests: a stride > w gives the stride = w result
+inside w x h and never touches the pixels right of w; a stride < w does nothing.
+
+### Control runs of chain E (round 2 build, before the round 3 change)
+
+- Plug-in pages and windows in Default (`pdh1 pdf1 pdf2 pdh2`, `-Only sheets,filecomp,gitclient -Themes Default`,
+  25 windows): fixed / HEAD0 **1.004** (pairs 1.018, 1.002; same build 1.012). B's Default plug-in rows (FTP, Git
+  Client, File Comparator, PictView pages, `filecomp-window-surface`, `gitclient-window-surface`) were the after2
+  pass's load.
+- States + viewer + lists (`svh1 svf1 svf2 svh2`, Dark and Default, 28 windows each): Dark 1.073 (pairs 0.945,
+  1.265; same build **0.763**), Default 1.164 (pairs 1.181, 1.197; same build 0.934). The 13 `core-state-*` windows
+  summed (Default / Dark): before2 144.1 / 127.4 ms, after3 134.3 / 137.5, svh1 137.1 / **180.9**, svf1 171.1 /
+  175.3, svf2 166.4 / 174.3, svh2 133.6 / 128.2. A load period covered svh1's Dark half through svf2: HEAD0 itself
+  was 180.9 in it. The two fixed runs were back to back (ABBA), so they both fell into it. Not a measurement under
+  the same conditions; repeated ABAB on the round 3 build.
+- Panels page per child (`dph1 dpf1 dpf2 dph2`): `python probe/diagcmp512.py dph1,dph2 dpf1,dpf2` - page 1.138,
+  the 16 buttons (14 checkboxes) 4.50 -> 6.11 ms (1.355), the static texts 0.995, the combo boxes 1.056: the cause of
+  fix round 3 (above).
+
+### Round 3 regression caught by the after4 material, and its fix
+
+The first round 3 build (grow-only DIB, no DC reset) was checked with `diag dp3*` (per control) and then with the
+full `after4` material. Pixel diff after3 -> after4 (core, Dark): 80 of 162 captures changed. The push buttons of
+every dialog were drawn shifted and partly black, and checkbox labels were cut ("Save con" for "Save configuration
+on exit"). Crops: `probe/round3_regression/` (rows before2 / after3 / after4).
+
+The cause: the one kept memory DC was handed from control to control as the previous control's `WM_PRINTCLIENT`
+left it: a clip region, a viewport origin. Round 2 recreated the DC with every size change, and the OK / Cancel /
+Help buttons share one size, so it never showed there.
+
+Reproduced in isolation: `chkbench.cpp` modes `grow` (labels cut at the previous control's width, the rest black)
+and `growrst` (whole, the label pixels equal to the native paint); `remapbench/chk_*.png`, `chkbench2_od.out`.
+
+Fix: `ThemeScratchBegin` resets the kept DC (clip, viewport and window origin), saves it (`SaveDC`) and clips it to
+w x h; `ThemeScratchEnd` restores it.
+
+The speed numbers of that build are void, because clipped paints are cheaper:
+- `dp3*` and `dp4*`;
+- the 'dib' column of the first chkbench run is valid: there all 14 checkboxes had one size.
+
+`captures_after4` was the broken build's material and is not used. The material of the fixed build is `after5`.
+Isolated cost with the reset (`chkbench2_od.out`, 14 checkboxes of 5 widths): native 147-152 us, `growrst`
+135 us.
+
+Lesson for this run: a quick visual check of the changed controls comes before any timing or full run (rule
+"function first, then speed").
+
+## Material after5 (the fixed round 3 build) and its checks
+
+Built after the DC reset; `build.cmd` BUILD SUCCEEDED, saltests 661,241 / 0 failed, `check_encoding.py --strict`
+TOTAL 0. Quick visual run first (`captures_quick4`: config, states, dialogs and lists in Dark against after3):
+- 57 captures identical;
+- 32 within 2 units per channel: ClearType rounding of the labels, which are now rendered into a 32-bit DIB;
+- 3 differ more: the clock in two time pickers and a caret.
+
+Per control, ABAB (`python probe/diagcmp512.py dp5h1,dp5h2 dp5f1,dp5f2`):
+
+| page | Dark page | Dark buttons (checkboxes) | Dark edit | Default page |
+|---|---|---|---|---|
+| General | **0.982** | 0.957 | 0.667 | 0.993 |
+| Panels | **1.012** | 0.931 | 0.789 | 0.992 |
+
+Full material `captures_after5` (core 18:36, plug-ins 18:57; registry restored identical).
+
+Gate `python probe/gate512.py before2 after5`:
+- **INVENTORY 0, MISSING 0**;
+- BLANK 1: `ftp-dlg-connect` Default;
+- PERF 6 single-pass rows.
+
+Pixel diff after3 -> after5:
+
+| | identical | within 2 units | more |
+|---|---|---|---|
+| core Dark | 122 | 32 | 8 |
+| core Default | 155 | 0 | 8 |
+| plug-ins Dark | 202 | 27 | 12 |
+| plug-ins Default | 238 | 4 | 12 |
+
+The "more" ones:
+- time pickers' clocks, carets, the fixture files' dates in panels, Disk Map and Git Client;
+- the drive menu's free space;
+- the submenu arrow of a popup's last item;
+- the FTP configuration's caption: active in after5, inactive before (the focus);
+- three partial paints, to be settled by control runs:
+  - `ftp-dlg-connect` Default: the lower half (Password, Save password, Advanced, the buttons) not painted in the
+    capture. Inventory identical to before2 (class, id, visible, text), the buttons visible.
+  - `renamer-dlg` Dark: the third preview row without Date / Time / Path. In before2 the preview was still empty
+    at the moment of capture.
+  - `core-config-external-archivers-locations` Default: the OK / Cancel / Help strip, measured as dark text
+    pixels in it - 243 in before / before2 / cueh0 / cuefx / after1 / after2, 0 in after3, 100 in after5. The
+    inventory shows the three buttons visible. before2's note: PrintWindow was stale, the client area came from
+    the window DC.
+
+Default code paths are unchanged by rounds 2 and 3: every change is under `IsDarkThemeActive()`, except one. A
+list view's checkbox images are regenerated after a live switch back to Default, and that keeps the current cell size
+(13 x 13 - the native one).
+
+### Chain H interrupted by the maintainer's own copy (19:17)
+
+`p5h2` aborted: a foreign instance (`Desktop\Tandem Commander\tandemcommander.exe`) started. The probe did not
+restore the key while that copy runs; its backup `%TEMP%\tc512_core_backup.reg` is restored by
+`restore_when_free2.ps1` once no copy has run for 30 s. That script exports the state at that moment first. Done
+before the abort:
+- `cfh0` / `cffx` (Default Configuration, back to back): the External Archivers Locations strip is 243 text pixels
+  on both builds - settled as a capture artefact. 41 of 44 captures are identical, 3 differ only by the caret.
+  Timings fixed / HEAD0 0.931.
+- `p5h1` / `p5f1` (core config + menus + dialogs + states, Dark, 92 windows): 1.009.
+The rest of the chain runs once the key is restored.

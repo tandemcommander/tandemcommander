@@ -1,0 +1,149 @@
+diag512_paint dp5f1 on D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe; themes Dark,Default
+  tree items: General | Panels | History | Recycle Bin | Language | Main Window | Appearance | Tabs | Colors | Keyboard | Confirmations | Change Drive Menu and Drive Bar | Drives | Views | Tree View | User Menu | Hot Paths | Command Shell | Security | Icon Overlays | Viewers and Editors | Archivers | Archives Associations in Panels | External Archivers Locations | Packers in Pack Dialog Box | Unpackers in Unpack Dialog Box | Viewers | Alternate Viewers | Editors | Internal Viewer
+ROW INV dp5f1 dark general: children 44, visible 26 [#32770=1 Button=17 ComboBox=1 Edit=1 ScrollBar=1 Static=4 SysTreeView32=1]
+ROW IDLE dp5f1 dark general: 0 ms CPU in 2000 ms; GDI objects 663
+ROW SETTLED dp5f1 dark general: page content PrintWindow 6092 / window DC 6092; OK button PrintWindow 0 / window DC 0
+ROW PAINT dp5f1 dark general: median 95 ms to 97 % content (runs 34,167,82,95,161); not reached in 10 s: 0; median CPU per repaint 16 ms
+ROW PAINTDC dp5f1 dark general: median 43 ms to 97 % content in the window DC (runs 49,34,45,37,43,37,46); not reached in 10 s: 0; median program CPU per repaint 32,2 Mcycles (runs 32,2,32,1,31,3,31,4,32,6,32,9,32,2)
+ROW UPDATECPU dp5f1 dark general: median 35 Mcycles of program CPU per synchronous repaint (runs 44,6,35,34,9,35,6,35,3,34,6,34,9)
+ROW UPDATENOW dp5f1 dark general: median 10,7 ms for RedrawWindow(INVALIDATE|ERASE|FRAME|ALLCHILDREN|UPDATENOW) (runs 13,7,10,6,10,6,10,8,10,7,10,5,10,7)
+ROW CHILD dp5f1 dark general: SysTreeView32 id 1 at 14,38,232,697: median 1,63 ms
+ROW CHILD dp5f1 dark general: Button id 301 at 240,74,390,94: median 0,2 ms
+ROW CHILD dp5f1 dark general: Button id 304 at 240,95,554,115: median 0,22 ms
+ROW CHILD dp5f1 dark general: Button id 604 at 240,116,513,136: median 0,2 ms
+ROW CHILD dp5f1 dark general: Button id 303 at 240,137,597,157: median 0,21 ms
+ROW CHILD dp5f1 dark general: Button id 354 at 240,158,581,178: median 0,22 ms
+ROW CHILD dp5f1 dark general: Button id 312 at 240,180,513,200: median 0,19 ms
+ROW CHILD dp5f1 dark general: Edit id 313 at 514,180,556,200: median 0,19 ms
+ROW CHILD dp5f1 dark general: Static id 1151 at 562,183,571,196: median 0,18 ms
+ROW CHILD dp5f1 dark general: Button id 316 at 240,201,624,221: median 0,19 ms
+ROW CHILD dp5f1 dark general: Button id 597 at 240,222,597,242: median 0,19 ms
+ROW CHILD dp5f1 dark general: Button id 603 at 240,243,605,263: median 0,19 ms
+ROW CHILD dp5f1 dark general: Button id 623 at 240,264,543,284: median 0,19 ms
+ROW CHILD dp5f1 dark general: Button id 622 at 240,285,474,305: median 0,18 ms
+ROW CHILD dp5f1 dark general: Button id 624 at 240,306,663,326: median 0,21 ms
+ROW CHILD dp5f1 dark general: Button id 625 at 240,327,530,347: median 0,2 ms
+ROW CHILD dp5f1 dark general: Button id 6255 at 240,349,663,369: median 0,31 ms
+ROW CHILD dp5f1 dark general: Static id 6297 at 256,375,676,388: median 0,29 ms
+ROW CHILD dp5f1 dark general: ComboBox id 6298 at 256,392,676,413: median 0,29 ms
+ROW CHILD dp5f1 dark general: Static id 3 at 238,38,687,62: median 0,94 ms
+ROW CHILD dp5f1 dark general: Static id 11 at 14,704,687,705: median 0,08 ms
+ROW CHILD dp5f1 dark general: Button id 5 at 446,712,521,735: median 0,19 ms
+ROW CHILD dp5f1 dark general: Button id 2 at 528,712,603,735: median 0,22 ms
+ROW CHILD dp5f1 dark general: Button id 9 at 610,712,685,735: median 0,19 ms
+ROW CHILD dp5f1 dark general: ScrollBar id 10 at 676,725,693,742: median 0,22 ms
+ROW INV dp5f1 dark panels: children 70, visible 33 [#32770=1 Button=16 ComboBox=2 Edit=1 ScrollBar=1 Static=11 SysTreeView32=1]
+ROW IDLE dp5f1 dark panels: 0 ms CPU in 2000 ms; GDI objects 665
+ROW SETTLED dp5f1 dark panels: page content PrintWindow 9989 / window DC 9989; OK button PrintWindow 0 / window DC 0
+ROW PAINT dp5f1 dark panels: median 91 ms to 97 % content (runs 34,98,36,94,91); not reached in 10 s: 0; median CPU per repaint 31 ms
+ROW PAINTDC dp5f1 dark panels: median 42 ms to 97 % content in the window DC (runs 33,44,36,42,53,61,38); not reached in 10 s: 0; median program CPU per repaint 36,2 Mcycles (runs 37,4,35,5,36,3,36,4,34,6,35,7,36,2)
+ROW UPDATECPU dp5f1 dark panels: median 39,4 Mcycles of program CPU per synchronous repaint (runs 39,4,39,2,38,9,39,4,38,8,41,4,40,4)
+ROW UPDATENOW dp5f1 dark panels: median 12 ms for RedrawWindow(INVALIDATE|ERASE|FRAME|ALLCHILDREN|UPDATENOW) (runs 12,11,9,11,8,12,11,8,12,8,12,3)
+ROW CHILD dp5f1 dark panels: SysTreeView32 id 1 at 14,38,232,697: median 1,64 ms
+ROW CHILD dp5f1 dark panels: Button id 596 at 240,74,588,94: median 0,2 ms
+ROW CHILD dp5f1 dark panels: Button id 302 at 240,93,500,113: median 0,25 ms
+ROW CHILD dp5f1 dark panels: Static id 1150 at 240,123,312,136: median 0,13 ms
+ROW CHILD dp5f1 dark panels: ComboBox id 393 at 313,119,678,140: median 0,25 ms
+ROW CHILD dp5f1 dark panels: Static id 1154 at 240,149,303,162: median 0,13 ms
+ROW CHILD dp5f1 dark panels: ComboBox id 394 at 313,145,678,166: median 0,3 ms
+ROW CHILD dp5f1 dark panels: Static id 1151 at 240,171,289,184: median 0,14 ms
+ROW CHILD dp5f1 dark panels: Static id 1156 at 292,178,682,180: median 0,09 ms
+ROW CHILD dp5f1 dark panels: Button id 305 at 253,189,637,209: median 0,2 ms
+ROW CHILD dp5f1 dark panels: Button id 307 at 253,209,637,229: median 0,2 ms
+ROW CHILD dp5f1 dark panels: Button id 615 at 253,228,676,248: median 0,2 ms
+ROW CHILD dp5f1 dark panels: Static id 1152 at 240,253,274,266: median 0,12 ms
+ROW CHILD dp5f1 dark panels: Static id 1157 at 277,259,682,261: median 0,08 ms
+ROW CHILD dp5f1 dark panels: Button id 315 at 253,271,595,291: median 0,2 ms
+ROW CHILD dp5f1 dark panels: Button id 306 at 253,290,483,310: median 0,19 ms
+ROW CHILD dp5f1 dark panels: Button id 310 at 253,310,508,330: median 0,19 ms
+ROW CHILD dp5f1 dark panels: Edit id 314 at 510,310,552,330: median 0,21 ms
+ROW CHILD dp5f1 dark panels: Static id 1153 at 558,313,578,326: median 0,15 ms
+ROW CHILD dp5f1 dark panels: Static id 1155 at 240,331,277,344: median 0,16 ms
+ROW CHILD dp5f1 dark panels: Static id 1158 at 280,337,682,339: median 0,14 ms
+ROW CHILD dp5f1 dark panels: Button id 386 at 253,345,498,365: median 0,2 ms
+ROW CHILD dp5f1 dark panels: Button id 390 at 253,365,532,385: median 0,2 ms
+ROW CHILD dp5f1 dark panels: Button id 391 at 253,384,472,404: median 0,19 ms
+ROW CHILD dp5f1 dark panels: Button id 395 at 253,404,465,424: median 0,19 ms
+ROW CHILD dp5f1 dark panels: Button id 392 at 253,423,651,443: median 0,22 ms
+ROW CHILD dp5f1 dark panels: Static id 3 at 238,38,687,62: median 0,9 ms
+ROW CHILD dp5f1 dark panels: Static id 11 at 14,704,687,705: median 0,09 ms
+ROW CHILD dp5f1 dark panels: Button id 5 at 446,712,521,735: median 0,19 ms
+ROW CHILD dp5f1 dark panels: Button id 2 at 528,712,603,735: median 0,19 ms
+ROW CHILD dp5f1 dark panels: Button id 9 at 610,712,685,735: median 0,19 ms
+ROW CHILD dp5f1 dark panels: ScrollBar id 10 at 676,725,693,742: median 0,14 ms
+ROW CLOSE dp5f1 dark: Configuration closed by Cancel: True
+  tree items: General | Panels | History | Recycle Bin | Language | Main Window | Appearance | Tabs | Colors | Keyboard | Confirmations | Change Drive Menu and Drive Bar | Drives | Views | Tree View | User Menu | Hot Paths | Command Shell | Security | Icon Overlays | Viewers and Editors | Archivers | Archives Associations in Panels | External Archivers Locations | Packers in Pack Dialog Box | Unpackers in Unpack Dialog Box | Viewers | Alternate Viewers | Editors | Internal Viewer
+ROW INV dp5f1 default general: children 52, visible 26 [#32770=1 Button=17 ComboBox=1 Edit=1 ScrollBar=1 Static=4 SysTreeView32=1]
+ROW IDLE dp5f1 default general: 0 ms CPU in 2000 ms; GDI objects 549
+ROW SETTLED dp5f1 default general: page content PrintWindow 5866 / window DC 8026; OK button PrintWindow 0 / window DC 0
+ROW PAINT dp5f1 default general: median 36 ms to 97 % content (runs 37,30,36,41,33); not reached in 10 s: 0; median CPU per repaint 16 ms
+ROW PAINTDC dp5f1 default general: median 43 ms to 97 % content in the window DC (runs 43,36,38,54,55,45,37); not reached in 10 s: 0; median program CPU per repaint 34,2 Mcycles (runs 33,6,34,2,34,6,35,4,34,30,7,34,7)
+ROW UPDATECPU dp5f1 default general: median 37 Mcycles of program CPU per synchronous repaint (runs 43,2,36,7,36,7,36,6,39,9,38,8,37)
+ROW UPDATENOW dp5f1 default general: median 13,7 ms for RedrawWindow(INVALIDATE|ERASE|FRAME|ALLCHILDREN|UPDATENOW) (runs 15,4,13,6,13,5,13,4,14,5,14,3,13,7)
+ROW CHILD dp5f1 default general: SysTreeView32 id 1 at 14,38,232,697: median 1,55 ms
+ROW CHILD dp5f1 default general: Button id 301 at 240,74,390,94: median 0,2 ms
+ROW CHILD dp5f1 default general: Button id 304 at 240,95,554,115: median 0,2 ms
+ROW CHILD dp5f1 default general: Button id 604 at 240,116,513,136: median 0,22 ms
+ROW CHILD dp5f1 default general: Button id 303 at 240,137,597,157: median 0,21 ms
+ROW CHILD dp5f1 default general: Button id 354 at 240,158,581,178: median 0,21 ms
+ROW CHILD dp5f1 default general: Button id 312 at 240,180,513,200: median 0,21 ms
+ROW CHILD dp5f1 default general: Edit id 313 at 514,180,556,200: median 0,26 ms
+ROW CHILD dp5f1 default general: Static id 1151 at 562,183,571,196: median 0,1 ms
+ROW CHILD dp5f1 default general: Button id 316 at 240,201,624,221: median 0,21 ms
+ROW CHILD dp5f1 default general: Button id 597 at 240,222,597,242: median 0,21 ms
+ROW CHILD dp5f1 default general: Button id 603 at 240,243,605,263: median 0,25 ms
+ROW CHILD dp5f1 default general: Button id 623 at 240,264,543,284: median 0,21 ms
+ROW CHILD dp5f1 default general: Button id 622 at 240,285,474,305: median 0,21 ms
+ROW CHILD dp5f1 default general: Button id 624 at 240,306,663,326: median 0,21 ms
+ROW CHILD dp5f1 default general: Button id 625 at 240,327,530,347: median 0,2 ms
+ROW CHILD dp5f1 default general: Button id 6255 at 240,349,663,369: median 0,21 ms
+ROW CHILD dp5f1 default general: Static id 6297 at 256,375,676,388: median 0,78 ms
+ROW CHILD dp5f1 default general: ComboBox id 6298 at 256,392,676,413: median 0,22 ms
+ROW CHILD dp5f1 default general: Static id 3 at 238,38,687,62: median 0,88 ms
+ROW CHILD dp5f1 default general: Static id 11 at 14,704,687,705: median 0,06 ms
+ROW CHILD dp5f1 default general: Button id 5 at 446,712,521,735: median 0,19 ms
+ROW CHILD dp5f1 default general: Button id 2 at 528,712,603,735: median 0,19 ms
+ROW CHILD dp5f1 default general: Button id 9 at 610,712,685,735: median 0,26 ms
+ROW CHILD dp5f1 default general: ScrollBar id 10 at 676,725,693,742: median 0,15 ms
+ROW INV dp5f1 default panels: children 52, visible 33 [#32770=1 Button=16 ComboBox=2 Edit=1 ScrollBar=1 Static=11 SysTreeView32=1]
+ROW IDLE dp5f1 default panels: 0 ms CPU in 2000 ms; GDI objects 549
+ROW SETTLED dp5f1 default panels: page content PrintWindow 10180 / window DC 10180; OK button PrintWindow 0 / window DC 0
+ROW PAINT dp5f1 default panels: median 99 ms to 97 % content (runs 32,93,99,99,103); not reached in 10 s: 0; median CPU per repaint 31 ms
+ROW PAINTDC dp5f1 default panels: median 50 ms to 97 % content in the window DC (runs 50,38,39,36,54,52,52); not reached in 10 s: 0; median program CPU per repaint 35,9 Mcycles (runs 34,9,36,2,34,2,35,4,36,2,36,1,35,9)
+ROW UPDATECPU dp5f1 default panels: median 38,7 Mcycles of program CPU per synchronous repaint (runs 39,3,38,7,38,1,38,3,38,7,47,38,4)
+ROW UPDATENOW dp5f1 default panels: median 11,7 ms for RedrawWindow(INVALIDATE|ERASE|FRAME|ALLCHILDREN|UPDATENOW) (runs 12,11,8,11,6,11,6,11,7,14,3,11,7)
+ROW CHILD dp5f1 default panels: SysTreeView32 id 1 at 14,38,232,697: median 1,57 ms
+ROW CHILD dp5f1 default panels: Button id 596 at 240,74,588,94: median 0,21 ms
+ROW CHILD dp5f1 default panels: Button id 302 at 240,93,500,113: median 0,2 ms
+ROW CHILD dp5f1 default panels: Static id 1150 at 240,123,312,136: median 0,13 ms
+ROW CHILD dp5f1 default panels: ComboBox id 393 at 313,119,678,140: median 0,22 ms
+ROW CHILD dp5f1 default panels: Static id 1154 at 240,149,303,162: median 0,12 ms
+ROW CHILD dp5f1 default panels: ComboBox id 394 at 313,145,678,166: median 0,22 ms
+ROW CHILD dp5f1 default panels: Static id 1151 at 240,171,289,184: median 0,11 ms
+ROW CHILD dp5f1 default panels: Static id 1156 at 292,178,682,180: median 0,07 ms
+ROW CHILD dp5f1 default panels: Button id 305 at 253,189,637,209: median 0,26 ms
+ROW CHILD dp5f1 default panels: Button id 307 at 253,209,637,229: median 0,22 ms
+ROW CHILD dp5f1 default panels: Button id 615 at 253,228,676,248: median 0,22 ms
+ROW CHILD dp5f1 default panels: Static id 1152 at 240,253,274,266: median 0,11 ms
+ROW CHILD dp5f1 default panels: Static id 1157 at 277,259,682,261: median 0,07 ms
+ROW CHILD dp5f1 default panels: Button id 315 at 253,271,595,291: median 0,22 ms
+ROW CHILD dp5f1 default panels: Button id 306 at 253,290,483,310: median 0,2 ms
+ROW CHILD dp5f1 default panels: Button id 310 at 253,310,508,330: median 0,21 ms
+ROW CHILD dp5f1 default panels: Edit id 314 at 510,310,552,330: median 0,27 ms
+ROW CHILD dp5f1 default panels: Static id 1153 at 558,313,578,326: median 0,13 ms
+ROW CHILD dp5f1 default panels: Static id 1155 at 240,331,277,344: median 0,11 ms
+ROW CHILD dp5f1 default panels: Static id 1158 at 280,337,682,339: median 0,09 ms
+ROW CHILD dp5f1 default panels: Button id 386 at 253,345,498,365: median 0,22 ms
+ROW CHILD dp5f1 default panels: Button id 390 at 253,365,532,385: median 0,2 ms
+ROW CHILD dp5f1 default panels: Button id 391 at 253,384,472,404: median 0,2 ms
+ROW CHILD dp5f1 default panels: Button id 395 at 253,404,465,424: median 0,2 ms
+ROW CHILD dp5f1 default panels: Button id 392 at 253,423,651,443: median 0,26 ms
+ROW CHILD dp5f1 default panels: Static id 3 at 238,38,687,62: median 0,9 ms
+ROW CHILD dp5f1 default panels: Static id 11 at 14,704,687,705: median 0,06 ms
+ROW CHILD dp5f1 default panels: Button id 5 at 446,712,521,735: median 0,19 ms
+ROW CHILD dp5f1 default panels: Button id 2 at 528,712,603,735: median 0,19 ms
+ROW CHILD dp5f1 default panels: Button id 9 at 610,712,685,735: median 0,19 ms
+ROW CHILD dp5f1 default panels: ScrollBar id 10 at 676,725,693,742: median 0,16 ms
+ROW CLOSE dp5f1 default: Configuration closed by Cancel: True
+Registry: restored; identical=True; SHA-256 before AB741BA6A34CB803C329065D06BADBB3060C3A3D793AE6C70EEA3F8EB555424F / after AB741BA6A34CB803C329065D06BADBB3060C3A3D793AE6C70EEA3F8EB555424F
+registry restored+identical: True

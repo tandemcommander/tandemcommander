@@ -12,7 +12,7 @@
 param([Parameter(Mandatory = $true)][string]$Exe, [Parameter(Mandatory = $true)][string]$Repo,
       [Parameter(Mandatory = $true)][string]$Tag, [string]$Themes = 'Dark,Default',
       [string]$Pages = 'General,Panels,History,Change Drive Menu and Drive Bar,Drives,Appearance,Hot Paths',
-      [string]$Detail = '')
+      [string]$Detail = '', [switch]$Main)
 $ErrorActionPreference = 'Stop'
 $Repo = [IO.Path]::GetFullPath($Repo); $Exe = [IO.Path]::GetFullPath($Exe)
 . (Join-Path $Repo 'specs\098-long-path-overruns\probe\fix_probe_lib.ps1')
@@ -262,10 +262,25 @@ function Measure-Page([int]$Id, [IntPtr]$H, [string]$Theme, [string]$Name) {
         }
     }
 }
+# -Main (checker iteration 2 preparation): the main window instead of Configuration - 15 synchronous
+# repaints of the whole window, then 9 of each visible child on its own (which child costs more)
+function Measure-Main([int]$Id, [string]$Theme) {
+    $m = Get-Main $Id
+    $ph = $script:Procs[$Id].Handle
+    $un = @(); $uc = @()
+    for ($k = 0; $k -lt 15; $k++) { Guard; $y0 = [D512]::Mcycles($ph); $un += [Math]::Round([D512]::UpdateNow($m), 2); $uc += [Math]::Round([D512]::Mcycles($ph) - $y0, 1); Start-Sleep -Milliseconds 200 }
+    Out ("ROW MAIN {0} {1}: median {2} ms for RedrawWindow(...ALLCHILDREN|UPDATENOW) of the main window (runs {3}); median CPU {4} Mcycles" -f $Tag, $Theme, ($un | Sort-Object)[7], ($un -join ','), ($uc | Sort-Object)[7])
+    foreach ($c in @([D512]::Kids($m) | Where-Object { [D512]::IsWindowVisible($_) })) {
+        $t = @(); for ($k = 0; $k -lt 9; $k++) { $t += [Math]::Round([D512]::UpdateNow($c), 3) }
+        $rr = Rel $m $c
+        Out ("ROW MAINCHILD {0} {1}: {2} id {3} at {4}: median {5} ms (min {6})" -f $Tag, $Theme, [D512]::Cls($c), [D512]::GetDlgCtrlID($c), ($rr -join ','), ($t | Sort-Object)[4], ($t | Sort-Object)[0])
+    }
+}
 function Run-Theme([string]$Theme) {
     $mode = if ($Theme -eq 'dark') { 1 } else { 0 }
     & reg.exe add $CfgKey /v 'Theme Mode' /t REG_DWORD /d $mode /f | Out-Null
     $id = Start-Diag
+    if ($Main) { try { Measure-Main $id $Theme } finally { if (-not $script:Foreign) { Stop-Tc $id } }; return }
     try {
         $known = @(Get-Tops $id)
         Post-Cmd (Get-Main $id) 686

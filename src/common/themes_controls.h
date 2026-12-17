@@ -166,6 +166,15 @@ inline int ThemeFieldInnerIndex(bool dark, bool enabled)
     return enabled ? COLOR_WINDOW : COLOR_BTNFACE;
 }
 
+// checker iteration 2 (speed): whether the Dark field border alone covers a field's whole
+// non-client area, so that the native edge need not be painted under it - 'rings' = the rings the
+// border paints (2 for WS_EX_CLIENTEDGE, 1 for WS_BORDER / WS_EX_STATICEDGE, 0 = none), the insets of
+// the client area in the window on each side; a field with a scrollbar keeps the native paint
+inline bool ThemeFieldRingsCoverEdge(int rings, int left, int top, int right, int bottom, bool scrollbars)
+{
+    return !scrollbars && rings > 0 && left == rings && top == rings && right == rings && bottom == rings;
+}
+
 // the frame of a list box / list view / tree in a dialog (F-13): no focus change of the frame
 inline int ThemeListBorderIndex(bool dark)
 {
@@ -239,10 +248,13 @@ inline bool ThemeIsLabelTextPixel(DWORD p)
 // grey text) and the face stays; anti-aliased edges keep their coverage. The ClearType fringes become
 // grey as well (checker round 1: kept as they were, #B4B482 / #CCCCB4, a third of the label stayed
 // brighter than the grey text). Only a disabled control is remapped (painted rarely). Returns the
-// number of pixels changed.
-inline int ThemeRemapDisabledLabel(DWORD* px, int w, int h, RECT skip, int face, int target)
+// number of pixels changed. 'stride' = pixels per row of 'px' (0 = w; checker iteration 2: the
+// thread's offscreen DIB only grows, a control uses its top-left w x h part).
+inline int ThemeRemapDisabledLabel(DWORD* px, int w, int h, RECT skip, int face, int target, int stride = 0)
 {
-    if (px == NULL || w <= 0 || h <= 0 || target <= face)
+    if (stride <= 0)
+        stride = w;
+    if (px == NULL || w <= 0 || h <= 0 || target <= face || stride < w)
         return 0;
     int vmax = 0;
     for (int y = 0; y < h; y++)
@@ -250,7 +262,7 @@ inline int ThemeRemapDisabledLabel(DWORD* px, int w, int h, RECT skip, int face,
         {
             if (x >= skip.left && x < skip.right && y >= skip.top && y < skip.bottom)
                 continue;
-            DWORD p = px[y * w + x];
+            DWORD p = px[y * stride + x];
             if (ThemeIsLabelTextPixel(p) && ThemePixelGrey(p) > vmax)
                 vmax = ThemePixelGrey(p);
         }
@@ -262,7 +274,7 @@ inline int ThemeRemapDisabledLabel(DWORD* px, int w, int h, RECT skip, int face,
         {
             if (x >= skip.left && x < skip.right && y >= skip.top && y < skip.bottom)
                 continue;
-            DWORD p = px[y * w + x];
+            DWORD p = px[y * stride + x];
             if (!ThemeIsLabelTextPixel(p))
                 continue;
             int v = ThemePixelGrey(p);
@@ -271,7 +283,7 @@ inline int ThemeRemapDisabledLabel(DWORD* px, int w, int h, RECT skip, int face,
             if (v > vmax)
                 v = vmax;
             int nv = face + MulDiv(v - face, target - face, vmax - face);
-            px[y * w + x] = ((DWORD)nv << 16) | ((DWORD)nv << 8) | (DWORD)nv;
+            px[y * stride + x] = ((DWORD)nv << 16) | ((DWORD)nv << 8) | (DWORD)nv;
             changed++;
         }
     return changed;
@@ -279,10 +291,12 @@ inline int ThemeRemapDisabledLabel(DWORD* px, int w, int h, RECT skip, int face,
 
 // the remap over a native rendering (0x00RRGGBB, top-down, w x h): the neutral pixels of the outer
 // band lighter than the base take the target's brightness by their coverage; the rest is kept.
-// Returns the number of pixels changed.
-inline int ThemeRemapPushRing(DWORD* px, int w, int h, int band, int base, int target)
+// Returns the number of pixels changed. 'stride' as in ThemeRemapDisabledLabel.
+inline int ThemeRemapPushRing(DWORD* px, int w, int h, int band, int base, int target, int stride = 0)
 {
-    if (px == NULL || w <= 0 || h <= 0 || band <= 0)
+    if (stride <= 0)
+        stride = w;
+    if (px == NULL || w <= 0 || h <= 0 || band <= 0 || stride < w)
         return 0;
     // only the band's pixels are visited (a row inside the band: its left and right ends) - the
     // remap runs on every paint of a push button (the maintainer's rule: no per-pixel work over a
@@ -295,7 +309,7 @@ inline int ThemeRemapPushRing(DWORD* px, int w, int h, int band, int base, int t
         {
             if (!ThemeInRingBand(x, y, w, h, band))
                 continue;
-            DWORD p = px[y * w + x];
+            DWORD p = px[y * stride + x];
             if (ThemeIsNeutralPixel(p) && ThemePixelGrey(p) > ringMax)
                 ringMax = ThemePixelGrey(p);
         }
@@ -308,14 +322,14 @@ inline int ThemeRemapPushRing(DWORD* px, int w, int h, int band, int base, int t
         {
             if (!ThemeInRingBand(x, y, w, h, band))
                 continue;
-            DWORD p = px[y * w + x];
+            DWORD p = px[y * stride + x];
             if (!ThemeIsNeutralPixel(p))
                 continue;
             int v = ThemePixelGrey(p);
             int nv = ThemeRingRemapValue(v, base, ringMax, target);
             if (nv != v)
             {
-                px[y * w + x] = ((DWORD)nv << 16) | ((DWORD)nv << 8) | (DWORD)nv;
+                px[y * stride + x] = ((DWORD)nv << 16) | ((DWORD)nv << 8) | (DWORD)nv;
                 changed++;
             }
         }

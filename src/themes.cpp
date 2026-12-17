@@ -883,15 +883,18 @@ static LRESULT CALLBACK ThemeGroupBoxSubclassProc(HWND hWnd, UINT uMsg, WPARAM w
 // Feature 512 (F-09, F-10): checkboxes keep their native DarkMode_Explorer drawing (label, focus
 // rectangle) and get a square glyph instead of the accent-filled one: inside COLOR_WINDOW, a 1-px
 // COLOR_GRAYTEXT border, the check mark / the indeterminate bar in COLOR_BTNTEXT; disabled: inside
-// the face, mark COLOR_GRAYTEXT and the native label scaled to the grey text. An enabled checkbox
-// is painted straight into the target DC with the glyph square clipped out (no offscreen copy);
-// a radio or a disabled checkbox goes through the thread's reused DIB. The geometry and the inks
-// are the pure rules of themes_controls.h.
+// the face, mark COLOR_GRAYTEXT and the native label scaled to the grey text. Every radio and
+// checkbox is rendered into the thread's reused DIB and copied with one BitBlt. The geometry and
+// the inks are the pure rules of themes_controls.h.
 // Feature 512 (checker round 1, S-1 / S-2): a Dark control rendered offscreen needs a 32-bit
 // top-down DIB; creating and deleting a memory DC and a DIB section on every paint of every push
-// button / disabled checkbox / radio made the Dark pages 10-20 % slower. One DIB per thread is kept
-// and reused while the control size repeats (the buttons of a dialog share their size). A nested
-// paint (a control painting inside another's paint) gets its own temporary DIB.
+// button / disabled checkbox / radio made the Dark pages 10-20 % slower. One DIB per thread is kept;
+// it only grows (checker iteration 2: a DIB of the exact size was recreated whenever the next
+// checkbox had another width - a page has a dozen widths) and a control uses its top-left w x h
+// part (rows of 'Stride' pixels). A nested paint (a control painting inside another's paint) gets
+// its own temporary DIB. Measured (probe/remapbench/chkbench.cpp, 14 Dark checkboxes): native paint
+// 200-225 us per checkbox, WM_PRINTCLIENT straight into the window DC with the glyph clipped out
+// (round 2) 270-290 us, into the reused DIB + one BitBlt 156-165 us.
 struct CThemeScratchDib
 {
     HDC Dc = NULL;
@@ -936,42 +939,58 @@ static HBITMAP ThemeCreateDib32(HDC ref, int w, int h, DWORD** bits)
     return CreateDIBSection(ref, &bi, DIB_RGB_COLORS, (void**)bits, NULL, 0);
 }
 
-// a memory DC holding a w x h 32-bit top-down DIB (stride w); ThemeScratchEnd hands it back
+// a memory DC holding a 32-bit top-down DIB of at least w x h, rows of 'Stride' pixels;
+// ThemeScratchEnd hands it back
 struct CThemeScratch
 {
     HDC Dc;
     DWORD* Bits;
+    int Stride;
     BOOL Shared; // ThemeScratchDib, else a temporary DC + DIB of this paint
     HBITMAP TempBmp;
     HBITMAP TempOld;
+    int Saved; // SaveDC of the kept DC, restored by ThemeScratchEnd
 };
 
 static BOOL ThemeScratchBegin(HDC ref, int w, int h, CThemeScratch* s)
 {
     ZeroMemory(s, sizeof(*s));
     CThemeScratchDib& d = ThemeScratchDib;
-    if (!d.InUse)
+    // a control larger than 2048 x 512 (none of the users is) does not grow the kept DIB
+    if (!d.InUse && w <= 2048 && h <= 512)
     {
-        if (d.Dc == NULL || d.W != w || d.H != h || d.Bits == NULL)
+        if (d.Dc == NULL || d.W < w || d.H < h || d.Bits == NULL)
         {
+            int nw = d.W > w ? d.W : ((w + 63) / 64) * 64; // grow in steps: fewer re-creations
+            int nh = d.H > h ? d.H : ((h + 15) / 16) * 16;
             d.Release();
             d.Dc = CreateCompatibleDC(ref);
-            d.Bmp = d.Dc != NULL ? ThemeCreateDib32(ref, w, h, &d.Bits) : NULL;
+            d.Bmp = d.Dc != NULL ? ThemeCreateDib32(ref, nw, nh, &d.Bits) : NULL;
             if (d.Dc == NULL || d.Bmp == NULL || d.Bits == NULL)
             {
                 d.Release();
                 return FALSE;
             }
             d.OldBmp = (HBITMAP)SelectObject(d.Dc, d.Bmp);
-            d.W = w;
-            d.H = h;
+            d.W = nw;
+            d.H = nh;
         }
+        // the kept DC is handed over clean and given back clean: a control's WM_PRINTCLIENT may leave
+        // a clip region, a viewport origin or its font in the DC (checker iteration 2 preparation: the
+        // next checkbox's label was cut at the previous control's clip, push buttons drawn shifted)
+        SelectClipRgn(d.Dc, NULL);
+        SetViewportOrgEx(d.Dc, 0, 0, NULL);
+        SetWindowOrgEx(d.Dc, 0, 0, NULL);
+        s->Saved = SaveDC(d.Dc);
+        IntersectClipRect(d.Dc, 0, 0, w, h);
         d.InUse = TRUE;
         s->Dc = d.Dc;
         s->Bits = d.Bits;
+        s->Stride = d.W;
         s->Shared = TRUE;
         return TRUE;
     }
+    s->Stride = w;
     s->Dc = CreateCompatibleDC(ref);
     s->TempBmp = s->Dc != NULL ? ThemeCreateDib32(ref, w, h, &s->Bits) : NULL;
     if (s->Dc == NULL || s->TempBmp == NULL || s->Bits == NULL)
@@ -990,7 +1009,11 @@ static BOOL ThemeScratchBegin(HDC ref, int w, int h, CThemeScratch* s)
 static void ThemeScratchEnd(CThemeScratch* s)
 {
     if (s->Shared)
+    {
+        if (s->Saved != 0)
+            RestoreDC(s->Dc, s->Saved);
         ThemeScratchDib.InUse = FALSE;
+    }
     else if (s->Dc != NULL)
     {
         SelectObject(s->Dc, s->TempOld);
@@ -1069,27 +1092,14 @@ static void ThemePaintOptionButton(HWND hWnd, HDC hDC)
     RECT gr = ThemeCheckGlyphRect(w, h, g, (style & BS_LEFTTEXT) != 0);
     LRESULT check = SendMessage(hWnd, BM_GETCHECK, 0, 0);
 
-    if (isCheckbox && enabled)
-    {
-        // feature 512 (checker round 1, S-1 / S-2): an enabled checkbox is drawn natively
-        // (DarkMode_Explorer: background, label, focus rectangle - HEAD0's paint) straight into the
-        // target DC with the glyph square clipped out, then the dark glyph goes into the square -
-        // no offscreen copy
-        int saved = SaveDC(hDC);
-        ExcludeClipRect(hDC, gr.left, gr.top, gr.right, gr.bottom);
-        DefSubclassProc(hWnd, WM_PRINTCLIENT, (WPARAM)hDC, PRF_CLIENT);
-        RestoreDC(hDC, saved);
-        ThemeDrawOptionGlyph(hDC, gr, g, TRUE, TRUE, check);
-        return;
-    }
-
-    // a radio (classic drawing, 049) or a disabled checkbox: rendered into a 32-bit DIB so that the
-    // disabled label's pixels can be remapped
+    // rendered into the thread's 32-bit DIB (a disabled label's pixels can be remapped there), the
+    // glyph square overlaid, then one BitBlt - faster than the native paint (see above)
     CThemeScratch s;
     if (!ThemeScratchBegin(hDC, w, h, &s))
         return;
     HDC memDC = s.Dc;
     DWORD* bits = s.Bits;
+    int stride = s.Stride;
     // classic button paint does not erase: fill the face first;
     // the label colors then come from the parent's
     // WM_CTLCOLORSTATIC (already dark) during WM_PRINTCLIENT
@@ -1104,7 +1114,7 @@ static void ThemePaintOptionButton(HWND hWnd, HDC hDC)
         COLORREF face = ThemeSysColor(COLOR_BTNFACE);
         COLORREF ink = ThemeSysColor(COLOR_GRAYTEXT);
         ThemeRemapDisabledLabel(bits, w, h, gr, (GetRValue(face) + GetGValue(face) + GetBValue(face)) / 3,
-                                (GetRValue(ink) + GetGValue(ink) + GetBValue(ink)) / 3);
+                                (GetRValue(ink) + GetGValue(ink) + GetBValue(ink)) / 3, stride);
     }
     // feature 511: classic drawing etches a disabled label with the real 3D
     // highlight / shadow colours (white + #A0A0A0, brighter than the enabled
@@ -1116,13 +1126,17 @@ static void ThemePaintOptionButton(HWND hWnd, HDC hDC)
         COLORREF sha = GetSysColor(COLOR_3DSHADOW);
         COLORREF face = ThemeSysColor(COLOR_BTNFACE);
         COLORREF ink = ThemeSysColor(COLOR_GRAYTEXT);
-        for (int i = 0; i < w * h; i++)
+        for (int y = 0; y < h; y++)
         {
-            DWORD p = bits[i]; // 0x00RRGGBB
-            COLORREF px = RGB((p >> 16) & 0xFF, (p >> 8) & 0xFF, p & 0xFF);
-            COLORREF m = ThemeDisabledEtchRemap(px, hil, sha, face, ink);
-            if (m != px)
-                bits[i] = ((DWORD)GetRValue(m) << 16) | ((DWORD)GetGValue(m) << 8) | GetBValue(m);
+            DWORD* row = bits + (size_t)y * stride;
+            for (int x = 0; x < w; x++)
+            {
+                DWORD p = row[x]; // 0x00RRGGBB
+                COLORREF px = RGB((p >> 16) & 0xFF, (p >> 8) & 0xFF, p & 0xFF);
+                COLORREF m = ThemeDisabledEtchRemap(px, hil, sha, face, ink);
+                if (m != px)
+                    row[x] = ((DWORD)GetRValue(m) << 16) | ((DWORD)GetGValue(m) << 8) | GetBValue(m);
+            }
         }
     }
 
@@ -1225,6 +1239,24 @@ static void ThemePaintFieldFrame(HWND hWnd, int borderIdx, int innerIdx)
         ThemePaintFieldFrameDC(hWnd, dc, borderIdx, innerIdx);
         ReleaseDC(hWnd, dc);
     }
+}
+
+// whether ThemePaintFieldFrameDC's rings cover the field's whole non-client area (no scrollbar, the
+// client area inset by exactly the rings on every side) - themes_controls.h ThemeFieldRingsCoverEdge
+static BOOL ThemeFieldBorderCoversEdge(HWND hWnd)
+{
+    LONG_PTR exStyle = GetWindowLongPtr(hWnd, GWL_EXSTYLE);
+    LONG_PTR style = GetWindowLongPtr(hWnd, GWL_STYLE);
+    int rings = (exStyle & WS_EX_CLIENTEDGE) ? 2 : (((style & WS_BORDER) || (exStyle & WS_EX_STATICEDGE)) ? 1 : 0);
+    if (rings == 0 || (style & (WS_VSCROLL | WS_HSCROLL)))
+        return FALSE;
+    RECT w, c;
+    GetWindowRect(hWnd, &w);
+    GetClientRect(hWnd, &c);
+    POINT o = {0, 0};
+    ClientToScreen(hWnd, &o);
+    return ThemeFieldRingsCoverEdge(rings, o.x - w.left, o.y - w.top, w.right - (o.x + c.right),
+                                    w.bottom - (o.y + c.bottom), false);
 }
 
 // the focus of a field: the window itself or one of its children (a combo's edit, a picker's spin)
@@ -1697,9 +1729,18 @@ static LRESULT CALLBACK ThemeFieldFrameSubclassProc(HWND hWnd, UINT uMsg, WPARAM
     {
         if (!IsDarkThemeActive() || dwRefData == THEME_FRAME_COMBO)
             break;
+        BOOL enabled = IsWindowEnabled(hWnd);
+        if (dwRefData == THEME_FRAME_EDIT && ThemeFieldBorderCoversEdge(hWnd))
+        {
+            // checker iteration 2 (speed): the border's rings are the whole non-client area - the
+            // native edge under them would be painted over at once (an edit 0.26 -> 0.34 ms per
+            // repaint with both, probe/diagcmp512.py dp3h1,dp3h2 dp3f1,dp3f2)
+            ThemePaintFieldFrame(hWnd, ThemeFieldBorderIndex(true, enabled != FALSE, GetFocus() == hWnd),
+                                 ThemeFieldInnerIndex(true, enabled != FALSE));
+            return 0;
+        }
         // the native edge first (it may also draw the scrollbars), then the border over it
         LRESULT ret = DefSubclassProc(hWnd, uMsg, wParam, lParam);
-        BOOL enabled = IsWindowEnabled(hWnd);
         if (dwRefData == THEME_FRAME_EDIT)
             ThemePaintFieldFrame(hWnd, ThemeFieldBorderIndex(true, enabled != FALSE, GetFocus() == hWnd),
                                  ThemeFieldInnerIndex(true, enabled != FALSE));
@@ -1861,7 +1902,7 @@ static LRESULT CALLBACK ThemePushRingSubclassProc(HWND hWnd, UINT uMsg, WPARAM w
                 COLORREF fc = ThemeSysColor(COLOR_BTNFACE);
                 ThemeRemapPushRing((DWORD*)bits, w, h, ThemeScaleInset(2, GetDeviceCaps(hDC, LOGPIXELSY)),
                                    (GetRValue(fc) + GetGValue(fc) + GetBValue(fc)) / 3,
-                                   (GetRValue(tc) + GetGValue(tc) + GetBValue(tc)) / 3);
+                                   (GetRValue(tc) + GetGValue(tc) + GetBValue(tc)) / 3, s.Stride);
                 BitBlt(hDC, 0, 0, w, h, memDC, 0, 0, SRCCOPY);
             }
             ThemeScratchEnd(&s);
