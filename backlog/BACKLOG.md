@@ -13,13 +13,12 @@ procedure: `RELEASE.md`.
 
 Last triaged: 2026-12-17
 
-Go to: [In progress](#in-progress) (1) · [Next](#next) (214) · [Decisions for the maintainer](#decisions-for-the-maintainer) (34) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (38) · [Parked](#parked) (52) · [Rejected](#rejected) (16) · [Legend](#legend)
+Go to: [In progress](#in-progress) (0) · [Next](#next) (214) · [Decisions for the maintainer](#decisions-for-the-maintainer) (34) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (40) · [Parked](#parked) (52) · [Rejected](#rejected) (16) · [Legend](#legend)
 
 ## In progress
 
 | # | Item | Type | Sev | Area | Feature |
 |---|---|---|---|---|---|
-| 1 | [Dark theme: PictView has a light menu line and background; disabled menu items unreadable](items/dark-pictview-chrome-and-unreadable-disabled-menu-items/desc.md) | bug | 4 | pictview | 511 |
 
 ## Next
 
@@ -423,7 +422,9 @@ Go to: [In progress](#in-progress) (1) · [Next](#next) (214) · [Decisions for 
 | [ISO plug-in: an extracted file is not checked against its listed track reader kind](items/iso-plug-in-file-not-checked-against-listed-track-reader/desc.md) | tech-debt | 2 | archives | review:505 | 2026-12-16 |
 | [ISO plug-in: flat listing trusts the last session to carry earlier ISO 9660 sessions](items/iso-plug-in-flat-listing-trusts-the-last-session-to-carry/desc.md) | decision | 7 | archives | measure:509 | 2026-12-16 |
 | [Undelete cannot recover deleted files whose names are not one name, not even under a number](items/undelete-cannot-recover-deleted-files-whose-names-are-not/desc.md) | improvement | 2 | other-plugins | review:506 | 2026-12-16 |
+| [Dark remap of date picker and hot key pixels has no saltests rule](items/dark-remap-of-date-picker-and-hot-key-pixels-has-no-saltests/desc.md) | tech-debt | 2 | panels-ui | review:511 | 2026-12-17 |
 | [Dark sheet tab strip: icon inset and selected-tab growth do not scale with DPI](items/dark-sheet-tab-strip-icon-inset-and-selected-tab-growth-do/desc.md) | tech-debt | 1 | panels-ui | review:511 | 2026-12-17 |
+| [Dark theme: a disabled hot key field keeps the enabled field colour](items/dark-theme-a-disabled-hot-key-field-keeps-the-enabled-field/desc.md) | bug | 3 | panels-ui | review:511 | 2026-12-17 |
 | [Dark theme: group box frames are nearly invisible](items/dark-theme-group-box-frames-are-nearly-invisible/desc.md) | bug | 2 | panels-ui | review:511 | 2026-12-17 |
 | [Dark theme: PictView Zoom dialog combo box shows a white focus frame](items/dark-theme-pictview-zoom-dialog-combo-box-shows-a-white/desc.md) | bug | 2 | pictview | review:511 | 2026-12-17 |
 | [File Comparator settings: the Colors page blocks a repaint in Dark](items/file-comparator-settings-the-colors-page-blocks-a-repaint-in/desc.md) | bug | 6 | other-plugins | measure:511 | 2026-12-17 |

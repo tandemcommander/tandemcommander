@@ -428,3 +428,41 @@ saltests (660455 / 0).
 
 Checks: `build.cmd` BUILD SUCCEEDED, saltests 660455 / 0, `check_encoding --strict` TOTAL 0,
 `BL check` TOTAL 0.
+
+## Verification round 4 (maintainer decision 4, on the after8 captures)
+
+An independent agent, read-only, checked the hot key states (crops at 6x) and the rest of after8
+against after7. Verdict: **CLEAN**.
+- In every enabled state the hot key field is `#383838` with `#F0F0F0` text and 0 coloured pixels.
+  The defective after4 (white box) and after7 (fringes) captures are confirmed.
+- Disabled text `#A1A1A1`, about 4.5:1.
+- Nothing regressed. The after8 / after7 differences are keyboard cues, capture timing (half-painted
+  popups, late submenu arrows), the Histogram's channel selection and title-bar activity.
+- Two cosmetic findings, new in 511: F1 (2), a slightly lighter box `#434343` behind the disabled
+  text; F2 (3), a disabled hot key field keeps the enabled field colour. Both go into the Inbox item
+  `dark-theme-a-disabled-hot-key-field-keeps-the-enabled-field` (severity 3, review:511): a round
+  with only severity 1-3 findings closes.
+
+## Review round 4 (step 7)
+
+An independent refute-first agent found **no MUST**. Round 3's fixes hold. The date picker behaves
+exactly as before 511: `ThemeRemapGrayscaleField(..., TRUE)` is the old loop with the chroma check
+behind `keepChromatic`; the new message cases `break` for it; `HKM_SETHOTKEY` (0x401) does not
+collide with its messages. It ran its own probe copy with an added `-Only keys` section for the
+**core's** hot key field (`IDC_PLUGINKEY`, Plugins Manager > FTP > Keyboard Shortcuts, which the
+511 paint also changes). Dark: all seven states PASS, field `#383838`, 0 coloured or darker pixels,
+idle CPU 0 ms, GDI 701 -> 697. Default native. Registry identical. Files in
+`%TEMP%\rev4_511\`, nothing in the repository.
+
+The round had only severity 1-3 findings. Rule: no more fixing, Inbox them and close:
+- **S1**: the pixel rule `ThemeRemapGrayscaleField` has no saltests checks -> Inbox item
+  `dark-remap-of-date-picker-and-hot-key-pixels-has-no-saltests` (tech-debt, 2).
+- **S2**: no Dark capture of a date picker; the core's hot key field is measured only by the
+  reviewer's run (above). Recorded; the date-picker capture is in the same Inbox item.
+- **N1**: a possible one-frame white flash while typing into the hot key field (the field is painted
+  white natively before the remap). A probe cannot see it, so it was added to the hot key line of
+  the release checklist.
+- **N2**: spec FR-003 now says a 32-bit alpha bitmap keeps its half-opacity drawing, as the contract
+  does.
+- **N3** (a 2-px client edge on an etched static would keep a light inner ring): no such static in
+  the tree. **N4**: further checks, no finding.

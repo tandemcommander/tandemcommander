@@ -46,8 +46,8 @@
 - [X] T015 Build `.\build.cmd`, run `saltests`, `python tools/check_encoding.py --strict`
 - [X] T016 Run the after probe (`-Label after`): every Dark row PASS, `DEFAULT-SAME` 0 px, registry restored
 - [X] T019 Add a live-switch part to `specs/511-dark-pictview-menus/probe/pvdark511_probe.ps1` (start in Default with PictView and its Histogram open, main-window command 2944 to Dark: rows `LIVE-PV-LINE`, `LIVE-PV-BACK`, `LIVE-CAPTION-histogram` must pass as in a window opened in Dark; command 2943 back to Default: the viewer capture equals the Default run's `pv_window_DEFAULT.png`, FR-008) and run it with T016
-- [ ] T017 Verification agents (decision 4): independent agents compare `captures_before` / `captures_after` in iterations until they report nothing left of this item; record each round in `fix-log.md`
-- [ ] T018 Record before / after, commands and results in `specs/511-dark-pictview-menus/fix-log.md`
+- [X] T017 Verification agents (decision 4): independent agents compare `captures_before` / `captures_after` in iterations until they report nothing left of this item; record each round in `fix-log.md`
+- [X] T018 Record before / after, commands and results in `specs/511-dark-pictview-menus/fix-log.md`
 
 ## Dependencies
 

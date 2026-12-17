@@ -169,7 +169,8 @@ background; a user who chose a colour keeps it.
 - **FR-002**: In Dark, a disabled item that is the selected row MUST draw its text in `#AAAAAA`
   (the Dark inactive-caption text colour), readable on the selection colour (at least 3:1).
 - **FR-003**: In Dark, the icon, check mark and submenu arrow of a disabled item MUST be drawn flat in
-  the same colour as its text, without the etched shadow.
+  the same colour as its text, without the etched shadow; a 32-bit item bitmap with alpha keeps its
+  half-opacity drawing (`contracts/dark-look.md`).
 - **FR-004**: In Default, the shared popup menus MUST draw exactly as before (pixel-identical).
 - **FR-005**: In Dark, PictView's rebar MUST draw its background, band borders and lines in the Dark
   palette (no light line between the menu bar and the toolbar); on a switch to Default it returns to
