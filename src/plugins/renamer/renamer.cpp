@@ -497,9 +497,11 @@ void CPluginInterface::Event(int event, DWORD param)
     case PLUGINEVENT_COLORSCHANGED:
     {
         // HSymbolsImageList must not be NULL, otherwise the entry point would return an error
-        COLORREF bkColor = GetSysColor(COLOR_WINDOW);
+        COLORREF bkColor = SG->GetThemeSysColor(COLOR_WINDOW); // feature 512: the theme's list colour
         if (ImageList_GetBkColor(HSymbolsImageList) != bkColor)
             ImageList_SetBkColor(HSymbolsImageList, bkColor);
+        // feature 512 (F-31): the open Renamer windows follow a theme switch
+        WindowQueue.BroadcastMessage(WM_USER_THEMECHANGED, 0, 0);
         break;
     }
 

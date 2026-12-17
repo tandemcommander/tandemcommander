@@ -621,6 +621,8 @@ void CPluginInterface::Event(int event, DWORD param)
         COLORREF bkColor = SG->GetCurrentColor(SALCOL_ITEM_BK_NORMAL);
         if (ImageList_GetBkColor(ImageList) != bkColor)
             ImageList_SetBkColor(ImageList, bkColor);
+        // feature 512 (F-28): the open Find windows follow a theme switch
+        WindowQueue.BroadcastMessage(WM_USER_THEMECHANGED, 0, 0);
     }
 }
 

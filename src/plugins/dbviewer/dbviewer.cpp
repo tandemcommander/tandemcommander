@@ -13,6 +13,11 @@
 #include "auxtools.h"
 #include "splloadstru8.h" // feature 130
 
+// feature 512: the Dark adaptation of the toolbar glyphs (F-29), SetWindowTheme of the grid (F-26)
+#include "../../common/themes_bitmap.h"
+#include <uxtheme.h>
+#pragma comment(lib, "uxtheme.lib")
+
 // untranslated plugin name (used before the language module is loaded + for debug cases where translation would be harmful)
 const char* READABLE_EN_PLUGIN_NAME = "Database Viewer";
 
@@ -448,6 +453,12 @@ void CPluginInterface::Event(int event, DWORD param)
     case PLUGINEVENT_SETTINGCHANGE:
         ViewerWindowQueue.BroadcastMessage(WM_USER_SETTINGCHANGE, 0, 0);
         break;
+
+    case PLUGINEVENT_COLORSCHANGED:
+        // feature 512: a live theme switch - every viewer window rebuilds its glyphs, pens and
+        // chrome for the new theme (as PictView and File Comparator do, feature 427)
+        ViewerWindowQueue.BroadcastMessage(WM_USER_VIEWERCFGCHNG, 0, 0);
+        break;
     }
 }
 
@@ -787,6 +798,7 @@ CViewerWindow::CViewerWindow(int enumFilesSourceUID, int enumFilesCurrentIndex) 
     ToolBar = NULL;
     HGrayToolBarImageList = NULL;
     HHotToolBarImageList = NULL;
+    RendererDarkened = FALSE; // feature 512
     ZeroMemory(Enablers, sizeof(Enablers));
     IsSrcFileSelected = FALSE;
 }
@@ -804,11 +816,39 @@ BOOL CViewerWindow::InitializeGraphics()
     HBITMAP hTmpGrayBitmap;
     HBITMAP hTmpColorBitmap;
 
+    // feature 512 (F-29): the lists exist from the first call on; a theme switch refills them in
+    // place (the toolbar and the menus hold these handles), only once the new bitmaps are made
+    if (HHotToolBarImageList == NULL)
+        HHotToolBarImageList = ImageList_Create(16, 16, ILC_MASK | ILC_COLORDDB, IDX_TB_COUNT, 1);
+    if (HGrayToolBarImageList == NULL)
+        HGrayToolBarImageList = ImageList_Create(16, 16, ILC_MASK | ILC_COLORDDB, IDX_TB_COUNT, 1);
     hTmpColorBitmap = LoadBitmap(DLLInstance, MAKEINTRESOURCE(SalGeneral->CanUse256ColorsBitmap() ? IDB_TOOLBAR256 : IDB_TOOLBAR16));
+    if (hTmpColorBitmap == NULL)
+        return FALSE;
+    // feature 512 (F-29): in the Dark theme the legacy glyphs (black outlines, 1.5:1 on the dark
+    // strip) get the core's Dark adaptation plus the 3:1 lift of low-contrast saturated colours -
+    // the 427 rule of PictView and File Comparator - before the grey and mask bitmaps are made
+    BOOL dark = SalGeneral->IsDarkThemeActive();
+    COLORREF face = SalGeneral->GetThemeSysColor(COLOR_BTNFACE);
+    if (dark)
+        ThemeDarkAdaptBitmapLift(hTmpColorBitmap, RGB(255, 0, 255), face);
+    hTmpGrayBitmap = NULL;
+    hTmpMaskBitmap = NULL;
     SalamanderGUI->CreateGrayscaleAndMaskBitmaps(hTmpColorBitmap, RGB(255, 0, 255),
                                                  hTmpGrayBitmap, hTmpMaskBitmap);
-    HHotToolBarImageList = ImageList_Create(16, 16, ILC_MASK | ILC_COLORDDB, IDX_TB_COUNT, 1);
-    HGrayToolBarImageList = ImageList_Create(16, 16, ILC_MASK | ILC_COLORDDB, IDX_TB_COUNT, 1);
+    if (hTmpGrayBitmap == NULL || hTmpMaskBitmap == NULL) // keep what the lists hold
+    {
+        if (hTmpGrayBitmap != NULL)
+            DeleteObject(hTmpGrayBitmap);
+        if (hTmpMaskBitmap != NULL)
+            DeleteObject(hTmpMaskBitmap);
+        DeleteObject(hTmpColorBitmap);
+        return FALSE;
+    }
+    if (dark) // the grey copy too (a saturated colour turns into a dark grey there)
+        ThemeDarkAdaptBitmapLift(hTmpGrayBitmap, RGB(255, 0, 255), face);
+    ImageList_Remove(HHotToolBarImageList, -1);
+    ImageList_Remove(HGrayToolBarImageList, -1);
     ImageList_Add(HHotToolBarImageList, hTmpColorBitmap, hTmpMaskBitmap);
     ImageList_Add(HGrayToolBarImageList, hTmpGrayBitmap, hTmpMaskBitmap);
     DeleteObject(hTmpMaskBitmap);
@@ -823,6 +863,69 @@ BOOL CViewerWindow::ReleaseGraphics()
         ImageList_Destroy(HHotToolBarImageList);
     if (HGrayToolBarImageList != NULL)
         ImageList_Destroy(HGrayToolBarImageList);
+    HHotToolBarImageList = NULL; // feature 512: a later colours change must not refill freed lists
+    HGrayToolBarImageList = NULL;
+    return TRUE;
+}
+
+// feature 512 (F-26): the grid window's scrollbars in the theme's style (the 028 / 049 rule,
+// DarkMode_Explorer); Default resets the window's theme only if Dark set it
+void CViewerWindow::ApplyRendererTheme()
+{
+    if (Renderer.HWindow == NULL)
+        return;
+    if (SalGeneral->IsDarkThemeActive())
+    {
+        SetWindowTheme(Renderer.HWindow, L"DarkMode_Explorer", NULL);
+        RendererDarkened = TRUE;
+    }
+    else if (RendererDarkened)
+    {
+        SetWindowTheme(Renderer.HWindow, NULL, NULL);
+        RendererDarkened = FALSE;
+    }
+    else
+        return;
+    SetWindowPos(Renderer.HWindow, NULL, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
+}
+
+// feature 512 (F-26): the unthemed rebar paints its background and the band border between the
+// menu and the toolbar with the classic system colours (#F0F0F0 / #A0A0A0 / #FFFFFF in Dark) -
+// the Dark palette as PictView's rebar (511) and the core's top rebar (418) get it; back to the
+// system colours after a switch to Default. Every band keeps the colours it was inserted with, so
+// the bands are set too.
+void CViewerWindow::ApplyRebarColors(BOOL resetInDefault)
+{
+    if (HRebar == NULL)
+        return;
+    BOOL dark = SalGeneral->IsDarkThemeActive();
+    if (!dark && !resetInDefault)
+        return; // creation in Default: untouched
+    SendMessage(HRebar, RB_SETBKCOLOR, 0, (LPARAM)(dark ? SalGeneral->GetThemeSysColor(COLOR_BTNFACE) : CLR_DEFAULT));
+    SendMessage(HRebar, RB_SETTEXTCOLOR, 0, (LPARAM)(dark ? SalGeneral->GetThemeSysColor(COLOR_BTNTEXT) : CLR_DEFAULT));
+    COLORSCHEME cs;
+    cs.dwSize = sizeof(cs);
+    cs.clrBtnHighlight = dark ? SalGeneral->GetThemeSysColor(COLOR_BTNHIGHLIGHT) : CLR_DEFAULT;
+    cs.clrBtnShadow = dark ? SalGeneral->GetThemeSysColor(COLOR_BTNSHADOW) : CLR_DEFAULT;
+    SendMessage(HRebar, RB_SETCOLORSCHEME, 0, (LPARAM)&cs);
+    int bands = (int)SendMessage(HRebar, RB_GETBANDCOUNT, 0, 0);
+    for (int i = 0; i < bands; i++)
+    {
+        REBARBANDINFO rbbi;
+        memset(&rbbi, 0, sizeof(rbbi));
+        rbbi.cbSize = sizeof(REBARBANDINFO);
+        rbbi.fMask = RBBIM_COLORS;
+        rbbi.clrFore = dark ? SalGeneral->GetThemeSysColor(COLOR_BTNTEXT) : CLR_DEFAULT;
+        rbbi.clrBack = dark ? SalGeneral->GetThemeSysColor(COLOR_BTNFACE) : CLR_DEFAULT;
+        SendMessage(HRebar, RB_SETBANDINFO, i, (LPARAM)&rbbi);
+    }
+    RedrawWindow(HRebar, NULL, NULL, RDW_INVALIDATE | RDW_ERASE | RDW_FRAME | RDW_ALLCHILDREN);
+}
+
+// feature 512: repaints a top-level window of the viewer's thread and all its children at once
+static BOOL CALLBACK RepaintThreadWindow512(HWND hWnd, LPARAM)
+{
+    RedrawWindow(hWnd, NULL, NULL, RDW_INVALIDATE | RDW_ERASE | RDW_FRAME | RDW_ALLCHILDREN | RDW_UPDATENOW);
     return TRUE;
 }
 
@@ -1205,6 +1308,8 @@ CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         ToolBar->SetStyle(TLB_STYLE_TEXT | TLB_STYLE_IMAGE);
         FillToolBar();
         InsertToolBarBand();
+        ApplyRebarColors(FALSE); // feature 512 (F-26): no light band border / background in Dark
+        ApplyRendererTheme();    // feature 512 (F-26): the grid's scrollbars in Dark
 
         ViewerWindowQueue.Add(new CWindowQueueItem(HWindow));
         // feature 088 (interface 107): a viewer window holds nothing to lose - it may be closed
@@ -1278,9 +1383,18 @@ CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     {
         // configuration changes should be reflected here
         TRACE_I("CViewerWindow::WindowProc - config has changed");
+        // feature 512: also sent on a theme switch (PLUGINEVENT_COLORSCHANGED) - the glyphs, the
+        // rebar and the grid's scrollbars and frame follow the theme; the pens (RebuildGraphics)
+        // take the new palette
+        if (HHotToolBarImageList != NULL && HGrayToolBarImageList != NULL)
+            InitializeGraphics();
+        ApplyRebarColors(TRUE);
+        ApplyRendererTheme();
         Renderer.RebuildGraphics();
         Renderer.SetupScrollBars();
         InvalidateRect(Renderer.HWindow, NULL, TRUE);
+        // every window of this viewer's thread (the toolbar, the grid frame) with the new look
+        EnumThreadWindows(GetCurrentThreadId(), RepaintThreadWindow512, 0);
         return 0;
     }
 

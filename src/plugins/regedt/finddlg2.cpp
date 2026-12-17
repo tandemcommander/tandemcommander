@@ -1126,8 +1126,22 @@ CFindDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
     case WM_SYSCOLORCHANGE:
     {
-        ListView_SetBkColor(List->HWindow, GetSysColor(COLOR_WINDOW));
+        // feature 512: the theme's window colour (the light system colour came back in Dark)
+        ListView_SetBkColor(List->HWindow, SG->GetThemeSysColor(COLOR_WINDOW));
         break;
+    }
+
+    case WM_USER_THEMECHANGED:
+    {
+        // feature 512 (F-28): a live theme switch - the dialog's controls (the core's theming,
+        // undone in Default), the list's colours and the own status bar follow it
+        SG->ThemeApplyToDialog(HWindow);
+        if (List != NULL && List->HWindow != NULL)
+            ListView_SetBkColor(List->HWindow, SG->GetThemeSysColor(COLOR_WINDOW));
+        if (StatusBar != NULL && StatusBar->HWindow != NULL)
+            StatusBar->AllocateBitmap();
+        RedrawWindow(HWindow, NULL, NULL, RDW_INVALIDATE | RDW_ERASE | RDW_FRAME | RDW_ALLCHILDREN | RDW_UPDATENOW);
+        return TRUE;
     }
 
     case WM_USER_ADDFILE:

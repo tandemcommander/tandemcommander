@@ -19,6 +19,12 @@
 #include <objbase.h>
 #include <stdio.h>
 
+// feature 512: workaround for the runtime check failure in the debug build (/RTCc) - the SDK's
+// macro casts rgb to WORD, reporting a data loss (the red component); themes_bitmap.h calls it on
+// the theme's face colour (the same workaround as PictView and File Comparator have)
+#undef GetGValue
+#define GetGValue(rgb) ((BYTE)(((rgb) >> 8) & 0xFF))
+
 #if defined(_DEBUG) && defined(_MSC_VER) // without passing file+line to 'new' operator, list of memory leaks shows only 'crtdbg.h(552)'
 #define new new (_NORMAL_BLOCK, __FILE__, __LINE__)
 #endif

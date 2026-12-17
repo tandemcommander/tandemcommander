@@ -23,6 +23,7 @@ protected:
     int TextWidth;
     int Height;
     HBITMAP HBitmap;
+    BOOL BitmapDark; // feature 512 (F-28): HBitmap was drawn for the Dark theme
 
 public:
     CStatusBar();
