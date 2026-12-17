@@ -1,0 +1,77 @@
+diag512_paint head0 on C:\Users\pavel\AppData\Local\Temp\tc512_before_build\Debug_x64\tandemcommander.exe; themes Dark,Default
+  tree items: General | Panels | History | Recycle Bin | Language | Main Window | Appearance | Tabs | Colors | Keyboard | Confirmations | Change Drive Menu and Drive Bar | Drives | Views | Tree View | User Menu | Hot Paths | Command Shell | Security | Icon Overlays | Viewers and Editors | Archivers | Archives Associations in Panels | External Archivers Locations | Packers in Pack Dialog Box | Unpackers in Unpack Dialog Box | Viewers | Alternate Viewers | Editors | Internal Viewer
+ROW INV head0 dark general: children 44, visible 26 [#32770=1 Button=17 ComboBox=1 Edit=1 ScrollBar=1 Static=4 SysTreeView32=1]
+ROW IDLE head0 dark general: 0 ms CPU in 2000 ms; GDI objects 662
+ROW SETTLED head0 dark general: page content PrintWindow 8061 / window DC 8061; OK button PrintWindow 0 / window DC 0
+ROW PAINT head0 dark general: median 39 ms to 97 % content (runs 39,34,35,39,40); not reached in 10 s: 0; median CPU per repaint 16 ms
+ROW UPDATENOW head0 dark general: median 11,6 ms for RedrawWindow(INVALIDATE|ERASE|FRAME|ALLCHILDREN|UPDATENOW) (runs 11,6,13,9,11,1,10,9,12,11,7,11,2)
+ROW INV head0 dark panels: children 70, visible 33 [#32770=1 Button=16 ComboBox=2 Edit=1 ScrollBar=1 Static=11 SysTreeView32=1]
+ROW IDLE head0 dark panels: 0 ms CPU in 2000 ms; GDI objects 664
+ROW SETTLED head0 dark panels: page content PrintWindow 10180 / window DC 10180; OK button PrintWindow 0 / window DC 0
+ROW PAINT head0 dark panels: median 36 ms to 97 % content (runs 40,26,36,37,26); not reached in 10 s: 0; median CPU per repaint 16 ms
+ROW UPDATENOW head0 dark panels: median 13,3 ms for RedrawWindow(INVALIDATE|ERASE|FRAME|ALLCHILDREN|UPDATENOW) (runs 13,1,13,5,13,3,13,8,12,7,12,14,8)
+ROW INV head0 dark history: children 79, visible 16 [#32770=1 Button=8 ScrollBar=1 Static=5 SysTreeView32=1]
+ROW IDLE head0 dark history: 0 ms CPU in 2000 ms; GDI objects 665
+ROW SETTLED head0 dark history: page content PrintWindow 2895 / window DC 2895; OK button PrintWindow 0 / window DC 0
+ROW PAINT head0 dark history: median 34 ms to 97 % content (runs 34,39,33,40,27); not reached in 10 s: 0; median CPU per repaint 16 ms
+ROW UPDATENOW head0 dark history: median 8,4 ms for RedrawWindow(INVALIDATE|ERASE|FRAME|ALLCHILDREN|UPDATENOW) (runs 9,6,8,4,8,7,9,8,3,8,8,4)
+ROW INV head0 dark appearance: children 105, visible 33 [#32770=1 Button=20 Edit=3 msctls_updown32=1 ScrollBar=1 Static=6 SysTreeView32=1]
+ROW IDLE head0 dark appearance: 0 ms CPU in 2000 ms; GDI objects 681
+ROW SETTLED head0 dark appearance: page content PrintWindow 7091 / window DC 7091; OK button PrintWindow 0 / window DC 0
+ROW PAINT head0 dark appearance: median 37 ms to 97 % content (runs 38,32,39,29,37); not reached in 10 s: 0; median CPU per repaint 16 ms
+ROW UPDATENOW head0 dark appearance: median 12,9 ms for RedrawWindow(INVALIDATE|ERASE|FRAME|ALLCHILDREN|UPDATENOW) (runs 13,9,13,4,12,9,13,6,12,7,12,5,12,4)
+ROW INV head0 dark change-drive-menu-and-drive-bar: children 124, visible 26 [#32770=1 Button=11 ListBox=2 ScrollBar=1 Static=10 SysTreeView32=1]
+ROW IDLE head0 dark change-drive-menu-and-drive-bar: 0 ms CPU in 2000 ms; GDI objects 682
+ROW SETTLED head0 dark change-drive-menu-and-drive-bar: page content PrintWindow 7235 / window DC 7235; OK button PrintWindow 0 / window DC 0
+ROW PAINT head0 dark change-drive-menu-and-drive-bar: median 39 ms to 97 % content (runs 91,32,39,29,41); not reached in 10 s: 0; median CPU per repaint 16 ms
+ROW UPDATENOW head0 dark change-drive-menu-and-drive-bar: median 13,3 ms for RedrawWindow(INVALIDATE|ERASE|FRAME|ALLCHILDREN|UPDATENOW) (runs 14,7,12,2,12,8,17,1,13,3,13,13,7)
+ROW INV head0 dark drives: children 149, visible 32 [#32770=1 Button=15 Edit=1 ScrollBar=1 Static=13 SysTreeView32=1]
+ROW IDLE head0 dark drives: 0 ms CPU in 2000 ms; GDI objects 684
+ROW SETTLED head0 dark drives: page content PrintWindow 5254 / window DC 5254; OK button PrintWindow 0 / window DC 0
+ROW PAINT head0 dark drives: median 34 ms to 97 % content (runs 34,36,34,34,32); not reached in 10 s: 0; median CPU per repaint 16 ms
+ROW UPDATENOW head0 dark drives: median 12,8 ms for RedrawWindow(INVALIDATE|ERASE|FRAME|ALLCHILDREN|UPDATENOW) (runs 12,8,11,7,12,8,13,7,12,5,12,4,12,9)
+ROW INV head0 dark hot-paths: children 164, visible 22 [#32770=1 Button=5 ComboBox=1 Edit=2 ScrollBar=1 Static=8 SysHeader32=1 SysListView32=1 SysTreeView32=1 WinLib Universal Window2=1]
+ROW IDLE head0 dark hot-paths: 0 ms CPU in 2000 ms; GDI objects 712
+ROW SETTLED head0 dark hot-paths: page content PrintWindow 26268 / window DC 26268; OK button PrintWindow 0 / window DC 0
+ROW PAINT head0 dark hot-paths: median 40 ms to 97 % content (runs 40,35,50,31,43); not reached in 10 s: 0; median CPU per repaint 16 ms
+ROW UPDATENOW head0 dark hot-paths: median 11,9 ms for RedrawWindow(INVALIDATE|ERASE|FRAME|ALLCHILDREN|UPDATENOW) (runs 12,3,12,12,1,11,9,11,7,11,9,11,7)
+ROW CLOSE head0 dark: Configuration closed by Cancel: True
+  tree items: General | Panels | History | Recycle Bin | Language | Main Window | Appearance | Tabs | Colors | Keyboard | Confirmations | Change Drive Menu and Drive Bar | Drives | Views | Tree View | User Menu | Hot Paths | Command Shell | Security | Icon Overlays | Viewers and Editors | Archivers | Archives Associations in Panels | External Archivers Locations | Packers in Pack Dialog Box | Unpackers in Unpack Dialog Box | Viewers | Alternate Viewers | Editors | Internal Viewer
+ROW INV head0 default general: children 41, visible 26 [#32770=1 Button=17 ComboBox=1 Edit=1 ScrollBar=1 Static=4 SysTreeView32=1]
+ROW IDLE head0 default general: 0 ms CPU in 2000 ms; GDI objects 577
+ROW SETTLED head0 default general: page content PrintWindow 8026 / window DC 8026; OK button PrintWindow 0 / window DC 0
+ROW PAINT head0 default general: median 34 ms to 97 % content (runs 34,38,27,42,33); not reached in 10 s: 0; median CPU per repaint 16 ms
+ROW UPDATENOW head0 default general: median 13,4 ms for RedrawWindow(INVALIDATE|ERASE|FRAME|ALLCHILDREN|UPDATENOW) (runs 13,5,11,8,13,9,13,1,12,9,13,4,14,6)
+ROW INV head0 default panels: children 67, visible 33 [#32770=1 Button=16 ComboBox=2 Edit=1 ScrollBar=1 Static=11 SysTreeView32=1]
+ROW IDLE head0 default panels: 0 ms CPU in 2000 ms; GDI objects 579
+ROW SETTLED head0 default panels: page content PrintWindow 10180 / window DC 10180; OK button PrintWindow 0 / window DC 0
+ROW PAINT head0 default panels: median 33 ms to 97 % content (runs 32,42,33,27,39); not reached in 10 s: 0; median CPU per repaint 16 ms
+ROW UPDATENOW head0 default panels: median 12,3 ms for RedrawWindow(INVALIDATE|ERASE|FRAME|ALLCHILDREN|UPDATENOW) (runs 12,3,13,6,11,8,12,4,12,1,12,1,12,6)
+ROW INV head0 default history: children 76, visible 16 [#32770=1 Button=8 ScrollBar=1 Static=5 SysTreeView32=1]
+ROW IDLE head0 default history: 0 ms CPU in 2000 ms; GDI objects 580
+ROW SETTLED head0 default history: page content PrintWindow 2895 / window DC 2895; OK button PrintWindow 0 / window DC 0
+ROW PAINT head0 default history: median 30 ms to 97 % content (runs 30,37,24,30,24); not reached in 10 s: 0; median CPU per repaint 16 ms
+ROW UPDATENOW head0 default history: median 8,1 ms for RedrawWindow(INVALIDATE|ERASE|FRAME|ALLCHILDREN|UPDATENOW) (runs 8,1,8,3,10,3,7,8,8,9,7,9,8,1)
+ROW INV head0 default appearance: children 102, visible 33 [#32770=1 Button=20 Edit=3 msctls_updown32=1 ScrollBar=1 Static=6 SysTreeView32=1]
+ROW IDLE head0 default appearance: 0 ms CPU in 2000 ms; GDI objects 595
+ROW SETTLED head0 default appearance: page content PrintWindow 8192 / window DC 8192; OK button PrintWindow 0 / window DC 0
+ROW PAINT head0 default appearance: median 41 ms to 97 % content (runs 40,41,41,38,41); not reached in 10 s: 0; median CPU per repaint 16 ms
+ROW UPDATENOW head0 default appearance: median 13,6 ms for RedrawWindow(INVALIDATE|ERASE|FRAME|ALLCHILDREN|UPDATENOW) (runs 13,8,13,6,13,12,6,12,8,19,3,16,7)
+ROW INV head0 default change-drive-menu-and-drive-bar: children 121, visible 26 [#32770=1 Button=11 ListBox=2 ScrollBar=1 Static=10 SysTreeView32=1]
+ROW IDLE head0 default change-drive-menu-and-drive-bar: 0 ms CPU in 2000 ms; GDI objects 596
+ROW SETTLED head0 default change-drive-menu-and-drive-bar: page content PrintWindow 6480 / window DC 6480; OK button PrintWindow 0 / window DC 0
+ROW PAINT head0 default change-drive-menu-and-drive-bar: median 40 ms to 97 % content (runs 40,32,108,90,28); not reached in 10 s: 0; median CPU per repaint 16 ms
+ROW UPDATENOW head0 default change-drive-menu-and-drive-bar: median 13,5 ms for RedrawWindow(INVALIDATE|ERASE|FRAME|ALLCHILDREN|UPDATENOW) (runs 20,2,19,5,12,8,13,13,13,5,17,3)
+ROW INV head0 default drives: children 146, visible 32 [#32770=1 Button=15 Edit=1 ScrollBar=1 Static=13 SysTreeView32=1]
+ROW IDLE head0 default drives: 0 ms CPU in 2000 ms; GDI objects 598
+ROW SETTLED head0 default drives: page content PrintWindow 5254 / window DC 5254; OK button PrintWindow 0 / window DC 0
+ROW PAINT head0 default drives: median 40 ms to 97 % content (runs 40,33,34,96,40); not reached in 10 s: 0; median CPU per repaint 16 ms
+ROW UPDATENOW head0 default drives: median 14,5 ms for RedrawWindow(INVALIDATE|ERASE|FRAME|ALLCHILDREN|UPDATENOW) (runs 30,8,21,2,14,5,17,11,8,12,2,11,7)
+ROW INV head0 default hot-paths: children 146, visible 22 [#32770=1 Button=5 ComboBox=1 Edit=2 ScrollBar=1 Static=8 SysHeader32=1 SysListView32=1 SysTreeView32=1 WinLib Universal Window2=1]
+ROW IDLE head0 default hot-paths: 0 ms CPU in 2000 ms; GDI objects 598
+ROW SETTLED head0 default hot-paths: page content PrintWindow 23412 / window DC 23412; OK button PrintWindow 0 / window DC 0
+ROW PAINT head0 default hot-paths: median 33 ms to 97 % content (runs 31,42,33,167,28); not reached in 10 s: 0; median CPU per repaint 16 ms
+ROW UPDATENOW head0 default hot-paths: median 14,1 ms for RedrawWindow(INVALIDATE|ERASE|FRAME|ALLCHILDREN|UPDATENOW) (runs 13,2,13,5,13,15,16,8,14,1,16,2)
+ROW CLOSE head0 default: Configuration closed by Cancel: True
+Registry: restored; identical=True; SHA-256 before AB741BA6A34CB803C329065D06BADBB3060C3A3D793AE6C70EEA3F8EB555424F / after AB741BA6A34CB803C329065D06BADBB3060C3A3D793AE6C70EEA3F8EB555424F
+registry restored+identical: True

@@ -274,3 +274,75 @@ after the session stop from its own committed state (no work redone).
 - Open after I1: a full-content `PrintWindow` of the internal viewer still shows the light row under
   its menu bar (the window DC on screen shows 0 light px) - judged by the checkers on `-surface`.
 - `review/addressed_1.md` written for the checkers.
+
+## Material after round 1 (T016)
+
+- Core probe `after1`, first try: started with PowerShell 7 and stopped at once (`Add-Type` of the
+  capture library needs Windows PowerShell 5.1's `System.Drawing`); it failed before its registry
+  backup - nothing changed. Run again with `powershell.exe`.
+- Core probe `after1`, second try (12:00-12:18): the probe's guard found a foreign instance
+  (`Desktop\Tandem Commander\tandemcommander.exe`, the maintainer's own copy, started 12:14:36 while
+  the key was in the probe's state) during the Default pass and aborted WITHOUT restoring the key
+  (backup `%TEMP%\tc512_core_backup.reg` kept). Captured: the whole Dark pass (160) and Default
+  main / menus / config / part of dialogs (103). A watcher restores the key from the backup (after
+  exporting the state of that moment to `%TEMP%\tc512_state_at_abort.reg`) once no copy has run for
+  30 s; the remaining Default sections (`dialogs`, `viewer`, `lists`, `states`, `dpi`, `live`) run
+  afterwards with `-Only`, then the plug-in probe.
+
+## Regression hunt after round 1 (2026-12-17, the maintainer's alarm)
+
+The maintainer reported (through another session) that many `after1` captures were blank - whole
+Configuration pages without labels, buttons or the end of the tree - and set binding rules for the
+rest of the run: function first, then speed, then colours; content inventory per capture; no
+"artefact" without a measured proof (two capture methods, the child inventory, a run on HEAD0);
+a blank-page gate and a performance gate before any verification round. The rules are stored word
+for word in `review/maintainer-rules-content-first.md` and go to every agent of the run.
+
+**Measured** (`probe/diag512_paint.ps1`, hidden desktop, HEAD0 build vs the round 1 build, Dark and
+Default, results `probe/result_diag_*.txt`, captures `probe/diag_*`):
+
+- `after1` had 15 Configuration pages in Dark still blank after 4 retries (before: 1). The probe's
+  own inventory of each blank page found its controls existing and visible (e.g. Change Drive Menu:
+  6 checkboxes, 2 group boxes).
+- Child inventory per page: identical on HEAD0 and round 1, in both themes (e.g. General 44 / 26
+  visible in Dark, 41 / 26 in Default; Change Drive Menu 124 / 26). Nothing is created hidden or lost.
+- Two methods at the same moment: the probe's PrintWindow crop of the General edit was one flat
+  colour while the window-DC crop showed the edit with its border; in the diagnostic runs
+  PrintWindow(PW_RENDERFULLCONTENT) returned half-painted frames of Hot Paths, Confirmations and
+  User Menu - in **Default** as well as in Dark - with the window DC showing the whole page with all
+  buttons at the same moment. A blank `after1` capture also shows the tree only partly expanded,
+  a state from seconds before the capture. Proof: on the hidden desktop PrintWindow can return a
+  stale DWM frame; the content is in the program. The probes now cross-check every whole-window
+  capture against the window DC and take the window DC's client area when the two differ in more
+  than 1 % of the sampled pixels (the index note says so), and they write a child-window inventory
+  per capture (`inventory/<id>__<theme>.tsv`, `InternalGetWindowText`, no message sent).
+- Idle CPU 0 ms on every page, GDI objects equal to HEAD0.
+
+**Two real regressions of round 1 found and fixed:**
+
+1. *Checkbox labels cut* (content, severity 9 by the maintainer's rule): classic drawing (I2, F-09)
+   put a checkbox label 2 px further right than the native one (x 258 vs 256 on General), so a label
+   that fills its control lost its end ("... at one" -> "... at on"). Fix: checkboxes keep
+   `DarkMode_Explorer` (the label native, pixel for pixel the HEAD0 label) and only the glyph square
+   is overlaid (`themes.cpp` ThemeApplyChildEnumProc / ThemePaintOptionButton); a disabled
+   checkbox's native label (#CCCCCC, F-10) is scaled to the grey text by the new pure rule
+   `ThemeRemapDisabledLabel` (`themes_controls.h`, only for a disabled checkbox). Measured after:
+   labels start at x 256 like HEAD0, "... at one" whole, the glyph #383838 / #969696 / #F0F0F0.
+2. *List-view checkbox image list slow* (speed): the Dark state image list (F-07, 32-bit masked list
+   from a DDB) cost 5.3 ms per repaint of the 30-row Hot Paths list (list 4.5 -> 9.1 ms, page 11.9 ->
+   23.1 ms, +94 %). Fix: the Dark glyphs are opaque - a 24-bit list without a mask (`gui.cpp`
+   CreateCheckboxImagelist). After: list 2.95 ms (state images 0.26 ms), page 12.3 ms (+3 %).
+   Also the push-button ring remap now visits only the band's pixels (was every pixel of the button
+   on every paint; same result, saltests compare it with the full-pass reference).
+
+Page repaint (median RDW_UPDATENOW, ms, Dark; HEAD0 / round 1 / fixed): General 11.6 / 13.4 / 11.9;
+Panels 13.3 / 13.7 / 13.9; History 8.4 / 9.0 / 8.9; Appearance 12.9 / 13.8 / 13.8; Change Drive Menu
+13.3 / 14.1 / 13.6; Drives 12.8 / 12.9 / 12.3; Hot Paths 11.9 / 23.1 / 12.3. Default: unchanged within
+noise (e.g. General 13.4 / 13.4 / 13.8, Hot Paths 16.0 / 15.4 / 11.7).
+
+saltests 661,227 checks, 0 failed (55 new: the band-only remap against the reference, the disabled
+label rule). Gates added: `probe/gate512.py <before> <after>` (BLANK edge density < 70 % or a
+uniform image, INVENTORY of visible child windows, PERF paint time > +10 % and > 1 ms, MISSING),
+fed by the probes' inventories and `inventory/perf.tsv` (a timed synchronous repaint before each
+capture). Next: the whole material again on HEAD0 (`before2`) and on the fixed build (`after2`) with
+the new probes, then the gates over every capture.

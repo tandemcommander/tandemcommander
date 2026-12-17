@@ -23,7 +23,9 @@ enum ThemeButtonKind
 {
     tbkNative = 0, // the system's own drawing (Default; push-like checkboxes, owner draw, split, ...)
     tbkRadio,      // classic drawing + the dark glyph overlay (049)
-    tbkCheckbox,   // classic drawing + the dark square glyph overlay (512, F-09)
+    tbkCheckbox,   // DarkMode_Explorer drawing + the dark square glyph overlay (512, F-09); the
+                   // label stays native: classic drawing put it 2 px further right and cut the end
+                   // of a label that fills the control (round 1 regression, fix-log)
     tbkGroupBox,   // classic drawing + the dark frame (049, 512 F-16)
     tbkPushButton, // DarkMode_Explorer + the ring remap (512, F-18)
 };
@@ -221,6 +223,46 @@ inline bool ThemeInRingBand(int x, int y, int w, int h, int band)
     return x < band || y < band || x >= w - band || y >= h - band;
 }
 
+// A disabled checkbox's native label (F-10): DarkMode_Explorer draws it #CCCCCC, nearly as bright as
+// an enabled one. Over its rendering (0x00RRGGBB, top-down, w x h) the neutral pixels lighter than
+// the face, outside 'skip' (the glyph square), are scaled so that the brightest becomes 'target'
+// (the grey text) and the face stays; anti-aliased edges keep their coverage. Only a disabled
+// control is remapped (painted rarely). Returns the number of pixels changed.
+inline int ThemeRemapDisabledLabel(DWORD* px, int w, int h, RECT skip, int face, int target)
+{
+    if (px == NULL || w <= 0 || h <= 0 || target <= face)
+        return 0;
+    int vmax = 0;
+    for (int y = 0; y < h; y++)
+        for (int x = 0; x < w; x++)
+        {
+            if (x >= skip.left && x < skip.right && y >= skip.top && y < skip.bottom)
+                continue;
+            DWORD p = px[y * w + x];
+            if (ThemeIsNeutralPixel(p) && ThemePixelGrey(p) > vmax)
+                vmax = ThemePixelGrey(p);
+        }
+    if (vmax <= target)
+        return 0; // already no brighter than the grey text
+    int changed = 0;
+    for (int y = 0; y < h; y++)
+        for (int x = 0; x < w; x++)
+        {
+            if (x >= skip.left && x < skip.right && y >= skip.top && y < skip.bottom)
+                continue;
+            DWORD p = px[y * w + x];
+            if (!ThemeIsNeutralPixel(p))
+                continue;
+            int v = ThemePixelGrey(p);
+            if (v <= face)
+                continue;
+            int nv = face + MulDiv(v - face, target - face, vmax - face);
+            px[y * w + x] = ((DWORD)nv << 16) | ((DWORD)nv << 8) | (DWORD)nv;
+            changed++;
+        }
+    return changed;
+}
+
 // the remap over a native rendering (0x00RRGGBB, top-down, w x h): the neutral pixels of the outer
 // band lighter than the base take the target's brightness by their coverage; the rest is kept.
 // Returns the number of pixels changed.
@@ -228,9 +270,14 @@ inline int ThemeRemapPushRing(DWORD* px, int w, int h, int band, int base, int t
 {
     if (px == NULL || w <= 0 || h <= 0 || band <= 0)
         return 0;
+    // only the band's pixels are visited (a row inside the band: its left and right ends) - the
+    // remap runs on every paint of a push button (the maintainer's rule: no per-pixel work over a
+    // whole control in a hot paint path)
     int ringMax = 0;
     for (int y = 0; y < h; y++)
-        for (int x = 0; x < w; x++)
+    {
+        bool fullRow = y < band || y >= h - band;
+        for (int x = 0; x < w; x = (fullRow || x < band - 1 || x >= w - band) ? x + 1 : w - band)
         {
             if (!ThemeInRingBand(x, y, w, h, band))
                 continue;
@@ -238,9 +285,12 @@ inline int ThemeRemapPushRing(DWORD* px, int w, int h, int band, int base, int t
             if (ThemeIsNeutralPixel(p) && ThemePixelGrey(p) > ringMax)
                 ringMax = ThemePixelGrey(p);
         }
+    }
     int changed = 0;
     for (int y = 0; y < h; y++)
-        for (int x = 0; x < w; x++)
+    {
+        bool fullRow = y < band || y >= h - band;
+        for (int x = 0; x < w; x = (fullRow || x < band - 1 || x >= w - band) ? x + 1 : w - band)
         {
             if (!ThemeInRingBand(x, y, w, h, band))
                 continue;
@@ -255,6 +305,7 @@ inline int ThemeRemapPushRing(DWORD* px, int w, int h, int band, int base, int t
                 changed++;
             }
         }
+    }
     return changed;
 }
 

@@ -44,6 +44,8 @@ $CfgKey = "$RegKey\Settings\Configuration"
 $PopupClass = 'PopupMenuClass'
 $ThemeList = @($Themes.Split(',') | ForEach-Object { $_.Trim() } | Where-Object { $_ })
 [void][IO.Directory]::CreateDirectory($CapDir)
+$InvDir = Join-Path $CapDir 'inventory'
+[void][IO.Directory]::CreateDirectory($InvDir)
 # only this probe's captures are removed (the plug-in probe writes into the same folder), and only
 # by a full run: a run with -Only adds to the label's captures (a file of the same id is overwritten)
 if (-not $Only) { Get-ChildItem -LiteralPath $CapDir -Filter 'core-*.png' -ErrorAction SilentlyContinue | Remove-Item -Force }
@@ -90,13 +92,134 @@ public static class P512
     public static bool Repaint(IntPtr h) { return RedrawWindow(h, IntPtr.Zero, IntPtr.Zero, 0x0001 | 0x0004 | 0x0400 | 0x0080 | 0x0100); }
     public static bool RepaintTimed(IntPtr h, int ms) { var t = System.Threading.Tasks.Task.Run(() => Repaint(h)); return t.Wait(ms); }
     // the whole window (frame included) as the program paints it (PW_RENDERFULLCONTENT)
+    // ---- feature 512 regression hunt: a truthful whole-window capture ----------------------------
+    // On the hidden desktop PrintWindow(PW_RENDERFULLCONTENT) was measured returning a stale DWM
+    // frame (a Configuration page blank or half painted, in Dark and in Default, on HEAD0 too) while
+    // the window DC held the painted page at the same moment (diag512_paint.ps1). The client area of
+    // each capture is therefore cross-checked against the window DC: when they differ in more than
+    // 1 % of the sampled client pixels, the window DC's client area is used (unless it holds far less
+    // content - a composited child such as WebView2) and the bitmap's Tag says so (index.tsv).
+    [StructLayout(LayoutKind.Sequential)] public struct FxRECT { public int left, top, right, bottom; }
+    [StructLayout(LayoutKind.Sequential)] public struct FxPOINT { public int x, y; }
+    [DllImport("user32.dll", EntryPoint = "GetWindowRect")] static extern bool FxGetWindowRect(IntPtr h, out FxRECT r);
+    [DllImport("user32.dll", EntryPoint = "GetClientRect")] static extern bool FxGetClientRect(IntPtr h, out FxRECT r);
+    [DllImport("user32.dll", EntryPoint = "ClientToScreen")] static extern bool FxClientToScreen(IntPtr h, ref FxPOINT p);
+    [DllImport("user32.dll", EntryPoint = "GetWindowDC")] static extern IntPtr FxGetWindowDC(IntPtr h);
+    [DllImport("user32.dll", EntryPoint = "ReleaseDC")] static extern int FxReleaseDC(IntPtr h, IntPtr dc);
+    [DllImport("gdi32.dll", EntryPoint = "BitBlt")] static extern bool FxBitBlt(IntPtr d, int x, int y, int w, int h, IntPtr s, int sx, int sy, uint rop);
+    public static int FxContent(Bitmap b, int x0, int y0, int x1, int y1)
+    {
+        var d = b.LockBits(new Rectangle(0, 0, b.Width, b.Height), ImageLockMode.ReadOnly, PixelFormat.Format32bppRgb);
+        int[] px = new int[b.Width * b.Height]; Marshal.Copy(d.Scan0, px, 0, px.Length); b.UnlockBits(d);
+        x0 = Math.Max(0, x0); y0 = Math.Max(0, y0); x1 = Math.Min(b.Width, x1); y1 = Math.Min(b.Height, y1);
+        var hist = new Dictionary<int, int>(); int best = 0, mode = 0;
+        for (int y = y0; y < y1; y += 2) for (int x = x0; x < x1; x += 2) { int c = px[y * b.Width + x] & 0xFFFFFF; int n; hist.TryGetValue(c, out n); n++; hist[c] = n; if (n > best) { best = n; mode = c; } }
+        int odd = 0;
+        for (int y = y0; y < y1; y += 2) for (int x = x0; x < x1; x += 2) if ((px[y * b.Width + x] & 0xFFFFFF) != mode) odd++;
+        return odd;
+    }
+    public static int FxDiff(Bitmap p, Bitmap q, int x0, int y0, int x1, int y1)
+    {
+        var dp = p.LockBits(new Rectangle(0, 0, p.Width, p.Height), ImageLockMode.ReadOnly, PixelFormat.Format32bppRgb);
+        int[] a = new int[p.Width * p.Height]; Marshal.Copy(dp.Scan0, a, 0, a.Length); p.UnlockBits(dp);
+        var dq = q.LockBits(new Rectangle(0, 0, q.Width, q.Height), ImageLockMode.ReadOnly, PixelFormat.Format32bppRgb);
+        int[] b = new int[q.Width * q.Height]; Marshal.Copy(dq.Scan0, b, 0, b.Length); q.UnlockBits(dq);
+        int n = 0;
+        for (int y = Math.Max(0, y0); y < Math.Min(p.Height, y1); y += 2) for (int x = Math.Max(0, x0); x < Math.Min(p.Width, x1); x += 2) if ((a[y * p.Width + x] & 0xFFFFFF) != (b[y * p.Width + x] & 0xFFFFFF)) n++;
+        return n;
+    }
+    // the paint cost of the captured window (maintainer's performance gate): a synchronous full
+    // repaint (RDW_INVALIDATE|ERASE|FRAME|ALLCHILDREN|UPDATENOW) timed before each capture; Save-Cap
+    // takes the median of the samples since the previous capture (perf.tsv)
+    [DllImport("user32.dll", EntryPoint = "RedrawWindow")] static extern bool FxRedrawWindow(IntPtr h, IntPtr r, IntPtr g, uint f);
+    static List<double> FxSamples = new List<double>();
+    public static void FxMeasure(IntPtr h)
+    {
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        FxRedrawWindow(h, IntPtr.Zero, IntPtr.Zero, 0x0001 | 0x0004 | 0x0400 | 0x0080 | 0x0100);
+        lock (FxSamples) FxSamples.Add(sw.Elapsed.TotalMilliseconds);
+    }
+    public static string FxTakePaint()
+    {
+        lock (FxSamples)
+        {
+            if (FxSamples.Count == 0) return "";
+            var s = new List<double>(FxSamples); FxSamples.Clear(); s.Sort();
+            return string.Format(System.Globalization.CultureInfo.InvariantCulture, "{0:0.00}\t{1}", s[s.Count / 2], s.Count);
+        }
+    }
+    public static Bitmap FxTruthful(IntPtr h, Bitmap pw)
+    {
+        try
+        {
+            FxRECT r; FxGetWindowRect(h, out r);
+            FxRECT cr; FxGetClientRect(h, out cr);
+            FxPOINT o; o.x = 0; o.y = 0; FxClientToScreen(h, ref o);
+            int cx = o.x - r.left, cy = o.y - r.top, cw = cr.right, ch = cr.bottom;
+            if (cw < 8 || ch < 8 || cx < 0 || cy < 0 || cx + cw > pw.Width || cy + ch > pw.Height) return pw;
+            using (var s = new Bitmap(pw.Width, pw.Height, PixelFormat.Format32bppRgb))
+            {
+                using (var g = Graphics.FromImage(s)) { IntPtr dc = g.GetHdc(); IntPtr src = FxGetWindowDC(h); FxBitBlt(dc, 0, 0, pw.Width, pw.Height, src, 0, 0, 0x00CC0020); FxReleaseDC(h, src); g.ReleaseHdc(dc); }
+                int a = FxContent(pw, cx, cy, cx + cw, cy + ch), b = FxContent(s, cx, cy, cx + cw, cy + ch);
+                int diff = FxDiff(pw, s, cx, cy, cx + cw, cy + ch), total = ((cw + 1) / 2) * ((ch + 1) / 2);
+                if (diff > total / 100)
+                {
+                    if (b * 2 >= a)
+                    {
+                        using (var g = Graphics.FromImage(pw)) { g.DrawImage(s, new Rectangle(cx, cy, cw, ch), new Rectangle(cx, cy, cw, ch), GraphicsUnit.Pixel); }
+                        pw.Tag = string.Format("client area from the window DC: PrintWindow differed in {0} of {1} sampled client px (content {2} vs window DC {3}) - a stale DWM frame", diff, total, a, b);
+                    }
+                    else
+                        pw.Tag = string.Format("PrintWindow kept: the window DC holds much less content ({0} vs {1}; a composited child such as WebView2)", b, a);
+                }
+            }
+        }
+        catch { }
+        return pw;
+    }
+    // the visible top-level windows of the given processes and their child windows: one line per
+    // window - level, class, control id, visible, text (InternalGetWindowText, no message sent), rect
+    // relative to its top-level window
+    public delegate bool FxEnumProc(IntPtr h, IntPtr l);
+    [DllImport("user32.dll", EntryPoint = "EnumWindows")] static extern bool FxEnumWindows(FxEnumProc p, IntPtr l);
+    [DllImport("user32.dll", EntryPoint = "EnumChildWindows")] static extern bool FxEnumChildWindows(IntPtr h, FxEnumProc p, IntPtr l);
+    [DllImport("user32.dll", EntryPoint = "GetWindowThreadProcessId")] static extern uint FxGetPid(IntPtr h, out uint pid);
+    [DllImport("user32.dll", EntryPoint = "IsWindowVisible")] static extern bool FxIsVisible(IntPtr h);
+    [DllImport("user32.dll", EntryPoint = "GetDlgCtrlID")] static extern int FxCtrlId(IntPtr h);
+    [DllImport("user32.dll", EntryPoint = "GetClassNameW", CharSet = CharSet.Unicode)] static extern int FxClass(IntPtr h, StringBuilder s, int n);
+    [DllImport("user32.dll", EntryPoint = "InternalGetWindowText", CharSet = CharSet.Unicode)] static extern int FxText(IntPtr h, StringBuilder s, int n);
+    static string FxLine(string level, IntPtr h, FxRECT top)
+    {
+        var c = new StringBuilder(128); FxClass(h, c, 128);
+        var t = new StringBuilder(256); FxText(h, t, 256);
+        FxRECT r; FxGetWindowRect(h, out r);
+        string txt = t.ToString().Replace('\t', ' ').Replace('\r', ' ').Replace('\n', ' ');
+        return string.Format("{0}\t{1}\t{2}\t{3}\t{4}\t{5},{6},{7},{8}", level, c, FxCtrlId(h), FxIsVisible(h) ? 1 : 0, txt,
+                             r.left - top.left, r.top - top.top, r.right - top.left, r.bottom - top.top);
+    }
+    public static string FxInventory(int[] pids)
+    {
+        var set = new HashSet<uint>(); foreach (int p in pids) set.Add((uint)p);
+        var tops = new List<IntPtr>();
+        FxEnumWindows((h, l) => { uint pid; FxGetPid(h, out pid); if (set.Contains(pid) && FxIsVisible(h)) tops.Add(h); return true; }, IntPtr.Zero);
+        var sb = new StringBuilder();
+        sb.Append("level\tclass\tid\tvisible\ttext\trect\n");
+        foreach (var top in tops)
+        {
+            FxRECT tr; FxGetWindowRect(top, out tr);
+            sb.Append(FxLine("top", top, tr)).Append('\n');
+            FxEnumChildWindows(top, (c, l) => { sb.Append(FxLine("child", c, tr)).Append('\n'); return true; }, IntPtr.Zero);
+        }
+        return sb.ToString();
+    }
     public static Bitmap Whole(IntPtr h)
     {
+        FxMeasure(h);
         RECT r; GetWindowRect(h, out r);
         int w = Math.Max(1, r.right - r.left), hh = Math.Max(1, r.bottom - r.top);
         var bmp = new Bitmap(w, hh, PixelFormat.Format32bppRgb);
         using (var g = Graphics.FromImage(bmp)) { IntPtr dc = g.GetHdc(); PrintWindow(h, dc, 2u); g.ReleaseHdc(dc); }
-        return bmp;
+        return FxTruthful(h, bmp);
     }
     public static Bitmap WholeTimed(IntPtr h, int ms) { var t = System.Threading.Tasks.Task.Run(() => Whole(h)); return t.Wait(ms) ? t.Result : null; }
     // the window's own surface (BitBlt from its window DC, no repaint asked)
@@ -222,6 +345,10 @@ function Save-Cap($Bmp, [string]$Id, [string]$Theme, [string]$Window, [string]$W
     Guard-Mine
     $f = ("{0}__{1}.png" -f $Id, $Theme)
     Save-Png $Bmp (Join-Path $CapDir $f)
+    # feature 512 maintainer rules 2-3: the capture method's note and the child-window inventory
+    if ($Bmp.Tag) { $Notes = if ($Notes) { "$Notes; $($Bmp.Tag)" } else { [string]$Bmp.Tag } }
+    try { [IO.File]::WriteAllText((Join-Path $InvDir ("{0}__{1}.tsv" -f $Id, $Theme)), [P512]::FxInventory([int[]]@($Started)), (New-Object Text.UTF8Encoding($false))) } catch { }
+    $pm = [P512]::FxTakePaint(); if ($pm) { try { [IO.File]::AppendAllText((Join-Path $InvDir 'perf.tsv'), ("{0}`t{1}`t{2}`n" -f $Id, $Theme, $pm)) } catch { } }
     Add-Index $Id $Theme $f $Window $What $State $Notes
 }
 # a part of a capture (a control with a margin) saved as its own capture
@@ -230,6 +357,7 @@ function Save-Crop($Bmp, $R, [int]$Margin, [string]$Id, [string]$Theme, [string]
     $x1 = [Math]::Min($Bmp.Width, $R[2] + $Margin); $y1 = [Math]::Min($Bmp.Height, $R[3] + $Margin)
     if ($x1 -le $x0 -or $y1 -le $y0) { Not-Driven $Id $Theme $Window $What $State 'the control lies outside the capture'; return }
     $c = $Bmp.Clone((New-Object Drawing.Rectangle $x0, $y0, ($x1 - $x0), ($y1 - $y0)), [Drawing.Imaging.PixelFormat]::Format32bppRgb)
+    $c.Tag = $Bmp.Tag
     Save-Cap $c $Id $Theme $Window $What $State ("crop of the whole capture, control rectangle {0} + {1} px; {2}" -f ($R -join ','), $Margin, $Notes)
     $c.Dispose()
 }

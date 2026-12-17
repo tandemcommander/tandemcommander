@@ -33998,6 +33998,64 @@ static void TestDarkControls512()
         CHECK(ThemeRemapPushRing(px, W, H, 2, 45, 85) == 0 || px[1] == 0x555555);
         CHECK(px[1] == 0x555555);
     }
+    {
+        // the remap visits only the band (round 1 performance fix): the same result as a reference
+        // pass over every pixel, for narrow, square and wide buttons and several band widths
+        unsigned seed = 512u;
+        const int sizes[][2] = {{1, 1}, {2, 3}, {3, 3}, {4, 9}, {9, 4}, {12, 8}, {75, 23}, {113, 30}};
+        for (const auto& sz : sizes)
+            for (int band = 1; band <= 3; band++)
+            {
+                const int W = sz[0], H = sz[1];
+                DWORD a[113 * 30], b[113 * 30];
+                for (int i = 0; i < W * H; i++)
+                {
+                    seed = seed * 1103515245u + 12345u;
+                    int v = (int)((seed >> 16) & 0xFF);
+                    a[i] = b[i] = (seed & 0x100) ? ((DWORD)v << 16 | (DWORD)v << 8 | (DWORD)v) : (DWORD)(seed & 0xFFFFFF);
+                }
+                int ref = 0, ringMax = 0;
+                for (int i = 0; i < W * H; i++)
+                    if (ThemeInRingBand(i % W, i / W, W, H, band) && ThemeIsNeutralPixel(b[i]) && ThemePixelGrey(b[i]) > ringMax)
+                        ringMax = ThemePixelGrey(b[i]);
+                for (int i = 0; i < W * H; i++)
+                {
+                    if (!ThemeInRingBand(i % W, i / W, W, H, band) || !ThemeIsNeutralPixel(b[i]))
+                        continue;
+                    int v = ThemePixelGrey(b[i]);
+                    int nv = ThemeRingRemapValue(v, 45, ringMax, 85);
+                    if (nv != v)
+                    {
+                        b[i] = ((DWORD)nv << 16) | ((DWORD)nv << 8) | (DWORD)nv;
+                        ref++;
+                    }
+                }
+                CHECK(ThemeRemapPushRing(a, W, H, band, 45, 85) == ref);
+                CHECK(memcmp(a, b, sizeof(DWORD) * W * H) == 0);
+            }
+    }
+    {
+        // a disabled checkbox's native label (F-10): #CCCCCC scaled to the grey text, the face and
+        // the glyph square kept, an anti-aliased pixel keeps its coverage, colour is not touched
+        const int W = 20, H = 6;
+        DWORD px[W * H];
+        for (int i = 0; i < W * H; i++)
+            px[i] = 0x2D2D2D;
+        RECT skip = {0, 0, 4, H};
+        px[1 * W + 1] = 0xF0F0F0;  // inside the glyph square
+        px[2 * W + 8] = 0xCCCCCC;  // the label's brightest
+        px[2 * W + 9] = 0x7C7C7C;  // half coverage
+        px[3 * W + 10] = 0x0078D7; // a chromatic pixel
+        int changed = ThemeRemapDisabledLabel(px, W, H, skip, 0x2D, 0x96);
+        CHECK(changed == 2);
+        CHECK(px[2 * W + 8] == 0x969696);
+        CHECK(px[2 * W + 9] > 0x2D2D2D && px[2 * W + 9] < 0x7C7C7C);
+        CHECK(px[1 * W + 1] == 0xF0F0F0 && px[3 * W + 10] == 0x0078D7 && px[0] == 0x2D2D2D);
+        // already grey: nothing changes; a target not above the face: nothing changes
+        CHECK(ThemeRemapDisabledLabel(px, W, H, skip, 0x2D, 0x96) == 0);
+        CHECK(ThemeRemapDisabledLabel(px, W, H, skip, 0x2D, 0x2D) == 0);
+        CHECK(ThemeRemapDisabledLabel(NULL, W, H, skip, 0x2D, 0x96) == 0);
+    }
 
     // the core's owner-drawn button: flat, the same lines
     CThemeOwnerButtonInk ob = ThemeOwnerButtonInk(true, false, false);

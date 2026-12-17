@@ -1,0 +1,61 @@
+diag512_paint head0d on C:\Users\pavel\AppData\Local\Temp\tc512_before_build\Debug_x64\tandemcommander.exe; themes Dark
+  tree items: General | Panels | History | Recycle Bin | Language | Main Window | Appearance | Tabs | Colors | Keyboard | Confirmations | Change Drive Menu and Drive Bar | Drives | Views | Tree View | User Menu | Hot Paths | Command Shell | Security | Icon Overlays | Viewers and Editors | Archivers | Archives Associations in Panels | External Archivers Locations | Packers in Pack Dialog Box | Unpackers in Unpack Dialog Box | Viewers | Alternate Viewers | Editors | Internal Viewer
+ROW INV head0d dark general: children 44, visible 26 [#32770=1 Button=17 ComboBox=1 Edit=1 ScrollBar=1 Static=4 SysTreeView32=1]
+ROW IDLE head0d dark general: 0 ms CPU in 2000 ms; GDI objects 662
+ROW SETTLED head0d dark general: page content PrintWindow 8061 / window DC 8061; OK button PrintWindow 0 / window DC 0
+ROW PAINT head0d dark general: median 41 ms to 97 % content (runs 41,36,45,185,41); not reached in 10 s: 0; median CPU per repaint 16 ms
+ROW UPDATENOW head0d dark general: median 14,4 ms for RedrawWindow(INVALIDATE|ERASE|FRAME|ALLCHILDREN|UPDATENOW) (runs 13,6,15,6,16,3,13,8,14,1,14,4,16,1)
+ROW CHILD head0d dark general: SysTreeView32 id 1 at 14,38,232,697: median 2,71 ms
+ROW CHILD head0d dark general: Button id 301 at 240,74,390,94: median 0,26 ms
+ROW CHILD head0d dark general: Button id 304 at 240,95,554,115: median 0,21 ms
+ROW CHILD head0d dark general: Button id 604 at 240,116,513,136: median 0,32 ms
+ROW CHILD head0d dark general: Button id 303 at 240,137,597,157: median 0,26 ms
+ROW CHILD head0d dark general: Button id 354 at 240,158,581,178: median 0,29 ms
+ROW CHILD head0d dark general: Button id 312 at 240,180,513,200: median 0,26 ms
+ROW CHILD head0d dark general: Edit id 313 at 514,180,556,200: median 0,34 ms
+ROW CHILD head0d dark general: Static id 1151 at 562,183,571,196: median 0,15 ms
+ROW CHILD head0d dark general: Button id 316 at 240,201,624,221: median 0,23 ms
+ROW CHILD head0d dark general: Button id 597 at 240,222,597,242: median 0,3 ms
+ROW CHILD head0d dark general: Button id 603 at 240,243,605,263: median 0,27 ms
+ROW CHILD head0d dark general: Button id 623 at 240,264,543,284: median 0,26 ms
+ROW CHILD head0d dark general: Button id 622 at 240,285,474,305: median 0,29 ms
+ROW CHILD head0d dark general: Button id 624 at 240,306,663,326: median 0,31 ms
+ROW CHILD head0d dark general: Button id 625 at 240,327,530,347: median 0,28 ms
+ROW CHILD head0d dark general: Button id 6255 at 240,349,663,369: median 0,32 ms
+ROW CHILD head0d dark general: Static id 6297 at 256,375,676,388: median 0,29 ms
+ROW CHILD head0d dark general: ComboBox id 6298 at 256,392,676,413: median 0,26 ms
+ROW CHILD head0d dark general: Static id 3 at 238,38,687,62: median 1,37 ms
+ROW CHILD head0d dark general: Static id 11 at 14,704,687,705: median 0,12 ms
+ROW CHILD head0d dark general: Button id 5 at 446,712,521,735: median 0,25 ms
+ROW CHILD head0d dark general: Button id 2 at 528,712,603,735: median 0,27 ms
+ROW CHILD head0d dark general: Button id 9 at 610,712,685,735: median 0,28 ms
+ROW CHILD head0d dark general: ScrollBar id 10 at 676,725,693,742: median 0,19 ms
+ROW INV head0d dark hot-paths: children 59, visible 22 [#32770=1 Button=5 ComboBox=1 Edit=2 ScrollBar=1 Static=8 SysHeader32=1 SysListView32=1 SysTreeView32=1 WinLib Universal Window2=1]
+ROW IDLE head0d dark hot-paths: 0 ms CPU in 2000 ms; GDI objects 690
+ROW SETTLED head0d dark hot-paths: page content PrintWindow 26268 / window DC 26268; OK button PrintWindow 0 / window DC 0
+ROW PAINT head0d dark hot-paths: median 48 ms to 97 % content (runs 32,48,37,48,108); not reached in 10 s: 0; median CPU per repaint 16 ms
+ROW UPDATENOW head0d dark hot-paths: median 16,4 ms for RedrawWindow(INVALIDATE|ERASE|FRAME|ALLCHILDREN|UPDATENOW) (runs 16,5,15,3,15,2,15,3,18,9,17,16,4)
+ROW CHILD head0d dark hot-paths: SysTreeView32 id 1 at 14,38,232,697: median 1,92 ms
+ROW CHILD head0d dark hot-paths: SysListView32 id 371 at 240,95,683,562: median 4,75 ms
+ROW CHILD head0d dark hot-paths: SysHeader32 id 0 at 242,97,664,121: median 0,33 ms
+ROW CHILD head0d dark hot-paths: Static id 1153 at 240,572,294,585: median 0,19 ms
+ROW CHILD head0d dark hot-paths: Edit id 376 at 298,568,592,588: median 0,4 ms
+ROW CHILD head0d dark hot-paths: Static id 1154 at 604,572,630,585: median 0,19 ms
+ROW CHILD head0d dark hot-paths: ComboBox id 377 at 631,568,682,594: median 0,25 ms
+ROW CHILD head0d dark hot-paths: Static id 1150 at 240,598,294,611: median 0,22 ms
+ROW CHILD head0d dark hot-paths: Edit id 373 at 298,594,658,614: median 0,42 ms
+ROW CHILD head0d dark hot-paths: Button id 372 at 664,594,682,614: median 0,24 ms
+ROW CHILD head0d dark hot-paths: Static id 1151 at 240,642,563,655: median 0,35 ms
+ROW CHILD head0d dark hot-paths: Static id 1152 at 240,658,561,671: median 0,32 ms
+ROW CHILD head0d dark hot-paths: Button id 374 at 240,677,530,697: median 0,32 ms
+ROW CHILD head0d dark hot-paths: Static id 375 at 240,71,683,95: median 0,41 ms
+ROW CHILD head0d dark hot-paths: WinLib Universal Window2 id 0 at 594,72,682,94: median 0,2 ms
+ROW CHILD head0d dark hot-paths: Static id 3 at 238,38,687,62: median 1,19 ms
+ROW CHILD head0d dark hot-paths: Static id 11 at 14,704,687,705: median 0,12 ms
+ROW CHILD head0d dark hot-paths: Button id 5 at 446,712,521,735: median 0,25 ms
+ROW CHILD head0d dark hot-paths: Button id 2 at 528,712,603,735: median 0,24 ms
+ROW CHILD head0d dark hot-paths: Button id 9 at 610,712,685,735: median 0,25 ms
+ROW CHILD head0d dark hot-paths: ScrollBar id 10 at 676,725,693,742: median 0,21 ms
+ROW CLOSE head0d dark: Configuration closed by Cancel: True
+Registry: restored; identical=True; SHA-256 before AB741BA6A34CB803C329065D06BADBB3060C3A3D793AE6C70EEA3F8EB555424F / after AB741BA6A34CB803C329065D06BADBB3060C3A3D793AE6C70EEA3F8EB555424F
+registry restored+identical: True

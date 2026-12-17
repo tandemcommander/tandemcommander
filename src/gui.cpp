@@ -3870,7 +3870,11 @@ int GetWindowFontHeight(HWND hWindow)
 
 HIMAGELIST CreateCheckboxImagelist(int itemSize)
 {
-    HIMAGELIST hIL = ImageList_Create(itemSize, itemSize, GetImageListColorFlags() | ILC_MASK, 0, 1);
+    // feature 512: the Dark glyphs are opaque (drawn on COLOR_WINDOW) - a 24-bit list without a mask
+    // draws them with a plain blit; the 32-bit masked list cost 5 ms per repaint of a 30-row list
+    // view (Configuration > Hot Paths, diag512_paint.ps1), the native list 0.7 ms
+    HIMAGELIST hIL = ImageList_Create(itemSize, itemSize,
+                                      IsDarkThemeActive() ? ILC_COLOR24 : (GetImageListColorFlags() | ILC_MASK), 0, 1);
 
     HDC hDC = HANDLES(GetDC(NULL));
     HBITMAP hBitmap = HANDLES(CreateCompatibleBitmap(hDC, itemSize, itemSize));
