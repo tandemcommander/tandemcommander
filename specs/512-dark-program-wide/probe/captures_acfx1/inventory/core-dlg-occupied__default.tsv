@@ -1,0 +1,64 @@
+level	class	id	visible	text	rect
+top	UAC_InputIndicatorOverlayWnd	0	1		0,0,50,50
+top	UAC Input Indicator	0	1		0,0,50,50
+child	DirectUIHWND	0	1		0,0,50,50
+top	#32770	0	1	Calculate Occupied Space	0,0,397,345
+child	Static	1150	1	Number of directories:	22,41,139,54
+child	Edit	266	1		155,41,371,54
+child	Static	1151	1	Number of files:	22,57,136,70
+child	Edit	265	1		155,57,371,70
+child	Static	1152	1	Results	22,80,60,93
+child	Static	1165	1		63,86,375,88
+child	Static	1153	1	Total size:	34,99,148,112
+child	Edit	261	1		155,99,371,112
+child	Static	1154	1	Occupied disk space:	34,116,148,129
+child	Edit	264	1		155,116,371,129
+child	Static	1155	1	Disk space utilization:	34,132,148,145
+child	Edit	267	1		155,132,371,145
+child	Static	1156	1	Total compressed size:	34,148,153,161
+child	Edit	262	1		155,148,371,161
+child	Static	1157	1	Compress ratio:	34,164,148,177
+child	Edit	263	1		155,164,371,177
+child	Static	1158	1	Estimate needed space	22,198,136,211
+child	Static	1159	1		139,205,376,207
+child	Static	1160	1	For &cluster size:	34,220,117,233
+child	ComboBox	259	1		158,216,244,237
+child	Edit	1001	1		161,219,224,234
+child	Static	1161	1	bytes	253,220,288,233
+child	Static	1162	1	Estimated space:	34,244,148,257
+child	Edit	268	1		155,244,371,257
+child	Static	1163	1	Cluster utilization:	34,260,148,273
+child	Edit	269	1		155,260,371,273
+child	Static	1164	1		13,294,383,296
+child	Button	1	1	Close	116,306,191,329
+child	Button	9	1	Help	205,306,280,329
+top	TandemCommanderMainWindowVer01	0	1	T512 - left - Tandem Commander 0.6.1 (x64) ST	0,0,1679,1142
+child	ReBarWindow32	0	1		8,31,1671,108
+child	WinLib Universal Window2	0	1		19,84,1669,106
+child	WinLib Universal Window2	0	1		846,59,1669,81
+child	WinLib Universal Window2	0	1		19,58,831,82
+child	WinLib Universal Window2	0	1		19,33,1669,56
+child	WinLib Universal Window2	0	1		9,108,838,1088
+child	WinLib Universal Window2	951	1		9,1068,838,1088
+child	WinLib Universal Window2	952	1		9,137,838,160
+child	WinLib Universal Window2	0	1		9,137,42,160
+child	SalamanderItemsBox	950	1		9,160,838,1068
+child	WinLib Universal Window2	0	1		10,1050,837,1067
+child	ScrollBar	0	1		10,1050,820,1067
+child	ScrollBar	0	1		820,161,837,1050
+child	WinLib Universal Window2	0	1		10,161,820,180
+child	WinLib Universal Window2	958	1		9,108,838,137
+child	WinLib Universal Window2	0	1		841,108,1670,1088
+child	WinLib Universal Window2	951	1		841,1068,1670,1088
+child	WinLib Universal Window2	952	1		841,137,1670,160
+child	WinLib Universal Window2	0	1		841,137,874,160
+child	SalamanderItemsBox	950	1		841,160,1670,1068
+child	WinLib Universal Window2	0	1		842,1050,1669,1067
+child	ScrollBar	0	1		842,1050,1652,1067
+child	ScrollBar	0	1		1652,161,1669,1050
+child	WinLib Universal Window2	0	1		842,161,1652,180
+child	WinLib Universal Window2	958	1		841,108,1670,137
+child	WinLib Universal Window2	0	1		9,1113,1670,1134
+child	ComboBox	955	1		8,1090,1671,1113
+child	Edit	1001	1		305,1094,1651,1109
+child	Static	957	1		12,1094,305,1109

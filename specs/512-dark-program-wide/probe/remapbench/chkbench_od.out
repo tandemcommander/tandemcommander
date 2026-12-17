@@ -1,0 +1,8 @@
+pass 0 native   median per checkbox 200.5 us, mean 202.9 us
+pass 0 clip     median per checkbox 271.7 us, mean 268.8 us
+pass 0 dib      median per checkbox 156.1 us, mean 160.1 us
+pass 0 overlay  median per checkbox 323.2 us, mean 326.5 us
+pass 1 native   median per checkbox 225.6 us, mean 233.6 us
+pass 1 clip     median per checkbox 285.9 us, mean 279.0 us
+pass 1 dib      median per checkbox 160.2 us, mean 160.4 us
+pass 1 overlay  median per checkbox 319.6 us, mean 320.3 us

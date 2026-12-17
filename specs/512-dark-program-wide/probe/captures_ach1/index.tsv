@@ -1,0 +1,24 @@
+id	theme	file	window	what	state	notes
+core-dlg-copy	default	core-dlg-copy__default.png	Copy (F5)	whole dialog	normal	title 'Copy'; class #32770
+core-dlg-move	default	core-dlg-move__default.png	Move / Rename (F6)	whole dialog	normal	title 'Move/Rename'; class #32770
+core-dlg-createdir	default	core-dlg-createdir__default.png	Create Directory (F7)	whole dialog	normal	title 'Create Directory'; class #32770
+core-dlg-changedir	default	core-dlg-changedir__default.png	Change Directory (Shift+F7)	whole dialog	normal	title 'Change Directory'; class #32770
+core-dlg-changeattr	default	core-dlg-changeattr__default.png	Change Attributes	whole dialog	normal	title 'Change Attributes'; class #32770; client area from the window DC: PrintWindow differed in 2857 of 23265 sampled client px (content 2925 vs window DC 5782) - a stale DWM frame
+core-dlg-pack	default	core-dlg-pack__default.png	Pack (Alt+F5)	whole dialog	normal	title 'Pack'; class #32770
+core-dlg-comparedirs	default	core-dlg-comparedirs__default.png	Compare Directories	whole dialog	normal	title 'Compare Directories'; class #32770; client area from the window DC: PrintWindow differed in 2429 of 29952 sampled client px (content 2703 vs window DC 5132) - a stale DWM frame
+core-dlg-select	default	core-dlg-select__default.png	Select (mask, Num +)	whole dialog	normal	title 'Select'; class #32770
+core-dlg-unselect	default	core-dlg-unselect__default.png	Unselect (mask, Num -)	whole dialog	normal	title 'Unselect'; class #32770
+core-dlg-pluginsmgr	default	core-dlg-pluginsmgr__default.png	Plugins Manager	whole dialog	normal	title 'Plugins Manager'; class #32770
+core-dlg-hotpaths	default	core-dlg-hotpaths__default.png	Hot paths (Configuration opened on its page)	whole dialog	normal	title 'Configuration'; class #32770
+core-dlg-usermenu	default	core-dlg-usermenu__default.png	User menu editor (Configuration opened on its page)	whole dialog	normal	title 'Configuration'; class #32770; client area from the window DC: PrintWindow differed in 52973 of 122108 sampled client px (content 35861 vs window DC 45728) - a stale DWM frame
+core-dlg-occupied	default	core-dlg-occupied__default.png	Calculate Occupied Space (result)	whole dialog	normal	title 'Calculate Occupied Space'; class #32770; the result box after the calculation of the selection; client area from the window DC: PrintWindow differed in 1442 of 29223 sampled client px (content 2162 vs window DC 3604) - a stale DWM frame
+core-dlg-about	default	core-dlg-about__default.png	About	whole dialog	normal	title ''; class #32770
+core-dlg-find	default	core-dlg-find__default.png	Find Files (Alt+F7)	whole dialog	normal	title 'Find'; class #32770
+core-find-menu-files	default	core-find-menu-files__default.png	Find Files > files menu	popup	normal	opened by a click on the Find window's menu bar at x 8
+core-find-menu-find	default	core-find-menu-find__default.png	Find Files > find menu	popup	normal	opened by a click on the Find window's menu bar at x 40
+core-find-menu-edit	default	core-find-menu-edit__default.png	Find Files > edit menu	popup	normal	opened by a click on the Find window's menu bar at x 120
+core-find-menu-view	default	core-find-menu-view__default.png	Find Files > view menu	popup	normal	opened by a click on the Find window's menu bar at x 160
+core-find-menu-options	default	core-find-menu-options__default.png	Find Files > options menu	popup	normal	opened by a click on the Find window's menu bar at x 200
+core-dlg-find-advanced	default	core-dlg-find-advanced__default.png	Find Files > Advanced options	whole dialog	normal	title 'Advanced Options'; class #32770; client area from the window DC: PrintWindow differed in 2064 of 30438 sampled client px (content 5624 vs window DC 7688) - a stale DWM frame
+core-dlg-unpack	default	core-dlg-unpack__default.png	Unpack (Alt+F9)	whole dialog	normal	title 'Unpack'; class #32770; archive.zip focused, nothing selected
+core-dlg-delete	default	core-dlg-delete__default.png	Delete confirmation (F8) - a message box	whole dialog	normal	title 'Confirm Delete'; class #32770; archive.zip focused; the program's own Yes / No box, closed with Cancel / No - nothing deleted

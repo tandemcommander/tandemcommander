@@ -1,0 +1,44 @@
+diag512_paint dph1 on C:\Users\pavel\AppData\Local\Temp\tc512_before_build\Debug_x64\tandemcommander.exe; themes Dark
+  tree items: General | Panels | History | Recycle Bin | Language | Main Window | Appearance | Tabs | Colors | Keyboard | Confirmations | Change Drive Menu and Drive Bar | Drives | Views | Tree View | User Menu | Hot Paths | Command Shell | Security | Icon Overlays | Viewers and Editors | Archivers | Archives Associations in Panels | External Archivers Locations | Packers in Pack Dialog Box | Unpackers in Unpack Dialog Box | Viewers | Alternate Viewers | Editors | Internal Viewer
+ROW INV dph1 dark panels: children 51, visible 33 [#32770=1 Button=16 ComboBox=2 Edit=1 ScrollBar=1 Static=11 SysTreeView32=1]
+ROW IDLE dph1 dark panels: 0 ms CPU in 2000 ms; GDI objects 662
+ROW SETTLED dph1 dark panels: page content PrintWindow 10203 / window DC 10203; OK button PrintWindow 0 / window DC 0
+ROW PAINT dph1 dark panels: median 41 ms to 97 % content (runs 41,46,39,45,32); not reached in 10 s: 0; median CPU per repaint 16 ms
+ROW PAINTDC dph1 dark panels: median 46 ms to 97 % content in the window DC (runs 49,34,46,38,46,37,47); not reached in 10 s: 0; median program CPU per repaint 37,6 Mcycles (runs 33,4,37,6,36,5,37,6,36,5,39,40,8)
+ROW UPDATECPU dph1 dark panels: median 52,6 Mcycles of program CPU per synchronous repaint (runs 56,4,41,2,52,4,52,6,53,7,55,3,51,6)
+ROW UPDATENOW dph1 dark panels: median 16,9 ms for RedrawWindow(INVALIDATE|ERASE|FRAME|ALLCHILDREN|UPDATENOW) (runs 17,2,12,6,16,8,17,7,16,9,17,7,16,8)
+ROW CHILD dph1 dark panels: SysTreeView32 id 1 at 14,38,232,697: median 2,34 ms
+ROW CHILD dph1 dark panels: Button id 596 at 240,74,588,94: median 0,3 ms
+ROW CHILD dph1 dark panels: Button id 302 at 240,93,500,113: median 0,3 ms
+ROW CHILD dph1 dark panels: Static id 1150 at 240,123,312,136: median 0,19 ms
+ROW CHILD dph1 dark panels: ComboBox id 393 at 313,119,678,140: median 0,31 ms
+ROW CHILD dph1 dark panels: Static id 1154 at 240,149,303,162: median 0,24 ms
+ROW CHILD dph1 dark panels: ComboBox id 394 at 313,145,678,166: median 0,32 ms
+ROW CHILD dph1 dark panels: Static id 1151 at 240,171,289,184: median 0,2 ms
+ROW CHILD dph1 dark panels: Static id 1156 at 292,178,682,180: median 0,14 ms
+ROW CHILD dph1 dark panels: Button id 305 at 253,189,637,209: median 0,26 ms
+ROW CHILD dph1 dark panels: Button id 307 at 253,209,637,229: median 0,26 ms
+ROW CHILD dph1 dark panels: Button id 615 at 253,228,676,248: median 0,3 ms
+ROW CHILD dph1 dark panels: Static id 1152 at 240,253,274,266: median 0,19 ms
+ROW CHILD dph1 dark panels: Static id 1157 at 277,259,682,261: median 0,14 ms
+ROW CHILD dph1 dark panels: Button id 315 at 253,271,595,291: median 0,27 ms
+ROW CHILD dph1 dark panels: Button id 306 at 253,290,483,310: median 0,26 ms
+ROW CHILD dph1 dark panels: Button id 310 at 253,310,508,330: median 0,27 ms
+ROW CHILD dph1 dark panels: Edit id 314 at 510,310,552,330: median 0,44 ms
+ROW CHILD dph1 dark panels: Static id 1153 at 558,313,578,326: median 0,22 ms
+ROW CHILD dph1 dark panels: Static id 1155 at 240,331,277,344: median 0,23 ms
+ROW CHILD dph1 dark panels: Static id 1158 at 280,337,682,339: median 0,11 ms
+ROW CHILD dph1 dark panels: Button id 386 at 253,345,498,365: median 0,25 ms
+ROW CHILD dph1 dark panels: Button id 390 at 253,365,532,385: median 0,25 ms
+ROW CHILD dph1 dark panels: Button id 391 at 253,384,472,404: median 0,38 ms
+ROW CHILD dph1 dark panels: Button id 395 at 253,404,465,424: median 0,31 ms
+ROW CHILD dph1 dark panels: Button id 392 at 253,423,651,443: median 0,29 ms
+ROW CHILD dph1 dark panels: Static id 3 at 238,38,687,62: median 1,18 ms
+ROW CHILD dph1 dark panels: Static id 11 at 14,704,687,705: median 0,11 ms
+ROW CHILD dph1 dark panels: Button id 5 at 446,712,521,735: median 0,34 ms
+ROW CHILD dph1 dark panels: Button id 2 at 528,712,603,735: median 0,25 ms
+ROW CHILD dph1 dark panels: Button id 9 at 610,712,685,735: median 0,23 ms
+ROW CHILD dph1 dark panels: ScrollBar id 10 at 676,725,693,742: median 0,18 ms
+ROW CLOSE dph1 dark: Configuration closed by Cancel: True
+Registry: restored; identical=True; SHA-256 before AB741BA6A34CB803C329065D06BADBB3060C3A3D793AE6C70EEA3F8EB555424F / after AB741BA6A34CB803C329065D06BADBB3060C3A3D793AE6C70EEA3F8EB555424F
+registry restored+identical: True

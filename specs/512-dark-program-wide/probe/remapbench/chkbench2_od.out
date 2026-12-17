@@ -1,0 +1,12 @@
+pass 0 native   median per checkbox 152.1 us, mean 152.8 us
+pass 0 clip     median per checkbox 220.0 us, mean 208.4 us
+pass 0 dib      median per checkbox 123.7 us, mean 122.8 us
+pass 0 overlay  median per checkbox 221.0 us, mean 210.1 us
+pass 0 grow     median per checkbox 123.2 us, mean 122.2 us
+pass 0 growrst  median per checkbox 135.1 us, mean 137.9 us
+pass 1 native   median per checkbox 147.4 us, mean 147.8 us
+pass 1 clip     median per checkbox 214.7 us, mean 203.1 us
+pass 1 dib      median per checkbox 123.3 us, mean 122.5 us
+pass 1 overlay  median per checkbox 222.0 us, mean 209.6 us
+pass 1 grow     median per checkbox 123.2 us, mean 121.9 us
+pass 1 growrst  median per checkbox 135.1 us, mean 134.7 us

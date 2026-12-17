@@ -1,0 +1,77 @@
+level	class	id	visible	text	rect
+top	UAC_InputIndicatorOverlayWnd	0	1		0,0,50,50
+top	UAC Input Indicator	0	1		0,0,50,50
+child	DirectUIHWND	0	1		0,0,50,50
+top	#32770	0	1	Database Viewer Configuration	0,0,439,210
+child	Button	13000	1	Font	17,47,422,104
+child	Button	12221	1	&Font	28,68,103,91
+child	Edit	12222	1		112,68,412,91
+child	Button	13001	1	Window position	17,109,422,153
+child	Button	12223	1	&Save on close	29,125,124,145
+child	Button	12224	1	S&et to position of Salamander's main window	169,125,414,145
+child	Button	12225	1	CSV Options...	28,169,118,192
+child	Button	1	1	OK	178,169,253,192
+child	Button	2	1	Cancel	260,169,335,192
+child	Button	9	1	Help	343,169,418,192
+top	#32770	0	1	Plugins Manager	0,0,595,476
+child	Static	2619	1	Installed &Plugins: (total: 21, loaded: 21)	16,38,496,62
+child	WinLib Universal Window2	0	1		429,39,495,61
+child	SysListView32	2601	1		16,62,496,247
+child	SysHeader32	0	1		18,64,477,88
+child	Button	2602	1	&Add...	505,39,580,62
+child	Button	2603	1	&Remove...	505,70,580,93
+child	Button	2606	1	&Configure...	505,101,580,124
+child	Button	2622	1	&Keyboard...	505,132,580,155
+child	Button	2604	1	&Test	505,163,580,186
+child	Button	2616	1	T&est All	505,194,580,217
+child	Button	2605	1	&Unload	505,224,580,247
+child	Button	2607	1	A&bout	505,255,580,278
+child	Button	2608	1	&Focus	505,286,580,309
+child	Static	1154	1	Description:	16,255,79,268
+child	Static	2610	1	Display dBase, FoxPro and CSV database files.	85,255,495,268
+child	Static	1155	1	Copyright:	16,273,79,286
+child	Static	2611	1	Copyright © 2003-2026 Open Salamander Authors, © 2026 Pavel Stupka	85,273,495,286
+child	Static	1159	1	&Web:	16,291,79,304
+child	Static	2618	1		85,291,495,304
+child	Static	1156	1	Archives:	16,309,79,322
+child	Static	2612	1	(none)	85,309,495,322
+child	Static	1157	1	FS Name:	16,327,79,340
+child	Static	2615	1	(none)	85,327,495,340
+child	Static	1160	1	Thumbnails:	16,345,82,358
+child	Edit	2617	1		82,345,495,365
+child	Static	1158	1	Functions:	16,364,79,377
+child	Static	2613	1	File Viewer	85,364,495,416
+child	Button	2620	1	&Show Database Viewer icon in Plugin bar	16,423,466,443
+child	Button	2621	1	Sh&ow FS item in Change Drive menu and Drive bar	16,442,466,462
+child	Button	9	1	&Help	505,406,580,429
+child	Button	1	1	Close	505,437,580,460
+top	TandemCommanderMainWindowVer01	0	1	T512 - left - Tandem Commander 0.6.1 (x64) ST	0,0,1679,1142
+child	ReBarWindow32	0	1		8,31,1671,108
+child	WinLib Universal Window2	0	1		19,84,1669,106
+child	WinLib Universal Window2	0	1		846,59,1669,81
+child	WinLib Universal Window2	0	1		19,58,831,82
+child	WinLib Universal Window2	0	1		19,33,1669,56
+child	WinLib Universal Window2	0	1		9,108,838,1088
+child	WinLib Universal Window2	951	1		9,1068,838,1088
+child	WinLib Universal Window2	952	1		9,137,838,160
+child	WinLib Universal Window2	0	1		9,137,42,160
+child	SalamanderItemsBox	950	1		9,160,838,1068
+child	WinLib Universal Window2	0	1		10,1050,837,1067
+child	ScrollBar	0	1		10,1050,820,1067
+child	ScrollBar	0	1		820,161,837,1050
+child	WinLib Universal Window2	0	1		10,161,820,180
+child	WinLib Universal Window2	958	1		9,108,838,137
+child	WinLib Universal Window2	0	1		841,108,1670,1088
+child	WinLib Universal Window2	951	1		841,1068,1670,1088
+child	WinLib Universal Window2	952	1		841,137,1670,160
+child	WinLib Universal Window2	0	1		841,137,874,160
+child	SalamanderItemsBox	950	1		841,160,1670,1068
+child	WinLib Universal Window2	0	1		842,1050,1669,1067
+child	ScrollBar	0	1		842,1050,1652,1067
+child	ScrollBar	0	1		1652,161,1669,1050
+child	WinLib Universal Window2	0	1		842,161,1652,180
+child	WinLib Universal Window2	958	1		841,108,1670,137
+child	WinLib Universal Window2	0	1		9,1113,1670,1134
+child	ComboBox	955	1		8,1090,1671,1113
+child	Edit	1001	1		320,1094,1651,1109
+child	Static	957	1		12,1094,320,1109

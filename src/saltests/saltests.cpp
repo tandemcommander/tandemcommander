@@ -34064,6 +34064,53 @@ static void TestDarkControls512()
         CHECK(ThemeRemapDisabledLabel(px, W, H, skip, 0x2D, 0x2D) == 0);
         CHECK(ThemeRemapDisabledLabel(NULL, W, H, skip, 0x2D, 0x96) == 0);
     }
+    {
+        // checker iteration 2: the offscreen DIB only grows - a control uses the top-left w x h part
+        // of rows 'stride' pixels long. The result inside w x h equals the stride = w result; the
+        // pixels right of w are never read nor written; a stride below w does nothing
+        const int W = 12, H = 5, S = 20;
+        DWORD tight[W * H], wide[S * H], ringT[W * H], ringW[S * H];
+        for (int y = 0; y < H; y++)
+            for (int x = 0; x < S; x++)
+            {
+                DWORD v = (x >= W) ? 0xFFFFFF : ((x * 37 + y * 11) % 5 == 0 ? 0xCCCCCC : ((x + y) % 3 == 0 ? 0x7C7C7C : 0x2D2D2D));
+                wide[y * S + x] = v;
+                ringW[y * S + x] = (x >= W) ? 0xFFFFFF : ((x + y) % 2 ? 0xE0E0E0 : 0x2D2D2D);
+                if (x < W)
+                {
+                    tight[y * W + x] = v;
+                    ringT[y * W + x] = ringW[y * S + x];
+                }
+            }
+        RECT skip = {0, 0, 3, H};
+        int a = ThemeRemapDisabledLabel(tight, W, H, skip, 0x2D, 0x96);
+        int b = ThemeRemapDisabledLabel(wide, W, H, skip, 0x2D, 0x96, S);
+        int c = ThemeRemapPushRing(ringT, W, H, 2, 45, 85);
+        int d = ThemeRemapPushRing(ringW, W, H, 2, 45, 85, S);
+        CHECK(a > 0 && a == b && c > 0 && c == d);
+        bool same = true, outside = true;
+        for (int y = 0; y < H; y++)
+            for (int x = 0; x < S; x++)
+            {
+                if (x < W)
+                    same = same && tight[y * W + x] == wide[y * S + x] && ringT[y * W + x] == ringW[y * S + x];
+                else
+                    outside = outside && wide[y * S + x] == 0xFFFFFF && ringW[y * S + x] == 0xFFFFFF;
+            }
+        CHECK(same);
+        CHECK(outside);
+        CHECK(ThemeRemapDisabledLabel(wide, W, H, skip, 0x2D, 0x96, W - 1) == 0);
+        CHECK(ThemeRemapPushRing(ringW, W, H, 2, 45, 85, W - 1) == 0);
+    }
+    // checker iteration 2 (speed): the Dark field border alone paints the non-client area only when
+    // its rings are that whole area
+    CHECK(ThemeFieldRingsCoverEdge(2, 2, 2, 2, 2, false));                                            // client edge
+    CHECK(ThemeFieldRingsCoverEdge(1, 1, 1, 1, 1, false));                                            // WS_BORDER
+    CHECK(!ThemeFieldRingsCoverEdge(2, 2, 2, 2, 2, true));                                            // a scrollbar
+    CHECK(!ThemeFieldRingsCoverEdge(2, 3, 3, 3, 3, false));                                           // client edge + border
+    CHECK(!ThemeFieldRingsCoverEdge(2, 2, 2, 19, 2, false));                                          // a vertical scrollbar's room
+    CHECK(!ThemeFieldRingsCoverEdge(0, 0, 0, 0, 0, false));                                           // no edge
+    CHECK(!ThemeFieldRingsCoverEdge(1, 2, 2, 2, 2, false));                                           // wider than the ring
 
     // the core's owner-drawn button: flat, the same lines
     CThemeOwnerButtonInk ob = ThemeOwnerButtonInk(true, false, false);

@@ -1,0 +1,5 @@
+id	theme	file	window	what	state	notes
+core-main-window	dark	core-main-window__dark.png	Main window	whole window: menu bar, top rebar (toolbar, drive bar), both panels with a selection, status / information lines	selected-row	window 1679x1142; left panel active, 3 items selected; right panel 2 items selected
+core-main-cmdline-focused	dark	core-main-cmdline-focused__dark.png	Main window	whole window with the command line focused	focused	CM_EDITLINE (745) posted to the main window; the caret may blink - two captures 60 ms apart were compared
+core-main-window	default	core-main-window__default.png	Main window	whole window: menu bar, top rebar (toolbar, drive bar), both panels with a selection, status / information lines	selected-row	window 1679x1142; left panel active, 3 items selected; right panel 2 items selected
+core-main-cmdline-focused	default	core-main-cmdline-focused__default.png	Main window	whole window with the command line focused	focused	CM_EDITLINE (745) posted to the main window; the caret may blink - two captures 60 ms apart were compared

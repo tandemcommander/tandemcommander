@@ -1,0 +1,117 @@
+dark512_core svf1 on D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe; OS 10.0.26300.0; themes Dark,Default; only 'states,viewer,lists'
+---- theme dark
+ROWS: VIEW-LINE-viewer dark PrintWindow: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..975: 967 [#F0F0F0x967]; row colours y48..y52: y48:#2D2D2Dx967 y49:#2D2D2Dx967 y50:#F0F0F0x967 y51:#1E1E1Ex967 y52:#1E1E1Ex967
+ROWS: VIEW-LINE-viewer dark WindowDC: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..975: 0 []; row colours y48..y52: y48:#2D2D2Dx967 y49:#2D2D2Dx967 y50:#2D2D2Dx967 y51:#1E1E1Ex967 y52:#1E1E1Ex967
+  core-viewer menu bar: 7 items: '&File' '&Edit' '&Search' '&View' '&Convert' '&Options' '&Help'
+ROWS: MENU-ARROW-viewer-file dark 'Other Files' rows y54-77: bg #2D2D2D, darkest #2D2D2D (1,00:1), most contrasting #F0F0F0 12,08:1, ink px 16
+ROWS: MENU-ARROW-viewer-file-SURFACE dark 'Other Files' rows y54-77: bg #2D2D2D, darkest #2D2D2D (1,00:1), most contrasting #F0F0F0 12,08:1, ink px 16
+ROWS: MENU-ARROW-viewer-file-WMPRINT dark 'Other Files' rows y54-77: bg #2D2D2D, darkest #2D2D2D (1,00:1), most contrasting #F0F0F0 12,08:1, ink px 16
+  core-viewer-menu-file: 6 items, submenus at 3
+ROWS: MENU-ARROW-viewer-file-selected-other-files dark 'Other Files' [selected] rows y54-77: bg #264F78, darkest #264F78 (1,00:1), most contrasting #FFFFFF 8,50:1, ink px 16
+ROWS: MENU-ARROW-viewer-file-selected-other-files-SURFACE dark 'Other Files' [selected] rows y54-77: bg #264F78, darkest #264F78 (1,00:1), most contrasting #FFFFFF 8,50:1, ink px 16
+ROWS: MENU-ARROW-viewer-file-selected-other-files-WMPRINT dark 'Other Files' [selected] rows y54-77: bg #264F78, darkest #264F78 (1,00:1), most contrasting #FFFFFF 8,50:1, ink px 16
+  core-viewer-menu-edit: 4 items, submenus at 
+  core-viewer-menu-search: 3 items, submenus at 
+  core-viewer-menu-view: 12 items, submenus at 
+  core-viewer-menu-convert: 42 items, submenus at 
+  core-viewer-menu-options: 3 items, submenus at 
+  core-viewer-menu-help: 2 items, submenus at 
+  section viewer dark: 23 s
+  section lists dark: 17 s
+ROWS: SPIN-HOT dark Configuration > Appearance: 0 pixels of the spin differ between a stable rest and the posted mouse move (no hot state drawn - not drivable this way)
+  NOT DRIVEN core-state-spin-hot dark: a posted WM_MOUSEMOVE draws no hot state (the up-down control tracks the real cursor, which the hidden desktop does not move); the rest state is core-state-spin-rest
+  state chkfocus dark: on General
+  state chkdisabled dark: on General
+  state droplist dark: on Panels
+  state combodisabled dark: on General
+  state listbox dark: on Colors
+  state editsel dark: on Select (mask)
+  state spin dark: on Appearance
+  section states dark: 114 s
+---- theme default
+ROWS: VIEW-LINE-viewer default PrintWindow: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..975: 967 [#F0F0F0x967]; row colours y48..y52: y48:#FFFFFFx967 y49:#F2F2F2x967 y50:#F0F0F0x967 y51:#FFFFFFx967 y52:#FFFFFFx967
+ROWS: VIEW-LINE-viewer default WindowDC: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..975: 967 [#F0F0F0x967]; row colours y48..y52: y48:#FFFFFFx967 y49:#F2F2F2x967 y50:#F0F0F0x967 y51:#FFFFFFx967 y52:#FFFFFFx967
+  core-viewer menu bar: 7 items: '&File' '&Edit' '&Search' '&View' '&Convert' '&Options' '&Help'
+ROWS: MENU-ARROW-viewer-file default 'Other Files' rows y56-78: bg #F9F9F9, darkest #282828 (14,00:1), most contrasting #282828 14,00:1, ink px 24
+ROWS: MENU-ARROW-viewer-file-SURFACE default 'Other Files' rows y56-78: bg #F9F9F9, darkest #282828 (14,00:1), most contrasting #282828 14,00:1, ink px 24
+ROWS: MENU-ARROW-viewer-file-WMPRINT default 'Other Files' rows y56-78: bg #F9F9F9, darkest #282828 (14,00:1), most contrasting #282828 14,00:1, ink px 24
+  core-viewer-menu-file: 6 items, submenus at 3
+ROWS: MENU-ARROW-viewer-file-selected-other-files default 'Other Files' [selected] rows y56-78: bg #F9F9F9, darkest #000000 (19,95:1), most contrasting #000000 19,95:1, ink px 86
+ROWS: MENU-ARROW-viewer-file-selected-other-files-SURFACE default 'Other Files' [selected] rows y56-78: bg #F9F9F9, darkest #000000 (19,95:1), most contrasting #000000 19,95:1, ink px 86
+ROWS: MENU-ARROW-viewer-file-selected-other-files-WMPRINT default 'Other Files' [selected] rows y56-78: bg #F9F9F9, darkest #000000 (19,95:1), most contrasting #000000 19,95:1, ink px 86
+  core-viewer-menu-edit: 4 items, submenus at 
+  core-viewer-menu-search: 3 items, submenus at 
+  core-viewer-menu-view: 12 items, submenus at 
+  core-viewer-menu-convert: 42 items, submenus at 
+  core-viewer-menu-options: 3 items, submenus at 
+  core-viewer-menu-help: 2 items, submenus at 
+  section viewer default: 23 s
+  section lists default: 17 s
+ROWS: SPIN-HOT default Configuration > Appearance: 0 pixels of the spin differ between a stable rest and the posted mouse move (no hot state drawn - not drivable this way)
+  NOT DRIVEN core-state-spin-hot default: a posted WM_MOUSEMOVE draws no hot state (the up-down control tracks the real cursor, which the hidden desktop does not move); the rest state is core-state-spin-rest
+  state chkfocus default: on General
+  state chkdisabled default: on General
+  state droplist default: on Panels
+  state combodisabled default: on General
+  state listbox default: on Colors
+  state editsel default: on Select (mask)
+  state spin default: on Appearance
+  section states default: 55 s
+ROWS: DEFAULT-SAME default core-dlg-autoconfig__default.png: 0 pixels differ from before2
+ROWS: DEFAULT-SAME default core-dlg-find-ignore-toggled__default.png: 0 pixels differ from before2
+ROWS: DEFAULT-SAME default core-dlg-find-ignore__default.png: 0 pixels differ from before2
+ROWS: DEFAULT-SAME default core-dlg-import-groups__default.png: 0 pixels differ from before2
+ROWS: DEFAULT-SAME default core-dlg-import-source__default.png: 0 pixels differ from before2
+ROWS: DEFAULT-SAME default core-list-autoconfig__default.png: 0 pixels differ from before2
+ROWS: DEFAULT-SAME default core-list-find-ignore-toggled__default.png: 0 pixels differ from before2
+ROWS: DEFAULT-SAME default core-list-find-ignore__default.png: 0 pixels differ from before2
+ROWS: DEFAULT-SAME default core-list-import-groups__default.png: 0 pixels differ from before2
+ROWS: DEFAULT-SAME default core-state-button-default-focused__default.png: 0 pixels differ from before2
+ROWS: DEFAULT-SAME default core-state-button-default-while-other-focused__default.png: 0 pixels differ from before2
+ROWS: DEFAULT-SAME default core-state-button-default__default.png: 0 pixels differ from before2
+ROWS: DEFAULT-SAME default core-state-button-focused-nondefault__default.png: 0 pixels differ from before2
+ROWS: DEFAULT-SAME default core-state-buttons-cancel-focused__default.png: 0 pixels differ from before2
+ROWS: DEFAULT-SAME default core-state-buttons-default-focused__default.png: 0 pixels differ from before2
+ROWS: DEFAULT-SAME default core-state-checkbox-disabled-checked__default.png: 0 pixels differ from before2
+ROWS: DEFAULT-SAME default core-state-checkbox-focused__default.png: 0 pixels differ from before2
+ROWS: DEFAULT-SAME default core-state-checkbox-indeterminate__default.png: 0 pixels differ from before2
+ROWS: DEFAULT-SAME default core-state-combo-disabled__default.png: 0 pixels differ from before2
+ROWS: DEFAULT-SAME default core-state-combo-droplist-focused__default.png: 0 pixels differ from before2
+ROWS: DEFAULT-SAME default core-state-combo-droplist-rest__default.png: 0 pixels differ from before2
+ROWS: DEFAULT-SAME default core-state-edit-focused-selected__default.png: 0 pixels differ from before2
+ROWS: DEFAULT-SAME default core-state-listbox-selected-focused__default.png: 0 pixels differ from before2
+ROWS: DEFAULT-SAME default core-state-listbox-selected-unfocused__default.png: 0 pixels differ from before2
+ROWS: DEFAULT-SAME default core-state-spin-rest__default.png: 0 pixels differ from before2
+ROWS: DEFAULT-SAME default core-viewer-menu-convert-surface__default.png: 0 pixels differ from before2
+ROWS: DEFAULT-SAME default core-viewer-menu-convert-wmprint__default.png: 0 pixels differ from before2
+ROWS: DEFAULT-SAME default core-viewer-menu-convert__default.png: 0 pixels differ from before2
+ROWS: DEFAULT-SAME default core-viewer-menu-edit-surface__default.png: 0 pixels differ from before2
+ROWS: DEFAULT-SAME default core-viewer-menu-edit-wmprint__default.png: 0 pixels differ from before2
+ROWS: DEFAULT-SAME default core-viewer-menu-edit__default.png: 0 pixels differ from before2
+ROWS: DEFAULT-SAME default core-viewer-menu-file-selected-other-files-surface__default.png: 0 pixels differ from before2
+ROWS: DEFAULT-SAME default core-viewer-menu-file-selected-other-files-wmprint__default.png: 0 pixels differ from before2
+ROWS: DEFAULT-SAME default core-viewer-menu-file-selected-other-files__default.png: 0 pixels differ from before2
+ROWS: DEFAULT-SAME default core-viewer-menu-file-sub-other-files-surface__default.png: 0 pixels differ from before2
+ROWS: DEFAULT-SAME default core-viewer-menu-file-sub-other-files-wmprint__default.png: 0 pixels differ from before2
+ROWS: DEFAULT-SAME default core-viewer-menu-file-sub-other-files__default.png: 0 pixels differ from before2
+ROWS: DEFAULT-SAME default core-viewer-menu-file-surface__default.png: 0 pixels differ from before2
+ROWS: DEFAULT-SAME default core-viewer-menu-file-wmprint__default.png: 0 pixels differ from before2
+ROWS: DEFAULT-SAME default core-viewer-menu-file__default.png: 0 pixels differ from before2
+ROWS: DEFAULT-SAME default core-viewer-menu-help-surface__default.png: 0 pixels differ from before2
+ROWS: DEFAULT-SAME default core-viewer-menu-help-wmprint__default.png: 0 pixels differ from before2
+ROWS: DEFAULT-SAME default core-viewer-menu-help__default.png: 0 pixels differ from before2
+ROWS: DEFAULT-SAME default core-viewer-menu-options-surface__default.png: 0 pixels differ from before2
+ROWS: DEFAULT-SAME default core-viewer-menu-options-wmprint__default.png: 0 pixels differ from before2
+ROWS: DEFAULT-SAME default core-viewer-menu-options__default.png: 0 pixels differ from before2
+ROWS: DEFAULT-SAME default core-viewer-menu-search-surface__default.png: 0 pixels differ from before2
+ROWS: DEFAULT-SAME default core-viewer-menu-search-wmprint__default.png: 0 pixels differ from before2
+ROWS: DEFAULT-SAME default core-viewer-menu-search__default.png: 0 pixels differ from before2
+ROWS: DEFAULT-SAME default core-viewer-menu-view-surface__default.png: 0 pixels differ from before2
+ROWS: DEFAULT-SAME default core-viewer-menu-view-wmprint__default.png: 0 pixels differ from before2
+ROWS: DEFAULT-SAME default core-viewer-menu-view__default.png: 0 pixels differ from before2
+ROWS: DEFAULT-SAME default core-viewer-window-surface__default.png: 1137 pixels differ from before2
+ROWS: DEFAULT-SAME default core-viewer-window__default.png: 30835 pixels differ from before2
+Registry: restored; identical=True; SHA-256 before AB741BA6A34CB803C329065D06BADBB3060C3A3D793AE6C70EEA3F8EB555424F / after AB741BA6A34CB803C329065D06BADBB3060C3A3D793AE6C70EEA3F8EB555424F
+registry restored+identical: True
+index.tsv rebuilt: 110 core lines + 0 lines of the other probes' index files
+captures: dark 54, default 54; NOT DRIVEN entries 2; ROWS lines 72

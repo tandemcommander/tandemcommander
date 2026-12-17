@@ -1,0 +1,48 @@
+dark512_core acfx on D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe; OS 10.0.26300.0; themes Default; only 'dialogs'
+---- theme default
+  core-dlg-copy default: [#32770 'Copy'] [Static id=209] &Copy 5 files and 3 directories to | [Button id=1] OK | [Button id=2] Cancel | [Button id=212] &Options | [Button id=9] Help
+  core-dlg-move default: [#32770 'Move/Rename'] [Static id=209] &Move 5 files and 3 directories to | [Button id=1] OK | [Button id=2] Cancel | [Button id=212] &Options | [Button id=9] Help
+  core-dlg-createdir default: [#32770 'Create Directory'] [Static id=209] Directory Name: | [Button id=1] OK | [Button id=2] Cancel | [Button id=9] Help
+  core-dlg-changedir default: [#32770 'Change Directory'] [Static id=1150] &Change directory to | [Button id=456] &Send path directly to plugin | [Button id=1] OK | [Button id=2] Cancel | [Button id=9] Help
+  core-dlg-changeattr default: [#32770 'Change Attributes'] [Static id=1151] Set Attributes | [Button id=242] &Archive | [Button id=243] &Hidden | [Button id=246] &Compressed | [Button id=244] &Read-only | [Button id=245] S&ystem | [Button id=256] &Encrypted | [Static id=1156] Change Date and Time | [Static id=1153] &Modified: | [Static id=1154] Crea&ted: | [Static id=1155] Accesse&d: | [Button id=255] Set C&urrent | [Static id=1158] Options | [Button id=248] Include &subdirectories | [Button id=1] OK | [Button id=2] Cancel | [Button id=9] Help
+  core-dlg-pack default: [#32770 'Pack'] [Static id=209] Pack 5 files and 3 directories to archive | [Static id=1150] &Packer: | [Button id=512] &Delete files from disk after packing to archive | [Button id=1] OK | [Button id=2] Cancel | [Button id=9] Help
+  core-dlg-comparedirs default: [#32770 'Compare Directories'] [Static id=1150] At first all names will be unselected in both panels. | [Static id=1151] Files existing only in one panel will be selected. | [Static id=1152] Compare files with same name by | [Button id=197] Si&ze | [Button id=192] &Date and time | [Button id=194] &Attributes | [Button id=193] &Co ...(258)...  Subdirectories options | [Button id=195] Compare &subdirectories | [Static id=1157] Directories with different content will be selected. | [Static id=1158] Directories existing only in one panel will be selected. | [Button id=1] OK | [Button id=2] Cancel | [Button id=212] &More | [Button id=9] Help
+  core-dlg-select default: [#32770 'Select'] [Static id=1150] &Select files: | [Static id=102] mask hints | [Button id=1] OK | [Button id=2] Cancel | [Button id=9] Help
+  core-dlg-unselect default: [#32770 'Unselect'] [Static id=1150] &Unselect files: | [Static id=102] mask hints | [Button id=1] OK | [Button id=2] Cancel | [Button id=9] Help
+  core-dlg-pluginsmgr default: [#32770 'Plugins Manager'] [Static id=2619] Installed &Plugins: (total: 21, loaded: 21) | [Button id=2602] &Add... | [Button id=2603] &Remove... | [Button id=2606] &Configure... | [Button id=2622] &Keyboard... | [Button id=2604] &Test | [Button id=2616] T&est All | [Button id=2605] &Unload | [Button id=2607] A&bout | [Button  ...(453)... st and Unpack Archive in Panel, Pack to and Delete from Archive in Panel, Packer in Pack Dialog, Unpacker in Unpack Dialog, Menu Extension | [Button id=2620] &Show 7-Zip icon in Plugin bar | [Button id=2621] Sh&ow FS item in Change Drive menu and Drive bar | [Button id=9] &Help | [Button id=1] Close
+  core-dlg-hotpaths default: [#32770 'Configuration'] [#32770 id=0] Hot Paths | [Static id=1153] &Name: | [Static id=1154] &Icon: | [Static id=1150] &Path: | [Static id=1151] Checked Hot Paths will be displayed in the Change Drive menu. | [Static id=1152] You can use Ctrl+Shift+number to assign Hot Path from panel. | [Button id=374] &Open this page when Hot Path is assigned from panel | [Static id=375] Defined &Hot Paths: | [Button id=5] OK | [Button id=2] Cancel | [Button id=9] Help
+  core-dlg-usermenu default: [#32770 'Configuration'] [#32770 id=0] User Menu | [Static id=361] M&enu Contents: | [Button id=366] Su&bmenu | [Button id=364] &Separator | [Button id=365] C&hange Icon... | [Static id=1150] &Command: | [Static id=1151] &Arguments: | [Static id=1152] &Initial directory: | [Button id=353] E&xecute through shell | [Button id=355] &Open shell window | [Button id=354] Close shell &window | [Button id=363] Show item in &User Menu bar | [Button id=5] OK | [Button id=2] Cancel | [Button id=9] Help
+  core-dlg-occupied default: [#32770 'Calculate Occupied Space'] [Static id=1150] Number of directories: | [Static id=1151] Number of files: | [Static id=1152] Results | [Static id=1153] Total size: | [Static id=1154] Occupied disk space: | [Static id=1155] Disk space utilization: | [Static id=1156] Total compressed size: | [Static id=1157] Compress ratio: | [Static id=1158] Estimate needed space | [Static id=1160] For &cluster size: | [Static id=1161] bytes | [Static id=1162] Estimated space: | [Static id=1163] Cluster utilization: | [Button id=1] Close | [Button id=9] Help
+  core-dlg-about default: [#32770 ''] [Button id=1] Close | [Static id=271] Tandem Commander 0.6.1 (x64) | [Static id=6253] This is the latest version (checked 16. prosince 2026). | [Static id=1150] Copyright \u00A9 2026 Pavel Stupka | [Static id=1151] Copyright \u00A9 1997-2026 Open Salamander Authors | [Static id=1152] Web: | [Static id=272] tandemcommander.org | [Static id=1153] Tandem Commander is free software | [Static id=1154] Licensed under GNU General Public License version 2 or later
+  unpack: archive.zip focused from the keyboard True; windows now: TandemCommanderMainWindowVer01'...andem Commander 0.6.1 (x64) ST'
+  core-dlg-unpack default: [#32770 'Unpack'] [Static id=209] Unpack archive "archive.zip" to | [Static id=1150] &Unpacker: | [Button id=6210] &Delete archive after unpacking | [Static id=1151] Unpack &files: | [Static id=102] mask hints | [Button id=1] OK | [Button id=2] Cancel | [Button id=9] Help
+  core-dlg-delete default: [#32770 'Confirm Delete'] [Static id=2477] Are you sure you want to delete file "archive.zip"? | [Button id=6] &Yes | [Button id=7] &No
+  FIXTURE after Delete default: archive.zip exists True, readme.txt exists True
+  section dialogs default: 91 s
+ROWS: DEFAULT-SAME default core-dlg-about__default.png: 0 pixels differ from before2
+ROWS: DEFAULT-SAME default core-dlg-changeattr__default.png: 582 pixels differ from before2
+ROWS: DEFAULT-SAME default core-dlg-changedir__default.png: 0 pixels differ from before2
+ROWS: DEFAULT-SAME default core-dlg-comparedirs__default.png: 0 pixels differ from before2
+ROWS: DEFAULT-SAME default core-dlg-copy__default.png: 13 pixels differ from before2
+ROWS: DEFAULT-SAME default core-dlg-createdir__default.png: 0 pixels differ from before2
+ROWS: DEFAULT-SAME default core-dlg-delete__default.png: 0 pixels differ from before2
+ROWS: DEFAULT-SAME default core-dlg-find-advanced__default.png: 302 pixels differ from before2
+ROWS: DEFAULT-SAME default core-dlg-find__default.png: 0 pixels differ from before2
+ROWS: DEFAULT-SAME default core-dlg-hotpaths__default.png: 0 pixels differ from before2
+ROWS: DEFAULT-SAME default core-dlg-move__default.png: 0 pixels differ from before2
+ROWS: DEFAULT-SAME default core-dlg-occupied__default.png: 0 pixels differ from before2
+ROWS: DEFAULT-SAME default core-dlg-pack__default.png: 0 pixels differ from before2
+ROWS: DEFAULT-SAME default core-dlg-pluginsmgr__default.png: 2591 pixels differ from before2
+ROWS: DEFAULT-SAME default core-dlg-select__default.png: 0 pixels differ from before2
+ROWS: DEFAULT-SAME default core-dlg-unpack__default.png: 0 pixels differ from before2
+ROWS: DEFAULT-SAME default core-dlg-unselect__default.png: 0 pixels differ from before2
+ROWS: DEFAULT-SAME default core-dlg-usermenu__default.png: 0 pixels differ from before2
+ROWS: DEFAULT-SAME default core-find-menu-edit__default.png: 0 pixels differ from before2
+ROWS: DEFAULT-SAME default core-find-menu-files__default.png: 0 pixels differ from before2
+ROWS: DEFAULT-SAME default core-find-menu-find__default.png: 0 pixels differ from before2
+ROWS: DEFAULT-SAME default core-find-menu-options__default.png: 0 pixels differ from before2
+ROWS: DEFAULT-SAME default core-find-menu-view__default.png: 0 pixels differ from before2
+Registry: restored; identical=True; SHA-256 before AB741BA6A34CB803C329065D06BADBB3060C3A3D793AE6C70EEA3F8EB555424F / after AB741BA6A34CB803C329065D06BADBB3060C3A3D793AE6C70EEA3F8EB555424F
+registry restored+identical: True
+index.tsv rebuilt: 23 core lines + 0 lines of the other probes' index files
+captures: dark 0, default 23; NOT DRIVEN entries 0; ROWS lines 23

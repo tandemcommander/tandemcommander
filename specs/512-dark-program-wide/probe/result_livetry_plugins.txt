@@ -1,0 +1,310 @@
+dark512_plugins livetry: waiting for the mutex Local\Tandem512Probe (15:12:17)
+dark512_plugins livetry: mutex taken (15:12:17)
+dark512_plugins livetry on D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe; OS 10.0.26300.0; registry key existed True, backup C:\Users\pavel\AppData\Local\Temp\tc512pl_backup.reg
+probe configuration: English, hot keys [regedt.spl item 1: hot key 0x1034A; checksum.spl item 1: hot key 0x1034B]; FTP / SFTP bookmarks and histories, Git Client tabs / recent / GitPath set aside
+--- live (Default -> Dark -> Default) (15:12:18)
+  live codeview: [CodeView - WinLib Universal Window2 '...vel\AppData\Local\Temp\tc512probe_pl\left\code.cpp [C++] - Code Viewer'] [Static id=0]  17 lines | Ln 1, Col 1 | UTF-8 | CRLF | C++ | 100% | [Chrome_WidgetWin_1 id=0] Code Viewer | [Chrome_RenderWidgetHostHWND id=24] Chrome Legacy Window
+  live mdview: [MDView - WinLib Universal Window2 '...pData\Local\Temp\tc512probe_pl\left\readme.md - Markdown Viewer (100%)'] [Chrome_WidgetWin_1 id=0] mdview.invalid/doc.html?v=2 | [Chrome_RenderWidgetHostHWND id=49] Chrome Legacy Window
+  live pictview: [PICTVIEW - WinLib Universal Window2 '...robe_pl\left\image.png (360 x 260 x 16777216 colors - 100%) - PictView'] 
+  live intviewer: [Salamander's Viewer Window '...:\Users\pavel\AppData\Local\Temp\tc512probe_pl\left\notes.txt - Viewer'] 
+  live filecomp: [SFC Window Class 'a.txt : b.txt - File Comparator - 2 Differences'] 
+  live gitclient: [TandemGitClientFrame 'repo \u2014 Git Client'] [TandemGitClientWidget id=100] repo
+  live findwindow: [#32770 'Find'] [Static id=1150] &Named: | [Button id=1] F&ind Now | [Static id=1151] &Look in: | [Button id=2502] &Add | [Button id=2503] Search &subdirectories | [Button id=2508] Sea&rch file content | [Static id=2520] &Containing: | [Button id=2516] HE&X-mode | [Button id=2515] Case sensi&tive | [Button id=2514] &Whole words | [Button id=2513] Re&gular expression | [Button id=2506] A&dvanced... | [Static id=2512] Fo&und Items: (%d)
+  captured codeview-live-0-default__default.png (1000x700)
+ROWS: VIEW-LINE-codeview-live-0 DEFAULT PrintWindow: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..992: 984 [#F0F0F0x984]; row colours y48..y52: y48:#FFFFFFx984 y49:#F2F2F2x984 y50:#F0F0F0x984 y51:#FFFFFFx984 y52:#FFFFFFx984
+ROWS: VIEW-LINE-codeview-live-0 DEFAULT WindowDC: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..992: 984 [#F0F0F0x984]; row colours y48..y52: y48:#FFFFFFx984 y49:#F2F2F2x984 y50:#F0F0F0x984 y51:#FFFFFFx984 y52:#FFFFFFx984
+  captured mdview-live-0-default__default.png (1000x700)
+ROWS: VIEW-LINE-mdview-live-0 DEFAULT PrintWindow: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..992: 984 [#F0F0F0x984]; row colours y48..y52: y48:#FFFFFFx984 y49:#F2F2F2x984 y50:#F0F0F0x984 y51:#F2F3F5x984 y52:#F2F3F5x984
+ROWS: VIEW-LINE-mdview-live-0 DEFAULT WindowDC: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..992: 984 [#F0F0F0x984]; row colours y48..y52: y48:#FFFFFFx984 y49:#F2F2F2x984 y50:#F0F0F0x984 y51:#F2F3F5x984 y52:#F2F3F5x984
+  captured pictview-live-0-default__default.png (1000x700)
+  captured intviewer-live-0-default__default.png (1000x700)
+ROWS: VIEW-LINE-intviewer-live-0 DEFAULT PrintWindow: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..975: 967 [#F0F0F0x967]; row colours y48..y52: y48:#FFFFFFx967 y49:#F2F2F2x967 y50:#F0F0F0x967 y51:#FFFFFFx967 y52:#FFFFFFx967
+ROWS: VIEW-LINE-intviewer-live-0 DEFAULT WindowDC: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..975: 967 [#F0F0F0x967]; row colours y48..y52: y48:#FFFFFFx967 y49:#F2F2F2x967 y50:#F0F0F0x967 y51:#FFFFFFx967 y52:#FFFFFFx967
+  captured filecomp-live-0-default__default.png (1000x700)
+ROWS: VIEW-LINE-filecomp-live-0 DEFAULT PrintWindow: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..992: 984 [#F0F0F0x984]; row colours y48..y52: y48:#FFFFFFx984 y49:#F2F2F2x984 y50:#F0F0F0x984 y51:#F0F0F0x982,#FFFFFFx1,#A0A0A0x1 y52:#A0A0A0x710,#F0F0F0x272,#FFFFFFx2
+ROWS: VIEW-LINE-filecomp-live-0 DEFAULT WindowDC: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..992: 984 [#F0F0F0x984]; row colours y48..y52: y48:#FFFFFFx984 y49:#F2F2F2x984 y50:#F0F0F0x984 y51:#F0F0F0x982,#FFFFFFx1,#A0A0A0x1 y52:#A0A0A0x710,#F0F0F0x272,#FFFFFFx2
+  captured gitclient-live-0-default__default.png (1000x700)
+ROWS: VIEW-LINE-gitclient-live-0 DEFAULT PrintWindow: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..992: 984 [#F0F0F0x984]; row colours y48..y52: y48:#F0F0F0x984 y49:#F0F0F0x984 y50:#F0F0F0x984 y51:#F0F0F0x894,#0F6CBDx90 y52:#F0F0F0x894,#0F6CBDx90
+ROWS: VIEW-LINE-gitclient-live-0 DEFAULT WindowDC: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..992: 984 [#F0F0F0x984]; row colours y48..y52: y48:#F0F0F0x984 y49:#F0F0F0x984 y50:#F0F0F0x984 y51:#F0F0F0x894,#0F6CBDx90 y52:#F0F0F0x894,#0F6CBDx90
+  captured findwindow-live-0-default__default.png (1092x811)
+  captured codeview-live-0-default-menu-view__default.png (226x200)
+  captured codeview-live-0-default-menu-view-wmprint__default.png (226x200)
+  captured filecomp-live-0-default-menu-view__default.png (317x319)
+  captured filecomp-live-0-default-menu-view-wmprint__default.png (317x319)
+  captured codeview-live-1-dark__dark.png (1000x700)
+ROWS: VIEW-LINE-codeview-live-1 DARK PrintWindow: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..992: 984 [#F0F0F0x984]; row colours y48..y52: y48:#FFFFFFx984 y49:#F2F2F2x984 y50:#F0F0F0x984 y51:#FFFFFFx984 y52:#FFFFFFx984
+ROWS: VIEW-LINE-codeview-live-1 DARK WindowDC: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..992: 984 [#F0F0F0x984]; row colours y48..y52: y48:#FFFFFFx984 y49:#F2F2F2x984 y50:#F0F0F0x984 y51:#FFFFFFx984 y52:#FFFFFFx984
+  captured mdview-live-1-dark__dark.png (1000x700)
+ROWS: VIEW-LINE-mdview-live-1 DARK PrintWindow: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..992: 984 [#F0F0F0x984]; row colours y48..y52: y48:#FFFFFFx984 y49:#F2F2F2x984 y50:#F0F0F0x984 y51:#F2F3F5x984 y52:#F2F3F5x984
+ROWS: VIEW-LINE-mdview-live-1 DARK WindowDC: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..992: 984 [#F0F0F0x984]; row colours y48..y52: y48:#FFFFFFx984 y49:#F2F2F2x984 y50:#F0F0F0x984 y51:#F2F3F5x984 y52:#F2F3F5x984
+  captured pictview-live-1-dark__dark.png (1000x700)
+  captured intviewer-live-1-dark__dark.png (1000x700)
+ROWS: VIEW-LINE-intviewer-live-1 DARK PrintWindow: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..975: 0 []; row colours y48..y52: y48:#2D2D2Dx967 y49:#2D2D2Dx967 y50:#2D2D2Dx967 y51:#1E1E1Ex967 y52:#1E1E1Ex967
+ROWS: VIEW-LINE-intviewer-live-1 DARK WindowDC: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..975: 0 []; row colours y48..y52: y48:#2D2D2Dx967 y49:#2D2D2Dx967 y50:#2D2D2Dx967 y51:#1E1E1Ex967 y52:#1E1E1Ex967
+  captured filecomp-live-1-dark__dark.png (1000x700)
+ROWS: VIEW-LINE-filecomp-live-1 DARK PrintWindow: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..992: 0 []; row colours y48..y52: y48:#2D2D2Dx984 y49:#2D2D2Dx984 y50:#2D2D2Dx984 y51:#2D2D2Dx982,#464646x1,#1A1A1Ax1 y52:#1A1A1Ax710,#2D2D2Dx272,#464646x2
+ROWS: VIEW-LINE-filecomp-live-1 DARK WindowDC: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..992: 0 []; row colours y48..y52: y48:#2D2D2Dx984 y49:#2D2D2Dx984 y50:#2D2D2Dx984 y51:#2D2D2Dx982,#464646x1,#1A1A1Ax1 y52:#1A1A1Ax710,#2D2D2Dx272,#464646x2
+  captured gitclient-live-1-dark__dark.png (1000x700)
+ROWS: VIEW-LINE-gitclient-live-1 DARK PrintWindow: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..992: 0 []; row colours y48..y52: y48:#2D2D2Dx984 y49:#2D2D2Dx984 y50:#2D2D2Dx984 y51:#2D2D2Dx894,#1F6FBFx90 y52:#2D2D2Dx894,#1F6FBFx90
+ROWS: VIEW-LINE-gitclient-live-1 DARK WindowDC: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..992: 0 []; row colours y48..y52: y48:#2D2D2Dx984 y49:#2D2D2Dx984 y50:#2D2D2Dx984 y51:#2D2D2Dx894,#1F6FBFx90 y52:#2D2D2Dx894,#1F6FBFx90
+  captured findwindow-live-1-dark__dark.png (1092x811)
+  captured codeview-live-1-dark-menu-view__dark.png (226x200)
+  captured codeview-live-1-dark-menu-view-wmprint__dark.png (226x200)
+  captured filecomp-live-1-dark-menu-view__dark.png (279x320)
+  captured filecomp-live-1-dark-menu-view-wmprint__dark.png (279x320)
+  captured codeview-live-2-default__default.png (1000x700)
+ROWS: VIEW-LINE-codeview-live-2 DEFAULT PrintWindow: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..992: 984 [#F0F0F0x984]; row colours y48..y52: y48:#FFFFFFx984 y49:#F2F2F2x984 y50:#F0F0F0x984 y51:#FFFFFFx984 y52:#FFFFFFx984
+ROWS: VIEW-LINE-codeview-live-2 DEFAULT WindowDC: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..992: 984 [#F0F0F0x984]; row colours y48..y52: y48:#FFFFFFx984 y49:#F2F2F2x984 y50:#F0F0F0x984 y51:#FFFFFFx984 y52:#FFFFFFx984
+  captured mdview-live-2-default__default.png (1000x700)
+ROWS: VIEW-LINE-mdview-live-2 DEFAULT PrintWindow: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..992: 984 [#F0F0F0x984]; row colours y48..y52: y48:#FFFFFFx984 y49:#F2F2F2x984 y50:#F0F0F0x984 y51:#F2F3F5x984 y52:#F2F3F5x984
+ROWS: VIEW-LINE-mdview-live-2 DEFAULT WindowDC: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..992: 984 [#F0F0F0x984]; row colours y48..y52: y48:#FFFFFFx984 y49:#F2F2F2x984 y50:#F0F0F0x984 y51:#F2F3F5x984 y52:#F2F3F5x984
+  captured pictview-live-2-default__default.png (1000x700)
+  captured intviewer-live-2-default__default.png (1000x700)
+ROWS: VIEW-LINE-intviewer-live-2 DEFAULT PrintWindow: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..975: 967 [#F0F0F0x967]; row colours y48..y52: y48:#FFFFFFx967 y49:#F2F2F2x967 y50:#F0F0F0x967 y51:#FFFFFFx967 y52:#FFFFFFx967
+ROWS: VIEW-LINE-intviewer-live-2 DEFAULT WindowDC: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..975: 967 [#F0F0F0x967]; row colours y48..y52: y48:#FFFFFFx967 y49:#F2F2F2x967 y50:#F0F0F0x967 y51:#FFFFFFx967 y52:#FFFFFFx967
+  captured filecomp-live-2-default__default.png (1000x700)
+ROWS: VIEW-LINE-filecomp-live-2 DEFAULT PrintWindow: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..992: 984 [#F0F0F0x984]; row colours y48..y52: y48:#FFFFFFx984 y49:#F2F2F2x984 y50:#F0F0F0x984 y51:#F0F0F0x982,#FFFFFFx1,#A0A0A0x1 y52:#A0A0A0x710,#F0F0F0x272,#FFFFFFx2
+ROWS: VIEW-LINE-filecomp-live-2 DEFAULT WindowDC: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..992: 984 [#F0F0F0x984]; row colours y48..y52: y48:#FFFFFFx984 y49:#F2F2F2x984 y50:#F0F0F0x984 y51:#F0F0F0x982,#FFFFFFx1,#A0A0A0x1 y52:#A0A0A0x710,#F0F0F0x272,#FFFFFFx2
+  captured gitclient-live-2-default__default.png (1000x700)
+ROWS: VIEW-LINE-gitclient-live-2 DEFAULT PrintWindow: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..992: 984 [#F0F0F0x984]; row colours y48..y52: y48:#F0F0F0x984 y49:#F0F0F0x984 y50:#F0F0F0x984 y51:#F0F0F0x894,#0F6CBDx90 y52:#F0F0F0x894,#0F6CBDx90
+ROWS: VIEW-LINE-gitclient-live-2 DEFAULT WindowDC: menu bar bottom y50, client top y51; light neutral pixels in y50..y50 x8..992: 984 [#F0F0F0x984]; row colours y48..y52: y48:#F0F0F0x984 y49:#F0F0F0x984 y50:#F0F0F0x984 y51:#F0F0F0x894,#0F6CBDx90 y52:#F0F0F0x894,#0F6CBDx90
+  captured findwindow-live-2-default__default.png (1092x811)
+  captured codeview-live-2-default-menu-view__default.png (226x200)
+  captured codeview-live-2-default-menu-view-wmprint__default.png (226x200)
+  captured filecomp-live-2-default-menu-view__default.png (317x319)
+  captured filecomp-live-2-default-menu-view-wmprint__default.png (317x319)
+ROWS: DEFAULT-SAME DEFAULT codeview-window__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT codeview-window-surface__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT codeview-menu-file__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT codeview-menu-file-surface__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT codeview-menu-file-wmprint__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT codeview-menu-edit__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT codeview-menu-edit-surface__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT codeview-menu-edit-wmprint__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT codeview-menu-view__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT codeview-menu-view-surface__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT codeview-menu-view-wmprint__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT codeview-menu-view-selected-color-scheme__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT codeview-menu-view-sub-color-scheme__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT codeview-menu-view-sub-color-scheme-surface__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT codeview-menu-view-sub-color-scheme-wmprint__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT codeview-menu-view-selected-color-scheme-surface__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT codeview-menu-view-selected-color-scheme-wmprint__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT codeview-menu-view-selected-encoding__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT codeview-menu-view-sub-encoding__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT codeview-menu-view-sub-encoding-surface__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT codeview-menu-view-sub-encoding-wmprint__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT codeview-menu-view-selected-encoding-surface__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT codeview-menu-view-selected-encoding-wmprint__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT codeview-menu-help__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT codeview-menu-help-surface__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT codeview-menu-help-wmprint__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT mdview-window__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT mdview-window-surface__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT mdview-menu-file__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT mdview-menu-file-surface__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT mdview-menu-file-wmprint__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT mdview-menu-edit__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT mdview-menu-edit-surface__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT mdview-menu-edit-wmprint__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT mdview-menu-view__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT mdview-menu-view-surface__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT mdview-menu-view-wmprint__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT mdview-menu-view-selected-color-scheme__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT mdview-menu-view-sub-color-scheme__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT mdview-menu-view-sub-color-scheme-surface__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT mdview-menu-view-sub-color-scheme-wmprint__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT mdview-menu-view-selected-color-scheme-surface__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT mdview-menu-view-selected-color-scheme-wmprint__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT mdview-menu-view-selected-page-width__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT mdview-menu-view-sub-page-width__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT mdview-menu-view-sub-page-width-surface__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT mdview-menu-view-sub-page-width-wmprint__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT mdview-menu-view-selected-page-width-surface__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT mdview-menu-view-selected-page-width-wmprint__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT mdview-menu-help__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT mdview-menu-help-surface__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT mdview-menu-help-wmprint__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT pictview-window__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT pictview-menu-1__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT pictview-menu-2__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT pictview-menu-3__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT pictview-menu-4__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT pictview-menu-5__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT pictview-menu-1-selected-row5__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT pictview-menu-1-sub-row5__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT pictview-menu-1-selected-row14__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT pictview-menu-1-sub-row14__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT pictview-menu-1-selected-row15__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT pictview-menu-1-sub-row15__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT pictview-menu-1-selected-row16__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT pictview-menu-1-sub-row16__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT pictview-menu-3-selected-row9__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT pictview-menu-3-sub-row9__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT pictview-dlg-zoom__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT pictview-dlg-zoom-combo-focused__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT dbviewer-window__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT dbviewer-menu-1__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT dbviewer-menu-2__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT dbviewer-menu-3__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT dbviewer-menu-4__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT dbviewer-menu-5__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT dbviewer-menu-6__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT dbviewer-menu-1-selected-row3__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT dbviewer-menu-1-sub-row3__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT peviewer-window__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT peviewer-window-surface__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT peviewer-menu-file__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT peviewer-menu-file-surface__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT peviewer-menu-file-wmprint__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT peviewer-menu-file-selected-other-files__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT peviewer-menu-file-sub-other-files__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT peviewer-menu-file-sub-other-files-surface__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT peviewer-menu-file-sub-other-files-wmprint__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT peviewer-menu-file-selected-other-files-surface__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT peviewer-menu-file-selected-other-files-wmprint__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT peviewer-menu-edit__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT peviewer-menu-edit-surface__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT peviewer-menu-edit-wmprint__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT peviewer-menu-search__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT peviewer-menu-search-surface__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT peviewer-menu-search-wmprint__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT peviewer-menu-view__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT peviewer-menu-view-surface__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT peviewer-menu-view-wmprint__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT peviewer-menu-convert__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT peviewer-menu-convert-surface__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT peviewer-menu-convert-wmprint__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT peviewer-menu-options__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT peviewer-menu-options-surface__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT peviewer-menu-options-wmprint__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT peviewer-menu-help__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT peviewer-menu-help-surface__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT peviewer-menu-help-wmprint__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT filecomp-dlg-compare__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT filecomp-window__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT filecomp-window-surface__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT filecomp-menu-file__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT filecomp-menu-file-surface__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT filecomp-menu-file-wmprint__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT filecomp-menu-edit__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT filecomp-menu-edit-surface__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT filecomp-menu-edit-wmprint__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT filecomp-menu-view__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT filecomp-menu-view-surface__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT filecomp-menu-view-wmprint__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT filecomp-menu-options__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT filecomp-menu-options-surface__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT filecomp-menu-options-wmprint__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT filecomp-menu-help__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT filecomp-menu-help-surface__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT filecomp-menu-help-wmprint__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT diskmap-window__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT diskmap-window-surface__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT diskmap-menu-file__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT diskmap-menu-file-surface__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT diskmap-menu-file-wmprint__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT diskmap-menu-view__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT diskmap-menu-view-surface__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT diskmap-menu-view-wmprint__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT diskmap-menu-options__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT diskmap-menu-options-surface__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT diskmap-menu-options-wmprint__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT diskmap-menu-options-selected-tooltip-path-format__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT diskmap-menu-options-sub-tooltip-path-format__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT diskmap-menu-options-sub-tooltip-path-format-surface__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT diskmap-menu-options-sub-tooltip-path-format-wmprint__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT diskmap-menu-options-selected-tooltip-path-format-surface__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT diskmap-menu-options-selected-tooltip-path-format-wmprint__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT diskmap-menu-help__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT diskmap-menu-help-surface__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT diskmap-menu-help-wmprint__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT regedt-panel__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT regedt-dlg-find__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT gitclient-window__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT gitclient-window-surface__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT gitclient-menu-file__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT gitclient-menu-file-surface__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT gitclient-menu-file-wmprint__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT gitclient-menu-file-selected-recent-repositories__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT gitclient-menu-file-sub-recent-repositories__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT gitclient-menu-file-sub-recent-repositories-surface__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT gitclient-menu-file-sub-recent-repositories-wmprint__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT gitclient-menu-file-selected-recent-repositories-surface__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT gitclient-menu-file-selected-recent-repositories-wmprint__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT gitclient-menu-edit__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT gitclient-menu-edit-surface__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT gitclient-menu-edit-wmprint__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT gitclient-menu-view__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT gitclient-menu-view-surface__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT gitclient-menu-view-wmprint__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT gitclient-menu-repository__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT gitclient-menu-repository-surface__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT gitclient-menu-repository-wmprint__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT gitclient-menu-repository-selected-git-lfs__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT gitclient-menu-repository-sub-git-lfs__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT gitclient-menu-repository-sub-git-lfs-surface__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT gitclient-menu-repository-sub-git-lfs-wmprint__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT gitclient-menu-repository-selected-git-lfs-surface__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT gitclient-menu-repository-selected-git-lfs-wmprint__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT gitclient-menu-actions__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT gitclient-menu-actions-surface__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT gitclient-menu-actions-wmprint__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT gitclient-menu-tools__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT gitclient-menu-tools-surface__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT gitclient-menu-tools-wmprint__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT gitclient-menu-help__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT gitclient-menu-help-surface__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT gitclient-menu-help-wmprint__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT renamer-dlg__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT renamer-menu-1__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT renamer-menu-2__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT renamer-menu-3__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT renamer-menu-4__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT renamer-menu-5__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT checksum-dlg-verify__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT checksum-dlg-calculate__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT ftp-dlg-connect__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT sftp-dlg-connect__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT undelete-dlg-restore__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT folders-panel__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT portables-panel__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT 7zip-config__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT checksum-config__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT codeview-config__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT dbviewer-config__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT ftp-config-0-general__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT ftp-config-1-defaults__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT ftp-config-2-confirmations__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT ftp-config-3-operations-1__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT ftp-config-4-operations-2__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT ftp-config-5-advanced__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT ftp-config-6-logs__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT ftp-config-7-servers__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT gitclient-config-0-page0__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT gitclient-config-1-page1__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT gitclient-config-2-page2__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT gitclient-config-3-page3__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT gitclient-config-4-page4__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT gitclient-config-5-page5__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT gitclient-config-6-page6__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT mdview-config__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT pictview-config-0-appearance__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT pictview-config-1-colors__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT pictview-config-2-keyboard-mouse__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT pictview-config-3-tools__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT pictview-config-4-advanced__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT peviewer-config__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT regedt-config__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT renamer-config__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT sftp-config__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT uncab-config__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT uniso-config__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT undelete-config__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT zip-config__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT filecomp-config-0-general__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT filecomp-config-1-colors__default.png: missing in this run
+ROWS: DEFAULT-SAME DEFAULT filecomp-config-2-default-compare-options__default.png: missing in this run
+Registry: restored; identical=True; SHA-256 before AB741BA6A34CB803C329065D06BADBB3060C3A3D793AE6C70EEA3F8EB555424F / after AB741BA6A34CB803C329065D06BADBB3060C3A3D793AE6C70EEA3F8EB555424F
+registry restored+identical: True
+index: 33 lines (0 NOT DRIVEN) in D:\Projects\tandemcommander\specs\512-dark-program-wide\probe\captures_livetry\index_plugins.tsv

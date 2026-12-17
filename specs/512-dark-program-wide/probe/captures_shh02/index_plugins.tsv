@@ -1,0 +1,41 @@
+id	theme	file	window	what	state	notes
+7zip-config	dark	7zip-config__dark.png	Plugins Manager > Configure 7-Zip	whole dialog	normal	#32770; title '7-Zip Configuration'
+checksum-config	dark	checksum-config__dark.png	Plugins Manager > Configure Checksum	whole dialog	normal	#32770; title 'Checksum Configuration'
+codeview-config	dark	codeview-config__dark.png	Plugins Manager > Configure Code Viewer	whole dialog	normal	#32770; title 'Code Viewer Configuration'
+dbviewer-config	dark	dbviewer-config__dark.png	Plugins Manager > Configure Database Viewer	whole dialog	normal	#32770; title 'Database Viewer Configuration'
+diskmap-config	dark	-	Plugins Manager > Configure DiskMap	configuration	-	NOT DRIVEN: the Configure button is disabled for this plug-in (no configuration dialog)
+ftp-config-0-general	dark	ftp-config-0-general__dark.png	Plugins Manager > Configure FTP Client > page 'General'	whole sheet	normal	page 1 of 8; capture try 4
+ftp-config-1-defaults	dark	ftp-config-1-defaults__dark.png	Plugins Manager > Configure FTP Client > page 'Defaults'	whole sheet	normal	page 2 of 8; capture try 1
+ftp-config-2-confirmations	dark	ftp-config-2-confirmations__dark.png	Plugins Manager > Configure FTP Client > page 'Confirmations'	whole sheet	normal	page 3 of 8; capture try 1
+ftp-config-3-operations-1	dark	ftp-config-3-operations-1__dark.png	Plugins Manager > Configure FTP Client > page 'Operations 1'	whole sheet	normal	page 4 of 8; capture try 1
+ftp-config-4-operations-2	dark	ftp-config-4-operations-2__dark.png	Plugins Manager > Configure FTP Client > page 'Operations 2'	whole sheet	normal	page 5 of 8; capture try 1
+ftp-config-5-advanced	dark	ftp-config-5-advanced__dark.png	Plugins Manager > Configure FTP Client > page 'Advanced'	whole sheet	normal	page 6 of 8; capture try 1
+ftp-config-6-logs	dark	ftp-config-6-logs__dark.png	Plugins Manager > Configure FTP Client > page 'Logs'	whole sheet	normal	page 7 of 8; capture try 1
+ftp-config-7-servers	dark	ftp-config-7-servers__dark.png	Plugins Manager > Configure FTP Client > page 'Servers'	whole sheet	normal	page 8 of 8; capture try 1; client area from the window DC: PrintWindow differed in 5441 of 56180 sampled client px (content 28481 vs window DC 28479) - a stale DWM frame
+folders-config	dark	-	Plugins Manager > Configure Folders	configuration	-	NOT DRIVEN: the Configure button is disabled for this plug-in (no configuration dialog)
+gitclient-config-0-page0	dark	gitclient-config-0-page0__dark.png	Plugins Manager > Configure Git Client > page 'General'	whole sheet	normal	page 1 of 7; capture try 1; selected by a click at its tab (x28 y12); the tab control reports page 0
+gitclient-config-1-page1	dark	gitclient-config-1-page1__dark.png	Plugins Manager > Configure Git Client > page 'History'	whole sheet	normal	page 2 of 7; capture try 1; selected by a click at its tab (x79 y12); the tab control reports page 1
+gitclient-config-2-page2	dark	gitclient-config-2-page2__dark.png	Plugins Manager > Configure Git Client > page 'Diff'	whole sheet	normal	page 3 of 7; capture try 1; selected by a click at its tab (x120 y12); the tab control reports page 2; client area from the window DC: PrintWindow differed in 5709 of 70200 sampled client px (content 644 vs window DC 6353) - a stale DWM frame
+gitclient-config-3-page3	dark	gitclient-config-3-page3__dark.png	Plugins Manager > Configure Git Client > page 'Commit'	whole sheet	normal	page 4 of 7; capture try 1; selected by a click at its tab (x163 y12); the tab control reports page 3
+gitclient-config-4-page4	dark	gitclient-config-4-page4__dark.png	Plugins Manager > Configure Git Client > page 'Remotes'	whole sheet	normal	page 5 of 7; capture try 1; selected by a click at its tab (x220 y12); the tab control reports page 4; client area from the window DC: PrintWindow differed in 5300 of 70200 sampled client px (content 657 vs window DC 5957) - a stale DWM frame
+gitclient-config-5-page5	dark	gitclient-config-5-page5__dark.png	Plugins Manager > Configure Git Client > page 'Passwords'	whole sheet	normal	page 6 of 7; capture try 1; selected by a click at its tab (x282 y12); the tab control reports page 5
+gitclient-config-6-page6	dark	gitclient-config-6-page6__dark.png	Plugins Manager > Configure Git Client > page 'Advanced'	whole sheet	normal	page 7 of 7; capture try 1; selected by a click at its tab (x348 y12); the tab control reports page 6; client area from the window DC: PrintWindow differed in 1629 of 70200 sampled client px (content 2939 vs window DC 4568) - a stale DWM frame
+mdview-config	dark	mdview-config__dark.png	Plugins Manager > Configure Markdown Viewer	whole dialog	normal	#32770; title 'Markdown Viewer Configuration'
+pictview-config-0-appearance	dark	pictview-config-0-appearance__dark.png	Plugins Manager > Configure PictView > page 'Appearance'	whole sheet	normal	page 1 of 5; capture try 1
+pictview-config-1-colors	dark	pictview-config-1-colors__dark.png	Plugins Manager > Configure PictView > page 'Colors'	whole sheet	normal	page 2 of 5; capture try 1
+pictview-config-2-keyboard-mouse	dark	pictview-config-2-keyboard-mouse__dark.png	Plugins Manager > Configure PictView > page 'Keyboard && Mouse'	whole sheet	normal	page 3 of 5; capture try 3
+pictview-config-3-tools	dark	pictview-config-3-tools__dark.png	Plugins Manager > Configure PictView > page 'Tools'	whole sheet	normal	page 4 of 5; capture try 1
+pictview-config-4-advanced	dark	pictview-config-4-advanced__dark.png	Plugins Manager > Configure PictView > page 'Advanced'	whole sheet	normal	page 5 of 5; capture try 1
+portables-config	dark	-	Plugins Manager > Configure Portable Devices	configuration	-	NOT DRIVEN: the Configure button is disabled for this plug-in (no configuration dialog)
+peviewer-config	dark	peviewer-config__dark.png	Plugins Manager > Configure Portable Executable Viewer	whole dialog	normal	#32770; title 'Portable Executable Viewer Configuration'
+regedt-config	dark	regedt-config__dark.png	Plugins Manager > Configure Registry Editor	whole dialog	normal	#32770; title 'Registry Editor Configuration'
+renamer-config	dark	renamer-config__dark.png	Plugins Manager > Configure Renamer	whole dialog	normal	#32770; title 'Renamer Advanced Options'
+sftp-config	dark	sftp-config__dark.png	Plugins Manager > Configure SFTP Client	whole dialog	normal	#32770; title 'SFTP Configuration'
+tar-config	dark	-	Plugins Manager > Configure TAR	configuration	-	NOT DRIVEN: the Configure button is disabled for this plug-in (no configuration dialog)
+uncab-config	dark	uncab-config__dark.png	Plugins Manager > Configure UnCAB	whole dialog	normal	#32770; title 'UnCAB Configuration'
+uniso-config	dark	uniso-config__dark.png	Plugins Manager > Configure UnISO	whole dialog	normal	#32770; title 'UnISO Configuration'
+undelete-config	dark	undelete-config__dark.png	Plugins Manager > Configure Undelete	whole dialog	normal	#32770; title 'Undelete Configuration'
+zip-config	dark	zip-config__dark.png	Plugins Manager > Configure ZIP	whole dialog	normal	#32770; title 'ZIP Configuration'
+filecomp-config-0-general	dark	filecomp-config-0-general__dark.png	Plugins Manager > Configure File Comparator > page 'General'	whole sheet	normal	page 1 of 3; capture try 1; client area from the window DC: PrintWindow differed in 3140 of 43014 sampled client px (content 2973 vs window DC 6113) - a stale DWM frame
+filecomp-config-1-page1	dark	-	Plugins Manager > Configure File Comparator > page ''	whole sheet	-	NOT DRIVEN: the repaint (RedrawWindow) of this page blocked the probe for 15 s - the program stays blocked; the rest of this sheet and section skipped (feature 511: File Comparator Colors in Dark)
+filecomp-config-2-page2	dark	-	Plugins Manager > Configure File Comparator > page 3	whole sheet	-	NOT DRIVEN: not reached: an earlier page of this sheet blocked the program

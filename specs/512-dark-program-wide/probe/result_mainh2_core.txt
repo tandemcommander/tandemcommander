@@ -1,0 +1,11 @@
+dark512_core mainh2 on C:\Users\pavel\AppData\Local\Temp\tc512_before_build\Debug_x64\tandemcommander.exe; OS 10.0.26300.0; themes Dark,Default; only 'main'
+---- theme dark
+  section main dark: 5 s
+---- theme default
+  section main default: 4 s
+ROWS: DEFAULT-SAME default core-main-cmdline-focused__default.png: 2784 pixels differ from before2
+ROWS: DEFAULT-SAME default core-main-window__default.png: 2784 pixels differ from before2
+Registry: restored; identical=True; SHA-256 before AB741BA6A34CB803C329065D06BADBB3060C3A3D793AE6C70EEA3F8EB555424F / after AB741BA6A34CB803C329065D06BADBB3060C3A3D793AE6C70EEA3F8EB555424F
+registry restored+identical: True
+index.tsv rebuilt: 4 core lines + 0 lines of the other probes' index files
+captures: dark 2, default 2; NOT DRIVEN entries 0; ROWS lines 2

@@ -1,0 +1,60 @@
+level	class	id	visible	text	rect
+top	UAC_InputIndicatorOverlayWnd	0	1		0,0,50,50
+top	UAC Input Indicator	0	1		0,0,50,50
+child	DirectUIHWND	0	1		0,0,50,50
+top	#32770	0	1	Move/Rename	0,0,399,144
+child	Static	209	1	&Move 5 files and 3 directories to	23,46,334,59
+child	ComboBox	210	1		23,62,335,83
+child	Edit	1001	1		26,65,315,80
+child	Button	362	1		343,62,378,83
+child	Button	222	0	&Wait until all other Copy/Move operations are finished	23,90,311,110
+child	Button	213	0	O&verwrite older and skip other existing files without asking	23,111,335,131
+child	Button	225	0	&Speed limit:	23,132,103,152
+child	Edit	226	0		104,132,155,152
+child	ComboBox	227	0		164,132,217,153
+child	Button	223	0	Preserve &Archive, Compressed, and Encrypted attributes	23,153,325,173
+child	Button	214	0	&Preserve owners and permissions (not inherited) on NTFS drives	23,174,365,194
+child	Button	224	0	Preserve dates and &times of directories	23,195,236,215
+child	Button	228	0	&Ignore alternate data streams (ADS)	23,216,227,236
+child	Button	215	0	Only &files (prevent creating of empty directories)	23,237,284,257
+child	Button	217	0	Files &named:	23,259,107,279
+child	Edit	216	0		110,259,376,279
+child	Static	102	0	mask hints	248,280,374,293
+child	Button	218	0	A&dvanced...	23,298,98,321
+child	Edit	219	0		110,299,376,319
+child	Static	220	0		398,93,412,334
+child	Static	221	0		16,330,383,332
+child	Button	1	1	OK	35,100,110,123
+child	Button	2	1	Cancel	119,100,194,123
+child	Button	212	1	&Options	203,100,278,123
+child	Button	9	1	Help	287,100,362,123
+top	TandemCommanderMainWindowVer01	0	1	T512 - left - Tandem Commander 0.6.1 (x64) ST	0,0,1679,1142
+child	ReBarWindow32	0	1		8,31,1671,108
+child	WinLib Universal Window2	0	1		19,84,1669,106
+child	WinLib Universal Window2	0	1		846,59,1669,81
+child	WinLib Universal Window2	0	1		19,58,831,82
+child	WinLib Universal Window2	0	1		19,33,1669,56
+child	WinLib Universal Window2	0	1		9,108,838,1088
+child	WinLib Universal Window2	951	1		9,1068,838,1088
+child	WinLib Universal Window2	952	1		9,137,838,160
+child	WinLib Universal Window2	0	1		9,137,42,160
+child	SalamanderItemsBox	950	1		9,160,838,1068
+child	WinLib Universal Window2	0	1		10,1050,837,1067
+child	ScrollBar	0	1		10,1050,820,1067
+child	ScrollBar	0	1		820,161,837,1050
+child	WinLib Universal Window2	0	1		10,161,820,180
+child	WinLib Universal Window2	958	1		9,108,838,137
+child	WinLib Universal Window2	0	1		841,108,1670,1088
+child	WinLib Universal Window2	951	1		841,1068,1670,1088
+child	WinLib Universal Window2	952	1		841,137,1670,160
+child	WinLib Universal Window2	0	1		841,137,874,160
+child	SalamanderItemsBox	950	1		841,160,1670,1068
+child	WinLib Universal Window2	0	1		842,1050,1669,1067
+child	ScrollBar	0	1		842,1050,1652,1067
+child	ScrollBar	0	1		1652,161,1669,1050
+child	WinLib Universal Window2	0	1		842,161,1652,180
+child	WinLib Universal Window2	958	1		841,108,1670,137
+child	WinLib Universal Window2	0	1		9,1113,1670,1134
+child	ComboBox	955	1		8,1090,1671,1113
+child	Edit	1001	1		305,1094,1651,1109
+child	Static	957	1		12,1094,305,1109
