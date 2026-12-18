@@ -286,14 +286,19 @@
 //       RPM and cpio, Undelete disk structures, Nero track tables -
 //       features 471, 475, 480, 482, 484, 485, 488-490, 501; disc images:
 //       kept after an incomplete unpack, Mac hard links, Nero audio track
-//       names and index points, HFS+ files by their track - features 492,
-//       499, 500, 502, 505; SFTP: a double free, only the approved host
-//       key - features 476, 487; named objects of the own account and
-//       session: the start on a shared host, the list of running copies -
-//       features 473, 495; Registry Editor: the administrator's policy, a
-//       safe Export, deep keys - features 474, 486, 494; Git Client: hook
-//       names in any case, smooth progress, bounded command output -
-//       features 483, 503, 504; a first start without a language window -
+//       names and index points, HFS+ files by their track, an image kept
+//       when an earlier session is not listed - features 492, 499, 500,
+//       502, 505, 509; SFTP: a double free, only the approved host key -
+//       features 476, 487; named objects of the own account and session:
+//       the start on a shared host, the list of running copies - features
+//       473, 495; Registry Editor: the administrator's policy, a safe
+//       Export, deep keys - features 474, 486, 494; Git Client: hook names
+//       in any case, smooth progress, bounded command output, tags without
+//       a message pushed, History of a background tab, Git LFS progress
+//       and checkout - features 483, 503, 504, 507, 508, 510; Dark theme:
+//       readable disabled menu items, PictView, one look across the
+//       program, File Comparator's Colors page no longer crashes -
+//       features 511-513; a first start without a language window -
 //       feature 472; long panel filters - feature 498; viewers survive an
 //       ended WebView2 helper - feature 497; see CHANGELOG.md)
 
