@@ -10,7 +10,7 @@ numbering*): a release with new features raises MINOR, a fixes-only release
 raises PATCH. Each release also carries an internal build number shared by the
 application and every plugin. Versions up to 0.1.10 raised only the third number.
 
-## [0.6.1] — 2026-12-16
+## [0.6.1] — 2026-12-18
 
 **Build 200.** Bug-fix release, mostly for security. A crafted archive, disc
 image or deleted file can no longer write files outside the folder you unpack
@@ -20,10 +20,67 @@ files and photos no longer crash, hang or corrupt the program. A hostile SFTP
 server can no longer swap the host key you approved or corrupt memory. Another
 user or program can no longer keep Tandem Commander from starting or break a
 running copy; a copy of 0.6.0 or older running at the same time is not seen.
-The Registry Editor obeys the administrator's policy and its Export no longer
-deletes the old file first; the Git Client's progress window no longer
-flickers.
+The Dark theme is consistent across the program and no longer crashes File
+Comparator's settings. The Git Client pushes tags made without a message,
+shows Git LFS progress and checks out LFS files. The Registry Editor obeys the
+administrator's policy.
 
+- **Opening File Comparator's Colors settings in the Dark theme crashed the program** (feature 513):
+  clicking the *Colors* tab of File Comparator's configuration in Dark ended the program with a crash
+  report. The page now opens and works in Dark as in Default. In Default nothing changes, except that the
+  page repaints a little faster.
+- **The Dark theme was inconsistent across the program** (feature 512): checkboxes showed the accent blue
+  or a black strip, fields, lists and group boxes had white or almost invisible frames, Code View and MD
+  View drew black submenu arrows, and the internal viewer, File Comparator and Disk Map kept white menu
+  bars. Dark now follows one palette with one rule per control kind: one dark checkbox glyph (also in lists
+  and trees), grey field / list / group-box / push-button lines that brighten on focus, dark spins and date
+  pickers, dark menu bars and readable submenu arrows in every viewer, and DB Viewer, Disk Map, Registry
+  Editor, Undelete and Renamer in the same colours. A disabled password field no longer shows its text.
+  Default is unchanged. Limits: menus Windows owns (system menus, the popups' outer frame in Code View, MD
+  View and Git Client) and the text selection inside fields keep the system look.
+- **Dark theme: disabled menu items were almost unreadable, and PictView had light bars and a light grey
+  background** (feature 511):
+  - disabled items in the menus of the program, the panels' context menus and the plug-ins' menus are
+    drawn in a clearly readable grey;
+  - PictView's window in Dark has no light line under the menu bar and no light edge around the image, the
+    area around a picture is near black and the Histogram window is dark;
+  - the plug-ins' settings windows (PictView, FTP Client, File Comparator) are dark with a dark tab strip,
+    and the hot key field in PictView's Screen Capture dialog shows its keys.
+
+  Menus drawn by Windows itself stay light; the Default theme is unchanged.
+- **The Git Client said "Contacting the remote..." during a whole Git LFS download, and Checkout LFS Files
+  did nothing** (feature 510): while *Fetch LFS Content* or *Pull LFS Content* downloaded, and while a push
+  uploaded LFS files, the progress window, its strip and the taskbar showed only the connecting text with an
+  activity bar, although *Details* showed Git LFS's progress. They now show "Downloading Git LFS files" /
+  "Uploading Git LFS files" (and the new "Checking out Git LFS files") with the percentage on the bar and
+  the counts, amount and rate. *Checkout LFS Files* and the second step of *Pull LFS Content* left the LFS
+  files as small pointer files - they now put the files' content into the working tree. Still open: the
+  text shown before the first progress line arrives.
+- **With "Show Session As Directory" off, unpacking a multi-session disc image could delete it with an
+  earlier session's files** (feature 509): when the ISO plug-in lists only the last session (a non-default
+  option), an earlier session's HFS+, UDF, APFS or Xbox part is not shown - and Unpack with "Delete archive
+  after unpacking" deleted the image with those files in it. Such an image is now kept and the unpack
+  reports that not everything was extracted; so is one whose earlier ISO 9660 session cannot be reached
+  through the last session. Still open: an earlier ISO 9660 session that the last session's ISO 9660
+  folder tree does not include is still taken as included.
+- **A Git Client tab could show an empty History until it was reopened** (feature 508): a tab whose first
+  read ended while another tab was active - typically a tab restored at the start that the panel's
+  repository replaced a moment later, or a tab the user left while it was loading - listed no commits ("0
+  commits") until F5. It now loads its history when the user returns to it. The same tab switch no longer
+  leaves the previous tab's file count over the changed-files list or its text in the history filter
+  fields, and closing a tab in the background no longer resets the active tab (it lost its history filter
+  and the commit message being typed). Still open: a history load that fails while its tab is in the
+  background is not shown or retried when the user returns (F5 does).
+- **The Git Client's Push with tags silently left out a tag created without a message** (feature 507):
+  with *Push the branch's annotated tags* checked, a tag made in the New Tag dialog with an empty message
+  (a lightweight tag) stayed on your computer while the push said it worked. The option now reads *Also
+  push this branch's tags the remote does not have* and pushes every tag in the branch's history that the
+  remote lacks, with or without a message; the progress window names the tags it pushed. A tag the remote
+  already has for another commit is never overwritten: the push fails and says which tag, the other tags
+  and the branch still go. Because of that, a tag you moved locally now makes such a push fail until you
+  rename it or delete the remote one, and a tag deleted on the remote but still on your computer is pushed
+  back. A branch with thousands of tags is refused with the number (push the tags you need with *Push
+  Tag*). The quick-sync push (no dialog) still pushes no tags.
 - **Undelete could restore a crafted deleted file or folder outside the target folder** (feature 506): a
   deleted item whose name, as stored on a damaged or crafted NTFS, FAT or exFAT volume, was not a valid
   Windows name (for example `..\..\x` or `x:y`) was written two folders up, into the target's parent or as

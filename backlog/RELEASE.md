@@ -12,19 +12,22 @@ repeated per release are items in `BACKLOG.md` (*Person steps*).
 ## Current release: 0.6.1 (build 200) — prepared, not published
 
 - The state to release is `main` at the commit "Version 0.6.1: the tree
-  prepared for the release (2026-12-16)" (prepared by `/tandem-release`). It
-  carries features 471–506 (everything since `v0.6.0`; 470 and 496 are
+  prepared for the release (2026-12-18)" (prepared by `/tandem-release`). It
+  carries features 471–513 (everything since `v0.6.0`; 470 and 496 are
   backlog and release tooling without a changelog entry, 493 does not
   exist), a bug-fix release, mostly for security: names in archives, disc
   images and deleted items kept inside the target (477-479, 481, 491, 506),
   crafted archives and images that crashed, hung or corrupted memory (471,
   475, 480, 482, 484, 485, 488-490, 501), disc images kept or read right
-  (492, 499, 500, 502, 505), SFTP (476, 487), named objects of the own
+  (492, 499, 500, 502, 505, 509), SFTP (476, 487), named objects of the own
   account and session (473, 495), the Registry Editor (474, 486, 494), the
-  Git Client (483, 503, 504), the first start (472), long panel filters
-  (498) and the WebView2 viewers (497). The section's changelog entries were
-  collected from the features' closing reports (commit "CHANGELOG: the
-  [Unreleased] section with the entries of features 471-506").
+  Git Client (483, 503, 504, 507, 508, 510), the Dark theme (511-513), the
+  first start (472), long panel filters (498) and the WebView2 viewers
+  (497). The section's changelog entries were collected from the features'
+  closing reports (commit "CHANGELOG: the [Unreleased] section with the
+  entries of features 471-506"; those of 507-513 by the run of 2026-12-18).
+  The preparation of 2026-12-16 (commit `55cb1f11`) was never tagged: the
+  maintainer decided to ship 507-513 with 0.6.1 - never tag that commit.
   A release on another day runs `/tandem-release 0.6.1` again first (it
   keeps build 200 and moves every date); a day in 2027 is refused
   (`copyright-year`) until the copyright years of the year change are set.

@@ -17,7 +17,7 @@ affected — in `CLAUDE.md`.
 ## Product Identity (established in feature 032, renamed in feature 046)
 
 - **Product name**: Tandem Commander, version **0.6.1** (internal build 200,
-  release dated 2026-12-16 — it carries features 471–506,
+  release dated 2026-12-18 — it carries features 471–513,
   everything made since 0.6.0 / build 199 / tag `v0.6.0`);
   released versions and what changed in each are recorded in `CHANGELOG.md`
   (mandatory per the constitution: a release bumps
