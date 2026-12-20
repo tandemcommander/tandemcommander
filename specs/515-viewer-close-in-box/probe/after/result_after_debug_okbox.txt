@@ -1,0 +1,20 @@
+hcf3_probe after-debug-review3-ok
+Program : D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe
+Date    : 2026-12-21 00:10; registry key existed True; ACP 1250; LongPathsEnabled 1; repeat 2; wait 8 s
+
+Fixture 1000s.602: folder 949 chars, file 1000 chars
+K1000#1 box: ...2770 'Find'] [Static id=2477] Cannot find the string 'zzqNOTINFILEqzz'. | [Button id=1] OK; buttons 1
+K1000#1    OKCLOSE PASS        after WM_CLOSE 2 s: box stays True, viewer stays True; after OK: viewer gone True (0,1 s); alive True
+K1000#1    END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+K1000#2 box: ...2770 'Find'] [Static id=2477] Cannot find the string 'zzqNOTINFILEqzz'. | [Button id=1] OK; buttons 1
+K1000#2    OKCLOSE PASS        after WM_CLOSE 2 s: box stays True, viewer stays True; after OK: viewer gone True (0,1 s); alive True
+K1000#2    END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+Y1000#1 box: ...2770 'Find'] [Static id=2477] Cannot find the string 'zzqNOTINFILEqzz'. | [Button id=1] OK; buttons 1
+Y1000#1    OKEXIT PASS        exit 0x00000000 after 1,3 s; new reports 0; next start: main window True, boxes none
+Y1000#2 box: ...2770 'Find'] [Static id=2477] Cannot find the string 'zzqNOTINFILEqzz'. | [Button id=1] OK; buttons 1
+Y1000#2    OKEXIT PASS        exit 0x00000000 after 1,3 s; new reports 0; next start: main window True, boxes none
+Z1000#1    ZIPEXIT PASS        exit 0x00000000 after 1,3 s; new reports 0; next start: main window True, boxes none; disk-cache copies left in TEMP after the exit: 0
+Z1000#2    ZIPEXIT PASS        exit 0x00000000 after 1,4 s; new reports 0; next start: main window True, boxes none; disk-cache copies left in TEMP after the exit: 0
+Registry: restored; identical=True; SHA-256 before 80548AD8BCD4D063F11020CA9A03A70176F9A337A6E1E8A2278B107172BF03D7 / after 80548AD8BCD4D063F11020CA9A03A70176F9A337A6E1E8A2278B107172BF03D7
+
+Rows: PASS 8, FAIL 0, NOT DRIVEN 0. Left running: 0; fixture removed: True; registry restored+identical: True

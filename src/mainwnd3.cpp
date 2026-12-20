@@ -7722,7 +7722,9 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
                 // shredding the temporary file after closing and the system kills us during shredding).
                 // A better approach is to shred properly after system restart, handled in DeleteTmpCopy() method;
                 // shredding does not happen during critical shutdown
-                ViewerWindowQueue.BroadcastMessage(WM_CLOSE, 0, 0);
+                // feature 515 (review 3): marked as the exit's - a viewer inside one of its own boxes ends
+                // also a box with only OK, else this short wait runs out and its thread is ended unclosed
+                ViewerWindowQueue.BroadcastMessage(WM_CLOSE, 0, VIEWER_WMCLOSE_PROGRAMEXIT);
 
                 // add a delay before calling plugin unload  - if there are Find windows or the internal viewer
                 // they have time to close here (they might hold Encrypt files)

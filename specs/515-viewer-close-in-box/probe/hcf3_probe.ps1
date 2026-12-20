@@ -27,6 +27,9 @@
       X - the question open, WM_CLOSE to the main window (the program's exit);
       D / M - the Find dialog / the context menu open, WM_CLOSE to the viewer;
       S / E / P - no loop: WM_SYSCOMMAND SC_CLOSE, the Exit command, WM_CLOSE.
+      K / Y / Z - the Find "Cannot find the string" box (only OK) open: WM_CLOSE to the viewer (the box
+          waits for the person), to the main window (the exit ends it), the same for a ZIP member
+          viewed from the disk cache (no copy left in TEMP) - review 3.
     A row that fails starts the next one from the registry backup again (a crash corrupts the
     configuration).
     Exit code = number of FAIL rows.
@@ -290,6 +293,120 @@ function Run-Loop([string]$Case, $Fx, [string]$Kind) {
     finally { if ($id) { End-Row $Case $id $fatal $before } }
 }
 
+# review 3 of 515 (rows written by the reviewer): the viewer's Find "Cannot find the string" box - only OK -
+# open, then
+#   okviewer  (K) - WM_CLOSE to the viewer: the box stays for the person (it may say where the only copy of
+#                   the data is), the viewer stays; after OK the viewer closes;
+#   okprogram (Y) - WM_CLOSE to the main window: the program's exit ends the box too, exit code 0, no report;
+#   okzip     (Z) - the same for a member of a ZIP archive viewed from the disk cache: no copy left in TEMP.
+function Open-OkBox([int]$Id, [IntPtr]$V) {
+    $known = Get-Tops $Id
+    Post-Cmd $V 6063
+    $dlg = Wait-NewWin $Id $known 10
+    if ($dlg -eq [IntPtr]::Zero) { return @([IntPtr]::Zero, 'no find dialog') }
+    Start-Sleep -Milliseconds 500
+    $combo = [Drv098f]::Kids($dlg) | Where-Object { [Drv098f]::Cls($_) -eq 'ComboBox' } | Select-Object -First 1
+    if (-not $combo) { return @([IntPtr]::Zero, 'no combo') }
+    [void][Drv098f]::SetText($combo, 'zzqNOTINFILEqzz', 5000)
+    $known = Get-Tops $Id
+    [void](Click-Id $dlg 1)
+    $box = [IntPtr]::Zero; $sw = [Diagnostics.Stopwatch]::StartNew()
+    while ($sw.Elapsed.TotalSeconds -lt 10 -and $box -eq [IntPtr]::Zero) {
+        foreach ($h in (Get-Tops $Id)) { if ([Drv098f]::Cls($h) -eq '#32770' -and -not ($known -contains $h) -and [Drv098f]::IsWindowVisible($h)) { $box = $h } }
+        Start-Sleep -Milliseconds 200
+    }
+    return @($box, $(if ($box -ne [IntPtr]::Zero) { WinDesc $box } else { 'no box; windows: ' + ((@(Get-Tops $Id | ForEach-Object { WinDesc $_ })) -join ' || ') }))
+}
+function Exit-AndRestart([string]$Case, [int]$Id, $Before, [string]$Step, [string]$Extra) {
+    [void][Drv098f]::PostMessageW((Get-Main $Id), 0x0010, [IntPtr]::Zero, [IntPtr]::Zero)
+    $sw = [Diagnostics.Stopwatch]::StartNew(); $fatal = $null
+    while ($sw.Elapsed.TotalSeconds -lt 30 -and (Test-Alive $Id)) { $f = Fatal-Win $Id; if ($f) { $fatal = $f; break }; Start-Sleep -Milliseconds 100 }
+    $secs = $sw.Elapsed.TotalSeconds
+    $ec = '-'; if (Test-Alive $Id) { Kill-Mine $Id; $ec = 'still running after 30 s - ended by the probe' } else { $ec = ExitCodeOf $Id }
+    Start-Sleep -Milliseconds 400
+    $rep = @(Take-Reports $Before)
+    $al = @('-t', 'THC', '-l', ('"{0}"' -f $StartDir), '-r', ('"{0}"' -f $StartDir), '-p', '1')
+    $p = Start-Process -FilePath $Exe -ArgumentList $al -PassThru
+    [void]$Started.Add($p.Id); [void]$p.Handle; $script:Procs[$p.Id] = $p; $id2 = $p.Id
+    $sw2 = [Diagnostics.Stopwatch]::StartNew()
+    while ($sw2.Elapsed.TotalSeconds -lt 30 -and (Test-Alive $id2) -and (Get-Main $id2) -eq [IntPtr]::Zero) { Start-Sleep -Milliseconds 100 }
+    $restart = (Get-Main $id2) -ne [IntPtr]::Zero
+    Start-Sleep -Milliseconds 1500
+    $boxes = @(Get-Tops $id2 | Where-Object { [Drv098f]::Cls($_) -eq '#32770' } | ForEach-Object { WinDesc $_ })
+    Kill-Mine $id2
+    $ok = (-not $fatal) -and ($ec -eq '0x00000000') -and ($rep.Count -eq 0) -and $restart -and ($boxes.Count -eq 0)
+    return @($ok, ("exit {0} after {1:N1} s; new reports {2}{3}; next start: main window {4}, boxes {5}{6}{7}" -f $ec, $secs, $rep.Count, $(if ($rep.Count) { ' [' + ($rep -join ' ;; ') + ']' } else { '' }), $restart, $(if ($boxes.Count) { $boxes -join ' || ' } else { 'none' }), $Extra, $(if ($fatal) { '; FATAL: ' + $fatal } else { '' })))
+}
+function Run-OkBox([string]$Case, $Fx, [string]$Kind) {
+    $id = 0; $before = Reports; $fatal = $null
+    try {
+        $r = Start-InChain $Case $Fx; $id = $r[0]; if (-not $r[1]) { return }
+        Post-Cmd (Get-Main $id) 742
+        $v = [IntPtr]::Zero; $sw = [Diagnostics.Stopwatch]::StartNew()
+        while ($sw.Elapsed.TotalSeconds -lt 15 -and (Test-Alive $id) -and $v -eq [IntPtr]::Zero) { $v = Find-Viewer $id; Start-Sleep -Milliseconds 200 }
+        if ($v -eq [IntPtr]::Zero) { Row $Case 'VIEWER' 'NOT DRIVEN' 'no internal viewer'; End-Row $Case $id $null $before; $id = 0; return }
+        Start-Sleep -Milliseconds 1500
+        $ob = Open-OkBox $id $v; $box = $ob[0]
+        if ($box -eq [IntPtr]::Zero) { Row $Case 'OKBOX' 'NOT DRIVEN' $ob[1]; End-Row $Case $id $null $before; $id = 0; return }
+        Out ("{0} box: {1}; buttons {2}" -f $Case, (Tail $ob[1] 90), (@(Buttons $box | ForEach-Object { [Drv098f]::GetDlgCtrlID($_) }) -join ','))
+        Start-Sleep -Milliseconds 500
+        if ($Kind -eq 'okviewer') {
+            [void][Drv098f]::PostMessageW($v, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero)
+            Start-Sleep -Milliseconds 2000
+            $fatal = Fatal-Win $id
+            $boxStays = [Drv098f]::IsWindow($box); $viewStays = [Drv098f]::IsWindow($v)
+            [void](Click-Id $box 1)
+            $sw = [Diagnostics.Stopwatch]::StartNew()
+            while ($sw.Elapsed.TotalSeconds -lt 3 -and [Drv098f]::IsWindow($v)) { Start-Sleep -Milliseconds 100 }
+            $gone = -not [Drv098f]::IsWindow($v); $secs = $sw.Elapsed.TotalSeconds
+            Start-Sleep -Milliseconds 1000
+            if (-not $fatal) { $fatal = Fatal-Win $id }
+            $alive = Test-Alive $id
+            Row $Case 'OKCLOSE' (V ($alive -and -not $fatal -and $boxStays -and $viewStays -and $gone)) ("after WM_CLOSE 2 s: box stays {0}, viewer stays {1}; after OK: viewer gone {2} ({3:N1} s); alive {4}{5}" -f $boxStays, $viewStays, $gone, $secs, $alive, $(if ($fatal) { '; FATAL: ' + $fatal } else { '' }))
+            End-Row $Case $id $fatal $before; $id = 0
+        }
+        else {
+            $x = Exit-AndRestart $Case $id $before 'OKEXIT' ''; $id = 0
+            Row $Case 'OKEXIT' (V $x[0]) $x[1]
+        }
+    }
+    catch { Row $Case 'ERROR' 'FAIL' ($_.Exception.Message + ' @ ' + $_.ScriptStackTrace) }
+    finally { if ($id) { End-Row $Case $id $fatal $before } }
+}
+function Run-OkZip([string]$Case) {
+    $id = 0; $before = Reports; $fatal = $null
+    try {
+        $zd = $Root + '\zipcase'; NewDir $zd
+        $src = $Root + '\zipsrc'; NewDir $src
+        [IO.File]::WriteAllText($src + '\zzrv3member.602', "short text`r`n")
+        Add-Type -AssemblyName System.IO.Compression.FileSystem
+        if (Test-Path ($zd + '\test.zip')) { Remove-Item ($zd + '\test.zip') }
+        [IO.Compression.ZipFile]::CreateFromDirectory($src, $zd + '\test.zip')
+        $t0 = Get-Date
+        $Fx = [pscustomobject]@{ Dir = $zd; File = $zd + '\test.zip'; Base = $zd; Levels = 0 }
+        $r = Start-InChain $Case $Fx; $id = $r[0]; if (-not $r[1]) { return }
+        Key $id 0x0D; Start-Sleep -Milliseconds 800
+        Key $id 0x24; Key $id 0x28; Start-Sleep -Milliseconds 300
+        Post-Cmd (Get-Main $id) 742
+        $v = [IntPtr]::Zero; $sw = [Diagnostics.Stopwatch]::StartNew()
+        while ($sw.Elapsed.TotalSeconds -lt 15 -and (Test-Alive $id) -and $v -eq [IntPtr]::Zero) { $v = Find-Viewer $id; Start-Sleep -Milliseconds 200 }
+        if ($v -eq [IntPtr]::Zero) { Row $Case 'VIEWER' 'NOT DRIVEN' ('no internal viewer; windows: ' + ((@(Get-Tops $id | ForEach-Object { WinDesc $_ })) -join ' || ')); End-Row $Case $id $null $before; $id = 0; return }
+        Start-Sleep -Milliseconds 1500
+        $copies0 = @(Get-ChildItem -LiteralPath $env:TEMP -Directory -ErrorAction SilentlyContinue | Where-Object { $_.LastWriteTime -ge $t0.AddSeconds(-2) -and $_.FullName -notlike ($Root + '*') } | ForEach-Object { Get-ChildItem -LiteralPath $_.FullName -Recurse -Filter 'zzrv3member.602' -ErrorAction SilentlyContinue } | ForEach-Object { $_.FullName })
+        if ($copies0.Count -eq 0) { Row $Case 'CACHE' 'NOT DRIVEN' 'no disk-cache copy of the member found in TEMP'; End-Row $Case $id $null $before; $id = 0; return }
+        $ob = Open-OkBox $id $v; $box = $ob[0]
+        if ($box -eq [IntPtr]::Zero) { Row $Case 'OKBOX' 'NOT DRIVEN' $ob[1]; End-Row $Case $id $null $before; $id = 0; return }
+        Start-Sleep -Milliseconds 500
+        $x = Exit-AndRestart $Case $id $before 'ZIPEXIT' ''; $id = 0
+        Start-Sleep -Milliseconds 1500
+        $left = @($copies0 | Where-Object { Test-Path -LiteralPath $_ })
+        Row $Case 'ZIPEXIT' (V ($x[0] -and $left.Count -eq 0)) ("{0}; disk-cache copies left in TEMP after the exit: {1}" -f $x[1], $left.Count)
+        foreach ($f in $left) { Remove-Item -LiteralPath $f -Force -ErrorAction SilentlyContinue; $d = Split-Path $f; if ((Test-Path -LiteralPath $d) -and -not @(Get-ChildItem -LiteralPath $d -Force).Count) { Remove-Item -LiteralPath $d -Force -ErrorAction SilentlyContinue } }
+    }
+    catch { Row $Case 'ERROR' 'FAIL' ($_.Exception.Message + ' @ ' + $_.ScriptStackTrace) }
+    finally { if ($id) { End-Row $Case $id $fatal $before } }
+}
+
 $backup = Join-Path $env:TEMP 'tchc_backup.reg'
 $existed = Backup-Reg $backup
 $restored = $false; $nf = 0; $script:FailsSeen = 0
@@ -312,7 +429,8 @@ try {
         @('Q1000', 1000, 'w', '.602', 'viewer'), @('Q32000', 32000, 't', '.602', 'viewer'),
         @('X1000', 1000, 'w', '.602', 'program'), @('X32000', 32000, 't', '.602', 'program'),
         @('D1000', 1000, 's', '.602', 'find'), @('M1000', 1000, 's', '.602', 'menu'), @('S1000', 1000, 's', '.602', 'syscmd'),
-        @('E1000', 1000, 's', '.602', 'exit'), @('P1000', 1000, 's', '.602', 'plain'))
+        @('E1000', 1000, 's', '.602', 'exit'), @('P1000', 1000, 's', '.602', 'plain'),
+        @('K1000', 1000, 's', '.602', 'okviewer'), @('Y1000', 1000, 's', '.602', 'okprogram'), @('Z1000', 1000, 's', '.602', 'okzip'))
     $fx = @{}
     foreach ($c in $cases) {
         if (-not (Want $c[0])) { continue }
@@ -327,6 +445,8 @@ try {
             if ($failsNow -gt $script:FailsSeen) { $script:FailsSeen = $failsNow; [void](Restore-Reg $backup $existed); Set-Config }
             if ($c[4] -eq 'view' -or $c[4] -eq 'clip') { Run-View $nm $fx[$k] ($c[4] -eq 'clip') }
             elseif ($c[4] -eq 'viewer' -or $c[4] -eq 'program') { Run-Close $nm $fx[$k] $c[4] }
+            elseif ($c[4] -eq 'okviewer' -or $c[4] -eq 'okprogram') { Run-OkBox $nm $fx[$k] $c[4] }
+            elseif ($c[4] -eq 'okzip') { Run-OkZip $nm }
             else { Run-Loop $nm $fx[$k] $c[4] }
         }
         if ($script:Abort) { break }

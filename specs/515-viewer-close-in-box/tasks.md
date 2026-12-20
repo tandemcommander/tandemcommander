@@ -13,7 +13,7 @@ Tests: the spec asks for them (FR-006 saltests, FR-007 probe with a negative con
 ## Phase 2: Foundational (the pure rule)
 
 - [X] T003 Add to `src/common/salloopclose.h` the nested-close state `CSalNestedCloseState` with `SalNestedEnter`, `SalNestedLeave`, `SalNestedCloseRequest`, `SalNestedTakePending` and the button choice `SalLoopCancelCommand` (contract points 1-3)
-- [X] T004 Add `TestNestedClose515` to `src/saltests/saltests.cpp` (depth 0/1 closes now, depth 2+ defers, pending taken once only at depth 0, leave never below 0, button order Cancel > No > Abort > OK > none) and call it from the test list
+- [X] T004 Add `TestNestedClose515` to `src/saltests/saltests.cpp` (depth 0/1 closes now, depth 2+ defers, pending taken once only at depth 0, leave never below 0, button order Cancel > No > Abort > none; OK only at the program's exit - reviews 2 and 3) and call it from the test list
 
 ## Phase 3: User Story 1 + 2 - closing while the viewer's question is open (P1)
 

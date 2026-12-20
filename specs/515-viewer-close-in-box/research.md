@@ -32,7 +32,11 @@
 - Decision: `EndMenu()`; for every `#32770` window of the thread owned by the viewer window
   (directly or through another such dialog), enabled or not, post `WM_COMMAND` with the first of
   its buttons IDCANCEL, IDNO, IDABORT - a box with only OK is left for the person (review 2: the
-  viewer's "the copy was kept in <temp file>" box tells where the only copy of the data is); repeat for a dialog that shows up later (a 100 ms
+  viewer's "the copy was kept in <temp file>" box tells where the only copy of the data is),
+  except when the close comes from the program's exit (lParam `VIEWER_WMCLOSE_PROGRAMEXIT`):
+  then OK too (review 3 - the exit kills a viewer thread still open after its short wait, and
+  the killed viewer left its disk-cache copy in TEMP; the person could not read the box anyway,
+  the window is going away); repeat for a dialog that shows up later (a 100 ms
   timer of the window, dispatched by the loops; `WM_ENTERIDLE` was dropped after review 1 - a box
   ignoring the command would have kept the thread busy). A drag is not interrupted.
 - Rationale: `CMessageBox` blocks IDCANCEL on a Yes/No box without Esc (`msgbox.cpp`

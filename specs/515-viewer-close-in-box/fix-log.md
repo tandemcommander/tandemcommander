@@ -112,11 +112,26 @@ clipboard. The previous clipboard content is lost. The probe now runs those rows
    failed). The window's creation and first show in the thread body are counted as a frame too
    (a close *sent* from another thread while `CreateEx` / `ShowWindow` wait on another thread was
    still immediate). The probe's clipboard rows now compare the clipboard with the whole name.
+4. After review 3 (MUST: an OK-only box left open at the program's exit): the exit's broadcast
+   (`mainwnd3.cpp`) marks its `WM_CLOSE` with lParam `VIEWER_WMCLOSE_PROGRAMEXIT`; a pending close
+   remembers that one of its requests came from the exit (`CSalNestedCloseState::ForExit`,
+   `SalNestedClosePendingForExit`), and only then `SalLoopCancelCommand` presses OK on a box with
+   only OK. A close the person gives (Alt+F4, the viewer's Exit, a close from another program)
+   still leaves such a box for the person. Without it the exit's short wait for viewers ran out,
+   `TerminateAuxThreads` killed the viewer's thread, its `WM_DESTROY` never ran: the disk-cache
+   copy of the viewed file stayed in TEMP, and a Debug build stopped at "handles remained
+   opened" (reviewer 3's rows Y / Z on 07ccf4e0). saltests: 661,891 checks, 0 failed (the OK
+   rule both ways, `ForExit` set, kept, taken and forgotten). The reviewer's rows were ported into
+   `probe/hcf3_probe.ps1`: K (an OK-only box of an opened viewer stays open on a close),
+   Y (exit while such a box is open, then a new start), Z (the same with a file viewed through
+   the disk cache - from a ZIP - and a count of copies left in TEMP).
 
 ## After the fix
 
 - Build: `.\build.cmd` BUILD SUCCEEDED (Debug x64); `.\build.cmd release` BUILD SUCCEEDED.
-- `saltests`: 661,882 checks, 0 failed (`TestNestedClose515`).
+- `saltests` (`TestNestedClose515`): 661,882 checks at the first build, 661,881 after attempt 3
+  (one OK check fewer), **661,891** after attempt 4 - each 0 failed (review 3 NOTE 2: the counts
+  of the builds were mixed in this record).
 - Hidden desktop, Debug build (`probe/after/result_after_debug.txt`): 16 PASS, 0 FAIL, 3 NOT
   DRIVEN (the clipboard rows); Q1000 / Q32000: the viewer and its question gone after 0.1 s, the
   main window answers, F3 works again; X1000 / X32000: exit 0x00000000, no report, the next start
@@ -140,6 +155,24 @@ clipboard. The previous clipboard content is lost. The probe now runs those rows
 - `python tools/check_encoding.py --strict`: TOTAL: 0 finding(s).
 - After attempt 3 (OK-only box left, creation counted), hidden desktop Debug, all rows
   (`probe/after/result_after_debug.txt`): 26 PASS, 0 FAIL, 3 NOT DRIVEN (clipboard rows).
+- Final build (attempt 3), Windows Sandbox (`probe/after/sandbox-build3/`, Release `2A22DEF5...`): phase A
+  **36 PASS**, phase B (full page heap) **40 PASS**, phase C (`LongPathsEnabled` 0) **9 PASS**, 0
+  FAIL, no dump, no bug report, no Application error event; the clipboard rows now check the
+  clipboard: it holds the whole name - 1,000 / 10,000 / 32,000 characters - with both
+  `LongPathsEnabled` values (the item's *Expected* in full).
+
+- After attempt 4, hidden desktop, Debug, all rows (`probe/after/result_after_debug.txt`):
+  **30 PASS, 0 FAIL, 3 NOT DRIVEN** (the clipboard rows - driven in the Sandbox); the new rows
+  twice more (`probe/after/result_after_debug_okbox.txt`): K1000, Y1000, Z1000 - 8 PASS; Y: the
+  program exits in 1.3 s with the box open and starts again; Z: 0 copies left in TEMP.
+  On 07ccf4e0 (attempt 3) the same Z row left the copy, and Y hung the Debug build (review 3).
+- Final build (attempt 4), Windows Sandbox (`probe/after/sandbox/`, Release `D5B25CB0...`, fresh
+  configuration, ACP 1250): phase A (no page heap) **36 PASS**, phase B (full page heap) **40 PASS**,
+  phase C (`LongPathsEnabled` 0) **9 PASS**, 0 FAIL, no dump, no bug report; the clipboard rows hold
+  the whole 1,000 / 10,000 / 32,000-character name.
+  The new rows K1000, Y1000, Z1000 x2 under full page heap (`sandbox/sbx-B-pageheap-okbox.txt`):
+  **8 PASS** - the OK box stays on a close of the viewer alone, the exit takes 1.4 s with the box
+  open, the next start shows no box, 0 disk-cache copies left in TEMP.
 
 ## Review
 
@@ -167,3 +200,12 @@ clipboard. The previous clipboard content is lost. The probe now runs those rows
    box); the forced No to the long-line question keeps text mode and may scan a huge one-line file
    before the close - the same cost as the person's own No, recorded as a limit; creation outside
    the count and the OK-only box - fixed (attempt 3).
+3. Review 3 (independent agent; its own rows on 07ccf4e0 and on 0.6.1): MUST 1 - an OK-only box
+   left for the person also at the program's exit: the exit's wait ran out, the viewer's thread
+   was killed, the disk-cache copy stayed in TEMP, a Debug build hung at the exit (rows Y / Z;
+   K on 0.6.1: 2 of 2 FAIL - the item's crash through an OK box) - fixed (attempt 4: OK is
+   pressed when the close comes from the exit). SHOULD 1 - its rows K / Y / Z belong into the
+   feature's probe - ported. NOTE 1 - the spec's edge case "Find -> not found: both are
+   ended" contradicted the OK-only rule - the spec says now what happens. NOTE 2 - the saltests
+   counts of the builds were mixed in this record - corrected above. NOTE 3 - the Sandbox
+   record of the final build - repeated with attempt 4 (above).

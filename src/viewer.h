@@ -231,8 +231,8 @@ protected:
 
     // feature 515: a close request (WM_CLOSE, Exit) while the viewer's own code is deeper on the
     // thread's stack (inside a box, dialog or menu it opened) is pending instead of destroying the
-    // window under that code; TRUE = the window may close now
-    BOOL CloseRequestAllowed();
+    // window under that code; TRUE = the window may close now; 'forExit': asked by the program's exit
+    BOOL CloseRequestAllowed(BOOL forExit);
     // a pending close ends the viewer's own menu and its dialogs on the thread (contract 515)
     void EndOwnLoopsForClose();
 
@@ -456,6 +456,9 @@ extern CWindowQueue ViewerWindowQueue; // list of all viewer windows
 // feature 515: the nesting state of the viewer thread's own code (one viewer window per thread)
 struct CSalNestedCloseState;
 CSalNestedCloseState* ViewerThreadNestedClose();
+// lParam of the WM_CLOSE the main window's exit posts to every viewer: a pending close then ends also a
+// box with only OK (the exit waits for viewers only a moment, then ends their threads - review 3 of 515)
+#define VIEWER_WMCLOSE_PROGRAMEXIT ((LPARAM)0x515E)
 // counts a frame of the viewer's own code for its scope (the window procedure, the first OpenFile)
 class CViewerNestedScope
 {

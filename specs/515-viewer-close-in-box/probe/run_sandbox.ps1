@@ -15,6 +15,7 @@ param(
     [Parameter(Mandatory = $true)][string]$Out,
     [string]$Repo,
     [string]$Phases = 'A,B,C',
+    [string]$RowsB = '',
     [int]$Minutes = 60
 )
 $ErrorActionPreference = 'Stop'
@@ -25,6 +26,7 @@ if (Test-Path $Out) { if (@(Get-ChildItem $Out).Count) { throw "the output folde
 else { New-Item -ItemType Directory -Force $Out | Out-Null }
 $Out = (Resolve-Path $Out).Path
 $cmd = 'powershell -NoProfile -ExecutionPolicy Bypass -File C:\map\repo\specs\515-viewer-close-in-box\probe\sbx_run.ps1 -Phases ' + $Phases
+if ($RowsB) { $cmd += ' -RowsB ' + $RowsB }
 $wsb = @"
 <Configuration>
   <Networking>Disable</Networking>

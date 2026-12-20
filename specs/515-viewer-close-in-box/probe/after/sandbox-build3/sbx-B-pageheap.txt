@@ -1,0 +1,52 @@
+hcf3_probe sbx-B-pageheap
+Program : C:\TC\tandemcommander.exe
+Date    : 2026-12-20 23:47; registry key existed True; ACP 1250; LongPathsEnabled 1; repeat 2; wait 10 s
+
+Fixture 32000t.txt: folder 31949 chars, file 32000 chars
+L32000#1   F3     PASS        first window 'Salamander's Viewer Window'; internal viewer True (title 268 chars); long-line question True; alive True
+L32000#1   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+L32000#2   F3     PASS        first window 'Salamander's Viewer Window'; internal viewer True (title 268 chars); long-line question True; alive True
+L32000#2   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+Fixture 10000t.txt: folder 9949 chars, file 10000 chars
+L10000c#1  F3     PASS        first window 'Salamander's Viewer Window'; internal viewer True (title 268 chars); long-line question False; alive True; clipboard 10000 chars, the whole name True
+L10000c#1  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+L10000c#2  F3     PASS        first window 'Salamander's Viewer Window'; internal viewer True (title 268 chars); long-line question False; alive True; clipboard 10000 chars, the whole name True
+L10000c#2  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+L32000c#1  F3     PASS        first window 'Salamander's Viewer Window'; internal viewer True (title 268 chars); long-line question True; alive True; clipboard 32000 chars, the whole name True
+L32000c#1  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+L32000c#2  F3     PASS        first window 'Salamander's Viewer Window'; internal viewer True (title 268 chars); long-line question True; alive True; clipboard 32000 chars, the whole name True
+L32000c#2  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+Fixture 1000w.602: folder 949 chars, file 1000 chars
+Q1000#1    CLOSEVIEW PASS        viewer and question gone True (after 0,1 s); alive True; main answers True; F3 again True
+Q1000#1    END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+Q1000#2    CLOSEVIEW PASS        viewer and question gone True (after 0,1 s); alive True; main answers True; F3 again True
+Q1000#2    END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+Fixture 32000t.602: folder 31949 chars, file 32000 chars
+Q32000#1   CLOSEVIEW PASS        viewer and question gone True (after 0,1 s); alive True; main answers True; F3 again True
+Q32000#1   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+Q32000#2   CLOSEVIEW PASS        viewer and question gone True (after 0,1 s); alive True; main answers True; F3 again True
+Q32000#2   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+X1000#1    EXIT   PASS        exit 0x00000000; new reports 0; next start: main window True, boxes none
+X1000#2    EXIT   PASS        exit 0x00000000; new reports 0; next start: main window True, boxes none
+X32000#1   EXIT   PASS        exit 0x00000000; new reports 0; next start: main window True, boxes none
+X32000#2   EXIT   PASS        exit 0x00000000; new reports 0; next start: main window True, boxes none
+Fixture 1000s.602: folder 949 chars, file 1000 chars
+D1000#1    CLOSE  PASS        loop window '#32770'; viewer and loop gone True (after 0,1 s); alive True; main answers True; F3 again True
+D1000#1    END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+D1000#2    CLOSE  PASS        loop window '#32770'; viewer and loop gone True (after 0,1 s); alive True; main answers True; F3 again True
+D1000#2    END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+M1000#1    CLOSE  PASS        loop window '#32768'; viewer and loop gone True (after 0,1 s); alive True; main answers True; F3 again True
+M1000#1    END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+M1000#2    CLOSE  PASS        loop window '#32768'; viewer and loop gone True (after 0,1 s); alive True; main answers True; F3 again True
+M1000#2    END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+S1000#1    CLOSE  PASS        loop window 'none'; viewer and loop gone True (after 0,1 s); alive True; main answers True; F3 again True
+S1000#1    END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+S1000#2    CLOSE  PASS        loop window 'none'; viewer and loop gone True (after 0,1 s); alive True; main answers True; F3 again True
+S1000#2    END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+E1000#1    CLOSE  PASS        loop window 'none'; viewer and loop gone True (after 0,1 s); alive True; main answers True; F3 again True
+E1000#1    END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+E1000#2    CLOSE  PASS        loop window 'none'; viewer and loop gone True (after 0,1 s); alive True; main answers True; F3 again True
+E1000#2    END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+Registry: restored; identical=True; SHA-256 before CC8A702D28D5101D12B150F34869A9DBCF650A07CFAE9B16B8D0F0758F269B01 / after CC8A702D28D5101D12B150F34869A9DBCF650A07CFAE9B16B8D0F0758F269B01
+
+Rows: PASS 40, FAIL 0, NOT DRIVEN 0. Left running: 0; fixture removed: True; registry restored+identical: True

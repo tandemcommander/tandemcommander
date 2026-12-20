@@ -439,7 +439,7 @@ void CViewerWindow::EnsureXVisibleInView(__int64 x, BOOL showPrevChar, BOOL& ful
 // WM_DESTROY and the code that opened the loop ran on in freed memory (heap corruption 0xc0000374 on
 // exit with the question open). The thread counts the frames of the viewer's code; a close request
 // below another frame is pending until the thread's main loop is back at the top (viewer2.cpp).
-static thread_local CSalNestedCloseState ViewerNestedClose = {0, FALSE};
+static thread_local CSalNestedCloseState ViewerNestedClose = {0, FALSE, FALSE};
 
 CSalNestedCloseState* ViewerThreadNestedClose()
 {
@@ -474,7 +474,8 @@ static BOOL CALLBACK ViewerEndOwnDialogsProc(HWND w, LPARAM lParam)
         ViewerIsOwnedBy(w, (HWND)lParam))
     {
         int cmd = SalLoopCancelCommand(GetDlgItem(w, IDCANCEL) != NULL, GetDlgItem(w, IDNO) != NULL,
-                                       GetDlgItem(w, IDABORT) != NULL);
+                                       GetDlgItem(w, IDABORT) != NULL, GetDlgItem(w, IDOK) != NULL,
+                                       SalNestedClosePendingForExit(&ViewerNestedClose));
         if (cmd != 0)
             PostMessageW(w, WM_COMMAND, MAKEWPARAM(cmd, BN_CLICKED), (LPARAM)GetDlgItem(w, cmd));
     }
@@ -487,9 +488,9 @@ void CViewerWindow::EndOwnLoopsForClose()
     EnumThreadWindows(GetCurrentThreadId(), ViewerEndOwnDialogsProc, (LPARAM)HWindow);
 }
 
-BOOL CViewerWindow::CloseRequestAllowed()
+BOOL CViewerWindow::CloseRequestAllowed(BOOL forExit)
 {
-    if (SalNestedCloseRequest(&ViewerNestedClose))
+    if (SalNestedCloseRequest(&ViewerNestedClose, forExit))
         return TRUE;
     TRACE_I("CViewerWindow: a close request below another frame of the viewer's code - carried out by the thread's main loop (feature 515)");
     EndOwnLoopsForClose();
@@ -509,7 +510,7 @@ CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     {
     case WM_CLOSE:
     {
-        if (!CloseRequestAllowed())
+        if (!CloseRequestAllowed(lParam == VIEWER_WMCLOSE_PROGRAMEXIT))
             return 0; // pending: carried out by the thread's main loop
         break;        // DefWindowProc destroys the window, as before
     }
@@ -656,7 +657,7 @@ CViewerWindow::WindowProcBody(UINT uMsg, WPARAM wParam, LPARAM lParam)
             switch (LOWORD(wParam))
             {
             case CM_EXIT:
-                if (CloseRequestAllowed()) // feature 515: never inside the viewer's own loop
+                if (CloseRequestAllowed(FALSE)) // feature 515: never inside the viewer's own loop
                     DestroyWindow(HWindow);
                 return 0;
             }
@@ -1110,7 +1111,7 @@ CViewerWindow::WindowProcBody(UINT uMsg, WPARAM wParam, LPARAM lParam)
         switch (LOWORD(wParam))
         {
         case CM_EXIT:
-            if (CloseRequestAllowed()) // feature 515: never inside the viewer's own loop
+            if (CloseRequestAllowed(FALSE)) // feature 515: never inside the viewer's own loop
                 DestroyWindow(HWindow);
             return 0;
 

@@ -48,7 +48,8 @@ heap-corruption-after-f3-on-a-32-000-character-path.
 - Q: What happens to an open box when the close waits? -> A: As in 143: the viewer's own boxes
   and dialogs are ended with their most conservative answer (Cancel where there is one, else No,
   else Abort; a box with only OK is left for the person - review 2: it may say where the only copy
-  of the user's data is), a menu is ended without a command; a drag is not interrupted (it ends with the mouse
+  of the user's data is - except when the program exits: then OK too, review 3, else the exit
+  kills the viewer's thread and leaves its temporary copy), a menu is ended without a command; a drag is not interrupted (it ends with the mouse
   button). Then the window closes the way it closes today (autonomous run: rule 143 /
   conservative).
 - Q: Does anything change when no loop is open? -> A: No: the window closes at once, exactly as
@@ -124,11 +125,14 @@ with both values.
 
 ### Edge Cases
 
-- A close request while a dialog of the viewer opened a nested box (Find -> "not found"): both are
-  ended, then the viewer closes.
+- A close request while a dialog of the viewer opened a nested box (Find -> "not found", OK only):
+  the box waits for the person (at the program's exit it is ended with OK), then the dialog is
+  cancelled and the viewer closes.
 - A box opened after the close request (the code after the cancelled question shows another one):
   it is ended too, unless it only informs (OK alone): that one waits for the person, then the
-  viewer closes (review 2: the viewer's "copy kept in <temp file>" message must be read).
+  viewer closes (review 2: the viewer's "copy kept in <temp file>" message must be read); when
+  the program exits it is ended with OK as well (review 3: the exit does not wait for a person -
+  a viewer still open after its short wait is killed, leaving its temporary copy behind).
 - A close request while the window's menu or context menu is open: the menu ends without a
   command, then the viewer closes.
 - A close request during a drag of the selection: the viewer closes when the drag ends.
@@ -145,7 +149,8 @@ with both values.
   of the viewer's own loops (box, dialog, menu, drag); a close request arriving there is
   remembered (pending).
 - **FR-002**: A pending close MUST end the viewer's own open boxes and dialogs with their most
-  conservative answer (Cancel, else No, else Abort; a box with only OK waits for the person) and end an open menu without a command, also a
+  conservative answer (Cancel, else No, else Abort; a box with only OK waits for the person, except at the program's
+  exit, where it gets OK) and end an open menu without a command, also a
   box opened later while the close is pending.
 - **FR-003**: A pending close MUST be carried out once the outermost loop has ended, before the
   viewer waits for anything from the person again; the window then closes exactly as it closes

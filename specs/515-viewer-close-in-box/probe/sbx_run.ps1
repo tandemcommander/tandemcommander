@@ -3,7 +3,7 @@
 # A fresh configuration (.txt opens the internal viewer), LongPathsEnabled 1, WER local dumps;
 # phase A without page heap, phase B with full page heap, phase C with LongPathsEnabled 0.
 # Clipboard rows run here (the Sandbox has its own clipboard). Ends with DONE and a shutdown.
-param([string]$Phases = 'A,B,C')
+param([string]$Phases = 'A,B,C', [string]$RowsB = '')
 $ErrorActionPreference = 'Continue'
 $out = 'C:\map\out'
 $probe = 'C:\map\repo\specs\515-viewer-close-in-box\probe\hcf3_probe.ps1'
@@ -41,7 +41,8 @@ try {
         New-ItemProperty -Path $k -Name GlobalFlag -Value 0x02000000 -PropertyType DWord -Force | Out-Null
         New-ItemProperty -Path $k -Name PageHeapFlags -Value 3 -PropertyType DWord -Force | Out-Null
         L 'page heap on'
-        Probe 'sbx-B-pageheap' 'L32000c,L32000,L10000c,Q1000,Q32000,X1000,X32000,D1000,M1000,S1000,E1000' 2
+        if (-not $RowsB) { $RowsB = 'L32000c,L32000,L10000c,Q1000,Q32000,X1000,X32000,D1000,M1000,S1000,E1000,K1000,Y1000,Z1000' }
+        Probe 'sbx-B-pageheap' $RowsB 2
     }
     if ($Phases -match 'C') {
         Set-ItemProperty HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem -Name LongPathsEnabled -Value 0 -Type DWord

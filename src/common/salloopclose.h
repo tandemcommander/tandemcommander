@@ -182,12 +182,14 @@ struct CSalNestedCloseState
 {
     int Depth;    // frames of the window's own code on the thread's stack
     BOOL Pending; // a close request arrived at Depth > 1 and is not carried out yet
+    BOOL ForExit; // Pending, and the program is exiting (asked by the main window's exit)
 };
 
 inline void SalNestedInit(CSalNestedCloseState* s)
 {
     s->Depth = 0;
     s->Pending = FALSE;
+    s->ForExit = FALSE;
 }
 
 inline void SalNestedEnter(CSalNestedCloseState* s)
@@ -201,17 +203,21 @@ inline void SalNestedLeave(CSalNestedCloseState* s)
         s->Depth--;
 }
 
-// a close request (WM_CLOSE, the window's Exit command) inside a counted call: TRUE = close now (no
-// loop of the window's own code is below it; a pending close is carried out by it too); FALSE = the
-// close is pending, the caller ends the window's own loops and returns
-inline BOOL SalNestedCloseRequest(CSalNestedCloseState* s)
+// a close request (WM_CLOSE, the window's Exit command) inside a counted call; 'forExit': the program is
+// exiting (it waits for its viewers only a moment, then ends their threads). TRUE = close now (no loop of
+// the window's own code is below it; a pending close is carried out by it too); FALSE = the close is
+// pending, the caller ends the window's own loops and returns
+inline BOOL SalNestedCloseRequest(CSalNestedCloseState* s, BOOL forExit)
 {
     if (s->Depth <= 1)
     {
         s->Pending = FALSE;
+        s->ForExit = FALSE;
         return TRUE;
     }
     s->Pending = TRUE;
+    if (forExit)
+        s->ForExit = TRUE; // a later request of the window alone never takes it back
     return FALSE;
 }
 
@@ -220,12 +226,18 @@ inline BOOL SalNestedClosePending(const CSalNestedCloseState* s)
     return s->Pending;
 }
 
+inline BOOL SalNestedClosePendingForExit(const CSalNestedCloseState* s)
+{
+    return s->Pending && s->ForExit;
+}
+
 // the thread's main loop, between two messages: TRUE once when a pending close is to be carried out now
 inline BOOL SalNestedTakePending(CSalNestedCloseState* s)
 {
     if (s->Depth != 0 || !s->Pending)
         return FALSE;
     s->Pending = FALSE;
+    s->ForExit = FALSE;
     return TRUE;
 }
 
@@ -233,14 +245,17 @@ inline BOOL SalNestedTakePending(CSalNestedCloseState* s)
 inline void SalNestedForget(CSalNestedCloseState* s)
 {
     s->Pending = FALSE;
+    s->ForExit = FALSE;
 }
 
 // the command that ends a box or dialog of the window's own code for a pending close: the most
 // conservative button it has - Cancel, else No (a Yes/No box refuses Cancel unless Esc is enabled), else
-// Abort; 0 = none of them: the dialog is left for the person. A box with only OK just informs - and may
-// say where the only copy of the user's data is (the viewer's "the copy was kept in <temp file>") -
-// so it is never dismissed for them; the close waits until it is read (review of 515)
-inline int SalLoopCancelCommand(BOOL hasCancel, BOOL hasNo, BOOL hasAbort)
+// Abort; a box with only OK just informs - and may say where the only copy of the user's data is (the
+// viewer's "the copy was kept in <temp file>") - so for a close of the window alone it is left for the
+// person (0: the close waits until it is read, review 2 of 515); when the program exits it gets OK: the
+// exit waits for its viewers only a moment and then ends their threads, the box would vanish unread
+// anyway and the viewer would never release its files (a disk-cache copy left in TEMP, review 3)
+inline int SalLoopCancelCommand(BOOL hasCancel, BOOL hasNo, BOOL hasAbort, BOOL hasOk, BOOL programExit)
 {
     if (hasCancel)
         return IDCANCEL;
@@ -248,5 +263,7 @@ inline int SalLoopCancelCommand(BOOL hasCancel, BOOL hasNo, BOOL hasAbort)
         return IDNO;
     if (hasAbort)
         return IDABORT;
+    if (hasOk && programExit)
+        return IDOK;
     return 0;
 }

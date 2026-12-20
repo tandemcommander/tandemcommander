@@ -13055,18 +13055,18 @@ static void TestNestedClose515()
     SalNestedInit(&s);
 
     // outside any counted call, and inside only the request's own window-procedure call: close now
-    CHECK(SalNestedCloseRequest(&s) && !SalNestedClosePending(&s));
+    CHECK(SalNestedCloseRequest(&s, FALSE) && !SalNestedClosePending(&s));
     SalNestedEnter(&s);
-    CHECK(SalNestedCloseRequest(&s) && !SalNestedClosePending(&s));
+    CHECK(SalNestedCloseRequest(&s, FALSE) && !SalNestedClosePending(&s));
     SalNestedLeave(&s);
     CHECK(s.Depth == 0 && !SalNestedTakePending(&s));
 
     // the measured case: the thread body's OpenFile (1), its box dispatches WM_CLOSE (2) - pending
     SalNestedEnter(&s);
     SalNestedEnter(&s);
-    CHECK(!SalNestedCloseRequest(&s) && SalNestedClosePending(&s));
+    CHECK(!SalNestedCloseRequest(&s, FALSE) && SalNestedClosePending(&s));
     CHECK(!SalNestedTakePending(&s)); // not at depth 0 yet
-    CHECK(!SalNestedCloseRequest(&s) && SalNestedClosePending(&s)); // a second request: still one close
+    CHECK(!SalNestedCloseRequest(&s, FALSE) && SalNestedClosePending(&s)); // a second request: still one close
     SalNestedLeave(&s);
     CHECK(s.Depth == 1 && !SalNestedTakePending(&s) && SalNestedClosePending(&s));
     SalNestedLeave(&s);
@@ -13077,19 +13077,19 @@ static void TestNestedClose515()
     SalNestedEnter(&s);
     SalNestedEnter(&s);
     SalNestedEnter(&s);
-    CHECK(!SalNestedCloseRequest(&s));
+    CHECK(!SalNestedCloseRequest(&s, FALSE));
     SalNestedLeave(&s);
     SalNestedLeave(&s);
     CHECK(!SalNestedTakePending(&s) && SalNestedClosePending(&s));
     // the pending close is carried out by a request at depth 1 (the main loop's SendMessage(WM_CLOSE))
-    CHECK(SalNestedCloseRequest(&s) && !SalNestedClosePending(&s));
+    CHECK(SalNestedCloseRequest(&s, FALSE) && !SalNestedClosePending(&s));
     SalNestedLeave(&s);
     CHECK(s.Depth == 0 && !SalNestedTakePending(&s));
 
     // the window destroyed while a close was pending: nothing is left to carry out
     SalNestedEnter(&s);
     SalNestedEnter(&s);
-    CHECK(!SalNestedCloseRequest(&s));
+    CHECK(!SalNestedCloseRequest(&s, FALSE));
     SalNestedForget(&s);
     SalNestedLeave(&s);
     SalNestedLeave(&s);
@@ -13099,17 +13099,39 @@ static void TestNestedClose515()
     SalNestedLeave(&s);
     CHECK(s.Depth == 0);
     SalNestedEnter(&s);
-    CHECK(s.Depth == 1 && SalNestedCloseRequest(&s));
+    CHECK(s.Depth == 1 && SalNestedCloseRequest(&s, FALSE));
     SalNestedLeave(&s);
 
-    // the button that ends a box: Cancel > No > Abort > none (a box with only OK is left for the person:
-    // it may say where the only copy of the user's data is)
-    CHECK(SalLoopCancelCommand(TRUE, TRUE, TRUE) == IDCANCEL);
-    CHECK(SalLoopCancelCommand(FALSE, TRUE, TRUE) == IDNO);     // the long-line Yes/No question
-    CHECK(SalLoopCancelCommand(FALSE, FALSE, TRUE) == IDABORT); // Abort / Retry / Ignore
-    CHECK(SalLoopCancelCommand(FALSE, FALSE, FALSE) == 0);      // an OK-only box
-    CHECK(SalLoopCancelCommand(TRUE, FALSE, FALSE) == IDCANCEL);
-    CHECK(SalLoopCancelCommand(FALSE, TRUE, FALSE) == IDNO);
+    // a close of the program's exit: pending like any other, marked; a later request of the window alone
+    // keeps the mark; carrying it out (or the window's end) clears it
+    SalNestedEnter(&s);
+    SalNestedEnter(&s);
+    CHECK(!SalNestedCloseRequest(&s, TRUE) && SalNestedClosePendingForExit(&s));
+    CHECK(!SalNestedCloseRequest(&s, FALSE) && SalNestedClosePendingForExit(&s));
+    SalNestedLeave(&s);
+    SalNestedLeave(&s);
+    CHECK(SalNestedTakePending(&s) && !SalNestedClosePendingForExit(&s));
+    SalNestedEnter(&s);
+    SalNestedEnter(&s);
+    CHECK(!SalNestedCloseRequest(&s, FALSE) && SalNestedClosePending(&s) && !SalNestedClosePendingForExit(&s));
+    CHECK(!SalNestedCloseRequest(&s, TRUE) && SalNestedClosePendingForExit(&s));
+    SalNestedForget(&s);
+    CHECK(!SalNestedClosePendingForExit(&s));
+    SalNestedLeave(&s);
+    CHECK(SalNestedCloseRequest(&s, TRUE) && !SalNestedClosePendingForExit(&s)); // depth 1: closes at once
+    SalNestedLeave(&s);
+    CHECK(s.Depth == 0);
+
+    // the button that ends a box: Cancel > No > Abort > none; a box with only OK is left for the person
+    // (it may say where the only copy of the user's data is) - except when the program exits (review 3)
+    CHECK(SalLoopCancelCommand(TRUE, TRUE, TRUE, TRUE, FALSE) == IDCANCEL);
+    CHECK(SalLoopCancelCommand(FALSE, TRUE, TRUE, TRUE, FALSE) == IDNO);     // the long-line Yes/No question
+    CHECK(SalLoopCancelCommand(FALSE, FALSE, TRUE, TRUE, FALSE) == IDABORT); // Abort / Retry / Ignore
+    CHECK(SalLoopCancelCommand(FALSE, FALSE, FALSE, TRUE, FALSE) == 0);      // an OK-only box, the window alone
+    CHECK(SalLoopCancelCommand(FALSE, FALSE, FALSE, TRUE, TRUE) == IDOK);    // an OK-only box, the program exits
+    CHECK(SalLoopCancelCommand(FALSE, FALSE, FALSE, FALSE, TRUE) == 0);      // no known button
+    CHECK(SalLoopCancelCommand(TRUE, FALSE, FALSE, TRUE, TRUE) == IDCANCEL); // exiting still prefers Cancel
+    CHECK(SalLoopCancelCommand(FALSE, TRUE, FALSE, TRUE, TRUE) == IDNO);
 }
 
 // feature 143: a close request for a window inside one of its own loops (salloopclose.h)
