@@ -145,6 +145,8 @@ public:
     int GetWidth() { return this->_width; }
     int GetHeight() { return this->_height; }
 
+    BOOL HasBitmap() const { return this->_bmp != NULL; } // feature 514: FALSE = CreateDIBSection failed
+
     BOOL ResizeBitmap(HDC hdc, int width, int height)
     {
         if ((this->_width == width) && (this->_height == height) && (this->_bmp != NULL))

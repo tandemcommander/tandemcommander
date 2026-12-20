@@ -354,6 +354,7 @@ public:
             delete this->_map;
             this->_map = NULL;
         }
+        this->_allocator->FreeAll(TRUE); // feature 514: the blocks of the old map are not kept through the scan
 
         this->ClearSelectedFile();
         //this->_selectedFile = NULL;
@@ -672,6 +673,8 @@ public:
         {
             //this->_outBmp = new CZBitmap(hdc, this->_mapWidth, this->_mapHeight);
             this->_outBmp->ResizeBitmap(hdc, this->_mapWidth, this->_mapHeight);
+            if (!this->_outBmp->HasBitmap()) // feature 514: no memory for the copy for the screen
+                return;
             this->_outBmp->CopyFromPixMap(this->_mapPix);
 
             this->_selectedOverlay->Paint(this->_outBmp, hdc);
@@ -707,6 +710,11 @@ public:
             int xh = rct.bottom - rct.top;
 
             this->RenderView(hdc);
+            // feature 514: the map is laid out but its copy for the screen could not be allocated - the
+            // window says so (the next paint tries again) instead of staying black
+            this->_outOfMemory = !this->_outBmp->HasBitmap();
+            if (this->_outOfMemory)
+                return FALSE;
             this->_outBmp->Paint(hdc, rct.left, rct.top, xw, xh);
 #ifdef TIMINGTEST
             TCHAR buff[200];

@@ -156,8 +156,8 @@ public:
             DWORD NumberOfFreeClusters = 0;
             DWORD TotalNumberOfClusters = 0;
             WCHAR* wPath = SplU8ToWAlloc(path); // the path is UTF-8 -> W API
-            BOOL gotSpace = wPath != NULL ? GetDiskFreeSpaceW(wPath, &SectorsPerCluster, &BytesPerSector, &NumberOfFreeClusters, &TotalNumberOfClusters)
-                                          : GetDiskFreeSpaceA(path, &SectorsPerCluster, &BytesPerSector, &NumberOfFreeClusters, &TotalNumberOfClusters);
+            // feature 514 (review): never the UTF-8 path to the A API - without a converted path the default size
+            BOOL gotSpace = wPath != NULL && GetDiskFreeSpaceW(wPath, &SectorsPerCluster, &BytesPerSector, &NumberOfFreeClusters, &TotalNumberOfClusters);
             free(wPath);
             if (!gotSpace)
             {

@@ -9,9 +9,11 @@ registry key and a running installed copy are not touched. Ends only its own pro
 
 Rows
   map     the map of a fixed fixture in two window sizes -> <out>\<label>_map*.bmp (compare.py of the two labels)
-  layout  a memory limit (job object) is put on the process, the window is enlarged: the layout cannot
-          get its picture -> the message; mouse, keys, the mouse's "forward" button, the menu over it;
-          without the limit the next resize shows the map again
+  layout  a memory limit (job object) is put on the process, the window is enlarged: the map or its
+          copy for the screen cannot be allocated -> the message (its text pixels counted); mouse, keys,
+          the mouse's "forward" button, the menu over it; without the limit the next resize shows the map
+  screen  the picture buffer is already large, only the copy for the screen fails -> the message, also
+          after a repaint; without the limit the next paint shows the map
   scan    30 000 files with long names are scanned (Ctrl+R) under a limit -> the message; without it Ctrl+R shows a map
   cancel  Esc during a scan -> the old text "File search cancelled..."; the same keys over it
   exit    the program closes normally with the message shown, no crash report
@@ -111,6 +113,14 @@ def black_share(shot):
     n = w * h
     px = memoryview(d).cast("I")
     return sum(1 for i in range(0, n, 7) if px[i] & 0xFFFFFF == 0) / (n / 7.0)
+
+
+def text_shown(shot):
+    """Light pixels of the message (or of "File search cancelled...") in the band below the middle."""
+    w, h, d = shot
+    px = memoryview(d).cast("I")
+    return sum(1 for y in range(h // 2, min(h, h // 2 + 60)) for x in range(max(0, w // 2 - 200), min(w, w // 2 + 200))
+               if px[y * w + x] & 0xFFFFFF and (px[y * w + x] & 0xFF) > 0xC0)
 
 
 def hotkey(target):  # Ctrl+Shift+D through the target thread's key-state table, no real key (211, 143)
@@ -283,15 +293,32 @@ def part_map(start, shot):
     resize(dm, 500, 400)
     limit(p, job, 3 << 20)
     resize(dm, 1800, 1000)
+    s, b = shot(view, "layout_nomem")  # still under the limit: the next paint without it shows the map
     limit(p, job, None)
-    s, b = shot(view, "layout_nomem")
-    ok &= P.row("layout", b > 0.9, "enlarged under a limit: %dx%d, black %.3f (the message is in the picture)" % (s[0], s[1], b))
+    ok &= P.row("layout", b > 0.9 and text_shown(s) > 50, "enlarged under a limit: %dx%d, black %.3f, %d pixels of text" % (s[0], s[1], b, text_shown(s)))
     alive = poke(p, dm, view)
     ok &= P.row("layout-keys", alive, "mouse, keys, forward / home / back, menu over the message: the program %s" % ("runs" if alive else "ENDED"))
     if alive:
         resize(dm, 700, 520)
         s, b = shot(view, "map_again")
         ok &= P.row("layout-again", b < 0.5, "the next resize without the limit: black %.2f" % b)
+        # the picture buffer of 1800x1000 is kept: under the limit only the copy for the screen fails (review 1)
+        resize(dm, 1800, 1000)
+        resize(dm, 500, 400)
+        limit(p, job, 3 << 20)
+        resize(dm, 1800, 1000)
+        s, b = shot(view, "screen_nomem")
+        u32.InvalidateRect(view, None, False)
+        s2, b2 = shot(view, "screen_nomem2")
+        limit(p, job, None)
+        # the repaint under the limit: GDI itself may then have no memory to draw the text (1 of 4 Release runs)
+        ok &= P.row("screen", b > 0.9 and text_shown(s) > 50 and b2 > 0.9,
+                    "laid out, no memory for the copy for the screen: black %.3f, %d pixels of text; repainted under the limit: black %.3f, %d"
+                    % (b, text_shown(s), b2, text_shown(s2)))
+        u32.InvalidateRect(view, None, False)
+        s, b = shot(view, "screen_again")
+        ok &= P.row("screen-again", b < 0.5, "the next paint without the limit: black %.2f" % b)
+        resize(dm, 700, 520)
         resize(dm, 500, 400)
         limit(p, job, 3 << 20)
         resize(dm, 1800, 1000)
@@ -331,14 +358,14 @@ def part_scan(start, shot, a):
     else:
         resize(dm, 700, 520)
         s, b = shot(view, "scan_nomem")
-        ok &= P.row("scan", bool(ended) and b > 0.9, "rescan of 30 000 files with %d KB left (commit %d -> %d KB): ended %s, black %.3f" % (a.headroom, c0 >> 10, c1 >> 10, bool(ended), b))
+        ok &= P.row("scan", bool(ended) and b > 0.9 and text_shown(s) > 50, "rescan of 30 000 files with %d KB left (commit %d -> %d KB): ended %s, black %.3f" % (a.headroom, c0 >> 10, c1 >> 10, bool(ended), b))
         ok &= P.row("scan-keys", poke(p, dm, view), "mouse, keys, menu over the message")
         u32.PostMessageW(dm, P.WM_COMMAND, 114, 0)  # Ctrl+R
         u32.PostMessageW(dm, 0x100, 0x1B, 1)  # Esc at once: the scan is cancelled, often before its thread runs
         wait(lambda: not scanning(dm), 10)
         time.sleep(0.3)
         s, b = shot(view, "cancelled")
-        ok &= P.row("cancel", b > 0.9, "black %.3f" % b)
+        ok &= P.row("cancel", b > 0.9 and text_shown(s) > 50, "black %.3f, %d pixels of text" % (b, text_shown(s)))
         ok &= P.row("cancel-keys", poke(p, dm, view), "mouse, keys, menu over the old text")
         if P.alive(p):
             u32.PostMessageW(dm, P.WM_COMMAND, 114, 0)

@@ -34,7 +34,9 @@ public:
     }
     static void Remove()
     {
-        if (_query_new_handler() == Handler) // at the program's end the core has already removed its own
+        // at the program's end the core has already removed its own; a handler set after this one (none in
+        // the tree) would keep calling into the unloaded plug-in
+        if (_query_new_handler() == Handler)
             _set_new_handler(Previous);
     }
 

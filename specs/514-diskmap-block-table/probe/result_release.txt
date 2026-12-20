@@ -1,0 +1,15 @@
+PASS   map0                                         684x436, black 0.00
+PASS   map1                                         884x556, black 0.00
+PASS   layout                                       enlarged under a limit: 1784x916, black 0.999, 784 pixels of text
+PASS   layout-keys                                  mouse, keys, forward / home / back, menu over the message: the program runs
+PASS   layout-again                                 the next resize without the limit: black 0.00
+PASS   screen                                       laid out, no memory for the copy for the screen: black 0.999, 784 pixels of text; repainted under the limit: black 0.999, 784
+PASS   screen-again                                 the next paint without the limit: black 0.00
+PASS   exit                                         closed with the message shown: exit code 0, boxes ["[#32768 ''] ", "[Zar.DM.MainWin.WC 'Mapa disku - %TEMP%\\tc514\\fix'] Directory Line | DiskMap"]
+PASS   scan                                         rescan of 30 000 files with 3072 KB left (commit 38924 -> 38832 KB): ended True, black 0.992
+PASS   scan-keys                                    mouse, keys, menu over the message
+PASS   cancel                                       black 0.993, 662 pixels of text
+PASS   cancel-keys                                  mouse, keys, menu over the old text
+PASS   scan-again                                   Ctrl+R without the limit: black 0.00
+PASS   exit2                                        exit code 0, boxes ["[Zar.DM.MainWin.WC 'Mapa disku - %TEMP%\\tc514\\big_release\\open'] Directory Line | DiskMap"]
+PASS   reports                                      new crash reports: []

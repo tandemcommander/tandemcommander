@@ -76,6 +76,10 @@ English text - ids of `DiskMap.rh2` are not resolved by name there.
 - "File search cancelled" was shown when the picture of the map could not be allocated.
 - A scan cancelled before its thread ran was never deleted (Ctrl+R, Esc at once): 200 such scans leaked
   1,000 blocks, now 0 (harness `cancel`; first seen as "Detected memory leaks!" at the program's end).
+- The map was laid out but its copy for the screen (`CreateDIBSection`) could not be allocated: the window
+  stayed black without a word, also after repaints (review 1). Now the message, and the next paint tries again.
+- `GetDiskSize` passed the UTF-8 path to `GetDiskFreeSpaceA` when the path could not be converted (review 1).
+- A new scan kept the blocks of the previous map through the scan (review 1); they are released now.
 - A scan thread that could not be started left the window "scanning" for ever; it shows the message now
   (by reading; not driven).
 
@@ -84,6 +88,9 @@ English text - ids of `DiskMap.rh2` are not resolved by name there.
 - Texts, icons and tooltips the window itself builds, and the start of a scan, ask the core's box as before.
 - `FindFirstFile` that fails with "not enough memory" stays a logged error of that folder: network servers
   return the same code for their own reasons.
+- With the memory used up, GDI itself may fail to draw the message's text: in 1 of 4 Release runs the window
+  repainted under the limit stayed black (the first picture had shown the message, the next paint without the
+  limit the map). The probe's `screen` row requires the text only in its first picture.
 - The limit of a job object stands for a computer out of memory; a computer really out of memory was not tried.
 
 ## Final checks
@@ -93,11 +100,33 @@ English text - ids of `DiskMap.rh2` are not resolved by name there.
 | `python tools/check_encoding.py --strict` | `TOTAL: 0 finding(s)` |
 | `build.cmd full`, `build.cmd full portable` | BUILD SUCCEEDED |
 | `saltests` | 661858 checks, 0 failed |
-| GUI probe `after` (3 MB left) | 13 rows PASS (`probe/result_after.txt`) |
+| GUI probe `after` (3 MB left) | 15 rows PASS (`probe/result_after.txt`) |
+| GUI probe `release` (Release portable build) | 15 rows PASS (`probe/result_release.txt`); two more runs of the map part PASS |
 | GUI probe, scan part with 1 MB and 5 MB left | 7 rows PASS each |
-| GUI probe `before` (plug-in of HEAD0) | `scan` FAIL: the program ends with `0xC000012D` and a crash report |
+| GUI probe `before` (plug-in of HEAD0) | `layout`, `screen`, `screen-again` FAIL (a black window without a word), `scan` FAIL: the program ends with `0xC000012D` and a crash report |
+| GUI probe, plug-in of commit 82dc6d26 (before review 1) | `layout`, `screen`, `screen-again` FAIL |
 | `compare.py` | 3 pictures identical |
 
 NOT DRIVEN: real keyboard and mouse (messages only); a computer really out of memory.
 
 ## Review
+
+### Round 1 (independent agent, refute-first)
+
+No MUST. Re-ran the harness (old code: `fill 6000000` heap corruption, `cancel` 1,000 leaked blocks, `deep`
+access violation; new: all clean) and measured the Release frame of the scan (2.4 KB).
+
+- SHOULD: the copy for the screen could fail after a successful layout (the picture buffer is kept at its
+  largest size) - a black window without the message, and the probe's `layout` row passed on any black
+  window. Fixed: `CZBitmap::HasBitmap`, `RenderView` / `Paint` show the message; the probe counts the text
+  pixels of the message, takes the picture while the limit is set, and has the new rows `screen` /
+  `screen-again`. Negative control: the plug-in of 82dc6d26 and of HEAD0 FAIL them; the original `layout` row
+  had passed on that black window.
+- NOTE 1 (a personal path in `result_release.txt`): the result files are written with `%TEMP%`.
+- NOTE 2 (`GetDiskFreeSpaceA` with a UTF-8 path): fixed.
+- NOTE 3 (the old blocks kept during a rescan): fixed in `PopulateAsync`.
+- NOTE 4 (a handler installed after the plug-in's and then left pointing into it): no such module in the
+  tree; accepted, comment in `Utils.CNoMemoryScope.h`.
+- NOTE 5 (closing records): written at closing.
+
+The optional outside helper (agy) gave no answer within its time; nothing from it.
