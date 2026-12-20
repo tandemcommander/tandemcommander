@@ -7,7 +7,7 @@ area: encoding
 source: measure:324
 who: agent
 created: 2026-10-23
-updated: 2026-10-23
+updated: 2026-12-20
 verified: -
 effort: S
 feature: -
@@ -57,8 +57,11 @@ function on UTF-8 paths.
 - Not verified: the visible effect in Drive Information for a mount folder named outside ASCII
   (needs admin to mount a volume).
 
+Confirmed at f48b4167 (2026-12-20) by the same trial: `src/salamdr1.cpp:1374, 1400, 1459, 1485` and `src/salamdr7.cpp:363`. The part of *Expected* about the checker is taken over by `forbid-code-page-windows-file-calls-in-the-core`, where the compiler refuses the function.
+
 ## Log
 
 - 2026-10-23 — created (source measure:324)
 - 2026-10-23 — related item undelete-skips-its-same-partition-warning-when-the-target done in feature 324
 - 2026-10-23 — moved to Next position 64
+- 2026-12-20 — extended after the check of the fork comparison, 2026-12-20

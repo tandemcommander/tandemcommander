@@ -7,7 +7,7 @@ area: tooling
 source: review:255
 who: agent
 created: 2026-10-20
-updated: 2026-11-06
+updated: 2026-12-20
 verified: -
 effort: M
 feature: -
@@ -56,9 +56,12 @@ without verdicts.
 
 Probably more than a few findings in the core's headers (inline helpers); effort is an estimate.
 
+2026-12-20: the compiler ban of `forbid-code-page-windows-file-calls-in-the-core` covers headers as well, but only direct Windows calls. The lenient converters named here stay with this item.
+
 ## Log
 
 - 2026-10-20 — created (source review:255)
 - 2026-10-20 — moved to Inbox
 - 2026-10-20 — moved to Next position 55
 - 2026-11-06 — moved to Parked: minor finding (severity 2) parked in the one-time cleanup of Next; reopen when it bothers a user or the area is worked on; maintainer 2026-11-06
+- 2026-12-20 — extended after the check of the fork comparison, 2026-12-20

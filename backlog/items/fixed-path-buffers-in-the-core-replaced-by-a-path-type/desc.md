@@ -1,0 +1,67 @@
+---
+title: Fixed 260-byte path buffers in the core replaced by a path type
+type: tech-debt
+status: open
+severity: 4
+area: long-paths
+source: manual
+who: agent
+created: 2026-12-20
+updated: 2026-12-20
+verified: -
+effort: L
+feature: -
+related: [259-byte-limits-kept, one-path-length-rule-and-the-recycle-bin-limit]
+depends-on: [one-path-length-rule-and-the-recycle-bin-limit]
+reason: -
+---
+
+# Fixed 260-byte path buffers in the core replaced by a path type
+
+## Problem
+
+The core holds hundreds of fixed path buffers. Each one a user's path flows through is a limit of 259
+bytes, or a possible cut or overflow. The opposite fix, a 98 KB buffer on the stack for each path, risks
+running out of stack in nested calls.
+
+## Evidence
+
+Counted on the source of f48b4167: about 780 `char[MAX_PATH...]` arrays in the core (1,200 with plug-ins)
+and 439 uses of `SAL_MAX_PATH_UTF8` (98,302 bytes). The compiler's analysis reported stack frames of up
+to 204 KB (`src/worker.cpp:7586`, `src/shellsup.cpp:1462`; not checked again).
+
+Further limits by reading: `src/common/salpath.cpp`, `SalPathToWExtAlloc` refuses a relative path that
+expands to 520 or more units; `src/shellib.cpp`, around line 2500, refuses a picked folder over 259 bytes.
+`CSalPathBuf` (`src/common/salpath.h`) and `CSalHeapString` already exist.
+
+## Expected
+
+- A list says for each fixed buffer whether a user's path flows through it.
+- Those that do, use a path type on the heap; a failed allocation is handled as an error, not ignored.
+- Recursive functions hold no 98 KB buffer on the stack.
+- A check fails when the number of fixed path buffers grows.
+
+## Decisions
+
+- Path and name lengths follow Windows: count UTF-16 units as Windows does, never UTF-8 bytes, and apply the limit Windows has at that place. Compatibility with Windows has priority over every other reason to keep a limit (2026-12-20)
+- Support Windows as fully as possible, or better: where the system allows more than its own tools such as Explorer do, the program uses it (2026-12-20)
+
+## Approach
+
+Start with the check, so that the number can only fall. Convert by route (change path, copy and move,
+delete, view and edit), each with `saltests` or a probe. The limits of features 097 and 101 are handled by
+`259-byte-limits-kept`. If the whole does not fit one run, close it with the check and the main routes and
+record the rest as a list in a new item.
+
+## Notes
+
+Found on 2026-12-20 while checking a comparison of the Open Salamander forks made outside the repository; the maintainer asked for these items the same day.
+
+## Log
+
+- 2026-12-20 — created (source manual)
+- 2026-12-20 — relations added
+- 2026-12-20 — moved to Next
+- 2026-12-20 — the limits of 097 and 101 are open again
+- 2026-12-20 — maintainer decision 2026-12-20 recorded: lengths follow Windows
+- 2026-12-20 — maintainer decision 2026-12-20 recorded: as good as Windows or better

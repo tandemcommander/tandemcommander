@@ -7,7 +7,7 @@ area: long-paths
 source: review:468
 who: agent
 created: 2026-12-12
-updated: 2026-12-13
+updated: 2026-12-20
 verified: -
 effort: S
 feature: -
@@ -30,7 +30,17 @@ Review 4 of feature 468 (reading, not driven): src/packac.cpp, the EDTLBN_GETDIS
 
 A folder of 259 bytes is shown whole in the in-place edit (copy with the buffer's real size, MAX_PATH), and a path that cannot be shown whole is never stored cut: handed back unchanged it keeps the stored path, or it is cut only at a whole letter and refused on save (CLAUDE.md: a path is never cut). A probe row: a 259-byte folder (CJK letters), F2 + Enter, the stored path unchanged.
 
+## Decisions
+
+- Path and name lengths follow Windows: count UTF-16 units as Windows does, never UTF-8 bytes, and apply the limit Windows has at that place. Compatibility with Windows has priority over every other reason to keep a limit (2026-12-20)
+
+## Notes
+
+2026-12-20: part of the long-path series that starts with `one-path-length-rule-and-the-recycle-bin-limit`.
+
 ## Log
 
 - 2026-12-12 — created (source review:468)
 - 2026-12-13 — moved to Next
+- 2026-12-20 — extended after the check of the fork comparison, 2026-12-20
+- 2026-12-20 — maintainer decision 2026-12-20 recorded: lengths follow Windows

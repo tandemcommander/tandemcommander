@@ -1,0 +1,49 @@
+﻿language;file;menu;popups now;caption now;popups originally;original captions
+czech;translations/czech/diskmap.slt;109;5;&Nápověda;5;&Soubor | &Zobrazení | N&astavení | Tooltip &formát cesty | &Nápověda
+czech;translations/czech/filecomp.slt;600;5;&Nápověda;5;&Soubor | Úpr&avy | &Zobrazení | Nas&tavení | &Nápověda
+czech;translations/czech/ftp.slt;1105;3;&Nápověda;3;&Log | Nast&avení | &Nápověda
+czech;translations/czech/ftp.slt;1109;6;&Ostatní;6;&Vložit | &Přeskočení | Přidělení &sloupce | Vyj&mutí mezery ze sloupce | Stav promě&nných a operátorů pro výraz | &Ostatní
+czech;translations/czech/salamand.slt;6010;7;Ná&pověda;7;&Soubor | &Jiné soubory | &Upravit | &Najít | &Zobrazit | &Možnosti | Ná&pověda
+czech;translations/czech/zip.slt;400;3;Nast&avení;3;&Soubor | &Zobrazení | Nast&avení
+dutch;translations/dutch/diskmap.slt;109;5;Hel&p;5;&Bestand | Beel&d | &Opties | Tooltip pad &formaat | &Help
+dutch;translations/dutch/filecomp.slt;600;5;Hel&p;5;&Bestand | Be&werken | B&eeld | &Opties | &Help
+dutch;translations/dutch/ftp.slt;1105;3;H&elp;3;&Logboek | &Opties | &Help
+dutch;translations/dutch/ftp.slt;1109;6;Overi&ge;6;&Invoegen | &Overslaan | &Toewijzen aan kolom | &Verwijder lege ruimten in kolom | &Status variabelen en operatoren voor expresies | Overi&ge
+dutch;translations/dutch/salamand.slt;6010;7;Hel&p;7;&Bestand | &Andere bestanden | &Edit | &Zoeken | &Weergave | &Opties | &Help
+dutch;translations/dutch/zip.slt;400;3;&Opties;3;&Bestand | &Tonen | &Opties
+french;translations/french/diskmap.slt;109;5;&Aide;5;&Fichier | &Visualiser | &Options | &Format du chemin dans l'infobulle | &Aide
+french;translations/french/filecomp.slt;600;5;&Aide;5;&Fichier | &Editer | &Visualiser | &Options | &Aide
+french;translations/french/ftp.slt;1105;3;&Aide;3;&Journal | &Options | &Aide
+french;translations/french/ftp.slt;1109;6;A&utres;6;&Insérer | &Passer | &Affecter à une colonne | &Couper les espaces dans la colonne | Définit &Variables et Opérateurs pour les expressions | A&utres
+french;translations/french/salamand.slt;6010;7;Aid&e;7;&Fichier | Au&tres fichiers | É&dition | &Recherche | &Affichage | &Options | Aid&e
+french;translations/french/zip.slt;400;3;Optio&ns;3;&Fchier | &Visualiser | &Options
+german;translations/german/diskmap.slt;109;5;&Hilfe;5;&Datei | &Ansicht | &Optionen | QuickInfo Pfad&format | &Hilfe
+german;translations/german/filecomp.slt;600;5;&Hilfe;5;&Datei | B&earbeiten | An&sicht | &Optionen | &Hilfe
+german;translations/german/ftp.slt;1105;3;&Hilfe;3;&Logdatei | &Optionen | &Hilfe
+german;translations/german/ftp.slt;1109;6;S&onstige;6;E&infügen | Über&springen | Sp&altenzuordnung | Whitespaces in Spalten auss&chneiden | Status&variablen und Operatoren für Ausdrücke | S&onstige
+german;translations/german/salamand.slt;6010;7;&Hilfe;7;&Datei | &Gehe zu Datei | B&earbeiten | &Suchen | &Ansicht | &Optionen | &Hilfe
+german;translations/german/zip.slt;400;3;&Optionen;3;&Datei | &Anzeigen | &Optionen
+hungarian;translations/hungarian/diskmap.slt;109;5;&Súgó;5;&Fájl | &Nézet | Beállítás&ok | Eszköztipp &elérési útja | &Súgó
+hungarian;translations/hungarian/filecomp.slt;600;5;&Súgó;5;&Fájl | Sz&erkesztés | &Nézet | Beállítás&ok | &Súgó
+hungarian;translations/hungarian/ftp.slt;1105;3;&Súgó;3;Eseménynap&ló | Beállítás&ok | &Súgó
+hungarian;translations/hungarian/ftp.slt;1109;6;E&gyebek;6;&Beszúrás | &Kihagy | &Oszlophoz társítás | &Térköz kivágása az oszlopban | Kifejezések &változóinak és operátorainak állapota | E&gyebek
+hungarian;translations/hungarian/salamand.slt;6010;7;Sú&gó;7;&Fájl | &Egyéb fájlok | Sz&erkesztés | Kere&sés | &Nézet | Beállítás&ok | Sú&gó
+hungarian;translations/hungarian/zip.slt;400;3;Beállítás&ok;3;&Fájl | &Nézet | Beállítás&ok
+romanian;translations/romanian/diskmap.slt;109;5;Ajut&or;5;&Fisier | &Vizualizare | &Optiuni | Tooltip Cale &Format | &Help
+romanian;translations/romanian/filecomp.slt;600;5;A&jutor;5;&Fisier | &Editeaza | &Vizualizeaza | &Optiuni | &Help
+romanian;translations/romanian/ftp.slt;1105;3;Aju&tor;3;&Log | &Optiuni | &Help
+romanian;translations/romanian/ftp.slt;1109;6;Alt&ele;6;&Insereaza | Sa&ri Peste | Atr&ibuie Coloanei | &Taie Spatiile Libere in Coloana | Defineste &Variabilele si Opeartorii pentru Expresii | Alt&ele
+romanian;translations/romanian/salamand.slt;6010;7;A&jutor;7;&Fisier | A&lte Fisiere | &Editeaza | &Cauta | &Vizualizeaza | &Optiuni | &Help
+romanian;translations/romanian/zip.slt;400;3;&Optiuni;3;&Fisier | &Vizualizeaza | &Optiuni
+slovak;translations/slovak/diskmap.slt;109;5;&Nápoveda;5;&Súbor | &Zobrazenie | N&astavenie | Tooltip &formát cesty | &Nápoveda
+slovak;translations/slovak/filecomp.slt;600;5;&Nápoveda;5;&Súbor | Úpr&avy | &Zobrazenie | Nas&tavenie | &Nápoveda
+slovak;translations/slovak/ftp.slt;1105;3;&Nápoveda;3;&Log | Nast&avenie | &Nápoveda
+slovak;translations/slovak/ftp.slt;1109;6;&Ostatné;6;&Vložiť | &Preskočenie | Pridelenie &stĺpca | Vyň&atie medzery zo stĺpca | Stav preme&nných a operátorov pre výraz | &Ostatné
+slovak;translations/slovak/salamand.slt;6010;7;Ná&poveda;7;&Súbor | &Iné súbory | &Upraviť | &Nájsť | &Zobraziť | &Možnosti | Ná&poveda
+slovak;translations/slovak/zip.slt;400;3;Nast&avenie;3;&Súbor | &Zobrazenie | Nast&avenie
+spanish;translations/spanish/diskmap.slt;109;5;&Ayuda;5;&Fichero | &Ver | &Opciones | &Formato del texto de ayuda | &Ayuda
+spanish;translations/spanish/filecomp.slt;600;5;&Ayuda;5;&Fichero | &Editar | &Ver | &Opciones | &Ayuda
+spanish;translations/spanish/ftp.slt;1105;3;&Ayuda;3;&Registro | &Opciones | &Ayuda
+spanish;translations/spanish/ftp.slt;1109;6;&Otros;6;&Insertar | &Saltar | &Asignar a columna | &Cortar espacios en columna | &Variables de estado y operadores para expresiones | &Otros
+spanish;translations/spanish/salamand.slt;6010;7;&Ayuda;7;&Fichero | O&tros ficheros | &Editar | &Buscar | &Ver | &Opciones | &Ayuda
+spanish;translations/spanish/zip.slt;400;3;&Opciones;3;&Fichero | &Ver | &Opciones

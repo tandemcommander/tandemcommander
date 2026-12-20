@@ -7,7 +7,7 @@ area: enterprise
 source: manual
 who: agent
 created: 2026-12-13
-updated: 2026-12-13
+updated: 2026-12-20
 verified: -
 effort: M
 feature: -
@@ -52,9 +52,14 @@ facts for the design:
 
 Newly saved passwords are protected with DPAPI (current user) as the base layer, the Master Password layer uses a modern KDF with a high iteration count, existing data is migrated on first unlock without loss, an exported configuration never contains decryptable passwords from the DPAPI layer, and `PRIVACY.md` describes the change in the same change.
 
+## Notes
+
+2026-12-20: confirmed by the fork comparison: without a Master Password the saved FTP and SFTP passwords are only obscured.
+
 ## Log
 
 - 2026-12-13 — created (source manual)
 - 2026-12-13 — extended from analysis:2026_12_13 (SEC-11, TC-SEC-031)
 - 2026-12-13 — relations from analysis:2026_12_13
 - 2026-12-13 — moved to Next
+- 2026-12-20 — extended after the check of the fork comparison, 2026-12-20

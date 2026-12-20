@@ -7,7 +7,7 @@ area: tooling
 source: leftover:255
 who: agent
 created: 2026-10-20
-updated: 2026-11-01
+updated: 2026-12-20
 verified: -
 effort: S
 feature: -
@@ -56,6 +56,8 @@ Items for the plug-ins that are off (`automation-script-folder-list-code-page`,
 `checkver-log-script-path-garbled`, `mmviewer-open-error-name-mojibake`,
 `unmime-progress-title-name-mojibake`) do not block it.
 
+2026-12-20: `forbid-code-page-windows-file-calls-in-plug-ins` lets the compiler refuse code-page file calls. This item keeps what the compiler cannot see: lossy conversions and texts shown in the wrong encoding.
+
 ## Log
 
 - 2026-10-20 — created (source leftover:255)
@@ -67,3 +69,4 @@ Items for the plug-ins that are off (`automation-script-folder-list-code-page`,
 - 2026-10-20 — dependency ftp-wtf8-name-listing-round-trip done in feature 269
 - 2026-11-01 — feature 379: two more real defects in shipped plug-ins block a strict scan - tar-wtf8-names-read-in-code-page, uncab-wtf8-flagged-name-refused (adding them to depends-on is the maintainer's step)
 - 2026-11-01 — feature 379 review 1: rows 32-34 (automation/strconv.cpp) are a real defect too - automation-ole2t-captions-and-value-names (plug-in off)
+- 2026-12-20 — extended after the check of the fork comparison, 2026-12-20

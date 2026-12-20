@@ -7,7 +7,7 @@ area: enterprise
 source: manual
 who: agent
 created: 2026-12-13
-updated: 2026-12-13
+updated: 2026-12-20
 verified: -
 effort: L
 feature: -
@@ -32,7 +32,12 @@ Analysis of 2026-12-13 at f182e26b, by reading (not measured unless stated): `ar
 
 PerMonitorV2 with correct relayout of panels, toolbars and dialogs on `WM_DPICHANGED`; as a first step the admin guide states the program is system-DPI-aware.
 
+## Notes
+
+2026-12-20: confirmed at f48b4167: `src/manifest.xml` declares only `dpiAware` = `true` (system DPI).
+
 ## Log
 
 - 2026-12-13 — created (source manual)
 - 2026-12-13 — moved to Next
+- 2026-12-20 — extended after the check of the fork comparison, 2026-12-20

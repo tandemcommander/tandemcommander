@@ -7,7 +7,7 @@ area: enterprise
 source: manual
 who: both
 created: 2026-12-13
-updated: 2026-12-13
+updated: 2026-12-20
 verified: -
 effort: S
 feature: -
@@ -52,9 +52,12 @@ Abusing the missing revocation check needs both a stolen key and control of the 
 
 The person's part is buying and installing the certificate.
 
+2026-12-20: the end date 2027-08-03 was read from the signature of the released 0.6.1 installer; the comment in `salupdinstall.h` is the wrong one.
+
 ## Log
 
 - 2026-12-13 — created (source manual)
 - 2026-12-13 — extended from analysis:2026_12_13 (TC-SEC-045)
 - 2026-12-13 — relations from analysis:2026_12_13
 - 2026-12-13 — moved to Next
+- 2026-12-20 — extended after the check of the fork comparison, 2026-12-20

@@ -7,7 +7,7 @@ area: encoding
 source: measure:264
 who: agent
 created: 2026-10-20
-updated: 2026-10-20
+updated: 2026-12-20
 verified: -
 effort: M
 feature: -
@@ -58,8 +58,11 @@ is not reached). Feature 264 added the wide twins this fix can reuse in `src/dri
 through `src/zip.cpp` with an ANSI `NETRESOURCE` (plug-in interface - do not change its
 signature).
 
+Confirmed at f48b4167 (2026-12-20) by the compiler trial of `forbid-code-page-windows-file-calls-in-the-core`: the code-page calls are `src/drivelst.cpp:325, 715, 861, 884, 1336` and `src/shiconov.cpp:920` (called from `drivelst.cpp:1378` with the UNC path). Placed before that item, so that the ban needs no exception here. `tools/check_encoding.py --draft` misses line 1336.
+
 ## Log
 
 - 2026-10-20 — created (source measure:264)
 - 2026-10-20 — related item remembered-network-drive-with-a-non-code-page-or-long-path done in feature 264
 - 2026-10-20 — moved to Next position 43
+- 2026-12-20 — extended after the check of the fork comparison, 2026-12-20

@@ -1,0 +1,53 @@
+---
+title: The compiler refuses code-page Windows file calls in the plug-ins
+type: tech-debt
+status: open
+severity: 5
+area: encoding
+source: manual
+who: agent
+created: 2026-12-20
+updated: 2026-12-20
+verified: -
+effort: L
+feature: -
+related: [plugin-encoding-scan-strict-in-build]
+depends-on: [forbid-code-page-windows-file-calls-in-the-core]
+reason: -
+---
+
+# The compiler refuses code-page Windows file calls in the plug-ins
+
+## Problem
+
+The plug-ins receive names in UTF-8 as well and have the same trap as the core: a plain Windows file call
+compiles and fails only with accented, Chinese or long names.
+
+## Evidence
+
+A rough text count at f48b4167 over the 21 shipped plug-ins finds 74 such calls: shared plug-in code 24,
+Renamer 10, FTP 8, Registry Editor 7, ZIP 7, PictView 5, Checksum 3, Undelete 3, File Comparator 2,
+Portables 2, DB Viewer, Folders and PE Viewer 1 each. The count includes fallbacks and harmless calls;
+they are not sorted, and the compiler was not used.
+
+## Expected
+
+Shipped plug-ins, the shell extension and the helper programs are compiled with the same ban as the core,
+with marked exceptions. Places that pass a user's path are converted. A plug-in that is off is reported,
+not failed.
+
+## Approach
+
+Reuse the header of the core item through the property sheets of the plug-ins. Compile and sort first;
+then one plug-in after another. Plug-ins that are built as Unicode need nothing. Keep plug-ins of other
+authors unaffected: the header is not part of the public plug-in SDK.
+
+## Notes
+
+Found on 2026-12-20 while checking a comparison of the Open Salamander forks made outside the repository; the maintainer asked for these items the same day.
+
+## Log
+
+- 2026-12-20 — created (source manual)
+- 2026-12-20 — relations added
+- 2026-12-20 — moved to Next

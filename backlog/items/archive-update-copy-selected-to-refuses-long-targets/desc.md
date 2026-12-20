@@ -7,7 +7,7 @@ area: long-paths
 source: review:275
 who: agent
 created: 2026-10-21
-updated: 2026-10-21
+updated: 2026-12-20
 verified: -
 effort: S
 feature: -
@@ -30,11 +30,19 @@ At 97384331 (+ feature 275's branch): `src/salamdr3.cpp` `CFileTimeStamps::CopyF
 
 *Copy Selected To...* copies an edited member to a target of any length the file system takes (a long-path capable copy instead of the `MAX_PATH`-limited shell call, or a copy without the member's inner folders when the user agrees), and refuses with a message only when the file system itself cannot take the path.
 
+## Decisions
+
+- Path and name lengths follow Windows: count UTF-16 units as Windows does, never UTF-8 bytes, and apply the limit Windows has at that place. Compatibility with Windows has priority over every other reason to keep a limit (2026-12-20)
+
 ## Notes
 
 Low severity: *Update All* packs such edits back correctly (probe 275 row EDITDEEP, 857 bytes); the limit is the shell call's, a refusal with a message.
+
+2026-12-20: use the length rule of `one-path-length-rule-and-the-recycle-bin-limit`; `recycle-bin-delete-that-ends-half-done-is-not-reported` measures `SHFileOperationW` and `IFileOperation`.
 
 ## Log
 
 - 2026-10-21 — created (source review:275)
 - 2026-10-21 — moved to Next position 42
+- 2026-12-20 — extended after the check of the fork comparison, 2026-12-20
+- 2026-12-20 — maintainer decision 2026-12-20 recorded: lengths follow Windows

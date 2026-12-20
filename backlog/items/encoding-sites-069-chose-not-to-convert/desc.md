@@ -7,7 +7,7 @@ area: encoding
 source: leftover:069
 who: agent
 created: 2026-10-17
-updated: 2026-10-17
+updated: 2026-12-20
 verified: -
 effort: M
 feature: -
@@ -34,8 +34,11 @@ Each site is converted only when its condition above is met (or found to apply n
 
 NEXT-WORK's summary names "three pieces of dead code"; 069 §2 lists two dead-code sites. Later features (e.g. 100's window titles) may have touched some of these sites - a `verify` settles which still apply before one is re-opened.
 
+2026-12-20: places still present at f48b4167: `src/icncache.cpp:809`, `src/shellsup.cpp:1184, 1678`, `src/execute.cpp:1228`. Each becomes a marked exception of `forbid-code-page-windows-file-calls-in-the-core`, or is converted there when its condition is met.
+
 ## Log
 
 - 2026-10-17 — migrated from specs/NEXT-WORK.md §C and 'Recorded, deliberately not on the list' (feature 242)
 - 2026-10-17 — moved to Parked: deliberately not on the list (069 §2): each site waits for its own condition for re-opening, stated in the item (a facade migration, the copy-hook change, a shell-boundary pass, a viewer-title pass, a new string); not a rejection
 - 2026-10-17 — migration review S4: site 4 (IShellLink, done by 128) dropped; each site with its condition for re-opening; Expected written
+- 2026-12-20 — extended after the check of the fork comparison, 2026-12-20

@@ -7,7 +7,7 @@ area: long-paths
 source: leftover:380
 who: agent
 created: 2026-11-01
-updated: 2026-11-01
+updated: 2026-12-20
 verified: -
 effort: M
 feature: -
@@ -47,6 +47,10 @@ bytes) with that size as `pathSize`, and the code after the call (`CHANGE_AGAIN_
 checked for assuming `MAX_PATH` instead of `pathSize`. A relative path under a deep registry key then
 works; a full path over the new limit is still refused, never cut.
 
+## Decisions
+
+- Path and name lengths follow Windows: count UTF-16 units as Windows does, never UTF-8 bytes, and apply the limit Windows has at that place. Compatibility with Windows has priority over every other reason to keep a limit (2026-12-20)
+
 ## Notes
 
 Not verified: whether the code after the call (path history, the panel's stored FS path) accepts
@@ -54,7 +58,11 @@ paths over `MAX_PATH` - measure first. Plug-ins that ignore `pathSize` would the
 larger buffer), but those that write `MAX_PATH` into it explicitly need a look. Severity 3: a refusal,
 not a wrong result, reached only under deep keys.
 
+2026-12-20: `plug-in-interface-for-long-paths` adds long paths to the interface. Do this item after it and use its path type.
+
 ## Log
 
 - 2026-11-01 — created (source leftover:380)
 - 2026-11-01 — moved to Next position 89
+- 2026-12-20 — extended after the check of the fork comparison, 2026-12-20
+- 2026-12-20 — maintainer decision 2026-12-20 recorded: lengths follow Windows

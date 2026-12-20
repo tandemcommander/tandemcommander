@@ -7,7 +7,7 @@ area: long-paths
 source: leftover:280
 who: agent
 created: 2026-10-21
-updated: 2026-10-21
+updated: 2026-12-20
 verified: -
 effort: M
 feature: -
@@ -43,12 +43,20 @@ A group command whose variables do not use the item's own name (only the lists, 
 compare names) runs when the lists hold the names whole, as long as the folder it runs in fits;
 otherwise "too long name" as now. Or a recorded decision that the current refusal stays.
 
+## Decisions
+
+- Path and name lengths follow Windows: count UTF-16 units as Windows does, never UTF-8 bytes, and apply the limit Windows has at that place. Compatibility with Windows has priority over every other reason to keep a limit (2026-12-20)
+
 ## Notes
 
 Low severity: only selections whose first item has a 260+ byte full name; the user can reorder
 the selection. Not verified beyond the review's reproduction.
 
+2026-12-20: part of the long-path series that starts with `one-path-length-rule-and-the-recycle-bin-limit`.
+
 ## Log
 
 - 2026-10-21 — created (source leftover:280)
 - 2026-10-21 — moved to Next position 111
+- 2026-12-20 — extended after the check of the fork comparison, 2026-12-20
+- 2026-12-20 — maintainer decision 2026-12-20 recorded: lengths follow Windows

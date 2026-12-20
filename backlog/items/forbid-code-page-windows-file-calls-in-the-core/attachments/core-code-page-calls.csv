@@ -1,0 +1,164 @@
+﻿file;line;function;class;effect;note;backlog item
+src/bugreprt.cpp;393;GetModuleHandleA;harmless;;fixed name of a system library;
+src/bugreprt.cpp;428;GetModuleHandleA;harmless;;fixed name of a system library;
+src/bugreprt.cpp;442;GetSystemDirectoryA;harmless;;Windows system folder;
+src/bugreprt.cpp;445;GetWindowsDirectoryA;harmless;;Windows system folder;
+src/bugreprt.cpp;1720;GetModuleFileNameA;bug;low;path of the program in a bug report;bug-report-module-line-install-path
+src/bugreprt.cpp;2493;GetDiskFreeSpaceExA;harmless;;device or volume name, always ASCII;
+src/dialogs2.cpp;1123;ShellExecuteA;harmless;;fixed web address;
+src/dialogs3.cpp;1596;GetDiskFreeSpaceExA;bug;low;"free space in Drive Information; the cluster calculation remains on failure";
+src/dialogs3.cpp;1729;WNetGetConnectionA;fallback;;wide version is tried first;
+src/dialogs3.cpp;2447;GetSystemDirectoryA;harmless;;Windows system folder;
+src/dialogs3.cpp;2531;ExtractIconExA;fallback;;wide version is tried first;
+src/dialogs3.cpp;2537;ExtractIconExA;fallback;;wide version is tried first;
+src/dialogs6.cpp;2427;GetDriveTypeA;harmless;;drive root;
+src/drivelst.cpp;325;WNetAddConnection3A;bug;medium;check and connection of a network folder with accented letters;logging-in-to-an-inaccessible-unc-path-with-a-non-ascii
+src/drivelst.cpp;715;WNetAddConnection2A;bug;medium;check and connection of a network folder with accented letters;logging-in-to-an-inaccessible-unc-path-with-a-non-ascii
+src/drivelst.cpp;757;LoadLibraryA;harmless;;fixed name of a system library;
+src/drivelst.cpp;861;WNetAddConnection3A;bug;medium;check and connection of a network folder with accented letters;logging-in-to-an-inaccessible-unc-path-with-a-non-ascii
+src/drivelst.cpp;884;WNetAddConnection2A;bug;medium;check and connection of a network folder with accented letters;logging-in-to-an-inaccessible-unc-path-with-a-non-ascii
+src/drivelst.cpp;1336;FindFirstFileA;bug;medium;check and connection of a network folder with accented letters;logging-in-to-an-inaccessible-unc-path-with-a-non-ascii
+src/drivelst.cpp;1414;CreateFileA;harmless;;device or volume name, always ASCII;
+src/drivelst.cpp;1549;GetDriveTypeA;harmless;;drive root;
+src/drivelst.cpp;1815;WNetGetConnectionA;fallback;;wide version is tried first;
+src/drivelst.cpp;1837;GetVolumeInformationA;fallback;;wide version is tried first;
+src/drivelst.cpp;2041;GetDriveTypeA;harmless;;drive root;
+src/drivelst.cpp;2233;GetModuleHandleA;harmless;;fixed name of a system library;
+src/drivelst.cpp;2546;GetDriveTypeA;harmless;;drive root;
+src/drivelst.cpp;2590;GetDriveTypeA;harmless;;drive root;
+src/execute.cpp;817;GetWindowsDirectoryA;harmless;;Windows system folder;
+src/execute.cpp;827;GetSystemDirectoryA;harmless;;Windows system folder;
+src/execute.cpp;865;GetWindowsDirectoryA;harmless;;Windows system folder;
+src/execute.cpp;866;GetShortPathNameA;harmless;;Windows system folder;
+src/execute.cpp;877;GetSystemDirectoryA;harmless;;Windows system folder;
+src/execute.cpp;878;GetShortPathNameA;harmless;;Windows system folder;
+src/execute.cpp;911;GetWindowsDirectoryA;harmless;;Windows system folder;
+src/execute.cpp;921;GetSystemDirectoryA;harmless;;Windows system folder;
+src/execute.cpp;1228;GetShortPathNameA;bug;low;$(DOSPath) variable of the User Menu;encoding-sites-069-chose-not-to-convert
+src/fileswn1.cpp;57;GetSystemDirectoryA;harmless;;Windows system folder;
+src/fileswn1.cpp;1023;LoadImageA;bug;low;icon path read from the registry;encoding-sites-069-chose-not-to-convert
+src/fileswn2.cpp;823;GetWindowsDirectoryA;harmless;;Windows system folder;
+src/fileswn2.cpp;826;GetDriveTypeA;harmless;;drive root;
+src/fileswn2.cpp;841;GetDriveTypeA;harmless;;drive root;
+src/fileswn2.cpp;2186;GetWindowsDirectoryA;harmless;;Windows system folder;
+src/fileswn2.cpp;2189;GetDriveTypeA;harmless;;drive root;
+src/fileswn2.cpp;2202;GetDriveTypeA;harmless;;drive root;
+src/fileswn3.cpp;157;SetCurrentDirectoryA;bug;low;"current directory is not set; mostly only for speed";
+src/fileswn6.cpp;630;SetCurrentDirectoryA;bug;low;"current directory is not set; mostly only for speed";
+src/fileswn6.cpp;677;GetDriveTypeA;harmless;;drive root;
+src/fileswn6.cpp;938;SetCurrentDirectoryA;bug;low;"current directory is not set; mostly only for speed";
+src/fileswn6.cpp;941;SetCurrentDirectoryA;bug;low;"current directory is not set; mostly only for speed";
+src/fileswn6.cpp;960;GetVolumeInformationA;bug;low;file system type of a network folder with accented letters is not found;
+src/fileswn6.cpp;981;GetDriveTypeA;harmless;;drive root;
+src/fileswn6.cpp;1601;GetDriveTypeA;harmless;;drive root;
+src/fileswn6.cpp;1628;SetCurrentDirectoryA;bug;low;"current directory is not set; mostly only for speed";
+src/fileswn6.cpp;3430;GetCompressedFileSizeA;bug;medium;size on disk of compressed and sparse files: error box, uncompressed size used instead;
+src/fileswn6.cpp;3435;GetCompressedFileSizeA;bug;medium;size on disk of compressed and sparse files: error box, uncompressed size used instead;
+src/fileswn7.cpp;769;LoadImageA;harmless;;resource number, not a file;
+src/fileswn7.cpp;1417;SetCurrentDirectoryA;bug;low;"current directory is not set; mostly only for speed";
+src/fileswn8.cpp;31;SHFileOperationA;harmless;;dead code: nobody calls the function;
+src/fileswn8.cpp;136;SetCurrentDirectoryA;bug;low;"current directory is not set; mostly only for speed";
+src/fileswn8.cpp;1224;LoadImageA;harmless;;resource number, not a file;
+src/fileswn9.cpp;743;ExpandEnvironmentStringsA;fallback;;wide version is tried first;
+src/fileswna.cpp;283;LoadImageA;harmless;;resource number, not a file;
+src/fileswna.cpp;735;SetCurrentDirectoryA;bug;low;"current directory is not set; mostly only for speed";
+src/finddlg1.cpp;2957;GetDriveTypeA;harmless;;drive root;
+src/finddlg2.cpp;207;SHFileOperationA;fallback;;wide version is tried first;
+src/geticon.cpp;77;SHGetFileInfoA;fallback;;wide version is tried first;
+src/gui.cpp;1339;ShellExecuteA;fallback;;wide version is tried first;
+src/icncache.cpp;702;GetSystemDirectoryA;harmless;;Windows system folder;
+src/icncache.cpp;809;ExpandEnvironmentStringsA;bug;low;icon path read from the registry;encoding-sites-069-chose-not-to-convert
+src/mainwnd2.cpp;4562;GetSystemDirectoryA;harmless;;Windows system folder;
+src/mainwnd3.cpp;129;GetModuleFileNameA;fallback;;wide version is tried first;
+src/mainwnd3.cpp;3479;ShellExecuteA;harmless;;fixed web address;
+src/mapi.cpp;28;LoadLibraryA;harmless;;fixed name of a system library;
+src/mapi.cpp;34;LoadLibraryA;harmless;;fixed name of a system library;
+src/packac.cpp;2173;GetLogicalDriveStringsA;harmless;;list of drives;
+src/packac.cpp;2186;GetLogicalDriveStringsA;harmless;;list of drives;
+src/packac.cpp;2197;GetDriveTypeA;harmless;;drive root;
+src/plugins.h;1926;GetDiskFreeSpaceA;harmless;;method of a class with the same name, not the Windows function;
+src/plugins2.cpp;3557;GetModuleFileNameA;bug;low;plug-in gets a wrong program path when installed outside the code page;plugin-ansi-services-interface-decision (EnumInstalledModules)
+src/plugins2.cpp;3576;GetModuleFileNameA;bug;low;plug-in gets a wrong program path when installed outside the code page;plugin-ansi-services-interface-decision (EnumInstalledModules)
+src/salamdr1.cpp;108;LoadLibraryA;harmless;;fixed name of a system library;
+src/salamdr1.cpp;1057;GetWindowsDirectoryA;harmless;;Windows system folder;
+src/salamdr1.cpp;1093;GetWindowsDirectoryA;harmless;;Windows system folder;
+src/salamdr1.cpp;1364;GetDriveTypeA;harmless;;drive root;
+src/salamdr1.cpp;1374;GetVolumeNameForVolumeMountPointA;bug;low;volume mounted into a folder with accented letters;the-core-reads-volume-names-with-the-code-page-api-on-utf-8
+src/salamdr1.cpp;1400;GetVolumeNameForVolumeMountPointA;bug;low;volume mounted into a folder with accented letters;the-core-reads-volume-names-with-the-code-page-api-on-utf-8
+src/salamdr1.cpp;1443;GetDriveTypeA;harmless;;drive root;
+src/salamdr1.cpp;1444;GetDriveTypeA;harmless;;drive root;
+src/salamdr1.cpp;1459;GetVolumeNameForVolumeMountPointA;bug;low;volume mounted into a folder with accented letters;the-core-reads-volume-names-with-the-code-page-api-on-utf-8
+src/salamdr1.cpp;1485;GetVolumeNameForVolumeMountPointA;bug;low;volume mounted into a folder with accented letters;the-core-reads-volume-names-with-the-code-page-api-on-utf-8
+src/salamdr1.cpp;2312;LoadImageA;harmless;;resource number, not a file;
+src/salamdr1.cpp;2478;LoadLibraryExA;harmless;;fixed name of a system library;
+src/salamdr1.cpp;2485;LoadLibraryExA;harmless;;fixed name of a system library;
+src/salamdr1.cpp;2498;LoadImageA;harmless;;resource number, not a file;
+src/salamdr1.cpp;2506;LoadImageA;harmless;;resource number, not a file;
+src/salamdr1.cpp;2510;LoadImageA;harmless;;resource number, not a file;
+src/salamdr1.cpp;2519;LoadImageA;harmless;;resource number, not a file;
+src/salamdr1.cpp;2655;GetSystemDirectoryA;harmless;;Windows system folder;
+src/salamdr1.cpp;2687;LoadImageA;harmless;;resource number, not a file;
+src/salamdr1.cpp;3219;LoadLibraryA;harmless;;fixed name of a system library;
+src/salamdr1.cpp;3629;GetSystemDirectoryA;harmless;;Windows system folder;
+src/salamdr1.cpp;3647;GetModuleHandleA;harmless;;fixed name of a system library;
+src/salamdr1.cpp;3657;GetModuleHandleA;harmless;;fixed name of a system library;
+src/salamdr1.cpp;4115;LoadLibraryA;harmless;;fixed name of a system library;
+src/salamdr1.cpp;4121;LoadLibraryA;harmless;;fixed name of a system library;
+src/salamdr1.cpp;4191;GetModuleHandleA;harmless;;fixed name of a system library;
+src/salamdr1.cpp;4196;GetWindowsDirectoryA;harmless;;Windows system folder;
+src/salamdr1.cpp;4650;GetModuleFileNameA;bug;low;program installed in a folder with accented letters: Explorer extension is not registered;
+src/salamdr2.cpp;1229;GetDiskFreeSpaceExA;bug;low;"free space; a wide calculation follows on failure";
+src/salamdr2.cpp;1254;GetDriveTypeA;harmless;;drive root;
+src/salamdr2.cpp;1452;GetDiskFreeSpaceA;fallback;;wide version is tried first;
+src/salamdr2.cpp;1466;GetDriveTypeA;harmless;;drive root;
+src/salamdr2.cpp;1503;GetVolumeInformationA;fallback;;wide version is tried first;
+src/salamdr2.cpp;1540;GetDriveTypeA;harmless;;drive root;
+src/salamdr2.cpp;3374;GetModuleFileNameA;harmless;;debug output only;
+src/salamdr2.cpp;3380;GetModuleFileNameA;harmless;;debug output only;
+src/salamdr2.cpp;3401;GetModuleFileNameA;harmless;;debug output only;
+src/salamdr2.cpp;3403;GetModuleFileNameA;harmless;;debug output only;
+src/salamdr2.cpp;3413;GetModuleFileNameA;harmless;;debug output only;
+src/salamdr2.cpp;3422;GetModuleFileNameA;harmless;;debug output only;
+src/salamdr3.cpp;1008;GetSystemDirectoryA;harmless;;Windows system folder;
+src/salamdr3.cpp;1009;SetCurrentDirectoryA;harmless;;Windows system folder;
+src/salamdr3.cpp;1190;SetCurrentDirectoryA;fallback;;wide version is tried first;
+src/salamdr3.cpp;1255;SetCurrentDirectoryA;fallback;;wide version is tried first;
+src/salamdr3.cpp;2704;ExtractIconExA;fallback;;wide version is tried first;
+src/salamdr3.cpp;3806;SHFileOperationA;fallback;;wide version is tried first;
+src/salamdr3.cpp;4082;SetCurrentDirectoryA;fallback;;wide version is tried first;
+src/salamdr4.cpp;2044;GetModuleFileNameA;harmless;;"path from GetModuleFileNameA passed back to CreateProcessA; fails only outside the code page";
+src/salamdr4.cpp;2068;CreateProcessA;harmless;;"path from GetModuleFileNameA passed back to CreateProcessA; fails only outside the code page";
+src/salamdr5.cpp;146;GetDriveTypeA;harmless;;drive root;
+src/salamdr5.cpp;419;GetDriveTypeA;harmless;;drive root;
+src/salamdr5.cpp;1686;GetDriveTypeA;harmless;;drive root;
+src/salamdr5.cpp;1699;GetDriveTypeA;harmless;;drive root;
+src/salamdr5.cpp;2024;SHGetFolderPathA;fallback;;wide version is tried first;
+src/salamdr5.cpp;2048;SHGetFolderPathA;fallback;;wide version is tried first;
+src/salamdr5.cpp;2061;CreateDirectoryA;fallback;;"runs after ANY failure of the wide version, not only a failed conversion; better removed";
+src/salamdr6.cpp;1638;GetVolumeInformationA;bug;low;file system type of a network folder with accented letters is not found;
+src/salamdr6.cpp;1712;GetOpenFileNameA;deliberate;;code-page service for older plug-ins;plugin-ansi-services-interface-decision
+src/salamdr6.cpp;1731;GetOpenFileNameA;deliberate;;code-page service for older plug-ins;plugin-ansi-services-interface-decision
+src/salamdr6.cpp;1741;GetSaveFileNameA;deliberate;;code-page service for older plug-ins;plugin-ansi-services-interface-decision
+src/salamdr6.cpp;1760;GetSaveFileNameA;deliberate;;code-page service for older plug-ins;plugin-ansi-services-interface-decision
+src/salamdr6.cpp;1823;GetWindowsDirectoryA;harmless;;Windows system folder;
+src/salamdr7.cpp;196;CreateFileA;harmless;;device or volume name, always ASCII;
+src/salamdr7.cpp;226;CreateFileA;harmless;;device or volume name, always ASCII;
+src/salamdr7.cpp;258;CreateFileA;harmless;;device or volume name, always ASCII;
+src/salamdr7.cpp;341;GetDriveTypeA;harmless;;drive root;
+src/salamdr7.cpp;363;GetVolumeNameForVolumeMountPointA;bug;low;volume mounted into a folder with accented letters;the-core-reads-volume-names-with-the-code-page-api-on-utf-8
+src/shellib.cpp;2376;LoadLibraryA;harmless;;fixed name of a system library;
+src/shellib.cpp;2522;GetDriveTypeA;harmless;;drive root;
+src/shellsup.cpp;1184;CreateDirectoryA;deliberate;;name shared with the code-page Explorer extension (feature 069);encoding-sites-069-chose-not-to-convert
+src/shellsup.cpp;1431;LoadLibraryExA;harmless;;fixed name of a system library;
+src/shellsup.cpp;1678;CreateDirectoryA;deliberate;;name shared with the code-page Explorer extension (feature 069);encoding-sites-069-chose-not-to-convert
+src/shellsup.cpp;2657;SetCurrentDirectoryA;fallback;;wide version is tried first;
+src/shiconov.cpp;920;SHGetFileInfoA;bug;medium;check and connection of a network folder with accented letters;logging-in-to-an-inaccessible-unc-path-with-a-non-ascii
+src/shiconov.cpp;1204;LoadLibraryA;harmless;;fixed name of a system library;
+src/versinfo.cpp;563;CreateFileA;harmless;;dead code: nobody calls the function;
+src/viewer3.cpp;712;DragQueryFileA;harmless;;only the number of dropped files, no path;
+src/viewer3.cpp;722;DragQueryFileA;fallback;;wide version is tried first;
+src/worker.cpp;5752;GetNamedSecurityInfoA;bug;medium;move with permissions: reading them fails for an accented or too long path;
+src/zip.cpp;841;GetDiskFreeSpaceA;harmless;;method of a class with the same name, not the Windows function;
+src/zip.cpp;2622;DeleteFileA;fallback;;"runs after ANY failure of the wide version, not only a failed conversion; better removed";
+src/zip.cpp;2640;DeleteFileA;fallback;;"runs after ANY failure of the wide version, not only a failed conversion; better removed";
+src/zip.cpp;2652;DeleteFileA;fallback;;"runs after ANY failure of the wide version, not only a failed conversion; better removed";

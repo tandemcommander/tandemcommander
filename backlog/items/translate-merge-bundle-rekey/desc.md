@@ -7,7 +7,7 @@ area: translations
 source: leftover:084
 who: agent
 created: 2026-10-01
-updated: 2026-10-23
+updated: 2026-12-20
 verified: -
 effort: M
 feature: -
@@ -34,7 +34,12 @@ The merge identifies a string by its bundle's base id (id // 16) or by the id it
 
 Fold 084's `rekey_stringtables.py` logic into `tools/translate` (`match.py`), with a test on a fixture that removes a bundle.
 
+## Notes
+
+2026-12-20: `translated-menus-show-the-last-caption-on-every-popup` changes the same function (`entry_key`) for menus; do that one first.
+
 ## Log
 
 - 2026-10-17 — migrated from specs/NEXT-WORK.md §A (code work) (feature 242)
 - 2026-10-23 — related item translations-clipped-labels closed: split into: translations-clipped-labels-cs, -de, -fr, -nl, -hu, -ro, -sk, -es and translate-merge-bundle-rekey - the parts replace it; maintainer 2026-10-23
+- 2026-12-20 — extended after the check of the fork comparison, 2026-12-20

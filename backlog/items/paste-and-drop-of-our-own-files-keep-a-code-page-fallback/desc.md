@@ -7,7 +7,7 @@ area: encoding
 source: review:259
 who: agent
 created: 2026-10-20
-updated: 2026-10-20
+updated: 2026-12-20
 verified: -
 effort: S
 feature: -
@@ -34,7 +34,10 @@ A failed conversion leaves the record without a name (NULL) and the caller refus
 
 Check the callers of `CCopyMoveRecord` (`ProcessClipboardData` wide / ANSI loops, the `mapA` / `mapW` map names) for how a NULL `FileName` / `MapName` is treated before changing - a NULL `MapName` means "no map name" today, so a failed map conversion must be told apart from "none".
 
+2026-12-20: see also `drop-onto-user-menu-bar-command-line-or-viewer-long-names`, the same fallback in three other drop targets.
+
 ## Log
 
 - 2026-10-20 — created (source review:259)
 - 2026-10-20 — moved to Next position 46
+- 2026-12-20 — extended after the check of the fork comparison, 2026-12-20

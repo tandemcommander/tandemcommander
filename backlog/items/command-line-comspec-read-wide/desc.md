@@ -7,7 +7,7 @@ area: encoding
 source: manual
 who: agent
 created: 2026-10-20
-updated: 2026-10-23
+updated: 2026-12-20
 verified: -
 effort: S
 feature: -
@@ -39,8 +39,11 @@ Both sites read COMSPEC with `SalGetEnvVarU8` (UTF-8); an unset or too long COMS
 
 The policy check `SystemPolicies.GetMyCanRun(cmd)` gets the same buffer - check that it takes UTF-8.
 
+2026-12-20: part of the encoding series that starts with `forbid-code-page-windows-file-calls-in-the-core`.
+
 ## Log
 
 - 2026-10-20 — created (source manual)
 - 2026-10-20 — moved to Next position 57
 - 2026-10-23 — related item user-menu-messages-and-folder-leftovers closed: split into: user-menu-errors-name-the-file-or-folder, user-menu-hidden-batch-silent-early-end, user-menu-shortcut-start-in-folder, user-menu-unc-folder-pushd, command-line-comspec-read-wide, user-menu-long-paths - the parts replace it; maintainer 2026-10-23
+- 2026-12-20 — extended after the check of the fork comparison, 2026-12-20

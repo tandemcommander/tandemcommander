@@ -7,7 +7,7 @@ area: long-paths
 source: leftover:282
 who: agent
 created: 2026-10-21
-updated: 2026-10-21
+updated: 2026-12-20
 verified: -
 effort: S
 feature: -
@@ -43,14 +43,22 @@ The New name field (and Search for / Replace with) accepts a pattern as long as 
 it can produce needs - at least the longest component (255 UTF-16 units, 765 bytes) plus room for a
 relative path - stored, loaded and kept in its history at that length; a longer one refused as now.
 
+## Decisions
+
+- Path and name lengths follow Windows: count UTF-16 units as Windows does, never UTF-8 bytes, and apply the limit Windows has at that place. Compatibility with Windows has priority over every other reason to keep a limit (2026-12-20)
+
 ## Notes
 
 The stored values keep their registry names; only longer strings are written - no layout change,
 but an older build reading a longer value fails to load it (its `GetValue` with 520 bytes) -
 check how `GetValue` behaves then before raising the size.
 
+2026-12-20: part of the long-path series that starts with `one-path-length-rule-and-the-recycle-bin-limit`.
+
 ## Log
 
 - 2026-10-21 — created (source leftover:282)
 - 2026-10-21 — moved to Inbox
 - 2026-10-21 — moved to Next position 93
+- 2026-12-20 — extended after the check of the fork comparison, 2026-12-20
+- 2026-12-20 — maintainer decision 2026-12-20 recorded: lengths follow Windows

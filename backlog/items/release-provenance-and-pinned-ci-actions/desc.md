@@ -7,7 +7,7 @@ area: enterprise
 source: manual
 who: both
 created: 2026-12-13
-updated: 2026-12-15
+updated: 2026-12-20
 verified: -
 effort: M
 feature: -
@@ -43,6 +43,10 @@ wingetcreate on `GITHUB_PATH` (see the winget item).
 
 CI actions pinned by commit SHA; SHA-256 of every release asset published in the release notes; optionally `/Brepro` and a recorded toolchain; later a CI-built release with GitHub build attestations (needs cloud signing - the person's part).
 
+## Notes
+
+2026-12-20: the fork comparison also reports missing published hashes and build attestations.
+
 ## Log
 
 - 2026-12-13 — created (source manual)
@@ -50,3 +54,4 @@ CI actions pinned by commit SHA; SHA-256 of every release asset published in the
 - 2026-12-13 — relations from analysis:2026_12_13
 - 2026-12-13 — moved to Next
 - 2026-12-15 — related item winget-publishing-runs-an-unverified-wingetcreate-with-token done in feature 496
+- 2026-12-20 — extended after the check of the fork comparison, 2026-12-20

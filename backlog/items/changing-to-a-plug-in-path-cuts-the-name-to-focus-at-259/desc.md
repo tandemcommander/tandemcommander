@@ -7,7 +7,7 @@ area: long-paths
 source: review:380
 who: agent
 created: 2026-11-01
-updated: 2026-11-01
+updated: 2026-12-20
 verified: -
 effort: S
 feature: -
@@ -46,12 +46,20 @@ The focus name is kept whole (a heap copy or a `SAL_MAX_PATH_UTF8` buffer), or, 
 kept, no focus name is used - never a cut one. A probe (Registry Editor Find on a value with a
 300-byte name next to a value named by its first 259 bytes) shows the right item focused.
 
+## Decisions
+
+- Path and name lengths follow Windows: count UTF-16 units as Windows does, never UTF-8 bytes, and apply the limit Windows has at that place. Compatibility with Windows has priority over every other reason to keep a limit (2026-12-20)
+
 ## Notes
 
 Severity 3: focus only, narrow (names over 259 bytes); raise it if a probe shows the cut name
 focusing an existing other item.
 
+2026-12-20: part of the long-path series; see `plug-in-interface-for-long-paths`.
+
 ## Log
 
 - 2026-11-01 — created (source review:380)
 - 2026-11-01 — moved to Next position 88
+- 2026-12-20 — extended after the check of the fork comparison, 2026-12-20
+- 2026-12-20 — maintainer decision 2026-12-20 recorded: lengths follow Windows

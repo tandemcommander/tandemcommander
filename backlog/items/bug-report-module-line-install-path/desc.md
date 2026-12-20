@@ -7,7 +7,7 @@ area: encoding
 source: leftover:171
 who: agent
 created: 2026-10-14
-updated: 2026-10-17
+updated: 2026-12-20
 verified: -
 effort: S
 feature: -
@@ -34,6 +34,9 @@ The bug report names the module path in UTF-8 from any install folder (`SalGetMo
 
 The effect is on a report text only; check first what the report does with the line (shown, saved, sent).
 
+2026-12-20: the place is `src/bugreprt.cpp:1720` at f48b4167. `src/salamdr1.cpp:4650` reads the program's path the same way and then does not register the Explorer extension from such a folder; fix both here, before `forbid-code-page-windows-file-calls-in-the-core`.
+
 ## Log
 
 - 2026-10-17 — migrated from specs/NEXT-WORK.md §A (code work) (feature 242)
+- 2026-12-20 — extended after the check of the fork comparison, 2026-12-20

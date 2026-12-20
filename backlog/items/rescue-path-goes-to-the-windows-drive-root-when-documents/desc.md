@@ -7,7 +7,7 @@ area: long-paths
 source: leftover:386
 who: agent
 created: 2026-11-02
-updated: 2026-11-02
+updated: 2026-12-20
 verified: -
 effort: M
 feature: -
@@ -47,6 +47,10 @@ With the rescue path set to Documents, a panel whose path became inaccessible op
 Documents folder, however long its UTF-8 form; the settings page shows it whole. What plug-ins get
 for `SALCFG_IFPATHISINACCESSIBLEGOTO` stays within the plug-in interface (append-only).
 
+## Decisions
+
+- Path and name lengths follow Windows: count UTF-16 units as Windows does, never UTF-8 bytes, and apply the limit Windows has at that place. Compatibility with Windows has priority over every other reason to keep a limit (2026-12-20)
+
 ## Notes
 
 Review 1 of 386 (NOTE 2): the settings page (`src/dialogs5.cpp`, `IDE_DRVSPEC_ONERRGOTO`) and the
@@ -60,7 +64,11 @@ The plug-in value and the stored configuration are maintainer-owned areas (plug-
 stored data); a feature may need a decision first. Severity 2: only users with such a Documents
 folder, and the fallback is a safe folder, not another one.
 
+2026-12-20: part of the long-path series that starts with `one-path-length-rule-and-the-recycle-bin-limit`.
+
 ## Log
 
 - 2026-11-02 — created (source leftover:386)
 - 2026-11-02 — moved to Next position 137
+- 2026-12-20 — extended after the check of the fork comparison, 2026-12-20
+- 2026-12-20 — maintainer decision 2026-12-20 recorded: lengths follow Windows

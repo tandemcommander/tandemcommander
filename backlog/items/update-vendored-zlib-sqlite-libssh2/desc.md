@@ -7,7 +7,7 @@ area: enterprise
 source: manual
 who: agent
 created: 2026-12-13
-updated: 2026-12-14
+updated: 2026-12-20
 verified: -
 effort: M
 feature: -
@@ -53,6 +53,10 @@ Verified at 1c165131 (2026-12-13):
 
 zlib 1.3.1 (or current), a current SQLite and a tagged libssh2 release are vendored; `doc/third_party.txt` and `architecture/04-dependencies.md` name the versions; ZIP, SFTP and the Google Drive overlay probes pass.
 
+## Notes
+
+2026-12-20: confirmed by the fork comparison at f48b4167: zlib 1.2.11 and SQLite 3.28.0 are shipped.
+
 ## Log
 
 - 2026-12-13 — created (source manual)
@@ -62,3 +66,4 @@ zlib 1.3.1 (or current), a current SQLite and a tagged libssh2 release are vendo
 - 2026-12-13 — moved to Next
 - 2026-12-14 — related item sftp-libssh2-frees-a-server-reply-twice-cve-2026-66032 done in feature 476
 - 2026-12-14 — related item pictview-exif-library-is-libexif-0-6-20-without-later-fixes done in feature 485
+- 2026-12-20 — extended after the check of the fork comparison, 2026-12-20

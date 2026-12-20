@@ -7,7 +7,7 @@ area: ftp
 source: manual
 who: agent
 created: 2026-10-20
-updated: 2026-10-23
+updated: 2026-12-20
 verified: -
 effort: L
 feature: -
@@ -30,6 +30,10 @@ By reading at 4c6fd132: `src/plugins/ftp/operats.h:791-806` `CFTPDiskWork` (`Pat
 
 Download into and upload from a local folder of 260+ bytes, and of a file name up to the file system's limit, works (`\\?\` forms where the Win32 calls need them); a path that the file system cannot hold is still refused, never cut. Probe rows DL-LONG / UP-LONG of 215 pass with a deep local folder.
 
+## Decisions
+
+- Path and name lengths follow Windows: count UTF-16 units as Windows does, never UTF-8 bytes, and apply the limit Windows has at that place. Compatibility with Windows has priority over every other reason to keep a limit (2026-12-20)
+
 ## Approach
 
 Widen `CFTPDiskWork`, `CFTPFileToClose` and the name backups together (heap or `CSalMaxPathBuffer`-sized), use the core's long-path wide calls for create / open / delete / attributes; keep the autorename's deliberate shortening. Measure first with 215's probe and a target folder of ~300 bytes.
@@ -38,8 +42,12 @@ Widen `CFTPDiskWork`, `CFTPFileToClose` and the name backups together (heap or `
 
 Not a cut today - a refusal (215). Severity 3: deep local folders are rare and the refusal says why. The core's `SalIsValidFileNameComponent` limit (222) may meet it first for names of 86+ CJK letters - check.
 
+2026-12-20: confirmed by an outside review (`src/plugins/ftp/operats3.cpp:337`, `operats5.cpp:798` at f48b4167). Use the length rule of `one-path-length-rule-and-the-recycle-bin-limit`.
+
 ## Log
 
 - 2026-10-20 — created (source manual)
 - 2026-10-20 — moved to Next position 40
 - 2026-10-23 — related item ftp-long-name-and-path-leftovers closed: split into: ftp-pwd-and-created-path-cut (done in 277), ftp-escaped-path-does-not-fit-decision, ftp-local-long-paths, ftp-mask-letters-by-server-encoding - the parts replace it; maintainer 2026-10-23
+- 2026-12-20 — extended after the check of the fork comparison, 2026-12-20
+- 2026-12-20 — maintainer decision 2026-12-20 recorded: lengths follow Windows

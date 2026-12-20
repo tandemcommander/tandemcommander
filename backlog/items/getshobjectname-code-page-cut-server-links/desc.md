@@ -7,7 +7,7 @@ area: encoding
 source: leftover:128
 who: agent
 created: 2026-10-13
-updated: 2026-10-17
+updated: 2026-12-20
 verified: -
 effort: S
 feature: -
@@ -34,8 +34,11 @@ A server link's name is converted wide -> UTF-8 and kept whole.
 
 Reachability: the server-link branch runs only with a Network plug-in (nethood), which is off by default (`plugins.cfg`); with the default build the defect is not reachable, hence severity 2 and a low place in *Next*. If `decide-ship-network-plugin-nethood` enables the plug-in, it becomes reachable and should move up. NEXT-WORK listed it under *Code work an agent can do* with no park decision; the migration had parked it on its own judgement, the migration review (S5) reopened it.
 
+2026-12-20: belongs to the same series as `lossy-code-page-fallbacks-for-icons-shares-and-streams`; the two can share the wide helper.
+
 ## Log
 
 - 2026-10-17 — migrated from specs/NEXT-WORK.md §D (GitHub issues after 0.1.9) (feature 242)
 - 2026-10-17 — moved to Next position 40 (reopened: migration review: parked without a recorded decision)
 - 2026-10-17 — migration review S5: reachability note added
+- 2026-12-20 — extended after the check of the fork comparison, 2026-12-20

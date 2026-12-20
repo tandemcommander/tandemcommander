@@ -7,7 +7,7 @@ area: help-docs
 source: measure:080
 who: person
 created: 2026-09-20
-updated: 2026-10-17
+updated: 2026-12-20
 verified: 2026-10-17 7993914c
 effort: ?
 feature: -
@@ -34,6 +34,8 @@ specs/080-restart-manager-upgrade/REMAINING-WORK.md, *Found on the way, not part
 
 Context-sensitive F1 in dialogs was not checked. The old footer of the help pages is the parked item `help-pages-carry-2023-open-salamander-footer`.
 
+2026-12-20: the fork comparison also reports the missing manual.
+
 ## Question
 
 What should the Help commands do while the product ships no manual?
@@ -52,3 +54,4 @@ C now (removes the error box at little cost; a website link would be new network
 
 - 2026-10-17 — migrated from specs/*/REMAINING-WORK.md (feature 242)
 - 2026-10-17 — migration review N3: cross-reference to the final slug
+- 2026-12-20 — extended after the check of the fork comparison, 2026-12-20
