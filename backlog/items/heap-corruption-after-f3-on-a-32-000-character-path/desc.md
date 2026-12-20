@@ -46,6 +46,11 @@ that see the path (`CanViewFile`).
 The cause is found and fixed, with a test that fails on the code before the fix. Copying the name and
 F3 at 1,000, 10,000 and 32,000 characters work for both values of `LongPathsEnabled`.
 
+## Decisions
+
+- This item is one feature and is never split; its size or the length of a run is never a reason to stop or split (stop-rules row 5, condition c) - the maintainer wants big items finished whole (2026-12-20)
+- Stop rules 2 and 3 count ten here, not three: ten honest fix attempts, ten review rounds with MUST findings (and no progress in three in a row) before a stop - success matters more than speed (2026-12-20)
+
 ## Approach
 
 Reproduce first: repeat the steps many times, separately without command 709 and without the 317
@@ -64,3 +69,4 @@ Found on 2026-12-20 while checking a comparison of the Open Salamander forks mad
 - 2026-12-20 — created (source manual)
 - 2026-12-20 — relations added
 - 2026-12-20 — moved to Next
+- 2026-12-20 — maintainer decisions 2026-12-20: never split, ten attempts

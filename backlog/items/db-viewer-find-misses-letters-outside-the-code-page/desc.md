@@ -1,7 +1,7 @@
 ---
 title: DB Viewer: Find misses letters outside the system code page
 type: bug
-status: open
+status: rejected
 severity: 4
 area: other-plugins
 source: manual
@@ -13,7 +13,7 @@ effort: S
 feature: -
 related: [find-files-content-search-misses-utf-16-and-letter-case]
 depends-on: []
-reason: -
+reason: merged into internal-viewer-shows-utf-16-text-as-garbage to save runs - one run does the work of both; maintainer 2026-12-20
 ---
 
 # DB Viewer: Find misses letters outside the system code page
@@ -41,3 +41,4 @@ Found on 2026-12-20 while checking a comparison of the Open Salamander forks mad
 - 2026-12-20 — created (source manual)
 - 2026-12-20 — relations added
 - 2026-12-20 — moved to Next
+- 2026-12-20 — moved to Rejected: merged into internal-viewer-shows-utf-16-text-as-garbage to save runs - one run does the work of both; maintainer 2026-12-20

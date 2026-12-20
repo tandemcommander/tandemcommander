@@ -1,7 +1,7 @@
 ---
 title: Sort the remaining code-page conversions into names and real code-page data
 type: tech-debt
-status: open
+status: rejected
 severity: 3
 area: encoding
 source: manual
@@ -13,7 +13,7 @@ effort: M
 feature: -
 related: [forbid-code-page-windows-file-calls-in-the-core, under-a-code-page-that-cannot-write-the-ui-language-loadstr]
 depends-on: [forbid-code-page-windows-file-calls-in-the-core]
-reason: -
+reason: merged into lossy-code-page-fallbacks-for-icons-shares-and-streams to save runs - one run does the work of both; maintainer 2026-12-20
 ---
 
 # Sort the remaining code-page conversions into names and real code-page data
@@ -47,3 +47,4 @@ Found on 2026-12-20 while checking a comparison of the Open Salamander forks mad
 - 2026-12-20 — created (source manual)
 - 2026-12-20 — relations added
 - 2026-12-20 — moved to Next
+- 2026-12-20 — moved to Rejected: merged into lossy-code-page-fallbacks-for-icons-shares-and-streams to save runs - one run does the work of both; maintainer 2026-12-20

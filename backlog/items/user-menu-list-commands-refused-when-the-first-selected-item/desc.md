@@ -1,7 +1,7 @@
 ---
 title: User Menu list commands refused when the first selected item does not fit 259 bytes
 type: improvement
-status: open
+status: rejected
 severity: 2
 area: long-paths
 source: leftover:280
@@ -13,7 +13,7 @@ effort: M
 feature: -
 related: []
 depends-on: []
-reason: -
+reason: merged into 259-byte-limits-kept to save runs - one run does the work of both; maintainer 2026-12-20
 ---
 
 # User Menu list commands refused when the first selected item does not fit 259 bytes
@@ -60,3 +60,4 @@ the selection. Not verified beyond the review's reproduction.
 - 2026-10-21 — moved to Next position 111
 - 2026-12-20 — extended after the check of the fork comparison, 2026-12-20
 - 2026-12-20 — maintainer decision 2026-12-20 recorded: lengths follow Windows
+- 2026-12-20 — moved to Rejected: merged into 259-byte-limits-kept to save runs - one run does the work of both; maintainer 2026-12-20

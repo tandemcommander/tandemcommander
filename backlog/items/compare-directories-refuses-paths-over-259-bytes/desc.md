@@ -1,7 +1,7 @@
 ---
 title: Compare Directories stops at paths over 259 bytes
 type: bug
-status: open
+status: rejected
 severity: 5
 area: long-paths
 source: manual
@@ -13,7 +13,7 @@ effort: M
 feature: -
 related: [compare-directories-misses-a-case-only-pair-beside-a-soft, one-path-length-rule-and-the-recycle-bin-limit]
 depends-on: []
-reason: -
+reason: merged into 259-byte-limits-kept to save runs - one run does the work of both; maintainer 2026-12-20
 ---
 
 # Compare Directories stops at paths over 259 bytes
@@ -51,3 +51,4 @@ Found on 2026-12-20 while checking a comparison of the Open Salamander forks mad
 - 2026-12-20 — relations added
 - 2026-12-20 — moved to Next
 - 2026-12-20 — maintainer decision 2026-12-20 recorded: lengths follow Windows
+- 2026-12-20 — moved to Rejected: merged into 259-byte-limits-kept to save runs - one run does the work of both; maintainer 2026-12-20

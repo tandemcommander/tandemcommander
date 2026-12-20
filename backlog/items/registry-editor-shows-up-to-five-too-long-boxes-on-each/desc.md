@@ -1,7 +1,7 @@
 ---
 title: Registry Editor shows up to five too-long boxes on each Enter below a 259-byte key
 type: bug
-status: open
+status: rejected
 severity: 4
 area: long-paths
 source: measure:494
@@ -13,7 +13,7 @@ effort: M
 feature: -
 related: [relative-path-under-a-deep-plug-in-file-system-path-is]
 depends-on: []
-reason: -
+reason: merged into plug-in-interface-for-long-paths to save runs - one run does the work of both; maintainer 2026-12-20
 ---
 
 # Registry Editor shows up to five too-long boxes on each Enter below a 259-byte key
@@ -78,3 +78,4 @@ current path) would have to be checked for what a silent FALSE does there.
 - 2026-12-20 — moved to Next position 27
 - 2026-12-20 — maintainer decision 2026-12-20 recorded: lengths follow Windows
 - 2026-12-20 — 2026-12-20: the buffer of GetCurrentPath is a contract of the plug-in interface; do it after plug-in-interface-for-long-paths, which adds a variant for long paths
+- 2026-12-20 — moved to Rejected: merged into plug-in-interface-for-long-paths to save runs - one run does the work of both; maintainer 2026-12-20

@@ -1,7 +1,7 @@
 ---
 title: Release provenance: pinned CI actions, published hashes, build attestations
 type: tech-debt
-status: open
+status: rejected
 severity: 3
 area: enterprise
 source: manual
@@ -13,7 +13,7 @@ effort: M
 feature: -
 related: [pr-comment-guard-passes-prs-whose-changes-it-never-checked, release-signing-passes-files-whose-signature-lacks-timestamp]
 depends-on: []
-reason: -
+reason: merged into ci-builds-only-debug-and-runs-none-of-the-build-checks to save runs - one run does the work of both; maintainer 2026-12-20
 ---
 
 # Release provenance: pinned CI actions, published hashes, build attestations
@@ -55,3 +55,4 @@ CI actions pinned by commit SHA; SHA-256 of every release asset published in the
 - 2026-12-13 — moved to Next
 - 2026-12-15 — related item winget-publishing-runs-an-unverified-wingetcreate-with-token done in feature 496
 - 2026-12-20 — extended after the check of the fork comparison, 2026-12-20
+- 2026-12-20 — moved to Rejected: merged into ci-builds-only-debug-and-runs-none-of-the-build-checks to save runs - one run does the work of both; maintainer 2026-12-20

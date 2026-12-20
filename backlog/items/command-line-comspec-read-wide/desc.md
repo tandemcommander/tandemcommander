@@ -1,7 +1,7 @@
 ---
 title: Command line: a COMSPEC path outside ASCII is read through the code page
 type: bug
-status: open
+status: rejected
 severity: 2
 area: encoding
 source: manual
@@ -13,7 +13,7 @@ effort: S
 feature: -
 related: []
 depends-on: []
-reason: -
+reason: merged into lossy-code-page-fallbacks-for-icons-shares-and-streams to save runs - one run does the work of both; maintainer 2026-12-20
 ---
 
 # Command line: a COMSPEC path outside ASCII is read through the code page
@@ -47,3 +47,4 @@ The policy check `SystemPolicies.GetMyCanRun(cmd)` gets the same buffer - check 
 - 2026-10-20 — moved to Next position 57
 - 2026-10-23 — related item user-menu-messages-and-folder-leftovers closed: split into: user-menu-errors-name-the-file-or-folder, user-menu-hidden-batch-silent-early-end, user-menu-shortcut-start-in-folder, user-menu-unc-folder-pushd, command-line-comspec-read-wide, user-menu-long-paths - the parts replace it; maintainer 2026-10-23
 - 2026-12-20 — extended after the check of the fork comparison, 2026-12-20
+- 2026-12-20 — moved to Rejected: merged into lossy-code-page-fallbacks-for-icons-shares-and-streams to save runs - one run does the work of both; maintainer 2026-12-20

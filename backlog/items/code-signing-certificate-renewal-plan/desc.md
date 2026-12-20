@@ -1,7 +1,7 @@
 ---
 title: Plan the signing-certificate renewal so installed copies keep updating
 type: improvement
-status: open
+status: rejected
 severity: 5
 area: enterprise
 source: manual
@@ -13,7 +13,7 @@ effort: S
 feature: -
 related: [release-signing-passes-files-whose-signature-lacks-timestamp]
 depends-on: []
-reason: -
+reason: merged into ci-builds-only-debug-and-runs-none-of-the-build-checks to save runs - one run does the work of both; maintainer 2026-12-20
 ---
 
 # Plan the signing-certificate renewal so installed copies keep updating
@@ -61,3 +61,4 @@ The person's part is buying and installing the certificate.
 - 2026-12-13 — relations from analysis:2026_12_13
 - 2026-12-13 — moved to Next
 - 2026-12-20 — extended after the check of the fork comparison, 2026-12-20
+- 2026-12-20 — moved to Rejected: merged into ci-builds-only-debug-and-runs-none-of-the-build-checks to save runs - one run does the work of both; maintainer 2026-12-20

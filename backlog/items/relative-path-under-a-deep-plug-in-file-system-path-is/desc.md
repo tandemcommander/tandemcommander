@@ -1,7 +1,7 @@
 ---
 title: Relative path under a deep plug-in file-system path is refused: the core buffer for GetFullFSPath is MAX_PATH
 type: improvement
-status: open
+status: rejected
 severity: 3
 area: long-paths
 source: leftover:380
@@ -13,7 +13,7 @@ effort: M
 feature: -
 related: []
 depends-on: []
-reason: -
+reason: merged into plug-in-interface-for-long-paths to save runs - one run does the work of both; maintainer 2026-12-20
 ---
 
 # Relative path under a deep plug-in file-system path is refused: the core buffer for GetFullFSPath is MAX_PATH
@@ -66,3 +66,4 @@ not a wrong result, reached only under deep keys.
 - 2026-11-01 — moved to Next position 89
 - 2026-12-20 — extended after the check of the fork comparison, 2026-12-20
 - 2026-12-20 — maintainer decision 2026-12-20 recorded: lengths follow Windows
+- 2026-12-20 — moved to Rejected: merged into plug-in-interface-for-long-paths to save runs - one run does the work of both; maintainer 2026-12-20

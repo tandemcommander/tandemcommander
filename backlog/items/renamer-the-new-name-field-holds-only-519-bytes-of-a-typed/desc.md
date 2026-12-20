@@ -1,7 +1,7 @@
 ---
 title: Renamer: the New name field holds only 519 bytes of a typed pattern
 type: improvement
-status: open
+status: rejected
 severity: 2
 area: long-paths
 source: leftover:282
@@ -13,7 +13,7 @@ effort: S
 feature: -
 related: []
 depends-on: []
-reason: -
+reason: merged into ftp-local-long-paths to save runs - one run does the work of both; maintainer 2026-12-20
 ---
 
 # Renamer: the New name field holds only 519 bytes of a typed pattern
@@ -62,3 +62,4 @@ check how `GetValue` behaves then before raising the size.
 - 2026-10-21 — moved to Next position 93
 - 2026-12-20 — extended after the check of the fork comparison, 2026-12-20
 - 2026-12-20 — maintainer decision 2026-12-20 recorded: lengths follow Windows
+- 2026-12-20 — moved to Rejected: merged into ftp-local-long-paths to save runs - one run does the work of both; maintainer 2026-12-20

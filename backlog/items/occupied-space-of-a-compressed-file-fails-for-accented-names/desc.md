@@ -1,7 +1,7 @@
 ---
 title: Occupied space of compressed or sparse files fails for accented names
 type: bug
-status: open
+status: rejected
 severity: 4
 area: file-ops
 source: manual
@@ -13,7 +13,7 @@ effort: S
 feature: -
 related: [forbid-code-page-windows-file-calls-in-the-core]
 depends-on: []
-reason: -
+reason: merged into moving-with-permissions-reads-them-by-a-code-page-call to save runs - one run does the work of both; maintainer 2026-12-20
 ---
 
 # Occupied space of compressed or sparse files fails for accented names
@@ -48,3 +48,4 @@ Found on 2026-12-20 while checking a comparison of the Open Salamander forks mad
 - 2026-12-20 — created (source manual)
 - 2026-12-20 — relations added
 - 2026-12-20 — moved to Next
+- 2026-12-20 — moved to Rejected: merged into moving-with-permissions-reads-them-by-a-code-page-call to save runs - one run does the work of both; maintainer 2026-12-20

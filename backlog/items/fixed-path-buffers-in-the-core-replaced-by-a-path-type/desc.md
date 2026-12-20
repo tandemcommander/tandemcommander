@@ -45,6 +45,8 @@ expands to 520 or more units; `src/shellib.cpp`, around line 2500, refuses a pic
 
 - Path and name lengths follow Windows: count UTF-16 units as Windows does, never UTF-8 bytes, and apply the limit Windows has at that place. Compatibility with Windows has priority over every other reason to keep a limit (2026-12-20)
 - Support Windows as fully as possible, or better: where the system allows more than its own tools such as Explorer do, the program uses it (2026-12-20)
+- This item is one feature and is never split; its size or the length of a run is never a reason to stop or split (stop-rules row 5, condition c) - the maintainer wants big items finished whole (2026-12-20)
+- Stop rules 2 and 3 count ten here, not three: ten honest fix attempts, ten review rounds with MUST findings (and no progress in three in a row) before a stop - success matters more than speed (2026-12-20)
 
 ## Approach
 
@@ -65,3 +67,4 @@ Found on 2026-12-20 while checking a comparison of the Open Salamander forks mad
 - 2026-12-20 — the limits of 097 and 101 are open again
 - 2026-12-20 — maintainer decision 2026-12-20 recorded: lengths follow Windows
 - 2026-12-20 — maintainer decision 2026-12-20 recorded: as good as Windows or better
+- 2026-12-20 — maintainer decisions 2026-12-20: never split, ten attempts

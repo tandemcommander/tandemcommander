@@ -1,7 +1,7 @@
 ---
 title: Rescue path goes to the Windows drive root when Documents needs more than 259 bytes
 type: improvement
-status: open
+status: rejected
 severity: 2
 area: long-paths
 source: leftover:386
@@ -13,7 +13,7 @@ effort: M
 feature: -
 related: []
 depends-on: []
-reason: -
+reason: merged into 259-byte-limits-kept to save runs - one run does the work of both; maintainer 2026-12-20
 ---
 
 # Rescue path goes to the Windows drive root when Documents needs more than 259 bytes
@@ -72,3 +72,4 @@ folder, and the fallback is a safe folder, not another one.
 - 2026-11-02 — moved to Next position 137
 - 2026-12-20 — extended after the check of the fork comparison, 2026-12-20
 - 2026-12-20 — maintainer decision 2026-12-20 recorded: lengths follow Windows
+- 2026-12-20 — moved to Rejected: merged into 259-byte-limits-kept to save runs - one run does the work of both; maintainer 2026-12-20

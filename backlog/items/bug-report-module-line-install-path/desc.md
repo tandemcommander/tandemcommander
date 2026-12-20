@@ -1,7 +1,7 @@
 ---
 title: Bug report's module line from an install folder outside the code page
 type: bug
-status: open
+status: rejected
 severity: 2
 area: encoding
 source: leftover:171
@@ -13,7 +13,7 @@ effort: S
 feature: -
 related: []
 depends-on: []
-reason: -
+reason: merged into moving-with-permissions-reads-them-by-a-code-page-call to save runs - one run does the work of both; maintainer 2026-12-20
 ---
 
 # Bug report's module line from an install folder outside the code page
@@ -40,3 +40,4 @@ The effect is on a report text only; check first what the report does with the l
 
 - 2026-10-17 — migrated from specs/NEXT-WORK.md §A (code work) (feature 242)
 - 2026-12-20 — extended after the check of the fork comparison, 2026-12-20
+- 2026-12-20 — moved to Rejected: merged into moving-with-permissions-reads-them-by-a-code-page-call to save runs - one run does the work of both; maintainer 2026-12-20

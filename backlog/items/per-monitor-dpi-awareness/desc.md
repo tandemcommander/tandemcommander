@@ -32,6 +32,11 @@ Analysis of 2026-12-13 at f182e26b, by reading (not measured unless stated): `ar
 
 PerMonitorV2 with correct relayout of panels, toolbars and dialogs on `WM_DPICHANGED`; as a first step the admin guide states the program is system-DPI-aware.
 
+## Decisions
+
+- This item is one feature and is never split; its size or the length of a run is never a reason to stop or split (stop-rules row 5, condition c) - the maintainer wants big items finished whole (2026-12-20)
+- Stop rules 2 and 3 count ten here, not three: ten honest fix attempts, ten review rounds with MUST findings (and no progress in three in a row) before a stop - success matters more than speed (2026-12-20)
+
 ## Notes
 
 2026-12-20: confirmed at f48b4167: `src/manifest.xml` declares only `dpiAware` = `true` (system DPI).
@@ -41,3 +46,4 @@ PerMonitorV2 with correct relayout of panels, toolbars and dialogs on `WM_DPICHA
 - 2026-12-13 — created (source manual)
 - 2026-12-13 — moved to Next
 - 2026-12-20 — extended after the check of the fork comparison, 2026-12-20
+- 2026-12-20 — maintainer decisions 2026-12-20: never split, ten attempts

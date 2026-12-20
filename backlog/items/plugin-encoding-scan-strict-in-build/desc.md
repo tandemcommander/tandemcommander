@@ -42,6 +42,11 @@ The scan reads `*.cpp` only - headers are item `check-encoding-skips-header-file
 `build.cmd` fails when a shipped plug-in (`plugins.cfg` on) has an unannotated finding, and passes
 at the tree's state; plug-ins that are off are still reported, not failed.
 
+## Decisions
+
+- This item is one feature and is never split; its size or the length of a run is never a reason to stop or split (stop-rules row 5, condition c) - the maintainer wants big items finished whole (2026-12-20)
+- Stop rules 2 and 3 count ten here, not three: ten honest fix attempts, ten review rounds with MUST findings (and no progress in three in a row) before a stop - success matters more than speed (2026-12-20)
+
 ## Approach
 
 An option such as `--plugins --strict` that fails only on files of plug-ins that are on in
@@ -70,3 +75,4 @@ Items for the plug-ins that are off (`automation-script-folder-list-code-page`,
 - 2026-11-01 — feature 379: two more real defects in shipped plug-ins block a strict scan - tar-wtf8-names-read-in-code-page, uncab-wtf8-flagged-name-refused (adding them to depends-on is the maintainer's step)
 - 2026-11-01 — feature 379 review 1: rows 32-34 (automation/strconv.cpp) are a real defect too - automation-ole2t-captions-and-value-names (plug-in off)
 - 2026-12-20 — extended after the check of the fork comparison, 2026-12-20
+- 2026-12-20 — maintainer decisions 2026-12-20: never split, ten attempts

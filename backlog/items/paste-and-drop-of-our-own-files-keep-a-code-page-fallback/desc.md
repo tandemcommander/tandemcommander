@@ -1,7 +1,7 @@
 ---
 title: Paste and drop of our own files keep a code-page fallback for a name on low memory
 type: bug
-status: open
+status: rejected
 severity: 3
 area: encoding
 source: review:259
@@ -13,7 +13,7 @@ effort: S
 feature: -
 related: []
 depends-on: []
-reason: -
+reason: merged into drop-onto-user-menu-bar-command-line-or-viewer-long-names to save runs - one run does the work of both; maintainer 2026-12-20
 ---
 
 # Paste and drop of our own files keep a code-page fallback for a name on low memory
@@ -41,3 +41,4 @@ Check the callers of `CCopyMoveRecord` (`ProcessClipboardData` wide / ANSI loops
 - 2026-10-20 — created (source review:259)
 - 2026-10-20 — moved to Next position 46
 - 2026-12-20 — extended after the check of the fork comparison, 2026-12-20
+- 2026-12-20 — moved to Rejected: merged into drop-onto-user-menu-bar-command-line-or-viewer-long-names to save runs - one run does the work of both; maintainer 2026-12-20

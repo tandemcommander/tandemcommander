@@ -39,6 +39,11 @@ characters). It runs with `LongPathsEnabled` 0 and 1, and with code page 1250 an
 "Beta: Use Unicode UTF-8". A test fails when the program ends, when the application log holds a crash, or
 when items are missing on the disk.
 
+## Decisions
+
+- This item is one feature and is never split; its size or the length of a run is never a reason to stop or split (stop-rules row 5, condition c) - the maintainer wants big items finished whole (2026-12-20)
+- Stop rules 2 and 3 count ten here, not three: ten honest fix attempts, ten review rounds with MUST findings (and no progress in three in a row) before a stop - success matters more than speed (2026-12-20)
+
 ## Approach
 
 Reuse the attached parts and the sandbox states of feature 464 (`sbx464.ps1`). Keep dumps and the event
@@ -57,3 +62,4 @@ Found on 2026-12-20 while checking a comparison of the Open Salamander forks mad
 - 2026-12-20 — attached lib.ps1 (12.5 KB)
 - 2026-12-20 — attached make_testdata.ps1 (39.4 KB)
 - 2026-12-20 — moved to Next
+- 2026-12-20 — maintainer decisions 2026-12-20: never split, ten attempts

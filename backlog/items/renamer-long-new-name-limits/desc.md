@@ -1,7 +1,7 @@
 ---
 title: Renamer: a new name is capped at 259 bytes; a subfolder item refused at 260
 type: bug
-status: open
+status: rejected
 severity: 3
 area: long-paths
 source: review:207
@@ -13,7 +13,7 @@ effort: M
 feature: -
 related: []
 depends-on: []
-reason: -
+reason: merged into ftp-local-long-paths to save runs - one run does the work of both; maintainer 2026-12-20
 ---
 
 # Renamer: a new name is capped at 259 bytes; a subfolder item refused at 260
@@ -46,3 +46,4 @@ A new name of any length the file system accepts is built on the heap (never cut
 - 2026-10-23 — unblocked: rules of 2026-10-23: a run carries over origin/282-renamer-long-new-name (SKILL.md 4.6) and fixes review 2 MUST 1 (regex stack on long names) and MUST 2 (manual mode wrapped lines), corrects the CHANGELOG entry, up to three reviews
 - 2026-12-20 — extended after the check of the fork comparison, 2026-12-20
 - 2026-12-20 — maintainer decision 2026-12-20 recorded: lengths follow Windows
+- 2026-12-20 — moved to Rejected: merged into ftp-local-long-paths to save runs - one run does the work of both; maintainer 2026-12-20

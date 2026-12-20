@@ -1,7 +1,7 @@
 ---
 title: Two stray files are tracked in the repository root
 type: tech-debt
-status: open
+status: rejected
 severity: 0
 area: tooling
 source: manual
@@ -13,7 +13,7 @@ effort: S
 feature: -
 related: []
 depends-on: []
-reason: -
+reason: merged into ci-builds-only-debug-and-runs-none-of-the-build-checks to save runs - one run does the work of both; maintainer 2026-12-20
 ---
 
 # Two stray files are tracked in the repository root
@@ -38,3 +38,4 @@ Found on 2026-12-20 while checking a comparison of the Open Salamander forks mad
 
 - 2026-12-20 — created (source manual)
 - 2026-12-20 — moved to Next
+- 2026-12-20 — moved to Rejected: merged into ci-builds-only-debug-and-runs-none-of-the-build-checks to save runs - one run does the work of both; maintainer 2026-12-20

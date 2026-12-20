@@ -1,7 +1,7 @@
 ---
 title: The core reads volume names with the code-page API on UTF-8 paths
 type: bug
-status: open
+status: rejected
 severity: 3
 area: encoding
 source: measure:324
@@ -13,7 +13,7 @@ effort: S
 feature: -
 related: []
 depends-on: []
-reason: -
+reason: merged into moving-with-permissions-reads-them-by-a-code-page-call to save runs - one run does the work of both; maintainer 2026-12-20
 ---
 
 # The core reads volume names with the code-page API on UTF-8 paths
@@ -65,3 +65,4 @@ Confirmed at f48b4167 (2026-12-20) by the same trial: `src/salamdr1.cpp:1374, 14
 - 2026-10-23 — related item undelete-skips-its-same-partition-warning-when-the-target done in feature 324
 - 2026-10-23 — moved to Next position 64
 - 2026-12-20 — extended after the check of the fork comparison, 2026-12-20
+- 2026-12-20 — moved to Rejected: merged into moving-with-permissions-reads-them-by-a-code-page-call to save runs - one run does the work of both; maintainer 2026-12-20

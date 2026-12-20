@@ -61,6 +61,8 @@ build for a direct call, for a call through the macro and for a function pointer
 
 - Keep the core in UTF-8 with wrappers around the wide Windows functions; no rewrite to UTF-16 - the core works and most defects found come from elsewhere (2026-12-20)
 - Forbid the A versions of the file functions completely and allow only marked exceptions - the check must not depend on the name of a variable (2026-12-20)
+- This item is one feature and is never split; its size or the length of a run is never a reason to stop or split (stop-rules row 5, condition c) - the maintainer wants big items finished whole (2026-12-20)
+- Stop rules 2 and 3 count ten here, not three: ten honest fix attempts, ten review rounds with MUST findings (and no progress in three in a row) before a stop - success matters more than speed (2026-12-20)
 
 ## Approach
 
@@ -97,3 +99,4 @@ The code-page services for older plug-ins (`SafeGetOpenFileName`, `EnumInstalled
 - 2026-12-20 — attached run-trial.ps1 (737 B)
 - 2026-12-20 — moved to Next
 - 2026-12-20 — lasting exceptions named
+- 2026-12-20 — maintainer decisions 2026-12-20: never split, ten attempts

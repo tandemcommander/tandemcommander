@@ -1,7 +1,7 @@
 ---
 title: Logging in to an inaccessible UNC path with a non-ASCII share name uses code-page APIs
 type: bug
-status: open
+status: rejected
 severity: 3
 area: encoding
 source: measure:264
@@ -13,7 +13,7 @@ effort: M
 feature: -
 related: []
 depends-on: []
-reason: -
+reason: merged into moving-with-permissions-reads-them-by-a-code-page-call to save runs - one run does the work of both; maintainer 2026-12-20
 ---
 
 # Logging in to an inaccessible UNC path with a non-ASCII share name uses code-page APIs
@@ -66,3 +66,4 @@ Confirmed at f48b4167 (2026-12-20) by the compiler trial of `forbid-code-page-wi
 - 2026-10-20 — related item remembered-network-drive-with-a-non-code-page-or-long-path done in feature 264
 - 2026-10-20 — moved to Next position 43
 - 2026-12-20 — extended after the check of the fork comparison, 2026-12-20
+- 2026-12-20 — moved to Rejected: merged into moving-with-permissions-reads-them-by-a-code-page-call to save runs - one run does the work of both; maintainer 2026-12-20

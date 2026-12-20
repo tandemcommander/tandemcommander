@@ -1,7 +1,7 @@
 ---
 title: Find Files misses text in UTF-16 files and accented letters in other case
 type: improvement
-status: open
+status: rejected
 severity: 5
 area: panels-ui
 source: manual
@@ -13,7 +13,7 @@ effort: L
 feature: -
 related: [internal-viewer-shows-utf-16-text-as-garbage]
 depends-on: []
-reason: -
+reason: merged into internal-viewer-shows-utf-16-text-as-garbage to save runs - one run does the work of both; maintainer 2026-12-20
 ---
 
 # Find Files misses text in UTF-16 files and accented letters in other case
@@ -51,3 +51,4 @@ Found on 2026-12-20 while checking a comparison of the Open Salamander forks mad
 - 2026-12-20 — created (source manual)
 - 2026-12-20 — relations added
 - 2026-12-20 — moved to Next
+- 2026-12-20 — moved to Rejected: merged into internal-viewer-shows-utf-16-text-as-garbage to save runs - one run does the work of both; maintainer 2026-12-20

@@ -1,7 +1,7 @@
 ---
 title: Deleting to the Recycle Bin can end half done without any message
 type: bug
-status: open
+status: rejected
 severity: 6
 area: file-ops
 source: manual
@@ -13,7 +13,7 @@ effort: M
 feature: -
 related: [one-path-length-rule-and-the-recycle-bin-limit, cloud-placeholder-deep-path-onedrive]
 depends-on: []
-reason: -
+reason: merged into one-path-length-rule-and-the-recycle-bin-limit to save runs - one run does the work of both; maintainer 2026-12-20
 ---
 
 # Deleting to the Recycle Bin can end half done without any message
@@ -53,3 +53,4 @@ Found on 2026-12-20 while checking a comparison of the Open Salamander forks mad
 - 2026-12-20 — created (source manual)
 - 2026-12-20 — relations added
 - 2026-12-20 — moved to Next
+- 2026-12-20 — moved to Rejected: merged into one-path-length-rule-and-the-recycle-bin-limit to save runs - one run does the work of both; maintainer 2026-12-20

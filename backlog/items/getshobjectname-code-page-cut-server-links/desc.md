@@ -1,7 +1,7 @@
 ---
 title: GetSHObjectName converts through CP_ACP and cuts at MAX_PATH (server links)
 type: bug
-status: open
+status: rejected
 severity: 2
 area: encoding
 source: leftover:128
@@ -13,7 +13,7 @@ effort: S
 feature: -
 related: [decide-ship-network-plugin-nethood]
 depends-on: []
-reason: -
+reason: merged into lossy-code-page-fallbacks-for-icons-shares-and-streams to save runs - one run does the work of both; maintainer 2026-12-20
 ---
 
 # GetSHObjectName converts through CP_ACP and cuts at MAX_PATH (server links)
@@ -42,3 +42,4 @@ Reachability: the server-link branch runs only with a Network plug-in (nethood),
 - 2026-10-17 — moved to Next position 40 (reopened: migration review: parked without a recorded decision)
 - 2026-10-17 — migration review S5: reachability note added
 - 2026-12-20 — extended after the check of the fork comparison, 2026-12-20
+- 2026-12-20 — moved to Rejected: merged into lossy-code-page-fallbacks-for-icons-shares-and-streams to save runs - one run does the work of both; maintainer 2026-12-20

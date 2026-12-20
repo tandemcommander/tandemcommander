@@ -53,6 +53,11 @@ Verified at 1c165131 (2026-12-13):
 
 zlib 1.3.1 (or current), a current SQLite and a tagged libssh2 release are vendored; `doc/third_party.txt` and `architecture/04-dependencies.md` name the versions; ZIP, SFTP and the Google Drive overlay probes pass.
 
+## Decisions
+
+- This item is one feature and is never split; its size or the length of a run is never a reason to stop or split (stop-rules row 5, condition c) - the maintainer wants big items finished whole (2026-12-20)
+- Stop rules 2 and 3 count ten here, not three: ten honest fix attempts, ten review rounds with MUST findings (and no progress in three in a row) before a stop - success matters more than speed (2026-12-20)
+
 ## Notes
 
 2026-12-20: confirmed by the fork comparison at f48b4167: zlib 1.2.11 and SQLite 3.28.0 are shipped.
@@ -67,3 +72,4 @@ zlib 1.3.1 (or current), a current SQLite and a tagged libssh2 release are vendo
 - 2026-12-14 — related item sftp-libssh2-frees-a-server-reply-twice-cve-2026-66032 done in feature 476
 - 2026-12-14 — related item pictview-exif-library-is-libexif-0-6-20-without-later-fixes done in feature 485
 - 2026-12-20 — extended after the check of the fork comparison, 2026-12-20
+- 2026-12-20 — maintainer decisions 2026-12-20: never split, ten attempts

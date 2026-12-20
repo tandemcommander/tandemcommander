@@ -1,7 +1,7 @@
 ---
 title: Saved FTP and SFTP passwords: DPAPI by default and a stronger key derivation
 type: improvement
-status: open
+status: rejected
 severity: 5
 area: enterprise
 source: manual
@@ -13,7 +13,7 @@ effort: M
 feature: -
 related: [zip-sftp-passwords-real-keyboard-086-094, saved-password-code-frees-secrets-without-wiping-them]
 depends-on: []
-reason: -
+reason: merged into sftp-login-with-a-one-time-code to save runs - one run does the work of both; maintainer 2026-12-20
 ---
 
 # Saved FTP and SFTP passwords: DPAPI by default and a stronger key derivation
@@ -63,3 +63,4 @@ Newly saved passwords are protected with DPAPI (current user) as the base layer,
 - 2026-12-13 — relations from analysis:2026_12_13
 - 2026-12-13 — moved to Next
 - 2026-12-20 — extended after the check of the fork comparison, 2026-12-20
+- 2026-12-20 — moved to Rejected: merged into sftp-login-with-a-one-time-code to save runs - one run does the work of both; maintainer 2026-12-20

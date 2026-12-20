@@ -1,7 +1,7 @@
 ---
 title: Archive Update: Copy Selected To refuses an edited member whose target path is over 259 units
 type: improvement
-status: open
+status: rejected
 severity: 3
 area: long-paths
 source: review:275
@@ -13,7 +13,7 @@ effort: S
 feature: -
 related: []
 depends-on: []
-reason: -
+reason: merged into 259-byte-limits-kept to save runs - one run does the work of both; maintainer 2026-12-20
 ---
 
 # Archive Update: Copy Selected To refuses an edited member whose target path is over 259 units
@@ -46,3 +46,4 @@ Low severity: *Update All* packs such edits back correctly (probe 275 row EDITDE
 - 2026-10-21 — moved to Next position 42
 - 2026-12-20 — extended after the check of the fork comparison, 2026-12-20
 - 2026-12-20 — maintainer decision 2026-12-20 recorded: lengths follow Windows
+- 2026-12-20 — moved to Rejected: merged into 259-byte-limits-kept to save runs - one run does the work of both; maintainer 2026-12-20

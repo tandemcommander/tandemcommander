@@ -1,7 +1,7 @@
 ---
 title: Changing to a plug-in path cuts the name to focus at 259 bytes and may focus another item
 type: bug
-status: open
+status: rejected
 severity: 3
 area: long-paths
 source: review:380
@@ -13,7 +13,7 @@ effort: S
 feature: -
 related: []
 depends-on: []
-reason: -
+reason: merged into plug-in-interface-for-long-paths to save runs - one run does the work of both; maintainer 2026-12-20
 ---
 
 # Changing to a plug-in path cuts the name to focus at 259 bytes and may focus another item
@@ -63,3 +63,4 @@ focusing an existing other item.
 - 2026-11-01 — moved to Next position 88
 - 2026-12-20 — extended after the check of the fork comparison, 2026-12-20
 - 2026-12-20 — maintainer decision 2026-12-20 recorded: lengths follow Windows
+- 2026-12-20 — moved to Rejected: merged into plug-in-interface-for-long-paths to save runs - one run does the work of both; maintainer 2026-12-20

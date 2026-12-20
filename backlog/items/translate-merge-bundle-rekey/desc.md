@@ -1,7 +1,7 @@
 ---
 title: Translation merge keys by bundle ordinal; removing a bundle needs a re-key
 type: tech-debt
-status: open
+status: rejected
 severity: 2
 area: translations
 source: leftover:084
@@ -13,7 +13,7 @@ effort: M
 feature: -
 related: []
 depends-on: []
-reason: -
+reason: merged into translated-menus-show-the-last-caption-on-every-popup to save runs - one run does the work of both; maintainer 2026-12-20
 ---
 
 # Translation merge keys by bundle ordinal; removing a bundle needs a re-key
@@ -44,3 +44,4 @@ Fold 084's `rekey_stringtables.py` logic into `tools/translate` (`match.py`), wi
 - 2026-10-23 — related item translations-clipped-labels closed: split into: translations-clipped-labels-cs, -de, -fr, -nl, -hu, -ro, -sk, -es and translate-merge-bundle-rekey - the parts replace it; maintainer 2026-10-23
 - 2026-12-20 — extended after the check of the fork comparison, 2026-12-20
 - 2026-12-20 — moved to Next position 47
+- 2026-12-20 — moved to Rejected: merged into translated-menus-show-the-last-caption-on-every-popup to save runs - one run does the work of both; maintainer 2026-12-20

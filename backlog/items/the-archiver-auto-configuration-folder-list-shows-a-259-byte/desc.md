@@ -1,7 +1,7 @@
 ---
 title: The archiver auto-configuration folder list shows a 259-byte path cut and stores it cut
 type: bug
-status: open
+status: rejected
 severity: 2
 area: long-paths
 source: review:468
@@ -13,7 +13,7 @@ effort: S
 feature: -
 related: []
 depends-on: []
-reason: -
+reason: merged into 259-byte-limits-kept to save runs - one run does the work of both; maintainer 2026-12-20
 ---
 
 # The archiver auto-configuration folder list shows a 259-byte path cut and stores it cut
@@ -44,3 +44,4 @@ A folder of 259 bytes is shown whole in the in-place edit (copy with the buffer'
 - 2026-12-13 — moved to Next
 - 2026-12-20 — extended after the check of the fork comparison, 2026-12-20
 - 2026-12-20 — maintainer decision 2026-12-20 recorded: lengths follow Windows
+- 2026-12-20 — moved to Rejected: merged into 259-byte-limits-kept to save runs - one run does the work of both; maintainer 2026-12-20
