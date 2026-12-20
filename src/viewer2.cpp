@@ -8,6 +8,7 @@
 
 #include "viewer.h"
 #include "codetbl.h"
+#include "salloopclose.h" // feature 515
 
 #include "cfgdlg.h"
 #include "dialogs.h"
@@ -311,11 +312,21 @@ unsigned ThreadViewerMessageLoopBody(void* parameter)
     if (ok) // if the window was created, run the application loop
     {
         CALL_STACK_MESSAGE1("ThreadViewerMessageLoopBody::message_loop");
+        HWND viewHWindow = view->HWindow; // because WM_QUIT leaves the window object unallocated
+        // feature 515: a close request that arrived inside a loop of the viewer's own code (its
+        // long-line question during this OpenFile, any box, dialog or menu) is pending; it is carried
+        // out here, where none of the viewer's code is on the stack - as a WM_CLOSE at depth 1, the
+        // same close as before (settings saved at WM_DESTROY)
+        CSalNestedCloseState* nested = ViewerThreadNestedClose();
         if (SalGetFullName(name))
+        {
+            CViewerNestedScope openScope; // OpenFile is the viewer's own code like its window procedure
             view->OpenFile(name, caption, wholeCaption);
+        }
+        if (SalNestedTakePending(nested) && IsWindow(viewHWindow))
+            SendMessageW(viewHWindow, WM_CLOSE, 0, 0);
 
         MSG msg;
-        HWND viewHWindow = view->HWindow; // because WM_QUIT leaves the window object unallocated
         // feature 154: wide, as the thread's main loop (093) - the code-page form turned a character
         // typed meanwhile into a Unicode field and outside the layout's code page into '?'
         while (GetMessageW(&msg, NULL, 0, 0))
@@ -325,6 +336,8 @@ unsigned ThreadViewerMessageLoopBody(void* parameter)
                 TranslateMessage(&msg);
                 DispatchMessageW(&msg);
             }
+            if (SalNestedTakePending(nested) && IsWindow(viewHWindow))
+                SendMessageW(viewHWindow, WM_CLOSE, 0, 0);
         }
     }
 

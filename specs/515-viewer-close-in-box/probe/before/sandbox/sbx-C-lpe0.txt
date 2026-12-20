@@ -1,0 +1,16 @@
+hcf3_probe sbx-C-lpe0
+Program : C:\TC\tandemcommander.exe
+Date    : 2026-12-20 21:56; registry key existed True; ACP 1250; LongPathsEnabled 0; repeat 1; wait 10 s
+
+Fixture 32000False: folder 31949 chars, file 32000 chars
+L32000c    F3     PASS        viewer window class 'Salamander's Viewer Window' title length 268; alive after 10 s: True; other windows: [#32770 'Viewer'] [Static id=2477] This file contains line with more than 10000 characters. It's probably binary file. Do you want to see this file in hexadecimal mode? WARNING: Viewing of file with extremely long lines in text mode can be slow. | [Button id=6] &Yes | [Button id=7] &No
+L32000c    END    FAIL        exit ended by the probe; alive True; WM_NULL False; stray 0; new reports 1 [TC0.6.1X64-20261220-215635.TXT: Information About Exception: / Exception: access violation: write on 0x000002AFE5E3CC2C / ThreadViewerMessageLoopBody(): (text/hex viewer) / ThreadViewerMessageLoopBody::message_loop / vsprintf error in: CViewerWindow::OpenFile(%s, %s) / CViewerWindow::FileChanged(, 0, , 1,) / CViewerWindow::HeightChanged() / CViewerWindow::FindSeekBefore(32076, 46, , ,) / CViewerWindow::FindPreviousEOL(31998, 0, , , 1, 0, , , , , 0) / WinMainBody::FindLatestConfiguration / WinMainBody::StartupDialog / WinMainBody::inicialization]; FATAL: [#32770 'Tandem Commander 0.6.1 (x64)'] [Button id=2] OK | [Static id=65535] A problem has occurred, forcing Tandem Commander to close. A bug report has been saved to: C:\Users\WDAGUtilityAccount\AppData\Local\Tandem Commander\TC0.6.1X64-20261220-215635.TXT Nothing is sent anywhere. If you want to help improve Tandem Commander, please attach this file to an issue at github.com/tandemcommander/tandemcommander/issues.
+Fixture 10000False: folder 9949 chars, file 10000 chars
+L10000c    F3     PASS        viewer window class 'Salamander's Viewer Window' title length 268; alive after 10 s: True; other windows: none
+L10000c    END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+Fixture 1000False: folder 949 chars, file 1000 chars
+L1000c     F3     PASS        viewer window class 'Salamander's Viewer Window' title length 278; alive after 10 s: True; other windows: none
+L1000c     END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+Registry: restored; identical=True; SHA-256 before 3F7ECD88C483D003F40450856310BC69F36F95F4ADF1268A02EA4B78273C046F / after 3F7ECD88C483D003F40450856310BC69F36F95F4ADF1268A02EA4B78273C046F
+
+Rows: PASS 5, FAIL 1, NOT DRIVEN 0. Left running: 0; fixture removed: True; registry restored+identical: True

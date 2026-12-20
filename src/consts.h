@@ -2041,6 +2041,7 @@ DWORD CfgSkillLevelToMenu(BYTE cfgSkillLevel);
 #define IDT_TREEPROBE 960         // feature 454: the next slice of looking into collapsed folders of a tree (panel)
 #define IDT_TREEPROBE_EMPTY 961   // feature 454: the tree's folders answered "empty" are looked at again (panel)
 #define IDT_CFGREADONLY 962       // feature 473: retry showing the "settings will not be saved" message (main window)
+#define IDT_VIEWERCLOSEPENDING 963 // feature 515: a pending close of the internal viewer ends its own boxes and menus (viewer)
 
 // Feature 428: the key the configuration root (SALAMANDER_ROOT_REG, SalamanderConfigurationRoots)
 // lives under. The normal edition: HKEY_CURRENT_USER, a constant - nothing changes. The portable

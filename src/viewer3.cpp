@@ -15,6 +15,7 @@
 #include "salheapstr.h"     // feature 172
 #include "salsafereplace.h" // feature 173
 #include "salviewfind.h"    // feature 446
+#include "salloopclose.h"   // feature 515
 
 BOOL ViewerActive(HWND hwnd)
 {
@@ -433,8 +434,117 @@ void CViewerWindow::EnsureXVisibleInView(__int64 x, BOOL showPrevChar, BOOL& ful
 
 #define WM_MOUSEHWHEEL 0x020E
 
+// feature 515: a WM_CLOSE dispatched by a loop the viewer's own code opened (its long-line question
+// during OpenFile, any box, dialog or menu) destroyed the window there; WinLib deleted the object at
+// WM_DESTROY and the code that opened the loop ran on in freed memory (heap corruption 0xc0000374 on
+// exit with the question open). The thread counts the frames of the viewer's code; a close request
+// below another frame is pending until the thread's main loop is back at the top (viewer2.cpp).
+static thread_local CSalNestedCloseState ViewerNestedClose = {0, FALSE};
+
+CSalNestedCloseState* ViewerThreadNestedClose()
+{
+    return &ViewerNestedClose;
+}
+
+CViewerNestedScope::CViewerNestedScope()
+{
+    SalNestedEnter(&ViewerNestedClose);
+}
+
+CViewerNestedScope::~CViewerNestedScope()
+{
+    SalNestedLeave(&ViewerNestedClose);
+}
+
+// TRUE when 'w' is owned by 'owner', directly or through other owned windows (a box of a dialog)
+static BOOL ViewerIsOwnedBy(HWND w, HWND owner)
+{
+    for (HWND o = GetWindow(w, GW_OWNER); o != NULL; o = GetWindow(o, GW_OWNER))
+    {
+        if (o == owner)
+            return TRUE;
+    }
+    return FALSE;
+}
+
+static BOOL CALLBACK ViewerEndOwnDialogsProc(HWND w, LPARAM lParam)
+{
+    WCHAR cls[16];
+    if (GetClassNameW(w, cls, _countof(cls)) > 0 && wcscmp(cls, L"#32770") == 0 &&
+        ViewerIsOwnedBy(w, (HWND)lParam))
+    {
+        int cmd = SalLoopCancelCommand(GetDlgItem(w, IDCANCEL) != NULL, GetDlgItem(w, IDNO) != NULL,
+                                       GetDlgItem(w, IDABORT) != NULL, GetDlgItem(w, IDOK) != NULL);
+        if (cmd != 0)
+            PostMessageW(w, WM_COMMAND, MAKEWPARAM(cmd, BN_CLICKED), (LPARAM)GetDlgItem(w, cmd));
+    }
+    return TRUE; // all windows of the thread
+}
+
+void CViewerWindow::EndOwnLoopsForClose()
+{
+    EndMenu(); // the window's menu or context menu ends without a command (nothing when none is open)
+    EnumThreadWindows(GetCurrentThreadId(), ViewerEndOwnDialogsProc, (LPARAM)HWindow);
+}
+
+BOOL CViewerWindow::CloseRequestAllowed()
+{
+    if (SalNestedCloseRequest(&ViewerNestedClose))
+        return TRUE;
+    TRACE_I("CViewerWindow: a close request inside the viewer's own loop - pending until it ends (feature 515)");
+    EndOwnLoopsForClose();
+    // a box or menu opened later (the code after the cancelled box shows another one) is ended too;
+    // the loops dispatch the timer to the window
+    SetTimer(HWindow, IDT_VIEWERCLOSEPENDING, 100, NULL);
+    return FALSE;
+}
+
 LRESULT
 CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
+{
+    // feature 515: counted before any of the viewer's code runs; the scope never touches the object
+    // (a handler may destroy the window, WinLib deletes the object after this function returns)
+    CViewerNestedScope nested;
+    switch (uMsg)
+    {
+    case WM_CLOSE:
+    {
+        if (!CloseRequestAllowed())
+            return 0; // pending: carried out by the thread's main loop
+        break;        // DefWindowProc destroys the window, as before
+    }
+
+    case WM_TIMER:
+    {
+        if (wParam == IDT_VIEWERCLOSEPENDING)
+        {
+            if (SalNestedClosePending(&ViewerNestedClose))
+                EndOwnLoopsForClose();
+            else
+                KillTimer(HWindow, IDT_VIEWERCLOSEPENDING);
+            return 0;
+        }
+        break;
+    }
+
+    case WM_ENTERIDLE: // a box or menu of the window waits for the person: end it at once
+    {
+        if (SalNestedClosePending(&ViewerNestedClose))
+            EndOwnLoopsForClose();
+        break;
+    }
+
+    case WM_DESTROY:
+    {
+        SalNestedForget(&ViewerNestedClose);
+        break;
+    }
+    }
+    return WindowProcBody(uMsg, wParam, lParam);
+}
+
+LRESULT
+CViewerWindow::WindowProcBody(UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
     CALL_STACK_MESSAGE4("CViewerWindow::WindowProc(0x%X, 0x%IX, 0x%IX)", uMsg, wParam, lParam);
 
@@ -553,7 +663,8 @@ CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             switch (LOWORD(wParam))
             {
             case CM_EXIT:
-                DestroyWindow(HWindow);
+                if (CloseRequestAllowed()) // feature 515: never inside the viewer's own loop
+                    DestroyWindow(HWindow);
                 return 0;
             }
             break;
@@ -706,22 +817,19 @@ CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
     case WM_DROPFILES:
     {
-        UINT drag;
-        char path[MAX_PATH];
-
-        drag = DragQueryFile((HDROP)wParam, 0xFFFFFFFF, NULL, 0); // how many files were dropped on us
-        if (drag > 0)
+        UINT drag = DragQueryFileW((HDROP)wParam, 0xFFFFFFFF, NULL, 0); // how many files were dropped on us
+        // feature 069 (F-P1-26): the name is read wide (the ANSI DragQueryFile converted through the code
+        // page and mangled an accented name); feature 515: and whole - a MAX_PATH buffer cut a longer
+        // dropped path and the viewer opened another name or reported it missing (a path is never cut:
+        // a name that does not fit the UTF-8 buffer is refused, nothing is opened)
+        UINT lenW = drag > 0 ? DragQueryFileW((HDROP)wParam, 0, NULL, 0) : 0;
+        WCHAR* pathW = lenW > 0 ? (WCHAR*)malloc(((size_t)lenW + 1) * sizeof(WCHAR)) : NULL;
+        CSalMaxPathBuffer path;
+        if (pathW != NULL && path.Get() != NULL &&
+            DragQueryFileW((HDROP)wParam, 0, pathW, lenW + 1) == lenW &&
+            SalWToU8(pathW, -1, path, path.Size()) != 0)
         {
-            // feature 069 (F-P1-26): the ANSI DragQueryFile makes the OS itself
-            // convert through the code page, so an accented name arrived
-            // mangled and OpenFile() reported the file does not exist
-            WCHAR pathW[MAX_PATH];
-            if (DragQueryFileW((HDROP)wParam, 0, pathW, MAX_PATH) == 0 ||
-                SalWToU8(pathW, -1, path, MAX_PATH) == 0)
-            {
-                DragQueryFile((HDROP)wParam, 0, path, MAX_PATH); // legacy fallback
-            }
-            if (SalGetFullName(path))
+            if (SalGetFullName(path, NULL, NULL, NULL, NULL, path.Size()))
             {
                 if (Lock != NULL)
                 {
@@ -731,6 +839,8 @@ CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 OpenFile(path, NULL, FALSE);
             }
         }
+        if (pathW != NULL)
+            free(pathW);
         DragFinish((HDROP)wParam);
         break;
     }
@@ -1006,7 +1116,8 @@ CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         switch (LOWORD(wParam))
         {
         case CM_EXIT:
-            DestroyWindow(HWindow);
+            if (CloseRequestAllowed()) // feature 515: never inside the viewer's own loop
+                DestroyWindow(HWindow);
             return 0;
 
         case CM_VIEWER_CONFIG:

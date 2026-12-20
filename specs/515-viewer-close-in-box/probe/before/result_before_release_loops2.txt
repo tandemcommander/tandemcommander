@@ -1,0 +1,20 @@
+hcf3_probe before-release-0.6.1-loops
+Program : D:\Projects\tandemcommander\build\tandemcommander\Release_x64\tandemcommander.exe
+Date    : 2026-12-20 22:37; registry key existed True; ACP 1250; LongPathsEnabled 1; repeat 2; wait 8 s
+
+Fixture 1000s.602: folder 949 chars, file 1000 chars
+D1000#1    CLOSE  PASS        loop window '#32770'; viewer and loop gone True (after 0,0 s); alive True; main answers True; F3 again True
+D1000#1    END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+D1000#2    CLOSE  PASS        loop window '#32770'; viewer and loop gone True (after 0,0 s); alive True; main answers True; F3 again True
+D1000#2    END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+M1000#1    CLOSE  PASS        loop window '#32768'; viewer and loop gone True (after 0,0 s); alive True; main answers True; F3 again True
+M1000#1    END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+M1000#2    CLOSE  PASS        loop window '#32768'; viewer and loop gone True (after 0,0 s); alive True; main answers True; F3 again True
+M1000#2    END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+S1000#1    CLOSE  PASS        loop window 'none'; viewer and loop gone True (after 0,0 s); alive True; main answers True; F3 again True
+S1000#1    END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+S1000#2    CLOSE  PASS        loop window 'none'; viewer and loop gone True (after 0,0 s); alive True; main answers True; F3 again True
+S1000#2    END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+Registry: restored; identical=True; SHA-256 before 80548AD8BCD4D063F11020CA9A03A70176F9A337A6E1E8A2278B107172BF03D7 / after 80548AD8BCD4D063F11020CA9A03A70176F9A337A6E1E8A2278B107172BF03D7
+
+Rows: PASS 12, FAIL 0, NOT DRIVEN 0. Left running: 0; fixture removed: True; registry restored+identical: True

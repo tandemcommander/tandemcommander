@@ -13048,6 +13048,70 @@ static void TestJpegKeep132()
     CHECK(J132Check(soi, soi) == sjkOriginalNotUnderstood);
 }
 
+// feature 515: the internal viewer's close request by the depth of its own code (salloopclose.h)
+static void TestNestedClose515()
+{
+    CSalNestedCloseState s;
+    SalNestedInit(&s);
+
+    // outside any counted call, and inside only the request's own window-procedure call: close now
+    CHECK(SalNestedCloseRequest(&s) && !SalNestedClosePending(&s));
+    SalNestedEnter(&s);
+    CHECK(SalNestedCloseRequest(&s) && !SalNestedClosePending(&s));
+    SalNestedLeave(&s);
+    CHECK(s.Depth == 0 && !SalNestedTakePending(&s));
+
+    // the measured case: the thread body's OpenFile (1), its box dispatches WM_CLOSE (2) - pending
+    SalNestedEnter(&s);
+    SalNestedEnter(&s);
+    CHECK(!SalNestedCloseRequest(&s) && SalNestedClosePending(&s));
+    CHECK(!SalNestedTakePending(&s)); // not at depth 0 yet
+    CHECK(!SalNestedCloseRequest(&s) && SalNestedClosePending(&s)); // a second request: still one close
+    SalNestedLeave(&s);
+    CHECK(s.Depth == 1 && !SalNestedTakePending(&s) && SalNestedClosePending(&s));
+    SalNestedLeave(&s);
+    CHECK(s.Depth == 0 && SalNestedTakePending(&s)); // the main loop carries it out
+    CHECK(!SalNestedTakePending(&s) && !SalNestedClosePending(&s)); // once only
+
+    // deeper nesting (a dialog's box inside a command): pending until all frames are left
+    SalNestedEnter(&s);
+    SalNestedEnter(&s);
+    SalNestedEnter(&s);
+    CHECK(!SalNestedCloseRequest(&s));
+    SalNestedLeave(&s);
+    SalNestedLeave(&s);
+    CHECK(!SalNestedTakePending(&s) && SalNestedClosePending(&s));
+    // the pending close is carried out by a request at depth 1 (the main loop's SendMessage(WM_CLOSE))
+    CHECK(SalNestedCloseRequest(&s) && !SalNestedClosePending(&s));
+    SalNestedLeave(&s);
+    CHECK(s.Depth == 0 && !SalNestedTakePending(&s));
+
+    // the window destroyed while a close was pending: nothing is left to carry out
+    SalNestedEnter(&s);
+    SalNestedEnter(&s);
+    CHECK(!SalNestedCloseRequest(&s));
+    SalNestedForget(&s);
+    SalNestedLeave(&s);
+    SalNestedLeave(&s);
+    CHECK(!SalNestedTakePending(&s));
+
+    // an unbalanced leave never goes below 0
+    SalNestedLeave(&s);
+    CHECK(s.Depth == 0);
+    SalNestedEnter(&s);
+    CHECK(s.Depth == 1 && SalNestedCloseRequest(&s));
+    SalNestedLeave(&s);
+
+    // the button that ends a box: Cancel > No > Abort > OK > none
+    CHECK(SalLoopCancelCommand(TRUE, TRUE, TRUE, TRUE) == IDCANCEL);
+    CHECK(SalLoopCancelCommand(FALSE, TRUE, TRUE, TRUE) == IDNO);     // the long-line Yes/No question
+    CHECK(SalLoopCancelCommand(FALSE, FALSE, TRUE, TRUE) == IDABORT); // Abort / Retry / Ignore
+    CHECK(SalLoopCancelCommand(FALSE, FALSE, FALSE, TRUE) == IDOK);   // an OK-only box
+    CHECK(SalLoopCancelCommand(FALSE, FALSE, FALSE, FALSE) == 0);
+    CHECK(SalLoopCancelCommand(TRUE, FALSE, FALSE, FALSE) == IDCANCEL);
+    CHECK(SalLoopCancelCommand(FALSE, TRUE, FALSE, FALSE) == IDNO);
+}
+
 // feature 143: a close request for a window inside one of its own loops (salloopclose.h)
 static void TestLoopClose143()
 {
@@ -34312,6 +34376,7 @@ int main(int argc, char** argv)
     TestU8WholePrefix137();
     TestMaskName141();
     TestLoopClose143();
+    TestNestedClose515();
     TestNumberName148();
     TestFindIgnore163();
     TestZipDelete164();

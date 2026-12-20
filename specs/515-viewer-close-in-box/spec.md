@@ -141,7 +141,7 @@ with both values.
   of the viewer's own loops (box, dialog, menu, drag); a close request arriving there is
   remembered (pending).
 - **FR-002**: A pending close MUST end the viewer's own open boxes and dialogs with their most
-  conservative answer (Cancel, else No, else OK) and end an open menu without a command, also a
+  conservative answer (Cancel, else No, else Abort, else OK) and end an open menu without a command, also a
   box opened later while the close is pending.
 - **FR-003**: A pending close MUST be carried out once the outermost loop has ended, before the
   viewer waits for anything from the person again; the window then closes exactly as it closes

@@ -1,0 +1,27 @@
+hcf3_probe release-0.6.1
+Program : D:\Projects\tandemcommander\build\tandemcommander\Release_x64\tandemcommander.exe
+Date    : 2026-12-20 21:38; registry key existed True; ACP 1250; LongPathsEnabled 1; repeat 3; wait 8 s
+
+Fixture 32000False: folder 31949 chars, file 32000 chars
+L32000#1   F3     PASS        viewer window class 'CodeView - WinLib Universal Window2' title length 32027; alive after 8 s: True; other windows: none
+L32000#1   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+L32000#2   F3     PASS        viewer window class 'CodeView - WinLib Universal Window2' title length 32027; alive after 8 s: True; other windows: none
+L32000#2   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+L32000#3   F3     PASS        viewer window class 'CodeView - WinLib Universal Window2' title length 32027; alive after 8 s: True; other windows: none
+L32000#3   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+L32000c#1  F3     PASS        viewer window class 'CodeView - WinLib Universal Window2' title length 32027; alive after 8 s: True; other windows: none
+L32000c#1  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+L32000c#2  F3     PASS        viewer window class 'CodeView - WinLib Universal Window2' title length 32027; alive after 8 s: True; other windows: none
+L32000c#2  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+L32000c#3  F3     PASS        viewer window class 'CodeView - WinLib Universal Window2' title length 32027; alive after 8 s: True; other windows: none
+L32000c#3  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+Fixture 32000True: folder 31949 chars, file 32000 chars
+L32000s#1  F3     PASS        viewer window class 'CodeView - WinLib Universal Window2' title length 32027; alive after 8 s: True; other windows: none
+L32000s#1  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+L32000s#2  F3     PASS        viewer window class 'CodeView - WinLib Universal Window2' title length 32027; alive after 8 s: True; other windows: none
+L32000s#2  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+L32000s#3  F3     PASS        viewer window class 'CodeView - WinLib Universal Window2' title length 32027; alive after 8 s: True; other windows: none
+L32000s#3  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+Registry: restored; identical=True; SHA-256 before 80548AD8BCD4D063F11020CA9A03A70176F9A337A6E1E8A2278B107172BF03D7 / after 80548AD8BCD4D063F11020CA9A03A70176F9A337A6E1E8A2278B107172BF03D7
+
+Rows: PASS 18, FAIL 0, NOT DRIVEN 0. Left running: 0; fixture removed: True; registry restored+identical: True

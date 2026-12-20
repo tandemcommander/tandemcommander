@@ -156,3 +156,97 @@ inline CSalLoopClose SalLoopCloseRequest(CSalLoopCloseState* s, BOOL fromRelease
     r.CancelOwnBoxes = s->OwnBoxes > 0 && s->ShellCommands == 0;
     return r;
 }
+
+//*****************************************************************************
+//
+// Feature 515: the same rule for a window whose own code may open a loop from
+// many places (the core's internal viewer: 40+ boxes, dialogs, common file
+// dialogs, menus, a drag). Instead of a scope at every loop, the window's
+// thread counts how deep the window's own code is on the stack: every call of
+// its window procedure, and any direct call of its code from the thread's main
+// loop (the viewer's first OpenFile). A close request at depth 1 (only the
+// request's own window-procedure call) or 0 closes at once; deeper, the code
+// below has opened a loop that dispatched the request - the close is PENDING,
+// the window ends its own boxes and menus, and the thread's main loop carries
+// the close out once it is back at depth 0.
+//
+// The state lives in the thread (one window per thread), never in the window
+// object: a handler that legitimately destroys the window deletes the object
+// before the depth scope ends.
+//
+// Contract: specs/515-viewer-close-in-box/contracts/viewer-close-in-loop.md
+//
+//*****************************************************************************
+
+struct CSalNestedCloseState
+{
+    int Depth;    // frames of the window's own code on the thread's stack
+    BOOL Pending; // a close request arrived at Depth > 1 and is not carried out yet
+};
+
+inline void SalNestedInit(CSalNestedCloseState* s)
+{
+    s->Depth = 0;
+    s->Pending = FALSE;
+}
+
+inline void SalNestedEnter(CSalNestedCloseState* s)
+{
+    s->Depth++;
+}
+
+inline void SalNestedLeave(CSalNestedCloseState* s)
+{
+    if (s->Depth > 0) // an unbalanced leave never goes below 0
+        s->Depth--;
+}
+
+// a close request (WM_CLOSE, the window's Exit command) inside a counted call: TRUE = close now (no
+// loop of the window's own code is below it; a pending close is carried out by it too); FALSE = the
+// close is pending, the caller ends the window's own loops and returns
+inline BOOL SalNestedCloseRequest(CSalNestedCloseState* s)
+{
+    if (s->Depth <= 1)
+    {
+        s->Pending = FALSE;
+        return TRUE;
+    }
+    s->Pending = TRUE;
+    return FALSE;
+}
+
+inline BOOL SalNestedClosePending(const CSalNestedCloseState* s)
+{
+    return s->Pending;
+}
+
+// the thread's main loop, between two messages: TRUE once when a pending close is to be carried out now
+inline BOOL SalNestedTakePending(CSalNestedCloseState* s)
+{
+    if (s->Depth != 0 || !s->Pending)
+        return FALSE;
+    s->Pending = FALSE;
+    return TRUE;
+}
+
+// the window is destroyed: nothing is pending any more
+inline void SalNestedForget(CSalNestedCloseState* s)
+{
+    s->Pending = FALSE;
+}
+
+// the command that ends a box or dialog of the window's own code for a pending close: the most
+// conservative button it has - Cancel, else No (a Yes/No box refuses Cancel unless Esc is enabled), else
+// Abort, else OK; 0 = none of them (the dialog is left alone)
+inline int SalLoopCancelCommand(BOOL hasCancel, BOOL hasNo, BOOL hasAbort, BOOL hasOk)
+{
+    if (hasCancel)
+        return IDCANCEL;
+    if (hasNo)
+        return IDNO;
+    if (hasAbort)
+        return IDABORT;
+    if (hasOk)
+        return IDOK;
+    return 0;
+}

@@ -227,6 +227,14 @@ protected:
     void Paint(HDC dc);
     void SetScrollBar();
     virtual LRESULT WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam);
+    LRESULT WindowProcBody(UINT uMsg, WPARAM wParam, LPARAM lParam);
+
+    // feature 515: a close request (WM_CLOSE, Exit) while the viewer's own code is deeper on the
+    // thread's stack (inside a box, dialog or menu it opened) is pending instead of destroying the
+    // window under that code; TRUE = the window may close now
+    BOOL CloseRequestAllowed();
+    // a pending close ends the viewer's own menu and its dialogs on the thread (contract 515)
+    void EndOwnLoopsForClose();
 
     // posts WM_MOUSEMOVE (used to move the block end to new mouse coordinates or
     // to recalculate the block end when the view shifts)
@@ -444,6 +452,17 @@ void UpdateViewerColors(SALCOLOR* colors);
 extern const char* CVIEWERWINDOW_CLASSNAME; // viewer window class
 
 extern CWindowQueue ViewerWindowQueue; // list of all viewer windows
+
+// feature 515: the nesting state of the viewer thread's own code (one viewer window per thread)
+struct CSalNestedCloseState;
+CSalNestedCloseState* ViewerThreadNestedClose();
+// counts a frame of the viewer's own code for its scope (the window procedure, the first OpenFile)
+class CViewerNestedScope
+{
+public:
+    CViewerNestedScope();
+    ~CViewerNestedScope();
+};
 
 extern CFindSetDialog GlobalFindDialog; // for initializing a new viewer window
 

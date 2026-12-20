@@ -1,0 +1,533 @@
+=== reports/TC0.6.1X64-20261220-224433.TXT
+Tandem Commander Bug Report File
+
+Tandem Commander 0.6.1 (x64)
+
+Information About Exception:
+  Exception: access violation: write on 0x000002C4CDEF2C2C
+  Exception origin: thread ID = 0xBE4, execution address = 0x00007FF70DEE6425
+
+Call Stacks:
+  Thread with Exception (ID: 0xBE4)
+  ThreadViewerMessageLoopBody(): (text/hex viewer)
+  ThreadViewerMessageLoopBody::message_loop
+  vsprintf error in: CViewerWindow::OpenFile(%s, %s)
+  CViewerWindow::FileChanged(, 0, , 1,)
+  CViewerWindow::HeightChanged()
+  CViewerWindow::FindSeekBefore(12025, 46, , ,)
+  CViewerWindow::FindPreviousEOL(12012, 0, , , 1, 0, , , , , 0)
+  ----
+  Thread ID: 0x840
+  WinMainBody(0x00007FF70DC40000, , -t THC -l "C:\Users\WDAGUtilityAccount\AppData\Local\Temp\tchc\L1000w602" -r "C:\Users\WDAGUtilityAccount\AppData\Local\Temp\tchc\start" -p 1 , 1)
+  WinMainBody::FindLatestConfiguration
+  WinMainBody::StartupDialog
+  WinMainBody::inicialization
+  WinMainBody::load_config
+  WinMainBody::message_loop
+  ----
+  Thread ID: 0x5BC
+  ThreadBugReportF()
+  ----
+  Thread ID: 0x1778
+  ThreadCacheHandlesBody()
+  CCacheHandles::WaitForObjects(,)
+  ----
+  Thread ID: 0x7DC
+  ThreadCheckPathFBody()
+  ----
+  Thread ID: 0x1AD8
+  ThreadSnooperBody()
+  ----
+  Thread ID: 0x1A80
+  ThreadFindCloseChangeNotificationBody()
+  ----
+  Thread ID: 0x788
+  IconThreadThreadFBody()
+  ----
+  Thread ID: 0x1AC8
+  IconThreadThreadFBody()
+  ----
+  Thread ID: 0x608
+  ThreadSafeWaitWindowFBody()
+
+=== reports/TC0.6.1X64-20261220-224451.TXT
+Tandem Commander Bug Report File
+
+Tandem Commander 0.6.1 (x64)
+
+Information About Exception:
+  Exception: access violation: write on 0x0000016F793F4C2C
+  Exception origin: thread ID = 0x794, execution address = 0x00007FF70DEE6425
+
+Call Stacks:
+  Thread with Exception (ID: 0x794)
+  ThreadViewerMessageLoopBody(): (text/hex viewer)
+  ThreadViewerMessageLoopBody::message_loop
+  vsprintf error in: CViewerWindow::OpenFile(%s, %s)
+  CViewerWindow::FileChanged(, 0, , 1,)
+  CViewerWindow::HeightChanged()
+  CViewerWindow::FindSeekBefore(12025, 46, , ,)
+  CViewerWindow::FindPreviousEOL(12012, 0, , , 1, 0, , , , , 0)
+  ----
+  Thread ID: 0x1674
+  WinMainBody(0x00007FF70DC40000, , -t THC -l "C:\Users\WDAGUtilityAccount\AppData\Local\Temp\tchc\L1000w602" -r "C:\Users\WDAGUtilityAccount\AppData\Local\Temp\tchc\start" -p 1 , 1)
+  WinMainBody::FindLatestConfiguration
+  WinMainBody::StartupDialog
+  WinMainBody::inicialization
+  WinMainBody::load_config
+  WinMainBody::message_loop
+  CMainWindow::OnEnterIdle(R:1, C:1)
+  CFilesWindow::ClipboardPasteToArcOrFS(1,)
+  IsSimpleSelection()
+  ----
+  Thread ID: 0xEAC
+  ThreadBugReportF()
+  ----
+  Thread ID: 0x13F4
+  ThreadCacheHandlesBody()
+  CCacheHandles::WaitForObjects(,)
+  ----
+  Thread ID: 0xE98
+  ThreadCheckPathFBody()
+  ----
+  Thread ID: 0xDFC
+  ThreadSnooperBody()
+  ----
+  Thread ID: 0xE40
+  ThreadFindCloseChangeNotificationBody()
+  ----
+  Thread ID: 0x16C8
+  IconThreadThreadFBody()
+  ----
+  Thread ID: 0x18DC
+  IconThreadThreadFBody()
+  ----
+  Thread ID: 0x650
+  ThreadSafeWaitWindowFBody()
+
+=== reports/TC0.6.1X64-20261220-224513.TXT
+Tandem Commander Bug Report File
+
+Tandem Commander 0.6.1 (x64)
+
+Information About Exception:
+  Exception: access violation: write on 0x0000023F3F164C2C
+  Exception origin: thread ID = 0x1EBC, execution address = 0x00007FF70DEE6425
+
+Call Stacks:
+  Thread with Exception (ID: 0x1EBC)
+  ThreadViewerMessageLoopBody(): (text/hex viewer)
+  ThreadViewerMessageLoopBody::message_loop
+  vsprintf error in: CViewerWindow::OpenFile(%s, %s)
+  CViewerWindow::FileChanged(, 0, , 1,)
+  CViewerWindow::HeightChanged()
+  CViewerWindow::FindSeekBefore(32076, 46, , ,)
+  CViewerWindow::FindPreviousEOL(31998, 0, , , 1, 0, , , , , 0)
+  ----
+  Thread ID: 0xD40
+  WinMainBody(0x00007FF70DC40000, , -t THC -l "C:\Users\WDAGUtilityAccount\AppData\Local\Temp\tchc\L32000t602" -r "C:\Users\WDAGUtilityAccount\AppData\Local\Temp\tchc\start" -p 1 , 1)
+  WinMainBody::FindLatestConfiguration
+  WinMainBody::StartupDialog
+  WinMainBody::inicialization
+  WinMainBody::load_config
+  WinMainBody::message_loop
+  CMainWindow::OnEnterIdle(R:1, C:1)
+  CFilesWindow::ClipboardPasteToArcOrFS(1,)
+  IsSimpleSelection()
+  IsFakeDataObject()
+  ----
+  Thread ID: 0x1C74
+  ThreadBugReportF()
+  ----
+  Thread ID: 0x1C70
+  ThreadCacheHandlesBody()
+  CCacheHandles::WaitForObjects(,)
+  ----
+  Thread ID: 0x1A2C
+  ThreadCheckPathFBody()
+  ----
+  Thread ID: 0x1418
+  ThreadSnooperBody()
+  ----
+  Thread ID: 0x1438
+  ThreadFindCloseChangeNotificationBody()
+  ----
+  Thread ID: 0x163C
+  IconThreadThreadFBody()
+  ----
+  Thread ID: 0x1680
+  IconThreadThreadFBody()
+  ----
+  Thread ID: 0x18F8
+  ThreadSafeWaitWindowFBody()
+
+=== reports/TC0.6.1X64-20261220-224534.TXT
+Tandem Commander Bug Report File
+
+Tandem Commander 0.6.1 (x64)
+
+Information About Exception:
+  Exception: access violation: write on 0x0000018E180C6C2C
+  Exception origin: thread ID = 0x183C, execution address = 0x00007FF70DEE6425
+
+Call Stacks:
+  Thread with Exception (ID: 0x183C)
+  ThreadViewerMessageLoopBody(): (text/hex viewer)
+  ThreadViewerMessageLoopBody::message_loop
+  vsprintf error in: CViewerWindow::OpenFile(%s, %s)
+  CViewerWindow::FileChanged(, 0, , 1,)
+  CViewerWindow::HeightChanged()
+  CViewerWindow::FindSeekBefore(32076, 46, , ,)
+  CViewerWindow::FindPreviousEOL(31998, 0, , , 1, 0, , , , , 0)
+  ----
+  Thread ID: 0x18E8
+  WinMainBody(0x00007FF70DC40000, , -t THC -l "C:\Users\WDAGUtilityAccount\AppData\Local\Temp\tchc\L32000t602" -r "C:\Users\WDAGUtilityAccount\AppData\Local\Temp\tchc\start" -p 1 , 1)
+  WinMainBody::FindLatestConfiguration
+  WinMainBody::StartupDialog
+  WinMainBody::inicialization
+  WinMainBody::load_config
+  WinMainBody::message_loop
+  CMainWindow::OnEnterIdle(R:1, C:1)
+  CFilesWindow::ClipboardPasteToArcOrFS(1,)
+  IsSimpleSelection()
+  ----
+  Thread ID: 0x18BC
+  ThreadBugReportF()
+  ----
+  Thread ID: 0xB4C
+  ThreadCacheHandlesBody()
+  CCacheHandles::WaitForObjects(,)
+  ----
+  Thread ID: 0x1BA0
+  ThreadCheckPathFBody()
+  ----
+  Thread ID: 0x1ABC
+  ThreadSnooperBody()
+  ----
+  Thread ID: 0x1B94
+  ThreadFindCloseChangeNotificationBody()
+  ----
+  Thread ID: 0x1AC0
+  IconThreadThreadFBody()
+  ----
+  Thread ID: 0x162C
+  IconThreadThreadFBody()
+  ----
+  Thread ID: 0x1A58
+  ThreadSafeWaitWindowFBody()
+
+=== reports/TC0.6.1X64-20261220-224551.TXT
+Tandem Commander Bug Report File
+
+Tandem Commander 0.6.1 (x64)
+
+Information About Exception:
+  Exception: access violation: write on 0x00000267E243CC2C
+  Exception origin: thread ID = 0x1E74, execution address = 0x00007FF70DEE6425
+
+Call Stacks:
+  Thread with Exception (ID: 0x1E74)
+  ThreadViewerMessageLoopBody(): (text/hex viewer)
+  ThreadViewerMessageLoopBody::message_loop
+  vsprintf error in: CViewerWindow::OpenFile(%s, %s)
+  CViewerWindow::FileChanged(, 0, , 1,)
+  CViewerWindow::HeightChanged()
+  CViewerWindow::FindSeekBefore(12025, 46, , ,)
+  CViewerWindow::FindPreviousEOL(12012, 0, , , 1, 0, , , , , 0)
+  ----
+  Thread ID: 0x130C
+  WinMainBody(0x00007FF70DC40000, , -t THC -l "C:\Users\WDAGUtilityAccount\AppData\Local\Temp\tchc\L1000w602" -r "C:\Users\WDAGUtilityAccount\AppData\Local\Temp\tchc\start" -p 1 , 1)
+  WinMainBody::FindLatestConfiguration
+  WinMainBody::StartupDialog
+  WinMainBody::inicialization
+  WinMainBody::load_config
+  WinMainBody::message_loop
+  CMainWindow::WindowProc(0x8193, 0x0, 0x0)
+  WM_USER_CLOSE_MAINWND::1
+  WM_USER_CLOSE_MAINWND::2
+  ----
+  Thread ID: 0x1F84
+  ThreadBugReportF()
+  ----
+  Thread ID: 0x1F6C
+  ThreadCacheHandlesBody()
+  CCacheHandles::WaitForObjects(,)
+  ----
+  Thread ID: 0x1BA8
+  ThreadCheckPathFBody()
+  ----
+  Thread ID: 0x6F8
+  ThreadSnooperBody()
+  ----
+  Thread ID: 0x79C
+  ThreadFindCloseChangeNotificationBody()
+  ----
+  Thread ID: 0x7A4
+  IconThreadThreadFBody()
+  ----
+  Thread ID: 0x1E48
+  IconThreadThreadFBody()
+  ----
+  Thread ID: 0x1E78
+  ThreadSafeWaitWindowFBody()
+
+=== reports/TC0.6.1X64-20261220-224559.TXT
+Tandem Commander Bug Report File
+
+Tandem Commander 0.6.1 (x64)
+
+Information About Exception:
+  Exception: access violation: write on 0x000001D01FC1EC2C
+  Exception origin: thread ID = 0x1850, execution address = 0x00007FF70DEE6425
+
+Call Stacks:
+  Thread with Exception (ID: 0x1850)
+  ThreadViewerMessageLoopBody(): (text/hex viewer)
+  ThreadViewerMessageLoopBody::message_loop
+  vsprintf error in: CViewerWindow::OpenFile(%s, %s)
+  CViewerWindow::FileChanged(, 0, , 1,)
+  CViewerWindow::HeightChanged()
+  CViewerWindow::FindSeekBefore(12025, 46, , ,)
+  CViewerWindow::FindPreviousEOL(12012, 0, , , 1, 0, , , , , 0)
+  ----
+  Thread ID: 0x155C
+  WinMainBody(0x00007FF70DC40000, , -t THC -l "C:\Users\WDAGUtilityAccount\AppData\Local\Temp\tchc\L1000w602" -r "C:\Users\WDAGUtilityAccount\AppData\Local\Temp\tchc\start" -p 1 , 1)
+  WinMainBody::FindLatestConfiguration
+  WinMainBody::StartupDialog
+  WinMainBody::inicialization
+  WinMainBody::load_config
+  WinMainBody::message_loop
+  CMainWindow::WindowProc(0x8193, 0x0, 0x0)
+  WM_USER_CLOSE_MAINWND::1
+  WM_USER_CLOSE_MAINWND::2
+  ----
+  Thread ID: 0x1A24
+  ThreadBugReportF()
+  ----
+  Thread ID: 0x1540
+  ThreadCacheHandlesBody()
+  CCacheHandles::WaitForObjects(,)
+  ----
+  Thread ID: 0x128C
+  ThreadCheckPathFBody()
+  ----
+  Thread ID: 0x1DF8
+  ThreadSnooperBody()
+  ----
+  Thread ID: 0x177C
+  ThreadFindCloseChangeNotificationBody()
+  ----
+  Thread ID: 0x1844
+  IconThreadThreadFBody()
+  ----
+  Thread ID: 0x748
+  IconThreadThreadFBody()
+  ----
+  Thread ID: 0x5AC
+  ThreadSafeWaitWindowFBody()
+
+=== reports/TC0.6.1X64-20261220-224610.TXT
+Tandem Commander Bug Report File
+
+Tandem Commander 0.6.1 (x64)
+
+Information About Exception:
+  Exception: access violation: write on 0x000001B564B72C2C
+  Exception origin: thread ID = 0x85C, execution address = 0x00007FF70DEE6425
+
+Call Stacks:
+  Thread with Exception (ID: 0x85C)
+  ThreadViewerMessageLoopBody(): (text/hex viewer)
+  ThreadViewerMessageLoopBody::message_loop
+  vsprintf error in: CViewerWindow::OpenFile(%s, %s)
+  CViewerWindow::FileChanged(, 0, , 1,)
+  CViewerWindow::HeightChanged()
+  CViewerWindow::FindSeekBefore(32076, 46, , ,)
+  CViewerWindow::FindPreviousEOL(31998, 0, , , 1, 0, , , , , 0)
+  ----
+  Thread ID: 0x1B30
+  WinMainBody(0x00007FF70DC40000, , -t THC -l "C:\Users\WDAGUtilityAccount\AppData\Local\Temp\tchc\L32000t602" -r "C:\Users\WDAGUtilityAccount\AppData\Local\Temp\tchc\start" -p 1 , 1)
+  WinMainBody::FindLatestConfiguration
+  WinMainBody::StartupDialog
+  WinMainBody::inicialization
+  WinMainBody::load_config
+  WinMainBody::message_loop
+  CMainWindow::WindowProc(0x8193, 0x0, 0x0)
+  WM_USER_CLOSE_MAINWND::1
+  WM_USER_CLOSE_MAINWND::2
+  ----
+  Thread ID: 0x1A1C
+  ThreadBugReportF()
+  ----
+  Thread ID: 0xE68
+  ThreadCacheHandlesBody()
+  CCacheHandles::WaitForObjects(,)
+  ----
+  Thread ID: 0x1A60
+  ThreadCheckPathFBody()
+  ----
+  Thread ID: 0x740
+  ThreadSnooperBody()
+  ----
+  Thread ID: 0x620
+  ThreadFindCloseChangeNotificationBody()
+  ----
+  Thread ID: 0x580
+  IconThreadThreadFBody()
+  ----
+  Thread ID: 0x654
+  IconThreadThreadFBody()
+  ----
+  Thread ID: 0x14A0
+  ThreadSafeWaitWindowFBody()
+
+=== reports/TC0.6.1X64-20261220-224621.TXT
+Tandem Commander Bug Report File
+
+Tandem Commander 0.6.1 (x64)
+
+Information About Exception:
+  Exception: access violation: write on 0x000001C7F62DAC2C
+  Exception origin: thread ID = 0x4BC, execution address = 0x00007FF70DEE6425
+
+Call Stacks:
+  Thread with Exception (ID: 0x4BC)
+  ThreadViewerMessageLoopBody(): (text/hex viewer)
+  ThreadViewerMessageLoopBody::message_loop
+  vsprintf error in: CViewerWindow::OpenFile(%s, %s)
+  CViewerWindow::FileChanged(, 0, , 1,)
+  CViewerWindow::HeightChanged()
+  CViewerWindow::FindSeekBefore(32076, 46, , ,)
+  CViewerWindow::FindPreviousEOL(31998, 0, , , 1, 0, , , , , 0)
+  ----
+  Thread ID: 0x9E0
+  WinMainBody(0x00007FF70DC40000, , -t THC -l "C:\Users\WDAGUtilityAccount\AppData\Local\Temp\tchc\L32000t602" -r "C:\Users\WDAGUtilityAccount\AppData\Local\Temp\tchc\start" -p 1 , 1)
+  WinMainBody::FindLatestConfiguration
+  WinMainBody::StartupDialog
+  WinMainBody::inicialization
+  WinMainBody::load_config
+  WinMainBody::message_loop
+  CMainWindow::WindowProc(0x8193, 0x0, 0x0)
+  WM_USER_CLOSE_MAINWND::1
+  WM_USER_CLOSE_MAINWND::2
+  ----
+  Thread ID: 0xBD8
+  ThreadBugReportF()
+  ----
+  Thread ID: 0xB04
+  ThreadCacheHandlesBody()
+  CCacheHandles::WaitForObjects(,)
+  ----
+  Thread ID: 0xCB0
+  ThreadCheckPathFBody()
+  ----
+  Thread ID: 0x1BC8
+  ThreadSnooperBody()
+  ----
+  Thread ID: 0x1CB0
+  ThreadFindCloseChangeNotificationBody()
+  ----
+  Thread ID: 0x344
+  IconThreadThreadFBody()
+  ----
+  Thread ID: 0xF00
+  IconThreadThreadFBody()
+  ----
+  Thread ID: 0xB9C
+  ThreadSafeWaitWindowFBody()
+
+=== reports/TC0.6.1X64-20261220-224658.TXT
+Tandem Commander Bug Report File
+
+Tandem Commander 0.6.1 (x64)
+
+Information About Exception:
+  Exception: access violation: read on 0x000001B838981998
+  Exception origin: thread ID = 0x1938, execution address = 0x00007FF70DC6B681
+
+Call Stacks:
+  Thread with Exception (ID: 0x1938)
+  ThreadViewerMessageLoopBody(): (text/hex viewer)
+  ThreadViewerMessageLoopBody::message_loop
+  CViewerWindow::WindowProc(0x204, 0x2, 0x320032)
+  ----
+  Thread ID: 0x790
+  WinMainBody(0x00007FF70DC40000, , -t THC -l "C:\Users\WDAGUtilityAccount\AppData\Local\Temp\tchc\L1000s602" -r "C:\Users\WDAGUtilityAccount\AppData\Local\Temp\tchc\start" -p 1 , 1)
+  WinMainBody::FindLatestConfiguration
+  WinMainBody::StartupDialog
+  WinMainBody::inicialization
+  WinMainBody::load_config
+  WinMainBody::message_loop
+  ----
+  Thread ID: 0x1A80
+  ThreadBugReportF()
+  ----
+  Thread ID: 0x1AD8
+  ThreadCacheHandlesBody()
+  CCacheHandles::WaitForObjects(,)
+  ----
+  Thread ID: 0x1AAC
+  ThreadCheckPathFBody()
+  ----
+  Thread ID: 0x474
+  ThreadSnooperBody()
+  ----
+  Thread ID: 0x594
+  ThreadFindCloseChangeNotificationBody()
+  ----
+  Thread ID: 0xBE4
+  IconThreadThreadFBody()
+  ----
+  Thread ID: 0x5BC
+  IconThreadThreadFBody()
+  ----
+  Thread ID: 0x788
+  ThreadSafeWaitWindowFBody()
+
+=== reports/TC0.6.1X64-20261220-224717.TXT
+Tandem Commander Bug Report File
+
+Tandem Commander 0.6.1 (x64)
+
+Information About Exception:
+  Exception: access violation: read on 0x00000130F4FD4998
+  Exception origin: thread ID = 0x134C, execution address = 0x00007FF70DC6B681
+
+Call Stacks:
+  Thread with Exception (ID: 0x134C)
+  ThreadViewerMessageLoopBody(): (text/hex viewer)
+  ThreadViewerMessageLoopBody::message_loop
+  CViewerWindow::WindowProc(0x204, 0x2, 0x320032)
+  ----
+  Thread ID: 0x580
+  WinMainBody(0x00007FF70DC40000, , -t THC -l "C:\Users\WDAGUtilityAccount\AppData\Local\Temp\tchc\L1000s602" -r "C:\Users\WDAGUtilityAccount\AppData\Local\Temp\tchc\start" -p 1 , 1)
+  WinMainBody::FindLatestConfiguration
+  WinMainBody::StartupDialog
+  WinMainBody::inicialization
+  WinMainBody::load_config
+  WinMainBody::message_loop
+  ----
+  Thread ID: 0x1B08
+  ThreadBugReportF()
+  ----
+  Thread ID: 0x1D6C
+  ThreadCacheHandlesBody()
+  CCacheHandles::WaitForObjects(,)
+  ----
+  Thread ID: 0x1DCC
+  ThreadCheckPathFBody()
+  ----
+  Thread ID: 0x1478
+  ThreadSnooperBody()
+  ----
+  Thread ID: 0xF34
+  ThreadFindCloseChangeNotificationBody()
+  ----
+  Thread ID: 0x1BF4
+  IconThreadThreadFBody()
+  ----
+  Thread ID: 0x1A50
+  IconThreadThreadFBody()
+  ----
+  Thread ID: 0x18FC
+  ThreadSafeWaitWindowFBody()

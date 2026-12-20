@@ -1,0 +1,14 @@
+21:44:51 start
+21:44:53 exe exists True; version 0.6.1 (x64)
+21:44:53 WebView2 runtime: 159.0.4402.55; ACP 1250
+21:45:13 warm-up: main window "C:\ - Tandem Commander 0.6.1 (x64) (Správce)"
+21:45:23 probe sbx-A-nopageheap start (LongPathsEnabled 1)
+21:53:24 probe sbx-A-nopageheap exit 16
+21:53:24 page heap on
+21:53:24 probe sbx-B-pageheap start (LongPathsEnabled 1)
+21:56:10 probe sbx-B-pageheap exit 4
+21:56:10 probe sbx-C-lpe0 start (LongPathsEnabled 0)
+21:57:16 probe sbx-C-lpe0 exit 1
+21:57:16 dump tandemcommander.exe.1232.dmp 220626885
+21:57:16 dump tandemcommander.exe.8288.dmp 215624774
+21:57:17 DONE
