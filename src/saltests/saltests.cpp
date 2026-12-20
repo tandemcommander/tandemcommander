@@ -157,6 +157,7 @@
 #include "../plugins/shared/splfiledlg.h" // feature 104: the plug-ins' Unicode file and folder pickers
 #include "../plugins/shared/splloadstru8.h" // feature 130: a plug-in's resource text as UTF-8
 #include "../plugins/uncab/cabname.h"       // feature 381: how UnCAB reads a stored cabinet name
+#include "../plugins/diskmap/DiskMap/Utils.CRegionAllocator.h" // feature 514: the blocks of Disk Map's map
 
 #include <deque>
 #include <map>
@@ -34206,6 +34207,8 @@ static void TestDarkControls512()
     CHECK(ThemeScaleInset(6, 0) == 6); // an unknown DPI is 96
 }
 
+#include "diskmap514_tests.inc" // feature 514
+
 int main(int argc, char** argv)
 {
     // feature 126: "saltests --package-path <family>" prints what the program's real package
@@ -34511,6 +34514,8 @@ int main(int argc, char** argv)
     TestGit508();
     TestGit510();
     TestDarkControls512();
+
+    TestDiskMapBlocks514();
 
     printf("saltests: %d checks, %d failed\n", g_checks, g_failures);
     return g_failures;

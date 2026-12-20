@@ -118,6 +118,50 @@ void CZDirectory::TEST()
     }
 }
 
+// feature 514: a memory request of the scan that fails throws std::bad_alloc through all the
+// levels of PopulateDir (to CZRoot::PopulateThreadProc); these two release what a level holds
+class CFindHandleGuard
+{
+    HANDLE _hFind;
+
+public:
+    CFindHandleGuard(HANDLE hFind) { this->_hFind = hFind; }
+    ~CFindHandleGuard()
+    {
+        if (this->_hFind != INVALID_HANDLE_VALUE)
+            FindClose(this->_hFind);
+    }
+    CFindHandleGuard(const CFindHandleGuard&) = delete;
+    CFindHandleGuard& operator=(const CFindHandleGuard&) = delete;
+};
+
+class CNewItemGuard
+{
+    CZFile*& _file;
+    BOOL _added;
+
+public:
+    CNewItemGuard(CZFile*& file) : _file(file) { this->_added = FALSE; }
+    ~CNewItemGuard()
+    {
+        if (!this->_added)
+            delete this->_file;
+    }
+    void Added() { this->_added = TRUE; } // the folder owns the item from now on
+    CNewItemGuard(const CNewItemGuard&) = delete;
+    CNewItemGuard& operator=(const CNewItemGuard&) = delete;
+};
+
+// 'path' for the W API, free() the result; NULL only for a text that is not UTF-8 - a folder
+// the memory was short for must not be missing from the map without a word
+static WCHAR* ScanPathToW(const char* path)
+{
+    WCHAR* wPath = SplU8ToWExtAlloc(path);
+    if (wPath == NULL && SplUnicodeDetail::Wtf8ToW(path, NULL, 0) > 0)
+        throw std::bad_alloc();
+    return wPath;
+}
+
 INT64 CZDirectory::PopulateDir(CWorkerThread* mythread, TCHAR* path, int pos, size_t pathsize)
 {
     if (this->_root == NULL)
@@ -175,7 +219,7 @@ INT64 CZDirectory::PopulateDir(CWorkerThread* mythread, TCHAR* path, int pos, si
 	path[MAX_PATH] = (char)radixHistorgram[2048];
 */
     {
-        WCHAR* wPath = SplU8ToWExtAlloc(path);
+        WCHAR* wPath = ScanPathToW(path);
         hFind = wPath != NULL ? FindFirstFileW(wPath, &FindFileData) : INVALID_HANDLE_VALUE;
         free(wPath);
     }
@@ -187,6 +231,7 @@ INT64 CZDirectory::PopulateDir(CWorkerThread* mythread, TCHAR* path, int pos, si
     }
     else
     {
+        CFindHandleGuard findGuard(hFind); // closes hFind
         DWORD lastTime = GetTickCount();
         do
         {
@@ -199,6 +244,7 @@ INT64 CZDirectory::PopulateDir(CWorkerThread* mythread, TCHAR* path, int pos, si
             INT64 disksize = 0;
 
             CZFile* f = NULL;
+            CNewItemGuard itemGuard(f);
             if ((FindFileData.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0)
             {
                 if ((FindFileData.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) == 0)
@@ -253,7 +299,7 @@ INT64 CZDirectory::PopulateDir(CWorkerThread* mythread, TCHAR* path, int pos, si
                 {
                     DWORD lo, hi;
                     _tcscpy(filepart, cFileName);
-                    WCHAR* wFilePath = SplU8ToWExtAlloc(path); // UTF-8 path -> W API
+                    WCHAR* wFilePath = ScanPathToW(path); // UTF-8 path -> W API
                     lo = wFilePath != NULL ? GetCompressedFileSizeW(wFilePath, &hi) : INVALID_FILE_SIZE;
                     free(wFilePath);
                     if (lo == INVALID_FILE_SIZE)
@@ -290,6 +336,9 @@ INT64 CZDirectory::PopulateDir(CWorkerThread* mythread, TCHAR* path, int pos, si
                 INT64 sortsize = f->GetSizeEx(sortorder);
 
                 int fre = this->_files->Add(f);
+                if (fre < 0)
+                    throw std::bad_alloc(); // feature 514: the item was written before the array
+                itemGuard.Added();
                 while (fre > 0)
                 {
                     int parent = (fre - 1) / 2;
@@ -319,7 +368,6 @@ INT64 CZDirectory::PopulateDir(CWorkerThread* mythread, TCHAR* path, int pos, si
         this->_root->IncStats(filecount, dircount, tsize);
 
         dwError = GetLastError();
-        FindClose(hFind);
 
         int cnt = this->_files->GetCount();
         for (int i = 1; i <= cnt; i++)

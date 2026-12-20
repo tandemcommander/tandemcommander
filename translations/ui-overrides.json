@@ -4601,5 +4601,25 @@
       "otherwise than the module's existing text (IDS 92, \"default stream of the file $Bitmap\"): de Strom,",
       "hu fajlfolyam, ro curs, sk stream, es corriente are the module's established terms - pinned to them."
     ]
+  },
+  "diskmap": {
+    "_feature_514": [
+      "514: IDS_DISKMAP_NOMEMORY_TITLE (the map could not be built, the computer is out of memory) keeps the program's term for 'not enough memory' (salamand 11001: cs 'Nedostatek paměti', sk 'Nedostatok pamäti', de 'zu wenig Speicher', ro 'Memorie insuficienta'); DeepL's de 'Speicherplatz' is disk space - wrong in a disk map. fr: three dots like the line under it. nl / hu / es stay DeepL's. Keyed by the English text: the merge does not resolve the symbols of DiskMap.rh2."
+    ],
+    "czech": {
+      "#Not enough memory to show the map...": "Nedostatek paměti pro zobrazení mapy..."
+    },
+    "slovak": {
+      "#Not enough memory to show the map...": "Nedostatok pamäti na zobrazenie mapy..."
+    },
+    "german": {
+      "#Not enough memory to show the map...": "Zu wenig Speicher, um die Karte anzuzeigen..."
+    },
+    "french": {
+      "#Not enough memory to show the map...": "Mémoire insuffisante pour afficher la carte..."
+    },
+    "romanian": {
+      "#Not enough memory to show the map...": "Memorie insuficientă pentru a arăta harta..."
+    }
   }
 }

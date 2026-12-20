@@ -1,7 +1,7 @@
 ﻿[EXPORTINFO]
 PROJECTNAME,"translator\projects\_template\diskmap\diskmap.atp"
 TEXTVERSION,"1.12 (x64)"
-VERSION,"1,1,2,185"
+VERSION,"1,1,2,200"
 
 [TRANSLATION]
 LANGID,1036
@@ -39,6 +39,7 @@ COMMENT,"Version française"
 35,1,"Voir &DiskMap"
 40,1,"Voulez-vous fermer DiskMap?"
 41,1,"Ne pas remontrer ce message et fermer DiskMap sans rien demander"
+47,1,"Mémoire insuffisante pour afficher la carte..."
 
 [STRINGTABLE 1]
 48,1,"DiskMap"

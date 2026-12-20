@@ -72,8 +72,10 @@
 #define IDS_CLOSE_CONFIRMATION_CHECKBOX 41
 
 //DiskMap strings - loaded via CZLocalizer and CZResourceString
-#define IDS_DISKMAP_FIRST               48
+#define IDS_DISKMAP_FIRST               47
 
+//Shown instead of the map (feature 514: a free slot of the bundle 32-47)
+#define IDS_DISKMAP_NOMEMORY_TITLE      47
 //Main Window
 #define IDS_DISKMAP_TITLE               48
 #define IDS_DISKMAP_TITLEPREFIX         49

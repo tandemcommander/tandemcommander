@@ -4,6 +4,7 @@
 #pragma once
 
 #include "TreeMap.FileData.CZFile.h"
+#include <new>
 
 // ****************************************************************************
 //
@@ -165,6 +166,8 @@ public:
     {
         this->_l = _tcslen(s);
         this->_s = (TCHAR*)malloc((this->_l + 1) * sizeof TCHAR);
+        if (this->_s == NULL)
+            throw std::bad_alloc(); // feature 514
         _tcscpy(this->_s, s);
     }
 
@@ -175,6 +178,8 @@ public:
         TCHAR buff[6 * MAX_PATH + 3];
         this->_l = file->GetFullName(buff, ARRAYSIZE(buff));
         this->_s = (TCHAR*)malloc((this->_l + 1) * sizeof TCHAR);
+        if (this->_s == NULL)
+            throw std::bad_alloc(); // feature 514
         _tcscpy(this->_s, buff);
     }
 

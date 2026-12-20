@@ -6,6 +6,7 @@
 #include "System.Lock.h"
 #include "Utils.Array.h"
 #include "Utils.CZString.h"
+#include <new>
 
 #define LOG_INFORMATION 0
 #define LOG_WARNING 1
@@ -167,18 +168,28 @@ public:
             //this->_announced = TRUE;
         }
     }
+    // takes over 'logitem'; feature 514: an item the log has no memory for is deleted and not
+    // counted (the log window read an item behind the end) and std::bad_alloc is thrown
     void Log(const CLogItemBase* logitem)
     {
+        BOOL added = FALSE;
+
         this->_lock->Enter();
 
-        if (this->_log != NULL)
+        if (this->_log != NULL && this->_log->Add(logitem) >= 0)
         {
-            this->_log->Add(logitem);
+            added = TRUE;
             this->_count++;
             this->AnnounceChange();
         }
 
         this->_lock->Leave();
+
+        if (!added)
+        {
+            delete logitem;
+            throw std::bad_alloc();
+        }
     }
     void Clear()
     {

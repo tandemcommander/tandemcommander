@@ -1,7 +1,7 @@
 ﻿[EXPORTINFO]
 PROJECTNAME,"translator\projects\_template\diskmap\diskmap.atp"
 TEXTVERSION,"1.12 (x64)"
-VERSION,"1,1,2,185"
+VERSION,"1,1,2,200"
 
 [TRANSLATION]
 LANGID,1038
@@ -39,6 +39,7 @@ COMMENT,"Magyar változat"
 35,1,"&DiskMap megjelenítése"
 40,1,"Be akarja zárni a DiskMap-ot?"
 41,1,"Ne mutassa ezt az üzenetet és kérdés nélkül zárja be a DiskMap-ot"
+47,1,"Nincs elegendő memória a térkép megjelenítéséhez..."
 
 [STRINGTABLE 1]
 48,1,"DiskMap"

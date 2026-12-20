@@ -1,7 +1,7 @@
 ﻿[EXPORTINFO]
 PROJECTNAME,"translator\projects\_template\diskmap\diskmap.atp"
 TEXTVERSION,"1.12 (x64)"
-VERSION,"1,1,2,185"
+VERSION,"1,1,2,200"
 
 [TRANSLATION]
 LANGID,1048
@@ -39,6 +39,7 @@ COMMENT,"Versiunea romana"
 35,1,"Arata &DiskMap"
 40,1,"Doriti sa inchideti DiskMap?"
 41,1,"Nu aratati acest mesaj din nou si inchideti DiskMap fara a mai intreba"
+47,1,"Memorie insuficientă pentru a arăta harta..."
 
 [STRINGTABLE 1]
 48,1,"DiskMap"

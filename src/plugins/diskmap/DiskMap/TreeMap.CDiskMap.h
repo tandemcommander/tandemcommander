@@ -49,6 +49,7 @@ protected:
     BOOL _mapReady;
     BOOL _viewValid;
     //BOOL _isDimmed;
+    BOOL _outOfMemory; // feature 514: there is no map because the scan or the layout ran out of memory
 
     BOOL _directoryOverlayVisible;
 
@@ -204,6 +205,48 @@ protected:
         }
     }
 
+    // builds '_map' of '_viewdir' and draws it; feature 514: throws std::bad_alloc (PrepareView)
+    void LayOutMap(int width, int height, CTreeMapRendererBase* renderer)
+    {
+        this->_map = new CTreeMap(this->_allocator, this->_viewdir, renderer, width, height);
+
+#ifdef TIMINGTEST
+        LARGE_INTEGER lt1, lt2, lf;
+        QueryPerformanceFrequency(&lf);
+        QueryPerformanceCounter(&lt1);
+#endif
+
+        this->_map->Prepare(FILESIZE_DISK); //TODO: optimize!
+
+#ifdef TIMINGTEST
+        QueryPerformanceCounter(&lt2);
+        this->_calctime = (double)(lt2.QuadPart - lt1.QuadPart) / lf.QuadPart;
+#endif
+
+        CCushionDirectory* cshr = this->_map->GetRoot();
+        BYTE* pix = this->_mapPix->AllocatePixMap(width, height);
+        if (pix == NULL)
+            throw std::bad_alloc();
+
+#ifdef TIMINGTEST
+        this->_cushionCount = 0;
+        QueryPerformanceCounter(&lt1);
+        this->_drawcount = 0;
+#endif
+
+        this->DrawCCushionDirectory(pix, width, height, cshr);
+
+#ifdef TIMINGTEST
+        QueryPerformanceCounter(&lt2);
+        this->_drawtime = (double)(lt2.QuadPart - lt1.QuadPart) / lf.QuadPart;
+#endif
+
+        this->_mapWidth = width;
+        this->_mapHeight = height;
+        this->_mapReady = TRUE;
+        //this->_isDimmed = FALSE;
+    }
+
 public:
     CDiskMap(HWND hWnd, CLogger* logger)
     {
@@ -225,6 +268,7 @@ public:
         this->_mapReady = FALSE;
         this->_viewValid = FALSE;
         //this->_isDimmed = FALSE;
+        this->_outOfMemory = FALSE;
 
         this->_directoryOverlayVisible = TRUE;
 
@@ -301,6 +345,7 @@ public:
 
     {
         this->_mapReady = FALSE;
+        this->_outOfMemory = FALSE;
         //this->InvalidateMap();
         this->Invalidate();
         if (this->_map)
@@ -336,6 +381,13 @@ public:
         {
             delete this->_populateworker;
             this->_populateworker = NULL;
+            if (this->_rootdir->IsOutOfMemory()) // feature 514: no map of a part of the folder
+            {
+                delete this->_rootdir;
+                this->_rootdir = NULL;
+                this->_allocator->FreeAll(TRUE); // the blocks of the previous map
+                this->_outOfMemory = TRUE;
+            }
             this->_viewdir = this->_rootdir;
         }
         else
@@ -344,6 +396,8 @@ public:
                 delete czdir;
         }
     }
+
+    BOOL IsOutOfMemory() const { return this->_outOfMemory; }
 
     BOOL GetDirectoryOverlayVisibility()
     {
@@ -397,45 +451,21 @@ public:
 
         if (this->_viewdir)
         {
-            this->_map = new CTreeMap(this->_allocator, this->_viewdir, renderer, width, height);
-        }
-        if (this->_map)
-        {
-
-#ifdef TIMINGTEST
-            LARGE_INTEGER lt1, lt2, lf;
-            QueryPerformanceFrequency(&lf);
-            QueryPerformanceCounter(&lt1);
-#endif
-
-            this->_map->Prepare(FILESIZE_DISK); //TODO: optimize!
-
-#ifdef TIMINGTEST
-            QueryPerformanceCounter(&lt2);
-            this->_calctime = (double)(lt2.QuadPart - lt1.QuadPart) / lf.QuadPart;
-#endif
-
-            CCushionDirectory* cshr = this->_map->GetRoot();
-            BYTE* pix = this->_mapPix->AllocatePixMap(width, height);
-            if (pix != NULL)
+            // feature 514: every failed memory request of the layout ends here; nothing of the
+            // unfinished map stays and the blocks (they may hold all the memory) are released
+            this->_outOfMemory = FALSE;
+            try
             {
-#ifdef TIMINGTEST
-                this->_cushionCount = 0;
-                QueryPerformanceCounter(&lt1);
-                this->_drawcount = 0;
-#endif
-
-                this->DrawCCushionDirectory(pix, width, height, cshr);
-
-#ifdef TIMINGTEST
-                QueryPerformanceCounter(&lt2);
-                this->_drawtime = (double)(lt2.QuadPart - lt1.QuadPart) / lf.QuadPart;
-#endif
-
-                this->_mapWidth = width;
-                this->_mapHeight = height;
-                this->_mapReady = TRUE;
-                //this->_isDimmed = FALSE;
+                this->LayOutMap(width, height, renderer);
+            }
+            catch (const std::bad_alloc&)
+            {
+                this->_outOfMemory = TRUE;
+                this->ClearSelectedCushion();
+                if (this->_map)
+                    delete this->_map;
+                this->_map = NULL;
+                this->_allocator->FreeAll(TRUE);
             }
         }
     }
@@ -485,6 +515,10 @@ public:
     }
     BOOL ZoomIn(/*CCushionHitInfo *cshi*/)
     {
+        // feature 514: the "forward" button of a mouse comes here without a menu that would be
+        // disabled - nothing is selected while there is no map
+        if (this->_selectedCushion == NULL)
+            return FALSE;
         CCushionDirectory* oparent = NULL;
         //CCushionDirectory *parent = cshi->GetCushion()->GetParent();
         CCushionDirectory* parent = this->_selectedCushion->GetParent();

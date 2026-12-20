@@ -5,6 +5,7 @@
 
 #include "Utils.Array.h"
 #include "System.WorkerThread.h"
+#include <new>
 //#include <stdio.h>
 
 #define ARRAY_BLOCKSIZE_CFILELIST 64
@@ -42,6 +43,8 @@ public:
         this->_parent = parent;
         this->_namelen = _tcslen(name);
         this->_name = (TCHAR*)malloc((this->_namelen + 1) * sizeof TCHAR);
+        if (this->_name == NULL)
+            throw std::bad_alloc(); // feature 514: ends the scan (CZRoot::PopulateThreadProc)
         _tcscpy(this->_name, name);
 
         this->_datasize = datasize;

@@ -153,6 +153,7 @@ BEGIN
 
     IDS_DISKMAP_ABORT_TITLE,         "File search cancelled..."
     IDS_DISKMAP_ABORT_FOOTER,        "...press Ctrl+R to refresh the view"
+    IDS_DISKMAP_NOMEMORY_TITLE,      "Not enough memory to show the map..."
 
     IDS_DISKMAP_LOG_TITLE,           "Log"
     IDS_DISKMAP_LOG_HTYPE,           "Type"

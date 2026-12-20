@@ -92,7 +92,8 @@ protected:
 
             HFONT ofont = SelectFont(hdc, hfnormal);
 
-            CZResourceString info1(IDS_DISKMAP_ABORT_TITLE);
+            // feature 514: the scan or the layout of the map ran out of memory
+            CZResourceString info1(this->_diskmap != NULL && this->_diskmap->IsOutOfMemory() ? IDS_DISKMAP_NOMEMORY_TITLE : IDS_DISKMAP_ABORT_TITLE);
             CZResourceString info2(IDS_DISKMAP_ABORT_FOOTER);
             SIZE sz1;
             SIZE sz2;

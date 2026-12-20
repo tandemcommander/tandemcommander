@@ -10,6 +10,8 @@
 #include "TreeMap.FileData.CZDirectory.h"
 #include "System.CLogger.h"
 #include "Utils.CZString.h"
+#include <memory>
+#include <new>
 
 #define ARRAY_BLOCKSIZE_CFILELIST 64
 #define MAXREPORTEDFILES 256
@@ -31,6 +33,8 @@ protected:
     volatile int _alldircount;
     volatile INT64 _allsize;
 
+    volatile BOOL _outOfMemory; // feature 514: the scan ended because a memory request failed
+
     CRWLock* _lock;
     CLogger* _logger;
 
@@ -43,7 +47,14 @@ protected:
     {
         CZRoot* self = (CZRoot*)lpParam;
         TCHAR path[6 * MAX_PATH + 3]; //UTF-8 path + UTF-8 file name (up to 3 bytes per character) + some margin
-        self->PopulateDir(mythread, path, 0, ARRAYSIZE(path));
+        try
+        {
+            self->PopulateDir(mythread, path, 0, ARRAYSIZE(path));
+        }
+        catch (const std::bad_alloc&) // feature 514: every failed memory request of the scan ends here
+        {
+            self->_outOfMemory = TRUE; // what was collected is deleted with the root
+        }
         if (mythread->Aborting() && mythread->IsSelfDelete())
         {
             delete self;
@@ -53,8 +64,9 @@ protected:
     }
     void Log(int level, const TCHAR* text, CZFile* file /*CString *path*/)
     {
-        CLogItemBase* lgi;
-        lgi = CLogger::CreateLogItem(level, text, new CZString(file));
+        std::unique_ptr<CZString> path(new CZString(file)); // feature 514: nothing leaks when the next request fails
+        CLogItemBase* lgi = CLogger::CreateLogItem(level, text, path.get());
+        path.release();
         this->_logger->Log(lgi);
     }
     void LogLastError(CZFile* file)
@@ -75,8 +87,11 @@ protected:
                 NULL) == 0)
             _stprintf_s(szBuf, TEXT("Error %u"), (unsigned)dwError);
 
-        CZString* ers = new CZString(szBuf);
-        CLogItemBase* lgi = CLogger::CreateLogItem(LOG_ERROR, ers, new CZString(file));
+        std::unique_ptr<CZString> ers(new CZString(szBuf));
+        std::unique_ptr<CZString> path(new CZString(file));
+        CLogItemBase* lgi = CLogger::CreateLogItem(LOG_ERROR, ers.get(), path.get());
+        ers.release();
+        path.release();
         this->_logger->Log(lgi);
     }
     void IncStats(int fileinc, int dirinc, INT64 sizeinc)
@@ -100,6 +115,8 @@ public:
 
         this->_sortorder = sortorder;
 
+        this->_outOfMemory = FALSE;
+
         this->_lock = new CRWLock();
 
         this->_logger = logger;
@@ -111,6 +128,7 @@ public:
         delete this->_lock;
     }
     int GetSortOrder() { return this->_sortorder; }
+    BOOL IsOutOfMemory() const { return this->_outOfMemory; } // valid when the scan has ended
 
     //FIXME: toto je hack :(
     void SetClusterSize(int clustersize)
