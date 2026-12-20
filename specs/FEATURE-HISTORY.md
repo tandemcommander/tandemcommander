@@ -9596,3 +9596,49 @@ a few early ones are out of sequence).
     allocations 50 defects -> 0, `deep` stack grown 600 KB -> 0; probe `diskmap514_probe` before: the program
     ends (`0xC000012D`) -> 15 of 15 PASS in Debug and Release, maps pixel-identical; two refute-first reviews
     (no MUST; round 1 SHOULD fixed, round 2 severity <= 3 to the Inbox).
+- 515-viewer-close-in-box: the program crashed with heap corruption (0xc0000374, the configuration then
+  reported "corrupted" at the next start) when it was closed - or the viewer window was closed - while the
+  internal viewer asked "This file contains line with more than 10000 characters ... hexadecimal mode?"; the
+  item saw it after F3 on a 32,000-character path, but the path length was incidental - now the viewer is never
+  destroyed under its own code: the close waits until the box, dialog or menu has ended, then happens as before.
+  - **Cause:** `CViewerWindow::WindowProc` had no `WM_CLOSE` handler. The exit posts `WM_CLOSE` to every viewer
+    (`mainwnd3.cpp`); the modal loop of the viewer's own box dispatched it, `DefWindowProc` destroyed the window,
+    WinLib deleted the `ooAllocated` object at `WM_DESTROY`, and the code that opened the box
+    (`FindPreviousEOL` under the thread body's direct `OpenFile`; the context menu's `TrackPopupMenuEx`) ran on
+    in freed memory. The question appears only in forced text mode (`*.txt;*.602;*.xml` masks, or text mode
+    chosen) - with Auto-Select a long line switches to hex quietly; on a configuration where `.txt` opens Code
+    Viewer only `.602` / `.xml` reach it.
+  - **Rule (extends 143 to the core viewer, `salloopclose.h`):** the viewer thread counts the frames of the
+    viewer's own code in a `thread_local` (every window-procedure call, the thread body's `OpenFile`) - never in
+    the object, a handler may delete it. A close at depth <= 1 closes at once; deeper it is pending:
+    `EndMenu`, the viewer's own `#32770` dialogs (owned directly or through a dialog) get Cancel, else No (a
+    `CMessageBox` Yes/No refuses Cancel), else Abort; a box with only OK is left for the person (the
+    "copy kept in <temp file>" box says where the only copy of the data is); a 100 ms timer repeats it for a
+    box opened later; the thread's main loop sends `WM_CLOSE` once it is back at depth 0. Both `CM_EXIT` sites go
+    through it, and the window's creation in the thread body is counted too. Alt+F4 / the X button
+    (`DefWindowProc` sends `WM_CLOSE` from inside `WM_SYSCOMMAND`) are now carried out by the main loop a moment
+    later - same result.
+  - **The program's exit is different (review 3):** it waits only a short time for viewers, then
+    `TerminateAuxThreads` kills their threads - `WM_DESTROY` never runs, the disk-cache copy of a file viewed from
+    an archive stays in TEMP, a Debug build stops at "handles remained opened". So the exit's broadcast marks
+    its `WM_CLOSE` (lParam `VIEWER_WMCLOSE_PROGRAMEXIT`) and only then an OK-only box is ended with OK.
+  - **Traps:** the hidden desktop shares the window station's clipboard - a probe row using Copy Full Name
+    replaced the maintainer's clipboard (now opt-in `-Clipboard`, Sandbox only); `-l` refuses a start path
+    over `MAX_PATH` (the probe goes down the chain with Enter); the core's `CM_EXIT` is 734 (6051 is the
+    plug-ins'); a probe that crashes the program corrupts the configuration for every later row (restore the
+    backup after a failed row); `WM_ENTERIDLE` reposting a cancel could busy-loop on a box that ignores it
+    (dropped, review 1); the forced No to the long-line question keeps text mode, so a huge one-line file
+    is still scanned before the close (as after the person's own No).
+  - **Not changed:** a long name dropped onto the viewer is still cut at `MAX_PATH` - the open item
+    `drop-onto-user-menu-bar-command-line-or-viewer-long-names` owns that site; plug-in viewers not audited; a
+    dialog without Cancel / No / Abort / OK waits for the person; a drag is not interrupted (at the exit the
+    thread is killed as before).
+  - From backlog item `heap-corruption-after-f3-on-a-32-000-character-path`. Probe `hcf3_probe` (hidden
+    desktop + Windows Sandbox): before - Debug Q/X 4 of 4 access violation, 0.6.1 Release Q32000/X32000
+    0xC0000374 and "configuration corrupted", Sandbox page heap Q/X 8 of 8 and context menu 2 of 2 use-after-free;
+    after - hidden desktop 30 PASS (3 clipboard rows NOT DRIVEN), Sandbox 36 + 40 (page heap) + 9
+    (`LongPathsEnabled` 0) + 8 (OK-box and exit rows, page heap) PASS, the clipboard holding the whole 1,000 /
+    10,000 / 32,000-character name; saltests `TestNestedClose515` (661,891 checks); four refute-first reviews
+    (1: drop change reverted to its own item, `WM_ENTERIDLE` dropped; 2: OK-only box left for the person; 3:
+    MUST - an OK-only box at the exit got the thread killed and left the disk-cache copy, fixed by the exit
+    mark; 4: no MUST, three NOTEs to the Inbox).

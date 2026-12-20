@@ -209,3 +209,16 @@ clipboard. The previous clipboard content is lost. The probe now runs those rows
    ended" contradicted the OK-only rule - the spec says now what happens. NOTE 2 - the saltests
    counts of the builds were mixed in this record - corrected above. NOTE 3 - the Sandbox
    record of the final build - repeated with attempt 4 (above).
+4. Review 4 (independent agent; its own saltests run 661,891 / 0 failed and hidden-desktop rows on the
+   Debug build of c6c71e9f3, `-Repeat 2`: Q1000, X1000, K1000, Y1000 and a new row KY1000 - a close
+   of the viewer alone leaves the Find "not found" OK box, then the program exits and still ends
+   it - 10 of 10 PASS): **no MUST, no SHOULD**. It walked every box the viewer shows (no automatic
+   answer writes or deletes the user's data), every way into the viewer's code outside the counted
+   frames (none) and every core sender of `WM_CLOSE` to viewers (only the exit). Three NOTEs of
+   severity 3 or less went to the Inbox (the maintainer's rule: a round with only such findings ends
+   the fixing): `viewer-exit-presses-ok-on-the-only-copy-in-temp-message` (NOTE 1, not a regression -
+   the box was lost before too), `viewer-exit-after-the-long-line-question-still-scans-a-huge`
+   (NOTE 2, the limit codex named in review 2), `viewer-close-pending-on-an-ok-box-closes-its-system-menu`
+   (NOTE 3, cosmetic). Its probe stopped in the shared library's `Restore-Reg` (`Get-FileHash` missing
+   in Windows PowerShell 5.1 started from pwsh; the registry was restored and verified identical) -
+   already the open item `probe-library-fails-to-verify-the-registry-restore-when`.

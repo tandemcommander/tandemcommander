@@ -7,7 +7,7 @@ area: build-release
 source: manual
 who: person
 created: 2026-11-06
-updated: 2026-12-20
+updated: 2026-12-21
 verified: -
 effort: M
 feature: -
@@ -293,6 +293,7 @@ still shows a few "too long path name" boxes (Inbox `registry-editor-shows-up-to
 - [ ] Before the next push: no probe capture in the repository shows the maintainer's desktop (feature 512, privacy finding N-B). Done 2026-12-18: `backup/512-before-rewrite` and the local and GitHub branch `512-dark-program-wide` (it had been pushed before the rewrite, with 212 unmasked captures) deleted; the fourteen `specs/511-dark-pictview-menus/probe/captures_after8/hotkey_*.png` masked in a new commit (main was already pushed, so no rewrite). Still open: decide whether captures of the shell context menu (`core-ctx-panel-item`), which list the shell extensions installed on this machine, may be published; the other probes are the Inbox item `probe-captures-committed-by-earlier-features-may-show-the`.
 - [ ] Dark theme, File Comparator > Configuration > Colors (from the Plugins Manager or the plug-in's menu): the page opens without a crash and shows the item list, the colour buttons and both previews; pick a new colour through a colour button (its menu, then the Choose Color dialog) and press Restore Defaults - the button swatch and both previews update each time, the program stays responsive (feature 513)
 - [ ] Disk Map on a real, very large drive (feature 514): open Disk Map on a whole system drive (or a volume with a few million files), wait for the map, resize the window to full screen and back, zoom in with a double click and out with the mouse's back button, press Ctrl+R. Expected: the map appears and follows every step, no crash, no "Insufficient memory" box; with the real mouse the forward button over the window after Ctrl+R+Esc ("File search cancelled...") does nothing.
+- [ ] Internal viewer closed while its own box is open (feature 515): press F3 on a file `long.602` (the default *Force Text mode for files* masks include `*.602`) holding one line longer than 10,000 characters; while the question "...hexadecimal mode?" is open, (a) close the main window with Alt+F4 or its X button - expected: the program exits within about two seconds, no crash, the next start loads the configuration without "corrupted"; (b) open it again and close the viewer from the taskbar (right click > Close window) - expected: the question ends, the viewer closes, the program keeps running. Also: with a viewer of a file inside a ZIP open and a drag of a text selection held with the mouse, exit the program from the taskbar - expected: it exits, no crash (the drag was not driven by the probe).
 
 ## Log
 
@@ -389,3 +390,4 @@ still shows a few "too long path name" boxes (Inbox `registry-editor-shows-up-to
 - 2026-12-18 — edited Steps
 - 2026-12-18 — privacy line: 512 branches deleted, 511 hotkey captures masked; context-menu captures still to decide
 - 2026-12-20 — extended: Disk Map on a very large drive (feature 514)
+- 2026-12-21 — added to Steps

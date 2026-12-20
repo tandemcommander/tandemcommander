@@ -7,11 +7,11 @@ area: tooling
 source: manual
 who: agent
 created: 2026-12-20
-updated: 2026-12-20
+updated: 2026-12-21
 verified: -
 effort: L
 feature: -
-related: [heap-corruption-after-f3-on-a-32-000-character-path, ci-builds-only-debug-and-runs-none-of-the-build-checks]
+related: [ci-builds-only-debug-and-runs-none-of-the-build-checks]
 depends-on: []
 reason: -
 ---
@@ -63,3 +63,4 @@ Found on 2026-12-20 while checking a comparison of the Open Salamander forks mad
 - 2026-12-20 — attached make_testdata.ps1 (39.4 KB)
 - 2026-12-20 — moved to Next
 - 2026-12-20 — maintainer decisions 2026-12-20: never split, ten attempts
+- 2026-12-21 — related item heap-corruption-after-f3-on-a-32-000-character-path done in feature 515

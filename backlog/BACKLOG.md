@@ -13,13 +13,12 @@ procedure: `RELEASE.md`.
 
 Last triaged: 2026-12-20
 
-Go to: [In progress](#in-progress) (1) · [Next](#next) (211) · [Decisions for the maintainer](#decisions-for-the-maintainer) (33) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (53) · [Parked](#parked) (53) · [Rejected](#rejected) (41) · [Legend](#legend)
+Go to: [In progress](#in-progress) (0) · [Next](#next) (211) · [Decisions for the maintainer](#decisions-for-the-maintainer) (33) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (56) · [Parked](#parked) (53) · [Rejected](#rejected) (41) · [Legend](#legend)
 
 ## In progress
 
 | # | Item | Type | Sev | Area | Feature |
 |---|---|---|---|---|---|
-| 1 | [Crash (heap corruption) after F3 on a file with a 32,000-character path](items/heap-corruption-after-f3-on-a-32-000-character-path/desc.md) | bug | 7 | viewer | 515 |
 
 ## Next
 
@@ -440,6 +439,9 @@ Go to: [In progress](#in-progress) (1) · [Next](#next) (211) · [Decisions for 
 | [Plug-in property sheets show Cancel and Help in the system language](items/plug-in-property-sheets-show-cancel-and-help-in-the-system/desc.md) | bug | 1 | translations | review:511 | 2026-12-17 |
 | [Probe captures committed by earlier features may show the maintainer's screen](items/probe-captures-committed-by-earlier-features-may-show-the/desc.md) | bug | 6 | privacy-security | measure:512 | 2026-12-17 |
 | [Disk Map out-of-memory: tests cannot tell its message from the cancel text](items/disk-map-out-of-memory-tests-cannot-tell-its-message-from/desc.md) | tech-debt | 2 | other-plugins | review:514 | 2026-12-20 |
+| [Viewer close pending on an OK box closes its system menu every tick](items/viewer-close-pending-on-an-ok-box-closes-its-system-menu/desc.md) | bug | 1 | viewer | review:515 | 2026-12-21 |
+| [Viewer exit after the long-line question still scans a huge line](items/viewer-exit-after-the-long-line-question-still-scans-a-huge/desc.md) | bug | 3 | viewer | review:515 | 2026-12-21 |
+| [Viewer exit presses OK on the only-copy-in-temp message unread](items/viewer-exit-presses-ok-on-the-only-copy-in-temp-message/desc.md) | bug | 3 | viewer | review:515 | 2026-12-21 |
 
 ## Parked
 
