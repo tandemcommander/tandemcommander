@@ -65,7 +65,7 @@ clipboard. The previous clipboard content is lost. The probe now runs those rows
   `saltests` `TestNestedClose515`.
 - `src/viewer3.cpp`: `CViewerWindow::WindowProc` is a thin wrapper: a thread-local depth scope,
   `WM_CLOSE` -> `CloseRequestAllowed()` (depth <= 1: close as before; deeper: pending, `EndMenu`,
-  the viewer's own `#32770` dialogs get Cancel / No / Abort / OK, a 100 ms timer repeats that for a
+  the viewer's own `#32770` dialogs get Cancel / No / Abort (OK alone: left, attempt 3), a 100 ms timer repeats that for a
   box opened later), `WM_DESTROY` forgets a pending close after the body ran; the old procedure is
   `WindowProcBody`. (The first build also handled `WM_ENTERIDLE`; dropped after review 1.) Both `CM_EXIT` sites go through `CloseRequestAllowed()`.
 - `src/viewer2.cpp`: the thread body counts its direct `OpenFile` as a frame and, after it and
@@ -104,6 +104,14 @@ clipboard. The previous clipboard content is lost. The probe now runs those rows
 2. After review 1: the drop change reverted (above); `WM_ENTERIDLE` no longer posts the cancel (a
    box that ignored the command would go idle again at once and keep the thread busy - the 100 ms
    timer ends a later box); `SalNestedForget` runs after the body's `WM_DESTROY`.
+3. After review 2 and the second opinion (codex, read-only): a box with only OK is no longer
+   dismissed - it informs, and the viewer's `IDS_VIEWERCOPYKEPTTEMP` box ("the target is gone, the
+   only copy is in <temp file>") must be read; the close then waits for the person (closing the
+   viewer), or the box ends with the process when the program exits after its usual short wait
+   (as today). `SalLoopCancelCommand` lost its OK parameter (saltests updated: 661,881 checks, 0
+   failed). The window's creation and first show in the thread body are counted as a frame too
+   (a close *sent* from another thread while `CreateEx` / `ShowWindow` wait on another thread was
+   still immediate). The probe's clipboard rows now compare the clipboard with the whole name.
 
 ## After the fix
 
@@ -123,13 +131,15 @@ clipboard. The previous clipboard content is lost. The probe now runs those rows
 - Final build (after review 1), hidden desktop, Debug (`probe/after/result_after_debug.txt`, all
   rows): 26 PASS, 0 FAIL, 3 NOT DRIVEN (clipboard rows - driven in the Sandbox).
   (`result_after_debug_loops.txt` is the first build's loop rows.)
-- Final build, Windows Sandbox (`probe/after/sandbox/`, Release, fresh configuration, ACP 1250):
+- Build 2 (after review 1), Windows Sandbox (`probe/after/sandbox-build2/`, Release, fresh configuration, ACP 1250):
   phase A (no page heap, `LongPathsEnabled` 1; L1000c, L10000c, L32000c, L32000, Q1000, Q32000,
   X1000, X32000, D1000, M1000, x2) **36 PASS**; phase B (full page heap; L32000c, L32000, L10000c,
   Q, X, D, M, S, E rows, x2) **40 PASS**; phase C (`LongPathsEnabled` 0; L1000c, L10000c, L32000c,
   Q32000, X32000) **9 PASS**; 0 FAIL, no dump, no bug report, no Application error event. Before
   the fix the same build tree of 0.6.1 failed Q / X 8 of 8 and M 2 of 2 under page heap.
 - `python tools/check_encoding.py --strict`: TOTAL: 0 finding(s).
+- After attempt 3 (OK-only box left, creation counted), hidden desktop Debug, all rows
+  (`probe/after/result_after_debug.txt`): 26 PASS, 0 FAIL, 3 NOT DRIVEN (clipboard rows).
 
 ## Review
 
@@ -142,3 +152,18 @@ clipboard. The previous clipboard content is lost. The probe now runs those rows
    (forget before the body's `WM_DESTROY`) - moved after. NOTE 3 (settings written by a viewer
    closing after the main thread's 300 ms wait) - the same as any slowly closing viewer today, not
    new. NOTE 4 (plug-in viewers not audited) - out of scope by the spec.
+2. Review 2 (independent agent; its own Sandbox runs of the committed HEAD: phase B 40 PASS with
+   page heap; the unfixed 0.6.1 with `LongPathsEnabled` 0: Q32000 / X32000 exit 0xC0000374, two WER
+   dumps, "configuration corrupted" - the item reproduced again; the Vista Save dialog has
+   `IDCANCEL`, so a pending close never presses Save): no MUST. SHOULD 1 (an OK-only box is
+   dismissed unread - the "copy kept in <temp file>" message) - fixed (attempt 3). SHOULD 2 (the
+   clipboard rows prove only "no crash") - the probe now compares the clipboard with the whole
+   name. NOTE 1 (an ordinary Alt+F4 / X close takes the pending route) - accepted, FR-005 says so,
+   the trace text reworded. NOTE 2 (creation outside the count) - fixed (attempt 3). NOTE 3 (a
+   `SB_THUMBPOSITION` purge of `WM_TIMER` can drop one tick of the 100 ms timer) - harmless, the
+   timer repeats.
+   Second opinion (codex, `-s read-only`, tree unchanged): CM_EXIT ignored while the window is
+   disabled - the old behaviour, kept on purpose (a close the person cannot give inside a modal
+   box); the forced No to the long-line question keeps text mode and may scan a huge one-line file
+   before the close - the same cost as the person's own No, recorded as a limit; creation outside
+   the count and the OK-only box - fixed (attempt 3).

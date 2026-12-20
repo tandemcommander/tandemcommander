@@ -258,6 +258,9 @@ unsigned ThreadViewerMessageLoopBody(void* parameter)
     //  TRACE_I("MoresStanislav: ThreadViewerMessageLoopBody 3 succes="<<data->Success);
     //  CALL_STACK_MESSAGE1("MoresStanislav: ThreadViewerMessageLoopBody 3");
 
+    // feature 515 (second opinion, review 2): the window's creation and first show are the viewer's own code too - a close
+    // dispatched while they wait on another thread (an incoming sent message) is pending until OpenFile ends
+    SalNestedEnter(ViewerThreadNestedClose());
     if (data->Success &&
         view->CreateEx(Configuration.AlwaysOnTop ? WS_EX_TOPMOST : 0,
                        CVIEWERWINDOW_CLASSNAME,
@@ -300,6 +303,7 @@ unsigned ThreadViewerMessageLoopBody(void* parameter)
     }
     else
         data->Success = FALSE;
+    SalNestedLeave(ViewerThreadNestedClose());
 
     //  TRACE_I("MoresStanislav: ThreadViewerMessageLoopBody 9");
     //  CALL_STACK_MESSAGE1("MoresStanislav: ThreadViewerMessageLoopBody 9");

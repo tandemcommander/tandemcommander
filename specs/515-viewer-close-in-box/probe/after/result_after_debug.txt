@@ -1,6 +1,6 @@
-hcf3_probe after-debug-review1
+hcf3_probe after-debug-review2
 Program : D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe
-Date    : 2026-12-20 23:09; registry key existed True; ACP 1250; LongPathsEnabled 1; repeat 1; wait 8 s
+Date    : 2026-12-20 23:41; registry key existed True; ACP 1250; LongPathsEnabled 1; repeat 1; wait 8 s
 
 Fixture 1000t.txt: folder 949 chars, file 1000 chars
 L1000      F3     PASS        first window 'CodeView - WinLib Universal Window2'; internal viewer False (title -1 chars); long-line question False; alive True
@@ -28,7 +28,7 @@ Q32000     END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0
 X1000      EXIT   PASS        exit 0x00000000; new reports 0; next start: main window True, boxes none
 X32000     EXIT   PASS        exit 0x00000000; new reports 0; next start: main window True, boxes none
 Fixture 1000s.602: folder 949 chars, file 1000 chars
-D1000      CLOSE  PASS        loop window '#32770'; viewer and loop gone True (after 0,1 s); alive True; main answers True; F3 again True
+D1000      CLOSE  PASS        loop window '#32770'; viewer and loop gone True (after 0,0 s); alive True; main answers True; F3 again True
 D1000      END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
 M1000      CLOSE  PASS        loop window '#32768'; viewer and loop gone True (after 0,0 s); alive True; main answers True; F3 again True
 M1000      END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0

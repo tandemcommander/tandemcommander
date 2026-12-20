@@ -47,7 +47,8 @@ heap-corruption-after-f3-on-a-32-000-character-path.
   (autonomous run: rule - CLAUDE.md standing rule of 143).
 - Q: What happens to an open box when the close waits? -> A: As in 143: the viewer's own boxes
   and dialogs are ended with their most conservative answer (Cancel where there is one, else No,
-  else OK), a menu is ended without a command; a drag is not interrupted (it ends with the mouse
+  else Abort; a box with only OK is left for the person - review 2: it may say where the only copy
+  of the user's data is), a menu is ended without a command; a drag is not interrupted (it ends with the mouse
   button). Then the window closes the way it closes today (autonomous run: rule 143 /
   conservative).
 - Q: Does anything change when no loop is open? -> A: No: the window closes at once, exactly as
@@ -126,7 +127,8 @@ with both values.
 - A close request while a dialog of the viewer opened a nested box (Find -> "not found"): both are
   ended, then the viewer closes.
 - A box opened after the close request (the code after the cancelled question shows another one):
-  it is ended too; the viewer never waits for a person once a close is pending.
+  it is ended too, unless it only informs (OK alone): that one waits for the person, then the
+  viewer closes (review 2: the viewer's "copy kept in <temp file>" message must be read).
 - A close request while the window's menu or context menu is open: the menu ends without a
   command, then the viewer closes.
 - A close request during a drag of the selection: the viewer closes when the drag ends.
@@ -143,13 +145,15 @@ with both values.
   of the viewer's own loops (box, dialog, menu, drag); a close request arriving there is
   remembered (pending).
 - **FR-002**: A pending close MUST end the viewer's own open boxes and dialogs with their most
-  conservative answer (Cancel, else No, else Abort, else OK) and end an open menu without a command, also a
+  conservative answer (Cancel, else No, else Abort; a box with only OK waits for the person) and end an open menu without a command, also a
   box opened later while the close is pending.
 - **FR-003**: A pending close MUST be carried out once the outermost loop has ended, before the
   viewer waits for anything from the person again; the window then closes exactly as it closes
   today (its position and settings saved as today).
 - **FR-004**: The viewer's own Exit command MUST follow FR-001 to FR-003.
-- **FR-005**: With no loop open, a close request MUST close the viewer at once, as before.
+- **FR-005**: With no loop open, a close request MUST close the viewer at once, as before (a close the
+  system sends from inside its own handling - Alt+F4, the X button - is carried out right after that
+  handling returns, review 2).
 - **FR-006**: The decision (close now / wait; which answer ends a box) MUST be a pure rule in a
   header under `src/common/` with `saltests` checks.
 - **FR-007**: A probe MUST show the defect on the code before the fix (a negative control) and its

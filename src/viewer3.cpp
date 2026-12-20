@@ -474,7 +474,7 @@ static BOOL CALLBACK ViewerEndOwnDialogsProc(HWND w, LPARAM lParam)
         ViewerIsOwnedBy(w, (HWND)lParam))
     {
         int cmd = SalLoopCancelCommand(GetDlgItem(w, IDCANCEL) != NULL, GetDlgItem(w, IDNO) != NULL,
-                                       GetDlgItem(w, IDABORT) != NULL, GetDlgItem(w, IDOK) != NULL);
+                                       GetDlgItem(w, IDABORT) != NULL);
         if (cmd != 0)
             PostMessageW(w, WM_COMMAND, MAKEWPARAM(cmd, BN_CLICKED), (LPARAM)GetDlgItem(w, cmd));
     }
@@ -491,7 +491,7 @@ BOOL CViewerWindow::CloseRequestAllowed()
 {
     if (SalNestedCloseRequest(&ViewerNestedClose))
         return TRUE;
-    TRACE_I("CViewerWindow: a close request inside the viewer's own loop - pending until it ends (feature 515)");
+    TRACE_I("CViewerWindow: a close request below another frame of the viewer's code - carried out by the thread's main loop (feature 515)");
     EndOwnLoopsForClose();
     // a box or menu opened later (the code after the cancelled box shows another one) is ended too;
     // the loops dispatch the timer to the window

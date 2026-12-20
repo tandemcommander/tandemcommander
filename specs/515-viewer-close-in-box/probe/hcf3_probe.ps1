@@ -140,7 +140,17 @@ function Run-View([string]$Case, $Fx, [bool]$Clip) {
     $id = 0; $before = Reports; $fatal = $null
     try {
         $r = Start-InChain $Case $Fx; $id = $r[0]; if (-not $r[1]) { return }
-        if ($Clip) { Post-Cmd (Get-Main $id) 709; Start-Sleep -Milliseconds 500; $fatal = Fatal-Win $id }
+        $clipNote = ''
+        if ($Clip) {
+            try { Set-Clipboard -Value 'tchc-empty' } catch { }
+            Post-Cmd (Get-Main $id) 709; Start-Sleep -Milliseconds 800; $fatal = Fatal-Win $id
+            # review 2 of 515: the clipboard must hold the whole name, not only "no crash"
+            $cb = $null; try { $cb = Get-Clipboard -Raw } catch { }
+            if ($null -ne $cb) { $cb = $cb.TrimEnd("`r", "`n") }
+            $clipOk = ($null -ne $cb) -and ($cb -ceq $Fx.File)
+            $clipNote = ("; clipboard {0} chars, the whole name {1}" -f $(if ($null -eq $cb) { -1 } else { $cb.Length }), $clipOk)
+            if (-not $clipOk) { Row $Case 'CLIP' 'FAIL' ("Copy Full Name: expected {0} chars, got {1}" -f $Fx.File.Length, $(if ($null -eq $cb) { 'nothing' } else { '' + $cb.Length + ' chars: ' + (Tail $cb 60) })) }
+        }
         $known = Get-Tops $id
         Post-Cmd (Get-Main $id) 742
         $w = Wait-NewWin $id $known 15
@@ -153,7 +163,7 @@ function Run-View([string]$Case, $Fx, [bool]$Clip) {
         if (-not $fatal) { $fatal = Fatal-Win $id }
         $tl = -1; if ($v -ne [IntPtr]::Zero) { $tl = ([Drv098f]::Txt($v)).Length }
         $cls = '-'; if ($w -ne [IntPtr]::Zero -and [Drv098f]::IsWindow($w)) { $cls = [Drv098f]::Cls($w) }
-        Row $Case 'F3' (V ($alive -and -not $fatal -and ($v -ne [IntPtr]::Zero -or $cls -ne '-'))) ("first window '{0}'; internal viewer {1} (title {2} chars); long-line question {3}; alive {4}{5}" -f $cls, ($v -ne [IntPtr]::Zero), $tl, $asked, $alive, $(if ($fatal) { '; FATAL: ' + $fatal } else { '' }))
+        Row $Case 'F3' (V ($alive -and -not $fatal -and ($v -ne [IntPtr]::Zero -or $cls -ne '-'))) ("first window '{0}'; internal viewer {1} (title {2} chars); long-line question {3}; alive {4}{5}{6}" -f $cls, ($v -ne [IntPtr]::Zero), $tl, $asked, $alive, $clipNote, $(if ($fatal) { '; FATAL: ' + $fatal } else { '' }))
         foreach ($h in @(Get-Tops $id | Where-Object { [Drv098f]::Cls($_) -ne $MainClass -and [Drv098f]::Cls($_) -ne '#32770' })) { [void][Drv098f]::PostMessageW($h, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero) }
         Start-Sleep -Milliseconds 1500
         if (-not $fatal) { $fatal = Fatal-Win $id }

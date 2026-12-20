@@ -13102,14 +13102,14 @@ static void TestNestedClose515()
     CHECK(s.Depth == 1 && SalNestedCloseRequest(&s));
     SalNestedLeave(&s);
 
-    // the button that ends a box: Cancel > No > Abort > OK > none
-    CHECK(SalLoopCancelCommand(TRUE, TRUE, TRUE, TRUE) == IDCANCEL);
-    CHECK(SalLoopCancelCommand(FALSE, TRUE, TRUE, TRUE) == IDNO);     // the long-line Yes/No question
-    CHECK(SalLoopCancelCommand(FALSE, FALSE, TRUE, TRUE) == IDABORT); // Abort / Retry / Ignore
-    CHECK(SalLoopCancelCommand(FALSE, FALSE, FALSE, TRUE) == IDOK);   // an OK-only box
-    CHECK(SalLoopCancelCommand(FALSE, FALSE, FALSE, FALSE) == 0);
-    CHECK(SalLoopCancelCommand(TRUE, FALSE, FALSE, FALSE) == IDCANCEL);
-    CHECK(SalLoopCancelCommand(FALSE, TRUE, FALSE, FALSE) == IDNO);
+    // the button that ends a box: Cancel > No > Abort > none (a box with only OK is left for the person:
+    // it may say where the only copy of the user's data is)
+    CHECK(SalLoopCancelCommand(TRUE, TRUE, TRUE) == IDCANCEL);
+    CHECK(SalLoopCancelCommand(FALSE, TRUE, TRUE) == IDNO);     // the long-line Yes/No question
+    CHECK(SalLoopCancelCommand(FALSE, FALSE, TRUE) == IDABORT); // Abort / Retry / Ignore
+    CHECK(SalLoopCancelCommand(FALSE, FALSE, FALSE) == 0);      // an OK-only box
+    CHECK(SalLoopCancelCommand(TRUE, FALSE, FALSE) == IDCANCEL);
+    CHECK(SalLoopCancelCommand(FALSE, TRUE, FALSE) == IDNO);
 }
 
 // feature 143: a close request for a window inside one of its own loops (salloopclose.h)

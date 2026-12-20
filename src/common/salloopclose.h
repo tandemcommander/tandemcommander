@@ -237,8 +237,10 @@ inline void SalNestedForget(CSalNestedCloseState* s)
 
 // the command that ends a box or dialog of the window's own code for a pending close: the most
 // conservative button it has - Cancel, else No (a Yes/No box refuses Cancel unless Esc is enabled), else
-// Abort, else OK; 0 = none of them (the dialog is left alone)
-inline int SalLoopCancelCommand(BOOL hasCancel, BOOL hasNo, BOOL hasAbort, BOOL hasOk)
+// Abort; 0 = none of them: the dialog is left for the person. A box with only OK just informs - and may
+// say where the only copy of the user's data is (the viewer's "the copy was kept in <temp file>") -
+// so it is never dismissed for them; the close waits until it is read (review of 515)
+inline int SalLoopCancelCommand(BOOL hasCancel, BOOL hasNo, BOOL hasAbort)
 {
     if (hasCancel)
         return IDCANCEL;
@@ -246,7 +248,5 @@ inline int SalLoopCancelCommand(BOOL hasCancel, BOOL hasNo, BOOL hasAbort, BOOL 
         return IDNO;
     if (hasAbort)
         return IDABORT;
-    if (hasOk)
-        return IDOK;
     return 0;
 }

@@ -19,7 +19,7 @@ legitimate destroy inside a handler (Exit -> `DestroyWindow`) never touches free
 request (`WM_CLOSE`, the viewer's Exit command) at depth 1 (its own call only) closes at once, as
 before; deeper, it is **pending**: the menu is ended (`EndMenu`), the viewer's own dialogs on the
 thread (owned by the viewer window, directly or through another dialog) get their most
-conservative button (Cancel, else No, else Abort, else OK), a dialog opened later while the close
+conservative button (Cancel, else No, else Abort; a box with only OK is left for the person), a dialog opened later while the close
 is pending gets it from a 100 ms timer the loops dispatch; the thread's main loop carries the pending close
 out (`SendMessage(WM_CLOSE)` at depth 0) as soon as it is back at the top. Pure rule in
 `src/common/salloopclose.h` (extension of 143's header), `saltests` checks. (A long name dropped
