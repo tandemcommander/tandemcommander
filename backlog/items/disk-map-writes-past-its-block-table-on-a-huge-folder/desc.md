@@ -1,7 +1,7 @@
 ---
 title: Disk Map writes past its block table when it scans a very large folder
 type: bug
-status: open
+status: in-progress
 severity: 7
 area: other-plugins
 source: manual
@@ -10,7 +10,7 @@ created: 2026-12-20
 updated: 2026-12-20
 verified: 2026-12-20 add99271
 effort: S
-feature: -
+feature: 514
 related: []
 depends-on: []
 reason: -
@@ -57,3 +57,4 @@ Found on 2026-12-20 while checking a comparison of the Open Salamander forks mad
 - 2026-12-20 — created (source manual)
 - 2026-12-20 — moved to Next
 - 2026-12-20 — verified at add99271: harness of the plug-in sources: a map of 6,000,000 files ends with heap corruption 0xC0000374 (46 blocks per 1,000,000 files); 47 of 55 failed scan allocations and all 3 of the map crash
+- 2026-12-20 — run started, feature 514
