@@ -1,19 +1,19 @@
 ---
 title: ISO plug-in: a Joliet file name with an unpaired surrogate is garbled, other letters too
 type: bug
-status: open
+status: rejected
 severity: 3
 area: archives
 source: review:255
 who: agent
 created: 2026-10-20
-updated: 2026-10-20
+updated: 2026-12-21
 verified: -
 effort: S
 feature: -
 related: [uniso-hfs-names-lossy-surrogates]
 depends-on: []
-reason: -
+reason: merged into plugin-encoding-scan-strict-in-build, which fixes it before it switches the strict scan on; maintainer 2026-12-20
 ---
 
 # ISO plug-in: a Joliet file name with an unpaired surrogate is garbled, other letters too
@@ -59,3 +59,4 @@ Only names with an unpaired surrogate are affected (narrow); the same function s
 - 2026-10-20 — created (source review:255)
 - 2026-10-20 — moved to Inbox
 - 2026-10-20 — moved to Next position 51
+- 2026-12-21 — moved to Rejected: merged into plugin-encoding-scan-strict-in-build, which fixes it before it switches the strict scan on; maintainer 2026-12-20

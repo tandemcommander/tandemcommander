@@ -11,9 +11,9 @@ changing command of the tool runs it). Manage the backlog with
 Formats: `specs/242-backlog-system/contracts/`. Runs: `RUNS.md`. Release
 procedure: `RELEASE.md`.
 
-Last triaged: 2026-12-20
+Last triaged: 2026-12-21
 
-Go to: [In progress](#in-progress) (0) · [Next](#next) (211) · [Decisions for the maintainer](#decisions-for-the-maintainer) (33) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (56) · [Parked](#parked) (53) · [Rejected](#rejected) (41) · [Legend](#legend)
+Go to: [In progress](#in-progress) (0) · [Next](#next) (211) · [Decisions for the maintainer](#decisions-for-the-maintainer) (32) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (56) · [Parked](#parked) (50) · [Rejected](#rejected) (45) · [Legend](#legend)
 
 ## In progress
 
@@ -30,7 +30,7 @@ Go to: [In progress](#in-progress) (0) · [Next](#next) (211) · [Decisions for 
 | 4 | [Core places that pass UTF-8 paths to code-page Windows calls with a visible effect](items/moving-with-permissions-reads-them-by-a-code-page-call/desc.md) | bug | 5 | file-ops | agent | L | open |
 | 5 | [The compiler refuses code-page Windows file calls in the core](items/forbid-code-page-windows-file-calls-in-the-core/desc.md) | tech-debt | 6 | encoding | agent | L | open |
 | 6 | [The compiler refuses code-page Windows file calls in the plug-ins](items/forbid-code-page-windows-file-calls-in-plug-ins/desc.md) | tech-debt | 5 | encoding | agent | L | open |
-| 7 | [The build runs the plug-in encoding scan strictly for the shipped plug-ins](items/plugin-encoding-scan-strict-in-build/desc.md) | tech-debt | 2 | tooling | agent | S | open |
+| 7 | [Plug-in encoding defects fixed and the strict plug-in scan in the build](items/plugin-encoding-scan-strict-in-build/desc.md) | tech-debt | 3 | tooling | agent | M | open |
 | 8 | [Repeatable test of long paths and Unicode names in the running program](items/long-path-and-unicode-regression-suite/desc.md) | tech-debt | 5 | tooling | agent | L | open |
 | 9 | [Path limits in the core count bytes instead of characters as Windows does](items/259-byte-limits-kept/desc.md) | bug | 5 | long-paths | agent | L | open |
 | 10 | [Fixed 260-byte path buffers in the core replaced by a path type](items/fixed-path-buffers-in-the-core-replaced-by-a-path-type/desc.md) | tech-debt | 4 | long-paths | agent | L | open |
@@ -42,69 +42,69 @@ Go to: [In progress](#in-progress) (0) · [Next](#next) (211) · [Decisions for 
 | 16 | [FTP and SFTP credentials: one-time codes, DPAPI and a stronger key derivation](items/sftp-login-with-a-one-time-code/desc.md) | feature | 5 | sftp | both | L | open |
 | 17 | [Update vendored zlib, SQLite and libssh2 to current releases](items/update-vendored-zlib-sqlite-libssh2/desc.md) | tech-debt | 5 | enterprise | agent | M | open |
 | 18 | [Publish SECURITY.md with a support policy and private vulnerability reporting](items/security-policy-and-private-vulnerability-reporting/desc.md) | improvement | 5 | enterprise | both | S | open |
-| 19 | [Build and release: CI on every push, pinned actions, provenance, certificate renewal](items/ci-builds-only-debug-and-runs-none-of-the-build-checks/desc.md) | improvement | 4 | build-release | both | L | open |
-| 20 | [Per-monitor DPI awareness (blurry UI on RDS and mixed-DPI setups)](items/per-monitor-dpi-awareness/desc.md) | improvement | 3 | enterprise | agent | L | open |
-| 21 | [PictView computes image buffer sizes in 32 bits](items/pictview-computes-image-buffer-sizes-in-32-bits/desc.md) | bug | 2 | pictview | agent | S | open |
-| 22 | [Git Client trust decision goes stale when the config changes in an open tab](items/git-client-trust-decision-goes-stale-when-the-config-changes/desc.md) | bug | 5 | git-client | agent | M | blocked |
-| 23 | [Dark theme: black checkbox labels in plug-in windows on some Windows builds](items/dark-checkbox-labels-other-windows-builds/desc.md) | bug | 4 | other-plugins | both | M | blocked |
-| 24 | [ISO plug-in: a raw 2352-byte-sector dump of a UDF VAT disc does not open](items/iso-plug-in-a-raw-2352-byte-sector-dump-of-a-udf-vat-disc/desc.md) | bug | 4 | archives | agent | S | open |
-| 25 | [ISO plug-in: an NRG image of Nero v1 (NERO footer) is opened without its track table](items/iso-plug-in-an-nrg-image-of-nero-v1-nero-footer-is-opened/desc.md) | bug | 4 | archives | agent | M | open |
-| 26 | [ISO plug-in: a failed NRG table read leaves its tracks for the plain-image fallback](items/iso-plug-in-a-failed-nrg-table-read-leaves-its-tracks-for/desc.md) | bug | 4 | archives | agent | S | open |
-| 27 | [ISO plug-in: an NRG DAOX chunk applies track entries read past its own end](items/iso-plug-in-an-nrg-daox-chunk-applies-track-entries-read/desc.md) | bug | 4 | archives | agent | S | open |
-| 28 | [ISO plug-in: an ISO 9660 + UDF image written by Windows is kept after a whole unpack](items/iso-plug-in-an-iso-9660-udf-image-written-by-windows-is-kept/desc.md) | bug | 4 | archives | agent | S | open |
-| 29 | [TAR: a name with an unpaired surrogate stored as WTF-8 is read as another name](items/tar-wtf8-names-read-in-code-page/desc.md) | bug | 4 | archives | agent | M | open |
-| 30 | [UnCAB: a cabinet whose entry name is refused fails without any message](items/uncab-a-cabinet-whose-entry-name-is-refused-fails-without/desc.md) | bug | 4 | archives | agent | S | open |
-| 31 | [A path typed into an archive opens another letter equal only by the byte fold](items/archive-path-typed-opens-another-letter-equal-by-byte-fold/desc.md) | bug | 4 | archives | agent | M | open |
-| 32 | [A binary cpio member in the last 512 bytes of the archive is not recognised](items/a-binary-cpio-member-in-the-last-512-bytes-of-the-archive-is/desc.md) | bug | 4 | archives | agent | S | open |
-| 33 | [ISO plug-in: a crafted image of folders naming one directory with many lengths lists slowly](items/iso-plug-in-a-crafted-image-of-folders-naming-one-directory/desc.md) | bug | 4 | archives | agent | M | open |
-| 34 | [Git Client trust value is a 32-bit hash and a hook is compared by size and time only](items/git-client-trust-value-is-a-32-bit-hash-and-a-hook-is/desc.md) | bug | 4 | git-client | agent | M | open |
-| 35 | [FTP: CR, LF and NUL from a decoded address reach FTP commands and proxy CONNECT](items/ftp-cr-lf-and-nul-from-a-decoded-address-reach-ftp-commands/desc.md) | bug | 4 | ftp | agent | S | open |
-| 36 | [Markdown Viewer freezes on a large code block (quadratic highlighting)](items/markdown-viewer-freezes-on-a-large-code-block/desc.md) | bug | 4 | other-plugins | agent | S | open |
-| 37 | [Markdown Viewer raw HTML link hints may contact servers without consent](items/markdown-viewer-raw-html-link-hints-may-contact-servers/desc.md) | bug | 4 | privacy-security | agent | S | open |
-| 38 | [PE Viewer dumps structures at file offsets it never checks against the file size](items/pe-viewer-dumps-structures-at-unchecked-file-offsets/desc.md) | bug | 4 | other-plugins | agent | M | open |
-| 39 | [Portable session folder in a shared TEMP can be pre-created by another user](items/portable-session-folder-in-a-shared-temp-can-be-pre-created/desc.md) | bug | 4 | enterprise | agent | S | open |
-| 40 | [Release signing passes files whose signature has no timestamp](items/release-signing-passes-files-whose-signature-lacks-timestamp/desc.md) | bug | 4 | build-release | agent | S | open |
-| 41 | [Updater in an elevated instance writes and deletes in a user-writable folder](items/updater-in-an-elevated-instance-writes-through-a-user-folder/desc.md) | bug | 4 | privacy-security | agent | M | open |
-| 42 | [Group Policy: control the update check and self-install](items/policy-update-check-and-install/desc.md) | feature | 7 | enterprise | agent | M | open |
-| 43 | [Tree view: refresh only the expanded folder that changed](items/tree-view-refresh-only-the-expanded-folder-that-changed/desc.md) | improvement | 6 | panels-ui | agent | L | open |
-| 44 | [Explorer policies: HKLM, refresh, NoViewOnDrive and command parsing](items/explorer-policies-hklm-refresh-and-noviewondrive/desc.md) | improvement | 6 | enterprise | agent | L | open |
-| 45 | [Files extracted from archives lose the Mark of the Web](items/mark-of-the-web-lost-on-extraction/desc.md) | improvement | 6 | enterprise | agent | M | open |
-| 46 | [MSI installer: per-machine WiX package built by build.cmd](items/msi-installer-build/desc.md) | feature | 6 | enterprise | agent | L | open |
-| 47 | [MSI and Inno side by side: guards both ways, updater and Restart Manager](items/msi-inno-coexistence-and-updater/desc.md) | feature | 6 | enterprise | both | M | open |
-| 48 | [Group Policy foundation: policy reader, settings overlay and a probe seam](items/policy-layer-foundation/desc.md) | feature | 6 | enterprise | agent | L | open |
-| 49 | [Group Policy: ADMX/ADML templates generated from one policy catalog](items/policy-admx-adml-templates/desc.md) | feature | 6 | enterprise | agent | M | open |
-| 50 | [Plug-in governance: install-folder-only loading, allow and deny lists](items/plugin-governance-enforcement/desc.md) | feature | 6 | enterprise | agent | M | open |
-| 51 | [Update the 7-Zip engine from 26.03 to 26.06 (three releases fix vulnerabilities)](items/update-the-7-zip-engine-from-26-03-to-26-06/desc.md) | tech-debt | 6 | archives | agent | M | open |
-| 52 | [Updates: notify only for standard users of machine installs and on RDS hosts](items/updates-notify-only-for-non-admin-and-multi-session/desc.md) | improvement | 6 | enterprise | agent | S | open |
-| 53 | [Git Client: Clean of untracked files and a Recovery view](items/git-client-clean-of-untracked-files-and-a-recovery-view/desc.md) | feature | 5 | git-client | agent | M | open |
-| 54 | [Git Client: Search view, file history and blame](items/git-client-search-view-file-history-and-blame/desc.md) | feature | 5 | git-client | agent | L | open |
-| 55 | [Git Client: submodule and worktree management](items/git-client-submodule-and-worktree-management/desc.md) | feature | 5 | git-client | agent | L | open |
-| 56 | [Administrator guide: deployment, policies and security review answers](items/administrator-guide-deployment-policies-security/desc.md) | improvement | 5 | enterprise | agent | M | open |
-| 57 | [DeepL key lies in the working tree, which every local account may modify](items/deepl-key-in-a-working-tree-every-local-account-may-modify/desc.md) | improvement | 5 | tooling | both | S | open |
-| 58 | [Harden DLL loading: safe search order for the program and its plug-ins](items/dll-search-order-hardening/desc.md) | improvement | 5 | enterprise | agent | M | open |
-| 59 | [Group Policy: credentials, configuration export/import and command execution](items/policy-credentials-config-and-execution-controls/desc.md) | feature | 5 | enterprise | agent | M | open |
-| 60 | [Group Policy: show managed settings and a Managed policies diagnostics dialog](items/policy-managed-settings-ui-and-diagnostics/desc.md) | feature | 5 | enterprise | agent | M | open |
-| 61 | [Generate an SBOM per release and check vendored versions for known CVEs](items/sbom-and-vendored-cve-check-per-release/desc.md) | tech-debt | 4 | enterprise | agent | M | open |
-| 62 | [Live run: the Narrative view should tell what the run changes and why, not just "It changed the code"](items/live-run-the-narrative-view-should-tell-what-the-run-changes/desc.md) | improvement | 4 | tooling | agent | L | open |
-| 63 | [ISO plug-in: a UDF image with data past its VAT does not open although the VAT is in the file](items/iso-plug-in-a-udf-image-with-data-past-its-vat-does-not-open/desc.md) | improvement | 4 | archives | agent | M | open |
-| 64 | [Two builds of one commit give different binaries (no /Brepro, build-time strings)](items/builds-not-bit-reproducible/desc.md) | tech-debt | 4 | build-release | agent | M | open |
-| 65 | [Git Client probes: a failed registry restore goes unnoticed and leaks options into the real key](items/git-client-probes-a-failed-registry-restore-goes-unnoticed/desc.md) | tech-debt | 4 | tooling | agent | M | open |
-| 66 | [Add CET shadow-stack and Spectre mitigations; give fcremote GS and CFG](items/binary-hardening-flags-cetcompat-qspectre/desc.md) | tech-debt | 4 | enterprise | agent | S | open |
-| 67 | [FTP: the data connection is not bound to the server's address](items/ftp-the-data-connection-is-not-bound-to-the-server-address/desc.md) | improvement | 4 | ftp | agent | M | open |
-| 68 | [Git Client clones submodules by default even with a Git below the security floor](items/git-client-clones-submodules-by-default-below-the-git-floor/desc.md) | improvement | 4 | git-client | agent | S | open |
-| 69 | [Machine default UI language for first starts (policy) before the Windows language](items/machine-default-ui-language-for-first-starts-policy-before/desc.md) | improvement | 4 | enterprise | agent | S | open |
-| 70 | [Machine-wide defaults for new profiles instead of the every-start config.reg](items/machine-wide-defaults-for-new-profiles/desc.md) | improvement | 4 | enterprise | agent | M | open |
-| 71 | [MSI release integration: release records, artifacts check, PRIVACY and README](items/msi-release-integration/desc.md) | tech-debt | 4 | enterprise | agent | S | open |
-| 72 | [Update check fails behind a shared NAT: GitHub API limits 60 requests per hour](items/update-check-endpoint-rate-limit-behind-nat/desc.md) | improvement | 4 | enterprise | agent | M | open |
-| 73 | [winget manifest fixes (072 audit): DisplayName, ProductCode; PrivacyUrl check](items/winget-manifest-fixes-from-072-audit/desc.md) | bug | 3 | build-release | agent | S | open |
-| 74 | [translate.merge keeps a stale machine translation when the English text changes](items/translate-merge-keeps-a-stale-machine-translation-when-the/desc.md) | bug | 3 | translations | agent | S | open |
-| 75 | [Desktop view (Folders plug-in) repeats its shell columns after a view-mode switch](items/desktop-view-folders-plug-in-repeats-its-shell-columns-after/desc.md) | bug | 3 | other-plugins | agent | S | open |
-| 76 | [Compare Directories misses a case-only pair beside a soft-hyphen or NFD name](items/compare-directories-misses-a-case-only-pair-beside-a-soft/desc.md) | bug | 3 | panels-ui | agent | M | open |
-| 77 | [Find window: the viewer next / previous file takes the first case-insensitive twin](items/find-window-the-viewer-next-previous-file-takes-the-first/desc.md) | bug | 3 | panels-ui | agent | S | open |
-| 78 | [Menu bar hot keys typed after F10 arrive as code-page bytes](items/menubar-loop-wide-mnemonics/desc.md) | bug | 3 | panels-ui | agent | S | open |
-| 79 | [Settings import ends the highlighting list at a damaged entry](items/settings-import-ends-the-highlighting-list-at-a-damaged/desc.md) | bug | 3 | panels-ui | agent | S | open |
-| 80 | [SFTP: a Copy posted right after a failed upload and its reconnect may open nothing](items/sftp-a-copy-posted-right-after-a-failed-upload-and-its/desc.md) | bug | 3 | sftp | agent | ? | open |
-| 81 | [ISO plug-in: a Joliet file name with an unpaired surrogate is garbled, other letters too](items/uniso-joliet-file-names-wtf8-garbled/desc.md) | bug | 3 | archives | agent | S | open |
+| 19 | [Managed installs: notify-only updates, no MSI self-update, no silent downgrade](items/enterprise-decide-update-defaults-and-support-window/desc.md) | improvement | 4 | enterprise | agent | M | open |
+| 20 | [Build and release: CI on every push, pinned actions, provenance, certificate renewal](items/ci-builds-only-debug-and-runs-none-of-the-build-checks/desc.md) | improvement | 4 | build-release | both | L | open |
+| 21 | [Per-monitor DPI awareness (blurry UI on RDS and mixed-DPI setups)](items/per-monitor-dpi-awareness/desc.md) | improvement | 3 | enterprise | agent | L | open |
+| 22 | [PictView computes image buffer sizes in 32 bits](items/pictview-computes-image-buffer-sizes-in-32-bits/desc.md) | bug | 2 | pictview | agent | S | open |
+| 23 | [Git Client trust decision goes stale when the config changes in an open tab](items/git-client-trust-decision-goes-stale-when-the-config-changes/desc.md) | bug | 5 | git-client | agent | M | blocked |
+| 24 | [Dark theme: black checkbox labels in plug-in windows on some Windows builds](items/dark-checkbox-labels-other-windows-builds/desc.md) | bug | 4 | other-plugins | both | M | blocked |
+| 25 | [ISO plug-in: a raw 2352-byte-sector dump of a UDF VAT disc does not open](items/iso-plug-in-a-raw-2352-byte-sector-dump-of-a-udf-vat-disc/desc.md) | bug | 4 | archives | agent | S | open |
+| 26 | [ISO plug-in: an NRG image of Nero v1 (NERO footer) is opened without its track table](items/iso-plug-in-an-nrg-image-of-nero-v1-nero-footer-is-opened/desc.md) | bug | 4 | archives | agent | M | open |
+| 27 | [ISO plug-in: a failed NRG table read leaves its tracks for the plain-image fallback](items/iso-plug-in-a-failed-nrg-table-read-leaves-its-tracks-for/desc.md) | bug | 4 | archives | agent | S | open |
+| 28 | [ISO plug-in: an NRG DAOX chunk applies track entries read past its own end](items/iso-plug-in-an-nrg-daox-chunk-applies-track-entries-read/desc.md) | bug | 4 | archives | agent | S | open |
+| 29 | [ISO plug-in: an ISO 9660 + UDF image written by Windows is kept after a whole unpack](items/iso-plug-in-an-iso-9660-udf-image-written-by-windows-is-kept/desc.md) | bug | 4 | archives | agent | S | open |
+| 30 | [TAR: a name with an unpaired surrogate stored as WTF-8 is read as another name](items/tar-wtf8-names-read-in-code-page/desc.md) | bug | 4 | archives | agent | M | open |
+| 31 | [UnCAB: a cabinet whose entry name is refused fails without any message](items/uncab-a-cabinet-whose-entry-name-is-refused-fails-without/desc.md) | bug | 4 | archives | agent | S | open |
+| 32 | [A path typed into an archive opens another letter equal only by the byte fold](items/archive-path-typed-opens-another-letter-equal-by-byte-fold/desc.md) | bug | 4 | archives | agent | M | open |
+| 33 | [A binary cpio member in the last 512 bytes of the archive is not recognised](items/a-binary-cpio-member-in-the-last-512-bytes-of-the-archive-is/desc.md) | bug | 4 | archives | agent | S | open |
+| 34 | [ISO plug-in: a crafted image of folders naming one directory with many lengths lists slowly](items/iso-plug-in-a-crafted-image-of-folders-naming-one-directory/desc.md) | bug | 4 | archives | agent | M | open |
+| 35 | [Git Client trust value is a 32-bit hash and a hook is compared by size and time only](items/git-client-trust-value-is-a-32-bit-hash-and-a-hook-is/desc.md) | bug | 4 | git-client | agent | M | open |
+| 36 | [FTP: CR, LF and NUL from a decoded address reach FTP commands and proxy CONNECT](items/ftp-cr-lf-and-nul-from-a-decoded-address-reach-ftp-commands/desc.md) | bug | 4 | ftp | agent | S | open |
+| 37 | [Markdown Viewer freezes on a large code block (quadratic highlighting)](items/markdown-viewer-freezes-on-a-large-code-block/desc.md) | bug | 4 | other-plugins | agent | S | open |
+| 38 | [Markdown Viewer raw HTML link hints may contact servers without consent](items/markdown-viewer-raw-html-link-hints-may-contact-servers/desc.md) | bug | 4 | privacy-security | agent | S | open |
+| 39 | [PE Viewer dumps structures at file offsets it never checks against the file size](items/pe-viewer-dumps-structures-at-unchecked-file-offsets/desc.md) | bug | 4 | other-plugins | agent | M | open |
+| 40 | [Portable session folder in a shared TEMP can be pre-created by another user](items/portable-session-folder-in-a-shared-temp-can-be-pre-created/desc.md) | bug | 4 | enterprise | agent | S | open |
+| 41 | [Release signing passes files whose signature has no timestamp](items/release-signing-passes-files-whose-signature-lacks-timestamp/desc.md) | bug | 4 | build-release | agent | S | open |
+| 42 | [Updater in an elevated instance writes and deletes in a user-writable folder](items/updater-in-an-elevated-instance-writes-through-a-user-folder/desc.md) | bug | 4 | privacy-security | agent | M | open |
+| 43 | [Group Policy: control the update check and self-install](items/policy-update-check-and-install/desc.md) | feature | 7 | enterprise | agent | M | open |
+| 44 | [Tree view: refresh only the expanded folder that changed](items/tree-view-refresh-only-the-expanded-folder-that-changed/desc.md) | improvement | 6 | panels-ui | agent | L | open |
+| 45 | [Explorer policies: HKLM, refresh, NoViewOnDrive and command parsing](items/explorer-policies-hklm-refresh-and-noviewondrive/desc.md) | improvement | 6 | enterprise | agent | L | open |
+| 46 | [Files extracted from archives lose the Mark of the Web](items/mark-of-the-web-lost-on-extraction/desc.md) | improvement | 6 | enterprise | agent | M | open |
+| 47 | [MSI installer: per-machine WiX package built by build.cmd](items/msi-installer-build/desc.md) | feature | 6 | enterprise | agent | L | open |
+| 48 | [MSI and Inno side by side: guards both ways, updater and Restart Manager](items/msi-inno-coexistence-and-updater/desc.md) | feature | 6 | enterprise | both | M | open |
+| 49 | [Group Policy foundation: policy reader, settings overlay and a probe seam](items/policy-layer-foundation/desc.md) | feature | 6 | enterprise | agent | L | open |
+| 50 | [Group Policy: ADMX/ADML templates generated from one policy catalog](items/policy-admx-adml-templates/desc.md) | feature | 6 | enterprise | agent | M | open |
+| 51 | [Plug-in governance: install-folder-only loading, allow and deny lists](items/plugin-governance-enforcement/desc.md) | feature | 6 | enterprise | agent | M | open |
+| 52 | [Update the 7-Zip engine from 26.03 to 26.06 (three releases fix vulnerabilities)](items/update-the-7-zip-engine-from-26-03-to-26-06/desc.md) | tech-debt | 6 | archives | agent | M | open |
+| 53 | [Updates: notify only for standard users of machine installs and on RDS hosts](items/updates-notify-only-for-non-admin-and-multi-session/desc.md) | improvement | 6 | enterprise | agent | S | open |
+| 54 | [Git Client: Clean of untracked files and a Recovery view](items/git-client-clean-of-untracked-files-and-a-recovery-view/desc.md) | feature | 5 | git-client | agent | M | open |
+| 55 | [Git Client: Search view, file history and blame](items/git-client-search-view-file-history-and-blame/desc.md) | feature | 5 | git-client | agent | L | open |
+| 56 | [Git Client: submodule and worktree management](items/git-client-submodule-and-worktree-management/desc.md) | feature | 5 | git-client | agent | L | open |
+| 57 | [Administrator guide: deployment, policies and security review answers](items/administrator-guide-deployment-policies-security/desc.md) | improvement | 5 | enterprise | agent | M | open |
+| 58 | [DeepL key lies in the working tree, which every local account may modify](items/deepl-key-in-a-working-tree-every-local-account-may-modify/desc.md) | improvement | 5 | tooling | both | S | open |
+| 59 | [Harden DLL loading: safe search order for the program and its plug-ins](items/dll-search-order-hardening/desc.md) | improvement | 5 | enterprise | agent | M | open |
+| 60 | [Group Policy: credentials, configuration export/import and command execution](items/policy-credentials-config-and-execution-controls/desc.md) | feature | 5 | enterprise | agent | M | open |
+| 61 | [Group Policy: show managed settings and a Managed policies diagnostics dialog](items/policy-managed-settings-ui-and-diagnostics/desc.md) | feature | 5 | enterprise | agent | M | open |
+| 62 | [Generate an SBOM per release and check vendored versions for known CVEs](items/sbom-and-vendored-cve-check-per-release/desc.md) | tech-debt | 4 | enterprise | agent | M | open |
+| 63 | [Live run: the Narrative view should tell what the run changes and why, not just "It changed the code"](items/live-run-the-narrative-view-should-tell-what-the-run-changes/desc.md) | improvement | 4 | tooling | agent | L | open |
+| 64 | [ISO plug-in: a UDF image with data past its VAT does not open although the VAT is in the file](items/iso-plug-in-a-udf-image-with-data-past-its-vat-does-not-open/desc.md) | improvement | 4 | archives | agent | M | open |
+| 65 | [Two builds of one commit give different binaries (no /Brepro, build-time strings)](items/builds-not-bit-reproducible/desc.md) | tech-debt | 4 | build-release | agent | M | open |
+| 66 | [Git Client probes: a failed registry restore goes unnoticed and leaks options into the real key](items/git-client-probes-a-failed-registry-restore-goes-unnoticed/desc.md) | tech-debt | 4 | tooling | agent | M | open |
+| 67 | [Add CET shadow-stack and Spectre mitigations; give fcremote GS and CFG](items/binary-hardening-flags-cetcompat-qspectre/desc.md) | tech-debt | 4 | enterprise | agent | S | open |
+| 68 | [FTP: the data connection is not bound to the server's address](items/ftp-the-data-connection-is-not-bound-to-the-server-address/desc.md) | improvement | 4 | ftp | agent | M | open |
+| 69 | [Git Client clones submodules by default even with a Git below the security floor](items/git-client-clones-submodules-by-default-below-the-git-floor/desc.md) | improvement | 4 | git-client | agent | S | open |
+| 70 | [Machine default UI language for first starts (policy) before the Windows language](items/machine-default-ui-language-for-first-starts-policy-before/desc.md) | improvement | 4 | enterprise | agent | S | open |
+| 71 | [Machine-wide defaults for new profiles instead of the every-start config.reg](items/machine-wide-defaults-for-new-profiles/desc.md) | improvement | 4 | enterprise | agent | M | open |
+| 72 | [MSI release integration: release records, artifacts check, PRIVACY and README](items/msi-release-integration/desc.md) | tech-debt | 4 | enterprise | agent | S | open |
+| 73 | [Update check fails behind a shared NAT: GitHub API limits 60 requests per hour](items/update-check-endpoint-rate-limit-behind-nat/desc.md) | improvement | 4 | enterprise | agent | M | open |
+| 74 | [winget manifest fixes (072 audit): DisplayName, ProductCode; PrivacyUrl check](items/winget-manifest-fixes-from-072-audit/desc.md) | bug | 3 | build-release | agent | S | open |
+| 75 | [translate.merge keeps a stale machine translation when the English text changes](items/translate-merge-keeps-a-stale-machine-translation-when-the/desc.md) | bug | 3 | translations | agent | S | open |
+| 76 | [Desktop view (Folders plug-in) repeats its shell columns after a view-mode switch](items/desktop-view-folders-plug-in-repeats-its-shell-columns-after/desc.md) | bug | 3 | other-plugins | agent | S | open |
+| 77 | [Compare Directories misses a case-only pair beside a soft-hyphen or NFD name](items/compare-directories-misses-a-case-only-pair-beside-a-soft/desc.md) | bug | 3 | panels-ui | agent | M | open |
+| 78 | [Find window: the viewer next / previous file takes the first case-insensitive twin](items/find-window-the-viewer-next-previous-file-takes-the-first/desc.md) | bug | 3 | panels-ui | agent | S | open |
+| 79 | [Menu bar hot keys typed after F10 arrive as code-page bytes](items/menubar-loop-wide-mnemonics/desc.md) | bug | 3 | panels-ui | agent | S | open |
+| 80 | [Settings import ends the highlighting list at a damaged entry](items/settings-import-ends-the-highlighting-list-at-a-damaged/desc.md) | bug | 3 | panels-ui | agent | S | open |
+| 81 | [SFTP: a Copy posted right after a failed upload and its reconnect may open nothing](items/sftp-a-copy-posted-right-after-a-failed-upload-and-its/desc.md) | bug | 3 | sftp | agent | ? | open |
 | 82 | [User Menu errors name the command, not the file or folder at fault](items/user-menu-errors-name-the-file-or-folder/desc.md) | bug | 3 | panels-ui | agent | M | open |
 | 83 | [A hidden User Menu batch that stops at its chcp or cd line tells nobody](items/user-menu-hidden-batch-silent-early-end/desc.md) | bug | 3 | panels-ui | agent | M | open |
 | 84 | [User Menu: a shortcut command may start in the item folder, not its own Start in](items/user-menu-shortcut-start-in-folder/desc.md) | bug | 3 | panels-ui | agent | S | open |
@@ -243,36 +243,35 @@ Go to: [In progress](#in-progress) (0) · [Next](#next) (211) · [Decisions for 
 | 1 | [Help > Contents ends in a Help Error box: the product ships no manual](items/help-contents-fails-no-manual-shipped/desc.md) | 4 | help-docs | open |
 | 2 | [Establish the licence of the Info-ZIP derived Reduce decoder and deflate code of the ZIP plugin](items/establish-the-licence-of-the-info-zip-derived-reduce-decoder/desc.md) | 6 | archives | open |
 | 3 | [Enterprise: the permanent policy registry root and policy semantics](items/enterprise-decide-policy-root-and-semantics/desc.md) | 6 | enterprise | open |
-| 4 | [Enterprise: self-update defaults for managed installs and the support window](items/enterprise-decide-update-defaults-and-support-window/desc.md) | 6 | enterprise | open |
-| 5 | [Decide how the Portables plugin may ship WTL under the Microsoft Public License](items/decide-how-the-portables-plugin-may-ship-wtl-under-the/desc.md) | 5 | build-release | open |
-| 6 | [Decide how autonomous agent runs are kept away from the signing key and secrets](items/decide-how-agent-runs-are-kept-away-from-signing-and-secrets/desc.md) | 5 | tooling | open |
-| 7 | [Enterprise: MSI scope and how it coexists with an Inno installation](items/enterprise-decide-msi-scope-and-inno-coexistence/desc.md) | 5 | enterprise | open |
-| 8 | [Enterprise: choose the MSI toolchain and how it is vendored](items/enterprise-decide-msi-toolchain/desc.md) | 5 | enterprise | open |
-| 9 | [Enterprise: plug-in governance defaults and the plug-in policy interface](items/enterprise-decide-plugin-governance-defaults/desc.md) | 5 | enterprise | open |
-| 10 | [Enterprise: support Windows Server and Windows 10 LTSC for RDS/VDI hosts?](items/enterprise-decide-supported-platforms/desc.md) | 5 | enterprise | open |
-| 11 | [Enterprise: where the administrator guide lives](items/enterprise-decide-admin-guide-home/desc.md) | 4 | enterprise | open |
-| 12 | [Enterprise: test infrastructure for elevated, GPO, Intune and msiexec checks](items/enterprise-decide-test-infrastructure/desc.md) | 4 | enterprise | open |
-| 13 | [FTP: decide whether to remove the dormant OpenSSL 1.0 FTPS code or rebuild FTPS](items/ftp-decide-on-the-dormant-openssl-1-0-ftps-code/desc.md) | 2 | ftp | open |
-| 14 | [Git Client: Later ideas (Git-flow, three-way merge editor, bisect, subtrees, custom actions, hosting, Git in the panels)](items/git-client-later-ideas-git-flow-three-way-merge-editor/desc.md) | 0 | git-client | open |
-| 15 | [ISO plug-in: APFS, original HFS and HFSX parts of a hybrid are never listed - mark them?](items/iso-plug-in-apfs-original-hfs-and-hfsx-parts-of-a-hybrid-are/desc.md) | 7 | other-plugins | open |
-| 16 | [Keep Video CD images after a whole unpack until their video extracts whole?](items/keep-video-cd-images-after-a-whole-unpack-until-their-video/desc.md) | 7 | archives | open |
-| 17 | [ISO plug-in: HFS+ resource forks beside file data are dropped by Unpack](items/iso-plug-in-an-hfs-file-with-data-and-a-resource-fork-loses/desc.md) | 7 | archives | open |
-| 18 | [Markdown Viewer copy control: may a document make a click overwrite the clipboard](items/markdown-viewer-copy-control-may-a-document-make-a-click/desc.md) | 4 | other-plugins | open |
-| 19 | [Ship the Network plug-in (nethood) enabled?](items/decide-ship-network-plugin-nethood/desc.md) | 3 | other-plugins | open |
-| 20 | [A .gz file whose stored name is too long for Windows: refuse it or use the archive name](items/a-gz-file-whose-stored-name-is-too-long-for-windows-refuse/desc.md) | 3 | archives | open |
-| 21 | [Archive Update: how to tell a member rewritten with the same size and time](items/archive-update-same-stamp-member-decision/desc.md) | 3 | archives | open |
-| 22 | [FTP: should the plug-in ask a server whether it speaks UTF-8 (FEAT)?](items/ftp-ask-server-utf8-feat-decision/desc.md) | 3 | ftp | open |
-| 23 | [Renamer subdirectories: list nested folder links as items or skip them](items/renamer-subdirectories-list-nested-folder-links-as-items-or/desc.md) | 3 | data-safety | open |
-| 24 | [State a deliberate minimum Windows version in the program and installer?](items/decide-windows-version-floor/desc.md) | 2 | build-release | open |
-| 25 | [SFTP: a recursive Change Attributes gives one mode to files and folders alike](items/decide-sftp-recursive-change-attributes-modes/desc.md) | 5 | sftp | open |
-| 26 | [PE Viewer: write the dump as UTF-8 with a BOM?](items/decide-peviewer-dump-utf8-with-bom/desc.md) | 2 | other-plugins | open |
-| 27 | [checkver plug-in still checks Open Salamander's site: redirect it or drop it](items/checkver-update-channel-decision/desc.md) | 2 | other-plugins | open |
-| 28 | [Forced Disk Map unload in a shell command: cancel the shell window or terminate](items/forced-disk-map-unload-in-a-shell-command-cancel-the-shell/desc.md) | 2 | other-plugins | open |
-| 29 | [FTP: a path whose escaped form does not fit MAX_PATH is left half-escaped](items/ftp-escaped-path-does-not-fit-decision/desc.md) | 2 | ftp | open |
-| 30 | [Should the program come back after a reboot or sign-in (RESTART_NO_REBOOT)?](items/restart-after-reboot-or-sign-out/desc.md) | 1 | plugin-api | open |
-| 31 | [Is the missing shell copy hook (drag out of archives into Explorer) intended?](items/copy-hook-for-drag-out-of-archives/desc.md) | 3 | archives | open |
-| 32 | [FTP: two uploads under different connections can stall each other while listing](items/ftp-two-uploads-under-different-connections-can-stall-each/desc.md) | 4 | ftp | open |
-| 33 | [Should the settings import carry the new WSL option of the Change Drive page (374)](items/should-the-settings-import-carry-the-new-wsl-option-of-the/desc.md) | 1 | panels-ui | open |
+| 4 | [Decide how the Portables plugin may ship WTL under the Microsoft Public License](items/decide-how-the-portables-plugin-may-ship-wtl-under-the/desc.md) | 5 | build-release | open |
+| 5 | [Decide how autonomous agent runs are kept away from the signing key and secrets](items/decide-how-agent-runs-are-kept-away-from-signing-and-secrets/desc.md) | 5 | tooling | open |
+| 6 | [Enterprise: MSI scope and how it coexists with an Inno installation](items/enterprise-decide-msi-scope-and-inno-coexistence/desc.md) | 5 | enterprise | open |
+| 7 | [Enterprise: choose the MSI toolchain and how it is vendored](items/enterprise-decide-msi-toolchain/desc.md) | 5 | enterprise | open |
+| 8 | [Enterprise: plug-in governance defaults and the plug-in policy interface](items/enterprise-decide-plugin-governance-defaults/desc.md) | 5 | enterprise | open |
+| 9 | [Enterprise: support Windows Server and Windows 10 LTSC for RDS/VDI hosts?](items/enterprise-decide-supported-platforms/desc.md) | 5 | enterprise | open |
+| 10 | [Enterprise: where the administrator guide lives](items/enterprise-decide-admin-guide-home/desc.md) | 4 | enterprise | open |
+| 11 | [Enterprise: test infrastructure for elevated, GPO, Intune and msiexec checks](items/enterprise-decide-test-infrastructure/desc.md) | 4 | enterprise | open |
+| 12 | [FTP: decide whether to remove the dormant OpenSSL 1.0 FTPS code or rebuild FTPS](items/ftp-decide-on-the-dormant-openssl-1-0-ftps-code/desc.md) | 2 | ftp | open |
+| 13 | [Git Client: Later ideas (Git-flow, three-way merge editor, bisect, subtrees, custom actions, hosting, Git in the panels)](items/git-client-later-ideas-git-flow-three-way-merge-editor/desc.md) | 0 | git-client | open |
+| 14 | [ISO plug-in: APFS, original HFS and HFSX parts of a hybrid are never listed - mark them?](items/iso-plug-in-apfs-original-hfs-and-hfsx-parts-of-a-hybrid-are/desc.md) | 7 | other-plugins | open |
+| 15 | [Keep Video CD images after a whole unpack until their video extracts whole?](items/keep-video-cd-images-after-a-whole-unpack-until-their-video/desc.md) | 7 | archives | open |
+| 16 | [ISO plug-in: HFS+ resource forks beside file data are dropped by Unpack](items/iso-plug-in-an-hfs-file-with-data-and-a-resource-fork-loses/desc.md) | 7 | archives | open |
+| 17 | [Markdown Viewer copy control: may a document make a click overwrite the clipboard](items/markdown-viewer-copy-control-may-a-document-make-a-click/desc.md) | 4 | other-plugins | open |
+| 18 | [Ship the Network plug-in (nethood) enabled?](items/decide-ship-network-plugin-nethood/desc.md) | 3 | other-plugins | open |
+| 19 | [A .gz file whose stored name is too long for Windows: refuse it or use the archive name](items/a-gz-file-whose-stored-name-is-too-long-for-windows-refuse/desc.md) | 3 | archives | open |
+| 20 | [Archive Update: how to tell a member rewritten with the same size and time](items/archive-update-same-stamp-member-decision/desc.md) | 3 | archives | open |
+| 21 | [FTP: should the plug-in ask a server whether it speaks UTF-8 (FEAT)?](items/ftp-ask-server-utf8-feat-decision/desc.md) | 3 | ftp | open |
+| 22 | [Renamer subdirectories: list nested folder links as items or skip them](items/renamer-subdirectories-list-nested-folder-links-as-items-or/desc.md) | 3 | data-safety | open |
+| 23 | [State a deliberate minimum Windows version in the program and installer?](items/decide-windows-version-floor/desc.md) | 2 | build-release | open |
+| 24 | [SFTP: a recursive Change Attributes gives one mode to files and folders alike](items/decide-sftp-recursive-change-attributes-modes/desc.md) | 5 | sftp | open |
+| 25 | [PE Viewer: write the dump as UTF-8 with a BOM?](items/decide-peviewer-dump-utf8-with-bom/desc.md) | 2 | other-plugins | open |
+| 26 | [checkver plug-in still checks Open Salamander's site: redirect it or drop it](items/checkver-update-channel-decision/desc.md) | 2 | other-plugins | open |
+| 27 | [Forced Disk Map unload in a shell command: cancel the shell window or terminate](items/forced-disk-map-unload-in-a-shell-command-cancel-the-shell/desc.md) | 2 | other-plugins | open |
+| 28 | [FTP: a path whose escaped form does not fit MAX_PATH is left half-escaped](items/ftp-escaped-path-does-not-fit-decision/desc.md) | 2 | ftp | open |
+| 29 | [Should the program come back after a reboot or sign-in (RESTART_NO_REBOOT)?](items/restart-after-reboot-or-sign-out/desc.md) | 1 | plugin-api | open |
+| 30 | [Is the missing shell copy hook (drag out of archives into Explorer) intended?](items/copy-hook-for-drag-out-of-archives/desc.md) | 3 | archives | open |
+| 31 | [FTP: two uploads under different connections can stall each other while listing](items/ftp-two-uploads-under-different-connections-can-stall-each/desc.md) | 4 | ftp | open |
+| 32 | [Should the settings import carry the new WSL option of the Change Drive page (374)](items/should-the-settings-import-carry-the-new-wsl-option-of-the/desc.md) | 1 | panels-ui | open |
 
 ## Person steps
 
@@ -448,7 +447,6 @@ Go to: [In progress](#in-progress) (0) · [Next](#next) (211) · [Decisions for 
 | Item | Area | Reason |
 |---|---|---|
 | [unchm plug-in: a member path over 259 bytes overflows a stack buffer on F3 / F4](items/unchm-plug-in-a-member-path-over-259-bytes-overflows-a-stack/desc.md) | archives | plug-in unchm not built or shipped (plugins.cfg off); fix before enabling it; auto-triage, maintainer 2026-10-21 |
-| [ISO plug-in: HFS+ names with an unpaired surrogate are changed to U+FFFD](items/uniso-hfs-names-lossy-surrogates/desc.md) | archives | minor finding (severity 2) parked in the one-time cleanup of Next; reopen when it bothers a user or the area is worked on; maintainer 2026-11-06 |
 | [Unpack short-name walk: process-wide root; external archiver's unpack not driven](items/unpack-root-process-wide-latent/desc.md) | archives | minor finding (severity 2) parked in the one-time cleanup of Next; reopen when it bothers a user or the area is worked on; maintainer 2026-11-06 |
 | [unrar plug-in: a member name over 259 bytes overflows a stack buffer on F3 / F4](items/unrar-plug-in-a-member-name-over-259-bytes-overflows-a-stack/desc.md) | archives | plug-in not built or shipped (plugins.cfg off); fix before enabling it; maintainer 2026-10-20 |
 | [Unshipped resources still carry 2023 Open Salamander-only copyright notices](items/unshipped-resources-still-carry-2023-open-salamander-only/desc.md) | build-release | minor finding (severity 1) parked in the one-time cleanup of Next; reopen when it bothers a user or the area is worked on; maintainer 2026-11-06 |
@@ -471,7 +469,6 @@ Go to: [In progress](#in-progress) (0) · [Next](#next) (211) · [Decisions for 
 | [Automation: a script folder with non-ASCII letters is shown as mojibake in the configuration](items/automation-script-folder-list-code-page/desc.md) | other-plugins | plug-in not built or shipped (plugins.cfg off); fix before enabling it; maintainer 2026-10-20 |
 | [CheckVer: a non-ASCII module name in the filter list is shown garbled](items/checkver-filter-names-code-page/desc.md) | other-plugins | plug-in checkver not built or shipped (plugins.cfg off); fix before enabling it; auto-triage, maintainer 2026-11-01 |
 | [CheckVer: the log shows a script path with non-ASCII letters garbled](items/checkver-log-script-path-garbled/desc.md) | other-plugins | plug-in not built or shipped (plugins.cfg off); fix before enabling it; maintainer 2026-10-20 |
-| [DB Viewer: a field length of 1000 or more shows a broken thousands separator](items/dbviewer-field-length-separator/desc.md) | other-plugins | minor finding (severity 2) parked in the one-time cleanup of Next; reopen when it bothers a user or the area is worked on; maintainer 2026-11-06 |
 | [File Comparator hex recompare: error box from the released sibling view](items/file-comparator-hex-recompare-error-box-from-the-released/desc.md) | other-plugins | minor finding (severity 2) parked in the one-time cleanup of Next; reopen when it bothers a user or the area is worked on; maintainer 2026-11-06 |
 | [File Comparator stores an uninitialised byte in its saved configuration](items/filecomp-stores-uninitialised-configuration-byte/desc.md) | other-plugins | minor finding (severity 1) parked in the one-time cleanup of Next; reopen when it bothers a user or the area is worked on; maintainer 2026-11-06 |
 | [ISO plug-in: an HFS+ file skipped or cancelled at extraction leaks its read buffer](items/iso-plug-in-an-hfs-file-skipped-or-cancelled-at-extraction/desc.md) | other-plugins | minor finding (severity 2) parked in the one-time cleanup of Next; reopen when it bothers a user or the area is worked on; maintainer 2026-11-06 |
@@ -480,7 +477,6 @@ Go to: [In progress](#in-progress) (0) · [Next](#next) (211) · [Decisions for 
 | [Network plug-in follows a network shortcut to a cut target of 260 or more units](items/network-plug-in-follows-a-network-shortcut-to-a-cut-target/desc.md) | other-plugins | plug-in nethood not built or shipped (plugins.cfg off); fix before enabling it; auto-triage, maintainer 2026-10-22 |
 | [Off archive plug-ins (unchm, unrar, unmime, unole) skip the 087 name rule](items/off-archive-plug-ins-skip-the-087-name-rule/desc.md) | other-plugins | plug-ins unrar, unchm, unmime, unole not built or shipped (plugins.cfg off); fix before enabling them; maintainer 2026-12-13 |
 | [Registry Editor Find: Whole words ignores punctuation that the help names](items/regedit-find-whole-words-punctuation/desc.md) | other-plugins | minor finding (severity 2) parked in the one-time cleanup of Next; reopen when it bothers a user or the area is worked on; maintainer 2026-11-06 |
-| [Renamer: the preview shows a name with an unpaired surrogate as mojibake](items/renamer-wtf8-names-shown-as-mojibake/desc.md) | other-plugins | minor finding (severity 2) parked in the one-time cleanup of Next; reopen when it bothers a user or the area is worked on; maintainer 2026-11-06 |
 | [UnMIME: the extraction progress title shows a non-ASCII mail file name as mojibake](items/unmime-progress-title-name-mojibake/desc.md) | other-plugins | plug-in not built or shipped (plugins.cfg off); fix before enabling it; maintainer 2026-10-20 |
 | [UnMIME: an attachment name with an unpaired surrogate is read in the code page](items/unmime-wtf8-name-read-in-code-page/desc.md) | other-plugins | plug-in unmime not built or shipped (plugins.cfg off); fix before enabling it; auto-triage, maintainer 2026-11-01 |
 | [A program started from the panel fails, from Explorer works (not reproduced)](items/command-shell-environment-not-reproduced/desc.md) | panels-ui | parked as not reproduced (decision of 2026-08-31, `specs/073-fix-cmdshell-env/spec.md` Clarifications); no product change until `evidence/capture.cmd` captures a live occurrence. |
@@ -506,6 +502,8 @@ Go to: [In progress](#in-progress) (0) · [Next](#next) (211) · [Decisions for 
 | Item | Area | Reason |
 |---|---|---|
 | [7-Zip: an archive that mixes the two password forms stays mixed](items/7zip-mixed-password-forms-stay-mixed/desc.md) | archives | feature 093, listed under NEXT-WORK §C Decided - not to do: the plug-in cannot re-encrypt, so an archive holding items under both password forms stays mixed. |
+| [ISO plug-in: HFS+ names with an unpaired surrogate are changed to U+FFFD](items/uniso-hfs-names-lossy-surrogates/desc.md) | archives | merged into plugin-encoding-scan-strict-in-build, which fixes it before it switches the strict scan on; maintainer 2026-12-20 |
+| [ISO plug-in: a Joliet file name with an unpaired surrogate is garbled, other letters too](items/uniso-joliet-file-names-wtf8-garbled/desc.md) | archives | merged into plugin-encoding-scan-strict-in-build, which fixes it before it switches the strict scan on; maintainer 2026-12-20 |
 | [ZIP: the archive comment and the self-extractor stay code page](items/zip-comment-and-sfx-stay-code-page/desc.md) | archives | features 094 (2026-10-02) and 104/121, listed under NEXT-WORK §C Decided - not to do: the ZIP comment is code page by format; the self-extractor routes and the SFX password prompt stay code page because no SFX package is shipped (the routes are unreachable). |
 | [ZIP: a code-page .set file that looks like UTF-8 is misread on import](items/zip-set-import-and-favourites-wide/desc.md) | archives | covered by the decision recorded in zip-comment-and-sfx-stay-code-page: no SFX package is shipped, the self-extractor routes (import of .set files, favourites) are unreachable and stay code page; re-open together with that item if an SFX package ships; maintainer 2026-10-23 |
 | [Copying a folder into itself or its own subfolder makes a snapshot copy](items/folder-copy-into-itself-makes-snapshot/desc.md) | data-safety | feature 107, 2026-10-04: recorded under Decisions recorded (spec.md) in specs/107-folder-alias-move/fix-log.md L142-145 and listed under NEXT-WORK §C Decided - not to do: a folder COPY into itself or its own subfolder stays a snapshot copy (by name and through an alias alike, as before); nothing is lost, the script is built before anything is written - only Move into itself is refused. |
@@ -538,6 +536,8 @@ Go to: [In progress](#in-progress) (0) · [Next](#next) (211) · [Decisions for 
 | [User Menu list commands refused when the first selected item does not fit 259 bytes](items/user-menu-list-commands-refused-when-the-first-selected-item/desc.md) | long-paths | merged into 259-byte-limits-kept to save runs - one run does the work of both; maintainer 2026-12-20 |
 | [Checksum: an OEM-encoded list's accented names stay "missing"](items/checksum-oem-lists-not-guessed/desc.md) | other-plugins | feature 117 (research E2), listed under NEXT-WORK §C Decided - not to do: OEM is never guessed - no signal tells an OEM list from a code-page list, so a guess would mis-read correct lists. |
 | [DB Viewer: Find misses letters outside the system code page](items/db-viewer-find-misses-letters-outside-the-code-page/desc.md) | other-plugins | merged into internal-viewer-shows-utf-16-text-as-garbage to save runs - one run does the work of both; maintainer 2026-12-20 |
+| [DB Viewer: a field length of 1000 or more shows a broken thousands separator](items/dbviewer-field-length-separator/desc.md) | other-plugins | merged into plugin-encoding-scan-strict-in-build, which fixes it before it switches the strict scan on; maintainer 2026-12-20 |
+| [Renamer: the preview shows a name with an unpaired surrogate as mojibake](items/renamer-wtf8-names-shown-as-mojibake/desc.md) | other-plugins | merged into plugin-encoding-scan-strict-in-build, which fixes it before it switches the strict scan on; maintainer 2026-12-20 |
 | [A plug-in's Save dialog may open the program's last folder, not the panel's](items/save-dialogs-initial-folder-left-to-windows/desc.md) | other-plugins | feature 121, 2026-10-06 (listed under NEXT-WORK §C Decided - not to do): measured as Windows' per-program first-folder rule, by design; putting the folder into `lpstrFile` did not change it; only `IFileDialog::SetFolder` would - a change of API, a feature of its own if wanted. The 121 change was reverted. |
 | [Find Files misses text in UTF-16 files and accented letters in other case](items/find-files-content-search-misses-utf-16-and-letter-case/desc.md) | panels-ui | merged into internal-viewer-shows-utf-16-text-as-garbage to save runs - one run does the work of both; maintainer 2026-12-20 |
 | [PictView: the GIF comment stays ASCII or UTF-8](items/pictview-gif-comment-stays-ascii-or-utf8/desc.md) | pictview | feature 120, 2026-10-06 (listed under NEXT-WORK §C Decided - not to do): GIF89a defines the comment extension as 7-bit ASCII and has no Unicode alternative; the comment stays ASCII or UTF-8. |

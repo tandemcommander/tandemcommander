@@ -1,26 +1,28 @@
 ---
-title: Enterprise: self-update defaults for managed installs and the support window
-type: decision
+title: Managed installs: notify-only updates, no MSI self-update, no silent downgrade
+type: improvement
 status: open
-severity: 6
+severity: 4
 area: enterprise
 source: manual
-who: person
+who: agent
 created: 2026-12-13
-updated: 2026-12-13
+updated: 2026-12-21
 verified: -
-effort: S
+effort: M
 feature: -
-related: []
+related: [security-policy-and-private-vulnerability-reporting]
 depends-on: []
 reason: -
 ---
 
-# Enterprise: self-update defaults for managed installs and the support window
+# Managed installs: notify-only updates, no MSI self-update, no silent downgrade
 
 ## Problem
 
-The default update level downloads the installer and offers *Install Now*, also to standard users of a per-machine install (a UAC prompt they cannot pass) and to every session of an RDS host. There is also no stated support window for older versions.
+The default update level downloads the installer and offers *Install Now*, also to standard users of a
+per-machine install, who cannot pass the UAC prompt, and to every session of a multi-session (RDS) host.
+The installer also lets an older version replace a newer one silently.
 
 ## Evidence
 
@@ -30,7 +32,19 @@ Levels and default: `src/common/salupdinstall.h:45-57`; eligibility `src/updinst
 
 ## Expected
 
-A recorded decision on: the default level for per-machine installs used by a non-administrator and on multi-session hosts; whether MSI installs ever self-update; the supported-versions window for `SECURITY.md`; whether the installer refuses a silent downgrade.
+- A per-machine install used by a non-administrator, and any install on a multi-session host, defaults
+  to notify only: the program says that a new version exists and offers no download or *Install Now*.
+- An MSI install never updates itself (when the program is installed from an MSI; if there is no MSI
+  yet, the rule is written where the MSI work will find it).
+- The installer refuses a silent downgrade; an older version is installed only after an uninstall.
+- An administrator's policy still overrides the default; per-user installs behave as today.
+- `architecture/13-enterprise-readiness.md` and the admin documentation state the defaults.
+
+## Decisions
+
+- Option A: notify only for per-machine installs used by a non-administrator and on multi-session hosts; MSI installs never update themselves; the latest MINOR version is supported and the previous MINOR gets serious security fixes for 30 days; a downgrade only by uninstall and install (2026-12-21)
+- This item is one feature and is never split; its size or the length of a run is never a reason to stop or split (stop-rules row 5, condition c) - the maintainer wants big items finished whole (2026-12-20)
+- Stop rules 2 and 3 count ten here, not three: ten honest fix attempts, ten review rounds with MUST findings (and no progress in three in a row) before a stop - success matters more than speed (2026-12-20)
 
 ## Question
 
@@ -50,3 +64,9 @@ A.
 
 - 2026-12-13 — created (source manual)
 - 2026-12-13 — moved to Decisions for the maintainer
+- 2026-12-21 — maintainer decision 2026-12-21: option A - notify only for per-machine installs used by a non-administrator and on multi-session hosts; MSI installs never update themselves; the latest MINOR version is supported and the previous MINOR gets serious security fixes for 30 days; a downgrade only by uninstall and install
+- 2026-12-21 — set type=improvement, who=agent
+- 2026-12-21 — decision converted to work
+- 2026-12-21 — rewritten for option A
+- 2026-12-21 — rewritten for option A
+- 2026-12-21 — maintainer decisions 2026-12-20: never split, ten attempts
