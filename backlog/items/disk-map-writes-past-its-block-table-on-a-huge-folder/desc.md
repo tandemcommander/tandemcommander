@@ -8,7 +8,7 @@ source: manual
 who: agent
 created: 2026-12-20
 updated: 2026-12-20
-verified: -
+verified: 2026-12-20 add99271
 effort: S
 feature: -
 related: []
@@ -56,3 +56,4 @@ Found on 2026-12-20 while checking a comparison of the Open Salamander forks mad
 
 - 2026-12-20 — created (source manual)
 - 2026-12-20 — moved to Next
+- 2026-12-20 — verified at add99271: harness of the plug-in sources: a map of 6,000,000 files ends with heap corruption 0xC0000374 (46 blocks per 1,000,000 files); 47 of 55 failed scan allocations and all 3 of the map crash
