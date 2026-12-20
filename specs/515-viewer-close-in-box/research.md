@@ -31,8 +31,9 @@
 
 - Decision: `EndMenu()`; for every `#32770` window of the thread owned by the viewer window
   (directly or through another such dialog), enabled or not, post `WM_COMMAND` with the first of
-  its buttons IDCANCEL, IDNO, IDABORT, IDOK; repeat for a dialog that shows up later (its
-  `WM_ENTERIDLE` to the owner). A drag is not interrupted.
+  its buttons IDCANCEL, IDNO, IDABORT, IDOK; repeat for a dialog that shows up later (a 100 ms
+  timer of the window, dispatched by the loops; `WM_ENTERIDLE` was dropped after review 1 - a box
+  ignoring the command would have kept the thread busy). A drag is not interrupted.
 - Rationale: `CMessageBox` blocks IDCANCEL on a Yes/No box without Esc (`msgbox.cpp`
   `EscapeEnabled`), so Cancel alone does not end the long-line question; No there means "stay in
   text mode", the answer that changes least. Cancel / No / Abort never confirm an action (Copy to
@@ -49,7 +50,7 @@
   keeps the one close path (`WM_CLOSE` -> `DefWindowProc` -> `DestroyWindow`, settings saved at
   `WM_DESTROY`). A window disabled by someone else never makes the close wait forever.
 
-## R5 Dropped file (finding on the way, severity 4)
+## R5 Dropped file (withdrawn after review 1: the open item `drop-onto-user-menu-bar-command-line-or-viewer-long-names` owns this site)
 
 - Decision: `DragQueryFileW(h, 0, NULL, 0)` gives the length; the name is read into a heap buffer
   and converted with `SalWToU8` into a `SAL_MAX_PATH_UTF8` buffer; a name that does not fit is

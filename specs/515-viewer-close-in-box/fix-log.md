@@ -66,19 +66,19 @@ clipboard. The previous clipboard content is lost. The probe now runs those rows
 - `src/viewer3.cpp`: `CViewerWindow::WindowProc` is a thin wrapper: a thread-local depth scope,
   `WM_CLOSE` -> `CloseRequestAllowed()` (depth <= 1: close as before; deeper: pending, `EndMenu`,
   the viewer's own `#32770` dialogs get Cancel / No / Abort / OK, a 100 ms timer repeats that for a
-  box opened later), `WM_ENTERIDLE` the same at once, `WM_DESTROY` forgets a pending close; the old
-  procedure is `WindowProcBody`. Both `CM_EXIT` sites go through `CloseRequestAllowed()`.
+  box opened later), `WM_DESTROY` forgets a pending close after the body ran; the old procedure is
+  `WindowProcBody`. (The first build also handled `WM_ENTERIDLE`; dropped after review 1.) Both `CM_EXIT` sites go through `CloseRequestAllowed()`.
 - `src/viewer2.cpp`: the thread body counts its direct `OpenFile` as a frame and, after it and
   after every dispatched message, carries a pending close out with `SendMessageW(WM_CLOSE)`.
 - `src/consts.h`: `IDT_VIEWERCLOSEPENDING` 963.
 
 ## Findings fixed on the way
 
-- Severity 4, `WM_DROPFILES` of the internal viewer: the dropped name was read into
-  `WCHAR[MAX_PATH]` / `char[MAX_PATH]` - a longer path was cut (standing rule "a path is never
-  cut") and a code-page `DragQueryFile` fallback could best-fit the name (rule 104). Now the length
-  is asked first, the name read whole into a heap buffer, converted into a `SAL_MAX_PATH_UTF8`
-  buffer; a name that does not fit is refused (nothing opened); no code-page fallback.
+- None kept. The first build also read a file dropped onto the viewer whole (`WM_DROPFILES` cut a
+  path over `MAX_PATH`); review 1 found the open backlog item
+  `drop-onto-user-menu-bar-command-line-or-viewer-long-names` (severity 7, *Next*) naming exactly
+  this site and asking for one shared reader with a message on refusal - the change was reverted,
+  the site stays with that item (one defect, one item).
 
 ### More negative control (rows added with the fix, run on the unfixed 0.6.1 Release tree)
 
@@ -101,6 +101,9 @@ clipboard. The previous clipboard content is lost. The probe now runs those rows
 1. The design above, first build: every probe row PASS except E1000 - the probe posted the
    plug-ins' `CM_EXIT` value 6051; the core's is 734 (`resource.rh2`). Probe corrected, E1000
    PASS. No change of the fix.
+2. After review 1: the drop change reverted (above); `WM_ENTERIDLE` no longer posts the cancel (a
+   box that ignored the command would go idle again at once and keep the thread busy - the 100 ms
+   timer ends a later box); `SalNestedForget` runs after the body's `WM_DESTROY`.
 
 ## After the fix
 
@@ -112,3 +115,30 @@ clipboard. The previous clipboard content is lost. The probe now runs those rows
   loads the configuration.
 - Hidden desktop, Debug build, the loop rows (`probe/after/result_after_debug_loops.txt`):
   D1000, M1000, S1000, E1000, P1000 - 10 PASS, 0 FAIL.
+- Windows Sandbox, first build (with the drop change and `WM_ENTERIDLE`; the close logic the same),
+  `probe/after/sandbox-build1/`: phase A (no page heap) 36 PASS, phase B (full page heap) 40 PASS,
+  phase C (`LongPathsEnabled` 0) 9 PASS, 0 FAIL, no dump, no bug report, no Application error
+  event. The clipboard rows (Copy Full Name at 1,000 / 10,000 / 32,000) ran there; `.txt` opened
+  the internal viewer with the long-line question for the 32,000 rows - the item's exact path.
+- Final build (after review 1), hidden desktop, Debug (`probe/after/result_after_debug.txt`, all
+  rows): 26 PASS, 0 FAIL, 3 NOT DRIVEN (clipboard rows - driven in the Sandbox).
+  (`result_after_debug_loops.txt` is the first build's loop rows.)
+- Final build, Windows Sandbox (`probe/after/sandbox/`, Release, fresh configuration, ACP 1250):
+  phase A (no page heap, `LongPathsEnabled` 1; L1000c, L10000c, L32000c, L32000, Q1000, Q32000,
+  X1000, X32000, D1000, M1000, x2) **36 PASS**; phase B (full page heap; L32000c, L32000, L10000c,
+  Q, X, D, M, S, E rows, x2) **40 PASS**; phase C (`LongPathsEnabled` 0; L1000c, L10000c, L32000c,
+  Q32000, X32000) **9 PASS**; 0 FAIL, no dump, no bug report, no Application error event. Before
+  the fix the same build tree of 0.6.1 failed Q / X 8 of 8 and M 2 of 2 under page heap.
+- `python tools/check_encoding.py --strict`: TOTAL: 0 finding(s).
+
+## Review
+
+1. Review 1 (independent agent, refute-first): no MUST defect in the code; its own re-run of the
+   fixed Release build on the hidden desktop Q/X/M rows x2: 16 PASS. MUST 1: the Sandbox rows of
+   the item's *Expected* (page heap, `LongPathsEnabled` 0, clipboard rows) were not in the record
+   yet - they were running; now recorded above (first build) and repeated with the final build.
+   SHOULD 1: the drop change overlaps the open item `drop-onto-...-viewer-long-names` - reverted.
+   NOTE 1 (`WM_ENTERIDLE` busy loop with a box ignoring the command) - fixed (timer only). NOTE 2
+   (forget before the body's `WM_DESTROY`) - moved after. NOTE 3 (settings written by a viewer
+   closing after the main thread's 300 ms wait) - the same as any slowly closing viewer today, not
+   new. NOTE 4 (plug-in viewers not audited) - out of scope by the spec.

@@ -1,0 +1,20 @@
+hcf3_probe sbx-C-lpe0
+Program : C:\TC\tandemcommander.exe
+Date    : 2026-12-20 23:06; registry key existed True; ACP 1250; LongPathsEnabled 0; repeat 1; wait 10 s
+
+Fixture 1000t.txt: folder 949 chars, file 1000 chars
+L1000c     F3     PASS        first window 'Salamander's Viewer Window'; internal viewer True (title 278 chars); long-line question False; alive True
+L1000c     END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+Fixture 10000t.txt: folder 9949 chars, file 10000 chars
+L10000c    F3     PASS        first window 'Salamander's Viewer Window'; internal viewer True (title 268 chars); long-line question False; alive True
+L10000c    END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+Fixture 32000t.txt: folder 31949 chars, file 32000 chars
+L32000c    F3     PASS        first window 'Salamander's Viewer Window'; internal viewer True (title 268 chars); long-line question True; alive True
+L32000c    END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+Fixture 32000t.602: folder 31949 chars, file 32000 chars
+Q32000     CLOSEVIEW PASS        viewer and question gone True (after 0,1 s); alive True; main answers True; F3 again True
+Q32000     END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+X32000     EXIT   PASS        exit 0x00000000; new reports 0; next start: main window True, boxes none
+Registry: restored; identical=True; SHA-256 before 89DAAB68B1F91DBAD330F74DDC2221F9A00B452FF9694EC209C08F28B56D9EFC / after 89DAAB68B1F91DBAD330F74DDC2221F9A00B452FF9694EC209C08F28B56D9EFC
+
+Rows: PASS 9, FAIL 0, NOT DRIVEN 0. Left running: 0; fixture removed: True; registry restored+identical: True

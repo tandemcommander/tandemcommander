@@ -20,11 +20,11 @@ request (`WM_CLOSE`, the viewer's Exit command) at depth 1 (its own call only) c
 before; deeper, it is **pending**: the menu is ended (`EndMenu`), the viewer's own dialogs on the
 thread (owned by the viewer window, directly or through another dialog) get their most
 conservative button (Cancel, else No, else Abort, else OK), a dialog opened later while the close
-is pending gets it at its first `WM_ENTERIDLE`; the thread's main loop carries the pending close
+is pending gets it from a 100 ms timer the loops dispatch; the thread's main loop carries the pending close
 out (`SendMessage(WM_CLOSE)` at depth 0) as soon as it is back at the top. Pure rule in
-`src/common/salloopclose.h` (extension of 143's header), `saltests` checks. On the way: the file
-dropped onto the viewer is read whole (`DragQueryFileW` length first, heap buffer) instead of being
-cut at `MAX_PATH`.
+`src/common/salloopclose.h` (extension of 143's header), `saltests` checks. (A long name dropped
+onto the viewer is cut at `MAX_PATH` - left to the open item
+`drop-onto-user-menu-bar-command-line-or-viewer-long-names`, review 1.)
 
 Maintainer decisions followed: the item is one feature, never split (binding); the procedure
 decision (ten attempts / ten review rounds) is not a design decision - recorded as *not followed
@@ -76,7 +76,7 @@ src/common/salloopclose.h     # + nested-close rule and the cancel-button choice
 src/saltests/saltests.cpp     # + TestNestedClose515
 src/viewer.h                  # CViewerWindow: close helpers
 src/viewer2.cpp               # thread body: depth around OpenFile, pending close in the main loop
-src/viewer3.cpp               # WindowProc: depth scope, WM_CLOSE / CM_EXIT / WM_ENTERIDLE, WM_DROPFILES whole name
+src/viewer3.cpp               # WindowProc: depth scope, WM_CLOSE / CM_EXIT / the pending-close timer
 ```
 
 **Structure Decision**: core only, the existing files of the viewer and the 143 header.

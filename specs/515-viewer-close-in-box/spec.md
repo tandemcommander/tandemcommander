@@ -59,9 +59,11 @@ heap-corruption-after-f3-on-a-32-000-character-path.
   -> A: The exit goes on exactly as today (it waits its usual short time for viewer windows, then
   continues); the viewer is never destroyed inside the drag (autonomous run: conservative).
 - Q: A file dropped onto the internal viewer has a path over 259 characters - the drop query
-  reads it into a MAX_PATH buffer and cuts it (seen while measuring). Fixed here? -> A: Yes, as a
-  finding on the way (severity 4, stop-rules rule 11): the dropped name is read whole, never cut
-  (standing rule "a path is never cut") (autonomous run: rule).
+  reads it into a MAX_PATH buffer and cuts it (seen while measuring). Fixed here? -> A: No - the
+  open backlog item `drop-onto-user-menu-bar-command-line-or-viewer-long-names` (severity 7)
+  names exactly this site and asks for one shared reader with a message on refusal; it stays
+  there (review 1 of 515; an earlier answer "fixed here" was withdrawn) (autonomous run: rule -
+  one defect, one item).
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -155,8 +157,9 @@ with both values.
   closed - for a short path and for the 32,000-character path.
 - **FR-008**: Copy Full Name and F3 at 1,000, 10,000 and 32,000 characters MUST work with
   `LongPathsEnabled` = 1 and = 0 (Windows Sandbox).
-- **FR-009**: A file dropped onto the internal viewer MUST open by its whole name, whatever its
-  length (finding on the way).
+- **FR-009**: (withdrawn after review 1) A file dropped onto the internal viewer with a long name
+  is left to the open item `drop-onto-user-menu-bar-command-line-or-viewer-long-names`; this
+  feature does not change the drop.
 
 ### Key Entities
 

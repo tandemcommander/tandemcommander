@@ -527,20 +527,13 @@ CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         break;
     }
 
-    case WM_ENTERIDLE: // a box or menu of the window waits for the person: end it at once
-    {
-        if (SalNestedClosePending(&ViewerNestedClose))
-            EndOwnLoopsForClose();
-        break;
+    // (no WM_ENTERIDLE handling: a box that ignored the posted command would go idle again at once
+    // and keep the thread busy - review 1 of 515; the timer above ends a later box within 100 ms)
     }
-
-    case WM_DESTROY:
-    {
-        SalNestedForget(&ViewerNestedClose);
-        break;
-    }
-    }
-    return WindowProcBody(uMsg, wParam, lParam);
+    LRESULT res = WindowProcBody(uMsg, wParam, lParam);
+    if (uMsg == WM_DESTROY) // the window is gone: nothing is pending any more (thread state only, the
+        SalNestedForget(&ViewerNestedClose); // object may already be on its way out)
+    return res;
 }
 
 LRESULT
@@ -817,19 +810,22 @@ CViewerWindow::WindowProcBody(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
     case WM_DROPFILES:
     {
-        UINT drag = DragQueryFileW((HDROP)wParam, 0xFFFFFFFF, NULL, 0); // how many files were dropped on us
-        // feature 069 (F-P1-26): the name is read wide (the ANSI DragQueryFile converted through the code
-        // page and mangled an accented name); feature 515: and whole - a MAX_PATH buffer cut a longer
-        // dropped path and the viewer opened another name or reported it missing (a path is never cut:
-        // a name that does not fit the UTF-8 buffer is refused, nothing is opened)
-        UINT lenW = drag > 0 ? DragQueryFileW((HDROP)wParam, 0, NULL, 0) : 0;
-        WCHAR* pathW = lenW > 0 ? (WCHAR*)malloc(((size_t)lenW + 1) * sizeof(WCHAR)) : NULL;
-        CSalMaxPathBuffer path;
-        if (pathW != NULL && path.Get() != NULL &&
-            DragQueryFileW((HDROP)wParam, 0, pathW, lenW + 1) == lenW &&
-            SalWToU8(pathW, -1, path, path.Size()) != 0)
+        UINT drag;
+        char path[MAX_PATH];
+
+        drag = DragQueryFile((HDROP)wParam, 0xFFFFFFFF, NULL, 0); // how many files were dropped on us
+        if (drag > 0)
         {
-            if (SalGetFullName(path, NULL, NULL, NULL, NULL, path.Size()))
+            // feature 069 (F-P1-26): the ANSI DragQueryFile makes the OS itself
+            // convert through the code page, so an accented name arrived
+            // mangled and OpenFile() reported the file does not exist
+            WCHAR pathW[MAX_PATH];
+            if (DragQueryFileW((HDROP)wParam, 0, pathW, MAX_PATH) == 0 ||
+                SalWToU8(pathW, -1, path, MAX_PATH) == 0)
+            {
+                DragQueryFile((HDROP)wParam, 0, path, MAX_PATH); // legacy fallback
+            }
+            if (SalGetFullName(path))
             {
                 if (Lock != NULL)
                 {
@@ -839,8 +835,6 @@ CViewerWindow::WindowProcBody(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 OpenFile(path, NULL, FALSE);
             }
         }
-        if (pathW != NULL)
-            free(pathW);
         DragFinish((HDROP)wParam);
         break;
     }

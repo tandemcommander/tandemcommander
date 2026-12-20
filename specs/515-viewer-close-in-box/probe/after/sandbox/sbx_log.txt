@@ -1,0 +1,12 @@
+23:09:18 start
+23:09:22 exe exists True; version 0.6.1 (x64)
+23:09:22 WebView2 runtime: 159.0.4402.55; ACP 1250
+23:09:42 warm-up: main window "C:\ - Tandem Commander 0.6.1 (x64) (Správce)"
+23:09:52 probe sbx-A-nopageheap start (LongPathsEnabled 1)
+23:15:00 probe sbx-A-nopageheap exit 0
+23:15:00 page heap on
+23:15:00 probe sbx-B-pageheap start (LongPathsEnabled 1)
+23:20:35 probe sbx-B-pageheap exit 0
+23:20:35 probe sbx-C-lpe0 start (LongPathsEnabled 0)
+23:22:09 probe sbx-C-lpe0 exit 0
+23:22:10 DONE
