@@ -16,6 +16,8 @@ paths, at the state "0.1.1 (build 185) published, work collected under
 | `backlog/items/person-one/desc.md` | an open person step naming feature 013 |
 | `src/versinfo.rh2` | `VERSINFO_COPYRIGHT` |
 | `release_notes/release_notes_v0.1.1.md` | published notes |
+| `README.md` | *Current version* line, the review marker, the two policy counts |
+| `plugins.cfg`, `translations/languages.cfg` | the policy files whose counts the README states |
 
 The tests copy `repo/` into a temporary folder, `git init` it and make two
 commits with tags: `v0.1.0` with `spl_vers.h` at 0.1.0 / build 184, then

@@ -10,7 +10,7 @@ previous release and its build, `RT` = `python tools/release/release.py`.
 
 ---
 
-## 1. The eight release records
+## 1. The nine release records
 
 | # | Record | Mechanical (`RT stamp`) | Wording (the skill) |
 |---|--------|-------------------------|---------------------|
@@ -22,6 +22,7 @@ previous release and its build, `RT` = `python tools/release/release.py`.
 | 6 | `architecture/12-project-reference.md` | product line | — |
 | 7 | `backlog/RELEASE.md` | heading `## Current release: <ver> (build <N>) — prepared, not published` | the body of *Current release* (§2.6) |
 | 8 | `release_notes/release_notes_v<ver>.md` | skeleton (new) or title / `**Released …**` line (existing) | the content (§3) |
+| 9 | `README.md` | `**Current version**: <ver> (released <D>)`; the marker `<!-- README reviewed for release: … -->` set to `TODO-README` when it names another version | the whole README reviewed against the release, then the marker set to `<ver>` (§2.7) |
 
 Not release records (never edit for a release): every `.rc`/`.rh2` that
 uses the `VERSINFO_*` macros, `translations/*/*.slt` `TEXTVERSION` (written
@@ -142,6 +143,37 @@ one indented item per step, its slug in backticks (the tool reads the
 backticked slugs). With no gating step write the single item `  - (none)`;
 the line `- Gating person steps:` itself must always be there
 (`release-current`).
+
+### 2.7 `README.md` — the whole text, every release
+
+The README is the project's front page on GitHub: it must describe the
+product **as released in `<ver>`**, not only carry its number (it stayed at
+0.2.0 through four releases until 2026-12-20). On every run, also
+`prepared-earlier`:
+
+1. Read the README whole, section by section, next to the changelog section
+   of `<ver>` (and those of every release since the version its marker
+   names, when that is older than `<P>`).
+2. *What's Different*: a new user-visible capability of weight (a new
+   plug-in or window, a new edition, a new way to install or update, a new
+   look) gets a bullet or a sentence; a changed behaviour rewrites the
+   bullet that describes it; a removed one is taken out. Bug fixes appear
+   only as a line in *Safer with your data* when they are of that kind.
+3. Every concrete fact the release could have changed is checked at the
+   source, never from memory: keys and menu names in the changelog,
+   installer switches in `setup/tandemcommander.iss`, the portable edition
+   in `PRIVACY.md` *Portable edition*, the update check in `PRIVACY.md`,
+   build arguments in `build.cmd` (its help block), signing in
+   `tools/codesign/`, winget in `tools/winget/`, the repository table
+   against the top-level folders, the number of plug-ins under
+   `src/plugins/`. The policy counts of `plugins.cfg` and
+   `translations/languages.cfg` are checked by `RT check`
+   (`readme-policy`).
+4. Version-specific examples use `<version>` / `<x.y.z>`, never a fixed
+   number that goes stale.
+5. Then write `<ver>` into the marker. A finding that needs the maintainer
+   (a claim you cannot verify, a personal passage) is reported in §10, not
+   rewritten.
 
 ## 3. Release notes (`release_notes/release_notes_v<ver>.md`)
 

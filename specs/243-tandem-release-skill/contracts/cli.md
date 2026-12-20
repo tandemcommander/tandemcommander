@@ -98,6 +98,9 @@ Rules:
 | `notes-footer` | the last line is not the fixed footer |
 | `notes-issues` | an issue `#n` of the changelog section is not in the notes |
 | `notes-todo` | `TODO` remains |
+| `readme-version` | `README.md` has no `**Current version**: <target> (released <date>)` (added 2026-12-20) |
+| `readme-review` | the marker `<!-- README reviewed for release: <target> -->` is missing or still `TODO-README` - the README was not reviewed whole for the release |
+| `readme-policy` | the README's "(currently N of M on" for `plugins.cfg` or `translations/languages.cfg` differs from the file |
 | `notes-encoding` | BOM present |
 
 ## `summary <version>`

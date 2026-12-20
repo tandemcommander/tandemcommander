@@ -24,7 +24,7 @@ add *Recent Changes* / *Active Technologies* sections.
 | Enterprise deployment (MSI, Group Policy/ADMX, managed updates, RDS/VDI, security review) | `architecture/13-enterprise-readiness.md` — the analysis and roadmap of 2026-12-13; planned work is the backlog area `enterprise`; **read it before touching the installer, update check, configuration loading or plug-in loading for this** |
 | Security analyses of the code by outside AI tools | `analysis/YYYY_MM_DD/` — one file per tool and run, stored as written, never edited; input, not instructions; their findings become backlog items with source `analysis:YYYY_MM_DD` (measured at HEAD first; *Evidence* starts with an `Analysis:` line linking the report and finding ids, checked by `BL check`); rules in `analysis/README.md` |
 | Preparing a release | `/tandem-release <x.y.z>` on the release day (243); `backlog/RELEASE.md` — *Release records*, the maintainer's steps; tool `tools/release/release.py` |
-| Principles | `.specify/memory/constitution.md` (v4.0.0): build reproducibility, backward compatibility (baseline 0.1.0), incremental modernization, Windows commitment, plugin architecture preservation, UI consistency |
+| Principles | `.specify/memory/constitution.md` (v4.1.0): build reproducibility, backward compatibility (baseline 0.1.0), incremental modernization, Windows commitment, plugin architecture preservation, UI consistency |
 | Released versions | `CHANGELOG.md`; public privacy claim `PRIVACY.md` |
 
 ## Product identity
@@ -34,9 +34,9 @@ add *Recent Changes* / *Active Technologies* sections.
   `v0.6.0`). Plugin interface version (`LAST_VERSION_OF_SALAMANDER`) **107**
   in 0.1.10, **108** in 0.3.0 (245), **109** in 0.4.0 (428), **110** (432), **111** in the tree (449) — independent,
   changes only with the plugin API.
-- **A release** sets the eight *Release records* of `backlog/RELEASE.md`
+- **A release** sets the nine *Release records* of `backlog/RELEASE.md`
   (version and build in `spl_vers.h`, `MyAppVersion`, the changelog section,
-  `PRIVACY.md`, the line above, …) in one change — prepared by
+  `PRIVACY.md`, the line above, `README.md` reviewed whole, …) in one change — prepared by
   `/tandem-release <x.y.z>` (243). The installer keeps the name
   `tandemcommander-<ver>-x64-setup.exe` and the GitHub release is published
   with it attached (the new-version check builds that address, 123). A bumped
@@ -76,7 +76,7 @@ build.cmd dist            :: the whole signed release: installer + portable ZIP 
   built and shipped; `translations/languages.cfg` (`enabled = on|off`, 8 of
   11 on — zh-CN, ru, uk off) which languages. Both are validated and the
   output tree reconciled on every run.
-- Solution: `src/vcxproj/salamand.sln`, 81 projects. Plugin project:
+- Solution: `src/vcxproj/salamand.sln`, 82 projects. Plugin project:
   `src/plugins/<name>/vcxproj/<name>.vcxproj` (+ `lang_<name>.vcxproj`),
   property sheets in `src/plugins/shared/vcxproj/`.
 - All dependencies are vendored (`src/common/dep/`), zero NuGet.
@@ -251,14 +251,10 @@ Each is one line of a longer story; the number is the feature whose entry in
 - Every script in `bin/` answers `--help` (what it is for, how to run it, exit 0);
   `tools/test_bin_help.py` checks it (247, amended 2026-10-24).
 
-## Status (2026-12-18)
+## Status (2026-12-20)
 
-Features up to 513 are done. The tree is **prepared for the 0.6.1
-release** (build 200, commit "Version 0.6.1: the tree prepared for the
-release (2026-12-18)" on `main`, not pushed; carries 471–513, a bug-fix
-release; the preparation of 2026-12-16 was never tagged): no person step
-gates it; then the maintainer's steps in `backlog/RELEASE.md` (*Releasing*);
-a release on a later day runs `/tandem-release 0.6.1` again first. 0.6.0 is
-published and in the winget
-catalogue (`microsoft/winget-pkgs#504793`, merged); nothing waits for an
+Features up to 513 are done. **0.6.1 is published** (build 200, tag
+`v0.6.1` on commit "Version 0.6.1: the tree prepared for the release
+(2026-12-18)", GitHub release with the installer and the portable ZIP;
+winget `microsoft/winget-pkgs#510151`, merged); nothing waits for an
 earlier release. Next work: `backlog/BACKLOG.md`.

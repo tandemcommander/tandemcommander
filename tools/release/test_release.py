@@ -112,6 +112,9 @@ def fill_texts(root: Path, ver: str, build: int, date: str, issues: str = "(#4)"
              f"newer, 64-bit · bug-fix release**\n\n## Fixed\n\n- A deep folder keeps its last file {issues}.\n"
              f"- The status bar shows accented names.\n\n---\n\n{release.NOTES_FOOTER}\n")
     write(root, f"release_notes/release_notes_v{ver}.md", notes)
+    rd = read(root, release.PATH_README)
+    if release.README_REVIEW_TODO in rd:
+        replace(root, release.PATH_README, release.README_REVIEW_TODO, ver)
 
 
 class Base(unittest.TestCase):
@@ -266,7 +269,10 @@ class NewVersion(Base):
     def test_stamp_sets_all_records(self):
         code, out = run(self.root, "stamp", "0.1.2", "--date", D1)
         self.assertEqual(code, 0, out)
-        self.assertIn("changed: 8 file(s)", out)
+        self.assertIn("changed: 9 file(s)", out)
+        rd = read(self.root, release.PATH_README)
+        self.assertIn("**Current version**: 0.1.2 (released 2026-11-02) — every release", rd)
+        self.assertIn("<!-- README reviewed for release: TODO-README -->", rd)
         spl = read(self.root, release.PATH_SPL)
         self.assertIn("#define VERSINFO_SALAMANDER_MINORB 2\n", spl)
         self.assertIn("#define VERSINFO_BUILDNUMBER 186\n", spl)
@@ -297,7 +303,8 @@ class NewVersion(Base):
         run(self.root, "stamp", "0.1.2", "--date", D1)
         code, out = run(self.root, "check", "0.1.2", "--date", D1)
         self.assertEqual(code, 1)
-        for rule in ("build-history", "changelog-lead", "privacy-previous", "claude-status", "release-current", "notes-todo"):
+        for rule in ("build-history", "changelog-lead", "privacy-previous", "claude-status", "release-current", "notes-todo",
+                     "readme-review"):
             self.assertIn(f": {rule}:", out, rule)
         fill_texts(self.root, "0.1.2", 186, D1)
         code, out = run(self.root, "check", "0.1.2", "--date", D1)
@@ -317,8 +324,37 @@ class NewVersion(Base):
     def test_dry_run_writes_nothing(self):
         code, out = run(self.root, "stamp", "0.1.2", "--date", D1, "--dry-run")
         self.assertEqual(code, 0, out)
-        self.assertIn("would change: 8 file(s)", out)
+        self.assertIn("would change: 9 file(s)", out)
         self.assertEqual(git(self.root, "status", "--porcelain"), "")
+
+    def test_readme_review_and_policy_counts(self):
+        """README.md (2026-12-20): the review marker is the skill's, the policy counts follow the files."""
+        self.prepare()
+        # a re-stamp of the same version keeps the reviewed marker
+        code, out = run(self.root, "stamp", "0.1.2", "--date", D2)
+        self.assertEqual(code, 0, out)
+        self.assertIn("<!-- README reviewed for release: 0.1.2 -->", read(self.root, release.PATH_README))
+        self.assertIn("(released 2026-11-05)", read(self.root, release.PATH_README))
+        # a plugin switched on without the README following it is a finding
+        replace(self.root, release.PATH_PLUGINS_CFG, "demoplug=off", "demoplug=on")
+        code, out = run(self.root, "check", "0.1.2", "--date", D2)
+        self.assertEqual(code, 1, out)
+        self.assertIn("readme-policy: says 2 of 3 on, plugins.cfg has 3 of 3", out)
+        self.assertNotIn("languages.cfg has", out)
+        replace(self.root, release.PATH_README, "(currently 2 of 3 on)", "(currently 3 of 3 on)")
+        # a version line of another release is a finding
+        replace(self.root, release.PATH_README, "**Current version**: 0.1.2", "**Current version**: 0.1.1")
+        code, out = run(self.root, "check", "0.1.2", "--date", D2)
+        self.assertEqual(code, 1, out)
+        self.assertIn(": readme-version:", out)
+        self.assertNotIn("readme-policy", out)
+
+    def test_readme_without_marker_refused(self):
+        replace(self.root, release.PATH_README, "<!-- README reviewed for release: 0.1.1 -->\n", "")
+        commit(self.root, "no marker")
+        code, out = run(self.root, "stamp", "0.1.2", "--date", D1)
+        self.assertEqual(code, 1, out)
+        self.assertIn("README reviewed for release", out)
 
     def test_crlf_records_stay_crlf(self):
         for rel in (release.PATH_CHANGELOG, release.PATH_CLAUDE):

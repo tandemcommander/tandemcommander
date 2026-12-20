@@ -511,6 +511,13 @@ with file:line and a reproduction.
    the maintainer's): put the entry text into `closing-report.md` and add
    `add the CHANGELOG entry from specs/<BRANCH>/closing-report.md` to
    `PERSON`.
+5a. `README.md`, when the feature changes a fact it states — a new plug-in,
+   window or edition, a changed key or menu path it names, installation or
+   update behaviour, build arguments, prerequisites, policy counts
+   (`plugins.cfg`, `languages.cfg`), the repository table: correct that
+   text in the same change (rule of 2026-12-20; the release re-reads the
+   whole README, `/tandem-release` reference §2.7, but must not find it
+   four releases behind). Usually nothing.
 6. Write `specs/<BRANCH>/closing-report.md`:
 
    ```text
@@ -542,7 +549,7 @@ with file:line and a reproduction.
    `CHANGELOG.md`, the refreshed `translations/<language>/<module>.slt` /
    `.origin`, `translations/ui-overrides.json` and
    `translations/brand-exempt.json`, `.specify/feature.json`, the manual under
-   `help/`, maybe `CLAUDE.md`); anything else → `git restore
+   `help/`, maybe `README.md` and `CLAUDE.md`); anything else → `git restore
    --staged <file>` and name it in the closing report. Commit
    `[<NNN>] <the user-visible change, in the project's style>` with a body
    of 2–5 lines (what was wrong, what it does now, the probe numbers).

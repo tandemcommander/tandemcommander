@@ -18,6 +18,10 @@ formats in specs/243-tandem-release-skill/contracts/records.md):
   architecture/12-project-reference.md     product line
   backlog/RELEASE.md                       "## Current release: ...", "Gating person steps:"
   release_notes/release_notes_v<x.y.z>.md  GitHub release body
+  README.md                                "**Current version**: ...", the review marker
+                                           "<!-- README reviewed for release: x.y.z -->"
+                                           and the policy counts of plugins.cfg and
+                                           translations/languages.cfg (2026-12-20)
 
 Versions follow Semantic Versioning MAJOR.MINOR.PATCH (feature 343; the rule is in
 backlog/RELEASE.md, "Version numbering"): a MINOR or MAJOR step is accepted (the
@@ -43,8 +47,11 @@ Design rules
 * Edits keep each file's BOM and line endings; an unchanged file is never
   rewritten, so a second stamp on the same day changes nothing.
 * Wording that needs judgement is left to the skill: stamp writes the
-  placeholders TODO-SUMMARY, TODO-KIND, TODO-PRIVACY and TODO, and check fails
-  while any of them remains.
+  placeholders TODO-SUMMARY, TODO-KIND, TODO-PRIVACY, TODO-README and TODO, and
+  check fails while any of them remains. TODO-README stands in README.md's review
+  marker until the skill has read the whole README against the release and fixed
+  what no longer holds (the README describes the product as released, not only
+  its version number).
 
 Standard library only. Exit codes: 0 success / no findings, 1 refused or
 findings, 2 usage error.
@@ -73,6 +80,9 @@ PATH_PRIVACY = "PRIVACY.md"
 PATH_CLAUDE = "CLAUDE.md"
 PATH_REFERENCE = "architecture/12-project-reference.md"
 PATH_RELEASE = "backlog/RELEASE.md"
+PATH_README = "README.md"
+PATH_PLUGINS_CFG = "plugins.cfg"
+PATH_LANGUAGES_CFG = "translations/languages.cfg"
 PATH_VERSINFO = "src/versinfo.rh2"
 NOTES_DIR = "release_notes"
 ITEMS_DIR = "backlog/items"
@@ -118,6 +128,14 @@ PRIVACY_CHAIN_RE = re.compile(
 PRIVACY_DATE_RE = re.compile(r"Last updated (?P<date>\d{4}-\d{2}-\d{2})\.")
 STATUS_RE = re.compile(r"^## Status \((?P<date>[^)]*)\)\s*$", re.M)
 CURRENT_RE = re.compile(r"^## Current release: .*$", re.M)
+README_VERSION_RE = re.compile(
+    r"\*\*Current version\*\*: (?P<ver>\S+) \(released (?P<date>\d{4}-\d{2}-\d{2})\)")
+README_REVIEW_RE = re.compile(r"<!-- README reviewed for release: (?P<ver>[^\s>]+) -->")
+README_REVIEW_TODO = "TODO-README"
+# "[`plugins.cfg`](plugins.cfg) ... (currently 21 of 32 on)" and the same for languages.cfg
+README_PLUGINS_RE = re.compile(r"\[`plugins\.cfg`\]\(plugins\.cfg\)[^\n]*?\(currently (?P<on>\d+) of (?P<all>\d+) on")
+README_LANGUAGES_RE = re.compile(
+    r"\[`translations/languages\.cfg`\]\(translations/languages\.cfg\)[^\n]*?\(currently (?P<on>\d+) of (?P<all>\d+) on")
 NOTES_HEADER_RE = re.compile(
     r"^\*\*Released (?P<date>\d{1,2} [A-Z][a-z]+ \d{4}) · build (?P<build>\d+) · "
     r"Windows 11 or newer, 64-bit · (?P<kind>[^*]+)\*\*$")
@@ -757,6 +775,48 @@ def plan(ctx: Context) -> None:
     plan_reference(ctx)
     plan_release(ctx)
     plan_notes(ctx)
+    plan_readme(ctx)
+
+
+def plan_readme(ctx: Context) -> None:
+    """README.md: the current version and its date; the review marker becomes TODO-README
+    for a version not reviewed yet (the skill reads the whole README and writes the version)."""
+    rec, t = ctx.rec(PATH_README), ctx.target
+    m = README_VERSION_RE.search(rec.text)
+    if not m:
+        raise Refused(f"{PATH_README} has no '**Current version**: x.y.z (released YYYY-MM-DD)' line")
+    want = {"ver": t.text, "date": ctx.date.isoformat()}
+    diff = {k: v for k, v in want.items() if m[k] != v}
+    if diff:
+        note(ctx, rec, m.start(), "current version: " + ", ".join(f"{k} {m[k]} -> {v}" for k, v in diff.items()))
+        rec.text = sub_group(rec.text, m, diff)
+    r = README_REVIEW_RE.search(rec.text)
+    if not r:
+        raise Refused(f"{PATH_README} has no '<!-- README reviewed for release: x.y.z -->' marker")
+    if r["ver"] not in (t.text, README_REVIEW_TODO):
+        note(ctx, rec, r.start(), f"review marker {r['ver']} -> {README_REVIEW_TODO} (read the whole README for {t})")
+        rec.text = rec.text[:r.start("ver")] + README_REVIEW_TODO + rec.text[r.end("ver"):]
+
+
+def policy_counts(root: Path) -> dict[str, tuple[int, int] | None]:
+    """(on, all) of plugins.cfg and translations/languages.cfg, None for a missing file."""
+    out: dict[str, tuple[int, int] | None] = {}
+    p = root / PATH_PLUGINS_CFG
+    if p.is_file():
+        vals = [v.strip().lower() for v in
+                (ln.split("#", 1)[0].split("=", 1)[1] for ln in p.read_text(encoding="utf-8-sig").splitlines()
+                 if "=" in ln.split("#", 1)[0])]
+        out[PATH_PLUGINS_CFG] = (vals.count("on"), len(vals))
+    else:
+        out[PATH_PLUGINS_CFG] = None
+    p = root / PATH_LANGUAGES_CFG
+    if p.is_file():
+        vals = re.findall(r"^\s*enabled\s*=\s*(on|off)\b", p.read_text(encoding="utf-8-sig"), re.M | re.I)
+        vals = [v.lower() for v in vals]
+        out[PATH_LANGUAGES_CFG] = (vals.count("on"), len(vals))
+    else:
+        out[PATH_LANGUAGES_CFG] = None
+    return out
 
 
 def plan_spl(ctx: Context) -> None:
@@ -1168,6 +1228,28 @@ def run_check(ctx: Context) -> list[Finding]:
     f += check_notes(notes.text if notes.exists else None, notes.rel, t.text, build, date, ctx.issues)
     if notes.exists and notes.bom:
         f.append(Finding(notes.rel, 1, "notes-encoding", "the file starts with a BOM"))
+    # README.md
+    rec = ctx.rec(PATH_README)
+    m = README_VERSION_RE.search(rec.text)
+    if not m or m["ver"] != t.text or m["date"] != date.isoformat():
+        f.append(Finding(rec.rel, rec.line_of(m.start()) if m else 1, "readme-version",
+                         f"expected '**Current version**: {t} (released {date})'"))
+    r = README_REVIEW_RE.search(rec.text)
+    if not r or r["ver"] != t.text:
+        what = f"{README_REVIEW_TODO} remains" if r and r["ver"] == README_REVIEW_TODO else \
+            f"expected '<!-- README reviewed for release: {t} -->'"
+        f.append(Finding(rec.rel, rec.line_of(r.start()) if r else 1, "readme-review",
+                         what + " - read the whole README against the release and fix what no longer holds"))
+    for rel, regex in ((PATH_PLUGINS_CFG, README_PLUGINS_RE), (PATH_LANGUAGES_CFG, README_LANGUAGES_RE)):
+        counts = policy_counts(ctx.root).get(rel)
+        if counts is None:
+            continue
+        m = regex.search(rec.text)
+        if not m:
+            f.append(Finding(rec.rel, 1, "readme-policy", f"no '[`{rel}`]({rel}) ... (currently N of M on' sentence"))
+        elif (int(m["on"]), int(m["all"])) != counts:
+            f.append(Finding(rec.rel, rec.line_of(m.start()), "readme-policy",
+                             f"says {m['on']} of {m['all']} on, {rel} has {counts[0]} of {counts[1]}"))
     return f
 
 

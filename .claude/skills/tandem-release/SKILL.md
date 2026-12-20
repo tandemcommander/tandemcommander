@@ -1,6 +1,6 @@
 ---
 name: "tandem-release"
-description: "Prepare the Tandem Commander repository so that version <x.y.z> is released TODAY (feature 243): checks that the version is not released yet, bumps version and build, folds the unreleased changelog sections into the version's section, dates every release record, writes the changelog lead, the privacy sentence and the GitHub release notes (release_notes/), updates CLAUDE.md, the project reference and backlog/RELEASE.md, verifies (release.py check, encoding guard) and makes one local commit. Never builds, tests, signs, tags, pushes or publishes. Use only when the maintainer asks to prepare a release."
+description: "Prepare the Tandem Commander repository so that version <x.y.z> is released TODAY (feature 243): checks that the version is not released yet, bumps version and build, folds the unreleased changelog sections into the version's section, dates every release record, writes the changelog lead, the privacy sentence and the GitHub release notes (release_notes/), updates CLAUDE.md, the project reference and backlog/RELEASE.md, reviews the whole README.md against the release, verifies (release.py check, encoding guard) and makes one local commit. Never builds, tests, signs, tags, pushes or publishes. Use only when the maintainer asks to prepare a release."
 argument-hint: "<x.y.z> [--date YYYY-MM-DD] [--dry-run]"
 compatibility: "Requires tools/release/release.py (feature 243), Python, git, backlog/ and tools/backlog/backlog.py (feature 242)"
 user-invocable: true
@@ -149,7 +149,7 @@ RT stamp <VER> <DATE_OPT>
 
 Replace every placeholder and write the texts. **On every run — also
 `prepared-earlier` with no placeholder left — re-read and rewrite items 2,
-4, 5 and 6 so that they cover the whole content of the section** (features
+4, 5, 6 and 7 so that they cover the whole content of the section** (features
 <FEATURES>) and name today's date; a re-run on a later day folds new work
 in, and these texts are what the check cannot judge.
 
@@ -161,6 +161,9 @@ in, and these texts are what the check cannot judge.
 5. `CLAUDE.md` *Status* (§2.5).
 6. `backlog/RELEASE.md` *Current release* body (§2.6), with the gating list
    confirmed in step 3.
+7. `README.md` (§2.7): read it whole against the release, rewrite what no
+   longer holds, then replace `TODO-README` in the review marker with
+   `<VER>`. On every run, also `prepared-earlier`.
 
 ## 7. Verify
 
@@ -199,7 +202,7 @@ Only when step 7 passed and something changed:
    Build <N>, release dated <D>, features <FEATURES> since v<P>.
    <What changed: the changelog section (folded sections), the release
    notes, PRIVACY.md, CLAUDE.md, the project reference, RELEASE.md,
-   spl_vers.h, the installer script.>
+   spl_vers.h, the installer script, README.md (what was rewritten).>
 
    Verified: release.py check 0 findings, check_encoding.py --strict
    TOTAL 0. Not done here - the maintainer's steps: build.cmd dist (the
@@ -210,7 +213,7 @@ Only when step 7 passed and something changed:
    <the attribution lines the session's instructions give for commits>
    ```
 
-2. `git add` the changed records by path (the eight records, plus
+2. `git add` the changed records by path (the nine records, plus
    `backlog/` files changed in step 8), then `git commit -F '<file>'`.
 3. `git status --porcelain` → empty.
 

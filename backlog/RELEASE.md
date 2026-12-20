@@ -9,30 +9,21 @@ publishing and the winget submission are the maintainer's steps; an agent
 session only prepares the tree. Steps that need a person and are not
 repeated per release are items in `BACKLOG.md` (*Person steps*).
 
-## Current release: 0.6.1 (build 200) — prepared, not published
+## Current release: 0.6.1 (build 200) — published
 
-- The state to release is `main` at the commit "Version 0.6.1: the tree
-  prepared for the release (2026-12-18)" (prepared by `/tandem-release`). It
-  carries features 471–513 (everything since `v0.6.0`; 470 and 496 are
-  backlog and release tooling without a changelog entry, 493 does not
-  exist), a bug-fix release, mostly for security: names in archives, disc
-  images and deleted items kept inside the target (477-479, 481, 491, 506),
-  crafted archives and images that crashed, hung or corrupted memory (471,
-  475, 480, 482, 484, 485, 488-490, 501), disc images kept or read right
-  (492, 499, 500, 502, 505, 509), SFTP (476, 487), named objects of the own
-  account and session (473, 495), the Registry Editor (474, 486, 494), the
-  Git Client (483, 503, 504, 507, 508, 510), the Dark theme (511-513), the
-  first start (472), long panel filters (498) and the WebView2 viewers
-  (497). The section's changelog entries were collected from the features'
-  closing reports (commit "CHANGELOG: the [Unreleased] section with the
-  entries of features 471-506"; those of 507-513 by the run of 2026-12-18).
-  The preparation of 2026-12-16 (commit `55cb1f11`) was never tagged: the
-  maintainer decided to ship 507-513 with 0.6.1 - never tag that commit.
-  A release on another day runs `/tandem-release 0.6.1` again first (it
-  keeps build 200 and moves every date); a day in 2027 is refused
-  (`copyright-year`) until the copyright years of the year change are set.
-  Tag `v0.6.1` only on the commit of the run dated the release day.
-- The previous release, 0.6.0 (build 199), is published: tag `v0.6.0`, the
+- Published on 2026-12-18: tag `v0.6.1` on the commit "Version 0.6.1: the
+  tree prepared for the release (2026-12-18)", the GitHub release with
+  `tandemcommander-0.6.1-x64-setup.exe` and
+  `tandemcommander-0.6.1-x64-portable.zip`, `microsoft/winget-pkgs#510151`
+  merged. It carries features 471–513 (everything since `v0.6.0`; 470 and
+  496 are backlog and release tooling without a changelog entry, 493 does
+  not exist), a bug-fix release, mostly for security. The earlier
+  preparation (commit `55cb1f11`, 2026-12-16) was never tagged - never tag
+  it.
+- The README stayed at 0.2.0 through 0.3.0–0.6.1; it was reviewed whole for
+  0.6.1 on 2026-12-20, and since then it is the ninth release record
+  (*Release records*).
+- The previous release, 0.6.0 (build 199): tag `v0.6.0`, the
   GitHub release with its installer and portable ZIP,
   `microsoft/winget-pkgs#504793` merged.
 - Branches that must not be tagged: `release-0.1.10` (on `origin`) —
@@ -74,7 +65,7 @@ the changelog preamble and `tools/release/release.py` refer here.
 
 ## Release records
 
-A release changes exactly these eight records, in one commit
+A release changes exactly these nine records, in one commit
 (`Version x.y.z: the tree prepared for the release (YYYY-MM-DD)`). This is
 the one list; `CLAUDE.md` and the constitution point here, and
 `tools/release/release.py` implements it (formats:
@@ -90,6 +81,7 @@ the one list; `CLAUDE.md` and the constitution point here, and
 | `architecture/12-project-reference.md` | the product line |
 | `backlog/RELEASE.md` | *Current release* (heading, state to release, branches not to tag, gating person steps) |
 | `release_notes/release_notes_vx.y.z.md` | the GitHub release body (tracked) |
+| `README.md` | `**Current version**: x.y.z (released YYYY-MM-DD)`, and **the whole text reviewed against the release**: the feature list, installation, portable edition, build commands, policy counts, repository structure — whatever the release changed is rewritten; the marker `<!-- README reviewed for release: x.y.z -->` records the review (`stamp` sets it to `TODO-README`, `check` fails until the skill has reviewed; since 2026-12-20, after the README had stayed at 0.2.0 through four releases) |
 
 ## Preparing the tree
 

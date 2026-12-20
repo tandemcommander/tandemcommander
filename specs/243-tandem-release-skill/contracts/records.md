@@ -96,7 +96,7 @@ and `## Status (<D>)` with a paragraph that says the tree is prepared for the
   TOTAL 0. Built and tested before the run (not by the skill).
 ```
 
-Plus the permanent sections *Release records* (the list of these 8 records),
+Plus the permanent sections *Release records* (the list of these 9 records),
 *Preparing the tree* (= run `/tandem-release <ver>`), *Releasing (the
 maintainer)*, *After publishing*, *Standing dates*.
 
@@ -128,3 +128,18 @@ Sections in this order, empty ones left out, at least one present. Bullets
 are single lines (not wrapped). `<kind>` lower case (`feature release`,
 `bug-fix release`, `installer fix`, or a short phrase). Every GitHub issue
 cited in the changelog section appears as `(#n)`.
+
+## 9. `README.md` (added 2026-12-20)
+
+```markdown
+**Current version**: <ver> (released <D>) — every release is described in [CHANGELOG.md](CHANGELOG.md).
+<!-- README reviewed for release: <ver> -->
+```
+
+`stamp` sets the version and the date, and turns a marker that names
+another version into `TODO-README`; the skill reads the whole README against
+the release (`reference.md` §2.7) and then writes `<ver>` into the marker.
+`check` also compares the counts in "[`plugins.cfg`](plugins.cfg) …
+(currently N of M on" and "[`translations/languages.cfg`](…) … (currently N
+of M on" with the files. Added after the README stayed at 0.2.0 through the
+releases 0.3.0–0.6.1.
