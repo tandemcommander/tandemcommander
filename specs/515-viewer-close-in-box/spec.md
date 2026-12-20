@@ -55,6 +55,13 @@ heap-corruption-after-f3-on-a-32-000-character-path.
 - Q: Is the Code Viewer plug-in affected? -> A: Not by this item's defect (it did not reproduce
   there in 18 rows); plug-in viewers stay unchanged (autonomous run: conservative - scope of the
   item).
+- Q: What does the program's exit do when a viewer's loop cannot be ended (a drag in progress)?
+  -> A: The exit goes on exactly as today (it waits its usual short time for viewer windows, then
+  continues); the viewer is never destroyed inside the drag (autonomous run: conservative).
+- Q: A file dropped onto the internal viewer has a path over 259 characters - the drop query
+  reads it into a MAX_PATH buffer and cuts it (seen while measuring). Fixed here? -> A: Yes, as a
+  finding on the way (severity 4, stop-rules rule 11): the dropped name is read whole, never cut
+  (standing rule "a path is never cut") (autonomous run: rule).
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -124,6 +131,7 @@ with both values.
 - A second close request while one is pending: nothing more happens; the viewer closes once.
 - The viewer window disabled by something other than its own loop: the close still happens (no
   endless waiting).
+- The program exits while a viewer's loop cannot be ended (a drag): the exit goes on as today.
 
 ## Requirements *(mandatory)*
 
@@ -147,6 +155,8 @@ with both values.
   closed - for a short path and for the 32,000-character path.
 - **FR-008**: Copy Full Name and F3 at 1,000, 10,000 and 32,000 characters MUST work with
   `LongPathsEnabled` = 1 and = 0 (Windows Sandbox).
+- **FR-009**: A file dropped onto the internal viewer MUST open by its whole name, whatever its
+  length (finding on the way).
 
 ### Key Entities
 
