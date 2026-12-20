@@ -1,16 +1,16 @@
 ---
 title: Crash (heap corruption) after F3 on a file with a 32,000-character path
 type: bug
-status: open
+status: in-progress
 severity: 7
 area: viewer
 source: manual
 who: agent
 created: 2026-12-20
 updated: 2026-12-20
-verified: -
+verified: 2026-12-20 d19cf856
 effort: M
-feature: -
+feature: 515
 related: [long-path-and-unicode-regression-suite]
 depends-on: []
 reason: -
@@ -70,3 +70,5 @@ Found on 2026-12-20 while checking a comparison of the Open Salamander forks mad
 - 2026-12-20 — relations added
 - 2026-12-20 — moved to Next
 - 2026-12-20 — maintainer decisions 2026-12-20: never split, ten attempts
+- 2026-12-20 — verified at d19cf856: reproduced in Windows Sandbox on 0.6.1: 0xc0000374 ntdll+0x112f75; page heap: use-after-free of CViewerWindow when WM_CLOSE reaches the internal viewer inside its long-line question box
+- 2026-12-20 — run started, feature 515
