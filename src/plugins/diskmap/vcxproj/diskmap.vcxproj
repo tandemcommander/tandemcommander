@@ -233,6 +233,8 @@
     </ClInclude>
     <ClInclude Include="..\DiskMap\Utils.CPixMap.h">
     </ClInclude>
+    <ClInclude Include="..\DiskMap\Utils.CNoMemoryScope.h">
+    </ClInclude>
     <ClInclude Include="..\DiskMap\Utils.CRegionAllocator.h">
     </ClInclude>
     <ClInclude Include="..\DiskMap\Utils.CStringFormatter.h">

@@ -10,10 +10,13 @@
 //   scan <n>       the real scan (worker thread) of a fixture folder; the n-th allocation of
 //                  the worker fails (0 = none); then the map, then a second scan without a failure
 //   map <n>        the same, the n-th allocation of the map's layout fails
+//   cancel 0       200 scans cancelled at once, then a scan and a map: no leak
+//   deep <dir>     the deepest folders the scan takes: the stack used, and whether it had to grow
 //   all <dir>      runs scan and map for every n in child processes, one line per bad result
 
 #include "precomp.h"
 #include <crtdbg.h>
+#include <new.h>
 #include <vector>
 #include <string>
 #include "TreeMap.CDiskMap.h"
@@ -28,6 +31,31 @@ static DWORD g_main;
 static volatile LONG g_mode; // 0 off, 1 the worker's allocations, 2 the main thread's
 static volatile LONG g_count;
 static LONG g_failAt;
+static volatile LONG g_box; // how often the program's box "Insufficient memory" would open
+
+// stands for the core's handler (src/common/allochan.cpp); the answer is "Ignore"
+static int __cdecl CoreHandler(size_t)
+{
+    InterlockedIncrement(&g_box);
+    return 0;
+}
+
+static volatile LONG64 g_stackUsed, g_stackGrown; // of the scan's thread (deep)
+static LONG64 g_stackLimit0;
+
+static void NoteStack()
+{
+    ULONG_PTR low, high;
+    GetCurrentThreadStackLimits(&low, &high);
+    NT_TIB* tib = (NT_TIB*)NtCurrentTeb();
+    char here;
+    LONG64 used = (LONG64)(high - (ULONG_PTR)&here);
+    if (used > g_stackUsed)
+        g_stackUsed = used;
+    if (g_stackLimit0 == 0)
+        g_stackLimit0 = (LONG64)(ULONG_PTR)tib->StackLimit;
+    g_stackGrown = g_stackLimit0 - (LONG64)(ULONG_PTR)tib->StackLimit;
+}
 
 static int __cdecl AllocHook(int type, void*, size_t, int block, long, const unsigned char*, int)
 {
@@ -35,6 +63,8 @@ static int __cdecl AllocHook(int type, void*, size_t, int block, long, const uns
         return TRUE;
     if ((g_mode == 1) == (GetCurrentThreadId() == g_main))
         return TRUE;
+    if (g_mode == 1)
+        NoteStack();
     return InterlockedIncrement(&g_count) != g_failAt;
 }
 
@@ -159,6 +189,11 @@ static int One(const char* what, int n, const char* dir)
     RegisterClassA(&wc);
     HWND w = CreateWindowA("tc514", "", 0, 0, 0, 0, 0, HWND_MESSAGE, NULL, NULL, NULL);
     CTreeMapRendererMaxRatio r(dsLonger, 2.5);
+    _set_new_mode(1);
+    _set_new_handler(CoreHandler);
+#if __has_include("Utils.CNoMemoryScope.h")
+    CNoMemoryScope::Install();
+#endif
     _CrtSetAllocHook(AllocHook);
     g_failAt = n;
 
@@ -176,6 +211,15 @@ static int One(const char* what, int n, const char* dir)
             Scan(dir);
             g_mode = 0;
             LONG scanCount = g_count;
+            if (strcmp(what, "cancel") == 0) // Esc at once, the thread may not even run yet: no leak
+                for (int i = 0; i < 200; i++)
+                {
+                    g_map->PopulateAsync(dir, strlen(dir), 512);
+                    g_map->Abort();
+                    MSG m;
+                    while (PeekMessageA(&m, NULL, 0, 0, PM_REMOVE))
+                        DispatchMessageA(&m);
+                }
             g_count = 0;
             g_mode = round == 1 && strcmp(what, "map") == 0 ? 2 : 0;
             g_map->PrepareView(800, 600, &r);
@@ -189,8 +233,12 @@ static int One(const char* what, int n, const char* dir)
                     return 21; // the heap is corrupted
                 if (n > 0 && count >= n && ready && strcmp(what, "map") == 0)
                     return 22; // a failed allocation gave a map all the same
+                if (strcmp(what, "cancel") == 0)
+                    ready = TRUE, files = 12; // the recovery and the leaks are the test
                 if (n > 0 && ready != g_map->HasMap())
                     return 23; // a map is kept that is not shown
+                if (g_box != 0)
+                    return 28; // the program's box opens inside the scan or the layout
                 // again, without a failure: the window must recover
                 Scan(dir);
                 g_map->PrepareView(800, 600, &r);
@@ -223,6 +271,53 @@ static int One(const char* what, int n, const char* dir)
         }
     }
     return 99;
+}
+
+// folders nested as deep as the scan goes: how much of its stack it takes and whether the stack
+// had to grow (it must not - growing needs memory); then the last allocation fails at the bottom
+static int Deep(const char* dir)
+{
+    _CrtSetReportMode(_CRT_WARN, 0);
+    std::string p = std::string("\\\\?\\") + dir;
+    CreateDirectoryA(p.c_str(), NULL);
+    int levels = 0;
+    while (p.size() - 4 < 776 && (CreateDirectoryW((std::wstring(p.begin(), p.end()) + L"\\d").c_str(), NULL) || GetLastError() == ERROR_ALREADY_EXISTS))
+    {
+        p += "\\d";
+        levels++;
+        std::wstring f = std::wstring(p.begin(), p.end()) + L"\\f";
+        HANDLE h = CreateFileW(f.c_str(), GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, 0, NULL);
+        DWORD wr;
+        WriteFile(h, "x", 1, &wr, NULL);
+        CloseHandle(h);
+    }
+    WNDCLASSA wc = {0};
+    wc.lpfnWndProc = Wp;
+    wc.lpszClassName = "tc514";
+    RegisterClassA(&wc);
+    HWND w = CreateWindowA("tc514", "", 0, 0, 0, 0, 0, HWND_MESSAGE, NULL, NULL, NULL);
+    CTreeMapRendererMaxRatio r(dsLonger, 2.5);
+    _CrtSetAllocHook(AllocHook);
+    CLogger* logger = new CLogger();
+    logger->AttachWindow(NULL, 0);
+    g_map = new CTestMap(w, logger);
+    int bad = 0, last = 0;
+    for (int round = 0; round < 2; round++)
+    {
+        g_failAt = round == 0 ? 0 : last;
+        g_count = 0;
+        g_stackUsed = g_stackGrown = g_stackLimit0 = 0;
+        g_mode = 1;
+        Scan(dir);
+        g_mode = 0;
+        last = g_count;
+        int files = g_map->Files();
+        g_map->PrepareView(800, 600, &r);
+        printf("deep: %d levels, %d files, map %s, stack used %d KB, grown by %d KB\n", levels, files, g_map->Ready() ? "shown" : "refused",
+               (int)(g_stackUsed >> 10), (int)(g_stackGrown >> 10));
+        bad += g_stackGrown != 0 || g_map->Ready() != (round == 0) || (round == 0 && files < levels - 2);
+    }
+    return bad;
 }
 
 static void Put(const std::string& p, int size)
@@ -296,10 +391,36 @@ static int All(const char* self, const char* dir)
 int main(int argc, char** argv)
 {
     g_main = GetCurrentThreadId();
+#if __has_include("Utils.CNoMemoryScope.h")
+    if (argc == 2 && !strcmp(argv[1], "box")) // outside of a scope the program's handler is asked as before
+    {
+        _set_new_mode(1);
+        _set_new_handler(CoreHandler);
+        CNoMemoryScope::Install();
+        LONG n[4];
+        malloc((size_t)1 << 62);
+        n[0] = g_box;
+        {
+            CNoMemoryScope s;
+            malloc((size_t)1 << 62);
+        }
+        n[1] = g_box;
+        malloc((size_t)1 << 62);
+        n[2] = g_box;
+        CNoMemoryScope::Remove();
+        malloc((size_t)1 << 62);
+        n[3] = g_box;
+        BOOL ok = n[0] == 1 && n[1] == 1 && n[2] == 2 && n[3] == 3 && _query_new_handler() == CoreHandler;
+        printf("box: %d %d %d %d - %s\n", n[0], n[1], n[2], n[3], ok ? "as expected" : "WRONG");
+        return ok ? 0 : 1;
+    }
+#endif
     if (argc == 3 && !strcmp(argv[1], "fill"))
         return Fill(atoi(argv[2]));
     if (argc == 3 && !strcmp(argv[1], "all"))
         return All(argv[0], argv[2]);
+    if (argc == 3 && !strcmp(argv[1], "deep"))
+        return Deep(argv[2]);
     if (argc == 4)
         return One(argv[1], atoi(argv[2]), argv[3]);
     printf("usage: fill <files> | all <dir> | scan <n> <dir> | map <n> <dir>\n");

@@ -8,6 +8,7 @@
 #include "DiskMapPlugin.h"
 
 #include "../DiskMap/GUI.MainWindow.h"
+#include "../DiskMap/Utils.CNoMemoryScope.h"
 #include "../../../common/salloadstr.h" // feature 464: reload a string cut at the buffer end
 
 //for plugin registration... not translatable?
@@ -56,10 +57,13 @@ BOOL APIENTRY DllMain(HMODULE hModule,
     {
     case DLL_PROCESS_ATTACH:
         DLLInstance = hModule;
+        CNoMemoryScope::Install(); // feature 514
         break;
     case DLL_THREAD_ATTACH:
     case DLL_THREAD_DETACH:
+        break;
     case DLL_PROCESS_DETACH:
+        CNoMemoryScope::Remove();
         break;
     }
     return TRUE;
@@ -684,7 +688,7 @@ BOOL OpenDiskMapWindow(HWND parent, char* name)
     DWORD threadId = 0;
     HANDLE hThread = CreateThread(
         NULL,                                 // default security attributes
-        0,                                    // use default stack size
+        DISKMAP_STACK_COMMIT,                 // feature 514: the layout must not need more when the memory is used up
         WindowThreadBodyTrace,                // thread function
         &data,                                // argument to thread function
         0 /*(suspended)?CREATE_SUSPENDED:0*/, // use default creation flags

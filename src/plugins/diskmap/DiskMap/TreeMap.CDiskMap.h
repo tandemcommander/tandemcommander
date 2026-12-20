@@ -4,6 +4,7 @@
 #pragma once
 
 #include "Utils.CRegionAllocator.h"
+#include "Utils.CNoMemoryScope.h"
 #include "Utils.CPixMap.h"
 #include "Utils.CZBitmap.h"
 #include "TreeMap.TreeData.h"
@@ -456,6 +457,7 @@ public:
             this->_outOfMemory = FALSE;
             try
             {
+                CNoMemoryScope noBox; // a failed request throws, without the core's box
                 this->LayOutMap(width, height, renderer);
             }
             catch (const std::bad_alloc&)

@@ -9,7 +9,7 @@ set "R=%~f1"
 set "D=%R%\src\plugins\diskmap"
 if not exist "%~f2" mkdir "%~f2"
 pushd "%~f2"
-cl /nologo /MP /J /EHsc /MDd /Zi /O1 /std:c++latest /W3 /DDEBUG /D_DEBUG /D_MT /DWIN32 /D_WINDOWS /DOPENSAL_VERSION ^
+cl /nologo /MP /J /EHsc /MDd /Zi /O1 /std:c++latest /W3 /DDEBUG /D_DEBUG /D_MT /DWIN32 /D_WINDOWS /DOPENSAL_VERSION /DCALLSTK_DISABLE ^
   /I"%D%\DiskMapPlugin" /I"%D%\DiskMap" /I"%R%\src\plugins\shared" /I"%R%\src\common" /I"%D%\vcxproj" ^
   "%~dp0diskmap_nomem_harness.cpp" "%D%\DiskMap\TreeMap.FileData.CZDirectory.cpp" "%D%\DiskMap\TreeMap.FileData.CZFile.cpp" ^
   "%D%\DiskMap\TreeMap.Graphics.CCushionGraphics.cpp" "%R%\src\plugins\shared\auxtools.cpp" "%R%\src\plugins\shared\dbg.cpp" ^

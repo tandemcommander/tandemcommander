@@ -1,0 +1,3 @@
+PASS map0       (684, 436) (684, 436), 1519 colours
+PASS map1       (884, 556) (884, 556), 1477 colours
+PASS map_again  (684, 436) (684, 436), 1572 colours

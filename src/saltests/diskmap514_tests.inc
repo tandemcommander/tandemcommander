@@ -29,7 +29,7 @@ static void TestDiskMapBlocks514()
     CHECK(guardOk); // nothing was written behind the store
     if (!guardOk)
         return;
-    CHECK(items[1] == items[0] + 24);                           // the same block
+    CHECK(items[1] == items[0] + 24);                                           // the same block
     CHECK(std::set<BYTE*>(items.begin(), items.end()).size() == (size_t)count); // every item its own place
     bool dataOk = true;
     for (int i = 0; i < count; i++)

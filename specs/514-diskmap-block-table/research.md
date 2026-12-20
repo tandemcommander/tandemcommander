@@ -30,3 +30,18 @@
   bundle 32-47 (`IDS_DISKMAP_FIRST` moves from 48 to 47, so the localizer loads it).
 - Alternatives considered: a message box (opens a loop of the window's thread, feature 143); the string at
   80 (a new bundle).
+
+## R5 - The core's out-of-memory handler (found by the GUI probe)
+
+- Finding: `src/common/allochan.cpp` sets a new-handler and `_set_new_mode(1)` for the whole process; the
+  plug-ins share the C runtime, so each failed `new` / `malloc` opens its box first.
+- Decision: the plug-in chains its own handler at load and removes it at unload; for a thread inside a
+  `CNoMemoryScope` it refuses at once, otherwise it asks the previous one.
+- Alternatives considered: own allocation functions for every item of the scan (many sites, and the standard
+  containers stay out); a change of the core's handler (a plug-in interface change for one plug-in).
+
+## R6 - The stack (found by the GUI probe)
+
+- Finding: a thread's stack grows by allocating memory; with none left, throwing an exception overflows it.
+- Decision: `CreateThread` with a commit size of 1.5 MB for the scan's and the window's thread (the program's
+  reserve is 3 MB); a thread that cannot get it does not start, which is a clean refusal.

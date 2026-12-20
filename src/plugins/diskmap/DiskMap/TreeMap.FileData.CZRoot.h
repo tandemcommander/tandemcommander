@@ -10,6 +10,7 @@
 #include "TreeMap.FileData.CZDirectory.h"
 #include "System.CLogger.h"
 #include "Utils.CZString.h"
+#include "Utils.CNoMemoryScope.h"
 #include <memory>
 #include <new>
 
@@ -49,7 +50,9 @@ protected:
         TCHAR path[6 * MAX_PATH + 3]; //UTF-8 path + UTF-8 file name (up to 3 bytes per character) + some margin
         try
         {
-            self->PopulateDir(mythread, path, 0, ARRAYSIZE(path));
+            CNoMemoryScope noBox; // a failed request throws, without the core's box
+            if (!mythread->Aborting())
+                self->PopulateDir(mythread, path, 0, ARRAYSIZE(path));
         }
         catch (const std::bad_alloc&) // feature 514: every failed memory request of the scan ends here
         {
@@ -196,7 +199,14 @@ public:
             owner,
             msg,
             this,
-            FALSE);
+            FALSE,
+            FALSE,
+            DISKMAP_STACK_COMMIT);
+        if (!mythread->Started()) // feature 514: no memory for the thread; the window would wait for it for ever
+        {
+            this->_outOfMemory = TRUE;
+            PostMessage(owner, msg, TRUE, (LPARAM)this);
+        }
         return mythread;
     }
 };

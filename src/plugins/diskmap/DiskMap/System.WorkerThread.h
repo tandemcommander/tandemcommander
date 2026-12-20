@@ -58,11 +58,11 @@ protected:
 
     static DWORD WINAPI s_ThreadProc(LPVOID lpParam)
     {
-        DWORD_PTR result = NULL;
         CWorkerThread* self = (CWorkerThread*)lpParam;
 
-        if (!self->Aborting())
-            result = self->_proc(self, self->_lpParam);
+        // feature 514: also when the thread was aborted before it started - the procedure owns its
+        // parameter (the root of a scan cancelled at once was never deleted); it looks at Aborting() itself
+        DWORD_PTR result = self->_proc(self, self->_lpParam);
 
         if (self->_owner)
             PostMessage(self->_owner, self->_msg, result, (LPARAM)self->_msgLParam);
@@ -87,7 +87,8 @@ protected:
 
 public:
     CWorkerThread(CWorkerThread** setToThis, PWORKERTHREAD_START_ROUTINE proc, LPVOID lpParam, HWND owner,
-                  UINT msg, LPVOID msgLParam, BOOL selfDelete = TRUE, BOOL suspended = FALSE)
+                  UINT msg, LPVOID msgLParam, BOOL selfDelete = TRUE, BOOL suspended = FALSE,
+                  DWORD stackCommit = 0 /* feature 514: bytes of the stack allocated at once; 0 = it grows */)
     {
         // Petr: we cannot wait for the constructor to return; the external pointer is already used in a thread that
         // runs during construction
@@ -112,7 +113,7 @@ public:
 
         this->_hThread = CreateThread(
             NULL,                               // default security attributes
-            0,                                  // use default stack size
+            stackCommit,                        // 0 = use default stack size
             CWorkerThread::s_ThreadProc,        // thread function
             this,                               // argument to thread function
             (suspended) ? CREATE_SUSPENDED : 0, // creation flags
@@ -140,6 +141,8 @@ public:
         delete this->_rwlock;
         //Beep(500, 100);
     }
+
+    BOOL Started() const { return this->_hThread != NULL; } // feature 514: FALSE = no message will come
 
     CLock* GetLock() { return this->_lock; }
     CRWLock* GetRWLock() { return this->_rwlock; }

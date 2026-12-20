@@ -98,6 +98,6 @@ result is the message, never a crash, and the next scan works.
 - Assumption (autonomous run): the scan's own memory requests belong to the item ("a failed allocation
   ends the scan with a message and corrupts nothing"), not only the block store.
 - Assumption (autonomous run): the texts, icons and tooltips the window itself builds are outside the
-  scope; a failure there behaves as before.
+  scope; a failure there behaves as before (the program's own box "Insufficient memory...").
 - The fix takes over the change of Open Salamander's commit `a201fa3` (GPLv2) for the block store; the
   file keeps its copyright line.

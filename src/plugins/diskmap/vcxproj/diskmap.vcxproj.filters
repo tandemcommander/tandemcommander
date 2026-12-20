@@ -177,6 +177,9 @@
     <ClInclude Include="..\DiskMap\Utils.CPixMap.h">
       <Filter>TreeMap</Filter>
     </ClInclude>
+    <ClInclude Include="..\DiskMap\Utils.CNoMemoryScope.h">
+      <Filter>TreeMap</Filter>
+    </ClInclude>
     <ClInclude Include="..\DiskMap\Utils.CRegionAllocator.h">
       <Filter>TreeMap</Filter>
     </ClInclude>

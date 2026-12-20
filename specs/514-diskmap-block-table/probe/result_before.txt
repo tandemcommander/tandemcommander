@@ -1,0 +1,8 @@
+PASS   map0                                         684x436, black 0.01
+PASS   map1                                         884x556, black 0.00
+PASS   layout                                       enlarged under a limit: 1784x916, black 0.997 (the message is in the picture)
+PASS   layout-keys                                  mouse, keys, forward / home / back, menu over the message: the program runs
+PASS   layout-again                                 the next resize without the limit: black 0.01
+PASS   exit                                         closed with the message shown: exit code 0, boxes ["[#32768 ''] ", "[Zar.DM.MainWin.WC 'Mapa disku - %TEMP%\\tc514\\fix'] Directory Line | DiskMap"]
+FAIL   scan                                         the program ended (exit code 3221225901) or lost the map window during the scan; windows []
+FAIL   reports                                      new crash reports: ['TC0.6.1X64-20261220-205426.TXT']
