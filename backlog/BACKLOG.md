@@ -13,13 +13,12 @@ procedure: `RELEASE.md`.
 
 Last triaged: 2026-12-20
 
-Go to: [In progress](#in-progress) (1) · [Next](#next) (238) · [Decisions for the maintainer](#decisions-for-the-maintainer) (33) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (52) · [Parked](#parked) (53) · [Rejected](#rejected) (15) · [Legend](#legend)
+Go to: [In progress](#in-progress) (0) · [Next](#next) (238) · [Decisions for the maintainer](#decisions-for-the-maintainer) (33) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (53) · [Parked](#parked) (53) · [Rejected](#rejected) (15) · [Legend](#legend)
 
 ## In progress
 
 | # | Item | Type | Sev | Area | Feature |
 |---|---|---|---|---|---|
-| 1 | [Disk Map writes past its block table when it scans a very large folder](items/disk-map-writes-past-its-block-table-on-a-huge-folder/desc.md) | bug | 7 | other-plugins | 514 |
 
 ## Next
 
@@ -466,6 +465,7 @@ Go to: [In progress](#in-progress) (1) · [Next](#next) (238) · [Decisions for 
 | [PictView Image Properties shows Compression: No error.](items/pictview-image-properties-shows-compression-no-error/desc.md) | bug | 2 | pictview | review:511 | 2026-12-17 |
 | [Plug-in property sheets show Cancel and Help in the system language](items/plug-in-property-sheets-show-cancel-and-help-in-the-system/desc.md) | bug | 1 | translations | review:511 | 2026-12-17 |
 | [Probe captures committed by earlier features may show the maintainer's screen](items/probe-captures-committed-by-earlier-features-may-show-the/desc.md) | bug | 6 | privacy-security | measure:512 | 2026-12-17 |
+| [Disk Map out-of-memory: tests cannot tell its message from the cancel text](items/disk-map-out-of-memory-tests-cannot-tell-its-message-from/desc.md) | tech-debt | 2 | other-plugins | review:514 | 2026-12-20 |
 
 ## Parked
 

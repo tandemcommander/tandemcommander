@@ -130,3 +130,16 @@ access violation; new: all clean) and measured the Release frame of the scan (2.
 - NOTE 5 (closing records): written at closing.
 
 The optional outside helper (agy) gave no answer within its time; nothing from it.
+
+### Round 2 (independent agent, refute-first)
+
+No MUST; all round-1 findings checked as handled; re-measured: `fill`, `all`, `cancel`, `box`, the store test
+on the old header (1 failed) and new (0), the GUI probe on the Release tree 15 of 15 PASS.
+
+- SHOULD: no automated check tells "Not enough memory..." from "File search cancelled..." (the product shows the
+  right one - checked in the pictures).
+- NOTE 1: the handler on the stack while the plug-in unloads (contrived).
+- NOTE 2: `GetDiskSize` goes on with 512-byte clusters when the path conversion fails for lack of memory.
+
+All severity <= 3: recorded as the Inbox item `disk-map-out-of-memory-tests-cannot-tell-its-message-from` and the
+run closes (the maintainer's rule for a round with only severity 1-3 findings).

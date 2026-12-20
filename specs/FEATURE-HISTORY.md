@@ -42,7 +42,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 | FTP / SFTP | 051, 056, 085, 090, 094, 099, 116, 121, 258, 269, 277, 279, 288, 303, 323, 341, 345, 347, 348, 384, 385, 410, 476, 477, 487 |
 | PictView | 105, 111, 120, 267, 427, 440, 485, 511 |
 | Undelete | 114, 115, 148, 324, 489, 491, 506 |
-| File Comparator, Renamer, Database Viewer, Checksum, Disk Map, RegEdit | 102, 104, 117, 118, 121, 143, 147, 254, 257, 266, 278, 287, 387, 388, 427, 474, 482, 486, 494, 513 |
+| File Comparator, Renamer, Database Viewer, Checksum, Disk Map, RegEdit | 102, 104, 117, 118, 121, 143, 147, 254, 257, 266, 278, 287, 387, 388, 427, 474, 482, 486, 494, 513, 514 |
 | Crash reporting, antivirus findings | 077, 079 |
 | Cloud status icons | 058, 059 |
 | Panel Tree view (Alt+1: tree rows, root, empty-folder look, refresh pause, twins) | 454 |
@@ -9569,3 +9569,30 @@ a few early ones are out of sequence).
     `fccolors_probe` before2 -> after: 3 FAIL (Dark crash) -> 0 FAIL, Default page captures 0 pixels
     different, medians within bounds; refute-first review: no MUST (own negative control with the old
     plug-in: 3 FAIL).
+- 514-diskmap-block-table: Disk Map's map of a folder with more than about 5.5 million files wrote past
+  the block table of its store (256 blocks of 1 MB; the layout fills it, not the scan) and corrupted the
+  program's memory - now the number of blocks is limited only by memory, and a failed memory request of the
+  scan or the layout ends it with "Not enough memory to show the map..." in the window.
+  - **Store** (`Utils.CRegionAllocator.h`): Open Salamander's `a201fa3` taken over (a vector, `std::bad_alloc`);
+    one catch in `CDiskMap::PrepareView`, one in `CZRoot::PopulateThreadProc`; names, arrays, log lines and
+    paths throw; guards release the search handle and the new item.
+  - **Trap (shared, found only by the GUI probe under a job-object memory limit):** the core's new-handler
+    (`src/common/allochan.cpp`, `_set_new_mode(1)`) serves every plug-in through the shared CRT - no `new` or
+    `malloc` simply fails, the box "Insufficient memory... Abort / Retry / Ignore" opens first, on the thread
+    that asked (in the layout: inside `WM_SIZE`). A plug-in that wants to handle the failure itself chains its
+    own handler (`Utils.CNoMemoryScope.h`: refuses at once inside a scope, else asks the previous one).
+  - **Trap:** with no memory left a thread's stack cannot grow, and throwing the exception overflows it - the
+    scan's and the window's thread get 1.5 MB committed at `CreateThread` (a scan level is 2.4 KB in Release,
+    390 levels at most).
+  - **On the way:** `ZoomIn` without a selection (NULL); the log counted a line it had not stored; a scan
+    cancelled before its thread ran leaked its root; a thread that could not start left the window
+    "scanning"; a failed screen copy (`CreateDIBSection`) left a black window without a word (review 1); old
+    blocks kept through a rescan; no `GetDiskFreeSpaceA` with a UTF-8 path.
+  - **Limits:** the start of a scan and the window's texts and icons still ask the core's box; with the memory
+    used up GDI may fail to draw even the message's text (1 of 4 Release runs); a real computer out of memory
+    not tried (release-checklist line: a whole system drive).
+  - From backlog item `disk-map-writes-past-its-block-table-on-a-huge-folder`. Harness
+    `diskmap_nomem_harness` before -> after: `fill 6000000` heap corruption -> 275 blocks intact, 58 failed
+    allocations 50 defects -> 0, `deep` stack grown 600 KB -> 0; probe `diskmap514_probe` before: the program
+    ends (`0xC000012D`) -> 15 of 15 PASS in Debug and Release, maps pixel-identical; two refute-first reviews
+    (no MUST; round 1 SHOULD fixed, round 2 severity <= 3 to the Inbox).
