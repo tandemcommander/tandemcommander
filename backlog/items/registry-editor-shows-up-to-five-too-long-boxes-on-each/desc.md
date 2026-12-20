@@ -1,13 +1,13 @@
 ---
 title: Registry Editor shows up to five too-long boxes on each Enter below a 259-byte key
 type: bug
-status: new
+status: open
 severity: 4
 area: long-paths
 source: measure:494
 who: agent
 created: 2026-12-15
-updated: 2026-12-15
+updated: 2026-12-20
 verified: -
 effort: M
 feature: -
@@ -52,6 +52,10 @@ Walking down and up a chain of keys deeper than 259 bytes shows no error box whe
 the user; the directory line and history either hold the whole path or leave the deep path out
 without a message - never a cut path.
 
+## Decisions
+
+- Path and name lengths follow Windows: count UTF-16 units as Windows does, never UTF-8 bytes, and apply the limit Windows has at that place. Compatibility with Windows has priority over every other reason to keep a limit (2026-12-20)
+
 ## Notes
 
 Severity 4: a nuisance (several boxes per step), no data at risk. A real fix needs a longer current
@@ -71,3 +75,6 @@ current path) would have to be checked for what a silent FALSE does there.
 ## Log
 
 - 2026-12-15 — created (source measure:494)
+- 2026-12-20 — moved to Next position 27
+- 2026-12-20 — maintainer decision 2026-12-20 recorded: lengths follow Windows
+- 2026-12-20 — 2026-12-20: the buffer of GetCurrentPath is a contract of the plug-in interface; do it after plug-in-interface-for-long-paths, which adds a variant for long paths
