@@ -41,10 +41,10 @@
 
 ## Phase 8: Polish
 
-- [ ] T016 `python tools/check_encoding.py --strict` -> TOTAL 0; `.\build.cmd` -> BUILD SUCCEEDED; saltests 0 failed
+- [ ] T016 clang-format of the changed sources; `python tools/check_encoding.py --strict` -> TOTAL 0; `.\build.cmd` -> BUILD SUCCEEDED; saltests 0 failed
 - [ ] T017 Run the probe after the fix -> `probe/result_after.txt`; a negative control recorded (before run = the control)
 - [ ] T018 Re-run `probe/measure_api.py` (facts unchanged) and grep that no A call is left at the item's sites; fix-log before / after
-- [ ] T019 Person check (Windows' sign-in dialog for a non-ASCII share; bug report from a non-code-page folder if not driven) on the release checklist at closing
+- [ ] T019 CHANGELOG entry under `## [Unreleased]` (user-visible: move with permissions, occupied space, Drive Information, UNC sign-in); person check (Windows' sign-in dialog for a non-ASCII share; bug report from a non-code-page folder if not driven) on the release checklist at closing
 
 ## Dependencies
 
