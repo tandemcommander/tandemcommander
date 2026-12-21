@@ -1,9 +1,11 @@
-# Measurement for backlog item moving-with-permissions-reads-them-by-a-code-page-call.
+# Measurement for backlog item moving-with-permissions-reads-them-by-a-code-page-call (feature 519).
 # The core is built without UNICODE: each site of the item calls the code-page (A) function with the
 # core's UTF-8 (WTF-8) path. This script calls the A function with the UTF-8 bytes, exactly as the
 # core does, and the wide (W) function with the true name, on the same real files.
-# Usage: python measure_api.py <fixture folder under %TEMP%> [<other volume root, e.g. D:\>]
-import ctypes, ctypes.wintypes as wt, os, struct, subprocess, sys
+# Usage: python measure_api.py <fixture folder under %TEMP%, must not exist> [<other volume root, e.g. D:\>]
+# The fixture holds junctions to the other volume's ROOT: the cleanup removes the links first and
+# never deletes through one.
+import ctypes, ctypes.wintypes as wt, os, shutil, struct, subprocess, sys
 
 k32 = ctypes.WinDLL("kernel32", use_last_error=True)
 adv = ctypes.WinDLL("advapi32", use_last_error=True)
@@ -30,6 +32,8 @@ adv.GetNamedSecurityInfoA.argtypes = [ctypes.c_char_p, ctypes.c_int, wt.DWORD, c
                                       ctypes.c_void_p, ctypes.c_void_p, ctypes.POINTER(ctypes.c_void_p)]
 INVALID = wt.HANDLE(-1).value
 SI = 0x4 | 0x2 | 0x1  # DACL | GROUP | OWNER
+CREATED = []  # only a fixture this run created is ever deleted
+JUNCTIONS = []
 
 
 def sec_w(p):
@@ -95,6 +99,7 @@ def find_a(p):
 
 def make_junction(link, subst):
     os.mkdir(link)
+    JUNCTIONS.append(link)
     h = k32.CreateFileW(link, 0x40000000, 0, None, 3, 0x02000000 | 0x00200000, None)
     if h == INVALID:
         raise OSError(ctypes.get_last_error(), "open " + link)
@@ -115,6 +120,7 @@ def main():
     if not root.lower().startswith(os.environ["TEMP"].lower()):
         sys.exit("fixture must be under %TEMP%")
     os.makedirs(root, exist_ok=False)
+    CREATED.append(root)
     names = {"ASCII": "plain.txt", "CZ": "\u017dlu\u0165ou\u010dk\u00fd k\u016f\u0148.txt", "ZH": "\u4e2d\u6587\u6587\u4ef6.txt"}
     longdir = os.path.join(root, "L" * 120, "M" * 120)
     os.makedirs("\\\\?\\" + longdir)
@@ -159,4 +165,21 @@ def main():
         print("   %-10s W=%-10s A(UTF-8)=%s" % (k, find_w(unc), find_a(unc)))
 
 
-main()
+def cleanup(root):
+    # os.rmdir of a junction removes the link only; then no junction may be left before the delete
+    for p in JUNCTIONS:
+        if os.path.isjunction(p):
+            os.rmdir(p)
+    for d, ds, fs in os.walk(root):
+        for x in ds:
+            if os.path.isjunction(os.path.join(d, x)):
+                sys.exit("a junction is left in the fixture - not deleted: " + os.path.join(d, x))
+    shutil.rmtree("\\\\?\\" + root)
+    print("fixture removed:", not os.path.exists(root))
+
+
+try:
+    main()
+finally:
+    if CREATED:
+        cleanup(CREATED[0])

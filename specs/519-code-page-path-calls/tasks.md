@@ -1,14 +1,14 @@
-# Tasks: Core places that pass UTF-8 paths to code-page Windows calls with a visible effect
+﻿# Tasks: Core places that pass UTF-8 paths to code-page Windows calls with a visible effect
 
 **Input**: `specs/519-code-page-path-calls/` (plan.md, spec.md, research.md, contracts/wrappers.md, quickstart.md)
 **Tests**: requested by the project rules (saltests for `src/common`, a GUI probe, the API measurement).
 
 ## Phase 1: Setup
 
-- [ ] T001 Start `specs/519-code-page-path-calls/fix-log.md` with the measurement of step 3 (measure_api.py output at 29abcf300) and the reachability by reading
-- [ ] T002 Make `specs/519-code-page-path-calls/probe/measure_api.py` remove its fixture at the end (junctions removed first with `os.rmdir`, never followed)
-- [ ] T003 Write the GUI probe `specs/519-code-page-path-calls/probe/cp519_probe.ps1` (style of `specs/241-pack-long-nested-folder/probe/pack241_probe.ps1`, registry backup / restore): rows MOVE-ASCII, MOVE-CZ, MOVE-ZH, MOVE-LONG, MOVE-DIRCZ, OCC-ASCII, OCC-INTL, DRV-ASCII, DRV-CZ, UNC-* (the UNC rows need the seam of T012; before it they report the missing log)
-- [ ] T004 Run the probe on the HEAD build (before) on the hidden desktop -> `probe/result_before.txt`; record in fix-log
+- [X] T001 Start `specs/519-code-page-path-calls/fix-log.md` with the measurement of step 3 (measure_api.py output at 29abcf300) and the reachability by reading
+- [X] T002 Make `specs/519-code-page-path-calls/probe/measure_api.py` remove its fixture at the end (junctions removed first with `os.rmdir`, never followed)
+- [X] T003 Write the GUI probe `specs/519-code-page-path-calls/probe/cp519_probe.ps1` (style of `specs/241-pack-long-nested-folder/probe/pack241_probe.ps1`, registry backup / restore): rows MOVE-ASCII, MOVE-CZ, MOVE-ZH, MOVE-LONG, MOVE-DIRCZ, OCC-ASCII, OCC-INTL, DRV-ASCII, DRV-CZ, UNC-* (the UNC rows need the seam of T012; before it they report the missing log)
+- [X] T004 Run the probe on the HEAD build (before) on the hidden desktop -> `probe/result_before.txt`; record in fix-log
 
 ## Phase 2: Foundational (wrappers)
 
