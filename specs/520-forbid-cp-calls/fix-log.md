@@ -293,7 +293,23 @@ fallback for `Get-FileHash`, and `Remove-Fixture` runs even when the registry ch
   as UTF-8 - RFC 8089), N6 (module name joins code page and UTF-8, kept by decision): recorded, no
   change.
 - After the fixes: Debug build, `saltests` 662,201 checks 0 failed, negative control Debug OK,
-  encoding guard `TOTAL: 0`. The GUI probe could not be re-run: the maintainer's installed copy
-  started at 13:09 (the probe refuses while a normal-edition copy runs, rule 9); the last full run
-  (review-1 build, 12:49) is 16 PASS / 0 FAIL / 1 NOT DRIVEN, and none of its rows touches the
-  review-2 changes (icons, the environment variable, the check).
+  encoding guard `TOTAL: 0`; Release, Debug portable and Release portable built, their negative
+  controls OK. The GUI probe refused at 13:10 (the maintainer's installed copy was running, rule 9)
+  and was re-run at 13:31 once it had ended: 16 PASS / 0 FAIL / 1 NOT DRIVEN, registry restored
+  and identical.
+
+### Review 3 (independent agent) - no MUST
+
+Re-ran a clean Release build of af44cff4f in a scratch worktree (exit 0) and a real negative control
+there (`DeleteFile(p)` appended to `fileswn3.cpp` -> `error C4995: 'DeleteFileA'`); tried
+`push, 0`, `/W0`, `/W1`, `/external:W0` without `system_header` - all still errors; read the import
+table of the Release program (every path-taking `A` import comes from an object with a marked
+exception); enumerated the callers of the changed functions - no regression, no path to data loss.
+Findings, all severity 1-3: S1 fifteen more path-taking `A` functions not listed (none used), N1
+`#pragma system_header` + `/external:W0` not checked, N2 `dbg.cpp` / `internal_e.cpp` outside the
+source scan, N3 three Windows 11 functions not declared at the core's target version, N4 the
+pre-existing `CP_ACP` fallback of `DriveTypeU8OrCodePage`, N5 the bug report's free-space line
+allocates (as its neighbours do) and a `saltests` count difference of the reviewer's environment.
+By the maintainer's rule (a round with only severity 1-3 findings closes the run) they went to the
+Inbox as one item: `the-code-page-call-guard-of-the-core-has-small-gaps-left-by` (source
+`review:520`).

@@ -29,7 +29,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 | Releases and pre-release reviews | 056, 068, 243, 343 |
 | Translations (pipeline, policy, pins) | 038, 039, 055, 409, 462 (Git terminology, access-key clashes), 517 (popup and string identity, menu check); string additions in 084, 101, 106, 123, 420, 421 |
 | Rebrand, identity | 046 |
-| Encoding: UTF-8 / WTF-8 contracts, names, dialogs, titles | 052, 058, 066, 068, 069, 075, 092, 093, 100, 101, 121, 248, 256, 261, 264, 283, 289, 300, 379, 381, 397, 398, 445, 446, 453, 464, 465, 519 |
+| Encoding: UTF-8 / WTF-8 contracts, names, dialogs, titles | 052, 058, 066, 068, 069, 075, 092, 093, 100, 101, 121, 248, 256, 261, 264, 283, 289, 300, 379, 381, 397, 398, 445, 446, 453, 464, 465, 519, 520 |
 | Long paths, buffers | 088, 095, 097, 098, 121, 251, 259, 270, 274, 276, 280, 286, 291, 293, 295, 298, 299, 301, 304, 305, 311, 315, 380, 386, 389, 392, 468, 469, 498, 516, 518 |
 | Data-loss guards (same file, links, safe replace, pack over source) | 098, 099, 103, 105, 106, 107, 119, 249, 253, 263, 268, 272, 281, 292, 294, 296, 297, 343, 390, 391, 406, 433 |
 | Archives in the core, disk cache, external archivers | 084, 095, 096, 097, 108, 109, 112, 144, 252, 260, 273, 275, 306, 308, 309, 310, 316, 317, 318, 319, 321, 325, 326, 327, 328, 329, 330, 331, 332, 333, 334, 335, 336, 337, 338, 339, 340, 349, 350, 351, 352, 353, 354, 355, 356, 357, 358, 359, 360, 361, 362, 363, 364, 365, 366, 367, 368, 369, 370, 377, 378, 382, 383, 393, 394, 395, 396, 400, 401, 402, 403, 471, 475, 478, 479, 484, 488, 492, 499, 500, 501, 502, 505, 509 |
@@ -9760,3 +9760,32 @@ a few early ones are out of sequence).
     8 FAIL -> 26 PASS / 0 FAIL (Debug seam `TC_PROBE_UNC_*` for the UNC rows); saltests 662,134 checks
     (`TestWrappers519`, real compressed files and junctions); two refute-first reviews (no MUST; two
     SHOULDs fixed) plus a read-only second opinion.
+- 520-forbid-cp-calls: the core keeps names as UTF-8 but is built without UNICODE, so every un-suffixed
+  Windows file call was the code-page one and named another file for accented, Chinese or long names -
+  each case was found one at a time (088-519). Now the compiler refuses them: `src/common/salnocpcalls.h`
+  (included last by `precomp.h`) lists 188 code-page functions with `#pragma deprecated` and makes C4995
+  an error in every configuration; an exception is `#pragma warning(suppress : 4995) // code-page call:
+  <reason; item slug>` on the line before a one-line call (54, `check_cp_calls.py --list`: the Debug handle
+  tracker, older plug-ins' code-page services, the 069 places, the copy hook). The 188 sites of the Debug
+  build were converted (new `SalGetDriveTypeU8`, `SalGetVolumeInformationU8`, `SalGetDiskFreeSpace(Ex)U8`,
+  `SalWNetGetConnectionU8`, `SalEnumNetDisksU8`, `SalGetPathFromIDListU8`, system folders; `ExtractIconsW`;
+  `salfileurl.h` decodes a browser's %-escaped UTF-8 in `file://`), their code-page fallbacks removed, or
+  marked. `tools/check_cp_calls.py` runs at every `build.cmd` (marks, any spelling of 4995, `__pragma`,
+  `/w14995`, project PCH opt-outs, code-page `SHCNF_PATH`, shlwapi path functions, `GetProcAddress`
+  literals); `build.cmd full` runs `--negative-control` (an added call must fail with C4995 against the
+  build's own PCH).
+  - **Traps:** a member named like a Windows function is flagged (viewer `OpenFile` renamed); a multi-line
+    call is reported at its last line, so `suppress` needs the call on one line; the negative control must
+    use the recorded compiler host (x86-hosted, C1853) and private copies of the PCH/PDB/IDB (`/Zs` still
+    writes the PDB); removing a code-page fallback can turn "" into a crash (`strrchr(...)+1` at start,
+    review 1); `PathCreateFromUrlW` reads `%XX` per byte; an icon location copied through `CP_ACP` lost
+    icons outside the code page (review 2); MSBuild of the core without `OPENSAL_BUILD_DIR` writes into
+    `src/vcxproj/`.
+  - **Left:** older plug-ins' code-page services stay marked (`plugin-ansi-services-interface-decision`);
+    a network share named outside the code page and overlay icons under such a folder are release-checklist
+    lines; small guard gaps (15 unlisted functions, `system_header` + `/external:W0`) are Inbox
+    `the-code-page-call-guard-of-the-core-has-small-gaps-left-by`.
+  - From backlog item `forbid-code-page-windows-file-calls-in-the-core`. Probe `cp520_probe.ps1` 13 PASS /
+    3 FAIL (URL-LONG, URL-PCT8, URL-PCT1) -> 16 PASS / 0 FAIL, NET-INTL not driven; saltests 662,201 checks
+    (`TestWrappers520`, `TestFileUrl520`); three refute-first reviews (4 + 1 MUST fixed, the third none)
+    plus a read-only second opinion (11 findings, 9 fixed).

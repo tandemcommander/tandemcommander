@@ -7,12 +7,12 @@ area: encoding
 source: manual
 who: agent
 created: 2026-12-20
-updated: 2026-12-20
+updated: 2026-12-21
 verified: -
 effort: L
 feature: -
-related: [command-line-comspec-read-wide, decide-ship-network-plugin-nethood, encoding-sites-069-chose-not-to-convert, forbid-code-page-windows-file-calls-in-the-core, getshobjectname-code-page-cut-server-links, sort-the-remaining-code-page-conversions, under-a-code-page-that-cannot-write-the-ui-language-loadstr]
-depends-on: [forbid-code-page-windows-file-calls-in-the-core]
+related: [command-line-comspec-read-wide, decide-ship-network-plugin-nethood, encoding-sites-069-chose-not-to-convert, getshobjectname-code-page-cut-server-links, sort-the-remaining-code-page-conversions, under-a-code-page-that-cannot-write-the-ui-language-loadstr]
+depends-on: []
 reason: -
 ---
 
@@ -137,3 +137,4 @@ Found on 2026-12-20 while checking a comparison of the Open Salamander forks mad
 - 2026-12-20 — merged with getshobjectname-code-page-cut-server-links, command-line-comspec-read-wide, sort-the-remaining-code-page-conversions to save runs (maintainer 2026-12-20)
 - 2026-12-20 — merge note
 - 2026-12-20 — maintainer decisions 2026-12-20: never split, ten attempts
+- 2026-12-21 — dependency forbid-code-page-windows-file-calls-in-the-core done in feature 520

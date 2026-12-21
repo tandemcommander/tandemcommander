@@ -13,13 +13,12 @@ procedure: `RELEASE.md`.
 
 Last triaged: 2026-12-21
 
-Go to: [In progress](#in-progress) (1) · [Next](#next) (206) · [Decisions for the maintainer](#decisions-for-the-maintainer) (32) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (62) · [Parked](#parked) (50) · [Rejected](#rejected) (45) · [Legend](#legend)
+Go to: [In progress](#in-progress) (0) · [Next](#next) (206) · [Decisions for the maintainer](#decisions-for-the-maintainer) (32) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (63) · [Parked](#parked) (50) · [Rejected](#rejected) (45) · [Legend](#legend)
 
 ## In progress
 
 | # | Item | Type | Sev | Area | Feature |
 |---|---|---|---|---|---|
-| 1 | [The compiler refuses code-page Windows file calls in the core](items/forbid-code-page-windows-file-calls-in-the-core/desc.md) | tech-debt | 6 | encoding | 520 |
 
 ## Next
 
@@ -437,6 +436,7 @@ Go to: [In progress](#in-progress) (1) · [Next](#next) (206) · [Decisions for 
 | [Dead sign-in dialog and strings left after the old network reconnect code was removed](items/dead-sign-in-dialog-and-strings-left-after-the-old-network/desc.md) | tech-debt | 1 | translations | review:519 | 2026-12-21 |
 | [Recycle Bin delete reads the short form of every item before it starts](items/recycle-bin-delete-reads-the-short-form-of-every-item-before/desc.md) | improvement | 3 | long-paths | review:518 | 2026-12-21 |
 | [Recycle Bin probe of 518 runs while a file operation surrogate already runs](items/recycle-bin-probe-of-518-runs-while-a-file-operation/desc.md) | tech-debt | 1 | tooling | review:518 | 2026-12-21 |
+| [The code-page call guard of the core has small gaps left by review 3](items/the-code-page-call-guard-of-the-core-has-small-gaps-left-by/desc.md) | tech-debt | 2 | encoding | review:520 | 2026-12-21 |
 | [Translated menu captions share an Alt letter with the window hosting the menu](items/translated-menu-captions-share-an-alt-letter-with-the-window/desc.md) | bug | 2 | translations | review:517 | 2026-12-21 |
 | [Translation merge: accelerator dedupe treats a whole menu as one scope](items/translation-merge-accelerator-dedupe-treats-a-whole-menu-as/desc.md) | bug | 3 | translations | review:517 | 2026-12-21 |
 | [Viewer close pending on an OK box closes its system menu every tick](items/viewer-close-pending-on-an-ok-box-closes-its-system-menu/desc.md) | bug | 1 | viewer | review:515 | 2026-12-21 |

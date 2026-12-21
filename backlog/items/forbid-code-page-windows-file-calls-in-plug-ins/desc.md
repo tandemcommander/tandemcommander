@@ -7,12 +7,12 @@ area: encoding
 source: manual
 who: agent
 created: 2026-12-20
-updated: 2026-12-20
+updated: 2026-12-21
 verified: -
 effort: L
 feature: -
 related: [plugin-encoding-scan-strict-in-build]
-depends-on: [forbid-code-page-windows-file-calls-in-the-core]
+depends-on: []
 reason: -
 ---
 
@@ -57,3 +57,4 @@ Found on 2026-12-20 while checking a comparison of the Open Salamander forks mad
 - 2026-12-20 — relations added
 - 2026-12-20 — moved to Next
 - 2026-12-20 — maintainer decisions 2026-12-20: never split, ten attempts
+- 2026-12-21 — dependency forbid-code-page-windows-file-calls-in-the-core done in feature 520

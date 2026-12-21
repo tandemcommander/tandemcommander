@@ -7,11 +7,11 @@ area: file-ops
 source: manual
 who: agent
 created: 2026-12-20
-updated: 2026-12-20
+updated: 2026-12-21
 verified: -
 effort: S
 feature: -
-related: [forbid-code-page-windows-file-calls-in-the-core]
+related: []
 depends-on: []
 reason: merged into moving-with-permissions-reads-them-by-a-code-page-call to save runs - one run does the work of both; maintainer 2026-12-20
 ---
@@ -49,3 +49,4 @@ Found on 2026-12-20 while checking a comparison of the Open Salamander forks mad
 - 2026-12-20 — relations added
 - 2026-12-20 — moved to Next
 - 2026-12-20 — moved to Rejected: merged into moving-with-permissions-reads-them-by-a-code-page-call to save runs - one run does the work of both; maintainer 2026-12-20
+- 2026-12-21 — related item forbid-code-page-windows-file-calls-in-the-core done in feature 520

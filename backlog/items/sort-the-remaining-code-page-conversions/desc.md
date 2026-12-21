@@ -7,12 +7,12 @@ area: encoding
 source: manual
 who: agent
 created: 2026-12-20
-updated: 2026-12-20
+updated: 2026-12-21
 verified: -
 effort: M
 feature: -
-related: [forbid-code-page-windows-file-calls-in-the-core, under-a-code-page-that-cannot-write-the-ui-language-loadstr]
-depends-on: [forbid-code-page-windows-file-calls-in-the-core]
+related: [under-a-code-page-that-cannot-write-the-ui-language-loadstr]
+depends-on: []
 reason: merged into lossy-code-page-fallbacks-for-icons-shares-and-streams to save runs - one run does the work of both; maintainer 2026-12-20
 ---
 
@@ -48,3 +48,4 @@ Found on 2026-12-20 while checking a comparison of the Open Salamander forks mad
 - 2026-12-20 — relations added
 - 2026-12-20 — moved to Next
 - 2026-12-20 — moved to Rejected: merged into lossy-code-page-fallbacks-for-icons-shares-and-streams to save runs - one run does the work of both; maintainer 2026-12-20
+- 2026-12-21 — dependency forbid-code-page-windows-file-calls-in-the-core done in feature 520
