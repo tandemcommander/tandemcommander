@@ -7,8 +7,8 @@ area: long-paths
 source: manual
 who: agent
 created: 2026-12-20
-updated: 2026-12-20
-verified: -
+updated: 2026-12-21
+verified: 2026-12-21 1ff0b90a6
 effort: M
 feature: -
 related: [259-byte-limits-kept, cloud-placeholder-deep-path-onedrive, fixed-path-buffers-in-the-core-replaced-by-a-path-type, recycle-bin-delete-that-ends-half-done-is-not-reported]
@@ -111,3 +111,4 @@ Found on 2026-12-20 while checking a comparison of the Open Salamander forks mad
 - 2026-12-20 — merged with recycle-bin-delete-that-ends-half-done-is-not-reported to save runs (maintainer 2026-12-20)
 - 2026-12-20 — merge note
 - 2026-12-20 — maintainer decisions 2026-12-20: never split, ten attempts
+- 2026-12-21 — verified at 1ff0b90a6: still present at 1ff0b90a6: byte checks in fileswn8/worker, results of SHFileOperationW ignored (panel, Find); shell measured: long-path-aware process nukes 260+ units silently with FOF_NOCONFIRMATION
