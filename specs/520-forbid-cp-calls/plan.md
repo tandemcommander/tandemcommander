@@ -81,7 +81,7 @@ runs `--negative-control` for the configuration being built.
 | fixed system library / module name (`LoadLibrary("x.dll")`, `GetModuleHandle`) | `...W(L"x.dll")` - exact equivalent |
 | resource number (`LoadImage(h, MAKEINTRESOURCE(n), ...)`) | `LoadImageW(h, MAKEINTRESOURCEW(n), ...)` |
 | fixed web address (`ShellExecute`) | `ShellExecuteW` with the literal |
-| drive root / path to `GetDriveType` | new `SalGetDriveTypeU8(const char*)` (wide; refusal → `DRIVE_UNKNOWN`... same as Windows for an invalid root, `DRIVE_NO_ROOT_DIR`) |
+| drive root / path to `GetDriveType` | new `SalGetDriveTypeU8(const char*)` (wide; a text the conversion refuses → `DRIVE_NO_ROOT_DIR`, what Windows returns for an invalid root) |
 | `GetSystemDirectory` / `GetWindowsDirectory` into a char buffer | new `SalGetSystemDirectoryU8` / `SalGetWindowsDirectoryU8` (wide + `SalWToU8`, 0 when it does not fit) |
 | `SetCurrentDirectory(utf8)` | existing `SalSetCurrentDirectoryU8` |
 | `GetVolumeInformation` / `GetDiskFreeSpaceEx` of a UTF-8 path | the existing core helpers made public in `salfileio.h` (`SalGetVolumeInformationU8`, `SalGetDiskFreeSpaceExU8`) |

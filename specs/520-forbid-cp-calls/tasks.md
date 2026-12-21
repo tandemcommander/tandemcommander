@@ -34,7 +34,7 @@
 
 ## Phase 6: Polish
 
-- [ ] T015 GUI probe `specs/520-forbid-cp-calls/probe/cp520_probe.ps1` on the hidden desktop for converted places with a visible effect (names outside the code page); before (main build) and after
+- [ ] T015 GUI probe `specs/520-forbid-cp-calls/probe/cp520_probe.ps1` on the hidden desktop for converted places with a visible effect (names outside the code page, and an ASCII control row each - FR-008); before (main build) and after
 - [ ] T016 `saltests`, encoding guard, `build.cmd full`; record numbers
 - [ ] T017 `CLAUDE.md` standing rule (one line, 520) and `architecture/08-code-standards.md` section; `CHANGELOG.md` entry under `[Unreleased]`
 - [ ] T018 fix-log complete (before / after, site table, exceptions, findings fixed on the way)
