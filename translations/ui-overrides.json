@@ -601,7 +601,8 @@
       "IDS_TREE_VIEW": "Arb&orescence",
       "IDS_TREE_SETROOT": "Définir comme &racine de l’arborescence\tCtrl+PgDn",
       "IDS_TREE_UNREADABLE": "Impossible de lire le contenu de ce dossier : %s",
-      "#&Options": "&Options"
+      "#&Options": "&Options",
+      "IDS_FFMENU_OPTIONS": "Op&tions"
     },
     "dutch": {
       "IDS_MENU_TAB_MOVETOOTHER": "Naar ander paneel &verplaatsen",
@@ -976,7 +977,10 @@
       "'Ope&nen' to 'O&penen'. Pinned to the module's own wording of the two '&Edit' strings (13060, 13320).",
       "#&Options (fr): the original popup caption of MENU 6010 / 600 / 109 / 1105 / 400 is '&Options' (the French",
       "word is the English one), so the merge took it for untranslated; the accelerator dedupe of a flat MENU section then",
-      "gave 'Opt&ions' or 'O&ptions'. Pinned to the original (review 2 of feature 517)."
+      "gave 'Opt&ions' or 'O&ptions'. Pinned to the original (review 2 of feature 517).",
+      "IDS_FFMENU_OPTIONS (fr): the Find window's Options menu keeps the translator's 'Op&tions' (human at",
+      "3945ecf7): the Find dialog's 'N&om:' holds Alt+O, and the menu bar takes Alt+letter first (find.cpp IsMenuBarMessage);",
+      "this symbol pin wins over '#&Options' (review 3 of feature 517)."
     ]
   },
   "zip": {

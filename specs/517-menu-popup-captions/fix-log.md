@@ -203,9 +203,8 @@ rows, nothing else; 278 popup captions equal to 3945ecf7, the 12 others explaine
   filecomp "&Help" had become "Hel&p". Pinned (`ui-overrides.json`, `_feature_517`): french
   `#&Options` = "&Options" in salamand, filecomp, diskmap, ftp, zip; dutch filecomp `#&Help` =
   "&Help". In salamand the pin also gives the main window's and Find's menu-bar strings 13140 / 13340
-  "&Options" (were "Op&tions"; 13140 is "&Options" at 3945ecf7) - checked: no other French
-  menu-bar caption of either menu uses O (Panneau gauche, Fichiers, Éditer, Commandes, Modules,
-  Panneau droit, Aide / Fichiers, Éditer, Visionner, Aide). Romanian "A&jutor" (4 menus, original
+  "&Options" (were "Op&tions"; 13140 is "&Options" at 3945ecf7) - checked only against the other
+  menu-bar captions, which missed the Find dialog's "N&om:" (review 3, M1: 13340 is restored). Romanian "A&jutor" (4 menus, original
   English "&Help") is a translation, consistent in all four - kept.
 - NOTEs: the dedupe's flat MENU scope is older than 517 (severity 2-3, the pins cover the cases it
   hit here) - Inbox item; the build's extra template export (~20 s) - accepted; with every language
@@ -214,4 +213,29 @@ rows, nothing else; 278 popup captions equal to 3945ecf7, the 12 others explaine
 
 Checks after: merge of the 5 modules applied the pins (12 files, the rows above only), a second merge
 0 bytes changed; `slt --verify` byte-exact (306 files); menucheck 0 in 236 files; `.\build.cmd full`
+BUILD SUCCEEDED, `menucheck: 0 finding(s) in 176 file(s)`, 198 language modules OK.
+
+### Review 3 (independent agent, refute-first) at 3679d715
+
+- **M1** the French `#&Options` pin also rewrote 13340 (`IDS_FFMENU_OPTIONS`, the Find window's
+  Options menu) from the translator's human "Op&tions" to "&Options". The Find dialog
+  (`[DIALOG 2500]`) labels its name field "N&om:", and the Find message loop gives Alt+letter to the
+  menu bar first (`src/find.cpp` `IsMenuBarMessage`, `src/menubar.cpp` `IsMenuBarMessageEx`): Alt+O
+  would have opened the menu instead of focusing *Nom*. Confirmed in the files (13340 "Op&tions"
+  human on main and at 3945ecf7; "N&om:" in DIALOG 2500). Fixed: symbol pin
+  `IDS_FFMENU_OPTIONS` = "Op&tions" under salamand/french (a symbol pin wins over a `#text` pin);
+  re-merged: 13340 equals main again (text and `human`), a second merge 0 bytes changed. The main
+  window's 13140 "&Options" has no clash (no dialog hosts that menu bar; the other captions use
+  P, F, É, C, M, d, A). Not drivable on the hidden desktop (no real keyboard): the person check of
+  the release checklist covers opening translated menus.
+- N1 a command moved inside one popup across a nested submenu's boundary makes the outer popup and
+  the submenu gaps (translated again) - the conservative side of the shape check by design (a gap,
+  never a wrong caption; FR "a popup whose commands changed becomes a gap"); no such case in the data.
+  Accepted, no item.
+- N2 the other pinned menus have no duplicate mnemonic at one level; the ZIP SFX dialog's
+  "&Options" / "...extracti&on" clash exists in English too (not 517).
+- Checked: the 3 "others" tests fail on e2dc9dd7's matcher; dry runs of every module 0 gaps (Spanish 1
+  = pictview).
+
+Checks after: 28 unit tests OK; `slt --verify` byte-exact; menucheck 0 in 236 files; `.\build.cmd full`
 BUILD SUCCEEDED, `menucheck: 0 finding(s) in 176 file(s)`, 198 language modules OK.
