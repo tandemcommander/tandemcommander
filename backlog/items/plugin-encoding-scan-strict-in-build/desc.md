@@ -1,16 +1,16 @@
 ---
 title: Plug-in encoding defects fixed and the strict plug-in scan in the build
 type: tech-debt
-status: open
+status: in-progress
 severity: 3
 area: tooling
 source: leftover:255
 who: agent
 created: 2026-10-20
 updated: 2026-12-21
-verified: -
+verified: 2026-12-21 c8d37d8f4
 effort: M
-feature: -
+feature: 522
 related: [check-encoding-skips-header-files, dbviewer-field-length-separator, renamer-wtf8-names-shown-as-mojibake, uniso-hfs-names-lossy-surrogates, uniso-joliet-file-names-wtf8-garbled]
 depends-on: []
 reason: -
@@ -238,3 +238,5 @@ Only names with an unpaired surrogate are affected (narrow); the same function s
 - 2026-12-21 — Notes of uniso-joliet-file-names-wtf8-garbled merged in
 - 2026-12-21 — order of the work
 - 2026-12-21 — merged with the four items it waited for (maintainer 2026-12-20)
+- 2026-12-21 — verified at c8d37d8f4: still present at c8d37d8f: --plugins scan never fails and build.cmd does not run it; 18 findings, 8 in shipped plug-ins (dbviewer, renamer, tar, uniso x3, gitclient askpass x2); the four merged sites unchanged
+- 2026-12-21 — run started, feature 522
