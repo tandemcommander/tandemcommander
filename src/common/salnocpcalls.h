@@ -23,7 +23,10 @@
 // call fails the build.
 //
 // Included last by src/precomp.h: after every Windows header, so that no later include re-declares a
-// listed name (a declaration after the mark is itself a use). Functions of headers the core includes
+// listed name (a declaration after the mark is itself a use). Since feature 521 also by the precomp.h
+// of every shipped plug-in, of the helper fcremote and of the shell extension, and by the plug-in
+// sources compiled without a precompiled header (tcgitaskpass.cpp, mdview's remotefetch.cpp, shexreg.c).
+// It is not part of the plug-in SDK: plug-ins of other authors are not affected. Functions of headers the core includes
 // only in some sources (psapi.h, shlwapi.h) are therefore not listed here; the check covers the shlwapi
 // path functions by text. Not listed either: environment variables, kernel-object names, window texts.
 

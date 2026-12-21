@@ -173,3 +173,21 @@ portable).
   one must compile).
 - A member function named like a Windows function is flagged too: rename it
   (the viewer's `OpenFile` became `OpenViewedFile`) or mark its declaration.
+- **The plug-ins (since feature 521).** Every plug-in that is on in `plugins.cfg`,
+  its helper programs (`fcremote.exe`, `tcgitaskpass.exe`) and the shell
+  extension see the same header: the plug-in's own `precomp.h` includes it
+  last (after every Windows header - an ATL or other system header a source
+  needs goes into `precomp.h` before it, as PictView's `atlbase.h`), and a
+  source compiled without the precompiled header includes it itself. The
+  header is not part of the plug-in SDK: plug-ins of other authors are not
+  affected. Plug-in code uses the UTF-8 helpers of `src/plugins/shared/`
+  (`SplU8ToWExtAlloc`, `SplGetModuleFileNameU8`, `SplGetFileNameU8`) or the
+  core's UTF-8 services; a resource or system-DLL name is loaded with the
+  wide function and a `L"..."` literal. `check_cp_calls.py` scans the guarded
+  projects (from `salamand.sln` and `plugins.cfg`), fails when a plug-in's
+  precompiled header does not include the guard last, reports the off
+  plug-ins, the vendored projects (7za, exif) and the projects outside the
+  shipped build without failing, and its negative control also compiles the
+  added call against the Checksum plug-in's precompiled header. The shell
+  extension is not built by `build.cmd`: a direct build of
+  `src/vcxproj/shellext/salextx64.vcxproj` proves it.
