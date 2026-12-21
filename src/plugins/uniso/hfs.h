@@ -38,6 +38,10 @@ UInt64 FromM64(UInt64 x);
 class CSalLeftOutIds;     // salisonamefit.h (feature 329)
 class CSalHfsFolderOrder; // salisonamefit.h (feature 349)
 
+// feature 522: an HFS+ name has at most 255 UTF-16 units, each at most 3 bytes in UTF-8 (WTF-8; a pair
+// is 4 bytes for 2 units) - the buffer for the volume name of GetRootName
+#define HFS_ROOT_NAME_U8 (3 * 255 + 1)
+
 class CHFS : public CUnISOFSAbstract
 {
 public:
@@ -445,6 +449,8 @@ public:
     virtual int UnpackFile(CSalamanderForOperationsAbstract* salamander, const char* srcPath, const char* path,
                            const char* nameInArc, const CFileData* fileData, DWORD& silent, BOOL& toSkip);
 
+    // the volume (root folder) name as UTF-8 (WTF-8) into 'rootName' of 'maxlen' bytes; FALSE when there
+    // is none or it does not fit - never cut (feature 522: HFS_ROOT_NAME_U8 bytes hold every name)
     BOOL GetRootName(char* rootName, int maxlen);
 
     friend class CUDFISO;

@@ -128,7 +128,8 @@ BOOL CUDFISO::ListDirectory(char* path, int session, CSalamanderDirectoryAbstrac
 {
     CALL_STACK_MESSAGE3("CUDFISO::ListDirectory(%s, %d, , )", path, session);
 
-    char partPath[2 * MAX_PATH + 1];
+    // feature 522: room for "\\HFS (" + a whole HFS+ volume name (HFS_ROOT_NAME_U8) + ")" as well
+    char partPath[2 * MAX_PATH + HFS_ROOT_NAME_U8 + 16];
     ZeroMemory(&partPath, sizeof(partPath));
     int pathLen = (int)strlen(path);
 
@@ -211,7 +212,10 @@ BOOL CUDFISO::ListDirectory(char* path, int session, CSalamanderDirectoryAbstrac
 
     if (HFS != NULL)
     {
-        char rootName[128];
+        // feature 522: the whole volume name (it was char[128]: a long non-ASCII name failed the conversion
+        // and the part had no label)
+        char rootName[HFS_ROOT_NAME_U8];
+        BOOL labelled = FALSE;
 
         if (HFS->GetRootName(rootName, SizeOf(rootName)))
         {
@@ -221,9 +225,16 @@ BOOL CUDFISO::ListDirectory(char* path, int session, CSalamanderDirectoryAbstrac
             sprintf(partPath, "\\HFS (%s)", rootName);
             // feature 327: as the ISO label above ("HFS (...)" is never a device name: no growth)
             MakeSafeName(partPath + 1, (int)strlen(partPath + 1) + 1);
-            strcat(path, partPath);
+            // feature 522: the label is a folder of the listing - used only when the folder part it makes
+            // stays within the listing's limit (sallistingname.h, feature 222); a longer label is refused
+            // (the part is "HFS" as when there is no name), never cut
+            if (strlen(path) + strlen(partPath) <= SAL_LISTING_PATH_MAX_BYTES)
+            {
+                strcat(path, partPath);
+                labelled = TRUE;
+            }
         }
-        else
+        if (!labelled)
         {
             strcat(path, "\\HFS");
         }

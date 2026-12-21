@@ -322,9 +322,11 @@ BOOL CHFS::GetRootName(char* rootName, int maxlen)
         // decomposed) -> UTF-8. WC_COMPOSITECHECK is gone: it is not allowed with CP_UTF8,
         // and UTF-8 carries the decomposed form as-is - which is what the OS must see too
         // (name bytes are passed through unchanged, see doc\plugin-vnext-migration.md).
-        if (WideCharToMultiByte(CP_UTF8, 0, fileNameW, nameLen + 1, rootName, maxlen, NULL, NULL) > 0)
+        // Feature 522: WTF-8 (SplWToU8) - the lenient CP_UTF8 conversion changed an unpaired
+        // surrogate into U+FFFD. A name that does not fit 'rootName' is refused whole (FALSE: the
+        // part is listed without a label), never cut; HFS_ROOT_NAME_U8 holds every HFS+ name.
+        if (SplWToU8(fileNameW, rootName, maxlen) > 0)
         {
-            rootName[maxlen - 1] = 0;
             bSkipRootParent = TRUE;
             return TRUE;
         }
@@ -557,13 +559,13 @@ BOOL CHFS::ListRecord(int i, HFSPlusCatalogKey* pKey, const SalHfsCatalogKey& ke
     // a folder / file record with its whole structure, a name of 1..255 units (feature 223: never past
     // 'fileNameW[256]') that does not start with U+0000
     rec.type = (SInt16*)((char*)pKey + key.BodyOffset);
-    // (a failed conversion is not expected: the buffer takes 255 units, CP_UTF8 without flags replaces
-    // a lone surrogate - marked anyway, fail closed)
+    // (a failed conversion is not expected: the buffer takes 255 units, SplWToU8 is total - an unpaired
+    // surrogate is kept as its WTF-8 form, feature 522 - marked anyway, fail closed)
     for (int j = 0; j < nameLen; j++)
         fileNameW[j] = FromM16(pKey->nodeName.unicode[j]);
     fileNameW[nameLen] = 0;
-    // format boundary (interface 104): HFS+ names are UTF-16 -> UTF-8 (see GetRootName)
-    if ((WideCharToMultiByte(CP_UTF8, 0, fileNameW, nameLen + 1, fileName, sizeof(fileName), NULL, NULL) <= 0) || !fileName[0])
+    // format boundary (interface 104): HFS+ names are UTF-16 -> UTF-8 (WTF-8, see GetRootName)
+    if ((SplWToU8(fileNameW, fileName, sizeof(fileName)) <= 0) || !fileName[0])
     {
         // feature 332: an entry whose name does not convert - skipped, the listing incomplete
         TRACE_E("CHFS::ListDirectory(): a catalog name that does not convert, skipped");

@@ -141,10 +141,12 @@ BOOL SetFileAttributesU8(const char* name, DWORD attrs)
 
 void EnsureU8Name(char* name, int bufSize)
 {
-    if (name == NULL || SplIsASCII(name))
-        return; // ASCII is already valid UTF-8, byte for byte
-    if (MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, name, -1, NULL, 0) > 0)
-        return; // valid UTF-8 -> keep the bytes verbatim (never rewrite name bytes)
+    // feature 522: ASCII, UTF-8 or WTF-8 -> keep the bytes verbatim (never rewrite name bytes). A
+    // Joliet file name arrives here already converted by ConvJolietName (SplWToU8): an unpaired
+    // surrogate in it is the WTF-8 form, which the strict probe used here rejected - the whole name
+    // was re-read in the code page (splnameread.h)
+    if (SplStoredNameIsU8(name))
+        return;
 
     // the bytes are not UTF-8 -> the image was produced with a legacy ANSI code page
     WCHAR w[U8_MAX_NAME];

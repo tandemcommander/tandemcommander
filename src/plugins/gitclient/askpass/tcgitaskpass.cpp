@@ -36,14 +36,19 @@ namespace
         s.clear();
     }
 
+    // (feature 522: the texts converted here are the question shown to the user, the pipe name and token
+    // the program made itself, the credential operation word and a process image name compared with
+    // "ssh.exe" - none finds or creates a file, so the lenient conversion loses no name)
     std::string ToU8(const wchar_t* w)
     {
         if (w == nullptr || *w == 0)
             return std::string();
+        // encoding-check: allow lossy-lenient-at-intake - a prompt, the program's own ASCII pipe name / token, get|store|erase or an image name compared with ssh.exe; no file is found by it (522)
         int n = WideCharToMultiByte(CP_UTF8, 0, w, -1, nullptr, 0, nullptr, nullptr);
         if (n <= 1)
             return std::string();
         std::string r((size_t)n - 1, '\0');
+        // encoding-check: allow lossy-lenient-at-intake - the same text as the measuring call above (522)
         WideCharToMultiByte(CP_UTF8, 0, w, -1, &r[0], n, nullptr, nullptr);
         return r;
     }

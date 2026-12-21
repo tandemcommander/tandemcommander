@@ -142,12 +142,13 @@ BOOL SetFileAttributesU8(const char* name, DWORD attrs)
 // producer that used the system ANSI code page and is converted to UTF-8. Pure ASCII
 // takes neither branch. Reallocates 'name' when it converts (malloc'd, like the
 // original, so the callers keep using free()). Returns FALSE only when out of memory.
+// Feature 522: "valid UTF-8" includes the WTF-8 form of an unpaired surrogate (a Windows
+// packer writes a name NTFS allows that way) - a strict probe re-read such a name in the
+// code page, and every other non-ASCII letter of it with it (splnameread.h)
 BOOL ConvertNameToU8(char*& name)
 {
-    if (name == NULL || SplIsASCII(name))
-        return TRUE; // ASCII is already valid UTF-8, byte for byte
-    if (MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, name, -1, NULL, 0) > 0)
-        return TRUE; // valid UTF-8 (the POSIX/GNU convention) -> keep the bytes as they are
+    if (SplStoredNameIsU8(name))
+        return TRUE; // ASCII, UTF-8 or WTF-8 (the POSIX/GNU convention) -> keep the bytes as they are
 
     // legacy archive: read the bytes in the system ANSI code page
     int wLen = MultiByteToWideChar(CP_ACP, 0, name, -1, NULL, 0);

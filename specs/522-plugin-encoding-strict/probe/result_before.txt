@@ -1,0 +1,28 @@
+enc522_probe before
+Program : D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe
+Date    : 2026-12-21 16:22; registry key existed True; ANSI code page 1250
+
+fixture: -rwxrwxrwx 1 paja paja 458752 Dec 21 16:22 /mnt/c/Users/pavel/AppData/Local/Temp/tc522/seeds/hfs0.iso
+fixture: -rwxrwxrwx 1 paja paja 458752 Dec 21 16:22 /mnt/c/Users/pavel/AppData/Local/Temp/tc522/seeds/jol0.iso
+fixture: patched 2 occurrence(s) of 'LoneQ.txt' in C:\Users\pavel\AppData\Local\Temp\tc522\seeds\hfs.iso
+fixture: patched 1 occurrence(s) of 'aQQ.txt' in C:\Users\pavel\AppData\Local\Temp\tc522\seeds\jol.iso
+fixture: wrote C:\Users\pavel\AppData\Local\Temp\tc522\seeds\t.tar (3 entries)
+fixture: wrote C:\Users\pavel\AppData\Local\Temp\tc522\seeds\f.dbf (record 1035 bytes)
+
+U-HFS0     END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+U-HFS0     RUN    PASS        files 2: HFS (TC522H)/LoneQ.txt, ISO (TC522H)/LONEQ.TXT; files ok: True; fatal: ; windows: [#32770 'UnISO'] [Static id=2477] Cannot read sector #00000020. | [Button id=1] OK || [#32770 'UnISO'] [Static id=2477] Cannot read sector #00000020. | [Button id=1] OK
+U-HFS      END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+U-HFS      RUN    FAIL        files 2: HFS (TC522H)/Lone\uFFFD.txt, ISO (TC522H)/LONEQ.TXT; missing (name + content): Lone\uD800.txt; files ok: False; fatal: ; windows: [#32770 'UnISO'] [Static id=2477] Cannot read sector #00000020. | [Button id=1] OK || [#32770 'UnISO'] [Static id=2477] Cannot read sector #00000020. | [Button id=1] OK
+U-JOLIET0  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+U-JOLIET0  RUN    PASS        files 1: aQQ.txt; files ok: True; fatal: ; windows: no window
+U-JOLIET   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+U-JOLIET   RUN    FAIL        files 1: a\u00ED\u00A0\u20AC\u00C4\u0164.txt; missing (name + content): a\uD800\u010D.txt; files ok: False; fatal: ; windows: no window
+U-TAR      END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+U-TAR      RUN    FAIL        files 3: a\u00ED\u00A0\u20AC\u00C4\u0164.txt, b\u00E9.txt, cp\u010D.txt; missing (name + content): a\uD800\u010D.txt; files ok: False; fatal: ; windows: no window
+R-RENAMER  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+R-RENAMER  RUN    FAIL        items 1; old name Lone\u00ED\u00A0\u20AC.txt (want Lone\uD800.txt); new name Lone\u00ED\u00A0\u20AC.txt
+D-DBVIEW   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+D-DBVIEW   RUN    FAIL        column LONGTXT: length 1\u00C2\u00A0024 bytes (want it to start with 1\u00A0024); SHORTTXT length 10 bytes
+Registry: restored; identical=True; SHA-256 before 2BA9E3E91FE84AB1C81C26F963EA89DFABAA2028A1374E11267B98E2EA7621BC / after 2BA9E3E91FE84AB1C81C26F963EA89DFABAA2028A1374E11267B98E2EA7621BC
+
+Rows: PASS 9, FAIL 5, NOT DRIVEN 0. Left running: 0; fixture removed: True; registry restored+identical: True

@@ -33,6 +33,7 @@
 #include "spl_vers.h"
 #include "spl_file.h"
 #include "splunicode.h"
+#include "splnameread.h" // feature 522: which stored name bytes are kept as they are
 #include "dbg.h"
 #include "arraylt.h"
 

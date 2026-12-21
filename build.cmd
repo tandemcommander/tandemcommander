@@ -297,6 +297,19 @@ if errorlevel 1 (
 )
 del "%TEMP%\opensal_encguard.txt" >nul 2>&1
 
+:: Feature 522: the same guard for the shipped plug-ins - a finding in a source that a project of a
+:: plug-in that is on in plugins.cfg compiles fails the build; the off plug-ins stay a report
+:: (python tools\check_encoding.py --plugins).
+python "%~dp0tools\check_encoding.py" --plugins --strict > "%TEMP%\opensal_encguard_pl.txt" 2>&1
+if errorlevel 1 (
+    type "%TEMP%\opensal_encguard_pl.txt"
+    del "%TEMP%\opensal_encguard_pl.txt" >nul 2>&1
+    echo.
+    echo Plug-in encoding guard FAILED - a shipped plug-in would show or store a name in the wrong encoding ^(feature 522^).
+    exit /b 1
+)
+del "%TEMP%\opensal_encguard_pl.txt" >nul 2>&1
+
 :: Feature 520: the core never calls a code-page Windows file function - the compiler refuses
 :: them (src\common\salnocpcalls.h); this check refuses what it cannot see: an exception without
 :: its reason, another way to switch C4995 off, SHCNF_PATH and the like. 'full' also proves the

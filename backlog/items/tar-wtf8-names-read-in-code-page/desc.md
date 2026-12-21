@@ -7,7 +7,7 @@ area: archives
 source: measure:379
 who: agent
 created: 2026-11-01
-updated: 2026-11-01
+updated: 2026-12-21
 verified: -
 effort: M
 feature: -
@@ -44,3 +44,4 @@ Severity at the lower end of the band: the name must hold an unpaired surrogate,
 - 2026-11-01 — linked its sibling items (379)
 - 2026-11-01 — moved to Next position 32
 - 2026-11-01 — related item uncab-wtf8-flagged-name-refused done in feature 381
+- 2026-12-21 — feature 522 changed the site of this item: ConvertNameToU8 keeps a WTF-8 name (SplStoredNameIsU8, splnameread.h); probe enc522 row U-TAR FAIL before, PASS after - likely not reproducible any more

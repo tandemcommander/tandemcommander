@@ -137,6 +137,10 @@ Usage
     python tools/check_encoding.py --format list   # machine-readable
     python tools/check_encoding.py --draft         # report-only draft rules (068)
     python tools/check_encoding.py --draft --rule missed-twin
+    python tools/check_encoding.py --plugins            # the plug-ins: a report (feature 239)
+    python tools/check_encoding.py --plugins --strict   # build gate (feature 522): exit 1 on a finding in
+                                                        # a source a shipped plug-in's project compiles
+    python tools/check_encoding.py --self-test-plugins  # its negative control (planted lines, in memory)
 """
 
 import argparse
@@ -153,12 +157,18 @@ SRC = REPO / "src"
 EXCLUDED = ("plugins/", "saltests/", "tserver/", "shellext/", "setup/",
             "salopen/", "translator/", "reglib/", "common/dep/")
 
-# feature 239: `--plugins` scans the plug-ins instead - a report only (never exit 1, never used by
-# build.cmd): plug-ins keep their own text handling (042), the list is a work list. Third-party code
-# inside them is skipped.
+# feature 239: `--plugins` scans the plug-ins instead - a report (exit 0): the list is a work list.
+# Third-party code inside them is skipped. Feature 522: `--plugins --strict` is a build gate for the
+# shipped plug-ins - exit 1 on a finding in a file that a project of a plug-in that is on in plugins.cfg
+# compiles (the project data of tools/check_cp_calls.py, feature 521); the other findings (plug-ins that
+# are off, files no shipped project compiles) are still printed, as a report.
 PLUGINS_SKIP = ("plugins/7zip/7za/", "plugins/checksum/tomcrypt/", "plugins/codeview/test/",
                 "plugins/automation/help/")
 SCAN_PLUGINS = False
+
+# feature 522: lines planted by the self-test (--self-test-plugins) - rel path -> text appended to the
+# file as read, never written to disk
+PLANTED = {}
 
 SUPPRESS = re.compile(r'//\s*encoding-check:\s*allow\s+([a-z0-9-]+)\s*-\s*(\S.*)')
 
@@ -310,6 +320,13 @@ class Finding:
         return f"{self.path}:{self.line}: [{self.rule}] {self.text.strip()[:110]}"
 
 
+def read_source(path, rel):
+    text = path.read_text(encoding="utf-8", errors="replace")
+    if rel in PLANTED:
+        text = text + "\n" + PLANTED[rel] + "\n"
+    return text
+
+
 def sources():
     for p in sorted(SRC.rglob("*.cpp")):
         rel = p.relative_to(SRC).as_posix()
@@ -397,7 +414,7 @@ def suppressed(lines, i, rule):
 def scan(only=None):
     findings = []
     for path, rel in sources():
-        lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
+        lines = read_source(path, rel).splitlines()
         joined = "\n".join(lines)
 
         # --- dead-dispinfow: a whole-file property -------------------------
@@ -485,11 +502,10 @@ def scan_draft(only=None):
     u8_ids = set()
     if only in (None, "missed-twin"):
         for path, rel in sources():
-            u8_ids.update(LOADSTRU8_ID.findall(
-                path.read_text(encoding="utf-8", errors="replace")))
+            u8_ids.update(LOADSTRU8_ID.findall(read_source(path, rel)))
 
     for path, rel in sources():
-        lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
+        lines = read_source(path, rel).splitlines()
         for i, ln in enumerate(lines):
             if ln.lstrip().startswith(("//", "*", "/*")):
                 continue
@@ -550,6 +566,79 @@ def scan_draft(only=None):
     return findings
 
 
+def shipped_plugin_sources():
+    """Feature 522: (set of the sources the shipped plug-ins' projects compile, as paths relative to src/
+    ('plugins/...'), [problems]). The projects are those tools/check_cp_calls.py guards (feature 521:
+    salamand.sln projects under src/plugins/<name>/ built in an x64 configuration, <name> on in
+    plugins.cfg, helper projects included, vendored projects excluded); the shell extension is not a
+    plug-in. A problem (an on plug-in without a built project, a compiled item the check cannot read or
+    that names no file) fails the strict scan - a file it cannot see is not checked."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("check_cp_calls", REPO / "tools" / "check_cp_calls.py")
+    ccc = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(ccc)
+    root = str(REPO)
+    guarded, _report, findings, _off = ccc.guarded_projects(root)
+    problems = ["%s:%s: %s" % f for f in findings]
+    files = set()
+    projects = [p for _, p in guarded if p.startswith("src/plugins/")]
+    if not projects:
+        problems.append("no shipped plug-in project found in %s" % ccc.SLN_REL)
+    for proj in projects:
+        problems += ["%s:%s: %s" % f for f in ccc.unreadable_items(root, proj)]
+        for src, _pch in ccc.project_sources(root, proj):
+            if not (REPO / src).is_file():
+                problems.append("%s: a compiled item names no file the check can read: %s" % (proj, src))
+                continue
+            if src.startswith("src/"):
+                files.add(src[len("src/"):])
+    return files, problems
+
+
+def plugin_findings(rule=None):
+    findings = scan(rule)
+    if rule is None or rule in PROMOTED_FROM_DRAFT:
+        findings += [f for f in scan_draft(rule) if f.rule in PROMOTED_FROM_DRAFT]
+    return findings
+
+
+def self_test_plugins():
+    """Feature 522: the negative control of the strict plug-in scan - one sink line planted (in memory)
+    into a source a shipped plug-in compiles must be a shipped finding; the same line in an off plug-in
+    and in a shared file no shipped project compiles must be report-only findings."""
+    global SCAN_PLUGINS
+    SCAN_PLUGINS = True
+    shipped, problems = shipped_plugin_sources()
+    line = "    ListView_SetItemText(hwndList, 0, 0, fileName); // planted by --self-test-plugins"
+    cases = [("plugins/dbviewer/dialogs.cpp", True), ("plugins/unmime/unmime.cpp", False),
+             ("plugins/shared/lukas/utildlg.cpp", False)]
+    ok = not problems
+    for p in problems:
+        print("  problem: " + p)
+    PLANTED.clear()
+    base = [f for f in plugin_findings() if f.path in shipped]
+    for rel, want in cases:
+        if not (SRC / rel).is_file():
+            print("  FAIL %s: the file is missing" % rel)
+            ok = False
+            continue
+        PLANTED.clear()
+        PLANTED[rel] = line
+        found = [f for f in plugin_findings() if f.path == rel and "planted by" in f.text]
+        is_shipped = rel in shipped
+        good = len(found) == 1 and is_shipped == want
+        print("  %s %s: planted line found %d time(s), shipped %s (want %s)" %
+              ("PASS" if good else "FAIL", rel, len(found), is_shipped, want))
+        ok = ok and good
+    PLANTED.clear()
+    after = [f for f in plugin_findings() if f.path in shipped]
+    if len(after) != len(base):
+        print("  FAIL: the shipped findings changed after the self-test (%d -> %d)" % (len(base), len(after)))
+        ok = False
+    print("self-test-plugins: " + ("PASS" if ok else "FAIL"))
+    return 0 if ok else 1
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -558,12 +647,18 @@ def main():
     ap.add_argument("--rule", choices=RULES + DRAFT_RULES, help="scan a single rule")
     ap.add_argument("--format", choices=("report", "list"), default="report")
     ap.add_argument("--plugins", action="store_true",
-                    help="scan src/plugins instead of the core - a report only (feature 239): "
-                         "never exits 1, never used by build.cmd")
+                    help="scan src/plugins instead of the core (feature 239) - a report; with --strict "
+                         "(feature 522, used by build.cmd) exit 1 when a file a shipped plug-in compiles "
+                         "has a finding")
+    ap.add_argument("--self-test-plugins", action="store_true",
+                    help="the negative control of --plugins --strict (feature 522): planted lines, "
+                         "in memory only")
     ap.add_argument("--draft", action="store_true",
                     help="run the report-only draft rules (feature 068); "
                          "never exits 1, never used by build.cmd")
     args = ap.parse_args()
+    if args.self_test_plugins:
+        return self_test_plugins()
     global SCAN_PLUGINS
     SCAN_PLUGINS = args.plugins
     if args.rule in DRAFT_RULES:
@@ -580,9 +675,17 @@ def main():
                          if f.rule in PROMOTED_FROM_DRAFT]
         rules = RULES
 
+    # feature 522: the strict plug-in gate - which findings lie in a shipped plug-in's compiled source
+    strict_plugins = args.plugins and args.strict and not args.draft
+    shipped, problems = (shipped_plugin_sources() if strict_plugins else (set(), []))
+    tag = (lambda f: " [shipped]" if f.path in shipped else " [report only]") if strict_plugins else (lambda f: "")
+    shipped_hits = [f for f in findings if f.path in shipped]
+
     if args.format == "list":
         for f in findings:
-            print(f)
+            print(f"{f}{tag(f)}")
+        for p in problems:
+            print("problem: " + p)
     else:
         by_rule = {}
         for f in findings:
@@ -597,13 +700,23 @@ def main():
             hits = by_rule.get(rule, [])
             print(f"\n[{rule}] {len(hits)} finding(s)")
             for f in hits:
-                print(f"  {f}")
+                print(f"  {f}{tag(f)}")
+        if strict_plugins:
+            for p in problems:
+                print("\nproblem (the shipped files cannot be determined): " + p)
+            print(f"\nSHIPPED: {len(shipped_hits)} finding(s) in sources of shipped plug-ins")
         print(f"\nTOTAL: {len(findings)} finding(s)")
+        if strict_plugins and (shipped_hits or problems):
+            print("\nA shipped plug-in would show or store a name in the wrong encoding.")
+            print("Fix the site, or suppress it with a reason:")
+            print("    // encoding-check: allow <rule-id> - <reason>")
         if findings and args.strict and not args.draft and not args.plugins:
             print("\nA file name would be destroyed on its way to the screen.")
             print("Fix the site, or suppress it with a reason:")
             print("    // encoding-check: allow <rule-id> - <reason>")
 
+    if strict_plugins:
+        return 1 if (shipped_hits or problems) else 0
     return 1 if (findings and args.strict and not args.draft and not args.plugins) else 0
 
 

@@ -36,6 +36,7 @@
 #include "spl_zlib.h"
 #include "spl_bzip2.h"
 #include "splunicode.h"
+#include "splnameread.h" // feature 522: which stored name bytes are kept as they are
 
 #include "dbg.h"
 #include "mhandles.h"

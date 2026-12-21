@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2023 Open Salamander Authors
+﻿// SPDX-FileCopyrightText: 2023 Open Salamander Authors
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
@@ -6,6 +6,7 @@
 #include "data.h"
 #include "renderer.h"
 #include "dialogs.h"
+#include "fieldlen.h" // feature 522: the field length text as UTF-16
 #include "dbviewer.h"
 #include "dbviewer.rh"
 #include "dbviewer.rh2"
@@ -544,11 +545,19 @@ void CColumnsDialog::SetLVTexts(int index)
     // type
     ListView_SetItemText(HListView, index, 1, column->Type);
 
-    // len
-    buff[0] = 0;
+    // len - feature 522: the text holds the locale's separator as UTF-8 and the words in the code page
+    // (fieldlen.h); handed over as UTF-16 (it was given to the code-page list as a whole: "1Â 024 bytes")
+    WCHAR lenW[200];
+    lenW[0] = 0;
     if (column->FieldLen != -1)
+    {
+        char num[50];
         SalGeneral->PrintDiskSize(buff, CQuadWord(column->FieldLen, 0), 2);
-    ListView_SetItemText(HListView, index, 2, buff);
+        SalGeneral->NumberToStr(num, CQuadWord(column->FieldLen, 0));
+        if (!DbvSizeTextToW(buff, num, CP_ACP, lenW, _countof(lenW)))
+            lenW[0] = 0;
+    }
+    ListView_SetItemTextW(HListView, index, 2, lenW);
 
     // digits
     buff[0] = 0;
