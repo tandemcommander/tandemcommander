@@ -85,6 +85,11 @@ plain `CreateFile(name)` in a plug-in is the same trap - but nothing guards them
   scratch file through one shipped plug-in's recorded compile (its precompiled header and settings)
   and expects an added code-page call to fail with C4995 and the marked one to compile.
   (autonomous run: conservative - a guard that is never shown to fail proves nothing)
+- Q: Are the portable editions compiled for the count and the guard too? → A: no separate count - only
+  the core differs in code between the editions (`src/Directory.Build.props`: `TC_PORTABLE` is
+  defined for `salamand.vcxproj` alone; the plug-ins ask at run time); the plug-ins compile the same
+  code in both, so Debug and Release x64 are counted, and `build.cmd full` / `dist` build both
+  editions with the guard. (autonomous run: item - measured)
 
 ## User Scenarios & Testing *(mandatory)*
 
