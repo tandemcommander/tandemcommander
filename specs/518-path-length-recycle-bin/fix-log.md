@@ -172,3 +172,73 @@ CYR, SETASIDE-NO / -YES (all five items destroyed), MASKS-DEEP, MASKS-CYR, LOCKE
    Corbeille, hu lomtár, es Papelera as the module names them. Merge again (pins applied as human).
 6. `slt --verify`: round-trip byte-exact (306 files). 7. `build.cmd full` BUILD SUCCEEDED.
    Layout drift: none (the diff holds only the 5 rows per language).
+
+## Review
+
+### Second opinion (CLAUDE.local.md helpers, not a review round)
+
+- `agy`: at its usage limit (quota reached), no answer.
+- `codex exec -s read-only`: 4 MUST, 8 SHOULD, 2 NOTE (`git status` unchanged). Each checked in the
+  code; handled with review 1 below (C1-C13).
+
+### Review 1 (independent agent, refute-first)
+
+Re-ran the probe (16 PASS), saltests; built its own long-path-aware driver with the same sink rule:
+for every folder shape (short files before the deep one, nested, `[x, folder, y]`, two folders,
+262-unit deep file, cold and warm) the shell offers the folder with the recycle flag, then its first
+child without it, and the veto stops there - nothing touched. SC-001 holds. Findings:
+
+- **MUST-1** one shell operation (~2 s) per item the system will not recycle: 100 network items in the
+  Find window 233 s, 30 files of 266 units 102 s, 1,000 such files ~1 h before the question. Fixed:
+  (a) items on a drive without a Recycle Bin (removable, remote, CD, RAM disk - the panel's rule of
+  062) are set aside before any operation; (b) the longer-than-classic items run shortest first, each
+  alone, and once a FILE of L units is set aside the longer files are set aside without an operation;
+  (c) the retry runs only for an item set aside in an operation of several items where nothing was
+  done. New probe row LONGMANY (30 files of 275 units): one question after 6.8 s, all kept.
+- SHOULD-1 / codex C12: the question blamed path length for every refusal (network, a file over the
+  bin's size, a drive set to delete at once). Fixed: IDS_SHDEL_SETASIDE and IDS_RECYCLE_TOOLONGFILE
+  name both causes ("their paths are too long for it, or their drive has no Recycle Bin").
+- SHOULD-2 / codex C2: Find handed names ending with a space or a dot to the shell, which trims them
+  and may delete ANOTHER item. Fixed in `CShellDelete::Run`: such a path is never handed over (failed,
+  reported with "invalid name") - for every caller.
+- SHOULD-3: two Recycle Bin entries of this run's measurement (`tcrbm_skip\m\a.txt`, `warm.txt`, rbm2
+  mode `skip` at 04:06) were left - purged (`binlist.ps1 -Match tcrbm_skip -Purge`).
+- NOTE-1 / codex C5: `RPC_E_CHANGED_MODE` no longer goes on in another apartment - the items fail
+  (reported), nothing is deleted.
+- NOTE-2 / codex C6: the sink allocation is guarded; a failed one fails only its item.
+- NOTE-3: the worker text now says "item".
+- NOTE-4: the decision item's recommendation now follows the maintainer's decision 2 (A), B stated as
+  the choice without a new binary.
+- NOTE-5: CHANGELOG at closing (step 8). NOTE-6: recorded (z.txt recycled although the user cancelled
+  at l.txt - the shell's order; nothing lost).
+- **Incident**: the reviewer recycled a 4 TB sparse file into the C: Recycle Bin (quota case);
+  afterwards its own entries were gone. Six older entries of the maintainer's bin have a `$I` but no
+  `$R` file (dated 2024-08-03, 2026-05-18 x4, 2026-07-20) - whether they were like that before cannot
+  be told (the USN journal needs admin rights); listed for the maintainer.
+
+Further codex findings, checked and handled:
+
+- C3 (PerformOperations may return success after a cancel - Microsoft's documentation): an operation
+  aborted without a cancel code and without the program's veto now stops the run - no further
+  operation; items not reached are reported as not deleted (`SalShDelOperationStopped`, saltests).
+- C4: the worker turned the user's Cancel of the system's box into an ordinary error (Retry / Skip;
+  with Skip all chosen it went on). Now `ERROR_CANCELLED` from the recycle ends the delete.
+- C7 + own finding: the classifier assumed the shell takes items in the given order. Now per item:
+  saw a PreDeleteItem, vetoed, the cancel point (cancel result or the last PreDeleteItem); an item not
+  reached in an operation that ended at a veto is pending again; on a cancel an item the shell had
+  taken (skipped, still there) is reported, the cancel point and the untouched ones are not.
+- C8: a genuine ERROR_FILENAME_EXCED_RANGE of the shell is kept as the reason unless that sink vetoed;
+  an operation's failing result is the reason of a failed item without its own.
+- C9: `SetOperationFlags` failing = nothing deleted, items failed with its result.
+- C10: a path over 400 units is shown in a question or report as its first 120 and last 200 units
+  with "..." (whole characters, `SalShDelDisplayCut`, saltests) - the box stays on the screen.
+- C11: a selected item that is already gone when its operation starts (inside a folder recycled
+  before) is done, not "failed".
+- C1 (the flag could change after PreDeleteItem): not reproduced - the reviewer's driver and the
+  probe show the shell decides per item before the delete; no change (NOTE).
+- C13 (allocation per operation over all items): the operations now allocate per selected item only.
+
+Checks after the fixes: build and `build.cmd full` BUILD SUCCEEDED; saltests 662,059 checks, 0 failed;
+encoding guard TOTAL 0; probe **PASS 18, FAIL 0** (`probe/result_after.txt`, LONGMANY added).
+Translations of the two reworded texts: written by hand and pinned in all eight languages (the DeepL
+quota is nearly used up); the merge then had 0 gaps, `slt --verify` byte-exact.

@@ -6615,6 +6615,8 @@ BOOL DoDeleteFile(HWND hProgressDlg, char* name, const CQuadWord& size, COperati
                     err = ERROR_INVALID_NAME;
                 else
                     err = SalRecycleSingleItem(hProgressDlg, name, "SEW: DoDeleteFile", &errText); // feature 062 (contract C4)
+                if (err == ERROR_CANCELLED)
+                    return FALSE; // feature 518: the user cancelled the system's own box - the whole delete stops
             }
             else
             {
@@ -7304,6 +7306,8 @@ BOOL DoDeleteDir(HWND hProgressDlg, char* name, const CQuadWord& size, COperatio
                 err = ERROR_INVALID_NAME;
             else
                 err = SalRecycleSingleItem(hProgressDlg, name, "SEW: DoDeleteDir", &errText); // feature 062 (contract C4)
+            if (err == ERROR_CANCELLED)
+                return FALSE; // feature 518: the user cancelled the system's own box - the whole delete stops
         }
         else
         {

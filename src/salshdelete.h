@@ -65,13 +65,19 @@ protected:
         WCHAR* PathW; // NULL = the path does not convert (WTF-8 strict)
         int State;
         HRESULT Error;
+        BOOL SetAsideInBatch; // set aside in an operation of several items where nothing was done
+                              // (the shell may have refused it because of another item)
     };
     std::vector<CItem> Items;
     BOOL Cancelled;
+    BOOL Stopped;      // an operation was aborted without a cancel code or the veto: no more operations
+    HRESULT StopError; // its result when it failed
 
     // one shell operation over the pending items 'only' selects (SHDEL_OP_*, or the index of one
     // item); TRUE = items are pending again (after a set-aside one)
     BOOL RunOperation(HWND owner, int mode, int only);
+    // Recycle: the items of a classic length, then the longer ones, then the retries
+    void RunRecycle(HWND owner, int mode);
 };
 
 // TRUE when Windows' own setting "Display delete confirmation dialog" is on - then the program asks

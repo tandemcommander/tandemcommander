@@ -56,7 +56,7 @@ the same call) that performs the Recycle Bin delete of the items the program its
 
 ## Recommendation
 
-B for now - such paths are rare and 518 already makes them safe; A when users ask for it.
+A - the item behind 518 decided "as good as Windows or better" (its decision 2, with this part left to the maintainer because it ships a new binary); B is the choice if no new binary should ship: 518 already keeps such items safe and asks before deleting them permanently.
 
 ## Log
 

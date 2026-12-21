@@ -2661,7 +2661,7 @@
 #define IDS_SHDEL_SETASIDE              14154 // %s = the paths, one per line; Yes = delete them permanently
 #define IDS_SHDEL_NOTDELETED            14160 // %d = how many, %s = the paths (with the reasons), one per line
 #define IDS_SHDEL_ANDMORE               14161 // the last line of a list of more than 20 paths; %d = the rest
-#define IDS_RECYCLE_TOOLONGFILE         14162 // the delete's error box (masks mode): the file is kept
+#define IDS_RECYCLE_TOOLONGFILE         14162 // the delete's error box (masks mode): the item is kept
 
 // feature 425: Change Drive window and drive bar: the item that opens the Desktop folder (FOLDERID_Desktop)
 #define IDS_DESKTOPDRIVE                14163

@@ -20,6 +20,7 @@
       LOCKED-SKIP    all; [a.txt, l.txt held open by the probe, z.txt]; the system's "file in use"
                      answered Skip (Cancel when it offers no Skip)  -> l kept, a z bin, l named after
       LOCKED-CANCEL  the same, answered Cancel                     -> l kept, a bin, no error message
+      LONGMANY       all; 30 files of 275 characters; the question answered No -> all kept, under 45 s
       FIND           all; the Find window finds [b\...320-character x.txt, s.txt], Delete, the
                      question answered No                   -> x kept, s bin, one item left in the list
 
@@ -218,6 +219,34 @@ function Row-SetAside([string]$Case, [int]$Answer) {
     catch { Row $Case 'ERROR' 'FAIL' ($_.Exception.Message + ' @ ' + $_.ScriptStackTrace) }
     finally { if ($id) { End-Row $Case $id $null $before }; Bin-Purge }
 }
+function Row-LongMany {
+    # review 1 of 518 (MUST-1): one shell operation per item the system will not recycle took ~2 s
+    # each - 30 files of 275 units must give one question quickly, not a minute of operations
+    if (-not (Want 'LONGMANY')) { return }
+    $before = Reports; $id = 0
+    try {
+        Set-Recycle 1
+        $d = $Root + '\longmany\' + ('q' * 180)
+        $files = @()
+        for ($i = 0; $i -lt 30; $i++) {
+            $pre = ('{0:D2}' -f $i)
+            $n = 275 - $d.Length - 1 - $pre.Length - 4
+            $f = $d + '\' + $pre + ('f' * $n) + '.txt'
+            MkFile $f; $files += $f
+        }
+        $sw = [Diagnostics.Stopwatch]::StartNew()
+        $res = Delete-All 'LONGMANY' $d @(7, 1) @('Ne', 'No') ([ref]$id)
+        $secs = [math]::Round($sw.Elapsed.TotalSeconds, 1)
+        $kept = @($files | Where-Object { (State $_) -eq 'kept' }).Count
+        $m = Msgs $res
+        $questions = ([regex]::Matches($m, 'Recycle Bin')).Count
+        $ok = $kept -eq 30 -and $questions -ge 1 -and $secs -lt 45 -and -not $res.TimedOut
+        Row 'LONGMANY' 'RUN' (V $ok) ("30 files of 275 units: kept {0}; {1} s; windows: {2}" -f $kept, $secs, (Tail $m 400))
+        End-Row 'LONGMANY' $id $res.Fatal $before; $id = 0
+    }
+    catch { Row 'LONGMANY' 'ERROR' 'FAIL' ($_.Exception.Message + ' @ ' + $_.ScriptStackTrace) }
+    finally { if ($id) { End-Row 'LONGMANY' $id $null $before }; Bin-Purge }
+}
 function Row-MasksDeep {
     if (-not (Want 'MASKS-DEEP')) { return }
     $before = Reports; $id = 0
@@ -229,7 +258,7 @@ function Row-MasksDeep {
         $res = Delete-All 'MASKS-DEEP' $d @(173, 6, 1) @('Ano', 'Yes') ([ref]$id)
         $st = [ordered]@{ deep = (State $deep); m = (State ($d + '\m.txt')) }
         $m = Msgs $res
-        $ok = $st.deep -eq 'kept' -and $st.m -eq 'bin' -and $m -match 'too long for the Recycle Bin'
+        $ok = $st.deep -eq 'kept' -and $st.m -eq 'bin' -and $m -match 'cannot move this item to the Recycle Bin'
         Row 'MASKS-DEEP' 'RUN' (V $ok) ("deep {0} units; {1}; windows: {2}" -f $deep.Length, (Facts $st), (Tail $m 700))
         End-Row 'MASKS-DEEP' $id $res.Fatal $before; $id = 0
     }
@@ -323,6 +352,7 @@ try {
     Row-Cyr
     Row-SetAside 'SETASIDE-NO' 7
     Row-SetAside 'SETASIDE-YES' 6
+    Row-LongMany
     Row-MasksDeep
     Row-MasksCyr
     Row-Locked 'LOCKED-SKIP' @('Přeskočit', 'Skip')

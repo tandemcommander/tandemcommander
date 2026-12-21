@@ -86,9 +86,22 @@ static void TestPathFits518()
     CHECK(!SalPathFitsU8("C:\\a", 99));
 }
 
+// one item's view of an operation: in it, saw Pre, vetoed, cancel point, first error, still exists
+static CSalShDelSeen Seen518(BOOL in, BOOL pre, BOOL veto, BOOL cancelAt, HRESULT err, BOOL exists)
+{
+    CSalShDelSeen s;
+    s.InOperation = in;
+    s.SawPre = pre;
+    s.Vetoed = veto;
+    s.CancelPoint = cancelAt;
+    s.FirstError = err;
+    s.StillExists = exists;
+    return s;
+}
+
 static void TestShellDelete518()
 {
-    // cancel codes
+    // cancel codes; "aborted" alone stops the run but is no cancel
     CHECK(SalShDelIsCancelCode(SALSHDEL_E_USER_CANCELLED));
     CHECK(SalShDelIsCancelCode(HRESULT_FROM_WIN32(ERROR_CANCELLED)));
     CHECK(!SalShDelIsCancelCode(SALSHDEL_VETO_HR));
@@ -97,70 +110,92 @@ static void TestShellDelete518()
     CHECK(SalShDelOperationCancelled(HRESULT_FROM_WIN32(ERROR_CANCELLED)));
     CHECK(!SalShDelOperationCancelled(SALSHDEL_VETO_HR)); // the program's veto is no cancel
     CHECK(!SalShDelOperationCancelled(S_OK));             // also when the user skipped an item
-    CHECK(!SalShDelOperationCancelled(HRESULT_FROM_WIN32(ERROR_SHARING_VIOLATION)));
+    CHECK(SalShDelOperationStopped(S_OK, TRUE, FALSE));   // success after an abort: nothing more is deleted
+    CHECK(!SalShDelOperationStopped(S_OK, FALSE, FALSE));
+    CHECK(!SalShDelOperationStopped(SALSHDEL_VETO_HR, TRUE, TRUE)); // the program's own veto
+    CHECK(!SalShDelOperationStopped(SALSHDEL_E_USER_CANCELLED, TRUE, FALSE)); // a cancel, not a stop
 
     // [short, folder with a deep item, short]: the sink stopped at item 1
     {
         int st[3] = {SALSHDEL_PENDING, SALSHDEL_PENDING, SALSHDEL_PENDING};
         HRESULT err[3] = {E_FAIL, E_FAIL, E_FAIL};
-        CSalShDelSeen seen[3] = {{TRUE, FALSE, S_OK, FALSE}, {TRUE, TRUE, S_OK, TRUE}, {TRUE, FALSE, S_OK, TRUE}};
-        CHECK(SalShDelAfterOperation(st, err, seen, 3, 1, FALSE)); // another operation follows
+        CSalShDelSeen seen[3] = {Seen518(TRUE, TRUE, FALSE, FALSE, S_OK, FALSE), Seen518(TRUE, TRUE, TRUE, TRUE, S_OK, TRUE),
+                                 Seen518(TRUE, FALSE, FALSE, FALSE, S_OK, TRUE)};
+        CHECK(SalShDelAfterOperation(st, err, seen, 3, FALSE)); // another operation follows
         CHECK(st[0] == SALSHDEL_DONE && st[1] == SALSHDEL_SETASIDE && st[2] == SALSHDEL_PENDING);
         CHECK(err[0] == S_OK && err[1] == S_OK && err[2] == S_OK);
-        // the next operation: only item 2, it is recycled
-        CSalShDelSeen seen2[3] = {{FALSE, FALSE, S_OK, FALSE}, {FALSE, FALSE, S_OK, TRUE}, {TRUE, FALSE, S_OK, FALSE}};
-        CHECK(!SalShDelAfterOperation(st, err, seen2, 3, -1, FALSE));
+        CSalShDelSeen seen2[3] = {Seen518(FALSE, FALSE, FALSE, FALSE, S_OK, FALSE), Seen518(FALSE, FALSE, FALSE, FALSE, S_OK, TRUE),
+                                  Seen518(TRUE, TRUE, FALSE, TRUE, S_OK, FALSE)};
+        CHECK(!SalShDelAfterOperation(st, err, seen2, 3, FALSE));
         CHECK(st[0] == SALSHDEL_DONE && st[1] == SALSHDEL_SETASIDE && st[2] == SALSHDEL_DONE);
+    }
+    // the shell took the items out of order: an item BEFORE the vetoed one was never reached - it is
+    // pending again, not "failed"
+    {
+        int st[3] = {SALSHDEL_PENDING, SALSHDEL_PENDING, SALSHDEL_PENDING};
+        CSalShDelSeen seen[3] = {Seen518(TRUE, FALSE, FALSE, FALSE, S_OK, TRUE), Seen518(TRUE, TRUE, TRUE, TRUE, S_OK, TRUE),
+                                 Seen518(TRUE, TRUE, FALSE, FALSE, S_OK, FALSE)};
+        CHECK(SalShDelAfterOperation(st, NULL, seen, 3, FALSE));
+        CHECK(st[0] == SALSHDEL_PENDING && st[1] == SALSHDEL_SETASIDE && st[2] == SALSHDEL_DONE);
     }
     // the last item set aside: no further operation
     {
         int st[2] = {SALSHDEL_PENDING, SALSHDEL_PENDING};
-        CSalShDelSeen seen[2] = {{TRUE, FALSE, S_OK, FALSE}, {TRUE, TRUE, S_OK, TRUE}};
-        CHECK(!SalShDelAfterOperation(st, NULL, seen, 2, 1, FALSE));
+        CSalShDelSeen seen[2] = {Seen518(TRUE, TRUE, FALSE, FALSE, S_OK, FALSE), Seen518(TRUE, TRUE, TRUE, TRUE, S_OK, TRUE)};
+        CHECK(!SalShDelAfterOperation(st, NULL, seen, 2, FALSE));
         CHECK(st[0] == SALSHDEL_DONE && st[1] == SALSHDEL_SETASIDE);
     }
-    // a locked file skipped: failed with the shell's reason; others done
+    // a locked file skipped (no failing result reaches the sink): failed; others done
     {
         int st[3] = {SALSHDEL_PENDING, SALSHDEL_PENDING, SALSHDEL_PENDING};
         HRESULT err[3];
-        HRESULT inUse = HRESULT_FROM_WIN32(ERROR_SHARING_VIOLATION);
-        CSalShDelSeen seen[3] = {{TRUE, FALSE, S_OK, FALSE}, {TRUE, FALSE, inUse, TRUE}, {TRUE, FALSE, S_OK, FALSE}};
-        CHECK(!SalShDelAfterOperation(st, err, seen, 3, -1, FALSE));
+        CSalShDelSeen seen[3] = {Seen518(TRUE, TRUE, FALSE, FALSE, S_OK, FALSE), Seen518(TRUE, TRUE, FALSE, FALSE, S_OK, TRUE),
+                                 Seen518(TRUE, TRUE, FALSE, TRUE, S_OK, FALSE)};
+        CHECK(!SalShDelAfterOperation(st, err, seen, 3, FALSE));
         CHECK(st[0] == SALSHDEL_DONE && st[1] == SALSHDEL_FAILED && st[2] == SALSHDEL_DONE);
-        CHECK(err[1] == inUse);
+        CHECK(err[1] == S_OK);
     }
-    // the shell said done but the item is still there: failed without a known reason
+    // ... with the shell's reason
     {
         int st[1] = {SALSHDEL_PENDING};
         HRESULT err[1];
-        CSalShDelSeen seen[1] = {{TRUE, FALSE, S_OK, TRUE}};
-        CHECK(!SalShDelAfterOperation(st, err, seen, 1, -1, FALSE));
-        CHECK(st[0] == SALSHDEL_FAILED && err[0] == S_OK);
+        HRESULT inUse = HRESULT_FROM_WIN32(ERROR_SHARING_VIOLATION);
+        CSalShDelSeen seen[1] = {Seen518(TRUE, TRUE, FALSE, FALSE, inUse, TRUE)};
+        CHECK(!SalShDelAfterOperation(st, err, seen, 1, FALSE));
+        CHECK(st[0] == SALSHDEL_FAILED && err[0] == inUse);
     }
-    // the user cancelled at the locked file: it and the untouched rest are cancelled, an earlier
-    // skipped failure stays failed
+    // the user cancelled at the locked file: it and the untouched rest are cancelled; an earlier item
+    // the shell had taken (skipped, still there, no failing result) and a failure stay failed
     {
-        int st[4] = {SALSHDEL_PENDING, SALSHDEL_PENDING, SALSHDEL_PENDING, SALSHDEL_PENDING};
+        int st[5] = {SALSHDEL_PENDING, SALSHDEL_PENDING, SALSHDEL_PENDING, SALSHDEL_PENDING, SALSHDEL_PENDING};
         HRESULT denied = HRESULT_FROM_WIN32(ERROR_ACCESS_DENIED);
-        CSalShDelSeen seen[4] = {{TRUE, FALSE, S_OK, FALSE}, {TRUE, FALSE, denied, TRUE},
-                                 {TRUE, FALSE, S_OK, TRUE}, {TRUE, FALSE, S_OK, TRUE}};
-        CHECK(!SalShDelAfterOperation(st, NULL, seen, 4, -1, TRUE));
-        CHECK(st[0] == SALSHDEL_DONE && st[1] == SALSHDEL_FAILED && st[2] == SALSHDEL_CANCELLED &&
-              st[3] == SALSHDEL_CANCELLED);
+        CSalShDelSeen seen[5] = {Seen518(TRUE, TRUE, FALSE, FALSE, S_OK, FALSE), Seen518(TRUE, TRUE, FALSE, FALSE, denied, TRUE),
+                                 Seen518(TRUE, TRUE, FALSE, FALSE, S_OK, TRUE), Seen518(TRUE, TRUE, FALSE, TRUE, S_OK, TRUE),
+                                 Seen518(TRUE, FALSE, FALSE, FALSE, S_OK, TRUE)};
+        CHECK(!SalShDelAfterOperation(st, NULL, seen, 5, TRUE));
+        CHECK(st[0] == SALSHDEL_DONE && st[1] == SALSHDEL_FAILED && st[2] == SALSHDEL_FAILED &&
+              st[3] == SALSHDEL_CANCELLED && st[4] == SALSHDEL_CANCELLED);
     }
     // items not in the operation keep their state
     {
         int st[2] = {SALSHDEL_TOOLONG, SALSHDEL_PENDING};
-        CSalShDelSeen seen[2] = {{FALSE, FALSE, S_OK, TRUE}, {TRUE, FALSE, S_OK, FALSE}};
-        CHECK(!SalShDelAfterOperation(st, NULL, seen, 2, -1, FALSE));
+        CSalShDelSeen seen[2] = {Seen518(FALSE, FALSE, FALSE, FALSE, S_OK, TRUE), Seen518(TRUE, TRUE, FALSE, TRUE, S_OK, FALSE)};
+        CHECK(!SalShDelAfterOperation(st, NULL, seen, 2, FALSE));
         CHECK(st[0] == SALSHDEL_TOOLONG && st[1] == SALSHDEL_DONE);
     }
     // a vetoed item that is gone anyway (removed by someone else) is done, not set aside
     {
         int st[1] = {SALSHDEL_PENDING};
-        CSalShDelSeen seen[1] = {{TRUE, TRUE, S_OK, FALSE}};
-        CHECK(!SalShDelAfterOperation(st, NULL, seen, 1, 0, FALSE));
+        CSalShDelSeen seen[1] = {Seen518(TRUE, TRUE, TRUE, TRUE, S_OK, FALSE)};
+        CHECK(!SalShDelAfterOperation(st, NULL, seen, 1, FALSE));
         CHECK(st[0] == SALSHDEL_DONE);
+    }
+    // an operation that ended normally without reaching an item: failed (reported), never pending
+    {
+        int st[1] = {SALSHDEL_PENDING};
+        CSalShDelSeen seen[1] = {Seen518(TRUE, FALSE, FALSE, FALSE, S_OK, TRUE)};
+        CHECK(!SalShDelAfterOperation(st, NULL, seen, 1, FALSE));
+        CHECK(st[0] == SALSHDEL_FAILED);
     }
 
     // what is reported
@@ -179,4 +214,23 @@ static void TestShellDelete518()
     CHECK(SalShDelListedCount(21) == 20);
     CHECK(SalShDelListedCount(5000) == 20);
     CHECK(SalShDelListedCount(-1) == 0);
+
+    // a very long path is shown as its beginning and its end, cut at whole characters
+    {
+        int head = -1, tail = -1;
+        std::string shortPath = Path518(400, "a");
+        CHECK(!SalShDelDisplayCut(shortPath.c_str(), 400, 120, 200, &head, &tail)); // whole
+        std::string cyr = Path518(1000, "\xD0\x96");                                // 3 + 997 letters
+        CHECK(SalShDelDisplayCut(cyr.c_str(), 400, 120, 200, &head, &tail));
+        CHECK(SalUtf16UnitsU8(cyr.substr(0, head).c_str()) == 120);
+        CHECK(SalUtf16UnitsU8(cyr.c_str() + tail) == 200);
+        CHECK(((unsigned char)cyr[head] & 0xC0) != 0x80 && ((unsigned char)cyr[tail] & 0xC0) != 0x80); // whole characters
+        // an emoji astride the head's end is left out whole (not half a surrogate pair)
+        std::string emo = Path518(119, "a") + "\xF0\x9F\x98\x80" + std::string(500, 'b');
+        CHECK(SalShDelDisplayCut(emo.c_str(), 400, 120, 200, &head, &tail));
+        CHECK(head == (int)Path518(119, "a").size());
+        std::string emo2 = std::string(300, 'a') + "\xF0\x9F\x98\x80" + std::string(199, 'b'); // the pair at the tail's start
+        CHECK(SalShDelDisplayCut(emo2.c_str(), 400, 120, 200, &head, &tail));
+        CHECK(SalUtf16UnitsU8(emo2.c_str() + tail) <= 200 && ((unsigned char)emo2[tail] & 0xC0) != 0x80);
+    }
 }

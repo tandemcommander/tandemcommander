@@ -22,6 +22,8 @@
 
 #include <windows.h>
 
+#include "salpathfits.h"
+
 // the state of one item of a delete
 #define SALSHDEL_PENDING 0   // not yet in an operation, or after a set-aside item of its operation
 #define SALSHDEL_DONE 1      // gone after the operation (recycled or deleted)
@@ -45,9 +47,12 @@
 struct CSalShDelSeen
 {
     BOOL InOperation;   // the item was handed to this operation
+    BOOL SawPre;        // the shell called PreDeleteItem for it (or an item of its subtree)
     BOOL Vetoed;        // the sink stopped the operation at it (or at an item of its subtree)
-    HRESULT FirstError; // the first failing PostDeleteItem result of its subtree that is neither
-                        // the veto nor a cancel (S_OK = none)
+    BOOL CancelPoint;   // the shell was at this item when the user cancelled (a cancel result in its
+                        // PostDeleteItem, or the last PreDeleteItem of the operation)
+    HRESULT FirstError; // the first failing PostDeleteItem result of its subtree that is neither the
+                        // program's own veto nor a cancel (S_OK = none)
     BOOL StillExists;   // the item exists after the operation
 };
 
@@ -58,21 +63,34 @@ inline BOOL SalShDelIsCancelCode(HRESULT hr)
 }
 
 // TRUE when an operation ended by the user's Cancel: its result is a cancel code. The shell's
-// "any operation aborted" is no sign of it - it is set also when the user skipped one item (a file in
-// use) and the rest went on (measured, probe row LOCKED-SKIP); such an item is reported as failed.
+// "any operation aborted" alone is no proof of it - it is set also when the user skipped one item (a
+// file in use) and the rest went on (measured, probe row LOCKED-SKIP); see SalShDelOperationStopped.
 inline BOOL SalShDelOperationCancelled(HRESULT performHr)
 {
     return SalShDelIsCancelCode(performHr);
 }
 
-// The states after one operation over the items [0, count) of which those with InOperation were in
-// it. 'vetoIndex' = the item at which the sink stopped the operation (-1 = none), 'cancelled' = the
-// user cancelled it. 'states' are updated for the items in the operation; 'errors' (may be NULL)
-// get the reason of a failed item. Returns TRUE when another operation is to run (the items after a
-// set-aside one are pending again), FALSE when the run is over.
-inline BOOL SalShDelAfterOperation(int* states, HRESULT* errors, const CSalShDelSeen* seen, int count,
-                                   int vetoIndex, BOOL cancelled)
+// TRUE when no further operation may start after this one: the shell says an operation was aborted
+// and neither the program's veto nor a cancel code explains it. PerformOperations may return success
+// after the user cancelled (Microsoft's documentation) - nothing more is then deleted; the items not
+// reached are reported as not deleted.
+inline BOOL SalShDelOperationStopped(HRESULT performHr, BOOL anyAborted, BOOL anyVeto)
 {
+    return !SalShDelIsCancelCode(performHr) && anyAborted && !anyVeto;
+}
+
+// The states after one operation over the items [0, count) of which those with InOperation were in
+// it; 'cancelled' = the user cancelled it. 'states' are updated for the items in the operation;
+// 'errors' (may be NULL) get the reason of a failed item. An item the shell never reached because
+// the sink stopped the operation at another item is pending again (the shell does not always take
+// the items in the order they were given). Returns TRUE when another operation is to run.
+inline BOOL SalShDelAfterOperation(int* states, HRESULT* errors, const CSalShDelSeen* seen, int count,
+                                   BOOL cancelled)
+{
+    BOOL anyVeto = FALSE;
+    for (int i = 0; i < count; i++)
+        if (seen[i].InOperation && seen[i].Vetoed)
+            anyVeto = TRUE;
     BOOL pendingLeft = FALSE;
     for (int i = 0; i < count; i++)
     {
@@ -81,19 +99,21 @@ inline BOOL SalShDelAfterOperation(int* states, HRESULT* errors, const CSalShDel
         int st;
         if (!seen[i].StillExists)
             st = SALSHDEL_DONE;
-        else if (vetoIndex >= 0 && i == vetoIndex)
+        else if (seen[i].Vetoed)
             st = SALSHDEL_SETASIDE;
-        else if (vetoIndex >= 0 && i > vetoIndex)
+        else if (FAILED(seen[i].FirstError))
+            st = SALSHDEL_FAILED;
+        else if (cancelled)
+            // the item the user cancelled at, and the items not reached, are left by the Cancel; an
+            // item the shell had taken before (skipped, still there) failed
+            st = seen[i].SawPre && !seen[i].CancelPoint ? SALSHDEL_FAILED : SALSHDEL_CANCELLED;
+        else if (anyVeto && !seen[i].SawPre)
         {
             st = SALSHDEL_PENDING; // the operation ended before it - the next one takes it
             pendingLeft = TRUE;
         }
-        else if (FAILED(seen[i].FirstError))
-            st = SALSHDEL_FAILED;
-        else if (cancelled)
-            st = SALSHDEL_CANCELLED; // not reached, or the item the user cancelled at
         else
-            st = SALSHDEL_FAILED; // the shell said done, the item is still there
+            st = SALSHDEL_FAILED; // the shell took it (or ended without it), and it is still there
         states[i] = st;
         if (errors != NULL)
             errors[i] = st == SALSHDEL_FAILED ? seen[i].FirstError : S_OK;
@@ -112,4 +132,36 @@ inline BOOL SalShDelIsReported(int state)
 inline int SalShDelListedCount(int total)
 {
     return total < 0 ? 0 : (total > SALSHDEL_MAX_LISTED ? SALSHDEL_MAX_LISTED : total);
+}
+
+// a path shown in a question or a report: one of more than 'maxUnits' UTF-16 units is shown as its
+// first 'headUnits' and last 'tailUnits' units (cut at whole characters) with "..." between, so that
+// twenty paths of thousands of characters still leave the box on the screen. Returns FALSE when the
+// path is shown whole; else TRUE with the bytes of the head and the byte where the tail starts.
+inline BOOL SalShDelDisplayCut(const char* path, int maxUnits, int headUnits, int tailUnits,
+                               int* headBytes, int* tailStart)
+{
+    int units = SalUtf16UnitsU8(path);
+    if (units <= maxUnits || headUnits + tailUnits >= units)
+        return FALSE;
+    int u = 0;
+    int pos = 0;
+    *headBytes = -1;
+    *tailStart = -1;
+    while (path[pos] != 0)
+    {
+        int len = SalPathFitsDetail::CharLen(path + pos);
+        int cu = len == 4 ? 2 : 1;
+        if (*headBytes < 0 && u + cu > headUnits)
+            *headBytes = pos;
+        if (*tailStart < 0 && units - u <= tailUnits)
+            *tailStart = pos;
+        u += cu;
+        pos += len;
+    }
+    if (*headBytes < 0)
+        *headBytes = pos;
+    if (*tailStart < 0)
+        *tailStart = pos;
+    return TRUE;
 }
