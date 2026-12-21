@@ -386,3 +386,30 @@ guard TOTAL 0; probe **PASS 28, FAIL 0** (rows LINKNET and NETMANY added).
 
 Checks after the fix: build BUILD SUCCEEDED; saltests 662,068 checks, 0 failed; encoding guard
 TOTAL 0; probe **PASS 30, FAIL 0** (row LINKVOL added).
+
+### Review 6 (independent agent, refute-first; HEAD e788637bc)
+
+Refuted on the way: folders of 246 - 259 units are refused at their child, never themselves (the
+directory limit cannot set a drive aside); a name with an unpaired surrogate is recycled with the flag.
+
+- **MUST-1** (severity 5, speed): the volume rule learns only from an item smaller than any bin, so a
+  SUBST drive of files of 1 MB and more still cost two operations per file (100 files 25.7 s, 250
+  files 104 s). Fixed twice over: on a SUBST drive (`QueryDosDeviceW`) the size is no condition, as on
+  a network root; and in general a file refused itself, alone, at a classic length gives its volume a
+  size limit - every file there at least as large is set aside without an operation
+  (`SalShDelSizeRefused`, saltests: "no Recycle Bin" and "larger than the bin" both refuse every larger
+  file) - and the smallest file left on that volume is tried alone at once: refused too, the volume's
+  remaining files follow it. New probe row SUBSTBIG (150 files of 1.1 MB on a SUBST drive): before
+  (HEAD build) **FAIL** - the program still busy when the probe gave up; after **PASS 7.2 s**; and
+  with the SUBST waiver switched off (the size path alone, rebuilt) **PASS 7.2 s**.
+- NOTE-1 the root type is now read once per root (a network root took ~1 ms per item);
+  `GetVolumePathNameW` per folder (~1.5 ms local, ~7 ms over a share) is left - accepted.
+- NOTE-2 a drive set to "Don't move files to the Recycle Bin" is not measured (the system's settings
+  are not this run's to change): if the shell set the recycle flag there and deleted anyway, the
+  delete would be the user's own setting, as in Explorer. Recorded as a limit and a person check.
+
+During this round the maintainer's own copy (the installed 0.6.1) ran for a while: no probe ran then
+(each run checks first); the full probe ran after it had closed.
+
+Checks after the fix: build BUILD SUCCEEDED; saltests 662,072 checks, 0 failed; encoding guard
+TOTAL 0; probe **PASS 32, FAIL 0** (row SUBSTBIG added).

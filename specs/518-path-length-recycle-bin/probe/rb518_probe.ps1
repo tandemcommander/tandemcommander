@@ -275,6 +275,36 @@ function Row-SubstMany {
     catch { Row 'SUBSTMANY' 'ERROR' 'FAIL' ($_.Exception.Message + ' @ ' + $_.ScriptStackTrace) }
     finally { if ($id) { End-Row 'SUBSTMANY' $id $null $before }; if ($drive) { cmd /c ('subst ' + $drive + ': /D') | Out-Null }; Bin-Purge }
 }
+function Row-SubstBig {
+    # review 6 of 518 (MUST-1): files of 1 MB and more on a SUBST drive - the volume rule (small items
+    # only) never fired: two operations per file, 250 files 104 s
+    if (-not (Want 'SUBSTBIG')) { return }
+    $before = Reports; $id = 0; $drive = $null
+    try {
+        Set-Recycle 1
+        $target = $Root + '\substbig'
+        $files = @()
+        $block = New-Object byte[] (1100 * 1024)
+        for ($i = 0; $i -lt 150; $i++) {
+            $f = $target + '\many\b' + ('{0:D3}' -f $i) + '.bin'
+            MkDir2 ([IO.Path]::GetDirectoryName($f)); [IO.File]::WriteAllBytes($LP + $f, $block); $files += $f
+        }
+        foreach ($l in @('Q', 'P', 'O', 'N', 'M')) { if (-not (Test-Path ($l + ':\'))) { $drive = $l; break } }
+        if (-not $drive) { throw 'no free drive letter for SUBST' }
+        cmd /c ('subst ' + $drive + ': "' + $target + '"') | Out-Null
+        $sw = [Diagnostics.Stopwatch]::StartNew()
+        $res = Delete-All 'SUBSTBIG' ($drive + ':\many') @(7, 1) @('Ne', 'No') ([ref]$id)
+        $secs = [math]::Round($sw.Elapsed.TotalSeconds, 1)
+        $kept = @($files | Where-Object { (State $_) -eq 'kept' }).Count
+        $m = Msgs $res
+        $questions = ([regex]::Matches($m, 'Recycle Bin')).Count
+        $ok = $kept -eq 150 -and $questions -ge 1 -and $secs -lt 30 -and -not $res.TimedOut
+        Row 'SUBSTBIG' 'RUN' (V $ok) ("150 files of 1.1 MB on SUBST {0}: kept {1}; {2} s; windows: {3}" -f $drive, $kept, $secs, (Tail $m 200))
+        End-Row 'SUBSTBIG' $id $res.Fatal $before; $id = 0
+    }
+    catch { Row 'SUBSTBIG' 'ERROR' 'FAIL' ($_.Exception.Message + ' @ ' + $_.ScriptStackTrace) }
+    finally { if ($id) { End-Row 'SUBSTBIG' $id $null $before }; if ($drive) { cmd /c ('subst ' + $drive + ': /D') | Out-Null }; Bin-Purge }
+}
 function Row-LockedSkipLong {
     # review 2 of 518 (SHOULD-1): after the user skipped a file in use, a file longer than the classic
     # limit was never tried - it was reported "not deleted" without the question
@@ -558,6 +588,7 @@ try {
     Row-SetAside 'SETASIDE-YES' 6
     Row-LongMany
     Row-SubstMany
+    Row-SubstBig
     Row-MasksDeep
     Row-MasksCyr
     Row-Locked 'LOCKED-SKIP' @('Přeskočit', 'Skip')

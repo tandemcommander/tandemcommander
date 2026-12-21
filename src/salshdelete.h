@@ -35,6 +35,9 @@
 #define SHDEL_OP_CLASSIC -2 // RunOperation: the pending items of a classic length (salpathfits.h)
 #define SHDEL_OP_LIST -3    // RunOperation: the pending items of the given list
 
+#define SHDEL_SIZE_NOTREAD 0xFFFFFFFFFFFFFFFFULL // CShellDelete::Sizes: not read yet
+#define SHDEL_SIZE_NOFILE 0xFFFFFFFFFFFFFFFEULL  // CShellDelete::Sizes: no plain file (a folder, a link, unreadable)
+
 class CShellDelete
 {
 public:
@@ -77,6 +80,9 @@ protected:
     HRESULT StopError; // its result when it failed
     std::vector<std::string> VolumeKeys;      // Recycle: the volume of each item ("" = unknown)
     std::vector<std::string> RefusingVolumes; // Recycle: volumes known to take nothing into the bin
+    std::vector<std::pair<std::string, unsigned __int64>> SizeLimits; // Recycle: volume -> the smallest
+                                                                      // file refused there itself
+    std::vector<unsigned __int64> Sizes; // Recycle: file sizes read on demand (SHDEL_SIZE_*)
 
     // one shell operation over the pending items 'only' selects (SHDEL_OP_*, or the index of one
     // item); TRUE = items are pending again (after a set-aside one)
@@ -85,11 +91,13 @@ protected:
     void RunRecycle(HWND owner, int mode);
     // Recycle: one item alone; refused alone in a way only its volume explains -> the volume is
     // remembered and its other pending items are set aside (SalShDelVolumeRefuses)
-    void RunAlone(HWND owner, int mode, int i);
+    void RunAlone(HWND owner, int mode, int i, BOOL probeSmallest = TRUE);
+    // Recycle: the size of item 'i' when it is a plain file (read once)
+    BOOL ItemFileSize(int i, unsigned __int64* size);
     // Recycle: the pending items on a volume known to take nothing are set aside
     void SetAsideOnRefusingVolumes();
     // Recycle: TRUE when item 'i' is on a volume known to take nothing into the Recycle Bin
-    BOOL OnRefusingVolume(int i) const;
+    BOOL OnRefusingVolume(int i); // ... or a file at least as large as one its volume refused
 };
 
 // TRUE when Windows' own setting "Display delete confirmation dialog" is on - then the program asks

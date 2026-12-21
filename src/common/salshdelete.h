@@ -100,6 +100,15 @@ inline BOOL SalShDelVolumeRefuses(BOOL refusedSelf, BOOL alone, BOOL classicLeng
     return refusedSelf && alone && classicLength && smallerThanAnyBin;
 }
 
+// TRUE when a file of 'size' bytes is refused by a volume that refused a file of 'limit' bytes itself,
+// alone, at a classic length: the causes left are "no Recycle Bin" and "larger than the bin" - both
+// refuse every file at least as large (review 6 of 518: a SUBST drive of files of 1 MB and more cost
+// two operations per file). A folder (its size is not known) never.
+inline BOOL SalShDelSizeRefused(BOOL isFile, unsigned __int64 size, unsigned __int64 limit)
+{
+    return isFile && size >= limit;
+}
+
 // The states after one operation over the items [0, count) of which those with InOperation were in
 // it; 'cancelled' = the user cancelled it. 'states' are updated for the items in the operation;
 // 'errors' (may be NULL) get the reason of a failed item. An item the shell never reached because

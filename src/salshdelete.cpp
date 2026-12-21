@@ -648,13 +648,51 @@ BOOL CShellDelete::RunOperation(HWND owner, int mode, int only, const std::vecto
     return again && !Stopped;
 }
 
-BOOL CShellDelete::OnRefusingVolume(int i) const
+// the size of a plain file (not a folder, not a link); FALSE when it is none or cannot be read
+static BOOL ShellDeleteFileSize(const char* pathU8, unsigned __int64* size)
+{
+    WIN32_FIND_DATAW fd;
+    HANDLE h = SalFindFirstFile(pathU8, &fd);
+    if (h == INVALID_HANDLE_VALUE)
+        return FALSE;
+    FindClose(h);
+    if (fd.dwFileAttributes & (FILE_ATTRIBUTE_DIRECTORY | FILE_ATTRIBUTE_REPARSE_POINT))
+        return FALSE;
+    *size = ((unsigned __int64)fd.nFileSizeHigh << 32) | fd.nFileSizeLow;
+    return TRUE;
+}
+
+BOOL CShellDelete::ItemFileSize(int i, unsigned __int64* size)
+{
+    if (i < 0 || i >= (int)Sizes.size())
+        return FALSE;
+    if (Sizes[i] == SHDEL_SIZE_NOTREAD)
+    {
+        unsigned __int64 sz;
+        Sizes[i] = ShellDeleteFileSize(Items[i].PathU8, &sz) && sz < SHDEL_SIZE_NOFILE ? sz : SHDEL_SIZE_NOFILE;
+    }
+    if (Sizes[i] == SHDEL_SIZE_NOFILE)
+        return FALSE;
+    *size = Sizes[i];
+    return TRUE;
+}
+
+BOOL CShellDelete::OnRefusingVolume(int i)
 {
     if (i < 0 || i >= (int)VolumeKeys.size() || VolumeKeys[i].empty())
         return FALSE;
     for (size_t v = 0; v < RefusingVolumes.size(); v++)
         if (SalPathEqualOrdinalCI(VolumeKeys[i].c_str(), RefusingVolumes[v].c_str()))
             return TRUE;
+    for (size_t v = 0; v < SizeLimits.size(); v++)
+    {
+        if (SalPathEqualOrdinalCI(VolumeKeys[i].c_str(), SizeLimits[v].first.c_str()))
+        {
+            unsigned __int64 size;
+            BOOL isFile = ItemFileSize(i, &size);
+            return SalShDelSizeRefused(isFile, isFile ? size : 0, SizeLimits[v].second);
+        }
+    }
     return FALSE;
 }
 
@@ -667,7 +705,7 @@ void CShellDelete::SetAsideOnRefusingVolumes()
             Items[i].State = SALSHDEL_SETASIDE;
 }
 
-void CShellDelete::RunAlone(HWND owner, int mode, int i)
+void CShellDelete::RunAlone(HWND owner, int mode, int i, BOOL probeSmallest)
 {
     Items[i].SetAsideInBatch = FALSE;
     RunOperation(owner, mode, i);
@@ -678,18 +716,56 @@ void CShellDelete::RunAlone(HWND owner, int mode, int i)
         it.State = SALSHDEL_FAILED;
         it.Error = E_OUTOFMEMORY;
     }
-    // on a network root the size is no condition: a share takes nothing unless it is a redirected
-    // folder of the user, and one large file must not cost an operation per item there (a bin of a
-    // redirected folder smaller than that file makes the rule ask about the other items - nothing lost)
-    if (it.State == SALSHDEL_SETASIDE && !VolumeKeys[i].empty() && !ShellDeleteInRecycleBinFolder(it.PathU8) &&
-        SalShDelVolumeRefuses(it.RefusedSelf, TRUE, SalPathFitsU8(it.PathU8, SAL_PATHFIT_CLASSIC),
+    if (it.State != SALSHDEL_SETASIDE || VolumeKeys[i].empty() || ShellDeleteInRecycleBinFolder(it.PathU8) ||
+        !it.RefusedSelf || !SalPathFitsU8(it.PathU8, SAL_PATHFIT_CLASSIC))
+        return; // nothing to learn: not refused itself, alone, at a classic length, on a known volume
+    // on a network root and a SUBST drive the size is no condition: a share takes nothing unless it is
+    // a redirected folder of the user, a SUBST drive never (measured) - one large file must not cost an
+    // operation per item there (a bin of a redirected folder smaller than that file makes the rule ask
+    // about the other items - nothing lost)
+    if (SalShDelVolumeRefuses(TRUE, TRUE, TRUE,
                               ShellDeleteRootType(it.PathU8) == DRIVE_REMOTE ||
+                                  (it.PathU8[1] == ':' && ShellDeleteIsSubstDrive(it.PathU8[0])) ||
                                   ShellDeleteSmallerThan(it.PathU8, SALSHDEL_SMALL_BYTES)))
     {
         TRACE_I("CShellDelete: the volume of " << it.PathU8 << " takes nothing into the Recycle Bin");
         RefusingVolumes.push_back(VolumeKeys[i]);
         SetAsideOnRefusingVolumes();
+        return;
     }
+    // a large file refused: every file of that volume at least as large is refused too
+    // (SalShDelSizeRefused); then the smallest file left there is tried alone at once - refused too,
+    // the rest of the volume's files follow it without an operation each (review 6 of 518)
+    unsigned __int64 size;
+    if (!ItemFileSize(i, &size))
+        return;
+    size_t v = 0;
+    while (v < SizeLimits.size() && !SalPathEqualOrdinalCI(SizeLimits[v].first.c_str(), VolumeKeys[i].c_str()))
+        v++;
+    if (v == SizeLimits.size())
+        SizeLimits.push_back(std::make_pair(VolumeKeys[i], size));
+    else if (size < SizeLimits[v].second)
+        SizeLimits[v].second = size;
+    SetAsideOnRefusingVolumes();
+    if (!probeSmallest || Cancelled || Stopped)
+        return;
+    int smallest = -1;
+    unsigned __int64 smallestSize = 0;
+    for (int j = 0; j < GetCount(); j++)
+    {
+        unsigned __int64 sz;
+        if (j == i || Items[j].State != SALSHDEL_PENDING || !SalPathFitsU8(Items[j].PathU8, SAL_PATHFIT_CLASSIC) ||
+            VolumeKeys[j].empty() || !SalPathEqualOrdinalCI(VolumeKeys[j].c_str(), VolumeKeys[i].c_str()) ||
+            !ItemFileSize(j, &sz))
+            continue;
+        if (smallest < 0 || sz < smallestSize)
+        {
+            smallest = j;
+            smallestSize = sz;
+        }
+    }
+    if (smallest >= 0)
+        RunAlone(owner, mode, smallest, FALSE);
 }
 
 void CShellDelete::RunRecycle(HWND owner, int mode)
@@ -699,6 +775,7 @@ void CShellDelete::RunRecycle(HWND owner, int mode)
     try
     {
         VolumeKeys.assign(GetCount(), std::string());
+        Sizes.assign(GetCount(), SHDEL_SIZE_NOTREAD);
         std::string lastFolder, lastKey; // the items of one folder share the key (one check of its parents)
         BOOL haveLast = FALSE;
         for (int i = 0; i < GetCount(); i++)
@@ -878,6 +955,10 @@ void CShellDelete::Run(HWND parent, int mode, const char* sewCaption)
 {
     CALL_STACK_MESSAGE3("CShellDelete::Run(, %d, %s)", mode, sewCaption);
 
+    std::string lastRoot;
+    UINT lastRootType = DRIVE_UNKNOWN;
+    BOOL haveRootType = FALSE;
+
     for (int i = 0; i < GetCount(); i++)
     {
         if (Items[i].State != SALSHDEL_PENDING)
@@ -901,7 +982,15 @@ void CShellDelete::Run(HWND parent, int mode, const char* sewCaption)
             // Windows as the link). A network root is left to the shell - Windows recycles a
             // redirected folder of the user there (review 4) - and to the volume rule (RunAlone),
             // which sets the rest of a refusing share aside after one refusal.
-            UINT type = ShellDeleteRootType(Items[i].PathU8);
+            size_t rootLen = ShellDeleteRootLen(Items[i].PathU8);
+            std::string root(Items[i].PathU8, rootLen);
+            if (!haveRootType || rootLen == 0 || !SalPathEqualOrdinalCI(root.c_str(), lastRoot.c_str()))
+            {
+                lastRootType = ShellDeleteRootType(Items[i].PathU8); // one call per root (review 6: a network
+                lastRoot = root;                                     // root took ~1 ms per item)
+                haveRootType = rootLen != 0;
+            }
+            UINT type = lastRootType;
             if (type == DRIVE_REMOVABLE || type == DRIVE_CDROM || type == DRIVE_RAMDISK)
                 Items[i].State = SALSHDEL_SETASIDE;
         }

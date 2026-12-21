@@ -125,6 +125,10 @@ static void TestShellDelete518()
     CHECK(!SalShDelVolumeRefuses(TRUE, TRUE, FALSE, TRUE)); // a long path: the length is the cause
     CHECK(!SalShDelVolumeRefuses(TRUE, TRUE, TRUE, FALSE)); // a large item: the bin's size may be the cause
     CHECK(SALSHDEL_SMALL_BYTES == 1048576);
+    CHECK(SalShDelSizeRefused(TRUE, 2000000, 2000000));  // as large as the refused one
+    CHECK(SalShDelSizeRefused(TRUE, 5000000, 2000000));
+    CHECK(!SalShDelSizeRefused(TRUE, 1999999, 2000000)); // smaller: the shell decides
+    CHECK(!SalShDelSizeRefused(FALSE, 5000000, 2000000)); // a folder: never by size
 
     // [short, folder with a deep item, short]: the sink stopped at item 1
     {
