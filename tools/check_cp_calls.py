@@ -328,6 +328,9 @@ SLN_REL = "src/vcxproj/salamand.sln"
 # projects of an on plug-in that are built from vendored code only: not ours, never guarded
 VENDORED_PROJECTS = ("src/plugins/7zip/vcxproj/7ZA/7za.dll.vcxproj",
                      "src/plugins/pictview/vcxproj/exif/exif.vcxproj")
+# vendored projects outside the plug-in folders, built for the plug-ins (sqlite.dll): reported, not
+# guarded; their own source src/common/lstrfix.cpp gets the core's text scan (review 2 of 521)
+VENDORED_SHARED_PROJECTS = ("src/vcxproj/sqlite/sqlite.vcxproj",)
 # folders of vendored code inside a plug-in's folder (not scanned)
 VENDORED_DIRS = ("src/plugins/7zip/7za/", "src/plugins/pictview/exif/", "src/plugins/portables/wtl/")
 # guarded, but not built by build.cmd: scanned like the others and only reported as not built
@@ -409,6 +412,9 @@ def project_include_dirs(root, proj_rel):
     return dirs
 
 
+PCH_ELEMENT_RE = r"<PrecompiledHeader[^>/]*>\s*(\w*)\s*</PrecompiledHeader>"
+
+
 def project_sources(root, proj_rel):
     """[(rel source, pch)] of the project's ClCompile items; pch is 'Use', 'Create' or 'NotUsing'
     (an item's own setting for any configuration wins over the project's default)."""
@@ -418,14 +424,15 @@ def project_sources(root, proj_rel):
     default = "NotUsing"
     for f in project_imports(root, proj_rel):
         for m in re.finditer(r"<ClCompile>(.*?)</ClCompile>", read_text(os.path.join(root, f)), re.S):
-            pm = re.search(r"<PrecompiledHeader[^>]*>\s*(\w+)\s*</PrecompiledHeader>", m.group(1))
-            if pm and pm.group(1) in ("Use", "NotUsing"):
-                default = pm.group(1)
+            pm = re.search(PCH_ELEMENT_RE, m.group(1))
+            if pm and (pm.group(1) or "NotUsing") in ("Use", "NotUsing"):
+                default = pm.group(1) or "NotUsing"
     out = []
     text = read_text(path)
     for m in re.finditer(r"<ClCompile\s+Include=\"([^\"]+)\"\s*(/>|>(.*?)</ClCompile>)", text, re.S):
         src = rel_of(root, os.path.normpath(os.path.join(os.path.dirname(path), m.group(1))))
-        vals = set(re.findall(r"<PrecompiledHeader[^>]*>\s*(\w+)\s*</PrecompiledHeader>", m.group(3) or ""))
+        # an empty element (as Visual Studio writes it) means "not using precompiled headers"
+        vals = set(v or "NotUsing" for v in re.findall(PCH_ELEMENT_RE, m.group(3) or ""))
         if "NotUsing" in vals:
             pch = "NotUsing"
         elif "Create" in vals:
@@ -537,6 +544,10 @@ def guarded_projects(root):
             continue
         if not built:
             unbuilt.append(name)
+            continue
+        if p in VENDORED_SHARED_PROJECTS:
+            report.append("report: %s (%s) is vendored code: not guarded (its src/common/lstrfix.cpp is "
+                          "scanned with the core)" % (name, p))
             continue
         if owner is None or owner not in on:
             continue
@@ -867,6 +878,7 @@ def plugin_self_test():
             '<ClCompile Include="..\\aa.cpp" />\n'
             '<ClCompile Include="..\\loose.cpp"><PrecompiledHeader>NotUsing</PrecompiledHeader></ClCompile>\n'
             '<ClCompile Include="..\\viaheader.cpp"><PrecompiledHeader>NotUsing</PrecompiledHeader></ClCompile>\n'
+            '<ClCompile Include="..\\empty.cpp">\n  <PrecompiledHeader Condition="x64">\n  </PrecompiledHeader>\n</ClCompile>\n'
             '<ClCompile Include="..\\..\\..\\common\\dep\\v\\v.c"><PrecompiledHeader>NotUsing</PrecompiledHeader></ClCompile>\n')
         put("src/plugins/aa/precomp.cpp", '#include "precomp.h"\n')
         put("src/plugins/aa/precomp.h", "#include <windows.h>\n")
@@ -874,6 +886,7 @@ def plugin_self_test():
         put("src/plugins/aa/loose.cpp", "#include <windows.h>\nvoid g() {}\n")
         put("src/plugins/aa/own.h", '#include <windows.h>\n#include "../../common/salnocpcalls.h"\n')
         put("src/plugins/aa/viaheader.cpp", '#include "own.h"\nvoid h() {}\n')
+        put("src/plugins/aa/empty.cpp", '#include <windows.h>\nvoid e() {}\n')
         put("src/common/dep/v/v.c", "void v(void) {}\n")
         put("src/plugins/bb/bb.cpp", "void b() { CreateFile(p,0,0,0,0,0,0); DeleteFileA(q); }\n")
         guarded, report, pfind, off = guarded_projects(tmp)
@@ -881,6 +894,7 @@ def plugin_self_test():
         msgs = [m for _, _, m in pfind + findings]
         check("precomp without guard", any("include salnocpcalls.h last" in m for m in msgs), repr(msgs))
         check("opt-out without guard", any(r == "src/plugins/aa/loose.cpp" for r, _, _ in findings), repr(findings))
+        check("empty PrecompiledHeader element is an opt-out", any(r == "src/plugins/aa/empty.cpp" for r, _, _ in findings), repr(findings))
         check("opt-out through its header", not any(r == "src/plugins/aa/viaheader.cpp" for r, _, _ in findings), repr(findings))
         counts = dict(off_plugin_counts(tmp, off, name_forms(["CreateFileA", "DeleteFileA"])))
         check("off plug-in reported", counts.get("bb") == 2, repr(counts))
@@ -888,6 +902,7 @@ def plugin_self_test():
         check("vendored source skipped", "src/common/dep/v/v.c" not in files, repr(files))
         put("src/plugins/aa/precomp.h", '#include <windows.h>\n#include "../../common/salnocpcalls.h"\n')
         put("src/plugins/aa/loose.cpp", '#include <windows.h>\n#include "../../common/salnocpcalls.h"\nvoid g() {}\n')
+        put("src/plugins/aa/empty.cpp", '#include <windows.h>\n#include "../../common/salnocpcalls.h"\nvoid e() {}\n')
         put("plugins.cfg", "aa=on\nbb=off\n")
         guarded, report, pfind, off = guarded_projects(tmp)
         files, projs, findings = plugin_scan_files(tmp, guarded)

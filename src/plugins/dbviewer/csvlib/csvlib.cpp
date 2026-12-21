@@ -20,6 +20,8 @@
 
 #include "csvlib.h"
 #include "splunicode.h"
+// feature 521: compiled without the precompiled header - the guard of code-page calls itself, last
+#include "../../../common/salnocpcalls.h"
 
 // only an optimization detail
 extern BOOL IsAlphaNumeric[256]; // TRUE/FALSE array for characters (FALSE = not a letter or digit)

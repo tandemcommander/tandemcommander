@@ -16,12 +16,11 @@
                  panel; the dialogs answered OK. PASS = the archive holds seed.txt and the file
       END rows   the program exits with 0, no stray window, no new bug report, and (Debug) no
                  "monitored handles remained opened" message
-      NOT DRIVEN FTPS-FOLDER (the FTP plug-in loads OpenSSL from a program folder named outside the
-                 code page: needs an FTPS server) - owed to a person. SFX-ICON and SFX-SETTINGS (ZIP:
-                 the self-extractor's icon change and its settings Export / Import) are unreachable in
-                 the shipped build: no .sfx package ships (plugins\zip has no sfx folder), so the
-                 option is disabled and Create SFX says no package is installed (features 106, 212) -
-                 recorded, owed to nobody.
+      NOT DRIVEN unreachable in the shipped build, recorded and owed to nobody: FTPS-FOLDER (the FTP
+                 plug-in loads OpenSSL from utils\libeay32.dll / ssleay32.dll, which do not ship - FTPS
+                 is not available, PRIVACY.md), SFX-ICON and SFX-SETTINGS (ZIP: the self-extractor's
+                 icon change and its settings Export / Import - no .sfx package ships, plugins\zip has
+                 no sfx folder, so the option is disabled; features 106, 212).
     MUST run through tools\run_on_hidden_desktop.ps1. Registry exported, restored and verified.
     Exit code = number of FAIL rows.
 #>
@@ -179,7 +178,7 @@ try {
     }
     Run-Pack
     foreach ($nd in @(
-            @('FTPS-FOLDER', 'the FTP plug-in loads OpenSSL from a program folder named outside the code page - needs an FTPS server; owed to a person'),
+            @('FTPS-FOLDER', 'FTP: OpenSSL from a program folder named outside the code page - unreachable in the shipped build (the OpenSSL libraries do not ship, FTPS is not available)'),
             @('SFX-ICON', 'ZIP: a self-extractor with another icon - unreachable in the shipped build (no .sfx package ships, the option is disabled)'),
             @('SFX-SETTINGS', 'ZIP: Export / Import of the self-extractor settings - unreachable in the shipped build (no .sfx package ships)'))) {
         if (Want $nd[0]) { Row $nd[0] 'RUN' 'NOT DRIVEN' $nd[1] }

@@ -22,6 +22,10 @@
 // splunicode.h pulls in <windows.h>, which must be seen BEFORE DBFLib.h - that
 // header defines its own BOOL/TRUE/FALSE macros that would break the SDK typedefs
 #include "splunicode.h"
+// feature 521: compiled without the precompiled header - the guard of code-page calls itself, before
+// DBFLib.h (its BOOL / TRUE / FALSE macros must not reach the system headers the guard includes);
+// it covers everything below, this library's header included
+#include "../../../common/salnocpcalls.h"
 
 #include "DBFLib.h"
 #include "../../../common/saldbflayout.h" // feature 482: a field must fit the record

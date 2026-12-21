@@ -108,9 +108,9 @@ name to Windows in the code page: no Inbox item.
 - GUI probe `probe/cp521_probe.ps1` (hidden desktop, ACP 1250, Debug): F3 on Chinese / Czech names
   opens CodeView, MD View, DB Viewer and PictView; F5 packs a Chinese name into a ZIP in a Czech
   folder; every program exit clean with no handle-tracker message: 10 PASS / 0 FAIL / 3 NOT DRIVEN
-  (FTPS from a program folder outside the code page - owed to a person; the SFX icon change and the
-  SFX settings Export / Import - unreachable in the shipped build, see *Review*); registry restored
-  and identical. Its first run used the fixture root
+  (FTPS from a program folder outside the code page, the SFX icon change and the SFX settings
+  Export / Import - all three unreachable in the shipped build, see *Review*); registry restored and
+  identical. Its first run used the fixture root
   `%TEMP%\tc521` - the run's own scratch folder, which it removed (build logs only); the root is now
   `%TEMP%\tc521probe`.
 
@@ -120,7 +120,8 @@ name to Windows in the code page: no Inbox item.
   `INVALID_HANDLE_VALUE`): a file that could not be opened went on to read headers from an invalid
   handle; now `INVALID_HANDLE_VALUE` -> FALSE (severity 3).
 - FTP: FTPS failed when the program folder had a letter outside the code page (the OpenSSL
-  libraries were looked for under a `?` path) - fixed by the conversion (severity 4).
+  libraries were looked for under a `?` path) - fixed by the conversion (severity 4 as code;
+  unreachable in the shipped build, which has no OpenSSL libraries - review round 2).
 - ZIP: the SFX icon change refused an archive name outside the code page; Export of the SFX
   settings used the best-fit code-page dialog (another existing file could be overwritten after its
   Yes) - fixed by the conversion (severity 5 as code; unreachable in the shipped build, which has no
@@ -183,3 +184,33 @@ No MUST. SHOULD / NOTE, each checked and handled:
 6. NOTE: `htmlhelp.h` (included by the guard) uses `DWORD_PTR` - harmless in the x86 shell extension;
    PictView's ATL headers are now in its precompiled header for every x64 source - intended (they
    must come before the guard).
+
+### Round 2 (independent agent, at ee74913ed)
+
+1. **MUST**: DB Viewer's `csvlib.cpp` and `dbflib.cpp` are compiled without the precompiled header
+   (`dbviewer.vcxproj` writes an empty `<PrecompiledHeader>` element - Visual Studio's "not using")
+   and did not include the guard; the check read the empty element as "no setting" and took the
+   project's "Use", so it passed. The reviewer compiled `dbflib.cpp` with an added `CreateFile` /
+   `::DeleteFileA`: no C4995. No code-page call is in them today (CRT `fopen` only). **Fixed**: both
+   include `salnocpcalls.h` (`csvlib.cpp` last; `dbflib.cpp` right after `splunicode.h`, before
+   `DBFLib.h`, whose `BOOL` / `TRUE` / `FALSE` macros must not reach the system headers - the guard
+   covers everything below it); `project_sources` reads an empty element as `NotUsing` (in a project
+   default too), self-test fixture added (65 checks, 0 failed). Negative control: the two sources
+   without the include -> the check fails with 2 findings (`compiled without the precompiled header
+   and does not include salnocpcalls.h`); with it -> OK. The empty element elsewhere (7-Zip, TAR,
+   Automation, the core) is on vendored or `dep` sources only (reviewer, from the tlogs).
+2. SHOULD: the FTPS row cannot be done by a person either - `InitSSL` loads `utils\libeay32.dll` /
+   `ssleay32.dll`, which do not ship (`Release_x64\utils` holds `sqlite.dll` only; `PRIVACY.md`: FTPS
+   is not available; item `ftp-decide-on-the-dormant-openssl-1-0-ftps-code`). **Confirmed**: recorded as
+   unreachable like the SFX rows; no line goes to the release checklist (supersedes round 1, item 3).
+3. NOTE: code a precompiled header includes before the guard (an inline helper) is not refused - as in
+   520's design. The reviewer scanned every header pulled in before the guard: declarations only, no
+   call. **Accepted** (the text scan of the check covers every `src/plugins/shared` header and the
+   headers the guarded sources include, so a listed call there is still a finding).
+4. NOTE: the vendored `sqlite.vcxproj` (with `src/common/lstrfix.cpp`) was skipped without a report.
+   **Fixed**: reported as vendored, `lstrfix.cpp` gets the core's text scan.
+5. NOTE: PictView's ATL in every x64 source - harmless (as round 1).
+
+Re-run by the reviewer: a negative control in 54 source folders of the 21 plug-ins (all refuse an
+added call, a marked one compiles), `/W0`, `/w`, `/wd4995` do not switch the guard off, saltests
+662,211 / 0, encoding guard 0, conversions read without further finding.
