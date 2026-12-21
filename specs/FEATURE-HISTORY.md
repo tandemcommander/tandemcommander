@@ -27,7 +27,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 | Build, signing, installer, winget, CI | 002, 050, 072, 077, 080, 091, 428, 441, 443, 447, 456, 496 |
 | Backlog and project tooling | 242, 243, 247, 265, 342, 344, 371, 411, 412, 414, 415, 419, 426, 429, 435, 437, 438, 439, 470 |
 | Releases and pre-release reviews | 056, 068, 243, 343 |
-| Translations (pipeline, policy, pins) | 038, 039, 055, 409, 462 (Git terminology, access-key clashes); string additions in 084, 101, 106, 123, 420, 421 |
+| Translations (pipeline, policy, pins) | 038, 039, 055, 409, 462 (Git terminology, access-key clashes), 517 (popup and string identity, menu check); string additions in 084, 101, 106, 123, 420, 421 |
 | Rebrand, identity | 046 |
 | Encoding: UTF-8 / WTF-8 contracts, names, dialogs, titles | 052, 058, 066, 068, 069, 075, 092, 093, 100, 101, 121, 248, 256, 261, 264, 283, 289, 300, 379, 381, 397, 398, 445, 446, 453, 464, 465 |
 | Long paths, buffers | 088, 095, 097, 098, 121, 251, 259, 270, 274, 276, 280, 286, 291, 293, 295, 298, 299, 301, 304, 305, 311, 315, 380, 386, 389, 392, 468, 469, 498, 516 |
@@ -9677,3 +9677,22 @@ a few early ones are out of sequence).
     checklist); four refute-first reviews (1: MUST - the bar created buttons the user menu could not
     hold; 2: MUST - the 259-byte refusal broke the lengths decision, the limits lifted; 3: no MUST, low
     memory could empty the stored menu; 4: no MUST, the page copy) plus a read-only second opinion.
+- 517-menu-popup-captions: in all eight shipped translations the top menus of six windows (internal
+  viewer, File Comparator, Disk Map, two FTP menus, ZIP SFX) showed the last popup's caption on every
+  popup (Czech viewer: seven times "Nápověda"; 66 menus in all 11 language folders) - the merge keyed
+  every popup by id 0 since 038. Now a popup is keyed `#popup:<anchor>:<rank>` (anchor = id of the
+  first command after it) and carried only when its shape agrees (`PopupShape`: chain length, command
+  sets, no command moved between popups - else a gap); a string is matched by its id, so removing a
+  bundle needs no re-key (084's hazard: main 1074 gaps a language, now 0). `translate.menucheck`
+  fails a translated menu that gives popups with different English one caption - in the merge (exit
+  1 after writing) and in the language-module build (languages it builds). 273 captions restored from
+  3945ecf7, 8 translated, pins for cs/sk/ro "&Log", fr "&Options" (with `IDS_FFMENU_OPTIONS` kept
+  "Op&tions": the Find dialog's "N&om:" owns Alt+O, the menu bar takes Alt first), fr zip "&Fichier",
+  nl "B&ewerken" / "&Help". Traps: the accelerator dedupe treats a flat MENU section as one scope;
+  a `#text` pin rewrites every row of that English text, also strings of other menus; restored
+  originals can share a letter with the host dialog (Inbox). Ukrainian (off) keeps English popups
+  until merged. `build_langs.ps1` now quotes translator paths with spaces (they hung the export).
+  From backlog item `translated-menus-show-the-last-caption-on-every-popup`. menucheck main 253 pairs
+  / 66 menus -> 0; built `.slg` 48 menus -> 0; 28 unit tests (22 of 25 fail on main); four
+  refute-first reviews (1: MUST build check on disabled languages; 2: no MUST, carry across moved
+  commands; 3: MUST the French Find Alt+O; 4: clean) plus a read-only second opinion.

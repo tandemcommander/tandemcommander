@@ -38,7 +38,7 @@
 
 - [X] T014 [P] Update `tools/translate/README.md` (popup key, string identity, menucheck), `.claude/skills/tandem-backlog-implement/stop-rules.md` §2.13 step 2, `CLAUDE.md` rule 084 line
 - [X] T015 `python tools/check_encoding.py --strict`, `.\build.cmd full` (menucheck 0 findings), export built `.slg` and run menucheck on it (0, before 48); fix-log after-measurements
-- [ ] T016 Add the person check line (open a translated viewer / File Comparator menu) to the release checklist at closing
+- [X] T016 Add the person check line (open a translated viewer / File Comparator menu) to the release checklist at closing
 
 ## Dependencies
 

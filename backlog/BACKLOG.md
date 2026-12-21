@@ -13,13 +13,12 @@ procedure: `RELEASE.md`.
 
 Last triaged: 2026-12-21
 
-Go to: [In progress](#in-progress) (1) · [Next](#next) (209) · [Decisions for the maintainer](#decisions-for-the-maintainer) (32) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (57) · [Parked](#parked) (50) · [Rejected](#rejected) (45) · [Legend](#legend)
+Go to: [In progress](#in-progress) (0) · [Next](#next) (209) · [Decisions for the maintainer](#decisions-for-the-maintainer) (32) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (58) · [Parked](#parked) (50) · [Rejected](#rejected) (45) · [Legend](#legend)
 
 ## In progress
 
 | # | Item | Type | Sev | Area | Feature |
 |---|---|---|---|---|---|
-| 1 | [Translation merge: menus get the last caption, bundles need a re-key](items/translated-menus-show-the-last-caption-on-every-popup/desc.md) | bug | 6 | translations | 517 |
 
 ## Next
 
@@ -437,6 +436,7 @@ Go to: [In progress](#in-progress) (1) · [Next](#next) (209) · [Decisions for 
 | [Plug-in property sheets show Cancel and Help in the system language](items/plug-in-property-sheets-show-cancel-and-help-in-the-system/desc.md) | bug | 1 | translations | review:511 | 2026-12-17 |
 | [Probe captures committed by earlier features may show the maintainer's screen](items/probe-captures-committed-by-earlier-features-may-show-the/desc.md) | bug | 6 | privacy-security | measure:512 | 2026-12-17 |
 | [Disk Map out-of-memory: tests cannot tell its message from the cancel text](items/disk-map-out-of-memory-tests-cannot-tell-its-message-from/desc.md) | tech-debt | 2 | other-plugins | review:514 | 2026-12-20 |
+| [Translated menu captions share an Alt letter with the window hosting the menu](items/translated-menu-captions-share-an-alt-letter-with-the-window/desc.md) | bug | 2 | translations | review:517 | 2026-12-21 |
 | [Translation merge: accelerator dedupe treats a whole menu as one scope](items/translation-merge-accelerator-dedupe-treats-a-whole-menu-as/desc.md) | bug | 3 | translations | review:517 | 2026-12-21 |
 | [Viewer close pending on an OK box closes its system menu every tick](items/viewer-close-pending-on-an-ok-box-closes-its-system-menu/desc.md) | bug | 1 | viewer | review:515 | 2026-12-21 |
 | [Viewer exit after the long-line question still scans a huge line](items/viewer-exit-after-the-long-line-question-still-scans-a-huge/desc.md) | bug | 3 | viewer | review:515 | 2026-12-21 |

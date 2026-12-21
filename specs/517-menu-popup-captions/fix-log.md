@@ -239,3 +239,21 @@ BUILD SUCCEEDED, `menucheck: 0 finding(s) in 176 file(s)`, 198 language modules 
 
 Checks after: 28 unit tests OK; `slt --verify` byte-exact; menucheck 0 in 236 files; `.\build.cmd full`
 BUILD SUCCEEDED, `menucheck: 0 finding(s) in 176 file(s)`, 198 language modules OK.
+
+### Review 4 (independent agent, refute-first) at ff384656
+
+No MUST, no SHOULD. Re-measured: 28 tests OK; menucheck HEAD 0 / main 253; re-merge of the 5 modules
+in a worktree of HEAD 0 gaps and no change; the `IDS_FFMENU_OPTIONS` pin proven by a negative control
+(without it 13340 becomes "&Options" again); every changed popup caption checked against its
+siblings at every level of the menu (nesting rebuilt from the English `.rc`) in 8 languages: no
+duplicate at HEAD; the windows hosting the menus checked. NOTEs (severity 2, both to the Inbox as one
+item, `translated-menu-captions-share-an-alt-letter-with-the-window`): restored original captions of
+the ZIP SFX dialog's menu share a letter with the dialog's own controls in cs/sk/de/es/hu/nl (the
+controls keep their Alt keys, as on main; only the caption letter is idle), and FileComp's Alt+D
+accelerator wins over the restored German "&Datei". Not 517 regressions: on main those popups could
+not be told apart at all.
+
+## Left to a person
+
+- T016: open a translated internal viewer and File Comparator (e.g. Czech) and see distinct menu
+  captions - a line of the release checklist.
