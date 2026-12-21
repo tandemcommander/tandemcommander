@@ -8,7 +8,7 @@ source: manual
 who: agent
 created: 2026-12-20
 updated: 2026-12-21
-verified: -
+verified: 2026-12-21 ad107f3de
 effort: L
 feature: -
 related: [ci-builds-only-debug-and-runs-none-of-the-build-checks]
@@ -64,3 +64,4 @@ Found on 2026-12-20 while checking a comparison of the Open Salamander forks mad
 - 2026-12-20 — moved to Next
 - 2026-12-20 — maintainer decisions 2026-12-20: never split, ten attempts
 - 2026-12-21 — related item heap-corruption-after-f3-on-a-32-000-character-path done in feature 515
+- 2026-12-21 — verified at ad107f3de: gap confirmed at ad107f3de: no repeatable long-path/Unicode suite in tools/ or bin/; attached driver ignores crash events in Classify and lacks SbxNative.cs
