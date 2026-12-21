@@ -1,0 +1,2 @@
+menus with one caption on every popup: 0
+other duplicate ids: 0

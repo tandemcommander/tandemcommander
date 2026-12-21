@@ -1,0 +1,67 @@
+chinesesimplified/diskmap [MENU 109]: '&File'->'文件(&F)'; '&View'->'查看(&V)'; '&Options'->'选项(&O)'; 'Tooltip Path &Format'->'工具提示路径格式(&F)'; '&Help'->'帮助(&H)'
+chinesesimplified/filecomp [MENU 600]: '&File'->'文件(&F)'; '&Edit'->'编辑(&E)'; '&View'->'查看(&V)'; '&Options'->'选项(&O)'; '&Help'->'帮助(&H)'
+chinesesimplified/ftp [MENU 1105]: '&Log'->'日志(&L)'; '&Options'->'选项(&O)'; '&Help'->'&帮助'
+chinesesimplified/ftp [MENU 1109]: '&Insert'->'插入(&I)'; '&Skip'->'跳过(&S)'; '&Assign to Column'->'分配到行(&A)'; '&Cut White Spaces in Column'->'剪切列中的空格(&C)'; 'State &Variables and Operators for Expressions'->'状态变量和操作符表达式(&V)'; '&Others'->'其它(&O)'
+chinesesimplified/salamand [MENU 6010]: '&File'->'文件(&F)'; 'Ot&her Files'->'其他文件(&t)'; '&Edit'->'编辑(&E)'; '&Search'->'搜索(&S)'; '&View'->'查看(&V)'; '&Options'->'选项(&O)'; '&Help'->'帮助(&H)'
+chinesesimplified/zip [MENU 400]: '&File'->'文件(&F)'; '&View'->'查看(&V)'; '&Options'->'选项(&O)'
+czech/diskmap [MENU 109]: '&File'->'&Soubor'; '&View'->'&Zobrazení'; '&Options'->'N&astavení'; 'Tooltip Path &Format'->'Tooltip &formát cesty'; '&Help'->'&Nápověda'
+czech/filecomp [MENU 600]: '&File'->'&Soubor'; '&Edit'->'Úpr&avy'; '&View'->'&Zobrazení'; '&Options'->'Nas&tavení'; '&Help'->'&Nápověda'
+czech/ftp [MENU 1105]: '&Log'=GAP (original '&Log'); '&Options'->'Nast&avení'; '&Help'->'&Nápověda'
+czech/ftp [MENU 1109]: '&Insert'->'&Vložit'; '&Skip'->'&Přeskočení'; '&Assign to Column'->'Přidělení &sloupce'; '&Cut White Spaces in Column'->'Vyj&mutí mezery ze sloupce'; 'State &Variables and Operators for Expressions'->'Stav promě&nných a operátorů pro výraz'; '&Others'->'&Ostatní'
+czech/salamand [MENU 6010]: '&File'->'&Soubor'; 'Ot&her Files'->'&Jiné soubory'; '&Edit'->'&Upravit'; '&Search'->'&Najít'; '&View'->'&Zobrazit'; '&Options'->'&Možnosti'; '&Help'->'Ná&pověda'
+czech/zip [MENU 400]: '&File'->'&Soubor'; '&View'->'&Zobrazení'; '&Options'->'Nast&avení'
+dutch/diskmap [MENU 109]: '&File'->'&Bestand'; '&View'->'Beel&d'; '&Options'->'&Opties'; 'Tooltip Path &Format'->'Tooltip pad &formaat'; '&Help'=kept '&Help' (machine)
+dutch/filecomp [MENU 600]: '&File'->'&Bestand'; '&Edit'->'Be&werken'; '&View'->'B&eeld'; '&Options'->'&Opties'; '&Help'=kept '&Help' (machine)
+dutch/ftp [MENU 1105]: '&Log'->'&Logboek'; '&Options'->'&Opties'; '&Help'=kept '&Help' (machine)
+dutch/ftp [MENU 1109]: '&Insert'->'&Invoegen'; '&Skip'->'&Overslaan'; '&Assign to Column'->'&Toewijzen aan kolom'; '&Cut White Spaces in Column'->'&Verwijder lege ruimten in kolom'; 'State &Variables and Operators for Expressions'->'&Status variabelen en operatoren voor expresies'; '&Others'->'Overi&ge'
+dutch/salamand [MENU 6010]: '&File'->'&Bestand'; 'Ot&her Files'->'&Andere bestanden'; '&Edit'=GAP (original '&Edit'); '&Search'->'&Zoeken'; '&View'->'&Weergave'; '&Options'->'&Opties'; '&Help'=kept '&Help' (machine)
+dutch/zip [MENU 400]: '&File'->'&Bestand'; '&View'->'&Tonen'; '&Options'->'&Opties'
+french/diskmap [MENU 109]: '&File'->'&Fichier'; '&View'->'&Visualiser'; '&Options'=GAP (original '&Options'); 'Tooltip Path &Format'->"&Format du chemin dans l'infobulle"; '&Help'->'&Aide'
+french/filecomp [MENU 600]: '&File'->'&Fichier'; '&Edit'->'&Editer'; '&View'->'&Visualiser'; '&Options'=GAP (original '&Options'); '&Help'->'&Aide'
+french/ftp [MENU 1105]: '&Log'->'&Journal'; '&Options'=GAP (original '&Options'); '&Help'->'&Aide'
+french/ftp [MENU 1109]: '&Insert'->'&Insérer'; '&Skip'->'&Passer'; '&Assign to Column'->'&Affecter à une colonne'; '&Cut White Spaces in Column'->'&Couper les espaces dans la colonne'; 'State &Variables and Operators for Expressions'->'Définit &Variables et Opérateurs pour les expressions'; '&Others'->'A&utres'
+french/salamand [MENU 6010]: '&File'->'&Fichier'; 'Ot&her Files'->'Au&tres fichiers'; '&Edit'->'É&dition'; '&Search'->'&Recherche'; '&View'->'&Affichage'; '&Options'=GAP (original '&Options'); '&Help'->'Aid&e'
+french/zip [MENU 400]: '&File'->'&Fchier'; '&View'->'&Visualiser'; '&Options'=kept 'O&ptions' (machine)
+german/diskmap [MENU 109]: '&File'->'&Datei'; '&View'->'&Ansicht'; '&Options'->'&Optionen'; 'Tooltip Path &Format'->'QuickInfo Pfad&format'; '&Help'->'&Hilfe'
+german/filecomp [MENU 600]: '&File'->'&Datei'; '&Edit'->'B&earbeiten'; '&View'->'An&sicht'; '&Options'->'&Optionen'; '&Help'->'&Hilfe'
+german/ftp [MENU 1105]: '&Log'->'&Logdatei'; '&Options'->'&Optionen'; '&Help'->'&Hilfe'
+german/ftp [MENU 1109]: '&Insert'->'E&infügen'; '&Skip'->'Über&springen'; '&Assign to Column'->'Sp&altenzuordnung'; '&Cut White Spaces in Column'->'Whitespaces in Spalten auss&chneiden'; 'State &Variables and Operators for Expressions'->'Status&variablen und Operatoren für Ausdrücke'; '&Others'->'S&onstige'
+german/salamand [MENU 6010]: '&File'->'&Datei'; 'Ot&her Files'->'&Gehe zu Datei'; '&Edit'->'B&earbeiten'; '&Search'->'&Suchen'; '&View'->'&Ansicht'; '&Options'->'&Optionen'; '&Help'->'&Hilfe'
+german/zip [MENU 400]: '&File'->'&Datei'; '&View'->'&Anzeigen'; '&Options'->'&Optionen'
+hungarian/diskmap [MENU 109]: '&File'->'&Fájl'; '&View'->'&Nézet'; '&Options'->'Beállítás&ok'; 'Tooltip Path &Format'->'Eszköztipp &elérési útja'; '&Help'->'&Súgó'
+hungarian/filecomp [MENU 600]: '&File'->'&Fájl'; '&Edit'->'Sz&erkesztés'; '&View'->'&Nézet'; '&Options'->'Beállítás&ok'; '&Help'->'&Súgó'
+hungarian/ftp [MENU 1105]: '&Log'->'Eseménynap&ló'; '&Options'->'Beállítás&ok'; '&Help'->'&Súgó'
+hungarian/ftp [MENU 1109]: '&Insert'->'&Beszúrás'; '&Skip'->'&Kihagy'; '&Assign to Column'->'&Oszlophoz társítás'; '&Cut White Spaces in Column'->'&Térköz kivágása az oszlopban'; 'State &Variables and Operators for Expressions'->'Kifejezések &változóinak és operátorainak állapota'; '&Others'->'E&gyebek'
+hungarian/salamand [MENU 6010]: '&File'->'&Fájl'; 'Ot&her Files'->'&Egyéb fájlok'; '&Edit'->'Sz&erkesztés'; '&Search'->'Kere&sés'; '&View'->'&Nézet'; '&Options'->'Beállítás&ok'; '&Help'->'Sú&gó'
+hungarian/zip [MENU 400]: '&File'->'&Fájl'; '&View'->'&Nézet'; '&Options'->'Beállítás&ok'
+romanian/diskmap [MENU 109]: '&File'->'&Fisier'; '&View'->'&Vizualizare'; '&Options'->'&Optiuni'; 'Tooltip Path &Format'->'Tooltip Cale &Format'; '&Help'=kept 'A&jutor' (machine)
+romanian/filecomp [MENU 600]: '&File'->'&Fisier'; '&Edit'->'&Editeaza'; '&View'->'&Vizualizeaza'; '&Options'->'&Optiuni'; '&Help'=kept 'A&jutor' (machine)
+romanian/ftp [MENU 1105]: '&Log'=GAP (original '&Log'); '&Options'->'&Optiuni'; '&Help'=kept 'A&jutor' (machine)
+romanian/ftp [MENU 1109]: '&Insert'->'&Insereaza'; '&Skip'->'Sa&ri Peste'; '&Assign to Column'->'Atr&ibuie Coloanei'; '&Cut White Spaces in Column'->'&Taie Spatiile Libere in Coloana'; 'State &Variables and Operators for Expressions'->'Defineste &Variabilele si Opeartorii pentru Expresii'; '&Others'->'Alt&ele'
+romanian/salamand [MENU 6010]: '&File'->'&Fisier'; 'Ot&her Files'->'A&lte Fisiere'; '&Edit'->'&Editeaza'; '&Search'->'&Cauta'; '&View'->'&Vizualizeaza'; '&Options'->'&Optiuni'; '&Help'=kept '&Ajutor' (machine)
+romanian/zip [MENU 400]: '&File'->'&Fisier'; '&View'->'&Vizualizeaza'; '&Options'->'&Optiuni'
+russian/diskmap [MENU 109]: '&File'->'&Файл'; '&View'->'&Вид'; '&Options'->'&Параметры'; 'Tooltip Path &Format'->'&Формат пути в подсказке'; '&Help'->'&Справка'
+russian/filecomp [MENU 600]: '&File'->'&Файл'; '&Edit'->'&Правка'; '&View'->'&Вид'; '&Options'->'П&араметры'; '&Help'->'&Справка'
+russian/ftp [MENU 1105]: '&Log'->'&Журнал'; '&Options'->'&Параметры'; '&Help'->'&Справка'
+russian/ftp [MENU 1109]: '&Insert'->'Вст&авить'; '&Skip'->'П&ропустить'; '&Assign to Column'->'&Присвоить столбцу'; '&Cut White Spaces in Column'->'&Вырезать пробелы из столбца'; 'State &Variables and Operators for Expressions'->'П&еременные состояния и операторы выражений'; '&Others'->'&Другие'
+russian/salamand [MENU 6010]: '&File'->'&Файл'; 'Ot&her Files'->'&Другие файлы'; '&Edit'->'&Правка'; '&Search'->'П&оиск'; '&View'->'&Вид'; '&Options'->'Па&раметры'; '&Help'->'&Справка'
+russian/zip [MENU 400]: '&File'->'&Файл'; '&View'->'&Вид'; '&Options'->'&Настройки'
+slovak/diskmap [MENU 109]: '&File'->'&Súbor'; '&View'->'&Zobrazenie'; '&Options'->'N&astavenie'; 'Tooltip Path &Format'->'Tooltip &formát cesty'; '&Help'->'&Nápoveda'
+slovak/filecomp [MENU 600]: '&File'->'&Súbor'; '&Edit'->'Úpr&avy'; '&View'->'&Zobrazenie'; '&Options'->'Nas&tavenie'; '&Help'->'&Nápoveda'
+slovak/ftp [MENU 1105]: '&Log'=GAP (original '&Log'); '&Options'->'Nast&avenie'; '&Help'->'&Nápoveda'
+slovak/ftp [MENU 1109]: '&Insert'->'&Vložiť'; '&Skip'->'&Preskočenie'; '&Assign to Column'->'Pridelenie &stĺpca'; '&Cut White Spaces in Column'->'Vyň&atie medzery zo stĺpca'; 'State &Variables and Operators for Expressions'->'Stav preme&nných a operátorov pre výraz'; '&Others'->'&Ostatné'
+slovak/salamand [MENU 6010]: '&File'->'&Súbor'; 'Ot&her Files'->'&Iné súbory'; '&Edit'->'&Upraviť'; '&Search'->'&Nájsť'; '&View'->'&Zobraziť'; '&Options'->'&Možnosti'; '&Help'->'Ná&poveda'
+slovak/zip [MENU 400]: '&File'->'&Súbor'; '&View'->'&Zobrazenie'; '&Options'->'Nast&avenie'
+spanish/diskmap [MENU 109]: '&File'->'&Fichero'; '&View'->'&Ver'; '&Options'->'&Opciones'; 'Tooltip Path &Format'->'&Formato del texto de ayuda'; '&Help'->'&Ayuda'
+spanish/filecomp [MENU 600]: '&File'->'&Fichero'; '&Edit'->'&Editar'; '&View'->'&Ver'; '&Options'->'&Opciones'; '&Help'->'&Ayuda'
+spanish/ftp [MENU 1105]: '&Log'->'&Registro'; '&Options'->'&Opciones'; '&Help'->'&Ayuda'
+spanish/ftp [MENU 1109]: '&Insert'->'&Insertar'; '&Skip'->'&Saltar'; '&Assign to Column'->'&Asignar a columna'; '&Cut White Spaces in Column'->'&Cortar espacios en columna'; 'State &Variables and Operators for Expressions'->'&Variables de estado y operadores para expresiones'; '&Others'->'&Otros'
+spanish/salamand [MENU 6010]: '&File'->'&Fichero'; 'Ot&her Files'->'O&tros ficheros'; '&Edit'->'&Editar'; '&Search'->'&Buscar'; '&View'->'&Ver'; '&Options'->'&Opciones'; '&Help'->'&Ayuda'
+spanish/zip [MENU 400]: '&File'->'&Fichero'; '&View'->'&Ver'; '&Options'->'&Opciones'
+ukrainian/diskmap [MENU 109]: '&File'=GAP (original '&File'); '&View'=GAP (original '&View'); '&Options'=GAP (original '&Options'); 'Tooltip Path &Format'=GAP (original 'Tooltip Path &Format'); '&Help'=kept '&Допомога' (machine)
+ukrainian/filecomp [MENU 600]: '&File'=GAP (original '&File'); '&Edit'=GAP (original '&Edit'); '&View'=GAP (original '&View'); '&Options'=GAP (original '&Options'); '&Help'=kept '&Допомога' (machine)
+ukrainian/ftp [MENU 1105]: '&Log'=GAP (original '&Log'); '&Options'=GAP (original '&Options'); '&Help'=kept '&Допомога' (machine)
+ukrainian/ftp [MENU 1109]: '&Insert'=GAP (original '&Insert'); '&Skip'=GAP (original '&Skip'); '&Assign to Column'=GAP (original '&Assign to Column'); '&Cut White Spaces in Column'=GAP (original '&Cut White Spaces in Column'); 'State &Variables and Operators for Expressions'=GAP (original 'State &Variables and Operators for Expressions'); '&Others'=kept '&Інші' (machine)
+ukrainian/salamand [MENU 6010]: '&File'=GAP (original '&File'); 'Ot&her Files'=GAP (original 'Ot&her Files'); '&Edit'=GAP (original '&Edit'); '&Search'=GAP (original '&Search'); '&View'=GAP (original '&View'); '&Options'=GAP (original '&Options'); '&Help'=kept '&Допомога' (machine)
+ukrainian/zip [MENU 400]: '&File'=GAP (original '&File'); '&View'=GAP (original '&View'); '&Options'=kept '&Параметри' (machine)
+{'restored': 273, 'kept': 15, 'gap': 31, 'single': 33, 'removed_keys': 99}

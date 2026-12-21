@@ -1,5 +1,9 @@
 {
-"MENU:109:0": "machine",
+"MENU:109:#popup:111:0": "english_fallback",
+"MENU:109:#popup:121:0": "english_fallback",
+"MENU:109:#popup:131:0": "machine",
+"MENU:109:#popup:142:0": "english_fallback",
+"MENU:109:#popup:303:0": "english_fallback",
 "MENU:109:111": "machine",
 "MENU:109:112": "machine",
 "MENU:109:113": "machine",

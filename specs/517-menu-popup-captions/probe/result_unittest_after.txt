@@ -1,0 +1,27 @@
+test_no_gaps_for_the_displaced_rows (tools.test_translate_match.BundleRemoval.test_no_gaps_for_the_displaced_rows) ... ok
+test_provenance_follows_the_row (tools.test_translate_match.BundleRemoval.test_provenance_follows_the_row) ... ok
+test_redo_accelerators_follows_the_row (tools.test_translate_match.BundleRemoval.test_redo_accelerators_follows_the_row) ... ok
+test_accelerator_only_difference_is_still_a_finding (tools.test_translate_match.MenuCheck.test_accelerator_only_difference_is_still_a_finding) ... ok
+test_cli_on_folders (tools.test_translate_match.MenuCheck.test_cli_on_folders) ... menucheck: error: no English template for m in C:\Users\pavel\AppData\Local\Temp\tmpbi8q_atm\tpl (run src\vcxproj\build_langs.cmd --export-templates)
+ok
+test_different_popup_count_is_a_finding (tools.test_translate_match.MenuCheck.test_different_popup_count_is_a_finding) ... ok
+test_distinct_captions_pass (tools.test_translate_match.MenuCheck.test_distinct_captions_pass) ... ok
+test_repeated_caption_is_a_finding (tools.test_translate_match.MenuCheck.test_repeated_caption_is_a_finding) ... ok
+test_same_english_same_translation_passes (tools.test_translate_match.MenuCheck.test_same_english_same_translation_passes) ... ok
+test_coverage_records_a_repeat (tools.test_translate_match.MergeReportsRepeats.test_coverage_records_a_repeat) ... ok
+test_each_popup_has_its_own_origin_key (tools.test_translate_match.PopupIdentity.test_each_popup_has_its_own_origin_key) ... ok
+test_every_popup_keeps_its_own_caption (tools.test_translate_match.PopupIdentity.test_every_popup_keeps_its_own_caption) ... ok
+test_inserted_popup_is_a_gap_and_moves_nothing (tools.test_translate_match.PopupIdentity.test_inserted_popup_is_a_gap_and_moves_nothing) ... ok
+test_nested_popups_share_an_anchor (tools.test_translate_match.PopupIdentity.test_nested_popups_share_an_anchor) ... ok
+test_popup_at_the_end_of_a_menu (tools.test_translate_match.PopupIdentity.test_popup_at_the_end_of_a_menu) ... ok
+test_popup_provenance_is_kept (tools.test_translate_match.PopupIdentity.test_popup_provenance_is_kept) ... ok
+test_second_merge_is_stable (tools.test_translate_match.PopupIdentity.test_second_merge_is_stable) ... ok
+
+----------------------------------------------------------------------
+Ran 17 tests in 0.014s
+
+OK
+menucheck: 0 finding(s) in 1 file(s)
+czech/m [MENU 600]: "&Nápověda" for "&File" and "&Help"
+menucheck: 1 finding(s) in 1 file(s)
+menucheck: 0 finding(s) in 0 file(s)

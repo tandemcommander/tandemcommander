@@ -22,7 +22,6 @@ from __future__ import annotations
 import argparse
 import fnmatch
 import json
-import re
 import sys
 from collections import Counter
 from dataclasses import dataclass, field
@@ -38,7 +37,8 @@ from .config import (
 )
 from .layout import dedupe_accelerators, load_control_classes, widen
 from .deepl import TARGET_CODES, Client, DeepLError, load_key
-from .match import CAPTION_KEY, entry_key, index_entries, match
+from .match import match, origin_key, section_keys
+from .menucheck import repeated_popup_captions
 from .rebrand import find_residue, rebrand
 from .slt import Section, SltFile, load
 from .uicontext import build_contexts, load_symbols
@@ -66,6 +66,8 @@ class Coverage:
     reaccel: int = 0
     invalid: list[str] = field(default_factory=list)
     dup_accel: list[str] = field(default_factory=list)
+    #: popups of one menu with the same caption but different English (517)
+    menu_repeats: list[str] = field(default_factory=list)
 
     @property
     def translatable(self) -> int:
@@ -78,22 +80,20 @@ class Coverage:
 def load_origin(
     language: Language,
     module: Module,
-    template: SltFile | None = None,
-    redo_accelerators: bool = False,
     redo_machine: bool = False,
 ) -> dict[str, str]:
     """Previous run's provenance, if any. Absent on the first run.
 
-    ``redo_accelerators`` demotes previously machine-translated entries whose
-    English carries an accelerator back to a gap, so they are translated again.
-    Needed once, because the first implementation protected ``&`` as an ignore
-    tag -- which split the word it marks and produced fragments like
-    ``"Zberegti p &assphrase"``.
+    ``redo_machine`` demotes *every* machine-translated entry, so the whole
+    machine population is re-sent -- used to refresh context-less translations
+    after the context descriptions improved (feature 055). Human and skip
+    entries are never demoted.
 
-    ``redo_machine`` demotes *every* machine-translated entry (a superset of
-    ``redo_accelerators``), so the whole machine population is re-sent -- used
-    to refresh context-less translations after the context descriptions
-    improved (feature 055). Human and skip entries are never demoted.
+    The narrower ``--redo-accelerators`` demotion (machine entries whose English
+    carries an accelerator, needed once because the first implementation
+    protected ``&`` as an ignore tag and split words like
+    ``"Zberegti p &assphrase"``) is applied by :func:`translate.match.match`,
+    which looks provenance up under the key the legacy row had (feature 517).
     """
     path = language.directory / f"{module.name}.origin"
     if not path.is_file():
@@ -105,15 +105,6 @@ def load_origin(
 
     if redo_machine:
         return {k: (FALLBACK if v == MACHINE else v) for k, v in origin.items()}
-
-    if redo_accelerators and template is not None:
-        single_amp = re.compile(r"(?<!&)&(?!&)")
-        for section in template.sections:
-            for i, row in enumerate(section.rows):
-                k = entry_key(section, row, i)
-                kk = f"{k[0]}:{k[1]}:{k[2]}"
-                if origin.get(kk) == MACHINE and single_amp.search(row.text):
-                    origin[kk] = FALLBACK
     return origin
 
 
@@ -194,6 +185,7 @@ def build_slt(
     contexts: dict[tuple[str, int], str] | None = None,
     overrides: dict[str, str] | None = None,
     module: Module | None = None,
+    redo_accelerators: bool = False,
 ) -> tuple[SltFile, dict[str, str]]:
     """Produce the merged ``.slt`` and its per-entry provenance map.
 
@@ -202,7 +194,7 @@ def build_slt(
     hand-curated texts keyed by ``<SYMBOL>`` or ``#<english>`` (see
     :func:`load_overrides`); they win over anything the engine produced.
     """
-    plan, stats = match(template, legacy, prev_origin)
+    plan, stats = match(template, legacy, prev_origin, redo_accelerators)
     cov.total, cov.skip, cov.discarded = stats.total, stats.untranslatable, stats.discarded
 
     symbols: dict[int, str] = load_symbols(module) if module is not None else {}
@@ -212,8 +204,6 @@ def build_slt(
     classes = (load_control_classes(module.rh_path.with_name("lang.rc"), module.rh_path)
                if module is not None else None)
 
-    legacy_index = index_entries(legacy) if legacy is not None else {}
-    legacy_sections = {s.key: s for s in legacy.sections} if legacy is not None else {}
     origin: dict[str, str] = {}
 
     out = SltFile(
@@ -245,8 +235,7 @@ def build_slt(
     for tpl_section in template.sections:
         section = Section(kind=tpl_section.kind, number=tpl_section.number)
         frozen_rows: set[int] = set()
-        for i, tpl_row in enumerate(tpl_section.rows):
-            key = entry_key(tpl_section, tpl_row, i)
+        for key, tpl_row in zip(section_keys(tpl_section), tpl_section.rows):
             source, value = plan[key]
             numbers = list(tpl_row.numbers)
 
@@ -329,7 +318,7 @@ def build_slt(
                 # included; a skip row reproduces the template. Neither may be
                 # rearranged by the accelerator dedup below (feature 055).
                 frozen_rows.add(len(section.rows) - 1)
-            origin[f"{key[0]}:{key[1]}:{key[2]}"] = kind
+            origin[origin_key(key)] = kind
 
         # Grow controls the translation outgrew, before the accelerator check.
         if section.kind == "DIALOG":
@@ -349,6 +338,12 @@ def build_slt(
                 cov.dup_accel.append(
                     f"{section.kind} {section.number}: {', '.join(dups)}"
                 )
+
+        # Two popups of one menu carrying one caption, while their English
+        # differs, cannot be told apart (feature 517: the merge once gave every
+        # popup the last popup's caption). Pin one of them.
+        if section.kind == "MENU":
+            cov.menu_repeats += repeated_popup_captions(tpl_section, section)
 
         out.sections.append(section)
 
@@ -380,9 +375,8 @@ def collect_gaps(
         plan, _ = match(
             template,
             None if retranslate else legacy,
-            None if retranslate
-            else load_origin(language, module, template, redo_accelerators,
-                             redo_machine),
+            None if retranslate else load_origin(language, module, redo_machine),
+            redo_accelerators,
         )
         for key, (src, value) in plan.items():
             if src != "gap":
@@ -476,12 +470,11 @@ def run(
                 language,
                 translations,
                 cov,
-                None if retranslate
-                else load_origin(language, module, templates[module.name],
-                                 redo_accelerators, redo_machine),
+                None if retranslate else load_origin(language, module, redo_machine),
                 contexts=contexts_by_module[module.name],
                 overrides=load_overrides(language, module),
                 module=module,
+                redo_accelerators=redo_accelerators,
             )
             reports.append(cov)
 
@@ -497,6 +490,15 @@ def run(
     if client is not None:
         print(f"\nDeepL characters sent this run: {client.sent_chars:,}")
         print(f"DeepL quota remaining: {client.usage().remaining:,}")
+    repeats = [f"{r.language}/{r.module} {m}" for r in reports for m in r.menu_repeats]
+    if repeats:
+        # The files are written (a pin in ui-overrides.json is the fix, and it
+        # needs the merged rows to be there); the exit code tells the caller.
+        print(f"\nerror: {len(repeats)} menu(s) repeat a popup caption whose English differs "
+              "(pin one of them in translations/ui-overrides.json):", file=sys.stderr)
+        for line in repeats:
+            print(f"  {line}", file=sys.stderr)
+        return 1
     return 0
 
 
