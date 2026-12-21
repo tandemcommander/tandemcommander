@@ -45,3 +45,6 @@
 #include "sftp.rh"
 #include "sftp.rh2"
 #include "lang\lang.rh"
+
+// feature 521: code-page Windows file calls are refused (included last, after every Windows header)
+#include "../../common/salnocpcalls.h"

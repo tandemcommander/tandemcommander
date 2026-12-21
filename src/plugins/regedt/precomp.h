@@ -59,3 +59,6 @@
 #include "finddlg.h"
 #include "editor.h"
 #include "export.h"
+
+// feature 521: code-page Windows file calls are refused (included last, after every Windows header)
+#include "../../common/salnocpcalls.h"

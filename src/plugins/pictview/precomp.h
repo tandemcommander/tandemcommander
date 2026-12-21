@@ -77,3 +77,6 @@
 #endif
 
 #define SizeOf(a) sizeof(a) / sizeof(a[0])
+
+// feature 521: code-page Windows file calls are refused (included last, after every Windows header)
+#include "../../common/salnocpcalls.h"

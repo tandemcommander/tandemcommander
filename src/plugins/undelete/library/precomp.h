@@ -56,3 +56,6 @@ typedef unsigned __int64 QWORD;
 #define PHIDWORD(x) (((DWORD*)&(x)) + 1)
 #define PLODWORD(x) ((DWORD*)&(x))
 #define MAKEQWORD(lo, hi) (((QWORD)(hi) << 32) | (lo))
+
+// feature 521: code-page Windows file calls are refused (included last, after every Windows header)
+#include "../../../common/salnocpcalls.h"
