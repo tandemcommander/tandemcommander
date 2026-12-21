@@ -395,7 +395,6 @@ namespace Fx
         // By default the configuration key is equal to the name of the plugin
         // module (without the extension).
         // feature 521: the module's folder may hold letters outside the code page - the wide
-        // name, of which only the file name (ASCII: "portables.spl") is kept
         // name, of which only the file name (ASCII: "portables.spl") is kept; a long path is
         // read whole (32767 UTF-16 units, the longest Windows path), never cut
         WCHAR* fileName = (WCHAR*)malloc(32768 * sizeof(WCHAR));

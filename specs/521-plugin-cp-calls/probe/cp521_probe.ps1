@@ -17,10 +17,11 @@
       END rows   the program exits with 0, no stray window, no new bug report, and (Debug) no
                  "monitored handles remained opened" message
       NOT DRIVEN FTPS-FOLDER (the FTP plug-in loads OpenSSL from a program folder named outside the
-                 code page: needs an FTPS server), SFX-ICON (ZIP: a self-extractor with another icon
-                 for an archive named outside the code page: nested dialogs and the icon picker),
-                 SFX-SETTINGS (ZIP: Export / Import of the self-extractor settings to a name outside
-                 the code page: typing in the file dialog) - owed to a person.
+                 code page: needs an FTPS server) - owed to a person. SFX-ICON and SFX-SETTINGS (ZIP:
+                 the self-extractor's icon change and its settings Export / Import) are unreachable in
+                 the shipped build: no .sfx package ships (plugins\zip has no sfx folder), so the
+                 option is disabled and Create SFX says no package is installed (features 106, 212) -
+                 recorded, owed to nobody.
     MUST run through tools\run_on_hidden_desktop.ps1. Registry exported, restored and verified.
     Exit code = number of FAIL rows.
 #>
@@ -179,8 +180,8 @@ try {
     Run-Pack
     foreach ($nd in @(
             @('FTPS-FOLDER', 'the FTP plug-in loads OpenSSL from a program folder named outside the code page - needs an FTPS server; owed to a person'),
-            @('SFX-ICON', 'ZIP: a self-extractor with another icon for an archive named outside the code page - nested dialogs and the icon picker; owed to a person'),
-            @('SFX-SETTINGS', 'ZIP: Export / Import of the self-extractor settings to a name outside the code page - typing in the file dialog; owed to a person'))) {
+            @('SFX-ICON', 'ZIP: a self-extractor with another icon - unreachable in the shipped build (no .sfx package ships, the option is disabled)'),
+            @('SFX-SETTINGS', 'ZIP: Export / Import of the self-extractor settings - unreachable in the shipped build (no .sfx package ships)'))) {
         if (Want $nd[0]) { Row $nd[0] 'RUN' 'NOT DRIVEN' $nd[1] }
     }
 }

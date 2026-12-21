@@ -108,8 +108,9 @@ name to Windows in the code page: no Inbox item.
 - GUI probe `probe/cp521_probe.ps1` (hidden desktop, ACP 1250, Debug): F3 on Chinese / Czech names
   opens CodeView, MD View, DB Viewer and PictView; F5 packs a Chinese name into a ZIP in a Czech
   folder; every program exit clean with no handle-tracker message: 10 PASS / 0 FAIL / 3 NOT DRIVEN
-  (FTPS from a program folder outside the code page, SFX icon change, SFX settings Export / Import -
-  owed to a person); registry restored and identical. Its first run used the fixture root
+  (FTPS from a program folder outside the code page - owed to a person; the SFX icon change and the
+  SFX settings Export / Import - unreachable in the shipped build, see *Review*); registry restored
+  and identical. Its first run used the fixture root
   `%TEMP%\tc521` - the run's own scratch folder, which it removed (build logs only); the root is now
   `%TEMP%\tc521probe`.
 
@@ -122,7 +123,8 @@ name to Windows in the code page: no Inbox item.
   libraries were looked for under a `?` path) - fixed by the conversion (severity 4).
 - ZIP: the SFX icon change refused an archive name outside the code page; Export of the SFX
   settings used the best-fit code-page dialog (another existing file could be overwritten after its
-  Yes) - fixed by the conversion (severity 5).
+  Yes) - fixed by the conversion (severity 5 as code; unreachable in the shipped build, which has no
+  `.sfx` package - review round 1). The `CResEdit` finding above is on the same SFX path.
 
 ## Notes
 
@@ -153,3 +155,31 @@ Input, checked in the code before acting (git status unchanged by the call):
    `GetLogicalDriveStringsA`) returned 0 with the caller's buffer uninitialized, which
    `GetLocalDiskDrives` then walked. **Confirmed, fixed** (the buffer starts empty).
 
+### Round 1 (independent agent, at 1d0974e80 / 2d8b03dac)
+
+No MUST. SHOULD / NOTE, each checked and handled:
+
+1. SHOULD: `src/Directory.Build.props` / `.targets` (imported by MSBuild into every project) were not
+   read for a switch of C4995. **Fixed**: `project_files()` adds every `Directory.Build.props` /
+   `.targets` of the repository root and under `src`; self-tests (a `DisableSpecificWarnings` 4995
+   and a `/wd4995` in such files are found, a clean one is scanned) - 64 checks, 0 failed (severity 3).
+2. SHOULD: the fixed findings have no test; the reviewer proposed a probe row that ticks *Create
+   self-extracting archive* (id 104) for a Chinese archive name. **Measured, not drivable**: the
+   option is enabled only when `Config.DefSfxFile` names a `.sfx` package (`dialogs.cpp`
+   `if (!*Config->DefSfxFile) EnableWindow(..., FALSE)`; `CreateSFX` shows `IDS_NOSFXINSTALLED`;
+   `ValidateDefSfxFile` empties the name when `plugins\zip\sfx\*.sfx` finds nothing), and no package
+   ships: `build\tandemcommander\Release_x64\plugins\zip` and the installed program's `plugins\zip`
+   hold `lang`, `zip.spl`, `zip2sfx` only (features 106 and 212 recorded the same: SFX unreachable,
+   `selfextr.vcxproj` does not build). So the SFX rows are recorded as unreachable and are owed to
+   nobody (they were "owed to a person" before - corrected in the probe and above); the conversions
+   stay (they compile under the guard and keep the code right should a package ship).
+3. SHOULD: the probe does not drive every conversion. The FTPS row stays NOT DRIVEN and becomes a line
+   of the release checklist (step 8); the rest of the conversions are compile-proved by the guard.
+4. NOTE: `portables/fx.cpp` had a comment line twice. **Fixed**.
+5. NOTE: the Debug handle tracker's new `LoadLibraryW` / `LoadLibraryExW` twins do not pass the
+   library name to `CheckCreate`. **Accepted**: `CheckCreate` shows `params` only in its Debug failure
+   box, as code-page text; the wide name would have to go through a code-page conversion, which the
+   encoding rules forbid. The box still names the call and the error.
+6. NOTE: `htmlhelp.h` (included by the guard) uses `DWORD_PTR` - harmless in the x86 shell extension;
+   PictView's ATL headers are now in its precompiled header for every x64 source - intended (they
+   must come before the guard).

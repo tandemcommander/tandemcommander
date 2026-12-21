@@ -30,7 +30,8 @@ sources (not common\dep\), the headers those include and every src\plugins\share
 full scan above. In addition:
   * the precompiled header of a guarded project includes salnocpcalls.h last, and a source compiled
     without it includes the guard itself or through its first local header;
-  * no project file of a guarded project switches C4995 off;
+  * no project file of a guarded project switches C4995 off, and no Directory.Build.props /
+    .targets of the repository root or src (MSBuild imports them into every project below);
   * reported, never failed: the off plug-ins (with a text count of call-shaped uses of listed names),
     the projects not built in the x64 configurations, the vendored projects.
 
@@ -119,6 +120,8 @@ SHLWAPI_A_LITERALS = set(n + "A" for n in SHLWAPI_NAMES) | {"PathIsPrefixA"}
 SLUG_RE = re.compile(r";\s*([a-z0-9]+(?:-[a-z0-9]+){2,})\s*$")
 PROJECT_FILES = ("src/vcxproj/*.vcxproj", "src/vcxproj/*.props", "src/reglib/*.vcxproj",
                  "src/plugins/shared/vcxproj/*.props")
+DIRECTORY_BUILD_FILES = ("Directory.Build.props", "Directory.Build.targets",
+                         "src/**/Directory.Build.props", "src/**/Directory.Build.targets")
 # /wd4995 switches the warning off, /w14995../w44995 make it a plain warning again (review 1)
 PROJECT_OFF_RE = re.compile(r"(/w[d1-4]\s*4995\b|DisableSpecificWarnings>[^<]*\b4995\b)")
 # headers of other folders that core sources include: only the pragma rule applies there
@@ -362,6 +365,20 @@ def sln_projects(root):
         full = os.path.normpath(os.path.join(root, "src", "vcxproj", p))
         out.append((name, rel_of(root, full), built))
     return out
+
+
+def project_files(root, plug_projects=()):
+    """The project files checked for a switch of C4995: the core's, the plug-in property sheets,
+    the guarded projects with their sheets, and every Directory.Build.props / .targets under the
+    repository root and src (MSBuild imports them into every project below their folder, review 1
+    of feature 521)."""
+    paths = set()
+    for pat in PROJECT_FILES:
+        paths.update(rel_of(root, p) for p in glob.glob(os.path.join(root, pat)))
+    for pat in DIRECTORY_BUILD_FILES:
+        paths.update(rel_of(root, p) for p in glob.glob(os.path.join(root, pat), recursive=True))
+    paths.update(plug_projects)
+    return sorted(paths)
 
 
 def project_imports(root, proj_rel):
@@ -644,11 +661,7 @@ def run_scan(root, quiet=False):
             m = MARK_RE.match(l)
             if m:
                 marks.append((rel, i + 1, m.group(1), lines[i + 1].strip() if i + 1 < len(lines) else ""))
-    project_paths = set()
-    for pat in PROJECT_FILES:
-        project_paths.update(rel_of(root, p) for p in glob.glob(os.path.join(root, pat)))
-    project_paths.update(plug_projects)
-    for rel in sorted(project_paths):
+    for rel in project_files(root, plug_projects):
         text = read_text(os.path.join(root, rel))
         for i, l in enumerate(text.split("\n")):
             if PROJECT_OFF_RE.search(l):
@@ -810,26 +823,21 @@ def run_self_test():
     if not scan_text("other.h", header, forms):
         failed += 1
         print("FAIL the error line outside the header was not reported")
-    failed += plugin_self_test()
-    total = len(SELF_TESTS) + 3 + len(PLUGIN_SELF_TESTS)
+    plug_failed, plug_count = plugin_self_test()
+    failed += plug_failed
+    total = len(SELF_TESTS) + 3 + plug_count
     print("check_cp_calls self-test: %d checks, %d failed" % (total, failed))
     return 1 if failed else 0
 
 
-PLUGIN_SELF_TESTS = (
-    "guard last", "guard not last", "guard in a block comment", "guard inside #if 0",
-    "guard inside an include guard #ifndef", "precomp without guard", "opt-out without guard",
-    "opt-out through its header", "off plug-in reported", "on plug-in without project",
-    "vendored source skipped", "fixed tree clean",
-)
-
-
 def plugin_self_test():
-    """Feature 521: the project rules on a small tree in a scratch folder."""
+    """Feature 521: the project rules on a small tree in a scratch folder; (failed, checks run)."""
     failed = 0
+    count = 0
 
     def check(name, ok, detail=""):
-        nonlocal failed
+        nonlocal failed, count
+        count += 1
         if not ok:
             failed += 1
             print("FAIL %s %s" % (name, detail))
@@ -884,9 +892,19 @@ def plugin_self_test():
         guarded, report, pfind, off = guarded_projects(tmp)
         files, projs, findings = plugin_scan_files(tmp, guarded)
         check("fixed tree clean", not pfind and not findings, repr(pfind + findings))
+        put("src/Directory.Build.props",
+            "<Project><ItemDefinitionGroup><ClCompile><DisableSpecificWarnings>4995</DisableSpecificWarnings>"
+            "</ClCompile></ItemDefinitionGroup></Project>\n")
+        put("src/plugins/aa/Directory.Build.targets", "<Project><ClCompile><AdditionalOptions>/wd4995</AdditionalOptions></ClCompile></Project>\n")
+        put("Directory.Build.props", "<Project />\n")
+        pf = project_files(tmp, [])
+        for rel in ("src/Directory.Build.props", "src/plugins/aa/Directory.Build.targets", "Directory.Build.props"):
+            check("Directory.Build file scanned: " + rel, rel in pf, repr(pf))
+        offs = [rel for rel in pf if any(PROJECT_OFF_RE.search(l) for l in read_text(os.path.join(tmp, rel)).split("\n"))]
+        check("Directory.Build switch found", offs == ["src/Directory.Build.props", "src/plugins/aa/Directory.Build.targets"], repr(offs))
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
-    return failed
+    return failed, count
 
 
 # ---------------------------------------------------------------------------------------------
