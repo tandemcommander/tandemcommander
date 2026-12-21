@@ -27,12 +27,12 @@
 
 - [X] T009 [P] [US3] Implement `tools/translate/menucheck.py` per `contracts/menucheck-cli.md`
 - [X] T010 [US3] Call the rule in `tools/translate/merge.py` (coverage line, exit 1 after writing)
-- [ ] T011 [US3] Run the check in `src/vcxproj/build_langs.ps1` build mode (fresh template export to `menucheck-templates`, fail on findings or exit 2)
-- [ ] T012 [US3] Measure the check: `main`'s translations -> 66 findings exit 1; repaired -> 0; missing template -> exit 2
+- [X] T011 [US3] Run the check in `src/vcxproj/build_langs.ps1` build mode (fresh template export to `menucheck-templates`, fail on findings or exit 2)
+- [X] T012 [US3] Measure the check: `main`'s translations -> 66 findings exit 1; repaired -> 0; missing template -> exit 2
 
 ## Phase 6: User Story 4 - no bundle re-key (P2)
 
-- [ ] T013 [US4] Verify the bundle-removal test on real data: a copy of a committed `salamand.slt` with one bundle removed from a template copy -> dry-run gaps only for real new strings; record
+- [X] T013 [US4] Verify the bundle-removal test on real data: a copy of a committed `salamand.slt` with one bundle removed from a template copy -> dry-run gaps only for real new strings; record
 
 ## Phase 7: Polish
 

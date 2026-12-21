@@ -1,0 +1,12 @@
+  language modules built: 1
+  up to date (skipped)   : 7
+  languages skipped (off): 3  -- chinesesimplified, russian, ukrainian
+  czech/filecomp [MENU 600]: "&Nápověda" for "&File" and "&Edit"
+  czech/filecomp [MENU 600]: "&Nápověda" for "&File" and "&View"
+  czech/filecomp [MENU 600]: "&Nápověda" for "&File" and "&Options"
+  czech/filecomp [MENU 600]: "&Nápověda" for "&File" and "&Help"
+  menucheck: 4 finding(s) in 11 file(s)
+  version check: 9 language module(s) OK across 1 module(s)
+
+ERROR: 1 pair(s) failed:
+       menu check: translate.menucheck exited with 1 (a translated menu repeats a popup caption, or a template is missing)

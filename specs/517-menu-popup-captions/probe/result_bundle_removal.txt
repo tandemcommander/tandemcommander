@@ -1,0 +1,20 @@
+== before (main's matcher)
+removed [STRINGTABLE 40] (14 rows); 1076 rows in later bundles renumbered
+czech      total=3101 human=1347 machine=176 gap=1074 skip=504 discarded=1592
+german     total=3101 human=1301 machine=222 gap=1074 skip=504 discarded=1592
+french     total=3101 human=1308 machine=215 gap=1074 skip=504 discarded=1592
+dutch      total=3101 human=1237 machine=285 gap=1075 skip=504 discarded=1592
+hungarian  total=3101 human=1326 machine=197 gap=1074 skip=504 discarded=1592
+romanian   total=3101 human=1218 machine=305 gap=1074 skip=504 discarded=1592
+slovak     total=3101 human=1333 machine=190 gap=1074 skip=504 discarded=1592
+spanish    total=3101 human=1296 machine=227 gap=1074 skip=504 discarded=1592
+== after (517)
+removed [STRINGTABLE 40] (14 rows); 1076 rows in later bundles renumbered
+czech      total=3101 human=2316 machine=281 gap=0 skip=504 discarded=518
+german     total=3101 human=2256 machine=341 gap=0 skip=504 discarded=518
+french     total=3101 human=2255 machine=342 gap=0 skip=504 discarded=518
+dutch      total=3101 human=2153 machine=444 gap=0 skip=504 discarded=518
+hungarian  total=3101 human=2274 machine=323 gap=0 skip=504 discarded=518
+romanian   total=3101 human=2100 machine=497 gap=0 skip=504 discarded=518
+slovak     total=3101 human=2282 machine=315 gap=0 skip=504 discarded=518
+spanish    total=3101 human=2235 machine=362 gap=0 skip=504 discarded=518

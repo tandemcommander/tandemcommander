@@ -11,6 +11,10 @@
 #   3. runs translator.exe -quiet-import-slt         (guarded)
 #   4. verifies FILEVERSION against the owning binary (verify_slg.ps1)
 #
+# and then checks every translated menu against freshly exported English
+# templates (python -m translate.menucheck, feature 517): two popups of one menu
+# with the same caption but different English captions fail the build.
+#
 # Three properties of translator.exe drive the design here:
 #
 #   * SUCCESS IS EXIT CODE 1, not 0. wndframe.cpp:365/461/532 all end with
@@ -245,11 +249,11 @@ if (-not $translator) { exit 1 }
 # Mode: export English templates
 # ---------------------------------------------------------------------------
 
-if ($ExportTemplates) {
-    Write-Output ("Exporting English templates for {0} module(s) -> {1}" -f $modules.Count, $templatesDir)
-    New-Item -ItemType Directory -Path $templatesDir -Force | Out-Null
-    $ok = 0
-    $failed = New-Object System.Collections.Generic.List[string]
+# Exports one English .slt template per module into $Dir; returns the modules
+# that failed. Used by --export-templates and by the menu check of the build.
+function Export-EnglishTemplates([string]$Dir) {
+    New-Item -ItemType Directory -Path $Dir -Force | Out-Null
+    $failedModules = New-Object System.Collections.Generic.List[string]
 
     foreach ($m in $modules) {
         $atpDir = Join-Path $atpRoot ("_template\{0}" -f $m)
@@ -257,7 +261,7 @@ if ($ExportTemplates) {
 
         $atp = & (Join-Path $scriptDir 'gen_atp.ps1') -Module $m -Language '_template' `
             -RepoRoot $RepoRoot -OutDir $OutDir -AtpDir $atpDir -ScratchTarget
-        if ($LASTEXITCODE -ne 0) { $atp | ForEach-Object { Write-Output $_ }; $failed.Add($m); continue }
+        if ($LASTEXITCODE -ne 0) { $atp | ForEach-Object { Write-Host $_ }; $failedModules.Add($m); continue }
 
         # The scratch target is a copy of english.slg, so every "translation"
         # equals its English original -- exactly the skeleton the merge needs.
@@ -271,16 +275,20 @@ if ($ExportTemplates) {
         # english.slg always is) it asks "overwriting unknown file" whenever the
         # .slt already exists, and that prompt is a modal dialog that would hang
         # the export. Removing the file first is what makes this step idempotent.
-        $existing = Join-Path $templatesDir ("{0}.slt" -f $m)
+        $existing = Join-Path $Dir ("{0}.slt" -f $m)
         Remove-Item -LiteralPath $existing -Force -ErrorAction SilentlyContinue
 
-        if (Invoke-Translator -Exe $translator -Arguments @('-quiet-export-slt', $templatesDir, $atp) -What ("template {0}" -f $m)) {
-            $ok++
+        if (-not (Invoke-Translator -Exe $translator -Arguments @('-quiet-export-slt', $Dir, $atp) -What ("template {0}" -f $m))) {
+            $failedModules.Add($m)
         }
-        else { $failed.Add($m) }
     }
+    return , $failedModules
+}
 
-    Write-Output ("  templates exported: {0}/{1}" -f $ok, $modules.Count)
+if ($ExportTemplates) {
+    Write-Output ("Exporting English templates for {0} module(s) -> {1}" -f $modules.Count, $templatesDir)
+    $failed = Export-EnglishTemplates $templatesDir
+    Write-Output ("  templates exported: {0}/{1}" -f ($modules.Count - $failed.Count), $modules.Count)
     if ($failed.Count -gt 0) {
         Write-Output ("ERROR: template export failed for: {0}" -f ($failed -join ', '))
         exit 1
@@ -402,6 +410,33 @@ if ($layoutErrors -gt 0) {
 }
 if ($skippedNoSource -gt 0) {
     Write-Output ("  skipped (no .slt yet)  : {0}  -- run: python -m translate.merge --all" -f $skippedNoSource)
+}
+
+# --- menu check (feature 517) ---------------------------------------------
+# The translation merge once gave every popup of a menu the caption of the
+# last one (66 menus in every language). Every translated menu is compared with
+# a fresh English template - exported into a folder of its own, never the
+# maintainer's templates folder - over all language folders, also the disabled
+# ones; a repeated caption whose English differs, or a missing template, fails.
+$menuTemplates = Join-Path $BuildDir 'tandemcommander\translator\menucheck-templates'
+$menuExportFailed = Export-EnglishTemplates $menuTemplates
+if ($menuExportFailed.Count -gt 0) {
+    $failures.Add(("menu check: English template export failed for: {0}" -f ($menuExportFailed -join ', ')))
+}
+else {
+    $menuArgs = @('-m', 'translate.menucheck', '--templates', $menuTemplates)
+    foreach ($m in $modules) { $menuArgs += @('--module', $m) }
+    Push-Location (Join-Path $RepoRoot 'tools')
+    # stderr lines of a native command become error records under 2>&1, and
+    # $ErrorActionPreference = 'Stop' would turn the first one into an exception.
+    $eap = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    try { $menuOut = & python @menuArgs 2>&1; $menuExit = $LASTEXITCODE }
+    finally { $ErrorActionPreference = $eap; Pop-Location }
+    $menuOut | ForEach-Object { Write-Output ("  {0}" -f $_) }
+    if ($menuExit -ne 0) {
+        $failures.Add(("menu check: translate.menucheck exited with {0} (a translated menu repeats a popup caption, or a template is missing)" -f $menuExit))
+    }
 }
 
 # --- version check (FR-026) ------------------------------------------------
