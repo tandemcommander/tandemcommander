@@ -7,8 +7,8 @@ area: encoding
 source: manual
 who: agent
 created: 2026-12-20
-updated: 2026-12-20
-verified: -
+updated: 2026-12-21
+verified: 2026-12-21 caf7533e8
 effort: L
 feature: -
 related: [logging-in-to-an-inaccessible-unc-path-with-a-non-ascii, the-core-reads-volume-names-with-the-code-page-api-on-utf-8, encoding-sites-069-chose-not-to-convert, check-encoding-skips-header-files]
@@ -100,3 +100,4 @@ The code-page services for older plug-ins (`SafeGetOpenFileName`, `EnumInstalled
 - 2026-12-20 — moved to Next
 - 2026-12-20 — lasting exceptions named
 - 2026-12-20 — maintainer decisions 2026-12-20: never split, ten attempts
+- 2026-12-21 — verified at caf7533e8: still present at caf7533e8: no pragma deprecated in src; trial header over 152 core .cpp finds 160 code-page call sites (Release 142, Debug 159, portable +1)

@@ -1,1 +1,3 @@
-{"feature_directory": "specs/519-code-page-path-calls"}
+{
+  "feature_directory": "specs/520-forbid-cp-calls"
+}
