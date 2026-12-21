@@ -23,6 +23,7 @@
 
 #include "common/salshdelete.h"
 
+#include <string>
 #include <vector>
 
 #define SHDEL_RECYCLE 0x01         // to the Recycle Bin; an item the shell would not recycle is set aside
@@ -67,17 +68,25 @@ protected:
         HRESULT Error;
         BOOL SetAsideInBatch; // set aside in an operation of several items where nothing was done
                               // (the shell may have refused it because of another item)
+        BOOL RefusedSelf;     // in its last operation the shell refused the item itself, not something it holds
     };
     std::vector<CItem> Items;
     BOOL Cancelled;
     BOOL Stopped;      // an operation was aborted without a cancel code or the veto: no more operations
     HRESULT StopError; // its result when it failed
+    std::vector<std::string> VolumeKeys;      // Recycle: the volume of each item ("" = unknown)
+    std::vector<std::string> RefusingVolumes; // Recycle: volumes known to take nothing into the bin
 
     // one shell operation over the pending items 'only' selects (SHDEL_OP_*, or the index of one
     // item); TRUE = items are pending again (after a set-aside one)
     BOOL RunOperation(HWND owner, int mode, int only);
     // Recycle: the items of a classic length, then the longer ones, then the retries
     void RunRecycle(HWND owner, int mode);
+    // Recycle: one item alone; refused alone in a way only its volume explains -> the volume is
+    // remembered and its other pending items are set aside (SalShDelVolumeRefuses)
+    void RunAlone(HWND owner, int mode, int i);
+    // Recycle: the pending items on a volume known to take nothing are set aside
+    void SetAsideOnRefusingVolumes();
 };
 
 // TRUE when Windows' own setting "Display delete confirmation dialog" is on - then the program asks

@@ -28,7 +28,10 @@ public:
     BOOL VetoNonRecycled; // SHDEL_RECYCLE: stop the operation before an item the shell would destroy
     BOOL SawPre;
     BOOL Vetoed;
+    BOOL RefusedSelf; // vetoed at the item itself (its first PreDeleteItem), not at something inside it
     BOOL CancelSeen;
+    BOOL SawPost;     // the shell reported the end of the item itself (its first PostDeleteItem)
+    HRESULT PostError; // ... with this result
     HRESULT FirstError;
 
     CShellDeleteItemSink(int index, int* lastPre, BOOL vetoNonRecycled)
@@ -39,7 +42,10 @@ public:
         VetoNonRecycled = vetoNonRecycled;
         SawPre = FALSE;
         Vetoed = FALSE;
+        RefusedSelf = FALSE;
         CancelSeen = FALSE;
+        SawPost = FALSE;
+        PostError = S_OK;
         FirstError = S_OK;
     }
 
@@ -76,6 +82,7 @@ public:
 
     STDMETHODIMP PreDeleteItem(DWORD flags, IShellItem*)
     {
+        BOOL first = !SawPre; // the shell offers the item itself first, then what it holds
         SawPre = TRUE;
         *LastPre = Index;
         // a long-path-aware program's Recycle Bin takes paths up to about 259 units; for a longer
@@ -88,12 +95,18 @@ public:
         if (VetoNonRecycled && (flags & TSF_DELETE_RECYCLE_IF_POSSIBLE) == 0)
         {
             Vetoed = TRUE;
+            RefusedSelf = first;
             return SALSHDEL_VETO_HR;
         }
         return S_OK;
     }
     STDMETHODIMP PostDeleteItem(DWORD, IShellItem*, HRESULT hr, IShellItem*)
     {
+        if (!SawPost)
+        {
+            SawPost = TRUE;
+            PostError = hr;
+        }
         if (SalShDelIsCancelCode(hr))
             CancelSeen = TRUE;
         else if (FAILED(hr) && !(Vetoed && hr == SALSHDEL_VETO_HR) && !FAILED(FirstError))
@@ -152,6 +165,110 @@ static BOOL ShellDeletePathIsExact(const char* pathU8)
     return PathContainsValidComponents((char*)copy.c_str(), FALSE);
 }
 
+// the key of the item's volume: its root as written (a drive "X:\" or "\\server\share\") and the
+// mount point Windows names for it ("" when it names none - a SUBST drive, measured); two items are on
+// the same volume only when both parts are equal (a volume mounted in a folder is another volume)
+static std::string ShellDeleteVolumeKey(const char* pathU8, const WCHAR* pathW)
+{
+    std::string key;
+    const char* end = pathU8;
+    if (pathU8[0] == '\\' && pathU8[1] == '\\')
+    {
+        end = pathU8 + 2;
+        while (*end != 0 && *end != '\\')
+            end++;
+        if (*end != 0)
+            end++;
+        while (*end != 0 && *end != '\\')
+            end++;
+    }
+    else if (pathU8[0] != 0 && pathU8[1] == ':')
+        end = pathU8 + 2;
+    if (end == pathU8)
+        return key; // unknown: never matches
+    key.assign(pathU8, end - pathU8);
+    key += "\\|";
+    size_t len = wcslen(pathW) + 2;
+    std::vector<WCHAR> vol(len, 0);
+    if (GetVolumePathNameW(pathW, vol.data(), (DWORD)len))
+    {
+        char* volU8 = SalWToU8Alloc(vol.data());
+        if (volU8 == NULL)
+            return std::string(); // unknown
+        key += volU8;
+        free(volU8);
+    }
+    return key;
+}
+
+// TRUE when the item (a file, or a folder with all it holds) is known to be smaller than 'limit' bytes;
+// a folder is walked only until it reaches the limit or 4,096 entries (then FALSE: not known to be)
+static BOOL ShellDeleteSmallerThan(const char* pathU8, ULONGLONG limit)
+{
+    WIN32_FIND_DATAW fd;
+    HANDLE h = SalFindFirstFile(pathU8, &fd);
+    if (h == INVALID_HANDLE_VALUE)
+        return FALSE;
+    FindClose(h);
+    if ((fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) == 0)
+        return (((ULONGLONG)fd.nFileSizeHigh << 32) | fd.nFileSizeLow) < limit;
+    ULONGLONG total = 0;
+    int entries = 0;
+    std::vector<std::string> dirs;
+    dirs.push_back(pathU8);
+    while (!dirs.empty())
+    {
+        std::string dir = dirs.back();
+        dirs.pop_back();
+        std::string pattern = dir + "\\*";
+        h = SalFindFirstFile(pattern.c_str(), &fd);
+        if (h == INVALID_HANDLE_VALUE)
+        {
+            DWORD err = GetLastError();
+            if (err == ERROR_FILE_NOT_FOUND || err == ERROR_NO_MORE_FILES)
+                continue; // empty
+            return FALSE;
+        }
+        do
+        {
+            if (wcscmp(fd.cFileName, L".") == 0 || wcscmp(fd.cFileName, L"..") == 0)
+                continue;
+            if (++entries > 4096)
+            {
+                FindClose(h);
+                return FALSE;
+            }
+            if (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)
+            {
+                if (fd.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT)
+                    continue; // the shell deletes the link, not what it points to
+                char* nameU8 = SalWToU8Alloc(fd.cFileName);
+                if (nameU8 == NULL)
+                {
+                    FindClose(h);
+                    return FALSE;
+                }
+                dirs.push_back(dir + "\\" + nameU8);
+                free(nameU8);
+            }
+            else
+            {
+                total += ((ULONGLONG)fd.nFileSizeHigh << 32) | fd.nFileSizeLow;
+                if (total >= limit)
+                {
+                    FindClose(h);
+                    return FALSE;
+                }
+            }
+        } while (SalFindNextFile(h, &fd));
+        DWORD err = GetLastError();
+        FindClose(h);
+        if (err != ERROR_NO_MORE_FILES)
+            return FALSE;
+    }
+    return TRUE;
+}
+
 //
 // ****************************************************************************
 // CShellDelete
@@ -184,6 +301,7 @@ BOOL CShellDelete::Add(const char* pathU8)
     item.State = SALSHDEL_PENDING;
     item.Error = S_OK;
     item.SetAsideInBatch = FALSE;
+    item.RefusedSelf = FALSE;
     try
     {
         Items.push_back(item);
@@ -338,6 +456,7 @@ BOOL CShellDelete::RunOperation(HWND owner, int mode, int only)
         op->GetAnyOperationsAborted(&aborted);
 
         BOOL anyVeto = FALSE;
+        BOOL anySkipped = FALSE;
         for (int k = 0; k < n; k++)
         {
             if (!seen[k].InOperation)
@@ -349,11 +468,18 @@ BOOL CShellDelete::RunOperation(HWND owner, int mode, int only)
             seen[k].StillExists = ShellDeleteItemExists(Items[sel[k]].PathU8);
             if (seen[k].Vetoed)
                 anyVeto = TRUE;
+            // taken, ended without a cancel code and still there: the user skipped it (a file in use;
+            // the shell reports the item's own error, a Cancel reports a cancel code - probe rows
+            // LOCKED-SKIP, LOCKED-SKIPLONG, LOCKED-CANCEL)
+            if (seen[k].SawPre && !seen[k].Vetoed && seen[k].StillExists && sinks[k]->SawPost &&
+                !sinks[k]->CancelSeen && !SalShDelIsCancelCode(sinks[k]->PostError))
+                anySkipped = TRUE;
+            Items[sel[k]].RefusedSelf = sinks[k]->RefusedSelf;
         }
         BOOL cancelled = SalShDelOperationCancelled(hr);
         if (cancelled)
             Cancelled = TRUE;
-        else if (SalShDelOperationStopped(hr, aborted, anyVeto))
+        else if (SalShDelOperationStopped(hr, aborted, anyVeto, anySkipped))
         {
             Stopped = TRUE;
             StopError = FAILED(hr) ? hr : S_OK;
@@ -380,7 +506,8 @@ BOOL CShellDelete::RunOperation(HWND owner, int mode, int only)
         }
         if (hr != S_OK || aborted)
             TRACE_I("CShellDelete: PerformOperations: 0x" << std::hex << hr << std::dec << " aborted=" << aborted
-                                                          << " veto=" << anyVeto << " items=" << inOperation);
+                                                          << " veto=" << anyVeto << " skipped=" << anySkipped
+                                                          << " items=" << inOperation);
     }
 
     // the operation holds the sinks until it is released
@@ -391,25 +518,83 @@ BOOL CShellDelete::RunOperation(HWND owner, int mode, int only)
     return again && !Stopped;
 }
 
+void CShellDelete::SetAsideOnRefusingVolumes()
+{
+    if (RefusingVolumes.empty())
+        return;
+    for (int i = 0; i < GetCount(); i++)
+    {
+        if (Items[i].State != SALSHDEL_PENDING || VolumeKeys[i].empty())
+            continue;
+        for (size_t v = 0; v < RefusingVolumes.size(); v++)
+        {
+            if (SalPathEqualOrdinalCI(VolumeKeys[i].c_str(), RefusingVolumes[v].c_str()))
+            {
+                Items[i].State = SALSHDEL_SETASIDE;
+                break;
+            }
+        }
+    }
+}
+
+void CShellDelete::RunAlone(HWND owner, int mode, int i)
+{
+    Items[i].SetAsideInBatch = FALSE;
+    RunOperation(owner, mode, i);
+    CItem& it = Items[i];
+    if (it.State == SALSHDEL_SETASIDE && !VolumeKeys[i].empty() &&
+        SalShDelVolumeRefuses(it.RefusedSelf, TRUE, SalPathFitsU8(it.PathU8, SAL_PATHFIT_CLASSIC),
+                              ShellDeleteSmallerThan(it.PathU8, SALSHDEL_SMALL_BYTES)))
+    {
+        TRACE_I("CShellDelete: the volume of " << it.PathU8 << " takes nothing into the Recycle Bin");
+        RefusingVolumes.push_back(VolumeKeys[i]);
+        SetAsideOnRefusingVolumes();
+    }
+}
+
 void CShellDelete::RunRecycle(HWND owner, int mode)
 {
     int m = SHDEL_RECYCLE | (mode & SHDEL_SILENT);
 
-    // 1) The items of a classic length together. After an item set aside the next operation takes
-    //    the items the shell did not reach.
-    while (!Cancelled && !Stopped && RunOperation(owner, m, SHDEL_OP_CLASSIC))
-        ;
-
-    // 2) The longer items, each in an operation of its own (a FILE the system cannot recycle makes it
-    //    delete every item of its operation permanently - measured), shortest first. Once a FILE of
-    //    L units is set aside, the longer files are set aside without asking the shell again: the
-    //    system's limit is a length (259 units in a fresh process, up to ~290 after a first
-    //    recycle), and one operation per file took about 2 s (review 1 of 518: 1,000 such files
-    //    would have taken half an hour before the question). Folders go one by one (their limit is
-    //    the depth of what they hold).
-    std::vector<int> longItems;
     try
     {
+        VolumeKeys.assign(GetCount(), std::string());
+        for (int i = 0; i < GetCount(); i++)
+            if (Items[i].State == SALSHDEL_PENDING && Items[i].PathW != NULL)
+                VolumeKeys[i] = ShellDeleteVolumeKey(Items[i].PathU8, Items[i].PathW);
+
+        // 1) The items of a classic length together. After an item set aside the next operation takes
+        //    the items the shell did not reach. An item the shell refused itself among others is tried
+        //    alone at once: refused alone too, small and of a classic length, it shows that its volume
+        //    takes nothing (a SUBST drive, a drive set to delete at once) - the other items there are
+        //    set aside without an operation each (review 2 of 518: 200 files of a SUBST drive took
+        //    71 s, the time growing with the square of the count).
+        for (;;)
+        {
+            if (Cancelled || Stopped)
+                break;
+            SetAsideOnRefusingVolumes();
+            BOOL again = RunOperation(owner, m, SHDEL_OP_CLASSIC);
+            for (int i = 0; i < GetCount() && !Cancelled && !Stopped; i++)
+            {
+                if (Items[i].State == SALSHDEL_SETASIDE && Items[i].SetAsideInBatch && Items[i].RefusedSelf)
+                {
+                    Items[i].State = SALSHDEL_PENDING;
+                    RunAlone(owner, m, i);
+                }
+            }
+            if (!again)
+                break;
+        }
+
+        // 2) The longer items, each in an operation of its own (a FILE the system cannot recycle makes
+        //    it delete every item of its operation permanently - measured), shortest first. Once a FILE
+        //    of L units is set aside, the longer files are set aside without asking the shell again: the
+        //    system's limit is a length (259 units in a fresh process, up to ~290 after a first
+        //    recycle), and one operation per file took about 2 s (review 1 of 518: 1,000 such files
+        //    would have taken half an hour before the question). Folders go one by one (their limit is
+        //    the depth of what they hold).
+        std::vector<int> longItems;
         for (int i = 0; i < GetCount(); i++)
             if (Items[i].State == SALSHDEL_PENDING)
                 longItems.push_back(i);
@@ -422,6 +607,7 @@ void CShellDelete::RunRecycle(HWND owner, int mode)
         {
             if (Cancelled || Stopped)
                 break;
+            SetAsideOnRefusingVolumes();
             if (Items[i].State != SALSHDEL_PENDING)
                 continue;
             DWORD attr = SalGetFileAttributes(Items[i].PathU8);
@@ -435,22 +621,25 @@ void CShellDelete::RunRecycle(HWND owner, int mode)
             if (isFile && Items[i].State == SALSHDEL_SETASIDE && units[i] < fileLimit)
                 fileLimit = units[i];
         }
+
+        // 3) Once more, alone, each item set aside in an operation where nothing was done among other
+        //    items: the shell may have refused it because of another item of that operation.
+        for (int i = 0; i < GetCount() && !Cancelled && !Stopped; i++)
+        {
+            if (Items[i].State == SALSHDEL_SETASIDE && Items[i].SetAsideInBatch)
+            {
+                Items[i].State = SALSHDEL_PENDING;
+                SetAsideOnRefusingVolumes();
+                if (Items[i].State == SALSHDEL_PENDING)
+                    RunAlone(owner, m, i);
+                else
+                    Items[i].SetAsideInBatch = FALSE;
+            }
+        }
     }
     catch (...)
     {
         TRACE_E("CShellDelete::RunRecycle: low memory"); // what is left pending is reported by Run
-    }
-
-    // 3) Once more, alone, each item set aside in an operation where nothing was done among other
-    //    items: the shell may have refused it because of another item of that operation.
-    for (int i = 0; i < GetCount() && !Cancelled && !Stopped; i++)
-    {
-        if (Items[i].State == SALSHDEL_SETASIDE && Items[i].SetAsideInBatch)
-        {
-            Items[i].State = SALSHDEL_PENDING;
-            Items[i].SetAsideInBatch = FALSE;
-            RunOperation(owner, m, i);
-        }
     }
 }
 

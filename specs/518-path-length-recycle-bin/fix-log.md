@@ -242,3 +242,42 @@ Checks after the fixes: build and `build.cmd full` BUILD SUCCEEDED; saltests 662
 encoding guard TOTAL 0; probe **PASS 18, FAIL 0** (`probe/result_after.txt`, LONGMANY added).
 Translations of the two reworded texts: written by hand and pinned in all eight languages (the DeepL
 quota is nearly used up); the merge then had 0 gaps, `slt --verify` byte-exact.
+
+### Review 2 (independent agent, refute-first)
+
+Review 1's fixes hold (decisions, `salpathfits.h` limits, the drive precheck, shortest first, the
+retry rule, Cancel in the worker, the trailing space/dot check, display cut only in boxes); SC-001
+holds. Findings:
+
+- **MUST-1** a drive that reports as a fixed disk but takes nothing into the Recycle Bin (a SUBST
+  drive - `MyGetDriveType` resolves it to `DRIVE_FIXED`; by the same mechanism a drive set to "Don't
+  move files to the Recycle Bin", not measured) cost one operation per item, re-adding the rest each
+  time: 200 files 71 s (reviewer's probe row), 300 items 141 s in a replay. Fixed: an item the shell
+  refused itself (its own first PreDeleteItem, `RefusedSelf`) among others is tried alone at once;
+  refused alone too, with a classic-length path and smaller than any Recycle Bin (1 MB; walked at most
+  4,096 entries for a folder), it shows that its volume takes nothing (`SalShDelVolumeRefuses`,
+  saltests) - every other pending item of that volume (key: the root as written + Windows' mount point;
+  a SUBST drive has none, measured with `GetVolumePathNameW`) is set aside without an operation. New
+  probe row SUBSTMANY (200 files on a SUBST drive): **7.4 s**, one question, all kept. Negative
+  control (the rule switched off, rebuilt): FAIL (no question within the probe's wait, the program
+  busy).
+- **SHOULD-1** after the user skipped a file in use, `GetAnyOperationsAborted` stopped the run: the
+  longer items were never tried and were reported "not deleted" without a reason. Attempt 1: a skip =
+  an item taken, still there and not the operation's last PreDeleteItem - new probe row LOCKED-SKIPLONG
+  ([a.txt, l.txt in use, a 300-unit file], Skip) still FAILED: the locked file was the last item of the
+  classic batch. Attempt 2 (kept): a skip = an item whose own PostDeleteItem came with a result that is
+  no cancel code and that is still there (`SalShDelOperationStopped(..., anySkipped)`, saltests);
+  LOCKED-SKIPLONG PASS (the long file is tried and, after the warm-up, recycled), LOCKED-CANCEL still
+  PASS. Negative control (the skip rule off): FAIL - the long file reported "not deleted".
+  Remaining case: should PerformOperations return success after a Cancel whose item got a non-cancel
+  result, the next operations still run (each with the shell's own progress and Cancel; the veto
+  still holds - nothing is destroyed).
+- NOTE-1 (many folders each holding a deep item: one operation each): accepted - a folder's limit is
+  the depth of what it holds and only the shell knows it; the folder itself is offered with the
+  recycle flag, so it is not retried a second time when the volume rule does not apply. Recorded.
+- NOTE-2 (masks mode on a SUBST drive: an error box per matching file until "Skip all", where before
+  518 they were destroyed silently): accepted, in the changelog text.
+
+Checks after the fixes: build BUILD SUCCEEDED; saltests 662,067 checks, 0 failed; encoding guard
+TOTAL 0; probe **PASS 22, FAIL 0** (`probe/result_after.txt`, rows SUBSTMANY and LOCKED-SKIPLONG
+added; registry identical, no Recycle Bin entries left).

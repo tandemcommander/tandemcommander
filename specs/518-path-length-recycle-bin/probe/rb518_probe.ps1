@@ -247,6 +247,58 @@ function Row-LongMany {
     catch { Row 'LONGMANY' 'ERROR' 'FAIL' ($_.Exception.Message + ' @ ' + $_.ScriptStackTrace) }
     finally { if ($id) { End-Row 'LONGMANY' $id $null $before }; Bin-Purge }
 }
+function Row-SubstMany {
+    # review 2 of 518 (MUST-1): a SUBST drive reports as a fixed disk, but the shell has no Recycle Bin
+    # for it - 200 short files took 71 s (one operation per file, re-adding the rest each time)
+    if (-not (Want 'SUBSTMANY')) { return }
+    $before = Reports; $id = 0; $drive = $null
+    try {
+        Set-Recycle 1
+        $target = $Root + '\substtarget'
+        $files = @()
+        for ($i = 0; $i -lt 200; $i++) { $f = $target + '\many\s' + ('{0:D4}' -f $i) + '.txt'; MkFile $f; $files += $f }
+        foreach ($l in @('Q', 'P', 'O', 'N', 'M')) { if (-not (Test-Path ($l + ':\'))) { $drive = $l; break } }
+        if (-not $drive) { throw 'no free drive letter for SUBST' }
+        cmd /c ('subst ' + $drive + ': "' + $target + '"') | Out-Null
+        $sw = [Diagnostics.Stopwatch]::StartNew()
+        $res = Delete-All 'SUBSTMANY' ($drive + ':\many') @(7, 1) @('Ne', 'No') ([ref]$id)
+        $secs = [math]::Round($sw.Elapsed.TotalSeconds, 1)
+        $kept = @($files | Where-Object { (State $_) -eq 'kept' }).Count
+        $m = Msgs $res
+        $questions = ([regex]::Matches($m, 'Recycle Bin')).Count
+        $ok = $kept -eq 200 -and $questions -ge 1 -and $secs -lt 30 -and -not $res.TimedOut
+        Row 'SUBSTMANY' 'RUN' (V $ok) ("200 files on SUBST {0}: kept {1}; {2} s; windows: {3}" -f $drive, $kept, $secs, (Tail $m 300))
+        End-Row 'SUBSTMANY' $id $res.Fatal $before; $id = 0
+    }
+    catch { Row 'SUBSTMANY' 'ERROR' 'FAIL' ($_.Exception.Message + ' @ ' + $_.ScriptStackTrace) }
+    finally { if ($id) { End-Row 'SUBSTMANY' $id $null $before }; if ($drive) { cmd /c ('subst ' + $drive + ': /D') | Out-Null }; Bin-Purge }
+}
+function Row-LockedSkipLong {
+    # review 2 of 518 (SHOULD-1): after the user skipped a file in use, a file longer than the classic
+    # limit was never tried - it was reported "not deleted" without the question
+    if (-not (Want 'LOCKED-SKIPLONG')) { return }
+    $before = Reports; $id = 0; $fs = $null
+    try {
+        Set-Recycle 1
+        $d = $Root + '\lockedskiplong'
+        MkFile ($d + '\a.txt'); MkFile ($d + '\l.txt')
+        $deep = $d + '\' + ('f' * (300 - $d.Length - 1 - 4)) + '.txt'   # 300 units, in the folder itself
+        MkFile $deep
+        $fs = [IO.File]::Open($LP + $d + '\l.txt', 'Open', 'Read', 'None')
+        $res = Delete-All 'LOCKED-SKIPLONG' $d @(7, 1) @('Přeskočit', 'Skip') ([ref]$id)
+        $fs.Close(); $fs = $null
+        $st = [ordered]@{ a = (State ($d + '\a.txt')); l = (State ($d + '\l.txt')); deep = (State $deep) }
+        $m = Msgs $res
+        $skipped = $m -match '-> (Přeskočit|Skip)$|-> (Přeskočit|Skip) \|\|'
+        $asked = $m -match 'cannot move these items to the Recycle Bin'
+        # tried: recycled, or set aside and asked about (300 units is over what the shell recycles)
+        $ok = $st.a -eq 'bin' -and $st.l -eq 'kept' -and ($st.deep -eq 'bin' -or ($st.deep -eq 'kept' -and $asked)) -and $skipped
+        Row 'LOCKED-SKIPLONG' 'RUN' (V $ok) ("{0}; skipped {1}; asked about the long file {2}; windows: {3}" -f (Facts $st), $skipped, $asked, (Tail $m 600))
+        End-Row 'LOCKED-SKIPLONG' $id $res.Fatal $before; $id = 0
+    }
+    catch { Row 'LOCKED-SKIPLONG' 'ERROR' 'FAIL' ($_.Exception.Message + ' @ ' + $_.ScriptStackTrace) }
+    finally { if ($fs) { $fs.Close() }; if ($id) { End-Row 'LOCKED-SKIPLONG' $id $null $before }; Bin-Purge }
+}
 function Row-MasksDeep {
     if (-not (Want 'MASKS-DEEP')) { return }
     $before = Reports; $id = 0
@@ -353,10 +405,12 @@ try {
     Row-SetAside 'SETASIDE-NO' 7
     Row-SetAside 'SETASIDE-YES' 6
     Row-LongMany
+    Row-SubstMany
     Row-MasksDeep
     Row-MasksCyr
     Row-Locked 'LOCKED-SKIP' @('Přeskočit', 'Skip')
     Row-Locked 'LOCKED-CANCEL' @('Zrušit', 'Cancel')
+    Row-LockedSkipLong
     Row-Find
 }
 catch { Out ('PROBE ERROR: ' + $_.Exception.Message + ' @ ' + $_.ScriptStackTrace) }

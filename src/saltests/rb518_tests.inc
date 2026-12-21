@@ -110,10 +110,20 @@ static void TestShellDelete518()
     CHECK(SalShDelOperationCancelled(HRESULT_FROM_WIN32(ERROR_CANCELLED)));
     CHECK(!SalShDelOperationCancelled(SALSHDEL_VETO_HR)); // the program's veto is no cancel
     CHECK(!SalShDelOperationCancelled(S_OK));             // also when the user skipped an item
-    CHECK(SalShDelOperationStopped(S_OK, TRUE, FALSE));   // success after an abort: nothing more is deleted
-    CHECK(!SalShDelOperationStopped(S_OK, FALSE, FALSE));
-    CHECK(!SalShDelOperationStopped(SALSHDEL_VETO_HR, TRUE, TRUE)); // the program's own veto
-    CHECK(!SalShDelOperationStopped(SALSHDEL_E_USER_CANCELLED, TRUE, FALSE)); // a cancel, not a stop
+    CHECK(SalShDelOperationStopped(S_OK, TRUE, FALSE, FALSE)); // success after an abort: nothing more is deleted
+    CHECK(!SalShDelOperationStopped(S_OK, FALSE, FALSE, FALSE));
+    CHECK(!SalShDelOperationStopped(SALSHDEL_VETO_HR, TRUE, TRUE, FALSE));          // the program's own veto
+    CHECK(!SalShDelOperationStopped(SALSHDEL_E_USER_CANCELLED, TRUE, FALSE, FALSE)); // a cancel, not a stop
+    CHECK(!SalShDelOperationStopped(S_OK, TRUE, FALSE, TRUE)); // the user skipped a file in use, the rest went on
+    CHECK(!SalShDelOperationStopped(SALSHDEL_E_USER_CANCELLED, TRUE, FALSE, TRUE));
+
+    // a volume that takes nothing into the Recycle Bin: only a refusal nothing else explains
+    CHECK(SalShDelVolumeRefuses(TRUE, TRUE, TRUE, TRUE));
+    CHECK(!SalShDelVolumeRefuses(FALSE, TRUE, TRUE, TRUE)); // something inside a folder was refused
+    CHECK(!SalShDelVolumeRefuses(TRUE, FALSE, TRUE, TRUE)); // among other items: maybe because of them
+    CHECK(!SalShDelVolumeRefuses(TRUE, TRUE, FALSE, TRUE)); // a long path: the length is the cause
+    CHECK(!SalShDelVolumeRefuses(TRUE, TRUE, TRUE, FALSE)); // a large item: the bin's size may be the cause
+    CHECK(SALSHDEL_SMALL_BYTES == 1048576);
 
     // [short, folder with a deep item, short]: the sink stopped at item 1
     {

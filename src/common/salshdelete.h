@@ -71,12 +71,31 @@ inline BOOL SalShDelOperationCancelled(HRESULT performHr)
 }
 
 // TRUE when no further operation may start after this one: the shell says an operation was aborted
-// and neither the program's veto nor a cancel code explains it. PerformOperations may return success
-// after the user cancelled (Microsoft's documentation) - nothing more is then deleted; the items not
-// reached are reported as not deleted.
-inline BOOL SalShDelOperationStopped(HRESULT performHr, BOOL anyAborted, BOOL anyVeto)
+// and neither the program's veto, nor a cancel code, nor an item the user skipped explains it.
+// PerformOperations may return success after the user cancelled (Microsoft's documentation) - nothing
+// more is then deleted; the items not reached are reported as not deleted. 'anySkipped' = an item the
+// shell took (PreDeleteItem) and ended (PostDeleteItem) with a result that is no cancel code, and that
+// is still there: the user skipped it (a file in use) and the rest went on (probe rows LOCKED-SKIP,
+// LOCKED-SKIPLONG; review 2 of 518: a skip stopped the longer items from being tried).
+inline BOOL SalShDelOperationStopped(HRESULT performHr, BOOL anyAborted, BOOL anyVeto, BOOL anySkipped)
 {
-    return !SalShDelIsCancelCode(performHr) && anyAborted && !anyVeto;
+    return !SalShDelIsCancelCode(performHr) && anyAborted && !anyVeto && !anySkipped;
+}
+
+// the smallest Recycle Bin Windows can be given is 1 MB (its size is set in whole megabytes; 0 = it
+// takes nothing)
+#define SALSHDEL_SMALL_BYTES (1024 * 1024)
+
+// TRUE when one refusal shows that the item's volume takes nothing into the Recycle Bin (a SUBST
+// drive, a drive set to "Don't move files to the Recycle Bin"): the shell refused the item itself
+// (its own PreDeleteItem, not something inside it), alone in its operation (no other item can be the
+// cause), its path is of a classic length (the length is not the cause) and it is smaller than any
+// Recycle Bin (the size is not the cause). Then the other items of that volume are set aside without
+// an operation each (review 2 of 518: 200 files of a SUBST drive took 71 s, the time growing with
+// the square of the count).
+inline BOOL SalShDelVolumeRefuses(BOOL refusedSelf, BOOL alone, BOOL classicLength, BOOL smallerThanAnyBin)
+{
+    return refusedSelf && alone && classicLength && smallerThanAnyBin;
 }
 
 // The states after one operation over the items [0, count) of which those with InOperation were in
