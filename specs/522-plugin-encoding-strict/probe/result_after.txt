@@ -1,9 +1,9 @@
 enc522_probe after
 Program : D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe
-Date    : 2026-12-21 16:33; registry key existed True; ANSI code page 1250
+Date    : 2026-12-21 17:25; registry key existed True; ANSI code page 1250
 
-fixture: -rwxrwxrwx 1 paja paja 458752 Dec 21 16:33 /mnt/c/Users/pavel/AppData/Local/Temp/tc522/seeds/hfs0.iso
-fixture: -rwxrwxrwx 1 paja paja 458752 Dec 21 16:33 /mnt/c/Users/pavel/AppData/Local/Temp/tc522/seeds/jol0.iso
+fixture: -rwxrwxrwx 1 paja paja 458752 Dec 21 17:25 /mnt/c/Users/pavel/AppData/Local/Temp/tc522/seeds/hfs0.iso
+fixture: -rwxrwxrwx 1 paja paja 458752 Dec 21 17:25 /mnt/c/Users/pavel/AppData/Local/Temp/tc522/seeds/jol0.iso
 fixture: patched 2 occurrence(s) of 'LoneQ.txt' in C:\Users\pavel\AppData\Local\Temp\tc522\seeds\hfs.iso
 fixture: patched 1 occurrence(s) of 'aQQ.txt' in C:\Users\pavel\AppData\Local\Temp\tc522\seeds\jol.iso
 fixture: wrote C:\Users\pavel\AppData\Local\Temp\tc522\seeds\t.tar (3 entries)
@@ -23,6 +23,6 @@ R-RENAMER  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0
 R-RENAMER  RUN    PASS        items 1; old name Lone\uD800.txt (want Lone\uD800.txt); new name Lone\uD800.txt
 D-DBVIEW   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
 D-DBVIEW   RUN    PASS        column LONGTXT: length 1\u00A0024 bytes (want it to start with 1\u00A0024); SHORTTXT length 10 bytes
-Registry: restored; identical=True; SHA-256 before 2BA9E3E91FE84AB1C81C26F963EA89DFABAA2028A1374E11267B98E2EA7621BC / after 2BA9E3E91FE84AB1C81C26F963EA89DFABAA2028A1374E11267B98E2EA7621BC
+Registry: restored; identical=True; SHA-256 before 00D5C69D791DF47F84F3575CCEA497DFF1419B102E158F17E3140DE46F1FA385 / after 00D5C69D791DF47F84F3575CCEA497DFF1419B102E158F17E3140DE46F1FA385
 
 Rows: PASS 14, FAIL 0, NOT DRIVEN 0. Left running: 0; fixture removed: True; registry restored+identical: True

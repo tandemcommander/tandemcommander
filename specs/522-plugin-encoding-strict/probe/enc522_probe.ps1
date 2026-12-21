@@ -47,14 +47,27 @@ $ErrorActionPreference = 'Stop'
 $Exe = (Resolve-Path -LiteralPath $Exe).Path
 if ($Only) { $Only = @($Only | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim() } | Where-Object { $_ }) }
 function Want([string]$n) { return (-not $Only) -or (@($Only | Where-Object { $n -eq $_ }).Count -gt 0) }
-$others = @(Get-Process tandemcommander -ErrorAction SilentlyContinue)
-if ($others.Count) { Write-Output 'REFUSED: tandemcommander.exe already runs'; exit 99 }
 
 $Here = Split-Path -Parent $MyInvocation.MyCommand.Path
 $Specs = Join-Path $PSScriptRoot '..\..'
 if (-not $Lib) { $Lib = Join-Path $Specs '098-long-path-overruns\probe\fix_probe_lib.ps1' }
 if (-not $Py) { $Py = Join-Path $Here 'img522.py' }
 . $Lib
+# review of 522: the probes share the product's registry key with the maintainer's own copy - a copy that
+# shares the key (every one but the portable edition, tc512_foreign.ps1) refuses the start, is looked for
+# before every row and before the restore; one that appears aborts the probe and leaves the key and the
+# backup alone (restore by hand, or run again, when it has ended)
+. (Join-Path $Specs '512-dark-program-wide\probe\tc512_foreign.ps1')
+if (@(Get-Tc512KeyCopies).Count) { Write-Output 'REFUSED: tandemcommander.exe already runs'; exit 99 }
+$script:Foreign = $false
+function Assert-NoForeign {
+    foreach ($p in @(Get-Tc512KeyCopies)) {
+        if (@($Started) -notcontains $p.Id) {
+            $script:Foreign = $true
+            throw ("FOREIGN: a tandemcommander.exe the probe did not start runs (pid {0})" -f $p.Id)
+        }
+    }
+}
 $Root = $TempRoot + '\tc522'
 $StartDir = $Root + '\start'
 
@@ -328,23 +341,29 @@ try {
     # every xorriso ISO 9660 + HFS+ hybrid gives this box at the open (recorded by feature 322, unchanged here)
     $HybMsg = 'Cannot read sector #00000020\.'
     $cpE8 = [Text.Encoding]::Default.GetString([byte[]]@(0xE8))
-    Unpack-Row 'U-HFS0' "$s\hfs0.iso" 'hfs0.iso' ([ordered]@{ 'LoneQ.txt' = 'H1' }) -Allow $HybMsg
-    Unpack-Row 'U-HFS' "$s\hfs.iso" 'hfs.iso' ([ordered]@{ ('Lone' + $hi + '.txt') = 'H1' }) -Allow $HybMsg
-    Unpack-Row 'U-JOLIET0' "$s\jol0.iso" 'jol0.iso' ([ordered]@{ 'aQQ.txt' = 'J1' }) -Exact
-    Unpack-Row 'U-JOLIET' "$s\jol.iso" 'jol.iso' ([ordered]@{ ('a' + $hi + $cc + '.txt') = 'J1' }) -Exact
-    Unpack-Row 'U-TAR' "$s\t.tar" 't.tar' ([ordered]@{ ('a' + $hi + $cc + '.txt') = 'T1'; ('b' + $ea + '.txt') = 'T2'; ('cp' + $cpE8 + '.txt') = 'T3' }) -Exact
-    Renamer-Row 'R-RENAMER' ('Lone' + $hi + '.txt')
-    DbView-Row 'D-DBVIEW' "$s\f.dbf"
+    Assert-NoForeign; Unpack-Row 'U-HFS0' "$s\hfs0.iso" 'hfs0.iso' ([ordered]@{ 'LoneQ.txt' = 'H1' }) -Allow $HybMsg
+    Assert-NoForeign; Unpack-Row 'U-HFS' "$s\hfs.iso" 'hfs.iso' ([ordered]@{ ('Lone' + $hi + '.txt') = 'H1' }) -Allow $HybMsg
+    Assert-NoForeign; Unpack-Row 'U-JOLIET0' "$s\jol0.iso" 'jol0.iso' ([ordered]@{ 'aQQ.txt' = 'J1' }) -Exact
+    Assert-NoForeign; Unpack-Row 'U-JOLIET' "$s\jol.iso" 'jol.iso' ([ordered]@{ ('a' + $hi + $cc + '.txt') = 'J1' }) -Exact
+    Assert-NoForeign; Unpack-Row 'U-TAR' "$s\t.tar" 't.tar' ([ordered]@{ ('a' + $hi + $cc + '.txt') = 'T1'; ('b' + $ea + '.txt') = 'T2'; ('cp' + $cpE8 + '.txt') = 'T3' }) -Exact
+    Assert-NoForeign; Renamer-Row 'R-RENAMER' ('Lone' + $hi + '.txt')
+    Assert-NoForeign; DbView-Row 'D-DBVIEW' "$s\f.dbf"
 }
 catch { Out ('PROBE ERROR: ' + $_.Exception.Message + ' @ ' + $_.ScriptStackTrace) }
 finally {
     foreach ($p in @($Started)) { if (Test-Alive $p) { Stop-Process -Id $p -Force } }
     Start-Sleep -Milliseconds 600
-    $restored = Restore-Reg $backup $existed
-    if ($restored -and (Test-Path -LiteralPath $backup)) { Remove-Item -LiteralPath $backup -Force }
+    try { Assert-NoForeign } catch { }
+    if ($script:Foreign) {
+        Out ("ABORTED: foreign instance - a tandemcommander.exe the probe did not start runs; the probe's own instances were ended, the registry key was NOT touched; backup kept at {0} (reg import it when that copy has ended)" -f $backup)
+    }
+    else {
+        $restored = Restore-Reg $backup $existed
+        if ($restored -and (Test-Path -LiteralPath $backup)) { Remove-Item -LiteralPath $backup -Force }
+    }
     try { if ([IO.Directory]::Exists($LP + $Root)) { [IO.Directory]::Delete($LP + $Root, $true) } } catch { Out ('Fixture: ' + $_.Exception.Message) }
     $np = @($script:Rows | Where-Object { $_.Verdict -eq 'PASS' }).Count
-    $nf = @($script:Rows | Where-Object { $_.Verdict -eq 'FAIL' }).Count
+    $nf = @($script:Rows | Where-Object { $_.Verdict -eq 'FAIL' }).Count + [int]$script:Foreign
     $nn = @($script:Rows | Where-Object { $_.Verdict -eq 'NOT DRIVEN' }).Count
     Out ''
     Out ("Rows: PASS {0}, FAIL {1}, NOT DRIVEN {2}. Left running: {3}; fixture removed: {4}; registry restored+identical: {5}" -f $np, $nf, $nn, @($Started | Where-Object { Test-Alive $_ }).Count, (-not [IO.Directory]::Exists($LP + $Root)), $restored)

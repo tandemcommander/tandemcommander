@@ -214,7 +214,7 @@ BOOL CUDFISO::ListDirectory(char* path, int session, CSalamanderDirectoryAbstrac
     if (HFS != NULL)
     {
         // feature 522: the whole volume name is read (WTF-8, an unpaired surrogate kept); whether it becomes
-        // the label is HfsLabelAccepted's (hfslabel.h) - the budget of the old 128-byte buffer
+        // the label is HfsLabelAccepted's (hfslabel.h)
         char rootName[HFS_ROOT_NAME_U8];
         rootName[0] = 0; // GetRootName's call-stack message shows it before it is written (review of 522)
         BOOL labelled = FALSE;
@@ -227,14 +227,17 @@ BOOL CUDFISO::ListDirectory(char* path, int session, CSalamanderDirectoryAbstrac
             sprintf(partPath, "\\HFS (%s)", rootName);
             // feature 327: as the ISO label above ("HFS (...)" is never a device name: no growth)
             MakeSafeName(partPath + 1, (int)strlen(partPath + 1) + 1);
-            // feature 522: the label is a folder of the listing - used only within the old budget of the
-            // name and when the folder part it makes stays within the listing's limit (hfslabel.h); a
-            // longer label is refused (the part is "HFS" as when there is no name), never cut
-            if (HfsLabelAccepted(strlen(path), strlen(rootName), strlen(partPath)))
+            // feature 522: the label is a folder of the listing - used only when the folder part it makes
+            // stays within the listing's limit (hfslabel.h); otherwise it is refused whole, never cut, and
+            // the root stays an entry: the part is "\HFS\<name>\..." as when the name did not convert
+            // before 522 (the listing's own rule decides about that folder) - the name is never dropped
+            if (HfsLabelAccepted(strlen(path), strlen(partPath)))
             {
                 strcat(path, partPath);
                 labelled = TRUE;
             }
+            else
+                HFS->bSkipRootParent = false; // GetRootName set it for the label (review of 522, round 2)
         }
         if (!labelled)
         {

@@ -108,7 +108,8 @@ None so far.
    - the plug-in left the guarded set of 521 and of this gate: **confirmed**. Fixed in
    `read_plugins_cfg` (any case, `-` in a name, names lower-cased; owners compared lower-cased);
    `check_cp_calls --self-test` gained the check (79 checks, 0 failed).
-3. HFS+ label longer than before takes the listing's room: **confirmed** as a regression of the first
+3. HFS+ label longer than before takes the listing's room: taken as **confirmed** in round 1 (wrongly -
+   see round 2: before 522 such a name was the folder `\HFS\<name>`, the same room) as a regression of the first
    version - a name of 128..~245 bytes failed the old 128-byte conversion (part `\HFS`), the first version
    made it the label, leaving 255 - label bytes for every folder of the part (entries listed before would
    be left out). Fixed: `hfslabel.h` `HfsLabelAccepted` - the label keeps the old budget (name at most
@@ -134,3 +135,30 @@ None so far.
   in `Restore-Reg` at `Get-FileHash` - the hidden desktop's Windows PowerShell inherited PowerShell 7's
   module path; the import had run, the backup and the re-export were compared by hand: identical; the
   run repeated with the Windows PowerShell module path).
+
+### Round 2 (independent agent, refute-first, on 938f4bc49) - no MUST
+
+- Re-measured: main's tree with the new scripts SHIPPED 8 / exit 1, HEAD SHIPPED 0 / exit 0; 12 planted
+  lines in shipped files (askpass helper, Renamer, UnISO, TAR) all `[shipped]`; `plugins.cfg`
+  `dbviewer=ON` / `unmime=On` controls as expected; round-1 fixes M1, S1, N1 hold.
+- SHOULD S1: the round-1 HFS+ premise was wrong. Before 522 a volume name that failed the 128-byte buffer
+  left `bSkipRootParent` FALSE, so the root record was an entry and the part was `\HFS\<name>\...` -
+  the same room as the label `\HFS (<name>)` (two bytes more). The round-1 budget of 127 bytes made a
+  long name disappear (entries straight under `\HFS`). **Fixed**: `HfsLabelAccepted(pathLen, partLen)`
+  = the folder part fits the listing's limit (the first version's rule); when it is refused, `udfiso.cpp`
+  sets `HFS->bSkipRootParent = false` - the root stays an entry, exactly the state before 522 for a name
+  that did not convert, so the name is never cut and never dropped. Spec clarification and edge case
+  corrected; saltests cases rewritten (a 200-byte name is the label; the folder form is two bytes
+  shorter; the limit boundary both ways). Not driven in the GUI: a long volume name changes the catalog
+  key length, which `img522.py`'s byte patch cannot make; the refused branch restores the pre-522 state.
+- SHOULD S2: the probe looked for a running copy only at the start. **Fixed**: `enc522_probe.ps1` uses
+  `512-dark-program-wide/probe/tc512_foreign.ps1` (the portable edition does not share the key):
+  refused at the start, `Assert-NoForeign` before every row and before the restore; a copy the probe did
+  not start aborts it and leaves the key and the backup alone (counted as a failure).
+- NOTE N1: `result_after.txt` predated round 1 - re-run after this round and committed (below).
+- NOTE N2: `DbvSizeTextToW`'s fallback (number not found) uses the display text rule (CP_ACP), not `cp`;
+  unreachable (mode 2 always holds `NumberToStr`'s text) and the caller passes CP_ACP - left.
+- NOTE N3: `read_plugins_cfg` accepts a trailing comment the build rejects - only more lenient, left.
+- After: `.\build.cmd` BUILD SUCCEEDED (gate passes); `saltests: 662259 checks, 0 failed`; `--strict`
+  TOTAL 0; `--plugins --strict` SHIPPED 0 / TOTAL 10; `--self-test-plugins` PASS; probe `-Label after`
+  -> `probe/result_after.txt` PASS 14, FAIL 0, registry restored and identical.
