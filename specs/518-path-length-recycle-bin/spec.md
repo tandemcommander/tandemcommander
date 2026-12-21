@@ -61,6 +61,8 @@ the program's own manifest declares long-path awareness):
 - Q: Which targets does the one length function know? → A: a classic Windows path (fewer than 260 units), an extended Windows path (fewer than 32,767 units with its `\\?\` prefix), a shell item (the measured limit of measurement 10, kept a little below it) and one file system name (at most 255 units); everything counted in UTF-16 units of the UTF-8 (WTF-8) text. (autonomous run: item Expected)
 - Q: Masks mode (a file matching the Recycle Bin masks that the system will not recycle)? → A: the delete's own error box (Retry / Skip / Skip all / Cancel) says "The path is too long for the Recycle Bin; the file was not deleted." - nothing is deleted permanently. The masks mode's own permanent deletes (files not matching the masks, folders) stay as they are. (autonomous run: conservative)
 - Q: Find window with Shift (permanent delete)? → A: the system deletes as before (with its own question); the program reports afterwards what was not deleted. (autonomous run: item Expected - both panel and Find window report)
+- Q: Does the feature change deletes the system performs on its own - the panel's context menu Delete (the shell's menu), a drop onto the Recycle Bin, a plug-in's own delete? → A: no; those are the system's (or the plug-in's) commands and behave as in Explorer; this feature covers the program's own Delete of the panel, the Find window and the masks mode. (autonomous run: conservative)
+- Q: Is the delete traced for diagnosis? → A: yes, one trace line per delete with the counts of recycled / set aside / failed / cancelled items (as feature 062 traces the recycle decision). (autonomous run: conservative)
 - Q: Should the panel keep the selection after the delete? → A: as before (the selection is kept; deleted items disappear on refresh). (autonomous run: conservative)
 
 ## User Scenarios & Testing *(mandatory)*
@@ -126,6 +128,7 @@ system's "file in use" box -> no message; Skip / failure -> "1 item was not dele
 - The first Recycle Bin delete of the process with a 260-290-unit item: the system declines it, the program asks before a permanent delete (a known limit of the system, recorded).
 - All items over the limit: only the "delete permanently?" question appears (no empty Recycle Bin step message).
 - Cancel during the "delete permanently?" step: nothing permanently deleted after the Cancel; no error.
+- The panel's context menu Delete, a drop onto the Recycle Bin, plug-in deletes: unchanged (the system's or the plug-in's own commands).
 - Removable drives, network drives (no Recycle Bin): unchanged - they delete permanently with the program's own question as before.
 - An item that the system reports as done but is still present: reported as not deleted.
 
