@@ -398,6 +398,7 @@ CShellDelete::CShellDelete()
     Cancelled = FALSE;
     Stopped = FALSE;
     StopError = S_OK;
+    OutOfProcess = FALSE;
 }
 
 CShellDelete::~CShellDelete()
@@ -500,7 +501,18 @@ BOOL CShellDelete::RunOperation(HWND owner, int mode, int only, const std::vecto
     }
 
     IFileOperation* op = NULL;
-    HRESULT hr = CoCreateInstance(CLSID_FileOperation, NULL, CLSCTX_ALL, IID_PPV_ARGS(&op));
+    HRESULT hr = E_FAIL;
+    if (recycle && OutOfProcess)
+    {
+        // in the system's surrogate (dllhost.exe, not long-path aware - like Explorer): it recycles paths
+        // up to 30 separators deep at any length, the program's own process only up to 259 units (review
+        // 8 of 518); the sink's veto works across the processes (measured)
+        hr = CoCreateInstance(CLSID_FileOperation, NULL, CLSCTX_LOCAL_SERVER, IID_PPV_ARGS(&op));
+        if (FAILED(hr))
+            TRACE_E("CShellDelete: the shell operation did not start out of process: 0x" << std::hex << hr << std::dec);
+    }
+    if (op == NULL)
+        hr = CoCreateInstance(CLSID_FileOperation, NULL, CLSCTX_ALL, IID_PPV_ARGS(&op));
     if (SUCCEEDED(hr) && op != NULL)
     {
         DWORD flags;
@@ -508,9 +520,11 @@ BOOL CShellDelete::RunOperation(HWND owner, int mode, int only, const std::vecto
             flags = FOF_ALLOWUNDO | FOFX_RECYCLEONDELETE | FOF_NOCONFIRMATION; // the program asks (518)
         else
             flags = (mode & SHDEL_SYSTEMQUESTIONS) ? 0 : FOF_NOCONFIRMATION;
+        // the panel and the Find window keep the shell's own Retry / Skip / Cancel (a file in use); the
+        // worker (SHDEL_SILENT, one item) has its own error box - the shell's would ask a second time
+        // about the same file (review 8 of 518)
         if (mode & SHDEL_SILENT)
-            flags |= FOF_SILENT;
-        // never FOF_NOERRORUI: the shell's own Retry / Skip / Cancel (a file in use) stays
+            flags |= FOF_SILENT | FOF_NOERRORUI;
         hr = op->SetOperationFlags(flags); // without its flags (Recycle!) the operation never runs
         if (SUCCEEDED(hr) && owner != NULL)
             op->SetOwnerWindow(owner);
@@ -651,17 +665,18 @@ BOOL CShellDelete::RunOperation(HWND owner, int mode, int only, const std::vecto
 }
 
 // walks the tree of folder 'pathU8' (links are not followed - the shell deletes a link, not what it
-// points to) for the length of its paths in UTF-16 units. 'stopAt' > 0: returns 1 as soon as a path
-// of at least 'stopAt' units is found. Returns 0 when the whole tree was walked ('deepest' = its
-// longest path, the folder's own included), -1 when not (more than 'maxEntries' entries, an error).
-static int ShellDeleteTreeScan(const char* pathU8, int stopAt, int maxEntries, int* deepest)
+// points to) for the depth of its paths (SalShDelPathDepth: separators out of process, else UTF-16
+// units). 'stopAt' > 0: returns 1 as soon as a path at least 'stopAt' deep is found. Returns 0 when the
+// whole tree was walked ('deepest' = its deepest path, the folder's own included), -1 when not (more
+// than 'maxEntries' entries, an error).
+static int ShellDeleteTreeScan(const char* pathU8, BOOL outOfProcess, int stopAt, int maxEntries, int* deepest)
 {
     struct CDir
     {
         std::string Path;
         int Units;
     };
-    int top = (int)SalUtf16UnitsU8(pathU8);
+    int top = SalShDelPathDepth(pathU8, outOfProcess);
     *deepest = top;
     if (stopAt > 0 && top >= stopAt)
         return 1;
@@ -693,7 +708,7 @@ static int ShellDeleteTreeScan(const char* pathU8, int stopAt, int maxEntries, i
                 continue;
             if (++entries > maxEntries)
                 return -1;
-            int units = dir.Units + 1 + (int)wcslen(fd.cFileName);
+            int units = SalShDelChildDepth(dir.Units, (int)wcslen(fd.cFileName), outOfProcess);
             if (units > *deepest)
                 *deepest = units;
             if (stopAt > 0 && units >= stopAt)
@@ -794,8 +809,8 @@ void CShellDelete::RunAlone(HWND owner, int mode, int i, BOOL probeSmallest)
         it.Error = E_OUTOFMEMORY;
     }
     if (it.State != SALSHDEL_SETASIDE || VolumeKeys[i].empty() || ShellDeleteInRecycleBinFolder(it.PathU8) ||
-        !it.RefusedSelf || !SalPathFitsU8(it.PathU8, SAL_PATHFIT_CLASSIC))
-        return; // nothing to learn: not refused itself, alone, at a classic length, on a known volume
+        !it.RefusedSelf || !WithinKnownDepth(i))
+        return; // nothing to learn: not refused itself, alone, within the known depth, on a known volume
     // on a network root and a SUBST drive the size is no condition: a share takes nothing unless it is
     // a redirected folder of the user, a SUBST drive never (measured) - one large file must not cost an
     // operation per item there (a bin of a redirected folder smaller than that file makes the rule ask
@@ -831,7 +846,7 @@ void CShellDelete::RunAlone(HWND owner, int mode, int i, BOOL probeSmallest)
     for (int j = 0; j < GetCount(); j++)
     {
         unsigned __int64 sz;
-        if (j == i || Items[j].State != SALSHDEL_PENDING || !SalPathFitsU8(Items[j].PathU8, SAL_PATHFIT_CLASSIC) ||
+        if (j == i || Items[j].State != SALSHDEL_PENDING || !WithinKnownDepth(j) ||
             VolumeKeys[j].empty() || !SalPathEqualOrdinalCI(VolumeKeys[j].c_str(), VolumeKeys[i].c_str()) ||
             !ItemFileSize(j, &sz))
             continue;
@@ -858,9 +873,9 @@ void CShellDelete::LearnDepth(const std::vector<int>& batch)
         if (attr == INVALID_FILE_ATTRIBUTES || (attr & FILE_ATTRIBUTE_DIRECTORY) == 0 || (attr & FILE_ATTRIBUTE_REPARSE_POINT))
             continue;
         int deepest;
-        if (ShellDeleteTreeScan(Items[i].PathU8, 0, SHDEL_SCAN_MAX_ENTRIES, &deepest) != 0)
+        if (ShellDeleteTreeScan(Items[i].PathU8, OutOfProcess, 0, SHDEL_SCAN_MAX_ENTRIES, &deepest) != 0)
             continue; // not walked whole: its deepest path is not known
-        int limit = SalShDelDepthLimit(deepest, SAL_CLASSIC_PATH_MAX_UNITS);
+        int limit = SalShDelDepthLimit(deepest, SalShDelDepthKnownMax(OutOfProcess));
         if (limit == 0)
             continue;
         size_t v = 0;
@@ -891,7 +906,7 @@ void CShellDelete::LearnDepth(const std::vector<int>& batch)
         if (attr == INVALID_FILE_ATTRIBUTES || (attr & FILE_ATTRIBUTE_DIRECTORY) == 0 || (attr & FILE_ATTRIBUTE_REPARSE_POINT))
             continue;
         int deepest;
-        if (ShellDeleteTreeScan(Items[j].PathU8, limit, SHDEL_SCAN_MAX_ENTRIES, &deepest) == 1 &&
+        if (ShellDeleteTreeScan(Items[j].PathU8, OutOfProcess, limit, SHDEL_SCAN_MAX_ENTRIES, &deepest) == 1 &&
             SalShDelDepthRefused(deepest, limit))
             Items[j].State = SALSHDEL_SETASIDE;
     }
@@ -900,6 +915,22 @@ void CShellDelete::LearnDepth(const std::vector<int>& batch)
 void CShellDelete::RunRecycle(HWND owner, int mode)
 {
     int m = SHDEL_RECYCLE | (mode & SHDEL_SILENT);
+
+    // out of process when the system starts its surrogate; one operation object is held for the whole
+    // run, so that the surrogate is started once, not for each operation
+    struct CHeld
+    {
+        IFileOperation* Op;
+        ~CHeld()
+        {
+            if (Op != NULL)
+                Op->Release();
+        }
+    } held = {NULL};
+    HRESULT hrOop = CoCreateInstance(CLSID_FileOperation, NULL, CLSCTX_LOCAL_SERVER, IID_PPV_ARGS(&held.Op));
+    OutOfProcess = SUCCEEDED(hrOop) && held.Op != NULL;
+    if (!OutOfProcess)
+        TRACE_E("CShellDelete: the Recycle Bin operations run in the program's process: 0x" << std::hex << hrOop << std::dec);
 
     try
     {
@@ -925,7 +956,7 @@ void CShellDelete::RunRecycle(HWND owner, int mode)
             }
         }
 
-        // 1) The items of a classic length together, one batch per volume: one item the system will
+        // 1) The items within the known depth together, one batch per volume: one item the system will
         //    not recycle (a SUBST drive, a file over the bin's size) makes the shell offer the other
         //    items of its operation without the recycle flag too (review 3 of 518: [C: files, one
         //    SUBST file] took one operation per item). After an item set aside the next operation
@@ -941,7 +972,7 @@ void CShellDelete::RunRecycle(HWND owner, int mode)
             std::vector<std::string> keys;
             for (int i = 0; i < GetCount(); i++)
             {
-                if (Items[i].State != SALSHDEL_PENDING || !SalPathFitsU8(Items[i].PathU8, SAL_PATHFIT_CLASSIC))
+                if (Items[i].State != SALSHDEL_PENDING || !WithinKnownDepth(i))
                     continue;
                 size_t g = 0;
                 while (g < keys.size() && !(keys[g].empty() ? VolumeKeys[i].empty()
@@ -1000,24 +1031,23 @@ void CShellDelete::RunRecycle(HWND owner, int mode)
             }
         }
 
-        // 2) The longer items, each in an operation of its own (a FILE the system cannot recycle makes
-        //    it delete every item of its operation permanently - measured), shortest first. Once a FILE
-        //    of L units is set aside, the longer files are set aside without asking the shell again: the
-        //    system's limit is a length (259 units in a fresh process, up to ~290 after a first
-        //    recycle), and one operation per file took about 2 s (review 1 of 518: 1,000 such files
-        //    would have taken half an hour before the question). The limit is learnt per volume and
-        //    only from a file smaller than any Recycle Bin (a larger one may be refused for its size;
-        //    second opinion on review 2 of 518). Folders go one by one (their limit is the depth of
-        //    what they hold).
+        // 2) The deeper items, each in an operation of its own (a FILE the system cannot recycle makes
+        //    it delete every item of its operation permanently - measured), shallowest first. Once a
+        //    FILE of depth D is set aside, the deeper files are set aside without asking the shell
+        //    again: the system's limit is a depth (SalShDelPathDepth), and one operation per file took
+        //    about 2 s (review 1 of 518: 1,000 such files would have taken half an hour before the
+        //    question). The limit is learnt per volume and only from a file smaller than any Recycle
+        //    Bin (a larger one may be refused for its size; second opinion on review 2 of 518). Folders
+        //    go one by one (their limit is the depth of what they hold).
         std::vector<int> longItems;
         for (int i = 0; i < GetCount(); i++)
             if (Items[i].State == SALSHDEL_PENDING)
                 longItems.push_back(i);
         std::vector<int> units(GetCount(), 0);
         for (int i : longItems)
-            units[i] = SalUtf16UnitsU8(Items[i].PathU8);
+            units[i] = ItemDepth(i);
         std::stable_sort(longItems.begin(), longItems.end(), [&units](int a, int b) { return units[a] < units[b]; });
-        std::vector<std::pair<std::string, int>> fileLimits; // volume -> the shortest file refused there
+        std::vector<std::pair<std::string, int>> fileLimits; // volume -> the shallowest file refused there
         for (int i : longItems)
         {
             if (Cancelled || Stopped)
@@ -1156,13 +1186,20 @@ void CShellDelete::Run(HWND parent, int mode, const char* sewCaption)
         else
             RunOperation(owner, SHDEL_PERMANENT | (mode & (SHDEL_SILENT | SHDEL_SYSTEMQUESTIONS)), SHDEL_OP_ALL);
 
-        // anything still pending was not reached (a cancel; an operation that stopped; low memory)
+        // anything still pending was not reached (a cancel; an operation that stopped; low memory); an
+        // item set aside only among others and never tried alone because the run stopped is not known
+        // to be refused by the Recycle Bin: not deleted, never offered for a permanent delete
         for (int i = 0; i < GetCount(); i++)
         {
             if (Items[i].State == SALSHDEL_PENDING)
             {
                 Items[i].State = Cancelled ? SALSHDEL_CANCELLED : SALSHDEL_FAILED;
                 Items[i].Error = Cancelled ? S_OK : StopError;
+            }
+            else if (SalShDelFinalState(Items[i].State, Items[i].SetAsideInBatch, Stopped) != Items[i].State)
+            {
+                Items[i].State = SalShDelFinalState(Items[i].State, Items[i].SetAsideInBatch, Stopped);
+                Items[i].Error = StopError;
             }
         }
     }
@@ -1218,10 +1255,9 @@ static std::string ShellDeleteListText(CShellDelete& del, BOOL (*isListed)(int s
         HRESULT err = del.GetError(i);
         if (withReason && FAILED(err))
         {
-            // a Win32 error by its own number (its text), any other HRESULT as it is
-            DWORD code = HRESULT_FACILITY(err) == FACILITY_WIN32 ? (DWORD)HRESULT_CODE(err) : (DWORD)err;
+            // a Win32 error by its own number (its text), a copy-engine code by its Win32 error
             text += "\n    ";
-            text += GetErrorText(code);
+            text += GetErrorText(SalShDelErrorCode(err));
         }
         text += "\n";
         done++;

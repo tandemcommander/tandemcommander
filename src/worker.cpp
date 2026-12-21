@@ -6510,7 +6510,7 @@ static DWORD SalRecycleSingleItem(HWND hProgressDlg, const char* name, const cha
         HRESULT hr = del.GetError(0);
         if (!FAILED(hr))
             return ERROR_GEN_FAILURE; // the system said done, the item is still there
-        return HRESULT_FACILITY(hr) == FACILITY_WIN32 ? (DWORD)HRESULT_CODE(hr) : (DWORD)hr;
+        return SalShDelErrorCode(hr); // a copy-engine code by the Win32 error it stands for (518)
     }
     }
 }

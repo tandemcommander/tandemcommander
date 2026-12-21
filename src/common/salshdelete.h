@@ -40,6 +40,40 @@
 // the shell's "the user cancelled" (COPYENGINE_E_USER_CANCELLED of sherrors.h)
 #define SALSHDEL_E_USER_CANCELLED ((HRESULT)0x80270000L)
 
+// The Win32 error that explains an item's failure in words: a Win32 HRESULT by its own number, the
+// shell's copy-engine codes (0x8027xxxx of sherrors.h, which have no system text: "System error
+// 80270027, text description is not available") by the Win32 error they stand for, any other
+// HRESULT as it is (review 8 of 518: a file in use in the masks mode showed only the number).
+inline DWORD SalShDelErrorCode(HRESULT hr)
+{
+    if (HRESULT_FACILITY(hr) == FACILITY_WIN32)
+        return (DWORD)HRESULT_CODE(hr);
+    switch ((DWORD)hr)
+    {
+    case 0x80270002:
+        return ERROR_ELEVATION_REQUIRED; // COPYENGINE_E_REQUIRES_ELEVATION
+    case 0x8027001B:
+        return ERROR_INVALID_NAME; // COPYENGINE_E_INVALID_FILES_SRC
+    case 0x8027001D:               // COPYENGINE_E_PATH_TOO_DEEP_SRC
+    case 0x80270038:
+        return ERROR_FILENAME_EXCED_RANGE; // COPYENGINE_E_RECYCLE_PATH_TOO_LONG
+    case 0x80270021:
+        return ERROR_ACCESS_DENIED; // COPYENGINE_E_ACCESS_DENIED_SRC
+    case 0x80270023:
+        return ERROR_PATH_NOT_FOUND; // COPYENGINE_E_PATH_NOT_FOUND_SRC
+    case 0x80270025:
+        return ERROR_BAD_NETPATH; // COPYENGINE_E_NET_DISCONNECT_SRC
+    case 0x80270027:
+        return ERROR_SHARING_VIOLATION; // COPYENGINE_E_SHARING_VIOLATION_SRC
+    case 0x80270032:                    // COPYENGINE_E_DISK_FULL
+    case 0x80270033:
+        return ERROR_DISK_FULL; // COPYENGINE_E_DISK_FULL_CLEAN
+    case 0x8027003D:
+        return ERROR_DIR_NOT_EMPTY; // COPYENGINE_E_DIR_NOT_EMPTY
+    }
+    return (DWORD)hr;
+}
+
 // at most this many names in a question or a report; the rest is "... and N more"
 #define SALSHDEL_MAX_LISTED 20
 
@@ -88,11 +122,61 @@ inline BOOL SalShDelOperationStopped(HRESULT performHr, BOOL anyAborted, BOOL an
 // takes nothing)
 #define SALSHDEL_SMALL_BYTES (1024 * 1024)
 
+// How deep a path the Recycle Bin takes depends on the process the shell's operation runs in
+// (review 8 of 518, measured on Windows 11 with LongPathsEnabled=1):
+// - out of the program's process, in the system's own surrogate (dllhost.exe, not long-path aware -
+//   like Explorer): up to 30 separators (backslashes) in the path, at any length measured (302 to 5928
+//   UTF-16 units); a path of 31 separators is refused at 310 units already;
+// - in the program's (long-path-aware) process: up to 259 UTF-16 units, at any number of separators.
+// The program runs it out of process and falls back to its own process only when the system cannot
+// start the surrogate. The "depth" of a path below is therefore its separators out of process and its
+// UTF-16 units in process; the items within the known limit go into one operation together, and the
+// limits a volume learns from a refusal are depths in the same measure.
+#define SALSHDEL_OOP_MAX_SEPARATORS 30
+
+// the separators (backslashes) of a path
+inline int SalShDelPathSeparators(const char* pathU8)
+{
+    int n = 0;
+    for (const char* s = pathU8; *s != 0; s++)
+        if (*s == '\\')
+            n++;
+    return n;
+}
+
+// the depth of a path in the measure of the process the operation runs in (see above)
+inline int SalShDelPathDepth(const char* pathU8, BOOL outOfProcess)
+{
+    return outOfProcess ? SalShDelPathSeparators(pathU8) : (int)SalUtf16UnitsU8(pathU8);
+}
+
+// the largest depth the Recycle Bin is known to take in that process
+inline int SalShDelDepthKnownMax(BOOL outOfProcess)
+{
+    return outOfProcess ? SALSHDEL_OOP_MAX_SEPARATORS : SAL_CLASSIC_PATH_MAX_UNITS;
+}
+
+// a depth one step deeper than a path ending in a name of 'nameUnits' UTF-16 units: one separator
+// more out of process, the separator and the name in process
+inline int SalShDelChildDepth(int parentDepth, int nameUnits, BOOL outOfProcess)
+{
+    return outOfProcess ? parentDepth + 1 : parentDepth + 1 + nameUnits;
+}
+
+// The state an item ends a run in. An item set aside only in an operation of several items (the
+// shell may have refused it because of another item of that operation) that was never tried alone
+// because an operation stopped the run is not known to be refused by the Recycle Bin: it is reported
+// as not deleted, never offered for a permanent delete (review 8 of 518).
+inline int SalShDelFinalState(int state, BOOL setAsideInBatch, BOOL stopped)
+{
+    return state == SALSHDEL_SETASIDE && setAsideInBatch && stopped ? SALSHDEL_FAILED : state;
+}
+
 // TRUE when one refusal shows that the item's volume takes nothing into the Recycle Bin (a SUBST
 // drive, a drive set to "Don't move files to the Recycle Bin"): the shell refused the item itself
 // (its own PreDeleteItem, not something inside it), alone in its operation (no other item can be the
-// cause), its path is of a classic length (the length is not the cause) and it is smaller than any
-// Recycle Bin (the size is not the cause). Then the other items of that volume are set aside without
+// cause), its path is within the depth the Recycle Bin is known to take (SalShDelDepthKnownMax - the
+// depth is not the cause) and it is smaller than any Recycle Bin (the size is not the cause). Then the other items of that volume are set aside without
 // an operation each (review 2 of 518: 200 files of a SUBST drive took 71 s, the time growing with
 // the square of the count).
 inline BOOL SalShDelVolumeRefuses(BOOL refusedSelf, BOOL alone, BOOL classicLength, BOOL smallerThanAnyBin)
@@ -101,7 +185,7 @@ inline BOOL SalShDelVolumeRefuses(BOOL refusedSelf, BOOL alone, BOOL classicLeng
 }
 
 // TRUE when a file of 'size' bytes is refused by a volume that refused a file of 'limit' bytes itself,
-// alone, at a classic length: the causes left are "no Recycle Bin" and "larger than the bin" - both
+// alone, within the known depth: the causes left are "no Recycle Bin" and "larger than the bin" - both
 // refuse every file at least as large (review 6 of 518: a SUBST drive of files of 1 MB and more cost
 // two operations per file). A folder (its size is not known) never.
 inline BOOL SalShDelSizeRefused(BOOL isFile, unsigned __int64 size, unsigned __int64 limit)
@@ -110,18 +194,19 @@ inline BOOL SalShDelSizeRefused(BOOL isFile, unsigned __int64 size, unsigned __i
 }
 
 // A folder the shell refused because of something inside it (not the folder itself), whose whole tree
-// was walked: its deepest path ('deepestUnits', UTF-16 units) is the depth limit its volume learns -
-// only when that path is longer than the classic limit (else the length was not the cause: nothing
-// is learnt, returns 0). Another folder of that volume holding a path at least that long is refused
-// too (SalShDelDepthRefused): the shell refuses by length (review 7 of 518: 60 such folders cost 119
-// operations, the rest of the batch handed over again each time).
-inline int SalShDelDepthLimit(int deepestUnits, int classicMaxUnits)
+// was walked: its deepest path ('deepest', SalShDelPathDepth) is the depth limit its volume learns -
+// only when that path is deeper than the Recycle Bin is known to take ('knownMax',
+// SalShDelDepthKnownMax; else the depth was not the cause: nothing is learnt, returns 0). Another
+// folder of that volume holding a path at least that deep is refused too (SalShDelDepthRefused): the
+// shell refuses by depth (review 7 of 518: 60 such folders cost 119 operations, the rest of the batch
+// handed over again each time).
+inline int SalShDelDepthLimit(int deepest, int knownMax)
 {
-    return deepestUnits > classicMaxUnits ? deepestUnits : 0;
+    return deepest > knownMax ? deepest : 0;
 }
-inline BOOL SalShDelDepthRefused(int reachedUnits, int limit)
+inline BOOL SalShDelDepthRefused(int reached, int limit)
 {
-    return limit > 0 && reachedUnits >= limit;
+    return limit > 0 && reached >= limit;
 }
 
 // The states after one operation over the items [0, count) of which those with InOperation were in

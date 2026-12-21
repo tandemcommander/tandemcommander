@@ -41,10 +41,19 @@ Measurements in `fix-log.md` (*Measurements before*); programs in `probe/`.
 
 ## R5 - Explorer's depth
 
-- **Decision**: not in this feature; a `decision` item (helper process without `longPathAware`).
-- **Rationale**: the limit comes from the process's long-path awareness (the same system code in a
-  plain process recycles 2,000-unit paths with `\\?\` in `$I`); the `\\?\` form handed in fails; a new
-  shipped program or a `rundll32` entry is installer content (stop-rules §1).
+- **Decision** (review 8): the Recycle Bin operation is created with `CLSCTX_LOCAL_SERVER` - it runs in
+  the system's surrogate `dllhost.exe` (`HKLM\Software\Classes\AppID\{3ad05575-8857-4850-9277-11b85bdb8e09}`,
+  `DllSurrogate` empty), which is not long-path aware; the program's own process only when that fails.
+  First decided "not in this feature, a helper to ship" - review 8 showed that Windows ships the host.
+- **Rationale / measurements** (hidden desktop, `oop.cpp` / `bisect.ps1` of the run's scratch, veto sink):
+  out of process the limit is **30 separators** in the path at any length - recycled at 30 separators
+  with 302, 536, 1,222, 2,375, 4,674 and 5,928 units, refused at 31 separators (310 ... 5,935 units);
+  in process every path of 280 units is refused at any depth (the 259-unit limit). The veto crosses the
+  process boundary (a refused item: `PreDeleteItem` without the recycle flag, vetoed, kept, no UI).
+  The surrogate starts on the desktop of the caller (`WinSta0\tc_probe_...` on the hidden desktop, read
+  from its PEB; no window on the default desktop) and ends with the caller. The depth the program
+  learns from refusals is therefore counted in separators out of process, in UTF-16 units in it
+  (`SalShDelPathDepth`).
 
 ## R6 - COM in the worker thread
 

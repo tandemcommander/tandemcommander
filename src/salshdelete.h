@@ -14,9 +14,11 @@
 // To the Recycle Bin (SHDEL_RECYCLE) nothing is ever deleted permanently: a progress sink given
 // with each item stops the shell's operation before any item (or item of a folder's subtree) the
 // shell would not recycle (PreDeleteItem without TSF_DELETE_RECYCLE_IF_POSSIBLE - a path too deep
-// for the Recycle Bin of a long-path-aware program); that item is set aside and the run goes on
-// with the next item in a new operation. Lengths are those of Windows (salpathfits.h): a path the
-// shell cannot parse is "too long" and never handed to it. The pure rules are in
+// for the Recycle Bin); that item is set aside and the run goes on with the next item in a new
+// operation. A Recycle Bin operation runs out of the program's process, in the system's own
+// surrogate (dllhost.exe), which recycles as deep as Explorer (review 8 of 518); in the program's
+// own process only when the system cannot start it. Lengths are those of Windows (salpathfits.h): a
+// path the shell cannot parse is "too long" and never handed to it. The pure rules are in
 // src/common/salshdelete.h (saltests).
 //
 //*****************************************************************************
@@ -86,11 +88,19 @@ protected:
     std::vector<std::pair<std::string, int>> DepthLimits; // Recycle: volume -> the shortest deepest path
                                                           // of a folder refused because of it
     std::vector<char> DepthTried;                         // Recycle: the item was walked for that
+    // Recycle: the operations run in the system's surrogate (dllhost.exe); depths are separators then,
+    // else UTF-16 units (SalShDelPathDepth)
+    BOOL OutOfProcess;
+
+    // Recycle: the depth of item 'i' in the measure of the process the operations run in
+    int ItemDepth(int i) const { return SalShDelPathDepth(Items[i].PathU8, OutOfProcess); }
+    // Recycle: item 'i' is within the depth the Recycle Bin is known to take
+    BOOL WithinKnownDepth(int i) const { return ItemDepth(i) <= SalShDelDepthKnownMax(OutOfProcess); }
 
     // one shell operation over the pending items 'only' selects (SHDEL_OP_*, or the index of one
     // item); TRUE = items are pending again (after a set-aside one)
     BOOL RunOperation(HWND owner, int mode, int only, const std::vector<int>* list = NULL);
-    // Recycle: the items of a classic length, then the longer ones, then the retries
+    // Recycle: the items within the known depth, then the deeper ones, then the retries
     void RunRecycle(HWND owner, int mode);
     // Recycle: one item alone; refused alone in a way only its volume explains -> the volume is
     // remembered and its other pending items are set aside (SalShDelVolumeRefuses)

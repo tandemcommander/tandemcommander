@@ -8,20 +8,30 @@
     deletes (729), or drives the Find window. An item ends "bin" (gone, and the Recycle Bin holds an
     entry with its original path), "kept" (still on the disk) or "destroyed" (gone, no entry).
 
+    The Recycle Bin operations run out of the program's process, in the system's surrogate
+    (dllhost.exe): it takes a path of up to 30 separators at any length (review 8 of 518). A "deep"
+    path below has 36 separators (folders of 10 letters, about 400 characters): refused both out of
+    process and in it. The system's windows are served in the program's and in dllhost's processes.
+
       CYR            Use Recycle Bin = all; a file in a folder of 140 Cyrillic letters (about 180
                      characters, 320 bytes)                                       -> a.txt bin
-      SETASIDE-NO    all; [b = folder holding a 320-character path, c = folder, a.txt, z.txt]; the
-                     question "cannot be moved to the Recycle Bin ... delete permanently?" answered
+      LONGOK         all; [a file of 300 characters, a folder holding a 600-character path of 8
+                     separators] (deeper than a long-path-aware process recycles, within what Explorer
+                     recycles)                                     -> both bin, no question
+      SETASIDE-NO    all; [b = folder holding a deep path, c = folder, a.txt, z.txt]; the question
+                     "cannot be moved to the Recycle Bin ... delete permanently?" answered
                      No                                                           -> b kept, c a z bin
       SETASIDE-YES   the same, answered Yes                                       -> b destroyed, c a z bin
-      MASKS-DEEP     Use Recycle Bin for *.txt; [b holding a 320-character x.txt, m.txt]; error
+      MASKS-DEEP     Use Recycle Bin for *.txt; [b holding a deep x.txt, m.txt]; error
                      boxes skipped                -> x.txt kept, m.txt bin, the box names the Recycle Bin
       MASKS-CYR      masks; a.txt in a folder of 140 Cyrillic letters               -> a.txt bin
+      MASKS-LOCKED   masks; [a.txt, l.txt held open]; the program's error box answered Skip
+                     -> l kept, a bin, one box about l.txt (the system's own box not shown as well)
       LOCKED-SKIP    all; [a.txt, l.txt held open by the probe, z.txt]; the system's "file in use"
                      answered Skip (Cancel when it offers no Skip)  -> l kept, a z bin, l named after
       LOCKED-CANCEL  the same, answered Cancel                     -> l kept, a bin, no error message
-      LONGMANY       all; 30 files of 275 characters; the question answered No -> all kept, under 45 s
-      FIND           all; the Find window finds [b\...320-character x.txt, s.txt], Delete, the
+      LONGMANY       all; 30 files 35 separators deep; the question answered No -> all kept, under 45 s
+      FIND           all; the Find window finds [b\...deep x.txt, s.txt], Delete, the
                      question answered No                   -> x kept, s bin, one item left in the list
 
     The program's own boxes are answered by button id (the row's list); the system's questions in
@@ -72,6 +82,14 @@ function DeepFile([string]$Dir, [int]$Units, [string]$Ext = '') {
     $n = $Units - $d.Length - 1 - $Ext.Length
     return ($d + '\' + ('f' * $n) + $Ext)
 }
+# a folder whose full path has exactly $Seps separators below $Dir's drive (folders of 10 letters)
+function DeepSepDir([string]$Dir, [int]$Seps) {
+    $d = $Dir
+    while (([regex]::Matches($d, '\\')).Count -lt $Seps) { $d += '\' + ('q' * 10) }
+    return $d
+}
+# a file whose full path has exactly $Seps separators (deeper than the Recycle Bin takes when > 30)
+function DeepSepFile([string]$Dir, [int]$Seps, [string]$Ext = '') { return ((DeepSepDir $Dir ($Seps - 1)) + '\f' + $Ext) }
 function Exists([string]$p) { return [IO.File]::Exists($LP + $p) -or [IO.Directory]::Exists($LP + $p) }
 # the original paths of this user's Recycle Bin entries under the fixture root ($I files, format 2)
 # the network form of a local path through the administrative share: \\localhost\C$\...
@@ -118,6 +136,13 @@ function Uia-Of([IntPtr]$H) {
     catch { $o.Text = '<uia: ' + $_.Exception.Message + '>' }
     return $o
 }
+# the visible windows of the system's surrogates (dllhost.exe) on this desktop: the Recycle Bin
+# operations run there (review 8 of 518)
+function Surrogate-Tops {
+    $r = @()
+    foreach ($p in @(Get-Process dllhost -ErrorAction SilentlyContinue)) { $r += @([Drv098f]::Top([uint32]$p.Id) | Where-Object { $SystemClasses -notcontains [Drv098f]::Cls($_) }) }
+    return $r
+}
 # serves the instance until idle: the program's boxes by button id ($Want), the system's questions
 # by button name ($ShellWant); records every text
 function Serve2([int]$Id, [double]$Seconds, [int[]]$Want, [string[]]$ShellWant, [IntPtr[]]$Exclude = @()) {
@@ -127,7 +152,7 @@ function Serve2([int]$Id, [double]$Seconds, [int[]]$Want, [string[]]$ShellWant, 
     while ($true) {
         if ($sw.Elapsed.TotalSeconds -gt $Seconds) { $r.TimedOut = $true; break }
         if (-not (Test-Alive $Id)) { break }
-        $wins = @(Get-Tops $Id | Where-Object { [Drv098f]::Cls($_) -ne $MainClass -and $Exclude -notcontains $_ })
+        $wins = @(@(Get-Tops $Id) + @(Surrogate-Tops) | Where-Object { [Drv098f]::Cls($_) -ne $MainClass -and $Exclude -notcontains $_ })
         if (-not $wins.Count) {
             if ($null -eq $idleSince) { $idleSince = $sw.Elapsed.TotalSeconds }
             if ($sw.Elapsed.TotalSeconds - $idleSince -gt 2.0) { break }
@@ -205,7 +230,7 @@ function Row-SetAside([string]$Case, [int]$Answer) {
     try {
         Set-Recycle 1
         $d = $Root + '\' + $Case.ToLower()
-        $deep = DeepFile ($d + '\b') 320
+        $deep = DeepSepFile ($d + '\b') 36
         MkFile $deep
         MkFile ($d + '\c\c.txt'); MkFile ($d + '\a.txt'); MkFile ($d + '\z.txt')
         $res = Delete-All $Case $d @($Answer, 1) @('Ano', 'Yes') ([ref]$id)
@@ -223,17 +248,16 @@ function Row-SetAside([string]$Case, [int]$Answer) {
 }
 function Row-LongMany {
     # review 1 of 518 (MUST-1): one shell operation per item the system will not recycle took ~2 s
-    # each - 30 files of 275 units must give one question quickly, not a minute of operations
+    # each - 30 files too deep for the Recycle Bin must give one question quickly, not a minute of
+    # operations (35 separators: out of process the limit is 30, review 8)
     if (-not (Want 'LONGMANY')) { return }
     $before = Reports; $id = 0
     try {
         Set-Recycle 1
-        $d = $Root + '\longmany\' + ('q' * 180)
+        $d = DeepSepDir ($Root + '\longmany') 34
         $files = @()
         for ($i = 0; $i -lt 30; $i++) {
-            $pre = ('{0:D2}' -f $i)
-            $n = 275 - $d.Length - 1 - $pre.Length - 4
-            $f = $d + '\' + $pre + ('f' * $n) + '.txt'
+            $f = $d + '\' + ('{0:D2}' -f $i) + ('f' * 20) + '.txt'
             MkFile $f; $files += $f
         }
         $sw = [Diagnostics.Stopwatch]::StartNew()
@@ -243,7 +267,7 @@ function Row-LongMany {
         $m = Msgs $res
         $questions = ([regex]::Matches($m, 'Recycle Bin')).Count
         $ok = $kept -eq 30 -and $questions -ge 1 -and $secs -lt 45 -and -not $res.TimedOut
-        Row 'LONGMANY' 'RUN' (V $ok) ("30 files of 275 units: kept {0}; {1} s; windows: {2}" -f $kept, $secs, (Tail $m 400))
+        Row 'LONGMANY' 'RUN' (V $ok) ("30 files of 35 separators ({0} units): kept {1}; {2} s; windows: {3}" -f $files[0].Length, $kept, $secs, (Tail $m 400))
         End-Row 'LONGMANY' $id $res.Fatal $before; $id = 0
     }
     catch { Row 'LONGMANY' 'ERROR' 'FAIL' ($_.Exception.Message + ' @ ' + $_.ScriptStackTrace) }
@@ -317,7 +341,7 @@ function Row-DeepMany {
         for ($i = 0; $i -lt 40; $i++) {
             $f = $d + '\p' + ('{0:D2}' -f $i)
             for ($k = 0; $k -lt 20; $k++) { MkFile ($f + '\s' + $k + '.txt') }
-            $deep = DeepFile ($f + '\x') 300 '.txt'
+            $deep = DeepSepFile ($f + '\x') 36 '.txt'
             MkFile $deep; $deeps += $deep
         }
         $sw = [Diagnostics.Stopwatch]::StartNew()
@@ -327,7 +351,7 @@ function Row-DeepMany {
         $m = Msgs $res
         $questions = ([regex]::Matches($m, 'Recycle Bin')).Count
         $ok = $kept -eq 40 -and $questions -ge 1 -and $secs -lt 20 -and -not $res.TimedOut
-        Row 'DEEPMANY' 'RUN' (V $ok) ("40 folders each with a 300-unit path: kept {0}; {1} s; windows: {2}" -f $kept, $secs, (Tail $m 200))
+        Row 'DEEPMANY' 'RUN' (V $ok) ("40 folders each with a path of 36 separators: kept {0}; {1} s; windows: {2}" -f $kept, $secs, (Tail $m 200))
         End-Row 'DEEPMANY' $id $res.Fatal $before; $id = 0
     }
     catch { Row 'DEEPMANY' 'ERROR' 'FAIL' ($_.Exception.Message + ' @ ' + $_.ScriptStackTrace) }
@@ -351,7 +375,8 @@ function Row-LockedSkipLong {
         $m = Msgs $res
         $skipped = $m -match '-> (Přeskočit|Skip)$|-> (Přeskočit|Skip) \|\|'
         $asked = $m -match 'cannot move these items to the Recycle Bin'
-        # tried: recycled, or set aside and asked about (300 units is over what the shell recycles)
+        # tried: recycled (out of process the shell recycles it), or set aside and asked about (in the
+        # program's own process 300 units is over what the shell recycles)
         $ok = $st.a -eq 'bin' -and $st.l -eq 'kept' -and ($st.deep -eq 'bin' -or ($st.deep -eq 'kept' -and $asked)) -and $skipped
         Row 'LOCKED-SKIPLONG' 'RUN' (V $ok) ("{0}; skipped {1}; asked about the long file {2}; windows: {3}" -f (Facts $st), $skipped, $asked, (Tail $m 600))
         End-Row 'LOCKED-SKIPLONG' $id $res.Fatal $before; $id = 0
@@ -365,7 +390,7 @@ function Row-MasksDeep {
     try {
         Set-Recycle 2
         $d = $Root + '\mk1'
-        $deep = DeepFile ($d + '\b') 320 '.txt'
+        $deep = DeepSepFile ($d + '\b') 36 '.txt'
         MkFile $deep; MkFile ($d + '\m.txt')
         $res = Delete-All 'MASKS-DEEP' $d @(173, 6, 1) @('Ano', 'Yes') ([ref]$id)
         $st = [ordered]@{ deep = (State $deep); m = (State ($d + '\m.txt')) }
@@ -416,13 +441,61 @@ function Row-Locked([string]$Case, [string[]]$ShellWant) {
     catch { Row $Case 'ERROR' 'FAIL' ($_.Exception.Message + ' @ ' + $_.ScriptStackTrace) }
     finally { if ($fs) { $fs.Close() }; if ($id) { End-Row $Case $id $null $before }; Bin-Purge }
 }
+function Row-LongOk {
+    # review 8 of 518 (MUST-1): paths deeper than a long-path-aware process recycles (259 units) but
+    # within what Explorer recycles were set aside and offered for a permanent delete
+    if (-not (Want 'LONGOK')) { return }
+    $before = Reports; $id = 0
+    try {
+        Set-Recycle 1
+        $d = $Root + '\longok'
+        $long = $d + '\' + ('f' * (300 - $d.Length - 1 - 4)) + '.txt'   # 300 units, 2 levels below the fixture root
+        MkFile $long
+        $deep = DeepFile ($d + '\w') 600 '.txt'                          # 600 units in folders of 100 letters
+        MkFile $deep
+        $res = Delete-All 'LONGOK' $d @(7, 1) @('Ne', 'No') ([ref]$id)
+        $st = [ordered]@{ long = (State $long); w = (State ($d + '\w')) }   # the deep file goes with w
+        $m = Msgs $res
+        $asked = $m -match 'Recycle Bin'
+        $ok = $st.long -eq 'bin' -and $st.w -eq 'bin' -and -not $asked -and -not $res.TimedOut
+        Row 'LONGOK' 'RUN' (V $ok) ("file {0} units / {1} separators, deep path {2} units / {3} separators; {4}; asked {5}; windows: {6}" -f $long.Length, ([regex]::Matches($long, '\\')).Count, $deep.Length, ([regex]::Matches($deep, '\\')).Count, (Facts $st), $asked, (Tail $m 400))
+        End-Row 'LONGOK' $id $res.Fatal $before; $id = 0
+    }
+    catch { Row 'LONGOK' 'ERROR' 'FAIL' ($_.Exception.Message + ' @ ' + $_.ScriptStackTrace) }
+    finally { if ($id) { End-Row 'LONGOK' $id $null $before }; Bin-Purge }
+}
+function Row-MasksLocked {
+    # review 8 of 518 (SHOULD-2): in the masks mode a file in use got the system's Retry / Skip box and
+    # then the program's own box about the same file
+    if (-not (Want 'MASKS-LOCKED')) { return }
+    $before = Reports; $id = 0; $fs = $null
+    try {
+        Set-Recycle 2
+        $d = $Root + '\mklocked'
+        MkFile ($d + '\a.txt'); MkFile ($d + '\l.txt')
+        $fs = [IO.File]::Open($LP + $d + '\l.txt', 'Open', 'Read', 'None')
+        $res = Delete-All 'MASKS-LOCKED' $d @(173, 6, 1) @('Přeskočit', 'Skip') ([ref]$id)
+        $fs.Close(); $fs = $null
+        $st = [ordered]@{ a = (State ($d + '\a.txt')); l = (State ($d + '\l.txt')) }
+        $system = @($res.Messages | Where-Object { $_ -like 'system:*' }).Count
+        # the program's error box (its name field is not read by the probe; l.txt is the only error)
+        $own = @($res.Messages | Where-Object { $_ -notlike 'system:*' -and $_ -match "'Error Deleting File'" }).Count
+        $m = Msgs $res
+        $inUse = $m -match '\(32\)'   # ERROR_SHARING_VIOLATION, in any language of the system
+        $ok = $st.a -eq 'bin' -and $st.l -eq 'kept' -and $system -eq 0 -and $own -eq 1 -and $inUse -and -not $res.TimedOut
+        Row 'MASKS-LOCKED' 'RUN' (V $ok) ("{0}; system boxes {1}; program error boxes {2}; the box says the file is in use {3}; windows: {4}" -f (Facts $st), $system, $own, $inUse, (Tail $m 600))
+        End-Row 'MASKS-LOCKED' $id $res.Fatal $before; $id = 0
+    }
+    catch { Row 'MASKS-LOCKED' 'ERROR' 'FAIL' ($_.Exception.Message + ' @ ' + $_.ScriptStackTrace) }
+    finally { if ($fs) { $fs.Close() }; if ($id) { End-Row 'MASKS-LOCKED' $id $null $before }; Bin-Purge }
+}
 function Row-Find {
     if (-not (Want 'FIND')) { return }
     $before = Reports; $id = 0
     try {
         Set-Recycle 1
         $d = $Root + '\fd'
-        $deep = DeepFile ($d + '\b') 320 '.txt'
+        $deep = DeepSepFile ($d + '\b') 36 '.txt'
         MkFile $deep; MkFile ($d + '\s.txt')
         $id = Start-Tc $d
         $find = Open-ByCmd $id 741 10
@@ -612,6 +685,7 @@ try {
     Out ("Date    : {0}; registry key existed {1}; Recycle Bin entries of the fixture before: {2}" -f (Get-Date -Format 'yyyy-MM-dd HH:mm'), $existed, @(Bin-Entries).Count)
     Out ''
     Row-Cyr
+    Row-LongOk
     Row-SetAside 'SETASIDE-NO' 7
     Row-SetAside 'SETASIDE-YES' 6
     Row-LongMany
@@ -620,6 +694,7 @@ try {
     Row-SubstBig
     Row-MasksDeep
     Row-MasksCyr
+    Row-MasksLocked
     Row-Locked 'LOCKED-SKIP' @('Přeskočit', 'Skip')
     Row-Locked 'LOCKED-CANCEL' @('Zrušit', 'Cancel')
     Row-LockedSkipLong

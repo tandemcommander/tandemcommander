@@ -20,10 +20,11 @@ Maintainer decisions followed (spec *Maintainer decisions*):
 - **Lengths follow Windows** (binding): every check of this feature counts UTF-16 units of the WTF-8
   text with `SalPathFitsU8`; the Recycle Bin limit is the one the system applies at the moment,
   asked item by item, never a byte count or a guess.
-- **As good as Windows or better** (binding except the helper program): everything the system allows
-  this program is used (no pre-emptive refusal, the sink lets every recyclable item through, up to the
-  system's parse limit); Explorer-depth recycling needs a helper program that is not long-path aware -
-  shipping it is the maintainer's (a `decision` item).
+- **As good as Windows or better** (binding): everything the system allows is used (no pre-emptive
+  refusal, the sink lets every recyclable item through, up to the system's parse limit); the Recycle
+  Bin operation runs out of process in the system's surrogate `dllhost.exe` (not long-path aware, like
+  Explorer), so it recycles as deep as Explorer - 30 separators at any length; the program's own
+  process (259 units) only when the surrogate does not start (review 8).
 - **One feature, never split** (binding): all of the item - length rule, panel, Find, masks mode,
   report, CLAUDE.md rule, translations - in this feature.
 - **Ten attempts / reviews**: procedure, not followed as a decision (the batch instructions apply the

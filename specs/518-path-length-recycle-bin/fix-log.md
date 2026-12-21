@@ -442,3 +442,76 @@ TOTAL 0; probe **PASS 32, FAIL 0** (row SUBSTBIG added).
 
 Checks after the fix: build BUILD SUCCEEDED; saltests 662,080 checks, 0 failed; encoding guard
 TOTAL 0; probe **PASS 34, FAIL 0** (row DEEPMANY added).
+
+### Maintainer instruction (2026-12-21, relayed by the session driving the batch)
+
+Item 518 must be finished and closed: the limits of ten fix attempts / ten review rounds and the
+"no progress" stop do not apply to it - fix and review until a round has no MUST finding, then close
+and merge as the skill says. Converge by the standing finding rules (severity <= 5 fixed here with a
+test; severity >= 6 outside the item's scope to Inbox, source `review:518`; a round with only
+severity 1-3 findings closes the run, its findings to Inbox). Safety rules are not bent.
+
+### Review 8 (independent agent, refute-first; HEAD 37e93c966)
+
+- **MUST-1** (severity 7): the exception to decision 2 ("Explorer's depth needs a helper program to
+  ship") rested on a false premise. `CLSID_FileOperation` has an AppID with an empty `DllSurrogate`
+  (HKLM, Windows' own registration): created with `CLSCTX_LOCAL_SERVER` it runs in `dllhost.exe`,
+  which is not long-path aware - like Explorer. The reviewer measured 300 and 1,000 units recycled
+  out of process (in process: vetoed, set aside, offered for a permanent delete) and the veto
+  working across the processes (5,000 units: kept, no UI).
+  - Measured by the run before building it (hidden desktop; sources now `probe/oop_desktop.cpp`,
+    `probe/oop_measure.cpp`, `probe/oop_bisect.ps1`):
+    - the surrogate starts on the **caller's desktop** (its PEB `DesktopInfo` =
+      `WinSta0\tc_probe_<pid>`; no window of it on `Default`) and ends with the caller - a probe never
+      shows its windows on the maintainer's screen; no surrogate of this AppID was running before;
+    - out of process the limit is **not a length but 30 separators**: bisection per folder-name length
+      5 / 10 / 20 / 50 / 100 / 200 / 255 - recycled at 30 separators with 302, 536, 1,222, 2,375,
+      4,674 and 5,928 units, refused at 31 separators (310 ... 4,682 units); in process every
+      280-unit path is refused at any depth (8 to 45 separators). So "up to ~2,000 units" of the
+      earlier measurement 8 was a property of its fixture (folders of ~70 letters), not the rule.
+  - Fixed: a Recycle Bin run creates one `IFileOperation` with `CLSCTX_LOCAL_SERVER` first and holds
+    it for the whole run (the surrogate starts once); every Recycle Bin operation is created out of
+    process, in the program's own process only when the surrogate does not start (traced). Permanent
+    deletes stay in process. The depth the run batches by and learns from refusals is measured in the
+    unit of that process: separators out of process, UTF-16 units in it (`SalShDelPathDepth`,
+    `SalShDelDepthKnownMax` = 30 / 259, `SalShDelChildDepth` for the tree walk; saltests). Phase 1
+    takes every item within 30 separators (any length) into the per-volume batches; the volume rule,
+    the size rule, the shallowest-file shortcut of phase 2 and `LearnDepth` use the same measure.
+  - The spec's decision 2 is now plain `binding`; its clarification, assumption, plan and research R5
+    are amended; the decision item `recycle-bin-as-deep-as-file-explorer-ship-a-helper-that-is`
+    (created by this run, never on `main`) is removed as superseded.
+  - Probe: the set-aside rows now use paths of 36 separators (folders of 10 letters, ~400 units -
+    refused in either process); LONGMANY 30 files of 35 separators; DEEPMANY folders holding a path
+    of 36 separators. New row **LONGOK**: a 300-unit file and a folder holding a 600-unit path of 8
+    separators - both must be recycled without a question. `Serve2` serves the windows of the
+    surrogates too (the system's progress and error windows are dllhost's now).
+- **SHOULD-1** (severity 3): after an operation that stopped (aborted without a cancel, veto or
+  skip), an item set aside only among others (`SetAsideInBatch`, never retried alone) was offered for
+  a permanent delete as "Windows cannot move it". Now `SalShDelFinalState`: such an item ends
+  `FAILED` (reported "not deleted", with the stop's reason), never asked about (saltests). The second
+  half (LearnDepth assumes depth is the cause): learning happens only when the deepest path is beyond
+  the known limit (30 separators / 259 units), where a refusal by depth is certain by the
+  measurement above - recorded, no change.
+- **SHOULD-2** (severity 3): the masks mode (worker, `SHDEL_SILENT`, one item, its own Retry / Skip /
+  Skip all / Cancel box) also showed the system's "file in use" box - two questions for one file.
+  Now `SHDEL_SILENT` adds `FOF_NOERRORUI`; the panel and the Find window keep the system's box. New
+  probe row **MASKS-LOCKED** (a locked `l.txt`, masks mode): no system box, exactly one program box.
+- NOTEs (a Cancel hides earlier set-asides - the spec's "a cancelled delete shows no error"; network
+  panel deletes are permanent - older code outside the item, `fileswn8.cpp` `DRIVE_REMOTE`): no change.
+- Incident while measuring: the first full probe run was started through `pwsh` directly; its child
+  Windows PowerShell inherited `PSModulePath` and `Restore-Reg` failed at `Get-FileHash` after the
+  `reg import`. The key was verified identical to the backup by hand (SHA-256 6E25CB47...5A5B6B both),
+  the check files removed; the probe was re-run through `powershell -File tools\run_on_hidden_desktop.ps1`
+  as before. No instance of the maintainer ran at any time.
+- Found on the way (severity 2, fixed): the reason under a "not deleted" item (panel / Find report)
+  and the masks mode's error box showed a shell copy-engine code as "System error 80270027, text
+  description is not available" (the first MASKS-LOCKED run). `SalShDelErrorCode` maps the common
+  copy-engine codes (sharing violation, access denied, path not found, too deep, disk full, ...) to
+  their Win32 error, whose text the system has (saltests); now "(32) ... used by another process".
+
+Checks after the fix: build BUILD SUCCEEDED; saltests 662,110 checks, 0 failed; encoding guard
+TOTAL 0; probe **PASS 38, FAIL 0** (rows LONGOK and MASKS-LOCKED added; set-aside rows on paths of
+36 separators; registry restored identical). Runs of the probe on the way: the first through `pwsh`
+(registry incident above), the second FAIL 1 (MASKS-LOCKED: the program's box named no file in its
+captured text - the check now counts the program's error boxes), the third FAIL 1 (the box's text is
+recorded with escaped letters - the check now looks for the error number `(32)`), the fourth PASS 38.
