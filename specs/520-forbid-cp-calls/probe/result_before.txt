@@ -1,0 +1,20 @@
+cp520_probe (feature 520) before
+Program : C:\Users\pavel\AppData\Local\Temp\tc520m\build0\tandemcommander\Debug_x64\tandemcommander.exe
+Date    : 2026-12-21 12:12; registry key existed True; ACP 1250; other volume D:\ = \\?\Volume{861a3b99-338b-4b16-b9eb-9f061c4cb75c}\
+
+URL-ASCII  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+URL-ASCII  RUN    PASS        typed True (file:///C:/Users/pavel/AppData/Local/Temp/tc520/URL-ASCII/Plain); panel 'C:\Users\pavel\AppData\Local\Temp\tc520\URL-ASCII\Plain'; expects 'C:\Users\pavel\AppData\Local\Temp\tc520\URL-ASCII\Plain'; windows: no window
+URL-CZ     END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+URL-CZ     RUN    PASS        typed True (file:///C:/Users/pavel/AppData/Local/Temp/tc520/URL-CZ/Zlu\u0165ou\u010Dk\u00FD k\u016F\u0148); panel 'C:\Users\pavel\AppData\Local\Temp\tc520\URL-CZ\Zlu\u0165ou\u010Dk\u00FD k\u016F\u0148'; expects 'C:\Users\pavel\AppData\Local\Temp\tc520\URL-CZ\Zlu\u0165ou\u010Dk\u00FD k\u016F\u0148'; windows: no window
+URL-ZH     END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+URL-ZH     RUN    PASS        typed True (file:///C:/Users/pavel/AppData/Local/Temp/tc520/URL-ZH/\u4E2D\u6587\u6587\u4EF6); panel 'C:\Users\pavel\AppData\Local\Temp\tc520\URL-ZH\\u4E2D\u6587\u6587\u4EF6'; expects 'C:\Users\pavel\AppData\Local\Temp\tc520\URL-ZH\\u4E2D\u6587\u6587\u4EF6'; windows: no window
+URL-LONG   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+URL-LONG   RUN    FAIL        typed True (file:///C:/Users/pavel/AppData/Local/Temp/tc520/URL-LONG/LLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLL/MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM/Zlu\u0165ou\u010Dk\u00FD k\u016F\u0148); panel 'C:\Users\pavel\AppData\Local\Temp\tc520\start'; expects 'C:\Users\pavel\AppData\Local\Temp\tc520\URL-LONG\LLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLL\MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM\Zlu\u0165ou\u010Dk\u00FD k\u016F\u0148'; windows: [#32770 'Error Changing Directory'] [Static id=2477] The path is invalid. | [Button id=1] OK || Change Directory dialog opened
+DRV-ASCII  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+DRV-ASCII  RUN    PASS        folder 'C:\Users\pavel\AppData\Local\Temp\tc520\start'; file system 'NTFS'; capacity '999\u00A0086\u00A0354\u00A0432 bytes'; free '98\u00A0174\u00A0758\u00A0912 bytes'
+DRV-CZ     END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+DRV-CZ     RUN    PASS        folder 'C:\Users\pavel\AppData\Local\Temp\tc520\DRV-CZ\Z\u00E1lohy'; file system 'NTFS'; capacity '1\u00A0000\u00A0186\u00A0310\u00A0656 bytes'; free '84\u00A0747\u00A0116\u00A0544 bytes'
+NET-INTL   RUN    NOT DRIVEN  a network share named outside the code page is needed (Disconnect dialog, Connect dialog, mapped-drive label) - owed to a person
+Registry: restored; identical=True; SHA-256 before 6E25CB47130B9B604510DCDEDBA03B6964511DA3DF63DF4265714A52435A5B6B / after 6E25CB47130B9B604510DCDEDBA03B6964511DA3DF63DF4265714A52435A5B6B
+
+Rows: PASS 11, FAIL 1, NOT DRIVEN 1. Left running: 0; fixture removed: True; registry restored+identical: True

@@ -138,3 +138,37 @@ active ANSI code page. Key rules:
 - Registry string values cross `SalRegSetValueExW8`/`SalRegQueryValueExW8`
   as UTF-8 and are stored natively as UTF-16 `REG_SZ`.
 
+## Code-page Windows calls are refused by the compiler (since feature 520)
+
+The core (`src/*.cpp`, `src/common/`, the core's `reglib` sources) is built
+without `UNICODE`, so an un-suffixed Windows name (`CreateFile`,
+`GetDriveType`, ...) is the code-page `A` function. `src/common/salnocpcalls.h`,
+included last by `src/precomp.h`, lists every code-page Windows function that
+takes or returns a file name, path, command line or module name with
+`#pragma deprecated` and makes warning C4995 an error: such a call in the core
+does not compile, in every configuration (Debug / Release, installed /
+portable).
+
+- Use the UTF-8 services of `src/common/salfileio.h` (`SalCreateFile`,
+  `SalGetDriveTypeU8`, `SalGetVolumeInformationU8`, `SalEnumNetDisksU8`, ...)
+  or the exact `W` function with converted text (`SalU8ToWAlloc`). A text that
+  cannot be converted is refused, never passed on as code-page bytes.
+- A call that must stay (a plug-in service that may receive code-page text
+  from an older plug-in, a place a backlog item keeps, the Debug handle
+  tracker's own wrappers) is marked on the line before it, and the call is on
+  one line:
+
+  ```cpp
+  #pragma warning(suppress : 4995) // code-page call: <reason, at least three words; the backlog item slug when one exists>
+  ```
+
+- `tools/check_cp_calls.py` runs at every `build.cmd`: it refuses a mark
+  without a reason, a stale mark, any other use of 4995 (`/wd4995`, a
+  `disable`), `SHChangeNotify` / `SHAddToRecentDocs` with the code-page
+  `SHCNF_PATH` / `SHCNF_PRINTER` / `SHARD_PATH` flags unmarked, `A` export
+  names in string literals (the name given to `GetProcAddress`) and the shlwapi path helpers. `--list`
+  prints every exception with its reason; `build.cmd full` also runs
+  `--negative-control` (an added code-page call must fail to compile, a marked
+  one must compile).
+- A member function named like a Windows function is flagged too: rename it
+  (the viewer's `OpenFile` became `OpenViewedFile`) or mark its declaration.

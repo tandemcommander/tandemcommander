@@ -105,7 +105,9 @@ Each is one line of a longer story; the number is the feature whose entry in
 - Paths and names in the core are **UTF-8, precisely WTF-8** (`SalWToU8` /
   `SalU8ToW`, 066); plugin metadata is UTF-8 by contract (052). Never pass
   them to an `A` API or convert with `CP_ACP`; `tools/check_encoding.py`
-  enforces it (strict rules, `TOTAL: 0`).
+  enforces it (strict rules, `TOTAL: 0`). The compiler refuses a code-page
+  Windows file call in the core (`salnocpcalls.h`); one that must stay is marked
+  `// code-page call: <reason>`, checked by `tools/check_cp_calls.py` (520).
 - "The same name" is the file system's rule: `SalNameEqualOrdinalCI`,
   `SalNameCompareOrdinalCI`, `SalPathEqualOrdinalCI`,
   `SalPathHasPrefixOrdinalCI` (092; header-only `salnameorder.h` for plugins,

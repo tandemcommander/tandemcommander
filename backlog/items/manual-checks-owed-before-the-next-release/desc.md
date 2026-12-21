@@ -303,6 +303,7 @@ still shows a few "too long path name" boxes (Inbox `registry-editor-shows-up-to
 - [ ] The system's Recycle Bin windows in front of the program (feature 518): the operation now runs in the system's helper process (dllhost.exe) - put about 2,000 files into the Recycle Bin from a panel, and recycle a file that another program holds open - expected: the system's progress window and its "file in use" box appear in front of Tandem Commander (not behind it, not on the taskbar only), Skip / Cancel work, and the program's own question and report come after them. Not driven (the probe runs on a hidden desktop, focus and z-order are not real there).
 - [ ] Network sign-in for a share named outside the code page (feature 519): on a server that refuses the current Windows account, share a folder with a Czech or Chinese name (e.g. `\\server\Zálohy`) and open `\\server\Zálohy` in a panel (Change Directory) - expected: Windows' own sign-in dialog for that share; after signing in the panel lists it; Cancel leaves the panel where it was without a message. Not driven (needs a second machine; the probe answers the dialog through a Debug seam).
 - [ ] Bug report from an install folder named outside the code page (feature 519): run a copy from a folder such as `C:\Programy\Zálohy 中文` and open a crash report (`TC*.TXT`) that copy writes (a Debug build's crash, or the next real one) - expected: the lines `Module Name:` and `Command Line:` show the folder exactly (UTF-8, no `?`). Not driven (needs a crash of such a copy).
+- [ ] Network drives named outside the code page (feature 520): on a server share a folder with a Czech or Chinese name (e.g. `\\server\Zálohy 中文`) and map it to a letter (Explorer > Map network drive). Then in Tandem Commander: (a) the drive bar and Alt+F1 list show the letter with the share's name, not `?`; (b) Commands > Disconnect (F12) lists the drive with `\\server\Zálohy 中文` exactly, and Disconnect on it removes the mapping; (c) Commands > Connect Network Drive (F11) opens Windows' own dialog, and mapping the share there makes the panel show it; (d) Alt+F1 > Drive Information on the mapped drive shows its file system, capacity and free space. Not driven (needs a second machine with a share; the probe's NET-INTL row).
 
 ## Log
 
@@ -399,6 +400,7 @@ still shows a few "too long path name" boxes (Inbox `registry-editor-shows-up-to
 - 2026-12-18 — edited Steps
 - 2026-12-18 — privacy line: 512 branches deleted, 511 hotkey captures masked; context-menu captures still to decide
 - 2026-12-20 — extended: Disk Map on a very large drive (feature 514)
+- 2026-12-21 — added to Steps
 - 2026-12-21 — added to Steps
 - 2026-12-21 — added to Steps
 - 2026-12-21 — added to Steps
