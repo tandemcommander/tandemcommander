@@ -1,7 +1,7 @@
 ---
 title: Core places that pass UTF-8 paths to code-page Windows calls with a visible effect
 type: bug
-status: open
+status: in-progress
 severity: 5
 area: file-ops
 source: manual
@@ -10,7 +10,7 @@ created: 2026-12-20
 updated: 2026-12-21
 verified: 2026-12-21 29abcf300
 effort: L
-feature: -
+feature: 519
 related: [bug-report-module-line-install-path, forbid-code-page-windows-file-calls-in-the-core, logging-in-to-an-inaccessible-unc-path-with-a-non-ascii, occupied-space-of-a-compressed-file-fails-for-accented-names, the-core-reads-volume-names-with-the-code-page-api-on-utf-8]
 depends-on: []
 reason: -
@@ -204,3 +204,4 @@ The effect is on a report text only; check first what the report does with the l
 - 2026-12-20 — merge note
 - 2026-12-20 — maintainer decisions 2026-12-20: never split, ten attempts
 - 2026-12-21 — verified at 29abcf300: still present at 29abcf300: A calls with UTF-8 bytes fail (GetNamedSecurityInfoA, GetCompressedFileSizeA, GetVolumeNameForVolumeMountPointA err 2, FindFirstFileA on UNC err 3), W succeed; python ctypes measurement
+- 2026-12-21 — run started, feature 519
