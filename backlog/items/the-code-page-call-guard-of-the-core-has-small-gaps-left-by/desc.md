@@ -11,7 +11,7 @@ updated: 2026-12-21
 verified: -
 effort: S
 feature: -
-related: [forbid-code-page-windows-file-calls-in-plug-ins]
+related: []
 depends-on: []
 reason: -
 ---
@@ -65,3 +65,4 @@ review go to the Inbox, not into more rounds) they were not fixed in 520.
 ## Log
 
 - 2026-12-21 — created (source review:520)
+- 2026-12-21 — related item forbid-code-page-windows-file-calls-in-plug-ins done in feature 521

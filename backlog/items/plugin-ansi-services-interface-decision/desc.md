@@ -11,7 +11,7 @@ updated: 2026-12-21
 verified: -
 effort: L
 feature: -
-related: [geterrortext-utf8-contract, plug-in-interface-for-long-paths, forbid-code-page-windows-file-calls-in-plug-ins]
+related: [geterrortext-utf8-contract, plug-in-interface-for-long-paths]
 depends-on: []
 reason: -
 ---
@@ -121,3 +121,4 @@ None recorded in the source. C is the smallest step that closes the install-path
 - 2026-12-20 — maintainer decision 2026-12-20 recorded: lengths follow Windows
 - 2026-12-20 — maintainer decisions 2026-12-20: never split, ten attempts
 - 2026-12-21 — related item forbid-code-page-windows-file-calls-in-the-core done in feature 520
+- 2026-12-21 — related item forbid-code-page-windows-file-calls-in-plug-ins done in feature 521

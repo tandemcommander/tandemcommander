@@ -29,7 +29,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 | Releases and pre-release reviews | 056, 068, 243, 343 |
 | Translations (pipeline, policy, pins) | 038, 039, 055, 409, 462 (Git terminology, access-key clashes), 517 (popup and string identity, menu check); string additions in 084, 101, 106, 123, 420, 421 |
 | Rebrand, identity | 046 |
-| Encoding: UTF-8 / WTF-8 contracts, names, dialogs, titles | 052, 058, 066, 068, 069, 075, 092, 093, 100, 101, 121, 248, 256, 261, 264, 283, 289, 300, 379, 381, 397, 398, 445, 446, 453, 464, 465, 519, 520 |
+| Encoding: UTF-8 / WTF-8 contracts, names, dialogs, titles | 052, 058, 066, 068, 069, 075, 092, 093, 100, 101, 121, 248, 256, 261, 264, 283, 289, 300, 379, 381, 397, 398, 445, 446, 453, 464, 465, 519, 520, 521 |
 | Long paths, buffers | 088, 095, 097, 098, 121, 251, 259, 270, 274, 276, 280, 286, 291, 293, 295, 298, 299, 301, 304, 305, 311, 315, 380, 386, 389, 392, 468, 469, 498, 516, 518 |
 | Data-loss guards (same file, links, safe replace, pack over source) | 098, 099, 103, 105, 106, 107, 119, 249, 253, 263, 268, 272, 281, 292, 294, 296, 297, 343, 390, 391, 406, 433 |
 | Archives in the core, disk cache, external archivers | 084, 095, 096, 097, 108, 109, 112, 144, 252, 260, 273, 275, 306, 308, 309, 310, 316, 317, 318, 319, 321, 325, 326, 327, 328, 329, 330, 331, 332, 333, 334, 335, 336, 337, 338, 339, 340, 349, 350, 351, 352, 353, 354, 355, 356, 357, 358, 359, 360, 361, 362, 363, 364, 365, 366, 367, 368, 369, 370, 377, 378, 382, 383, 393, 394, 395, 396, 400, 401, 402, 403, 471, 475, 478, 479, 484, 488, 492, 499, 500, 501, 502, 505, 509 |
@@ -9789,3 +9789,38 @@ a few early ones are out of sequence).
     3 FAIL (URL-LONG, URL-PCT8, URL-PCT1) -> 16 PASS / 0 FAIL, NET-INTL not driven; saltests 662,201 checks
     (`TestWrappers520`, `TestFileUrl520`); three refute-first reviews (4 + 1 MUST fixed, the third none)
     plus a read-only second opinion (11 findings, 9 fixed).
+- 521-plugin-cp-calls: the plug-ins receive names in UTF-8 as well and are built without UNICODE, so a
+  plain Windows file call compiled and failed only with accented, Chinese or long names (code-page
+  fallbacks that passed UTF-8 bytes to `CreateFileA`; FTPS's OpenSSL folder and the ZIP
+  self-extractor's icon change and settings dialogs - both unreachable in the shipped build). Now
+  feature 520's guard binds the shipped plug-ins, their helpers and the shell extension: each
+  `precomp.h` includes `salnocpcalls.h` last (21 on plug-ins, fcremote, tcgitaskpass, salextx64 - 24
+  guarded projects; DB Viewer's two sources without the precompiled header include it themselves),
+  the 183 C4995 sites of the Debug build were converted to the wide functions (ASCII resource / system
+  DLL / drive-root places, FR-008), renamed (members named like a listed function: viewers'
+  `OpenFile`, `GetOpenFileName`, `CResEdit::BeginUpdateResource`, Registry Editor's `PathAppend`, ...)
+  or marked (36: the Debug handle tracker's 30 twins, 3 calls of the interface's `GetDiskFreeSpace`
+  method, File Comparator's header fallback, the copy hook's 2 `GetShortPathNameA`).
+  `check_cp_calls.py` finds the guarded projects from `salamand.sln` + `plugins.cfg`, reports (never
+  fails) the 11 off plug-ins with a count, the vendored 7za / exif / sqlite and the projects not built
+  in x64; it expands `ClCompile` wildcards, reads every form of the precompiled-header setting
+  (anything but Use / Create = not using), fails closed on an item it cannot read, follows every
+  quoted include (`.rh2` too; vendored headers get the C4995 rule only), requires an opt-out source's
+  guard before its code and outside a warning push, and reads every `Directory.Build.*`;
+  `--negative-control` also compiles against Checksum's precompiled header.
+  - **Traps:** a header included after the guard (PictView's ATL in `wiawrap.cpp`) gives C4995 inside
+    the system header - move it into `precomp.h` before the guard; the guard needs `src/plugins/shared`
+    on the include path (`htmlhelp.h`, also the 085 probe); the shell extension is not built by
+    `build.cmd` (direct MSBuild); Visual Studio writes "not using precompiled headers" as an empty
+    element, and a project may list its sources with a wildcard (`gc*.cpp`); a probe whose fixture root
+    equals the run's scratch folder deletes it.
+  - **Left:** the converted ZIP self-extractor code and FTPS are unreachable in the shipped build (no
+    `.sfx` package and no OpenSSL libraries ship - features 106, 212), so not driven and owed to nobody;
+    the check's nested-import and split push / pop gaps are Inbox
+    `the-plug-in-code-page-call-check-misses-items-of-nested`; a header a precompiled header reads before
+    the guard is not refused (as in 520).
+  - From backlog item `forbid-code-page-windows-file-calls-in-plug-ins`. Probe `cp521_probe.ps1` 10 PASS /
+    0 FAIL / 3 NOT DRIVEN (viewers and ZIP pack on Chinese / Czech names, clean exits; the three rows
+    unreachable); saltests 662,211 checks (`TestModuleName521`); check self-test 78 / 0; negative control
+    6 / 6 Debug and Release; five refute-first reviews (MUSTs in rounds 2-4, all gaps of the check; round
+    5 none) plus a read-only second opinion (5 findings fixed).

@@ -274,3 +274,20 @@ Self-test 69 checks, 0 failed (wildcard, attribute, self-closing, an item naming
 
 Self-test 78 checks, 0 failed (resource header and vendored header after the guard, four unreadable
 item forms, guard after the code, guard inside a push, a continued `#define`, `-wd4995`).
+
+### Round 5 (independent agent, at 4ed8fae84) - no MUST, the run closes
+
+Re-run by the reviewer: check OK, self-test 78 / 0 (each round-4 rule switched off in a copy makes it
+fail), the compile-log comparisons (`cmp.py`, `reads.py`) 0 differences, saltests 662,211 / 0,
+encoding guard 0, no false positive of the new rules on the tree, product code spot-checked without
+finding. Findings, all severity 1-2:
+
+1. SHOULD (2): a `ClCompile` item added through a `$(...)` import, a second-level import or a
+   `Directory.Build.*` file is never read (proved with a real MSBuild build of a copy).
+2. SHOULD (2): a `#pragma warning(push)` in a header before the guard and a `pop` after it in a source
+   turn C4995 into a warning (also in the core, 520).
+3. NOTE (1): `pch_header` checks only the first `Create` source.
+
+By the maintainer's rule (a round with only severity 1-3 findings: Inbox and close) they went to the
+Inbox item `the-plug-in-code-page-call-check-misses-items-of-nested` (source `review:521`). None is
+used in the tree today; the compiler's C4995 error stays the primary guard.
