@@ -30,7 +30,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 | Translations (pipeline, policy, pins) | 038, 039, 055, 409, 462 (Git terminology, access-key clashes), 517 (popup and string identity, menu check); string additions in 084, 101, 106, 123, 420, 421 |
 | Rebrand, identity | 046 |
 | Encoding: UTF-8 / WTF-8 contracts, names, dialogs, titles | 052, 058, 066, 068, 069, 075, 092, 093, 100, 101, 121, 248, 256, 261, 264, 283, 289, 300, 379, 381, 397, 398, 445, 446, 453, 464, 465, 519, 520, 521, 522 |
-| Long paths, buffers | 088, 095, 097, 098, 121, 251, 259, 270, 274, 276, 280, 286, 291, 293, 295, 298, 299, 301, 304, 305, 311, 315, 380, 386, 389, 392, 468, 469, 498, 516, 518 |
+| Long paths, buffers | 088, 095, 097, 098, 121, 251, 259, 270, 274, 276, 280, 286, 291, 293, 295, 298, 299, 301, 304, 305, 311, 315, 380, 386, 389, 392, 468, 469, 498, 516, 518, 523 (whole-program regression suite) |
 | Data-loss guards (same file, links, safe replace, pack over source) | 098, 099, 103, 105, 106, 107, 119, 249, 253, 263, 268, 272, 281, 292, 294, 296, 297, 343, 390, 391, 406, 433 |
 | Archives in the core, disk cache, external archivers | 084, 095, 096, 097, 108, 109, 112, 144, 252, 260, 273, 275, 306, 308, 309, 310, 316, 317, 318, 319, 321, 325, 326, 327, 328, 329, 330, 331, 332, 333, 334, 335, 336, 337, 338, 339, 340, 349, 350, 351, 352, 353, 354, 355, 356, 357, 358, 359, 360, 361, 362, 363, 364, 365, 366, 367, 368, 369, 370, 377, 378, 382, 383, 393, 394, 395, 396, 400, 401, 402, 403, 471, 475, 478, 479, 484, 488, 492, 499, 500, 501, 502, 505, 509 |
 | ZIP plug-in | 086, 094, 106, 110, 113, 119, 271, 290, 320, 399, 480, 481, 490 |
@@ -9852,3 +9852,46 @@ a few early ones are out of sequence).
     scan on main's tree SHIPPED 8 -> 0 on the branch; three refute-first reviews (round 1: the gate
     missed shipped files named in another case, `plugins.cfg` `ON`, a missing project; round 2: the HFS+
     label rule; round 3 none) plus a read-only second opinion (3 findings, fixed).
+- 523-regression-suite: nothing ran the main operations over long paths and foreign names in the whole
+  program before a release, and the suite written for the fork comparison of 2026-12-20 reported the 0.6.1
+  crash of F3 on a 32,000-character path as passed (its verdict ignored crash events and the close) - now
+  `tools/regression/run-regression.ps1` runs browse, copy, move, delete, rename, find, view, compare, pack and
+  unpack over prepared names (accented, Chinese, emoji, NFD, unpaired surrogates, special and paired names)
+  and paths of 259 / 260 / 300 / 1,000 / 32,000 characters in Windows Sandbox, in four states (code page 1250 /
+  "Beta: Use Unicode UTF-8" x `LongPathsEnabled` 1 / 0), about 72 minutes. A row fails on any crash evidence
+  (the process ended, unresponsive, crash window, exit code, bug report, WER dump, Application-log event - read
+  after the suite closed the program) and on the disk (manifest of every item with its SHA-256); a state fails
+  when it did not finish, its suite did not end normally, it skipped a group, or it left crash evidence no row
+  names; the host's registry key, clipboard and leftover sandbox session clients are checked. KNOWN rows
+  (`known-failures.json`) name their owning backlog item. Fixed on the way: Ctrl+C / Ctrl+X of a selection
+  with `dot.`, `space `, `CON` put nothing on the clipboard, and of `twin.` beside `twin` (also below a folder
+  `twin.` in the tree view) put `twin` there - now the program's own CF_HDROP carries a path Win32 would read as
+  another item (a component ending with a dot or a space, a bare device name `CON` / `nul` / `COM1`-`COM9`; not
+  `NUL.txt` or `COM0`, ordinary files on Windows 11) as `\\?\` (`salexactpath.h`), and its own paste takes back
+  only `\\?\X:\` / `\\?\UNC\`; the viewer's title of a long path showed its first 259 bytes - now `...` and
+  the end; legacy names of ZIP (CP852, no UTF-8 flag), TAR, CAB and ISO 9660 images became U+FFFD under "Beta:
+  Use Unicode UTF-8" - now read in the system locale's legacy code page (`spllegacycp.h`).
+  - **Traps:** the sandbox speaks the host's language (Czech system dialogs) and the shell's windows in
+    `dllhost.exe` draw their buttons in a `DirectUIHWND` (UI Automation); `WM_GETTEXT` to the viewer converts
+    through the code page (`InternalGetWindowText`); .NET's clipboard reader cuts names at MAX_PATH and
+    `ZipArchive` turns WTF-8 names into U+FFFD (own readers); `ZipArchive` stamps the current time (the
+    generator sets a fixed one); a manifest depends on its root folder; every `wsb connect` leaves a
+    `WindowsSandboxRemoteSession.exe` that outlives `wsb stop`; Windows PowerShell 5.1 only (`Get-FileHash` and
+    `native.cs` fail when started from PowerShell 7's environment).
+  - **Left:** Copy and the permanent delete refuse `dot.` / `space `
+    (`copy-refuses-a-file-whose-name-ends-with-a-dot-or-a-space`); the Recycle Bin's set-aside items are not
+    deleted after Yes (`delete-to-the-recycle-bin-leaves-what-the-recycle-bin`); pack / archive listing over 259
+    bytes (`plug-in-interface-for-long-paths`); drag and drop and the shell context menu still bind `twin.` to
+    `twin` (`drag-and-drop-and-the-shell-context-menu-act-on-twin-when`, older); the tree view's Ctrl+C is not
+    driven by the suite (`regression-suite-ctrl-c-in-the-tree-view-and-an-end-to-end`); the off UnMIME and
+    UnRAR keep the code-page reading; whether the run joins the release steps
+    (`run-the-long-path-and-unicode-regression-suite-before-every`, decision).
+  - From backlog item `long-path-and-unicode-regression-suite`. Full run 1 218 PASS / 2 FAIL (legacy ZIP under
+    UTF-8) / 28 KNOWN -> full run 2 224 PASS / 0 FAIL / 28 KNOWN; negative controls: the 0.6.1 build fails
+    `view_lp32000` (crash 0xC0000374), `browse_s` and `browse_p`, and in a UTF-8 state the four legacy-name
+    unpack rows (ZIP, TAR, CAB, ISO); a manifest with one added item fails the copy row; `nc_known.ps1` /
+    `nc_state.ps1` and their mutants; after the reviews browse + unpack in all four states 108 PASS / 0 FAIL /
+    4 KNOWN; saltests 662,353 (`TestLegacyCp523`, `TestExactPath523`); four refute-first reviews (round 1: 2 MUST
+    - a failed state reported 0 rows and exit 0, leftover sandbox session clients - and the `twin.` clipboard;
+    round 2: `\\?\Volume` paste, Windows 11 device names, the other archive plug-ins; round 3: the tree view,
+    `COM0`, over-flagging not caught; round 4: none above severity 3) plus a read-only second opinion (codex).

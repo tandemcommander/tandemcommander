@@ -39,7 +39,7 @@
 
 - [X] T013 Encode all new files UTF-8 with BOM (scripts ASCII-only content); `python tools/check_encoding.py --strict`; `.\build.cmd`
 - [X] T014 `decision` item: add the suite's run to the release steps (`backlog/RELEASE.md`)? (item *Approach*)
-- [ ] T015 fix-log, FEATURE-HISTORY entry, closing report
+- [X] T015 fix-log, FEATURE-HISTORY entry, closing report
 
 ## Dependencies
 

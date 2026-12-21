@@ -365,3 +365,24 @@ clipboard unchanged, no session client left; the Recycle Bin route refuses `twin
   (`probe/r4-browse-summary.txt`); `browse_p` `disk=5 panel=5` (with `COM0`), no `INEXACT`, no `NEEDLESS`;
   `browse_s` PASS (its `NUL.txt`, `COM1.log` plain beside `CON`, `aux`, `dot.` exact). Host registry and
   clipboard unchanged, no session client left.
+
+### Round 4 (independent agent, refute-first) - closes the reviews
+
+Reviewer: **no MUST, no SHOULD**, 3 NOTE (severity 1-3); the round-3 fixes hold. Its measurements: saltests
+662,353 / 0 failed; its own sandbox run `-States utf8-lpe1 -Tests browse` 20 PASS / 0 FAIL / 0 KNOWN, exit 0
+(`browse_p` `disk=5 panel=5`, no INEXACT / NEEDLESS); host registry and clipboard unchanged, no session client or
+program left; on build 26300 `COM0` / `LPT0` are files (`RtlIsDosDeviceName_U` 0, the shell parses them),
+`COM1`, `con`, `aux`, `PRN`, `COM` + superscript are refused by the shell, a bare `nul` opens the device - the
+exact form of a bare device name names that file; the suite's rule checked offline (NEEDLESS / INEXACT /
+neither, `\\?\UNC\` included); the tree-view call site reads names relative to `GetPath()` like
+`TreeFullPath`, a selection spread over folders is refused earlier (`ShellItemsFolder`); the callers of the
+clipboard route (`CM_CLIPCOPY` / `CM_CLIPCUT`, disk panels; ZIP returns earlier).
+
+- NOTE 1 - `CONIN$` / `CONOUT$` (the shell refuses them like `COM1`) now reach the clipboard as plain paths via the
+  `menu == NULL` fallback (before 523: nothing); the program's own paste opens the file - an improvement,
+  nothing to fix.
+- NOTE 2 (the tree view's call site is not driven by the suite) and NOTE 3 (no end-to-end negative control of the
+  NEEDLESS check) -> Inbox item `regression-suite-ctrl-c-in-the-tree-view-and-an-end-to-end` (tech-debt,
+  severity 2, `review:523`).
+
+A round with only severity 1-3 findings closes the run (the maintainer's rule of 2026-12-06).
