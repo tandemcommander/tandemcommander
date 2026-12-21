@@ -281,3 +281,50 @@ holds. Findings:
 Checks after the fixes: build BUILD SUCCEEDED; saltests 662,067 checks, 0 failed; encoding guard
 TOTAL 0; probe **PASS 22, FAIL 0** (`probe/result_after.txt`, rows SUBSTMANY and LOCKED-SKIPLONG
 added; registry identical, no Recycle Bin entries left).
+
+### Second opinion on 53fa9e45b (codex, read-only; `git status` unchanged)
+
+Each claim checked in the code; handled:
+
+- C-MUST1 a skip before a Cancel hid the Cancel when PerformOperations returns success: now an item
+  whose PostDeleteItem carried a cancel code makes the operation cancelled
+  (`SalShDelOperationCancelled(hr, anyItemCancelled)`, saltests).
+- C-MUST2 (= review 3 SHOULD-1) the length shortcut of the long items was one limit for all volumes
+  and learnt from any refused file (one too big for the bin, or on a SUBST drive): now per volume and
+  learnt only from a file smaller than any Recycle Bin.
+- C-MUST3 the volume inference: an item inside a `$Recycle.Bin` folder no longer counts; a folder
+  whose deep content is refused is not `RefusedSelf` (measured: the folder itself is offered with the
+  flag); a bin smaller than 1 MB by a percentage policy on a tiny drive would make the rule ask about
+  items it could recycle - nothing is lost (the question, default No); recorded as a limit.
+- C-MUST4 a failed `GetVolumePathNameW` gave every such path of a drive one key: now a failed lookup
+  gives a key only for a drive `QueryDosDeviceW` shows to be a SUBST drive, else unknown (never
+  matches); the buffer is the path's length + 32,768 (a junction may name a longer mount point);
+  `\\?\` and `\\.\` forms are unknown.
+- C-SHOULD the low-memory path of `RunAlone` could loop: an item still pending after its own operation
+  is failed (E_OUTOFMEMORY). A selected reparse point is never "known small". Find handles and
+  converted names are released also when a std::string throws. The set-aside by volume is checked per
+  item at selection, not by a scan of all items per operation. A failed `GetAnyOperationsAborted` is
+  taken as "aborted" (fails closed). Not changed: the first PostDeleteItem of a folder sink is the
+  folder's own (measured order: Pre folder, Post folder, then children) - a Cancel at a child sets
+  `CancelSeen` and now cancels the operation.
+
+### Review 3 (independent agent, refute-first; reviewed 53fa9e45b with the shell driver `%TEMP%\rv518\drv.cpp`)
+
+- **MUST-1** a batch mixing volumes: one item the system will not recycle (a SUBST file, a file over
+  the bin's size) made the shell offer the batch's first item without the flag; that item then
+  recycled alone, the volume rule never fired, every round took one item: 100 C: files + 1 SUBST
+  file = 201 operations, 18.3 s (driver). Fixed: the classic items run in one batch per volume key;
+  when a refused item recycles alone, the rest of its batch is halved (the cause is found in a few
+  operations). New probe row MIXEDVOL (Find window, 100 C: files + 1 file of a SUBST drive, the SUBST
+  path last): **4.5 s**, 100 in the bin, the SUBST file asked about and kept. Negative control (one
+  batch, no halving, rebuilt): FAIL - 4 of 100 in the bin when the probe gave up, the program busy.
+- SHOULD-1: the length shortcut - fixed with C-MUST2 above.
+- SHOULD-2: the working tree changed during the review (this run's fixes of the second opinion) -
+  expected; the next review covers them.
+- NOTE-1 a 250-unit file whose bin copy would pass 259 units is recycled with the flag (no misfire).
+  NOTE-2 checks that hold: junction recycled as the link, a permanent delete of a 1,257-unit tree, the
+  `.slt` format specifiers, UNC precheck, worker Cancel, `salpathfits.h` limits, the subject buffer.
+
+Checks after the fixes: build BUILD SUCCEEDED; saltests 662,068 checks, 0 failed; encoding guard
+TOTAL 0; probe **PASS 24, FAIL 0** (row MIXEDVOL added; registry identical, no Recycle Bin entries
+left).

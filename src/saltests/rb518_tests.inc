@@ -106,10 +106,11 @@ static void TestShellDelete518()
     CHECK(SalShDelIsCancelCode(HRESULT_FROM_WIN32(ERROR_CANCELLED)));
     CHECK(!SalShDelIsCancelCode(SALSHDEL_VETO_HR));
     CHECK(!SalShDelIsCancelCode(S_OK));
-    CHECK(SalShDelOperationCancelled(SALSHDEL_E_USER_CANCELLED));
-    CHECK(SalShDelOperationCancelled(HRESULT_FROM_WIN32(ERROR_CANCELLED)));
-    CHECK(!SalShDelOperationCancelled(SALSHDEL_VETO_HR)); // the program's veto is no cancel
-    CHECK(!SalShDelOperationCancelled(S_OK));             // also when the user skipped an item
+    CHECK(SalShDelOperationCancelled(SALSHDEL_E_USER_CANCELLED, FALSE));
+    CHECK(SalShDelOperationCancelled(HRESULT_FROM_WIN32(ERROR_CANCELLED), FALSE));
+    CHECK(!SalShDelOperationCancelled(SALSHDEL_VETO_HR, FALSE)); // the program's veto is no cancel
+    CHECK(!SalShDelOperationCancelled(S_OK, FALSE));             // also when the user skipped an item
+    CHECK(SalShDelOperationCancelled(S_OK, TRUE)); // success after a Cancel at an item (a skip before it)
     CHECK(SalShDelOperationStopped(S_OK, TRUE, FALSE, FALSE)); // success after an abort: nothing more is deleted
     CHECK(!SalShDelOperationStopped(S_OK, FALSE, FALSE, FALSE));
     CHECK(!SalShDelOperationStopped(SALSHDEL_VETO_HR, TRUE, TRUE, FALSE));          // the program's own veto

@@ -390,6 +390,49 @@ function Row-Find {
     finally { if ($id) { End-Row 'FIND' $id $null $before }; Bin-Purge }
 }
 
+function Row-MixedVol {
+    # review 3 of 518 (MUST-1): in the Find window, 100 files of C: followed by one file of a SUBST
+    # drive (no Recycle Bin) - the SUBST file made the shell refuse the first item of every batch:
+    # one operation per item. Now a batch per volume: the C: files are recycled, the SUBST file is asked about.
+    if (-not (Want 'MIXEDVOL')) { return }
+    $before = Reports; $id = 0; $drive = $null
+    try {
+        Set-Recycle 1
+        $c = $Root + '\mixedc'
+        $q = $Root + '\mixedq'
+        $files = @()
+        for ($i = 0; $i -lt 100; $i++) { $f = $c + '\m' + ('{0:D3}' -f $i) + '.txt'; MkFile $f; $files += $f }
+        MkFile ($q + '\mzone.txt')
+        foreach ($l in @('Q', 'P', 'O', 'N', 'M')) { if (-not (Test-Path ($l + ':\'))) { $drive = $l; break } }
+        if (-not $drive) { throw 'no free drive letter for SUBST' }
+        cmd /c ('subst ' + $drive + ': "' + $q + '"') | Out-Null
+        $id = Start-Tc $c
+        $find = Open-ByCmd $id 741 10
+        if ($find -eq [IntPtr]::Zero) { throw 'Find (741) opened no window' }
+        [void][Drv098f]::SetText((Find-Ctl $find 2505), 'm*.txt', 5000)
+        [void][Drv098f]::SetText((Find-Ctl $find 2501), ($c + ';' + $drive + ':\'), 5000)
+        $lv = @([Drv098f]::Kids($find) | Where-Object { [Drv098f]::GetDlgCtrlID($_) -eq 2510 }) | Select-Object -First 1
+        Post-Cmd $find 1   # Find Now
+        $count = -1; $sw = [Diagnostics.Stopwatch]::StartNew()
+        while ($sw.Elapsed.TotalSeconds -lt 30) { Start-Sleep -Milliseconds 300; $count = [int][Drv518]::SendR($lv, 0x1004, 0, 0); if ($count -ge 101 -and $sw.Elapsed.TotalSeconds -gt 2) { break } }
+        Post-Cmd $find 2231   # select all
+        Start-Sleep -Milliseconds 400
+        $sw = [Diagnostics.Stopwatch]::StartNew()
+        Post-Cmd $find 2282   # Delete
+        $res = Serve2 $id 90 @(7, 1) @('Ne', 'No') @($find)
+        $secs = [math]::Round($sw.Elapsed.TotalSeconds, 1)
+        $inBin = @($files | Where-Object { (State $_) -eq 'bin' }).Count
+        $zone = State ($q + '\mzone.txt')
+        $m = Msgs $res
+        $ok = $count -eq 101 -and $inBin -eq 100 -and $zone -eq 'kept' -and $m -match 'Recycle Bin' -and $secs -lt 30 -and -not $res.TimedOut
+        Row 'MIXEDVOL' 'RUN' (V $ok) ("found {0}; C: files in the bin {1} of 100; SUBST file {2}; {3} s; windows: {4}" -f $count, $inBin, $zone, $secs, (Tail $m 300))
+        Close-Win $find; Start-Sleep -Milliseconds 500
+        End-Row 'MIXEDVOL' $id $res.Fatal $before; $id = 0
+    }
+    catch { Row 'MIXEDVOL' 'ERROR' 'FAIL' ($_.Exception.Message + ' @ ' + $_.ScriptStackTrace) }
+    finally { if ($id) { End-Row 'MIXEDVOL' $id $null $before }; if ($drive) { cmd /c ('subst ' + $drive + ': /D') | Out-Null }; Bin-Purge }
+}
+
 $backup = Join-Path $env:TEMP 'tc518_backup.reg'
 $existed = Backup-Reg $backup
 $restored = $false; $nf = 0
@@ -412,6 +455,7 @@ try {
     Row-Locked 'LOCKED-CANCEL' @('Zrušit', 'Cancel')
     Row-LockedSkipLong
     Row-Find
+    Row-MixedVol
 }
 catch { Out ('PROBE ERROR: ' + $_.Exception.Message + ' @ ' + $_.ScriptStackTrace) }
 finally {

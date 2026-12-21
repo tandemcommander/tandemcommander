@@ -33,6 +33,7 @@
 
 #define SHDEL_OP_ALL -1     // RunOperation: every pending item
 #define SHDEL_OP_CLASSIC -2 // RunOperation: the pending items of a classic length (salpathfits.h)
+#define SHDEL_OP_LIST -3    // RunOperation: the pending items of the given list
 
 class CShellDelete
 {
@@ -79,7 +80,7 @@ protected:
 
     // one shell operation over the pending items 'only' selects (SHDEL_OP_*, or the index of one
     // item); TRUE = items are pending again (after a set-aside one)
-    BOOL RunOperation(HWND owner, int mode, int only);
+    BOOL RunOperation(HWND owner, int mode, int only, const std::vector<int>* list = NULL);
     // Recycle: the items of a classic length, then the longer ones, then the retries
     void RunRecycle(HWND owner, int mode);
     // Recycle: one item alone; refused alone in a way only its volume explains -> the volume is
@@ -87,6 +88,8 @@ protected:
     void RunAlone(HWND owner, int mode, int i);
     // Recycle: the pending items on a volume known to take nothing are set aside
     void SetAsideOnRefusingVolumes();
+    // Recycle: TRUE when item 'i' is on a volume known to take nothing into the Recycle Bin
+    BOOL OnRefusingVolume(int i) const;
 };
 
 // TRUE when Windows' own setting "Display delete confirmation dialog" is on - then the program asks

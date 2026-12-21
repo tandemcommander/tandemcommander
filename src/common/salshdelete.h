@@ -62,12 +62,14 @@ inline BOOL SalShDelIsCancelCode(HRESULT hr)
     return hr == SALSHDEL_E_USER_CANCELLED || hr == HRESULT_FROM_WIN32(ERROR_CANCELLED);
 }
 
-// TRUE when an operation ended by the user's Cancel: its result is a cancel code. The shell's
-// "any operation aborted" alone is no proof of it - it is set also when the user skipped one item (a
-// file in use) and the rest went on (measured, probe row LOCKED-SKIP); see SalShDelOperationStopped.
-inline BOOL SalShDelOperationCancelled(HRESULT performHr)
+// TRUE when an operation ended by the user's Cancel: its result is a cancel code, or an item of it
+// ended with one ('anyItemCancelled' - PerformOperations may return success after a Cancel, and an
+// item skipped before must not hide it). The shell's "any operation aborted" alone is no proof of it
+// - it is set also when the user skipped one item (a file in use) and the rest went on (measured,
+// probe row LOCKED-SKIP); see SalShDelOperationStopped.
+inline BOOL SalShDelOperationCancelled(HRESULT performHr, BOOL anyItemCancelled)
 {
-    return SalShDelIsCancelCode(performHr);
+    return SalShDelIsCancelCode(performHr) || anyItemCancelled;
 }
 
 // TRUE when no further operation may start after this one: the shell says an operation was aborted
