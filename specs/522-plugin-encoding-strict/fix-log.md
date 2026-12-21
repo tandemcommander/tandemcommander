@@ -93,7 +93,7 @@ unpatched control; recorded by feature 322 already, not this feature's subject (
 
 ## Findings fixed on the way
 
-None so far.
+None outside the review findings (section *Review*).
 
 ## Review
 
@@ -162,3 +162,16 @@ None so far.
 - After: `.\build.cmd` BUILD SUCCEEDED (gate passes); `saltests: 662259 checks, 0 failed`; `--strict`
   TOTAL 0; `--plugins --strict` SHIPPED 0 / TOTAL 10; `--self-test-plugins` PASS; probe `-Label after`
   -> `probe/result_after.txt` PASS 14, FAIL 0, registry restored and identical.
+
+### Round 3 (independent agent, refute-first, on 5762172ce) - no MUST, no SHOULD
+
+- Re-measured: HEAD SHIPPED 0 / TOTAL 10, exit 0; main's tree with the new scripts SHIPPED 8, exit 1;
+  self-tests pass; of the 354 sources the shipped projects compile, the 43 read by neither scan are all
+  vendored; saltests 662259 / 0 failed. The HFS+ refused-label path traced (`GetRootName`, the root
+  record's class, listing, unpack, buffers): sound - it is the path a plain HFS+ track always takes.
+- NOTEs (severity 1-3, the run closes - rule of 2026-12-20): N1 the `bSkipRootParent = false` line is
+  not covered by a test (recorded above as not driven; the restored path is the `fsHFS` track's);
+  N2 the label is 2 bytes longer than the pre-522 folder - an entry exactly at the listing limit under a
+  128..248-byte volume name is now reported as left out; N3 CESU-8 pairs are kept as WTF-8 (by design,
+  feature 381); N4 the gate adds about 4.3 s to every `build.cmd`. None goes to the Inbox (all at most
+  severity 3 and inside the item's accepted design).

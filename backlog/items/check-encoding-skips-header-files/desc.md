@@ -7,11 +7,11 @@ area: tooling
 source: review:255
 who: agent
 created: 2026-10-20
-updated: 2026-12-20
+updated: 2026-12-21
 verified: -
 effort: M
 feature: -
-related: [plugin-encoding-scan-strict-in-build]
+related: []
 depends-on: []
 reason: minor finding (severity 2) parked in the one-time cleanup of Next; reopen when it bothers a user or the area is worked on; maintainer 2026-11-06
 ---
@@ -65,3 +65,4 @@ Probably more than a few findings in the core's headers (inline helpers); effort
 - 2026-10-20 — moved to Next position 55
 - 2026-11-06 — moved to Parked: minor finding (severity 2) parked in the one-time cleanup of Next; reopen when it bothers a user or the area is worked on; maintainer 2026-11-06
 - 2026-12-20 — extended after the check of the fork comparison, 2026-12-20
+- 2026-12-21 — related item plugin-encoding-scan-strict-in-build done in feature 522

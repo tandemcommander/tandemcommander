@@ -29,7 +29,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 | Releases and pre-release reviews | 056, 068, 243, 343 |
 | Translations (pipeline, policy, pins) | 038, 039, 055, 409, 462 (Git terminology, access-key clashes), 517 (popup and string identity, menu check); string additions in 084, 101, 106, 123, 420, 421 |
 | Rebrand, identity | 046 |
-| Encoding: UTF-8 / WTF-8 contracts, names, dialogs, titles | 052, 058, 066, 068, 069, 075, 092, 093, 100, 101, 121, 248, 256, 261, 264, 283, 289, 300, 379, 381, 397, 398, 445, 446, 453, 464, 465, 519, 520, 521 |
+| Encoding: UTF-8 / WTF-8 contracts, names, dialogs, titles | 052, 058, 066, 068, 069, 075, 092, 093, 100, 101, 121, 248, 256, 261, 264, 283, 289, 300, 379, 381, 397, 398, 445, 446, 453, 464, 465, 519, 520, 521, 522 |
 | Long paths, buffers | 088, 095, 097, 098, 121, 251, 259, 270, 274, 276, 280, 286, 291, 293, 295, 298, 299, 301, 304, 305, 311, 315, 380, 386, 389, 392, 468, 469, 498, 516, 518 |
 | Data-loss guards (same file, links, safe replace, pack over source) | 098, 099, 103, 105, 106, 107, 119, 249, 253, 263, 268, 272, 281, 292, 294, 296, 297, 343, 390, 391, 406, 433 |
 | Archives in the core, disk cache, external archivers | 084, 095, 096, 097, 108, 109, 112, 144, 252, 260, 273, 275, 306, 308, 309, 310, 316, 317, 318, 319, 321, 325, 326, 327, 328, 329, 330, 331, 332, 333, 334, 335, 336, 337, 338, 339, 340, 349, 350, 351, 352, 353, 354, 355, 356, 357, 358, 359, 360, 361, 362, 363, 364, 365, 366, 367, 368, 369, 370, 377, 378, 382, 383, 393, 394, 395, 396, 400, 401, 402, 403, 471, 475, 478, 479, 484, 488, 492, 499, 500, 501, 502, 505, 509 |
@@ -9824,3 +9824,31 @@ a few early ones are out of sequence).
     unreachable); saltests 662,211 checks (`TestModuleName521`); check self-test 78 / 0; negative control
     6 / 6 Debug and Release; five refute-first reviews (MUSTs in rounds 2-4, all gaps of the check; round
     5 none) plus a read-only second opinion (5 findings fixed).
+- 522-plugin-encoding-strict: four shipped plug-ins still showed or stored a name in the wrong encoding,
+  and the plug-in scan of `check_encoding.py` was only a report: UnISO HFS+ turned an unpaired
+  surrogate in a file or volume name into U+FFFD (lenient `CP_UTF8`), UnISO Joliet / ISO 9660 / UDF
+  8-bit / XDVDFS and TAR re-read a WTF-8 name in the code page (`EnsureU8Name` / `ConvertNameToU8` used
+  the strict UTF-8 probe), Renamer's preview showed such a name as mojibake, and DB Viewer's *Columns*
+  dialog showed a length of 1000 or more as `1Â 024` (UTF-8 no-break space read in the code page). Now
+  the stored-name rule is `SplStoredNameIsU8` (`splnameread.h`: ASCII, UTF-8 or WTF-8 kept byte for
+  byte), HFS+ converts with `SplWToU8`, Renamer's preview with `SplU8ToW`, DB Viewer recomposes the
+  length text (`fieldlen.h` `DbvSizeTextToW`: the number as UTF-8, the words in the code page; no new
+  string, no interface change), and `build.cmd` runs `check_encoding.py --plugins --strict`: a finding
+  in a source a shipped plug-in compiles fails the build, the off plug-ins stay a report
+  (`[shipped]` / `[report only]`, `SHIPPED: n`, `--self-test-plugins`).
+  - **Traps:** the shipped set comes from `check_cp_calls.guarded_projects` (521) and must be compared
+    without case (7-Zip's project names `..\fstreams.cpp`, the file is `FStreams.cpp`); `plugins.cfg`
+    is read as the build reads it (`ON` and `on`); a missing project file fails closed; the HFS+ volume
+    name is read whole and becomes the `\HFS (<name>)` label when it fits the listing's limit
+    (`hfslabel.h`); a refused label resets `bSkipRootParent`, so the volume is the folder `\HFS\<name>` as
+    before 522 (a first fix with a 127-byte budget made the name disappear - review round 2); every
+    xorriso HFS+ hybrid shows "Cannot read sector #00000020." twice (322, not this feature).
+  - **Left:** code-page bytes of an 8-bit name that happen to form WTF-8 are kept as bytes (as valid
+    UTF-8 already was); askpass's lenient conversion is a marked false positive; item
+    `tar-wtf8-names-read-in-code-page` is fixed by this feature (left open for the maintainer).
+  - From backlog item `plugin-encoding-scan-strict-in-build`. Probe `enc522_probe.ps1` 9 PASS / 5 FAIL
+    -> 14 PASS / 0 FAIL (HFS+, Joliet, TAR unpack names, Renamer preview cells, DB Viewer length cell);
+    saltests 662,259 checks (`TestEncoding522`, mutation of the stored-name rule -> 3 failed); strict
+    scan on main's tree SHIPPED 8 -> 0 on the branch; three refute-first reviews (round 1: the gate
+    missed shipped files named in another case, `plugins.cfg` `ON`, a missing project; round 2: the HFS+
+    label rule; round 3 none) plus a read-only second opinion (3 findings, fixed).
