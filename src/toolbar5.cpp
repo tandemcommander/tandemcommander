@@ -152,6 +152,8 @@ public:
                     if (!HasDropTarget(fileName))
                         pasteIndex = -1;
                 }
+                else // feature 516: no program name - not a target (the stale name of an earlier button was used)
+                    pasteIndex = -1;
             }
         }
 
@@ -364,88 +366,74 @@ public:
                 // sestrelim insert mark
                 UserMenuBar->SetInsertMark(-1, FALSE);
 
-                if (tooLong) // feature 516: refused aloud (after the drop, the source is not held), never cut
-                {
-                    *pdwEffect = DROPEFFECT_NONE;
-                    PostMessage(MainWindow->HWindow, WM_USER_DROPTOOLONG, 0, 0);
-                }
                 // feature 516: the name part and the command are held whole (heap): the name was copied
-                // into char[MAX_PATH] and every '$' doubled into a MAX_PATH buffer, both without a bound
-                char* command = insert ? (char*)malloc(2 * strlen(buff) + 1) : NULL;
-                if (insert && command == NULL)
-                {
+                // into char[MAX_PATH] and every '$' doubled into a MAX_PATH buffer, both without a bound.
+                // They must fit the user menu (it stores, loads and runs MAX_PATH-byte names and commands
+                // - a longer button overran its list on the configuration page, could not run and was gone
+                // after a restart): what does not fit is refused aloud, like a path of Windows' limit
+                char* command = NULL;
+                const char* name = NULL;
+                if (insert && !SalUMDropItemTexts(buff, MAX_PATH, &command, &name, &tooLong) && !tooLong)
                     TRACE_E(LOW_MEMORY);
+                if (tooLong) // refused aloud (after the drop, the source is not held), never cut
+                    PostMessage(MainWindow->HWindow, WM_USER_DROPTOOLONG, 0, 0);
+                if (command == NULL)
                     *pdwEffect = DROPEFFECT_NONE;
-                }
-                else if (insert)
+                else
                 {
                     *pdwEffect = DROPEFFECT_LINK;
-                    char* name = buff + strlen(buff);
-                    while (name > buff && *name != '\\')
-                        name--;
-                    if (*name == '\\')
-                        name++;
-
                     BOOL shell = FALSE;
 
                     // zmenil jsem metodu CMainWindow::UserMenu tak, ze pokud nespousti pres Shell,
                     // vola ShellExecuteEx misto CreateProcess; proto uz nejsou potreba uvozovky
-
-                    // pokud je v ceste znak $, musim ho nahradit $$
-                    const char* iterS = buff;
-                    char* iterT = command;
-                    while (*iterS != 0)
-                    {
-                        *iterT = *iterS;
-                        if (*iterS == '$')
-                        {
-                            iterT++;
-                            *iterT = '$';
-                        }
-                        iterT++;
-                        iterS++;
-                    }
-                    *iterT = 0;
+                    // (pokud je v ceste znak $, je nahrazen $$ - SalUMDropItemTexts)
 
                     static char emptyBuffer[] = "";
                     static char fullPathBuffer[] = "$(FullPath)";
-                    CUserMenuItem* item = new CUserMenuItem(name, command, emptyBuffer, fullPathBuffer, emptyBuffer,
+                    CUserMenuItem* item = new CUserMenuItem((char*)name, command, emptyBuffer, fullPathBuffer, emptyBuffer,
                                                             shell, FALSE, FALSE, TRUE, umitItem, NULL);
                     free(command);
-
-                    // vyhledame misto, kam je treba polozku vlozit
-                    int count = 0;
-                    int i;
-                    for (i = 0; i < MainWindow->UserMenuItems->Count; i++)
+                    if (item == NULL || !item->IsGood()) // feature 516: was inserted unchecked (NULL texts)
                     {
-                        CUserMenuItem* item2 = MainWindow->UserMenuItems->At(i);
-                        if (count >= insertIndex)
-                            break;
-
-                        if (item2->Type == umitSubmenuBegin)
+                        TRACE_E(LOW_MEMORY);
+                        if (item != NULL)
+                            delete item;
+                        *pdwEffect = DROPEFFECT_NONE;
+                    }
+                    else
+                    {
+                        // vyhledame misto, kam je treba polozku vlozit
+                        int count = 0;
+                        int i;
+                        for (i = 0; i < MainWindow->UserMenuItems->Count; i++)
                         {
-                            int endIndex = MainWindow->UserMenuItems->GetSubmenuEndIndex(i);
-                            if (endIndex != -1)
-                                i = endIndex;
+                            CUserMenuItem* item2 = MainWindow->UserMenuItems->At(i);
+                            if (count >= insertIndex)
+                                break;
+
+                            if (item2->Type == umitSubmenuBegin)
+                            {
+                                int endIndex = MainWindow->UserMenuItems->GetSubmenuEndIndex(i);
+                                if (endIndex != -1)
+                                    i = endIndex;
+                            }
+
+                            if (item2->ShowInToolbar)
+                                count++;
+                        }
+                        MainWindow->UserMenuItems->Insert(i, item);
+
+                        if (UserMenuIconBkgndReader.IsReadingIcons()) // probiha nacitani ikon = musime ho nahodit znovu, zmenil se pocet polozek v user menu (jako side-efekt to zahodi prave nactenou ikonu dropleho souboru, ale na to proste kaslu)
+                        {
+                            CUserMenuIconDataArr* bkgndReaderData = new CUserMenuIconDataArr();
+                            for (int i2 = 0; i2 < MainWindow->UserMenuItems->Count; i2++)
+                                MainWindow->UserMenuItems->At(i2)->GetIconHandle(bkgndReaderData, FALSE);
+                            UserMenuIconBkgndReader.StartBkgndReadingIcons(bkgndReaderData); // POZOR: uvolni 'bkgndReaderData'
                         }
 
-                        if (item2->ShowInToolbar)
-                            count++;
+                        MainWindow->UMToolBar->CreateButtons();
                     }
-                    MainWindow->UserMenuItems->Insert(i, item);
-
-                    if (UserMenuIconBkgndReader.IsReadingIcons()) // probiha nacitani ikon = musime ho nahodit znovu, zmenil se pocet polozek v user menu (jako side-efekt to zahodi prave nactenou ikonu dropleho souboru, ale na to proste kaslu)
-                    {
-                        CUserMenuIconDataArr* bkgndReaderData = new CUserMenuIconDataArr();
-                        for (int i2 = 0; i2 < MainWindow->UserMenuItems->Count; i2++)
-                            MainWindow->UserMenuItems->At(i2)->GetIconHandle(bkgndReaderData, FALSE);
-                        UserMenuIconBkgndReader.StartBkgndReadingIcons(bkgndReaderData); // POZOR: uvolni 'bkgndReaderData'
-                    }
-
-                    MainWindow->UMToolBar->CreateButtons();
                 }
-                else if (!tooLong)
-                    *pdwEffect = DROPEFFECT_NONE;
             }
             else
             {

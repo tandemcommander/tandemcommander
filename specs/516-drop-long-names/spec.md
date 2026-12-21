@@ -1,4 +1,4 @@
-# Feature Specification: Drop and paste of files - long names safe, no code-page fallbacks
+﻿# Feature Specification: Drop and paste of files - long names safe, no code-page fallbacks
 
 **Feature Branch**: `516-drop-long-names`
 **Created**: 2026-12-21
@@ -64,10 +64,12 @@ the hidden desktop).
 
 **Acceptance Scenarios**:
 
-1. **Given** a file `C:\T\` + 87 Chinese letters, **When** it is dropped on the bar, **Then** a
-   button for exactly that file is created (its command is the whole path).
-2. **Given** a path of 300 characters, **When** it is dropped, **Then** the button has the whole
-   path; nothing is cut.
+1. **Given** a file `C:\T\` + 87 Chinese letters (a 261-byte name), **When** it is dropped on the
+   bar, **Then** "The path specified is too long." is shown after the drop and no button is created
+   (the user menu stores, loads and runs names and commands of at most 259 bytes - review 1); a file
+   whose name and command fit becomes a button with exactly that path.
+2. **Given** a path of 300 characters, **When** it is dropped, **Then** it is refused with the same
+   message; nothing is cut, no button the user menu could not keep is created.
 3. **Given** a narrow list with a 400-byte name, **When** it is dropped, **Then** nothing is written
    past a buffer; the name is decoded from the code page and taken whole (or refused if the file
    does not exist).
@@ -147,7 +149,9 @@ The user drags a file onto the command line to insert its path.
 - **FR-003**: Length limits MUST be counted in UTF-16 units and MUST be the Windows limit (fewer than
   32,767 units), never UTF-8 bytes (maintainer decision).
 - **FR-004**: The user menu bar MUST create a button with the whole dropped path, with the name part
-  and the `$` doubling held without a fixed buffer, or refuse a too-long path with a message.
+  and the `$` doubling held without a fixed buffer, or refuse with a message a path of Windows' limit
+  or one whose name or `$`-doubled command does not fit the user menu's own limit (259 bytes: its
+  configuration stores, loads and runs that much - lifting it is item `259-byte-limits-kept`).
 - **FR-004a**: Dropping onto an existing user menu button MUST NOT depend on 260-byte buffers for the
   button's expanded program name; a name that cannot be used is refused, never cut.
 - **FR-005**: The command line MUST insert the whole dropped path when it fits the room the line's
@@ -187,5 +191,10 @@ The user drags a file onto the command line to insert its path.
   keeps the plug-in interface's limit (`MAX_PATH` after the file-system name - the limit at that
   place); a path inside an archive dragged there is taken whole up to Windows' limit, counted in
   UTF-16 units (analyze F1).
+- Assumption (autonomous run): the user menu itself keeps names and commands of at most 259 UTF-8
+  bytes (registry load, the configuration page's check of feature 251, execution); a drop onto the
+  bar is refused aloud beyond that instead of creating a button the user menu cannot show, run or
+  keep (review 1 of 516; deviation from "lengths follow Windows" for this one target, recorded on the
+  umbrella item `259-byte-limits-kept`, which lifts that limit).
 - Assumption (autonomous run): no new UI text is needed - the existing "The path specified is too
   long." is used.

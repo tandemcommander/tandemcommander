@@ -1438,10 +1438,20 @@ public:
         if (count == 1) // exactly one, as before
         {
             ret = TRUE;
-            if (path != NULL)
+            size_t l = strlen(p);
+            // a name that reads as a plug-in file system path ("fs:...") is converted by the plug-in in
+            // Drop, which needs MAX_PATH after the file system's name: the plug-in interface's limit and
+            // a 2 * MAX_PATH block (review of 516: a heap block of the name's size was overrun)
+            BOOL fsPath = IsPluginFSPath(p);
+            if (fsPath && l >= MAX_PATH)
             {
-                size_t l = strlen(p);
-                *path = (char*)malloc(l + 2); // room for the root's backslash
+                ret = FALSE;
+                if (tooLong != NULL)
+                    *tooLong = TRUE;
+            }
+            if (ret && path != NULL)
+            {
+                *path = (char*)malloc(fsPath ? 2 * MAX_PATH : l + 2); // room for the root's backslash
                 if (*path != NULL)
                     memcpy(*path, p, l + 1);
                 else
@@ -1631,24 +1641,38 @@ public:
 
         if (pDataObject->GetData(&formatEtc, &stgMedium) == S_OK)
         {
-            void* data = HANDLES(GlobalLock(stgMedium.hGlobal));
+            // feature 516: the text is read only within its block (a text without a terminator was
+            // read past it) and the medium is released (it leaked)
+            SIZE_T size = stgMedium.tymed == TYMED_HGLOBAL && stgMedium.hGlobal != NULL ? GlobalSize(stgMedium.hGlobal) : 0;
+            void* data = size > 0 ? HANDLES(GlobalLock(stgMedium.hGlobal)) : NULL;
             if (data != NULL)
             {
                 // feature 093: Unicode text is inserted as it is (it used to be
                 // converted to the code page first); code-page text is converted
+                WCHAR* textW = NULL;
                 if (UseUnicode)
-                    InsertText(pt, (const WCHAR*)data);
-                else
                 {
-                    WCHAR* textW = ConvertAllocA2U((const char*)data, -1);
+                    size_t len = wcsnlen((const WCHAR*)data, size / sizeof(WCHAR));
+                    textW = (WCHAR*)malloc((len + 1) * sizeof(WCHAR));
                     if (textW != NULL)
                     {
-                        InsertText(pt, textW);
-                        free(textW);
+                        memcpy(textW, data, len * sizeof(WCHAR));
+                        textW[len] = 0;
                     }
+                }
+                else
+                {
+                    size_t len = strnlen((const char*)data, size);
+                    textW = len == 0 ? NULL : ConvertAllocA2U((const char*)data, (int)min(len, (size_t)0x7FFFFFFF));
+                }
+                if (textW != NULL)
+                {
+                    InsertText(pt, textW);
+                    free(textW);
                 }
                 HANDLES(GlobalUnlock(stgMedium.hGlobal));
             }
+            ReleaseStgMedium(&stgMedium);
         }
         else
         {

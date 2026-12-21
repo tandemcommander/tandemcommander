@@ -7,7 +7,7 @@ area: long-paths
 source: leftover:097
 who: agent
 created: 2026-10-03
-updated: 2026-12-20
+updated: 2026-12-21
 verified: -
 effort: L
 feature: -
@@ -259,3 +259,4 @@ Merged from `the-archiver-auto-configuration-folder-list-shows-a-259-byte` (The 
 - 2026-12-20 — merged with compare-directories-refuses-paths-over-259-bytes, archive-update-copy-selected-to-refuses-long-targets, user-menu-list-commands-refused-when-the-first-selected-item, rescue-path-goes-to-the-windows-drive-root-when-documents, the-archiver-auto-configuration-folder-list-shows-a-259-byte to save runs (maintainer 2026-12-20)
 - 2026-12-20 — merge note
 - 2026-12-20 — maintainer decisions 2026-12-20: never split, ten attempts
+- 2026-12-21 — review:516 - one more site: user menu item names and commands are stored, loaded (mainwnd2.cpp registry load), checked (dialogs4.cpp feature 251) and run (mainwnd4.cpp ExpandCommand2) in MAX_PATH bytes; feature 516 therefore refuses aloud a file dropped onto the user menu bar whose name or command does not fit 259 bytes (SalUMDropItemTexts); lifting that limit belongs here

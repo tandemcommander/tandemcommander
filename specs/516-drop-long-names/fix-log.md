@@ -1,4 +1,4 @@
-# Fix log - 516 drop long names
+﻿# Fix log - 516 drop long names
 
 Backlog item `drop-onto-user-menu-bar-command-line-or-viewer-long-names` (merged with
 `paste-and-drop-of-our-own-files-keep-a-code-page-fallback`).
@@ -91,14 +91,19 @@ harness and saltests check that the bare scan takes it as a list.
   the ANSI code page, not a UTF-8 probe).
 - `.\build.cmd` -> `BUILD SUCCEEDED` (no warning in a changed file).
 - `saltests` -> `661936 checks, 0 failed` (new: `TestDropFirstPath516`).
+- After the review-1 fixes: `check_encoding --strict` `TOTAL: 0`, `.\build.cmd` `BUILD SUCCEEDED`,
+  `saltests` `661956 checks, 0 failed` (new rows: `SalUMDropItemTexts` 259/260-byte boundary with `$`
+  doubling and a CJK name, `SalEditInsertFits`, `SalAcpToU8AllocStrict`, `SalScanStringList`).
 
 ## Not driven (owed to a person - release checklist)
 
 Drag & drop needs a real mouse and the clipboard is shared with the maintainer's session; a
 `WM_DROPFILES` HDROP must be allocated in the target process (feature 102). NOT DRIVEN:
-- drag `C:\T\` + 87 Chinese letters and a 300-character path from Explorer onto the user menu bar
-  (a button with the whole path), the command line (whole path inserted), the internal viewer (that
-  file opens) and - a folder - the directory line (the panel changes to it);
+- drag `C:\T\` + 87 Chinese letters and a 300-character path from Explorer onto the command line
+  (whole path inserted), the internal viewer (that file opens) and - a folder - the directory line
+  (the panel changes to it);
+- the same two onto the user menu bar: "The path specified is too long." after the drop, no button
+  (they do not fit the user menu's 259 bytes); a short path still becomes a button;
 - a path that does not fit the command line: "The path specified is too long." after the drop, the
   line unchanged.
 
@@ -108,4 +113,43 @@ F1-F4 above (severity 3-5), with the shared reader's saltests rows and the befor
 
 ## Review
 
-(below)
+### Review 1 (independent agent, refute-first)
+
+- **MUST M1**: the user menu bar accepted a name / command longer than the user menu holds:
+  `dialogs4.cpp` copies an item into `CEditListBox::Buffer[MAX_PATH]` with `strcpy` (overflow when
+  the configuration page opens), `mainwnd4.cpp` `ExpandCommand2` cannot run it, and the registry load
+  in `mainwnd2.cpp` drops it after a restart. **Fixed** (option a): the drop is refused with
+  `IDS_TOOLONGPATH` when the name or the `$`-doubled command does not fit 259 bytes - pure rule
+  `SalUMDropItemTexts` (salclip) with saltests rows; the message is posted
+  (`WM_USER_DROPTOOLONG`) so it never shows inside the OLE drop. Deviation from "lengths follow
+  Windows" for this one target, recorded in spec FR-004 / Assumptions and logged on the umbrella item
+  `259-byte-limits-kept` (which lifts the user menu's byte limits).
+- N1 (directory line fake real path read with `strlen` on unbounded global memory): fixed, bounded by
+  `GlobalSize` / `strnlen`.
+- N2 (viewer decodes a wide name leniently - a lone surrogate becomes WTF-8): accepted, that is the
+  core's name encoding (066).
+- N3 (user menu bar hit test kept a stale name of the previous item): fixed, a failed expansion
+  clears the paste index.
+- N4 (release checklist lines): added at closing.
+- N5 (plug-in FS path limit of the command line kept at `MAX_PATH`): accepted, the plug-in contract.
+- `CUserMenuItem` creation now checks `IsGood()`, and `CUserMenuItem::Set` frees partial allocations
+  on failure (found while fixing M1, severity 3).
+
+### Second opinion (`codex exec -s read-only`, input only; `agy` was at its quota)
+
+Every claim was checked in the code; fixed:
+- the command line's CF_HDROP route allocated `l + 2` bytes for a plug-in FS-looking name that the
+  plug-in may then write `MAX_PATH` bytes into -> such a name needs `l < MAX_PATH` and gets a
+  `2 * MAX_PATH` block;
+- text drops onto the command line and the directory line, and the fake real path, read global
+  memory without a bound -> bounded by `GlobalSize`; their `STGMEDIUM`s are now released;
+- the paste / drop into a folder (`ProcessClipboardData`) parsed the data and map blocks without
+  checking they end inside their memory -> `TryCopyOrMove` validates both first (`SalScanDropFiles`,
+  `SalScanStringList`); a record whose name cannot be decoded strictly is refused, not guessed
+  (`SalAcpToU8AllocStrict` behind `LegacyAToU8Alloc`), and a record is freed when the array cannot
+  take it;
+- the directory line's drag check read into a 520-byte buffer -> heap `CheckBuffer` of
+  `SAL_MAX_PATH_UTF8`.
+Accepted: a refused copy / move still falls back to the shell's own drop target (it uses the real
+data, not our guess - review 1 agrees); an odd `pFiles` offset (unaligned wide list) works on x64
+and the shell itself never produces one.

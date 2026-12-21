@@ -148,26 +148,14 @@ int SalDropFilesFirstPathU8(const DROPFILES* df, SIZE_T blockSize, UINT acp, cha
     {
         const char* s = (const char*)df + df->pFiles;
         SIZE_T bytes = strlen(s); // terminated inside the block (checked by the scan)
-        if (bytes > 0x7FFFFFFF)
+        if (bytes >= (SIZE_T)SAL_MAX_PATH_W * 2) // at most 2 bytes a character in any code page
             return SAL_DROPPATH_TOOLONG;
-        // encoding-check: allow strict-probe-rejects-wtf8 - decodes a narrow DROPFILES list from the ANSI code page (the format's own encoding), not a UTF-8 probe: WTF-8 never reaches it; invalid bytes refuse the drop (feature 516)
-        int units = MultiByteToWideChar(acp, MB_ERR_INVALID_CHARS, s, (int)bytes, NULL, 0);
+        int units = MultiByteToWideChar(acp, MB_ERR_INVALID_CHARS, s, (int)bytes, NULL, 0); // encoding-check: allow strict-probe-rejects-wtf8 - decodes a narrow DROPFILES list from the ANSI code page (the format's own encoding), not a UTF-8 probe (feature 516)
         if (units <= 0)
             return SAL_DROPPATH_BADTEXT; // refused rather than guessed (substitutes = another name)
         if (units >= SAL_MAX_PATH_W)
             return SAL_DROPPATH_TOOLONG;
-        WCHAR* w = (WCHAR*)malloc(((SIZE_T)units + 1) * sizeof(WCHAR));
-        if (w == NULL)
-            return SAL_DROPPATH_NOMEM;
-        // encoding-check: allow strict-probe-rejects-wtf8 - decodes a narrow DROPFILES list from the ANSI code page (the format's own encoding), not a UTF-8 probe: WTF-8 never reaches it; invalid bytes refuse the drop (feature 516)
-        if (MultiByteToWideChar(acp, MB_ERR_INVALID_CHARS, s, (int)bytes, w, units) != units)
-        {
-            free(w);
-            return SAL_DROPPATH_BADTEXT;
-        }
-        w[units] = 0;
-        u8 = SalWToU8Alloc(w, units);
-        free(w);
+        u8 = SalAcpToU8AllocStrict(s, (int)bytes, acp);
         if (u8 == NULL)
             return SAL_DROPPATH_NOMEM;
     }
@@ -182,4 +170,120 @@ BOOL SalEditInsertFits(int textUnits, int selUnits, int insertUnits, int limitUn
     if (textUnits < 0 || selUnits < 0 || insertUnits < 0 || limitUnits < 0 || selUnits > textUnits)
         return FALSE;
     return (__int64)textUnits - selUnits + insertUnits <= (__int64)limitUnits;
+}
+
+char* SalAcpToU8AllocStrict(const char* s, int len, UINT acp)
+{
+    if (s == NULL)
+        return NULL;
+    if (len < 0)
+    {
+        size_t l = strlen(s);
+        if (l > 0x7FFFFFFF)
+            return NULL;
+        len = (int)l;
+    }
+    if (len == 0)
+    {
+        char* empty = (char*)malloc(1);
+        if (empty != NULL)
+            empty[0] = 0;
+        return empty;
+    }
+    // encoding-check: allow strict-probe-rejects-wtf8 - decodes code-page text (a narrow file list or map) from the ANSI code page, not a UTF-8 probe; invalid bytes are refused (feature 516)
+    int units = MultiByteToWideChar(acp, MB_ERR_INVALID_CHARS, s, len, NULL, 0);
+    if (units <= 0)
+        return NULL;
+    WCHAR* w = (WCHAR*)malloc(((SIZE_T)units + 1) * sizeof(WCHAR));
+    if (w == NULL)
+        return NULL;
+    // encoding-check: allow strict-probe-rejects-wtf8 - the same code-page decode as above (feature 516)
+    if (MultiByteToWideChar(acp, MB_ERR_INVALID_CHARS, s, len, w, units) != units)
+    {
+        free(w);
+        return NULL;
+    }
+    w[units] = 0;
+    char* u8 = SalWToU8Alloc(w, units);
+    free(w);
+    return u8;
+}
+
+int SalScanStringList(const void* list, SIZE_T blockSize, BOOL wide)
+{
+    if (list == NULL)
+        return -1;
+    int count = 0;
+    if (wide)
+    {
+        const WCHAR* s = (const WCHAR*)list;
+        SIZE_T remaining = blockSize / sizeof(WCHAR);
+        while (TRUE)
+        {
+            SIZE_T len = 0;
+            while (len < remaining && s[len] != 0)
+                len++;
+            if (len >= remaining)
+                return -1; // no terminator inside the block
+            if (len == 0)
+                return count; // the empty string ends the list
+            count++;
+            s += len + 1;
+            remaining -= len + 1;
+        }
+    }
+    const char* s = (const char*)list;
+    SIZE_T remaining = blockSize;
+    while (TRUE)
+    {
+        SIZE_T len = 0;
+        while (len < remaining && s[len] != 0)
+            len++;
+        if (len >= remaining)
+            return -1;
+        if (len == 0)
+            return count;
+        count++;
+        s += len + 1;
+        remaining -= len + 1;
+    }
+}
+
+BOOL SalUMDropItemTexts(const char* path, int itemTextSize, char** command, const char** name, BOOL* tooLong)
+{
+    *command = NULL;
+    *name = NULL;
+    *tooLong = FALSE;
+    if (path == NULL || itemTextSize <= 0)
+        return FALSE;
+    size_t len = strlen(path);
+    size_t dollars = 0;
+    const char* n = path;
+    for (const char* s = path; *s != 0; s++)
+    {
+        if (*s == '$')
+            dollars++;
+        if (*s == '\\')
+            n = s + 1;
+    }
+    size_t cmdLen = len + dollars;
+    if (cmdLen + 1 > (size_t)itemTextSize || strlen(n) + 1 > (size_t)itemTextSize)
+    {
+        *tooLong = TRUE;
+        return FALSE;
+    }
+    char* cmd = (char*)malloc(cmdLen + 1);
+    if (cmd == NULL)
+        return FALSE;
+    char* d = cmd;
+    for (const char* s = path; *s != 0; s++)
+    {
+        *d++ = *s;
+        if (*s == '$')
+            *d++ = '$';
+    }
+    *d = 0;
+    *command = cmd;
+    *name = n;
+    return TRUE;
 }

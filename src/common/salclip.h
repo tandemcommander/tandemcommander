@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 Pavel Stupka
+﻿// SPDX-FileCopyrightText: 2026 Pavel Stupka
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 // Clipboard CF_HDROP helpers for long (>MAX_PATH) UTF-8 paths (feature 027).
@@ -40,3 +40,21 @@ int SalDropFilesFirstPathU8(const DROPFILES* df, SIZE_T blockSize, UINT acp, cha
 // only what fits its limit - a dropped path is refused instead of being cut.) FALSE for a negative
 // argument or a selection longer than the text.
 BOOL SalEditInsertFits(int textUnits, int selUnits, int insertUnits, int limitUnits);
+
+// Feature 516: code-page text (a narrow file list or file-name map) -> UTF-8, strictly: bytes that are
+// not valid text of 'acp' give NULL (refused - a substitute character would name another file), as
+// does low memory. 'len' -1 = up to the terminator; an empty text gives "". free() the result.
+char* SalAcpToU8AllocStrict(const char* s, int len, UINT acp);
+
+// Feature 516: checks a list of NUL-terminated strings ending with an empty one (a file-name map of
+// CF_HDROP, narrow or wide) inside a block of 'blockSize' bytes: the number of strings, or -1 when
+// the list does not end inside the block. Never reads outside it.
+int SalScanStringList(const void* list, SIZE_T blockSize, BOOL wide);
+
+// Feature 516: the texts of the user menu item that a file dropped onto the user menu bar becomes:
+// '*command' (malloc, free() it) is 'path' with every '$' doubled, '*name' points at the name part of
+// 'path'. Both must fit 'itemTextSize' bytes with the terminator - the user menu's own limit (its
+// configuration stores, loads and runs names and commands of MAX_PATH bytes: feature 251's check,
+// the registry load, ExpandCommand2); otherwise FALSE with '*tooLong' TRUE (refused, never cut).
+// FALSE with '*tooLong' FALSE on low memory. '*command' is NULL unless TRUE.
+BOOL SalUMDropItemTexts(const char* path, int itemTextSize, char** command, const char** name, BOOL* tooLong);

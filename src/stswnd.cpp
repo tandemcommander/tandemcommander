@@ -1398,6 +1398,7 @@ private:
     // feature 516: SAL_MAX_PATH_UTF8 bytes on the heap - it was 2 * MAX_PATH bytes, a longer dropped
     // folder or path text was refused; NULL on low memory = drops are not taken
     char* Buffer;
+    char* CheckBuffer; // feature 516: DragEnter / DragOver read the dropped folder here (SAL_MAX_PATH_UTF8, once)
 
 public:
     CTextDropTarget(CFilesWindow* filesWindow)
@@ -1408,10 +1409,19 @@ public:
         UseUnicode = TRUE;
         FilesWindow = filesWindow;
         Buffer = (char*)malloc(SAL_MAX_PATH_UTF8);
-        if (Buffer != NULL)
-            Buffer[0] = 0;
-        else
+        CheckBuffer = (char*)malloc(SAL_MAX_PATH_UTF8);
+        if (Buffer == NULL || CheckBuffer == NULL)
+        {
             TRACE_E(LOW_MEMORY);
+            free(Buffer);
+            free(CheckBuffer);
+            Buffer = CheckBuffer = NULL;
+        }
+        else
+        {
+            Buffer[0] = 0;
+            CheckBuffer[0] = 0;
+        }
     }
 
     virtual ~CTextDropTarget()
@@ -1419,6 +1429,7 @@ public:
         if (RefCount != 0)
             TRACE_E("Preliminary destruction of this object.");
         free(Buffer);
+        free(CheckBuffer);
     }
 
     void SetForbiddenDataObject(IDataObject* forbiddenDataObject)
@@ -1450,12 +1461,15 @@ public:
             path[0] = 0;
             if (stgMedium.tymed == TYMED_HGLOBAL && stgMedium.hGlobal != NULL)
             {
+                SIZE_T size = GlobalSize(stgMedium.hGlobal);
                 char* data = (char*)HANDLES(GlobalLock(stgMedium.hGlobal));
                 if (data != NULL)
                 {
-                    if (data[0] == 'D')
+                    // feature 516: the path is read only within the block (and must end inside it)
+                    size_t l = size >= 2 ? strnlen(data + 1, size - 1) : 0;
+                    if (size >= 2 && data[0] == 'D' && l < size - 1)
                     {
-                        if ((int)strlen(data + 1) < pathSize)
+                        if ((SIZE_T)l < (SIZE_T)pathSize)
                             strcpy(path, data + 1);
                         else if (tooLong != NULL)
                             *tooLong = TRUE;
@@ -1572,9 +1586,11 @@ public:
             *pdwEffect = DROPEFFECT_COPY;
             return S_OK;
         }
-        char dummy[2 * MAX_PATH];
-        BOOL dummyTooLong;
-        if (GetDirFromDataObject(DataObject, dummy, _countof(dummy), &dummyTooLong) || dummyTooLong) // too long: accepted, the drop shows the message
+        // feature 516: checked in a buffer as large as the drop's ('CheckBuffer'): a 2 * MAX_PATH one
+        // took every longer folder as "too long" without checking that it is a folder
+        BOOL dummyTooLong = FALSE;
+        if (CheckBuffer != NULL &&
+            (GetDirFromDataObject(DataObject, CheckBuffer, SAL_MAX_PATH_UTF8, &dummyTooLong) || dummyTooLong)) // too long: accepted, the drop shows the message
         {
             *pdwEffect = DROPEFFECT_COPY;
             return S_OK;
@@ -1609,9 +1625,9 @@ public:
                 *pdwEffect = DROPEFFECT_COPY;
                 return S_OK;
             }
-            char dummy[2 * MAX_PATH];
-            BOOL dummyTooLong;
-            if (GetDirFromDataObject(DataObject, dummy, _countof(dummy), &dummyTooLong) || dummyTooLong)
+            BOOL dummyTooLong = FALSE; // feature 516: 'CheckBuffer', as in DragEnter
+            if (CheckBuffer != NULL &&
+                (GetDirFromDataObject(DataObject, CheckBuffer, SAL_MAX_PATH_UTF8, &dummyTooLong) || dummyTooLong))
             {
                 *pdwEffect = DROPEFFECT_COPY;
                 return S_OK;
@@ -1654,18 +1670,24 @@ public:
 
         if (pDataObject->GetData(&formatEtc, &stgMedium) == S_OK)
         {
-            void* data = HANDLES(GlobalLock(stgMedium.hGlobal));
+            SIZE_T size = stgMedium.tymed == TYMED_HGLOBAL && stgMedium.hGlobal != NULL ? GlobalSize(stgMedium.hGlobal) : 0;
+            void* data = size > 0 ? HANDLES(GlobalLock(stgMedium.hGlobal)) : NULL;
             if (data != NULL)
             {
                 // feature 516: the panel takes UTF-8 - Unicode text was converted into the code page
                 // (another path for a letter outside it) and code-page text was taken as UTF-8; now
-                // Unicode text is converted to UTF-8 and code-page text decoded from the code page
+                // Unicode text is converted to UTF-8 and code-page text decoded from the code page;
+                // read only within the block
                 char* path = NULL;
                 if (UseUnicode)
-                    path = SalWToU8Alloc((const WCHAR*)data);
+                {
+                    size_t len = wcsnlen((const WCHAR*)data, size / sizeof(WCHAR));
+                    path = len == 0 ? NULL : SalWToU8Alloc((const WCHAR*)data, (int)min(len, (size_t)0x7FFFFFFF));
+                }
                 else
                 {
-                    WCHAR* textW = ConvertAllocA2U((const char*)data, -1);
+                    size_t len = strnlen((const char*)data, size);
+                    WCHAR* textW = len == 0 ? NULL : ConvertAllocA2U((const char*)data, (int)min(len, (size_t)0x7FFFFFFF));
                     if (textW != NULL)
                     {
                         path = SalWToU8Alloc(textW);
@@ -1673,7 +1695,7 @@ public:
                     }
                 }
                 if (path == NULL || Buffer == NULL)
-                    TRACE_E(LOW_MEMORY);
+                    TRACE_E("CTextDropTarget::Drop(): empty text or low memory - nothing done");
                 else if (strlen(path) >= SAL_MAX_PATH_UTF8)
                 {
                     // feature 097: dropped text that does not fit 'Buffer' is refused (it was cut and the
@@ -1709,6 +1731,7 @@ public:
                 free(path);
                 HANDLES(GlobalUnlock(stgMedium.hGlobal));
             }
+            ReleaseStgMedium(&stgMedium); // feature 516: it leaked
         }
         else
         {

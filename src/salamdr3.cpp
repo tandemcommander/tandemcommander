@@ -3018,6 +3018,11 @@ BOOL CUserMenuItem::Set(char* name, char* umCommand, char* arguments, char* init
         argumentsName == NULL || initDirName == NULL || iconName == NULL)
     {
         TRACE_E(LOW_MEMORY);
+        free(itemName); // feature 516: the blocks that were allocated leaked
+        free(commandName);
+        free(argumentsName);
+        free(initDirName);
+        free(iconName);
         return FALSE;
     }
 

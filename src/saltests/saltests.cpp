@@ -937,6 +937,66 @@ static void TestDropFirstPath516()
         CHECK(SalDropFilesFirstPathU8(NULL, 100, 1252, &path, &count) == SAL_DROPPATH_NONE);
     }
 
+    // --- strict code-page decoding (copy record, IsSimpleSelection, the reader's narrow lists)
+    {
+        char* u8 = SalAcpToU8AllocStrict("C:\\voil\xE0", -1, 1252);
+        CHECK(u8 != NULL && strcmp(u8, "C:\\voil\xC3\xA0") == 0);
+        free(u8);
+        u8 = SalAcpToU8AllocStrict("C:\\\x82\xA0xyz", 5, 932); // length given: stops before "xyz"
+        CHECK(u8 != NULL && strcmp(u8, "C:\\\xE3\x81\x82") == 0);
+        free(u8);
+        CHECK(SalAcpToU8AllocStrict("C:\\\x82", -1, 932) == NULL); // a lead byte alone: refused, not substituted
+        u8 = SalAcpToU8AllocStrict("", -1, 1252);
+        CHECK(u8 != NULL && u8[0] == 0);
+        free(u8);
+        CHECK(SalAcpToU8AllocStrict(NULL, -1, 1252) == NULL);
+    }
+    // --- a file-name map must end inside its block
+    {
+        const char mapA[] = "a\0bb\0"; // + the array's own terminator = list end
+        CHECK(SalScanStringList(mapA, sizeof(mapA), FALSE) == 2);
+        CHECK(SalScanStringList(mapA, sizeof(mapA) - 1, FALSE) == -1); // no list end
+        CHECK(SalScanStringList(mapA, 3, FALSE) == -1);                // "a\0b" - "b" unterminated
+        const WCHAR mapW[] = L"x\0yy\0";
+        CHECK(SalScanStringList(mapW, sizeof(mapW), TRUE) == 2);
+        CHECK(SalScanStringList(mapW, sizeof(mapW) - sizeof(WCHAR), TRUE) == -1);
+        CHECK(SalScanStringList(mapW, 0, TRUE) == -1);
+        CHECK(SalScanStringList(NULL, 10, TRUE) == -1);
+        const WCHAR emptyW[] = L"";
+        CHECK(SalScanStringList(emptyW, sizeof(emptyW), TRUE) == 0);
+    }
+    // --- the user menu item a drop creates: whole, and only what the user menu can hold (MAX_PATH
+    //     bytes - a longer name overran the configuration page's list buffer, review 1 of 516)
+    {
+        char* cmd;
+        const char* name;
+        BOOL tooLong;
+        CHECK(SalUMDropItemTexts("C:\\a$b\\pro$g.exe", MAX_PATH, &cmd, &name, &tooLong));
+        CHECK(cmd != NULL && strcmp(cmd, "C:\\a$$b\\pro$$g.exe") == 0 && strcmp(name, "pro$g.exe") == 0 && !tooLong);
+        free(cmd);
+        CHECK(SalUMDropItemTexts("noslash.exe", MAX_PATH, &cmd, &name, &tooLong) && strcmp(name, "noslash.exe") == 0);
+        free(cmd);
+        // C:\T\ + 87 x U+4E2D: a name part of 261 bytes - refused aloud (it could not be stored)
+        char cjk[300] = "C:\\T\\";
+        for (int i = 0; i < 87; i++)
+            strcat(cjk, "\xE4\xB8\xAD");
+        CHECK(!SalUMDropItemTexts(cjk, MAX_PATH, &cmd, &name, &tooLong) && tooLong && cmd == NULL);
+        // 259 bytes fit, 260 do not (terminator included); the doubling counts
+        char p259[300];
+        memset(p259, 'p', 259);
+        memcpy(p259, "C:\\", 3);
+        p259[259] = 0;
+        CHECK(SalUMDropItemTexts(p259, MAX_PATH, &cmd, &name, &tooLong) && strlen(cmd) == 259);
+        free(cmd);
+        p259[200] = '$'; // doubled: 260 bytes
+        CHECK(!SalUMDropItemTexts(p259, MAX_PATH, &cmd, &name, &tooLong) && tooLong);
+        p259[200] = 'p';
+        p259[258] = 0;
+        p259[200] = '$'; // 258 + 1 = 259 bytes
+        CHECK(SalUMDropItemTexts(p259, MAX_PATH, &cmd, &name, &tooLong) && strlen(cmd) == 259);
+        free(cmd);
+    }
+
     // --- the edit fit rule (an edit inserts only what fits its limit)
     CHECK(SalEditInsertFits(0, 0, 300, 8000));
     CHECK(SalEditInsertFits(7700, 0, 300, 8000));

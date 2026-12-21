@@ -29,7 +29,7 @@ BOOL DragFromPluginFSEffectIsFromPlugin = FALSE;
 
 // converts a name from a legacy ANSI clipboard format (CP_ACP) to allocated
 // UTF-8 (feature 004); ASCII fast path just copies bytes; free() the result;
-// returns NULL on conversion failure or low memory
+// returns NULL for bytes invalid in the code page or on low memory
 static char* LegacyAToU8Alloc(const char* s, int len)
 {
     if (len == -1)
@@ -44,12 +44,9 @@ static char* LegacyAToU8Alloc(const char* s, int len)
         }
         return copy;
     }
-    WCHAR* w = ConvertAllocA2U(s, len);
-    if (w == NULL)
-        return NULL;
-    char* u8 = SalWToU8Alloc(w);
-    free(w);
-    return u8;
+    // feature 516: strictly - bytes that are not valid text of the code page give NULL (the callers
+    // refuse); the lenient decode put a substitute character into the name = another file
+    return SalAcpToU8AllocStrict(s, len, CP_ACP);
 }
 
 //*****************************************************************************
@@ -91,8 +88,9 @@ char* CCopyMoveRecord::AllocChars(const char* name)
         return NULL;
 
     // narrow names come from legacy ANSI clipboard formats: code-page text, stored as UTF-8 (feature
-    // 004); feature 516: when the conversion fails (low memory) the name is not stored - the raw
-    // code-page bytes are never taken as UTF-8 (they named another file); the caller refuses
+    // 004); feature 516: when the conversion fails (bytes invalid in the code page, low memory) the
+    // name is not stored - the raw code-page bytes are never taken as UTF-8 (they named another
+    // file); the caller refuses
     char* newName = LegacyAToU8Alloc(name, -1);
     if (newName == NULL)
         TRACE_E("CCopyMoveRecord::AllocChars(): cannot store a narrow name as UTF-8");
@@ -229,6 +227,17 @@ static BOOL AddCopyMoveRecord(CCopyMoveData* array, CCopyMoveRecord* cr)
         return FALSE;
     }
     array->Add(cr);
+    if (!array->IsGood()) // the array could not grow: the record is not in it - release it here
+    {
+        array->ResetState();
+        TRACE_E(LOW_MEMORY);
+        if (cr->FileName != NULL)
+            free(cr->FileName);
+        if (cr->MapName != NULL)
+            free(cr->MapName);
+        delete cr;
+        return FALSE;
+    }
     return TRUE;
 }
 
@@ -333,7 +342,17 @@ BOOL CImpDropTarget::TryCopyOrMove(BOOL copy, IDataObject* pDataObject, UINT CF_
     {
         if (stgMedium.tymed == TYMED_HGLOBAL && stgMedium.hGlobal != NULL)
         {
+            SIZE_T dataSize = GlobalSize(stgMedium.hGlobal);
             DROPFILES* data = (DROPFILES*)HANDLES(GlobalLock(stgMedium.hGlobal));
+            // feature 516: the list is parsed by ProcessClipboardData up to its terminators - it must
+            // end inside the block (a malformed list was read past it)
+            if (data != NULL && (dataSize < sizeof(DROPFILES) || data->pFiles < sizeof(DROPFILES) ||
+                                 SalScanDropFiles(data, dataSize, NULL) <= 0))
+            {
+                TRACE_E("CImpDropTarget::TryCopyOrMove(): a malformed file list is refused");
+                HANDLES(GlobalUnlock(stgMedium.hGlobal));
+                data = NULL;
+            }
             if (data != NULL)
             {
                 if (cfFileMapA || cfFileMapW)
@@ -353,8 +372,15 @@ BOOL CImpDropTarget::TryCopyOrMove(BOOL copy, IDataObject* pDataObject, UINT CF_
                     {
                         if (stgMediumMap.tymed == TYMED_HGLOBAL && stgMediumMap.hGlobal != NULL)
                         {
+                            SIZE_T mapSize = GlobalSize(stgMediumMap.hGlobal);
                             void* map = HANDLES(GlobalLock(stgMediumMap.hGlobal));
-
+                            // feature 516: the map must also end inside its block
+                            if (map != NULL && SalScanStringList(map, mapSize, !cfFileMapA) < 0)
+                            {
+                                TRACE_E("CImpDropTarget::TryCopyOrMove(): a malformed file-name map is refused");
+                                HANDLES(GlobalUnlock(stgMediumMap.hGlobal));
+                                map = NULL;
+                            }
                             if (map != NULL)
                             {
                                 ret = ProcessClipboardData(copy, data,
