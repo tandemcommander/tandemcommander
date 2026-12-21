@@ -47,6 +47,10 @@ this shape after users or reviews found them; nothing stops a new one.
   `src/common/dep/` and not `shexreg.c` (C files without the precompiled header; `shexreg.c` belongs
   to the Explorer-extension registration, already wide since 519), not plug-ins and helper programs
   (`forbid-code-page-windows-file-calls-in-plug-ins`). (autonomous run: item)
+- Q: Do `saltests`, the shell extension and the helper programs of the solution get the rule too? →
+  A: no - they are separate projects with their own headers; `saltests` compiles shared `src/common`
+  rules for testing, the helpers belong to `forbid-code-page-windows-file-calls-in-plug-ins`. The
+  wrappers added here are tested by `saltests` as usual. (autonomous run: item - "in the core")
 - Q: Which functions are refused? → A: the code-page ("A") variants of every Windows function that
   takes or returns a file-system path, a file name or a module/library name: the trial list plus the
   list review (e.g. `OpenFile`, `WinExec`, `LoadModule`, `SHCreateDirectoryExA`,
