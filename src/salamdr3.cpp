@@ -1005,8 +1005,8 @@ void AllowChangeDirectory(BOOL allow)
 void SetCurrentDirectoryToSystem()
 {
     char buf[MAX_PATH];
-    GetSystemDirectory(buf, MAX_PATH);
-    SetCurrentDirectory(buf);
+    SalGetSystemDirectoryU8(buf, MAX_PATH);
+    SalSetCurrentDirectoryU8(buf);
 }
 
 BOOL SalPercentPathExistsLiterally(const char* path, const char* baseDir)
@@ -1181,13 +1181,9 @@ void RemoveTemporaryDir(const char* dir)
         SalRemoveDirectory(dir);
         return;
     }
-    // feature 068 (F-P1-04): 'dir' is UTF-8 - convert for the wide call and keep
-    // the ANSI call as the transitional fallback (house pattern)
-    WCHAR wDir[MAX_PATH];
-    if (SalU8ToW(dir, -1, wDir, _countof(wDir)) != 0)
-        SetCurrentDirectoryW(wDir); // so it runs faster (the system prefers the current directory)
-    else
-        SetCurrentDirectory(dir);
+    // feature 068 (F-P1-04): 'dir' is UTF-8 - the wide call (feature 520: without the code-page
+    // retry; the current directory only makes it faster, the deletion works without it)
+    SalSetCurrentDirectoryU8(dir); // so it runs faster (the system prefers the current directory)
     if (strlen(dir) < MAX_PATH)
         _RemoveTemporaryDir(dir);
     SetCurrentDirectoryToSystem(); // we must leave it, otherwise it cannot be deleted
@@ -1248,11 +1244,7 @@ void RemoveEmptyDirs(const char* dir)
         return;
     }
     // feature 068 (F-P1-04): 'dir' is UTF-8 - see RemoveTemporaryDir
-    WCHAR wDir[MAX_PATH];
-    if (SalU8ToW(dir, -1, wDir, _countof(wDir)) != 0)
-        SetCurrentDirectoryW(wDir); // so it runs faster (the system prefers the current directory)
-    else
-        SetCurrentDirectory(dir);
+    SalSetCurrentDirectoryU8(dir); // so it runs faster (the system prefers the current directory)
     if (strlen(dir) < MAX_PATH)
         _RemoveEmptyDirs(dir);
     SetCurrentDirectoryToSystem(); // we must leave it, otherwise it cannot be deleted
@@ -2698,14 +2690,14 @@ CUserMenuIconBkgndReader::~CUserMenuIconBkgndReader()
 // ExtractIconEx re-read those bytes through the legacy code page and returned
 // no icon for every executable under a non-ASCII path - while the icon PICKER
 // in the very same feature already did it correctly (dialogs3.cpp:2317).  Same
-// idiom as there: extract via the W API, keep the legacy A call for the
-// conversion-failure case (never lose the icon we could still load).
+// idiom as there: extract via the W API (feature 520: a location that cannot be
+// converted has no icon - the code-page call read other bytes than the user's path)
 static UINT ExtractOneIconU8(const char* fileName, int iconIndex, HICON* icon)
 {
     WCHAR fileNameW[MAX_PATH];
     if (SalU8ToW(fileName, -1, fileNameW, _countof(fileNameW)) != 0)
         return ExtractIconExW(fileNameW, iconIndex, NULL, icon, 1);
-    return ExtractIconEx(fileName, iconIndex, NULL, icon, 1);
+    return 0;
 }
 
 unsigned BkgndReadingIconsThreadBody(void* param)
@@ -3847,19 +3839,10 @@ void CFileTimeStamps::CopyFilesTo(HWND parent, int* indexes, int count, const ch
                 foRes = SHFileOperationW(&fow);
                 foAborted = fow.fAnyOperationsAborted;
             }
-            else // conversion failed: the legacy call with the original bytes
-            {
-                SHFILEOPSTRUCT fo;
-                fo.hwnd = hSEW;
-                fo.wFunc = FO_COPY;
-                fo.pFrom = fromStr.Text;
-                fo.pTo = toStr.Text;
-                fo.fFlags = FOF_SIMPLEPROGRESS | FOF_NOCONFIRMMKDIR | FOF_MULTIDESTFILES;
-                fo.fAnyOperationsAborted = FALSE;
-                fo.hNameMappings = NULL;
-                fo.lpszProgressTitle = title;
-                foRes = SHFileOperation(&fo);
-                foAborted = fo.fAnyOperationsAborted;
+            else // feature 520: a name that cannot be converted is refused - the code-page call copied
+            {    // other bytes than the user's names (another file, or none)
+                foRes = ERROR_INVALID_NAME;
+                foAborted = FALSE;
             }
             // the result used to be discarded outright.  There is no translated
             // string for "the copy failed" and inventing one would touch all
@@ -4129,13 +4112,7 @@ void CFileTimeStamps::CheckAndPackAndClear(HWND parent, BOOL* someFilesChanged, 
                             CFileTimeStampsEnum2Info data2;
                             data2.PackList = &packList;
                             data2.Index = 0;
-                            { // feature 096: 's1' is UTF-8 (the pattern of RemoveTemporaryDir above)
-                                WCHAR wS1[MAX_PATH];
-                                if (SalU8ToW(s1, -1, wS1, _countof(wS1)) != 0)
-                                    SetCurrentDirectoryW(wS1);
-                                else
-                                    SetCurrentDirectory(s1);
-                            }
+                            SalSetCurrentDirectoryU8(s1); // feature 096: 's1' is UTF-8 (520: no code-page retry)
                             // feature 145: never into the file the archive's name leads to NOW when that is
                             // another place than where it led at the open (a re-pointed SUBST or network
                             // letter: the edit of one archive's member replaced the other archive's member);

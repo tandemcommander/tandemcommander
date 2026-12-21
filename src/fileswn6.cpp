@@ -627,7 +627,7 @@ BOOL CFilesWindow::MoveFiles(const char* source, const char* target, const char*
 
         FilesActionInProgress = TRUE;
 
-        SetCurrentDirectory(source); // for a faster move (the system prefers it)
+        SalSetCurrentDirectoryU8(source); // for a faster move (the system prefers it)
 
         ConfirmADSLossAll = FALSE;
         ConfirmADSLossSkipAll = FALSE;
@@ -674,7 +674,7 @@ BOOL CFilesWindow::MoveFiles(const char* source, const char* target, const char*
             {
                 char root[4] = " :\\";
                 root[0] = source[0];
-                sourceType = GetDriveType(root);
+                sourceType = SalGetDriveTypeU8(root);
             }
 
             if (sourceType == DRIVE_REMOTE) // network drive
@@ -935,10 +935,10 @@ BOOL CFilesWindow::BuildScriptMain2(COperations* script, BOOL copy, char* target
             if (sourceType == DRIVE_REMOTE || sourceType == DRIVE_REMOVABLE)
             {
                 GetRootPath(root, name);
-                SetCurrentDirectory(root);
+                SalSetCurrentDirectoryU8(root);
             }
             else
-                SetCurrentDirectory(targetDir);
+                SalSetCurrentDirectoryU8(targetDir);
 
             if (fastDirectoryMove &&                   // fast-dir-move is not globally disabled
                 !copy && sourceType == DRIVE_REMOTE && // + move operation + network disk
@@ -957,7 +957,7 @@ BOOL CFilesWindow::BuildScriptMain2(COperations* script, BOOL copy, char* target
                 {
                     GetRootPath(root, name);
                     fsName[0] = 0;
-                    if (GetVolumeInformation(root, NULL, 0, NULL, &dummy, &flags, fsName, MAX_PATH) &&
+                    if (SalGetVolumeInformationU8(root, NULL, 0, NULL, &dummy, &flags, fsName, MAX_PATH) &&
                         StrICmp(fsName, "CDFS") == 0)
                     {
                         script->ClearReadonlyMask = ~(FILE_ATTRIBUTE_READONLY);
@@ -978,7 +978,7 @@ BOOL CFilesWindow::BuildScriptMain2(COperations* script, BOOL copy, char* target
     {
         char root2[4] = " :\\";
         root2[0] = targetDir[0];
-        UINT targetType = GetDriveType(root2);
+        UINT targetType = SalGetDriveTypeU8(root2);
 
         if (targetType == DRIVE_REMOVABLE)
             script->RemovableTgtDisk = TRUE;
@@ -1598,7 +1598,7 @@ BOOL CFilesWindow::BuildScriptMain(COperations* script, CActionType type,
         {
             char root2[4] = " :\\";
             root2[0] = targetPath[0];
-            UINT targetType = GetDriveType(root2);
+            UINT targetType = SalGetDriveTypeU8(root2);
 
             if (targetType == DRIVE_REMOVABLE)
                 script->RemovableTgtDisk = TRUE;
@@ -1625,7 +1625,7 @@ BOOL CFilesWindow::BuildScriptMain(COperations* script, CActionType type,
 
     // file access is much faster in the current directory/disk
     if (type != atMove && type != atCopy)
-        SetCurrentDirectory(GetPath());
+        SalSetCurrentDirectoryU8(GetPath());
 
     GetAsyncKeyState(VK_ESCAPE); // initialize GetAsyncKeyState - see help
 

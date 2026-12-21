@@ -54,7 +54,7 @@ CFilesWindowAncestor::CFilesWindowAncestor()
     SimplePluginIcons = NULL;
 
     char buf[MAX_PATH];
-    GetSystemDirectory(buf, MAX_PATH);
+    SalGetSystemDirectoryU8(buf, MAX_PATH);
     GetRootPath(Path, buf);
 
     OnlyDetachFSListing = FALSE;
@@ -1019,8 +1019,10 @@ unsigned IconThreadThreadFBody(void* parameter)
                                                 {
                                                     // load the icon from a file (likely .ico); the icon reader can switch to sleep mode during loading
                                                     CALL_STACK_MESSAGE2("IconThreadThreadFBody::LoadImage(%s)", path);
-                                                    shi.hIcon = (HICON)NOHANDLES(LoadImage(NULL, path, IMAGE_ICON, IconSizes[iconSize], IconSizes[iconSize],
-                                                                                           LR_LOADFROMFILE | IconLRFlags));
+                                                    UINT loadFlags = LR_LOADFROMFILE | IconLRFlags;
+                                                    int cx = IconSizes[iconSize];
+#pragma warning(suppress : 4995) // code-page call: a consumer of the icon location the code-page registry facade reads (icncache.cpp); encoding-sites-069-chose-not-to-convert
+                                                    shi.hIcon = (HICON)NOHANDLES(LoadImage(NULL, path, IMAGE_ICON, cx, cx, loadFlags));
                                                     //                            TRACE_I("LoadImage " << (shi.hIcon == NULL ? "has failed, now trying ExtractIcons..." : "is done."));
                                                 }
                                                 if (shi.hIcon == NULL) // LoadImage failed; trying ExtractIcons as well (e.g., an icon without index from zipfldr.dll on XP: a .zip archive packed in a .7z archive)

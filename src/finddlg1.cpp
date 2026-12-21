@@ -2954,7 +2954,7 @@ void CFindDialog::InsertDrives(HWND hEdit, BOOL network)
         if (mask & i) // the drive is accessible
         {
             root[0] = drive;
-            DWORD driveType = GetDriveType(root);
+            DWORD driveType = SalGetDriveTypeU8(root);
             if (driveType == DRIVE_FIXED || network && driveType == DRIVE_REMOTE)
             {
                 if (iterator > drives)

@@ -12,6 +12,8 @@
 #include "salfileio.h"
 #include "salmoveback.h" // feature 281
 
+#pragma comment(lib, "mpr.lib") // feature 520: the WNet wrappers (also when saltests links this file)
+
 // frees the converted path while keeping the API call's last error
 static void SalFreeKeepLastError(WCHAR* w)
 {
@@ -801,4 +803,187 @@ CSalViaTempResult SalRenameViaTempNameU8(const char* u8src, const char* u8tgt,
         return FALSE;
     };
     return SalRenameViaTempName(u8src, u8tgt, move, tmpName, tmpNameSize, GetTickCount() / 10, err);
+}
+
+//*****************************************************************************
+//
+// Feature 520: wide twins of the code-page calls the compiler refuses in the core
+//
+
+UINT SalGetDriveTypeU8(const char* u8root)
+{
+    WCHAR* w = u8root != NULL ? SalU8ToWAlloc(u8root) : NULL;
+    if (w == NULL)
+    {
+        SetLastError(ERROR_INVALID_NAME);
+        return DRIVE_NO_ROOT_DIR;
+    }
+    UINT type = GetDriveTypeW(w);
+    SalFreeKeepLastError(w);
+    return type;
+}
+
+// the system folder 'get' gives (GetSystemDirectoryW / GetWindowsDirectoryW) as UTF-8
+static BOOL SalGetSysFolderU8(UINT(WINAPI* get)(LPWSTR, UINT), char* buf, int bufSize)
+{
+    if (buf == NULL || bufSize <= 0)
+        return FALSE;
+    buf[0] = 0;
+    WCHAR pathW[MAX_PATH * 2];
+    UINT len = get(pathW, _countof(pathW));
+    if (len == 0 || len >= _countof(pathW))
+        return FALSE;
+    if (SalWToU8(pathW, -1, buf, bufSize) == 0)
+    {
+        buf[0] = 0;
+        SetLastError(ERROR_INSUFFICIENT_BUFFER);
+        return FALSE;
+    }
+    return TRUE;
+}
+
+BOOL SalGetSystemDirectoryU8(char* buf, int bufSize)
+{
+    return SalGetSysFolderU8(GetSystemDirectoryW, buf, bufSize);
+}
+
+BOOL SalGetWindowsDirectoryU8(char* buf, int bufSize)
+{
+    return SalGetSysFolderU8(GetWindowsDirectoryW, buf, bufSize);
+}
+
+BOOL SalGetDiskFreeSpaceExU8(const char* u8path, ULARGE_INTEGER* availBytes, ULARGE_INTEGER* totalBytes,
+                             ULARGE_INTEGER* freeBytes)
+{
+    WCHAR* w = u8path != NULL ? SalU8ToWAlloc(u8path) : NULL;
+    if (w == NULL)
+    {
+        SetLastError(ERROR_INVALID_NAME);
+        return FALSE;
+    }
+    BOOL ret = GetDiskFreeSpaceExW(w, availBytes, totalBytes, freeBytes);
+    SalFreeKeepLastError(w);
+    return ret;
+}
+
+BOOL SalGetDiskFreeSpaceU8(const char* u8root, LPDWORD sectorsPerCluster, LPDWORD bytesPerSector,
+                           LPDWORD freeClusters, LPDWORD totalClusters)
+{
+    WCHAR* w = u8root != NULL ? SalU8ToWAlloc(u8root) : NULL;
+    if (w == NULL)
+    {
+        SetLastError(ERROR_INVALID_NAME);
+        return FALSE;
+    }
+    BOOL ret = GetDiskFreeSpaceW(w, sectorsPerCluster, bytesPerSector, freeClusters, totalClusters);
+    SalFreeKeepLastError(w);
+    return ret;
+}
+
+BOOL SalGetVolumeInformationU8(const char* u8root, char* volName, DWORD volNameSize, LPDWORD serial,
+                               LPDWORD maxComponent, LPDWORD fsFlags, char* fsName, DWORD fsNameSize)
+{
+    WCHAR* w = u8root != NULL ? SalU8ToWAlloc(u8root) : NULL;
+    if (w == NULL)
+    {
+        SetLastError(ERROR_INVALID_NAME);
+        return FALSE;
+    }
+    WCHAR volW[MAX_PATH + 1];
+    WCHAR fsW[MAX_PATH + 1];
+    BOOL ret = GetVolumeInformationW(w, volName != NULL ? volW : NULL, volName != NULL ? _countof(volW) : 0,
+                                     serial, maxComponent, fsFlags,
+                                     fsName != NULL ? fsW : NULL, fsName != NULL ? _countof(fsW) : 0);
+    SalFreeKeepLastError(w);
+    if (!ret)
+        return FALSE;
+    // a text that does not fit is emptied rather than left indeterminate (never cut)
+    if (volName != NULL && volNameSize > 0 && SalWToU8(volW, -1, volName, (int)volNameSize) == 0)
+        volName[0] = 0;
+    if (fsName != NULL && fsNameSize > 0 && SalWToU8(fsW, -1, fsName, (int)fsNameSize) == 0)
+        fsName[0] = 0;
+    return TRUE;
+}
+
+DWORD SalWNetGetConnectionU8(const char* u8local, char* remoteName, int remoteNameSize)
+{
+    if (remoteName == NULL || remoteNameSize <= 0)
+        return ERROR_INVALID_PARAMETER;
+    remoteName[0] = 0;
+    WCHAR localW[MAX_PATH];
+    if (u8local == NULL || SalU8ToW(u8local, -1, localW, _countof(localW)) == 0)
+        return ERROR_INVALID_NAME;
+    WCHAR remoteW[MAX_PATH * 2];
+    DWORD sizeW = _countof(remoteW);
+    DWORD err = WNetGetConnectionW(localW, remoteW, &sizeW);
+    if (err != NO_ERROR)
+        return err;
+    if (SalWToU8(remoteW, -1, remoteName, remoteNameSize) == 0)
+    {
+        remoteName[0] = 0;
+        return ERROR_MORE_DATA;
+    }
+    return NO_ERROR;
+}
+
+BOOL SalGetPathFromIDListU8(LPCITEMIDLIST pidl, char* buf, int bufSize)
+{
+    if (buf == NULL || bufSize <= 0)
+        return FALSE;
+    buf[0] = 0;
+    WCHAR pathW[MAX_PATH];
+    if (pidl == NULL || !SHGetPathFromIDListW(pidl, pathW) || pathW[0] == 0)
+        return FALSE;
+    if (SalWToU8(pathW, -1, buf, bufSize) == 0)
+    {
+        buf[0] = 0;
+        return FALSE;
+    }
+    return TRUE;
+}
+
+DWORD SalEnumNetDisksU8(DWORD scope, DWORD usage, FSalNetDiskU8 fn, void* ctx)
+{
+    HANDLE hEnum;
+    DWORD err = WNetOpenEnumW(scope, RESOURCETYPE_DISK, usage, NULL, &hEnum);
+    if (err != NO_ERROR)
+        return err;
+    DWORD bufSize = 16384;
+    NETRESOURCEW* buf = (NETRESOURCEW*)malloc(bufSize);
+    BOOL go = buf != NULL;
+    while (go)
+    {
+        DWORD count = 0xFFFFFFFF; // as many as fit
+        DWORD size = bufSize;
+        DWORD e = WNetEnumResourceW(hEnum, &count, buf, &size);
+        if (e == ERROR_MORE_DATA && size > bufSize) // one entry does not fit: a larger buffer
+        {
+            NETRESOURCEW* larger = (NETRESOURCEW*)realloc(buf, size);
+            if (larger == NULL)
+                break;
+            buf = larger;
+            bufSize = size;
+            continue;
+        }
+        if (e != NO_ERROR || count == 0)
+            break;
+        for (DWORD i = 0; go && i < count; i++)
+        {
+            char* local = buf[i].lpLocalName != NULL ? SalWToU8Alloc(buf[i].lpLocalName) : NULL;
+            char* remote = buf[i].lpRemoteName != NULL ? SalWToU8Alloc(buf[i].lpRemoteName) : NULL;
+            char* provider = buf[i].lpProvider != NULL ? SalWToU8Alloc(buf[i].lpProvider) : NULL;
+            // a name that could not be converted (no memory) is skipped rather than shown changed
+            if ((buf[i].lpLocalName == NULL || local != NULL) && (buf[i].lpRemoteName == NULL || remote != NULL) &&
+                (buf[i].lpProvider == NULL || provider != NULL))
+            {
+                go = fn(local, remote, provider, ctx);
+            }
+            free(local);
+            free(remote);
+            free(provider);
+        }
+    }
+    free(buf);
+    WNetCloseEnum(hEnum);
+    return NO_ERROR;
 }

@@ -1335,8 +1335,8 @@ BOOL CHyperLink::ExecuteIt()
             err = (int)(INT_PTR)ShellExecuteW(HWindow, L"open", fileW, NULL, NULL, SW_SHOWNORMAL);
             free(fileW);
         }
-        else
-            err = (int)(INT_PTR)ShellExecute(HWindow, "open", File, NULL, NULL, SW_SHOWNORMAL);
+        else // feature 520: refused, never the code-page call (it opened another name or none)
+            err = ERROR_FILE_NOT_FOUND;
         if (err <= 32)
         {
             ret = FALSE;

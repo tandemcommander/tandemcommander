@@ -144,7 +144,7 @@ public:
                   int enumFileNamesLastFileIndex);
     ~CViewerWindow();
 
-    void OpenFile(const char* file, const char* caption, BOOL wholeCaption); // does not manage Lock
+    void OpenViewedFile(const char* file, const char* caption, BOOL wholeCaption); // does not manage Lock
 
     virtual BOOL Is(int type) { return type == otViewerWindow || CWindow::Is(type); }
     BOOL IsGood() { return Buffer != NULL && ViewerFont != NULL; }
@@ -459,7 +459,7 @@ CSalNestedCloseState* ViewerThreadNestedClose();
 // lParam of the WM_CLOSE the main window's exit posts to every viewer: a pending close then ends also a
 // box with only OK (the exit waits for viewers only a moment, then ends their threads - review 3 of 515)
 #define VIEWER_WMCLOSE_PROGRAMEXIT ((LPARAM)0x515E)
-// counts a frame of the viewer's own code for its scope (the window procedure, the first OpenFile)
+// counts a frame of the viewer's own code for its scope (the window procedure, the first OpenViewedFile)
 class CViewerNestedScope
 {
 public:

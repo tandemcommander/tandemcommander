@@ -560,7 +560,8 @@ BOOL CVersionInfo::WriteResourceToFile(HINSTANCE hInstance, int resID, const cha
                 if (data != NULL)
                 {
                     BYTE* ptr = (BYTE*)data;
-                    HANDLE file = CreateFile(fileName, GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
+                    // feature 520: 'fileName' is UTF-8 - the wide call, no tracker registration (closed below)
+                    HANDLE file = SalCreateFileNH(fileName, GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
                     if (file != INVALID_HANDLE_VALUE)
                     {
                         DWORD written;

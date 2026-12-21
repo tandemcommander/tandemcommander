@@ -117,7 +117,8 @@ BOOL MainFrameIsActive = FALSE;
 // HtmlHelp support
 //
 
-// feature 069 (F-P1-10): the install directory as UTF-8 (falls back to the code page). The
+// feature 069 (F-P1-10): the install directory as UTF-8 (feature 520: 0 and "" when it does not
+// fit or cannot be read - never the code-page form). The
 // language and plug-in loaders use SalGetModuleDirU8 (salfileio.h, feature 170: no fallback,
 // loaded wide), and so does the conversion-table loader (feature 171).
 DWORD GetModuleFileNameU8(HMODULE module, char* buf, DWORD bufSize)
@@ -126,7 +127,9 @@ DWORD GetModuleFileNameU8(HMODULE module, char* buf, DWORD bufSize)
     DWORD len = GetModuleFileNameW(module, pathW, _countof(pathW));
     if (len != 0 && len < _countof(pathW) && SalWToU8(pathW, -1, buf, bufSize) != 0)
         return (DWORD)strlen(buf);
-    return GetModuleFileName(module, buf, bufSize); // legacy fallback
+    if (buf != NULL && bufSize > 0)
+        buf[0] = 0;
+    return 0;
 }
 
 // universal callback for our MessageBox when the user clicks the HELP button
@@ -3482,7 +3485,7 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
 */
         case CM_FORUM:
         {
-            ShellExecute(HWindow, "open", "https://github.com/tandemcommander/tandemcommander/issues", NULL, NULL, SW_SHOWNORMAL);
+            ShellExecuteW(HWindow, L"open", L"https://github.com/tandemcommander/tandemcommander/issues", NULL, NULL, SW_SHOWNORMAL);
             return 0;
         }
 
@@ -6827,6 +6830,7 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
                 SalShExtPastedData.DoPasteOperation(operation == SALSHEXT_COPY, tgtPath);
                 ProgressDialogActivateDrop = NULL; // clear global variable for next use of the progress dialog
                 LastWndFromPasteGetData = NULL;    // reset for the next Paste operation here
+#pragma warning(suppress : 4995) // code-page call: the target path is the code-page text of the shell extension's copy hook; copy-hook-for-drag-out-of-archives
                 SHChangeNotify(SHCNE_UPDATEDIR, SHCNF_PATH, tgtPath, NULL);
                 SalamanderBusy = FALSE;
             }

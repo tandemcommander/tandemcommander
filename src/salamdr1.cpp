@@ -105,7 +105,7 @@ static void EnableExceptionsOn64()
     typedef BOOL(WINAPI * FIsWow64Process)(HANDLE, PBOOL);
 #define PROCESS_CALLBACK_FILTER_ENABLED 0x1
 
-    HINSTANCE hDLL = LoadLibrary("KERNEL32.DLL");
+    HINSTANCE hDLL = LoadLibraryW(L"KERNEL32.DLL");
     if (hDLL != NULL)
     {
         FIsWow64Process isWow64 = (FIsWow64Process)GetProcAddress(hDLL, "IsWow64Process");                                                      // Min: XP SP2
@@ -1054,7 +1054,7 @@ HICON GetDriveIcon(const char* root, UINT type, BOOL accessible, BOOL large)
         if (type == DRIVE_FIXED && root != NULL && root[0] != 0 && root[1] == ':')
         {
             char win[MAX_PATH];
-            if (GetWindowsDirectory(win, MAX_PATH) && win[1] == ':' && win[0] == root[0])
+            if (SalGetWindowsDirectoryU8(win, MAX_PATH) && win[1] == ':' && win[0] == root[0])
                 systemDrive = TRUE;
         }
         HICON fluent = CreateSetSVGIcon(SalIconSetFluentDriveName(type, accessible != FALSE, systemDrive != FALSE),
@@ -1090,7 +1090,7 @@ HICON GetDriveIcon(const char* root, UINT type, BOOL accessible, BOOL large)
         if (type == DRIVE_FIXED && root[1] == ':')
         {
             char win[MAX_PATH];
-            if (GetWindowsDirectory(win, MAX_PATH) && win[1] == ':' && win[0] == root[0])
+            if (SalGetWindowsDirectoryU8(win, MAX_PATH) && win[1] == ':' && win[0] == root[0])
                 id = 36;
         }
         break;
@@ -1361,7 +1361,7 @@ BOOL HasTheSameRootPathAndVolume(const char* p1, const char* p2)
         lstrcpyn(resPath, p1, MAX_PATH);
         ResolveSubsts(resPath);
         GetRootPath(root, resPath);
-        if (!IsUNCPath(root) && GetDriveType(root) == DRIVE_FIXED) // reparse pointy ma smysl hledat jen na fixed discich
+        if (!IsUNCPath(root) && SalGetDriveTypeU8(root) == DRIVE_FIXED) // reparse pointy ma smysl hledat jen na fixed discich
         {
             // pokud nejde o root cestu, zkusime jeste traverzovat po reparse pointech
             BOOL cutPathIsPossible = TRUE;
@@ -1440,8 +1440,8 @@ BOOL PathsAreOnTheSameVolume(const char* path1, const char* path2, BOOL* resIsOn
     {
         char p1Volume[100] = "1";
         char p2Volume[100] = "2";
-        UINT drvType1 = GetDriveType(root1);
-        UINT drvType2 = GetDriveType(root2);
+        UINT drvType1 = SalGetDriveTypeU8(root1);
+        UINT drvType2 = SalGetDriveTypeU8(root2);
         if (drvType1 != DRIVE_REMOTE && drvType2 != DRIVE_REMOTE) // krome site je sance zjistit "volume name"
         {
             BOOL cutPathIsPossible = TRUE;
@@ -2308,7 +2308,7 @@ BOOL GetShortcutOverlay()
     {
         if (HShortcutOverlays[i] == NULL)
         {
-            HShortcutOverlays[i] = (HICON)HANDLES(LoadImage(ImageResDLL, MAKEINTRESOURCE(163),
+            HShortcutOverlays[i] = (HICON)HANDLES(LoadImageW(ImageResDLL, MAKEINTRESOURCEW(163),
                                                             IMAGE_ICON, IconSizes[i], IconSizes[i], IconLRFlags));
         }
     }
@@ -2475,14 +2475,14 @@ BOOL InitializeGraphics(BOOL colorsOnly)
     UpdateDefaultColors(CurrentColors, masks, TRUE, masks != NULL);
     if (!colorsOnly)
     {
-        ImageResDLL = HANDLES(LoadLibraryEx("imageres.dll", NULL, LOAD_LIBRARY_AS_DATAFILE));
+        ImageResDLL = HANDLES(LoadLibraryExW(L"imageres.dll", NULL, LOAD_LIBRARY_AS_DATAFILE));
         if (ImageResDLL == NULL)
         {
             TRACE_E("Unable to load library imageres.dll.");
             return FALSE;
         }
 
-        Shell32DLL = HANDLES(LoadLibraryEx("shell32.dll", NULL, LOAD_LIBRARY_AS_DATAFILE));
+        Shell32DLL = HANDLES(LoadLibraryExW(L"shell32.dll", NULL, LOAD_LIBRARY_AS_DATAFILE));
         if (Shell32DLL == NULL) // to se snad vubec nemuze stat (zaklad win 4.0)
         {
             TRACE_E("Unable to load library shell32.dll.");
@@ -2494,7 +2494,7 @@ BOOL InitializeGraphics(BOOL colorsOnly)
         int i;
         for (i = 0; i < ICONSIZE_COUNT; i++)
         {
-            HSharedOverlays[i] = (HICON)HANDLES(LoadImage(iconDLL, MAKEINTRESOURCE(iconIndex),
+            HSharedOverlays[i] = (HICON)HANDLES(LoadImageW(iconDLL, MAKEINTRESOURCEW(iconIndex),
                                                           IMAGE_ICON, IconSizes[i], IconSizes[i], IconLRFlags));
         }
         GetShortcutOverlay(); // HShortcutOverlayXX
@@ -2502,12 +2502,12 @@ BOOL InitializeGraphics(BOOL colorsOnly)
         iconIndex = 97;
         for (i = 0; i < ICONSIZE_COUNT; i++)
         {
-            HSlowFileOverlays[i] = (HICON)HANDLES(LoadImage(iconDLL, MAKEINTRESOURCE(iconIndex),
+            HSlowFileOverlays[i] = (HICON)HANDLES(LoadImageW(iconDLL, MAKEINTRESOURCEW(iconIndex),
                                                             IMAGE_ICON, IconSizes[i], IconSizes[i], IconLRFlags));
         }
 
         HGroupIcon = SalLoadImage(4, 20, IconSizes[ICONSIZE_16], IconSizes[ICONSIZE_16], IconLRFlags);
-        HFavoritIcon = (HICON)HANDLES(LoadImage(Shell32DLL, MAKEINTRESOURCE(319), IMAGE_ICON, IconSizes[ICONSIZE_16], IconSizes[ICONSIZE_16], IconLRFlags));
+        HFavoritIcon = (HICON)HANDLES(LoadImageW(Shell32DLL, MAKEINTRESOURCEW(319), IMAGE_ICON, IconSizes[ICONSIZE_16], IconSizes[ICONSIZE_16], IconLRFlags));
         // feature 047: hot path icon gallery - index 0 is the default (HFavoritIcon),
         // 1.. are the color variants from our resources; loaded/reloaded together
         // with HFavoritIcon so consumers always hold live handles after color/DPI
@@ -2515,7 +2515,7 @@ BOOL InitializeGraphics(BOOL colorsOnly)
         HHotPathIcons[0] = HFavoritIcon;
         for (int hpi = 1; hpi < HOT_PATH_ICON_COUNT; hpi++)
         {
-            HHotPathIcons[hpi] = (HICON)HANDLES(LoadImage(HInstance, MAKEINTRESOURCE(IDI_HOTPATH_1 + hpi - 1),
+            HHotPathIcons[hpi] = (HICON)HANDLES(LoadImageW(HInstance, MAKEINTRESOURCEW(IDI_HOTPATH_1 + hpi - 1),
                                                           IMAGE_ICON, IconSizes[ICONSIZE_16], IconSizes[ICONSIZE_16], IconLRFlags));
             if (HHotPathIcons[hpi] == NULL)
             {
@@ -2652,7 +2652,7 @@ BOOL InitializeGraphics(BOOL colorsOnly)
             }
         }
         char systemDir[MAX_PATH];
-        GetSystemDirectory(systemDir, MAX_PATH);
+        SalGetSystemDirectoryU8(systemDir, MAX_PATH);
         // 16x16, 32x32, 48x48
         int sizeIndex;
         for (sizeIndex = ICONSIZE_16; sizeIndex < ICONSIZE_COUNT; sizeIndex++)
@@ -2682,7 +2682,7 @@ BOOL InitializeGraphics(BOOL colorsOnly)
             if (GetActiveIconSet() == SAL_ICONSET_FLUENT)
                 hIcon = CreateSetSVGIcon(SAL_ICONSET_NAME_UPDIR, SAL_ICONSET_FLUENT, IconSizes[sizeIndex]);
             if (hIcon == NULL)
-                hIcon = (HICON)HANDLES(LoadImage(HInstance, MAKEINTRESOURCE(IDI_UPPERDIR),
+                hIcon = (HICON)HANDLES(LoadImageW(HInstance, MAKEINTRESOURCEW(IDI_UPPERDIR),
                                                  IMAGE_ICON, IconSizes[sizeIndex], IconSizes[sizeIndex],
                                                  IconLRFlags));
             SimpleIconLists[sizeIndex]->ReplaceIcon(symbolsUpDir, hIcon);
@@ -3216,7 +3216,7 @@ HRESULT GetComCtlVersion(LPDWORD pdwMajor, LPDWORD pdwMinor)
 {
     HINSTANCE hComCtl;
     //load the DLL
-    hComCtl = HANDLES(LoadLibrary(TEXT("comctl32.dll")));
+    hComCtl = HANDLES(LoadLibraryW(L"comctl32.dll"));
     if (hComCtl)
     {
         HRESULT hr = S_OK;
@@ -3626,7 +3626,7 @@ void StartNotepad(const char* file)
     if (lstrlen(file) >= MAX_PATH)
         return;
 
-    GetSystemDirectory(buf, MAX_PATH); // dame mu systemovy adresar, at neblokuje mazani soucasneho pracovniho adresare
+    SalGetSystemDirectoryU8(buf, MAX_PATH); // dame mu systemovy adresar, at neblokuje mazani soucasneho pracovniho adresare
     wsprintf(buf2, "notepad.exe \"%s\"", file);
     si.cb = sizeof(STARTUPINFO);
     if (SalCreateProcess(NULL, buf2, NULL, NULL, TRUE, CREATE_DEFAULT_ERROR_MODE | NORMAL_PRIORITY_CLASS,
@@ -3644,7 +3644,7 @@ BOOL RunningInCompatibilityMode()
     // POZOR: Application Verifier nastavuje verzi Windows na novejsi nez skutecne je,
     // dela to pri testovani aplikace pri ziskavani "Windows 7 Software Logo".
     WORD kernel32major, kernel32minor;
-    if (GetModuleVersion(GetModuleHandle("kernel32.dll"), &kernel32major, &kernel32minor))
+    if (GetModuleVersion(GetModuleHandleW(L"kernel32.dll"), &kernel32major, &kernel32minor))
     {
         TRACE_I("kernel32.dll: " << kernel32major << ":" << kernel32minor);
         // musime zavolat GetVersionEx, protoze vraci hodnoty podle nastaveneho Compatibility Mode
@@ -3654,7 +3654,7 @@ BOOL RunningInCompatibilityMode()
 
         // jen se vyhybame deprecated warningu, GetVersionEx snad bude vzdy a vsude
         typedef BOOL(WINAPI * FDynGetVersionExA)(LPOSVERSIONINFOA lpVersionInformation);
-        FDynGetVersionExA DynGetVersionExA = (FDynGetVersionExA)GetProcAddress(GetModuleHandle("kernel32.dll"),
+        FDynGetVersionExA DynGetVersionExA = (FDynGetVersionExA)GetProcAddress(GetModuleHandleW(L"kernel32.dll"),
                                                                                "GetVersionExA");
         if (DynGetVersionExA == NULL)
         {
@@ -4112,13 +4112,13 @@ int WinMainBody(HINSTANCE hInstance, HINSTANCE /*hPrevInstance*/, LPSTR cmdLine,
     //                                    WPMessageHookProc,
     //                                    NULL, GetCurrentThreadId());
 
-    User32DLL = NOHANDLES(LoadLibrary("user32.dll"));
+    User32DLL = NOHANDLES(LoadLibraryW(L"user32.dll"));
     if (User32DLL == NULL)
         TRACE_E("Unable to load library user32.dll."); // neni fatalni chyba
 
     TurnOFFWindowGhosting();
 
-    NtDLL = HANDLES(LoadLibrary("NTDLL.DLL"));
+    NtDLL = HANDLES(LoadLibraryW(L"NTDLL.DLL"));
     if (NtDLL == NULL)
         TRACE_E("Unable to load library ntdll.dll."); // neni fatalni chyba
 
@@ -4188,12 +4188,12 @@ int WinMainBody(HINSTANCE hInstance, HINSTANCE /*hPrevInstance*/, LPSTR cmdLine,
 
     // pokud je to mozne, pouzijeme GetNativeSystemInfo, jinak si nechame vysledek GetSystemInfo
     typedef void(WINAPI * PGNSI)(LPSYSTEM_INFO);
-    PGNSI pGNSI = (PGNSI)GetProcAddress(GetModuleHandle("kernel32.dll"), "GetNativeSystemInfo"); // Min: XP
+    PGNSI pGNSI = (PGNSI)GetProcAddress(GetModuleHandleW(L"kernel32.dll"), "GetNativeSystemInfo"); // Min: XP
     if (pGNSI != NULL)
         pGNSI(&si);
     Windows64Bit = si.wProcessorArchitecture == PROCESSOR_ARCHITECTURE_AMD64;
 
-    if (!GetWindowsDirectory(WindowsDirectory, MAX_PATH))
+    if (!SalGetWindowsDirectoryU8(WindowsDirectory, MAX_PATH))
         WindowsDirectory[0] = 0;
 
     // zajima nas iface ITaskbarList3, ktery MS zavedli od Windows 7 - napriklad progress v taskbar buttons

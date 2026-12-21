@@ -1070,7 +1070,7 @@ void CPluginKeys::RefreshListView(BOOL setOnly)
 {
     SendMessage(HListView, WM_SETREDRAW, FALSE, 0);
 
-    HIMAGELIST hIcons = ImageList_LoadBitmap(HInstance, MAKEINTRESOURCE(IDB_MENUITEMS), 13, 0, RGB(255, 0, 255)); // destruction is handled by the listview
+    HIMAGELIST hIcons = ImageList_LoadImageW(HInstance, MAKEINTRESOURCEW(IDB_MENUITEMS), 13, 0, RGB(255, 0, 255), IMAGE_BITMAP, 0); // destruction is handled by the listview
     HIMAGELIST hOldIcons = ListView_SetImageList(HListView, hIcons, LVSIL_SMALL);
     if (hOldIcons != NULL)
         ImageList_Destroy(hOldIcons);

@@ -38,49 +38,42 @@ void GetNetworkDrivesBody(DWORD& netDrives, char (*netRemotePath)[MAX_PATH], cha
     CALL_STACK_MESSAGE1("GetNetworkDrives(,)");
     netDrives = 0; // bit array of network drives
 
+    // feature 520: the wide enumeration into the caller's buffer (the bug report calls this with
+    // a static buffer, no heap) - the code-page one turned a share name outside the code page into
+    // '?'; a remote path is UTF-8, or empty when it does not fit MAX_PATH bytes (never cut)
     HANDLE hEnumNet;
-    DWORD err = WNetOpenEnum(RESOURCE_REMEMBERED, RESOURCETYPE_DISK,
-                             RESOURCEUSAGE_CONNECTABLE, NULL, &hEnumNet);
+    DWORD err = WNetOpenEnumW(RESOURCE_REMEMBERED, RESOURCETYPE_DISK,
+                              RESOURCEUSAGE_CONNECTABLE, NULL, &hEnumNet);
     if (err == ERROR_SUCCESS)
     {
         DWORD bufSize;
-        DWORD entries = 0;
-        NETRESOURCE* netSources = (NETRESOURCE*)buffer;
+        NETRESOURCEW* netSources = (NETRESOURCEW*)buffer;
         while (1)
         {
             DWORD e = 0xFFFFFFFF; // as many as possible
             bufSize = 10000;
-            err = WNetEnumResource(hEnumNet, &e, netSources, &bufSize);
+            err = WNetEnumResourceW(hEnumNet, &e, netSources, &bufSize);
             if (err == ERROR_SUCCESS && e > 0)
             {
                 int i;
                 for (i = 0; i < (int)e; i++) // we will process new data
                 {
-                    char* name = netSources[i].lpLocalName;
-                    if (name != NULL)
+                    const WCHAR* name = netSources[i].lpLocalName;
+                    if (name != NULL && name[0] < 0x80)
                     {
-                        char drv = LowerCase[name[0]];
-                        if (drv >= 'a' && drv <= 'z' && name[1] == ':')
+                        char drv = LowerCase[(BYTE)name[0]];
+                        if (drv >= 'a' && drv <= 'z' && name[1] == L':')
                         {
                             netDrives |= (1 << (drv - 'a'));
                             if (netRemotePath != NULL)
                             {
-                                name = netSources[i].lpRemoteName;
-                                if (name != NULL)
-                                {
-                                    int l = (int)strlen(name);
-                                    if (l >= MAX_PATH)
-                                        l = MAX_PATH - 1;
-                                    memmove(netRemotePath[drv - 'a'], name, l);
-                                    netRemotePath[drv - 'a'][l] = 0;
-                                }
-                                else
+                                const WCHAR* remote = netSources[i].lpRemoteName;
+                                if (remote == NULL || SalWToU8(remote, -1, netRemotePath[drv - 'a'], MAX_PATH) == 0)
                                     netRemotePath[drv - 'a'][0] = 0;
                             }
                         }
                     }
                 }
-                entries += e;
             }
             else
                 break;
@@ -1066,15 +1059,15 @@ DWORD GetDriveFormFactor(int iDrive)
 {
     CALL_STACK_MESSAGE2("GetDriveFormFactor(%d)", iDrive);
     HANDLE h;
-    char tsz[8];
+    WCHAR tsz[8];
     DWORD dwRc = 0;
 
     /*
      On Windows NT, use the technique described in the Knowledge
      Base article Q115828 and in the "FLOPPY" SDK sample.
   */
-    sprintf(tsz, "\\\\.\\%c:", '@' + iDrive);
-    h = HANDLES_Q(CreateFile(tsz, 0, FILE_SHARE_WRITE, 0, OPEN_EXISTING, 0, 0));
+    swprintf_s(tsz, L"\\\\.\\%c:", (WCHAR)('@' + iDrive)); // feature 520: the wide device name
+    h = HANDLES_Q(CreateFileW(tsz, 0, FILE_SHARE_WRITE, 0, OPEN_EXISTING, 0, 0));
     if (h != INVALID_HANDLE_VALUE)
     {
         DISK_GEOMETRY Geom[20];
@@ -1209,7 +1202,7 @@ CDriveTypeEnum
 CDrivesList::OwnGetDriveType(const char* rootPath)
 {
     CALL_STACK_MESSAGE_NONE
-    UINT dt = GetDriveType(rootPath);
+    UINT dt = SalGetDriveTypeU8(rootPath);
     CDriveTypeEnum ret = drvtUnknow;
     switch (dt)
     {
@@ -1466,16 +1459,8 @@ char DropboxPath[MAX_PATH] = "";
 // code page does not have.
 static BOOL GetMappedDriveNameU8(const char* device, char* volName, LPDWORD size)
 {
-    WCHAR deviceW[MAX_PATH];
-    WCHAR nameW[MAX_PATH];
-    DWORD sizeW = _countof(nameW);
-    if (SalU8ToW(device, -1, deviceW, _countof(deviceW)) != 0 &&
-        WNetGetConnectionW(deviceW, nameW, &sizeW) == NO_ERROR &&
-        SalWToU8(nameW, -1, volName, *size) != 0)
-    {
-        return TRUE;
-    }
-    return WNetGetConnection(device, volName, size) == NO_ERROR; // legacy fallback
+    // feature 520: no code-page retry - it failed the same way or gave '?' for the share name
+    return SalWNetGetConnectionU8(device, volName, (int)*size) == NO_ERROR;
 }
 
 // feature 069 (F-P1-14): the volume label for the drive menu and the drive-bar
@@ -1484,20 +1469,11 @@ static BOOL GetMappedDriveNameU8(const char* device, char* volName, LPDWORD size
 static BOOL GetVolumeInformationU8Menu(const char* u8Root, char* volName, DWORD volNameSize,
                                        LPDWORD fsFlags)
 {
-    WCHAR rootW[MAX_PATH];
-    WCHAR volW[MAX_PATH];
+    // the wide call is the answer, success or failure - retrying it as ANSI would cost a second
+    // round trip per drive on every menu build (a known timeout sensitivity); feature 520: a root
+    // that cannot be converted fails, a label that does not fit is empty (never the code-page form)
     DWORD dummy;
-    if (SalU8ToW(u8Root, -1, rootW, _countof(rootW)) != 0)
-    { // the wide call is the answer, success or failure - retrying it as ANSI
-        // would cost a second round trip per drive on every menu build, and this
-        // runs once per drive with a known timeout sensitivity
-        if (!GetVolumeInformationW(rootW, volW, _countof(volW), NULL, &dummy, fsFlags, NULL, 0))
-            return FALSE;
-        if (SalWToU8(volW, -1, volName, volNameSize) != 0)
-            return TRUE;
-    }
-    // not convertible (transitional): legacy behaviour
-    return GetVolumeInformation(u8Root, volName, volNameSize, NULL, &dummy, fsFlags, NULL, 0);
+    return SalGetVolumeInformationU8(u8Root, volName, volNameSize, NULL, &dummy, fsFlags, NULL, 0);
 }
 
 // feature 246: a mapped network drive's Windows name and its connection state
@@ -1701,7 +1677,7 @@ DWORD GetNetDisconnectedMask(DWORD logicalMask, DWORD netDrives)
         BOOL listed = (logicalMask & bit) != 0;
         // the same classification as CDrivesList::BuildData: a listed letter is a network
         // drive when Windows says so, a remembered letter that is not listed is one always
-        if (listed && GetDriveType(root) != DRIVE_REMOTE)
+        if (listed && SalGetDriveTypeU8(root) != DRIVE_REMOTE)
             continue;
         if (IsNetDriveDisconnected(root[0], listed))
             ret |= bit;
@@ -1893,7 +1869,7 @@ void InitOneDrivePath()
                                                         DWORD /* KNOWN_FOLDER_FLAG */ dwFlags,
                                                         HANDLE hToken,
                                                         PWSTR * ppszPath); // free *ppszPath with CoTaskMemFree
-        FSHGetKnownFolderPath DynSHGetKnownFolderPath = (FSHGetKnownFolderPath)GetProcAddress(GetModuleHandle("shell32.dll"),
+        FSHGetKnownFolderPath DynSHGetKnownFolderPath = (FSHGetKnownFolderPath)GetProcAddress(GetModuleHandleW(L"shell32.dll"),
                                                                                               "SHGetKnownFolderPath");
         if (DynSHGetKnownFolderPath != NULL)
         {
@@ -2206,7 +2182,7 @@ BOOL CDrivesList::BuildData(BOOL noTimeout, TDirectArray<CDriveData>* copyDrives
                     i = -1;
                     TRACE_E("CDrivesList::BuildData(): unexpected value of drv.DriveText");
                 }
-                int driveType = (mask & i) ? GetDriveType(root) : DRIVE_REMOTE;
+                int driveType = (mask & i) ? SalGetDriveTypeU8(root) : DRIVE_REMOTE;
                 drv.HIcon = GetDriveIcon(root, driveType, drv.Accessible);
                 drv.HGrayIcon = NULL;
 
@@ -2250,7 +2226,7 @@ BOOL CDrivesList::BuildData(BOOL noTimeout, TDirectArray<CDriveData>* copyDrives
                 if (mask & i)
                 {
                     drv.DriveType = OwnGetDriveType(root);
-                    driveType = GetDriveType(root);
+                    driveType = SalGetDriveTypeU8(root);
                 }
                 else
                 {

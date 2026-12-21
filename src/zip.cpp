@@ -838,6 +838,7 @@ BOOL CSalamanderGeneral::TestFreeSpace(HWND parent, const char* path, const CQua
     return ::TestFreeSpace(parent, path, totalSize, messageTitle);
 }
 
+#pragma warning(suppress : 4995) // code-page call: not a call - the plug-in interface's own method of this name (renaming it would break the ABI)
 void CSalamanderGeneral::GetDiskFreeSpace(CQuadWord* retValue, const char* path, CQuadWord* total)
 {
     if (retValue == NULL)
@@ -2581,6 +2582,17 @@ BOOL CSalamanderGeneral::IsPluginInstalled(const char* pluginSPL)
     }
 }
 
+// the viewed file a plug-in handed over is deleted; feature 520: the code-page retry only when the
+// name is not UTF-8 (an older plug-in's code-page path, FR-009), never after any other failure
+static void DeletePluginViewedFile(const char* name)
+{
+    if (!::SalDeleteFile(name) && GetLastError() == ERROR_INVALID_NAME)
+    {
+#pragma warning(suppress : 4995) // code-page call: an older plug-in may hand over its viewed file as a code-page path; plugin-ansi-services-interface-decision
+        ::DeleteFile(name);
+    }
+}
+
 BOOL ViewFileInPluginViewer(const char* pluginSPL,
                             CSalamanderPluginViewerData* pluginData,
                             BOOL useCache, const char* rootTmpPath,
@@ -2618,8 +2630,7 @@ BOOL ViewFileInPluginViewer(const char* pluginSPL,
         {
             TRACE_E("Unexpected value of 'fileNameInCache' in CSalamanderGeneral::ViewFileInPluginViewer!");
             error = 3;
-            if (!::SalDeleteFile(pluginData->FileName))
-                ::DeleteFile(pluginData->FileName); // plugin-authored ANSI path (FR-009)
+            DeletePluginViewedFile(pluginData->FileName);
             return FALSE;
         }
 
@@ -2636,8 +2647,7 @@ BOOL ViewFileInPluginViewer(const char* pluginSPL,
                 else            // fatal error
                 {
                     error = 3;
-                    if (!::SalDeleteFile(pluginData->FileName))
-                        ::DeleteFile(pluginData->FileName); // plugin-authored ANSI path (FR-009)
+                    DeletePluginViewedFile(pluginData->FileName);
                     return FALSE; // fatal error
                 }
             }
@@ -2648,8 +2658,7 @@ BOOL ViewFileInPluginViewer(const char* pluginSPL,
         {
             DWORD err = GetLastError();
             TRACE_E("Unable to move file to disk cache! (error " << ::GetErrorText(err) << ")");
-            if (!::SalDeleteFile(pluginData->FileName))
-                ::DeleteFile(pluginData->FileName); // plugin-authored ANSI path (FR-009)
+            DeletePluginViewedFile(pluginData->FileName);
             DiskCache.ReleaseName(viewUniqueName, FALSE);
             error = 3;
             return FALSE;

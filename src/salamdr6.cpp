@@ -1635,7 +1635,7 @@ BOOL IsSambaDrivePath(const char* path)
     DWORD dummy1, flags;
     char fsName[MAX_PATH];
     BOOL sambaDrive = FALSE;
-    if (GetVolumeInformation(root, NULL, 0, NULL, &dummy1, &flags, fsName, MAX_PATH))
+    if (SalGetVolumeInformationU8(root, NULL, 0, NULL, &dummy1, &flags, fsName, MAX_PATH))
     {
         return StrICmp(fsName, "NTFS") == 0 && (flags & FS_UNICODE_STORED_ON_DISK) == 0;
     }
@@ -1709,6 +1709,7 @@ CTargetPathState GetTargetPathState(CTargetPathState upperDirState, const char* 
 
 BOOL SafeGetOpenFileName(LPOPENFILENAME lpofn)
 {
+#pragma warning(suppress : 4995) // code-page call: the plug-in service SafeGetOpenFileName hands an older plug-in's code-page OPENFILENAME to the common dialog; plugin-ansi-services-interface-decision
     BOOL ret = GetOpenFileName(lpofn);
     if (!ret && FNERR_INVALIDFILENAME == CommDlgExtendedError())
     {
@@ -1728,6 +1729,7 @@ BOOL SafeGetOpenFileName(LPOPENFILENAME lpofn)
             strcpy(initDir, "");
         }
         strcpy(lpofn->lpstrFile, "");
+#pragma warning(suppress : 4995) // code-page call: the plug-in service SafeGetOpenFileName hands an older plug-in's code-page OPENFILENAME to the common dialog; plugin-ansi-services-interface-decision
         ret = GetOpenFileName(lpofn);
         lpofn->lpstrInitialDir = oldInitDir;
     }
@@ -1738,6 +1740,7 @@ BOOL SafeGetOpenFileName(LPOPENFILENAME lpofn)
 
 BOOL SafeGetSaveFileName(LPOPENFILENAME lpofn)
 {
+#pragma warning(suppress : 4995) // code-page call: the plug-in service SafeGetSaveFileName hands an older plug-in's code-page OPENFILENAME to the common dialog; plugin-ansi-services-interface-decision
     BOOL ret = GetSaveFileName(lpofn);
     if (!ret && FNERR_INVALIDFILENAME == CommDlgExtendedError())
     {
@@ -1757,6 +1760,7 @@ BOOL SafeGetSaveFileName(LPOPENFILENAME lpofn)
             strcpy(initDir, "");
         }
         strcpy(lpofn->lpstrFile, "");
+#pragma warning(suppress : 4995) // code-page call: the plug-in service SafeGetSaveFileName hands an older plug-in's code-page OPENFILENAME to the common dialog; plugin-ansi-services-interface-decision
         ret = GetSaveFileName(lpofn);
         lpofn->lpstrInitialDir = oldInitDir;
     }
@@ -1820,7 +1824,7 @@ void GetIfPathIsInaccessibleGoTo(char* path, BOOL forceIsMyDocs)
         if (!GetMyDocumentsOrDesktopPath(path, MAX_PATH))
         {
             char winPath[MAX_PATH];
-            if (GetWindowsDirectory(winPath, MAX_PATH) != 0)
+            if (SalGetWindowsDirectoryU8(winPath, MAX_PATH) != 0)
                 GetRootPath(path, winPath);
             else
                 strcpy(path, "C:\\");

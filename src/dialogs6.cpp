@@ -769,21 +769,27 @@ BOOL CDisconnectDialog::OnDisconnect()
         if (Connections[index].Type == citNetwork)
         {
             // NETWORK
-            DISCDLGSTRUCT conn;
+            // feature 520: the wide dialog with the UTF-8 names converted whole (the code-page one
+            // got '?' for a share name outside the code page and could not find the connection)
+            DISCDLGSTRUCTW conn;
             conn.cbStructure = sizeof(conn);
             conn.hwndOwner = HWindow;
-            if (stricmp(Connections[index].Name, LoadStr(IDS_NETWORK_NONE)) == 0)
-            {
-                conn.lpLocalName = Connections[index].Path;
-                conn.lpRemoteName = NULL;
-            }
+            WCHAR* localW;
+            WCHAR* remoteW = NULL;
+            if (strcmp(Connections[index].Name, LoadStrU8(IDS_NETWORK_NONE)) == 0) // feature 520: the UTF-8 text the item got
+                localW = SalU8ToWAlloc(Connections[index].Path, -1);
             else
             {
-                conn.lpLocalName = Connections[index].Name;
-                conn.lpRemoteName = Connections[index].Path;
+                localW = SalU8ToWAlloc(Connections[index].Name, -1);
+                remoteW = SalU8ToWAlloc(Connections[index].Path, -1);
             }
+            conn.lpLocalName = localW;
+            conn.lpRemoteName = remoteW;
             conn.dwFlags = DISC_UPDATE_PROFILE;
-            if (WNetDisconnectDialog1(&conn) != NO_ERROR)
+            DWORD discErr = localW == NULL ? ERROR_NOT_ENOUGH_MEMORY : WNetDisconnectDialog1W(&conn);
+            free(localW);
+            free(remoteW);
+            if (discErr != NO_ERROR)
             {
                 Refresh(); // we must rebuild the array and list view to remove already disconnected items
                 // without invalidating and updating the main window, the area under the Disconnect dialog isn't redrawn after closing
@@ -954,103 +960,59 @@ void CDisconnectDialog::EnumConnections()
 
     // Network: CONNECTED resources
 
-    char noneText[50]; // (none)
-    lstrcpyn(noneText, LoadStr(IDS_NETWORK_NONE), sizeof(noneText));
-    HANDLE hEnumNet;
-    DWORD err = WNetOpenEnum(RESOURCE_CONNECTED, RESOURCETYPE_DISK, 0, NULL, &hEnumNet);
-    if (err == ERROR_SUCCESS)
+    // feature 520: the wide enumeration (SalEnumNetDisksU8) - the names are shown and compared as
+    // UTF-8; the code-page one turned a share name outside the code page into '?' and its other
+    // non-ASCII letters into mojibake
+    struct CNetEnumCtx
     {
-        DWORD bufSize;
-        DWORD entries = 0;
-        char buffer[10000];
-        NETRESOURCE* netSources = (NETRESOURCE*)buffer;
-        while (1)
-        {
-            DWORD e = 0xFFFFFFFF; // as many as possible
-            bufSize = 10000;
-            err = WNetEnumResource(hEnumNet, &e, netSources, &bufSize);
-            if (err == ERROR_SUCCESS && e > 0)
-            {
-                int i;
-                for (i = 0; i < (int)e; i++) // process new data
-                {
-                    const char* name = netSources[i].lpLocalName;
-                    if (name == NULL)
-                        name = noneText;
-                    const char* path = netSources[i].lpRemoteName;
-                    if (path == NULL)
-                        path = "";
-
-                    BOOL defaultItem = Panel->Is(ptDisk) && HasTheSameRootPath(Panel->GetPath(), name == noneText ? path : name);
-                    InsertItem(-2, FALSE, citNetwork, CONNECTION_ICON_ACCESSIBLE, name, path, defaultItem, NULL); // -2 -> insert alphabetically
-                }
-                entries += e;
-            }
-            else
-                break;
-        }
-        WNetCloseEnum(hEnumNet);
-    }
-    else
-    {
-        if (err != ERROR_NO_NETWORK)
-            SalMessageBox(Parent, GetErrorText(err), LoadStr(IDS_NETWORKERROR), MB_OK | MB_ICONEXCLAMATION);
-    }
+        CDisconnectDialog* Dlg;
+        const char* NoneText;
+        DWORD Mask;
+    } ctx;
+    char* noneText = _strdup(LoadStrU8(IDS_NETWORK_NONE)); // (none), whole (LoadStrU8 rotates its buffer)
+    ctx.Dlg = this;
+    ctx.NoneText = noneText != NULL ? noneText : "";
+    ctx.Mask = 0;
+    DWORD err = SalEnumNetDisksU8(RESOURCE_CONNECTED, 0, [](const char* local, const char* remote, const char*, void* param) -> BOOL
+                                  {
+        CNetEnumCtx* c = (CNetEnumCtx*)param;
+        const char* name = local != NULL ? local : c->NoneText;
+        const char* path = remote != NULL ? remote : "";
+        BOOL defaultItem = c->Dlg->Panel->Is(ptDisk) && HasTheSameRootPath(c->Dlg->Panel->GetPath(), name == c->NoneText ? path : name);
+        c->Dlg->InsertItem(-2, FALSE, citNetwork, CONNECTION_ICON_ACCESSIBLE, name, path, defaultItem, NULL); // -2 -> insert alphabetically
+        return TRUE; },
+                                  &ctx);
+    if (err != ERROR_SUCCESS && err != ERROR_NO_NETWORK)
+        SalMessageBox(Parent, GetErrorText(err), LoadStr(IDS_NETWORKERROR), MB_OK | MB_ICONEXCLAMATION);
+    free(noneText); // the items keep their own copies
 
     // Network: REMEMBERED resources
 
     // available drives
-    DWORD mask = GetLogicalDrives();
+    ctx.Mask = GetLogicalDrives();
 
-    err = WNetOpenEnum(RESOURCE_REMEMBERED, RESOURCETYPE_DISK, 0, NULL, &hEnumNet);
-    if (err == ERROR_SUCCESS)
-    {
-        DWORD bufSize;
-        DWORD entries = 0;
-        char buffer[10000];
-        NETRESOURCE* netSources = (NETRESOURCE*)buffer;
-        while (1)
+    err = SalEnumNetDisksU8(RESOURCE_REMEMBERED, 0, [](const char* local, const char* remote, const char*, void* param) -> BOOL
+                            {
+        CNetEnumCtx* c = (CNetEnumCtx*)param;
+        if (local != NULL)
         {
-            DWORD e = 0xFFFFFFFF; // as many as possible
-            bufSize = 10000;
-            err = WNetEnumResource(hEnumNet, &e, netSources, &bufSize);
-            if (err == ERROR_SUCCESS && e > 0)
-            {
-                int i;
-                for (i = 0; i < (int)e; i++) // process new data
-                {
-                    const char* name = netSources[i].lpLocalName;
-                    if (name != NULL)
-                    {
-                        BOOL iconIndex = CONNECTION_ICON_ACCESSIBLE;
-                        char drv = LowerCase[name[0]];
-                        if (drv >= 'a' && drv <= 'z' && (mask & (0x00000001 << (drv - 'a'))) == 0)
-                            iconIndex = CONNECTION_ICON_INACCESSIBLE;
+            BOOL iconIndex = CONNECTION_ICON_ACCESSIBLE;
+            char drv = LowerCase[(BYTE)local[0]];
+            if (drv >= 'a' && drv <= 'z' && (c->Mask & (0x00000001 << (drv - 'a'))) == 0)
+                iconIndex = CONNECTION_ICON_INACCESSIBLE;
 
-                        const char* path = netSources[i].lpRemoteName;
-                        if (path == NULL)
-                            path = "";
-
-                        BOOL defaultItem = Panel->Is(ptDisk) && HasTheSameRootPath(Panel->GetPath(), *name == 0 ? path : name);
-                        InsertItem(-2, TRUE, citNetwork, iconIndex, name, path, defaultItem, NULL); // -2 -> insert alphabetically
-                    }
-                }
-                entries += e;
-            }
-            else
-                break;
+            const char* path = remote != NULL ? remote : "";
+            BOOL defaultItem = c->Dlg->Panel->Is(ptDisk) && HasTheSameRootPath(c->Dlg->Panel->GetPath(), *local == 0 ? path : local);
+            c->Dlg->InsertItem(-2, TRUE, citNetwork, iconIndex, local, path, defaultItem, NULL); // -2 -> insert alphabetically
         }
-        WNetCloseEnum(hEnumNet);
-    }
-    else
-    {
-        if (err != ERROR_NO_NETWORK)
-            SalMessageBox(Parent, GetErrorText(err), LoadStr(IDS_NETWORKERROR), MB_OK | MB_ICONEXCLAMATION);
-    }
+        return TRUE; },
+                            &ctx);
+    if (err != ERROR_SUCCESS && err != ERROR_NO_NETWORK)
+        SalMessageBox(Parent, GetErrorText(err), LoadStr(IDS_NETWORKERROR), MB_OK | MB_ICONEXCLAMATION);
 
     // if at least one network drive was inserted, add it in front of the first network group
     if (Connections.Count > 0)
-        InsertItem(0, FALSE, citGroup, CONNECTION_ICON_NETWORK, LoadStr(IDS_NETWORK_NETWORK), "", FALSE, NULL);
+        InsertItem(0, FALSE, citGroup, CONNECTION_ICON_NETWORK, LoadStrU8(IDS_NETWORK_NETWORK), "", FALSE, NULL);
 
     int pluginGroupIndex = Connections.Count;
 
@@ -1207,7 +1169,7 @@ void CDisconnectDialog::EnumConnections()
 
     // if at least one file system was inserted, add in front of the the first plugin group
     if (pluginGroupIndex < Connections.Count)
-        InsertItem(pluginGroupIndex, FALSE, citGroup, CONNECTION_ICON_PLUGIN, LoadStr(IDS_NETWORK_PLUGINS), "", FALSE, NULL);
+        InsertItem(pluginGroupIndex, FALSE, citGroup, CONNECTION_ICON_PLUGIN, LoadStrU8(IDS_NETWORK_PLUGINS), "", FALSE, NULL);
 }
 
 BOOL CDisconnectDialog::InsertItem(int index, BOOL ignoreDuplicate, CConnectionItemType type, int iconIndex, const char* name,
@@ -2424,7 +2386,7 @@ CDriveSelectErrDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         {
             char root[MAX_PATH];
             GetRootPath(root, DrvPath);
-            switch (GetDriveType(root))
+            switch (SalGetDriveTypeU8(root))
             {
             case DRIVE_REMOVABLE: // check whether it's a floppy disk (probably can't be in a mount point, so this is enough)
             {

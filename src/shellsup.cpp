@@ -1181,6 +1181,7 @@ void DoDragFromArchiveOrFS(CFilesWindow* panel, BOOL& dropDone, char* targetPath
                 // failing: the shell then really copies the empty DROPFAKE
                 // folder to the drop target.  Deferred under FR-012 with the
                 // shell extension (cluster B-5 shape).
+#pragma warning(suppress : 4995) // code-page call: the DROPFAKE name must match the code-page copy hook of the shell extension; encoding-sites-069-chose-not-to-convert
                 if (CreateDirectory(fakeRootDir, NULL))
                 {
                     // create objects for drag&drop
@@ -1428,7 +1429,7 @@ BOOL GetACLUISecurityPageName(char* pageName, int pageNameMax)
 {
     BOOL ret = FALSE;
 
-    HINSTANCE hModule = LoadLibraryEx("aclui.dll", NULL, LOAD_LIBRARY_AS_DATAFILE);
+    HINSTANCE hModule = LoadLibraryExW(L"aclui.dll", NULL, LOAD_LIBRARY_AS_DATAFILE);
 
     if (hModule != NULL)
     {
@@ -1675,6 +1676,7 @@ void ShellAction(CFilesWindow* panel, CShellAction action, BOOL useSelection,
                             // feature 069 (F-P1-21): still ANSI on purpose - see the
                             // note at the drag site (PasteFakeDirName is the same
                             // shared-memory ABI, copyhook.c the same comparison)
+#pragma warning(suppress : 4995) // code-page call: the CLIPFAKE name must match the code-page copy hook of the shell extension; encoding-sites-069-chose-not-to-convert
                             if (CreateDirectory(fakeRootDir, NULL))
                             {
                                 DWORD prefferedDropEffect = DROPEFFECT_COPY; // DROPEFFECT_MOVE (we used it for debugging purposes)
@@ -2647,14 +2649,9 @@ MENU_TEMPLATE_ITEM PanelBkgndMenu[] =
                                     // feature 014: set the working directory as Unicode; an ANSI cwd with
                                     // non-ANSI characters (e.g. "...\Můj disk\AI") is mis-decoded so Open With
                                     // fails ("The directory name is invalid")
-                                    WCHAR* cwdW = SalU8ToWAlloc(shellPath);
-                                    if (cwdW != NULL)
-                                    {
-                                        SetCurrentDirectoryW(cwdW);
-                                        free(cwdW);
-                                    }
-                                    else
-                                        SetCurrentDirectory(shellPath); // for files whose names contain spaces: to make Open With work even for Microsoft Paint (under W2K it failed – reported "d:\documents.bmp was not found" for the file "D:\Documents and Settings\petr\My Documents\example.bmp")
+                                    // (for files whose names contain spaces: to make Open With work even for
+                                    // Microsoft Paint; feature 520: no code-page retry)
+                                    SalSetCurrentDirectoryU8(shellPath);
                                 }
 
                                 DWORD disks = GetLogicalDrives();

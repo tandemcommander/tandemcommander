@@ -143,7 +143,7 @@ BOOL SalTestPathAccessible(const char* path, DWORD* error)
         char root[20];
         root[0] = path[0];
         strcpy(root + 1, ":\\");
-        if (GetDriveType(root) == DRIVE_FIXED)
+        if (SalGetDriveTypeU8(root) == DRIVE_FIXED)
         {
             // heap buffer: the path may be long (feature 004) - never cut it
             size_t len = strlen(path);
@@ -416,7 +416,7 @@ RETRY:
             {
                 char drive[4] = " :\\";
                 drive[0] = path[0];
-                runAsMainThread = (GetDriveType(drive) != DRIVE_REMOTE);
+                runAsMainThread = (SalGetDriveTypeU8(drive) != DRIVE_REMOTE);
             }
             if (runAsMainThread) // not a network path -> run in the main thread
             {
@@ -1611,58 +1611,52 @@ BOOL ClearReadOnlyAttr(const char* name, DWORD attr)
 
 BOOL IsNetworkProviderDrive(const char* path, DWORD providerType)
 {
-    HANDLE hEnumNet;
-    DWORD err = WNetOpenEnum(RESOURCE_CONNECTED, RESOURCETYPE_DISK,
-                             RESOURCEUSAGE_CONNECTABLE, NULL, &hEnumNet);
-    if (err == NO_ERROR)
+    // feature 520: the wide enumeration (SalEnumNetDisksU8) - the code-page one gave the remote
+    // name of a share outside the code page as '?', so a UTF-8 UNC path never matched it
+    struct CProviderCtx
     {
-        char* provider = NULL;
-        DWORD bufSize;
-        char buf[1000];
-        NETRESOURCE* netSource = (NETRESOURCE*)buf;
-        while (1)
+        const char* Path;
+        char* Provider; // malloc'd provider name of the matching connection
+    } ctx;
+    ctx.Path = path;
+    ctx.Provider = NULL;
+    DWORD err = SalEnumNetDisksU8(RESOURCE_CONNECTED, RESOURCEUSAGE_CONNECTABLE,
+                                  [](const char* local, const char* remote, const char* provider, void* param) -> BOOL
+                                  {
+        CProviderCtx* c = (CProviderCtx*)param;
+        BOOL match;
+        if (c->Path[0] == '\\')
+            match = remote != NULL && HasTheSameRootPath(c->Path, remote);
+        else
         {
-            DWORD e = 1;
-            bufSize = 1000;
-            err = WNetEnumResource(hEnumNet, &e, netSource, &bufSize);
-            if (err == NO_ERROR && e == 1)
-            {
-                if (path[0] == '\\')
-                {
-                    if (netSource->lpRemoteName != NULL &&
-                        HasTheSameRootPath(path, netSource->lpRemoteName))
-                    {
-                        provider = netSource->lpProvider;
-                        break;
-                    }
-                }
-                else
-                {
-                    if (netSource->lpLocalName != NULL &&
-                        // encoding-check: allow acp-byte-table-on-name - two drive letters ("X:" of a mapped network drive)
-                        LowerCase[path[0]] == LowerCase[netSource->lpLocalName[0]])
-                    {
-                        provider = netSource->lpProvider;
-                        break;
-                    }
-                }
-            }
-            else
-                break;
+            match = local != NULL &&
+                    // encoding-check: allow acp-byte-table-on-name - two drive letters ("X:" of a mapped network drive)
+                    LowerCase[(BYTE)c->Path[0]] == LowerCase[(BYTE)local[0]];
         }
-        WNetCloseEnum(hEnumNet);
-
-        if (provider != NULL)
+        if (match && provider != NULL)
+        {
+            c->Provider = _strdup(provider);
+            return FALSE; // found: the enumeration ends
+        }
+        return !match; },
+                                  &ctx);
+    if (err == NO_ERROR && ctx.Provider != NULL)
+    {
+        WCHAR* providerW = SalU8ToWAlloc(ctx.Provider, -1);
+        free(ctx.Provider);
+        if (providerW != NULL)
         {
             NETINFOSTRUCT ni;
             memset(&ni, 0, sizeof(ni));
             ni.cbStructure = sizeof(ni);
-            if (WNetGetNetworkInformation(provider, &ni) == NO_ERROR)
-            {
+            DWORD infoErr = WNetGetNetworkInformationW(providerW, &ni);
+            free(providerW);
+            if (infoErr == NO_ERROR)
                 return ni.wNetType == HIWORD(providerType);
-            }
         }
     }
+    else
+        free(ctx.Provider);
     return FALSE;
 }
 
@@ -1683,7 +1677,7 @@ BOOL IsLantasticDrive(const char* path, char* lastLantasticCheckRoot, BOOL& last
     lastIsLantasticPath = FALSE;
     if (path[0] != '\\') // not UNC - it may not be a network path (it cannot be LANTASTIC)
     {
-        if (GetDriveType(lastLantasticCheckRoot) != DRIVE_REMOTE)
+        if (SalGetDriveTypeU8(lastLantasticCheckRoot) != DRIVE_REMOTE)
             return FALSE; // not a network path
     }
 
@@ -1696,7 +1690,7 @@ BOOL IsNetworkPath(const char* path)
     {
         char root[MAX_PATH];
         GetRootPath(root, path);
-        return GetDriveType(root) == DRIVE_REMOTE;
+        return SalGetDriveTypeU8(root) == DRIVE_REMOTE;
     }
     else
         return TRUE; // a UNC path is always a network path
@@ -2020,9 +2014,9 @@ BOOL GetOurPathInRoamingAPPDATA(char* buf)
     {
         return SalPathAppend(buf, "Tandem Commander", MAX_PATH);
     }
-    // not convertible (transitional): keep the legacy path
-    return SHGetFolderPath(NULL, CSIDL_APPDATA, NULL, 0 /* SHGFP_TYPE_CURRENT */, buf) == S_OK &&
-           SalPathAppend(buf, "Tandem Commander", MAX_PATH);
+    // feature 520: no code-page retry - a folder the UTF-8 facade could never read back
+    buf[0] = 0;
+    return FALSE;
 }
 
 BOOL CreateOurPathInRoamingAPPDATA(char* buf)
@@ -2035,8 +2029,7 @@ BOOL CreateOurPathInRoamingAPPDATA(char* buf)
     // feature 428: settings\ next to the program (see GetOurPathInRoamingAPPDATA)
     if (!GetOurPathInRoamingAPPDATA(path))
         return FALSE;
-    if (!SalCreateDirectory(path, NULL))
-        CreateDirectory(path, NULL); // it may exist already
+    SalCreateDirectory(path, NULL); // it may exist already (feature 520: no code-page retry)
     if (buf != NULL)
         lstrcpyn(buf, path, MAX_PATH);
     return TRUE;
@@ -2044,21 +2037,14 @@ BOOL CreateOurPathInRoamingAPPDATA(char* buf)
     WCHAR pathW[MAX_PATH];
     BOOL gotPath = SHGetFolderPathW(NULL, CSIDL_APPDATA, NULL, 0 /* SHGFP_TYPE_CURRENT */, pathW) == S_OK &&
                    SalWToU8(pathW, -1, path, MAX_PATH) != 0;
-    if (!gotPath) // not convertible (transitional): keep the legacy path
-        gotPath = SHGetFolderPath(NULL, CSIDL_APPDATA, NULL, 0 /* SHGFP_TYPE_CURRENT */, path) == S_OK;
     if (gotPath)
     {
         if (SalPathAppend(path, "Tandem Commander", MAX_PATH))
         {
             // feature 069 (F-P1-08): the same facade the read side uses, so what
-            // is created here can be found again.  The narrow call behind it is
-            // an unconditional retry, not a conversion-gated one - it also runs
-            // on the (usual) already-exists, where it is a no-op.  That costs a
-            // redundant call rather than a probe this layer does not have, and
-            // it cannot create anything the wide call could not: the leaf is
-            // always ASCII, so an unconvertible parent fails for both.
-            if (!SalCreateDirectory(path, NULL))
-                CreateDirectory(path, NULL); // if it fails (e.g. already exists), we do not care...
+            // is created here can be found again (feature 520: without the code-page
+            // retry it had - it could not create anything the wide call could not)
+            SalCreateDirectory(path, NULL); // if it fails (e.g. already exists), we do not care...
             if (buf != NULL)
                 lstrcpyn(buf, path, MAX_PATH);
             return TRUE;

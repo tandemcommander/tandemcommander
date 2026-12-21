@@ -948,7 +948,7 @@ BOOL CMallocSpy::DumpLeaks()
                 if (FS_IsValidID((LPITEMIDLIST)pvRequest))
                 {
                     char szTemp[MAX_PATH];
-                    SHGetPathFromIDList((LPCITEMIDLIST)pvRequest, szTemp);
+                    SalGetPathFromIDListU8((LPCITEMIDLIST)pvRequest, szTemp, MAX_PATH);
                     if (szTemp[0])
                     {
                         sprintf(buff, "  Pidl for '%s'", szTemp);
@@ -966,7 +966,7 @@ BOOL CMallocSpy::DumpLeaks()
                     if (SUCCEEDED(SHGetDesktopFolder(&desktopFolder)))
                     {
                         char szTemp[MAX_PATH];
-                        if (SHGetPathFromIDList((LPCITEMIDLIST)pvRequest, szTemp) && szTemp[0] != 0)
+                        if (SalGetPathFromIDListU8((LPCITEMIDLIST)pvRequest, szTemp, MAX_PATH) && szTemp[0] != 0)
                         {
                             sprintf(buff, "  Pidl for '%s'", szTemp);
                             _OutputDebugString(TRUE, buff);

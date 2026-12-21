@@ -520,6 +520,9 @@ public:
     HANDLE LoadImage(HINSTANCE hinst, LPCTSTR lpszName, UINT uType,
                      int cxDesired, int cyDesired, UINT fuLoad);
 
+    HANDLE LoadImageW(HINSTANCE hinst, LPCWSTR lpszName, UINT uType, // feature 520
+                      int cxDesired, int cyDesired, UINT fuLoad);
+
     HCURSOR CreateCursor(HINSTANCE hInst, int xHotSpot, int yHotSpot,
                          int nWidth, int nHeight, CONST VOID* pvANDPlane,
                          CONST VOID* pvXORPlane);
@@ -605,6 +608,8 @@ public:
     HINSTANCE LoadLibraryW(LPCWSTR lpLibFileName); // feature 170: a path outside the code page
 
     HINSTANCE LoadLibraryEx(LPCTSTR lpLibFileName, HANDLE hFile, DWORD dwFlags);
+
+    HINSTANCE LoadLibraryExW(LPCWSTR lpLibFileName, HANDLE hFile, DWORD dwFlags); // feature 520
 
     BOOL FreeLibrary(HMODULE hLibModule);
 

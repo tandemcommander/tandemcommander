@@ -765,7 +765,7 @@ void CFilesWindow::UnpackZIPArchive(CFilesWindow* target, BOOL deleteOp, const c
     else // delete
     {
         //---  ask whether the user is sure they want to delete
-        HICON hIcon = (HICON)HANDLES(LoadImage(Shell32DLL, MAKEINTRESOURCE(WindowsVistaAndLater ? 16777 : 161), // delete icon
+        HICON hIcon = (HICON)HANDLES(LoadImageW(Shell32DLL, MAKEINTRESOURCEW(WindowsVistaAndLater ? 16777 : 161), // delete icon
                                                IMAGE_ICON, 32, 32, IconLRFlags));
         if (!Configuration.CnfrmFileDirDel ||
             CMessageBox(HWindow, MSGBOXEX_YESNO | MSGBOXEX_ESCAPEENABLED | MSGBOXEX_SILENT,
@@ -1414,7 +1414,7 @@ int ScanMoveSelectionForDirLinks(HWND parent, CPanelTmpEnumData* data, const cha
 {
     CALL_STACK_MESSAGE2("ScanMoveSelectionForDirLinks(, , %s, )", sourcePath);
     int containsDirLinks = 0;
-    SetCurrentDirectory(sourcePath);
+    SalSetCurrentDirectoryU8(sourcePath);
     SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_NORMAL);
 
     GetAsyncKeyState(VK_ESCAPE); // initialize GetAsyncKeyState - see help

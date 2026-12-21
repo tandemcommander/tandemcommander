@@ -2039,33 +2039,32 @@ BOOL SalOpenExecute(HWND hWindow, const char* fileName)
     {
         lstrcpyn((char*)SalOpenSharedMem, fileName, MAX_PATH + 200);
 
-        char cmdline[MAX_PATH];
+        // feature 520: the program's folder as UTF-8 and the wide launch - the code-page pair gave
+        // '?' for an install folder outside the code page and salopen.exe never started
+        char cmdline[SAL_MODULE_PATH_U8 + 100];
         cmdline[0] = '"';
-        if (GetModuleFileName(NULL, cmdline + 1, MAX_PATH - 1) == 0)
+        if (!SalGetModuleDirU8(NULL, cmdline + 1, SAL_MODULE_PATH_U8))
             return FALSE;
-        char* ptr = strrchr(cmdline, '\\');
-        if (ptr == NULL)
+        if (!SalPathAppend(cmdline + 1, "utils\\salopen.exe", SAL_MODULE_PATH_U8))
             return FALSE;
-        *ptr = 0;
-        SalPathAppend(cmdline + 1, "utils\\salopen.exe", MAX_PATH - 1);
         char add[100];
         RECT r;
         MultiMonGetClipRectByWindow(GetTopVisibleParent(hWindow), &r, NULL);
         sprintf(add, "\" %u %Iu %u", GetCurrentProcessId(), (DWORD_PTR)SalOpenFileMapping, (DWORD)MAKELPARAM(r.left, r.top));
-        if (strlen(cmdline) + strlen(add) >= MAX_PATH)
+        if (strlen(cmdline) + strlen(add) >= sizeof(cmdline))
             return FALSE;
         strcat(cmdline, add);
 
         // start the salopen.exe process
-        STARTUPINFO si;
-        memset(&si, 0, sizeof(STARTUPINFO));
-        si.cb = sizeof(STARTUPINFO);
+        STARTUPINFOA si;
+        memset(&si, 0, sizeof(si));
+        si.cb = sizeof(si);
         PROCESS_INFORMATION pi;
         {
             CALL_STACK_MESSAGE1("SalOpenExecute::create-process");
-            if (!HANDLES_Q(CreateProcess(NULL, cmdline, NULL, NULL, FALSE,
-                                         CREATE_DEFAULT_ERROR_MODE | NORMAL_PRIORITY_CLASS,
-                                         NULL, NULL, &si, &pi)))
+            if (!SalCreateProcess(NULL, cmdline, NULL, NULL, FALSE,
+                                  CREATE_DEFAULT_ERROR_MODE | NORMAL_PRIORITY_CLASS,
+                                  NULL, NULL, &si, &pi))
             {
                 DWORD err = GetLastError();
                 TRACE_E("SalOpenExecute failed: \"" << cmdline << "\", " << GetErrorText(err));

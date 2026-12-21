@@ -4577,7 +4577,7 @@ BOOL CMainWindow::LoadConfig(BOOL importingOldConfig, const CCommandLineParams* 
         // restart (the registry stores the full path; the restore truncated it)
         char leftPanelPath[SAL_MAX_PATH_UTF8];
         char rightPanelPath[SAL_MAX_PATH_UTF8];
-        GetSystemDirectory(leftPanelPath, MAX_PATH);
+        SalGetSystemDirectoryU8(leftPanelPath, MAX_PATH);
         strcpy(rightPanelPath, leftPanelPath);
         char sysDefDir[MAX_PATH];
         lstrcpyn(sysDefDir, DefaultDir[LowerCase[leftPanelPath[0]] - 'a'], MAX_PATH);

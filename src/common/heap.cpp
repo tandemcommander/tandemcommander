@@ -99,6 +99,7 @@ public:
             // namapuju do pameti vsechny moduly, ve kterych se muzou hlasit memory leaky,
             // tim se v reportu zobrazi jmena .cpp souboru (jinak by tam bylo jen "#File Error#")
             for (int i = 0; i < UsedModulesCount; i++)
+                #pragma warning(suppress : 4995) // code-page call: Debug-only memory-leak report that maps the modules named through the debug service of plug-ins (also of older interfaces) so the report shows file names
                 hUsedModules[i] = LoadLibraryEx(UsedModules[i], NULL, DONT_RESOLVE_DLL_REFERENCES);
 
             // vypise vsechny neuvolnene bloky

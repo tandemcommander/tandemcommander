@@ -104,3 +104,6 @@
 #include "lang\lang.rh"
 #include "salamand.rh"
 #include "resource.rh2"
+
+// feature 520: the code-page Windows file functions are refused by the compiler - keep this include last
+#include "salnocpcalls.h"

@@ -390,7 +390,7 @@ BOOL PrintSystemVersion(FPrintLine PrintLine, void* param, char* buf, char* avbu
 
     // avoid deprecated warning (the function may be removed from the SDK in the future)
     typedef BOOL(WINAPI * FDynGetVersionExA)(LPOSVERSIONINFOA lpVersionInformation);
-    FDynGetVersionExA DynGetVersionExA = (FDynGetVersionExA)GetProcAddress(GetModuleHandle("kernel32.dll"), "GetVersionExA");
+    FDynGetVersionExA DynGetVersionExA = (FDynGetVersionExA)GetProcAddress(GetModuleHandleW(L"kernel32.dll"), "GetVersionExA");
     if (DynGetVersionExA != NULL)
     {
         ZeroMemory(&osvi, sizeof(OSVERSIONINFOEX));
@@ -425,7 +425,7 @@ BOOL PrintSystemVersion(FPrintLine PrintLine, void* param, char* buf, char* avbu
     PrintLine(param, buf, TRUE);
 
     // Call GetNativeSystemInfo if supported or GetSystemInfo otherwise.
-    pGNSI = (PGNSI)GetProcAddress(GetModuleHandle(TEXT("kernel32.dll")), "GetNativeSystemInfo"); // Min: XP
+    pGNSI = (PGNSI)GetProcAddress(GetModuleHandleW(L"kernel32.dll"), "GetNativeSystemInfo"); // Min: XP
     if (pGNSI != NULL)
     {
         pGNSI(&si);
@@ -439,10 +439,10 @@ BOOL PrintSystemVersion(FPrintLine PrintLine, void* param, char* buf, char* avbu
         PrintLine(param, buf, TRUE);
     }
 
-    GetSystemDirectory(avbuf, MAX_PATH);
+    SalGetSystemDirectoryU8(avbuf, MAX_PATH);
     sprintf(buf, "System directory: %s", avbuf);
     PrintLine(param, buf, TRUE);
-    GetWindowsDirectory(avbuf, MAX_PATH);
+    SalGetWindowsDirectoryU8(avbuf, MAX_PATH);
     sprintf(buf, "Windows directory: %s", avbuf);
     PrintLine(param, buf, TRUE);
 
@@ -2501,7 +2501,7 @@ void CCallStack::PrintBugReport(EXCEPTION_POINTERS* Exception, DWORD ThreadID, D
 
                         CQuadWord diskTotalBytes = CQuadWord(-1, -1), diskFreeBytes;
                         ULARGE_INTEGER availBytes, totalBytes, freeBytes;
-                        if (GetDiskFreeSpaceEx(root, &availBytes, &totalBytes, &freeBytes))
+                        if (SalGetDiskFreeSpaceExU8(root, &availBytes, &totalBytes, &freeBytes))
                         {
                             diskTotalBytes.Value = (unsigned __int64)totalBytes.QuadPart;
                             diskFreeBytes.Value = (unsigned __int64)freeBytes.QuadPart;

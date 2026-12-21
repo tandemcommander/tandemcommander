@@ -2447,7 +2447,7 @@ void OpenFolderAndFocusItem(HWND hOwnerWindow, const char* dir, const char* item
         BOOL useOldMethod = TRUE; // SHOpenFolderAndSelectItems is supported from XP onward, and we still run on W2K and XP without SPx
         if (item[0] != 0)         // if no item should be selected, avoid using SHOpenFolderAndSelectItems because it would display the parent directory (see MSDN)
         {
-            HMODULE hShell32 = LoadLibrary("shell32.dll");
+            HMODULE hShell32 = LoadLibraryW(L"shell32.dll");
             if (hShell32 != NULL)
             {
                 typedef HRESULT(WINAPI * F_SHOpenFolderAndSelectItems)(PCIDLIST_ABSOLUTE pidlFolder, UINT cidl, PCUITEMID_CHILD_ARRAY apidl, DWORD dwFlags);
@@ -2593,7 +2593,7 @@ BOOL ResolveNetHoodPath(char* path)
 
     char root[MAX_PATH];
     GetRootPath(root, path);
-    if (GetDriveType(root) != DRIVE_FIXED)
+    if (SalGetDriveTypeU8(root) != DRIVE_FIXED)
         return TRUE; // not a local fixed path -> cannot be NetHood
 
     // feature 286: the folder-shortcut rule (desktop.ini naming the class + target.lnk) reads the

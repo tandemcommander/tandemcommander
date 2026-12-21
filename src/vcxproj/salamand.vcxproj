@@ -926,6 +926,7 @@
     </ClInclude>
     <ClInclude Include="..\portstore.h">
     </ClInclude>
+    <ClInclude Include="..\common\salnocpcalls.h" />
     <ClInclude Include="..\common\salportable.h">
     </ClInclude>
     <ClInclude Include="..\updhttp.h">

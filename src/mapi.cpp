@@ -25,13 +25,13 @@ BOOL CSimpleMAPI::Init(HWND hParent)
     CALL_STACK_MESSAGE_NONE
     if (HLibrary == NULL)
     {
-        HLibrary = HANDLES_Q(LoadLibrary("mapi32.dll"));
+        HLibrary = HANDLES_Q(LoadLibraryW(L"mapi32.dll"));
         if (HLibrary == NULL)
         {
             // under NT4.0 US + IE 4.01 US, mapi32.dll is not installed
             // but I found msoemapi.dll there which has the necessary export and more importantly, it works,
             // so why not try it...
-            HLibrary = HANDLES_Q(LoadLibrary("msoemapi.dll"));
+            HLibrary = HANDLES_Q(LoadLibraryW(L"msoemapi.dll"));
             if (HLibrary == NULL)
             {
                 SalMessageBox(hParent, LoadStr(IDS_EMAILFILES_MAPIERROR), LoadStr(IDS_ERRORTITLE),

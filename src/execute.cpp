@@ -815,7 +815,7 @@ const char* WINAPI ExecuteExpFullPath(HWND msgParent, void* param) // full path 
 const char* WINAPI ExecuteExpWinDir(HWND msgParent, void* param) // full path to the Windows directory
 {
     CExecuteExpData* data = (CExecuteExpData*)param;
-    GetWindowsDirectory(data->Buffer, _countof(data->Buffer));
+    SalGetWindowsDirectoryU8(data->Buffer, (int)_countof(data->Buffer));
     char* s = data->Buffer + strlen(data->Buffer);
     if (s > data->Buffer && *(s - 1) != '\\')
         strcat(data->Buffer, "\\");
@@ -825,7 +825,7 @@ const char* WINAPI ExecuteExpWinDir(HWND msgParent, void* param) // full path to
 const char* WINAPI ExecuteExpSysDir(HWND msgParent, void* param) // full path to the System directory
 {
     CExecuteExpData* data = (CExecuteExpData*)param;
-    GetSystemDirectory(data->Buffer, _countof(data->Buffer));
+    SalGetSystemDirectoryU8(data->Buffer, (int)_countof(data->Buffer));
     char* s = data->Buffer + strlen(data->Buffer);
     if (s > data->Buffer && *(s - 1) != '\\')
         strcat(data->Buffer, "\\");
@@ -863,8 +863,9 @@ const char* WINAPI ExecuteExpDOSWinDir(HWND msgParent, void* param) // DOS full 
 {
     CExecuteExpData* data = (CExecuteExpData*)param;
     char path[MAX_PATH];
-    GetWindowsDirectory(path, MAX_PATH);
-    GetShortPathName(path, data->Buffer, _countof(data->Buffer));
+    SalGetWindowsDirectoryU8(path, MAX_PATH);
+    if (!SalGetShortPathName(path, data->Buffer, (int)_countof(data->Buffer)))
+        data->Buffer[0] = 0;
     char* s = data->Buffer + strlen(data->Buffer);
     if (s > data->Buffer && *(s - 1) != '\\')
         strcat(data->Buffer, "\\");
@@ -875,8 +876,9 @@ const char* WINAPI ExecuteExpDOSSysDir(HWND msgParent, void* param) // DOS full 
 {
     CExecuteExpData* data = (CExecuteExpData*)param;
     char path[MAX_PATH];
-    GetSystemDirectory(path, MAX_PATH);
-    GetShortPathName(path, data->Buffer, _countof(data->Buffer));
+    SalGetSystemDirectoryU8(path, MAX_PATH);
+    if (!SalGetShortPathName(path, data->Buffer, (int)_countof(data->Buffer)))
+        data->Buffer[0] = 0;
     char* s = data->Buffer + strlen(data->Buffer);
     if (s > data->Buffer && *(s - 1) != '\\')
         strcat(data->Buffer, "\\");
@@ -909,7 +911,7 @@ const char* WINAPI ExecuteExpFullPath2(HWND msgParent, void* param) // full path
 const char* WINAPI ExecuteExpWinDir2(HWND msgParent, void* param) // full path to the Windows directory without trailing '\\'
 {
     CExecuteExpData* data = (CExecuteExpData*)param;
-    GetWindowsDirectory(data->Buffer, _countof(data->Buffer));
+    SalGetWindowsDirectoryU8(data->Buffer, (int)_countof(data->Buffer));
     char* s = data->Buffer + strlen(data->Buffer);
     if (s > data->Buffer && *(s - 1) == '\\')
         *(s - 1) = 0;
@@ -919,7 +921,7 @@ const char* WINAPI ExecuteExpWinDir2(HWND msgParent, void* param) // full path t
 const char* WINAPI ExecuteExpSysDir2(HWND msgParent, void* param) // full path to the System directory without trailing '\\'
 {
     CExecuteExpData* data = (CExecuteExpData*)param;
-    GetSystemDirectory(data->Buffer, _countof(data->Buffer));
+    SalGetSystemDirectoryU8(data->Buffer, (int)_countof(data->Buffer));
     char* s = data->Buffer + strlen(data->Buffer);
     if (s > data->Buffer && *(s - 1) == '\\')
         *(s - 1) = 0;
@@ -1226,6 +1228,7 @@ const char* WINAPI MFLFileDataExpDOSPath(HWND msgParent, void* param)
 {
     CFileDataExpData* data = (CFileDataExpData*)param;
     char dosPath[MAX_PATH];
+#pragma warning(suppress : 4995) // code-page call: the $(DOSPath) user-menu expansion waits for its shell-boundary pass; encoding-sites-069-chose-not-to-convert
     if (!GetShortPathName(data->Path, dosPath, MAX_PATH))
     {
         TRACE_E("Unexpected situation in FileDataExpDOSPath().");

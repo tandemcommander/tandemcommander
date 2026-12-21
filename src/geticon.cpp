@@ -74,7 +74,10 @@ static DWORD_PTR SalSHGetFileInfoIcons(const char* u8path, DWORD attrs, SHFILEIN
 {
     WCHAR* w = SalU8ToWAlloc(u8path);
     if (w == NULL) // not valid UTF-8 (transitional): legacy A call
+    {
+#pragma warning(suppress : 4995) // code-page call: the plug-in service GetFileIcon may get code-page text from an older plug-in; plugin-ansi-services-interface-decision
         return SHGetFileInfo(u8path, attrs, sfi, sizeof(SHFILEINFO), flags);
+    }
     SHFILEINFOW sfiW;
     ZeroMemory(&sfiW, sizeof(sfiW));
     DWORD_PTR res = SHGetFileInfoW(w, attrs, &sfiW, sizeof(sfiW), flags);

@@ -259,7 +259,7 @@ unsigned ThreadViewerMessageLoopBody(void* parameter)
     //  CALL_STACK_MESSAGE1("MoresStanislav: ThreadViewerMessageLoopBody 3");
 
     // feature 515 (second opinion, review 2): the window's creation and first show are the viewer's own code too - a close
-    // dispatched while they wait on another thread (an incoming sent message) is pending until OpenFile ends
+    // dispatched while they wait on another thread (an incoming sent message) is pending until OpenViewedFile ends
     SalNestedEnter(ViewerThreadNestedClose());
     if (data->Success &&
         view->CreateEx(Configuration.AlwaysOnTop ? WS_EX_TOPMOST : 0,
@@ -318,14 +318,14 @@ unsigned ThreadViewerMessageLoopBody(void* parameter)
         CALL_STACK_MESSAGE1("ThreadViewerMessageLoopBody::message_loop");
         HWND viewHWindow = view->HWindow; // because WM_QUIT leaves the window object unallocated
         // feature 515: a close request that arrived inside a loop of the viewer's own code (its
-        // long-line question during this OpenFile, any box, dialog or menu) is pending; it is carried
+        // long-line question during this OpenViewedFile, any box, dialog or menu) is pending; it is carried
         // out here, where none of the viewer's code is on the stack - as a WM_CLOSE at depth 1, the
         // same close as before (settings saved at WM_DESTROY)
         CSalNestedCloseState* nested = ViewerThreadNestedClose();
         if (SalGetFullName(name))
         {
-            CViewerNestedScope openScope; // OpenFile is the viewer's own code like its window procedure
-            view->OpenFile(name, caption, wholeCaption);
+            CViewerNestedScope openScope; // OpenViewedFile is the viewer's own code like its window procedure
+            view->OpenViewedFile(name, caption, wholeCaption);
         }
         if (SalNestedTakePending(nested) && IsWindow(viewHWindow))
             SendMessageW(viewHWindow, WM_CLOSE, 0, 0);
@@ -888,9 +888,9 @@ void CViewerWindow::HeightChanged(BOOL& fatalErr)
     }
 }
 
-void CViewerWindow::OpenFile(const char* file, const char* caption, BOOL wholeCaption)
+void CViewerWindow::OpenViewedFile(const char* file, const char* caption, BOOL wholeCaption)
 {
-    CALL_STACK_MESSAGE3("CViewerWindow::OpenFile(%s, %s)", file, caption);
+    CALL_STACK_MESSAGE3("CViewerWindow::OpenViewedFile(%s, %s)", file, caption);
     // long-path: use the `file` argument directly; no fixed MAX_PATH intermediate
     // buffer (the name/path may exceed MAX_PATH, so an intermediate would overrun)
 

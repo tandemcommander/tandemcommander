@@ -1226,7 +1226,7 @@ CQuadWord MyGetDiskFreeSpace(const char* path, CQuadWord* total)
     char ourPath[MAX_PATH + 200];
     lstrcpyn(ourPath, path, MAX_PATH + 200);
     SalPathAddBackslash(ourPath, MAX_PATH + 200);
-    if (GetDiskFreeSpaceEx(ourPath, &availBytes, &totalBytes, &freeBytes))
+    if (SalGetDiskFreeSpaceExU8(ourPath, &availBytes, &totalBytes, &freeBytes))
     {
         ret.Value = (unsigned __int64)availBytes /*freeBytes*/.QuadPart; // I used availBytes instead of freeBytes because a user Jan Kobr <jan.kobr@pvk.cz> reported that we were showing 35GB instead of 2GB of free space (it was a Novell network disk with quotas under XP)
         if (total != NULL)
@@ -1251,7 +1251,7 @@ UINT GetDriveTypeForDriveLetterPath(const char* path)
 {
     char root[4] = " :\\";
     root[0] = path[0];
-    return GetDriveType(root);
+    return SalGetDriveTypeU8(root);
 }
 
 BOOL IsUNCPath(const char* path)
@@ -1449,6 +1449,7 @@ static BOOL GetDiskFreeSpaceU8(const char* u8Root, LPDWORD sectorsPerCluster,
         return GetDiskFreeSpaceW(rootW, sectorsPerCluster, bytesPerSector,
                                  freeClusters, totalClusters);
     // not convertible (transitional): keep the legacy call
+#pragma warning(suppress : 4995) // code-page call: the plug-in service SalGetDiskFreeSpace may get code-page text from an older plug-in; plugin-ansi-services-interface-decision
     return GetDiskFreeSpace(u8Root, sectorsPerCluster, bytesPerSector,
                             freeClusters, totalClusters);
 }
@@ -1463,7 +1464,7 @@ BOOL MyGetDiskFreeSpace(const char* path, LPDWORD lpSectorsPerCluster,
     lstrcpyn(resPath, path, MAX_PATH);
     ResolveSubsts(resPath);
     GetRootPath(ourPath, resPath);
-    if (!IsUNCPath(ourPath) && GetDriveType(ourPath) == DRIVE_FIXED) // reparse points only make sense to look for on fixed disks
+    if (!IsUNCPath(ourPath) && SalGetDriveTypeU8(ourPath) == DRIVE_FIXED) // reparse points only make sense to look for on fixed disks
     {                                                                // gradually try shortening the path; on a mounted directory it can return the mounted disk parameters
         // if it is not a root path, try traversing the reparse points as well
         BOOL cutPathIsPossible = TRUE;
@@ -1500,6 +1501,7 @@ static BOOL GetVolumeInformationU8(const char* u8Root,
     WCHAR rootW[MAX_PATH];
     if (SalU8ToW(u8Root, -1, rootW, _countof(rootW)) == 0)
     { // not convertible (transitional): keep the legacy call
+#pragma warning(suppress : 4995) // code-page call: the plug-in service SalGetVolumeInformation may get code-page text from an older plug-in; plugin-ansi-services-interface-decision
         return GetVolumeInformation(u8Root, volName, volNameSize, serial,
                                     maxComponent, fsFlags, fsName, fsNameSize);
     }
@@ -1537,7 +1539,7 @@ BOOL MyGetVolumeInformation(const char* path, char* rootOrCurReparsePoint, char*
     lstrcpyn(resPath, path, MAX_PATH);
     ResolveSubsts(resPath);
     GetRootPath(ourPath, resPath);
-    if (!IsUNCPath(ourPath) && GetDriveType(ourPath) == DRIVE_FIXED) // reparse points only make sense to look for on fixed disks
+    if (!IsUNCPath(ourPath) && SalGetDriveTypeU8(ourPath) == DRIVE_FIXED) // reparse points only make sense to look for on fixed disks
     {                                                                // gradually try shortening the path; on a mounted directory it can return the mounted disk parameters
         // if it is not a root path, try traversing the reparse points as well
         BOOL rootOrCurReparsePointSet = FALSE;
@@ -1893,7 +1895,7 @@ BOOL GetCurrentLocalReparsePoint(const char* path, char* currentReparsePoint, BO
 // variant reinterpreted UTF-8 through the code page, so every non-ASCII path came
 // back DRIVE_NO_ROOT_DIR and the Recycle Bin was silently lost for it (DEL showed
 // the direct-delete confirmation and deleted permanently, like SHIFT+DEL)
-static UINT SalGetDriveTypeU8(const char* u8Path)
+static UINT DriveTypeU8OrCodePage(const char* u8Path)
 {
     WCHAR wPath[MAX_PATH + 10];
     if (SalU8ToW(u8Path, -1, wPath, _countof(wPath)) == 0 &&
@@ -1916,7 +1918,7 @@ UINT MyGetDriveType(const char* path)
         // instead of by a silently truncated copy (which used to yield
         // DRIVE_NO_ROOT_DIR and cost the Recycle Bin)
         GetRootPath(ourPath, path);
-        return SalGetDriveTypeU8(ourPath);
+        return DriveTypeU8OrCodePage(ourPath);
     }
     lstrcpyn(resPath, path, MAX_PATH);
     ResolveSubsts(resPath);
@@ -1924,14 +1926,14 @@ UINT MyGetDriveType(const char* path)
     UINT ret = DRIVE_UNKNOWN;
     if (!IsUNCPath(ourPath))
     {
-        UINT drvType = SalGetDriveTypeU8(ourPath);
+        UINT drvType = DriveTypeU8OrCodePage(ourPath);
         if (drvType == DRIVE_FIXED) // reparse points only make sense to look for on fixed disks
         {                           // gradually try shortening the path; on a mounted directory it can return the mounted disk parameters
             // if it is not a root path, try traversing the reparse points as well
             BOOL cutPathIsPossible = TRUE;
             ResolveLocalPathWithReparsePoints(ourPath, path, &cutPathIsPossible, NULL, NULL, NULL, NULL, NULL);
 
-            while ((ret = SalGetDriveTypeU8(ourPath)) == DRIVE_UNKNOWN)
+            while ((ret = DriveTypeU8OrCodePage(ourPath)) == DRIVE_UNKNOWN)
             { // NOTE: differs from MyGetVolumeInformation because GetDriveType returns success for any path (not just root + mounted volume)
                 if (!cutPathIsPossible || !CutDirectory(ourPath))
                     break; // we must not cut it or even the root did not succeed; end with error
@@ -1942,7 +1944,7 @@ UINT MyGetDriveType(const char* path)
             ret = drvType;
     }
     else
-        ret = SalGetDriveTypeU8(ourPath);
+        ret = DriveTypeU8OrCodePage(ourPath);
     return ret;
 }
 
@@ -3371,13 +3373,13 @@ BOOL IsSLGFileValid(HINSTANCE hModule, HINSTANCE hSLG, WORD& slgLangID, char* is
 
     if (!slgVer.ReadResource(hSLG, VS_VERSION_INFO))
     {
-        GetModuleFileName(hSLG, path, MAX_PATH);
+        SalGetModuleFileNameU8(hSLG, path, MAX_PATH); // feature 520: UTF-8, "" when it does not fit
         TRACE_E("Unable to load VERSIONINFO resource from SLG module: " << path);
         return FALSE;
     }
     if (!moduleVer.ReadResource(hModule, VS_VERSION_INFO))
     {
-        GetModuleFileName(hModule, path, MAX_PATH);
+        SalGetModuleFileNameU8(hModule, path, MAX_PATH); // feature 520: UTF-8, "" when it does not fit
         TRACE_E("Unable to load VERSIONINFO resource from plugin: " << path);
         return FALSE;
     }
@@ -3398,9 +3400,9 @@ BOOL IsSLGFileValid(HINSTANCE hModule, HINSTANCE hSLG, WORD& slgLangID, char* is
         char ver2[20];
         sprintf(ver2, "%08X%08X", ((VS_FIXEDFILEINFO*)slgBuf)->dwFileVersionMS,
                 ((VS_FIXEDFILEINFO*)slgBuf)->dwFileVersionLS);
-        GetModuleFileName(hModule, path, MAX_PATH);
+        SalGetModuleFileNameU8(hModule, path, MAX_PATH); // feature 520: UTF-8, "" when it does not fit
         TRACE_E("Plugin and SLG module are not of the same version (0x" << ver1 << " != 0x" << ver2 << "). Plugin: " << path);
-        GetModuleFileName(hSLG, path, MAX_PATH);
+        SalGetModuleFileNameU8(hSLG, path, MAX_PATH); // feature 520: UTF-8, "" when it does not fit
         TRACE_E("... SLG module: " << path);
         return FALSE;
     }
@@ -3410,7 +3412,7 @@ BOOL IsSLGFileValid(HINSTANCE hModule, HINSTANCE hSLG, WORD& slgLangID, char* is
         isIncomplete[0] = 0;
         if (!slgVer.QueryString("\\StringFileInfo\\040904b0\\SLGIncomplete", isIncomplete, ISSLGINCOMPLETE_SIZE))
         {
-            GetModuleFileName(hSLG, path, MAX_PATH);
+            SalGetModuleFileNameU8(hSLG, path, MAX_PATH); // feature 520: UTF-8, "" when it does not fit
             TRACE_E("Missing SLGIncomplete value in VERSIONINFO resource in SLG module: " << path);
             return FALSE;
         }
@@ -3419,7 +3421,7 @@ BOOL IsSLGFileValid(HINSTANCE hModule, HINSTANCE hSLG, WORD& slgLangID, char* is
     // extract the language in which the SLG is written
     if (!slgVer.QueryValue("\\VarFileInfo\\Translation", &slgBuf, &slgSize))
     {
-        GetModuleFileName(hSLG, path, MAX_PATH);
+        SalGetModuleFileNameU8(hSLG, path, MAX_PATH); // feature 520: UTF-8, "" when it does not fit
         TRACE_E("Missing Translation value in VERSIONINFO resource in SLG module: " << path);
         return FALSE;
     }

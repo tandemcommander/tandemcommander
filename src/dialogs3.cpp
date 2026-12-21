@@ -1593,7 +1593,7 @@ void CDriveInfo::Transfer(CTransferInfo& ti)
 
         CQuadWord diskTotalBytes = CQuadWord(-1, -1), diskFreeBytes;
         ULARGE_INTEGER availBytes, totalBytes, freeBytes;
-        if (GetDiskFreeSpaceEx(volumePathWithBackslash, &availBytes, &totalBytes, &freeBytes))
+        if (SalGetDiskFreeSpaceExU8(volumePathWithBackslash, &availBytes, &totalBytes, &freeBytes))
         {
             diskTotalBytes.Value = (unsigned __int64)totalBytes.QuadPart;
             diskFreeBytes.Value = (unsigned __int64)availBytes.QuadPart;
@@ -1714,20 +1714,18 @@ void CDriveInfo::Transfer(CTransferInfo& ti)
             lstrcpyn(buff, volumePathWithBackslash, 300);
             if (buff[0] != 0 && buff[1] == ':' && strlen(buff) <= 3)
                 buff[2] = 0; // "x:\\" -> "x:"
-            DWORD l = MAX_PATH;
             // feature 069 (F-P1-14/F-P2-07): the template above is UTF-8 now, so
             // these two must be as well - the row renders correctly today only
             // because template and argument were both code-page bytes, and a
             // share name outside the code page came back as "?" anyway
+            // feature 520: no code-page retry - it gave the same failure, or code-page
+            // bytes drawn as UTF-8
             WCHAR buffW[MAX_PATH];
             WCHAR remoteNameW[MAX_PATH];
             DWORD lW = _countof(remoteNameW);
             remoteNameValid = SalU8ToW(buff, -1, buffW, _countof(buffW)) != 0 &&
                               WNetGetConnectionW(buffW, remoteNameW, &lW) == NO_ERROR &&
                               SalWToU8(remoteNameW, -1, remoteName, MAX_PATH) != 0;
-            if (!remoteNameValid)
-                remoteNameValid = (WNetGetConnection(buff, remoteName, &l) == NO_ERROR);
-            l = 100;
             // 'userName' is char[100], NOT MAX_PATH - the wide buffer is capped
             // to match, and SalWToU8 is told the real destination size
             WCHAR userNameW[100];
@@ -1735,8 +1733,6 @@ void CDriveInfo::Transfer(CTransferInfo& ti)
             userNameValid = SalU8ToW(buff, -1, buffW, _countof(buffW)) != 0 &&
                             WNetGetUserW(buffW, userNameW, &luW) == NO_ERROR &&
                             SalWToU8(userNameW, -1, userName, sizeof(userName)) != 0;
-            if (!userNameValid)
-                userNameValid = (WNetGetUser(buff, userName, &l) == NO_ERROR);
         }
         //---  GetDriveType - display
         if (!err)
@@ -2444,7 +2440,7 @@ CChangeIconDialog::~CChangeIconDialog()
 
 void CChangeIconDialog::GetShell32(char* fileName)
 {
-    GetSystemDirectory(fileName, MAX_PATH);
+    SalGetSystemDirectoryU8(fileName, MAX_PATH);
     SalPathAppend(fileName, "SHELL32.DLL", MAX_PATH);
     WCHAR* fileNameW = SalU8ToWAlloc(fileName); // the name is UTF-8 (feature 004)
     if (fileNameW != NULL)
@@ -2505,8 +2501,8 @@ BOOL CChangeIconDialog::LoadIcons()
     WCHAR fileNameW[MAX_PATH]; // the name is UTF-8 (feature 004): read as wide text
     fileNameW[0] = 0;
     GetDlgItemTextW(HWindow, IDE_CHI_FILENAME, fileNameW, _countof(fileNameW));
-    if (SalWToU8(fileNameW, -1, fileName, MAX_PATH) == 0) // UTF-8 does not fit: keep the legacy A call
-        GetDlgItemText(HWindow, IDE_CHI_FILENAME, fileName, MAX_PATH);
+    if (SalWToU8(fileNameW, -1, fileName, MAX_PATH) == 0) // UTF-8 does not fit: refused (feature 520: never the code-page form)
+        fileName[0] = 0;
     int counter = 0;
 
 AGAIN:
@@ -2526,15 +2522,15 @@ AGAIN:
     }
 
     // enumeration of icons from *.ICO, *.EXE, *.DLL files, including 16-bit PE
-    // the name is UTF-8 (feature 004): extract via the W API; on conversion failure keep the legacy A call
+    // the name is UTF-8 (feature 004): extract via the W API; a name that cannot be converted has no icons (feature 520)
     BOOL fileNameWValid = SalU8ToW(fileName, -1, fileNameW, _countof(fileNameW)) != 0;
-    int iconsCount = fileNameWValid ? ExtractIconExW(fileNameW, -1, NULL, NULL, 0) : ExtractIconEx(fileName, -1, NULL, NULL, 0);
+    int iconsCount = fileNameWValid ? ExtractIconExW(fileNameW, -1, NULL, NULL, 0) : 0;
     if (iconsCount > 0)
     {
         Icons = new HICON[iconsCount];
         if (Icons != NULL)
         {
-            IconsCount = fileNameWValid ? ExtractIconExW(fileNameW, 0, Icons, NULL, iconsCount) : ExtractIconEx(fileName, 0, Icons, NULL, iconsCount);
+            IconsCount = fileNameWValid ? ExtractIconExW(fileNameW, 0, Icons, NULL, iconsCount) : 0;
             // add the HIcon handle to HANDLES
             for (DWORD i = 0; i < IconsCount; i++)
                 HANDLES_ADD(__htIcon, __hoLoadImage, Icons[i]);

@@ -279,7 +279,7 @@ void CFilesWindow::PluginFSFilesAction(CPluginFSActionType type)
                     int res;
                     if (Configuration.CnfrmFileDirDel)
                     {                                                                                                           // ask only if the user wants it
-                        HICON hIcon = (HICON)HANDLES(LoadImage(Shell32DLL, MAKEINTRESOURCE(WindowsVistaAndLater ? 16777 : 161), // delete icon
+                        HICON hIcon = (HICON)HANDLES(LoadImageW(Shell32DLL, MAKEINTRESOURCEW(WindowsVistaAndLater ? 16777 : 161), // delete icon
                                                                IMAGE_ICON, 32, 32, IconLRFlags));
                         int myRes = CMessageBox(HWindow, MSGBOXEX_YESNO | MSGBOXEX_ESCAPEENABLED | MSGBOXEX_SILENT,
                                                 LoadStr(IDS_CONFIRM_DELETE_TITLE), &str, NULL,
@@ -732,7 +732,7 @@ void CFilesWindow::DragDropToArcOrFS(CTmpDragDropOperData* data)
                         SalDeleteFile(data->ArchiveOrFSName);
                     }
                     //---  actual packing
-                    SetCurrentDirectory(data->Data->SrcPath);
+                    SalSetCurrentDirectoryU8(data->Data->SrcPath);
                     SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_NORMAL);
                     if (PackCompress(HWindow, this, data->ArchiveOrFSName, data->ArchivePathOrUserPart,
                                      !data->Copy, data->Data->SrcPath, PanelEnumDiskSelection, &dataEnum))

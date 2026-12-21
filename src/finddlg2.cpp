@@ -198,7 +198,7 @@ void CFindDialog::OnDelete(BOOL toRecycle)
         _snprintf_s(subject, _TRUNCATE, LoadStrU8(IDS_CONFIRM_RECYCLE), expanded);
         CTruncatedString str;
         str.Set(subject, oneName);
-        HICON hIcon = (HICON)HANDLES(LoadImage(Shell32DLL, MAKEINTRESOURCE(16777), // delete icon
+        HICON hIcon = (HICON)HANDLES(LoadImageW(Shell32DLL, MAKEINTRESOURCEW(16777), // delete icon
                                                IMAGE_ICON, 32, 32, IconLRFlags));
         int res = CMessageBox(HWindow, MSGBOXEX_YESNO | MSGBOXEX_ESCAPEENABLED | MSGBOXEX_SILENT,
                               LoadStrU8(IDS_CONFIRM_DELETE_TITLE), &str, NULL,

@@ -820,10 +820,10 @@ BOOL CFilesWindow::ChangeToFixedDrive(HWND parent, BOOL* noChange, BOOL refreshL
         *noChange = TRUE;
     char sysDir[MAX_PATH];
     char root[4] = " :\\";
-    if (GetWindowsDirectory(sysDir, MAX_PATH) != 0 && sysDir[0] != 0 && sysDir[1] == ':')
+    if (SalGetWindowsDirectoryU8(sysDir, MAX_PATH) != 0 && sysDir[0] != 0 && sysDir[1] == ':')
     {
         root[0] = sysDir[0];
-        if (GetDriveType(root) == DRIVE_FIXED)
+        if (SalGetDriveTypeU8(root) == DRIVE_FIXED)
         {
             TopIndexMem.Clear(); // long jump
             return ChangePathToDisk(parent, root, -1, NULL, noChange, refreshListBox, canForce,
@@ -838,7 +838,7 @@ BOOL CFilesWindow::ChangeToFixedDrive(HWND parent, BOOL* noChange, BOOL refreshL
         if (disks & 1)
         {
             root[0] = d;
-            if (GetDriveType(root) == DRIVE_FIXED)
+            if (SalGetDriveTypeU8(root) == DRIVE_FIXED)
             {
                 TopIndexMem.Clear(); // long jump
                 return ChangePathToDisk(parent, root, -1, NULL, noChange, refreshListBox, canForce,
@@ -883,19 +883,23 @@ void CFilesWindow::ConnectNet(BOOL readOnlyUNC, const char* netRootPath, BOOL ch
     const char* netPath = netRootPath == NULL ? GetPath() : netRootPath;
     if (netPath[0] == '\\' && netPath[1] == '\\') // UNC path
     {
-        CONNECTDLGSTRUCT cs;
+        // feature 520: the wide dialog with the UTF-8 share root converted whole (the code-page
+        // one showed and connected '?' for a share name outside the code page)
+        CONNECTDLGSTRUCTW cs;
         cs.cbStructure = sizeof(cs);
         cs.hwndOwner = HWindow;
-        NETRESOURCE nr;
+        NETRESOURCEW nr;
         memset(&nr, 0, sizeof(nr));
         char root[MAX_PATH];
         GetRootPath(root, netPath);
         root[strlen(root) - 1] = 0;
-        nr.lpRemoteName = root;
+        WCHAR* rootW = SalU8ToWAlloc(root, -1);
+        nr.lpRemoteName = rootW;
         nr.dwType = RESOURCETYPE_DISK;
         cs.lpConnRes = &nr;
         cs.dwFlags = readOnlyUNC ? CONNDLG_RO_PATH : CONNDLG_USE_MRU;
-        success = WNetConnectionDialog1(&cs) == WN_SUCCESS;
+        success = rootW != NULL && WNetConnectionDialog1W(&cs) == WN_SUCCESS;
+        free(rootW);
     }
     else
         success = WNetConnectionDialog(HWindow, RESOURCETYPE_DISK) == NO_ERROR;
@@ -2183,10 +2187,10 @@ BOOL CFilesWindow::ChangePathToDisk(HWND parent, const char* path, int suggested
                         char sysDir[MAX_PATH];
                         char root[4] = " :\\";
                         BOOL done = FALSE;
-                        if (GetWindowsDirectory(sysDir, MAX_PATH) != 0 && sysDir[0] != 0 && sysDir[1] == ':')
+                        if (SalGetWindowsDirectoryU8(sysDir, MAX_PATH) != 0 && sysDir[0] != 0 && sysDir[1] == ':')
                         {
                             root[0] = sysDir[0];
-                            if (GetDriveType(root) == DRIVE_FIXED)
+                            if (SalGetDriveTypeU8(root) == DRIVE_FIXED)
                                 done = TRUE;
                         }
                         if (!done)
@@ -2199,7 +2203,7 @@ BOOL CFilesWindow::ChangePathToDisk(HWND parent, const char* path, int suggested
                                 if (disks & 1)
                                 {
                                     root[0] = d;
-                                    if (GetDriveType(root) == DRIVE_FIXED)
+                                    if (SalGetDriveTypeU8(root) == DRIVE_FIXED)
                                         break; // we have our "escape drive"
                                 }
                                 disks >>= 1;

@@ -2169,8 +2169,9 @@ void PackAutoconfig(HWND parent)
 
     // stop refreshes in the main window
     BeginStopRefresh();
-    // determine the buffer needed for drives to search
-    DWORD size = GetLogicalDriveStrings(0, NULL);
+    // determine the buffer needed for drives to search: "X:\" for each of the 26 letters + the
+    // closing NUL (feature 520: the roots from GetLogicalDrives, not the code-page string call)
+    DWORD size = 26 * 4 + 1;
     char* sysDrives = (char*)HANDLES(GlobalAlloc(GMEM_FIXED, size));
     char* drives = (char*)HANDLES(GlobalAlloc(GMEM_FIXED, size));
     if (sysDrives == NULL || drives == NULL)
@@ -2183,10 +2184,20 @@ void PackAutoconfig(HWND parent)
     }
     else
     {
-        DWORD newSize = GetLogicalDriveStrings(size, sysDrives);
-        if (newSize > size)
-            TRACE_E("The drives buffer size requested by system is too small...");
-        else
+        DWORD driveMask = GetLogicalDrives();
+        char* root = sysDrives;
+        for (int letter = 0; letter < 26; letter++)
+        {
+            if (driveMask & (1 << letter))
+            {
+                root[0] = (char)('A' + letter);
+                root[1] = ':';
+                root[2] = '\\';
+                root[3] = 0;
+                root += 4;
+            }
+        }
+        *root = 0;
         {
             char* dstDrive = drives;
             // skip non-fixed drives...
@@ -2194,7 +2205,7 @@ void PackAutoconfig(HWND parent)
             while (*srcDrive != '\0')
             {
                 // what kind is it? is it worth our time?
-                if (GetDriveType(srcDrive) == DRIVE_FIXED)
+                if (SalGetDriveTypeU8(srcDrive) == DRIVE_FIXED)
                 {
                     strcpy(dstDrive, srcDrive);
                     dstDrive += strlen(dstDrive) + 1;

@@ -244,6 +244,7 @@ CFilesWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             ProgressDialogActivateDrop = LastWndFromGetData;
             UnpackZIPArchive(NULL, FALSE, tgtPath);
             ProgressDialogActivateDrop = NULL; // pro dalsi pouziti progress dialogu musime globalku vycistit
+#pragma warning(suppress : 4995) // code-page call: the target path is the code-page text of the shell extension's copy hook; copy-hook-for-drag-out-of-archives
             SHChangeNotify(SHCNE_UPDATEDIR, SHCNF_PATH, tgtPath, NULL);
         }
         free(tgtPath);
@@ -335,6 +336,7 @@ CFilesWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 if (tgtPath[0] == '\\' && tgtPath[1] == '\\' || // UNC cesta
                     tgtPath[0] != 0 && tgtPath[1] == ':')       // klasicka diskova cesta (C:\path)
                 {
+#pragma warning(suppress : 4995) // code-page call: the target path is the code-page text of the shell extension's copy hook; copy-hook-for-drag-out-of-archives
                     SHChangeNotify(SHCNE_UPDATEDIR, SHCNF_PATH, tgtPath, NULL);
                 }
 

@@ -3553,8 +3553,9 @@ BOOL CPlugins::EnumInstalledModules(int* index, char* module, char* version)
     CALL_STACK_MESSAGE1("CPlugins::EnumInstalledModules()");
     if (*index == 0)
     {
-        // obtain the full name of salamand.exe
-        GetModuleFileName(HInstance, module, MAX_PATH);
+        // obtain the full name of salamand.exe (feature 520: UTF-8 like the plug-in names below;
+        // "" when it does not fit the plug-in's MAX_PATH buffer - never the code-page or a cut form)
+        SalGetModuleFileNameU8(HInstance, module, MAX_PATH);
         // obtain the version
         const char* s = SALAMANDER_TEXT_VERSION;
         while (*s != 0 && (*s < '0' || *s > '9'))
@@ -3573,10 +3574,17 @@ BOOL CPlugins::EnumInstalledModules(int* index, char* module, char* version)
             if ((*s != '\\' || *(s + 1) != '\\') && // not UNC
                 (*s == 0 || *(s + 1) != ':'))       // not "c:" -> relative path to packers
             {
-                GetModuleFileName(HInstance, module, MAX_PATH);
-                s = strrchr(module, '\\') + 1;
-                strcpy(s, "plugins\\");
-                strcat(s, data->DLLName);
+                char* slash;
+                if (SalGetModuleFileNameU8(HInstance, module, MAX_PATH) &&
+                    (slash = strrchr(module, '\\')) != NULL &&
+                    (slash + 1 - module) + strlen("plugins\\") + strlen(data->DLLName) < MAX_PATH)
+                {
+                    s = slash + 1;
+                    strcpy(s, "plugins\\");
+                    strcat(s, data->DLLName);
+                }
+                else
+                    module[0] = 0; // feature 520: does not fit - never cut, never past the buffer
             }
             else
                 strcpy(module, s);

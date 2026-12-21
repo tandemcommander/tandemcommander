@@ -699,7 +699,7 @@ void CIconCache::SetIconSize(CIconSizeEnum iconSize)
 BOOL ReadDirectoryIconAndTypeAux(CIconList* iconList, int index, CIconSizeEnum iconSize)
 {
     char systemDir[MAX_PATH];
-    GetSystemDirectory(systemDir, MAX_PATH);
+    SalGetSystemDirectoryU8(systemDir, MAX_PATH);
     HICON hIcon;
     __try
     {
@@ -806,6 +806,7 @@ BOOL GetIconFromAssocAux(BOOL initFlagAndIndexes, HKEY root, const char* keyName
 
                 if (type2 == REG_EXPAND_SZ)
                 {
+#pragma warning(suppress : 4995) // code-page call: the icon location is read through the code-page registry facade and every consumer reads it so; encoding-sites-069-chose-not-to-convert
                     DWORD auxRes = ExpandEnvironmentStrings(buf, iconLocation, MAX_PATH + 10);
                     if (auxRes == 0 || auxRes > MAX_PATH + 10)
                     {

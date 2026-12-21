@@ -758,6 +758,9 @@
     <ClInclude Include="..\portstore.h">
       <Filter>h</Filter>
     </ClInclude>
+    <ClInclude Include="..\common\salnocpcalls.h">
+      <Filter>h</Filter>
+    </ClInclude>
     <ClInclude Include="..\common\salportable.h">
       <Filter>h</Filter>
     </ClInclude>

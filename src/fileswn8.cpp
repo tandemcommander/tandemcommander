@@ -1196,7 +1196,7 @@ void CFilesWindow::FilesAction(CActionType type, CFilesWindow* target, int count
             // "Display delete confirmation dialog" asks, as the shell itself asked before (feature 518)
             if (recycle != 1 ? Configuration.CnfrmFileDirDel : SalWindowsConfirmsRecycle())
             {
-                HICON hIcon = (HICON)HANDLES(LoadImage(Shell32DLL, MAKEINTRESOURCE(WindowsVistaAndLater ? 16777 : 161), // delete icon
+                HICON hIcon = (HICON)HANDLES(LoadImageW(Shell32DLL, MAKEINTRESOURCEW(WindowsVistaAndLater ? 16777 : 161), // delete icon
                                                        IMAGE_ICON, 32, 32, IconLRFlags));
                 int myRes = CMessageBox(HWindow, MSGBOXEX_YESNO | MSGBOXEX_ESCAPEENABLED | MSGBOXEX_SILENT,
                                         LoadStr(IDS_CONFIRM_DELETE_TITLE), &str, NULL,

@@ -34620,6 +34620,7 @@ static void TestDarkControls512()
 #include "diskmap514_tests.inc" // feature 514
 #include "rb518_tests.inc"   // feature 518: path length in UTF-16 units, the Recycle Bin delete
 #include "cp519_tests.inc"   // feature 519: wide wrappers for the code-page calls on UTF-8 paths
+#include "cp520_tests.inc"   // feature 520: UTF-8 services that replaced the core's code-page calls
 
 int main(int argc, char** argv)
 {
@@ -34934,6 +34935,7 @@ int main(int argc, char** argv)
     TestPathFits518();
     TestShellDelete518();
     TestWrappers519();
+    TestWrappers520();
 
     printf("saltests: %d checks, %d failed\n", g_checks, g_failures);
     return g_failures;

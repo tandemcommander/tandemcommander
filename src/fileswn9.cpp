@@ -680,11 +680,21 @@ BOOL CFilesWindow::PostProcessPathFromUser(HWND parent, char* buff, int buffSize
 
     if (IsFileURLPath(buff)) // it is a URL: convert URL (file://) to a Windows path
     {
-        char path[MAX_PATH];
-        DWORD pathLen = _countof(path);
-        if (PathCreateFromUrl(buff, path, &pathLen, 0) == S_OK)
-            lstrcpyn(buff, path, buffSize);
-        else
+        // feature 520: the wide conversion - the code-page one read the UTF-8 URL as code-page
+        // letters; a path that does not fit 'buff' is refused, never cut
+        WCHAR* pathW = (WCHAR*)malloc(SAL_MAX_PATH_W * sizeof(WCHAR));
+        WCHAR* urlW = SalU8ToWAlloc(buff);
+        DWORD pathLen = SAL_MAX_PATH_W;
+        char* pathU8 = NULL;
+        if (pathW != NULL && urlW != NULL && PathCreateFromUrlW(urlW, pathW, &pathLen, 0) == S_OK)
+            pathU8 = SalWToU8Alloc(pathW);
+        free(urlW);
+        free(pathW);
+        BOOL fits = pathU8 != NULL && strlen(pathU8) < (size_t)buffSize;
+        if (fits)
+            strcpy(buff, pathU8);
+        free(pathU8);
+        if (!fits)
         {
             SalMessageBox(parent, LoadStr(IDS_THEPATHISINVALID), LoadStr(IDS_ERRORCHANGINGDIR),
                           MB_OK | MB_ICONEXCLAMATION);
@@ -708,8 +718,8 @@ BOOL CFilesWindow::PostProcessPathFromUser(HWND parent, char* buff, int buffSize
     // through the code page, so on an account whose name is not ASCII
     // %USERPROFILE% came back as legacy bytes spliced into a UTF-8 path and the
     // panel reported that the path does not exist.  Expand wide and convert the
-    // result back; on any conversion failure fall back to the legacy call so a
-    // path that expanded before still expands.
+    // result back; a conversion failure refuses the path (feature 520: the legacy
+    // call it fell back to expanded other bytes than the user's text).
     char* expandedBuff = (char*)malloc(buffSize + 1); // 'buff' may be a long path (feature 004)
     if (expandedBuff == NULL)
     {
@@ -738,15 +748,11 @@ BOOL CFilesWindow::PostProcessPathFromUser(HWND parent, char* buff, int buffSize
             TRACE_E(LOW_MEMORY);
         free(buffW);
     }
-    if (!expanded)
+    if (!expanded) // feature 520: refused, never the code-page form (it expanded other bytes)
     {
-        DWORD auxRes = ExpandEnvironmentStrings(buff, expandedBuff, buffSize + 1);
-        if (auxRes == 0 || auxRes > (DWORD)buffSize)
-        {
-            TRACE_E("ExpandEnvironmentStrings failed.");
-            free(expandedBuff);
-            return FALSE;
-        }
+        TRACE_E("ExpandEnvironmentStrings failed.");
+        free(expandedBuff);
+        return FALSE;
     }
     lstrcpyn(buff, expandedBuff, buffSize);
     free(expandedBuff);

@@ -188,12 +188,29 @@ void RegenEnvironmentVariables()
 //              http://nyaruru.hatenablog.com/entry/2012/09/29/063829
 //
 
+// feature 520: a device name ("\\.\C:", "\\.\PhysicalDrive0") opened wide, never through the
+// code page; INVALID_HANDLE_VALUE when the name cannot be converted (ERROR_INVALID_NAME)
+static HANDLE OpenVolumeDeviceU8(const char* volume, DWORD access, DWORD share, DWORD flags, BOOL quiet)
+{
+    WCHAR* volumeW = SalU8ToWAlloc(volume, -1);
+    if (volumeW == NULL)
+    {
+        SetLastError(ERROR_INVALID_NAME);
+        return INVALID_HANDLE_VALUE;
+    }
+    HANDLE h = quiet ? HANDLES_Q(CreateFileW(volumeW, access, share, NULL, OPEN_EXISTING, flags, NULL))
+                     : HANDLES(CreateFileW(volumeW, access, share, NULL, OPEN_EXISTING, flags, NULL));
+    DWORD err = GetLastError();
+    free(volumeW);
+    SetLastError(err);
+    return h;
+}
+
 // does not require administrator rights
 BOOL QueryVolumeTRIM(const char* volume, BOOL* trim)
 {
     BOOL ret = FALSE;
-    HANDLE hVolume = HANDLES(CreateFile(volume, FILE_READ_ATTRIBUTES, FILE_SHARE_READ, NULL,
-                                        OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL));
+    HANDLE hVolume = OpenVolumeDeviceU8(volume, FILE_READ_ATTRIBUTES, FILE_SHARE_READ, FILE_ATTRIBUTE_NORMAL, FALSE);
     if (hVolume != INVALID_HANDLE_VALUE)
     {
         STORAGE_PROPERTY_QUERY spqTrim;
@@ -222,8 +239,7 @@ BOOL QueryVolumeTRIM(const char* volume, BOOL* trim)
 BOOL QueryVolumeSeekPenalty(const char* volume, BOOL* seekPenalty)
 {
     BOOL ret = FALSE;
-    HANDLE hVolume = HANDLES(CreateFile(volume, FILE_READ_ATTRIBUTES, FILE_SHARE_READ, NULL,
-                                        OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL));
+    HANDLE hVolume = OpenVolumeDeviceU8(volume, FILE_READ_ATTRIBUTES, FILE_SHARE_READ, FILE_ATTRIBUTE_NORMAL, FALSE);
     if (hVolume != INVALID_HANDLE_VALUE)
     {
         STORAGE_PROPERTY_QUERY spqSeekP;
@@ -253,9 +269,8 @@ BOOL QueryVolumeSeekPenalty(const char* volume, BOOL* seekPenalty)
 BOOL QueryVolumeATARPM(const char* volume, WORD* rpm)
 {
     BOOL ret = FALSE;
-    HANDLE hVolume = HANDLES_Q(CreateFile(volume, GENERIC_READ | GENERIC_WRITE,
-                                          FILE_SHARE_READ | FILE_SHARE_WRITE, NULL,
-                                          OPEN_EXISTING, 0, NULL));
+    HANDLE hVolume = OpenVolumeDeviceU8(volume, GENERIC_READ | GENERIC_WRITE,
+                                        FILE_SHARE_READ | FILE_SHARE_WRITE, 0, TRUE);
     if (hVolume != INVALID_HANDLE_VALUE)
     {
         struct ATAIdentifyDeviceQuery
@@ -342,7 +357,7 @@ BOOL GetResolvedPathMountPointAndGUID(const char* path, char* mountPoint, char* 
     char rootPath[MAX_PATH];
     GetRootPath(rootPath, resolvedPath);
     BOOL remotePath = TRUE;
-    if (!IsUNCPath(rootPath) && GetDriveType(rootPath) == DRIVE_FIXED) // it only makes sense to look for reparse points on fixed disks
+    if (!IsUNCPath(rootPath) && SalGetDriveTypeU8(rootPath) == DRIVE_FIXED) // it only makes sense to look for reparse points on fixed disks
     {
         BOOL cutPathIsPossible = TRUE;
         char netPath[MAX_PATH];

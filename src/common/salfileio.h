@@ -102,6 +102,44 @@ DWORD SalGetCompressedFileSize(const char* u8path, DWORD* hi);
 // (ERROR_INSUFFICIENT_BUFFER).
 BOOL SalGetVolumeNameForVolumeMountPointU8(const char* u8mountPoint, char* volumeName, int volumeNameSize);
 
+// Feature 520: the wide twins of the code-page calls the compiler now refuses in the core
+// (src/common/salnocpcalls.h). Each takes and gives UTF-8; a text the strict conversion refuses is
+// never handed to Windows in another spelling - the call fails (ERROR_INVALID_NAME) as the W call
+// would for a name that does not exist.
+//
+// GetDriveTypeW of a UTF-8 root or path ("C:\", "\\server\share\", a mount folder with its trailing
+// backslash); DRIVE_NO_ROOT_DIR for a text that cannot be converted (what Windows returns for an
+// invalid root).
+UINT SalGetDriveTypeU8(const char* u8root);
+// GetSystemDirectoryW / GetWindowsDirectoryW as UTF-8 into 'buf' (bufSize bytes), no trailing
+// backslash; FALSE and "" when not read or it does not fit.
+BOOL SalGetSystemDirectoryU8(char* buf, int bufSize);
+BOOL SalGetWindowsDirectoryU8(char* buf, int bufSize);
+// GetDiskFreeSpaceExW / GetDiskFreeSpaceW of a UTF-8 path (a root or a folder with its trailing
+// backslash); any of the out parameters may be NULL as for the W calls.
+BOOL SalGetDiskFreeSpaceExU8(const char* u8path, ULARGE_INTEGER* availBytes, ULARGE_INTEGER* totalBytes,
+                             ULARGE_INTEGER* freeBytes);
+BOOL SalGetDiskFreeSpaceU8(const char* u8root, LPDWORD sectorsPerCluster, LPDWORD bytesPerSector,
+                           LPDWORD freeClusters, LPDWORD totalClusters);
+// GetVolumeInformationW of a UTF-8 root: the volume label and the file-system name come back as
+// UTF-8 ('volName' / 'fsName' may be NULL; sizes in bytes; a text that does not fit is emptied).
+BOOL SalGetVolumeInformationU8(const char* u8root, char* volName, DWORD volNameSize, LPDWORD serial,
+                               LPDWORD maxComponent, LPDWORD fsFlags, char* fsName, DWORD fsNameSize);
+// WNetGetConnectionW of a UTF-8 local name ("X:") into 'remoteName' (size in bytes, UTF-8); the
+// Windows error code (NO_ERROR on success), ERROR_INVALID_NAME for a text that cannot be converted,
+// ERROR_MORE_DATA when the name does not fit.
+DWORD SalWNetGetConnectionU8(const char* u8local, char* remoteName, int remoteNameSize);
+// (SetCurrentDirectoryW of a UTF-8 folder: SalSetCurrentDirectoryU8, consts.h.)
+// SHGetPathFromIDListW as UTF-8 into 'buf' (bufSize bytes); FALSE and "" when the item has no
+// file-system path or the path does not fit.
+BOOL SalGetPathFromIDListU8(LPCITEMIDLIST pidl, char* buf, int bufSize);
+// WNetOpenEnumW / WNetEnumResourceW of disk resources ('scope' RESOURCE_CONNECTED or
+// RESOURCE_REMEMBERED, 'usage' as for the W call): 'fn' gets each one's local name, remote name and
+// provider as UTF-8 (NULL where Windows gives none) and returns FALSE to stop. Returns the error of
+// WNetOpenEnumW (NO_ERROR when the enumeration ran; it ends at the first failure of the W calls).
+typedef BOOL (*FSalNetDiskU8)(const char* localName, const char* remoteName, const char* provider, void* ctx);
+DWORD SalEnumNetDisksU8(DWORD scope, DWORD usage, FSalNetDiskU8 fn, void* ctx);
+
 BOOL SalDeleteFile(const char* u8path);
 BOOL SalRemoveDirectory(const char* u8path);
 BOOL SalCreateDirectory(const char* u8path, LPSECURITY_ATTRIBUTES securityAttributes);

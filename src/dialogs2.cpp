@@ -1120,7 +1120,7 @@ CLanguageSelectorDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         if (PluginName != NULL && LOWORD(wParam) == IDCANCEL)
             return 0;
         if (LOWORD(wParam) == IDB_GETMORELANGS)
-            ShellExecute(HWindow, "open", "https://github.com/tandemcommander/tandemcommander", NULL, NULL, SW_SHOWNORMAL);
+            ShellExecuteW(HWindow, L"open", L"https://github.com/tandemcommander/tandemcommander", NULL, NULL, SW_SHOWNORMAL);
         if (LOWORD(wParam) == IDB_REFRESHLANGS)
         {
             ListView_DeleteAllItems(HListView);

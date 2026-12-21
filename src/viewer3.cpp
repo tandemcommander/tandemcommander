@@ -435,7 +435,7 @@ void CViewerWindow::EnsureXVisibleInView(__int64 x, BOOL showPrevChar, BOOL& ful
 #define WM_MOUSEHWHEEL 0x020E
 
 // feature 515: a WM_CLOSE dispatched by a loop the viewer's own code opened (its long-line question
-// during OpenFile, any box, dialog or menu) destroyed the window there; WinLib deleted the object at
+// during OpenViewedFile, any box, dialog or menu) destroyed the window there; WinLib deleted the object at
 // WM_DESTROY and the code that opened the loop ran on in freed memory (heap corruption 0xc0000374 on
 // exit with the question open). The thread counts the frames of the viewer's code; a close request
 // below another frame is pending until the thread's main loop is back at the top (viewer2.cpp).
@@ -843,7 +843,7 @@ CViewerWindow::WindowProcBody(UINT uMsg, WPARAM wParam, LPARAM lParam)
                             SetEvent(Lock);
                             Lock = NULL; // from now on it relies on the disk cache only
                         }
-                        OpenFile(path, NULL, FALSE);
+                        OpenViewedFile(path, NULL, FALSE);
                     }
                 }
                 else
@@ -1176,7 +1176,7 @@ CViewerWindow::WindowProcBody(UINT uMsg, WPARAM wParam, LPARAM lParam)
                         SetEvent(Lock);
                         Lock = NULL; // from now on it relies on the disk cache only
                     }
-                    OpenFile(file, NULL, FALSE);
+                    OpenViewedFile(file, NULL, FALSE);
                 }
             }
             return 0;
@@ -1239,7 +1239,7 @@ CViewerWindow::WindowProcBody(UINT uMsg, WPARAM wParam, LPARAM lParam)
                     SetEvent(Lock);
                     Lock = NULL; // from now on it relies on the disk cache only
                 }
-                OpenFile(fileName, NULL, FALSE);
+                OpenViewedFile(fileName, NULL, FALSE);
 
                 // set the index even if it failed so the user can move to the next/previous file
                 EnumFileNamesLastFileIndex = enumFileNamesLastFileIndex;
