@@ -713,6 +713,7 @@ protected:
 
     CUserMenuItems* UserMenuItems;
     CUserMenuItems* SourceUserMenuItems;
+    BOOL CopyFailed; // feature 516 (review 4): the page's copy of the menu failed (low memory) - OK never copies it back
     CEditListBox* EditLB;
     //    CSmallIconWindow *SmallIcon;
     BOOL DisableNotification;

@@ -224,6 +224,27 @@ Checks after these fixes: `.\build.cmd` `BUILD SUCCEEDED` (one earlier run faile
 held the build tree; repeated green), saltests `661968 checks, 0 failed`, `check_encoding --strict`
 `TOTAL: 0`.
 
+### Review 4 (independent agent, refute-first, focused on 76b20215d)
+
+**No MUST.** Re-ran saltests (`661968 checks, 0 failed`) and the probe with its negative control
+(`um_ok` 4/4 PASS, `um_neg` 3 FAIL). Confirmed `LoadUMI` ownership, the import's stop reason 3 (the
+plan fails, `PlanFailed`, a Replace never runs on a partial source), `BrowseCommand`'s field check,
+`CfgImpFlagCommand` / `CfgImpStripAmp`, `ExpandCommand2`'s `call ` count, and the drop targets.
+Fixed:
+- **S1** (opening Configuration with too little memory: the page's failed copy left its list empty,
+  OK copied the empty list back and the exit save stored it - on `main` the same gave a partial menu):
+  the page remembers `CopyFailed` and OK then keeps the menu as it was (`src/dialogs4.cpp`,
+  `src/cfgdlg.h`).
+- **N1** (`LoadUMI`'s second phase added the copies one by one after `DestroyMembers` - a failed growth
+  cut the menu): the copies are appended in one all-or-nothing step and only then the old items are
+  deleted.
+- **N2** (a failed copy back on OK was silent): a low-memory message is shown; the menu stays.
+Accepted: N3 (after a partial load the session's user menu changes are not saved - the stored menu
+wins over this session's edits; low memory only, a `TRACE_E`); N4 (the icon dialog's own
+`MAX_PATH` file field gets no suggestion for a longer command - its field belongs to
+`259-byte-limits-kept`; it used to refuse to open).
+Checks after the fixes: `BUILD SUCCEEDED`, saltests `661968 checks, 0 failed`, encoding `TOTAL: 0`.
+
 ### Second opinion (`codex exec -s read-only`, input only; `agy` was at its quota)
 
 Every claim was checked in the code; fixed:

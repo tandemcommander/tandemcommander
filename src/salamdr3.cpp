@@ -3219,19 +3219,25 @@ BOOL CUserMenuItems::LoadUMI(CUserMenuItems& source, BOOL readNewIconsOnBkgnd)
             delete bkgndReaderData;
         return FALSE; // the items stay as they were
     }
-    DestroyMembers();
-    for (i = 0; i < copies.Count; i++)
+    // the copies are appended in one step (all or nothing) and only then the old items are deleted -
+    // a growth that fails leaves the menu as it was (review 4: adding them one by one after
+    // DestroyMembers could cut it)
+    int oldCount = Count;
+    if (copies.Count > 0)
     {
-        Add(copies[i]);
-        if (!IsGood()) // practically never: the array held as many items before
+        Add(copies.GetData(), copies.Count);
+        if (!IsGood())
         {
             ResetState();
             TRACE_E(LOW_MEMORY);
-            ok = FALSE;
-            break;
+            if (bkgndReaderData != NULL)
+                delete bkgndReaderData;
+            return FALSE; // the items stay as they were; 'copies' deletes the copies
         }
-        copies[i] = NULL; // now owned here
+        copies.DetachMembers(); // now owned here
     }
+    if (oldCount > 0)
+        Delete(0, oldCount);
     if (readNewIconsOnBkgnd)
         UserMenuIconBkgndReader.StartBkgndReadingIcons(bkgndReaderData); // NOTE: this call releases 'bkgndReaderData'
     return ok;

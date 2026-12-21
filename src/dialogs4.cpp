@@ -2211,7 +2211,9 @@ CCfgPageUserMenu::CCfgPageUserMenu(CUserMenuItems* userMenuItems)
 {
     SourceUserMenuItems = userMenuItems;
     UserMenuItems = new CUserMenuItems(10, 5);
-    UserMenuItems->LoadUMI(*SourceUserMenuItems, FALSE);
+    // feature 516 (review 4): a copy that failed for lack of memory leaves the page's list empty -
+    // OK must never put that empty list in place of the user's menu (the exit save would store it)
+    CopyFailed = !UserMenuItems->LoadUMI(*SourceUserMenuItems, FALSE);
     EditLB = NULL;
     //  SmallIcon = NULL;
     DisableNotification = FALSE;
@@ -2289,8 +2291,15 @@ void CCfgPageUserMenu::Transfer(CTransferInfo& ti)
     }
     else
     {
-        SourceUserMenuItems->LoadUMI(*UserMenuItems, UserMenuIconBkgndReader.IsReadingIcons() ||
-                                                         UserMenuIconBkgndReader.HasSysColorsChanged()); // after a system color change copying icons is not enough, they must be reloaded (the dialog does not handle icon color changes, icons might appear "broken")
+        if (CopyFailed) // feature 516 (review 4): the page never held the whole menu
+            TRACE_E("CCfgPageUserMenu: the page's copy of the user menu failed, the menu is kept as it was");
+        else if (!SourceUserMenuItems->LoadUMI(*UserMenuItems, UserMenuIconBkgndReader.IsReadingIcons() ||
+                                                                   UserMenuIconBkgndReader.HasSysColorsChanged())) // after a system color change copying icons is not enough, they must be reloaded (the dialog does not handle icon color changes, icons might appear "broken")
+        {
+            // feature 516 (review 4): the menu stays as it was - said, not silent
+            SalMessageBox(HWindow, GetErrorText(ERROR_NOT_ENOUGH_MEMORY), LoadStr(IDS_ERRORTITLE),
+                          MB_OK | MB_ICONEXCLAMATION);
+        }
     }
 }
 
