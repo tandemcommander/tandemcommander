@@ -297,6 +297,17 @@ if errorlevel 1 (
 )
 del "%TEMP%\opensal_encguard.txt" >nul 2>&1
 
+:: Feature 520: the core never calls a code-page Windows file function - the compiler refuses
+:: them (src\common\salnocpcalls.h); this check refuses what it cannot see: an exception without
+:: its reason, another way to switch C4995 off, SHCNF_PATH and the like. 'full' also proves the
+:: compiler refuses an added call (the negative control after the build).
+python "%~dp0tools\check_cp_calls.py"
+if errorlevel 1 (
+    echo.
+    echo Code-page call check FAILED - see the lines above ^(feature 520^).
+    exit /b 1
+)
+
 :: Feature 420: the program pins the signer of the installers it downloads; the pin must be the
 :: certificate of tools\codesign\codesign.cfg, or every automatic update would be refused.
 python "%~dp0tools\check_update_pin.py"
@@ -398,6 +409,18 @@ popd
 if %BUILD_EXIT% equ 0 if exist "%OUT_DIR%\plugins\gitclient\gitclient.spl" if not exist "%OUT_DIR%\plugins\gitclient\tcgitaskpass.exe" (
     echo ERROR: plugins\gitclient\tcgitaskpass.exe is missing - the Git Client cannot ask for passwords without it.
     set "BUILD_EXIT=1"
+)
+
+:: Feature 520: a full build proves with the core's own compile command and precompiled header
+:: that one added code-page call fails with C4995 and a marked one compiles
+if %BUILD_EXIT% equ 0 if "%BUILD_FULL%"=="1" (
+    set "CP_NEG_ARGS=--config %BUILD_CONFIG%"
+    if "%BUILD_PORTABLE%"=="1" set "CP_NEG_ARGS=!CP_NEG_ARGS! --portable"
+    python "%~dp0tools\check_cp_calls.py" --negative-control !CP_NEG_ARGS!
+    if errorlevel 1 (
+        echo ERROR: the compiler does not refuse a code-page Windows file call in the core ^(feature 520^).
+        set "BUILD_EXIT=1"
+    )
 )
 
 :: Full build: copy runtime data files and generate plugins.ver

@@ -66,14 +66,10 @@ the ones a regex can see.  They run ONLY with --draft, never in the strict
 build gate, until the review has classified their hits and annotated the
 legitimate ones; a rule is then promoted into RULES (see the review report).
 
-ansi-api-on-utf8-path
-                 A UTF-8 name or path (an identifier that holds one by
-                 convention, or the result of a known UTF-8 producer) passed
-                 to an un-suffixed - i.e. ANSI - Win32 file/shell/process/
-                 registry call.  The core is built without UNICODE, so
-                 CreateFile( is CreateFileA(.  Features 058, 062 and 063 each
-                 fixed instances of this shape; nothing enforced it.  Use the
-                 Sal* facade (src/common/salfileio.h) or SalU8ToW + the W call.
+(ansi-api-on-utf8-path, the draft rule for a UTF-8 name passed to a code-page
+Win32 file call, was replaced by feature 520: the compiler refuses every
+code-page file function in the core - src/common/salnocpcalls.h,
+tools/check_cp_calls.py.)
 
 cp-acp-utf8-source
                  MultiByteToWideChar(CP_ACP, ...) applied to a UTF-8 value -
@@ -264,30 +260,6 @@ PROMOTED_FROM_DRAFT = ("strict-probe-rejects-wtf8", "lossy-lenient-at-intake",
                        "acp-byte-table-on-name") # feature 092
 
 # --- feature 068 draft rules (report-only until promoted) ------------------
-# Un-suffixed Win32 calls that TAKE a name or path.  Output-side calls
-# (GetModuleFileName, GetTempPath, GetCurrentDirectory, ...) are producers of
-# ANSI text and are reviewed by hand, not by this rule.
-ANSI_NAME_API = re.compile(
-    r'(?<![A-Za-z_])(?:'
-    r'CreateFile|FindFirstFile|FindFirstFileEx|GetFileAttributes|GetFileAttributesEx|'
-    r'SetFileAttributes|DeleteFile|MoveFile|MoveFileEx|CopyFile|CopyFileEx|'
-    r'CreateDirectory|RemoveDirectory|SetCurrentDirectory|GetFullPathName|'
-    r'GetLongPathName|GetShortPathName|GetTempFileName|GetVolumeInformation|'
-    r'GetDiskFreeSpaceEx|GetDriveType|ExpandEnvironmentStrings|SearchPath|'
-    r'FindFirstChangeNotification|CreateHardLink|GetFileVersionInfo|'
-    r'GetFileVersionInfoSize|LoadLibrary|LoadLibraryEx|SHFileOperation|'
-    r'SHGetFileInfo|ShellExecute|ShellExecuteEx|SHBrowseForFolder|'
-    r'GetOpenFileName|GetSaveFileName|ExtractIconEx|CreateProcess|'
-    r'SetEnvironmentVariable|QueryDosDevice|WNetGetConnection|WNetAddConnection2|'
-    r'RegOpenKeyEx|RegCreateKeyEx|RegQueryValueEx|RegSetValueEx|RegDeleteValue|'
-    r'RegDeleteKey|RegEnumKeyEx|RegEnumValue|_access|_stat|fopen|_mkdir|_rmdir|'
-    r'_unlink|remove|rename|'
-    # feature 300: the label and the volume path are UTF-8 like any name
-    r'SetVolumeLabel'
-    r')A?\s*\(')
-# the debug handle-tracking shims wrap every API once; they are one boundary,
-# reviewed by hand, not a finding per wrapper
-SHIM_FILES = ("common/handles.cpp",)
 CP_ACP_A2W = re.compile(r'\bMultiByteToWideChar\s*\(\s*CP_ACP\b')
 TOOLTIP_ANSI = re.compile(r'\b(?:TTN_NEEDTEXT|TTN_GETDISPINFO)\b(?!W)')
 MB2WC_CALL = re.compile(r'\bMultiByteToWideChar\s*\(')
@@ -327,8 +299,7 @@ TITLE_SEED_SINK = re.compile(r'\b(?:SetPacker|SetUnpacker)\s*\(|\bSet\s*\(\s*\d+
 # 068 review report; specs/069-finish-encoding-fixes/research.md R8).
 # (acp-byte-table-on-name, the feature-069 successor of signed-char-name-byte,
 # was promoted to the strict rules by feature 092.)
-DRAFT_RULES = ("ansi-api-on-utf8-path", "cp-acp-utf8-source",
-               "missed-twin")
+DRAFT_RULES = ("cp-acp-utf8-source", "missed-twin")
 
 
 class Finding:
@@ -519,17 +490,9 @@ def scan_draft(only=None):
 
     for path, rel in sources():
         lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
-        shim = rel in SHIM_FILES
         for i, ln in enumerate(lines):
             if ln.lstrip().startswith(("//", "*", "/*")):
                 continue
-
-            # --- ansi-api-on-utf8-path ---------------------------------
-            if only in (None, "ansi-api-on-utf8-path") and not shim and ANSI_NAME_API.search(ln):
-                stmt = call_text(lines, i, ANSI_NAME_API) or ln
-                if UTF8_IDENT.search(stmt) or UTF8_SOURCE.search(stmt):
-                    if not suppressed(lines, i, "ansi-api-on-utf8-path"):
-                        findings.append(Finding("ansi-api-on-utf8-path", rel, i + 1, ln))
 
             # --- cp-acp-utf8-source ------------------------------------
             if only in (None, "cp-acp-utf8-source") and CP_ACP_A2W.search(ln):
