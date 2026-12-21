@@ -1,7 +1,7 @@
 ---
 title: Translation merge: menus get the last caption, bundles need a re-key
 type: bug
-status: open
+status: in-progress
 severity: 6
 area: translations
 source: manual
@@ -10,7 +10,7 @@ created: 2026-12-20
 updated: 2026-12-21
 verified: 2026-12-21 2dcccb124
 effort: M
-feature: -
+feature: 517
 related: [translate-merge-bundle-rekey, translate-merge-keeps-a-stale-machine-translation-when-the]
 depends-on: []
 reason: -
@@ -97,3 +97,4 @@ Merged from `translate-merge-bundle-rekey` (Translation merge keys by bundle ord
 - 2026-12-20 — merge note
 - 2026-12-20 — maintainer decisions 2026-12-20: never split, ten attempts
 - 2026-12-21 — verified at 2dcccb124: present at 2dcccb12: all 66 menus with 2+ popups (6 menus x 11 languages) show one caption on every popup; 3945ecf7 had 0; match.py keys popups (id 0) by one key
+- 2026-12-21 — run started, feature 517
