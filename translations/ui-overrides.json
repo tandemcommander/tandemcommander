@@ -283,6 +283,11 @@
     }
   },
   "salamand": {
+    "_feature_518": [
+      "Delete to the Recycle Bin (feature 518): the Recycle Bin is named as the module names it (cs/sk Koš",
+      "capitalised, fr Corbeille, hu lomtár, es Papelera); DeepL dropped the space after %s (fr, es) and",
+      "gave cs \"the path to the bin is too long\"; hu/fr confirmation mirrors the existing Delete question."
+    ],
     "_feature_404": [
       "Move to Other Panel / New Tab as Other Panel (the strip's context menu): 'other panel' as the corpus says it (cs/sk 'druhý panel', de 'anderes Fenster', fr 'l'autre panneau', hu 'másik panel', ro 'celălalt panou', es 'el otro panel'), tabs as 078/312 (de 'Registerkarte', not 'Reiter').",
       "DeepL gave 'switch to' instead of 'move' (fr 'Passer à', hu 'Átváltás', es 'Desplazarse'), ro 'Fila Nou' (the New tab); accelerators unique among the menu's eight items (sk/cs 'd' of Duplicate, hu 'm' of Lap másolása)."
@@ -299,6 +304,9 @@
       "product name 'Windows Terminal' stays as Microsoft names it."
     ],
     "czech": {
+      "IDS_CONFIRM_RECYCLE": "Opravdu chcete přesunout %s do Koše?",
+      "IDS_SHDEL_SETASIDE": "Tyto položky nelze přesunout do Koše, protože jejich cesty jsou pro něj příliš dlouhé:\\n\\n%s\\n\\nChcete je trvale odstranit? Nelze je obnovit.",
+      "IDS_RECYCLE_TOOLONGFILE": "Cesta je pro Koš příliš dlouhá; soubor nebyl odstraněn.",
       "IDS_MENU_TAB_MOVETOOTHER": "&Přesunout do druhého panelu",
       "IDS_MENU_TAB_NEWASOTHER": "Nová karta jako &druhý panel",
       "#Tabs": "Karty",
@@ -389,6 +397,9 @@
       "IDS_TREE_UNREADABLE": "Obsah této složky nelze načíst: %s"
     },
     "slovak": {
+      "IDS_CONFIRM_RECYCLE": "Naozaj chcete presunúť %s do Koša?",
+      "IDS_SHDEL_SETASIDE": "Tieto položky nie je možné presunúť do Koša, pretože ich cesty sú preň príliš dlhé:\\n\\n%s\\n\\nChcete ich natrvalo odstrániť? Nie je možné ich obnoviť.",
+      "IDS_RECYCLE_TOOLONGFILE": "Cesta je pre Kôš príliš dlhá; súbor nebol odstránený.",
       "IDS_MENU_TAB_MOVETOOTHER": "&Presunúť do druhého panelu",
       "IDS_MENU_TAB_NEWASOTHER": "Nová karta ako druhý pane&l",
       "IDS_MENU_FILES_RENAMEINPLACE": "Premenovať na mieste\\tShift+F6",
@@ -534,6 +545,9 @@
       "IDS_TREE_VIEW": "Baum"
     },
     "french": {
+      "IDS_CONFIRM_RECYCLE": "Déplacer %s dans la Corbeille ?",
+      "IDS_SHDEL_SETASIDE": "Ces éléments ne peuvent pas être placés dans la Corbeille car leurs chemins d’accès sont trop longs pour celle-ci :\\n\\n%s\\n\\nSouhaitez-vous les supprimer définitivement ? Ils ne pourront pas être restaurés.",
+      "IDS_RECYCLE_TOOLONGFILE": "Le chemin d’accès est trop long pour la Corbeille ; le fichier n’a pas été supprimé.",
       "IDS_MENU_TAB_MOVETOOTHER": "Dé&placer vers l'autre panneau",
       "IDS_MENU_TAB_NEWASOTHER": "Nouvel onglet comme l'autre pann&eau",
       "IDS_MENU_FILES_RENAMEINPLACE": "Renommer sur place\\tMaj+F6",
@@ -668,6 +682,9 @@
       "#&Edit": "B&ewerken"
     },
     "hungarian": {
+      "IDS_CONFIRM_RECYCLE": "Biztos a lomtárba akarja helyezni: %s?",
+      "IDS_SHDEL_SETASIDE": "Ezeket az elemeket nem lehet a lomtárba helyezni, mert az elérési útjuk túl hosszú ahhoz:\\n\\n%s\\n\\nVéglegesen törölni szeretné őket? Ezeket nem lehet visszaállítani.",
+      "IDS_RECYCLE_TOOLONGFILE": "Az elérési út túl hosszú a lomtárhoz; a fájl nem lett törölve.",
       "IDS_MENU_TAB_MOVETOOTHER": "Át&helyezés a másik panelre",
       "IDS_MENU_TAB_NEWASOTHER": "Új lap másik &panelként",
       "#Tabs": "Lapok",
@@ -781,6 +798,9 @@
       "IDS_MASTERPASSWORD_WEAKOLD": "Parola Master conține o literă care nu poate fi stocată în pagina de coduri a sistemului. Aceasta a fost stocată cu un semn de întrebare sau o literă similară în locul ei, astfel încât parola este mai slabă decât pare.\\n\\nVă rugăm să alegeți o nouă Parolă Master în Configurare > Securitate."
     },
     "spanish": {
+      "IDS_CONFIRM_RECYCLE": "¿Está seguro de querer mover %s a la Papelera?",
+      "IDS_SHDEL_SETASIDE": "Estos elementos no se pueden mover a la Papelera porque sus rutas son demasiado largas para ella:\\n\\n%s\\n\\n¿Desea eliminarlos de forma permanente? No se podrán recuperar.",
+      "IDS_RECYCLE_TOOLONGFILE": "La ruta es demasiado larga para la Papelera; el archivo no se ha eliminado.",
       "IDS_MENU_TAB_MOVETOOTHER": "&Mover al otro panel",
       "IDS_MENU_TAB_NEWASOTHER": "Nueva pestaña como el otro &panel",
       "IDS_MENU_FILES_RENAMEINPLACE": "Cambiar nombre en el mismo lugar\\tMays+F6",

@@ -99,3 +99,76 @@ PASS 9, FAIL 7 (the FAIL rows are the defect, judged by the fixed expectation):
 - FIND (recycle): the shell asked "permanently delete these items (2)?" - the program gave no word
   of the Recycle Bin.
 All rows: program alive, registry restored identical, fixture and its Recycle Bin entries removed.
+
+### T003-T012 - the change
+
+- `src/common/salpathfits.h`: `SalUtf16UnitsU8`, `SalPathFitsU8` (CLASSIC 259, EXTENDED 32,766 with
+  the prefix, SHELLITEM 32,746, NAME 255). `src/common/salshdelete.h`: item states, the classifier
+  `SalShDelAfterOperation`, `SalShDelOperationCancelled`, `SalShDelIsReported`,
+  `SalShDelListedCount`. `src/saltests/rb518_tests.inc`.
+- `src/salshdelete.cpp`: `CShellDelete` - `IFileOperation`, a progress sink per item that returns
+  `HRESULT_FROM_WIN32(ERROR_FILENAME_EXCED_RANGE)` from `PreDeleteItem` without
+  `TSF_DELETE_RECYCLE_IF_POSSIBLE`; Recycle flags `FOF_ALLOWUNDO | FOFX_RECYCLEONDELETE |
+  FOF_NOCONFIRMATION` (+ `FOF_SILENT` in the worker), never `FOF_NOERRORUI`; existence checked after
+  each operation (fails closed); COM STA initialised and balanced (`RPC_E_CHANGED_MODE` = go on).
+  `SalWindowsConfirmsRecycle`, `SalAskDeleteSetAside`, `SalReportShellDelete` (up to 20 paths, whole,
+  on the heap, then "... and N more").
+- Panel (`fileswn8.cpp`): `DeleteThroughRecycleBin` on `CShellDelete`, the MAX_PATH-byte refusal and
+  the `char path[MAX_PATH]` buffer gone, the trailing space / dot refusals kept (message on the heap);
+  `FilesAction` asks "move to the Recycle Bin?" (IDS_CONFIRM_RECYCLE) when
+  `SHGetSettings(SSF_NOCONFIRMRECYCLE)` is FALSE. The unused `DeleteThroughRecycleBinAux(W)` removed.
+- Worker (`worker.cpp`): `SalRecycleSingleItem` on `CShellDelete` (silent, one item); a set-aside item
+  gives the delete's error box "The path is too long for the Recycle Bin; the file was not deleted."
+  (Retry / Skip / Skip all / Cancel); the byte test of `DoDeleteFile` and of the (unreachable) recycle
+  branch of `DoDeleteDir` removed - no permanent fallback.
+- Find window (`finddlg2.cpp`): `OnDelete` on `CShellDelete`; the confirmation when Windows asks;
+  Shift+Delete = permanent with the system's own question (as before); report; list updated.
+
+### Fix attempts (probe after)
+
+1. First run of the after-probe: PASS 13, FAIL 3.
+   - FIND: the short `s.txt` was set aside with the deep file. Cause (measured by the result): a FILE
+     the system cannot recycle makes it deliver every item of the same operation without the recycle
+     flag (a folder holding a deep item does not - SETASIDE rows). Fix: the items of a classic length
+     run together, each longer one in an operation of its own, and each set-aside item is tried once
+     more alone (also covers the system's moving limit, 259 fresh / ~290 warm).
+   - LOCKED-SKIP: the skipped locked file was not reported. Cause: `GetAnyOperationsAborted` is TRUE
+     after a Skip too, so the run was taken for a cancel. Fix: a cancel only by the operation's
+     result code (COPYENGINE_E_USER_CANCELLED / ERROR_CANCELLED); saltests changed accordingly.
+   - MASKS-DEEP: the probe itself closed the worker's progress window (Minimize / Pause / Cancel taken
+     for a question) and answered "cancel the operation?" Yes - a probe defect (the before-run shows
+     the same). Fix: `Serve2` leaves a dialog with the Pause button (158) alone.
+2. Second run: **PASS 16, FAIL 0** (`probe/result_after.txt`). Registry restored identical, fixture
+   and its Recycle Bin entries removed, no reports.
+
+Negative control: the same probe on the build of HEAD0 (`probe/result_before.txt`) fails 7 rows -
+CYR, SETASIDE-NO / -YES (all five items destroyed), MASKS-DEEP, MASKS-CYR, LOCKED-SKIP, FIND.
+
+### Checks
+
+- `.\build.cmd` BUILD SUCCEEDED; `.\build.cmd full` BUILD SUCCEEDED.
+- saltests: 662,043 checks, 0 failed (rb518: `TestPathFits518`, `TestShellDelete518`).
+- `python tools/check_encoding.py --strict`: TOTAL: 0 finding(s).
+
+### Not driven (owed to a person)
+
+- The program's own "Are you sure you want to move ... to the Recycle Bin?" appears only when
+  Windows' "Display delete confirmation dialog" is on; on this machine it is off
+  (`SSF_NOCONFIRMRECYCLE` = TRUE) and the probe does not change the user's shell settings.
+- Find window Shift+Delete (permanent, the system's own question): needs a real Shift key.
+
+## Translations (stop-rules §2.13, module `salamand`)
+
+0. New ids: IDS_CONFIRM_RECYCLE 14152, IDS_SHDEL_SETASIDE 14154, IDS_SHDEL_NOTDELETED 14160,
+   IDS_SHDEL_ANDMORE 14161, IDS_RECYCLE_TOOLONGFILE 14162; no changed ids.
+1. `build_langs.cmd --export-templates --module salamand`.
+3. Dry run: 5 unique gaps, ~335 chars per language (8 languages).
+4. Merge `--formality prefer_more --budget 7360`: 3,296 DeepL characters, 0 validation failures.
+   **DeepL quota left: 5,477 of 500,000 characters** - the maintainer should know before the next
+   runs that translate.
+5. Read back; pinned (`ui-overrides.json`, `_feature_518`): cs / sk the Recycle Bin capitalised as the
+   module writes it (Koš), cs 14162 meant "the path to the bin is too long"; fr / es 14152 had lost the
+   space after `%s` ("%svers", "%sa a la") - now in the form of the module's Delete question; fr
+   Corbeille, hu lomtár, es Papelera as the module names them. Merge again (pins applied as human).
+6. `slt --verify`: round-trip byte-exact (306 files). 7. `build.cmd full` BUILD SUCCEEDED.
+   Layout drift: none (the diff holds only the 5 rows per language).

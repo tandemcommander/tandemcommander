@@ -112,6 +112,10 @@ Each is one line of a longer story; the number is the feature whose entry in
   115). Byte-compared identity keys: `SalNameIdentityKeyAlloc` (109). No
   byte-length guard before comparing.
 - `LoadStr` is code page; UTF-8 sinks take `LoadStrU8`, wide sinks `LoadStrW`.
+- A length limit is counted as Windows counts it: UTF-16 units of the WTF-8 text against the
+  target's limit (`SalPathFitsU8`, `src/common/salpathfits.h`), never `strlen` against `MAX_PATH`. A delete
+  to the Recycle Bin goes through `CShellDelete` (`salshdelete.h`): the system's own limit decides, and what
+  it would delete permanently is set aside, never destroyed without the user's Yes (518).
 - Text controls: wide message loops and `AttachToWindowKeepKind`, never a
   code-page subclass on an edit (093, 102, 104, 116). Top-level window titles:
   `SalSetWindowTitleW` / `SplSetWindowTitleW`; controls keep `SetWindowTextW`
