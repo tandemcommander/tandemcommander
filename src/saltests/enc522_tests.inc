@@ -62,6 +62,20 @@ static void TestEncoding522()
         CHECK(SplWToU8(name, small, (int)sizeof(small)) == 0 && small[0] == 0);
         // a label is used only when the folder part stays within the listing's limit (udfiso.cpp)
         CHECK(strlen("\\HFS (") + 3 * 255 + 1 > SAL_LISTING_PATH_MAX_BYTES);
+        // the label keeps the budget of the old 128-byte buffer (review of 522, hfslabel.h): a name of up
+        // to 127 bytes is the label, a longer one is refused whole - it would take the room of the part's
+        // folders, and entries listed before would be left out
+        const size_t lbl = strlen("\\HFS (") + 1; // the label folder around the name
+        CHECK(HfsLabelAccepted(0, 127, 127 + lbl));
+        CHECK(!HfsLabelAccepted(0, 128, 128 + lbl));
+        CHECK(!HfsLabelAccepted(0, 3 * 85, 3 * 85 + lbl));
+        CHECK(HfsLabelAccepted(0, 12, 12 + lbl));
+        // within the budget, the folder part it makes must still fit the listing's limit
+        CHECK(HfsLabelAccepted(SAL_LISTING_PATH_MAX_BYTES - (12 + lbl), 12, 12 + lbl));
+        CHECK(!HfsLabelAccepted(SAL_LISTING_PATH_MAX_BYTES - (12 + lbl) + 1, 12, 12 + lbl));
+        // the rule before the review (negative control): only the folder part was checked - a 200-byte
+        // label was used and left 47 bytes for every folder of the part
+        CHECK(0 + 200 + lbl <= SAL_LISTING_PATH_MAX_BYTES && !HfsLabelAccepted(0, 200, 200 + lbl));
     }
 
     // ---- (3) DB Viewer's field length ---------------------------------------------------------------

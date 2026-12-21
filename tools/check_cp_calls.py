@@ -377,15 +377,17 @@ def rel_of(root, path):
 
 
 def read_plugins_cfg(root):
-    """[(name, on)] in the order of plugins.cfg."""
+    """[(name, on)] in the order of plugins.cfg, the name lower-cased. Read as the build reads it
+    (src/vcxproj/gen_plugins_filter.ps1): names and on|off in any case, '-' in a name (feature 522: a
+    line `dbviewer=ON` the build accepts must not drop the plug-in from the guarded set)."""
     out = []
     path = os.path.join(root, PLUGINS_CFG)
     if not os.path.exists(path):
         return out
     for line in read_text(path).split("\n"):
-        m = re.match(r"\s*([A-Za-z0-9_]+)\s*=\s*(on|off)\s*(?:#.*)?$", line)
+        m = re.match(r"\s*([A-Za-z0-9_][A-Za-z0-9_-]*)\s*=\s*(on|off)\s*(?:#.*)?$", line, re.I)
         if m:
-            out.append((m.group(1), m.group(2) == "on"))
+            out.append((m.group(1).lower(), m.group(2).lower() == "on"))
     return out
 
 
@@ -696,14 +698,14 @@ def guarded_projects(root):
             report.append("report: %s (%s) is vendored code: not guarded (its src/common/lstrfix.cpp is "
                           "scanned with the core)" % (name, p))
             continue
-        if owner is None or owner not in on:
+        if owner is None or owner.lower() not in on:
             continue
         if p in VENDORED_PROJECTS:
             report.append("report: %s (%s) is vendored code: not guarded" % (name, p))
             continue
         guarded.append((owner, p))
     for n in sorted(on):
-        if not any(o == n for o, _ in guarded):
+        if not any(o.lower() == n for o, _ in guarded):
             findings.append((PLUGINS_CFG, 1, "the on plug-in %s has no built project in %s" % (n, SLN_REL)))
     if unbuilt:
         report.append("report: not built in the x64 configurations (not shipped): %s" % ", ".join(sorted(unbuilt)))
@@ -1020,7 +1022,9 @@ def plugin_self_test():
             with open(path, "w", encoding="utf-8") as f:
                 f.write(text)
 
-        put("plugins.cfg", "aa=on\nbb=off\ncc=on\n")
+        put("plugins.cfg", "Aa=ON\nbb=off\ncc=On\n")
+        check("plugins.cfg read in any case, as the build reads it (522)",
+              read_plugins_cfg(tmp) == [("aa", True), ("bb", False), ("cc", True)], repr(read_plugins_cfg(tmp)))
         put("src/vcxproj/salamand.sln",
             'Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "aa", "..\\plugins\\aa\\vcxproj\\aa.vcxproj", "{11111111-1111-1111-1111-111111111111}"\n'
             "EndProject\n"

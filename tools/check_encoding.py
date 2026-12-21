@@ -585,14 +585,30 @@ def shipped_plugin_sources():
     if not projects:
         problems.append("no shipped plug-in project found in %s" % ccc.SLN_REL)
     for proj in projects:
+        # review of 522: a project file that is gone, or one that compiles nothing the check can see, is a
+        # problem too - its plug-in's files would silently stop being shipped files
+        if not (REPO / proj).is_file():
+            problems.append("%s: the project file of a shipped plug-in is missing" % proj)
+            continue
         problems += ["%s:%s: %s" % f for f in ccc.unreadable_items(root, proj)]
-        for src, _pch in ccc.project_sources(root, proj):
+        sources = ccc.project_sources(root, proj)
+        if not sources:
+            problems.append("%s: the project of a shipped plug-in compiles no source the check can read" % proj)
+        for src, _pch in sources:
             if not (REPO / src).is_file():
                 problems.append("%s: a compiled item names no file the check can read: %s" % (proj, src))
                 continue
             if src.startswith("src/"):
-                files.add(src[len("src/"):])
+                # a project names a file in any case (7zip's "..\\fstreams.cpp" is FStreams.cpp on disk):
+                # the set is kept lower-cased and asked through in_shipped (review of 522)
+                files.add(src[len("src/"):].lower())
     return files, problems
+
+
+def in_shipped(path, shipped):
+    """Feature 522: is the scanned file (a path relative to src/, as on disk) one a shipped plug-in
+    compiles? Windows names are compared without case, as the compiler opened them."""
+    return path.lower() in shipped
 
 
 def plugin_findings(rule=None):
@@ -610,13 +626,14 @@ def self_test_plugins():
     SCAN_PLUGINS = True
     shipped, problems = shipped_plugin_sources()
     line = "    ListView_SetItemText(hwndList, 0, 0, fileName); // planted by --self-test-plugins"
-    cases = [("plugins/dbviewer/dialogs.cpp", True), ("plugins/unmime/unmime.cpp", False),
-             ("plugins/shared/lukas/utildlg.cpp", False)]
+    # 7zip/FStreams.cpp: its project names it "..\\fstreams.cpp" - a case difference must not hide it
+    cases = [("plugins/dbviewer/dialogs.cpp", True), ("plugins/7zip/FStreams.cpp", True),
+             ("plugins/unmime/unmime.cpp", False), ("plugins/shared/lukas/utildlg.cpp", False)]
     ok = not problems
     for p in problems:
         print("  problem: " + p)
     PLANTED.clear()
-    base = [f for f in plugin_findings() if f.path in shipped]
+    base = [f for f in plugin_findings() if in_shipped(f.path, shipped)]
     for rel, want in cases:
         if not (SRC / rel).is_file():
             print("  FAIL %s: the file is missing" % rel)
@@ -625,13 +642,13 @@ def self_test_plugins():
         PLANTED.clear()
         PLANTED[rel] = line
         found = [f for f in plugin_findings() if f.path == rel and "planted by" in f.text]
-        is_shipped = rel in shipped
+        is_shipped = in_shipped(rel, shipped)
         good = len(found) == 1 and is_shipped == want
         print("  %s %s: planted line found %d time(s), shipped %s (want %s)" %
               ("PASS" if good else "FAIL", rel, len(found), is_shipped, want))
         ok = ok and good
     PLANTED.clear()
-    after = [f for f in plugin_findings() if f.path in shipped]
+    after = [f for f in plugin_findings() if in_shipped(f.path, shipped)]
     if len(after) != len(base):
         print("  FAIL: the shipped findings changed after the self-test (%d -> %d)" % (len(base), len(after)))
         ok = False
@@ -678,8 +695,8 @@ def main():
     # feature 522: the strict plug-in gate - which findings lie in a shipped plug-in's compiled source
     strict_plugins = args.plugins and args.strict and not args.draft
     shipped, problems = (shipped_plugin_sources() if strict_plugins else (set(), []))
-    tag = (lambda f: " [shipped]" if f.path in shipped else " [report only]") if strict_plugins else (lambda f: "")
-    shipped_hits = [f for f in findings if f.path in shipped]
+    tag = (lambda f: " [shipped]" if in_shipped(f.path, shipped) else " [report only]") if strict_plugins else (lambda f: "")
+    shipped_hits = [f for f in findings if in_shipped(f.path, shipped)]
 
     if args.format == "list":
         for f in findings:

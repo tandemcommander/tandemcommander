@@ -94,3 +94,43 @@ unpatched control; recorded by feature 322 already, not this feature's subject (
 ## Findings fixed on the way
 
 None so far.
+
+## Review
+
+### Second opinion (codex, read-only, on 28a42f604; input, every claim checked)
+
+1. Shipped files missed by a case difference (`7zip` lists `..\fstreams.cpp`, the file is `FStreams.cpp`;
+   `uniso` `blockedfile.cpp` / `BlockedFile.cpp`): **confirmed** - `shipped_plugin_sources` kept the
+   project's spelling, the scan's path is the file system's. Fixed: the set is lower-cased and asked
+   through `in_shipped`; `--self-test-plugins` gained the case `plugins/7zip/FStreams.cpp` (shipped).
+2. `plugins.cfg` `dbviewer=ON` passes the build (`gen_plugins_filter.ps1` matches with PowerShell's
+   case-insensitive `-match`, names may hold `-`) but `check_cp_calls.read_plugins_cfg` skipped the line
+   - the plug-in left the guarded set of 521 and of this gate: **confirmed**. Fixed in
+   `read_plugins_cfg` (any case, `-` in a name, names lower-cased; owners compared lower-cased);
+   `check_cp_calls --self-test` gained the check (79 checks, 0 failed).
+3. HFS+ label longer than before takes the listing's room: **confirmed** as a regression of the first
+   version - a name of 128..~245 bytes failed the old 128-byte conversion (part `\HFS`), the first version
+   made it the label, leaving 255 - label bytes for every folder of the part (entries listed before would
+   be left out). Fixed: `hfslabel.h` `HfsLabelAccepted` - the label keeps the old budget (name at most
+   127 bytes) and the listing's limit; a longer name is refused whole, never cut. saltests cases incl. a
+   negative control of the first version's rule (a 200-byte label).
+
+### Round 1 (independent agent, refute-first, on 28a42f604)
+
+- MUST M1 = codex 1 (reproduced: a sink line in `uniso/BlockedFile.cpp` was `[report only]`, exit 0).
+  Fixed as above. Negative control after the fix: the same line -> `[shipped]`, `SHIPPED: 1`, exit 1;
+  reverted.
+- SHOULD S1: a missing `.vcxproj` of a shipped plug-in gave no problem (`project_sources` returns []).
+  Fixed: a missing project file or one compiling no readable source is a problem (fails closed).
+  Negative control: `dbviewer.vcxproj` moved away -> `problem: ... the project file of a shipped plug-in
+  is missing`, exit 1; restored.
+- SHOULD S2: the HFS+ label path had no real test - now `hfslabel.h` with saltests checks (above).
+- NOTE N1: `rootName` uninitialised when `GetRootName`'s call-stack message formats it - fixed
+  (`rootName[0] = 0` in `udfiso.cpp`). N2, N3: checked, nothing to do.
+- `plugins.cfg` with `unmime=ON` (temporary) -> its 3 findings `[shipped]`, exit 1; restored.
+- After: `--plugins --strict` SHIPPED 0 / TOTAL 10, exit 0; `--self-test-plugins` PASS (4 / 4);
+  `check_cp_calls` OK; `.\build.cmd` BUILD SUCCEEDED (the gate passes); `saltests: 662260 checks, 0
+  failed`; probe `-Label after` PASS 14, FAIL 0, registry restored and identical (a first re-run stopped
+  in `Restore-Reg` at `Get-FileHash` - the hidden desktop's Windows PowerShell inherited PowerShell 7's
+  module path; the import had run, the backup and the re-export were compared by hand: identical; the
+  run repeated with the Windows PowerShell module path).

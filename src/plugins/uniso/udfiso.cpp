@@ -7,6 +7,7 @@
 #include "uniso.h"
 #include "isoimage.h"
 #include "udfiso.h"
+#include "hfslabel.h" // feature 522: when the HFS+ part gets the volume name as its label
 
 #include "uniso.rh"
 #include "uniso.rh2"
@@ -212,9 +213,10 @@ BOOL CUDFISO::ListDirectory(char* path, int session, CSalamanderDirectoryAbstrac
 
     if (HFS != NULL)
     {
-        // feature 522: the whole volume name (it was char[128]: a long non-ASCII name failed the conversion
-        // and the part had no label)
+        // feature 522: the whole volume name is read (WTF-8, an unpaired surrogate kept); whether it becomes
+        // the label is HfsLabelAccepted's (hfslabel.h) - the budget of the old 128-byte buffer
         char rootName[HFS_ROOT_NAME_U8];
+        rootName[0] = 0; // GetRootName's call-stack message shows it before it is written (review of 522)
         BOOL labelled = FALSE;
 
         if (HFS->GetRootName(rootName, SizeOf(rootName)))
@@ -225,10 +227,10 @@ BOOL CUDFISO::ListDirectory(char* path, int session, CSalamanderDirectoryAbstrac
             sprintf(partPath, "\\HFS (%s)", rootName);
             // feature 327: as the ISO label above ("HFS (...)" is never a device name: no growth)
             MakeSafeName(partPath + 1, (int)strlen(partPath + 1) + 1);
-            // feature 522: the label is a folder of the listing - used only when the folder part it makes
-            // stays within the listing's limit (sallistingname.h, feature 222); a longer label is refused
-            // (the part is "HFS" as when there is no name), never cut
-            if (strlen(path) + strlen(partPath) <= SAL_LISTING_PATH_MAX_BYTES)
+            // feature 522: the label is a folder of the listing - used only within the old budget of the
+            // name and when the folder part it makes stays within the listing's limit (hfslabel.h); a
+            // longer label is refused (the part is "HFS" as when there is no name), never cut
+            if (HfsLabelAccepted(strlen(path), strlen(rootName), strlen(partPath)))
             {
                 strcat(path, partPath);
                 labelled = TRUE;

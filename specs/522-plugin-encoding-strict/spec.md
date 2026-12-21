@@ -60,7 +60,10 @@ a report (`--plugins`, feature 239), which never fails and which the build does 
 - Q: A long non-ASCII HFS+ volume name does not fit the 128-byte buffer of its label today (no label
   is shown). → A: The buffer holds the whole name (up to 255 UTF-16 units as WTF-8); the label is never
   cut. A label that would not fit the listing's path is refused as before (the part is shown as
-  `HFS` without a label). (autonomous run: rule "a path or name is never cut")
+  `HFS` without a label). (autonomous run: rule "a path or name is never cut") Amended by the review
+  of 522: the whole name is read (WTF-8), but it becomes the label only within the budget the old
+  buffer gave (at most 127 bytes, `hfslabel.h`) - a longer label would take the room of every folder
+  of the part, and entries listed before would be left out; it is refused whole, never cut.
 - Q: Should every build print the off plug-ins' findings? → A: No. `build.cmd` shows the scan's output
   only when it fails, as it does for the core's guard; the whole report (off plug-ins included) stays
   available with `check_encoding.py --plugins`. (autonomous run: conservative - the build's output
@@ -131,8 +134,8 @@ sink line in a shipped plug-in (exit 1, the line named) and in an off plug-in (e
 - Code-page bytes in an ISO 9660 / UDF 8-bit / XDVDFS / TAR name that happen to form a WTF-8 surrogate
   sequence are now kept as bytes - as already happens for code-page bytes that form valid UTF-8.
 - A name that is neither UTF-8 nor WTF-8 keeps the code-page fallback unchanged.
-- An HFS+ volume name of 255 non-ASCII units: shown whole, or refused (no label) when the listing path
-  cannot hold it - never cut.
+- An HFS+ volume name of 255 non-ASCII units: refused whole (no label, the part is `HFS`) - longer
+  than the label's budget of 127 bytes; never cut.
 - A plug-in project that the check cannot read (a compiled item in an unreadable form) fails the check
   closed, as in feature 521.
 - A file compiled by both a shipped and an off plug-in's project counts as shipped.

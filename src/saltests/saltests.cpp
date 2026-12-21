@@ -159,6 +159,7 @@
 #include "../plugins/uncab/cabname.h"       // feature 381: how UnCAB reads a stored cabinet name
 #include "../plugins/shared/splnameread.h"   // feature 522: which stored name bytes a plug-in keeps
 #include "../plugins/dbviewer/fieldlen.h"    // feature 522: DB Viewer's field length text as UTF-16
+#include "../plugins/uniso/hfslabel.h"       // feature 522: when the HFS+ part gets the volume name as its label
 #include "../plugins/diskmap/DiskMap/Utils.CRegionAllocator.h" // feature 514: the blocks of Disk Map's map
 
 #include <deque>
