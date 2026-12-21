@@ -61,24 +61,28 @@ CCopyMoveRecord::CCopyMoveRecord(const char* fileName, const char* mapName)
 {
     FileName = AllocChars(fileName);
     MapName = AllocChars(mapName);
+    Failed = (fileName != NULL && FileName == NULL) || (mapName != NULL && MapName == NULL);
 }
 
 CCopyMoveRecord::CCopyMoveRecord(const wchar_t* fileName, const char* mapName)
 {
     FileName = AllocChars(fileName);
     MapName = AllocChars(mapName);
+    Failed = (fileName != NULL && FileName == NULL) || (mapName != NULL && MapName == NULL);
 }
 
 CCopyMoveRecord::CCopyMoveRecord(const char* fileName, const wchar_t* mapName)
 {
     FileName = AllocChars(fileName);
     MapName = AllocChars(mapName);
+    Failed = (fileName != NULL && FileName == NULL) || (mapName != NULL && MapName == NULL);
 }
 
 CCopyMoveRecord::CCopyMoveRecord(const wchar_t* fileName, const wchar_t* mapName)
 {
     FileName = AllocChars(fileName);
     MapName = AllocChars(mapName);
+    Failed = (fileName != NULL && FileName == NULL) || (mapName != NULL && MapName == NULL);
 }
 
 char* CCopyMoveRecord::AllocChars(const char* name)
@@ -86,17 +90,12 @@ char* CCopyMoveRecord::AllocChars(const char* name)
     if (name == NULL)
         return NULL;
 
-    // narrow names come from legacy ANSI clipboard formats: store as UTF-8 (feature 004)
+    // narrow names come from legacy ANSI clipboard formats: code-page text, stored as UTF-8 (feature
+    // 004); feature 516: when the conversion fails (low memory) the name is not stored - the raw
+    // code-page bytes are never taken as UTF-8 (they named another file); the caller refuses
     char* newName = LegacyAToU8Alloc(name, -1);
-    if (newName == NULL) // conversion failed: keep the original bytes (legacy behavior)
-    {
-        int l = (int)strlen(name);
-        newName = (char*)malloc(l + 1);
-        if (newName != NULL)
-            memcpy(newName, name, l + 1);
-        else
-            TRACE_E(LOW_MEMORY);
-    }
+    if (newName == NULL)
+        TRACE_E("CCopyMoveRecord::AllocChars(): cannot store a narrow name as UTF-8");
     return newName;
 }
 
@@ -105,20 +104,13 @@ char* CCopyMoveRecord::AllocChars(const wchar_t* name)
     if (name == NULL)
         return NULL;
 
-    // wide names are stored as UTF-8 (feature 004)
+    // wide names are stored as UTF-8 (feature 004). Every UTF-16 text converts (WTF-8 keeps a lone
+    // surrogate, feature 066), so this fails only on low memory; feature 516: then the name is not
+    // stored - never converted through the code page (best-fit "voila" for "voil\u00e0" = another
+    // file, a Move would act on it); the caller refuses
     char* newName = SalWToU8Alloc(name);
-    if (newName == NULL) // invalid UTF-16 (unpaired surrogates): legacy CP_ACP conversion
-    {
-        int l = lstrlenW(name);
-        newName = (char*)malloc(l + 1);
-        if (newName != NULL)
-        {
-            WideCharToMultiByte(CP_ACP, 0, name, l + 1, newName, l + 1, NULL, NULL);
-            newName[l] = 0;
-        }
-        else
-            TRACE_E(LOW_MEMORY);
-    }
+    if (newName == NULL)
+        TRACE_E(LOW_MEMORY);
     return newName;
 }
 
@@ -221,6 +213,25 @@ const wchar_t* FindNextString(const wchar_t* txt)
     return txt;
 }
 
+// feature 516: adds 'cr' to 'array' unless one of its names could not be stored (cr->Failed) - then
+// the record is released and FALSE returned, and the caller refuses the whole operation (as when a
+// record cannot be created): no copy / move starts with a name missing or guessed
+static BOOL AddCopyMoveRecord(CCopyMoveData* array, CCopyMoveRecord* cr)
+{
+    if (cr->Failed)
+    {
+        TRACE_E("ProcessClipboardData(): a dropped or pasted name could not be stored, the operation is refused");
+        if (cr->FileName != NULL)
+            free(cr->FileName);
+        if (cr->MapName != NULL)
+            free(cr->MapName);
+        delete cr;
+        return FALSE;
+    }
+    array->Add(cr);
+    return TRUE;
+}
+
 BOOL CImpDropTarget::ProcessClipboardData(BOOL copy, const DROPFILES* data,
                                           const char* mapA, const wchar_t* mapW)
 {
@@ -250,9 +261,7 @@ BOOL CImpDropTarget::ProcessClipboardData(BOOL copy, const DROPFILES* data,
                     cr = new CCopyMoveRecord(fileW, mapA);
                 else
                     cr = new CCopyMoveRecord(fileW, mapW);
-                if (cr != NULL)
-                    array->Add(cr);
-                else
+                if (cr == NULL || !AddCopyMoveRecord(array, cr)) // feature 516: a name not stored refuses all
                     break;
                 if (!array->IsGood())
                 {
@@ -282,9 +291,7 @@ BOOL CImpDropTarget::ProcessClipboardData(BOOL copy, const DROPFILES* data,
                     cr = new CCopyMoveRecord(fileA, mapA);
                 else
                     cr = new CCopyMoveRecord(fileA, mapW);
-                if (cr != NULL)
-                    array->Add(cr);
-                else
+                if (cr == NULL || !AddCopyMoveRecord(array, cr)) // feature 516: a name not stored refuses all
                     break;
                 if (!array->IsGood())
                 {
@@ -398,6 +405,47 @@ BOOL SalGetHDropLongestPathLen(IDataObject* pDataObject, int* longestLen)
             if (data != NULL)
             {
                 ret = SalScanDropFiles(data, size, longestLen) > 0;
+                HANDLES(GlobalUnlock(stgMedium.hGlobal));
+            }
+        }
+        ReleaseStgMedium(&stgMedium);
+    }
+    return ret;
+}
+
+int SalGetDropFirstPathU8(IDataObject* pDataObject, char** pathU8, int* count)
+{
+    if (pathU8 != NULL)
+        *pathU8 = NULL;
+    if (count != NULL)
+        *count = 0;
+    if (pDataObject == NULL || pathU8 == NULL)
+        return SAL_DROPPATH_NONE;
+
+    FORMATETC formatEtc;
+    formatEtc.cfFormat = CF_HDROP;
+    formatEtc.ptd = NULL;
+    formatEtc.dwAspect = DVASPECT_CONTENT;
+    formatEtc.lindex = -1;
+    formatEtc.tymed = TYMED_HGLOBAL;
+
+    STGMEDIUM stgMedium;
+    stgMedium.tymed = TYMED_HGLOBAL;
+    stgMedium.hGlobal = NULL;
+    stgMedium.pUnkForRelease = NULL;
+
+    int ret = SAL_DROPPATH_NONE;
+    if (pDataObject->GetData(&formatEtc, &stgMedium) == S_OK)
+    {
+        if (stgMedium.tymed == TYMED_HGLOBAL && stgMedium.hGlobal != NULL)
+        {
+            // feature 516: the block is read only within its size (a 260-byte copy of the first name
+            // overwrote the stack of the user menu bar; the code-page fallbacks gave other names)
+            SIZE_T size = GlobalSize(stgMedium.hGlobal);
+            DROPFILES* data = (DROPFILES*)HANDLES(GlobalLock(stgMedium.hGlobal));
+            if (data != NULL)
+            {
+                ret = SalDropFilesFirstPathU8(data, size, CP_ACP, pathU8, count);
                 HANDLES(GlobalUnlock(stgMedium.hGlobal));
             }
         }

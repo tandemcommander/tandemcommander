@@ -2716,6 +2716,12 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
         return 0;
     }
 
+    case WM_USER_DROPTOOLONG: // feature 516: a dropped path was refused as too long (posted by the drop)
+    {
+        SalMessageBox(HWindow, LoadStr(IDS_TOOLONGPATH), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+        return 0;
+    }
+
     case WM_USER_CFGREADONLY: // feature 473 (review 3): once per session, when the main window is free
     {
         static BOOL shown = FALSE;

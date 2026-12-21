@@ -1418,6 +1418,11 @@ struct COpenViewerData
 // user once, when the main window is free, that this session does not save it
 #define WM_USER_CFGREADONLY WM_APP + 430 // [0, 0]
 
+// feature 516: a path dropped onto the user menu bar or the command line has Windows' length limit or
+// more - refused; the main window says so after the drop (a box inside IDropTarget::Drop would hold
+// the drag source - Explorer - until it is closed)
+#define WM_USER_DROPTOOLONG WM_APP + 431 // [0, 0]
+
 // states for Shift+F1 help mode
 #define HELP_INACTIVE 0 // not in Shift+F1 help mode (must be 0)
 #define HELP_ACTIVE 1   // in Shift+F1 help mode (non-zero)

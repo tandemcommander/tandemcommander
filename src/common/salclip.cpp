@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 Pavel Stupka
+﻿// SPDX-FileCopyrightText: 2026 Pavel Stupka
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
@@ -7,6 +7,7 @@
 #include <shlobj.h> // DROPFILES
 
 #include "salunicode.h"
+#include "salpath.h" // SAL_MAX_PATH_W (feature 516)
 #include "salclip.h"
 
 HGLOBAL SalBuildWideDropFiles(const char* const* utf8Paths, int count)
@@ -114,4 +115,71 @@ int SalScanDropFiles(const DROPFILES* df, SIZE_T blockSize, int* longestLen)
     if (longestLen != NULL)
         *longestLen = longest;
     return count;
+}
+
+int SalDropFilesFirstPathU8(const DROPFILES* df, SIZE_T blockSize, UINT acp, char** pathU8, int* count)
+{
+    if (pathU8 != NULL)
+        *pathU8 = NULL;
+    if (count != NULL)
+        *count = 0;
+    if (pathU8 == NULL)
+        return SAL_DROPPATH_NONE;
+    // the whole list must lie inside the block (SalScanDropFiles never reads past it); an offset
+    // into the header is not a list
+    if (df == NULL || blockSize < sizeof(DROPFILES) || df->pFiles < sizeof(DROPFILES))
+        return SAL_DROPPATH_NONE;
+    int n = SalScanDropFiles(df, blockSize, NULL);
+    if (n <= 0)
+        return SAL_DROPPATH_NONE;
+
+    char* u8 = NULL;
+    if (df->fWide)
+    {
+        const WCHAR* s = (const WCHAR*)((const BYTE*)df + df->pFiles);
+        SIZE_T units = wcslen(s); // terminated inside the block (checked by the scan)
+        if (units >= SAL_MAX_PATH_W)
+            return SAL_DROPPATH_TOOLONG;
+        u8 = SalWToU8Alloc(s, (int)units); // WTF-8: every UTF-16 text converts
+        if (u8 == NULL)
+            return SAL_DROPPATH_NOMEM;
+    }
+    else
+    {
+        const char* s = (const char*)df + df->pFiles;
+        SIZE_T bytes = strlen(s); // terminated inside the block (checked by the scan)
+        if (bytes > 0x7FFFFFFF)
+            return SAL_DROPPATH_TOOLONG;
+        // encoding-check: allow strict-probe-rejects-wtf8 - decodes a narrow DROPFILES list from the ANSI code page (the format's own encoding), not a UTF-8 probe: WTF-8 never reaches it; invalid bytes refuse the drop (feature 516)
+        int units = MultiByteToWideChar(acp, MB_ERR_INVALID_CHARS, s, (int)bytes, NULL, 0);
+        if (units <= 0)
+            return SAL_DROPPATH_BADTEXT; // refused rather than guessed (substitutes = another name)
+        if (units >= SAL_MAX_PATH_W)
+            return SAL_DROPPATH_TOOLONG;
+        WCHAR* w = (WCHAR*)malloc(((SIZE_T)units + 1) * sizeof(WCHAR));
+        if (w == NULL)
+            return SAL_DROPPATH_NOMEM;
+        // encoding-check: allow strict-probe-rejects-wtf8 - decodes a narrow DROPFILES list from the ANSI code page (the format's own encoding), not a UTF-8 probe: WTF-8 never reaches it; invalid bytes refuse the drop (feature 516)
+        if (MultiByteToWideChar(acp, MB_ERR_INVALID_CHARS, s, (int)bytes, w, units) != units)
+        {
+            free(w);
+            return SAL_DROPPATH_BADTEXT;
+        }
+        w[units] = 0;
+        u8 = SalWToU8Alloc(w, units);
+        free(w);
+        if (u8 == NULL)
+            return SAL_DROPPATH_NOMEM;
+    }
+    *pathU8 = u8;
+    if (count != NULL)
+        *count = n;
+    return SAL_DROPPATH_OK;
+}
+
+BOOL SalEditInsertFits(int textUnits, int selUnits, int insertUnits, int limitUnits)
+{
+    if (textUnits < 0 || selUnits < 0 || insertUnits < 0 || limitUnits < 0 || selUnits > textUnits)
+        return FALSE;
+    return (__int64)textUnits - selUnits + insertUnits <= (__int64)limitUnits;
 }

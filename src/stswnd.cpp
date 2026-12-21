@@ -11,6 +11,7 @@
 #include "plugins.h"
 #include "fileswnd.h"
 #include "shellib.h"
+#include "salclip.h" // feature 516
 #include "svg.h"
 #include "gui.h" // feature 069 (F-P3-07): CopyToolTipAnswer
 #include "salgrowpair.h" // feature 293
@@ -1393,7 +1394,10 @@ private:
     IDataObject* ForbiddenDataObject; // IDataObject we ignore (we are its source)
     BOOL UseUnicode;                  // Does the DataObject contain Unicode text? (otherwise try ANSI text)
     CFilesWindow* FilesWindow;        // Panel we are associated with
-    char Buffer[2 * MAX_PATH];
+    // the path posted to the panel (WM_USER_CHANGEDIR takes paths of any length the program supports);
+    // feature 516: SAL_MAX_PATH_UTF8 bytes on the heap - it was 2 * MAX_PATH bytes, a longer dropped
+    // folder or path text was refused; NULL on low memory = drops are not taken
+    char* Buffer;
 
 public:
     CTextDropTarget(CFilesWindow* filesWindow)
@@ -1403,12 +1407,18 @@ public:
         ForbiddenDataObject = NULL;
         UseUnicode = TRUE;
         FilesWindow = filesWindow;
+        Buffer = (char*)malloc(SAL_MAX_PATH_UTF8);
+        if (Buffer != NULL)
+            Buffer[0] = 0;
+        else
+            TRACE_E(LOW_MEMORY);
     }
 
     virtual ~CTextDropTarget()
     {
         if (RefCount != 0)
             TRACE_E("Preliminary destruction of this object.");
+        free(Buffer);
     }
 
     void SetForbiddenDataObject(IDataObject* forbiddenDataObject)
@@ -1457,75 +1467,32 @@ public:
             return path[0] != 0;
         }
 
-        formatEtc.cfFormat = CF_HDROP;
-        formatEtc.ptd = NULL;
-        formatEtc.dwAspect = DVASPECT_CONTENT;
-        formatEtc.lindex = -1;
-        formatEtc.tymed = TYMED_HGLOBAL;
-
-        stgMedium.tymed = TYMED_HGLOBAL;
-        stgMedium.hGlobal = NULL;
-        stgMedium.pUnkForRelease = NULL;
-
+        // feature 516: the one dropped folder, whole, through the shared reader (bounded by the block;
+        // a narrow list decoded from the code page, never taken as UTF-8; no code-page fallback for a
+        // wide one - it handed on a path with '?' in place of the letters outside the code page)
+        path[0] = 0;
         BOOL ret = FALSE;
-        if (pDataObject->GetData(&formatEtc, &stgMedium) == S_OK)
+        char* p;
+        int count;
+        int res = SalGetDropFirstPathU8(pDataObject, &p, &count);
+        if (res == SAL_DROPPATH_TOOLONG)
         {
-            if (stgMedium.tymed == TYMED_HGLOBAL && stgMedium.hGlobal != NULL)
+            if (tooLong != NULL)
+                *tooLong = TRUE;
+        }
+        else if (res == SAL_DROPPATH_OK)
+        {
+            if (count == 1) // exactly one, as before
             {
-                DROPFILES* data = (DROPFILES*)HANDLES(GlobalLock(stgMedium.hGlobal));
-                if (data != NULL)
+                if ((int)strlen(p) < pathSize) // feature 097: never cut
                 {
-                    if (data->fWide)
-                    {
-                        const wchar_t* fileW = (wchar_t*)(((char*)data) + data->pFiles);
-                        int l = lstrlenW(fileW);
-                        if (*(fileW + l + 1) == 0)
-                        {
-                            // feature 069 (F-P1-26): the payload is wide (data->fWide), and
-                            // converting it through the code page discarded exactly what it
-                            // carried - the strict path check right after then refused the drop
-                            if (SalWToU8(fileW, l + 1, NULL, 0) > pathSize)
-                            { // feature 097: it does not fit as UTF-8 - refuse; the code-page
-                                // fallback below could still fit and would hand on a path with
-                                // '?' in place of the characters outside the code page
-                                path[0] = 0;
-                                if (tooLong != NULL)
-                                    *tooLong = TRUE;
-                            }
-                            else if (SalWToU8(fileW, l + 1, path, pathSize) == 0)
-                            { // legacy fallback.  The destination is sized from the
-                                // BUFFER, never from the source: a longer drop would
-                                // otherwise write past it.  On a DBCS code page the result is
-                                // also not one byte per character, so the terminator
-                                // goes where the API says it wrote to, not at 'l'.
-                                int wrote = WideCharToMultiByte(CP_ACP, 0, fileW, l + 1, path, pathSize, NULL, NULL);
-                                path[wrote > 0 ? wrote - 1 : 0] = 0;
-                                if (wrote <= 0 && tooLong != NULL && SalWToU8(fileW, l + 1, NULL, 0) >= pathSize)
-                                    *tooLong = TRUE; // valid text that only does not fit
-                            }
-                            ret = path[0] != 0;
-                        }
-                    }
-                    else
-                    {
-                        const char* fileA = ((char*)data) + data->pFiles;
-                        int l = (int)strlen(fileA);
-                        if (*(fileA + l + 1) == 0)
-                        {
-                            if (l < pathSize) // feature 097: was an unbounded strcpy
-                            {
-                                strcpy(path, fileA);
-                                ret = TRUE;
-                            }
-                            else if (tooLong != NULL)
-                                *tooLong = TRUE;
-                        }
-                    }
-
-                    HANDLES(GlobalUnlock(stgMedium.hGlobal));
+                    strcpy(path, p);
+                    ret = TRUE;
                 }
+                else if (tooLong != NULL)
+                    *tooLong = TRUE;
             }
-            ReleaseStgMedium(&stgMedium);
+            free(p);
         }
         if (ret)
         {
@@ -1687,23 +1654,36 @@ public:
 
         if (pDataObject->GetData(&formatEtc, &stgMedium) == S_OK)
         {
-            char* path = (char*)HANDLES(GlobalLock(stgMedium.hGlobal));
-            if (path != NULL)
+            void* data = HANDLES(GlobalLock(stgMedium.hGlobal));
+            if (data != NULL)
             {
+                // feature 516: the panel takes UTF-8 - Unicode text was converted into the code page
+                // (another path for a letter outside it) and code-page text was taken as UTF-8; now
+                // Unicode text is converted to UTF-8 and code-page text decoded from the code page
+                char* path = NULL;
                 if (UseUnicode)
-                    path = ConvertAllocU2A((const WCHAR*)path, -1);
-                if (path != NULL && strlen(path) >= _countof(Buffer))
+                    path = SalWToU8Alloc((const WCHAR*)data);
+                else
+                {
+                    WCHAR* textW = ConvertAllocA2U((const char*)data, -1);
+                    if (textW != NULL)
+                    {
+                        path = SalWToU8Alloc(textW);
+                        free(textW);
+                    }
+                }
+                if (path == NULL || Buffer == NULL)
+                    TRACE_E(LOW_MEMORY);
+                else if (strlen(path) >= SAL_MAX_PATH_UTF8)
                 {
                     // feature 097: dropped text that does not fit 'Buffer' is refused (it was cut and the
                     // cut path opened); lParam NULL = the panel shows "The path specified is too long."
                     PostMessage(FilesWindow->HWindow, WM_USER_CHANGEDIR, FALSE, 0);
-                    if (UseUnicode)
-                        free(path);
                 }
-                else if (path != NULL)
+                else
                 {
                     // Adjust the path
-                    lstrcpyn(Buffer, path, _countof(Buffer));
+                    strcpy(Buffer, path);
 
                     if (!IsPluginFSPath(Buffer))
                     {
@@ -1725,17 +1705,18 @@ public:
                     }
 
                     PostMessage(FilesWindow->HWindow, WM_USER_CHANGEDIR, TRUE, (LPARAM)Buffer);
-                    if (UseUnicode)
-                        free(path);
                 }
+                free(path);
                 HANDLES(GlobalUnlock(stgMedium.hGlobal));
             }
         }
         else
         {
-            char path[2 * MAX_PATH]; // the size of 'Buffer' (feature 097: was MAX_PATH, the source was cut to it)
+            // feature 516: read straight into 'Buffer' (SAL_MAX_PATH_UTF8 bytes); was a 2 * MAX_PATH copy
             BOOL tooLong = FALSE;
-            if (!GetDirFromDataObject(pDataObject, path, _countof(path), &tooLong))
+            if (Buffer == NULL)
+                TRACE_E(LOW_MEMORY);
+            else if (!GetDirFromDataObject(pDataObject, Buffer, SAL_MAX_PATH_UTF8, &tooLong))
             {
                 if (tooLong) // refused, nothing navigated: the panel shows the message
                     PostMessage(FilesWindow->HWindow, WM_USER_CHANGEDIR, FALSE, 0);
@@ -1743,8 +1724,6 @@ public:
             else
             {
                 // Adjust the path
-                strcpy(Buffer, path);
-
                 if (!IsPluginFSPath(Buffer))
                 {
                     int l = (int)strlen(Buffer);

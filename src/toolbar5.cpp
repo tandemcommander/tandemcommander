@@ -15,6 +15,7 @@ extern "C"
 #include "shexreg.h"
 }
 #include "salshlib.h"
+#include "salclip.h" // feature 516
 
 //****************************************************************************
 //
@@ -28,7 +29,11 @@ private:
     IDataObject* DataObject;   // IDataObject, ktery vstoupil do dragu
     CUserMenuBar* UserMenuBar; // bar, ke kteremu jsme asociovani
     IDropTarget* DropTarget;
-    char DropTargetFileName[MAX_PATH];
+    // feature 516: the program name of the button under the cursor and the one the drop target was
+    // made for - whole (heap, SAL_MAX_PATH_UTF8 each, allocated once: DragOver runs on every mouse
+    // move); NULL on low memory = no button is a drop target
+    char* DropTargetFileName;
+    char* HitFileName;
 
 public:
     CUMDropTarget(CUserMenuBar* userMenuBar)
@@ -37,13 +42,28 @@ public:
         DataObject = NULL;
         UserMenuBar = userMenuBar;
         DropTarget = NULL;
-        DropTargetFileName[0] = 0;
+        DropTargetFileName = (char*)malloc(SAL_MAX_PATH_UTF8);
+        HitFileName = (char*)malloc(SAL_MAX_PATH_UTF8);
+        if (DropTargetFileName == NULL || HitFileName == NULL)
+        {
+            TRACE_E(LOW_MEMORY);
+            free(DropTargetFileName);
+            free(HitFileName);
+            DropTargetFileName = HitFileName = NULL;
+        }
+        else
+        {
+            DropTargetFileName[0] = 0;
+            HitFileName[0] = 0;
+        }
     }
 
     virtual ~CUMDropTarget()
     {
         if (RefCount != 0)
             TRACE_E("Preliminary destruction of this object.");
+        free(DropTargetFileName);
+        free(HitFileName);
     }
 
     STDMETHOD(QueryInterface)
@@ -75,8 +95,10 @@ public:
         return RefCount;
     }
 
-    void HitTest(POINTL pt, int& insertIndex, BOOL& after, int& pasteIndex, char* fileName, BOOL insert) // fileName buffer ma delku MAX_PATH
+    // feature 516: the program name of a button under the cursor goes to 'HitFileName' (whole)
+    void HitTest(POINTL pt, int& insertIndex, BOOL& after, int& pasteIndex, BOOL insert)
     {
+        char* fileName = HitFileName;
         POINT p;
         p.x = pt.x;
         p.y = pt.y;
@@ -122,7 +144,10 @@ public:
             if (UserMenuBar->GetItemInfo2(pasteIndex, TRUE, &tii))
             {
                 CUserMenuItem* item = MainWindow->UserMenuItems->At(tii.ID - CM_USERMENU_MIN);
-                if (ExpandCommand(MainWindow->HWindow, item->UMCommand, fileName, MAX_PATH, TRUE))
+                // feature 516: expanded whole (ExpandCommand refuses a name that does not fit, never cuts)
+                if (fileName == NULL)
+                    pasteIndex = -1;
+                else if (ExpandCommand(MainWindow->HWindow, item->UMCommand, fileName, SAL_MAX_PATH_UTF8, TRUE))
                 {
                     if (!HasDropTarget(fileName))
                         pasteIndex = -1;
@@ -134,72 +159,35 @@ public:
         UserMenuBar->SetHotItem(pasteIndex);
     }
 
-    BOOL GetPathFromDataObject(IDataObject* pDataObject, char* path)
+    // feature 516: the one dropped file, whole - '*path' (free() it) is the UTF-8 path of a file that
+    // exists; FALSE otherwise. '*tooLong' is TRUE for a path of Windows' limit or more (refused with a
+    // message at the drop). It copied a narrow name into the caller's char[MAX_PATH] without a check
+    // (a longer one overwrote the stack) and converted a wide one that did not fit through the code
+    // page (another name).
+    BOOL GetPathFromDataObject(IDataObject* pDataObject, char** path, BOOL* tooLong)
     {
+        *path = NULL;
+        *tooLong = FALSE;
         if (IsFakeDataObject(pDataObject, NULL, NULL, 0))
             return FALSE;
 
-        FORMATETC formatEtc;
-        formatEtc.cfFormat = CF_HDROP;
-        formatEtc.ptd = NULL;
-        formatEtc.dwAspect = DVASPECT_CONTENT;
-        formatEtc.lindex = -1;
-        formatEtc.tymed = TYMED_HGLOBAL;
-
-        STGMEDIUM stgMedium;
-        stgMedium.tymed = TYMED_HGLOBAL;
-        stgMedium.hGlobal = NULL;
-        stgMedium.pUnkForRelease = NULL;
-
-        BOOL ret = FALSE;
-        if (pDataObject->GetData(&formatEtc, &stgMedium) == S_OK)
+        char* p;
+        int count;
+        int res = SalGetDropFirstPathU8(pDataObject, &p, &count);
+        if (res == SAL_DROPPATH_TOOLONG)
         {
-            if (stgMedium.tymed == TYMED_HGLOBAL && stgMedium.hGlobal != NULL)
-            {
-                DROPFILES* data = (DROPFILES*)HANDLES(GlobalLock(stgMedium.hGlobal));
-                if (data != NULL)
-                {
-                    if (data->fWide)
-                    {
-                        const wchar_t* fileW = (wchar_t*)(((char*)data) + data->pFiles);
-                        int l = lstrlenW(fileW);
-                        if (*(fileW + l + 1) == 0)
-                        {
-                            // feature 069 (F-P1-26): the payload is wide (data->fWide), and
-                            // converting it through the code page discarded exactly what it
-                            // carried - the strict path check right after then refused the drop
-                            if (SalWToU8(fileW, l + 1, path, MAX_PATH) == 0)
-                            { // legacy fallback.  The destination is sized from the
-                                // BUFFER, never from the source: every caller passes a
-                                // char[MAX_PATH] and a longer drop would otherwise
-                                // write past it.  On a DBCS code page the result is
-                                // also not one byte per character, so the terminator
-                                // goes where the API says it wrote to, not at 'l'.
-                                int wrote = WideCharToMultiByte(CP_ACP, 0, fileW, l + 1, path, MAX_PATH, NULL, NULL);
-                                path[wrote > 0 ? wrote - 1 : 0] = 0;
-                            }
-                            ret = TRUE;
-                        }
-                    }
-                    else
-                    {
-                        const char* fileA = ((char*)data) + data->pFiles;
-                        int l = (int)strlen(fileA);
-                        if (*(fileA + l + 1) == 0)
-                        {
-                            strcpy(path, fileA);
-                            ret = TRUE;
-                        }
-                    }
-
-                    HANDLES(GlobalUnlock(stgMedium.hGlobal));
-                }
-            }
-            ReleaseStgMedium(&stgMedium);
+            *tooLong = TRUE;
+            return FALSE;
         }
-        if (ret && !FileExists(path))
-            ret = FALSE;
-        return ret;
+        if (res != SAL_DROPPATH_OK)
+            return FALSE;
+        if (count != 1 || !FileExists(p)) // exactly one file, as before
+        {
+            free(p);
+            return FALSE;
+        }
+        *path = p;
+        return TRUE;
     }
 
     STDMETHOD(DragEnter)
@@ -219,12 +207,15 @@ public:
             int insertIndex = -1;
             BOOL after;
             int pasteIndex = -1;
-            char fileName[MAX_PATH];
 
-            char buff[MAX_PATH];
-            BOOL insert = GetPathFromDataObject(pDataObject, buff);
+            char* buff;
+            BOOL tooLong;
+            BOOL insert = GetPathFromDataObject(pDataObject, &buff, &tooLong);
+            free(buff);
+            insert = insert || tooLong; // feature 516: too long - accepted, the drop shows the message
 
-            HitTest(pt, insertIndex, after, pasteIndex, fileName, insert);
+            HitTest(pt, insertIndex, after, pasteIndex, insert);
+            const char* fileName = HitFileName; // valid when pasteIndex != -1
 
             if (insertIndex != -1)
             {
@@ -272,12 +263,15 @@ public:
             int insertIndex = -1;
             BOOL after;
             int pasteIndex = -1;
-            char fileName[MAX_PATH];
 
-            char buff[MAX_PATH];
-            BOOL insert = GetPathFromDataObject(DataObject, buff);
+            char* buff;
+            BOOL tooLong;
+            BOOL insert = GetPathFromDataObject(DataObject, &buff, &tooLong);
+            free(buff);
+            insert = insert || tooLong; // feature 516: too long - accepted, the drop shows the message
 
-            HitTest(pt, insertIndex, after, pasteIndex, fileName, insert);
+            HitTest(pt, insertIndex, after, pasteIndex, insert);
+            const char* fileName = HitFileName; // valid when pasteIndex != -1
 
             if (insertIndex != -1)
             {
@@ -348,6 +342,7 @@ public:
      DWORD* pdwEffect)
     {
         HRESULT ret = E_UNEXPECTED;
+        char* buff = NULL; // feature 516: the dropped path, whole (heap; freed at the end of the drop)
 
         if (ImageDragging)
             ImageDragLeave();
@@ -357,61 +352,48 @@ public:
             int insertIndex = -1;
             BOOL after;
             int pasteIndex = -1;
-            char fileName[MAX_PATH];
 
-            char buff[MAX_PATH];
-            BOOL insert = GetPathFromDataObject(pDataObject, buff);
+            BOOL tooLong;
+            BOOL insert = GetPathFromDataObject(pDataObject, &buff, &tooLong);
 
-            HitTest(pt, insertIndex, after, pasteIndex, fileName, insert);
+            HitTest(pt, insertIndex, after, pasteIndex, insert || tooLong);
+            const char* fileName = HitFileName; // valid when pasteIndex != -1
 
             if (insertIndex != -1)
             {
                 // sestrelim insert mark
                 UserMenuBar->SetInsertMark(-1, FALSE);
 
-                if (insert)
+                if (tooLong) // feature 516: refused aloud (after the drop, the source is not held), never cut
+                {
+                    *pdwEffect = DROPEFFECT_NONE;
+                    PostMessage(MainWindow->HWindow, WM_USER_DROPTOOLONG, 0, 0);
+                }
+                // feature 516: the name part and the command are held whole (heap): the name was copied
+                // into char[MAX_PATH] and every '$' doubled into a MAX_PATH buffer, both without a bound
+                char* command = insert ? (char*)malloc(2 * strlen(buff) + 1) : NULL;
+                if (insert && command == NULL)
+                {
+                    TRACE_E(LOW_MEMORY);
+                    *pdwEffect = DROPEFFECT_NONE;
+                }
+                else if (insert)
                 {
                     *pdwEffect = DROPEFFECT_LINK;
-                    char name[MAX_PATH];
-                    char* p = buff + strlen(buff);
-                    while (p > buff && *p != '\\')
-                        p--;
-                    if (*p == '\\')
-                        p++;
-                    strcpy(name, p);
+                    char* name = buff + strlen(buff);
+                    while (name > buff && *name != '\\')
+                        name--;
+                    if (*name == '\\')
+                        name++;
 
-                    char tmp[MAX_PATH];
                     BOOL shell = FALSE;
 
                     // zmenil jsem metodu CMainWindow::UserMenu tak, ze pokud nespousti pres Shell,
                     // vola ShellExecuteEx misto CreateProcess; proto uz nejsou potreba uvozovky
-                    /*
-            // pokud se nejedna o spustitelny soubor (.exe, .com, .bat, .pif),
-            // soupnu nazev do uvozovek a spustim ho pres shell
-            char *dot = strrchr(buff, '.');
-            if (dot != NULL && *(dot + 1) != 0)
-            {
-              dot++;
-              BOOL executable = FALSE;
-              if (stricmp(dot, "exe") == 0 ||
-                  stricmp(dot, "com") == 0 ||
-                  stricmp(dot, "bat") == 0 ||
-                  stricmp(dot, "pif") == 0)
-                executable = TRUE;
-
-              if (!executable)
-              {
-                strcpy(tmp, buff);
-                sprintf(buff, "\"%s\"", tmp);
-                shell = TRUE;
-              }
-            }
-*/
 
                     // pokud je v ceste znak $, musim ho nahradit $$
-                    strcpy(tmp, buff);
-                    char* iterS = tmp;
-                    char* iterT = buff;
+                    const char* iterS = buff;
+                    char* iterT = command;
                     while (*iterS != 0)
                     {
                         *iterT = *iterS;
@@ -427,8 +409,9 @@ public:
 
                     static char emptyBuffer[] = "";
                     static char fullPathBuffer[] = "$(FullPath)";
-                    CUserMenuItem* item = new CUserMenuItem(name, buff, emptyBuffer, fullPathBuffer, emptyBuffer,
+                    CUserMenuItem* item = new CUserMenuItem(name, command, emptyBuffer, fullPathBuffer, emptyBuffer,
                                                             shell, FALSE, FALSE, TRUE, umitItem, NULL);
+                    free(command);
 
                     // vyhledame misto, kam je treba polozku vlozit
                     int count = 0;
@@ -461,7 +444,7 @@ public:
 
                     MainWindow->UMToolBar->CreateButtons();
                 }
-                else
+                else if (!tooLong)
                     *pdwEffect = DROPEFFECT_NONE;
             }
             else
@@ -502,6 +485,7 @@ public:
             DropTargetFileName[0] = 0;
         }
 
+        free(buff);
         return ret;
     }
 };

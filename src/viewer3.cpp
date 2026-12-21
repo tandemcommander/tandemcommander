@@ -811,30 +811,47 @@ CViewerWindow::WindowProcBody(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
     case WM_DROPFILES:
     {
-        UINT drag;
-        char path[MAX_PATH];
-
-        drag = DragQueryFile((HDROP)wParam, 0xFFFFFFFF, NULL, 0); // how many files were dropped on us
-        if (drag > 0)
+        // feature 069 (F-P1-26): the name is read wide (the ANSI DragQueryFile converted through the
+        // code page and mangled an accented name); feature 516: and whole - a MAX_PATH buffer cut a
+        // longer name (opened as if it were the dropped one) and the code-page DragQueryFile was the
+        // fallback. Windows' limit, in UTF-16 units: a longer name is refused aloud, never cut.
+        UINT drag = DragQueryFileW((HDROP)wParam, 0xFFFFFFFF, NULL, 0); // how many files were dropped on us
+        UINT lenW = drag > 0 ? DragQueryFileW((HDROP)wParam, 0, NULL, 0) : 0;
+        if (lenW >= SAL_MAX_PATH_W)
         {
-            // feature 069 (F-P1-26): the ANSI DragQueryFile makes the OS itself
-            // convert through the code page, so an accented name arrived
-            // mangled and OpenFile() reported the file does not exist
-            WCHAR pathW[MAX_PATH];
-            if (DragQueryFileW((HDROP)wParam, 0, pathW, MAX_PATH) == 0 ||
-                SalWToU8(pathW, -1, path, MAX_PATH) == 0)
+            SalMessageBoxViewerPaintBlocked(HWindow, LoadStr(IDS_TOOLONGPATH), LoadStr(IDS_ERRORTITLE),
+                                            MB_OK | MB_ICONEXCLAMATION);
+        }
+        else if (lenW > 0)
+        {
+            WCHAR* pathW = (WCHAR*)malloc(((size_t)lenW + 1) * sizeof(WCHAR));
+            char* pathU8 = NULL;
+            if (pathW != NULL && DragQueryFileW((HDROP)wParam, 0, pathW, lenW + 1) == lenW)
+                pathU8 = SalWToU8Alloc(pathW, (int)lenW); // WTF-8: fails only on low memory
+            if (pathU8 == NULL)
+                TRACE_E("CViewerWindow: the dropped name could not be read (low memory)");
+            else
             {
-                DragQueryFile((HDROP)wParam, 0, path, MAX_PATH); // legacy fallback
-            }
-            if (SalGetFullName(path))
-            {
-                if (Lock != NULL)
+                CSalMaxPathBuffer path;
+                if (path.Get() != NULL && (int)strlen(pathU8) < path.Size())
                 {
-                    SetEvent(Lock);
-                    Lock = NULL; // from now on it relies on the disk cache only
+                    strcpy(path, pathU8);
+                    if (SalGetFullName(path, NULL, NULL, NULL, NULL, path.Size()))
+                    {
+                        if (Lock != NULL)
+                        {
+                            SetEvent(Lock);
+                            Lock = NULL; // from now on it relies on the disk cache only
+                        }
+                        OpenFile(path, NULL, FALSE);
+                    }
                 }
-                OpenFile(path, NULL, FALSE);
+                else
+                    TRACE_E(LOW_MEMORY);
+                free(pathU8);
             }
+            if (pathW != NULL)
+                free(pathW);
         }
         DragFinish((HDROP)wParam);
         break;

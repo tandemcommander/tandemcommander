@@ -738,6 +738,216 @@ static void TestDropFiles()
     CHECK(SalScanDropFiles(NULL, 1000, NULL) == -1);
 }
 
+// feature 516: a DROPFILES block in plain heap memory - 'list' is the list as it is laid out after
+// the header ('listBytes' bytes, terminators included); 'pFiles' may be set to anything
+static BYTE* Make516Block(const void* list, SIZE_T listBytes, BOOL wide, DWORD pFiles, SIZE_T* blockSize)
+{
+    SIZE_T size = sizeof(DROPFILES) + listBytes;
+    BYTE* block = (BYTE*)calloc(1, size);
+    if (block != NULL)
+    {
+        DROPFILES* df = (DROPFILES*)block;
+        df->pFiles = pFiles;
+        df->fWide = wide;
+        memcpy(block + sizeof(DROPFILES), list, listBytes);
+    }
+    *blockSize = size;
+    return block;
+}
+
+// a wide list of the given names (each NUL-terminated) and the final empty name
+static BYTE* Make516Wide(const WCHAR* const* names, int n, SIZE_T* blockSize)
+{
+    SIZE_T units = 1;
+    for (int i = 0; i < n; i++)
+        units += wcslen(names[i]) + 1;
+    WCHAR* list = (WCHAR*)calloc(units, sizeof(WCHAR));
+    if (list == NULL)
+        return NULL;
+    WCHAR* d = list;
+    for (int i = 0; i < n; i++)
+    {
+        size_t l = wcslen(names[i]);
+        memcpy(d, names[i], (l + 1) * sizeof(WCHAR));
+        d += l + 1;
+    }
+    BYTE* block = Make516Block(list, units * sizeof(WCHAR), TRUE, sizeof(DROPFILES), blockSize);
+    free(list);
+    return block;
+}
+
+static void TestDropFirstPath516()
+{
+    char* path = (char*)1;
+    int count = -1;
+
+    // --- wide, 300 units: whole (the viewer / command line cut or refused it)
+    {
+        WCHAR name[301];
+        for (int i = 0; i < 300; i++)
+            name[i] = L'c';
+        memcpy(name, L"C:\\", 3 * sizeof(WCHAR));
+        name[300] = 0;
+        const WCHAR* names[1] = {name};
+        SIZE_T size;
+        BYTE* b = Make516Wide(names, 1, &size);
+        CHECK(b != NULL);
+        CHECK(SalDropFilesFirstPathU8((DROPFILES*)b, size, 1252, &path, &count) == SAL_DROPPATH_OK);
+        CHECK(path != NULL && strlen(path) == 300 && path[299] == 'c' && count == 1);
+        free(path);
+        free(b);
+    }
+    // --- wide, C:\T\ + 87 x U+4E2D (266 UTF-8 bytes): the exact name (it became C:\T\??? via CP_ACP)
+    {
+        WCHAR name[100] = L"C:\\T\\";
+        int n = (int)wcslen(name);
+        for (int i = 0; i < 87; i++)
+            name[n++] = 0x4E2D;
+        name[n] = 0;
+        const WCHAR* names[1] = {name};
+        SIZE_T size;
+        BYTE* b = Make516Wide(names, 1, &size);
+        CHECK(SalDropFilesFirstPathU8((DROPFILES*)b, size, 1252, &path, &count) == SAL_DROPPATH_OK);
+        CHECK(path != NULL && strlen(path) == 5 + 87 * 3);
+        CHECK(path != NULL && strchr(path, '?') == NULL);
+        CHECK(path != NULL && (BYTE)path[5] == 0xE4 && (BYTE)path[6] == 0xB8 && (BYTE)path[7] == 0xAD);
+        free(path);
+        free(b);
+    }
+    // --- wide, three names: the first, count 3
+    {
+        const WCHAR* names[3] = {L"C:\\a", L"C:\\bb", L"C:\\ccc"};
+        SIZE_T size;
+        BYTE* b = Make516Wide(names, 3, &size);
+        CHECK(SalDropFilesFirstPathU8((DROPFILES*)b, size, 1252, &path, &count) == SAL_DROPPATH_OK);
+        CHECK(path != NULL && strcmp(path, "C:\\a") == 0 && count == 3);
+        free(path);
+        free(b);
+    }
+    // --- wide, a lone surrogate is kept (WTF-8, feature 066), never replaced
+    {
+        const WCHAR name[] = {L'C', L':', L'\\', 0xD800, L'x', 0};
+        const WCHAR* names[1] = {name};
+        SIZE_T size;
+        BYTE* b = Make516Wide(names, 1, &size);
+        CHECK(SalDropFilesFirstPathU8((DROPFILES*)b, size, 1252, &path, &count) == SAL_DROPPATH_OK);
+        CHECK(path != NULL && strlen(path) == 7 && (BYTE)path[3] == 0xED && (BYTE)path[4] == 0xA0 && (BYTE)path[5] == 0x80);
+        free(path);
+        free(b);
+    }
+    // --- the Windows limit, counted in UTF-16 units: 32,766 taken, 32,767 refused
+    {
+        WCHAR* name = (WCHAR*)malloc((SAL_MAX_PATH_W + 1) * sizeof(WCHAR));
+        CHECK(name != NULL);
+        if (name != NULL)
+        {
+            for (int i = 0; i < SAL_MAX_PATH_W; i++)
+                name[i] = L'd';
+            memcpy(name, L"C:\\", 3 * sizeof(WCHAR));
+            name[SAL_MAX_PATH_W - 1] = 0; // 32,766 units
+            const WCHAR* names[1] = {name};
+            SIZE_T size;
+            BYTE* b = Make516Wide(names, 1, &size);
+            CHECK(SalDropFilesFirstPathU8((DROPFILES*)b, size, 1252, &path, &count) == SAL_DROPPATH_OK);
+            CHECK(path != NULL && strlen(path) == SAL_MAX_PATH_W - 1);
+            free(path);
+            free(b);
+            name[SAL_MAX_PATH_W - 1] = L'd';
+            name[SAL_MAX_PATH_W] = 0; // 32,767 units
+            b = Make516Wide(names, 1, &size);
+            CHECK(SalDropFilesFirstPathU8((DROPFILES*)b, size, 1252, &path, &count) == SAL_DROPPATH_TOOLONG);
+            CHECK(path == NULL && count == 0);
+            free(b);
+            // a CJK name: 12,000 units = 36,000 UTF-8 bytes is still under the unit limit
+            for (int i = 3; i < 12000; i++)
+                name[i] = 0x4E2D;
+            name[12000] = 0;
+            b = Make516Wide(names, 1, &size);
+            CHECK(SalDropFilesFirstPathU8((DROPFILES*)b, size, 1252, &path, &count) == SAL_DROPPATH_OK);
+            CHECK(path != NULL && strlen(path) == 3 + 11997 * 3);
+            free(path);
+            free(b);
+            free(name);
+        }
+    }
+    // --- narrow lists are code-page text: decoded from the code page, whole
+    {
+        const char list[] = "C:\\voil\xE0\0"; // cp1252: voilà (it used to stay as raw bytes)
+        SIZE_T size;
+        BYTE* b = Make516Block(list, sizeof(list), FALSE, sizeof(DROPFILES), &size);
+        CHECK(SalDropFilesFirstPathU8((DROPFILES*)b, size, 1252, &path, &count) == SAL_DROPPATH_OK);
+        CHECK(path != NULL && strcmp(path, "C:\\voil\xC3\xA0") == 0 && count == 1);
+        free(path);
+        free(b);
+    }
+    {
+        const char list[] = "C:\\\x82\xA0\0"; // cp932: U+3042
+        SIZE_T size;
+        BYTE* b = Make516Block(list, sizeof(list), FALSE, sizeof(DROPFILES), &size);
+        CHECK(SalDropFilesFirstPathU8((DROPFILES*)b, size, 932, &path, &count) == SAL_DROPPATH_OK);
+        CHECK(path != NULL && strcmp(path, "C:\\\xE3\x81\x82") == 0);
+        free(path);
+        free(b);
+        const char bad[] = "C:\\\x82\0"; // a lead byte without its trail byte
+        b = Make516Block(bad, sizeof(bad), FALSE, sizeof(DROPFILES), &size);
+        CHECK(SalDropFilesFirstPathU8((DROPFILES*)b, size, 932, &path, &count) == SAL_DROPPATH_BADTEXT);
+        CHECK(path == NULL);
+        free(b);
+    }
+    {
+        // a narrow name of 400 bytes (it overwrote the stack of the user menu bar): whole
+        char list[402];
+        memset(list, 'a', 400);
+        memcpy(list, "C:\\", 3);
+        list[400] = 0;
+        list[401] = 0;
+        SIZE_T size;
+        BYTE* b = Make516Block(list, sizeof(list), FALSE, sizeof(DROPFILES), &size);
+        CHECK(SalDropFilesFirstPathU8((DROPFILES*)b, size, 1252, &path, &count) == SAL_DROPPATH_OK);
+        CHECK(path != NULL && strlen(path) == 400);
+        free(path);
+        free(b);
+    }
+    // --- malformed blocks: refused, never read outside the block
+    {
+        const WCHAR list[] = L"C:\\x\0"; // name + list end
+        SIZE_T size;
+        BYTE* b = Make516Block(list, sizeof(list), TRUE, sizeof(DROPFILES), &size);
+        CHECK(SalDropFilesFirstPathU8((DROPFILES*)b, size, 1252, &path, &count) == SAL_DROPPATH_OK);
+        free(path);
+        CHECK(SalDropFilesFirstPathU8((DROPFILES*)b, sizeof(DROPFILES) - 1, 1252, &path, &count) == SAL_DROPPATH_NONE); // shorter than the header
+        CHECK(SalDropFilesFirstPathU8((DROPFILES*)b, size - sizeof(WCHAR), 1252, &path, &count) == SAL_DROPPATH_NONE);   // no list end
+        CHECK(SalDropFilesFirstPathU8((DROPFILES*)b, size - 2 * sizeof(WCHAR), 1252, &path, &count) == SAL_DROPPATH_NONE); // name without terminator
+        CHECK(path == NULL && count == 0);
+        ((DROPFILES*)b)->pFiles = (DWORD)size + 2; // past the block
+        CHECK(SalDropFilesFirstPathU8((DROPFILES*)b, size, 1252, &path, &count) == SAL_DROPPATH_NONE);
+        ((DROPFILES*)b)->pFiles = 4; // into the header - which reads as the name "AA" there (negative control)
+        ((DROPFILES*)b)->pt.x = 0x00410041;
+        CHECK(SalScanDropFiles((DROPFILES*)b, size, NULL) == 1); // the bare scan takes the header as a list
+        CHECK(SalDropFilesFirstPathU8((DROPFILES*)b, size, 1252, &path, &count) == SAL_DROPPATH_NONE);
+        free(b);
+        const WCHAR empty[] = L"\0";
+        b = Make516Block(empty, sizeof(WCHAR), TRUE, sizeof(DROPFILES), &size);
+        CHECK(SalDropFilesFirstPathU8((DROPFILES*)b, size, 1252, &path, &count) == SAL_DROPPATH_NONE); // empty list
+        free(b);
+        char narrow[3] = {'C', ':', '\\'}; // narrow name without terminator
+        b = Make516Block(narrow, sizeof(narrow), FALSE, sizeof(DROPFILES), &size);
+        CHECK(SalDropFilesFirstPathU8((DROPFILES*)b, size, 1252, &path, &count) == SAL_DROPPATH_NONE);
+        free(b);
+        CHECK(SalDropFilesFirstPathU8(NULL, 100, 1252, &path, &count) == SAL_DROPPATH_NONE);
+    }
+
+    // --- the edit fit rule (an edit inserts only what fits its limit)
+    CHECK(SalEditInsertFits(0, 0, 300, 8000));
+    CHECK(SalEditInsertFits(7700, 0, 300, 8000));
+    CHECK(!SalEditInsertFits(7701, 0, 300, 8000));
+    CHECK(SalEditInsertFits(7701, 1, 300, 8000)); // the selection is replaced
+    CHECK(!SalEditInsertFits(5, 6, 1, 8000));     // a selection longer than the text
+    CHECK(!SalEditInsertFits(-1, 0, 1, 8000));
+    CHECK(!SalEditInsertFits(0, 0, 0x7FFFFFFF, 0x7FFFFFFE)); // no overflow
+    CHECK(SalEditInsertFits(0x7FFFFFFF, 0, 0, 0x7FFFFFFF));
+}
+
 // ---------------------------------------------------------------------------
 // Feature 028: Dark theme palette tests (src/common/themes_palette.h)
 // WCAG 2.x contrast: standard text >= 4.5:1, disabled/secondary >= 3:1 (SC-005)
@@ -34316,6 +34526,7 @@ int main(int argc, char** argv)
     TestExtendedPaths();
     TestFileIO();
     TestDropFiles();
+    TestDropFirstPath516();
     TestLongComponentNames();
     TestDarkThemePalette();
     TestFindDarkModeSurfaces();

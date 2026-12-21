@@ -80,6 +80,12 @@ BOOL IsSimpleSelection(IDataObject* pDataObject, CDragDropOperData* namesList);
 // is missing or malformed (feature 027)
 BOOL SalGetHDropLongestPathLen(IDataObject* pDataObject, int* longestLen);
 
+// feature 516: reads CF_HDROP from the data object and returns the whole first path as UTF-8 in
+// '*pathU8' (free() it; NULL unless SAL_DROPPATH_OK) and the number of paths in '*count' (may be
+// NULL) - SalDropFilesFirstPathU8 of salclip.h over the block, bounded by its size; SAL_DROPPATH_NONE
+// also when the object has no CF_HDROP
+int SalGetDropFirstPathU8(IDataObject* pDataObject, char** pathU8, int* count);
+
 // Retrieves the name for 'pidl' via GetDisplayNameOf(flags) (shortens the ID list by one element, obtains
 // the folder for the shortened ID list from the desktop, from this folder it calls GetDisplayNameOf for the last ID with the given 'flags'
 // on success, it returns TRUE and stores the name in 'name' (buffer of size 'nameSize');
@@ -196,6 +202,10 @@ struct CCopyMoveRecord
 {
     char* FileName;
     char* MapName;
+    // feature 516: TRUE when a name given (not NULL) could not be stored - its field is then NULL,
+    // never a code-page or raw-byte form; the caller refuses the whole operation (NULL from a NULL
+    // input stays "no map name")
+    BOOL Failed;
 
     CCopyMoveRecord(const char* fileName, const char* mapName);
     CCopyMoveRecord(const wchar_t* fileName, const char* mapName);

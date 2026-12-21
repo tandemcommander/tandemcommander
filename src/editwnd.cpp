@@ -11,6 +11,8 @@
 #include "editwnd.h"
 #include "stswnd.h"
 #include "salurlpwd.h" // feature 085
+#include "salclip.h"   // feature 516
+#include "shellib.h"   // feature 516: SalGetDropFirstPathU8
 #include <uxtheme.h>
 
 #include <Shlwapi.h>
@@ -1268,34 +1270,64 @@ public:
 
     // feature 093: the text is UTF-16 (the control is a Unicode control); 'xPos'
     // from HitTest is a position in UTF-16 units
-    BOOL InsertText(POINTL pt, const WCHAR* text)
+    // feature 516: 'wholePath' - the text is a dropped path: it is inserted whole or not at all (an
+    // edit inserts only what fits its text limit, the command line's is the system shell's command
+    // length) - a path that does not fit is refused with a message after the drop; dropped plain
+    // text keeps the older behaviour (cut at 10,000 units)
+    BOOL InsertText(POINTL pt, const WCHAR* text, BOOL wholePath = FALSE)
     {
         int xPos;
         if (HitTest(pt, FALSE, &xPos))
         {
             SetInsertMark(-1);
             WCHAR buff[10000];
-            lstrcpynW(buff, text, 10000);
-            int len = lstrlenW(buff);
-            if (len > 0 && len < lstrlenW(text) && IS_HIGH_SURROGATE(buff[len - 1]))
-                buff[--len] = 0; // the cut went through a surrogate pair
-            WCHAR* start = buff;
+            WCHAR* copy = NULL; // a dropped path: a heap copy of any length
+            WCHAR* work = buff;
+            int len;
+            if (wholePath)
+            {
+                len = lstrlenW(text);
+                copy = (WCHAR*)malloc(((size_t)len + 1) * sizeof(WCHAR));
+                if (copy == NULL)
+                {
+                    TRACE_E(LOW_MEMORY);
+                    return FALSE;
+                }
+                memcpy(copy, text, ((size_t)len + 1) * sizeof(WCHAR));
+                work = copy;
+            }
+            else
+            {
+                lstrcpynW(buff, text, 10000);
+                len = lstrlenW(buff);
+                if (len > 0 && len < lstrlenW(text) && IS_HIGH_SURROGATE(buff[len - 1]))
+                    buff[--len] = 0; // the cut went through a surrogate pair
+            }
+            WCHAR* start = work;
             if ((GetKeyState(VK_MENU) & 0x8000) != 0)
             {
                 // we do not want the whole path - trim it
                 if (len > 2)
                 {
-                    if (buff[len - 1] == L'\\')
+                    if (work[len - 1] == L'\\')
                     {
-                        buff[len - 1] = 0;
+                        work[len - 1] = 0;
                         len--;
                     }
-                    WCHAR* p = buff + len - 1;
-                    while (p >= buff && *p != L'\\')
+                    WCHAR* p = work + len - 1;
+                    while (p >= work && *p != L'\\')
                         p--;
-                    if (p >= buff && *p == L'\\')
+                    if (p >= work && *p == L'\\')
                         start = p + 1;
                 }
+            }
+            if (wholePath &&
+                !SalEditInsertFits(GetWindowTextLengthW(EditLine->HWindow), 0, lstrlenW(start),
+                                   (int)SendMessage(EditLine->HWindow, EM_GETLIMITTEXT, 0, 0)))
+            {
+                free(copy);
+                PostMessage(MainWindow->HWindow, WM_USER_DROPTOOLONG, 0, 0); // never a cut path
+                return FALSE;
             }
             if (ImageDragging)
                 ImageDragShow(FALSE);
@@ -1304,6 +1336,7 @@ public:
             UpdateWindow(EditLine->HWindow);
             if (ImageDragging)
                 ImageDragShow(TRUE);
+            free(copy);
             return TRUE;
         }
         return FALSE;
@@ -1315,8 +1348,20 @@ public:
     }
 
     // returns a directory or a file (there must be exactly one)
-    BOOL GetNameFromDataObject(IDataObject* pDataObject, char* path)
+    // feature 516: whole - '*path' (may be NULL = only the check; free() it) holds the UTF-8 path in
+    // a heap block with room for the root's backslash, 2 * MAX_PATH bytes at least for a plug-in file
+    // system path (PluginFSConvertPathToExternal needs MAX_PATH after the file system's name - the
+    // plug-in interface's limit at that place). '*tooLong' (may be NULL) is TRUE when the name is
+    // refused only for its length: Windows' limit, counted in UTF-16 units. The file list used to be
+    // read into MAX_PATH bytes: a path of 260 units or more was ignored and a shorter one whose UTF-8
+    // did not fit went through the code page (another name).
+    BOOL GetNameFromDataObject(IDataObject* pDataObject, char** path, BOOL* tooLong)
     {
+        if (path != NULL)
+            *path = NULL;
+        if (tooLong != NULL)
+            *tooLong = FALSE;
+
         FORMATETC formatEtc;
         formatEtc.cfFormat = RegisterClipboardFormat(SALCF_FAKE_REALPATH);
         formatEtc.ptd = NULL;
@@ -1332,18 +1377,45 @@ public:
         if (pDataObject->GetData(&formatEtc, &stgMedium) == S_OK)
         {
             BOOL havePath = FALSE;
-            if (path != NULL)
-                path[0] = 0;
             if (stgMedium.tymed == TYMED_HGLOBAL && stgMedium.hGlobal != NULL)
             {
+                SIZE_T size = GlobalSize(stgMedium.hGlobal);
                 char* data = (char*)HANDLES(GlobalLock(stgMedium.hGlobal));
                 if (data != NULL)
                 {
-                    // feature 097: a name that does not fit the caller's MAX_PATH buffer is not
-                    // accepted (it was cut and the cut name inserted into the command line)
-                    havePath = data[0] != 0 && data[1] != 0 && strlen(data + 1) < MAX_PATH;
-                    if (havePath && path != NULL)
-                        lstrcpyn(path, data + 1, MAX_PATH);
+                    // a type letter and the path (inside an archive or a plug-in file system),
+                    // terminated inside the block
+                    const char* name = data + 1;
+                    size_t l = size >= 2 ? strnlen(name, size - 1) : 0;
+                    if (size >= 2 && data[0] != 0 && l > 0 && l < size - 1)
+                    {
+                        BOOL fsPath = IsPluginFSPath(name);
+                        if (fsPath)
+                            havePath = l < MAX_PATH; // feature 097: the plug-in interface's limit
+                        else
+                        {
+                            int units = (int)min(l, (size_t)0x7FFFFFFF);
+                            units = SalU8ToW(name, units, NULL, 0) - 1; // without the terminator
+                            havePath = units > 0 && units < SAL_MAX_PATH_W;
+                            if (units >= SAL_MAX_PATH_W && tooLong != NULL)
+                                *tooLong = TRUE;
+                        }
+                        if (havePath && path != NULL)
+                        {
+                            size_t bufSize = fsPath ? max(2 * MAX_PATH, l + 2) : l + 2;
+                            *path = (char*)malloc(bufSize);
+                            if (*path != NULL)
+                            {
+                                memcpy(*path, name, l);
+                                (*path)[l] = 0;
+                            }
+                            else
+                            {
+                                TRACE_E(LOW_MEMORY);
+                                havePath = FALSE;
+                            }
+                        }
+                    }
                     HANDLES(GlobalUnlock(stgMedium.hGlobal));
                 }
             }
@@ -1351,59 +1423,35 @@ public:
             return havePath;
         }
 
-        formatEtc.cfFormat = CF_HDROP;
-        formatEtc.ptd = NULL;
-        formatEtc.dwAspect = DVASPECT_CONTENT;
-        formatEtc.lindex = -1;
-        formatEtc.tymed = TYMED_HGLOBAL;
-
-        stgMedium.tymed = TYMED_HGLOBAL;
-        stgMedium.hGlobal = NULL;
-        stgMedium.pUnkForRelease = NULL;
-
-        BOOL ret = FALSE;
-        if (pDataObject->GetData(&formatEtc, &stgMedium) == S_OK)
+        char* p;
+        int count;
+        int res = SalGetDropFirstPathU8(pDataObject, &p, &count);
+        if (res == SAL_DROPPATH_TOOLONG)
         {
-            if (stgMedium.tymed == TYMED_HGLOBAL && stgMedium.hGlobal != NULL)
+            if (tooLong != NULL)
+                *tooLong = TRUE;
+            return FALSE;
+        }
+        if (res != SAL_DROPPATH_OK)
+            return FALSE;
+        BOOL ret = FALSE;
+        if (count == 1) // exactly one, as before
+        {
+            ret = TRUE;
+            if (path != NULL)
             {
-                DROPFILES* data = (DROPFILES*)HANDLES(GlobalLock(stgMedium.hGlobal));
-                if (data != NULL)
+                size_t l = strlen(p);
+                *path = (char*)malloc(l + 2); // room for the root's backslash
+                if (*path != NULL)
+                    memcpy(*path, p, l + 1);
+                else
                 {
-                    if (data->fWide)
-                    {
-                        const wchar_t* fileW = (wchar_t*)(((char*)data) + data->pFiles);
-                        int l = lstrlenW(fileW);
-                        if (l < MAX_PATH && *(fileW + l + 1) == 0)
-                        {
-                            if (path != NULL)
-                            {
-                                // feature 069 (F-P1-26): the payload is wide (data->fWide), and
-                                // converting it through the code page discarded exactly what it
-                                // carried - the strict path check right after then refused the drop
-                                if (SalWToU8(fileW, l + 1, path, MAX_PATH) == 0)
-                                    WideCharToMultiByte(CP_ACP, 0, fileW, l + 1, path, MAX_PATH, NULL, NULL);
-                                path[MAX_PATH - 1] = 0;
-                            }
-                            ret = TRUE;
-                        }
-                    }
-                    else
-                    {
-                        const char* fileA = ((char*)data) + data->pFiles;
-                        int l = (int)strlen(fileA);
-                        if (l < MAX_PATH && *(fileA + l + 1) == 0)
-                        {
-                            if (path != NULL)
-                                lstrcpyn(path, fileA, MAX_PATH);
-                            ret = TRUE;
-                        }
-                    }
-
-                    HANDLES(GlobalUnlock(stgMedium.hGlobal));
+                    TRACE_E(LOW_MEMORY);
+                    ret = FALSE;
                 }
             }
-            ReleaseStgMedium(&stgMedium);
         }
+        free(p);
         /* removed overly strict check - dropping pagefile.sys failed
       if (ret && path != NULL)
       {
@@ -1496,7 +1544,8 @@ public:
             UseUnicode = FALSE;
             textRes = pDataObject->QueryGetData(&formatEtc);
         }
-        if (textRes == S_OK || GetNameFromDataObject(DataObject, NULL))
+        BOOL nameTooLong; // feature 516: too long - accepted, the drop shows the message
+        if (textRes == S_OK || GetNameFromDataObject(DataObject, NULL, &nameTooLong) || nameTooLong)
         {
             *pdwEffect = DROPEFFECT_COPY;
             return S_OK;
@@ -1525,7 +1574,9 @@ public:
             formatEtc.dwAspect = DVASPECT_CONTENT;
             formatEtc.lindex = -1;
             formatEtc.tymed = TYMED_HGLOBAL;
-            if (DataObject->QueryGetData(&formatEtc) == S_OK || GetNameFromDataObject(DataObject, NULL))
+            BOOL nameTooLong; // feature 516: too long - accepted, the drop shows the message
+            if (DataObject->QueryGetData(&formatEtc) == S_OK || GetNameFromDataObject(DataObject, NULL, &nameTooLong) ||
+                nameTooLong)
             {
                 int xPosDummy;
                 if (HitTest(pt, TRUE, &xPosDummy))
@@ -1601,34 +1652,43 @@ public:
         }
         else
         {
-            char path[2 * MAX_PATH];
-            if (GetNameFromDataObject(pDataObject, path)) // at most MAX_PATH characters are placed into 'path'
+            char* path;    // feature 516: whole, on the heap (it was cut / refused at MAX_PATH)
+            BOOL tooLong;
+            if (GetNameFromDataObject(pDataObject, &path, &tooLong))
             {
                 // change the path
-                if (!IsPluginFSPath(path))
+                BOOL fsPath = IsPluginFSPath(path);
+                if (!fsPath)
                 {
                     int l = (int)strlen(path);
                     if (l > 0 && path[l - 1] == '\\')
                         path[--l] = 0;             // trailing '\\' is not welcomed
-                    if (l == 2 && path[0] != '\\') // a non-UNC root path must end with '\\'
+                    if (l == 2 && path[0] != '\\') // a non-UNC root path must end with '\\' (the block has room)
                     {
                         path[l++] = '\\';
                         path[l] = 0;
                     }
                 }
                 else
-                    PluginFSConvertPathToExternal(path); // here 'path' must have MAX_PATH characters after the fs name (hence it is 2 * MAX_PATH long)
+                    PluginFSConvertPathToExternal(path); // here 'path' must have MAX_PATH characters after the fs name (its block has 2 * MAX_PATH bytes at least)
 
-                // feature 069 (F-P6-04): the name is UTF-8 (legacy code-page text otherwise)
+                // feature 069 (F-P6-04): the name is UTF-8; feature 516: a disk or archive path is UTF-8
+                // by construction (no code-page fallback); only a plug-in's external form may still be
+                // code-page text of an older plug-in
                 WCHAR* pathW = SalU8ToWAlloc(path);
-                if (pathW == NULL)
+                if (pathW == NULL && fsPath)
                     pathW = ConvertAllocA2U(path, -1);
                 if (pathW != NULL)
                 {
-                    InsertText(pt, pathW);
+                    InsertText(pt, pathW, TRUE);
                     free(pathW);
                 }
+                else
+                    TRACE_E("CEditDropTarget::Drop(): the dropped name could not be converted");
+                free(path);
             }
+            else if (tooLong)
+                PostMessage(MainWindow->HWindow, WM_USER_DROPTOOLONG, 0, 0); // feature 516: refused aloud
         }
 
         if (DataObject != NULL)
