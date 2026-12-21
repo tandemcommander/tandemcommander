@@ -2583,10 +2583,12 @@ BOOL CSalamanderGeneral::IsPluginInstalled(const char* pluginSPL)
 }
 
 // the viewed file a plug-in handed over is deleted; feature 520: the code-page retry only when the
-// name is not UTF-8 (an older plug-in's code-page path, FR-009), never after any other failure
+// name itself is not WTF-8 (an older plug-in's code-page path, FR-009) - never after any other
+// failure (ERROR_INVALID_NAME also comes from a failed allocation of a valid UTF-8 name, and its
+// code-page reading may name another file)
 static void DeletePluginViewedFile(const char* name)
 {
-    if (!::SalDeleteFile(name) && GetLastError() == ERROR_INVALID_NAME)
+    if (!::SalDeleteFile(name) && name[0] != 0 && SalU8ToW(name, (int)strlen(name), NULL, 0) == 0)
     {
 #pragma warning(suppress : 4995) // code-page call: an older plug-in may hand over its viewed file as a code-page path; plugin-ansi-services-interface-decision
         ::DeleteFile(name);

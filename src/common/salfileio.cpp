@@ -813,7 +813,7 @@ CSalViaTempResult SalRenameViaTempNameU8(const char* u8src, const char* u8tgt,
 UINT SalGetDriveTypeU8(const char* u8root)
 {
     WCHAR* w = u8root != NULL ? SalU8ToWAlloc(u8root) : NULL;
-    if (w == NULL)
+    if (w == NULL && u8root != NULL) // NULL = the current drive, as Windows takes it
     {
         SetLastError(ERROR_INVALID_NAME);
         return DRIVE_NO_ROOT_DIR;
@@ -856,7 +856,7 @@ BOOL SalGetDiskFreeSpaceExU8(const char* u8path, ULARGE_INTEGER* availBytes, ULA
                              ULARGE_INTEGER* freeBytes)
 {
     WCHAR* w = u8path != NULL ? SalU8ToWAlloc(u8path) : NULL;
-    if (w == NULL)
+    if (w == NULL && u8path != NULL) // NULL = the current drive, as Windows takes it
     {
         SetLastError(ERROR_INVALID_NAME);
         return FALSE;
@@ -870,7 +870,7 @@ BOOL SalGetDiskFreeSpaceU8(const char* u8root, LPDWORD sectorsPerCluster, LPDWOR
                            LPDWORD freeClusters, LPDWORD totalClusters)
 {
     WCHAR* w = u8root != NULL ? SalU8ToWAlloc(u8root) : NULL;
-    if (w == NULL)
+    if (w == NULL && u8root != NULL) // NULL = the current drive, as Windows takes it
     {
         SetLastError(ERROR_INVALID_NAME);
         return FALSE;
@@ -884,7 +884,7 @@ BOOL SalGetVolumeInformationU8(const char* u8root, char* volName, DWORD volNameS
                                LPDWORD maxComponent, LPDWORD fsFlags, char* fsName, DWORD fsNameSize)
 {
     WCHAR* w = u8root != NULL ? SalU8ToWAlloc(u8root) : NULL;
-    if (w == NULL)
+    if (w == NULL && u8root != NULL) // NULL = the current drive, as Windows takes it
     {
         SetLastError(ERROR_INVALID_NAME);
         return FALSE;
@@ -948,8 +948,11 @@ DWORD SalEnumNetDisksU8(DWORD scope, DWORD usage, FSalNetDiskU8 fn, void* ctx)
     DWORD err = WNetOpenEnumW(scope, RESOURCETYPE_DISK, usage, NULL, &hEnum);
     if (err != NO_ERROR)
         return err;
+    DWORD result = NO_ERROR; // a failed enumeration step ends the list quietly (as before 520)
     DWORD bufSize = 16384;
     NETRESOURCEW* buf = (NETRESOURCEW*)malloc(bufSize);
+    if (buf == NULL)
+        result = ERROR_NOT_ENOUGH_MEMORY;
     BOOL go = buf != NULL;
     while (go)
     {
@@ -960,7 +963,10 @@ DWORD SalEnumNetDisksU8(DWORD scope, DWORD usage, FSalNetDiskU8 fn, void* ctx)
         {
             NETRESOURCEW* larger = (NETRESOURCEW*)realloc(buf, size);
             if (larger == NULL)
+            {
+                result = ERROR_NOT_ENOUGH_MEMORY;
                 break;
+            }
             buf = larger;
             bufSize = size;
             continue;
@@ -985,5 +991,5 @@ DWORD SalEnumNetDisksU8(DWORD scope, DWORD usage, FSalNetDiskU8 fn, void* ctx)
     }
     free(buf);
     WNetCloseEnum(hEnum);
-    return NO_ERROR;
+    return result;
 }

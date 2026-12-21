@@ -838,8 +838,16 @@ const char* WINAPI ExecuteExpSalDir(HWND msgParent, void* param) // full path to
     // feature 069 (F-P1-10): the value goes into a command line that
     // SalCreateProcess consumes as UTF-8, so one code-page byte here discarded
     // the whole line and the menu item silently did nothing
-    GetModuleFileNameU8(HInstance, data->Buffer, _countof(data->Buffer));
-    *(strrchr(data->Buffer, '\\') + 1) = 0;
+    // feature 520: no code-page fallback any more - a path that cannot be read is an error of the
+    // expansion (NULL), never an empty or cut folder
+    char* slash;
+    if (GetModuleFileNameU8(HInstance, data->Buffer, _countof(data->Buffer)) == 0 ||
+        (slash = strrchr(data->Buffer, '\\')) == NULL)
+    {
+        TRACE_E("ExecuteExpSalDir(): the program's path cannot be read.");
+        return NULL;
+    }
+    *(slash + 1) = 0;
     return data->Buffer;
 }
 
@@ -934,7 +942,11 @@ const char* WINAPI ExecuteExpSalDir2(HWND msgParent, void* param) // full path t
     // feature 069 (F-P1-10): the value goes into a command line that
     // SalCreateProcess consumes as UTF-8, so one code-page byte here discarded
     // the whole line and the menu item silently did nothing
-    GetModuleFileNameU8(HInstance, data->Buffer, _countof(data->Buffer));
+    if (GetModuleFileNameU8(HInstance, data->Buffer, _countof(data->Buffer)) == 0)
+    { // feature 520: no code-page fallback any more - an error of the expansion, never a cut folder
+        TRACE_E("ExecuteExpSalDir2(): the program's path cannot be read.");
+        return NULL;
+    }
     char* s = strrchr(data->Buffer, '\\');
     if (s == NULL)
     {

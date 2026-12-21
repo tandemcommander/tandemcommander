@@ -19,6 +19,7 @@
 #include "shellib.h"
 #include "cache.h"
 #include "salheapstr.h" // feature 095
+#include "salfileurl.h" // feature 520
 extern "C"
 {
 #include "shexreg.h"
@@ -681,9 +682,13 @@ BOOL CFilesWindow::PostProcessPathFromUser(HWND parent, char* buff, int buffSize
     if (IsFileURLPath(buff)) // it is a URL: convert URL (file://) to a Windows path
     {
         // feature 520: the wide conversion - the code-page one read the UTF-8 URL as code-page
-        // letters; a path that does not fit 'buff' is refused, never cut
+        // letters; %-escapes of UTF-8 (a browser's "%E4%B8%AD") are decoded as UTF-8 first, since
+        // PathCreateFromUrlW reads each %XX as one character (salfileurl.h); a path that does not
+        // fit 'buff' is refused, never cut
         WCHAR* pathW = (WCHAR*)malloc(SAL_MAX_PATH_W * sizeof(WCHAR));
-        WCHAR* urlW = SalU8ToWAlloc(buff);
+        char* urlU8 = SalDecodeUtf8EscapesAlloc(buff);
+        WCHAR* urlW = urlU8 != NULL ? SalU8ToWAlloc(urlU8) : NULL;
+        free(urlU8);
         DWORD pathLen = SAL_MAX_PATH_W;
         char* pathU8 = NULL;
         if (pathW != NULL && urlW != NULL && PathCreateFromUrlW(urlW, pathW, &pathLen, 0) == S_OK)

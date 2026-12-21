@@ -105,7 +105,8 @@ BOOL SalGetVolumeNameForVolumeMountPointU8(const char* u8mountPoint, char* volum
 // Feature 520: the wide twins of the code-page calls the compiler now refuses in the core
 // (src/common/salnocpcalls.h). Each takes and gives UTF-8; a text the strict conversion refuses is
 // never handed to Windows in another spelling - the call fails (ERROR_INVALID_NAME) as the W call
-// would for a name that does not exist.
+// would for a name that does not exist. A NULL root or path means the current drive, as for the
+// W calls.
 //
 // GetDriveTypeW of a UTF-8 root or path ("C:\", "\\server\share\", a mount folder with its trailing
 // backslash); DRIVE_NO_ROOT_DIR for a text that cannot be converted (what Windows returns for an
@@ -136,7 +137,8 @@ BOOL SalGetPathFromIDListU8(LPCITEMIDLIST pidl, char* buf, int bufSize);
 // WNetOpenEnumW / WNetEnumResourceW of disk resources ('scope' RESOURCE_CONNECTED or
 // RESOURCE_REMEMBERED, 'usage' as for the W call): 'fn' gets each one's local name, remote name and
 // provider as UTF-8 (NULL where Windows gives none) and returns FALSE to stop. Returns the error of
-// WNetOpenEnumW (NO_ERROR when the enumeration ran; it ends at the first failure of the W calls).
+// WNetOpenEnumW, ERROR_NOT_ENOUGH_MEMORY when its buffer could not be allocated, else NO_ERROR (the
+// list ends quietly at the first failure of WNetEnumResourceW, as before feature 520).
 typedef BOOL (*FSalNetDiskU8)(const char* localName, const char* remoteName, const char* provider, void* ctx);
 DWORD SalEnumNetDisksU8(DWORD scope, DWORD usage, FSalNetDiskU8 fn, void* ctx);
 

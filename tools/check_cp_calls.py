@@ -9,11 +9,15 @@ error C4995 - the compiler refuses them. This script guards what the compiler ca
     of at least three words (the backlog item's slug when one exists):
         #pragma warning(suppress : 4995) // code-page call: <reason>
   * no other pragma, project option or command switches C4995 off (#pragma warning(disable),
-    push/pop, default, a level, /wd4995, DisableSpecificWarnings);
+    push/pop, default, a level, __pragma / _Pragma, /wd4995, DisableSpecificWarnings): the
+    number 4995 may appear in code only in a mark (comments and strings aside, continued
+    lines joined); a mark inside a comment is no mark;
   * a mark that guards nothing (its next line names no listed function) is stale;
   * a code-page flag such as SHCNF_PATH / SHARD_PATH (a flag, not a function), a listed name
-    in a string literal (GetProcAddress) and the shlwapi path functions (their header is not
-    included by every source) are refused unless marked.
+    in a string literal (GetProcAddress; adjacent literals joined, raw strings too) and the
+    shlwapi path functions - also named without a call, e.g. their address taken (their header
+    is not included by every source) - are refused unless marked.
+  * a reason is free text: what it says is checked by a person (--list), not by this script.
 
 Scope: src\*.cpp|*.h|*.c, src\common\*.cpp|*.h (not dep\, webhost\), src\reglib\src\*, and
 the core's project files for /wd4995.
@@ -39,18 +43,41 @@ import tempfile
 
 HEADER_REL = os.path.join("src", "common", "salnocpcalls.h")
 MARK_RE = re.compile(r"^\s*#\s*pragma\s+warning\s*\(\s*suppress\s*:\s*4995\s*\)\s*//\s*code-page call:\s*(.*?)\s*$")
-PRAGMA_4995_RE = re.compile(r"^\s*#\s*pragma\s+warning\s*\(.*\b4995\b")
+MARK_CODE_RE = re.compile(r"^\s*#\s*pragma\s+warning\s*\(\s*suppress\s*:\s*4995\s*\)\s*$")
+TOKEN_4995_RE = re.compile(r"(?<![0-9A-Za-z_.])4995(?![0-9A-Za-z_.])")
 HEADER_ERROR_LINE = "#pragma warning(error : 4995)"
 FLAG_RE = re.compile(r"\b(SHCNF_PATHA?|SHCNF_PRINTERA?|SHARD_PATHA?)\b")
 SHLWAPI_NAMES = (
+    # file-system access
     "PathFileExists", "PathIsDirectory", "PathIsDirectoryEmpty", "PathCreateFromUrl",
     "PathSearchAndQualify", "PathFindOnPath", "PathResolve", "PathIsNetworkPath",
     "PathIsSystemFolder", "PathMakeSystemFolder", "PathUnmakeSystemFolder",
-    "PathCompactPath", "PathCompactPathEx", "UrlCreateFromPath",
+    "PathCompactPath", "PathCompactPathEx", "UrlCreateFromPath", "PathSetDlgItemPath",
+    "PathIsContentType", "PathYetAnotherMakeUniqueName", "PathMakeUniqueName",
+    # path text read by the code page's character rules (CharNext: a UTF-8 byte is taken
+    # for a DBCS lead byte and the next character - a backslash too - is skipped)
+    "PathCombine", "PathAppend", "PathAddBackslash", "PathAddExtension", "PathRemoveBackslash",
+    "PathRemoveExtension", "PathRemoveFileSpec", "PathRenameExtension", "PathStripPath",
+    "PathStripToRoot", "PathSkipRoot", "PathFindFileName", "PathFindExtension",
+    "PathFindNextComponent", "PathCanonicalize", "PathCommonPrefix", "PathRelativePathTo",
+    "PathIsRelative", "PathIsRoot", "PathIsSameRoot", "PathIsUNC", "PathIsUNCServer",
+    "PathIsUNCServerShare", "PathIsFileSpec", "PathIsLFNFileSpec",
+    "PathGetDriveNumber", "PathBuildRoot", "PathQuoteSpaces", "PathUnquoteSpaces",
+    "PathRemoveBlanks", "PathRemoveArgs", "PathGetArgs", "PathMatchSpec", "PathMatchSpecEx",
+    "PathCleanupSpec", "PathMakePretty", "PathGetCharType", "PathParseIconLocation",
+    # (PathIsPrefix is left out: the plug-in interface's own method of that name; the core
+    # #undefs the shlwapi macro)
 )
-SHLWAPI_RE = re.compile(r"\b(" + "|".join(SHLWAPI_NAMES) + r")A?\s*\(")
+# the global function, named in any way (called, its address taken); not a member of the same
+# name (CSalamanderGeneral::PathIsPrefix, obj.PathX, p->PathX)
+SHLWAPI_RE = re.compile(r"(?<![\w.])(?<!->)(?<!\w::)(?:::)?\b(" + "|".join(SHLWAPI_NAMES) + r")A?\b")
 SLUG_RE = re.compile(r";\s*([a-z0-9]+(?:-[a-z0-9]+){2,})\s*$")
-PROJECT_FILES = ("src/vcxproj/*.vcxproj", "src/vcxproj/*.props", "src/reglib/*.vcxproj")
+PROJECT_FILES = ("src/vcxproj/*.vcxproj", "src/vcxproj/*.props", "src/reglib/*.vcxproj",
+                 "src/plugins/shared/vcxproj/*.props")
+# /wd4995 switches the warning off, /w14995../w44995 make it a plain warning again (review 1)
+PROJECT_OFF_RE = re.compile(r"(/w[d1-4]\s*4995\b|DisableSpecificWarnings>[^<]*\b4995\b)")
+# headers of other folders that core sources include: only the pragma rule applies there
+PRAGMA_ONLY_FILES = ("src/plugins/shared/*.h", "src/common/webhost/*.h", "src/common/dep/*.h")
 
 
 def read_text(path):
@@ -76,6 +103,16 @@ def name_forms(names):
         if n.endswith("A") and len(n) > 2:
             forms.add(n[:-1])
     return forms
+
+
+def add_literal(code, strings, lit):
+    """A string literal; one right after another (only blanks between) is also joined with it,
+    as the compiler joins "CreateFile" "A"."""
+    tail = "".join(code[-8:]).rstrip() if code else ""
+    if strings and tail.endswith('""'):
+        strings.append(strings[-1] + lit)
+        return
+    strings.append(lit)
 
 
 def code_and_strings(text):
@@ -116,7 +153,14 @@ def code_and_strings(text):
                 continue
             m = re.match(r'(?:u8|u|U|L)?R"([^ ()\\\t]{0,16})\(', line[i:])
             if m and (i == 0 or not (line[i - 1].isalnum() or line[i - 1] == "_")):
-                raw_end = ")" + m.group(1) + '"'
+                end = ")" + m.group(1) + '"'
+                j = line.find(end, i + m.end())
+                if j >= 0: # a raw string on one line: its text counts as a literal
+                    add_literal(code, strings, line[i + m.end():j])
+                    code.append('""')
+                    i = j + len(end)
+                    continue
+                raw_end = end
                 i += m.end()
                 code.append('""')
                 continue
@@ -132,13 +176,27 @@ def code_and_strings(text):
                     buf.append(line[j])
                     j += 1
                 if q == '"':
-                    strings.append("".join(buf))
+                    add_literal(code, strings, "".join(buf))
                 code.append(q + q)
                 i = j + 1
                 continue
             code.append(c)
             i += 1
         out.append(("".join(code), strings))
+    return out
+
+
+def spliced_code(lexed):
+    """Per line: its code joined with the lines a trailing backslash continues it into (the
+    compiler splices them before it reads tokens: 'disable: 49\\' + '95)' is 4995)."""
+    out = []
+    for i in range(len(lexed)):
+        s = lexed[i][0]
+        j = i
+        while s.rstrip("\r").endswith("\\") and j + 1 < len(lexed):
+            j += 1
+            s = s.rstrip("\r")[:-1] + lexed[j][0]
+        out.append(s)
     return out
 
 
@@ -151,9 +209,15 @@ def scan_text(rel, text, forms, is_header=False):
     # GetProcAddress needs the export's own name: the 'A' names (an un-suffixed text such as
     # "CreateFile" in a trace or a table of the handle tracker is no export)
     literal_forms = set(f for f in forms if f.endswith("A") and f[:-1] in forms)
+    # a listed export without an 'A' (OpenFile, _lopen, WinExec, ...) only when it is given to
+    # GetProcAddress on that line (as a name in a table it is no call)
+    legacy_forms = set(f for f in forms if not f.endswith("A") and f + "A" not in forms)
+    spliced = spliced_code(lexed)
     marked_next = set()
     for idx, raw in enumerate(lines):
         m = MARK_RE.match(raw)
+        if m and not MARK_CODE_RE.match(lexed[idx][0]):
+            m = None # the mark's text inside a comment or a string: no mark
         if m:
             reason = m.group(1)
             if len(re.findall(r"[A-Za-z][A-Za-z'-]*", reason)) < 3:
@@ -167,13 +231,14 @@ def scan_text(rel, text, forms, is_header=False):
                 findings.append((rel, idx + 1, "stale mark: the next line calls no listed function: " + nxt.strip()[:80]))
             marked_next.add(idx + 1)
             continue
-        if PRAGMA_4995_RE.match(raw):
+        if TOKEN_4995_RE.search(spliced[idx]) or (
+                "_Pragma" in spliced[idx] and any(TOKEN_4995_RE.search(s) for s in lexed[idx][1])):
             if is_header and raw.strip() == HEADER_ERROR_LINE:
                 continue
             findings.append((rel, idx + 1, "C4995 may only be suppressed by a marked line: " + raw.strip()[:80]))
             continue
-        if re.search(r"/wd\s*4995\b", lexed[idx][0]):
-            findings.append((rel, idx + 1, "/wd4995 switches the guard off"))
+        if re.search(r"/w[d1-4]\s*4995\b", lexed[idx][0]):
+            findings.append((rel, idx + 1, "/wd4995 or /w<n>4995 switches the guard off"))
         if idx in marked_next:
             continue
         code, strings = lexed[idx]
@@ -184,7 +249,7 @@ def scan_text(rel, text, forms, is_header=False):
         if s:
             findings.append((rel, idx + 1, "shlwapi code-page path function %s: use the W form or mark it" % s.group(1)))
         for lit in strings:
-            if lit in literal_forms:
+            if lit in literal_forms or (lit in legacy_forms and "GetProcAddress" in code):
                 findings.append((rel, idx + 1, "listed name \"%s\" in a string literal (GetProcAddress?): use the W export or mark it" % lit))
     return findings
 
@@ -229,8 +294,16 @@ def run_scan(root, quiet=False):
             text = read_text(path)
             rel = os.path.relpath(path, root).replace("\\", "/")
             for i, l in enumerate(text.split("\n")):
-                if re.search(r"(/wd\s*4995|DisableSpecificWarnings>[^<]*\b4995\b)", l):
+                if PROJECT_OFF_RE.search(l):
                     findings.append((rel, i + 1, "the project switches C4995 off"))
+    for pat in PRAGMA_ONLY_FILES:
+        for path in glob.glob(os.path.join(root, pat)):
+            rel = os.path.relpath(path, root).replace("\\", "/")
+            text = read_text(path)
+            lexed = code_and_strings(text)
+            for i, code in enumerate(spliced_code(lexed)):
+                if TOKEN_4995_RE.search(code) or ("_Pragma" in code and any(TOKEN_4995_RE.search(s) for s in lexed[i][1])):
+                    findings.append((rel, i + 1, "C4995 may not be touched in a header the core includes"))
     if findings:
         for rel, ln, msg in findings:
             print("%s:%d: %s" % (rel, ln, msg))
@@ -285,6 +358,22 @@ SELF_TESTS = [
     ("shlwapi W", "if (PathFileExistsW(w)) {}\n", 0, None),
     ("shlwapi comment", "// PathCompactPath() works better\n", 0, None),
     ("wd in code", "const char* opts = \"x\"; // /wd4995\n", 0, None),
+    # review 1 of feature 520 (codex): ways around the scan
+    ("__pragma", "__pragma(warning(disable:4995)) CreateFileA(p,0,0,0,0,0,0);\n", 1, "marked line"),
+    ("_Pragma", "_Pragma(\"warning(disable:4995)\")\n", 1, "marked line"),
+    ("pragma with a comment", "#pragma /* x */ warning(disable:4995)\n", 1, "marked line"),
+    ("pragma continued", "#pragma warning(disable: \\\n4995)\n", 2, "marked line"),
+    ("pragma number split", "#pragma warning(disable: 49\\\n95)\n", 1, "marked line"),
+    ("mark in a block comment", "/*\n#pragma warning(suppress : 4995) // code-page call: an older plug-in hands it over\n*/ SHChangeNotify(SHCNE_UPDATEDIR, SHCNF_PATH, p, NULL);\n", 1, "SHCNF_PATH"),
+    ("shlwapi address", "auto exists = &PathFileExistsA;\n", 1, "PathFileExists"),
+    ("shlwapi split call", "if (PathFileExistsA\n    (p)) {}\n", 1, "PathFileExists"),
+    ("shlwapi string function", "PathCombineA(buf, dir, name);\n", 1, "PathCombine"),
+    ("shlwapi member", "CSalamanderGeneral::PathIsPrefix(a, b); obj.PathAppend(x); p->PathCombine(y);\n", 0, None),
+    ("raw literal", "GetProcAddress(h, R\"(CreateFileA)\");\n", 1, "string literal"),
+    ("joined literal", "GetProcAddress(h, \"CreateFile\" \"A\");\n", 1, "string literal"),
+    ("legacy export", "GetProcAddress(h, \"OpenFile\");\n", 1, "string literal"),
+    ("number 4995 elsewhere", "int x = 14995; double y = 4995.5;\n", 0, None),
+    ("w1 in code", "#pragma comment(linker, \"x\") // \n const char* o = \"/w14995\";\n", 0, None),
 ]
 
 

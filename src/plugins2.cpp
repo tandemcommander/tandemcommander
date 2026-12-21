@@ -3553,9 +3553,14 @@ BOOL CPlugins::EnumInstalledModules(int* index, char* module, char* version)
     CALL_STACK_MESSAGE1("CPlugins::EnumInstalledModules()");
     if (*index == 0)
     {
-        // obtain the full name of salamand.exe (feature 520: UTF-8 like the plug-in names below;
-        // "" when it does not fit the plug-in's MAX_PATH buffer - never the code-page or a cut form)
-        SalGetModuleFileNameU8(HInstance, module, MAX_PATH);
+        // obtain the full name of salamand.exe (feature 520: the service keeps its code-page
+        // names - the decision of plugin-ansi-services-interface-decision - but a name cut at
+        // MAX_PATH is given as "", never cut)
+        DWORD moduleLen;
+#pragma warning(suppress : 4995) // code-page call: an older plug-in reads the module names of this service as code-page text, as before; plugin-ansi-services-interface-decision
+        moduleLen = GetModuleFileNameA(HInstance, module, MAX_PATH);
+        if (moduleLen == 0 || moduleLen >= MAX_PATH)
+            module[0] = 0;
         // obtain the version
         const char* s = SALAMANDER_TEXT_VERSION;
         while (*s != 0 && (*s < '0' || *s > '9'))
@@ -3575,7 +3580,10 @@ BOOL CPlugins::EnumInstalledModules(int* index, char* module, char* version)
                 (*s == 0 || *(s + 1) != ':'))       // not "c:" -> relative path to packers
             {
                 char* slash;
-                if (SalGetModuleFileNameU8(HInstance, module, MAX_PATH) &&
+                DWORD moduleLen;
+#pragma warning(suppress : 4995) // code-page call: an older plug-in reads the module names of this service as code-page text, as before; plugin-ansi-services-interface-decision
+                moduleLen = GetModuleFileNameA(HInstance, module, MAX_PATH);
+                if (moduleLen != 0 && moduleLen < MAX_PATH &&
                     (slash = strrchr(module, '\\')) != NULL &&
                     (slash + 1 - module) + strlen("plugins\\") + strlen(data->DLLName) < MAX_PATH)
                 {

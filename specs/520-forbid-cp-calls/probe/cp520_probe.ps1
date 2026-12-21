@@ -9,7 +9,11 @@
                  shows exactly <folder> and no message came. k = ASCII (control), CZ (Czech letters),
                  ZH (Chinese) - the code-page conversion passed these bytes through unchanged (PASS
                  before too) - and LONG (a folder of more than MAX_PATH characters: the code-page
-                 conversion had a MAX_PATH buffer and refused it).
+                 conversion had a MAX_PATH buffer and refused it), PCT8 (the Chinese name %-escaped
+                 as UTF-8 bytes, as a browser copies it: "%E4%B8%AD%E6%96%87" - the code-page
+                 conversion passed the bytes through, PathCreateFromUrlW alone reads each %XX as one
+                 letter; review 1) and PCT1 (a Latin-1 name escaped one byte per letter, as
+                 UrlCreateFromPathW writes it: "%C1rv%EDz").
       DRV-<k>    Drive Information (752) in the left panel's folder; PASS = the file system name
                  (561), the capacity (554) and the free space (556) are shown. k = ASCII (C:\, the
                  control), CZ (a junction named with Czech letters to the root of -Other, a mount
@@ -88,11 +92,19 @@ function Start-Tc2([string]$Left, [string]$Right) {
     return $p.Id
 }
 
-function Run-Url([string]$Case, [string]$Name) {
+function Esc-Utf8([string]$s) {
+    return (([Text.Encoding]::UTF8.GetBytes($s) | ForEach-Object { if ($_ -lt 0x80) { [string][char]$_ } else { '%{0:X2}' -f $_ } }) -join '')
+}
+function Esc-Latin1([string]$s) {
+    return (($s.ToCharArray() | ForEach-Object { if ([int]$_ -lt 0x80) { [string]$_ } else { '%{0:X2}' -f [int]$_ } }) -join '')
+}
+function Run-Url([string]$Case, [string]$Name, [string]$Escape = '') {
     if (-not (Want $Case)) { return }
     $target = $Root + '\' + $Case + '\' + $Name
     NewDir $target
     $url = 'file:///' + ($target -replace '\\', '/')
+    if ($Escape -eq 'utf8') { $url = 'file:///' + (($Root + '\' + $Case) -replace '\\', '/') + '/' + (Esc-Utf8 $Name) }
+    if ($Escape -eq 'latin1') { $url = 'file:///' + (($Root + '\' + $Case) -replace '\\', '/') + '/' + (Esc-Latin1 $Name) }
     $id = 0; $rep = Reports
     try {
         $id = Start-Tc2 $StartDir $StartDir
@@ -176,6 +188,8 @@ try {
     Run-Url 'URL-CZ' $NameCZ; Guard
     Run-Url 'URL-ZH' $NameZH; Guard
     Run-Url 'URL-LONG' (('L' * 120) + '\' + ('M' * 120) + '\' + $NameCZ); Guard
+    Run-Url 'URL-PCT8' $NameZH 'utf8'; Guard
+    Run-Url 'URL-PCT1' ([string][char]0xC1 + 'rv' + [char]0xED + 'z') 'latin1'; Guard
     Run-Drv 'DRV-ASCII' ''; Guard
     Run-Drv 'DRV-CZ' ('Z' + [char]0x00E1 + 'lohy'); Guard
     if (Want 'NET-INTL') { Row 'NET-INTL' 'RUN' 'NOT DRIVEN' 'a network share named outside the code page is needed (Disconnect dialog, Connect dialog, mapped-drive label) - owed to a person' }

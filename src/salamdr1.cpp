@@ -3821,11 +3821,21 @@ BOOL ParseCommandLineParameters(LPSTR cmdLine, CCommandLineParams* cmdLineParams
     // path is not ASCII.  ImportConfiguration's own open is converted with it -
     // it used to be an ANSI CreateFile, which is also why an accented -C path
     // (UTF-8 since feature 004) could not be opened either.
-    GetModuleFileNameU8(HInstance, ConfigurationName, MAX_PATH);
-    *(strrchr(ConfigurationName, '\\') + 1) = 0;
+    // Feature 520: GetModuleFileNameU8 has no code-page fallback any more - when the program's
+    // path does not fit MAX_PATH as UTF-8 there is no config.reg next to the .exe to look for
+    // (ConfigurationName stays empty), only the one in APPDATA.
     const char* configReg = "config.reg";
-    strcat(ConfigurationName, configReg);
-    if (!FileExists(ConfigurationName) && GetOurPathInRoamingAPPDATA(curDir) &&
+    char* exeSlash;
+    if (GetModuleFileNameU8(HInstance, ConfigurationName, MAX_PATH) != 0 &&
+        (exeSlash = strrchr(ConfigurationName, '\\')) != NULL)
+    {
+        exeSlash[1] = 0;
+        if (!SalPathAppend(ConfigurationName, configReg, MAX_PATH))
+            ConfigurationName[0] = 0;
+    }
+    else
+        ConfigurationName[0] = 0;
+    if ((ConfigurationName[0] == 0 || !FileExists(ConfigurationName)) && GetOurPathInRoamingAPPDATA(curDir) &&
         SalPathAppend(curDir, configReg, MAX_PATH) && FileExists(curDir))
     { // pokud neexistuje soubor config.reg u .exe, hledame ho jeste v APPDATA
         lstrcpyn(ConfigurationName, curDir, MAX_PATH);
@@ -3925,10 +3935,19 @@ BOOL ParseCommandLineParameters(LPSTR cmdLine, CCommandLineParams* cmdLineParams
                     else // relativni jmeno
                     {
                         // feature 069 (F-P1-10): see the note at the first producer
-                        GetModuleFileNameU8(HInstance, ConfigurationName, MAX_PATH);
-                        *(strrchr(ConfigurationName, '\\') + 1) = 0;
-                        SalPathAppend(ConfigurationName, s, MAX_PATH);
-                        if (!FileExists(ConfigurationName) && GetOurPathInRoamingAPPDATA(curDir) &&
+                        // feature 520: no code-page fallback - a program path that does not fit
+                        // leaves only the APPDATA candidate (never a name relative to the current folder)
+                        char* exeSlash2;
+                        if (GetModuleFileNameU8(HInstance, ConfigurationName, MAX_PATH) != 0 &&
+                            (exeSlash2 = strrchr(ConfigurationName, '\\')) != NULL)
+                        {
+                            exeSlash2[1] = 0;
+                            if (!SalPathAppend(ConfigurationName, s, MAX_PATH))
+                                ConfigurationName[0] = 0;
+                        }
+                        else
+                            ConfigurationName[0] = 0;
+                        if ((ConfigurationName[0] == 0 || !FileExists(ConfigurationName)) && GetOurPathInRoamingAPPDATA(curDir) &&
                             SalPathAppend(curDir, s, MAX_PATH) && FileExists(curDir))
                         { // pokud neexistuje relativne zadany soubor za -C u .exe, hledame ho jeste v APPDATA
                             lstrcpyn(ConfigurationName, curDir, MAX_PATH);

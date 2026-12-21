@@ -6,8 +6,11 @@
 // is not UTF-8 with ERROR_INVALID_NAME, and never cuts what does not fit.
 
 #include "../common/salfileio.h"
+#include "../common/salfileurl.h"
 
 #include <shlobj.h>
+#include <shlwapi.h>
+#pragma comment(lib, "shlwapi.lib")
 
 #include <string>
 #include <vector>
@@ -40,8 +43,58 @@ static BOOL StopAtFirst520(const char*, const char*, const char*, void* ctx)
     return FALSE;
 }
 
+// the path a file:// address gives in the core (fileswn9.cpp PostProcessPathFromUser): the UTF-8
+// escapes decoded, then PathCreateFromUrlW; "" when it fails
+static std::wstring PathOfFileUrl520(const char* url)
+{
+    char* dec = SalDecodeUtf8EscapesAlloc(url);
+    WCHAR* urlW = dec != NULL ? SalU8ToWAlloc(dec) : NULL;
+    free(dec);
+    WCHAR path[2048];
+    DWORD len = _countof(path);
+    std::wstring res;
+    if (urlW != NULL && PathCreateFromUrlW(urlW, path, &len, 0) == S_OK)
+        res = path;
+    free(urlW);
+    return res;
+}
+
+static std::string Decoded520(const char* url)
+{
+    char* d = SalDecodeUtf8EscapesAlloc(url);
+    std::string s = d != NULL ? d : "<null>";
+    free(d);
+    return s;
+}
+
+static void TestFileUrl520()
+{
+    // review 1 of feature 520: a browser's %-escaped UTF-8 (RFC 8089) names the letters, as the
+    // code-page call (which passed the bytes through) did; File Explorer's single-byte escape
+    // (UrlCreateFromPathW writes %E1 for U+00E1) and the ASCII escapes keep their meaning
+    CHECK(Decoded520("file:///C:/Temp/%E4%B8%AD") == "file:///C:/Temp/\xE4\xB8\xAD");
+    CHECK(Decoded520("file:///C:/%c3%a1b%C4%8D") == "file:///C:/\xC3\xA1" "b" "\xC4\x8D");
+    CHECK(Decoded520("file:///C:/a%20b%25c%23d") == "file:///C:/a%20b%25c%23d");
+    CHECK(Decoded520("file:///C:/%E1") == "file:///C:/%E1");                // not UTF-8: kept
+    CHECK(Decoded520("file:///C:/%E1%B8") == "file:///C:/%E1%B8");          // a cut sequence: kept
+    CHECK(Decoded520("file:///C:/%C0%AF") == "file:///C:/%C0%AF");          // overlong '/': kept
+    CHECK(Decoded520("file:///C:/%ED%A0%80") == "file:///C:/%ED%A0%80");    // a surrogate: kept
+    CHECK(Decoded520("file:///C:/%F0%9F%98%80") == "file:///C:/\xF0\x9F\x98\x80");
+    CHECK(Decoded520("file:///C:/%E4%B8%AD%E1") == "file:///C:/\xE4\xB8\xAD%E1");
+    CHECK(Decoded520("%E4%B8") == "%E4%B8" && Decoded520("%") == "%" && Decoded520("%E") == "%E" && Decoded520("") == "");
+    CHECK(SalDecodeUtf8EscapesAlloc(NULL) == NULL);
+    // the whole conversion
+    CHECK(PathOfFileUrl520("file:///C:/Temp/%E4%B8%AD") == L"C:\\Temp\\\x4E2D");
+    CHECK(PathOfFileUrl520("file:///C:/%C3%A1b%C4%8D") == L"C:\\\x00E1" L"b\x010D");
+    CHECK(PathOfFileUrl520("file:///C:/%E1") == L"C:\\\x00E1");
+    CHECK(PathOfFileUrl520("file:///C:/a%20b") == L"C:\\a b");
+    CHECK(PathOfFileUrl520("file:///C:/Zlu\xC5\xA5ou\xC4\x8Dk\xC3\xBD") == L"C:\\Zlu\x0165ou\x010Dk\x00FD");
+    CHECK(PathOfFileUrl520("file://server/share/%E4%B8%AD") == L"\\\\server\\share\\\x4E2D");
+}
+
 static void TestWrappers520()
 {
+    TestFileUrl520();
     const char* notUtf8 = "C:\\\xFF\xFE\\";
 
     // the system folders: the wide answer as UTF-8; a too small buffer is refused, never cut
@@ -79,7 +132,7 @@ static void TestWrappers520()
             CHECK(SalGetDriveTypeU8(U8Of520(f + L"\\").c_str()) == GetDriveTypeW((f + L"\\").c_str()));
         SetLastError(0);
         CHECK(SalGetDriveTypeU8(notUtf8) == DRIVE_NO_ROOT_DIR && GetLastError() == ERROR_INVALID_NAME);
-        CHECK(SalGetDriveTypeU8(NULL) == DRIVE_NO_ROOT_DIR);
+        CHECK(SalGetDriveTypeU8(NULL) == GetDriveTypeW(NULL)); // NULL = the current drive, as for the W call (review 1)
     }
 
     // free space of a folder whose name is outside the code page (the code-page call failed there)
@@ -103,6 +156,14 @@ static void TestWrappers520()
         CHECK(spcU == spcW && bpsU == bpsW && tcU == tcW);
         SetLastError(0);
         CHECK(!SalGetDiskFreeSpaceU8(notUtf8, &spcU, &bpsU, &fcU, &tcU) && GetLastError() == ERROR_INVALID_NAME);
+        // NULL = the current drive, as for the W calls (review 1)
+        ULARGE_INTEGER tN, tNW;
+        CHECK(SalGetDiskFreeSpaceExU8(NULL, NULL, &tN, NULL) == GetDiskFreeSpaceExW(NULL, NULL, &tNW, NULL));
+        CHECK(SalGetDiskFreeSpaceU8(NULL, &spcU, &bpsU, &fcU, &tcU) == GetDiskFreeSpaceW(NULL, &spcW, &bpsW, &fcW, &tcW));
+        DWORD serN = 0, serNW = 0;
+        CHECK(SalGetVolumeInformationU8(NULL, NULL, 0, &serN, NULL, NULL, NULL, 0) ==
+                  GetVolumeInformationW(NULL, NULL, 0, &serNW, NULL, NULL, NULL, 0) &&
+              serN == serNW);
     }
 
     // volume information: label, serial and file system as the wide call gives them; a label that

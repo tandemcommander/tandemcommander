@@ -1226,7 +1226,14 @@ CQuadWord MyGetDiskFreeSpace(const char* path, CQuadWord* total)
     char ourPath[MAX_PATH + 200];
     lstrcpyn(ourPath, path, MAX_PATH + 200);
     SalPathAddBackslash(ourPath, MAX_PATH + 200);
-    if (SalGetDiskFreeSpaceExU8(ourPath, &availBytes, &totalBytes, &freeBytes))
+    BOOL gotFree = SalGetDiskFreeSpaceExU8(ourPath, &availBytes, &totalBytes, &freeBytes);
+    if (!gotFree && SalU8ToW(ourPath, -1, NULL, 0) == 0)
+    { // feature 520 (review 1): not UTF-8 - an older plug-in's code-page path (the service
+      // GetDiskFreeSpace), read as before so that its per-user quota value is kept
+#pragma warning(suppress : 4995) // code-page call: the plug-in service GetDiskFreeSpace may get code-page text from an older plug-in; plugin-ansi-services-interface-decision
+        gotFree = GetDiskFreeSpaceExA(ourPath, &availBytes, &totalBytes, &freeBytes);
+    }
+    if (gotFree)
     {
         ret.Value = (unsigned __int64)availBytes /*freeBytes*/.QuadPart; // I used availBytes instead of freeBytes because a user Jan Kobr <jan.kobr@pvk.cz> reported that we were showing 35GB instead of 2GB of free space (it was a Novell network disk with quotas under XP)
         if (total != NULL)

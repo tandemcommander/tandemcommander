@@ -112,7 +112,7 @@ honoured as the batch's stop limits (CLAUDE.local.md).
 - `fileswn9.cpp`: the `file://` address is decoded by `PathCreateFromUrlW` into a heap buffer and
   converted to UTF-8; it is copied only when it fits the caller's buffer, else "The path is
   invalid." (before: `PathCreateFromUrlA` into a `MAX_PATH` buffer - a longer path failed).
-  Limit kept: `PathCreateFromUrl` decodes `%`-escapes per byte, not as UTF-8 (as before).
+  `%`-escapes of UTF-8 are decoded as UTF-8 first (review 1, M1 - `salfileurl.h`).
 - `salamdr4.cpp`: the `salopen.exe` launch is used only when *UseSalOpen* is on (default off).
 - `T005` named `SalExpandEnvU8`: not needed - `fileswn9.cpp` already had a wide expansion and only
   its code-page fallback was removed (an unconvertible text is now refused with a trace).
@@ -176,3 +176,89 @@ fallback for `Get-FileHash`, and `Remove-Fixture` runs even when the registry ch
 ## Fix attempts
 
 (none failed)
+
+## Review
+
+### Second opinion (codex, read-only; agy was at its usage limit) - checked one by one
+
+1. **Startup crash** (confirmed by reading, severity 7 - a regression of this change, fixed):
+   `GetModuleFileNameU8` lost its code-page fallback and gives `""` when the program's path does
+   not fit `MAX_PATH` as UTF-8 (e.g. 140 `é` in the folder name: 140 bytes in cp1252, 280 in
+   UTF-8); `ParseCommandLineParameters` wrote through `strrchr(ConfigurationName, '\\') + 1` (NULL
+   + 1) at both producers, and `ExecuteExpSalDir` likewise. Now: no `config.reg` next to the
+   program is looked for (only the APPDATA one; `-C` with a relative name likewise), and the
+   `$(SalDir)` expansions fail as an expansion error (`NULL`) instead of naming a cut folder.
+2. **The viewed file's code-page delete** (`zip.cpp` `DeletePluginViewedFile`): `ERROR_INVALID_NAME`
+   also comes from a failed allocation of a valid UTF-8 name - the code-page retry now runs only
+   when the name itself is not WTF-8 (`SalU8ToW` refuses it). Severity 2 (needs an allocation
+   failure), fixed.
+3. **Connect dialog with a long share root** (`fileswn2.cpp` `ConnectNet`): `GetRootPath` cuts a UNC
+   root at `MAX_PATH - 2` bytes (pre-existing); the root is now taken from the path itself, whole.
+   Severity 2, fixed.
+4. **`EnumInstalledModules` gives an empty name** when the full path does not fit the plug-in's
+   `MAX_PATH` buffer: kept - it used to write past the buffer (plug-in name); the only callers are
+   Check Version and DemoPlug, both `off` in `plugins.cfg`. (Its encoding: see review 1, M3.)
+5. **`SalEnumNetDisksU8` reported `NO_ERROR` when its buffer could not be allocated**: now
+   `ERROR_NOT_ENOUGH_MEMORY` (the Disconnect dialog shows it). Severity 1, fixed.
+6. **A NULL root** (the current drive for the W calls) was refused by four new wrappers: now
+   passed through (no caller passes NULL; `saltests` compare with the W calls). Severity 1, fixed.
+7. **The scan missed other spellings of switching C4995 off** - `__pragma(...)`, `_Pragma("...")`,
+   `#pragma /* x */ warning(...)`, a pragma continued with a backslash (even inside the number), a
+   mark inside a block comment: the number 4995 may now appear in code (comments and strings
+   aside, continued lines joined) only in a mark, a `_Pragma` string with it is refused, a mark
+   must be code. Fixed, self-tests added.
+8. **Unlisted functions**: `GetDllDirectoryA` and `QueryFullProcessImageNameA` added to the header
+   (146 names); the shlwapi path *string* functions (`PathCombine`, `PathAppend`,
+   `PathRemoveFileSpec`, ... - they read a path by the code page's character rules) added to the
+   scan (none is used in the core; `PathIsPrefix` left out - the plug-in interface's own method).
+9. **A shlwapi function named without a call** (`&PathFileExistsA`, a call split over two lines):
+   the scan now flags the name itself (not a member `x.Name`, `p->Name`, `Class::Name`). Fixed.
+10. **`GetProcAddress` with a raw string, joined literals or a legacy export without `A`**
+    (`"OpenFile"`): raw strings on one line and adjacent literals are read, a legacy export is
+    flagged when given to `GetProcAddress` on that line. Fixed.
+11. **A reason's content is not judged** - by design: the script requires one, `--list` shows
+    every reason to a person (the review). The inactive-mark half of the finding is item 7.
+
+### Review 1 (independent agent, refute-first) - 4 MUST, 4 SHOULD
+
+- **M1 `file://` with %-escaped UTF-8** (`fileswn9.cpp`): `PathCreateFromUrlW` reads each `%XX` as
+  one letter, so a browser's address (`%E4%B8%AD` = U+4E2D, RFC 8089) became `ä¸­`. Measured on the
+  HEAD0 build too (new probe row URL-PCT8): there the code-page call passed the bytes through, but
+  cp1250 has no letter for some of them, so `中文文件` came out as `中a??a??件` - FAIL before as
+  well. Fixed: `src/common/salfileurl.h` (`SalDecodeUtf8EscapesAlloc`, header-only) decodes every
+  run of high-byte escapes that is valid UTF-8 (strict: no overlong form, no surrogate) before
+  `PathCreateFromUrlW`; other escapes keep their meaning there (`%20`, `%25`, and File Explorer's
+  one-byte `%E1` = U+00E1 - new row URL-PCT1, FAIL before). 17 `saltests` checks
+  (`TestFileUrl520`: the decoding and the whole conversion). The fix-log line "limit kept (as
+  before)" was wrong and is replaced by this entry.
+- **M2 `HtmlHelpA` not listed** (`mainwnd3.cpp`): the plug-in help first opens `salamand.chm` with
+  the code-page call and the UTF-8 path - under a non-ASCII install folder that failed silently.
+  Now `HtmlHelpW`; the branch for a plug-in's code-page topic / search text (`dwDataIsAnsiPayload`,
+  feature 069's limit) is a marked exception (`plugin-ansi-services-interface-decision`); the
+  `HH_GET_LAST_ERROR` call (no path) is wide. `HtmlHelpA` and `SHGetDataFromIDListA` are listed
+  (`salnocpcalls.h` includes `htmlhelp.h` first).
+- **M3 `EnumInstalledModules` changed the encoding for older plug-ins**: the item's notes name it a
+  lasting marked exception and the decision of `plugin-ansi-services-interface-decision` keeps the
+  old services' behaviour - back to the code-page `GetModuleFileNameA`, marked; the bounds fix
+  stays (a module name that would be cut, or a plug-in path past `MAX_PATH`, is `""`).
+- **M4 startup crash**: the codex finding 1 above (already fixed in the tree when the review ended).
+- **S1 project-level switches**: `/w14995`..`/w44995` (a plain warning again) and the imported
+  `src/plugins/shared/vcxproj/*.props` are now checked; headers the core includes from
+  `src/plugins/shared/`, `src/common/webhost/`, `src/common/dep/` get the pragma rule. Checked with
+  a scratch tree: both reported.
+- **S2 unlisted functions**: the `*TransactedA` family, `CreateMetaFileA` / `CopyMetaFileA` /
+  `GetMetaFileA` (the Debug handle tracker's twins are marked like the enhanced-metafile ones),
+  `DlgDirList*A` / `DlgDirSelect*A`, `CheckNameLegalDOS8Dot3A`, `GetICMProfileA` / `SetICMProfileA`,
+  `CreateScalableFontResourceA`, `VerFindFileA` / `VerInstallFileA`, `HtmlHelpA`,
+  `SHGetDataFromIDListA` - 175 names. Not listed by design (spec): environment variables
+  (`GetEnvironmentVariableA`), the command line, COM interfaces (`IShellLinkA`,
+  `IExtractIconA`); `mmioOpenA` is not declared before the header (mmsystem is not in the PCH).
+- **S3 free space for an older plug-in's code-page path** (`MyGetDiskFreeSpace(path, total)`, the
+  service `GetDiskFreeSpace`): a path that is not UTF-8 is read with the code-page
+  `GetDiskFreeSpaceExA` again (marked), as its two sibling services do - the per-user quota value
+  is kept.
+- **S4 `__pragma` / `_Pragma`**: covered by codex finding 7.
+- NOTE `mainwnd2.cpp` default panel path: `SalGetSystemDirectoryU8` is checked, `C:\` otherwise
+  (never `DefaultDir[-'a']`). NOTE `fopen` fallbacks of `pack1.cpp:469` / `pack2.cpp:265, 668`:
+  CRT functions are outside the item (spec assumption) - they run only when the list file's name
+  cannot be converted to UTF-16, i.e. never for the program's own temporary names.

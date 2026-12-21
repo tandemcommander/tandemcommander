@@ -322,10 +322,11 @@ BOOL OpenHtmlHelp(char* helpFileName, HWND parent, CHtmlHelpCommand command, DWO
     {                         // with remembered Favorites, we must open "salamand.chm" first (then
                               // the plugin help opens in this same window)
         lstrcpyn(helpPath, CurrentHelpDir, MAX_PATH);
+        WCHAR mainHelpW[MAX_PATH + 50];
         if (SalPathAppend(helpPath, "salamand.chm", MAX_PATH) &&
-            FileExists(helpPath))
+            FileExists(helpPath) && SalU8ToW(helpPath, -1, mainHelpW, _countof(mainHelpW)) != 0)
         {
-            HtmlHelp(NULL, helpPath, HH_DISPLAY_TOC, 0); // ignore potential error
+            HtmlHelpW(NULL, mainHelpW, HH_DISPLAY_TOC, 0); // ignore potential error; feature 520: wide (UTF-8 path)
         }
     }
 
@@ -344,13 +345,20 @@ BOOL OpenHtmlHelp(char* helpFileName, HWND parent, CHtmlHelpCommand command, DWO
         WCHAR helpPathW[MAX_PATH + 50];
         BOOL useWideHelp = !dwDataIsAnsiPayload &&
                            SalU8ToW(helpPath, -1, helpPathW, _countof(helpPathW)) != 0;
-        if ((useWideHelp ? HtmlHelpW(NULL, helpPathW, uCommand, dwData)
-                         : HtmlHelp(NULL, helpPath, uCommand, dwData)) == NULL)
+        HWND helpWnd;
+        if (useWideHelp)
+            helpWnd = HtmlHelpW(NULL, helpPathW, uCommand, dwData);
+        else
+        {
+#pragma warning(suppress : 4995) // code-page call: a plug-in's help topic or search text is code-page text only the A entry point reads (feature 069 limit); plugin-ansi-services-interface-decision
+            helpWnd = HtmlHelpA(NULL, helpPath, uCommand, dwData);
+        }
+        if (helpWnd == NULL)
         {
             BOOL errorHandled = FALSE;
             HH_LAST_ERROR lasterror;
             lasterror.cbStruct = sizeof(lasterror);
-            if (HtmlHelp(NULL, NULL, HH_GET_LAST_ERROR, (DWORD_PTR)&lasterror) != NULL)
+            if (HtmlHelpW(NULL, NULL, HH_GET_LAST_ERROR, (DWORD_PTR)&lasterror) != NULL) // no path: the same struct for A and W
             {
                 // Only report an error if we found one:
                 if (FAILED(lasterror.hr))

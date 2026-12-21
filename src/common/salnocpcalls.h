@@ -25,7 +25,7 @@
 // Included last by src/precomp.h: after every Windows header, so that no later include re-declares a
 // listed name (a declaration after the mark is itself a use). Functions of headers the core includes
 // only in some sources (psapi.h, shlwapi.h) are therefore not listed here; the check covers the shlwapi
-// path queries by text. Not listed either: environment variables, kernel-object names, window texts.
+// path functions by text. Not listed either: environment variables, kernel-object names, window texts.
 
 #pragma once
 
@@ -37,6 +37,7 @@
 #include <winver.h>
 #include <winnetwk.h>
 #include <aclapi.h>
+#include "htmlhelp.h" // src/plugins/shared: the help file's path (feature 520, review 1)
 
 // --- files and folders -------------------------------------------------------------------------
 #pragma deprecated(CreateFileA, OpenFile, _lopen, _lcreat)
@@ -50,6 +51,12 @@
 #pragma deprecated(GetCompressedFileSizeA, SetFileShortNameA, GetBinaryTypeA, SearchPathA)
 #pragma deprecated(FindFirstChangeNotificationA)
 #pragma deprecated(EncryptFileA, DecryptFileA, FileEncryptionStatusA, OpenEncryptedFileRawA)
+#pragma deprecated(CreateFileTransactedA, CreateDirectoryTransactedA, RemoveDirectoryTransactedA)
+#pragma deprecated(DeleteFileTransactedA, MoveFileTransactedA, CopyFileTransactedA, FindFirstFileTransactedA)
+#pragma deprecated(GetFileAttributesTransactedA, SetFileAttributesTransactedA, GetFullPathNameTransactedA)
+#pragma deprecated(GetLongPathNameTransactedA, GetCompressedFileSizeTransactedA)
+#pragma deprecated(CreateHardLinkTransactedA, CreateSymbolicLinkTransactedA)
+#pragma deprecated(CheckNameLegalDOS8Dot3A, VerFindFileA, VerInstallFileA)
 #pragma deprecated(GetFileSecurityA, SetFileSecurityA, GetNamedSecurityInfoA, SetNamedSecurityInfoA)
 
 // --- volumes and drives ------------------------------------------------------------------------
@@ -61,7 +68,8 @@
 
 // --- modules and processes ---------------------------------------------------------------------
 #pragma deprecated(GetModuleFileNameA, GetModuleHandleA, GetModuleHandleExA)
-#pragma deprecated(LoadLibraryA, LoadLibraryExA, SetDllDirectoryA)
+#pragma deprecated(LoadLibraryA, LoadLibraryExA, SetDllDirectoryA, GetDllDirectoryA)
+#pragma deprecated(QueryFullProcessImageNameA)
 #pragma deprecated(CreateProcessA, CreateProcessAsUserA, WinExec, LoadModule)
 
 // --- system folders and expansion --------------------------------------------------------------
@@ -82,6 +90,7 @@
 #pragma deprecated(SHGetNewLinkInfoA, ILCreateFromPathA, SHPathPrepareForWriteA)
 #pragma deprecated(GetOpenFileNameA, GetSaveFileNameA, GetFileTitleA)
 #pragma deprecated(GetFileVersionInfoA, GetFileVersionInfoSizeA, GetFileVersionInfoExA, GetFileVersionInfoSizeExA)
+#pragma deprecated(HtmlHelpA, SHGetDataFromIDListA)
 
 // --- network -----------------------------------------------------------------------------------
 #pragma deprecated(WNetGetConnectionA, WNetAddConnectionA, WNetAddConnection2A, WNetAddConnection3A)
@@ -93,6 +102,9 @@
 #pragma deprecated(LoadImageA, LoadCursorFromFileA, ImageList_LoadImageA)
 #pragma deprecated(AddFontResourceA, AddFontResourceExA, RemoveFontResourceA, RemoveFontResourceExA)
 #pragma deprecated(PlaySoundA, sndPlaySoundA, GetEnhMetaFileA, CreateEnhMetaFileA, CopyEnhMetaFileA)
+#pragma deprecated(GetMetaFileA, CreateMetaFileA, CopyMetaFileA, CreateScalableFontResourceA)
+#pragma deprecated(GetICMProfileA, SetICMProfileA, DlgDirListA, DlgDirListComboBoxA)
+#pragma deprecated(DlgDirSelectExA, DlgDirSelectComboBoxExA)
 #pragma deprecated(RegLoadKeyA, RegSaveKeyA, RegSaveKeyExA, RegRestoreKeyA, RegReplaceKeyA, RegLoadAppKeyA)
 
 #pragma warning(error : 4995)

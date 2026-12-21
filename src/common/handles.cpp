@@ -1100,8 +1100,10 @@ C__Handles::CreateBitmapIndirect(CONST BITMAP* lpbm)
     return ret;
 }
 
+#pragma warning(suppress : 4995) // code-page call: the Debug handle tracker's twin of the code-page function; every caller in the core is refused at its own line
 HDC C__Handles::CreateMetaFile(LPCTSTR lpszFile)
 {
+    #pragma warning(suppress : 4995) // code-page call: the Debug handle tracker's twin of the code-page function; every caller in the core is refused at its own line
     HDC ret = ::CreateMetaFile(lpszFile);
     CheckCreate(ret != NULL, __htDC, __hoCreateMetaFile, ret);
     return ret;
@@ -1151,8 +1153,10 @@ C__Handles::CloseEnhMetaFile(HDC hdc)
 }
 
 HMETAFILE
+#pragma warning(suppress : 4995) // code-page call: the Debug handle tracker's twin of the code-page function; every caller in the core is refused at its own line
 C__Handles::CopyMetaFile(HMETAFILE hmfSrc, LPCTSTR lpszFile)
 {
+    #pragma warning(suppress : 4995) // code-page call: the Debug handle tracker's twin of the code-page function; every caller in the core is refused at its own line
     HMETAFILE ret = ::CopyMetaFile(hmfSrc, lpszFile);
     CheckCreate(ret != NULL, __htMetaFile, __hoCopyMetaFile, ret);
     return ret;

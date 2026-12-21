@@ -4577,7 +4577,8 @@ BOOL CMainWindow::LoadConfig(BOOL importingOldConfig, const CCommandLineParams* 
         // restart (the registry stores the full path; the restore truncated it)
         char leftPanelPath[SAL_MAX_PATH_UTF8];
         char rightPanelPath[SAL_MAX_PATH_UTF8];
-        SalGetSystemDirectoryU8(leftPanelPath, MAX_PATH);
+        if (!SalGetSystemDirectoryU8(leftPanelPath, MAX_PATH) || leftPanelPath[0] == 0 || leftPanelPath[1] != ':')
+            strcpy(leftPanelPath, "C:\\"); // feature 520 (review 1): never index DefaultDir by an empty path
         strcpy(rightPanelPath, leftPanelPath);
         char sysDefDir[MAX_PATH];
         lstrcpyn(sysDefDir, DefaultDir[LowerCase[leftPanelPath[0]] - 'a'], MAX_PATH);
