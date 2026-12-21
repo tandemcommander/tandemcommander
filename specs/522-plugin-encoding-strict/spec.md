@@ -61,6 +61,13 @@ a report (`--plugins`, feature 239), which never fails and which the build does 
   is shown). → A: The buffer holds the whole name (up to 255 UTF-16 units as WTF-8); the label is never
   cut. A label that would not fit the listing's path is refused as before (the part is shown as
   `HFS` without a label). (autonomous run: rule "a path or name is never cut")
+- Q: Should every build print the off plug-ins' findings? → A: No. `build.cmd` shows the scan's output
+  only when it fails, as it does for the core's guard; the whole report (off plug-ins included) stays
+  available with `check_encoding.py --plugins`. (autonomous run: conservative - the build's output
+  stays as it is)
+- Q: Which source files does the strict plug-in mode read? → A: The same as the report: `.cpp` files
+  under `src/plugins` without the vendored third-party folders; headers stay out (item
+  `check-encoding-skips-header-files`, parked). (autonomous run: item *Evidence*)
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -148,7 +155,7 @@ sink line in a shipped plug-in (exit 1, the line named) and in an off plug-in (e
   a shipped plug-in's project (helper projects included; `shared/` files only when so compiled) has an
   unannotated finding, and prints the other plug-in findings as a report without failing.
 - **FR-007**: `build.cmd` MUST run the strict plug-in mode next to the core's scan and fail the build on
-  its exit 1, at every build.
+  its exit 1, at every build; its output is shown only when it fails.
 - **FR-008**: The Git Client askpass sites MUST carry an `encoding-check: allow` marker with the reason.
 - **FR-009**: Each of the four merged defects and the TAR defect MUST have a test (a `saltests` check of
   a header-only rule and/or a probe row) that fails before the fix.
