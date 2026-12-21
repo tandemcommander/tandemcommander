@@ -17,6 +17,7 @@
 // GetFullPathNameW and SHParseDisplayName keep it) and stays a plain path, which Explorer can parse.
 //
 //   SalComponentWin32Alters   one path component that Win32 would read as another name or a device
+//   SalRelPathWin32Alters     any component of a relative path does
 //   SalPathWin32Alters        any component of a full path (after its root) does
 //   SalExactPathU8Alloc       the path as it is, or its \\?\ form (\\?\UNC\ for \\server\share)
 //                             when Win32 would alter it - the receiver then opens exactly that
@@ -48,12 +49,27 @@ inline BOOL SalComponentWin32Alters(const char* s, const char* end)
             if (_strnicmp(s, dev3[i], 3) == 0)
                 return TRUE;
     }
-    if (n == 4 && s[3] >= '0' && s[3] <= '9' && (_strnicmp(s, "COM", 3) == 0 || _strnicmp(s, "LPT", 3) == 0))
-        return TRUE; // COM0..COM9, LPT0..LPT9
+    if (n == 4 && s[3] >= '1' && s[3] <= '9' && (_strnicmp(s, "COM", 3) == 0 || _strnicmp(s, "LPT", 3) == 0))
+        return TRUE; // COM1..COM9, LPT1..LPT9 ('COM0' / 'LPT0' are ordinary files: measured in review 3 of 523)
     // COM / LPT followed by superscript 1, 2, 3 (U+00B9, U+00B2, U+00B3 = C2 B9 / C2 B2 / C2 B3 in UTF-8)
     if (n == 5 && (_strnicmp(s, "COM", 3) == 0 || _strnicmp(s, "LPT", 3) == 0) && (unsigned char)s[3] == 0xC2 &&
         ((unsigned char)s[4] == 0xB9 || (unsigned char)s[4] == 0xB2 || (unsigned char)s[4] == 0xB3))
         return TRUE;
+    return FALSE;
+}
+
+// [s, end) is a relative path 'a\b\c' (a panel item's name in the tree view, feature 454): any component does
+inline BOOL SalRelPathWin32Alters(const char* s, const char* end)
+{
+    while (s < end)
+    {
+        const char* e = s;
+        while (e < end && *e != '\\')
+            e++;
+        if (SalComponentWin32Alters(s, e))
+            return TRUE;
+        s = e < end ? e + 1 : e;
+    }
     return FALSE;
 }
 

@@ -13,7 +13,7 @@ procedure: `RELEASE.md`.
 
 Last triaged: 2026-12-21
 
-Go to: [In progress](#in-progress) (1) · [Next](#next) (203) · [Decisions for the maintainer](#decisions-for-the-maintainer) (32) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (67) · [Parked](#parked) (50) · [Rejected](#rejected) (45) · [Legend](#legend)
+Go to: [In progress](#in-progress) (1) · [Next](#next) (203) · [Decisions for the maintainer](#decisions-for-the-maintainer) (32) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (68) · [Parked](#parked) (50) · [Rejected](#rejected) (45) · [Legend](#legend)
 
 ## In progress
 
@@ -445,6 +445,7 @@ Go to: [In progress](#in-progress) (1) · [Next](#next) (203) · [Decisions for 
 | [Viewer exit after the long-line question still scans a huge line](items/viewer-exit-after-the-long-line-question-still-scans-a-huge/desc.md) | bug | 3 | viewer | review:515 | 2026-12-21 |
 | [Viewer exit presses OK on the only-copy-in-temp message unread](items/viewer-exit-presses-ok-on-the-only-copy-in-temp-message/desc.md) | bug | 3 | viewer | review:515 | 2026-12-21 |
 | [Volume checks cut a path at MAX_PATH bytes before resolving reparse points](items/volume-checks-cut-a-path-at-max-path-bytes-before-resolving/desc.md) | bug | 4 | long-paths | review:519 | 2026-12-21 |
+| [Drag and drop and the shell context menu act on twin when twin. is selected](items/drag-and-drop-and-the-shell-context-menu-act-on-twin-when/desc.md) | bug | 6 | file-ops | review:523 | 2026-12-22 |
 
 ## Parked
 

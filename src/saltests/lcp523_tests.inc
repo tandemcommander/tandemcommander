@@ -53,10 +53,11 @@ static void TestExactPath523()
         BOOL alters;
     } comps[] = {
         {"twin.", TRUE}, {"gap ", TRUE}, {"x..", TRUE}, {"CON", TRUE}, {"con", TRUE}, {"aux", TRUE},
-        {"nul", TRUE}, {"PRN", TRUE}, {"lpt9", TRUE}, {"COM0", TRUE}, {"nul ", TRUE}, {"CON.", TRUE},
+        {"nul", TRUE}, {"PRN", TRUE}, {"lpt9", TRUE}, {"COM1", TRUE}, {"nul ", TRUE}, {"CON.", TRUE},
         {"COM\xC2\xB9", TRUE}, {"lpt\xC2\xB3", TRUE},                            // COM / LPT + superscript 1 / 3
-        // review 2: a device name with an extension is an ordinary file on Windows 11 - plain path
-        {"NUL.txt", FALSE}, {"COM1.log", FALSE}, {"CON .txt", FALSE}, {"aux.h", FALSE}, {"lpt\xC2\xB3.x", FALSE},
+        // review 2: a device name with an extension is an ordinary file on Windows 11 - plain path;
+        // review 3: so are COM0 and LPT0
+        {"COM0", FALSE}, {"lpt0", FALSE}, {"NUL.txt", FALSE}, {"COM1.log", FALSE}, {"CON .txt", FALSE}, {"aux.h", FALSE}, {"lpt\xC2\xB3.x", FALSE},
         {"twin", FALSE}, {"x..y.txt", FALSE}, {".starts_with_dot", FALSE}, {" leading_space.txt", FALSE},
         {"CONSOLE", FALSE}, {"COM10", FALSE}, {"COMx", FALSE}, {"ICON", FALSE}, {"aux_x", FALSE},
         {"COM\xC2\xB4", FALSE}, {"\xC5\xBElu\xC5\xA5", FALSE}, {"a\xED\xA0\x80", FALSE}, {"", FALSE}};
@@ -68,6 +69,16 @@ static void TestExactPath523()
     CHECK(SalPathWin32Alters("C:\\T\\folder.\\inside.txt")); // a folder on the way
     CHECK(SalPathWin32Alters("C:\\T\\LPT1\\inside.txt"));
     CHECK(!SalPathWin32Alters("C:\\T\\NUL.txt"));
+
+    // review 3: a tree-view item's name is relative to the tree's root - every component counts
+    const char* rels[] = {"twin.\\x.txt", "a\\gap \\b", "a\\nul\\b.txt", "twin.", "x\\y\\z."};
+    for (int i = 0; i < _countof(rels); i++)
+        CHECK(SalRelPathWin32Alters(rels[i], rels[i] + strlen(rels[i])));
+    const char* plainRels[] = {"twin\\x.txt", "a\\b\\c.txt", "NUL.txt\\COM0", "", "x..y\\.z"};
+    for (int i = 0; i < _countof(plainRels); i++)
+        CHECK(!SalRelPathWin32Alters(plainRels[i], plainRels[i] + strlen(plainRels[i])));
+    const char* part = "twin.\\x.txt"; // only [s, end) counts: "twin" of "twin.\x.txt"
+    CHECK(!SalRelPathWin32Alters(part, part + 4));
     CHECK(!SalPathWin32Alters("C:\\"));
     CHECK(!SalPathWin32Alters("C:\\T\\"));
     CHECK(!SalPathWin32Alters("\\\\server\\share\\a.txt"));

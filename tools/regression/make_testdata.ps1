@@ -27,7 +27,7 @@
       w   best-fit characters (fullwidth \ / : " ? *, division slash, ligature) and colliding pairs
       n   NFC vs NFD - two different names that look the same, different content
       s   special names: trailing dot / space, leading space, CON / NUL / AUX / COM1 / LPT1, % & ^ ! ' $
-      p   pairs: 'twin.' beside 'twin', 'gap ' beside 'gap' (a plain Win32 path names the other one)
+      p   pairs: 'twin.' beside 'twin', 'gap ' beside 'gap' (a plain Win32 path names the other one); 'COM0'
       c   a component of exactly 255 UTF-16 units (ASCII, CJK, emoji, Czech)
       b   short in UTF-16 (< 260) but over 260 bytes in UTF-8
       lf  one short folder, long file name: full paths 250 / 259 / 260 / 261 / 262
@@ -314,7 +314,8 @@ Add-File 's\LPT1\inside.txt' 'special' 'folder with a reserved name'
 
 # ---------------- p  pairs a plain Win32 path confuses: 'twin.' beside 'twin', 'gap ' beside 'gap' (other content)
 foreach ($n in @(@('twin.', 'trailing dot; its sibling twin exists'), @('twin', 'what Win32 makes of twin.'),
-        @('gap ', 'trailing space; its sibling gap exists'), @('gap', 'what Win32 makes of gap '))) { Add-File ('p\' + $n[0]) 'pair' $n[1] }
+        @('gap ', 'trailing space; its sibling gap exists'), @('gap', 'what Win32 makes of gap '),
+        @('COM0', 'an ordinary file on Windows 11 (not a device): its clipboard path stays plain'))) { Add-File ('p\' + $n[0]) 'pair' $n[1] }
 
 # ---------------- c  component of 255
 Add-File ('c\' + 'c255_' + (Rep 'abcdefghij' (255 - 5 - 4)) + '.txt') 'comp255' 'file name 255 ASCII'

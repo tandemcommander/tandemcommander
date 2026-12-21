@@ -44,9 +44,13 @@ $T['browse'] = {
             $r.Disk = "disk=$($real.Count) panel=$($names.Count) missing=$($missing.Count) extra=$($extra.Count) not-existing=$($badPath.Count)"
             if ($missing.Count -or $extra.Count -or $badPath.Count -or $names.Count -eq 0) { Fail $r ('names: ' + $r.Disk) }
             # a path Win32 would read as another item ('twin.' -> 'twin', a bare 'NUL' -> the device) must come in its
-            # \\?\ form; a device name with an extension ('NUL.txt') is an ordinary file on Windows 11 and stays plain
-            $inexact = @($drop | Where-Object { -not $_.StartsWith('\\?\') -and ($_.Substring(3) -split '\\' | Where-Object { $_ -match '[. ]$' -or $_ -match '^(CON|PRN|AUX|NUL|COM\d|LPT\d)$' }) })
+            # \\?\ form; a device name with an extension ('NUL.txt') and 'COM0' / 'LPT0' are ordinary files on Windows 11
+            # and stay plain - a \\?\ path the receiver (Explorer) cannot parse is a failure too (review 3 of 523)
+            $alters = { param([string]$full) @($full.Substring(3) -split '\\' | Where-Object { $_ -match '[. ]$' -or $_ -match '^(CON|PRN|AUX|NUL|COM[1-9\u00B9\u00B2\u00B3]|LPT[1-9\u00B9\u00B2\u00B3])$' }).Count -gt 0 }
+            $inexact = @($drop | Where-Object { -not $_.StartsWith('\\?\') -and (& $alters $_) })
             if ($inexact.Count) { Fail $r ("clipboard: $($inexact.Count) path(s) a receiver would read as another item"); $r.Notes += @($inexact | Select-Object -First 6 | ForEach-Object { 'INEXACT ' + (Esc $_) }) }
+            $needless = @($drop | Where-Object { $_.StartsWith('\\?\') -and -not (& $alters ($(if ($_.StartsWith('\\?\UNC\')) { '\\' + $_.Substring(8) } else { $_.Substring(4) }))) })
+            if ($needless.Count) { Fail $r ("clipboard: $($needless.Count) plain path(s) given as \\?\"); $r.Notes += @($needless | Select-Object -First 6 | ForEach-Object { 'NEEDLESS ' + (Esc $_) }) }
             $r.Notes += @($missing | Select-Object -First 20 | ForEach-Object { 'MISSING ' + (Esc $_) })
             $r.Notes += @($extra | Select-Object -First 20 | ForEach-Object { 'PANEL ' + (Esc $_) })
         }

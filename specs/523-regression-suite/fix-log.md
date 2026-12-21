@@ -322,3 +322,46 @@ clipboard unchanged, no session client left (MUST 2 of round 1 holds); the shell
   legacy rows **FAIL** `disk: EXTRA=2 MISSING=2 OK=1` (the Czech names missing, `\uFFFD` names extra) - the
   samples catch the old reading in all three plug-ins; the other rows as in the current build
   (`probe/nc4-061-unpack-utf8-summary.txt`). Host unchanged.
+
+### Round 3 (independent agent, refute-first)
+
+Reviewer: **no MUST**, 2 SHOULD, 4 NOTE; the round-2 fixes hold. Its measurements: its own sandbox run
+`-States utf8-lpe0 -Tests browse,unpack` on the current Release tree - 27 PASS, 0 FAIL, 1 KNOWN, exit 0 (the
+legacy TAR / CAB / ISO rows, `browse_p`, `browse_s` PASS; ACP/OEMCP 65001, LongPathsEnabled 0); host registry and
+clipboard unchanged, no session client left; the Recycle Bin route refuses `twin.`-like paths before the shell
+(`ShellDeletePathIsExact`, 518).
+
+- **SHOULD 1 - the tree view (454) still sent `twin.\x.txt` through the shell**: a tree row's name is relative to
+  the tree's root, and `ClipboardSelectionNeedsExactPaths` checked it as one component (only its last character
+  and whole-name device names) - a folder `twin.` on the way was not seen, and the shell bound
+  `<root>\twin.\x.txt` to `<root>\twin\x.txt` (measured by the reviewer). Fixed: new `SalRelPathWin32Alters`
+  (every component of a relative name) is used there; the exact route builds the full path and
+  `SalExactPathU8Alloc` checks all of it. saltests: `twin.\x.txt`, `a\gap \b`, `a\nul\b.txt` alter;
+  `twin\x.txt`, `NUL.txt\COM0`, `x..y\.z` do not; only `[s, end)` counts. The tree view itself is not driven
+  by the suite (selecting inside an expanded tree and Ctrl+C there): the decision is the pure function, the
+  call site is the one line changed.
+- **SHOULD 2 - `COM0` / `LPT0` were flagged as devices**; measured by the reviewer: `SHParseDisplayName` returns
+  `...\COM0` and `...\LPT0` exactly (and fails for `COM1`). Fixed: digits 1-9 only; saltests `COM0`, `lpt0`
+  FALSE, `COM1` TRUE.
+- NOTE 1 - drag and drop and the shell context menu's Copy / Cut / Properties bind `twin.` to `twin` the same way
+  (older than 523, outside the item; a move can act on the other file) -> Inbox item
+  `drag-and-drop-and-the-shell-context-menu-act-on-twin-when` (bug, severity 6, `review:523`).
+- NOTE 2 - the suite did not catch over-flagging (a `\\?\` path that needs none, which Explorer cannot parse):
+  every browse row now also fails `clipboard: N plain path(s) given as \\?\` (notes `NEEDLESS ...`), with the
+  same rule as `salexactpath.h` (bare device names with digits 1-9 and the superscripts); the category `p` has
+  a file `COM0` (an ordinary file, its path must stay plain beside `twin.`, which takes the exact route).
+  Offline check of the rule: `COM0`, `twin`, `NUL.txt` -> plain; `twin.`, `CON`, `LPT1\inside.txt`, `COM` +
+  superscript 1 -> exact.
+- NOTE 3 - a ZIP name without the UTF-8 flag in WTF-8 bytes (a lone surrogate) is read in the locale's code page
+  on a UTF-8 system (garbled instead of U+FFFD before): wrong either way, older than 523, and no packer writes
+  such a name without the flag; noted.
+- NOTE 4 - `SetViewerCaption` (P2) confirmed correct.
+
+### After round 3
+
+- `.\build.cmd` and `.\build.cmd full release` BUILD SUCCEEDED; saltests `662353 checks, 0 failed` (+13);
+  `check_encoding.py --strict` TOTAL 0.
+- **Run 4** (`-Out %TEMP%\tc523_r4`, `-States cp1250-lpe1,utf8-lpe0 -Tests browse`): **40 PASS, 0 FAIL**, exit 0
+  (`probe/r4-browse-summary.txt`); `browse_p` `disk=5 panel=5` (with `COM0`), no `INEXACT`, no `NEEDLESS`;
+  `browse_s` PASS (its `NUL.txt`, `COM1.log` plain beside `CON`, `aux`, `dot.` exact). Host registry and
+  clipboard unchanged, no session client left.

@@ -902,7 +902,9 @@ static BOOL ClipboardSelectionNeedsExactPaths(CFilesWindow* panel, int* indexes,
     {
         int idx = indexes[i];
         CFileData* f = (idx < panel->Dirs->Count) ? &panel->Dirs->At(idx) : &panel->Files->At(idx - panel->Dirs->Count);
-        if (SalComponentWin32Alters(f->Name, f->Name + f->NameLen))
+        // every component: in the tree view (454) the name is relative to the tree's root ('twin.\x.txt' - the
+        // shell bound it to 'twin\x.txt', review 3 of 523)
+        if (SalRelPathWin32Alters(f->Name, f->Name + f->NameLen))
             return TRUE;
     }
     return FALSE;
