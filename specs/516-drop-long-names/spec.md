@@ -46,6 +46,7 @@ Found while measuring (same defect class, fixed here - stop-rules rule 11):
 - Q: Which refusals show a message? → A: a path that is too long (`The path specified is too long.`, an existing text) when the user drops it on the user menu bar, the command line, the viewer or the directory line; a malformed list (no terminator inside the data, offset outside the data) is not a path the user chose - it is simply not accepted (the drop is refused while dragging, as before). Low memory is refused without a new text, as the copy routine already does. (autonomous run: conservative)
 - Q: The copy record: how is a failed map-name conversion told apart from "no map name"? → A: the record keeps a flag that a non-empty input could not be stored; the caller refuses the whole operation when it is set (as for a record that could not be created). (autonomous run: item Notes)
 - Q: Are sites 6 and 7 part of this feature? → A: yes - same defect class, severity 5 or less, fixed with tests (stop-rules rule 11). (autonomous run: rule)
+- Q: Dropping files onto an *existing* user menu button whose program path is longer than 259 bytes (the button then is the drop target): part of this feature? → A: yes when it is only the fixed 260-byte buffers of the bar (the expanded program name and the remembered drop-target name): they hold the whole name; the expansion already refuses rather than cuts, so no name is ever cut. If the shell's drop-target lookup itself cannot take the long name, the button stays "not a drop target" as today and that limit is recorded. (autonomous run: rule 11, conservative)
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -147,6 +148,8 @@ The user drags a file onto the command line to insert its path.
   32,767 units), never UTF-8 bytes (maintainer decision).
 - **FR-004**: The user menu bar MUST create a button with the whole dropped path, with the name part
   and the `$` doubling held without a fixed buffer, or refuse a too-long path with a message.
+- **FR-004a**: Dropping onto an existing user menu button MUST NOT depend on 260-byte buffers for the
+  button's expanded program name; a name that cannot be used is refused, never cut.
 - **FR-005**: The command line MUST insert the whole dropped path when it fits the room the line's
   limit leaves, or refuse with a message; it MUST NOT cut it.
 - **FR-006**: The internal viewer MUST open the whole dropped path (first file) or refuse a too-long
