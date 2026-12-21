@@ -182,3 +182,36 @@ run of salamand / filecomp / diskmap / ftp / zip 0 gaps in all 8 languages, the 
 changed (the shape check turns no real popup into a gap); `probe/bundle_removal.py` unchanged (main
 1074 gaps a language, 517 0); `.\build.cmd full` BUILD SUCCEEDED, `menucheck: 0 finding(s) in 176
 file(s)`, `version check: 198 language module(s) OK across 22 module(s)`.
+
+### Review 2 (independent agent, refute-first) at e2dc9dd7
+
+No MUST. Re-measured: `probe/dupkeys.py` 0; menucheck on main's translations 253 findings / exit 1,
+on HEAD 0; built `.slg` of the 5 modules x 8 languages exported: 0 findings in 40 files; dry run 0
+gaps except the known spanish/pictview row; scope of the data change 255 popup rows + 51 geometry
+rows, nothing else; 278 popup captions equal to 3945ecf7, the 12 others explained.
+
+- **S1** the shape check still let a caption move when a command moved between popups whose key
+  and chain agree (a popup removed and its command joining the next: `&Help` got `&Hledat`; a new
+  popup taking another's first command). Fixed: `PopupShape.others` (the command ids under the
+  section's other popups); `carries` refuses when a command came from or went to another popup.
+  Three tests (`test_removed_popup_whose_commands_join_the_next`,
+  `test_new_popup_taking_the_first_command_of_another`, `..._of_a_later_one`): they fail with the
+  matcher of e2dc9dd7 (3 failures) and pass now; 28 OK. On the real data the dry run of every module
+  is unchanged (0 gaps; Spanish 1 = pictview).
+- **S2** French "Options" popups (original "&Options", the same word as the English) had become
+  "Opt&ions" / "O&ptions" (the merge's dedupe treats a flat MENU section as one scope), and nl
+  filecomp "&Help" had become "Hel&p". Pinned (`ui-overrides.json`, `_feature_517`): french
+  `#&Options` = "&Options" in salamand, filecomp, diskmap, ftp, zip; dutch filecomp `#&Help` =
+  "&Help". In salamand the pin also gives the main window's and Find's menu-bar strings 13140 / 13340
+  "&Options" (were "Op&tions"; 13140 is "&Options" at 3945ecf7) - checked: no other French
+  menu-bar caption of either menu uses O (Panneau gauche, Fichiers, Éditer, Commandes, Modules,
+  Panneau droit, Aide / Fichiers, Éditer, Visionner, Aide). Romanian "A&jutor" (4 menus, original
+  English "&Help") is a translation, consistent in all four - kept.
+- NOTEs: the dedupe's flat MENU scope is older than 517 (severity 2-3, the pins cover the cases it
+  hit here) - Inbox item; the build's extra template export (~20 s) - accepted; with every language
+  off the build would pass no `--language` and check all folders - severity 1, accepted (a build with
+  no language is not a configuration that ships).
+
+Checks after: merge of the 5 modules applied the pins (12 files, the rows above only), a second merge
+0 bytes changed; `slt --verify` byte-exact (306 files); menucheck 0 in 236 files; `.\build.cmd full`
+BUILD SUCCEEDED, `menucheck: 0 finding(s) in 176 file(s)`, 198 language modules OK.

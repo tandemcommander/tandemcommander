@@ -7,7 +7,7 @@ czech/m [MENU 600]: "&Nápověda" for "&File" and "&Help"
 menucheck: 1 finding(s) in 1 file(s)
 czech/m unreadable: 'utf-8' codec can't decode byte 0xff in position 0: invalid start byte
 menucheck: 1 finding(s) in 1 file(s)
-menucheck: error: no English template for m in C:\Users\pavel\AppData\Local\Temp\tmpkaappr1j\tpl (run src\vcxproj\build_langs.cmd --export-templates)
+menucheck: error: no English template for m in C:\Users\pavel\AppData\Local\Temp\tmpzxnn8po1\tpl (run src\vcxproj\build_langs.cmd --export-templates)
 ok
 test_distinct_captions_pass (test_translate_match.MenuCheck.test_distinct_captions_pass) ... ok
 test_popups_are_paired_by_identity (test_translate_match.MenuCheck.test_popups_are_paired_by_identity) ... ok
@@ -23,15 +23,18 @@ test_entry_key_of_a_detached_row (test_translate_match.PopupIdentity.test_entry_
 test_every_popup_keeps_its_own_caption (test_translate_match.PopupIdentity.test_every_popup_keeps_its_own_caption) ... ok
 test_inserted_popup_is_a_gap_and_moves_nothing (test_translate_match.PopupIdentity.test_inserted_popup_is_a_gap_and_moves_nothing) ... ok
 test_nested_popups_share_an_anchor (test_translate_match.PopupIdentity.test_nested_popups_share_an_anchor) ... ok
+test_new_popup_taking_the_first_command_of_a_later_one (test_translate_match.PopupIdentity.test_new_popup_taking_the_first_command_of_a_later_one) ... ok
+test_new_popup_taking_the_first_command_of_another (test_translate_match.PopupIdentity.test_new_popup_taking_the_first_command_of_another) ... ok
 test_popup_at_the_end_of_a_menu (test_translate_match.PopupIdentity.test_popup_at_the_end_of_a_menu) ... ok
 test_popup_inserted_into_a_chain_is_never_given_a_caption (test_translate_match.PopupIdentity.test_popup_inserted_into_a_chain_is_never_given_a_caption) ... ok
 test_popup_provenance_is_kept (test_translate_match.PopupIdentity.test_popup_provenance_is_kept) ... ok
 test_pre_517_sidecar_key_of_the_last_popup (test_translate_match.PopupIdentity.test_pre_517_sidecar_key_of_the_last_popup) ... ok
+test_removed_popup_whose_commands_join_the_next (test_translate_match.PopupIdentity.test_removed_popup_whose_commands_join_the_next) ... ok
 test_repeated_command_id_last_row_wins (test_translate_match.PopupIdentity.test_repeated_command_id_last_row_wins) ... ok
 test_second_merge_is_stable (test_translate_match.PopupIdentity.test_second_merge_is_stable) ... ok
 
 ----------------------------------------------------------------------
-Ran 25 tests in 0.018s
+Ran 28 tests in 0.018s
 
 OK
 menucheck: 0 finding(s) in 0 file(s)

@@ -224,7 +224,7 @@
 "DIALOG:250:9": "human",
 "MENU:400:#popup:401:0": "human",
 "MENU:400:#popup:403:0": "human",
-"MENU:400:#popup:404:0": "machine",
+"MENU:400:#popup:404:0": "human",
 "MENU:400:401": "human",
 "MENU:400:402": "human",
 "MENU:400:403": "human",

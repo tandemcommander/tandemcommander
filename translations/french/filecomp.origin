@@ -127,7 +127,7 @@
 "MENU:600:#popup:610:0": "human",
 "MENU:600:#popup:620:0": "human",
 "MENU:600:#popup:629:0": "human",
-"MENU:600:#popup:638:0": "machine",
+"MENU:600:#popup:638:0": "human",
 "MENU:600:601": "human",
 "MENU:600:602": "human",
 "MENU:600:603": "human",

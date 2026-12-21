@@ -117,23 +117,30 @@ class PopupShape:
     The key (anchor + rank) finds the candidate; the shape rejects a candidate
     whose menu changed around it, so a caption is never handed to another popup
     (review of feature 517): ``commands`` are the command ids between the popup
-    and the next popup row; ``chain`` is how many popups share its anchor.
+    and the next popup row; ``chain`` is how many popups share its anchor;
+    ``others`` are the command ids under the section's other popups.
     """
 
     commands: frozenset
     chain: int
     last: bool  # the last popup of its section (whose provenance pre-517 sidecars hold)
+    others: frozenset = frozenset()
 
     def carries(self, legacy: "PopupShape") -> bool:
         """True when a translation of ``legacy`` may be carried to this popup.
 
         A command added to or removed from a popup keeps its caption (one
         command set contains the other); a different chain of popups on the same
-        anchor, a popup that gained its first command or lost its last, or
-        commands moved in from another popup do not.
+        anchor, a popup that gained its first command or lost its last, or a
+        command that came from or went to another popup (review 2 of 517: a
+        removed popup's commands joining the next one) do not.
         """
         if self.chain != legacy.chain:
             return False
+        if (self.commands - legacy.commands) & legacy.others:
+            return False  # a command came from another popup
+        if (legacy.commands - self.commands) & self.others:
+            return False  # a command went to another popup
         if not self.commands or not legacy.commands:
             return self.commands == legacy.commands
         return self.commands <= legacy.commands or legacy.commands <= self.commands
@@ -148,11 +155,12 @@ def popup_shapes(section: Section) -> dict[int, PopupShape]:
     slots = section_slots(section)
     anchor_of = {i: str(slots[i]).rsplit(":", 1)[0] for i in popups}
     chain = {a: sum(1 for i in popups if anchor_of[i] == a) for a in anchor_of.values()}
+    every = frozenset(r.entry_id for r in rows if r.entry_id != 0)
     out: dict[int, PopupShape] = {}
     for n, i in enumerate(popups):
         stop = popups[n + 1] if n + 1 < len(popups) else len(rows)
         commands = frozenset(r.entry_id for r in rows[i + 1:stop])
-        out[i] = PopupShape(commands, chain[anchor_of[i]], n == len(popups) - 1)
+        out[i] = PopupShape(commands, chain[anchor_of[i]], n == len(popups) - 1, every - commands)
     return out
 
 

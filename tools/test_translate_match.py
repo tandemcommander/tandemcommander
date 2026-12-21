@@ -169,6 +169,32 @@ class PopupIdentity(unittest.TestCase):
         pops = [v for (k, v) in plan.items() if str(k[2]).startswith("#popup")]
         self.assertEqual(pops, [("gap", "&Insert"), ("gap", "&Skip")])
 
+    def _popup_plan(self, en, cs):
+        plan, _ = M.match(slt(en), slt(cs), {})
+        return [v for (k, v) in plan.items() if str(k[2]).startswith("#popup")]
+
+    def test_removed_popup_whose_commands_join_the_next(self):
+        # review 2 of 517 (S1): Search removed, its command 2 moves to the top of Help - Help's anchor
+        # is now Search's old anchor; command 3 came from another popup, so Help is a gap.
+        cs = '[MENU 11]\n0,1,"&Soubor"\n1,1,"A"\n0,1,"&Hledat"\n2,1,"B"\n0,1,"&Nápověda"\n3,1,"C"\n'
+        en = '[MENU 11]\n0,0,"&File"\n1,0,"A"\n0,0,"&Help"\n2,0,"B"\n3,0,"C"\n'
+        self.assertEqual(self._popup_plan(en, cs), [("human", "&Soubor"), ("gap", "&Help")])
+
+    def test_new_popup_taking_the_first_command_of_another(self):
+        # review 2 of 517 (S1): Recent takes File's first command; File is anchored elsewhere now.
+        cs = '[MENU 12]\n0,1,"&Soubor"\n1,1,"A"\n2,1,"B"\n3,1,"C"\n0,1,"Úpr&avy"\n4,1,"D"\n'
+        en = ('[MENU 12]\n0,0,"&Recent"\n1,0,"A"\n0,0,"&File"\n2,0,"B"\n3,0,"C"\n'
+              '0,0,"&Edit"\n4,0,"D"\n')
+        self.assertEqual(self._popup_plan(en, cs),
+                         [("gap", "&Recent"), ("gap", "&File"), ("human", "Úpr&avy")])
+
+    def test_new_popup_taking_the_first_command_of_a_later_one(self):
+        # review 2 of 517 (S1): Tools takes Edit's first command, the rest of Edit moves on.
+        cs = '[MENU 13]\n0,1,"&Soubor"\n1,1,"A"\n0,1,"Úpr&avy"\n4,1,"D"\n5,1,"E"\n'
+        en = '[MENU 13]\n0,0,"&File"\n1,0,"A"\n0,0,"&Tools"\n4,0,"D"\n0,0,"&Edit"\n5,0,"E"\n'
+        self.assertEqual(self._popup_plan(en, cs),
+                         [("human", "&Soubor"), ("gap", "&Tools"), ("gap", "&Edit")])
+
     def test_pre_517_sidecar_key_of_the_last_popup(self):
         # codex #3: a sidecar written before 517 holds MENU:<n>:0 = the last popup's provenance.
         out, origin, _ = build(slt(EN_MENU), slt(CS_MENU), {"MENU:600:0": "machine"})

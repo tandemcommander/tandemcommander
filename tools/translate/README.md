@@ -150,10 +150,11 @@ The merge carries a translation over by identity, never by position
   the submenu it opens with). Before 517 every popup was keyed `0`, so every
   popup of a menu received the last popup's caption (66 menus).
 - A popup's caption is carried only when its shape agrees with the legacy
-  popup of that key: as many popups share the anchor, and one popup's
-  commands (up to the next popup) contain the other's. A popup moved,
-  nested or given other commands becomes a gap - translated again rather
-  than given another popup's caption. A `.origin` from before 517 kept one
+  popup of that key: as many popups share the anchor, one popup's commands
+  (up to the next popup) contain the other's, and no command came from or
+  went to another popup. A popup moved, nested, or whose commands moved
+  between popups becomes a gap - translated again rather than given another
+  popup's caption (a command added or removed keeps it). A `.origin` from before 517 kept one
   `MENU:<n>:0` key; it is applied to the last popup of the section only.
 - `python -m translate.menucheck` (and the build) fails when a translated
   menu gives popups with different English one caption; it pairs popups by
