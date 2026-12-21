@@ -297,6 +297,8 @@ still shows a few "too long path name" boxes (Inbox `registry-editor-shows-up-to
 - [ ] Drop onto the user menu bar, command line, viewer and directory line with long names (feature 516): from Explorer drag `C:\T\` + 87 Chinese letters (a file) and a file whose path has 300 characters onto (a) the user menu bar - expected: a button for exactly that file; it runs the file, its tooltip shows the whole name, Configuration > User Menu shows the item (a long name shown shortened, its in-place edit opens empty) and its Icon button opens; after a restart the button is still there; (b) the command line - the whole path is inserted; (c) the internal viewer window - that file opens; (d) a folder of such a name onto the directory line - the panel changes to it. A path that does not fit the command line (its limit) shows "The path specified is too long." after the drop and the line stays unchanged. Not driven by a probe (drag and drop needs the real mouse).
 - [ ] Paste and drop of files into a folder with long and non-code-page names (feature 516): copy (Ctrl+C) a file `C:\T\` + 87 Chinese letters and a 300-character path in Explorer, paste them into a panel folder, and drag them from Explorer onto a panel - expected: both copied with their exact names, nothing renamed to `?`; with the system code page not covering the letters nothing is guessed (refused or taken over by the shell's own copy). Not driven (the clipboard is the maintainer's).
 - [ ] Translated menus show their own popup captions (feature 517): in Czech (and one more enabled language) open the internal viewer (F3 on a text file) and File Comparator (Plugins > File Comparator) - expected: every top menu has its own caption (Czech viewer: Soubor, Jiné soubory (submenu), Upravit, Najít, Zobrazit, Možnosti, Nápověda), none repeats "Nápověda"; in French the Find window (Alt+F7) Alt+O still focuses the Nom field.
+- [ ] Recycle Bin confirmation asked by the program (feature 518): turn on Windows' Recycle Bin properties > "Display delete confirmation dialog", select two files in a panel, press Delete (Use Recycle Bin: all) - expected: the program's "Confirm Delete" box "Are you sure you want to move 2 files to the Recycle Bin?"; No leaves both, Yes puts both into the Recycle Bin and no system question follows; the same in the Find window (Delete on two found files). Turn the setting back afterwards. Not driven (the probe does not change the user's shell settings).
+- [ ] Find window Shift+Delete (feature 518): find two files, select them, Shift+Delete - expected: Windows' own "permanently delete these 2 items?" question; No keeps both and shows no message, Yes deletes both and they leave the list. Not driven (needs a real Shift key).
 
 ## Log
 
@@ -393,6 +395,7 @@ still shows a few "too long path name" boxes (Inbox `registry-editor-shows-up-to
 - 2026-12-18 — edited Steps
 - 2026-12-18 — privacy line: 512 branches deleted, 511 hotkey captures masked; context-menu captures still to decide
 - 2026-12-20 — extended: Disk Map on a very large drive (feature 514)
+- 2026-12-21 — added to Steps
 - 2026-12-21 — added to Steps
 - 2026-12-21 — added to Steps
 - 2026-12-21 — added to Steps

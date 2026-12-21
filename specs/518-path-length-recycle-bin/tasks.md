@@ -38,11 +38,11 @@
 
 ## Phase 6: Polish
 
-- [ ] T013 `CLAUDE.md` standing rule (lengths counted as Windows counts them, `salpathfits.h`, 518)
+- [X] T013 `CLAUDE.md` standing rule (lengths counted as Windows counts them, `salpathfits.h`, 518)
 - [X] T014 Build, saltests, `python tools/check_encoding.py --strict`
-- [ ] T015 Translations: stop-rules §2.13 for module `salamand` (5 new strings), `build.cmd full`
-- [ ] T016 Run the probe after (`probe/result_after.txt`), all rows PASS or NOT DRIVEN; negative control recorded
-- [ ] T017 `decision` item for the helper process (Explorer depth) and the person checks for the release checklist; `fix-log.md` complete
+- [X] T015 Translations: stop-rules §2.13 for module `salamand` (5 new strings), `build.cmd full`
+- [X] T016 Run the probe after (`probe/result_after.txt`), all rows PASS or NOT DRIVEN; negative control recorded
+- [X] T017 `decision` item for the helper process (Explorer depth) and the person checks for the release checklist; `fix-log.md` complete
 
 ## Dependencies
 
