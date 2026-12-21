@@ -19,20 +19,23 @@ error C4995 - the compiler refuses them. This script guards what the compiler ca
     is not included by every source) - are refused unless marked.
   * a reason is free text: what it says is checked by a person (--list), not by this script.
 
-Scope: src\*.cpp|*.h|*.c, src\common\*.cpp|*.h (not dep\, webhost\), src\reglib\src\*, and
+Scope: src\*.cpp|*.h|*.c|*.rh|*.rh2, src\lang\*.rh, src\common\*.cpp|*.h (not dep\, webhost\), src\reglib\src\*, and
 the core's project files for /wd4995.
 
 Feature 521 - the plug-ins: the plug-ins that are on in plugins.cfg, their helper projects
 (fcremote, tcgitaskpass) and the shell extension (salextx64: guarded and scanned, but not built by
 build.cmd - reported) are "guarded projects" (from salamand.sln: a project under the plug-in's
 folder built in an x64 configuration; the vendored 7za and exif are reported, not guarded). Their
-sources (not common\dep\), the headers those include and every src\plugins\shared header get the
-full scan above. In addition:
+sources (not common\dep\), every file those include (any extension: .rh2 resource headers too) and
+every src\plugins\shared header get the full scan above; the vendored files they include (7za, exif,
+wtl, openssl, common\dep) get the C4995 rule only. In addition:
   * the precompiled header of a guarded project includes salnocpcalls.h last, and a source compiled
     without it includes the guard itself or through its first local header (the setting is read as
     an element, an empty or self-closing element, or an attribute; anything but Use / Create counts
     as "not using"); a ClCompile item's wildcards are expanded, and an item that names no file is a
-    finding; no other file named salnocpcalls.h exists under src;
+    finding, and so is a ClCompile item the check cannot read (Update, Remove, single quotes, an item
+    in a sheet); an opt-out source includes the guard before its first line of code; the guard is
+    never included inside a #pragma warning(push); no other file named salnocpcalls.h exists under src;
   * no project file of a guarded project switches C4995 off, and no Directory.Build.props /
     .targets of the repository root or src (MSBuild imports them into every project below);
   * reported, never failed: the off plug-ins (with a text count of call-shaped uses of listed names),
@@ -126,10 +129,13 @@ PROJECT_FILES = ("src/vcxproj/*.vcxproj", "src/vcxproj/*.props", "src/reglib/*.v
 DIRECTORY_BUILD_FILES = ("Directory.Build.props", "Directory.Build.targets",
                          "src/**/Directory.Build.props", "src/**/Directory.Build.targets")
 # /wd4995 switches the warning off, /w14995../w44995 make it a plain warning again (review 1)
-PROJECT_OFF_RE = re.compile(r"(/w[d1-4]\s*4995\b|DisableSpecificWarnings>[^<]*\b4995\b)")
+PROJECT_OFF_RE = re.compile(r"([/-]w[d1-4]\s*4995\b|DisableSpecificWarnings>[^<]*\b4995\b)")
 # headers of other folders that core sources include: only the pragma rule applies there
 # (src/plugins/shared headers get the full scan since feature 521: they belong to the plug-ins)
-PRAGMA_ONLY_FILES = ("src/common/webhost/**/*.h", "src/common/dep/**/*.h")
+PRAGMA_ONLY_FILES = ("src/common/webhost/**/*.h", "src/common/dep/**/*.h",
+                     # vendored code of the plug-ins, read after their guard (review 4 of 521)
+                     "src/plugins/7zip/7za/**/*.h", "src/plugins/pictview/exif/**/*.h",
+                     "src/plugins/portables/wtl/**/*.h", "src/plugins/ftp/openssl/**/*.h")
 
 
 def read_text(path):
@@ -315,10 +321,36 @@ def scan_text(rel, text, forms, is_header=False):
     return findings
 
 
+def pragma_only_findings(rel, text):
+    """Vendored code read after the guard: only the C4995 rule. A vendored header may switch it off
+    inside its own push / pop (WIL does): that ends before our code; anything outside such a pair,
+    or a pair left open, is refused."""
+    findings = []
+    lexed = code_and_strings(text)
+    depth = 0
+    pending = []
+    for i, code in enumerate(spliced_code(lexed)):
+        if re.match(r"\s*#\s*pragma\s+warning\s*\(\s*push\b", code):
+            depth += 1
+        elif re.match(r"\s*#\s*pragma\s+warning\s*\(\s*pop\b", code):
+            depth = max(0, depth - 1)
+            if depth == 0:
+                pending = []
+        if TOKEN_4995_RE.search(code) or ("_Pragma" in code and any(TOKEN_4995_RE.search(s) for s in lexed[i][1])):
+            if depth == 0:
+                findings.append((rel, i + 1, "C4995 may not be touched in a header the core includes"))
+            else:
+                pending.append(i + 1)
+    for ln in pending:
+        findings.append((rel, ln, "C4995 switched off in a push the header never pops"))
+    return findings
+
+
 def scan_files(root):
     files = []
-    for pat in ("src/*.cpp", "src/*.h", "src/*.c", "src/common/*.cpp", "src/common/*.h",
-                "src/reglib/src/*.cpp", "src/reglib/src/*.h"):
+    # the resource headers (.rh, .rh2) are read by C sources after the guard too (review 4 of 521)
+    for pat in ("src/*.cpp", "src/*.h", "src/*.c", "src/*.rh", "src/*.rh2", "src/lang/*.rh",
+                "src/common/*.cpp", "src/common/*.h", "src/reglib/src/*.cpp", "src/reglib/src/*.h"):
         files += glob.glob(os.path.join(root, pat))
     return sorted(set(files))
 
@@ -461,6 +493,26 @@ def project_items(root, proj_rel):
              text.count("\n", 0, m.start()) + 1) for m in CLCOMPILE_ITEM_RE.finditer(text)]
 
 
+def unreadable_items(root, proj_rel):
+    """Findings for ClCompile items the check cannot read, so it fails closed (review 4 of 521):
+    in the project, a start tag with attributes that is not <ClCompile Include="..."...> (Update,
+    Remove, Condition first, single quotes); in an imported sheet, any ClCompile item at all."""
+    findings = []
+    for f in project_imports(root, proj_rel):
+        path = os.path.join(root, f)
+        if not os.path.exists(path):
+            continue
+        text = read_text(path)
+        readable = set(m.start() for m in CLCOMPILE_ITEM_RE.finditer(text)) if f == proj_rel else set()
+        for m in re.finditer(r"<ClCompile(\s[^>]*)>", text):
+            attrs = m.group(1).strip().rstrip("/").strip()
+            if attrs and m.start() not in readable:
+                findings.append((f, text.count("\n", 0, m.start()) + 1,
+                                 "a ClCompile item the check cannot read (write it as <ClCompile Include=\"...\"> "
+                                 "in the project): " + m.group(0)[:80]))
+    return findings
+
+
 def project_sources(root, proj_rel):
     """[(rel source, pch)] of the project's ClCompile items; pch is 'Use', 'Create' or 'NotUsing'
     (an item's own setting wins over the project's default; a setting that is not Use in some
@@ -536,21 +588,70 @@ def is_guard_include(inc):
 
 def includes_guard_last(text):
     """TRUE when the last #include of a header is the guard (salnocpcalls.h, any relative path),
-    read by the compiler (not in a comment, not inside an #if)."""
+    read by the compiler (not in a comment, not inside an #if), and not inside a warning push."""
     incl = active_includes(text)
-    return bool(incl) and is_guard_include(incl[-1])
+    return bool(incl) and is_guard_include(incl[-1]) and guard_order(text)[2] == 0
+
+
+def guard_order(text):
+    """(line of the guard's include or None, line of the first code or None, the warning push depth
+    at the guard, line of the first local include or None) - lines 0-based; code = a line that is
+    not a preprocessor line, a continuation or empty (review 4 of 521)."""
+    depth = push = guard_push = 0
+    guard = first = local = None
+    cont = False
+    for i, (code, strings) in enumerate(code_and_strings(text)):
+        c = code.strip()
+        was_cont = cont
+        cont = c.endswith("\\")
+        if was_cont or not c:
+            continue
+        m = re.match(r"#\s*(ifdef|ifndef|if|endif|include|pragma)\b(.*)$", c)
+        if m:
+            kind, rest = m.group(1), m.group(2)
+            if kind in ("if", "ifdef", "ifndef"):
+                depth += 1
+            elif kind == "endif":
+                depth = max(0, depth - 1)
+            elif kind == "include" and strings and rest.strip().startswith('""'):
+                name = strings[0].replace("\\\\", "/").replace("\\", "/")
+                if local is None:
+                    local = i
+                if guard is None and is_guard_include((name, True, depth)):
+                    guard, guard_push = i, push
+            elif kind == "pragma":
+                if re.match(r"\s*warning\s*\(\s*push\b", rest):
+                    push += 1
+                elif re.match(r"\s*warning\s*\(\s*pop\b", rest):
+                    push = max(0, push - 1)
+            continue
+        if c.startswith("#"):
+            continue
+        if first is None:
+            first = i
+    return guard, first, guard_push, local
+
+
+def guard_read_before_code(text):
+    """The file includes the guard before its first line of code and not inside a warning push
+    (a pop after it would make C4995 a plain warning again)."""
+    guard, first, push, _ = guard_order(text)
+    return guard is not None and (first is None or guard < first) and push == 0
 
 
 def source_sees_guard(root, src_rel, inc_dirs, depth=0):
-    """A source compiled without the precompiled header sees the guard: it includes it, or its
-    first local include is a header that includes it last (fcremote's precomp.h)."""
-    incl = active_includes(read_text(os.path.join(root, src_rel)))
-    if any(is_guard_include(i) for i in incl):
-        return True
-    for name, quoted, d in incl:
+    """A source compiled without the precompiled header sees the guard before its code: it
+    includes it itself, or its first local include - before any code - is a header that includes
+    it last (fcremote's precomp.h)."""
+    text = read_text(os.path.join(root, src_rel))
+    guard, first, push, local = guard_order(text)
+    if guard is not None:
+        return guard_read_before_code(text)
+    for name, quoted, d in active_includes(text):
         if quoted:
             p = resolve_include(root, src_rel, name, inc_dirs)
-            return p is not None and d == 0 and depth == 0 and includes_guard_last(read_text(p))
+            return (p is not None and d == 0 and depth == 0 and (first is None or local < first)
+                    and includes_guard_last(read_text(p)))
     return False
 
 
@@ -616,10 +717,12 @@ def plugin_scan_files(root, guarded):
     findings = []
     owners = set()
     seen_from = set()
+    vendored = set()
     for owner, proj in guarded:
         owners.add(owner)
         inc_dirs = project_include_dirs(root, proj)
         sources = project_sources(root, proj)
+        findings += unreadable_items(root, proj)
         for f in project_imports(root, proj):
             proj_files.add(f)
         pch_used = any(pch in ("Use", "Create") for _, pch in sources)
@@ -654,12 +757,21 @@ def plugin_scan_files(root, guarded):
                 if p is None:
                     continue
                 rel = rel_of(root, p)
-                if rel.startswith("src/") and not is_vendored(rel) and rel.lower().endswith((".h", ".hpp", ".inl", ".inc")):
+                if not rel.startswith("src/"):
+                    continue
+                # every file the compiler reads, whatever its extension (.rh2 resource headers, an
+                # included .c / .cpp, review 4); vendored ones get the C4995 rule only
+                if is_vendored(rel) or rel.startswith("src/common/dep/"):
+                    if rel not in vendored:
+                        vendored.add(rel)
+                        todo.append(rel)
+                elif rel not in files:
                     files.add(rel)
                     todo.append(rel)
     # every header of the shared plug-in code (the core includes some of them too)
     for path in glob.glob(os.path.join(root, "src", "plugins", "shared", "**", "*.h"), recursive=True):
         files.add(rel_of(root, path))
+    plugin_scan_files.vendored = sorted(vendored)
     return sorted(files), sorted(proj_files), findings
 
 
@@ -716,6 +828,7 @@ def run_scan(root, quiet=False):
             findings.append((rel_of(root, other), 1, "another salnocpcalls.h would stand in for the guard"))
     core_files = set(rel_of(root, p) for p in scan_files(root))
     plug_files, plug_projects, pfind = plugin_scan_files(root, guarded)
+    plug_vendored = plugin_scan_files.vendored
     findings += pfind
     for rel in plug_files:
         if rel in core_files:
@@ -732,29 +845,14 @@ def run_scan(root, quiet=False):
         for i, l in enumerate(text.split("\n")):
             if PROJECT_OFF_RE.search(l):
                 findings.append((rel, i + 1, "the project switches C4995 off"))
+    pragma_only = set()
     for pat in PRAGMA_ONLY_FILES:
         for path in glob.glob(os.path.join(root, pat), recursive=True):
-            rel = os.path.relpath(path, root).replace("\\", "/")
-            text = read_text(path)
-            lexed = code_and_strings(text)
-            # a vendored header may switch it off inside its own push / pop (WIL does): that ends
-            # before the core's code; anything outside such a pair, or a pair left open, is refused
-            depth = 0
-            pending = []
-            for i, code in enumerate(spliced_code(lexed)):
-                if re.match(r"\s*#\s*pragma\s+warning\s*\(\s*push\b", code):
-                    depth += 1
-                elif re.match(r"\s*#\s*pragma\s+warning\s*\(\s*pop\b", code):
-                    depth = max(0, depth - 1)
-                    if depth == 0:
-                        pending = []
-                if TOKEN_4995_RE.search(code) or ("_Pragma" in code and any(TOKEN_4995_RE.search(s) for s in lexed[i][1])):
-                    if depth == 0:
-                        findings.append((rel, i + 1, "C4995 may not be touched in a header the core includes"))
-                    else:
-                        pending.append(i + 1)
-            for ln in pending:
-                findings.append((rel, ln, "C4995 switched off in a push the header never pops"))
+            pragma_only.add(rel_of(root, path))
+    # feature 521, review 4: vendored files a guarded plug-in source reads after the guard
+    pragma_only |= set(plug_vendored)
+    for rel in sorted(pragma_only):
+        findings += pragma_only_findings(rel, read_text(os.path.join(root, rel)))
     findings += check_core_project(root)
     if findings:
         for rel, ln, msg in findings:
@@ -779,7 +877,7 @@ def check_core_project(root):
         return []
     text = read_text(path)
     rel = "src/vcxproj/salamand.vcxproj"
-    findings = []
+    findings = unreadable_items(root, rel)
     for include, sources, attrs, body, line in project_items(root, rel):
         vals = pch_values(attrs, body)
         for src in sources:
@@ -987,6 +1085,41 @@ def plugin_self_test():
             check("Directory.Build file scanned: " + rel, rel in pf, repr(pf))
         offs = [rel for rel in pf if any(PROJECT_OFF_RE.search(l) for l in read_text(os.path.join(tmp, rel)).split("\n"))]
         check("Directory.Build switch found", offs == ["src/Directory.Build.props", "src/plugins/aa/Directory.Build.targets"], repr(offs))
+        check("dash form of the switch", bool(PROJECT_OFF_RE.search("<AdditionalOptions>-wd4995</AdditionalOptions>")))
+        # review 4: every file read after the guard is scanned; vendored ones get the C4995 rule
+        put("src/plugins/aa/aa.cpp", '#include "precomp.h"\n#include "aa.rh2"\n#include "vend/v.h"\nvoid f() {}\n')
+        put("src/plugins/aa/aa.rh2", "#define IDS_X 1\n")
+        put("src/plugins/aa/vend/v.h", "#pragma warning(disable : 4995)\n")
+        saved = VENDORED_DIRS
+        try:
+            globals()["VENDORED_DIRS"] = saved + ("src/plugins/aa/vend/",)
+            files, projs, findings = plugin_scan_files(tmp, guarded)
+            vend = plugin_scan_files.vendored
+        finally:
+            globals()["VENDORED_DIRS"] = saved
+        check("resource header after the guard scanned", "src/plugins/aa/aa.rh2" in files, repr(files))
+        check("vendored header after the guard: C4995 rule", "src/plugins/aa/vend/v.h" in vend and "src/plugins/aa/vend/v.h" not in files
+              and bool(pragma_only_findings("v.h", read_text(os.path.join(tmp, "src/plugins/aa/vend/v.h")))), repr(vend))
+        # item forms the check cannot read fail closed
+        put("src/plugins/aa/vcxproj/forms.vcxproj",
+            '<Import Project="forms.props" />\n'
+            '<ClCompile Include="..\\aa.cpp" />\n'
+            '<ClCompile Update="..\\aa.cpp"><PrecompiledHeader>NotUsing</PrecompiledHeader></ClCompile>\n'
+            "<ClCompile Include='..\\aa.cpp' />\n"
+            '<ClCompile Condition="x" Include="..\\aa.cpp" />\n')
+        put("src/plugins/aa/vcxproj/forms.props", '<ItemGroup><ClCompile Include="..\\aa.cpp" /></ItemGroup>\n'
+            "<ItemDefinitionGroup><ClCompile><PrecompiledHeader>Use</PrecompiledHeader></ClCompile></ItemDefinitionGroup>\n")
+        un = unreadable_items(tmp, "src/plugins/aa/vcxproj/forms.vcxproj")
+        check("unreadable item forms fail closed", len(un) == 4, repr(un))
+        # an opt-out source sees the guard before its code, outside a warning push
+        check("guard before the code", guard_read_before_code('#include <windows.h>\n#include "salnocpcalls.h"\nvoid f() {}\n'))
+        check("guard after the code", not guard_read_before_code('#include <windows.h>\nvoid f() {}\n#include "salnocpcalls.h"\n'))
+        check("guard inside a warning push", not guard_read_before_code(
+            '#pragma warning(push)\n#include "salnocpcalls.h"\n#pragma warning(pop)\nvoid f() {}\n'))
+        check("precompiled header: guard inside a push", not includes_guard_last(
+            '#include <windows.h>\n#pragma warning(push)\n#include "salnocpcalls.h"\n'))
+        check("guard after a continued #define", guard_read_before_code(
+            '#define A(x) \\\n    x\n#include "salnocpcalls.h"\nint a;\n'))
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     return failed, count

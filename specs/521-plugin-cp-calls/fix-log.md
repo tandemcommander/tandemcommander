@@ -241,3 +241,36 @@ added call, a marked one compiles), `/W0`, `/w`, `/wd4995` do not switch the gua
    guarded); the C4005 `min` warning in `dbflib.cpp` is on main too (not new).
 
 Self-test 69 checks, 0 failed (wildcard, attribute, self-closing, an item naming no file).
+
+### Round 4 (independent agent, at 612277713; severities given by the reviewer)
+
+1. **MUST (severity 3)**: files the compiler reads after the guard were not scanned - resource
+   headers (`.rh` / `.rh2`: 82 in the plug-ins, e.g. `7zip.cpp` includes `7zip.rh2` after
+   `precomp.h`; 6 in the core, e.g. `shexreg.c` includes `versinfo.rh2` after the guard) and vendored
+   headers inside plug-in folders (7za 36, exif 4, wtl 5); a `#pragma warning(disable : 4995)` in one
+   of them switched the guard off with build and check green (reviewer's compiler proof). **Fixed**:
+   the include walk follows every quoted include whatever its extension; vendored files reached (and
+   every header under 7za, exif, wtl, ftp/openssl) get the C4995 rule of `src/common/dep`
+   (`pragma_only_findings`, push / pop of a vendored header tolerated); the core scan reads
+   `src/*.rh`, `src/*.rh2`, `src/lang/*.rh`. Negative control: the pragma appended to `7zip.rh2`,
+   `7za/C/7zVersion.h`, `versinfo.rh2` -> 1 finding each, FAILED; restored -> OK. The reviewer's
+   comparison of the compile logs' read lists with the scan set (`CL.read.*.tlog`, Debug and Release)
+   leaves only the three libssh2 `.c` files of `common/dep`, compiled by SFTP as vendored sources.
+2. SHOULD (severity 2): `<ClCompile Update=...>`, `Condition` before `Include`, single quotes, an item
+   in a sheet passed unread. **Fixed** fail-closed: `unreadable_items` - any ClCompile item the check
+   cannot read is a finding (project and its sheets, core included).
+3. SHOULD (severity 2): an opt-out source passed with the guard below its code. **Fixed**:
+   `guard_order` - the guard's include comes before the first line of code (the 12 opt-out sources
+   do so); through a first local header, that include comes before the code.
+4. NOTE (severity 1): `#pragma warning(push)` before the guard and `pop` after it makes C4995 a warning.
+   **Fixed**: a guard included inside a warning push is refused (precompiled header and opt-out
+   source).
+5. NOTE (severity 1): includes the walk does not follow (`.c` / `.cpp`, angle brackets, macros) -
+   quoted `.c` / `.cpp` are followed now; angle-bracket and macro includes stay (harmless today:
+   the compile-log comparison finds no other unscanned file). **Accepted.**
+6. NOTE (severity 1): `-wd4995` not matched. **Fixed** (`[/-]w...`); the guard's `#pragma
+   warning(error)` wins over the command line anyway.
+7. NOTE (severity 1): `ftp/openssl` headers neither scanned nor vendored - now in the C4995 rule.
+
+Self-test 78 checks, 0 failed (resource header and vendored header after the guard, four unreadable
+item forms, guard after the code, guard inside a push, a continued `#define`, `-wd4995`).
