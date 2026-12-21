@@ -3230,6 +3230,9 @@ public:
     // vyhodou je podrobnejsi zobrazeni chybovych stavu (napr. ze expirovalo heslo,
     // ze je spatne zadane heslo nebo jmeno, ze je potreba zmenit heslo, atd.)
     // mozne volat z libovolneho threadu
+    // feature 519: lpLocalName, lpRemoteName and lpProvider are UTF-8 (interface 104) and reach Windows
+    // whole through WNetAddConnection2W (ERROR_INVALID_NAME for text that is not UTF-8); the other
+    // string field (lpComment) is not read, as WNetAddConnection2 never read it
     virtual DWORD WINAPI SalWNetAddConnection2Interactive(LPNETRESOURCE lpNetResource) = 0;
 
     //

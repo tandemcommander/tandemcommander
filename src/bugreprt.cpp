@@ -1726,9 +1726,14 @@ void CCallStack::PrintBugReport(EXCEPTION_POINTERS* Exception, DWORD ThreadID, D
             PrintLine(param, moduleLine, FALSE);
         }
 
-        const char* cmdline = GetCommandLine();
-        _snprintf_s(buf, _TRUNCATE, "Command Line: %s", cmdline);
-        PrintLine(param, buf, FALSE);
+        { // feature 519 (review): UTF-8 like the rest of the report (the code-page call gave '?'), whole
+            static char cmdLine[16 + 3 * 32768];
+            strcpy(cmdLine, "Command Line: ");
+            size_t prefixLen = strlen(cmdLine);
+            if (SalWToU8(GetCommandLineW(), -1, cmdLine + prefixLen, (int)(sizeof(cmdLine) - prefixLen)) == 0)
+                strcpy(cmdLine + prefixLen, "(cannot be read)");
+            PrintLine(param, cmdLine, FALSE);
+        }
 
         sprintf(buf, "Built: %s", __DATE__ ", " __TIME__);
         PrintLine(param, buf, FALSE);

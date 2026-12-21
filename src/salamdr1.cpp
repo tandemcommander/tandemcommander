@@ -4655,20 +4655,20 @@ FIND_NEW_SLG_FILE:
     {
         wcscpy(shellExtPathSlash + 1, L"utils\\salextx86.dll");
 #ifdef _WIN64
-        if (GetFileAttributesW(shellExtPath) != INVALID_FILE_ATTRIBUTES)
+        if (SECFileExistsW(shellExtPath))
             SalShExtRegistered = SECRegisterToRegistry(shellExtPath, TRUE, KEY_WOW64_32KEY);
         wcscpy(shellExtPathSlash + 1, L"utils\\salextx64.dll");
-        if (GetFileAttributesW(shellExtPath) != INVALID_FILE_ATTRIBUTES)
+        if (SECFileExistsW(shellExtPath))
             SalShExtRegistered &= SECRegisterToRegistry(shellExtPath, FALSE, 0);
         else
             SalShExtRegistered = FALSE;
 #else  // _WIN64
-        if (GetFileAttributesW(shellExtPath) != INVALID_FILE_ATTRIBUTES)
+        if (SECFileExistsW(shellExtPath))
             SalShExtRegistered = SECRegisterToRegistry(shellExtPath, FALSE, 0);
         if (Windows64Bit)
         {
             wcscpy(shellExtPathSlash + 1, L"utils\\salextx64.dll");
-            if (GetFileAttributesW(shellExtPath) != INVALID_FILE_ATTRIBUTES)
+            if (SECFileExistsW(shellExtPath))
                 SalShExtRegistered &= SECRegisterToRegistry(shellExtPath, TRUE, KEY_WOW64_64KEY);
             else
                 SalShExtRegistered = FALSE;

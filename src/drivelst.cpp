@@ -883,30 +883,26 @@ DWORD SalWNetAddConnection2InteractiveU8(LPNETRESOURCE lpNetResource)
         return ERROR_INVALID_PARAMETER;
     // the plug-in's strings are UTF-8 (plug-in interface 104): converted whole, never through the code
     // page; the Windows 7+ route of the former RestoreNetworkConnection (Windows' dialog, no parent)
+    // only the fields WNetAddConnection2 reads (dwType, lpLocalName, lpRemoteName, lpProvider): the
+    // others were never required of the caller (review of 519)
     NETRESOURCEW ns;
-    ns.dwScope = lpNetResource->dwScope;
+    memset(&ns, 0, sizeof(ns));
     ns.dwType = lpNetResource->dwType;
-    ns.dwDisplayType = lpNetResource->dwDisplayType;
-    ns.dwUsage = lpNetResource->dwUsage;
     DWORD err = NO_ERROR;
     WCHAR* localName = NULL;
     WCHAR* remoteName = NULL;
-    WCHAR* comment = NULL;
     WCHAR* provider = NULL;
     if (NetStringU8ToW(lpNetResource->lpLocalName, &localName, &err) &&
         NetStringU8ToW(lpNetResource->lpRemoteName, &remoteName, &err) &&
-        NetStringU8ToW(lpNetResource->lpComment, &comment, &err) &&
         NetStringU8ToW(lpNetResource->lpProvider, &provider, &err))
     {
         ns.lpLocalName = localName;
         ns.lpRemoteName = remoteName;
-        ns.lpComment = comment;
         ns.lpProvider = provider;
         err = WNetAddConnection2W(&ns, NULL, NULL, CONNECT_INTERACTIVE);
     }
     free(localName);
     free(remoteName);
-    free(comment);
     free(provider);
     return err;
 }

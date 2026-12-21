@@ -420,9 +420,10 @@ BOOL MyGetValue(HKEY hKey, const char* name, DWORD type, void* buffer, DWORD buf
 }
 
 // feature 519: the DLL's path is wide (the program's folder may be named outside the code page)
-static BOOL SECFileExistsW(const WCHAR* fileName)
+BOOL SECFileExistsW(const WCHAR* fileName)
 {
-    return GetFileAttributesW(fileName) != INVALID_FILE_ATTRIBUTES;
+    DWORD attr = GetFileAttributesW(fileName); // a file, as FileExists: a folder of that name is not one
+    return attr != INVALID_FILE_ATTRIBUTES && (attr & FILE_ATTRIBUTE_DIRECTORY) == 0;
 }
 
 // the default value (REG_SZ) of 'hKey' read whole into 'buffer' ('bufferChars' units), terminated;

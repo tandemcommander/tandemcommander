@@ -236,6 +236,9 @@ typedef struct CSalShExtSharedMem CSalShExtSharedMem;
 // that should be updated
 BOOL SECRegisterToRegistry(const WCHAR* shellExtensionPath, BOOL doNotLoadDLL, REGSAM regView);
 
+// feature 519: FileExists for a wide path (a file - a folder of that name is not one)
+BOOL SECFileExistsW(const WCHAR* fileName);
+
 #ifdef ENABLE_SH_MENU_EXT
 
 // saves the configuration to the registry
