@@ -515,3 +515,8 @@ TOTAL 0; probe **PASS 38, FAIL 0** (rows LONGOK and MASKS-LOCKED added; set-asid
 (registry incident above), the second FAIL 1 (MASKS-LOCKED: the program's box named no file in its
 captured text - the check now counts the program's error boxes), the third FAIL 1 (the box's text is
 recorded with escaped letters - the check now looks for the error number `(32)`), the fourth PASS 38.
+
+Negative control (the build of 37e93c966 in a worktree under %TEMP%, its own build folder; rows
+LONGOK and MASKS-LOCKED, `-Expect before`): **FAIL 2** - LONGOK: the folder holding the 600-unit path
+(13 separators) set aside and offered for a permanent delete (`w=kept; asked True`); MASKS-LOCKED: the
+system's own "file in use" box (Retry / Cancel) shown in the masks mode. On 70e215649 both PASS.
