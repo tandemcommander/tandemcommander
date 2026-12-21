@@ -500,6 +500,48 @@ function Row-NetMany {
     finally { if ($id) { End-Row 'NETMANY' $id $null $before }; Bin-Purge }
 }
 
+function Row-LinkVol {
+    # review 5 of 518 (MUST-1): in the Find window a file reached through a link on C: to a network
+    # folder (found first) was refused, and the volume rule then set every C: item aside
+    if (-not (Want 'LINKVOL')) { return }
+    $before = Reports; $id = 0
+    try {
+        Set-Recycle 1
+        $c = $Root + '\linkvol'
+        $lv2 = $Root + '\lv2'
+        $tgt = $Root + '\linkvoltgt'
+        $files = @()
+        for ($i = 0; $i -lt 20; $i++) { $f = $c + '\c' + ('{0:D2}' -f $i) + '.txt'; MkFile $f; $files += $f }
+        MkFile ($tgt + '\t.txt'); MkDir2 $lv2
+        $link = $lv2 + '\a_ln'
+        $out = cmd /c ('mklink /D "' + $link + '" "' + (Unc-Of $tgt) + '"') 2>&1
+        if (-not [IO.Directory]::Exists($LP + $link)) { Row 'LINKVOL' 'RUN' 'NOT DRIVEN' ('mklink failed: ' + ($out -join ' ')); return }
+        $id = Start-Tc $c
+        $find = Open-ByCmd $id 741 10
+        if ($find -eq [IntPtr]::Zero) { throw 'Find (741) opened no window' }
+        [void][Drv098f]::SetText((Find-Ctl $find 2505), '*.txt', 5000)
+        [void][Drv098f]::SetText((Find-Ctl $find 2501), ($lv2 + ';' + $c), 5000)
+        $lv = @([Drv098f]::Kids($find) | Where-Object { [Drv098f]::GetDlgCtrlID($_) -eq 2510 }) | Select-Object -First 1
+        Post-Cmd $find 1   # Find Now
+        $count = -1; $sw = [Diagnostics.Stopwatch]::StartNew()
+        while ($sw.Elapsed.TotalSeconds -lt 30) { Start-Sleep -Milliseconds 300; $count = [int][Drv518]::SendR($lv, 0x1004, 0, 0); if ($count -ge 21 -and $sw.Elapsed.TotalSeconds -gt 2) { break } }
+        Post-Cmd $find 2231   # select all
+        Start-Sleep -Milliseconds 400
+        Post-Cmd $find 2282   # Delete
+        $res = Serve2 $id 90 @(7, 1) @('Ne', 'No') @($find)
+        $inBin = @($files | Where-Object { (State $_) -eq 'bin' }).Count
+        $t = if (Exists ($tgt + '\t.txt')) { 'kept' } else { 'gone' }
+        $m = Msgs $res
+        $cAsked = $m -match 'c\d\d\.txt'
+        $ok = $count -eq 21 -and $inBin -eq 20 -and $t -eq 'kept' -and -not $cAsked -and -not $res.TimedOut
+        Row 'LINKVOL' 'RUN' (V $ok) ("found {0}; C: files in the bin {1} of 20; t.txt {2}; C: files asked about {3}; windows: {4}" -f $count, $inBin, $t, $cAsked, (Tail $m 300))
+        Close-Win $find; Start-Sleep -Milliseconds 500
+        End-Row 'LINKVOL' $id $res.Fatal $before; $id = 0
+    }
+    catch { Row 'LINKVOL' 'ERROR' 'FAIL' ($_.Exception.Message + ' @ ' + $_.ScriptStackTrace) }
+    finally { if ($id) { End-Row 'LINKVOL' $id $null $before }; Bin-Purge }
+}
+
 $backup = Join-Path $env:TEMP 'tc518_backup.reg'
 $existed = Backup-Reg $backup
 $restored = $false; $nf = 0
@@ -525,6 +567,7 @@ try {
     Row-MixedVol
     Row-LinkNet
     Row-NetMany
+    Row-LinkVol
 }
 catch { Out ('PROBE ERROR: ' + $_.Exception.Message + ' @ ' + $_.ScriptStackTrace) }
 finally {

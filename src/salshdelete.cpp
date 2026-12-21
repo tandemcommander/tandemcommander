@@ -215,6 +215,46 @@ static BOOL ShellDeleteIsSubstDrive(char letter)
     return wcsncmp(target, L"\\??\\", 4) == 0;
 }
 
+// TRUE when every folder between the root and the item (the item's own folder included, the item
+// itself not) is an ordinary folder or a volume mount point - none is a link (a symbolic link or a
+// junction) that leads elsewhere: there the volume Windows names by the path is not where the item
+// is (review 5 of 518: a file reached through a link on C: to a network folder was refused, and the
+// rule set every C: item aside). 'rootLen' = ShellDeleteRootLen. Fails closed (FALSE) when a folder
+// cannot be checked.
+static BOOL ShellDeleteParentsPlain(const char* pathU8, size_t rootLen)
+{
+    const char* last = strrchr(pathU8, '\\');
+    if (last == NULL || (size_t)(last - pathU8) < rootLen)
+        return FALSE;
+    std::string prefix;
+    const char* s = pathU8 + rootLen;
+    while (s < last)
+    {
+        const char* next = s + 1;
+        while (next < last && *next != '\\')
+            next++;
+        prefix.assign(pathU8, next - pathU8); // up to the next folder (s points at its backslash)
+        DWORD attr = SalGetFileAttributes(prefix.c_str());
+        if (attr == INVALID_FILE_ATTRIBUTES || (attr & FILE_ATTRIBUTE_DIRECTORY) == 0)
+            return FALSE;
+        if (attr & FILE_ATTRIBUTE_REPARSE_POINT)
+        {
+            // a volume mounted in a folder is fine (GetVolumePathNameW names it); any other link is not
+            std::string mount = prefix + "\\";
+            WCHAR* mountW = SalU8ToWAlloc(mount.c_str());
+            if (mountW == NULL)
+                return FALSE;
+            WCHAR volName[64];
+            BOOL isMount = GetVolumeNameForVolumeMountPointW(mountW, volName, _countof(volName));
+            free(mountW);
+            if (!isMount)
+                return FALSE;
+        }
+        s = next;
+    }
+    return TRUE;
+}
+
 // the key of the item's volume: its root as written (a drive "X:\" or "\\server\share\") and the
 // mount point Windows names for it; for a SUBST drive Windows names none (measured) - the drive letter
 // alone is its key. Two items are on the same volume only when both parts are equal (a volume mounted
@@ -226,6 +266,8 @@ static std::string ShellDeleteVolumeKey(const char* pathU8, const WCHAR* pathW)
     size_t rootLen = ShellDeleteRootLen(pathU8);
     if (rootLen == 0)
         return key; // unknown: never matches
+    if (!ShellDeleteParentsPlain(pathU8, rootLen))
+        return key; // through a link: where the item is is not known here (never learnt from)
     key.assign(pathU8, rootLen);
     key += "\\|";
     // the volume path may be longer than the item's (a junction to a folder mount point)
@@ -657,9 +699,24 @@ void CShellDelete::RunRecycle(HWND owner, int mode)
     try
     {
         VolumeKeys.assign(GetCount(), std::string());
+        std::string lastFolder, lastKey; // the items of one folder share the key (one check of its parents)
+        BOOL haveLast = FALSE;
         for (int i = 0; i < GetCount(); i++)
-            if (Items[i].State == SALSHDEL_PENDING && Items[i].PathW != NULL)
+        {
+            if (Items[i].State != SALSHDEL_PENDING || Items[i].PathW == NULL)
+                continue;
+            const char* sep = strrchr(Items[i].PathU8, '\\');
+            std::string folder = sep != NULL ? std::string(Items[i].PathU8, sep - Items[i].PathU8) : std::string();
+            if (haveLast && !folder.empty() && folder == lastFolder)
+                VolumeKeys[i] = lastKey;
+            else
+            {
                 VolumeKeys[i] = ShellDeleteVolumeKey(Items[i].PathU8, Items[i].PathW);
+                lastFolder = folder;
+                lastKey = VolumeKeys[i];
+                haveLast = TRUE;
+            }
+        }
 
         // 1) The items of a classic length together, one batch per volume: one item the system will
         //    not recycle (a SUBST drive, a file over the bin's size) makes the shell offer the other

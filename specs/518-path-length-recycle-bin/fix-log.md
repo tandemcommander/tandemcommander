@@ -364,3 +364,25 @@ Refuted on the way: a Cancel in the system's progress window (1,500 files) ends 
 
 Checks after the fixes: `build.cmd full` BUILD SUCCEEDED; saltests 662,068 checks, 0 failed; encoding
 guard TOTAL 0; probe **PASS 28, FAIL 0** (rows LINKNET and NETMANY added).
+
+### Review 5 (independent agent, refute-first; HEAD ec60e2725)
+
+- **MUST-1** `GetVolumePathNameW` names the volume of the path, not where a link leads: a file reached
+  through a directory link on C: to a network folder (`lv2\a_ln\t.txt`, found first in the Find
+  window) was refused, its key was `C:\|C:\`, and the volume rule set all 20 C: files aside (Yes
+  would have deleted them permanently although Windows recycles them); the length shortcut had the
+  same flaw. Fixed: an item whose path goes through a folder that is a link (a reparse point that is
+  not a volume mount point - `GetVolumeNameForVolumeMountPointW`) gets an unknown key: never learnt
+  from, batched with the other unknown items (the halving finds a refusal there); the key is computed
+  once per folder. New probe row LINKVOL: before the fix (HEAD build) **FAIL** - 0 of 20 C: files in
+  the bin, all asked about; after: **PASS** - 20 in the bin, only `t.txt` asked about.
+- NOTE-1 removable / CD / RAM-disk roots are still set aside up front: the panel's rule 062 (never
+  recycled there before 518); a redirected known folder on a removable drive is not handled in the
+  Find window - recorded as a limit (no removable drive to measure).
+- NOTE-2 on a network share one refusal sets aside also items of a redirected folder of the same
+  share - they are asked about, nothing lost; recorded with the network limit of review 4.
+- NOTE-3 masks mode clears the read-only attribute before recycling (as before 518, now for a
+  set-aside file too) - pre-existing behaviour, strictly better than the silent permanent delete.
+
+Checks after the fix: build BUILD SUCCEEDED; saltests 662,068 checks, 0 failed; encoding guard
+TOTAL 0; probe **PASS 30, FAIL 0** (row LINKVOL added).
