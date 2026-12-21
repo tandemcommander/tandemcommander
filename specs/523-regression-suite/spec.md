@@ -21,6 +21,9 @@
 - Q: What counts as a crash? → A: the program's process ended during or at the end of a test other than by the suite's own close, the program stopped answering, a "bug report" / run-time window of the program appeared, a new bug report file of the program, a Windows Error Reporting dump, or an Application-log event (Application Error, Application Hang, Windows Error Reporting) naming the program's executable - each fails the test on its own (autonomous run: item, *Expected* and *Evidence*).
 - Q: Does a refusal with a message count as a pass when items are missing on the disk? → A: no - the disk decides; a missing item fails the test whatever the program said; the message is recorded (autonomous run: item, *Approach* "verify results on the disk, not by the absence of a message").
 - Q: Is the run added to the release steps? → A: no; a `decision` item asks the maintainer (autonomous run: item, *Approach*).
+- Q: Which tests of the attached driver are kept? → A: the ten operations the item names (browse - with the walk down a long chain and the command line -, copy, move, delete - including the Recycle Bin -, rename, find, view, compare, pack, unpack - including browsing a ZIP); the attachment's other groups (configuration persistence, startup time, 20,000-file folder, external editor, shortcut target, fcremote, Save dialog, paste) are left out (autonomous run: conservative - the item's scope).
+- Q: How is a failure the program has by design (a documented limit with an open backlog item) shown, so the suite is not permanently red and nothing is hidden? → A: such a row is `KNOWN` with the backlog slug that owns the limit, listed in the summary next to PASS / FAIL; the exit code counts FAIL rows only; a `KNOWN` entry matches one test id in one state set and only that failure text, so any other failure of the row stays FAIL; crashes are never `KNOWN` (autonomous run: recommended - the usual expected-failure practice, the list lives in the repository and is reviewed).
+- Q: How long may one test wait for the program? → A: an operation up to 10 minutes (copying the 32,000-character tree), a dialog up to 10 s to appear, a viewer up to 15 s; a test over its limit is FAIL with `timeout` (autonomous run: conservative).
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -107,12 +110,13 @@ the code page and `LongPathsEnabled` the program saw.
 - **FR-008**: The command MUST end with a summary of passed and failed rows per state and an exit code equal to the number of failed rows (and a distinct non-zero code when it could not run at all).
 - **FR-009**: The command MUST NOT change the host: no host registry, clipboard or desktop change; the sandbox session runs on a hidden desktop; when a sandbox already runs the command refuses.
 - **FR-010**: The command MUST allow choosing states and tests (`-States`, `-Tests`) and the build (`-Build`), so a single failing row can be repeated.
+- **FR-012**: A failure the program has by design and that an open backlog item owns MAY be listed as known (test id, states, failure text, owning slug); the row is then `KNOWN`, shown in the summary, not counted in the exit code; a crash (FR-004) is never known.
 - **FR-011**: The suite's parts MUST be documented (README: what it tests, how to run, what fails a test, how long it takes, how to read the results) and be pure ASCII or UTF-8 with BOM like the rest of the repository.
 
 ### Key Entities
 
 - **State**: a combination of code page (1250 / 65001) and `LongPathsEnabled` (1 / 0) in which every test runs.
-- **Test row**: one operation over one data group in one state; verdict PASS / FAIL, facts, crash evidence, disk verification summary.
+- **Test row**: one operation over one data group in one state; verdict PASS / FAIL / KNOWN, facts, crash evidence, disk verification summary.
 - **Manifest**: the list of generated items (relative path in escaped form, kind, size, SHA-256) used to verify results on the disk.
 
 ## Success Criteria *(mandatory)*
