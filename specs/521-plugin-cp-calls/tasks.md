@@ -33,7 +33,7 @@ Independent test: GUI probe with names outside the code page; the compiler list 
 - [ ] T014 [P] [US2] Registry Editor sites (`src/plugins/regedt/*`)
 - [ ] T015 [P] [US2] ZIP sites (`src/plugins/zip/*`)
 - [ ] T016 [P] [US2] Checksum, CodeView, Disk Map, MD View, Portables, File Comparator, Folders, 7-Zip, Git Client, PE Viewer, SFTP, UnISO sites
-- [ ] T017 [US2] Build Debug and Release (`build.cmd`, `build.cmd full release`) to 0 C4995; record the after count in `fix-log.md`
+- [ ] T017 [US2] Build Debug and Release (`build.cmd`, `build.cmd full release`) to 0 C4995; record the after count in `fix-log.md`; every ASCII-only conversion keeps its argument (FR-008)
 - [ ] T018 [US2] GUI probe `specs/521-plugin-cp-calls/probe/` for converted places with a visible effect on names outside the code page (hidden desktop, registry backup / restore)
 
 ## Phase 5: User Story 3 - the exceptions are known and justified (P3)

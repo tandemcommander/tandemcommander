@@ -80,7 +80,8 @@ never cut a path
 ### D3 - The check (`tools/check_cp_calls.py`)
 
 - Guarded projects = the on plug-ins of `plugins.cfg` (their `<name>.vcxproj`) + the helper projects
-  built with them (`fcremote`, `tcgitaskpass`) + the shell extension. Their sources (the
+  built with them (`fcremote`, `tcgitaskpass`) + the shell extension (its sources are scanned like
+  the others; it is only *reported* as not built by `build.cmd`, never failed for that). Their sources (the
   `ClCompile` items of the projects, not under `common/dep/`) and every header under the plug-in's
   folder and `src/plugins/shared/` get the full scan (marks, other ways to switch C4995 off, code-page
   flags, `GetProcAddress` names, shlwapi path functions).
