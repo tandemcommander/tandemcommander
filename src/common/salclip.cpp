@@ -8,6 +8,7 @@
 
 #include "salunicode.h"
 #include "salpath.h" // SAL_MAX_PATH_W (feature 516)
+#include "salmaskname.h" // SalNameUtf16UnitsU8 (feature 516)
 #include "salclip.h"
 
 HGLOBAL SalBuildWideDropFiles(const char* const* utf8Paths, int count)
@@ -148,7 +149,10 @@ int SalDropFilesFirstPathU8(const DROPFILES* df, SIZE_T blockSize, UINT acp, cha
     {
         const char* s = (const char*)df + df->pFiles;
         SIZE_T bytes = strlen(s); // terminated inside the block (checked by the scan)
-        if (bytes >= (SIZE_T)SAL_MAX_PATH_W * 2) // at most 2 bytes a character in any code page
+        // a bound before the int conversion, never the limit itself (the units below are): a UTF-16
+        // unit takes at most 3 bytes, also when the system code page is UTF-8 (review 2: 2 bytes a
+        // character refused 21,846-32,766 CJK letters there)
+        if (bytes >= (SIZE_T)SAL_MAX_PATH_W * 3)
             return SAL_DROPPATH_TOOLONG;
         int units = MultiByteToWideChar(acp, MB_ERR_INVALID_CHARS, s, (int)bytes, NULL, 0); // encoding-check: allow strict-probe-rejects-wtf8 - decodes a narrow DROPFILES list from the ANSI code page (the format's own encoding), not a UTF-8 probe (feature 516)
         if (units <= 0)
@@ -249,12 +253,17 @@ int SalScanStringList(const void* list, SIZE_T blockSize, BOOL wide)
     }
 }
 
-BOOL SalUMDropItemTexts(const char* path, int itemTextSize, char** command, const char** name, BOOL* tooLong)
+BOOL SalUMItemTextFits(const char* text)
+{
+    return SalNameUtf16UnitsU8(text) < SAL_MAX_PATH_W; // a unit takes at most 3 bytes: fits SAL_MAX_PATH_UTF8
+}
+
+BOOL SalUMDropItemTexts(const char* path, char** command, const char** name, BOOL* tooLong)
 {
     *command = NULL;
     *name = NULL;
     *tooLong = FALSE;
-    if (path == NULL || itemTextSize <= 0)
+    if (path == NULL)
         return FALSE;
     size_t len = strlen(path);
     size_t dollars = 0;
@@ -267,7 +276,8 @@ BOOL SalUMDropItemTexts(const char* path, int itemTextSize, char** command, cons
             n = s + 1;
     }
     size_t cmdLen = len + dollars;
-    if (cmdLen + 1 > (size_t)itemTextSize || strlen(n) + 1 > (size_t)itemTextSize)
+    // each doubled '$' adds one UTF-16 unit to the command
+    if ((size_t)SalNameUtf16UnitsU8(path) + dollars >= SAL_MAX_PATH_W || !SalUMItemTextFits(n))
     {
         *tooLong = TRUE;
         return FALSE;

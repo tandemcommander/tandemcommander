@@ -2129,7 +2129,8 @@ static int CfgImpCountUserMenu(CCfgImpRun* run)
 {
     CSalCfgImpMenuItem* items = NULL;
     int stop;
-    int c = SalCfgImpParseUserMenu(SalCfgKeyFind(run->Snapshot, "User Menu"), MAX_PATH, USRMNUARGS_MAXLEN, &items, &stop);
+    int c = SalCfgImpParseUserMenu(SalCfgKeyFind(run->Snapshot, "User Menu"), MAX_PATH, USRMNUARGS_MAXLEN, &items, &stop,
+                                   NULL, USRMNU_TEXT_SIZE); // feature 516: names and commands as the loader takes them
     int n = 0;
     int i;
     for (i = 0; i < c; i++)
@@ -2272,7 +2273,7 @@ static BOOL CfgImpPlanUserMenu(CCfgImpRun* run, CCfgImpGroup* g)
     int stop = 0;
     int tooLong = 0;
     int srcCount = SalCfgImpParseUserMenu(SalCfgKeyFind(run->Snapshot, "User Menu"), MAX_PATH, USRMNUARGS_MAXLEN, &src,
-                                          &stop, &tooLong);
+                                          &stop, &tooLong, USRMNU_TEXT_SIZE); // feature 516
     CSalCfgImpMenuItem* cur = NULL;
     int curCount = CfgImpCurrentUserMenu(&cur);
     if (curCount < 0)

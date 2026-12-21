@@ -2615,12 +2615,15 @@ CUserMenuIconData::CUserMenuIconData(const char* fileName, DWORD iconIndex, cons
 {
     strcpy_s(FileName, fileName);
     IconIndex = iconIndex;
-    strcpy_s(UMCommand, umCommand);
+    UMCommand = DupStr(umCommand); // feature 516: a path of up to SAL_MAX_PATH_W - 1 units (strcpy_s ended the program beyond MAX_PATH)
+    if (UMCommand == NULL)
+        TRACE_E(LOW_MEMORY);
     LoadedIcon = NULL;
 }
 
 CUserMenuIconData::~CUserMenuIconData()
 {
+    free(UMCommand);
     if (LoadedIcon != NULL)
     {
         HANDLES(DestroyIcon(LoadedIcon));
@@ -2632,7 +2635,8 @@ void CUserMenuIconData::Clear()
 {
     FileName[0] = 0;
     IconIndex = -1;
-    UMCommand[0] = 0;
+    if (UMCommand != NULL)
+        UMCommand[0] = 0;
     LoadedIcon = NULL;
 }
 
@@ -2650,7 +2654,7 @@ CUserMenuIconDataArr::GiveIconForUMI(const char* fileName, DWORD iconIndex, cons
         CUserMenuIconData* item = At(i);
         if (item->IconIndex == iconIndex &&
             strcmp(item->FileName, fileName) == 0 &&
-            strcmp(item->UMCommand, umCommand) == 0)
+            item->UMCommand != NULL && strcmp(item->UMCommand, umCommand) == 0)
         {
             HICON icon = item->LoadedIcon; // set LoadedIcon to NULL; otherwise DestroyIcon() would deallocate it
             item->Clear();                 // avoid compressing the array when deleting (slow and unnecessary); just clear the item so it can be skipped faster during searching
@@ -2729,7 +2733,7 @@ unsigned BkgndReadingIconsThreadBody(void* param)
         else
         {
             umIcon = NULL;
-            if (item->UMCommand[0] != 0)
+            if (item->UMCommand != NULL && item->UMCommand[0] != 0)
             { // if the previous attempt failed, try to obtain the icon from the system
                 DWORD attrs = SalGetFileAttributes(item->UMCommand);
                 if (attrs != INVALID_FILE_ATTRIBUTES) // accessibility check (instead of CheckPath)
@@ -3117,9 +3121,13 @@ BOOL CUserMenuItem::GetIconHandle(CUserMenuIconDataArr* bkgndReaderData, BOOL ge
     }
 
     // if the previous method failed, try to obtain the icon from the system
-    char umCommand[MAX_PATH];
-    if (MainWindow != NULL && UMCommand != NULL && UMCommand[0] != 0 &&
-        ExpandCommand(MainWindow->HWindow, UMCommand, umCommand, MAX_PATH, TRUE))
+    // feature 516: the command is a path of up to SAL_MAX_PATH_W - 1 units - expanded whole (into
+    // MAX_PATH bytes a longer one got the default icon)
+    CSalMaxPathBuffer umCommandBuf;
+    char emptyCommand[1] = {0};
+    char* umCommand = umCommandBuf.Get() != NULL ? umCommandBuf.Get() : emptyCommand;
+    if (umCommandBuf.Get() != NULL && MainWindow != NULL && UMCommand != NULL && UMCommand[0] != 0 &&
+        ExpandCommand(MainWindow->HWindow, UMCommand, umCommand, umCommandBuf.Size(), TRUE))
     {
         while (strlen(umCommand) > 2 && CutDoubleQuotesFromBothSides(umCommand))
             ;

@@ -51,10 +51,13 @@ char* SalAcpToU8AllocStrict(const char* s, int len, UINT acp);
 // the list does not end inside the block. Never reads outside it.
 int SalScanStringList(const void* list, SIZE_T blockSize, BOOL wide);
 
+// Feature 516: TRUE when a user menu item's name or command (UTF-8 / WTF-8) is one the user menu
+// keeps: fewer than SAL_MAX_PATH_W UTF-16 units, as Windows counts a path (it then also fits
+// SAL_MAX_PATH_UTF8 bytes with its terminator - the buffer it is loaded into). NULL is the empty text.
+BOOL SalUMItemTextFits(const char* text);
+
 // Feature 516: the texts of the user menu item that a file dropped onto the user menu bar becomes:
 // '*command' (malloc, free() it) is 'path' with every '$' doubled, '*name' points at the name part of
-// 'path'. Both must fit 'itemTextSize' bytes with the terminator - the user menu's own limit (its
-// configuration stores, loads and runs names and commands of MAX_PATH bytes: feature 251's check,
-// the registry load, ExpandCommand2); otherwise FALSE with '*tooLong' TRUE (refused, never cut).
-// FALSE with '*tooLong' FALSE on low memory. '*command' is NULL unless TRUE.
-BOOL SalUMDropItemTexts(const char* path, int itemTextSize, char** command, const char** name, BOOL* tooLong);
+// 'path'. Both must pass SalUMItemTextFits; otherwise FALSE with '*tooLong' TRUE (refused, never
+// cut). FALSE with '*tooLong' FALSE on low memory. '*command' is NULL unless TRUE.
+BOOL SalUMDropItemTexts(const char* path, char** command, const char** name, BOOL* tooLong);

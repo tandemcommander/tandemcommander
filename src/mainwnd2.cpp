@@ -3633,8 +3633,15 @@ BOOL CMainWindow::LoadConfig(BOOL importingOldConfig, const CCommandLineParams* 
             HKEY subKey;
             char buf[30];
             strcpy(buf, "1");
-            char name[MAX_PATH];
-            char command[MAX_PATH];
+            // feature 516: a name or command longer than MAX_PATH bytes (a file dropped onto the user
+            // menu bar - a path of up to SAL_MAX_PATH_W - 1 UTF-16 units) was skipped here, so the
+            // button was gone after a restart; loaded whole now (USRMNU_TEXT_SIZE)
+            CSalMaxPathBuffer nameBuf, commandBuf;
+            char* name = nameBuf.Get();
+            char* command = commandBuf.Get();
+            BOOL textBuffersOK = name != NULL && command != NULL; // low memory: the menu is not replaced
+            if (!textBuffersOK)
+                TRACE_E(LOW_MEMORY);
             char arguments[USRMNUARGS_MAXLEN];
             char initDir[MAX_PATH];
             int throughShell, closeShell, useWindow;
@@ -3642,20 +3649,21 @@ BOOL CMainWindow::LoadConfig(BOOL importingOldConfig, const CCommandLineParams* 
             CUserMenuItemType type;
             char icon[MAX_PATH];
             int i = 1;
-            UserMenuItems->DestroyMembers();
+            if (textBuffersOK)
+                UserMenuItems->DestroyMembers();
 
             CUserMenuIconDataArr* bkgndReaderData = new CUserMenuIconDataArr();
 
             CSalUMSubmenuBalance umBalance; // feature 268
-            while (OpenKey(actKey, buf, subKey))
+            while (textBuffersOK && OpenKey(actKey, buf, subKey))
             {
                 // feature 268: an item without a readable name, command, "through shell" or "close shell"
                 // value is skipped and the items after it are loaded - it used to end the menu, and the
                 // save on exit erased the rest; a skipped submenu beginning takes its end along, a damaged
                 // end is loaded as a plain end (salumbalance.h); every path closes the item's key
                 CSalUMEntryAction action;
-                if (GetValue(subKey, USERMENU_ITEMNAME_REG, REG_SZ, name, MAX_PATH) &&
-                    GetValue(subKey, USERMENU_COMMAND_REG, REG_SZ, command, MAX_PATH) &&
+                if (GetValue(subKey, USERMENU_ITEMNAME_REG, REG_SZ, name, USRMNU_TEXT_SIZE) &&
+                    GetValue(subKey, USERMENU_COMMAND_REG, REG_SZ, command, USRMNU_TEXT_SIZE) &&
                     GetValue(subKey, USERMENU_SHELL_REG, REG_DWORD,
                              &throughShell, sizeof(DWORD)) &&
                     GetValue(subKey, USERMENU_CLOSE_REG, REG_DWORD,

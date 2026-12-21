@@ -1,4 +1,4 @@
-# Tasks: Drop and paste of files - long names safe, no code-page fallbacks
+﻿# Tasks: Drop and paste of files - long names safe, no code-page fallbacks
 
 **Input**: `specs/516-drop-long-names/` (spec.md, plan.md, research.md, data-model.md,
 contracts/drop-path-reader.md, quickstart.md)
@@ -48,6 +48,10 @@ contracts/drop-path-reader.md, quickstart.md)
 - [X] T016 `.\build.cmd` → `BUILD SUCCEEDED`; `saltests` → `0 failed`
 - [X] T017 Repeat the measurement against the new reader (`%TEMP%\tc516m\measure_after.cpp` linking `src/common/salclip.cpp`) and record before / after in `fix-log.md`
 - [X] T018 Record the person checks (quickstart step 5) as NOT DRIVEN in `fix-log.md`
+
+## Phase 9: Review findings
+
+- [X] T019 [US1] Review 2 (MUST M2, the binding decision on lengths): the user menu keeps a dropped item's name and command whole - `SalUMItemTextFits` (UTF-16 units) in `src/common/salclip.*`; the registry load (`src/mainwnd2.cpp`, `USRMNU_TEXT_SIZE` in `src/usermenu.h`), the configuration page's check, limit and list text (`src/dialogs4.cpp`), the run (`ExpandCommand2` and the command line in `src/mainwnd4.cpp`, `CheckIfCanBeExecuted` in units), the icon (`src/salamdr3.cpp`), the tooltip and the button text (`src/toolbar5.cpp`), the settings import (`src/common/salcfgimport.h`, `src/cfgimport.cpp`); saltests rows and a negative control
 
 ## Dependencies
 

@@ -1110,10 +1110,14 @@ inline void SalCfgImpFreeMenu(CSalCfgImpMenuItem* items, int count)
 }
 
 // '*out' gets an array (free with SalCfgImpFreeMenu); '*stopReason' (if not NULL): 0 = all read,
-// 1 = stopped at an item missing a required value, 2 = stopped at a too long value
+// 1 = stopped at an item missing a required value, 2 = stopped at a too long value.
+// 'maxNameCmd' (feature 516): the buffer the loader reads an item's name and command into
+// (USRMNU_TEXT_SIZE); 0 = 'maxPath', as for the initial directory and the icon
 inline int SalCfgImpParseUserMenu(const CSalCfgKey* menu, int maxPath, int maxArgs, CSalCfgImpMenuItem** out,
-                                  int* stopReason, int* skippedTooLong = NULL)
+                                  int* stopReason, int* skippedTooLong = NULL, int maxNameCmd = 0)
 {
+    if (maxNameCmd <= 0)
+        maxNameCmd = maxPath;
     *out = NULL;
     if (stopReason != NULL)
         *stopReason = 0;
@@ -1172,7 +1176,7 @@ inline int SalCfgImpParseUserMenu(const CSalCfgKey* menu, int maxPath, int maxAr
         }
         if (type == SALCFGIMP_UM_SUBMENUEND) // its texts are not used: the structure stays balanced
             name = command = arguments = icon = "", initDir = "";
-        if ((int)strlen(name) >= maxPath || (int)strlen(command) >= maxPath || (int)strlen(arguments) >= maxArgs ||
+        if ((int)strlen(name) >= maxNameCmd || (int)strlen(command) >= maxNameCmd || (int)strlen(arguments) >= maxArgs ||
             (int)strlen(initDir) >= maxPath || (int)strlen(icon) >= maxPath)
         {
             // never cut: this entry (a submenu with all its entries) is left out, the rest is read

@@ -22,6 +22,8 @@
 #include "viewer.h"
 #include "find.h"
 #include "gui.h"
+#include "salclip.h"    // SalUMItemTextFits (feature 516)
+#include "salelbtext.h" // SalElbDisplayCopyU8 (feature 516)
 
 //****************************************************************************
 //
@@ -2230,8 +2232,9 @@ void CCfgPageUserMenu::Validate(CTransferInfo& ti)
         int errorPos1, errorPos2;
         CUserMenuItem* item = UserMenuItems->At(i);
         // feature 251: the item holds the whole typed text; what does not fit the buffers it is
-        // loaded and run with is refused (every type: the configuration stores the fields of all)
-        int tooLongID = !SalU8TextFits(item->UMCommand, MAX_PATH)              ? IDE_COMMAND
+        // loaded and run with is refused (every type: the configuration stores the fields of all);
+        // feature 516: the command is a path - Windows' limit in UTF-16 units (SalUMItemTextFits)
+        int tooLongID = !SalUMItemTextFits(item->UMCommand)                    ? IDE_COMMAND
                         : !SalU8TextFits(item->Arguments, USRMNUARGS_MAXLEN) ? IDE_ARGUMENTS
                         : !SalU8TextFits(item->InitDir, MAX_PATH)            ? IDE_INITDIR
                                                                              : 0;
@@ -2381,7 +2384,7 @@ void CCfgPageUserMenu::LoadControls()
     CheckDlgButton(HWindow, IDC_UM_SUBMENU, (!empty && (item->Type == umitSubmenuBegin)) ? BST_CHECKED : BST_UNCHECKED);
     CheckDlgButton(HWindow, IDC_UM_SEPARATOR, (!empty && (item->Type == umitSeparator)) ? BST_CHECKED : BST_UNCHECKED);
 
-    SendMessage(GetDlgItem(HWindow, IDE_COMMAND), EM_LIMITTEXT, MAX_PATH - 1, 0);
+    SendMessage(GetDlgItem(HWindow, IDE_COMMAND), EM_LIMITTEXT, SAL_MAX_PATH_W - 1, 0); // feature 516: a path as Windows counts it
     SendMessage(GetDlgItem(HWindow, IDE_ARGUMENTS), EM_LIMITTEXT, USRMNUARGS_MAXLEN - 1, 0);
     SendMessage(GetDlgItem(HWindow, IDE_INITDIR), EM_LIMITTEXT, MAX_PATH - 1, 0);
     // feature 005: command/arguments/init-dir carry UTF-8 paths
@@ -2667,7 +2670,9 @@ CCfgPageUserMenu::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 if (dispInfo->ToDo == edtlbGetData)
                 {
                     CUserMenuItem* item = (CUserMenuItem*)dispInfo->ItemID;
-                    strcpy(dispInfo->Buffer, item->ItemName);
+                    // feature 516: a name longer than the list's buffer (a file dropped onto the user menu
+                    // bar) overran it with strcpy - shown cut at a whole letter, the edit opens empty (469)
+                    dispInfo->Cut = !SalElbDisplayCopyU8(dispInfo->Buffer, dispInfo->BufferLen + 1, item->ItemName);
                     dispInfo->HIcon = item->UMIcon;
                     SetWindowLongPtr(HWindow, DWLP_MSGRESULT, FALSE);
                     return TRUE;

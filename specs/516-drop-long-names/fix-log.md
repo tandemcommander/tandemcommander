@@ -110,6 +110,10 @@ Drag & drop needs a real mouse and the clipboard is shared with the maintainer's
 ## Findings fixed on the way
 
 F1-F4 above (severity 3-5), with the shared reader's saltests rows and the before / after harness.
+Review rounds: `CUserMenuItem::Set` freed nothing on a partial failure and a dropped item was added
+without `IsGood()` (severity 3); the user menu tooltip `lstrcpy` into `TOOLTIP_TEXT_MAX` and the
+80-byte button text cut inside a letter (severity 3, review 2 round); the narrow pre-check under the
+UTF-8 code page (N-a, severity 2).
 
 ## Review
 
@@ -134,6 +138,55 @@ F1-F4 above (severity 3-5), with the shared reader's saltests rows and the befor
 - N5 (plug-in FS path limit of the command line kept at `MAX_PATH`): accepted, the plug-in contract.
 - `CUserMenuItem` creation now checks `IsGood()`, and `CUserMenuItem::Set` frees partial allocations
   on failure (found while fixing M1, severity 3).
+
+### Review 2 (independent agent, refute-first)
+
+Re-ran the measurement (all PASS) and the negative control (2 mutations caught); saltests and the
+encoding guard green.
+- **MUST M2**: review 1's fix refused a dropped file whose name or command did not fit the user menu's
+  259 bytes - `C:\T\` + 87 CJK (92 units, 266 bytes) was still refused, against the binding decision
+  "lengths follow Windows: UTF-16 units, never UTF-8 bytes". **Fixed** (fix attempt 2 of this
+  finding): the user menu itself now keeps such an item whole -
+  - `SalUMItemTextFits` (salclip): fewer than `SAL_MAX_PATH_W` UTF-16 units; `SalUMDropItemTexts`
+    uses it (each doubled `$` adds a unit);
+  - `src/mainwnd2.cpp`: name and command loaded into `USRMNU_TEXT_SIZE` (= `SAL_MAX_PATH_UTF8`) heap
+    buffers - a longer value was skipped (the button gone after a restart); low memory leaves the
+    menu as it is instead of emptying it;
+  - `src/dialogs4.cpp`: the command check counts units (`SalU8TextFits(…, MAX_PATH)` was bytes), the
+    command field's limit is `SAL_MAX_PATH_W - 1` units, the list text is copied with
+    `SalElbDisplayCopyU8` and `Cut` (the `strcpy` overran the list's `Buffer[MAX_PATH]`; a cut name
+    opens the in-place edit empty, feature 469, so it is never stored cut);
+  - `src/mainwnd4.cpp`: `ExpandCommand2` expands the command into a heap buffer; the command line is
+    a heap buffer that holds any command Windows takes; `CheckIfCanBeExecuted` gets UTF-16 unit
+    lengths (its limits are Windows' character counts; UTF-8 bytes refused CJK commands early); the
+    failure message shortens the command at whole characters (`SalU8EllipsizeMiddle`; the byte cut
+    could split a letter);
+  - `src/salamdr3.cpp`: the icon reader expands the command whole and `CUserMenuIconData` keeps it on
+    the heap (`strcpy_s` into `UMCommand[MAX_PATH]` would have ended the program);
+  - `src/toolbar5.cpp`: the tooltip expands the command whole and clamps both texts with
+    `CopyToolTipAnswer` (`lstrcpy` could overrun `TOOLTIP_TEXT_MAX`); the button text is cut at a
+    whole letter (`lstrcpyn` at 80 bytes could split one);
+  - settings import (`SalCfgImpParseUserMenu`, new `maxNameCmd`): names and commands are accepted up
+    to the loader's `USRMNU_TEXT_SIZE`, the other fields keep `maxPath`.
+  Spec US1 / FR-004 / Assumptions corrected (the review-1 deviation is withdrawn); the line logged on
+  `259-byte-limits-kept` is followed by one saying so.
+  Checks: `.\build.cmd` `BUILD SUCCEEDED`; saltests `661965 checks, 0 failed` (new: the unit boundary
+  32766 / 32767 with `$` doubling, 3- and 4-byte letters, the 87-CJK drop, the import's
+  `maxNameCmd`); `check_encoding --strict` `TOTAL: 0`. Scratch check `probe/um_check.cpp` (built
+  by `probe/um_check_build.cmd` against the branch's `salclip.cpp`): 4 PASS; negative control (the
+  rule mutated back to `strlen < MAX_PATH`): 3 FAIL - the check catches a byte limit.
+- **S1** (the drag cursor promised a drop the bar refused): gone with M2 - the drag check and the drop
+  now share Windows' limit (only a path with `$` signs within a few units of 32,767 differs).
+- N-a (narrow pre-check `bytes >= 2 * SAL_MAX_PATH_W` wrong for the UTF-8 system code page): fixed -
+  the pre-check is `3 * SAL_MAX_PATH_W` (only a bound before the `int` conversion; the units decide);
+  saltests row: 22,000 CJK letters under code page 65001 are taken whole. After it: `BUILD
+  SUCCEEDED`, saltests `661968 checks, 0 failed`, encoding `TOTAL: 0`.
+- N-b (a multi-file drop with a huge first path says "too long"): accepted, cosmetic.
+- N-c (a failed `GetItemInfo2` keeps the old hit): accepted, very unlikely.
+- N-d (every DragOver scans the whole list): accepted, normal selections are short.
+- Left with `259-byte-limits-kept` (fields a drop does not set): arguments (`USRMNUARGS_MAXLEN`
+  bytes), initial directory and icon (`MAX_PATH` bytes), a name typed in the configuration list (the
+  shared list's buffer).
 
 ### Second opinion (`codex exec -s read-only`, input only; `agy` was at its quota)
 

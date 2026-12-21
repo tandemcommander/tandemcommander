@@ -15,7 +15,9 @@ extern "C"
 #include "shexreg.h"
 }
 #include "salshlib.h"
-#include "salclip.h" // feature 516
+#include "salclip.h"    // feature 516
+#include "salelbtext.h" // SalElbDisplayCopyU8 (feature 516)
+#include "gui.h"        // CopyToolTipAnswer (feature 516)
 
 //****************************************************************************
 //
@@ -368,12 +370,11 @@ public:
 
                 // feature 516: the name part and the command are held whole (heap): the name was copied
                 // into char[MAX_PATH] and every '$' doubled into a MAX_PATH buffer, both without a bound.
-                // They must fit the user menu (it stores, loads and runs MAX_PATH-byte names and commands
-                // - a longer button overran its list on the configuration page, could not run and was gone
-                // after a restart): what does not fit is refused aloud, like a path of Windows' limit
+                // The user menu keeps, shows and runs them whole (SalUMItemTextFits: Windows' path limit
+                // in UTF-16 units); only a path beyond it is refused aloud, never cut
                 char* command = NULL;
                 const char* name = NULL;
-                if (insert && !SalUMDropItemTexts(buff, MAX_PATH, &command, &name, &tooLong) && !tooLong)
+                if (insert && !SalUMDropItemTexts(buff, &command, &name, &tooLong) && !tooLong)
                     TRACE_E(LOW_MEMORY);
                 if (tooLong) // refused aloud (after the drop, the source is not held), never cut
                     PostMessage(MainWindow->HWindow, WM_USER_DROPTOOLONG, 0, 0);
@@ -534,7 +535,7 @@ CUserMenuBar::CUserMenuBar(HWND hNotifyWindow, CObjectOrigin origin)
                 if (item->Type == umitSubmenuBegin)
                     tii.Style |= TLBI_STYLE_WHOLEDROPDOWN | TLBI_STYLE_DROPDOWN;
                 char buff[80];
-                lstrcpyn(buff, item->ItemName, 80);
+                SalElbDisplayCopyU8(buff, 80, item->ItemName); // feature 516: a long name is cut at a whole letter (display only)
                 RemoveAmpersands(buff);
                 tii.Text = buff;
                 tii.HIcon = item->UMIcon;
@@ -619,14 +620,18 @@ void CUserMenuBar::OnGetToolTip(LPARAM lParam)
     if (tt->ID - CM_USERMENU_MIN < (DWORD)MainWindow->UserMenuItems->Count)
     {
         CUserMenuItem* item = MainWindow->UserMenuItems->At(tt->ID - CM_USERMENU_MIN);
+        // feature 516: the command is a path of up to SAL_MAX_PATH_W - 1 units and the name can be long:
+        // expanded whole, the answer is clamped to the tooltip's buffer at a whole letter (lstrcpy
+        // overran TOOLTIP_TEXT_MAX)
         if (Configuration.UserMenuToolbarLabels)
         {
-            char umCommand[MAX_PATH];
-            if (ExpandCommand(MainWindow->HWindow, item->UMCommand, umCommand, MAX_PATH, TRUE))
-                lstrcpy(tt->Buffer, umCommand);
+            CSalMaxPathBuffer umCommand;
+            if (umCommand.Get() != NULL &&
+                ExpandCommand(MainWindow->HWindow, item->UMCommand, umCommand, umCommand.Size(), TRUE))
+                CopyToolTipAnswer(umCommand, tt->Buffer);
         }
         else
-            lstrcpy(tt->Buffer, item->ItemName);
+            CopyToolTipAnswer(item->ItemName != NULL ? item->ItemName : "", tt->Buffer);
     }
 }
 

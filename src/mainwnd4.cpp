@@ -6,6 +6,7 @@
 #include "salheapstr.h" // feature 183
 #include "salbatchtext.h" // feature 226
 #include "salumvalue.h"   // feature 280
+#include "salmaskname.h"  // SalNameUtf16UnitsU8 (feature 516)
 
 #include "stswnd.h"
 #include "editwnd.h"
@@ -608,12 +609,25 @@ BOOL ExpandCommand2(HWND parent,
                         cmdSize, initDirSize, path, longName);
 
     *fileNameUsed = FALSE;
-    char command[MAX_PATH];
+    // feature 516: the command is a path of up to SAL_MAX_PATH_W - 1 UTF-16 units (a file dropped onto
+    // the user menu bar); it was expanded into MAX_PATH bytes and refused beyond them
+    CSalMaxPathBuffer commandBuf;
+    char* command = commandBuf.Get();
+    if (command == NULL)
+    {
+        TRACE_E(LOW_MEMORY);
+        SalMessageBox(parent, GetErrorText(ERROR_NOT_ENOUGH_MEMORY), LoadStr(IDS_ERRORTITLE),
+                      MB_OK | MB_ICONEXCLAMATION);
+        cmd[0] = 0;
+        args[0] = 0;
+        initDir[0] = 0;
+        return FALSE;
+    }
     // feature 229: in the batch file ("call <command> <arguments>") the inserted values keep their
     // '%' (escaped); a value the line cannot hold unchanged is refused below (salbatchtext.h)
     int batchPercent = buildBat ? 4 : 0;
     BOOL batchRefused = FALSE;
-    if (ExpandCommand(parent, item->UMCommand, command, MAX_PATH, ignoreEnvVarNotFoundOrTooLong,
+    if (ExpandCommand(parent, item->UMCommand, command, commandBuf.Size(), ignoreEnvVarNotFoundOrTooLong,
                       batchPercent, buildBat ? &batchRefused : NULL))
     {
         // the arguments' quote state starts closed: a command that leaves a quote open would put
@@ -693,7 +707,8 @@ BOOL ExpandCommand2(HWND parent,
                     ShowUserMenuBatchRefusal(parent, command);
                     goto EXIT;
                 }
-                if (CheckIfCanBeExecuted(buildBat, len, lArgs))
+                // feature 516: Windows' command-line limits count UTF-16 units, not UTF-8 bytes
+                if (CheckIfCanBeExecuted(buildBat, SalNameUtf16UnitsU8(command), SalNameUtf16UnitsU8(expArguments)))
                 {
                     if (!buildBat) // launching via ShellExecuteEx: pass arguments separately
                     {
@@ -999,7 +1014,12 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
             // feature 280: the items' folders and names whole (UM_ITEM_TEXT_SIZE); the route without a
             // shell keeps its prepared commands and starts them only when every item was prepared
             CSalMaxPathBuffer path, name;
-            if (path.Get() == NULL || name.Get() == NULL)
+            // feature 516: the command line holds any command Windows takes (CheckIfCanBeExecuted
+            // counts UTF-16 units: at most 32764, i.e. 3 * 32764 bytes of UTF-8) - it was 32777 bytes
+            CSalMaxPathBuffer cmdLineBuf;
+            char* cmdLine = cmdLineBuf.Get();
+            const int cmdLineSize = cmdLineBuf.Size();
+            if (path.Get() == NULL || name.Get() == NULL || cmdLine == NULL)
             {
                 TRACE_E(LOW_MEMORY);
                 SalMessageBox(parent, GetErrorText(ERROR_NOT_ENOUGH_MEMORY), LoadStr(IDS_ERRORTITLE),
@@ -1040,7 +1060,6 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
             // build the .bat file
             int index;
             index = 0;
-            char cmdLine[USRMNUCMDLINE_MAXLEN];
             char arguments[USRMNUARGS_MAXLEN];
             char initDir[MAX_PATH];
             char initDirBat[2 * MAX_PATH]; // feature 229: initDir for the batch file's "cd" line ('%' escaped)
@@ -1083,7 +1102,7 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
                     strcpy(lastCdDir, path);    // the batch file starts there
                 }
                 BOOL expandOK = ExpandCommand2(parent,
-                                               cmdLine, USRMNUCMDLINE_MAXLEN,
+                                               cmdLine, cmdLineSize,
                                                arguments, USRMNUARGS_MAXLEN, buildBat, // if we are running via a batch file, allow
                                                initDir, MAX_PATH,                      // arguments will be inserted into cmdLine
                                                UserMenuItems->At(itemIndex),
@@ -1219,9 +1238,9 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
                     {
                         DWORD err = GetLastError();
                         char buff[4 * MAX_PATH];
-                        strcpy_s(cmdLine, USRMNUCMDLINE_MAXLEN, run->Command); // both USRMNUCMDLINE_MAXLEN
-                        if (strlen(cmdLine) > 2 * MAX_PATH) // "always false" (arguments are in 'arguments'): shorten overly long command lines for error display
-                            strcpy(cmdLine + 2 * MAX_PATH - 4, "...");
+                        // shorten an overly long command for the message - at whole characters (feature 516:
+                        // the command can be a path of up to 32766 UTF-16 units)
+                        SalU8EllipsizeMiddle(run->Command, cmdLine, 2 * MAX_PATH);
                         _snprintf_s(buff, _TRUNCATE, LoadStrU8(IDS_EXECERROR), cmdLine, GetErrorText(err)); // UTF-8 template: the composed text is UTF-8 (feature 127)
                         SalU8TrimIncompleteTail(buff); // a cut text ends at a whole character (feature 127)
                         SalMessageBox(parent, buff, LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
@@ -1267,17 +1286,17 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
 
                         PROCESS_INFORMATION pi;
 
-                        DWORD comspecLen = SalGetEnvVarU8("COMSPEC", cmdLine, USRMNUCMDLINE_MAXLEN - 20); // feature 226: UTF-8 for SalCreateProcess (was ANSI)
-                        if (comspecLen == 0 || comspecLen >= USRMNUCMDLINE_MAXLEN - 20)
+                        DWORD comspecLen = SalGetEnvVarU8("COMSPEC", cmdLine, cmdLineSize - 20); // feature 226: UTF-8 for SalCreateProcess (was ANSI)
+                        if (comspecLen == 0 || comspecLen >= (DWORD)(cmdLineSize - 20))
                             cmdLine[0] = 0;
-                        AddDoubleQuotesIfNeeded(cmdLine, USRMNUCMDLINE_MAXLEN - 10); // CreateProcess requires the name with spaces in quotes (otherwise it tries various options, see help)
+                        AddDoubleQuotesIfNeeded(cmdLine, cmdLineSize - 10); // CreateProcess requires the name with spaces in quotes (otherwise it tries various options, see help)
                         if (!UserMenuItems->At(itemIndex)->UseWindow || UserMenuItems->At(itemIndex)->CloseShell)
                             strcat(cmdLine, " /V:OFF /C "); // run command and close immediately after it finishes (feature 229: /V:OFF - a '!' in a name stays)
                         else
                             strcat(cmdLine, " /V:OFF /K "); // run command and keep the shell open after it finishes
 
                         char* s = cmdLine + strlen(cmdLine);
-                        if ((s - cmdLine) + strlen(batName) < USRMNUCMDLINE_MAXLEN - 2)
+                        if ((s - cmdLine) + strlen(batName) < (size_t)(cmdLineSize - 2))
                             sprintf(s, "\"%s\"", batName);
                         else
                             strcpy(cmdLine, batName);

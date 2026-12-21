@@ -893,6 +893,25 @@ static void TestDropFirstPath516()
         CHECK(SalDropFilesFirstPathU8((DROPFILES*)b, size, 932, &path, &count) == SAL_DROPPATH_BADTEXT);
         CHECK(path == NULL);
         free(b);
+        // the system code page UTF-8 (65001): 22,000 CJK letters (66,003 bytes, 22,003 units) are a
+        // path Windows takes - the byte pre-check counted 2 bytes a letter and refused it (review 2)
+        SIZE_T nb = 3 + 22000 * 3 + 2;
+        char* big = (char*)malloc(nb);
+        CHECK(big != NULL);
+        if (big != NULL)
+        {
+            memcpy(big, "C:\\", 3);
+            for (int i = 0; i < 22000; i++)
+                memcpy(big + 3 + i * 3, "\xE4\xB8\xAD", 3);
+            big[nb - 2] = 0;
+            big[nb - 1] = 0;
+            b = Make516Block(big, nb, FALSE, sizeof(DROPFILES), &size);
+            CHECK(SalDropFilesFirstPathU8((DROPFILES*)b, size, CP_UTF8, &path, &count) == SAL_DROPPATH_OK);
+            CHECK(path != NULL && strlen(path) == nb - 2);
+            free(path);
+            free(b);
+            free(big);
+        }
     }
     {
         // a narrow name of 400 bytes (it overwrote the stack of the user menu bar): whole
@@ -965,36 +984,61 @@ static void TestDropFirstPath516()
         const WCHAR emptyW[] = L"";
         CHECK(SalScanStringList(emptyW, sizeof(emptyW), TRUE) == 0);
     }
-    // --- the user menu item a drop creates: whole, and only what the user menu can hold (MAX_PATH
-    //     bytes - a longer name overran the configuration page's list buffer, review 1 of 516)
+    // --- the user menu item a drop creates: whole, within Windows' path limit in UTF-16 units (review 2
+    //     of 516: the user menu keeps, shows and runs such names and commands - a 259-byte limit was a
+    //     byte limit the maintainer's decision rules out)
     {
         char* cmd;
         const char* name;
         BOOL tooLong;
-        CHECK(SalUMDropItemTexts("C:\\a$b\\pro$g.exe", MAX_PATH, &cmd, &name, &tooLong));
+        CHECK(SalUMDropItemTexts("C:\\a$b\\pro$g.exe", &cmd, &name, &tooLong));
         CHECK(cmd != NULL && strcmp(cmd, "C:\\a$$b\\pro$$g.exe") == 0 && strcmp(name, "pro$g.exe") == 0 && !tooLong);
         free(cmd);
-        CHECK(SalUMDropItemTexts("noslash.exe", MAX_PATH, &cmd, &name, &tooLong) && strcmp(name, "noslash.exe") == 0);
+        CHECK(SalUMDropItemTexts("noslash.exe", &cmd, &name, &tooLong) && strcmp(name, "noslash.exe") == 0);
         free(cmd);
-        // C:\T\ + 87 x U+4E2D: a name part of 261 bytes - refused aloud (it could not be stored)
+        // C:\T\ + 87 x U+4E2D: 92 units, 266 bytes - a button with the whole path and name
         char cjk[300] = "C:\\T\\";
         for (int i = 0; i < 87; i++)
             strcat(cjk, "\xE4\xB8\xAD");
-        CHECK(!SalUMDropItemTexts(cjk, MAX_PATH, &cmd, &name, &tooLong) && tooLong && cmd == NULL);
-        // 259 bytes fit, 260 do not (terminator included); the doubling counts
-        char p259[300];
-        memset(p259, 'p', 259);
-        memcpy(p259, "C:\\", 3);
-        p259[259] = 0;
-        CHECK(SalUMDropItemTexts(p259, MAX_PATH, &cmd, &name, &tooLong) && strlen(cmd) == 259);
+        CHECK(SalUMDropItemTexts(cjk, &cmd, &name, &tooLong) && !tooLong && cmd != NULL && strcmp(cmd, cjk) == 0 &&
+              strcmp(name, cjk + 5) == 0);
         free(cmd);
-        p259[200] = '$'; // doubled: 260 bytes
-        CHECK(!SalUMDropItemTexts(p259, MAX_PATH, &cmd, &name, &tooLong) && tooLong);
-        p259[200] = 'p';
-        p259[258] = 0;
-        p259[200] = '$'; // 258 + 1 = 259 bytes
-        CHECK(SalUMDropItemTexts(p259, MAX_PATH, &cmd, &name, &tooLong) && strlen(cmd) == 259);
-        free(cmd);
+        // the limit counts UTF-16 units: 32766 units fit, 32767 do not; each doubled '$' adds one
+        char* big = (char*)malloc(3 * 32767 + 8);
+        CHECK(big != NULL);
+        if (big != NULL)
+        {
+            memcpy(big, "C:\\", 3);
+            for (int i = 3; i < 32766; i++)
+                big[i] = 'p';
+            big[32766] = 0; // 32766 units
+            CHECK(SalUMItemTextFits(big));
+            CHECK(SalUMDropItemTexts(big, &cmd, &name, &tooLong) && strlen(cmd) == 32766);
+            free(cmd);
+            big[100] = '$'; // doubled: 32767 units
+            CHECK(!SalUMDropItemTexts(big, &cmd, &name, &tooLong) && tooLong && cmd == NULL);
+            big[100] = 'p';
+            big[32766] = 'p';
+            big[32767] = 0; // 32767 units
+            CHECK(!SalUMItemTextFits(big));
+            CHECK(!SalUMDropItemTexts(big, &cmd, &name, &tooLong) && tooLong);
+            // 3-byte letters: 10922 units = 32766 bytes fit as units, not as bytes of MAX_PATH
+            char* p = big;
+            for (int i = 0; i < 10922; i++, p += 3)
+                memcpy(p, "\xE4\xB8\xAD", 3);
+            *p = 0;
+            CHECK(SalUMItemTextFits(big));
+            // a 4-byte letter counts two units: 16383 of them = 32766 units fit, one more does not
+            p = big;
+            for (int i = 0; i < 16383; i++, p += 4)
+                memcpy(p, "\xF0\x9F\x98\x80", 4);
+            *p = 0;
+            CHECK(SalUMItemTextFits(big));
+            memcpy(p, "x", 2); // 32767 units
+            CHECK(!SalUMItemTextFits(big));
+            free(big);
+        }
+        CHECK(SalUMItemTextFits(NULL) && SalUMItemTextFits(""));
     }
 
     // --- the edit fit rule (an edit inserts only what fits its limit)
@@ -17534,6 +17578,16 @@ static void TestCfgImport245()
         int m2count = SalCfgImpParseUserMenu(SalCfgKeyFind(r2, "User Menu"), 40, 32 * 1024, &m2items, &m2stop, &m2long);
         CHECK(m2count == 2 && m2stop == 0 && m2long == 1); // the submenu (2-6) is left out whole
         CHECK(m2count == 2 && strcmp(m2items[0].Name, "A") == 0 && strcmp(m2items[1].Name, "B") == 0);
+        SalCfgImpFreeMenu(m2items, m2count);
+        // feature 516: names and commands have their own limit (the loader's USRMNU_TEXT_SIZE) - the
+        // long submenu name is kept, the initial directory and the icon keep 'maxPath'
+        m2items = NULL;
+        m2count = SalCfgImpParseUserMenu(SalCfgKeyFind(r2, "User Menu"), 40, 32 * 1024, &m2items, &m2stop, &m2long, 200);
+        CHECK(m2count == 7 && m2stop == 0 && m2long == 0 && strlen(m2items[1].Name) > 40);
+        SalCfgImpFreeMenu(m2items, m2count);
+        m2items = NULL;
+        m2count = SalCfgImpParseUserMenu(SalCfgKeyFind(r2, "User Menu"), 10, 32 * 1024, &m2items, &m2stop, &m2long, 200);
+        CHECK(m2count == 0 && m2long == 3); // "$(Drive)$(Path)" (15 bytes) is over 'maxPath': 1, the submenu 2-6, 7
         SalCfgImpFreeMenu(m2items, m2count);
         SalCfgKeyFree(r2);
         // the texts of a submenu end are not used: a long one never unbalances the menu
