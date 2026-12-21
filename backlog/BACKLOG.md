@@ -13,7 +13,7 @@ procedure: `RELEASE.md`.
 
 Last triaged: 2026-12-21
 
-Go to: [In progress](#in-progress) (1) · [Next](#next) (203) · [Decisions for the maintainer](#decisions-for-the-maintainer) (32) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (64) · [Parked](#parked) (50) · [Rejected](#rejected) (45) · [Legend](#legend)
+Go to: [In progress](#in-progress) (1) · [Next](#next) (203) · [Decisions for the maintainer](#decisions-for-the-maintainer) (32) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (68) · [Parked](#parked) (50) · [Rejected](#rejected) (45) · [Legend](#legend)
 
 ## In progress
 
@@ -431,9 +431,13 @@ Go to: [In progress](#in-progress) (1) · [Next](#next) (203) · [Decisions for 
 | [Plug-in property sheets show Cancel and Help in the system language](items/plug-in-property-sheets-show-cancel-and-help-in-the-system/desc.md) | bug | 1 | translations | review:511 | 2026-12-17 |
 | [Probe captures committed by earlier features may show the maintainer's screen](items/probe-captures-committed-by-earlier-features-may-show-the/desc.md) | bug | 6 | privacy-security | measure:512 | 2026-12-17 |
 | [Disk Map out-of-memory: tests cannot tell its message from the cancel text](items/disk-map-out-of-memory-tests-cannot-tell-its-message-from/desc.md) | tech-debt | 2 | other-plugins | review:514 | 2026-12-20 |
+| [Copy and permanent delete refuse a file whose name ends with a dot or a space](items/copy-refuses-a-file-whose-name-ends-with-a-dot-or-a-space/desc.md) | bug | 4 | file-ops | measure:523 | 2026-12-21 |
 | [Dead sign-in dialog and strings left after the old network reconnect code was removed](items/dead-sign-in-dialog-and-strings-left-after-the-old-network/desc.md) | tech-debt | 1 | translations | review:519 | 2026-12-21 |
+| [Delete to the Recycle Bin leaves what the Recycle Bin refuses although the user chose to delete it permanently](items/delete-to-the-recycle-bin-leaves-what-the-recycle-bin/desc.md) | bug | 5 | file-ops | measure:523 | 2026-12-21 |
+| [Other archive plug-ins read legacy names as UTF-8 under the Beta UTF-8 setting](items/other-archive-plug-ins-read-legacy-names-as-utf-8-under-the/desc.md) | bug | 4 | archives | leftover:523 | 2026-12-21 |
 | [Recycle Bin delete reads the short form of every item before it starts](items/recycle-bin-delete-reads-the-short-form-of-every-item-before/desc.md) | improvement | 3 | long-paths | review:518 | 2026-12-21 |
 | [Recycle Bin probe of 518 runs while a file operation surrogate already runs](items/recycle-bin-probe-of-518-runs-while-a-file-operation/desc.md) | tech-debt | 1 | tooling | review:518 | 2026-12-21 |
+| [Run the long-path and Unicode regression suite before every release](items/run-the-long-path-and-unicode-regression-suite-before-every/desc.md) | decision | 5 | build-release | leftover:523 | 2026-12-21 |
 | [The code-page call guard of the core has small gaps left by review 3](items/the-code-page-call-guard-of-the-core-has-small-gaps-left-by/desc.md) | tech-debt | 2 | encoding | review:520 | 2026-12-21 |
 | [The plug-in code-page call check misses items of nested imports and a split push/pop](items/the-plug-in-code-page-call-check-misses-items-of-nested/desc.md) | tech-debt | 2 | encoding | review:521 | 2026-12-21 |
 | [Translated menu captions share an Alt letter with the window hosting the menu](items/translated-menu-captions-share-an-alt-letter-with-the-window/desc.md) | bug | 2 | translations | review:517 | 2026-12-21 |

@@ -1,0 +1,13 @@
+﻿# State:              cp1250-lpe1 ; Measured ACP/OEMCP: 1250 / 852 ; Registry ACP/OEMCP/MACCP: 1250 / 852 / 10029 ; LongPathsEnabled:   registry 1, process True
+cp1250-lpe1  view_t_utf8_bom              FAIL  view: the title does not show the file name (the end of the full name)
+cp1250-lpe1  view_t_utf16le               FAIL  view: the title does not show the file name (the end of the full name)
+cp1250-lpe1  view_t_cp1250                FAIL  view: the title does not show the file name (the end of the full name)
+cp1250-lpe1  view_t_hledunu_uuu_uu        FAIL  view: the title does not show the file name (the end of the full name)
+cp1250-lpe1  view_name_ja                 FAIL  view: the title does not show the file name (the end of the full name)
+cp1250-lpe1  view_name_surrogate          FAIL  view: the title does not show the file name (the end of the full name)
+cp1250-lpe1  view_name_cjk255             FAIL  view: the title does not show the file name (the end of the full name)
+cp1250-lpe1  view_lp1000                  FAIL  view: the title does not show the file name (the end of the full name)
+cp1250-lpe1  view_lp32000                 FAIL  view: the title does not show the file name (the end of the full name); crash: exit code 0xC0000374; crash: event in the Application log
+# host before: registry 00D5C69D791DF47F84F3575CCEA497DFF1419B102E158F17E3140DE46F1FA385; clipboard sha 31292CFE90A43D62
+# host after:  registry 00D5C69D791DF47F84F3575CCEA497DFF1419B102E158F17E3140DE46F1FA385; clipboard sha 31292CFE90A43D62  (unchanged: True; clipboard owner now: (none))
+# total: PASS 0, FAIL 9, KNOWN 0

@@ -1,0 +1,184 @@
+# Fix log - 523-regression-suite
+
+Backlog item `long-path-and-unicode-regression-suite`. Branch `523-regression-suite`, from `main` ad107f3de.
+
+## Measurement before (step 3, 2026-12-21)
+
+- No whole-program suite exists at ad107f3de: `tools/` holds `create-test-fixtures.ps1` (feature 004 fixtures,
+  no driver), `bin/` nothing; probes are per feature under `specs/NNN-*/probe/`.
+- The attached driver (`suite.ps1`, `lib.ps1`) cannot run as-is: `lib.ps1` line 6 loads
+  `C:\tools\sandbox\SbxNative.cs` (classes `LP`, `Win`), which was not attached.
+- Why it reported the 515 crash as passed: `Finish` collects `r.Crash = Get-CrashEvents $t0` and `r.Close = Stop-App $app`,
+  but `Classify` (suite.ps1 line 172) decides from `r.Alive`, `r.Notes`, `r.Errors` and the disk alone -
+  a crash event or a kill at the close never changes `r.Auto`. In `deep_lp32000` the viewer was closed with
+  `WM_CLOSE` while the long-line question was open (515's Q row) - the heap corruption fired during or after
+  the close, so `Alive` was still true when the verdict was taken.
+- Host: Windows Sandbox present (`wsb.exe`, `WindowsSandbox.exe`), no sandbox running; host
+  `LongPathsEnabled` 1, ACP 1250. `build/tandemcommander-0.6.1-x64-portable.zip` (0.6.1, has the 515 crash) for
+  the negative control.
+
+## Decisions
+
+- Maintainer decisions of the item are both procedural (never split; ten attempts / ten reviews) - kept as the
+  batch's rules, marked "not followed (procedure)" in the spec as SKILL step 3.0 asks.
+- Not added to the release steps; a `decision` item asks (item *Approach*).
+
+## Work
+
+### Build and first runs
+
+- `build.cmd full release` at 443eda7f2: BUILD SUCCEEDED (`build\tandemcommander\Release_x64`, 0.6.1 (x64)).
+- Generator on the host (files only, `%TEMP%\tc523gen`): 686 items, longest path 32,000 units, 3.7 s;
+  `-Verify` OK=686; negative control (one item deleted, one stranger added) -> `EXTRA=1 MISSING=2`, Ok False.
+  Cleaned with `-Clean` (marker file).
+- Try 1 (`-States cp1250-lpe1 -Tests browse`): infrastructure works (start, shares, code page 1250 written,
+  restart, user session on the hidden desktop); state measured ACP 1250 / OEM 852, LongPathsEnabled 1.
+  16 PASS / 3 FAIL. `browse_c` and `browse_lf` failed because .NET `Clipboard.GetFileDropList` cuts names
+  at MAX_PATH - a suite defect: replaced by a native CF_HDROP reader (`Tc523.Clip.Files`, `DragQueryFileW`
+  at each name's real length). Host registry key and clipboard unchanged (hash before = after).
+- Try 2 (one state, all groups, 20 min for 59 rows): 45 PASS / 14 FAIL, host unchanged. Each FAIL classified:
+
+| Row | Cause | Kind | Done |
+|---|---|---|---|
+| `browse_s` | Ctrl+C on a selection with `CON`, `dot.`, `space `, `aux`... put nothing on the clipboard (no CF_HDROP, no format at all, no message) | product, severity 3 | fixed (below, P1) |
+| `copy_unicode` | F5 of `s\dot.`, `s\space `: "Error Opening File (123)" - `worker.cpp` refuses a source name ending with a dot or space (`FileNameIsInvalid`), although `SalCreateFile` opens the extended form; folders and Move are fine | product, severity 4, but lifting a data-safety guard | Inbox `copy-refuses-a-file-whose-name-ends-with-a-dot-or-a-space`; KNOWN |
+| `delete_unicode` | no window seen, the program did not end within 30 s of the close | suite: since 518 the Recycle Bin delete runs in the COM surrogate (`dllhost.exe`), its questions are dllhost windows the suite did not look at | `Get-Tops` serves the surrogates' windows too; the kill records every window |
+| `delete_long` | after "Yes" to the permanent delete of the set-aside items: "These items were not deleted (1): C:\A\lp" | to be measured again with the surrogate's windows served | open |
+| `find_name_surrogate` | the expectation counted the paired emoji (its first half equals the lone high surrogate) and compared the lone surrogate with the list's text, which shows it as U+FFFD by design (feature 042, `SalU8ToWDisplay`) | suite | expectation: a lone surrogate only; names compared in their shown form |
+| `view_t_hled...`, `view_name_ja`, `view_name_surrogate`, `view_name_cjk255` | title read as `???` | suite: `WM_GETTEXT` sent to the viewer (a code-page window) converts through the code page; the title itself is exact (feature 100) | title read with `InternalGetWindowText` |
+| `view_lp1000`, `view_lp32000` | the title is the first 259 bytes of the path - the file name is never in it | product, severity 2 (cosmetic) | fixed (P2) |
+| `pack_unicode` | the extracted lone-surrogate names were `\uFFFD\uFFFD` | suite: .NET `ZipArchive` decodes a WTF-8 name with U+FFFD | own ZIP reader `Tc523.Zip` (WTF-8 names, stored / deflate, `\\?\` writes); tested on the generator's three archives: OK=22 / 12 / 3 |
+| `pack_unicode` (the `c` part), `pack_long` | "Name ... with full path is too long" for items whose path relative to the packed folder reaches 259 bytes | known limit of the plug-in interface (`fileswn7.cpp` `ReportReadDirTreeTooLong`) | `c` packed in its own row `pack_c255`; KNOWN, slug `plug-in-interface-for-long-paths` |
+| `unpack_browse_longpath` | the ZIP listing: "Cannot add 1 or more files to the list. The total path is too long" | known limit (same item) | KNOWN |
+
+- `run-regression.ps1` started from PowerShell 7 (or a shell it started) stopped at `Get-FileHash` - a script
+  cmdlet Windows PowerShell does not find when PSModulePath lists the 7.x Utility module first. Replaced by
+  SHA-256 through .NET.
+- Try 3 (one state, all groups, Release build with P1 / P2, suite fixes above): 54 PASS / 3 FAIL / 3 KNOWN, host
+  unchanged. `browse_s` PASS (17 of 17 names, was 0), `view_*` all PASS (titles read exactly; `view_lp1000` /
+  `view_lp32000` titles end with the file's name), `find_name_surrogate` PASS, `pack_unicode` PASS (63 OK, lone
+  surrogates included), `copy_unicode` / `pack_long` / `unpack_browse_longpath` KNOWN. Left: `pack_c255`
+  (the plug-in interface limit, KNOWN entry added), `delete_unicode` and `delete_long`.
+- `delete_unicode` hung for the whole 600 s of the serve loop. A read-only diagnostic run inside the sandbox
+  while it hung (`wsb exec`, a script listing the windows of `dllhost.exe` and the program with UI Automation)
+  showed the shell's own window in the surrogate: `OperationStatusWindow` "Polozka nebyla nalezena" (Item
+  not found: `s`), buttons Opakovat / Preskocit / Zrusit drawn in a `DirectUIHWND` - no Button children, so
+  the serve loop took it for a progress window; and the sandbox's Windows speaks Czech (the host's
+  language), the suite's answers were English only. Now: DirectUI buttons and texts through UI Automation
+  (`Uia-Buttons`, `Uia-Texts`, invoke pattern), English and Czech answers and progress buttons
+  (`$AnswerRx`, `$ProgressRx`), and a serve timeout records and captures every open window.
+
+- Try 4 (`-Tests delete`): the DirectUI questions are answered (UIA "Preskocit" twice), but the serve loop took
+  the shell's progress window ("Pozastavit operaci" / "Zrusit dlazdice" / "Dalsi podrobnosti") for an unknown
+  question and closed it - the delete of `delete_long` was cancelled by the suite. Now an
+  `OperationStatusWindow` is progress while none of its buttons is an answer; an error window is answered
+  Skip-first, any other question Yes-first (the worker's "directory not empty, delete?" offers Yes / All / Skip /
+  Skip all - Skip-first would have kept every folder). The delete reason names the top-level folders left.
+- Try 5 (`-Tests delete`, four rows now: Recycle Bin and permanent): measured product behaviour -
+  `delete_unicode` `disk: 24 items left [c, s]`: the shell stops at `s` ("Item not found", the names it trims),
+  `c` (255-unit names) is set aside by 518's question, "Yes", then "These items were not deleted (2): C:\A\c
+  (122) The data area passed to a system call is too small. C:\A\s"; `delete_long` `320 items left [lp]`
+  ("These items were not deleted (1): C:\A\lp", no reason); `delete_perm_long` PASS (the worker deletes `lp`
+  and the rest); `delete_perm_unicode` `3 items left [s]` (the worker refuses `s\dot.` with 123, the copy
+  guard). Two Inbox items (below); KNOWN entries for the three rows.
+- Host check of try 5: the registry hash unchanged, the clipboard hash changed. Checked read-only without
+  showing the content: 99 characters, formats of a Chromium browser (HTML Format, Chromium internal source
+  ...), no path of the suite - the person at the machine copied something. The summary now also names the
+  program that owns the clipboard at the end.
+- **Negative control (T009)**: `-Build` the 0.6.1 portable ZIP (`build\tandemcommander\tandemcommander-0.6.1-x64-portable.zip`,
+  unpacked to `%TEMP%`), `-States cp1250-lpe1 -Tests view`: `view_lp32000` **FAIL** `crash: exit code
+  0xC0000374; crash: event in the Application log` (Application Error 1000 `tandemcommander.exe` 0.6.1.200,
+  module ntdll.dll, exception 0xc0000374; WER 1001 APPCRASH twice). The current build: `view_lp32000` PASS
+  (try 3). The portable edition keeps its settings in its own folder, so it ran in Czech: every view row also
+  failed its title check ("Prohlizec") - and its long-path titles show the first 259 bytes (P2 before).
+
+- **Full run 1 (T011)**: `run-regression.ps1 -Out %TEMP%\tc523_full1` (all four states, all groups, Release at
+  443eda7f2 + P1 / P2): 19:23:22 - 20:35:38 = **72 minutes** (SC-005: two hours), about 17 minutes per state plus
+  the restarts. **218 PASS, 2 FAIL, 28 KNOWN** (`probe/full-run1-summary.txt`, `probe/full-run1-host.log`).
+  Each state measured as asked: cp1250 states ACP / OEMCP 1250 / 852, UTF-8 states 65001 / 65001 (registry
+  and process), LongPathsEnabled 1 / 0 (registry and `RtlAreLongPathsEnabled` of the process). The seven KNOWN
+  rows are the same in all four states; `LongPathsEnabled` 0 changed no row (the program uses `\\?\` itself).
+  The two FAIL rows: `unpack_legacy_cp852` in both UTF-8 states - P3 below. Host registry key unchanged; the
+  clipboard hash changed - checked read-only without showing it: 17 characters of text from a Chromium
+  browser, no path of the suite, no file list (the person at the machine; the sandbox has no clipboard
+  redirection).
+- **Negative control T010, KNOWN rule** (offline, `probe/nc_known.ps1`): the suite's `Save-Row` taken from
+  `lib.ps1` by the PowerShell parser and fed seven rows - an entry matching every reason (`.*`) of a crash row
+  leaves it FAIL; a disk row with one more missing item than its entry names is FAIL; a row with an extra
+  reason is FAIL; an entry of another test does not apply. 7 of 7 as expected; the same script against a
+  copy of `lib.ps1` without the crash guard (`if ($crash.Count -eq 0)` -> `if ($true)`) reports the crash
+  row KNOWN (1 wrong) - the control sees the defect it guards against.
+
+- **P3 after** (Release with the ZIP fix): `-States utf8-lpe1,utf8-lpe0 -Tests unpack` -> 8 PASS / 0 FAIL / 2 KNOWN
+  (`unpack_legacy_cp852` PASS OK=3 in both UTF-8 states); `-States cp1250-lpe1 -Tests unpack` -> 4 PASS / 0 FAIL /
+  1 KNOWN (`unpack_legacy_cp852` PASS - the legacy system is unchanged). Host registry unchanged in both.
+- **Host clipboard during the runs**: full run 1 and the P3 re-run ended with another clipboard hash (text of
+  a browser, then empty). A read-only watch of the clipboard sequence number and owner (no content,
+  `GetClipboardSequenceNumber`, every 250 ms) during the next two runs (two sandboxes started, restarted
+  and stopped, 20:45 - 20:52) saw no change at all, and their summaries say `unchanged: True`: the sandbox
+  does not touch the host clipboard; the earlier changes were the person at the machine.
+- **Negative control T010, disk** (`-States cp1250-lpe1 -Tests copy -Manifest C:\map\out\bad_manifest.csv`, the
+  manifest of full run 1 plus one row `u\nc2_missing.txt` that is never created): `copy_unicode` **FAIL** `disk:
+  HASH_MISMATCH=3 MISSING=3 OK=122 [MISSING s\dot.; MISSING s\space; HASH_MISMATCH z\unicode.zip; ...; MISSING
+  u\nc2_missing.txt]` - the missing item is seen, and the row is no longer KNOWN (its entry names exactly the two
+  known names). The three `HASH_MISMATCH` were a suite defect found by the control: `ZipArchive` stamps each
+  member with the current time, so the generated archives differed from run to run. `make_testdata.ps1` now
+  sets a fixed time; two generations give byte-equal archives. A manifest generated on the host under
+  another root does not fit (lengths and texts depend on the root, `HASH_MISMATCH=77`, `EXTRA=44`) - README says
+  to take the manifest of an earlier run. Repeated with the fixed generator and the manifest of a sandbox run
+  made with it: `copy_unicode` **FAIL** `disk: MISSING=3 OK=125 [MISSING s\dot.; MISSING s\space; MISSING
+  u\nc2_missing.txt]` - exactly the added item; `copy_long` PASS; the `manifest.csv` of the two sandbox
+  generations byte-equal (`cmp`).
+
+### Inbox items (stop-rules rule 11)
+
+- `copy-refuses-a-file-whose-name-ends-with-a-dot-or-a-space` (bug, severity 4, file-ops) - Copy and the
+  permanent delete refuse `dot.` / `space ` (the worker's `FileNameIsInvalid` guard, error 123). Not fixed here:
+  lifting a guard against reading or writing another file needs an audit of every call of the worker on the
+  names - a data-safety change of its own.
+- `delete-to-the-recycle-bin-leaves-what-the-recycle-bin` (bug, severity 5, file-ops) - items 518 sets aside
+  are deleted "permanently" through the same shell that refused them (`CShellDelete` SHDEL_PERMANENT): error
+  122 for 255-unit names, nothing for the 32,000 chain; a folder with names the shell trims ends in "Item not
+  found". Not fixed here: which engine permanently deletes the user's data after 518's question is a
+  data-safety change of its own.
+- `run-the-long-path-and-unicode-regression-suite-before-every` (decision, severity 5) - the item's *Approach*:
+  the release steps change only after the maintainer agrees.
+- `other-archive-plug-ins-read-legacy-names-as-utf-8-under-the` (bug, severity 4, archives, `leftover:523`) -
+  P3 is fixed for ZIP, where it was measured; TAR, UnCAB, UnISO, UnMIME and UnRAR read legacy names in the
+  system code page the same way (code at 523, not measured: the suite has no legacy sample of those formats).
+
+### Findings fixed on the way (stop-rules rule 11)
+
+- **P1 - Ctrl+C copies nothing for names the shell cannot parse** (severity 3, `src/shellsup.cpp`
+  `ShellAction` copy/cut to the clipboard). Feature 027 builds its own wide CF_HDROP only for selections with
+  a full name of MAX_PATH or more; otherwise the shell's "copy" verb is used, and `CreateIContextMenu2`
+  gives no menu when one selected name is `dot.`, `space ` or a device name - nothing reached the clipboard,
+  without a message. Now the own CF_HDROP is placed also when the shell route gives no menu. Before:
+  `browse_s` FAIL (panel=0 of 17, clipboard empty). After: see try 3.
+- **P2 - the viewer's title of a long path** (severity 2, `src/viewer3.cpp` `SetViewerCaption`): the title
+  was the first 259 bytes of the full name. Now a name of 259 bytes or more shows `...` and the end of the
+  path (cut at a whole character), so the file's name is in the title. Before: `view_lp1000` /
+  `view_lp32000` titles ending `...\D003_abcdefgh - Viewer`. After: see try 3.
+- **P3 - a legacy ZIP's names under "Beta: Use Unicode UTF-8"** (severity 4: wrong names, a workaround is to
+  switch the setting off; reach: a rare setting; found by full run 1, the item's UTF-8 states).
+  `CZipCommon::ProcessName` (`src/plugins/zip/common.cpp`) reads a name without the UTF-8 flag in `CP_OEMCP`
+  (or `CP_ACP`); with the setting both are 65001, so the CP852 names became U+FFFD for every Czech letter, and
+  two names differing only in those letters would be one name (`EXTRA legacy\\uFFFDlu\uFFFDou\uFFFDk\uFFFD
+  k\uFFFD\uFFFD.txt`, `MISSING legacy\\u017Elu\u0165ou\u010Dk\u00FD k\u016F\u0148.txt`). Now
+  `SplLegacyNameCodePage` (new header-only `src/plugins/shared/spllegacycp.h`): when the system code page
+  asked for is UTF-8 and the bytes are not valid UTF-8, the name is read in the system locale's legacy code
+  page (`GetLocaleInfoEx(LOCALE_NAME_SYSTEM_DEFAULT, LOCALE_IDEFAULTCODEPAGE / LOCALE_IDEFAULTANSICODEPAGE)`,
+  Czech: 852 / 1250); valid UTF-8 stays UTF-8 (a packer on a UTF-8 system writes UTF-8 without the flag),
+  and a legacy system is unchanged. saltests `TestLegacyCp523` (the pure rule `SplLegacyCodePageChoose` and
+  the system calls on this machine). Before: full run 1, FAIL in both UTF-8 states. After: below.
+
+## Checks (step 6)
+
+- T013: the `.ps1` / `.cs` files of `tools/regression` are UTF-8 with BOM and ASCII-only (Windows PowerShell 5.1
+  reads a file without BOM in the code page); `README.md` and `known-failures.json` without BOM like the other
+  Markdown and JSON files of the repository. `python tools/check_encoding.py --strict` -> `TOTAL: 0 finding(s)`;
+  `--plugins --strict` -> `SHIPPED: 0`; `python tools/check_cp_calls.py` -> OK.
+- `.\build.cmd release` -> BUILD SUCCEEDED (with P3); `.\build.cmd` (Debug x64) -> exit 0, BUILD SUCCEEDED;
+  saltests `662279 checks, 0 failed` (522: 662,259; +20 of `TestLegacyCp523`).
+- The item's measurement repeated: full run 1 (218 PASS / 2 FAIL / 28 KNOWN, the FAIL = P3) and the P3 re-runs
+  (both UTF-8 states and cp1250: `unpack_legacy_cp852` PASS); the negative controls T009 / T010 fail as they must.

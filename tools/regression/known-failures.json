@@ -1,0 +1,51 @@
+[
+  {
+    "test": "copy_unicode",
+    "states": ["*"],
+    "match": "^disk: MISSING=2 OK=\\d+ \\[MISSING s\\\\dot\\.; MISSING s\\\\space\\]$",
+    "slug": "copy-refuses-a-file-whose-name-ends-with-a-dot-or-a-space",
+    "why": "Copy (F5) refuses a file whose name ends with a dot or a space (error 123); folders and Move are fine"
+  },
+  {
+    "test": "delete_perm_unicode",
+    "states": ["*"],
+    "match": "^disk: 3 items left \\[s\\]$",
+    "slug": "copy-refuses-a-file-whose-name-ends-with-a-dot-or-a-space",
+    "why": "the program's permanent delete refuses s\\dot. and s\\space with error 123, so the folder s stays"
+  },
+  {
+    "test": "delete_unicode",
+    "states": ["*"],
+    "match": "^disk: \\d+ items left \\[c, s\\]$",
+    "slug": "delete-to-the-recycle-bin-leaves-what-the-recycle-bin",
+    "why": "the shell stops at s (names it trims: 'Item not found'); c (255-unit names) is set aside and the shell's permanent delete fails with error 122"
+  },
+  {
+    "test": "delete_long",
+    "states": ["*"],
+    "match": "^disk: 320 items left \\[lp\\]$",
+    "slug": "delete-to-the-recycle-bin-leaves-what-the-recycle-bin",
+    "why": "lp (the 32,000-character chain) is set aside and the shell's permanent delete does not delete it"
+  },
+  {
+    "test": "pack_c255",
+    "states": ["*"],
+    "match": "^disk: MISSING=4 OK=3 \\[MISSING c\\\\d255_",
+    "slug": "plug-in-interface-for-long-paths",
+    "why": "names relative to the packed folder are 259-byte buffers of the plug-in interface: a 255-unit folder + x.txt and the 251-letter Chinese, 128-unit emoji and long Czech names (over 259 bytes of UTF-8) are refused with 'Name ... with full path is too long'"
+  },
+  {
+    "test": "pack_long",
+    "states": ["*"],
+    "match": "^disk: MISSING=13 OK=9$",
+    "slug": "plug-in-interface-for-long-paths",
+    "why": "the packer gets the names relative to the packed folder in 259-byte buffers of the plug-in interface: deeper items are refused with 'Name ... with full path is too long'"
+  },
+  {
+    "test": "unpack_browse_longpath",
+    "states": ["*"],
+    "match": "^disk: MISSING=12$",
+    "slug": "plug-in-interface-for-long-paths",
+    "why": "an archive listing holds folder paths of up to 259 bytes ('Cannot add 1 or more files to the list. The total path is too long')"
+  }
+]

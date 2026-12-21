@@ -14,6 +14,7 @@
 #include "spl_arc.h"
 #include "spl_menu.h"
 #include "dbg.h"
+#include "spllegacycp.h" // feature 523: legacy names on a system with the UTF-8 code pages
 
 #include "array2.h"
 
@@ -1667,6 +1668,9 @@ int CZipCommon::ProcessName(CFileHeader* fileHeader, char* outputName)
             ((fileHeader->Version >> 8 == HS_NTFS /*11*/) &&
              (((fileHeader->Version & 0xFF) <= 20) || ((fileHeader->Version & 0xFF) >= 25))))
             cp = CP_OEMCP;
+        // feature 523: on a system with "Beta: Use Unicode UTF-8" both code pages are UTF-8 -
+        // a name that is not UTF-8 is read in the system locale's legacy code page (spllegacycp.h)
+        cp = SplLegacyNameCodePage(cp, sour, (int)len);
         int wlen = MultiByteToWideChar(cp, 0, sour, (int)len, NULL, 0);
         if (wlen > 0)
         {

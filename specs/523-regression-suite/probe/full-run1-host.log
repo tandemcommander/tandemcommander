@@ -1,0 +1,275 @@
+﻿19:23:23 run-regression: build D:\Projects\tandemcommander\build\tandemcommander\Release_x64; states cp1250-lpe1,cp1250-lpe0,utf8-lpe1,utf8-lpe0; tests all; out C:\Users\pavel\AppData\Local\Temp\tc523_full1
+19:23:23 build version 0.6.1 (x64)
+19:23:23 host before: registry 00D5C69D791DF47F84F3575CCEA497DFF1419B102E158F17E3140DE46F1FA385; clipboard sha 31292CFE90A43D62
+19:23:24 sandbox b72dce15-1bd5-45eb-83e8-40e1cd09201b started (no network, no clipboard redirection)
+19:23:51 sandbox ready (user session)
+19:23:54 code page 1250 written (OEM 852, MAC 10029)
+19:23:54 restarting the sandbox
+19:24:49 sandbox ready (user session)
+19:24:50 state cp1250-lpe1 (code page 1250, LongPathsEnabled 1) started
+19:42:51 state cp1250-lpe1: 62 rows, 0 FAIL, 7 KNOWN
+19:42:51 state cp1250-lpe0 (code page 1250, LongPathsEnabled 0) started
+20:00:07 state cp1250-lpe0: 62 rows, 0 FAIL, 7 KNOWN
+20:00:08 code page 65001 written (OEM 65001, MAC 65001)
+20:00:08 restarting the sandbox
+20:01:04 sandbox ready (user session)
+20:01:04 state utf8-lpe1 (code page 65001, LongPathsEnabled 1) started
+20:18:20 state utf8-lpe1: 62 rows, 1 FAIL, 7 KNOWN
+20:18:20 state utf8-lpe0 (code page 65001, LongPathsEnabled 0) started
+20:35:36 state utf8-lpe0: 62 rows, 1 FAIL, 7 KNOWN
+20:35:37 sandbox b72dce15-1bd5-45eb-83e8-40e1cd09201b stopped
+20:35:37 # State:              cp1250-lpe1 ; Measured ACP/OEMCP: 1250 / 852 ; Registry ACP/OEMCP/MACCP: 1250 / 852 / 10029 ; LongPathsEnabled:   registry 1, process True
+20:35:37 cp1250-lpe1  browse_u                     PASS  
+20:35:37 cp1250-lpe1  browse_x                     PASS  
+20:35:37 cp1250-lpe1  browse_n                     PASS  
+20:35:37 cp1250-lpe1  browse_w                     PASS  
+20:35:37 cp1250-lpe1  browse_s                     PASS  
+20:35:37 cp1250-lpe1  browse_c                     PASS  
+20:35:37 cp1250-lpe1  browse_b                     PASS  
+20:35:37 cp1250-lpe1  browse_t                     PASS  
+20:35:37 cp1250-lpe1  browse_lf                    PASS  
+20:35:37 cp1250-lpe1  walk_ld300                   PASS  
+20:35:37 cp1250-lpe1  walk_ld1000                  PASS  
+20:35:37 cp1250-lpe1  walk_lp1000                  PASS  
+20:35:37 cp1250-lpe1  walk_lp32000                 PASS  
+20:35:37 cp1250-lpe1  walk_lu300                   PASS  
+20:35:37 cp1250-lpe1  walk_dp150                   PASS  
+20:35:37 cp1250-lpe1  cmdline_65E5672C             PASS  
+20:35:37 cp1250-lpe1  cmdline_D83DDCC1             PASS  
+20:35:37 cp1250-lpe1  cmdline_007A030C             PASS  
+20:35:37 cp1250-lpe1  cmdline_00640069             PASS  
+20:35:37 cp1250-lpe1  copy_unicode                 KNOWN disk: MISSING=2 OK=125 [MISSING s\dot.; MISSING s\space] [known: copy-refuses-a-file-whose-name-ends-with-a-dot-or-a-space]
+20:35:37 cp1250-lpe1  copy_long                    PASS  
+20:35:37 cp1250-lpe1  move_unicode                 PASS  
+20:35:37 cp1250-lpe1  move_long                    PASS  
+20:35:37 cp1250-lpe1  delete_unicode               KNOWN disk: 24 items left [c, s] [known: delete-to-the-recycle-bin-leaves-what-the-recycle-bin]
+20:35:37 cp1250-lpe1  delete_long                  KNOWN disk: 320 items left [lp] [known: delete-to-the-recycle-bin-leaves-what-the-recycle-bin]
+20:35:37 cp1250-lpe1  delete_perm_unicode          KNOWN disk: 3 items left [s] [known: copy-refuses-a-file-whose-name-ends-with-a-dot-or-a-space]
+20:35:37 cp1250-lpe1  delete_perm_long             PASS  
+20:35:37 cp1250-lpe1  rename_cs_to_mix             PASS  
+20:35:37 cp1250-lpe1  rename_emoji_to_mix          PASS  
+20:35:37 cp1250-lpe1  rename_nfc_to_nfd            PASS  
+20:35:37 cp1250-lpe1  rename_to_surrogate          PASS  
+20:35:37 cp1250-lpe1  rename_in_lp300              PASS  
+20:35:37 cp1250-lpe1  find_name_ja                 PASS  
+20:35:37 cp1250-lpe1  find_name_cs                 PASS  
+20:35:37 cp1250-lpe1  find_name_emoji              PASS  
+20:35:37 cp1250-lpe1  find_name_surrogate          PASS  
+20:35:37 cp1250-lpe1  find_name_nfd                PASS  
+20:35:37 cp1250-lpe1  find_name_F32000             PASS  
+20:35:37 cp1250-lpe1  find_name_F1000              PASS  
+20:35:37 cp1250-lpe1  find_content_ascii           PASS  
+20:35:37 cp1250-lpe1  find_content_cs              PASS  
+20:35:37 cp1250-lpe1  find_content_ja              PASS  
+20:35:37 cp1250-lpe1  view_t_utf8_bom              PASS  
+20:35:37 cp1250-lpe1  view_t_utf16le               PASS  
+20:35:37 cp1250-lpe1  view_t_cp1250                PASS  
+20:35:37 cp1250-lpe1  view_t_hledunu_uuu_uu        PASS  
+20:35:37 cp1250-lpe1  view_name_ja                 PASS  
+20:35:37 cp1250-lpe1  view_name_surrogate          PASS  
+20:35:37 cp1250-lpe1  view_name_cjk255             PASS  
+20:35:37 cp1250-lpe1  view_lp1000                  PASS  
+20:35:37 cp1250-lpe1  view_lp32000                 PASS  
+20:35:37 cp1250-lpe1  compare_unicode              PASS  
+20:35:37 cp1250-lpe1  compare_lu300                PASS  
+20:35:37 cp1250-lpe1  compare_ld1000               PASS  
+20:35:37 cp1250-lpe1  pack_unicode                 PASS  
+20:35:37 cp1250-lpe1  pack_c255                    KNOWN disk: MISSING=4 OK=3 [MISSING c\d255_abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghij\x.txt; MISSING c\\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C.txt; MISSING c\e\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00.txt; MISSING c\P\u0159\u00EDli\u0161\u017Elu\u0165ou\u010Dk\u00FDP\u0159\u00EDli\u0161\u017Elu\u0165ou\u010Dk\u00FDP\u0159\u00EDli\u0161\u017Elu\u0165ou\u010Dk\u00FDP\u0159\u00EDli\u0161\u017Elu\u0165ou\u010Dk\u00FDP\u0159\u00EDli\u0161\u017Elu\u0165ou\u010Dk\u00FDP\u0159\u00EDli\u0161\u017Elu\u0165ou\u010Dk\u00FDP\u0159\u00EDli\u0161\u017Elu\u0165ou\u010Dk\u00FDP\u0159\u00EDli\u0161\u017Elu\u0165ou\u010Dk\u00FDP\u0159\u00EDli\u0161\u017Elu\u0165ou\u010Dk\u00FDP\u0159\u00EDli\u0161\u017Elu\u0165ou\u010Dk\u00FDP\u0159\u00EDli\u0161\u017Elu\u0165ou\u010Dk\u00FDP\u0159\u00EDli\u0161\u017Elu\u0165ou\u010Dk\u00FDP\u0159\u00EDli\u0161\u017Elu\u0165ou\u010Dk\u00FDP\u0159\u00EDli\u0161\u017Elu\u0165ou\u010Dk\u00FDP\u0159\u00EDli\u0161\u017Elu\u0165ou\u010Dk\u00FDP\u0159\u00EDli\u0161\u017Elu\u0165ou\u010Dk\u00FDP\u0159\u00EDli\u0161\u017Elu\u0165o.txt] [known: plug-in-interface-for-long-paths]
+20:35:37 cp1250-lpe1  pack_long                    KNOWN disk: MISSING=13 OK=9 [known: plug-in-interface-for-long-paths]
+20:35:37 cp1250-lpe1  unpack_unicode               PASS  
+20:35:37 cp1250-lpe1  unpack_longpath              PASS  
+20:35:37 cp1250-lpe1  unpack_legacy_cp852          PASS  
+20:35:37 cp1250-lpe1  unpack_browse_unicode        PASS  
+20:35:37 cp1250-lpe1  unpack_browse_longpath       KNOWN disk: MISSING=12 [known: plug-in-interface-for-long-paths]
+20:35:37 # State:              cp1250-lpe0 ; Measured ACP/OEMCP: 1250 / 852 ; Registry ACP/OEMCP/MACCP: 1250 / 852 / 10029 ; LongPathsEnabled:   registry 0, process False
+20:35:37 cp1250-lpe0  browse_u                     PASS  
+20:35:37 cp1250-lpe0  browse_x                     PASS  
+20:35:37 cp1250-lpe0  browse_n                     PASS  
+20:35:37 cp1250-lpe0  browse_w                     PASS  
+20:35:37 cp1250-lpe0  browse_s                     PASS  
+20:35:37 cp1250-lpe0  browse_c                     PASS  
+20:35:37 cp1250-lpe0  browse_b                     PASS  
+20:35:37 cp1250-lpe0  browse_t                     PASS  
+20:35:37 cp1250-lpe0  browse_lf                    PASS  
+20:35:37 cp1250-lpe0  walk_ld300                   PASS  
+20:35:37 cp1250-lpe0  walk_ld1000                  PASS  
+20:35:37 cp1250-lpe0  walk_lp1000                  PASS  
+20:35:37 cp1250-lpe0  walk_lp32000                 PASS  
+20:35:37 cp1250-lpe0  walk_lu300                   PASS  
+20:35:37 cp1250-lpe0  walk_dp150                   PASS  
+20:35:37 cp1250-lpe0  cmdline_65E5672C             PASS  
+20:35:37 cp1250-lpe0  cmdline_D83DDCC1             PASS  
+20:35:37 cp1250-lpe0  cmdline_007A030C             PASS  
+20:35:37 cp1250-lpe0  cmdline_00640069             PASS  
+20:35:37 cp1250-lpe0  copy_unicode                 KNOWN disk: MISSING=2 OK=125 [MISSING s\dot.; MISSING s\space] [known: copy-refuses-a-file-whose-name-ends-with-a-dot-or-a-space]
+20:35:37 cp1250-lpe0  copy_long                    PASS  
+20:35:37 cp1250-lpe0  move_unicode                 PASS  
+20:35:37 cp1250-lpe0  move_long                    PASS  
+20:35:37 cp1250-lpe0  delete_unicode               KNOWN disk: 24 items left [c, s] [known: delete-to-the-recycle-bin-leaves-what-the-recycle-bin]
+20:35:37 cp1250-lpe0  delete_long                  KNOWN disk: 320 items left [lp] [known: delete-to-the-recycle-bin-leaves-what-the-recycle-bin]
+20:35:37 cp1250-lpe0  delete_perm_unicode          KNOWN disk: 3 items left [s] [known: copy-refuses-a-file-whose-name-ends-with-a-dot-or-a-space]
+20:35:37 cp1250-lpe0  delete_perm_long             PASS  
+20:35:37 cp1250-lpe0  rename_cs_to_mix             PASS  
+20:35:37 cp1250-lpe0  rename_emoji_to_mix          PASS  
+20:35:37 cp1250-lpe0  rename_nfc_to_nfd            PASS  
+20:35:37 cp1250-lpe0  rename_to_surrogate          PASS  
+20:35:37 cp1250-lpe0  rename_in_lp300              PASS  
+20:35:37 cp1250-lpe0  find_name_ja                 PASS  
+20:35:37 cp1250-lpe0  find_name_cs                 PASS  
+20:35:37 cp1250-lpe0  find_name_emoji              PASS  
+20:35:37 cp1250-lpe0  find_name_surrogate          PASS  
+20:35:37 cp1250-lpe0  find_name_nfd                PASS  
+20:35:37 cp1250-lpe0  find_name_F32000             PASS  
+20:35:37 cp1250-lpe0  find_name_F1000              PASS  
+20:35:37 cp1250-lpe0  find_content_ascii           PASS  
+20:35:37 cp1250-lpe0  find_content_cs              PASS  
+20:35:37 cp1250-lpe0  find_content_ja              PASS  
+20:35:37 cp1250-lpe0  view_t_utf8_bom              PASS  
+20:35:37 cp1250-lpe0  view_t_utf16le               PASS  
+20:35:37 cp1250-lpe0  view_t_cp1250                PASS  
+20:35:37 cp1250-lpe0  view_t_hledunu_uuu_uu        PASS  
+20:35:37 cp1250-lpe0  view_name_ja                 PASS  
+20:35:37 cp1250-lpe0  view_name_surrogate          PASS  
+20:35:37 cp1250-lpe0  view_name_cjk255             PASS  
+20:35:37 cp1250-lpe0  view_lp1000                  PASS  
+20:35:37 cp1250-lpe0  view_lp32000                 PASS  
+20:35:37 cp1250-lpe0  compare_unicode              PASS  
+20:35:37 cp1250-lpe0  compare_lu300                PASS  
+20:35:37 cp1250-lpe0  compare_ld1000               PASS  
+20:35:37 cp1250-lpe0  pack_unicode                 PASS  
+20:35:37 cp1250-lpe0  pack_c255                    KNOWN disk: MISSING=4 OK=3 [MISSING c\d255_abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghij\x.txt; MISSING c\\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C.txt; MISSING c\e\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00.txt; MISSING c\P\u0159\u00EDli\u0161\u017Elu\u0165ou\u010Dk\u00FDP\u0159\u00EDli\u0161\u017Elu\u0165ou\u010Dk\u00FDP\u0159\u00EDli\u0161\u017Elu\u0165ou\u010Dk\u00FDP\u0159\u00EDli\u0161\u017Elu\u0165ou\u010Dk\u00FDP\u0159\u00EDli\u0161\u017Elu\u0165ou\u010Dk\u00FDP\u0159\u00EDli\u0161\u017Elu\u0165ou\u010Dk\u00FDP\u0159\u00EDli\u0161\u017Elu\u0165ou\u010Dk\u00FDP\u0159\u00EDli\u0161\u017Elu\u0165ou\u010Dk\u00FDP\u0159\u00EDli\u0161\u017Elu\u0165ou\u010Dk\u00FDP\u0159\u00EDli\u0161\u017Elu\u0165ou\u010Dk\u00FDP\u0159\u00EDli\u0161\u017Elu\u0165ou\u010Dk\u00FDP\u0159\u00EDli\u0161\u017Elu\u0165ou\u010Dk\u00FDP\u0159\u00EDli\u0161\u017Elu\u0165ou\u010Dk\u00FDP\u0159\u00EDli\u0161\u017Elu\u0165ou\u010Dk\u00FDP\u0159\u00EDli\u0161\u017Elu\u0165ou\u010Dk\u00FDP\u0159\u00EDli\u0161\u017Elu\u0165ou\u010Dk\u00FDP\u0159\u00EDli\u0161\u017Elu\u0165o.txt] [known: plug-in-interface-for-long-paths]
+20:35:37 cp1250-lpe0  pack_long                    KNOWN disk: MISSING=13 OK=9 [known: plug-in-interface-for-long-paths]
+20:35:37 cp1250-lpe0  unpack_unicode               PASS  
+20:35:37 cp1250-lpe0  unpack_longpath              PASS  
+20:35:37 cp1250-lpe0  unpack_legacy_cp852          PASS  
+20:35:37 cp1250-lpe0  unpack_browse_unicode        PASS  
+20:35:37 cp1250-lpe0  unpack_browse_longpath       KNOWN disk: MISSING=12 [known: plug-in-interface-for-long-paths]
+20:35:37 # State:              utf8-lpe1 ; Measured ACP/OEMCP: 65001 / 65001 ; Registry ACP/OEMCP/MACCP: 65001 / 65001 / 65001 ; LongPathsEnabled:   registry 1, process True
+20:35:38 utf8-lpe1    browse_u                     PASS  
+20:35:38 utf8-lpe1    browse_x                     PASS  
+20:35:38 utf8-lpe1    browse_n                     PASS  
+20:35:38 utf8-lpe1    browse_w                     PASS  
+20:35:38 utf8-lpe1    browse_s                     PASS  
+20:35:38 utf8-lpe1    browse_c                     PASS  
+20:35:38 utf8-lpe1    browse_b                     PASS  
+20:35:38 utf8-lpe1    browse_t                     PASS  
+20:35:38 utf8-lpe1    browse_lf                    PASS  
+20:35:38 utf8-lpe1    walk_ld300                   PASS  
+20:35:38 utf8-lpe1    walk_ld1000                  PASS  
+20:35:38 utf8-lpe1    walk_lp1000                  PASS  
+20:35:38 utf8-lpe1    walk_lp32000                 PASS  
+20:35:38 utf8-lpe1    walk_lu300                   PASS  
+20:35:38 utf8-lpe1    walk_dp150                   PASS  
+20:35:38 utf8-lpe1    cmdline_65E5672C             PASS  
+20:35:38 utf8-lpe1    cmdline_D83DDCC1             PASS  
+20:35:38 utf8-lpe1    cmdline_007A030C             PASS  
+20:35:38 utf8-lpe1    cmdline_00640069             PASS  
+20:35:38 utf8-lpe1    copy_unicode                 KNOWN disk: MISSING=2 OK=125 [MISSING s\dot.; MISSING s\space] [known: copy-refuses-a-file-whose-name-ends-with-a-dot-or-a-space]
+20:35:38 utf8-lpe1    copy_long                    PASS  
+20:35:38 utf8-lpe1    move_unicode                 PASS  
+20:35:38 utf8-lpe1    move_long                    PASS  
+20:35:38 utf8-lpe1    delete_unicode               KNOWN disk: 24 items left [c, s] [known: delete-to-the-recycle-bin-leaves-what-the-recycle-bin]
+20:35:38 utf8-lpe1    delete_long                  KNOWN disk: 320 items left [lp] [known: delete-to-the-recycle-bin-leaves-what-the-recycle-bin]
+20:35:38 utf8-lpe1    delete_perm_unicode          KNOWN disk: 3 items left [s] [known: copy-refuses-a-file-whose-name-ends-with-a-dot-or-a-space]
+20:35:38 utf8-lpe1    delete_perm_long             PASS  
+20:35:38 utf8-lpe1    rename_cs_to_mix             PASS  
+20:35:38 utf8-lpe1    rename_emoji_to_mix          PASS  
+20:35:38 utf8-lpe1    rename_nfc_to_nfd            PASS  
+20:35:38 utf8-lpe1    rename_to_surrogate          PASS  
+20:35:38 utf8-lpe1    rename_in_lp300              PASS  
+20:35:38 utf8-lpe1    find_name_ja                 PASS  
+20:35:38 utf8-lpe1    find_name_cs                 PASS  
+20:35:38 utf8-lpe1    find_name_emoji              PASS  
+20:35:38 utf8-lpe1    find_name_surrogate          PASS  
+20:35:38 utf8-lpe1    find_name_nfd                PASS  
+20:35:38 utf8-lpe1    find_name_F32000             PASS  
+20:35:38 utf8-lpe1    find_name_F1000              PASS  
+20:35:38 utf8-lpe1    find_content_ascii           PASS  
+20:35:38 utf8-lpe1    find_content_cs              PASS  
+20:35:38 utf8-lpe1    find_content_ja              PASS  
+20:35:38 utf8-lpe1    view_t_utf8_bom              PASS  
+20:35:38 utf8-lpe1    view_t_utf16le               PASS  
+20:35:38 utf8-lpe1    view_t_cp1250                PASS  
+20:35:38 utf8-lpe1    view_t_hledunu_uuu_uu        PASS  
+20:35:38 utf8-lpe1    view_name_ja                 PASS  
+20:35:38 utf8-lpe1    view_name_surrogate          PASS  
+20:35:38 utf8-lpe1    view_name_cjk255             PASS  
+20:35:38 utf8-lpe1    view_lp1000                  PASS  
+20:35:38 utf8-lpe1    view_lp32000                 PASS  
+20:35:38 utf8-lpe1    compare_unicode              PASS  
+20:35:38 utf8-lpe1    compare_lu300                PASS  
+20:35:38 utf8-lpe1    compare_ld1000               PASS  
+20:35:38 utf8-lpe1    pack_unicode                 PASS  
+20:35:38 utf8-lpe1    pack_c255                    KNOWN disk: MISSING=4 OK=3 [MISSING c\d255_abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghij\x.txt; MISSING c\\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C.txt; MISSING c\e\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00.txt; MISSING c\P\u0159\u00EDli\u0161\u017Elu\u0165ou\u010Dk\u00FDP\u0159\u00EDli\u0161\u017Elu\u0165ou\u010Dk\u00FDP\u0159\u00EDli\u0161\u017Elu\u0165ou\u010Dk\u00FDP\u0159\u00EDli\u0161\u017Elu\u0165ou\u010Dk\u00FDP\u0159\u00EDli\u0161\u017Elu\u0165ou\u010Dk\u00FDP\u0159\u00EDli\u0161\u017Elu\u0165ou\u010Dk\u00FDP\u0159\u00EDli\u0161\u017Elu\u0165ou\u010Dk\u00FDP\u0159\u00EDli\u0161\u017Elu\u0165ou\u010Dk\u00FDP\u0159\u00EDli\u0161\u017Elu\u0165ou\u010Dk\u00FDP\u0159\u00EDli\u0161\u017Elu\u0165ou\u010Dk\u00FDP\u0159\u00EDli\u0161\u017Elu\u0165ou\u010Dk\u00FDP\u0159\u00EDli\u0161\u017Elu\u0165ou\u010Dk\u00FDP\u0159\u00EDli\u0161\u017Elu\u0165ou\u010Dk\u00FDP\u0159\u00EDli\u0161\u017Elu\u0165ou\u010Dk\u00FDP\u0159\u00EDli\u0161\u017Elu\u0165ou\u010Dk\u00FDP\u0159\u00EDli\u0161\u017Elu\u0165ou\u010Dk\u00FDP\u0159\u00EDli\u0161\u017Elu\u0165o.txt] [known: plug-in-interface-for-long-paths]
+20:35:38 utf8-lpe1    pack_long                    KNOWN disk: MISSING=13 OK=9 [known: plug-in-interface-for-long-paths]
+20:35:38 utf8-lpe1    unpack_unicode               PASS  
+20:35:38 utf8-lpe1    unpack_longpath              PASS  
+20:35:38 utf8-lpe1    unpack_legacy_cp852          FAIL  disk: EXTRA=2 MISSING=2 OK=1 [MISSING legacy\\u017Elu\u0165ou\u010Dk\u00FD k\u016F\u0148.txt; MISSING legacy\\u010D\u0159\u0161\u011B\u00FD\u00E1\u00ED\u00E9.txt; EXTRA legacy\\uFFFDlu\uFFFDou\uFFFDk\uFFFD k\uFFFD\uFFFD.txt not in the manifest (mangled or replaced name?); EXTRA legacy\\uFFFD\uFFFD\uFFFD\uFFFD\uC821\uFFFD.txt not in the manifest (mangled or replaced name?)]
+20:35:38 utf8-lpe1    unpack_browse_unicode        PASS  
+20:35:38 utf8-lpe1    unpack_browse_longpath       KNOWN disk: MISSING=12 [known: plug-in-interface-for-long-paths]
+20:35:38 # State:              utf8-lpe0 ; Measured ACP/OEMCP: 65001 / 65001 ; Registry ACP/OEMCP/MACCP: 65001 / 65001 / 65001 ; LongPathsEnabled:   registry 0, process False
+20:35:38 utf8-lpe0    browse_u                     PASS  
+20:35:38 utf8-lpe0    browse_x                     PASS  
+20:35:38 utf8-lpe0    browse_n                     PASS  
+20:35:38 utf8-lpe0    browse_w                     PASS  
+20:35:38 utf8-lpe0    browse_s                     PASS  
+20:35:38 utf8-lpe0    browse_c                     PASS  
+20:35:38 utf8-lpe0    browse_b                     PASS  
+20:35:38 utf8-lpe0    browse_t                     PASS  
+20:35:38 utf8-lpe0    browse_lf                    PASS  
+20:35:38 utf8-lpe0    walk_ld300                   PASS  
+20:35:38 utf8-lpe0    walk_ld1000                  PASS  
+20:35:38 utf8-lpe0    walk_lp1000                  PASS  
+20:35:38 utf8-lpe0    walk_lp32000                 PASS  
+20:35:38 utf8-lpe0    walk_lu300                   PASS  
+20:35:38 utf8-lpe0    walk_dp150                   PASS  
+20:35:38 utf8-lpe0    cmdline_65E5672C             PASS  
+20:35:38 utf8-lpe0    cmdline_D83DDCC1             PASS  
+20:35:38 utf8-lpe0    cmdline_007A030C             PASS  
+20:35:38 utf8-lpe0    cmdline_00640069             PASS  
+20:35:38 utf8-lpe0    copy_unicode                 KNOWN disk: MISSING=2 OK=125 [MISSING s\dot.; MISSING s\space] [known: copy-refuses-a-file-whose-name-ends-with-a-dot-or-a-space]
+20:35:38 utf8-lpe0    copy_long                    PASS  
+20:35:38 utf8-lpe0    move_unicode                 PASS  
+20:35:38 utf8-lpe0    move_long                    PASS  
+20:35:38 utf8-lpe0    delete_unicode               KNOWN disk: 24 items left [c, s] [known: delete-to-the-recycle-bin-leaves-what-the-recycle-bin]
+20:35:38 utf8-lpe0    delete_long                  KNOWN disk: 320 items left [lp] [known: delete-to-the-recycle-bin-leaves-what-the-recycle-bin]
+20:35:38 utf8-lpe0    delete_perm_unicode          KNOWN disk: 3 items left [s] [known: copy-refuses-a-file-whose-name-ends-with-a-dot-or-a-space]
+20:35:38 utf8-lpe0    delete_perm_long             PASS  
+20:35:38 utf8-lpe0    rename_cs_to_mix             PASS  
+20:35:38 utf8-lpe0    rename_emoji_to_mix          PASS  
+20:35:38 utf8-lpe0    rename_nfc_to_nfd            PASS  
+20:35:38 utf8-lpe0    rename_to_surrogate          PASS  
+20:35:38 utf8-lpe0    rename_in_lp300              PASS  
+20:35:38 utf8-lpe0    find_name_ja                 PASS  
+20:35:38 utf8-lpe0    find_name_cs                 PASS  
+20:35:38 utf8-lpe0    find_name_emoji              PASS  
+20:35:38 utf8-lpe0    find_name_surrogate          PASS  
+20:35:38 utf8-lpe0    find_name_nfd                PASS  
+20:35:38 utf8-lpe0    find_name_F32000             PASS  
+20:35:38 utf8-lpe0    find_name_F1000              PASS  
+20:35:38 utf8-lpe0    find_content_ascii           PASS  
+20:35:38 utf8-lpe0    find_content_cs              PASS  
+20:35:38 utf8-lpe0    find_content_ja              PASS  
+20:35:38 utf8-lpe0    view_t_utf8_bom              PASS  
+20:35:38 utf8-lpe0    view_t_utf16le               PASS  
+20:35:38 utf8-lpe0    view_t_cp1250                PASS  
+20:35:38 utf8-lpe0    view_t_hledunu_uuu_uu        PASS  
+20:35:38 utf8-lpe0    view_name_ja                 PASS  
+20:35:38 utf8-lpe0    view_name_surrogate          PASS  
+20:35:38 utf8-lpe0    view_name_cjk255             PASS  
+20:35:38 utf8-lpe0    view_lp1000                  PASS  
+20:35:38 utf8-lpe0    view_lp32000                 PASS  
+20:35:38 utf8-lpe0    compare_unicode              PASS  
+20:35:38 utf8-lpe0    compare_lu300                PASS  
+20:35:38 utf8-lpe0    compare_ld1000               PASS  
+20:35:38 utf8-lpe0    pack_unicode                 PASS  
+20:35:38 utf8-lpe0    pack_c255                    KNOWN disk: MISSING=4 OK=3 [MISSING c\d255_abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghij\x.txt; MISSING c\\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C\u8A9E\u65E5\u672C.txt; MISSING c\e\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00.txt; MISSING c\P\u0159\u00EDli\u0161\u017Elu\u0165ou\u010Dk\u00FDP\u0159\u00EDli\u0161\u017Elu\u0165ou\u010Dk\u00FDP\u0159\u00EDli\u0161\u017Elu\u0165ou\u010Dk\u00FDP\u0159\u00EDli\u0161\u017Elu\u0165ou\u010Dk\u00FDP\u0159\u00EDli\u0161\u017Elu\u0165ou\u010Dk\u00FDP\u0159\u00EDli\u0161\u017Elu\u0165ou\u010Dk\u00FDP\u0159\u00EDli\u0161\u017Elu\u0165ou\u010Dk\u00FDP\u0159\u00EDli\u0161\u017Elu\u0165ou\u010Dk\u00FDP\u0159\u00EDli\u0161\u017Elu\u0165ou\u010Dk\u00FDP\u0159\u00EDli\u0161\u017Elu\u0165ou\u010Dk\u00FDP\u0159\u00EDli\u0161\u017Elu\u0165ou\u010Dk\u00FDP\u0159\u00EDli\u0161\u017Elu\u0165ou\u010Dk\u00FDP\u0159\u00EDli\u0161\u017Elu\u0165ou\u010Dk\u00FDP\u0159\u00EDli\u0161\u017Elu\u0165ou\u010Dk\u00FDP\u0159\u00EDli\u0161\u017Elu\u0165ou\u010Dk\u00FDP\u0159\u00EDli\u0161\u017Elu\u0165ou\u010Dk\u00FDP\u0159\u00EDli\u0161\u017Elu\u0165o.txt] [known: plug-in-interface-for-long-paths]
+20:35:38 utf8-lpe0    pack_long                    KNOWN disk: MISSING=13 OK=9 [known: plug-in-interface-for-long-paths]
+20:35:38 utf8-lpe0    unpack_unicode               PASS  
+20:35:38 utf8-lpe0    unpack_longpath              PASS  
+20:35:38 utf8-lpe0    unpack_legacy_cp852          FAIL  disk: EXTRA=2 MISSING=2 OK=1 [MISSING legacy\\u017Elu\u0165ou\u010Dk\u00FD k\u016F\u0148.txt; MISSING legacy\\u010D\u0159\u0161\u011B\u00FD\u00E1\u00ED\u00E9.txt; EXTRA legacy\\uFFFDlu\uFFFDou\uFFFDk\uFFFD k\uFFFD\uFFFD.txt not in the manifest (mangled or replaced name?); EXTRA legacy\\uFFFD\uFFFD\uFFFD\uFFFD\uC821\uFFFD.txt not in the manifest (mangled or replaced name?)]
+20:35:38 utf8-lpe0    unpack_browse_unicode        PASS  
+20:35:38 utf8-lpe0    unpack_browse_longpath       KNOWN disk: MISSING=12 [known: plug-in-interface-for-long-paths]
+20:35:38 # host before: registry 00D5C69D791DF47F84F3575CCEA497DFF1419B102E158F17E3140DE46F1FA385; clipboard sha 31292CFE90A43D62
+20:35:38 # host after:  registry 00D5C69D791DF47F84F3575CCEA497DFF1419B102E158F17E3140DE46F1FA385; clipboard sha CBFE0B396EFC09F7  (unchanged: False; clipboard owner now: (none))
+20:35:38 # total: PASS 218, FAIL 2, KNOWN 28

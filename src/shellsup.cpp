@@ -2051,8 +2051,16 @@ void ShellAction(CFilesWindow* panel, CShellAction action, BOOL useSelection,
                 if (longPathClip)
                     clipboardSet = PlaceLongPathSelectionOnClipboard(panel, data.Indexes, (count == 0) ? 1 : count);
                 else
+                {
                     menu = CreateIContextMenu2(MainWindow->HWindow, shellPath, (count == 0) ? 1 : count,
                                                EnumFileNames, &data);
+                    // feature 523: the shell's parser also refuses names it would trim or read as a device
+                    // ('dot.', 'space ', 'CON', 'aux' - one such name in the selection is enough) and the
+                    // copy put nothing on the clipboard, without a word; the program's own CF_HDROP carries
+                    // every name as it is
+                    if (menu == NULL)
+                        clipboardSet = PlaceLongPathSelectionOnClipboard(panel, data.Indexes, (count == 0) ? 1 : count);
+                }
                 if (menu != NULL || clipboardSet)
                 {
                     if (menu != NULL)

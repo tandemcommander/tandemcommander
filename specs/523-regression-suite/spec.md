@@ -110,8 +110,8 @@ the code page and `LongPathsEnabled` the program saw.
 - **FR-008**: The command MUST end with a summary of passed and failed rows per state and an exit code equal to the number of failed rows (and a distinct non-zero code when it could not run at all).
 - **FR-009**: The command MUST NOT change the host: no host registry, clipboard or desktop change; the sandbox session runs on a hidden desktop; when a sandbox already runs the command refuses.
 - **FR-010**: The command MUST allow choosing states and tests (`-States`, `-Tests`) and the build (`-Build`), so a single failing row can be repeated.
-- **FR-012**: A failure the program has by design and that an open backlog item owns MAY be listed as known (test id, states, failure text, owning slug); the row is then `KNOWN`, shown in the summary, not counted in the exit code; a crash (FR-004) is never known.
 - **FR-011**: The suite's parts MUST be documented (README: what it tests, how to run, what fails a test, how long it takes, how to read the results) and be pure ASCII or UTF-8 with BOM like the rest of the repository.
+- **FR-012**: A failure the program has by design and that an open backlog item owns MAY be listed as known (test id, states, failure text, owning slug); the row is then `KNOWN`, shown in the summary, not counted in the exit code; a crash (FR-004) is never known.
 
 ### Key Entities
 

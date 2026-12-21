@@ -44,9 +44,19 @@ void CViewerWindow::SetViewerCaption()
     {
         if (FileName != NULL)
         {
-            lstrcpyn(caption, FileName, MAX_PATH); // caption according to the file
-            if ((int)strlen(FileName) >= MAX_PATH)
-                SalU8TrimIncompleteTail(caption);
+            int fileNameLen = (int)strlen(FileName);
+            if (fileNameLen >= MAX_PATH)
+            {
+                // feature 523: a long path showed its first 259 bytes - the title never reached the
+                // file's name; now "..." and the end of the path, starting at a whole character
+                const char* tail = FileName + fileNameLen - (MAX_PATH - 4);
+                while ((*tail & 0xC0) == 0x80)
+                    tail++;
+                strcpy(caption, "...");
+                strcat(caption, tail);
+            }
+            else
+                lstrcpyn(caption, FileName, MAX_PATH); // caption according to the file
         }
         else
             caption[0] = 0;
