@@ -8,7 +8,7 @@ source: manual
 who: agent
 created: 2026-12-20
 updated: 2026-12-21
-verified: -
+verified: 2026-12-21 4fb089cbe
 effort: L
 feature: -
 related: [plugin-encoding-scan-strict-in-build]
@@ -58,3 +58,4 @@ Found on 2026-12-20 while checking a comparison of the Open Salamander forks mad
 - 2026-12-20 — moved to Next
 - 2026-12-20 — maintainer decisions 2026-12-20: never split, ten attempts
 - 2026-12-21 — dependency forbid-code-page-windows-file-calls-in-the-core done in feature 520
+- 2026-12-21 — verified at 4fb089cbe: at 4fb089cbe no plug-in includes salnocpcalls.h and check_cp_calls scans the core only; a text scan finds about 280 listed-function calls in the 21 shipped plug-ins (e.g. checksum misc.cpp CreateFileA fallback)
