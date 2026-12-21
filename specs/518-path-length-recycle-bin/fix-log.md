@@ -328,3 +328,39 @@ Each claim checked in the code; handled:
 Checks after the fixes: build BUILD SUCCEEDED; saltests 662,068 checks, 0 failed; encoding guard
 TOTAL 0; probe **PASS 24, FAIL 0** (row MIXEDVOL added; registry identical, no Recycle Bin entries
 left).
+
+### Review 4 (independent agent, refute-first; HEAD 6183da6b7, full probe re-run: 24 PASS)
+
+Refuted on the way: a Cancel in the system's progress window (1,500 files) ends with
+`ERROR_CANCELLED`, aborted 0, no skipped items - taken as a cancel, no report. Findings:
+
+- **MUST-1** the drive-type precheck classified the ITEM with `MyGetDriveType`, which follows reparse
+  points: a symbolic link on C: to a network folder was set aside ("no Recycle Bin") and Yes would
+  have deleted it permanently, although Windows recycles the link (PreDeleteItem flags 0x282; the
+  target untouched) - against decision 2. Fixed: the type is that of the path's ROOT
+  (`ShellDeleteRootType`, `GetDriveTypeW` of "X:\" or "\\server\share\"); only removable, CD and
+  RAM-disk roots are set aside up front. New probe row LINKNET (a link to `\\localhost\C$\...`): the
+  link in the bin, the target kept, no question. Negative control (the old precheck, rebuilt): FAIL -
+  the link kept and asked about.
+- SHOULD-1 every network item was set aside up front, although Windows recycles a redirected folder
+  of the user on a share: network roots now go to the shell; one refusal sets the rest of the share
+  aside (the volume rule; on a network root the size is no condition - one large file must not cost
+  an operation per item; a redirected folder's bin smaller than that file makes the rule ask about
+  the other items, nothing lost). A failed `GetVolumePathNameW` on a network root keys by the root.
+  New probe row NETMANY (Find, 30 files through `\\localhost\C$`): one question after 4.3 s, all kept.
+- NOTE-1 (`MyGetDriveType` compares bytes) - no longer used by 518.
+- NOTE-2 the 259 / 260 measurement covers LongPathsEnabled = 1 (the process is long-path-aware);
+  LongPathsEnabled = 0 (the Windows default) makes the process behave as the plain one measured in
+  step 3 (the shell recycles up to ~2,000 units): the veto then simply never fires for those lengths,
+  and the probe rows LONGMANY / SETASIDE would see the items recycled. Recorded as such; not measured
+  separately (changing the system setting is not this run's).
+- NOTE-3 the question named two causes; a file larger than the Recycle Bin is a third measured one.
+  Fixed (severity 2, rule 11): IDS_SHDEL_SETASIDE / IDS_RECYCLE_TOOLONGFILE now say "their paths are
+  too long for it, they are too large for it, or their drive has no Recycle Bin"; the eight
+  translations written by hand and pinned (no DeepL); merge 0 gaps, `slt --verify` byte-exact.
+- NOTE-4 paths of 32,747 - 32,766 units are reported "too long" even after Yes (the shell cannot parse
+  them; Explorer cannot delete them either) - recorded as a limit.
+- NOTE-5 the format specifiers of all eight languages hold.
+
+Checks after the fixes: `build.cmd full` BUILD SUCCEEDED; saltests 662,068 checks, 0 failed; encoding
+guard TOTAL 0; probe **PASS 28, FAIL 0** (rows LINKNET and NETMANY added).

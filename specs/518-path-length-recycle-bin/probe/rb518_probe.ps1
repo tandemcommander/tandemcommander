@@ -74,6 +74,8 @@ function DeepFile([string]$Dir, [int]$Units, [string]$Ext = '') {
 }
 function Exists([string]$p) { return [IO.File]::Exists($LP + $p) -or [IO.Directory]::Exists($LP + $p) }
 # the original paths of this user's Recycle Bin entries under the fixture root ($I files, format 2)
+# the network form of a local path through the administrative share: \\localhost\C$\...
+function Unc-Of([string]$p) { return '\\localhost\' + $p.Substring(0, 1) + '$' + $p.Substring(2) }
 function Bin-Entries {
     $r = @()
     if (-not (Test-Path -LiteralPath $BinDir)) { return $r }
@@ -83,7 +85,7 @@ function Bin-Entries {
         if ([BitConverter]::ToInt64($b, 0) -eq 2) { $n = [BitConverter]::ToInt32($b, 24); $p = [Text.Encoding]::Unicode.GetString($b, 28, [Math]::Max(0, ($n - 1) * 2)) }
         else { $p = [Text.Encoding]::Unicode.GetString($b, 24, $b.Length - 24).TrimEnd([char]0) }
         if ($p.StartsWith('\\?\')) { $p = $p.Substring(4) }
-        if ($p.StartsWith($Root + '\', [StringComparison]::OrdinalIgnoreCase)) { $r += [pscustomobject]@{ Path = $p; I = $f.FullName } }
+        if ($p.StartsWith($Root + '\', [StringComparison]::OrdinalIgnoreCase) -or $p.StartsWith((Unc-Of $Root) + '\', [StringComparison]::OrdinalIgnoreCase)) { $r += [pscustomobject]@{ Path = $p; I = $f.FullName } }
     }
     return $r
 }
@@ -433,6 +435,71 @@ function Row-MixedVol {
     finally { if ($id) { End-Row 'MIXEDVOL' $id $null $before }; if ($drive) { cmd /c ('subst ' + $drive + ': /D') | Out-Null }; Bin-Purge }
 }
 
+function Row-LinkNet {
+    # review 4 of 518 (MUST-1): a link on C: to a network folder was set aside as "no Recycle Bin"
+    # (the drive type of what it points to); Windows recycles the link itself
+    if (-not (Want 'LINKNET')) { return }
+    $before = Reports; $id = 0
+    try {
+        Set-Recycle 1
+        $d = $Root + '\linknet'
+        $tgt = $Root + '\linktgt'
+        MkFile ($d + '\a.txt'); MkFile ($tgt + '\t.txt')
+        $link = $d + '\netlink'
+        $out = cmd /c ('mklink /D "' + $link + '" "' + (Unc-Of $tgt) + '"') 2>&1
+        if (-not [IO.Directory]::Exists($LP + $link)) { Row 'LINKNET' 'RUN' 'NOT DRIVEN' ('mklink failed: ' + ($out -join ' ')); return }
+        $res = Delete-All 'LINKNET' $d @(7, 1) @('Ne', 'No') ([ref]$id)
+        $linkState = if ([IO.Directory]::Exists($LP + $link) -or [IO.File]::Exists($LP + $link)) { 'kept' } elseif (@(Bin-Entries | Where-Object { $_.Path -ieq $link }).Count -gt 0) { 'bin' } else { 'destroyed' }
+        $st = [ordered]@{ a = (State ($d + '\a.txt')); link = $linkState; target = (State ($tgt + '\t.txt')) }
+        $m = Msgs $res
+        $asked = $m -match 'cannot move these items to the Recycle Bin'
+        $ok = $st.a -eq 'bin' -and $st.link -eq 'bin' -and $st.target -eq 'kept' -and -not $asked
+        Row 'LINKNET' 'RUN' (V $ok) ("{0}; asked {1}; windows: {2}" -f (Facts $st), $asked, (Tail $m 400))
+        End-Row 'LINKNET' $id $res.Fatal $before; $id = 0
+    }
+    catch { Row 'LINKNET' 'ERROR' 'FAIL' ($_.Exception.Message + ' @ ' + $_.ScriptStackTrace) }
+    finally { if ($id) { End-Row 'LINKNET' $id $null $before }; Bin-Purge }
+}
+function Row-NetMany {
+    # review 4 of 518 (SHOULD-1): network items are no longer set aside up front - the shell decides,
+    # and after one refusal the rest of the share is set aside (no operation per item)
+    if (-not (Want 'NETMANY')) { return }
+    $before = Reports; $id = 0
+    try {
+        Set-Recycle 1
+        $d = $Root + '\netmany'
+        $files = @()
+        for ($i = 0; $i -lt 30; $i++) { $f = $d + '\n' + ('{0:D2}' -f $i) + '.txt'; MkFile $f; $files += $f }
+        if (-not (Test-Path -LiteralPath (Unc-Of $d))) { Row 'NETMANY' 'RUN' 'NOT DRIVEN' ('no access to ' + (Unc-Of $d)); return }
+        $id = Start-Tc $Root
+        $find = Open-ByCmd $id 741 10
+        if ($find -eq [IntPtr]::Zero) { throw 'Find (741) opened no window' }
+        [void][Drv098f]::SetText((Find-Ctl $find 2505), 'n*.txt', 5000)
+        [void][Drv098f]::SetText((Find-Ctl $find 2501), (Unc-Of $d), 5000)
+        $lv = @([Drv098f]::Kids($find) | Where-Object { [Drv098f]::GetDlgCtrlID($_) -eq 2510 }) | Select-Object -First 1
+        Post-Cmd $find 1   # Find Now
+        $count = -1; $sw = [Diagnostics.Stopwatch]::StartNew()
+        while ($sw.Elapsed.TotalSeconds -lt 30) { Start-Sleep -Milliseconds 300; $count = [int][Drv518]::SendR($lv, 0x1004, 0, 0); if ($count -ge 30 -and $sw.Elapsed.TotalSeconds -gt 2) { break } }
+        Post-Cmd $find 2231   # select all
+        Start-Sleep -Milliseconds 400
+        $sw = [Diagnostics.Stopwatch]::StartNew()
+        Post-Cmd $find 2282   # Delete
+        $res = Serve2 $id 90 @(7, 1) @('Ne', 'No') @($find)
+        $secs = [math]::Round($sw.Elapsed.TotalSeconds, 1)
+        $kept = @($files | Where-Object { Exists $_ }).Count
+        $inBin = @(Bin-Entries | Where-Object { $_.Path -like ((Unc-Of $d) + '\*') }).Count
+        $m = Msgs $res
+        $asked = $m -match 'cannot move these items to the Recycle Bin'
+        # either the system recycles them (a share with a Recycle Bin) or one question about all of them
+        $ok = $count -eq 30 -and $secs -lt 30 -and -not $res.TimedOut -and (($kept -eq 30 -and $asked) -or ($kept -eq 0 -and $inBin -eq 30))
+        Row 'NETMANY' 'RUN' (V $ok) ("found {0}; kept {1}; in the bin {2}; asked {3}; {4} s; windows: {5}" -f $count, $kept, $inBin, $asked, $secs, (Tail $m 300))
+        Close-Win $find; Start-Sleep -Milliseconds 500
+        End-Row 'NETMANY' $id $res.Fatal $before; $id = 0
+    }
+    catch { Row 'NETMANY' 'ERROR' 'FAIL' ($_.Exception.Message + ' @ ' + $_.ScriptStackTrace) }
+    finally { if ($id) { End-Row 'NETMANY' $id $null $before }; Bin-Purge }
+}
+
 $backup = Join-Path $env:TEMP 'tc518_backup.reg'
 $existed = Backup-Reg $backup
 $restored = $false; $nf = 0
@@ -456,6 +523,8 @@ try {
     Row-LockedSkipLong
     Row-Find
     Row-MixedVol
+    Row-LinkNet
+    Row-NetMany
 }
 catch { Out ('PROBE ERROR: ' + $_.Exception.Message + ' @ ' + $_.ScriptStackTrace) }
 finally {

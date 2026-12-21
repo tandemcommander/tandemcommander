@@ -305,8 +305,8 @@
       "product name 'Windows Terminal' stays as Microsoft names it."
     ],
     "czech": {
-      "IDS_SHDEL_SETASIDE": "Windows nemůže tyto položky přesunout do Koše (jejich cesty jsou pro něj příliš dlouhé, nebo jejich disk Koš nemá):\\n\\n%s\\n\\nChcete je trvale odstranit? Nelze je obnovit.",
-      "IDS_RECYCLE_TOOLONGFILE": "Windows nemůže tuto položku přesunout do Koše (její cesta je pro něj příliš dlouhá, nebo její disk Koš nemá); nebyla odstraněna.",
+      "IDS_SHDEL_SETASIDE": "Windows nemůže tyto položky přesunout do Koše (jejich cesty jsou pro něj příliš dlouhé, jsou pro něj příliš velké, nebo jejich disk Koš nemá):\\n\\n%s\\n\\nChcete je trvale odstranit? Nelze je obnovit.",
+      "IDS_RECYCLE_TOOLONGFILE": "Windows nemůže tuto položku přesunout do Koše (její cesta je pro něj příliš dlouhá, je pro něj příliš velká, nebo její disk Koš nemá); nebyla odstraněna.",
       "IDS_CONFIRM_RECYCLE": "Opravdu chcete přesunout %s do Koše?",
       "IDS_MENU_TAB_MOVETOOTHER": "&Přesunout do druhého panelu",
       "IDS_MENU_TAB_NEWASOTHER": "Nová karta jako &druhý panel",
@@ -398,8 +398,8 @@
       "IDS_TREE_UNREADABLE": "Obsah této složky nelze načíst: %s"
     },
     "slovak": {
-      "IDS_SHDEL_SETASIDE": "Windows nemôže tieto položky presunúť do Koša (ich cesty sú preň príliš dlhé alebo ich disk nemá Kôš):\\n\\n%s\\n\\nChcete ich natrvalo odstrániť? Nie je možné ich obnoviť.",
-      "IDS_RECYCLE_TOOLONGFILE": "Windows nemôže túto položku presunúť do Koša (jej cesta je preň príliš dlhá alebo jej disk nemá Kôš); nebola odstránená.",
+      "IDS_SHDEL_SETASIDE": "Windows nemôže tieto položky presunúť do Koša (ich cesty sú preň príliš dlhé, sú preň príliš veľké alebo ich disk nemá Kôš):\\n\\n%s\\n\\nChcete ich natrvalo odstrániť? Nie je možné ich obnoviť.",
+      "IDS_RECYCLE_TOOLONGFILE": "Windows nemôže túto položku presunúť do Koša (jej cesta je preň príliš dlhá, je preň príliš veľká alebo jej disk nemá Kôš); nebola odstránená.",
       "IDS_CONFIRM_RECYCLE": "Naozaj chcete presunúť %s do Koša?",
       "IDS_MENU_TAB_MOVETOOTHER": "&Presunúť do druhého panelu",
       "IDS_MENU_TAB_NEWASOTHER": "Nová karta ako druhý pane&l",
@@ -463,8 +463,8 @@
       "IDS_TREE_UNREADABLE": "Obsah tohto priečinka nemožno načítať: %s"
     },
     "german": {
-      "IDS_SHDEL_SETASIDE": "Windows kann diese Elemente nicht in den Papierkorb verschieben (ihre Pfade sind dafür zu lang, oder ihr Laufwerk hat keinen Papierkorb):\\n\\n%s\\n\\nMöchten Sie sie endgültig löschen? Sie können nicht wiederhergestellt werden.",
-      "IDS_RECYCLE_TOOLONGFILE": "Windows kann dieses Element nicht in den Papierkorb verschieben (sein Pfad ist dafür zu lang, oder sein Laufwerk hat keinen Papierkorb); es wurde nicht gelöscht.",
+      "IDS_SHDEL_SETASIDE": "Windows kann diese Elemente nicht in den Papierkorb verschieben (ihre Pfade sind dafür zu lang, sie sind dafür zu groß, oder ihr Laufwerk hat keinen Papierkorb):\\n\\n%s\\n\\nMöchten Sie sie endgültig löschen? Sie können nicht wiederhergestellt werden.",
+      "IDS_RECYCLE_TOOLONGFILE": "Windows kann dieses Element nicht in den Papierkorb verschieben (sein Pfad ist dafür zu lang, es ist dafür zu groß, oder sein Laufwerk hat keinen Papierkorb); es wurde nicht gelöscht.",
       "IDS_MENU_TAB_MOVETOOTHER": "In das andere &Fenster verschieben",
       "IDS_MENU_TAB_NEWASOTHER": "Neue Registerkarte wie im anderen Fens&ter",
       "IDS_MENU_FILES_RENAMEINPLACE": "An Ort und Stelle umbenennen\\tUmschalt+F6",
@@ -548,8 +548,8 @@
       "IDS_TREE_VIEW": "Baum"
     },
     "french": {
-      "IDS_SHDEL_SETASIDE": "Windows ne peut pas placer ces éléments dans la Corbeille (leurs chemins d’accès sont trop longs pour celle-ci, ou leur lecteur n’a pas de Corbeille) :\\n\\n%s\\n\\nSouhaitez-vous les supprimer définitivement ? Ils ne pourront pas être restaurés.",
-      "IDS_RECYCLE_TOOLONGFILE": "Windows ne peut pas placer cet élément dans la Corbeille (son chemin d’accès est trop long pour celle-ci, ou son lecteur n’a pas de Corbeille) ; il n’a pas été supprimé.",
+      "IDS_SHDEL_SETASIDE": "Windows ne peut pas placer ces éléments dans la Corbeille (leurs chemins d’accès sont trop longs pour celle-ci, ils sont trop volumineux pour celle-ci, ou leur lecteur n’a pas de Corbeille) :\\n\\n%s\\n\\nSouhaitez-vous les supprimer définitivement ? Ils ne pourront pas être restaurés.",
+      "IDS_RECYCLE_TOOLONGFILE": "Windows ne peut pas placer cet élément dans la Corbeille (son chemin d’accès est trop long pour celle-ci, il est trop volumineux pour celle-ci, ou son lecteur n’a pas de Corbeille) ; il n’a pas été supprimé.",
       "IDS_CONFIRM_RECYCLE": "Déplacer %s dans la Corbeille ?",
       "IDS_MENU_TAB_MOVETOOTHER": "Dé&placer vers l'autre panneau",
       "IDS_MENU_TAB_NEWASOTHER": "Nouvel onglet comme l'autre pann&eau",
@@ -622,8 +622,8 @@
       "IDS_FFMENU_OPTIONS": "Op&tions"
     },
     "dutch": {
-      "IDS_SHDEL_SETASIDE": "Windows kan deze items niet naar de Prullenbak verplaatsen (hun paden zijn daarvoor te lang, of hun station heeft geen Prullenbak):\\n\\n%s\\n\\nWilt u ze definitief verwijderen? Ze kunnen niet worden hersteld.",
-      "IDS_RECYCLE_TOOLONGFILE": "Windows kan dit item niet naar de Prullenbak verplaatsen (het pad is daarvoor te lang, of het station heeft geen Prullenbak); het is niet verwijderd.",
+      "IDS_SHDEL_SETASIDE": "Windows kan deze items niet naar de Prullenbak verplaatsen (hun paden zijn daarvoor te lang, ze zijn daarvoor te groot, of hun station heeft geen Prullenbak):\\n\\n%s\\n\\nWilt u ze definitief verwijderen? Ze kunnen niet worden hersteld.",
+      "IDS_RECYCLE_TOOLONGFILE": "Windows kan dit item niet naar de Prullenbak verplaatsen (het pad is daarvoor te lang, het is daarvoor te groot, of het station heeft geen Prullenbak); het is niet verwijderd.",
       "IDS_MENU_TAB_MOVETOOTHER": "Naar ander paneel &verplaatsen",
       "IDS_MENU_TAB_NEWASOTHER": "Nieuw tabblad als ander &paneel",
       "IDS_MENU_FILES_RENAMEINPLACE": "Naam ter plaatse veranderen\\tShift+F6",
@@ -687,8 +687,8 @@
       "#&Edit": "B&ewerken"
     },
     "hungarian": {
-      "IDS_SHDEL_SETASIDE": "A Windows nem tudja ezeket az elemeket a lomtárba helyezni (az elérési útjuk túl hosszú ahhoz, vagy a meghajtójukon nincs lomtár):\\n\\n%s\\n\\nVéglegesen törölni szeretné őket? Ezeket nem lehet visszaállítani.",
-      "IDS_RECYCLE_TOOLONGFILE": "A Windows nem tudja ezt az elemet a lomtárba helyezni (az elérési útja túl hosszú ahhoz, vagy a meghajtóján nincs lomtár); az elem nem lett törölve.",
+      "IDS_SHDEL_SETASIDE": "A Windows nem tudja ezeket az elemeket a lomtárba helyezni (az elérési útjuk túl hosszú ahhoz, túl nagyok hozzá, vagy a meghajtójukon nincs lomtár):\\n\\n%s\\n\\nVéglegesen törölni szeretné őket? Ezeket nem lehet visszaállítani.",
+      "IDS_RECYCLE_TOOLONGFILE": "A Windows nem tudja ezt az elemet a lomtárba helyezni (az elérési útja túl hosszú ahhoz, túl nagy hozzá, vagy a meghajtóján nincs lomtár); az elem nem lett törölve.",
       "IDS_CONFIRM_RECYCLE": "Biztos a lomtárba akarja helyezni: %s?",
       "IDS_MENU_TAB_MOVETOOTHER": "Át&helyezés a másik panelre",
       "IDS_MENU_TAB_NEWASOTHER": "Új lap másik &panelként",
@@ -753,8 +753,8 @@
       "IDS_MASTERPASSWORD_WEAKOLD": "Az Ön mester jelszava olyan betűt tartalmaz, amelyet a rendszer kódlapja nem tud tárolni. A helyére kérdőjel vagy hasonló betű került, ezért a jelszó gyengébb, mint amilyennek látszik.\\n\\nKérjük, válasszon új mester jelszót a Konfiguráció > Biztonság menüpontban."
     },
     "romanian": {
-      "IDS_SHDEL_SETASIDE": "Windows nu poate muta aceste elemente în Coșul de gunoi (căile lor sunt prea lungi pentru acesta sau unitatea lor nu are Coș de gunoi):\\n\\n%s\\n\\nDoriți să le ștergeți definitiv? Acestea nu pot fi recuperate.",
-      "IDS_RECYCLE_TOOLONGFILE": "Windows nu poate muta acest element în Coșul de gunoi (calea sa este prea lungă pentru acesta sau unitatea sa nu are Coș de gunoi); elementul nu a fost șters.",
+      "IDS_SHDEL_SETASIDE": "Windows nu poate muta aceste elemente în Coșul de gunoi (căile lor sunt prea lungi pentru acesta, sunt prea mari pentru acesta sau unitatea lor nu are Coș de gunoi):\\n\\n%s\\n\\nDoriți să le ștergeți definitiv? Acestea nu pot fi recuperate.",
+      "IDS_RECYCLE_TOOLONGFILE": "Windows nu poate muta acest element în Coșul de gunoi (calea sa este prea lungă pentru acesta, este prea mare pentru acesta sau unitatea sa nu are Coș de gunoi); elementul nu a fost șters.",
       "IDS_MENU_TAB_MOVETOOTHER": "&Mutare în celălalt panou",
       "IDS_MENU_TAB_NEWASOTHER": "Filă nouă ca celălalt &panou",
       "IDS_MENU_OPT_VSB_TABS": "&File",
@@ -805,8 +805,8 @@
       "IDS_MASTERPASSWORD_WEAKOLD": "Parola Master conține o literă care nu poate fi stocată în pagina de coduri a sistemului. Aceasta a fost stocată cu un semn de întrebare sau o literă similară în locul ei, astfel încât parola este mai slabă decât pare.\\n\\nVă rugăm să alegeți o nouă Parolă Master în Configurare > Securitate."
     },
     "spanish": {
-      "IDS_SHDEL_SETASIDE": "Windows no puede mover estos elementos a la Papelera (sus rutas son demasiado largas para ella o su unidad no tiene Papelera):\\n\\n%s\\n\\n¿Desea eliminarlos de forma permanente? No se podrán recuperar.",
-      "IDS_RECYCLE_TOOLONGFILE": "Windows no puede mover este elemento a la Papelera (su ruta es demasiado larga para ella o su unidad no tiene Papelera); no se ha eliminado.",
+      "IDS_SHDEL_SETASIDE": "Windows no puede mover estos elementos a la Papelera (sus rutas son demasiado largas para ella, son demasiado grandes para ella o su unidad no tiene Papelera):\\n\\n%s\\n\\n¿Desea eliminarlos de forma permanente? No se podrán recuperar.",
+      "IDS_RECYCLE_TOOLONGFILE": "Windows no puede mover este elemento a la Papelera (su ruta es demasiado larga para ella, es demasiado grande para ella o su unidad no tiene Papelera); no se ha eliminado.",
       "IDS_CONFIRM_RECYCLE": "¿Está seguro de querer mover %s a la Papelera?",
       "IDS_MENU_TAB_MOVETOOTHER": "&Mover al otro panel",
       "IDS_MENU_TAB_NEWASOTHER": "Nueva pestaña como el otro &panel",

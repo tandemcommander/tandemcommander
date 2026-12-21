@@ -165,6 +165,46 @@ static BOOL ShellDeletePathIsExact(const char* pathU8)
     return PathContainsValidComponents((char*)copy.c_str(), FALSE);
 }
 
+// the length in bytes of the path's root as written: "X:" (2) or "\\server\share" (without the last
+// backslash); 0 = none (a "\\?\" / "\\.\" form or a relative path)
+static size_t ShellDeleteRootLen(const char* pathU8)
+{
+    if (strncmp(pathU8, "\\\\?\\", 4) == 0 || strncmp(pathU8, "\\\\.\\", 4) == 0)
+        return 0;
+    if (pathU8[0] == '\\' && pathU8[1] == '\\')
+    {
+        const char* end = pathU8 + 2;
+        while (*end != 0 && *end != '\\')
+            end++;
+        if (*end != 0)
+            end++;
+        while (*end != 0 && *end != '\\')
+            end++;
+        return end - pathU8;
+    }
+    if (pathU8[0] != 0 && pathU8[1] == ':')
+        return 2;
+    return 0;
+}
+
+// the drive type of the path's ROOT (GetDriveTypeW of "X:\" or "\\server\share\"), never of the
+// item: a link on C: to a network folder is recycled by Windows as the link (review 4 of 518; the
+// panel's MyGetDriveType follows reparse points); DRIVE_UNKNOWN when not known
+static UINT ShellDeleteRootType(const char* pathU8)
+{
+    size_t len = ShellDeleteRootLen(pathU8);
+    if (len == 0)
+        return DRIVE_UNKNOWN;
+    std::string root(pathU8, len);
+    root += "\\";
+    WCHAR* rootW = SalU8ToWAlloc(root.c_str());
+    if (rootW == NULL)
+        return DRIVE_UNKNOWN;
+    UINT type = GetDriveTypeW(rootW);
+    free(rootW);
+    return type;
+}
+
 // TRUE when the drive letter 'letter' is a SUBST drive (its DOS device names a path, "\??\...")
 static BOOL ShellDeleteIsSubstDrive(char letter)
 {
@@ -183,24 +223,10 @@ static BOOL ShellDeleteIsSubstDrive(char letter)
 static std::string ShellDeleteVolumeKey(const char* pathU8, const WCHAR* pathW)
 {
     std::string key;
-    if (strncmp(pathU8, "\\\\?\\", 4) == 0 || strncmp(pathU8, "\\\\.\\", 4) == 0)
-        return key;
-    const char* end = pathU8;
-    if (pathU8[0] == '\\' && pathU8[1] == '\\')
-    {
-        end = pathU8 + 2;
-        while (*end != 0 && *end != '\\')
-            end++;
-        if (*end != 0)
-            end++;
-        while (*end != 0 && *end != '\\')
-            end++;
-    }
-    else if (pathU8[0] != 0 && pathU8[1] == ':')
-        end = pathU8 + 2;
-    if (end == pathU8)
+    size_t rootLen = ShellDeleteRootLen(pathU8);
+    if (rootLen == 0)
         return key; // unknown: never matches
-    key.assign(pathU8, end - pathU8);
+    key.assign(pathU8, rootLen);
     key += "\\|";
     // the volume path may be longer than the item's (a junction to a folder mount point)
     std::vector<WCHAR> vol(wcslen(pathW) + 32768, 0);
@@ -222,8 +248,8 @@ static std::string ShellDeleteVolumeKey(const char* pathU8, const WCHAR* pathW)
         free(volU8);
         key += volume;
     }
-    else if (!(pathU8[1] == ':' && ShellDeleteIsSubstDrive(pathU8[0])))
-        return std::string(); // unknown
+    else if (!(pathU8[1] == ':' && ShellDeleteIsSubstDrive(pathU8[0])) && ShellDeleteRootType(pathU8) != DRIVE_REMOTE)
+        return std::string(); // unknown (a SUBST drive or a network root is keyed by its root alone)
     return key;
 }
 
@@ -610,9 +636,13 @@ void CShellDelete::RunAlone(HWND owner, int mode, int i)
         it.State = SALSHDEL_FAILED;
         it.Error = E_OUTOFMEMORY;
     }
+    // on a network root the size is no condition: a share takes nothing unless it is a redirected
+    // folder of the user, and one large file must not cost an operation per item there (a bin of a
+    // redirected folder smaller than that file makes the rule ask about the other items - nothing lost)
     if (it.State == SALSHDEL_SETASIDE && !VolumeKeys[i].empty() && !ShellDeleteInRecycleBinFolder(it.PathU8) &&
         SalShDelVolumeRefuses(it.RefusedSelf, TRUE, SalPathFitsU8(it.PathU8, SAL_PATHFIT_CLASSIC),
-                              ShellDeleteSmallerThan(it.PathU8, SALSHDEL_SMALL_BYTES)))
+                              ShellDeleteRootType(it.PathU8) == DRIVE_REMOTE ||
+                                  ShellDeleteSmallerThan(it.PathU8, SALSHDEL_SMALL_BYTES)))
     {
         TRACE_I("CShellDelete: the volume of " << it.PathU8 << " takes nothing into the Recycle Bin");
         RefusingVolumes.push_back(VolumeKeys[i]);
@@ -808,11 +838,14 @@ void CShellDelete::Run(HWND parent, int mode, const char* sewCaption)
         }
         else if (mode & SHDEL_RECYCLE)
         {
-            // a drive without a Recycle Bin (the panel's rule, feature 062): the shell would delete
-            // every item of the operation permanently - set aside without asking it (review 1 of 518:
-            // a hundred network items in the Find window took a hundred operations)
-            UINT type = MyGetDriveType(Items[i].PathU8);
-            if (type == DRIVE_REMOVABLE || type == DRIVE_REMOTE || type == DRIVE_CDROM || type == DRIVE_RAMDISK)
+            // a drive without a Recycle Bin: set aside without asking the shell (review 1 of 518: a
+            // hundred such items took a hundred operations). Judged by the ROOT of the path, never by
+            // what a link in it points to (review 4: a link on C: to a network folder is recycled by
+            // Windows as the link). A network root is left to the shell - Windows recycles a
+            // redirected folder of the user there (review 4) - and to the volume rule (RunAlone),
+            // which sets the rest of a refusing share aside after one refusal.
+            UINT type = ShellDeleteRootType(Items[i].PathU8);
+            if (type == DRIVE_REMOVABLE || type == DRIVE_CDROM || type == DRIVE_RAMDISK)
                 Items[i].State = SALSHDEL_SETASIDE;
         }
     }
