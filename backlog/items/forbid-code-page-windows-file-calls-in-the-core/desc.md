@@ -1,7 +1,7 @@
 ---
 title: The compiler refuses code-page Windows file calls in the core
 type: tech-debt
-status: open
+status: in-progress
 severity: 6
 area: encoding
 source: manual
@@ -10,7 +10,7 @@ created: 2026-12-20
 updated: 2026-12-21
 verified: 2026-12-21 caf7533e8
 effort: L
-feature: -
+feature: 520
 related: [logging-in-to-an-inaccessible-unc-path-with-a-non-ascii, the-core-reads-volume-names-with-the-code-page-api-on-utf-8, encoding-sites-069-chose-not-to-convert, check-encoding-skips-header-files]
 depends-on: []
 reason: -
@@ -101,3 +101,4 @@ The code-page services for older plug-ins (`SafeGetOpenFileName`, `EnumInstalled
 - 2026-12-20 — lasting exceptions named
 - 2026-12-20 — maintainer decisions 2026-12-20: never split, ten attempts
 - 2026-12-21 — verified at caf7533e8: still present at caf7533e8: no pragma deprecated in src; trial header over 152 core .cpp finds 160 code-page call sites (Release 142, Debug 159, portable +1)
+- 2026-12-21 — run started, feature 520
