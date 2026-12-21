@@ -912,12 +912,13 @@ BOOL CShellIconOverlays::IsCloudSyncRootPath(const WCHAR* wPath)
     return isRoot;
 }
 
-DWORD_PTR SHGetFileInfoAux(LPCTSTR pszPath, DWORD dwFileAttributes, SHFILEINFO* psfi,
-                           UINT cbFileInfo, UINT uFlags)
+// feature 519: wide - the code-page SHGetFileInfo got the core's UTF-8 paths
+DWORD_PTR SHGetFileInfoAuxW(LPCWSTR pszPath, DWORD dwFileAttributes, SHFILEINFOW* psfi,
+                            UINT cbFileInfo, UINT uFlags)
 {
     __try
     {
-        return SHGetFileInfo(pszPath, dwFileAttributes, psfi, cbFileInfo, uFlags);
+        return SHGetFileInfoW(pszPath, dwFileAttributes, psfi, cbFileInfo, uFlags);
     }
     __except (CCallStack::HandleException(GetExceptionInformation(), 23))
     {
@@ -945,8 +946,8 @@ CShellIconOverlays::GetIconOverlayIndex(WCHAR* wPath, WCHAR* wName, char* aPath,
     wPath[MAX_PATH - 1] = 0; // just to be safe
     strcpy(aName, name);
 
-    //  SHFILEINFO fi;
-    //  if (SHGetFileInfoAux(aPath, 0, &fi, sizeof(fi), SHGFI_ATTRIBUTES))
+    //  SHFILEINFOW fi;
+    //  if (SHGetFileInfoAuxW(wPath, 0, &fi, sizeof(fi), SHGFI_ATTRIBUTES))
     //  {
     // Google Drive crashes when IsMemberOf() is called concurrently from both icon readers: one thread allocates,
     // the other one deallocates and the heap gets corrupted (hard to say why, their bug). The critical section slows things down

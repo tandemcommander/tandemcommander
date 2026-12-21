@@ -1371,7 +1371,7 @@ BOOL HasTheSameRootPathAndVolume(const char* p1, const char* p2)
 
             if (p1NetPath[0] == 0) // ze sitove cesty volume ziskat nelze, nebudeme se ani snazit
             {
-                while (!GetVolumeNameForVolumeMountPoint(ourPath, p1Volume, 100))
+                while (!SalGetVolumeNameForVolumeMountPointU8(ourPath, p1Volume, 100)) // feature 519: wide (UTF-8 path)
                 {
                     if (!cutPathIsPossible || !CutDirectory(ourPath))
                     {
@@ -1397,7 +1397,7 @@ BOOL HasTheSameRootPathAndVolume(const char* p1, const char* p2)
 
             if (p2NetPath[0] == 0 && ret) // ze sitove cesty volume ziskat nelze, nebudeme se ani snazit + pokud uz je rozhodnuto, tez se nebudeme snazit
             {
-                while (!GetVolumeNameForVolumeMountPoint(ourPath, p2Volume, 100))
+                while (!SalGetVolumeNameForVolumeMountPointU8(ourPath, p2Volume, 100)) // feature 519: wide (UTF-8 path)
                 {
                     if (!cutPathIsPossible || !CutDirectory(ourPath))
                     {
@@ -1456,7 +1456,7 @@ BOOL PathsAreOnTheSameVolume(const char* path1, const char* path2, BOOL* resIsOn
             int numOfGetVolNamesFailed = 0;
             if (path1NetPath[0] == 0) // ze sitove cesty "volume name" ziskat nelze, nebudeme se ani snazit
             {
-                while (!GetVolumeNameForVolumeMountPoint(ourPath, p1Volume, 100))
+                while (!SalGetVolumeNameForVolumeMountPointU8(ourPath, p1Volume, 100)) // feature 519: wide (UTF-8 path)
                 {
                     if (!cutPathIsPossible || !CutDirectory(ourPath))
                     { // ani root nevratil uspech, neocekavane (bohuzel se deje na substenych discich pod W2K - ladeno u Bachaalany - pri selhani na obou cestach se stejnymi rooty vracime SHODU, protoze je pravdepodobnejsi)
@@ -1482,7 +1482,7 @@ BOOL PathsAreOnTheSameVolume(const char* path1, const char* path2, BOOL* resIsOn
             {
                 if (path1NetPath[0] == 0)
                 {
-                    while (!GetVolumeNameForVolumeMountPoint(ourPath, p2Volume, 100))
+                    while (!SalGetVolumeNameForVolumeMountPointU8(ourPath, p2Volume, 100)) // feature 519: wide (UTF-8 path)
                     {
                         if (!cutPathIsPossible || !CutDirectory(ourPath))
                         { // ani root nevratil uspech, neocekavane (bohuzel se deje na substenych discich pod W2K - ladeno u Bachaalany - pri selhani na obou cestach se stejnymi rooty vracime SHODU, protoze je pravdepodobnejsi)
@@ -4646,27 +4646,29 @@ FIND_NEW_SLG_FILE:
 #ifndef TC_PORTABLE // feature 428: the portable edition never registers the Explorer integration (FR-006a)
     // registrace shell extensions
     // pokud najdeme v podadresari "utils" knihovnu, overime jeji registraci a pripadne ji zaregistrujeme
-    char shellExtPath[MAX_PATH];
-    GetModuleFileName(HInstance, shellExtPath, MAX_PATH);
-    char* shellExtPathSlash = strrchr(shellExtPath, '\\');
+    // feature 519: the folder wide and whole (the code-page call gave '?' for letters outside the code
+    // page and the DLL was never found); a folder that cannot be read whole registers nothing
+    WCHAR shellExtPath[MAX_PATH * 2 + 32];
+    DWORD shellExtLen = GetModuleFileNameW(HInstance, shellExtPath, MAX_PATH * 2);
+    WCHAR* shellExtPathSlash = shellExtLen > 0 && shellExtLen < MAX_PATH * 2 ? wcsrchr(shellExtPath, L'\\') : NULL;
     if (shellExtPathSlash != NULL)
     {
-        strcpy(shellExtPathSlash + 1, "utils\\salextx86.dll");
+        wcscpy(shellExtPathSlash + 1, L"utils\\salextx86.dll");
 #ifdef _WIN64
-        if (FileExists(shellExtPath))
+        if (GetFileAttributesW(shellExtPath) != INVALID_FILE_ATTRIBUTES)
             SalShExtRegistered = SECRegisterToRegistry(shellExtPath, TRUE, KEY_WOW64_32KEY);
-        strcpy(shellExtPathSlash + 1, "utils\\salextx64.dll");
-        if (FileExists(shellExtPath))
+        wcscpy(shellExtPathSlash + 1, L"utils\\salextx64.dll");
+        if (GetFileAttributesW(shellExtPath) != INVALID_FILE_ATTRIBUTES)
             SalShExtRegistered &= SECRegisterToRegistry(shellExtPath, FALSE, 0);
         else
             SalShExtRegistered = FALSE;
 #else  // _WIN64
-        if (FileExists(shellExtPath))
+        if (GetFileAttributesW(shellExtPath) != INVALID_FILE_ATTRIBUTES)
             SalShExtRegistered = SECRegisterToRegistry(shellExtPath, FALSE, 0);
         if (Windows64Bit)
         {
-            strcpy(shellExtPathSlash + 1, "utils\\salextx64.dll");
-            if (FileExists(shellExtPath))
+            wcscpy(shellExtPathSlash + 1, L"utils\\salextx64.dll");
+            if (GetFileAttributesW(shellExtPath) != INVALID_FILE_ATTRIBUTES)
                 SalShExtRegistered &= SECRegisterToRegistry(shellExtPath, TRUE, KEY_WOW64_64KEY);
             else
                 SalShExtRegistered = FALSE;

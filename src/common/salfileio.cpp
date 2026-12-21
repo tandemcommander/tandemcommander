@@ -292,6 +292,23 @@ BOOL SalGetModuleDirU8(HMODULE module, char* buf, int bufSize)
     return TRUE;
 }
 
+BOOL SalGetModuleFileNameU8(HMODULE module, char* buf, int bufSize)
+{
+    if (buf == NULL || bufSize <= 0)
+        return FALSE;
+    buf[0] = 0;
+    WCHAR pathW[MAX_PATH * 2];
+    DWORD len = GetModuleFileNameW(module, pathW, _countof(pathW));
+    if (len == 0 || len >= _countof(pathW)) // not read, or cut by the call: never shown cut
+        return FALSE;
+    if (SalWToU8(pathW, -1, buf, bufSize) == 0)
+    {
+        buf[0] = 0;
+        return FALSE;
+    }
+    return TRUE;
+}
+
 BOOL SalDeleteFile(const char* u8path)
 {
     return SalPathOp(u8path, DeleteFileW);
@@ -467,6 +484,74 @@ BOOL SalGetFileAttributesEx(const char* u8path, WIN32_FILE_ATTRIBUTE_DATA* data)
     BOOL ret = GetFileAttributesExW(w, GetFileExInfoStandard, data);
     SalFreeKeepLastError(w);
     return ret;
+}
+
+DWORD SalGetCompressedFileSize(const char* u8path, DWORD* hi)
+{
+    WCHAR* w = SalPathToWExtAlloc(u8path);
+    if (w == NULL)
+    {
+        SetLastError(ERROR_INVALID_NAME);
+        return INVALID_FILE_SIZE;
+    }
+    DWORD ret = GetCompressedFileSizeW(w, hi);
+    SalFreeKeepLastError(w);
+    return ret;
+}
+
+BOOL SalGetVolumeNameForVolumeMountPointU8(const char* u8mountPoint, char* volumeName, int volumeNameSize)
+{
+    if (volumeName == NULL || volumeNameSize <= 0)
+    {
+        SetLastError(ERROR_INVALID_PARAMETER);
+        return FALSE;
+    }
+    volumeName[0] = 0;
+    if (u8mountPoint == NULL)
+    {
+        SetLastError(ERROR_INVALID_NAME);
+        return FALSE;
+    }
+    // the whole path: as is while it is shorter than MAX_PATH UTF-16 units (the form the caller
+    // built, e.g. "C:\"), the \\?\ form from MAX_PATH on (the W call needs it there) - never cut
+    WCHAR* w = SalU8ToWAlloc(u8mountPoint);
+    if (w != NULL && wcslen(w) >= MAX_PATH)
+    {
+        BOOL trailing = w[wcslen(w) - 1] == L'\\';
+        free(w);
+        w = SalPathToWExtAlloc(u8mountPoint);
+        size_t l = w != NULL ? wcslen(w) : 0;
+        if (w != NULL && trailing && l > 0 && w[l - 1] != L'\\')
+        {
+            // the canonical \\?\ form drops the trailing backslash; the W call needs it back
+            WCHAR* w2 = (WCHAR*)realloc(w, (l + 2) * sizeof(WCHAR));
+            if (w2 == NULL)
+                free(w);
+            else
+            {
+                w2[l] = L'\\';
+                w2[l + 1] = 0;
+            }
+            w = w2;
+        }
+    }
+    if (w == NULL)
+    {
+        SetLastError(ERROR_INVALID_NAME);
+        return FALSE;
+    }
+    WCHAR volW[MAX_PATH]; // "\\?\Volume{GUID}\" is 49 units
+    BOOL ret = GetVolumeNameForVolumeMountPointW(w, volW, _countof(volW));
+    SalFreeKeepLastError(w);
+    if (!ret)
+        return FALSE;
+    if (SalWToU8(volW, -1, volumeName, volumeNameSize) == 0)
+    {
+        volumeName[0] = 0;
+        SetLastError(ERROR_INSUFFICIENT_BUFFER);
+        return FALSE;
+    }
+    return TRUE;
 }
 
 DWORD SalGetNamedSecurityInfo(const char* u8path, SECURITY_INFORMATION si,

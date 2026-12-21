@@ -419,11 +419,30 @@ BOOL MyGetValue(HKEY hKey, const char* name, DWORD type, void* buffer, DWORD buf
     return res == ERROR_SUCCESS && gettedType == type;
 }
 
-BOOL CheckVersionOfDLL(const char* name)
+// feature 519: the DLL's path is wide (the program's folder may be named outside the code page)
+static BOOL SECFileExistsW(const WCHAR* fileName)
+{
+    return GetFileAttributesW(fileName) != INVALID_FILE_ATTRIBUTES;
+}
+
+// the default value (REG_SZ) of 'hKey' read whole into 'buffer' ('bufferChars' units), terminated;
+// FALSE when missing, of another type or longer than the buffer
+static BOOL MyGetDefaultValueW(HKEY hKey, WCHAR* buffer, DWORD bufferChars)
+{
+    DWORD type;
+    DWORD size = (bufferChars - 1) * sizeof(WCHAR);
+    LONG res = RegQueryValueExW(hKey, NULL, 0, &type, (BYTE*)buffer, &size);
+    if (res != ERROR_SUCCESS || type != REG_SZ)
+        return FALSE;
+    buffer[size / sizeof(WCHAR)] = 0;
+    return TRUE;
+}
+
+BOOL CheckVersionOfDLL(const WCHAR* name)
 {
     typedef HRESULT(STDAPICALLTYPE * FDllCheckVersion)(REFCLSID rclsid);
     BOOL ok = FALSE;
-    HMODULE dll = LoadLibrary(name);
+    HMODULE dll = LoadLibraryW(name);
     if (dll != NULL)
     {
         FDllCheckVersion DllCheckVersion = (FDllCheckVersion)GetProcAddress(dll, "DllCheckVersion"); // our export
@@ -448,12 +467,12 @@ BOOL CheckVersionOfDLL(const char* name)
 // - everything said above about HKEY_CLASSES_ROOT key must also be attempted to be deleted
 //   from HKEY_CURRENT_USER\Software\Classes key (used when the user does not have permission to write to
 //   HKEY_CLASSES_ROOT)
-BOOL SECRegisterToRegistry(const char* shellExtensionPath, BOOL doNotLoadDLL, REGSAM regView)
+BOOL SECRegisterToRegistry(const WCHAR* shellExtensionPath, BOOL doNotLoadDLL, REGSAM regView)
 {
     HKEY hKey;
     char key[MAX_PATH];
     char shellExtIID[MAX_PATH];
-    char shellExtPath[MAX_PATH];
+    WCHAR shellExtPath[2 * MAX_PATH];
     char* str;
     WCHAR buff2[MAX_PATH];
     BOOL registered;
@@ -480,9 +499,9 @@ BOOL SECRegisterToRegistry(const char* shellExtensionPath, BOOL doNotLoadDLL, RE
     lstrcat(key, "\\InProcServer32");
     if (NOHANDLES(RegOpenKeyEx(HKEY_CLASSES_ROOT, key, 0, KEY_READ | regView, &hKey)) == ERROR_SUCCESS)
     {
-        if (MyGetValue(hKey, NULL /* default value */, REG_SZ, shellExtPath, MAX_PATH))
+        if (MyGetDefaultValueW(hKey, shellExtPath, sizeof(shellExtPath) / sizeof(shellExtPath[0])))
         {
-            if (doNotLoadDLL && FileExists(shellExtPath) ||       // when I cannot load it, at least I verify that it exists
+            if (doNotLoadDLL && SECFileExistsW(shellExtPath) ||   // when I cannot load it, at least I verify that it exists
                 !doNotLoadDLL && CheckVersionOfDLL(shellExtPath)) // otherwise I load it and read back its version
             {
                 registered = TRUE; // the DLL is registered + it is the correct DLL version
@@ -552,8 +571,8 @@ BOOL SECRegisterToRegistry(const char* shellExtensionPath, BOOL doNotLoadDLL, RE
         wsprintf(key, "CLSID\\%s\\InProcServer32", shellExtIID);
         if (MyCreateKey(classesKey, key, &hKey, regView))
         {
-            RegSetValueEx(hKey, NULL, 0, REG_SZ,
-                          (BYTE*)shellExtensionPath, lstrlen(shellExtensionPath) + 1);
+            RegSetValueExW(hKey, NULL, 0, REG_SZ, (const BYTE*)shellExtensionPath,
+                           (DWORD)((lstrlenW(shellExtensionPath) + 1) * sizeof(WCHAR))); // feature 519: wide
             str = "Apartment";
             RegSetValueEx(hKey, "ThreadingModel", 0, REG_SZ, (BYTE*)str, lstrlen(str) + 1);
             NOHANDLES(RegCloseKey(hKey));

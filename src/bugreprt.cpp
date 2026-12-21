@@ -1716,9 +1716,15 @@ void CCallStack::PrintBugReport(EXCEPTION_POINTERS* Exception, DWORD ThreadID, D
         PrintLine(param, buf, FALSE);
         PrintLine(param, "", FALSE);
 
-        lstrcpy(buf, "Module Name: ");
-        GetModuleFileName(HInstance, buf + strlen(buf), 1000);
-        PrintLine(param, buf, FALSE);
+        { // feature 519: the program's path as UTF-8, whole (the code-page call gave '?' for letters
+            // outside the code page); a path that cannot be read whole is said so, never shown cut
+            static char moduleLine[16 + 3 * 2 * MAX_PATH];
+            strcpy(moduleLine, "Module Name: ");
+            size_t prefixLen = strlen(moduleLine);
+            if (!SalGetModuleFileNameU8(HInstance, moduleLine + prefixLen, (int)(sizeof(moduleLine) - prefixLen)))
+                strcpy(moduleLine + prefixLen, "(cannot be read)");
+            PrintLine(param, moduleLine, FALSE);
+        }
 
         const char* cmdline = GetCommandLine();
         _snprintf_s(buf, _TRUNCATE, "Command Line: %s", cmdline);

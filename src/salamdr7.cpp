@@ -332,6 +332,10 @@ BOOL IsPathOnSSD(const char* path)
 
 BOOL GetResolvedPathMountPointAndGUID(const char* path, char* mountPoint, char* guidPath)
 {
+    // feature 519: a path of MAX_PATH bytes or more overran 'resolvedPath' (strcpy) - refused: the
+    // callers' buffers are MAX_PATH and the walk below works on MAX_PATH buffers (never cut)
+    if (path == NULL || strlen(path) >= MAX_PATH)
+        return FALSE;
     char resolvedPath[MAX_PATH];
     strcpy(resolvedPath, path);
     ResolveSubsts(resolvedPath);
@@ -360,7 +364,8 @@ BOOL GetResolvedPathMountPointAndGUID(const char* path, char* mountPoint, char* 
     // but that might potentially come as well
     char guidP[MAX_PATH];
     SalPathAddBackslash(resolvedPath, MAX_PATH); // GetVolumeNameForVolumeMountPoint requires a trailing backslash
-    if (GetVolumeNameForVolumeMountPoint(resolvedPath, guidP, sizeof(guidP)))
+    // feature 519: wide (a UTF-8 path; the code-page call failed on a mount folder named outside the code page)
+    if (SalGetVolumeNameForVolumeMountPointU8(resolvedPath, guidP, sizeof(guidP)))
     {
         if (mountPoint != NULL)
             strcpy(mountPoint, resolvedPath);

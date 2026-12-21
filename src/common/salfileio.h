@@ -84,6 +84,23 @@ HINSTANCE SalLoadLibraryQ(const char* u8path);
 BOOL SalGetModuleDirU8(HMODULE module, char* buf, int bufSize);
 // recommended size of a buffer for SalGetModuleDirU8 plus a relative name after it
 #define SAL_MODULE_PATH_U8 (3 * MAX_PATH + 2 * MAX_PATH)
+// Feature 519: the full path of 'module' (NULL: the program) as UTF-8 into 'buf' (bufSize bytes);
+// FALSE (and "") when it cannot be read whole or does not fit - never a code-page or cut form.
+// No allocation (the bug report calls it).
+BOOL SalGetModuleFileNameU8(HMODULE module, char* buf, int bufSize);
+
+// Feature 519: GetCompressedFileSizeW of a UTF-8 path (\\?\ form, never cut): the low DWORD, '*hi'
+// the high one; INVALID_FILE_SIZE with GetLastError() as the W call sets it, ERROR_INVALID_NAME for a
+// path that cannot be converted. (The A call failed on any name outside the code page.)
+DWORD SalGetCompressedFileSize(const char* u8path, DWORD* hi);
+
+// Feature 519: GetVolumeNameForVolumeMountPointW of a UTF-8 mount point or root ("C:\",
+// "C:\mnt\Zalohy\"; the trailing backslash is the caller's, as for the W call): the whole path, as is
+// below MAX_PATH UTF-16 units, the \\?\ form from MAX_PATH on. The volume name ("\\?\Volume{...}\")
+// as UTF-8 into 'volumeName' (size in bytes); FALSE and "" when the call fails (GetLastError() kept),
+// the path cannot be converted (ERROR_INVALID_NAME) or the name does not fit
+// (ERROR_INSUFFICIENT_BUFFER).
+BOOL SalGetVolumeNameForVolumeMountPointU8(const char* u8mountPoint, char* volumeName, int volumeNameSize);
 
 BOOL SalDeleteFile(const char* u8path);
 BOOL SalRemoveDirectory(const char* u8path);

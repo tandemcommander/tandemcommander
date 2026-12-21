@@ -2725,9 +2725,11 @@ HICON SalLoadImage(int vistaResID, int otherResID, int cx, int cy, UINT flags);
 // nacte ikonu pro archivy
 HICON LoadArchiveIcon(int cx, int cy, UINT flags);
 
-// ziska login pro zadanou sitovou cestu, pripadne obnovi jeji mapovani
-BOOL RestoreNetworkConnection(HWND parent, const char* name, const char* remoteName, DWORD* retErr = NULL,
-                              LPNETRESOURCE lpNetResource = NULL);
+// feature 519: the plug-in service SalWNetAddConnection2Interactive - WNetAddConnection2W with
+// CONNECT_INTERACTIVE (Windows' own dialog) for a NETRESOURCE whose strings are UTF-8 (plug-in
+// interface 104), converted whole; ERROR_INVALID_NAME for a string that is not UTF-8,
+// ERROR_NOT_ENOUGH_MEMORY when a copy fails, else the call's result
+DWORD SalWNetAddConnection2InteractiveU8(LPNETRESOURCE lpNetResource);
 
 // feature 264: reconnects the remembered network drive 'drive' to exactly 'remote' (its path as
 // Windows lists it, wide - never converted to the code page, never cut), with the user name and
@@ -2742,7 +2744,7 @@ BOOL IsLogonFailureErr(DWORD err);
 // feature 285: signs the user in to a server whose share list was refused - Windows' own dialog
 // (CONNECT_INTERACTIVE | CONNECT_PROMPT, on this thread) connects 'target' ("\\server\IPC$", passed whole, wide);
 // not remembered beyond the Windows session; the program handles no name or password. A failure
-// is shown with the messages of RestoreNetworkConnection; a cancel shows nothing.
+// is shown with the messages of the former RestoreNetworkConnection; a cancel shows nothing.
 #define SIGNIN_CONNECTED 0
 #define SIGNIN_CANCELLED 1
 #define SIGNIN_ERRORSHOWN 2

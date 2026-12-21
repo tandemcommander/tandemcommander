@@ -3427,16 +3427,11 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
         if (FileBasedCompression && !onlySize &&                                         // if compression is even possible
             (sourceFileAttr & (FILE_ATTRIBUTE_COMPRESSED | FILE_ATTRIBUTE_SPARSE_FILE))) // if the file is compressed or sparse (sparse file)
         {
-            s.LoDWord = GetCompressedFileSize(name, &s.HiDWord);
+            // feature 519: the wide call on the whole path - the code-page one failed on any name
+            // outside the code page and on a long path; its retry through the 8.3 name is not needed
+            // (and helped only where 8.3 names exist)
+            s.LoDWord = SalGetCompressedFileSize(name, &s.HiDWord);
             err = GetLastError();
-            if (err == ERROR_FILE_NOT_FOUND && fileDOSName != NULL && strcmp(fileName, fileDOSName) != 0)
-            {                                                            // workaround for computing the size of a file that must be accessed via DOS-name when we cannot do it via the UNICODE name (the multibyte version of the name converted back to UNICODE doesn't match the original file name)
-                memmove(name + l, fileDOSName, 1 + strlen(fileDOSName)); // name is always < MAX_PATH
-                s.LoDWord = GetCompressedFileSize(name, &s.HiDWord);
-                err = GetLastError();
-                if (s.LoDWord == 0xFFFFFFFF && err != NO_ERROR)
-                    memmove(name + l, fileName, 1 + strlen(fileName)); // (name is always < MAX_PATH - in case of an error, the report will use the full name instead of the DOS name
-            }
         }
         else
         {

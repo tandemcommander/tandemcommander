@@ -231,9 +231,10 @@ typedef struct CSalShExtSharedMem CSalShExtSharedMem;
 #ifdef INSIDE_SALAMANDER
 
 // writes the registry entries required by the library
-// parameters: path to the library, whether to skip loading the DLL when verifying its version,
-// and the registry view (0, 32-bit, or 64-bit) that should be updated
-BOOL SECRegisterToRegistry(const char* shellExtensionPath, BOOL doNotLoadDLL, REGSAM regView);
+// parameters: path to the library (wide since feature 519 - never through the code page), whether
+// to skip loading the DLL when verifying its version, and the registry view (0, 32-bit, or 64-bit)
+// that should be updated
+BOOL SECRegisterToRegistry(const WCHAR* shellExtensionPath, BOOL doNotLoadDLL, REGSAM regView);
 
 #ifdef ENABLE_SH_MENU_EXT
 

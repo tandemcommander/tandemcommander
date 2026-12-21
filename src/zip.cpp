@@ -5321,9 +5321,7 @@ DWORD
 CSalamanderGeneral::SalWNetAddConnection2Interactive(LPNETRESOURCE lpNetResource)
 {
     CALL_STACK_MESSAGE1("CSalamanderGeneral::SalWNetAddConnection2Interactive()");
-    DWORD err;
-    RestoreNetworkConnection(NULL, NULL, NULL, &err, lpNetResource);
-    return err;
+    return SalWNetAddConnection2InteractiveU8(lpNetResource); // feature 519: wide (UTF-8 strings)
 }
 
 void CSalamanderGeneral::GetFocusedItemMenuPos(POINT* pos)

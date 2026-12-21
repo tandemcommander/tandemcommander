@@ -148,55 +148,6 @@ static WCHAR* GetRememberedNetDriveRemoteW(char letter)
     return ret;
 }
 
-BOOL GetUserName(const char* drive, const char* remoteName, char* userName, DWORD userBufSize,
-                 char* providerBuf, DWORD providerBufSize)
-{
-    CALL_STACK_MESSAGE5("GetUserName(%s, %s, , %u, , %u)", drive, remoteName, userBufSize, providerBufSize);
-    HKEY network;
-    LONG res = HANDLES_Q(RegOpenKeyEx(HKEY_CURRENT_USER, "Network", 0, KEY_READ, &network)); // portable: system read
-    if (res != ERROR_SUCCESS)
-        return FALSE; // nothing to do ...
-
-    BOOL ret = FALSE;
-    char keyName[MAX_PATH];
-    DWORD keyNameSize, type;
-    HKEY driveKey;
-
-    keyName[0] = drive[0];
-    keyName[1] = 0;
-    if (HANDLES_Q(RegOpenKeyEx(network, keyName, 0, KEY_READ, &driveKey)) == ERROR_SUCCESS)
-    {
-        keyNameSize = MAX_PATH;
-        type = REG_SZ;
-        res = SalRegQueryValueEx(driveKey, "RemotePath", 0, &type,
-                                 (unsigned char*)keyName, &keyNameSize);
-        if (res == ERROR_SUCCESS && type == REG_SZ && IsTheSamePath(keyName, remoteName))
-        {
-            ret = TRUE; // we will announce success, even if the user name is not defined (the current user should be used)
-
-            keyNameSize = userBufSize;
-            type = REG_SZ;
-            res = SalRegQueryValueEx(driveKey, "UserName", 0, &type,
-                                     (unsigned char*)userName, &keyNameSize);
-            if (res == ERROR_SUCCESS && type == REG_SZ && userName[0] != 0) // do we have a user?
-                TRACE_I("Found user name: " << keyName << ", " << userName);
-            else
-                userName[0] = 0;
-
-            keyNameSize = providerBufSize;
-            type = REG_SZ;
-            res = SalRegQueryValueEx(driveKey, "ProviderName", 0, &type,
-                                     (unsigned char*)providerBuf, &keyNameSize);
-            if (res != ERROR_SUCCESS || type != REG_SZ) // if we do not have a provider, we will reset the buffer
-                providerBuf[0] = 0;
-        }
-        HANDLES(RegCloseKey(driveKey));
-    }
-    HANDLES(RegCloseKey(network));
-
-    return ret;
-}
-
 // feature 264: a REG_SZ value read whole; a malloc'd string, or NULL (missing, another type,
 // no memory)
 static WCHAR* ReadRegStringW(HKEY key, const WCHAR* valueName)
@@ -222,7 +173,7 @@ static WCHAR* ReadRegStringW(HKEY key, const WCHAR* valueName)
     return value;
 }
 
-// feature 264: the wide twin of GetUserName for RestoreNetworkDriveW - the user name and the
+// feature 264: the wide twin of the former GetUserName for RestoreNetworkDriveW - the user name and the
 // network provider saved with the remembered connection of 'letter' (HKCU\Network\<letter>),
 // used only when its saved RemotePath is 'remote' (SalNetDriveSameRemote); '*userName' and
 // '*provider' receive malloc'd values, or NULL when none is saved (the current user is used /
@@ -256,27 +207,16 @@ static void GetRememberedNetDriveLogonW(char letter, const WCHAR* remote, WCHAR*
     HANDLES(RegCloseKey(key));
 }
 
+// feature 519: only the wide attempt is left (the code-page one got the core's UTF-8 paths)
 struct CNBWNetAC3ThreadFParams
 {
     DWORD err;
-    NETRESOURCE netResource;
-    LPTSTR lpPassword;
-    LPTSTR lpUserName;
     DWORD dwFlags;
-
-    char bufUserName[USERNAME_MAXLEN];
-    char bufPassword[PASSWORD_MAXLEN];
-    char bufLocalName[MAX_PATH];
-    char bufRemoteName[MAX_PATH];
-
     DWORD errProviderCode;
-    char errBuf[300];
-    char errProviderName[200];
 
     // feature 264: the wide attempt (NonBlockingWNetAddConnection3W); its strings are heap
     // copies owned here and released (NBWNetAC3FreeWide) only after the thread has ended -
     // after an Esc the thread still uses them, the next attempt frees them once it waited
-    BOOL Wide;
     NETRESOURCEW netResourceW;
     WCHAR* heapLocalNameW;
     WCHAR* heapRemoteNameW;
@@ -288,7 +228,7 @@ struct CNBWNetAC3ThreadFParams
 
 CNBWNetAC3ThreadFParams NBWNetAC3ThreadFParams;
 
-// one attempt at a time, ANSI or wide (they share the thread and its parameters)
+// one attempt at a time (they share the thread and its parameters)
 static CCriticalSection NBWNetAC3CS;
 
 static void NBWNetAC3FreeWide()
@@ -308,29 +248,15 @@ DWORD WINAPI NBWNetAC3ThreadF(void* param)
 {
     CALL_STACK_MESSAGE_NONE
     CNBWNetAC3ThreadFParams* data = &NBWNetAC3ThreadFParams;
-    if (data->Wide) // feature 264
-    {
-        data->err = WNetAddConnection3W(NULL /* no CONNECT_INTERACTIVE in another thread */,
-                                        &data->netResourceW, NULL, data->heapUserNameW, data->dwFlags);
-        if (data->err == ERROR_EXTENDED_ERROR &&
-            WNetGetLastErrorW(&data->errProviderCode, data->errBufW, _countof(data->errBufW),
-                              data->errProviderNameW, _countof(data->errProviderNameW)) != NO_ERROR)
-        {
-            data->errProviderCode = 0;
-            data->errBufW[0] = 0;
-            data->errProviderNameW[0] = 0;
-        }
-        return 0;
-    }
-    data->err = WNetAddConnection3(NULL /* we're not using CONNECT_INTERACTIVE, we're in another thread */,
-                                   &data->netResource, data->lpPassword, data->lpUserName, data->dwFlags);
-    memset(data->bufPassword, 0, sizeof(data->bufPassword));
+    data->err = WNetAddConnection3W(NULL /* no CONNECT_INTERACTIVE in another thread */,
+                                    &data->netResourceW, NULL, data->heapUserNameW, data->dwFlags);
     if (data->err == ERROR_EXTENDED_ERROR &&
-        WNetGetLastError(&data->errProviderCode, data->errBuf, 300, data->errProviderName, 200) != NO_ERROR)
+        WNetGetLastErrorW(&data->errProviderCode, data->errBufW, _countof(data->errBufW),
+                          data->errProviderNameW, _countof(data->errProviderNameW)) != NO_ERROR)
     {
         data->errProviderCode = 0;
-        data->errBuf[0] = 0;
-        data->errProviderName[0] = 0;
+        data->errBufW[0] = 0;
+        data->errProviderNameW[0] = 0;
     }
     return 0;
 }
@@ -370,7 +296,6 @@ static BOOL NBWNetAC3StartAndWait()
     NBWNetAC3Thread.Set(HANDLES(CreateThread(NULL, 0, NBWNetAC3ThreadF, NULL, 0, &ThreadID)));
     if (NBWNetAC3Thread.Thread == NULL)
     {
-        memset(NBWNetAC3ThreadFParams.bufPassword, 0, sizeof(NBWNetAC3ThreadFParams.bufPassword));
         NBWNetAC3FreeWide();
         TRACE_E("Unable to start add-net-connection-3 thread.");
         return FALSE; // error (ESC simulation)
@@ -393,75 +318,8 @@ static BOOL NBWNetAC3StartAndWait()
     return TRUE;
 }
 
-BOOL NonBlockingWNetAddConnection3(DWORD& err, LPNETRESOURCE lpNetResource,
-                                   LPTSTR lpPassword, LPTSTR lpUserName, DWORD dwFlags,
-                                   DWORD* errProviderCode, char* errBuf, char* errProviderName)
-{
-    CALL_STACK_MESSAGE3("NonBlockingWNetAddConnection3(0x%X, , , , 0x%X, , ,)", err, dwFlags);
-
-    // Prevent re-entrance
-    CEnterCriticalSection enterCS(NBWNetAC3CS);
-
-    err = 0; // for sure
-    if (errProviderCode != NULL)
-        *errProviderCode = 0;
-    if (errBuf != NULL)
-        errBuf[0] = 0;
-    if (errProviderName != NULL)
-        errProviderName[0] = 0;
-
-    // first all we will wait for the previous "calculation" to finish
-    if (!NBWNetAC3WaitForPrevious())
-        return FALSE;
-
-    // then we will set the parameters and try to start a new thread
-    NBWNetAC3ThreadFParams.Wide = FALSE;
-    if (lpUserName != NULL)
-    {
-        lstrcpyn(NBWNetAC3ThreadFParams.bufUserName, lpUserName, USERNAME_MAXLEN);
-        NBWNetAC3ThreadFParams.lpUserName = NBWNetAC3ThreadFParams.bufUserName;
-    }
-    else
-        NBWNetAC3ThreadFParams.lpUserName = NULL;
-    if (lpPassword != NULL)
-    {
-        lstrcpyn(NBWNetAC3ThreadFParams.bufPassword, lpPassword, PASSWORD_MAXLEN);
-        NBWNetAC3ThreadFParams.lpPassword = NBWNetAC3ThreadFParams.bufPassword;
-    }
-    else
-        NBWNetAC3ThreadFParams.lpPassword = NULL;
-    NBWNetAC3ThreadFParams.netResource = *lpNetResource;
-    if (lpNetResource->lpLocalName != NULL)
-    {
-        lstrcpyn(NBWNetAC3ThreadFParams.bufLocalName, lpNetResource->lpLocalName, MAX_PATH);
-        NBWNetAC3ThreadFParams.netResource.lpLocalName = NBWNetAC3ThreadFParams.bufLocalName;
-    }
-    if (lpNetResource->lpRemoteName != NULL)
-    {
-        lstrcpyn(NBWNetAC3ThreadFParams.bufRemoteName, lpNetResource->lpRemoteName, MAX_PATH);
-        NBWNetAC3ThreadFParams.netResource.lpRemoteName = NBWNetAC3ThreadFParams.bufRemoteName;
-    }
-    NBWNetAC3ThreadFParams.err = 0;
-    NBWNetAC3ThreadFParams.dwFlags = dwFlags;
-    NBWNetAC3ThreadFParams.errProviderCode = 0;
-    NBWNetAC3ThreadFParams.errBuf[0] = 0;
-    NBWNetAC3ThreadFParams.errProviderName[0] = 0;
-
-    if (!NBWNetAC3StartAndWait())
-        return FALSE;
-
-    if (errProviderCode != NULL)
-        *errProviderCode = NBWNetAC3ThreadFParams.errProviderCode;
-    if (errBuf != NULL)
-        lstrcpyn(errBuf, NBWNetAC3ThreadFParams.errBuf, 300);
-    if (errProviderName != NULL)
-        lstrcpyn(errProviderName, NBWNetAC3ThreadFParams.errProviderName, 200);
-    err = NBWNetAC3ThreadFParams.err;
-    return TRUE;
-}
-
-// feature 264: the wide twin of NonBlockingWNetAddConnection3 for reconnecting a remembered drive
-// (RestoreNetworkDriveW): the local name, the remote path, the user name and the provider are
+// feature 264: the background attempt to connect (WNetAddConnection3W in a thread) for reconnecting a
+// remembered drive (RestoreNetworkDriveW) and, since 519, for an unlistable UNC root: the local name, the remote path, the user name and the provider are
 // passed to WNetAddConnection3W exactly and whole (heap copies - a path is never cut); no password
 // (the background attempt never has one, Windows' dialog asks for it on the UI thread).
 // FALSE = Esc, the application is shutting down, or the thread could not be started; TRUE = the
@@ -497,7 +355,6 @@ static BOOL NonBlockingWNetAddConnection3W(DWORD& err, const NETRESOURCEW* netRe
         err = ERROR_NOT_ENOUGH_MEMORY;
         return TRUE;
     }
-    data->Wide = TRUE;
     data->netResourceW = *netResource;
     data->netResourceW.lpLocalName = data->heapLocalNameW;
     data->netResourceW.lpRemoteName = data->heapRemoteNameW;
@@ -631,437 +488,8 @@ BOOL IsAdminShareExtraLogonFailureErr(DWORD err, const char* root)
     return FALSE;
 }
 
-typedef struct _CREDUI_INFOA
-{
-    DWORD cbSize;
-    HWND hwndParent;
-    PCSTR pszMessageText;
-    PCSTR pszCaptionText;
-    HBITMAP hbmBanner;
-} CREDUI_INFOA, *PCREDUI_INFOA;
-
-#ifndef __SECHANDLE_DEFINED__
-typedef struct _SecHandle
-{
-    ULONG_PTR dwLower;
-    ULONG_PTR dwUpper;
-} SecHandle, *PSecHandle;
-
-#define __SECHANDLE_DEFINED__
-#endif // __SECHANDLE_DEFINED__
-
-typedef PSecHandle PCtxtHandle;
-
-typedef WINADVAPI DWORD(WINAPI* FT_CredUIPromptForCredentialsA)(
-    PCREDUI_INFOA pUiInfo,
-    PCSTR pszTargetName,
-    PCtxtHandle pContext,
-    DWORD dwAuthError,
-    PSTR pszUserName,
-    ULONG ulUserNameBufferSize,
-    PSTR pszPassword,
-    ULONG ulPasswordBufferSize,
-    BOOL* save,
-    DWORD dwFlags);
-
-typedef WINADVAPI DWORD(WINAPI* FT_CredUIConfirmCredentialsA)(
-    PCSTR pszTargetName,
-    BOOL bConfirm);
-
-/*
-typedef WINADVAPI DWORD (WINAPI *FT_CredUIParseUserNameA)(
-    CONST CHAR *userName,
-    CHAR *user,
-    ULONG userBufferSize,
-    CHAR *domain,
-    ULONG domainBufferSize);
-*/
-
-#define CREDUI_FLAGS_DO_NOT_PERSIST 0x00002      // Do not show "Save" checkbox, and do not persist credentials
-#define CREDUI_FLAGS_EXPECT_CONFIRMATION 0x20000 // Do not persist unless the caller later confirms the credential via CredUIConfirmCredential() API
-#define CREDUI_FLAGS_GENERIC_CREDENTIALS 0x40000 // Credential is a generic credential
-
-BOOL RestoreNetworkConnection(HWND parent, const char* name, const char* remoteName, DWORD* retErr, LPNETRESOURCE lpNetResource)
-{
-    CALL_STACK_MESSAGE3("RestoreNetworkConnection(, %s, %s, ,)", name, remoteName);
-
-    BOOL ret = TRUE;
-    char serverName[MAX_PATH];
-    serverName[0] = 0;
-    NETRESOURCE nsBuf;
-    NETRESOURCE* ns = NULL;
-    char userNameBuf[USERNAME_MAXLEN];
-    char* userName = NULL;
-    char providerBuf[MAX_PATH];
-
-    if (lpNetResource != NULL)
-    {
-        if (!Windows7AndLater &&
-            lpNetResource->lpRemoteName != NULL && lpNetResource->lpRemoteName[0] == '\\' &&
-            lpNetResource->lpRemoteName[1] == '\\' && lpNetResource->lpRemoteName[2] != '\\' &&
-            lpNetResource->lpRemoteName[2] != 0)
-        {
-            char* end = strchr(lpNetResource->lpRemoteName + 2, '\\');
-            if (end == NULL || *(end + 1) == 0)
-            {
-                if (end == NULL)
-                    lstrcpyn(serverName, lpNetResource->lpRemoteName + 2, MAX_PATH);
-                else
-                    lstrcpyn(serverName, lpNetResource->lpRemoteName + 2, (int)min(MAX_PATH, (end - (lpNetResource->lpRemoteName + 2)) + 1));
-            }
-        }
-        if (serverName[0] == 0) // this is not a \\server or \\server\ variant, we will solve it by calling the original code
-        {
-            *retErr = WNetAddConnection2(lpNetResource, NULL, NULL, CONNECT_INTERACTIVE);
-            return *retErr == NO_ERROR;
-        }
-        ns = lpNetResource;
-        remoteName = ns->lpRemoteName;
-    }
-    else
-    {
-        nsBuf.dwType = RESOURCETYPE_DISK;
-        nsBuf.lpLocalName = (char*)name;
-        nsBuf.lpRemoteName = (char*)remoteName;
-        nsBuf.lpProvider = NULL;
-        ns = &nsBuf;
-
-        if (remoteName[0] == '\\' && remoteName[1] == '\\' && remoteName[2] != '\\')
-        {
-            const char* end = strchr(remoteName + 2, '\\');
-            if (end != NULL && *(end + 1) != '\\' && *(end + 1) != 0)
-            {
-                const char* last = strchr(end + 2, '\\');
-                if (last == NULL || *(last + 1) == 0) // show the custom dialog under XP and Vista only for simple UNC paths: "\\server\share" and "\\server\\share\\"
-                    lstrcpyn(serverName, remoteName + 2, (int)min(MAX_PATH, (end - (remoteName + 2)) + 1));
-            }
-        }
-
-        if (name != NULL &&                                                                     // mapped paths only (to a drive letter)
-            GetUserName(name, remoteName, userNameBuf, USERNAME_MAXLEN, providerBuf, MAX_PATH)) // unknown user name for the restored connection
-        {
-            if (userNameBuf[0] != 0)
-                userName = userNameBuf;
-            if (providerBuf[0] != 0)
-                nsBuf.lpProvider = providerBuf; // knowledge of the provider greatly speeds up the network response (at least on XP)
-        }
-    }
-
-    CEnterPasswdDialog dlg(parent, remoteName, userName);
-
-    DWORD err;
-    char* passwd = NULL;
-
-    // XP+Vista: load functions dynamically to obtain the username and password in the standard dialog (including the option to save them to Credential Manager; see "Manage your network passwords" in User Accounts in Control Panel)
-    // Windows 7: uses a new dialog again, and no interface for it has been found yet
-    HMODULE credUIDLL = !Windows7AndLater ? HANDLES(LoadLibrary("CREDUI.DLL")) : NULL;
-    FT_CredUIPromptForCredentialsA credUIPromptForCredentialsA = NULL;
-    FT_CredUIConfirmCredentialsA credUIConfirmCredentialsA = NULL;
-    //  FT_CredUIParseUserNameA credUIParseUserNameA = NULL;
-    if (credUIDLL != NULL)
-    {
-        credUIPromptForCredentialsA = (FT_CredUIPromptForCredentialsA)GetProcAddress(credUIDLL, "CredUIPromptForCredentialsA"); // Min: XP
-        credUIConfirmCredentialsA = (FT_CredUIConfirmCredentialsA)GetProcAddress(credUIDLL, "CredUIConfirmCredentialsA");       // Min: XP
-                                                                                                                                //    credUIParseUserNameA = (FT_CredUIParseUserNameA)GetProcAddress(credUIDLL, "CredUIParseUserNameA"); // Min: XP
-    }
-    if (!Windows7AndLater &&
-        (credUIPromptForCredentialsA == NULL || credUIConfirmCredentialsA == NULL /*||
-       credUIParseUserNameA == NULL*/
-         ))
-    {
-        //    TRACE_E("RestoreNetworkConnection(): unable to use CredUIPromptForCredentialsA, CredUIConfirmCredentialsA, or credUIParseUserNameA function");
-        TRACE_E("RestoreNetworkConnection(): unable to use CredUIPromptForCredentialsA or CredUIConfirmCredentialsAfunction");
-    }
-
-    BOOL connectInteractive = FALSE; // TRUE: Windows 7 always, XP+Vista only if CREDUI.DLL is not available or it is not a simple UNC path: we will use the CONNECT_INTERACTIVE flag (can do with "network passwords") and therefore the blocking call WNetAddConnection3 (must be in the same thread with the parent)
-    BOOL confirmCred = FALSE;        // TRUE: CredUIConfirmCredentialsA must be called
-
-    //  char domain[DOMAIN_MAXLEN];
-    CREDUI_INFOA uiInfo = {0};
-    uiInfo.cbSize = sizeof(uiInfo);
-    uiInfo.hwndParent = parent;
-
-    char captionBuf[MAX_PATH + 100];
-    captionBuf[0] = 0;
-    char messageBuf[MAX_PATH + 100];
-    messageBuf[0] = 0;
-
-    if (name == NULL) // mapping UNC paths to "none"
-    {
-        if (!Windows7AndLater && // Windows 7 uses a new dialog again, and no interface for it has been found yet
-            credUIPromptForCredentialsA != NULL && credUIConfirmCredentialsA != NULL /*&& credUIParseUserNameA != NULL*/ &&
-            serverName[0] != 0) // own dialog for entering username+password we will show only for simple UNC paths (\\server\share), we will leave DFS and others to the system
-        {
-            BOOL save = FALSE;
-
-            err = credUIPromptForCredentialsA(&uiInfo, serverName, NULL, 0, dlg.User, sizeof(dlg.User),
-                                              dlg.Passwd, sizeof(dlg.Passwd), &save,
-                                              CREDUI_FLAGS_EXPECT_CONFIRMATION);
-            if (err == ERROR_CANCELLED)
-                ret = FALSE; // user Canceled
-            else
-            {
-                if (lpNetResource == NULL)
-                    UpdateWindow(MainWindow->HWindow); // not useful from Network Neighborhood
-                if (err == NO_ERROR)                   // user clicked OK
-                {
-                    confirmCred = TRUE;
-                    lstrcpyn(userNameBuf, dlg.User, USERNAME_MAXLEN);
-                    userName = userNameBuf;
-                    passwd = dlg.Passwd;
-                    /* // there was a problem with stripping the domain from the username; users could not log in because we converted their domain username into a local one
-                              if (credUIParseUserNameA(dlg.User, userNameBuf, USERNAME_MAXLEN, domain, DOMAIN_MAXLEN) == NO_ERROR)
-                              {
-                                confirmCred = TRUE;
-                                userName = userNameBuf;
-                                passwd = dlg.Passwd;
-                              }
-                              else
-                              {
-                                TRACE_E("RestoreNetworkConnection(): CredUIParseUserNameA failed for: " << dlg.User);
-                                userNameBuf[0] = 0;
-                                userName = NULL;
-                                credUIConfirmCredentialsA(serverName, FALSE);
-                                connectInteractive = TRUE;  // another error, let the system implementation handle it
-                                err = ERROR_BAD_USERNAME;
-                              }
-                    */
-                }
-                else
-                    connectInteractive = TRUE; // another error, let the system variant deal with it
-            }
-            if (!confirmCred)
-                memset(dlg.Passwd, 0, sizeof(dlg.Passwd));
-        }
-        else
-            connectInteractive = TRUE;
-    }
-    else
-    {
-        if (!Windows7AndLater)
-        {
-            _snprintf_s(captionBuf, _TRUNCATE, LoadStr(IDS_RECONNET_TITLE), remoteName);
-            _snprintf_s(messageBuf, _TRUNCATE, LoadStr(IDS_RECONNET_TEXT), remoteName);
-            uiInfo.pszMessageText = messageBuf;
-            uiInfo.pszCaptionText = captionBuf;
-        }
-    }
-
-    while (ret)
-    {
-        err = 0;
-        DWORD errProviderCode = 0;
-        char errBuf[300];
-        errBuf[0] = 0;
-        char errProviderName[200];
-        errProviderName[0] = 0;
-
-        if (connectInteractive) // let's WNetAddConnection3 show the standard window for entering user+password (also solves the Credential Manager)
-        {
-            err = WNetAddConnection3(parent, ns, passwd, userName, CONNECT_INTERACTIVE | (name != NULL ? CONNECT_UPDATE_PROFILE : 0)); // we will remember the non-anonymous
-            memset(dlg.Passwd, 0, sizeof(dlg.Passwd));
-            passwd = NULL;
-
-            if (err == ERROR_CANCELLED) // cancel
-            {
-                ret = FALSE;
-                break;
-            }
-            if (err == ERROR_EXTENDED_ERROR &&
-                WNetGetLastError(&errProviderCode, errBuf, 300, errProviderName, 200) != NO_ERROR)
-            {
-                errProviderCode = 0;
-                errBuf[0] = 0;
-                errProviderName[0] = 0;
-            }
-        }
-        else
-        {
-            BOOL brk = FALSE;
-            HCURSOR oldCur = SetCursor(LoadCursor(NULL, IDC_WAIT));
-            if (lpNetResource != NULL)
-            {
-                err = WNetAddConnection2(ns, passwd, userName, 0);
-
-                if (err == ERROR_EXTENDED_ERROR &&
-                    WNetGetLastError(&errProviderCode, errBuf, 300, errProviderName, 200) != NO_ERROR)
-                {
-                    errProviderCode = 0;
-                    errBuf[0] = 0;
-                    errProviderName[0] = 0;
-                }
-            }
-            else
-            {
-                CreateSafeWaitWindow(LoadStr(IDS_TRYINGRECONNECTESC), NULL, 3000, TRUE, NULL);
-
-                brk = !NonBlockingWNetAddConnection3(err, ns, passwd, userName,
-                                                     name != NULL ? CONNECT_UPDATE_PROFILE : 0, // we will remember the non-anonymous
-                                                     &errProviderCode, errBuf, errProviderName);
-
-                DestroySafeWaitWindow();
-            }
-            SetCursor(oldCur);
-
-            memset(dlg.Passwd, 0, sizeof(dlg.Passwd));
-            passwd = NULL;
-
-            if (confirmCred) // we will report the result of the password verification (according to this, it will or will not be saved in the Credential Manager)
-            {
-                credUIConfirmCredentialsA(serverName, err == ERROR_SUCCESS);
-                confirmCred = FALSE;
-            }
-
-            if (brk)
-            {
-                ret = FALSE; // ESC in NonBlockingWNetAddConnection3()
-                err = ERROR_CANCELLED;
-                break;
-            }
-        }
-
-        if (err == ERROR_SESSION_CREDENTIAL_CONFLICT)
-        {
-            if (lpNetResource == NULL) // the error will be shown in nethood, we will not show it here
-            {
-                SalMessageBox(parent, LoadStr(IDS_CREDENTIALCONFLICT), LoadStr(IDS_NETWORKERROR),
-                              MB_OK | MB_ICONEXCLAMATION);
-            }
-            ret = FALSE;
-            break;
-        }
-
-        if (err == ERROR_ALREADY_ASSIGNED)
-        {
-            // probably a mistake - we are showing that the drive is not connected and yet it is connected -> let
-            // rebuild drive bar and change drive menu
-            if (MainWindow != NULL && MainWindow->HWindow != NULL)
-                PostMessage(MainWindow->HWindow, WM_USER_DRIVES_CHANGE, 0, 0);
-
-            break; // return TRUE
-        }
-
-        if (IsLogonFailureErr(err))
-        {
-            if (err == ERROR_EXTENDED_ERROR && errBuf[0] != 0)
-            {
-                char buf[530];
-                sprintf(buf, "%s%s(%u) %s", errProviderName, (errProviderName[0] != 0 ? ": " : ""), errProviderCode, errBuf);
-                SalMessageBox(parent, buf, LoadStr(IDS_NETWORKERROR), MB_OK | MB_ICONEXCLAMATION | (lpNetResource != NULL ? MB_SETFOREGROUND : 0));
-            }
-            else
-            {
-                if (name == NULL || !IsBadUserNameOrPasswdErr(err))
-                {
-                    SalMessageBox(parent, GetErrorText(err), LoadStr(IDS_NETWORKERROR),
-                                  MB_OK | MB_ICONEXCLAMATION | (lpNetResource != NULL ? MB_SETFOREGROUND : 0));
-                }
-            }
-
-            BOOL newConnectInteractive = FALSE;
-            if (!Windows7AndLater && // Windows 7 uses a new dialog again, and no interface for it has been found yet
-                credUIPromptForCredentialsA != NULL && credUIConfirmCredentialsA != NULL /*&& credUIParseUserNameA != NULL*/ &&
-                serverName[0] != 0) // own dialog for entering username+password we will show only for simple UNC paths (\\server\share), we will leave DFS and others to the system
-            {
-                BOOL save = FALSE;
-                err = credUIPromptForCredentialsA(&uiInfo, serverName, NULL, 0, dlg.User, sizeof(dlg.User),
-                                                  dlg.Passwd, sizeof(dlg.Passwd), &save,
-                                                  (name != NULL ? CREDUI_FLAGS_DO_NOT_PERSIST | CREDUI_FLAGS_GENERIC_CREDENTIALS : CREDUI_FLAGS_EXPECT_CONFIRMATION));
-                if (err == ERROR_CANCELLED)
-                {
-                    ret = FALSE; // user Canceled
-                    break;
-                }
-                else
-                {
-                    if (lpNetResource == NULL)
-                        UpdateWindow(MainWindow->HWindow); // not meaningful when used from Network Neighborhood
-                    if (err == NO_ERROR)                   // user confirmed with OK
-                    {
-                        if (name == NULL)
-                            confirmCred = TRUE;
-                        lstrcpyn(userNameBuf, dlg.User, USERNAME_MAXLEN);
-                        userName = name != NULL && dlg.User[0] == 0 ? NULL : userNameBuf;
-                        passwd = name != NULL && dlg.User[0] == 0 && dlg.Passwd[0] == 0 ? NULL : dlg.Passwd;
-                        continue;
-                        /*  // there was a problem with trimming the domain from the username, they just couldn't log in because we made their domain name local
-            BOOL onlyUserName = name != NULL && strchr(dlg.User, '\\') == NULL && strchr(dlg.User, '@') == NULL;
-            if (name != NULL && dlg.User[0] == 0 || onlyUserName ||
-                credUIParseUserNameA(dlg.User, userNameBuf, USERNAME_MAXLEN, domain, DOMAIN_MAXLEN) == NO_ERROR)
-            {
-              if (name == NULL) confirmCred = TRUE;
-              if (onlyUserName) lstrcpyn(userNameBuf, dlg.User, USERNAME_MAXLEN);
-              userName = name != NULL && dlg.User[0] == 0 ? NULL : userNameBuf;
-              passwd = name != NULL && dlg.User[0] == 0 && dlg.Passwd[0] == 0 ? NULL : dlg.Passwd;
-              continue;
-            }
-            else
-            {
-              TRACE_E("RestoreNetworkConnection(): CredUIParseUserNameA failed for: " << dlg.User);
-              userNameBuf[0] = 0;
-              userName = NULL;
-              if (name == NULL) credUIConfirmCredentialsA(serverName, FALSE);
-              newConnectInteractive = TRUE;  // other error, let the system variant deal with it
-              err = ERROR_BAD_USERNAME;
-            }
-*/
-                    }
-                    else
-                        newConnectInteractive = TRUE; // other error, let the system variant deal with it
-                }
-                memset(dlg.Passwd, 0, sizeof(dlg.Passwd));
-                passwd = NULL;
-            }
-            else
-                newConnectInteractive = TRUE;
-
-            if (newConnectInteractive)
-            {
-                if (!connectInteractive) // try interactive mode only if it has not been used already (to prevent an infinite loop)
-                {
-                    connectInteractive = TRUE;
-                    continue;
-                }
-                else
-                {
-                    ret = FALSE;
-                    break;
-                }
-            }
-        }
-
-        if (err != ERROR_SUCCESS && err != ERROR_DEVICE_ALREADY_REMEMBERED)
-        {
-            if (lpNetResource == NULL) // the error will be shown in nethood, we will not show it here
-            {
-                SalMessageBox(parent, GetErrorText(err), LoadStr(IDS_NETWORKERROR),
-                              MB_OK | MB_ICONEXCLAMATION);
-            }
-            ret = FALSE;
-            break;
-        }
-        else
-        {
-            // At Tomas Jelinek, after connecting to a non-accessible UNC drive, no notification
-            // was sent and therefore the DriveBar was not rebuilt and the drive remained crossed out
-            // at me on W2K, notification comes only after two seconds
-            // why not to force it right away:
-            if (MainWindow != NULL && MainWindow->HWindow != NULL)
-                PostMessage(MainWindow->HWindow, WM_USER_DRIVES_CHANGE, 0, 0);
-
-            break; // returning TRUE
-        }
-    }
-    memset(dlg.Passwd, 0, sizeof(dlg.Passwd));
-    if (credUIDLL != NULL)
-        HANDLES(FreeLibrary(credUIDLL));
-    if (retErr != NULL)
-        *retErr = err;
-    return ret;
-}
-
 // feature 264: shows the provider's text of an ERROR_EXTENDED_ERROR as RestoreNetworkConnection
-// does ("provider: (code) text"), in full Unicode
+// did ("provider: (code) text"), in full Unicode
 static void ShowExtendedNetErrorW(HWND parent, const WCHAR* providerName, DWORD providerCode, const WCHAR* text)
 {
     WCHAR buf[600];
@@ -1080,7 +508,7 @@ BOOL RestoreNetworkDriveW(HWND parent, char drive, const WCHAR* remote)
 {
     CALL_STACK_MESSAGE2("RestoreNetworkDriveW(, %u, )", drive);
 
-    // the Windows 7+ flow of RestoreNetworkConnection for a mapped letter, wide: the remote path
+    // the Windows 7+ flow of the former RestoreNetworkConnection for a mapped letter, wide: the remote path
     // is handed to Windows exactly as Windows listed it (never converted, never cut)
     WCHAR localName[3] = {(WCHAR)(BYTE)drive, L':', 0};
     WCHAR* userName;
@@ -1181,7 +609,7 @@ BOOL RestoreNetworkDriveW(HWND parent, char drive, const WCHAR* remote)
         }
 
         // connected: the drive bars and the Change Drive menu are rebuilt now (the notification
-        // can come late, see RestoreNetworkConnection)
+        // can come late)
         if (MainWindow != NULL && MainWindow->HWindow != NULL)
             PostMessage(MainWindow->HWindow, WM_USER_DRIVES_CHANGE, 0, 0);
         break; // returning TRUE
@@ -1195,7 +623,7 @@ int SignInToUncServerW(HWND parent, const WCHAR* target)
 {
     CALL_STACK_MESSAGE1("SignInToUncServerW(, )");
 
-    // the sign-in RestoreNetworkConnection gives an unmapped "\\server\share" on Windows 7 and later
+    // the sign-in the former RestoreNetworkConnection gave an unmapped "\\server\share" on Windows 7 and later
     // (Windows' own dialog through CONNECT_INTERACTIVE, on this thread, not remembered), wide: the
     // server name reaches Windows whole, never through the code page
     NETRESOURCEW ns;
@@ -1316,8 +744,205 @@ BOOL CheckAndRestoreNetworkConnection(HWND parent, const char drive, BOOL& pathI
     return FALSE;
 }
 
-DWORD_PTR SHGetFileInfoAux(LPCTSTR pszPath, DWORD dwFileAttributes, SHFILEINFO* psfi,
-                           UINT cbFileInfo, UINT uFlags);
+DWORD_PTR SHGetFileInfoAuxW(LPCWSTR pszPath, DWORD dwFileAttributes, SHFILEINFOW* psfi,
+                            UINT cbFileInfo, UINT uFlags);
+
+#ifdef _DEBUG
+// probe seam of feature 519 (Debug builds only, specs/519-code-page-path-calls/contracts/wrappers.md):
+// TC_PROBE_UNC_LOG=<file> gets a UTF-8 line per step ("list <root> -> <err>", "background <root> ->
+// <err>", "connect <root> -> <err>", "shell <path>"); TC_PROBE_UNC_LIST_ERR / TC_PROBE_UNC_CONNECT_ERR
+// answer the listing of the root / Windows' sign-in dialog (it cannot be driven on the hidden desktop)
+static void UncProbeLog(const char* step, const WCHAR* what, DWORD err, BOOL withErr)
+{
+    WCHAR env[MAX_PATH];
+    DWORD len = GetEnvironmentVariableW(L"TC_PROBE_UNC_LOG", env, _countof(env));
+    if (len == 0 || len >= _countof(env))
+        return;
+    char* line = SalWToU8Alloc(what);
+    FILE* f = _wfopen(env, L"ab");
+    if (f != NULL && line != NULL)
+    {
+        if (withErr)
+            fprintf(f, "%s %s -> %u\r\n", step, line, err);
+        else
+            fprintf(f, "%s %s\r\n", step, line);
+    }
+    if (f != NULL)
+        fclose(f);
+    free(line);
+}
+
+static BOOL UncProbeErr(const WCHAR* name, DWORD* err)
+{
+    WCHAR env[32];
+    DWORD len = GetEnvironmentVariableW(name, env, _countof(env));
+    if (len == 0 || len >= _countof(env))
+        return FALSE;
+    *err = (DWORD)_wtoi(env);
+    return TRUE;
+}
+#endif // _DEBUG
+
+// feature 519: the Windows 7+ flow the former RestoreNetworkConnection had for an unmapped UNC root,
+// wide: Windows' own dialog (CONNECT_INTERACTIVE, on this thread) connects 'root' ("\\server\share",
+// passed whole - the code-page call got the UTF-8 bytes); TRUE = connected (also when it already
+// was), FALSE = cancelled or failed (the user has been told, except after a cancel)
+static BOOL ConnectUncRootW(HWND parent, const WCHAR* root)
+{
+    CALL_STACK_MESSAGE1("ConnectUncRootW(, )");
+
+    NETRESOURCEW ns;
+    memset(&ns, 0, sizeof(ns));
+    ns.dwType = RESOURCETYPE_DISK;
+    ns.lpRemoteName = (LPWSTR)root;
+
+    DWORD err = NO_ERROR;
+    BOOL asked = FALSE;
+#ifdef _DEBUG
+    asked = UncProbeErr(L"TC_PROBE_UNC_CONNECT_ERR", &err);
+#endif // _DEBUG
+    if (!asked)
+        err = WNetAddConnection3W(parent, &ns, NULL, NULL, CONNECT_INTERACTIVE);
+#ifdef _DEBUG
+    UncProbeLog("connect", root, err, TRUE);
+#endif // _DEBUG
+
+    if (err == ERROR_CANCELLED) // cancel
+        return FALSE;
+    DWORD errProviderCode = 0;
+    WCHAR errBuf[300];
+    errBuf[0] = 0;
+    WCHAR errProviderName[200];
+    errProviderName[0] = 0;
+    if (err == ERROR_EXTENDED_ERROR &&
+        WNetGetLastErrorW(&errProviderCode, errBuf, _countof(errBuf), errProviderName, _countof(errProviderName)) != NO_ERROR)
+    {
+        errProviderCode = 0;
+        errBuf[0] = 0;
+        errProviderName[0] = 0;
+    }
+    if (err == ERROR_SESSION_CREDENTIAL_CONFLICT)
+    {
+        SalMessageBox(parent, LoadStrU8(IDS_CREDENTIALCONFLICT), LoadStr(IDS_NETWORKERROR),
+                      MB_OK | MB_ICONEXCLAMATION);
+        return FALSE;
+    }
+    if (err == ERROR_ALREADY_ASSIGNED)
+    {
+        // probably a mistake - we are showing that the drive is not connected and yet it is connected -> let
+        // rebuild drive bar and change drive menu
+        if (MainWindow != NULL && MainWindow->HWindow != NULL)
+            PostMessage(MainWindow->HWindow, WM_USER_DRIVES_CHANGE, 0, 0);
+        return TRUE;
+    }
+    if (IsLogonFailureErr(err))
+    {
+        if (err == ERROR_EXTENDED_ERROR && errBuf[0] != 0)
+            ShowExtendedNetErrorW(parent, errProviderName, errProviderCode, errBuf);
+        else
+            SalMessageBox(parent, GetErrorText(err), LoadStr(IDS_NETWORKERROR), MB_OK | MB_ICONEXCLAMATION);
+        return FALSE; // Windows' dialog was used already - nothing else to try
+    }
+    if (err != ERROR_SUCCESS && err != ERROR_DEVICE_ALREADY_REMEMBERED)
+    {
+        SalMessageBox(parent, GetErrorText(err), LoadStr(IDS_NETWORKERROR), MB_OK | MB_ICONEXCLAMATION);
+        return FALSE;
+    }
+    // At Tomas Jelinek, after connecting to a non-accessible UNC drive, no notification was sent and
+    // therefore the DriveBar was not rebuilt and the drive remained crossed out - force it right away
+    if (MainWindow != NULL && MainWindow->HWindow != NULL)
+        PostMessage(MainWindow->HWindow, WM_USER_DRIVES_CHANGE, 0, 0);
+    return TRUE;
+}
+
+// a heap copy of 'u8' as UTF-16 (NULL stays NULL); FALSE with 'err' set when it is not UTF-8
+// (ERROR_INVALID_NAME) or the copy fails (ERROR_NOT_ENOUGH_MEMORY)
+static BOOL NetStringU8ToW(const char* u8, WCHAR** w, DWORD* err)
+{
+    *w = NULL;
+    if (u8 == NULL)
+        return TRUE;
+    if (SalU8ToW(u8, -1, NULL, 0) == 0)
+    {
+        *err = ERROR_INVALID_NAME;
+        return FALSE;
+    }
+    *w = SalU8ToWAlloc(u8);
+    if (*w == NULL)
+    {
+        *err = ERROR_NOT_ENOUGH_MEMORY;
+        return FALSE;
+    }
+    return TRUE;
+}
+
+DWORD SalWNetAddConnection2InteractiveU8(LPNETRESOURCE lpNetResource)
+{
+    CALL_STACK_MESSAGE1("SalWNetAddConnection2InteractiveU8()");
+    if (lpNetResource == NULL)
+        return ERROR_INVALID_PARAMETER;
+    // the plug-in's strings are UTF-8 (plug-in interface 104): converted whole, never through the code
+    // page; the Windows 7+ route of the former RestoreNetworkConnection (Windows' dialog, no parent)
+    NETRESOURCEW ns;
+    ns.dwScope = lpNetResource->dwScope;
+    ns.dwType = lpNetResource->dwType;
+    ns.dwDisplayType = lpNetResource->dwDisplayType;
+    ns.dwUsage = lpNetResource->dwUsage;
+    DWORD err = NO_ERROR;
+    WCHAR* localName = NULL;
+    WCHAR* remoteName = NULL;
+    WCHAR* comment = NULL;
+    WCHAR* provider = NULL;
+    if (NetStringU8ToW(lpNetResource->lpLocalName, &localName, &err) &&
+        NetStringU8ToW(lpNetResource->lpRemoteName, &remoteName, &err) &&
+        NetStringU8ToW(lpNetResource->lpComment, &comment, &err) &&
+        NetStringU8ToW(lpNetResource->lpProvider, &provider, &err))
+    {
+        ns.lpLocalName = localName;
+        ns.lpRemoteName = remoteName;
+        ns.lpComment = comment;
+        ns.lpProvider = provider;
+        err = WNetAddConnection2W(&ns, NULL, NULL, CONNECT_INTERACTIVE);
+    }
+    free(localName);
+    free(remoteName);
+    free(comment);
+    free(provider);
+    return err;
+}
+
+// feature 519: the root "\\server\share" of a UNC path, taken whole (no MAX_PATH cap), as UTF-8 and
+// UTF-16 heap copies; FALSE when the path has no server name or a copy cannot be made
+static BOOL UncRootOf(const char* uncPath, char** rootU8, WCHAR** rootW)
+{
+    *rootU8 = NULL;
+    *rootW = NULL;
+    const char* server = uncPath + 2;
+    const char* end = strchr(server, '\\');
+    if (end == server)
+        return FALSE;
+    if (end != NULL)
+    {
+        const char* share = end + 1;
+        end = strchr(share, '\\');
+    }
+    size_t len = end != NULL ? (size_t)(end - uncPath) : strlen(uncPath);
+    if (len > 2 && uncPath[len - 1] == '\\') // "\\server\" - no share part
+        len--;
+    *rootU8 = (char*)malloc(len + 1);
+    if (*rootU8 == NULL)
+        return FALSE;
+    memcpy(*rootU8, uncPath, len);
+    (*rootU8)[len] = 0;
+    *rootW = SalU8ToWAlloc(*rootU8);
+    if (*rootW == NULL)
+    {
+        free(*rootU8);
+        *rootU8 = NULL;
+        return FALSE;
+    }
+    return TRUE;
+}
 
 BOOL CheckAndConnectUNCNetworkPath(HWND parent, const char* UNCPath, BOOL& pathInvalid,
                                    BOOL donotReconnect)
@@ -1327,35 +952,69 @@ BOOL CheckAndConnectUNCNetworkPath(HWND parent, const char* UNCPath, BOOL& pathI
     if (!IsUNCPath(UNCPath) || UNCPath[2] == '?')
         return FALSE; // not a UNC path in the basic format
 
-    char root[MAX_PATH + 4];
-    char* s = root + GetRootPath(root, UNCPath);
-    strcpy(s, "*.*");
-
-    WIN32_FIND_DATA data;
-    HANDLE h;
-    if ((h = HANDLES_Q(FindFirstFile(root, &data))) != INVALID_HANDLE_VALUE)
-    { // UNC root path is accessible, we will not do anything
-        HANDLES(FindClose(h));
-    }
-    else // the UNC root path cannot be listed
+    // feature 519: the root whole and wide - the code-page calls got the UTF-8 bytes (a share named
+    // outside the code page could not be listed, connected or signed in to)
+    char* rootU8;
+    WCHAR* rootW;
+    if (!UncRootOf(UNCPath, &rootU8, &rootW))
+        return FALSE;
+    size_t rootLen = wcslen(rootW);
+    WCHAR* pattern = (WCHAR*)malloc((8 + rootLen + 5) * sizeof(WCHAR));
+    if (pattern == NULL)
     {
-        *(s - 1) = 0; // we will trim the backslash at the end of the root path
-        DWORD err = GetLastError();
+        free(rootW);
+        free(rootU8);
+        return FALSE;
+    }
+    if (rootLen + 4 >= MAX_PATH) // "\\?\UNC\server\share\*.*" - a long one needs the prefix
+        swprintf_s(pattern, 8 + rootLen + 5, L"\\\\?\\UNC\\%s\\*.*", rootW + 2);
+    else
+        swprintf_s(pattern, 8 + rootLen + 5, L"%s\\*.*", rootW);
+
+    BOOL ret = FALSE;
+    DWORD err = NO_ERROR;
+    BOOL listed = FALSE;
+    BOOL simulated = FALSE;
+#ifdef _DEBUG
+    simulated = UncProbeErr(L"TC_PROBE_UNC_LIST_ERR", &err);
+    listed = simulated && err == NO_ERROR;
+#endif // _DEBUG
+    if (!simulated)
+    {
+        WIN32_FIND_DATAW data;
+        HANDLE h = HANDLES_Q(FindFirstFileW(pattern, &data));
+        listed = h != INVALID_HANDLE_VALUE;
+        if (listed)
+            HANDLES(FindClose(h));
+        else
+            err = GetLastError();
+    }
+#ifdef _DEBUG
+    UncProbeLog("list", rootW, listed ? NO_ERROR : err, TRUE);
+#endif // _DEBUG
+    // the UNC root path cannot be listed (if it can, we will not do anything)
+    if (!listed)
+    {
         BOOL trySharepoint = err == ERROR_BAD_NET_NAME; // try to call shell when error 67 occurs, so that it can make the path accessible
         if (!donotReconnect &&
             (err == ERROR_FILE_NOT_FOUND || err == ERROR_PATH_NOT_FOUND)) // on XP, this error is returned if the user does not have access to the server or if the share does not exist on the server; to distinguish between the two, we call WNetAddConnection3
         {
-            NETRESOURCE ns;
+            NETRESOURCEW ns;
+            memset(&ns, 0, sizeof(ns));
             ns.dwType = RESOURCETYPE_DISK;
-            ns.lpLocalName = NULL;
-            ns.lpRemoteName = root;
-            ns.lpProvider = NULL;
-            if (!NonBlockingWNetAddConnection3(err, &ns, NULL, NULL, 0, NULL, NULL, NULL))
+            ns.lpRemoteName = rootW;
+            DWORD errProviderCode;
+            WCHAR errBuf[300];
+            WCHAR errProviderName[200];
+            if (!NonBlockingWNetAddConnection3W(err, &ns, NULL, 0, &errProviderCode, errBuf, errProviderName))
                 err = ERROR_PATH_NOT_FOUND; // ESC
+#ifdef _DEBUG
+            UncProbeLog("background", rootW, err, TRUE);
+#endif // _DEBUG
         }
 
         if (IsLogonFailureErr(err) || // protection against errors such as "no files found"
-            IsAdminShareExtraLogonFailureErr(err, root))
+            IsAdminShareExtraLogonFailureErr(err, rootU8))
         {
             if (donotReconnect)
                 pathInvalid = TRUE; // we report the error directly
@@ -1363,24 +1022,32 @@ BOOL CheckAndConnectUNCNetworkPath(HWND parent, const char* UNCPath, BOOL& pathI
             {
                 // Petr: commented out. Explorer and TC do not show any error before displaying the user name and password dialog; moreover,
                 //       the error is now shown only after an attempt to establish a connection, so the user learns about an expired password, etc.
-                //          SalMessageBox(parent, GetErrorText(err), LoadStr(IDS_NETWORKERROR),
-                //                        MB_OK | MB_ICONEXCLAMATION);
-
-                pathInvalid = !RestoreNetworkConnection(parent, NULL, root);
-                return !pathInvalid;
+                pathInvalid = !ConnectUncRootW(parent, rootW);
+                ret = !pathInvalid;
             }
         }
         else
         {
             if (trySharepoint) // if error 67 occurs, try calling the shell to make the path accessible
             {
-                SHFILEINFO fi;
-                if (SHGetFileInfoAux(UNCPath, 0, &fi, sizeof(fi), SHGFI_ATTRIBUTES))
-                    return TRUE;
+                WCHAR* pathW = SalU8ToWAlloc(UNCPath);
+                if (pathW != NULL)
+                {
+#ifdef _DEBUG
+                    UncProbeLog("shell", pathW, 0, FALSE);
+#endif // _DEBUG
+                    SHFILEINFOW fi;
+                    if (SHGetFileInfoAuxW(pathW, 0, &fi, sizeof(fi), SHGFI_ATTRIBUTES))
+                        ret = TRUE;
+                    free(pathW);
+                }
             }
         }
     }
-    return FALSE;
+    free(pattern);
+    free(rootW);
+    free(rootU8);
+    return ret;
 }
 
 // ****************************************************************************
