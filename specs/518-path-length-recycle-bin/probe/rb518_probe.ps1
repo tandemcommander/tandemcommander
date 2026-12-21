@@ -9,15 +9,19 @@
     entry with its original path), "kept" (still on the disk) or "destroyed" (gone, no entry).
 
     The Recycle Bin operations run out of the program's process, in the system's surrogate
-    (dllhost.exe): it takes a path of up to 30 separators at any length (review 8 of 518). A "deep"
-    path below has 36 separators (folders of 10 letters, about 400 characters): refused both out of
+    (dllhost.exe): it takes a path whose short (8.3) form has up to 259 characters, at any length of
+    its own (reviews 8, 9 of 518). A "deep" path below has 36 separators in folders of 8 letters
+    (names with no short name: the short form is the path, about 370 characters): refused both out of
     process and in it. The system's windows are served in the program's and in dllhost's processes.
 
       CYR            Use Recycle Bin = all; a file in a folder of 140 Cyrillic letters (about 180
                      characters, 320 bytes)                                       -> a.txt bin
       LONGOK         all; [a file of 300 characters, a folder holding a 600-character path of 8
                      separators] (deeper than a long-path-aware process recycles, within what Explorer
-                     recycles)                                     -> both bin, no question
+                     recycles: their short forms are short)        -> both bin, no question
+      NOSHORT        all; the Find window finds [a file of 262 characters in folders "qqqqqqqq.qqq"
+                     (no short names: the short form is as long), b c d.txt elsewhere on C:]; the
+                     question answered No       -> the deep file kept and asked about, b c d bin
       SETASIDE-NO    all; [b = folder holding a deep path, c = folder, a.txt, z.txt]; the question
                      "cannot be moved to the Recycle Bin ... delete permanently?" answered
                      No                                                           -> b kept, c a z bin
@@ -62,6 +66,8 @@ public static class Drv518
 {
     [DllImport("user32.dll", SetLastError = true)] static extern IntPtr SendMessageTimeoutW(IntPtr h, uint msg, IntPtr w, IntPtr l, uint flags, uint timeout, out IntPtr result);
     public static long SendR(IntPtr h, uint msg, long w, long l) { IntPtr r; SendMessageTimeoutW(h, msg, (IntPtr)w, (IntPtr)l, 0, 10000, out r); return r.ToInt64(); }
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern uint GetShortPathNameW(string l, System.Text.StringBuilder s, uint n);
+    public static int ShortLen(string p) { var sb = new System.Text.StringBuilder(33000); uint n = GetShortPathNameW(@"\\?\" + p, sb, 33000); return n == 0 ? -1 : (int)n - 4; }
 }
 '@
 }
@@ -82,10 +88,11 @@ function DeepFile([string]$Dir, [int]$Units, [string]$Ext = '') {
     $n = $Units - $d.Length - 1 - $Ext.Length
     return ($d + '\' + ('f' * $n) + $Ext)
 }
-# a folder whose full path has exactly $Seps separators below $Dir's drive (folders of 10 letters)
+# a folder whose full path has exactly $Seps separators below $Dir's drive (folders of 8 letters: no
+# short names, so the short form of the path is as long as the path)
 function DeepSepDir([string]$Dir, [int]$Seps) {
     $d = $Dir
-    while (([regex]::Matches($d, '\\')).Count -lt $Seps) { $d += '\' + ('q' * 10) }
+    while (([regex]::Matches($d, '\\')).Count -lt $Seps) { $d += '\' + ('q' * 8) }
     return $d
 }
 # a file whose full path has exactly $Seps separators (deeper than the Recycle Bin takes when > 30)
@@ -489,6 +496,57 @@ function Row-MasksLocked {
     catch { Row 'MASKS-LOCKED' 'ERROR' 'FAIL' ($_.Exception.Message + ' @ ' + $_.ScriptStackTrace) }
     finally { if ($fs) { $fs.Close() }; if ($id) { End-Row 'MASKS-LOCKED' $id $null $before }; Bin-Purge }
 }
+function Row-NoShort {
+    # review 9 of 518 (MUST-1): a file refused alone at 262 characters with no short names (its short
+    # form as long) but within "30 separators" made the whole drive "take nothing into the Recycle
+    # Bin" - the other C: files were offered for a permanent delete
+    if (-not (Want 'NOSHORT')) { return }
+    $before = Reports; $id = 0
+    try {
+        Set-Recycle 1
+        $n = $Root + '\nos'
+        $o = $Root + '\nos2'
+        # 262 units of 8.3 names only (no short names): folders 'qqqqqqqq.qqq', padding folders of at
+        # most 8 letters, the file 'ffffffff.txt'
+        $d = $n
+        while ($d.Length + 13 -le 249 - 2) { $d += '\' + 'qqqqqqqq.qqq' }
+        while ($d.Length -lt 249) {
+            $rem = 249 - $d.Length
+            $k = [Math]::Min(8, $rem - 1)
+            if ($rem - ($k + 1) -eq 1) { $k-- }
+            $d += '\' + ('p' * $k)
+        }
+        $deep = $d + '\ffffffff.txt'
+        MkFile $deep
+        $others = @(($o + '\b.txt'), ($o + '\c.txt'), ($o + '\d.txt'))
+        foreach ($f in $others) { MkFile $f }
+        $short = [Drv518]::ShortLen($deep)
+        if ($short -le 259) { Row 'NOSHORT' 'RUN' 'NOT DRIVEN' ("the short form of the deep file has {0} units (names got short names)" -f $short); return }
+        $id = Start-Tc $Root
+        $find = Open-ByCmd $id 741 10
+        if ($find -eq [IntPtr]::Zero) { throw 'Find (741) opened no window' }
+        [void][Drv098f]::SetText((Find-Ctl $find 2505), '*.txt', 5000)
+        [void][Drv098f]::SetText((Find-Ctl $find 2501), ($n + ';' + $o), 5000)
+        $lv = @([Drv098f]::Kids($find) | Where-Object { [Drv098f]::GetDlgCtrlID($_) -eq 2510 }) | Select-Object -First 1
+        Post-Cmd $find 1   # Find Now
+        $count = -1; $sw = [Diagnostics.Stopwatch]::StartNew()
+        while ($sw.Elapsed.TotalSeconds -lt 20) { Start-Sleep -Milliseconds 300; $count = [int][Drv518]::SendR($lv, 0x1004, 0, 0); if ($count -ge 4 -and $sw.Elapsed.TotalSeconds -gt 2) { break } }
+        Post-Cmd $find 2231   # select all
+        Start-Sleep -Milliseconds 400
+        Post-Cmd $find 2282   # Delete
+        $res = Serve2 $id 90 @(7, 1) @('Ne', 'No') @($find)
+        $inBin = @($others | Where-Object { (State $_) -eq 'bin' }).Count
+        $st = State $deep
+        $m = Msgs $res
+        $othersAsked = $m -match 'nos2'
+        $ok = $count -eq 4 -and $inBin -eq 3 -and $st -eq 'kept' -and $m -match 'Recycle Bin' -and -not $othersAsked -and -not $res.TimedOut
+        Row 'NOSHORT' 'RUN' (V $ok) ("deep file {0} units, short form {1}, {2} separators: {3}; others in the bin {4} of 3; others asked about {5}; windows: {6}" -f $deep.Length, $short, ([regex]::Matches($deep, '\\')).Count, $st, $inBin, $othersAsked, (Tail $m 300))
+        Close-Win $find; Start-Sleep -Milliseconds 500
+        End-Row 'NOSHORT' $id $res.Fatal $before; $id = 0
+    }
+    catch { Row 'NOSHORT' 'ERROR' 'FAIL' ($_.Exception.Message + ' @ ' + $_.ScriptStackTrace) }
+    finally { if ($id) { End-Row 'NOSHORT' $id $null $before }; Bin-Purge }
+}
 function Row-Find {
     if (-not (Want 'FIND')) { return }
     $before = Reports; $id = 0
@@ -699,6 +757,7 @@ try {
     Row-Locked 'LOCKED-CANCEL' @('Zrušit', 'Cancel')
     Row-LockedSkipLong
     Row-Find
+    Row-NoShort
     Row-MixedVol
     Row-LinkNet
     Row-NetMany

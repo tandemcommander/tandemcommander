@@ -88,14 +88,17 @@ protected:
     std::vector<std::pair<std::string, int>> DepthLimits; // Recycle: volume -> the shortest deepest path
                                                           // of a folder refused because of it
     std::vector<char> DepthTried;                         // Recycle: the item was walked for that
-    // Recycle: the operations run in the system's surrogate (dllhost.exe); depths are separators then,
-    // else UTF-16 units (SalShDelPathDepth)
+    // Recycle: the operations run in the system's surrogate (dllhost.exe); depths are the UTF-16 units
+    // of the short (8.3) form of a path then, else of the path (common/salshdelete.h)
     BOOL OutOfProcess;
+    std::vector<int> Depths; // Recycle: the depth of each item, read once (0 = not yet)
 
     // Recycle: the depth of item 'i' in the measure of the process the operations run in
-    int ItemDepth(int i) const { return SalShDelPathDepth(Items[i].PathU8, OutOfProcess); }
+    int ItemDepth(int i);
     // Recycle: item 'i' is within the depth the Recycle Bin is known to take
-    BOOL WithinKnownDepth(int i) const { return ItemDepth(i) <= SalShDelDepthKnownMax(OutOfProcess); }
+    BOOL WithinKnownDepth(int i) { return ItemDepth(i) <= SalShDelDepthKnownMax(); }
+    // Recycle: the operations go on in the program's own process (the surrogate did not start)
+    void LeaveSurrogate();
 
     // one shell operation over the pending items 'only' selects (SHDEL_OP_*, or the index of one
     // item); TRUE = items are pending again (after a set-aside one)

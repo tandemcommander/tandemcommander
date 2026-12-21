@@ -91,7 +91,9 @@ int wmain(int argc, wchar_t** argv)
     for (wchar_t c : f)
         if (c == L'\\')
             comps++;
-    printf("%s units=%d comps=%d len=%zu exists=%d\n", local ? "LOCAL" : "INPROC", units, comps, f.size(),
+    wchar_t sp[40000];
+    DWORD sl = GetShortPathNameW(f.c_str(), sp, 40000);
+    printf("%s units=%d comps=%d short=%lu len=%zu exists=%d\n", local ? "LOCAL" : "INPROC", units, comps, sl, f.size(),
            GetFileAttributesW(f.c_str()) != INVALID_FILE_ATTRIBUTES);
     CoInitializeEx(NULL, COINIT_APARTMENTTHREADED);
     IFileOperation* op = NULL;

@@ -1,4 +1,4 @@
-# Fix log - 518-path-length-recycle-bin
+﻿# Fix log - 518-path-length-recycle-bin
 
 Backlog item `one-path-length-rule-and-the-recycle-bin-limit` (merged with
 `recycle-bin-delete-that-ends-half-done-is-not-reported`). HEAD0 = `1ff0b90a6`.
@@ -520,3 +520,61 @@ Negative control (the build of 37e93c966 in a worktree under %TEMP%, its own bui
 LONGOK and MASKS-LOCKED, `-Expect before`): **FAIL 2** - LONGOK: the folder holding the 600-unit path
 (13 separators) set aside and offered for a permanent delete (`w=kept; asked True`); MASKS-LOCKED: the
 system's own "file in use" box (Retry / Cancel) shown in the masks mode. On 70e215649 both PASS.
+
+### Review 9 (independent agent, refute-first; HEAD 70e215649)
+
+- **MUST-1** (severity 8): the out-of-process limit is not "30 separators" but **259 units of the
+  path's short (8.3) form**. The reviewer (`%TEMP%\rv518r9\deep3.cpp`): on D: (makes no short names)
+  two 120-letter folders, 6 separators, 263 units - refused out of process; on C: a path of 30
+  separators with dotted folder names (short form 333) - refused; 2-letter folders at 31-50 separators
+  (94-209 units) - recycled. Consequence: a file refused alone within "30 separators" counted as
+  "the depth is not the cause" and `RunAlone` concluded its whole volume takes nothing - row
+  `NOSHORT` of the reviewer (D:, a 267-unit file next to b c d.txt): HEAD offered all four for a
+  permanent delete; 37e93c966 recycled all four. (The reviewer's fixture lived in `D:\Temp\tc518r9`,
+  outside %TEMP%; the reviewer reports it and its Recycle Bin entries removed.)
+  - Confirmed by the run (`probe/oop_sweep.ps1`, folders of 8 letters = no short names; the sweep's
+    test prints the short form): short form 253 recycled, 262 refused; 200-letter folders at 3,000
+    units (short form 181) recycled. The review 8 bisection's folders of 10 to 255 letters all had
+    8-letter short names - 30 separators was simply where their short form passed 259 units.
+  - Fixed: out of process the depth of an item is the units of its short form (`GetShortPathNameW`,
+    the `\\?\` form for a long path; the path itself when it cannot be read - never less deep than it
+    is); the tree walk adds each entry's short name (`cAlternateFileName`) when it has one
+    (`SalShDelChildDepth`); the limit is 259 in both processes (`SalShDelDepthKnownMax`). The volume
+    rule and the smallest-file probe learn only from an item whose PATH itself has at most 259 units:
+    then the depth is no cause in either process and in either measure, even if a measure were wrong.
+  - New probe row **NOSHORT** (C: under %TEMP%, the Find window): a file of 262 units made of 8.3
+    names only - folders `qqqqqqqq.qqq` and `pppppppp`, `p`, the file `ffffffff.txt` (NTFS gives an
+    8.3 name no short name: short form = path, 262; 25 separators) - and b c d.txt in another folder:
+    the deep file kept and asked about, b c d in the Recycle Bin, not asked about. Its first fixture
+    ended in a 19-letter file name, which got a short name (short form 251): the row recorded NOT
+    DRIVEN, as it checks the short form before it runs; fixed to the names above. At HEAD (current
+    sources): PASS (`deep file 262 units, short form 262, 25 separators: kept; others in the bin 3 of
+    3; others asked about False`).
+  - Negative control: row NOSHORT `-Expect before` on a build of 70e215649 (`%TEMP%\neg518r8`, its
+    own build folder): **FAIL** - `others in the bin 0 of 3; others asked about True` (b c d.txt
+    offered for a permanent delete with the deep file; the probe answered No).
+  - Trap met (the negative control, not the product): the first 70e215649 build was an incremental
+    build of the worktree that had been built at 37e93c966; it crashed in the Find window with an
+    RTC "stack memory corruption" (cdb: `_RTC_CheckStackVars` <- `CFindDialog::OnDelete`). Cause:
+    `finddlg2.obj` and `fileswn8.obj` were not recompiled after `salshdelete.h` changed (the class
+    grew): MSBuild's file tracker does not record files under `%TEMP%`, so the worktree's tlog lists
+    no header of the project (`CL.read.1.tlog`: 0 lines naming `SALSHDELETE.H`; the main tree's lists
+    both headers for `finddlg2.cpp`, and its objects are all newer than the headers). A worktree
+    under `%TEMP%` is built with `build.cmd rebuild` after every checkout; the crash is gone in the
+    rebuilt tree (below).
+  - Negative control repeated on the clean rebuild of 70e215649 (`build.cmd rebuild`): NOSHORT RUN
+    **FAIL** as before (`others in the bin 0 of 3; others asked about True`), END PASS (no crash, no
+    report) - the change of this round is what makes the row pass.
+  - Docs: research R5, the spec's clarification and the plan say "short form"; the saltests of the
+    separator measure are replaced.
+- **SHOULD-1** (the probe could not catch MUST-1): row NOSHORT; the deep fixtures use folders of 8
+  letters (no short names), so they are deep in both measures.
+- **SHOULD-2** (a per-operation fallback to the own process kept the out-of-process measure):
+  `LeaveSurrogate()` - the rest of the run is in process and measured so; every limit learnt so far is
+  over 259 units of a short form, hence over 259 of the path - still true in process; the volume rule
+  needs a classic path length anyway.
+- NOTE: the surrogate's desktop, the veto across processes and the registry restore confirmed.
+- Checks after round 9: `build.cmd` BUILD SUCCEEDED; saltests 662,100 checks, 0 failed; encoding guard
+  TOTAL 0; full probe (`probe/result_after.txt`, 2026-12-21 09:35): **PASS 40, FAIL 0, NOT DRIVEN 0**
+  (20 rows, RUN and END each), registry restored and identical (SHA-256), no fixture or Recycle Bin
+  entry left.

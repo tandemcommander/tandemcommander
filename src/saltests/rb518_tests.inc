@@ -138,34 +138,15 @@ static void TestShellDelete518()
     CHECK(!SalShDelDepthRefused(299, 300));
     CHECK(!SalShDelDepthRefused(5000, 0)); // no limit learnt
 
-    // the depth the Recycle Bin limits (review 8 of 518): separators out of process, UTF-16 units in it
-    CHECK(SALSHDEL_OOP_MAX_SEPARATORS == 30);
-    CHECK(SalShDelPathSeparators("C:\\a") == 1);
-    CHECK(SalShDelPathSeparators("C:\\a\\b\\c.txt") == 3);
-    CHECK(SalShDelPathSeparators("\\\\srv\\share\\x") == 4);
-    CHECK(SalShDelPathSeparators("C:") == 0);
-    {
-        std::string deep = "C:";
-        for (int k = 0; k < 30; k++)
-            deep += "\\" + std::string(9, 'd'); // 30 separators, 302 units: recycled out of process (measured)
-        CHECK(SalShDelPathDepth(deep.c_str(), TRUE) == 30);
-        CHECK(SalShDelPathDepth(deep.c_str(), FALSE) == 302);
-        CHECK(SalShDelPathDepth(deep.c_str(), TRUE) <= SalShDelDepthKnownMax(TRUE));
-        CHECK(SalShDelPathDepth(deep.c_str(), FALSE) > SalShDelDepthKnownMax(FALSE)); // in process: too long
-        std::string deeper = deep + "\\x";                                            // 31 separators: refused
-        CHECK(SalShDelPathDepth(deeper.c_str(), TRUE) > SalShDelDepthKnownMax(TRUE));
-        std::string wide = "C:\\" + std::string(250, 'w') + "\\" + std::string(250, 'w'); // 2 separators, 505 units
-        CHECK(SalShDelPathDepth(wide.c_str(), TRUE) <= SalShDelDepthKnownMax(TRUE));
-        std::string cyr = "C:\\";
-        for (int k = 0; k < 10; k++)
-            cyr += "\xD0\x96"; // a letter of 2 bytes is 1 unit
-        CHECK(SalShDelPathDepth(cyr.c_str(), FALSE) == 13);
-    }
-    CHECK(SalShDelDepthKnownMax(FALSE) == SAL_CLASSIC_PATH_MAX_UNITS);
-    CHECK(SalShDelChildDepth(30, 9, TRUE) == 31);
-    CHECK(SalShDelChildDepth(290, 9, FALSE) == 300);
-    CHECK(SalShDelDepthLimit(31, SalShDelDepthKnownMax(TRUE)) == 31);
-    CHECK(SalShDelDepthLimit(30, SalShDelDepthKnownMax(TRUE)) == 0); // within 30 separators: not the depth
+    // the depth the Recycle Bin limits (reviews 8, 9 of 518): units of the short (8.3) form out of
+    // process (each name's short name when it has one), units of the path in it; 259 in both
+    CHECK(SalShDelDepthKnownMax() == SAL_CLASSIC_PATH_MAX_UNITS);
+    CHECK(SalShDelChildDepth(240, 120, 8, TRUE) == 249);  // a 120-letter folder of short name ABCDEF~1
+    CHECK(SalShDelChildDepth(240, 120, 8, FALSE) == 361); // in process the name counts whole
+    CHECK(SalShDelChildDepth(240, 8, 0, TRUE) == 249);    // no short name (an 8.3 name, a volume without them)
+    CHECK(SalShDelChildDepth(250, 12, 0, TRUE) == 263);   // ... the name itself: over the limit
+    CHECK(SalShDelDepthLimit(263, SalShDelDepthKnownMax()) == 263);
+    CHECK(SalShDelDepthLimit(259, SalShDelDepthKnownMax()) == 0); // within the limit: not the depth
 
     // a failure's text: Win32 by its number, the shell's copy-engine codes by their Win32 error
     CHECK(SalShDelErrorCode(HRESULT_FROM_WIN32(ERROR_ACCESS_DENIED)) == ERROR_ACCESS_DENIED);
@@ -173,9 +154,9 @@ static void TestShellDelete518()
     CHECK(SalShDelErrorCode((HRESULT)0x80270021L) == ERROR_ACCESS_DENIED);
     CHECK(SalShDelErrorCode((HRESULT)0x80270038L) == ERROR_FILENAME_EXCED_RANGE);
     CHECK(SalShDelErrorCode((HRESULT)0x80270033L) == ERROR_DISK_FULL);
-    CHECK(SalShDelErrorCode(E_FAIL) == (DWORD)E_FAIL);                  // another HRESULT as it is
-    CHECK(SalShDelErrorCode(E_OUTOFMEMORY) == ERROR_OUTOFMEMORY);       // 0x8007000E is a Win32 one
-    CHECK(SalShDelErrorCode((HRESULT)0x80270099L) == 0x80270099);    // an unknown copy-engine code too
+    CHECK(SalShDelErrorCode(E_FAIL) == (DWORD)E_FAIL);            // another HRESULT as it is
+    CHECK(SalShDelErrorCode(E_OUTOFMEMORY) == ERROR_OUTOFMEMORY); // 0x8007000E is a Win32 one
+    CHECK(SalShDelErrorCode((HRESULT)0x80270099L) == 0x80270099); // an unknown copy-engine code too
 
     // after a run that stopped: an item set aside only among others is "not deleted", never asked about
     CHECK(SalShDelFinalState(SALSHDEL_SETASIDE, TRUE, TRUE) == SALSHDEL_FAILED);

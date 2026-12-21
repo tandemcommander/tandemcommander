@@ -46,14 +46,20 @@ Measurements in `fix-log.md` (*Measurements before*); programs in `probe/`.
   `DllSurrogate` empty), which is not long-path aware; the program's own process only when that fails.
   First decided "not in this feature, a helper to ship" - review 8 showed that Windows ships the host.
 - **Rationale / measurements** (hidden desktop, `oop.cpp` / `bisect.ps1` of the run's scratch, veto sink):
-  out of process the limit is **30 separators** in the path at any length - recycled at 30 separators
-  with 302, 536, 1,222, 2,375, 4,674 and 5,928 units, refused at 31 separators (310 ... 5,935 units);
-  in process every path of 280 units is refused at any depth (the 259-unit limit). The veto crosses the
+  out of process the limit is **259 units of the path's short (8.3) form**, at any length of the path
+  itself (review 9 corrected review 8's reading "30 separators": the bisection's folders of 10 to 255
+  letters all had 8-letter short names, so 30 separators was where the short form passed 259 units).
+  Sweep with folders of 8 letters (no short names): short form 243 / 252 / 253 recycled, 262 / 271 /
+  280 refused; folders of 200 letters: 1,000 units (short 91) and 3,000 units (short 181) recycled.
+  The reviewer: a volume that makes no short names (D: here, most data drives) refused 263 units; a
+  path within 30 separators with a short form of 333 units refused. In process every path of 280
+  units is refused (the 259-unit limit of the path). The veto crosses the
   process boundary (a refused item: `PreDeleteItem` without the recycle flag, vetoed, kept, no UI).
   The surrogate starts on the desktop of the caller (`WinSta0\tc_probe_...` on the hidden desktop, read
   from its PEB; no window on the default desktop) and ends with the caller. The depth the program
-  learns from refusals is therefore counted in separators out of process, in UTF-16 units in it
-  (`SalShDelPathDepth`).
+  learns from refusals is therefore the units of the short form out of process (GetShortPathNameW;
+  the tree walk adds each name's short name), the units of the path in it; a volume is concluded to
+  take nothing only from an item whose path itself has at most 259 units (review 9).
 
 ## R6 - COM in the worker thread
 

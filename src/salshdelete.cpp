@@ -504,12 +504,18 @@ BOOL CShellDelete::RunOperation(HWND owner, int mode, int only, const std::vecto
     HRESULT hr = E_FAIL;
     if (recycle && OutOfProcess)
     {
-        // in the system's surrogate (dllhost.exe, not long-path aware - like Explorer): it recycles paths
-        // up to 30 separators deep at any length, the program's own process only up to 259 units (review
-        // 8 of 518); the sink's veto works across the processes (measured)
+        // in the system's surrogate (dllhost.exe, not long-path aware - like Explorer): it recycles a path
+        // whose short (8.3) form fits 259 units at any length of its own, the program's own process only
+        // up to 259 units of the path (reviews 8, 9 of 518); the sink's veto works across the processes
         hr = CoCreateInstance(CLSID_FileOperation, NULL, CLSCTX_LOCAL_SERVER, IID_PPV_ARGS(&op));
-        if (FAILED(hr))
+        if (FAILED(hr) || op == NULL)
+        {
             TRACE_E("CShellDelete: the shell operation did not start out of process: 0x" << std::hex << hr << std::dec);
+            if (op != NULL)
+                op->Release();
+            op = NULL;
+            LeaveSurrogate(); // the rest in the program's own process - and in its measure (review 9 of 518)
+        }
     }
     if (op == NULL)
         hr = CoCreateInstance(CLSID_FileOperation, NULL, CLSCTX_ALL, IID_PPV_ARGS(&op));
@@ -664,19 +670,19 @@ BOOL CShellDelete::RunOperation(HWND owner, int mode, int only, const std::vecto
     return again && !Stopped;
 }
 
-// walks the tree of folder 'pathU8' (links are not followed - the shell deletes a link, not what it
-// points to) for the depth of its paths (SalShDelPathDepth: separators out of process, else UTF-16
-// units). 'stopAt' > 0: returns 1 as soon as a path at least 'stopAt' deep is found. Returns 0 when the
-// whole tree was walked ('deepest' = its deepest path, the folder's own included), -1 when not (more
-// than 'maxEntries' entries, an error).
-static int ShellDeleteTreeScan(const char* pathU8, BOOL outOfProcess, int stopAt, int maxEntries, int* deepest)
+// walks the tree of folder 'pathU8' of depth 'top' (links are not followed - the shell deletes a link,
+// not what it points to) for the depth of its paths (common/salshdelete.h: out of process the units of
+// the short form - each name's short name when it has one - else of the path). 'stopAt' > 0: returns
+// 1 as soon as a path at least 'stopAt' deep is found. Returns 0 when the whole tree was walked
+// ('deepest' = its deepest path, the folder's own included), -1 when not (more than 'maxEntries'
+// entries, an error).
+static int ShellDeleteTreeScan(const char* pathU8, int top, BOOL outOfProcess, int stopAt, int maxEntries, int* deepest)
 {
     struct CDir
     {
         std::string Path;
         int Units;
     };
-    int top = SalShDelPathDepth(pathU8, outOfProcess);
     *deepest = top;
     if (stopAt > 0 && top >= stopAt)
         return 1;
@@ -708,7 +714,8 @@ static int ShellDeleteTreeScan(const char* pathU8, BOOL outOfProcess, int stopAt
                 continue;
             if (++entries > maxEntries)
                 return -1;
-            int units = SalShDelChildDepth(dir.Units, (int)wcslen(fd.cFileName), outOfProcess);
+            int units = SalShDelChildDepth(dir.Units, (int)wcslen(fd.cFileName), (int)wcslen(fd.cAlternateFileName),
+                                           outOfProcess);
             if (units > *deepest)
                 *deepest = units;
             if (stopAt > 0 && units >= stopAt)
@@ -808,9 +815,12 @@ void CShellDelete::RunAlone(HWND owner, int mode, int i, BOOL probeSmallest)
         it.State = SALSHDEL_FAILED;
         it.Error = E_OUTOFMEMORY;
     }
+    // nothing to learn unless refused itself, alone, on a known volume, at a classic length of the path
+    // itself - the depth is then no cause in either process, also if a depth measure were wrong (review
+    // 9 of 518: "within 30 separators" set a whole drive without short names aside)
     if (it.State != SALSHDEL_SETASIDE || VolumeKeys[i].empty() || ShellDeleteInRecycleBinFolder(it.PathU8) ||
-        !it.RefusedSelf || !WithinKnownDepth(i))
-        return; // nothing to learn: not refused itself, alone, within the known depth, on a known volume
+        !it.RefusedSelf || !SalPathFitsU8(it.PathU8, SAL_PATHFIT_CLASSIC))
+        return;
     // on a network root and a SUBST drive the size is no condition: a share takes nothing unless it is
     // a redirected folder of the user, a SUBST drive never (measured) - one large file must not cost an
     // operation per item there (a bin of a redirected folder smaller than that file makes the rule ask
@@ -846,7 +856,7 @@ void CShellDelete::RunAlone(HWND owner, int mode, int i, BOOL probeSmallest)
     for (int j = 0; j < GetCount(); j++)
     {
         unsigned __int64 sz;
-        if (j == i || Items[j].State != SALSHDEL_PENDING || !WithinKnownDepth(j) ||
+        if (j == i || Items[j].State != SALSHDEL_PENDING || !SalPathFitsU8(Items[j].PathU8, SAL_PATHFIT_CLASSIC) ||
             VolumeKeys[j].empty() || !SalPathEqualOrdinalCI(VolumeKeys[j].c_str(), VolumeKeys[i].c_str()) ||
             !ItemFileSize(j, &sz))
             continue;
@@ -858,6 +868,63 @@ void CShellDelete::RunAlone(HWND owner, int mode, int i, BOOL probeSmallest)
     }
     if (smallest >= 0)
         RunAlone(owner, mode, smallest, FALSE);
+}
+
+// the UTF-16 units of the short (8.3) form of 'pathW' (the path itself where a name has no short name,
+// GetShortPathNameW); 0 when it cannot be read
+static int ShellDeleteShortUnits(const WCHAR* pathW)
+{
+    std::wstring ext = pathW;
+    size_t prefix = 0; // units the long-path prefix adds to the result
+    if (ext.size() >= MAX_PATH && ext.compare(0, 4, L"\\\\?\\") != 0)
+    {
+        if (ext.compare(0, 2, L"\\\\") == 0)
+        {
+            ext = L"\\\\?\\UNC\\" + ext.substr(2);
+            prefix = 6;
+        }
+        else
+        {
+            ext = L"\\\\?\\" + ext;
+            prefix = 4;
+        }
+    }
+    DWORD need = GetShortPathNameW(ext.c_str(), NULL, 0);
+    if (need == 0)
+        return 0;
+    std::vector<WCHAR> buf(need + 1);
+    DWORD got = GetShortPathNameW(ext.c_str(), buf.data(), need + 1);
+    if (got == 0 || got > need || got <= prefix)
+        return 0;
+    return (int)(got - prefix);
+}
+
+int CShellDelete::ItemDepth(int i)
+{
+    if (i < 0 || i >= (int)Depths.size())
+        return (int)SalUtf16UnitsU8(Items[i].PathU8);
+    if (Depths[i] == 0)
+    {
+        int units = (int)SalUtf16UnitsU8(Items[i].PathU8);
+        if (OutOfProcess && Items[i].PathW != NULL)
+        {
+            int shortUnits = ShellDeleteShortUnits(Items[i].PathW);
+            if (shortUnits > 0 && shortUnits < units)
+                units = shortUnits; // never deeper than the path: a short form that cannot be read counts whole
+        }
+        Depths[i] = units > 0 ? units : 1;
+    }
+    return Depths[i];
+}
+
+void CShellDelete::LeaveSurrogate()
+{
+    if (!OutOfProcess)
+        return;
+    OutOfProcess = FALSE;
+    // the depths in the measure of the program's own process from now on; every limit learnt so far is
+    // over 259 units of a short form, so over 259 units of the path too: it holds in process as well
+    std::fill(Depths.begin(), Depths.end(), 0);
 }
 
 void CShellDelete::LearnDepth(const std::vector<int>& batch)
@@ -873,9 +940,9 @@ void CShellDelete::LearnDepth(const std::vector<int>& batch)
         if (attr == INVALID_FILE_ATTRIBUTES || (attr & FILE_ATTRIBUTE_DIRECTORY) == 0 || (attr & FILE_ATTRIBUTE_REPARSE_POINT))
             continue;
         int deepest;
-        if (ShellDeleteTreeScan(Items[i].PathU8, OutOfProcess, 0, SHDEL_SCAN_MAX_ENTRIES, &deepest) != 0)
+        if (ShellDeleteTreeScan(Items[i].PathU8, ItemDepth(i), OutOfProcess, 0, SHDEL_SCAN_MAX_ENTRIES, &deepest) != 0)
             continue; // not walked whole: its deepest path is not known
-        int limit = SalShDelDepthLimit(deepest, SalShDelDepthKnownMax(OutOfProcess));
+        int limit = SalShDelDepthLimit(deepest, SalShDelDepthKnownMax());
         if (limit == 0)
             continue;
         size_t v = 0;
@@ -906,7 +973,7 @@ void CShellDelete::LearnDepth(const std::vector<int>& batch)
         if (attr == INVALID_FILE_ATTRIBUTES || (attr & FILE_ATTRIBUTE_DIRECTORY) == 0 || (attr & FILE_ATTRIBUTE_REPARSE_POINT))
             continue;
         int deepest;
-        if (ShellDeleteTreeScan(Items[j].PathU8, OutOfProcess, limit, SHDEL_SCAN_MAX_ENTRIES, &deepest) == 1 &&
+        if (ShellDeleteTreeScan(Items[j].PathU8, ItemDepth(j), OutOfProcess, limit, SHDEL_SCAN_MAX_ENTRIES, &deepest) == 1 &&
             SalShDelDepthRefused(deepest, limit))
             Items[j].State = SALSHDEL_SETASIDE;
     }
@@ -935,6 +1002,7 @@ void CShellDelete::RunRecycle(HWND owner, int mode)
     try
     {
         VolumeKeys.assign(GetCount(), std::string());
+        Depths.assign(GetCount(), 0);
         Sizes.assign(GetCount(), SHDEL_SIZE_NOTREAD);
         DepthTried.assign(GetCount(), 0);
         std::string lastFolder, lastKey; // the items of one folder share the key (one check of its parents)
@@ -1034,7 +1102,7 @@ void CShellDelete::RunRecycle(HWND owner, int mode)
         // 2) The deeper items, each in an operation of its own (a FILE the system cannot recycle makes
         //    it delete every item of its operation permanently - measured), shallowest first. Once a
         //    FILE of depth D is set aside, the deeper files are set aside without asking the shell
-        //    again: the system's limit is a depth (SalShDelPathDepth), and one operation per file took
+        //    again: the system's limit is a depth (common/salshdelete.h), and one operation per file took
         //    about 2 s (review 1 of 518: 1,000 such files would have taken half an hour before the
         //    question). The limit is learnt per volume and only from a file smaller than any Recycle
         //    Bin (a larger one may be refused for its size; second opinion on review 2 of 518). Folders

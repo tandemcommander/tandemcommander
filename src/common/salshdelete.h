@@ -123,44 +123,32 @@ inline BOOL SalShDelOperationStopped(HRESULT performHr, BOOL anyAborted, BOOL an
 #define SALSHDEL_SMALL_BYTES (1024 * 1024)
 
 // How deep a path the Recycle Bin takes depends on the process the shell's operation runs in
-// (review 8 of 518, measured on Windows 11 with LongPathsEnabled=1):
+// (reviews 8 and 9 of 518, measured on Windows 11 with LongPathsEnabled=1):
 // - out of the program's process, in the system's own surrogate (dllhost.exe, not long-path aware -
-//   like Explorer): up to 30 separators (backslashes) in the path, at any length measured (302 to 5928
-//   UTF-16 units); a path of 31 separators is refused at 310 units already;
-// - in the program's (long-path-aware) process: up to 259 UTF-16 units, at any number of separators.
+//   like Explorer): a path whose SHORT (8.3) form has up to 259 UTF-16 units - at any length of the
+//   path itself (3,000 units of folders with short names recycled, short form 181) - and refused
+//   when its short form is longer (262 units refused, 253 recycled; a volume that makes no short
+//   names - most data drives - has the short form equal to the path: 259 units of the path);
+// - in the program's (long-path-aware) process: up to 259 UTF-16 units of the path.
 // The program runs it out of process and falls back to its own process only when the system cannot
-// start the surrogate. The "depth" of a path below is therefore its separators out of process and its
-// UTF-16 units in process; the items within the known limit go into one operation together, and the
-// limits a volume learns from a refusal are depths in the same measure.
-#define SALSHDEL_OOP_MAX_SEPARATORS 30
+// start the surrogate. The "depth" of a path below is the UTF-16 units of its short form out of
+// process (GetShortPathNameW; the path itself when it has none) and of the path in process; the
+// limit is 259 units in both. The items within it go into one operation together, and the limits a
+// volume learns from a refusal are depths in the same measure. (Review 8 first read the out-of-process
+// limit as "30 separators": its fixtures' folders all had 8-letter short names - review 9.)
 
-// the separators (backslashes) of a path
-inline int SalShDelPathSeparators(const char* pathU8)
+// the largest depth the Recycle Bin is known to take (in either process, in its measure)
+inline int SalShDelDepthKnownMax()
 {
-    int n = 0;
-    for (const char* s = pathU8; *s != 0; s++)
-        if (*s == '\\')
-            n++;
-    return n;
+    return SAL_CLASSIC_PATH_MAX_UNITS;
 }
 
-// the depth of a path in the measure of the process the operation runs in (see above)
-inline int SalShDelPathDepth(const char* pathU8, BOOL outOfProcess)
+// the depth of a path one level deeper than one of depth 'parentDepth', ending in a name of
+// 'nameUnits' UTF-16 units whose short (8.3) name has 'shortNameUnits' (0 = none: the name itself);
+// out of process the short name counts
+inline int SalShDelChildDepth(int parentDepth, int nameUnits, int shortNameUnits, BOOL outOfProcess)
 {
-    return outOfProcess ? SalShDelPathSeparators(pathU8) : (int)SalUtf16UnitsU8(pathU8);
-}
-
-// the largest depth the Recycle Bin is known to take in that process
-inline int SalShDelDepthKnownMax(BOOL outOfProcess)
-{
-    return outOfProcess ? SALSHDEL_OOP_MAX_SEPARATORS : SAL_CLASSIC_PATH_MAX_UNITS;
-}
-
-// a depth one step deeper than a path ending in a name of 'nameUnits' UTF-16 units: one separator
-// more out of process, the separator and the name in process
-inline int SalShDelChildDepth(int parentDepth, int nameUnits, BOOL outOfProcess)
-{
-    return outOfProcess ? parentDepth + 1 : parentDepth + 1 + nameUnits;
+    return parentDepth + 1 + (outOfProcess && shortNameUnits > 0 ? shortNameUnits : nameUnits);
 }
 
 // The state an item ends a run in. An item set aside only in an operation of several items (the
@@ -175,8 +163,10 @@ inline int SalShDelFinalState(int state, BOOL setAsideInBatch, BOOL stopped)
 // TRUE when one refusal shows that the item's volume takes nothing into the Recycle Bin (a SUBST
 // drive, a drive set to "Don't move files to the Recycle Bin"): the shell refused the item itself
 // (its own PreDeleteItem, not something inside it), alone in its operation (no other item can be the
-// cause), its path is within the depth the Recycle Bin is known to take (SalShDelDepthKnownMax - the
-// depth is not the cause) and it is smaller than any Recycle Bin (the size is not the cause). Then the other items of that volume are set aside without
+// cause), its path is of a classic length (at most 259 units of the path itself - within the depth
+// the Recycle Bin takes in either process and in either measure: the depth is not the cause, also
+// if a measure were wrong - review 9 of 518) and it is smaller than any Recycle Bin (the size is
+// not the cause). Then the other items of that volume are set aside without
 // an operation each (review 2 of 518: 200 files of a SUBST drive took 71 s, the time growing with
 // the square of the count).
 inline BOOL SalShDelVolumeRefuses(BOOL refusedSelf, BOOL alone, BOOL classicLength, BOOL smallerThanAnyBin)
@@ -185,7 +175,7 @@ inline BOOL SalShDelVolumeRefuses(BOOL refusedSelf, BOOL alone, BOOL classicLeng
 }
 
 // TRUE when a file of 'size' bytes is refused by a volume that refused a file of 'limit' bytes itself,
-// alone, within the known depth: the causes left are "no Recycle Bin" and "larger than the bin" - both
+// alone, at a classic length: the causes left are "no Recycle Bin" and "larger than the bin" - both
 // refuse every file at least as large (review 6 of 518: a SUBST drive of files of 1 MB and more cost
 // two operations per file). A folder (its size is not known) never.
 inline BOOL SalShDelSizeRefused(BOOL isFile, unsigned __int64 size, unsigned __int64 limit)
@@ -194,8 +184,8 @@ inline BOOL SalShDelSizeRefused(BOOL isFile, unsigned __int64 size, unsigned __i
 }
 
 // A folder the shell refused because of something inside it (not the folder itself), whose whole tree
-// was walked: its deepest path ('deepest', SalShDelPathDepth) is the depth limit its volume learns -
-// only when that path is deeper than the Recycle Bin is known to take ('knownMax',
+// was walked: its deepest path ('deepest', in the measure above) is the depth limit its volume learns
+// - only when that path is deeper than the Recycle Bin is known to take ('knownMax',
 // SalShDelDepthKnownMax; else the depth was not the cause: nothing is learnt, returns 0). Another
 // folder of that volume holding a path at least that deep is refused too (SalShDelDepthRefused): the
 // shell refuses by depth (review 7 of 518: 60 such folders cost 119 operations, the rest of the batch

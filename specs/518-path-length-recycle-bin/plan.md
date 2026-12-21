@@ -23,7 +23,7 @@ Maintainer decisions followed (spec *Maintainer decisions*):
 - **As good as Windows or better** (binding): everything the system allows is used (no pre-emptive
   refusal, the sink lets every recyclable item through, up to the system's parse limit); the Recycle
   Bin operation runs out of process in the system's surrogate `dllhost.exe` (not long-path aware, like
-  Explorer), so it recycles as deep as Explorer - 30 separators at any length; the program's own
+  Explorer), so it recycles as deep as Explorer - a path whose short (8.3) form fits 259 units; the program's own
   process (259 units) only when the surrogate does not start (review 8).
 - **One feature, never split** (binding): all of the item - length rule, panel, Find, masks mode,
   report, CLAUDE.md rule, translations - in this feature.
