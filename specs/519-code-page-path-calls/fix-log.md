@@ -84,3 +84,56 @@ set in the probe's copy of the configuration.
 See spec *Clarifications*: exactly the item's sites; the 8.3 retry removed; the pre-Windows-7 and
 mapped-drive branches of `RestoreNetworkConnection` removed (unreachable); the plug-in
 `NETRESOURCE` is UTF-8 (interface 104); a Debug seam for the UNC rows.
+
+## Implementation (commit af3344583)
+
+- `src/common/salfileio.*`: `SalGetCompressedFileSize` (\\?\ form), `SalGetVolumeNameForVolumeMountPointU8`
+  (as is below MAX_PATH units, \\?\ from MAX_PATH on), `SalGetModuleFileNameU8` (no allocation; FALSE and
+  "" when not whole). `saltests` `cp519_tests.inc`: real Czech / Chinese / 300-unit files compressed by
+  NTFS, the root of the temp volume and its \\?\ form, junctions named `Zálohy` to that volume's root
+  (short and over MAX_PATH), too small buffers, invalid UTF-8, the program's own path.
+- `worker.cpp` `DoMoveFile`: `SalGetNamedSecurityInfo`.
+- `fileswn6.cpp` `atCountSize`: `SalGetCompressedFileSize`; the 8.3 retry removed (the wide call needs
+  no short name; it helped only on volumes with 8.3 names - OCC-INTL-OTHER before).
+- `salamdr1.cpp` `HasTheSameRootPathAndVolume`, `PathsAreOnTheSameVolume`, `salamdr7.cpp`
+  `GetResolvedPathMountPointAndGUID`: the wrapper; the last refuses an input of MAX_PATH bytes or more
+  (was `strcpy` into a MAX_PATH stack buffer - a finding on the way, severity 4, fixed here).
+- `drivelst.cpp`: `CheckAndConnectUNCNetworkPath` takes the root whole (heap, UTF-8 + UTF-16),
+  lists it with `FindFirstFileW` (\\?\UNC\ when long), the background attempt is
+  `NonBlockingWNetAddConnection3W`, the sign-in `ConnectUncRootW` (the Windows 7+ flow of the old
+  `RestoreNetworkConnection`, same messages), the shell fallback `SHGetFileInfoAuxW`. Removed (unreachable
+  on Windows 11): `RestoreNetworkConnection`, the ANSI `NonBlockingWNetAddConnection3` and its thread
+  branch, `GetUserName`, the CredUI typedefs. Plug-in service `SalWNetAddConnection2Interactive` ->
+  `SalWNetAddConnection2InteractiveU8` (`WNetAddConnection2W`, strings UTF-8 per interface 104; signature
+  of the service unchanged). Debug seam `TC_PROBE_UNC_LOG` / `_LIST_ERR` / `_CONNECT_ERR`.
+- `bugreprt.cpp`: `Module Name:` from `SalGetModuleFileNameU8` (own static buffer; "(cannot be read)").
+- `salamdr1.cpp` + `shexreg.c/.h`: Explorer-extension registration wide (`GetModuleFileNameW`,
+  `GetFileAttributesW`, `LoadLibraryW`, `RegQueryValueExW` / `RegSetValueExW` of `InProcServer32`).
+  Not reachable in the shipped configuration (the DLLs are not built for Release|x64); not driven.
+
+### Fix attempts
+
+1. `SalGetVolumeNameForVolumeMountPointU8` first passed the \\?\ form of `SalPathToWExtAlloc`
+   unchanged: `saltests` failed for the junction over MAX_PATH (`cp519_tests.inc` line 189) - the
+   canonical form drops the trailing backslash the W call needs. Fixed: the backslash is put back.
+   (Python check: `GetVolumeNameForVolumeMountPointW` on that junction works with and without the
+   prefix when the backslash is there.)
+
+## Checks after (2026-12-21)
+
+- `python tools/check_encoding.py --strict` -> TOTAL: 0 finding(s).
+- `.\build.cmd` -> BUILD SUCCEEDED; `saltests` -> 662134 checks, 0 failed (34 new; the failing
+  first version of the wrapper is the negative control of the long-mount-point check).
+- Probe after (`probe/result_after.txt`): PASS 26, FAIL 0, NOT DRIVEN 0 (before: 18 / 8); registry
+  restored and identical, fixture removed. The before run is the negative control of every row.
+- `probe/measure_api.py` re-run: the API facts unchanged (A fails on CZ / ZH / long, W works).
+- No A call with a path left at the item's sites (Grep over the nine files: only comments, a TRACE
+  text and the ASCII GUID values of `shexreg.c`).
+
+### Not driven (owed to a person)
+
+- Windows' real sign-in dialog for a share named outside the code page (needs a server that refuses
+  the current identity; the seam answers it on the hidden desktop).
+- A bug report written by a copy installed in a folder named outside the code page (needs a crash of
+  an installed copy).
+- The Explorer-extension registration (not shipped - nothing to check in 0.6.x).
