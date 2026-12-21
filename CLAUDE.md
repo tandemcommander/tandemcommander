@@ -192,7 +192,8 @@ Each is one line of a longer story; the number is the feature whose entry in
   refresh runs (`translate.merge`, pass `--templates`) — the feature's own
   session or run does it, never left to the maintainer (stop-rules §2.13 of
   `/tandem-backlog-implement`). Use free slots in an
-  existing string bundle; removing whole bundles needs a re-key first (084).
+  existing string bundle; since 517 the merge matches a string by its id and a menu popup by its
+  own key, so removing a whole bundle needs no re-key (084, 517).
   DeepL drifts to the informal register for de/fr/nl/es — pin in
   `translations/ui-overrides.json`. `PackErrorHandler` shows ids >= 11101 as
   questions.

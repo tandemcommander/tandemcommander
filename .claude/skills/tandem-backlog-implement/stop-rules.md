@@ -215,9 +215,12 @@ miss.
        `<row>` is the row's first number; a dialog caption is
        `DIALOG:<n>:#caption`. Check that each key exists in the `.origin`
        before changing it — a wrong key does nothing and gives no error.
-       Menu popups all have id 0 and share one key (`MENU:<n>:0`): a
-       changed popup text cannot be targeted this way — pin it instead
-       (step 5, key `#<English>`).
+       A menu popup has id 0; since feature 517 its key is
+       `MENU:<n>:#popup:<anchor>:<rank>` (`<anchor>` = the id of the first
+       command row after it, or `end`; `<rank>` = 0 unless an earlier popup
+       has the same anchor) - compute it with `section_keys` of
+       `tools/translate/match.py`, or pin the popup instead (step 5, key
+       `#<English>`).
     3. Dry run — one PowerShell call:
 
        ```text

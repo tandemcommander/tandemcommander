@@ -58,7 +58,9 @@ Only stage 3 runs on every build.
 | `rebrand.py` | Predecessor product/vendor names and legacy URLs → Tandem Commander identity |
 | `validate.py` | Placeholder / accelerator / shortcut-label preservation checks |
 | `translate.py` | Anthropic Batches API driver (`claude-opus-5`) |
+| `match.py` | Entry identity: which template entry a legacy translation belongs to (see *Entry identity* below) |
 | `merge.py` | Orchestrates: template + legacy + machine → committed `.slt` |
+| `menucheck.py` | Fails when a translated menu gives two popups one caption whose English differs (feature 517) |
 
 ---
 
@@ -120,7 +122,37 @@ python -m translate.merge --module sftp
 :: --exclude-module keeps a module out while preserving cross-module
 :: dedup for the rest (sftp was already context-translated in 051).
 python -m translate.merge --all --redo-machine --exclude-module sftp
+
+:: Check that no translated menu repeats a popup caption whose English differs
+:: (feature 517; every language folder, also disabled ones; exit 1 = findings,
+:: 2 = a template missing). build_langs.cmd runs it on every build of the
+:: language modules, with templates it exports itself.
+python -m translate.menucheck --templates <templates dir>
 ```
+
+---
+
+## Entry identity
+
+The merge carries a translation over by identity, never by position
+(`match.py`; feature 517 for the popup and string rules):
+
+| Row | Identity | `.origin` key |
+|---|---|---|
+| dialog caption | the dialog | `DIALOG:<n>:#caption` |
+| dialog control | control id | `DIALOG:<n>:<id>` |
+| menu command | command id | `MENU:<n>:<id>` |
+| menu popup (id 0) | anchor + rank | `MENU:<n>:#popup:<anchor>:<rank>` |
+| string | string id (the bundle ordinal `n` is ignored) | `STRINGTABLE:<n>:<id>` |
+
+- A popup's *anchor* is the id of the first command row after it (`end` if
+  none); its *rank* separates popups with the same anchor (an outer popup and
+  the submenu it opens with). Before 517 every popup was keyed `0`, so every
+  popup of a menu received the last popup's caption (66 menus).
+- `[STRINGTABLE n]` numbers bundles by ordinal, so removing a whole 16-id
+  bundle renumbers every later one. A string is matched by its id, and its
+  provenance is read under the key the legacy row had - no re-key is needed
+  (before 517, 084 had to re-key the committed files by hand).
 
 ---
 
