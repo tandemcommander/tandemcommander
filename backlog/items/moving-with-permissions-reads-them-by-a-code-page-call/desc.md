@@ -7,8 +7,8 @@ area: file-ops
 source: manual
 who: agent
 created: 2026-12-20
-updated: 2026-12-20
-verified: -
+updated: 2026-12-21
+verified: 2026-12-21 29abcf300
 effort: L
 feature: -
 related: [bug-report-module-line-install-path, forbid-code-page-windows-file-calls-in-the-core, logging-in-to-an-inaccessible-unc-path-with-a-non-ascii, occupied-space-of-a-compressed-file-fails-for-accented-names, the-core-reads-volume-names-with-the-code-page-api-on-utf-8]
@@ -203,3 +203,4 @@ The effect is on a report text only; check first what the report does with the l
 - 2026-12-20 — merged with occupied-space-of-a-compressed-file-fails-for-accented-names, logging-in-to-an-inaccessible-unc-path-with-a-non-ascii, the-core-reads-volume-names-with-the-code-page-api-on-utf-8, bug-report-module-line-install-path to save runs (maintainer 2026-12-20)
 - 2026-12-20 — merge note
 - 2026-12-20 — maintainer decisions 2026-12-20: never split, ten attempts
+- 2026-12-21 — verified at 29abcf300: still present at 29abcf300: A calls with UTF-8 bytes fail (GetNamedSecurityInfoA, GetCompressedFileSizeA, GetVolumeNameForVolumeMountPointA err 2, FindFirstFileA on UNC err 3), W succeed; python ctypes measurement
