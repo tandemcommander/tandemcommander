@@ -13,13 +13,12 @@ procedure: `RELEASE.md`.
 
 Last triaged: 2026-12-21
 
-Go to: [In progress](#in-progress) (1) · [Next](#next) (207) · [Decisions for the maintainer](#decisions-for-the-maintainer) (32) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (60) · [Parked](#parked) (50) · [Rejected](#rejected) (45) · [Legend](#legend)
+Go to: [In progress](#in-progress) (0) · [Next](#next) (207) · [Decisions for the maintainer](#decisions-for-the-maintainer) (32) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (62) · [Parked](#parked) (50) · [Rejected](#rejected) (45) · [Legend](#legend)
 
 ## In progress
 
 | # | Item | Type | Sev | Area | Feature |
 |---|---|---|---|---|---|
-| 1 | [Core places that pass UTF-8 paths to code-page Windows calls with a visible effect](items/moving-with-permissions-reads-them-by-a-code-page-call/desc.md) | bug | 5 | file-ops | 519 |
 
 ## Next
 
@@ -435,6 +434,7 @@ Go to: [In progress](#in-progress) (1) · [Next](#next) (207) · [Decisions for 
 | [Plug-in property sheets show Cancel and Help in the system language](items/plug-in-property-sheets-show-cancel-and-help-in-the-system/desc.md) | bug | 1 | translations | review:511 | 2026-12-17 |
 | [Probe captures committed by earlier features may show the maintainer's screen](items/probe-captures-committed-by-earlier-features-may-show-the/desc.md) | bug | 6 | privacy-security | measure:512 | 2026-12-17 |
 | [Disk Map out-of-memory: tests cannot tell its message from the cancel text](items/disk-map-out-of-memory-tests-cannot-tell-its-message-from/desc.md) | tech-debt | 2 | other-plugins | review:514 | 2026-12-20 |
+| [Dead sign-in dialog and strings left after the old network reconnect code was removed](items/dead-sign-in-dialog-and-strings-left-after-the-old-network/desc.md) | tech-debt | 1 | translations | review:519 | 2026-12-21 |
 | [Recycle Bin delete reads the short form of every item before it starts](items/recycle-bin-delete-reads-the-short-form-of-every-item-before/desc.md) | improvement | 3 | long-paths | review:518 | 2026-12-21 |
 | [Recycle Bin probe of 518 runs while a file operation surrogate already runs](items/recycle-bin-probe-of-518-runs-while-a-file-operation/desc.md) | tech-debt | 1 | tooling | review:518 | 2026-12-21 |
 | [Translated menu captions share an Alt letter with the window hosting the menu](items/translated-menu-captions-share-an-alt-letter-with-the-window/desc.md) | bug | 2 | translations | review:517 | 2026-12-21 |
@@ -442,6 +442,7 @@ Go to: [In progress](#in-progress) (1) · [Next](#next) (207) · [Decisions for 
 | [Viewer close pending on an OK box closes its system menu every tick](items/viewer-close-pending-on-an-ok-box-closes-its-system-menu/desc.md) | bug | 1 | viewer | review:515 | 2026-12-21 |
 | [Viewer exit after the long-line question still scans a huge line](items/viewer-exit-after-the-long-line-question-still-scans-a-huge/desc.md) | bug | 3 | viewer | review:515 | 2026-12-21 |
 | [Viewer exit presses OK on the only-copy-in-temp message unread](items/viewer-exit-presses-ok-on-the-only-copy-in-temp-message/desc.md) | bug | 3 | viewer | review:515 | 2026-12-21 |
+| [Volume checks cut a path at MAX_PATH bytes before resolving reparse points](items/volume-checks-cut-a-path-at-max-path-bytes-before-resolving/desc.md) | bug | 4 | long-paths | review:519 | 2026-12-21 |
 
 ## Parked
 

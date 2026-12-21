@@ -29,7 +29,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 | Releases and pre-release reviews | 056, 068, 243, 343 |
 | Translations (pipeline, policy, pins) | 038, 039, 055, 409, 462 (Git terminology, access-key clashes), 517 (popup and string identity, menu check); string additions in 084, 101, 106, 123, 420, 421 |
 | Rebrand, identity | 046 |
-| Encoding: UTF-8 / WTF-8 contracts, names, dialogs, titles | 052, 058, 066, 068, 069, 075, 092, 093, 100, 101, 121, 248, 256, 261, 264, 283, 289, 300, 379, 381, 397, 398, 445, 446, 453, 464, 465 |
+| Encoding: UTF-8 / WTF-8 contracts, names, dialogs, titles | 052, 058, 066, 068, 069, 075, 092, 093, 100, 101, 121, 248, 256, 261, 264, 283, 289, 300, 379, 381, 397, 398, 445, 446, 453, 464, 465, 519 |
 | Long paths, buffers | 088, 095, 097, 098, 121, 251, 259, 270, 274, 276, 280, 286, 291, 293, 295, 298, 299, 301, 304, 305, 311, 315, 380, 386, 389, 392, 468, 469, 498, 516, 518 |
 | Data-loss guards (same file, links, safe replace, pack over source) | 098, 099, 103, 105, 106, 107, 119, 249, 253, 263, 268, 272, 281, 292, 294, 296, 297, 343, 390, 391, 406, 433 |
 | Archives in the core, disk cache, external archivers | 084, 095, 096, 097, 108, 109, 112, 144, 252, 260, 273, 275, 306, 308, 309, 310, 316, 317, 318, 319, 321, 325, 326, 327, 328, 329, 330, 331, 332, 333, 334, 335, 336, 337, 338, 339, 340, 349, 350, 351, 352, 353, 354, 355, 356, 357, 358, 359, 360, 361, 362, 363, 364, 365, 366, 367, 368, 369, 370, 377, 378, 382, 383, 393, 394, 395, 396, 400, 401, 402, 403, 471, 475, 478, 479, 484, 488, 492, 499, 500, 501, 502, 505, 509 |
@@ -9734,3 +9734,29 @@ a few early ones are out of sequence).
     item, SUBST drives, mixed volumes, the drive type through links, the volume of a link, two speed
     limits, the surrogate, the short-form rule; 10: no MUST, severity 1-3 to Inbox) plus read-only
     second opinions.
+- 519-code-page-path-calls: five core places handed the core's UTF-8 paths to code-page Windows calls -
+  a move with *Copy security* of an accented, Chinese or long name stopped with "Error Reading or
+  Writing Owner or Permissions"; Calculate Occupied Space said "Unable to get compressed file size" for
+  such compressed files on a volume without 8.3 names; Drive Information showed no mount point or GUID
+  for a mount folder named outside ASCII; an unlistable share named outside the code page could not be
+  listed, connected or signed in to; the bug report's module line showed `?`. Now: `SalGetNamedSecurityInfo`,
+  `SalGetCompressedFileSize`, `SalGetVolumeNameForVolumeMountPointU8`, `SalGetModuleFileNameU8`
+  (`salfileio.h`), a wide UNC chain (`CheckAndConnectUNCNetworkPath` takes the root whole,
+  `ConnectUncRootW` = the Windows 7+ flow of the removed `RestoreNetworkConnection`, plug-in service
+  `SalWNetAddConnection2InteractiveU8` with UTF-8 strings), the Explorer-extension registration wide
+  (not shipped).
+  - **Traps:** the \\?\ form of `SalPathToWExtAlloc` drops the trailing backslash that
+    `GetVolumeNameForVolumeMountPointW` needs (put back); the 8.3 retry of the old compressed-size code
+    hid the failure on C: (8.3 names on) - the probe needs a volume without them; a move within one
+    volume keeps the descriptor anyway, so a probe proves the missing error and the moved item; the old
+    `FileExists` refuses folders; `WNetAddConnection2` never reads `lpComment` (a plug-in need not fill it);
+    `GetResolvedPathMountPointAndGUID` overran its stack buffer for a path of `MAX_PATH` bytes (now refused).
+  - **Left:** the volume walk still cuts at `MAX_PATH` bytes (Inbox
+    `volume-checks-cut-a-path-at-max-path-bytes-before-resolving`); dead `CEnterPasswdDialog` /
+    `IDS_RECONNET_*` (Inbox); Windows' real sign-in dialog and a bug report from a non-code-page folder
+    are release-checklist lines.
+  - From backlog item `moving-with-permissions-reads-them-by-a-code-page-call` (merged with four items:
+    occupied space, UNC sign-in, volume names, bug-report module line). Probe `cp519_probe.ps1` 18 PASS /
+    8 FAIL -> 26 PASS / 0 FAIL (Debug seam `TC_PROBE_UNC_*` for the UNC rows); saltests 662,134 checks
+    (`TestWrappers519`, real compressed files and junctions); two refute-first reviews (no MUST; two
+    SHOULDs fixed) plus a read-only second opinion.

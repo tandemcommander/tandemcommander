@@ -125,7 +125,9 @@ mapped-drive branches of `RestoreNetworkConnection` removed (unreachable); the p
 - `.\build.cmd` -> BUILD SUCCEEDED; `saltests` -> 662134 checks, 0 failed (34 new; the failing
   first version of the wrapper is the negative control of the long-mount-point check).
 - Probe after (`probe/result_after.txt`): PASS 26, FAIL 0, NOT DRIVEN 0 (before: 18 / 8); registry
-  restored and identical, fixture removed. The before run is the negative control of every row.
+  restored and identical, fixture removed. The before run is the negative control of the MOVE, OCC and
+  DRV rows; the UNC rows had no seam before, so their negative control is `measure_api.py` row 4 (A
+  error 3 on the same kind of name) - the rows prove the root handed to Windows, whole and wide.
 - `probe/measure_api.py` re-run: the API facts unchanged (A fails on CZ / ZH / long, W works).
 - No A call with a path left at the item's sites (Grep over the nine files: only comments, a TRACE
   text and the ASCII GUID values of `shexreg.c`).
@@ -137,3 +139,35 @@ mapped-drive branches of `RestoreNetworkConnection` removed (unreachable); the p
 - A bug report written by a copy installed in a folder named outside the code page (needs a crash of
   an installed copy).
 - The Explorer-extension registration (not shipped - nothing to check in 0.6.x).
+
+## Limits of the proof (review 2)
+
+- MOVE rows: a move within one volume keeps the security descriptor anyway; the rows prove what the
+  defect was (no "Error Reading or Writing Owner or Permissions", the item moved), and owner, group and
+  the explicit entry are present on the target - not that the re-applied descriptor differs.
+- OCC rows prove that no "compressed file size" error appears; that the counted size equals the size
+  on disk rests on the unit test (`SalGetCompressedFileSize` = `GetCompressedFileSizeW` on the same
+  files) and on the unchanged arithmetic after the call.
+
+## Review
+
+- **Second opinions** (read-only): `agy` at its quota (nothing); `codex`: (1) the plug-in service
+  converted `lpComment`, which `WNetAddConnection2` never reads - fixed, only `dwType`, `lpLocalName`,
+  `lpRemoteName`, `lpProvider` are copied; (2) the registration took a folder for the DLL (the old
+  `FileExists` refused folders) - fixed, `SECFileExistsW`; (3) inherited: `ResolveLocalPathWithReparsePoints`
+  cuts the path at `MAX_PATH` bytes before the volume walk - outside the item (spec clarification:
+  MAX_PATH buffers), Inbox `volume-checks-cut-a-path-at-max-path-bytes-before-resolving` (severity 4).
+- **Review 1** (independent, refute-first): no MUST. SHOULD 1 and 2 = codex (1) and (2), fixed in
+  1d3936224. NOTEs: the bug report's `Command Line:` came from the code-page call while the rest of the
+  report is UTF-8 bytes (the report is a byte file without a BOM; the call-stack lines carry UTF-8
+  paths already; the program only saves it and tells the user where) - fixed, `GetCommandLineW` ->
+  UTF-8 in its own buffer, whole or "(cannot be read)"; the service comment in `spl_gen.h` now says the
+  strings are UTF-8. The reviewer also listed a real UNC share by name without the seam
+  (`list \\localhost\Zálohy519 -> 67`): the wide listing and its pattern work.
+- Checks after review 1: build, saltests 662134 / 0 failed, encoding guard 0, probe 26 / 0.
+- **Review 2** (fresh, with the previous findings): no MUST; both fixes confirmed. SHOULDs only about
+  the strength of the proof (recorded above as limits; the UNC wording corrected). NOTEs: dead
+  `CEnterPasswdDialog` and `IDS_RECONNET_*` - Inbox `dead-sign-in-dialog-and-strings-left-after-the-old-network`
+  (severity 1); the byte guard of `GetResolvedPathMountPointAndGUID` protects `MAX_PATH`-byte buffers
+  of every caller (no visible effect, covered by the Inbox item above). A round with only severity 1-3
+  findings closes the run.
