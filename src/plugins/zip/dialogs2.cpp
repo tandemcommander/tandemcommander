@@ -33,6 +33,27 @@
 #include "splfiledlg.h"                // feature 521: the Unicode file dialog for SFX settings
 
 TIndirectArray2<CFavoriteSfx> Favorities(8);
+
+// feature 521: the folder of 'fileNameU8' (a name from the Unicode file dialog, longer than MAX_PATH
+// bytes too) is remembered in 'lastExportPath' (MAX_PATH bytes) only when it fits whole - never cut;
+// otherwise the previous folder stays. 'folderU8' (optional, U8_MAX_NAME + MAX_PATH bytes) gets the
+// whole folder.
+static void RememberExportFolder(char* lastExportPath, const char* fileNameU8, char* folderU8 = NULL)
+{
+    char folder[U8_MAX_NAME + MAX_PATH];
+    if (strlen(fileNameU8) >= sizeof(folder))
+    {
+        if (folderU8 != NULL)
+            folderU8[0] = 0;
+        return;
+    }
+    strcpy_s(folder, fileNameU8);
+    SalamanderGeneral->CutDirectory(folder);
+    if (strlen(folder) < MAX_PATH) // sizeof(CConfiguration::LastExportPath)
+        strcpy_s(lastExportPath, MAX_PATH, folder);
+    if (folderU8 != NULL)
+        strcpy_s(folderU8, U8_MAX_NAME + MAX_PATH, folder);
+}
 CFavoriteSfx LastUsedSfxSet;
 
 //******************************************************************************
@@ -1128,8 +1149,7 @@ BOOL CAdvancedSEDialog::OnImport()
                         if (LoadFavSettings(&settings))
                         {
                             ResetValueControls();
-                            lstrcpyn(PackObject->Config.LastExportPath, fileNameU8, MAX_PATH);
-                            SalamanderGeneral->CutDirectory(PackObject->Config.LastExportPath);
+                            RememberExportFolder(PackObject->Config.LastExportPath, fileNameU8);
                         }
                     }
                 }
@@ -1235,10 +1255,11 @@ BOOL CAdvancedSEDialog::OnExport()
             if (PackObject->ExportSFXSettings(file, &settings))
             {
                 PackObject->CloseCFile(file);
-                lstrcpyn(PackObject->Config.LastExportPath, fileNameU8, MAX_PATH);
-                SalamanderGeneral->CutDirectory(PackObject->Config.LastExportPath);
-                // notify the change on the path
-                SalamanderGeneral->PostChangeOnPathNotification(PackObject->Config.LastExportPath, FALSE);
+                char folderU8[U8_MAX_NAME + MAX_PATH];
+                RememberExportFolder(PackObject->Config.LastExportPath, fileNameU8, folderU8);
+                // notify the change on the path (the whole folder, also when it is not remembered)
+                if (folderU8[0] != 0)
+                    SalamanderGeneral->PostChangeOnPathNotification(folderU8, FALSE);
             }
             else
             {

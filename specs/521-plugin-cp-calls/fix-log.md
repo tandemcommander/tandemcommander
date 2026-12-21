@@ -130,3 +130,26 @@ name to Windows in the code page: no Inbox item.
   marked "not followed (procedure)" in the spec; the run was never close to either limit.
 - Portable edition: only `salamand.vcxproj` differs between the editions; the plug-ins are the same
   projects, so the Debug / Release counts cover it.
+
+## Review
+
+### Second opinion (codex, read-only, 2026-12-21; agy was at its quota)
+
+Input, checked in the code before acting (git status unchanged by the call):
+
+1. ZIP `dialogs2.cpp`: the Unicode dialog accepts a name longer than `MAX_PATH` bytes, and the
+   remembered folder was `lstrcpyn(LastExportPath, name, MAX_PATH)` + `CutDirectory` - a long path
+   was cut, and Export notified the cut folder. **Confirmed, fixed** (`RememberExportFolder`: the
+   folder is remembered only when it fits whole, the notification gets the whole folder).
+2. `check_cp_calls.py`: a guard include in a `/* */` comment or inside `#if 0` passed the
+   "precompiled header includes it last" rule. **Confirmed, fixed** (`active_includes`: includes
+   the compiler reads, with their `#if` depth; the guard must be at depth 0; self-tests added).
+3. The header closure skipped `.inc` files (`src/common/lstrfix.inc` in the shell extension).
+   **Confirmed, fixed** (`.inc` scanned: `lstrfix.inc`, CodeView's `assets_table.inc`).
+4. `::PathIsPrefixA(...)` and `GetProcAddress(h, "PathFileExistsA")` passed unmarked. **Confirmed,
+   fixed** (the explicit A name of `PathIsPrefix` and the shlwapi A exports as string literals are
+   findings; self-tests added). The rule is shared with the core: no new finding there.
+5. Undelete `OS_GetLogicalDriveStrings`: the new allocation failure (and, before, a failure of
+   `GetLogicalDriveStringsA`) returned 0 with the caller's buffer uninitialized, which
+   `GetLocalDiskDrives` then walked. **Confirmed, fixed** (the buffer starts empty).
+

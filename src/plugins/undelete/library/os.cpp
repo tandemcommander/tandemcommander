@@ -185,6 +185,8 @@ BOOL OS<char>::OS_FindVolumeMountPointClose(HANDLE FindVolumeMountPoint)
 template <>
 DWORD OS<char>::OS_GetLogicalDriveStrings(size_t bufsize, char* buffer)
 {
+    if (bufsize > 0)
+        buffer[0] = 0; // a failure (also of the allocation below) leaves an empty list, never old bytes
     WCHAR* w = bufsize > 0 ? (WCHAR*)malloc(bufsize * sizeof(WCHAR)) : NULL;
     if (bufsize > 0 && w == NULL)
         return 0;

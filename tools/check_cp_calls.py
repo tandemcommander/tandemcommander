@@ -112,6 +112,10 @@ SHLWAPI_NAMES = (
 # the global function, named in any way (called, its address taken); not a member of the same
 # name (CSalamanderGeneral::PathIsPrefix, obj.PathX, p->PathX)
 SHLWAPI_RE = re.compile(r"(?<![\w.])(?<!->)(?<!\w::)(?:::)?\b(" + "|".join(SHLWAPI_NAMES) + r")A?\b")
+# the A export named explicitly is always shlwapi's (the interface method is written PathIsPrefix)
+SHLWAPI_A_ONLY_RE = re.compile(r"(?<![\w.])(?<!->)(?<!\w::)(?:::)?\b(PathIsPrefixA)\b")
+# the shlwapi A exports as GetProcAddress names (review of 521)
+SHLWAPI_A_LITERALS = set(n + "A" for n in SHLWAPI_NAMES) | {"PathIsPrefixA"}
 SLUG_RE = re.compile(r";\s*([a-z0-9]+(?:-[a-z0-9]+){2,})\s*$")
 PROJECT_FILES = ("src/vcxproj/*.vcxproj", "src/vcxproj/*.props", "src/reglib/*.vcxproj",
                  "src/plugins/shared/vcxproj/*.props")
@@ -276,7 +280,8 @@ def scan_text(rel, text, forms, is_header=False):
             nxt_code = lexed[idx + 1][0] if idx + 1 < len(lexed) else ""
             nxt_strings = lexed[idx + 1][1] if idx + 1 < len(lexed) else []
             guards = (form_re.search(nxt_code) is not None or FLAG_RE.search(nxt_code) is not None or
-                      SHLWAPI_RE.search(nxt_code) is not None or any(s in literal_forms for s in nxt_strings))
+                      SHLWAPI_RE.search(nxt_code) is not None or SHLWAPI_A_ONLY_RE.search(nxt_code) is not None or
+                      any(s in literal_forms or s in SHLWAPI_A_LITERALS for s in nxt_strings))
             if not guards:
                 findings.append((rel, idx + 1, "stale mark: the next line calls no listed function: " + nxt.strip()[:80]))
             marked_next.add(idx + 1)
@@ -295,11 +300,11 @@ def scan_text(rel, text, forms, is_header=False):
         f = FLAG_RE.search(code)
         if f:
             findings.append((rel, idx + 1, "code-page flag %s: use the W form (SHCNF_PATHW, SHARD_PATHW) or mark it" % f.group(1)))
-        s = SHLWAPI_RE.search(code)
+        s = SHLWAPI_RE.search(code) or SHLWAPI_A_ONLY_RE.search(code)
         if s:
             findings.append((rel, idx + 1, "shlwapi code-page path function %s: use the W form or mark it" % s.group(1)))
         for lit in strings:
-            if lit in literal_forms or (lit in legacy_forms and "GetProcAddress" in code):
+            if lit in literal_forms or lit in SHLWAPI_A_LITERALS or (lit in legacy_forms and "GetProcAddress" in code):
                 findings.append((rel, idx + 1, "listed name \"%s\" in a string literal (GetProcAddress?): use the W export or mark it" % lit))
     return findings
 
@@ -317,8 +322,6 @@ def scan_files(root):
 
 PLUGINS_CFG = "plugins.cfg"
 SLN_REL = "src/vcxproj/salamand.sln"
-GUARD_INCLUDE_RE = re.compile(r'^\s*#\s*include\s*"(?:[^"]*/)?salnocpcalls\.h"')
-INCLUDE_RE = re.compile(r'^\s*#\s*include\s*["<]([^">]+)[">]')
 # projects of an on plug-in that are built from vendored code only: not ours, never guarded
 VENDORED_PROJECTS = ("src/plugins/7zip/vcxproj/7ZA/7za.dll.vcxproj",
                      "src/plugins/pictview/vcxproj/exif/exif.vcxproj")
@@ -433,24 +436,51 @@ def resolve_include(root, src_rel, name, inc_dirs):
     return None
 
 
+def active_includes(text):
+    """[(name, quoted, depth)] of the #include lines the compiler reads: not in a comment (/* */ too),
+    with the depth of #if / #ifdef / #ifndef around them (review of 521: a guard in a comment or in
+    an '#if 0' block is no guard)."""
+    out = []
+    depth = 0
+    for code, strings in code_and_strings(text):
+        m = re.match(r"\s*#\s*(ifdef|ifndef|if|endif|include)\b(.*)$", code)
+        if not m:
+            continue
+        kind = m.group(1)
+        if kind in ("if", "ifdef", "ifndef"):
+            depth += 1
+        elif kind == "endif":
+            depth = max(0, depth - 1)
+        elif strings and m.group(2).strip().startswith('""'):
+            out.append((strings[0].replace("\\\\", "/").replace("\\", "/"), True, depth))
+        else:
+            a = re.search(r"<([^>]+)>", m.group(2))
+            out.append((a.group(1) if a else "", False, depth))
+    return out
+
+
+def is_guard_include(inc):
+    name, quoted, depth = inc
+    return quoted and depth == 0 and (name == "salnocpcalls.h" or name.endswith("/salnocpcalls.h"))
+
+
 def includes_guard_last(text):
-    """TRUE when the last #include of a header is the guard (salnocpcalls.h, any relative path)."""
-    incl = [l for l in text.split("\n") if INCLUDE_RE.match(l)]
-    return bool(incl) and GUARD_INCLUDE_RE.match(incl[-1]) is not None
+    """TRUE when the last #include of a header is the guard (salnocpcalls.h, any relative path),
+    read by the compiler (not in a comment, not inside an #if)."""
+    incl = active_includes(text)
+    return bool(incl) and is_guard_include(incl[-1])
 
 
 def source_sees_guard(root, src_rel, inc_dirs, depth=0):
     """A source compiled without the precompiled header sees the guard: it includes it, or its
     first local include is a header that includes it last (fcremote's precomp.h)."""
-    text = read_text(os.path.join(root, src_rel))
-    lines = [l for l in text.split("\n") if INCLUDE_RE.match(l)]
-    if any(GUARD_INCLUDE_RE.match(l) for l in lines):
+    incl = active_includes(read_text(os.path.join(root, src_rel)))
+    if any(is_guard_include(i) for i in incl):
         return True
-    for l in lines:
-        m = re.match(r'^\s*#\s*include\s*"([^"]+)"', l)
-        if m:
-            p = resolve_include(root, src_rel, m.group(1), inc_dirs)
-            return p is not None and depth == 0 and includes_guard_last(read_text(p))
+    for name, quoted, d in incl:
+        if quoted:
+            p = resolve_include(root, src_rel, name, inc_dirs)
+            return p is not None and d == 0 and depth == 0 and includes_guard_last(read_text(p))
     return False
 
 
@@ -459,10 +489,9 @@ def pch_header(root, proj_rel, sources, inc_dirs):
     Create source."""
     for src, pch in sources:
         if pch == "Create":
-            for l in read_text(os.path.join(root, src)).split("\n"):
-                m = re.match(r'^\s*#\s*include\s*"([^"]+)"', l)
-                if m:
-                    p = resolve_include(root, src, m.group(1), inc_dirs)
+            for name, quoted, _ in active_includes(read_text(os.path.join(root, src))):
+                if quoted:
+                    p = resolve_include(root, src, name, inc_dirs)
                     return rel_of(root, p) if p else None
     return None
 
@@ -547,7 +576,7 @@ def plugin_scan_files(root, guarded):
                 if p is None:
                     continue
                 rel = rel_of(root, p)
-                if rel.startswith("src/") and not is_vendored(rel) and rel.lower().endswith((".h", ".hpp", ".inl")):
+                if rel.startswith("src/") and not is_vendored(rel) and rel.lower().endswith((".h", ".hpp", ".inl", ".inc")):
                     files.add(rel)
                     todo.append(rel)
     # every header of the shared plug-in code (the core includes some of them too)
@@ -583,8 +612,8 @@ def run_scan(root, quiet=False):
         print("check_cp_calls: FAILED - %s lists %d names / does not make C4995 an error" % (HEADER_REL, len(names)))
         return 1, []
     precomp = read_text(os.path.join(root, "src", "precomp.h"))
-    incl = [l.strip() for l in precomp.split("\n") if re.match(r"\s*#\s*include\b", l)]
-    if not incl or incl[-1] != '#include "salnocpcalls.h"':
+    incl = active_includes(precomp)
+    if not incl or not is_guard_include(incl[-1]) or incl[-1][0] != "salnocpcalls.h":
         print("check_cp_calls: FAILED - src/precomp.h must include salnocpcalls.h last")
         return 1, []
     forms = name_forms(names)
@@ -755,6 +784,10 @@ SELF_TESTS = [
     ("octal", "#pragma warning(disable : 011603)\n", 1, "marked line"),
     ("separator", "#pragma warning(disable : 4'995)\n", 1, "marked line"),
     ("other numbers", "int a = 0x1384, b = 04995, c = 49950;\n", 0, None),
+    # review of feature 521 (codex): shlwapi named in other ways
+    ("shlwapi PathIsPrefixA", "if (::PathIsPrefixA(a, b)) {}\n", 1, "PathIsPrefixA"),
+    ("interface PathIsPrefix", "if (SG->PathIsPrefix(a, b) || PathIsPrefix(a, b)) {}\n", 0, None),
+    ("shlwapi literal", "GetProcAddress(h, \"PathFileExistsA\");\n", 1, "string literal"),
 ]
 
 
@@ -784,7 +817,8 @@ def run_self_test():
 
 
 PLUGIN_SELF_TESTS = (
-    "guard last", "guard not last", "precomp without guard", "opt-out without guard",
+    "guard last", "guard not last", "guard in a block comment", "guard inside #if 0",
+    "guard inside an include guard #ifndef", "precomp without guard", "opt-out without guard",
     "opt-out through its header", "off plug-in reported", "on plug-in without project",
     "vendored source skipped", "fixed tree clean",
 )
@@ -802,6 +836,10 @@ def plugin_self_test():
 
     check("guard last", includes_guard_last('#include <windows.h>\n#include "../../common/salnocpcalls.h"\n'))
     check("guard not last", not includes_guard_last('#include "../../common/salnocpcalls.h"\n#include <atlbase.h>\n'))
+    check("guard in a block comment", not includes_guard_last('#include <windows.h>\n/*\n#include "salnocpcalls.h"\n*/\n'))
+    check("guard inside #if 0", not includes_guard_last('#include <windows.h>\n#if 0\n#include "salnocpcalls.h"\n#endif\n'))
+    check("guard inside an include guard #ifndef",
+          not includes_guard_last('#ifndef P_H\n#define P_H\n#include <windows.h>\n#include "salnocpcalls.h"\n#endif\n'))
     tmp = tempfile.mkdtemp(prefix="tc521st_")
     try:
         def put(rel, text):
