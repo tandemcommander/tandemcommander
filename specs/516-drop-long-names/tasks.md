@@ -26,7 +26,7 @@ contracts/drop-path-reader.md, quickstart.md)
 
 ## Phase 4: User Story 2 - command line (P1)
 
-- [ ] T009 [US2] `GetNameFromDataObject` returns a heap path + `tooLong`; the private real-path format keeps its rules in a `2 * MAX_PATH` heap copy; `CF_HDROP` through `SalGetDropFirstPathU8` in `src/editwnd.cpp`
+- [ ] T009 [US2] `GetNameFromDataObject` returns a heap path + `tooLong`; the private real-path format: plug-in FS path keeps its `MAX_PATH`-after-name contract in a `2 * MAX_PATH` heap copy, an archive path is taken whole below 32,767 UTF-16 units; `CF_HDROP` through `SalGetDropFirstPathU8` in `src/editwnd.cpp`
 - [ ] T010 [US2] `Drop`: too long → message; no code-page fallback when converting to UTF-16; `InsertText` refuses a path that does not fit the field's limit (`SalEditInsertFits`, `EM_GETLIMITTEXT`) with a message instead of letting the edit cut it, in `src/editwnd.cpp`
 
 ## Phase 5: User Story 3 - viewer (P1)

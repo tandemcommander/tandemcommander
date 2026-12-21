@@ -183,7 +183,9 @@ The user drags a file onto the command line to insert its path.
 - Assumption (autonomous run): drag & drop and the clipboard cannot be driven on the hidden desktop
   (no mouse; the clipboard is shared with the maintainer - feature 102's probe records the same);
   the GUI behaviour is owed to a person as lines of the release checklist.
-- Assumption (autonomous run): archive / plug-in file-system drags (the program's own private
-  format) keep their current limits; this item covers the file list format.
+- Assumption (autonomous run): a path inside a plug-in file system dragged onto the command line
+  keeps the plug-in interface's limit (`MAX_PATH` after the file-system name - the limit at that
+  place); a path inside an archive dragged there is taken whole up to Windows' limit, counted in
+  UTF-16 units (analyze F1).
 - Assumption (autonomous run): no new UI text is needed - the existing "The path specified is too
   long." is used.

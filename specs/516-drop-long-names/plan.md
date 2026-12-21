@@ -95,10 +95,11 @@ BOOL SalEditInsertFits(int textUnits, int selUnits, int insertUnits, int limitUn
 ### D3 - command line (`editwnd.cpp`, `CEditDropTarget`)
 
 - `GetNameFromDataObject(IDataObject*, char** path, BOOL* tooLong)`: the private real-path format
-  keeps its 097 logic (refuses names of `MAX_PATH` bytes or more - archive / plug-in paths, out of
-  this item's scope) but returns a heap copy sized `2 * MAX_PATH` (the plug-in path conversion needs
-  that room); `CF_HDROP` → `SalGetDropFirstPathU8`, exactly one file, heap string with room for the
-  root's `\`.
+  (a path inside an archive or a plug-in file system): a plug-in FS path keeps the plug-in
+  interface's limit at that place (`PluginFSConvertPathToExternal` needs `MAX_PATH` after the FS
+  name, a `2 * MAX_PATH` heap buffer); any other (an archive path on disk) is taken whole when it has
+  fewer than 32,767 UTF-16 units (decision: units, Windows' limit), else `tooLong`;
+  `CF_HDROP` → `SalGetDropFirstPathU8`, exactly one file, heap string with room for the root's `\`.
 - `Drop`: too long → message; else the existing trailing-`\` rules, convert to UTF-16
   (`SalU8ToWAlloc`, no code-page fallback - the text is UTF-8 by construction now) and insert.
 - `InsertText` gets a `isPath` flag: for a path the whole text must fit
