@@ -244,10 +244,10 @@ static INT_PTR CALLBACK HostKeyProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
         //
         // LR_SHARED: system icons are owned by the system, must not be
         // destroyed, and the handle may be reused -- so no cleanup is needed.
-        HICON warnIcon = (HICON)LoadImage(NULL, IDI_WARNING, IMAGE_ICON,
-                                          GetSystemMetrics(SM_CXICON),
-                                          GetSystemMetrics(SM_CYICON),
-                                          LR_SHARED);
+        HICON warnIcon = (HICON)LoadImageW(NULL, (LPCWSTR)IDI_WARNING, IMAGE_ICON, // an integer resource
+                                           GetSystemMetrics(SM_CXICON),
+                                           GetSystemMetrics(SM_CYICON),
+                                           LR_SHARED);
         if (warnIcon != NULL)
             SendDlgItemMessage(hwnd, IDI_HOSTKEY_WARN, STM_SETICON, (WPARAM)warnIcon, 0);
         SalamanderGeneral->MultiMonCenterWindow(hwnd, GetParent(hwnd), TRUE);

@@ -161,12 +161,29 @@ static TSymbolInfo SSLUtilSymbols[] = {
                                             IMP_SYMBOL(CRYPTO_set_locking_callback)
                                                 IMP_SYMBOL(RAND_seed){NULL, NULL}};
 
-static bool LoadSymbols(LPCTSTR libName, LPCTSTR altLibName, HINSTANCE& hLib, PSymbolInfo pSymbols, int logUID)
+// feature 521: 'libName' / 'altLibName' are UTF-8 (the program's folder may hold letters outside
+// the code page) and are loaded with LoadLibraryW
+static HINSTANCE LoadLibraryU8(const char* libName)
 {
-    hLib = LoadLibrary(libName);
+    WCHAR* w = SplU8ToWAlloc(libName);
+    if (w == NULL)
+    {
+        SetLastError(ERROR_INVALID_NAME);
+        return NULL;
+    }
+    HINSTANCE h = LoadLibraryW(w);
+    DWORD err = GetLastError();
+    free(w);
+    SetLastError(err);
+    return h;
+}
+
+static bool LoadSymbols(const char* libName, const char* altLibName, HINSTANCE& hLib, PSymbolInfo pSymbols, int logUID)
+{
+    hLib = LoadLibraryU8(libName);
     if (!hLib && altLibName)
     {
-        hLib = LoadLibrary(altLibName);
+        hLib = LoadLibraryU8(altLibName);
         if (hLib)
             libName = altLibName;
     }
@@ -175,7 +192,8 @@ static bool LoadSymbols(LPCTSTR libName, LPCTSTR altLibName, HINSTANCE& hLib, PS
     char buf[MAX_PATH + 400];
     if (!hLib)
     {
-        sprintf(buf, "Err %u: Unable to load %s\r\n", GetLastError(), libName);
+        _snprintf_s(buf, _TRUNCATE, "Err %u: Unable to load %s\r\n", GetLastError(), libName); // a log line: a long name may be shortened
+        SplU8TrimTornTail(buf);                                                                // at a whole letter
         Logs.LogMessage(logUID, buf, -1);
         return false;
     }
@@ -184,7 +202,8 @@ static bool LoadSymbols(LPCTSTR libName, LPCTSTR altLibName, HINSTANCE& hLib, PS
         *pSymbols->Addr = GetProcAddress(hLib, pSymbols->Name);
         if (!*pSymbols->Addr)
         {
-            sprintf(buf, "Err %u: Unable to find %s in %s\r\n", GetLastError(), pSymbols->Name, libName);
+            _snprintf_s(buf, _TRUNCATE, "Err %u: Unable to find %s in %s\r\n", GetLastError(), pSymbols->Name, libName);
+            SplU8TrimTornTail(buf); // a long name is shortened at a whole letter
             Logs.LogMessage(logUID, buf, -1);
             return false;
         }
@@ -768,9 +787,9 @@ bool InitSSL(int logUID, int* errorID)
     memset(&SSLLib, 0, sizeof(SSLLib));
 
     bool ret = false;
-    char dir[MAX_PATH];
+    char dir[3 * MAX_PATH]; // UTF-8 of a MAX_PATH program path (feature 521); a longer one is refused
     int loadStatus = 1;
-    if (GetModuleFileName(NULL, dir, _countof(dir)) &&
+    if (SplGetModuleFileNameU8(NULL, dir, _countof(dir)) &&
         SalamanderGeneral->CutDirectory(dir) &&
         SalamanderGeneral->SalPathAppend(dir, "utils", _countof(dir)))
     {

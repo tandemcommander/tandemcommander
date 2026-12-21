@@ -2090,9 +2090,9 @@ CFTPOpenedFiles::~CFTPOpenedFiles()
         TRACE_E("CFTPOpenedFiles::~CFTPOpenedFiles(): unexpected situation: OpenedFiles.Count > 0!");
 }
 
-BOOL CFTPOpenedFiles::OpenFile(const char* user, const char* host, unsigned short port,
-                               const char* path, CFTPServerPathType pathType,
-                               const char* name, int* newUID, CFTPFileAccessType accessType)
+BOOL CFTPOpenedFiles::OpenFTPFile(const char* user, const char* host, unsigned short port,
+                                  const char* path, CFTPServerPathType pathType,
+                                  const char* name, int* newUID, CFTPFileAccessType accessType)
 {
     BOOL ret = TRUE;
     HANDLES(EnterCriticalSection(&FTPOpenedFilesCritSect));

@@ -14,16 +14,18 @@ HICON
 GetSH32DirIcon()
 {
     CALL_STACK_MESSAGE_NONE
-    SHFILEINFO shi;
+    SHFILEINFOW shi; // feature 521: the system folder's icon by the wide calls
     shi.hIcon = NULL;
-    char systemDir[MAX_PATH];
-    GetSystemDirectory(systemDir, MAX_PATH);
+    WCHAR systemDir[MAX_PATH];
+    UINT sysLen = GetSystemDirectoryW(systemDir, MAX_PATH);
+    if (sysLen == 0 || sysLen >= MAX_PATH)
+        systemDir[0] = 0;
     __try
     {
-        SHGetFileInfo(systemDir, 0, &shi, sizeof(shi),
-                      SHGFI_SMALLICON |
-                          SHGFI_ICON | /*SHGFI_SYSICONINDEX |*/
-                          SHGFI_SHELLICONSIZE);
+        SHGetFileInfoW(systemDir, 0, &shi, sizeof(shi),
+                       SHGFI_SMALLICON |
+                           SHGFI_ICON | /*SHGFI_SYSICONINDEX |*/
+                           SHGFI_SHELLICONSIZE);
     }
     __except (EXCEPTION_EXECUTE_HANDLER)
     {
@@ -60,7 +62,7 @@ BOOL InitDialogs()
     MinBeepWhenDone = TRUE;
     SG->GetConfigParameter(SALCFG_MINBEEPWHENDONE, &MinBeepWhenDone, sizeof(BOOL), NULL);
 
-    HINSTANCE shell32DLL = LoadLibraryEx("shell32.dll", NULL, LOAD_LIBRARY_AS_DATAFILE);
+    HINSTANCE shell32DLL = LoadLibraryExW(L"shell32.dll", NULL, LOAD_LIBRARY_AS_DATAFILE);
     if (shell32DLL == NULL) // this really should not happen (core Win 4.0)
     {
         TRACE_E("Cannot open shell32.dll");
@@ -86,9 +88,9 @@ BOOL InitDialogs()
     int j;
     for (j = 0; indexes[j] != -1; j++)
     {
-        hIcon = (HICON)LoadImage(shell32DLL, MAKEINTRESOURCE(resID[j]),
-                                 IMAGE_ICON, 16, 16,
-                                 SG->GetIconLRFlags());
+        hIcon = (HICON)LoadImageW(shell32DLL, MAKEINTRESOURCEW(resID[j]),
+                                  IMAGE_ICON, 16, 16,
+                                  SG->GetIconLRFlags());
         if (hIcon != NULL)
         {
             ImageList_ReplaceIcon(HSymbolsImageList, indexes[j], hIcon);
@@ -110,9 +112,9 @@ BOOL InitDialogs()
     shell32DLL = NULL;
 
     // load the exclamation icon
-    hIcon = (HICON)LoadImage(DLLInstance, IDI_WARNING,
-                             IMAGE_ICON, 16, 16,
-                             SG->GetIconLRFlags());
+    hIcon = (HICON)LoadImageW(DLLInstance, (LPCWSTR)IDI_WARNING, // an integer resource: the wide call is the same
+                              IMAGE_ICON, 16, 16,
+                              SG->GetIconLRFlags());
     //  TRACE_I("ICON" << hIcon << "err" << GetLastError());
     if (hIcon != NULL)
     {
@@ -1052,7 +1054,7 @@ CConfigDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                     if (cur != NULL && strlen(cur) < MAX_PATH)
                         strcpy(path, cur);
                     free(cur);
-                    if (GetOpenFileName(HWindow, NULL, LoadStr(IDS_EXEFILES), path))
+                    if (AskForFileName(HWindow, NULL, LoadStr(IDS_EXEFILES), path))
                         SetWindowTextU8(GetDlgItem(HWindow, IDE_COMMAND), path);
                 }
                 else if (cmd == 30)

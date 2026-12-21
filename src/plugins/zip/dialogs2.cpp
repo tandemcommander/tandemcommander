@@ -30,6 +30,7 @@
 
 #include "iosfxset.h"
 #include "../../common/salnameorder.h" // feature 131: the order of UTF-8 names
+#include "splfiledlg.h"                // feature 521: the Unicode file dialog for SFX settings
 
 TIndirectArray2<CFavoriteSfx> Favorities(8);
 CFavoriteSfx LastUsedSfxSet;
@@ -527,7 +528,7 @@ BOOL CAdvancedSEDialog::OnChangeIcon(WORD wNotifyCode, WORD wID, HWND hwndCtl)
     CALL_STACK_MESSAGE3("CAdvancedSEDialog::OnChangeIcon(0x%X, 0x%X, )",
                         wNotifyCode, wID);
     int errorID = 0;
-    HINSTANCE Shell32DLL = LoadLibrary("shell32.dll");
+    HINSTANCE Shell32DLL = LoadLibraryW(L"shell32.dll");
     if (Shell32DLL)
     {
         FPickIconDlg PickIconDlg = (FPickIconDlg)GetProcAddress(Shell32DLL, (LPCSTR)62); // Min: XP (shell32.dll version 6.0)
@@ -1019,22 +1020,19 @@ BOOL CAdvancedSEDialog::OnImport()
             LoadStr(IDS_ALLFILES), 0, "*.*", 0);
     ofn.lpstrFilter = buf;
     ofn.nFilterIndex = 1;
-    char fileName[MAX_PATH]; // ANSI - the common file dialog is ANSI
-    char initDir[MAX_PATH];
-    fileName[0] = 0;
-    ofn.lpstrFile = fileName;
-    if (PackObject->Config.LastExportPath[0] &&
-        U8ToDlgA(PackObject->Config.LastExportPath, initDir, MAX_PATH))
-        ofn.lpstrInitialDir = initDir;
-    ofn.nMaxFile = MAX_PATH;
+    // feature 521: the Unicode dialog with UTF-8 names (splfiledlg.h) - the code-page dialog gave
+    // a name outside the code page best-fit or with '?' (another file, or none)
+    char fileNameU8[U8_MAX_NAME + MAX_PATH]; // the name from the dialog in UTF-8
+    fileNameU8[0] = 0;
+    ofn.lpstrFile = fileNameU8;
+    if (PackObject->Config.LastExportPath[0])
+        ofn.lpstrInitialDir = PackObject->Config.LastExportPath;
+    ofn.nMaxFile = (DWORD)sizeof(fileNameU8);
     ofn.Flags = OFN_EXPLORER | OFN_FILEMUSTEXIST | OFN_HIDEREADONLY | OFN_NOCHANGEDIR;
     ofn.lpstrDefExt = "set";
 
-    if (GetOpenFileName(&ofn))
+    if (SplGetFileNameU8(&ofn, FALSE))
     {
-        char fileNameU8[U8_MAX_NAME + MAX_PATH]; // the name from the dialog in UTF-8
-        if (!DlgAToU8(fileName, fileNameU8, (int)sizeof(fileNameU8)))
-            return TRUE;
         CFile* file;
         int ret = PackObject->CreateCFile(&file, fileNameU8, GENERIC_READ, FILE_SHARE_READ,
                                           OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, PE_NOSKIP, NULL,
@@ -1202,22 +1200,19 @@ BOOL CAdvancedSEDialog::OnExport()
     sprintf(buf, "%s%c*.set%c", LoadStr(IDS_SETTINGSFILE), 0, 0);
     ofn.lpstrFilter = buf;
     ofn.nFilterIndex = 1;
-    char fileName[MAX_PATH]; // ANSI - the common file dialog is ANSI
-    char initDir[MAX_PATH];
-    fileName[0] = 0;
-    ofn.lpstrFile = fileName;
-    if (PackObject->Config.LastExportPath[0] &&
-        U8ToDlgA(PackObject->Config.LastExportPath, initDir, MAX_PATH))
-        ofn.lpstrInitialDir = initDir;
-    ofn.nMaxFile = MAX_PATH;
+    // feature 521: the Unicode dialog with UTF-8 names (splfiledlg.h) - the code-page service gave
+    // a name outside the code page best-fit ("voila" for "voil\u00e0": another existing file)
+    char fileNameU8[U8_MAX_NAME + MAX_PATH]; // the name from the dialog in UTF-8
+    fileNameU8[0] = 0;
+    ofn.lpstrFile = fileNameU8;
+    if (PackObject->Config.LastExportPath[0])
+        ofn.lpstrInitialDir = PackObject->Config.LastExportPath;
+    ofn.nMaxFile = (DWORD)sizeof(fileNameU8);
     ofn.Flags = OFN_EXPLORER | /*OFN_FILEMUSTEXIST | */ OFN_HIDEREADONLY | OFN_NOCHANGEDIR;
     ofn.lpstrDefExt = "set";
 
-    if (SalamanderGeneral->SafeGetSaveFileName(&ofn))
+    if (SplGetFileNameU8(&ofn, TRUE))
     {
-        char fileNameU8[U8_MAX_NAME + MAX_PATH]; // the name from the dialog in UTF-8
-        if (!DlgAToU8(fileName, fileNameU8, (int)sizeof(fileNameU8)))
-            return TRUE;
         // test whether it already exists
         if (SalamanderGeneral->SalGetFileAttributes(fileNameU8) == 0xFFFFFFFF ||
             SalamanderGeneral->SalMessageBox(Dlg, LoadStr(IDS_EXPORTOVEWRITE), LoadStr(IDS_PLUGINNAME),

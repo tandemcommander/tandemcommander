@@ -44,10 +44,6 @@ BOOL SetDlgItemTextU8(HWND dlg, int item, const char* text);
 int GetDlgItemTextU8(HWND dlg, int item, char* buf, int bufSize);
 // UTF-8 -> OEM code page (names stored in the SFX header); FALSE on failure
 BOOL U8ToOem(const char* u8, char* oem, int oemSize);
-// UTF-8 <-> ANSI, needed at the boundary of the ANSI common file dialog
-// (GetOpenFileName/GetSaveFileName); FALSE on failure
-BOOL U8ToDlgA(const char* u8, char* ansi, int ansiSize);
-BOOL DlgAToU8(const char* ansi, char* u8, int u8Size);
 
 extern CSalamanderGeneralAbstract* SalamanderGeneral;
 extern CSalamanderSafeFileAbstract* SalamanderSafeFile;

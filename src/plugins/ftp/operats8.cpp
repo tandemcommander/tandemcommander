@@ -307,9 +307,9 @@ void CFTPWorker::HandleEventInWorkingState3(CFTPWorkerEvent event, BOOL& sendQui
                         Oper->GetUserHostPort(userBuf, hostBuf, &portBuf);
                         if (LockedFileUID != 0)
                             TRACE_E("Unexpected situation in CFTPWorker::HandleEventInWorkingState3(): LockedFileUID != 0!");
-                        if (FTPOpenedFiles.OpenFile(userBuf, hostBuf, portBuf, curItem->Path,
-                                                    Oper->GetFTPServerPathType(curItem->Path),
-                                                    curItem->Name, &LockedFileUID, ffatRead))
+                        if (FTPOpenedFiles.OpenFTPFile(userBuf, hostBuf, portBuf, curItem->Path,
+                                                       Oper->GetFTPServerPathType(curItem->Path),
+                                                       curItem->Name, &LockedFileUID, ffatRead))
                         { // the file on the server is not open yet, we can work with it, allocate the data connection
                             if (WorkerDataCon != NULL)
                                 TRACE_E("Unexpected situation in CFTPWorker::HandleEventInWorkingState3(): WorkerDataCon is not NULL before starting data-connection!");
@@ -1059,9 +1059,9 @@ void CFTPWorker::HandleEventInWorkingState3(CFTPWorkerEvent event, BOOL& sendQui
                     Oper->GetUserHostPort(userBuf, hostBuf, &portBuf);
                     if (LockedFileUID != 0)
                         TRACE_E("Unexpected situation 2 in CFTPWorker::HandleEventInWorkingState3(): LockedFileUID != 0!");
-                    if (FTPOpenedFiles.OpenFile(userBuf, hostBuf, portBuf, curItem->Path,
-                                                Oper->GetFTPServerPathType(curItem->Path),
-                                                curItem->Name, &LockedFileUID, ffatDelete))
+                    if (FTPOpenedFiles.OpenFTPFile(userBuf, hostBuf, portBuf, curItem->Path,
+                                                   Oper->GetFTPServerPathType(curItem->Path),
+                                                   curItem->Name, &LockedFileUID, ffatDelete))
                     { // the file on the server is not open yet, we can try to delete it
                         PrepareFTPCommand(Oper->GetServerEnc(), buf, FTP_CMDBUF_SIZE, errBuf, 50 + FTP_MAX_PATH,
                                           ftpcmdDeleteFile, &cmdLen, CurItem->Name); // cannot report an error

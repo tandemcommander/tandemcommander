@@ -132,8 +132,8 @@ void CSFVMD5Dialog::InitList(int columns[], int widths[], int numcols, SHashInfo
     int i;
     for (i = 0; i < SizeOf(id); i++)
     {
-        HICON hIcon = (HICON)LoadImage(DLLInstance, MAKEINTRESOURCE(id[i]), IMAGE_ICON,
-                                       0, 0, SalamanderGeneral->GetIconLRFlags());
+        HICON hIcon = (HICON)LoadImageW(DLLInstance, MAKEINTRESOURCEW(id[i]), IMAGE_ICON,
+                                        0, 0, SalamanderGeneral->GetIconLRFlags());
         ImageList_AddIcon(hImg, hIcon);
         DestroyIcon(hIcon);
     }
@@ -1027,9 +1027,9 @@ static void ResStrToW(const char* str, WCHAR* buf, int bufChars)
         buf[0] = 0;
 }
 
-BOOL CCalculateDialog::GetSaveFileName(char* buffer, int bufferSize, const char* title)
+BOOL CCalculateDialog::AskSaveFileName(char* buffer, int bufferSize, const char* title)
 {
-    CALL_STACK_MESSAGE2("CCalculateDialog::GetSaveFileName(, , %s)", title);
+    CALL_STACK_MESSAGE2("CCalculateDialog::AskSaveFileName(, , %s)", title);
 
     // obtain the default name; are all names identical?
     // the names are UTF-8 -> read them from our list (the listview would hand them back in ANSI)
@@ -1182,7 +1182,7 @@ void CCalculateDialog::SaveHashes()
     CALL_STACK_MESSAGE1("CCalculateDialog::SaveHashes()");
 
     char filename[3 * MAX_PATH]; // UTF-8 path (up to 3 bytes per character)
-    if (GetSaveFileName(filename, SizeOf(filename), LoadStr(IDS_SAVE_TITLE)))
+    if (AskSaveFileName(filename, SizeOf(filename), LoadStr(IDS_SAVE_TITLE)))
     {
         FILE* f;
         // 'filename' is UTF-8 -> create via the W CRT API (Unicode + long paths); binary mode:
@@ -1198,7 +1198,7 @@ void CCalculateDialog::SaveHashes()
         // feature 118: "wb" has just truncated the file - if it held one of this window's saved
         // lists, that list is gone until this save completes (a failed write must not leave the
         // window declared: it may hold the only good copy now)
-        eHASH_TYPE savingType = Config.HashType; // set by GetSaveFileName above
+        eHASH_TYPE savingType = Config.HashType; // set by AskSaveFileName above
         BY_HANDLE_FILE_INFORMATION fileId;
         BOOL haveFileId = GetFileInformationByHandle((HANDLE)_get_osfhandle(_fileno(f)), &fileId);
         ForgetSavesOfFile(f);

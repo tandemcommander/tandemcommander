@@ -1372,6 +1372,7 @@ CGetDiskFreeSpaceThread::Body()
 
         CQuadWord freeSpace;
         DWORD ti = GetTickCount();
+#pragma warning(suppress : 4995) // code-page call: the plug-in interface's own GetDiskFreeSpace (a UTF-8 path), renamed by the SDK macro - not the Windows function
         SalamanderGeneral->GetDiskFreeSpace(&freeSpace, path, NULL);
         if (GetTickCount() - ti > 10000)
             freeSpace.Set(-1, -1); // discard results older than ten seconds (the situation is completely different anyway)

@@ -780,9 +780,9 @@ char* Replace(char* string, char s, char d)
     }
     return string;
 }
-BOOL GetOpenFileName(HWND parent, const char* title, const char* filter, char* buffer, BOOL save)
+BOOL AskForFileName(HWND parent, const char* title, const char* filter, char* buffer, BOOL save)
 {
-    CALL_STACK_MESSAGE4("GetOpenFileName(, %s, %s, , %d)", title, filter, save);
+    CALL_STACK_MESSAGE4("AskForFileName(, %s, %s, , %d)", title, filter, save);
     // feature 104: 'buffer' is UTF-8 (in and out) and the Unicode dialog is used
     // (SplGetFileNameU8) - SG->SafeGet*FileName are code-page calls that return the picked
     // name with best fit ('?' or a look-alike existing file)

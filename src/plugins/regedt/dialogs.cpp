@@ -1072,7 +1072,7 @@ CConfigDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                     GetDlgItemTextW(HWindow, IDE_COMMAND, pathW, MAX_PATH);
                     if (SplWToU8(pathW, path, MAX_PATH) == 0)
                         path[0] = 0; // feature 104: no code-page re-read (best fit); the dialog starts empty
-                    if (GetOpenFileName(HWindow, NULL, LoadStr(IDS_EXEFILES), path))
+                    if (AskForFileName(HWindow, NULL, LoadStr(IDS_EXEFILES), path))
                     {
                         if (SplU8ToW(path, pathW, MAX_PATH) > 0)
                             SetDlgItemTextW(HWindow, IDE_COMMAND, pathW);
@@ -1291,7 +1291,7 @@ CExportDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             if (SplWToU8(pathW, path, MAX_PATH) == 0)
                 path[0] = 0; // feature 104: no code-page re-read (best fit); the dialog starts empty
             SG->SalPathRemoveBackslash(path);
-            if (GetOpenFileName(HWindow, NULL, LoadStr(IDS_REGFILES), path, TRUE))
+            if (AskForFileName(HWindow, NULL, LoadStr(IDS_REGFILES), path, TRUE))
             {
                 SG->SalPathAddExtension(path, ".reg", MAX_PATH);
                 if (SplU8ToW(path, pathW, MAX_PATH) > 0)

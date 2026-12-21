@@ -667,14 +667,14 @@ BOOL CPluginFSInterface::Delete(const char* fsName, int mode, HWND parent, int p
             SplU8TrimTornTail(subject);
 
             // open a message box asking for delete confirmation
-            const char* Shell32DLLName = "shell32.dll";
+            const WCHAR* Shell32DLLName = L"shell32.dll";
             HINSTANCE Shell32DLL;
-            Shell32DLL = HANDLES(LoadLibraryEx(Shell32DLLName, NULL, LOAD_LIBRARY_AS_DATAFILE));
+            Shell32DLL = HANDLES(LoadLibraryExW(Shell32DLLName, NULL, LOAD_LIBRARY_AS_DATAFILE));
             HICON hIcon = NULL;
             if (Shell32DLL != NULL)
             {
-                hIcon = (HICON)HANDLES(LoadImage(Shell32DLL, MAKEINTRESOURCE(WindowsVistaAndLater ? 16777 : 161), // delete icon
-                                                 IMAGE_ICON, 32, 32, SalamanderGeneral->GetIconLRFlags()));
+                hIcon = (HICON)HANDLES(LoadImageW(Shell32DLL, MAKEINTRESOURCEW(WindowsVistaAndLater ? 16777 : 161), // delete icon
+                                                  IMAGE_ICON, 32, 32, SalamanderGeneral->GetIconLRFlags()));
                 HANDLES(FreeLibrary(Shell32DLL));
             }
             INT_PTR res = CConfirmDeleteDlg(parent, subject, hIcon).Execute();

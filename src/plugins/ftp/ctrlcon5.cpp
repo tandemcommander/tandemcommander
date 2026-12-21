@@ -37,9 +37,9 @@ void CControlConnectionSocket::DownloadOneFile(HWND parent, const char* fileName
     HANDLES(LeaveCriticalSection(&SocketCritSect));
 
     int lockedFileUID; // UID of the locked file (in FTPOpenedFiles) - we lock the file for download
-    if (FTPOpenedFiles.OpenFile(userBuffer, hostBuf, portBuf, workPath,
-                                GetFTPServerPathType(workPath),
-                                fileName, &lockedFileUID, ffatRead))
+    if (FTPOpenedFiles.OpenFTPFile(userBuffer, hostBuf, portBuf, workPath,
+                                   GetFTPServerPathType(workPath),
+                                   fileName, &lockedFileUID, ffatRead))
     { // the file on the server is not open yet, we can work with it, allocate an object for the "data connection"
         HANDLES(EnterCriticalSection(&SocketCritSect));
         CFTPProxyForDataCon* dataConProxyServer = ProxyServer == NULL ? NULL : ProxyServer->AllocProxyForDataCon(ServerIP, Host, HostIP, Port);
@@ -678,12 +678,12 @@ BOOL CControlConnectionSocket::QuickRename(char* changedPath, HWND parent, const
     char errBuf[900 + FTP_MAX_PATH];
     CFTPServerPathType pathType = GetFTPServerPathType(workPath);
     int lockedFromFileUID; // UID of the locked file (in FTPOpenedFiles) - we lock the file for renaming
-    if (isDir || FTPOpenedFiles.OpenFile(userBuffer, hostBuf, portBuf, workPath, pathType,
-                                         fromNameForSrv, &lockedFromFileUID, ffatRename))
+    if (isDir || FTPOpenedFiles.OpenFTPFile(userBuffer, hostBuf, portBuf, workPath, pathType,
+                                            fromNameForSrv, &lockedFromFileUID, ffatRename))
     {                        // the file on the server is not open yet, we can work with it, allocate an object for the "data connection"
         int lockedToFileUID; // UID of the locked file (in FTPOpenedFiles) - we lock the file for renaming
-        if (isDir || FTPOpenedFiles.OpenFile(userBuffer, hostBuf, portBuf, workPath, pathType,
-                                             newName, &lockedToFileUID, ffatRename))
+        if (isDir || FTPOpenedFiles.OpenFTPFile(userBuffer, hostBuf, portBuf, workPath, pathType,
+                                                newName, &lockedToFileUID, ffatRename))
         { // the file on the server is not open yet, we can work with it, allocate an object for the "data connection"
             BOOL reconnected = FALSE;
             BOOL setStartTimeIfConnected = TRUE;

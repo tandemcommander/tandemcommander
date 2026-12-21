@@ -13,6 +13,10 @@
 #include "shellext.h"
 #include "salipcobj.h" // feature 495
 
+// feature 521: code-page Windows file calls are refused (included last, after every Windows header;
+// salnocpcalls.h needs src/plugins/shared on the include path, shellext_base.props)
+#include "salnocpcalls.h"
+
 #undef INTERFACE
 #define INTERFACE ImpICopyHook
 
@@ -247,6 +251,25 @@ static BOOL CH_IpcLock(HANDLE mutex)
     return w == WAIT_OBJECT_0 || w == WAIT_ABANDONED;
 }
 
+// TRUE when 'srcFile' (from ICopyHookA, a code-page name) names the "fake" directory 'fakeDirName'
+// the core published in shared memory - also a code-page name on purpose (feature 069, shellsup.cpp).
+// Both sides are code page, so the code-page GetShortPathName is the matching function here
+// (feature 521: the two exceptions of the shell extension, listed by tools/check_cp_calls.py --list).
+static BOOL CH_IsFakeDir(const char* fakeDirName, const char* srcFile)
+{
+    char buf1[MAX_PATH];
+    char buf2[MAX_PATH];
+    if (lstrcmpi(fakeDirName, srcFile) == 0)
+        return TRUE;
+#pragma warning(suppress : 4995) // code-page call: the fake directory and the copy hook's name are both code page (feature 069); copy-hook-for-drag-out-of-archives
+    if (!GetShortPathName(fakeDirName, buf1, MAX_PATH))
+        return FALSE;
+#pragma warning(suppress : 4995) // code-page call: the copy hook's name comes from ICopyHookA in the code page; copy-hook-for-drag-out-of-archives
+    if (!GetShortPathName(srcFile, buf2, MAX_PATH))
+        return FALSE;
+    return lstrcmpi(buf1, buf2) == 0;
+}
+
 STDMETHODIMP_(UINT)
 CH_CopyCallback(THIS_ HWND hwnd, UINT wFunc, UINT wFlags,
                 LPCSTR pszSrcFile, DWORD dwSrcAttribs,
@@ -268,8 +291,6 @@ CH_CopyCallback(THIS_ HWND hwnd, UINT wFunc, UINT wFlags,
 
     CopyHook* ch = (CopyHook*)This;
     const char* s;
-    char buf1[MAX_PATH];
-    char buf2[MAX_PATH];
     char text[300];
     int count;
 
@@ -338,9 +359,7 @@ CH_CopyCallback(THIS_ HWND hwnd, UINT wFunc, UINT wFlags,
                     WriteToLog("CH_CopyCallback: salShExtSharedMemView");
 
                     if (salShExtSharedMemView->DoDragDropFromSalamander &&
-                        (lstrcmpi(salShExtSharedMemView->DragDropFakeDirName, pszSrcFile) == 0 ||
-                         GetShortPathName(salShExtSharedMemView->DragDropFakeDirName, buf1, MAX_PATH) &&
-                             GetShortPathName(pszSrcFile, buf2, MAX_PATH) && lstrcmpi(buf1, buf2) == 0))
+                        CH_IsFakeDir(salShExtSharedMemView->DragDropFakeDirName, pszSrcFile))
                     {
 
                         WriteToLog("CH_CopyCallback: drop!");
@@ -388,9 +407,7 @@ CH_CopyCallback(THIS_ HWND hwnd, UINT wFunc, UINT wFlags,
 
                         if (salShExtSharedMemView->DoPasteFromSalamander &&
                             (ignoreGetDataTime || GetTickCount() - salShExtSharedMemView->ClipDataObjLastGetDataTime < 3000) &&
-                            (lstrcmpi(salShExtSharedMemView->PasteFakeDirName, pszSrcFile) == 0 ||
-                             GetShortPathName(salShExtSharedMemView->PasteFakeDirName, buf1, MAX_PATH) &&
-                                 GetShortPathName(pszSrcFile, buf2, MAX_PATH) && lstrcmpi(buf1, buf2) == 0))
+                            CH_IsFakeDir(salShExtSharedMemView->PasteFakeDirName, pszSrcFile))
                         {
 
                             WriteToLog("CH_CopyCallback: paste!");

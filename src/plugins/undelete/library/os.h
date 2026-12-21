@@ -141,7 +141,7 @@ template <typename CHAR>
 void OS<CHAR>::OS_LoadImageResModule()
 {
     if (IsWindowsVistaAndLater)
-        ImageResDLL = LoadLibraryExA("imageres.dll", NULL, LOAD_LIBRARY_AS_DATAFILE);
+        ImageResDLL = LoadLibraryExW(L"imageres.dll", NULL, LOAD_LIBRARY_AS_DATAFILE);
 }
 
 template <typename CHAR>
@@ -288,18 +288,18 @@ HICON OS<CHAR>::OS_GetDriveIcon(const CHAR* root, UINT type, BOOL accessible, BO
             id = 32;
             if (type == DRIVE_FIXED && root[1] == TEXT(':'))
             {
-                char win[MAX_PATH];
-                if (GetWindowsDirectoryA(win, MAX_PATH) && win[1] == ':' && CHAR(win[0]) == root[0])
+                WCHAR win[MAX_PATH]; // feature 521: only its drive letter is compared
+                if (GetWindowsDirectoryW(win, MAX_PATH) && win[1] == L':' && CHAR(win[0]) == root[0])
                     id = 36;
             }
             break;
         }
         }
-        return (HICON)LoadImage(ImageResDLL,
-                                MAKEINTRESOURCE(id), IMAGE_ICON,
-                                large ? 32 : 16, //ICON_CX,
-                                large ? 32 : 16, //ICON_CY,
-                                SalamanderGeneral->GetIconLRFlags());
+        return (HICON)LoadImageW(ImageResDLL,
+                                 MAKEINTRESOURCEW(id), IMAGE_ICON,
+                                 large ? 32 : 16, //ICON_CX,
+                                 large ? 32 : 16, //ICON_CY,
+                                 SalamanderGeneral->GetIconLRFlags());
     }
     else
     {
@@ -327,11 +327,11 @@ HICON OS<CHAR>::OS_GetDriveIcon(const CHAR* root, UINT type, BOOL accessible, BO
             id = 9;
             break;
         }
-        return (HICON)LoadImage(GetModuleHandle(TEXT("shell32.dll")),
-                                MAKEINTRESOURCE(id), IMAGE_ICON,
-                                large ? 32 : 16, //ICON_CX,
-                                large ? 32 : 16, //ICON_CY,
-                                SalamanderGeneral->GetIconLRFlags());
+        return (HICON)LoadImageW(GetModuleHandleW(L"shell32.dll"),
+                                 MAKEINTRESOURCEW(id), IMAGE_ICON,
+                                 large ? 32 : 16, //ICON_CX,
+                                 large ? 32 : 16, //ICON_CY,
+                                 SalamanderGeneral->GetIconLRFlags());
     }
 }
 
@@ -341,19 +341,19 @@ HICON OS<CHAR>::OS_GetEmptyRecycleBinIcon(BOOL large)
     CALL_STACK_MESSAGE2("GetEmptyRecycleBinIcon(%d)", large);
     if (IsWindowsVistaAndLater && ImageResDLL != NULL)
     {
-        return (HICON)LoadImage(ImageResDLL,
-                                MAKEINTRESOURCE(55), IMAGE_ICON,
-                                large ? 32 : 16, //ICON_CX,
-                                large ? 32 : 16, //ICON_CY,
-                                SalamanderGeneral->GetIconLRFlags());
+        return (HICON)LoadImageW(ImageResDLL,
+                                 MAKEINTRESOURCEW(55), IMAGE_ICON,
+                                 large ? 32 : 16, //ICON_CX,
+                                 large ? 32 : 16, //ICON_CY,
+                                 SalamanderGeneral->GetIconLRFlags());
     }
     else
     {
-        return (HICON)LoadImage(GetModuleHandle(TEXT("shell32.dll")),
-                                MAKEINTRESOURCE(32), IMAGE_ICON,
-                                large ? 32 : 16, //ICON_CX,
-                                large ? 32 : 16, //ICON_CY,
-                                SalamanderGeneral->GetIconLRFlags());
+        return (HICON)LoadImageW(GetModuleHandleW(L"shell32.dll"),
+                                 MAKEINTRESOURCEW(32), IMAGE_ICON,
+                                 large ? 32 : 16, //ICON_CX,
+                                 large ? 32 : 16, //ICON_CY,
+                                 SalamanderGeneral->GetIconLRFlags());
     }
 }
 
@@ -438,7 +438,7 @@ DWORD OS<CHAR>::OS_GetDriveFormFactor(const CHAR* drive)
         else if (letter >= 'A' && letter <= 'Z')
             iDrive = letter - 'A' + 1;
 
-        h = CreateFileA("\\\\.\\VWIN32", 0, 0, 0, 0, FILE_FLAG_DELETE_ON_CLOSE, 0);
+        h = CreateFileW(L"\\\\.\\VWIN32", 0, 0, 0, 0, FILE_FLAG_DELETE_ON_CLOSE, 0);
 
         if (h != INVALID_HANDLE_VALUE)
         {
@@ -487,9 +487,9 @@ DWORD OS<CHAR>::OS_GetDriveFormFactor(const CHAR* drive)
         // Base article Q115828 and in the "FLOPPY" SDK sample.
         if ((char)(drive[1]) == ':' && (char)(drive[2]) == '\\')
         {
-            char tsz[8];
-            sprintf(tsz, "\\\\.\\%c:", (char)(drive[0]));
-            h = HANDLES_Q(CreateFileA(tsz, 0, FILE_SHARE_WRITE, 0, OPEN_EXISTING, 0, 0));
+            WCHAR tsz[8]; // feature 521: "\\.\X:" for the drive letter of the root
+            swprintf_s(tsz, L"\\\\.\\%c:", (WCHAR)(drive[0]));
+            h = HANDLES_Q(CreateFileW(tsz, 0, FILE_SHARE_WRITE, 0, OPEN_EXISTING, 0, 0));
         }
         else
         {

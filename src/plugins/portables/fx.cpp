@@ -16,6 +16,7 @@
 #include "fxfs.h"
 #include "fx.rh"
 #include "fx_lang.rh"
+#include <splunicode.h> // feature 521: SplWToU8 (the configuration key from the wide module name)
 
 extern CSalamanderGeneralAbstract* SalamanderGeneral;
 extern CSalamanderGUIAbstract* SalamanderGUI;
@@ -82,7 +83,20 @@ namespace Fx
         CFxString name;
         GetName(name);
         PCTSTR pszName = name;
-        PCTSTR pszExt = PathFindExtension(pszName);
+        // feature 521: the name is UTF-8; PathFindExtension (code page) reads it by the code page's
+        // character rules. Its own rule on bytes - the last '.' not followed by a backslash or a
+        // space - is exact on UTF-8: these ASCII bytes are never part of a longer letter.
+        PCTSTR pszExt = NULL;
+        PCTSTR p = pszName;
+        for (; *p != 0; p++)
+        {
+            if (*p == '\\' || *p == ' ')
+                pszExt = NULL;
+            else if (*p == '.')
+                pszExt = p;
+        }
+        if (pszExt == NULL)
+            pszExt = p;
         return static_cast<unsigned>(pszExt - pszName);
     }
 
@@ -380,13 +394,28 @@ namespace Fx
     {
         // By default the configuration key is equal to the name of the plugin
         // module (without the extension).
-        TCHAR fileName[MAX_PATH];
-        DWORD cch = GetModuleFileName(FxGetModuleInstance(), fileName, _countof(fileName));
-        _ASSERTE(cch > 0);
-        PTSTR namePart = PathFindFileName(fileName);
-        PTSTR ext = PathFindExtension(namePart);
-        *ext = TEXT('\0');
-        key = namePart;
+        // feature 521: the module's folder may hold letters outside the code page - the wide
+        // name, of which only the file name (ASCII: "portables.spl") is kept
+        // name, of which only the file name (ASCII: "portables.spl") is kept; a long path is
+        // read whole (32767 UTF-16 units, the longest Windows path), never cut
+        WCHAR* fileName = (WCHAR*)malloc(32768 * sizeof(WCHAR));
+        if (fileName == NULL)
+        {
+            key = "portables"; // out of memory: the module's usual name
+            return;
+        }
+        DWORD cch = GetModuleFileNameW(FxGetModuleInstance(), fileName, 32768);
+        _ASSERTE(cch > 0 && cch < 32768);
+        if (cch == 0 || cch >= 32768)
+            fileName[0] = L'\0';
+        PWSTR namePart = PathFindFileNameW(fileName);
+        PWSTR ext = PathFindExtensionW(namePart);
+        *ext = L'\0';
+        char nameU8[3 * MAX_PATH];
+        if (namePart[0] == L'\0' || !SplWToU8(namePart, nameU8, _countof(nameU8)))
+            strcpy_s(nameU8, "portables"); // the module's usual name
+        free(fileName);
+        key = nameU8;
     }
 
     void WINAPI CFxPluginInterface::GetPluginHelpFileName(CFxString& fileName) const

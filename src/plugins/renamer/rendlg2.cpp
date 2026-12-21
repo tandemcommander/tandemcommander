@@ -326,7 +326,7 @@ BOOL CRenamerDialog::BuildScript(CRenameScriptEntry*& script, int& count,
             // verify that target names do not exist and request overwrite confirmation
             DWORD attr = SG->SalGetFileAttributes(tmpScript[i].NewName);
             // feature 199: a name that is only another file's short (8.3) name does not exist for the
-            // rename (MoveFile moves that file aside); it was offered for overwriting - and deleted
+            // rename (MoveOneFile moves that file aside); it was offered for overwriting - and deleted
             char clashLongName[3 * MAX_PATH];
             if (attr != 0xFFFFFFFF && TargetIsOnlyShortNameOfOther(tmpScript[i].NewName, clashLongName, sizeof(clashLongName)))
                 attr = 0xFFFFFFFF;
@@ -559,8 +559,8 @@ void CRenamerDialog::ExecuteScript(CRenameScriptEntry* script, int count)
     {
         if (success || !blocked)
         {
-            success = MoveFile(script[i].Source->FullName, script[i].NewName, script[i].NewPart,
-                               script[i].Overwrite, script[i].Source->IsDir, skip);
+            success = MoveOneFile(script[i].Source->FullName, script[i].NewName, script[i].NewPart,
+                                  script[i].Overwrite, script[i].Source->IsDir, skip);
         }
         else
         {
@@ -640,8 +640,8 @@ void CRenamerDialog::Undo()
             // undo move file
             if (success || !blocked)
             {
-                success = MoveFile(entry->Source, entry->Target, entry->Target,
-                                   FALSE, entry->IsDir, skip);
+                success = MoveOneFile(entry->Source, entry->Target, entry->Target,
+                                      FALSE, entry->IsDir, skip);
             }
             else
             {

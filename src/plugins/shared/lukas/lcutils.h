@@ -154,8 +154,8 @@ void SaveHistory(HKEY regKey, const char* keyPattern, char** history,
 // utilaux1.cpp
 //
 
-BOOL GetOpenFileName(HWND parent, const char* title, const char* filter,
-                     char* buffer, BOOL save = FALSE);
+BOOL AskForFileName(HWND parent, const char* title, const char* filter,
+                    char* buffer, BOOL save = FALSE);
 
 BOOL FileErrorL(int lastError, HWND parent, const char* fileName, int error,
                 BOOL retry, BOOL* skip = NULL, BOOL* skipAll = NULL,

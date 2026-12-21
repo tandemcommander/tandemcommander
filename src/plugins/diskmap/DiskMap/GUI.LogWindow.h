@@ -312,8 +312,8 @@ public:
             wcex.hbrBackground = (HBRUSH)(COLOR_BTNFACE + 1);
             wcex.lpszMenuName = NULL;
             wcex.lpszClassName = szLogWindowClass;
-            wcex.hIcon = (HICON)LoadImage(CWindow::s_hInstance, MAKEINTRESOURCE(IDI_ZAREVAKDISKMAP), IMAGE_ICON, 32, 32, LR_CREATEDIBSECTION);
-            wcex.hIconSm = (HICON)LoadImage(CWindow::s_hInstance, MAKEINTRESOURCE(IDI_ZAREVAKDISKMAP), IMAGE_ICON, 16, 16, LR_CREATEDIBSECTION);
+            wcex.hIcon = (HICON)LoadImageW(CWindow::s_hInstance, MAKEINTRESOURCEW(IDI_ZAREVAKDISKMAP), IMAGE_ICON, 32, 32, LR_CREATEDIBSECTION);
+            wcex.hIconSm = (HICON)LoadImageW(CWindow::s_hInstance, MAKEINTRESOURCEW(IDI_ZAREVAKDISKMAP), IMAGE_ICON, 16, 16, LR_CREATEDIBSECTION);
 
             a = ::RegisterClassEx(&wcex);
         }

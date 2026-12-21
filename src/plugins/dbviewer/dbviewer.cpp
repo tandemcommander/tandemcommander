@@ -688,8 +688,8 @@ unsigned WINAPI ViewerThreadBody(void* param)
                 SendMessage(window->HWindow, WM_SETICON, ICON_BIG,
                             (LPARAM)LoadIcon(DLLInstance, MAKEINTRESOURCE(IDI_MAIN)));
                 SendMessage(window->HWindow, WM_SETICON, ICON_SMALL,
-                            (LPARAM)LoadImage(DLLInstance, MAKEINTRESOURCE(IDI_MAIN),
-                                              IMAGE_ICON, 16, 16, LR_DEFAULTCOLOR));
+                            (LPARAM)LoadImageW(DLLInstance, MAKEINTRESOURCEW(IDI_MAIN),
+                                               IMAGE_ICON, 16, 16, LR_DEFAULTCOLOR));
                 ShowWindow(window->HWindow, data->ShowCmd);
                 SetForegroundWindow(window->HWindow);
                 data->Success = TRUE;
@@ -713,8 +713,8 @@ unsigned WINAPI ViewerThreadBody(void* param)
     // if everything succeeded, open the requested file in the window
     if (openFile)
     {
-        CALL_STACK_MESSAGE1("ViewerThreadBody::OpenFile");
-        window->Renderer.OpenFile(name, TRUE);
+        CALL_STACK_MESSAGE1("ViewerThreadBody::OpenDataFile");
+        window->Renderer.OpenDataFile(name, TRUE);
         free(name);
         name = NULL;
 
@@ -1652,7 +1652,7 @@ CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                             SetEvent(Lock);
                             Lock = NULL; // from now on it's up to the disk cache
                         }
-                        Renderer.OpenFile(fileName, TRUE);
+                        Renderer.OpenDataFile(fileName, TRUE);
                     }
                     // update the index even on failure so the user can move to the next/previous item
                     Renderer.EnumFilesCurrentIndex = enumFilesCurrentIndex;

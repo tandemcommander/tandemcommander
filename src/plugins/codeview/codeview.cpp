@@ -269,8 +269,8 @@ void WINAPI CPluginInterface::Connect(HWND parent, CSalamanderConnectAbstract* s
         g_restoreTypes = FALSE;
     }
 
-    HBITMAP hBmp = (HBITMAP)HANDLES(LoadImage(DLLInstance, MAKEINTRESOURCE(IDB_PLUGINICO),
-                                              IMAGE_BITMAP, 16, 16, LR_DEFAULTCOLOR));
+    HBITMAP hBmp = (HBITMAP)HANDLES(LoadImageW(DLLInstance, MAKEINTRESOURCEW(IDB_PLUGINICO),
+                                               IMAGE_BITMAP, 16, 16, LR_DEFAULTCOLOR));
     if (hBmp != NULL)
     {
         salamander->SetBitmapWithIcons(hBmp);

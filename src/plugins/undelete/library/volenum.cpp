@@ -41,12 +41,29 @@ BOOL GetDiskFreeSpace95(const wchar_t* path, LPDWORD lpSectorsPerCluster,
     return FALSE;
 }
 
+// feature 521: 'path' is the plug-in's UTF-8 root path - asked with the wide function
+static BOOL GetDiskFreeSpaceU8(const char* path, LPDWORD lpSectorsPerCluster,
+                               LPDWORD lpBytesPerSector, LPDWORD lpNumberOfFreeClusters,
+                               LPDWORD lpTotalNumberOfClusters)
+{
+    WCHAR* w = SplU8ToWAlloc(path);
+    if (w == NULL)
+    {
+        SetLastError(ERROR_INVALID_NAME);
+        return FALSE;
+    }
+    BOOL ret = GetDiskFreeSpaceW(w, lpSectorsPerCluster, lpBytesPerSector,
+                                 lpNumberOfFreeClusters, lpTotalNumberOfClusters);
+    free(w);
+    return ret;
+}
+
 BOOL GetDiskFreeSpace95Aux(const char* path, LPDWORD lpSectorsPerCluster,
                            LPDWORD lpBytesPerSector, LPDWORD lpNumberOfFreeClusters,
                            LPDWORD lpTotalNumberOfClusters)
 {
-    return GetDiskFreeSpaceA(path, lpSectorsPerCluster, lpBytesPerSector,
-                             lpNumberOfFreeClusters, lpTotalNumberOfClusters);
+    return GetDiskFreeSpaceU8(path, lpSectorsPerCluster, lpBytesPerSector,
+                              lpNumberOfFreeClusters, lpTotalNumberOfClusters);
 }
 
 BOOL GetDiskFreeSpace95(const char* path, LPDWORD lpSectorsPerCluster,
@@ -65,7 +82,7 @@ BOOL GetDiskFreeSpace95(const char* path, LPDWORD lpSectorsPerCluster,
     */
 
         BOOL ok = FALSE;
-        HANDLE h = NOHANDLES(CreateFileA("\\\\.\\VWIN32", 0, 0, 0, 0, FILE_FLAG_DELETE_ON_CLOSE, 0));
+        HANDLE h = NOHANDLES(CreateFileW(L"\\\\.\\VWIN32", 0, 0, 0, 0, FILE_FLAG_DELETE_ON_CLOSE, 0));
         if (h != INVALID_HANDLE_VALUE)
         {
             DIOC_REGISTERS reg;
@@ -105,8 +122,8 @@ BOOL GetDiskFreeSpace95(const char* path, LPDWORD lpSectorsPerCluster,
 
         if (!ok)
         {
-            return GetDiskFreeSpaceA(path, lpSectorsPerCluster, lpBytesPerSector,
-                                     lpNumberOfFreeClusters, lpTotalNumberOfClusters);
+            return GetDiskFreeSpaceU8(path, lpSectorsPerCluster, lpBytesPerSector,
+                                      lpNumberOfFreeClusters, lpTotalNumberOfClusters);
         }
         else
             return TRUE;

@@ -203,8 +203,8 @@ int main(int argc, char* argv[])
         printf("shrinking executables...\n");
         // remove the resources first
         CResEdit re;
-        if (!re.BeginUpdateResource("Release\\sfxsmall.exe", FALSE))
-            return Error("BeginUpdateResource failed.");
+        if (!re.BeginResourceUpdate(L"Release\\sfxsmall.exe", FALSE))
+            return Error("BeginResourceUpdate failed.");
         CResDir* dir = re.GetResourceDirectory();
         if (!dir)
             return Error("Low memory.");
@@ -224,8 +224,8 @@ int main(int argc, char* argv[])
         if (!GetExitCodeProcess(pi.hProcess, &exitCode) || exitCode != 0)
             Error("bad exit code");
         // restore the resources
-        if (!re.BeginUpdateResource("Release\\sfxsmall.exe", FALSE))
-            return Error("BeginUpdateResource failed.");
+        if (!re.BeginResourceUpdate(L"Release\\sfxsmall.exe", FALSE))
+            return Error("BeginResourceUpdate failed.");
         if (!re.SetResourceDirectory(dir))
             return Error("Low memory.");
         re.FreeResourceDirectory(dir);
@@ -233,8 +233,8 @@ int main(int argc, char* argv[])
             return Error("EndUpdateResource failed.");
 
         // handle the second executable as well
-        if (!re.BeginUpdateResource("ReleaseEx\\sfxbig.exe", FALSE))
-            return Error("BeginUpdateResource failed.");
+        if (!re.BeginResourceUpdate(L"ReleaseEx\\sfxbig.exe", FALSE))
+            return Error("BeginResourceUpdate failed.");
         dir = re.GetResourceDirectory();
         if (!dir)
             return Error("Low memory.");
@@ -251,8 +251,8 @@ int main(int argc, char* argv[])
         if (!GetExitCodeProcess(pi.hProcess, &exitCode) || exitCode != 0)
             Error("bad exit code");
         // restore the resources
-        if (!re.BeginUpdateResource("ReleaseEx\\sfxbig.exe", FALSE))
-            return Error("BeginUpdateResource failed.");
+        if (!re.BeginResourceUpdate(L"ReleaseEx\\sfxbig.exe", FALSE))
+            return Error("BeginResourceUpdate failed.");
         if (!re.SetResourceDirectory(dir))
             return Error("Low memory.");
         re.FreeResourceDirectory(dir);

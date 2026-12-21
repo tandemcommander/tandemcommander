@@ -235,14 +235,14 @@ void CRendererWindow::ScreenCapture()
     // clean up after ourselves
     DeleteDC(hMonitorDC);
     DeleteDC(hMemDC);
-    // DeleteObject(hBitmap);   // hBitmap is destroyed in OpenFile()
+    // DeleteObject(hBitmap);   // hBitmap is destroyed in OpenImageFile()
     DeleteObject(hWndRgn);
 
     CancelCapture();
 
     // pass the bitmap to PictView
     EnumFilesSourceUID = -1;
-    OpenFile(CAPTURE, -1, hBitmap);
+    OpenImageFile(CAPTURE, -1, hBitmap);
 
     SalamanderGeneral->Free(FileName);
     FileName = SalamanderGeneral->DupStr(LoadStr(IDS_CAPTURE_TITLE));

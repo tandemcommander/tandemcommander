@@ -391,6 +391,7 @@ int CZipPack::PackMultiVol(SalEnumSelection2 next, void* param)
 
         SalamanderGeneral->CutDirectory(name);
         CQuadWord free;
+#pragma warning(suppress : 4995) // code-page call: the plug-in interface's own GetDiskFreeSpace (a UTF-8 path), renamed by the SDK macro - not the Windows function
         SalamanderGeneral->GetDiskFreeSpace(&free, name, NULL);
         if (free == CQuadWord(-1, -1))
         {
@@ -2801,6 +2802,7 @@ int CZipPack::CreateNextFile(bool firstSfxDisk)
         }
         else
         {
+#pragma warning(suppress : 4995) // code-page call: the plug-in interface's own GetDiskFreeSpace (a UTF-8 path), renamed by the SDK macro - not the Windows function
             SalamanderGeneral->GetDiskFreeSpace(&freesp, zipPath, NULL);
             if (freesp == CQuadWord(-1, -1))
             {

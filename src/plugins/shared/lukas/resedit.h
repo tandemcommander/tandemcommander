@@ -59,10 +59,11 @@ public:
         Sections = NULL;
     }
 
-    // The BeginUpdateResource initilalize CResEdit class and begin resource update in
-    // an executable file.
-    BOOL BeginUpdateResource(
-        LPCSTR pFileName,             // executable file name
+    // The BeginResourceUpdate initilalize CResEdit class and begin resource update in
+    // an executable file. Feature 521: the name is UTF-16 (the ZIP plug-in passes a name outside
+    // the code page whole); a program built without Unicode converts its code-page name first.
+    BOOL BeginResourceUpdate(
+        LPCWSTR pFileName,            // executable file name
         BOOL bDeleteExistingResources // deletion option
     );
 

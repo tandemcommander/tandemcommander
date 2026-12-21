@@ -59,7 +59,7 @@ BOOL CPluginFSInterface::GetCurrentPathW(WCHAR* userPart, int size)
     {
         lstrcpynW(userPart, L"\\", size);
         lstrcpynW(userPart + 1, PredefinedHKeys[CurrentKeyRoot].KeyName, size - 1);
-        return PathAppend(userPart, CurrentKeyName, size) || Error(IDS_LONGNAME);
+        return KeyPathAppend(userPart, CurrentKeyName, size) || Error(IDS_LONGNAME);
     }
 }
 
@@ -95,7 +95,7 @@ BOOL CPluginFSInterface::GetFullName(CFileData& file, int isDir, char* buf, int 
     }
     else
     {
-        if (!PathAppend(buffer, pluginData->Name != NULL && *pluginData->Name != 0 ? pluginData->Name : LoadStrW(IDS_DEFAULTVALUE), MAX_FULL_KEYNAME) ||
+        if (!KeyPathAppend(buffer, pluginData->Name != NULL && *pluginData->Name != 0 ? pluginData->Name : LoadStrW(IDS_DEFAULTVALUE), MAX_FULL_KEYNAME) ||
             WStrToU8(buf, bufSize, buffer) <= 0)
             return Error(IDS_LONGNAME);
     }
@@ -153,7 +153,7 @@ BOOL CPluginFSInterface::GetFullFSPathW(WCHAR* path, int pathSize, BOOL& success
     {
         if (!GetCurrentPathW(row, MAX_FULL_KEYNAME))
             return TRUE;
-        if (!PathAppend(row, path, 2 * MAX_FULL_KEYNAME))
+        if (!KeyPathAppend(row, path, 2 * MAX_FULL_KEYNAME))
             return Error(IDS_LONGNAME), TRUE;
     }
     // remove ".." and "."
@@ -272,7 +272,7 @@ BOOL ReportPathError(int err, int keyRoot, WCHAR* path)
     CALL_STACK_MESSAGE3("ReportPathError(%d, %d, )", err, keyRoot);
     WCHAR buffer[MAX_FULL_KEYNAME + 200];
     wcscpy(buffer, PredefinedHKeys[keyRoot].KeyName);
-    PathAppend(buffer, path, MAX_FULL_KEYNAME + 200);
+    KeyPathAppend(buffer, path, MAX_FULL_KEYNAME + 200);
     return ErrorL(err, IDS_OPENKEY, buffer);
 }
 
@@ -368,7 +368,7 @@ BOOL CPluginFSInterface::ChangePath(int currentFSNameIndex, char* fsName, int fs
                         {
                             // report the error and abort
                             RegCloseKey(openHKey);
-                            PathAppend(keyName, cutFileNameW, MAX_PATH);
+                            KeyPathAppend(keyName, cutFileNameW, MAX_PATH);
                             return ReportPathError(prevErr, keyRoot, keyName);
                         }
                         *cutFileNameW = L'\0';

@@ -420,7 +420,7 @@ void EnableExceptionsOn64()
     typedef BOOL(WINAPI * FIsWow64Process)(HANDLE, PBOOL);
 #define PROCESS_CALLBACK_FILTER_ENABLED 0x1
 
-    HINSTANCE hDLL = LoadLibrary("KERNEL32.DLL");
+    HINSTANCE hDLL = LoadLibraryW(L"KERNEL32.DLL");
     if (hDLL != NULL)
     {
         FIsWow64Process isWow64 = (FIsWow64Process)GetProcAddress(hDLL, "IsWow64Process");                                                      // Min: XP SP2
@@ -468,6 +468,6 @@ void WinMainCRTStartup()
     // avoid critical errors such as "no disk in drive A:"
     SetErrorMode(SetErrorMode(0) | SEM_FAILCRITICALERRORS);
 
-    int ret = RemoteCompareFiles(GetModuleHandle(NULL), GetCommandLineW()); // feature 102: UTF-16
+    int ret = RemoteCompareFiles(GetModuleHandleW(NULL), GetCommandLineW()); // feature 102: UTF-16
     ExitProcess(ret);
 }

@@ -277,7 +277,7 @@ BOOL CRendererWindow::OnFileOpen(LPCTSTR defaultDirectory)
         if (name != NULL)
         {
             EnumFilesSourceUID = -1;
-            OpenFile(name, -1, NULL);
+            OpenImageFile(name, -1, NULL);
             free(name);
         }
     }
@@ -286,9 +286,9 @@ BOOL CRendererWindow::OnFileOpen(LPCTSTR defaultDirectory)
     return TRUE;
 } /* CRendererWindow::OnFileOpen */
 
-BOOL CRendererWindow::OpenFile(LPCTSTR name, int showCmd, HBITMAP hBmp)
+BOOL CRendererWindow::OpenImageFile(LPCTSTR name, int showCmd, HBITMAP hBmp)
 {
-    CALL_STACK_MESSAGE2(_T("CViewerWindow::OpenFile(%s)"), name);
+    CALL_STACK_MESSAGE2(_T("CViewerWindow::OpenImageFile(%s)"), name);
 
     PVCODE code;
     LPPVHandle OldPVHandle = PVHandle;
@@ -496,7 +496,7 @@ BOOL CRendererWindow::OpenFile(LPCTSTR name, int showCmd, HBITMAP hBmp)
     InvalidateRect(HWindow, NULL, FALSE);
 
     return (code == PVC_OK);
-} /* CRendererWindow::OpenFile */
+} /* CRendererWindow::OpenImageFile */
 
 void CRendererWindow::ShowOpenError(LPCTSTR name, PVCODE code)
 {
@@ -522,9 +522,9 @@ void CRendererWindow::ShowOpenError(LPCTSTR name, PVCODE code)
 // feature 440: View Bitmap from Clipboard (Ctrl+Shift+B in the panels, PictView's menu) and the
 // viewer's Paste. Since feature 006 they called the engine's PVLoadFromClipboard - a stub of the
 // WIC engine that always failed, silently: an empty window. The clipboard's bitmap now takes the
-// path of a capture or a scan (OpenFile with an attached HBITMAP). CF_BITMAP is the format the
+// path of a capture or a scan (OpenImageFile with an attached HBITMAP). CF_BITMAP is the format the
 // command is enabled for; Windows provides it from a CF_DIB / CF_DIBV5 (Win+Shift+S, Print Screen,
-// a browser's Copy image). The clipboard owns its bitmap and OpenFile deletes the one it is given,
+// a browser's Copy image). The clipboard owns its bitmap and OpenImageFile deletes the one it is given,
 // so a copy is opened; the clipboard is only read (never emptied or changed).
 #ifdef _DEBUG
 // feature 440 (review 5): probe seam, Debug builds only (the convention of feature 125's
@@ -614,7 +614,7 @@ BOOL CRendererWindow::PasteFromClipboard()
         ShowOpenError(title, code);
     else
     {
-        ok = OpenFile(title, -1, hCopy) != 0; // takes over hCopy (deleted there, also on a failure)
+        ok = OpenImageFile(title, -1, hCopy) != 0; // takes over hCopy (deleted there, also on a failure)
         if (ok)
             EnumFilesSourceUID = -1; // no panel to walk from a clipboard picture; a failure keeps the old image and its walk
     }
@@ -2237,7 +2237,7 @@ LRESULT CRendererWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     {
         UINT drag;
 
-        drag = DragQueryFile((HDROP)wParam, 0xFFFFFFFF, NULL, 0); // how many files were dropped on us
+        drag = DragQueryFileW((HDROP)wParam, 0xFFFFFFFF, NULL, 0); // how many files were dropped on us
         // this code opens all files - it comes from the text editor
         // that Petr and I wrote
         // for PictView we should probably pick the first file and open only that one
@@ -2267,7 +2267,7 @@ LRESULT CRendererWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 }
                 else
                 {
-                    OpenFile(path, -1, NULL);
+                    OpenImageFile(path, -1, NULL);
                 }
                 free(path);
             }
@@ -3512,10 +3512,10 @@ BOOL CRendererWindow::ReopenKeepingView(BOOL keepMirror)
     __int64 zoomFactor = ZoomFactor;
     BOOL mirrorHor = fMirrorHor, mirrorVert = fMirrorVert;
     BOOL autoHor = fAutoMirrorHor, autoVert = fAutoMirrorVert;
-    BOOL opened = FileName != NULL && !Loading && OpenFile(FileName, -1, NULL);
+    BOOL opened = FileName != NULL && !Loading && OpenImageFile(FileName, -1, NULL);
     if (!opened)
     {
-        fMirrorHor = mirrorHor; // OpenFile clears them before it knows whether it succeeds
+        fMirrorHor = mirrorHor; // OpenImageFile clears them before it knows whether it succeeds
         fMirrorVert = mirrorVert;
         fAutoMirrorHor = autoHor;
         fAutoMirrorVert = autoVert;
@@ -3861,7 +3861,7 @@ LRESULT CRendererWindow::OnCommand(WPARAM wParam, LPARAM lParam, BOOL* closingVi
         if (index < FILES_HISTORY_SIZE && G.FilesHistory[index] != NULL)
         {
             EnumFilesSourceUID = -1;
-            if (!OpenFile(G.FilesHistory[index], -1, NULL))
+            if (!OpenImageFile(G.FilesHistory[index], -1, NULL))
                 RemoveFromHistory(TRUE, index);
         }
         return 0;
@@ -3953,7 +3953,7 @@ LRESULT CRendererWindow::OnCommand(WPARAM wParam, LPARAM lParam, BOOL* closingVi
             PostMessage(HWindow, WM_COMMAND, CMD_RELOAD, 0);
         }
         else
-            OpenFile(FileName, -1, NULL);
+            OpenImageFile(FileName, -1, NULL);
 
         CanHideCursor = oldCanHideCursor;
         return 0;
@@ -4051,7 +4051,7 @@ LRESULT CRendererWindow::OnCommand(WPARAM wParam, LPARAM lParam, BOOL* closingVi
                         SetEvent(Viewer->Lock);
                         Viewer->Lock = NULL; // from now on only the disk cache handles it
                     }
-                    if (!OpenFile(fileName, -1, NULL))
+                    if (!OpenImageFile(fileName, -1, NULL))
                     {
                         // the image is corrupted, close the current one
                         if (PVHandle != NULL)
@@ -4805,7 +4805,7 @@ LRESULT CRendererWindow::OnCommand(WPARAM wParam, LPARAM lParam, BOOL* closingVi
         if (Loading)
         {
             // Ctrl+V / Shift+Ins reach here from ProgressProcedure's message loop while an image
-            // is decoded: OpenFile would close the image being decoded (review 1) - cancel the
+            // is decoded: OpenImageFile would close the image being decoded (review 1) - cancel the
             // load and paste after it, as CMD_RELOAD does
             Canceled = TRUE;     // postpone
             PastePending = TRUE; // review 5: OnPaint posts no Exif turn that would run after the paste

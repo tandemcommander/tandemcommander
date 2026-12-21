@@ -9,6 +9,10 @@
 
 #include "remotefetch.h"
 
+// feature 521: code-page Windows file calls are refused (no precompiled header here, so the
+// guard is included by this file, last)
+#include "../../common/salnocpcalls.h"
+
 // Minimal WinHTTP GET (capped size). Only reached for a remote image the user
 // explicitly consented to: the generator puts a Remote entry in the image table
 // only after View > Load Remote Images.

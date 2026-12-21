@@ -75,7 +75,7 @@ public:
     ~CViewerWindow();
 
     HANDLE GetLock();
-    void OpenFile(const char* name, BOOL setLock = TRUE);
+    void OpenViewedFile(const char* name, BOOL setLock = TRUE);
 
 protected:
     virtual LRESULT WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam);

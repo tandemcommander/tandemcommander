@@ -148,8 +148,8 @@ void CPluginInterface::Connect(HWND parent, CSalamanderConnectAbstract* salamand
 {
     CALL_STACK_MESSAGE1("CPluginInterface::Connect(,)");
 
-    HBITMAP hBmp = (HBITMAP)LoadImage(DLLInstance, MAKEINTRESOURCE(IDB_FOLDERS),
-                                      IMAGE_BITMAP, 16, 16, LR_DEFAULTCOLOR);
+    HBITMAP hBmp = (HBITMAP)LoadImageW(DLLInstance, MAKEINTRESOURCEW(IDB_FOLDERS),
+                                       IMAGE_BITMAP, 16, 16, LR_DEFAULTCOLOR);
     salamander->SetBitmapWithIcons(hBmp);
     DeleteObject(hBmp);
     // feature 425 (reviews 2, 3): the entry's text is translated with letters outside the code page of

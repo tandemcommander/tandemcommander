@@ -279,8 +279,8 @@ MENU_TEMPLATE_ITEM PluginMenu[] =
     salamander->AddMenuItem(-1, LoadStr(IDS_MENU_CALCULATE), 0, CMD_CALCULATE, FALSE, MENU_EVENT_FILE_FOCUSED | MENU_EVENT_FILES_SELECTED | MENU_EVENT_DIR_FOCUSED | MENU_EVENT_DIRS_SELECTED, MENU_EVENT_DISK, MENU_SKILLLEVEL_ALL);
 
     // set the plugin icon
-    HBITMAP hBmp = (HBITMAP)LoadImage(DLLInstance, MAKEINTRESOURCE(IDB_CHECKSUM),
-                                      IMAGE_BITMAP, 16, 16, SalamanderGeneral->GetIconLRFlags());
+    HBITMAP hBmp = (HBITMAP)LoadImageW(DLLInstance, MAKEINTRESOURCEW(IDB_CHECKSUM),
+                                       IMAGE_BITMAP, 16, 16, SalamanderGeneral->GetIconLRFlags());
     salamander->SetBitmapWithIcons(hBmp);
     DeleteObject(hBmp);
     salamander->SetPluginIcon(0);

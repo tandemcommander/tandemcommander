@@ -1856,7 +1856,7 @@ CMainWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             }
 
             // how many files were dropped on us
-            count = DragQueryFile(drop, 0xFFFFFFFF, NULL, 0);
+            count = DragQueryFileW(drop, 0xFFFFFFFF, NULL, 0);
             if (count < 1)
                 goto LDROPERROR;
             if (count >= 1)

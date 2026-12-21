@@ -79,22 +79,16 @@ BOOL ChangeSfxIconAndAddManifest(const char* sfxFile, CIcon* icons, int iconsCou
     BOOL ret = FALSE;
 
 #ifdef ZIP_DLL
-    // CResEdit works with the ANSI resource API, so the name must be representable
-    // in the system code page (we refuse the operation instead of touching a wrong file)
-    char resFile[MAX_PATH];
-    WCHAR* wSfxFile = SplU8ToWAlloc(sfxFile);
-    BOOL usedDefault = TRUE;
-    if (wSfxFile != NULL)
-    {
-        if (WideCharToMultiByte(CP_ACP, WC_NO_BEST_FIT_CHARS, wSfxFile, -1, resFile, MAX_PATH,
-                                NULL, &usedDefault) == 0)
-            usedDefault = TRUE;
-        free(wSfxFile);
-    }
-    if (usedDefault)
+    // feature 521: CResEdit opens the file by its wide name - a UTF-8 name outside the code page is
+    // changed whole (before, such a name was refused); a name that is not UTF-8 is refused
+    WCHAR* resFile = SplU8ToWExtAlloc(sfxFile);
+    if (resFile == NULL)
         return FALSE;
 #else  //ZIP_DLL
-    const char* resFile = sfxFile;
+    // zip2sfx is a code-page program: its name is code-page text
+    WCHAR resFile[MAX_PATH];
+    if (MultiByteToWideChar(CP_ACP, 0, sfxFile, -1, resFile, MAX_PATH) == 0)
+        return FALSE;
 #endif //ZIP_DLL
 
     HINSTANCE module = LoadIconModule(sfxFile);
@@ -108,7 +102,7 @@ BOOL ChangeSfxIconAndAddManifest(const char* sfxFile, CIcon* icons, int iconsCou
         if (dir)
         {
             CResEdit re;
-            if (re.BeginUpdateResource(resFile, FALSE))
+            if (re.BeginResourceUpdate(resFile, FALSE))
             {
                 WORD id = 0;
                 dir->idReserved = 0;
@@ -146,6 +140,9 @@ BOOL ChangeSfxIconAndAddManifest(const char* sfxFile, CIcon* icons, int iconsCou
         }
     }
 
+#ifdef ZIP_DLL
+    free(resFile);
+#endif //ZIP_DLL
     return ret;
 }
 

@@ -197,7 +197,7 @@ unsigned CViewerThread::Body()
 
     if (openFile)
     {
-        window->OpenFile(Name, FALSE);
+        window->OpenViewedFile(Name, FALSE);
         MSG msg;
         while (GetMessage(&msg, NULL, 0, 0))
         {
@@ -476,7 +476,7 @@ HANDLE CViewerWindow::GetLock()
     return Lock;
 }
 
-void CViewerWindow::OpenFile(const char* name, BOOL setLock)
+void CViewerWindow::OpenViewedFile(const char* name, BOOL setLock)
 {
     if (Name != NULL)
         free(Name);
@@ -1030,7 +1030,7 @@ void CViewerWindow::NextFile(int dir)
             return;
     }
     EnumFilesCurrentIndex = index;
-    OpenFile(fileName, FALSE);
+    OpenViewedFile(fileName, FALSE);
 }
 
 void CViewerWindow::ShowContextMenu(int x, int y, BOOL hasSelection)

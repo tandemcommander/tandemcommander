@@ -266,7 +266,7 @@ protected:
 
     BOOL RootPathFromFull(const char* pluginFullPath, char* rootPath, size_t bufferSize);
     BOOL AppendPath(char* buffer, char* path, char* name, BOOL* ret);
-    BOOL CopyFile(FILE_RECORD_I<char>* record, char* filename, char* targetPath, BOOL view, int* incompleteFileAnswer);
+    BOOL CopyRecordToFile(FILE_RECORD_I<char>* record, char* filename, char* targetPath, BOOL view, int* incompleteFileAnswer);
     BOOL SkipBadStreamName(const char* streamName);
     BOOL SkipBadItemName(FILE_RECORD_I<char>* record, const char* name);
     BOOL CopyDir(FILE_RECORD_I<char>* record, char* filename, char* targetPath);

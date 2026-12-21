@@ -69,18 +69,18 @@ BOOL InitFS()
         return FALSE;
     }
 
-    FTPIcon = (HICON)HANDLES(LoadImage(DLLInstance, MAKEINTRESOURCE(IDC_FTPICON), IMAGE_ICON,
-                                       16, 16, SalamanderGeneral->GetIconLRFlags()));
-    FTPLogIcon = (HICON)HANDLES(LoadImage(DLLInstance, MAKEINTRESOURCE(IDC_FTPLOGICON), IMAGE_ICON,
-                                          16, 16, SalamanderGeneral->GetIconLRFlags()));
-    FTPLogIconBig = (HICON)HANDLES(LoadImage(DLLInstance, MAKEINTRESOURCE(IDC_FTPLOGICON), IMAGE_ICON,
-                                             32, 32, SalamanderGeneral->GetIconLRFlags()));
-    FTPOperIcon = (HICON)HANDLES(LoadImage(DLLInstance, MAKEINTRESOURCE(IDC_FTPOPERICON), IMAGE_ICON,
+    FTPIcon = (HICON)HANDLES(LoadImageW(DLLInstance, MAKEINTRESOURCEW(IDC_FTPICON), IMAGE_ICON,
+                                        16, 16, SalamanderGeneral->GetIconLRFlags()));
+    FTPLogIcon = (HICON)HANDLES(LoadImageW(DLLInstance, MAKEINTRESOURCEW(IDC_FTPLOGICON), IMAGE_ICON,
                                            16, 16, SalamanderGeneral->GetIconLRFlags()));
-    FTPOperIconBig = (HICON)HANDLES(LoadImage(DLLInstance, MAKEINTRESOURCE(IDC_FTPOPERICON), IMAGE_ICON,
+    FTPLogIconBig = (HICON)HANDLES(LoadImageW(DLLInstance, MAKEINTRESOURCEW(IDC_FTPLOGICON), IMAGE_ICON,
                                               32, 32, SalamanderGeneral->GetIconLRFlags()));
-    WarningIcon = (HICON)HANDLES(LoadImage(DLLInstance, MAKEINTRESOURCE(IDC_WARNINGICON), IMAGE_ICON,
-                                           16, 16, SalamanderGeneral->GetIconLRFlags()));
+    FTPOperIcon = (HICON)HANDLES(LoadImageW(DLLInstance, MAKEINTRESOURCEW(IDC_FTPOPERICON), IMAGE_ICON,
+                                            16, 16, SalamanderGeneral->GetIconLRFlags()));
+    FTPOperIconBig = (HICON)HANDLES(LoadImageW(DLLInstance, MAKEINTRESOURCEW(IDC_FTPOPERICON), IMAGE_ICON,
+                                               32, 32, SalamanderGeneral->GetIconLRFlags()));
+    WarningIcon = (HICON)HANDLES(LoadImageW(DLLInstance, MAKEINTRESOURCEW(IDC_WARNINGICON), IMAGE_ICON,
+                                            16, 16, SalamanderGeneral->GetIconLRFlags()));
 
     DragCursor = LoadCursor(DLLInstance, MAKEINTRESOURCE(IDC_DRAGCURSOR));
 

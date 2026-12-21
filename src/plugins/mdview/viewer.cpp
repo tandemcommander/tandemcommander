@@ -233,7 +233,7 @@ unsigned CViewerThread::Body()
 
     if (openFile)
     {
-        window->OpenFile(Name, FALSE);
+        window->OpenViewedFile(Name, FALSE);
         MSG msg;
         while (GetMessage(&msg, NULL, 0, 0))
         {
@@ -1470,7 +1470,7 @@ void CViewerWindow::ActivateLink(const std::wstring& uri)
                                          LoadStr(IDS_WINDOW_TITLE), MB_OK | MB_ICONWARNING);
 }
 
-void CViewerWindow::OpenFile(const char* name, BOOL setLock)
+void CViewerWindow::OpenViewedFile(const char* name, BOOL setLock)
 {
     if (setLock && Lock != NULL)
     {
@@ -1516,7 +1516,7 @@ LRESULT CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
         if (!CTcWebHost::RuntimeAvailable())
         {
-            // defer the fatal path until after OpenFile set Name (so OpenAsText works)
+            // defer the fatal path until after OpenViewedFile set Name (so OpenAsText works)
             PostMessage(HWindow, WM_APP + 1, 0, 0);
             break;
         }

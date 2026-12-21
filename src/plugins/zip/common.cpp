@@ -326,30 +326,6 @@ BOOL U8ToOem(const char* u8, char* oem, int oemSize)
     return ret;
 }
 
-BOOL U8ToDlgA(const char* u8, char* ansi, int ansiSize)
-{
-    WCHAR* w = SplU8ToWAlloc(u8);
-    if (w == NULL)
-        return FALSE;
-    BOOL ret = WideCharToMultiByte(CP_ACP, 0, w, -1, ansi, ansiSize, NULL, NULL) != 0;
-    free(w);
-    return ret;
-}
-
-BOOL DlgAToU8(const char* ansi, char* u8, int u8Size)
-{
-    int wlen = MultiByteToWideChar(CP_ACP, 0, ansi, -1, NULL, 0);
-    if (wlen <= 0)
-        return FALSE;
-    WCHAR* w = (WCHAR*)malloc(wlen * sizeof(WCHAR));
-    if (w == NULL)
-        return FALSE;
-    BOOL ret = MultiByteToWideChar(CP_ACP, 0, ansi, -1, w, wlen) != 0 &&
-               SplWToU8(w, u8, u8Size) != 0;
-    free(w);
-    return ret;
-}
-
 BOOL SetDlgItemTextU8(HWND dlg, int item, const char* text)
 {
     WCHAR* w = SplU8ToWAlloc(text);
@@ -2209,8 +2185,8 @@ void CZipCommon::DetectRemovable()
         p += 4;
     if (((p[0] >= 'A' && p[0] <= 'Z') || (p[0] >= 'a' && p[0] <= 'z')) && p[1] == ':')
     {
-        char pathRoot[4] = {p[0], ':', '\\', 0};
-        Removable = GetDriveTypeA(pathRoot) == DRIVE_REMOVABLE;
+        WCHAR pathRoot[4] = {(WCHAR)p[0], L':', L'\\', 0}; // an ASCII drive letter (feature 521: the wide call)
+        Removable = GetDriveTypeW(pathRoot) == DRIVE_REMOVABLE;
     }
     else
         Removable = false;

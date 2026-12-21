@@ -45,7 +45,7 @@ BOOL CDatabase::Open(const char* fileName)
     if (Parser != NULL)
     {
         CParserStatusEnum status;
-        status = Parser->OpenFile(fileName);
+        status = Parser->OpenDataFile(fileName);
         if (status != psOK)
         {
             // if that failed, try to open it as a CSV
@@ -54,7 +54,7 @@ BOOL CDatabase::Open(const char* fileName)
             Parser = pCSVParser = new CParserInterfaceCSV(&Renderer->Viewer->CfgCSV);
             if (Parser == NULL)
                 goto OUT_OF_MEMORY;
-            status = Parser->OpenFile(fileName);
+            status = Parser->OpenDataFile(fileName);
             if (status == psOK)
             {
                 IsUnicode = pCSVParser->GetIsUnicode();

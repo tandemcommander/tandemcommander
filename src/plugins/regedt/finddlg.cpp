@@ -317,7 +317,7 @@ CFoundFilesData::CFoundFilesData(LPWSTR name, int root, LPWSTR key, DWORD type,
     //                      "%d)", root, type, size, isDir);
     Name = DupStr(*name == L'\0' ? LoadStrW(IDS_DEFAULTVALUE) : name);
     WCHAR path[MAX_KEYNAME];
-    PathAppend(wcscpy(path, PredefinedHKeys[root].KeyName), key, MAX_KEYNAME);
+    KeyPathAppend(wcscpy(path, PredefinedHKeys[root].KeyName), key, MAX_KEYNAME);
     Path = DupStr(path);
     Type = type;
     Size = size;

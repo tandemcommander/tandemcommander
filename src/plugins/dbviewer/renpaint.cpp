@@ -202,7 +202,7 @@ void CRendererWindow::PaintBody(HDC hDC, HRGN hUpdateRgn, const RECT* clipRect, 
                     if (Database.IsRecordDeleted())
                     {
                         if (HDeleteIcon == NULL)
-                            HDeleteIcon = (HICON)LoadImage(DLLInstance, MAKEINTRESOURCE(IDI_DELETED), IMAGE_ICON, 16, 16, SalGeneral->GetIconLRFlags());
+                            HDeleteIcon = (HICON)LoadImageW(DLLInstance, MAKEINTRESOURCEW(IDI_DELETED), IMAGE_ICON, 16, 16, SalGeneral->GetIconLRFlags());
                         DrawIconEx(hDC, (RowHeight - 16) / 2 + 1, r.top + (RowHeight - 16) / 2 + 1,
                                    HDeleteIcon, 0, 0, 0, NULL, DI_NORMAL);
                     }
@@ -299,8 +299,8 @@ void CRendererWindow::PaintBody(HDC hDC, HRGN hUpdateRgn, const RECT* clipRect, 
                             if (Bookmarks.IsMarked(visibleIndex, i))
                             {
                                 if (HMarkedIcon == NULL)
-                                    HMarkedIcon = (HICON)LoadImage(DLLInstance, MAKEINTRESOURCE(IDI_MARKED),
-                                                                   IMAGE_ICON, 16, 16, SalGeneral->GetIconLRFlags());
+                                    HMarkedIcon = (HICON)LoadImageW(DLLInstance, MAKEINTRESOURCEW(IDI_MARKED),
+                                                                    IMAGE_ICON, 16, 16, SalGeneral->GetIconLRFlags());
                                 DrawIconEx(hDC, r.right - 16, r.top,
                                            HMarkedIcon, 0, 0, 0, NULL, DI_NORMAL);
                             }

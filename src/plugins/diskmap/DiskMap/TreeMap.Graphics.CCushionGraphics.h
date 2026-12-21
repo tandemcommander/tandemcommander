@@ -45,7 +45,7 @@ public:
             free(this->_pix);
     }
 
-    BOOL LoadFromFile(TCHAR const* filename)
+    BOOL LoadFromFile(WCHAR const* filename) // feature 521: a wide name (no caller at present)
     {
         HANDLE fa;
         DWORD read, lo, hi;
@@ -53,7 +53,7 @@ public:
         BYTE* tbs;
         BOOL val;
 
-        fa = CreateFile(filename, FILE_READ_DATA, FILE_READ_DATA, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
+        fa = CreateFileW(filename, FILE_READ_DATA, FILE_READ_DATA, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
         if (fa == INVALID_HANDLE_VALUE)
         {
             err = GetLastError();

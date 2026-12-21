@@ -1187,8 +1187,8 @@ MENU_TEMPLATE_ITEM PluginMenu[] =
                             MENU_EVENT_TRUE, MENU_EVENT_TRUE, MENU_SKILLLEVEL_ALL);
 #endif // ENABLE_TWAIN32
 
-    HBITMAP hBmp = (HBITMAP)LoadImage(DLLInstance, MAKEINTRESOURCE(IDB_PICTVIEW),
-                                      IMAGE_BITMAP, 16, 16, LR_DEFAULTCOLOR);
+    HBITMAP hBmp = (HBITMAP)LoadImageW(DLLInstance, MAKEINTRESOURCEW(IDB_PICTVIEW),
+                                       IMAGE_BITMAP, 16, 16, LR_DEFAULTCOLOR);
     salamander->SetBitmapWithIcons(hBmp);
     DeleteObject(hBmp);
     salamander->SetPluginIcon(0);
@@ -1764,7 +1764,7 @@ unsigned WINAPI ViewerThreadBody(void *param)
       SendMessage(window->HWindow, WM_SETICON, ICON_BIG,
                   (LPARAM)LoadIcon(DLLInstance, MAKEINTRESOURCE(IDI_WINDOW_ICON)));
       SendMessage(window->HWindow, WM_SETICON, ICON_SMALL,
-                  (LPARAM)LoadImage(DLLInstance, MAKEINTRESOURCE(IDI_WINDOW_ICON),
+                  (LPARAM)LoadImageW(DLLInstance, MAKEINTRESOURCEW(IDI_WINDOW_ICON),
                   IMAGE_ICON, 16, 16, LR_DEFAULTCOLOR));
 
 //    ShowWindow(window->HWindow, data->ShowCmd);
@@ -1794,11 +1794,11 @@ unsigned WINAPI ViewerThreadBody(void *param)
   {
     CALL_STACK_MESSAGE1("ViewerThreadBody::ShowWindow");
 
-    CALL_STACK_MESSAGE1("ViewerThreadBody::OpenFile");
+    CALL_STACK_MESSAGE1("ViewerThreadBody::OpenImageFile");
 
     if (strcmp(name, CLIPBOARD) != 0 && strcmp(name, CAPTURE) != 0)
     {
-      window->Renderer.OpenFile(name, ShowCmd, NULL);
+      window->Renderer.OpenImageFile(name, ShowCmd, NULL);
     }
     else
     {
@@ -1893,8 +1893,8 @@ CViewerThread::Body()
                 SendMessage(window->HWindow, WM_SETICON, ICON_BIG,
                             (LPARAM)LoadIcon(DLLInstance, MAKEINTRESOURCE(IDI_WINDOW_ICON)));
                 SendMessage(window->HWindow, WM_SETICON, ICON_SMALL,
-                            (LPARAM)LoadImage(DLLInstance, MAKEINTRESOURCE(IDI_WINDOW_ICON),
-                                              IMAGE_ICON, 16, 16, SalamanderGeneral->GetIconLRFlags()));
+                            (LPARAM)LoadImageW(DLLInstance, MAKEINTRESOURCEW(IDI_WINDOW_ICON),
+                                               IMAGE_ICON, 16, 16, SalamanderGeneral->GetIconLRFlags()));
 
                 //        ShowWindow(window->HWindow, ShowCmd);
                 //        SetForegroundWindow(window->HWindow);
@@ -1931,7 +1931,7 @@ CViewerThread::Body()
 #endif // ENABLE_TWAIN32
         )
         {
-            window->Renderer.OpenFile(Name, ShowCmd, NULL);
+            window->Renderer.OpenImageFile(Name, ShowCmd, NULL);
         }
         else
         {
@@ -2797,7 +2797,7 @@ void CViewerWindow::ReleaseTwain()
 BOOL CViewerWindow::OpenScannedImage(HBITMAP hBitmap)
 {
     Renderer.EnumFilesSourceUID = -1;
-    Renderer.OpenFile(LoadStr(IDS_SCAN_TITLE), -1, hBitmap);
+    Renderer.OpenImageFile(LoadStr(IDS_SCAN_TITLE), -1, hBitmap);
     return TRUE;
 }
 

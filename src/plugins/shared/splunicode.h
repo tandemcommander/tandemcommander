@@ -308,6 +308,40 @@ inline WCHAR* SplU8ToWExtAlloc(const char* u8path)
     return ext;
 }
 
+// feature 521: the full name of 'module' (NULL = the program) as UTF-8 (WTF-8) - the module's
+// folder may hold letters outside the code page, which GetModuleFileNameA gives as '?'.
+// Returns the bytes written incl. the terminator, or 0 when the name does not fit 'buf' (it is
+// refused, never cut) or Windows fails.
+inline int SplGetModuleFileNameU8(HMODULE module, char* buf, int bufSize)
+{
+    if (buf == NULL || bufSize <= 0)
+        return 0;
+    buf[0] = 0;
+    DWORD cap = MAX_PATH;
+    for (;;)
+    {
+        WCHAR* w = (WCHAR*)malloc(cap * sizeof(WCHAR));
+        if (w == NULL)
+            return 0;
+        DWORD n = GetModuleFileNameW(module, w, cap);
+        if (n == 0)
+        {
+            free(w);
+            return 0;
+        }
+        if (n < cap) // the whole name with its terminator
+        {
+            int res = SplWToU8(w, buf, bufSize);
+            free(w);
+            return res;
+        }
+        free(w);
+        if (cap >= 32768)
+            return 0;
+        cap = cap * 4 > 32768 ? 32768 : cap * 4;
+    }
+}
+
 // feature 100: sets a window's title from UTF-16 text so that it keeps characters outside
 // the system code page also on a code-page ("ANSI") window - a plug-in's viewer window
 // (winliblt's CWindow class) is one, and SetWindowTextW on it stores the title through the

@@ -11,7 +11,7 @@ typedef QWORD* LPQWORD;
 #define MAKEQWORD(lo, hi) (((QWORD)hi << 32) + lo)
 #endif
 
-BOOL PathAppend(WCHAR* path, WCHAR* more, int pathSize);
+BOOL KeyPathAppend(WCHAR* path, WCHAR* more, int pathSize);
 BOOL CutDirectory(WCHAR* path, WCHAR* cutDir = NULL, int size = 0);
 WCHAR* DupStr(const WCHAR* str);
 char* DupStrA(const WCHAR* str);
@@ -133,8 +133,8 @@ public:
 
 // ****************************************************************************
 
-BOOL GetOpenFileName(HWND parent, const char* title, const char* filter,
-                     char* buffer, BOOL save = FALSE);
+BOOL AskForFileName(HWND parent, const char* title, const char* filter,
+                    char* buffer, BOOL save = FALSE);
 
 BOOL RemoveFSNameFromPath(LPWSTR path);
 

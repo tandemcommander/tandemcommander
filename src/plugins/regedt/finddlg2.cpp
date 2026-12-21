@@ -295,7 +295,7 @@ void CFindDialog::UpdateStatusText(BOOL searchFinished)
     {
         CFoundFilesData* file = List->At(index);
         WCHAR fullName[MAX_FULL_KEYNAME];
-        PathAppend(lstrcpynW(fullName, file->Path, MAX_FULL_KEYNAME), file->Name, MAX_FULL_KEYNAME);
+        KeyPathAppend(lstrcpynW(fullName, file->Path, MAX_FULL_KEYNAME), file->Name, MAX_FULL_KEYNAME);
         StatusBar->SetBase(fullName, TRUE);
     }
     else
@@ -766,9 +766,9 @@ CFindDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         HICON findIcon = NULL;
         HINSTANCE iconsDLL = NULL;
         if (WindowsVistaAndLater)
-            iconsDLL = LoadLibraryEx("imageres.dll", NULL, LOAD_LIBRARY_AS_DATAFILE);
+            iconsDLL = LoadLibraryExW(L"imageres.dll", NULL, LOAD_LIBRARY_AS_DATAFILE);
         else
-            iconsDLL = LoadLibraryEx("shell32.dll", NULL, LOAD_LIBRARY_AS_DATAFILE);
+            iconsDLL = LoadLibraryExW(L"shell32.dll", NULL, LOAD_LIBRARY_AS_DATAFILE);
         if (iconsDLL != NULL)
         {
             if (WindowsVistaAndLater)
@@ -939,7 +939,7 @@ CFindDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 WCHAR pathW[MAX_FULL_KEYNAME + 1] = L"\\";
                 wcscpy(pathW + 1, data->Path);
                 if (data->IsDir)
-                    PathAppend(pathW, data->Name, MAX_FULL_KEYNAME + 1);
+                    KeyPathAppend(pathW, data->Name, MAX_FULL_KEYNAME + 1);
 
                 WCHAR* key;
                 int root;

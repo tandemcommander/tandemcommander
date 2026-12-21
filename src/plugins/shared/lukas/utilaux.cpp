@@ -16,10 +16,10 @@ char* Replace(char* string, char s, char d)
     return string;
 }
 
-BOOL GetOpenFileName(HWND parent, const char* title, const char* filter,
-                     char* buffer, BOOL save)
+BOOL AskForFileName(HWND parent, const char* title, const char* filter,
+                    char* buffer, BOOL save)
 {
-    CALL_STACK_MESSAGE4("GetOpenFileName(, %s, %s, , %d)", title, filter, save);
+    CALL_STACK_MESSAGE4("AskForFileName(, %s, %s, , %d)", title, filter, save);
     OPENFILENAME ofn;
     char buf[200];
     char fileName[MAX_PATH];

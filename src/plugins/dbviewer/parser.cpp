@@ -174,7 +174,7 @@ CParserInterfaceDBF::CParserInterfaceDBF()
 }
 
 CParserStatusEnum
-CParserInterfaceDBF::OpenFile(const char* fileName)
+CParserInterfaceDBF::OpenDataFile(const char* fileName)
 {
     CParserStatusEnum status = psOK;
 
@@ -837,7 +837,7 @@ CParserInterfaceCSV::CParserInterfaceCSV(CCSVConfig* config)
 }
 
 CParserStatusEnum
-CParserInterfaceCSV::OpenFile(const char* fileName)
+CParserInterfaceCSV::OpenDataFile(const char* fileName)
 {
     CParserStatusEnum status = psOK;
 

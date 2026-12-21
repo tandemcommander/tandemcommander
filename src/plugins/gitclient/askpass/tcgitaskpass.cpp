@@ -21,6 +21,10 @@
 
 #include "salgitcred.h"
 
+// feature 521: code-page Windows file calls are refused (built as Unicode, so the guard only
+// keeps an explicit A call out; included last)
+#include "salnocpcalls.h"
+
 namespace
 {
 

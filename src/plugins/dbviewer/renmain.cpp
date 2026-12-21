@@ -240,7 +240,7 @@ void CRendererWindow::OnFileOpen()
     if (SplGetFileNameU8(&ofn, FALSE))
     {
         EnumFilesSourceUID = -1;
-        OpenFile(file, TRUE);
+        OpenDataFile(file, TRUE);
     }
 }
 
@@ -249,11 +249,11 @@ void CRendererWindow::OnFileReOpen()
     if (!Database.IsOpened())
         return;
 
-    // copy to the heap: OpenFile() frees the name inside Database.Close(); no MAX_PATH cap
+    // copy to the heap: OpenDataFile() frees the name inside Database.Close(); no MAX_PATH cap
     char* path = SalGeneral->DupStr(Database.GetFileName());
     if (path == NULL)
         return;
-    OpenFile(path, FALSE);
+    OpenDataFile(path, FALSE);
     SalGeneral->Free(path);
 }
 
@@ -311,14 +311,14 @@ void CRendererWindow::SetViewerTitle()
     free(title);
 }
 
-BOOL CRendererWindow::OpenFile(const char* name, BOOL useDefaultConfig)
+BOOL CRendererWindow::OpenDataFile(const char* name, BOOL useDefaultConfig)
 {
-    CALL_STACK_MESSAGE3("CRendererWindow::OpenFile(%s, %d)", name, useDefaultConfig);
+    CALL_STACK_MESSAGE3("CRendererWindow::OpenDataFile(%s, %d)", name, useDefaultConfig);
 
     if (useDefaultConfig)
         Viewer->CfgCSV = CfgDefaultCSV;
     Bookmarks.ClearAll();
-    // if OpenFile fails, the background will be filled
+    // if OpenDataFile fails, the background will be filled
     InvalidateRect(HWindow, NULL, TRUE);
 
     BOOL ret = Database.Open(name);
@@ -1644,14 +1644,14 @@ CRendererWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         WCHAR pathW[2048]; // dropped paths may exceed MAX_PATH
         char path[3 * MAX_PATH];
 
-        drag = DragQueryFile((HDROP)wParam, 0xFFFFFFFF, NULL, 0); // how many files were dropped
+        drag = DragQueryFileW((HDROP)wParam, 0xFFFFFFFF, NULL, 0); // how many files were dropped
         if (drag > 0)
         {
-            // query as UTF-16 and convert to UTF-8 (OpenFile expects UTF-8 names)
+            // query as UTF-16 and convert to UTF-8 (OpenDataFile expects UTF-8 names)
             if (DragQueryFileW((HDROP)wParam, 0, pathW, _countof(pathW)) > 0 &&
                 SplWToU8(pathW, path, sizeof(path)) > 0)
             {
-                OpenFile(path, TRUE);
+                OpenDataFile(path, TRUE);
             }
         }
         DragFinish((HDROP)wParam);

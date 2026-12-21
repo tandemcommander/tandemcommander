@@ -15,6 +15,16 @@
 #include <process.h>
 #include <stdio.h>
 
+#ifdef _WIN64
+// feature 521: ATL (used by wiawrap.cpp for WIA scanning) is included here, before the guard
+// of code-page Windows calls at the end of this file and before the 'new' macro below.
+// We use compiler option /J (char is unsigned); ATL accepts it with _ATL_ALLOW_CHAR_UNSIGNED -
+// its only trouble-maker, AtlGetHexValue(), is not used (see wiawrap.cpp).
+#define _ATL_ALLOW_CHAR_UNSIGNED
+#include <comdef.h>
+#include <atlbase.h>
+#endif // _WIN64
+
 #if defined(_DEBUG) && defined(_MSC_VER) // without passing file+line to 'new' operator, list of memory leaks shows only 'crtdbg.h(552)'
 #define new new (_NORMAL_BLOCK, __FILE__, __LINE__)
 #endif

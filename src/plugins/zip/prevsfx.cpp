@@ -82,12 +82,15 @@ LRESULT CALLBACK LinkControlProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lPa
 
     case WM_LBUTTONDOWN:
     {
-        // feature 465: only a whole address is opened (a cut one would open another page)
-        char link[MAX_PATH];
-        BOOL whole;
-        SalGetWindowTextCp(hWnd, link, MAX_PATH, &whole);
-        if (whole)
-            ShellExecute(hWnd, "open", link, NULL, NULL, SW_SHOWNORMAL);
+        // feature 465: only a whole address is opened (a cut one would open another page);
+        // feature 521: the window's own UTF-16 text, opened with the wide call
+        int units = 0;
+        WCHAR* link = SalWindowTextWAlloc(hWnd, &units);
+        if (link != NULL)
+        {
+            ShellExecuteW(hWnd, L"open", link, NULL, NULL, SW_SHOWNORMAL);
+            SalWindowTextWFree(link, units);
+        }
         break;
     }
 
@@ -129,10 +132,13 @@ INT_PTR WINAPI SfxPreviewDlgProc(HWND dlg, UINT uMsg, WPARAM wParam, LPARAM lPar
         if (data->LargeIcon)
             SendMessage(GetDlgItem(dlg, IDC_ANIMATION), STM_SETICON, (WPARAM)data->LargeIcon, 0);
         SetWindowText(dlg, data->Settings->Title);
-        char path[MAX_PATH];
-        GetCurrentDirectory(MAX_PATH, path);
-        // encoding-check: allow utf8-to-legacy-sink - a code-page path (GetCurrentDirectoryA) shown in the ANSI preview of the self-extractor dialog - code page on both sides (255)
-        SetDlgItemText(dlg, IDC_PATH, path);
+        // feature 521: the current folder as UTF-16 (only shown, never used as a name); empty when
+        // it cannot be read or does not fit (never cut)
+        WCHAR path[MAX_PATH];
+        DWORD pathLen = GetCurrentDirectoryW(MAX_PATH, path);
+        if (pathLen == 0 || pathLen >= MAX_PATH)
+            path[0] = 0;
+        SetDlgItemTextW(dlg, IDC_PATH, path);
         SetDlgItemText(dlg, IDOK, data->Settings->ExtractBtnText);
         SetDlgItemText(dlg, IDC_ABOUT, data->AboutButton1);
         SetDlgItemText(dlg, IDC_VENDOR, data->Settings->Vendor);

@@ -70,8 +70,8 @@ public:
     HRESULT OpenRead(const std::wstring& id, IStream** stream, DWORD* optimalChunk);
 
     // a new file object; the data go into 'stream' (exactly 'size' bytes), then Commit
-    HRESULT CreateFile(const std::wstring& parentId, const std::wstring& name, ULONGLONG size,
-                       IStream** stream, DWORD* optimalChunk);
+    HRESULT CreateObjectFile(const std::wstring& parentId, const std::wstring& name, ULONGLONG size,
+                             IStream** stream, DWORD* optimalChunk);
     HRESULT Commit(IStream* stream, std::wstring& newId);
 
     // one object, never recursive (a folder must be empty)

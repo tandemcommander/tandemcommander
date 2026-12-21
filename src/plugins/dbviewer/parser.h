@@ -49,9 +49,9 @@ public:
     virtual const char* GetParserName() = 0;
 
     // called to open the requested file
-    virtual CParserStatusEnum OpenFile(const char* fileName) = 0;
+    virtual CParserStatusEnum OpenDataFile(const char* fileName) = 0;
 
-    // called to close the currently opened file; pairs with OpenFile
+    // called to close the currently opened file; pairs with OpenDataFile
     // after CloseFile is called, the interface is considered invalid
     virtual void CloseFile() = 0;
 
@@ -116,7 +116,7 @@ public:
     // implementation of virtual-pure methods
     virtual const char* GetParserName() { return "dbf"; }
 
-    virtual CParserStatusEnum OpenFile(const char* fileName);
+    virtual CParserStatusEnum OpenDataFile(const char* fileName);
     virtual void CloseFile();
 
     virtual BOOL GetFileInfo(HWND hEdit);
@@ -157,7 +157,7 @@ public:
     // implementation of virtual-pure methods
     virtual const char* GetParserName() { return "csv"; }
 
-    virtual CParserStatusEnum OpenFile(const char* fileName);
+    virtual CParserStatusEnum OpenDataFile(const char* fileName);
     virtual void CloseFile();
 
     virtual BOOL GetFileInfo(HWND hEdit);

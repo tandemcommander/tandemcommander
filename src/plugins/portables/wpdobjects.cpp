@@ -246,8 +246,8 @@ HRESULT CWpdObjects::OpenRead(const std::wstring& id, IStream** stream, DWORD* o
     return hr;
 }
 
-HRESULT CWpdObjects::CreateFile(const std::wstring& parentId, const std::wstring& name, ULONGLONG size,
-                                IStream** stream, DWORD* optimalChunk)
+HRESULT CWpdObjects::CreateObjectFile(const std::wstring& parentId, const std::wstring& name, ULONGLONG size,
+                                      IStream** stream, DWORD* optimalChunk)
 {
     *stream = nullptr;
     if (FAILED(m_openHr))

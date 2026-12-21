@@ -252,7 +252,7 @@ public:
     void OnFileReOpen();
     void OnGoto();
 
-    BOOL OpenFile(const char* name, BOOL useDefaultConfig);
+    BOOL OpenDataFile(const char* name, BOOL useDefaultConfig);
 
     // update scroll bar information
     void SetupScrollBars(DWORD update = UPDATE_VERT_SCROLL | UPDATE_HORZ_SCROLL);

@@ -9,6 +9,10 @@
 #include "..\shexreg.h"
 #include "shellext.h"
 
+// feature 521: code-page Windows file calls are refused (included last, after every Windows header;
+// salnocpcalls.h needs src/plugins/shared on the include path, shellext_base.props)
+#include "salnocpcalls.h"
+
 #undef INTERFACE
 #define INTERFACE ImpIShellExtInit
 

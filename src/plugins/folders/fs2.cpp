@@ -429,15 +429,15 @@ CPluginFSInterface::ChangeAttributes(const char* fsName, HWND parent, int panel,
 void WINAPI
 CPluginFSInterface::OpenActiveFolder(const char* fsName, HWND parent)
 {
-    SHELLEXECUTEINFO se;
-    memset(&se, 0, sizeof(SHELLEXECUTEINFO));
-    se.cbSize = sizeof(SHELLEXECUTEINFO);
+    SHELLEXECUTEINFOW se; // feature 521: the wide call (the folder is given by its ID list)
+    memset(&se, 0, sizeof(SHELLEXECUTEINFOW));
+    se.cbSize = sizeof(SHELLEXECUTEINFOW);
     se.fMask = SEE_MASK_IDLIST;
-    se.lpVerb = "open";
+    se.lpVerb = L"open";
     se.hwnd = parent;
     se.nShow = SW_SHOWNORMAL;
     se.lpIDList = CurrentPIDL;
-    ShellExecuteEx(&se);
+    ShellExecuteExW(&se);
 }
 
 //----------------------------------------------------------------------------

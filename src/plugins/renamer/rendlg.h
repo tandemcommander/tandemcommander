@@ -150,11 +150,11 @@ public:
     void ExecuteScript(CRenameScriptEntry* script, int count);
     void Undo();
 
-    BOOL MoveFile(char* sourceName, char* targetName, char* newPart,
-                  BOOL overwrite, BOOL isDir, BOOL& skip);
+    BOOL MoveOneFile(char* sourceName, char* targetName, char* newPart,
+                     BOOL overwrite, BOOL isDir, BOOL& skip);
     BOOL CheckAndCreateDirectory(char* directory, char* newPart, BOOL& skip);
-    BOOL CopyFile(char* sourceName, char* targetName, BOOL overwrite,
-                  BOOL& skip);
+    BOOL CopyOneFile(char* sourceName, char* targetName, BOOL overwrite,
+                     BOOL& skip);
 
     BOOL ExportToTempFile();
     BOOL ImportFromTempFile();

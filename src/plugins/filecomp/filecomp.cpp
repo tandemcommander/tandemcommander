@@ -272,7 +272,7 @@ CPluginInterfaceAbstract* WINAPI SalamanderPluginEntry(CSalamanderPluginEntryAbs
     InitXUnicode();
     MappedFontFactory.Init();
 
-    hNormalizDll = LoadLibrary("normaliz.dll");
+    hNormalizDll = LoadLibraryW(L"normaliz.dll");
     if (hNormalizDll)
     {
         PNormalizeString = (TNormalizeString)GetProcAddress(hNormalizDll, "NormalizeString"); // Min: Vista
@@ -692,8 +692,8 @@ MENU_TEMPLATE_ITEM PluginMenu[] =
     salamander->AddMenuItem(-1, LoadStr(IDS_COMPAREFILES), SALHOTKEY('C', HOTKEYF_CONTROL | HOTKEYF_SHIFT), MID_COMPAREFILES, FALSE,
                             MENU_EVENT_DISK, 0, MENU_SKILLLEVEL_ALL);
     // assign the plugin icon
-    HBITMAP hBmp = (HBITMAP)LoadImage(DLLInstance, MAKEINTRESOURCE(IDB_FILECOMP),
-                                      IMAGE_BITMAP, 16, 16, LR_DEFAULTCOLOR);
+    HBITMAP hBmp = (HBITMAP)LoadImageW(DLLInstance, MAKEINTRESOURCEW(IDB_FILECOMP),
+                                       IMAGE_BITMAP, 16, 16, LR_DEFAULTCOLOR);
     salamander->SetBitmapWithIcons(hBmp);
     DeleteObject(hBmp);
     salamander->SetPluginIcon(0);

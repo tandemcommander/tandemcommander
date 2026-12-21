@@ -925,8 +925,8 @@ void CPluginInterface::Connect(HWND parent, CSalamanderConnectAbstract* salamand
 {
     CALL_STACK_MESSAGE1("CPluginInterface::Connect(,)");
 
-    HBITMAP hBmp = (HBITMAP)HANDLES(LoadImage(DLLInstance, MAKEINTRESOURCE(IDC_FTPICONBMP),
-                                              IMAGE_BITMAP, 16, 16, LR_DEFAULTCOLOR));
+    HBITMAP hBmp = (HBITMAP)HANDLES(LoadImageW(DLLInstance, MAKEINTRESOURCEW(IDC_FTPICONBMP),
+                                               IMAGE_BITMAP, 16, 16, LR_DEFAULTCOLOR));
     salamander->SetBitmapWithIcons(hBmp);
     HANDLES(DeleteObject(hBmp));
     salamander->SetChangeDriveMenuItem(LoadStr(IDS_FTPCHNGDRVITEM), 0);

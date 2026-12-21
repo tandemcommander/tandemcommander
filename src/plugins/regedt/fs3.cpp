@@ -50,8 +50,8 @@ CPluginFSInterface::GetFSIcon(BOOL& destroyIcon)
     // feature 417 (review 3): LoadImage makes a new icon on every call - the caller destroys it; before,
     // 'destroyIcon' was never set and the callers (which leave it uninitialized) read garbage
     destroyIcon = TRUE;
-    return (HICON)LoadImage(DLLInstance, MAKEINTRESOURCE(IDI_REGEDT), IMAGE_ICON,
-                            16, 16, SG->GetIconLRFlags());
+    return (HICON)LoadImageW(DLLInstance, MAKEINTRESOURCEW(IDI_REGEDT), IMAGE_ICON,
+                             16, 16, SG->GetIconLRFlags());
 }
 
 BOOL CPluginFSInterface::GetNextDirectoryLineHotPath(const char* text, int pathLen, int& offset)
@@ -168,8 +168,8 @@ BOOL CPluginFSInterface::QuickRename(const char* fsName, int mode, HWND parent, 
 
         WCHAR sourceKey[MAX_KEYNAME];
         WCHAR targetKey[MAX_KEYNAME];
-        PathAppend(wcscpy(sourceKey, CurrentKeyName), pluginData->Name, MAX_KEYNAME);
-        PathAppend(wcscpy(targetKey, CurrentKeyName), keyName, MAX_KEYNAME);
+        KeyPathAppend(wcscpy(sourceKey, CurrentKeyName), pluginData->Name, MAX_KEYNAME);
+        KeyPathAppend(wcscpy(targetKey, CurrentKeyName), keyName, MAX_KEYNAME);
 
         // ensure that the target name does not exist
         if (!TestKey(CurrentKeyRoot, targetKey))
@@ -587,7 +587,7 @@ BOOL CPluginFSInterface::DeleteKey(WCHAR* keyName, BOOL& skip,
         {
             WCHAR subKey[MAX_KEYNAME];
             wcscpy(subKey, keyName);
-            if (!PathAppend(subKey, stack[j], MAX_KEYNAME))
+            if (!KeyPathAppend(subKey, stack[j], MAX_KEYNAME))
             {
                 TRACE_E("name is too long");
                 skip = TRUE;
@@ -1090,7 +1090,7 @@ MENU_TEMPLATE_ITEM PanelMenu[] =
         }
         if (type == fscmItemsInPanel && focusIsDir)
         {
-            PathAppend(path, pd->Name, MAX_FULL_KEYNAME);
+            KeyPathAppend(path, pd->Name, MAX_FULL_KEYNAME);
         }
         ExportKey(path);
         break;
@@ -1107,7 +1107,7 @@ MENU_TEMPLATE_ITEM PanelMenu[] =
         }
         if (type == fscmItemsInPanel)
         {
-            PathAppend(path, pd->Name, MAX_FULL_KEYNAME);
+            KeyPathAppend(path, pd->Name, MAX_FULL_KEYNAME);
         }
         CFindDialogThread* t = new CFindDialogThread(path);
         if (t)

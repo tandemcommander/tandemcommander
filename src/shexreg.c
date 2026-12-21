@@ -15,6 +15,10 @@
 #include "shexreg.h"
 #pragma data_seg()
 
+// feature 521: code-page Windows file calls are refused (no precompiled header here - the core and
+// the shell extension compile this C file - so the guard is included by it, last)
+#include "salnocpcalls.h"
+
 #define NOHANDLES(function) function // prevent HANDLE macros from polluting the source, using CheckHnd
 
 //const char *SALSHEXT_SHAREDMEMMUTEXNAME = "SalShExt_SharedMemMutex"; // salshext.dll (Sal 2.5 beta 1)

@@ -568,9 +568,9 @@ void CFTPWorker::HandleEventInWorkingState(CFTPWorkerEvent event, BOOL& sendQuit
                                     Oper->GetUserHostPort(userBuf, hostBuf, &port);
                                     if (LockedFileUID != 0)
                                         TRACE_E("Unexpected situation in CFTPWorker::HandleEventInWorkingState(): LockedFileUID != 0!");
-                                    if (!FTPOpenedFiles.OpenFile(userBuf, hostBuf, port, CurItem->Path,
-                                                                 Oper->GetFTPServerPathType(CurItem->Path),
-                                                                 CurItem->Name, &LockedFileUID, ffatDelete))
+                                    if (!FTPOpenedFiles.OpenFTPFile(userBuf, hostBuf, port, CurItem->Path,
+                                                                    Oper->GetFTPServerPathType(CurItem->Path),
+                                                                    CurItem->Name, &LockedFileUID, ffatDelete))
                                     { // another operation is already running on this file; let the user try again later
                                         // error on the item; write this state into it
                                         Queue->UpdateItemState(CurItem, sqisFailed, ITEMPR_SRCFILEINUSE, NO_ERROR, NULL, Oper);

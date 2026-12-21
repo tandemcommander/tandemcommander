@@ -181,11 +181,22 @@ BOOL OS<char>::OS_FindVolumeMountPointClose(HANDLE FindVolumeMountPoint)
     return FindVolumeMountPointClose(FindVolumeMountPoint);
 }
 
-// drive roots (C:\) are ASCII: the A function is exact here
+// drive roots (C:\) are ASCII: the wide list copied letter by letter is exact here (feature 521)
 template <>
 DWORD OS<char>::OS_GetLogicalDriveStrings(size_t bufsize, char* buffer)
 {
-    return GetLogicalDriveStringsA((DWORD)bufsize, buffer);
+    WCHAR* w = bufsize > 0 ? (WCHAR*)malloc(bufsize * sizeof(WCHAR)) : NULL;
+    if (bufsize > 0 && w == NULL)
+        return 0;
+    DWORD n = GetLogicalDriveStringsW((DWORD)bufsize, w);
+    if (n > 0 && n < bufsize) // the list fits: n characters plus the final terminator
+    {
+        DWORD i;
+        for (i = 0; i <= n; i++)
+            buffer[i] = (char)w[i];
+    }
+    free(w);
+    return n;
 }
 
 template <>

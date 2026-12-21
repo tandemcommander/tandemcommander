@@ -239,6 +239,7 @@ CFileHeaderWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             // so it gets a copy: 'Text' must stay as it is.
             char narrow[MAX_PATH];
             lstrcpynA(narrow, Text, _countof(narrow));
+#pragma warning(suppress : 4995) // code-page call: only draws a header text whose UTF-8 conversion failed, names no file (feature 069)
             PathCompactPathA(dc, narrow, r.right - r.left);
             DrawTextA(dc, narrow, -1, &r, /*DT_PATH_ELLIPSIS | */ DT_SINGLELINE | DT_NOPREFIX);
         }

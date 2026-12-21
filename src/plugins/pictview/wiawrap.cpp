@@ -12,36 +12,8 @@
 //  AllVCLanguageSamples.zip\C++\OS\WindowsXP\GetImage)
 // GetImage sample copy: pictview\doc\GetImage-sample-WIA.7z
 
-#include <comdef.h>
-
-// we use compiler option /J: Default char Type Is unsigned
-// MSDN warning: If you use this compiler option with ATL/MFC, an error might be generated.
-// Although you could disable this error by defining _ATL_ALLOW_CHAR_UNSIGNED, this
-// workaround is not supported and may not always work.
-// http://stackoverflow.com/questions/27246149/when-will-atl-allow-unsigned-char-work comment:
-// The principal trouble-maker here is the AtlGetHexValue() function. This function returns -1.
-// We don't use AtlGetHexValue(), so it looks like I can compile with /J with reasonable confidence.
-#define _ATL_ALLOW_CHAR_UNSIGNED
-
-#ifdef new
-//#pragma push_macro("new")  // push_macro and pop_macro are not working here (try memory leak test)
-#define __WIAWRAP_REDEF_NEW
-#undef new
-#endif
-
-#include <atlbase.h>
-
-#ifdef __WIAWRAP_REDEF_NEW
-//#pragma pop_macro("new")  // push_macro and pop_macro are not working here (try memory leak test)
-#if defined(_DEBUG) && defined(_MSC_VER) // without passing file+line to 'new' operator, list of memory leaks shows only 'crtdbg.h(552)'
-#define new new (_NORMAL_BLOCK, __FILE__, __LINE__)
-#else
-#define __WIAWRAP_STR2(x) #x
-#define __WIAWRAP_STR(x) __WIAWRAP_STR2(x)
-#pragma message(__FILE__ "(" __WIAWRAP_STR(__LINE__) "): error: operator new with unknown reason for redefinition")
-#endif
-#undef __WIAWRAP_REDEF_NEW
-#endif
+// feature 521: <comdef.h> and <atlbase.h> (with _ATL_ALLOW_CHAR_UNSIGNED for /J) are included
+// by precomp.h, before the guard of code-page Windows calls
 
 #if (_WIN32_WINNT >= 0x0501) // Windows XP and later
 #include <wia.h>

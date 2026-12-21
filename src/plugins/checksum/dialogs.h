@@ -163,7 +163,7 @@ protected:
     virtual void OnThreadEnd();
     void EnableButtons(BOOL bEnable);
     virtual void DeleteItem(int index);
-    BOOL GetSaveFileName(char* buffer, int bufferSize, const char* title = NULL);
+    BOOL AskSaveFileName(char* buffer, int bufferSize, const char* title = NULL);
     void SaveHashes();
     virtual INT_PTR DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam);
     void OnContextMenu(int x, int y, eHASH_TYPE forceCopyHash = HT_COUNT);

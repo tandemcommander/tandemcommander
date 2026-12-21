@@ -291,12 +291,18 @@ CPluginInterface::GetInterfaceForViewer()
 BOOL MapFileToMemory(LPCTSTR name, HANDLE& hFile, HANDLE& hFileMapping,
                      LPVOID& lpFileBase, DWORD& fileSize, BOOL quietMode)
 {
-    // 'name' is UTF-8 since plugin interface 104; open via the W API (long paths + Unicode)
+    // 'name' is UTF-8 since plugin interface 104; open via the W API (long paths + Unicode).
+    // Feature 521: a name that is not UTF-8 is no name of the file system - it fails (the
+    // code-page fallback could open another file whose code-page spelling matched)
     WCHAR* wName = SplU8ToWExtAlloc(name);
-    hFile = wName != NULL ? CreateFileW(wName, GENERIC_READ, FILE_SHARE_READ, NULL,
-                                        OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, 0)
-                          : CreateFileA(name, GENERIC_READ, FILE_SHARE_READ, NULL,
-                                        OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, 0);
+    if (wName != NULL)
+        hFile = CreateFileW(wName, GENERIC_READ, FILE_SHARE_READ, NULL,
+                            OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, 0);
+    else
+    {
+        hFile = INVALID_HANDLE_VALUE;
+        SetLastError(ERROR_INVALID_NAME);
+    }
     free(wName);
 
     if (hFile == INVALID_HANDLE_VALUE)

@@ -159,5 +159,5 @@ inline const char* GetNextPathComponent(const char* name)
         name++;
     return name;
 }
-BOOL GetOpenFileName(HWND parent, const char* title, const char* filter,
-                     char* buffer, BOOL save = FALSE);
+BOOL AskForFileName(HWND parent, const char* title, const char* filter,
+                    char* buffer, BOOL save = FALSE);

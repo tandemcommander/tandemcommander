@@ -62,20 +62,23 @@ BOOL CResEditRoot::Write(void* buffer, DWORD size)
 // CResEdit
 //
 
-BOOL CResEdit::BeginUpdateResource(LPCSTR pFileName, BOOL bDeleteExistingResources)
+BOOL CResEdit::BeginResourceUpdate(LPCWSTR pFileName, BOOL bDeleteExistingResources)
 {
-    CALL_STACK_MESSAGE3("CResEdit::BeginUpdateResource(%s, %d)", pFileName,
-                        bDeleteExistingResources);
-    if (File)
+    CALL_STACK_MESSAGE2("CResEdit::BeginResourceUpdate(, %d)", bDeleteExistingResources);
+    if (File || pFileName == NULL)
         return FALSE;
     int num_of_retries = 0;
 
 try_again:
-    File = CreateFile(pFileName, GENERIC_WRITE | GENERIC_READ, 0, NULL, OPEN_EXISTING,
-                      FILE_ATTRIBUTE_NORMAL, NULL);
+    // feature 521: the wide name (a name outside the code page is opened whole)
+    File = CreateFileW(pFileName, GENERIC_WRITE | GENERIC_READ, 0, NULL, OPEN_EXISTING,
+                       FILE_ATTRIBUTE_NORMAL, NULL);
 
-    if (!File)
+    if (File == INVALID_HANDLE_VALUE) // feature 521: CreateFile fails with INVALID_HANDLE_VALUE, not NULL
+    {
+        File = NULL;
         return FALSE;
+    }
 
     // nacteme headery
     DWORD pesig;

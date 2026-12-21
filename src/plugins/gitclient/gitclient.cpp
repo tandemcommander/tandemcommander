@@ -551,7 +551,7 @@ MENU_TEMPLATE_ITEM PluginMenu[] =
     salamander->AddMenuItem(-1, LoadStr(IDS_PM_INIT), 0, GC_MENUCMD_INIT, FALSE, MENU_EVENT_TRUE, MENU_EVENT_TRUE,
                             MENU_SKILLLEVEL_ALL);
 
-    HBITMAP hBmp = (HBITMAP)HANDLES(LoadImage(DLLInstance, MAKEINTRESOURCE(IDB_PLUGINICO), IMAGE_BITMAP, 16, 16, LR_DEFAULTCOLOR));
+    HBITMAP hBmp = (HBITMAP)HANDLES(LoadImageW(DLLInstance, MAKEINTRESOURCEW(IDB_PLUGINICO), IMAGE_BITMAP, 16, 16, LR_DEFAULTCOLOR));
     if (hBmp != NULL)
     {
         salamander->SetBitmapWithIcons(hBmp);

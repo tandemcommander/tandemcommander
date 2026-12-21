@@ -2095,22 +2095,24 @@ void CPluginFSInterface::OpenActiveFolder(const char* fsName, HWND parent)
     }
 
     // launch regedit with optional elevation (Vista/7)
-    char regEditPath[MAX_PATH];
-    if (!GetWindowsDirectory(regEditPath, MAX_PATH))
+    // feature 521: the Windows folder and the start as UTF-16 (wide calls)
+    WCHAR regEditPath[MAX_PATH + 16];
+    UINT winLen = GetWindowsDirectoryW(regEditPath, MAX_PATH);
+    if (winLen == 0 || winLen >= MAX_PATH)
         *regEditPath = 0;
-    else
-        SG->SalPathAddBackslash(regEditPath, MAX_PATH);
-    lstrcat(regEditPath, "regedit.exe");
+    else if (regEditPath[winLen - 1] != L'\\')
+        wcscat_s(regEditPath, L"\\");
+    wcscat_s(regEditPath, L"regedit.exe");
 
-    SHELLEXECUTEINFO sei = {0};
-    sei.cbSize = sizeof(SHELLEXECUTEINFO);
+    SHELLEXECUTEINFOW sei = {0};
+    sei.cbSize = sizeof(SHELLEXECUTEINFOW);
     sei.fMask = SEE_MASK_NOCLOSEPROCESS;
     sei.hwnd = SG->GetMainWindowHWND();
     sei.lpFile = regEditPath;
-    sei.lpParameters = "";
-    sei.lpDirectory = "";
+    sei.lpParameters = L"";
+    sei.lpDirectory = L"";
     sei.nShow = SW_SHOWNORMAL;
-    if (!ShellExecuteEx(&sei))
+    if (!ShellExecuteExW(&sei))
     {
         DWORD err = GetLastError();
         if (err != ERROR_CANCELLED)

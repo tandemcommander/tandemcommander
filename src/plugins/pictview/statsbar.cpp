@@ -28,7 +28,7 @@ CStatusBar::CStatusBar()
 // rule and the 3:1 lift, as the toolbar glyphs; review 4, S5: ~1.5:1 on the Dark face before)
 static HICON LoadStatusIcon427(int id)
 {
-    HICON icon = (HICON)LoadImage(DLLInstance, MAKEINTRESOURCE(id), IMAGE_ICON, 16, 16, SalamanderGeneral->GetIconLRFlags());
+    HICON icon = (HICON)LoadImageW(DLLInstance, MAKEINTRESOURCEW(id), IMAGE_ICON, 16, 16, SalamanderGeneral->GetIconLRFlags());
     if (icon != NULL && SalamanderGeneral->IsDarkThemeActive())
     {
         HICON dark = ThemeDarkAdaptIcon(icon, SalamanderGeneral->GetThemeSysColor(COLOR_BTNFACE));

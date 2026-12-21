@@ -433,8 +433,8 @@ void CPluginInterface::Connect(HWND parent, CSalamanderConnectAbstract* salamand
                                   "*.iso;*.isz;*.nrg;*.bin;*.img;*.pdi;*.cdi;*.cif;*.ncd;*.c2d;*.mdf;*.dmg", ConfigVersion < 6);
 
     // set the plugin icon
-    HBITMAP hBmp = (HBITMAP)LoadImage(DLLInstance, MAKEINTRESOURCE(IDB_UNISO),
-                                      IMAGE_BITMAP, 16, 16, LR_DEFAULTCOLOR);
+    HBITMAP hBmp = (HBITMAP)LoadImageW(DLLInstance, MAKEINTRESOURCEW(IDB_UNISO),
+                                       IMAGE_BITMAP, 16, 16, LR_DEFAULTCOLOR);
     salamander->SetBitmapWithIcons(hBmp);
     DeleteObject(hBmp);
     salamander->SetPluginIcon(0);

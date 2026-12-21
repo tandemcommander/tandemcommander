@@ -629,7 +629,7 @@ DWORD WINAPI EFIC_CONTEXT<CHAR>::EncryptedFileImportCallback(PBYTE data, PVOID c
                 for (int i = 0; s != NULL; s = s->DSNext)
                 {
                     // feature 491: a stream whose name cannot follow "<file>:" (SalUndeleteStreamNameUsableU8)
-                    // is left out of the raw data as well - CopyFile asked about it before
+                    // is left out of the raw data as well - CopyRecordToFile asked about it before
                     if (s->DSName == NULL || (String<CHAR>::StrICmp(s->DSName, STRING_EFS) && SalUndeleteStreamNameUsableU8(s->DSName)))
                     {
                         if (i++ >= c->State - 2)

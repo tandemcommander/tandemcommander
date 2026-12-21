@@ -370,7 +370,7 @@ void CPluginInterfaceForFS::ExecuteOnFS(int panel, CPluginFSInterfaceAbstract* p
             wcscpy(backupPath, newPath);
             int topIndex = SG->GetPanelTopIndex(panel);
 
-            if (PathAppend(newPath, pluginData->Name, MAX_FULL_KEYNAME)) // set the path
+            if (KeyPathAppend(newPath, pluginData->Name, MAX_FULL_KEYNAME)) // set the path
             {
                 // update the path in the panel
                 if (fs->SetNewPath(newPath))

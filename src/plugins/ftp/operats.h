@@ -3524,9 +3524,9 @@ public:
     // checks whether the file can be opened with access 'accessType'; if so,
     // adds it among the opened files, returns TRUE, and stores the new file UID in 'newUID'; otherwise
     // (even when memory is low) returns FALSE
-    BOOL OpenFile(const char* user, const char* host, unsigned short port,
-                  const char* path, CFTPServerPathType pathType, const char* name,
-                  int* newUID, CFTPFileAccessType accessType);
+    BOOL OpenFTPFile(const char* user, const char* host, unsigned short port,
+                     const char* path, CFTPServerPathType pathType, const char* name,
+                     int* newUID, CFTPFileAccessType accessType);
 
     // closes the opened file with UID 'UID'
     void CloseFile(int UID);

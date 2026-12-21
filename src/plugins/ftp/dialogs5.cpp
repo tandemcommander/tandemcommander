@@ -51,12 +51,12 @@ COperationDlg::COperationDlg(HWND parent, HWND centerToWnd, CFTPOperation* oper,
     if (ItemsImageList != NULL)
     {
         ImageList_SetImageCount(ItemsImageList, 2); // initialization
-        const char* Shell32DLLName = "shell32.dll";
+        const WCHAR* Shell32DLLName = L"shell32.dll";
         HINSTANCE iconsDLL;
         if (WindowsVistaAndLater)
-            iconsDLL = HANDLES(LoadLibraryEx("imageres.dll", NULL, LOAD_LIBRARY_AS_DATAFILE));
+            iconsDLL = HANDLES(LoadLibraryExW(L"imageres.dll", NULL, LOAD_LIBRARY_AS_DATAFILE));
         else
-            iconsDLL = HANDLES(LoadLibraryEx(Shell32DLLName, NULL, LOAD_LIBRARY_AS_DATAFILE));
+            iconsDLL = HANDLES(LoadLibraryExW(Shell32DLLName, NULL, LOAD_LIBRARY_AS_DATAFILE));
         BOOL err = FALSE;
         if (iconsDLL != NULL)
         {
@@ -65,8 +65,8 @@ COperationDlg::COperationDlg(HWND parent, HWND centerToWnd, CFTPOperation* oper,
             {
                 int resID = (i == 0 ? 4 /* directory */ : 1 /* non-assoc. file */);
                 int vistaResID = (i == 0 ? 4 /* directory */ : 2 /* non-assoc. file */);
-                HICON hIcon = (HICON)HANDLES(LoadImage(iconsDLL, MAKEINTRESOURCE(WindowsVistaAndLater ? vistaResID : resID),
-                                                       IMAGE_ICON, 16, 16, SalamanderGeneral->GetIconLRFlags()));
+                HICON hIcon = (HICON)HANDLES(LoadImageW(iconsDLL, MAKEINTRESOURCEW(WindowsVistaAndLater ? vistaResID : resID),
+                                                        IMAGE_ICON, 16, 16, SalamanderGeneral->GetIconLRFlags()));
                 if (hIcon != NULL)
                 {
                     ImageList_ReplaceIcon(ItemsImageList, i, hIcon);

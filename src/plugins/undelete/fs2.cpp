@@ -559,8 +559,8 @@ CPluginFSInterface::GetFSIcon(BOOL& destroyIcon)
     CALL_STACK_MESSAGE2("CPluginFSInterface::GetFSIcon(%d)", destroyIcon);
     destroyIcon = TRUE;
     // return LoadIcon(DLLInstance, MAKEINTRESOURCE(IDI_FS)); // wrong colors in Alt+F1/2: As Other Panel
-    return (HICON)LoadImage(DLLInstance, MAKEINTRESOURCE(IDI_FS),
-                            IMAGE_ICON, 16, 16, SalamanderGeneral->GetIconLRFlags());
+    return (HICON)LoadImageW(DLLInstance, MAKEINTRESOURCEW(IDI_FS),
+                             IMAGE_ICON, 16, 16, SalamanderGeneral->GetIconLRFlags());
 }
 
 BOOL WINAPI
@@ -664,7 +664,7 @@ BOOL CFileList::RenameDuplicateFiles()
             int j = i;
             while (j + 1 < Count && String<char>::NameCmp(operator[](i)->Name, operator[](j + 1)->Name) == 0)
                 j++;
-            // feature 506: a name that is not one name is restored nowhere (CopyFile / CopyDir refuse it as
+            // feature 506: a name that is not one name is restored nowhere (CopyRecordToFile / CopyDir refuse it as
             // read) - never numbered: "..\..\x (1)" would still be a path, and ".. (1)" another name
             for (int k = i; j > i && k <= j; k++)
                 renumber[k] = SalUndeleteItemNameUsableU8(operator[](k)->Name);
@@ -832,9 +832,9 @@ char* GetSCFData(FILETIME* lastWrite, CQuadWord& size)
     return buffer;
 }
 
-BOOL CPluginFSInterface::CopyFile(FILE_RECORD_I<char>* record, char* filename, char* targetPath, BOOL view, int* incompleteFileAnswer)
+BOOL CPluginFSInterface::CopyRecordToFile(FILE_RECORD_I<char>* record, char* filename, char* targetPath, BOOL view, int* incompleteFileAnswer)
 {
-    CALL_STACK_MESSAGE2("CPluginFSInterface::CopyFile(, , %d)", view);
+    CALL_STACK_MESSAGE2("CPluginFSInterface::CopyRecordToFile(, , %d)", view);
 
     BOOL ret;
     // + for a stream name: an NTFS stream name has up to 255 UTF-16 units, 765 bytes of UTF-8
@@ -1438,7 +1438,7 @@ BOOL CPluginFSInterface::CopyFileList(CFileList& list, char* targetPath, BOOL* l
         if (item->Record->IsDir)
             ret = CopyDir(item->Record, item->Name, targetPath);
         else
-            ret = CopyFile(item->Record, item->Name, targetPath, FALSE, &incompleteFileAnswer);
+            ret = CopyRecordToFile(item->Record, item->Name, targetPath, FALSE, &incompleteFileAnswer);
     }
 
     // feature 506: FALSE (Cancel, or an error that ends the operation) reaches the caller - it was TRUE
@@ -1780,7 +1780,7 @@ CPluginFSInterface::ViewFile(const char* fsName, HWND parent,
         SalamanderGeneral->CreateSafeWaitWindow(String<char>::LoadStr(IDS_WAIT), String<char>::LoadStr(IDS_UNDELETE),
                                                 1500, TRUE, NULL);
         int incompleteFileAnswer = -1;
-        newFileOK = CopyFile(di->Record, file.Name, (char*)tmpFileName, TRUE, &incompleteFileAnswer);
+        newFileOK = CopyRecordToFile(di->Record, file.Name, (char*)tmpFileName, TRUE, &incompleteFileAnswer);
         SalamanderGeneral->DestroySafeWaitWindow();
 
         if (newFileOK)

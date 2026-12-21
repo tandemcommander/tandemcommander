@@ -102,13 +102,14 @@ BOOL SafeOpenCreateFile(LPCTSTR fileName, DWORD desiredAccess, DWORD shareMode, 
     CALL_STACK_MESSAGE6("SafeOpenCreateFile(%s, 0x%X, 0x%X, 0x%X, 0x%X, , , )", fileName, desiredAccess,
                         shareMode, creationDisposition, flagsAndAttributes);
 
-    // 'fileName' is UTF-8 since plugin interface 104 -> open via the W API (Unicode + long paths)
+    // 'fileName' is UTF-8 since plugin interface 104 -> open via the W API (Unicode + long paths).
+    // Feature 521: a name that is not UTF-8 is no name of the file system - it fails with
+    // ERROR_INVALID_NAME (the code-page fallback could open another file of a matching spelling)
     WCHAR* wFileName = SplU8ToWExtAlloc(fileName);
 
     while ((*hFile = wFileName != NULL ? CreateFileW(wFileName, desiredAccess, shareMode, NULL, creationDisposition,
                                                      flagsAndAttributes, NULL)
-                                       : CreateFileA(fileName, desiredAccess, shareMode, NULL, creationDisposition,
-                                                     flagsAndAttributes, NULL)) == INVALID_HANDLE_VALUE &&
+                                       : (SetLastError(ERROR_INVALID_NAME), INVALID_HANDLE_VALUE)) == INVALID_HANDLE_VALUE &&
            ((silent != NULL) ? !*silent : 1))
     {
         if (terminate != NULL && *terminate)

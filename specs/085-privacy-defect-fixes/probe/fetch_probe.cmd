@@ -67,7 +67,8 @@ if /i "%~1"=="pre085" (
     set "FLAGS=/nologo /EHsc /std:c++latest /W3 /MD /DUNICODE /D_UNICODE /DWIN32_LEAN_AND_MEAN"
 )
 echo [1/2] fetch_probe.exe (!UNIT! alone)
-cl %FLAGS% /I"%ROOT%src\plugins\mdview" /Fo"%OBJ%\\" /Fe"%OBJ%\fetch_probe.exe" fetch_main.cpp "!UNIT!" /link /SUBSYSTEM:CONSOLE winhttp.lib >"%OBJ%\build.log" 2>&1
+rem feature 521: remotefetch.cpp includes the guard src\common\salnocpcalls.h, which needs src\plugins\shared
+cl %FLAGS% /I"%ROOT%src\plugins\mdview" /I"%ROOT%src\plugins\shared" /Fo"%OBJ%\\" /Fe"%OBJ%\fetch_probe.exe" fetch_main.cpp "!UNIT!" /link /SUBSYSTEM:CONSOLE winhttp.lib >"%OBJ%\build.log" 2>&1
 if errorlevel 1 (
     type "%OBJ%\build.log"
     echo RESULT: BUILD FAILED

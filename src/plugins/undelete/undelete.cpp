@@ -174,9 +174,9 @@ void InitIconOverlays()
     HICON iconOverlays[3];
     for (int i = 0; i < 3; i++)
     {
-        iconOverlays[i] = (HICON)LoadImage(DLLInstance, MAKEINTRESOURCE(IDI_DELETED),
-                                           IMAGE_ICON, iconSizes[i], iconSizes[i],
-                                           SalamanderGeneral->GetIconLRFlags());
+        iconOverlays[i] = (HICON)LoadImageW(DLLInstance, MAKEINTRESOURCEW(IDI_DELETED),
+                                            IMAGE_ICON, iconSizes[i], iconSizes[i],
+                                            SalamanderGeneral->GetIconLRFlags());
     }
 
     // NOTE: if loading icons fails, SetPluginIconOverlays() returns failure but releases the valid icons from iconOverlays[]
@@ -311,7 +311,7 @@ void WINAPI CPluginInterface::Connect(HWND parent, CSalamanderConnectAbstract* s
 {
     CALL_STACK_MESSAGE1("CPluginInterface::Connect(,)");
     /*
-  HBITMAP hBmp = (HBITMAP) HANDLES(LoadImage(DLLInstance, MAKEINTRESOURCE(IDB_FS),
+  HBITMAP hBmp = (HBITMAP) HANDLES(LoadImageW(DLLInstance, MAKEINTRESOURCEW(IDB_FS),
                                    IMAGE_BITMAP, 16, 16, LR_DEFAULTCOLOR));
   salamander->SetBitmapWithIcons(hBmp);
   HANDLES(DeleteObject(hBmp));
@@ -319,7 +319,7 @@ void WINAPI CPluginInterface::Connect(HWND parent, CSalamanderConnectAbstract* s
     // switch to icons with alpha channel support
     CGUIIconListAbstract* iconList = SalamanderGUI->CreateIconList();
     iconList->Create(16, 16, 1);
-    //  HICON hIcon = (HICON)LoadImage(DLLInstance, MAKEINTRESOURCE(IDI_FS), IMAGE_ICON, 16, 16, SalamanderGeneral->GetIconLRFlags());
+    //  HICON hIcon = (HICON)LoadImageW(DLLInstance, MAKEINTRESOURCEW(IDI_FS), IMAGE_ICON, 16, 16, SalamanderGeneral->GetIconLRFlags());
     HICON hIcon = OS<char>::OS_GetEmptyRecycleBinIcon(FALSE);
     iconList->ReplaceIcon(0, hIcon);
     DestroyIcon(hIcon);

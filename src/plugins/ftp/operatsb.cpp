@@ -1053,9 +1053,9 @@ void CFTPWorker::HandleEventInWorkingState5(CFTPWorkerEvent event, BOOL& sendQui
                     {
                         if (LockedFileUID != 0)
                             TRACE_E("Unexpected situation in CFTPWorker::HandleEventInWorkingState5(): LockedFileUID != 0!");
-                        if (FTPOpenedFiles.OpenFile(userBuf, hostBuf, portBuf, curItem->TgtPath,
-                                                    Oper->GetFTPServerPathType(curItem->TgtPath),
-                                                    curItem->TgtName, &LockedFileUID, ffatWrite))
+                        if (FTPOpenedFiles.OpenFTPFile(userBuf, hostBuf, portBuf, curItem->TgtPath,
+                                                       Oper->GetFTPServerPathType(curItem->TgtPath),
+                                                       curItem->TgtName, &LockedFileUID, ffatWrite))
                         { // the file on the server is not open yet; we can work with it
                             if (existingItem->ItemType == ulitFile && existingItem->ByteSize != UPLOADSIZE_UNKNOWN &&
                                 existingItem->ByteSize != UPLOADSIZE_NEEDUPDATE)
@@ -1217,9 +1217,9 @@ void CFTPWorker::HandleEventInWorkingState5(CFTPWorkerEvent event, BOOL& sendQui
                                 if (LockedFileUID != 0)
                                     TRACE_E("Unexpected situation in CFTPWorker::HandleEventInWorkingState5(): LockedFileUID != 0!");
                                 if (!nameExists && // no collision with an existing file/link/directory
-                                    FTPOpenedFiles.OpenFile(userBuf, hostBuf, portBuf, curItem->TgtPath,
-                                                            pathType, UploadAutorenameNewName,
-                                                            &LockedFileUID, ffatWrite)) // the target name is not yet opened by another operation - ignore "low memory" (if it happened, the loop should end at UploadListingCache.GetListing with "low memory")
+                                    FTPOpenedFiles.OpenFTPFile(userBuf, hostBuf, portBuf, curItem->TgtPath,
+                                                               pathType, UploadAutorenameNewName,
+                                                               &LockedFileUID, ffatWrite)) // the target name is not yet opened by another operation - ignore "low memory" (if it happened, the loop should end at UploadListingCache.GetListing with "low memory")
                                 {                                                       // without collision -> try to create the target file
                                     char* newName = SalamanderGeneral->DupStr(UploadAutorenameNewName);
                                     if (newName == NULL)
@@ -1256,9 +1256,9 @@ void CFTPWorker::HandleEventInWorkingState5(CFTPWorkerEvent event, BOOL& sendQui
                 Oper->GetUserHostPort(userBuf, hostBuf, &portBuf);
                 if (LockedFileUID != 0)
                     TRACE_E("Unexpected situation in CFTPWorker::HandleEventInWorkingState5(): LockedFileUID != 0!");
-                if (FTPOpenedFiles.OpenFile(userBuf, hostBuf, portBuf, curItem->TgtPath,
-                                            Oper->GetFTPServerPathType(curItem->TgtPath),
-                                            curItem->TgtName, &LockedFileUID, ffatWrite))
+                if (FTPOpenedFiles.OpenFTPFile(userBuf, hostBuf, portBuf, curItem->TgtPath,
+                                               Oper->GetFTPServerPathType(curItem->TgtPath),
+                                               curItem->TgtName, &LockedFileUID, ffatWrite))
                 { // the file on the server is not open yet; we can still work with it
                     SubState = fwssWorkUploadDelForOverwrite;
                     nextLoop = TRUE;
@@ -1275,7 +1275,7 @@ void CFTPWorker::HandleEventInWorkingState5(CFTPWorkerEvent event, BOOL& sendQui
             case fwssWorkUploadDelForOverwrite: // file upload: if this is an overwrite and delete should be done first, perform the delete here
             {
                 if (UseDeleteForOverwrite && UploadType == utOverwriteFile)
-                { // the file is already locked for writing; deletion is just an intermediate step, no need to call FTPOpenedFiles.OpenFile()
+                { // the file is already locked for writing; deletion is just an intermediate step, no need to call FTPOpenedFiles.OpenFTPFile()
                     PrepareFTPCommand(Oper->GetServerEnc(), buf, FTP_CMDBUF_SIZE, errBuf, 50 + FTP_MAX_PATH,
                                       ftpcmdDeleteFile, &cmdLen, curItem->TgtName); // cannot report an error
                     sendCmd = TRUE;
@@ -1920,7 +1920,7 @@ void CFTPWorker::HandleEventInWorkingState5(CFTPWorkerEvent event, BOOL& sendQui
                     BOOL canClearForceAction = TRUE;
                     if (!ShouldStop && PrepareDataError == pderASCIIForBinaryFile)
                     { // when a binary file is detected in ASCII mode, delete the target file
-                        // the file is already locked for writing; deletion is only an intermediate step, so FTPOpenedFiles.OpenFile() need not be called
+                        // the file is already locked for writing; deletion is only an intermediate step, so FTPOpenedFiles.OpenFTPFile() need not be called
                         PrepareFTPCommand(Oper->GetServerEnc(), buf, FTP_CMDBUF_SIZE, errBuf, 50 + FTP_MAX_PATH,
                                           ftpcmdDeleteFile, &cmdLen,
                                           UploadType == utAutorename ? curItem->RenamedName : curItem->TgtName); // cannot report an error

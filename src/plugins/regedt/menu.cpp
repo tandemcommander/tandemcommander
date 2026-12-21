@@ -105,7 +105,7 @@ BOOL CPluginInterfaceForMenuExt::ExecuteMenuItem(CSalamanderForOperationsAbstrac
             CPluginData* pd = (CPluginData*)fd->PluginData;
             if (isDir && pd && pd->Name && wcscmp(pd->Name, L"..") != 0)
             {
-                PathAppend(path, pd->Name, MAX_FULL_KEYNAME);
+                KeyPathAppend(path, pd->Name, MAX_FULL_KEYNAME);
             }
         }
         else

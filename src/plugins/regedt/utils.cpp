@@ -4,10 +4,10 @@
 #include "precomp.h"
 #include <cderr.h> // FNERR_INVALIDFILENAME (feature 010)
 
-BOOL PathAppend(WCHAR* path, WCHAR* more, int pathSize)
+BOOL KeyPathAppend(WCHAR* path, WCHAR* more, int pathSize)
 {
     CALL_STACK_MESSAGE_NONE
-    //  CALL_STACK_MESSAGE2("PathAppend(, , %d)", pathSize);
+    //  CALL_STACK_MESSAGE2("KeyPathAppend(, , %d)", pathSize);
     if (more[0] == L'\0')
     {
         return TRUE;
@@ -398,9 +398,9 @@ char* Replace(char* string, char s, char d)
     return string;
 }
 
-BOOL GetOpenFileName(HWND parent, const char* title, const char* filter, char* buffer, BOOL save)
+BOOL AskForFileName(HWND parent, const char* title, const char* filter, char* buffer, BOOL save)
 {
-    CALL_STACK_MESSAGE4("GetOpenFileName(, %s, %s, , %d)", title, filter, save);
+    CALL_STACK_MESSAGE4("AskForFileName(, %s, %s, , %d)", title, filter, save);
 
     // feature 010: 'buffer' carries a UTF-8 path (plugin interface 104), so
     // drive the Unicode common dialog (SG->SafeGet*FileName is ANSI and loses

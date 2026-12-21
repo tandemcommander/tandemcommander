@@ -542,8 +542,8 @@ MENU_TEMPLATE_ITEM PluginMenu[] =
     }
 
     // assign the plugin icon
-    HBITMAP hBmp = (HBITMAP)LoadImage(DLLInstance, MAKEINTRESOURCE(IDB_ZIP),
-                                      IMAGE_BITMAP, 16, 16, LR_DEFAULTCOLOR);
+    HBITMAP hBmp = (HBITMAP)LoadImageW(DLLInstance, MAKEINTRESOURCEW(IDB_ZIP),
+                                       IMAGE_BITMAP, 16, 16, LR_DEFAULTCOLOR);
     salamander->SetBitmapWithIcons(hBmp);
     DeleteObject(hBmp);
     salamander->SetPluginIcon(0);

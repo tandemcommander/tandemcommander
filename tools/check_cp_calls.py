@@ -22,14 +22,27 @@ error C4995 - the compiler refuses them. This script guards what the compiler ca
 Scope: src\*.cpp|*.h|*.c, src\common\*.cpp|*.h (not dep\, webhost\), src\reglib\src\*, and
 the core's project files for /wd4995.
 
+Feature 521 - the plug-ins: the plug-ins that are on in plugins.cfg, their helper projects
+(fcremote, tcgitaskpass) and the shell extension (salextx64: guarded and scanned, but not built by
+build.cmd - reported) are "guarded projects" (from salamand.sln: a project under the plug-in's
+folder built in an x64 configuration; the vendored 7za and exif are reported, not guarded). Their
+sources (not common\dep\), the headers those include and every src\plugins\shared header get the
+full scan above. In addition:
+  * the precompiled header of a guarded project includes salnocpcalls.h last, and a source compiled
+    without it includes the guard itself or through its first local header;
+  * no project file of a guarded project switches C4995 off;
+  * reported, never failed: the off plug-ins (with a text count of call-shaped uses of listed names),
+    the projects not built in the x64 configurations, the vendored projects.
+
 Usage:
   python tools/check_cp_calls.py [--root DIR]          scan; exit 1 on a finding
   python tools/check_cp_calls.py --list [--root DIR]   list every marked exception
   python tools/check_cp_calls.py --self-test           the scanner's own fixtures
   python tools/check_cp_calls.py --negative-control [--config Debug|Release] [--portable]
-        compiles a scratch file with the core's recorded compile command and precompiled header
-        (from the last build's tlog): one added code-page call must fail with C4995, the same
-        call marked must compile. Needs a build of that configuration first.
+        compiles a scratch file with the recorded compile command and precompiled header of the
+        core and of the Checksum plug-in (from the last build's tlogs): one added code-page call
+        must fail with C4995, the same call marked must compile. Needs a build of that
+        configuration first.
   python tools/check_cp_calls.py --help
 """
 
@@ -105,7 +118,8 @@ PROJECT_FILES = ("src/vcxproj/*.vcxproj", "src/vcxproj/*.props", "src/reglib/*.v
 # /wd4995 switches the warning off, /w14995../w44995 make it a plain warning again (review 1)
 PROJECT_OFF_RE = re.compile(r"(/w[d1-4]\s*4995\b|DisableSpecificWarnings>[^<]*\b4995\b)")
 # headers of other folders that core sources include: only the pragma rule applies there
-PRAGMA_ONLY_FILES = ("src/plugins/shared/**/*.h", "src/common/webhost/**/*.h", "src/common/dep/**/*.h")
+# (src/plugins/shared headers get the full scan since feature 521: they belong to the plug-ins)
+PRAGMA_ONLY_FILES = ("src/common/webhost/**/*.h", "src/common/dep/**/*.h")
 
 
 def read_text(path):
@@ -298,6 +312,266 @@ def scan_files(root):
     return sorted(set(files))
 
 
+# ---------------------------------------------------------------------------------------------
+# plug-ins (feature 521): the shipped plug-ins and their helpers see the same guard
+
+PLUGINS_CFG = "plugins.cfg"
+SLN_REL = "src/vcxproj/salamand.sln"
+GUARD_INCLUDE_RE = re.compile(r'^\s*#\s*include\s*"(?:[^"]*/)?salnocpcalls\.h"')
+INCLUDE_RE = re.compile(r'^\s*#\s*include\s*["<]([^">]+)[">]')
+# projects of an on plug-in that are built from vendored code only: not ours, never guarded
+VENDORED_PROJECTS = ("src/plugins/7zip/vcxproj/7ZA/7za.dll.vcxproj",
+                     "src/plugins/pictview/vcxproj/exif/exif.vcxproj")
+# folders of vendored code inside a plug-in's folder (not scanned)
+VENDORED_DIRS = ("src/plugins/7zip/7za/", "src/plugins/pictview/exif/", "src/plugins/portables/wtl/")
+# guarded, but not built by build.cmd: scanned like the others and only reported as not built
+SHELLEXT_PROJECT = "src/vcxproj/shellext/salextx64.vcxproj"
+
+
+def rel_of(root, path):
+    return os.path.relpath(path, root).replace("\\", "/")
+
+
+def read_plugins_cfg(root):
+    """[(name, on)] in the order of plugins.cfg."""
+    out = []
+    path = os.path.join(root, PLUGINS_CFG)
+    if not os.path.exists(path):
+        return out
+    for line in read_text(path).split("\n"):
+        m = re.match(r"\s*([A-Za-z0-9_]+)\s*=\s*(on|off)\s*(?:#.*)?$", line)
+        if m:
+            out.append((m.group(1), m.group(2) == "on"))
+    return out
+
+
+def sln_projects(root):
+    """[(name, rel path of the .vcxproj, built in an x64 configuration)] of salamand.sln."""
+    path = os.path.join(root, SLN_REL)
+    if not os.path.exists(path):
+        return []
+    text = read_text(path)
+    out = []
+    for name, p, guid in re.findall(r'Project\("\{[^}]+\}"\)\s*=\s*"([^"]+)",\s*"([^"]+)",\s*"\{([^}]+)\}"', text):
+        if not p.lower().endswith(".vcxproj"):
+            continue
+        built = re.search(re.escape(guid) + r"\}\.(Debug|Release)\|x64\.Build\.0", text, re.I) is not None
+        full = os.path.normpath(os.path.join(root, "src", "vcxproj", p))
+        out.append((name, rel_of(root, full), built))
+    return out
+
+
+def project_imports(root, proj_rel):
+    """The project file and the local property sheets it imports (one level, relative paths)."""
+    files = [proj_rel]
+    path = os.path.join(root, proj_rel)
+    if not os.path.exists(path):
+        return files
+    for m in re.finditer(r'<Import\s+Project="([^"$]+)"', read_text(path)):
+        p = rel_of(root, os.path.normpath(os.path.join(os.path.dirname(path), m.group(1))))
+        if p not in files and os.path.exists(os.path.join(root, p)):
+            files.append(p)
+    return files
+
+
+def project_include_dirs(root, proj_rel):
+    """The project's include folders (absolute), from it and its local sheets; x64 or any."""
+    dirs = []
+    for f in project_imports(root, proj_rel):
+        text = read_text(os.path.join(root, f))
+        for m in re.finditer(r"<AdditionalIncludeDirectories[^>]*>([^<]*)</AdditionalIncludeDirectories>", text):
+            for d in m.group(1).split(";"):
+                d = d.strip()
+                if d and "$(" not in d and "%(" not in d:
+                    full = os.path.normpath(os.path.join(os.path.dirname(os.path.join(root, proj_rel)), d))
+                    if full not in dirs:
+                        dirs.append(full)
+    return dirs
+
+
+def project_sources(root, proj_rel):
+    """[(rel source, pch)] of the project's ClCompile items; pch is 'Use', 'Create' or 'NotUsing'
+    (an item's own setting for any configuration wins over the project's default)."""
+    path = os.path.join(root, proj_rel)
+    if not os.path.exists(path):
+        return []
+    default = "NotUsing"
+    for f in project_imports(root, proj_rel):
+        for m in re.finditer(r"<ClCompile>(.*?)</ClCompile>", read_text(os.path.join(root, f)), re.S):
+            pm = re.search(r"<PrecompiledHeader[^>]*>\s*(\w+)\s*</PrecompiledHeader>", m.group(1))
+            if pm and pm.group(1) in ("Use", "NotUsing"):
+                default = pm.group(1)
+    out = []
+    text = read_text(path)
+    for m in re.finditer(r"<ClCompile\s+Include=\"([^\"]+)\"\s*(/>|>(.*?)</ClCompile>)", text, re.S):
+        src = rel_of(root, os.path.normpath(os.path.join(os.path.dirname(path), m.group(1))))
+        vals = set(re.findall(r"<PrecompiledHeader[^>]*>\s*(\w+)\s*</PrecompiledHeader>", m.group(3) or ""))
+        if "NotUsing" in vals:
+            pch = "NotUsing"
+        elif "Create" in vals:
+            pch = "Create"
+        elif "Use" in vals:
+            pch = "Use"
+        else:
+            pch = default
+        if pch == "Use" and src.lower().endswith(".c") and default == "Use" and not vals:
+            pch = "NotUsing" # a C source cannot use the C++ precompiled header
+        out.append((src, pch))
+    return out
+
+
+def is_vendored(rel):
+    low = rel.lower()
+    return low.startswith("src/common/dep/") or any(low.startswith(d.lower()) for d in VENDORED_DIRS)
+
+
+def resolve_include(root, src_rel, name, inc_dirs):
+    for d in [os.path.dirname(os.path.join(root, src_rel))] + inc_dirs:
+        p = os.path.normpath(os.path.join(d, name))
+        if os.path.exists(p):
+            return p
+    return None
+
+
+def includes_guard_last(text):
+    """TRUE when the last #include of a header is the guard (salnocpcalls.h, any relative path)."""
+    incl = [l for l in text.split("\n") if INCLUDE_RE.match(l)]
+    return bool(incl) and GUARD_INCLUDE_RE.match(incl[-1]) is not None
+
+
+def source_sees_guard(root, src_rel, inc_dirs, depth=0):
+    """A source compiled without the precompiled header sees the guard: it includes it, or its
+    first local include is a header that includes it last (fcremote's precomp.h)."""
+    text = read_text(os.path.join(root, src_rel))
+    lines = [l for l in text.split("\n") if INCLUDE_RE.match(l)]
+    if any(GUARD_INCLUDE_RE.match(l) for l in lines):
+        return True
+    for l in lines:
+        m = re.match(r'^\s*#\s*include\s*"([^"]+)"', l)
+        if m:
+            p = resolve_include(root, src_rel, m.group(1), inc_dirs)
+            return p is not None and depth == 0 and includes_guard_last(read_text(p))
+    return False
+
+
+def pch_header(root, proj_rel, sources, inc_dirs):
+    """The header the project's precompiled header is made from: the first local include of its
+    Create source."""
+    for src, pch in sources:
+        if pch == "Create":
+            for l in read_text(os.path.join(root, src)).split("\n"):
+                m = re.match(r'^\s*#\s*include\s*"([^"]+)"', l)
+                if m:
+                    p = resolve_include(root, src, m.group(1), inc_dirs)
+                    return rel_of(root, p) if p else None
+    return None
+
+
+def guarded_projects(root):
+    """(guarded [(owner, rel vcxproj)], report lines, findings) - the on plug-ins, their helper
+    projects and the shell extension; vendored projects, off plug-ins and unbuilt projects are
+    reported."""
+    cfg = read_plugins_cfg(root)
+    on = set(n for n, o in cfg if o)
+    projs = sln_projects(root)
+    guarded = []
+    report = []
+    findings = []
+    unbuilt = []
+    for name, p, built in projs:
+        m = re.match(r"src/plugins/([^/]+)/", p)
+        owner = m.group(1) if m else None
+        if os.path.basename(p).lower().startswith("lang_"):
+            continue
+        if p == SHELLEXT_PROJECT:
+            guarded.append(("shellext", p))
+            report.append("report: %s (the shell extension) is guarded and scanned, but not built by build.cmd "
+                          "(a direct build of %s proves it compiles)" % (name, p))
+            unbuilt.append(name)
+            continue
+        if not built:
+            unbuilt.append(name)
+            continue
+        if owner is None or owner not in on:
+            continue
+        if p in VENDORED_PROJECTS:
+            report.append("report: %s (%s) is vendored code: not guarded" % (name, p))
+            continue
+        guarded.append((owner, p))
+    for n in sorted(on):
+        if not any(o == n for o, _ in guarded):
+            findings.append((PLUGINS_CFG, 1, "the on plug-in %s has no built project in %s" % (n, SLN_REL)))
+    if unbuilt:
+        report.append("report: not built in the x64 configurations (not shipped): %s" % ", ".join(sorted(unbuilt)))
+    return guarded, report, findings, sorted(n for n, o in cfg if not o)
+
+
+def plugin_scan_files(root, guarded):
+    """(sources and headers of the guarded projects (full scan), project files, project findings)"""
+    files = set()
+    proj_files = set()
+    findings = []
+    owners = set()
+    seen_from = set()
+    for owner, proj in guarded:
+        owners.add(owner)
+        inc_dirs = project_include_dirs(root, proj)
+        sources = project_sources(root, proj)
+        for f in project_imports(root, proj):
+            proj_files.add(f)
+        pch_used = any(pch in ("Use", "Create") for _, pch in sources)
+        hdr = pch_header(root, proj, sources, inc_dirs) if pch_used else None
+        if pch_used:
+            if hdr is None:
+                findings.append((proj, 1, "the precompiled header of the project was not found"))
+            elif not includes_guard_last(read_text(os.path.join(root, hdr))):
+                findings.append((hdr, 1, "the precompiled header must include salnocpcalls.h last (feature 521)"))
+        for src, pch in sources:
+            if is_vendored(src) or not os.path.exists(os.path.join(root, src)):
+                continue
+            files.add(src)
+            if pch == "NotUsing" and not source_sees_guard(root, src, inc_dirs):
+                findings.append((src, 1, "compiled without the precompiled header and does not include salnocpcalls.h (%s)" % proj))
+        # the headers these sources include (quoted includes, followed through the headers)
+        todo = [s for s in files if s not in seen_from]
+        while todo:
+            cur = todo.pop()
+            if cur in seen_from:
+                continue
+            seen_from.add(cur)
+            for l in read_text(os.path.join(root, cur)).split("\n"):
+                m = re.match(r'^\s*#\s*include\s*"([^"]+)"', l)
+                if not m:
+                    continue
+                p = resolve_include(root, cur, m.group(1), inc_dirs)
+                if p is None:
+                    continue
+                rel = rel_of(root, p)
+                if rel.startswith("src/") and not is_vendored(rel) and rel.lower().endswith((".h", ".hpp", ".inl")):
+                    files.add(rel)
+                    todo.append(rel)
+    # every header of the shared plug-in code (the core includes some of them too)
+    for path in glob.glob(os.path.join(root, "src", "plugins", "shared", "**", "*.h"), recursive=True):
+        files.add(rel_of(root, path))
+    return sorted(files), sorted(proj_files), findings
+
+
+def off_plugin_counts(root, off, forms):
+    """Call-shaped uses of listed names in the sources of an off plug-in (a report, no failure)."""
+    call_re = re.compile(r"\b(" + "|".join(sorted((re.escape(f) for f in forms), key=len, reverse=True)) + r")\s*\(")
+    out = []
+    for name in off:
+        n = 0
+        for ext in ("*.cpp", "*.h", "*.c"):
+            for path in glob.glob(os.path.join(root, "src", "plugins", name, "**", ext), recursive=True):
+                if is_vendored(rel_of(root, path)):
+                    continue
+                for code, _ in code_and_strings(read_text(path)):
+                    n += len(call_re.findall(code))
+        out.append((name, n))
+    return out
+
+
 def run_scan(root, quiet=False):
     header = os.path.join(root, HEADER_REL)
     if not os.path.exists(header):
@@ -325,13 +599,31 @@ def run_scan(root, quiet=False):
             m = MARK_RE.match(l)
             if m:
                 marks.append((rel, i + 1, m.group(1), lines[i + 1].strip() if i + 1 < len(lines) else ""))
+    # feature 521: the shipped plug-ins, their helpers and the shell extension
+    guarded, report, pfind, off = guarded_projects(root)
+    findings += pfind
+    core_files = set(rel_of(root, p) for p in scan_files(root))
+    plug_files, plug_projects, pfind = plugin_scan_files(root, guarded)
+    findings += pfind
+    for rel in plug_files:
+        if rel in core_files:
+            continue
+        text = read_text(os.path.join(root, rel))
+        findings += scan_text(rel, text, forms)
+        lines = text.split("\n")
+        for i, l in enumerate(lines):
+            m = MARK_RE.match(l)
+            if m:
+                marks.append((rel, i + 1, m.group(1), lines[i + 1].strip() if i + 1 < len(lines) else ""))
+    project_paths = set()
     for pat in PROJECT_FILES:
-        for path in glob.glob(os.path.join(root, pat)):
-            text = read_text(path)
-            rel = os.path.relpath(path, root).replace("\\", "/")
-            for i, l in enumerate(text.split("\n")):
-                if PROJECT_OFF_RE.search(l):
-                    findings.append((rel, i + 1, "the project switches C4995 off"))
+        project_paths.update(rel_of(root, p) for p in glob.glob(os.path.join(root, pat)))
+    project_paths.update(plug_projects)
+    for rel in sorted(project_paths):
+        text = read_text(os.path.join(root, rel))
+        for i, l in enumerate(text.split("\n")):
+            if PROJECT_OFF_RE.search(l):
+                findings.append((rel, i + 1, "the project switches C4995 off"))
     for pat in PRAGMA_ONLY_FILES:
         for path in glob.glob(os.path.join(root, pat), recursive=True):
             rel = os.path.relpath(path, root).replace("\\", "/")
@@ -359,10 +651,14 @@ def run_scan(root, quiet=False):
     if findings:
         for rel, ln, msg in findings:
             print("%s:%d: %s" % (rel, ln, msg))
-        print("check_cp_calls: FAILED - %d finding(s); a code-page Windows file call in the core names another file (feature 520)" % len(findings))
+        print("check_cp_calls: FAILED - %d finding(s); a code-page Windows file call in the core or a shipped plug-in names another file (features 520, 521)" % len(findings))
         return 1, marks
     if not quiet:
-        print("check_cp_calls: OK (%d names listed, %d marked exception(s))" % (len(names), len(marks)))
+        for line in report:
+            print(line)
+        for name, n in off_plugin_counts(root, off, forms):
+            print("report: plug-in %s is off (plugins.cfg): not guarded, %d call-shaped use(s) of listed names" % (name, n))
+        print("check_cp_calls: OK (%d names listed, %d guarded plug-in project(s), %d marked exception(s))" % (len(names), len(guarded), len(marks)))
     return 0, marks
 
 
@@ -380,8 +676,10 @@ def check_core_project(root):
         name = m.group(1).replace("/", "\\")
         body = m.group(3) or ""
         line = text.count("\n", 0, m.start()) + 1
-        vendored = name.lower().startswith("..\\common\\dep\\") or name.lower() == "..\\shexreg.c"
-        if name.lower().endswith(".c") and not vendored:
+        vendored = name.lower().startswith("..\\common\\dep\\")
+        # feature 521: a C source of ours (shexreg.c) includes the guard itself
+        if name.lower().endswith(".c") and not vendored and not source_sees_guard(
+                root, rel_of(root, os.path.normpath(os.path.join(root, "src", "vcxproj", name))), []):
             findings.append((rel, line, "a C source of the core does not see salnocpcalls.h (no precompiled header): " + name))
         if name.lower().endswith(".cpp"):
             for pm in re.finditer(r"<PrecompiledHeader[^>]*>\s*([^<]*)</PrecompiledHeader>", body):
@@ -396,7 +694,8 @@ def run_list(root):
     form_re = re.compile(r"\b(" + "|".join(sorted((re.escape(f) for f in name_forms(listed_names(header_text))), key=len, reverse=True)) + r")\b")
     by_item = {}
     for rel, ln, reason, nxt in marks:
-        called = sorted(set(form_re.findall(nxt))) or sorted(set(FLAG_RE.findall(nxt)))
+        called = (sorted(set(form_re.findall(nxt))) or sorted(set(FLAG_RE.findall(nxt))) or
+                  sorted(set(SHLWAPI_RE.findall(nxt))))
         print("%s:%d: %s - %s" % (rel, ln + 1, ", ".join(called) or "?", reason))
         m = SLUG_RE.search(reason)
         by_item.setdefault(m.group(1) if m else "(no backlog item)", []).append(rel)
@@ -478,9 +777,78 @@ def run_self_test():
     if not scan_text("other.h", header, forms):
         failed += 1
         print("FAIL the error line outside the header was not reported")
-    total = len(SELF_TESTS) + 3
+    failed += plugin_self_test()
+    total = len(SELF_TESTS) + 3 + len(PLUGIN_SELF_TESTS)
     print("check_cp_calls self-test: %d checks, %d failed" % (total, failed))
     return 1 if failed else 0
+
+
+PLUGIN_SELF_TESTS = (
+    "guard last", "guard not last", "precomp without guard", "opt-out without guard",
+    "opt-out through its header", "off plug-in reported", "on plug-in without project",
+    "vendored source skipped", "fixed tree clean",
+)
+
+
+def plugin_self_test():
+    """Feature 521: the project rules on a small tree in a scratch folder."""
+    failed = 0
+
+    def check(name, ok, detail=""):
+        nonlocal failed
+        if not ok:
+            failed += 1
+            print("FAIL %s %s" % (name, detail))
+
+    check("guard last", includes_guard_last('#include <windows.h>\n#include "../../common/salnocpcalls.h"\n'))
+    check("guard not last", not includes_guard_last('#include "../../common/salnocpcalls.h"\n#include <atlbase.h>\n'))
+    tmp = tempfile.mkdtemp(prefix="tc521st_")
+    try:
+        def put(rel, text):
+            path = os.path.join(tmp, rel)
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            with open(path, "w", encoding="utf-8") as f:
+                f.write(text)
+
+        put("plugins.cfg", "aa=on\nbb=off\ncc=on\n")
+        put("src/vcxproj/salamand.sln",
+            'Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "aa", "..\\plugins\\aa\\vcxproj\\aa.vcxproj", "{11111111-1111-1111-1111-111111111111}"\n'
+            "EndProject\n"
+            "\t\t{11111111-1111-1111-1111-111111111111}.Debug|x64.Build.0 = Debug|x64\n")
+        put("src/plugins/aa/vcxproj/aa.vcxproj",
+            "<ItemDefinitionGroup><ClCompile><PrecompiledHeader>Use</PrecompiledHeader></ClCompile></ItemDefinitionGroup>\n"
+            '<ClCompile Include="..\\precomp.cpp"><PrecompiledHeader>Create</PrecompiledHeader></ClCompile>\n'
+            '<ClCompile Include="..\\aa.cpp" />\n'
+            '<ClCompile Include="..\\loose.cpp"><PrecompiledHeader>NotUsing</PrecompiledHeader></ClCompile>\n'
+            '<ClCompile Include="..\\viaheader.cpp"><PrecompiledHeader>NotUsing</PrecompiledHeader></ClCompile>\n'
+            '<ClCompile Include="..\\..\\..\\common\\dep\\v\\v.c"><PrecompiledHeader>NotUsing</PrecompiledHeader></ClCompile>\n')
+        put("src/plugins/aa/precomp.cpp", '#include "precomp.h"\n')
+        put("src/plugins/aa/precomp.h", "#include <windows.h>\n")
+        put("src/plugins/aa/aa.cpp", '#include "precomp.h"\nvoid f() {}\n')
+        put("src/plugins/aa/loose.cpp", "#include <windows.h>\nvoid g() {}\n")
+        put("src/plugins/aa/own.h", '#include <windows.h>\n#include "../../common/salnocpcalls.h"\n')
+        put("src/plugins/aa/viaheader.cpp", '#include "own.h"\nvoid h() {}\n')
+        put("src/common/dep/v/v.c", "void v(void) {}\n")
+        put("src/plugins/bb/bb.cpp", "void b() { CreateFile(p,0,0,0,0,0,0); DeleteFileA(q); }\n")
+        guarded, report, pfind, off = guarded_projects(tmp)
+        files, projs, findings = plugin_scan_files(tmp, guarded)
+        msgs = [m for _, _, m in pfind + findings]
+        check("precomp without guard", any("include salnocpcalls.h last" in m for m in msgs), repr(msgs))
+        check("opt-out without guard", any(r == "src/plugins/aa/loose.cpp" for r, _, _ in findings), repr(findings))
+        check("opt-out through its header", not any(r == "src/plugins/aa/viaheader.cpp" for r, _, _ in findings), repr(findings))
+        counts = dict(off_plugin_counts(tmp, off, name_forms(["CreateFileA", "DeleteFileA"])))
+        check("off plug-in reported", counts.get("bb") == 2, repr(counts))
+        check("on plug-in without project", any("cc has no built project" in m for m in msgs), repr(msgs))
+        check("vendored source skipped", "src/common/dep/v/v.c" not in files, repr(files))
+        put("src/plugins/aa/precomp.h", '#include <windows.h>\n#include "../../common/salnocpcalls.h"\n')
+        put("src/plugins/aa/loose.cpp", '#include <windows.h>\n#include "../../common/salnocpcalls.h"\nvoid g() {}\n')
+        put("plugins.cfg", "aa=on\nbb=off\n")
+        guarded, report, pfind, off = guarded_projects(tmp)
+        files, projs, findings = plugin_scan_files(tmp, guarded)
+        check("fixed tree clean", not pfind and not findings, repr(pfind + findings))
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    return failed
 
 
 # ---------------------------------------------------------------------------------------------
@@ -512,21 +880,30 @@ void TcNegativeControl520(const char* path)
 """
 
 
-def find_tlog(build_dir, config, portable):
+# (what, the tlog below the configuration's folder, the recorded source, the project's folder)
+NEG_TARGETS = (
+    ("core", ("Intermediate", "salamand.tlog"), "\\SRC\\SALAMDR1.CPP", ("src", "vcxproj")),
+    # feature 521: a shipped plug-in - small, compiled with its precompiled header
+    ("Checksum plug-in", ("plugins", "checksum", "Intermediate", "checksum.tlog"),
+     "\\SRC\\PLUGINS\\CHECKSUM\\CHECKSUM.CPP", ("src", "plugins", "checksum", "vcxproj")),
+)
+
+
+def find_tlog(build_dir, config, portable, tlog_parts=("Intermediate", "salamand.tlog")):
     folder = "%s_x64%s" % (config, "_portable" if portable else "")
-    cands = glob.glob(os.path.join(build_dir, "**", folder, "Intermediate", "salamand.tlog", "CL.command.1.tlog"), recursive=True)
+    cands = glob.glob(os.path.join(build_dir, "**", folder, *tlog_parts, "CL.command.1.tlog"), recursive=True)
     if not cands:
         return None
     return max(cands, key=os.path.getmtime)
 
 
-def recorded_options(tlog):
+def recorded_options(tlog, source_suffix="\\SRC\\SALAMDR1.CPP"):
     data = open(tlog, "rb").read()
     text = data.decode("utf-16-le", errors="replace") if data[:2] == b"\xff\xfe" else data.decode("utf-8", errors="replace")
     text = text.lstrip("\ufeff")
     lines = text.splitlines()
     for i, l in enumerate(lines):
-        if l.startswith("^") and l.upper().endswith("\\SRC\\SALAMDR1.CPP") and i + 1 < len(lines):
+        if l.startswith("^") and l.upper().endswith(source_suffix) and i + 1 < len(lines):
             cmd = lines[i + 1]
             src = l[1:]
             if cmd.upper().rstrip().endswith(src.upper()):
@@ -551,13 +928,13 @@ def strip_options(cmd):
 def recorded_host(tlog):
     """The compiler host the build used (its precompiled header only fits that compiler):
     'Native32Bit' (the x86-hosted x64 compiler, MSBuild's default) or 'Native64Bit'."""
-    state = os.path.join(os.path.dirname(tlog), "salamand.lastbuildstate")
-    try:
-        m = re.search(r"VCToolArchitecture=(\w+)", read_text(state))
-        if m:
-            return m.group(1)
-    except OSError:
-        pass
+    for state in glob.glob(os.path.join(os.path.dirname(tlog), "*.lastbuildstate")):
+        try:
+            m = re.search(r"VCToolArchitecture=(\w+)", read_text(state))
+            if m:
+                return m.group(1)
+        except OSError:
+            pass
     return "Native32Bit"
 
 
@@ -625,18 +1002,31 @@ def compile_scratch(project_dir, options, source_text, scratch, host):
 def run_negative_control(root, config, portable, build_dir):
     if build_dir is None:
         build_dir = os.environ.get("OPENSAL_BUILD_DIR") or os.path.join(root, "build")
-    tlog = find_tlog(build_dir, config, portable)
-    if tlog is None:
-        print("check_cp_calls negative control: FAILED - no recorded compile of the core for %s%s under %s (build it first)"
-              % (config, " portable" if portable else "", build_dir))
+    failed = 0
+    for what, tlog_parts, source_suffix, project_parts in NEG_TARGETS:
+        code = negative_control_one(root, config, portable, build_dir, what, tlog_parts, source_suffix,
+                                    os.path.join(root, *project_parts))
+        failed += 1 if code else 0
+    if failed:
+        print("check_cp_calls negative control: FAILED (%s%s) - the compiler does not refuse code-page calls" % (config, " portable" if portable else ""))
         return 1
-    cmd = recorded_options(tlog)
+    print("check_cp_calls negative control: OK (%s%s: core and a shipped plug-in - an added call fails, a marked one compiles)"
+          % (config, " portable" if portable else ""))
+    return 0
+
+
+def negative_control_one(root, config, portable, build_dir, what, tlog_parts, source_suffix, project_dir):
+    tlog = find_tlog(build_dir, config, portable, tlog_parts)
+    if tlog is None:
+        print("check_cp_calls negative control: FAILED - no recorded compile of the %s for %s%s under %s (build it first)"
+              % (what, config, " portable" if portable else "", build_dir))
+        return 1
+    cmd = recorded_options(tlog, source_suffix)
     if cmd is None or "/YU" not in cmd.upper():
-        print("check_cp_calls negative control: FAILED - %s holds no precompiled-header compile of src\\salamdr1.cpp" % tlog)
+        print("check_cp_calls negative control: FAILED - %s holds no precompiled-header compile of %s" % (tlog, source_suffix.lstrip("\\")))
         return 1
     options = strip_options(cmd)
     host = recorded_host(tlog)
-    project_dir = os.path.join(root, "src", "vcxproj")
     scratch = tempfile.mkdtemp(prefix="tc520nc_")
     failed = 0
     try:
@@ -644,6 +1034,7 @@ def run_negative_control(root, config, portable, build_dir):
         if options is None:
             print("check_cp_calls negative control: FAILED - " + err)
             return 1
+        print("  %s:" % what)
         for name, text, must_fail in (("added CreateFile", NEG_SOURCE, True),
                                       ("added ::GetDriveTypeA", NEG_SOURCE_DIRECT, True),
                                       ("marked CreateFile", POS_SOURCE, False)):
@@ -656,17 +1047,13 @@ def run_negative_control(root, config, portable, build_dir):
                 ok = code != 0 and has_4995
             else:
                 ok = code == 0 and "C4995" not in out
-            print("  %-22s exit %d, error C4995 %s - %s" % (name, code, "yes" if has_4995 else "no", "PASS" if ok else "FAIL"))
+            print("    %-22s exit %d, error C4995 %s - %s" % (name, code, "yes" if has_4995 else "no", "PASS" if ok else "FAIL"))
             if not ok:
                 failed += 1
-                print("\n".join("    " + l for l in out.strip().splitlines()[-12:]))
+                print("\n".join("      " + l for l in out.strip().splitlines()[-12:]))
     finally:
         shutil.rmtree(scratch, ignore_errors=True)
-    if failed:
-        print("check_cp_calls negative control: FAILED (%s%s) - the compiler does not refuse code-page calls" % (config, " portable" if portable else ""))
-        return 1
-    print("check_cp_calls negative control: OK (%s%s: an added call fails, a marked one compiles)" % (config, " portable" if portable else ""))
-    return 0
+    return 1 if failed else 0
 
 
 def main(argv):

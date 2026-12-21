@@ -999,12 +999,14 @@ void C__Handles::CheckClose(BOOL success, const HANDLE handle, C__HandlesType ex
 //
 
 HANDLE
+#pragma warning(suppress : 4995) // code-page call: the Debug handle tracker's twin of the code-page function; every caller in a plug-in is refused at its own line
 C__Handles::CreateFile(LPCTSTR lpFileName, DWORD dwDesiredAccess,
                        DWORD dwShareMode,
                        LPSECURITY_ATTRIBUTES lpSecurityAttributes,
                        DWORD dwCreationDisposition, DWORD dwFlagsAndAttributes,
                        HANDLE hTemplateFile)
 {
+#pragma warning(suppress : 4995) // code-page call: the Debug handle tracker's twin of the code-page function; every caller in a plug-in is refused at its own line
     HANDLE ret = ::CreateFile(lpFileName, dwDesiredAccess, dwShareMode,
                               lpSecurityAttributes, dwCreationDisposition,
                               dwFlagsAndAttributes, hTemplateFile);
@@ -1159,16 +1161,20 @@ C__Handles::CreateBitmapIndirect(CONST BITMAP* lpbm)
     return ret;
 }
 
+#pragma warning(suppress : 4995) // code-page call: the Debug handle tracker's twin of the code-page function; every caller in a plug-in is refused at its own line
 HDC C__Handles::CreateMetaFile(LPCTSTR lpszFile)
 {
+#pragma warning(suppress : 4995) // code-page call: the Debug handle tracker's twin of the code-page function; every caller in a plug-in is refused at its own line
     HDC ret = ::CreateMetaFile(lpszFile);
     CheckCreate(ret != NULL, __htDC, __hoCreateMetaFile, ret);
     return ret;
 }
 
+#pragma warning(suppress : 4995) // code-page call: the Debug handle tracker's twin of the code-page function; every caller in a plug-in is refused at its own line
 HDC C__Handles::CreateEnhMetaFile(HDC hdcRef, LPCTSTR lpFilename,
                                   CONST RECT* lpRect, LPCTSTR lpDescription)
 {
+#pragma warning(suppress : 4995) // code-page call: the Debug handle tracker's twin of the code-page function; every caller in a plug-in is refused at its own line
     HDC ret = ::CreateEnhMetaFile(hdcRef, lpFilename, lpRect, lpDescription);
     CheckCreate(ret != NULL, __htDC, __hoCreateEnhMetaFile, ret, ERROR_SUCCESS, TRUE, lpFilename);
     return ret;
@@ -1208,24 +1214,30 @@ C__Handles::CloseEnhMetaFile(HDC hdc)
 }
 
 HMETAFILE
+#pragma warning(suppress : 4995) // code-page call: the Debug handle tracker's twin of the code-page function; every caller in a plug-in is refused at its own line
 C__Handles::CopyMetaFile(HMETAFILE hmfSrc, LPCTSTR lpszFile)
 {
+#pragma warning(suppress : 4995) // code-page call: the Debug handle tracker's twin of the code-page function; every caller in a plug-in is refused at its own line
     HMETAFILE ret = ::CopyMetaFile(hmfSrc, lpszFile);
     CheckCreate(ret != NULL, __htMetaFile, __hoCopyMetaFile, ret);
     return ret;
 }
 
 HENHMETAFILE
+#pragma warning(suppress : 4995) // code-page call: the Debug handle tracker's twin of the code-page function; every caller in a plug-in is refused at its own line
 C__Handles::CopyEnhMetaFile(HENHMETAFILE hemfSrc, LPCTSTR lpszFile)
 {
+#pragma warning(suppress : 4995) // code-page call: the Debug handle tracker's twin of the code-page function; every caller in a plug-in is refused at its own line
     HENHMETAFILE ret = ::CopyEnhMetaFile(hemfSrc, lpszFile);
     CheckCreate(ret != NULL, __htEnhMetaFile, __hoCopyEnhMetaFile, ret);
     return ret;
 }
 
 HENHMETAFILE
+#pragma warning(suppress : 4995) // code-page call: the Debug handle tracker's twin of the code-page function; every caller in a plug-in is refused at its own line
 C__Handles::GetEnhMetaFile(LPCTSTR lpszMetaFile)
 {
+#pragma warning(suppress : 4995) // code-page call: the Debug handle tracker's twin of the code-page function; every caller in a plug-in is refused at its own line
     HENHMETAFILE ret = ::GetEnhMetaFile(lpszMetaFile);
     CheckCreate(ret != NULL, __htEnhMetaFile, __hoGetEnhMetaFile, ret);
     return ret;
@@ -1638,6 +1650,7 @@ C__Handles::CreateRemoteThread(HANDLE hProcess,
     return ret;
 }
 
+#pragma warning(suppress : 4995) // code-page call: the Debug handle tracker's twin of the code-page function; every caller in a plug-in is refused at its own line
 BOOL C__Handles::CreateProcess(LPCTSTR lpApplicationName, LPTSTR lpCommandLine,
                                LPSECURITY_ATTRIBUTES lpProcessAttributes,
                                LPSECURITY_ATTRIBUTES lpThreadAttributes,
@@ -1646,6 +1659,7 @@ BOOL C__Handles::CreateProcess(LPCTSTR lpApplicationName, LPTSTR lpCommandLine,
                                LPSTARTUPINFO lpStartupInfo,
                                LPPROCESS_INFORMATION lpProcessInformation)
 {
+#pragma warning(suppress : 4995) // code-page call: the Debug handle tracker's twin of the code-page function; every caller in a plug-in is refused at its own line
     BOOL ret = ::CreateProcess(lpApplicationName, lpCommandLine,
                                lpProcessAttributes, lpThreadAttributes,
                                bInheritHandles, dwCreationFlags, lpEnvironment,
@@ -2066,8 +2080,10 @@ VOID C__Handles::DeleteCriticalSection(LPCRITICAL_SECTION lpCriticalSection)
 }
 
 HANDLE
+#pragma warning(suppress : 4995) // code-page call: the Debug handle tracker's twin of the code-page function; every caller in a plug-in is refused at its own line
 C__Handles::FindFirstFile(LPCTSTR lpFileName, LPWIN32_FIND_DATA lpFindFileData)
 {
+#pragma warning(suppress : 4995) // code-page call: the Debug handle tracker's twin of the code-page function; every caller in a plug-in is refused at its own line
     HANDLE ret = ::FindFirstFile(lpFileName, lpFindFileData);
     CheckCreate(ret != INVALID_HANDLE_VALUE, __htFindFile, __hoFindFirstFile,
                 ret, GetLastError(), TRUE, lpFileName);
@@ -2139,18 +2155,39 @@ BOOL C__Handles::TlsFree(DWORD dwTlsIndex)
 }
 
 HINSTANCE
+#pragma warning(suppress : 4995) // code-page call: the Debug handle tracker's twin of the code-page function; every caller in a plug-in is refused at its own line
 C__Handles::LoadLibrary(LPCTSTR lpLibFileName)
 {
+#pragma warning(suppress : 4995) // code-page call: the Debug handle tracker's twin of the code-page function; every caller in a plug-in is refused at its own line
     HINSTANCE ret = ::LoadLibrary(lpLibFileName);
     CheckCreate(ret != NULL, __htLibrary, __hoLoadLibrary, ret, GetLastError(), TRUE, lpLibFileName);
     return ret;
 }
 
 HINSTANCE
+#pragma warning(suppress : 4995) // code-page call: the Debug handle tracker's twin of the code-page function; every caller in a plug-in is refused at its own line
 C__Handles::LoadLibraryEx(LPCTSTR lpLibFileName, HANDLE hFile, DWORD dwFlags)
 {
+#pragma warning(suppress : 4995) // code-page call: the Debug handle tracker's twin of the code-page function; every caller in a plug-in is refused at its own line
     HINSTANCE ret = ::LoadLibraryEx(lpLibFileName, hFile, dwFlags);
     CheckCreate(ret != NULL, __htLibrary, __hoLoadLibraryEx, ret, GetLastError(), TRUE, lpLibFileName);
+    return ret;
+}
+
+// feature 521: the wide twins (the plug-ins' code-page calls are refused by salnocpcalls.h)
+HINSTANCE
+C__Handles::LoadLibraryW(LPCWSTR lpLibFileName)
+{
+    HINSTANCE ret = ::LoadLibraryW(lpLibFileName);
+    CheckCreate(ret != NULL, __htLibrary, __hoLoadLibrary, ret, GetLastError(), TRUE);
+    return ret;
+}
+
+HINSTANCE
+C__Handles::LoadLibraryExW(LPCWSTR lpLibFileName, HANDLE hFile, DWORD dwFlags)
+{
+    HINSTANCE ret = ::LoadLibraryExW(lpLibFileName, hFile, dwFlags);
+    CheckCreate(ret != NULL, __htLibrary, __hoLoadLibraryEx, ret, GetLastError(), TRUE);
     return ret;
 }
 
@@ -2240,9 +2277,11 @@ BOOL C__Handles::GlobalUnlock(HGLOBAL hMem)
 }
 
 HANDLE
+#pragma warning(suppress : 4995) // code-page call: the Debug handle tracker's twin of the code-page function; every caller in a plug-in is refused at its own line
 C__Handles::FindFirstChangeNotification(LPCTSTR lpPathName, BOOL bWatchSubtree,
                                         DWORD dwNotifyFilter)
 {
+#pragma warning(suppress : 4995) // code-page call: the Debug handle tracker's twin of the code-page function; every caller in a plug-in is refused at its own line
     HANDLE ret = ::FindFirstChangeNotification(lpPathName, bWatchSubtree,
                                                dwNotifyFilter);
     CheckCreate(ret != INVALID_HANDLE_VALUE, __htChangeNotification,
@@ -2338,10 +2377,34 @@ BOOL C__Handles::LocalUnlock(HLOCAL hMem)
 }
 
 HANDLE
+#pragma warning(suppress : 4995) // code-page call: the Debug handle tracker's twin of the code-page function; every caller in a plug-in is refused at its own line
 C__Handles::LoadImage(HINSTANCE hinst, LPCTSTR lpszName, UINT uType,
                       int cxDesired, int cyDesired, UINT fuLoad)
 {
+#pragma warning(suppress : 4995) // code-page call: the Debug handle tracker's twin of the code-page function; every caller in a plug-in is refused at its own line
     HANDLE ret = ::LoadImage(hinst, lpszName, uType, cxDesired, cyDesired, fuLoad);
+    C__HandlesType type;
+    switch (uType)
+    {
+    case IMAGE_BITMAP:
+        type = __htBitmap;
+        break;
+    case IMAGE_CURSOR:
+        type = __htCursor;
+        break;
+    default:
+        type = __htIcon;
+        break;
+    }
+    CheckCreate(ret != NULL, type, __hoLoadImage, ret, GetLastError());
+    return ret;
+}
+
+HANDLE
+C__Handles::LoadImageW(HINSTANCE hinst, LPCWSTR lpszName, UINT uType,
+                       int cxDesired, int cyDesired, UINT fuLoad)
+{
+    HANDLE ret = ::LoadImageW(hinst, lpszName, uType, cxDesired, cyDesired, fuLoad);
     C__HandlesType type;
     switch (uType)
     {
@@ -2368,24 +2431,30 @@ C__Handles::LoadIcon(HINSTANCE hInstance, LPCTSTR lpIconName)
 }
 
 HFILE
+#pragma warning(suppress : 4995) // code-page call: the Debug handle tracker's twin of the code-page function; every caller in a plug-in is refused at its own line
 C__Handles::_lcreat(LPCSTR lpPathName, int iAttribute)
 {
+#pragma warning(suppress : 4995) // code-page call: the Debug handle tracker's twin of the code-page function; every caller in a plug-in is refused at its own line
     HFILE ret = ::_lcreat(lpPathName, iAttribute);
     CheckCreate(ret != HFILE_ERROR, __htFile, __ho_lcreat, (HANDLE)(UINT_PTR)ret, GetLastError());
     return ret;
 }
 
 HFILE
+#pragma warning(suppress : 4995) // code-page call: the Debug handle tracker's twin of the code-page function; every caller in a plug-in is refused at its own line
 C__Handles::OpenFile(LPCSTR lpFileName, LPOFSTRUCT lpReOpenBuff, UINT uStyle)
 {
+#pragma warning(suppress : 4995) // code-page call: the Debug handle tracker's twin of the code-page function; every caller in a plug-in is refused at its own line
     HFILE ret = ::OpenFile(lpFileName, lpReOpenBuff, uStyle);
     CheckCreate(ret != HFILE_ERROR, __htFile, __hoOpenFile, (HANDLE)(UINT_PTR)ret, GetLastError(), TRUE, lpFileName);
     return ret;
 }
 
 HFILE
+#pragma warning(suppress : 4995) // code-page call: the Debug handle tracker's twin of the code-page function; every caller in a plug-in is refused at its own line
 C__Handles::_lopen(LPCSTR lpPathName, int iReadWrite)
 {
+#pragma warning(suppress : 4995) // code-page call: the Debug handle tracker's twin of the code-page function; every caller in a plug-in is refused at its own line
     HFILE ret = ::_lopen(lpPathName, iReadWrite);
     CheckCreate(ret != HFILE_ERROR, __htFile, __ho_lopen, (HANDLE)(UINT_PTR)ret, GetLastError());
     return ret;

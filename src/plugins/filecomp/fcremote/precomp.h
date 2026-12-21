@@ -20,3 +20,6 @@
 #define memcpy my_memcpy
 void my_memcpy(void* dst, const void* src, int len);
 #endif // _DEBUG
+
+// feature 521: code-page Windows file calls are refused (included last, after every Windows header)
+#include "../../../common/salnocpcalls.h"

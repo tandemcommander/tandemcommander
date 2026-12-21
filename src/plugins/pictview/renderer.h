@@ -250,8 +250,8 @@ public:
     // feature 111: 'pvii' as the source file holds it (colors, color model, bit depth) - for the
     // title and Image Information; the engine's rows stay 32-bit
     void GetSourceImageInfo(PVImageInfo* out);
-    int OpenFile(LPCTSTR name, int ShowCmd, HBITMAP hBmp);
-    // "Could not open file <name>: <engine's reason>" (OpenFile's message, also used by the paste)
+    int OpenImageFile(LPCTSTR name, int ShowCmd, HBITMAP hBmp);
+    // "Could not open file <name>: <engine's reason>" (OpenImageFile's message, also used by the paste)
     void ShowOpenError(LPCTSTR name, PVCODE code);
     // feature 440: View Bitmap from Clipboard / Paste - a copy of the clipboard's CF_BITMAP opened
     // like a capture; the clipboard's own data is never changed. FALSE = refused with a message.

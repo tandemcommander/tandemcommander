@@ -886,7 +886,7 @@ static CXfer UploadFile(CWpdOp& op, CWpdObjects& obj, const std::wstring& localP
 
     CComPtr<IStream> out;
     DWORD optimal = 0;
-    HRESULT hr = obj.CreateFile(parentId, name, size, &out, &optimal);
+    HRESULT hr = obj.CreateObjectFile(parentId, name, size, &out, &optimal);
     HRESULT failHr = hr;
     bool ok = SUCCEEDED(hr);
     DWORD localErr = ERROR_SUCCESS;

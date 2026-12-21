@@ -144,10 +144,10 @@ BOOL FolderPartIsShortNameOfOther(const char* path, const char* root, int rootLe
     return found;
 }
 
-BOOL CRenamerDialog::MoveFile(char* sourceName, char* targetName, char* newPart,
-                              BOOL overwrite, BOOL isDir, BOOL& skip)
+BOOL CRenamerDialog::MoveOneFile(char* sourceName, char* targetName, char* newPart,
+                                 BOOL overwrite, BOOL isDir, BOOL& skip)
 {
-    CALL_STACK_MESSAGE4("CRenamerDialog::MoveFile(, , , %d, %d, %d)", overwrite,
+    CALL_STACK_MESSAGE4("CRenamerDialog::MoveOneFile(, , , %d, %d, %d)", overwrite,
                         isDir, skip);
     // create the path - feature 207: on the heap; an Undo passes the source's original full name,
     // which may have 260+ bytes of UTF-8 (90 CJK letters) - it overran char dir[MAX_PATH]
@@ -344,7 +344,7 @@ BOOL CRenamerDialog::MoveFile(char* sourceName, char* targetName, char* newPart,
             TRACE_E("Error in the script.");
             return skip = FALSE;
         }
-        if (!CopyFile(sourceName, targetName, overwrite, skip))
+        if (!CopyOneFile(sourceName, targetName, overwrite, skip))
             return FALSE;
         // we still need to clean up the file from the sources
         SG->ClearReadOnlyAttr(sourceName); // so it can be deleted ...
@@ -487,10 +487,10 @@ BOOL CRenamerDialog::CheckAndCreateDirectory(char* directory, char* newPart, BOO
     return TRUE;
 }
 
-BOOL CRenamerDialog::CopyFile(char* sourceName, char* targetName, BOOL overwrite,
-                              BOOL& skip)
+BOOL CRenamerDialog::CopyOneFile(char* sourceName, char* targetName, BOOL overwrite,
+                                 BOOL& skip)
 {
-    CALL_STACK_MESSAGE3("CRenamerDialog::CopyFile(, , %d, %d)", overwrite, skip);
+    CALL_STACK_MESSAGE3("CRenamerDialog::CopyOneFile(, , %d, %d)", overwrite, skip);
     char buffer[OPERATION_BUFFER];
 
     // feature 199 (review): the target name is only another file's short (8.3) name - the copy
@@ -676,7 +676,7 @@ COPY_AGAIN:
                         // feature 103: the existing target may be the source itself under another path (an
                         // alias root: SUBST, \\localhost\C$, a second server name). Overwriting it would
                         // truncate the source (only its open handle stops that, and not on a WebDAV alias)
-                        // and MoveFile above then deletes the source: refused, reported as "already exists"
+                        // and MoveOneFile above then deletes the source: refused, reported as "already exists"
                         CSalFileIdentity srcId, tgtId;
                         SalFileIdentityFromHandle(in, &srcId);
                         WCHAR* wTgt = SplU8ToWExtAlloc(targetName);
