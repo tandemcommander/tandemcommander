@@ -2,7 +2,7 @@
   {
     "test": "copy_unicode",
     "states": ["*"],
-    "match": "^disk: MISSING=2 OK=\\d+ \\[MISSING s\\\\dot\\.; MISSING s\\\\space\\]$",
+    "match": "^disk: MISSING=2 OK=125 \\[MISSING s\\\\dot\\.; MISSING s\\\\space\\]$",
     "slug": "copy-refuses-a-file-whose-name-ends-with-a-dot-or-a-space",
     "why": "Copy (F5) refuses a file whose name ends with a dot or a space (error 123); folders and Move are fine"
   },
@@ -16,7 +16,7 @@
   {
     "test": "delete_unicode",
     "states": ["*"],
-    "match": "^disk: \\d+ items left \\[c, s\\]$",
+    "match": "^disk: 24 items left \\[c, s\\]$",
     "slug": "delete-to-the-recycle-bin-leaves-what-the-recycle-bin",
     "why": "the shell stops at s (names it trims: 'Item not found'); c (255-unit names) is set aside and the shell's permanent delete fails with error 122"
   },
@@ -30,7 +30,7 @@
   {
     "test": "pack_c255",
     "states": ["*"],
-    "match": "^disk: MISSING=4 OK=3 \\[MISSING c\\\\d255_",
+    "match": "^disk: MISSING=4 OK=3 \\[MISSING c\\\\d255_[a-j]+\\\\x\\.txt; MISSING c\\\\[^;]+\\.txt; MISSING c\\\\e[^;]+\\.txt; MISSING c\\\\P[^;]+\\.txt\\]$",
     "slug": "plug-in-interface-for-long-paths",
     "why": "names relative to the packed folder are 259-byte buffers of the plug-in interface: a 255-unit folder + x.txt and the 251-letter Chinese, 128-unit emoji and long Czech names (over 259 bytes of UTF-8) are refused with 'Name ... with full path is too long'"
   },

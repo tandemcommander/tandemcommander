@@ -45,8 +45,8 @@ States: `cp1250-lpe1`, `cp1250-lpe0`, `utf8-lpe1`, `utf8-lpe0` (`-States`).
 
 | Group | Rows |
 |---|---|
-| browse | the names the panel holds (select all + Copy, read as CF_HDROP) equal the disk, for Unicode (`u`), unpaired surrogates (`x`), NFC/NFD (`n`), best-fit (`w`), special (`s`), 255-unit components (`c`), long UTF-8 (`b`), texts (`t`), long file names (`lf`); Enter down chains of 300 / 1,000 / 949 / 32,000-character paths, 150 levels, Unicode 300 (location checked through Change Directory); start paths with Chinese, emoji, NFD and a lone surrogate |
-| copy, move | F5 / F6 of the Unicode group and the long group to the other panel, verified against the manifest (move: the source empty) |
+| browse | the names the panel holds (select all + Copy, read as CF_HDROP) equal the disk, for Unicode (`u`), unpaired surrogates (`x`), NFC/NFD (`n`), best-fit (`w`), special (`s`), pairs a plain Win32 path confuses (`p`: `twin.` beside `twin`, `gap ` beside `gap`), 255-unit components (`c`), long UTF-8 (`b`), texts (`t`), long file names (`lf`) - and every clipboard path that a receiver would read as another item (a name ending with a dot or a space, a device name) must come in its `\\?\` form; Enter down chains of 300 / 1,000 / 949 / 32,000-character paths, 150 levels, Unicode 300 (location checked through Change Directory); start paths with Chinese, emoji, NFD and a lone surrogate |
+| copy, move | F5 / F6 of the Unicode group and the long group to the other panel, verified against the manifest (copy: the source whole, `source disk:` reasons; move: the source empty) |
 | delete | F8 of both groups to the Recycle Bin (the default; since 518 the shell's operation in `dllhost.exe`) and permanently (Configuration *Use Recycle Bin* off: the program's own delete); the questions answered Yes; nothing may be left |
 | rename | accented -> mixed scripts, emoji -> mixed, NFC -> NFD, to a lone surrogate, a file in a 300-character folder |
 | find | names with Chinese, Czech, emoji, a lone surrogate, NFD, `F32000_*`, `F1000_*`; content in UTF-8 / UTF-16 / cp1250 / cp1251 / cp932 |
@@ -65,7 +65,13 @@ States: `cp1250-lpe1`, `cp1250-lpe0`, `utf8-lpe1`, `utf8-lpe0` (`-States`).
   `tandemcommander.exe` - all read **after** the suite closed the program;
 - **the disk**: an item missing, of another size or content, or an unexpected (mangled) item; the program's
   message never turns a missing item into a pass;
-- a timeout, a missing window, or the test's own check (find results, compare selection, viewer title).
+- a timeout, a missing window, or the test's own check (find results, compare selection, viewer title);
+- **the harness** (a row `(state)` in the summary): a state without `DONE`, whose suite did not end normally
+  (`suite-exit=` other than 0, a script error, no `SUITE_DONE`), that skipped a requested group (a group that
+  gave no row fails as `<group>_harness`), or whose Application log, dumps or bug reports hold a crash no row
+  names; a folder that cannot be listed fails the verification instead of counting as empty; the suite's ZIP
+  reader checks every entry's CRC-32;
+- **the host** (a row `(host)`): a remote-session client of the run's sandbox still running after the end.
 
 A message box is recorded (`Dialogs` of the row, captures in `shots\`) and answered, never a verdict by itself:
 an error with Skip all / Skip / OK, a question with Yes to all / Yes. The shell's own windows (the Recycle Bin
@@ -91,7 +97,8 @@ When the owning item is done, its entries are removed in the same change.
 
 ## Reading the results
 
-- `summary.txt` - one line per row and state, the measured state of each code page, the host check, totals.
+- `summary.txt` - one line per row and state, the measured state of each code page, the host check (registry
+  key, clipboard and its owner, leftover session clients), totals.
 - `<state>\results.jsonl` - one JSON object per row: `Verdict`, `Reasons`, `Crash` (events, dumps, reports,
   crash windows), `Exit`, `Disk` (verification summary), `Dialogs`, `Notes`.
 - `<state>\suite.log`, `state.log`, `verify\<test>.csv` (every manifest item with its status), `shots\`,

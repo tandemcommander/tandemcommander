@@ -1,0 +1,124 @@
+﻿// SPDX-FileCopyrightText: 2026 Pavel Stupka
+// SPDX-License-Identifier: GPL-2.0-or-later
+
+#pragma once
+
+//*****************************************************************************
+//
+// salexactpath.h (feature 523)
+//
+// A path the program hands to another program (Ctrl+C / Ctrl+X: a CF_HDROP on the clipboard)
+// must name the same file there. A plain Win32 path is normalised by the receiver: a component
+// that ends with a dot or a space loses them ('twin.' -> 'twin', 'gap ' -> 'gap' - another file
+// when that one exists), and a DOS device name ('CON', 'aux', 'COM1.log') opens the device. The
+// shell's own parser does the same: with 'twin' beside 'twin.' it returned 'twin' for 'twin.'
+// (review of 523), so Ctrl+C of 'twin.' put 'twin' on the clipboard.
+//
+//   SalComponentWin32Alters   one path component that Win32 would read as another name or a device
+//   SalPathWin32Alters        any component of a full path (after its root) does
+//   SalExactPathU8Alloc       the path as it is, or its \\?\ form (\\?\UNC\ for \\server\share)
+//                             when Win32 would alter it - the receiver then opens exactly that
+//                             item or fails, never another one
+//
+// Header-only, no globals; saltests checks it.
+//
+//*****************************************************************************
+
+#include <windows.h>
+#include <stdlib.h>
+#include <string.h>
+
+// [s, end) is one path component (no backslash)
+inline BOOL SalComponentWin32Alters(const char* s, const char* end)
+{
+    if (end <= s)
+        return FALSE;
+    char last = *(end - 1);
+    if (last == '.' || last == ' ')
+        return TRUE; // Win32 strips trailing dots and spaces (also ".", "..", "..." - never in a full path)
+    // a DOS device name: the stem before the first dot, without trailing spaces
+    const char* stemEnd = s;
+    while (stemEnd < end && *stemEnd != '.')
+        stemEnd++;
+    while (stemEnd > s && *(stemEnd - 1) == ' ')
+        stemEnd--;
+    size_t n = (size_t)(stemEnd - s);
+    static const char* const dev3[] = {"CON", "PRN", "AUX", "NUL"};
+    if (n == 3)
+    {
+        for (int i = 0; i < 4; i++)
+            if (_strnicmp(s, dev3[i], 3) == 0)
+                return TRUE;
+    }
+    if (n == 4 && s[3] >= '0' && s[3] <= '9' && (_strnicmp(s, "COM", 3) == 0 || _strnicmp(s, "LPT", 3) == 0))
+        return TRUE; // COM0..COM9, LPT0..LPT9
+    // COM / LPT followed by superscript 1, 2, 3 (U+00B9, U+00B2, U+00B3 = C2 B9 / C2 B2 / C2 B3 in UTF-8)
+    if (n == 5 && (_strnicmp(s, "COM", 3) == 0 || _strnicmp(s, "LPT", 3) == 0) && (unsigned char)s[3] == 0xC2 &&
+        ((unsigned char)s[4] == 0xB9 || (unsigned char)s[4] == 0xB2 || (unsigned char)s[4] == 0xB3))
+        return TRUE;
+    return FALSE;
+}
+
+// a full path 'C:\a\b' or '\\server\share\a'; the root (drive or server + share) is not checked
+inline BOOL SalPathWin32Alters(const char* path)
+{
+    if (path == NULL)
+        return FALSE;
+    const char* p = path;
+    if (p[0] == '\\' && p[1] == '\\')
+    {
+        if (p[2] == '?' || p[2] == '.')
+            return FALSE; // already a \\?\ or \\.\ path: taken as it is
+        p += 2;
+        for (int part = 0; part < 2 && *p != 0; part++) // server, share
+        {
+            while (*p != 0 && *p != '\\')
+                p++;
+            if (*p == '\\')
+                p++;
+        }
+    }
+    else if (p[0] != 0 && p[1] == ':')
+    {
+        p += 2;
+        if (*p == '\\')
+            p++;
+    }
+    while (*p != 0)
+    {
+        const char* e = p;
+        while (*e != 0 && *e != '\\')
+            e++;
+        if (SalComponentWin32Alters(p, e))
+            return TRUE;
+        p = (*e == '\\') ? e + 1 : e;
+    }
+    return FALSE;
+}
+
+// malloc'd copy of 'path', or of its \\?\ form when Win32 would alter it; NULL on low memory
+inline char* SalExactPathU8Alloc(const char* path)
+{
+    if (path == NULL)
+        return NULL;
+    size_t len = strlen(path);
+    const char* prefix = "";
+    size_t skip = 0;
+    if (SalPathWin32Alters(path))
+    {
+        if (path[0] == '\\' && path[1] == '\\')
+        {
+            prefix = "\\\\?\\UNC\\";
+            skip = 2; // \\server\share -> \\?\UNC\server\share
+        }
+        else
+            prefix = "\\\\?\\";
+    }
+    size_t prefixLen = strlen(prefix);
+    char* res = (char*)malloc(prefixLen + len - skip + 1);
+    if (res == NULL)
+        return NULL;
+    memcpy(res, prefix, prefixLen);
+    memcpy(res + prefixLen, path + skip, len - skip + 1);
+    return res;
+}

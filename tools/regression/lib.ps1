@@ -8,7 +8,7 @@
 
 $ErrorActionPreference = 'Continue'
 # never on the maintainer's machine: the sandbox's user is WDAGUtilityAccount
-if ($env:USERNAME -ne 'WDAGUtilityAccount' -and $env:TC523_ALLOW_OUTSIDE_SANDBOX -ne '1') {
+if ($env:USERNAME -ne 'WDAGUtilityAccount') {
     [Console]::Out.WriteLine('NOT RUN: the regression suite runs only inside Windows Sandbox (tools\regression\run-regression.ps1)')
     [Environment]::Exit(3)
 }
@@ -347,9 +347,12 @@ function End-Row($app, $r, $known) {
             if (-not $f -and -not [Tc523.Win]::Send($m, 0, 0, 0, 10000)) { Fail $r 'crash: unresponsive (WM_NULL 10 s)' }
             foreach ($h in (Get-Others $app)) { $d = Describe $h; if ($d -notmatch $FatalRx) { $r.Notes += ('open at the end: ' + $d); [void](Shot "$StateName`_$($r.Test)_open" $h); [void][Tc523.Win]::Post($h, 0x0010, 0, 0) } }
             Start-Sleep -Milliseconds 500
-            [void][Tc523.Win]::Post((Get-Main $app), 0x0010, 0, 0)
+            # the program must still run when the suite asks it to close: an end before that is never "closed"
+            $ended = -not (Alive $app)
+            if (-not $ended -and -not [Tc523.Win]::Post((Get-Main $app), 0x0010, 0, 0)) { Start-Sleep -Milliseconds 300; $ended = -not (Alive $app) }
+            if ($ended) { Fail $r ('crash: process ended before the close (exit 0x{0:X8})' -f $app.P.ExitCode); $r.Exit = 'ended before the close' }
             $sw = [Diagnostics.Stopwatch]::StartNew()
-            while ($sw.Elapsed.TotalSeconds -lt 30 -and (Alive $app)) {
+            while (-not $ended -and $sw.Elapsed.TotalSeconds -lt 30 -and (Alive $app)) {
                 foreach ($h in @(Get-Others $app)) {
                     $d = Describe $h
                     if ($d -match $FatalRx) { $r.Crash += ('crash window at the exit: ' + $d); Fail $r 'crash: window at the exit'; [void](Shot "$StateName`_$($r.Test)_exitfatal" $h); $sw = $null; break }
@@ -366,7 +369,7 @@ function End-Row($app, $r, $known) {
                 $r.Notes = @($r.Notes | Select-Object -First 60)
                 try { $app.P.Kill() } catch {}; $r.Exit = 'killed'
             }
-            else {
+            elseif (-not $ended) {
                 [void]$app.P.WaitForExit(5000)
                 $r.Exit = ('0x{0:X8}' -f $app.P.ExitCode)
                 if ($app.P.ExitCode -ne 0) { Fail $r ('crash: exit code ' + $r.Exit) }

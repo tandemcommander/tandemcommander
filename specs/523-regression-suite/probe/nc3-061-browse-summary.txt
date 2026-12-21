@@ -1,0 +1,25 @@
+﻿# State:              cp1250-lpe1 ; Measured ACP/OEMCP: 1250 / 852 ; Registry ACP/OEMCP/MACCP: 1250 / 852 / 10029 ; LongPathsEnabled:   registry 1, process True
+cp1250-lpe1  browse_u                     PASS  
+cp1250-lpe1  browse_x                     PASS  
+cp1250-lpe1  browse_n                     PASS  
+cp1250-lpe1  browse_w                     PASS  
+cp1250-lpe1  browse_s                     FAIL  names: disk=17 panel=0 missing=17 extra=0 not-existing=0
+cp1250-lpe1  browse_p                     FAIL  names: disk=4 panel=4 missing=1 extra=0 not-existing=0; clipboard: 1 path(s) a receiver would read as another item
+cp1250-lpe1  browse_c                     PASS  
+cp1250-lpe1  browse_b                     PASS  
+cp1250-lpe1  browse_t                     PASS  
+cp1250-lpe1  browse_lf                    PASS  
+cp1250-lpe1  walk_ld300                   PASS  
+cp1250-lpe1  walk_ld1000                  PASS  
+cp1250-lpe1  walk_lp1000                  PASS  
+cp1250-lpe1  walk_lp32000                 PASS  
+cp1250-lpe1  walk_lu300                   PASS  
+cp1250-lpe1  walk_dp150                   PASS  
+cp1250-lpe1  cmdline_65E5672C             PASS  
+cp1250-lpe1  cmdline_D83DDCC1             PASS  
+cp1250-lpe1  cmdline_007A030C             PASS  
+cp1250-lpe1  cmdline_00640069             PASS  
+# host before: registry 00D5C69D791DF47F84F3575CCEA497DFF1419B102E158F17E3140DE46F1FA385; clipboard sha 7FD75EC467A205BC
+# host after:  registry 00D5C69D791DF47F84F3575CCEA497DFF1419B102E158F17E3140DE46F1FA385; clipboard sha 7FD75EC467A205BC  (unchanged: True; clipboard owner now: (none))
+# host processes: no session client of the sandbox left
+# total: PASS 18, FAIL 2, KNOWN 0

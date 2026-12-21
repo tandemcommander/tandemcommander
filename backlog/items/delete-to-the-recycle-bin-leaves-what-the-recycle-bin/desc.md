@@ -57,9 +57,12 @@ found".
 
 ## Notes
 
-Not fixed in feature 523 although of severity 5: it changes which engine permanently deletes the user's data
-after the set-aside question of feature 518 (`CShellDelete`, ten reviews) - a data-safety change of its own
-(stop-rules rule 11). The suite keeps the two rows KNOWN with this item's slug.
+Not fixed in feature 523 although of severity 5 (stop-rules rule 11, the exception "a fix that would bend a
+safety rule"): the fix changes the engine that permanently deletes the user's data in the flow of 518's standing
+rule (CLAUDE.md: "A delete to the Recycle Bin goes through `CShellDelete` ... what it would delete permanently is
+set aside, never destroyed without the user's Yes"), and the `s` case needs a pre-scan of a folder's content
+before the shell runs - a design of its own, with its own review. The suite keeps the two rows KNOWN with this
+item's slug (review of 523 asked for the reason to be named).
 
 ## Log
 

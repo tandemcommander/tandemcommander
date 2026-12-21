@@ -161,7 +161,9 @@ namespace Tc523
             res.Sort(StringComparer.Ordinal);
             return res;
         }
-        // whole tree under root (root itself excluded); reparse points are listed, not entered
+        // whole tree under root (root itself excluded); reparse points are listed, not entered. A folder that
+        // cannot be read is an item with Size = -error (withErrors) or an exception - never an empty folder:
+        // a delete or move row would otherwise count a folder it cannot read as deleted (review of 523)
         public static List<TreeItem> Tree(string root, bool withErrors)
         {
             var res = new List<TreeItem>();
@@ -175,7 +177,8 @@ namespace Tc523
                 IntPtr h = FindFirstFileW(Ext(dir) + "\\*", out fd);
                 if (h == new IntPtr(-1))
                 {
-                    if (withErrors) res.Add(new TreeItem { Rel = rel, Dir = true, Size = -Marshal.GetLastWin32Error(), FullLen = dir.Length });
+                    if (!withErrors) throw Err("FindFirstFileW", dir);
+                    res.Add(new TreeItem { Rel = rel, Dir = true, Size = -Marshal.GetLastWin32Error(), FullLen = dir.Length });
                     continue;
                 }
                 try
@@ -189,6 +192,12 @@ namespace Tc523
                         res.Add(new TreeItem { Rel = r, Dir = isDir, Size = isDir ? 0 : (((long)fd.nFileSizeHigh << 32) | fd.nFileSizeLow), FullLen = root.Length + 1 + r.Length });
                         if (isDir && (fd.dwFileAttributes & 0x400) == 0) st.Push(r);
                     } while (FindNextFileW(h, out fd));
+                    int le = Marshal.GetLastWin32Error();
+                    if (le != 18) // ERROR_NO_MORE_FILES: the listing ended; anything else cut it short
+                    {
+                        if (!withErrors) throw new Win32Exception(le, "FindNextFileW failed (Win32 " + le + "): " + Esc(dir));
+                        res.Add(new TreeItem { Rel = rel, Dir = true, Size = -le, FullLen = dir.Length });
+                    }
                 }
                 finally { FindClose(h); }
             }
@@ -336,7 +345,21 @@ namespace Tc523
             return sb.ToString();
         }
 
-        public class Entry { public string Name; public int Method; public long CSize, USize, Local; public bool Encrypted; }
+        public class Entry { public string Name; public int Method; public long CSize, USize, Local, Crc; public bool Encrypted; }
+
+        static uint[] crcTable;
+        public static uint Crc32(byte[] b)
+        {
+            if (crcTable == null)
+            {
+                var t = new uint[256];
+                for (uint n = 0; n < 256; n++) { uint c = n; for (int k = 0; k < 8; k++) c = (c & 1) != 0 ? 0xEDB88320u ^ (c >> 1) : c >> 1; t[n] = c; }
+                crcTable = t;
+            }
+            uint crc = 0xFFFFFFFFu;
+            foreach (byte x in b) crc = crcTable[(crc ^ x) & 0xFF] ^ (crc >> 8);
+            return crc ^ 0xFFFFFFFFu;
+        }
 
         public static List<Entry> Entries(byte[] z)
         {
@@ -354,7 +377,7 @@ namespace Tc523
             {
                 if (U32(z, q) != 0x02014b50) throw new InvalidDataException("bad central directory entry " + e);
                 int flags = U16(z, q + 8), method = U16(z, q + 10);
-                long cs = U32(z, q + 20), us = U32(z, q + 24);
+                long crc = U32(z, q + 16), cs = U32(z, q + 20), us = U32(z, q + 24);
                 int nl = U16(z, q + 28), xl = U16(z, q + 30), cl = U16(z, q + 32);
                 long local = U32(z, q + 42);
                 string name = null;
@@ -366,13 +389,20 @@ namespace Tc523
                     x += 4 + sz;
                 }
                 if (name == null) name = (flags & 0x800) != 0 ? Wtf8(z, (int)(q + 46), nl) : oem.GetString(z, (int)(q + 46), nl);
-                list.Add(new Entry { Name = name, Method = method, CSize = cs, USize = us, Local = local, Encrypted = (flags & 1) != 0 });
+                list.Add(new Entry { Name = name, Method = method, CSize = cs, USize = us, Local = local, Crc = crc, Encrypted = (flags & 1) != 0 });
                 q += 46 + nl + xl + cl;
             }
             return list;
         }
 
+        // the entry's bytes; its stored CRC-32 must match (a reader that checks it would refuse the archive)
         public static byte[] Data(byte[] z, Entry en)
+        {
+            byte[] d = RawData(z, en);
+            if (Crc32(d) != (uint)en.Crc) throw new InvalidDataException("CRC-32 of " + en.Name);
+            return d;
+        }
+        static byte[] RawData(byte[] z, Entry en)
         {
             if (en.Encrypted) throw new InvalidDataException("encrypted entry " + en.Name);
             if (U32(z, en.Local) != 0x04034b50) throw new InvalidDataException("bad local header of " + en.Name);

@@ -12,6 +12,7 @@
 #include "snooper.h"
 #include "shellib.h"
 #include "salclip.h"
+#include "salexactpath.h" // feature 523: a clipboard path names the same item in the receiver
 #include "pack.h"
 extern "C"
 {
@@ -888,6 +889,25 @@ static BOOL ClipboardSelectionNeedsLongPathData(CFilesWindow* panel, int* indexe
     return FALSE;
 }
 
+// feature 523: the selection holds an item whose full path Win32 would read as another name or a
+// device ('twin.', 'gap ', 'CON', a folder 'folder.' on the way): the shell's parser cannot be
+// trusted with it (it returned 'twin' for 'twin.' when both exist), so the program's own CF_HDROP
+// carries the exact path (salexactpath.h)
+static BOOL ClipboardSelectionNeedsExactPaths(CFilesWindow* panel, int* indexes, int count)
+{
+    if (SalPathWin32Alters(panel->GetPath()))
+        return TRUE;
+    int i;
+    for (i = 0; i < count; i++)
+    {
+        int idx = indexes[i];
+        CFileData* f = (idx < panel->Dirs->Count) ? &panel->Dirs->At(idx) : &panel->Files->At(idx - panel->Dirs->Count);
+        if (SalComponentWin32Alters(f->Name, f->Name + f->NameLen))
+            return TRUE;
+    }
+    return FALSE;
+}
+
 // feature 027: places the selection on the clipboard as a wide CF_HDROP block
 // built by Salamander itself (no shell verb); the DROPFILES format carries
 // paths of any length, so Ctrl+C/Ctrl+X works from long-path directories;
@@ -907,13 +927,21 @@ static BOOL PlaceLongPathSelectionOnClipboard(CFilesWindow* panel, int* indexes,
     {
         int idx = indexes[i];
         CFileData* f = (idx < panel->Dirs->Count) ? &panel->Dirs->At(idx) : &panel->Files->At(idx - panel->Dirs->Count);
-        paths[i] = (char*)malloc(pathLen + 1 + f->NameLen + 1);
+        char* full = (char*)malloc(pathLen + 1 + f->NameLen + 1);
+        if (full == NULL)
+        {
+            ok = FALSE;
+            break;
+        }
+        sprintf(full, pathHasBackslash ? "%s%s" : "%s\\%s", path, f->Name);
+        // feature 523: a path Win32 would read as another item goes in its \\?\ form
+        paths[i] = SalExactPathU8Alloc(full);
+        free(full);
         if (paths[i] == NULL)
         {
             ok = FALSE;
             break;
         }
-        sprintf(paths[i], pathHasBackslash ? "%s%s" : "%s\\%s", path, f->Name);
     }
     HGLOBAL hDrop = ok ? SalBuildWideDropFiles(paths, count) : NULL;
     for (i = 0; i < count; i++)
@@ -2045,7 +2073,8 @@ void ShellAction(CFilesWindow* panel, CShellAction action, BOOL useSelection,
                 // the shell "copy"/"cut" verb (its PIDL parser rejects them and nothing
                 // lands on the clipboard) -- build our own wide CF_HDROP instead;
                 // sub-MAX_PATH selections keep the legacy shell route unchanged
-                BOOL longPathClip = ClipboardSelectionNeedsLongPathData(panel, data.Indexes, (count == 0) ? 1 : count);
+                BOOL longPathClip = ClipboardSelectionNeedsLongPathData(panel, data.Indexes, (count == 0) ? 1 : count) ||
+                                    ClipboardSelectionNeedsExactPaths(panel, data.Indexes, (count == 0) ? 1 : count);
                 BOOL clipboardSet = FALSE;
                 IContextMenu2* menu = NULL;
                 if (longPathClip)
@@ -2054,10 +2083,8 @@ void ShellAction(CFilesWindow* panel, CShellAction action, BOOL useSelection,
                 {
                     menu = CreateIContextMenu2(MainWindow->HWindow, shellPath, (count == 0) ? 1 : count,
                                                EnumFileNames, &data);
-                    // feature 523: the shell's parser also refuses names it would trim or read as a device
-                    // ('dot.', 'space ', 'CON', 'aux' - one such name in the selection is enough) and the
-                    // copy put nothing on the clipboard, without a word; the program's own CF_HDROP carries
-                    // every name as it is
+                    // feature 523: when the shell gives no menu for any other reason, the copy put nothing
+                    // on the clipboard, without a word; the program's own CF_HDROP carries every name
                     if (menu == NULL)
                         clipboardSet = PlaceLongPathSelectionOnClipboard(panel, data.Indexes, (count == 0) ? 1 : count);
                 }

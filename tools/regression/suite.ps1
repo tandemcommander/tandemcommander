@@ -31,7 +31,7 @@ $T = [ordered]@{}
 # ---------------- browse: the names the program holds (select all + Copy -> CF_HDROP) against the disk;
 # walking down long chains; a start path with Unicode names
 $T['browse'] = {
-    foreach ($cat in 'u', 'x', 'n', 'w', 's', 'c', 'b', 't', 'lf') {
+    foreach ($cat in 'u', 'x', 'n', 'w', 's', 'p', 'c', 'b', 't', 'lf') {
         $r = New-Row "browse_$cat" 'browse: names in the panel vs the disk' "$TD\$cat"
         $app = Start-Tc $r "$TD\$cat"
         if (Alive $app) {
@@ -43,6 +43,9 @@ $T['browse'] = {
             $badPath = @($drop | Where-Object { -not [Tc523.LP]::Exists($_) })
             $r.Disk = "disk=$($real.Count) panel=$($names.Count) missing=$($missing.Count) extra=$($extra.Count) not-existing=$($badPath.Count)"
             if ($missing.Count -or $extra.Count -or $badPath.Count -or $names.Count -eq 0) { Fail $r ('names: ' + $r.Disk) }
+            # a path Win32 would read as another item ('twin.' -> 'twin', 'CON' -> the device) must come in its \\?\ form
+            $inexact = @($drop | Where-Object { -not $_.StartsWith('\\?\') -and ($_.Substring(3) -split '\\' | Where-Object { $_ -match '[. ]$' -or $_ -match '^(CON|PRN|AUX|NUL|COM\d|LPT\d)( *\.|$| *$)' }) })
+            if ($inexact.Count) { Fail $r ("clipboard: $($inexact.Count) path(s) a receiver would read as another item"); $r.Notes += @($inexact | Select-Object -First 6 | ForEach-Object { 'INEXACT ' + (Esc $_) }) }
             $r.Notes += @($missing | Select-Object -First 20 | ForEach-Object { 'MISSING ' + (Esc $_) })
             $r.Notes += @($extra | Select-Object -First 20 | ForEach-Object { 'PANEL ' + (Esc $_) })
         }
@@ -79,6 +82,12 @@ function CopyMove([string]$op, [string]$grp, [string[]]$cats) {
         Cmd $app $CM.SELECTALL; [void](Sync $app)
         [void](Do-Op $app $r $(if ($op -eq 'copy') { $CM.COPY } else { $CM.MOVE }) $null 600)
         [void](Verify-Disk $r 'C:\B' ($cats -join ',') $Manifest)
+        if ($op -eq 'copy') {
+            # a copy leaves its source whole (review of 523): its reasons say 'source', so no KNOWN entry takes them
+            $n0 = @($r.Reasons).Count; $d0 = $r.Disk
+            [void](Verify-Disk $r 'C:\A' ($cats -join ',') $Manifest)
+            $rs = @($r.Reasons); $r.Reasons = @($rs | Select-Object -First $n0) + @($rs | Select-Object -Skip $n0 | ForEach-Object { 'source ' + $_ }); $r.Disk = $d0
+        }
         if ($op -eq 'move') { $left = [Tc523.LP]::CountItems('C:\A'); $r.Notes += "source after the move: $left items"; if ($left -ne 0) { Fail $r "disk: $left items left in the source" } }
     }
     Done $app $r
@@ -346,11 +355,17 @@ $run = if ($Tests -contains 'all') { $order } else { @($order | Where-Object { $
 Log "=== SUITE $StateName exe=$Exe ACP=$([Tc523.Sys]::GetACP()) OEMCP=$([Tc523.Sys]::GetOEMCP()) LongPaths=$([Tc523.Sys]::LongPaths()) tests=$($run -join ',')"
 foreach ($name in $run) {
     Log "----- GROUP $name"
+    $before = $Rows
     try { & $T[$name] }
     catch {
         Log "GROUP $name EXCEPTION: $_ $($_.ScriptStackTrace)"
-        $r = New-Row "${name}_harness" 'harness' ''; Fail $r ('harness: ' + $_.Exception.Message); Save-Row $r
+        $r = New-Row "${name}_harness" 'harness' ''; Fail $r ('harness: ' + $_.Exception.Message); Save-Row $r; $script:Rows++
     }
     Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $Exe } | ForEach-Object { Log "leftover process $($_.Id) killed"; try { $_.Kill() } catch {} }
+    # a group that gave no row tested nothing: a failure, never silence (review of 523)
+    if ($Rows -eq $before) { $r = New-Row "${name}_harness" 'harness' ''; Fail $r 'harness: the group gave no row'; Save-Row $r; $script:Rows++ }
+    # the groups that ran to their end, checked by the host against the groups it asked for
+    Add-Content -LiteralPath (Join-Path $StateOut 'groups.txt') -Value ('{0} {1}' -f $name, ($Rows - $before)) -Encoding ASCII
 }
 Log "=== SUITE DONE $StateName rows=$Rows"
+Set-Content -LiteralPath (Join-Path $StateOut 'SUITE_DONE') -Value "rows=$Rows" -Encoding ASCII

@@ -160,6 +160,7 @@
 #include "../plugins/shared/splnameread.h"   // feature 522: which stored name bytes a plug-in keeps
 #include "../plugins/dbviewer/fieldlen.h"    // feature 522: DB Viewer's field length text as UTF-16
 #include "../plugins/shared/spllegacycp.h"  // feature 523: legacy archive names on a UTF-8 system
+#include "salexactpath.h"                  // feature 523: a clipboard path names the same item in the receiver
 #include "../plugins/uniso/hfslabel.h"       // feature 522: when the HFS+ part gets the volume name as its label
 #include "../plugins/diskmap/DiskMap/Utils.CRegionAllocator.h" // feature 514: the blocks of Disk Map's map
 
@@ -34946,6 +34947,7 @@ int main(int argc, char** argv)
     TestModuleName521();
     TestEncoding522();
     TestLegacyCp523();
+    TestExactPath523();
 
     printf("saltests: %d checks, %d failed\n", g_checks, g_failures);
     return g_failures;

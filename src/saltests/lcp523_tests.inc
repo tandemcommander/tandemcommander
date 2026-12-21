@@ -43,3 +43,59 @@ static void TestLegacyCp523()
     CHECK(SplLegacyNameCodePage(CP_OEMCP, "b\xC3\xA9.txt", 7) == CP_OEMCP); // valid UTF-8: never re-read
     CHECK(SplLegacyNameCodePage(CP_OEMCP, "", 0) == CP_OEMCP);
 }
+
+// feature 523: a clipboard path names the same item in the receiver (src/common/salexactpath.h)
+static void TestExactPath523()
+{
+    struct
+    {
+        const char* name;
+        BOOL alters;
+    } comps[] = {
+        {"twin.", TRUE}, {"gap ", TRUE}, {"x..", TRUE}, {"CON", TRUE}, {"con", TRUE}, {"aux", TRUE},
+        {"NUL.txt", TRUE}, {"COM1.log", TRUE}, {"lpt9", TRUE}, {"COM0", TRUE}, {"CON .txt", TRUE},
+        {"COM\xC2\xB9", TRUE}, {"lpt\xC2\xB3.x", TRUE},                          // COM / LPT + superscript 1 / 3
+        {"twin", FALSE}, {"x..y.txt", FALSE}, {".starts_with_dot", FALSE}, {" leading_space.txt", FALSE},
+        {"CONSOLE", FALSE}, {"COM10", FALSE}, {"COMx", FALSE}, {"ICON", FALSE}, {"aux_x", FALSE},
+        {"COM\xC2\xB4", FALSE}, {"\xC5\xBElu\xC5\xA5", FALSE}, {"a\xED\xA0\x80", FALSE}, {"", FALSE}};
+    for (int i = 0; i < _countof(comps); i++)
+        CHECK(SalComponentWin32Alters(comps[i].name, comps[i].name + strlen(comps[i].name)) == comps[i].alters);
+
+    CHECK(!SalPathWin32Alters("C:\\T\\s\\twin"));
+    CHECK(SalPathWin32Alters("C:\\T\\s\\twin."));
+    CHECK(SalPathWin32Alters("C:\\T\\folder.\\inside.txt")); // a folder on the way
+    CHECK(SalPathWin32Alters("C:\\T\\LPT1\\inside.txt"));
+    CHECK(!SalPathWin32Alters("C:\\"));
+    CHECK(!SalPathWin32Alters("C:\\T\\"));
+    CHECK(!SalPathWin32Alters("\\\\server\\share\\a.txt"));
+    CHECK(SalPathWin32Alters("\\\\server\\share\\a.\\b"));
+    CHECK(!SalPathWin32Alters("\\\\con\\aux\\x.txt"));       // server and share names are not file names
+    CHECK(!SalPathWin32Alters("\\\\?\\C:\\T\\twin."));       // already exact
+    CHECK(!SalPathWin32Alters(NULL));
+
+    char* p = SalExactPathU8Alloc("C:\\T\\s\\twin.");
+    CHECK(p != NULL && strcmp(p, "\\\\?\\C:\\T\\s\\twin.") == 0);
+    free(p);
+    p = SalExactPathU8Alloc("\\\\server\\share\\gap ");
+    CHECK(p != NULL && strcmp(p, "\\\\?\\UNC\\server\\share\\gap ") == 0);
+    free(p);
+    p = SalExactPathU8Alloc("C:\\T\\s\\twin");
+    CHECK(p != NULL && strcmp(p, "C:\\T\\s\\twin") == 0); // plain stays plain
+    free(p);
+    p = SalExactPathU8Alloc("C:\\T\\CON");
+    CHECK(p != NULL && strcmp(p, "\\\\?\\C:\\T\\CON") == 0);
+    free(p);
+    CHECK(SalExactPathU8Alloc(NULL) == NULL);
+
+    // the round trip of the program's own paste: SalPathFromWAlloc turns the exact form back into the plain path
+    WCHAR* w = SalU8ToWAlloc("\\\\?\\C:\\T\\s\\twin.");
+    char* back = w != NULL ? SalPathFromWAlloc(w) : NULL;
+    CHECK(back != NULL && strcmp(back, "C:\\T\\s\\twin.") == 0);
+    free(back);
+    free(w);
+    w = SalU8ToWAlloc("\\\\?\\UNC\\server\\share\\gap ");
+    back = w != NULL ? SalPathFromWAlloc(w) : NULL;
+    CHECK(back != NULL && strcmp(back, "\\\\server\\share\\gap ") == 0);
+    free(back);
+    free(w);
+}

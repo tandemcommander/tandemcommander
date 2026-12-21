@@ -164,6 +164,41 @@ function Read-Rows([string]$state) {
     return @(Get-Content -LiteralPath $f -Encoding UTF8 | Where-Object { $_.Trim() } | ForEach-Object { $_ | ConvertFrom-Json })
 }
 
+# the groups a state must report (review of 523: a state that ran no row, or stopped half-way, is a failure)
+$wantGroups = $(if (@($Tests -split ',') -contains 'all') { @($AllTests | Where-Object { $_ -ne 'all' }) } else { @($Tests -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ }) })
+function Check-State([string]$state) {
+    $why = @()
+    $so = Join-Path $Out $state
+    $done = Join-Path $so 'DONE'
+    if (-not (Test-Path -LiteralPath $done)) { return @('the state did not finish (no DONE)') }
+    $d = @(Get-Content -LiteralPath $done -Encoding UTF8)
+    $exitLine = @($d | Where-Object { $_ -like 'suite-exit=*' }) | Select-Object -First 1
+    $errLine = @($d | Where-Object { $_ -like 'error=*' }) | Select-Object -First 1
+    if ($exitLine -ne 'suite-exit=0') { $why += "the suite did not end normally ($(if ($exitLine) { $exitLine } else { 'no exit code' }))" }
+    if ($errLine -and $errLine -ne 'error=') { $why += ('the state script failed: ' + $errLine.Substring(6)) }
+    if (-not (Test-Path -LiteralPath (Join-Path $so 'SUITE_DONE'))) { $why += 'the suite did not reach its end (no SUITE_DONE)' }
+    $ran = @(); $gf = Join-Path $so 'groups.txt'
+    if (Test-Path -LiteralPath $gf) { $ran = @(Get-Content -LiteralPath $gf | ForEach-Object { ($_ -split ' ')[0] }) }
+    $missing = @($wantGroups | Where-Object { $ran -notcontains $_ })
+    if ($missing.Count) { $why += ('groups not run: ' + ($missing -join ', ')) }
+    # crash evidence the rows did not take (it came after a row's window, or outside every row): the state fails
+    $crashRows = @(Read-Rows $state | Where-Object { @(@($_.Reasons) | Where-Object { $_ -like 'crash:*' }).Count -gt 0 }).Count
+    if ($crashRows -eq 0) {
+        $ev = 0; $evf = Join-Path $so 'events.txt'
+        if (Test-Path -LiteralPath $evf) { $ev = @(Get-Content -LiteralPath $evf -Encoding UTF8 | Where-Object { $_ -match '\[(Application Error|Windows Error Reporting) 100[01]\]' -and $_ -match 'tandemcommander\.exe' }).Count }
+        $dm = @(Get-ChildItem -LiteralPath (Join-Path $so 'dumps') -File -ErrorAction SilentlyContinue).Count
+        $rp = @(Get-ChildItem -LiteralPath (Join-Path $so 'reports') -File -ErrorAction SilentlyContinue).Count
+        if ($ev + $dm + $rp -gt 0) { $why += "crash evidence no row names: $ev Application-log event(s), $dm dump(s), $rp bug report(s)" }
+    }
+    return $why
+}
+# the sandbox's remote-session clients (one per wsb connect) outlive wsb stop: ended by the run that started them
+function Session-Clients([string]$id) {
+    return @(Get-CimInstance Win32_Process -Filter "Name='WindowsSandboxRemoteSession.exe'" -ErrorAction SilentlyContinue |
+        Where-Object { $_.CommandLine -and $_.CommandLine.Contains($id) })
+}
+$script:ClientsLeft = 0
+
 $summary = New-Object System.Collections.Generic.List[string]
 $fails = 0; $notRun = @(); $script:NotReady = $false
 try {
@@ -221,7 +256,13 @@ try {
 }
 catch { Say ('ERROR: ' + $_.Exception.Message); $notRun += 'run' }
 finally {
-    if ($script:Id -and -not $KeepSandbox) { [void](Wsb @('stop', '--id', $script:Id)); Say "sandbox $($script:Id) stopped" }
+    if ($script:Id -and -not $KeepSandbox) {
+        [void](Wsb @('stop', '--id', $script:Id)); Say "sandbox $($script:Id) stopped"
+        Start-Sleep -Seconds 3
+        foreach ($c in (Session-Clients $script:Id)) { Say "session client $($c.ProcessId) of the sandbox ended"; Stop-Process -Id $c.ProcessId -Force -ErrorAction SilentlyContinue }
+        Start-Sleep -Seconds 2
+        $script:ClientsLeft = @(Session-Clients $script:Id).Count
+    }
     elseif ($script:Id) { Say "sandbox $($script:Id) kept running (-KeepSandbox)" }
     foreach ($s in $stateList) {
         $st = Join-Path $Out "$s\state.txt"
@@ -230,11 +271,16 @@ finally {
             $summary.Add(('{0,-12} {1,-28} {2,-5} {3}{4}' -f $s, $r.Test, $r.Verdict, ((@($r.Reasons) -join '; ')), $(if ($r.Known) { ' [known: ' + $r.Known + ']' } else { '' })))
             if ($r.Verdict -eq 'FAIL') { $fails++ }
         }
+        if ($notRun -notcontains $s -and $notRun -notcontains 'run') {
+            foreach ($why in (Check-State $s)) { $summary.Add(('{0,-12} {1,-28} FAIL  harness: {2}' -f $s, '(state)', $why)); $fails++ }
+        }
     }
     foreach ($s in $notRun) { $summary.Add(('{0,-12} {1,-28} FAIL  not run / not finished' -f $s, '(state)')); $fails++ }
     $hostAfter = Host-Snapshot
     $summary.Add("# host before: $hostBefore")
     $summary.Add("# host after:  $hostAfter  (unchanged: $($hostBefore -eq $hostAfter); clipboard owner now: $(Clipboard-Owner))")
+    if ($script:ClientsLeft -gt 0) { $summary.Add(('{0,-12} {1,-28} FAIL  host: {2} session client(s) of the sandbox still run' -f '(host)', '(processes)', $script:ClientsLeft)); $fails++ }
+    else { $summary.Add("# host processes: no session client of the sandbox left") }
     $pass = @($summary | Where-Object { $_ -match '^\S+\s+\S+\s+PASS' }).Count
     $known = @($summary | Where-Object { $_ -match '^\S+\s+\S+\s+KNOWN' }).Count
     $summary.Add("# total: PASS $pass, FAIL $fails, KNOWN $known")

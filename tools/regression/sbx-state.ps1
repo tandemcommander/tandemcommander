@@ -17,13 +17,15 @@ param(
     [string]$Manifest = ''
 )
 $ErrorActionPreference = 'Continue'
-if ($env:USERNAME -ne 'WDAGUtilityAccount' -and $env:TC523_ALLOW_OUTSIDE_SANDBOX -ne '1') { Write-Output 'NOT RUN: inside Windows Sandbox only'; exit 3 }
+if ($env:USERNAME -ne 'WDAGUtilityAccount') { Write-Output 'NOT RUN: inside Windows Sandbox only'; exit 3 }
 [void][IO.Directory]::CreateDirectory($Out)
 $log = Join-Path $Out 'state.log'
 function L([string]$s) { Add-Content -LiteralPath $log -Value ('{0:HH:mm:ss} {1}' -f (Get-Date), $s) -Encoding UTF8 }
 Add-Type -AssemblyName System.Drawing
 if (-not ('Tc523.LP' -as [type])) { Add-Type -Path (Join-Path $PSScriptRoot 'native.cs') -ReferencedAssemblies System.Drawing }
 $t0 = Get-Date
+# what the host checks (feature 523 review): the suite's exit code (-1 = never started) and any error of this script
+$suiteExit = -1; $errText = ''
 try {
     L "state $State start; user $env:USERNAME; build $Build"
     $exe = 'C:\TC\tandemcommander.exe'
@@ -81,9 +83,10 @@ try {
     if ($Manifest) { $a += @('-Manifest', $Manifest) }
     L ('suite: ' + ($a -join ' '))
     & powershell.exe @a *> (Join-Path $Out 'suite.console.txt')
-    L "suite exit $LASTEXITCODE"
+    $suiteExit = $LASTEXITCODE
+    L "suite exit $suiteExit"
 }
-catch { L ('ERROR ' + $_.Exception.Message + ' @ ' + $_.ScriptStackTrace) }
+catch { $errText = $_.Exception.Message; L ('ERROR ' + $errText + ' @ ' + $_.ScriptStackTrace) }
 finally {
     try {
         & wevtutil.exe epl Application (Join-Path $Out 'Application.evtx') /ow:true 2>&1 | Out-Null
@@ -96,7 +99,8 @@ finally {
         $rd = Join-Path $Out 'reports'
         foreach ($f in @(Get-ChildItem (Join-Path $env:LOCALAPPDATA 'Tandem Commander') -Filter 'TC*.TXT' -ErrorAction SilentlyContinue)) { [void][IO.Directory]::CreateDirectory($rd); Move-Item -LiteralPath $f.FullName -Destination $rd -Force }
     }
-    catch { L ('collect ERROR ' + $_.Exception.Message) }
+    catch { if (-not $errText) { $errText = 'collect: ' + $_.Exception.Message }; L ('collect ERROR ' + $_.Exception.Message) }
     L 'DONE'
-    Set-Content -LiteralPath (Join-Path $Out 'DONE') -Value 'DONE'
+    # the host fails the state unless this says suite-exit=0 and no error
+    Set-Content -LiteralPath (Join-Path $Out 'DONE') -Value @('DONE', "suite-exit=$suiteExit", ('error=' + ($errText -replace '[\r\n]+', ' ')))
 }

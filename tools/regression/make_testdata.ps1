@@ -27,6 +27,7 @@
       w   best-fit characters (fullwidth \ / : " ? *, division slash, ligature) and colliding pairs
       n   NFC vs NFD - two different names that look the same, different content
       s   special names: trailing dot / space, leading space, CON / NUL / AUX / COM1 / LPT1, % & ^ ! ' $
+      p   pairs: 'twin.' beside 'twin', 'gap ' beside 'gap' (a plain Win32 path names the other one)
       c   a component of exactly 255 UTF-16 units (ASCII, CJK, emoji, Czech)
       b   short in UTF-16 (< 260) but over 260 bytes in UTF-8
       lf  one short folder, long file name: full paths 250 / 259 / 260 / 261 / 262
@@ -127,6 +128,16 @@ if ($Verify) {
     # EXTRA: items in the tree that the manifest does not list (mangled or replaced names)
     $scanRoots = @(''); if ($Only) { $scanRoots = @($Only | ForEach-Object { $_.TrimEnd('\') }) }
     $ignore = @('_manifest.csv', '_info.txt')
+    # with -Only, the root's other items too: a stranger beside the checked folders, or a checked folder
+    # under another spelling ('U' for 'u' - the file system finds it either way), is EXTRA (review of 523)
+    if ($Only -and [Tc523.LP]::Kind($RootFull) -eq 1) {
+        $tops = @($Only | ForEach-Object { ($_.TrimEnd('\') -split '\\')[0] })
+        foreach ($n in [Tc523.LP]::Names($RootFull)) {
+            if ($tops -cnotcontains $n -and $ignore -notcontains $n) {
+                $out.Add([pscustomobject]@{ Status = 'EXTRA'; Id = ''; Kind = ''; RelEsc = [Tc523.LP]::Esc($n); PathLen = ($RootFull.Length + 1 + $n.Length); Detail = 'beside the checked folders' })
+            }
+        }
+    }
     foreach ($sr in $scanRoots) {
         $base = if ($sr) { $RootFull + '\' + $sr } else { $RootFull }
         if ([Tc523.LP]::Kind($base) -ne 1) { continue }
@@ -299,6 +310,10 @@ foreach ($n in $sFiles) { Add-File ('s\' + $n[0]) 'special' $n[1] }
 Add-File 's\folder.\inside.txt' 'special' 'folder with a trailing dot'
 Add-File 's\folder_space \inside.txt' 'special' 'folder with a trailing space'
 Add-File 's\LPT1\inside.txt' 'special' 'folder with a reserved name'
+
+# ---------------- p  pairs a plain Win32 path confuses: 'twin.' beside 'twin', 'gap ' beside 'gap' (other content)
+foreach ($n in @(@('twin.', 'trailing dot; its sibling twin exists'), @('twin', 'what Win32 makes of twin.'),
+        @('gap ', 'trailing space; its sibling gap exists'), @('gap', 'what Win32 makes of gap '))) { Add-File ('p\' + $n[0]) 'pair' $n[1] }
 
 # ---------------- c  component of 255
 Add-File ('c\' + 'c255_' + (Rep 'abcdefghij' (255 - 5 - 4)) + '.txt') 'comp255' 'file name 255 ASCII'

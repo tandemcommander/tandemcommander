@@ -154,7 +154,9 @@ Backlog item `long-path-and-unicode-regression-suite`. Branch `523-regression-su
   a full name of MAX_PATH or more; otherwise the shell's "copy" verb is used, and `CreateIContextMenu2`
   gives no menu when one selected name is `dot.`, `space ` or a device name - nothing reached the clipboard,
   without a message. Now the own CF_HDROP is placed also when the shell route gives no menu. Before:
-  `browse_s` FAIL (panel=0 of 17, clipboard empty). After: see try 3.
+  `browse_s` FAIL (panel=0 of 17, clipboard empty). After: see try 3. Extended after review round 1 (SHOULD 3,
+  below): such a selection never goes through the shell's parser, and a path a receiver would read as another
+  item goes as `\\?\` - Ctrl+C of `twin.` beside `twin` put `twin` on the clipboard (older than 523).
 - **P2 - the viewer's title of a long path** (severity 2, `src/viewer3.cpp` `SetViewerCaption`): the title
   was the first 259 bytes of the full name. Now a name of 259 bytes or more shows `...` and the end of the
   path (cut at a whole character), so the file's name is in the title. Before: `view_lp1000` /
@@ -182,3 +184,80 @@ Backlog item `long-path-and-unicode-regression-suite`. Branch `523-regression-su
   saltests `662279 checks, 0 failed` (522: 662,259; +20 of `TestLegacyCp523`).
 - The item's measurement repeated: full run 1 (218 PASS / 2 FAIL / 28 KNOWN, the FAIL = P3) and the P3 re-runs
   (both UTF-8 states and cp1250: `unpack_legacy_cp852` PASS); the negative controls T009 / T010 fail as they must.
+
+## Review
+
+### Round 1 (independent agent, refute-first) + read-only second opinion (codex; agy at its quota)
+
+Reviewer: 2 MUST, 2 SHOULD, 6 NOTE; P1 / P2 / P3 and the maintainer decisions hold. Its measurements:
+saltests 662,279 / 0 failed; `probe/nc_known.ps1` 7 of 7 and the mutant caught.
+
+- **MUST 1 - a state that failed or stopped half-way reported 0 rows and exit 0** (`sbx-state.ps1` wrote `DONE`
+  after any error, the suite's exit code was only logged, the host counted only the rows it found). Now:
+  `DONE` carries `suite-exit=` and `error=`; the suite writes `groups.txt` (each group that ran to its end, with
+  its row count; a group that gave no row adds a harness FAIL row) and `SUITE_DONE`; the host's `Check-State`
+  fails a state without `DONE`, with a suite exit other than 0, a script error, no `SUITE_DONE`, a requested group
+  missing - and (codex 7) crash evidence that no row names (Application Error events of the program, dumps,
+  bug reports). Negative control `probe/nc_state.ps1` (the host's function on made-up state folders): 9 of 9;
+  against a copy without the exit-code and the crash checks 5 wrong.
+- **MUST 2 - every run left `WindowsSandboxRemoteSession.exe` on the host** (one per `wsb connect`, they outlive
+  `wsb stop`): 13 processes, about 3 GB, all with ids of this run's sandboxes (checked against the `host.log`
+  files; `wsb list` empty) - ended. Now the host ends the session clients whose command line holds the run's
+  sandbox id after `wsb stop`, and the summary says `# host processes: no session client of the sandbox left`
+  or fails `(host) (processes)`.
+- **SHOULD 3 - Ctrl+C / Ctrl+X of `twin.` put `twin` on the clipboard when both exist** (older than 523: the shell's
+  parser returns the trimmed name when that item exists - measured by the reviewer; codex 2: P1's plain
+  `C:\A\dot.` would be read as `dot` by a receiver). Fixed here (severity 6 by the scale, but the same code as
+  P1 and the exact route P1 already uses): a selection with an item Win32 would read as another (a name or
+  folder ending with a dot or a space, a DOS device name - `salexactpath.h`, saltests `TestExactPath523`) never
+  goes through the shell's parser; the program's own CF_HDROP carries such a path as `\\?\` (`\\?\UNC\`), so a
+  receiver opens exactly that item or fails; the program's own paste stores it back as its plain path
+  (`CCopyMoveRecord::AllocChars` -> `SalPathFromWAlloc`). Suite: category `p` (`twin.` beside `twin`, `gap `
+  beside `gap`, other content), row `browse_p`, and every browse row fails a clipboard path a receiver would
+  read as another item.
+- **SHOULD 4 - the severity-5 Recycle Bin finding was sent to Inbox.** Kept as an item, reason made precise in
+  the item: its fix changes the engine that permanently deletes the user's data in the flow of 518's standing
+  rule ("a delete to the Recycle Bin goes through `CShellDelete` ... never destroyed without the user's Yes") -
+  rule 11's exception "a fix that would bend a safety rule" - and the `s` case needs a pre-scan of a folder's
+  content before the shell runs, a design of its own.
+- NOTE 5 / codex 4 - KNOWN entries tightened: `copy_unicode` `OK=125`, `delete_unicode` `24 items left`, `pack_c255`
+  names its four items to the end (`$`); checked against full run 1's reasons (7 of 7 still match).
+- NOTE 6 - `contracts/command.md` brought in line (default `-Minutes` 240; exit 105 is for parameters only).
+- NOTE 7 - the `TC523_ALLOW_OUTSIDE_SANDBOX` switch: see below.
+- NOTE 8 - KNOWN rows leave the exit code: the item's decision item (`run-the-long-path-...`) asks the maintainer;
+  every KNOWN row names its owning item in the summary.
+- codex 1 (a legacy name that is valid UTF-8 by chance is read as UTF-8): not changed by P3 - on a UTF-8 system
+  such bytes were read as UTF-8 before, and on a legacy system nothing changed; noted.
+- codex 5 - `Verify -Only` now also reports items beside the checked folders and a checked folder under another
+  spelling (`U` for `u`) as EXTRA.
+- codex 6 - `LP.Tree` throws (or records `ENUM_ERROR`) when a folder cannot be listed or its listing stops
+  early; a delete or move row can no longer count an unreadable folder as gone.
+- codex 7 - `End-Row`: a program that ends before the suite's WM_CLOSE fails `crash: process ended before the
+  close`; crash evidence after a row's window: `Check-State` above.
+- codex 8 (the clipboard's preferred drop effect is set in a second open of the clipboard): older than 523, the
+  long-path route of 027 does the same; noted.
+- codex 9 - the code-page tests: the pure rule is checked exactly; the system part depends on the machine;
+  the sandbox's UTF-8 states measured the fix end to end (P3 after).
+- codex 10 - copy rows verify that the source is whole (`source disk:` reasons, never KNOWN).
+- codex 11 - the suite's ZIP reader checks each entry's CRC-32.
+- codex 12 - P2 checked out; a file name of more than 256 bytes shows its end - by design (never cut inside a
+  letter).
+
+### After round 1
+
+- `.\build.cmd release` and `.\build.cmd` BUILD SUCCEEDED; saltests `662323 checks, 0 failed` (+44: `TestExactPath523`);
+  `check_encoding.py --strict` TOTAL 0, `check_cp_calls.py` OK.
+- **Full run 2** (`-Out %TEMP%\tc523_full2`, all four states, all groups): 21:31:41 - 22:44:05 = **72 minutes**;
+  **224 PASS, 0 FAIL, 28 KNOWN**, exit 0 (`probe/full-run2-summary.txt`, `probe/full-run2-host.log`). Each state
+  63 rows (`groups.txt` lists all ten groups, `SUITE_DONE`, `DONE` with `suite-exit=0` and no error); the same
+  seven KNOWN rows in every state (the tightened entries); `browse_p` PASS (4 of 4, the trimmed names as `\\?\`),
+  `browse_s` PASS (17 of 17), `unpack_legacy_cp852` PASS in all four states. Host: registry and clipboard
+  unchanged; the two session clients of the run's sandbox ended by the run, `no session client of the sandbox
+  left` (checked again afterwards: 0 such processes).
+- `TC523_ALLOW_OUTSIDE_SANDBOX` removed (NOTE 7): `suite.ps1` started on the host with the variable set refuses
+  (`NOT RUN`, exit 3, no folder made).
+- **Negative control of SHOULD 3** (`-Build` the 0.6.1 portable, `-States cp1250-lpe1 -Tests browse`, scripts after
+  the removal above): `browse_p` **FAIL** `names: disk=4 panel=4 missing=1` + `clipboard: 1 path(s) a receiver would
+  read as another item` (notes `MISSING twin.`, `INEXACT C:\T\p\gap `) - 0.6.1 put `twin` on the clipboard for
+  `twin.`; `browse_s` **FAIL** (`panel=0` of 17, P1 before); 18 other rows PASS; host unchanged, no session
+  client left (`probe/nc3-061-browse-summary.txt`).
