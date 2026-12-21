@@ -66,3 +66,10 @@ All fixture entries the measurements put into the Recycle Bin were removed after
 
 See spec *Clarifications*. Design: one IFileOperation helper with a per-item veto sink (no system
 questions, the program asks), a loop that continues after an item set aside, a report afterwards.
+
+## speckit-analyze
+
+One run: 0 CRITICAL, 0 HIGH. MEDIUM D1 (constitution II - the confirmation now asked by the program
+under the system's own condition, and the program's "delete permanently?" question) accepted: a
+data-loss fix, justified in plan.md, recorded in CHANGELOG. LOW F1 (state names) fixed in spec.md;
+LOW C1 (the before-probe uses the build of `main` at HEAD0) noted.

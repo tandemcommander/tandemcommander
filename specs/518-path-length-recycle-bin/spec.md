@@ -149,7 +149,7 @@ system's "file in use" box -> no message; Skip / failure -> "1 item was not dele
 
 ### Key Entities
 
-- **Delete item**: one selected path with its state after the delete - recycled / deleted, cannot be recycled, declined by the user, failed (reason), not reached (cancelled).
+- **Delete item**: one selected path with its state after the delete - pending, recycled / deleted (done), cannot be recycled (set aside), too long for the system (never handed to it), declined by the user, failed (reason), not reached (cancelled). See data-model.md.
 
 ## Success Criteria *(mandatory)*
 
