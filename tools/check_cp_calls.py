@@ -29,7 +29,10 @@ folder built in an x64 configuration; the vendored 7za and exif are reported, no
 sources (not common\dep\), the headers those include and every src\plugins\shared header get the
 full scan above. In addition:
   * the precompiled header of a guarded project includes salnocpcalls.h last, and a source compiled
-    without it includes the guard itself or through its first local header;
+    without it includes the guard itself or through its first local header (the setting is read as
+    an element, an empty or self-closing element, or an attribute; anything but Use / Create counts
+    as "not using"); a ClCompile item's wildcards are expanded, and an item that names no file is a
+    finding; no other file named salnocpcalls.h exists under src;
   * no project file of a guarded project switches C4995 off, and no Directory.Build.props /
     .targets of the repository root or src (MSBuild imports them into every project below);
   * reported, never failed: the off plug-ins (with a text count of call-shaped uses of listed names),
@@ -412,27 +415,68 @@ def project_include_dirs(root, proj_rel):
     return dirs
 
 
-PCH_ELEMENT_RE = r"<PrecompiledHeader[^>/]*>\s*(\w*)\s*</PrecompiledHeader>"
+# a ClCompile item: Include, the attributes after it (metadata may be written as attributes), body
+CLCOMPILE_ITEM_RE = re.compile(r"<ClCompile\s+Include=\"([^\"]+)\"([^>]*?)(/>|>(.*?)</ClCompile>)", re.S)
+PCH_ELEMENT_RE = re.compile(r"<PrecompiledHeader(?=[\s>])[^>]*?(?<!/)>([^<]*)</PrecompiledHeader>")
+PCH_SELF_CLOSING_RE = re.compile(r"<PrecompiledHeader(?=[\s/])[^>]*/>")
+PCH_ATTR_RE = re.compile(r"\bPrecompiledHeader\s*=\s*\"([^\"]*)\"")
+
+
+def pch_values(attrs, body):
+    """The precompiled-header settings of an item or a definition (every configuration): element,
+    self-closing element or attribute. An empty value (as Visual Studio writes it) and anything
+    that is not Use / Create mean "not using precompiled headers" - the safe reading (review 2 and
+    3 of feature 521)."""
+    raw = PCH_ATTR_RE.findall(attrs or "") + PCH_ELEMENT_RE.findall(body or "")
+    raw += ["" for _ in PCH_SELF_CLOSING_RE.findall(body or "")]
+    return set(v.strip() if v.strip() in ("Use", "Create") else "NotUsing" for v in raw)
+
+
+def expand_item(root, proj_dir, include):
+    """The sources of a ClCompile Include: ';'-separated, with MSBuild's * ? ** wildcards expanded
+    relative to the project (review 3: gitclient lists ..\\gc*.cpp). A part that names no file is
+    returned as written (relative to the project), so the caller reports it."""
+    out = []
+    for part in include.split(";"):
+        part = part.strip()
+        if not part:
+            continue
+        if "*" in part or "?" in part:
+            hits = sorted(p for p in glob.glob(os.path.join(proj_dir, part.replace("\\", "/")), recursive=True)
+                          if os.path.isfile(p))
+            if hits:
+                out.extend(rel_of(root, os.path.normpath(p)) for p in hits)
+                continue
+        out.append(rel_of(root, os.path.normpath(os.path.join(proj_dir, part))))
+    return out
+
+
+def project_items(root, proj_rel):
+    """[(Include as written, [rel sources], attrs, body, line)] of the project's ClCompile items."""
+    path = os.path.join(root, proj_rel)
+    if not os.path.exists(path):
+        return []
+    text = read_text(path)
+    return [(m.group(1), expand_item(root, os.path.dirname(path), m.group(1)), m.group(2), m.group(4) or "",
+             text.count("\n", 0, m.start()) + 1) for m in CLCOMPILE_ITEM_RE.finditer(text)]
 
 
 def project_sources(root, proj_rel):
     """[(rel source, pch)] of the project's ClCompile items; pch is 'Use', 'Create' or 'NotUsing'
-    (an item's own setting for any configuration wins over the project's default)."""
+    (an item's own setting wins over the project's default; a setting that is not Use in some
+    configuration counts as NotUsing). A source that does not exist is listed too (the caller
+    reports it)."""
     path = os.path.join(root, proj_rel)
     if not os.path.exists(path):
         return []
-    default = "NotUsing"
+    defaults = set()
     for f in project_imports(root, proj_rel):
         for m in re.finditer(r"<ClCompile>(.*?)</ClCompile>", read_text(os.path.join(root, f)), re.S):
-            pm = re.search(PCH_ELEMENT_RE, m.group(1))
-            if pm and (pm.group(1) or "NotUsing") in ("Use", "NotUsing"):
-                default = pm.group(1) or "NotUsing"
+            defaults |= pch_values("", m.group(1))
+    default = "Use" if defaults and defaults <= {"Use", "Create"} else "NotUsing"
     out = []
-    text = read_text(path)
-    for m in re.finditer(r"<ClCompile\s+Include=\"([^\"]+)\"\s*(/>|>(.*?)</ClCompile>)", text, re.S):
-        src = rel_of(root, os.path.normpath(os.path.join(os.path.dirname(path), m.group(1))))
-        # an empty element (as Visual Studio writes it) means "not using precompiled headers"
-        vals = set(v or "NotUsing" for v in re.findall(PCH_ELEMENT_RE, m.group(3) or ""))
+    for _, sources, attrs, body, _ in project_items(root, proj_rel):
+        vals = pch_values(attrs, body)
         if "NotUsing" in vals:
             pch = "NotUsing"
         elif "Create" in vals:
@@ -441,9 +485,11 @@ def project_sources(root, proj_rel):
             pch = "Use"
         else:
             pch = default
-        if pch == "Use" and src.lower().endswith(".c") and default == "Use" and not vals:
-            pch = "NotUsing" # a C source cannot use the C++ precompiled header
-        out.append((src, pch))
+        for src in sources:
+            p = pch
+            if p == "Use" and src.lower().endswith(".c") and default == "Use" and not vals:
+                p = "NotUsing" # a C source cannot use the C++ precompiled header
+            out.append((src, p))
     return out
 
 
@@ -584,7 +630,11 @@ def plugin_scan_files(root, guarded):
             elif not includes_guard_last(read_text(os.path.join(root, hdr))):
                 findings.append((hdr, 1, "the precompiled header must include salnocpcalls.h last (feature 521)"))
         for src, pch in sources:
-            if is_vendored(src) or not os.path.exists(os.path.join(root, src)):
+            if is_vendored(src):
+                continue
+            if not os.path.isfile(os.path.join(root, src)):
+                findings.append((proj, 1, "a compiled item names no file the check can read: %s (review 3: a "
+                                          "source the check cannot see is not checked)" % src))
                 continue
             files.add(src)
             if pch == "NotUsing" and not source_sees_guard(root, src, inc_dirs):
@@ -659,6 +709,11 @@ def run_scan(root, quiet=False):
     # feature 521: the shipped plug-ins, their helpers and the shell extension
     guarded, report, pfind, off = guarded_projects(root)
     findings += pfind
+    # an include of "salnocpcalls.h" is taken for the guard by its name: no other file of that name
+    # may exist in the tree (review 3 of feature 521)
+    for other in glob.glob(os.path.join(root, "src", "**", "salnocpcalls.h"), recursive=True):
+        if rel_of(root, other) != HEADER_REL.replace("\\", "/"):
+            findings.append((rel_of(root, other), 1, "another salnocpcalls.h would stand in for the guard"))
     core_files = set(rel_of(root, p) for p in scan_files(root))
     plug_files, plug_projects, pfind = plugin_scan_files(root, guarded)
     findings += pfind
@@ -725,19 +780,19 @@ def check_core_project(root):
     text = read_text(path)
     rel = "src/vcxproj/salamand.vcxproj"
     findings = []
-    for m in re.finditer(r"<ClCompile\s+Include=\"([^\"]+)\"\s*(/>|>(.*?)</ClCompile>)", text, re.S):
-        name = m.group(1).replace("/", "\\")
-        body = m.group(3) or ""
-        line = text.count("\n", 0, m.start()) + 1
-        vendored = name.lower().startswith("..\\common\\dep\\")
-        # feature 521: a C source of ours (shexreg.c) includes the guard itself
-        if name.lower().endswith(".c") and not vendored and not source_sees_guard(
-                root, rel_of(root, os.path.normpath(os.path.join(root, "src", "vcxproj", name))), []):
-            findings.append((rel, line, "a C source of the core does not see salnocpcalls.h (no precompiled header): " + name))
-        if name.lower().endswith(".cpp"):
-            for pm in re.finditer(r"<PrecompiledHeader[^>]*>\s*([^<]*)</PrecompiledHeader>", body):
-                if pm.group(1).strip() not in ("Use", "Create"):
-                    findings.append((rel, line, "a core .cpp opts out of the precompiled header (and salnocpcalls.h): " + name))
+    for include, sources, attrs, body, line in project_items(root, rel):
+        vals = pch_values(attrs, body)
+        for src in sources:
+            name = src.lower()
+            vendored = name.startswith("src/common/dep/")
+            if not vendored and not os.path.isfile(os.path.join(root, src)):
+                findings.append((rel, line, "a compiled item names no file the check can read: " + include))
+                continue
+            # feature 521: a C source of ours (shexreg.c) includes the guard itself
+            if name.endswith(".c") and not vendored and not source_sees_guard(root, src, []):
+                findings.append((rel, line, "a C source of the core does not see salnocpcalls.h (no precompiled header): " + src))
+            if name.endswith(".cpp") and "NotUsing" in vals:
+                findings.append((rel, line, "a core .cpp opts out of the precompiled header (and salnocpcalls.h): " + src))
     return findings
 
 
@@ -879,10 +934,17 @@ def plugin_self_test():
             '<ClCompile Include="..\\loose.cpp"><PrecompiledHeader>NotUsing</PrecompiledHeader></ClCompile>\n'
             '<ClCompile Include="..\\viaheader.cpp"><PrecompiledHeader>NotUsing</PrecompiledHeader></ClCompile>\n'
             '<ClCompile Include="..\\empty.cpp">\n  <PrecompiledHeader Condition="x64">\n  </PrecompiledHeader>\n</ClCompile>\n'
+            '<ClCompile Include="..\\w*.cpp" />\n'
+            '<ClCompile Include="..\\attr.cpp" PrecompiledHeader="NotUsing" />\n'
+            '<ClCompile Include="..\\selfclose.cpp">\n  <PrecompiledHeader Condition="x64" />\n</ClCompile>\n'
+            '<ClCompile Include="..\\gone.cpp;..\\none*.cpp" />\n'
             '<ClCompile Include="..\\..\\..\\common\\dep\\v\\v.c"><PrecompiledHeader>NotUsing</PrecompiledHeader></ClCompile>\n')
         put("src/plugins/aa/precomp.cpp", '#include "precomp.h"\n')
         put("src/plugins/aa/precomp.h", "#include <windows.h>\n")
         put("src/plugins/aa/aa.cpp", '#include "precomp.h"\nvoid f() {}\n')
+        put("src/plugins/aa/w1.cpp", '#include "precomp.h"\nvoid w() {}\n')
+        put("src/plugins/aa/attr.cpp", "#include <windows.h>\nvoid a() {}\n")
+        put("src/plugins/aa/selfclose.cpp", "#include <windows.h>\nvoid s() {}\n")
         put("src/plugins/aa/loose.cpp", "#include <windows.h>\nvoid g() {}\n")
         put("src/plugins/aa/own.h", '#include <windows.h>\n#include "../../common/salnocpcalls.h"\n')
         put("src/plugins/aa/viaheader.cpp", '#include "own.h"\nvoid h() {}\n')
@@ -895,6 +957,10 @@ def plugin_self_test():
         check("precomp without guard", any("include salnocpcalls.h last" in m for m in msgs), repr(msgs))
         check("opt-out without guard", any(r == "src/plugins/aa/loose.cpp" for r, _, _ in findings), repr(findings))
         check("empty PrecompiledHeader element is an opt-out", any(r == "src/plugins/aa/empty.cpp" for r, _, _ in findings), repr(findings))
+        check("wildcard item expanded", "src/plugins/aa/w1.cpp" in files, repr(files))
+        check("PrecompiledHeader as an attribute", any(r == "src/plugins/aa/attr.cpp" for r, _, _ in findings), repr(findings))
+        check("self-closing PrecompiledHeader is an opt-out", any(r == "src/plugins/aa/selfclose.cpp" for r, _, _ in findings), repr(findings))
+        check("item naming no file reported", sum("names no file" in m for _, _, m in findings) == 2, repr(findings))
         check("opt-out through its header", not any(r == "src/plugins/aa/viaheader.cpp" for r, _, _ in findings), repr(findings))
         counts = dict(off_plugin_counts(tmp, off, name_forms(["CreateFileA", "DeleteFileA"])))
         check("off plug-in reported", counts.get("bb") == 2, repr(counts))
@@ -903,6 +969,10 @@ def plugin_self_test():
         put("src/plugins/aa/precomp.h", '#include <windows.h>\n#include "../../common/salnocpcalls.h"\n')
         put("src/plugins/aa/loose.cpp", '#include <windows.h>\n#include "../../common/salnocpcalls.h"\nvoid g() {}\n')
         put("src/plugins/aa/empty.cpp", '#include <windows.h>\n#include "../../common/salnocpcalls.h"\nvoid e() {}\n')
+        put("src/plugins/aa/attr.cpp", '#include <windows.h>\n#include "../../common/salnocpcalls.h"\nvoid a() {}\n')
+        put("src/plugins/aa/selfclose.cpp", '#include <windows.h>\n#include "../../common/salnocpcalls.h"\nvoid s() {}\n')
+        put("src/plugins/aa/gone.cpp", '#include "precomp.h"\n')
+        put("src/plugins/aa/none1.cpp", '#include "precomp.h"\n')
         put("plugins.cfg", "aa=on\nbb=off\n")
         guarded, report, pfind, off = guarded_projects(tmp)
         files, projs, findings = plugin_scan_files(tmp, guarded)

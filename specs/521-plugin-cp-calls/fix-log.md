@@ -214,3 +214,30 @@ No MUST. SHOULD / NOTE, each checked and handled:
 Re-run by the reviewer: a negative control in 54 source folders of the 21 plug-ins (all refuse an
 added call, a marked one compiles), `/W0`, `/w`, `/wd4995` do not switch the guard off, saltests
 662,211 / 0, encoding guard 0, conversions read without further finding.
+
+### Round 3 (independent agent, at 0b741ac0a)
+
+1. **MUST**: Git Client lists 19 sources with a wildcard (`<ClCompile Include="..\gc*.cpp">`); the
+   check took it as a literal path, found no such file and skipped it without a word - a
+   `#pragma warning(disable : 4995)` in `gcops.cpp` turned the guard off with build and check green
+   (the reviewer compiled it: exit 0). Nothing the check flags is in them today. **Fixed**: ClCompile
+   items are parsed once (`project_items`): `;`-separated parts, `*` / `?` / `**` expanded relative to
+   the project, and a part that names no file is a finding (also in the core project). Negative
+   control: the pragma appended to `gcops.cpp` -> `gcops.cpp:1753: C4995 may only be suppressed by a
+   marked line`, FAILED; restored -> OK. The reviewer's comparison of every source in the Release
+   compile logs with the check's scan set (`%TEMP%\rv521\cmp.py`) now prints no difference.
+2. SHOULD: the precompiled-header setting written as an attribute
+   (`<ClCompile Include="x.cpp" PrecompiledHeader="NotUsing" />`) or as a self-closing element was not
+   read. **Fixed** (`pch_values`: element, empty or self-closing element, attribute; any value but
+   Use / Create counts as NotUsing - the safe reading).
+3. NOTE: the project default took the last setting read, regardless of configuration and in the wrong
+   order of project and sheets. **Fixed** the safe way: the default is Use only when every setting of
+   the project and its sheets is Use / Create.
+4. NOTE: `project_imports` follows one level; the only deeper import (`x64.props` -> `root.props`) has
+   no compile settings and is scanned for a switch. **Accepted.**
+5. NOTE: an include is taken for the guard by its name. **Fixed**: any other `salnocpcalls.h` under
+   `src` is a finding (tested with a stub: 1 finding).
+6. Re-checked by the reviewer: the round-2 DB Viewer fix (six non-PCH plug-in sources in the logs, all
+   guarded); the C4005 `min` warning in `dbflib.cpp` is on main too (not new).
+
+Self-test 69 checks, 0 failed (wildcard, attribute, self-closing, an item naming no file).
