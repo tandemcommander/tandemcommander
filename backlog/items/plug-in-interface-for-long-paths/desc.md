@@ -7,12 +7,12 @@ area: plugin-api
 source: manual
 who: agent
 created: 2026-12-20
-updated: 2026-12-20
+updated: 2026-12-21
 verified: -
 effort: L
 feature: -
 related: [259-byte-limits-kept, changing-to-a-plug-in-path-cuts-the-name-to-focus-at-259, ftp-local-long-paths, plugin-ansi-services-interface-decision, registry-editor-shows-up-to-five-too-long-boxes-on-each, relative-path-under-a-deep-plug-in-file-system-path-is]
-depends-on: [one-path-length-rule-and-the-recycle-bin-limit]
+depends-on: []
 reason: -
 ---
 
@@ -206,3 +206,4 @@ focusing an existing other item.
 - 2026-12-20 — merged with relative-path-under-a-deep-plug-in-file-system-path-is, registry-editor-shows-up-to-five-too-long-boxes-on-each, changing-to-a-plug-in-path-cuts-the-name-to-focus-at-259 to save runs (maintainer 2026-12-20)
 - 2026-12-20 — merge note
 - 2026-12-20 — maintainer decisions 2026-12-20: never split, ten attempts
+- 2026-12-21 — dependency one-path-length-rule-and-the-recycle-bin-limit done in feature 518

@@ -7,12 +7,12 @@ area: long-paths
 source: manual
 who: agent
 created: 2026-12-20
-updated: 2026-12-20
+updated: 2026-12-21
 verified: -
 effort: L
 feature: -
-related: [259-byte-limits-kept, one-path-length-rule-and-the-recycle-bin-limit]
-depends-on: [one-path-length-rule-and-the-recycle-bin-limit]
+related: [259-byte-limits-kept]
+depends-on: []
 reason: -
 ---
 
@@ -68,3 +68,4 @@ Found on 2026-12-20 while checking a comparison of the Open Salamander forks mad
 - 2026-12-20 — maintainer decision 2026-12-20 recorded: lengths follow Windows
 - 2026-12-20 — maintainer decision 2026-12-20 recorded: as good as Windows or better
 - 2026-12-20 — maintainer decisions 2026-12-20: never split, ten attempts
+- 2026-12-21 — dependency one-path-length-rule-and-the-recycle-bin-limit done in feature 518

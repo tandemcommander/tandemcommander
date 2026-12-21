@@ -299,6 +299,8 @@ still shows a few "too long path name" boxes (Inbox `registry-editor-shows-up-to
 - [ ] Translated menus show their own popup captions (feature 517): in Czech (and one more enabled language) open the internal viewer (F3 on a text file) and File Comparator (Plugins > File Comparator) - expected: every top menu has its own caption (Czech viewer: Soubor, Jiné soubory (submenu), Upravit, Najít, Zobrazit, Možnosti, Nápověda), none repeats "Nápověda"; in French the Find window (Alt+F7) Alt+O still focuses the Nom field.
 - [ ] Recycle Bin confirmation asked by the program (feature 518): turn on Windows' Recycle Bin properties > "Display delete confirmation dialog", select two files in a panel, press Delete (Use Recycle Bin: all) - expected: the program's "Confirm Delete" box "Are you sure you want to move 2 files to the Recycle Bin?"; No leaves both, Yes puts both into the Recycle Bin and no system question follows; the same in the Find window (Delete on two found files). Turn the setting back afterwards. Not driven (the probe does not change the user's shell settings).
 - [ ] Find window Shift+Delete (feature 518): find two files, select them, Shift+Delete - expected: Windows' own "permanently delete these 2 items?" question; No keeps both and shows no message, Yes deletes both and they leave the list. Not driven (needs a real Shift key).
+- [ ] Recycle Bin on a drive set to "Don't move files to the Recycle Bin" (feature 518): in the Recycle Bin properties choose that option for one drive (a USB stick or a second disk), select two files there in a panel and press Delete (Use Recycle Bin: all) - expected: nothing is destroyed without a question: one "cannot be moved to the Recycle Bin - delete them permanently?" question naming both files (default No); No keeps both and the report lists them, Yes deletes both. Turn the option back afterwards. Not driven (the probe does not change the user's Recycle Bin settings).
+- [ ] The system's Recycle Bin windows in front of the program (feature 518): the operation now runs in the system's helper process (dllhost.exe) - put about 2,000 files into the Recycle Bin from a panel, and recycle a file that another program holds open - expected: the system's progress window and its "file in use" box appear in front of Tandem Commander (not behind it, not on the taskbar only), Skip / Cancel work, and the program's own question and report come after them. Not driven (the probe runs on a hidden desktop, focus and z-order are not real there).
 
 ## Log
 
@@ -395,6 +397,7 @@ still shows a few "too long path name" boxes (Inbox `registry-editor-shows-up-to
 - 2026-12-18 — edited Steps
 - 2026-12-18 — privacy line: 512 branches deleted, 511 hotkey captures masked; context-menu captures still to decide
 - 2026-12-20 — extended: Disk Map on a very large drive (feature 514)
+- 2026-12-21 — added to Steps
 - 2026-12-21 — added to Steps
 - 2026-12-21 — added to Steps
 - 2026-12-21 — added to Steps

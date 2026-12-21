@@ -30,7 +30,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 | Translations (pipeline, policy, pins) | 038, 039, 055, 409, 462 (Git terminology, access-key clashes), 517 (popup and string identity, menu check); string additions in 084, 101, 106, 123, 420, 421 |
 | Rebrand, identity | 046 |
 | Encoding: UTF-8 / WTF-8 contracts, names, dialogs, titles | 052, 058, 066, 068, 069, 075, 092, 093, 100, 101, 121, 248, 256, 261, 264, 283, 289, 300, 379, 381, 397, 398, 445, 446, 453, 464, 465 |
-| Long paths, buffers | 088, 095, 097, 098, 121, 251, 259, 270, 274, 276, 280, 286, 291, 293, 295, 298, 299, 301, 304, 305, 311, 315, 380, 386, 389, 392, 468, 469, 498, 516 |
+| Long paths, buffers | 088, 095, 097, 098, 121, 251, 259, 270, 274, 276, 280, 286, 291, 293, 295, 298, 299, 301, 304, 305, 311, 315, 380, 386, 389, 392, 468, 469, 498, 516, 518 |
 | Data-loss guards (same file, links, safe replace, pack over source) | 098, 099, 103, 105, 106, 107, 119, 249, 253, 263, 268, 272, 281, 292, 294, 296, 297, 343, 390, 391, 406, 433 |
 | Archives in the core, disk cache, external archivers | 084, 095, 096, 097, 108, 109, 112, 144, 252, 260, 273, 275, 306, 308, 309, 310, 316, 317, 318, 319, 321, 325, 326, 327, 328, 329, 330, 331, 332, 333, 334, 335, 336, 337, 338, 339, 340, 349, 350, 351, 352, 353, 354, 355, 356, 357, 358, 359, 360, 361, 362, 363, 364, 365, 366, 367, 368, 369, 370, 377, 378, 382, 383, 393, 394, 395, 396, 400, 401, 402, 403, 471, 475, 478, 479, 484, 488, 492, 499, 500, 501, 502, 505, 509 |
 | ZIP plug-in | 086, 094, 106, 110, 113, 119, 271, 290, 320, 399, 480, 481, 490 |
@@ -9696,3 +9696,41 @@ a few early ones are out of sequence).
   / 66 menus -> 0; built `.slg` 48 menus -> 0; 28 unit tests (22 of 25 fail on main); four
   refute-first reviews (1: MUST build check on disabled languages; 2: no MUST, carry across moved
   commands; 3: MUST the French Find Alt+O; 4: clean) plus a read-only second opinion.
+- 518-path-length-recycle-bin: deleting to the Recycle Bin destroyed items without a word - a folder
+  holding a path longer than the shell recycles was deleted permanently, and once one item of an
+  operation was destroyed the rest of the operation went with it (Find's Delete too); the panel and
+  the worker counted the limit in UTF-8 bytes, so a Cyrillic folder of 184 units (324 bytes) was
+  refused as "too long". Now every delete to the Recycle Bin (panel, worker for masks, Find) goes
+  through `CShellDelete` (`salshdelete.h/.cpp`): `IFileOperation` with a sink whose `PreDeleteItem`
+  vetoes an item the shell offers without `TSF_DELETE_RECYCLE_IF_POSSIBLE` (the veto stops before
+  anything is touched, also across processes); the operation runs in the system's surrogate
+  (`CLSCTX_LOCAL_SERVER`, `dllhost.exe`, not long-path aware - as deep as File Explorer; the own
+  process is the fallback); the set-aside items are named in one question (delete permanently, cannot
+  be restored, default No), and a report lists what is still there with the reason (copy-engine codes
+  mapped to Win32 texts, `SalShDelErrorCode`). Lengths are counted in UTF-16 units (`salpathfits.h`,
+  `SalPathFitsU8`; the shell's parse limit 32,746).
+  - **The limit, measured:** out of process 259 UTF-16 units of the path's short (8.3) form (or of the
+    path, whichever is shorter - a 3,000-unit path of 200-letter folders is recycled), in process 259
+    units of the path; a volume without 8.3 names (most data drives) has short form = path.
+  - **Traps:** one long FILE in a batch makes the shell offer every item of it without the recycle flag
+    (classic-length batch, longer items alone shortest first, a retry alone only for a batch
+    set-aside); `GetAnyOperationsAborted` is TRUE also after a skip and `PerformOperations` may succeed
+    after a cancel (cancel by code only); each shell operation costs ~2 s (network / removable / SUBST
+    drives and drives that refused a classic-length item set aside up front - learnt only from a path of
+    classic length, never through a link; size and depth limits learnt per volume); a name ending with
+    a space or a dot is trimmed by the shell (never handed over); "30 separators" (review 8) was an
+    artefact of folders whose short names were 8 letters; MSBuild's file tracker ignores `%TEMP%`, so an
+    incremental build of a worktree there misses header changes (rebuild a negative control).
+  - **Left:** short-form lookups for every item and the walk's measure (Inbox
+    `recycle-bin-delete-reads-the-short-form-of-every-item-before`); the probe's guard against a running
+    surrogate (Inbox); over-quota files, `LongPathsEnabled=0`, paths of 32,747-32,766 units not measured;
+    the masks mode clears the read-only attribute as before; person checks (the program's own recycle
+    question, Find Shift+Delete, a "don't move to the Recycle Bin" drive, the surrogate's windows in
+    front) are release-checklist lines.
+  - From backlog item `one-path-length-rule-and-the-recycle-bin-limit` (merged with
+    `recycle-bin-delete-that-ends-half-done-is-not-reported`). Probe `rb518_probe.ps1` 9 PASS / 7 FAIL
+    (build of `main`) -> 40 PASS / 0 FAIL (20 rows); saltests 662,100 checks (`TestPathFits518`,
+    `TestShellDelete518`); ten refute-first reviews (1-9 each with a MUST: one operation per refused
+    item, SUBST drives, mixed volumes, the drive type through links, the volume of a link, two speed
+    limits, the surrogate, the short-form rule; 10: no MUST, severity 1-3 to Inbox) plus read-only
+    second opinions.

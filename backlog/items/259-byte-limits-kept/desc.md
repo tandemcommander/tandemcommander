@@ -11,8 +11,8 @@ updated: 2026-12-21
 verified: -
 effort: L
 feature: -
-related: [archive-update-copy-selected-to-refuses-long-targets, compare-directories-misses-a-case-only-pair-beside-a-soft, compare-directories-refuses-paths-over-259-bytes, fixed-path-buffers-in-the-core-replaced-by-a-path-type, one-path-length-rule-and-the-recycle-bin-limit, plug-in-interface-for-long-paths, rescue-path-goes-to-the-windows-drive-root-when-documents, the-archiver-auto-configuration-folder-list-shows-a-259-byte, user-menu-list-commands-refused-when-the-first-selected-item]
-depends-on: [one-path-length-rule-and-the-recycle-bin-limit]
+related: [archive-update-copy-selected-to-refuses-long-targets, compare-directories-misses-a-case-only-pair-beside-a-soft, compare-directories-refuses-paths-over-259-bytes, fixed-path-buffers-in-the-core-replaced-by-a-path-type, plug-in-interface-for-long-paths, rescue-path-goes-to-the-windows-drive-root-when-documents, the-archiver-auto-configuration-folder-list-shows-a-259-byte, user-menu-list-commands-refused-when-the-first-selected-item]
+depends-on: []
 reason: -
 ---
 
@@ -261,3 +261,4 @@ Merged from `the-archiver-auto-configuration-folder-list-shows-a-259-byte` (The 
 - 2026-12-20 — maintainer decisions 2026-12-20: never split, ten attempts
 - 2026-12-21 — review:516 - one more site: user menu item names and commands are stored, loaded (mainwnd2.cpp registry load), checked (dialogs4.cpp feature 251) and run (mainwnd4.cpp ExpandCommand2) in MAX_PATH bytes; feature 516 therefore refuses aloud a file dropped onto the user menu bar whose name or command does not fit 259 bytes (SalUMDropItemTexts); lifting that limit belongs here
 - 2026-12-21 — review:516 (round 2) - the previous line is superseded: 516 lifted the user menu limits for an item name and command (load, configuration check, run, icon, tooltip, import) to fewer than 32767 UTF-16 units; still byte-limited here: arguments (USRMNUARGS_MAXLEN), initial directory and icon (MAX_PATH), a name typed in the configuration list (shared list buffer)
+- 2026-12-21 — dependency one-path-length-rule-and-the-recycle-bin-limit done in feature 518

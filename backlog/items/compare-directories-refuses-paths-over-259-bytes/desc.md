@@ -7,11 +7,11 @@ area: long-paths
 source: manual
 who: agent
 created: 2026-12-20
-updated: 2026-12-20
+updated: 2026-12-21
 verified: -
 effort: M
 feature: -
-related: [compare-directories-misses-a-case-only-pair-beside-a-soft, one-path-length-rule-and-the-recycle-bin-limit]
+related: [compare-directories-misses-a-case-only-pair-beside-a-soft]
 depends-on: []
 reason: merged into 259-byte-limits-kept to save runs - one run does the work of both; maintainer 2026-12-20
 ---
@@ -52,3 +52,4 @@ Found on 2026-12-20 while checking a comparison of the Open Salamander forks mad
 - 2026-12-20 — moved to Next
 - 2026-12-20 — maintainer decision 2026-12-20 recorded: lengths follow Windows
 - 2026-12-20 — moved to Rejected: merged into 259-byte-limits-kept to save runs - one run does the work of both; maintainer 2026-12-20
+- 2026-12-21 — related item one-path-length-rule-and-the-recycle-bin-limit done in feature 518

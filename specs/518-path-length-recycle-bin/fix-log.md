@@ -578,3 +578,29 @@ system's own "file in use" box (Retry / Cancel) shown in the masks mode. On 70e2
   TOTAL 0; full probe (`probe/result_after.txt`, 2026-12-21 09:35): **PASS 40, FAIL 0, NOT DRIVEN 0**
   (20 rows, RUN and END each), registry restored and identical (SHA-256), no fixture or Recycle Bin
   entry left.
+
+### Review 10 (independent agent, refute-first; HEAD 32b353efe)
+
+No MUST. Earlier MUST findings do not reproduce. Probe rows NOSHORT, LONGOK, CYR, SETASIDE-NO re-run on
+the HEAD build: PASS 8, FAIL 0 (registry identical); saltests 662,100 / 0 failed; decisions 1-3
+followed, decision 4 "not followed (procedure)" valid. Claims the reviewer tried to break and could
+not: the `$I` record of an item recycled out of process keeps the long path (not the 8.3 form); a
+249-unit path with a 645-unit short form is recycled in and out of process (the surrogate's rule is
+"path or short form within 259" - `ItemDepth`'s minimum and the classic-length guard of the volume rule
+hold); the masks mode is not slowed by the surrogate (35.8 vs 31.6 ms per file).
+
+- **SHOULD-1** (severity 3, speed): `ItemDepth` reads the short form (`GetShortPathNameW` twice) of
+  every pending item, also of a path within 259 units - 0.19 ms per item locally, 1.7 ms through
+  `\\localhost\C$` (5,000 items 8.4 s) before the progress window appears.
+- **NOTE-1** (severity 2): the folder walk adds short names from a top that is the minimum of the two
+  measures; where short names are longer than names the walk can exceed both - a folder Windows would
+  recycle could be asked about (default No; nothing lost).
+- **NOTE-2** (severity 1, probe only, not measured): a surrogate already running on the Default desktop
+  might be reused by the probe and show its boxes on the real screen.
+
+A round with only severity 1-3 findings closes the run (maintainer's instruction of 2026-12-21 and the
+standing rule): not fixed here, recorded in Inbox - `recycle-bin-delete-reads-the-short-form-of-every-item-before`
+(SHOULD-1 and NOTE-1) and `recycle-bin-probe-of-518-runs-while-a-file-operation` (NOTE-2). The reviewer's
+fixtures were under `%TEMP%\tc518r10` and its Recycle Bin entries purged by original path (322 of its
+own); `git status` clean after the review.
+

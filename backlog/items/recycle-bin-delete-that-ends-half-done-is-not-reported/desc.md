@@ -7,11 +7,11 @@ area: file-ops
 source: manual
 who: agent
 created: 2026-12-20
-updated: 2026-12-20
+updated: 2026-12-21
 verified: -
 effort: M
 feature: -
-related: [one-path-length-rule-and-the-recycle-bin-limit, cloud-placeholder-deep-path-onedrive]
+related: [cloud-placeholder-deep-path-onedrive]
 depends-on: []
 reason: merged into one-path-length-rule-and-the-recycle-bin-limit to save runs - one run does the work of both; maintainer 2026-12-20
 ---
@@ -54,3 +54,4 @@ Found on 2026-12-20 while checking a comparison of the Open Salamander forks mad
 - 2026-12-20 — relations added
 - 2026-12-20 — moved to Next
 - 2026-12-20 — moved to Rejected: merged into one-path-length-rule-and-the-recycle-bin-limit to save runs - one run does the work of both; maintainer 2026-12-20
+- 2026-12-21 — related item one-path-length-rule-and-the-recycle-bin-limit done in feature 518
