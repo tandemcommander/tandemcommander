@@ -11,6 +11,7 @@
 #include "../../common/salarcname.h" // feature 479: member names made safe (087)
 #include "dialogs.h"
 #include "splloadstru8.h" // feature 130
+#include "spllegacycp.h"  // feature 523: legacy names on a UTF-8 system
 
 #include "uncab.rh"
 #include "uncab.rh2"
@@ -226,8 +227,10 @@ static BOOL CabNameToU8(const char* name, int attribs, char* buf, int bufSize)
         lstrcpy(buf, name);
         return TRUE;
     }
+    // the local ANSI code page - on a system with "Beta: Use Unicode UTF-8" the legacy code page of its
+    // locale (feature 523, spllegacycp.h: CP_ACP is UTF-8 there and turned every non-ASCII letter into U+FFFD)
     WCHAR w[CB_MAX_FILENAME];
-    if (MultiByteToWideChar(CP_ACP, 0, name, -1, w, CB_MAX_FILENAME) == 0)
+    if (MultiByteToWideChar(SplLegacyNameCodePage(CP_ACP, name, lstrlen(name)), 0, name, -1, w, CB_MAX_FILENAME) == 0)
         return FALSE;
     return SplWToU8(w, buf, bufSize) != 0;
 }

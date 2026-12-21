@@ -9,6 +9,7 @@
 #include "gzip/gzip.h"
 #include "rpm/rpm.h"
 #include "splloadstru8.h" // feature 130
+#include "spllegacycp.h"  // feature 523: legacy names on a UTF-8 system
 #include "../../common/salcasetwins.h" // feature 252: names that differ only in case
 
 #include "tar.rh"
@@ -150,15 +151,18 @@ BOOL ConvertNameToU8(char*& name)
     if (SplStoredNameIsU8(name))
         return TRUE; // ASCII, UTF-8 or WTF-8 (the POSIX/GNU convention) -> keep the bytes as they are
 
-    // legacy archive: read the bytes in the system ANSI code page
-    int wLen = MultiByteToWideChar(CP_ACP, 0, name, -1, NULL, 0);
+    // legacy archive: read the bytes in the system ANSI code page - on a system with "Beta: Use
+    // Unicode UTF-8" in the legacy code page of its locale (feature 523, spllegacycp.h: CP_ACP is
+    // UTF-8 there and turned every non-ASCII letter into U+FFFD)
+    UINT cp = SplLegacyNameCodePage(CP_ACP, name, (int)strlen(name));
+    int wLen = MultiByteToWideChar(cp, 0, name, -1, NULL, 0);
     if (wLen <= 0)
         return TRUE; // undecodable either way -> leave the bytes untouched
     WCHAR* w = (WCHAR*)malloc(wLen * sizeof(WCHAR));
     if (w == NULL)
         return FALSE;
     char* u8 = NULL;
-    if (MultiByteToWideChar(CP_ACP, 0, name, -1, w, wLen) > 0)
+    if (MultiByteToWideChar(cp, 0, name, -1, w, wLen) > 0)
         u8 = SplWToU8Alloc(w);
     free(w);
     if (u8 == NULL)

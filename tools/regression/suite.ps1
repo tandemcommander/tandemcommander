@@ -43,8 +43,9 @@ $T['browse'] = {
             $badPath = @($drop | Where-Object { -not [Tc523.LP]::Exists($_) })
             $r.Disk = "disk=$($real.Count) panel=$($names.Count) missing=$($missing.Count) extra=$($extra.Count) not-existing=$($badPath.Count)"
             if ($missing.Count -or $extra.Count -or $badPath.Count -or $names.Count -eq 0) { Fail $r ('names: ' + $r.Disk) }
-            # a path Win32 would read as another item ('twin.' -> 'twin', 'CON' -> the device) must come in its \\?\ form
-            $inexact = @($drop | Where-Object { -not $_.StartsWith('\\?\') -and ($_.Substring(3) -split '\\' | Where-Object { $_ -match '[. ]$' -or $_ -match '^(CON|PRN|AUX|NUL|COM\d|LPT\d)( *\.|$| *$)' }) })
+            # a path Win32 would read as another item ('twin.' -> 'twin', a bare 'NUL' -> the device) must come in its
+            # \\?\ form; a device name with an extension ('NUL.txt') is an ordinary file on Windows 11 and stays plain
+            $inexact = @($drop | Where-Object { -not $_.StartsWith('\\?\') -and ($_.Substring(3) -split '\\' | Where-Object { $_ -match '[. ]$' -or $_ -match '^(CON|PRN|AUX|NUL|COM\d|LPT\d)$' }) })
             if ($inexact.Count) { Fail $r ("clipboard: $($inexact.Count) path(s) a receiver would read as another item"); $r.Notes += @($inexact | Select-Object -First 6 | ForEach-Object { 'INEXACT ' + (Esc $_) }) }
             $r.Notes += @($missing | Select-Object -First 20 | ForEach-Object { 'MISSING ' + (Esc $_) })
             $r.Notes += @($extra | Select-Object -First 20 | ForEach-Object { 'PANEL ' + (Esc $_) })
@@ -324,14 +325,15 @@ $T['pack'] = {
 
 # ---------------- unpack (Alt+F9) and copying out of a browsed archive
 $T['unpack'] = {
-    foreach ($z in 'unicode', 'longpath', 'legacy_cp852') {
-        $r = New-Row "unpack_$z" 'unpack (Alt+F9)' "z\$z.zip"
-        Fresh 'C:\A'; Fresh 'C:\B'; [Tc523.LP]::CopyTree("$TD\z\$z.zip", "C:\A\$z.zip")
+    # legacy_cp1250.tar / .cab / .iso: the TAR, UnCAB and UnISO plug-ins read a legacy name like ZIP (review 2 of 523)
+    foreach ($z in 'unicode.zip', 'longpath.zip', 'legacy_cp852.zip', 'legacy_cp1250.tar', 'legacy_cp1250.cab', 'legacy_cp1250.iso') {
+        $r = New-Row ('unpack_' + (($z -replace '\.zip$', '') -replace '\.', '_')) 'unpack (Alt+F9)' "z\$z"
+        Fresh 'C:\A'; Fresh 'C:\B'; [Tc523.LP]::CopyTree("$TD\z\$z", "C:\A\$z")
         $app = Start-Tc $r 'C:\A' 'C:\B'
         if (Alive $app) {
             Focus-First $app
             [void](Do-Op $app $r $CM.UNPACK { param($d) Set-Field $d 210 'C:\B' } 600)
-            [void](Verify-Disk $r 'C:\B' '' "$TD\z\$z.zip.manifest.csv")
+            [void](Verify-Disk $r 'C:\B' '' "$TD\z\$z.manifest.csv")
         }
         Done $app $r
     }

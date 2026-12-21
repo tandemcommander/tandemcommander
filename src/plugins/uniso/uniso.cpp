@@ -8,6 +8,7 @@
 #include "isoimage.h"
 #include "dialogs.h"
 #include "splloadstru8.h" // feature 130
+#include "spllegacycp.h"  // feature 523: legacy names on a UTF-8 system
 #include "../../common/salcasetwins.h" // feature 326: Rock Ridge names that differ only in case (252)
 #include "../../common/salarcname.h"   // feature 327: names of the image made safe (087)
 
@@ -148,10 +149,12 @@ void EnsureU8Name(char* name, int bufSize)
     if (SplStoredNameIsU8(name))
         return;
 
-    // the bytes are not UTF-8 -> the image was produced with a legacy ANSI code page
+    // the bytes are not UTF-8 -> the image was produced with a legacy ANSI code page; on a system with
+    // "Beta: Use Unicode UTF-8" the legacy code page of its locale (feature 523, spllegacycp.h: CP_ACP is
+    // UTF-8 there and turned every non-ASCII letter into U+FFFD)
     WCHAR w[U8_MAX_NAME];
     char u8[U8_MAX_NAME];
-    if (MultiByteToWideChar(CP_ACP, 0, name, -1, w, U8_MAX_NAME) == 0 ||
+    if (MultiByteToWideChar(SplLegacyNameCodePage(CP_ACP, name, (int)strlen(name)), 0, name, -1, w, U8_MAX_NAME) == 0 ||
         SplWToU8(w, u8, sizeof(u8)) == 0 || (int)strlen(u8) >= bufSize)
     {
         return; // cannot convert or would not fit -> leave the bytes untouched

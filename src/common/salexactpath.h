@@ -10,15 +10,18 @@
 // A path the program hands to another program (Ctrl+C / Ctrl+X: a CF_HDROP on the clipboard)
 // must name the same file there. A plain Win32 path is normalised by the receiver: a component
 // that ends with a dot or a space loses them ('twin.' -> 'twin', 'gap ' -> 'gap' - another file
-// when that one exists), and a DOS device name ('CON', 'aux', 'COM1.log') opens the device. The
-// shell's own parser does the same: with 'twin' beside 'twin.' it returned 'twin' for 'twin.'
-// (review of 523), so Ctrl+C of 'twin.' put 'twin' on the clipboard.
+// when that one exists), and a bare DOS device name ('NUL', 'con') names the device. The shell's
+// own parser does the same: with 'twin' beside 'twin.' it returned 'twin' for 'twin.' (review of
+// 523), so Ctrl+C of 'twin.' put 'twin' on the clipboard. A device name with an extension
+// ('NUL.txt', 'COM1.log', 'CON .txt') is an ordinary file on Windows 11 (measured on build 26300:
+// GetFullPathNameW and SHParseDisplayName keep it) and stays a plain path, which Explorer can parse.
 //
 //   SalComponentWin32Alters   one path component that Win32 would read as another name or a device
 //   SalPathWin32Alters        any component of a full path (after its root) does
 //   SalExactPathU8Alloc       the path as it is, or its \\?\ form (\\?\UNC\ for \\server\share)
 //                             when Win32 would alter it - the receiver then opens exactly that
 //                             item or fails, never another one
+//   SalExactPathHasPlainForm  a wide \\?\X:\ or \\?\UNC\ path - one that has a plain Win32 form
 //
 // Header-only, no globals; saltests checks it.
 //
@@ -36,13 +39,8 @@ inline BOOL SalComponentWin32Alters(const char* s, const char* end)
     char last = *(end - 1);
     if (last == '.' || last == ' ')
         return TRUE; // Win32 strips trailing dots and spaces (also ".", "..", "..." - never in a full path)
-    // a DOS device name: the stem before the first dot, without trailing spaces
-    const char* stemEnd = s;
-    while (stemEnd < end && *stemEnd != '.')
-        stemEnd++;
-    while (stemEnd > s && *(stemEnd - 1) == ' ')
-        stemEnd--;
-    size_t n = (size_t)(stemEnd - s);
+    // a bare DOS device name (the whole component; with trailing dots or spaces it is caught above)
+    size_t n = (size_t)(end - s);
     static const char* const dev3[] = {"CON", "PRN", "AUX", "NUL"};
     if (n == 3)
     {
@@ -121,4 +119,17 @@ inline char* SalExactPathU8Alloc(const char* path)
     memcpy(res, prefix, prefixLen);
     memcpy(res + prefixLen, path + skip, len - skip + 1);
     return res;
+}
+
+// a wide \\?\X:\... or \\?\UNC\... path: SalPathFromWAlloc turns it into the plain path of the same
+// item. Any other \\?\ path (\\?\Volume{...}\, \\?\GLOBALROOT\...) has no plain form: stripping
+// its prefix would leave a relative path - it is kept as it is (review 2 of 523)
+inline BOOL SalExactPathHasPlainForm(const WCHAR* path)
+{
+    if (path == NULL || wcsncmp(path, L"\\\\?\\", 4) != 0)
+        return FALSE;
+    const WCHAR* p = path + 4;
+    if (((p[0] >= L'A' && p[0] <= L'Z') || (p[0] >= L'a' && p[0] <= L'z')) && p[1] == L':' && p[2] == L'\\')
+        return TRUE;
+    return wcsncmp(p, L"UNC\\", 4) == 0;
 }

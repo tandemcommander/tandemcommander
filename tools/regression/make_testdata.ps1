@@ -37,7 +37,8 @@
       dp  deep nesting (150 levels of 2 characters)
       t   texts in several encodings for find and view + a binary file with a Unicode name
       z   ZIP archives: unicode.zip (UTF-8 names), longpath.zip (members over 260), legacy_cp852.zip (OEM 852
-          names without the UTF-8 flag); each with <zip>.manifest.csv for verification after extraction
+          names without the UTF-8 flag), legacy_cp1250.tar / .cab / .iso (ANSI 1250 names, no Unicode marker,
+          written byte for byte); each with <archive>.manifest.csv for verification after extraction
 
     Compatible with Windows PowerShell 5.1. Every test string is written with \uXXXX escapes.
 #>
@@ -413,6 +414,145 @@ function Write-ZipAndManifest([string]$zipRel, [object[]]$members, [System.Text.
     $mcsv = [string[]]($mrows | ConvertTo-Csv -NoTypeInformation)
     Add-File ($zipRel + '.manifest.csv') 'zip' "manifest of $zipRel (for -Verify after extraction; PathLen = relative)" ($Utf8Bom.GetBytes((($mcsv -join "`r`n") + "`r`n")))
 }
+# ---------------- legacy TAR / CAB / ISO: every member in the folder 'legacy', its name CP1250 bytes
+function Put-Ascii([byte[]]$buf, [int]$off, [string]$s) { $b = [System.Text.Encoding]::ASCII.GetBytes($s); [Array]::Copy($b, 0, $buf, $off, $b.Length) }
+function Put-Le([byte[]]$buf, [int]$off, [long]$v, [int]$n) { for ($i = 0; $i -lt $n; $i++) { $buf[$off + $i] = [byte](($v -shr (8 * $i)) -band 0xFF) } }
+function Put-Be([byte[]]$buf, [int]$off, [long]$v, [int]$n) { for ($i = 0; $i -lt $n; $i++) { $buf[$off + $n - 1 - $i] = [byte](($v -shr (8 * $i)) -band 0xFF) } }
+function Put-Both([byte[]]$buf, [int]$off, [long]$v, [int]$n) { Put-Le $buf $off $v $n; Put-Be $buf ($off + $n) $v $n }
+function Join-Bytes([object[]]$parts) {
+    $ms = New-Object System.IO.MemoryStream
+    foreach ($p in $parts) { $b = [byte[]]$p; $ms.Write($b, 0, $b.Length) }
+    return , $ms.ToArray()
+}
+# ustar: a 512-byte header per entry, the data padded to 512, two zero blocks at the end
+function New-TarHeader([byte[]]$name, [long]$size, [char]$type) {
+    $h = New-Object byte[] 512
+    [Array]::Copy($name, 0, $h, 0, $name.Length)
+    Put-Ascii $h 100 '0000644'; Put-Ascii $h 108 '0000000'; Put-Ascii $h 116 '0000000'
+    Put-Ascii $h 124 ([Convert]::ToString($size, 8).PadLeft(11, '0'))
+    Put-Ascii $h 136 ([Convert]::ToString([long]1767268800, 8).PadLeft(11, '0'))  # 2026-01-01 12:00 UTC
+    for ($i = 148; $i -lt 156; $i++) { $h[$i] = 32 }
+    $h[156] = [byte]$type
+    Put-Ascii $h 257 'ustar'; Put-Ascii $h 263 '00'
+    $sum = 0; foreach ($b in $h) { $sum += $b }
+    Put-Ascii $h 148 ([Convert]::ToString($sum, 8).PadLeft(6, '0')); $h[154] = 0; $h[155] = 32
+    return , $h
+}
+function Build-Tar([object[]]$items, [byte[]]$dirName) {
+    $parts = New-Object System.Collections.Generic.List[object]
+    $parts.Add((New-TarHeader (Join-Bytes @($dirName, [byte[]]@(47))) 0 '5'))
+    foreach ($it in $items) {
+        $data = [byte[]]$it[1]
+        $parts.Add((New-TarHeader (Join-Bytes @($dirName, [byte[]]@(47), $it[0])) $data.Length '0'))
+        $parts.Add($data); $parts.Add((New-Object byte[] ((512 - $data.Length % 512) % 512)))
+    }
+    $parts.Add((New-Object byte[] 1024))
+    return , (Join-Bytes $parts.ToArray())
+}
+# CAB: one folder, stored without compression (typeCompress 0), one data block without a checksum (0 = none);
+# the attributes 0x20 (archive) without _A_NAME_IS_UTF (0x80)
+function Build-Cab([object[]]$items, [byte[]]$dirName) {
+    $files = New-Object System.Collections.Generic.List[object]
+    $data = New-Object System.Collections.Generic.List[object]
+    $off = 0
+    foreach ($it in $items) {
+        $d = [byte[]]$it[1]
+        $f = New-Object byte[] 16
+        Put-Le $f 0 $d.Length 4; Put-Le $f 4 $off 4; Put-Le $f 8 0 2
+        Put-Le $f 10 ((46 -shl 9) -bor (1 -shl 5) -bor 1) 2; Put-Le $f 12 (12 -shl 11) 2; Put-Le $f 14 0x20 2
+        $files.Add((Join-Bytes @($f, $dirName, [byte[]]@(92), $it[0], [byte[]]@(0))))
+        $data.Add($d); $off += $d.Length
+    }
+    $fileBytes = Join-Bytes $files.ToArray(); $dataBytes = Join-Bytes $data.ToArray()
+    $h = New-Object byte[] 36
+    Put-Ascii $h 0 'MSCF'
+    Put-Le $h 8 (44 + $fileBytes.Length + 8 + $dataBytes.Length) 4; Put-Le $h 16 44 4
+    $h[24] = 3; $h[25] = 1; Put-Le $h 26 1 2; Put-Le $h 28 $items.Count 2
+    $fo = New-Object byte[] 8
+    Put-Le $fo 0 (44 + $fileBytes.Length) 4; Put-Le $fo 4 1 2; Put-Le $fo 6 0 2
+    $db = New-Object byte[] 8
+    Put-Le $db 4 $dataBytes.Length 2; Put-Le $db 6 $dataBytes.Length 2
+    return , (Join-Bytes @($h, $fo, $fileBytes, $db, $dataBytes))
+}
+# ISO 9660 without Joliet or Rock Ridge: sectors 16 PVD, 17 terminator, 18 / 19 path tables (L / M),
+# 20 root, 21 the folder, 22... one file each; the identifiers are the CP1250 bytes (+ ';1' for a file)
+function New-IsoRecord([byte[]]$id, [int]$extent, [int]$size, [bool]$isDir) {
+    $len = 33 + $id.Length; if ($len % 2) { $len++ }
+    $r = New-Object byte[] $len
+    $r[0] = [byte]$len
+    Put-Both $r 2 $extent 4; Put-Both $r 10 $size 4
+    $r[18] = 126; $r[19] = 1; $r[20] = 1; $r[21] = 12
+    if ($isDir) { $r[25] = 2 }
+    Put-Both $r 28 1 2
+    $r[32] = [byte]$id.Length
+    [Array]::Copy($id, 0, $r, 33, $id.Length)
+    return , $r
+}
+function Build-Iso([object[]]$items, [byte[]]$dirName) {
+    $S = 2048; $total = 22 + $items.Count
+    $img = New-Object byte[] ($S * $total)
+    $root = New-IsoRecord ([byte[]]@(0)) 20 $S $true
+    # PVD
+    $p = 16 * $S
+    $img[$p] = 1; Put-Ascii $img ($p + 1) 'CD001'; $img[$p + 6] = 1
+    for ($i = 8; $i -lt 72; $i++) { $img[$p + $i] = 32 }
+    Put-Ascii $img ($p + 40) 'TC523_LEGACY'
+    Put-Both $img ($p + 80) $total 4
+    Put-Both $img ($p + 120) 1 2; Put-Both $img ($p + 124) 1 2; Put-Both $img ($p + 128) $S 2
+    $ptSize = 10 + 8 + $dirName.Length + ($dirName.Length % 2)
+    Put-Both $img ($p + 132) $ptSize 4
+    Put-Le $img ($p + 140) 18 4; Put-Be $img ($p + 148) 19 4
+    [Array]::Copy($root, 0, $img, $p + 156, $root.Length)
+    for ($i = 190; $i -lt 813; $i++) { $img[$p + $i] = 32 }
+    Put-Ascii $img ($p + 813) '2026010112000000'; Put-Ascii $img ($p + 830) '2026010112000000'
+    Put-Ascii $img ($p + 847) '0000000000000000'; Put-Ascii $img ($p + 864) '0000000000000000'
+    $img[$p + 881] = 1
+    # terminator
+    $p = 17 * $S; $img[$p] = 255; Put-Ascii $img ($p + 1) 'CD001'; $img[$p + 6] = 1
+    # path tables: root (1), the folder (parent 1)
+    foreach ($t in @(@(18, $true), @(19, $false))) {
+        $p = $t[0] * $S
+        $img[$p] = 1; if ($t[1]) { Put-Le $img ($p + 2) 20 4; Put-Le $img ($p + 6) 1 2 } else { Put-Be $img ($p + 2) 20 4; Put-Be $img ($p + 6) 1 2 }
+        $p += 10
+        $img[$p] = [byte]$dirName.Length; if ($t[1]) { Put-Le $img ($p + 2) 21 4; Put-Le $img ($p + 6) 1 2 } else { Put-Be $img ($p + 2) 21 4; Put-Be $img ($p + 6) 1 2 }
+        [Array]::Copy($dirName, 0, $img, $p + 8, $dirName.Length)
+    }
+    # root and the folder
+    $recs = @((New-IsoRecord ([byte[]]@(0)) 20 $S $true), (New-IsoRecord ([byte[]]@(1)) 20 $S $true), (New-IsoRecord $dirName 21 $S $true))
+    [Array]::Copy((Join-Bytes $recs), 0, $img, 20 * $S, (Join-Bytes $recs).Length)
+    $recs = New-Object System.Collections.Generic.List[object]
+    $recs.Add((New-IsoRecord ([byte[]]@(0)) 21 $S $true)); $recs.Add((New-IsoRecord ([byte[]]@(1)) 20 $S $true))
+    for ($i = 0; $i -lt $items.Count; $i++) {
+        $d = [byte[]]$items[$i][1]
+        $recs.Add((New-IsoRecord (Join-Bytes @($items[$i][0], [byte[]]@(59, 49))) (22 + $i) $d.Length $false))
+        [Array]::Copy($d, 0, $img, (22 + $i) * $S, $d.Length)
+    }
+    $dir = Join-Bytes $recs.ToArray()
+    [Array]::Copy($dir, 0, $img, 21 * $S, $dir.Length)
+    return , $img
+}
+function Write-LegacyArchive([string]$arcRel, [string]$format, [object[]]$members, [string]$note) {
+    Add-Dir 'z' 'zip' ''
+    $enc = [System.Text.Encoding]::GetEncoding(1250)
+    $dirName = [System.Text.Encoding]::ASCII.GetBytes('legacy')
+    $items = New-Object System.Collections.Generic.List[object]
+    $mrows = New-Object System.Collections.Generic.List[object]
+    $mrows.Add([pscustomobject]@{ Id = 'ZD001'; Category = 'zipmember'; Kind = 'Dir'; RelHex = [Tc523.LP]::Hex('legacy'); RelEsc = 'legacy'; PathLen = 6; Utf8Bytes = 6; Size = ''; SHA256 = ''; Note = '' })
+    $k = 0
+    foreach ($m in $members) {
+        $k++
+        $nameBytes = $enc.GetBytes($m[0])
+        if ($enc.GetString($nameBytes) -cne $m[0]) { throw "not a CP1250 name: $($m[0])" }
+        $data = $Utf8NoBom.GetBytes("TCREGRESSION zip-member $arcRel #$k`r`nNEEDLE_ASCII_42`r`n")
+        $items.Add(@($nameBytes, $data))
+        $rel = 'legacy\' + $m[0]
+        $mrows.Add([pscustomobject]@{ Id = ('Z{0:D4}' -f $k); Category = 'zipmember'; Kind = 'File'; RelHex = [Tc523.LP]::Hex($rel); RelEsc = [Tc523.LP]::Esc($rel); PathLen = $rel.Length; Utf8Bytes = (Wtf8Len $rel); Size = $data.Length; SHA256 = [Tc523.LP]::Sha256Bytes($data); Note = $m[1] })
+    }
+    $bytes = switch ($format) { 'tar' { Build-Tar $items.ToArray() $dirName } 'cab' { Build-Cab $items.ToArray() $dirName } 'iso' { Build-Iso $items.ToArray() $dirName } }
+    Add-File $arcRel 'zip' $note ([byte[]]$bytes)
+    $mcsv = [string[]]($mrows | ConvertTo-Csv -NoTypeInformation)
+    Add-File ($arcRel + '.manifest.csv') 'zip' "manifest of $arcRel (for -Verify after extraction; PathLen = relative)" ($Utf8Bom.GetBytes((($mcsv -join "`r`n") + "`r`n")))
+}
 if (-not $NoZip) {
     Add-Type -AssemblyName System.IO.Compression
     $zm = New-Object System.Collections.Generic.List[object]
@@ -432,6 +572,11 @@ if (-not $NoZip) {
     $cz.Add(@(('legacy/' + (U '\u017elu\u0165ou\u010dk\u00fd k\u016f\u0148.txt')), 'name in CP852 without the UTF-8 flag'))
     $cz.Add(@(('legacy/' + (U '\u010d\u0159\u0161\u011b\u00fd\u00e1\u00ed\u00e9.txt')), 'name in CP852 without the UTF-8 flag'))
     Write-ZipAndManifest 'z\legacy_cp852.zip' $cz.ToArray() $enc852 'ZIP with OEM CP852 names (no UTF-8 flag)'
+    # the other shipped archive plug-ins read a legacy name in the ANSI code page (review 2 of 523): a TAR,
+    # a CAB and an ISO image whose names are CP1250 bytes without any Unicode marker, written byte for byte
+    $lg = @(@((U '\u017elu\u0165ou\u010dk\u00fd k\u016f\u0148.txt'), 'name in CP1250, no Unicode marker'),
+        @((U '\u010d\u0159\u0161\u011b\u00fd\u00e1\u00ed\u00e9.txt'), 'name in CP1250, no Unicode marker'))
+    foreach ($f in 'tar', 'cab', 'iso') { Write-LegacyArchive "z\legacy_cp1250.$f" $f $lg "$($f.ToUpper()) with ANSI CP1250 names" }
 }
 
 # ---------------- manifest + info

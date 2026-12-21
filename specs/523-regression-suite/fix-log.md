@@ -146,6 +146,8 @@ Backlog item `long-path-and-unicode-regression-suite`. Branch `523-regression-su
 - `other-archive-plug-ins-read-legacy-names-as-utf-8-under-the` (bug, severity 4, archives, `leftover:523`) -
   P3 is fixed for ZIP, where it was measured; TAR, UnCAB, UnISO, UnMIME and UnRAR read legacy names in the
   system code page the same way (code at 523, not measured: the suite has no legacy sample of those formats).
+  **Removed after review round 2** (SHOULD 3): the shipped TAR, UnCAB and UnISO are fixed here, with samples in
+  the suite; UnMIME and UnRAR are off (`plugins.cfg`), recorded below and not changed.
 
 ### Findings fixed on the way (stop-rules rule 11)
 
@@ -261,3 +263,62 @@ saltests 662,279 / 0 failed; `probe/nc_known.ps1` 7 of 7 and the mutant caught.
   read as another item` (notes `MISSING twin.`, `INEXACT C:\T\p\gap `) - 0.6.1 put `twin` on the clipboard for
   `twin.`; `browse_s` **FAIL** (`panel=0` of 17, P1 before); 18 other rows PASS; host unchanged, no session
   client left (`probe/nc3-061-browse-summary.txt`).
+
+### Round 2 (independent agent, refute-first; codex not asked - no MUST to weigh)
+
+Reviewer: **no MUST**, 3 SHOULD, 4 NOTE. Its measurements: saltests 662,323 / 0 failed; `nc_known.ps1` 7 of 7;
+`nc_state.ps1` 9 of 9; its own run `-States cp1250-lpe1 -Tests browse` 20 PASS / 0 FAIL, host registry and
+clipboard unchanged, no session client left (MUST 2 of round 1 holds); the shell's parser measured on build
+26300 (`twin.` beside `twin` -> `twin`; a `\\?\` path is refused, never another item).
+
+- **SHOULD 1 - the paste conversion made `\\?\Volume{GUID}\...` relative** (`CCopyMoveRecord::AllocChars` ->
+  `SalPathFromWAlloc` strips `\\?\` from any path; the stripped `Volume{...}\x` resolved against the current
+  directory). Only third-party sources produce such paths (Explorer cannot parse them); the result was a failed
+  paste. Fixed: new `SalExactPathHasPlainForm` (`salexactpath.h`) - only `\\?\X:\` and `\\?\UNC\` are turned into
+  the plain path; any other `\\?\` path is stored as it is, as before 523. saltests: `\\?\Volume{...}`,
+  `\\?\GLOBALROOT\...`, `\\?\C:` (the volume), `\\?\unc\` (lower case: `SalPathFromWAlloc` strips only `UNC`)
+  keep their form.
+- **SHOULD 2 - the device-name rule flagged ordinary files of Windows 11.** Measured on this host (build 26300):
+  `GetFullPathNameW` keeps `C:\x\nul.txt`, `C:\x\COM1.log`, `C:\x\aux.h`, `C:\x\CON .txt`, `C:\x\lpt1 .x`, even
+  `C:\x\con`, `C:\x\aux`, `C:\x\COM1`; it changes `C:\x\nul` -> `\\.\nul` and `C:\x\nul ` -> `\\.\nul`; the
+  reviewer measured `SHParseDisplayName` refusing a bare `con`. Ctrl+C of `nul.txt` went on the clipboard as
+  `\\?\...`, which Explorer cannot parse - before 523 the plain path worked. Fixed: only a bare device name (the
+  whole component: `CON`, `nul`, `COM1`, `LPT\xB3`, ...) is flagged; with a trailing dot or space the other rule
+  flags it; `NUL.txt`, `COM1.log`, `CON .txt`, `aux.h` stay plain. saltests updated; the suite's `INEXACT` check
+  uses the same rule (`^(CON|PRN|AUX|NUL|COM\d|LPT\d)$`).
+- **SHOULD 3 - the severity-4 leftover (other archive plug-ins) went to Inbox with "not measured" as its only
+  reason** - not one of rule 11's exceptions. Fixed here: the shipped TAR (`ConvertNameToU8`), UnCAB
+  (`CabNameToU8`, a name without `_A_NAME_IS_UTF`) and UnISO (`EnsureU8Name`: ISO 9660 identifiers, Rock Ridge
+  names, XDVDFS) read a legacy name in `SplLegacyNameCodePage(CP_ACP, ...)` - P3's rule. The off plug-ins UnMIME
+  and UnRAR are not changed (not built or shipped, `plugins.cfg`; switching them on is the maintainer's). UnCAB's
+  `CabPathToWExtAlloc` fallback is not changed: it decodes a whole path whose folder part is the program's
+  UTF-8 and whose last part is the next cabinet's raw name - the locale's code page would mis-read the UTF-8
+  part; the next-cabinet name itself goes through `CabNameToU8`. The suite has samples now:
+  `make_testdata.ps1` writes `z\legacy_cp1250.tar` (ustar), `.cab` (one stored folder, no checksum, attributes
+  0x20) and `.iso` (ISO 9660, no Joliet / Rock Ridge) byte for byte with two Czech names in CP1250 bytes; rows
+  `unpack_legacy_cp1250_tar` / `_cab` / `_iso`. Checked on the host: `tar.exe` (bsdtar) lists and extracts all
+  three, the extracted data equal the manifests' SHA-256. The Inbox item
+  `other-archive-plug-ins-read-legacy-names-as-utf-8-under-the` is removed (fixed here).
+- NOTE 1 (`pack_long` / `unpack_browse_longpath` KNOWN match on counts only): over six items the reason names
+  none (`Verify-Disk` lists at most six); a swap of which items are missing keeps the count. Accepted: both are
+  owned by `plug-in-interface-for-long-paths`, whose fix changes the counts, and a change of the count fails the
+  row; noted in the README's KNOWN section.
+- NOTE 2 (the state-level crash check sees only Application Error / WER 1000/1001 of level <= 3 and is skipped
+  when a row already names a crash): a state with a crash still fails; noted.
+- NOTE 3 (a portable `-Build` writes bug reports beside itself): the README already says portable runs serve the
+  crash checks only; noted.
+- NOTE 4 (`probe/nc_known.ps1` without BOM): ASCII only, harmless; given a BOM like the other scripts.
+
+### After round 2
+
+- `.\build.cmd` (Debug x64) and `.\build.cmd full release` BUILD SUCCEEDED; saltests `662340 checks, 0 failed`
+  (+17); `check_encoding.py --strict` TOTAL 0, `check_cp_calls.py` OK.
+- **Run 3** (`-Out %TEMP%\tc523_r3`, all four states, `-Tests browse,unpack`): 23:21:53 - 23:55:12; **108 PASS, 0
+  FAIL, 4 KNOWN** (`unpack_browse_longpath` in each state), exit 0 (`probe/r3-browse-unpack-summary.txt`,
+  `probe/r3-browse-unpack-host.log`). `browse_p`, `browse_s`, `unpack_legacy_cp852` and the new
+  `unpack_legacy_cp1250_tar` / `_cab` / `_iso` PASS in all four states (both UTF-8 states included). Host
+  registry and clipboard unchanged; no session client left.
+- **Negative control NC4** (`-Build` the unpacked 0.6.1 portable, `-States utf8-lpe1 -Tests unpack`): the four
+  legacy rows **FAIL** `disk: EXTRA=2 MISSING=2 OK=1` (the Czech names missing, `\uFFFD` names extra) - the
+  samples catch the old reading in all three plug-ins; the other rows as in the current build
+  (`probe/nc4-061-unpack-utf8-summary.txt`). Host unchanged.

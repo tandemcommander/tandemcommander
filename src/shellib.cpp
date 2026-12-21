@@ -16,6 +16,7 @@ extern "C"
 #include "salshelllink.h" // feature 194
 #include "salmydocs.h"    // feature 386
 #include "salfolderpick.h" // feature 453
+#include "salexactpath.h"  // feature 523
 
 // original location in fileswnd.h (kept here only because of MakeCopyOfName in CImpDropTarget::ProcessClipboardData)
 extern BOOL OurClipDataObject; // TRUE when "paste" is done with our IDataObject
@@ -105,10 +106,11 @@ char* CCopyMoveRecord::AllocChars(const wchar_t* name)
     // wide names are stored as UTF-8 (feature 004). Every UTF-16 text converts (WTF-8 keeps a lone
     // surrogate, feature 066), so this fails only on low memory; feature 516: then the name is not
     // stored - never converted through the code page (best-fit "voila" for "voil\u00e0" = another
-    // file, a Move would act on it); the caller refuses. Feature 523: a \\?\ (\\?\UNC\) path - the
+    // file, a Move would act on it); the caller refuses. Feature 523: a \\?\X:\ (\\?\UNC\) path - the
     // program's own Ctrl+C puts one there for an item Win32 would read as another ('twin.', 'gap ',
-    // 'CON') - is stored as the program's plain path, which its file layer opens exactly
-    char* newName = SalPathFromWAlloc(name);
+    // 'NUL') - is stored as the program's plain path, which its file layer opens exactly; any other
+    // \\?\ path (\\?\Volume{...}\) has no plain form and is stored as it is (salexactpath.h)
+    char* newName = SalExactPathHasPlainForm(name) ? SalPathFromWAlloc(name) : SalWToU8Alloc(name);
     if (newName == NULL)
         TRACE_E(LOW_MEMORY);
     return newName;

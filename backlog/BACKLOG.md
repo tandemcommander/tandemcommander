@@ -13,7 +13,7 @@ procedure: `RELEASE.md`.
 
 Last triaged: 2026-12-21
 
-Go to: [In progress](#in-progress) (1) · [Next](#next) (203) · [Decisions for the maintainer](#decisions-for-the-maintainer) (32) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (68) · [Parked](#parked) (50) · [Rejected](#rejected) (45) · [Legend](#legend)
+Go to: [In progress](#in-progress) (1) · [Next](#next) (203) · [Decisions for the maintainer](#decisions-for-the-maintainer) (32) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (67) · [Parked](#parked) (50) · [Rejected](#rejected) (45) · [Legend](#legend)
 
 ## In progress
 
@@ -434,7 +434,6 @@ Go to: [In progress](#in-progress) (1) · [Next](#next) (203) · [Decisions for 
 | [Copy and permanent delete refuse a file whose name ends with a dot or a space](items/copy-refuses-a-file-whose-name-ends-with-a-dot-or-a-space/desc.md) | bug | 4 | file-ops | measure:523 | 2026-12-21 |
 | [Dead sign-in dialog and strings left after the old network reconnect code was removed](items/dead-sign-in-dialog-and-strings-left-after-the-old-network/desc.md) | tech-debt | 1 | translations | review:519 | 2026-12-21 |
 | [Delete to the Recycle Bin leaves what the Recycle Bin refuses although the user chose to delete it permanently](items/delete-to-the-recycle-bin-leaves-what-the-recycle-bin/desc.md) | bug | 5 | file-ops | measure:523 | 2026-12-21 |
-| [Other archive plug-ins read legacy names as UTF-8 under the Beta UTF-8 setting](items/other-archive-plug-ins-read-legacy-names-as-utf-8-under-the/desc.md) | bug | 4 | archives | leftover:523 | 2026-12-21 |
 | [Recycle Bin delete reads the short form of every item before it starts](items/recycle-bin-delete-reads-the-short-form-of-every-item-before/desc.md) | improvement | 3 | long-paths | review:518 | 2026-12-21 |
 | [Recycle Bin probe of 518 runs while a file operation surrogate already runs](items/recycle-bin-probe-of-518-runs-while-a-file-operation/desc.md) | tech-debt | 1 | tooling | review:518 | 2026-12-21 |
 | [Run the long-path and Unicode regression suite before every release](items/run-the-long-path-and-unicode-regression-suite-before-every/desc.md) | decision | 5 | build-release | leftover:523 | 2026-12-21 |

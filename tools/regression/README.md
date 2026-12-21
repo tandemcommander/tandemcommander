@@ -45,7 +45,7 @@ States: `cp1250-lpe1`, `cp1250-lpe0`, `utf8-lpe1`, `utf8-lpe0` (`-States`).
 
 | Group | Rows |
 |---|---|
-| browse | the names the panel holds (select all + Copy, read as CF_HDROP) equal the disk, for Unicode (`u`), unpaired surrogates (`x`), NFC/NFD (`n`), best-fit (`w`), special (`s`), pairs a plain Win32 path confuses (`p`: `twin.` beside `twin`, `gap ` beside `gap`), 255-unit components (`c`), long UTF-8 (`b`), texts (`t`), long file names (`lf`) - and every clipboard path that a receiver would read as another item (a name ending with a dot or a space, a device name) must come in its `\\?\` form; Enter down chains of 300 / 1,000 / 949 / 32,000-character paths, 150 levels, Unicode 300 (location checked through Change Directory); start paths with Chinese, emoji, NFD and a lone surrogate |
+| browse | the names the panel holds (select all + Copy, read as CF_HDROP) equal the disk, for Unicode (`u`), unpaired surrogates (`x`), NFC/NFD (`n`), best-fit (`w`), special (`s`), pairs a plain Win32 path confuses (`p`: `twin.` beside `twin`, `gap ` beside `gap`), 255-unit components (`c`), long UTF-8 (`b`), texts (`t`), long file names (`lf`) - and every clipboard path that a receiver would read as another item (a name ending with a dot or a space, a bare device name such as `NUL`; `NUL.txt` is an ordinary file on Windows 11) must come in its `\\?\` form; Enter down chains of 300 / 1,000 / 949 / 32,000-character paths, 150 levels, Unicode 300 (location checked through Change Directory); start paths with Chinese, emoji, NFD and a lone surrogate |
 | copy, move | F5 / F6 of the Unicode group and the long group to the other panel, verified against the manifest (copy: the source whole, `source disk:` reasons; move: the source empty) |
 | delete | F8 of both groups to the Recycle Bin (the default; since 518 the shell's operation in `dllhost.exe`) and permanently (Configuration *Use Recycle Bin* off: the program's own delete); the questions answered Yes; nothing may be left |
 | rename | accented -> mixed scripts, emoji -> mixed, NFC -> NFD, to a lone surrogate, a file in a 300-character folder |
@@ -53,7 +53,7 @@ States: `cp1250-lpe1`, `cp1250-lpe0`, `utf8-lpe1`, `utf8-lpe0` (`-States`).
 | view | F3 on UTF-8 / UTF-16 / cp1250 texts, Chinese, surrogate and 255-unit names, the 1,000- and 32,000-character files (one line over 10,000 characters); the viewer is closed by `WM_CLOSE` while its question may be open (the close that crashed 0.6.1, feature 515) |
 | compare | Ctrl+F10 in a Unicode folder and in 300 / 1,000-character folders with one changed file: exactly that file selected |
 | pack | Alt+F5 of the Unicode group, the 255-unit names and the long group into ZIP; extracted by the suite's own reader (WTF-8 names kept - .NET turns a lone surrogate into U+FFFD) and verified |
-| unpack | Alt+F9 of `unicode.zip`, `longpath.zip`, `legacy_cp852.zip`; Enter into a ZIP and F5 out; verified |
+| unpack | Alt+F9 of `unicode.zip`, `longpath.zip`, `legacy_cp852.zip` (OEM names) and `legacy_cp1250.tar` / `.cab` / `.iso` (ANSI names of the TAR, UnCAB and UnISO plug-ins); Enter into a ZIP and F5 out; verified |
 
 ## What fails a test
 
@@ -85,7 +85,9 @@ for its own feature):
 `{ "test": "<id>", "states": ["*"] or [...], "match": "<regex over the reasons>", "slug": "<backlog slug>",
 "why": "<text>" }`. A row is KNOWN only when every reason matches and none is a crash. The exit code counts FAIL
 rows only (at most 100); 101-106 mean the run could not start or the sandbox did not become ready. A disk
-reason names up to six differing items, so an entry can match exactly them; the entries of feature 523:
+reason names up to six differing items, so an entry can match exactly them; over six it gives the counts only
+(`pack_long`, `unpack_browse_longpath`): another set of missing items with the same count stays KNOWN there,
+a changed count fails. The entries of feature 523:
 
 | Rows | Owner |
 |---|---|

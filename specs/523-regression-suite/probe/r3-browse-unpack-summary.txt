@@ -1,0 +1,120 @@
+﻿# State:              cp1250-lpe1 ; Measured ACP/OEMCP: 1250 / 852 ; Registry ACP/OEMCP/MACCP: 1250 / 852 / 10029 ; LongPathsEnabled:   registry 1, process True
+cp1250-lpe1  browse_u                     PASS  
+cp1250-lpe1  browse_x                     PASS  
+cp1250-lpe1  browse_n                     PASS  
+cp1250-lpe1  browse_w                     PASS  
+cp1250-lpe1  browse_s                     PASS  
+cp1250-lpe1  browse_p                     PASS  
+cp1250-lpe1  browse_c                     PASS  
+cp1250-lpe1  browse_b                     PASS  
+cp1250-lpe1  browse_t                     PASS  
+cp1250-lpe1  browse_lf                    PASS  
+cp1250-lpe1  walk_ld300                   PASS  
+cp1250-lpe1  walk_ld1000                  PASS  
+cp1250-lpe1  walk_lp1000                  PASS  
+cp1250-lpe1  walk_lp32000                 PASS  
+cp1250-lpe1  walk_lu300                   PASS  
+cp1250-lpe1  walk_dp150                   PASS  
+cp1250-lpe1  cmdline_65E5672C             PASS  
+cp1250-lpe1  cmdline_D83DDCC1             PASS  
+cp1250-lpe1  cmdline_007A030C             PASS  
+cp1250-lpe1  cmdline_00640069             PASS  
+cp1250-lpe1  unpack_unicode               PASS  
+cp1250-lpe1  unpack_longpath              PASS  
+cp1250-lpe1  unpack_legacy_cp852          PASS  
+cp1250-lpe1  unpack_legacy_cp1250_tar     PASS  
+cp1250-lpe1  unpack_legacy_cp1250_cab     PASS  
+cp1250-lpe1  unpack_legacy_cp1250_iso     PASS  
+cp1250-lpe1  unpack_browse_unicode        PASS  
+cp1250-lpe1  unpack_browse_longpath       KNOWN disk: MISSING=12 [known: plug-in-interface-for-long-paths]
+# State:              cp1250-lpe0 ; Measured ACP/OEMCP: 1250 / 852 ; Registry ACP/OEMCP/MACCP: 1250 / 852 / 10029 ; LongPathsEnabled:   registry 0, process False
+cp1250-lpe0  browse_u                     PASS  
+cp1250-lpe0  browse_x                     PASS  
+cp1250-lpe0  browse_n                     PASS  
+cp1250-lpe0  browse_w                     PASS  
+cp1250-lpe0  browse_s                     PASS  
+cp1250-lpe0  browse_p                     PASS  
+cp1250-lpe0  browse_c                     PASS  
+cp1250-lpe0  browse_b                     PASS  
+cp1250-lpe0  browse_t                     PASS  
+cp1250-lpe0  browse_lf                    PASS  
+cp1250-lpe0  walk_ld300                   PASS  
+cp1250-lpe0  walk_ld1000                  PASS  
+cp1250-lpe0  walk_lp1000                  PASS  
+cp1250-lpe0  walk_lp32000                 PASS  
+cp1250-lpe0  walk_lu300                   PASS  
+cp1250-lpe0  walk_dp150                   PASS  
+cp1250-lpe0  cmdline_65E5672C             PASS  
+cp1250-lpe0  cmdline_D83DDCC1             PASS  
+cp1250-lpe0  cmdline_007A030C             PASS  
+cp1250-lpe0  cmdline_00640069             PASS  
+cp1250-lpe0  unpack_unicode               PASS  
+cp1250-lpe0  unpack_longpath              PASS  
+cp1250-lpe0  unpack_legacy_cp852          PASS  
+cp1250-lpe0  unpack_legacy_cp1250_tar     PASS  
+cp1250-lpe0  unpack_legacy_cp1250_cab     PASS  
+cp1250-lpe0  unpack_legacy_cp1250_iso     PASS  
+cp1250-lpe0  unpack_browse_unicode        PASS  
+cp1250-lpe0  unpack_browse_longpath       KNOWN disk: MISSING=12 [known: plug-in-interface-for-long-paths]
+# State:              utf8-lpe1 ; Measured ACP/OEMCP: 65001 / 65001 ; Registry ACP/OEMCP/MACCP: 65001 / 65001 / 65001 ; LongPathsEnabled:   registry 1, process True
+utf8-lpe1    browse_u                     PASS  
+utf8-lpe1    browse_x                     PASS  
+utf8-lpe1    browse_n                     PASS  
+utf8-lpe1    browse_w                     PASS  
+utf8-lpe1    browse_s                     PASS  
+utf8-lpe1    browse_p                     PASS  
+utf8-lpe1    browse_c                     PASS  
+utf8-lpe1    browse_b                     PASS  
+utf8-lpe1    browse_t                     PASS  
+utf8-lpe1    browse_lf                    PASS  
+utf8-lpe1    walk_ld300                   PASS  
+utf8-lpe1    walk_ld1000                  PASS  
+utf8-lpe1    walk_lp1000                  PASS  
+utf8-lpe1    walk_lp32000                 PASS  
+utf8-lpe1    walk_lu300                   PASS  
+utf8-lpe1    walk_dp150                   PASS  
+utf8-lpe1    cmdline_65E5672C             PASS  
+utf8-lpe1    cmdline_D83DDCC1             PASS  
+utf8-lpe1    cmdline_007A030C             PASS  
+utf8-lpe1    cmdline_00640069             PASS  
+utf8-lpe1    unpack_unicode               PASS  
+utf8-lpe1    unpack_longpath              PASS  
+utf8-lpe1    unpack_legacy_cp852          PASS  
+utf8-lpe1    unpack_legacy_cp1250_tar     PASS  
+utf8-lpe1    unpack_legacy_cp1250_cab     PASS  
+utf8-lpe1    unpack_legacy_cp1250_iso     PASS  
+utf8-lpe1    unpack_browse_unicode        PASS  
+utf8-lpe1    unpack_browse_longpath       KNOWN disk: MISSING=12 [known: plug-in-interface-for-long-paths]
+# State:              utf8-lpe0 ; Measured ACP/OEMCP: 65001 / 65001 ; Registry ACP/OEMCP/MACCP: 65001 / 65001 / 65001 ; LongPathsEnabled:   registry 0, process False
+utf8-lpe0    browse_u                     PASS  
+utf8-lpe0    browse_x                     PASS  
+utf8-lpe0    browse_n                     PASS  
+utf8-lpe0    browse_w                     PASS  
+utf8-lpe0    browse_s                     PASS  
+utf8-lpe0    browse_p                     PASS  
+utf8-lpe0    browse_c                     PASS  
+utf8-lpe0    browse_b                     PASS  
+utf8-lpe0    browse_t                     PASS  
+utf8-lpe0    browse_lf                    PASS  
+utf8-lpe0    walk_ld300                   PASS  
+utf8-lpe0    walk_ld1000                  PASS  
+utf8-lpe0    walk_lp1000                  PASS  
+utf8-lpe0    walk_lp32000                 PASS  
+utf8-lpe0    walk_lu300                   PASS  
+utf8-lpe0    walk_dp150                   PASS  
+utf8-lpe0    cmdline_65E5672C             PASS  
+utf8-lpe0    cmdline_D83DDCC1             PASS  
+utf8-lpe0    cmdline_007A030C             PASS  
+utf8-lpe0    cmdline_00640069             PASS  
+utf8-lpe0    unpack_unicode               PASS  
+utf8-lpe0    unpack_longpath              PASS  
+utf8-lpe0    unpack_legacy_cp852          PASS  
+utf8-lpe0    unpack_legacy_cp1250_tar     PASS  
+utf8-lpe0    unpack_legacy_cp1250_cab     PASS  
+utf8-lpe0    unpack_legacy_cp1250_iso     PASS  
+utf8-lpe0    unpack_browse_unicode        PASS  
+utf8-lpe0    unpack_browse_longpath       KNOWN disk: MISSING=12 [known: plug-in-interface-for-long-paths]
+# host before: registry 00D5C69D791DF47F84F3575CCEA497DFF1419B102E158F17E3140DE46F1FA385; clipboard sha 7FD75EC467A205BC
+# host after:  registry 00D5C69D791DF47F84F3575CCEA497DFF1419B102E158F17E3140DE46F1FA385; clipboard sha 7FD75EC467A205BC  (unchanged: True; clipboard owner now: (none))
+# host processes: no session client of the sandbox left
+# total: PASS 108, FAIL 0, KNOWN 4

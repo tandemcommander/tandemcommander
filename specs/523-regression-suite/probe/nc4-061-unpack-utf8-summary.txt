@@ -1,0 +1,13 @@
+﻿# State:              utf8-lpe1 ; Measured ACP/OEMCP: 65001 / 65001 ; Registry ACP/OEMCP/MACCP: 65001 / 65001 / 65001 ; LongPathsEnabled:   registry 1, process True
+utf8-lpe1    unpack_unicode               PASS  
+utf8-lpe1    unpack_longpath              PASS  
+utf8-lpe1    unpack_legacy_cp852          FAIL  disk: EXTRA=2 MISSING=2 OK=1 [MISSING legacy\\u017Elu\u0165ou\u010Dk\u00FD k\u016F\u0148.txt; MISSING legacy\\u010D\u0159\u0161\u011B\u00FD\u00E1\u00ED\u00E9.txt; EXTRA legacy\\uFFFDlu\uFFFDou\uFFFDk\uFFFD k\uFFFD\uFFFD.txt not in the manifest (mangled or replaced name?); EXTRA legacy\\uFFFD\uFFFD\uFFFD\uFFFD\uC821\uFFFD.txt not in the manifest (mangled or replaced name?)]
+utf8-lpe1    unpack_legacy_cp1250_tar     FAIL  disk: EXTRA=2 MISSING=2 OK=1 [MISSING legacy\\u017Elu\u0165ou\u010Dk\u00FD k\u016F\u0148.txt; MISSING legacy\\u010D\u0159\u0161\u011B\u00FD\u00E1\u00ED\u00E9.txt; EXTRA legacy\\uFFFDlu\uFFFDou\uFFFDk\uFFFD k\uFFFD\uFFFD.txt not in the manifest (mangled or replaced name?); EXTRA legacy\\uFFFD\uFFFD\uFFFD\uFFFD\uFFFD\uFFFD\uFFFD\uFFFD.txt not in the manifest (mangled or replaced name?)]
+utf8-lpe1    unpack_legacy_cp1250_cab     FAIL  disk: EXTRA=2 MISSING=2 OK=1 [MISSING legacy\\u017Elu\u0165ou\u010Dk\u00FD k\u016F\u0148.txt; MISSING legacy\\u010D\u0159\u0161\u011B\u00FD\u00E1\u00ED\u00E9.txt; EXTRA legacy\\uFFFDlu\uFFFDou\uFFFDk\uFFFD k\uFFFD\uFFFD.txt not in the manifest (mangled or replaced name?); EXTRA legacy\\uFFFD\uFFFD\uFFFD\uFFFD\uFFFD\uFFFD\uFFFD\uFFFD.txt not in the manifest (mangled or replaced name?)]
+utf8-lpe1    unpack_legacy_cp1250_iso     FAIL  disk: EXTRA=2 MISSING=2 OK=1 [MISSING legacy\\u017Elu\u0165ou\u010Dk\u00FD k\u016F\u0148.txt; MISSING legacy\\u010D\u0159\u0161\u011B\u00FD\u00E1\u00ED\u00E9.txt; EXTRA legacy\\uFFFDlu\uFFFDou\uFFFDk\uFFFD k\uFFFD\uFFFD.txt not in the manifest (mangled or replaced name?); EXTRA legacy\\uFFFD\uFFFD\uFFFD\uFFFD\uFFFD\uFFFD\uFFFD\uFFFD.txt not in the manifest (mangled or replaced name?)]
+utf8-lpe1    unpack_browse_unicode        PASS  
+utf8-lpe1    unpack_browse_longpath       KNOWN disk: MISSING=12 [known: plug-in-interface-for-long-paths]
+# host before: registry 00D5C69D791DF47F84F3575CCEA497DFF1419B102E158F17E3140DE46F1FA385; clipboard sha 7FD75EC467A205BC
+# host after:  registry 00D5C69D791DF47F84F3575CCEA497DFF1419B102E158F17E3140DE46F1FA385; clipboard sha 7FD75EC467A205BC  (unchanged: True; clipboard owner now: (none))
+# host processes: no session client of the sandbox left
+# total: PASS 3, FAIL 4, KNOWN 1

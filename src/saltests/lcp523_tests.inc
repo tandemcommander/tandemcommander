@@ -53,8 +53,10 @@ static void TestExactPath523()
         BOOL alters;
     } comps[] = {
         {"twin.", TRUE}, {"gap ", TRUE}, {"x..", TRUE}, {"CON", TRUE}, {"con", TRUE}, {"aux", TRUE},
-        {"NUL.txt", TRUE}, {"COM1.log", TRUE}, {"lpt9", TRUE}, {"COM0", TRUE}, {"CON .txt", TRUE},
-        {"COM\xC2\xB9", TRUE}, {"lpt\xC2\xB3.x", TRUE},                          // COM / LPT + superscript 1 / 3
+        {"nul", TRUE}, {"PRN", TRUE}, {"lpt9", TRUE}, {"COM0", TRUE}, {"nul ", TRUE}, {"CON.", TRUE},
+        {"COM\xC2\xB9", TRUE}, {"lpt\xC2\xB3", TRUE},                            // COM / LPT + superscript 1 / 3
+        // review 2: a device name with an extension is an ordinary file on Windows 11 - plain path
+        {"NUL.txt", FALSE}, {"COM1.log", FALSE}, {"CON .txt", FALSE}, {"aux.h", FALSE}, {"lpt\xC2\xB3.x", FALSE},
         {"twin", FALSE}, {"x..y.txt", FALSE}, {".starts_with_dot", FALSE}, {" leading_space.txt", FALSE},
         {"CONSOLE", FALSE}, {"COM10", FALSE}, {"COMx", FALSE}, {"ICON", FALSE}, {"aux_x", FALSE},
         {"COM\xC2\xB4", FALSE}, {"\xC5\xBElu\xC5\xA5", FALSE}, {"a\xED\xA0\x80", FALSE}, {"", FALSE}};
@@ -65,6 +67,7 @@ static void TestExactPath523()
     CHECK(SalPathWin32Alters("C:\\T\\s\\twin."));
     CHECK(SalPathWin32Alters("C:\\T\\folder.\\inside.txt")); // a folder on the way
     CHECK(SalPathWin32Alters("C:\\T\\LPT1\\inside.txt"));
+    CHECK(!SalPathWin32Alters("C:\\T\\NUL.txt"));
     CHECK(!SalPathWin32Alters("C:\\"));
     CHECK(!SalPathWin32Alters("C:\\T\\"));
     CHECK(!SalPathWin32Alters("\\\\server\\share\\a.txt"));
@@ -98,4 +101,17 @@ static void TestExactPath523()
     CHECK(back != NULL && strcmp(back, "\\\\server\\share\\gap ") == 0);
     free(back);
     free(w);
+
+    // review 2: only \\?\X:\ and \\?\UNC\ have a plain form; \\?\Volume{...}\ and the like are kept as they
+    // are (stripping their prefix left a relative path the current directory resolved)
+    CHECK(SalExactPathHasPlainForm(L"\\\\?\\C:\\T\\twin."));
+    CHECK(SalExactPathHasPlainForm(L"\\\\?\\d:\\x"));
+    CHECK(SalExactPathHasPlainForm(L"\\\\?\\UNC\\server\\share\\gap "));
+    CHECK(!SalExactPathHasPlainForm(L"\\\\?\\Volume{42005f8f-0000-0000-0000-100000000000}\\Windows\\win.ini"));
+    CHECK(!SalExactPathHasPlainForm(L"\\\\?\\GLOBALROOT\\Device\\HarddiskVolume3\\x"));
+    CHECK(!SalExactPathHasPlainForm(L"\\\\?\\C:"));       // the volume itself, not a path on it
+    CHECK(!SalExactPathHasPlainForm(L"\\\\?\\unc\\s\\x")); // SalPathFromWAlloc strips only "UNC"
+    CHECK(!SalExactPathHasPlainForm(L"C:\\T\\twin"));
+    CHECK(!SalExactPathHasPlainForm(L"\\\\server\\share\\x"));
+    CHECK(!SalExactPathHasPlainForm(NULL));
 }

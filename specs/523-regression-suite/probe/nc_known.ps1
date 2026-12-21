@@ -1,4 +1,4 @@
-param([string]$Lib)
+﻿param([string]$Lib)
 # Negative control of the KNOWN rule (T010): a crash is never KNOWN, even when an entry matches every reason.
 $ast = [System.Management.Automation.Language.Parser]::ParseFile($Lib, [ref]$null, [ref]$null)
 $fn = $ast.FindAll({ param($a) $a -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $a.Name -eq 'Save-Row' }, $true) | Select-Object -First 1
