@@ -34,8 +34,12 @@
 //      can be called by outside people with custom large/small icon
 //      sizes that are not what the shell uses internaly.
 //
+// Feature 520: ExtractIcons takes CODE-PAGE text (IExtractIconA's location, the icon locations
+// of encoding-sites-069-chose-not-to-convert); a wide or UTF-8 name goes to ExtractIconsW.
 UINT WINAPI ExtractIcons(LPCTSTR szFileName, int nIconIndex, int cxIcon, int cyIcon,
                          HICON* phicon, UINT* piconid, UINT nIcons, UINT flags);
+UINT WINAPI ExtractIconsW(LPCWSTR szFileName, int nIconIndex, int cxIcon, int cyIcon,
+                          HICON* phicon, UINT* piconid, UINT nIcons, UINT flags);
 
 // see comment spl_gen.h/GetFileIcon
 BOOL GetFileIcon(const char* path, BOOL pathIsPIDL, HICON* hIcon, CIconSizeEnum iconSize,

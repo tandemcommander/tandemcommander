@@ -262,3 +262,38 @@ fallback for `Get-FileHash`, and `Remove-Fixture` runs even when the registry ch
   (never `DefaultDir[-'a']`). NOTE `fopen` fallbacks of `pack1.cpp:469` / `pack2.cpp:265, 668`:
   CRT functions are outside the item (spec assumption) - they run only when the list file's name
   cannot be converted to UTF-16, i.e. never for the program's own temporary names.
+
+### Review 2 (independent agent) - 1 MUST, 3 SHOULD, 6 NOTE
+
+- **M1 `SHDefExtractIconA` unlisted and unmarked** (`geticon.cpp` `ExtractIcons`): the icon file of
+  an overlay handler (`shiconov.cpp`, wide from `GetOverlayInfo`, copied through `CP_ACP`), of an
+  `IExtractIconW` location (`geticon.cpp`) and of the shortcut overlay (`salamdr1.cpp`, registry
+  value `Shell Icons\29` read with the code-page call) became `?` outside the code page - the icon
+  was lost. Now `ExtractIconsW` (`SHDefExtractIconW`) for all of them (the registry value read with
+  `RegQueryValueExW`); `ExtractIcons` stays for code-page text (`IExtractIconA`'s location and the
+  icon locations of `encoding-sites-069-chose-not-to-convert`, `fileswn1.cpp`) with one marked
+  `SHDefExtractIconA`. Listed.
+- **S1 the number in another spelling** (`0x1383`, `4995L`, octal `011603`, `4'995`) switched the
+  warning off unseen: every integer literal in code is now evaluated; the lexer keeps a digit
+  separator inside its number. Self-tests 45.
+- **S2 more functions listed**: `WNetGetUserA`, `MultinetGetConnectionPerformanceA`,
+  `DoEnvironmentSubstA`, `SHSetFolderPathA`, `TreeSetNamedSecurityInfoA`, `GetInheritanceSourceA`,
+  `GetTempPath2A`, `GetDiskSpaceInformationA`, `BeginUpdateResourceA`, `CreateActCtxA`,
+  `OpenBackupEventLogA`, `BackupEventLogA`, `SHDefExtractIconA` - 188 names.
+- **S3 a source that never sees the header**: the check refuses a core `.cpp` whose
+  `PrecompiledHeader` is not `Use` / `Create`, and a `.c` file outside `common\dep\` and the known
+  `shexreg.c` (scratch tree: both reported).
+- N1 vendored headers are scanned recursively; a `disable : 4995` inside the header's own
+  `push` / `pop` (WIL's `resource.h`) is accepted, one outside or never popped is refused.
+- N2 `mainwnd4.cpp` `=X:` current-directory variable: its code-page fallback stored another path
+  for child processes - now the variable is removed (the child sees the root). Severity 2.
+- N3 `geticon.cpp` `SalSHGetFileInfoIcons`: the code-page lookup only for text that is not UTF-8,
+  not after an allocation failure. Severity 1.
+- N4 (`CopyFilesTo` refusal shows only a trace), N5 (Latin-1 escapes that are also valid UTF-8 read
+  as UTF-8 - RFC 8089), N6 (module name joins code page and UTF-8, kept by decision): recorded, no
+  change.
+- After the fixes: Debug build, `saltests` 662,201 checks 0 failed, negative control Debug OK,
+  encoding guard `TOTAL: 0`. The GUI probe could not be re-run: the maintainer's installed copy
+  started at 13:09 (the probe refuses while a normal-edition copy runs, rule 9); the last full run
+  (review-1 build, 12:49) is 16 PASS / 0 FAIL / 1 NOT DRIVEN, and none of its rows touches the
+  review-2 changes (icons, the environment variable, the check).

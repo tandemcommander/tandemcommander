@@ -262,13 +262,13 @@ void InitShellIconOverlaysAuxAux(CLSID* clsid, const char* name)
                 if ((flags & ISIOI_ICONINDEX) == 0)
                     iconIndex = 0;
 
-                char iconFileMB[MAX_PATH];
-                WideCharToMultiByte(CP_ACP, 0, (wchar_t*)iconFile, -1, iconFileMB, MAX_PATH, NULL, NULL);
-                iconFileMB[MAX_PATH - 1] = 0;
+                // feature 520 (review 2): the overlay's icon file as Windows gave it, wide (its code-page
+                // copy turned a name outside the code page - e.g. under the user's profile - into '?')
+                const WCHAR* iconFileW = (const WCHAR*)iconFile;
 
                 // load icons of all sizes for this icon overlay
                 HICON hIcons[2] = {0};
-                ExtractIcons(iconFileMB, iconIndex,
+                ExtractIconsW(iconFileW, iconIndex,
                              MAKELONG(IconSizes[ICONSIZE_32], IconSizes[ICONSIZE_16]),
                              MAKELONG(IconSizes[ICONSIZE_32], IconSizes[ICONSIZE_16]),
                              hIcons, NULL, 2, IconLRFlags);
@@ -277,7 +277,7 @@ void InitShellIconOverlaysAuxAux(CLSID* clsid, const char* name)
                 iconOverlay[ICONSIZE_32] = hIcons[0];
                 iconOverlay[ICONSIZE_16] = hIcons[1];
 
-                ExtractIcons(iconFileMB, iconIndex,
+                ExtractIconsW(iconFileW, iconIndex,
                              IconSizes[ICONSIZE_48],
                              IconSizes[ICONSIZE_48],
                              hIcons, NULL, 1, IconLRFlags);
@@ -1026,13 +1026,13 @@ void ColorsChangedAuxAux(CShellIconOverlayItem* item)
             if ((flags & ISIOI_ICONINDEX) == 0)
                 iconIndex = 0;
 
-            char iconFileMB[MAX_PATH];
-            WideCharToMultiByte(CP_ACP, 0, (wchar_t*)iconFile, -1, iconFileMB, MAX_PATH, NULL, NULL);
-            iconFileMB[MAX_PATH - 1] = 0;
+            // feature 520 (review 2): the overlay's icon file as Windows gave it, wide (its code-page
+            // copy turned a name outside the code page - e.g. under the user's profile - into '?')
+            const WCHAR* iconFileW = (const WCHAR*)iconFile;
 
             // load icons of all sizes for this icon overlay
             HICON hIcons[2] = {0};
-            ExtractIcons(iconFileMB, iconIndex,
+            ExtractIconsW(iconFileW, iconIndex,
                          MAKELONG(IconSizes[ICONSIZE_32], IconSizes[ICONSIZE_16]),
                          MAKELONG(IconSizes[ICONSIZE_32], IconSizes[ICONSIZE_16]),
                          hIcons, NULL, 2, IconLRFlags);
@@ -1041,7 +1041,7 @@ void ColorsChangedAuxAux(CShellIconOverlayItem* item)
             iconOverlay[ICONSIZE_32] = hIcons[0];
             iconOverlay[ICONSIZE_16] = hIcons[1];
 
-            ExtractIcons(iconFileMB, iconIndex,
+            ExtractIconsW(iconFileW, iconIndex,
                          IconSizes[ICONSIZE_48],
                          IconSizes[ICONSIZE_48],
                          hIcons, NULL, 1, IconLRFlags);

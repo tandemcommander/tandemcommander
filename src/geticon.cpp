@@ -5,7 +5,21 @@
 #include "precomp.h"
 #include "commoncontrols.h"
 
-UINT WINAPI ExtractIcons(LPCTSTR szFileName, int nIconIndex, int cxIcon, int cyIcon, HICON* phicon, UINT* piconid, UINT nIcons, UINT flags)
+// feature 520 (review 2): SHDefExtractIcon for a wide name, and for the code-page names some
+// callers still hold (geticon.h)
+static HRESULT DefExtractIcon520(LPCWSTR fileName, int index, HICON* hLarge, HICON* hSmall, UINT size)
+{
+    return SHDefExtractIconW(fileName, index, 0, hLarge, hSmall, size);
+}
+
+static HRESULT DefExtractIcon520(LPCSTR fileName, int index, HICON* hLarge, HICON* hSmall, UINT size)
+{
+#pragma warning(suppress : 4995) // code-page call: the code-page icon location of IExtractIconA or of encoding-sites-069-chose-not-to-convert
+    return SHDefExtractIconA(fileName, index, 0, hLarge, hSmall, size);
+}
+
+template <class TChar>
+static UINT ExtractIconsT(const TChar* szFileName, int nIconIndex, int cxIcon, HICON* phicon, UINT nIcons)
 {
     // Callers use the PrivateExtractIcons()-style contract: LOWORD(cxIcon) is the size
     // of the first icon, HIWORD(cxIcon) of the optional second one. Each size must be
@@ -25,7 +39,7 @@ UINT WINAPI ExtractIcons(LPCTSTR szFileName, int nIconIndex, int cxIcon, int cyI
         UINT size = sizes[i] != 0 ? sizes[i] : sizes[0];
         HICON hLarge{};
         HICON hSmall{};
-        if (SHDefExtractIcon(szFileName, nIconIndex, 0, &hLarge, &hSmall, size) == S_OK && hLarge != NULL)
+        if (DefExtractIcon520(szFileName, nIconIndex, &hLarge, &hSmall, size) == S_OK && hLarge != NULL)
         {
             if (phicon != NULL)
                 phicon[i] = hLarge;
@@ -37,6 +51,16 @@ UINT WINAPI ExtractIcons(LPCTSTR szFileName, int nIconIndex, int cxIcon, int cyI
             DestroyIcon(hSmall);
     }
     return extracted;
+}
+
+UINT WINAPI ExtractIcons(LPCTSTR szFileName, int nIconIndex, int cxIcon, int cyIcon, HICON* phicon, UINT* piconid, UINT nIcons, UINT flags)
+{
+    return ExtractIconsT(szFileName, nIconIndex, cxIcon, phicon, nIcons);
+}
+
+UINT WINAPI ExtractIconsW(LPCWSTR szFileName, int nIconIndex, int cxIcon, int cyIcon, HICON* phicon, UINT* piconid, UINT nIcons, UINT flags)
+{
+    return ExtractIconsT(szFileName, nIconIndex, cxIcon, phicon, nIcons);
 }
 
 STDAPI SHBindToIDListParent(LPCITEMIDLIST pidl, REFIID riid, void** ppv, LPCITEMIDLIST* ppidlLast)
@@ -73,6 +97,8 @@ BOOL ExtIsExe(LPCTSTR szExt)
 static DWORD_PTR SalSHGetFileInfoIcons(const char* u8path, DWORD attrs, SHFILEINFO* sfi, UINT flags)
 {
     WCHAR* w = SalU8ToWAlloc(u8path);
+    if (w == NULL && u8path != NULL && u8path[0] != 0 && SalU8ToW(u8path, -1, NULL, 0) != 0)
+        return 0; // feature 520 (review 2): valid UTF-8, only no memory - never its code-page reading
     if (w == NULL) // not valid UTF-8 (transitional): legacy A call
     {
 #pragma warning(suppress : 4995) // code-page call: the plug-in service GetFileIcon may get code-page text from an older plug-in; plugin-ansi-services-interface-decision
@@ -264,7 +290,10 @@ BOOL SalGetIconFromPIDL(IShellFolder* psf, const char* path, LPCITEMIDLIST pidl,
         if (hIconSmall == NULL && hIconLarge == NULL && !(wFlags & GIL_NOTFILENAME))
         {
             HICON hIcons[2] = {0, 0};
-            UINT u = ExtractIcons(iconFile, iconIndex, MAKELONG(IconSizes[largeIconSize], IconSizes[ICONSIZE_16]), MAKELONG(IconSizes[largeIconSize], IconSizes[ICONSIZE_16]), hIcons, NULL, 2, IconLRFlags);
+            // feature 520 (review 2): the wide location of IExtractIconW as it came (its code-page
+            // copy turned a name outside the code page into '?'); IExtractIconA's is code-page text
+            UINT u = isIExtractIconW ? ExtractIconsW(iconFileW, iconIndex, MAKELONG(IconSizes[largeIconSize], IconSizes[ICONSIZE_16]), MAKELONG(IconSizes[largeIconSize], IconSizes[ICONSIZE_16]), hIcons, NULL, 2, IconLRFlags)
+                                     : ExtractIcons(iconFile, iconIndex, MAKELONG(IconSizes[largeIconSize], IconSizes[ICONSIZE_16]), MAKELONG(IconSizes[largeIconSize], IconSizes[ICONSIZE_16]), hIcons, NULL, 2, IconLRFlags);
             if (u != -1)
             {
                 hIconLarge = hIcons[0];
@@ -300,7 +329,7 @@ BOOL SalGetIconFromPIDL(IShellFolder* psf, const char* path, LPCITEMIDLIST pidl,
         else
             resID = defIconIsDir ? 4 : (fileIsExecutable ? 3 : 1); // symbolsDirectory : symbolsExecutable : symbolsNonAssociated
         HICON hIcons[2] = {0, 0};
-        UINT u = ExtractIcons(WindowsVistaAndLater ? "imageres.dll" : "shell32.dll", -resID,
+        UINT u = ExtractIconsW(WindowsVistaAndLater ? L"imageres.dll" : L"shell32.dll", -resID,
                               MAKELONG(IconSizes[largeIconSize], IconSizes[ICONSIZE_16]), MAKELONG(IconSizes[largeIconSize], IconSizes[ICONSIZE_16]),
                               hIcons, NULL, 2, IconLRFlags);
         if (u != -1)

@@ -1379,7 +1379,7 @@ void CMainWindow::SetDefaultDirectories(const char* curPath)
             if (dirW != NULL && SalU8ToW(name, -1, nameW, _countof(nameW)) != 0)
                 SetEnvironmentVariableW(nameW, dirW);
             else
-                SetEnvironmentVariable(name, dir); // legacy fallback
+                SetEnvironmentVariable(name, NULL); // feature 520 (review 2): no code-page copy of the path - a child sees the root rather than another folder
             if (dirW != NULL)
                 free(dirW);
         }

@@ -2268,21 +2268,28 @@ BOOL GetShortcutOverlay()
                                "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Shell Icons",
                                0, KEY_QUERY_VALUE, &hKey)) == ERROR_SUCCESS)
     {
-        char buff[MAX_PATH + 10];
-        DWORD buffLen = sizeof(buff);
-        buff[0] = 0;
-        SalRegQueryValueEx(hKey, "29", NULL, NULL, (LPBYTE)buff, &buffLen);
+        // feature 520 (review 2): the icon file read wide and extracted wide - the code-page read
+        // turned a file named outside the code page into '?'
+        WCHAR buff[MAX_PATH + 10];
+        DWORD buffLen = sizeof(buff) - sizeof(WCHAR);
+        DWORD type = REG_NONE;
+        memset(buff, 0, sizeof(buff));
+        if (RegQueryValueExW(hKey, L"29", NULL, &type, (LPBYTE)buff, &buffLen) != ERROR_SUCCESS ||
+            (type != REG_SZ && type != REG_EXPAND_SZ))
+        {
+            buff[0] = 0;
+        }
         if (buff[0] != 0)
         {
-            char* num = strrchr(buff, ','); // cislo ikony je za posledni carkou
+            WCHAR* num = wcsrchr(buff, L','); // cislo ikony je za posledni carkou
             if (num != NULL)
             {
-                int index = atoi(num + 1);
+                int index = _wtoi(num + 1);
                 *num = 0;
 
                 HICON hIcons[2] = {0, 0};
 
-                ExtractIcons(buff, index,
+                ExtractIconsW(buff, index,
                              MAKELONG(32, 16),
                              MAKELONG(32, 16),
                              hIcons, NULL, 2, IconLRFlags);
@@ -2290,7 +2297,7 @@ BOOL GetShortcutOverlay()
                 HShortcutOverlays[ICONSIZE_32] = hIcons[0];
                 HShortcutOverlays[ICONSIZE_16] = hIcons[1];
 
-                ExtractIcons(buff, index,
+                ExtractIconsW(buff, index,
                              48,
                              48,
                              hIcons, NULL, 1, IconLRFlags);

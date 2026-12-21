@@ -163,8 +163,9 @@ portable).
   ```
 
 - `tools/check_cp_calls.py` runs at every `build.cmd`: it refuses a mark
-  without a reason, a stale mark, any other use of 4995 (`/wd4995`, a
-  `disable`), `SHChangeNotify` / `SHAddToRecentDocs` with the code-page
+  without a reason, a stale mark, any other use of 4995 (`/wd4995`, `/w14995`,
+  a `disable` in any spelling, `__pragma`), a core source that does not use the
+  precompiled header, `SHChangeNotify` / `SHAddToRecentDocs` with the code-page
   `SHCNF_PATH` / `SHCNF_PRINTER` / `SHARD_PATH` flags unmarked, `A` export
   names in string literals (the name given to `GetProcAddress`) and the shlwapi path helpers. `--list`
   prints every exception with its reason; `build.cmd full` also runs

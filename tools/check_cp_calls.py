@@ -44,7 +44,35 @@ import tempfile
 HEADER_REL = os.path.join("src", "common", "salnocpcalls.h")
 MARK_RE = re.compile(r"^\s*#\s*pragma\s+warning\s*\(\s*suppress\s*:\s*4995\s*\)\s*//\s*code-page call:\s*(.*?)\s*$")
 MARK_CODE_RE = re.compile(r"^\s*#\s*pragma\s+warning\s*\(\s*suppress\s*:\s*4995\s*\)\s*$")
-TOKEN_4995_RE = re.compile(r"(?<![0-9A-Za-z_.])4995(?![0-9A-Za-z_.])")
+# any integer literal (decimal, hex, octal, binary, digit separators, suffixes): its value is
+# compared with 4995 - "disable : 0x1383" or "4995L" switch the warning off too (review 2)
+INT_LITERAL_RE = re.compile(r"(?<![0-9A-Za-z_.'])(0[xX][0-9A-Fa-f']+|0[bB][01']+|[0-9][0-9']*)([uUlLzZ]*)(?![0-9A-Za-z_.'])")
+
+
+class _Token4995:
+    """search(code): a match object-like truth value when an integer literal of value 4995 is in it."""
+
+    @staticmethod
+    def search(code):
+        for m in INT_LITERAL_RE.finditer(code):
+            digits = m.group(1).replace("'", "")
+            try:
+                if digits[:2] in ("0x", "0X"):
+                    v = int(digits[2:], 16)
+                elif digits[:2] in ("0b", "0B"):
+                    v = int(digits[2:], 2)
+                elif len(digits) > 1 and digits[0] == "0":
+                    v = int(digits[1:], 8)
+                else:
+                    v = int(digits, 10)
+            except ValueError:
+                continue
+            if v == 4995:
+                return m
+        return None
+
+
+TOKEN_4995_RE = _Token4995()
 HEADER_ERROR_LINE = "#pragma warning(error : 4995)"
 FLAG_RE = re.compile(r"\b(SHCNF_PATHA?|SHCNF_PRINTERA?|SHARD_PATHA?)\b")
 SHLWAPI_NAMES = (
@@ -77,7 +105,7 @@ PROJECT_FILES = ("src/vcxproj/*.vcxproj", "src/vcxproj/*.props", "src/reglib/*.v
 # /wd4995 switches the warning off, /w14995../w44995 make it a plain warning again (review 1)
 PROJECT_OFF_RE = re.compile(r"(/w[d1-4]\s*4995\b|DisableSpecificWarnings>[^<]*\b4995\b)")
 # headers of other folders that core sources include: only the pragma rule applies there
-PRAGMA_ONLY_FILES = ("src/plugins/shared/*.h", "src/common/webhost/*.h", "src/common/dep/*.h")
+PRAGMA_ONLY_FILES = ("src/plugins/shared/**/*.h", "src/common/webhost/**/*.h", "src/common/dep/**/*.h")
 
 
 def read_text(path):
@@ -164,6 +192,14 @@ def code_and_strings(text):
                 i += m.end()
                 code.append('""')
                 continue
+            if c == "'" and i > 0:
+                k = i
+                while k > 0 and (line[k - 1].isalnum() or line[k - 1] in "_'"):
+                    k -= 1
+                if k < i and line[k].isdigit(): # a digit separator inside a number (4'995)
+                    code.append(c)
+                    i += 1
+                    continue
             if c == '"' or c == "'":
                 q = c
                 j = i + 1
@@ -297,13 +333,29 @@ def run_scan(root, quiet=False):
                 if PROJECT_OFF_RE.search(l):
                     findings.append((rel, i + 1, "the project switches C4995 off"))
     for pat in PRAGMA_ONLY_FILES:
-        for path in glob.glob(os.path.join(root, pat)):
+        for path in glob.glob(os.path.join(root, pat), recursive=True):
             rel = os.path.relpath(path, root).replace("\\", "/")
             text = read_text(path)
             lexed = code_and_strings(text)
+            # a vendored header may switch it off inside its own push / pop (WIL does): that ends
+            # before the core's code; anything outside such a pair, or a pair left open, is refused
+            depth = 0
+            pending = []
             for i, code in enumerate(spliced_code(lexed)):
+                if re.match(r"\s*#\s*pragma\s+warning\s*\(\s*push\b", code):
+                    depth += 1
+                elif re.match(r"\s*#\s*pragma\s+warning\s*\(\s*pop\b", code):
+                    depth = max(0, depth - 1)
+                    if depth == 0:
+                        pending = []
                 if TOKEN_4995_RE.search(code) or ("_Pragma" in code and any(TOKEN_4995_RE.search(s) for s in lexed[i][1])):
-                    findings.append((rel, i + 1, "C4995 may not be touched in a header the core includes"))
+                    if depth == 0:
+                        findings.append((rel, i + 1, "C4995 may not be touched in a header the core includes"))
+                    else:
+                        pending.append(i + 1)
+            for ln in pending:
+                findings.append((rel, ln, "C4995 switched off in a push the header never pops"))
+    findings += check_core_project(root)
     if findings:
         for rel, ln, msg in findings:
             print("%s:%d: %s" % (rel, ln, msg))
@@ -312,6 +364,30 @@ def run_scan(root, quiet=False):
     if not quiet:
         print("check_cp_calls: OK (%d names listed, %d marked exception(s))" % (len(names), len(marks)))
     return 0, marks
+
+
+def check_core_project(root):
+    """Every source of the core project sees the header: a .cpp never opts out of the precompiled
+    header, and a .c file (no precompiled header) is a vendored one under common\\dep or the
+    known shexreg.c (review 2)."""
+    path = os.path.join(root, "src", "vcxproj", "salamand.vcxproj")
+    if not os.path.exists(path):
+        return []
+    text = read_text(path)
+    rel = "src/vcxproj/salamand.vcxproj"
+    findings = []
+    for m in re.finditer(r"<ClCompile\s+Include=\"([^\"]+)\"\s*(/>|>(.*?)</ClCompile>)", text, re.S):
+        name = m.group(1).replace("/", "\\")
+        body = m.group(3) or ""
+        line = text.count("\n", 0, m.start()) + 1
+        vendored = name.lower().startswith("..\\common\\dep\\") or name.lower() == "..\\shexreg.c"
+        if name.lower().endswith(".c") and not vendored:
+            findings.append((rel, line, "a C source of the core does not see salnocpcalls.h (no precompiled header): " + name))
+        if name.lower().endswith(".cpp"):
+            for pm in re.finditer(r"<PrecompiledHeader[^>]*>\s*([^<]*)</PrecompiledHeader>", body):
+                if pm.group(1).strip() not in ("Use", "Create"):
+                    findings.append((rel, line, "a core .cpp opts out of the precompiled header (and salnocpcalls.h): " + name))
+    return findings
 
 
 def run_list(root):
@@ -374,6 +450,12 @@ SELF_TESTS = [
     ("legacy export", "GetProcAddress(h, \"OpenFile\");\n", 1, "string literal"),
     ("number 4995 elsewhere", "int x = 14995; double y = 4995.5;\n", 0, None),
     ("w1 in code", "#pragma comment(linker, \"x\") // \n const char* o = \"/w14995\";\n", 0, None),
+    # review 2 of feature 520: the number in another spelling
+    ("hex", "#pragma warning(disable : 0x1383)\n", 1, "marked line"),
+    ("suffix", "#pragma warning(disable : 4995L)\n", 1, "marked line"),
+    ("octal", "#pragma warning(disable : 011603)\n", 1, "marked line"),
+    ("separator", "#pragma warning(disable : 4'995)\n", 1, "marked line"),
+    ("other numbers", "int a = 0x1384, b = 04995, c = 49950;\n", 0, None),
 ]
 
 

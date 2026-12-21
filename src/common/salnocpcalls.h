@@ -58,6 +58,8 @@
 #pragma deprecated(CreateHardLinkTransactedA, CreateSymbolicLinkTransactedA)
 #pragma deprecated(CheckNameLegalDOS8Dot3A, VerFindFileA, VerInstallFileA)
 #pragma deprecated(GetFileSecurityA, SetFileSecurityA, GetNamedSecurityInfoA, SetNamedSecurityInfoA)
+#pragma deprecated(TreeSetNamedSecurityInfoA, GetInheritanceSourceA, GetTempPath2A, GetDiskSpaceInformationA)
+#pragma deprecated(BeginUpdateResourceA, CreateActCtxA, OpenBackupEventLogA, BackupEventLogA)
 
 // --- volumes and drives ------------------------------------------------------------------------
 #pragma deprecated(GetDiskFreeSpaceA, GetDiskFreeSpaceExA, GetVolumeInformationA, SetVolumeLabelA)
@@ -90,12 +92,13 @@
 #pragma deprecated(SHGetNewLinkInfoA, ILCreateFromPathA, SHPathPrepareForWriteA)
 #pragma deprecated(GetOpenFileNameA, GetSaveFileNameA, GetFileTitleA)
 #pragma deprecated(GetFileVersionInfoA, GetFileVersionInfoSizeA, GetFileVersionInfoExA, GetFileVersionInfoSizeExA)
-#pragma deprecated(HtmlHelpA, SHGetDataFromIDListA)
+#pragma deprecated(HtmlHelpA, SHGetDataFromIDListA, SHDefExtractIconA, SHSetFolderPathA, DoEnvironmentSubstA)
 
 // --- network -----------------------------------------------------------------------------------
 #pragma deprecated(WNetGetConnectionA, WNetAddConnectionA, WNetAddConnection2A, WNetAddConnection3A)
 #pragma deprecated(WNetCancelConnectionA, WNetCancelConnection2A, WNetUseConnectionA)
 #pragma deprecated(WNetGetUniversalNameA, WNetGetResourceInformationA, WNetGetResourceParentA)
+#pragma deprecated(WNetGetUserA, MultinetGetConnectionPerformanceA)
 #pragma deprecated(WNetOpenEnumA, WNetEnumResourceA, WNetConnectionDialog1A, WNetDisconnectDialog1A)
 
 // --- files read by GDI, USER, multimedia, common controls and the registry ---------------------
