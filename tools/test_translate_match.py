@@ -138,6 +138,54 @@ class PopupIdentity(unittest.TestCase):
         self.assertEqual(org2[machine_key], "machine")
         self.assertEqual(popups(out2.sections[0])[2], "&Zobrazení")
 
+    def test_command_moved_between_popups_never_moves_a_caption(self):
+        # review 1 of 517 (codex #1): Open (10) moved from File to the top of Edit - the anchor of
+        # Edit is now the old anchor of File; the segments differ, so both become gaps.
+        cs = '[MENU 7]\n0,1,"&Soubor"\n10,1,"Otevřít"\n20,1,"Uložit"\n0,1,"Úpr&avy"\n30,1,"Kopírovat"\n'
+        en = '[MENU 7]\n0,0,"&File"\n20,0,"Save"\n0,0,"&Edit"\n10,0,"Open"\n30,0,"Copy"\n'
+        plan, _ = M.match(slt(en), slt(cs), {})
+        pops = [v for (k, v) in plan.items() if str(k[2]).startswith("#popup")]
+        self.assertEqual(pops, [("gap", "&File"), ("gap", "&Edit")])
+
+    def test_command_added_to_a_popup_keeps_its_caption(self):
+        en = EN_MENU.replace('604,0,"Copy"', '604,0,"Copy"\n605,0,"Paste"')
+        plan, _ = M.match(slt(en), slt(CS_MENU), {})
+        pops = [v for (k, v) in plan.items() if str(k[2]).startswith("#popup")]
+        self.assertEqual([v[0] for v in pops], ["human"] * 4)
+
+    def test_popup_inserted_into_a_chain_is_never_given_a_caption(self):
+        # codex #2: a new popup between an outer popup and its submenu (all share anchor 10).
+        cs = '[MENU 8]\n0,1,"Vnější"\n0,1,"Vnitřní"\n10,1,"Příkaz"\n'
+        en = '[MENU 8]\n0,0,"Outer"\n0,0,"Middle"\n0,0,"Inner"\n10,0,"Command"\n'
+        plan, _ = M.match(slt(en), slt(cs), {})
+        pops = [v for (k, v) in plan.items() if str(k[2]).startswith("#popup")]
+        self.assertEqual(pops, [("gap", "Outer"), ("gap", "Middle"), ("gap", "Inner")])
+
+    def test_command_inserted_after_an_outer_popup(self):
+        # review 1 of 517 (S1): Insert gets a command of its own before its submenu Skip.
+        cs = '[MENU 9]\n0,1,"&Vložit"\n0,1,"&Přeskočit"\n10,1,"Jedna"\n'
+        en = '[MENU 9]\n0,0,"&Insert"\n5,0,"Five"\n0,0,"&Skip"\n10,0,"One"\n'
+        plan, _ = M.match(slt(en), slt(cs), {})
+        pops = [v for (k, v) in plan.items() if str(k[2]).startswith("#popup")]
+        self.assertEqual(pops, [("gap", "&Insert"), ("gap", "&Skip")])
+
+    def test_pre_517_sidecar_key_of_the_last_popup(self):
+        # codex #3: a sidecar written before 517 holds MENU:<n>:0 = the last popup's provenance.
+        out, origin, _ = build(slt(EN_MENU), slt(CS_MENU), {"MENU:600:0": "machine"})
+        self.assertEqual(origin["MENU:600:#popup:629:0"], "machine")
+        self.assertEqual(origin["MENU:600:#popup:610:0"], "human")
+
+    def test_entry_key_of_a_detached_row(self):
+        from translate.slt import Row, Section
+        self.assertEqual(M.entry_key(Section("STRINGTABLE", 1), Row([16, 1], "Alfa"), 0),
+                         ("STRINGTABLE", 1, 16))
+
+    def test_repeated_command_id_last_row_wins(self):
+        # codex #4: the pre-517 behaviour for a (never seen) repeated id is kept.
+        plan, _ = M.match(slt('[MENU 3]\n10,0,"Open"\n'),
+                          slt('[MENU 3]\n10,0,"Open"\n10,1,"Otevřít"\n'), {})
+        self.assertEqual(plan[("MENU", 3, 10)], ("human", "Otevřít"))
+
 
 EN_STR = """[STRINGTABLE 1]
 16,0,"Alpha"
@@ -217,9 +265,19 @@ class MenuCheck(unittest.TestCase):
         cs = CS_MENU.replace('"Úpr&avy"', '"&Soubor"')
         self.assertEqual(self.rule()(slt(en).sections[0], slt(cs).sections[0]), [])
 
-    def test_different_popup_count_is_a_finding(self):
-        cs = CS_MENU.replace('0,1,"&Zobrazení"\n', "")
-        self.assertEqual(len(self.rule()(slt(EN_MENU).sections[0], slt(cs).sections[0])), 1)
+    def test_popups_are_paired_by_identity(self):
+        # codex #5: a stale translation whose popups are in another order.
+        en = '[MENU 4]\n0,0,"Options"\n1,0,"a"\n0,0,"Options"\n2,0,"b"\n0,0,"Help"\n3,0,"c"\n'
+        cs = '[MENU 4]\n0,1,"Stejné"\n1,1,"a"\n0,1,"Stejné"\n3,1,"c"\n0,1,"Jiné"\n2,1,"b"\n'
+        found = self.rule()(slt(en).sections[0], slt(cs).sections[0])
+        self.assertEqual(len(found), 1)
+        self.assertIn("Help", found[0])
+
+    def test_stale_popup_is_not_a_finding(self):
+        # review 1 of 517 (M1): a disabled language not merged after a popup was removed.
+        cs = CS_MENU
+        en = EN_MENU.replace('0,0,"&View"\n', "")
+        self.assertEqual(self.rule()(slt(en).sections[0], slt(cs).sections[0]), [])
 
     def test_cli_on_folders(self):
         from translate import menucheck
@@ -234,6 +292,8 @@ class MenuCheck(unittest.TestCase):
             (tr / "czech" / "m.slt").write_bytes(
                 slt(CS_MENU.replace('"&Soubor"', '"&Nápověda"')).to_bytes())
             self.assertEqual(menucheck.main(args), 1)
+            (tr / "czech" / "m.slt").write_bytes(b"\xff\xfe broken")
+            self.assertEqual(menucheck.main(args), 1)  # codex #9: reported, not a traceback
             (tpl / "m.slt").unlink()
             self.assertEqual(menucheck.main(args), 2)
 

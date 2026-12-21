@@ -48,16 +48,16 @@ apply through the batch instructions of 2026-12-20.
   redo_machine)`; `build_slt(..., redo_accelerators)`; every MENU section is checked with
   `menucheck.repeated_popup_captions` (Coverage.menu_repeats); a repeat makes the run exit 1 after
   writing. Unused `legacy_index` / `legacy_sections` / `import re` removed.
-- `menucheck.py` (new): the rule (accelerator removed, `&&` kept, case-insensitive; a different popup
-  count is a finding) and the CLI of `contracts/menucheck-cli.md`.
+- `menucheck.py` (new): the rule (accelerator removed, `&&` kept, case-insensitive; popups paired by
+  key, a stale one ignored - review 1) and the CLI of `contracts/menucheck-cli.md`.
 - `src/vcxproj/build_langs.ps1`: the template export became `Export-EnglishTemplates`; build mode
   exports a fresh set into `<build>\tandemcommander\translator\menucheck-templates` and runs
-  `python -m translate.menucheck` over every language folder for the modules in scope; a finding, a
-  missing template or a failed export fails the build.
+  `python -m translate.menucheck` over the languages it builds (review 1: the enabled ones) for the
+  modules in scope; a finding, a missing template or a failed export fails the build.
 
-Unit tests `tools/test_translate_match.py` (17): before (old matcher) 16 fail / 1 passes
+Unit tests `tools/test_translate_match.py` (17 at first, 25 after review 1): before (old matcher) 16 fail / 1 passes
 (`probe/result_unittest_before.txt`); negative control `NEG_TOOLS=<main's tools/translate>` the same
-16 fail (`probe/result_unittest_negative_main.txt`); after: 17 OK (`probe/result_unittest_after.txt`).
+16 fail; after review 1 22 of 25 fail (`probe/result_unittest_negative_main.txt`); after: 25 OK (`probe/result_unittest_after.txt`).
 
 ### Check on real data
 
@@ -110,7 +110,7 @@ same 504 with the old and the new matcher, a pre-existing quirk of the statistic
 ### Checks (step 6)
 
 - `python tools/check_encoding.py --strict` -> `TOTAL: 0 finding(s)`.
-- `python -m unittest tools/test_translate_match.py` -> 17 OK; `python tools/test_bin_help.py` -> OK.
+- `python -m unittest tools/test_translate_match.py` -> 17 OK (25 after review 1); `python tools/test_bin_help.py` -> OK.
 - `.\build.cmd full` -> BUILD SUCCEEDED; its language step printed `menucheck: 0 finding(s) in 236 file(s)`
   and `version check: 198 language module(s) OK across 22 module(s)`.
 - Built modules (the item's "check the built .slg files"): `probe/export_built_slg.ps1` exports the 40
@@ -120,3 +120,65 @@ same 504 with the old and the new matcher, a pre-existing quirk of the statistic
   Czech viewer now: "&Soubor", "&Jiné soubory", "&Upravit", "&Najít", "&Zobrazit", "&Možnosti", "Ná&pověda".
 - saltests: not run - nothing under `src/` (core or `src/common/`) changed. GUI probe: none - the built
   modules are checked directly; opening a translated window is a person check (release checklist).
+
+## Review
+
+### Review 1 (independent agent, refute-first) and a second opinion (codex)
+
+Review 1 at 9bcddcc6 - MUST 1, SHOULD 2, NOTEs:
+
+- **M1** the build's menu check covered the disabled languages too, and a popup count unlike the
+  template's was a finding: the next popup added to an English menu would have failed every build on
+  ru/uk/zh-CN, which are never merged while off. Fixed: `build_langs.ps1` passes `--language` for each
+  language it builds (the build now checks 176 files = 22 modules x 8, the CLI alone still all 236);
+  `menucheck` pairs popups by key and ignores a popup or MENU section the template does not have
+  (stale). Tests `test_stale_popup_is_not_a_finding`, `test_pairs_by_identity_not_position`.
+- **S1** the forward rank could give a submenu the caption of the outer popup after a popup was
+  inserted. Fixed with `PopupShape` (below).
+- **S2** `menucheck` / `merge` crashed printing a caption on a cp1250 console. Fixed: `safe_output()`
+  (`backslashreplace`) before printing findings.
+- NOTEs: stop-rules §2.13 step 3 still named renumbered bundles as a cause of extra gaps, step 4 did not
+  say what the merge's new exit 1 means - both updated. Ukrainian popups other than the last are now
+  English (`english_fallback`): Ukrainian never had a human translation and is off; it is translated
+  when it is enabled and merged (recorded under *Data repair*). Cost: the build exports the 22
+  templates once more (~20 s). Pre-existing, reproduced with main's tools too (not 517):
+  - Spanish 1 gap = `spanish/pictview` `STRINGTABLE:44:4299` `english_fallback`, the leftover row
+    stop-rules §2.13 step 3 already names as its example;
+  - a merge of `sftp` changes its `.origin` (e.g. `STRINGTABLE:6:96` machine -> human) and its
+    `VERSION` 184 -> 200: the committed sftp files predate its pins in `ui-overrides.json` (a pinned
+    row is recorded `human` by design) - the next §2.13 refresh of sftp normalises them; nothing is
+    lost (severity 1, no item);
+  - `discarded` counts skip rows (recorded under *Bundle removal*).
+
+codex (read-only, `git status --short` unchanged) - 10 claims, each checked in the code:
+
+1. a command moved from one popup to another carried the wrong caption; 2. a nested popup inserted
+   before an outer one took its caption -> `PopupShape` (`commands` = ids up to the next popup,
+   `chain` = popups sharing the anchor, `last`): a caption is carried only when the chains are equal
+   and one command set contains the other (or both are empty); otherwise the popup is a gap.
+   Tests: command moved -> both gaps; command added -> caption kept; popup inserted into a chain ->
+   gaps; command inserted after an outer popup -> gaps.
+3. a `.origin` written before 517 has one `MENU:<n>:0` key -> applied to the last popup of the
+   section (the one whose text that key described). Test with a pre-517 sidecar.
+4. `index_identities` with `setdefault` made the first of two rows with one id win, the old code the
+   last -> last wins again. Test.
+5. `menucheck` paired popups by position -> by key (see M1).
+6. `load_origin`'s positional parameters changed -> `redo_machine` keyword-only.
+7. `Invoke-Translator` passed a path with a space unquoted (`Start-Process -ArgumentList` joins with
+   spaces) -> arguments with whitespace are quoted. Measured with a junction `%TEMP%\tc build sp` to
+   the build folder: 517's script `-ExportTemplates` 22/22 exit 0, build mode `menucheck: 0 finding(s)
+   in 176 file(s)` exit 0; main's script hung in `translator.exe -quiet-export-slt C:\Users\...\tc build
+   sp\...` (split arguments, an invisible error box) and was killed - a pre-existing defect of the
+   export (not only of 517's new call), severity 3, fixed here. That run emptied
+   `build\tandemcommander\translator\templates`; re-exported with `build_langs.cmd --export-templates`
+   (22/22).
+8. `entry_key` failed for a row not in its section -> a non-popup row needs no section. Test.
+9. an undecodable `.slt` crashed `menucheck` -> reported as `unreadable`, exit 1. Test.
+10. output encoding -> S2.
+
+Checks after the fixes: unit tests 25 OK; negative control `NEG_TOOLS=<main's tools>` 22 of 25 fail
+(11 failures, 11 errors); `menucheck` on the committed translations 0 findings in 236 files; merge dry
+run of salamand / filecomp / diskmap / ftp / zip 0 gaps in all 8 languages, the real merge 0 bytes
+changed (the shape check turns no real popup into a gap); `probe/bundle_removal.py` unchanged (main
+1074 gaps a language, 517 0); `.\build.cmd full` BUILD SUCCEEDED, `menucheck: 0 finding(s) in 176
+file(s)`, `version check: 198 language module(s) OK across 22 module(s)`.

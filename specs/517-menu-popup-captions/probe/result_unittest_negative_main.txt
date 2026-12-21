@@ -1,104 +1,98 @@
-test_no_gaps_for_the_displaced_rows (tools.test_translate_match.BundleRemoval.test_no_gaps_for_the_displaced_rows) ... FAIL
-test_provenance_follows_the_row (tools.test_translate_match.BundleRemoval.test_provenance_follows_the_row) ... FAIL
-test_redo_accelerators_follows_the_row (tools.test_translate_match.BundleRemoval.test_redo_accelerators_follows_the_row) ... ERROR
-test_accelerator_only_difference_is_still_a_finding (tools.test_translate_match.MenuCheck.test_accelerator_only_difference_is_still_a_finding) ... ERROR
-test_cli_on_folders (tools.test_translate_match.MenuCheck.test_cli_on_folders) ... ERROR
-test_different_popup_count_is_a_finding (tools.test_translate_match.MenuCheck.test_different_popup_count_is_a_finding) ... ERROR
-test_distinct_captions_pass (tools.test_translate_match.MenuCheck.test_distinct_captions_pass) ... ERROR
-test_repeated_caption_is_a_finding (tools.test_translate_match.MenuCheck.test_repeated_caption_is_a_finding) ... ERROR
-test_same_english_same_translation_passes (tools.test_translate_match.MenuCheck.test_same_english_same_translation_passes) ... ERROR
-test_coverage_records_a_repeat (tools.test_translate_match.MergeReportsRepeats.test_coverage_records_a_repeat) ... ERROR
-test_each_popup_has_its_own_origin_key (tools.test_translate_match.PopupIdentity.test_each_popup_has_its_own_origin_key) ... FAIL
-test_every_popup_keeps_its_own_caption (tools.test_translate_match.PopupIdentity.test_every_popup_keeps_its_own_caption) ... FAIL
-test_inserted_popup_is_a_gap_and_moves_nothing (tools.test_translate_match.PopupIdentity.test_inserted_popup_is_a_gap_and_moves_nothing) ... FAIL
-test_nested_popups_share_an_anchor (tools.test_translate_match.PopupIdentity.test_nested_popups_share_an_anchor) ... FAIL
-test_popup_at_the_end_of_a_menu (tools.test_translate_match.PopupIdentity.test_popup_at_the_end_of_a_menu) ... FAIL
-test_popup_provenance_is_kept (tools.test_translate_match.PopupIdentity.test_popup_provenance_is_kept) ... ERROR
-test_second_merge_is_stable (tools.test_translate_match.PopupIdentity.test_second_merge_is_stable) ... ok
-
+FFEEEEEEEEEFFFF.FFFFFEE..
 ======================================================================
-ERROR: test_redo_accelerators_follows_the_row (tools.test_translate_match.BundleRemoval.test_redo_accelerators_follows_the_row)
+ERROR: test_redo_accelerators_follows_the_row (test_translate_match.BundleRemoval.test_redo_accelerators_follows_the_row)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "D:\Projects\tandemcommander\tools\test_translate_match.py", line 190, in test_redo_accelerators_follows_the_row
+  File "D:\Projects\tandemcommander\tools\test_translate_match.py", line 238, in test_redo_accelerators_follows_the_row
     plan, stats = M.match(self.template, self.legacy, self.origin, redo_accelerators=True)
                   ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 TypeError: match() got an unexpected keyword argument 'redo_accelerators'
 
 ======================================================================
-ERROR: test_accelerator_only_difference_is_still_a_finding (tools.test_translate_match.MenuCheck.test_accelerator_only_difference_is_still_a_finding)
+ERROR: test_accelerator_only_difference_is_still_a_finding (test_translate_match.MenuCheck.test_accelerator_only_difference_is_still_a_finding)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "D:\Projects\tandemcommander\tools\test_translate_match.py", line 210, in test_accelerator_only_difference_is_still_a_finding
+  File "D:\Projects\tandemcommander\tools\test_translate_match.py", line 258, in test_accelerator_only_difference_is_still_a_finding
     self.assertEqual(len(self.rule()(slt(EN_MENU).sections[0], slt(bad).sections[0])), 1)
                          ~~~~~~~~~^^
-  File "D:\Projects\tandemcommander\tools\test_translate_match.py", line 198, in rule
+  File "D:\Projects\tandemcommander\tools\test_translate_match.py", line 246, in rule
     from translate.menucheck import repeated_popup_captions
 ModuleNotFoundError: No module named 'translate.menucheck'
 
 ======================================================================
-ERROR: test_cli_on_folders (tools.test_translate_match.MenuCheck.test_cli_on_folders)
+ERROR: test_cli_on_folders (test_translate_match.MenuCheck.test_cli_on_folders)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "D:\Projects\tandemcommander\tools\test_translate_match.py", line 225, in test_cli_on_folders
+  File "D:\Projects\tandemcommander\tools\test_translate_match.py", line 283, in test_cli_on_folders
     from translate import menucheck
-ImportError: cannot import name 'menucheck' from 'translate' (C:\Users/pavel/AppData/Local/Temp/tc-measure/negtools/tools\translate\__init__.py)
+ImportError: cannot import name 'menucheck' from 'translate' (C:\Users/pavel/AppData/Local/Temp/tc-neg517/tools\translate\__init__.py)
 
 ======================================================================
-ERROR: test_different_popup_count_is_a_finding (tools.test_translate_match.MenuCheck.test_different_popup_count_is_a_finding)
+ERROR: test_distinct_captions_pass (test_translate_match.MenuCheck.test_distinct_captions_pass)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "D:\Projects\tandemcommander\tools\test_translate_match.py", line 222, in test_different_popup_count_is_a_finding
-    self.assertEqual(len(self.rule()(slt(EN_MENU).sections[0], slt(cs).sections[0])), 1)
-                         ~~~~~~~~~^^
-  File "D:\Projects\tandemcommander\tools\test_translate_match.py", line 198, in rule
-    from translate.menucheck import repeated_popup_captions
-ModuleNotFoundError: No module named 'translate.menucheck'
-
-======================================================================
-ERROR: test_distinct_captions_pass (tools.test_translate_match.MenuCheck.test_distinct_captions_pass)
-----------------------------------------------------------------------
-Traceback (most recent call last):
-  File "D:\Projects\tandemcommander\tools\test_translate_match.py", line 213, in test_distinct_captions_pass
+  File "D:\Projects\tandemcommander\tools\test_translate_match.py", line 261, in test_distinct_captions_pass
     self.assertEqual(self.rule()(slt(EN_MENU).sections[0], slt(CS_MENU).sections[0]), [])
                      ~~~~~~~~~^^
-  File "D:\Projects\tandemcommander\tools\test_translate_match.py", line 198, in rule
+  File "D:\Projects\tandemcommander\tools\test_translate_match.py", line 246, in rule
     from translate.menucheck import repeated_popup_captions
 ModuleNotFoundError: No module named 'translate.menucheck'
 
 ======================================================================
-ERROR: test_repeated_caption_is_a_finding (tools.test_translate_match.MenuCheck.test_repeated_caption_is_a_finding)
+ERROR: test_popups_are_paired_by_identity (test_translate_match.MenuCheck.test_popups_are_paired_by_identity)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "D:\Projects\tandemcommander\tools\test_translate_match.py", line 203, in test_repeated_caption_is_a_finding
+  File "D:\Projects\tandemcommander\tools\test_translate_match.py", line 272, in test_popups_are_paired_by_identity
+    found = self.rule()(slt(en).sections[0], slt(cs).sections[0])
+            ~~~~~~~~~^^
+  File "D:\Projects\tandemcommander\tools\test_translate_match.py", line 246, in rule
+    from translate.menucheck import repeated_popup_captions
+ModuleNotFoundError: No module named 'translate.menucheck'
+
+======================================================================
+ERROR: test_repeated_caption_is_a_finding (test_translate_match.MenuCheck.test_repeated_caption_is_a_finding)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "D:\Projects\tandemcommander\tools\test_translate_match.py", line 251, in test_repeated_caption_is_a_finding
     found = self.rule()(slt(EN_MENU).sections[0], slt(bad).sections[0])
             ~~~~~~~~~^^
-  File "D:\Projects\tandemcommander\tools\test_translate_match.py", line 198, in rule
+  File "D:\Projects\tandemcommander\tools\test_translate_match.py", line 246, in rule
     from translate.menucheck import repeated_popup_captions
 ModuleNotFoundError: No module named 'translate.menucheck'
 
 ======================================================================
-ERROR: test_same_english_same_translation_passes (tools.test_translate_match.MenuCheck.test_same_english_same_translation_passes)
+ERROR: test_same_english_same_translation_passes (test_translate_match.MenuCheck.test_same_english_same_translation_passes)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "D:\Projects\tandemcommander\tools\test_translate_match.py", line 218, in test_same_english_same_translation_passes
+  File "D:\Projects\tandemcommander\tools\test_translate_match.py", line 266, in test_same_english_same_translation_passes
     self.assertEqual(self.rule()(slt(en).sections[0], slt(cs).sections[0]), [])
                      ~~~~~~~~~^^
-  File "D:\Projects\tandemcommander\tools\test_translate_match.py", line 198, in rule
+  File "D:\Projects\tandemcommander\tools\test_translate_match.py", line 246, in rule
     from translate.menucheck import repeated_popup_captions
 ModuleNotFoundError: No module named 'translate.menucheck'
 
 ======================================================================
-ERROR: test_coverage_records_a_repeat (tools.test_translate_match.MergeReportsRepeats.test_coverage_records_a_repeat)
+ERROR: test_stale_popup_is_not_a_finding (test_translate_match.MenuCheck.test_stale_popup_is_not_a_finding)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "D:\Projects\tandemcommander\tools\test_translate_match.py", line 246, in test_coverage_records_a_repeat
+  File "D:\Projects\tandemcommander\tools\test_translate_match.py", line 280, in test_stale_popup_is_not_a_finding
+    self.assertEqual(self.rule()(slt(en).sections[0], slt(cs).sections[0]), [])
+                     ~~~~~~~~~^^
+  File "D:\Projects\tandemcommander\tools\test_translate_match.py", line 246, in rule
+    from translate.menucheck import repeated_popup_captions
+ModuleNotFoundError: No module named 'translate.menucheck'
+
+======================================================================
+ERROR: test_coverage_records_a_repeat (test_translate_match.MergeReportsRepeats.test_coverage_records_a_repeat)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "D:\Projects\tandemcommander\tools\test_translate_match.py", line 306, in test_coverage_records_a_repeat
     self.assertEqual(len(cov.menu_repeats), 1)
                          ^^^^^^^^^^^^^^^^
 AttributeError: 'Coverage' object has no attribute 'menu_repeats'
 
 ======================================================================
-ERROR: test_popup_provenance_is_kept (tools.test_translate_match.PopupIdentity.test_popup_provenance_is_kept)
+ERROR: test_popup_provenance_is_kept (test_translate_match.PopupIdentity.test_popup_provenance_is_kept)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
   File "D:\Projects\tandemcommander\tools\test_translate_match.py", line 135, in test_popup_provenance_is_kept
@@ -106,19 +100,28 @@ Traceback (most recent call last):
 StopIteration
 
 ======================================================================
-FAIL: test_no_gaps_for_the_displaced_rows (tools.test_translate_match.BundleRemoval.test_no_gaps_for_the_displaced_rows)
+ERROR: test_pre_517_sidecar_key_of_the_last_popup (test_translate_match.PopupIdentity.test_pre_517_sidecar_key_of_the_last_popup)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "D:\Projects\tandemcommander\tools\test_translate_match.py", line 180, in test_no_gaps_for_the_displaced_rows
+  File "D:\Projects\tandemcommander\tools\test_translate_match.py", line 175, in test_pre_517_sidecar_key_of_the_last_popup
+    self.assertEqual(origin["MENU:600:#popup:629:0"], "machine")
+                     ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+KeyError: 'MENU:600:#popup:629:0'
+
+======================================================================
+FAIL: test_no_gaps_for_the_displaced_rows (test_translate_match.BundleRemoval.test_no_gaps_for_the_displaced_rows)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "D:\Projects\tandemcommander\tools\test_translate_match.py", line 228, in test_no_gaps_for_the_displaced_rows
     self.assertEqual(stats.gap, 0)
     ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
 AssertionError: 2 != 0
 
 ======================================================================
-FAIL: test_provenance_follows_the_row (tools.test_translate_match.BundleRemoval.test_provenance_follows_the_row)
+FAIL: test_provenance_follows_the_row (test_translate_match.BundleRemoval.test_provenance_follows_the_row)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "D:\Projects\tandemcommander\tools\test_translate_match.py", line 185, in test_provenance_follows_the_row
+  File "D:\Projects\tandemcommander\tools\test_translate_match.py", line 233, in test_provenance_follows_the_row
     self.assertEqual(origin["STRINGTABLE:2:48"], "machine")
     ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 AssertionError: 'english_fallback' != 'machine'
@@ -127,7 +130,55 @@ AssertionError: 'english_fallback' != 'machine'
 
 
 ======================================================================
-FAIL: test_each_popup_has_its_own_origin_key (tools.test_translate_match.PopupIdentity.test_each_popup_has_its_own_origin_key)
+FAIL: test_command_added_to_a_popup_keeps_its_caption (test_translate_match.PopupIdentity.test_command_added_to_a_popup_keeps_its_caption)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "D:\Projects\tandemcommander\tools\test_translate_match.py", line 154, in test_command_added_to_a_popup_keeps_its_caption
+    self.assertEqual([v[0] for v in pops], ["human"] * 4)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: [] != ['human', 'human', 'human', 'human']
+
+Second list contains 4 additional elements.
+First extra element 0:
+'human'
+
+- []
++ ['human', 'human', 'human', 'human']
+
+======================================================================
+FAIL: test_command_inserted_after_an_outer_popup (test_translate_match.PopupIdentity.test_command_inserted_after_an_outer_popup)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "D:\Projects\tandemcommander\tools\test_translate_match.py", line 170, in test_command_inserted_after_an_outer_popup
+    self.assertEqual(pops, [("gap", "&Insert"), ("gap", "&Skip")])
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: [] != [('gap', '&Insert'), ('gap', '&Skip')]
+
+Second list contains 2 additional elements.
+First extra element 0:
+('gap', '&Insert')
+
+- []
++ [('gap', '&Insert'), ('gap', '&Skip')]
+
+======================================================================
+FAIL: test_command_moved_between_popups_never_moves_a_caption (test_translate_match.PopupIdentity.test_command_moved_between_popups_never_moves_a_caption)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "D:\Projects\tandemcommander\tools\test_translate_match.py", line 148, in test_command_moved_between_popups_never_moves_a_caption
+    self.assertEqual(pops, [("gap", "&File"), ("gap", "&Edit")])
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: [] != [('gap', '&File'), ('gap', '&Edit')]
+
+Second list contains 2 additional elements.
+First extra element 0:
+('gap', '&File')
+
+- []
++ [('gap', '&File'), ('gap', '&Edit')]
+
+======================================================================
+FAIL: test_each_popup_has_its_own_origin_key (test_translate_match.PopupIdentity.test_each_popup_has_its_own_origin_key)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
   File "D:\Projects\tandemcommander\tools\test_translate_match.py", line 92, in test_each_popup_has_its_own_origin_key
@@ -136,7 +187,7 @@ Traceback (most recent call last):
 AssertionError: 0 != 4
 
 ======================================================================
-FAIL: test_every_popup_keeps_its_own_caption (tools.test_translate_match.PopupIdentity.test_every_popup_keeps_its_own_caption)
+FAIL: test_every_popup_keeps_its_own_caption (test_translate_match.PopupIdentity.test_every_popup_keeps_its_own_caption)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
   File "D:\Projects\tandemcommander\tools\test_translate_match.py", line 86, in test_every_popup_keeps_its_own_caption
@@ -152,7 +203,7 @@ First differing element 0:
 + ['&Soubor', 'Úpr&avy', '&Zobrazení', '&Nápověda']
 
 ======================================================================
-FAIL: test_inserted_popup_is_a_gap_and_moves_nothing (tools.test_translate_match.PopupIdentity.test_inserted_popup_is_a_gap_and_moves_nothing)
+FAIL: test_inserted_popup_is_a_gap_and_moves_nothing (test_translate_match.PopupIdentity.test_inserted_popup_is_a_gap_and_moves_nothing)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
   File "D:\Projects\tandemcommander\tools\test_translate_match.py", line 106, in test_inserted_popup_is_a_gap_and_moves_nothing
@@ -174,7 +225,7 @@ First extra element 0:
 +  ('human', '&Nápověda')]
 
 ======================================================================
-FAIL: test_nested_popups_share_an_anchor (tools.test_translate_match.PopupIdentity.test_nested_popups_share_an_anchor)
+FAIL: test_nested_popups_share_an_anchor (test_translate_match.PopupIdentity.test_nested_popups_share_an_anchor)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
   File "D:\Projects\tandemcommander\tools\test_translate_match.py", line 120, in test_nested_popups_share_an_anchor
@@ -190,7 +241,7 @@ First differing element 0:
 + ['&Vložit', '&Přeskočení', '&Ostatní']
 
 ======================================================================
-FAIL: test_popup_at_the_end_of_a_menu (tools.test_translate_match.PopupIdentity.test_popup_at_the_end_of_a_menu)
+FAIL: test_popup_at_the_end_of_a_menu (test_translate_match.PopupIdentity.test_popup_at_the_end_of_a_menu)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
   File "D:\Projects\tandemcommander\tools\test_translate_match.py", line 129, in test_popup_at_the_end_of_a_menu
@@ -198,7 +249,23 @@ Traceback (most recent call last):
     ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 AssertionError: None != 'human'
 
+======================================================================
+FAIL: test_popup_inserted_into_a_chain_is_never_given_a_caption (test_translate_match.PopupIdentity.test_popup_inserted_into_a_chain_is_never_given_a_caption)
 ----------------------------------------------------------------------
-Ran 17 tests in 0.009s
+Traceback (most recent call last):
+  File "D:\Projects\tandemcommander\tools\test_translate_match.py", line 162, in test_popup_inserted_into_a_chain_is_never_given_a_caption
+    self.assertEqual(pops, [("gap", "Outer"), ("gap", "Middle"), ("gap", "Inner")])
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: [] != [('gap', 'Outer'), ('gap', 'Middle'), ('gap', 'Inner')]
 
-FAILED (failures=7, errors=9)
+Second list contains 3 additional elements.
+First extra element 0:
+('gap', 'Outer')
+
+- []
++ [('gap', 'Outer'), ('gap', 'Middle'), ('gap', 'Inner')]
+
+----------------------------------------------------------------------
+Ran 25 tests in 0.011s
+
+FAILED (failures=11, errors=11)

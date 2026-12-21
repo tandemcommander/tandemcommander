@@ -236,9 +236,11 @@ miss.
        translated too and listed in `fix-log.md`):
        - **0 gaps although texts were added** = the templates-path trap
          (feature 079: the merge writes nothing, no error) — fix the path;
-       - **more gaps than that** — do not run the real merge: look for
-         renumbered string bundles (rule 084; feature 079 re-sent 46 gaps a
-         language and overwrote human texts) or a stale template; fix the
+       - **more gaps than that** — do not run the real merge: look for a
+         stale template, or a menu whose popups were moved, nested or got
+         other commands (since 517 such a popup is a gap, not a carry; a
+         string is matched by its id, so renumbered bundles no longer make
+         gaps - before 517 feature 079 re-sent 46 gaps a language); fix the
          cause, dry-run again.
     4. The real merge, with `--budget` = twice the sum of the dry run's
        `~C` over the languages plus 2000 (the count includes protection
@@ -255,7 +257,11 @@ miss.
        `budget cap reached …; stopping before <language>` means the merge
        stopped with exit 0 and **left the rest of the languages
        unwritten**: find why the estimate was wrong (step 3), then run
-       again — never continue with languages missing.
+       again — never continue with languages missing. A line
+       `error: <n> menu(s) repeat a popup caption …` and exit 1 (517) mean
+       a translated menu now gives two different English popups one
+       caption (files are written): pin one of them (step 5, key
+       `#<English>`) and run again.
     5. **Read every new and changed text back** in all enabled languages
        (the entries of step 0 in `git diff -- translations`), as feature
        078 did (fix-log T044). Pin in `translations/ui-overrides.json`

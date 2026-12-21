@@ -97,12 +97,63 @@ def section_keys(section: Section) -> list[tuple[str, int, object]]:
 
 
 def entry_key(section: Section, row: Row, index: int) -> tuple[str, int, object]:
-    """Entry key of the row at ``index`` (``row`` is ``section.rows[index]``).
+    """Entry key of ``row`` at ``index`` of ``section``.
 
-    Computes the whole section's slots; iterate with :func:`section_keys` when
-    every row is needed.
+    Only a popup needs the rest of the section (its anchor); every other row's
+    key follows from the row itself, so a row not (yet) in ``section`` works too.
+    Iterate with :func:`section_keys` when every row is needed.
     """
-    return section_keys(section)[index]
+    if section.kind == "DIALOG" and index == 0:
+        return (section.kind, section.number, CAPTION_KEY)
+    if section.kind == "MENU" and row.entry_id == 0:
+        return section_keys(section)[index]
+    return (section.kind, section.number, row.entry_id)
+
+
+@dataclass(frozen=True)
+class PopupShape:
+    """What a popup must still look like for its translation to be carried over.
+
+    The key (anchor + rank) finds the candidate; the shape rejects a candidate
+    whose menu changed around it, so a caption is never handed to another popup
+    (review of feature 517): ``commands`` are the command ids between the popup
+    and the next popup row; ``chain`` is how many popups share its anchor.
+    """
+
+    commands: frozenset
+    chain: int
+    last: bool  # the last popup of its section (whose provenance pre-517 sidecars hold)
+
+    def carries(self, legacy: "PopupShape") -> bool:
+        """True when a translation of ``legacy`` may be carried to this popup.
+
+        A command added to or removed from a popup keeps its caption (one
+        command set contains the other); a different chain of popups on the same
+        anchor, a popup that gained its first command or lost its last, or
+        commands moved in from another popup do not.
+        """
+        if self.chain != legacy.chain:
+            return False
+        if not self.commands or not legacy.commands:
+            return self.commands == legacy.commands
+        return self.commands <= legacy.commands or legacy.commands <= self.commands
+
+
+def popup_shapes(section: Section) -> dict[int, PopupShape]:
+    """``{row index: PopupShape}`` for every popup row of a MENU section."""
+    if section.kind != "MENU":
+        return {}
+    rows = section.rows
+    popups = [i for i, r in enumerate(rows) if r.entry_id == 0]
+    slots = section_slots(section)
+    anchor_of = {i: str(slots[i]).rsplit(":", 1)[0] for i in popups}
+    chain = {a: sum(1 for i in popups if anchor_of[i] == a) for a in anchor_of.values()}
+    out: dict[int, PopupShape] = {}
+    for n, i in enumerate(popups):
+        stop = popups[n + 1] if n + 1 < len(popups) else len(rows)
+        commands = frozenset(r.entry_id for r in rows[i + 1:stop])
+        out[i] = PopupShape(commands, chain[anchor_of[i]], n == len(popups) - 1)
+    return out
 
 
 def identity(key: tuple[str, int, object]) -> tuple[str, int | None, object]:
@@ -126,17 +177,18 @@ def index_entries(slt: SltFile) -> dict[tuple[str, int, object], Row]:
     return out
 
 
-def index_identities(slt: SltFile) -> dict[tuple, tuple[Row, tuple[str, int, object]]]:
-    """Map every entry's identity to ``(row, its entry key in this file)``.
+def index_identities(slt: SltFile) -> dict[tuple, tuple[Row, tuple[str, int, object], PopupShape | None]]:
+    """Map every entry's identity to ``(row, its entry key in this file, its popup shape)``.
 
     The entry key is what this file's own ``.origin`` sidecar names the row by,
     so provenance is read through it. Should a file ever repeat an identity
-    (it cannot for valid resources), the first row wins.
+    (it cannot for valid resources), the last row wins, as before feature 517.
     """
-    out: dict[tuple, tuple[Row, tuple[str, int, object]]] = {}
+    out: dict[tuple, tuple[Row, tuple[str, int, object], PopupShape | None]] = {}
     for section in slt.sections:
-        for key, row in zip(section_keys(section), section.rows):
-            out.setdefault(identity(key), (row, key))
+        shapes = popup_shapes(section)
+        for i, (key, row) in enumerate(zip(section_keys(section), section.rows)):
+            out[identity(key)] = (row, key, shapes.get(i))
     return out
 
 
@@ -218,7 +270,8 @@ def match(
     origin = origin or {}
 
     for section in template.sections:
-        for key, row in zip(section_keys(section), section.rows):
+        shapes = popup_shapes(section)
+        for i, (key, row) in enumerate(zip(section_keys(section), section.rows)):
             ident = identity(key)
             stats.total += 1
             english = row.text
@@ -229,11 +282,18 @@ def match(
                 continue
 
             found = legacy_index.get(ident)
+            if found is not None and i in shapes and (
+                    found[2] is None or not shapes[i].carries(found[2])):
+                found = None  # the menu changed around this popup: translate it again
             hit = found[0] if found is not None else None
             # A legacy entry counts only if it actually holds text and was
             # marked translated -- an untranslated legacy row is just English.
             has_text = hit is not None and hit.text and hit.state == 1 and hit.text != english
             was = origin.get(origin_key(found[1])) if found is not None else None
+            if was is None and found is not None and found[2] is not None and found[2].last:
+                # A sidecar written before feature 517 named every popup
+                # MENU:<n>:0 and kept the kind of the last popup it wrote.
+                was = origin.get(f"MENU:{found[1][1]}:0")
             if redo_accelerators and was == "machine" and _SINGLE_AMP.search(english):
                 was = "english_fallback"
 

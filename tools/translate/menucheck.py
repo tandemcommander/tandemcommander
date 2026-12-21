@@ -24,6 +24,7 @@ import sys
 from pathlib import Path
 
 from . import REPO_ROOT, TRANSLATIONS_DIR
+from .match import section_slots
 from .slt import Section, SltError, load
 
 DEFAULT_TEMPLATES = REPO_ROOT / "build" / "tandemcommander" / "translator" / "templates"
@@ -34,29 +35,29 @@ def normalize(caption: str) -> str:
     return caption.replace("&&", "\0").replace("&", "").replace("\0", "&").strip().casefold()
 
 
-def _popups(section: Section) -> list[str]:
-    return [row.text for row in section.rows if row.entry_id == 0]
+def _popups(section: Section) -> dict[object, str]:
+    """``{popup slot: caption}`` - a popup's identity is the merge's (feature 517)."""
+    slots = section_slots(section)
+    return {slots[i]: row.text for i, row in enumerate(section.rows) if row.entry_id == 0}
 
 
 def repeated_popup_captions(template: Section, translated: Section) -> list[str]:
     """Findings for one ``[MENU n]`` section (empty when it is fine).
 
-    Two popups whose translated captions are equal while their English captions
-    differ are a finding; so is a section whose popup count differs from the
-    template's (its popups cannot be paired).
+    Popups are paired with their English by identity (anchor + rank), not by
+    position. Two popups whose translated captions are equal while their
+    English captions differ are a finding. A translated popup the template does
+    not have (a stale translation of a disabled language, which is never
+    merged) cannot be paired and is not compared.
     """
     english = _popups(template)
-    local = _popups(translated)
-    if len(english) != len(local):
-        return [f"[MENU {translated.number}]: {len(local)} popups, the English template has "
-                f"{len(english)}"]
+    local = [(slot, text) for slot, text in _popups(translated).items() if slot in english]
     out: list[str] = []
-    first_by_caption: dict[str, int] = {}
-    for i, text in enumerate(local):
-        key = normalize(text)
-        j = first_by_caption.setdefault(key, i)
-        if j != i and normalize(english[j]) != normalize(english[i]):
-            out.append(f'[MENU {translated.number}]: "{text}" for "{english[j]}" and "{english[i]}"')
+    first_by_caption: dict[str, object] = {}
+    for slot, text in local:
+        first = first_by_caption.setdefault(normalize(text), slot)
+        if first != slot and normalize(english[first]) != normalize(english[slot]):
+            out.append(f'[MENU {translated.number}]: "{text}" for "{english[first]}" and "{english[slot]}"')
     return out
 
 
@@ -70,16 +71,24 @@ def check_file(template_path: Path, translated_path: Path) -> list[str]:
         if section.kind != "MENU":
             continue
         tpl = english.get(section.number)
-        if tpl is None:
-            out.append(f"[MENU {section.number}]: not in the English template")
-            continue
-        out += repeated_popup_captions(tpl, section)
+        if tpl is not None:  # a menu the template no longer has is stale, not compared
+            out += repeated_popup_captions(tpl, section)
     return out
 
 
 def _enabled_module_names() -> list[str]:
     from .config import load_enabled_modules
     return [m.name for m in load_enabled_modules()]
+
+
+def safe_output() -> None:
+    """Never die printing a finding: a redirected stream (build_langs.ps1 captures this output)
+    uses the ANSI code page, which cannot encode most captions - write those as escapes."""
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(errors="backslashreplace")
+        except (AttributeError, ValueError):
+            pass
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -99,6 +108,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--language", action="append", default=[],
                     help="restrict to a language folder (repeatable; default every folder)")
     args = ap.parse_args(argv)
+    safe_output()
 
     templates = args.templates or DEFAULT_TEMPLATES
     root = args.translations or TRANSLATIONS_DIR
@@ -123,7 +133,7 @@ def main(argv: list[str] | None = None) -> int:
             files += 1
             try:
                 found = check_file(template_path, path)
-            except SltError as e:
+            except (SltError, UnicodeDecodeError, ValueError) as e:
                 found = [f"unreadable: {e}"]
             findings += [f"{language}/{module} {f}" for f in found]
 

@@ -38,7 +38,7 @@ from .config import (
 from .layout import dedupe_accelerators, load_control_classes, widen
 from .deepl import TARGET_CODES, Client, DeepLError, load_key
 from .match import match, origin_key, section_keys
-from .menucheck import repeated_popup_captions
+from .menucheck import repeated_popup_captions, safe_output
 from .rebrand import find_residue, rebrand
 from .slt import Section, SltFile, load
 from .uicontext import build_contexts, load_symbols
@@ -80,6 +80,7 @@ class Coverage:
 def load_origin(
     language: Language,
     module: Module,
+    *,
     redo_machine: bool = False,
 ) -> dict[str, str]:
     """Previous run's provenance, if any. Absent on the first run.
@@ -375,7 +376,7 @@ def collect_gaps(
         plan, _ = match(
             template,
             None if retranslate else legacy,
-            None if retranslate else load_origin(language, module, redo_machine),
+            None if retranslate else load_origin(language, module, redo_machine=redo_machine),
             redo_accelerators,
         )
         for key, (src, value) in plan.items():
@@ -470,7 +471,7 @@ def run(
                 language,
                 translations,
                 cov,
-                None if retranslate else load_origin(language, module, redo_machine),
+                None if retranslate else load_origin(language, module, redo_machine=redo_machine),
                 contexts=contexts_by_module[module.name],
                 overrides=load_overrides(language, module),
                 module=module,
@@ -492,6 +493,7 @@ def run(
         print(f"DeepL quota remaining: {client.usage().remaining:,}")
     repeats = [f"{r.language}/{r.module} {m}" for r in reports for m in r.menu_repeats]
     if repeats:
+        safe_output()
         # The files are written (a pin in ui-overrides.json is the fix, and it
         # needs the merged rows to be there); the exit code tells the caller.
         print(f"\nerror: {len(repeats)} menu(s) repeat a popup caption whose English differs "

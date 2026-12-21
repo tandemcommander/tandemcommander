@@ -149,6 +149,16 @@ The merge carries a translation over by identity, never by position
   none); its *rank* separates popups with the same anchor (an outer popup and
   the submenu it opens with). Before 517 every popup was keyed `0`, so every
   popup of a menu received the last popup's caption (66 menus).
+- A popup's caption is carried only when its shape agrees with the legacy
+  popup of that key: as many popups share the anchor, and one popup's
+  commands (up to the next popup) contain the other's. A popup moved,
+  nested or given other commands becomes a gap - translated again rather
+  than given another popup's caption. A `.origin` from before 517 kept one
+  `MENU:<n>:0` key; it is applied to the last popup of the section only.
+- `python -m translate.menucheck` (and the build) fails when a translated
+  menu gives popups with different English one caption; it pairs popups by
+  key, and a popup the template does not have (a stale, disabled language)
+  is not a finding.
 - `[STRINGTABLE n]` numbers bundles by ordinal, so removing a whole 16-id
   bundle renumbers every later one. A string is matched by its id, and its
   provenance is read under the key the legacy row had - no re-key is needed

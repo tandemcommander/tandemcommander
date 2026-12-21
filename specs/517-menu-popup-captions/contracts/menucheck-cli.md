@@ -16,8 +16,13 @@ python -m translate.menucheck [--templates DIR] [--translations DIR] [--module N
 
 Rule: within one `[MENU n]` section, two popup rows (id 0) whose translated captions are equal and
 whose English captions differ - both compared without the accelerator `&` (`&&` stays a literal `&`),
-case-insensitively and stripped - are a finding. A translated file whose MENU section does not have
-the template's popup count is a finding too (the structure differs; it cannot be compared).
+case-insensitively and stripped - are a finding. A translated popup is paired with the template's
+popup of the same key (`#popup:<anchor>:<rank>`, `section_slots` of `match.py`), never by position; a
+translated popup without a template popup of that key, or a MENU section the template does not have,
+is stale (not yet merged, e.g. a disabled language) and is not a finding. A file that cannot be read
+or parsed is a finding (`unreadable`). The build (`build_langs.ps1`) passes `--language` for each
+language it builds, so a disabled language never merged after a menu change cannot fail the build;
+run without `--language` to check every folder.
 
 Output: one line per finding `<language>/<module> [MENU n]: "<text>" for "<english a>" and "<english b>"`,
 then `menucheck: <n> finding(s) in <files> file(s)`.

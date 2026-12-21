@@ -118,7 +118,11 @@ function Invoke-Translator {
         [string[]]$Arguments,
         [string]$What
     )
-    $p = Start-Process -FilePath $Exe -ArgumentList $Arguments -PassThru -WindowStyle Hidden
+    # Start-Process joins -ArgumentList with spaces and quotes nothing, so a path
+    # with a space (an OPENSAL_BUILD_DIR like "D:\Build Output") would arrive as
+    # two arguments; translator.exe's GetCmdLine understands "...".
+    $quoted = @($Arguments | ForEach-Object { if ($_ -match '\s') { '"{0}"' -f $_ } else { $_ } })
+    $p = Start-Process -FilePath $Exe -ArgumentList $quoted -PassThru -WindowStyle Hidden
     if (-not $p.WaitForExit($TimeoutSeconds * 1000)) {
         try { $p.Kill() } catch { }
         Write-Host ("ERROR: {0}: translator.exe did not exit within {1}s and was killed." -f $What, $TimeoutSeconds)
@@ -414,10 +418,12 @@ if ($skippedNoSource -gt 0) {
 
 # --- menu check (feature 517) ---------------------------------------------
 # The translation merge once gave every popup of a menu the caption of the
-# last one (66 menus in every language). Every translated menu is compared with
-# a fresh English template - exported into a folder of its own, never the
-# maintainer's templates folder - over all language folders, also the disabled
-# ones; a repeated caption whose English differs, or a missing template, fails.
+# last one (66 menus in every language). Every translated menu of the languages
+# built here is compared with a fresh English template - exported into a folder
+# of its own, never the maintainer's templates folder; a repeated caption whose
+# English differs, or a missing template, fails. Disabled languages are not
+# merged when a menu changes (their files may be stale) - they are checked by
+# "python -m translate.menucheck" run by hand, which covers every folder.
 $menuTemplates = Join-Path $BuildDir 'tandemcommander\translator\menucheck-templates'
 $menuExportFailed = Export-EnglishTemplates $menuTemplates
 if ($menuExportFailed.Count -gt 0) {
@@ -426,6 +432,7 @@ if ($menuExportFailed.Count -gt 0) {
 else {
     $menuArgs = @('-m', 'translate.menucheck', '--templates', $menuTemplates)
     foreach ($m in $modules) { $menuArgs += @('--module', $m) }
+    foreach ($lang in $languages) { $menuArgs += @('--language', $lang.Folder) }
     Push-Location (Join-Path $RepoRoot 'tools')
     # stderr lines of a native command become error records under 2>&1, and
     # $ErrorActionPreference = 'Stop' would turn the first one into an exception.
