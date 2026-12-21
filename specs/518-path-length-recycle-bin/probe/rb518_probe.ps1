@@ -1,0 +1,347 @@
+﻿<#
+.SYNOPSIS
+    Feature 518: Delete to the Recycle Bin - lengths counted as Windows counts them, nothing
+    destroyed without the user's Yes, the items left named afterwards.
+
+.DESCRIPTION
+    Each row starts the program on its own fixture folder under %TEMP%\tc518, selects all (842) and
+    deletes (729), or drives the Find window. An item ends "bin" (gone, and the Recycle Bin holds an
+    entry with its original path), "kept" (still on the disk) or "destroyed" (gone, no entry).
+
+      CYR            Use Recycle Bin = all; a file in a folder of 140 Cyrillic letters (about 180
+                     characters, 320 bytes)                                       -> a.txt bin
+      SETASIDE-NO    all; [b = folder holding a 320-character path, c = folder, a.txt, z.txt]; the
+                     question "cannot be moved to the Recycle Bin ... delete permanently?" answered
+                     No                                                           -> b kept, c a z bin
+      SETASIDE-YES   the same, answered Yes                                       -> b destroyed, c a z bin
+      MASKS-DEEP     Use Recycle Bin for *.txt; [b holding a 320-character x.txt, m.txt]; error
+                     boxes skipped                -> x.txt kept, m.txt bin, the box names the Recycle Bin
+      MASKS-CYR      masks; a.txt in a folder of 140 Cyrillic letters               -> a.txt bin
+      LOCKED-SKIP    all; [a.txt, l.txt held open by the probe, z.txt]; the system's "file in use"
+                     answered Skip (Cancel when it offers no Skip)  -> l kept, a z bin, l named after
+      LOCKED-CANCEL  the same, answered Cancel                     -> l kept, a bin, no error message
+      FIND           all; the Find window finds [b\...320-character x.txt, s.txt], Delete, the
+                     question answered No                   -> x kept, s bin, one item left in the list
+
+    The program's own boxes are answered by button id (the row's list); the system's questions in
+    its progress window (DirectUI) through UI Automation by the button's name (Czech or English).
+    The probe's own Recycle Bin entries are removed at the end of each row (by their original path,
+    under the fixture root only). Registry exported, restored and verified. MUST run through
+    tools\run_on_hidden_desktop.ps1.
+#>
+[CmdletBinding()]
+param(
+    [Parameter(Mandatory = $true)][string]$Exe,
+    [ValidateSet('fixed', 'before')][string]$Expect = 'fixed',
+    [string]$Only,
+    [string]$OutFile
+)
+$ErrorActionPreference = 'Stop'
+$Exe = (Resolve-Path -LiteralPath $Exe).Path
+$others = @(Get-Process tandemcommander -ErrorAction SilentlyContinue)
+if ($others.Count) { Write-Output 'REFUSED: tandemcommander.exe already runs'; exit 99 }
+
+. (Join-Path $PSScriptRoot '..\..\098-long-path-overruns\probe\fix_probe_lib.ps1')
+Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+if (-not ('Drv518' -as [type])) {
+    Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+public static class Drv518
+{
+    [DllImport("user32.dll", SetLastError = true)] static extern IntPtr SendMessageTimeoutW(IntPtr h, uint msg, IntPtr w, IntPtr l, uint flags, uint timeout, out IntPtr result);
+    public static long SendR(IntPtr h, uint msg, long w, long l) { IntPtr r; SendMessageTimeoutW(h, msg, (IntPtr)w, (IntPtr)l, 0, 10000, out r); return r.ToInt64(); }
+}
+'@
+}
+$Root = $TempRoot + '\tc518'
+$StartDir = $Root + '\start'
+$ConfKey = 'HKCU:\Software\Tandem Commander\Settings\Configuration'
+$Cyr = [string][char]0x0436
+$Sid = [System.Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+$BinDir = $Root.Substring(0, 2) + '\$Recycle.Bin\' + $Sid
+
+function Want([string]$c) { return (-not $Only) -or (@($Only -split ',') -contains $c) }
+function MkDir2([string]$p) { [void][IO.Directory]::CreateDirectory($LP + $p) }
+function MkFile([string]$p) { MkDir2 ([IO.Path]::GetDirectoryName($p)); [IO.File]::WriteAllText($LP + $p, 'x', (New-Object Text.ASCIIEncoding)) }
+# a file whose full path has exactly $Units UTF-16 units below $Dir (folders of 100 letters, then the name)
+function DeepFile([string]$Dir, [int]$Units, [string]$Ext = '') {
+    $d = $Dir
+    while ($d.Length + 1 + 150 -lt $Units) { $d += '\' + ('q' * 100) }
+    $n = $Units - $d.Length - 1 - $Ext.Length
+    return ($d + '\' + ('f' * $n) + $Ext)
+}
+function Exists([string]$p) { return [IO.File]::Exists($LP + $p) -or [IO.Directory]::Exists($LP + $p) }
+# the original paths of this user's Recycle Bin entries under the fixture root ($I files, format 2)
+function Bin-Entries {
+    $r = @()
+    if (-not (Test-Path -LiteralPath $BinDir)) { return $r }
+    foreach ($f in @(Get-ChildItem -LiteralPath $BinDir -Force -Filter '$I*' -ErrorAction SilentlyContinue)) {
+        try { $b = [IO.File]::ReadAllBytes($f.FullName) } catch { continue }
+        if ($b.Length -lt 28) { continue }
+        if ([BitConverter]::ToInt64($b, 0) -eq 2) { $n = [BitConverter]::ToInt32($b, 24); $p = [Text.Encoding]::Unicode.GetString($b, 28, [Math]::Max(0, ($n - 1) * 2)) }
+        else { $p = [Text.Encoding]::Unicode.GetString($b, 24, $b.Length - 24).TrimEnd([char]0) }
+        if ($p.StartsWith('\\?\')) { $p = $p.Substring(4) }
+        if ($p.StartsWith($Root + '\', [StringComparison]::OrdinalIgnoreCase)) { $r += [pscustomobject]@{ Path = $p; I = $f.FullName } }
+    }
+    return $r
+}
+function Bin-Purge {
+    foreach ($e in @(Bin-Entries)) {
+        $r = Join-Path $BinDir ('$R' + [IO.Path]::GetFileName($e.I).Substring(2))
+        if ([IO.Directory]::Exists($LP + $r)) { [IO.Directory]::Delete($LP + $r, $true) } elseif ([IO.File]::Exists($LP + $r)) { [IO.File]::Delete($LP + $r) }
+        Remove-Item -LiteralPath $e.I -Force
+    }
+}
+function State([string]$p) {
+    if (Exists $p) { return 'kept' }
+    foreach ($e in @(Bin-Entries)) { if ($e.Path -ieq $p) { return 'bin' } }
+    return 'destroyed'
+}
+# UI Automation: texts and buttons of a window of the system (its progress window)
+function Uia-Of([IntPtr]$H) {
+    $o = [pscustomobject]@{ Text = ''; Buttons = @() }
+    try {
+        $el = [Windows.Automation.AutomationElement]::FromHandle($H)
+        $all = $el.FindAll([Windows.Automation.TreeScope]::Descendants, [Windows.Automation.Condition]::TrueCondition)
+        $t = @()
+        foreach ($e in $all) {
+            $n = $e.Current.Name
+            if ($e.Current.ControlType -eq [Windows.Automation.ControlType]::Button) { $o.Buttons += $e }
+            elseif ($n) { $t += $n }
+        }
+        $o.Text = ($t -join ' | ') -replace '\s+', ' '
+    }
+    catch { $o.Text = '<uia: ' + $_.Exception.Message + '>' }
+    return $o
+}
+# serves the instance until idle: the program's boxes by button id ($Want), the system's questions
+# by button name ($ShellWant); records every text
+function Serve2([int]$Id, [double]$Seconds, [int[]]$Want, [string[]]$ShellWant, [IntPtr[]]$Exclude = @()) {
+    $r = [pscustomobject]@{ Messages = New-Object System.Collections.ArrayList; Fatal = $null; TimedOut = $false }
+    $seen = @{}; $idleSince = $null
+    $sw = [Diagnostics.Stopwatch]::StartNew()
+    while ($true) {
+        if ($sw.Elapsed.TotalSeconds -gt $Seconds) { $r.TimedOut = $true; break }
+        if (-not (Test-Alive $Id)) { break }
+        $wins = @(Get-Tops $Id | Where-Object { [Drv098f]::Cls($_) -ne $MainClass -and $Exclude -notcontains $_ })
+        if (-not $wins.Count) {
+            if ($null -eq $idleSince) { $idleSince = $sw.Elapsed.TotalSeconds }
+            if ($sw.Elapsed.TotalSeconds - $idleSince -gt 2.0) { break }
+            Start-Sleep -Milliseconds 100; continue
+        }
+        $idleSince = $null
+        foreach ($h in $wins) {
+            if (-not [Drv098f]::IsWindow($h)) { continue }
+            $cls = [Drv098f]::Cls($h)
+            $key = $h.ToInt64()
+            if (-not $seen.ContainsKey($key)) { $seen[$key] = $sw.Elapsed.TotalSeconds; continue }
+            if ($sw.Elapsed.TotalSeconds - [double]$seen[$key] -lt 0.8) { continue }
+            if ($cls -eq 'OperationStatusWindow') {
+                $u = Uia-Of $h
+                $pick = $u.Buttons | Where-Object { $ShellWant -contains $_.Current.Name } | Select-Object -First 1
+                $ask = $u.Buttons | Where-Object { @('Ano', 'Yes', 'Ne', 'No', 'Přeskočit', 'Skip', 'Opakovat', 'Try Again') -contains $_.Current.Name }
+                if (-not $ask) { continue }   # progress only
+                $seen.Remove($key)
+                if (-not $pick) { $pick = $u.Buttons | Where-Object { @('Zrušit', 'Cancel') -contains $_.Current.Name } | Select-Object -First 1 }
+                [void]$r.Messages.Add('system: ' + (Tail $u.Text 300) + ' -> ' + $(if ($pick) { $pick.Current.Name } else { 'none' }))
+                if ($pick) { try { $pick.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke() } catch { } }
+                Start-Sleep -Milliseconds 600
+                continue
+            }
+            $d = WinDesc $h
+            if ($d -match $FatalRx) { $r.Fatal = $d; return $r }
+            if (-not [Drv098f]::IsWindowEnabled($h)) { continue }
+            $btn = Buttons $h
+            $ids = @($btn | ForEach-Object { [Drv098f]::GetDlgCtrlID($_) })
+            if (($ids.Count -eq 1 -and $ids[0] -eq 2) -or ($ids.Count -eq 0)) { continue }   # progress
+            $seen.Remove($key)
+            $pick = $btn | Where-Object { $Want -contains [Drv098f]::GetDlgCtrlID($_) } | Select-Object -First 1
+            [void]$r.Messages.Add($d + ' -> ' + $(if ($pick) { [Drv098f]::GetDlgCtrlID($pick) } else { 'close' }))
+            if ($pick) { Click $pick } else { Close-Win $h }
+            Start-Sleep -Milliseconds 500
+        }
+        Start-Sleep -Milliseconds 150
+    }
+    return $r
+}
+function Set-Recycle([int]$Mode) {
+    Set-ItemProperty -Path $ConfKey -Name 'Use Recycle Bin' -Value $Mode -Type DWord
+    Set-ItemProperty -Path $ConfKey -Name 'Use Recycle Bin For' -Value '*.txt' -Type String
+}
+# starts the program on $Folder, selects all, F8; returns the served result
+function Delete-All([string]$Case, [string]$Folder, [int[]]$Want, [string[]]$ShellWant, [ref]$IdOut) {
+    $id = Start-Tc $Folder
+    $IdOut.Value = $id
+    Post-Cmd (Get-Main $id) 842        # select all
+    Start-Sleep -Milliseconds 500
+    Post-Cmd (Get-Main $id) 729        # Delete
+    return (Serve2 $id 90 $Want $ShellWant)
+}
+function Facts($items) { return (($items.Keys | Sort-Object | ForEach-Object { '{0}={1}' -f $_, $items[$_] }) -join ', ') }
+
+function Row-Cyr {
+    if (-not (Want 'CYR')) { return }
+    $before = Reports; $id = 0
+    try {
+        Set-Recycle 1
+        $f = $Root + '\cyr\' + ($Cyr * 140)
+        MkFile ($f + '\a.txt')
+        $res = Delete-All 'CYR' $f @(6, 1) @('Ano', 'Yes') ([ref]$id)
+        $s = State ($f + '\a.txt')
+        Row 'CYR' 'RUN' (V ($s -eq 'bin')) ("folder {0} units / {1} bytes; a.txt {2}; windows: {3}" -f $f.Length, (U8Len $f), $s, (Tail (Msgs $res) 400))
+        End-Row 'CYR' $id $res.Fatal $before; $id = 0
+    }
+    catch { Row 'CYR' 'ERROR' 'FAIL' ($_.Exception.Message + ' @ ' + $_.ScriptStackTrace) }
+    finally { if ($id) { End-Row 'CYR' $id $null $before }; Bin-Purge }
+}
+function Row-SetAside([string]$Case, [int]$Answer) {
+    if (-not (Want $Case)) { return }
+    $before = Reports; $id = 0
+    try {
+        Set-Recycle 1
+        $d = $Root + '\' + $Case.ToLower()
+        $deep = DeepFile ($d + '\b') 320
+        MkFile $deep
+        MkFile ($d + '\c\c.txt'); MkFile ($d + '\a.txt'); MkFile ($d + '\z.txt')
+        $res = Delete-All $Case $d @($Answer, 1) @('Ano', 'Yes') ([ref]$id)
+        $st = [ordered]@{ b = (State ($d + '\b')); deep = (State $deep); c = (State ($d + '\c')); a = (State ($d + '\a.txt')); z = (State ($d + '\z.txt')) }
+        $m = Msgs $res
+        $asked = $m -match 'Recycle Bin'
+        if ($Answer -eq 7) { $ok = $st.b -eq 'kept' -and $st.deep -eq 'kept' }
+        else { $ok = $st.b -eq 'destroyed' }
+        $ok = $ok -and $st.c -eq 'bin' -and $st.a -eq 'bin' -and $st.z -eq 'bin' -and $asked
+        Row $Case 'RUN' (V $ok) ("deep {0} units; {1}; the program asked: {2}; windows: {3}" -f $deep.Length, (Facts $st), $asked, (Tail $m 700))
+        End-Row $Case $id $res.Fatal $before; $id = 0
+    }
+    catch { Row $Case 'ERROR' 'FAIL' ($_.Exception.Message + ' @ ' + $_.ScriptStackTrace) }
+    finally { if ($id) { End-Row $Case $id $null $before }; Bin-Purge }
+}
+function Row-MasksDeep {
+    if (-not (Want 'MASKS-DEEP')) { return }
+    $before = Reports; $id = 0
+    try {
+        Set-Recycle 2
+        $d = $Root + '\mk1'
+        $deep = DeepFile ($d + '\b') 320 '.txt'
+        MkFile $deep; MkFile ($d + '\m.txt')
+        $res = Delete-All 'MASKS-DEEP' $d @(173, 6, 1) @('Ano', 'Yes') ([ref]$id)
+        $st = [ordered]@{ deep = (State $deep); m = (State ($d + '\m.txt')) }
+        $m = Msgs $res
+        $ok = $st.deep -eq 'kept' -and $st.m -eq 'bin' -and $m -match 'too long for the Recycle Bin'
+        Row 'MASKS-DEEP' 'RUN' (V $ok) ("deep {0} units; {1}; windows: {2}" -f $deep.Length, (Facts $st), (Tail $m 700))
+        End-Row 'MASKS-DEEP' $id $res.Fatal $before; $id = 0
+    }
+    catch { Row 'MASKS-DEEP' 'ERROR' 'FAIL' ($_.Exception.Message + ' @ ' + $_.ScriptStackTrace) }
+    finally { if ($id) { End-Row 'MASKS-DEEP' $id $null $before }; Bin-Purge }
+}
+function Row-MasksCyr {
+    if (-not (Want 'MASKS-CYR')) { return }
+    $before = Reports; $id = 0
+    try {
+        Set-Recycle 2
+        $f = $Root + '\mk2\' + ($Cyr * 140)
+        MkFile ($f + '\a.txt')
+        $res = Delete-All 'MASKS-CYR' $f @(6, 1, 173) @('Ano', 'Yes') ([ref]$id)
+        $s = State ($f + '\a.txt')
+        Row 'MASKS-CYR' 'RUN' (V ($s -eq 'bin')) ("folder {0} units / {1} bytes; a.txt {2}; windows: {3}" -f $f.Length, (U8Len $f), $s, (Tail (Msgs $res) 400))
+        End-Row 'MASKS-CYR' $id $res.Fatal $before; $id = 0
+    }
+    catch { Row 'MASKS-CYR' 'ERROR' 'FAIL' ($_.Exception.Message + ' @ ' + $_.ScriptStackTrace) }
+    finally { if ($id) { End-Row 'MASKS-CYR' $id $null $before }; Bin-Purge }
+}
+function Row-Locked([string]$Case, [string[]]$ShellWant) {
+    if (-not (Want $Case)) { return }
+    $before = Reports; $id = 0; $fs = $null
+    try {
+        Set-Recycle 1
+        $d = $Root + '\' + $Case.ToLower()
+        MkFile ($d + '\a.txt'); MkFile ($d + '\l.txt'); MkFile ($d + '\z.txt')
+        $fs = [IO.File]::Open($LP + $d + '\l.txt', 'Open', 'Read', 'None')
+        $res = Delete-All $Case $d @(6, 1) $ShellWant ([ref]$id)
+        $fs.Close(); $fs = $null
+        $st = [ordered]@{ a = (State ($d + '\a.txt')); l = (State ($d + '\l.txt')); z = (State ($d + '\z.txt')) }
+        $m = Msgs $res
+        $skipped = $m -match '-> (Přeskočit|Skip)$|-> (Přeskočit|Skip) \|\|'
+        $reported = $m -match 'not deleted' -and $m -match 'l\.txt'
+        $anyError = $m -match 'not deleted'
+        if ($Case -eq 'LOCKED-SKIP' -and $skipped) { $ok = $st.l -eq 'kept' -and $st.a -eq 'bin' -and $st.z -eq 'bin' -and $reported }
+        elseif ($Case -eq 'LOCKED-SKIP') { $ok = $st.l -eq 'kept' -and $st.a -eq 'bin' -and -not $anyError }   # the system offered no Skip: a Cancel
+        else { $ok = $st.l -eq 'kept' -and $st.a -eq 'bin' -and $st.z -ne 'destroyed' -and -not $anyError }
+        Row $Case 'RUN' (V $ok) ("{0}; skipped {1}; reported {2}; windows: {3}" -f (Facts $st), $skipped, $reported, (Tail $m 700))
+        End-Row $Case $id $res.Fatal $before; $id = 0
+    }
+    catch { Row $Case 'ERROR' 'FAIL' ($_.Exception.Message + ' @ ' + $_.ScriptStackTrace) }
+    finally { if ($fs) { $fs.Close() }; if ($id) { End-Row $Case $id $null $before }; Bin-Purge }
+}
+function Row-Find {
+    if (-not (Want 'FIND')) { return }
+    $before = Reports; $id = 0
+    try {
+        Set-Recycle 1
+        $d = $Root + '\fd'
+        $deep = DeepFile ($d + '\b') 320 '.txt'
+        MkFile $deep; MkFile ($d + '\s.txt')
+        $id = Start-Tc $d
+        $find = Open-ByCmd $id 741 10
+        if ($find -eq [IntPtr]::Zero) { throw 'Find (741) opened no window' }
+        [void][Drv098f]::SetText((Find-Ctl $find 2505), '*.txt', 5000)
+        [void][Drv098f]::SetText((Find-Ctl $find 2501), $d, 5000)
+        $lv = @([Drv098f]::Kids($find) | Where-Object { [Drv098f]::GetDlgCtrlID($_) -eq 2510 }) | Select-Object -First 1
+        Post-Cmd $find 1   # Find Now
+        $count = -1; $sw = [Diagnostics.Stopwatch]::StartNew()
+        while ($sw.Elapsed.TotalSeconds -lt 20) { Start-Sleep -Milliseconds 300; $count = [int][Drv518]::SendR($lv, 0x1004, 0, 0); if ($count -ge 2 -and $sw.Elapsed.TotalSeconds -gt 2) { break } }
+        Post-Cmd $find 2231   # select all
+        Start-Sleep -Milliseconds 400
+        Post-Cmd $find 2282   # Delete
+        $res = Serve2 $id 90 @(7, 1) @('Ne', 'No') @($find)
+        Start-Sleep -Milliseconds 500
+        $after = [int][Drv518]::SendR($lv, 0x1004, 0, 0)
+        $st = [ordered]@{ deep = (State $deep); s = (State ($d + '\s.txt')) }
+        $m = Msgs $res
+        $ok = $count -eq 2 -and $st.deep -eq 'kept' -and $st.s -eq 'bin' -and $after -eq 1 -and $m -match 'Recycle Bin'
+        Row 'FIND' 'RUN' (V $ok) ("found {0}, left in the list {1}; {2}; windows: {3}" -f $count, $after, (Facts $st), (Tail $m 700))
+        Close-Win $find; Start-Sleep -Milliseconds 500
+        End-Row 'FIND' $id $res.Fatal $before; $id = 0
+    }
+    catch { Row 'FIND' 'ERROR' 'FAIL' ($_.Exception.Message + ' @ ' + $_.ScriptStackTrace) }
+    finally { if ($id) { End-Row 'FIND' $id $null $before }; Bin-Purge }
+}
+
+$backup = Join-Path $env:TEMP 'tc518_backup.reg'
+$existed = Backup-Reg $backup
+$restored = $false; $nf = 0
+try {
+    if ([IO.Directory]::Exists($LP + $Root)) { [IO.Directory]::Delete($LP + $Root, $true) }
+    MkDir2 $StartDir
+    Set-Config
+    Out ("rb518_probe (feature 518), expect: {0}" -f $Expect)
+    Out ("Program : {0}" -f $Exe)
+    Out ("Date    : {0}; registry key existed {1}; Recycle Bin entries of the fixture before: {2}" -f (Get-Date -Format 'yyyy-MM-dd HH:mm'), $existed, @(Bin-Entries).Count)
+    Out ''
+    Row-Cyr
+    Row-SetAside 'SETASIDE-NO' 7
+    Row-SetAside 'SETASIDE-YES' 6
+    Row-MasksDeep
+    Row-MasksCyr
+    Row-Locked 'LOCKED-SKIP' @('Přeskočit', 'Skip')
+    Row-Locked 'LOCKED-CANCEL' @('Zrušit', 'Cancel')
+    Row-Find
+}
+catch { Out ('PROBE ERROR: ' + $_.Exception.Message + ' @ ' + $_.ScriptStackTrace) }
+finally {
+    foreach ($p in @($Started)) { if (Test-Alive $p) { Stop-Process -Id $p -Force } }
+    Start-Sleep -Milliseconds 600
+    $restored = Restore-Reg $backup $existed
+    if ($restored -and (Test-Path -LiteralPath $backup)) { Remove-Item -LiteralPath $backup -Force }
+    try { Bin-Purge } catch { Out ('Recycle Bin: ' + $_.Exception.Message) }
+    try { if ([IO.Directory]::Exists($LP + $Root)) { [IO.Directory]::Delete($LP + $Root, $true) } } catch { Out ('Fixture: ' + $_.Exception.Message) }
+    $np = @($script:Rows | Where-Object { $_.Verdict -eq 'PASS' }).Count
+    $nf = @($script:Rows | Where-Object { $_.Verdict -eq 'FAIL' }).Count
+    $nn = @($script:Rows | Where-Object { $_.Verdict -eq 'NOT DRIVEN' }).Count
+    Out ''
+    Out ("Rows: PASS {0}, FAIL {1}, NOT DRIVEN {2}. Left running: {3}; fixture removed: {4}; Recycle Bin entries of the fixture left: {5}; registry restored+identical: {6}" -f $np, $nf, $nn, @($Started | Where-Object { Test-Alive $_ }).Count, (-not [IO.Directory]::Exists($LP + $Root)), @(Bin-Entries).Count, $restored)
+    if ($OutFile) { [IO.File]::WriteAllLines($OutFile, [string[]]$script:Lines, (New-Object Text.UTF8Encoding($true))) }
+}
+if ($Expect -eq 'before') { exit 0 }
+exit $nf

@@ -73,3 +73,29 @@ One run: 0 CRITICAL, 0 HIGH. MEDIUM D1 (constitution II - the confirmation now a
 under the system's own condition, and the program's "delete permanently?" question) accepted: a
 data-loss fix, justified in plan.md, recorded in CHANGELOG. LOW F1 (state names) fixed in spec.md;
 LOW C1 (the before-probe uses the build of `main` at HEAD0) noted.
+
+## Implementation
+
+### T001 - shell item parse limit
+
+`probe/rbm2.cpp` mode `parse`, binary search on a drive path: 32,746 UTF-16 units is the largest
+path `SHCreateItemFromParsingName` parses, 32,747 fails with E_INVALIDARG. `SAL_SHELLITEM_MAX_UNITS`
+= 32746.
+
+### T002 - before-probe on the build of HEAD0 (`probe/result_before.txt`)
+
+`rb518_probe.ps1 -Expect before` on the hidden desktop, Debug x64 built from the sources of HEAD0:
+PASS 9, FAIL 7 (the FAIL rows are the defect, judged by the fixed expectation):
+
+- CYR (folder of 184 units / 324 bytes): refused "Cannot finish operation because of too long name."
+  although Windows takes it.
+- SETASIDE-NO / SETASIDE-YES (a folder holding a 320-unit item between short items): the program
+  asked nothing; the shell asked about the folder, the probe answered Yes - **all five items
+  destroyed**, also the short ones after it.
+- MASKS-DEEP: the worker refused with "(206) file name too long" (a byte test), nothing recycled.
+- MASKS-CYR: the same refusal for a 184-unit folder.
+- LOCKED-SKIP: the shell's "file in use" box; after Skip the program reported nothing.
+- LOCKED-CANCEL: PASS (nothing lost, no message) - the old code behaves the same.
+- FIND (recycle): the shell asked "permanently delete these items (2)?" - the program gave no word
+  of the Recycle Bin.
+All rows: program alive, registry restored identical, fixture and its Recycle Bin entries removed.

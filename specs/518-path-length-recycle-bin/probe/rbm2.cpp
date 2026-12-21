@@ -435,6 +435,28 @@ int wmain(int argc, wchar_t** argv)
             RemoveTree(t);
         }
     }
+    else if (mode == L"parsebin")
+    {
+        // the largest length SHCreateItemFromParsingName accepts (binary search)
+        int lo = 32700, hi = 32760; // lo parses, hi fails (measured)
+        while (hi - lo > 1)
+        {
+            int mid = (lo + hi) / 2;
+            std::wstring f = Deep(L"p", mid);
+            MakeFile(f);
+            IShellItem* it = NULL;
+            HRESULT hr = SHCreateItemFromParsingName(f.c_str(), NULL, IID_PPV_ARGS(&it));
+            Log(L"parse %d units (exists %d): 0x%X", (int)f.size(), Exists(f), hr);
+            if (it)
+                it->Release();
+            if (SUCCEEDED(hr))
+                lo = mid;
+            else
+                hi = mid;
+            RemoveTree(Root + L"\\p");
+        }
+        Log(L"largest parsed: %d units", lo);
+    }
     else if (mode == L"parse")
     {
         for (int len : {1000, 10000, 32000, 32700, 32760})
