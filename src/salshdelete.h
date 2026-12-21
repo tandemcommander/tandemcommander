@@ -1,0 +1,87 @@
+﻿// SPDX-FileCopyrightText: 2026 Pavel Stupka
+// SPDX-License-Identifier: GPL-2.0-or-later
+
+#pragma once
+
+//*****************************************************************************
+//
+// salshdelete.h
+//
+// Feature 518: the program's delete through the shell - to the Recycle Bin, or permanently -
+// for the panel (CFilesWindow::DeleteThroughRecycleBin), the Find window (CFindDialog::OnDelete)
+// and the masks mode of the worker (SalRecycleSingleItem).
+//
+// To the Recycle Bin (SHDEL_RECYCLE) nothing is ever deleted permanently: a progress sink given
+// with each item stops the shell's operation before any item (or item of a folder's subtree) the
+// shell would not recycle (PreDeleteItem without TSF_DELETE_RECYCLE_IF_POSSIBLE - a path too deep
+// for the Recycle Bin of a long-path-aware program); that item is set aside and the run goes on
+// with the next item in a new operation. Lengths are those of Windows (salpathfits.h): a path the
+// shell cannot parse is "too long" and never handed to it. The pure rules are in
+// src/common/salshdelete.h (saltests).
+//
+//*****************************************************************************
+
+#include "common/salshdelete.h"
+
+#include <vector>
+
+#define SHDEL_RECYCLE 0x01         // to the Recycle Bin; an item the shell would not recycle is set aside
+#define SHDEL_PERMANENT 0x02       // permanently (after the user's Yes, or Shift+Delete)
+#define SHDEL_SILENT 0x10          // no progress window (the worker has its own)
+#define SHDEL_SYSTEMQUESTIONS 0x20 // permanent only: the shell asks its own "permanently delete?"
+
+#define SHDEL_OP_ALL -1     // RunOperation: every pending item
+#define SHDEL_OP_CLASSIC -2 // RunOperation: the pending items of a classic length (salpathfits.h)
+
+class CShellDelete
+{
+public:
+    CShellDelete();
+    ~CShellDelete();
+
+    // adds one item (a full UTF-8 / WTF-8 path, copied whole); FALSE = low memory
+    BOOL Add(const char* pathU8);
+
+    // deletes the items in state SALSHDEL_PENDING; 'mode' = SHDEL_RECYCLE or SHDEL_PERMANENT, with
+    // SHDEL_SILENT / SHDEL_SYSTEMQUESTIONS; 'parent' owns the shell's windows, 'sewCaption' names
+    // the helper window (CShellExecuteWnd) for diagnostics
+    void Run(HWND parent, int mode, const char* sewCaption);
+
+    int GetCount() const { return (int)Items.size(); }
+    const char* GetPath(int i) const { return Items[i].PathU8; }
+    int GetState(int i) const { return Items[i].State; }
+    HRESULT GetError(int i) const { return Items[i].Error; }
+    void SetState(int i, int state) { Items[i].State = state; }
+    int Count(int state) const;      // items in 'state'
+    BOOL UserCancelled() const { return Cancelled; }
+
+    // one trace line with the counts of the states ('site' names the caller)
+    void Trace(const char* site) const;
+
+protected:
+    struct CItem
+    {
+        char* PathU8;
+        WCHAR* PathW; // NULL = the path does not convert (WTF-8 strict)
+        int State;
+        HRESULT Error;
+    };
+    std::vector<CItem> Items;
+    BOOL Cancelled;
+
+    // one shell operation over the pending items 'only' selects (SHDEL_OP_*, or the index of one
+    // item); TRUE = items are pending again (after a set-aside one)
+    BOOL RunOperation(HWND owner, int mode, int only);
+};
+
+// TRUE when Windows' own setting "Display delete confirmation dialog" is on - then the program asks
+// before a Recycle Bin delete, as the shell asked before (the shell's own questions are off, 518)
+BOOL SalWindowsConfirmsRecycle();
+
+// asks once about the items set aside (the Recycle Bin cannot take them): "delete permanently?";
+// Yes = they become pending (the caller runs SHDEL_PERMANENT) and TRUE; No = they are declined, FALSE
+BOOL SalAskDeleteSetAside(HWND parent, CShellDelete& del);
+
+// names the items that are still there and the user neither declined nor cancelled (up to 20, then
+// "... and N more"), with the system's reason when it gave one; nothing when there are none
+void SalReportShellDelete(HWND parent, CShellDelete& del);

@@ -2655,6 +2655,13 @@
 
 // deleting to Recycle Bin does not support invalid names (names ending with space or dot), displaying invalid part of name, hint: rename it or delete permanently
 #define IDS_RECYCLEBINERROR             14155
+// feature 518: Delete to the Recycle Bin without the shell's own questions; free slots of the string bundles
+// 14144-14159 and 14160-14175 (14152, 14154, 14160-14162)
+#define IDS_CONFIRM_RECYCLE             14152 // %s = "the file ""name""" / "3 files and 2 directories"
+#define IDS_SHDEL_SETASIDE              14154 // %s = the paths, one per line; Yes = delete them permanently
+#define IDS_SHDEL_NOTDELETED            14160 // %d = how many, %s = the paths (with the reasons), one per line
+#define IDS_SHDEL_ANDMORE               14161 // the last line of a list of more than 20 paths; %d = the rest
+#define IDS_RECYCLE_TOOLONGFILE         14162 // the delete's error box (masks mode): the file is kept
 
 // feature 425: Change Drive window and drive bar: the item that opens the Desktop folder (FOLDERID_Desktop)
 #define IDS_DESKTOPDRIVE                14163

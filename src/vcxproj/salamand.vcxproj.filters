@@ -318,6 +318,9 @@
     <ClCompile Include="..\salinflt.cpp">
       <Filter>cpp</Filter>
     </ClCompile>
+    <ClCompile Include="..\salshdelete.cpp">
+      <Filter>cpp</Filter>
+    </ClCompile>
     <ClCompile Include="..\salshlib.cpp">
       <Filter>cpp</Filter>
     </ClCompile>
@@ -666,6 +669,9 @@
       <Filter>h</Filter>
     </ClInclude>
     <ClInclude Include="..\salinflt.h">
+      <Filter>h</Filter>
+    </ClInclude>
+    <ClInclude Include="..\salshdelete.h">
       <Filter>h</Filter>
     </ClInclude>
     <ClInclude Include="..\salshlib.h">

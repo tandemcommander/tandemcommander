@@ -17,6 +17,7 @@
 #include "dialogs.h"
 #include "salwintext.h"
 #include "salelbtext.h" // feature 469
+#include "salshdelete.h" // feature 518
 
 //****************************************************************************
 //
@@ -165,48 +166,78 @@ void CFindDialog::OnDelete(BOOL toRecycle)
         lastFocusedItem.Set(lastItem->Path, lastItem->Name, lastItem->Size, lastItem->Attr, &lastItem->LastWrite, lastItem->IsDir);
     }
 
-    // names are UTF-8: convert the double-null list to wide so Unicode and
-    // long names survive the shell call (feature 004); UTF-16 never needs
-    // more units than the UTF-8 byte count
-    WCHAR* listW = (WCHAR*)malloc(listSize * sizeof(WCHAR));
-    if (listW != NULL && SalU8ToW(list, (int)listSize, listW, (int)listSize) == 0)
+    // feature 518: to the Recycle Bin the program asks itself (when Windows' own setting asks) and the
+    // shell's questions are off - they came in an order that destroyed items without a question;
+    // Shift+Delete (permanent) keeps the system's own question as before
+    if (toRecycle && SalWindowsConfirmsRecycle())
     {
-        free(listW); // not valid UTF-8 (transitional): fall back to the ANSI call
-        listW = NULL;
+        int files = 0;
+        int dirs = 0;
+        int one = -1;
+        for (int i = ListView_GetNextItem(hListView, -1, LVNI_SELECTED); i != -1;
+             i = ListView_GetNextItem(hListView, i, LVNI_SELECTED))
+        {
+            CFoundFilesData* item = FoundFilesListView->At(i);
+            if (item->IsDir)
+                dirs++;
+            else
+                files++;
+            one = i;
+        }
+        char expanded[200];
+        const char* oneName = NULL;
+        if (files + dirs == 1 && one != -1)
+        {
+            CFoundFilesData* item = FoundFilesListView->At(one);
+            lstrcpyn(expanded, LoadStrU8(item->IsDir ? IDS_QUESTION_DIRECTORY : IDS_QUESTION_FILE), _countof(expanded));
+            oneName = item->Name;
+        }
+        else
+            ExpandPluralFilesDirs(expanded, _countof(expanded), files, dirs, epfdmNormal, FALSE, TRUE);
+        char subject[400];
+        _snprintf_s(subject, _TRUNCATE, LoadStrU8(IDS_CONFIRM_RECYCLE), expanded);
+        CTruncatedString str;
+        str.Set(subject, oneName);
+        HICON hIcon = (HICON)HANDLES(LoadImage(Shell32DLL, MAKEINTRESOURCE(16777), // delete icon
+                                               IMAGE_ICON, 32, 32, IconLRFlags));
+        int res = CMessageBox(HWindow, MSGBOXEX_YESNO | MSGBOXEX_ESCAPEENABLED | MSGBOXEX_SILENT,
+                              LoadStrU8(IDS_CONFIRM_DELETE_TITLE), &str, NULL,
+                              NULL, hIcon, 0, NULL, NULL, NULL, NULL)
+                      .Execute();
+        if (hIcon != NULL)
+            HANDLES(DestroyIcon(hIcon));
+        if (res != IDYES)
+        {
+            free(list);
+            return;
+        }
     }
 
-    CShellExecuteWnd shellExecuteWnd;
-    HWND hSEW = shellExecuteWnd.Create(HWindow, "SEW: CFindDialog::OnDelete toRecycle=%d", toRecycle);
-    // perform the deletion itself - incredibly easy, unfortunately it sometimes crashes ;-)
-    CALL_STACK_MESSAGE1("CFindDialog::OnDelete::SHFileOperation");
-    if (listW != NULL)
+    // names are UTF-8 "path\name" items of a double-null list, each a whole path (no length limit:
+    // the system's own limits decide, CShellDelete)
+    CShellDelete del;
+    BOOL added = TRUE;
+    for (const char* s = list; *s != 0 && added; s += strlen(s) + 1)
+        added = del.Add(s);
+    free(list);
+    if (!added)
     {
-        SHFILEOPSTRUCTW fo;
-        fo.hwnd = hSEW;
-        fo.wFunc = FO_DELETE;
-        fo.pFrom = listW;
-        fo.pTo = NULL;
-        fo.fFlags = toRecycle ? FOF_ALLOWUNDO : 0;
-        fo.fAnyOperationsAborted = FALSE;
-        fo.hNameMappings = NULL;
-        fo.lpszProgressTitle = L"";
-        SHFileOperationW(&fo);
-        free(listW);
+        TRACE_E(LOW_MEMORY);
+        return; // nothing deleted
+    }
+
+    CALL_STACK_MESSAGE1("CFindDialog::OnDelete::CShellDelete");
+    if (toRecycle)
+    {
+        // what the system will not recycle is set aside, never deleted; one question about all of it
+        del.Run(HWindow, SHDEL_RECYCLE, "SEW: CFindDialog::OnDelete toRecycle=1");
+        if (!del.UserCancelled() && del.Count(SALSHDEL_SETASIDE) > 0 && SalAskDeleteSetAside(HWindow, del))
+            del.Run(HWindow, SHDEL_PERMANENT, "SEW: CFindDialog::OnDelete (permanent)");
     }
     else
-    {
-        SHFILEOPSTRUCT fo;
-        fo.hwnd = hSEW;
-        fo.wFunc = FO_DELETE;
-        fo.pFrom = list;
-        fo.pTo = NULL;
-        fo.fFlags = toRecycle ? FOF_ALLOWUNDO : 0;
-        fo.fAnyOperationsAborted = FALSE;
-        fo.hNameMappings = NULL;
-        fo.lpszProgressTitle = "";
-        SHFileOperation(&fo);
-    }
-    free(list);
+        del.Run(HWindow, SHDEL_PERMANENT | SHDEL_SYSTEMQUESTIONS, "SEW: CFindDialog::OnDelete toRecycle=0");
+    del.Trace("find");
+    SalReportShellDelete(HWindow, del);
 
     // update the list
     FoundFilesListView->CheckAndRemoveSelectedItems(FALSE, lastFocusedIndex, &lastFocusedItem);

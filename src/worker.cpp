@@ -10,6 +10,7 @@
 
 #include "cfgdlg.h"
 #include "worker.h"
+#include "salshdelete.h" // feature 518
 
 #include <Aclapi.h>
 #include <Ntsecapi.h>
@@ -6474,31 +6475,44 @@ BOOL DoMoveFile(COperation* op, HWND hProgressDlg, void* buffer,
     }
 }
 
-// feature 062 (contract C4): recycles one item (UTF-8 path, < MAX_PATH - callers
-// guard) via the wide shell API; the former ANSI SHFileOperation mangled non-ACP
-// names through the code page (live in the masks mode and under SHIFT-inversion) -
-// the same defect class feature 005 fixed for the whole-selection route
-static int SalRecycleSingleItem(HWND hProgressDlg, const char* name, const char* sewCaption)
+// feature 062 (contract C4): recycles one item (UTF-8 path) through the wide shell API; the former
+// ANSI SHFileOperation mangled non-ACP names through the code page.
+// Feature 518: through CShellDelete - no byte limit (MAX_PATH bytes of UTF-8 refused folders Windows
+// takes), and an item the system will not recycle (too deep for the Recycle Bin) is never deleted
+// permanently: SHFileOperationW deleted it permanently and returned success. Returns a Win32 error
+// (or an HRESULT the error text shows as it is); '*errText' gets the text of the error box when the
+// system's own text would not say it (NULL = GetErrorText of the error).
+static DWORD SalRecycleSingleItem(HWND hProgressDlg, const char* name, const char* sewCaption, const char** errText)
 {
-    WCHAR nameListW[MAX_PATH + 1];
-    int wl = SalU8ToW(name, -1, nameListW, MAX_PATH);
-    if (wl == 0)
-        wl = MultiByteToWideChar(CP_ACP, MB_PRECOMPOSED, name, -1, nameListW, MAX_PATH);
-    if (wl == 0)
-        return ERROR_INVALID_NAME;
-    nameListW[wl] = 0; // second terminator of the double-null list ('wl' includes the first one)
+    *errText = NULL;
+    CShellDelete del;
+    if (!del.Add(name))
+        return ERROR_NOT_ENOUGH_MEMORY;
+    del.Run(hProgressDlg, SHDEL_RECYCLE | SHDEL_SILENT, sewCaption);
+    del.Trace("worker");
+    switch (del.GetState(0))
+    {
+    case SALSHDEL_DONE:
+        return ERROR_SUCCESS;
 
-    CShellExecuteWnd shellExecuteWnd;
-    SHFILEOPSTRUCTW opCode;
-    memset(&opCode, 0, sizeof(opCode));
+    case SALSHDEL_SETASIDE:
+        *errText = LoadStrU8(IDS_RECYCLE_TOOLONGFILE);
+        return ERROR_FILENAME_EXCED_RANGE;
 
-    opCode.hwnd = shellExecuteWnd.Create(hProgressDlg, sewCaption);
+    case SALSHDEL_TOOLONG:
+        return ERROR_FILENAME_EXCED_RANGE;
 
-    opCode.wFunc = FO_DELETE;
-    opCode.pFrom = nameListW;
-    opCode.fFlags = FOF_ALLOWUNDO | FOF_SILENT | FOF_NOCONFIRMATION;
-    opCode.lpszProgressTitle = L"";
-    return SHFileOperationW(&opCode);
+    case SALSHDEL_CANCELLED:
+        return ERROR_CANCELLED;
+
+    default: // SALSHDEL_FAILED
+    {
+        HRESULT hr = del.GetError(0);
+        if (!FAILED(hr))
+            return ERROR_GEN_FAILURE; // the system said done, the item is still there
+        return HRESULT_FACILITY(hr) == FACILITY_WIN32 ? (DWORD)HRESULT_CODE(hr) : (DWORD)hr;
+    }
+    }
 }
 
 BOOL DoDeleteFile(HWND hProgressDlg, char* name, const CQuadWord& size, COperations* script,
@@ -6509,6 +6523,7 @@ BOOL DoDeleteFile(HWND hProgressDlg, char* name, const CQuadWord& size, COperati
     BOOL invalidName = FileNameIsInvalid(name, TRUE);
 
     DWORD err;
+    const char* errText = NULL; // feature 518: the error box's text when GetErrorText(err) would not say it
     while (1)
     {
         if (!invalidName)
@@ -6551,6 +6566,7 @@ BOOL DoDeleteFile(HWND hProgressDlg, char* name, const CQuadWord& size, COperati
             ClearReadOnlyAttr(name, attr); // ensure it can be deleted
 
             err = ERROR_SUCCESS;
+            errText = NULL;
             BOOL useRecycleBin;
             switch (dlgData.UseRecycleBin)
             {
@@ -6591,19 +6607,14 @@ BOOL DoDeleteFile(HWND hProgressDlg, char* name, const CQuadWord& size, COperati
                 break;
             }
             }
-            if (useRecycleBin && (int)strlen(name) >= MAX_PATH)
+            if (useRecycleBin)
             {
-                // the Recycle Bin (SHFileOperation, ANSI) is MAX_PATH-bound; a
-                // longer path cannot be recycled - degrade with a clear error
-                // instead of overrunning nameList (feature 014)
-                err = ERROR_FILENAME_EXCED_RANGE;
-            }
-            else if (useRecycleBin)
-            {
+                // feature 518: no byte limit - the system's own limit of the Recycle Bin decides
+                // (SalRecycleSingleItem), and what it will not recycle is kept, never deleted
                 if (!PathContainsValidComponents((char*)name, FALSE))
                     err = ERROR_INVALID_NAME;
                 else
-                    err = SalRecycleSingleItem(hProgressDlg, name, "SEW: DoDeleteFile"); // feature 062 (contract C4)
+                    err = SalRecycleSingleItem(hProgressDlg, name, "SEW: DoDeleteFile", &errText); // feature 062 (contract C4)
             }
             else
             {
@@ -6636,7 +6647,7 @@ BOOL DoDeleteFile(HWND hProgressDlg, char* name, const CQuadWord& size, COperati
             data[0] = (char*)&ret;
             data[1] = LoadStr(IDS_ERRORDELETINGFILE);
             data[2] = name;
-            data[3] = GetErrorText(err);
+            data[3] = errText != NULL ? (char*)errText : GetErrorText(err);
             SendMessage(hProgressDlg, WM_USER_DIALOG, 0, (LPARAM)data);
             switch (ret)
             {
@@ -7266,6 +7277,7 @@ BOOL DoDeleteDir(HWND hProgressDlg, char* name, const CQuadWord& size, COperatio
                  CQuadWord& totalDone, DWORD attr, BOOL dontUseRecycleBin, CProgressDlgData& dlgData)
 {
     DWORD err;
+    const char* errText = NULL; // feature 518: the error box's text when GetErrorText(err) would not say it
     int AutoRetryCounter = 0;
     DWORD startTime = GetTickCount();
 
@@ -7280,16 +7292,18 @@ BOOL DoDeleteDir(HWND hProgressDlg, char* name, const CQuadWord& size, COperatio
         ClearReadOnlyAttr(nameRmDir, attr); // ensure it can be deleted
 
         err = ERROR_SUCCESS;
+        errText = NULL;
+        // feature 518: no byte limit, and a folder the Recycle Bin will not take is kept (an error),
+        // never removed permanently instead (the former MAX_PATH-byte test sent it to RemoveDirectory)
         if (script->CanUseRecycleBin && !dontUseRecycleBin &&
             (script->InvertRecycleBin && dlgData.UseRecycleBin == 0 ||
              !script->InvertRecycleBin && dlgData.UseRecycleBin == 1) &&
-            (int)strlen(name) < MAX_PATH && // Recycle Bin (SHFileOperation) is MAX_PATH-bound; longer (empty) dirs are removed permanently below - avoids overrunning nameList (feature 014)
-            IsDirectoryEmpty(name))         // subdirectory must not contain any files!!!
+            IsDirectoryEmpty(name)) // subdirectory must not contain any files!!!
         {
             if (!PathContainsValidComponents((char*)name, FALSE))
                 err = ERROR_INVALID_NAME;
             else
-                err = SalRecycleSingleItem(hProgressDlg, name, "SEW: DoDeleteDir"); // feature 062 (contract C4)
+                err = SalRecycleSingleItem(hProgressDlg, name, "SEW: DoDeleteDir", &errText); // feature 062 (contract C4)
         }
         else
         {
@@ -7330,7 +7344,7 @@ BOOL DoDeleteDir(HWND hProgressDlg, char* name, const CQuadWord& size, COperatio
                 data[0] = (char*)&ret;
                 data[1] = LoadStr(IDS_ERRORDELETINGDIR);
                 data[2] = (char*)nameRmDir;
-                data[3] = GetErrorText(err);
+                data[3] = errText != NULL ? (char*)errText : GetErrorText(err);
                 SendMessage(hProgressDlg, WM_USER_DIALOG, 0, (LPARAM)data);
                 switch (ret)
                 {

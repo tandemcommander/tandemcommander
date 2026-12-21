@@ -18,41 +18,13 @@
 #include "saluncserver.h" // feature 284
 #include "salarcpathspell.h" // feature 383
 #include <vector>            // feature 454
+#include <string>            // feature 518
+#include "salshdelete.h"     // feature 518
 
 //
 // ****************************************************************************
 // CFilesWindow
 //
-
-int DeleteThroughRecycleBinAux(SHFILEOPSTRUCT* fo)
-{
-    __try
-    {
-        return SHFileOperation(fo);
-    }
-    __except (CCallStack::HandleException(GetExceptionInformation(), 5))
-    {
-        FGIExceptionHasOccured++;
-    }
-    return 1; // != 0
-}
-
-// feature 005: the ANSI SHFileOperation reinterprets the UTF-8 name/path bytes
-// through the ACP, so files whose names are outside the code page (accented,
-// decomposed, non-Latin) are not found and the Recycle Bin delete silently
-// fails. Use the W variant with UTF-16 names instead.
-int DeleteThroughRecycleBinAuxW(SHFILEOPSTRUCTW* fo)
-{
-    __try
-    {
-        return SHFileOperationW(fo);
-    }
-    __except (CCallStack::HandleException(GetExceptionInformation(), 5))
-    {
-        FGIExceptionHasOccured++;
-    }
-    return 1; // != 0
-}
 
 BOOL PathContainsValidComponents(char* path, BOOL cutPath)
 {
@@ -76,41 +48,59 @@ BOOL PathContainsValidComponents(char* path, BOOL cutPath)
     return TRUE;
 }
 
+// feature 518: IDS_RECYCLEBINERROR with the invalid part of the path - the whole part, on the heap
+// (the paths here are no longer limited to MAX_PATH)
+static void ShowRecycleBinNameError518(const char* part)
+{
+    const char* format = LoadStrU8(IDS_RECYCLEBINERROR);
+    size_t size = strlen(format) + strlen(part) + 1;
+    char* text = (char*)malloc(size);
+    if (text != NULL)
+    {
+        _snprintf_s(text, size, _TRUNCATE, format, part);
+        SalMessageBox(MainWindow->HWindow, text, LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+        free(text);
+    }
+    else
+        SalMessageBox(MainWindow->HWindow, LoadStrU8(IDS_RECYCLEBINERROR), LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+}
+
 BOOL CFilesWindow::DeleteThroughRecycleBin(int* selection, int selCount, CFileData* oneFile)
 {
     CALL_STACK_MESSAGE2("CFilesWindow::DeleteThroughRecycleBin(, %d,)", selCount);
 
     int i = 0;
-    // feature 011: the shell recycle bin (SHFileOperation) is MAX_PATH-bound;
-    // a longer current path cannot be deleted this way - report the standard
-    // too-long-name error instead of overflowing the buffer (safe degradation)
     // feature 454 (FR-030): in a tree the items' own folder (all in one, FR-032) and their own names;
     // the whole folder is checked for components the Recycle Bin trims, not only the root
     char itemsFolder[SAL_MAX_PATH_UTF8];
     int treeSkip = 0;
     if (!TreeItemsFolder(MainWindow->HWindow, selCount, selection, oneFile, itemsFolder, SAL_MAX_PATH_UTF8, &treeSkip))
         return FALSE;
-    char path[MAX_PATH];
-    if (strlen(itemsFolder) + 1 >= MAX_PATH) // +1 for the trailing backslash
+    // feature 518: no length refusal here any more - the byte test (MAX_PATH bytes of UTF-8) refused
+    // folders Windows takes (140 Cyrillic letters = 270 bytes), and the real limit of the Recycle
+    // Bin is the system's own, asked item by item by CShellDelete (salshdelete.h)
+    std::string path;
+    try
     {
-        SalMessageBox(MainWindow->HWindow, LoadStr(IDS_TOOLONGNAME), LoadStr(IDS_ERRORTITLE),
-                      MB_OK | MB_ICONEXCLAMATION);
+        path = itemsFolder;
+        if (path.empty() || path.back() != '\\')
+            path += '\\';
+    }
+    catch (...)
+    {
         return FALSE;
     }
-    strcpy(path, itemsFolder);
-    SalPathAddBackslash(path, MAX_PATH);
-    int pathLen = (int)strlen(path);
     // Verify that the path does not contain components ending with a space or dot;
     // as this can confuse the Recycle Bin and cause it to delete from a different path (it quietly trims
     // those spaces or dots)
-    if (!PathContainsValidComponents(path, TRUE))
+    if (!PathContainsValidComponents((char*)path.c_str(), FALSE))
     {
-        char textBuf[2 * MAX_PATH + 200];
-        _snprintf_s(textBuf, _TRUNCATE, LoadStrU8(IDS_RECYCLEBINERROR), path); // hardening (feature 011)
-        SalMessageBox(MainWindow->HWindow, textBuf, LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+        std::vector<char> part(path.c_str(), path.c_str() + path.size() + 1);
+        PathContainsValidComponents(part.data(), TRUE); // cut after the invalid component (for the message)
+        ShowRecycleBinNameError518(part.data());
         return FALSE; // quick dirty bloody hack - Recycle Bin simply cannot handle names ending with a space or dot (it deletes a different name created by trimming those characters, which we definitely don't want)
     }
-    CDynamicStringImp names;
+    CShellDelete del;
     do
     {
         if (selCount > 0)
@@ -120,55 +110,36 @@ BOOL CFilesWindow::DeleteThroughRecycleBin(int* selection, int selCount, CFileDa
         }
         if (oneFile->Name[oneFile->NameLen - 1] <= ' ' || oneFile->Name[oneFile->NameLen - 1] == '.')
         {
-            char textBuf[2 * MAX_PATH + 200];
-            _snprintf_s(textBuf, _TRUNCATE, LoadStrU8(IDS_RECYCLEBINERROR), oneFile->Name + treeSkip);
-            SalMessageBox(MainWindow->HWindow, textBuf, LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+            ShowRecycleBinNameError518(oneFile->Name + treeSkip);
             return FALSE; // quick dirty bloody hack - Recycle Bin simply cannot handle names ending with a space or dot (it deletes a different name created by trimming those characters, which we definitely do not want)
         }
         // oneFile points to the selected item or the caret item in the filebox
-        if (!names.Add(path, pathLen) ||
-            !names.Add(oneFile->Name + treeSkip, oneFile->NameLen - treeSkip + 1))
-            return FALSE;
+        BOOL added = FALSE;
+        try
+        {
+            std::string full = path + (oneFile->Name + treeSkip);
+            added = del.Add(full.c_str());
+        }
+        catch (...)
+        {
+        }
+        if (!added)
+            return FALSE; // low memory: nothing is deleted
     } while (i < selCount);
-    if (!names.Add("\0", 2))
-        return FALSE; // two zeros for the case of an empty list ("always false")
 
-    SetCurrentDirectory(GetPath()); // for faster operation
-
-    // feature 005: 'names' holds a UTF-8 double-null list; convert it to UTF-16
-    // and call the W shell API so non-ACP / decomposed names reach the Recycle
-    // Bin (the A variant mangled them through the code page and deleted nothing).
-    // Feature 066: the conversion is the WTF-8-aware strict one - a lenient
-    // call substituted U+FFFD for an unpaired surrogate, so the shell was
-    // asked to delete a name that does not exist
-    int wchars = SalU8ToW(names.Text, names.Length, NULL, 0); // converted units + 1
-    WCHAR* fromW = wchars > 0 ? (WCHAR*)malloc((wchars + 1) * sizeof(WCHAR)) : NULL;
-    if (fromW == NULL)
+    // feature 518: to the Recycle Bin without the shell's own questions (FilesAction asked when
+    // Windows asks); what the system will not recycle is set aside, never deleted - the user is
+    // asked once about all of it; afterwards every item still there is named
+    del.Run(MainWindow->HWindow, SHDEL_RECYCLE, "SEW: CFilesWindow::DeleteThroughRecycleBin");
+    if (!del.UserCancelled() && del.Count(SALSHDEL_SETASIDE) > 0 &&
+        SalAskDeleteSetAside(MainWindow->HWindow, del))
     {
-        SetCurrentDirectoryToSystem();
-        return FALSE;
+        del.Run(MainWindow->HWindow, SHDEL_PERMANENT, "SEW: CFilesWindow::DeleteThroughRecycleBin (permanent)");
     }
-    SalU8ToW(names.Text, names.Length, fromW, wchars);
-    fromW[wchars] = 0; // ensure the extra terminator of the double-null list
+    del.Trace("panel");
+    SalReportShellDelete(MainWindow->HWindow, del);
 
-    CShellExecuteWnd shellExecuteWnd;
-    SHFILEOPSTRUCTW fo;
-    fo.hwnd = shellExecuteWnd.Create(MainWindow->HWindow, "SEW: CFilesWindow::DeleteThroughRecycleBin");
-    fo.wFunc = FO_DELETE;
-    fo.pFrom = fromW;
-    fo.pTo = NULL;
-    fo.fFlags = FOF_ALLOWUNDO;
-    fo.fAnyOperationsAborted = FALSE;
-    fo.hNameMappings = NULL;
-    fo.lpszProgressTitle = L"";
-    // Perform the actual deletion - wonderfully simple, unfortunately it sometimes crashes ;-)
-    CALL_STACK_MESSAGE1("CFilesWindow::DeleteThroughRecycleBin::SHFileOperation");
-    BOOL ret = DeleteThroughRecycleBinAuxW(&fo) == 0;
-    free(fromW);
-    SetCurrentDirectoryToSystem();
-
-    return FALSE; /*ret && !fo.fAnyOperationsAborted*/
-    ;             // for now, we simply keep the selection, the return value does not work
+    return FALSE; // we keep the selection (the items deleted vanish with the refresh)
 }
 
 void PluginFSConvertPathToExternal(char* path)
@@ -651,7 +622,10 @@ void CFilesWindow::FilesAction(CActionType type, CFilesWindow* target, int count
                 resID = IDS_CONFIRM_DELETE;
                 break;
             case 1:
-                break; // this message will not be shown because DeleteThroughRecycleBin performs the confirmation
+                // feature 518: the program asks (the shell's own questions are off, they came in an
+                // order that destroyed items without a question) - when Windows' own setting asks
+                resID = IDS_CONFIRM_RECYCLE;
+                break;
             case 2:
                 resID = deleteLink ? IDS_CONFIRM_DELETE : IDS_CONFIRM_DELETE2;
                 break;
@@ -1218,8 +1192,10 @@ void CFilesWindow::FilesAction(CActionType type, CFilesWindow* target, int count
 
         case atDelete:
         {
-            if (Configuration.CnfrmFileDirDel && recycle != 1)
-            {                                                                                                           // ask only if requested and if we don't use the SHFileOperation API for deletion
+            // ask only if requested; to the Recycle Bin (recycle == 1) exactly when Windows' own
+            // "Display delete confirmation dialog" asks, as the shell itself asked before (feature 518)
+            if (recycle != 1 ? Configuration.CnfrmFileDirDel : SalWindowsConfirmsRecycle())
+            {
                 HICON hIcon = (HICON)HANDLES(LoadImage(Shell32DLL, MAKEINTRESOURCE(WindowsVistaAndLater ? 16777 : 161), // delete icon
                                                        IMAGE_ICON, 32, 32, IconLRFlags));
                 int myRes = CMessageBox(HWindow, MSGBOXEX_YESNO | MSGBOXEX_ESCAPEENABLED | MSGBOXEX_SILENT,

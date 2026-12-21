@@ -1912,6 +1912,11 @@ STRINGTABLE
  IDS_SLGINCOMPLETE_TEXT, "Translation of Tandem Commander into your language is not finished. Please consider visiting our discussion forum and joining the translation effort:"
  
  IDS_RECYCLEBINERROR, "Unable to send file or directory to the Recycle Bin because it has invalid name.\n\nInvalid part of name: ""%s""\n\nHint: Try to rename it before sending to the Recycle Bin or delete it permanently (try Shift+Delete key)."
+ IDS_CONFIRM_RECYCLE, "Are you sure you want to move %s to the Recycle Bin?"
+ IDS_SHDEL_SETASIDE, "These items cannot be moved to the Recycle Bin because their paths are too long for it:\n\n%s\n\nDo you want to delete them permanently? They cannot be restored."
+ IDS_SHDEL_NOTDELETED, "These items were not deleted (%d):\n\n%s"
+ IDS_SHDEL_ANDMORE, "... and %d more"
+ IDS_RECYCLE_TOOLONGFILE, "The path is too long for the Recycle Bin; the file was not deleted."
 
  IDS_UNABLETORESOLVELINK, "unable to resolve link"
  IDS_VOLMOUNTPOINT, "volume mount point"

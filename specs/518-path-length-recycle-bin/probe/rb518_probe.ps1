@@ -155,6 +155,7 @@ function Serve2([int]$Id, [double]$Seconds, [int[]]$Want, [string[]]$ShellWant, 
             $btn = Buttons $h
             $ids = @($btn | ForEach-Object { [Drv098f]::GetDlgCtrlID($_) })
             if (($ids.Count -eq 1 -and $ids[0] -eq 2) -or ($ids.Count -eq 0)) { continue }   # progress
+            if ($ids -contains 158) { continue }   # the delete's own progress window (Minimize, Pause, Cancel)
             $seen.Remove($key)
             $pick = $btn | Where-Object { $Want -contains [Drv098f]::GetDlgCtrlID($_) } | Select-Object -First 1
             [void]$r.Messages.Add($d + ' -> ' + $(if ($pick) { [Drv098f]::GetDlgCtrlID($pick) } else { 'close' }))
