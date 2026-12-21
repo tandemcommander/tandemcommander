@@ -1,16 +1,16 @@
 ---
 title: Drop and paste of files: long names unsafe, code-page fallbacks
 type: bug
-status: open
+status: in-progress
 severity: 7
 area: long-paths
 source: manual
 who: agent
 created: 2026-12-20
-updated: 2026-12-20
-verified: -
+updated: 2026-12-21
+verified: 2026-12-21 eb5178e6a
 effort: M
-feature: -
+feature: 516
 related: [forbid-code-page-windows-file-calls-in-the-core, paste-and-drop-of-our-own-files-keep-a-code-page-fallback]
 depends-on: []
 reason: -
@@ -93,3 +93,5 @@ Check the callers of `CCopyMoveRecord` (`ProcessClipboardData` wide / ANSI loops
 - 2026-12-20 — merged with paste-and-drop-of-our-own-files-keep-a-code-page-fallback to save runs (maintainer 2026-12-20)
 - 2026-12-20 — merge note
 - 2026-12-20 — maintainer decisions 2026-12-20: never split, ten attempts
+- 2026-12-21 — verified at eb5178e6a: still present at eb5178e6a: copied branches in a scratch program - narrow 400-byte name overwrites past char[MAX_PATH], 87 CJK fall back to CP_ACP question marks, command line refuses 300 units, viewer DragQueryFileW cuts 300 to 259
+- 2026-12-21 — run started, feature 516
