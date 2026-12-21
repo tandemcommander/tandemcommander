@@ -1110,7 +1110,9 @@ inline void SalCfgImpFreeMenu(CSalCfgImpMenuItem* items, int count)
 }
 
 // '*out' gets an array (free with SalCfgImpFreeMenu); '*stopReason' (if not NULL): 0 = all read,
-// 1 = stopped at an item missing a required value, 2 = stopped at a too long value.
+// 1 = stopped at an item missing a required value, 2 = stopped at a too long value, 3 = low memory
+// (feature 516: the result is not the whole menu - the caller refuses it; it was 0 items read whole,
+// and a half-copied item was counted with NULL texts).
 // 'maxNameCmd' (feature 516): the buffer the loader reads an item's name and command into
 // (USRMNU_TEXT_SIZE); 0 = 'maxPath', as for the initial directory and the icon
 inline int SalCfgImpParseUserMenu(const CSalCfgKey* menu, int maxPath, int maxArgs, CSalCfgImpMenuItem** out,
@@ -1129,7 +1131,11 @@ inline int SalCfgImpParseUserMenu(const CSalCfgKey* menu, int maxPath, int maxAr
     int cap = menu->KeyCount + 1;
     CSalCfgImpMenuItem* items = (CSalCfgImpMenuItem*)calloc(cap, sizeof(CSalCfgImpMenuItem));
     if (items == NULL)
+    {
+        if (stopReason != NULL)
+            *stopReason = 3;
         return 0;
+    }
     int count = 0;
     int i;
     for (i = 1; count < cap; i++)
@@ -1197,9 +1203,20 @@ inline int SalCfgImpParseUserMenu(const CSalCfgKey* menu, int maxPath, int maxAr
         it->UseWindow = useWindow;
         it->ShowInToolbar = showInToolbar;
         it->Type = type;
-        count++;
         if (it->Name == NULL || it->Command == NULL || it->Arguments == NULL || it->InitDir == NULL || it->Icon == NULL)
-            break; // low memory: the item stays (freed by the caller) but reading stops
+        {
+            // low memory: the half-copied item is not counted (its texts were compared as strings)
+            free(it->Name);
+            free(it->Command);
+            free(it->Arguments);
+            free(it->InitDir);
+            free(it->Icon);
+            memset(it, 0, sizeof(*it));
+            if (stopReason != NULL)
+                *stopReason = 3;
+            break;
+        }
+        count++;
     }
     *out = items;
     return count;

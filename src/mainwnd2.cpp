@@ -525,6 +525,9 @@ const char* VIEWER_CONFIGWNDSHOW_REG = "Show";
 
 const char* SALAMANDER_USERMENU_REG = "User Menu";
 const char* USERMENU_ITEMNAME_REG = "Item Name";
+// feature 516: the user menu was not loaded whole for lack of memory (its name / command buffers are
+// 98 KB each now) - this session never saves it, the stored menu stays as it is
+static BOOL UserMenuNotLoadedWhole = FALSE;
 const char* USERMENU_COMMAND_REG = "Command";
 const char* USERMENU_ARGUMENTS_REG = "Arguments";
 const char* USERMENU_INITDIR_REG = "Initial Directory";
@@ -2668,7 +2671,9 @@ void CMainWindow::SaveConfig(HWND parent)
 
             //---  user menu
 
-            if (CreateKey(salamander, SALAMANDER_USERMENU_REG, actKey))
+            if (UserMenuNotLoadedWhole) // feature 516: never replace the stored menu by a part of it
+                TRACE_E("SaveConfig(): the user menu was not loaded whole, it is not saved");
+            else if (CreateKey(salamander, SALAMANDER_USERMENU_REG, actKey))
             {
                 ClearKey(actKey);
 
@@ -3641,7 +3646,10 @@ BOOL CMainWindow::LoadConfig(BOOL importingOldConfig, const CCommandLineParams* 
             char* command = commandBuf.Get();
             BOOL textBuffersOK = name != NULL && command != NULL; // low memory: the menu is not replaced
             if (!textBuffersOK)
+            {
                 TRACE_E(LOW_MEMORY);
+                UserMenuNotLoadedWhole = TRUE; // and not saved over the stored one
+            }
             char arguments[USRMNUARGS_MAXLEN];
             char initDir[MAX_PATH];
             int throughShell, closeShell, useWindow;
@@ -3810,6 +3818,7 @@ BOOL CMainWindow::LoadConfig(BOOL importingOldConfig, const CCommandLineParams* 
                         {
                             delete item;
                             UserMenuItems->ResetState();
+                            UserMenuNotLoadedWhole = TRUE; // feature 516 (as below)
                             CloseKey(subKey);
                             break;
                         }
@@ -3819,6 +3828,7 @@ BOOL CMainWindow::LoadConfig(BOOL importingOldConfig, const CCommandLineParams* 
                         if (item != NULL)
                             delete item;
                         TRACE_E(LOW_MEMORY);
+                        UserMenuNotLoadedWhole = TRUE; // feature 516: the rest is not lost by the next save
                         CloseKey(subKey);
                         break;
                     }

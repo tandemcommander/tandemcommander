@@ -707,8 +707,10 @@ BOOL ExpandCommand2(HWND parent,
                     ShowUserMenuBatchRefusal(parent, command);
                     goto EXIT;
                 }
-                // feature 516: Windows' command-line limits count UTF-16 units, not UTF-8 bytes
-                if (CheckIfCanBeExecuted(buildBat, SalNameUtf16UnitsU8(command), SalNameUtf16UnitsU8(expArguments)))
+                // feature 516: Windows' command-line limits count UTF-16 units, not UTF-8 bytes; the
+                // batch line also has its "call " (5 units) in front of the command
+                if (CheckIfCanBeExecuted(buildBat, SalNameUtf16UnitsU8(command) + (buildBat ? 5 : 0),
+                                         SalNameUtf16UnitsU8(expArguments)))
                 {
                     if (!buildBat) // launching via ShellExecuteEx: pass arguments separately
                     {

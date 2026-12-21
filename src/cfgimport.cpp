@@ -188,6 +188,8 @@ static void CfgImpStripAmp(const char* in, char* out, int size)
         out[o++] = *s;
     }
     out[o] = 0;
+    if (*s != 0)
+        SalU8TrimIncompleteTail(out); // feature 516: a long name is cut at a whole letter (a report label)
 }
 
 // the label of a hot path for reports: "Name (path text)" or "path text"
@@ -2215,7 +2217,13 @@ static int CfgImpFlagCommand(const char* command, char* prog, int progSize)
         path[l] = 0;
     }
     else
-        lstrcpyn(path, s, MAX_PATH);
+    {
+        // feature 516 (review 3): commands over MAX_PATH bytes reach this now - a cut path would be
+        // reported as a missing program; such a command is not checked (as the quoted one above)
+        if (strlen(s) >= MAX_PATH)
+            return 0;
+        strcpy(path, s);
+    }
     if (strchr(path, '$') != NULL || strchr(path, '%') != NULL)
         return 0;
     // only a program on a local fixed drive is checked: a network path (UNC or a mapped drive)
@@ -2274,6 +2282,11 @@ static BOOL CfgImpPlanUserMenu(CCfgImpRun* run, CCfgImpGroup* g)
     int tooLong = 0;
     int srcCount = SalCfgImpParseUserMenu(SalCfgKeyFind(run->Snapshot, "User Menu"), MAX_PATH, USRMNUARGS_MAXLEN, &src,
                                           &stop, &tooLong, USRMNU_TEXT_SIZE); // feature 516
+    if (stop == 3) // feature 516: low memory - a part of the source menu is never planned (Replace would drop the rest)
+    {
+        SalCfgImpFreeMenu(src, srcCount);
+        return FALSE;
+    }
     CSalCfgImpMenuItem* cur = NULL;
     int curCount = CfgImpCurrentUserMenu(&cur);
     if (curCount < 0)

@@ -3187,18 +3187,54 @@ BOOL CUserMenuItem::GetHotKey(char* key)
 
 BOOL CUserMenuItems::LoadUMI(CUserMenuItems& source, BOOL readNewIconsOnBkgnd)
 {
-    CUserMenuItem* item;
-    DestroyMembers();
+    // feature 516 (second opinion of review 3): the copies are made first and replace the items only
+    // when all of them exist - the items were destroyed first and a failed copy (NULL, or without its
+    // texts, now that they can be 98 KB) emptied or cut the menu, which the configuration then saved
     CUserMenuIconDataArr* bkgndReaderData = readNewIconsOnBkgnd ? new CUserMenuIconDataArr() : NULL;
+    CUserMenuItems copies(source.Count > 0 ? source.Count : 1, 50); // deletes what it holds
+    BOOL ok = !readNewIconsOnBkgnd || bkgndReaderData != NULL;
     int i;
-    for (i = 0; i < source.Count; i++)
+    for (i = 0; ok && i < source.Count; i++)
     {
-        item = new CUserMenuItem(*source[i], bkgndReaderData);
-        Add(item);
+        CUserMenuItem* item = new CUserMenuItem(*source[i], bkgndReaderData);
+        if (item == NULL || !item->IsGood())
+        {
+            if (item != NULL)
+                delete item;
+            ok = FALSE;
+            break;
+        }
+        copies.Add(item);
+        if (!copies.IsGood())
+        {
+            copies.ResetState();
+            delete item;
+            ok = FALSE;
+        }
+    }
+    if (!ok)
+    {
+        TRACE_E(LOW_MEMORY);
+        if (bkgndReaderData != NULL)
+            delete bkgndReaderData;
+        return FALSE; // the items stay as they were
+    }
+    DestroyMembers();
+    for (i = 0; i < copies.Count; i++)
+    {
+        Add(copies[i]);
+        if (!IsGood()) // practically never: the array held as many items before
+        {
+            ResetState();
+            TRACE_E(LOW_MEMORY);
+            ok = FALSE;
+            break;
+        }
+        copies[i] = NULL; // now owned here
     }
     if (readNewIconsOnBkgnd)
         UserMenuIconBkgndReader.StartBkgndReadingIcons(bkgndReaderData); // NOTE: this call releases 'bkgndReaderData'
-    return TRUE;
+    return ok;
 }
 
 int CUserMenuItems::GetSubmenuEndIndex(int index)

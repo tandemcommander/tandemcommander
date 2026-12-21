@@ -188,6 +188,42 @@ encoding guard green.
   bytes), initial directory and icon (`MAX_PATH` bytes), a name typed in the configuration list (the
   shared list's buffer).
 
+### Review 3 (independent agent, refute-first) and a second opinion on f6f32b2b3
+
+Review 3: **no MUST**; it enumerated every user of an item's `ItemName` / `UMCommand` (registry
+load and save, configuration page, run, icon, hot keys, menu popup, Find window's user menu, tooltip,
+button text, import; plug-ins do not see user menu items) - all whole except the ones below. A
+second opinion (`codex exec -s read-only`, input only; the tree was unchanged after it) found the
+same S2 plus low-memory paths and two small limits. Each claim was checked in the code; done:
+- **S1** (the Icon button of a dropped long command refused to open, "Expanded string is too
+  large"): the command is expanded whole (`CSalMaxPathBuffer`); one the icon dialog's `MAX_PATH` file
+  field cannot take opens the dialog without a suggested file (`src/dialogs4.cpp`).
+- **S2** (new with f6f32b2b3: a failed 98 KB buffer at startup left the menu empty and the exit save
+  erased the stored one; the old per-item low-memory break cut it the same way): `UserMenuNotLoadedWhole`
+  in `src/mainwnd2.cpp` - set by all three low-memory exits of the load, the save then leaves the
+  stored user menu untouched for the session.
+- **S3** (settings import: an unquoted command over `MAX_PATH` bytes was cut at a byte and reported
+  as a missing program): such a command is not checked, as the quoted branch already did
+  (`CfgImpFlagCommand`).
+- N1 (import report labels cut inside a letter): `CfgImpStripAmp` trims to a whole letter.
+- Second opinion: `CUserMenuItems::LoadUMI` destroyed the items first and added unchecked copies -
+  now all copies are made first and replace the items only when every one exists (configuration
+  OK / settings import can no longer empty or cut the menu for lack of memory); the import parser
+  counted a half-copied item (NULL texts later compared with `strcmp`) and returned 0 items "read
+  whole" when its array failed - both report stop reason 3 now and the import's plan refuses
+  (Replace would have dropped the rest); `CheckIfCanBeExecuted` now counts the batch line's
+  `call ` prefix; Browse on the user menu's command field checks the picked file in UTF-16 units
+  (the field's own limit, `SAL_MAX_PATH_W - 1`), other fields keep `MAX_PATH` bytes.
+- Accepted: N2 (the loader takes up to 98,300 bytes of any text, the page refuses a command of
+  32,767+ units - only a hand-edited or imported value; nothing lost, the page says why); N3 (an
+  older build skips an item over 259 bytes and its save drops it - recorded in CHANGELOG); N4 (the
+  long button after a restart, the configuration page and the run are not driven on the hidden
+  desktop - a line of the release checklist); a registry read that fails for lack of memory is
+  still read as a damaged item (feature 268) - outside this item, pre-existing.
+Checks after these fixes: `.\build.cmd` `BUILD SUCCEEDED` (one earlier run failed while the reviewer
+held the build tree; repeated green), saltests `661968 checks, 0 failed`, `check_encoding --strict`
+`TOTAL: 0`.
+
 ### Second opinion (`codex exec -s read-only`, input only; `agy` was at its quota)
 
 Every claim was checked in the code; fixed:

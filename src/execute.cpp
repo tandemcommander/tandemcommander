@@ -10,6 +10,7 @@
 #include "cfgdlg.h"
 #include "shellib.h"
 #include "salheapstr.h" // feature 172
+#include "salclip.h"    // SalUMItemTextFits (feature 516)
 
 //******************************************************************************
 //
@@ -2181,8 +2182,13 @@ BOOL BrowseCommand(HWND hParent, int editlineResID, int filterResID)
         if (SalWToU8(fileW, -1, file, sizeof(file)) != 0 && SalGetFullName(file, NULL, NULL, NULL, NULL, sizeof(file)))
         {
             // the fields this fills keep MAX_PATH bytes (the command, the compared names, the
-            // icon file): a longer name is refused, never stored cut (review of 172)
-            if (strlen(file) >= MAX_PATH)
+            // icon file): a longer name is refused, never stored cut (review of 172); feature 516: a
+            // field that takes a whole path (the user menu's command - its limit is Windows' path
+            // limit, SAL_MAX_PATH_W - 1 units) is checked in UTF-16 units as Windows counts it
+            HWND editLine = GetDlgItem(hParent, editlineResID);
+            BOOL wholePathField = editLine != NULL &&
+                                  SendMessage(editLine, EM_GETLIMITTEXT, 0, 0) == SAL_MAX_PATH_W - 1;
+            if (wholePathField ? !SalUMItemTextFits(file) : strlen(file) >= MAX_PATH)
             {
                 SalMessageBox(hParent, LoadStr(IDS_TOOLONGPATH), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
                 return FALSE;

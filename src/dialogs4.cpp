@@ -2614,12 +2614,20 @@ CCfgPageUserMenu::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 BOOL error = FALSE;
                 if (fileName[0] == 0 && item->UMCommand != NULL)
                 {
-                    if (!ExpandCommand(MainWindow->HWindow, item->UMCommand, fileName, MAX_PATH, FALSE))
+                    // feature 516 (review 3): the command is a path of up to SAL_MAX_PATH_W - 1 units -
+                    // expanded whole; one the icon dialog's MAX_PATH file field cannot take opens the
+                    // dialog without a suggested file (it refused to open: "Expanded string is too large")
+                    CSalMaxPathBuffer expanded;
+                    if (expanded.Get() == NULL)
+                        error = TRUE;
+                    else if (!ExpandCommand(MainWindow->HWindow, item->UMCommand, expanded, expanded.Size(), FALSE))
                         error = TRUE;
                     else
                     {
-                        while (strlen(fileName) > 2 && CutDoubleQuotesFromBothSides(fileName))
+                        while (strlen(expanded) > 2 && CutDoubleQuotesFromBothSides(expanded))
                             ;
+                        if (strlen(expanded) < MAX_PATH)
+                            strcpy(fileName, expanded);
                     }
                 }
 
