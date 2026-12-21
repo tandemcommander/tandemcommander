@@ -1,0 +1,2 @@
+{'popup': 255, 'geometry': 51, 'geometry czech': 5, 'geometry dutch': 8, 'geometry french': 6, 'geometry german': 6, 'geometry hungarian': 8, 'geometry romanian': 6, 'geometry slovak': 6, 'geometry spanish': 6, 'origin popup key': 451}
+other changes: 0

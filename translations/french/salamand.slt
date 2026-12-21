@@ -1,7 +1,7 @@
 ﻿[EXPORTINFO]
 PROJECTNAME,"translator\projects\_template\salamand\salamand.atp"
-TEXTVERSION,"0.6.0 (x64)"
-VERSION,"0,6,0,199"
+TEXTVERSION,"0.6.1 (x64)"
+VERSION,"0,6,1,200"
 
 [TRANSLATION]
 LANGID,1036
@@ -1735,7 +1735,7 @@ SLGINCOMPLETE,""
 6083,1,"&Plein écran\tF11"
 6092,1,"&Aller à décalage...\tCtrl+G"
 6068,1,"&Wrap\tCtrl+W"
-0,0,"&Options"
+0,1,"Opt&ions"
 6074,1,"Co&nfiguration..."
 6084,1,"C&opie automatique de la sélection dans le presse-papiers"
 0,1,"Aid&e"

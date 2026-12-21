@@ -1464,7 +1464,7 @@
 "DIALOG:683:2": "human",
 "DIALOG:683:6": "human",
 "MENU:6010:#popup:6050:0": "human",
-"MENU:6010:#popup:6062:0": "english_fallback",
+"MENU:6010:#popup:6062:0": "human",
 "MENU:6010:#popup:6063:0": "human",
 "MENU:6010:#popup:6074:0": "human",
 "MENU:6010:#popup:6081:0": "human",

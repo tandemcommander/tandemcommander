@@ -1,7 +1,7 @@
 ﻿[EXPORTINFO]
 PROJECTNAME,"translator\projects\_template\ftp\ftp.atp"
 TEXTVERSION,"1.35 (x64)"
-VERSION,"1,3,5,198"
+VERSION,"1,3,5,200"
 
 [TRANSLATION]
 LANGID,1036
@@ -852,7 +852,7 @@ COMMENT,"Version française"
 1212,1,"&Supprimer..."
 1213,1,"&Tout supprimer..."
 2,1,"&Fermer\tAlt+F4"
-0,0,"&Options"
+0,1,"Opt&ions"
 1216,1,"&Toujours montrer le journal du panneau actif"
 0,1,"&Aide"
 1357,1,"Journaux &FTP\tF1"

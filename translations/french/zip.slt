@@ -1,7 +1,7 @@
 ﻿[EXPORTINFO]
 PROJECTNAME,"translator\projects\_template\zip\zip.atp"
 TEXTVERSION,"1.4 (x64)"
-VERSION,"1,4,0,198"
+VERSION,"1,4,0,200"
 
 [TRANSLATION]
 LANGID,1036
@@ -267,7 +267,7 @@ COMMENT,"Version française"
 253,11,98,233,12,1,"Ne plus demander et toujours laisser les textes &inchangés"
 
 [MENU 400]
-0,1,"&Fchier"
+0,1,"&Fichier"
 401,1,"Réglages &Export...\tCtrl+E"
 402,1,"Réglages &Import...\tCtrl+I"
 0,1,"&Visualiser"

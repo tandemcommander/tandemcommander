@@ -732,7 +732,7 @@
 "MENU:1104:1204": "human",
 "MENU:1104:1206": "human",
 "MENU:1104:1214": "human",
-"MENU:1105:#popup:1209:0": "english_fallback",
+"MENU:1105:#popup:1209:0": "human",
 "MENU:1105:#popup:1216:0": "human",
 "MENU:1105:#popup:1357:0": "human",
 "MENU:1105:1207": "human",

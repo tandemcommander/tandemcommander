@@ -662,7 +662,8 @@
       "IDS_TREE_VIEW": "Boomst&ructuur",
       "IDS_TREE_SHOWEXCLUDED": "Uitgesloten &items in boomstructuur weergeven",
       "IDS_TREE_UNREADABLE": "De inhoud van deze map kan niet worden gelezen: %s",
-      "IDS_TEXTTOOLONG": "De tekst is te lang. Kunt u deze alstublieft inkorten?"
+      "IDS_TEXTTOOLONG": "De tekst is te lang. Kunt u deze alstublieft inkorten?",
+      "#&Edit": "B&ewerken"
     },
     "hungarian": {
       "IDS_MENU_TAB_MOVETOOTHER": "Át&helyezés a másik panelre",
@@ -967,6 +968,11 @@
     "_feature_467": [
       "IDS_MASTERPASSWORD_NOTKEPT: the Master Password keeps the term of the language's existing texts (as 465 pinned IDS_MASTERPASSWORD_TOOLONG): hu 'mester jelszó' (DeepL gave 'fő jelszó'), ro 'Parola Master' (DeepL gave 'Parola principală'); the rest of the sentence is DeepL's.",
       "IDS_MASTERPASSWORD_WEAKOLD (review 1): the same terms; hu also the formal register (DeepL gave 'A fő jelszavad ...', 'válassz' - informal), ro 'Parola Master'."
+    ],
+    "_feature_517": [
+      "#&Edit (nl): the viewer's Edit menu (MENU 6010) was untranslated English in the legacy file, so",
+      "feature 517 had it machine-translated; DeepL's '&Bewerken' was re-accelerated to 'Bewerke&n' and pushed",
+      "'Ope&nen' to 'O&penen'. Pinned to the module's own wording of the two '&Edit' strings (13060, 13320)."
     ]
   },
   "zip": {
@@ -985,7 +991,8 @@
     },
     "french": {
       "IDS_PLUGINNAME": "ZIP",
-      "IDS_PACKEDSOURCE": "Ce fichier fait partie des fichiers en cours de compression. Il ne peut pas être remplacé par l'archive."
+      "IDS_PACKEDSOURCE": "Ce fichier fait partie des fichiers en cours de compression. Il ne peut pas être remplacé par l'archive.",
+      "#&File": "&Fichier"
     },
     "spanish": {
       "IDS_PLUGINNAME": "ZIP",
@@ -1028,6 +1035,10 @@
     ],
     "_feature_465": [
       "IDS_TEXTTOOLONG: cs and ro take the same sentence as the core's and the other plug-ins' IDS_TEXTTOOLONG (DeepL varied the comma / the pronoun)."
+    ],
+    "_feature_517": [
+      "#&File (fr): the original popup caption of MENU 400 restored by feature 517 read '&Fchier' (a typo of",
+      "the legacy translation); the other French '&File' row (MENU 850) already reads '&Fichier'."
     ]
   },
   "renamer": {
@@ -1204,8 +1215,20 @@
       "#mask hints": "ayuda de plantillas"
     },
     "romanian": {
-      "#mask hints": "indicii pentru măști"
-    }
+      "#mask hints": "indicii pentru măști",
+      "#&Log": "&Log"
+    },
+    "czech": {
+      "#&Log": "&Log"
+    },
+    "slovak": {
+      "#&Log": "&Log"
+    },
+    "_feature_517": [
+      "#&Log: the FTP log window's menu (MENU 1105). The cs/sk/ro translators kept the English 'Log'",
+      "(the module's established term: cs/sk 'Zobrazit &log...', 'FTP Logy', ro 'Log-uri'); feature 517 restored the",
+      "collapsed popup captions, and the merge treats a text equal to its English as untranslated, so it is pinned."
+    ]
   },
   "folders": {
     "_feature_425": [

@@ -1,7 +1,7 @@
 ﻿[EXPORTINFO]
 PROJECTNAME,"translator\projects\_template\salamand\salamand.atp"
-TEXTVERSION,"0.6.0 (x64)"
-VERSION,"0,6,0,199"
+TEXTVERSION,"0.6.1 (x64)"
+VERSION,"0,6,1,200"
 
 [TRANSLATION]
 LANGID,1048
@@ -1738,7 +1738,7 @@ SLGINCOMPLETE,""
 0,1,"&Optiuni"
 6074,1,"&Configuratie..."
 6084,1,"&Auto-Copie Selectia in Clipboard"
-0,1,"&Ajutor"
+0,1,"A&jutor"
 6091,1,"&Continut\tF1"
 6078,1,"Scurtaturi &Tastatura"
 

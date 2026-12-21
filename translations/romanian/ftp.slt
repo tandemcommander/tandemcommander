@@ -1,7 +1,7 @@
 ﻿[EXPORTINFO]
 PROJECTNAME,"translator\projects\_template\ftp\ftp.atp"
 TEXTVERSION,"1.35 (x64)"
-VERSION,"1,3,5,198"
+VERSION,"1,3,5,200"
 
 [TRANSLATION]
 LANGID,1048
@@ -843,7 +843,7 @@ COMMENT,"Versiunea romana"
 1214,1,"Arata &Log-ul..."
 
 [MENU 1105]
-0,0,"&Log"
+0,1,"&Log"
 1209,1,"C&opie"
 1210,1,"Co&pie Tot"
 1207,1,"&Salveaza Ca..."

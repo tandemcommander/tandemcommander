@@ -20,8 +20,8 @@
 ## Phase 4: User Story 1 - restore the captions (P1)
 
 - [X] T006 [US1] Write `specs/517-menu-popup-captions/probe/restore_popup_captions.py` (all 11 language folders, 5 modules; `.origin` popup-key migration for every module) and run it; record per language what was restored / kept / made a gap
-- [ ] T007 [US1] Pin wrong legacy texts met in restored captions (e.g. a typo) in `translations/ui-overrides.json` under `_feature_517`
-- [ ] T008 [US1] Two-stage refresh for salamand, filecomp, diskmap, ftp, zip (stop-rules §2.13: build, export templates, dry run, real merge `--formality prefer_more`, read-back, pins, `slt --verify`); then a scoped diff of every changed `.slt` proving that only popup rows and dialog geometry (layout drift) changed (FR-006), and a second dry run + real merge reporting 0 gaps and changing 0 popup rows (SC-002)
+- [X] T007 [US1] Pin wrong legacy texts met in restored captions (e.g. a typo) in `translations/ui-overrides.json` under `_feature_517`
+- [X] T008 [US1] Two-stage refresh for salamand, filecomp, diskmap, ftp, zip (stop-rules §2.13: build, export templates, dry run, real merge `--formality prefer_more`, read-back, pins, `slt --verify`); then a scoped diff of every changed `.slt` proving that only popup rows and dialog geometry (layout drift) changed (FR-006), and a second dry run + real merge reporting 0 gaps and changing 0 popup rows (SC-002)
 
 ## Phase 5: User Story 3 - the check (P2)
 
