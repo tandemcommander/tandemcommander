@@ -81,6 +81,18 @@ By reading:
 - Q: The bug report's line when the program's path cannot be read wide or does not fit? → A: The line
   says the path could not be read; it never carries a cut or code-page path. (autonomous run: rule -
   a path is never cut)
+- Q: Does "never cut" for the volume name (FR-005) also widen the volume walks' own `MAX_PATH`-byte
+  buffers (`HasTheSameRootPathAndVolume`, `PathsAreOnTheSameVolume`, and the plug-in service
+  `ResolveLocalPathWithReparsePoints` that fills them)? → A: No - the new volume-name call converts
+  whatever path it is given whole and never cuts it; the walks' buffers are an older limit outside
+  the item (the reparse walk is a plug-in service with a `MAX_PATH` contract). If the run finds that
+  limit reachable with a visible effect, it is a finding under stop-rules rule 11. (autonomous run:
+  conservative - item scope, plug-in ABI unchanged)
+- Q: How is the UNC chain verified without a share that refuses the current user? → A: A Debug-only
+  probe seam (absent from Release, like 285's `TC_PROBE_UNC_SIGNIN`) logs the exact root that is
+  listed and connected and can stand in for Windows' answer; Windows' real dialog for a non-ASCII
+  share is a person's check on the release checklist. (autonomous run: rule - stop-rules §2.9, the
+  precedent of 285)
 
 ### Maintainer decisions
 
@@ -185,6 +197,8 @@ listed and connected; the dialog itself is a person's check.
   it could not be read; never a code-page or cut form.
 - **FR-007**: The Explorer-extension registration MUST take the program's folder wide and write and
   read the registered path wide.
+- **FR-008a**: A Debug-only seam MAY record the UNC root that is listed and connected (and stand in for
+  Windows' answer) for the probe; it MUST NOT exist in Release builds.
 - **FR-008**: Nothing else changes: messages, questions, registry layout, plug-in interface.
 
 ### Key Entities
