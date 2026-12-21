@@ -630,8 +630,10 @@ BOOL CShellDelete::RunOperation(HWND owner, int mode, int only, const std::vecto
             if (it.State == SALSHDEL_FAILED && !FAILED(it.Error) && FAILED(hr) && hr != SALSHDEL_VETO_HR &&
                 !SalShDelIsCancelCode(hr))
                 it.Error = hr;
-            // set aside where nothing was done, among other items: maybe because of another item
-            if (it.State == SALSHDEL_SETASIDE && inOperation > 1 && !anyDone)
+            // set aside where nothing was done, among other items: maybe because of another item - only
+            // when the shell refused the item itself (a folder refused because of a path inside it is
+            // refused for that path: never tried a second time, review 7 of 518)
+            if (it.State == SALSHDEL_SETASIDE && inOperation > 1 && !anyDone && it.RefusedSelf)
                 it.SetAsideInBatch = TRUE;
         }
         if (hr != S_OK || aborted)
@@ -647,6 +649,81 @@ BOOL CShellDelete::RunOperation(HWND owner, int mode, int only, const std::vecto
             sinks[k]->Release();
     return again && !Stopped;
 }
+
+// walks the tree of folder 'pathU8' (links are not followed - the shell deletes a link, not what it
+// points to) for the length of its paths in UTF-16 units. 'stopAt' > 0: returns 1 as soon as a path
+// of at least 'stopAt' units is found. Returns 0 when the whole tree was walked ('deepest' = its
+// longest path, the folder's own included), -1 when not (more than 'maxEntries' entries, an error).
+static int ShellDeleteTreeScan(const char* pathU8, int stopAt, int maxEntries, int* deepest)
+{
+    struct CDir
+    {
+        std::string Path;
+        int Units;
+    };
+    int top = (int)SalUtf16UnitsU8(pathU8);
+    *deepest = top;
+    if (stopAt > 0 && top >= stopAt)
+        return 1;
+    std::vector<CDir> dirs;
+    dirs.push_back(CDir{pathU8, top});
+    int entries = 0;
+    WIN32_FIND_DATAW fd;
+    while (!dirs.empty())
+    {
+        CDir dir = dirs.back();
+        dirs.pop_back();
+        std::string pattern = dir.Path + "\\*";
+        HANDLE h = SalFindFirstFile(pattern.c_str(), &fd);
+        if (h == INVALID_HANDLE_VALUE)
+        {
+            DWORD err = GetLastError();
+            if (err == ERROR_FILE_NOT_FOUND || err == ERROR_NO_MORE_FILES)
+                continue;
+            return -1;
+        }
+        struct CFindCloser
+        {
+            HANDLE H;
+            ~CFindCloser() { FindClose(H); }
+        } closer = {h};
+        do
+        {
+            if (wcscmp(fd.cFileName, L".") == 0 || wcscmp(fd.cFileName, L"..") == 0)
+                continue;
+            if (++entries > maxEntries)
+                return -1;
+            int units = dir.Units + 1 + (int)wcslen(fd.cFileName);
+            if (units > *deepest)
+                *deepest = units;
+            if (stopAt > 0 && units >= stopAt)
+                return 1;
+            if ((fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) && !(fd.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT))
+            {
+                char* nameU8 = SalWToU8Alloc(fd.cFileName);
+                if (nameU8 == NULL)
+                    return -1;
+                std::string sub;
+                try
+                {
+                    sub = dir.Path + "\\" + nameU8;
+                }
+                catch (...)
+                {
+                    free(nameU8);
+                    throw;
+                }
+                free(nameU8);
+                dirs.push_back(CDir{sub, units});
+            }
+        } while (SalFindNextFile(h, &fd));
+        if (GetLastError() != ERROR_NO_MORE_FILES)
+            return -1;
+    }
+    return 0;
+}
+
+#define SHDEL_SCAN_MAX_ENTRIES 20000 // a folder walked for its depth: at most this many entries
 
 // the size of a plain file (not a folder, not a link); FALSE when it is none or cannot be read
 static BOOL ShellDeleteFileSize(const char* pathU8, unsigned __int64* size)
@@ -768,6 +845,58 @@ void CShellDelete::RunAlone(HWND owner, int mode, int i, BOOL probeSmallest)
         RunAlone(owner, mode, smallest, FALSE);
 }
 
+void CShellDelete::LearnDepth(const std::vector<int>& batch)
+{
+    // a folder of the batch refused because of a path inside it: its volume learns a depth limit
+    BOOL learnt = FALSE;
+    for (int i : batch)
+    {
+        if (Items[i].State != SALSHDEL_SETASIDE || Items[i].RefusedSelf || DepthTried[i] || VolumeKeys[i].empty())
+            continue;
+        DepthTried[i] = 1;
+        DWORD attr = SalGetFileAttributes(Items[i].PathU8);
+        if (attr == INVALID_FILE_ATTRIBUTES || (attr & FILE_ATTRIBUTE_DIRECTORY) == 0 || (attr & FILE_ATTRIBUTE_REPARSE_POINT))
+            continue;
+        int deepest;
+        if (ShellDeleteTreeScan(Items[i].PathU8, 0, SHDEL_SCAN_MAX_ENTRIES, &deepest) != 0)
+            continue; // not walked whole: its deepest path is not known
+        int limit = SalShDelDepthLimit(deepest, SAL_CLASSIC_PATH_MAX_UNITS);
+        if (limit == 0)
+            continue;
+        size_t v = 0;
+        while (v < DepthLimits.size() && !SalPathEqualOrdinalCI(DepthLimits[v].first.c_str(), VolumeKeys[i].c_str()))
+            v++;
+        if (v == DepthLimits.size())
+            DepthLimits.push_back(std::make_pair(VolumeKeys[i], limit));
+        else if (limit < DepthLimits[v].second)
+            DepthLimits[v].second = limit;
+        else
+            continue;
+        learnt = TRUE;
+    }
+    if (!learnt)
+        return;
+    // the other folders of the batch holding a path at least that long are set aside without an operation
+    for (int j : batch)
+    {
+        if (Items[j].State != SALSHDEL_PENDING || VolumeKeys[j].empty())
+            continue;
+        int limit = 0;
+        for (size_t v = 0; v < DepthLimits.size(); v++)
+            if (SalPathEqualOrdinalCI(DepthLimits[v].first.c_str(), VolumeKeys[j].c_str()))
+                limit = DepthLimits[v].second;
+        if (limit == 0)
+            continue;
+        DWORD attr = SalGetFileAttributes(Items[j].PathU8);
+        if (attr == INVALID_FILE_ATTRIBUTES || (attr & FILE_ATTRIBUTE_DIRECTORY) == 0 || (attr & FILE_ATTRIBUTE_REPARSE_POINT))
+            continue;
+        int deepest;
+        if (ShellDeleteTreeScan(Items[j].PathU8, limit, SHDEL_SCAN_MAX_ENTRIES, &deepest) == 1 &&
+            SalShDelDepthRefused(deepest, limit))
+            Items[j].State = SALSHDEL_SETASIDE;
+    }
+}
+
 void CShellDelete::RunRecycle(HWND owner, int mode)
 {
     int m = SHDEL_RECYCLE | (mode & SHDEL_SILENT);
@@ -776,6 +905,7 @@ void CShellDelete::RunRecycle(HWND owner, int mode)
     {
         VolumeKeys.assign(GetCount(), std::string());
         Sizes.assign(GetCount(), SHDEL_SIZE_NOTREAD);
+        DepthTried.assign(GetCount(), 0);
         std::string lastFolder, lastKey; // the items of one folder share the key (one check of its parents)
         BOOL haveLast = FALSE;
         for (int i = 0; i < GetCount(); i++)
@@ -836,6 +966,8 @@ void CShellDelete::RunRecycle(HWND owner, int mode)
                 if (Cancelled || Stopped)
                     break;
                 BOOL again = RunOperation(owner, m, SHDEL_OP_LIST, &batch);
+                if (again && !Cancelled && !Stopped)
+                    LearnDepth(batch);
                 BOOL split = FALSE;
                 for (size_t b = 0; b < batch.size() && !Cancelled && !Stopped; b++)
                 {

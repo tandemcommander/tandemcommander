@@ -109,6 +109,21 @@ inline BOOL SalShDelSizeRefused(BOOL isFile, unsigned __int64 size, unsigned __i
     return isFile && size >= limit;
 }
 
+// A folder the shell refused because of something inside it (not the folder itself), whose whole tree
+// was walked: its deepest path ('deepestUnits', UTF-16 units) is the depth limit its volume learns -
+// only when that path is longer than the classic limit (else the length was not the cause: nothing
+// is learnt, returns 0). Another folder of that volume holding a path at least that long is refused
+// too (SalShDelDepthRefused): the shell refuses by length (review 7 of 518: 60 such folders cost 119
+// operations, the rest of the batch handed over again each time).
+inline int SalShDelDepthLimit(int deepestUnits, int classicMaxUnits)
+{
+    return deepestUnits > classicMaxUnits ? deepestUnits : 0;
+}
+inline BOOL SalShDelDepthRefused(int reachedUnits, int limit)
+{
+    return limit > 0 && reachedUnits >= limit;
+}
+
 // The states after one operation over the items [0, count) of which those with InOperation were in
 // it; 'cancelled' = the user cancelled it. 'states' are updated for the items in the operation;
 // 'errors' (may be NULL) get the reason of a failed item. An item the shell never reached because

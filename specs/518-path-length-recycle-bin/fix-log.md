@@ -413,3 +413,32 @@ During this round the maintainer's own copy (the installed 0.6.1) ran for a whil
 
 Checks after the fix: build BUILD SUCCEEDED; saltests 662,072 checks, 0 failed; encoding guard
 TOTAL 0; probe **PASS 32, FAIL 0** (row SUBSTBIG added).
+
+### Review 7 (independent agent, refute-first; HEAD c1f50577e; probe rows re-run 10 PASS)
+
+- **MUST-1** (severity 5, speed): N folders each holding a path the Recycle Bin cannot take cost
+  2N-1 operations (each batch stopped at the next such folder and handed the rest over again; step 3
+  then retried each folder alone): 30 folders 59 operations 29 s, 60 folders 119 operations 73 s
+  (the reviewer's emulation). Fixed: (a) a folder refused because of a path inside it (not refused
+  itself) is never retried alone - `SetAsideInBatch` only for an item refused itself; (b) its tree is
+  walked (links not followed, at most 20,000 entries): when walked whole and its deepest path is
+  longer than the classic limit, that length becomes its volume's depth limit
+  (`SalShDelDepthLimit` / `SalShDelDepthRefused`, saltests), and every pending folder of the batch
+  holding a path at least that long is set aside without an operation (as the files' length
+  shortcut of review 1). New probe row DEEPMANY (40 folders, each 20 small files + a 300-unit path):
+  before (HEAD build) **FAIL** - the program busy when the probe gave up; after **PASS 7.5 s**.
+  Limit: a folder refused for another reason than length (none known) but holding a long path would
+  teach a limit - the other folders are then asked about, nothing lost.
+- NOTE-2 (LongPathsEnabled = 0, the reviewer's driver without the manifest): a 600-unit file is
+  recycled with the flag; 3,000 / 9,000 units come without it, the veto fires, nothing is destroyed -
+  closes review 4's NOTE-2 in part.
+- NOTE-3 the "up to ~290 units after a first recycle" of step 3 did not reproduce for the reviewer
+  (275 units refused fresh and after a recycle): the code stays on the safe side either way (the
+  shell decides each item; the shortcuts learn only from refusals) - the text of research.md and the
+  code comments is a measurement of this machine, not a rule.
+- NOTE-1, 4, 5, 6 (a long extension recycled with the flag; a folder holding a locked file - the
+  whole operation aborted, all kept; masks mode 4.0 s per 100 files vs 3.8 s before; OneDrive parents
+  with the reparse attribute get the unknown key - speed only): no change. NOTE-7: closing follows.
+
+Checks after the fix: build BUILD SUCCEEDED; saltests 662,080 checks, 0 failed; encoding guard
+TOTAL 0; probe **PASS 34, FAIL 0** (row DEEPMANY added).

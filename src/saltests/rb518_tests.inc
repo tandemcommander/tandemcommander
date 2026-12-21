@@ -129,6 +129,14 @@ static void TestShellDelete518()
     CHECK(SalShDelSizeRefused(TRUE, 5000000, 2000000));
     CHECK(!SalShDelSizeRefused(TRUE, 1999999, 2000000)); // smaller: the shell decides
     CHECK(!SalShDelSizeRefused(FALSE, 5000000, 2000000)); // a folder: never by size
+    CHECK(SalShDelDepthLimit(300, 259) == 300);
+    CHECK(SalShDelDepthLimit(260, 259) == 260);
+    CHECK(SalShDelDepthLimit(259, 259) == 0); // nothing longer than classic: not the length - not learnt
+    CHECK(SalShDelDepthLimit(120, 259) == 0);
+    CHECK(SalShDelDepthRefused(300, 300));
+    CHECK(SalShDelDepthRefused(450, 300));
+    CHECK(!SalShDelDepthRefused(299, 300));
+    CHECK(!SalShDelDepthRefused(5000, 0)); // no limit learnt
 
     // [short, folder with a deep item, short]: the sink stopped at item 1
     {

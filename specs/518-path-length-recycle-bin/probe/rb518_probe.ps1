@@ -305,6 +305,34 @@ function Row-SubstBig {
     catch { Row 'SUBSTBIG' 'ERROR' 'FAIL' ($_.Exception.Message + ' @ ' + $_.ScriptStackTrace) }
     finally { if ($id) { End-Row 'SUBSTBIG' $id $null $before }; if ($drive) { cmd /c ('subst ' + $drive + ': /D') | Out-Null }; Bin-Purge }
 }
+function Row-DeepMany {
+    # review 7 of 518 (MUST-1): many folders each holding a path the Recycle Bin cannot take cost
+    # 2N-1 shell operations, the rest of the batch handed over again each time
+    if (-not (Want 'DEEPMANY')) { return }
+    $before = Reports; $id = 0
+    try {
+        Set-Recycle 1
+        $d = $Root + '\deepmany'
+        $deeps = @()
+        for ($i = 0; $i -lt 40; $i++) {
+            $f = $d + '\p' + ('{0:D2}' -f $i)
+            for ($k = 0; $k -lt 20; $k++) { MkFile ($f + '\s' + $k + '.txt') }
+            $deep = DeepFile ($f + '\x') 300 '.txt'
+            MkFile $deep; $deeps += $deep
+        }
+        $sw = [Diagnostics.Stopwatch]::StartNew()
+        $res = Delete-All 'DEEPMANY' $d @(7, 1) @('Ne', 'No') ([ref]$id)
+        $secs = [math]::Round($sw.Elapsed.TotalSeconds, 1)
+        $kept = @($deeps | Where-Object { (State $_) -eq 'kept' }).Count
+        $m = Msgs $res
+        $questions = ([regex]::Matches($m, 'Recycle Bin')).Count
+        $ok = $kept -eq 40 -and $questions -ge 1 -and $secs -lt 20 -and -not $res.TimedOut
+        Row 'DEEPMANY' 'RUN' (V $ok) ("40 folders each with a 300-unit path: kept {0}; {1} s; windows: {2}" -f $kept, $secs, (Tail $m 200))
+        End-Row 'DEEPMANY' $id $res.Fatal $before; $id = 0
+    }
+    catch { Row 'DEEPMANY' 'ERROR' 'FAIL' ($_.Exception.Message + ' @ ' + $_.ScriptStackTrace) }
+    finally { if ($id) { End-Row 'DEEPMANY' $id $null $before }; Bin-Purge }
+}
 function Row-LockedSkipLong {
     # review 2 of 518 (SHOULD-1): after the user skipped a file in use, a file longer than the classic
     # limit was never tried - it was reported "not deleted" without the question
@@ -587,6 +615,7 @@ try {
     Row-SetAside 'SETASIDE-NO' 7
     Row-SetAside 'SETASIDE-YES' 6
     Row-LongMany
+    Row-DeepMany
     Row-SubstMany
     Row-SubstBig
     Row-MasksDeep

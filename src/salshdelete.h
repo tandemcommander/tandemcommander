@@ -83,6 +83,9 @@ protected:
     std::vector<std::pair<std::string, unsigned __int64>> SizeLimits; // Recycle: volume -> the smallest
                                                                       // file refused there itself
     std::vector<unsigned __int64> Sizes; // Recycle: file sizes read on demand (SHDEL_SIZE_*)
+    std::vector<std::pair<std::string, int>> DepthLimits; // Recycle: volume -> the shortest deepest path
+                                                          // of a folder refused because of it
+    std::vector<char> DepthTried;                         // Recycle: the item was walked for that
 
     // one shell operation over the pending items 'only' selects (SHDEL_OP_*, or the index of one
     // item); TRUE = items are pending again (after a set-aside one)
@@ -96,6 +99,9 @@ protected:
     BOOL ItemFileSize(int i, unsigned __int64* size);
     // Recycle: the pending items on a volume known to take nothing are set aside
     void SetAsideOnRefusingVolumes();
+    // Recycle: after a batch operation - a folder refused because of a path inside it gives its volume
+    // a depth limit; the batch's pending folders holding a path that long are set aside
+    void LearnDepth(const std::vector<int>& batch);
     // Recycle: TRUE when item 'i' is on a volume known to take nothing into the Recycle Bin
     BOOL OnRefusingVolume(int i); // ... or a file at least as large as one its volume refused
 };
