@@ -32,7 +32,7 @@
 ## Phase 6: Checks
 
 - [X] T040 Encoding guard, code-page call check, path buffer check, build, saltests
-- [ ] T041 The sandbox probe on the after build
+- [X] T041 The sandbox probe on the after build
 - [ ] T042 Independent review
 - [ ] T043 History, changelog, closing report, backlog
 

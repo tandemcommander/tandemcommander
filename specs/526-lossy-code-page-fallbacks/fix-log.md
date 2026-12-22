@@ -50,3 +50,18 @@
 - `tools/check_encoding.py --strict`: TOTAL 0. `check_cp_calls.py`: OK. `check_path_buffers.py`: OK after the 5 removals.
 - `build.cmd`: BUILD SUCCEEDED. saltests: 662,590 checks, 0 failed (new: `cp526_tests.inc`).
 - `check_lines.py`: 222 lines, 222 sorted, 0 differences.
+
+## After
+
+- `probe/cp526_sbx.ps1` on the Release build of 989db5f73 (`probe/result_after.txt`): 10 PASS, 0 FAIL. STREAM shows each name,
+  STREAM-MANY 200 of 200 (0 before), COMSPEC runs the shell in the folder with Czech and Chinese letters, POLICY refuses,
+  COMSPEC-NONE says that COMSPEC was not found, COMSPEC-LONG is refused with Windows' text. SHARE and STREAM-ZONE as before.
+- `build.cmd full release`: BUILD SUCCEEDED.
+- By reading and unit checks only: server links (the Network plug-in is off), an archiver with a code-page list
+  (none is on the machine), the paths taken when memory is low, the drag of text, PictView's message.
+
+## Process notes
+
+- `tasks.md` was written directly from the plan, not through the speckit-tasks skill. The coverage was checked by hand:
+  FR-001 to FR-010 each have a task, no contradiction found.
+- `agy` was out of quota (429); `codex` was asked for a second read.

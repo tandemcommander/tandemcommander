@@ -1,0 +1,11 @@
+# after build: Release_x64 of 989db5f73 (build.cmd full release), Windows Sandbox
+PASS STREAM: field 'pozn\u00E1mka, smile\uD83D\uDE00, \u4E2D\u6587'; copied True
+PASS STREAM-MANY: length 8998; names missing 0 of 200; copied True; end '\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D200'
+PASS STREAM-ZONE: question False; copied True
+PASS SHARE: clipboard '\\B2B7464C-1A6F-4\sd\u00EDlen\u00ED_\u4E2D\u6587\f.txt'; wanted '\\B2B7464C-1A6F-4\sd\u00EDlen\u00ED_\u4E2D\u6587\f.txt'
+PASS COMSPEC: flag file True; shell 'C:\P\\u0161el\u00ED\u010Dek \u4E2D\u6587\cmd.exe'; windows ''
+PASS LIMIT: limit 8160, wanted 8160
+PASS COMSPEC-A: flag file True; shell 'C:\P\my shell\cmd.exe'; windows ''; limit 8162
+PASS COMSPEC-NONE: flag file False; shell ''; windows '[#32770 'Error Executing Command Line'] [Static 2477] Environment variable COMSPEC was not found. | [Button 1] OK'; limit 8185
+PASS COMSPEC-LONG: flag file False; shell ''; windows '[#32770 'Error Executing Command Line'] [Static 2477] (2) Syst\u00E9m nem\u016F\u017Ee nal\u00E9zt uveden\u00FD soubor.  | [Button 1] OK'; limit 1
+PASS POLICY: flag file False; windows '[#32770 'Restrictions'] [Static 2477] This operation has been canceled due to restrictions in effect on this computer. Please contact your system administrator. | [Button 1] OK | [Button 9] Help'
