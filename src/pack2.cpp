@@ -4,6 +4,7 @@
 
 #include "precomp.h"
 #include "salheapstr.h" // feature 183
+#include "common/sallonglimits.h" // feature 524
 
 #include "cfgdlg.h"
 #include "zip.h"
@@ -188,15 +189,25 @@ BOOL PackUniversalCompress(HWND parent, const char* command, TPackErrorTable* co
                         command, initDir, expandInitDir, supportLongNames, archiveFileName,
                         sourceDir, archiveRoot, needANSIListFile);
 
-    // feature 097: an external archiver gets the name on its command line and through
-    // MAX_PATH buffers below - a longer name is refused here, never cut
-    if (!PackArchiveNameFitsHandler(parent, archiveFileName, SAL_ARCHIVE_HANDLER_EXTERNAL))
+    // feature 097: an external archiver gets the name on its command line - a name it cannot take
+    // is refused here, never cut; feature 524: by what the archiver takes (7-Zip: Windows' limit,
+    // the rest 259 UTF-16 units), not by bytes
+    if (!PackExternalArchiveNameFits(parent, archiveFileName, SalExternalArchiverUidOfCommand(command)))
         return FALSE;
-    // feature 098: the source folder is copied into MAX_PATH buffers below (strcpy without a bound:
-    // a stack overrun from 260 bytes) and becomes the archiver's working folder - a longer one is
-    // refused here, before the list file is written or anything is started
-    if (!PackPathFitsMaxPath(parent, sourceDir, 0))
+    // feature 098: the source folder becomes the archiver's working folder (the list names are
+    // relative to it); feature 524: decided here by the folder Windows starts a program in - the
+    // folder itself or its short form (never a folder above: the names are relative), before the
+    // list file is written or anything is started; the buffers below are on the heap
+    CSalMaxPathBuffer currentDir;
+    if (currentDir.Get() == NULL)
         return FALSE;
+    if (!expandInitDir && !PackFitWorkingDir(parent, initDir, currentDir, currentDir.Size(), FALSE))
+        return FALSE;
+    if (strlen(sourceDir) >= (size_t)currentDir.Size())
+    {
+        PackPathFitsMaxPath(parent, sourceDir, 0); // shows "The path specified is too long."
+        return FALSE;
+    }
 
     //
     // We must adjust the directory in the archive to the required format
@@ -224,8 +235,10 @@ BOOL PackUniversalCompress(HWND parent, const char* command, TPackErrorTable* co
         rootPath[1] = '\0';
     }
 
-    // For path length checks we need sourceDir in the "short" form
-    char sourceShortName[MAX_PATH];
+    // For path length checks we need sourceDir in the "short" form (feature 524: on the heap)
+    CSalMaxPathBuffer sourceShortName;
+    if (sourceShortName.Get() == NULL)
+        return FALSE;
     if (!supportLongNames)
     {
         if (!SalGetShortPathName(sourceDir, sourceShortName, MAX_PATH))
@@ -382,13 +395,14 @@ BOOL PackUniversalCompress(HWND parent, const char* command, TPackErrorTable* co
     //
     // Now we will launch the external program for compression
     //
-    // construct the command line
-    char cmdLine[PACK_CMDLINE_MAXLEN];
+    // construct the command line (feature 524: on the heap, checked by Windows' 32,767 units below)
+    CSalMaxPathBuffer cmdLine;
     // buffer for a temporary name (when creating an archive with a long name and we need its DOS name,
     // DOSTmpName expands instead of the long name; after creating the archive the file is renamed)
     char DOSTmpName[MAX_PATH];
-    if (!PackExpandCmdLine(archiveFileName, rootPath, tmpListNameBuf, NULL,
-                           command, cmdLine, PACK_CMDLINE_MAXLEN, DOSTmpName))
+    if (cmdLine.Get() == NULL ||
+        !PackExpandCmdLine(archiveFileName, rootPath, tmpListNameBuf, NULL,
+                           command, cmdLine, cmdLine.Size(), DOSTmpName))
     {
         SalDeleteFile(tmpListNameBuf);
         return (*PackErrorHandlerPtr)(parent, IDS_PACKERR_CMDLNERR);
@@ -419,26 +433,27 @@ BOOL PackUniversalCompress(HWND parent, const char* command, TPackErrorTable* co
         SalDeleteFile(tmpListNameBuf);
         return (*PackErrorHandlerPtr)(parent, IDS_PACKERR_CMDLNLEN, buffer);
     }
-
-    // construct the current directory
-    char currentDir[MAX_PATH];
-    if (!expandInitDir)
+    if (!PackCmdLineFits(parent, cmdLine))
     {
-        if (strlen(initDir) < MAX_PATH)
-            strcpy(currentDir, initDir);
-        else
+        SalDeleteFile(tmpListNameBuf);
+        return FALSE;
+    }
+
+    // construct the current directory (feature 524: on the heap; the folder Windows starts a
+    // program in, the folder itself or its short form - the list names are relative to it)
+    if (expandInitDir)
+    {
+        CSalMaxPathBuffer initDirBuf;
+        if (initDirBuf.Get() == NULL ||
+            !PackExpandInitDir(archiveFileName, sourceDir, rootPath, initDir, initDirBuf, initDirBuf.Size()))
         {
             SalDeleteFile(tmpListNameBuf);
             return (*PackErrorHandlerPtr)(parent, IDS_PACKERR_IDIRERR);
         }
-    }
-    else
-    {
-        if (!PackExpandInitDir(archiveFileName, sourceDir, rootPath, initDir, currentDir,
-                               MAX_PATH))
+        if (!PackFitWorkingDir(parent, initDirBuf, currentDir, currentDir.Size(), FALSE))
         {
             SalDeleteFile(tmpListNameBuf);
-            return (*PackErrorHandlerPtr)(parent, IDS_PACKERR_IDIRERR);
+            return FALSE;
         }
     }
 
@@ -614,9 +629,9 @@ BOOL PackDelFromArc(HWND parent, CFilesWindow* panel, const char* archiveFileNam
     if (modifyTable->DeleteCommand == NULL) // feature 084: 7-Zip console only unpacks
         return (*PackErrorHandlerPtr)(parent, IDS_PACKERR_PACKER_UNSUP);
 
-    // feature 097: an external archiver gets the name on its command line and through
-    // MAX_PATH buffers below - a longer name is refused here, never cut
-    if (!PackArchiveNameFitsHandler(parent, archiveFileName, SAL_ARCHIVE_HANDLER_EXTERNAL))
+    // feature 097: an external archiver gets the name on its command line - a name it cannot take
+    // is refused here, never cut; feature 524: by what the archiver takes, not by bytes
+    if (!PackExternalArchiveNameFits(parent, archiveFileName, SalExternalArchiverUidOfCommand(modifyTable->DeleteCommand)))
         return FALSE;
     // feature 084: a command using $(ListUnicodeFullName) gets the list in UTF-16
     EPackListEncoding listEnc = PackGetListEncoding(modifyTable->DeleteCommand, modifyTable->NeedANSIListFile);
@@ -769,10 +784,11 @@ BOOL PackDelFromArc(HWND parent, CFilesWindow* panel, const char* archiveFileNam
     //
     // Now we will launch the external program for deletion
     //
-    // construct the command line
-    char cmdLine[PACK_CMDLINE_MAXLEN];
-    if (!PackExpandCmdLine(archiveFileName, NULL, tmpListNameBuf, NULL,
-                           modifyTable->DeleteCommand, cmdLine, PACK_CMDLINE_MAXLEN, NULL))
+    // construct the command line (feature 524: on the heap, checked by Windows' 32,767 units below)
+    CSalMaxPathBuffer cmdLine;
+    if (cmdLine.Get() == NULL ||
+        !PackExpandCmdLine(archiveFileName, NULL, tmpListNameBuf, NULL,
+                           modifyTable->DeleteCommand, cmdLine, cmdLine.Size(), NULL))
     {
         SalDeleteFile(tmpListNameBuf);
         return (*PackErrorHandlerPtr)(parent, IDS_PACKERR_CMDLNERR);
@@ -787,13 +803,27 @@ BOOL PackDelFromArc(HWND parent, CFilesWindow* panel, const char* archiveFileNam
         return (*PackErrorHandlerPtr)(parent, IDS_PACKERR_CMDLNLEN, buffer);
     }
 
-    // construct the current directory
-    char currentDir[MAX_PATH];
-    if (!PackExpandInitDir(archiveFileName, NULL, NULL, modifyTable->DeleteInitDir,
-                           currentDir, MAX_PATH))
+    if (!PackCmdLineFits(parent, cmdLine))
+    {
+        SalDeleteFile(tmpListNameBuf);
+        return FALSE;
+    }
+
+    // construct the current directory (feature 524: on the heap; the folder Windows starts a
+    // program in, the folder itself or its short form - the command may name the archive relative
+    // to it, $(ArchiveFileName))
+    CSalMaxPathBuffer initDirBuf, currentDir;
+    if (initDirBuf.Get() == NULL || currentDir.Get() == NULL ||
+        !PackExpandInitDir(archiveFileName, NULL, NULL, modifyTable->DeleteInitDir,
+                           initDirBuf, initDirBuf.Size()))
     {
         SalDeleteFile(tmpListNameBuf);
         return (*PackErrorHandlerPtr)(parent, IDS_PACKERR_IDIRERR);
+    }
+    if (!PackFitWorkingDir(parent, initDirBuf, currentDir, currentDir.Size(), FALSE))
+    {
+        SalDeleteFile(tmpListNameBuf);
+        return FALSE;
     }
 
     // take the attributes in case we need them later

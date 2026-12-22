@@ -11,8 +11,16 @@
 // The system doesn't define the command line length for DOS applications, so
 // we have to do it ourselves
 #define DOS_MAX_PATH 80
-// maximum possible command line length
-#define PACK_CMDLINE_MAXLEN (MAX_PATH * 4)
+// feature 524: the buffer of an expanded command line - SAL_MAX_PATH_UTF8 bytes hold every command
+// line Windows takes (32,767 UTF-16 units); the line itself is checked by units (PackCmdLineFits).
+// It was MAX_PATH * 4 bytes, which refused an archive in a folder of 300 CJK letters.
+#define PACK_CMDLINE_MAXLEN SAL_MAX_PATH_UTF8
+// feature 524: an archiver's program path - 259 UTF-16 units of any characters (research R9)
+#define PACK_PROGRAM_PATH_BYTES (3 * MAX_PATH)
+// feature 524: a stored program path, command or its arguments of an archiver or custom (un)packer
+// is read with this many bytes - MAX_PATH + 1 UTF-16 units of any characters (the edit fields take
+// MAX_PATH units); it was MAX_PATH + 2 bytes, which lost a program in a folder of CJK letters
+#define PACK_CFG_VALUE_BYTES (3 * (MAX_PATH + 2))
 
 // indexes of individual packers in the ArchiverConfig array; the same index
 // selects the row of PackBrowseTable, PackModifyTable and PackACExtensions and
@@ -743,6 +751,25 @@ void PackSetErrorHandler(BOOL (*handler)(HWND parent, const WORD errNum, ...));
 // the plug-in that handles the archive or SAL_ARCHIVE_HANDLER_EXTERNAL. Returns TRUE when the
 // name may be handed over; otherwise shows "The path specified is too long." and returns FALSE.
 BOOL PackArchiveNameFitsHandler(HWND parent, const char* archiveFileName, int builtForVersion);
+// feature 524: the name rule of an external archiver ('archiverUID' = ARC_UID_*, 0 = not known by
+// name): 7-Zip takes Windows' limit, every other one 259 UTF-16 units (SalExternalArchiveNameFits);
+// otherwise shows "The path specified is too long." and returns FALSE
+BOOL PackExternalArchiveNameFits(HWND parent, const char* archiveFileName, int archiverUID);
+// feature 524: TRUE when whoever lists and unpacks 'archiveFileName' takes the name (an external
+// archiver by what it takes, a plug-in by its interface version); 'isArchive' gets FALSE (and TRUE
+// is returned) when no one handles it. No message.
+BOOL PackArchiveNameFitsUnpacker(const char* archiveFileName, BOOL* isArchive);
+// feature 524: TRUE when 'archiveFileName' is unpacked by an external archiver - the target folder may
+// then be as long as Windows allows (PackUniversalUncompress checks it by what the archiver takes); a
+// plug-in keeps the target limit of its interface (MAX_PATH bytes)
+BOOL PackUnpackerTakesLongTarget(const char* archiveFileName);
+// feature 524: TRUE when the expanded command line fits Windows' 32,767 UTF-16 units; otherwise
+// reports IDS_PACKERR_CMDLNLEN through the error handler and returns FALSE
+BOOL PackCmdLineFits(HWND parent, const char* cmdLine);
+// feature 524: the archiver's working folder (SalFitWorkingDirU8: the folder, its short form, with
+// 'allowAncestor' the deepest folder above that fits) into 'out'; otherwise shows "The path
+// specified is too long." and returns FALSE
+BOOL PackFitWorkingDir(HWND parent, const char* folder, char* out, int outSize, BOOL allowAncestor);
 // feature 098: TRUE when 'text' (a source folder or a path inside an archive for an external
 // archiver) plus 'extra' bytes fits a MAX_PATH buffer; otherwise shows "The path specified is
 // too long." (as PackArchiveNameFitsHandler) and returns FALSE - it is refused, never cut
@@ -768,7 +795,8 @@ BOOL PackUniversalUncompress(HWND parent, const char* command, TPackErrorTable* 
                              const char* initDir, BOOL expandInitDir, CFilesWindow* panel,
                              const BOOL supportLongNames, const char* archiveFileName,
                              const char* targetDir, const char* archiveRoot,
-                             SalEnumSelection nextName, void* param, BOOL needANSIListFile);
+                             SalEnumSelection nextName, void* param, BOOL needANSIListFile,
+                             BOOL ownCommand = FALSE); // feature 524: TRUE = the program's own command (every path absolute)
 
 // extract a single file from the archive (for viewer)
 BOOL PackUnpackOneFile(CFilesWindow* panel, const char* archiveFileName,

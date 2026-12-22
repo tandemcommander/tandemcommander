@@ -218,7 +218,7 @@ const char* SalPathFindFileName(const char* path)
 
 // ****************************************************************************
 
-BOOL SalFitWorkingDirU8(const char* folder, char* out, int outSize)
+BOOL SalFitWorkingDirU8(const char* folder, char* out, int outSize, BOOL allowAncestor)
 {
     if (out == NULL || outSize <= 0)
         return FALSE;
@@ -255,6 +255,17 @@ BOOL SalFitWorkingDirU8(const char* folder, char* out, int outSize)
     {
         memcpy(out, chosen, strlen(chosen) + 1);
         ok = TRUE;
+    }
+    else if (chosen == NULL && allowAncestor)
+    {
+        // a program whose every path is absolute runs in the deepest folder above that fits
+        int len = SalWorkingDirAncestorLen(folder);
+        if (len > 0 && len < outSize)
+        {
+            memcpy(out, folder, len);
+            out[len] = 0;
+            ok = TRUE;
+        }
     }
     if (shortU8 != NULL)
         free(shortU8);
@@ -1228,8 +1239,9 @@ void RemoveTemporaryDir(const char* dir)
     // feature 068 (F-P1-04): 'dir' is UTF-8 - the wide call (feature 520: without the code-page
     // retry; the current directory only makes it faster, the deletion works without it)
     SalSetCurrentDirectoryU8(dir); // so it runs faster (the system prefers the current directory)
-    if (strlen(dir) < MAX_PATH)
-        _RemoveTemporaryDir(dir);
+    // feature 524: also a folder of MAX_PATH bytes or more (the walk keeps the path on the heap since
+    // 260) - an external archiver's temporary folder in a long target was left behind with its files
+    _RemoveTemporaryDir(dir);
     SetCurrentDirectoryToSystem(); // we must leave it, otherwise it cannot be deleted
 
     ClearReadOnlyAttr(dir);

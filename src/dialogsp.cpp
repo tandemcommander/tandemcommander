@@ -12,6 +12,7 @@
 #include "zip.h"
 #include "pack.h"
 #include "gui.h"
+#include "common/salpathfits.h" // feature 524
 
 // Feature 465: the packer, unpacker and external archiver settings are UTF-8 in the program (the
 // registry reads them with SalRegQueryValueExW8, SalCreateProcess runs them as UTF-8). The pages store
@@ -30,6 +31,13 @@ static char* PackerFieldU8Alloc(HWND hDlg, int ctrlID)
 static BOOL PackerValueFits(const char* value)
 {
     return value == NULL || strlen(value) < MAX_PATH + 2;
+}
+
+// feature 524: a program path, command or arguments - the loaders read them with
+// PACK_CFG_VALUE_BYTES (MAX_PATH + 1 UTF-16 units of any characters; the fields take MAX_PATH units)
+static BOOL PackerCmdValueFits(const char* value)
+{
+    return value == NULL || (SalUtf16UnitsU8(value) < MAX_PATH + 2 && strlen(value) < PACK_CFG_VALUE_BYTES);
 }
 
 static void RefusePackerValue(HWND hDlg)
@@ -125,13 +133,13 @@ void CCfgPagePackers::Validate(CTransferInfo& ti)
             tooLong = IDC_P1_EXT;
         else if (Config->GetPackerType(i) == CUSTOMPACKER_EXTERNAL)
         {
-            if (!PackerValueFits(Config->GetPackerCmdExecCopy(i)))
+            if (!PackerCmdValueFits(Config->GetPackerCmdExecCopy(i)))
                 tooLong = IDC_P1_CPCMD;
-            else if (!PackerValueFits(Config->GetPackerCmdArgsCopy(i)))
+            else if (!PackerCmdValueFits(Config->GetPackerCmdArgsCopy(i)))
                 tooLong = IDC_P1_CPARG;
-            else if (Config->GetPackerSupMove(i) && !PackerValueFits(Config->GetPackerCmdExecMove(i)))
+            else if (Config->GetPackerSupMove(i) && !PackerCmdValueFits(Config->GetPackerCmdExecMove(i)))
                 tooLong = IDC_P1_MVCMD;
-            else if (Config->GetPackerSupMove(i) && !PackerValueFits(Config->GetPackerCmdArgsMove(i)))
+            else if (Config->GetPackerSupMove(i) && !PackerCmdValueFits(Config->GetPackerCmdArgsMove(i)))
                 tooLong = IDC_P1_MVARG;
         }
         if (tooLong != 0)
@@ -575,9 +583,9 @@ void CCfgPageUnpackers::Validate(CTransferInfo& ti)
             tooLong = IDC_P2_EXT;
         else if (Config->GetUnpackerType(i) == CUSTOMUNPACKER_EXTERNAL)
         {
-            if (!PackerValueFits(Config->GetUnpackerCmdExecExtract(i)))
+            if (!PackerCmdValueFits(Config->GetUnpackerCmdExecExtract(i)))
                 tooLong = IDC_P2_EXCMD;
-            else if (!PackerValueFits(Config->GetUnpackerCmdArgsExtract(i)))
+            else if (!PackerCmdValueFits(Config->GetUnpackerCmdArgsExtract(i)))
                 tooLong = IDC_P2_EXARG;
         }
         if (tooLong != 0)
@@ -984,9 +992,9 @@ void CCfgPageExternalArchivers::Validate(CTransferInfo& ti)
     {
         // feature 465: a value the loader cannot read back is refused, the field kept as typed
         int tooLong = 0;
-        if (!PackerValueFits(Config->GetUnpackerExeFile(i)))
+        if (!PackerCmdValueFits(Config->GetUnpackerExeFile(i)))
             tooLong = IDC_P3_VIEW;
-        else if (!Config->ArchiverExesAreSame(i) && !PackerValueFits(Config->GetPackerExeFile(i)))
+        else if (!Config->ArchiverExesAreSame(i) && !PackerCmdValueFits(Config->GetPackerExeFile(i)))
             tooLong = IDC_P3_EDIT;
         if (tooLong != 0)
         {

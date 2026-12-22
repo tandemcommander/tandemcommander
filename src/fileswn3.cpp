@@ -2519,8 +2519,8 @@ CHANGE_AGAIN:
                                     if (strlen(copy) >= MAX_PATH)
                                     {
                                         BOOL isArchive;
-                                        int handlerVersion = PackGetUnpackerVersion(copy, &isArchive);
-                                        nameTooLong = isArchive && !SalArchiveNameFitsHandler(handlerVersion, strlen(copy));
+                                        // feature 524: an external archiver by what it takes
+                                        nameTooLong = !PackArchiveNameFitsUnpacker(copy, &isArchive);
                                     }
                                     if (nameTooLong ||
                                         (int)strlen(*end != 0 ? end + 1 : end) >= MAX_PATH) // path in the archive is too long

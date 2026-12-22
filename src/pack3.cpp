@@ -12,6 +12,8 @@
 #include "plugins.h"
 #include "pack.h"
 #include "fileswnd.h"
+#include "common/sallonglimits.h" // feature 524
+#include "salheapstr.h"
 
 //
 // ****************************************************************************
@@ -27,7 +29,7 @@ struct SPackExpData
     const char* TgtDir;
     const char* LstName;
     const char* ExtName;
-    char Buffer[MAX_PATH];
+    char* Buffer; // feature 524: SAL_MAX_PATH_UTF8 bytes (was MAX_PATH: the folder of a long archive)
     // following variables exist because we cannot obtain the DOS name of a non-existent file
     // we handle it by returning a substitute DOS name which will later (after creating the archive) be renamed to the desired long name
     // once the archive is created
@@ -819,9 +821,9 @@ BOOL CArchiverConfig::Load(HKEY hKey)
     int max = MAX_PATH + 2;
     char title[MAX_PATH + 2];
     title[0] = 0;
-    char packExe[MAX_PATH + 2];
+    char packExe[PACK_CFG_VALUE_BYTES]; // feature 524: 259 units of any characters (was MAX_PATH + 2 bytes)
     packExe[0] = 0;
-    char unpackExe[MAX_PATH + 2];
+    char unpackExe[PACK_CFG_VALUE_BYTES];
     unpackExe[0] = 0;
     DWORD exesAreSame;
     DWORD uid = -1;
@@ -832,7 +834,7 @@ BOOL CArchiverConfig::Load(HKEY hKey)
         ret &= GetValue(hKey, SALAMANDER_PPC_TITLE, REG_SZ, title, max);
     // loads the packing executable
     if (ret)
-        ret &= GetValue(hKey, SALAMANDER_PPC_PACKEXE, REG_SZ, packExe, max);
+        ret &= GetValue(hKey, SALAMANDER_PPC_PACKEXE, REG_SZ, packExe, sizeof(packExe));
     // determine whether the unpacker is the same
     if (ret)
         ret &= GetValue(hKey, SALAMANDER_PPC_EXESAME, REG_DWORD, &exesAreSame, sizeof(DWORD));
@@ -842,7 +844,7 @@ BOOL CArchiverConfig::Load(HKEY hKey)
     // load the unpacker executable, if it is different from the packer
     if (!exesAreSame)
         if (ret)
-            ret &= GetValue(hKey, SALAMANDER_PPC_UNPACKEXE, REG_SZ, unpackExe, max);
+            ret &= GetValue(hKey, SALAMANDER_PPC_UNPACKEXE, REG_SZ, unpackExe, sizeof(unpackExe));
 
     if (ret)
     {
@@ -948,6 +950,13 @@ const char* WINAPI PackExpArcDosName(HWND msgParent, void* param)
     {
         if (data->DOSTmpFile[0] == 0) // it needs to be generated
         {
+            // feature 524: a short (8.3) name exists only for a classic path - a longer archive name
+            // has none (and would overrun 'path')
+            if (strlen(data->ArcName) >= MAX_PATH)
+            {
+                TRACE_E("The archive name is too long for a substitute DOS name in PackExpArcDosName().");
+                return NULL;
+            }
             char path[MAX_PATH + 50];
             strcpy(path, data->ArcName);
             if (CutDirectory(path))
@@ -1124,9 +1133,11 @@ const char* WINAPI PackExpExtName(HWND msgParent, void* param)
 const char* WINAPI
 PackExpExeName(unsigned int index, BOOL unpacker = FALSE)
 {
-    // buffer for shortening the program name
-    static char PackExpExeName[MAX_PATH];
-    char buff[MAX_PATH];
+    // buffer for shortening the program name; feature 524: 259 UTF-16 units of any characters
+    // (research R9: a program's own path is a classic one) - was MAX_PATH bytes, which cut a
+    // program path in a folder of non-ASCII letters
+    static char PackExpExeName[PACK_PROGRAM_PATH_BYTES];
+    char buff[PACK_PROGRAM_PATH_BYTES];
     const char* exe;
     if (!unpacker)
         exe = ArchiverConfig.GetPackerExeFile(index);
@@ -1144,15 +1155,21 @@ PackExpExeName(unsigned int index, BOOL unpacker = FALSE)
     // on a volume without 8.3 names the "short" name IS the long one and went
     // into the command line unquoted - "D:\Program Files\7-Zip\7z.exe" then
     // started "D:\Program.exe" (independent review of feature 084, finding 4)
+    // feature 524: a program path that does not fit is refused (the expansion fails), never cut
+    if (strlen(exe) + 3 > sizeof(buff))
+    {
+        TRACE_E("PackExpExeName(): the program path is too long.");
+        return NULL;
+    }
     unsigned long src = 0, dst = 0;
     if (exe[src] != '"')
         buff[dst++] = '"';
-    while (exe[src] != '\0' && dst < MAX_PATH - 2)
+    while (exe[src] != '\0')
         buff[dst++] = exe[src++];
     if (src == 0 || exe[src - 1] != '"')
         buff[dst++] = '"';
     buff[dst] = '\0';
-    if (!ExpandCommand(NULL, buff, PackExpExeName, MAX_PATH, FALSE))
+    if (!ExpandCommand(NULL, buff, PackExpExeName, sizeof(PackExpExeName), FALSE))
         strcpy(PackExpExeName, buff);
     return PackExpExeName;
 }
@@ -1242,7 +1259,11 @@ BOOL PackExpandCmdLine(const char* archiveName, const char* tgtDir, const char* 
 {
     CALL_STACK_MESSAGE7("PackExpandCmdLine(%s, %s, %s, %s, %s, , %d,)",
                         archiveName, tgtDir, lstName, extName, varText, bufferLen);
+    CSalMaxPathBuffer expBuf; // feature 524: the values of the variables (was MAX_PATH bytes)
+    if (expBuf.Get() == NULL)
+        return FALSE;
     SPackExpData data;
+    data.Buffer = expBuf.Get();
     data.ArcName = archiveName;
     data.SrcDir = NULL;
     data.TgtDir = tgtDir;
@@ -1276,7 +1297,11 @@ BOOL PackExpandInitDir(const char* archiveName, const char* srcDir, const char* 
 {
     CALL_STACK_MESSAGE6("PackExpandInitDir(%s, %s, %s, %s, , %d)",
                         archiveName, srcDir, tgtDir, varText, bufferLen);
+    CSalMaxPathBuffer expBuf; // feature 524: the values of the variables (was MAX_PATH bytes)
+    if (expBuf.Get() == NULL)
+        return FALSE;
     SPackExpData data;
+    data.Buffer = expBuf.Get();
     data.ArcName = archiveName;
     data.SrcDir = srcDir;
     data.TgtDir = tgtDir;
@@ -1344,7 +1369,64 @@ BOOL PackPathFitsMaxPath(HWND parent, const char* text, int extra)
 // feature 097: see pack.h
 BOOL PackArchiveNameFitsHandler(HWND parent, const char* archiveFileName, int builtForVersion)
 {
+    if (builtForVersion == SAL_ARCHIVE_HANDLER_EXTERNAL) // feature 524: an archiver not known by name
+        return PackExternalArchiveNameFits(parent, archiveFileName, 0);
     if (SalArchiveNameFitsHandler(builtForVersion, strlen(archiveFileName)))
+        return TRUE;
+    if (parent == NULL && MainWindow != NULL)
+        parent = MainWindow->HWindow;
+    SalMessageBox(parent, LoadStr(IDS_TOOLONGPATH), LoadStr(IDS_PACKERR_TITLE), MB_OK | MB_ICONEXCLAMATION);
+    return FALSE;
+}
+
+// feature 524: see pack.h
+BOOL PackExternalArchiveNameFits(HWND parent, const char* archiveFileName, int archiverUID)
+{
+    if (SalExternalArchiveNameFits(archiverUID, archiveFileName))
+        return TRUE;
+    if (parent == NULL && MainWindow != NULL)
+        parent = MainWindow->HWindow;
+    SalMessageBox(parent, LoadStr(IDS_TOOLONGPATH), LoadStr(IDS_PACKERR_TITLE), MB_OK | MB_ICONEXCLAMATION);
+    return FALSE;
+}
+
+// feature 524: see pack.h
+BOOL PackArchiveNameFitsUnpacker(const char* archiveFileName, BOOL* isArchive)
+{
+    *isArchive = FALSE;
+    int format = PackerFormatConfig.PackIsArchive(archiveFileName);
+    if (format == 0)
+        return TRUE;
+    int index = PackerFormatConfig.GetUnpackerIndex(format - 1);
+    if (index >= 0) // an external archiver: what its console program takes
+    {
+        *isArchive = TRUE;
+        return SalExternalArchiveNameFits((int)ArchiverConfig.GetArchiverUID(index), archiveFileName);
+    }
+    int version = PackGetUnpackerVersion(archiveFileName, isArchive);
+    return !*isArchive || SalArchiveNameFitsHandler(version, strlen(archiveFileName));
+}
+
+// feature 524: see pack.h
+BOOL PackUnpackerTakesLongTarget(const char* archiveFileName)
+{
+    int format = PackerFormatConfig.PackIsArchive(archiveFileName);
+    return format != 0 && PackerFormatConfig.GetUnpackerIndex(format - 1) >= 0;
+}
+
+// feature 524: see pack.h
+BOOL PackCmdLineFits(HWND parent, const char* cmdLine)
+{
+    if (SalPathFitsU8(cmdLine, SAL_PATHFIT_CMDLINE))
+        return TRUE;
+    (*PackErrorHandlerPtr)(parent, IDS_PACKERR_CMDLNLEN, cmdLine);
+    return FALSE;
+}
+
+// feature 524: see pack.h
+BOOL PackFitWorkingDir(HWND parent, const char* folder, char* out, int outSize, BOOL allowAncestor)
+{
+    if (SalFitWorkingDirU8(folder, out, outSize, allowAncestor))
         return TRUE;
     if (parent == NULL && MainWindow != NULL)
         parent = MainWindow->HWindow;
@@ -1414,8 +1496,15 @@ static void PackNormalizeProgramQuotes(const char* cmdLine, char* out, size_t ou
 
 void PackGetProgramName(const char* cmdLineIn, char* program, int programSize)
 {
-    char cmdLine[PACK_CMDLINE_MAXLEN];
-    PackNormalizeProgramQuotes(cmdLineIn, cmdLine, sizeof(cmdLine)); // ""path"" -> "path"
+    CSalHeapString cmdLineBuf; // feature 524: the whole command line (was 4 * MAX_PATH bytes)
+    if (!cmdLineBuf.Copy(cmdLineIn))
+    {
+        if (programSize > 0)
+            program[0] = 0;
+        return;
+    }
+    char* cmdLine = cmdLineBuf.Get();
+    PackNormalizeProgramQuotes(cmdLineIn, cmdLine, cmdLineBuf.Size()); // ""path"" -> "path"
     int i = 0, j = 0;
     // skip leading whitespace
     while (cmdLine[i] == ' ' || cmdLine[i] == '\t')
@@ -1439,8 +1528,8 @@ void PackGetProgramName(const char* cmdLineIn, char* program, int programSize)
 
 BOOL PackReportExitCode(HWND parent, const char* cmdLine, DWORD exitCode, TPackErrorTable* const errorTable)
 {
-    char program[MAX_PATH];
-    PackGetProgramName(cmdLine, program, MAX_PATH);
+    char program[PACK_PROGRAM_PATH_BYTES]; // feature 524: 259 units of any characters
+    PackGetProgramName(cmdLine, program, PACK_PROGRAM_PATH_BYTES);
     // if errorTable == NULL, no translation is done (table doesn't exist)
     if (errorTable == NULL)
     {
@@ -1566,11 +1655,17 @@ EPackRunResult PackRunArchiver(HWND parent, const char* cmdLineIn, const char* c
     CALL_STACK_MESSAGE3("PackRunArchiver(, %s, %s, ,)", cmdLineIn, currentDir);
     BOOL listing = output != NULL;
     *exitCode = 0;
-    char cmdLine[PACK_CMDLINE_MAXLEN];
-    PackNormalizeProgramQuotes(cmdLineIn, cmdLine, sizeof(cmdLine));
+    CSalHeapString cmdLineBuf; // feature 524: the whole command line (was 4 * MAX_PATH bytes)
+    if (!cmdLineBuf.Copy(cmdLineIn))
+    {
+        TRACE_E(LOW_MEMORY);
+        return PACKRUN_FAILED;
+    }
+    char* cmdLine = cmdLineBuf.Get();
+    PackNormalizeProgramQuotes(cmdLineIn, cmdLine, cmdLineBuf.Size());
 
-    char program[MAX_PATH];
-    PackGetProgramName(cmdLine, program, MAX_PATH);
+    char program[PACK_PROGRAM_PATH_BYTES]; // feature 524: 259 units of any characters
+    PackGetProgramName(cmdLine, program, PACK_PROGRAM_PATH_BYTES);
     if (program[0] == 0)
     {
         (*PackErrorHandlerPtr)(parent, IDS_PACKERR_CMDLNERR);

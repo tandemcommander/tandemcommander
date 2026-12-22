@@ -354,8 +354,8 @@ static BOOL ArchiveNameFitsPacker160(HWND parent, const char* archive)
     if (format == 0)
         return TRUE;
     int index = PackerFormatConfig.GetPackerIndex(format - 1);
-    if (index >= 0) // an external archiver
-        return PackArchiveNameFitsHandler(parent, archive, SAL_ARCHIVE_HANDLER_EXTERNAL);
+    if (index >= 0) // an external archiver (feature 524: by what it takes, not by bytes)
+        return PackExternalArchiveNameFits(parent, archive, (int)ArchiverConfig.GetArchiverUID(index));
     CPluginData* plugin = Plugins.Get(-index - 1);
     if (plugin == NULL || !plugin->InitDLL(parent))
         return TRUE;

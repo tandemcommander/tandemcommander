@@ -2520,8 +2520,8 @@ BOOL CFilesWindow::ChangePathToArchive(const char* archive, const char* archiveP
         (!Is(ptZIPArchive) || !SalNameEqualOrdinalCI(GetZIPArchive(), -1, archive, -1)))
     {
         BOOL isArchive;
-        int handlerVersion = PackGetUnpackerVersion(archive, &isArchive);
-        if (isArchive && !SalArchiveNameFitsHandler(handlerVersion, strlen(archive)))
+        // feature 524: an external archiver by what it takes (7-Zip: Windows' limit; RAR 259 units)
+        if (!PackArchiveNameFitsUnpacker(archive, &isArchive))
         {
             if (!isRefresh)
             {

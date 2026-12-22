@@ -105,8 +105,10 @@ BOOL SalGetTempFileName(const char* path, const char* prefix, char* tmpName, BOO
 // feature 524: the folder a started program runs in. CreateProcessW takes a current folder of at
 // most 258 UTF-16 units (259 with the trailing backslash; the \\?\ form does not help, research R1):
 // 'out' ('outSize' bytes) receives 'folder' when it fits, else its short (8.3) form when the volume
-// has one that fits; FALSE (and 'out' empty) when neither does - never another folder
-BOOL SalFitWorkingDirU8(const char* folder, char* out, int outSize);
+// has one that fits; FALSE (and 'out' empty) when neither does. Another folder only with
+// 'allowAncestor' - for a program whose every path is absolute (the program's own 7-Zip commands):
+// then the deepest folder above that fits (SalWorkingDirAncestorLen)
+BOOL SalFitWorkingDirU8(const char* folder, char* out, int outSize, BOOL allowAncestor = FALSE);
 
 // protoze windowsova verze MoveFile nezvlada prejmenovani souboru s read-only atributem na Novellu,
 // napsali jsme si vlastni (nastane-li chyba pri MoveFile, zkusi shodit read-only, provest operaci,

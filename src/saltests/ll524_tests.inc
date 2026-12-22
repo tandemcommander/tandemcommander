@@ -122,4 +122,59 @@ static void TestLongLimits524()
         tbBuf[tooBig.size() + 2] = 0;
         CHECK(!SalLongPathsBlockParse(tbBuf.data(), (DWORD)tbBuf.size(), parts));
     }
+    // which external archiver a command calls (US4)
+    CHECK(SalExternalArchiverUidOfCommand("$(SevenZipExecutable) l -slt -- \"$(ArchiveFullName)\"") == SAL_EXTARC_UID_7ZIP);
+    CHECK(SalExternalArchiverUidOfCommand("  \"$(sevenzipexecutable)\" x") == SAL_EXTARC_UID_7ZIP);
+    CHECK(SalExternalArchiverUidOfCommand("$(Rar32bitExecutable) a -scul") == SAL_EXTARC_UID_RAR32);
+    CHECK(SalExternalArchiverUidOfCommand("$(SevenZipExecutable)") == SAL_EXTARC_UID_7ZIP);
+    CHECK(SalExternalArchiverUidOfCommand("C:\\Tools\\7z.exe x") == 0);
+    CHECK(SalExternalArchiverUidOfCommand("x $(SevenZipExecutable)") == 0);
+    CHECK(SalExternalArchiverUidOfCommand("$(SevenZipExecutabl") == 0);
+    CHECK(SalExternalArchiverUidOfCommand("") == 0 && SalExternalArchiverUidOfCommand(NULL) == 0);
+    CHECK(SalExternalArchiverTakesLongPaths(SalExternalArchiverUidOfCommand("$(SevenZipExecutable) e")));
+    CHECK(!SalExternalArchiverTakesLongPaths(SalExternalArchiverUidOfCommand("$(Rar32bitExecutable) a")));
+    // RAR (classic) by units: 259 CJK letters fit, 260 do not; 7-Zip takes 600
+    CHECK(SalExternalArchiveNameFits(SAL_EXTARC_UID_RAR32, Path524(259, cjk).c_str()));
+    CHECK(!SalExternalArchiveNameFits(SAL_EXTARC_UID_RAR32, Path524(260, cjk).c_str()));
+    CHECK(SalExternalArchiveNameFits(SAL_EXTARC_UID_7ZIP, Path524(600, cjk).c_str()));
+    CHECK(!SalExternalArchiveNameFits(0, Path524(260, "a").c_str()));
+
+    // the deepest folder a program with absolute paths may run in (US4)
+    {
+        CHECK(SalWorkingDirAncestorLen("C:\\a\\b") == 6);   // fits itself
+        CHECK(SalWorkingDirAncestorLen("C:\\a\\b\\") == 7); // with its backslash
+        CHECK(SalWorkingDirAncestorLen("C:\\") == 3);
+        CHECK(SalWorkingDirAncestorLen("C:") == 0 && SalWorkingDirAncestorLen("a\\b") == 0);
+        CHECK(SalWorkingDirAncestorLen(NULL) == 0 && SalWorkingDirAncestorLen("") == 0);
+        CHECK(SalWorkingDirAncestorLen("\\\\?\\C:\\a") == 0);
+        // 258 units fit, 259 take the parent
+        std::string d258 = Path524(258, "a");
+        CHECK(SalWorkingDirAncestorLen(d258.c_str()) == (int)d258.size());
+        std::string p = std::string("C:\\") + std::string(200, 'p') + "\\"; // 204 units with the backslash
+        std::string deep = p + std::string(100, 'q');                       // 304 units
+        CHECK(SalWorkingDirAncestorLen(deep.c_str()) == (int)p.size());
+        std::string deeper = deep + "\\" + std::string(100, 'r') + "\\s";
+        CHECK(SalWorkingDirAncestorLen(deeper.c_str()) == (int)p.size());
+        // the cut is at a backslash, never inside a letter (CJK: 3 bytes per unit)
+        std::string pc = std::string("C:\\");
+        for (int i = 0; i < 200; i++)
+            pc += cjk;
+        pc += "\\";
+        std::string deepc = pc;
+        for (int i = 0; i < 100; i++)
+            deepc += cjk;
+        int lc = SalWorkingDirAncestorLen(deepc.c_str());
+        CHECK(lc == (int)pc.size() && deepc[lc - 1] == '\\');
+        // the first folder is already too long: the root
+        std::string one = std::string("C:\\") + std::string(300, 'x') + "\\y";
+        CHECK(SalWorkingDirAncestorLen(one.c_str()) == 3);
+        // UNC: never above \\server\share\ (the root)
+        CHECK(SalWorkingDirAncestorLen("\\\\srv\\shr") == 9);
+        CHECK(SalWorkingDirAncestorLen("\\\\srv\\shr\\a") == 11);
+        std::string unc = std::string("\\\\srv\\shr\\") + std::string(300, 'u');
+        CHECK(SalWorkingDirAncestorLen(unc.c_str()) == 10);
+        std::string uncBig = std::string("\\\\srv\\") + std::string(300, 'v') + "\\w";
+        CHECK(SalWorkingDirAncestorLen(uncBig.c_str()) == 0); // the root itself does not fit
+        CHECK(SalWorkingDirAncestorLen("\\\\srv") == 0 && SalWorkingDirAncestorLen("\\\\\\x") == 0);
+    }
 }

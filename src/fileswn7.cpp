@@ -499,18 +499,30 @@ void CFilesWindow::UnpackZIPArchive(CFilesWindow* target, BOOL deleteOp, const c
     data.EnumLastDir = NULL;
     data.EnumLastIndex = -1;
 
-    char changesRoot[MAX_PATH]; // directory from which changes on disk are taken into account
+    // feature 524: the target and the folders below on the heap (were MAX_PATH bytes: a target of 300
+    // CJK letters was refused although the external archiver takes it)
+    CSalMaxPathBuffer changesRootBuf; // directory from which changes on disk are taken into account
+    char* changesRoot = changesRootBuf.Get();
+    CSalMaxPathBuffer targetBuf, newDirsBuf;
+    if (changesRoot == NULL || targetBuf.Get() == NULL || newDirsBuf.Get() == NULL)
+    {
+        delete[] (data.Indexes);
+        EndStopRefresh();
+        return;
+    }
     changesRoot[0] = 0;
 
     if (!deleteOp) // copy
     {
+        char* path = targetBuf.Get(); // the target (the subject above keeps its own 'path')
+        const int pathSize = targetBuf.Size();
         //---  obtain the target directory
         if (target != NULL && target->Is(ptDisk))
         {
-            // feature 183: only a path the dialog can hold (MAX_PATH) - a strcpy of a longer one
-            // overran 'path'; a longer one is not offered (never a cut path); feature 454 (FR-033): a
-            // tree panel's target is its focused folder (TreeTargetFolder is the panel path elsewhere)
-            if (target->TreeTargetFolder(path, MAX_PATH))
+            // feature 183: only a path the dialog can hold - a longer one is not offered (never a cut
+            // path); feature 454 (FR-033): a tree panel's target is its focused folder
+            // (TreeTargetFolder is the panel path elsewhere); feature 524: SAL_MAX_PATH_UTF8 bytes
+            if (target->TreeTargetFolder(path, pathSize))
                 target->UserWorkedOnThisPath = TRUE; // default action = operate with the path in the target panel
             else
                 path[0] = 0;
@@ -518,7 +530,7 @@ void CFilesWindow::UnpackZIPArchive(CFilesWindow* target, BOOL deleteOp, const c
         else
             path[0] = 0;
 
-        CCopyMoveDialog dlg(HWindow, path, MAX_PATH, LoadStr(IDS_UNPACKCOPY), &str, IDD_COPYDIALOG,
+        CCopyMoveDialog dlg(HWindow, path, pathSize, LoadStr(IDS_UNPACKCOPY), &str, IDD_COPYDIALOG,
                             Configuration.CopyHistory, COPY_HISTORY_SIZE, TRUE);
 
     _DLG_AGAIN:
@@ -528,8 +540,8 @@ void CFilesWindow::UnpackZIPArchive(CFilesWindow* target, BOOL deleteOp, const c
             if (tgtPath != NULL)
             {
                 // feature 184: a drop target the unpack cannot take is refused - lstrcpyn cut it
-                // (another folder)
-                if (strlen(tgtPath) >= MAX_PATH)
+                // (another folder); feature 524: a long one only for an external archiver (below)
+                if (strlen(tgtPath) >= (size_t)pathSize)
                 {
                     SalMessageBox(HWindow, LoadStr(IDS_TOOLONGPATH), LoadStr(IDS_ERRORCOPY), MB_OK | MB_ICONEXCLAMATION);
                     UpdateWindow(MainWindow->HWindow);
@@ -558,13 +570,28 @@ void CFilesWindow::UnpackZIPArchive(CFilesWindow* target, BOOL deleteOp, const c
             int pathType;
             BOOL pathIsDir;
             char* secondPart;
-            char textBuf[2 * MAX_PATH + 200];
-            if (ParsePath(path, pathType, pathIsDir, secondPart, LoadStr(IDS_ERRORCOPY), NULL, NULL, MAX_PATH))
+            // feature 524: a target of MAX_PATH bytes or more only for an external archiver (7-Zip takes
+            // Windows' limit; the others are checked by units when their temporary folder is made); a
+            // plug-in keeps the limit its interface has always had for the target
+            if (strlen(path) >= MAX_PATH && !PackUnpackerTakesLongTarget(GetZIPArchive()))
+            {
+                SalMessageBox(HWindow, LoadStr(IDS_TOOLONGPATH), LoadStr(IDS_ERRORCOPY), MB_OK | MB_ICONEXCLAMATION);
+                if (tgtPath != NULL)
+                {
+                    UpdateWindow(MainWindow->HWindow);
+                    delete[] (data.Indexes);
+                    EndStopRefresh();
+                    return;
+                }
+                goto _DLG_AGAIN;
+            }
+            CSalHeapString textBuf; // feature 524: the message with the path whole
+            if (ParsePath(path, pathType, pathIsDir, secondPart, LoadStr(IDS_ERRORCOPY), NULL, NULL, pathSize))
             {
                 // instead of a 'switch', use 'if' so that 'break' and 'continue' work correctly
                 if (pathType == PATH_TYPE_WINDOWS) // Windows path (disk + UNC)
                 {
-                    char newDirs[MAX_PATH]; // if a directory is being created for the operation, remember its name (so we can delete it in case of an error)
+                    char* newDirs = newDirsBuf.Get(); // if a directory is being created for the operation, remember its name (so we can delete it in case of an error)
                     newDirs[0] = 0;
 
                     if (pathIsDir) // the existing part of the path is a directory
@@ -591,21 +618,21 @@ void CFilesWindow::UnpackZIPArchive(CFilesWindow* target, BOOL deleteOp, const c
                             if (Configuration.CnfrmCreatePath) // ask whether the path should be created
                             {
                                 BOOL dontShow = FALSE;
-                                sprintf(textBuf, LoadStrU8(IDS_MOVECOPY_CREATEPATH), newDirs);
+                                textBuf.Printf(LoadStrU8(IDS_MOVECOPY_CREATEPATH), newDirs);
 
                                 MSGBOXEX_PARAMS params;
                                 memset(&params, 0, sizeof(params));
                                 params.HParent = HWindow;
                                 params.Flags = MSGBOXEX_YESNO | MSGBOXEX_ICONQUESTION | MSGBOXEX_SILENT | MSGBOXEX_ESCAPEENABLED | MSGBOXEX_HINT;
                                 params.Caption = LoadStr(IDS_UNPACKCOPY);
-                                params.Text = textBuf;
+                                params.Text = textBuf.Text();
                                 params.CheckBoxText = LoadStr(IDS_MOVECOPY_CREATEPATH_CNFRM);
                                 params.CheckBoxValue = &dontShow;
                                 BOOL cont = (SalMessageBoxEx(&params) != IDYES);
                                 Configuration.CnfrmCreatePath = !dontShow;
                                 if (cont)
                                 {
-                                    SalPathAddBackslash(path, MAX_PATH + 200);
+                                    SalPathAddBackslash(path, pathSize);
                                     if (tgtPath != NULL)
                                     {
                                         UpdateWindow(MainWindow->HWindow);
@@ -643,8 +670,8 @@ void CFilesWindow::UnpackZIPArchive(CFilesWindow* target, BOOL deleteOp, const c
                                 }
                                 if (invalidPath || !SalCreateDirectory(newDirs, NULL))
                                 {
-                                    sprintf(textBuf, LoadStrU8(IDS_CREATEDIRFAILED), newDirs);
-                                    SalMessageBox(HWindow, textBuf, LoadStr(IDS_ERRORCOPY), MB_OK | MB_ICONEXCLAMATION);
+                                    textBuf.Printf(LoadStrU8(IDS_CREATEDIRFAILED), newDirs);
+                                    SalMessageBox(HWindow, textBuf.Text(), LoadStr(IDS_ERRORCOPY), MB_OK | MB_ICONEXCLAMATION);
                                     ok = FALSE;
                                     break;
                                 }
@@ -666,7 +693,7 @@ void CFilesWindow::UnpackZIPArchive(CFilesWindow* target, BOOL deleteOp, const c
                                 // choose a completely different path next time); the new path is kept (almost dead code)
                                 MainWindow->PostChangeOnPathNotification(changesRoot, TRUE);
 
-                                SalPathAddBackslash(path, MAX_PATH + 200);
+                                SalPathAddBackslash(path, pathSize);
                                 if (tgtPath != NULL)
                                 {
                                     UpdateWindow(MainWindow->HWindow);
@@ -685,7 +712,7 @@ void CFilesWindow::UnpackZIPArchive(CFilesWindow* target, BOOL deleteOp, const c
                         SalMessageBox(HWindow, LoadStr(IDS_UNPACK_OPMASKSNOTSUP), LoadStr(IDS_ERRORCOPY),
                                       MB_OK | MB_ICONEXCLAMATION);
                         if (backslashAtEnd || mustBePath)
-                            SalPathAddBackslash(path, MAX_PATH + 200);
+                            SalPathAddBackslash(path, pathSize);
                         if (tgtPath != NULL)
                         {
                             UpdateWindow(MainWindow->HWindow);
@@ -730,7 +757,7 @@ void CFilesWindow::UnpackZIPArchive(CFilesWindow* target, BOOL deleteOp, const c
                                   MB_OK | MB_ICONEXCLAMATION);
                     if (pathType == PATH_TYPE_ARCHIVE && (backslashAtEnd || mustBePath))
                     {
-                        SalPathAddBackslash(path, MAX_PATH + 200);
+                        SalPathAddBackslash(path, pathSize);
                     }
                     if (tgtPath != NULL)
                     {

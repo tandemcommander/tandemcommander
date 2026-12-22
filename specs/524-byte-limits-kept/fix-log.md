@@ -147,3 +147,47 @@ Every END row PASS (no crash, no report); registry restored identical every run.
   SAVE + RUN on `main` (the stored path came back empty - the configured hot path was lost on the first
   save). Assigning a hot path with Ctrl+Shift+digit needs real keyboard state: NOT DRIVEN (release
   checklist).
+
+### T017-T019 - US4 external archivers
+
+- `src/common/sallonglimits.h`: `SalExternalArchiverUidOfCommand` (a command starting with
+  `$(SevenZipExecutable)` / `$(Rar32bitExecutable)` - the program's own tables, the default entries and
+  Archivers Autoconfiguration write these - else 0, classic) and `SalWorkingDirAncestorLen` (the deepest
+  folder at or above a long one that fits `SAL_PATHFIT_WORKDIR`, cut at a backslash, never above the root
+  `X:\` / `\\server\share\`); saltests +30 checks (662,438, 0 failed).
+- `src/salamdr3.cpp` `SalFitWorkingDirU8(..., allowAncestor)`: the folder, its short form, and only with
+  `allowAncestor` the deepest folder above - used for the program's own 7-Zip commands (every path on them
+  absolute: list, extract, extract one). A user's custom unpacker, RAR's pack and delete (names relative
+  to the working folder) never run elsewhere: the folder or its short form, else "too long".
+  `RemoveTemporaryDir` walks a folder of MAX_PATH bytes or more too (the walk is on the heap since 260):
+  an archiver's temporary folder in a long target was left behind with its files.
+- `src/pack3.cpp`, `src/pack.h`: `PACK_CMDLINE_MAXLEN` = `SAL_MAX_PATH_UTF8` (any command line Windows
+  takes) and `PackCmdLineFits` (32,766 units, `IDS_PACKERR_CMDLNLEN`); `SPackExpData::Buffer` on the heap;
+  `PackExpArcDosName` refuses a substitute DOS name for an archive of MAX_PATH bytes or more (it copied
+  the name into `char[MAX_PATH + 50]`; reachable now that RAR takes 259 units of CJK); `PackExpExeName`
+  holds a program path of 259 units of any characters (`PACK_PROGRAM_PATH_BYTES` = 3 * MAX_PATH; it cut
+  the path at 257 bytes) and refuses a longer one; `PackRunArchiver`, `PackGetProgramName`,
+  `PackReportExitCode` keep the command line on the heap. New `PackExternalArchiveNameFits` (7-Zip:
+  Windows' limit; RAR and unknown: 259 units), `PackArchiveNameFitsUnpacker` (used by the entry checks of
+  `src/fileswn2.cpp` and `src/fileswn3.cpp`, which refused a 7-Zip archive of 260+ bytes before listing),
+  `PackUnpackerTakesLongTarget`, `PackFitWorkingDir`; `PackArchiveNameFitsHandler(EXTERNAL)` = the classic
+  units rule; `src/fileswna.cpp` (pack into an existing archive) asks by the archiver's UID.
+- `src/pack1.cpp` (list, unpack, extract one): the temporary folder beside the target in
+  `SAL_MAX_PATH_UTF8` (`PackMakeExtractTmpDir`: an archiver that does not take long paths gets it only when
+  it fits 259 units), command line and working folder on the heap; `PackUniversalUncompress` got
+  `ownCommand` (TRUE only from `PackUncompress`, the program's own table). `src/pack2.cpp` (pack, delete):
+  the name rule by UID, the source folder decided as the working folder (folder or short form) instead of
+  `PackPathFitsMaxPath` (259 bytes), command line and buffers on the heap.
+- `src/fileswn7.cpp` `UnpackZIPArchive` (Copy from an archive): the target, the folders it creates and
+  the messages on the heap (the dialog held MAX_PATH bytes: "The path specified is too long." for a target
+  of 300 CJK letters); a target of MAX_PATH bytes or more is taken only for an external archiver - a
+  plug-in keeps the target limit its interface always had (its own buffers were never measured for
+  more; recorded, not changed).
+- Program paths of the archivers and the commands / arguments of custom (un)packers: the loaders
+  (`CArchiverConfig::Load`, `CPackerConfig::Load`, `CUnpackerConfig::Load`) read `PACK_CFG_VALUE_BYTES`
+  (MAX_PATH + 1 units of any characters; were MAX_PATH + 2 bytes - a program in a folder of CJK letters was
+  not read back), and `src/dialogsp.cpp` checks those fields by units (`PackerCmdValueFits`); extensions
+  and titles keep their byte limit (not paths).
+- Probe: ARC-LIST PASS (before FAIL "too long"), ARC-EXTRACT PASS (target 300 CJK units: both files
+  extracted; before FAIL). RAR is not installed: its 259-unit rule is covered by saltests only (T033 Inbox
+  item asks a person to measure Rar.exe).

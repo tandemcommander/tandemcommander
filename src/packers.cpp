@@ -935,14 +935,16 @@ BOOL CPackerConfig::Load(HKEY hKey)
     DWORD type;
     DWORD suplong = FALSE;
     DWORD needANSI = FALSE;
-    char execcopy[MAX_PATH + 2];
+    // feature 524: the commands and arguments with MAX_PATH + 1 units of any characters (were
+    // MAX_PATH + 2 bytes)
+    char execcopy[PACK_CFG_VALUE_BYTES];
     execcopy[0] = 0;
-    char argscopy[MAX_PATH + 2];
+    char argscopy[PACK_CFG_VALUE_BYTES];
     argscopy[0] = 0;
     DWORD supmove = FALSE;
-    char execmove[MAX_PATH + 2];
+    char execmove[PACK_CFG_VALUE_BYTES];
     execmove[0] = 0;
-    char argsmove[MAX_PATH + 2];
+    char argsmove[PACK_CFG_VALUE_BYTES];
     argsmove[0] = 0;
 
     BOOL ret = TRUE;
@@ -964,17 +966,17 @@ BOOL CPackerConfig::Load(HKEY hKey)
         }
 
         if (ret)
-            ret &= GetValue(hKey, SALAMANDER_CP_EXECCOPY, REG_SZ, execcopy, max);
+            ret &= GetValue(hKey, SALAMANDER_CP_EXECCOPY, REG_SZ, execcopy, sizeof(execcopy));
         if (ret)
-            ret &= GetValue(hKey, SALAMANDER_CP_ARGSCOPY, REG_SZ, argscopy, max);
+            ret &= GetValue(hKey, SALAMANDER_CP_ARGSCOPY, REG_SZ, argscopy, sizeof(argscopy));
         if (ret)
             ret &= GetValue(hKey, SALAMANDER_CP_SUPMOVE, REG_DWORD, &supmove, sizeof(DWORD));
         if (ret && supmove == TRUE)
         {
             if (ret)
-                ret &= GetValue(hKey, SALAMANDER_CP_EXECMOVE, REG_SZ, execmove, max);
+                ret &= GetValue(hKey, SALAMANDER_CP_EXECMOVE, REG_SZ, execmove, sizeof(execmove));
             if (ret)
-                ret &= GetValue(hKey, SALAMANDER_CP_ARGSMOVE, REG_SZ, argsmove, max);
+                ret &= GetValue(hKey, SALAMANDER_CP_ARGSMOVE, REG_SZ, argsmove, sizeof(argsmove));
         }
     }
 
@@ -1538,9 +1540,9 @@ BOOL CUnpackerConfig::Load(HKEY hKey)
     DWORD type;
     DWORD suplong = FALSE;
     DWORD needANSI = FALSE;
-    char execcopy[MAX_PATH + 2];
+    char execcopy[PACK_CFG_VALUE_BYTES]; // feature 524: MAX_PATH + 1 units of any characters
     execcopy[0] = 0;
-    char argscopy[MAX_PATH + 2];
+    char argscopy[PACK_CFG_VALUE_BYTES];
     argscopy[0] = 0;
 
     BOOL ret = TRUE;
@@ -1562,9 +1564,9 @@ BOOL CUnpackerConfig::Load(HKEY hKey)
         if (ret)
             ret &= GetValue(hKey, SALAMANDER_CPU_SUPLONG, REG_DWORD, &suplong, sizeof(DWORD));
         if (ret)
-            ret &= GetValue(hKey, SALAMANDER_CU_EXECEXTRACT, REG_SZ, execcopy, max);
+            ret &= GetValue(hKey, SALAMANDER_CU_EXECEXTRACT, REG_SZ, execcopy, sizeof(execcopy));
         if (ret)
-            ret &= GetValue(hKey, SALAMANDER_CU_ARGSEXTRACT, REG_SZ, argscopy, max);
+            ret &= GetValue(hKey, SALAMANDER_CU_ARGSEXTRACT, REG_SZ, argscopy, sizeof(argscopy));
     }
 
     if (ret)

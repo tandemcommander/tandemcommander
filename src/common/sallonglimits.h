@@ -13,6 +13,8 @@
 //
 //   SalExternalArchiverTakesLongPaths  which external (console) archivers take long paths
 //   SalExternalArchiveNameFits         the archive name rule of an external archiver
+//   SalExternalArchiverUidOfCommand    which external archiver a command calls
+//   SalWorkingDirAncestorLen           the deepest folder above a long one a program may run in
 //   SalWorkingDirChoice                the folder a started program runs in: the folder, its short
 //                                      form, or refused
 //   SalCmdLinePathFitsOlderCopy        a -L/-R/-A path an older running copy can take whole
@@ -47,6 +49,28 @@ inline BOOL SalExternalArchiveNameFits(int uid, const char* nameU8)
     return SalPathFitsU8(nameU8, SalExternalArchiverTakesLongPaths(uid) ? SAL_PATHFIT_EXTENDED : SAL_PATHFIT_CLASSIC);
 }
 
+// the external archiver a command calls: SAL_EXTARC_UID_7ZIP when it starts (after blanks and an
+// optional quote) with "$(SevenZipExecutable)", SAL_EXTARC_UID_RAR32 with "$(Rar32bitExecutable)" -
+// the variables the program's own tables, the default entries and Archivers Autoconfiguration
+// write (letters in any case, as ExpandVarString matches them); 0 for anything else (a program
+// given by its own path: its limits are not known, it keeps the classic ones)
+inline int SalExternalArchiverUidOfCommand(const char* command)
+{
+    if (command == NULL)
+        return 0;
+    while (*command == ' ' || *command == '\t')
+        command++;
+    if (*command == '"')
+        command++;
+    static const char sevenZip[] = "$(SevenZipExecutable)";
+    static const char rar[] = "$(Rar32bitExecutable)";
+    if (_strnicmp(command, sevenZip, sizeof(sevenZip) - 1) == 0)
+        return SAL_EXTARC_UID_7ZIP;
+    if (_strnicmp(command, rar, sizeof(rar) - 1) == 0)
+        return SAL_EXTARC_UID_RAR32;
+    return 0;
+}
+
 #define SAL_WORKDIR_FOLDER 0  // the folder itself
 #define SAL_WORKDIR_SHORT 1   // its short (8.3) form
 #define SAL_WORKDIR_REFUSED 2 // neither fits: refuse, never run elsewhere
@@ -60,6 +84,50 @@ inline int SalWorkingDirChoice(const char* folderU8, const char* shortU8)
     if (shortU8 != NULL && shortU8[0] != 0 && SalPathFitsU8(shortU8, SAL_PATHFIT_WORKDIR))
         return SAL_WORKDIR_SHORT;
     return SAL_WORKDIR_REFUSED;
+}
+
+// the deepest folder at or above 'folderU8' that fits SAL_PATHFIT_WORKDIR, for a program whose every
+// path on its command line is absolute (where it runs does not matter to it): returns how many bytes
+// of 'folderU8' that folder takes - up to and with a backslash ("C:\" = 3), or the whole 'folderU8'
+// when it fits itself; 0 when 'folderU8' has no root ("X:\" or "\\server\share\") or not even
+// the root fits. A WTF-8 character is never split (the cut is always at a backslash).
+inline int SalWorkingDirAncestorLen(const char* folderU8)
+{
+    if (folderU8 == NULL)
+        return 0;
+    int root; // bytes of the root with its backslash
+    if (((folderU8[0] >= 'a' && folderU8[0] <= 'z') || (folderU8[0] >= 'A' && folderU8[0] <= 'Z')) &&
+        folderU8[1] == ':' && folderU8[2] == '\\')
+    {
+        root = 3;
+    }
+    else if (folderU8[0] == '\\' && folderU8[1] == '\\' && folderU8[2] != '?' && folderU8[2] != '.')
+    {
+        const char* server = strchr(folderU8 + 2, '\\'); // end of the server name
+        if (server == NULL || server == folderU8 + 2 || server[1] == 0 || server[1] == '\\')
+            return 0;
+        const char* share = strchr(server + 1, '\\'); // end of the share name
+        root = share != NULL ? (int)(share - folderU8) + 1 : (int)strlen(folderU8) + 1; // + its backslash
+    }
+    else
+        return 0;
+    int best = 0;
+    int units = 0;
+    int i = 0;
+    while (folderU8[i] != 0)
+    {
+        int len = SalPathFitsDetail::CharLen(folderU8 + i);
+        units += len == 4 ? 2 : 1;
+        i += len;
+        if (units > SAL_CLASSIC_PATH_MAX_UNITS)
+            return best;
+        if (folderU8[i - 1] == '\\' && i >= root)
+            best = i; // the folder up to here, with its backslash
+    }
+    // the whole folder without a trailing backslash: counted with one (SAL_PATHFIT_WORKDIR)
+    if (i > 0 && folderU8[i - 1] != '\\' && i + 1 >= root && units + 1 <= SAL_CLASSIC_PATH_MAX_UNITS)
+        best = i;
+    return best;
 }
 
 // the -L/-R/-A fields of a running copy before 524 hold 2 * MAX_PATH bytes with the terminator

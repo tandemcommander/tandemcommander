@@ -13,6 +13,7 @@
 #include "pack.h"
 #include "sal7zlist.h" // feature 084
 #include "salheapstr.h" // feature 098
+#include "common/sallonglimits.h" // feature 524
 
 //
 // ****************************************************************************
@@ -228,6 +229,30 @@ BOOL Pack7zList(const char* archiveFileName, const char* output, size_t outputLe
 //        pluginData is the interface to column data defined by the archiver plug-in
 //        plugin is the plug-in record that performed ListArchive
 
+// feature 524: the temporary folder an external archiver extracts into, beside the target: the
+// whole name in 'buf' (SAL_MAX_PATH_UTF8 bytes - it was MAX_PATH, so a target of more than 259 bytes
+// failed); an archiver that does not take long paths ('archiverUID') gets it only when it fits the
+// classic 259 units. FALSE after the failure is reported (nothing is left on disk).
+static BOOL PackMakeExtractTmpDir(HWND parent, const char* targetDir, int archiverUID, char* buf, int bufSize)
+{
+    if (!SalGetTempFileName(targetDir, "PACK", buf, FALSE, bufSize))
+    {
+        char buffer[1000];
+        strcpy(buffer, "SalGetTempFileName: ");
+        strcat(buffer, GetErrorText(GetLastError()));
+        (*PackErrorHandlerPtr)(parent, IDS_PACKERR_GENERAL, buffer);
+        return FALSE;
+    }
+    if (!SalExternalArchiverTakesLongPaths(archiverUID) && !SalPathFitsU8(buf, SAL_PATHFIT_CLASSIC))
+    {
+        SalRemoveDirectory(buf);
+        SalMessageBox(parent != NULL ? parent : MainWindow->HWindow, LoadStr(IDS_TOOLONGPATH),
+                      LoadStr(IDS_PACKERR_TITLE), MB_OK | MB_ICONEXCLAMATION);
+        return FALSE;
+    }
+    return TRUE;
+}
+
 BOOL PackList(CFilesWindow* panel, const char* archiveFileName, CSalamanderDirectory& dir,
               CPluginDataInterfaceAbstract*& pluginData, CPluginData*& plugin)
 {
@@ -260,33 +285,45 @@ BOOL PackList(CFilesWindow* panel, const char* archiveFileName, CSalamanderDirec
     //
     // We will run an external program with redirected output
     //
-    // feature 097: an external archiver gets the name on its command line and through
-    // MAX_PATH buffers below - a longer name is refused here, never cut
-    if (!PackArchiveNameFitsHandler(NULL, archiveFileName, SAL_ARCHIVE_HANDLER_EXTERNAL))
-        return FALSE;
-
+    // feature 097: an external archiver gets the name on its command line - a name it cannot take
+    // is refused here, never cut; feature 524: by what the archiver takes (7-Zip: Windows' limit,
+    // the rest 259 UTF-16 units), not by bytes
     const SPackBrowseTable* browseTable = ArchiverConfig.GetUnpackerConfigTable(index);
     if (browseTable->ListCommand == NULL || browseTable->ListParser == NULL)
         return (*PackErrorHandlerPtr)(NULL, IDS_PACKERR_ARCNAME_UNSUP); // this archiver cannot browse
+    int archiverUID = SalExternalArchiverUidOfCommand(browseTable->ListCommand);
+    if (!PackExternalArchiveNameFits(NULL, archiveFileName, archiverUID))
+        return FALSE;
 
-    // build the current directory
-    char currentDir[MAX_PATH];
+    // build the current directory (feature 524: on the heap, then the folder Windows starts a
+    // program in - the program's own commands of an archiver that takes long paths give every path
+    // absolute, so they may run in a folder above)
+    CSalMaxPathBuffer initDirBuf, currentDir;
+    if (initDirBuf.Get() == NULL || currentDir.Get() == NULL)
+        return FALSE;
     if (!PackExpandInitDir(archiveFileName, NULL, NULL, browseTable->ListInitDir,
-                           currentDir, MAX_PATH))
+                           initDirBuf, initDirBuf.Size()))
         return (*PackErrorHandlerPtr)(NULL, IDS_PACKERR_IDIRERR);
+    if (!PackFitWorkingDir(NULL, initDirBuf, currentDir, currentDir.Size(), SalExternalArchiverTakesLongPaths(archiverUID)))
+        return FALSE;
 
-    // build the command line (feature 084: the archiver itself, no helper program)
-    char cmdLine[PACK_CMDLINE_MAXLEN];
+    // build the command line (feature 084: the archiver itself, no helper program); feature 524: on
+    // the heap, checked by Windows' 32,767 units
+    CSalMaxPathBuffer cmdLine;
+    if (cmdLine.Get() == NULL)
+        return FALSE;
     if (!PackExpandCmdLine(archiveFileName, NULL, NULL, NULL, browseTable->ListCommand,
-                           cmdLine, PACK_CMDLINE_MAXLEN, NULL))
+                           cmdLine, cmdLine.Size(), NULL))
         return (*PackErrorHandlerPtr)(NULL, IDS_PACKERR_CMDLNERR);
+    if (!PackCmdLineFits(NULL, cmdLine))
+        return FALSE;
 
     // check whether the command line is too long
     if (!browseTable->SupportLongNames && strlen(cmdLine) >= 128)
     {
         // feature 186: the whole command line (the handler composes on the heap) - lstrcpyn into
         // char[1000] could cut it inside a letter
-        return (*PackErrorHandlerPtr)(NULL, IDS_PACKERR_CMDLNLEN, cmdLine);
+        return (*PackErrorHandlerPtr)(NULL, IDS_PACKERR_CMDLNLEN, cmdLine.Get());
     }
 
     CPackOutput output;
@@ -361,7 +398,7 @@ BOOL PackUncompress(HWND parent, CFilesWindow* panel, const char* archiveFileNam
     return PackUniversalUncompress(parent, browseTable->UncompressCommand,
                                    browseTable->ErrorTable, browseTable->UncompressInitDir, TRUE, panel,
                                    browseTable->SupportLongNames, archiveFileName, targetDir,
-                                   archiveRoot, nextName, param, browseTable->NeedANSIListFile);
+                                   archiveRoot, nextName, param, browseTable->NeedANSIListFile, TRUE);
 }
 
 //
@@ -396,15 +433,17 @@ BOOL PackUniversalUncompress(HWND parent, const char* command, TPackErrorTable* 
                              const char* initDir, BOOL expandInitDir, CFilesWindow* panel,
                              const BOOL supportLongNames, const char* archiveFileName,
                              const char* targetDir, const char* archiveRoot,
-                             SalEnumSelection nextName, void* param, BOOL needANSIListFile)
+                             SalEnumSelection nextName, void* param, BOOL needANSIListFile,
+                             BOOL ownCommand)
 {
     CALL_STACK_MESSAGE9("PackUniversalUncompress(, %s, , %s, %d, , %d, %s, %s, %s, , , %d)",
                         command, initDir, expandInitDir, supportLongNames, archiveFileName,
                         targetDir, archiveRoot, needANSIListFile);
 
-    // feature 097: an external archiver gets the name on its command line and through
-    // MAX_PATH buffers below - a longer name is refused here, never cut
-    if (!PackArchiveNameFitsHandler(parent, archiveFileName, SAL_ARCHIVE_HANDLER_EXTERNAL))
+    // feature 097: an external archiver gets the name on its command line - a name it cannot take
+    // is refused here, never cut; feature 524: by what the archiver takes, not by bytes
+    int archiverUID = SalExternalArchiverUidOfCommand(command);
+    if (!PackExternalArchiveNameFits(parent, archiveFileName, archiverUID))
         return FALSE;
 
     //
@@ -433,15 +472,12 @@ BOOL PackUniversalUncompress(HWND parent, const char* command, TPackErrorTable* 
     //
     // Now it's time for the temporary extraction directory
 
-    // Create the name of the temporary directory
-    char tmpDirNameBuf[MAX_PATH];
-    if (!SalGetTempFileName(targetDir, "PACK", tmpDirNameBuf, FALSE))
-    {
-        char buffer[1000];
-        strcpy(buffer, "SalGetTempFileName: ");
-        strcat(buffer, GetErrorText(GetLastError()));
-        return (*PackErrorHandlerPtr)(parent, IDS_PACKERR_GENERAL, buffer);
-    }
+    // Create the name of the temporary directory (feature 524: beside a target of any length)
+    CSalMaxPathBuffer tmpDirNameBuf;
+    if (tmpDirNameBuf.Get() == NULL)
+        return FALSE;
+    if (!PackMakeExtractTmpDir(parent, targetDir, archiverUID, tmpDirNameBuf, tmpDirNameBuf.Size()))
+        return FALSE;
 
     //
     // Now prepare a helper file with a list of files to extract in the %TEMP% directory
@@ -559,14 +595,21 @@ BOOL PackUniversalUncompress(HWND parent, const char* command, TPackErrorTable* 
     //
     // Now we will run an external program to unpack
     //
-    // build the command line
-    char cmdLine[PACK_CMDLINE_MAXLEN];
-    if (!PackExpandCmdLine(archiveFileName, tmpDirNameBuf, tmpListNameBuf, NULL,
-                           command, cmdLine, PACK_CMDLINE_MAXLEN, NULL))
+    // build the command line (feature 524: on the heap, checked by Windows' 32,767 units)
+    CSalMaxPathBuffer cmdLine;
+    if (cmdLine.Get() == NULL ||
+        !PackExpandCmdLine(archiveFileName, tmpDirNameBuf, tmpListNameBuf, NULL,
+                           command, cmdLine, cmdLine.Size(), NULL))
     {
         SalDeleteFile(tmpListNameBuf);
         SalRemoveDirectory(tmpDirNameBuf);
         return (*PackErrorHandlerPtr)(parent, IDS_PACKERR_CMDLNERR);
+    }
+    if (!PackCmdLineFits(parent, cmdLine))
+    {
+        SalDeleteFile(tmpListNameBuf);
+        SalRemoveDirectory(tmpDirNameBuf);
+        return FALSE;
     }
 
     // check if the command line is too long
@@ -576,15 +619,23 @@ BOOL PackUniversalUncompress(HWND parent, const char* command, TPackErrorTable* 
         SalRemoveDirectory(tmpDirNameBuf);
         // feature 186: the command line itself - a strcpy of up to PACK_CMDLINE_MAXLEN (1,040) bytes
         // into char[1000] overran the stack (the handler composes on the heap)
-        return (*PackErrorHandlerPtr)(parent, IDS_PACKERR_CMDLNLEN, cmdLine);
+        return (*PackErrorHandlerPtr)(parent, IDS_PACKERR_CMDLNLEN, cmdLine.Get());
     }
 
-    // build the current directory
-    char currentDir[MAX_PATH];
+    // build the current directory (feature 524: on the heap, then the folder Windows starts a
+    // program in; a folder above only for the program's own commands of an archiver that takes
+    // long paths - they give every path absolute)
+    CSalMaxPathBuffer initDirBuf, currentDir;
+    if (initDirBuf.Get() == NULL || currentDir.Get() == NULL)
+    {
+        SalDeleteFile(tmpListNameBuf);
+        SalRemoveDirectory(tmpDirNameBuf);
+        return FALSE;
+    }
     if (!expandInitDir)
     {
-        if (strlen(initDir) < MAX_PATH)
-            strcpy(currentDir, initDir);
+        if (strlen(initDir) < (size_t)initDirBuf.Size())
+            strcpy(initDirBuf, initDir);
         else
         {
             SalDeleteFile(tmpListNameBuf);
@@ -594,12 +645,19 @@ BOOL PackUniversalUncompress(HWND parent, const char* command, TPackErrorTable* 
     }
     else
     {
-        if (!PackExpandInitDir(archiveFileName, NULL, tmpDirNameBuf, initDir, currentDir, MAX_PATH))
+        if (!PackExpandInitDir(archiveFileName, NULL, tmpDirNameBuf, initDir, initDirBuf, initDirBuf.Size()))
         {
             SalDeleteFile(tmpListNameBuf);
             SalRemoveDirectory(tmpDirNameBuf);
             return (*PackErrorHandlerPtr)(parent, IDS_PACKERR_IDIRERR);
         }
+    }
+    if (!PackFitWorkingDir(parent, initDirBuf, currentDir, currentDir.Size(),
+                           ownCommand && SalExternalArchiverTakesLongPaths(archiverUID)))
+    {
+        SalDeleteFile(tmpListNameBuf);
+        SalRemoveDirectory(tmpDirNameBuf);
+        return FALSE;
     }
 
     // and run the external program
@@ -865,37 +923,41 @@ BOOL PackUnpackOneFile(CFilesWindow* panel, const char* archiveFileName,
         return (*PackErrorHandlerPtr)(NULL, IDS_PACKERR_INVALIDNAME);
     }
 
-    // feature 097: an external archiver gets the name on its command line and through
-    // MAX_PATH buffers below - a longer name is refused here, never cut
-    if (!PackArchiveNameFitsHandler(NULL, archiveFileName, SAL_ARCHIVE_HANDLER_EXTERNAL))
+    // feature 097: an external archiver gets the name on its command line - a name it cannot take
+    // is refused here, never cut; feature 524: by what the archiver takes, not by bytes
+    const SPackBrowseTable* browseTable = ArchiverConfig.GetUnpackerConfigTable(index);
+    int archiverUID = SalExternalArchiverUidOfCommand(browseTable->ExtractCommand);
+    if (!PackExternalArchiveNameFits(NULL, archiveFileName, archiverUID))
         return FALSE;
 
     //
     // Create a temporary directory into which we unpack the file
     //
 
-    // buffer for the full name of the temporary directory
-    char tmpDirNameBuf[MAX_PATH];
-    if (!SalGetTempFileName(targetDir, "PACK", tmpDirNameBuf, FALSE))
-    {
-        char buffer[1000];
-        strcpy(buffer, "SalGetTempFileName: ");
-        strcat(buffer, GetErrorText(GetLastError()));
-        return (*PackErrorHandlerPtr)(NULL, IDS_PACKERR_GENERAL, buffer);
-    }
+    // buffer for the full name of the temporary directory (feature 524: beside a target of any length)
+    CSalMaxPathBuffer tmpDirNameBuf;
+    if (tmpDirNameBuf.Get() == NULL)
+        return FALSE;
+    if (!PackMakeExtractTmpDir(NULL, targetDir, archiverUID, tmpDirNameBuf, tmpDirNameBuf.Size()))
+        return FALSE;
 
     //
     // Now we will run an external program to unpack
     //
-    const SPackBrowseTable* browseTable = ArchiverConfig.GetUnpackerConfigTable(index);
 
-    // build the command line
-    char cmdLine[PACK_CMDLINE_MAXLEN];
-    if (!PackExpandCmdLine(archiveFileName, tmpDirNameBuf, NULL, nameInArchive,
-                           browseTable->ExtractCommand, cmdLine, PACK_CMDLINE_MAXLEN, NULL))
+    // build the command line (feature 524: on the heap, checked by Windows' 32,767 units)
+    CSalMaxPathBuffer cmdLine;
+    if (cmdLine.Get() == NULL ||
+        !PackExpandCmdLine(archiveFileName, tmpDirNameBuf, NULL, nameInArchive,
+                           browseTable->ExtractCommand, cmdLine, cmdLine.Size(), NULL))
     {
         RemoveTemporaryDir(tmpDirNameBuf);
         return (*PackErrorHandlerPtr)(NULL, IDS_PACKERR_CMDLNERR);
+    }
+    if (!PackCmdLineFits(NULL, cmdLine))
+    {
+        RemoveTemporaryDir(tmpDirNameBuf);
+        return FALSE;
     }
 
     // check whether the command line is too long
@@ -903,16 +965,27 @@ BOOL PackUnpackOneFile(CFilesWindow* panel, const char* archiveFileName,
     {
         RemoveTemporaryDir(tmpDirNameBuf);
         // feature 186: the command line itself (a strcpy into char[1000] overran the stack)
-        return (*PackErrorHandlerPtr)(NULL, IDS_PACKERR_CMDLNLEN, cmdLine);
+        return (*PackErrorHandlerPtr)(NULL, IDS_PACKERR_CMDLNLEN, cmdLine.Get());
     }
 
-    // build the current directory
-    char currentDir[MAX_PATH];
+    // build the current directory (feature 524: on the heap, then the folder Windows starts a
+    // program in - the program's own commands give every path absolute)
+    CSalMaxPathBuffer initDirBuf, currentDir;
+    if (initDirBuf.Get() == NULL || currentDir.Get() == NULL)
+    {
+        RemoveTemporaryDir(tmpDirNameBuf);
+        return FALSE;
+    }
     if (!PackExpandInitDir(archiveFileName, NULL, tmpDirNameBuf, browseTable->ExtractInitDir,
-                           currentDir, MAX_PATH))
+                           initDirBuf, initDirBuf.Size()))
     {
         RemoveTemporaryDir(tmpDirNameBuf);
         return (*PackErrorHandlerPtr)(NULL, IDS_PACKERR_IDIRERR);
+    }
+    if (!PackFitWorkingDir(NULL, initDirBuf, currentDir, currentDir.Size(), SalExternalArchiverTakesLongPaths(archiverUID)))
+    {
+        RemoveTemporaryDir(tmpDirNameBuf);
+        return FALSE;
     }
 
     // and run the external program
