@@ -1,16 +1,16 @@
 ---
 title: Remaining code-page conversions: fix the lossy ones, sort the rest
 type: bug
-status: open
+status: in-progress
 severity: 4
 area: encoding
 source: manual
 who: agent
 created: 2026-12-20
-updated: 2026-12-21
-verified: -
+updated: 2026-12-22
+verified: 2026-12-22 55acc26d1
 effort: L
-feature: -
+feature: 526
 related: [command-line-comspec-read-wide, decide-ship-network-plugin-nethood, encoding-sites-069-chose-not-to-convert, getshobjectname-code-page-cut-server-links, sort-the-remaining-code-page-conversions, under-a-code-page-that-cannot-write-the-ui-language-loadstr]
 depends-on: []
 reason: -
@@ -138,3 +138,5 @@ Found on 2026-12-20 while checking a comparison of the Open Salamander forks mad
 - 2026-12-20 — merge note
 - 2026-12-20 — maintainer decisions 2026-12-20: never split, ten attempts
 - 2026-12-21 — dependency forbid-code-page-windows-file-calls-in-the-core done in feature 520
+- 2026-12-22 — verified at 55acc26d1: still present at 55acc26d1: sandbox probe on the before build - stream names shown as ??, list cut after 109 of 200, a COMSPEC in a CJK folder does not run the command; the rest by reading
+- 2026-12-22 — run started, feature 526

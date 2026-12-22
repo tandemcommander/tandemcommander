@@ -1,0 +1,11 @@
+# before build: Release_x64 of 55acc26d1, Windows Sandbox; COMSPEC* / LIMIT / POLICY rows from the second run (environment reload off)
+FAIL STREAM: field 'pozn\u00E1mka, smile??, ??'; copied True
+FAIL STREAM-MANY: length 4905; names missing 200 of 200; copied True; end '???????????????109, '
+PASS STREAM-ZONE: question False; copied True
+PASS SHARE: clipboard '\\B2B7464C-1A6F-4\sd\u00EDlen\u00ED_\u4E2D\u6587\f.txt'; wanted '\\B2B7464C-1A6F-4\sd\u00EDlen\u00ED_\u4E2D\u6587\f.txt'
+FAIL COMSPEC: flag file False; shell ''; windows '[#32770 'Error Executing Command Line'] [Static 2477] (123) N\u00E1zev souboru \u010Di adres\u00E1\u0159e nebo jmenovka svazku je nespr\u00E1vn\u00E1.  | [Button 1] OK'
+PASS LIMIT: limit 8160, wanted 8160
+PASS COMSPEC-A: flag file True; shell 'C:\P\my shell\cmd.exe'; windows ''; limit 8162
+INFO COMSPEC-NONE: flag file False; shell ''; windows '[#32770 'Error Executing Command Line'] [Static 2477] (87) Parametr nen\u00ED spr\u00E1vn\u00FD.  | [Button 1] OK'; limit 8185
+INFO COMSPEC-LONG: flag file False; shell ''; windows '[#32770 'Error Executing Command Line'] [Static 2477] (87) Parametr nen\u00ED spr\u00E1vn\u00FD.  | [Button 1] OK'; limit 8185
+FAIL POLICY: flag file True; windows ''
