@@ -114,3 +114,18 @@ plug-ins asking for `SALCFG_IFPATHISINACCESSIBLEGOTO` get the path when it fits 
 - An older running copy of the program: 519 **bytes** per path (its own shared fields) - the hand-over
   refuses longer paths for it.
 - Paths inside archives and plug-in file-system paths (plug-in interface, out of scope).
+
+## R9 - Starting a program by its own path (CreateProcessW, the program's path)
+
+`m524_lpa.exe <root> exe` / `m524.exe <root> exe` (a copy of `where.exe`):
+
+| program path units | long-path-aware parent | other parent |
+|---|---|---|
+| 200, 259 | started | started |
+| 260, 300, 1,000 | FAIL 206 | FAIL 2 |
+
+- **Decision**: a program the program starts (an external archiver, found by the archivers
+  auto-configuration in a folder of its list) has Windows' classic limit, **259 UTF-16 units**, for its
+  own path. The shared in-place list edit (259 units) therefore matches Windows' limit for the
+  auto-configuration folders; the archivers' configured program paths are held for 259 units of any
+  characters (`3 * MAX_PATH` bytes), not 261 bytes.

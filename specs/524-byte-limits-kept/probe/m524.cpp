@@ -199,6 +199,25 @@ static void SevenZip(const wchar_t* exe)
     }
 }
 
+// exe: CreateProcessW of a program whose own path has N units (a copy of where.exe, a console program)
+static void Exe()
+{
+    wchar_t sys[MAX_PATH];
+    GetSystemDirectoryW(sys, MAX_PATH);
+    std::wstring src = std::wstring(sys) + L"\\where.exe";
+    int sizes[] = {200, 259, 260, 300, 1000};
+    for (int s : sizes)
+    {
+        std::wstring d = MakeDeep(s - 6, 0x6F23, L"exe"); // + "\w.exe" = 6 units
+        std::wstring f = d + L"\\w.exe";
+        CopyFileW(Ext(src).c_str(), Ext(f).c_str(), FALSE);
+        DWORD code = 0;
+        std::string out;
+        DWORD err = RunWait(L"\"" + f + L"\" /?", Root.c_str(), &code, &out);
+        wprintf(L"exe units=%d createprocess=%s err=%lu\n", (int)f.size(), err == 0 ? L"OK" : L"FAIL", err);
+    }
+}
+
 int wmain(int argc, wchar_t** argv)
 {
     if (argc < 3)
@@ -210,6 +229,8 @@ int wmain(int argc, wchar_t** argv)
         Cwd();
     else if (mode == L"icon")
         Icon();
+    else if (mode == L"exe")
+        Exe();
     else if (mode == L"7z" && argc > 3)
         SevenZip(argv[3]);
     return 0;

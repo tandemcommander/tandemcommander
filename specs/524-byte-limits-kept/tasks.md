@@ -44,7 +44,7 @@
 
 **Independent test**: probe rows ARC7Z-LIST/UNPACK/PACK in a 300-unit CJK folder with 7-Zip configured as an external archiver.
 
-- [ ] T017 [US4] `src/pack3.cpp`, `src/pack.h`: external-archiver name rule by archiver (7-Zip extended, RAR classic units), heap command line checked by `SAL_PATHFIT_CMDLINE`, heap expansion buffer, working folder through `SalFitWorkingDirU8`
+- [ ] T017 [US4] `src/pack3.cpp`, `src/pack.h`: external-archiver name rule by archiver (7-Zip extended, RAR classic units), heap command line checked by `SAL_PATHFIT_CMDLINE`, heap expansion buffer (`SPackExpData::Buffer`, a file name of 255 units), working folder through `SalFitWorkingDirU8`; the archivers' program paths (configuration fields, `PackExpExeName`) held for 259 units of any characters (research R9)
 - [ ] T018 [US4] `src/pack1.cpp` (list, unpack, extract one file) and `src/pack2.cpp` (pack, delete): heap temporary folder / list names / current folder; byte checks removed where the buffers grew
 - [ ] T019 [US4] Probe rows ARC7Z-* in `probe/pr524_probe.ps1`
 
