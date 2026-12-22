@@ -36,9 +36,9 @@
 
 **Independent test**: probe row HOTPATH-600 (assign through the registry, restart, Go to hot path 1).
 
-- [ ] T014 [US3] `src/mainwnd1.cpp` (`SetUnescapedHotPath`, `GetExpandedHotPath`, registry load), `src/fileswn1.cpp`, `src/drivelst.cpp`, `src/salamdr3.cpp`, `src/salamdr1.cpp` (`-aj`): heap buffers, limit = Windows' limit of the expansion
-- [ ] T015 [US3] `src/dialogs4.cpp` (hot path page), `src/jumplist.cpp`, `src/cfgimport.cpp`: heap buffers; the jump list leaves out what it cannot take
-- [ ] T016 [US3] Probe rows HOTPATH-* in `probe/pr524_probe.ps1`
+- [X] T014 [US3] `src/mainwnd1.cpp` (`SetUnescapedHotPath`, `GetExpandedHotPath`, registry load), `src/fileswn1.cpp`, `src/drivelst.cpp`, `src/salamdr3.cpp`, `src/salamdr1.cpp` (`-aj`): heap buffers, limit = Windows' limit of the expansion
+- [X] T015 [US3] `src/dialogs4.cpp` (hot path page), `src/jumplist.cpp`, `src/cfgimport.cpp`: heap buffers; the jump list leaves out what it cannot take
+- [X] T016 [US3] Probe rows HOTPATH-* in `probe/pr524_probe.ps1`
 
 ## Phase 6: User Story 4 - External archivers (P2)
 

@@ -7,6 +7,7 @@
 #include "versinfo.rh2"
 #include "jumplist.h"
 #include "mainwnd.h"
+#include "salheapstr.h" // feature 524
 //#include "propvarutil.h"
 
 //#pragma comment(lib,"Shlwapi.lib")
@@ -155,9 +156,14 @@ DEFINE_PROPERTYKEY(PKEY_AppUserModel_IsDestListSeparator, 0x9F4C2855, 0x9F79, 0x
 // (GetCommandLineW), so the ACP-mangled path never matched. Wide throughout.
 HRESULT CreateShellLink(const char* path, const char* name, IShellLinkW** psl)
 {
-    char params[HOTPATHITEM_MAXPATH + 100];
-    sprintf(params, "-AJ \"%s\"", path);
-    if (strlen(params) < INFOTIPSIZE) // length limit for W2K+ when using SetArguments
+    // feature 524: on the heap (a hot path may be as long as any path Windows opens); the limit of
+    // SetArguments is counted as Windows counts it, in UTF-16 units - a hot path whose arguments do
+    // not fit is left out of the jump list, never cut
+    CSalHeapString params;
+    WCHAR* paramsW = NULL;
+    if (params.Printf("-AJ \"%s\"", path))
+        paramsW = SalU8ToWAlloc(params.Text());
+    if (paramsW != NULL && wcslen(paramsW) < INFOTIPSIZE) // length limit for W2K+ when using SetArguments
     {
         HRESULT hres;
         IShellLinkW* ret;
@@ -171,9 +177,7 @@ HRESULT CreateShellLink(const char* path, const char* name, IShellLinkW** psl)
 
             // Set path, parameters, icon and description.
             ret->SetPath(pathName);
-            WCHAR paramsW[HOTPATHITEM_MAXPATH + 100];
-            if (SalU8ToW(params, -1, paramsW, _countof(paramsW)) != 0)
-                ret->SetArguments(paramsW);
+            ret->SetArguments(paramsW);
             WCHAR desc[MAX_PATH];
             WCHAR* wPath = SalU8ToWAlloc(path);
             if (wPath != NULL)
@@ -210,11 +214,13 @@ HRESULT CreateShellLink(const char* path, const char* name, IShellLinkW** psl)
         else
             TRACE_E("CreateShellLink: CoCreateInstance(CLSID_ShellLink) failed!");
 
+        free(paramsW);
         *psl = ret;
         return hres;
     }
     else
     {
+        free(paramsW);
         TRACE_E("CreateShellLink: too long hot-path!");
         *psl = NULL;
         return E_FAIL;
@@ -237,11 +243,13 @@ HRESULT AddTasksToList(ICustomDestinationList* pcdl)
             if (MainWindow->HotPaths.GetVisible(i))
             {
                 char name[MAX_PATH];
-                char path[HOTPATHITEM_MAXPATH];
                 name[0] = 0;
-                path[0] = 0;
                 MainWindow->HotPaths.GetDisplayName(i, name, MAX_PATH); // feature 047: name, else path
-                MainWindow->HotPaths.GetPath(i, path, HOTPATHITEM_MAXPATH);
+                CSalHeapString pathStr; // feature 524: the path whole, on the heap
+                int pathLen = MainWindow->HotPaths.GetPathLen(i);
+                if (pathLen > 0 && pathStr.Copy("", pathLen))
+                    MainWindow->HotPaths.GetPath(i, pathStr.Get(), pathStr.Size());
+                const char* path = pathStr.Text();
                 if (name[0] != 0 && path[0] != 0)
                 {
                     hr = CreateShellLink(path, name, &psl);

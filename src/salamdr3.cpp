@@ -4610,7 +4610,10 @@ DWORD OnDirectoryKeyDown(DWORD keyCode, HWND hDialog, int editID, int editBufSiz
 
 void InvokeDirectoryMenuCommand(DWORD cmd, HWND hDialog, int editID, int editBufSize)
 {
-    char path[2 * MAX_PATH];
+    CSalMaxPathBuffer pathBuf; // feature 524: a panel's location or hot path whole (was 2 * MAX_PATH bytes)
+    char* path = pathBuf.Get();
+    if (path == NULL)
+        return;
     BOOL setPathToEdit = FALSE;
     switch (cmd)
     {
@@ -4646,7 +4649,7 @@ void InvokeDirectoryMenuCommand(DWORD cmd, HWND hDialog, int editID, int editBuf
         if (panel != NULL)
         {
             // feature 097: a location that does not fit 'path' is refused, never offered cut
-            if (panel->GetGeneralPath(path, 2 * MAX_PATH, TRUE) || strlen(path) != 2 * MAX_PATH - 1)
+            if (panel->GetGeneralPath(path, pathBuf.Size(), TRUE) || (int)strlen(path) != pathBuf.Size() - 1)
                 setPathToEdit = TRUE;
             else
                 SalMessageBox(hDialog, LoadStr(IDS_TOOLONGPATH), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
@@ -4659,7 +4662,7 @@ void InvokeDirectoryMenuCommand(DWORD cmd, HWND hDialog, int editID, int editBuf
         // hot path
         if (cmd >= DIRECTORY_COMMAND_HOTPATHF && cmd <= DIRECTORY_COMMAND_HOTPATHL)
         {
-            if (MainWindow->GetExpandedHotPath(hDialog, cmd - DIRECTORY_COMMAND_HOTPATHF, path, 2 * MAX_PATH))
+            if (MainWindow->GetExpandedHotPath(hDialog, cmd - DIRECTORY_COMMAND_HOTPATHF, path, pathBuf.Size()))
                 setPathToEdit = TRUE;
         }
         else

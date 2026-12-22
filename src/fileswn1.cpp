@@ -2561,8 +2561,8 @@ void CFilesWindow::GotoHotPath(int index)
     if (index < 0 || index >= HOT_PATHS_COUNT)
         return;
     //---  switch to a hot path
-    char path[2 * MAX_PATH];
-    if (MainWindow->GetExpandedHotPath(HWindow, index, path, 2 * MAX_PATH))
+    CSalMaxPathBuffer path; // feature 524: any path Windows opens (was 2 * MAX_PATH bytes)
+    if (path.Get() != NULL && MainWindow->GetExpandedHotPath(HWindow, index, path, path.Size()))
         ChangeDir(path);
 }
 
@@ -2571,8 +2571,10 @@ BOOL CFilesWindow::SetUnescapedHotPath(int index)
     CALL_STACK_MESSAGE2("CFilesWindow::SetUnescapedHotPath(%d)", index);
     if (index < 0 || index >= HOT_PATHS_COUNT)
         return FALSE;
-    char path[2 * MAX_PATH];
-    if (!GetGeneralPath(path, 2 * MAX_PATH, TRUE) && strlen(path) == 2 * MAX_PATH - 1) // feature 097: a cut path is never stored
+    CSalMaxPathBuffer path; // feature 524: the panel's location whole (was 2 * MAX_PATH bytes)
+    if (path.Get() == NULL)
+        return FALSE;
+    if (!GetGeneralPath(path, path.Size(), TRUE) && (int)strlen(path) == path.Size() - 1) // feature 097: a cut path is never stored
     {
         SalMessageBox(HWindow, LoadStr(IDS_TOOLONGPATH), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
         return FALSE;
@@ -2586,8 +2588,10 @@ BOOL CFilesWindow::SetUnescapedHotPathToEmptyPos()
     int index = MainWindow->GetUnassignedHotPathIndex();
     if (index != -1)
     {
-        char path[2 * MAX_PATH];
-        if (!GetGeneralPath(path, 2 * MAX_PATH, TRUE) && strlen(path) == 2 * MAX_PATH - 1) // feature 097: a cut path is never stored
+        CSalMaxPathBuffer path; // feature 524: the panel's location whole (was 2 * MAX_PATH bytes)
+        if (path.Get() == NULL)
+            return FALSE;
+        if (!GetGeneralPath(path, path.Size(), TRUE) && (int)strlen(path) == path.Size() - 1) // feature 097: a cut path is never stored
         {
             SalMessageBox(HWindow, LoadStr(IDS_TOOLONGPATH), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
             return FALSE;

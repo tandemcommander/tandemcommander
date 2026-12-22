@@ -1933,10 +1933,19 @@ static int CfgImpCountHotPaths(CCfgImpRun* run)
 // the same stored path (trailing backslash ignored, the file system's case rule)
 static BOOL CfgImpSameHotPath(const char* a, const char* b)
 {
-    char ta[HOTPATHITEM_MAXPATH], tb[HOTPATHITEM_MAXPATH];
-    if (!SalCfgImpTrimTrailingSlash(a, ta, HOTPATHITEM_MAXPATH) || !SalCfgImpTrimTrailingSlash(b, tb, HOTPATHITEM_MAXPATH))
-        return strcmp(a, b) == 0;
-    return SalPathEqualOrdinalCI(ta, tb);
+    // feature 524: on the heap, as long as the paths (HOTPATHITEM_MAXPATH is far too big for the stack)
+    int sa = (int)strlen(a) + 1;
+    int sb = (int)strlen(b) + 1;
+    char* ta = (char*)malloc(sa);
+    char* tb = (char*)malloc(sb);
+    BOOL same;
+    if (ta == NULL || tb == NULL || !SalCfgImpTrimTrailingSlash(a, ta, sa) || !SalCfgImpTrimTrailingSlash(b, tb, sb))
+        same = strcmp(a, b) == 0;
+    else
+        same = SalPathEqualOrdinalCI(ta, tb);
+    free(ta);
+    free(tb);
+    return same;
 }
 
 // the reason to flag a stored hot path or command (0 = none)
@@ -1960,7 +1969,13 @@ static BOOL CfgImpPlanHotPaths(CCfgImpRun* run, CCfgImpGroup* g)
     memset(src, 0, sizeof(src));
     SalCfgImpParseHotPaths(SalCfgKeyFind(run->Snapshot, "Hot Paths"), run->Sources[run->Chosen].ConfigVersion, MAX_PATH,
                            HOTPATHITEM_MAXPATH, src);
-    char curPath[HOTPATHITEM_MAXPATH];
+    char* curPath = (char*)malloc(HOTPATHITEM_MAXPATH); // feature 524: far too big for the stack
+    if (curPath == NULL)
+    {
+        SalCfgImpFreeHotPaths(src, HOT_PATHS_COUNT);
+        return FALSE;
+    }
+    curPath[0] = 0;
     char curName[MAX_PATH];
     BOOL occupied[HOT_PATHS_COUNT];
     int i;
@@ -2017,6 +2032,7 @@ static BOOL CfgImpPlanHotPaths(CCfgImpRun* run, CCfgImpGroup* g)
             free(newLabel);
         }
         SalCfgImpFreeHotPaths(src, HOT_PATHS_COUNT);
+        free(curPath);
         return TRUE;
     }
 
@@ -2083,6 +2099,7 @@ static BOOL CfgImpPlanHotPaths(CCfgImpRun* run, CCfgImpGroup* g)
         free(label);
     }
     SalCfgImpFreeHotPaths(src, HOT_PATHS_COUNT);
+    free(curPath);
     return TRUE;
 }
 

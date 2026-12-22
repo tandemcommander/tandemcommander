@@ -135,6 +135,7 @@ void CHotPathsBar::OnGetToolTip(LPARAM lParam)
         if (MainWindow->HotPaths.GetPathLen(index) > 0)
         {
             MainWindow->HotPaths.GetPath(index, tt->Buffer, TOOLTIP_TEXT_MAX);
+            SalU8TrimIncompleteTail(tt->Buffer); // feature 524: a long hot path's tooltip never ends in half a letter
         }
     }
 }

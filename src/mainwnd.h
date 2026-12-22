@@ -83,7 +83,12 @@ protected:
 // used in the configuration dialog and specifies the maximum allowed length of CHotPathItem::Path
 // we keep some margin because the path may contain long variables that will "shrink" to just a few characters after expansion,
 // for example $[SystemDrive] -> C:
-#define HOTPATHITEM_MAXPATH (4 * MAX_PATH)
+// Feature 524: a hot path may be any path Windows opens (SAL_MAX_PATH_UTF8 bytes, every '$' doubled
+// when stored); it was 4 * MAX_PATH bytes, which refused a folder of 174 CJK letters. Never a stack
+// buffer of this size: read a hot path with GetPathLen + heap.
+#define HOTPATHITEM_MAXPATH (2 * SAL_MAX_PATH_UTF8)
+
+class CSalHeapString; // common/salheapstr.h (feature 524)
 
 struct CHotPathItem
 {
@@ -223,6 +228,8 @@ public:
     // feature 047: the label every surface displays - the custom name if set,
     // otherwise the path in its user-visible form ('$$' collapsed to '$')
     void GetDisplayName(int index, char* buffer, int bufferSize);
+    // feature 524: the same label whole, on the heap; FALSE when memory is low
+    BOOL GetDisplayNameAlloc(int index, CSalHeapString& out);
 
     void GetName(int index, char* buffer, int bufferSize)
     {

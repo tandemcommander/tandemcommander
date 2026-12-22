@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     Feature 524 probe: the places that limited a path in UTF-8 bytes (097, 101) take what Windows
     takes, counted in UTF-16 units - and refuse, never cut, what does not fit.
@@ -323,6 +323,34 @@ function Hot-Row([string]$kind, [int]$units) {
     }
 }
 
+# a long hot path without a name is saved (Save configuration, 687) and read back by a second start:
+# PASS = the stored path is the folder whole, the stored name is the path or empty, and the second
+# instance goes to the folder
+function Hot-Save-Row([string]$kind, [int]$units) {
+    $Case = 'HOT-SAVE-' + $kind + $units
+    Run-Row $Case {
+        $f = Deep ($Root + '\' + $Case) $kind $units
+        Reg-Set 'Hot Paths\1' 'Name' '' String
+        Reg-Set 'Hot Paths\1' 'Path' $f String
+        Reg-Set 'Hot Paths\1' 'Visible' 1 DWord
+        $id = Start-LR $StartDir $StartDir; $script:RowId = $id
+        [void](Serve $id 5)
+        Post-Cmd (Get-Main $id) 687   # CM_SAVECONFIG
+        $r1 = Serve $id 10
+        $p = Reg-Get 'Hot Paths\1' 'Path'; $n = Reg-Get 'Hot Paths\1' 'Name'
+        $okSave = ($p -ceq $f) -and (($null -eq $n) -or ($n -eq '') -or ($n -ceq $f))
+        Row $Case 'SAVE' (V $okSave) ("stored path {0} units, whole {1}; stored name {2} units; windows: {3}" -f $(if ($p) { $p.Length } else { 0 }), ($p -ceq $f), $(if ($n) { $n.Length } else { 0 }), (Msgs $r1))
+        End-Row $Case $id $null $before; $script:RowId = 0
+        $before = Reports
+        $id2 = Start-LR $StartDir $StartDir; $script:RowId = $id2
+        [void](Serve $id2 5)
+        Post-Cmd (Get-Main $id2) 2400   # CM_ACTIVEHOTPATH_MIN + 0
+        $r = Serve $id2 10
+        $loc = Get-Loc $id2
+        Row $Case 'RUN' (V (Same-Loc $loc $f)) ("second start, hot path 1: panel {0}; windows: {1}" -f (Desc-Loc $loc $f), (Msgs $r))
+    }
+}
+
 # ---- external archiver (7-Zip console program, .arj) ----------------------------------------------
 function Set-7zPath([string]$path) {
     foreach ($k in (Get-ChildItem ($Key + '\Configuration\Packers & Unpackers\Predefined Packers') -ErrorAction SilentlyContinue)) {
@@ -608,6 +636,7 @@ try {
     }
     if (Want 'CFGC') { Cfgc-Row }
     Hot-Row 'C' 600
+    Hot-Save-Row 'C' 600
     Arc-Rows
     Um-Rows
     Rescue-Rows

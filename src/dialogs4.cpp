@@ -24,6 +24,7 @@
 #include "gui.h"
 #include "salclip.h"    // SalUMItemTextFits (feature 516)
 #include "salelbtext.h" // SalElbDisplayCopyU8 (feature 516)
+#include "salheapstr.h" // feature 524
 
 //****************************************************************************
 //
@@ -2995,9 +2996,17 @@ void CCfgPageHotPath::Validate(CTransferInfo& ti)
             }
             if (Config->GetPathLen(i) > 0) // feature 047: the path defines the slot
             {
-                char path[HOTPATHITEM_MAXPATH];
-                Config->GetPath(i, path, HOTPATHITEM_MAXPATH);
-                if (!ValidateHotPath(HWindow, path, errorPos1, errorPos2))
+                // feature 524: on the heap (a hot path may be as long as any path Windows opens)
+                CSalHeapString pathStr;
+                if (!pathStr.Copy("", Config->GetPathLen(i)))
+                {
+                    SetCursor(hOldCur);
+                    TRACE_E(LOW_MEMORY);
+                    ti.ErrorOn(IDC_HOTPATH_PATH);
+                    return;
+                }
+                Config->GetPath(i, pathStr.Get(), pathStr.Size());
+                if (!ValidateHotPath(HWindow, pathStr.Text(), errorPos1, errorPos2))
                 {
                     ListView_SetItemState(HListView, i, LVIS_SELECTED, LVIS_SELECTED);
                     ListView_EnsureVisible(HListView, i, FALSE);
@@ -3024,7 +3033,7 @@ void CCfgPageHotPath::Validate(CTransferInfo& ti)
 }
 
 extern char HotPathSetBufferName[MAX_PATH];
-extern char HotPathSetBufferPath[HOTPATHITEM_MAXPATH];
+extern CSalHeapString HotPathSetBufferPath; // feature 524: the escaped path whole
 
 void CCfgPageHotPath::Transfer(CTransferInfo& ti)
 {
@@ -3036,7 +3045,7 @@ void CCfgPageHotPath::Transfer(CTransferInfo& ti)
 
         if (EditMode)
         {
-            Config->Set(EditIndex, HotPathSetBufferName, HotPathSetBufferPath);
+            Config->Set(EditIndex, HotPathSetBufferName, HotPathSetBufferPath.Text());
             Config->SetIconIndex(EditIndex, 0); // feature 047: a fresh assignment starts with the default icon
         }
 

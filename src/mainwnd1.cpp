@@ -22,6 +22,7 @@
 #include "execute.h"
 #include "jumplist.h"
 #include "salclipcheck.h" // feature 375
+#include "salheapstr.h" // feature 524
 
 #include "versinfo.rh2"
 
@@ -76,6 +77,45 @@ static void UnescapeHotPathDollars(const char* src, char* dst, int dstSize)
         *d++ = *s++;
     }
     *d = 0;
+}
+
+// feature 524: a hot path's name or path value whole (neither has a fixed length any more; a
+// buffer too small for the stored text used to fail with a "more data" message at start-up and
+// leave the slot empty); FALSE (and 'out' empty) when the value is missing or unreadable
+static BOOL ReadHotPathValue(HKEY key, const char* name, CSalHeapString& out)
+{
+    out.Free();
+    DWORD size = 0;
+    if (!GetSize(key, name, REG_SZ, size) || size == 0 || size > (DWORD)HOTPATHITEM_MAXPATH)
+        return FALSE;
+    char* buf = (char*)malloc(size + 1);
+    if (buf == NULL)
+        return FALSE;
+    if (!GetValue(key, name, REG_SZ, buf, size + 1))
+    {
+        free(buf);
+        return FALSE;
+    }
+    buf[size] = 0;
+    out.Adopt(buf, size + 1);
+    return TRUE;
+}
+
+// feature 524: the label of a slot whole (see GetDisplayName); FALSE when memory is low
+BOOL CHotPathItems::GetDisplayNameAlloc(int index, CSalHeapString& out)
+{
+    out.Free();
+    if (index < 0 || index >= HOT_PATHS_COUNT)
+        return out.Copy("");
+    if (Items[index].Name != NULL && Items[index].Name[0] != 0)
+        return out.Copy(Items[index].Name);
+    if (Items[index].Path == NULL)
+        return out.Copy("");
+    size_t len = strlen(Items[index].Path);
+    if (!out.Copy("", len))
+        return FALSE;
+    UnescapeHotPathDollars(Items[index].Path, out.Get(), (int)len + 1);
+    return TRUE;
 }
 
 void CHotPathItems::GetDisplayName(int index, char* buffer, int bufferSize)
@@ -243,9 +283,9 @@ BOOL CHotPathItems::Save(HKEY hKey)
                 // feature 047: the Name value keeps its pre-047 on-disk meaning - the
                 // effective label (custom name, otherwise the user-visible path text) -
                 // so older builds read this configuration without any loss
-                char name[HOTPATHITEM_MAXPATH];
-                GetDisplayName(i, name, HOTPATHITEM_MAXPATH);
-                SetValue(actKey, SALAMANDER_HOTPATHS_NAME, REG_SZ, name, -1);
+                CSalHeapString name; // feature 524: the label whole (a long path's label is the path)
+                GetDisplayNameAlloc(i, name);
+                SetValue(actKey, SALAMANDER_HOTPATHS_NAME, REG_SZ, name.Text(), -1);
                 SetValue(actKey, SALAMANDER_HOTPATHS_PATH, REG_SZ, path, -1);
                 SetValue(actKey, SALAMANDER_HOTPATHS_VISIBLE, REG_DWORD, &visible, sizeof(DWORD));
                 if (iconIndex != 0)
@@ -271,19 +311,33 @@ BOOL CHotPathItems::Load(HKEY hKey)
         {
             // when there were only 10 hot paths, the tenth entry was stored under key '0', so we attempt to load it here
             int index = (i == 0) ? 9 : i - 1;
-            char name[MAX_PATH];
-            char path[HOTPATHITEM_MAXPATH];
+            // feature 524: the name and the path are read whole (were MAX_PATH and 4 * MAX_PATH bytes)
+            CSalHeapString nameStr;
+            CSalHeapString pathStr;
             DWORD visible;
-            name[0] = 0;
-            path[0] = 0;
             visible = TRUE;
-            GetValue(actKey, SALAMANDER_HOTPATHS_NAME, REG_SZ, name, MAX_PATH);
-            CleanName(name);
-            if (GetValue(actKey, SALAMANDER_HOTPATHS_PATH, REG_SZ, path, HOTPATHITEM_MAXPATH))
+            if (!ReadHotPathValue(actKey, SALAMANDER_HOTPATHS_NAME, nameStr))
+                nameStr.Copy("");
+            char* name = nameStr.Get();
+            if (name != NULL)
+                CleanName(name);
+            if (ReadHotPathValue(actKey, SALAMANDER_HOTPATHS_PATH, pathStr))
             {
-                if (Configuration.ConfigVersion < 47)            // the old path limit was MAX_PATH, so it fits with expansion
-                    DuplicateDollars(path, HOTPATHITEM_MAXPATH); // if the path is long and contains '$', the end might be truncated; we ignore it
+                if (Configuration.ConfigVersion < 47) // the old path limit was MAX_PATH: double its '$' (room for all of them)
+                {
+                    CSalHeapString escaped;
+                    if (escaped.Copy(pathStr.Text(), strlen(pathStr.Text())))
+                    {
+                        DuplicateDollars(escaped.Get(), escaped.Size());
+                        pathStr.Swap(escaped);
+                    }
+                }
             }
+            else
+                pathStr.Copy("");
+            const char* path = pathStr.Text();
+            if (name == NULL)
+                name = (char*)"";
             GetValue(actKey, SALAMANDER_HOTPATHS_VISIBLE, REG_DWORD, &visible, sizeof(DWORD));
             DWORD iconIndex = 0;
             GetValue(actKey, SALAMANDER_HOTPATHS_ICON, REG_DWORD, &iconIndex, sizeof(DWORD));
@@ -293,10 +347,13 @@ BOOL CHotPathItems::Load(HKEY hKey)
             // entry is unnamed and its label keeps following the path
             if (name[0] != 0)
             {
-                char pathText[HOTPATHITEM_MAXPATH];
-                UnescapeHotPathDollars(path, pathText, HOTPATHITEM_MAXPATH);
-                if (strcmp(name, pathText) == 0)
-                    name[0] = 0;
+                CSalHeapString pathText;
+                if (pathText.Copy("", strlen(path)))
+                {
+                    UnescapeHotPathDollars(path, pathText.Get(), pathText.Size());
+                    if (strcmp(name, pathText.Text()) == 0)
+                        name = (char*)"";
+                }
             }
 
             Set(index, name, path, visible);
@@ -1306,14 +1363,15 @@ void CMainWindow::RefreshDirs()
 
 // for passing the path to the configuration dialog
 char HotPathSetBufferName[MAX_PATH];
-char HotPathSetBufferPath[HOTPATHITEM_MAXPATH];
+CSalHeapString HotPathSetBufferPath; // feature 524: the escaped path whole (was 4 * MAX_PATH bytes)
 
 BOOL CMainWindow::SetUnescapedHotPath(int index, const char* path)
 {
-    // feature 097: the one place every route stores a hot path through. A hot path is expanded
-    // into buffers of 2 * MAX_PATH bytes when it is used, so a longer one could never be used -
-    // and the copies below would cut it (the cut path would then be the stored hot path).
-    if (strlen(path) >= 2 * MAX_PATH)
+    // feature 097: the one place every route stores a hot path through; never a cut path.
+    // Feature 524: a hot path is expanded into SAL_MAX_PATH_UTF8 bytes when it is used, so that is
+    // the limit (a panel's location is itself within Windows' limit; 2 * MAX_PATH bytes refused a
+    // folder of 174 CJK letters)
+    if (strlen(path) >= SAL_MAX_PATH_UTF8)
     {
         SalMessageBox(HWindow, LoadStr(IDS_TOOLONGPATH), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
         return FALSE;
@@ -1323,8 +1381,9 @@ BOOL CMainWindow::SetUnescapedHotPath(int index, const char* path)
         // switch to the buffer so that Cancel works
         // feature 047: no name auto-fill - the entry displays its path until named
         HotPathSetBufferName[0] = 0;
-        lstrcpyn(HotPathSetBufferPath, path, HOTPATHITEM_MAXPATH);
-        DuplicateDollars(HotPathSetBufferPath, HOTPATHITEM_MAXPATH);
+        if (!HotPathSetBufferPath.Copy(path, strlen(path))) // room for every '$' doubled
+            return FALSE;
+        DuplicateDollars(HotPathSetBufferPath.Get(), HotPathSetBufferPath.Size());
         // open the HotPaths page and edit item index
         PostMessage(HWindow, WM_USER_CONFIGURATION, 1, index);
     }
@@ -1332,10 +1391,11 @@ BOOL CMainWindow::SetUnescapedHotPath(int index, const char* path)
     {
         // push the value directly
         // feature 047: no name auto-fill - the entry displays its path until named
-        char buff[HOTPATHITEM_MAXPATH];
-        lstrcpyn(buff, path, HOTPATHITEM_MAXPATH);
-        DuplicateDollars(buff, HOTPATHITEM_MAXPATH);
-        HotPaths.Set(index, "", buff);
+        CSalHeapString buff;
+        if (!buff.Copy(path, strlen(path))) // room for every '$' doubled
+            return FALSE;
+        DuplicateDollars(buff.Get(), buff.Size());
+        HotPaths.Set(index, "", buff.Text());
         HotPaths.SetIconIndex(index, 0); // feature 047: a fresh assignment starts with the default icon
         // a change occurred, rebuild the Hot Path Bar
         if (HPToolBar != NULL && HPToolBar->HWindow != NULL)
@@ -1348,9 +1408,10 @@ BOOL CMainWindow::SetUnescapedHotPath(int index, const char* path)
 
 BOOL CMainWindow::GetExpandedHotPath(HWND hParent, int index, char* buffer, int bufferSize)
 {
-    // the buffer should be 2 * MAX_PATH in size
-    if (bufferSize != 2 * MAX_PATH)
-        TRACE_E("CMainWindow::GetExpandedHotPath: invalid buffer size!");
+    // feature 524: the buffer is SAL_MAX_PATH_UTF8 bytes (CSalMaxPathBuffer; was 2 * MAX_PATH): the
+    // expansion of any hot path Windows can open fits it
+    if (bufferSize < SAL_MAX_PATH_UTF8)
+        TRACE_E("CMainWindow::GetExpandedHotPath: the buffer is smaller than SAL_MAX_PATH_UTF8!");
 
     // if the path is not defined, we can exit immediately
     int pathLen = HotPaths.GetPathLen(index);

@@ -119,3 +119,31 @@ Every END row PASS (no crash, no report); registry restored identical every run.
   HAND-C600 PASS (before FAIL); HAND-OLDRECV-C600 PASS (an older running copy is not asked: "too long", its
   panel unchanged); HAND-OLDRECV-SHORT, HAND-OLDREQ-SHORT PASS (short paths both ways between versions);
   CFGC-A300 PASS (before FAIL: the cut name was used, "file not found", the program started).
+
+### T014-T016 - US3 hot paths
+
+- `src/mainwnd.h`: `HOTPATHITEM_MAXPATH` = `2 * SAL_MAX_PATH_UTF8` (any path Windows opens, every `$` doubled
+  when stored; was `4 * MAX_PATH` bytes) - never a stack buffer of that size; `GetDisplayNameAlloc`.
+- `src/mainwnd1.cpp`: `Load` reads Name and Path whole (`ReadHotPathValue`: `GetSize` + heap; a value over
+  the old 1,040 / 260-byte buffers used to fail with a "more data" message and leave the slot empty, and the
+  next save then wrote the empty slot - the hot path was lost); the pre-47 `$` doubling on the heap; `Save`
+  writes the label whole; `SetUnescapedHotPath` refuses only what does not fit `SAL_MAX_PATH_UTF8` (was
+  `2 * MAX_PATH` bytes: a folder of 174 CJK letters) and escapes on the heap; `HotPathSetBufferPath` is a
+  `CSalHeapString`; `GetExpandedHotPath` takes a `SAL_MAX_PATH_UTF8` buffer.
+- Callers with `CSalMaxPathBuffer`: `src/fileswn1.cpp` (`GotoHotPath`, `SetUnescapedHotPath`,
+  `SetUnescapedHotPathToEmptyPos`), `src/drivelst.cpp` (context menu of a hot path in the drive list),
+  `src/salamdr3.cpp` (`InvokeDirectoryMenuCommand`: hot path and panel location into a dialog field - the
+  field's own size still decides, refused when it does not fit). `-AJ` (jump list) already expands into the
+  US2 `CSalMaxPathBuffer`.
+- `src/dialogs4.cpp` (hot path page `Validate`: the path on the heap), `src/jumplist.cpp` (arguments on the
+  heap, the `SetArguments` limit counted in UTF-16 units: an entry that does not fit is left out, never
+  cut), `src/cfgimport.cpp` (`CfgImpSameHotPath` and the current path on the heap - two stack arrays of
+  `HOTPATHITEM_MAXPATH` would now be 393 KB), `src/toolbar7.cpp` (a hot path button's tooltip is cut at a
+  whole letter; finding on the way, severity 2: `lstrcpyn` could end it in half a letter).
+- Labels (menus, list of the page, jump-list title) stay `MAX_PATH` bytes for display, cut at a whole letter
+  (`GetDisplayName`, feature 047) - text shown, not a path used.
+- Probe: HOT-C600 PASS (before FAIL: the panel stayed in the start folder); new row HOT-SAVE-C600 (a long hot
+  path without a name: Save configuration, then a second start goes to it) PASS 3/3 on the new build, FAIL
+  SAVE + RUN on `main` (the stored path came back empty - the configured hot path was lost on the first
+  save). Assigning a hot path with Ctrl+Shift+digit needs real keyboard state: NOT DRIVEN (release
+  checklist).
