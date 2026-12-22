@@ -1,0 +1,5 @@
+ftp215_probe (feature 215), expect: fixed
+Program : D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe
+Date    : 2026-12-22 15:45; desktop 'tc_probe_22592'; ACP 1250; registry key existed True; export SHA-256 A5419B1EC07D944FFA51BAA5FFC28C9C94EAC45E0D86C45C2A9E2AD35AE52792
+Server  : ftpmini.py on 127.0.0.1:2121 - up; the long name has 514 bytes of UTF-8
+

@@ -99,3 +99,19 @@ empty), `SalPathNameRoomU8` (min(255, what is left after the folder)), `SalUtf16
 - re-deep unchanged (renamed or a box; the END row proves the program alive).
 - `quickstart.md` passed `-Expect after`; the FTP probe has no such parameter, the Renamer probe
   takes `fixed` - corrected.
+
+## Measured after (branch 529, Debug x64)
+
+- `saltests`: 663,205 checks, 0 failed (`TestPathJoin529`).
+- Encoding guard `--strict` TOTAL 0; `check_path_buffers` 0 findings; `check_plugin_services` 0;
+  `check_cp_calls` OK.
+- `probe/ren529_probe.ps1 -Expect fixed` -> `probe/result_ren_after.txt`: **PASS 36 / FAIL 0**
+  (before 22 / 14). deep-guard renames at the bottom of 4,100 levels; re-deep shows the
+  expression's "Stack overflow" box and the program lives; man-wrap refuses "lines must match".
+- `probe/ftp529_probe.ps1` -> `probe/result_ftp_after.txt`: **PASS 20 / FAIL 1** (before 5 / 16).
+  The FAIL is VIEW (the core's disk cache keeps feature 260's byte rule for plug-ins) - out of
+  scope, Inbox item `view-f3-of-an-ftp-file-with-a-long-name-is-refused-by-the` (T024). LISTEN 0
+  listening sockets in every block (passive mode). EDGE-OVER END now counts the refused item's
+  queue question at exit (1) instead of failing on it.
+- An earlier run of the FTP probe (before the empty-folder fix of the shared rule) gave 19 / 2: the
+  second FAIL was EDGE-OVER END failing on that expected queue question (probe fix, `End-RowRefused`).
