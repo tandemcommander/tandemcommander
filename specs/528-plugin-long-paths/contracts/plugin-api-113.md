@@ -35,6 +35,13 @@ to a declared one; an archive listed by one plug-in and edited by another). A te
 
 The limit of a plug-in is known only once it is loaded: a user part of `MAX_PATH` bytes or more is judged after loading.
 
+`targetPath` of the copy methods is limited for a declared plug-in by `targetPathSize` alone, not by its own declaration: it may name a
+folder of a disk.
+
+Deliberately different for an old plug-in (its `GetFullName` may answer up to 519 bytes, but no method of it takes such a path): an item whose
+whole path does not fit the old limit is not opened in a new tab and its name is not copied to the clipboard (both say so), and it is not
+dragged from the directory line. In 112 such a tab or text named a path the plug-in could not open.
+
 ## 2. The limits
 
 - A path of a file system, `fsName:userPart`: at most 32,767 UTF-16 units (as Windows counts them) and it fits

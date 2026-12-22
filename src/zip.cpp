@@ -494,6 +494,7 @@ CSalamanderGeneral::CSalamanderGeneral()
     LanguageModule = NULL;
     HelpFileName[0] = 0;
     PluginBuiltForVersion = 0;
+    ArchivePathLimit = MAX_PATH;
 }
 
 CSalamanderGeneral::~CSalamanderGeneral()
@@ -511,6 +512,7 @@ void CSalamanderGeneral::Clear()
         HANDLES(FreeLibrary(LanguageModule));
     LanguageModule = NULL;
     HelpFileName[0] = 0;
+    ArchivePathLimit = MAX_PATH; // feature 528
 }
 
 int CSalamanderGeneral::ShowMessageBox(const char* text, const char* title, int type)
@@ -4594,14 +4596,8 @@ CSalamanderGeneral::AllocSalamanderDirectory(BOOL isForFS)
     CALL_STACK_MESSAGE2("CSalamanderGeneral::AllocSalamanderDirectory(%d)", isForFS);
     // feature 528: the paths the calling plug-in's archiver takes (without one, or during its entry call: the
     // old rule)
-    int pathLimit = MAX_PATH;
-    if (!isForFS && Plugin != (CPluginInterfaceAbstract*)-1)
-    {
-        CPluginData* data = Plugins.GetPluginData(Plugin);
-        if (data != NULL)
-            pathLimit = data->GetPluginIfaceForArchiver()->GetPathLimit();
-    }
-    CSalamanderDirectory* ret = new CSalamanderDirectory(isForFS, VALID_DATA_ALL_FS_ARC, -1, pathLimit);
+    CSalamanderDirectory* ret = new CSalamanderDirectory(isForFS, VALID_DATA_ALL_FS_ARC, -1,
+                                                         isForFS ? MAX_PATH : ArchivePathLimit);
     if (ret == NULL)
         TRACE_E(LOW_MEMORY);
     else

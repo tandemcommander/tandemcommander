@@ -7,7 +7,7 @@ area: ftp
 source: analysis:2026_12_13
 who: agent
 created: 2026-12-13
-updated: 2026-12-13
+updated: 2026-12-22
 verified: -
 effort: S
 feature: -
@@ -46,3 +46,4 @@ Denial of service only. Whether the reply timeout restarts on each received chun
 
 - 2026-12-13 — created (source analysis:2026_12_13)
 - 2026-12-13 — moved to Next
+- 2026-12-22 — feature 528: the control connection gives up a reply of 16 MB without an end; check at HEAD what is left (lower cap, quadratic scan, workers)

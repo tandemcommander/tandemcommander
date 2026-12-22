@@ -190,7 +190,9 @@ void CFilesWindow::PluginFSFilesAction(CPluginFSActionType type)
                     BOOL pathIsDir;
                     char* secondPart;
                     int error;
-                    if (ParsePath(targetPath, pathType, pathIsDir, secondPart, errTitle, NULL, &error, targetSize))
+                    // feature 528: a plug-in with the old limits gets a target of below MAX_PATH bytes here, as before
+                    if (ParsePath(targetPath, pathType, pathIsDir, secondPart, errTitle, NULL, &error,
+                                  GetPluginFS()->SizeFor(SAL_MAX_PATH_UTF8, MAX_PATH)))
                     {
                         // instead of using a 'switch' statement, we use 'if' so that 'break' and 'continue' work properly
                         if (pathType == PATH_TYPE_WINDOWS) // Windows path (disk + UNC)

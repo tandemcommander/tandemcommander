@@ -143,7 +143,9 @@ BOOL CMainWindow::CloseDetachedFS(HWND parent, CPluginFSInterfaceEncapsulation* 
             return FALSE;
         }
         CSalMaxPathBuffer pathBuf; // feature 528
-        const char* path = detachedFS->GetPluginFSName(); // when the user portion cannot be obtained
+        CSalHeapString nameOnly;
+        nameOnly.Printf("%s:", detachedFS->GetPluginFSName()); // when the user portion cannot be obtained
+        const char* path = nameOnly.Get() != NULL ? nameOnly.Get() : detachedFS->GetPluginFSName();
         if (pathBuf.Get() != NULL && detachedFS->NotEmpty() && detachedFS->GetCurrentFullPath(pathBuf, pathBuf.Size()))
             path = pathBuf;
 

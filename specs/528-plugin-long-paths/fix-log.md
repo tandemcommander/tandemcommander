@@ -35,7 +35,7 @@
 | `focus528_probe.ps1` FOCUS, FOCUS-D, LONG, CJK, TOODEEP, NEWKEY, DELCUT, RENCUT, HIST | FAIL FOCUS-D, LONG, CJK, NEWKEY, DELCUT; RENCUT not reached | every row PASS |
 | `srv528_probe.ps1` SFTP, FTP; 600, 3000, 200 CJK | the address is refused | every row PASS, 0 listening sockets |
 | `old528_probe.ps1` 112 `regedt.spl`, `zip.spl` in the new program | - | PASS 9: they load, a longer path is refused with the message they had |
-| `hostile528_probe.ps1` ZIP, TAR (PAX, GNU) | - | see below |
+| `hostile528_probe.ps1` ZIP, TAR (PAX, GNU); 4,000, 4,001 and 30,000 folders, a name of 60,000 and of 255 characters, a device name | the program ended by a stack overflow (4,000) | every row PASS: told once, the other files unpacked, the program stays |
 
 - Focus of a value with a 300-byte name was right already before this feature (525); the row stays as the proof *Expected* asks for.
 - Probe 380 LONG, CJK expected the refusal of 112 ("too long path name"); they now open the key, which its verdict calls FAIL. The rows
@@ -55,6 +55,8 @@
   format's own. SFTP: 32,500 bytes of paths in one request (libssh2), 128 nested folders of a transfer (139).
 - FTP: the queue of an operation holds a whole path per item, so its memory grows with the square of an endless nesting; every allocation is checked.
 
+- FTP bookmarks: an initial path of 301 bytes or more is stored as `Initial Path Long`; an older version does not see it and drops it when it saves.
+
 ## Findings fixed on the way (severity 5 or less, or part of making long paths safe)
 
 - Core: **an archive 4,000 folders deep ended the program with a stack overflow when its listing was released** (found by
@@ -71,3 +73,23 @@
 - FTP: paths of operations cut at 520 bytes, the joined name of a cut path, the upload mask cut at 259 bytes, `GetFullFSPath` cut.
 - Undelete: `GetDirSize` recursion.
 - New Inbox item (severity 6): `sftp-link-length-of-the-reply-is-not-checked` (libssh2).
+
+## Review
+
+Round 1, commit e1561ea86, two independent reviewers by reading (the probes were running; neither started the program).
+
+| Finding | Severity | Done |
+|---|---|---|
+| MUST: F5 from a file system of an old plug-in accepted a typed disk target of 260-519 bytes (mode 3); 112 refused it | 4 | `ParsePath` gets the old size again (`fileswna.cpp`); row TARGET of `srv528_probe.ps1` with `-Old` |
+| `AllocSalamanderDirectory` (any thread) walked the list of plug-ins without a lock | 3 | the limit is kept in the plug-in's `CSalamanderGeneral` |
+| an item of an old plug-in over the old limit: no new tab, silently | 3 | says "too long"; the three commands named in the contract |
+| `targetPath` of a declared plug-in may be longer than its declaration | 2 | stated in the contract |
+| a folder name of 259 bytes in an archive's root refused for an old archiver | 2 | taken again |
+| the question about closing a detached file system without ":" | 1 | fixed |
+| 7-Zip counts 1-2 units more than the listing | 1 | left: stricter, never cut |
+| evidence: hostile archives, FTP bookmark, endless reply, Rock Ridge image without a row | 4 | rows added (`hostile528`, BOOK, ENDLESS, RR); Portables and Undelete: NOT DRIVEN (a phone, a volume with deleted files), a person check |
+| SFTP, FTP: a missing path of thousands of folders is shortened by one request a folder | 3 | new Inbox item |
+| an endless FTP reply is read in quadratic time up to 16 MB | 2 | measured by ENDLESS |
+| SFTP counts bytes (32,500) | 2 | limit of libssh2's request; under *Limits left* |
+| older versions drop a bookmark's `Initial Path Long` when they save | 2 | as every value of 525; under *Limits left* |
+| Undelete: target cut to `MAX_PATH` before asking about EFS; user name over 255 bytes: wrong message; debug-only command | 1-2 | left: nothing is read, written or named by the cut text |

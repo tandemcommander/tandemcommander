@@ -13,7 +13,7 @@ procedure: `RELEASE.md`.
 
 Last triaged: 2026-12-21
 
-Go to: [In progress](#in-progress) (1) · [Next](#next) (198) · [Decisions for the maintainer](#decisions-for-the-maintainer) (32) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (82) · [Parked](#parked) (50) · [Rejected](#rejected) (45) · [Legend](#legend)
+Go to: [In progress](#in-progress) (1) · [Next](#next) (198) · [Decisions for the maintainer](#decisions-for-the-maintainer) (32) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (83) · [Parked](#parked) (50) · [Rejected](#rejected) (45) · [Legend](#legend)
 
 ## In progress
 
@@ -447,6 +447,7 @@ Go to: [In progress](#in-progress) (1) · [Next](#next) (198) · [Decisions for 
 | [Long-path hand-over to a running copy waits 5 s when the copies differ in elevation](items/long-path-hand-over-elevated-sender-waits/desc.md) | bug | 2 | long-paths | review:524 | 2026-12-22 |
 | [Make File List: a file another program makes in the last moment can still be deleted](items/make-file-list-append-decides-before-opening/desc.md) | bug | 2 | panels-ui | review:525 | 2026-12-22 |
 | [Measure the RAR console program at 259 and 260 units and on long paths](items/measure-rar-console-at-259-260-units/desc.md) | tech-debt | 3 | archives | leftover:524 | 2026-12-22 |
+| [SFTP, FTP: a missing path thousands of folders deep is shortened by one request a folder](items/missing-deep-server-path-asks-once-per-folder/desc.md) | bug | 3 | sftp | review:528 | 2026-12-22 |
 | [Moving a folder into an existing folder loses its own alternate streams](items/move-into-an-existing-folder-loses-the-folder-streams/desc.md) | bug | 7 | data-safety | review:526 | 2026-12-22 |
 | [Pack offers a bare archive name when the other panel folder does not fit](items/pack-offers-bare-name-when-other-panel-folder-does-not-fit/desc.md) | bug | 2 | archives | review:524 | 2026-12-22 |
 | [Captions, check box texts and column names of plug-ins are taken only in the code page](items/plug-in-captions-and-column-names-only-in-the-code-page/desc.md) | improvement | 3 | plugin-api | measure:527 | 2026-12-22 |

@@ -2059,6 +2059,7 @@ protected:
 
     char HelpFileName[MAX_PATH]; // if not empty, this is the name (without path) of the .chm help file used by this plugin (optimization only, not stored anywhere)
 
+    int ArchivePathLimit;      // feature 528: the longest path inside an archive the plugin's archiver takes (MAX_PATH = the old rule)
     int PluginBuiltForVersion; // feature 088: the interface version the plugin was built for (0 = not known yet)
 
 public:
@@ -2078,6 +2079,10 @@ public:
 
     // feature 088: called as soon as the plugin's DLL told which interface version it was built for
     void SetBuiltForVersion(int builtForVersion) { PluginBuiltForVersion = builtForVersion; }
+
+    // feature 528: called once the interfaces of the plugin are known, before the plugin can allocate a listing
+    // outside its entry point; kept here because AllocSalamanderDirectory may be called from any thread
+    void SetArchivePathLimit(int pathLimit) { ArchivePathLimit = pathLimit; }
 
     // called after the plugin unloads - prepares data for the next plugin load
     void Clear();

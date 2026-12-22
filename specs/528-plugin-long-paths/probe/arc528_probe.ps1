@@ -6,7 +6,7 @@
     Fixture per row: %TEMP%\tc528\<row>\t.<ext> (mkarc528.py, mkudf528.sh) with ok.txt 'K', <deep>/one.txt 'ONE',
     <deep>/two.txt 'TWO', <deep>/sub/three.txt 'THREE'; <deep> is <n> characters long (C = Chinese letters; a disc image has 3900 - the
     tool that makes it cannot name 5000).
-      <KIND>-<n>[C]    ZIP TAR 7Z UDF
+      <KIND>-<n>[C]    ZIP TAR 7Z UDF RR (ISO 9660 with Rock Ridge)
         OPEN   the archive opens at its root without any message
         COPY   Select All, Copy to an empty folder: all four files with the right content, nothing asked
         PATH   "<archive>\<deep>" typed into Change Directory: the panel is there, whole
@@ -61,19 +61,19 @@ function Run-Row([string]$Kind, [int]$Len, [bool]$Cjk) {
     $name = '{0}-{1}{2}' -f $Kind, $Len, $(if ($Cjk) { 'C' } else { '' })
     if (-not (Want $name)) { return }
     $d = $Root + '\' + $name; $t1 = $d + '\t1'; $t2 = $d + '\t2'; $src = $d + '\src'
-    $arc = $d + '\t.' + $(if ($Kind -eq 'UDF') { 'iso' } else { $Kind.ToLower() })
+    $arc = $d + '\t.' + $(if ($Kind -eq 'UDF' -or $Kind -eq 'RR') { 'iso' } else { $Kind.ToLower() })
     $sub = $(if ($Kind -eq 'UDF') { '\UDF (TC528)' } else { '' })   # the image shows its ISO 9660 tree beside the UDF one
     $id = 0; $before = Reports
     try {
         foreach ($x in $d, $t1, $t2, $src) { NewDir $x }
         WriteFile ($src + '\new.txt') 'NEW'
-        $mk = $(if ($Kind -eq 'UDF') { 'TAR' } else { $Kind })
-        $tmp = $(if ($Kind -eq 'UDF') { $d + '\t.tar' } else { $arc })
+        $mk = $(if ($Kind -eq 'UDF' -or $Kind -eq 'RR') { 'TAR' } else { $Kind })
+        $tmp = $(if ($Kind -eq 'UDF' -or $Kind -eq 'RR') { $d + '\t.tar' } else { $arc })
         [Console]::OutputEncoding = $Utf8
         $deep = (& $Python -I (Join-Path $Here 'mkarc528.py') $mk $Len $(if ($Cjk) { 1 } else { 0 }) $tmp $SevenZip) -join ''
-        if ($Kind -eq 'UDF') {
+        if ($Kind -eq 'UDF' -or $Kind -eq 'RR') {
             $w = { param($p) '/mnt/' + $p.Substring(0, 1).ToLower() + $p.Substring(2).Replace('\', '/') }
-            & wsl.exe -d Ubuntu sh (& $w (Join-Path $Here 'mkudf528.sh')) (& $w $arc) $deep
+            & wsl.exe -d Ubuntu sh (& $w (Join-Path $Here 'mkudf528.sh')) (& $w $arc) $deep $Kind
         }
         if (-not [IO.File]::Exists($arc) -or $deep.Length -ne $Len) { throw ('no fixture, deep = ' + $deep.Length) }
     }
@@ -128,7 +128,7 @@ try {
     NewDir $StartDir
     Set-Config
     Out ("arc528_probe; {0}; {1}" -f $Exe, (Get-Date -Format 'yyyy-MM-dd HH:mm'))
-    foreach ($k in 'ZIP', '7Z', 'TAR', 'UDF') { foreach ($n in 300, 1000, $(if ($k -eq 'UDF') { 3900 } else { 5000 })) { Run-Row $k $n $false }; Run-Row $k 200 $true }
+    foreach ($k in 'ZIP', '7Z', 'TAR', 'UDF', 'RR') { foreach ($n in 300, 1000, $(if ($k -eq 'UDF' -or $k -eq 'RR') { 3900 } else { 5000 })) { Run-Row $k $n $false }; Run-Row $k 200 $true }
 }
 catch { Out ('PROBE ERROR: ' + $_.Exception.Message + ' @ ' + $_.ScriptStackTrace) }
 finally {

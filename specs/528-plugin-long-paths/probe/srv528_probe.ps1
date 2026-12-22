@@ -12,6 +12,11 @@
         UP      new.txt 'NEW' copied from the other panel into <deep>: it is there, the rest unchanged
         MKDIR   a folder made there is there (a new one for every row)
         DEL     the last file (two.txt) is deleted: exactly it is gone
+      BOOK      a bookmark with an initial path of 700 characters survives Save Configuration whole, under its new name only; one of 200
+                characters keeps the old name
+      TARGET    a file of the SFTP server copied (F5) to a typed disk folder of about 400 characters: it is there. With -Old (the folder of a
+                112 build's program, whose sftp.spl then goes into a copy of the program; run with -Only TARGET): refused, as in 112
+      ENDLESS   an FTP server whose welcome never ends (endless528.py): given up, the program stays usable
         LISTEN  the program never had a listening socket (FTP in passive mode, set in the probe's settings)
     MUST run through tools\run_on_hidden_desktop.ps1. Registry exported, restored, verified. Exit code = FAIL rows.
 
@@ -24,7 +29,8 @@ param(
     [string]$OutFile,
     [string[]]$Only,
     [string]$Python = 'python',
-    [int]$Port = 2528
+    [int]$Port = 2528,
+    [string]$Old
 )
 $ErrorActionPreference = 'Stop'
 $Exe = (Resolve-Path -LiteralPath $Exe).Path
@@ -182,6 +188,79 @@ function Run-Row([string]$Kind, [int]$Len, [bool]$Cjk) {
     finally { if ($id) { Close-Ops $id; $f = Fatal-Win $id; End-Row $name $id $f $before } }
 }
 
+function Run-Book {
+    if (-not (Want 'BOOK')) { return }
+    $bk = "$RegKey\Settings\Plugins Configuration\FTP\Bookmarks"; $id = 0; $before = Reports; $ps = $bk.Replace('HKCU\', 'HKCU:\')
+    try {
+        $n = 1; while (Test-Path -LiteralPath "$ps\$n") { $n++ }
+        $long = '/' + ('p' * 200) + '/' + ('q' * 200) + '/' + ('r' * 297); $short = '/' + ('s' * 199)
+        foreach ($x in @($n, 'tc528 long', 'Initial Path Long', $long), @(($n + 1), 'tc528 short', 'Initial Path', $short)) {
+            foreach ($v in @('Name', $x[1]), @('Address', '127.0.0.1'), @($x[2], $x[3])) { & reg.exe add "$bk\$($x[0])" /v $v[0] /t REG_SZ /d $v[1] /f | Out-Null }
+        }
+        NewDir ($Srv + '\book'); $id = Start-Srvp $Root $Root
+        $m = Connect $id ('ftp://u:p@127.0.0.1:' + ($Port + 1) + '/book')   # loads the plug-in
+        foreach ($k in $n, ($n + 1)) { Set-ItemProperty -LiteralPath "$ps\$k" -Name 'Name' -Value 'overwritten' }   # a save that did not run is seen
+        Post-Cmd (Get-Main $id) 687; $m += '; ' + (Msgs (Serve $id 20)); Start-Sleep -Milliseconds 1500
+        $found = @(Get-ChildItem -LiteralPath $ps | ForEach-Object { Get-ItemProperty -LiteralPath $_.PSPath } | Where-Object { $_.Name -like 'tc528*' })
+        $l = $found | Where-Object { $_.Name -eq 'tc528 long' }; $sh = $found | Where-Object { $_.Name -eq 'tc528 short' }
+        $ok = $l.'Initial Path Long' -ceq $long -and $null -eq $l.'Initial Path' -and $sh.'Initial Path' -ceq $short -and $null -eq $sh.'Initial Path Long'
+        Row 'BOOK' 'SAVE' (V $ok) ("saved {0} bookmark(s) of the probe; long: {1} characters, old name {2}; short: {3}, new name {4}; {5}" -f $found.Count, ([string]$l.'Initial Path Long').Length, ([string]$l.'Initial Path').Length, ([string]$sh.'Initial Path').Length, ([string]$sh.'Initial Path Long').Length, (Tail $m 160))
+    }
+    catch { Row 'BOOK' 'ERROR' 'FAIL' ($_.Exception.Message + ' @ ' + $_.ScriptStackTrace) }
+    finally { if ($id) { End-Row 'BOOK' $id (Fatal-Win $id) $before } }
+}
+function Run-Target {
+    if (-not (Want 'TARGET')) { return }
+    $id = 0; $before = Reports; $t = $Root + '\tgt\' + ('t' * 170) + '\' + ('u' * 170); $texts = @(); $typed = $false
+    try {
+        NewDir $t; NewDir ($Srv + '\one'); WriteFile ($Srv + '\one\a.txt') 'A'
+        $id = Start-Srvp $Root $Root
+        $m = Connect $id ('sftp:tctest@localhost:' + $Port + '/one')
+        KeyIn $id 0 0x23
+        Post-Cmd (Get-Main $id) 727
+        $sw = [Diagnostics.Stopwatch]::StartNew(); $last = [Diagnostics.Stopwatch]::StartNew()
+        while ($sw.Elapsed.TotalSeconds -lt 40 -and $last.Elapsed.TotalSeconds -lt 4) {
+            foreach ($h in (Dialogs $id)) {
+                $ids = @(Buttons $h | ForEach-Object { [Drv098f]::GetDlgCtrlID($_) }); if (-not $ids.Count -or ($ids.Count -eq 1 -and $ids[0] -eq 2)) { continue }
+                Start-Sleep -Milliseconds 400; $last.Restart()
+                $ed = @([Drv098f]::Kids($h) | Where-Object { [Drv098f]::Cls($_) -eq 'Edit' -and [Drv098f]::IsWindowVisible($_) }) | Select-Object -First 1
+                if ($ed -and -not $typed) { $typed = $true; [void][Drv098f]::SetText($ed, $t, 5000); Click-Ok $h; break }
+                if ($ed) { $texts += 'the dialog came back'; Close-Win $h; break }
+                $texts += (Tail (WinDesc $h) 200); $b = BtnById $h @(1, 6); if ($b) { Click $b } else { Close-Win $h }; break
+            }
+            Start-Sleep -Milliseconds 300
+        }
+        $there = [IO.File]::Exists($LP + $t + '\a.txt'); $told = [bool](@($texts | Where-Object { $_ -match 'too long' }).Count)
+        $ok = $typed -and $(if ($Old) { $told -and -not $there } else { $there -and -not $texts.Count })
+        Row 'TARGET' 'RUN' (V $ok) ("target {0} characters; typed {1}; copied {2}; told too long {3}; {4}; {5}" -f $t.Length, $typed, $there, $told, ($texts -join ' || '), $m)
+    }
+    catch { Row 'TARGET' 'ERROR' 'FAIL' ($_.Exception.Message + ' @ ' + $_.ScriptStackTrace) }
+    finally { if ($id) { End-Row 'TARGET' $id (Fatal-Win $id) $before } }
+}
+function Run-Endless {
+    if (-not (Want 'ENDLESS')) { return }
+    $id = 0; $before = Reports
+    try {
+        $id = Start-Srvp $Root $Root; $p = Get-Process -Id $id; $m0 = $p.PrivateMemorySize64
+        $sw = [Diagnostics.Stopwatch]::StartNew(); $peak = 0; $texts = @()
+        [void](Do-ChangeDir $id ('ftp://u:p@127.0.0.1:' + ($Port + 2) + '/x'))
+        while ($sw.Elapsed.TotalSeconds -lt 90) {
+            $p.Refresh(); $peak = [Math]::Max($peak, $p.PrivateMemorySize64 - $m0)
+            $b = $null
+            foreach ($h in (Dialogs $id)) {
+                if ([Drv098f]::Txt($h) -eq 'Change Directory') { $texts += ('back in Change Directory after {0:0} s' -f $sw.Elapsed.TotalSeconds); Close-Win $h; $b = $h; break }
+                $b = BtnById $h @(1, 2); if ($b -and @(Buttons $h).Count) { $texts += ('{0:0} s: ' -f $sw.Elapsed.TotalSeconds) + (Tail (WinDesc $h) 160); Click $b; break }
+            }
+            if ($texts.Count -and -not $b) { break }
+            Start-Sleep -Milliseconds 500
+        }
+        $alive = [Drv098f]::Send((Get-Main $id), 0, 0, 0, 10000)
+        Row 'ENDLESS' 'RUN' (V ($alive -and $texts.Count -and $sw.Elapsed.TotalSeconds -lt 90)) ("memory +{0} MB at most, answered {1}; {2}" -f [int]($peak / 1MB), $alive, ($texts -join ' || '))
+    }
+    catch { Row 'ENDLESS' 'ERROR' 'FAIL' ($_.Exception.Message + ' @ ' + $_.ScriptStackTrace) }
+    finally { if ($id) { End-Row 'ENDLESS' $id (Fatal-Win $id) $before } }
+}
+
 $backup = Join-Path $env:TEMP 'tc528s_backup.reg'
 $existed = Backup-Reg $backup
 $restored = $false; $nf = 0; $servers = @()
@@ -189,10 +268,17 @@ try {
     if ([IO.Directory]::Exists($LP + $Root)) { [IO.Directory]::Delete($LP + $Root, $true) }
     NewDir $Srv
     Set-Config
+    if ($Old) {
+        $tree = $TempRoot + '\tc528old'
+        & robocopy.exe (Split-Path -Parent $Exe) $tree /MIR /XD Intermediate saltests /XF *.pdb *.ilk *.lib *.exp /NFL /NDL /NJH /NJS /NP | Out-Null
+        Copy-Item -LiteralPath ($Old + '\plugins\sftp\sftp.spl') -Destination ($tree + '\plugins\sftp\sftp.spl') -Force
+        $script:Exe = $tree + '\tandemcommander.exe'
+    }
     & reg.exe add "$RegKey\Settings\Plugins Configuration\FTP" /v 'Passive Mode' /t REG_DWORD /d 1 /f | Out-Null
     $q = '"{0}"'
     $servers += Start-Process $Python -PassThru -WindowStyle Hidden -ArgumentList @(($q -f (Join-Path $Here 'rootsftp528.py')), $Port, ($q -f ($LP + $Srv)), ($q -f ($Root + '\sftp.log')))
     $servers += Start-Process $Python -PassThru -WindowStyle Hidden -ArgumentList @(($q -f (Join-Path $Here '..\..\385-ftp-path-name-rule\probe\ftpmini385.py')), ($q -f ($LP + $Srv)), ($Port + 1), ($q -f ($Root + '\ftp.log')), 'utf-8')
+    $servers += Start-Process $Python -PassThru -WindowStyle Hidden -ArgumentList @(($q -f (Join-Path $Here 'endless528.py')), ($Port + 2))
     foreach ($n in 0, 1) {
         $sw = [Diagnostics.Stopwatch]::StartNew(); $up = $false
         while (-not $up -and $sw.Elapsed.TotalSeconds -lt 20) { try { $c = New-Object Net.Sockets.TcpClient('127.0.0.1', ($Port + $n)); $c.Close(); $up = $true } catch { Start-Sleep -Milliseconds 300 } }
@@ -200,6 +286,7 @@ try {
     }
     Out ("srv528_probe; {0}; {1}" -f $Exe, (Get-Date -Format 'yyyy-MM-dd HH:mm'))
     foreach ($k in 'SFTP', 'FTP') { foreach ($n in 600, 3000) { Run-Row $k $n $false }; Run-Row $k 200 $true }
+    Run-Book; Run-Target; Run-Endless
 }
 catch { Out ('PROBE ERROR: ' + $_.Exception.Message + ' @ ' + $_.ScriptStackTrace) }
 finally {
@@ -209,6 +296,7 @@ finally {
     $restored = Restore-Reg $backup $existed
     if ($restored -and (Test-Path -LiteralPath $backup)) { Remove-Item -LiteralPath $backup -Force }
     try { if ([IO.Directory]::Exists($LP + $Root)) { [IO.Directory]::Delete($LP + $Root, $true) } } catch { Out ('Fixture: ' + $_.Exception.Message) }
+    if ($Old) { Remove-Item -LiteralPath ($TempRoot + '\tc528old') -Recurse -Force -ErrorAction SilentlyContinue }
     $c = @{}; foreach ($v in 'PASS', 'FAIL', 'NOT DRIVEN') { $c[$v] = @($script:Rows | Where-Object { $_.Verdict -eq $v }).Count }
     $nf = $c['FAIL']
     Out ("Rows: PASS {0}, FAIL {1}, NOT DRIVEN {2}; registry restored+identical: {3}" -f $c['PASS'], $nf, $c['NOT DRIVEN'], $restored)

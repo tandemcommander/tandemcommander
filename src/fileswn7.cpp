@@ -156,7 +156,8 @@ ENUM_NEXT:
             if (localIsDir)
             {
                 int zipPathLen = (int)strlen(curZIPPath);
-                if (data->IsTooLong(curZIPPath, 0, f->Name))
+                // (in the root there is no backslash before the name)
+                if (zipPathLen == 0 ? strlen(f->Name) >= (size_t)data->PathLimit : data->IsTooLong(curZIPPath, 0, f->Name))
                 { // path is too long
                     if (errorOccured != NULL)
                         *errorOccured = SALENUM_ERROR;

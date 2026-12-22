@@ -2442,6 +2442,7 @@ BOOL CPluginData::InitDLL(HWND parent, BOOL quiet, BOOL waitCursor, BOOL release
                 if (!oldVer && PluginIface.NotEmpty() && salamander.DataValid())
                 { // pull interfaces of other plugin parts
                     PluginIfaceForArchiver.Init(PluginIface.GetInterfaceForArchiver(), BuiltForVersion);
+                    SalamanderGeneral.SetArchivePathLimit(PluginIfaceForArchiver.GetPathLimit()); // feature 528
                     PluginIfaceForViewer.Init(PluginIface.GetInterfaceForViewer());
                     PluginIfaceForMenuExt.Init(PluginIface.GetInterfaceForMenuExt(), BuiltForVersion);
                     PluginIfaceForFS.Init(PluginIface.GetInterfaceForFS(), BuiltForVersion);
