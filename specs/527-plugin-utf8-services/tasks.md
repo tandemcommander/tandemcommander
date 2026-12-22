@@ -6,7 +6,7 @@
 
 - [X] T001 Measure the old services with a plug-in built for interface 111, three languages (`probe/svcprobe.cpp`, `probe/before/`)
 - [X] T002 Inventory of the encoding of every service with a text (`service-encodings.tsv`)
-- [ ] T003 Independent review of `contracts/plugin-api-112.md`, findings worked in, before any code
+- [X] T003 Independent review of `contracts/plugin-api-112.md`, findings worked in, before any code
 
 ## Phase 2: Foundational (the program's side; blocks all stories)
 

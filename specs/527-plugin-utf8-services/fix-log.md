@@ -30,3 +30,17 @@ The defect is present: the interface has no other variant and plug-ins repair th
 - Trap: the working folder of the Bash tool stays where a `cd` left it; relative paths of the next command failed.
 - Trap: a portable copy takes the language of `Configuration\Language` only when `Version\Configuration` is
   stored too; without it the first start picks the language of Windows and the measurement was Czech twice.
+
+## Review
+
+### Contract, before any code (2026-12-22)
+
+One independent reviewer (refute-first): 2 MUST, 9 SHOULD, 10 NOTE; `agy` was asked too and was at its usage limit (no answer).
+All worked into `contracts/plugin-api-112.md`:
+
+- **M1** a stored conversion name made on a 932/936/949/950 system could not be recognised by converting it back (measured: 5-8 of
+  8 names lose letters) -> the raw names are converted forward and compared.
+- **M2** code-page *content* sent through UTF-16 to the clipboard would lose bytes -> the old copy service stays for content, marked.
+- S1-S9: built-in tables without convert.cfg, `*enabled` always written, NULL rules, the third FALSE of the folder picker and
+  the size for `MAX_PATH` units, `SafeGet*W` follow Windows on FALSE, `GetColumn`, exceptions of "UTF-8 already", a NULL
+  name is always a separator, which characters a comparison skips.

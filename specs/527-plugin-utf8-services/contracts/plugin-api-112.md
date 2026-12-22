@@ -12,27 +12,32 @@ only by the program. History entry in `spl_vers.h`. No existing method, constant
 
 1. `U8` = the texts are UTF-8 (names: WTF-8, an unpaired surrogate survives); `W` = UTF-16.
 2. The caller gives the size of its space, terminator included. A text that does not fit is **refused, never cut**:
-   the space holds an empty text. Each service below says how it reports it.
-3. `buf == NULL` or a size <= 0 is a refusal; nothing is written.
+   the space holds an empty text. Each service below says how it reports it. (`SafeGet...FileNameW` follow Windows, see there.)
+3. A required space that is NULL or has a size <= 0 is a refusal. A space marked *may be NULL* is then not wanted. A
+   required input that is NULL (`index`, `conversion`, `size` out of range, an unknown `mode`) gives FALSE / 0 and empty outputs.
+   A text given in that is not valid UTF-8 is shown with U+FFFD for the wrong bytes.
 4. Every new service can be called where its old one can (thread, dialog parent).
 5. A buffer of `SAL_SHORTTEXT_U8` (600) bytes holds every text of the services marked **S**, in every translation
-   shipped with the program, and every name of a conversion table. Paths have no such constant except
-   `SAL_MAX_PATH_UTF8` (`spl_base.h`), which holds the longest path of Windows.
+   shipped with the program, and every name of a conversion table. A path: `SAL_MAX_PATH_UTF8` (`spl_base.h`) holds the
+   longest one of Windows; a caller limited to `MAX_PATH` units needs `3 * MAX_PATH` bytes (never `MAX_PATH` bytes).
 
 ## New methods of CSalamanderGeneralAbstract, in this order
 
 ```cpp
 #define SAL_SHORTTEXT_U8 600
 
-// the folder picker. All texts UTF-8; 'title', 'comment' and 'initDir' may be NULL. 'path' gets the picked
-// folder: TRUE. FALSE: cancelled, or the folder (or the target of a folder shortcut) does not fit 'pathSize' -
-// the user is told; 'path' is then not changed. 'path' may be the same buffer as 'initDir' or 'title'.
+// the folder picker. All texts UTF-8; 'title', 'comment' and 'initDir' may be NULL; an 'initDir' that is not
+// UTF-8 is ignored. 'path' gets the picked folder: TRUE. FALSE: cancelled; or the folder (or the target of a
+// folder shortcut) does not fit 'pathSize' - the user is told; or the picker could not be shown (no message).
+// 'path' is then not changed. 'path' may be the same buffer as 'initDir', 'title' or 'comment'.
 // any thread (COM is set up for the call when needed)
 virtual BOOL WINAPI GetTargetDirectoryU8(HWND parent, const char* title, const char* comment, char* path,
                                          int pathSize, BOOL onlyNet, const char* initDir) = 0;
 
-// GetOpenFileNameW / GetSaveFileNameW that try once more without the start name when Windows
-// refuses it (as SafeGetOpenFileName / SafeGetSaveFileName). Any thread
+// GetOpenFileNameW / GetSaveFileNameW; when Windows refuses the start name, tried once more in Documents with
+// 'lpstrFile' cleared (as SafeGetOpenFileName / SafeGetSaveFileName). On FALSE the content of 'lpstrFile' is
+// undefined, as in Windows: CommDlgExtendedError() is 0 = cancelled, FNERR_BUFFERTOOSMALL = the name does not
+// fit 'nMaxFile' (the caller tells the user). Any thread
 virtual BOOL WINAPI SafeGetOpenFileNameW(LPOPENFILENAMEW lpofn) = 0;
 virtual BOOL WINAPI SafeGetSaveFileNameW(LPOPENFILENAMEW lpofn) = 0;
 
@@ -51,7 +56,7 @@ virtual int WINAPI ExpandPluralBytesFilesDirsU8(char* buf, int bufSize, const CQ
                                                 int dirs, BOOL useSubTexts) = 0;
 
 // the conversion tables, as EnumConversionTables; 'name' is UTF-8 (NULL = a separator) and, like 'table',
-// valid until the program ends. Any thread
+// valid until the program ends. The same tables at the same 'index' as EnumConversionTables. Any thread
 virtual BOOL WINAPI EnumConversionTablesU8(HWND parent, int* index, const char** name, const char** table) = 0;
 
 // finds the table named 'conversion' (see "Names of conversion tables") and copies its 256 bytes to 'table'
@@ -61,7 +66,8 @@ virtual BOOL WINAPI EnumConversionTablesU8(HWND parent, int* index, const char**
 virtual BOOL WINAPI GetConversionTableU8(HWND parent, char* table, const char* conversion, char* name,
                                          int nameSize) = 0;
 
-// S. the name of the Windows code page of this region (convert.cfg), "" when it has none. FALSE = refused
+// S. the name of the Windows code page of this region (convert.cfg), "" when convert.cfg has no such line, the
+// program's word for "ANSI" when there is no convert.cfg. FALSE = refused. Any thread
 virtual BOOL WINAPI GetWindowsCodePageU8(HWND parent, char* codePage, int codePageSize) = 0;
 
 // S. as RecognizeFileType. 'isText' and 'codePage' may be NULL. FALSE = 'codePage' is not NULL and the name
@@ -74,8 +80,9 @@ virtual BOOL WINAPI RecognizeFileTypeU8(HWND parent, const char* pattern, int pa
 virtual BOOL WINAPI EnumInstalledModulesU8(int* index, char* module, int moduleSize, char* version,
                                            int versionSize) = 0;
 
-// S. commands of the program for a menu, as the old pair: TRUE = the command exists, a name that does not fit is
-// "". 'nameBuf' may be NULL. Any thread
+// S. commands of the program for a menu: TRUE = the command exists, a name that does not fit is "". 'salCmd' (Enum),
+// 'nameBuf', 'enabled' and 'type' may be NULL. '*enabled' is always written (TRUE for a command that is always
+// available; the old GetSalamanderCommand leaves it unset then). Threads as the old pair
 virtual BOOL WINAPI EnumSalamanderCommandsU8(int* index, int* salCmd, char* nameBuf, int nameBufSize, BOOL* enabled,
                                              int* type) = 0;
 virtual BOOL WINAPI GetSalamanderCommandU8(int salCmd, char* nameBuf, int nameBufSize, BOOL* enabled, int* type) = 0;
@@ -84,7 +91,7 @@ virtual BOOL WINAPI GetSalamanderCommandU8(int salCmd, char* nameBuf, int nameBu
 virtual char* WINAPI GetGFNErrorTextU8(int GFN, char* buf, int bufSize) = 0;
 
 // S. the hot key of the plug-in's menu item 'id' as GetMenuItemHotKey; TRUE = the item exists, a text that does
-// not fit is "". Main thread only
+// not fit is "". 'hotKey' and 'hotKeyText' may be NULL. Main thread only
 virtual BOOL WINAPI GetMenuItemHotKeyU8(int id, WORD* hotKey, char* hotKeyText, int hotKeyTextSize) = 0;
 ```
 
@@ -96,7 +103,8 @@ virtual BOOL WINAPI GetMenuItemHotKeyU8(int id, WORD* hotKey, char* hotKeyText, 
 virtual BOOL WINAPI GetLastErrorTextU8(char* buf, int bufSize) const = 0;
 
 // CGUIProgressBarAbstract: as SetProgress / SetProgress2, 'text' is UTF-8 (NULL = per cent). The text is copied;
-// one that is not valid UTF-8 is shown with U+FFFD for the wrong bytes
+// one that is not valid UTF-8 is shown with U+FFFD for the wrong bytes. Any thread, but the thread of the bar's
+// window must be running (a message is sent), as SetProgress
 virtual void WINAPI SetProgressU8(DWORD progress, const char* text) = 0;
 virtual void WINAPI SetProgress2U8(const CQuadWord& progressCurrent, const CQuadWord& progressTotal,
                                    const char* text) = 0;
@@ -108,15 +116,21 @@ virtual void WINAPI SetProgress2U8(const CQuadWord& progressCurrent, const CQuad
 `WINDOWS_CODE_PAGE_IDENTIFIER`. The new services give each name as UTF-8: bytes that are valid UTF-8 as they are,
 others read through that code page (through the system's when the line is missing or Windows lacks it).
 
-Spaces, control characters, `-` and `&` do not count in a comparison, upper and lower case are the same
-(Windows' ordinal rule). `GetConversionTableU8` tries, and takes the first table that matches:
+Without a readable convert.cfg there are two built-in tables; their names and the name of the code page are texts of the
+program (`LoadStrU8`). A name longer than the loader's 199 bytes is shortened at a whole character. A table whose UTF-8
+name cannot be made (no memory) is not loaded at all, so a NULL name is always a separator and both lists agree.
+On a system whose code page is UTF-8 "the system's" means the legacy code page of its language.
 
-1. the UTF-8 name;
+In a comparison the units up to U+0020, `-` and `&` do not count (nothing else is skipped) and upper and lower case are the
+same (Windows' ordinal rule). `GetConversionTableU8` tries, and takes the first step that finds a table:
+
+1. the UTF-8 name (the first table that has it);
 2. what `GetConversionTable` accepts: the bytes of convert.cfg, also when they were read through the *system* code
    page and stored as UTF-8 (settings of versions up to 0.6.1);
-3. the same through any other Windows code page (settings made on another computer), exact conversions only;
-4. the bytes with U+FFFD for each one that is not UTF-8 (settings made under *Beta: Use Unicode UTF-8*), only when
-   exactly one table matches.
+3. the bytes of convert.cfg converted **forward**, as the registry service of earlier versions stored them
+   (`MultiByteToWideChar(cp, 0)`), for each Windows ANSI code page (874, 932, 936, 949, 950, 1250-1258) and UTF-8: settings
+   made on another computer. The conversion may lose letters (measured: 5 of the 8 accented names of `centeuro` on 932,
+   936 and 950, all 8 on 949 do not convert back), so it counts only when all matches are the same table.
 
 The empty name matches nothing. `EnumConversionTables`, `GetConversionTable`, `GetWindowsCodePage` and
 `RecognizeFileType` keep giving and taking the raw bytes.
@@ -141,12 +155,13 @@ build when a plug-in of the tree calls it.
 | `GetMenuItemHotKey` | code page | `GetMenuItemHotKeyU8` |
 | `CSalamanderREGEXPSearchData::GetLastErrorText` | code page | `GetLastErrorTextU8` |
 | `CGUIProgressBarAbstract::SetProgress`, `SetProgress2` with a text | code page | `SetProgressU8`, `SetProgress2U8` |
-| `CopyTextToClipboard` | code page | `CopyTextToClipboardW` (exists already; the item's table: no third form needed) |
+| `CopyTextToClipboard` with a text | code page | `CopyTextToClipboardW` (exists already; the item's table: no third form needed) |
 
 `SetProgress` / `SetProgress2` with `NULL` for the text have no encoding; the check allows them.
 
-Content of files in the code page (cells of a code-page table, lines of a code-page text) goes to the clipboard through the
-shared helper `SplCopyLegacyTextToClipboard` (`splunicode.h`): `CP_ACP` to UTF-16, zero bytes kept, then `CopyTextToClipboardW`.
+`CopyTextToClipboard` stays the right service for the **content of a file in a code page** (binary data of a hex view, a cell or a
+line of an 8-bit text): it puts the bytes on the clipboard unchanged, while a way through UTF-16 would lose the ones the code
+page does not know (932, 936, 949, 950). The check allows such a call only with the mark `// code-page content: <reason>`.
 
 ## Code-page services without a new variant, and why
 
@@ -159,13 +174,14 @@ shared helper `SplCopyLegacyTextToClipboard` (`splunicode.h`): `CP_ACP` to UTF-1
 | `GetConfigParameter(SALCFG_VIEWERFONT)` | a `LOGFONTA`, as Windows defines it |
 | `CheckAndCreateDirectory`, text in `errBuf` | UTF-8 except the text "path too long" (code page); given to a message box, which takes both |
 | case and comparison services (`ToLowerCase`, `StrICmp`, `IsTheSamePath`, ...) | work with byte tables, not with texts to show; names are compared with `salnameorder.h` |
-| captions and labels given by the plug-in: `DialogError` / `DialogQuestion` title, `CreateSafeWaitWindow` caption, `MSGBOXEX_PARAMS::CheckBoxText`, `CColumn::Name` / `Description`, `GetNoItemsInPanelText` | they take a text, they return none, so nothing a plug-in gets is damaged; outside the item's table. Recorded as a backlog item |
+| captions and labels given by the plug-in: `DialogError` / `DialogQuestion` title, `CreateSafeWaitWindow` caption, `MSGBOXEX_PARAMS::CheckBoxText`, `CColumn::Name` / `Description` with `SetColumnName` and `GetColumn` (which gives them back), `GetNoItemsInPanelText`, `LoadLanguageModule`'s plug-in name | the texts are the plug-in's own; outside the item's table. Recorded as a backlog item |
 
 ## Services that are UTF-8 already
 
-`GetErrorText`, `NumberToStr`, `PointToLocalDecimalSeparator`, `GetCommonFSOperSourceDescr` and every service with a
-name or path not listed above. The complete list with evidence: [service-encodings.tsv](../service-encodings.tsv); the headers
-state it at each method.
+`GetErrorText` (the code page only when Windows' text cannot be made UTF-8), `NumberToStr`, `PointToLocalDecimalSeparator`,
+`GetCommonFSOperSourceDescr` and the services with a name or path, except those listed above; the disk-space and volume
+services also take a path that is not UTF-8 as code page. The complete list with evidence:
+[service-encodings.tsv](../service-encodings.tsv); the headers state it at each method.
 
 ## Program side
 
@@ -174,3 +190,6 @@ state it at each method.
 - The UTF-8 names of conversion tables are made once, when the tables are loaded.
 - Pure rules: `src/common/salconvname.h`, checked by `saltests`.
 - Before a language module is loaded, the English words of the old functions are used.
+- The error of a regular expression is kept as its number, so its text is loaded as UTF-8, not converted.
+- Downgrade: Code Viewer up to 0.6.1 on a system other than 1250 does not know an accented name stored by 112 and falls back to
+  the system code page.
