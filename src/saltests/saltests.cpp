@@ -34760,6 +34760,7 @@ static void TestDarkControls512()
 #include "pb525_tests.inc"   // feature 525: paths on the heap
 #include "cp526_tests.inc"   // feature 526: names never through the code page
 #include "lp529_tests.inc"   // feature 529: a folder joined with a name, in UTF-16 units
+#include "textenc530_tests.inc" // feature 530: encodings, search and expressions on characters
 
 int main(int argc, char** argv)
 {
@@ -34773,6 +34774,13 @@ int main(int argc, char** argv)
         BOOL found = os.GetPackagePath(argv[2], folder, sizeof(folder));
         printf("%s\n", found ? folder : "(not found)");
         return found ? 0 : 1;
+    }
+
+    if (argc == 2 && strcmp(argv[1], "--text530") == 0) // feature 530: its rules alone, for work on them
+    {
+        TestTextEnc530();
+        printf("saltests: %d checks, %d failed\n", g_checks, g_failures);
+        return g_failures == 0 ? 0 : 1;
     }
 
     TestConversions();
@@ -35085,6 +35093,7 @@ int main(int argc, char** argv)
     TestConvName527();
     TestExactPath523();
     TestPathJoin529();
+    TestTextEnc530();
     TestValidName529();
 
     printf("saltests: %d checks, %d failed\n", g_checks, g_failures);

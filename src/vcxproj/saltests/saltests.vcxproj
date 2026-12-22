@@ -99,6 +99,9 @@
     </ClCompile>
     <ClCompile Include="..\..\common\salunicode.cpp">
     </ClCompile>
+    <!-- feature 530: the byte engine salregexu.h is compared with -->
+    <ClCompile Include="..\..\common\regexp.cpp">
+    </ClCompile>
     <!-- feature 471: the vendored libbzip2 the core and the TAR plug-in compile -->
     <ClCompile Include="..\..\common\dep\bzip2\blocksort.c">
       <PreprocessorDefinitions>BZ_NO_STDIO;%(PreprocessorDefinitions)</PreprocessorDefinitions>

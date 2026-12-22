@@ -4,8 +4,8 @@
   is not UTF-16. UTF-8: strict; a sequence cut by the sample's end is allowed only when the file goes on (this also
   repairs a short code-page file ending in a letter outside ASCII, which was taken for UTF-8). UTF-16 without a mark
   needs all of: even file size, at least 8 units, no zero unit, no control character but TAB LF FF CR, no half pair,
-  no noncharacter or unassigned unit, at least 4 ASCII units and 10 % of all, and none of the ASCII units when the
-  bytes are swapped. Alternative `IsTextUnicode` rejected: statistical, known false positives.
+  no noncharacter or unassigned unit, at least 4 ASCII units and 10 % of all, and at least four times as many ASCII units
+  as in the swapped order (Chinese U+4E00 is an ASCII letter there). Alternative `IsTextUnicode` rejected: statistical, known false positives.
 - **D2 Bytes stay the coordinate.** Offsets in the viewer stay file bytes (scroll bar, selection, Go to Offset, hex
   view, large files). Alternative: convert the file - breaks "opens at once".
 - **D3 A separate wide path.** The legacy loops count a byte as a cell in dozens of places. A branch at function level
