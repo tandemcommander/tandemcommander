@@ -1,16 +1,16 @@
 ---
 title: Build and release: CI on every push, pinned actions, provenance, certificate renewal
 type: improvement
-status: open
+status: in-progress
 severity: 4
 area: build-release
 source: analysis:2026_12_13
 who: both
 created: 2026-12-13
-updated: 2026-12-20
-verified: -
+updated: 2026-12-23
+verified: 2026-12-23 7b645bec7
 effort: L
-feature: -
+feature: 535
 related: [ci-msvc-dev-cmd-action-has-no-node-24-release, code-signing-certificate-renewal-plan, pr-comment-guard-passes-prs-whose-changes-it-never-checked, release-provenance-and-pinned-ci-actions, release-signing-passes-files-whose-signature-lacks-timestamp, two-stray-files-are-tracked-in-the-repository-root]
 depends-on: []
 reason: -
@@ -149,3 +149,5 @@ Found on 2026-12-20 while checking a comparison of the Open Salamander forks mad
 - 2026-12-20 — merged with release-provenance-and-pinned-ci-actions, code-signing-certificate-renewal-plan, two-stray-files-are-tracked-in-the-repository-root to save runs (maintainer 2026-12-20)
 - 2026-12-20 — merge note
 - 2026-12-20 — maintainer decisions 2026-12-20: never split, ten attempts, item answers
+- 2026-12-23 — verified at 7b645bec7: clean clones: the msbuild command of the workflow fails for Win32 and x64, no push trigger, 10 unpinned uses, two stray files, wrong date comment
+- 2026-12-23 — run started, feature 535
