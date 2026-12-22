@@ -41,6 +41,8 @@ Disk folders may be as deep as Windows allows (32,767 UTF-16 units with the long
 - Q: Is Batch Rename in a panel folder longer than 259 bytes part of this feature? → A: yes - the panel folder is the base of every new name, and the maintainer's decision says the limit Windows has applies (autonomous run: item Decisions)
 - Q: Is F3 (View) of a server file whose copy in the disk cache would be longer than 259 bytes part of this feature? → A: no - the program's disk cache refuses it for every plug-in on purpose (feature 260: plug-ins may copy that path into 260 bytes); changing that changes what the plug-in interface promises, which is the maintainer's; recorded as an Inbox item (autonomous run: conservative, stop-rules §1 *Plug-in interface*)
 - Q: What does the automatic rename of the FTP client do when a name does not fit the local path? → A: it keeps its deliberate shortening, now counted in UTF-16 units against the Windows limit, at a whole letter (autonomous run: item *Approach*)
+- Q: How deep may *Include subdirectories* walk below the selected folders? → A: as deep as Windows paths go; the walk is a loop, not a recursion, so depth never ends the program (282 had a guard of 1,024 levels) (autonomous run: rule, CLAUDE.md standing rule of 528, and item Decisions)
+- Q: What does the user see when a regular expression cannot finish over a long name? → A: the item's existing error box (Skip / Skip all / Cancel) with the expression's own error text for a stack overflow; nothing is renamed for that item (autonomous run: conservative)
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -120,6 +122,7 @@ Rename in a folder of 100 Chinese letters.
 - A folder link (junction) in an upload-move: its contents are not uploaded and deleted (099) - unchanged.
 - A cancelled download in a deep folder: the empty file it created is deleted (the file to close holds its whole name).
 - Older settings that hold a pattern of the old length: read as before.
+- A folder tree thousands of levels deep under *Include subdirectories*: listed or refused, the program does not end.
 
 ## Requirements *(mandatory)*
 
@@ -136,6 +139,7 @@ Rename in a folder of 100 Chinese letters.
 - **FR-009**: *New name*, *Search for* and *Replace with* MUST take patterns of up to 32,767 UTF-16 units, store them and keep them in their histories; a longer one is refused as today.
 - **FR-010**: A stored pattern or history entry longer than the old limit MUST be written under a registry name of its own, so that an older version never reads a cut or failed value in place of its own.
 - **FR-011**: Batch Rename MUST start in a panel folder as long as Windows takes.
+- **FR-012**: *Include subdirectories* MUST list folders as deep as Windows paths go without ending the program; an item deeper than the Windows limit is refused with the existing message.
 
 ### Key Entities
 
