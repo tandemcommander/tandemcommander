@@ -2732,6 +2732,27 @@ BOOL CPluginData::GetMenuItemHotKey(int id, WORD* hotKey, char* hotKeyText, int 
     return FALSE;
 }
 
+BOOL CPluginData::GetMenuItemHotKeyU8(int id, WORD* hotKey, char* hotKeyText, int hotKeyTextSize)
+{
+    if (hotKey != NULL)
+        *hotKey = 0;
+    if (hotKeyText != NULL && hotKeyTextSize > 0)
+        hotKeyText[0] = 0;
+    for (int i = 0; i < MenuItems.Count; i++)
+    {
+        CPluginMenuItem* item = MenuItems[i];
+        if (item->ID == id)
+        {
+            if (hotKey != NULL)
+                *hotKey = HOTKEY_GET(item->HotKey);
+            if (hotKeyText != NULL)
+                GetHotKeyTextU8(HOTKEY_GET(item->HotKey), hotKeyText, hotKeyTextSize);
+            return TRUE;
+        }
+    }
+    return FALSE;
+}
+
 void CPluginData::ClearSUID()
 {
     int i;

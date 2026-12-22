@@ -13,9 +13,9 @@ only by the program. History entry in `spl_vers.h`. No existing method, constant
 1. `U8` = the texts are UTF-8 (names: WTF-8, an unpaired surrogate survives); `W` = UTF-16.
 2. The caller gives the size of its space, terminator included. A text that does not fit is **refused, never cut**:
    the space holds an empty text. Each service below says how it reports it. (`SafeGet...FileNameW` follow Windows, see there.)
-3. A required space that is NULL or has a size <= 0 is a refusal. A space marked *may be NULL* is then not wanted. A
-   required input that is NULL (`index`, `conversion`, `size` out of range, an unknown `mode`) gives FALSE / 0 and empty outputs.
-   A text given in that is not valid UTF-8 is shown with U+FFFD for the wrong bytes.
+3. A required space that is NULL or has a size <= 0 is a refusal. A space marked *may be NULL* is not wanted when
+   it is NULL; not NULL with a size <= 0 is a refusal. A required input that is NULL (`index`, `conversion`) or an unknown `mode` gives FALSE / 0 and empty outputs.
+   A text only shown that is not valid UTF-8 is shown with U+FFFD for the wrong bytes.
 4. Every new service can be called where its old one can (thread, dialog parent).
 5. A buffer of `SAL_SHORTTEXT_U8` (600) bytes holds every text of the services marked **S**, in every translation
    shipped with the program, and every name of a conversion table. A path: `SAL_MAX_PATH_UTF8` (`spl_base.h`) holds the
@@ -56,7 +56,8 @@ virtual int WINAPI ExpandPluralBytesFilesDirsU8(char* buf, int bufSize, const CQ
                                                 int dirs, BOOL useSubTexts) = 0;
 
 // the conversion tables, as EnumConversionTables; 'name' is UTF-8 (NULL = a separator) and, like 'table',
-// valid until the program ends. The same tables at the same 'index' as EnumConversionTables. Any thread
+// valid until the program ends. The same tables at the same 'index' as EnumConversionTables.
+// 'name' and 'table' may be NULL. Any thread
 virtual BOOL WINAPI EnumConversionTablesU8(HWND parent, int* index, const char** name, const char** table) = 0;
 
 // finds the table named 'conversion' (see "Names of conversion tables") and copies its 256 bytes to 'table'
@@ -117,7 +118,7 @@ virtual void WINAPI SetProgress2U8(const CQuadWord& progressCurrent, const CQuad
 others read through that code page (through the system's when the line is missing or Windows lacks it).
 
 Without a readable convert.cfg there are two built-in tables; their names and the name of the code page are texts of the
-program (`LoadStrU8`). A name longer than the loader's 199 bytes is shortened at a whole character. A table whose UTF-8
+program (`LoadStrU8`). The loader shortens a name to 199 bytes (the old services keep giving those); its UTF-8 form ends at a whole character. A table whose UTF-8
 name cannot be made (no memory) is not loaded at all, so a NULL name is always a separator and both lists agree.
 On a system whose code page is UTF-8 "the system's" means the legacy code page of its language.
 
@@ -137,7 +138,7 @@ The empty name matches nothing. `EnumConversionTables`, `GetConversionTable`, `G
 
 ## Old services and their replacements
 
-The headers mark each old one "kept for plug-ins built for older versions"; `tools/check_plugin_services.py` fails the
+The headers mark each old one "kept for plug-ins built for older versions" (`CopyTextToClipboard`: "for content in a code page"); `tools/check_plugin_services.py` fails the
 build when a plug-in of the tree calls it.
 
 | Old | Encoding of its texts | New |
@@ -161,7 +162,7 @@ build when a plug-in of the tree calls it.
 
 `CopyTextToClipboard` stays the right service for the **content of a file in a code page** (binary data of a hex view, a cell or a
 line of an 8-bit text): it puts the bytes on the clipboard unchanged, while a way through UTF-16 would lose the ones the code
-page does not know (932, 936, 949, 950). The check allows such a call only with the mark `// code-page content: <reason>`.
+page does not know (932, 936, 949, 950, UTF-8). The check allows such a call only with the mark `// code-page content: <reason>`.
 
 ## Code-page services without a new variant, and why
 
@@ -174,7 +175,7 @@ page does not know (932, 936, 949, 950). The check allows such a call only with 
 | `GetConfigParameter(SALCFG_VIEWERFONT)` | a `LOGFONTA`, as Windows defines it |
 | `CheckAndCreateDirectory`, text in `errBuf` | UTF-8 except the text "path too long" (code page); given to a message box, which takes both |
 | case and comparison services (`ToLowerCase`, `StrICmp`, `IsTheSamePath`, ...) | work with byte tables, not with texts to show; names are compared with `salnameorder.h` |
-| captions and labels given by the plug-in: `DialogError` / `DialogQuestion` title, `CreateSafeWaitWindow` caption, `MSGBOXEX_PARAMS::CheckBoxText`, `CColumn::Name` / `Description` with `SetColumnName` and `GetColumn` (which gives them back), `GetNoItemsInPanelText`, `LoadLanguageModule`'s plug-in name | the texts are the plug-in's own; outside the item's table. Recorded as a backlog item |
+| captions and labels given by the plug-in: `DialogError` / `DialogQuestion` title, `CreateSafeWaitWindow` caption, `MSGBOXEX_PARAMS::CheckBoxText`, `CColumn::Name` / `Description` with `SetColumnName` and `GetColumn` (which gives them back), `GetNoItemsInPanelText`, `LoadLanguageModule`'s plug-in name | the texts are the plug-in's own; `GetColumn` gives back also the program's standard column names, in the code page, but the plug-ins of the tree read only the column's ID; outside the item's table. Recorded as a backlog item |
 
 ## Services that are UTF-8 already
 
@@ -191,5 +192,5 @@ services also take a path that is not UTF-8 as code page. The complete list with
 - Pure rules: `src/common/salconvname.h`, checked by `saltests`.
 - Before a language module is loaded, the English words of the old functions are used.
 - The error of a regular expression is kept as its number, so its text is loaded as UTF-8, not converted.
-- Downgrade: Code Viewer up to 0.6.1 on a system other than 1250 does not know an accented name stored by 112 and falls back to
-  the system code page.
+- Downgrade: a version up to 0.6.1 on a system whose code page lacks the letters does not find an accented name stored by 112 (Code
+  Viewer, DB Viewer, File Comparator) and uses no conversion.

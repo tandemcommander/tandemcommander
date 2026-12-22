@@ -418,7 +418,24 @@ BOOL IsPathOnVolumeSupADS(const char* path, BOOL* isFAT32)
 // PrintDiskSize
 //
 
-char* PrintDiskSize(char* buf, const CQuadWord& size2, int mode, BOOL u8)
+BOOL CopyTextOrRefuse(char* buf, int bufSize, const char* text)
+{
+    if (buf == NULL || bufSize <= 0)
+        return FALSE;
+    size_t len = text != NULL ? strlen(text) : 0;
+    if (text == NULL || len >= (size_t)bufSize)
+    {
+        buf[0] = 0;
+        return FALSE;
+    }
+    memcpy(buf, text, len + 1);
+    return TRUE;
+}
+
+#define DISKSIZE_TEMPLATE_SIZE 1500
+
+// feature 527: 'whole' = the template is not limited to 200 bytes; 'buf' then has DISKSIZE_TEMPLATE_SIZE + 500 bytes
+static char* PrintDiskSizeAux(char* buf, const CQuadWord& size2, int mode, BOOL u8, BOOL whole)
 {
     CALL_STACK_MESSAGE3("PrintDiskSize(, %g, %d)", size2.GetDouble(), mode);
     CQuadWord size(size2);
@@ -430,8 +447,8 @@ char* PrintDiskSize(char* buf, const CQuadWord& size2, int mode, BOOL u8)
     buf[0] = 0;
     if (mode == 1 || mode == 2)
     {
-        char expanded[200];
-        ExpandPluralString(expanded, 200, HLanguage != NULL ? loadStr(IDS_PLURAL_X_BYTES, NULL) : "{!}%s byte{s|0||1|s}", 1, &size);
+        char expanded[DISKSIZE_TEMPLATE_SIZE];
+        ExpandPluralString(expanded, whole ? _countof(expanded) : 200, HLanguage != NULL ? loadStr(IDS_PLURAL_X_BYTES, NULL) : "{!}%s byte{s|0||1|s}", 1, &size);
         char num[50];
         sprintf(buf, expanded, NumberToStr(num, size));
     }
@@ -540,6 +557,23 @@ char* PrintDiskSize(char* buf, const CQuadWord& size2, int mode, BOOL u8)
     return buf;
 }
 
+char* PrintDiskSize(char* buf, const CQuadWord& size, int mode, BOOL u8)
+{
+    return PrintDiskSizeAux(buf, size, mode, u8, FALSE);
+}
+
+BOOL PrintDiskSizeU8(char* buf, int bufSize, const CQuadWord& size, int mode)
+{
+    if (mode < 0 || mode > 4)
+    {
+        TRACE_E("PrintDiskSizeU8: unknown mode: " << mode);
+        CopyTextOrRefuse(buf, bufSize, NULL);
+        return FALSE;
+    }
+    char text[DISKSIZE_TEMPLATE_SIZE + 500];
+    return CopyTextOrRefuse(buf, bufSize, PrintDiskSizeAux(text, size, mode, TRUE, TRUE));
+}
+
 //******************************************************************************
 //
 // PrintTimeLeft
@@ -579,6 +613,39 @@ char* PrintTimeLeft(char* buf, CQuadWord const& secs)
             off += res;
     }
     return buf;
+}
+
+BOOL PrintTimeLeftU8(char* buf, int bufSize, const CQuadWord& secs)
+{
+    int s = (int)(secs % CQuadWord(60, 0)).Value;
+    int m = (int)((secs / CQuadWord(60, 0)) % CQuadWord(60, 0)).Value;
+    int h = (int)(secs / CQuadWord(3600, 0)).Value;
+    char text[1000]; // the parts are never cut: a part that does not fit refuses the whole text
+    int off = 0;
+    text[0] = 0;
+    for (int i = 0; i < 3; i++)
+    {
+        int value = i == 0 ? h : i == 1 ? m : s;
+        if (value <= 0 && (i < 2 || off > 0))
+            continue;
+        const char* format = HLanguage != NULL ? LoadStrU8(i == 0 ? IDS_PROGDLGHOURS : i == 1 ? IDS_PROGDLGMINUTES
+                                                                                             : IDS_PROGDLGSECS)
+                                               : (i == 0 ? "%d hr" : i == 1 ? "%d min" : "%d sec");
+        int res = -1;
+        if (off + 1 < _countof(text))
+        {
+            if (off > 0)
+                text[off++] = ' ';
+            res = _snprintf_s(text + off, _countof(text) - off, _TRUNCATE, format, value);
+        }
+        if (res < 0)
+        {
+            CopyTextOrRefuse(buf, bufSize, NULL);
+            return FALSE;
+        }
+        off += res;
+    }
+    return CopyTextOrRefuse(buf, bufSize, text);
 }
 
 //

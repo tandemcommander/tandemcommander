@@ -58,6 +58,17 @@ void CGUIProgressBar::SetProgress2(const CQuadWord& progressCurrent, const CQuad
     Control->SetProgress2(progressCurrent, progressTotal, text);
 }
 
+void CGUIProgressBar::SetProgressU8(DWORD progress, const char* text)
+{
+    Control->SetProgressU8(progress, text);
+}
+
+void CGUIProgressBar::SetProgress2U8(const CQuadWord& progressCurrent, const CQuadWord& progressTotal,
+                                     const char* text)
+{
+    Control->SetProgress2U8(progressCurrent, progressTotal, text);
+}
+
 void CGUIProgressBar::SetSelfMoveTime(DWORD time)
 {
     Control->SetSelfMoveTime(time);

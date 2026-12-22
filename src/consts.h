@@ -576,6 +576,11 @@ char* PrintDiskSize(char* buf, const CQuadWord& size, int mode, BOOL u8 = FALSE)
 // buffer pro vysledny text, musi byt velky aspon 100 znaku; 'secs' je pocet sekund;
 // vraci 'buf'
 char* PrintTimeLeft(char* buf, CQuadWord const& secs);
+// feature 527: the same as UTF-8, composed whole; FALSE and "" when it does not fit 'bufSize' or 'mode' is unknown
+BOOL PrintDiskSizeU8(char* buf, int bufSize, const CQuadWord& size, int mode);
+BOOL PrintTimeLeftU8(char* buf, int bufSize, const CQuadWord& secs);
+// feature 527: copies 'text' whole; one that does not fit is refused: FALSE and ""; NULL = FALSE and ""
+BOOL CopyTextOrRefuse(char* buf, int bufSize, const char* text);
 
 // zdvojuje '&' - hodi se pro cesty zobrazovane v menu ('&&' se zobrazi jako '&');
 // 'buffer' je vstupne/vystupni retezec, 'bufferSize' je velikost 'buffer' v bytech;
@@ -1007,6 +1012,9 @@ int ExpandPluralFilesDirs(char* lpOut, int nOutMax, int files, int dirs,
                           int mode, BOOL forDlgCaption, BOOL u8 = FALSE);
 int ExpandPluralBytesFilesDirs(char* lpOut, int nOutMax, const CQuadWord& selectedBytes,
                                int files, int dirs, BOOL useSubTexts, BOOL u8 = FALSE);
+// feature 527: the same two as UTF-8, composed whole; 0 and "" when the text does not fit 'bufSize' (or 'mode' is unknown)
+int ExpandPluralFilesDirsU8(char* buf, int bufSize, int files, int dirs, int mode, BOOL forDlgCaption);
+int ExpandPluralBytesFilesDirsU8(char* buf, int bufSize, const CQuadWord& selectedBytes, int files, int dirs, BOOL useSubTexts);
 
 // V textu nalezne pary '<' '>', vyradi je z bufferu a prida odkazy na
 // jejich obsah do 'varPlacements'. 'varPlacements' je pole DWORDu o '*varPlacementsCount'
@@ -1317,7 +1325,8 @@ struct COpenViewerData
 
 #define WM_USER_REFRESH_DIR_EX WM_APP + 147 // [long_wait, time] - za (long_wait?5000:200) ms posle WM_USER_REFRESH_DIR_EX_DELAYED
 
-#define WM_USER_SETPROGRESS WM_APP + 148 // [progress, text] slouzi pro prekroceni threadu
+#define WM_USER_SETPROGRESS WM_APP + 148   // [progress, text] slouzi pro prekroceni threadu
+#define WM_USER_SETPROGRESSU8 WM_APP + 157 // [progress, text] - as WM_USER_SETPROGRESS, 'text' is UTF-8 (feature 527)
 
 // icon reader prave nacetl icon-overlay a rika to panelu bezicimu v hlavnim threadu, aby
 // se mohl prekreslit
@@ -2698,6 +2707,8 @@ BOOL GetShortcutOverlay();
 
 // vraci textovou podobou 'hotKey' (LOBYTE=vk, HIBYTE=mods), 'buff' musi mit nejmene 50 znaku
 void GetHotKeyText(WORD hotKey, char* buff);
+// feature 527: the same as UTF-8 (the names of the keys are taken from Windows as UTF-16); FALSE and "" when it does not fit
+BOOL GetHotKeyTextU8(WORD hotKey, char* buf, int bufSize);
 
 // vraci bits per pixel displeje
 int GetCurrentBPP(HDC hDC = NULL);

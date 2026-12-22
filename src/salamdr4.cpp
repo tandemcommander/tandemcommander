@@ -630,7 +630,12 @@ int ExpandPluralString(char* lpOut, int nOutMax, const char* lpFmt, int nParCoun
 // Returns the number of copied characters without the terminator.
 //
 
-int ExpandPluralFilesDirs(char* lpOut, int nOutMax, int files, int dirs, int mode, BOOL forDlgCaption, BOOL u8)
+// feature 527: 'whole' = the template is not limited to 200 bytes and nothing is cut; 'lpOut' then has
+// PLURAL_WHOLE_SIZE bytes ('nOutMax' is not used)
+#define PLURAL_TEMPLATE_SIZE 1500
+#define PLURAL_WHOLE_SIZE (PLURAL_TEMPLATE_SIZE + 150) // + the numbers
+
+static int ExpandPluralFilesDirsAux(char* lpOut, int nOutMax, int files, int dirs, int mode, BOOL forDlgCaption, BOOL u8, BOOL whole)
 {
     // feature 041: the information line needs the template in UTF-8 (see consts.h)
     char* (*loadStr)(int, HINSTANCE) = u8 ? LoadStrU8 : LoadStr;
@@ -645,10 +650,15 @@ int ExpandPluralFilesDirs(char* lpOut, int nOutMax, int files, int dirs, int mod
              {IDS_DLG_PLURAL_X_HID_FILES, IDS_DLG_PLURAL_X_HID_DIRS, IDS_DLG_PLURAL_X_HID_FILES_Y_HID_DIRS}},
         };
     int indDlgCaption = forDlgCaption ? 1 : 0;
-    char expanded[200];
-    if (nOutMax > 200)
-        nOutMax = 200;
-    nOutMax -= 20; // make room for the numbers of files and dirs
+    char expanded[PLURAL_TEMPLATE_SIZE];
+    if (whole)
+        nOutMax = _countof(expanded);
+    else
+    {
+        if (nOutMax > 200)
+            nOutMax = 200;
+        nOutMax -= 20; // make room for the numbers of files and dirs
+    }
 
     int ret;
 
@@ -676,15 +686,36 @@ int ExpandPluralFilesDirs(char* lpOut, int nOutMax, int files, int dirs, int mod
     return ret;
 }
 
-int ExpandPluralBytesFilesDirs(char* lpOut, int nOutMax, const CQuadWord& selectedBytes, int files, int dirs, BOOL useSubTexts, BOOL u8)
+int ExpandPluralFilesDirs(char* lpOut, int nOutMax, int files, int dirs, int mode, BOOL forDlgCaption, BOOL u8)
+{
+    return ExpandPluralFilesDirsAux(lpOut, nOutMax, files, dirs, mode, forDlgCaption, u8, FALSE);
+}
+
+int ExpandPluralFilesDirsU8(char* buf, int bufSize, int files, int dirs, int mode, BOOL forDlgCaption)
+{
+    char text[PLURAL_WHOLE_SIZE];
+    text[0] = 0;
+    if (mode >= 0 && mode <= 2) // epfdmXXX
+        ExpandPluralFilesDirsAux(text, 0, files, dirs, mode, forDlgCaption, TRUE, TRUE);
+    else
+        TRACE_E("ExpandPluralFilesDirsU8: unknown mode: " << mode);
+    return CopyTextOrRefuse(buf, bufSize, text) ? (int)strlen(text) : 0;
+}
+
+static int ExpandPluralBytesFilesDirsAux(char* lpOut, int nOutMax, const CQuadWord& selectedBytes, int files, int dirs, BOOL useSubTexts, BOOL u8, BOOL whole)
 {
     // feature 041: the information line needs the template in UTF-8 (see consts.h)
     char* (*loadStr)(int, HINSTANCE) = u8 ? LoadStrU8 : LoadStr;
-    char expanded[200];
+    char expanded[PLURAL_TEMPLATE_SIZE];
     char number[50];
-    if (nOutMax > 200)
-        nOutMax = 200;
-    nOutMax -= 30; // make room for the numbers of files and dirs
+    if (whole)
+        nOutMax = _countof(expanded);
+    else
+    {
+        if (nOutMax > 200)
+            nOutMax = 200;
+        nOutMax -= 30; // make room for the numbers of files and dirs
+    }
 
     int ret;
 
@@ -716,6 +747,19 @@ int ExpandPluralBytesFilesDirs(char* lpOut, int nOutMax, const CQuadWord& select
         }
     }
     return ret;
+}
+
+int ExpandPluralBytesFilesDirs(char* lpOut, int nOutMax, const CQuadWord& selectedBytes, int files, int dirs, BOOL useSubTexts, BOOL u8)
+{
+    return ExpandPluralBytesFilesDirsAux(lpOut, nOutMax, selectedBytes, files, dirs, useSubTexts, u8, FALSE);
+}
+
+int ExpandPluralBytesFilesDirsU8(char* buf, int bufSize, const CQuadWord& selectedBytes, int files, int dirs, BOOL useSubTexts)
+{
+    char text[PLURAL_WHOLE_SIZE];
+    text[0] = 0;
+    ExpandPluralBytesFilesDirsAux(text, 0, selectedBytes, files, dirs, useSubTexts, TRUE, TRUE);
+    return CopyTextOrRefuse(buf, bufSize, text) ? (int)strlen(text) : 0;
 }
 
 BOOL LookForSubTexts(char* text, DWORD* varPlacements, int* varPlacementsCount)

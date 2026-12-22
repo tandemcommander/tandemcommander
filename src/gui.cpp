@@ -99,6 +99,7 @@ CProgressBar::CProgressBar(HWND hDlg, int ctrlID)
         HANDLES(ReleaseDC(NULL, hDC));
     }
     Text = NULL;
+    TextIsU8 = FALSE;
 
     // get the default font from the dialog
     HFont = (HFONT)SendMessage(hDlg, WM_GETFONT, 0, 0);
@@ -121,12 +122,26 @@ void CProgressBar::SetProgress(DWORD progress, const char* text)
     SendMessage(HWindow, WM_USER_SETPROGRESS, progress, (LPARAM)text);
 }
 
-void CProgressBar::SetProgress2(const CQuadWord& progressCurrent, const CQuadWord& progressTotal, const char* text)
+void CProgressBar::SetProgressU8(DWORD progress, const char* text)
+{
+    SendMessage(HWindow, WM_USER_SETPROGRESSU8, progress, (LPARAM)text);
+}
+
+static DWORD GetProgressValue(const CQuadWord& progressCurrent, const CQuadWord& progressTotal)
 {
     // it can happen that progressTotal is 1 and progressCurrent is a large number,
     // making the calculation meaningless (RTC also fails), so we must explicitly set 0% or 100% (value 1000)
-    SetProgress(progressCurrent >= progressTotal ? (progressTotal.Value == 0 ? 0 : 1000) : (DWORD)((progressCurrent * CQuadWord(1000, 0)) / progressTotal).Value,
-                text);
+    return progressCurrent >= progressTotal ? (progressTotal.Value == 0 ? 0 : 1000) : (DWORD)((progressCurrent * CQuadWord(1000, 0)) / progressTotal).Value;
+}
+
+void CProgressBar::SetProgress2(const CQuadWord& progressCurrent, const CQuadWord& progressTotal, const char* text)
+{
+    SetProgress(GetProgressValue(progressCurrent, progressTotal), text);
+}
+
+void CProgressBar::SetProgress2U8(const CQuadWord& progressCurrent, const CQuadWord& progressTotal, const char* text)
+{
+    SetProgressU8(GetProgressValue(progressCurrent, progressTotal), text);
 }
 
 void CProgressBar::SetSelfMoveTime(DWORD time)
@@ -242,8 +257,15 @@ void CProgressBar::Paint(HDC hDC)
             progressLen = sprintf(progress, "%d %%", (int)((Progress /*+ 5*/) / 10)); // we do not round the progress, beacause otherwise 100% is visible from 99.5%-100%, which annoys some users (notable with FTP, where it can last half a minute)
         }
 
+        // feature 527: a UTF-8 text is measured and drawn as UTF-16
+        WCHAR* progressW = Text != NULL && TextIsU8 ? SalU8ToWDisplayAlloc(Text) : NULL;
+        int progressWLen = progressW != NULL ? (int)wcslen(progressW) : 0;
+
         SIZE sz;
-        SalGetTextExtentPoint32Acp(hMemDC, progress, progressLen, &sz);
+        if (progressW != NULL)
+            GetTextExtentPoint32W(hMemDC, progressW, progressWLen, &sz);
+        else
+            SalGetTextExtentPoint32Acp(hMemDC, progress, progressLen, &sz);
 
         // text position -- centered in both axes
         int x = (Width - sz.cx) / 2;
@@ -260,7 +282,10 @@ void CProgressBar::Paint(HDC hDC)
 
         COLORREF oldTextColor = SetTextColor(hMemDC, GetCOLORREF(CurrentColors[PROGRESS_FG_SELECTED]));
         COLORREF oldBkColor = SetBkColor(hMemDC, GetCOLORREF(CurrentColors[PROGRESS_BK_SELECTED]));
-        SalExtTextOutAcp(hMemDC, x, y, ETO_OPAQUE | ETO_CLIPPED, &r, progress, progressLen);
+        if (progressW != NULL)
+            ExtTextOutW(hMemDC, x, y, ETO_OPAQUE | ETO_CLIPPED, &r, progressW, progressWLen, NULL);
+        else
+            SalExtTextOutAcp(hMemDC, x, y, ETO_OPAQUE | ETO_CLIPPED, &r, progress, progressLen);
 
         // right part of the progress (NORMAL)
         r.left = r.right;
@@ -268,9 +293,13 @@ void CProgressBar::Paint(HDC hDC)
 
         SetTextColor(hMemDC, GetCOLORREF(CurrentColors[PROGRESS_FG_NORMAL]));
         SetBkColor(hMemDC, GetCOLORREF(CurrentColors[PROGRESS_BK_NORMAL]));
-        SalExtTextOutAcp(hMemDC, x, y, ETO_OPAQUE | ETO_CLIPPED, &r, progress, progressLen);
+        if (progressW != NULL)
+            ExtTextOutW(hMemDC, x, y, ETO_OPAQUE | ETO_CLIPPED, &r, progressW, progressWLen, NULL);
+        else
+            SalExtTextOutAcp(hMemDC, x, y, ETO_OPAQUE | ETO_CLIPPED, &r, progress, progressLen);
         SetTextColor(hMemDC, oldTextColor);
         SetBkColor(hMemDC, oldBkColor);
+        free(progressW);
     }
 
     HPEN hOldPen = (HPEN)SelectObject(hMemDC, BtnShadowPen);
@@ -321,6 +350,68 @@ void CProgressBar::MoveBar()
     }
 }
 
+void CProgressBar::OnSetProgress(DWORD progress, const char* text, BOOL textIsU8)
+{
+    BOOL paint = TRUE;
+    BOOL textChanged = FALSE;
+
+    if ((text != NULL || Text != NULL) &&
+        (text == NULL || Text == NULL || TextIsU8 != textIsU8 || strcmp(text, Text) != 0))
+    {
+        textChanged = TRUE;
+        if (Text != NULL)
+        {
+            free(Text);
+            Text = NULL;
+        }
+        if (text != NULL)
+        {
+            Text = DupStr(text);
+            TextIsU8 = textIsU8;
+            if (Text == NULL)
+                TRACE_E(LOW_MEMORY);
+        }
+    }
+
+    if (progress == (DWORD)-1)
+    {
+        if (SelfMoveTime > 0)
+        {
+            SelfMoveTicks = GetTickCount();
+            if (!TimerIsRunning)
+            {
+                SetTimer(HWindow, IDT_PROGRESSSELFMOVE, SelfMoveSpeed, NULL);
+                TimerIsRunning = TRUE;
+                MoveBar();
+            }
+            else
+                paint = FALSE; // the change will occur on the timer, no reason to redraw now
+        }
+        else
+            MoveBar();
+    }
+    else
+    {
+        if (TimerIsRunning)
+            Stop();
+        if (progress > 1000)
+            progress = 1000; // max. 100% (a copy of the "active" file may report progress >100%)
+        if (progress != Progress)
+            Progress = progress;
+        else
+            paint = textChanged; // progress didn't change; if the text didn't change either, redrawing is skipped
+                                 /*
+    BOOL redraw = Progress == 0 ||                     // always show 0% 
+                  Progress == 1000 ||                  // always show 100%
+                  Progress - DisplayedProgress >= 100; // always show a change greater than 10%
+    if (redraw && Progress != DisplayedProgress)
+      Paint(NULL);
+    */
+    }
+    if (paint)
+        Paint(NULL);
+}
+
 LRESULT
 CProgressBar::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
@@ -347,69 +438,9 @@ CProgressBar::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     }
 
     case WM_USER_SETPROGRESS:
-    {
-        DWORD progress = (DWORD)wParam;
-        const char* text = (const char*)lParam;
-
-        BOOL paint = TRUE;
-        BOOL textChanged = FALSE;
-
-        if ((text != NULL || Text != NULL) &&
-            (text == NULL || Text == NULL || strcmp(text, Text) != 0))
-        {
-            textChanged = TRUE;
-            if (Text != NULL)
-            {
-                free(Text);
-                Text = NULL;
-            }
-            if (text != NULL)
-            {
-                Text = DupStr(text);
-                if (Text == NULL)
-                    TRACE_E(LOW_MEMORY);
-            }
-        }
-
-        if (progress == (DWORD)-1)
-        {
-            if (SelfMoveTime > 0)
-            {
-                SelfMoveTicks = GetTickCount();
-                if (!TimerIsRunning)
-                {
-                    SetTimer(HWindow, IDT_PROGRESSSELFMOVE, SelfMoveSpeed, NULL);
-                    TimerIsRunning = TRUE;
-                    MoveBar();
-                }
-                else
-                    paint = FALSE; // the change will occur on the timer, no reason to redraw now
-            }
-            else
-                MoveBar();
-        }
-        else
-        {
-            if (TimerIsRunning)
-                Stop();
-            if (progress > 1000)
-                progress = 1000; // max. 100% (a copy of the "active" file may report progress >100%)
-            if (progress != Progress)
-                Progress = progress;
-            else
-                paint = textChanged; // progress didn't change; if the text didn't change either, redrawing is skipped
-                                     /*
-        BOOL redraw = Progress == 0 ||                     // always show 0% 
-                      Progress == 1000 ||                  // always show 100%
-                      Progress - DisplayedProgress >= 100; // always show a change greater than 10%
-        if (redraw && Progress != DisplayedProgress)
-          Paint(NULL);
-        */
-        }
-        if (paint)
-            Paint(NULL);
+    case WM_USER_SETPROGRESSU8: // feature 527: the text is UTF-8
+        OnSetProgress((DWORD)wParam, (const char*)lParam, uMsg == WM_USER_SETPROGRESSU8);
         return 0;
-    }
 
     case WM_SIZE:
     {

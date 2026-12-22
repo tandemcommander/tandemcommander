@@ -1664,6 +1664,10 @@ public:
     virtual void WINAPI Stop();
     virtual void WINAPI SetProgress2(const CQuadWord& progressCurrent, const CQuadWord& progressTotal,
                                      const char* text);
+    // feature 527, interface version 112
+    virtual void WINAPI SetProgressU8(DWORD progress, const char* text);
+    virtual void WINAPI SetProgress2U8(const CQuadWord& progressCurrent, const CQuadWord& progressTotal,
+                                       const char* text);
 };
 
 //
@@ -2388,6 +2392,31 @@ public:
     virtual BOOL WINAPI OpenCommandShellW(const WCHAR* folder);
     virtual BOOL WINAPI CompareFilesW(const WCHAR* first, const WCHAR* second);
     virtual int WINAPI GetIconSet();
+    // feature 527, interface version 112
+    virtual BOOL WINAPI GetTargetDirectoryU8(HWND parent, const char* title, const char* comment, char* path,
+                                             int pathSize, BOOL onlyNet, const char* initDir);
+    virtual BOOL WINAPI SafeGetOpenFileNameW(LPOPENFILENAMEW lpofn);
+    virtual BOOL WINAPI SafeGetSaveFileNameW(LPOPENFILENAMEW lpofn);
+    virtual BOOL WINAPI PrintDiskSizeU8(char* buf, int bufSize, const CQuadWord& size, int mode);
+    virtual BOOL WINAPI PrintTimeLeftU8(char* buf, int bufSize, const CQuadWord& secs);
+    virtual int WINAPI ExpandPluralFilesDirsU8(char* buf, int bufSize, int files, int dirs, int mode,
+                                               BOOL forDlgCaption);
+    virtual int WINAPI ExpandPluralBytesFilesDirsU8(char* buf, int bufSize, const CQuadWord& selectedBytes,
+                                                    int files, int dirs, BOOL useSubTexts);
+    virtual BOOL WINAPI EnumConversionTablesU8(HWND parent, int* index, const char** name, const char** table);
+    virtual BOOL WINAPI GetConversionTableU8(HWND parent, char* table, const char* conversion, char* name,
+                                             int nameSize);
+    virtual BOOL WINAPI GetWindowsCodePageU8(HWND parent, char* codePage, int codePageSize);
+    virtual BOOL WINAPI RecognizeFileTypeU8(HWND parent, const char* pattern, int patternLen, BOOL forceText,
+                                            BOOL* isText, char* codePage, int codePageSize);
+    virtual BOOL WINAPI EnumInstalledModulesU8(int* index, char* module, int moduleSize, char* version,
+                                               int versionSize);
+    virtual BOOL WINAPI EnumSalamanderCommandsU8(int* index, int* salCmd, char* nameBuf, int nameBufSize,
+                                                 BOOL* enabled, int* type);
+    virtual BOOL WINAPI GetSalamanderCommandU8(int salCmd, char* nameBuf, int nameBufSize, BOOL* enabled,
+                                               int* type);
+    virtual char* WINAPI GetGFNErrorTextU8(int GFN, char* buf, int bufSize);
+    virtual BOOL WINAPI GetMenuItemHotKeyU8(int id, WORD* hotKey, char* hotKeyText, int hotKeyTextSize);
 };
 
 //
@@ -2624,6 +2653,8 @@ public:
     // searches the plugin menu items for a command with 'id'; if it is found, sets
     // 'hotKey' (may be NULL) and 'hotKeyText' (may be NULL) and returns TRUE; otherwise FALSE
     BOOL GetMenuItemHotKey(int id, WORD* hotKey, char* hotKeyText, int hotKeyTextSize);
+    // feature 527: the same with the text as UTF-8; one that does not fit is "", never cut
+    BOOL GetMenuItemHotKeyU8(int id, WORD* hotKey, char* hotKeyText, int hotKeyTextSize);
 
     // initializes menu items for this plugin; 'parent' is the parent message box window,
     // 'index' is this plugin index in Plugins, 'menu' is the submenu for this plugin
@@ -2974,6 +3005,8 @@ public:
     // returns, one by one, salamand.exe and all plugins including their versions; index counts from zero (in/out)
     // returns TRUE if the result is valid
     BOOL EnumInstalledModules(int* index, char* module, char* version);
+    // feature 527: the same as UTF-8; a text that does not fit is "", never cut
+    BOOL EnumInstalledModulesU8(int* index, char* module, int moduleSize, char* version, int versionSize);
 
     // adds a plugin, returns on success
     BOOL AddPlugin(const char* name, const char* dllName, BOOL supportPanelView,

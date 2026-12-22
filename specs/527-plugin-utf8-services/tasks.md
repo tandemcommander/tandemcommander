@@ -10,17 +10,17 @@
 
 ## Phase 2: Foundational (the program's side; blocks all stories)
 
-- [ ] T004 `src/common/salconvname.h`: UTF-8 names of conversion tables, comparison, stored spellings; checks in `src/saltests` (`TestConvName527`)
-- [ ] T005 `src/plugins/shared/spl_gen.h`, `spl_gui.h`, `spl_vers.h`: new services appended, version 112
-- [ ] T006 `src/codetbl.cpp/.h`: UTF-8 names, lookup, recognition
-- [ ] T007 `src/salamdr4.cpp`, `salamdr6.cpp`, `consts.h`: sizes, times and counts composed whole; old functions untouched in result
-- [ ] T008 `src/zip.cpp`, `src/plugins.h`, `src/plugins1.cpp`, `src/plugins2.cpp`: the methods; module list, commands, error texts, hot keys, folder picker, regular-expression error
-- [ ] T009 `src/gui.cpp/.h`: progress bar with a UTF-8 text
-- [ ] T010 `probe/svcnew.inc`: every new service called - right text, exact fit, one byte less, NULL, aliasing, other thread
+- [X] T004 `src/common/salconvname.h`: UTF-8 names of conversion tables, comparison, stored spellings; checks in `src/saltests` (`TestConvName527`)
+- [X] T005 `src/plugins/shared/spl_gen.h`, `spl_gui.h`, `spl_vers.h`: new services appended, version 112
+- [X] T006 `src/codetbl.cpp/.h`: UTF-8 names, lookup, recognition
+- [X] T007 `src/salamdr4.cpp`, `salamdr6.cpp`, `consts.h`: sizes, times and counts composed whole; old functions untouched in result
+- [X] T008 `src/zip.cpp`, `src/plugins.h`, `src/plugins1.cpp`, `src/plugins2.cpp`: the methods; module list, commands, error texts, hot keys, folder picker, regular-expression error
+- [X] T009 `src/gui.cpp/.h`: progress bar with a UTF-8 text
+- [X] T010 `probe/svcnew.inc`: every new service called - right text, exact fit, one byte less, NULL, aliasing, other thread
 
 ## Phase 3: User Story 3 - older plug-ins work as before (P1)
 
-- [ ] T011 [US3] `svcold.spl` (never rebuilt) in the new program, three languages: `svc_probe.py compare` with `probe/before/` gives 0 different
+- [X] T011 [US3] `svcold.spl` (never rebuilt) in the new program, three languages: `svc_probe.py compare` with `probe/before/` gives 0 different
 
 ## Phase 4: User Stories 1 and 2 - right texts, the picked folder (P1)
 

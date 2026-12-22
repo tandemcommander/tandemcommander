@@ -462,39 +462,61 @@ BOOL OpenViewer(const char* name, CViewType mode, int left, int top, int width, 
 // error messages from regexp.cpp
 //
 
-const char* RegExpErrorText(CRegExpErrors err)
+// feature 527: the number of the last error of this thread - its text as UTF-8 is loaded by the number
+// (converting the code-page text would keep its '?')
+static thread_local CRegExpErrors LastRegExpError = reeNoError;
+
+CRegExpErrors GetLastRegExpError()
+{
+    return LastRegExpError;
+}
+
+static int RegExpErrorTextID(CRegExpErrors err)
 {
     switch (err)
     {
     case reeNoError:
-        return LoadStr(IDS_REGEXPERROR1);
+        return IDS_REGEXPERROR1;
     case reeLowMemory:
-        return LoadStr(IDS_REGEXPERROR2);
+        return IDS_REGEXPERROR2;
     case reeEmpty:
-        return LoadStr(IDS_REGEXPERROR3);
+        return IDS_REGEXPERROR3;
     case reeTooBig:
-        return LoadStr(IDS_REGEXPERROR4);
+        return IDS_REGEXPERROR4;
     case reeTooManyParenthesises:
-        return LoadStr(IDS_REGEXPERROR5);
+        return IDS_REGEXPERROR5;
     case reeUnmatchedParenthesis:
-        return LoadStr(IDS_REGEXPERROR6);
+        return IDS_REGEXPERROR6;
     case reeOperandCouldBeEmpty:
-        return LoadStr(IDS_REGEXPERROR7);
+        return IDS_REGEXPERROR7;
     case reeNested:
-        return LoadStr(IDS_REGEXPERROR8);
+        return IDS_REGEXPERROR8;
     case reeInvalidRange:
-        return LoadStr(IDS_REGEXPERROR9);
+        return IDS_REGEXPERROR9;
     case reeUnmatchedBracket:
-        return LoadStr(IDS_REGEXPERROR10);
+        return IDS_REGEXPERROR10;
     case reeFollowsNothing:
-        return LoadStr(IDS_REGEXPERROR11);
+        return IDS_REGEXPERROR11;
     case reeTrailingBackslash:
-        return LoadStr(IDS_REGEXPERROR12);
+        return IDS_REGEXPERROR12;
     case reeInternalDisaster:
-        return LoadStr(IDS_REGEXPERROR13);
+        return IDS_REGEXPERROR13;
     default:
-        return "";
+        return -1;
     }
+}
+
+const char* RegExpErrorText(CRegExpErrors err)
+{
+    LastRegExpError = err;
+    int id = RegExpErrorTextID(err);
+    return id != -1 ? LoadStr(id) : "";
+}
+
+const char* RegExpErrorTextU8(CRegExpErrors err)
+{
+    int id = RegExpErrorTextID(err);
+    return id != -1 ? LoadStrU8(id) : "";
 }
 
 //

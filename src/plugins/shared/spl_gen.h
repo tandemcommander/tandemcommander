@@ -591,6 +591,10 @@ public:
     // nebyl nalezen;
     // POZOR: algoritmus nesmi mit nastaveny priznak SASF_FORWARD
     virtual int WINAPI SearchBackward(int length, int& foundLen) = 0;
+
+    // the text of the error of the last Set or SetFlags as UTF-8 (feature 527, interface version 112;
+    // SAL_SHORTTEXT_U8 bytes hold it). TRUE = 'buf' has it; FALSE = no error, or it does not fit ('buf' = "")
+    virtual BOOL WINAPI GetLastErrorTextU8(char* buf, int bufSize) const = 0;
 };
 
 // typy prikazu Salamandera pouzite v metode CSalamanderGeneralAbstract::EnumSalamanderCommands
@@ -3676,7 +3680,107 @@ public:
     // the icon style chosen in Options > Appearance: SAL_ICONSET_FLUENT or SAL_ICONSET_CLASSIC
     // can be called from any thread
     virtual int WINAPI GetIconSet() = 0;
+
+    // UTF-8 and UTF-16 variants of the code-page services (feature 527, interface version 112): 'U8' = the
+    // texts are UTF-8 (names WTF-8), 'W' = UTF-16. The caller gives the size of its buffer, terminator
+    // included; a text that does not fit is refused - the buffer holds "" -, never cut. A required buffer that
+    // is NULL or has a size <= 0 is a refusal; one marked 'may be NULL' is not wanted then. A NULL 'index' or
+    // 'conversion' and an unknown 'mode' give FALSE / 0. SAL_SHORTTEXT_U8 bytes hold every text of the
+    // services marked [S]. A folder needs SAL_MAX_PATH_UTF8 bytes to hold any path of Windows, 3 * MAX_PATH
+    // for a path of up to MAX_PATH characters. Contract:
+    // specs/527-plugin-utf8-services/contracts/plugin-api-112.md
+
+    // the folder picker; 'title', 'comment' (a line of text in the picker) and 'initDir' may be NULL, an
+    // 'initDir' that is not UTF-8 is ignored; 'onlyNet' offers only the network. TRUE: 'path' has the picked
+    // folder. FALSE: cancelled; or the folder (or the target of a folder shortcut) does not fit 'pathSize' -
+    // the user is told; or the picker could not be shown (no message); 'path' is then not changed.
+    // 'path' may be the same buffer as 'initDir', 'title' or 'comment'
+    // can be called from any thread
+    virtual BOOL WINAPI GetTargetDirectoryU8(HWND parent, const char* title, const char* comment, char* path,
+                                             int pathSize, BOOL onlyNet, const char* initDir) = 0;
+
+    // GetOpenFileNameW / GetSaveFileNameW; when Windows refuses the start name, tried once more in Documents
+    // with 'lpstrFile' cleared. On FALSE 'lpstrFile' is undefined, as in Windows: CommDlgExtendedError() is
+    // 0 = cancelled, FNERR_BUFFERTOOSMALL = the name does not fit 'nMaxFile' (tell the user)
+    // can be called from any thread
+    virtual BOOL WINAPI SafeGetOpenFileNameW(LPOPENFILENAMEW lpofn) = 0;
+    virtual BOOL WINAPI SafeGetSaveFileNameW(LPOPENFILENAMEW lpofn) = 0;
+
+    // [S] a size; 'mode' as PrintDiskSize. TRUE = written
+    // can be called from any thread
+    virtual BOOL WINAPI PrintDiskSizeU8(char* buf, int bufSize, const CQuadWord& size, int mode) = 0;
+
+    // [S] a time in seconds ("1 hr 34 min"). TRUE = written
+    // can be called from any thread
+    virtual BOOL WINAPI PrintTimeLeftU8(char* buf, int bufSize, const CQuadWord& secs) = 0;
+
+    // [S] "XXX files and YYY directories"; 'mode' (epfdmXXX) and 'forDlgCaption' as ExpandPluralFilesDirs.
+    // Returns the length of the text in bytes, 0 = refused
+    // can be called from any thread
+    virtual int WINAPI ExpandPluralFilesDirsU8(char* buf, int bufSize, int files, int dirs, int mode,
+                                               BOOL forDlgCaption) = 0;
+
+    // [S] "BBB bytes in XXX selected files and YYY selected directories"; with 'useSubTexts' the numbers are
+    // in <...> for LookForSubTexts. Returns the length of the text in bytes, 0 = refused
+    // can be called from any thread
+    virtual int WINAPI ExpandPluralBytesFilesDirsU8(char* buf, int bufSize, const CQuadWord& selectedBytes,
+                                                    int files, int dirs, BOOL useSubTexts) = 0;
+
+    // [S] the conversion tables one by one, as EnumConversionTables (the same tables at the same 'index'):
+    // 'name' is UTF-8 and may contain '&' (menu hot key), NULL = a separator; 'name' and 'table' (256 bytes)
+    // are valid until the program ends and may be NULL. 'index' 0 = the first one; FALSE = no more
+    // can be called from any thread
+    virtual BOOL WINAPI EnumConversionTablesU8(HWND parent, int* index, const char** name,
+                                               const char** table) = 0;
+
+    // finds the conversion table named 'conversion' and copies its 256 bytes to 'table' (may be NULL).
+    // Spaces, '-' and '&' do not count, upper and lower case are the same. A name stored by an earlier version
+    // (the bytes of EnumConversionTables, also after the way through the registry of another computer) is
+    // recognised too. 'name' (may be NULL) gets the name EnumConversionTablesU8 gives for the table: keep,
+    // compare and store that one. FALSE = no such table, or 'name' does not fit ('table' is then not changed).
+    // 'name' may be the same buffer as 'conversion'
+    // can be called from any thread
+    virtual BOOL WINAPI GetConversionTableU8(HWND parent, char* table, const char* conversion, char* name,
+                                             int nameSize) = 0;
+
+    // [S] the name of the Windows code page of this region, "" when convert.cfg has none. FALSE = refused
+    // can be called from any thread
+    virtual BOOL WINAPI GetWindowsCodePageU8(HWND parent, char* codePage, int codePageSize) = 0;
+
+    // [S] as RecognizeFileType; 'isText' and 'codePage' may be NULL. FALSE = the name does not fit 'codePage'
+    // ('isText' is valid also then)
+    // can be called from any thread
+    virtual BOOL WINAPI RecognizeFileTypeU8(HWND parent, const char* pattern, int patternLen, BOOL forceText,
+                                            BOOL* isText, char* codePage, int codePageSize) = 0;
+
+    // the program and its plug-ins one by one: 'module' = the full file name (SAL_MAX_PATH_UTF8 bytes hold
+    // any), 'version' [S]; a text that does not fit is "". 'index' 0 = the first one; FALSE = no more
+    // can be called only from the main thread
+    virtual BOOL WINAPI EnumInstalledModulesU8(int* index, char* module, int moduleSize, char* version,
+                                               int versionSize) = 0;
+
+    // [S] the commands of the program for a menu, as EnumSalamanderCommands / GetSalamanderCommand; TRUE = the
+    // command exists, a name that does not fit is "". 'salCmd' of the first one, 'nameBuf', 'enabled' and
+    // 'type' may be NULL; '*enabled' is always written
+    // threads as EnumSalamanderCommands / GetSalamanderCommand
+    virtual BOOL WINAPI EnumSalamanderCommandsU8(int* index, int* salCmd, char* nameBuf, int nameBufSize,
+                                                 BOOL* enabled, int* type) = 0;
+    virtual BOOL WINAPI GetSalamanderCommandU8(int salCmd, char* nameBuf, int nameBufSize, BOOL* enabled,
+                                               int* type) = 0;
+
+    // [S] the text of the error 'GFN' (GFN_XXX of SalGetFullName). Returns 'buf', "" when refused
+    // can be called from any thread
+    virtual char* WINAPI GetGFNErrorTextU8(int GFN, char* buf, int bufSize) = 0;
+
+    // [S] the hot key of the plug-in's menu item 'id' as GetMenuItemHotKey; TRUE = the item exists, a text that
+    // does not fit is "". 'hotKey' and 'hotKeyText' may be NULL
+    // can be called only from the main thread
+    virtual BOOL WINAPI GetMenuItemHotKeyU8(int id, WORD* hotKey, char* hotKeyText, int hotKeyTextSize) = 0;
 };
+
+// a buffer of this many bytes (with the terminator) holds every text of the services marked [S] of interface
+// version 112 in every translation of the program, and every name of a conversion table (feature 527)
+#define SAL_SHORTTEXT_U8 600
 
 // icon styles of GetIconSet (feature 449, interface version 111) - the values of the program's
 // own icon-set setting (feature 416, src/common/saliconset.h defines the same macros)

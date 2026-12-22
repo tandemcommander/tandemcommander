@@ -25,6 +25,15 @@ kept in `probe/before/old_en.txt`, `old_cs.txt`, `old_x.txt` (700 lines each).
 The defect is present: the interface has no other variant and plug-ins repair the texts on their own
 (`fieldlen.h` in DB Viewer, conversions in the Code Viewer, `FTPTextToU8` around results in the FTP client).
 
+## The program's side (T004-T011)
+
+- `svcold.spl` (built with the SDK of 8e30da73b, not rebuilt) in the new program, `svc_probe.py compare` with `probe/before/`:
+  English, Czech, letters outside 1250 - **0 different** each (654 lines and 41 module texts; the module list is compared by its texts).
+- `svcnew.spl` (`probe/svcnew.inc`), `svc_probe.py check`: 498 texts, 358 of them with letters outside the code page, **0 wrong**; every rule
+  (exact fit, one byte less, size 0 and -1, NULL, another thread, stored names) holds in all three languages.
+- `saltests` `TestConvName527`: one expectation was wrong (the length counts the terminator), corrected; the rule itself was right.
+- Trap: the probe's own rule "a `?` in a text is a loss" was wrong for two expressions whose English text holds a `?` ("?+* follows nothing").
+
 ## Work log
 
 - Trap: the working folder of the Bash tool stays where a `cd` left it; relative paths of the next command failed.
@@ -44,3 +53,5 @@ All worked into `contracts/plugin-api-112.md`:
 - S1-S9: built-in tables without convert.cfg, `*enabled` always written, NULL rules, the third FALSE of the folder picker and
   the size for `MAX_PATH` units, `SafeGet*W` follow Windows on FALSE, `GetColumn`, exceptions of "UTF-8 already", a NULL
   name is always a separator, which characters a comparison skips.
+
+Second reading of the revised contract by the same reviewer: no MUST; 2 SHOULD and 5 NOTE (wording) worked in.

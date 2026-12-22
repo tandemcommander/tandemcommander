@@ -449,8 +449,21 @@
 //         CSalamanderGeneralAbstract, the SAL_ICONSET_* constants added. Pure vtable
 //         append - plugins built for 104-110 keep loading and running unchanged. See
 //         specs/449-git-client-plugin/contracts/plugin-api-111.md
+//   112 - after 0.6.1 (feature 527): UTF-8 and UTF-16 variants of the code-page
+//         services appended at the end of CSalamanderGeneralAbstract
+//         (GetTargetDirectoryU8, SafeGetOpenFileNameW, SafeGetSaveFileNameW,
+//         PrintDiskSizeU8, PrintTimeLeftU8, ExpandPluralFilesDirsU8,
+//         ExpandPluralBytesFilesDirsU8, EnumConversionTablesU8,
+//         GetConversionTableU8, GetWindowsCodePageU8, RecognizeFileTypeU8,
+//         EnumInstalledModulesU8, EnumSalamanderCommandsU8, GetSalamanderCommandU8,
+//         GetGFNErrorTextU8, GetMenuItemHotKeyU8), GetLastErrorTextU8 at the end of
+//         CSalamanderREGEXPSearchData, SetProgressU8 and SetProgress2U8 at the end of
+//         CGUIProgressBarAbstract, SAL_SHORTTEXT_U8 added. The old services stay as
+//         they are. Pure vtable append - plugins built for 104-111 keep loading and
+//         running unchanged. See
+//         specs/527-plugin-utf8-services/contracts/plugin-api-112.md
 
-#define LAST_VERSION_OF_SALAMANDER 111
-#define REQUIRE_LAST_VERSION_OF_SALAMANDER "This plugin requires a newer version of Tandem Commander (" SAL_VER_PLATFORM "): plugin interface 111, first shipped in version 0.5.0."
+#define LAST_VERSION_OF_SALAMANDER 112
+#define REQUIRE_LAST_VERSION_OF_SALAMANDER "This plugin requires a newer version of Tandem Commander (" SAL_VER_PLATFORM "): plugin interface 112, first shipped after version 0.6.1."
 
 #endif // __SPL_VERS_H

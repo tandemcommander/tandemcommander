@@ -6,6 +6,7 @@
 
 #include "codetbl.h"
 #include "cfgdlg.h"
+#include "salconvname.h" // feature 527
 
 CCodeTables CodeTables;
 
@@ -336,6 +337,7 @@ CCodeTable::CCodeTable(HWND hWindow, const char* dirName)
     : Data(10, 5)
 {
     WinCodePage[0] = 0;
+    WinCodePageU8[0] = 0;
     WinCodePageIdentifier = 0xffffffff; // 0 is unsuitable because GetACP returns 0 for UNICODE-only encodings
     WinCodePageDescription[0] = 0;
     strcpy(DirectoryName, dirName);
@@ -399,6 +401,7 @@ CCodeTable::CCodeTable(HWND hWindow, const char* dirName)
     else // if convert\\xxx\\convert.cfg is missing, "load" the default configuration
     {
         lstrcpyn(WinCodePage, LoadStr(IDS_VIEWERANSICODEPAGE), 101); // "ANSI" code page
+        CopyTextOrRefuse(WinCodePageU8, _countof(WinCodePageU8), LoadStrU8(IDS_VIEWERANSICODEPAGE));
         int i;
         for (i = 0; i < 2; i++)
         {
@@ -413,6 +416,7 @@ CCodeTable::CCodeTable(HWND hWindow, const char* dirName)
                 case 0:
                 {
                     code->Name = DupStr(LoadStr(IDS_VIEWEROEM2ANSICODING));
+                    code->NameU8 = DupStr(LoadStrU8(IDS_VIEWEROEM2ANSICODING)); // feature 527: not from the code page (its '?')
                     OemToCharBuff(code->Table, code->Table, 256);
                     break;
                 }
@@ -420,6 +424,7 @@ CCodeTable::CCodeTable(HWND hWindow, const char* dirName)
                 case 1:
                 {
                     code->Name = DupStr(LoadStr(IDS_VIEWERANSI2OEMCODING));
+                    code->NameU8 = DupStr(LoadStrU8(IDS_VIEWERANSI2OEMCODING)); // feature 527: not from the code page (its '?')
                     CharToOemBuff(code->Table, code->Table, 256);
                     break;
                 }
@@ -427,6 +432,7 @@ CCodeTable::CCodeTable(HWND hWindow, const char* dirName)
 
                 if (code->Name == NULL)
                 {
+                    free(code->NameU8);
                     delete code;
                     TRACE_E(LOW_MEMORY);
                 }
@@ -436,10 +442,41 @@ CCodeTable::CCodeTable(HWND hWindow, const char* dirName)
                     if (!Data.IsGood())
                     {
                         Data.ResetState();
+                        free(code->NameU8);
                         free(code->Name);
                         delete code;
                     }
                 }
+            }
+        }
+    }
+    MakeU8Names();
+}
+
+BOOL CCodeTable::TextToU8(const char* raw, char* u8, int u8Size) const
+{
+    WCHAR w[SAL_CONVNAME_W];
+    char text[SAL_CONVNAME_U8];
+    return CopyTextOrRefuse(u8, u8Size, SalConvNameRawToW(raw, WinCodePageIdentifier, w) != 0 && SalWToU8(w, -1, text, _countof(text)) != 0 ? text : NULL);
+}
+
+void CCodeTable::MakeU8Names()
+{
+    if (WinCodePageU8[0] == 0) // the built-in tables have it already
+        TextToU8(WinCodePage, WinCodePageU8, _countof(WinCodePageU8));
+    for (int i = 0; i < Data.Count; i++)
+    {
+        CCodeTablesData* data = Data[i];
+        if (data->Name != NULL && data->NameU8 == NULL)
+        {
+            char nameU8[SAL_CONVNAME_U8];
+            if (TextToU8(data->Name, nameU8, _countof(nameU8)))
+                data->NameU8 = DupStr(nameU8);
+            if (data->NameU8 == NULL)
+            {
+                TRACE_E(LOW_MEMORY);
+                free(data->Name);
+                Data.Delete(i--); // a table without a name would look like a separator
             }
         }
     }
@@ -452,6 +489,8 @@ CCodeTable::~CCodeTable()
     {
         if (Data[i]->Name != NULL)
             free(Data[i]->Name);
+        if (Data[i]->NameU8 != NULL)
+            free(Data[i]->NameU8);
     }
 }
 
@@ -761,7 +800,7 @@ void CCodeTables::Previous(int& codeType)
     codeType = 0;
 }
 
-BOOL CCodeTables::EnumCodeTables(HWND parent, int* index, const char** name, const char** table)
+BOOL CCodeTables::EnumCodeTables(HWND parent, int* index, const char** name, const char** table, BOOL u8)
 {
     CALL_STACK_MESSAGE1("CCodeTables::EnumCodeTables(, , ,)");
     if (name != NULL)
@@ -783,7 +822,7 @@ BOOL CCodeTables::EnumCodeTables(HWND parent, int* index, const char** name, con
         if (n != NULL)
         {
             if (name != NULL)
-                *name = n;
+                *name = u8 ? Table->Data[*index]->NameU8 : n;
             if (table != NULL)
                 *table = Table->Data[*index]->Table;
         }
@@ -877,6 +916,62 @@ BOOL CCodeTables::GetCodeType(const char* coding, int& codeType)
     }
     codeType = 0;
     return FALSE; // not found
+}
+
+BOOL CCodeTables::GetCodeTypeU8(const char* coding, int& codeType)
+{
+    CALL_STACK_MESSAGE2("CCodeTables::GetCodeTypeU8(%s, )", coding);
+    codeType = 0;
+    if (!Loaded)
+    {
+        TRACE_E("CCodeTables::GetCodeTypeU8: Table is not loaded");
+        return FALSE;
+    }
+    // the contract's three steps: the UTF-8 name; what GetConversionTable accepts; the names as earlier
+    // versions stored them on another system
+    WCHAR codingW[SAL_CONVNAME_GIVEN];
+    WCHAR key[SAL_CONVNAME_W];
+    int keyLen = SalU8ToW(coding, -1, codingW, _countof(codingW)) != 0 ? SalConvNameKey(codingW, key, _countof(key)) : 0;
+    WCHAR nameW[SAL_CONVNAME_W];
+    int i = SalConvNameFindName(Table->Data.Count, [&](int index) -> const WCHAR*
+                                { const char* n = Table->Data[index]->NameU8;
+                                  return n != NULL && SalU8ToW(n, -1, nameW, _countof(nameW)) != 0 ? nameW : NULL; }, key, keyLen);
+    if (i < 0)
+    {
+        WCHAR given[SAL_CONVNAME_W];
+        // a name in which nothing counts ("", " - ") is no table
+        if (keyLen > 0 || SalAcpToWDisplay(coding, -1, given, _countof(given)) != 0 && SalConvNameKey(given, key, _countof(key)) > 0)
+        {
+            if (GetCodeType(coding, codeType))
+                return TRUE;
+        }
+        i = SalConvNameFindStored(Table->Data.Count, [&](int index) -> const char*
+                                  { return Table->Data[index]->Name; }, key, keyLen);
+    }
+    codeType = i >= 0 ? i + 1 : 0;
+    return i >= 0;
+}
+
+const char* CCodeTables::GetCodeNameU8(int codeType)
+{
+    return Loaded && codeType > 0 && Valid(codeType) ? Table->Data[codeType - 1]->NameU8 : NULL;
+}
+
+const char* CCodeTables::GetWinCodePageU8()
+{
+    return Loaded ? Table->WinCodePageU8 : "";
+}
+
+BOOL CCodeTables::TextToU8(const char* raw, char* u8, int u8Size)
+{
+    if (Loaded)
+    {
+        // the names of the built-in tables come from the language module, not from the code page
+        if (strcmp(raw, Table->WinCodePage) == 0)
+            return CopyTextOrRefuse(u8, u8Size, Table->WinCodePageU8);
+        return Table->TextToU8(raw, u8, u8Size);
+    }
+    return CopyTextOrRefuse(u8, u8Size, raw[0] == 0 ? "" : NULL);
 }
 
 BOOL CCodeTables::Valid(int codeType)

@@ -3643,6 +3643,47 @@ BOOL CPlugins::EnumInstalledModules(int* index, char* module, char* version)
     return FALSE;
 }
 
+BOOL CPlugins::EnumInstalledModulesU8(int* index, char* module, int moduleSize, char* version, int versionSize)
+{
+    CALL_STACK_MESSAGE1("CPlugins::EnumInstalledModulesU8()");
+    CopyTextOrRefuse(module, moduleSize, NULL);
+    CopyTextOrRefuse(version, versionSize, NULL);
+    if (*index < 0 || *index > Data.Count)
+        return FALSE;
+    CSalMaxPathBuffer name;
+    BOOL ok = name != NULL;
+    if (*index == 0)
+    {
+        ok = ok && SalGetModuleFileNameU8(HInstance, name, name.Size());
+        const char* s = SALAMANDER_TEXT_VERSION;
+        while (*s != 0 && (*s < '0' || *s > '9'))
+            s++;
+        CopyTextOrRefuse(version, versionSize, s);
+    }
+    else
+    {
+        CPluginData* data = Data[*index - 1];
+        const char* s = data->DLLName;
+        if ((*s != '\\' || *(s + 1) != '\\') && (*s == 0 || *(s + 1) != ':')) // relative to the program's "plugins"
+        {
+            ok = ok && SalGetModuleDirU8(HInstance, name, name.Size()) &&
+                 strlen(name) + strlen("plugins\\") + strlen(s) < (size_t)name.Size();
+            if (ok)
+            {
+                strcat(name, "plugins\\");
+                strcat(name, s);
+            }
+        }
+        else
+            ok = ok && CopyTextOrRefuse(name, name.Size(), s);
+        CopyTextOrRefuse(version, versionSize, data->Version);
+    }
+    if (ok)
+        CopyTextOrRefuse(module, moduleSize, name);
+    (*index)++;
+    return TRUE;
+}
+
 void CPlugins::Event(int event, DWORD param)
 {
     CALL_STACK_MESSAGE2("CPlugins::Event(%d,)", event);

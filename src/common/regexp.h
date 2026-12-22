@@ -61,6 +61,9 @@ enum CRegExpErrors
 
 // funkce, ktera vraci text nastale chyby
 const char* RegExpErrorText(CRegExpErrors err);
+// feature 527: the text as UTF-8, and the last error of this thread (valid after a failed Set / SetFlags)
+const char* RegExpErrorTextU8(CRegExpErrors err);
+CRegExpErrors GetLastRegExpError();
 
 // search flags
 #define sfCaseSensitive 0x01 // 0. bit = 1

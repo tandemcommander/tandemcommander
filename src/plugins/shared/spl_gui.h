@@ -161,6 +161,13 @@ public:
     //   SetProgress(300, NULL)       // 30% (text paused) zase vypneme a jedeme dal
     //   SetProgress(400, NULL)       // 40%
     //   ...
+
+    // SetProgress and SetProgress2 with a UTF-8 text (feature 527, interface version 112); NULL = per cent.
+    // The text is copied; bytes that are not UTF-8 are shown as U+FFFD
+    // can be called from any thread; the thread of the control must be running (a message is sent)
+    virtual void WINAPI SetProgressU8(DWORD progress, const char* text) = 0;
+    virtual void WINAPI SetProgress2U8(const CQuadWord& progressCurrent, const CQuadWord& progressTotal,
+                                       const char* text) = 0;
 };
 
 //

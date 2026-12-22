@@ -1644,35 +1644,34 @@ void CSalamanderGeneral::SalUpdateDefaultDir(BOOL activePrefered)
         MainWindow->UpdateDefaultDir(activePrefered);
 }
 
-char* CSalamanderGeneral::GetGFNErrorText(int GFN, char* buf, int bufSize)
+// the text of a GFN_XXX error, 0 = unknown (feature 527: shared by the code-page and the UTF-8 service)
+static int GetGFNErrorTextID(int GFN)
 {
-    char* s = NULL;
     switch (GFN)
     {
     case GFN_SERVERNAMEMISSING:
-        s = ::LoadStr(IDS_SERVERNAMEMISSING);
-        break;
+        return IDS_SERVERNAMEMISSING;
     case GFN_SHARENAMEMISSING:
-        s = ::LoadStr(IDS_SHARENAMEMISSING);
-        break;
+        return IDS_SHARENAMEMISSING;
     case GFN_TOOLONGPATH:
-        s = ::LoadStr(IDS_TOOLONGPATH);
-        break;
+        return IDS_TOOLONGPATH;
     case GFN_INVALIDDRIVE:
-        s = ::LoadStr(IDS_INVALIDDRIVE);
-        break;
+        return IDS_INVALIDDRIVE;
     case GFN_INCOMLETEFILENAME:
-        s = ::LoadStr(IDS_INCOMLETEFILENAME);
-        break;
+        return IDS_INCOMLETEFILENAME;
     case GFN_EMPTYNAMENOTALLOWED:
-        s = ::LoadStr(IDS_EMPTYNAMENOTALLOWED);
-        break;
+        return IDS_EMPTYNAMENOTALLOWED;
     case GFN_PATHISINVALID:
-        s = ::LoadStr(IDS_PATHISINVALID);
-        break;
+        return IDS_PATHISINVALID;
     }
-    if (s != NULL)
-        lstrcpyn(buf, s, bufSize);
+    return 0;
+}
+
+char* CSalamanderGeneral::GetGFNErrorText(int GFN, char* buf, int bufSize)
+{
+    int id = GetGFNErrorTextID(GFN);
+    if (id != 0)
+        lstrcpyn(buf, ::LoadStr(id), bufSize);
     else
         buf[0] = 0;
     return buf;
@@ -3675,12 +3674,19 @@ class CSalamanderREGEXPSearchDataImp : public CSalamanderREGEXPSearchData
 {
 protected:
     CRegularExpression REGEXP;
+    CRegExpErrors Error; // feature 527: the error of the last Set / SetFlags (reeNoError = none)
+
+    BOOL KeepError(BOOL ret)
+    {
+        Error = ret ? reeNoError : GetLastRegExpError();
+        return ret;
+    }
 
 public:
-    CSalamanderREGEXPSearchDataImp() : REGEXP() {}
+    CSalamanderREGEXPSearchDataImp() : REGEXP(), Error(reeNoError) {}
 
-    virtual BOOL WINAPI Set(const char* pattern, WORD flags) { return REGEXP.Set(pattern, flags); }
-    virtual BOOL WINAPI SetFlags(WORD flags) { return REGEXP.SetFlags(flags); }
+    virtual BOOL WINAPI Set(const char* pattern, WORD flags) { return KeepError(REGEXP.Set(pattern, flags)); }
+    virtual BOOL WINAPI SetFlags(WORD flags) { return KeepError(REGEXP.SetFlags(flags)); }
     virtual const char* WINAPI GetLastErrorText() const { return REGEXP.GetLastErrorText(); }
     virtual const char* WINAPI GetPattern() const { return REGEXP.GetPattern(); }
     virtual BOOL WINAPI SetLine(const char* start, const char* end)
@@ -3690,6 +3696,11 @@ public:
     }
     virtual int WINAPI SearchForward(int start, int& foundLen) { return REGEXP.SearchForward(start, foundLen); }
     virtual int WINAPI SearchBackward(int length, int& foundLen) { return REGEXP.SearchBackward(length, foundLen); }
+    // feature 527, interface version 112
+    virtual BOOL WINAPI GetLastErrorTextU8(char* buf, int bufSize) const
+    {
+        return CopyTextOrRefuse(buf, bufSize, Error != reeNoError ? RegExpErrorTextU8(Error) : NULL);
+    }
 };
 
 CSalamanderREGEXPSearchData*
@@ -7097,4 +7108,185 @@ BOOL CSalamanderGeneral::CompareFilesW(const WCHAR* first, const WCHAR* second)
 int CSalamanderGeneral::GetIconSet()
 {
     return GetActiveIconSet();
+}
+
+// ****************************************************************************
+// feature 527 (interface 112): UTF-8 and UTF-16 variants of the code-page services. Contract:
+// specs/527-plugin-utf8-services/contracts/plugin-api-112.md
+
+BOOL CSalamanderGeneral::GetTargetDirectoryU8(HWND parent, const char* title, const char* comment, char* path,
+                                              int pathSize, BOOL onlyNet, const char* initDir)
+{
+    CALL_STACK_MESSAGE6("CSalamanderGeneral::GetTargetDirectoryU8(, %s, %s, , %d, %d, %s)",
+                        title, comment, pathSize, onlyNet, initDir);
+    if (path == NULL || pathSize <= 0)
+    {
+        TRACE_E("CSalamanderGeneral::GetTargetDirectoryU8(): invalid parameters!");
+        return FALSE;
+    }
+    return ::GetTargetDirectory(parent, parent, title, comment, path, onlyNet, initDir, pathSize);
+}
+
+BOOL CSalamanderGeneral::SafeGetOpenFileNameW(LPOPENFILENAMEW lpofn)
+{
+    CALL_STACK_MESSAGE1("CSalamanderGeneral::SafeGetOpenFileNameW()");
+    return ::SafeGetOpenFileNameW(lpofn);
+}
+
+BOOL CSalamanderGeneral::SafeGetSaveFileNameW(LPOPENFILENAMEW lpofn)
+{
+    CALL_STACK_MESSAGE1("CSalamanderGeneral::SafeGetSaveFileNameW()");
+    return ::SafeGetSaveFileNameW(lpofn);
+}
+
+BOOL CSalamanderGeneral::PrintDiskSizeU8(char* buf, int bufSize, const CQuadWord& size, int mode)
+{
+    return ::PrintDiskSizeU8(buf, bufSize, size, mode);
+}
+
+BOOL CSalamanderGeneral::PrintTimeLeftU8(char* buf, int bufSize, const CQuadWord& secs)
+{
+    return ::PrintTimeLeftU8(buf, bufSize, secs);
+}
+
+int CSalamanderGeneral::ExpandPluralFilesDirsU8(char* buf, int bufSize, int files, int dirs, int mode,
+                                                BOOL forDlgCaption)
+{
+    return ::ExpandPluralFilesDirsU8(buf, bufSize, files, dirs, mode, forDlgCaption);
+}
+
+int CSalamanderGeneral::ExpandPluralBytesFilesDirsU8(char* buf, int bufSize, const CQuadWord& selectedBytes,
+                                                     int files, int dirs, BOOL useSubTexts)
+{
+    return ::ExpandPluralBytesFilesDirsU8(buf, bufSize, selectedBytes, files, dirs, useSubTexts);
+}
+
+BOOL CSalamanderGeneral::EnumConversionTablesU8(HWND parent, int* index, const char** name, const char** table)
+{
+    if (name != NULL)
+        *name = NULL;
+    if (table != NULL)
+        *table = NULL;
+    if (index == NULL || *index < 0)
+    {
+        TRACE_E("CSalamanderGeneral::EnumConversionTablesU8(): invalid 'index'!");
+        return FALSE;
+    }
+    CALL_STACK_MESSAGE2("CSalamanderGeneral::EnumConversionTablesU8(, %d, ,)", *index);
+    parent = (parent == NULL ? MainWindow->HWindow : parent);
+    return CodeTables.EnumCodeTables(parent, index, name, table, TRUE);
+}
+
+BOOL CSalamanderGeneral::GetConversionTableU8(HWND parent, char* table, const char* conversion, char* name,
+                                              int nameSize)
+{
+    CALL_STACK_MESSAGE3("CSalamanderGeneral::GetConversionTableU8(, , %s, , %d)", conversion, nameSize);
+    parent = (parent == NULL ? MainWindow->HWindow : parent);
+    int codeType = 0;
+    const char* nameU8 = NULL; // found before 'name' is written: it may be the same buffer as 'conversion'
+    if (conversion != NULL && CodeTables.Init(parent) && CodeTables.GetCodeTypeU8(conversion, codeType))
+        nameU8 = CodeTables.GetCodeNameU8(codeType);
+    if (name != NULL && !CopyTextOrRefuse(name, nameSize, nameU8) || nameU8 == NULL)
+        return FALSE;
+    char codes[256];
+    if (!CodeTables.GetCode(codes, codeType))
+        return FALSE; // cannot happen: the table was found
+    if (table != NULL)
+        memcpy(table, codes, 256);
+    return TRUE;
+}
+
+BOOL CSalamanderGeneral::GetWindowsCodePageU8(HWND parent, char* codePage, int codePageSize)
+{
+    CALL_STACK_MESSAGE1("CSalamanderGeneral::GetWindowsCodePageU8(, ,)");
+    parent = (parent == NULL ? MainWindow->HWindow : parent);
+    CodeTables.Init(parent);
+    return CopyTextOrRefuse(codePage, codePageSize, CodeTables.GetWinCodePageU8());
+}
+
+BOOL CSalamanderGeneral::RecognizeFileTypeU8(HWND parent, const char* pattern, int patternLen, BOOL forceText,
+                                             BOOL* isText, char* codePage, int codePageSize)
+{
+    CALL_STACK_MESSAGE3("CSalamanderGeneral::RecognizeFileTypeU8(, , %d, %d, , ,)", patternLen, forceText);
+    parent = (parent == NULL ? MainWindow->HWindow : parent);
+    char raw[101]; // the size RecognizeFileType asks for
+    raw[0] = 0;
+    ::RecognizeFileType(parent, pattern, patternLen, forceText, isText, raw);
+    return codePage == NULL || CodeTables.TextToU8(raw, codePage, codePageSize);
+}
+
+BOOL CSalamanderGeneral::EnumInstalledModulesU8(int* index, char* module, int moduleSize, char* version,
+                                                int versionSize)
+{
+    CALL_STACK_MESSAGE1("CSalamanderGeneral::EnumInstalledModulesU8(, , , ,)");
+    if (MainThreadID != GetCurrentThreadId())
+    {
+        TRACE_E("You can call CSalamanderGeneral::EnumInstalledModulesU8() only from main thread!");
+        return FALSE;
+    }
+    if (index == NULL || module == NULL || moduleSize <= 0 || version == NULL || versionSize <= 0)
+    {
+        TRACE_E("CSalamanderGeneral::EnumInstalledModulesU8(): invalid parameters!");
+        return FALSE;
+    }
+    return Plugins.EnumInstalledModulesU8(index, module, moduleSize, version, versionSize);
+}
+
+BOOL CSalamanderGeneral::EnumSalamanderCommandsU8(int* index, int* salCmd, char* nameBuf, int nameBufSize,
+                                                  BOOL* enabled, int* type)
+{
+    if (nameBuf != NULL)
+        CopyTextOrRefuse(nameBuf, nameBufSize, NULL);
+    // the commands are the same as the old service gives, only the name is loaded as UTF-8
+    if (!EnumSalamanderCommands(index, salCmd, NULL, 0, enabled, type))
+        return FALSE;
+    if (nameBuf != NULL)
+        CopyTextOrRefuse(nameBuf, nameBufSize, ::LoadStrU8(SalCommandsArray[*index - 1].TextID));
+    return TRUE;
+}
+
+BOOL CSalamanderGeneral::GetSalamanderCommandU8(int salCmd, char* nameBuf, int nameBufSize, BOOL* enabled,
+                                                int* type)
+{
+    if (nameBuf != NULL)
+        CopyTextOrRefuse(nameBuf, nameBufSize, NULL);
+    if (enabled != NULL)
+        *enabled = TRUE; // GetSalamanderCommand writes it only for a command that can be disabled
+    if (type != NULL)
+        *type = sctyUnknown;
+    if (!GetSalamanderCommand(salCmd, NULL, 0, enabled, type))
+        return FALSE;
+    for (int i = 0; nameBuf != NULL && SalCommandsArray[i].SalCmd != -1; i++)
+    {
+        if (SalCommandsArray[i].SalCmd == salCmd)
+        {
+            CopyTextOrRefuse(nameBuf, nameBufSize, ::LoadStrU8(SalCommandsArray[i].TextID));
+            break;
+        }
+    }
+    return TRUE;
+}
+
+char* CSalamanderGeneral::GetGFNErrorTextU8(int GFN, char* buf, int bufSize)
+{
+    int id = GetGFNErrorTextID(GFN);
+    CopyTextOrRefuse(buf, bufSize, id != 0 ? ::LoadStrU8(id) : NULL);
+    return buf;
+}
+
+BOOL CSalamanderGeneral::GetMenuItemHotKeyU8(int id, WORD* hotKey, char* hotKeyText, int hotKeyTextSize)
+{
+    CALL_STACK_MESSAGE2("CSalamanderGeneral::GetMenuItemHotKeyU8(%d, , , )", id);
+    if (MainThreadID != GetCurrentThreadId())
+    {
+        TRACE_E("You can call CSalamanderGeneral::GetMenuItemHotKeyU8() only from main thread!");
+        return FALSE;
+    }
+    CPluginData* data = Plugins.GetPluginData(Plugin);
+    if (data == NULL)
+    {
+        TRACE_E("Unexpected situation in CSalamanderGeneral::GetMenuItemHotKeyU8().");
+        return FALSE;
+    }
+    return data->GetMenuItemHotKeyU8(id, hotKey, hotKeyText, hotKeyTextSize);
 }

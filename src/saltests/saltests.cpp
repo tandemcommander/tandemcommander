@@ -88,6 +88,7 @@
 #include "salinfolinebuf.h"   // feature 276
 #include "salgrowpair.h"      // feature 293
 #include "salcodetable.h"     // feature 262
+#include "salconvname.h"      // feature 527
 #include "saldpirect.h"       // feature 424
 #include "salviewrefresh.h"   // feature 430
 #include "salregroot.h"       // feature 263
@@ -34647,6 +34648,7 @@ static void TestDarkControls512()
 #include "cp520_tests.inc"   // feature 520: UTF-8 services that replaced the core's code-page calls
 #include "cp521_tests.inc"   // feature 521: the module name as UTF-8 for the plug-ins
 #include "enc522_tests.inc"  // feature 522: the plug-in encoding defects of the strict plug-in scan
+#include "conv527_tests.inc" // feature 527: names of the conversion tables
 #include "lcp523_tests.inc"  // feature 523: legacy archive names on a system with the UTF-8 code pages
 #include "ll524_tests.inc"   // feature 524: the byte limits kept by 097 / 101 follow Windows
 #include "pb525_tests.inc"   // feature 525: paths on the heap
@@ -34972,6 +34974,7 @@ int main(int argc, char** argv)
     TestLongLimits524();
     TestPathBuf525();
     TestCodePage526();
+    TestConvName527();
     TestExactPath523();
 
     printf("saltests: %d checks, %d failed\n", g_checks, g_failures);

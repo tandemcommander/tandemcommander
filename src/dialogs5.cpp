@@ -996,6 +996,35 @@ void GetHotKeyText(WORD hotKey, char* buff)
     }
 }
 
+BOOL GetHotKeyTextU8(WORD hotKey, char* buf, int bufSize)
+{
+    BYTE wVirtKey = LOBYTE(hotKey);
+    BYTE wMods = HIBYTE(hotKey);
+    UINT keys[4];
+    int count = 0;
+    if (wMods & HOTKEYF_CONTROL)
+        keys[count++] = VK_CONTROL;
+    if (wMods & HOTKEYF_SHIFT)
+        keys[count++] = VK_SHIFT;
+    if (wMods & HOTKEYF_ALT)
+        keys[count++] = VK_MENU;
+    if (wVirtKey != 0 || wMods != 0)
+        keys[count++] = wVirtKey;
+    WCHAR text[4 * 51];
+    text[0] = 0;
+    for (int i = 0; i < count; i++)
+    {
+        WCHAR name[50]; // Windows' names are short; the size of GetHotKeyText
+        if (GetKeyNameTextW((LONG)MapVirtualKeyW(keys[i], 0) << 16, name, _countof(name)) == 0)
+            name[0] = 0;
+        if (i > 0)
+            wcscat_s(text, L"+");
+        wcscat_s(text, name);
+    }
+    char textU8[3 * _countof(text)];
+    return CopyTextOrRefuse(buf, bufSize, SalWToU8(text, -1, textU8, _countof(textU8)) != 0 ? textU8 : NULL);
+}
+
 CPluginKeys::CPluginKeys(HWND hParent, CPluginData* plugin)
     : CCommonDialog(HLanguage, IDD_PLUGINKEYS, IDD_PLUGINKEYS, hParent)
 {

@@ -22,12 +22,16 @@ public:
     void SetProgress(DWORD progress, const char* text = NULL);
     void SetProgress2(const CQuadWord& progressCurrent, const CQuadWord& progressTotal,
                       const char* text = NULL);
+    // feature 527: the same with a UTF-8 text (SetProgress takes it in the code page)
+    void SetProgressU8(DWORD progress, const char* text);
+    void SetProgress2U8(const CQuadWord& progressCurrent, const CQuadWord& progressTotal, const char* text);
 
     void SetSelfMoveTime(DWORD time);
     void SetSelfMoveSpeed(DWORD moveTime);
     void Stop();
 
 protected:
+    void OnSetProgress(DWORD progress, const char* text, BOOL textIsU8);
     virtual LRESULT WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam);
 
     void Paint(HDC hDC);
@@ -48,6 +52,7 @@ protected:
                          // pozor na nizke hodnoty, samotna animace pak dokaze znatelne vytizit procesor
     BOOL TimerIsRunning; // bezi timer?
     char* Text;          // pokud je ruzny od NULL, bude zobrazen misto cisla
+    BOOL TextIsU8;       // feature 527: 'Text' is UTF-8 (else code page)
     HFONT HFont;         // font pro progress bar
 };
 

@@ -8,8 +8,9 @@
 
 struct CCodeTablesData
 {
-    char* Name;      // name shown in menu, NULL means a separator
-    char Table[256]; // encoding table
+    char* Name;          // name shown in menu, NULL means a separator; the bytes of convert.cfg, never re-encoded (069)
+    char* NameU8 = NULL; // feature 527: 'Name' as UTF-8 (salconvname.h); NULL only for a separator
+    char Table[256];     // encoding table
 };
 
 enum CCodeTableStateEnum
@@ -24,6 +25,7 @@ class CCodeTable
 protected:
     TIndirectArray<CCodeTablesData> Data;
     char WinCodePage[101];            // Windows code page name (for Czech CP1250 - regional encoding)
+    char WinCodePageU8[600];          // feature 527: WinCodePage as UTF-8 (SAL_CONVNAME_U8)
     DWORD WinCodePageIdentifier;      // 1250, 1251, 1252, ...
     char WinCodePageDescription[101]; // human - readable description (Central Europe, West Europe & U.S.)
     char DirectoryName[MAX_PATH];     // directory name XXX: convert\XXX\convert.cfg
@@ -36,6 +38,15 @@ public:
     ~CCodeTable();
 
     CCodeTableStateEnum GetState() { return State; }
+
+    // feature 527: a text of convert.cfg (a name or its part) as UTF-8; FALSE and "" when it cannot be made
+    BOOL TextToU8(const char* raw, char* u8, int u8Size) const;
+
+protected:
+    // fills NameU8 of each table and WinCodePageU8; a table whose name cannot be made is removed
+    void MakeU8Names();
+
+public:
 
     // we will not pull all methods into this object; data will be accessed from the outside
     friend class CCodeTables;
@@ -101,14 +112,23 @@ public:
     // returns TRUE if the table was found and codeType initialized
     // otherwise 'codeType' is set to 0 and FALSE is returned
     BOOL GetCodeType(const char* coding, int& codeType);
+    // feature 527: the same for a name in UTF-8 or as an earlier version stored it (salconvname.h)
+    BOOL GetCodeTypeU8(const char* coding, int& codeType);
+    // feature 527: the UTF-8 name of a table (NULL for an invalid 'codeType')
+    const char* GetCodeNameU8(int codeType);
     // checks validity of 'codeType' (range check)
     BOOL Valid(int codeType);
     // returns the name of the corresponding encoding (may contain '&' for a menu hotkey)
     BOOL GetCodeName(int codeType, char* buffer, int bufferLen);
     // returns all encodings one by one ('name' may contain '&' – menu hotkey)
-    BOOL EnumCodeTables(HWND parent, int* index, const char** name, const char** table);
+    // feature 527: 'u8' = 'name' as UTF-8
+    BOOL EnumCodeTables(HWND parent, int* index, const char** name, const char** table, BOOL u8 = FALSE);
     // returns WinCodePage
     void GetWinCodePage(char* buf);
+    // feature 527: the same as UTF-8 ("" when not loaded)
+    const char* GetWinCodePageU8();
+    // feature 527: a name RecognizeFileType gives as UTF-8
+    BOOL TextToU8(const char* raw, char* u8, int u8Size);
     // checks from the 'pattern' buffer of length 'patternLen' whether it is text (a code page exists,
     // containing only allowed characters – displayable and control) and if it is text, also determines
     // its code page (most probable)

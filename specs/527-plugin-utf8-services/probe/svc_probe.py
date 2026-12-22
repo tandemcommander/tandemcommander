@@ -7,6 +7,8 @@ Usage (tools\run_on_hidden_desktop.ps1):
   python svc_probe.py compare <before> <after>
         lines of the two files are compared; the module list is compared by its set of names
         (exit code = number of differing lines)
+  python svc_probe.py check <english> <patched>
+        the outputs of svcnew.spl in English and in the patched English (patch_slg.py)
 """
 import argparse
 import os
@@ -100,6 +102,40 @@ def compare(a):
     return bad
 
 
+def check(a):
+    """the new services: no broken rule; the texts of the patched language are the English ones with
+    e -> U+0436 and o -> U+4E2D (patch_slg.py) - nothing lost, nothing read through the code page"""
+    def load(path):
+        d = {}
+        for line in open(path, encoding="utf-8").read().split("\n"):
+            p = line.split("|")
+            if len(p) >= 4:
+                d["|".join(p[:-2])] = p[-1]
+        return d
+
+    en, x = load(a.english), load(a.patched)
+    lines = [y for f in (a.english, a.patched) for y in open(f, encoding="utf-8").read().split("\n")]
+    bad = [y for y in lines if y.startswith("BAD|")]
+    ended = sum(y.startswith("RULES|") for y in lines)
+    n = moved = 0
+    for k, v in en.items():
+        s = k.split("|")[0].replace("thread:", "")
+        if not s.endswith("U8") or s in ("EnumConversionTablesU8", "GetTargetDirectoryU8", "GetMenuItemHotKeyU8", "GetWindowsCodePageU8",
+                                         "RecognizeFileTypeU8", "EnumInstalledModulesU8", "GetConversionTableU8"):
+            continue
+        n += 1
+        want = bytes.fromhex(v).decode("utf-8").replace("e", "\u0436").replace("o", "\u4e2d")
+        have = bytes.fromhex(x.get(k, "")).decode("utf-8")
+        moved += want != bytes.fromhex(v).decode("utf-8")
+        if want != have:
+            bad.append(f"{k}: want {want!a}, have {have!a}")
+    for y in bad[:20]:
+        print(y)
+    ok = not bad and ended == 2 and n > 300 and moved > 200
+    print("PASS" if ok else "FAIL", n, "texts,", moved, "with letters outside the code page,", len(bad), "wrong,", ended, "runs whole")
+    return 0 if ok else 1
+
+
 ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
 sub = ap.add_subparsers(dest="cmd", required=True)
 r = sub.add_parser("run")
@@ -113,5 +149,8 @@ c.add_argument("before")
 c.add_argument("after")
 c.add_argument("--common", action="store_true")
 c.add_argument("--ignore", nargs="*", default=["\0"])
+k = sub.add_parser("check")
+k.add_argument("english")
+k.add_argument("patched")
 args = ap.parse_args()
-sys.exit(run(args) if args.cmd == "run" else compare(args))
+sys.exit({"run": run, "compare": compare, "check": check}[args.cmd](args))
