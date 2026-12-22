@@ -464,15 +464,7 @@ DWORD SalGetFileAttributes(const char* u8path)
         SetLastError(ERROR_INVALID_NAME);
         return INVALID_FILE_ATTRIBUTES;
     }
-    SetLastError(NO_ERROR);
     DWORD ret = GetFileAttributesW(w);
-    // feature 529 (measured on Windows 11): for a path past the real limit (32,767 units of the NT
-    // form "\Device\HarddiskVolumeN\...", so a few units below the long form's 32,766) the call
-    // answers 0 with ERROR_FILENAME_EXCED_RANGE instead of INVALID_FILE_ATTRIBUTES - "it exists" to
-    // every caller (the FTP client's automatic rename looped forever on it). A 0 with an error set
-    // is that failure.
-    if (ret == 0 && GetLastError() != NO_ERROR)
-        ret = INVALID_FILE_ATTRIBUTES;
     SalFreeKeepLastError(w);
     return ret;
 }

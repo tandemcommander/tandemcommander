@@ -30,7 +30,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 | Translations (pipeline, policy, pins) | 038, 039, 055, 409, 462 (Git terminology, access-key clashes), 517 (popup and string identity, menu check); string additions in 084, 101, 106, 123, 420, 421 |
 | Rebrand, identity | 046 |
 | Encoding: UTF-8 / WTF-8 contracts, names, dialogs, titles | 052, 058, 066, 068, 069, 075, 092, 093, 100, 101, 121, 248, 256, 261, 264, 283, 289, 300, 379, 381, 397, 398, 445, 446, 453, 464, 465, 519, 520, 521, 522, 526, 527 |
-| Long paths, buffers | 088, 095, 097, 098, 121, 251, 259, 270, 274, 276, 280, 286, 291, 293, 295, 298, 299, 301, 304, 305, 311, 315, 380, 386, 389, 392, 468, 469, 498, 516, 518, 523 (whole-program regression suite), 524, 525, 528 |
+| Long paths, buffers | 088, 095, 097, 098, 121, 251, 259, 270, 274, 276, 280, 286, 291, 293, 295, 298, 299, 301, 304, 305, 311, 315, 380, 386, 389, 392, 468, 469, 498, 516, 518, 523 (whole-program regression suite), 524, 525, 528, 529 |
 | Data-loss guards (same file, links, safe replace, pack over source) | 098, 099, 103, 105, 106, 107, 119, 249, 253, 263, 268, 272, 281, 292, 294, 296, 297, 343, 390, 391, 406, 433 |
 | Archives in the core, disk cache, external archivers | 084, 095, 096, 097, 108, 109, 112, 144, 252, 260, 273, 275, 306, 308, 309, 310, 316, 317, 318, 319, 321, 325, 326, 327, 328, 329, 330, 331, 332, 333, 334, 335, 336, 337, 338, 339, 340, 349, 350, 351, 352, 353, 354, 355, 356, 357, 358, 359, 360, 361, 362, 363, 364, 365, 366, 367, 368, 369, 370, 377, 378, 382, 383, 393, 394, 395, 396, 400, 401, 402, 403, 471, 475, 478, 479, 484, 488, 492, 499, 500, 501, 502, 505, 509 |
 | ZIP plug-in | 086, 094, 106, 110, 113, 119, 271, 290, 320, 399, 480, 481, 490 |
@@ -39,10 +39,10 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 | Git Client plug-in (window, Git engine, operations, Undo, LFS, progress window, New Tab page, sidebar, repository lock, tab order and drag) | 449, 451, 452, 455, 457, 458, 459, 460, 461, 462, 463, 466, 483, 503, 504, 507, 508, 510 |
 | WebView2 viewers (Markdown, Code) | 081, 085, 262, 314, 408, 424, 430, 450, 497 |
 | Privacy and security | 083, 085, 086, 090, 123, 420, 421, 422, 467, 473, 495 |
-| FTP / SFTP | 051, 056, 085, 090, 094, 099, 116, 121, 258, 269, 277, 279, 288, 303, 323, 341, 345, 347, 348, 384, 385, 410, 476, 477, 487 |
+| FTP / SFTP | 051, 056, 085, 090, 094, 099, 116, 121, 258, 269, 277, 279, 288, 303, 323, 341, 345, 347, 348, 384, 385, 410, 476, 477, 487, 529 |
 | PictView | 105, 111, 120, 267, 427, 440, 485, 511 |
 | Undelete | 114, 115, 148, 324, 489, 491, 506 |
-| File Comparator, Renamer, Database Viewer, Checksum, Disk Map, RegEdit | 102, 104, 117, 118, 121, 143, 147, 254, 257, 266, 278, 287, 387, 388, 427, 474, 482, 486, 494, 513, 514 |
+| File Comparator, Renamer, Database Viewer, Checksum, Disk Map, RegEdit | 102, 104, 117, 118, 121, 143, 147, 254, 257, 266, 278, 287, 387, 388, 427, 474, 482, 486, 494, 513, 514, 529 |
 | Crash reporting, antivirus findings | 077, 079 |
 | Cloud status icons | 058, 059 |
 | Panel Tree view (Alt+1: tree rows, root, empty-folder look, refresh pause, twins) | 454 |
@@ -10001,3 +10001,18 @@ a few early ones are out of sequence).
     plug-ins keep 259.
   - From backlog item `plug-in-interface-for-long-paths`. Probes `arc528`, `focus528`, `srv528`, `hostile528`, `old528` (112 plug-ins in the new
     program): 280 rows PASS, 0 FAIL (before: 25 boxes, 1 of 4 files copied, the addresses refused); three rounds of review, 1 MUST in the first.
+- 529-ftp-local-long-paths: an FTP download into, or upload from, a local folder deeper than 259 bytes failed or stayed in the queue
+  (sooner with Czech or Chinese names), and Batch Rename refused new names and patterns over 519 bytes, deep subfolders and a deep panel
+  folder - now both work up to Windows' limits (255 units a name, the long form's 32,766 a path, counted in UTF-16 units) and never cut
+  a name. The FTP disk work, dialogs and data connection keep paths on the heap; an invalid server name is made valid without a cut
+  (`src/common/salvalidname.h`); Batch Rename walks subfolders by a loop (4,100 levels), reads manual mode's real lines
+  (`CManualLines`), survives a regex stack overflow (`_resetstkoflw`) and stores long values under `<name> Long` (rule 525).
+  - Traps: in a band just below the long form's limit (measured 32,751..32,766 units with `\\?\` on `C:`) Windows refuses a create
+    with 206 and `GetFileAttributesW` answers **0** with the last error untouched - read as "exists", the FTP automatic rename numbered
+    forever; the FTP loops never take 206 for a taken name (a core fix testing the last error was a no-op and was reverted). A
+    multi-line edit's `WM_SETTEXT` sends no `EN_CHANGE`.
+  - Limits: View (F3) of an FTP file with a long name is refused by the core's disk cache (260's byte rule); the shared rule overcounts
+    the real limit by about 16 units (Inbox).
+  - From backlog item `ftp-local-long-paths` (absorbed two Renamer items, carried over the stopped run 282). Probes `ftp529` 5 / 16 ->
+    22 / 1 (VIEW), `ren529` 22 / 14 -> 36 / 0; regressions 199, 206, 207, 209, 210, 215 (passive wrapper), 254 pass; two reviews, 1 MUST
+    in the first.

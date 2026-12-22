@@ -516,7 +516,6 @@ int CRenamer::Rename(CSourceFile* file, int counter, char* newName, int newNameS
     return l;
 }
 
-// UTF-16 units of 'len' bytes of UTF-8 / WTF-8 (a 4-byte letter is a surrogate pair)
 // feature 282 / 529: the new name with the folder part its mode puts before it, measured as Windows
 // measures a path in the \\?\ form (UTF-16 units, the prefix decided by the path's start)
 BOOL RenNameFitsPath(CRenameSpec spec, const CSourceFile* file, const char* root, int rootLen,

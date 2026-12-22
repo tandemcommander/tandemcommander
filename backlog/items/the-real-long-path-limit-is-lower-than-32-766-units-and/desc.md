@@ -30,24 +30,30 @@ extension is too long") - nothing is cut or lost, but the program's own refusal 
 renames that size a name to the room do not see it coming (the FTP client's automatic rename of a
 name that does not fit sized it to 61 units where 45 would have fitted, and failed).
 
-Second finding: past that real limit `GetFileAttributesW` answers **0** with
-`ERROR_FILENAME_EXCED_RANGE`, not `INVALID_FILE_ATTRIBUTES`. Every check of the form
-`GetFileAttributesW(p) != INVALID_FILE_ATTRIBUTES` reads such a path as "it exists". Feature 529
-fixed the core's `SalGetFileAttributes` (`src/common/salfileio.cpp`: a 0 with an error set is a
-failure) after the FTP client's automatic rename looped forever on it; direct calls elsewhere keep
-the old reading.
+Second finding: in that band (measured: 32,751..32,766 units counted with `\\?\`) `GetFileAttributesW`
+answers **0** and leaves the last error untouched (`GetFileAttributesExW` even returns TRUE), not
+`INVALID_FILE_ATTRIBUTES`; from 32,767 units it answers `INVALID_FILE_ATTRIBUTES` with error 3. Every
+check of the form `GetFileAttributes(p) != INVALID_FILE_ATTRIBUTES` - the core's
+`SalGetFileAttributes` included - reads such a path as "it exists". In the FTP client the first
+create attempt of `DoCreateFile` / `DoCreateDir` (`src/plugins/ftp/operats5.cpp`) then asks the user
+whether to overwrite or resume a file that does not exist (the overwrite fails with 206 - nothing is
+lost, the question is false). Feature 529 stopped the automatic rename's endless loop on it by never
+taking error 206 of the create for a taken name (`operats5.cpp`, both rename loops).
 
 ## Evidence
 
 - Measured at 21a670947 + the 529 branch (Windows 11, `C:` = `\Device\HarddiskVolume3`), native
   `CreateFileW` with the `\\?\` prefix in a folder of 32,600 units under `%TEMP%`: paths of
-  32,720..32,746 units created, 32,747..32,767 refused with 206. In a folder of 32,700 units:
-  `GetFileAttributesW` of a missing file of 32,747 / 32,750 / 32,762 units returned 0x00000000 with
-  last error 206 (of 32,740 / 32,746: 0xFFFFFFFF, error 2). Script and numbers in
-  `specs/529-ftp-local-long-paths/fix-log.md`, section *Review 1 follow-up*.
+  32,720..32,746 units created, 32,747..32,767 refused with 206. Review 2 of 529 (counted with the
+  `\\?\` prefix, parent of 32,580 units): `GetFileAttributesW` 0xFFFFFFFF / error 2 up to 32,750,
+  **0x0 with the last error unchanged** (set to 5 before, still 5 after) for 32,751..32,766,
+  0xFFFFFFFF / error 3 from 32,767. Numbers in `specs/529-ftp-local-long-paths/fix-log.md`, sections
+  *Review 1 follow-up* and *Review 2*.
 - The FTP probe row EDGE-OVER of 529 with "If Cannot Create File" = automatic rename: the disk
   thread spun in `DoCreateFile` -> `SalGetFileAttributes` (stacks taken with `cdb -pv`), the program
-  did not end; fixed in 529 (`salfileio.cpp`, and `operats5.cpp` never takes error 206 for a taken name).
+  did not end; fixed in 529 by `operats5.cpp` never taking error 206 for a taken name (a first
+  attempt to fix `SalGetFileAttributes` by testing the last error was a no-op - the call leaves it
+  untouched - and was reverted).
 - Direct `GetFileAttributesW(...) != INVALID_FILE_ATTRIBUTES` checks remain, e.g.
   `src/common/salsafereplace.h` (~136), `src/plugins/shared/splfiledlg.h` (~327),
   `src/common/salfolderpick.h` (~197), `src/common/salshelllink.h` (~311) - not verified whether a
@@ -57,7 +63,9 @@ the old reading.
 
 The program's length rule matches what Windows accepts on the path's volume (or keeps a margin
 that covers the longest device name), so a refusal is the program's own message before anything
-starts; every existence check treats a 0 with an error from `GetFileAttributesW` as "not there".
+starts; every existence check treats an answer of 0 from `GetFileAttributesW` as "not there" (an existing
+object always has at least `FILE_ATTRIBUTE_NORMAL`), starting with the core's `SalGetFileAttributes`;
+the FTP client's first create attempt never asks about overwriting a file that is not there.
 
 ## Notes
 

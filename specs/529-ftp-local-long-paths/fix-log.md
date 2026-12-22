@@ -177,9 +177,10 @@ empty), `SalPathNameRoomU8` (min(255, what is left after the folder)), `SalUtf16
   `INVALID_FILE_ATTRIBUTES`); 32,740 / 32,746 answered 0xFFFFFFFF / error 2.
 - So the rename sized the name to the rule's room (61 units), `CreateFileW` refused it (206), the
   attribute check read "it exists", and the numbering " (2)", " (3)", ... never ended.
-- Fixed: the core's `SalGetFileAttributes` (`src/common/salfileio.cpp`) treats a 0 with an error
-  set as a failure (last error cleared before the call); the FTP rename loops of `DoCreateDir` /
-  `DoCreateFile` never take error 206 for a taken name. EDGE-OVER with the rename: RUN PASS (the
+- Fixed: the FTP rename loops of `DoCreateDir` / `DoCreateFile` never take error 206 of the create
+  for a taken name. (A change of the core's `SalGetFileAttributes` - a 0 with an error set read as a
+  failure - was made too; review 2 measured it a no-op, the call leaves the last error untouched, and
+  it was reverted - see *Review 2*.) EDGE-OVER with the rename: RUN PASS (the
   system's error, no file), END PASS; AUTOREN PASS.
 - The rule's 16-unit band and the remaining direct `GetFileAttributesW` checks: Inbox item
   `the-real-long-path-limit-is-lower-than-32-766-units-and` (severity 3, source `measure:529`) -
@@ -193,3 +194,35 @@ empty), `SalPathNameRoomU8` (min(255, what is left after the folder)), `SalUtf16
 - Build OK; encoding guard `--strict` TOTAL 0; path buffers, plug-in services, cp calls clean.
 - `saltests`: 663,223 checks, 0 failed (`TestValidName529` added).
 - `ftp529_probe.ps1` -> `probe/result_ftp_after.txt`: **PASS 22 / FAIL 1** (VIEW, out of scope).
+
+### Review 2 (fresh independent agent, refute-first) - 0 MUST, 1 SHOULD, 4 NOTE
+
+All severity 3 or less; by the maintainer's rule (a round with only severity 1-3 findings: no more
+fixing, Inbox them and close) the behaviour is not changed further. M1 and the loop fix of review 1
+confirmed sound; saltests 663,223 / 0 re-run by the reviewer.
+
+- SHOULD S1: the `SalGetFileAttributes` change was a no-op. Measured by the reviewer (parent of
+  32,580 units, counted with the `\\?\` prefix): `GetFileAttributesW` answers 0xFFFFFFFF / error 2
+  up to 32,750 units, **0x0 with the last error unchanged** (5 before, 5 after; `GetFileAttributesExW`
+  TRUE) for 32,751..32,766, 0xFFFFFFFF / error 3 from 32,767; `CreateFileW` 206 from 32,751. So the
+  206 seen in follow-up 1 was the earlier `CreateFileW`'s, and the loop ends only by the FTP loops'
+  206 exclusion. Done: the core change reverted (`salfileio.cpp` as on `main`), the record above
+  corrected, and the Inbox item `the-real-long-path-limit-is-lower-than-32-766-units-and` rewritten with
+  the band and the remaining false question (the first create attempt of `DoCreateFile` /
+  `DoCreateDir` asks to overwrite a file that is not there; the overwrite fails with 206, nothing
+  lost).
+- NOTE 1 (the automatic rename's room includes the 16-unit band): already that Inbox item.
+- NOTE 2 (a valid server name over 255 units gets " (2)" without a clash - the first round no longer
+  cuts it): Inbox item `ftp-a-server-name-longer-than-255-characters-arrives` (severity 2, review:529).
+- NOTE 3 (stale comment of the removed `RenU16Units` in `crenamer.cpp`): the line removed (comment
+  only).
+- NOTE 4 (an older build reading the Renamer histories stops at the first entry stored only under
+  `... Long N`): the trade-off of standing rule 525's contract (`contracts/registry-values.md`) -
+  only history entries, kept.
+
+### Checks after review 2
+
+- Build OK; `saltests` 663,223 checks, 0 failed.
+- `ftp529_probe.ps1` (automatic rename on, the core change reverted) -> `probe/result_ftp_after.txt`:
+  **PASS 22 / FAIL 1** (VIEW, out of scope); EDGE-OVER RUN / END and AUTOREN PASS - the loop ends by
+  the FTP exclusion alone. Registry restored and identical.

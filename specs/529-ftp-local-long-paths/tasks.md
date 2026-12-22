@@ -56,7 +56,7 @@ contracts/registry-values.md, quickstart.md
 - [X] T022 Encoding guard `python tools/check_encoding.py --strict`, path-buffer / plug-in checks of the build, `.\build.cmd`, `saltests`
 - [X] T023 Probes after: `ftp529_probe.ps1` (passive FTP), `ren529_probe.ps1`, regressions of 215 and 199 / 206 / 207 / 209 / 210 / 254; record in `fix-log.md`
 - [X] T024 Inbox item for View (F3) of a remote file whose disk-cache copy exceeds 259 bytes (R10, source `leftover:529`)
-- [ ] T025 `CHANGELOG.md` entry under `## [Unreleased]`, `specs/FEATURE-HISTORY.md` entry (at close, SKILL step 8)
+- [X] T025 `CHANGELOG.md` entry under `## [Unreleased]`, `specs/FEATURE-HISTORY.md` entry (at close, SKILL step 8)
 
 ## Dependencies
 

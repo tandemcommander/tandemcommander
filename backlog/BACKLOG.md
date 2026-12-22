@@ -13,13 +13,12 @@ procedure: `RELEASE.md`.
 
 Last triaged: 2026-12-21
 
-Go to: [In progress](#in-progress) (1) · [Next](#next) (197) · [Decisions for the maintainer](#decisions-for-the-maintainer) (32) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (85) · [Parked](#parked) (50) · [Rejected](#rejected) (45) · [Legend](#legend)
+Go to: [In progress](#in-progress) (0) · [Next](#next) (197) · [Decisions for the maintainer](#decisions-for-the-maintainer) (32) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (86) · [Parked](#parked) (50) · [Rejected](#rejected) (45) · [Legend](#legend)
 
 ## In progress
 
 | # | Item | Type | Sev | Area | Feature |
 |---|---|---|---|---|---|
-| 1 | [FTP and Renamer refuse long local paths and names](items/ftp-local-long-paths/desc.md) | improvement | 3 | ftp | 529 |
 
 ## Next
 
@@ -443,6 +442,7 @@ Go to: [In progress](#in-progress) (1) · [Next](#next) (197) · [Decisions for 
 | [Archiver plug-ins get an extraction target of at most 259 bytes](items/archiver-plug-ins-extract-target-in-maxpath-bytes/desc.md) | bug | 4 | long-paths | review:524 | 2026-12-22 |
 | [Drag and drop and the shell context menu act on twin when twin. is selected](items/drag-and-drop-and-the-shell-context-menu-act-on-twin-when/desc.md) | bug | 6 | file-ops | review:523 | 2026-12-22 |
 | [Plug-ins' folder picker refuses a folder of more than 259 bytes](items/folder-picker-other-dialogs-refuses-over-259-bytes/desc.md) | bug | 4 | long-paths | leftover:524 | 2026-12-22 |
+| [FTP: a server name longer than 255 characters arrives numbered without a name clash](items/ftp-a-server-name-longer-than-255-characters-arrives/desc.md) | bug | 2 | ftp | review:529 | 2026-12-22 |
 | [Long-path hand-over to a running copy waits 5 s when the copies differ in elevation](items/long-path-hand-over-elevated-sender-waits/desc.md) | bug | 2 | long-paths | review:524 | 2026-12-22 |
 | [Make File List: a file another program makes in the last moment can still be deleted](items/make-file-list-append-decides-before-opening/desc.md) | bug | 2 | panels-ui | review:525 | 2026-12-22 |
 | [Measure the RAR console program at 259 and 260 units and on long paths](items/measure-rar-console-at-259-260-units/desc.md) | tech-debt | 3 | archives | leftover:524 | 2026-12-22 |

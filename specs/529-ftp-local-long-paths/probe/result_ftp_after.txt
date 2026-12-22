@@ -1,4 +1,4 @@
-ftp529_probe; D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe; 2026-12-22 16:31; desktop 'tc_probe_24792'
+ftp529_probe; D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe; 2026-12-22 16:51; desktop 'tc_probe_35244'
 A300       DOWN   PASS        local folder 300 characters; 3 of 3 files right, 3 there; ...Static id=780] Copy 2 files and 1 directory from FTP server to | [Button id=782] &Only add to Queue (do not process in active connection) | [Button id=1] OK | [Button id=2] Cancel | [Button id=9] Help; operation: no error text
 A300       UP     PASS        3 of 3 files right, 3 there; [#32770 'Copy'] [Static id=209] &Copy 2 files and 1 directory to | [Button id=1] OK | [Button id=2] Cancel | [Button id=212] &Options | [Button id=9] Help; operation: no error text
 A300       MOVEUP PASS        2 of 2 files right, 2 there; left locally: []; [#32770 'Move/Rename'] [Static id=209] &Move 1 file and 1 directory to | [Button id=1] OK | [Button id=2] Cancel | [Button id=212] &Options | [Button id=9] Help; operation: no error text
