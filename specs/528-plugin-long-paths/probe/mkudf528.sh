@@ -18,6 +18,7 @@ mkdir -p "$T/$2/sub"
 printf ONE > "$T/$2/one.txt"
 printf TWO > "$T/$2/two.txt"
 printf THREE > "$T/$2/sub/three.txt"
-F=-udf
+# -allow-limited-size alone makes a UDF tree
+F="-udf -allow-limited-size"
 if [ "$3" = RR ]; then F=-R; fi
-"$G/root/usr/bin/genisoimage" -quiet $F -D -allow-limited-size -V TC528 -o "$1" "$T" 2>/dev/null
+"$G/root/usr/bin/genisoimage" -quiet $F -D -V TC528 -o "$1" "$T" 2>/dev/null

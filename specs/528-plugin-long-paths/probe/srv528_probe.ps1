@@ -15,7 +15,8 @@
       BOOK      a bookmark with an initial path of 700 characters survives Save Configuration whole, under its new name only; one of 200
                 characters keeps the old name
       TARGET    a file of the SFTP server copied (F5) to a typed disk folder of about 400 characters: it is there. With -Old (the folder of a
-                112 build's program, whose sftp.spl then goes into a copy of the program; run with -Only TARGET): refused, as in 112
+                112 build's program, whose sftp.spl and ftp.spl then go into a copy of the program; run with -Only TARGET) by the FTP client:
+                as in 112 not copied and no file made at another place
       ENDLESS   an FTP server whose welcome never ends (endless528.py): given up, the program stays usable
         LISTEN  the program never had a listening socket (FTP in passive mode, set in the probe's settings)
     MUST run through tools\run_on_hidden_desktop.ps1. Registry exported, restored, verified. Exit code = FAIL rows.
@@ -215,7 +216,8 @@ function Run-Target {
     try {
         NewDir $t; NewDir ($Srv + '\one'); WriteFile ($Srv + '\one\a.txt') 'A'
         $id = Start-Srvp $Root $Root
-        $m = Connect $id ('sftp:tctest@localhost:' + $Port + '/one')
+        # the SFTP client of 112 takes the text of the dialog itself; the program judges the target of the FTP client
+        $m = Connect $id $(if ($Old) { 'ftp://u:p@127.0.0.1:' + ($Port + 1) + '/one' } else { 'sftp:tctest@localhost:' + $Port + '/one' })
         KeyIn $id 0 0x23
         Post-Cmd (Get-Main $id) 727
         $sw = [Diagnostics.Stopwatch]::StartNew(); $last = [Diagnostics.Stopwatch]::StartNew()
@@ -231,8 +233,12 @@ function Run-Target {
             Start-Sleep -Milliseconds 300
         }
         $there = [IO.File]::Exists($LP + $t + '\a.txt'); $told = [bool](@($texts | Where-Object { $_ -match 'too long' }).Count)
-        $ok = $typed -and $(if ($Old) { $told -and -not $there } else { $there -and -not $texts.Count })
-        Row 'TARGET' 'RUN' (V $ok) ("target {0} characters; typed {1}; copied {2}; told too long {3}; {4}; {5}" -f $t.Length, $typed, $there, $told, ($texts -join ' || '), $m)
+        # -Old: measured with the whole 112 program - its FTP client starts the operation and the file ends as an error; no file at
+        # another (cut) place is what matters
+        $else = @([IO.Directory]::GetFiles($LP + $Root + '\tgt', '*', [IO.SearchOption]::AllDirectories) | Where-Object { $_ -ne ($LP + $t + '\a.txt') }).Count
+        $ok = $typed -and -not $else -and $(if ($Old) { -not $there } else { $there -and -not $texts.Count })
+        Row 'TARGET' 'RUN' (V $ok) ("target {0} characters; typed {1}; copied {2}; files elsewhere {6}; told too long {3}; {4}; {5}" -f $t.Length, $typed, $there, $told, ($texts -join ' || '), $m, $else)
+        if ($Old) { Stop-Process -Id $id -Force; $id = 0 }   # its operation window would ask at the exit
     }
     catch { Row 'TARGET' 'ERROR' 'FAIL' ($_.Exception.Message + ' @ ' + $_.ScriptStackTrace) }
     finally { if ($id) { End-Row 'TARGET' $id (Fatal-Win $id) $before } }
@@ -255,7 +261,7 @@ function Run-Endless {
             Start-Sleep -Milliseconds 500
         }
         $alive = [Drv098f]::Send((Get-Main $id), 0, 0, 0, 10000)
-        Row 'ENDLESS' 'RUN' (V ($alive -and $texts.Count -and $sw.Elapsed.TotalSeconds -lt 90 -and $peak -gt 8MB -and $peak -lt 200MB)) ("memory +{0} MB at most, answered {1}; {2}" -f [int]($peak / 1MB), $alive, ($texts -join ' || '))
+        Row 'ENDLESS' 'RUN' (V ($alive -and $texts.Count -and $sw.Elapsed.TotalSeconds -lt 90 -and $peak -lt 50MB)) ("memory +{0} MB at most, answered {1}; {2}" -f [int]($peak / 1MB), $alive, ($texts -join ' || '))
     }
     catch { Row 'ENDLESS' 'ERROR' 'FAIL' ($_.Exception.Message + ' @ ' + $_.ScriptStackTrace) }
     finally { if ($id) { End-Row 'ENDLESS' $id (Fatal-Win $id) $before } }
@@ -271,10 +277,13 @@ try {
     if ($Old) {
         $tree = $TempRoot + '\tc528old'
         & robocopy.exe (Split-Path -Parent $Exe) $tree /MIR /XD Intermediate saltests /XF *.pdb *.ilk *.lib *.exp /NFL /NDL /NJH /NJS /NP | Out-Null
-        Copy-Item -LiteralPath ($Old + '\plugins\sftp\sftp.spl') -Destination ($tree + '\plugins\sftp\sftp.spl') -Force
+        foreach ($n in 'sftp', 'ftp') { Copy-Item -LiteralPath ($Old + "\plugins\$n\$n.spl") -Destination ($tree + "\plugins\$n\$n.spl") -Force }
         $script:Exe = $tree + '\tandemcommander.exe'
     }
     & reg.exe add "$RegKey\Settings\Plugins Configuration\FTP" /v 'Passive Mode' /t REG_DWORD /d 1 /f | Out-Null
+    # ENDLESS: one attempt of 10 s (as delivered 61 attempts of 30 s, a window with their count)
+    & reg.exe add "$RegKey\Settings\Plugins Configuration\FTP" /v 'Server Replies Timeout' /t REG_DWORD /d 10 /f | Out-Null
+    & reg.exe add "$RegKey\Settings\Plugins Configuration\FTP" /v 'Connect Attempts' /t REG_DWORD /d 0 /f | Out-Null
     $q = '"{0}"'
     $servers += Start-Process $Python -PassThru -WindowStyle Hidden -ArgumentList @(($q -f (Join-Path $Here 'rootsftp528.py')), $Port, ($q -f ($LP + $Srv)), ($q -f ($Root + '\sftp.log')))
     $servers += Start-Process $Python -PassThru -WindowStyle Hidden -ArgumentList @(($q -f (Join-Path $Here '..\..\385-ftp-path-name-rule\probe\ftpmini385.py')), ($q -f ($LP + $Srv)), ($Port + 1), ($q -f ($Root + '\ftp.log')), 'utf-8')

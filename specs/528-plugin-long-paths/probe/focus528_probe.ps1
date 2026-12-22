@@ -201,7 +201,7 @@ function Set-HotKeys {
 
 function SubKey([string]$k) { return [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey($FixKey + '\' + $k) }
 # below HKEY_CURRENT_USER 511 characters
-$Max = 'M\' + ('m' * 200) + '\'
+$Max = 'M\' + ('m' * 200) + '\' + ('o' * 100) + '\'
 $Max += 'n' * (511 - ($FixKey + '\' + $Max).Length)
 function Has([string]$k) { $h = SubKey $k; if ($h) { $h.Close(); return $true }; return $false }
 function New-Fixture {

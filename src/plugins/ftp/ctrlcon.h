@@ -104,8 +104,9 @@ struct CFTPU8Name
 #define CRTLCON_BYTESTOWRITEONSOCKETPREALLOC 512 // how many bytes to preallocate for writing (so the next write does not allocate unnecessarily, for example due to a 1-byte overflow)
 #define CRTLCON_BYTESTOREADONSOCKET 1024         // the minimum number of bytes to read from the socket at once (also allocate the buffer for the read data)
 // feature 528: a reply without an end is not read further (the connection then ends by its timeout, as with low
-// memory); a real reply - a path of the longest kind, a long welcome text - is far shorter
-#define FTPREPLY_MAX_UNREAD (16 * 1024 * 1024)
+// memory); a real reply - a path of the longest kind, a long welcome text - is far shorter. The text is searched
+// for its end from the start after every 1.5 KB received: 16 MB kept the program busy for minutes
+#define FTPREPLY_MAX_UNREAD (1024 * 1024)
 #define CRTLCON_BYTESTOREADONSOCKETPREALLOC 512  // how many bytes to preallocate for reading (so the next read does not immediately allocate again)
 
 // response codes for the 1st digit of the FTP reply code

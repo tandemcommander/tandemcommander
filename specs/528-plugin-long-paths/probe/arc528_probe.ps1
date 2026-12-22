@@ -52,7 +52,8 @@ function Check-Tgt([string]$Tgt, $Want) {
     $base = $LP + $Tgt + '\'
     $files = @([IO.Directory]::GetFiles($LP + $Tgt, '*', [IO.SearchOption]::AllDirectories) | ForEach-Object { $_.Substring($base.Length).Replace('\', '/') })
     $bad = @($Want.Keys | Where-Object { $files -notcontains $_ -or [IO.File]::ReadAllText($base + $_.Replace('/', '\')) -cne $Want[$_] })
-    return @((($files.Count -eq $Want.Count) -and ($bad.Count -eq 0)), ('{0} of {1} files right' -f ($Want.Count - $bad.Count), $Want.Count))
+    $note = $(if ($bad.Count) { ' (made: ' + ((@([IO.Directory]::GetFileSystemEntries($LP + $Tgt) | ForEach-Object { Tail ([IO.Path]::GetFileName($_)) 30 }) -join ', ')) + ')' } else { '' })
+    return @((($files.Count -eq $Want.Count) -and ($bad.Count -eq 0)), ('{0} of {1} files right{2}' -f ($Want.Count - $bad.Count), $Want.Count, $note))
 }
 function Arc-List([string]$Arc) { return @(& $Python -I (Join-Path $Here 'lsarc528.py') $Arc $SevenZip) }
 function Copy-All([int]$Id) { Post-Cmd (Get-Main $Id) 842; Start-Sleep -Milliseconds 500; Post-Cmd (Get-Main $Id) 727; return (Msgs (Serve $Id 40 @(1, 6))) }

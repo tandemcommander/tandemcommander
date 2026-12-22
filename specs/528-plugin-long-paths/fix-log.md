@@ -47,7 +47,8 @@
   such a key needs in UTF-8. Deeper keys are refused with the message, as before.
 - Folders does not declare more: its user part is always empty.
 - Typed path into an archive: the inner path is judged by the plug-in that unpacks it, not by the length of the whole text.
-- An FTP reply without an end is given up at 16 MB (`FTPREPLY_MAX_UNREAD`), handled as low memory.
+- An FTP reply without an end is given up at 1 MB (`FTPREPLY_MAX_UNREAD`), handled as low memory. The first limit was 16 MB; the
+  text is searched for its end from the start after every 1.5 KB, so the time grows with its square.
 
 ## Limits left
 
@@ -80,7 +81,7 @@ Round 1, commit e1561ea86, two independent reviewers by reading (the probes were
 
 | Finding | Severity | Done |
 |---|---|---|
-| MUST: F5 from a file system of an old plug-in accepted a typed disk target of 260-519 bytes (mode 3); 112 refused it | 4 | `ParsePath` gets the old size again (`fileswna.cpp`); row TARGET of `srv528_probe.ps1` with `-Old` |
+| MUST: F5 from a file system of an old plug-in accepted a typed disk target of 260-519 bytes (mode 3); 112 refused it | 4 | `ParsePath` gets the old size again (`fileswna.cpp`), so the call is the one of 112. Measured (TARGET with `-Old`): the whole 112 program does **not** refuse an existing target of 386 characters either - its FTP client starts and ends with an error, no file at another place; the new program with the 112 plug-in does the same |
 | `AllocSalamanderDirectory` (any thread) walked the list of plug-ins without a lock | 3 | the limit is kept in the plug-in's `CSalamanderGeneral` |
 | an item of an old plug-in over the old limit: no new tab, silently | 3 | says "too long"; the three commands named in the contract |
 | `targetPath` of a declared plug-in may be longer than its declaration | 2 | stated in the contract |
@@ -89,7 +90,7 @@ Round 1, commit e1561ea86, two independent reviewers by reading (the probes were
 | 7-Zip counts 1-2 units more than the listing | 1 | left: stricter, never cut |
 | evidence: hostile archives, FTP bookmark, endless reply, Rock Ridge image without a row | 4 | rows added (`hostile528`, BOOK, ENDLESS, RR); Portables and Undelete: NOT DRIVEN (a phone, a volume with deleted files), a person check |
 | SFTP, FTP: a missing path of thousands of folders is shortened by one request a folder | 3 | new Inbox item |
-| an endless FTP reply is read in quadratic time up to 16 MB | 2 | measured by ENDLESS |
+| an endless FTP reply is read in quadratic time up to 16 MB | 2 | the limit is 1 MB now; ENDLESS: +2 MB, "Waiting for login prompt has timed out", the program stays usable |
 | SFTP counts bytes (32,500) | 2 | limit of libssh2's request; under *Limits left* |
 | older versions drop a bookmark's `Initial Path Long` when they save | 2 | as every value of 525; under *Limits left* |
 | Undelete: target cut to `MAX_PATH` before asking about EFS; user name over 255 bytes: wrong message; debug-only command | 1-2 | left: nothing is read, written or named by the cut text |
