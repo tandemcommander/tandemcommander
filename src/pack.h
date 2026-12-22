@@ -763,6 +763,14 @@ BOOL PackArchiveNameFitsUnpacker(const char* archiveFileName, BOOL* isArchive);
 // then be as long as Windows allows (PackUniversalUncompress checks it by what the archiver takes); a
 // plug-in keeps the target limit of its interface (MAX_PATH bytes)
 BOOL PackUnpackerTakesLongTarget(const char* archiveFileName);
+
+// feature 524 (review 3): may the Pack archive name for packer 'index' of 'config' be longer than
+// MAX_PATH bytes? An external archiver: yes (PackCompress checks the name by what it takes); a plug-in:
+// yes unless it is loaded and built for an interface older than 107 (097: spl_arc.h hands a plug-in
+// archive names of SAL_MAX_PATH_UTF8 bytes) - a plug-in not loaded yet is checked again at the call
+// (CPluginData::PackToArchive, PackArchiveNameFitsHandler)
+class CPackerConfig;
+BOOL PackPackerTakesLongName(CPackerConfig* config, int index);
 // feature 524: TRUE when the expanded command line fits Windows' 32,767 UTF-16 units; otherwise
 // reports IDS_PACKERR_CMDLNLEN through the error handler and returns FALSE
 BOOL PackCmdLineFits(HWND parent, const char* cmdLine);

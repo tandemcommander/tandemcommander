@@ -455,3 +455,27 @@ Round 1 fixes checked by reading, nothing broken found; saltests 662,440 / 0 fai
   size checked, strict parse): no finding.
 
 Checks: build BUILD SUCCEEDED; saltests 662,440 checks, 0 failed.
+
+### Round 3 (independent agent, refute-first, 2026-12-22)
+
+Round 1 and 2 fixes checked by reading; hand-over, `-c`, external archivers, Copy Selected To, User
+Menu, Compare Directories, the rescue path found sound; saltests 662,440 / 0 failed.
+
+- **MUST-1** - Pack refused archive names of more than 259 bytes for every plug-in packer, though the
+  interface hands an archiver plug-in built for 107 or later long archive names (097,
+  `SalArchiveNameFitsHandler`) and pack into an existing archive already used that rule. Fixed:
+  `PackPackerTakesLongName` (`src/pack3.cpp`) - an external archiver, or a plug-in unless it is loaded
+  and built for an interface older than 107; a plug-in not loaded yet is checked again at the call
+  (`CPluginData::PackToArchive` -> `PackArchiveNameFitsHandler`). Used by `PackNameLimit` and
+  `CPackDialog::TargetLimit`. New probe row PACK-DLG-ZIP150 (the ZIP plug-in, `p.zip` in a 150-unit /
+  366-byte folder): main + seam FAIL ("The path specified is too long."), new PASS (the archive holds
+  both files); `-Only PACK-DLG` 4 PASS.
+- **SHOULD-2** - the extraction target handed to an archiver plug-in stays MAX_PATH bytes. Not changed:
+  the interface widened only the archive name (097), never `targetDir`, and the archiver plug-ins of
+  the tree are not audited for it - widening it needs a version rule through a contract. FR-012 now
+  says so; Inbox `archiver-plug-ins-extract-target-in-maxpath-bytes` (`review:524`).
+- **NOTE-3** (severity 2, fixed) - a failed long-path mapping (low resources) ended a start with "too
+  long path" even when no other copy ran. Now the request is refused only once a running copy is found
+  (`src/tasklist.cpp`, `longBuilt`).
+
+Checks: build BUILD SUCCEEDED; saltests 662,440 checks, 0 failed.

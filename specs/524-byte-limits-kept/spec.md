@@ -240,7 +240,7 @@ path "go to Documents".
 - **FR-011b**: User Menu arguments MUST be limited by the Windows command line (32,767 UTF-16 units),
   the initial folder and the icon file by the limits Windows has at those places (measured).
 - **FR-011c**: A `-c` configuration path that does not fit MUST be refused, never cut.
-- **FR-012**: The only byte limit left is the buffer of a plug-in built for an interface older than 107.
+- **FR-012**: The only byte limit left is the buffer of a plug-in built for an interface older than 107 - and, as plug-in interface work outside this feature (review 3), the extraction target folder handed to an archiver plug-in: the interface widened only the archive name (097), never `targetDir` (Inbox `archiver-plug-ins-extract-target-in-maxpath-bytes`). A plug-in packer built for 107 or later takes a long archive name in Pack.
 - **FR-013**: Pure length decisions MUST live in headers under `src/common/` with `saltests` checks.
 
 ### Key Entities

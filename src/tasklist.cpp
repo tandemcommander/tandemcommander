@@ -755,6 +755,7 @@ BOOL CTaskList::ActivateRunningInstance(const CCommandLineParams* cmdLineParams,
                                       !SalCmdLinePathFitsOlderCopy(paths->Active));
     HANDLE longMapping = NULL;
     DWORD longSize = 0;
+    BOOL longBuilt = TRUE; // review 3 of 524: refused only once a running copy is found
     if (needLong)
     {
         longSize = SalLongPathsBlockSize(paths->Left, paths->Right, paths->Active);
@@ -774,9 +775,8 @@ BOOL CTaskList::ActivateRunningInstance(const CCommandLineParams* cmdLineParams,
         {
             if (longMapping != NULL)
                 CloseHandle(longMapping);
-            if (refused != NULL)
-                *refused = TRUE; // nothing is sent: a cut or missing path must not be opened
-            return FALSE;
+            longMapping = NULL;
+            longBuilt = FALSE; // nothing is sent: a cut or missing path must not be opened
         }
     }
     struct CCloseLongMapping
@@ -841,8 +841,9 @@ BOOL CTaskList::ActivateRunningInstance(const CCommandLineParams* cmdLineParams,
 
     CProcessListItem* item = &ProcessList->Items[firstRunnig];
 
-    // feature 524: a copy that cannot read the long paths gets nothing (it would open other folders)
-    if (needLong && item->Capabilities != TL_CAPS_LONG_CMDLINE_PATHS)
+    // feature 524: a copy that cannot read the long paths gets nothing (it would open other folders),
+    // nor one when the long paths could not be put in a mapping (low resources)
+    if (needLong && (!longBuilt || item->Capabilities != TL_CAPS_LONG_CMDLINE_PATHS))
     {
         ReleaseMutex(FMOMutex);
         if (refused != NULL)

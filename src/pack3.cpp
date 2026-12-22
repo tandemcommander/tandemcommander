@@ -1423,6 +1423,18 @@ BOOL PackUnpackerTakesLongTarget(const char* archiveFileName)
 }
 
 // feature 524: see pack.h
+BOOL PackPackerTakesLongName(CPackerConfig* config, int index)
+{
+    int type = config->GetPackerType(index);
+    if (type == CUSTOMPACKER_EXTERNAL)
+        return TRUE;
+    CPluginData* plugin = Plugins.Get(-type - 1);
+    if (plugin == NULL)
+        return FALSE;
+    return !plugin->GetLoaded() || SalArchiveNameFitsHandler(plugin->BuiltForVersion, MAX_PATH);
+}
+
+// feature 524: see pack.h
 BOOL PackCmdLineFits(HWND parent, const char* cmdLine)
 {
     if (SalPathFitsU8(cmdLine, SAL_PATHFIT_CMDLINE))

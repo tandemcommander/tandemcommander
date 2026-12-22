@@ -1799,20 +1799,18 @@ void ShowPackIntoItselfRefusal(HWND parent, const char* archive, BOOL move, cons
         .Execute();
 }
 
-// feature 524: how long the Pack archive name may be for the packer chosen now - an external archiver
-// takes 'bigSize' bytes (PackCompress checks the name by what it takes), a plug-in the MAX_PATH bytes
-// of its interface (and when none is chosen)
+// feature 524: how long the Pack archive name may be for the packer chosen now - see
+// PackPackerTakesLongName (MAX_PATH when none is chosen)
 static int PackNameLimit(int bigSize)
 {
     int i = PackerConfig.GetPreferedPacker();
-    return i >= 0 && i < PackerConfig.GetPackersCount() && PackerConfig.GetPackerType(i) == CUSTOMPACKER_EXTERNAL
-               ? bigSize
-               : MAX_PATH;
+    return i >= 0 && i < PackerConfig.GetPackersCount() && PackPackerTakesLongName(&PackerConfig, i) ? bigSize : MAX_PATH;
 }
 
 // feature 524: how long the Unpack target may be for the unpacker chosen now - an external archiver
 // takes 'bigSize' bytes (it checks the target by what it takes), a plug-in the MAX_PATH bytes of its
-// interface (and when none is chosen)
+// interface (and when none is chosen): the interface never widened the target folder (only the
+// archive name, 097) - Inbox archiver-plug-ins-extract-target-in-maxpath-bytes
 static int UnpackTargetLimit(int bigSize)
 {
     int i = UnpackerConfig.GetPreferedUnpacker();

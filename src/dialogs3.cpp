@@ -14,6 +14,7 @@
 #include "zip.h"
 #include "gui.h"
 #include "salheapstr.h" // feature 524
+#include "pack.h"       // feature 524: PackPackerTakesLongName
 #include "codetbl.h"
 #include "worker.h"
 #include "menu.h"
@@ -1990,12 +1991,11 @@ CPackDialog::CPackDialog(HWND parent, char* path, const char* pathAlt,
 
 static int GetSelectedConfigIndex(HWND combo); // below
 
-// feature 524: an external archiver takes an archive name of PathSize bytes (it checks the name by what
-// it takes: 7-Zip Windows' limit, RAR 259 units), a plug-in the MAX_PATH bytes of its interface
+// feature 524: the archive name's limit for the packer selected in the dialog (PackPackerTakesLongName)
 int CPackDialog::TargetLimit()
 {
     int i = GetSelectedConfigIndex(GetDlgItem(HWindow, IDC_PACKER));
-    return i != -1 && PackerConfig->GetPackerType(i) == CUSTOMPACKER_EXTERNAL ? PathSize : MAX_PATH;
+    return i != -1 && PackPackerTakesLongName(PackerConfig, i) ? PathSize : MAX_PATH;
 }
 
 void CPackDialog::SetSelectionEnd(int selectionEnd)

@@ -27,6 +27,8 @@
       PACK-DLG-C300       Files > Pack with a 7-Zip packer (the configuration's RAR packer turned into
                           "7-Zip probe") into p.7z in a folder of 300 CJK units: PASS = the archive holds
                           both files
+      PACK-DLG-ZIP150     Files > Pack with the ZIP plug-in into p.zip in a folder of 150 units (over 259
+                          bytes): PASS = the archive holds both files (review 3)
       CFGC-A300           -c with a 300-unit configuration file that is not there: PASS = the import's
                           message names it (not "too long")
       CFGC-APPDATA-R110   a relative -c whose file is only in %APPDATA%\Tandem Commander (110 x U+0159
@@ -616,6 +618,32 @@ function Arc-Rows {
             if ($made) { $list = (& $SevenZip l -sccUTF-8 ($parc) 2>&1 | Out-String) }
             $both = ($list -match 'a\.txt') -and ($list -match 'b\.txt')
             Row 'PACK-DLG-C300' 'RUN' (V ($seeded -and $picked -and $set -and $made -and $both)) ("packer seeded {0}, '{1}'; archive {2} units / {3} bytes set {4}; made {5}, holds a.txt and b.txt {6}; windows: {7}" -f $seeded, $picked, $parc.Length, (U8Len $parc), $set, $made, $both, (Tail (Msgs $r) 200))
+        }
+    }
+    # review 3 of 524: Files > Pack with the ZIP plug-in (built for interface 111; since 097 the interface
+    # hands an archiver plug-in long archive names) into p.zip in a folder of 150 units (over 259 bytes)
+    # - PASS = the archive there and it holds both (main: "too long", the dialog's MAX_PATH bytes)
+    if (Want 'PACK-DLG-ZIP150') {
+        $zfold = Deep ($Root + '\PCKZ') 'C' 150
+        $zarc = $zfold + '\p.zip'
+        Run-Row 'PACK-DLG-ZIP150' {
+            $id = Start-LR $src $StartDir; $script:RowId = $id
+            [void](Serve $id 5)
+            Post-Cmd (Get-Main $id) 842   # select all
+            Start-Sleep -Milliseconds 500
+            $dlg = Open-ByCmd $id 850 10
+            if ($dlg -eq [IntPtr]::Zero) { throw 'Pack opened no dialog' }
+            $picked = Pick-Combo $dlg 511 'ZIP (Plugin)*'
+            Start-Sleep -Milliseconds 300
+            $set = Set-ComboText $dlg 210 $zarc
+            Start-Sleep -Milliseconds 300
+            Click-Ok $dlg
+            $r = Serve $id 60 @(1, 6)
+            $made = [IO.File]::Exists($LP + $zarc)
+            $list = ''
+            if ($made) { $list = (& $SevenZip l -sccUTF-8 ($zarc) 2>&1 | Out-String) }
+            $both = ($list -match 'a\.txt') -and ($list -match 'b\.txt')
+            Row 'PACK-DLG-ZIP150' 'RUN' (V ($picked -and $set -and $made -and $both)) ("packer '{0}'; archive {1} units / {2} bytes set {3}; made {4}, holds a.txt and b.txt {5}; windows: {6}" -f $picked, $zarc.Length, (U8Len $zarc), $set, $made, $both, (Tail (Msgs $r) 200))
         }
     }
 }
