@@ -1997,22 +1997,24 @@ BOOL SalGetFolderPathU8(int csidl, char* buf, int bufSize)
 // ever found: an auto-import config.reg placed there was ignored.  The write
 // side converts with it, because the ANSI pair could create a directory it
 // could then never read back.
-BOOL GetOurPathInRoamingAPPDATA(char* buf)
+BOOL GetOurPathInRoamingAPPDATA(char* buf, int bufSize)
 {
 #ifdef TC_PORTABLE
     // feature 428: the portable edition's own folder is settings\ next to the program (the default
     // folder of Export Configuration); a path that does not fit is refused, never cut
     const char* settings = PortableStore_SettingsDirU8();
-    if (settings == NULL || settings[0] == 0 || strlen(settings) >= MAX_PATH)
+    if (settings == NULL || settings[0] == 0 || strlen(settings) >= (size_t)bufSize)
         return FALSE;
-    lstrcpyn(buf, settings, MAX_PATH);
+    memcpy(buf, settings, strlen(settings) + 1);
     return TRUE;
 #endif
     WCHAR pathW[MAX_PATH];
     if (SHGetFolderPathW(NULL, CSIDL_APPDATA, NULL, 0 /* SHGFP_TYPE_CURRENT */, pathW) == S_OK &&
-        SalWToU8(pathW, -1, buf, MAX_PATH) != 0)
+        SalWToU8(pathW, -1, buf, bufSize) != 0)
     {
-        return SalPathAppend(buf, "Tandem Commander", MAX_PATH);
+        // feature 524: the folder in as many bytes as the caller holds (a profile folder of
+        // CJK letters has more than MAX_PATH bytes long before it reaches 259 units)
+        return SalPathAppend(buf, "Tandem Commander", bufSize);
     }
     // feature 520: no code-page retry - a folder the UTF-8 facade could never read back
     buf[0] = 0;

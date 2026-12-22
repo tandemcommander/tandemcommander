@@ -427,3 +427,31 @@ in `PackGetProgramName`) are display-only, severity 1-2.
 - The whole probe on the new build after round 1 (hidden desktop): 76 PASS / 0 FAIL / 0 NOT DRIVEN; then
   `-Only HAND -OldExe <main + seam>`: 10 PASS (HAND-OLDRECV-C600 refused, the mixed short pairs opened).
   Both in `probe/result_after.txt`; registry restored identical, nothing left running.
+
+### Round 2 (independent agent, refute-first, 2026-12-22)
+
+Round 1 fixes checked by reading, nothing broken found; saltests 662,440 / 0 failed. Findings:
+
+- **M1 MUST** - a relative `-c` (and `config.reg`) found only in `%APPDATA%\Tandem Commander` was still
+  measured in bytes: `curDir[MAX_PATH]` and `GetOurPathInRoamingAPPDATA` held MAX_PATH bytes, so a name of
+  110 letters U+0159 (162 units, 272 bytes) was skipped and the start used the candidate beside the program.
+  Fixed: `GetOurPathInRoamingAPPDATA(buf, bufSize)` (default MAX_PATH for the other callers), the start
+  holds the candidate in a `CSalMaxPathBuffer` and checks it with `SAL_PATHFIT_EXTENDED`. New probe row
+  CFGC-APPDATA-R110 (a file in the real `%APPDATA%\Tandem Commander`, removed afterwards; it names a key
+  outside the program's root, so the import refuses it before the registry): main + seam FAIL ("Unable to
+  open or read the configuration file", error 123, no name), new PASS (the import's refusal names the file).
+- **N1** (severity 2, fixed) - the User Menu batch file's starting folder (`firstItemDir`,
+  `src/mainwnd4.cpp`) was kept only when the first item had no Initial Directory (before 524: always the
+  first item's folder). Now the first item's folder in the form Windows starts in, whatever its Initial
+  Directory. Probe `-Only UM,CFGC`: 16 PASS.
+- **N2** (severity 2, accepted) - Copy Selected To replacing a read-only target ends in an error box (the
+  shell copy asks); nothing is lost (`srrFailedKept`, the temporary file deleted). Overwriting a read-only
+  file without its own question would be the less safe choice.
+- **N3** (severity 2, accepted) - every 7-Zip is treated as taking long paths, measured on 22.01 only;
+  an old 7-Zip reports a failure by its exit code (nothing is deleted from the source unless it succeeds).
+- **N4** (severity 3) and the other callers of the APPDATA helper - Inbox
+  `appdata-folder-and-folder-shortcuts-in-maxpath-bytes` (`review:524`).
+- **N5** - the hand-over duplicates the handle named in the shared list (same user and integrity level,
+  size checked, strict parse): no finding.
+
+Checks: build BUILD SUCCEEDED; saltests 662,440 checks, 0 failed.

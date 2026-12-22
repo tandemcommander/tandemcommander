@@ -2773,7 +2773,8 @@ void GetCommonFileTypeStr(char* buf, int* resLen, const char* ext);
 void RemoveUselessSeparatorsFromMenu(HMENU h);
 
 // vraci adresar "Open Salamander" na ceste CSIDL_APPDATA do 'buf' (buffer o velikosti MAX_PATH)
-BOOL GetOurPathInRoamingAPPDATA(char* buf);
+// feature 524: bufSize bytes of UTF-8 (a caller that measures the result by units passes a larger buffer)
+BOOL GetOurPathInRoamingAPPDATA(char* buf, int bufSize = MAX_PATH);
 
 // vytvori adresar "Open Salamander" na ceste CSIDL_APPDATA; vraci TRUE pokud se cesta
 // vejde do MAX_PATH (jeji existence neni zarucena, vysledek CreateDirectory se nekontroluje);

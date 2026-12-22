@@ -29,6 +29,10 @@
                           both files
       CFGC-A300           -c with a 300-unit configuration file that is not there: PASS = the import's
                           message names it (not "too long")
+      CFGC-APPDATA-R110   a relative -c whose file is only in %APPDATA%\Tandem Commander (110 x U+0159
+                          + .reg: under 259 units, over 259 bytes; a key outside the program's root so
+                          the import refuses it before the registry): PASS = the import read that file
+                          (its refusal names it; no open error) - review 2
       UM-LISTFIRST        User Menu $(ListOfSelectedFullNames) with the first selected item's full
                           name 300 units: PASS = the command ran with both names whole
       UM-INITDIR          a User Menu item whose initial folder is 200 CJK letters (206+ units, 600+
@@ -341,6 +345,53 @@ function Cfgc-Row {
         $m = $(if ($msgs.Count) { $msgs -join ' || ' } else { 'none' })
         $ok = $msgs.Count -ge 1 -and ($m -notmatch 'too long') -and ($m -match 'config\.reg')
         Row $Case 'RUN' (V $ok) ("-c file {0} units; main window {1}; ended {2}; messages {3}: {4}" -f $f.Length, $main, $ended, $msgs.Count, (Tail $m 200))
+    }
+}
+
+# a relative -c found only in %APPDATA%\Tandem Commander, 110 letters U+0159 (review 2 of 524: the
+# APPDATA candidate was MAX_PATH bytes, so the start used the candidate beside the program and could
+# not open it). The file names a key outside the program's root: the import refuses it before anything
+# reaches the registry. The file (and the folder, when the row made it) is removed afterwards.
+function Cfgc-AppData-Row {
+    $Case = 'CFGC-APPDATA-R110'
+    Run-Row $Case {
+        $dir = [Environment]::GetFolderPath('ApplicationData') + '\Tandem Commander'
+        $made = -not [IO.Directory]::Exists($dir)
+        if ($made) { [void][IO.Directory]::CreateDirectory($dir) }
+        $name = ([string][char]0x0159 * 110) + '.reg'
+        $f = $dir + '\' + $name
+        $bytes = [Text.Encoding]::UTF8.GetByteCount($f)
+        try {
+            [IO.File]::WriteAllText($LP + $f, "REGEDIT4`r`n`r`n[HKEY_CURRENT_USER\Software\Probe524NotOurs]`r`n`"a`"=`"b`"`r`n", [Text.Encoding]::ASCII)
+            $p = Start-Process -FilePath $Exe -ArgumentList @('-c', ('"{0}"' -f $name)) -PassThru
+            [void]$Started.Add($p.Id); [void]$p.Handle; $script:Procs[$p.Id] = $p
+            $msgs = New-Object System.Collections.ArrayList
+            $main = $false
+            $sw = [Diagnostics.Stopwatch]::StartNew()
+            while ($sw.Elapsed.TotalSeconds -lt 20 -and -not $p.HasExited) {
+                if ((Get-Main $p.Id) -ne [IntPtr]::Zero) { $main = $true; break }
+                foreach ($h in @(Get-Tops $p.Id | Where-Object { [Drv098f]::Cls($_) -eq '#32770' -and [Drv098f]::IsWindowEnabled($_) })) {
+                    Start-Sleep -Milliseconds 600
+                    if (-not [Drv098f]::IsWindow($h)) { continue }
+                    [void]$msgs.Add((WinDesc $h)); Click-Ok $h; Start-Sleep -Milliseconds 400
+                }
+                Start-Sleep -Milliseconds 150
+            }
+            $ended = $p.HasExited
+            if (-not $ended) { Kill-Mine $p.Id }
+            $m = $(if ($msgs.Count) { $msgs -join ' || ' } else { 'none' })
+            $exeDir = [IO.Path]::GetFileName([IO.Path]::GetDirectoryName($Exe))
+            $besideExe = $m.Contains($exeDir)
+            # the import's own refusal names the file; an open error (main: an empty name and
+            # "Error: (123)", or the candidate beside the program and "(2)") never passes
+            $namesIt = $m.Contains($name) -or ($m -match '0159\.reg')
+            $openErr = $m -match 'Error: \(\d+\)'
+            $ok = $msgs.Count -ge 1 -and -not $besideExe -and $namesIt -and -not $openErr
+            Row $Case 'RUN' (V $ok) ("-c relative, file {0} units / {1} bytes in APPDATA; main window {2}; ended {3}; message names the program's folder {4}, names the file {5}, an open error {6}; messages {7}: {8}" -f $f.Length, $bytes, $main, $ended, $besideExe, $namesIt, $openErr, $msgs.Count, (Tail $m 200))
+        } finally {
+            if ([IO.File]::Exists($LP + $f)) { [IO.File]::Delete($LP + $f) }
+            if ($made -and [IO.Directory]::Exists($dir) -and @([IO.Directory]::GetFileSystemEntries($dir)).Count -eq 0) { [IO.Directory]::Delete($dir) }
+        }
     }
 }
 
@@ -1007,7 +1058,7 @@ try {
         if (Want 'HAND-OLDRECV-SHORT') { Hand-Row 'HAND-OLDRECV-SHORT' (Deep ($Root + '\HOS') 'C' 100) $OldExe $Exe }
         if (Want 'HAND-OLDREQ-SHORT') { Hand-Row 'HAND-OLDREQ-SHORT' (Deep ($Root + '\HQS') 'C' 100) $Exe $OldExe }
     }
-    if (Want 'CFGC') { Cfgc-Row }
+    if (Want 'CFGC') { Cfgc-Row; Cfgc-AppData-Row }
     Hot-Row 'C' 600
     Hot-Save-Row 'C' 600
     Arc-Rows

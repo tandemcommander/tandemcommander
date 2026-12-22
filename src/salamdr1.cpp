@@ -3859,7 +3859,11 @@ BOOL ParseCommandLineParameters(LPSTR cmdLine, CCommandLineParams* cmdLineParams
     char* argv[20];
     int p = 20; // pocet prvku pole argv
 
-    char curDir[MAX_PATH];
+    // feature 524: the APPDATA candidate of config.reg / a relative -c measured as Windows opens it
+    // (it was MAX_PATH bytes: a name of CJK letters there was skipped and the start used the
+    // candidate beside the program, which does not exist)
+    CSalMaxPathBuffer curDirBuf;
+    char* curDir = curDirBuf.Get();
     // feature 069 (F-P1-10): FileExists below is the strict UTF-8 facade, so a
     // config.reg sitting next to the executable was never found when the install
     // path is not ASCII.  ImportConfiguration's own open is converted with it -
@@ -3882,10 +3886,12 @@ BOOL ParseCommandLineParameters(LPSTR cmdLine, CCommandLineParams* cmdLineParams
     }
     else
         ConfigurationName[0] = 0;
-    if ((ConfigurationName[0] == 0 || !FileExists(ConfigurationName)) && GetOurPathInRoamingAPPDATA(curDir) &&
-        SalPathAppend(curDir, configReg, MAX_PATH) && FileExists(curDir))
+    if ((ConfigurationName[0] == 0 || !FileExists(ConfigurationName)) && curDir != NULL &&
+        GetOurPathInRoamingAPPDATA(curDir, curDirBuf.Size()) &&
+        SalPathAppend(curDir, configReg, curDirBuf.Size()) && SalPathFitsU8(curDir, SAL_PATHFIT_EXTENDED) &&
+        FileExists(curDir))
     { // pokud neexistuje soubor config.reg u .exe, hledame ho jeste v APPDATA
-        memcpy(ConfigurationName, curDir, strlen(curDir) + 1); // curDir < MAX_PATH bytes
+        memcpy(ConfigurationName, curDir, strlen(curDir) + 1); // both SAL_MAX_PATH_UTF8 bytes
         ConfigurationNameIgnoreIfNotExists = FALSE;
     }
     OpenReadmeInNotepad[0] = 0;
@@ -4030,10 +4036,11 @@ BOOL ParseCommandLineParameters(LPSTR cmdLine, CCommandLineParams* cmdLineParams
                             ConfigurationName[0] = 0;
                         if (ConfigurationName[0] == 0 || !FileExists(ConfigurationName))
                         { // pokud neexistuje relativne zadany soubor za -C u .exe, hledame ho jeste v APPDATA
-                            if (GetOurPathInRoamingAPPDATA(curDir) && SalPathAppend(curDir, s, MAX_PATH) &&
-                                FileExists(curDir))
+                            if (curDir != NULL && GetOurPathInRoamingAPPDATA(curDir, curDirBuf.Size()) &&
+                                SalPathAppend(curDir, s, curDirBuf.Size()) &&
+                                SalPathFitsU8(curDir, SAL_PATHFIT_EXTENDED) && FileExists(curDir))
                             {
-                                memcpy(ConfigurationName, curDir, strlen(curDir) + 1); // curDir < MAX_PATH bytes
+                                memcpy(ConfigurationName, curDir, strlen(curDir) + 1); // both SAL_MAX_PATH_UTF8 bytes
                                 tooLong = FALSE;
                             }
                         }

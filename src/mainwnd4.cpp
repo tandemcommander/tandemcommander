@@ -1145,8 +1145,15 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
                     skipErrorMessage = TRUE;
                     break;
                 }
-                if (firstRound && initDir[0] == 0)
-                    strcpy(firstItemDir, runDir); // feature 234 (both 3 * MAX_PATH)
+                // feature 234: the first item's folder, whatever its Initial Directory (review 2 of 524:
+                // it was kept only for an item without one); one Windows cannot start in stays empty
+                if (firstRound)
+                {
+                    if (initDir[0] == 0)
+                        strcpy(firstItemDir, runDir); // both 3 * MAX_PATH
+                    else if (path[0] == 0 || !SalFitWorkingDirU8(path, firstItemDir, (int)sizeof(firstItemDir)))
+                        firstItemDir[0] = 0;
+                }
                 if (expandOK && (firstRound || fileNameUsed || strcmp(initDir, prevInitDir) != 0 || // block running the same command for all items (a user mistake that happens often)
                                  initDir[0] == 0 && strcmp(path, prevItemDir) != 0))                // feature 234: but it runs in each item's folder
                 {
