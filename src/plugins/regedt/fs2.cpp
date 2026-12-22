@@ -63,18 +63,14 @@ BOOL CPluginFSInterface::GetCurrentPathW(WCHAR* userPart, int size)
     }
 }
 
-BOOL CPluginFSInterface::GetCurrentPath(char* userPart)
+BOOL CPluginFSInterface::GetCurrentPathEx(char* userPart, int userPartSize)
 {
-    CALL_STACK_MESSAGE1("CPluginFSInterface::GetCurrentPath()");
-    WCHAR buf[MAX_PATH];
+    CALL_STACK_MESSAGE2("CPluginFSInterface::GetCurrentPathEx(, %d)", userPartSize);
+    WCHAR buf[MAX_FULL_KEYNAME]; // holds every path the panel can show
 
-    if (!GetCurrentPathW(buf, MAX_PATH))
-        return FALSE;
-
-    if (WStrToU8(userPart, MAX_PATH, buf) <= 0)
-        return Error(IDS_LONGNAME);
-
-    return TRUE;
+    // feature 528: a path that does not fit is reported by the result only, never by a box - the program
+    // asks for the path in many places which are no action of the user
+    return GetCurrentPathW(buf, MAX_FULL_KEYNAME) && WStrToU8(userPart, userPartSize, buf) != 0;
 }
 
 BOOL CPluginFSInterface::GetFullName(CFileData& file, int isDir, char* buf, int bufSize)
@@ -84,7 +80,7 @@ BOOL CPluginFSInterface::GetFullName(CFileData& file, int isDir, char* buf, int 
     CPluginData* pluginData = (CPluginData*)file.PluginData;
     WCHAR buffer[MAX_FULL_KEYNAME];
 
-    if (!GetCurrentPathW(buffer, min(MAX_FULL_KEYNAME, bufSize)))
+    if (!GetCurrentPathW(buffer, MAX_FULL_KEYNAME))
         return FALSE;
 
     if (isDir == 2) // up-dir
@@ -140,12 +136,12 @@ BOOL CPluginFSInterface::GetFullFSPathW(WCHAR* path, int pathSize, BOOL& success
 {
     CALL_STACK_MESSAGE3("CPluginFSInterface::GetFullFSPathW(, %d, %d)", pathSize,
                         success);
-    WCHAR row[2 * MAX_FULL_KEYNAME];
-    WCHAR translated[2 * MAX_FULL_KEYNAME];
+    WCHAR row[REGEDT_USERPART_U8 + MAX_FULL_KEYNAME]; // the current path and the longest text given
+    WCHAR translated[REGEDT_USERPART_U8 + MAX_FULL_KEYNAME];
     success = FALSE;
     if (*path == L'\\')
     {
-        if (wcslen(path) >= 2 * MAX_FULL_KEYNAME)
+        if (wcslen(path) >= _countof(row))
             return Error(IDS_LONGNAME), TRUE;
         wcscpy(row, path);
     }
@@ -153,7 +149,7 @@ BOOL CPluginFSInterface::GetFullFSPathW(WCHAR* path, int pathSize, BOOL& success
     {
         if (!GetCurrentPathW(row, MAX_FULL_KEYNAME))
             return TRUE;
-        if (!KeyPathAppend(row, path, 2 * MAX_FULL_KEYNAME))
+        if (!KeyPathAppend(row, path, _countof(row)))
             return Error(IDS_LONGNAME), TRUE;
     }
     // remove ".." and "."
@@ -234,9 +230,11 @@ BOOL CPluginFSInterface::GetFullFSPath(HWND parent, const char* fsName, char* pa
     }
 }
 
-BOOL CPluginFSInterface::GetRootPath(char* userPart)
+BOOL CPluginFSInterface::GetRootPathEx(char* userPart, int userPartSize)
 {
-    CALL_STACK_MESSAGE1("CPluginFSInterface::GetRootPath()");
+    CALL_STACK_MESSAGE1("CPluginFSInterface::GetRootPathEx()");
+    if (userPartSize < 2)
+        return FALSE;
     strcpy(userPart, "\\");
     return TRUE;
 }
@@ -270,18 +268,23 @@ BOOL CPluginFSInterface::IsOurPath(int currentFSNameIndex, int fsNameIndex, cons
 BOOL ReportPathError(int err, int keyRoot, WCHAR* path)
 {
     CALL_STACK_MESSAGE3("ReportPathError(%d, %d, )", err, keyRoot);
-    WCHAR buffer[MAX_FULL_KEYNAME + 200];
+    if (err == ERROR_FILENAME_EXCED_RANGE) // feature 528: the key is deeper than the panel can show
+    {
+        SetLastError(ERROR_SUCCESS); // Error() adds the text of the last error
+        return Error(IDS_LONGNAME);
+    }
+    WCHAR buffer[REGEDT_USERPART_U8 + 200];
     wcscpy(buffer, PredefinedHKeys[keyRoot].KeyName);
-    KeyPathAppend(buffer, path, MAX_FULL_KEYNAME + 200);
+    KeyPathAppend(buffer, path, _countof(buffer));
     return ErrorL(err, IDS_OPENKEY, buffer);
 }
 
-BOOL CPluginFSInterface::ChangePath(int currentFSNameIndex, char* fsName, int fsNameIndex,
-                                    const char* userPart, char* cutFileName, BOOL* pathWasCut,
-                                    BOOL forceRefresh, int mode)
+BOOL CPluginFSInterface::ChangePathEx(int currentFSNameIndex, char* fsName, int fsNameIndex,
+                                      const char* userPart, char* cutFileName, int cutFileNameSize,
+                                      BOOL* pathWasCut, BOOL forceRefresh, int mode)
 {
-    CALL_STACK_MESSAGE7("CPluginFSInterface::ChangePath(%d, %s, %d, %s, , %d, %d)",
-                        currentFSNameIndex, fsName, fsNameIndex, userPart, forceRefresh, mode);
+    CALL_STACK_MESSAGE8("CPluginFSInterface::ChangePathEx(%d, %s, %d, %s, , %d, , %d, %d)",
+                        currentFSNameIndex, fsName, fsNameIndex, userPart, cutFileNameSize, forceRefresh, mode);
     BOOL firstChangePath = FirstChangePath;
     FirstChangePath = FALSE;
 
@@ -306,7 +309,10 @@ BOOL CPluginFSInterface::ChangePath(int currentFSNameIndex, char* fsName, int fs
     }
 
     // build the full path
-    WCHAR path[MAX_FULL_KEYNAME];
+    // feature 528: the buffer holds every path the program can give (a declared user part is shorter in
+    // UTF-16 units than in bytes); a key deeper than the panel can show is met in the loop below, where it
+    // is handled as one that cannot be opened: shortened or refused by 'mode'
+    WCHAR path[REGEDT_USERPART_U8 + MAX_FULL_KEYNAME];
     if (userPart[0] == '?' && NewPathValid)
     {
         NewPathValid = FALSE;
@@ -314,11 +320,14 @@ BOOL CPluginFSInterface::ChangePath(int currentFSNameIndex, char* fsName, int fs
     }
     else
     {
-        if (U8ToWStr(path, MAX_FULL_KEYNAME, userPart) <= 0)
-            return FALSE;
+        if (U8ToWStr(path, _countof(path), userPart) == 0)
+        {
+            SetLastError(ERROR_SUCCESS);
+            return Error(IDS_LONGNAME);
+        }
     }
     BOOL sucess;
-    GetFullFSPathW(path, MAX_FULL_KEYNAME, sucess);
+    GetFullFSPathW(path, _countof(path), sucess);
     if (!sucess)
         return FALSE;
 
@@ -328,7 +337,7 @@ BOOL CPluginFSInterface::ChangePath(int currentFSNameIndex, char* fsName, int fs
     if (!ParseFullPath(path, keyName, keyRoot))
         return Error(IDS_BADPATH);
 
-    WCHAR cutFileNameW[MAX_PATH];
+    WCHAR cutFileNameW[_countof(path)]; // any component of 'path' whole
     *cutFileNameW = L'\0';
     BOOL fileNameAlreadyCut = FALSE;
     BOOL errorReported = FALSE;
@@ -336,7 +345,7 @@ BOOL CPluginFSInterface::ChangePath(int currentFSNameIndex, char* fsName, int fs
     if (PathError) // listing failed, try enumerating the trimmed path
     {
         PathError = FALSE;
-        if (!CutDirectory(keyName, cutFileNameW, MAX_PATH))
+        if (!CutDirectory(keyName, cutFileNameW, _countof(cutFileNameW)))
         {
             keyRoot = -1; // fall back to the root
             if (pathWasCut != NULL)
@@ -354,8 +363,14 @@ BOOL CPluginFSInterface::ChangePath(int currentFSNameIndex, char* fsName, int fs
     while (1)
     {
         int prevErr = err; // for mode 3 remember the previous error (on the untrimmed path)
+        // feature 443, 528: a key longer than CurrentKeyName is never entered, cut or copied past the end
+        if (keyRoot != -1 && wcslen(keyName) >= MAX_KEYNAME)
+            err = ERROR_FILENAME_EXCED_RANGE;
+        else
+            err = ERROR_SUCCESS;
         if (keyRoot == -1 ||
-            (err = RegOpenKeyExW(PredefinedHKeys[keyRoot].HKey, keyName, 0, KEY_READ, &openHKey)) == ERROR_SUCCESS)
+            err == ERROR_SUCCESS &&
+                (err = RegOpenKeyExW(PredefinedHKeys[keyRoot].HKey, keyName, 0, KEY_READ, &openHKey)) == ERROR_SUCCESS)
         {
             // success, use the path as the current one
             if (keyRoot != -1)
@@ -368,7 +383,7 @@ BOOL CPluginFSInterface::ChangePath(int currentFSNameIndex, char* fsName, int fs
                         {
                             // report the error and abort
                             RegCloseKey(openHKey);
-                            KeyPathAppend(keyName, cutFileNameW, MAX_PATH);
+                            KeyPathAppend(keyName, cutFileNameW, _countof(path) - (int)(keyName - path));
                             return ReportPathError(prevErr, keyRoot, keyName);
                         }
                         *cutFileNameW = L'\0';
@@ -380,18 +395,11 @@ BOOL CPluginFSInterface::ChangePath(int currentFSNameIndex, char* fsName, int fs
             }
             else
                 *cutFileNameW = L'\0';
-            // feature 443: a typed path may hold a longer key than CurrentKeyName (the full path is
-            // only limited to MAX_FULL_KEYNAME) - refused, never cut and never copied past the end
-            if (wcslen(keyName) >= MAX_KEYNAME)
-            {
-                SetLastError(ERROR_SUCCESS); // no stale system error in the box (as the refusals above)
-                return Error(IDS_LONGNAME);
-            }
             wcscpy(CurrentKeyName, keyName);
             CurrentKeyRoot = keyRoot;
             if (cutFileName)
             {
-                if (!WStrToU8(cutFileName, MAX_PATH, cutFileNameW))
+                if (!WStrToU8(cutFileName, cutFileNameSize, cutFileNameW))
                 {
                     *cutFileName = 0;
                 }
@@ -422,7 +430,7 @@ BOOL CPluginFSInterface::ChangePath(int currentFSNameIndex, char* fsName, int fs
                     return ReportPathError(err, keyRoot, keyName);
             }
 
-            if (!CutDirectory(keyName, cutFileNameW, MAX_PATH)) // nothing left to shorten
+            if (!CutDirectory(keyName, cutFileNameW, _countof(cutFileNameW))) // nothing left to shorten
             {
                 keyRoot = -1; // fall back to the root
                 if (pathWasCut != NULL)

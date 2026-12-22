@@ -316,8 +316,10 @@ CFoundFilesData::CFoundFilesData(LPWSTR name, int root, LPWSTR key, DWORD type,
     //  CALL_STACK_MESSAGE5("CFoundFilesData::CFoundFilesData(, %d, , 0x%X, 0x%X, , , "
     //                      "%d)", root, type, size, isDir);
     Name = DupStr(*name == L'\0' ? LoadStrW(IDS_DEFAULTVALUE) : name);
-    WCHAR path[MAX_KEYNAME];
-    KeyPathAppend(wcscpy(path, PredefinedHKeys[root].KeyName), key, MAX_KEYNAME);
+    // feature 528: the root key and the key - with MAX_KEYNAME a deep key was left out and the item said
+    // it was found in the root key
+    WCHAR path[MAX_FULL_KEYNAME];
+    KeyPathAppend(wcscpy(path, PredefinedHKeys[root].KeyName), key, MAX_FULL_KEYNAME);
     Path = DupStr(path);
     Type = type;
     Size = size;

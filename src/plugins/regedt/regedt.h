@@ -29,6 +29,9 @@
 #define MAX_KEYNAME 512
 #define MAX_PREDEF_KEYNAME 32
 #define MAX_FULL_KEYNAME (MAX_KEYNAME + MAX_PREDEF_KEYNAME + 1)
+// feature 528: the longest user part of this file system in bytes of UTF-8 with the terminator
+// ("\\root key\\key" of MAX_FULL_KEYNAME characters), declared to the program (GetPathBufferSize)
+#define REGEDT_USERPART_U8 (3 * MAX_FULL_KEYNAME + 2)
 #define MAX_VAL_DATA 32767
 
 // plugin interface object whose methods Salamander invokes
@@ -241,6 +244,13 @@ public:
                                                        BOOL isDetachedFS, BOOL& refreshMenu,
                                                        BOOL& closeMenu, int& postCmd, void*& postCmdParam) { return FALSE; }
     virtual void WINAPI ExecuteChangeDrivePostCommand(int panel, int postCmd, void* postCmdParam) {}
+
+    // interface 113 (feature 528): key paths longer than MAX_PATH; both forms of a path are the same here
+    virtual int WINAPI GetPathBufferSize() { return REGEDT_USERPART_U8; }
+    virtual BOOL WINAPI ConvertPathToInternalEx(const char* fsName, int fsNameIndex,
+                                                char* fsUserPart, int size) { return TRUE; }
+    virtual BOOL WINAPI ConvertPathToExternalEx(const char* fsName, int fsNameIndex,
+                                                char* fsUserPart, int size) { return TRUE; }
 };
 
 //****************************************************************************
@@ -380,14 +390,16 @@ public:
     BOOL SetNewPath(WCHAR* newPath);
 
     BOOL GetCurrentPathW(WCHAR* userPart, int size);
-    virtual BOOL WINAPI GetCurrentPath(char* userPart);
+    virtual BOOL WINAPI GetCurrentPath(char* userPart) { return GetCurrentPathEx(userPart, MAX_PATH); }
+    virtual BOOL WINAPI GetCurrentPathEx(char* userPart, int userPartSize);
 
     virtual BOOL WINAPI GetFullName(CFileData& file, int isDir, char* buf, int bufSize);
 
     BOOL GetFullFSPathW(WCHAR* path, int pathSize, BOOL& success);
     virtual BOOL WINAPI GetFullFSPath(HWND parent, const char* fsName, char* path, int pathSize, BOOL& success);
 
-    virtual BOOL WINAPI GetRootPath(char* userPart);
+    virtual BOOL WINAPI GetRootPath(char* userPart) { return GetRootPathEx(userPart, MAX_PATH); }
+    virtual BOOL WINAPI GetRootPathEx(char* userPart, int userPartSize);
 
     virtual BOOL WINAPI IsCurrentPath(int currentFSNameIndex, int fsNameIndex, const char* userPart);
 
@@ -395,7 +407,14 @@ public:
 
     virtual BOOL WINAPI ChangePath(int currentFSNameIndex, char* fsName, int fsNameIndex,
                                    const char* userPart, char* cutFileName, BOOL* pathWasCut,
-                                   BOOL forceRefresh, int mode);
+                                   BOOL forceRefresh, int mode)
+    {
+        return ChangePathEx(currentFSNameIndex, fsName, fsNameIndex, userPart, cutFileName, MAX_PATH,
+                            pathWasCut, forceRefresh, mode);
+    }
+    virtual BOOL WINAPI ChangePathEx(int currentFSNameIndex, char* fsName, int fsNameIndex,
+                                     const char* userPart, char* cutFileName, int cutFileNameSize,
+                                     BOOL* pathWasCut, BOOL forceRefresh, int mode);
 
     virtual BOOL WINAPI ListCurrentPath(CSalamanderDirectoryAbstract* dir,
                                         CPluginDataInterfaceAbstract*& pluginData,
@@ -436,11 +455,21 @@ public:
     virtual BOOL WINAPI ExecuteCommandLine(HWND parent, char* command, int& selFrom, int& selTo) { return FALSE; }
 
     virtual BOOL WINAPI QuickRename(const char* fsName, int mode, HWND parent, CFileData& file, BOOL isDir,
-                                    char* newName, BOOL& cancel);
+                                    char* newName, BOOL& cancel)
+    {
+        return QuickRenameEx(fsName, mode, parent, file, isDir, newName, MAX_PATH, cancel);
+    }
+    virtual BOOL WINAPI QuickRenameEx(const char* fsName, int mode, HWND parent, CFileData& file, BOOL isDir,
+                                      char* newName, int newNameSize, BOOL& cancel);
 
     virtual void WINAPI AcceptChangeOnPathNotification(const char* fsName, const char* path, BOOL includingSubdirs);
 
-    virtual BOOL WINAPI CreateDir(const char* fsName, int mode, HWND parent, char* newName, BOOL& cancel);
+    virtual BOOL WINAPI CreateDir(const char* fsName, int mode, HWND parent, char* newName, BOOL& cancel)
+    {
+        return CreateDirEx(fsName, mode, parent, newName, 2 * MAX_PATH, cancel);
+    }
+    virtual BOOL WINAPI CreateDirEx(const char* fsName, int mode, HWND parent, char* newName, int newNameSize,
+                                    BOOL& cancel);
 
     virtual void WINAPI ViewFile(const char* fsName, HWND parent,
                                  CSalamanderForViewFileOnFSAbstract* salamander,
@@ -454,7 +483,15 @@ public:
     virtual BOOL WINAPI CopyOrMoveFromFS(BOOL copy, int mode, const char* fsName, HWND parent,
                                          int panel, int selectedFiles, int selectedDirs,
                                          char* targetPath, BOOL& operationMask,
-                                         BOOL& cancelOrHandlePath, HWND dropTarget);
+                                         BOOL& cancelOrHandlePath, HWND dropTarget)
+    {
+        return CopyOrMoveFromFSEx(copy, mode, fsName, parent, panel, selectedFiles, selectedDirs, targetPath,
+                                  2 * MAX_PATH, operationMask, cancelOrHandlePath, dropTarget);
+    }
+    virtual BOOL WINAPI CopyOrMoveFromFSEx(BOOL copy, int mode, const char* fsName, HWND parent,
+                                           int panel, int selectedFiles, int selectedDirs,
+                                           char* targetPath, int targetPathSize, BOOL& operationMask,
+                                           BOOL& cancelOrHandlePath, HWND dropTarget);
 
     virtual BOOL WINAPI CopyOrMoveFromDiskToFS(BOOL copy, int mode, const char* fsName, HWND parent,
                                                const char* sourcePath, SalEnumSelection2 next,

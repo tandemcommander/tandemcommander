@@ -1043,7 +1043,7 @@ BOOL CopyOrMoveValue(int sourceRoot, LPWSTR sourcePath, LPWSTR sourceName,
 BOOL CreateTargetPath(int root, LPWSTR key, int errorTitle)
 {
     CALL_STACK_MESSAGE3("CreateTargetPath(%d, , %d)", root, errorTitle);
-    WCHAR targetPath[MAX_KEYNAME];
+    WCHAR targetPath[MAX_FULL_KEYNAME]; // feature 528: 'key' is a part of a typed path of this size
     targetPath[0] = 0;
     int i = 0, j;
     while (key[i] != L'\0')
@@ -1597,12 +1597,12 @@ BOOL CopyOrMoveKey(int sourceRoot, LPWSTR source, int targetRoot, LPWSTR target,
     return ret;
 }
 
-BOOL CPluginFSInterface::CopyOrMoveFromFS(BOOL copy, int mode, const char* fsName, HWND parent,
-                                          int panel, int selectedFiles, int selectedDirs,
-                                          char* targetPath, BOOL& operationMask,
-                                          BOOL& cancelOrHandlePath, HWND dropTarget)
+BOOL CPluginFSInterface::CopyOrMoveFromFSEx(BOOL copy, int mode, const char* fsName, HWND parent,
+                                            int panel, int selectedFiles, int selectedDirs,
+                                            char* targetPath, int targetPathSize, BOOL& operationMask,
+                                            BOOL& cancelOrHandlePath, HWND dropTarget)
 {
-    CALL_STACK_MESSAGE9("CPluginFSInterface::CopyOrMoveFromFS(%d, %d, %s, , %d, %d, "
+    CALL_STACK_MESSAGE9("CPluginFSInterface::CopyOrMoveFromFSEx(%d, %d, %s, , %d, %d, "
                         "%d, , %d, %d, )",
                         copy, mode, fsName, panel, selectedFiles,
                         selectedDirs, operationMask, cancelOrHandlePath);
@@ -1699,7 +1699,7 @@ BOOL CPluginFSInterface::CopyOrMoveFromFS(BOOL copy, int mode, const char* fsNam
             continue;
         }
 
-        WCHAR targetName[MAX_KEYNAME]; // name of the target file (when exactly one file is selected)
+        WCHAR targetName[MAX_FULL_KEYNAME]; // name of the target file (when exactly one file is selected)
         BOOL useTargetName = FALSE;
         int len = (int)wcslen(key), err;
         HKEY hKey;
@@ -1725,7 +1725,7 @@ BOOL CPluginFSInterface::CopyOrMoveFromFS(BOOL copy, int mode, const char* fsNam
                         Error(IDS_SAMETARGET);
                         continue;
                     }
-                    if (!CutDirectory(key, targetName, MAX_KEYNAME))
+                    if (!CutDirectory(key, targetName, _countof(targetName)))
                     {
                         Error(IDS_LONGNAME);
                         continue;
@@ -1785,7 +1785,7 @@ BOOL CPluginFSInterface::CopyOrMoveFromFS(BOOL copy, int mode, const char* fsNam
         BOOL skipAllLongNames = FALSE;
         BOOL skipAllClassNames = FALSE;
         BOOL overwriteAll = !ConfirmOnOverwrite;
-        char nextFocus[2 * MAX_PATH];
+        char nextFocus[3 * MAX_FULL_KEYNAME]; // any 'targetName' whole
         nextFocus[0] = 0;
         BOOL sourceEqualsTarget = FALSE;
 
@@ -1844,7 +1844,7 @@ BOOL CPluginFSInterface::CopyOrMoveFromFS(BOOL copy, int mode, const char* fsNam
             {
                 // focus name returned as UTF-8; one that does not fit is not handed back cut
                 // (it could name another item): no focus name (feature 380)
-                if (WStrToU8(nextFocus, 2 * MAX_PATH, targetName) == 0)
+                if (WStrToU8(nextFocus, _countof(nextFocus), targetName) == 0)
                     nextFocus[0] = 0;
             }
             sourceEqualsTarget = TRUE;
@@ -2025,7 +2025,11 @@ BOOL CPluginFSInterface::CopyOrMoveFromFS(BOOL copy, int mode, const char* fsNam
 
         if (success)
         {
-            strcpy(targetPath, nextFocus); // success
+            // success; feature 528: a name longer than the buffer given is not used for the focus
+            if ((int)strlen(nextFocus) < targetPathSize)
+                strcpy(targetPath, nextFocus);
+            else
+                targetPath[0] = 0;
             cancelOrHandlePath = FALSE;
         }
         else

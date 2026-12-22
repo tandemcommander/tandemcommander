@@ -99,10 +99,10 @@ BOOL TestKey(int root, LPWSTR key)
     return TRUE;
 }
 
-BOOL CPluginFSInterface::QuickRename(const char* fsName, int mode, HWND parent, CFileData& file, BOOL isDir,
-                                     char* newName, BOOL& cancel)
+BOOL CPluginFSInterface::QuickRenameEx(const char* fsName, int mode, HWND parent, CFileData& file, BOOL isDir,
+                                       char* newName, int newNameSize, BOOL& cancel)
 {
-    CALL_STACK_MESSAGE5("CPluginFSInterface::QuickRename(%s, %d, , , %d, , %d)",
+    CALL_STACK_MESSAGE5("CPluginFSInterface::QuickRenameEx(%s, %d, , , %d, , %d)",
                         fsName, mode, isDir, cancel);
     PARENT(parent);
     // feature 474: the policy DisableRegistryTools arrived while the registry is shown
@@ -168,8 +168,15 @@ BOOL CPluginFSInterface::QuickRename(const char* fsName, int mode, HWND parent, 
 
         WCHAR sourceKey[MAX_KEYNAME];
         WCHAR targetKey[MAX_KEYNAME];
-        KeyPathAppend(wcscpy(sourceKey, CurrentKeyName), pluginData->Name, MAX_KEYNAME);
-        KeyPathAppend(wcscpy(targetKey, CurrentKeyName), keyName, MAX_KEYNAME);
+        // feature 528: both results are checked - a path that does not fit leaves the buffer with the key
+        // shown in the panel, and that whole key was then renamed instead of the item
+        if (!KeyPathAppend(wcscpy(sourceKey, CurrentKeyName), pluginData->Name, MAX_KEYNAME) ||
+            !KeyPathAppend(wcscpy(targetKey, CurrentKeyName), keyName, MAX_KEYNAME))
+        {
+            SetLastError(ERROR_SUCCESS); // Error() adds the text of the last error
+            Error(IDS_LONGNAME);
+            return FALSE;
+        }
 
         // ensure that the target name does not exist
         if (!TestKey(CurrentKeyRoot, targetKey))
@@ -201,10 +208,10 @@ BOOL CPluginFSInterface::QuickRename(const char* fsName, int mode, HWND parent, 
 
     if (success)
     {
-        // returned to the panel as UTF-8, only to focus the item after the refresh; a name over
-        // MAX_PATH bytes is not handed back cut (it could name another item): no focus name
+        // returned to the panel as UTF-8, only to focus the item after the refresh; a name that does
+        // not fit is not handed back cut (it could name another item): no focus name
         // (feature 380, as CreateDir does)
-        if (WStrToU8(newName, MAX_PATH, keyName) == 0)
+        if (WStrToU8(newName, newNameSize, keyName) == 0)
             newName[0] = 0;
         cancel = FALSE;
         return TRUE;
@@ -248,9 +255,10 @@ void CPluginFSInterface::AcceptChangeOnPathNotification(const char* fsName, cons
     }
 }
 
-BOOL CPluginFSInterface::CreateDir(const char* fsName, int mode, HWND parent, char* newName, BOOL& cancel)
+BOOL CPluginFSInterface::CreateDirEx(const char* fsName, int mode, HWND parent, char* newName, int newNameSize,
+                                     BOOL& cancel)
 {
-    CALL_STACK_MESSAGE3("CPluginFSInterface::CreateDir(%d, , , %d)", mode, cancel);
+    CALL_STACK_MESSAGE3("CPluginFSInterface::CreateDirEx(%d, , , %d)", mode, cancel);
     PARENT(parent);
     // feature 474: the policy DisableRegistryTools arrived while the registry is shown
     if (RefuseIfRegistryToolsBlocked(parent))
@@ -269,11 +277,11 @@ BOOL CPluginFSInterface::CreateDir(const char* fsName, int mode, HWND parent, ch
     if (CurrentKeyRoot == -1)
         return FALSE; //Error(IDS_NEWKEYINROOT);
 
-    WCHAR enteredKeyName[MAX_KEYNAME];
+    WCHAR enteredKeyName[MAX_FULL_KEYNAME]; // feature 528: the size CNewKeyDialog::Transfer writes
     enteredKeyName[0] = 0;
     while (1)
     {
-        WCHAR keyName[MAX_KEYNAME], fullName[MAX_FULL_KEYNAME];
+        WCHAR keyName[MAX_FULL_KEYNAME], fullName[MAX_FULL_KEYNAME];
         BOOL direct = FALSE;
         CNewKeyDialog dlg(parent, enteredKeyName, &direct);
         if (dlg.Execute() != IDOK)
@@ -326,7 +334,7 @@ BOOL CPluginFSInterface::CreateDir(const char* fsName, int mode, HWND parent, ch
             continue;
         }
 
-        if (WStrToU8(newName, 2 * MAX_PATH, keyName) <= 0) // returned to the panel as UTF-8
+        if (WStrToU8(newName, newNameSize, keyName) <= 0) // returned to the panel as UTF-8
             *newName = 0;
 
         RegCloseKey(hKey);
@@ -696,11 +704,35 @@ BOOL CPluginFSInterface::Delete(const char* fsName, int mode, HWND parent, int p
 
             if (isDir)
             {
-                lstrcpynW(end, pd->Name, endSize);
+                if ((int)wcslen(pd->Name) >= endSize)
+                {
+                    // feature 528: the name was cut here - the key deleted was then the one whose name is
+                    // the part that fitted
+                    if (skipAllErrors)
+                        skip = TRUE;
+                    else
+                    {
+                        char nameU8[3 * MAX_KEYNAME]; // names of the panel have less than MAX_KEYNAME characters
+                        WStrToU8(nameU8, sizeof(nameU8), pd->Name);
+                        switch (SG->DialogError(parent, BUTTONS_SKIPCANCEL, nameU8, LoadStr(IDS_LONGNAME), LoadStr(IDS_DELKEY)))
+                        {
+                        case DIALOG_SKIPALL:
+                            skipAllErrors = TRUE;
+                        case DIALOG_SKIP:
+                            skip = TRUE;
+                            break;
+                        default:
+                            success = FALSE;
+                            break;
+                        }
+                    }
+                }
+                else
+                    wcscpy(end, pd->Name);
 
                 BOOL empty;
                 HKEY key;
-                while (success)
+                while (success && !skip)
                 {
                     int ret = RegOpenKeyExW(PredefinedHKeys[CurrentKeyRoot].HKey, keyName, 0, KEY_QUERY_VALUE, &key);
                     if (ret == ERROR_SUCCESS)
@@ -771,10 +803,11 @@ BOOL CPluginFSInterface::Delete(const char* fsName, int mode, HWND parent, int p
                         {
                             if (!skipAllErrors)
                             {
-                                char fullName[MAX_FULL_KEYNAME + 30]; // buffer for the full REG name shown in an error dialog
-                                int l = sprintf(fullName, "%s:\\", fsName);
-                                GetCurrentPath(fullName + l);
-                                SG->SalPathAppend(fullName, f->Name, MAX_FULL_KEYNAME + 30);
+                                // the full REG name shown in an error dialog; feature 528: UTF-8 of the path and the name
+                                char fullName[MAX_PATH + 2 * REGEDT_USERPART_U8];
+                                int l = SalPrintf(fullName, MAX_PATH, "%s:", fsName);
+                                GetCurrentPathEx(fullName + l, _countof(fullName) - l);
+                                SG->SalPathAppend(fullName, f->Name, _countof(fullName));
                                 int res = SG->DialogError(parent, BUTTONS_RETRYSKIPCANCEL, fullName,
                                                           SG->GetErrorText(ret), LoadStr(IDS_DELVAL));
                                 switch (res)
@@ -1116,16 +1149,16 @@ MENU_TEMPLATE_ITEM PanelMenu[] =
 
     case CMD_COPYFULLNAME:
     {
-        char path[MAX_PATH];
-        if (GetCurrentPath(path) && SG->SalPathAppend(path, fd->Name, MAX_PATH))
+        char path[2 * REGEDT_USERPART_U8]; // feature 528: the path and the name whole
+        if (GetCurrentPathEx(path, _countof(path)) && SG->SalPathAppend(path, fd->Name, _countof(path)))
             CopyU8TextToClipboard(*path == '\\' ? path + 1 : path);
         break;
     }
 
     case CMD_COPYPATH:
     {
-        char path[MAX_PATH];
-        if (GetCurrentPath(path))
+        char path[REGEDT_USERPART_U8];
+        if (GetCurrentPathEx(path, _countof(path)))
             CopyU8TextToClipboard(*path == '\\' ? path + 1 : path);
         break;
     }
@@ -1147,11 +1180,11 @@ BOOL CPluginFSInterface::EditNewFile()
     if (CurrentKeyRoot == -1)
         return TRUE; //Error(IDS_NEWKEYINROOT);
 
-    WCHAR enteredPathName[MAX_KEYNAME];
+    WCHAR enteredPathName[MAX_FULL_KEYNAME]; // feature 528: the size CNewKeyDialog::Transfer writes
     enteredPathName[0] = 0;
     while (1)
     {
-        WCHAR relativePathName[MAX_KEYNAME], valName[MAX_KEYNAME], fullName[MAX_FULL_KEYNAME];
+        WCHAR relativePathName[MAX_FULL_KEYNAME], valName[MAX_FULL_KEYNAME], fullName[MAX_FULL_KEYNAME];
         DWORD type = REG_SZ;
         BOOL direct = FALSE;
         CNewValDialog dlg(GetParent(), enteredPathName, &type, &direct);
@@ -1183,7 +1216,7 @@ BOOL CPluginFSInterface::EditNewFile()
 
         WCHAR* key;
         int root;
-        if (!ParseFullPath(fullName, key, root) || !CutDirectory(key, valName, MAX_KEYNAME))
+        if (!ParseFullPath(fullName, key, root) || !CutDirectory(key, valName, _countof(valName)))
         {
             Error(IDS_BADPATH);
             continue;
