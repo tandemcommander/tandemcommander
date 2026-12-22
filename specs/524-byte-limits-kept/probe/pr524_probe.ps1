@@ -185,6 +185,49 @@ function Cmp-Row([string]$kind, [int]$units) {
     }
 }
 
+# an unreadable folder in the compared tree: L\A is denied listing; L\B and R\B differ by content. The
+# question offers Skip (OK, answered by Serve) and the rest is compared: B is marked
+function Cmp-Skip-Row {
+    $Case = 'CMP-SKIP'
+    Run-Row $Case {
+        $d = $Root + '\' + $Case
+        $t = Get-Date '2024-01-02 03:04:05'
+        foreach ($side in @('L', 'R')) {
+            foreach ($sub in @('A', 'B')) { NewDir "$d\$side\$sub" }
+            [IO.File]::WriteAllText($LP + "$d\$side\A\f.txt", 'same'); [IO.File]::SetLastWriteTime($LP + "$d\$side\A\f.txt", $t)
+            [IO.File]::WriteAllText($LP + "$d\$side\B\f.txt", $(if ($side -eq 'L') { 'AAAA' } else { 'BBBB' })); [IO.File]::SetLastWriteTime($LP + "$d\$side\B\f.txt", $t)
+        }
+        $me = [Security.Principal.WindowsIdentity]::GetCurrent().Name
+        & icacls.exe "$d\L\A" /deny ($me + ':(RD)') | Out-Null
+        try {
+            $id = Start-LR "$d\L" "$d\R"; $script:RowId = $id
+            [void](Serve $id 10)
+            Key $id 0x24
+            $dlg = Open-ByCmd $id 737 10
+            if ($dlg -eq [IntPtr]::Zero) { Row $Case 'RUN' 'NOT DRIVEN' 'Compare Directories opened no dialog'; return }
+            $set = @(@(@(197, 1), @(192, 1), @(193, 1), @(194, 0), @(231, 0), @(234, 0), @(195, 1), @(196, 0)) | Where-Object { Set-Box $dlg $_[0] $_[1] }).Count
+            Click-Ok $dlg
+            $r1 = Serve $id 60 @(1, 6)
+            Key $id 0x24
+            Start-Sleep -Milliseconds 500
+            $known = Get-Tops $id
+            Post-Cmd (Get-Main $id) 748
+            $dlg2 = Wait-NewWin $id $known 5
+            if ($dlg2 -ne [IntPtr]::Zero) {
+                if ([Drv098f]::Cls($dlg2) -eq '#32770' -and (Btn-Of $dlg2 243) -ne [IntPtr]::Zero) { [void](Set-Box $dlg2 243 1); Click-Ok $dlg2 }
+                else { Close-Win $dlg2 }
+            }
+            [void](Serve $id 20 @(1, 6))
+            & icacls.exe "$d\L\A" /remove:d $me | Out-Null
+            $bH = Hidden "$d\L\B"; $aH = Hidden "$d\L\A"
+            $m = (@($r1.Messages) -join ' || ')
+            $asked = $m -match 'Skip'
+            Row $Case 'RUN' (V ($bH -and $asked)) ("B (differs) hidden {0}; A (unreadable) hidden {1}; boxes {2} of 8; asked with Skip {3}; compare: {4}" -f $bH, $aH, $set, $asked, (Tail $m 220))
+        }
+        finally { & icacls.exe "$d\L\A" /remove:d $me | Out-Null }
+    }
+}
+
 # ---- -L and the hand-over ------------------------------------------------------------------------
 function Cmdl-Row([string]$kind, [int]$units) {
     $Case = 'CMDL-' + $kind + $units
@@ -504,6 +547,7 @@ try {
     Cmp-Row 'A' 300
     Cmp-Row 'C' 300
     Cmp-Row 'E' 600
+    Cmp-Skip-Row
     Cmdl-Row 'C' 600
     Cmdl-Row 'E' 600
     if (Want 'HAND-SHORT') { Hand-Row 'HAND-SHORT' (Deep ($Root + '\HS') 'A' 40) }

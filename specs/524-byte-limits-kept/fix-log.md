@@ -76,3 +76,17 @@ Every END row PASS (no crash, no report); registry restored identical every run.
 - `SalFitWorkingDirU8` (`src/salamdr3.cpp`, `src/consts.h`): the folder, else its short form through
   `GetShortPathNameW` of the extended form, else FALSE.
 - `src/saltests/ll524_tests.inc` `TestLongLimits524`. Build: BUILD SUCCEEDED; saltests 662,408 checks, 0 failed.
+
+### T006-T008 - US1 Compare Directories (`src/mainwnd5.cpp`)
+
+- Every path buffer of the reader, the recursion, the by-content comparison and the progress texts is a
+  `CSalPathBuf` (heap; `CmpDirsAppend` keeps `SalPathAppend`'s rules - nothing for an empty name, no
+  backslash after an empty base, needed for archive paths); the start-up progress texts read into a
+  `CSalMaxPathBuffer`. "Too long" only when a full disk path does not fit `SAL_PATHFIT_EXTENDED`.
+- An unreadable folder or file (`IDS_CANNOTREADDIR`, `IDS_ERROR_OPENING_FILE`, `IDS_ERROR_READING_FILE`):
+  `CmpDirsAskSkipOrCancel` - a heap message (the path whole, was cut by `_snprintf_s(_TRUNCATE)` in a
+  `2 * MAX_PATH + 200` buffer) with the buttons *Skip* (existing `IDS_MSGBOXBTN_SKIP` as an alias of OK)
+  and Cancel. Skip keeps the old OK meaning: the pair counts as different, the rest is compared. The
+  error at the end of an enumeration had only OK (could not cancel); it asks the same now.
+- Probe (new build): CMP-A300, CMP-C300, CMP-E600 PASS (before FAIL "too long name"); new row CMP-SKIP
+  (L\A denied listing by icacls) PASS: asked with Skip, B marked, the comparison completed.

@@ -10,6 +10,7 @@
 #include "cfgdlg.h"
 #include "dialogs.h"
 #include "salnamerun.h" // feature 261
+#include "common/salpathfits.h" // feature 524
 
 void GetFileDateAndTimeFromPanel(DWORD validFileData, CPluginDataInterfaceEncapsulation* pluginData,
                                  const CFileData* f, BOOL isDir, SYSTEMTIME* st, BOOL* validDate,
@@ -280,11 +281,48 @@ void AddProgressSizeWithLimit(CCmpDirProgressDialog* progressDlg, DWORD read, CQ
     }
 }
 
+// feature 524: appends 'name' to 'path' as SalPathAppend does (one backslash between, nothing for an
+// empty name, no backslash after an empty path) - on the heap, without a length cap; FALSE only when
+// memory is low
+static BOOL CmpDirsAppend(CSalPathBuf& path, const char* name)
+{
+    if (name == NULL)
+        return FALSE;
+    if (*name == '\\')
+        name++;
+    if (*name == 0)
+        return TRUE;
+    if (path.IsEmpty())
+        return path.Set(name);
+    return path.AddBackslash() && path.Append(name);
+}
+
+// feature 524: the comparison meets an item it cannot read ('fmtId' takes the path and the error
+// text): the user skips it (the pair counts as different, the rest is compared) or cancels. The
+// message is built on the heap, so a long path is shown whole. Returns TRUE for Cancel.
+static BOOL CmpDirsAskSkipOrCancel(HWND hWindow, CCmpDirProgressDialog* progressDlg, int fmtId,
+                                   const char* path, DWORD err)
+{
+    CSalHeapString text;
+    if (!text.Printf(LoadStrU8(fmtId), path, GetErrorText(err)))
+        text.Copy(path); // low memory: at least the path
+    progressDlg->FlushDataToControls();
+    MSGBOXEX_PARAMS params;
+    memset(&params, 0, sizeof(params));
+    params.HParent = hWindow;
+    params.Flags = MSGBOXEX_OKCANCEL | MSGBOXEX_ICONEXCLAMATION | MSGBOXEX_DEFBUTTON1;
+    params.Caption = LoadStr(IDS_ERRORTITLE);
+    params.Text = text.Text();
+    char aliasBtnNames[200];
+    _snprintf_s(aliasBtnNames, _TRUNCATE, "%d\t%s", DIALOG_OK, LoadStr(IDS_MSGBOXBTN_SKIP));
+    params.AliasBtnNames = aliasBtnNames;
+    return SalMessageBoxEx(&params) != DIALOG_OK;
+}
+
 BOOL CompareFilesByContent(HWND hWindow, CCmpDirProgressDialog* progressDlg,
                            const char* file1, const char* file2, const CQuadWord& bothFileSize,
                            BOOL* different, BOOL* canceled)
 {
-    char message[2 * MAX_PATH + 200]; // we need 2*MAX_PATH for the path plus room for an error message
     BOOL ret = FALSE;
     *canceled = FALSE;
 
@@ -349,13 +387,8 @@ BOOL CompareFilesByContent(HWND hWindow, CCmpDirProgressDialog* progressDlg,
                         {
                             err = GetLastError();
                             readErr = TRUE;
-                            _snprintf_s(message, _TRUNCATE, LoadStrU8(IDS_ERROR_READING_FILE), file1, GetErrorText(err));
-                            progressDlg->FlushDataToControls();
-                            if (SalMessageBox(hWindow, message, LoadStr(IDS_ERRORTITLE),
-                                              MB_OKCANCEL | MB_ICONEXCLAMATION) == IDCANCEL)
-                            {
+                            if (CmpDirsAskSkipOrCancel(hWindow, progressDlg, IDS_ERROR_READING_FILE, file1, err))
                                 *canceled = TRUE;
-                            }
                             break;
                         }
 
@@ -410,13 +443,8 @@ BOOL CompareFilesByContent(HWND hWindow, CCmpDirProgressDialog* progressDlg,
                         {
                             err = GetLastError();
                             readErr = TRUE;
-                            _snprintf_s(message, _TRUNCATE, LoadStrU8(IDS_ERROR_READING_FILE), file2, GetErrorText(err));
-                            progressDlg->FlushDataToControls();
-                            if (SalMessageBox(hWindow, message, LoadStr(IDS_ERRORTITLE),
-                                              MB_OKCANCEL | MB_ICONEXCLAMATION) == IDCANCEL)
-                            {
+                            if (CmpDirsAskSkipOrCancel(hWindow, progressDlg, IDS_ERROR_READING_FILE, file2, err))
                                 *canceled = TRUE;
-                            }
                             break;
                         }
 
@@ -510,25 +538,15 @@ BOOL CompareFilesByContent(HWND hWindow, CCmpDirProgressDialog* progressDlg,
         }
         else
         {
-            _snprintf_s(message, _TRUNCATE, LoadStrU8(IDS_ERROR_OPENING_FILE), file2, GetErrorText(err));
-            progressDlg->FlushDataToControls();
-            if (SalMessageBox(hWindow, message, LoadStr(IDS_ERRORTITLE),
-                              MB_OKCANCEL | MB_ICONEXCLAMATION) == IDCANCEL)
-            {
+            if (CmpDirsAskSkipOrCancel(hWindow, progressDlg, IDS_ERROR_OPENING_FILE, file2, err))
                 *canceled = TRUE;
-            }
         }
         HANDLES(CloseHandle(hFile1));
     }
     else
     {
-        _snprintf_s(message, _TRUNCATE, LoadStrU8(IDS_ERROR_OPENING_FILE), file1, GetErrorText(err));
-        progressDlg->FlushDataToControls();
-        if (SalMessageBox(hWindow, message, LoadStr(IDS_ERRORTITLE),
-                          MB_OKCANCEL | MB_ICONEXCLAMATION) == IDCANCEL)
-        {
+        if (CmpDirsAskSkipOrCancel(hWindow, progressDlg, IDS_ERROR_OPENING_FILE, file1, err))
             *canceled = TRUE;
-        }
     }
     if (!*canceled) // we must advance the total progress to the end of the file
         progressDlg->AddSize(bothFileSize - fileProgressTotal);
@@ -552,18 +570,16 @@ BOOL ReadDirsAndFilesAux(HWND hWindow, DWORD flags, CCmpDirProgressDialog* progr
                          CFilesWindow* panel, const char* subPath,
                          CFilesArray* dirs, CFilesArray* files, BOOL* canceled, BOOL getTotal)
 {
-    char message[2 * MAX_PATH + 200];
-    char path[MAX_PATH];
+    CSalPathBuf path; // feature 524: the folder's full path on the heap (was MAX_PATH bytes)
 
     BOOL ignFileNames = (flags & COMPARE_DIRECTORIES_IGNFILENAMES) != 0;
     BOOL ignDirNames = (flags & COMPARE_DIRECTORIES_IGNDIRNAMES) != 0;
 
     if (panel->Is(ptDisk))
     {
-        BOOL pathAppended = TRUE;
-        lstrcpyn(path, panel->GetPath(), MAX_PATH);
-        pathAppended &= SalPathAppend(path, subPath, MAX_PATH);
-        pathAppended &= SalPathAppend(path, "*", MAX_PATH);
+        // feature 524: any folder the program can open - Windows' long-path limit, counted in units
+        BOOL pathAppended = path.Set(panel->GetPath()) && CmpDirsAppend(path, subPath) && CmpDirsAppend(path, "*") &&
+                            SalPathFitsU8(path.Get(), SAL_PATHFIT_EXTENDED);
         if (!pathAppended)
         {
             SalMessageBox(hWindow, LoadStr(IDS_TOOLONGNAME), LoadStr(IDS_COMPAREDIRSTITLE), MB_OK | MB_ICONEXCLAMATION);
@@ -582,7 +598,7 @@ BOOL ReadDirsAndFilesAux(HWND hWindow, DWORD flags, CCmpDirProgressDialog* progr
         WIN32_FIND_DATAW dataW;
         char nameU8[SAL_FIND_NAME_U8];
         HANDLE hFind;
-        hFind = SalFindFirstFile(path, &dataW); // registers with HANDLES itself
+        hFind = SalFindFirstFile(path.Get(), &dataW); // registers with HANDLES itself
         if (hFind == INVALID_HANDLE_VALUE)
         {
             DWORD err = GetLastError();
@@ -592,10 +608,7 @@ BOOL ReadDirsAndFilesAux(HWND hWindow, DWORD flags, CCmpDirProgressDialog* progr
                     *canceled = FALSE; // we're only obtaining the size, no need to bother the user, skip the error
                 else
                 {
-                    _snprintf_s(message, _TRUNCATE, LoadStrU8(IDS_CANNOTREADDIR), path, GetErrorText(err));
-                    progressDlg->FlushDataToControls();
-                    *canceled = SalMessageBox(hWindow, message, LoadStr(IDS_ERRORTITLE),
-                                              MB_OKCANCEL | MB_ICONEXCLAMATION) == IDCANCEL;
+                    *canceled = CmpDirsAskSkipOrCancel(hWindow, progressDlg, IDS_CANNOTREADDIR, path.Get(), err);
                 }
                 return FALSE;
             }
@@ -715,10 +728,7 @@ BOOL ReadDirsAndFilesAux(HWND hWindow, DWORD flags, CCmpDirProgressDialog* progr
                 *canceled = FALSE; // we're only obtaining the size, no need to bother the user, skip the error
             else
             {
-                _snprintf_s(message, _TRUNCATE, LoadStrU8(IDS_CANNOTREADDIR), path, GetErrorText(err));
-                progressDlg->FlushDataToControls();
-                *canceled = SalMessageBox(hWindow, message, LoadStr(IDS_ERRORTITLE),
-                                          MB_OK | MB_ICONEXCLAMATION) == IDCANCEL;
+                *canceled = CmpDirsAskSkipOrCancel(hWindow, progressDlg, IDS_CANNOTREADDIR, path.Get(), err);
             }
             HANDLES(FindClose(hFind));
             return FALSE;
@@ -985,13 +995,12 @@ BOOL CompareDirsAux(HWND hWindow, CCmpDirProgressDialog* progressDlg,
         // set texts in the progress dialog
         BOOL pathAppended = TRUE;
 
-        char message[MAX_PATH + 200];
-        lstrcpyn(message, leftPanel->GetPath(), sizeof(message));
-        pathAppended &= SalPathAppend(message, leftSubDir, MAX_PATH + 200);
-        progressDlg->SetSource(message);
-        lstrcpyn(message, rightPanel->GetPath(), sizeof(message));
-        pathAppended &= SalPathAppend(message, rightSubDir, MAX_PATH + 200);
-        progressDlg->SetTarget(message);
+        // feature 524: the folders' full paths on the heap (was MAX_PATH + 200 bytes)
+        CSalPathBuf shown;
+        pathAppended &= shown.Set(leftPanel->GetPath()) && CmpDirsAppend(shown, leftSubDir);
+        progressDlg->SetSource(shown.Get());
+        pathAppended &= shown.Set(rightPanel->GetPath()) && CmpDirsAppend(shown, rightSubDir);
+        progressDlg->SetTarget(shown.Get());
 
         if (!pathAppended)
         {
@@ -1175,15 +1184,16 @@ BOOL CompareDirsAux(HWND hWindow, CCmpDirProgressDialog* progressDlg,
                             // build full paths to both files
                             pathAppended = TRUE;
 
-                            char leftFilePath[2 * MAX_PATH];
-                            lstrcpyn(leftFilePath, leftPanel->GetPath(), sizeof(leftFilePath));
-                            pathAppended &= SalPathAppend(leftFilePath, leftSubDir, 2 * MAX_PATH);
-                            pathAppended &= SalPathAppend(leftFilePath, leftFile->Name, 2 * MAX_PATH);
+                            // feature 524: on the heap, any path the program can open
+                            CSalPathBuf leftFilePath;
+                            pathAppended &= leftFilePath.Set(leftPanel->GetPath()) && CmpDirsAppend(leftFilePath, leftSubDir) &&
+                                            CmpDirsAppend(leftFilePath, leftFile->Name) &&
+                                            SalPathFitsU8(leftFilePath.Get(), SAL_PATHFIT_EXTENDED);
 
-                            char rightFilePath[2 * MAX_PATH];
-                            lstrcpyn(rightFilePath, rightPanel->GetPath(), sizeof(rightFilePath));
-                            pathAppended &= SalPathAppend(rightFilePath, rightSubDir, 2 * MAX_PATH);
-                            pathAppended &= SalPathAppend(rightFilePath, rightFile->Name, 2 * MAX_PATH);
+                            CSalPathBuf rightFilePath;
+                            pathAppended &= rightFilePath.Set(rightPanel->GetPath()) && CmpDirsAppend(rightFilePath, rightSubDir) &&
+                                            CmpDirsAppend(rightFilePath, rightFile->Name) &&
+                                            SalPathFitsU8(rightFilePath.Get(), SAL_PATHFIT_EXTENDED);
 
                             if (!pathAppended)
                             {
@@ -1192,7 +1202,7 @@ BOOL CompareDirsAux(HWND hWindow, CCmpDirProgressDialog* progressDlg,
                                 return FALSE;
                             }
 
-                            if (!CompareFilesByContent(hWindow, progressDlg, leftFilePath, rightFilePath,
+                            if (!CompareFilesByContent(hWindow, progressDlg, leftFilePath.Get(), rightFilePath.Get(),
                                                        leftFile->Size + rightFile->Size, different, canceled))
                             {
                                 return FALSE;
@@ -1225,14 +1235,12 @@ BOOL CompareDirsAux(HWND hWindow, CCmpDirProgressDialog* progressDlg,
     int i;
     for (i = 0; i < leftDirs.Count; i++)
     {
-        char newLeftSubDir[MAX_PATH];
-        char newRightSubDir[MAX_PATH];
-
-        strcpy(newLeftSubDir, leftSubDir);
-        BOOL pathAppended = TRUE;
-        pathAppended &= SalPathAppend(newLeftSubDir, leftDirs[i].Name, MAX_PATH);
-        strcpy(newRightSubDir, rightSubDir);
-        pathAppended &= SalPathAppend(newRightSubDir, rightDirs[i].Name, MAX_PATH);
+        // feature 524: the relative paths on the heap (were MAX_PATH bytes); the full path is checked
+        // against Windows' limit where the folder is read (ReadDirsAndFilesAux)
+        CSalPathBuf newLeftSubDir;
+        CSalPathBuf newRightSubDir;
+        BOOL pathAppended = newLeftSubDir.Set(leftSubDir) && CmpDirsAppend(newLeftSubDir, leftDirs[i].Name) &&
+                            newRightSubDir.Set(rightSubDir) && CmpDirsAppend(newRightSubDir, rightDirs[i].Name);
         if (!pathAppended)
         {
             SalMessageBox(hWindow, LoadStr(IDS_TOOLONGNAME), LoadStr(IDS_COMPAREDIRSTITLE), MB_OK | MB_ICONEXCLAMATION);
@@ -1242,8 +1250,8 @@ BOOL CompareDirsAux(HWND hWindow, CCmpDirProgressDialog* progressDlg,
 
         int foundDSTShiftsInSubDir = 0;
         if (!CompareDirsAux(hWindow, progressDlg,
-                            leftPanel, newLeftSubDir, leftFAT,
-                            rightPanel, newRightSubDir, rightFAT,
+                            leftPanel, newLeftSubDir.Get(), leftFAT,
+                            rightPanel, newRightSubDir.Get(), rightFAT,
                             flags, different, canceled, getTotal,
                             total, &foundDSTShiftsInSubDir))
         {
@@ -1375,11 +1383,14 @@ void CMainWindow::CompareDirectories(DWORD flags)
     if (displayDialogBox)
     {
         // set texts in the progress dialog
-        char message[2 * MAX_PATH];
-        LeftPanel->GetGeneralPath(message, 2 * MAX_PATH);
-        progressDlg.SetSource(message);
-        RightPanel->GetGeneralPath(message, 2 * MAX_PATH);
-        progressDlg.SetTarget(message);
+        CSalMaxPathBuffer message; // feature 524: the panels' paths whole (was 2 * MAX_PATH bytes)
+        if (message.Get() != NULL)
+        {
+            LeftPanel->GetGeneralPath(message, message.Size());
+            progressDlg.SetSource(message);
+            RightPanel->GetGeneralPath(message, message.Size());
+            progressDlg.SetTarget(message);
+        }
 
         hFocusedWnd = GetFocus();
         EnableWindow(HWindow, FALSE);
@@ -1560,13 +1571,13 @@ void CMainWindow::CompareDirectories(DWORD flags)
                                         {
                                             if (!getTotal)
                                             {
-                                                char leftFilePath[MAX_PATH];
-                                                char rightFilePath[MAX_PATH];
-                                                lstrcpyn(leftFilePath, LeftPanel->GetPath(), sizeof(leftFilePath));
-                                                lstrcpyn(rightFilePath, RightPanel->GetPath(), sizeof(rightFilePath));
-                                                BOOL pathAppended = TRUE;
-                                                pathAppended &= SalPathAppend(leftFilePath, leftFile->Name, MAX_PATH);
-                                                pathAppended &= SalPathAppend(rightFilePath, rightFile->Name, MAX_PATH);
+                                                // feature 524: on the heap, any path the program can open
+                                                CSalPathBuf leftFilePath;
+                                                CSalPathBuf rightFilePath;
+                                                BOOL pathAppended = leftFilePath.Set(LeftPanel->GetPath()) && CmpDirsAppend(leftFilePath, leftFile->Name) &&
+                                                                    rightFilePath.Set(RightPanel->GetPath()) && CmpDirsAppend(rightFilePath, rightFile->Name) &&
+                                                                    SalPathFitsU8(leftFilePath.Get(), SAL_PATHFIT_EXTENDED) &&
+                                                                    SalPathFitsU8(rightFilePath.Get(), SAL_PATHFIT_EXTENDED);
                                                 if (!pathAppended)
                                                 {
                                                     SalMessageBox(progressDlg.HWindow, LoadStr(IDS_TOOLONGNAME), LoadStr(IDS_COMPAREDIRSTITLE), MB_OK | MB_ICONEXCLAMATION);
@@ -1576,8 +1587,8 @@ void CMainWindow::CompareDirectories(DWORD flags)
 
                                                 BOOL different;
 
-                                                BOOL ret = CompareFilesByContent(progressDlg.HWindow, &progressDlg, leftFilePath,
-                                                                                 rightFilePath, leftFile->Size + rightFile->Size,
+                                                BOOL ret = CompareFilesByContent(progressDlg.HWindow, &progressDlg, leftFilePath.Get(),
+                                                                                 rightFilePath.Get(), leftFile->Size + rightFile->Size,
                                                                                  &different, &canceled);
                                                 if (ret)
                                                 {
@@ -1735,19 +1746,22 @@ void CMainWindow::CompareDirectories(DWORD flags)
                                     // we insert the subpath into the left/rightSubDir variables, which is
                                     // in the case of ptDisk relative to the panel path and in the case
                                     // of ptZIPArchive relative to the path to the archive
-                                    char leftSubDir[MAX_PATH];
-                                    char rightSubDir[MAX_PATH];
+                                    CSalPathBuf leftSubDir; // feature 524: on the heap (were MAX_PATH bytes)
+                                    CSalPathBuf rightSubDir;
 
                                     if (LeftPanel->Is(ptDisk))
                                     {
-                                        lstrcpyn(leftSubDir, leftDir->Name, sizeof(leftSubDir));
+                                        if (!leftSubDir.Set(leftDir->Name))
+                                        {
+                                            canceled = TRUE; // low memory
+                                            goto ABORT_COMPARE;
+                                        }
                                     }
                                     else
                                     {
                                         if (LeftPanel->Is(ptZIPArchive))
                                         {
-                                            lstrcpyn(leftSubDir, LeftPanel->GetZIPPath(), sizeof(leftSubDir));
-                                            BOOL pathAppended = SalPathAppend(leftSubDir, leftDir->Name, MAX_PATH);
+                                            BOOL pathAppended = leftSubDir.Set(LeftPanel->GetZIPPath()) && CmpDirsAppend(leftSubDir, leftDir->Name);
                                             if (!pathAppended)
                                             {
                                                 SalMessageBox(progressDlg.HWindow, LoadStr(IDS_TOOLONGNAME), LoadStr(IDS_COMPAREDIRSTITLE), MB_OK | MB_ICONEXCLAMATION);
@@ -1758,20 +1772,23 @@ void CMainWindow::CompareDirectories(DWORD flags)
                                         else
                                         {
                                             TRACE_E("not implemented");
-                                            leftSubDir[0] = 0;
+                                            leftSubDir.Clear();
                                         }
                                     }
 
                                     if (RightPanel->Is(ptDisk))
                                     {
-                                        lstrcpyn(rightSubDir, rightDir->Name, sizeof(rightSubDir));
+                                        if (!rightSubDir.Set(rightDir->Name))
+                                        {
+                                            canceled = TRUE; // low memory
+                                            goto ABORT_COMPARE;
+                                        }
                                     }
                                     else
                                     {
                                         if (RightPanel->Is(ptZIPArchive))
                                         {
-                                            lstrcpyn(rightSubDir, RightPanel->GetZIPPath(), sizeof(rightSubDir));
-                                            BOOL pathAppended = SalPathAppend(rightSubDir, rightDir->Name, MAX_PATH);
+                                            BOOL pathAppended = rightSubDir.Set(RightPanel->GetZIPPath()) && CmpDirsAppend(rightSubDir, rightDir->Name);
                                             if (!pathAppended)
                                             {
                                                 SalMessageBox(progressDlg.HWindow, LoadStr(IDS_TOOLONGNAME), LoadStr(IDS_COMPAREDIRSTITLE), MB_OK | MB_ICONEXCLAMATION);
@@ -1782,7 +1799,7 @@ void CMainWindow::CompareDirectories(DWORD flags)
                                         else
                                         {
                                             TRACE_E("not implemented");
-                                            rightSubDir[0] = 0;
+                                            rightSubDir.Clear();
                                         }
                                     }
 
@@ -1793,8 +1810,8 @@ void CMainWindow::CompareDirectories(DWORD flags)
                                     CQuadWord subTotal(0, 0);
                                     int foundDSTShiftsInSubDir = 0;
                                     BOOL ret = CompareDirsAux(progressDlg.HWindow, &progressDlg,
-                                                              LeftPanel, leftSubDir, leftFAT,
-                                                              RightPanel, rightSubDir, rightFAT,
+                                                              LeftPanel, leftSubDir.Get(), leftFAT,
+                                                              RightPanel, rightSubDir.Get(), rightFAT,
                                                               flags, &different, &canceled,
                                                               getTotal, &subTotal, &foundDSTShiftsInSubDir);
                                     if (ret)

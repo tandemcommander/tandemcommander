@@ -18,9 +18,9 @@
 
 **Independent test**: probe rows CMP-259, CMP-300, CMP-600 (CJK / emoji, by content and subfolders) complete and mark only the differing file.
 
-- [ ] T006 [US1] Move every path buffer of the folder reader, the recursion and the by-content comparison in `src/mainwnd5.cpp` to heap buffers; "too long" by `SAL_PATHFIT_EXTENDED`
-- [ ] T007 [US1] An unreadable folder or file in `src/mainwnd5.cpp` offers Skip / Cancel; Skip continues with the rest
-- [ ] T008 [US1] Probe rows CMP-* in `probe/pr524_probe.ps1`
+- [X] T006 [US1] Move every path buffer of the folder reader, the recursion and the by-content comparison in `src/mainwnd5.cpp` to heap buffers; "too long" by `SAL_PATHFIT_EXTENDED`
+- [X] T007 [US1] An unreadable folder or file in `src/mainwnd5.cpp` offers Skip / Cancel; Skip continues with the rest
+- [X] T008 [US1] Probe rows CMP-* in `probe/pr524_probe.ps1`
 
 ## Phase 4: User Story 2 - `-L/-R/-A` and the hand-over (P1)
 
