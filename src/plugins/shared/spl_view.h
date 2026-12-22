@@ -51,6 +51,7 @@ public:
     // 'enumFilesCurrentIndex' je index oteviraneho souboru ve zdroji (panelu nebo Find okne), je-li -1,
     // neni zdroj nebo index znamy; vraci TRUE pri uspechu (FALSE znamena neuspech, 'lock' a
     // 'lockOwner' v tomto pripade nemaji zadny vyznam)
+    // encoding: name - UTF-8; viewerData - UTF-8
     virtual BOOL WINAPI ViewFile(const char* name, int left, int top, int width, int height,
                                  UINT showCmd, BOOL alwaysOnTop, BOOL returnLock, HANDLE* lock,
                                  BOOL* lockOwner, CSalamanderPluginViewerData* viewerData,
@@ -62,6 +63,7 @@ public:
     // soubor 'name' zobrazitelny (napr. soubor ma odpovidajici signaturu) ve vieweru
     // a pokud je, vraci TRUE; pokud vrati FALSE, zkusi Salamander pro 'name' najit jiny
     // viewer (v prioritnim seznamu vieweru, viz konfiguracni stranka Viewers)
+    // encoding: name - UTF-8
     virtual BOOL WINAPI CanViewFile(const char* name) = 0;
 };
 

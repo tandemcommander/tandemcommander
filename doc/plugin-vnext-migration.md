@@ -27,6 +27,11 @@ The changes visible to a plugin:
   allocated with `CSalamanderGeneralAbstract::Alloc`. Only the
   encoding contract moved from "active ANSI code page" to UTF-8
   (research.md R1). ASCII-only names are byte-identical to before.
+  Some services for *texts* (sizes, counts, menu keys, conversion
+  tables, the folder and file dialogs) stayed in the code page; since
+  interface 112 each has a `U8` or `W` variant - see the comment
+  `// encoding:` at each service in the SDK headers and *Text services
+  in UTF-8 (112)* in `architecture/06-plugin-architecture.md`.
 - **`CFileData::NameLen` widened from a 9-bit bitfield (`unsigned :9`)
   to a full 32-bit `unsigned` field.** It is the UTF-8 **byte** length
   of `Name` (`strlen(Name)`), the former `MAX_PATH - 5` cap is gone.

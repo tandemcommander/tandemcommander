@@ -57,6 +57,7 @@ public:
     // ListArchive neni volan pro soubory nulove delky, ty maji automaticky prazdny obsah,
     // pri pakovani do takovych souboru se soubor pred volanim PackToArchive smaze (pro
     // kompatibilitu s externimi pakovaci)
+    // encoding: fileName - UTF-8
     virtual BOOL WINAPI ListArchive(CSalamanderForOperationsAbstract* salamander, const char* fileName,
                                     CSalamanderDirectoryAbstract* dir,
                                     CPluginDataInterfaceAbstract*& pluginData) = 0;
@@ -70,6 +71,7 @@ public:
     // pouzit Cancel, mohl byt pouzit Skip) - zdroj operace v panelu je odznacen, jinak vraci
     // FALSE (neprovede se odznaceni); 'salamander' je sada uzitecnych metod vyvezenych ze
     // Salamandera
+    // encoding: fileName, targetDir, archiveRoot - UTF-8
     virtual BOOL WINAPI UnpackArchive(CSalamanderForOperationsAbstract* salamander, const char* fileName,
                                       CPluginDataInterfaceAbstract* pluginData, const char* targetDir,
                                       const char* archiveRoot, SalEnumSelection next,
@@ -87,6 +89,7 @@ public:
     // "renaming not supported" se zobrazi ze Salamandera); vraci TRUE pri uspesnem rozpakovani souboru
     // (soubor je na zadane ceste, nebyl pouzit Cancel ani Skip), 'salamander' je sada uzitecnych metod
     // vyvezenych ze Salamandera
+    // encoding: fileName, nameInArchive, fileData, targetDir, newFileName - UTF-8
     virtual BOOL WINAPI UnpackOneFile(CSalamanderForOperationsAbstract* salamander, const char* fileName,
                                       CPluginDataInterfaceAbstract* pluginData, const char* nameInArchive,
                                       const CFileData* fileData, const char* targetDir,
@@ -99,6 +102,7 @@ public:
     // pokud se podari zapakovat/odstranit vsechny soubory/adresare (nebyl pouzit Cancel, mohl byt
     // pouzit Skip) - zdroj operace v panelu je odznacen, jinak vraci FALSE (neprovede se odznaceni),
     // 'salamander' je sada uzitecnych metod vyvezenych ze Salamandera
+    // encoding: fileName, archiveRoot, sourcePath - UTF-8
     virtual BOOL WINAPI PackToArchive(CSalamanderForOperationsAbstract* salamander, const char* fileName,
                                       const char* archiveRoot, BOOL move, const char* sourcePath,
                                       SalEnumSelection2 next, void* nextParam) = 0;
@@ -111,6 +115,7 @@ public:
     // podari smazat vsechny soubory/adresare (nebyl pouzit Cancel, mohl byt pouzit Skip) - zdroj
     // operace v panelu je odznacen, jinak vraci FALSE (neprovede se odznaceni); 'salamander' je sada
     // uzitecnych metod vyvezenych ze Salamandera
+    // encoding: fileName, archiveRoot - UTF-8
     virtual BOOL WINAPI DeleteFromArchive(CSalamanderForOperationsAbstract* salamander, const char* fileName,
                                           CPluginDataInterfaceAbstract* pluginData, const char* archiveRoot,
                                           SalEnumSelection next, void* nextParam) = 0;
@@ -122,6 +127,7 @@ public:
     // (vcetne null-terminatoru; neni-li vicesvazkovy, bude tam jen 'fileName'), vrati-li se z teto funkce
     // TRUE (uspesne rozbaleni), dojde nasledne ke smazani vsech souboru z 'archiveVolumes';
     // 'salamander' je sada uzitecnych metod vyvezenych ze Salamandera
+    // encoding: fileName, mask, targetDir - UTF-8; archiveVolumes (out) - UTF-8
     virtual BOOL WINAPI UnpackWholeArchive(CSalamanderForOperationsAbstract* salamander, const char* fileName,
                                            const char* mask, const char* targetDir, BOOL delArchiveWhenDone,
                                            CDynamicString* archiveVolumes) = 0;
@@ -138,6 +144,7 @@ public:
     // vraci TRUE pokud je zavreni mozne, je-li 'force' TRUE, vraci TRUE vzdy; pokud probiha
     // critical shutdown (vice viz CSalamanderGeneralAbstract::IsCriticalShutdown), nema
     // smysl se usera na cokoliv ptat
+    // encoding: fileName - UTF-8
     virtual BOOL WINAPI CanCloseArchive(CSalamanderForOperationsAbstract* salamander, const char* fileName,
                                         BOOL force, int panel) = 0;
 
@@ -159,6 +166,7 @@ public:
     // 'cacheCopies' FALSE, budou se kopie mazat hned jakmile se uvolni (napr. jakmile se zavre
     // viewer), je-li 'cacheCopies' TRUE, budou se kopie mazat az pri prekroceni limitni velikosti
     // cache nebo pri zavreni archivu
+    // encoding: tempPath (out) - UTF-8
     virtual BOOL WINAPI GetCacheInfo(char* tempPath, BOOL* ownDelete, BOOL* cacheCopies) = 0;
 
     // pouziva se jen pokud metoda GetCacheInfo vraci v parametru 'ownDelete' TRUE:
@@ -177,6 +185,7 @@ public:
     // (pokud zpravu distribuuje message-loopa uvnitr pluginu), dalsi vstup do DeleteTmpCopy
     // je vylouceny, protoze do ukonceni volani DeleteTmpCopy disk-cache zadne dalsi zpravy
     // neposila
+    // encoding: fileName - UTF-8
     virtual void WINAPI DeleteTmpCopy(const char* fileName, BOOL firstFile) = 0;
 
     // pouziva se jen pokud metoda GetCacheInfo vraci v parametru 'ownDelete' TRUE:

@@ -95,6 +95,7 @@ public:
     /* To decrypt encrypted data, provide the same salt.
       The salt size is SAL_AES_SALT_LENGTH(mode) bytes.
       Return value is one of SAL_AES_ERR_XXX. */
+    // encoding: pwd - bytes, taken as they are
     virtual int WINAPI AESInit(CSalAES* aes,
                                int mode,            /* Mode (key size) to be used (input) */
                                LPCSTR pwd,          /* User specified password (input)    */

@@ -63,6 +63,7 @@
 // nesmeji mit hodnotu NULL.
 //
 
+// encoding: FileName (out) - UTF-8
 struct SAFE_FILE
 {
     HANDLE HFile;                // handle otevreneho souboru (pozor, je pod HANDLES jadra Salamanadera)
@@ -164,6 +165,7 @@ public:
     // Remarks
     //   Metodu lze volat z libovolneho threadu.
     //
+    // encoding: fileName - UTF-8
     virtual BOOL WINAPI SafeFileOpen(SAFE_FILE* file,
                                      const char* fileName,
                                      DWORD dwDesiredAccess,
@@ -309,6 +311,8 @@ public:
     //   Metodu lze volat pouze z hlavniho threadu. (muze volat API FlashWindow(MainWindow),
     //   ktere musi byt zavolano z threadu okna, jinak zpusobi deadlock)
     //
+    // encoding: fileName - UTF-8; srcFileName, srcFileInfo - UTF-8, other text is read as code page; skipPath
+    //   (out) - UTF-8
     virtual HANDLE WINAPI SafeFileCreate(const char* fileName,
                                          DWORD dwDesiredAccess,
                                          DWORD dwShareMode,

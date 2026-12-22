@@ -274,10 +274,11 @@ would corrupt memory; the migration path is a rebuild against the 104
 SDK - see `doc/plugin-vnext-migration.md` and
 `specs/004-long-paths-unicode/contracts/plugin-interface-vnext.md`.
 
-## Plugin Interfaces 105-111 (additions only)
+## Plugin Interfaces 105-112 (additions only)
 
 Every version after 104 is a pure append at the end of a core-implemented
-class (`CSalamanderGeneralAbstract`; 108: `CSalamanderPluginEntryAbstract`)
+class (`CSalamanderGeneralAbstract`; 108: `CSalamanderPluginEntryAbstract`;
+112: also `CGUIProgressBarAbstract`)
 plus new classes, constants and comments, so a plugin built
 for 104 or later loads into any later core unchanged. In-tree plugins are
 built against the current version and require a core that has it. The
@@ -293,6 +294,7 @@ version history is the comment block above `LAST_VERSION_OF_SALAMANDER` in
 | 109 | 428 | the portable edition: `IsPortableEdition`, `GetUserDataFolderW` (`SALUSERDATA_WEBVIEW2`, `SALUSERDATA_LOCAL`), `GetInstanceScopeSuffix` | `specs/428-portable-build/contracts/plugin-api-109.md` |
 | 110 | 432 | the viewer find state shared with plugin viewers: `GetViewerFindStateW`, `SetViewerFindStateW`, `SALVIEWERFIND_*` (any thread; a term is whole or refused) | `specs/432-viewer-find-state/contracts/plugin-api-110.md` |
 | 111 | 449 | services for plug-in windows: `ViewFileW`, `EditFileW`, `OpenCommandShellW`, `CompareFilesW` (any thread; queued, run on the main thread when idle; a path is whole or refused), `GetIconSet` + `SAL_ICONSET_*` | `specs/449-git-client-plugin/contracts/plugin-api-111.md` |
+| 112 | 527 | UTF-8 (`…U8`) and UTF-16 (`…W`) variants of the services that take or return code-page text: folder and file dialogs, sizes, times and counts, conversion tables, commands, menu keys, module list, `GetFullName` errors, regular-expression errors, the text of a progress bar | `specs/527-plugin-utf8-services/contracts/plugin-api-112.md` |
 
 **Viewer find state (110).** The core keeps one find state for its viewers
 (the term, Case sensitive, Whole words, Hex, Regular expression): the Find
@@ -314,6 +316,21 @@ that the main loop runs in its idle part (rule 421), one request at a time;
 no panel's path, focus or selection changes. `GetIconSet` tells a plug-in
 window whether to draw Fluent 2 or Classic icons. The Git Client uses them;
 call them only when `SalamanderVersion >= 111`.
+
+**Text services in UTF-8 (112).** Interface 104 made names and paths UTF-8, but a
+group of services kept texts in the system code page, so letters outside it were
+lost and a folder could come back as another folder. Each has a variant with the
+suffix `U8` or `W` at the end of its interface; the old service keeps its place,
+signature and answer for plug-ins built earlier and is marked in the header
+("kept for plug-ins built for an older version; use ..."). The comment
+`// encoding:` at every service of the SDK headers (legend in `spl_base.h`) says
+what its texts are; `specs/527-plugin-utf8-services/service-encodings.tsv` is the
+same list as a table. A too small buffer is refused, never filled with a cut text;
+the exact rule is at each service. Names of conversion tables stored by an earlier
+version are recognised by `GetConversionTableU8`. Plug-ins of the tree call only
+the new variants - `tools/check_plugin_services.py` fails the build otherwise; a
+plug-in that also loads into an older program calls them only when
+`SalamanderVersion >= 112`.
 
 **Portable edition (109).** The portable edition (feature 428) keeps the
 whole configuration in a private registry hive the core maps in place of

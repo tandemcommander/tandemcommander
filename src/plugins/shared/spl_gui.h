@@ -51,6 +51,7 @@
 
 // tooltip messages
 #define TOOLTIP_TEXT_MAX 5000          // maximalni delka retezce tool tipu (zprava WM_USER_TTGETTEXT)
+// encoding: lParam (buffer filled by the plug-in's window) (out) - UTF-8, other text is read as code page
 #define WM_USER_TTGETTEXT WM_APP + 240 // [ID predany v SetCurrentToolTip, buffer omezeny TOOLTIP_TEXT_MAX]
 
 // button pressed
@@ -84,6 +85,8 @@ public:
     //
     // mozne volat z libovolneho threadu, thread s controlem musi bezet, jinak dojde k zablokovani
     // (pro doruceni hodnoty 'progress' controlu se pouziva SendMessage);
+    // encoding: text - code page
+    // kept for plug-ins built for an older version; use SetProgressU8 (interface version 112)
     virtual void WINAPI SetProgress(DWORD progress, const char* text) = 0;
 
     // ma vyznam v kombinaci s volanim SetProgress(-1)
@@ -122,6 +125,8 @@ public:
     //
     // mozne volat z libovolneho threadu, thread s controlem musi bezet, jinak dojde k zablokovani
     // (pro doruceni hodnoty 'progress' controlu se pouziva SendMessage);
+    // encoding: text - code page
+    // kept for plug-ins built for an older version; use SetProgress2U8 (interface version 112)
     virtual void WINAPI SetProgress2(const CQuadWord& progressCurrent, const CQuadWord& progressTotal,
                                      const char* text) = 0;
 
@@ -200,18 +205,22 @@ class CGUIStaticTextAbstract
 public:
     // nastavi text controlu; volani teto metody je rychlejsi a mene vypocetne narocne
     // nez nastavovani textu pomoci WM_SETTEXT; vraci TRUE v pripade uspechu, jinak FALSE
+    // encoding: text - UTF-8, other text is read as code page
     virtual BOOL WINAPI SetText(const char* text) = 0;
 
     // vrati text controlu; mozne volat z libovolneho threadu;
     // vrati NULL, pokud jeste nebylo volano SetText a static control byl bez textu
+    // encoding: result - bytes, taken as they are
     virtual const char* WINAPI GetText() = 0;
 
     // nastavi znak pro oddeleni casti cesty; ma vyznam v pripade STF_PATH_ELLIPSIS;
     // implicitne je nastaveno na '\\';
+    // encoding: separator - ASCII
     virtual void WINAPI SetPathSeparator(char separator) = 0;
 
     // priradi text, ktery bude zobrazen jako tooltip
     // vraci TRUE, pokud se podarilo naalokovat kopii textu, jinak vraci FALSE
+    // encoding: text - UTF-8, other text is read as code page
     virtual BOOL WINAPI SetToolTipText(const char* text) = 0;
 
     // priradi okno a id, kteremu se pri zobrazeni tooltipu zasle WM_USER_TTGETTEXT
@@ -232,15 +241,18 @@ class CGUIHyperLinkAbstract
 public:
     // nastavi text controlu; volani teto metody je rychlejsi a mene vypocetne narocne
     // nez nastavovani textu pomoci WM_SETTEXT; vraci TRUE v pripade uspechu, jinak FALSE
+    // encoding: text - UTF-8, other text is read as code page
     virtual BOOL WINAPI SetText(const char* text) = 0;
 
     // vrati text controlu; mozne volat z libovolneho threadu
     // vrati NULL, pokud jeste nebylo volano SetText a static control byl bez textu
+    // encoding: result - bytes, taken as they are
     virtual const char* WINAPI GetText() = 0;
 
     // priradi akci otevreni URL adresy (file="https://www.altap.cz") nebo
     // spusteni programu (file="C:\\TEST.EXE"); na parametr je volano
     // ShellExecute s 'open' commandem.
+    // encoding: file - UTF-8
     virtual void WINAPI SetActionOpen(const char* file) = 0;
 
     // priradi akci PostCommand(WM_COMMAND, command, 0) do parent okna
@@ -255,10 +267,12 @@ public:
     // na controlu) a kliknutim mysi; hint (tooltip) je pak zobrazen primo
     // pod textem a nezavre se dokud uzivatel neklikne mimo nej mysi nebo
     // nestiskne nejakou klavesu
+    // encoding: text - UTF-8, other text is read as code page
     virtual BOOL WINAPI SetActionShowHint(const char* text) = 0;
 
     // priradi text, ktery bude zobrazen jako tooltip
     // vraci TRUE, pokud se podarilo naalokovat kopii textu, jinak vraci FALSE
+    // encoding: text - UTF-8, other text is read as code page
     virtual BOOL WINAPI SetToolTipText(const char* text) = 0;
 
     // priradi okno a id, kteremu se pri zobrazeni tooltipu zasle WM_USER_TTGETTEXT
@@ -276,6 +290,7 @@ class CGUIButtonAbstract
     // byl objekt pripojen na windows control a ziskan ukazatel na toto rozhrani.
 public:
     // priradi text, ktery bude zobrazen jako tooltip; vraci TRUE v pripade uspechu, jinak FALSE
+    // encoding: text - UTF-8, other text is read as code page
     virtual BOOL WINAPI SetToolTipText(const char* text) = 0;
 
     // priradi okno a id, kteremu se pri zobrazeni tooltipu zasle WM_USER_TTGETTEXT
@@ -390,6 +405,7 @@ struct MENU_TEMPLATE_ITEM
 
 class CGUIMenuPopupAbstract;
 
+// encoding: String (in, out) - UTF-8, other text is read as code page
 struct MENU_ITEM_INFO
 {
     DWORD Mask;
@@ -525,6 +541,7 @@ public:
     // Return Values
     //   Returns TRUE if successful, or FALSE otherwise.
     //
+    // encoding: MENU_TEMPLATE_ITEM.TextResID - UTF-8
     virtual BOOL WINAPI LoadFromTemplate(HINSTANCE hInstance,
                                          const MENU_TEMPLATE_ITEM* menuTemplate,
                                          DWORD* enablersOffset,
@@ -627,6 +644,7 @@ public:
     // See Also
     //   SetItemInfo, GetItemInfo
     //
+    // encoding: mii (String) - UTF-8, other text is read as code page
     virtual BOOL WINAPI InsertItem(DWORD position,
                                    BOOL byPosition,
                                    const MENU_ITEM_INFO* mii) = 0;
@@ -654,6 +672,7 @@ public:
     // See Also
     //   InsertItem, GetItemInfo
     //
+    // encoding: mii (String) - UTF-8, other text is read as code page
     virtual BOOL WINAPI SetItemInfo(DWORD position,
                                     BOOL byPosition,
                                     const MENU_ITEM_INFO* mii) = 0;
@@ -681,6 +700,7 @@ public:
     // See Also
     //   InsertItem, SetItemInfo
     //
+    // encoding: mii (String) (out) - bytes, taken as they are
     virtual BOOL WINAPI GetItemInfo(DWORD position,
                                     BOOL byPosition,
                                     MENU_ITEM_INFO* mii) = 0;
@@ -1249,6 +1269,8 @@ public:
 #define TLBI_STATE_PRESSED 0x00000004         // The button is being clicked.
 #define TLBI_STATE_DROPDOWNPRESSED 0x00000008 // The drop down is being clicked.
 
+// encoding: Text (in, out) - UTF-8, other text is read as code page; Name - UTF-8, other text is read as code
+//   page
 struct TLBI_ITEM_INFO2
 {
     DWORD Mask;
@@ -1326,6 +1348,7 @@ struct TOOLBAR_PADDING // The padding values are used to create a blank area
     WORD TextRight;       // blank area behind text
 };
 
+// encoding: Buffer (WM_USER_TBGETTOOLTIP) (out) - UTF-8, other text is read as code page
 struct TOOLBAR_TOOLTIP
 {
     HWND HToolBar;    // okno, ktere se dotazuje na tooltip
@@ -1793,6 +1816,7 @@ public:
     //
     // See Also
     //   SetItemInfo2, GetItemInfo2
+    // encoding: tii (Text) - UTF-8, other text is read as code page
     virtual BOOL WINAPI InsertItem2(DWORD position,
                                     BOOL byPosition,
                                     const TLBI_ITEM_INFO2* tii) = 0;
@@ -1819,6 +1843,7 @@ public:
     //
     // See Also
     //   InsertItem2, GetItemInfo2
+    // encoding: tii (Text) - UTF-8, other text is read as code page
     virtual BOOL WINAPI SetItemInfo2(DWORD position,
                                      BOOL byPosition,
                                      const TLBI_ITEM_INFO2* tii) = 0;
@@ -1845,6 +1870,7 @@ public:
     //
     // See Also
     //   InsertItem2, SetItemInfo2
+    // encoding: tii (Text) (out) - bytes, taken as they are
     virtual BOOL WINAPI GetItemInfo2(DWORD position,
                                      BOOL byPosition,
                                      TLBI_ITEM_INFO2* tii) = 0;
@@ -1873,6 +1899,7 @@ public:
     // 'imageWidth' udava sirku jedne ikony v bodech; v pripade uspechu vraci TRUE, jinak FALSE
     // poznamka: PNG musi byt pruh ikon jeden radek vysoky
     // poznamka: PNG je vhodne komprimovat pomoci PNGSlim, viz https://forum.altap.cz/viewtopic.php?f=15&t=3278
+    // encoding: lpBitmapName - ASCII
     virtual BOOL WINAPI CreateFromPNG(HINSTANCE hInstance, LPCTSTR lpBitmapName, int imageWidth) = 0;
 
     // nahradi ikonu na danem indexu ikonou 'hIcon'; v pripade uspechu vraci TRUE, jinak FALSE
@@ -2156,6 +2183,7 @@ public:
     // se na tomto znaku retezec. Jinak se na jeho misto vlozi mezera a zbytek
     // textu se ozavorkuje. Buffer 'buf' musi byt pri 'stripHotKey' FALSE dost velky
     // na to, aby se text v bufferu mohl prodlouzit o dva znaky (uzavorkovani).
+    // encoding: buf (in, out) - bytes, taken as they are
     virtual void WINAPI PrepareToolTipText(char* buf, BOOL stripHotKey) = 0;
 
     ///////////////////////////////////////////////////////////////////////////
@@ -2173,6 +2201,7 @@ public:
     // Priklad pouziti: SetSubjectTruncatedText(GetDlgItem(HWindow, IDS_SUBJECT), "&Rename %s to",
     //                                          file->Name, fileIsDir, TRUE)
     // lze volat z libovolneho threadu
+    // encoding: subjectFormatString - UTF-8, other text is read as code page; fileName - UTF-8
     virtual void WINAPI SetSubjectTruncatedText(HWND subjectWnd, const char* subjectFormatString, const char* fileName,
                                                 BOOL isDir, BOOL duplicateAmpersands) = 0;
 

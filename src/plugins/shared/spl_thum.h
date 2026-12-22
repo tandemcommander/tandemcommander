@@ -133,6 +133,7 @@ public:
     //     - pokud vrati FALSE, uklid a odchod (preruseni z duvodu zmeny cesty)
     //     - pokracovat ve SMYCCE, dokud nebude cely obrazek predan
     //   - uklid a odchod
+    // encoding: filename - UTF-8
     virtual BOOL WINAPI LoadThumbnail(const char* filename, int thumbWidth, int thumbHeight,
                                       CSalamanderThumbnailMakerAbstract* thumbMaker,
                                       BOOL fastThumbnail) = 0;

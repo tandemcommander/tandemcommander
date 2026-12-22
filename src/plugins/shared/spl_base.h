@@ -67,6 +67,19 @@ extern "C"
 #pragma message(__FILE__ " ERROR: FILE_ATTRIBUTE_ENCRYPTED != 0x00004000. You have to install latest version of Microsoft SDK. This value has changed!")
 #endif
 
+// ENCODINGS (feature 527). Every service and structure of these headers that takes or gives a text says
+// its encoding in a line "encoding:" above its declaration; "(out)" is a text the called side writes.
+//   UTF-8                 names and paths are WTF-8: a file name with an unpaired surrogate stays exact
+//   UTF-8, other text is read as code page
+//                         a text that is not valid UTF-8 is taken as text of the system code page (CP_ACP);
+//                         one text has one encoding - a code-page word next to a UTF-8 name garbles the name
+//   code page             letters outside the code page are lost ('?' or a look-alike), UTF-8 is not known
+// The services for texts in the code page stay for plug-ins built for an older version, their place,
+// signature and behaviour do not change; they are marked "kept for plug-ins built for an older version"
+// with the service that replaces them (UTF-8 or UTF-16, interface version 112). A plug-in calls a service of
+// version 112 only when CSalamanderPluginEntryAbstract::GetVersion() gives 112 or more.
+// The whole list with the evidence: specs/527-plugin-utf8-services/service-encodings.tsv
+
 // The size in bytes, terminator included, of a buffer that holds any full path
 // or full file name the program can hand to a plugin: paths are UTF-8 and may be
 // as long as Windows allows (32767 UTF-16 units, at most 3 bytes each) since
@@ -143,11 +156,15 @@ class CSalamanderDebugAbstract
 {
 public:
     // vypise 'file'+'line'+'str' TRACE_I na TRACE SERVER - pouze pri DEBUG/SDK/PB verzi Salamandera
+    // encoding: file, str - bytes, taken as they are
     virtual void WINAPI TraceI(const char* file, int line, const char* str) = 0;
+    // encoding: file, str - UTF-16
     virtual void WINAPI TraceIW(const WCHAR* file, int line, const WCHAR* str) = 0;
 
     // vypise 'file'+'line'+'str' TRACE_E na TRACE SERVER - pouze pri DEBUG/SDK/PB verzi Salamandera
+    // encoding: file, str - bytes, taken as they are
     virtual void WINAPI TraceE(const char* file, int line, const char* str) = 0;
+    // encoding: file, str - UTF-16
     virtual void WINAPI TraceEW(const WCHAR* file, int line, const WCHAR* str) = 0;
 
     // zaregistruje novy thread u TRACE (prideli Unique ID), 'thread'+'tid' vraci
@@ -156,7 +173,9 @@ public:
 
     // nastavi jmeno aktivniho threadu pro TRACE, nepovine (thread je oznacen jako "unknown")
     // POZOR: vyzaduje registraci threadu u TRACE (viz TraceAttachThread), jinak nic nedela
+    // encoding: name - bytes, taken as they are
     virtual void WINAPI TraceSetThreadName(const char* name) = 0;
+    // encoding: name - UTF-16
     virtual void WINAPI TraceSetThreadNameW(const WCHAR* name) = 0;
 
     // zavede do threadu veci potrebne pro CALL-STACK metody (viz Push a Pop nize),
@@ -167,6 +186,7 @@ public:
 
     // uklada na CALL-STACK zpravu ('format'+'args' viz vsprintf), pri padu aplikace je
     // obsah CALL-STACKU vypsan do okna Bug Report ohlasujiciho pad aplikace
+    // encoding: format, args - bytes, taken as they are
     virtual void WINAPI Push(const char* format, va_list args, CCallStackMsgContext* callStackMsgContext,
                              BOOL doNotMeasureTimes) = 0;
 
@@ -174,9 +194,11 @@ public:
     virtual void WINAPI Pop(CCallStackMsgContext* callStackMsgContext) = 0;
 
     // nastavi jmeno aktivniho threadu pro VC debugger
+    // encoding: name - bytes, taken as they are
     virtual void WINAPI SetThreadNameInVC(const char* name) = 0;
 
     // vola TraceSetThreadName a SetThreadNameInVC pro 'name' (popis viz tyto dve metody)
+    // encoding: name - bytes, taken as they are
     virtual void WINAPI SetThreadNameInVCAndTrace(const char* name) = 0;
 
     // Pokud jiz nejsme pripojeni na Trace Server, zkusi navazat spojeni (server
@@ -190,6 +212,7 @@ public:
     // memory leaku uz jsou tyto moduly unloadle), a pak teprve k vypisu memory leaku = jsou videt
     // jmena .cpp modulu misto "#File Error#"
     // mozne volat z libovolneho threadu
+    // encoding: fileName - code page
     virtual void WINAPI AddModuleWithPossibleMemoryLeaks(const char* fileName) = 0;
 };
 
@@ -209,30 +232,37 @@ public:
 
     // vytvori nebo otevre existujici podklic 'name' klice 'key', vraci 'createdKey' a uspech;
     // ziskany klic ('createdKey') je nutne zavrit volanim CloseKey
+    // encoding: name - code page
     virtual BOOL WINAPI CreateKey(HKEY key, const char* name, HKEY& createdKey) = 0;
 
     // otevre existujici podklic 'name' klice 'key', vraci 'openedKey' a uspech
     // ziskany klic ('openedKey') je nutne zavrit volanim CloseKey
+    // encoding: name - code page
     virtual BOOL WINAPI OpenKey(HKEY key, const char* name, HKEY& openedKey) = 0;
 
     // zavre klic otevreny pres OpenKey nebo CreateKey
     virtual void WINAPI CloseKey(HKEY key) = 0;
 
     // smaze podklic 'name' klice 'key', vraci uspech
+    // encoding: name - code page
     virtual BOOL WINAPI DeleteKey(HKEY key, const char* name) = 0;
 
     // nacte hodnotu 'name'+'type'+'buffer'+'bufferSize' z klice 'key', vraci uspech
+    // encoding: name - UTF-8; buffer (string types) (out) - UTF-8
     virtual BOOL WINAPI GetValue(HKEY key, const char* name, DWORD type, void* buffer, DWORD bufferSize) = 0;
 
     // ulozi hodnotu 'name'+'type'+'data'+'dataSize' do klice 'key', pro retezce je mozne
     // zadat 'dataSize' == -1 -> vypocet delky retezce pomoci funkce strlen,
     // vraci uspech
+    // encoding: name - UTF-8; data (string types) - UTF-8, other text is read as code page
     virtual BOOL WINAPI SetValue(HKEY key, const char* name, DWORD type, const void* data, DWORD dataSize) = 0;
 
     // smaze hodnotu 'name' klice 'key', vraci uspech
+    // encoding: name - code page
     virtual BOOL WINAPI DeleteValue(HKEY key, const char* name) = 0;
 
     // vytahne do 'bufferSize' potrebnou velikost pro hodnotu 'name'+'type' z klice 'key', vraci uspech
+    // encoding: name - UTF-8
     virtual BOOL WINAPI GetSize(HKEY key, const char* name, DWORD type, DWORD& bufferSize) = 0;
 };
 
@@ -292,6 +322,7 @@ public:
     // 'update' je FALSE, je volani ignorovano; je-li 'update' TRUE, prepise se nastaveni na
     // nove hodnoty 'title' a 'defaultExtension' - nutna prevence proti opakovanemu 'update'==TRUE
     // (neustalemu prepisovani nastaveni)
+    // encoding: title, defaultExtension - UTF-8
     virtual void WINAPI AddCustomPacker(const char* title, const char* defaultExtension, BOOL update) = 0;
 
     // pridani pluginu do seznamu pro "custom archiver unpack",
@@ -301,6 +332,7 @@ public:
     // "custom unpack" (nebo pridani celeho pluginu) a 'update' je FALSE je volani ignorovano;
     // je-li 'update' TRUE, prepise se nastaveni na nove hodnoty 'title' a 'masks' - nutna prevence
     // proti opakovanemu 'update'==TRUE (neustalemu prepisovani nastaveni)
+    // encoding: title, masks - UTF-8
     virtual void WINAPI AddCustomUnpacker(const char* title, const char* masks, BOOL update) = 0;
 
     // pridani pluginu do seznamu pro "panel archiver view/edit",
@@ -311,11 +343,13 @@ public:
     // celeho pluginu) a 'updateExts' je FALSE je volani ignorovano; je-li 'updateExts' TRUE,
     // jde o pridani novych pripon archivu (zajisteni pritomnosti vsech pripon z 'extensions') - nutna
     // prevence proti opakovanemu 'updateExts'==TRUE (neustalemu ozivovani pripon z 'extensions')
+    // encoding: extensions - UTF-8
     virtual void WINAPI AddPanelArchiver(const char* extensions, BOOL edit, BOOL updateExts) = 0;
 
     // vyhozeni pripony ze seznamu pro "panel archiver view/edit" (jen z polozek tykajicich se
     // tohoto pluginu), 'extension' je pripona archivu (jedina; pouziva se wildcard '#' pro '0'..'9'),
     // nutna prevence proti opakovanemu volani (neustalemu mazani 'extension')
+    // encoding: extension - UTF-8
     virtual void WINAPI ForceRemovePanelArchiver(const char* extension) = 0;
 
     // pridani pluginu do seznamu pro "file viewer",
@@ -325,11 +359,13 @@ public:
     // pokud nejde o upgrade "file viewer" (nebo pridani celeho pluginu) a 'force' je FALSE,
     // je volani ignorovano; je-li 'force' TRUE, prida 'masks' vzdy (pokud jiz nejsou na
     // seznamu) - nutna prevence proti opakovanemu 'force'==TRUE (neustalemu pridavani 'masks')
+    // encoding: masks - UTF-8
     virtual void WINAPI AddViewer(const char* masks, BOOL force) = 0;
 
     // vyhozeni masky ze seznamu pro "file viewer" (jen z polozek tykajicich se tohoto pluginu),
     // 'mask' je pripona viewru (jedina; pouzivaji se wildcardy '*' a '?'), nutna prevence
     // proti opakovanemu volani (neustalemu mazani 'mask')
+    // encoding: mask - UTF-8
     virtual void WINAPI ForceRemoveViewer(const char* mask) = 0;
 
     // pridava polozky do menu Plugins/"jmeno pluginu" v Salamanderu, 'iconIndex' je index
@@ -352,6 +388,7 @@ public:
     // zobrazena; hodnota obsahuje jednu nebo vice (ORovane) konstant MENU_SKILLLEVEL_XXX;
     // polozky v menu se updatuji pri kazdem loadu pluginu (mozna zmena polozek dle konfigurace)
     // POZOR: pro "dynamic menu extension" se pouziva CSalamanderBuildMenuAbstract::AddMenuItem
+    // encoding: name - UTF-8, other text is read as code page
     virtual void WINAPI AddMenuItem(int iconIndex, const char* name, DWORD hotKey, int id, BOOL callGetState,
                                     DWORD state_or, DWORD state_and, DWORD skillLevel) = 0;
 
@@ -370,6 +407,7 @@ public:
     // CSalamanderConnectAbstract::AddSubmenuEnd();
     // polozky v menu se updatuji pri kazdem loadu pluginu (mozna zmena polozek dle konfigurace)
     // POZOR: pro "dynamic menu extension" se pouziva CSalamanderBuildMenuAbstract::AddSubmenuStart
+    // encoding: name - UTF-8, other text is read as code page
     virtual void WINAPI AddSubmenuStart(int iconIndex, const char* name, int id, BOOL callGetState,
                                         DWORD state_or, DWORD state_and, DWORD skillLevel) = 0;
 
@@ -385,12 +423,14 @@ public:
     // vzajemne oddelene '\t' (viz Alt+F1/F2 menu); viditelnost polozky je mozne nastavit
     // z Plugins Manageru nebo primo z pluginu pomoci metody
     // CSalamanderGeneralAbstract::SetChangeDriveMenuItemVisibility
+    // encoding: title - UTF-8, other text is read as code page
     virtual void WINAPI SetChangeDriveMenuItem(const char* title, int iconIndex) = 0;
 
     // informuje Salamandera, ze plugin umi nacitat thumbnaily ze souboru odpovidajicich
     // skupinove masce 'masks' (oddelovac je ';' (escape sekvence pro ';' je ";;") a pouzivaji
     // se wildcardy '*' a '?'); pro nacteni thumbnailu se vola
     // CPluginInterfaceForThumbLoaderAbstract::LoadThumbnail
+    // encoding: masks - UTF-8, other text is read as code page
     virtual void WINAPI SetThumbnailLoader(const char* masks) = 0;
 
     // nastavi bitmapu s ikonami pluginu; Salamander si obsah bitmapy kopiruje do internich
@@ -444,6 +484,7 @@ public:
     // vraci TRUE pokud se retezec 'str' o delce 'len' podarilo pridat; je-li 'len' -1,
     // urci se 'len' jako "strlen(str)" (pridani bez koncove nuly); je-li 'len' -2,
     // urci se 'len' jako "strlen(str)+1" (pridani vcetne koncove nuly)
+    // encoding: str, result (in, out) - UTF-8
     virtual BOOL WINAPI Add(const char* str, int len = -1) = 0;
 };
 
@@ -725,6 +766,7 @@ public:
     // zahrnuje i zmenu v podadresarich cesty 'path'); teto metody je mozne vyuzit napr.
     // k invalidovani/cisteni cache souboru/adresaru; POZNAMKA: pro pluginove file-systemy (FS)
     // existuje metoda CPluginFSInterfaceAbstract::AcceptChangeOnPathNotification()
+    // encoding: path - UTF-8
     virtual void WINAPI AcceptChangeOnPathNotification(const char* path, BOOL includingSubdirs) = 0;
 
     // tato metoda se vola jen u pluginu, ktery pouziva Password Manager (viz
@@ -779,6 +821,7 @@ public:
     virtual int WINAPI GetMode() = 0;
 
     // the old program, UTF-8 (e.g. "Altap Salamander 4.0")
+    // encoding: result - UTF-8
     virtual const char* WINAPI GetSourceName() = 0;
 
     // the old program's core configuration version (Altap Salamander 4.0 = 103)
@@ -793,6 +836,7 @@ public:
     virtual BOOL WINAPI GetSourceKey(HKEY* key, CSalamanderRegistryAbstract** registry) = 0;
 
     // reports one item (UTF-8 line); 'kind' is SALIMPORT_REPORT_*
+    // encoding: text - UTF-8, other text is read as code page
     virtual void WINAPI Report(int kind, const char* text) = 0;
 
     // SALIMPORT_PWD_*: which saved passwords the user wants to import
@@ -801,6 +845,7 @@ public:
     // decrypts a password blob as stored by the old program (scrambled, or AES under its master
     // password typed by the user); FALSE when it cannot be decrypted or the policy excludes it;
     // '*plain' is freed by CSalamanderGeneralAbstract::Free after the plugin wiped it
+    // encoding: plain (out) - bytes, taken as they are
     virtual BOOL WINAPI DecryptSourcePassword(const BYTE* blob, int blobSize, char** plain) = 0;
 
     // encrypts a plain password the way this program stores passwords now (AES under its master
@@ -808,6 +853,7 @@ public:
     // ImportSettings - otherwise scrambled);
     // '*blob' is freed by CSalamanderGeneralAbstract::Free; FALSE when it cannot be done (the
     // plugin then imports the item without its password and reports it)
+    // encoding: plain - bytes, taken as they are
     virtual BOOL WINAPI EncryptForStorage(const char* plain, BYTE** blob, int* blobSize) = 0;
 };
 
@@ -854,6 +900,8 @@ public:
     // ignorovan, povolene znaky jsou 'a-zA-Z0-9_+-', min. delka 2 znaky), pokud plugin potrebuje
     // vic jmen file systemu, muze pouzit metodu CSalamanderPluginEntryAbstract::AddFSName;
     // vraci TRUE pri uspesnem prijeti dat
+    // encoding: pluginName, version, copyright, description, extensions - UTF-8, other text is read as code
+    //   page; regKeyName - ASCII; fsName - ASCII
     virtual BOOL WINAPI SetBasicPluginData(const char* pluginName, DWORD functions,
                                            const char* version, const char* copyright,
                                            const char* description, const char* regKeyName = NULL,
@@ -879,6 +927,8 @@ public:
     // se jedna pri chybovem hlaseni nebo vyberu alternativniho jazykoveho modulu)
     // POZOR: tuto metodu je mozne volat jen jednou; ziskany handle jazykoveho modulu
     //        se uvolni automaticky pri unloadu pluginu
+    // encoding: pluginName - UTF-8, other text is read as code page; pluginName (title of the language
+    //   selection dialog) - code page
     virtual HINSTANCE WINAPI LoadLanguageModule(HWND parent, const char* pluginName) = 0;
 
     // vraci ID aktualniho jazyku zvoleneho pro prostredi Salamandera (napr. english.slg =
@@ -899,6 +949,7 @@ public:
     // hodnotu si Salamander udrzuje az do pristiho loadu pluginu (URL se zobrazuje i pro
     // nenaloadene pluginy); pri kazdem loadu pluginu je URL nutne nastavit znovu, jinak
     // se zadne URL nezobrazi (obrana proti drzeni neplatneho URL home-page)
+    // encoding: url - UTF-8
     virtual void WINAPI SetPluginHomePageURL(const char* url) = 0;
 
     // pridani dalsiho jmena file systemu; bez FUNCTION_FILESYSTEM v parametru 'functions'
@@ -909,6 +960,7 @@ public:
     // vraci index nove pridaneho jmena file systemu; vraci TRUE v pripade uspechu;
     // vraci FALSE pri fatalni chybe - v tomto pripade se 'newFSNameIndex' ignoruje
     // omezeni: nesmi se volat pred metodou SetBasicPluginData
+    // encoding: fsName - ASCII
     virtual BOOL WINAPI AddFSName(const char* fsName, int* newFSNameIndex) = 0;
 
     // interface 108 (feature 245, specs/245-settings-import-salamander/contracts/plugin-api-v108.md):

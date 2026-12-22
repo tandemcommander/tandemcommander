@@ -97,6 +97,10 @@ class CPluginDataInterfaceAbstract;
 
 typedef void(CALLBACK* MSGBOXEX_CALLBACK)(LPHELPINFO helpInfo);
 
+// encoding: Text, Caption - UTF-8, other text is read as code page; CheckBoxText (check box text, and the hint
+//   label) - code page; CheckBoxText (hint text after the second TAB, MSGBOXEX_HINT) - UTF-8, other text is
+//   read as code page; AliasBtnNames - UTF-8, other text is read as code page; URLText - UTF-8, other text is
+//   read as code page; URL - UTF-8
 struct MSGBOXEX_PARAMS
 {
     HWND HParent;
@@ -370,6 +374,8 @@ inline BOOL ButtonsContainsYes(DWORD btn)
 
 // typy pro CSalamanderGeneralAbstract::ValidateVarString() a CSalamanderGeneralAbstract::ExpandVarString()
 typedef const char*(WINAPI* FSalamanderVarStrGetValue)(HWND msgParent, void* param);
+// encoding: Name - letters compared or changed by the code-page tables (right for ASCII); Execute
+//   (FSalamanderVarStrGetValue return value) (out) - bytes, taken as they are
 struct CSalamanderVarStrEntry
 {
     const char* Name;                  // jmeno promenne v retezci (napr. u retezce "$(name)" je to "name")
@@ -391,6 +397,7 @@ typedef void(WINAPI* FSalLoadOrSaveConfiguration)(BOOL load, HKEY regKey,
 // CPluginInterfaceForViewerAbstract::ViewFile - parametry muzou byt napr. titulek okna,
 // mod vieweru, offset od zacatku souboru, pozice oznaceni, atp.); POZOR !!! na pakovani
 // struktur (pozadovane je 4 byty - viz "#pragma pack(4)")
+// encoding: FileName - UTF-8
 struct CSalamanderPluginViewerData
 {
     // kolik bytu od zacatku struktury je platnych (pro rozliseni verzi struktury)
@@ -401,6 +408,7 @@ struct CSalamanderPluginViewerData
 };
 
 // rozsireni struktury CSalamanderPluginViewerData pro interni text/hex viewer
+// encoding: Caption - UTF-8, other text is read as code page
 struct CSalamanderPluginInternalViewerData : public CSalamanderPluginViewerData
 {
     int Mode;            // 0 - textovy mod, 1 - hexa mod
@@ -488,12 +496,14 @@ struct CSalamanderPluginInternalViewerData : public CSalamanderPluginViewerData
 #define SALCFG_ARCUSESIMPLEICONS 143       // BOOL, should it use simple icons in archives?
 
 // typ callbacku pouzivany v metode CSalamanderGeneral::SalSplitGeneralPath
+// encoding: path1, path2 (callback arguments) (out) - UTF-8
 typedef BOOL(WINAPI* SGP_IsTheSamePathF)(const char* path1, const char* path2);
 
 // typ callbacku pouzivany v metode CSalamanderGeneralAbstract::CallPluginOperationFromDisk
 // 'sourcePath' je zdrojova cesta na disku (ostatni cesty jsou od ni vztazeny relativne);
 // oznacene soubory/adresare jsou zadany enumeracni funkci 'next' jejimz parametrem je
 // 'nextParam'; 'param' je parametr predavany do CallPluginOperationFromDisk jako 'param'
+// encoding: sourcePath (callback argument) (out) - UTF-8
 typedef void(WINAPI* SalPluginOperationFromDisk)(const char* sourcePath, SalEnumSelection2 next,
                                                  void* nextParam, void* param);
 
@@ -523,11 +533,13 @@ class CSalamanderBMSearchData
 public:
     // nastaveni vzorku; 'pattern' je null-terminated text vzorku; 'flags' jsou priznaky
     // algoritmu (viz konstanty SASF_XXX)
+    // encoding: pattern - letters compared or changed by the code-page tables (right for ASCII)
     virtual void WINAPI Set(const char* pattern, WORD flags) = 0;
 
     // nastaveni vzorku; 'pattern' je binarni vzorek o delce 'length' (buffer 'pattern' musi
     // mit delku alespon ('length' + 1) znaku - jen pro kompatibilitu s textovymi vzorky);
     // 'flags' jsou priznaky algoritmu (viz konstanty SASF_XXX)
+    // encoding: pattern - letters compared or changed by the code-page tables (right for ASCII)
     virtual void WINAPI Set(const char* pattern, const int length, WORD flags) = 0;
 
     // nastaveni priznaku algoritmu; 'flags' jsou priznaky algoritmu (viz konstanty SASF_XXX)
@@ -537,6 +549,7 @@ public:
     virtual int WINAPI GetLength() const = 0;
 
     // vraci vzorek (pouzitelne az po uspesnem volani metody Set)
+    // encoding: result - bytes, taken as they are
     virtual const char* WINAPI GetPattern() const = 0;
 
     // vraci TRUE pokud je mozne zacit vyhledavat (vzorek i priznaky byly uspesne nastaveny,
@@ -546,11 +559,13 @@ public:
     // hledani vzorku v textu 'text' o delce 'length' od offsetu 'start' smerem dopredu;
     // vraci offset nalezeneho vzorku nebo -1 pokud vzorek nebyl nalezen;
     // POZOR: algoritmus musi mit nastaveny priznak SASF_FORWARD
+    // encoding: text - bytes, taken as they are
     virtual int WINAPI SearchForward(const char* text, int length, int start) = 0;
 
     // hledani vzorku v textu 'text' o delce 'length' smerem zpet (zacina hledat na konci textu);
     // vraci offset nalezeneho vzorku nebo -1 pokud vzorek nebyl nalezen;
     // POZOR: algoritmus nesmi mit nastaveny priznak SASF_FORWARD
+    // encoding: text - bytes, taken as they are
     virtual int WINAPI SearchBackward(const char* text, int length) = 0;
 };
 
@@ -563,6 +578,7 @@ public:
     // nastaveni regularniho vyrazu; 'pattern' je null-terminated text regularniho vyrazu; 'flags'
     // jsou priznaky algoritmu (viz konstanty SASF_XXX); pri chybe vraci FALSE a popis chyby
     // je mozne ziskat volanim metody GetLastErrorText
+    // encoding: pattern - letters compared or changed by the code-page tables (right for ASCII)
     virtual BOOL WINAPI Set(const char* pattern, WORD flags) = 0;
 
     // nastaveni priznaku algoritmu; 'flags' jsou priznaky algoritmu (viz konstanty SASF_XXX);
@@ -570,13 +586,17 @@ public:
     virtual BOOL WINAPI SetFlags(WORD flags) = 0;
 
     // vraci text chyby, ktera nastala v poslednim volani Set nebo SetFlags (muze byt i NULL)
+    // encoding: result - code page
+    // kept for plug-ins built for an older version; use GetLastErrorTextU8 (interface version 112)
     virtual const char* WINAPI GetLastErrorText() const = 0;
 
     // vraci text regularniho vyrazu (pouzitelne az po uspesnem volani metody Set)
+    // encoding: result - bytes, taken as they are
     virtual const char* WINAPI GetPattern() const = 0;
 
     // nastaveni radky textu (radka je od 'start' do 'end', 'end' ukazuje za posledni znak radky),
     // ve kterem se vyhledava; vraci vzdy TRUE
+    // encoding: start, end - letters compared or changed by the code-page tables (right for ASCII)
     virtual BOOL WINAPI SetLine(const char* start, const char* end) = 0;
 
     // hledani podretezce odpovidajiciho regularnimu vyrazu v radce nastavene metodou SetLine;
@@ -688,9 +708,11 @@ public:
     //     *.txt;*.cpp - vsechna jmena s priponou txt nebo cpp
     //     *.h*|*.html - vsechna jmena s priponou zacinajici znakem 'h', ale ne jmena s priponou "html"
     //     |*.txt      - vsechna jmena s jinou priponou nez "txt"
+    // encoding: masks - UTF-8, other text is read as code page
     virtual void WINAPI SetMasksString(const char* masks, BOOL extendedMode) = 0;
 
     // vraci retezec masek; 'buffer' je buffer o delce alespon MAX_GROUPMASK
+    // encoding: buffer (out) - bytes, taken as they are
     virtual void WINAPI GetMasksString(char* buffer) = 0;
 
     // vraci 'extendedMode' nastaveny v metode SetMasksString
@@ -705,6 +727,7 @@ public:
     //    'fileExt' ukazuje bud na konec 'fileName' nebo na priponu (pokud existuje), 'fileExt'
     //    muze byt NULL (pripona se dohledava podle std. pravidel); vraci TRUE pokud soubor
     //    odpovida alespon jedne z masek
+    // encoding: fileName, fileExt - UTF-8, other text is read as code page
     virtual BOOL WINAPI AgreeMasks(const char* fileName, const char* fileExt) = 0;
 };
 
@@ -751,6 +774,7 @@ public:
     // v pripade uspechu vraci handle bitmapy, jinak NULL
     // plugin je zodpovedny za destrukci bitmapy volanim DeleteObject()
     // mozne volat z libovolneho threadu
+    // encoding: lpBitmapName - ASCII
     virtual HBITMAP WINAPI LoadPNGBitmap(HINSTANCE hInstance, LPCTSTR lpBitmapName, DWORD flags, COLORREF unused) = 0;
 
     // vytvori bitmapu na zaklade PNG podaneho v pameti; 'rawPNG' je ukazatel na pamet obsahujici PNG
@@ -790,12 +814,14 @@ public:
     // pokud je 'encrypt'==TRUE, musi volajici pred volani funkce zajistit, ze je zadan master password, viz AskForMasterPassword()
     // poznamka: vraceny 'encryptedPassword' je alokovany na heapu Salamandera; pokud plugin nepouziva salrtl, musi buffer uvolnit
     // pomoci SalamanderGeneral->Free(), jinak staci volat free();
+    // encoding: plainPassword - bytes, taken as they are
     virtual BOOL WINAPI EncryptPassword(const char* plainPassword, BYTE** encryptedPassword, int* encryptedPasswordSize, BOOL encrypt) = 0;
 
     // precte 'encryptedPassword' o velikosti 'encryptedPasswordSize' a prevede ho na otevrene heslo, ktere vrati
     // v alokovanem bufferu 'plainPassword'; vrati TRUE v pripade uspechu, jinak FALSE
     // poznamka: vraceny 'plainPassword' je alokovany na heapu Salamandera; pokud plugin nepouziva salrtl, musi buffer uvolnit
     // pomoci SalamanderGeneral->Free(), jinak staci volat free();
+    // encoding: plainPassword (out) - bytes, taken as they are
     virtual BOOL WINAPI DecryptPassword(const BYTE* encryptedPassword, int encryptedPasswordSize, char** plainPassword) = 0;
 
     // vrati TRUE, pokud je 'encyptedPassword' o delce 'encyptedPasswordSize' sifrovano pomoci AES; jinak vrati FALSE
@@ -841,6 +867,7 @@ public:
     // type = MSGBOX_EX_WARNING  - varovani (yes/no/cancel) - vraci IDYES, IDNO, IDCANCEL
     // v pripade chyby vraci 0
     // omezeni: hlavni thread
+    // encoding: text, title - UTF-8, other text is read as code page
     virtual int WINAPI ShowMessageBox(const char* text, const char* title, int type) = 0;
 
     // SalMessageBox a SalMessageBoxEx vytvori, zobrazi a po zvoleni nektereho z tlacitek
@@ -882,7 +909,9 @@ public:
     //    DIALOG_ALL                       'All' button was selected.
     //
     // SalMessageBox a SalMessageBoxEx je mozne volat z libovolneho threadu
+    // encoding: lpText, lpCaption - UTF-8, other text is read as code page
     virtual int WINAPI SalMessageBox(HWND hParent, LPCTSTR lpText, LPCTSTR lpCaption, UINT uType) = 0;
+    // encoding: params - UTF-8, other text is read as code page
     virtual int WINAPI SalMessageBoxEx(const MSGBOXEX_PARAMS* params) = 0;
 
     // vraci HWND vhodneho parenta pro otevirane message-boxy (nebo jina modalni okna),
@@ -915,12 +944,14 @@ public:
     // BUTTONS_RETRYSKIPCANCEL  // Retry / Skip / Skip all / Cancel      (old DialogError)
     //
     // vse je mozne volat z libovolneho threadu
+    // encoding: fileName, error - UTF-8, other text is read as code page; title - code page
     virtual int WINAPI DialogError(HWND parent, DWORD flags, const char* fileName, const char* error, const char* title) = 0;
 
     // CONFIRM FILE OVERWRITE: filename1+filedata1+filename2+filedata2
     // Promenna 'flags' urcuje zobrazena tlacitka, pro DialogOverwrite lze pouzit jednu z hodnot:
     // BUTTONS_YESALLSKIPCANCEL // Yes / All / Skip / Skip all / Cancel  (old DialogOverwrite)
     // BUTTONS_YESNOCANCEL      // Yes / No / Cancel                     (old DialogOverwrite2)
+    // encoding: fileName1, fileData1, fileName2, fileData2 - UTF-8, other text is read as code page
     virtual int WINAPI DialogOverwrite(HWND parent, DWORD flags, const char* fileName1, const char* fileData1,
                                        const char* fileName2, const char* fileData2) = 0;
 
@@ -929,6 +960,7 @@ public:
     // BUTTONS_YESALLSKIPCANCEL // Yes / All / Skip / Skip all / Cancel  (old DialogQuestion)
     // BUTTONS_YESNOCANCEL      // Yes / No / Cancel                     (old DialogQuestion2)
     // BUTTONS_YESALLCANCEL     // Yes / All / Cancel                    (old DialogQuestion3)
+    // encoding: fileName, question - UTF-8, other text is read as code page; title - code page
     virtual int WINAPI DialogQuestion(HWND parent, DWORD flags, const char* fileName,
                                       const char* question, const char* title) = 0;
 
@@ -945,6 +977,7 @@ public:
     // nedovoli vytvorit adresar s mezerou na zacatku jmena (Windowsum to nevadi, ale je to
     // potencialne nebezpecne, napr. Explorer to taky nedovoluje)
     // mozne volat z libovolneho threadu
+    // encoding: dir - UTF-8; errBuf (out) - UTF-8; firstCreatedDir (out) - UTF-8
     virtual BOOL WINAPI CheckAndCreateDirectory(const char* dir, HWND parent = NULL, BOOL quiet = TRUE,
                                                 char* errBuf = NULL, int errBufSize = 0,
                                                 char* firstCreatedDir = NULL, BOOL manualCrDir = FALSE) = 0;
@@ -958,6 +991,8 @@ public:
     // 'messageTitle' bude zobrazena v titulku messageboxu s dotazem a melo by se jednat
     // o nazev pluginu, ktery metodu zavolal
     // mozne volat z libovolneho threadu
+    // encoding: path - UTF-8, other text is read as code page; messageTitle - UTF-8, other text is read as code
+    //   page
     virtual BOOL WINAPI TestFreeSpace(HWND parent, const char* path, const CQuadWord& totalSize,
                                       const char* messageTitle) = 0;
 
@@ -967,6 +1002,7 @@ public:
     // ktere zjistujeme volne misto (nemusi byt koren); neni-li 'total' NULL, vraci se v nem
     // celkova velikost disku, pokud dojde k chybe, vraci CQuadWord(-1, -1)
     // mozne volat z libovolneho threadu
+    // encoding: path - UTF-8, other text is read as code page
     virtual void WINAPI GetDiskFreeSpace(CQuadWord* retValue, const char* path, CQuadWord* total) = 0;
 
     // vlastni klon windowsove GetDiskFreeSpace: umi zjistit korektni udaje pro cesty obsahujici
@@ -979,6 +1015,7 @@ public:
     //        resit pres predchozi metodu GetDiskFreeSpace, ktera vraci 64-bitova cisla
     //
     // mozne volat z libovolneho threadu
+    // encoding: path - UTF-8, other text is read as code page
     virtual BOOL WINAPI SalGetDiskFreeSpace(const char* path, LPDWORD lpSectorsPerCluster,
                                             LPDWORD lpBytesPerSector, LPDWORD lpNumberOfFreeClusters,
                                             LPDWORD lpTotalNumberOfClusters) = 0;
@@ -992,6 +1029,8 @@ public:
     // udaje nebo aspon korenovy adresar); ostatni parametry odpovidaji standardni Win32 API
     // funkci GetVolumeInformation
     // mozne volat z libovolneho threadu
+    // encoding: path - UTF-8, other text is read as code page; rootOrCurReparsePoint (out) - UTF-8;
+    //   lpVolumeNameBuffer, lpFileSystemNameBuffer (out) - UTF-8
     virtual BOOL WINAPI SalGetVolumeInformation(const char* path, char* rootOrCurReparsePoint, LPTSTR lpVolumeNameBuffer,
                                                 DWORD nVolumeNameSize, LPDWORD lpVolumeSerialNumber,
                                                 LPDWORD lpMaximumComponentLength, LPDWORD lpFileSystemFlags,
@@ -1001,6 +1040,7 @@ public:
     // obsahujici substy a reparse pointy pod Windows 2000/XP/Vista (Salamander 2.5
     // pracuje jen s junction-pointy); 'path' je cesta, jejiz typ zjistujeme
     // mozne volat z libovolneho threadu
+    // encoding: path - UTF-8, other text is read as code page
     virtual UINT WINAPI SalGetDriveType(const char* path) = 0;
 
     // protoze windowsova GetTempFileName nefunguje, napsali jsme si vlastni klon:
@@ -1013,16 +1053,19 @@ public:
     // plug-in built for an older interface gets FALSE (ERROR_BUFFER_OVERFLOW) for such a 'path'
     // vraci uspech (pri neuspechu vraci v 'err' (neni-li NULL) kod Windows chyby)
     // mozne volat z libovolneho threadu
+    // encoding: path, prefix - UTF-8; tmpName (out) - UTF-8
     virtual BOOL WINAPI SalGetTempFileName(const char* path, const char* prefix, char* tmpName, BOOL file, DWORD* err) = 0;
 
     // odstraneni adresare vcetne jeho obsahu (SHFileOperation je priserne pomaly)
     // mozne volat z libovolneho threadu
+    // encoding: dir - UTF-8
     virtual void WINAPI RemoveTemporaryDir(const char* dir) = 0;
 
     // protoze windowsova verze MoveFile nezvlada prejmenovani souboru s read-only atributem na Novellu,
     // napsali jsme si vlastni (nastane-li chyba pri MoveFile, zkusi shodit read-only, provest operaci,
     // a pak ho zase nahodit); vraci uspech (pri neuspechu vraci v 'err' (neni-li NULL) kod Windows chyby)
     // mozne volat z libovolneho threadu
+    // encoding: srcName, destName - UTF-8
     virtual BOOL WINAPI SalMoveFile(const char* srcName, const char* destName, DWORD* err) = 0;
 
     // varianta k windowsove verzi GetFileSize (ma jednodussi osetreni chyb); 'file' je otevreny
@@ -1037,6 +1080,7 @@ public:
     // pred spustenim nastavi aktualni adresare na lokalnich discich podle panelu;
     // 'parent' je parent pripadnych oken (napr. pri otevirani neasociovaneho souboru)
     // omezeni: hlavni thread (jinak by nefungoval salopen.exe - pouziva jednu sdilenou pamet)
+    // encoding: path, name - UTF-8
     virtual void WINAPI ExecuteAssociation(HWND parent, const char* path, const char* name) = 0;
 
     // otevre browse dialog, ve kterem uzivatel vybere cestu; 'parent' je parent browse dialogu;
@@ -1053,6 +1097,8 @@ public:
     // 'title', 'comment' and 'initDir' may be code-page or UTF-8 text; any thread (COM is set up
     // for the call when needed); the picked path comes back as before (code page when it can be
     // expressed there, feature 069). Plug-ins with UTF-8 names use SplBrowseForFolderU8.
+    // encoding: title, comment, initDir - UTF-8, other text is read as code page; path (out) - code page
+    // kept for plug-ins built for an older version; use GetTargetDirectoryU8 (interface version 112)
     virtual BOOL WINAPI GetTargetDirectory(HWND parent, HWND hCenterWindow, const char* title,
                                            const char* comment, char* path, BOOL onlyNet,
                                            const char* initDir) = 0;
@@ -1061,25 +1107,30 @@ public:
     // vse je mozne volat z libovolneho threadu
     // 1) prevedeme masku do jednodussiho formatu (src -> bufferu mask - min. velikost
     //    bufferu 'mask' je (strlen(src) + 1))
+    // encoding: mask, src (in, out) - bytes, taken as they are
     virtual void WINAPI PrepareMask(char* mask, const char* src) = 0;
     // 2) muzeme pouzit prevedenou masku na test, jestli ji odpovida soubor filename,
     //    hasExtension = TRUE pokud soubor ma priponu
     //    vraci TRUE pokud soubor odpovida masce
+    // encoding: filename, mask - UTF-8, other text is read as code page
     virtual BOOL WINAPI AgreeMask(const char* filename, const char* mask, BOOL hasExtension) = 0;
     // 3) neupravenou masku (nevolat pro ni PrepareMask) muzeme pouzit k vytvoreni jmena podle
     //    zadaneho jmena a masky ("a.txt" + "*.cpp" -> "a.cpp" atd.),
     //    buffer by mel byt velky alespon strlen(name)+strlen(mask) (hodi se 2*MAX_PATH)
     //    vraci vytvorene jmeno (ukazatel 'buffer')
+    // encoding: buffer (result), name, mask (in, out) - UTF-8
     virtual char* WINAPI MaskName(char* buffer, int bufSize, const char* name, const char* mask) = 0;
 
     // prace s rozsirenymi souborovymi maskami: ('?' lib. znak, '*' lib. retezec - i prazdny,
     // '#' lib. cislice - '0'..'9')
     // vse je mozne volat z libovolneho threadu
     // 1) prevedeme masku do jednodussiho formatu (src -> bufferu mask - min. delka strlen(src) + 1)
+    // encoding: mask, src (in, out) - bytes, taken as they are
     virtual void WINAPI PrepareExtMask(char* mask, const char* src) = 0;
     // 2) muzeme pouzit prevedenou masku na test, jestli ji odpovida soubor filename,
     //    hasExtension = TRUE pokud soubor ma priponu
     //    vraci TRUE pokud soubor odpovida masce
+    // encoding: filename, mask - UTF-8, other text is read as code page
     virtual BOOL WINAPI AgreeExtMask(const char* filename, const char* mask, BOOL hasExtension) = 0;
 
     // alokuje novy objekt pro praci se skupinou souborovych masek
@@ -1106,18 +1157,23 @@ public:
     // duplikace stringu - alokace pameti (na heapu Salamadera - heapu dostupnem pres salrtl9.dll)
     // + kopie stringu; pri 'str'==NULL vraci NULL;
     // mozne volat z libovolneho threadu
+    // encoding: str, result (in, out) - bytes, taken as they are
     virtual char* WINAPI DupStr(const char* str) = 0;
 
     // vraci mapovaci tabulku na mala a velka pismena (pole 256 znaku - male/velke pismeno na
     // indexu zjistovaneho pismene); neni-li 'lowerCase' NULL, vraci se v nem tabulka malych pismen;
     // neni-li 'upperCase' NULL, vraci se v nem tabulka velkych pismen
     // mozne volat z libovolneho threadu
+    // encoding: lowerCase, upperCase (out) - letters compared or changed by the code-page tables (right for
+    //   ASCII)
     virtual void WINAPI GetLowerAndUpperCase(unsigned char** lowerCase, unsigned char** upperCase) = 0;
 
     // prevod retezce 'str' na mala/velka pismena; narozdil od ANSI C tolower/toupper pracuje
     // rovnou s retezcem a podporuje nejen znaky 'A' az 'Z' (prevod na mala pismena provadi pres
     // pole inicializovane Win32 API funkci CharLower)
+    // encoding: str (in, out) - letters compared or changed by the code-page tables (right for ASCII)
     virtual void WINAPI ToLowerCase(char* str) = 0;
+    // encoding: str (in, out) - letters compared or changed by the code-page tables (right for ASCII)
     virtual void WINAPI ToUpperCase(char* str) = 0;
 
     //*****************************************************************************
@@ -1140,6 +1196,7 @@ public:
     //   +1 if s1 > s2 (if substring pointed to by s1 is greater than the substring pointed to by s2)
     //
     // Method can be called from any thread.
+    // encoding: s1, s2 - bytes, taken as they are
     virtual int WINAPI StrCmpEx(const char* s1, int l1, const char* s2, int l2) = 0;
 
     //*****************************************************************************
@@ -1158,6 +1215,7 @@ public:
     //   the terminating null character.
     //
     // Method can be called from any thread.
+    // encoding: dest, src (in, out) - letters compared or changed by the code-page tables (right for ASCII)
     virtual int WINAPI StrICpy(char* dest, const char* src) = 0;
 
     //*****************************************************************************
@@ -1177,6 +1235,7 @@ public:
     //   +1 if s1 > s2 (if string pointed to by s1 is greater than the string pointed to by s2)
     //
     // Method can be called from any thread.
+    // encoding: s1, s2 - letters compared or changed by the code-page tables (right for ASCII)
     virtual int WINAPI StrICmp(const char* s1, const char* s2) = 0;
 
     //*****************************************************************************
@@ -1201,6 +1260,7 @@ public:
     //   +1 if s1 > s2 (if substring pointed to by s1 is greater than the substring pointed to by s2)
     //
     // Method can be called from any thread.
+    // encoding: s1, s2 - letters compared or changed by the code-page tables (right for ASCII)
     virtual int WINAPI StrICmpEx(const char* s1, int l1, const char* s2, int l2) = 0;
 
     //*****************************************************************************
@@ -1223,6 +1283,7 @@ public:
     //   +1 if s1 > s2 (if substring pointed to by s1 is greater than the substring pointed to by s2)
     //
     // Method can be called from any thread.
+    // encoding: s1, s2 - letters compared or changed by the code-page tables (right for ASCII)
     virtual int WINAPI StrNICmp(const char* s1, const char* s2, int n) = 0;
 
     //*****************************************************************************
@@ -1244,6 +1305,7 @@ public:
     //   +1 if buf1 > buf2 (if buffer pointed to by buf1 is greater than the buffer pointed to by buf2)
     //
     // Method can be called from any thread.
+    // encoding: buf1, buf2 - letters compared or changed by the code-page tables (right for ASCII)
     virtual int WINAPI MemICmp(const void* buf1, const void* buf2, int n) = 0;
 
     // porovnani dvou retezcu 's1' a 's2' bez ohledu na velikost pismen (ignore-case),
@@ -1251,6 +1313,7 @@ public:
     // jinak porovnava stejne jako CSalamanderGeneral::StrICmp, je-li SALCFG_SORTDETECTNUMBERS
     // TRUE, pouziva ciselne razeni pro cisla obsazene v retezcich
     // vraci <0 ('s1' < 's2'), ==0 ('s1' == 's2'), >0 ('s1' > 's2')
+    // encoding: s1, s2 - UTF-8
     virtual int WINAPI RegSetStrICmp(const char* s1, const char* s2) = 0;
 
     // porovnani dvou retezcu 's1' a 's2' (o delkach 'l1' a 'l2') bez ohledu na velikost
@@ -1260,6 +1323,7 @@ public:
     // v retezcich; v 'numericalyEqual' (neni-li NULL) vraci TRUE, pokud jsou retezce
     // numericky shodne (napr. "a01" a "a1"), je automaticky TRUE pokud jsou retezce shodne
     // vraci <0 ('s1' < 's2'), ==0 ('s1' == 's2'), >0 ('s1' > 's2')
+    // encoding: s1, s2 - UTF-8
     virtual int WINAPI RegSetStrICmpEx(const char* s1, int l1, const char* s2, int l2,
                                        BOOL* numericalyEqual) = 0;
 
@@ -1268,6 +1332,7 @@ public:
     // standardni C knihovni funkce strcmp, je-li SALCFG_SORTDETECTNUMBERS TRUE, pouziva
     // ciselne razeni pro cisla obsazene v retezcich
     // vraci <0 ('s1' < 's2'), ==0 ('s1' == 's2'), >0 ('s1' > 's2')
+    // encoding: s1, s2 - UTF-8
     virtual int WINAPI RegSetStrCmp(const char* s1, const char* s2) = 0;
 
     // porovnani (case-sensitive) dvou retezcu 's1' a 's2' (o delkach 'l1' a 'l2'), je-li
@@ -1277,6 +1342,7 @@ public:
     // v 'numericalyEqual' (neni-li NULL) vraci TRUE, pokud jsou retezce numericky shodne
     // (napr. "a01" a "a1"), je automaticky TRUE pokud jsou retezce shodne
     // vraci <0 ('s1' < 's2'), ==0 ('s1' == 's2'), >0 ('s1' > 's2')
+    // encoding: s1, s2 - UTF-8
     virtual int WINAPI RegSetStrCmpEx(const char* s1, int l1, const char* s2, int l2,
                                       BOOL* numericalyEqual) = 0;
 
@@ -1293,6 +1359,7 @@ public:
     // 'bufferSize'==0, povazuje se za neuspech i to, kdyz se cesta nevejde do bufferu
     // 'buffer')
     // omezeni: hlavni thread
+    // encoding: buffer, archiveOrFS (out) - UTF-8
     virtual BOOL WINAPI GetPanelPath(int panel, char* buffer, int bufferSize, int* type,
                                      char** archiveOrFS, BOOL convertFSPathToExternal = FALSE) = 0;
 
@@ -1300,6 +1367,7 @@ public:
     // jit hned na fixed-drive); 'panel' je jeden z PANEL_XXX; 'buffer' je buffer pro cestu;
     // 'bufferSize' je velikost bufferu 'buffer'; vraci uspech
     // omezeni: hlavni thread
+    // encoding: buffer (out) - UTF-8
     virtual BOOL WINAPI GetLastWindowsPanelPath(int panel, char* buffer, int bufferSize) = 0;
 
     // vraci jmeno FS pridelene "dozivotne" pluginu Salamanderem (podle navrhu z SetBasicPluginData);
@@ -1308,6 +1376,7 @@ public:
     // fs-name index vraci CSalamanderPluginEntryAbstract::AddFSName)
     // omezeni: hlavni thread (jinak muze dojit ke zmenam v konfiguraci pluginu behem volani),
     // v entry-pointu lze volat az po SetBasicPluginData, drive nemusi byt zname
+    // encoding: buf (out) - ASCII
     virtual void WINAPI GetPluginFSName(char* buf, int fsNameIndex) = 0;
 
     // vraci interface pluginoveho file-systemu (FS) otevreneho v panelu 'panel' (jeden z PANEL_XXX);
@@ -1327,6 +1396,7 @@ public:
     // vraci v nem FALSE pokud jde o soubor (jinak jde o adresar nebo updir)
     // POZOR: vracena data polozky jsou pouze pro cteni
     // omezeni: hlavni thread
+    // encoding: result (CFileData) (out) - UTF-8
     virtual const CFileData* WINAPI GetPanelFocusedItem(int panel, BOOL* isDir) = 0;
 
     // vraci postupne polozky panelu (nejprve adresare, pak soubory), 'panel' je jeden z PANEL_XXX,
@@ -1336,6 +1406,7 @@ public:
     // neni-li 'isDir' NULL, vraci v nem FALSE pokud jde o soubor (jinak jde o adresar nebo updir)
     // POZOR: vracena data polozky jsou pouze pro cteni
     // omezeni: hlavni thread
+    // encoding: result (CFileData) (out) - UTF-8
     virtual const CFileData* WINAPI GetPanelItem(int panel, int* index, BOOL* isDir) = 0;
 
     // vraci postupne oznacene polozky panelu (nejprve adresare, pak soubory), 'panel' je jeden z
@@ -1345,6 +1416,7 @@ public:
     // neni-li 'isDir' NULL, vraci v nem FALSE pokud jde o soubor (jinak jde o adresar nebo updir)
     // POZOR: vracena data polozky jsou pouze pro cteni
     // omezeni: hlavni thread
+    // encoding: result (CFileData) (out) - UTF-8
     virtual const CFileData* WINAPI GetPanelSelectedItem(int panel, int* index, BOOL* isDir) = 0;
 
     // zjisti kolik souboru a adresaru je oznacenych v panelu; 'panel' je jeden z PANEL_XXX;
@@ -1374,6 +1446,7 @@ public:
     // jinak dojde k odznaceni; po poslednim volani je nutne pouzit RepaintChangedItems('panel') pro
     // prekresleni panelu
     // omezeni: hlavni thread
+    // encoding: file - bytes, taken as they are
     virtual void WINAPI SelectPanelItem(int panel, const CFileData* file, BOOL select) = 0;
 
     // provede prekresleni polozek panelu u kterych doslo ke zmenam (oznaceni); 'panel' je
@@ -1395,6 +1468,7 @@ public:
     // viditelna jen castecne, nedojde k odrolovani panelu pri fokusu, pri FALSE odroluje panel
     // tak, aby byla videt cela polozka
     // omezeni: hlavni thread
+    // encoding: file - bytes, taken as they are
     virtual void WINAPI SetPanelFocusedItem(int panel, const CFileData* file, BOOL partVis) = 0;
 
     // zjisti jestli se v panelu pouziva filtr a pokud se pouziva, ziska retezec s maskami
@@ -1404,6 +1478,7 @@ public:
     // dost velky; vraci FALSE pokud se filtr nepouziva nebo se retezec masek nevesel
     // do 'masks'
     // omezeni: hlavni thread
+    // encoding: masks (out) - UTF-8
     virtual BOOL WINAPI GetFilterFromPanel(int panel, char* masks, int masksBufSize) = 0;
 
     // vraci pozici zdrojoveho panelu (je vlevo nebo vpravo?), vraci PANEL_LEFT nebo PANEL_RIGHT
@@ -1427,6 +1502,7 @@ public:
     // feature 041): the digit-group separator comes from the locale as UTF-8,
     // so on locales with a non-ASCII separator (e.g. Czech no-break space)
     // the result contains multi-byte UTF-8 sequences; digits are ASCII
+    // encoding: buffer (out) - UTF-8
     virtual char* WINAPI NumberToStr(char* buffer, const CQuadWord& number) = 0;
 
     // tisk velikosti mista na disku do 'buf' (min. velikost bufferu je 100 bytu),
@@ -1440,22 +1516,28 @@ public:
     // localized unit words are ANSI from the core language module - ASCII in
     // every shipped language, so in practice the result is valid UTF-8 except
     // the mode 1/2 "bytes" plural in languages where that word has diacritics
+    // encoding: buf (out) - a mix of code page and UTF-8
+    // kept for plug-ins built for an older version; use PrintDiskSizeU8 (interface version 112)
     virtual char* WINAPI PrintDiskSize(char* buf, const CQuadWord& size, int mode) = 0;
 
     // prevadi pocet sekund na retezec ("5 sec", "1 hr 34 min", atp.); 'buf' je
     // buffer pro vysledny text, musi byt velky aspon 100 znaku; 'secs' je pocet sekund;
     // vraci 'buf'
     // mozne volat z libovolneho threadu
+    // encoding: buf (out) - code page
+    // kept for plug-ins built for an older version; use PrintTimeLeftU8 (interface version 112)
     virtual char* WINAPI PrintTimeLeft(char* buf, const CQuadWord& secs) = 0;
 
     // porovna root normalni (c:\path) i UNC (\\server\share\path) cesty, vraci TRUE pokud je root shodny
     // mozne volat z libovolneho threadu
+    // encoding: path1, path2 - letters compared or changed by the code-page tables (right for ASCII)
     virtual BOOL WINAPI HasTheSameRootPath(const char* path1, const char* path2) = 0;
 
     // Vrati pocet znaku spolecne cesty. Na normalni ceste musi byt root ukonceny zpetnym
     // lomitkem, jinak funkce vrati 0. ("C:\"+"C:"->0, "C:\A\B"+"C:\"->3, "C:\A\B\"+"C:\A"->4,
     // "C:\AA\BB"+"C:\AA\CC"->5)
     // Pracuje pro normalni i UNC cesty.
+    // encoding: path1, path2 - letters compared or changed by the code-page tables (right for ASCII)
     virtual int WINAPI CommonPrefixLength(const char* path1, const char* path2) = 0;
 
     // Vraci TRUE, pokud je cesta 'prefix' zakladem cesty 'path'. Jinak vraci FALSE.
@@ -1464,11 +1546,13 @@ public:
     // "C:\aa\","C:\Aa"->TRUE
     // "\\server\share","\\server\share\aaa"->TRUE
     // Pracuje pro normalni i UNC cesty.
+    // encoding: prefix, path - letters compared or changed by the code-page tables (right for ASCII)
     virtual BOOL WINAPI PathIsPrefix(const char* prefix, const char* path) = 0;
 
     // porovna dve normalni (c:\path) i UNC (\\server\share\path) cesty, ignoruje mala/velka pismena,
     // ignoruje take jeden backslash na zacatku a konci cest, vraci TRUE pokud jsou cesty stejne
     // mozne volat z libovolneho threadu
+    // encoding: path1, path2 - letters compared or changed by the code-page tables (right for ASCII)
     virtual BOOL WINAPI IsTheSamePath(const char* path1, const char* path2) = 0;
 
     // ziska root cestu z normalni (c:\path) i UNC (\\server\share\path) cesty 'path', v 'root' vraci
@@ -1476,6 +1560,7 @@ public:
     // vraci pocet znaku root cesty (bez null-terminatoru); pri UNC root ceste delsi nez MAX_PATH
     // dojde k orezu na MAX_PATH-2 znaku a doplneni backslashe (stejne to na 100% neni root cesta)
     // mozne volat z libovolneho threadu
+    // encoding: root, path (in, out) - bytes, taken as they are
     virtual int WINAPI GetRootPath(char* root, const char* path) = 0;
 
     // zkracuje normalni (c:\path) i UNC (\\server\share\path) cestu o posledni adresar
@@ -1485,6 +1570,7 @@ public:
     // na posledni adresar (odriznutou cast), tato metoda nahrazuje PathRemoveFileSpec,
     // vraci TRUE pokud doslo ke zkraceni (neslo o root cestu)
     // mozne volat z libovolneho threadu
+    // encoding: path, cutDir (in, out) - bytes, taken as they are
     virtual BOOL WINAPI CutDirectory(char* path, char** cutDir = NULL) = 0;
 
     // pracuje s normalnimi (c:\path) i UNC (\\server\share\path) cestami,
@@ -1492,6 +1578,7 @@ public:
     // 'pathSize' znaku, vraci TRUE pokud se 'name' veslo za 'path'; je-li 'path' nebo 'name'
     // prazdne, spojovaci (pocatecni/ukoncovaci) backslash nebude (napr. "c:\" + "" -> "c:")
     // mozne volat z libovolneho threadu
+    // encoding: path, name (in, out) - bytes, taken as they are
     virtual BOOL WINAPI SalPathAppend(char* path, const char* name, int pathSize) = 0;
 
     // pracuje s normalnimi (c:\path) i UNC (\\server\share\path) cestami,
@@ -1499,21 +1586,25 @@ public:
     // alespon 'pathSize' znaku; vraci TRUE pokud se backslash vesel za 'path'; je-li 'path'
     // prazdne, backslash se neprida
     // mozne volat z libovolneho threadu
+    // encoding: path (in, out) - bytes, taken as they are
     virtual BOOL WINAPI SalPathAddBackslash(char* path, int pathSize) = 0;
 
     // pracuje s normalnimi (c:\path) i UNC (\\server\share\path) cestami,
     // pokud je v 'path' na konci backslash, odstrani ho
     // mozne volat z libovolneho threadu
+    // encoding: path (in, out) - bytes, taken as they are
     virtual void WINAPI SalPathRemoveBackslash(char* path) = 0;
 
     // pracuje s normalnimi (c:\path) i UNC (\\server\share\path) cestami,
     // z plneho jmena udela jmeno ("c:\path\file" -> "file")
     // mozne volat z libovolneho threadu
+    // encoding: path (in, out) - bytes, taken as they are
     virtual void WINAPI SalPathStripPath(char* path) = 0;
 
     // pracuje s normalnimi (c:\path) i UNC (\\server\share\path) cestami,
     // pokud je ve jmene pripona, odstrani ji
     // mozne volat z libovolneho threadu
+    // encoding: path (in, out) - bytes, taken as they are
     virtual void WINAPI SalPathRemoveExtension(char* path) = 0;
 
     // pracuje s normalnimi (c:\path) i UNC (\\server\share\path) cestami,
@@ -1521,18 +1612,21 @@ public:
     // 'path' je buffer alespon 'pathSize' znaku, vraci FALSE pokud buffer 'path' nestaci
     // pro vyslednou cestu
     // mozne volat z libovolneho threadu
+    // encoding: path, extension (in, out) - bytes, taken as they are
     virtual BOOL WINAPI SalPathAddExtension(char* path, const char* extension, int pathSize) = 0;
 
     // pracuje s normalnimi (c:\path) i UNC (\\server\share\path) cestami,
     // zmeni/prida priponu 'extension' (napr. ".txt") ve jmenu 'path', 'path' je buffer
     // alespon 'pathSize' znaku, vraci FALSE pokud buffer 'path' nestaci pro vyslednou cestu
     // mozne volat z libovolneho threadu
+    // encoding: path, extension (in, out) - bytes, taken as they are
     virtual BOOL WINAPI SalPathRenameExtension(char* path, const char* extension, int pathSize) = 0;
 
     // pracuje s normalnimi (c:\path) i UNC (\\server\share\path) cestami,
     // vraci ukazatel do 'path' na jmeno souboru/adresare (backslash na konci 'path' ignoruje),
     // pokud jmeno neobsahuje jine backslashe nez na konci retezce, vraci 'path'
     // mozne volat z libovolneho threadu
+    // encoding: path, result (in, out) - bytes, taken as they are
     virtual const char* WINAPI SalPathFindFileName(const char* path) = 0;
 
     // upravuje relativni nebo absolutni normalni (c:\path) i UNC (\\server\share\path) cestu
@@ -1546,6 +1640,7 @@ public:
     // 'errTextID' NULL obsahuje chybu (konstanty GFN_XXX - text se da ziskat pres GetGFNErrorText)
     // POZOR: pred pouzitim je dobre zavolat metodu SalUpdateDefaultDir
     // omezeni: hlavni thread (jinak muze dojit ke zmenam DefaultDir v hl. threadu)
+    // encoding: name, curDir, nextFocus (in, out) - UTF-8
     virtual BOOL WINAPI SalGetFullName(char* name, int* errTextID = NULL, const char* curDir = NULL,
                                        char* nextFocus = NULL, int nameBufSize = MAX_PATH) = 0;
 
@@ -1558,6 +1653,8 @@ public:
     // vraci textovou reprezentaci chybove konstanty GFN_XXX; vraci 'buf' (aby slo dat GetGFNErrorText
     // primo jako parametr funkce)
     // mozne volat z libovolneho threadu
+    // encoding: buf (out) - code page
+    // kept for plug-ins built for an older version; use GetGFNErrorTextU8 (interface version 112)
     virtual char* WINAPI GetGFNErrorText(int GFN, char* buf, int bufSize) = 0;
 
     // vraci textovou reprezentaci systemove chyby (ERROR_XXX) v bufferu 'buf' o velikosti 'bufSize';
@@ -1567,6 +1664,7 @@ public:
     // buffer je dimenzovany na minimalne 10 textu, pak teprve hrozi prepis; pokud potrebujete text
     // pouzit az pozdeji, doporucujeme jej zkopirovat do lokalniho bufferu o velikosti MAX_PATH + 20)
     // mozne volat z libovolneho threadu
+    // encoding: buf (out) - UTF-8
     virtual char* WINAPI GetErrorText(int err, char* buf = NULL, int bufSize = 0) = 0;
 
     // vraci vnitrni barvu Salamandera, 'color' je konstanta barvy (viz SALCOL_XXX)
@@ -1579,6 +1677,7 @@ public:
     // 'name' muze byt i prazdny string, pokud se nema nic focusit;
     // omezeni: hlavni thread + mimo metody CPluginFSInterfaceAbstract a CPluginDataInterfaceAbstract
     // (hrozi napr. zavreni FS otevreneho v panelu - metode by mohl prestat existovat 'this')
+    // encoding: path, name - UTF-8
     virtual void WINAPI FocusNameInPanel(int panel, const char* path, const char* name) = 0;
 
     // zmena cesty v panelu - vstupem muze byt absolutni i relativni UNC (\\server\share\path)
@@ -1596,6 +1695,7 @@ public:
     // jestli odpovida plugin-fs-name a jestli metoda FS IsOurPath vraci pro zadanou cestu TRUE);
     // omezeni: hlavni thread + mimo metody CPluginFSInterfaceAbstract a CPluginDataInterfaceAbstract
     // (hrozi napr. zavreni FS otevreneho v panelu - metode by mohl prestat existovat 'this')
+    // encoding: path, suggestedFocusName - UTF-8
     virtual BOOL WINAPI ChangePanelPath(int panel, const char* path, int* failReason = NULL,
                                         int suggestedTopIndex = -1,
                                         const char* suggestedFocusName = NULL,
@@ -1615,6 +1715,7 @@ public:
     // se podarilo vylistovat pozadovanou cestu (nezkracenou/nezmenenou)
     // omezeni: hlavni thread + mimo metody CPluginFSInterfaceAbstract a CPluginDataInterfaceAbstract
     // (hrozi napr. zavreni FS otevreneho v panelu - metode by mohl prestat existovat 'this')
+    // encoding: path, suggestedFocusName - UTF-8
     virtual BOOL WINAPI ChangePanelPathToDisk(int panel, const char* path, int* failReason = NULL,
                                               int suggestedTopIndex = -1,
                                               const char* suggestedFocusName = NULL) = 0;
@@ -1638,6 +1739,7 @@ public:
     // pozadovanou cestu (nezkracenou/nezmenenou)
     // omezeni: hlavni thread + mimo metody CPluginFSInterfaceAbstract a CPluginDataInterfaceAbstract
     // (hrozi napr. zavreni FS otevreneho v panelu - metode by mohl prestat existovat 'this')
+    // encoding: archive, archivePath, suggestedFocusName - UTF-8
     virtual BOOL WINAPI ChangePanelPathToArchive(int panel, const char* archive, const char* archivePath,
                                                  int* failReason = NULL, int suggestedTopIndex = -1,
                                                  const char* suggestedFocusName = NULL,
@@ -1666,6 +1768,7 @@ public:
     // v panelu nebo otevira nove FS);
     // omezeni: hlavni thread + mimo metody CPluginFSInterfaceAbstract a CPluginDataInterfaceAbstract
     // (hrozi napr. zavreni FS otevreneho v panelu - metode by mohl prestat existovat 'this')
+    // encoding: fsUserPart, suggestedFocusName - UTF-8; fsName - ASCII
     virtual BOOL WINAPI ChangePanelPathToPluginFS(int panel, const char* fsName, const char* fsUserPart,
                                                   int* failReason = NULL, int suggestedTopIndex = -1,
                                                   const char* suggestedFocusName = NULL,
@@ -1683,6 +1786,7 @@ public:
     // metody); vraci TRUE pokud se podarilo vylistovat pozadovanou cestu (nezkracenou/nezmenenou)
     // omezeni: hlavni thread + mimo metody CPluginFSInterfaceAbstract a CPluginDataInterfaceAbstract
     // (hrozi napr. zavreni FS otevreneho v panelu - metode by mohl prestat existovat 'this')
+    // encoding: suggestedFocusName - UTF-8
     virtual BOOL WINAPI ChangePanelPathToDetachedFS(int panel, CPluginFSInterfaceAbstract* detachedFS,
                                                     int* failReason = NULL, int suggestedTopIndex = -1,
                                                     const char* suggestedFocusName = NULL) = 0;
@@ -1750,10 +1854,12 @@ public:
     // vraci TRUE pokud zdvojenim nedoslo ke ztrate znaku z konce retezce (buffer byl dost
     // veliky)
     // mozne volat z libovolneho threadu
+    // encoding: buffer (in, out) - bytes, taken as they are
     virtual BOOL WINAPI DuplicateAmpersands(char* buffer, int bufferSize) = 0;
 
     // odstrani '&' z textu; najde-li dvojici "&&", nahradi ji jednim znakem '&'
     // mozne volat z libovolneho threadu
+    // encoding: text (in, out) - bytes, taken as they are
     virtual void WINAPI RemoveAmpersands(char* text) = 0;
 
     // ValidateVarString a ExpandVarString:
@@ -1769,6 +1875,7 @@ public:
     // pozici umisti do 'errorPos1' (offset zacatku chybne casti) a 'errorPos2' (offset konce chybne
     // casti); 'variables' je pole struktur CSalamanderVarStrEntry, ktere je ukonceno strukturou s
     // Name==NULL; 'msgParent' je parent message-boxu s chybami, je-li NULL, chyby se nevypisuji
+    // encoding: varText - bytes, taken as they are
     virtual BOOL WINAPI ValidateVarString(HWND msgParent, const char* varText, int& errorPos1, int& errorPos2,
                                           const CSalamanderVarStrEntry* variables) = 0;
     //
@@ -1800,6 +1907,7 @@ public:
     // ExpandVarString, v druhem cyklu ma parametr 'detectMaxVarWidths' hodnotu FALSE a pole
     // 'maxVarWidths' o 'maxVarWidthsCount' polozkach obsahuje predpocitane nejvetsi sirky
     // (z prvniho cyklu)
+    // encoding: varText - bytes, taken as they are; buffer (out) - UTF-8
     virtual BOOL WINAPI ExpandVarString(HWND msgParent, const char* varText, char* buffer, int bufferLen,
                                         const CSalamanderVarStrEntry* variables, void* param,
                                         BOOL ignoreEnvVarNotFoundOrTooLong = FALSE,
@@ -1833,6 +1941,8 @@ public:
     // zadny dalsi modul, vraci TRUE pokud 'module' + 'version' obsahuje dalsi modul
     // omezeni: hlavni thread (jinak muze dojit ke zmenam v konfiguraci pluginu behem
     // volani - add/remove)
+    // encoding: module (out) - a mix of code page and UTF-8; version (out) - UTF-8
+    // kept for plug-ins built for an older version; use EnumInstalledModulesU8 (interface version 112)
     virtual BOOL WINAPI EnumInstalledModules(int* index, char* module, char* version) = 0;
 
     // vola 'loadOrSaveFunc' pro load nebo save konfigurace; je-li 'load' TRUE, jde o load
@@ -1853,6 +1963,8 @@ public:
     // zobrazit hlaseni "Text was successfully copied to clipboard." (parent messageboxu bude
     // 'echoParent'); vraci TRUE pri uspechu
     // mozne volat z libovolneho threadu
+    // encoding: text - code page
+    // kept for plug-ins built for an older version and for content in a code page; use CopyTextToClipboardW
     virtual BOOL WINAPI CopyTextToClipboard(const char* text, int textLen, BOOL showEcho, HWND echoParent) = 0;
 
     // ulozi unicodovy 'text' o delce 'textLen' (-1 znamena "pouzij wcslen") na clipboard a to jak
@@ -1860,6 +1972,7 @@ public:
     // 'echo' TRUE) zobrazit hlaseni "Text was successfully copied to clipboard." (parent messageboxu
     // bude 'echoParent'); vraci TRUE pri uspechu
     // mozne volat z libovolneho threadu
+    // encoding: text - UTF-16
     virtual BOOL WINAPI CopyTextToClipboardW(const wchar_t* text, int textLen, BOOL showEcho, HWND echoParent) = 0;
 
     // spusteni prikazu menu s identifikacnim cislem 'id' v hlavnim threadu (volani
@@ -1896,6 +2009,7 @@ public:
     // e-mail, takze je nutne tuto metodu vzdy pri loadu pluginu (nejlepe v entry-pointu) znovu
     // zavolat
     // omezeni: hlavni thread (jinak muze dojit ke zmenam v konfiguraci pluginu behem volani)
+    // encoding: message, email - bytes, taken as they are
     virtual void WINAPI SetPluginBugReportInfo(const char* message, const char* email) = 0;
 
     // zjisti jestli je plugin nainstalovan (ovsem nezjisti, jestli se da naloadit - jestli ho
@@ -1903,6 +2017,7 @@ public:
     // koncovou cast plne cesty .SPL souboru pluginu (napr. "ieviewer\\ieviewer.spl" identifikuje
     // IEViewer dodavany se Salamanderem); vraci TRUE pokud je plugin nainstalovan
     // omezeni: hlavni thread (jinak muze dojit ke zmenam v konfiguraci pluginu behem volani)
+    // encoding: pluginSPL - letters compared or changed by the code-page tables (right for ASCII)
     virtual BOOL WINAPI IsPluginInstalled(const char* pluginSPL) = 0;
 
     // otevre soubor ve vieweru implementovanem v pluginu nebo internim text/hex vieweru;
@@ -1926,6 +2041,8 @@ public:
     // k odstraneni souboru z disku (jako po uzavreni vieweru)
     // omezeni: hlavni thread (jinak muze dojit ke zmenam v konfiguraci pluginu behem volani),
     // navic neni mozne volat z entry-pointu (load pluginu neni reentrantni)
+    // encoding: pluginData, rootTmpPath, fileNameInCache - UTF-8; pluginSPL - letters compared or changed by
+    //   the code-page tables (right for ASCII)
     virtual BOOL WINAPI ViewFileInPluginViewer(const char* pluginSPL,
                                                CSalamanderPluginViewerData* pluginData,
                                                BOOL useCache, const char* rootTmpPath,
@@ -1943,6 +2060,7 @@ public:
     // POZOR: pokud se vola z jineho nez hlavniho threadu, muze dojit k informovani o zmenach
     // (probiha v hlavnim threadu) dokonce drive nez skonci PostChangeOnPathNotification
     // mozne volat z libovolneho threadu
+    // encoding: path - UTF-8
     virtual void WINAPI PostChangeOnPathNotification(const char* path, BOOL includingSubdirs) = 0;
 
     // zkusi pristup na windowsovou cestu 'path' (normal nebo UNC), probiha ve vedlejsim threadu, takze
@@ -1953,6 +2071,7 @@ public:
     // ze je cesta v poradku, jinak vraci standardni windowsovy kod chyby nebo ERROR_USER_TERMINATED
     // v pripade, ze uzivatel pouzil klavesu ESC k preruseni testu
     // omezeni: hlavni thread (opakovane volani neni mozne a hl. thread tuto metodu pouziva)
+    // encoding: path - UTF-8
     virtual DWORD WINAPI SalCheckPath(BOOL echo, const char* path, DWORD err, HWND parent) = 0;
 
     // zkusi jestli je windowsova cesta 'path' pristupna, prip. obnovi sitova spojeni (pokud jde
@@ -1961,6 +2080,7 @@ public:
     // messageboxu a dialogu; 'tryNet' je TRUE pokud ma smysl zkouset obnovit sitova spojeni
     // (pri FALSE degraduje na SalCheckPath; je zde jen pro moznost optimalizace)
     // omezeni: hlavni thread (opakovane volani neni mozne a hl. thread tuto metodu pouziva)
+    // encoding: path - UTF-8
     virtual BOOL WINAPI SalCheckAndRestorePath(HWND parent, const char* path, BOOL tryNet) = 0;
 
     // slozitejsi varianta metody SalCheckAndRestorePath; zkusi jestli je windowsovou cesta 'path'
@@ -1972,6 +2092,7 @@ public:
     // se zkusila obnova sit. spojeni bez uspechu), 'cut' (TRUE pokud je vysledna cesta zkracena);
     // 'parent' je parent messageboxu; vraci TRUE pokud je vysledna cesta 'path' pristupna
     // omezeni: hlavni thread (opakovane volani neni mozne a hl. thread tuto metodu pouziva)
+    // encoding: path (in, out) - UTF-8
     virtual BOOL WINAPI SalCheckAndRestorePathWithCut(HWND parent, char* path, BOOL& tryNet, DWORD& err,
                                                       DWORD& lastErr, BOOL& pathInvalid, BOOL& cut,
                                                       BOOL donotReconnect) = 0;
@@ -2005,6 +2126,8 @@ public:
     // POZOR: pouziva SalGetFullName, proto je dobre napred zavolat metodu
     //        CSalamanderGeneralAbstract::SalUpdateDefaultDir
     // omezeni: hlavni thread (opakovane volani neni mozne a hl. thread tuto metodu pouziva)
+    // encoding: path, secondPart, nextFocus, curPath, curArchivePath (in, out) - UTF-8; errorTitle - UTF-8,
+    //   other text is read as code page
     virtual BOOL WINAPI SalParsePath(HWND parent, char* path, int& type, BOOL& isDir, char*& secondPart,
                                      const char* errorTitle, char* nextFocus, BOOL curPathIsDiskOrArchive,
                                      const char* curPath, const char* curArchivePath, int* error,
@@ -2027,6 +2150,8 @@ public:
     // ukazatel na operacni masku do bufferu 'path'; pokud je v ceste chyba, vraci metoda FALSE,
     // problem uz byl uzivateli ohlasen
     // mozne volat z libovolneho threadu
+    // encoding: path, secondPart, dirName, curDiskPath, mask (in, out) - UTF-8; title, errorTitle - UTF-8,
+    //   other text is read as code page
     virtual BOOL WINAPI SalSplitWindowsPath(HWND parent, const char* title, const char* errorTitle,
                                             int selCount, char* path, char* secondPart, BOOL pathIsDir,
                                             BOOL backslashAtEnd, const char* dirName,
@@ -2056,6 +2181,8 @@ public:
     // porovnani dvou cest (potrebna jen pokud 'curPath' neni NULL), je-li NULL pouzije se IsTheSamePath;
     // pokud je v ceste chyba, vraci metoda FALSE, problem uz byl uzivateli ohlasen
     // mozne volat z libovolneho threadu
+    // encoding: path, afterRoot, secondPart, dirName, curPath, mask, newDirs (in, out) - UTF-8; title,
+    //   errorTitle - UTF-8, other text is read as code page
     virtual BOOL WINAPI SalSplitGeneralPath(HWND parent, const char* title, const char* errorTitle,
                                             int selCount, char* path, char* afterRoot, char* secondPart,
                                             BOOL pathIsDir, BOOL backslashAtEnd, const char* dirName,
@@ -2067,6 +2194,7 @@ public:
     // zpracovavane cesty (zmeny cesty se deji jen za 'afterRoot'); vraci TRUE pokud se upravy
     // podarily, FALSE pokud se nedaji odstranit ".." (vlevo uz je root)
     // mozne volat z libovolneho threadu
+    // encoding: afterRoot (in, out) - bytes, taken as they are
     virtual BOOL WINAPI SalRemovePointsFromPath(char* afterRoot) = 0;
 
     // vraci parametr z konfigurace Salamandera; 'paramID' identifikuje o jaky parametr jde
@@ -2079,6 +2207,8 @@ public:
     //           PLUGINEVENT_CONFIGURATIONCHANGED (viz metoda CPluginInterfaceAbstract::Event)
     // omezeni: hlavni thread, zmeny konfigurace se deji jen v hl. threadu (neobsahuje jinou
     //          synchronizaci)
+    // encoding: buffer (SALCFG_INFOLINECONTENT, SALCFG_RECYCLEBINMASKS, SALCFG_IFPATHISINACCESSIBLEGOTO) (out)
+    //   - UTF-8; buffer (SALCFG_VIEWERFONT, LOGFONT.lfFaceName) (out) - code page
     virtual BOOL WINAPI GetConfigParameter(int paramID, void* buffer, int bufferSize, int* type) = 0;
 
     // meni velikost pismen ve jmene souboru (jmeno je bez cesty); 'tgtName' je buffer pro vysledek
@@ -2091,6 +2221,7 @@ public:
     // jmeno (mozne jen s format == 1, 2, 3, 4), 2 - meni jen priponu (mozne jen s
     // format == 1, 2, 3, 4)); 'isDir' je TRUE pokud jde o jmeno adresare
     // mozne volat z libovolneho threadu
+    // encoding: tgtName, srcName (in, out) - UTF-8
     virtual void WINAPI AlterFileName(char* tgtName, char* srcName, int format, int changedParts,
                                       BOOL isDir) = 0;
 
@@ -2106,6 +2237,7 @@ public:
     // 'message' muze byt vicerakova; jednotlive radky se oddeluji znakem '\n'
     // 'caption' muze byt NULL: pouzije se pak "Open Salamander"
     // 'showCloseButton' udava, zda bude okenko obsahovat tlacitko Close; ekvivalent ke klavese Escape
+    // encoding: message - UTF-8, other text is read as code page; caption - code page
     virtual void WINAPI CreateSafeWaitWindow(const char* message, const char* caption,
                                              int delay, BOOL showCloseButton, HWND hForegroundWnd) = 0;
     // zavreni okenka
@@ -2128,6 +2260,7 @@ public:
     // slouzi pro dodatecnou zmenu textu v okenku
     // POZOR: nedochazi k novemu layoutovani okna a pokud dojde k vetsimu natazeni
     // textu, bude orezan; pouzivat napriklad pro countdown: 60s, 55s, 50s, ...
+    // encoding: message - UTF-8, other text is read as code page
     virtual void WINAPI SetSafeWaitWindowText(const char* message) = 0;
 
     // najde v disk-cache existujici kopii souboru a zamkne ji (zakaze jeji zruseni); 'uniqueFileName'
@@ -2141,6 +2274,7 @@ public:
     // pouzit metodu UnlockFileInCache; plugin dava signal, ze kopii v disk-cache jiz lze zrusit);
     // pokud nebyla kopie nalezena vraci FALSE a 'tmpName' NULL (jinak vraci TRUE)
     // mozne volat z libovolneho threadu
+    // encoding: uniqueFileName - bytes, taken as they are; tmpName (out) - UTF-8
     virtual BOOL WINAPI GetFileFromCache(const char* uniqueFileName, const char*& tmpName, HANDLE fileLock) = 0;
 
     // odemkne zamek kopie souboru v disk-cache (nastavi 'fileLock' do stavu signaled, vyzve
@@ -2172,6 +2306,7 @@ public:
     //        CSalamanderGeneralAbstract::RemoveFilesFromCache("fs-name:"), jinak budou
     //        jeho kopie souboru zbytecne prekazet v disk-cache
     // mozne volat z libovolneho threadu
+    // encoding: uniqueFileName - bytes, taken as they are; nameInCache, rootTmpPath, newFileName - UTF-8
     virtual BOOL WINAPI MoveFileToCache(const char* uniqueFileName, const char* nameInCache,
                                         const char* rootTmpPath, const char* newFileName,
                                         const CQuadWord& newFileSize, BOOL* alreadyExists) = 0;
@@ -2182,6 +2317,7 @@ public:
     // souboru jeste pouziva, odstrani se az to bude mozne (az se zavrou viewery), kazdopadne uz ji
     // disk-cache nikomu neposkytne jako platnou kopii souboru (je oznacena jako out-of-date)
     // mozne volat z libovolneho threadu
+    // encoding: uniqueFileName - bytes, taken as they are
     virtual void WINAPI RemoveOneFileFromCache(const char* uniqueFileName) = 0;
 
     // odstrani z disk-cache vsechny kopie souboru, jejichz unikatni nazvy zacinaji na 'fileNamesRoot'
@@ -2192,6 +2328,7 @@ public:
     // napr. po zavreni vieweru), kazdopadne uz je disk-cache nikomu neposkytne jako platne kopie
     // souboru (jsou oznacene jako out-of-date)
     // mozne volat z libovolneho threadu
+    // encoding: fileNamesRoot - bytes, taken as they are
     virtual void WINAPI RemoveFilesFromCache(const char* fileNamesRoot) = 0;
 
     // vraci postupne konverzni tabulky (nactene ze souboru convert\XXX\convert.cfg
@@ -2207,6 +2344,8 @@ public:
     // POZOR: ukazatel 'table' pouzivat timto zpusobem (nutne pretypovani na "unsigned"):
     //        *s = table[(unsigned char)*s]
     // mozne volat z libovolneho threadu
+    // encoding: name (out) - the bytes of convert.cfg (a code page); table (out) - bytes, taken as they are
+    // kept for plug-ins built for an older version; use EnumConversionTablesU8 (interface version 112)
     virtual BOOL WINAPI EnumConversionTables(HWND parent, int* index, const char** name, const char** table) = 0;
 
     // vraci konverzni tabulku 'table' (buffer min. 256 znaku) pro konverzi 'conversion' (jmeno
@@ -2216,6 +2355,8 @@ public:
     // pokud byla konverze nalezena (jinak neni obsah 'table' platny);
     // POZOR: pouzivat timto zpusobem (nutne pretypovani na "unsigned"): *s = table[(unsigned char)*s]
     // mozne volat z libovolneho threadu
+    // encoding: table (out) - bytes, taken as they are; conversion - the bytes of convert.cfg (a code page)
+    // kept for plug-ins built for an older version; use GetConversionTableU8 (interface version 112)
     virtual BOOL WINAPI GetConversionTable(HWND parent, char* table, const char* conversion) = 0;
 
     // vraci jmeno kodove stranky pouzivane ve Windows v tomto regionu (cerpa v convert\XXX\convert.cfg
@@ -2226,6 +2367,8 @@ public:
     // (min. 101 znaku) pro jmeno kodove stranky (pokud neni v souboru convert\XXX\convert.cfg toto jmeno
     // definovane, vraci se v bufferu prazdny retezec)
     // mozne volat z libovolneho threadu
+    // encoding: codePage (out) - the bytes of convert.cfg (a code page)
+    // kept for plug-ins built for an older version; use GetWindowsCodePageU8 (interface version 112)
     virtual void WINAPI GetWindowsCodePage(HWND parent, char* codePage) = 0;
 
     // zjisti z bufferu 'pattern' o delce 'patternLen' (napr. prvnich 10000 znaku) jestli jde
@@ -2236,6 +2379,8 @@ public:
     // text); neni-li 'isText' NULL, vraci se v nem TRUE pokud jde o text; neni-li 'codePage'
     // NULL, jde o buffer (min. 101 znaku) pro jmeno kodove stranky (nejpravdepodobnejsi)
     // mozne volat z libovolneho threadu
+    // encoding: pattern - bytes, taken as they are; codePage (out) - the bytes of convert.cfg (a code page)
+    // kept for plug-ins built for an older version; use RecognizeFileTypeU8 (interface version 112)
     virtual void WINAPI RecognizeFileType(HWND parent, const char* pattern, int patternLen, BOOL forceText,
                                           BOOL* isText, char* codePage) = 0;
 
@@ -2245,6 +2390,7 @@ public:
     // na libovolne casti a testovat je postupne); vraci TRUE pokud jde o ANSI text (jinak
     // je obsah bufferu 'text' binarni)
     // mozne volat z libovolneho threadu
+    // encoding: text - bytes, taken as they are
     virtual BOOL WINAPI IsANSIText(const char* text, int textLen) = 0;
 
     // zavola funkci 'callback' s parametry 'param' a funkci pro ziskavani oznacenych
@@ -2292,6 +2438,8 @@ public:
     // (neni-li NULL) obsahuje stav prikazu (TRUE/FALSE pokud je enabled/disabled), 'type'
     // (neni-li NULL) obsahuje typ prikazu (viz popis konstant sctyXXX)
     // mozne volat z libovolneho threadu
+    // encoding: nameBuf (out) - code page
+    // kept for plug-ins built for an older version; use EnumSalamanderCommandsU8 (interface version 112)
     virtual BOOL WINAPI EnumSalamanderCommands(int* index, int* salCmd, char* nameBuf, int nameBufSize,
                                                BOOL* enabled, int* type) = 0;
 
@@ -2303,6 +2451,8 @@ public:
     // pokud je enabled/disabled), 'type' (neni-li NULL) obsahuje typ prikazu (viz popis konstant
     // sctyXXX)
     // mozne volat z libovolneho threadu
+    // encoding: nameBuf (out) - code page
+    // kept for plug-ins built for an older version; use GetSalamanderCommandU8 (interface version 112)
     virtual BOOL WINAPI GetSalamanderCommand(int salCmd, char* nameBuf, int nameBufSize, BOOL* enabled,
                                              int* type) = 0;
 
@@ -2366,6 +2516,7 @@ public:
     // Vraci TRUE v pripade uspechu, jinak FALSE; vzdy nastavi 'varPlacementsCount' na
     // pocet zpracovanych promennych.
     // mozne volat z libovolneho threadu
+    // encoding: text (in, out) - bytes, taken as they are
     virtual BOOL WINAPI LookForSubTexts(char* text, DWORD* varPlacements, int* varPlacementsCount) = 0;
 
     // cekani (maximalne 0.2 sekundy) na pusteni klavesy ESC; pouziva se pokud plugin obsahuje
@@ -2629,6 +2780,7 @@ public:
     //       13, 1: "%d souboru a %d adresar"
     //
     // method can be called from any thread
+    // encoding: buffer, format (in, out) - bytes, taken as they are
     virtual int WINAPI ExpandPluralString(char* buffer, int bufferSize, const char* format,
                                           int parametersCount, const CQuadWord* parametersArray) = 0;
 
@@ -2641,6 +2793,8 @@ public:
     // textu; 'forDlgCaption' je TRUE/FALSE pokud je/neni text urceny pro titulek dialogu
     // (v anglictine nutna velka pocatecni pismena)
     // mozne volat z libovolneho threadu
+    // encoding: buffer (out) - code page
+    // kept for plug-ins built for an older version; use ExpandPluralFilesDirsU8 (interface version 112)
     virtual int WINAPI ExpandPluralFilesDirs(char* buffer, int bufferSize, int files, int dirs,
                                              int mode, BOOL forDlgCaption) = 0;
 
@@ -2656,6 +2810,8 @@ public:
     // Tandem Commander, feature 157: the text is UTF-8 (it was a code-page template around UTF-8
     // numbers, i.e. neither) - the information line takes UTF-8; show it elsewhere with a wide API
     // or a core service that takes UTF-8.
+    // encoding: buffer (out) - UTF-8
+    // kept for plug-ins built for an older version; use ExpandPluralBytesFilesDirsU8 (interface version 112)
     virtual int WINAPI ExpandPluralBytesFilesDirs(char* buffer, int bufferSize,
                                                   const CQuadWord& selectedBytes, int files, int dirs,
                                                   BOOL useSubTexts) = 0;
@@ -2676,6 +2832,7 @@ public:
     // Tandem Commander, feature 134: the whole text is UTF-8 (it was a code-page word around a
     // UTF-8 name, i.e. neither). Wrap it in a UTF-8 template and show it with a wide API or a
     // core service that takes UTF-8.
+    // encoding: sourceDescr (out) - UTF-8; fileOrDirName - UTF-8
     virtual void WINAPI GetCommonFSOperSourceDescr(char* sourceDescr, int sourceDescrSize,
                                                    int panel, int selectedFiles, int selectedDirs,
                                                    const char* fileOrDirName, BOOL isDir,
@@ -2686,6 +2843,7 @@ public:
     // pokud se do bufferu oba retezce nevejdou, jsou zkraceny (vzdy tak, aby se
     // veslo co nejvice znaku z obou retezu)
     // mozne volat z libovolneho threadu
+    // encoding: dstStr, srcStr (in, out) - bytes, taken as they are
     virtual void WINAPI AddStrToStr(char* dstStr, int dstBufSize, const char* srcStr) = 0;
 
     // zjisti jestli je mozne retezec 'fileNameComponent' pouzit jako komponentu
@@ -2693,6 +2851,7 @@ public:
     // BYTES; a valid name may have up to 765 bytes of UTF-8, prazdny retezec, retezce znaku '.', retezce white-spaces,
     // znaky "*?\\/<>|\":" a jednoducha jmena typu "prn" a "prn  .txt")
     // mozne volat z libovolneho threadu
+    // encoding: fileNameComponent - UTF-8
     virtual BOOL WINAPI SalIsValidFileNameComponent(const char* fileNameComponent) = 0;
 
     // pretvori retezec 'fileNameComponent' tak, aby mohl byt pouzity jako komponenta
@@ -2704,6 +2863,7 @@ public:
     // rozsirit alespon o jeden znak (maximalne se vsak z 'fileNameComponent'
     // pouzije MAX_PATH bytu)
     // mozne volat z libovolneho threadu
+    // encoding: fileNameComponent (in, out) - UTF-8
     virtual void WINAPI SalMakeValidFileNameComponent(char* fileNameComponent) = 0;
 
     // vraci TRUE pokud je zdroj enumerace panel, v 'panel' pak vraci PANEL_LEFT nebo
@@ -2736,6 +2896,7 @@ public:
     // mozne volat z libovolneho threadu; POZOR: pouziti z hlavniho threadu nedava smysl
     // (Salamander je pri volani metody pluginu zaneprazdeny, takze vzdy vrati FALSE + TRUE
     // v 'srcBusy')
+    // encoding: lastFileName, fileName (in, out) - UTF-8
     virtual BOOL WINAPI GetNextFileNameForViewer(int srcUID, int* lastFileIndex, const char* lastFileName,
                                                  BOOL preferSelected, BOOL onlyAssociatedExtensions,
                                                  char* fileName, BOOL* noMoreFiles, BOOL* srcBusy) = 0;
@@ -2763,6 +2924,7 @@ public:
     // mozne volat z libovolneho threadu; POZOR: pouziti z hlavniho threadu nedava smysl
     // (Salamander je pri volani metody pluginu zaneprazdeny, takze vzdy vrati FALSE + TRUE
     // v 'srcBusy')
+    // encoding: lastFileName, fileName (in, out) - UTF-8
     virtual BOOL WINAPI GetPreviousFileNameForViewer(int srcUID, int* lastFileIndex, const char* lastFileName,
                                                      BOOL preferSelected, BOOL onlyAssociatedExtensions,
                                                      char* fileName, BOOL* noMoreFiles, BOOL* srcBusy) = 0;
@@ -2781,6 +2943,7 @@ public:
     // mozne volat z libovolneho threadu; POZOR: pouziti z hlavniho threadu nedava smysl
     // (Salamander je pri volani metody pluginu zaneprazdeny, takze vzdy vrati FALSE + TRUE
     // v 'srcBusy')
+    // encoding: lastFileName - UTF-8
     virtual BOOL WINAPI IsFileNameForViewerSelected(int srcUID, int lastFileIndex,
                                                     const char* lastFileName,
                                                     BOOL* isFileSelected, BOOL* srcBusy) = 0;
@@ -2799,6 +2962,7 @@ public:
     // mozne volat z libovolneho threadu; POZOR: pouziti z hlavniho threadu nedava smysl
     // (Salamander je pri volani metody pluginu zaneprazdeny, takze vzdy vrati FALSE + TRUE
     // v 'srcBusy')
+    // encoding: lastFileName - UTF-8
     virtual BOOL WINAPI SetSelectionOnFileNameForViewer(int srcUID, int lastFileIndex,
                                                         const char* lastFileName, BOOL select,
                                                         BOOL* srcBusy) = 0;
@@ -2810,6 +2974,7 @@ public:
     // odkaz
     // omezeni: hlavni thread (sdilene historie se v jinem threadu nedaji pouzivat, pristup
     // do nich neni nijak synchronizovany)
+    // encoding: historyArr (out) - UTF-8
     virtual BOOL WINAPI GetStdHistoryValues(int historyID, char*** historyArr, int* historyItemsCount) = 0;
 
     // prida do sdilene historie ('historyArr'+'historyItemsCount') naalokovanou kopii
@@ -2819,6 +2984,7 @@ public:
     // omezeni: hlavni thread (sdilene historie se v jinem threadu nedaji pouzivat, pristup
     // do nich neni nijak synchronizovany)
     // POZNAMKA: pokud se pouziva pro jine nez sdilene historie, je mozne volat v libovolnem threadu
+    // encoding: historyArr, value (in, out) - UTF-8
     virtual void WINAPI AddValueToStdHistoryValues(char** historyArr, int historyItemsCount,
                                                    const char* value, BOOL caseSensitiveValue) = 0;
 
@@ -2827,6 +2993,7 @@ public:
     // omezeni: hlavni thread (sdilene historie se v jinem threadu nedaji pouzivat, pristup
     // do nich neni nijak synchronizovany)
     // POZNAMKA: pokud se pouziva pro jine nez sdilene historie, je mozne volat v libovolnem threadu
+    // encoding: historyArr - UTF-8, other text is read as code page
     virtual void WINAPI LoadComboFromStdHistoryValues(HWND combo, char** historyArr, int historyItemsCount) = 0;
 
     // zjisti barevnou hloubku aktualniho zobrazeni a je-li vice nez 8-bit (256 barev), vraci TRUE
@@ -2872,6 +3039,7 @@ public:
     // otevrenim Unpack dialogu vede jen ke zmene parametru 'unpackMask';
     // 'unpackMask' ovlivnuje masku "Unpack files": NULL=default, jinak text masky
     // omezeni: hlavni thread
+    // encoding: unpackMask - UTF-8
     virtual void WINAPI PostOpenUnpackDlgForThisPlugin(const char* unpackMask) = 0;
 
     // vytvoreni souboru se jmenem 'fileName' pres klasicke volani Win32 API
@@ -2884,6 +3052,7 @@ public:
     // vraci handle souboru nebo pri chybe INVALID_HANDLE_VALUE (vraci v 'err'
     // (neni-li NULL) kod Windows chyby)
     // mozne volat z libovolneho threadu
+    // encoding: fileName - UTF-8
     virtual HANDLE WINAPI SalCreateFileEx(const char* fileName, DWORD desiredAccess, DWORD shareMode,
                                           DWORD flagsAndAttributes, DWORD* err) = 0;
 
@@ -2898,6 +3067,7 @@ public:
     // jiny adresar); vraci TRUE pri uspechu, pri chybe FALSE (vraci v 'err'
     // (neni-li NULL) kod Windows chyby)
     // mozne volat z libovolneho threadu
+    // encoding: name - UTF-8
     virtual BOOL WINAPI SalCreateDirectoryEx(const char* name, DWORD* err) = 0;
 
     // umozni odpojit/pripojit sledovani zmen (jen pro windows cesty a cesty do archivu)
@@ -3009,6 +3179,7 @@ public:
     //
     //   Method can be called from any thread.
     //
+    // encoding: path - UTF-8, other text is read as code page
     virtual BOOL WINAPI GetFileIcon(const char* path, BOOL pathIsPIDL,
                                     HICON* hIcon, int iconSize, BOOL fallbackToDefIcon,
                                     BOOL defIconIsDir) = 0;
@@ -3018,6 +3189,7 @@ public:
     //   file exists. If the file does not exist, it returns 0. FileExists only checks
     //   the existence of files, directories are ignored.
     // lze volat z libovolneho threadu
+    // encoding: fileName - UTF-8
     virtual BOOL WINAPI FileExists(const char* fileName) = 0;
 
     // provede zmenu cesty v panelu na posledni znamou diskovou cestu, pokud neni pristupna,
@@ -3034,6 +3206,7 @@ public:
     // k volajicimu pluginu
     // 'name' musi byt pouze nazev souboru, ne s plnou nebo relativni cestou
     // omezeni: hlavni thread
+    // encoding: name - UTF-8
     virtual BOOL WINAPI IsArchiveHandledByThisPlugin(const char* name) = 0;
 
     // slouzi jako LR_xxx parametr pro API funkci LoadImage()
@@ -3047,6 +3220,7 @@ public:
     // je pripona souboru (ukazatel za tecku), nesmi byt NULL; vraci 1 pokud jde o link, jinak
     // vraci 0; POZNAMKA: pouziva se pro plneni CFileData::IsLink
     // lze volat z libovolneho threadu
+    // encoding: fileExtension - ASCII
     virtual int WINAPI IsFileLink(const char* fileExtension) = 0;
 
     // vrati ILC_COLOR??? podle verze Windows - odladene pro pouziti imagelistu v listviewech
@@ -3059,12 +3233,17 @@ public:
     // funkce neotevre okenko a tise se vrati z FALSE a CommDlgExtendedError() vraci FNERR_INVALIDFILENAME.
     // Nasledujici dve funkce v tomto pripade zavolaji API jeste jednou, ale s "bezpecne"
     // existujici cestou (Documents, pripadne Desktop).
+    // encoding: OPENFILENAME (all strings, lpstrFile also out) (in, out) - code page
+    // kept for plug-ins built for an older version; use SafeGetOpenFileNameW (or SplGetFileNameU8) (interface version 112)
     virtual BOOL WINAPI SafeGetOpenFileName(LPOPENFILENAME lpofn) = 0;
+    // encoding: OPENFILENAME (all strings, lpstrFile also out) (in, out) - code page
+    // kept for plug-ins built for an older version; use SafeGetSaveFileNameW (or SplGetFileNameU8) (interface version 112)
     virtual BOOL WINAPI SafeGetSaveFileName(LPOPENFILENAME lpofn) = 0;
 
     // plugin musi pred pouzitim OpenHtmlHelp() zadat Salamanderovi jmeno sveho .chm souboru
     // bez cesty (napr. "demoplug.chm")
     // lze volat z libovolneho threadu, ale je potreba vyloucit soucasne volani s OpenHtmlHelp()
+    // encoding: chmName - UTF-8
     virtual void WINAPI SetHelpFileName(const char* chmName) = 0;
 
     // otevre HTML help pluginu, jazyk helpu (adresar s .chm soubory) vybira takto:
@@ -3084,6 +3263,7 @@ public:
     // pokud se podari ziskat "volume name" (GUID svazku) u obou cest, coz pripada v uvahu jen pro
     // lokalni cesty pod W2K nebo novejsimi z rady NT)
     // mozne volat z libovolneho threadu
+    // encoding: path1, path2 - UTF-8
     virtual BOOL WINAPI PathsAreOnTheSameVolume(const char* path1, const char* path2,
                                                 BOOL* resIsOnlyEstimation) = 0;
 
@@ -3123,6 +3303,7 @@ public:
     // jej zkopirovat do lokalniho bufferu); je-li 'module' NULL nebo 'resID' neni v modulu,
     // vraci se text "ERROR LOADING STRING" (a debug/SDK verze vypise TRACE_E)
     // mozne volat z libovolneho threadu
+    // encoding: result - code page
     virtual char* WINAPI LoadStr(HINSTANCE module, int resID) = 0;
 
     // nacte z resourcu modulu 'module' text s ID 'resID'; vraci text v internim bufferu (hrozi
@@ -3132,6 +3313,7 @@ public:
     // jej zkopirovat do lokalniho bufferu); je-li 'module' NULL nebo 'resID' neni v modulu,
     // vraci se text L"ERROR LOADING WIDE STRING" (a debug/SDK verze vypise TRACE_E)
     // mozne volat z libovolneho threadu
+    // encoding: result - UTF-16
     virtual WCHAR* WINAPI LoadStrW(HINSTANCE module, int resID) = 0;
 
     // zmena cesty v panelu na uzivatelem zvolenou "zachranou" cestu (viz
@@ -3161,6 +3343,7 @@ public:
     // prikaz Map Network Drive z kontextoveho menu), pokud se v nem vraci nula, k zadnemu novemu
     // mapovani nedoslo
     // omezeni: hlavni thread
+    // encoding: netPath - UTF-8; newlyMappedDrive (out) - ASCII
     virtual void WINAPI OpenNetworkContextMenu(HWND parent, int panel, BOOL forItems, int menuX,
                                                int menuY, const char* netPath,
                                                char* newlyMappedDrive) = 0;
@@ -3170,6 +3353,7 @@ public:
     // 'buffer' v bytech; vraci TRUE pokud zdvojenim nedoslo ke ztrate znaku z konce retezce
     // (buffer byl dost veliky)
     // mozne volat z libovolneho threadu
+    // encoding: buffer (in, out) - bytes, taken as they are
     virtual BOOL WINAPI DuplicateBackslashes(char* buffer, int bufferSize) = 0;
 
     // ukaze v panelu 'panel' throbber (animace informujici uzivatele o aktivite souvisejici
@@ -3185,6 +3369,7 @@ public:
     // to uz je FS v panelu (jestli se ma nebo nema throbber zobrazit se muze urcit predem
     // v ChangePath nebo ListCurrentPath)
     // omezeni: hlavni thread
+    // encoding: tooltip - UTF-8, other text is read as code page
     virtual int WINAPI StartThrobber(int panel, const char* tooltip, int delay) = 0;
 
     // schova throbber s identifikacnim cislem 'id'; vraci TRUE pokud dojde ke schovani
@@ -3212,6 +3397,7 @@ public:
     // pred refreshem (u FS to znamena tesne po uspesnem volani ListCurrentPath, u archivu
     // je to po otevreni a vylistovani archivu, u disku je to po overeni pristupnosti cesty)
     // omezeni: hlavni thread
+    // encoding: tooltip - UTF-8, other text is read as code page
     virtual void WINAPI ShowSecurityIcon(int panel, BOOL showIcon, BOOL isLocked,
                                          const char* tooltip) = 0;
 
@@ -3237,6 +3423,7 @@ public:
     // feature 519: lpLocalName, lpRemoteName and lpProvider are UTF-8 (interface 104) and reach Windows
     // whole through WNetAddConnection2W (ERROR_INVALID_NAME for text that is not UTF-8); the other
     // string field (lpComment) is not read, as WNetAddConnection2 never read it
+    // encoding: NETRESOURCE lpLocalName, lpRemoteName, lpProvider - UTF-8
     virtual DWORD WINAPI SalWNetAddConnection2Interactive(LPNETRESOURCE lpNetResource) = 0;
 
     //
@@ -3331,6 +3518,7 @@ public:
     //
     // Remarks
     //   Method can be called from main thread only.
+    // encoding: lockReason - UTF-8, other text is read as code page
     virtual void WINAPI LockMainWindow(BOOL lock, HWND hToolWnd, const char* lockReason) = 0;
 
     // jen pro pluginy "dynamic menu extension" (viz FUNCTION_DYNAMICMENUEXT):
@@ -3352,6 +3540,8 @@ public:
     //
     //   Remarks
     //   Method can be called from main thread only.
+    // encoding: hotKeyText (out) - code page
+    // kept for plug-ins built for an older version; use GetMenuItemHotKeyU8 (interface version 112)
     virtual BOOL WINAPI GetMenuItemHotKey(int id, WORD* hotKey, char* hotKeyText, int hotKeyTextSize) = 0;
 
     // nase varianty funkci RegQueryValue a RegQueryValueEx, narozdil od API variant
@@ -3360,7 +3550,9 @@ public:
     //        jen u REG_MULTI_SZ) znaky vic pro pripad, ze by string bylo potreba
     //        zakoncit nulou/nulami
     // mozne volat z libovolneho threadu
+    // encoding: lpSubKey, lpData (in, out) - code page
     virtual LONG WINAPI SalRegQueryValue(HKEY hKey, LPCSTR lpSubKey, LPSTR lpData, PLONG lpcbData) = 0;
+    // encoding: lpValueName, lpData (in, out) - code page
     virtual LONG WINAPI SalRegQueryValueEx(HKEY hKey, LPCSTR lpValueName, LPDWORD lpReserved,
                                            LPDWORD lpType, LPBYTE lpData, LPDWORD lpcbData) = 0;
 
@@ -3370,6 +3562,7 @@ public:
     // konci reseni nemame, ale aspon se to nezjistuje od jineho souboru - windowsova verze
     // orizne mezery a pracuje tak s jinym souborem/adresarem)
     // mozne volat z libovolneho threadu
+    // encoding: fileName - UTF-8
     virtual DWORD WINAPI SalGetFileAttributes(const char* fileName) = 0;
 
     // zatim neexistuje Win32 API pro detekci SSD, takze se jejich detekovani provadi heuristikou
@@ -3381,16 +3574,19 @@ public:
     // 2000/XP/Vista (Salamander 2.5 pracuje jen s junction-pointy); 'path' je cesta, pro kterou
     // zjistujeme informace; pokud cesta vede pres sitovou cestu, tise vraci FALSE
     // mozne volat z libovolneho threadu
+    // encoding: path - UTF-8
     virtual BOOL WINAPI IsPathOnSSD(const char* path) = 0;
 
     // vraci TRUE, pokud jde o UNC cestu (detekuje oba formaty: \\server\share i \\?\UNC\server\share)
     // mozne volat z libovolneho threadu
+    // encoding: path - bytes, taken as they are
     virtual BOOL WINAPI IsUNCPath(const char* path) = 0;
 
     // nahradi substy v ceste 'resPath' jejich cilovymi cestami (prevod na cestu bez SUBST drive-letters);
     // 'resPath' musi ukazovat na buffer o minimalne 'MAX_PATH' znacich
     // vraci TRUE pri uspechu, FALSE pri chybe
     // mozne volat z libovolneho threadu
+    // encoding: resPath (in, out) - UTF-8
     virtual BOOL WINAPI ResolveSubsts(char* resPath) = 0;
 
     // volat jen pro cesty 'path', jejichz root (po odstraneni substu) je DRIVE_FIXED (jinde nema smysl hledat
@@ -3413,6 +3609,7 @@ public:
     // 2 (JUNCTION POINT), 3 (SYMBOLIC LINK); v 'netPath' (neni-li NULL) vracime sitovou cestu, na kterou
     // vede aktualni (posledni) lokalni symlink v ceste - v teto situaci se root sitove cesty vraci v 'resPath'
     // mozne volat z libovolneho threadu
+    // encoding: path - UTF-8; resPath, rootOrCurReparsePoint, junctionOrSymlinkTgt, netPath (out) - UTF-8
     virtual void WINAPI ResolveLocalPathWithReparsePoints(char* resPath, const char* path,
                                                           BOOL* cutResPathIsPossible,
                                                           BOOL* rootOrCurReparsePointSet,
@@ -3425,6 +3622,7 @@ public:
     // uspechu, vrati TRUE a nastavi 'mountPoint' a 'guidPath' (pokud jsou ruzne od NULL, musi
     // odkazovat na buffery o velikosti minimalne MAX_PATH; retezce budou zakonceny zpetnym lomitkem).
     // mozne volat z libovolneho threadu
+    // encoding: path - UTF-8; mountPoint, guidPath (out) - UTF-8
     virtual BOOL WINAPI GetResolvedPathMountPointAndGUID(const char* path, char* mountPoint, char* guidPath) = 0;
 
     // nahradi v retezci posledni znak '.' decimalnim separatorem ziskanym ze systemu LOCALE_SDECIMAL
@@ -3433,6 +3631,7 @@ public:
     // mozne volat z libovolneho threadu
     // encoding (feature 067, documentation only): the separator is spliced in
     // as UTF-8 bytes (ASCII ','/'.' on all shipped locales)
+    // encoding: buffer (in, out) - UTF-8
     virtual BOOL WINAPI PointToLocalDecimalSeparator(char* buffer, int bufferSize) = 0;
 
     // nastavi pro tento plugin pole icon-overlays; po nastaveni muze plugin v listingach vracet
@@ -3453,6 +3652,7 @@ public:
 
     // popis viz SalGetFileSize(), prvni rozdil je, ze se soubor zadava plnou cestou;
     // druhy je, ze 'err' muze byt NULL, pokud nestojime o kod chyby;
+    // encoding: fileName - UTF-8
     virtual BOOL WINAPI SalGetFileSize2(const char* fileName, CQuadWord& size, DWORD* err) = 0;
 
     // zjisti velikost souboru, na ktery vede symlink 'fileName'; velikost vraci v 'size';
@@ -3465,12 +3665,14 @@ public:
     // uzivatel stiskl Ignore; pri chybe a stisku Cancel v okne s chybou vraci FALSE a
     // v 'cancel' vraci TRUE;
     // mozne volat z libovolneho threadu
+    // encoding: fileName - UTF-8
     virtual BOOL WINAPI GetLinkTgtFileSize(HWND parent, const char* fileName, CQuadWord* size,
                                            BOOL* cancel, BOOL* ignoreAll) = 0;
 
     // smaze link na adresar (junction point, symbolic link, mount point); pri uspechu
     // vraci TRUE; pri chybe vraci FALSE a neni-li 'err' NULL, vraci kod chyby v 'err'
     // mozne volat z libovolneho threadu
+    // encoding: name - UTF-8
     virtual BOOL WINAPI DeleteDirLink(const char* name, DWORD* err) = 0;
 
     // pokud ma soubor/adresar 'name' read-only atribut, pokusime se ho vypnout
@@ -3481,6 +3683,7 @@ public:
     // k zbytecne velke zmene atributu na zbyvajicich hardlinkach souboru (atributy
     // vsechny hardlinky sdili)
     // mozne volat z libovolneho threadu
+    // encoding: name - UTF-8
     virtual BOOL WINAPI ClearReadOnlyAttr(const char* name, DWORD attr = -1) = 0;
 
     // zjisti, jestli prave probiha critical shutdown (nebo log off), pokud ano, vraci TRUE;
@@ -3606,6 +3809,7 @@ public:
     // without a trailing backslash, created if missing; FALSE (and buf[0] = 0) when 'bufSize'
     // (in WCHARs) is too small or the folder cannot be created - a path is never cut
     // can be called from any thread
+    // encoding: buf (out) - UTF-16
     virtual BOOL WINAPI GetUserDataFolderW(int kind, WCHAR* buf, int bufSize) = 0;
 
     // a suffix for the names of kernel objects (mutexes, events, file mappings) a plugin shares
@@ -3613,6 +3817,7 @@ public:
     // in the portable one (copies from different folders never see each other); ASCII, at most 20
     // characters + the terminator; FALSE when 'bufSize' is too small
     // can be called from any thread
+    // encoding: buf (out) - ASCII
     virtual BOOL WINAPI GetInstanceScopeSuffix(char* buf, int bufSize) = 0;
 
     // ------------------------------------------------------------------------
@@ -3632,6 +3837,7 @@ public:
     // FALSE (and text[0] = 0 when 'textSize' > 0) when 'text' or 'flags' is NULL or the term does
     // not fit 'textSize' - a term is never cut; an empty term is TRUE with text[0] = 0
     // can be called from any thread
+    // encoding: text (out) - UTF-16
     virtual BOOL WINAPI GetViewerFindStateW(WCHAR* text, int textSize, DWORD* flags) = 0;
 
     // writes the viewer find state: the term 'text' (UTF-16, terminated, not empty) to be searched
@@ -3641,6 +3847,7 @@ public:
     // when 'text' is NULL or empty or the term does not fit the program's state (more than 200
     // UTF-8 bytes) - a term is never cut
     // can be called from any thread
+    // encoding: text - UTF-16
     virtual BOOL WINAPI SetViewerFindStateW(const WCHAR* text, DWORD flags) = 0;
 
     // ------------------------------------------------------------------------
@@ -3659,22 +3866,26 @@ public:
     // Viewers), as the Find window's View does; FALSE: no or a relative name, or the request
     // could not be queued (a missing file is checked when the request runs)
     // can be called from any thread
+    // encoding: fullName - UTF-16
     virtual BOOL WINAPI ViewFileW(const WCHAR* fullName) = 0;
 
     // opens 'fullName' with the editor of the user's F4 associations (Options > Editors), as the
     // Find window's Edit does; FALSE as ViewFileW
     // can be called from any thread
+    // encoding: fullName - UTF-16
     virtual BOOL WINAPI EditFileW(const WCHAR* fullName) = 0;
 
     // opens the Command Shell (feature 071, Options > Command Shell) in 'folder'; FALSE: no or a
     // relative folder, or the request could not be queued
     // can be called from any thread
+    // encoding: folder - UTF-16
     virtual BOOL WINAPI OpenCommandShellW(const WCHAR* folder) = 0;
 
     // compares two files in File Comparator, loading the plug-in when it is not loaded; FALSE: a
     // name is missing or relative, or the request could not be queued (a File Comparator that is
     // not installed is reported when the request runs)
     // can be called from any thread
+    // encoding: first, second - UTF-16
     virtual BOOL WINAPI CompareFilesW(const WCHAR* first, const WCHAR* second) = 0;
 
     // the icon style chosen in Options > Appearance: SAL_ICONSET_FLUENT or SAL_ICONSET_CLASSIC

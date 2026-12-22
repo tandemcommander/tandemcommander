@@ -35,11 +35,13 @@ class CSalamanderBuildMenuAbstract
 public:
     // ikony se zadavaji metodou CSalamanderBuildMenuAbstract::SetIconListForMenu, zbytek
     // popisu viz CSalamanderConnectAbstract::AddMenuItem
+    // encoding: name - UTF-8, other text is read as code page
     virtual void WINAPI AddMenuItem(int iconIndex, const char* name, DWORD hotKey, int id, BOOL callGetState,
                                     DWORD state_or, DWORD state_and, DWORD skillLevel) = 0;
 
     // ikony se zadavaji metodou CSalamanderBuildMenuAbstract::SetIconListForMenu, zbytek
     // popisu viz CSalamanderConnectAbstract::AddSubmenuStart
+    // encoding: name - UTF-8, other text is read as code page
     virtual void WINAPI AddSubmenuStart(int iconIndex, const char* name, int id, BOOL callGetState,
                                         DWORD state_or, DWORD state_and, DWORD skillLevel) = 0;
 

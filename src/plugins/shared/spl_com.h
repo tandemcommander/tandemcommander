@@ -200,6 +200,7 @@ struct CQuadWord
 #define ICONOVERLAYINDEX_NOTUSED 15 // hodnota pro CFileData::IconOverlayIndex v pripade, ze ikona nema overlay
 
 // zaznam kazdeho souboru a adresare v Salamanderovi (zakladni data o souboru/adresari)
+// encoding: Name, Ext (in, out) - UTF-8; DosName (in, out) - UTF-8
 struct CFileData // nesmi sem prijit destruktor !
 {
     char* Name;                    // naalokovane jmeno souboru (bez cesty), nutne alokovat na heapu
@@ -313,6 +314,7 @@ public:
     // neni-li 'pluginData' NULL, pouziva se 'pluginData' pri zakladani novych adresaru (pokud
     // 'path' neexistuje), viz CPluginDataInterfaceAbstract::GetFileDataForNewDir;
     // kontrola unikatnosti jmena souboru na ceste 'path' se neprovadi
+    // encoding: path, file - UTF-8
     virtual BOOL WINAPI AddFile(const char* path, CFileData& file, CPluginDataInterfaceAbstract* pluginData) = 0;
 
     // prida adresar na zadanou cestu (relativni k tomuto "salamander-adresari"), vraci uspech
@@ -329,6 +331,7 @@ public:
     // specialita pro FS (nebo objekt alokovany pres CSalamanderGeneralAbstract::AllocSalamanderDirectory
     // s 'isForFS'==TRUE): je-li dir.Name "..", je adresar pridan jako up-dir (muze byt jen jeden,
     // zobrazuje se vzdy na zacatku listingu a ma specialni ikonu)
+    // encoding: path, dir - UTF-8
     virtual BOOL WINAPI AddDir(const char* path, CFileData& dir, CPluginDataInterfaceAbstract* pluginData) = 0;
 
     // vraci pocet souboru v objektu
@@ -338,9 +341,11 @@ public:
     virtual int WINAPI GetDirsCount() const = 0;
 
     // vraci soubor z indexu 'index', vracena data lze pouzit jen pro cteni
+    // encoding: result - UTF-8
     virtual CFileData const* WINAPI GetFile(int index) const = 0;
 
     // vraci adresar z indexu 'index', vracena data lze pouzit jen pro cteni
+    // encoding: result - UTF-8
     virtual CFileData const* WINAPI GetDir(int index) const = 0;
 
     // vraci objekt CSalamanderDirectory pro adresar z indexu 'index', vraceny objekt lze
@@ -388,6 +393,7 @@ public:
 // SALENUM_CANCEL pokud se pri chybe uzivatel rozhodl pro zruseni operace (cancel), zaroven
 // enumerator vraci NULL (konci); v 'errorOccured' (neni-li NULL) se vraci SALENUM_SUCCESS pokud
 // zadna chyba nenastala
+// encoding: result (name), fileData (out) - UTF-8
 typedef const char*(WINAPI* SalEnumSelection)(HWND parent, int enumFiles, BOOL* isDir, CQuadWord* size,
                                               const CFileData** fileData, void* param, int* errorOccured);
 
@@ -414,6 +420,7 @@ typedef const char*(WINAPI* SalEnumSelection)(HWND parent, int enumFiles, BOOL* 
 // vraceneho jmena, to je OK; v 'errorOccured' (neni-li NULL) se vraci SALENUM_CANCEL pokud se
 // pri chybe uzivatel rozhodl pro zruseni operace (cancel), zaroven enumerator vraci NULL (konci);
 // v 'errorOccured' (neni-li NULL) se vraci SALENUM_SUCCESS pokud zadna chyba nenastala
+// encoding: result (name), dosName (out) - UTF-8
 typedef const char*(WINAPI* SalEnumSelection2)(HWND parent, int enumFiles, const char** dosName,
                                                BOOL* isDir, CQuadWord* size, DWORD* attr,
                                                FILETIME* lastWrite, void* param, int* errorOccured);
@@ -472,6 +479,7 @@ typedef int(WINAPI* FGetPluginIconIndex)();
 // 2) Sloupec pridal plugin na zaklade svych potreb.
 //    'GetText' ukazuje do pluginu a 'ID' je rovno COLUMN_ID_CUSTOM.
 
+// encoding: Name (in, out) - code page; Description (in, out) - code page
 struct CColumn
 {
     char Name[COLUMN_NAME_MAX]; // "Name", "Ext", "Size", ... nazev sloupce, pod
@@ -590,6 +598,8 @@ public:
     //                                    vykresluje (patri k (*transferFileData)->PluginData)
     //   transferActCustomData   [IN]     CustomData sloupce, pro ktery se ziskava text (pro ktery
     //                                    se vola callback)
+    // encoding: transferFileData (out) - UTF-8; transferBuffer (filled by the plug-in's column callback) -
+    //   UTF-8, other text is read as code page
     virtual void WINAPI GetTransferVariables(const CFileData**& transferFileData,
                                              int*& transferIsDir,
                                              char*& transferBuffer,
@@ -612,12 +622,14 @@ public:
 
     // vraci ukazatel na sloupec (pouze pro cteni)
     // 'index' udava, ktery ze sloupcu bude vracen; pokud sloupec 'index' neexistuje, vraci NULL
+    // encoding: result (CColumn Name, Description) (out) - code page
     virtual const CColumn* WINAPI GetColumn(int index) = 0;
 
     // Vlozi sloupec na pozici 'index'. Na pozici 0 je vzdy umisten sloupec Name,
     // pokud je zobrazen sloupec Ext, bude na pozici 1. Jinak lze sloupec umistit
     // libovolne. Struktura 'column' bude prekopirovana do vnitrnich struktur
     // Salamandera. Vraci TRUE pokud byl sloupec vlozen.
+    // encoding: column (Name, Description) - code page
     virtual BOOL WINAPI InsertColumn(int index, const CColumn* column) = 0;
 
     // Vlozi standardni sloupec s ID 'id' na pozici 'index'. Na pozici 0 je vzdy
@@ -634,6 +646,7 @@ public:
     // CSalamanderDirectoryAbstract::SetValidData()) se nastavi VALID_DATA_EXTENSION.
     // V tomto pripade je potreba nastavovat dvojite retezce (s dvoumi
     // null-terminatory) - viz CSalamanderGeneralAbstract::AddStrToStr().
+    // encoding: name - code page; description - code page
     virtual BOOL WINAPI SetColumnName(int index, const char* name, const char* description) = 0;
 
     // Odstrani sloupec na pozici 'index'. Lze odstranit jak sloupce pridane pluginem,
@@ -674,6 +687,7 @@ public:
     // adresar - 'isDir' FALSE nebo TRUE; struktura vlozena do CSalamanderDirectoryAbstract
     // pri listovani archivu nebo FS); vola se pro vsechny soubory, pokud CallReleaseForFiles
     // vrati TRUE, a pro vsechny adresare, pokud CallReleaseForDirs vrati TRUE
+    // encoding: file - UTF-8
     virtual void WINAPI ReleasePluginData(CFileData& file, BOOL isDir) = 0;
 
     // jen pro data archivu (pro FS se nedoplnuje up-dir symbol):
@@ -686,6 +700,7 @@ public:
     // je mozne provest vzdy pri dalsim volani GetFileDataForUpDir nebo pri uvolneni
     // celeho interfacu (v jeho destruktoru - volan z
     // CPluginInterfaceAbstract::ReleasePluginDataInterface)
+    // encoding: archivePath, upDir - UTF-8
     virtual void WINAPI GetFileDataForUpDir(const char* archivePath, CFileData& upDir) = 0;
 
     // jen pro data archivu (FS pouziva jen root cestu v CSalamanderDirectoryAbstract):
@@ -702,6 +717,7 @@ public:
     // jeho tvorby v pripade, ze bude ten samy adresar pridan pomoci
     // CSalamanderDirectoryAbstract::AddDir (premazani automatickeho vytvoreni pozdejsim
     // normalnim pridanim); pokud vrati FALSE, bude z 'dir' uvolnena jen Salamanderovska cast
+    // encoding: dirName, dir - UTF-8
     virtual BOOL WINAPI GetFileDataForNewDir(const char* dirName, CFileData& dir) = 0;
 
     // jen pro FS s vlastnimi ikonami (pitFromPlugin):
@@ -726,6 +742,7 @@ public:
     // ikony) a ulozen do CFileData (nejspise do CFileData::PluginData);
     // omezeni: z CSalamanderGeneralAbstract je mozne pouzivat jen metody, ktere lze
     // volat z libovolneho threadu (metody nezavisle na stavu panelu)
+    // encoding: file - UTF-8
     virtual BOOL WINAPI HasSimplePluginIcon(CFileData& file, BOOL isDir) = 0;
 
     // jen pro FS s vlastnimi ikonami (pitFromPlugin):
@@ -734,6 +751,7 @@ public:
     // 'iconSize' urcuje velikost pozadovane ikony a jde o jednu z hodnot SALICONSIZE_xxx
     // omezeni: jelikoz se vola z threadu pro nacitani ikon (neni to hlavni thread), lze z
     // CSalamanderGeneralAbstract pouzivat jen metody, ktere lze volat z libovolneho threadu
+    // encoding: file - UTF-8
     virtual HICON WINAPI GetPluginIcon(const CFileData* file, int iconSize, BOOL& destroyIcon) = 0;
 
     // jen pro FS s vlastnimi ikonami (pitFromPlugin):
@@ -746,6 +764,7 @@ public:
     // cislo vetsi nez nula pokud 'file1' > 'file2';
     // omezeni: jelikoz se vola i z threadu pro nacitani ikon (nejen z hlavniho threadu), lze
     // z CSalamanderGeneralAbstract pouzivat jen metody, ktere lze volat z libovolneho threadu
+    // encoding: file1, file2 - UTF-8
     virtual int WINAPI CompareFilesFromFS(const CFileData* file1, const CFileData* file2) = 0;
 
     // slouzi k nastaveni parametru pohledu, tato metoda je zavolana vzdy pred zobrazenim noveho
@@ -760,6 +779,7 @@ public:
     //        velikost ikon, atd.), takze zadne messageloopy (zadne dialogy, atd.)!
     // omezeni: z CSalamanderGeneralAbstract je mozne pouzivat jen metody, ktere lze
     //          volat z libovolneho threadu (metody nezavisle na stavu panelu)
+    // encoding: archivePath, upperDir - UTF-8
     virtual void WINAPI SetupView(BOOL leftPanel, CSalamanderViewAbstract* view,
                                   const char* archivePath, const CFileData* upperDir) = 0;
 
@@ -798,6 +818,7 @@ public:
     // zapsanych hot-textu v poli 'hotTexts'; vraci TRUE pokud je 'buffer' + 'hotTexts' +
     // 'hotTextsCount' nastaveno, vraci FALSE pokud se ma Information Line plnit standardnim
     // zpusobem (jako na disku)
+    // encoding: file - UTF-8; buffer (out) - UTF-8
     virtual BOOL WINAPI GetInfoLineContent(int panel, const CFileData* file, BOOL isDir, int selectedFiles,
                                            int selectedDirs, BOOL displaySize, const CQuadWord& selectedSize,
                                            char* buffer, DWORD* hotTexts, int& hotTextsCount) = 0;
@@ -814,18 +835,21 @@ public:
     // jen pri zadani VALID_DATA_PL_SIZE do CSalamanderDirectoryAbstract::SetValidData():
     // vraci TRUE pokud je velikost souboru/adresare ('isDir' TRUE/FALSE) 'file' znama,
     // jinak vraci FALSE; velikost vraci v 'size'
+    // encoding: file - UTF-8
     virtual BOOL WINAPI GetByteSize(const CFileData* file, BOOL isDir, CQuadWord* size) = 0;
 
     // jen pri zadani VALID_DATA_PL_DATE do CSalamanderDirectoryAbstract::SetValidData():
     // vraci TRUE pokud je datum souboru/adresare ('isDir' TRUE/FALSE) 'file' znamy,
     // jinak vraci FALSE; datum vraci v "datumove" casti struktury 'date' ("casova" cast
     // by mela zustat netknuta)
+    // encoding: file - UTF-8
     virtual BOOL WINAPI GetLastWriteDate(const CFileData* file, BOOL isDir, SYSTEMTIME* date) = 0;
 
     // jen pri zadani VALID_DATA_PL_TIME do CSalamanderDirectoryAbstract::SetValidData():
     // vraci TRUE pokud je cas souboru/adresare ('isDir' TRUE/FALSE) 'file' znamy,
     // jinak vraci FALSE; cas vraci v "casove" casti struktury 'time' ("datumova" cast
     // by mela zustat netknuta)
+    // encoding: file - UTF-8
     virtual BOOL WINAPI GetLastWriteTime(const CFileData* file, BOOL isDir, SYSTEMTIME* time) = 0;
 };
 
@@ -858,9 +882,11 @@ public:
     // zprav (timeru); pokud je u takove operace pravdepodobne, ze bude trvat dlouho, meli
     // bychom behem teto doby dialog "obcerstvovat" volanim ProgressAddSize(CQuadWord(0, 0), TRUE)
     // a podle jeji navratove hodnoty akci pripadne predcasne ukoncit
+    // encoding: title - UTF-8, other text is read as code page
     virtual void WINAPI OpenProgressDialog(const char* title, BOOL twoProgressBars,
                                            HWND parent, BOOL fileProgress) = 0;
     // vypise text 'txt' (i nekolik radku - provadi se rozpad na radky) do progress-dialogu
+    // encoding: txt - UTF-8, other text is read as code page
     virtual void WINAPI ProgressDialogAddText(const char* txt, BOOL delayedPaint) = 0;
     // neni-li 'totalSize1' CQuadWord(-1, -1), nastavi 'totalSize1' jako 100 procent prvniho progress-metru,
     // neni-li 'totalSize2' CQuadWord(-1, -1), nastavi 'totalSize2' jako 100 procent druheho progress-metru
@@ -884,6 +910,7 @@ public:
     // presune vsechny soubory ze 'source' adresare do 'target' adresare,
     // navic premapovava predpony zobrazovanych jmen ('remapNameFrom' -> 'remapNameTo')
     // vraci uspech operace
+    // encoding: source, target, remapNameFrom, remapNameTo - UTF-8
     virtual BOOL WINAPI MoveFiles(const char* source, const char* target, const char* remapNameFrom,
                                   const char* remapNameTo) = 0;
 };

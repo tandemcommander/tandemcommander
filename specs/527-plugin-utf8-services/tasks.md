@@ -26,21 +26,21 @@
 
 Each plug-in is one commit with its own check with letters outside the code page.
 
-- [ ] T012 [US2] FTP `src/plugins/ftp/dialogs8.cpp`: target folder by `GetTargetDirectoryU8`, as long as Windows allows
-- [ ] T013 [US1] FTP `dialogs2.cpp`, `dialogs5.cpp`, `dialogs6.cpp`, `operats1.cpp`, `operats3.cpp`, `operatsb.cpp`, `fs3.cpp`, `fs4.cpp`, `parser3.cpp`: sizes, times, menus, progress word
-- [ ] T014 [P] [US1] DB Viewer `src/plugins/dbviewer/`: sizes (`fieldlen.h` removed), conversion names, regular-expression error, clipboard
-- [ ] T015 [P] [US1] File Comparator `src/plugins/filecomp/`, `src/plugins/shared/lukas/`: conversion names, clipboard, file dialog
-- [ ] T016 [P] [US1] Registry Editor `src/plugins/regedt/`: menus, file dialog, regular-expression error
-- [ ] T017 [P] [US1] Code Viewer `src/plugins/codeview/`: conversion names without its own conversions
-- [ ] T018 [P] [US1] Undelete, SFTP, Batch Renamer, Checksum, PictView, UnCAB, ZIP: the remaining calls
-- [ ] T019 [P] [US1] Off and sample plug-ins: automation, checkver, demoplug, mmviewer, unmime, unrar; those that build are compiled once
-- [ ] T020 [US1] GUI checks of the shipped plug-ins with patched languages (`probe/`)
+- [X] T012 [US2] FTP `src/plugins/ftp/dialogs8.cpp`: target folder by `GetTargetDirectoryU8`, as long as Windows allows
+- [X] T013 [US1] FTP `dialogs2.cpp`, `dialogs5.cpp`, `dialogs6.cpp`, `operats1.cpp`, `operats3.cpp`, `operatsb.cpp`, `fs3.cpp`, `fs4.cpp`, `parser3.cpp`: sizes, times, menus, progress word
+- [X] T014 [P] [US1] DB Viewer `src/plugins/dbviewer/`: sizes (`fieldlen.h` removed), conversion names, regular-expression error, clipboard
+- [X] T015 [P] [US1] File Comparator `src/plugins/filecomp/`, `src/plugins/shared/lukas/`: conversion names, clipboard, file dialog
+- [X] T016 [P] [US1] Registry Editor `src/plugins/regedt/`: menus, file dialog, regular-expression error
+- [X] T017 [P] [US1] Code Viewer `src/plugins/codeview/`: conversion names without its own conversions
+- [X] T018 [P] [US1] Undelete, SFTP, Batch Renamer, Checksum, PictView, UnCAB, ZIP: the remaining calls
+- [X] T019 [P] [US1] Off and sample plug-ins: automation, checkver, demoplug, mmviewer, unmime, unrar; those that build are compiled once
+- [X] T020 [US1] GUI checks of the shipped plug-ins with patched languages (`probe/`)
 
 ## Phase 5: User Story 4 - the encoding of every text is known (P2)
 
-- [ ] T021 [US4] SDK headers `src/plugins/shared/spl_*.h`: encoding at every service with a text; old ones marked with their replacement
-- [ ] T022 [US4] `tools/check_plugin_services.py` with self-test and `--help`, run by `build.cmd`; negative control
-- [ ] T023 [US4] `architecture/06-plugin-architecture.md`: interface 112
+- [X] T021 [US4] SDK headers `src/plugins/shared/spl_*.h`: encoding at every service with a text; old ones marked with their replacement
+- [X] T022 [US4] `tools/check_plugin_services.py` with self-test and `--help`, run by `build.cmd`; negative control
+- [X] T023 [US4] `architecture/06-plugin-architecture.md`: interface 112
 
 ## Phase 6: Polish
 

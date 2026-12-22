@@ -20,6 +20,9 @@
 // (measured, specs/104-plugin-unicode-names/research.md). Widening the services
 // would be a new plug-in interface; these helpers call the Unicode dialogs in
 // the plug-in instead, as the File Comparator's Browse does since feature 102.
+// Since plug-in interface 112 (feature 527) the program has such services too:
+// SafeGetOpenFileNameW, SafeGetSaveFileNameW and GetTargetDirectoryU8; these helpers
+// stay for plug-ins that also run in an older program.
 //
 //   SplGetFileNameU8   - GetOpenFileNameW / GetSaveFileNameW for an OPENFILENAMEA
 //                        whose NAMES are UTF-8 and whose TEXTS are code-page

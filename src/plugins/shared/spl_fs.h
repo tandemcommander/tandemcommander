@@ -55,6 +55,7 @@ public:
     // POZN.: pokud FS vyuziva disk-cache, mel by alespon pri unloadu pluginu zavolat
     //        CSalamanderGeneralAbstract::RemoveFilesFromCache("fs-name:"), jinak budou
     //        jeho kopie souboru zbytecne prekazet v disk-cache
+    // encoding: uniqueFileName - bytes, taken as they are; nameInCache, rootTmpPath - UTF-8; result - UTF-8
     virtual const char* WINAPI AllocFileNameInCache(HWND parent, const char* uniqueFileName, const char* nameInCache,
                                                     const char* rootTmpPath, BOOL& fileExists) = 0;
 
@@ -63,6 +64,7 @@ public:
     // s chybami; neni-li 'fileLock' a 'fileLockOwner' NULL, vraci se v nich vazba na
     // otevreny viewer (pouzije se jako parametr metody FreeFileNameInCache); vraci TRUE
     // pokud byl viewer otevren
+    // encoding: fileName - UTF-8
     virtual BOOL WINAPI OpenViewer(HWND parent, const char* fileName, HANDLE* fileLock,
                                    BOOL* fileLockOwner) = 0;
 
@@ -85,6 +87,7 @@ public:
     // nebude skladovat dele nez je nutne (po zavreni vieweru dojde hned k vymazu; pokud se
     // viewer vubec neotevrel ('fileLock' je NULL), nedojde ke vlozeni souboru do disk-cache,
     // ale k vymazu)
+    // encoding: uniqueFileName - bytes, taken as they are
     virtual void WINAPI FreeFileNameInCache(const char* uniqueFileName, BOOL fileExists, BOOL newFileOK,
                                             const CQuadWord& newFileSize, HANDLE fileLock,
                                             BOOL fileLockOwner, BOOL removeAsSoonAsPossible) = 0;
@@ -244,6 +247,7 @@ public:
     // the path text is UTF-8 since plugin interface 104 (see CFileData::Name in
     // spl_com.h and specs/004-long-paths-unicode/contracts/plugin-interface-vnext.md);
     // the buffer size is a BYTE count, so one character may take up to 4 bytes
+    // encoding: userPart (out) - UTF-8
     virtual BOOL WINAPI GetCurrentPath(char* userPart) = 0;
 
     // vraci user-part plneho jmena souboru/adresare/up-diru 'file' ('isDir' je 0/1/2) na aktualni
@@ -253,6 +257,7 @@ public:
     // the path text is UTF-8 since plugin interface 104 (see CFileData::Name in
     // spl_com.h and specs/004-long-paths-unicode/contracts/plugin-interface-vnext.md);
     // the buffer size is a BYTE count, so one character may take up to 4 bytes
+    // encoding: file - UTF-8; buf (out) - UTF-8
     virtual BOOL WINAPI GetFullName(CFileData& file, int isDir, char* buf, int bufSize) = 0;
 
     // vraci absolutni cestu (vcetne fs-name) odpovidajici relativni ceste 'path' na tomto FS;
@@ -266,6 +271,7 @@ public:
     // the path text is UTF-8 since plugin interface 104 (see CFileData::Name in
     // spl_com.h and specs/004-long-paths-unicode/contracts/plugin-interface-vnext.md);
     // the buffer size is a BYTE count, so one character may take up to 4 bytes
+    // encoding: path (in, out) - UTF-8
     virtual BOOL WINAPI GetFullFSPath(HWND parent, const char* fsName, char* path, int pathSize,
                                       BOOL& success) = 0;
 
@@ -274,11 +280,13 @@ public:
     // the path text is UTF-8 since plugin interface 104 (see CFileData::Name in
     // spl_com.h and specs/004-long-paths-unicode/contracts/plugin-interface-vnext.md);
     // the buffer size is a BYTE count, so one character may take up to 4 bytes
+    // encoding: userPart (out) - UTF-8
     virtual BOOL WINAPI GetRootPath(char* userPart) = 0;
 
     // porovna aktualni cestu v tomto FS a cestu zadanou pres 'fsNameIndex' a 'userPart'
     // (jmeno FS v ceste je z tohoto pluginu a je dane indexem 'fsNameIndex'), vraci TRUE
     // pokud jsou cesty shodne; 'currentFSNameIndex' je index aktualniho jmena FS
+    // encoding: userPart - UTF-8
     virtual BOOL WINAPI IsCurrentPath(int currentFSNameIndex, int fsNameIndex, const char* userPart) = 0;
 
     // vraci TRUE, pokud je cesta z tohoto FS (coz znamena, ze Salamander muze cestu pustit
@@ -287,6 +295,7 @@ public:
     // v ceste (index je nula pro fs-name zadane v CSalamanderPluginEntryAbstract::SetBasicPluginData,
     // u ostatnich fs-name index vraci CSalamanderPluginEntryAbstract::AddFSName); user-part
     // cesty je 'userPart'; 'currentFSNameIndex' je index aktualniho jmena FS
+    // encoding: userPart - UTF-8
     virtual BOOL WINAPI IsOurPath(int currentFSNameIndex, int fsNameIndex, const char* userPart) = 0;
 
     // zmeni aktualni cestu v tomto FS na cestu zadanou pres 'fsName' a 'userPart' (presne
@@ -321,6 +330,7 @@ public:
     // v pripade, ze je otevreni FS casove narocne (napr. pripojeni na FTP server) a 'mode'
     // je 3, je mozne upravit chovani jako u archivu - zkracovat cestu, je-li treba a vracet FALSE
     // jen pokud na FS neni zadna cesta pristupna, hlaseni chyb se nemeni
+    // encoding: userPart - UTF-8; fsName (in, out) - ASCII; cutFileName (out) - UTF-8
     virtual BOOL WINAPI ChangePath(int currentFSNameIndex, char* fsName, int fsNameIndex,
                                    const char* userPart, char* cutFileName, BOOL* pathWasCut,
                                    BOOL forceRefresh, int mode) = 0;
@@ -384,6 +394,7 @@ public:
     // az tri sloupce vzajemne oddelene '\t' (viz Alt+F1/F2 menu), v Disconnect dialogu se
     // pouziva jen druhy sloupec; je-li navratova hodnota FALSE, jsou navratove hodnoty
     // 'title', 'icon' a 'destroyIcon' ignorovany (neprida se polozka)
+    // encoding: title (out) - UTF-8, other text is read as code page
     virtual BOOL WINAPI GetChangeDriveOrDisconnectItem(const char* fsName, char*& title,
                                                        HICON& icon, BOOL& destroyIcon) = 0;
 
@@ -412,6 +423,7 @@ public:
     // vraci se v nem zvoleny drop-effect (DROPEFFECT_COPY, DROPEFFECT_MOVE nebo DROPEFFECT_NONE);
     // pokud metoda 'dropEffect' nezmeni a ten obsahuje vic efektu, provede se prednostni vyber
     // Copy operace
+    // encoding: srcFSPath, tgtFSPath - UTF-8
     virtual void WINAPI GetDropEffect(const char* srcFSPath, const char* tgtFSPath,
                                       DWORD allowedEffects, DWORD keyState,
                                       DWORD* dropEffect) = 0;
@@ -428,6 +440,7 @@ public:
     // (zbytek je filtr); 'offset' je offset znaku, od ktereho se ma hledat delici bod; vraci TRUE
     // pokud dalsi delici bod existuje, jeho pozici vraci v 'offset'; vraci FALSE pokud zadny dalsi
     // delici bod neexistuje (konec textu neni povazovan za delici bod)
+    // encoding: text - UTF-8
     virtual BOOL WINAPI GetNextDirectoryLineHotPath(const char* text, int pathLen, int& offset) = 0;
 
     // jen pokud GetSupportedServices() vraci i FS_SERVICE_GETNEXTDIRLINEHOTPATH:
@@ -435,6 +448,7 @@ public:
     // cesty pomoci mysi - hot-tracking); pouziva se pokud hot-text z Directory Line neodpovida
     // presne ceste (napr. mu chybi koncova zavorka - VMS cesty na FTP - "[DIR1.DIR2.DIR3]");
     // 'path' je in/out buffer s cestou (velikost bufferu je 'pathBufSize')
+    // encoding: path (in, out) - UTF-8
     virtual void WINAPI CompleteDirectoryLineHotPath(char* path, int pathBufSize) = 0;
 
     // jen pokud GetSupportedServices() vraci i FS_SERVICE_GETPATHFORMAINWNDTITLE:
@@ -451,11 +465,13 @@ public:
     // POZNAMKA: pokud GetSupportedServices() nevraci i FS_SERVICE_GETPATHFORMAINWNDTITLE,
     //           zobrazuje se v titulku hlavniho okna plna cesta na FS ve vsech rezimech
     //           zobrazovani titulku (i v "Directory Name Only" a "Shortened Path")
+    // encoding: buf (out) - UTF-8, other text is read as code page
     virtual BOOL WINAPI GetPathForMainWindowTitle(const char* fsName, int mode, char* buf, int bufSize) = 0;
 
     // jen pokud GetSupportedServices() vraci i FS_SERVICE_SHOWINFO:
     // zobrazi dialog s informacemi o FS (volne misto, kapacita, jmeno, moznosti, atd.);
     // 'fsName' je aktualni jmeno FS; 'parent' je navrzeny parent zobrazovaneho dialogu
+    // encoding: fsName (and fsName, pluginFSName of the other methods) - ASCII
     virtual void WINAPI ShowInfoDialog(const char* fsName, HWND parent) = 0;
 
     // jen pokud GetSupportedServices() vraci i FS_SERVICE_COMMANDLINE:
@@ -471,6 +487,7 @@ public:
     // jen se umisti kurzor; je-li vystupem prazdna radka, jsou tyto hodnoty ignorovany)
     // POZOR: tato metoda by nemela primo menit cestu v panelu - hrozi uzavreni FS pri chybe cesty
     //        (metode by prestal existovat ukazatel this)
+    // encoding: command (in, out) - UTF-8
     virtual BOOL WINAPI ExecuteCommandLine(HWND parent, char* command, int& selFrom, int& selTo) = 0;
 
     // jen pokud GetSupportedServices() vraci i FS_SERVICE_QUICKRENAME:
@@ -491,6 +508,7 @@ public:
     // rychle prejmenovani, pokud vrati FALSE pri 'mode'==2, jde o chybu operace (chybne
     // nove jmeno se vraci v 'newName' - znovu se otevre standardni dialog a uzivatel zde
     // muze chybne jmeno opravit)
+    // encoding: file - UTF-8; newName (in, out) - UTF-8
     virtual BOOL WINAPI QuickRename(const char* fsName, int mode, HWND parent, CFileData& file,
                                     BOOL isDir, char* newName, BOOL& cancel) = 0;
 
@@ -502,6 +520,7 @@ public:
     // odpojenych FS; 'fsName' je aktualni jmeno FS
     // POZNAMKA: pro plugin jako celek existuje metoda
     //           CPluginInterfaceAbstract::AcceptChangeOnPathNotification()
+    // encoding: path - UTF-8
     virtual void WINAPI AcceptChangeOnPathNotification(const char* fsName, const char* path,
                                                        BOOL includingSubdirs) = 0;
 
@@ -522,6 +541,7 @@ public:
     // adresare, pokud vrati FALSE pri 'mode'==2, jde o chybu operace (chybne jmeno
     // adresare se vraci v 'newName' - znovu se otevre standardni dialog a uzivatel
     // zde muze chybne jmeno opravit)
+    // encoding: newName (in, out) - UTF-8
     virtual BOOL WINAPI CreateDir(const char* fsName, int mode, HWND parent,
                                   char* newName, BOOL& cancel) = 0;
 
@@ -530,6 +550,7 @@ public:
     // na FS; 'fsName' je aktualni jmeno FS; 'parent' je parent pripadnych messageboxu
     // s chybami; 'salamander' je sada metod ze Salamandera potrebnych pro implementaci
     // prohlizeni s cachovanim
+    // encoding: file - UTF-8
     virtual void WINAPI ViewFile(const char* fsName, HWND parent,
                                  CSalamanderForViewFileOnFSAbstract* salamander,
                                  CFileData& file) = 0;
@@ -552,6 +573,7 @@ public:
     // operaci nebo nastane chyba vraci se 'cancelOrError' TRUE a nedojde k odznaceni
     // souboru/adresaru; pokud vraci FALSE pri 'mode'==1 a 'cancelOrError' je FALSE, ma se
     // otevrit standardni dotaz na mazani
+    // encoding: fsName (and fsName, pluginFSName of the other methods) - ASCII
     virtual BOOL WINAPI Delete(const char* fsName, int mode, HWND parent, int panel,
                                int selectedFiles, int selectedDirs, BOOL& cancelOrError) = 0;
 
@@ -618,6 +640,7 @@ public:
     //           je treba volat CSalamanderGeneralAbstract::SetUserWorkedOnPanelPath pro cilovy
     //           panel, jinak nebude cesta v tomto panelu vlozena do seznamu pracovnich
     //           adresaru - List of Working Directories (Alt+F12)
+    // encoding: targetPath (in, out) - UTF-8
     virtual BOOL WINAPI CopyOrMoveFromFS(BOOL copy, int mode, const char* fsName, HWND parent,
                                          int panel, int selectedFiles, int selectedDirs,
                                          char* targetPath, BOOL& operationMask,
@@ -669,6 +692,7 @@ public:
     //        - tento FS je odpojeny
     //        - tento FS prave vzniknul (volanim OpenFS) a po ukonceni metody zase ihned zanikne
     //          (volanim CloseFS) - nebyla od nej volana zadna jina metoda (ani ChangePath)
+    // encoding: sourcePath - UTF-8; targetPath (in, out) - UTF-8
     virtual BOOL WINAPI CopyOrMoveFromDiskToFS(BOOL copy, int mode, const char* fsName, HWND parent,
                                                const char* sourcePath, SalEnumSelection2 next,
                                                void* nextParam, int sourceFiles, int sourceDirs,
@@ -687,6 +711,7 @@ public:
     // nejsou treba); pokud vraci TRUE, operace probehla korektne a oznacene soubory/adresare
     // se maji odznacit; pokud chce uzivatel prerusit operaci nebo nastane chyba, vraci metoda
     // FALSE a nedojde k odznaceni souboru/adresaru
+    // encoding: fsName (and fsName, pluginFSName of the other methods) - ASCII
     virtual BOOL WINAPI ChangeAttributes(const char* fsName, HWND parent, int panel,
                                          int selectedFiles, int selectedDirs) = 0;
 
@@ -702,6 +727,7 @@ public:
     // pod kurzorem (fokus), pred volanim metody ShowProperties jsou bud oznacene
     // soubory a adresare nebo je alespon fokus na souboru/adresari, takze je vzdy
     // s cim pracovat (zadne dalsi testy nejsou treba)
+    // encoding: fsName (and fsName, pluginFSName of the other methods) - ASCII
     virtual void WINAPI ShowProperties(const char* fsName, HWND parent, int panel,
                                        int selectedFiles, int selectedDirs) = 0;
 
@@ -723,6 +749,7 @@ public:
     // souboru/adresari (neni na updiru), takze je vzdy s cim pracovat (zadne dalsi testy
     // nejsou treba); pokud 'type'!=fscmItemsInPanel, 'selectedFiles' + 'selectedDirs'
     // jsou vzdy nastaveny na nulu (ignoruji se)
+    // encoding: fsName (and fsName, pluginFSName of the other methods) - ASCII
     virtual void WINAPI ContextMenu(const char* fsName, HWND parent, int menuX, int menuY, int type,
                                     int panel, int selectedFiles, int selectedDirs) = 0;
 
@@ -738,11 +765,13 @@ public:
     // panel (PANEL_LEFT nebo PANEL_RIGHT), pro ktery se ma otevrit Find dialog (z tohoto panelu
     // se ziskava obvykle cesta pro hledani); vraci TRUE pri uspesnem otevreni Find dialogu;
     // pokud vrati FALSE, Salamander otevre standardni Find Files and Directories dialog
+    // encoding: fsName (and fsName, pluginFSName of the other methods) - ASCII
     virtual BOOL WINAPI OpenFindDialog(const char* fsName, int panel) = 0;
 
     // jen pokud GetSupportedServices() vraci i FS_SERVICE_OPENACTIVEFOLDER:
     // otevre okno Explorera pro aktualni cestu v panelu
     // 'fsName' je aktualni jmeno FS; 'parent' je navrzeny parent zobrazovaneho dialogu
+    // encoding: fsName (and fsName, pluginFSName of the other methods) - ASCII
     virtual void WINAPI OpenActiveFolder(const char* fsName, HWND parent) = 0;
 
     // jen pokud GetSupportedServices() vraci FS_SERVICE_MOVEFROMFS nebo FS_SERVICE_COPYFROMFS:
@@ -755,6 +784,7 @@ public:
     // panelu); pri 'mode' 1 je v 'tgtFSPath' cilova cesta, ktera se pouzije pokud dojde k dropu,
     // jinak je 'tgtFSPath' NULL; 'mode' je 2 pri volani, ktere tesne nasleduje po dokonceni
     // drag&drop operace (uspesnemu i neuspesnemu)
+    // encoding: tgtFSPath - UTF-8
     virtual void WINAPI GetAllowedDropEffects(int mode, const char* tgtFSPath, DWORD* allowedEffects) = 0;
 
     // umoznuje pluginu zmenit standardni hlaseni "There are no items in this panel." zobrazovane
@@ -762,6 +792,7 @@ public:
     // se ma pouzit standardni hlaseni (navratova hodnota 'textBuf' se pak ignoruje); vraci TRUE
     // pokud plugin v 'textBuf' (buffer o velikosti 'textBufSize' znaku) vraci svou alternativu
     // teto hlasky
+    // encoding: textBuf (out) - code page
     virtual BOOL WINAPI GetNoItemsInPanelText(char* textBuf, int textBufSize) = 0;
 
     // jen pokud GetSupportedServices() vraci FS_SERVICE_SHOWSECURITYINFO:
@@ -799,6 +830,7 @@ public:
     // u ostatnich fs-name index vraci CSalamanderPluginEntryAbstract::AddFSName);
     // vraci ukazatel na interface otevreneho FS CPluginFSInterfaceAbstract nebo
     // NULL pri chybe
+    // encoding: fsName - ASCII
     virtual CPluginFSInterfaceAbstract* WINAPI OpenFS(const char* fsName, int fsNameIndex) = 0;
 
     // funkce pro "file system", vola se pro uzavreni FS, 'fs' je ukazatel na
@@ -837,6 +869,7 @@ public:
     // muze byt vybaleno jen u aktivniho panelu), pro kontextove menu v Drive barach
     // muze byt PANEL_LEFT nebo PANEL_RIGHT (pokud jsou zapnute dve Drive bary, muzeme
     // pracovat i s neaktivnim panelem)
+    // encoding: pluginFSName - ASCII
     virtual BOOL WINAPI ChangeDriveMenuItemContextMenu(HWND parent, int panel, int x, int y,
                                                        CPluginFSInterfaceAbstract* pluginFS,
                                                        const char* pluginFSName, int pluginFSNameIndex,
@@ -869,6 +902,7 @@ public:
     //           je treba volat CSalamanderGeneralAbstract::SetUserWorkedOnPanelPath pro panel
     //           'panel', jinak nebude cesta v tomto panelu vlozena do seznamu pracovnich
     //           adresaru - List of Working Directories (Alt+F12)
+    // encoding: pluginFSName - ASCII; file - UTF-8
     virtual void WINAPI ExecuteOnFS(int panel, CPluginFSInterfaceAbstract* pluginFS,
                                     const char* pluginFSName, int pluginFSNameIndex,
                                     CFileData& file, int isDir) = 0;
@@ -882,6 +916,7 @@ public:
     // je index jmena FS (pro snazsi detekci o jake jmeno FS jde); metoda vraci FALSE,
     // pokud se disconnect nepodaril a Disconnect dialog ma zustat otevreny (jeho obsah
     // se obnovi, aby se projevily predchozi uspesne disconnecty)
+    // encoding: pluginFSName - ASCII
     virtual BOOL WINAPI DisconnectFS(HWND parent, BOOL isInPanel, int panel,
                                      CPluginFSInterfaceAbstract* pluginFS,
                                      const char* pluginFSName, int pluginFSNameIndex) = 0;
@@ -889,11 +924,13 @@ public:
     // prevadi user-part cesty v bufferu 'fsUserPart' (velikost MAX_PATH znaku) z externiho
     // na interni format (napr. u FTP: interni format = cesty jak s nimi pracuje server,
     // externi format = URL format = cesty obsahuji hex-escape-sekvence (napr. "%20" = " "))
+    // encoding: fsUserPart (in, out) - UTF-8; fsName - ASCII
     virtual void WINAPI ConvertPathToInternal(const char* fsName, int fsNameIndex,
                                               char* fsUserPart) = 0;
 
     // prevadi user-part cesty v bufferu 'fsUserPart' (velikost MAX_PATH znaku) z interniho
     // na externi format
+    // encoding: fsUserPart (in, out) - UTF-8; fsName - ASCII
     virtual void WINAPI ConvertPathToExternal(const char* fsName, int fsNameIndex,
                                               char* fsUserPart) = 0;
 
@@ -904,6 +941,7 @@ public:
     // user-part "\\server" v panelu 'panel' (PANEL_LEFT nebo PANEL_RIGHT); ucel teto metody:
     // plugin by mel bez cekani vylistovat na teto ceste aspon tento jeden share, aby mohlo
     // dojit k jeho fokusu v panelu (coz je bezne chovani pri zmene cesty pres up-dir)
+    // encoding: server, share - UTF-8
     virtual void WINAPI EnsureShareExistsOnServer(int panel, const char* server, const char* share) = 0;
 };
 
