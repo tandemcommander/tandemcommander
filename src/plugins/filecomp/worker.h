@@ -53,7 +53,7 @@ struct CCompareOptions
 
     // Name of conversion table, "" means autodetection, used only for text
     // file comparison, with ASCII8 encoding and PerformASCII8InputEnc != 0
-    char ASCII8InputEncTableName[2][101];
+    char ASCII8InputEncTableName[2][SAL_SHORTTEXT_U8]; // names of conversion tables, UTF-8 (feature 527)
 
     // Normalize Unicode texts to Normalization Form C using normaliz.dll
     BOOL NormalizationForm;
@@ -222,7 +222,7 @@ struct CTextCompareResults
         CChar* Text;
         CLineBuffer Lines;
         CLineScript LineScript;
-        char Encoding[100];
+        char Encoding[SAL_SHORTTEXT_U8 + 10]; // UTF-8: "[<conversion table>] "
     } Files[2];
     CCompareOptions& Options;
     CIntIndexes ChangesToLines;

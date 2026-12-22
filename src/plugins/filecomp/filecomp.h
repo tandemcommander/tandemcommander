@@ -130,8 +130,6 @@ char* AppendSystemErrorU8(char* text, DWORD error);
 // copies at most dstSize - 1 bytes of the UTF-8 'src' to 'dst', never ending in the middle
 // of a character; returns FALSE when 'src' had to be shortened
 BOOL CopyU8Truncated(char* dst, size_t dstSize, const char* src);
-// a label that may be code-page text (a conversion table name from convert.cfg) as UTF-8
-void LabelToU8(const char* label, char* buf, int bufSize);
 // the Error() of lukas for a template with one %s that receives a UTF-8 file name
 BOOL ErrorU8(HWND parent, int resID, const char* name, DWORD lastError = ERROR_SUCCESS);
 // sets the window title from UTF-8 text (also on this plug-in's code-page windows)

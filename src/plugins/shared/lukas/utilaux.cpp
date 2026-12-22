@@ -16,49 +16,6 @@ char* Replace(char* string, char s, char d)
     return string;
 }
 
-BOOL AskForFileName(HWND parent, const char* title, const char* filter,
-                    char* buffer, BOOL save)
-{
-    CALL_STACK_MESSAGE4("AskForFileName(, %s, %s, , %d)", title, filter, save);
-    OPENFILENAME ofn;
-    char buf[200];
-    char fileName[MAX_PATH];
-    lstrcpyn(buf, filter, 200);
-    Replace(buf, '\t', '\0');
-
-    memset(&ofn, 0, sizeof(OPENFILENAME));
-    ofn.lStructSize = sizeof(OPENFILENAME);
-    ofn.hwndOwner = parent;
-    ofn.lpstrFilter = buf;
-    DWORD attr = SG->SalGetFileAttributes(buffer);
-    if (attr != 0xFFFFFFFF && (attr & FILE_ATTRIBUTE_DIRECTORY))
-    {
-        fileName[0] = 0;
-        ofn.lpstrInitialDir = buffer;
-    }
-    else
-        strcpy(fileName, buffer);
-    ofn.lpstrFile = fileName;
-    ofn.nMaxFile = MAX_PATH;
-    ofn.lpstrTitle = title;
-    //ofn.lpfnHook = OFNHookProc;
-    ofn.Flags = OFN_EXPLORER | OFN_HIDEREADONLY | OFN_NOCHANGEDIR /*| OFN_ENABLEHOOK*/;
-
-    BOOL ret;
-    if (save)
-        ret = SG->SafeGetSaveFileName(&ofn);
-    else
-    {
-        ofn.Flags |= OFN_FILEMUSTEXIST;
-        ret = SG->SafeGetOpenFileName(&ofn);
-    }
-
-    if (ret)
-        strcpy(buffer, fileName);
-
-    return ret;
-}
-
 BOOL FileErrorL(int lastError, HWND parent, const char* fileName, int error,
                 BOOL retry, BOOL* skip, BOOL* skipAll, int title)
 {

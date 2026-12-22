@@ -31,7 +31,7 @@ CCompareOptions DefaultCompareOptions =
         {// int PerformASCII8InputEnc[2];
          0,
          0},
-        {// char ASCII8InputEncTableName[2][101];
+        {// char ASCII8InputEncTableName[2][SAL_SHORTTEXT_U8];
          "",
          ""},
         TRUE //  BOOL           NormalizationForm;

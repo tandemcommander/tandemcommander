@@ -162,25 +162,6 @@ BOOL CopyU8Truncated(char* dst, size_t dstSize, const char* src)
     return FALSE;
 }
 
-void LabelToU8(const char* label, char* buf, int bufSize)
-{
-    if (bufSize <= 0)
-        return;
-    buf[0] = 0;
-    if (label == NULL)
-        return;
-    WCHAR w[300];
-    // encoding-check: allow strict-probe-rejects-wtf8 - an encoding label (e.g. 'UTF-8', 'windows-1250'), not a name (255)
-    if (MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, label, -1, NULL, 0) > 0) // already UTF-8 (ASCII too)
-    {
-        CopyU8Truncated(buf, bufSize, label);
-        return;
-    }
-    if (MultiByteToWideChar(CP_ACP, 0, label, -1, w, _countof(w)) > 0 && SplWToU8(w, buf, bufSize) > 0)
-        return;
-    CopyU8Truncated(buf, bufSize, label);
-}
-
 BOOL ErrorU8(HWND parent, int resID, const char* name, DWORD lastError)
 {
     CALL_STACK_MESSAGE3("ErrorU8(, %d, %s, )", resID, name);
@@ -530,8 +511,8 @@ void CPluginInterface::LoadConfiguration(HWND parent, HKEY regKey, CSalamanderRe
                 registry->GetValue(regKey, CONFIG_ENDIANS1, REG_DWORD, &DefCompareOptions.Endians[1], 4);
                 registry->GetValue(regKey, CONFIG_INPUTENC0, REG_DWORD, &DefCompareOptions.PerformASCII8InputEnc[0], 4);
                 registry->GetValue(regKey, CONFIG_INPUTENC1, REG_DWORD, &DefCompareOptions.PerformASCII8InputEnc[1], 4);
-                registry->GetValue(regKey, CONFIG_INPUTENCTABLE0, REG_SZ, DefCompareOptions.ASCII8InputEncTableName[0], 101);
-                registry->GetValue(regKey, CONFIG_INPUTENCTABLE1, REG_SZ, DefCompareOptions.ASCII8InputEncTableName[1], 101);
+                registry->GetValue(regKey, CONFIG_INPUTENCTABLE0, REG_SZ, DefCompareOptions.ASCII8InputEncTableName[0], SAL_SHORTTEXT_U8);
+                registry->GetValue(regKey, CONFIG_INPUTENCTABLE1, REG_SZ, DefCompareOptions.ASCII8InputEncTableName[1], SAL_SHORTTEXT_U8);
                 DWORD dw;
                 if (registry->GetValue(regKey, CONFIG_NORMALIZATION_FORM, REG_DWORD, &dw, sizeof(DWORD)))
                     DefCompareOptions.NormalizationForm = dw ? TRUE : FALSE;

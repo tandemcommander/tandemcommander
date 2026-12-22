@@ -86,7 +86,10 @@ void CTextFileReader::Set(const char* name, HANDLE file, size_t size, int eolCon
         Endian = endianLittle;
     }
     PerformASCII8InputEnc = performASCII8InputEnc;
-    strcpy(this->ASCII8InputEncTableName, parASCII8InputEncTableName);
+    // feature 527: the name the program gives the table - one stored by an earlier version may be in a code page
+    if (!SG->GetConversionTableU8(NULL, NULL, parASCII8InputEncTableName, this->ASCII8InputEncTableName,
+                                  _countof(this->ASCII8InputEncTableName)))
+        SplLegacyToU8(parASCII8InputEncTableName, this->ASCII8InputEncTableName, _countof(this->ASCII8InputEncTableName));
     NormalizationForm = normalizationForm;
     if (MD5)
     {
@@ -445,9 +448,9 @@ void CTextFileReader::EstimateFileType()
          ASCII8InputEncTableName[0] == 0))
     {
         FetchFilePrefix(); // ensure we have file prefix in the buffer
-        char cp[101];
+        char cp[SAL_SHORTTEXT_U8];
         BOOL isText;
-        SG->RecognizeFileType(NULL, Buffer, BufferedCharacters, Type == ftText, &isText, cp);
+        SG->RecognizeFileTypeU8(NULL, Buffer, BufferedCharacters, Type == ftText, &isText, cp, _countof(cp));
         if (Type == ftText || isText)
         {
             Type = ftText;
@@ -455,13 +458,14 @@ void CTextFileReader::EstimateFileType()
             {
                 Encoding = encASCII8;
                 // estimated conversion
-                char wincp[101];
-                SG->GetWindowsCodePage(NULL, wincp);
-                if (wincp[0] && cp[0] && strlen(cp) + strlen(wincp) + 4 <= 101 && SG->StrICmp(cp, wincp) != 0)
+                char wincp[SAL_SHORTTEXT_U8];
+                SG->GetWindowsCodePageU8(NULL, wincp, _countof(wincp));
+                if (wincp[0] && cp[0] && strlen(cp) + strlen(wincp) + 4 <= _countof(ASCII8InputEncTableName) &&
+                    strcmp(cp, wincp) != 0)
                 {
-                    strcpy(ASCII8InputEncTableName, cp);
-                    strcat(ASCII8InputEncTableName, " - ");
-                    strcat(ASCII8InputEncTableName, wincp);
+                    strcpy_s(ASCII8InputEncTableName, cp);
+                    strcat_s(ASCII8InputEncTableName, " - ");
+                    strcat_s(ASCII8InputEncTableName, wincp);
                     PerformASCII8InputEnc = 1;
                 }
                 else
@@ -492,31 +496,31 @@ int CTextFileReader::GetEncoding()
     return Encoding;
 }
 
-void CTextFileReader::GetEncodingName(char* encoding)
+void CTextFileReader::GetEncodingName(char* encoding, int encodingSize)
 {
     encoding[0] = 0;
     if (Encoding == encASCII8)
     {
         if (PerformASCII8InputEnc && *ASCII8InputEncTableName)
-            _snprintf_s(encoding, 100, _TRUNCATE, "[%s] ", ASCII8InputEncTableName);
+            _snprintf_s(encoding, encodingSize, _TRUNCATE, "[%s] ", ASCII8InputEncTableName);
     }
     else
     {
         switch (Encoding)
         {
         case encUTF8:
-            strcpy(encoding, "[UTF-8");
+            strcpy_s(encoding, encodingSize, "[UTF-8");
             break;
         case encUTF16:
-            strcpy(encoding, "[UTF-16");
+            strcpy_s(encoding, encodingSize, "[UTF-16");
             break;
         case encUTF32:
-            strcpy(encoding, "[UTF-32");
+            strcpy_s(encoding, encodingSize, "[UTF-32");
             break;
         }
         if (Endian == endianBig)
-            strcat(encoding, "BE");
-        strcat(encoding, "] ");
+            strcat_s(encoding, encodingSize, "BE");
+        strcat_s(encoding, encodingSize, "] ");
     }
 }
 
@@ -557,7 +561,7 @@ void CTextFileReader::Get(char*& buffer, size_t& size, const int& cancel)
     if (PerformASCII8InputEnc)
     {
         char conv[256];
-        if (SG->GetConversionTable(NULL, conv, ASCII8InputEncTableName))
+        if (SG->GetConversionTableU8(NULL, conv, ASCII8InputEncTableName, NULL, 0))
         {
             size_t i;
             for (i = 0; i < Size; ++i)
@@ -726,7 +730,7 @@ void CTextFileReader::ReadASCII8(wchar_t*& buffer, size_t& size, const int& canc
     if (PerformASCII8InputEnc)
     {
         char conv[256];
-        if (SG->GetConversionTable(NULL, conv, ASCII8InputEncTableName))
+        if (SG->GetConversionTableU8(NULL, conv, ASCII8InputEncTableName, NULL, 0))
         {
             size_t i;
             for (i = 0; i < Size; ++i)

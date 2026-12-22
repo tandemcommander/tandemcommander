@@ -59,7 +59,7 @@ public:
     void EstimateFileType();
     int GetType();
     int GetEncoding();
-    void GetEncodingName(char* encoding);
+    void GetEncodingName(char* encoding, int encodingSize); // UTF-8, for the header of the file
     void ForceType(eFileType type) { Type = type; }
     void ForceEncoding(eEncoding encoding, eEndian endian) { Encoding = encoding; }
     bool HasSurrogates()
@@ -122,7 +122,7 @@ protected:
     eEncoding Encoding;
     eEndian Endian;
     int PerformASCII8InputEnc;
-    char ASCII8InputEncTableName[101];
+    char ASCII8InputEncTableName[SAL_SHORTTEXT_U8]; // UTF-8 (feature 527)
     BOOL NormalizationForm;
     CSalamanderMD5* MD5;
 

@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2023 Open Salamander Authors
+﻿// SPDX-FileCopyrightText: 2023 Open Salamander Authors
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
@@ -2429,8 +2429,7 @@ CMainWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         messageAlloc = NULL;
         message = messageBuf;
 
-        // feature 102: the title from a UTF-8 template, UTF-8 names and UTF-8 encoding labels
-        // (a conversion table name from convert.cfg is code-page text), exact-size buffer
+        // feature 102: the title from a UTF-8 template, UTF-8 names and UTF-8 encoding labels, exact-size buffer
         char* buf = NULL;
         if (DataValid)
         {
@@ -2444,11 +2443,7 @@ CMainWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             }
             else
                 CopyU8Truncated(fmt, sizeof(fmt), LoadStrU8((WN_NO_DIFFERENCE == wParam) ? IDS_MAINWNDHEADER_NODIF : IDS_MAINWNDHEADERCOMPUTING2));
-            char enc0[400];
-            char enc1[400];
-            LabelToU8(encoding[0], enc0, sizeof(enc0));
-            LabelToU8(encoding[1], enc1, sizeof(enc1));
-            buf = SprintfAlloc(fmt, SG->SalPathFindFileName(Path1), enc0, SG->SalPathFindFileName(Path2), enc1, DifferencesCount);
+            buf = SprintfAlloc(fmt, SG->SalPathFindFileName(Path1), encoding[0], SG->SalPathFindFileName(Path2), encoding[1], DifferencesCount);
             //        }
             //        else
             //        {

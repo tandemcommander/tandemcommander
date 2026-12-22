@@ -119,7 +119,7 @@ PolyTextOutX(HDC hdc, CONST POLYTEXTW* pptxt, int cStrings)
 inline BOOL
 CopyTextToClipboard(const char* text, int textLen, BOOL showEcho, HWND echoParent)
 {
-    return SG->CopyTextToClipboard(text, textLen, showEcho, echoParent);
+    return SG->CopyTextToClipboard(text, textLen, showEcho, echoParent); // code-page content: lines of an 8-bit file
 }
 
 inline BOOL

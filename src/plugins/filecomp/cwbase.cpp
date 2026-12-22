@@ -81,7 +81,7 @@ void CFilecompCoWorkerBase<CChar>::SendResults(CLineScript (&lineScript)[2],
         results.Files[i].Text = Files[i].Begin;
         results.Files[i].Lines.swap(Files[i].Lines);
         results.Files[i].LineScript.swap(lineScript[i]);
-        reader[i].GetEncodingName(results.Files[i].Encoding);
+        reader[i].GetEncodingName(results.Files[i].Encoding, _countof(results.Files[i].Encoding));
     }
     results.ChangesToLines.swap(changesToLines);
     results.ChangesLengths.swap(changesLengths);

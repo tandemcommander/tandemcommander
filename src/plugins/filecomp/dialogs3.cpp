@@ -53,7 +53,7 @@ bool SelectConversion(int x, int y, HWND wnd, CCompareOptions& options, int file
 
     int index = 0;
     const char* name;
-    while (SG->EnumConversionTables(wnd, &index, &name, NULL))
+    while (SG->EnumConversionTablesU8(wnd, &index, &name, NULL))
     {
         MENU_ITEM_INFO mii;
         if (name)
@@ -131,7 +131,7 @@ bool SelectConversion(int x, int y, HWND wnd, CCompareOptions& options, int file
         MENU_ITEM_INFO mii;
         mii.Mask = MENU_MASK_STRING;
         mii.String = options.ASCII8InputEncTableName[file];
-        mii.StringLen = sizeof(options.ASCII8InputEncTableName[file]);
+        mii.StringLen = _countof(options.ASCII8InputEncTableName[file]);
         menuASCII8->GetItemInfo(id, FALSE, &mii);
     }
     }
@@ -246,9 +246,19 @@ void CAdvancedOptionsDialog::Transfer(CTransferInfo& ti)
     }
 }
 
+// feature 527: appends the name of a conversion table to a UTF-8 text; a name stored by an earlier version
+// (in a code page) is shown as the program names the table, one the program does not know as it is
+static void AddTableName(char* buffer, int bufferSize, const char* table)
+{
+    char name[SAL_SHORTTEXT_U8];
+    if (!SG->GetConversionTableU8(NULL, NULL, table, name, _countof(name)))
+        SplLegacyToU8(table, name, _countof(name));
+    strcat_s(buffer, bufferSize, name);
+}
+
 void CAdvancedOptionsDialog::UpdateEncodingInfo()
 {
-    char buffer[200];
+    char buffer[2 * SAL_SHORTTEXT_U8]; // feature 527: UTF-8
     /*  bool forceText = 
     SendDlgItemMessage(HWindow, IDR_ALWAYSTEXT, BM_GETCHECK, 0, 0) == BST_CHECKED;
   bool forceBinary = 
@@ -257,7 +267,7 @@ void CAdvancedOptionsDialog::UpdateEncodingInfo()
     for (f = 0; f < 2; ++f)
     {
         /*    if (!forceText && !forceBinary)
-      strcpy(buffer, LoadStr(IDS_ENCMENU_AUTO));
+      strcpy_s(buffer, LoadStrU8(IDS_ENCMENU_AUTO));
     elif (forceBinary)
       buffer[0] = 0;
     else*/
@@ -265,44 +275,47 @@ void CAdvancedOptionsDialog::UpdateEncodingInfo()
             switch (Options.Encoding[f])
             {
             case CTextFileReader::encUnknown:
-                strcpy(buffer, LoadStr(IDS_ENCMENU_AUTO));
+                strcpy_s(buffer, LoadStrU8(IDS_ENCMENU_AUTO));
                 break;
 
             case CTextFileReader::encASCII8:
-                strcpy(buffer, "ASCII-8");
+                strcpy_s(buffer, "ASCII-8");
                 if (Options.PerformASCII8InputEnc[f])
                 {
                     if (Options.ASCII8InputEncTableName[f][0])
                     {
-                        strcat(buffer, ", ");
-                        strcat(buffer, Options.ASCII8InputEncTableName[f]);
+                        strcat_s(buffer, ", ");
+                        AddTableName(buffer, _countof(buffer), Options.ASCII8InputEncTableName[f]);
                     }
                     else
-                        strcat(buffer, LoadStr(IDS_AUTOINPUTENC));
+                        strcat_s(buffer, LoadStrU8(IDS_AUTOINPUTENC));
                 }
                 else
-                    strcat(buffer, LoadStr(IDS_NOINPUTENC));
+                    strcat_s(buffer, LoadStrU8(IDS_NOINPUTENC));
 
                 break;
 
             case CTextFileReader::encUTF8:
-                strcpy(buffer, "UTF-8");
+                strcpy_s(buffer, "UTF-8");
                 break;
 
             case CTextFileReader::encUTF16:
-                strcpy(buffer, "UTF-16");
+                strcpy_s(buffer, "UTF-16");
                 if (Options.Endians[f] == CTextFileReader::endianBig)
-                    strcat(buffer, ", big endian");
+                    strcat_s(buffer, ", big endian");
                 break;
 
             case CTextFileReader::encUTF32:
-                strcpy(buffer, "UTF-32");
+                strcpy_s(buffer, "UTF-32");
                 if (Options.Endians[f] == CTextFileReader::endianBig)
-                    strcat(buffer, ", big endian");
+                    strcat_s(buffer, ", big endian");
                 break;
             }
         }
-        SetDlgItemText(HWindow, IDE_LEFTENC + f, buffer);
+        WCHAR bufferW[_countof(buffer)];
+        if (SplU8ToW(buffer, bufferW, _countof(bufferW)) == 0)
+            bufferW[0] = 0;
+        SetDlgItemTextW(HWindow, IDE_LEFTENC + f, bufferW);
     }
 }
 
@@ -446,50 +459,53 @@ void CPropPageDefaultOptions::Transfer(CTransferInfo& ti)
 
 void CPropPageDefaultOptions::UpdateEncodingInfo()
 {
-    char buffer[200];
+    char buffer[2 * SAL_SHORTTEXT_U8]; // feature 527: UTF-8
     int f;
     for (f = 0; f < 2; ++f)
     {
         switch (Options.Encoding[f])
         {
         case CTextFileReader::encUnknown:
-            strcpy(buffer, LoadStr(IDS_ENCMENU_AUTO));
+            strcpy_s(buffer, LoadStrU8(IDS_ENCMENU_AUTO));
             break;
 
         case CTextFileReader::encASCII8:
-            strcpy(buffer, "ASCII-8");
+            strcpy_s(buffer, "ASCII-8");
             if (Options.PerformASCII8InputEnc[f])
             {
                 if (Options.ASCII8InputEncTableName[f][0])
                 {
-                    strcat(buffer, ", ");
-                    strcat(buffer, Options.ASCII8InputEncTableName[f]);
+                    strcat_s(buffer, ", ");
+                    AddTableName(buffer, _countof(buffer), Options.ASCII8InputEncTableName[f]);
                 }
                 else
-                    strcat(buffer, LoadStr(IDS_AUTOINPUTENC));
+                    strcat_s(buffer, LoadStrU8(IDS_AUTOINPUTENC));
             }
             else
-                strcat(buffer, LoadStr(IDS_NOINPUTENC));
+                strcat_s(buffer, LoadStrU8(IDS_NOINPUTENC));
 
             break;
 
         case CTextFileReader::encUTF8:
-            strcpy(buffer, "UTF-8");
+            strcpy_s(buffer, "UTF-8");
             break;
 
         case CTextFileReader::encUTF16:
-            strcpy(buffer, "UTF-16");
+            strcpy_s(buffer, "UTF-16");
             if (Options.Endians[f] == CTextFileReader::endianBig)
-                strcat(buffer, ", big endian");
+                strcat_s(buffer, ", big endian");
             break;
 
         case CTextFileReader::encUTF32:
-            strcpy(buffer, "UTF-32");
+            strcpy_s(buffer, "UTF-32");
             if (Options.Endians[f] == CTextFileReader::endianBig)
-                strcat(buffer, ", big endian");
+                strcat_s(buffer, ", big endian");
             break;
         }
-        SetDlgItemText(HWindow, IDE_LEFTENC + f, buffer);
+        WCHAR bufferW[_countof(buffer)];
+        if (SplU8ToW(buffer, bufferW, _countof(bufferW)) == 0)
+            bufferW[0] = 0;
+        SetDlgItemTextW(HWindow, IDE_LEFTENC + f, bufferW);
     }
 }
 
