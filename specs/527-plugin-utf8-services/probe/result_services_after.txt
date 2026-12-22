@@ -1,0 +1,6 @@
+# svcall: probe plug-ins in copies of the final build; compare = svcold.spl (built with the SDK of 8e30da73b) against before/old_*.txt
+svcold / svcnew ended by themselves in English, Czech and the patched language (700 / 1313 lines each)
+compare en   PASS 654 lines compared, 41 module texts, 0 different
+compare cs   PASS 654 lines compared, 41 module texts, 0 different
+compare x    PASS 654 lines compared, 41 module texts, 0 different
+check        PASS 498 texts, 358 with letters outside the code page, 0 wrong, 2 runs whole

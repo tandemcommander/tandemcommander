@@ -1,0 +1,283 @@
+# the same probe on the program before the change (8e30da73b); language modules of the core, DB Viewer and Batch Rename patched, FTP, FC, CV not
+gui527_probe: %TEMP%\tc527\base_xg\tandemcommander.exe, 2026-12-22 09:18, ANSI code page 1250
+fixture: wrote %TEMP%\tc527gui\db\f.dbf (record 1035 bytes)
+      info | Properties
+      info | OK
+      info | %TEMP%\tc527gui\db\f.dbf\u000D\u000A\u000D\u000AModified:\u0009\u00FAter\u00FD 22. prosince 2026, 9:18:37\u000D\u000ASize:\u00091\u00C2\u00A0133 byt?s (1,11 KB)\u000D\u000AVersion:\u0009FoxPro\u000D\u000ARecord count:\u00091\u000D\u000AField count:\u00092\u000D\u000AMemo-field count:\u00090\u000D\u000AHeader size:\u000997 byt?s\u000D\u000ARecord size:\u00091\u00C2\u00A0035 byt?s\u000D\u000ACode page:\u00090\u000D\u000A
+DB         info   FAIL        texts 3; missing: byt\u0436s; wrong: %TEMP%\tc527gui\db\f.dbf\u000D\u000A\u000D\u000AModified:\u0009\u00FAter\u00FD 22. prosince 2026, 9:18:37\u000D\u000ASize:\u00091\u00C2\u00A0133 byt?s (1,11 KB)\u000D\u000AVersion:\u0009FoxPro\u000D\u000ARecord count:\u00091\u000D\u000AField count:\u00092\u000D\u000AMemo-field count:\u00090\u000D\u000AHeader size:\u000997 byt?s\u000D\u000ARecord size:\u00091\u00C2\u00A0035 byt?s\u000D\u000ACode page:\u00090\u000D\u000A
+      fields | Fields
+      fields | LONGTXT
+      fields | Character
+      fields | 1\u00A0024 byt?s
+      fields | SHORTTXT
+      fields | Character
+      fields | 10 byt?s
+      fields | &Restore Defaults
+      fields | OK
+      fields | Cancel
+      fields | Help
+DB         fields FAIL        texts 11; missing: ^1.024 byt\u0436s; wrong: 
+DB         END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+      count | Batch Rename
+      count | &Mask:
+      count | *.*
+      count | *.*
+      count | Include su&bdirectories
+      count | &Rename
+      count | Manua&l mode
+      count | &New name:
+      count | $(OriginalName)
+      count | $(OriginalName)
+      count | Replace
+      count | &Search for:
+      count | Replace w&ith:
+      count | Case sensi&tive
+      count | Onl&y once in each name
+      count | &Whole words
+      count | Re&gular expression
+      count | Exclu&de extension
+      count | Change case
+      count | File n&ame:
+      count | Don't change
+      count | Don't change
+      count | Lower case
+      count | Upper case
+      count | Mixed case
+      count | E&xtension:
+      count | Don't change
+      count | Don't change
+      count | Lower case
+      count | Upper case
+      count | Mixed case
+      count | Incl&ude path part
+      count | &Preview:
+      count | 2 fil?s and 1 dir?ct?ry
+      count | sub
+      count | sub
+      count | DIR
+      count | 22.12.2026
+      count | 9:18:37
+      count | a.txt
+      count | a.txt
+      count | 1
+      count | 22.12.2026
+      count | 9:18:37
+      count | b.txt
+      count | b.txt
+      count | 1
+      count | 22.12.2026
+      count | 9:18:37
+REN        count  FAIL        texts 49; missing: fil\u0436; wrong: 
+REN        END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+      first window | Compare Files
+      first window | &Compare file:
+      first window | %TEMP%\tc527gui\fc\a.txt
+      first window | %TEMP%\tc527gui\fc\a.txt
+      first window | ...
+      first window | &With file:
+      first window | %TEMP%\tc527gui\fc\b.txt
+      first window | %TEMP%\tc527gui\fc\b.txt
+      first window | ...
+      first window | OK
+      first window | Cancel
+      first window | &Advanced...
+FC         first window PASS        texts 12; missing: ; wrong: 
+      comparison | a.txt : b.txt - File Comparator - 1 Difference
+      comparison | 1: Change line 2 in left file (a.txt) to line 2 from right file (b.txt)
+      comparison | 1: Change line 2 in left file (a.txt) to line 2 from right file (b.txt)
+      comparison | 1: Change line 2 in left file (a.txt) to line 2 from right file (b.txt)
+FC         comparison PASS        texts 4; missing: ; wrong: 
+      menu 0 | Compare...\u0009Ctrl+O / Recompare\u0009Ctrl+R /  / E&xit\u0009Alt+F4
+      menu 1 | Copy\u0009Ctrl+C
+      menu 2 | Show &White Space\u0009Ctrl+W / Show Only &Differences\u0009Ctrl+D / D&etailed Differences\u0009F4 /  / &First Difference\u0009Alt+Home / &Previous Difference\u0009Alt+Up Arrow / &Next Difference\u0009Alt+Down Arrow / &Last Difference\u0009Alt+End /  / &Show Caret\u0009F2 /  / Maximize Left File &View\u0009Ctrl+, / Maximize Ri&ght File View\u0009Ctrl+. / Si&ze File Views Equally\u0009Ctrl+E / &Toggle Full Screen\u0009F11 / &Horizontal View\u0009Ctrl+H
+      menu 3 | &Auto-Copy Selection to Clipboard /  / &Configuration...
+      menu 4 | &Contents\u0009F1 / &Keyboard Shortcuts /  / &About
+      settings | File Comparator Configuration
+      settings | General
+      settings | Files selection
+      settings | Confirm files &selection before launching File Comparator
+      settings | File view options
+      settings | &Number of context lines to show if only differences are viewed:
+      settings | 2
+      settings | &Tab size:
+      settings | 8
+      settings | &White space character:
+      settings | 183 - \u00B7
+      settings | 1   - \u0001
+      settings | 2   - \u0002
+      settings | 3   - \u0003
+      settings | 4   - \u0004
+      settings | 5   - \u0005
+      settings | 6   - \u0006
+      settings | 7   - \u0007
+      settings | 8   - \u0008
+      settings | 9   - \u0009
+      settings | 10  - \u000A
+      settings | 11  - \u000B
+      settings | 12  - \u000C
+      settings | 13  - \u000D
+      settings | 14  - \u000E
+      settings | 15  - \u000F
+      settings | 16  - \u0010
+      settings | 17  - \u0011
+      settings | 18  - \u0012
+      settings | 19  - \u0013
+      settings | 20  - \u0014
+      settings | 21  - \u0015
+      settings | 22  - \u0016
+      settings | 23  - \u0017
+      settings | 24  - \u0018
+      settings | 25  - \u0019
+      settings | 26  - \u001A
+      settings | 27  - \u001B
+      settings | 28  - \u001C
+      settings | 29  - \u001D
+      settings | 30  - \u001E
+      settings | 31  - \u001F
+      settings | 32  -  
+      settings | 33  - !
+      settings | 34  - "
+      settings | 35  - #
+      settings | 36  - $
+      settings | 37  - %
+      settings | 38  - &
+      settings | 39  - '
+      settings | 40  - (
+      settings | Show &detailed differences by default
+      settings | Split file view &horizontally
+      settings | File view font
+      settings | &Font
+      settings | 10 pt. Consolas
+      settings | Other
+      settings | &Load plugin on Tandem Commander start
+      settings | OK
+      settings | Zru\u0161it
+      settings | Pou\u017E\u00ED&t
+      settings | N\u00E1pov\u011Bda
+      settings | Colors
+      settings | &Item
+      settings | Common colors
+      settings | Left panel colors
+      settings | Right panel colors
+      settings | Line numbers:
+      settings | Text:
+      settings | Unchanged text
+      settings | Selected text
+      settings | text
+      settings | &Restore Defaults
+      settings | Preview
+      settings | Default Compare Options
+      settings | Ignores
+      settings | All &white space
+      settings | C&hanges in the amount of white space
+      settings | &Case
+      settings | Files Type
+      settings | &Autodetect
+      settings | &Binary
+      settings | &Text
+      settings | Encoding of text files:
+      settings | First file:
+      settings | Second file:
+      settings | Automatic
+      settings | Line Ends
+      settings | CR/LF
+      settings | CR
+      settings | LF
+      settings | NULL
+      settings | Unicode Options
+      settings | Combine &diacritic marks to precomposed characters
+FC         settings PASS        texts 94; missing: ; wrong: 
+FC         END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+      encoding menu | *GitHub Light
+      encoding menu | Visual Studio Light
+      encoding menu | One Light
+      encoding menu | Solarized Light
+      encoding menu | Catppuccin Latte
+      encoding menu | GitHub Dark
+      encoding menu | Visual Studio Dark
+      encoding menu | One Dark Pro
+      encoding menu | Solarized Dark
+      encoding menu | Catppuccin Mocha
+      encoding menu | Gruvbox Dark
+      encoding menu | Nord
+      encoding menu | *Follow &Application Theme
+      encoding menu | UTF-8
+      encoding menu | UTF-8 with BOM
+      encoding menu | UTF-16 LE
+      encoding menu | UTF-16 BE
+      encoding menu | *System code page
+      encoding menu | ISO-8859-2 - CP1250
+      encoding menu | Kameni\u010Dt\u00ED - CP1250
+      encoding menu | CP852 - CP1250
+      encoding menu | MAC CE - CP1250
+      encoding menu | KOI-8 \u010CS2 - CP1250
+      encoding menu | ISO-8859-1 - CP1250
+      encoding menu | EBCDIC IBM International - CP1250
+      encoding menu | Cork - CP1250 
+      encoding menu | CP1250 - ISO-8859-2
+      encoding menu | CP1250 - CP852
+      encoding menu | CP1250 - Kameni\u010Dt\u00ED
+      encoding menu | CP1250 - MAC CE
+      encoding menu | CP1250 - KOI-8 \u010CS2
+      encoding menu | CP1250 - ISO-8859-1
+      encoding menu | CP1250 - EBCDIC IBM International
+      encoding menu | CP1250 - Cork
+      encoding menu | CP1250 - ASCII
+      encoding menu | ISO-8859-2 - ASCII
+      encoding menu | CP852 - ASCII
+      encoding menu | Kameni\u010Dt\u00ED - ASCII
+      encoding menu | MAC CE - ASCII
+      encoding menu | KOI-8 \u010CS2 - ASCII
+      encoding menu | ISO-8859-1 - ASCII
+      encoding menu | EBCDIC IBM International - ASCII
+      encoding menu | Cork - ASCII
+      encoding menu | Kameni\u010Dt\u00ED - CP852
+      encoding menu | CP852 - Kameni\u010Dt\u00ED
+      encoding menu | OEM - ANSI
+      encoding menu | ANSI - OEM
+CV         encoding menu PASS        texts 47; missing: ; wrong: 
+CV         END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+      connect | Welcome Message / 220 ftpmini ready\u000D\u000AUSER u\u000D\u000A331 Password required\u000D\u000APASS (hidden)\u000D\u000A230 Logged in\u000D\u000A / Close / &Save As
+      operation | (21 %) Copy Fil\u0436 "big.bin" from 127.0.0.1
+      operation | Source path:
+      operation | ftp://u@127.0.0.1:21527/
+      operation | Target path:
+      operation | %TEMP%\tc527gui\dl
+      operation | Time left:
+      operation | 16 s?c
+      operation | Elapsed time:
+      operation | 4 s?c
+      operation | Status:
+      operation | 249 KB of 1,14 MB, total transfer rate: 59,9 KB/s
+      operation | low disk space
+      operation | Progress:
+      operation | &Details >>
+      operation | &Errors >>
+      operation | &Hide
+      operation | &Pause
+      operation | Cancel
+      operation | Help
+      operation | &Connections:
+      operation | 1
+      operation | Copying big.bin
+      operation | 249 KB of 1,14 MB (at 60,4 KB/s), 21 %, time left: 16 s?c
+      operation | 1
+      operation | Copying big.bin
+      operation | Sol&ve Error
+      operation | &Add
+      operation | S&top
+      operation | Pa&use
+      operation | &Operations: (0 / 1)
+      operation | Copy big.bin (1,14 MB) from / to %TEMP%\tc527gui\dl in binary transfer mode
+      operation | Processing
+      operation | Copy big.bin (1,14 MB) from / to %TEMP%\tc527gui\dl in binary transfer mode
+      operation | Processing
+      operation | Sho&w only errors
+      operation | &Solve Error
+      operation | &Retry
+      operation | S&kip
+      operation | Close this dialo&g when operation finishes
+FTP        operation FAIL        texts 39; missing: KB \u4E2Df ; ^\d+ s\u0436c ; t\u4E2Dtal transf\u0436r rat\u0436; wrong: 
+FTP        file   PASS        downloaded bytes 1200000
+FTP        END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+Rows: PASS 10, FAIL 4

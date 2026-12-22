@@ -34,7 +34,65 @@ The defect is present: the interface has no other variant and plug-ins repair th
 - `saltests` `TestConvName527`: one expectation was wrong (the length counts the terminator), corrected; the rule itself was right.
 - Trap: the probe's own rule "a `?` in a text is a loss" was wrong for two expressions whose English text holds a `?` ("?+* follows nothing").
 
+## The plug-ins (T012-T020)
+
+Moved: FTP, DB Viewer, File Comparator, Registry Editor, Batch Rename, Code Viewer, Undelete, SFTP, Checksum, PictView, UnCAB,
+ZIP; switched off or samples: Automation, Checkver, DemoPlug, MMViewer, UnMIME, UnRAR. All eleven switched-off plug-ins compile
+(each built once by msbuild; they are not in the solution build).
+
+`probe/gui527_probe.ps1` (hidden desktop, a portable copy with a private configuration, languages patched so that every `e` is U+0436
+and every `o` U+4E2D): **23 PASS, 0 FAIL** on the final build - `probe/result_gui_after.txt`. The same probe on the program before
+the change: **4 FAIL** - `probe/before/gui_base.txt`:
+
+| Row | Before | After |
+|---|---|---|
+| DB Viewer, file information | size `1<C2 A0>133 byt?s` (the separator shown as two letters) | `1 133 byt<U+0436>s` |
+| DB Viewer, field length | `1 024 byt?s` | right |
+| Batch Rename, count | `2 fil?s and 1 dir?ct?ry` | right |
+| FTP operation window | `time left: 16 s?c` | right |
+
+Weak spots of the negative control: only the language modules of the core, DB Viewer and Batch Rename were patched in the old tree, so
+the FTP row fails partly because of unpatched texts (`s?c` is the real part). File Comparator and Code Viewer pass on both:
+their own conversions were right before, the feature removed them.
+
+Stored names (rows STORED): a table name saved by an older version is checked in the Code Viewer's menu, shown by File Comparator, and
+still in the settings after three sessions.
+
+## The guards (T021-T024)
+
+- `tools/check_plugin_services.py`: 0 findings in 1599 files, self-test 25 cases, run by `build.cmd`. Negative control: a call of
+  `SG->PrintDiskSize` added to `regedt/fs3.cpp` -> 1 finding, exit 1; removed -> 0.
+- SDK headers: 326 comments `// encoding:`; only comments changed (checked on the diff).
+- `check_encoding.py --strict` TOTAL 0; `--plugins --strict` shipped plug-ins 0 (9 report-only findings in switched-off plug-ins, as before).
+- `build.cmd` and `build.cmd portable` succeed; `saltests` 663102 checks, 0 failed.
+- `svcold.spl` (built before the change, never rebuilt) in the final build: 0 different in three languages; `svcnew.spl` 498 texts, 0 wrong
+  (`probe/result_services_after.txt`).
+
+## Findings fixed on the way (severity 5 or less)
+
+- FTP: the target path of an operation and the path of the free-space thread were cut to MAX_PATH bytes; the caption of the Operations
+  window was read and written in the code page. A target path that older versions cannot read is stored as *Target Path Long*.
+- MMViewer (off): exported and opened names went through code-page calls and a long name was copied into a MAX_PATH buffer.
+- Automation (off): the list of script folders in its settings was code page. UnRAR (off): the volume field.
+- UnRAR did not compile after the move (`SplFileDlgDetail::SplShowNameTooLong`), found by building the switched-off plug-ins.
+
+## NOT DRIVEN
+
+- SFTP item menu (needs a server), ZIP and UnCAB messages about a changed disk, PictView's message, copies to the clipboard (no clipboard on
+  the hidden desktop), the FTP folder picker and the file dialogs of Registry Editor (the system's own dialogs), the switched-off plug-ins
+  at run time. The rows a person can judge are lines of the release checklist.
+- Registry Editor's menu: the probe takes a picture only; it is partly painted on both builds (menu animation).
+
 ## Work log
+
+- The labels, buttons and titles of the plug-ins' own dialogs still show `?` with the patched languages: `LoadStr` is code page. Recorded as
+  `plug-in-captions-and-column-names-only-in-the-code-page` (Inbox).
+- Known and left alone: `screen-readers-get-garbled-names-from-the-core-path-labels` (a static text answers WM_GETTEXT with UTF-8 bytes) and
+  `registry-wide-deletevalue-and-key-names` (key names of the registry service are code page) - both have their items; a change
+  of the answers of frozen services did not belong here.
+- Items this feature covers in passing, status not changed: `geterrortext-utf8-contract` and
+  `plug-in-interface-does-not-say-that-column-names-are-code` ask for what the `// encoding:` comments now say.
+- Trap: the first start of the Code Viewer shows an information box; its remembered table is used only for a file that is not UTF-8.
 
 - Trap: the working folder of the Bash tool stays where a `cd` left it; relative paths of the next command failed.
 - Trap: a portable copy takes the language of `Configuration\Language` only when `Version\Configuration` is

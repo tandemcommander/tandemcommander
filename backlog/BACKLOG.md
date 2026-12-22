@@ -13,7 +13,7 @@ procedure: `RELEASE.md`.
 
 Last triaged: 2026-12-21
 
-Go to: [In progress](#in-progress) (1) · [Next](#next) (199) · [Decisions for the maintainer](#decisions-for-the-maintainer) (32) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (79) · [Parked](#parked) (50) · [Rejected](#rejected) (45) · [Legend](#legend)
+Go to: [In progress](#in-progress) (1) · [Next](#next) (199) · [Decisions for the maintainer](#decisions-for-the-maintainer) (32) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (80) · [Parked](#parked) (50) · [Rejected](#rejected) (45) · [Legend](#legend)
 
 ## In progress
 
@@ -450,6 +450,7 @@ Go to: [In progress](#in-progress) (1) · [Next](#next) (199) · [Decisions for 
 | [Measure the RAR console program at 259 and 260 units and on long paths](items/measure-rar-console-at-259-260-units/desc.md) | tech-debt | 3 | archives | leftover:524 | 2026-12-22 |
 | [Moving a folder into an existing folder loses its own alternate streams](items/move-into-an-existing-folder-loses-the-folder-streams/desc.md) | bug | 7 | data-safety | review:526 | 2026-12-22 |
 | [Pack offers a bare archive name when the other panel folder does not fit](items/pack-offers-bare-name-when-other-panel-folder-does-not-fit/desc.md) | bug | 2 | archives | review:524 | 2026-12-22 |
+| [Captions, check box texts and column names of plug-ins are taken only in the code page](items/plug-in-captions-and-column-names-only-in-the-code-page/desc.md) | improvement | 3 | plugin-api | measure:527 | 2026-12-22 |
 | [Operation progress line and archiver program name cut at fixed byte buffers](items/progress-line-and-archiver-program-name-cut-at-fixed-bytes/desc.md) | bug | 1 | long-paths | review:524 | 2026-12-22 |
 | [Regression suite: Ctrl+C in the tree view and an end-to-end control of the needless exact-path check](items/regression-suite-ctrl-c-in-the-tree-view-and-an-end-to-end/desc.md) | tech-debt | 2 | tooling | review:523 | 2026-12-22 |
 | [Tree view refuses an expanded folder whose path below the root has 780 bytes or more](items/tree-view-limit-of-780-bytes-below-the-root/desc.md) | improvement | 3 | long-paths | review:525 | 2026-12-22 |

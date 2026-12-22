@@ -311,6 +311,7 @@ still shows a few "too long path name" boxes (Inbox `registry-editor-shows-up-to
 - [ ] Assigning a hot path of more than 259 units with Ctrl+Shift+digit (feature 524): in a panel showing a folder of 300 CJK letters press Ctrl+Shift+1, restart, press Ctrl+1 - the panel goes to that folder. Not driven (needs a real keyboard).
 - [ ] A drive mapped to a deep folder of a share (feature 525): map a letter to a share folder whose path has more than 259 characters (e.g. `net use X: \\server\share\...`, if the server takes it) and open Drive Information on it (Commands > Drive Information). Expected: the whole network name is shown, no crash. Then with the real mouse choose a drive in the drive bar whose remembered folder has more than 87 Chinese letters: the panel goes to that folder. Not driven (needs a network share and a real mouse).
 - [ ] Dragging text (feature 526): in a folder named with Czech or Chinese letters drag the path from the directory line of a panel into Notepad and into WordPad - the letters are right. Then open an old text file (code page 1250) in the internal viewer, select a line with accents and drag it into WordPad - the letters are right too. Not driven (needs a real mouse).
+- [ ] Texts of plug-ins in UTF-8 (feature 527): (1) FTP client, bookmark > Advanced > the browse button of the target folder: pick a folder named with Chinese and Greek letters - the field shows it exactly and a download goes there. (2) Registry Editor: export a key to a file named with Chinese letters by the file dialog, then import it. (3) File Comparator and DB Viewer: copy a text with accents and Chinese letters, paste it into Notepad. (4) SFTP: the context menu of a file on a server shows whole texts and keys. Not driven (system dialogs, the clipboard, a server).
 
 ## Log
 
@@ -416,3 +417,4 @@ still shows a few "too long path name" boxes (Inbox `registry-editor-shows-up-to
 - 2026-12-21 — added to Steps
 - 2026-12-22 — feature 525: 1 check of a drive mapped to a deep folder appended
 - 2026-12-22 — added to Steps
+- 2026-12-22 — feature 527: 1 check of plug-in texts in UTF-8 appended (FTP folder picker, Registry Editor file dialogs, clipboard, SFTP menu)
