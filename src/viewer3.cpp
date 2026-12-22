@@ -3271,7 +3271,7 @@ CViewerWindow::WindowProcBody(UINT uMsg, WPARAM wParam, LPARAM lParam)
                     if (!fatalErr && h != NULL)
                     {
                         CImpIDropSource* dropSource = new CImpIDropSource(FALSE);
-                        IDataObject* dataObject = new CTextDataObject(h);
+                        IDataObject* dataObject = new CTextDataObject(h, FALSE);
                         if (dataObject != NULL && dropSource != NULL)
                         {
                             DWORD dwEffect;

@@ -10,6 +10,7 @@
 #include "zip.h"
 #include "plugins.h"
 #include "pack.h"
+#include "common/salpacklist.h"
 
 //
 // ****************************************************************************
@@ -311,23 +312,9 @@ BOOL PackUniversalCompress(HWND parent, const char* command, TPackErrorTable* co
     BOOL isDir;
 
     const char* name;
-    // feature 069 (F-P1-05): see the note in pack1.cpp - CharToOem read UTF-8 bytes as if they
-    // were in the ANSI code page, so the archiver was given a name that does
-    // not exist; the legacy call stays as the fallback for a name the console
-    // code page cannot express at all
-    if (listEnc == PACKLIST_OEM)
-    {
-        // PackListName: SalU8ToOEM and the legacy conversion, whole or not at all
-        if (!PackListName(sourceShortName, listEnc, namecnv, namecnv.Size()))
-        {
-            DWORD nameErr = GetLastError();
-            fclose(listFile);
-            SalDeleteFile(tmpListNameBuf);
-            return PackListNameError(parent, sourceDir, nameErr);
-        }
-        strcpy(sourceShortName, namecnv);
-    }
-    int sourceDirLen = (int)strlen(sourceShortName) + 1;
+    // only for the length check of a DOS program below: the folder is not written to the list, so
+    // letters its code page lacks are no reason to refuse (feature 526)
+    int sourceDirLen = SalPackListFolderLen(sourceShortName, listEnc == PACKLIST_ANSI ? CP_ACP : CP_OEMCP) + 1;
     int sourceDirUnits = SalUtf16UnitsU8(sourceDir) + 1;
     int errorOccured;
     // pick the name
@@ -366,13 +353,12 @@ BOOL PackUniversalCompress(HWND parent, const char* command, TPackErrorTable* co
                 SalDeleteFile(tmpListNameBuf);
                 return (*PackErrorHandlerPtr)(parent, IDS_PACKERR_GENERAL, buffer.Size() > 0 ? buffer.Get() : name);
             }
-            if (listEnc == PACKLIST_OEM)
             { // 'namecnv' is the 8.3 form here, ASCII in practice
                 CSalHeapString shortName;
-                if (!shortName.Copy(namecnv) ||
-                    !PackListName(shortName.Get(), listEnc, namecnv, namecnv.Size())) // whole or refused
+                BOOL copied = shortName.Copy(namecnv);
+                if (!copied || !PackListName(shortName.Get(), listEnc, namecnv, namecnv.Size())) // whole or refused
                 {
-                    DWORD nameErr = GetLastError();
+                    DWORD nameErr = copied ? GetLastError() : ERROR_NOT_ENOUGH_MEMORY;
                     fclose(listFile);
                     SalDeleteFile(tmpListNameBuf);
                     return PackListNameError(parent, name, nameErr);
@@ -738,9 +724,8 @@ BOOL PackDelFromArc(HWND parent, CFilesWindow* panel, const char* archiveFileNam
     const char* name;
     int errorOccured;
     // feature 069 (F-P1-05): see the note in pack1.cpp
-    if (listEnc == PACKLIST_OEM)
+    if (listEnc != PACKLIST_UNICODE)
     {
-        // PackListName: SalU8ToOEM and the legacy conversion, whole or not at all
         if (!PackListName(rootPath, listEnc, namecnv, namecnv.Size()))
         {
             DWORD nameErr = GetLastError();

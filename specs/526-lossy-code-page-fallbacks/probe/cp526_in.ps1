@@ -11,6 +11,10 @@ Feature 526 probe, INSIDE Windows Sandbox (started by cp526_sbx.ps1). -Setup (as
   COMSPEC-NONE no COMSPEC: a message that it was not found (before 526: 'The parameter is incorrect')
   COMSPEC-LONG COMSPEC of 9000 letters: refused with a message
   LIMIT        the text limit of the command line = 8191 - units of COMSPEC - 6
+  PACK-DIR     a custom packer with a console code-page list (cmd.exe copies the list to the "archive"):
+               readme.txt packed from a folder with a Chinese name is in the list
+  PACK-NAME    the same packer, a file with a Chinese name: refused with a message, no archive
+  PACK-ANSI    a packer with "Need list of files in ANSI charset": the name in the Windows code page
   POLICY       DisallowRun = cmd.exe, COMSPEC in a folder with a space: the command is refused
 #>
 param([switch]$Setup, [string]$Label = '', [string]$Only = '')
@@ -55,6 +59,16 @@ $k = 'HKCU\Software\Tandem Commander\Settings\Configuration'
 # with "Reload Environment Variables" on (the default) the program takes COMSPEC of the system again at its start
 & reg.exe add $k /v 'Reload Environment Variables' /t REG_DWORD /d 0 /f | Out-Null
 & reg.exe add "$k\Confirmation" /v 'Close Salamander' /t REG_DWORD /d 0 /f | Out-Null
+# two custom packers: cmd.exe copies the list file to the archive name
+$pk0 = 'HKCU\Software\Tandem Commander\Settings\Packers & Unpackers\Custom Packers'
+Get-ChildItem -LiteralPath "Registry::$($pk0 -replace '^HKCU', 'HKEY_CURRENT_USER')" -ErrorAction SilentlyContinue | Remove-Item -Recurse -Force
+foreach ($i in 1, 2) {
+    $q = "HKCU:\$($pk0.Substring(5))\$i"
+    [void](New-Item -Path $q -Force)
+    foreach ($v in @(@('Title', "Probe$i"), @('Ext', 'lst'), @('Copy Command', 'C:\Windows\System32\cmd.exe'), @('Copy Arguments', '/c copy /b "$(ListFullName)" "$(ArchiveFullName)"'))) { [void](New-ItemProperty -Path $q -Name $v[0] -Value $v[1] -PropertyType String -Force) }
+    foreach ($v in @(@('Type', 0), @('Support Long Names', 1), @('Need ANSI List', ($i - 1)), @('Support Move', 0))) { [void](New-ItemProperty -Path $q -Name $v[0] -Value $v[1] -PropertyType DWord -Force) }
+}
+[void](New-ItemProperty -Path "HKCU:\$($pk0.Substring(5))" -Name 'Preffered' -Value 0 -PropertyType DWord -Force)
 & cmd.exe /c "reg export `"HKCU\Software\Tandem Commander`" `"$env:TEMP\tc523_config.reg`" /y >nul 2>&1"
 
 function Fresh([string]$d) { if ([Tc523.LP]::Exists($d)) { [Tc523.LP]::RemoveTree($d) }; [Tc523.LP]::MkDirs($d) }
@@ -94,6 +108,40 @@ if (Want 'SHARE') {
     Serve $app $r 5 1
     Finish $app $r 'SHARE'
 }
+
+# packs the only file of $dir with packer number $packer (0, 1) to C:\P\out\a.lst
+function Pack-Row([string]$id, [string]$dir, [string]$file, [int]$packer, [scriptblock]$check) {
+    if (-not (Want $id)) { return }
+    $r = New-Row $id 'pack' ''; Fresh $dir; Fresh 'C:\P\out'
+    [Tc523.LP]::WriteText("$dir\$file", 'x')
+    $app = Start-Tc $r $dir 'C:\P\out'
+    Focus-First $app
+    $known = @(Get-Tops $app); Cmd $app $CM.PACK
+    $d = Wait-NewWin $app $known 15
+    $path = [IntPtr]::Zero; $combo = [IntPtr]::Zero
+    foreach ($c in [Tc523.Win]::Kids($d)) { if ([Tc523.Win]::Cls($c) -eq 'Edit' -and $path -eq [IntPtr]::Zero) { $path = $c }; if ([Tc523.Win]::GetDlgCtrlID($c) -eq 511 -and [Tc523.Win]::Cls($c) -eq 'ComboBox') { $combo = $c } }
+    [void][Tc523.Win]::SendR($combo, 0x014E, $packer, 0, 5000)
+    [void][Tc523.Win]::Post($d, 0x0111, ((1 -shl 16) -bor 511), $combo.ToInt64())
+    Start-Sleep -Milliseconds 500
+    $sel = [Tc523.Win]::SendR($combo, 0x0147, 0, 0, 5000)
+    [void][Tc523.Win]::SetText($path, 'C:\P\out\a.lst', 5000)
+    [void](Shot "$Label`_$id`_dlg" $d)
+    [void][Tc523.Win]::Post($d, 0x0111, 1, 0)
+    [void](Wait-Until { (Test-Path 'C:\P\out\a.lst') -or @(Get-Others $app | Where-Object { $_ -ne $d }).Count } 15 200)
+    Start-Sleep -Milliseconds 1200
+    $msg = @(Get-Others $app | ForEach-Object { Describe $_ }) -join ' || '
+    foreach ($h in @(Get-Others $app)) { [void](Shot "$Label`_$id" $h) }
+    $hex = if (Test-Path 'C:\P\out\a.lst') { ([IO.File]::ReadAllBytes('C:\P\out\a.lst') | ForEach-Object { '{0:X2}' -f $_ }) -join ' ' } else { $null }
+    & $check $hex $msg $sel
+    Serve $app $r 10 1
+    Finish $app $r $id
+}
+function Hex([string]$t, [int]$cp) { return ([Text.Encoding]::GetEncoding($cp).GetBytes($t) | ForEach-Object { '{0:X2}' -f $_ }) -join ' ' }
+$cnd = 'C:\P\' + (U '\u4e2d\u6587'); $acp = [Globalization.CultureInfo]::CurrentCulture.TextInfo.ANSICodePage
+$fr = U '\u00e9t\u00e9.txt' # in every western and central European code page
+Pack-Row 'PACK-DIR' $cnd 'readme.txt' 0 { param($h, $m, $s) Out-Row ("$h".StartsWith((Hex 'readme.txt' 437))) 'PACK-DIR' "packer $s; list '$h'; windows '$m'" }
+Pack-Row 'PACK-NAME' 'C:\P\pn' (U '\u4e2d.txt') 0 { param($h, $m, $s) Out-Row ($null -eq $h -and $m -ne '') 'PACK-NAME' "packer $s; list '$h'; windows '$m'" }
+Pack-Row 'PACK-ANSI' 'C:\P\pa' $fr 1 { param($h, $m, $s) Out-Row ("$h".StartsWith((Hex $fr $acp))) 'PACK-ANSI' "packer $s; code page $acp; list '$h'; windows '$m'" }
 
 function Edit-Line($app) {
     $m = Get-Main $app

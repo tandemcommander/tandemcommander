@@ -7,6 +7,7 @@
 #include "../common/salstreamlist.h"
 #include "../common/salshellname.h"
 #include "../common/salcomspec.h"
+#include "../common/salpacklist.h"
 
 #include <string>
 #include <vector>
@@ -17,6 +18,31 @@ static std::string U8_526(const WCHAR* w)
     std::string s = p != NULL ? p : "";
     free(p);
     return s;
+}
+
+static void TestPackList526()
+{
+    char out[64];
+    const std::string cz = U8_526(L"p\x0159\x00EDloha.txt"), cn = U8_526(L"C:\\\x4E2D\x6587"), fr = U8_526(L"\x00E9t\x00E9");
+    // exactly, in the code page asked for (852 = Czech console, 1250, 1252)
+    CHECK(SalPackListText(cz.c_str(), 852, out, sizeof(out)) == ERROR_SUCCESS && strcmp(out, "p\xFD\xA1loha.txt") == 0);
+    CHECK(SalPackListText(cz.c_str(), 1250, out, sizeof(out)) == ERROR_SUCCESS && strcmp(out, "p\xF8\xEDloha.txt") == 0);
+    CHECK(SalPackListText(fr.c_str(), 1252, out, sizeof(out)) == ERROR_SUCCESS && strcmp(out, "\xE9t\xE9") == 0);
+    // a letter the code page lacks: refused, also when a similar one exists (r-caron -> r in 1252)
+    CHECK(SalPackListText(cn.c_str(), 852, out, sizeof(out)) == ERROR_NO_UNICODE_TRANSLATION && out[0] == 0);
+    CHECK(SalPackListText(cz.c_str(), 1252, out, sizeof(out)) == ERROR_NO_UNICODE_TRANSLATION && out[0] == 0);
+    // whole or not at all; the buffer that just fits; a double-byte code page counts bytes
+    CHECK(SalPackListText("abcd", 852, out, 5) == ERROR_SUCCESS && strcmp(out, "abcd") == 0);
+    CHECK(SalPackListText("abcd", 852, out, 4) == ERROR_FILENAME_EXCED_RANGE && out[0] == 0);
+    CHECK(SalPackListText("abcd", CP_ACP, out, 4) == ERROR_FILENAME_EXCED_RANGE && out[0] == 0);
+    CHECK(SalPackListText(cn.c_str(), 936, out, 7) == ERROR_FILENAME_EXCED_RANGE && out[0] == 0);
+    CHECK(SalPackListText(cn.c_str(), 936, out, 8) == ERROR_SUCCESS && strlen(out) == 7);
+    // text that is not UTF-8 goes to the Windows code page as it is
+    CHECK(SalPackListText("\xE9t.txt", CP_ACP, out, sizeof(out)) == ERROR_SUCCESS && strcmp(out, "\xE9t.txt") == 0);
+    // the source folder only gives a length: never refused
+    CHECK(SalPackListFolderLen("C:\\abc", 852) == 6);
+    CHECK(SalPackListFolderLen(cn.c_str(), 852) == 5);
+    CHECK(SalPackListFolderLen(cn.c_str(), 936) == 7);
 }
 
 static void TestStreamNames526()
@@ -171,6 +197,7 @@ static void TestLegacyToW526()
 
 static void TestCodePage526()
 {
+    TestPackList526();
     TestStreamNames526();
     TestShellName526();
     TestComSpec526();

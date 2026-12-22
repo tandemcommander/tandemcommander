@@ -2318,6 +2318,7 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
                         }
 
                         case IDCANCEL:
+                        default: // the question could not be opened: never go on without an answer (feature 526)
                         {
                             *sourceEnd = 0; // restoring sourcePath
                             *targetEnd = 0; // restoring targetPath
@@ -2406,6 +2407,7 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
                         case IDB_IGNORE:
                             break;
 
+                        default: // the question could not be opened
                         case IDCANCEL:
                         {
                             *sourceEnd = 0; // restoring sourcePath
@@ -2945,6 +2947,7 @@ READLINKTGTSIZE_AGAIN:
         case IDB_IGNORE:
             break;
 
+        default: // the question could not be opened
         case IDCANCEL:
         {
             if (op != NULL)
@@ -3234,6 +3237,7 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
                         }
 
                         case IDCANCEL:
+                        default: // the question could not be opened: never go on without an answer (feature 526)
                         {
                             free(op.SourceName);
                             free(op.TargetName);
@@ -3284,6 +3288,7 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
                             case IDB_IGNORE:
                                 break;
 
+                            default: // the question could not be opened
                             case IDCANCEL:
                             {
                                 free(op.SourceName);

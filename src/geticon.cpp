@@ -128,7 +128,9 @@ BOOL SalGetIconFromPIDL(IShellFolder* psf, const char* path, LPCITEMIDLIST pidl,
 
     char iconFile[MAX_PATH];
     WCHAR iconFileW[MAX_PATH];
-    int iconIndex;
+    iconFile[0] = 0; // S_FALSE ("use the default icon") may leave the location unset (feature 526)
+    iconFileW[0] = 0;
+    int iconIndex = 0;
     UINT wFlags = 0; // clear because the DWGIcon.dll shell extension just ORs these bits
 
     CIconSizeEnum largeIconSize = ICONSIZE_32;

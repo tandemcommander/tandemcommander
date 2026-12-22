@@ -30,7 +30,7 @@ inline char* SalStrRetToU8Alloc(STRRET* str, const void* pidl, IMalloc* alloc = 
             CoTaskMemFree(str->pOleStr);
         else
         {
-            if (str->pOleStr != NULL && alloc->DidAlloc(str->pOleStr) == 1)
+            if (str->pOleStr != NULL && alloc->DidAlloc(str->pOleStr) != 0) // 1 = its own, -1 = it cannot tell
                 alloc->Free(str->pOleStr);
         }
         str->pOleStr = NULL;

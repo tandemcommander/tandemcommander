@@ -24,10 +24,10 @@
 | typed command (`editwnd.cpp`) | COMSPEC by the A call; limit counted in bytes; no COMSPEC = "The parameter is incorrect" | `SalGetEnvVarU8`, UTF-16 units (`salcomspec.h`); "Environment variable COMSPEC was not found" |
 | server link (`GetSHObjectName`) | CP_ACP, cut at MAX_PATH | UTF-8, whole or refused (`salshellname.h`) |
 | shares (`shares.cpp`, `DeleteShare`) | CP_ACP when the UTF-8 form was over 780 bytes; computer name by the A call; a share without a remark pointer was dropped | heap names, `GetComputerNameW` |
-| list for an external archiver (`PackListName`) | a UTF-8 name the OEM code page lacks was read as code-page text: another name | refused, with the name and Windows' text for the reason |
+| list for an external archiver (`PackListName`, `salpacklist.h`) | a UTF-8 name the console code page lacks was read as code-page text: another name; an "ANSI" list held the bytes of UTF-8 | exact in the console or the Windows code page, or refused with the name and Windows' text for the reason; the source folder is never a reason to refuse |
 | icons, shell names, junctions, drive type, shortcuts (`geticon`, `shellib`, `salamdr2`, `salshelllink.h`, `fileswn1`, `shiconov`, `codetbl`) | low memory or a small buffer = the UTF-8 name read as code-page text | `SalLegacyToW` / `SalLegacyToWAlloc`: only bytes that are not UTF-8 are read so |
 | texts (`packac`, `dialogs`, `mainwnd3`) | too long = mojibake; help error in the code page | cut at a whole character; UTF-8 |
-| dragged text, CF_TEXT (`shellib.cpp`) | the bytes of UTF-8 | code-page text |
+| dragged path, CF_TEXT (`shellib.cpp`) | the bytes of UTF-8 | code-page text (a selection of the viewer stays the bytes of the file) |
 | PictView, "cannot load exif.dll" | path in the code page | UTF-8 |
 
 ## Findings fixed on the way (severity 5 or less)
@@ -65,3 +65,31 @@
 - `tasks.md` was written directly from the plan, not through the speckit-tasks skill. The coverage was checked by hand:
   FR-001 to FR-010 each have a task, no contradiction found.
 - `agy` was out of quota (429); `codex` was asked for a second read.
+
+## Review
+
+**Round 1** (independent agent, on 989db5f73): 2 MUST, 4 SHOULD, 5 NOTE. `codex` (outside, by reading only) found M1 too.
+
+| Finding | Done |
+|---|---|
+| M1 a file with an ordinary name could not be packed from a folder the console code page lacks (a regression of this feature) | fixed: the folder only gives a length (`SalPackListFolderLen`); row PACK-DIR |
+| M2 an "ANSI" list held UTF-8 bytes (older than 526) | fixed: exact or refused; row PACK-ANSI |
+| S1 the recommendation denied the loss in `SalU8ToACP` | corrected; the row is of the kind `name`, the item exists |
+| S2 `AddUnicodeToClipboard`: Copy of the viewer gives bytes of a file | table and recommendation corrected |
+| S3 no test of the refusal | `TestPackList526`, rows PACK-DIR, PACK-NAME, PACK-ANSI |
+| S4 SHARE passes on the old build too | true: long shares, `DeleteShare` and the computer name are proven by reading only; said in the closing report |
+| N1 the low-memory branches have no check | accepted, no way to make them fail in saltests |
+| N2, N3, N4 | fixed (the error is exact now, comments, plan) |
+| N5 wrong names in the `function` column | accepted: the key of the table is file and text |
+
+From `codex`, each checked in the code:
+
+| Finding | Done |
+|---|---|
+| the streams question could not be opened (`Execute()` = -1): the operation went on | fixed: cancel; also the question about unreadable streams |
+| a selection dragged from the viewer whose bytes are valid UTF-8 was changed (a regression of this feature) | fixed: `CTextDataObject` is told what its text is |
+| low memory: the UTF-8 bytes went out as CF_TEXT | fixed: the format is refused |
+| COMSPEC longer after "Reload Environment Variables": the limit of the edit line is the old one | fixed: asked again when the command runs |
+| `S_FALSE` of an icon handler leaves the icon location unset | fixed: starts empty |
+| `DidAlloc` = -1 leaked the name | fixed |
+| moving a folder into an existing one loses the folder's own streams | Inbox, severity 7: `move-into-an-existing-folder-loses-the-folder-streams` (older than 526) |

@@ -11,6 +11,7 @@
 #include "fileswnd.h"
 #include "zip.h"
 #include "pack.h"
+#include "common/salpacklist.h"
 #include "sal7zlist.h" // feature 084
 #include "salheapstr.h" // feature 098
 #include "common/sallonglimits.h" // feature 524
@@ -534,16 +535,11 @@ BOOL PackUniversalUncompress(HWND parent, const char* command, TPackErrorTable* 
     CQuadWord totalSize(0, 0);
     int errorOccured;
 
-    // feature 069 (F-P1-05): the names are UTF-8 (CFileData::Name), and
-    // CharToOem read those bytes as if they were in the ANSI code page before
-    // mapping them to OEM - so the list file named a file that does not exist
-    // and the archiver reported it could not find it.  SalU8ToOEM converts
-    // properly; where the name cannot be expressed in the console code page at
-    // all it fails, and the legacy call keeps the previous (failing) behaviour
-    // rather than skipping the file silently.
-    if (listEnc == PACKLIST_OEM)
+    // feature 069 (F-P1-05): the names are UTF-8 (CFileData::Name); CharToOem read them as code-page
+    // text and the archiver was given a name that does not exist. PackListName converts them to the
+    // code page the archiver reads - exactly, or the operation is refused (feature 526)
+    if (listEnc != PACKLIST_UNICODE)
     {
-        // PackListName: SalU8ToOEM and the legacy conversion, whole or not at all
         if (!PackListName(rootPath, listEnc, namecnv, namecnv.Size()))
         {
             DWORD nameErr = GetLastError();
@@ -1084,17 +1080,16 @@ BOOL PackUnpackOneFile(CFilesWindow* panel, const char* archiveFileName,
 // ****************************************************************************
 // PackListName (feature 184)
 //
-// A name for the line of an external archiver's list file (PACKLIST_OEM: the console code page;
-// otherwise the bytes as they are), whole or not at all - FALSE when it does not fit 'outSize'
-// bytes or cannot be converted; the caller refuses (IDS_PACKERR_PATH). The lists cut a long name
-// with lstrcpyn (the archiver got another file's name) and fell back to an unbounded CharToOem,
-// which can be longer than the UTF-8 name (a CP932 lead byte, U+FFFD under the UTF-8 code page).
-// On FALSE GetLastError() is the reason; PackListNameError reports it (feature 526).
+// A name for the line of an external archiver's list file: PACKLIST_OEM in the console code page,
+// PACKLIST_ANSI in the Windows one, whole and exactly or not at all (SalPackListText). The lists cut a
+// long name with lstrcpyn and wrote another file's name for one the code page cannot write; the ANSI
+// list held the UTF-8 bytes (feature 526).
+// On FALSE GetLastError() is the reason; PackListNameError reports it.
 
 BOOL PackListNameError(HWND parent, const char* name, DWORD err)
 {
     CSalHeapString text;
-    if (err != ERROR_NO_UNICODE_TRANSLATION || !text.Printf("%s: %s", name, GetErrorText(err)))
+    if (err == ERROR_FILENAME_EXCED_RANGE || !text.Printf("%s: %s", name, GetErrorText(err)))
         return (*PackErrorHandlerPtr)(parent, IDS_PACKERR_PATH, name);
     // Windows' own text: the letter does not exist in the code page
     return (*PackErrorHandlerPtr)(parent, IDS_PACKERR_GENERAL, text.Get());
@@ -1102,34 +1097,7 @@ BOOL PackListNameError(HWND parent, const char* name, DWORD err)
 
 BOOL PackListName(const char* name, int listEnc, char* out, int outSize)
 {
-    if (name == NULL || out == NULL || outSize <= 0)
-        return FALSE;
-    out[0] = 0;
-    if (listEnc == PACKLIST_OEM)
-    {
-        if (SalU8ToOEM(name, out, outSize) != 0)
-            return TRUE;
-        out[0] = 0;
-        // feature 526: a UTF-8 name is refused - read as code-page text it was the name of another file.
-        // The reason: the console code page lacks a letter of it, or (as below) it does not fit
-        int units = SalU8ToW(name, -1, NULL, 0);
-        if (units != 0)
-        {
-            SetLastError(units > outSize ? ERROR_FILENAME_EXCED_RANGE : ERROR_NO_UNICODE_TRANSLATION);
-            return FALSE;
-        }
-        // not UTF-8: code-page text as before (was CharToOem), bounded
-        WCHAR* w = SalLegacyToWAlloc(name);
-        int n = w != NULL ? WideCharToMultiByte(CP_OEMCP, 0, w, -1, out, outSize, NULL, NULL) : 0;
-        free(w);
-        if (n == 0)
-            out[0] = 0;
-        SetLastError(n == 0 ? ERROR_FILENAME_EXCED_RANGE : NO_ERROR);
-        return n > 0;
-    }
-    SetLastError(ERROR_FILENAME_EXCED_RANGE);
-    if (strlen(name) >= (size_t)outSize)
-        return FALSE;
-    strcpy(out, name);
-    return TRUE;
+    DWORD err = SalPackListText(name, listEnc == PACKLIST_OEM ? CP_OEMCP : CP_ACP, out, outSize);
+    SetLastError(err);
+    return err == ERROR_SUCCESS;
 }

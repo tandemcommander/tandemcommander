@@ -2817,16 +2817,23 @@ STDMETHODIMP CTextDataObject::GetData(FORMATETC* formatEtc, STGMEDIUM* medium)
             if (formatEtc->cfFormat == CF_TEXT)
             {
                 // feature 526: CF_TEXT is code-page text; a UTF-8 text (a panel path) is converted - its bytes
-                // showed as mojibake in a program that takes only CF_TEXT. Other text goes as it is
+                // showed as mojibake in a program that takes only CF_TEXT. Other text goes as it is, and
+                // so does a selection of the viewer, also when its bytes happen to be valid UTF-8
                 char* acp = NULL;
+                BOOL failed = FALSE;
                 const char* text = (const char*)HANDLES(GlobalLock(Data));
-                if (text != NULL)
+                if (text != NULL && DataIsU8)
                 {
                     acp = SalU8ToCodePageTextAlloc(text, CP_ACP);
+                    failed = acp == NULL && !SalIsASCII(text, -1) && SalU8ToW(text, -1, NULL, 0) != 0; // low memory
+                }
+                if (text != NULL)
+                {
                     HANDLES(GlobalUnlock(Data));
                 }
                 SIZE_T size = acp != NULL ? strlen(acp) + 1 : GlobalSize(Data);
-                dataDup = NOHANDLES(GlobalAlloc(GMEM_MOVEABLE | GMEM_DDESHARE, size));
+                if (!failed)
+                    dataDup = NOHANDLES(GlobalAlloc(GMEM_MOVEABLE | GMEM_DDESHARE, size));
                 if (dataDup != NULL && acp != NULL)
                 {
                     void* ptr1 = HANDLES(GlobalLock(dataDup));

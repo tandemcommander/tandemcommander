@@ -536,7 +536,9 @@ CEditLine::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                     BOOL keepOpen = !((Configuration.CloseShell != 0) ^ ((GetKeyState(VK_MENU) & 0x8000) != 0));
                     CSalHeapString cmd;
                     BOOL cmdLowMem = !SalShellCommandLine(shell.Get(), cmdLine, keepOpen, cmd);
-                    BOOL cmdTooLong = !cmdLowMem && !SalCommandLineFits(cmd.Get());
+                    // the limit of the edit line comes from the COMSPEC of its creation; it may be another now
+                    BOOL cmdTooLong = !cmdLowMem && (!SalCommandLineFits(cmd.Get()) ||
+                                                     SalUtf16UnitsU8(cmdLine) > SalShellCommandLimit(shell.Get()));
 
                     STARTUPINFO si;
                     memset(&si, 0, sizeof(STARTUPINFO));

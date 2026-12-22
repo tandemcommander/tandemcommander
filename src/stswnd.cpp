@@ -2053,7 +2053,7 @@ CStatusWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                         }
 
                         CImpIDropSource* dropSource = new CImpIDropSource(FALSE);
-                        IDataObject* dataObject = new CTextDataObject(h);
+                        IDataObject* dataObject = new CTextDataObject(h, TRUE);
                         if (IDropTargetPtr != NULL)
                             ((CTextDropTarget*)IDropTargetPtr)->SetForbiddenDataObject(dataObject);
                         if (dataObject != NULL && dropSource != NULL)

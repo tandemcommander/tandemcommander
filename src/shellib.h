@@ -444,10 +444,12 @@ class CTextDataObject : public IDataObject
 private:
     long RefCount;
     HGLOBAL Data;
+    BOOL DataIsU8; // the text is UTF-8: CF_TEXT is converted; FALSE: bytes of a file, CF_TEXT is those bytes
 
 public:
-    CTextDataObject(HGLOBAL data)
+    CTextDataObject(HGLOBAL data, BOOL dataIsU8)
     {
+        DataIsU8 = dataIsU8;
         RefCount = 1;
         Data = data;
     }

@@ -1,7 +1,7 @@
 # Should the program set `activeCodePage=UTF-8`?
 
 **Recommendation: no, not now.** Nothing was switched on. The table behind this text is
-`code-page-lines.tsv` (222 lines of code, all sorted; `python check_lines.py` proves it).
+`code-page-lines.tsv` (225 lines of code, all sorted; `python check_lines.py` proves it).
 
 ## What the lines are
 
@@ -10,12 +10,14 @@
 | data | 88 | the bytes really are in the code page: old files, passwords, archives, old servers, CF_TEXT |
 | fallback | 30 | text that is not UTF-8 (LoadStr, old plug-ins); a valid UTF-8 text never gets there |
 | text | 39 | ASCII or text of our own resources |
-| limit | 17 | an interface that takes only code-page text; what does not fit is refused or goes another way |
+| limit | 19 | an interface that takes only code-page text; what does not fit is refused or goes another way |
 | test | 5 | asks whether the code page is UTF-8 |
-| name | 2 | a name that still passes through the code page (below) |
+| name | 3 | a name that still passes through the code page (below) |
 | not built | 41 | tools, plug-ins that are off, Debug tracing, old compilers |
 
-The two names: the next cabinet of a split CAB archive (own item
+The three names: the folder a plug-in gets from `GetTargetDirectory` (the FTP plug-in asks for one) and the start
+folder of the old file dialogs - `SalU8ToACP` puts a similar letter or `?` for one the code page lacks, item
+`plugin-ansi-services-interface-decision`; the next cabinet of a split CAB archive (own item
 `uncab-a-code-page-next-cabinet-name-makes-the-whole-cabinet`), and the FTP server's host name in the
 certificate check (ASCII in practice; anything else fails the check, it never passes it).
 The names this feature removed are listed in `fix-log.md`.
@@ -28,7 +30,7 @@ Today these read the code page of the user's Windows (1250 on a Czech one). With
 | Data | Where | What would happen | What it would take |
 |---|---|---|---|
 | old text files | File Comparator, Code Viewer, Markdown Viewer, Git diff | letters outside ASCII turn into U+FFFD | read them in `SalLegacyAnsiCodePage()` |
-| old text files | the internal viewer: the starting conversion table and what Find looks for | the content is drawn as UTF-8, Find looks for UTF-8 bytes and finds nothing | the same |
+| old text files | the internal viewer: the starting conversion table, what Find looks for, Copy of a selection | the content is drawn as UTF-8, Find looks for UTF-8 bytes and finds nothing, the copied letters are wrong | the same |
 | stored passwords | master password, passwords of older configurations, FTP bookmarks | a password with letters outside ASCII gives other bytes: the stored passwords do not open | try both forms, then store again in UTF-8 |
 | archive passwords | ZIP, 7-Zip, RAR and others made by older versions | the code-page form is no longer tried | add the form in the legacy code page to the candidates |
 | FTP | listings and names of servers without UTF-8 | names are misread, files are not found | the legacy code page per server |
@@ -48,8 +50,8 @@ there (features 464, 465, 523), but the rows above apply. They were found by rea
 - `LoadStr` could write every language: the item `under-a-code-page-that-cannot-write-the-ui-language-loadstr` would go away.
 - A forgotten code-page call would no longer damage a name.
 
-The second gain is small now: the compiler refuses code-page file calls (520, 521), and the core has no line left
-that sends a name through the code page.
+The second gain is small now: the compiler refuses code-page file calls (520, 521), and the core has one place left that
+sends a name through the code page with a loss (`SalU8ToACP`, above).
 
 ## When to look at it again
 

@@ -31,7 +31,7 @@ from old plug-ins in the code page is read as before. Incremental modernization:
 ```text
 src/common/salstreamlist.h      stream names -> one UTF-8 text on the heap; which lists are not worth a question
 src/common/salshellname.h       STRRET -> whole UTF-8 text on the heap
-src/common/sallegacytext.h      text of unknown origin -> UTF-16; valid UTF-8 never through the code page
+src/common/salunicode.*      text of unknown origin -> UTF-16; valid UTF-8 never through the code page
 src/common/salcomspec.h         the shell's command line and its limit in UTF-16 units
 src/*.cpp                       the sites (research.md, table 1)
 src/plugins/pictview/           the message with a path
