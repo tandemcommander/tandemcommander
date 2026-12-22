@@ -53,6 +53,9 @@ The GUI reproductions are the feature's before-probe (run on a build of `main`).
 - Q: *Copy Selected To...* onto an existing file outside the shell copy - overwrite silently? → A: never; the user is asked before an existing file is replaced, as the shell copy asks today (autonomous run: rule, CLAUDE.md "Never lose the user's data")
 - Q: What does a plug-in get for `SALCFG_IFPATHISINACCESSIBLEGOTO` when the Documents path does not fit its buffer? → A: what it gets today (the plug-in interface stays as it is, append-only): the value fits the plug-in's buffer or the plug-in is refused as before; the core itself uses the whole path (autonomous run: item, Expected)
 - Q: Compare Directories meets one item it cannot read - stop the comparison? → A: the user is asked whether to skip that item; Skip compares the rest, Cancel ends the comparison as now (autonomous run: item, Expected)
+- Q: Are the User Menu item's arguments, initial folder and icon file (left byte-limited by feature 516, item Log of 2026-12-21) part of this feature? → A: yes: arguments are limited by the command line Windows takes (32,767 UTF-16 units), not 32,772 bytes; the initial folder by the limit Windows has for a program's current folder (measured); the icon file by the limit of the call that reads the icon (measured) (autonomous run: item, Log)
+- Q: Which length does the shared in-place list edit (archivers auto-configuration folders, and the other lists using the same control) hold? → A: up to the edit's own limit of 259 UTF-16 units of any characters (a folder of 259 CJK letters, 777 bytes, fits); an owner that stores less keeps refusing what it cannot store, never cutting (autonomous run: conservative - one control shared by several dialogs, the edit's limit unchanged)
+- Q: The `-c` option (configuration file) cuts its path at 259 bytes today - fix it here? → A: yes, as a finding on the way (severity 3): a path that does not fit is refused, never cut; its length counted in UTF-16 units (autonomous run: rule, CLAUDE.md "A path or name is never cut")
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -232,6 +235,11 @@ path "go to Documents".
   as the interface defines it.
 - **FR-011**: The archiver auto-configuration folder list MUST hand the in-place edit the whole path
   and never store a cut one; a folder of 259 CJK letters is stored whole.
+- **FR-011a**: The shared in-place list edit MUST hold 259 UTF-16 units of any characters for every owner;
+  an owner never stores a cut text.
+- **FR-011b**: User Menu arguments MUST be limited by the Windows command line (32,767 UTF-16 units),
+  the initial folder and the icon file by the limits Windows has at those places (measured).
+- **FR-011c**: A `-c` configuration path that does not fit MUST be refused, never cut.
 - **FR-012**: The only byte limit left is the buffer of a plug-in built for an interface older than 107.
 - **FR-013**: Pure length decisions MUST live in headers under `src/common/` with `saltests` checks.
 
