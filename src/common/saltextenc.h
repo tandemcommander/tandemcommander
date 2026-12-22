@@ -321,6 +321,14 @@ inline bool SalTextIsWide(uint32_t c)
     return c >= 0x1100 && SalTextInRanges(c, ranges, _countof(ranges));
 }
 
+// a character without a cell that is drawn: a combining mark or a joiner, not the format characters
+// (the mark of the file, direction marks that would turn the text of a line)
+inline bool SalTextIsDrawnMark(uint32_t c)
+{
+    return !(c == 0x200B || c == 0x200E || c == 0x200F || (c >= 0x2028 && c <= 0x202E) || (c >= 0x2060 && c <= 0x206F) ||
+             c == 0x61C || c == 0xFEFF || (c >= 0xFFF9 && c <= 0xFFFB) || (c >= 0xE0000 && c <= 0xE007F));
+}
+
 inline int SalTextCells(uint32_t c)
 {
     if (c < 0x300)

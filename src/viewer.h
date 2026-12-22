@@ -4,6 +4,8 @@
 
 #pragma once
 
+#include <stdint.h>
+
 #define VIEW_BUFFER_SIZE 60000 // 0.5 * VIEW_BUFFER_SIZE must be > max. length \
                                // of a displayable line
 #define BORDER_WIDTH 3         // separates the text from the window edge
@@ -17,10 +19,11 @@
 #define VIEWER_HISTORY_SIZE 30 // number of remembered strings
 
 // feature 015 (viewer.md): CViewerWindow::ContentEncoding values (Unicode content)
-#define VCE_LEGACY 0    // legacy single-byte (CodeType/CodeTable), one byte per column
-#define VCE_UTF8 1      // UTF-8
-#define VCE_UTF16LE 2   // UTF-16 little-endian
-#define VCE_UTF16BE 3   // UTF-16 big-endian
+// (the values of saltextenc.h, which decides the encoding of a file - feature 530)
+#define VCE_LEGACY 0  // legacy single-byte (CodeType/CodeTable), one byte per column
+#define VCE_UTF8 1    // UTF-8
+#define VCE_UTF16LE 2 // UTF-16 little-endian
+#define VCE_UTF16BE 3 // UTF-16 big-endian
 
 // menu positions - redo when the menu changes!
 #define VIEWER_FILE_MENU_INDEX 0         // in the viewer main menu
@@ -31,19 +34,6 @@
 #define OPTIONS_MENU_INDEX 5             // in the viewer main menu
 
 #define WM_USER_VIEWERREFRESH WM_APP + 201 // [0, 0] - perform a refresh
-
-// feature 015 (viewer.md): detect the content encoding of a leading sample.
-// Returns a VCE_* value; *bomLen receives the length of a leading BOM (0 if none).
-// BOM first, then a strict UTF-8 validation of the whole sample; otherwise VCE_LEGACY.
-int ViewerDetectEncoding(const unsigned char* buf, int len, int* bomLen);
-
-// feature 015: decode one character at 'p' (with 'avail' bytes available) under
-// encoding 'enc' (VCE_UTF8/VCE_UTF16LE/VCE_UTF16BE). Writes up to 2 UTF-16 code
-// units into out[] (*nWchars), and returns the number of source bytes consumed.
-// Returns 0 when 'avail' is too small to hold a complete sequence (caller should
-// read more). Invalid sequences decode to U+FFFD consuming 1 byte (UTF-8) or the
-// unit as-is (UTF-16), so the function always makes forward progress when avail>0.
-int ViewerDecodeChar(const unsigned char* p, int avail, int enc, WCHAR out[2], int* nWchars);
 
 #ifndef INSIDE_SALAMANDER
 char* LoadStr(int resID);
@@ -136,8 +126,59 @@ enum CViewType
     vtHex
 };
 
+class CViewerWindow;
+
+// feature 530: reads the characters of UTF-8 / UTF-16 content of a viewer one after another through
+// its buffer (viewer4.cpp); nothing else may load the buffer between Peek() and Skip()
+class CViewerCharReader
+{
+public:
+    CViewerWindow* Viewer;
+    HANDLE* HFile; // see CViewerWindow::Prepare()
+    __int64 Pos;   // offset of the current character in the file
+    BOOL FatalErr; // a read error occurred: Peek() returns FALSE
+    const unsigned char* P;
+    int Avail; // valid bytes at P
+
+    CViewerCharReader(CViewerWindow* viewer, HANDLE* hFile, __int64 pos)
+    {
+        Viewer = viewer;
+        HFile = hFile;
+        Pos = pos;
+        FatalErr = FALSE;
+        Forget();
+    }
+
+    // the buffer was used by somebody else
+    void Forget()
+    {
+        P = NULL;
+        Avail = 0;
+    }
+
+    BOOL Need(int bytes);
+    BOOL Peek(uint32_t* c, int* len); // the current character and its bytes; FALSE = the end or an error
+    int GetEOL();                     // bytes of the EOL (by the configuration) that begins here, 0 = none
+    void Skip(int len)
+    {
+        P += len;
+        Avail -= len;
+        Pos += len;
+    }
+};
+
+// feature 530: a character in the visible part of a line
+struct CViewerCell
+{
+    uint32_t Char;
+    int Col;   // the first visible column is 0; a mark has the column of its letter
+    int Cells; // 0 = a mark, 1, 2
+};
+
 class CViewerWindow : public CWindow
 {
+    friend class CViewerCharReader;
+
 public:
     CViewerWindow(const char* fileName, CViewType type, const char* caption,
                   BOOL wholeCaption, CObjectOrigin origin, int enumFileNamesSourceUID,
@@ -190,7 +231,7 @@ protected:
     // the methods open the file and store the file handle into that variable (when opening succeeds).
     // On the next call they do not open the file again and reuse the handle from that variable.
     // They also do not close the handle when exiting; the caller must handle that.
-    // This is an optimization for network drives where repeatedly opening/closing the file 
+    // This is an optimization for network drives where repeatedly opening/closing the file
     // slowed down searching terribly.
     BOOL LoadBefore(HANDLE* hFile);
     BOOL LoadBehind(HANDLE* hFile);
@@ -306,6 +347,42 @@ protected:
     // if a read error occurs, fatalErr == TRUE; ExitTextMode does not arise here (it does not become TRUE)
     HGLOBAL GetSelectedText(BOOL& fatalErr); // text for clipboard and drag & drop operations
 
+    // feature 530 (viewer4.cpp): UTF-8 and UTF-16 content (ContentEncoding != VCE_LEGACY); the xxxW
+    // methods have the contract of the method they are called from
+    int GetWrapColumns(); // columns of a wrapped line, 0 = lines are not wrapped
+    int GetUnitAt(HANDLE* hFile, __int64 offset, BOOL& fatalErr);
+    __int64 AlignToChar(HANDLE* hFile, __int64 offset, BOOL& fatalErr); // start of the character 'offset' lies in
+    __int64 GetCharBefore(__int64 offset, uint32_t* c, BOOL& fatalErr);
+    // the position one step to the left / right for the keyboard selection
+    __int64 GetPrevPosition(__int64 offset, __int64 minOffset, BOOL& fatalErr);
+    __int64 GetNextPosition(__int64 offset, __int64 maxOffset, BOOL& fatalErr);
+    BOOL MovePosition(__int64* offset, int dir, __int64 limit);
+    BOOL IsSelectionUnicode();
+    BOOL IsEOLBefore(__int64 offset, BOOL& fatalErr);
+    void GetWordOrLine(__int64 offset, BOOL wholeLine, __int64* begin, __int64* end, BOOL& fatalErr);
+    BOOL FindNextEOLW(HANDLE* hFile, __int64 seek, __int64 maxSeek, __int64& lineEnd, __int64& nextLineBegin, BOOL& fatalErr);
+    BOOL FindPreviousEOLW(HANDLE* hFile, __int64 seek, __int64 minSeek, __int64& lineBegin,
+                          __int64& previousLineEnd, BOOL allowWrap, BOOL takeLineBegin,
+                          BOOL& fatalErr, int* lines, __int64* firstLineEndOff,
+                          __int64* firstLineCharLen, BOOL addLineIfSeekIsWrap);
+    BOOL GetOffsetOrXAbsW(__int64 x, __int64* offset, __int64* offsetX, __int64 lineBegOff,
+                          __int64 lineEndOff, BOOL& fatalErr, BOOL getXFromOffset, __int64 findOffset, __int64* foundX);
+    // one line for Paint(): its visible characters, its lengths and the selection in its columns;
+    // FALSE = a read error or a switch to hex mode (ExitTextMode)
+    BOOL LayoutLineForPaint(__int64 lineOffset, int columns, __int64& startSel, __int64& endSel,
+                            TDirectArray<CViewerCell>& visible, __int64& lineLen, __int64& fullLineLen,
+                            int& lineEOLSize, BOOL& lineEndIsWrapped, BOOL& fatalErr);
+    void DrawCells(HDC hdc, TDirectArray<CViewerCell>& visible, __int64 from, __int64 to);
+    BOOL IsWholeWordW(HANDLE* hFile, __int64 offset, int len, BOOL& fatalErr);
+    BOOL FindStoppedByUser();
+    BOOL FindTextW(HANDLE* hFile, BOOL forward, BOOL& fatalErr, BOOL& escPressed, BOOL& noNotFound);
+    BOOL FindRegExpW(HANDLE* hFile, const uint32_t* text, int textLen, BOOL forward, BOOL& fatalErr,
+                     BOOL& escPressed, BOOL& noNotFound);
+    void ShowRegExpErrorW(int error);
+    int GetMarkLen(BOOL& fatalErr);
+    HGLOBAL GetSelectedTextU8(__int64& textLen, BOOL& fatalErr);
+    void SetContentEncoding(int encoding);
+
     void SetToolTipOffset(__int64 offset);
 
     void SetViewerCaption();
@@ -397,15 +474,11 @@ protected:
     BOOL UseCodeTable;   // should CodeTable be used for recoding?
     char CodeTable[256]; // code table
 
-    // feature 015 (viewer.md): Unicode content encoding. 0 = legacy single-byte
-    // (the CodeType/CodeTable path above, one byte per column, ANSI render);
-    // otherwise the content is decoded to Unicode per this value and rendered
-    // wide, with one Unicode code point per display column. Byte offsets remain
-    // the seek/selection/search anchor; only rendering + column hit-testing are
-    // code-point aware, and only when this is non-zero (so legacy files are
-    // byte-for-byte unchanged).
-    int ContentEncoding; // 0=legacy, VCE_UTF8, VCE_UTF16LE, VCE_UTF16BE
-    int ContentBOMLen;   // bytes of a BOM at file start (rendered as invisible U+FEFF; informational)
+    // feature 015 (viewer.md), 530: Unicode content encoding. VCE_LEGACY = the CodeType/CodeTable path
+    // above, one byte per column; otherwise the content is decoded to characters and drawn wide
+    // (viewer4.cpp). Byte offsets remain the seek/selection/search anchor; they stand at the starts
+    // of characters.
+    int ContentEncoding;
 
     CSalHeapString CurrentDir; // path for the open dialog (feature 525: any length; empty = none)
 
@@ -415,8 +488,8 @@ protected:
     DWORD RepeatCmdAfterRefresh; // command to repeat after refresh (-1 = no command)
 
     char* Caption;     // if not NULL, contains the proposed viewer window caption
-    BOOL WholeCaption; // meaningful if Caption != NULL. TRUE -> only 
-                       // Caption is displayed in the viewer title; FALSE -> append 
+    BOOL WholeCaption; // meaningful if Caption != NULL. TRUE -> only
+                       // Caption is displayed in the viewer title; FALSE -> append
                        // the standard " - Viewer" to Caption.
 
     BOOL CanSwitchToHex,           // TRUE if switching to hex is possible when there are more than 10000 characters per line

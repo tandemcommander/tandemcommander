@@ -692,6 +692,8 @@
 #define CM_EXTSEL_FILEBEG     6099
 #define CM_EXTSEL_FILEEND     6100
 #define CM_VIEWER_CODING_UTF8 6101 // feature 015 (viewer.md): switch the viewer to UTF-8
+#define CM_VIEWER_CODING_UTF16LE 6102 // feature 530
+#define CM_VIEWER_CODING_UTF16BE 6103
 
 
 // timers

@@ -629,6 +629,8 @@
     </ClCompile>
     <ClCompile Include="..\viewer3.cpp">
     </ClCompile>
+    <ClCompile Include="..\viewer4.cpp">
+    </ClCompile>
     <ClCompile Include="..\worker.cpp">
     </ClCompile>
     <ClCompile Include="..\plugreq111.cpp" />

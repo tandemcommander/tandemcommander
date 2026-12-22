@@ -12,10 +12,10 @@
 #include "usermenu.h"
 #include "execute.h"
 #include "gui.h"
-#include "salurlpwd.h"   // feature 085
-#include "dialogs.h"     // feature 311: DlgItemTextFitsU8
-#include "salhexfield.h" // feature 397: SalHexFieldTidyW
-#include "salfindseed.h" // feature 398: SalFindSeedDecodeW
+#include "salurlpwd.h"       // feature 085
+#include "dialogs.h"         // feature 311: DlgItemTextFitsU8
+#include "salhexfield.h"     // feature 397: SalHexFieldTidyW
+#include "salfindseed.h"     // feature 398: SalFindSeedDecodeW
 #include "themes_darkmenu.h" // feature 512 (F-03): the Dark look of the viewer's native menus
 
 const char* CVIEWERWINDOW_CLASSNAME = "Salamander's Viewer Window";
@@ -492,7 +492,8 @@ void CFindSetDialog::Transfer(CTransferInfo& ti)
                                            view->GetContentEncoding(), CP_ACP,
                                            seed, FIND_TEXT_LEN, FIND_TEXT_LEN - 1, FIND_TEXT_LEN - 1) >= 0)
                     {
-                        SetWindowTextW(combo, seed);
+                        // feature 530: the mark of the file is in no line, a text with it would not be found
+                        SetWindowTextW(combo, seed[0] == 0xFEFF ? seed + 1 : seed);
                     }
                 }
             }
@@ -691,7 +692,6 @@ CViewerWindow::CViewerWindow(const char* fileName, CViewType type, const char* c
     CodeTables.Init(MainWindow->HWindow);
     UseCodeTable = FALSE;
     ContentEncoding = VCE_LEGACY; // feature 015 (viewer.md)
-    ContentBOMLen = 0;
     if (fileName == NULL)
         FileName = NULL; // error
     else
@@ -903,39 +903,6 @@ void MyTextOut(HDC hdc, int nXStart, int nYStart, LPCTSTR lpString, int cbString
     }
     else
         TextOut(hdc, nXStart, nYStart, lpString, cbString);
-}
-
-// feature 015 (viewer.md): number of display cells a UTF-8 byte segment occupies
-// (== UTF-16 code units; a beyond-BMP code point is a 2-cell surrogate pair).
-static int Utf8SegCells(const char* seg, int segBytes)
-{
-    if (segBytes <= 0)
-        return 0;
-    int wl = MultiByteToWideChar(CP_UTF8, 0, seg, segBytes, NULL, 0);
-    return wl > 0 ? wl : segBytes;
-}
-
-// feature 015: draw one segment of the byte line buffer at cell column 'xCell'.
-// For UTF-8 content the bytes are decoded to UTF-16 and drawn packed with
-// ExtTextOutW (so glyphs are correct, not mojibake); for legacy content it is the
-// plain one-byte-per-cell MyTextOut. 'charWidth' is the fixed cell width.
-static void MyTextOutSeg(HDC hdc, int xCell, int yStart, const char* seg, int segBytes,
-                         int encoding, int charWidth)
-{
-    if (segBytes <= 0)
-        return;
-    if (encoding == VCE_UTF8)
-    {
-        WCHAR wbuf[2002];
-        int wl = MultiByteToWideChar(CP_UTF8, 0, seg, segBytes, wbuf, 2001);
-        if (wl > 0)
-        {
-            ExtTextOutW(hdc, xCell * charWidth, yStart, 0, NULL, wbuf, wl, NULL);
-            return;
-        }
-        // fall through to the legacy path on conversion failure
-    }
-    MyTextOut(hdc, xCell * charWidth, yStart, seg, segBytes);
 }
 
 void CViewerWindow::Paint(HDC dc)
@@ -1194,15 +1161,22 @@ void CViewerWindow::Paint(HDC dc)
                         break;
 
                     unsigned char* s = Buffer + (SeekY - Seek) - 1;
-                    if (!(*s == '\n' && Configuration.EOL_LF ||
-                          *s == '\r' && Configuration.EOL_CR ||
-                          *s == 0 && Configuration.EOL_NULL ||
-                          SeekY > 1 && *(s - 1) == '\r' && *s == '\n' && Configuration.EOL_CRLF))
+                    if (ContentEncoding != VCE_LEGACY)
+                    {
+                        WrapIsBeforeFirstLine = !IsEOLBefore(SeekY, fatalErr);
+                        if (fatalErr)
+                            break;
+                    }
+                    else if (!(*s == '\n' && Configuration.EOL_LF ||
+                               *s == '\r' && Configuration.EOL_CR ||
+                               *s == 0 && Configuration.EOL_NULL ||
+                               SeekY > 1 && *(s - 1) == '\r' && *s == '\n' && Configuration.EOL_CRLF))
                     {
                         WrapIsBeforeFirstLine = TRUE;
                     }
                 }
 
+                TDirectArray<CViewerCell> visible(300, 300); // feature 530: UTF-8 and UTF-16 content only
                 RECT endRect = fullLine;
                 __int64 lineOffset = SeekY; // offset of the beginning of the line in bytes
                 BOOL EOL = FALSE;           // TRUE if the previous line ended with an EOL (the next line exists, it may be empty)
@@ -1280,7 +1254,17 @@ void CViewerWindow::Paint(HDC dc)
                     __int64 tabSpaces = 0; // shift caused by tabs
                     EOL = FALSE;
                     lineEOLSize = 0;
-                    while (len != 0)
+                    if (ContentEncoding != VCE_LEGACY)
+                    {
+                        if (!LayoutLineForPaint(lineOffset, columns, startSel, endSel, visible, lineLen, fullLineLen,
+                                                lineEOLSize, lineEndIsWrapped, fatalErr))
+                        {
+                            break;
+                        }
+                        EOL = lineEOLSize != 0;
+                        startSelDone = endSelDone = TRUE; // no 'tabSpaces': already in columns
+                    }
+                    while (ContentEncoding == VCE_LEGACY && len != 0)
                     {
                         st = s2 = Buffer + (lineOffset + fullLineLen - Seek);
                         while (len--)
@@ -1548,29 +1532,41 @@ void CViewerWindow::Paint(HDC dc)
 
                             if (lineLen > OriginX)
                             { // output text to Bitmap.HMemDC
-                                // feature 015 (viewer.md): for UTF-8 content the byte
-                                // segments are decoded to Unicode and drawn packed
-                                // (glyphs are correct instead of mojibake); segment X
-                                // positions use decoded cell counts so the selection
-                                // highlight aligns with the glyphs. For legacy content
-                                // this is exactly the old one-byte-per-cell drawing.
-                                int enc = ContentEncoding;
-                                int cu1 = (enc == VCE_UTF8) ? Utf8SegCells(line, (int)u1) : (int)u1;
-                                int cu2 = (enc == VCE_UTF8) ? Utf8SegCells(line + u1, (int)u2) : (int)u2;
-                                if (u3 > 0)
-                                    MyTextOutSeg(Bitmap.HMemDC, cu1 + cu2, 0, line + u1 + u2, (int)u3, enc, CharWidth);
-                                if (u2 > 0)
+                                HDC memDC = Bitmap.HMemDC;
+                                if (ContentEncoding != VCE_LEGACY) // feature 530: whole characters in their cells
                                 {
-                                    SetBkColor(Bitmap.HMemDC, GetCOLORREF(CurrentViewerColors[VIEWER_BK_SELECTED]));
-                                    SetTextColor(Bitmap.HMemDC, GetCOLORREF(CurrentViewerColors[VIEWER_FG_SELECTED]));
-                                    SetBkMode(Bitmap.HMemDC, OPAQUE);
-                                    MyTextOutSeg(Bitmap.HMemDC, cu1, 0, line + u1, (int)u2, enc, CharWidth);
-                                    SetBkMode(Bitmap.HMemDC, TRANSPARENT);
-                                    SetTextColor(Bitmap.HMemDC, GetCOLORREF(CurrentViewerColors[VIEWER_FG_NORMAL]));
-                                    SetBkColor(Bitmap.HMemDC, GetCOLORREF(CurrentViewerColors[VIEWER_BK_NORMAL]));
+                                    if (u3 > 0)
+                                        DrawCells(memDC, visible, u1 + u2, u1 + u2 + u3);
+                                    if (u2 > 0)
+                                    {
+                                        RECT selRect = fullLine;
+                                        selRect.left = (int)u1 * CharWidth;
+                                        selRect.right = (int)(u1 + u2) * CharWidth;
+                                        FillRect(memDC, &selRect, BkgndBrushSel);
+                                        SetTextColor(memDC, GetCOLORREF(CurrentViewerColors[VIEWER_FG_SELECTED]));
+                                        DrawCells(memDC, visible, u1, u1 + u2);
+                                        SetTextColor(memDC, GetCOLORREF(CurrentViewerColors[VIEWER_FG_NORMAL]));
+                                    }
+                                    if (u1 > 0)
+                                        DrawCells(memDC, visible, 0, u1);
                                 }
-                                if (u1 > 0)
-                                    MyTextOutSeg(Bitmap.HMemDC, 0, 0, line, (int)u1, enc, CharWidth);
+                                else
+                                {
+                                    if (u3 > 0)
+                                        MyTextOut(memDC, (int)(u1 + u2) * CharWidth, 0, line + u1 + u2, (int)u3);
+                                    if (u2 > 0)
+                                    {
+                                        SetBkColor(memDC, GetCOLORREF(CurrentViewerColors[VIEWER_BK_SELECTED]));
+                                        SetTextColor(memDC, GetCOLORREF(CurrentViewerColors[VIEWER_FG_SELECTED]));
+                                        SetBkMode(memDC, OPAQUE);
+                                        MyTextOut(memDC, (int)u1 * CharWidth, 0, line + u1, (int)u2);
+                                        SetBkMode(memDC, TRANSPARENT);
+                                        SetTextColor(memDC, GetCOLORREF(CurrentViewerColors[VIEWER_FG_NORMAL]));
+                                        SetBkColor(memDC, GetCOLORREF(CurrentViewerColors[VIEWER_BK_NORMAL]));
+                                    }
+                                    if (u1 > 0)
+                                        MyTextOut(memDC, 0, 0, line, (int)u1);
+                                }
                             }
 
                             // bitblt the entire row to the screen

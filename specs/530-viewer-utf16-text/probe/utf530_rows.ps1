@@ -1,4 +1,4 @@
-# Feature 530: the rows of utf530_probe.ps1 (dot-sourced by it). Pure ASCII; {XXXX} = a code point.
+﻿# Feature 530: the rows of utf530_probe.ps1 (dot-sourced by it). Pure ASCII; {XXXX} = a code point.
 $L = $Line1
 foreach ($e in 'le', 'be') {
     $name = 'UTF-16 ' + $e.ToUpper()
@@ -9,7 +9,7 @@ foreach ($e in 'le', 'be') {
         @{ S = 'find'; Text = 'HELLO'; Want = $null })
     View-Row "V-$e-case" (Enc $e "$L`r`nlast $RuUp.") @(
         @{ S = 'find'; Text = $RuUp; Want = $RuLow }, @{ S = 'next'; Want = $RuUp }, @{ S = 'next'; Want = $null },
-        @{ S = 'prev'; Want = $RuLow }, @{ S = 'prev'; Want = $null },
+        @{ S = 'prev'; Want = $RuUp }, @{ S = 'prev'; Want = $RuLow }, @{ S = 'prev'; Want = $null },
         @{ S = 'find'; Text = $RuUp; Case = $true; Want = $RuUp })
     View-Row "V-$e-nobom" (Enc $e $Mixed -NoBom) @(
         @{ S = 'title'; Want = $name }, @{ S = 'find'; Text = $Cjk; Want = $Cjk })
@@ -17,6 +17,63 @@ foreach ($e in 'le', 'be') {
 View-Row 'V-u8' (Enc 'u8' "$L`r`nlast $RuUp." -NoBom) @(
     @{ S = 'title'; Want = 'UTF-8' }, @{ S = 'find'; Text = $RuUp; Want = $RuLow }, @{ S = 'next'; Want = $RuUp }, @{ S = 'next'; Want = $null })
 Pic-Row 'P-le' (Enc 'le' $Mixed) (Enc 'u8' $Mixed)
+# find: whole words, regular expressions, hex, a hit in a pair / across the reading blocks
+foreach ($e in 'le', 'be', 'u8') {
+    $t = "$RuLow$RuLow $RuLow. x`r`n42 $Kun ${Smile}q`r`nab12`r`n"
+    View-Row "V-$e-ways" (Enc $e $t) @(
+        @{ S = 'find'; Text = $RuUp; Whole = $true; Want = $RuLow }, @{ S = 'next'; Want = $null },
+        @{ S = 'find'; Text = (U '^42 .+{161}'); Regexp = $true; Want = (U "42 p{159}{ED}li{161}") },
+        @{ S = 'find'; Text = "$Smile."; Regexp = $true; Want = "${Smile}q" },
+        @{ S = 'find'; Text = '[0-9]+$'; Regexp = $true; Want = '12' }, @{ S = 'prev'; Want = $null },
+        @{ S = 'find'; Text = '61 62 63'; Hex = $true; Want = $null })
+    View-Row "V-$e-ways2" (Enc $e $t) @(
+        @{ S = 'find'; Text = (U '[{41F}{420}]{440}?{438}[^ ]+\.'); Regexp = $true; Want = "$RuLow." },
+        @{ S = 'find'; Text = $Smile; Want = $Smile })
+}
+$far = (("0123456789 abcdefg`r`n") * 9000)
+foreach ($e in 'le', 'u8') {
+    View-Row "V-$e-far" (Enc $e ($far + "x $RuLow$Cjk y`r`n" + $far + "$RuUp`r`n")) @(
+        @{ S = 'find'; Text = $RuUp; Want = $RuLow }, @{ S = 'next'; Want = $RuUp }, @{ S = 'prev'; Want = $RuLow },
+        @{ S = 'find'; Text = "$RuUp.."; Regexp = $true; Want = $null }, @{ S = 'cmd'; Ids = 6057 },
+        @{ S = 'cmd'; Ids = 6056, 6066 })
+}
+# the keyboard selection (from the start of the shown text) and the mouse
+foreach ($e in 'le', 'be', 'u8') {
+    View-Row "V-$e-sel" (Enc $e "$Smile$Cjk`r`n${Kun} x`r`n" -NoBom) @(
+        @{ S = 'drag'; X = 0; Y = 0; X2 = 4; Y2 = 0 }, @{ S = 'seed'; Want = $Smile + $Cjk.Substring(0, 1) },
+        @{ S = 'cmd'; Ids = 6094 }, @{ S = 'seed'; Want = $Smile + $Cjk.Substring(0, 2) },
+        @{ S = 'cmd'; Ids = 6093, 6093 }, @{ S = 'seed'; Want = $Smile },
+        @{ S = 'cmd'; Ids = 6098 }, @{ S = 'seed'; Want = "$Smile$Cjk" },
+        @{ S = 'dbl'; X = 2; Y = 1 }, @{ S = 'seed'; Want = (U 'p{159}{ED}li{161}') },
+        @{ S = 'dbl'; X = 3; Y = 0 }, @{ S = 'seed'; Want = $Cjk },
+        @{ S = 'cmd'; Ids = 6060, 6061 }, @{ S = 'seed'; Want = $Cjk })
+}
+# choosing the encoding by hand
+View-Row 'V-choose' (Enc 'le' "$RuLow$RuLow" -NoBom) @(
+    @{ S = 'title'; Want = 'Viewer( - \[MAC CE - CP1250\])?$' },
+    @{ S = 'cmd'; Ids = 6102 }, @{ S = 'title'; Want = 'UTF-16 LE' }, @{ S = 'cmd'; Ids = 6066 }, @{ S = 'seed'; Want = "$RuLow$RuLow" },
+    @{ S = 'cmd'; Ids = 6103 }, @{ S = 'title'; Want = 'UTF-16 BE' }, @{ S = 'cmd'; Ids = 6101 }, @{ S = 'title'; Want = 'UTF-8' },
+    @{ S = 'cmd'; Ids = 871 }, @{ S = 'title'; Want = 'Viewer$' })
+View-Row 'V-u32' ([byte[]](@(0xFF, 0xFE, 0, 0) + [Text.Encoding]::UTF32.GetBytes('hello'))) @(@{ S = 'title'; Want = 'Viewer( - \[[^U][^\]]*\])?$' })
+View-Row 'V-odd' ([byte[]]((Enc 'le' $L) + @(0x41))) @(@{ S = 'title'; Want = 'UTF-16 LE' }, @{ S = 'find'; Text = 'world'; Want = 'world' }, @{ S = 'cmd'; Ids = 6066, 6057 })
+View-Row 'V-mark' ([byte[]](0xFF, 0xFE)) @(@{ S = 'cmd'; Ids = 6066, 6060, 6061 }, @{ S = 'find'; Text = 'a'; Want = $null })
+# code page content as before
+View-Row 'V-acp' (Enc 'acp' "Hello $Kun`r`nlast $KunUp") @(@{ S = 'find'; Text = '48 65 6C'; Hex = $true; Want = '48 65 6C' }, @{ S = 'find'; Text = $KunUp; Want = (U 'p{159}{ED}li{161}') },
+    @{ S = 'next'; Want = $KunUp }, @{ S = 'next'; Want = $null }, @{ S = 'dbl'; X = 7; Y = 0 }, @{ S = 'seed'; Want = (U 'p{159}{ED}li{161}') })
+
+# pictures: an ASCII text in UTF-16 against the code page path the viewer always had (P-a-*), a text of all
+# kinds in UTF-16 against UTF-8
+$As = ''; foreach ($i in 1..90) { $As += "line $i`t" + ('word{0}, ' -f $i) * ($i % 23) + "`tend" + $(if ($i % 7) { "`r`n" } else { "`n`r" }) }
+$All = ''; foreach ($i in 1..60) { $All += "$i $Cjk`t" + "$RuLow$Smile " * ($i % 11) + "e$([char]0x301)$([char]0x5D0)$([char]0x5D1) $Cjk$Cjk`r`n" }
+foreach ($w in $false, $true) {
+    $x = $(if ($w) { '-w' } else { '' })
+    Pic-Row "P-a$x" (Enc 'le' $As) (Enc 'acp' $As) -Wrapped:$w
+    Pic-Row "P-a-end$x" (Enc 'be' $As) (Enc 'acp' $As) @(6057, 6052, 6052, 6054, 6052) -Wrapped:$w
+    Pic-Row "P-a-sel$x" (Enc 'le' $As) (Enc 'acp' $As) @(6055, 6053, 6066) -Width 433 -Wrapped:$w
+    Pic-Row "P-m$x" (Enc 'be' $All) (Enc 'u8' $All) @(6055, 6066) -Width 379 -Wrapped:$w
+    Pic-Row "P-m-end$x" (Enc 'le' $All -NoBom) (Enc 'u8' $All -NoBom) @(6057, 6054, 6054, 6052) -Width 379 -Wrapped:$w
+}
+Pic-Row 'P-a-right' (Enc 'le' $As) (Enc 'acp' $As) @(6055, 6059, 6059, 6059, 6073)
 Grep-Row 'F-plain' @(
     @{ Text = $RuLow; Case = $true; Want = $AllU },
     @{ Text = $RuUp; Want = $AllU },

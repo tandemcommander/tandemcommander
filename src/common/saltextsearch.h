@@ -48,6 +48,7 @@ class CSalTextPattern
 protected:
     CSalTextElement* Elements;
     int Count;
+    int MaxLen;
     int Unit;      // hits begin at multiples of it
     int RunFirst;  // the run searched by the skip table: elements ...
     int RunEnd;    // ... up to this one
@@ -61,7 +62,7 @@ public:
     CSalTextPattern()
     {
         Elements = NULL;
-        Count = 0;
+        Count = MaxLen = 0;
     }
     ~CSalTextPattern() { Clear(); }
     CSalTextPattern(const CSalTextPattern&) = delete;
@@ -75,6 +76,9 @@ public:
     }
 
     bool IsGood() const { return Count > 0; }
+
+    // the most bytes a hit can take
+    int GetMaxLen() const { return MaxLen; }
 
     // 'enc' STE_UTF8 / STE_UTF16xx, or STE_LEGACY for the code page 'codePage'
     bool Set(const uint32_t* text, int count, bool caseSensitive, int enc, UINT codePage = CP_ACP)
@@ -207,9 +211,14 @@ protected:
             first = i + 1;
             len = 0;
         }
-        MinBefore = MinBehind = 0;
+        MinBefore = MinBehind = MaxLen = 0;
         for (int i = 0; i < Count; i++)
         {
+            int max = 0;
+            for (int j = 0; j < Elements[i].Count; j++)
+                if (Elements[i].Variant[j].Len > max)
+                    max = Elements[i].Variant[j].Len;
+            MaxLen += max;
             if (i >= RunFirst && i < RunEnd)
                 continue;
             int min = 4;
@@ -284,10 +293,11 @@ protected:
     }
 };
 
-// The hit <start, end) of the content 'buf' has no letter or digit directly before or behind it.
+// The hit <start, end) of the content 'buf' has no letter or digit (and no underscore with
+// 'underscore' set - the internal viewer's rule) directly before or behind it.
 // STE_LEGACY: 'notAlphaNum' says it for every byte (the program's IsNotAlphaNorNum[]).
 inline bool SalTextIsWholeWord(const unsigned char* buf, size_t size, size_t start, size_t end, int enc,
-                               const char* notAlphaNum)
+                               const char* notAlphaNum, bool underscore = false)
 {
     if (enc == STE_LEGACY)
         return (start == 0 || notAlphaNum[buf[start - 1]]) && (end >= size || notAlphaNum[buf[end]]);
@@ -295,8 +305,12 @@ inline bool SalTextIsWholeWord(const unsigned char* buf, size_t size, size_t sta
     if (start > 0)
     {
         const unsigned char* p = SalTextPrev(buf, buf + start, enc);
-        if (SalTextIsWordChar(SalTextDecode(p, buf + start - p, enc, false, &len)))
+        uint32_t c = SalTextDecode(p, buf + start - p, enc, false, &len);
+        if (SalTextIsWordChar(c) || (underscore && c == '_'))
             return false;
     }
-    return end >= size || !SalTextIsWordChar(SalTextDecode(buf + end, size - end, enc, false, &len));
+    if (end >= size)
+        return true;
+    uint32_t c = SalTextDecode(buf + end, size - end, enc, false, &len);
+    return !SalTextIsWordChar(c) && !(underscore && c == '_');
 }

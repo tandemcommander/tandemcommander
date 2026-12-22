@@ -187,7 +187,6 @@ void CViewerWindow::SetCodeType(int c)
     CodeType = c;
     UseCodeTable = CodeTables.GetCode(CodeTable, CodeType);
     ContentEncoding = VCE_LEGACY; // feature 015: choosing a single-byte coding turns off Unicode mode
-    ContentBOMLen = 0;
 
     // invalidate the buffer
     Seek = 0;
@@ -539,11 +538,11 @@ CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         break;
     }
 
-    // (no WM_ENTERIDLE handling: a box that ignored the posted command would go idle again at once
-    // and keep the thread busy - review 1 of 515; the timer above ends a later box within 100 ms)
+        // (no WM_ENTERIDLE handling: a box that ignored the posted command would go idle again at once
+        // and keep the thread busy - review 1 of 515; the timer above ends a later box within 100 ms)
     }
     LRESULT res = WindowProcBody(uMsg, wParam, lParam);
-    if (uMsg == WM_DESTROY) // the window is gone: nothing is pending any more (thread state only, the
+    if (uMsg == WM_DESTROY)                  // the window is gone: nothing is pending any more (thread state only, the
         SalNestedForget(&ViewerNestedClose); // object may already be on its way out)
     return res;
 }
@@ -1374,7 +1373,11 @@ CViewerWindow::WindowProcBody(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
         FIND_PASS: // feature 446: the second pass (the UTF-8 bytes in code page content) comes back here
 
-            if (FindDialog.Regular)
+            if (ContentEncoding != VCE_LEGACY && (FindDialog.Regular || !FindDialog.HexMode))
+            { // feature 530: the text as characters in UTF-8 and UTF-16 content
+                found = FindTextW(&hFile, forward, fatalErr, escPressed, noNotFound) ? 0 : -1;
+            }
+            else if (FindDialog.Regular)
             {
                 if (RegExp.SetFlags(flags))
                 {
@@ -1956,6 +1959,24 @@ CViewerWindow::WindowProcBody(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 CheckSelectionIsNotTooBig(HWindow))
             {
                 BOOL fatalErr = FALSE;
+                if (IsSelectionUnicode()) // feature 063 (contract C2), 530
+                {
+                    __int64 textLen;
+                    HGLOBAL text = GetSelectedTextU8(textLen, fatalErr);
+                    if (text != NULL)
+                    {
+                        char* bytes = (char*)HANDLES(GlobalLock(text));
+                        if (bytes != NULL)
+                        {
+                            CopyTextToClipboardU8Report(HWindow, bytes, (int)textLen); // feature 121: a failure is reported
+                            HANDLES(GlobalUnlock(text));
+                        }
+                        NOHANDLES(GlobalFree(text)); // the U8 path made its own clipboard copy
+                    }
+                    if (fatalErr)
+                        FatalFileErrorOccured();
+                    return 0;
+                }
                 HGLOBAL h = GetSelectedText(fatalErr);
                 if (h != NULL)
                 {
@@ -1963,19 +1984,7 @@ CViewerWindow::WindowProcBody(UINT uMsg, WPARAM wParam, LPARAM lParam)
                     // if (startSel == -1) startSel = 0; // cannot happen (-1 can only be both at once and we do not get here)
                     __int64 endSel = max(StartSelection, EndSelection);
                     // if (endSel == -1) endSel = 0; // cannot happen (-1 can only be both at once and we do not get here)
-                    if (!fatalErr && ContentEncoding == VCE_UTF8)
-                    {
-                        // the selection is raw UTF-8 file bytes; the legacy path built
-                        // CF_UNICODETEXT via CP_ACP and garbled it (feature 063, contract C2)
-                        char* bytes = (char*)HANDLES(GlobalLock(h));
-                        if (bytes != NULL)
-                        {
-                            CopyTextToClipboardU8Report(HWindow, bytes, (int)(endSel - startSel)); // feature 121: a failure is reported
-                            HANDLES(GlobalUnlock(h));
-                        }
-                        NOHANDLES(GlobalFree(h)); // the U8 path made its own clipboard copy
-                    }
-                    else if (fatalErr || !CopyHTextToClipboard(h, (int)(endSel - startSel)))
+                    if (fatalErr || !CopyHTextToClipboard(h, (int)(endSel - startSel)))
                     {
                         if (!fatalErr)
                             ShowClipboardCopyError(HWindow, GetLastError()); // feature 121: was silent
@@ -2094,7 +2103,20 @@ CViewerWindow::WindowProcBody(UINT uMsg, WPARAM wParam, LPARAM lParam)
                                 __int64 off = start, len;
                                 ULONG written;
                                 BOOL fatalErr = FALSE;
-                                while (off < end)
+                                if (Type == vtText && (ContentEncoding == VCE_UTF16LE || ContentEncoding == VCE_UTF16BE) &&
+                                    (start != 0 || end != FileSize) && (start != 0 || GetMarkLen(fatalErr) == 0) && !fatalErr)
+                                { // feature 530: a part of UTF-16 text gets the mark, or nobody would recognize it
+                                    const char* mark = ContentEncoding == VCE_UTF16LE ? "\xFF\xFE" : "\xFE\xFF";
+                                    if (!WriteFile(file, mark, 2, &written, NULL) || written != 2)
+                                    {
+                                        DWORD err = GetLastError();
+                                        SetCursor(oldCur);
+                                        SalMessageBox(HWindow, GetErrorText(err),
+                                                      LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+                                        off = -1; // not complete
+                                    }
+                                }
+                                while (off >= 0 && off < end && !fatalErr)
                                 {
                                     len = Prepare(NULL, off, min(VIEW_BUFFER_SIZE, end - off), fatalErr);
                                     if (fatalErr)
@@ -2338,33 +2360,17 @@ CViewerWindow::WindowProcBody(UINT uMsg, WPARAM wParam, LPARAM lParam)
         }
 
         case CM_VIEWER_CODING_UTF8:
+        case CM_VIEWER_CODING_UTF16LE:
+        case CM_VIEWER_CODING_UTF16BE:
         {
-            // feature 015 (viewer.md): manually switch the open file to UTF-8 and
+            // feature 015 (viewer.md), 530: manually switch the open file to a Unicode encoding and
             // re-decode without touching the file on disk.
-            if (MouseDrag)
-                return 0;
-            ContentEncoding = VCE_UTF8;
-            ContentBOMLen = 0;
-            CodeType = 0;
-            UseCodeTable = FALSE;
-            if (Type != vtText)
-                Type = vtText;
-            BOOL fatalErr = FALSE;
-            __int64 newSeekY = FindBegin(SeekY, fatalErr);
-            if (fatalErr)
-                FatalFileErrorOccured();
-            if (fatalErr || ExitTextMode)
-                return 0;
-            SeekY = newSeekY;
-            FileChanged(NULL, FALSE, fatalErr, FALSE); // detectFileType=FALSE: keep our manual choice
-            if (fatalErr)
-                FatalFileErrorOccured();
-            if (fatalErr || ExitTextMode)
-                return 0;
-            SetViewerCaption();
-            ResetFindOffsetOnNextPaint = TRUE;
-            InvalidateRect(HWindow, NULL, FALSE);
-            UpdateWindow(HWindow);
+            if (!MouseDrag)
+            {
+                SetContentEncoding(LOWORD(wParam) == CM_VIEWER_CODING_UTF8      ? VCE_UTF8
+                                   : LOWORD(wParam) == CM_VIEWER_CODING_UTF16LE ? VCE_UTF16LE
+                                                                                : VCE_UTF16BE);
+            }
             return 0;
         }
 
@@ -2731,7 +2737,10 @@ CViewerWindow::WindowProcBody(UINT uMsg, WPARAM wParam, LPARAM lParam)
                         if (LOWORD(wParam) == CM_EXTSEL_HOME)
                             EndSelection = LineOffset[3 * endSelLineIndex]; // jump to the beginning
                         else
-                            EndSelection--; // move within the line
+                        { // move within the line
+                            if (!MovePosition(&EndSelection, -1, LineOffset[3 * endSelLineIndex]))
+                                return 0;
+                        }
 
                         // wrap mode: handle the end of a forward block at the end of the previous wrapped line specially
                         // (the offset matches the beginning of this line)
@@ -2768,8 +2777,11 @@ CViewerWindow::WindowProcBody(UINT uMsg, WPARAM wParam, LPARAM lParam)
                             // there is no offset difference between the beginning and end of a wrapped line, create one
                             // artificially (the upper line is wrapped = we can move one character left on it),
                             // it must be a backward block; otherwise the block would end at the end of the previous line
-                            if (WrapText && newEndSel == EndSelection && newEndSel > 0)
-                                newEndSel--; // should always be > 0
+                            if (WrapText && newEndSel == EndSelection && newEndSel > 0 && // should always be > 0
+                                !MovePosition(&newEndSel, -1, 0))
+                            {
+                                return 0;
+                            }
                             EndSelection = newEndSel;
 
                             if (!GetXFromOffsetInText(&curX, EndSelection, endSelLineIndex - 1))
@@ -2798,8 +2810,11 @@ CViewerWindow::WindowProcBody(UINT uMsg, WPARAM wParam, LPARAM lParam)
                                 // there is no offset difference between the beginning and end of a wrapped line, create one
                                 // artificially (the top line is wrapped = we can move one character left on it),
                                 // it must be a backward block; otherwise the block would end at the end of the previous line
-                                if (WrapText && newEndSel == EndSelection && newEndSel > 0)
-                                    newEndSel--; // should always be > 0
+                                if (WrapText && newEndSel == EndSelection && newEndSel > 0 && // should always be > 0
+                                    !MovePosition(&newEndSel, -1, 0))
+                                {
+                                    return 0;
+                                }
                                 EndSelection = newEndSel;
                             }
 
@@ -2834,7 +2849,10 @@ CViewerWindow::WindowProcBody(UINT uMsg, WPARAM wParam, LPARAM lParam)
                         if (LOWORD(wParam) == CM_EXTSEL_END)
                             EndSelection = LineOffset[3 * endSelLineIndex + 1];
                         else
-                            EndSelection++; // move within the line
+                        { // move within the line
+                            if (!MovePosition(&EndSelection, 1, LineOffset[3 * endSelLineIndex + 1]))
+                                return 0;
+                        }
 
                         // wrap mode: handle the end of a backward block at the start of the next wrapped line specially
                         // (the offset matches the end of this line)
@@ -2875,7 +2893,9 @@ CViewerWindow::WindowProcBody(UINT uMsg, WPARAM wParam, LPARAM lParam)
                             // it must be a forward block or else the block would end at the beginning of the next line
                             if (WrapText && newEndSel == EndSelection && newEndSel < LineOffset[3 * (endSelLineIndex + 1) + 1])
                             {
-                                newEndSel++; // should always be < LineOffset[3 * (endSelLineIndex + 1) + 1]
+                                // should always be < LineOffset[3 * (endSelLineIndex + 1) + 1]
+                                if (!MovePosition(&newEndSel, 1, LineOffset[3 * (endSelLineIndex + 1) + 1]))
+                                    return 0;
                                 maxRow++;
                             }
                             EndSelection = newEndSel;
@@ -3059,6 +3079,23 @@ CViewerWindow::WindowProcBody(UINT uMsg, WPARAM wParam, LPARAM lParam)
         BOOL fatalErr = FALSE;
         if (GetOffset((short)LOWORD(lParam), (short)HIWORD(lParam), off, fatalErr) && !fatalErr)
         {
+            if (Type == vtText && ContentEncoding != VCE_LEGACY) // feature 530
+            {
+                __int64 begin, end;
+                GetWordOrLine(off, wholeLine, &begin, &end, fatalErr);
+                if (fatalErr)
+                {
+                    FatalFileErrorOccured();
+                    return 0;
+                }
+                StartSelection = begin;
+                EndSelection = end;
+                SelectionIsFindResult = FALSE;
+                InvalidateRect(HWindow, NULL, FALSE);
+                if (Configuration.AutoCopySelection && StartSelection != EndSelection)
+                    PostMessage(HWindow, WM_COMMAND, CM_COPYTOCLIP, 0);
+                return 0;
+            }
             __int64 selStart = 0;
             __int64 seek = off;
             BOOL breakOnCR = FALSE; // to locate the '\r' in a '\r\n' line ending
@@ -3267,11 +3304,13 @@ CViewerWindow::WindowProcBody(UINT uMsg, WPARAM wParam, LPARAM lParam)
                     POINT p1;
                     GetCursorPos(&p1);
 
-                    HGLOBAL h = GetSelectedText(fatalErr);
+                    BOOL unicode = IsSelectionUnicode(); // feature 530: the text, not the bytes of the file
+                    __int64 textLen;
+                    HGLOBAL h = unicode ? GetSelectedTextU8(textLen, fatalErr) : GetSelectedText(fatalErr);
                     if (!fatalErr && h != NULL)
                     {
                         CImpIDropSource* dropSource = new CImpIDropSource(FALSE);
-                        IDataObject* dataObject = new CTextDataObject(h, FALSE);
+                        IDataObject* dataObject = new CTextDataObject(h, unicode);
                         if (dataObject != NULL && dropSource != NULL)
                         {
                             DWORD dwEffect;
@@ -3620,10 +3659,10 @@ CViewerWindow::WindowProcBody(UINT uMsg, WPARAM wParam, LPARAM lParam)
                         TRACE_E(LOW_MEMORY);
                     else
                         ok = GetPreviousFileNameForViewer(EnumFileNamesSourceUID,
-                                                      &enumFileNamesLastFileIndex,
-                                                      FileName, FALSE, TRUE,
-                                                      fileName, &noMoreFiles,
-                                                      &srcBusy, NULL);
+                                                          &enumFileNamesLastFileIndex,
+                                                          FileName, FALSE, TRUE,
+                                                          fileName, &noMoreFiles,
+                                                          &srcBusy, NULL);
 
                     prevFile = ok || srcBusy;                     // only if a previous file exists (or Salamander is busy, then the user must try again later)
                     firstLastFile = ok || srcBusy || noMoreFiles; // jumping to the first or last file works only if the source link is intact (or Salamander is busy, then the user must try again later)
@@ -3743,19 +3782,24 @@ CViewerWindow::WindowProcBody(UINT uMsg, WPARAM wParam, LPARAM lParam)
                     memset(&mi, 0, sizeof(mi));
                     mi.cbSize = sizeof(mi);
 
-                    // feature 015 (viewer.md): UTF-8 as a selectable coding, above
-                    // the single-byte tables (a separate item because it is not a
-                    // 256-byte table). Checked while UTF-8 mode is active.
+                    // feature 015 (viewer.md), 530: UTF-8 and UTF-16 as selectable codings, above
+                    // the single-byte tables (separate items because they are not 256-byte
+                    // tables). Checked while the mode is active. Names of encodings: not translated.
+                    static const struct
                     {
-                        char utf8Name[] = "UTF-8";
+                        const char* Name;
+                        UINT ID;
+                    } unicodeCodings[] = {{"UTF-8", CM_VIEWER_CODING_UTF8}, {"UTF-16 LE", CM_VIEWER_CODING_UTF16LE}, {"UTF-16 BE", CM_VIEWER_CODING_UTF16BE}};
+                    for (int i = 0; i < _countof(unicodeCodings); i++)
+                    {
                         MENUITEMINFO miU;
                         memset(&miU, 0, sizeof(miU));
                         miU.cbSize = sizeof(miU);
                         miU.fMask = MIIM_TYPE | MIIM_ID;
                         miU.fType = MFT_STRING;
-                        miU.wID = CM_VIEWER_CODING_UTF8;
-                        miU.dwTypeData = utf8Name;
-                        InsertMenuItem(subMenu, 0, TRUE, &miU);
+                        miU.wID = unicodeCodings[i].ID;
+                        miU.dwTypeData = (char*)unicodeCodings[i].Name;
+                        InsertMenuItem(subMenu, i, TRUE, &miU);
                         count++;
                     }
 
@@ -3807,6 +3851,10 @@ MENU_TEMPLATE_ITEM ViewerCodingMenu[] =
 
                 CheckMenuItem(subMenu, CM_RECOGNIZE_CODEPAGE, MF_BYCOMMAND | (CodePageAutoSelect ? MF_CHECKED : MF_UNCHECKED));
                 CheckMenuItem(subMenu, CM_VIEWER_CODING_UTF8, MF_BYCOMMAND | (ContentEncoding == VCE_UTF8 ? MF_CHECKED : MF_UNCHECKED)); // feature 015
+                CheckMenuItem(subMenu, CM_VIEWER_CODING_UTF16LE, MF_BYCOMMAND | (ContentEncoding == VCE_UTF16LE ? MF_CHECKED : MF_UNCHECKED));
+                CheckMenuItem(subMenu, CM_VIEWER_CODING_UTF16BE, MF_BYCOMMAND | (ContentEncoding == VCE_UTF16BE ? MF_CHECKED : MF_UNCHECKED));
+                if (ContentEncoding != VCE_LEGACY) // only one coding is in use: not also "None"
+                    CheckMenuItem(subMenu, CM_CODING_MIN + CodeType, MF_BYCOMMAND | MF_UNCHECKED);
             }
             subMenu = GetSubMenu(main, OPTIONS_MENU_INDEX);
             if (subMenu != NULL)

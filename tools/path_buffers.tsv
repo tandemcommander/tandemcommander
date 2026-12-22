@@ -69,6 +69,9 @@ src/common/salquickfilter.h	struct:CCharKeyCache	Count	[65536]	1	text	static tab
 src/common/salquickfilter.h	struct:CCharKeyCache	Units	[65536][4]	1	text	static table of 65536 character keys, no path in it
 src/common/salsamefile.h	SalFileIdentityVolumeTraits	fs	[MAX_PATH+1]	1	root	file system name
 src/common/saltabs.h	struct:CSalTabRecord	Location	[SAL_TAB_LOCATION_MAX]	1	path	member of a tab record; its owners are in other groups
+src/common/saltextenc.h	struct:CSalTextTables	Defined	[0x10000/8]	1	text	static table of 65536 characters, no path in it
+src/common/saltextenc.h	struct:CSalTextTables	Fold	[0x10000]	1	text	static table of 65536 characters, no path in it
+src/common/saltextenc.h	struct:CSalTextTables	Word	[0x10000/8]	1	text	static table of 65536 characters, no path in it
 src/common/salzipname.h	struct:CWide	Stack	[260]	1	name	fast path for a compared name, a longer one goes to the heap
 src/common/trace.cpp	C__Trace::Connect	tmpDir	[MAX_PATH+10]	1	system	trace server file in TEMP, GetTempPathW limit checked
 src/common/trace.h	struct:C__Trace	TraceFileName	[MAX_PATH]	1	system	trace server file in TEMP, GetTempPathW limit checked

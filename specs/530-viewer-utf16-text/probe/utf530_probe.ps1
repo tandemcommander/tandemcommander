@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     Feature 530: UTF-16 and UTF-8 text in the internal viewer (shown as text, find, selection, wrap),
     in Find Files ("Containing") and letters outside the code page in the DB Viewer's Find.
@@ -193,6 +193,8 @@ function Run-Row([string]$Case, [scriptblock]$Body) {
     Set-Config
     $v = "$RegKey\Settings\Viewer"
     & reg.exe add $v /v 'Auto-Copy Selection' /t REG_DWORD /d 0 /f | Out-Null      # never touch the clipboard
+    & reg.exe add $v /v 'Viewer Use Custom Font' /t REG_DWORD /d 1 /f | Out-Null
+    & reg.exe add $v /v 'Viewer Font' /t REG_SZ /d 'Consolas,-13,400,0,238,0,0,0,1' /f | Out-Null
     & reg.exe add $v /v 'Wrap Text' /t REG_DWORD /d ([int][bool]$script:Wrap) /f | Out-Null
     $before = Reports; $script:RowId = 0; $script:RowFatal = $null
     try { & $Body }
@@ -234,6 +236,17 @@ function View-Row([string]$Case, [byte[]]$Bytes, $Steps) {
             switch ($st.S) {
                 'title' { $t = [Drv098f]::Txt($view); $k = $t -match $st.Want; $facts += ("title '{0}' (wanted /{1}/){2}" -f (Tail $t 40), $st.Want, $(if ($k) { '' } else { ' BAD' })) }
                 'cmd' { foreach ($c in @($st.Ids)) { Cmd $view $c }; $m = Serve-Box $id @($view) 6; $k = -not $m.Count; if (-not $k) { $facts += ('cmd asked: ' + (Esc ($m -join ' || ')) + ' BAD') } }
+                { $_ -eq 'dbl' -or $_ -eq 'drag' } {               # posted mouse messages at the character cells X,Y (to X2,Y2)
+                    $w = 7; $h = 15                                  # Consolas 13 px, set by Run-Row
+                    $at = { param($cx, $cy) [IntPtr]([int](3 + ($cx + 0.2) * $w) + ([int](($cy + 0.5) * $h) -shl 16)) }
+                    if ($st.S -eq 'dbl') { [void][Drv098f]::PostMessageW($view, 0x0203, [IntPtr]1, (& $at $st.X $st.Y)) }
+                    else {
+                        [void][Drv098f]::PostMessageW($view, 0x0201, [IntPtr]1, (& $at $st.X $st.Y)); Start-Sleep -Milliseconds 100
+                        [void][Drv098f]::PostMessageW($view, 0x0200, [IntPtr]1, (& $at $st.X2 $st.Y2)); Start-Sleep -Milliseconds 100
+                        [void][Drv098f]::PostMessageW($view, 0x0202, [IntPtr]0, (& $at $st.X2 $st.Y2))
+                    }
+                    Start-Sleep -Milliseconds 400; $k = $true
+                }
                 'seed' { $t = Seed $id $view; $k = $t -ceq $st.Want; $facts += ("selection '{0}'{1}" -f (Esc $t), $(if ($k) { '' } else { " BAD, wanted '" + (Esc $st.Want) + "'" })) }
                 default {
                     if ($st.S -eq 'find') {
