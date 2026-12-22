@@ -23,6 +23,13 @@
 //   SAL_PATHFIT_SHELLITEM  a path the shell parses into an item (SHCreateItemFromParsingName):
 //                          at most SAL_SHELLITEM_MAX_UNITS (measured, 518 fix-log T001)
 //   SAL_PATHFIT_NAME       one path component: at most 255 units
+//   SAL_PATHFIT_WORKDIR    the current folder of a started program (CreateProcessW
+//                          lpCurrentDirectory, SetCurrentDirectoryW): the folder with its trailing
+//                          backslash at most 259 units; the \\?\ form is no help there (feature 524,
+//                          research R1: 258 units without the backslash start, 259 fail with
+//                          ERROR_DIRECTORY, with or without long-path awareness)
+//   SAL_PATHFIT_CMDLINE    a whole command line of CreateProcessW: at most 32,766 units (32,767
+//                          with the terminator, documented; feature 524 research R4)
 //
 // Header-only, no globals; saltests checks it.
 //
@@ -34,6 +41,8 @@
 #define SAL_PATHFIT_EXTENDED 1
 #define SAL_PATHFIT_SHELLITEM 2
 #define SAL_PATHFIT_NAME 3
+#define SAL_PATHFIT_WORKDIR 4
+#define SAL_PATHFIT_CMDLINE 5
 
 // the longest classic path in UTF-16 units (MAX_PATH - 1 for the terminator)
 #define SAL_CLASSIC_PATH_MAX_UNITS 259
@@ -44,6 +53,8 @@
 #define SAL_SHELLITEM_MAX_UNITS 32746
 // the longest name a Windows file system stores
 #define SAL_PATHFIT_NAME_MAX_UNITS 255
+// the longest command line CreateProcessW takes, without its terminator
+#define SAL_CMDLINE_MAX_UNITS 32766
 
 namespace SalPathFitsDetail
 {
@@ -105,6 +116,17 @@ inline BOOL SalPathFitsU8(const char* text, int target)
 
     case SAL_PATHFIT_NAME:
         return units <= SAL_PATHFIT_NAME_MAX_UNITS;
+
+    case SAL_PATHFIT_WORKDIR:
+    {
+        // the folder is counted with its trailing backslash, added when it is missing
+        size_t len = strlen(text);
+        BOOL slash = len > 0 && (text[len - 1] == '\\' || text[len - 1] == '/');
+        return units + (slash ? 0 : 1) <= SAL_CLASSIC_PATH_MAX_UNITS;
+    }
+
+    case SAL_PATHFIT_CMDLINE:
+        return units <= SAL_CMDLINE_MAX_UNITS;
     }
     return FALSE; // an unknown target never fits
 }

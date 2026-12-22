@@ -18,6 +18,7 @@
 #include "salpctpath.h" // feature 238
 #include "salarcedit.h" // feature 108
 #include "salshortname.h" // feature 204
+#include "common/sallonglimits.h" // feature 524
 
 CUserMenuIconBkgndReader UserMenuIconBkgndReader;
 
@@ -216,6 +217,49 @@ const char* SalPathFindFileName(const char* path)
 }
 
 // ****************************************************************************
+
+BOOL SalFitWorkingDirU8(const char* folder, char* out, int outSize)
+{
+    if (out == NULL || outSize <= 0)
+        return FALSE;
+    out[0] = 0;
+    if (folder == NULL || folder[0] == 0)
+        return FALSE;
+    char* shortU8 = NULL;
+    if (!SalPathFitsU8(folder, SAL_PATHFIT_WORKDIR))
+    {
+        // the short form, asked through the extended form (the long folder itself is longer than
+        // a classic path); NULL when the volume keeps no short names
+        WCHAR* ext = SalPathToWExtAlloc(folder);
+        if (ext != NULL)
+        {
+            DWORD need = GetShortPathNameW(ext, NULL, 0);
+            if (need > 0)
+            {
+                WCHAR* shortW = (WCHAR*)malloc(need * sizeof(WCHAR));
+                if (shortW != NULL)
+                {
+                    DWORD got = GetShortPathNameW(ext, shortW, need);
+                    if (got > 0 && got < need)
+                        shortU8 = SalPathFromWAlloc(shortW);
+                    free(shortW);
+                }
+            }
+            free(ext);
+        }
+    }
+    int choice = SalWorkingDirChoice(folder, shortU8);
+    const char* chosen = choice == SAL_WORKDIR_FOLDER ? folder : (choice == SAL_WORKDIR_SHORT ? shortU8 : NULL);
+    BOOL ok = FALSE;
+    if (chosen != NULL && (int)strlen(chosen) < outSize)
+    {
+        memcpy(out, chosen, strlen(chosen) + 1);
+        ok = TRUE;
+    }
+    if (shortU8 != NULL)
+        free(shortU8);
+    return ok;
+}
 
 BOOL SalGetTempFileName(const char* path, const char* prefix, char* tmpName, BOOL file, int tmpNameSize)
 {

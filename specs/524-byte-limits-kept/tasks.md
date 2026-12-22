@@ -10,9 +10,9 @@
 
 ## Phase 2: Foundational
 
-- [ ] T003 Add targets `SAL_PATHFIT_WORKDIR` and `SAL_PATHFIT_CMDLINE` to `src/common/salpathfits.h`
-- [ ] T004 Create `src/common/sallonglimits.h` (external archiver capability by UID, the older copy's 520-byte field rule, working-folder choice helper decision) and add `TestLongLimits524` checks to `src/saltests/saltests.cpp`
-- [ ] T005 Add a core helper that picks a working folder for a started program (`SalFitWorkingDirU8`: the folder, else its short form, else refused) in `src/salamdr3.cpp` + declaration in `src/consts.h`
+- [X] T003 Add targets `SAL_PATHFIT_WORKDIR` and `SAL_PATHFIT_CMDLINE` to `src/common/salpathfits.h`
+- [X] T004 Create `src/common/sallonglimits.h` (external archiver capability by UID, the older copy's 520-byte field rule, working-folder choice helper decision) and add `TestLongLimits524` checks to `src/saltests/saltests.cpp`
+- [X] T005 Add a core helper that picks a working folder for a started program (`SalFitWorkingDirU8`: the folder, else its short form, else refused) in `src/salamdr3.cpp` + declaration in `src/consts.h`
 
 ## Phase 3: User Story 1 - Compare Directories (P1)
 

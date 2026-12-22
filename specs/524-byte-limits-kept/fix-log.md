@@ -65,3 +65,14 @@ Every defect of the item reproduced:
 | ELB-UM-CJK259 | a User Menu item name of 259 CJK letters: "The text is too long." |
 
 Every END row PASS (no crash, no report); registry restored identical every run.
+
+### T003-T005 - foundation
+
+- `src/common/salpathfits.h`: targets `SAL_PATHFIT_WORKDIR` (folder + its backslash <= 259 units, R1) and
+  `SAL_PATHFIT_CMDLINE` (<= 32,766 units, R4).
+- `src/common/sallonglimits.h` (new, header-only): `SalExternalArchiverTakesLongPaths` /
+  `SalExternalArchiveNameFits` (7-Zip extended, others 259 units), `SalWorkingDirChoice`,
+  `SalCmdLinePathFitsOlderCopy` (519 bytes), `SalLongPathsBlockBuild/Size/Parse` (hand-over content).
+- `SalFitWorkingDirU8` (`src/salamdr3.cpp`, `src/consts.h`): the folder, else its short form through
+  `GetShortPathNameW` of the extended form, else FALSE.
+- `src/saltests/ll524_tests.inc` `TestLongLimits524`. Build: BUILD SUCCEEDED; saltests 662,408 checks, 0 failed.

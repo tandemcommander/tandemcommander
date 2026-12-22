@@ -102,6 +102,12 @@ public:
 // larger buffer gets a temporary name beside a long base path
 BOOL SalGetTempFileName(const char* path, const char* prefix, char* tmpName, BOOL file, int tmpNameSize = MAX_PATH);
 
+// feature 524: the folder a started program runs in. CreateProcessW takes a current folder of at
+// most 258 UTF-16 units (259 with the trailing backslash; the \\?\ form does not help, research R1):
+// 'out' ('outSize' bytes) receives 'folder' when it fits, else its short (8.3) form when the volume
+// has one that fits; FALSE (and 'out' empty) when neither does - never another folder
+BOOL SalFitWorkingDirU8(const char* folder, char* out, int outSize);
+
 // protoze windowsova verze MoveFile nezvlada prejmenovani souboru s read-only atributem na Novellu,
 // napsali jsme si vlastni (nastane-li chyba pri MoveFile, zkusi shodit read-only, provest operaci,
 // a pak ho zase nahodit)

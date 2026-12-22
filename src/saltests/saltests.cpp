@@ -34629,6 +34629,7 @@ static void TestDarkControls512()
 #include "cp521_tests.inc"   // feature 521: the module name as UTF-8 for the plug-ins
 #include "enc522_tests.inc"  // feature 522: the plug-in encoding defects of the strict plug-in scan
 #include "lcp523_tests.inc"  // feature 523: legacy archive names on a system with the UTF-8 code pages
+#include "ll524_tests.inc"   // feature 524: the byte limits kept by 097 / 101 follow Windows
 
 int main(int argc, char** argv)
 {
@@ -34947,6 +34948,7 @@ int main(int argc, char** argv)
     TestModuleName521();
     TestEncoding522();
     TestLegacyCp523();
+    TestLongLimits524();
     TestExactPath523();
 
     printf("saltests: %d checks, %d failed\n", g_checks, g_failures);
