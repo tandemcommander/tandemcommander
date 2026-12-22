@@ -1,6 +1,6 @@
 pr524_probe (feature 524) after
 Program : D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe
-Date    : 2026-12-22 04:08; registry key existed True; ACP 1250
+Date    : 2026-12-22 04:50; registry key existed True; ACP 1250
 
 CMP-A300   RUN    PASS        D hidden True, E hidden False; deepest file 300 units / 300 bytes; boxes 8 of 8; Hidden set True; compare: no window; attributes: no window
 CMP-A300   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
@@ -18,7 +18,14 @@ HAND-SHORT RUN    PASS        expect opened; handed 42 units / 42 bytes; second 
 HAND-SHORT END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
 HAND-C600  RUN    PASS        expect opened; handed 600 units / 1710 bytes; second start ended True, its windows: none; first copy's panel: 600 units, whole True, tail '...\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D'; its windows: no window
 HAND-C600  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+HAND-OLDRECV-C600 RUN    PASS        expect refused; handed 600 units / 1710 bytes; second start ended True, its windows: [#32770 'Tandem Commander 0.6.1 (x64)'] [Static id=2477] The path specified is too long. | [Button id=1] OK; first copy's panel: 45 units, whole False, tail '...\tc524\start'; its windows: no window
+HAND-OLDRECV-C600 END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+HAND-OLDRECV-SHORT RUN    PASS        expect opened; handed 100 units / 212 bytes; second start ended True, its windows: none; first copy's panel: 100 units, whole True, tail '...\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D'; its windows: no window
+HAND-OLDRECV-SHORT END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+HAND-OLDREQ-SHORT RUN    PASS        expect opened; handed 100 units / 212 bytes; second start ended True, its windows: none; first copy's panel: 100 units, whole True, tail '...\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D'; its windows: no window
+HAND-OLDREQ-SHORT END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
 CFGC-A300  RUN    PASS        -c file 301 units; main window True; ended False; messages 1: ...aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa aaaaaaaaaaaaaaaaaaaa\aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\config.reg Error: (2) Syst\u00E9m nem\u016F\u017Ee nal\u00E9zt uveden\u00FD soubor.  | [Button id=1] OK
+CFGC-APPDATA-R110 RUN    PASS        -c relative, file 162 units / 272 bytes in APPDATA; main window True; ended False; message names the program's folder False, names the file True, an open error False; messages 1: ...159\u0159\u0159\u0159\u0159\u0159\u0159\u0159\u0159\u0159\u0159\u0159\u0159\u0159\u0159\u0159\u0159\u0159\u0159\u0159\u0159\u0159\u0159\u0159\u0159\u0159\u0159\u0159\u0159\u0159.reg | [Button id=1] OK
 HOT-C600   RUN    PASS        hot path 600 units / 1698 bytes; panel: 600 units, whole True, tail '...\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D'; windows: no window
 HOT-C600   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
 HOT-SAVE-C600 SAVE   PASS        stored path 600 units, whole True; stored name 600 units; windows: no window
@@ -36,6 +43,8 @@ UNPACK-DLG-ZIP300 RUN    PASS        unpacker 'ZIP (Plugin)'; target 300 units s
 UNPACK-DLG-ZIP300 END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
 PACK-DLG-C300 RUN    PASS        packer seeded True, '7-Zip probe'; archive 305 units / 813 bytes set True; made True, holds a.txt and b.txt True; windows: no window
 PACK-DLG-C300 END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+PACK-DLG-ZIP150 RUN    PASS        packer 'ZIP (Plugin)'; archive 156 units / 366 bytes set True; made True, holds a.txt and b.txt True; windows: ...56-bit AES | [Button id=110] &Don't show this dialog box again (you can change it later in config dialog) | [Button id=1] OK | [Button id=2] Cancel | [Button id=109] &Configure... | [Button id=9] Help
+PACK-DLG-ZIP150 END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
 ARC-COPYSELTO-SHORT RUN    PASS        target folder 44 units / 44 bytes, file 54 units; existing before ''; after: 'EDITED-524'; asked False; other files beside it 0; windows: no window; leaving: ...tic id=2477] Do you want to ignore all updated files (to abort archive update)? | [Button id=6] &Yes | [Button id=7] &No
 ARC-COPYSELTO-SHORT END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
 ARC-COPYSELTO-A250 RUN    PASS        target folder 250 units / 250 bytes, file 260 units; existing before ''; after: 'EDITED-524'; asked False; other files beside it 0; windows: no window; leaving: ...tic id=2477] Do you want to ignore all updated files (to abort archive update)? | [Button id=6] &Yes | [Button id=7] &No
@@ -80,23 +89,4 @@ ELB-UM-CJK259 END    PASS        exit 0x00000000; alive True; WM_NULL True; stra
 ELB-UM-CJK259 SAVED  PASS        typed 259 units / 777 bytes; edit still open after Enter False; the list then held 259 units (whole True); the registry after the exit: 259 units, whole True; windows: no window / after OK: no window; dialog still open False; registry before the exit 10
 Registry: restored; identical=True; SHA-256 before 00D5C69D791DF47F84F3575CCEA497DFF1419B102E158F17E3140DE46F1FA385 / after 00D5C69D791DF47F84F3575CCEA497DFF1419B102E158F17E3140DE46F1FA385
 
-Rows: PASS 76, FAIL 0, NOT DRIVEN 0. Left running: 0; fixture removed: True; registry restored+identical: True
-
-==== -Only HAND with -OldExe (main 66a4223ab + the picker seam) ====
-pr524_probe (feature 524) after-hand
-Program : D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe
-Date    : 2026-12-22 04:15; registry key existed True; ACP 1250
-
-HAND-SHORT RUN    PASS        expect opened; handed 42 units / 42 bytes; second start ended True, its windows: none; first copy's panel: 42 units, whole True, tail '...emp\tc524\HS'; its windows: no window
-HAND-SHORT END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
-HAND-C600  RUN    PASS        expect opened; handed 600 units / 1710 bytes; second start ended True, its windows: none; first copy's panel: 600 units, whole True, tail '...\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D'; its windows: no window
-HAND-C600  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
-HAND-OLDRECV-C600 RUN    PASS        expect refused; handed 600 units / 1710 bytes; second start ended True, its windows: [#32770 'Tandem Commander 0.6.1 (x64)'] [Static id=2477] The path specified is too long. | [Button id=1] OK; first copy's panel: 45 units, whole False, tail '...\tc524\start'; its windows: no window
-HAND-OLDRECV-C600 END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
-HAND-OLDRECV-SHORT RUN    PASS        expect opened; handed 100 units / 212 bytes; second start ended True, its windows: none; first copy's panel: 100 units, whole True, tail '...\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D'; its windows: no window
-HAND-OLDRECV-SHORT END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
-HAND-OLDREQ-SHORT RUN    PASS        expect opened; handed 100 units / 212 bytes; second start ended True, its windows: none; first copy's panel: 100 units, whole True, tail '...\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D'; its windows: no window
-HAND-OLDREQ-SHORT END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
-Registry: restored; identical=True; SHA-256 before 00D5C69D791DF47F84F3575CCEA497DFF1419B102E158F17E3140DE46F1FA385 / after 00D5C69D791DF47F84F3575CCEA497DFF1419B102E158F17E3140DE46F1FA385
-
-Rows: PASS 10, FAIL 0, NOT DRIVEN 0. Left running: 0; fixture removed: True; registry restored+identical: True
+Rows: PASS 85, FAIL 0, NOT DRIVEN 0. Left running: 0; fixture removed: True; registry restored+identical: True

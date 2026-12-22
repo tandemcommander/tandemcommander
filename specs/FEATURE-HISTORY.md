@@ -30,7 +30,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 | Translations (pipeline, policy, pins) | 038, 039, 055, 409, 462 (Git terminology, access-key clashes), 517 (popup and string identity, menu check); string additions in 084, 101, 106, 123, 420, 421 |
 | Rebrand, identity | 046 |
 | Encoding: UTF-8 / WTF-8 contracts, names, dialogs, titles | 052, 058, 066, 068, 069, 075, 092, 093, 100, 101, 121, 248, 256, 261, 264, 283, 289, 300, 379, 381, 397, 398, 445, 446, 453, 464, 465, 519, 520, 521, 522 |
-| Long paths, buffers | 088, 095, 097, 098, 121, 251, 259, 270, 274, 276, 280, 286, 291, 293, 295, 298, 299, 301, 304, 305, 311, 315, 380, 386, 389, 392, 468, 469, 498, 516, 518, 523 (whole-program regression suite) |
+| Long paths, buffers | 088, 095, 097, 098, 121, 251, 259, 270, 274, 276, 280, 286, 291, 293, 295, 298, 299, 301, 304, 305, 311, 315, 380, 386, 389, 392, 468, 469, 498, 516, 518, 523 (whole-program regression suite), 524 |
 | Data-loss guards (same file, links, safe replace, pack over source) | 098, 099, 103, 105, 106, 107, 119, 249, 253, 263, 268, 272, 281, 292, 294, 296, 297, 343, 390, 391, 406, 433 |
 | Archives in the core, disk cache, external archivers | 084, 095, 096, 097, 108, 109, 112, 144, 252, 260, 273, 275, 306, 308, 309, 310, 316, 317, 318, 319, 321, 325, 326, 327, 328, 329, 330, 331, 332, 333, 334, 335, 336, 337, 338, 339, 340, 349, 350, 351, 352, 353, 354, 355, 356, 357, 358, 359, 360, 361, 362, 363, 364, 365, 366, 367, 368, 369, 370, 377, 378, 382, 383, 393, 394, 395, 396, 400, 401, 402, 403, 471, 475, 478, 479, 484, 488, 492, 499, 500, 501, 502, 505, 509 |
 | ZIP plug-in | 086, 094, 106, 110, 113, 119, 271, 290, 320, 399, 480, 481, 490 |
@@ -9895,3 +9895,45 @@ a few early ones are out of sequence).
     - a failed state reported 0 rows and exit 0, leftover sandbox session clients - and the `twin.` clipboard;
     round 2: `\\?\Volume` paste, Windows 11 device names, the other archive plug-ins; round 3: the tree view,
     `COM0`, over-flagging not caught; round 4: none above severity 3) plus a read-only second opinion (codex).
+- 524-byte-limits-kept: path limits in the core counted UTF-8 bytes against `MAX_PATH` where Windows counts
+  UTF-16 units (or has no 259 limit at all), so a folder of 87-174 CJK letters or 300 ASCII letters was "too
+  long" - now each place takes what Windows takes there: Compare Directories marks folders of any length
+  (heap buffers); `-L/-R/-A` take any length Windows opens and a running copy receives them through a
+  version-checked hand-over mapping (`TL_CAPS_LONG_CMDLINE_PATHS`; an older running copy is not asked, the
+  path is refused, never cut; a request whose paths cannot be read is not acknowledged); `-c` as long as
+  Windows opens it (beside the program, in `%APPDATA%`), a relative one that fits nowhere refused (was cut
+  and used); hot paths of any length (a longer stored one was read as empty and lost at the next save; the
+  settings import too); 7-Zip (the program's own commands) takes archives, targets and list files of any
+  length with the deepest fitting folder as its working folder, RAR and custom archivers 259 units (a
+  working folder is the folder or its short form, R1: folder + `\` <= 259 units); Pack takes a long archive
+  name for an external packer and a plug-in built for 107+, Unpack a long target for an external
+  unpacker; User Menu lists, arguments (32,766 units), initial folder (its short form when longer) and icon
+  of any length; Archive Update > Copy Selected To copies items over 259 units itself (asks first, replaces
+  through a temporary file); the rescue path (Documents or the configured one) whole; the core's folder
+  picker callers on heap buffers; the in-place list edit takes 259 units of any letters (3 x MAX_PATH bytes)
+  and owners show a longer stored text marked `Cut` (469); the archivers' auto-configuration searches
+  folders by units.
+  - **Traps:** a started program's current folder is limited to 258 units + `\` even with long-path
+    awareness (`ERROR_DIRECTORY`), and `cmd.exe` enters a longer one with `cd /d` but nothing starts there;
+    `CProcessList` must keep its pre-524 size readable both ways (`TL_PROCESSLIST_SIZE_BEFORE_524`); a
+    stored value longer than the old load buffer was silently replaced and saved over (hot paths, User Menu
+    arguments / folder / icon, the rescue path); `GetIfPathIsInaccessibleGoTo(path, TRUE)` would have
+    compiled as a size of 1; an overwrite in place of a long copy target loses the old file when the copy
+    fails (review 1); `GetOurPathInRoamingAPPDATA` measured bytes (review 2); the interface widened the
+    archive name for plug-ins (097), never the extraction target; the probe's Windows PowerShell started
+    from PowerShell 7 lacks `Get-FileHash`; an ended program's `SAL*.tmp` makes the next start ask.
+  - **Left:** the plug-in interface keeps MAX_PATH bytes for the folder picker
+    (`folder-picker-other-dialogs-refuses-over-259-bytes`), the extraction target
+    (`archiver-plug-ins-extract-target-in-maxpath-bytes`) and `SALCFG_IFPATHISINACCESSIBLEGOTO`; the
+    other callers of the roaming settings folder and folder shortcuts
+    (`appdata-folder-and-folder-shortcuts-in-maxpath-bytes`); RAR's 259-unit rule not measured on a real
+    Rar.exe (`measure-rar-console-at-259-260-units`); the hand-over across elevation waits 5 s
+    (`long-path-hand-over-elevated-sender-waits`); labels of hot paths stay display text cut at a whole
+    letter.
+  - From backlog item `259-byte-limits-kept` (merged five items). Probe `pr524_probe.ps1` before: every
+    item row FAIL (20 rows) -> after 85 PASS / 0 FAIL / 0 NOT DRIVEN (39 rows, the mixed-version hand-over included); negative controls on main (+ the picker seam):
+    ARC-COPYSELTO 3 FAIL, RESCUE 5 FAIL, ELB 3 FAIL, UM 7 FAIL, HOT-SAVE FAIL, CFGC 2 FAIL, ARC-EXTRACT,
+    UNPACK-DLG-C300, PACK-DLG 2 FAIL; saltests 662,440 (`TestLongLimits524`, the hot path import); four
+    refute-first reviews (round 1: 2 MUST - `-c` capped at 259 units, Copy Selected To overwrote in place;
+    round 2: 1 MUST - `-c` in `%APPDATA%` in bytes; round 3: 1 MUST - Pack refused plug-in archive names by
+    bytes; round 4: none above severity 3) plus a read-only second opinion (codex).

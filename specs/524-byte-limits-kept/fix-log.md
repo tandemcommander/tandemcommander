@@ -479,3 +479,27 @@ Menu, Compare Directories, the rescue path found sound; saltests 662,440 / 0 fai
   (`src/tasklist.cpp`, `longBuilt`).
 
 Checks: build BUILD SUCCEEDED; saltests 662,440 checks, 0 failed.
+
+### Round 4 (independent agent, refute-first, 2026-12-22) - no MUST, no SHOULD
+
+Round 3 fixes, the hand-over, the command line, Copy Selected To, Compare Directories, external
+archivers, User Menu, the rescue path, the folder picker and every binding maintainer decision checked
+by reading; saltests 662,440 / 0 failed; `result_before.txt` 20 FAIL rows, `result_after.txt` 88 PASS.
+NOTEs only (severity 1-3), each to the Inbox (rule: a round with only severity 1-3 findings closes):
+
+- NOTE 1 + 2 (hand-over: an elevated sender waits 5.5 s for a non-elevated receiver; handle reuse after a
+  time-out, rejected by the strict parse) - `long-path-hand-over-elevated-sender-waits`.
+- NOTE 3 (downgrade: an older build reading a value longer than its buffer) - not new in kind (the same
+  for every value written whole since 097); recorded here only.
+- NOTE 4 (Pack offers a bare name when the other panel's folder does not fit; as on main) -
+  `pack-offers-bare-name-when-other-panel-folder-does-not-fit`.
+- The display-only NOTEs of round 1's second opinion (progress line, archiver program name) -
+  `progress-line-and-archiver-program-name-cut-at-fixed-bytes`.
+
+### Checks before closing
+
+- The whole probe on the new build (HEAD e7aa6a3de) with `-OldExe` (main + seam), hidden desktop:
+  `probe/result_after.txt` - 39 rows, 85 PASS / 0 FAIL / 0 NOT DRIVEN (RUN and END lines), registry
+  restored identical, nothing left running, fixture removed.
+- Build BUILD SUCCEEDED; saltests 662,440 checks, 0 failed; `check_encoding.py --strict` TOTAL 0;
+  `check_cp_calls.py` OK.
