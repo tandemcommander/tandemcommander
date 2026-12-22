@@ -1406,9 +1406,24 @@ void CArchive::ReportRefusedName(const char* name)
     char* msg = (char*)malloc(msgSize);
     if (msg != NULL)
     {
-        strcpy(msg, err); // sized for the whole text: the path is shown whole
+        strcpy(msg, err); // sized for the whole text
         strcat(msg, "\n\n");
-        strcat(msg, name);
+        // feature 528: a name may have a megabyte - over 1,000 bytes its middle is shown as "..." (cut at whole
+        // characters, as the disc images do); a box with all of it would be far larger than the screen
+        const size_t len = strlen(name);
+        if (len > 1000)
+        {
+            size_t head = 400, tail = len - 400;
+            while (head > 0 && ((unsigned char)name[head] & 0xC0) == 0x80)
+                head--;
+            while (tail < len && ((unsigned char)name[tail] & 0xC0) == 0x80)
+                tail++;
+            strncat(msg, name, head);
+            strcat(msg, "...");
+            strcat(msg, name + tail);
+        }
+        else
+            strcat(msg, name);
         SalamanderGeneral->ShowMessageBox(msg, LoadStrU8(IDS_TARERR_TITLE), MSGBOX_ERROR);
         free(msg);
     }

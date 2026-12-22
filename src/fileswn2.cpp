@@ -2912,8 +2912,14 @@ BOOL CFilesWindow::ChangePathToArchive(const char* archive, const char* archiveP
         }
         else
         {
-            memmove(path + 1, path, strlen(path) + 1);
-            fileName = path + 1;
+            size_t len = strlen(path);
+            if (len + 2 <= (size_t)pathBuf.Size())
+            {
+                memmove(path + 1, path, len + 1);
+                fileName = path + 1;
+            }
+            else
+                fileName = NULL; // feature 528: no room to move it - no file has a name that long
             path[0] = 0;
         }
         SetZIPPath(path);

@@ -271,7 +271,7 @@ protected:
     CSalamanderDirectory* AllocSalamDir(int index);
 
     // feature 528: the folder object for 'path' (one leading backslash of each part is skipped, NULL = this
-    // object), made on the way when 'create'; a loop - a path may have SAL_LISTING_MAX_DEPTH folders
+    // object), made on the way; a loop - a path may have SAL_LISTING_MAX_DEPTH folders
     CSalamanderDirectory* FindDirForAdd(const char* path, const CFileData& file, CPluginDataInterfaceAbstract* pluginData);
     CSalamanderDirectory* FindSubDir(const char* path);
 

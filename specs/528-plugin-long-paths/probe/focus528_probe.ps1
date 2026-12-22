@@ -17,6 +17,8 @@
       DELCUT   Delete of a key of 150 letters where only 119 fit, beside a key named by its first
                119: the other key and the item stay, a "too long" message
       RENCUT   Quick Rename of that key to a short name: the key shown in the panel is not renamed
+      DELMAX   Delete of the one value of a key whose name has 511 characters, the longest the panel
+               shows: the value is gone, the program is well
       HIST     the settings saved at exit hold no cut form of a visited path
     MUST run through tools\run_on_hidden_desktop.ps1. The product's registry key is exported,
     restored and verified. Exit code = number of FAIL rows. Pure ASCII, PowerShell 5.1.
@@ -198,6 +200,9 @@ function Set-HotKeys {
 
 
 function SubKey([string]$k) { return [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey($FixKey + '\' + $k) }
+# below HKEY_CURRENT_USER 511 characters
+$Max = 'M\' + ('m' * 200) + '\'
+$Max += 'n' * (511 - ($FixKey + '\' + $Max).Length)
 function Has([string]$k) { $h = SubKey $k; if ($h) { $h.Close(); return $true }; return $false }
 function New-Fixture {
     foreach ($k in @('F', $DeepSub, ($X + '\' + $R), ($C + '\' + $T), ($Cut + '\' + $NameLong), ($Cut + '\' + $NameCut))) {
@@ -205,6 +210,8 @@ function New-Fixture {
     }
     foreach ($v in @($V259, $V300)) { [void][Drv528]::SetRaw(($FixKey + '\F'), $v, 1, (U16 ('data' + [char]0))) }
     [void][Drv528]::SetRaw(($FixKey + '\' + $DeepSub), 'deepneedle', 1, (U16 ('data' + [char]0)))
+    $h = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey($FixKey + '\' + $Max); $h.Close()
+    [void][Drv528]::SetRaw(($FixKey + '\' + $Max), 'onlyvalue', 1, (U16 ('data' + [char]0)))
 }
 function Remove-Fixture { try { [Microsoft.Win32.Registry]::CurrentUser.DeleteSubKeyTree($FixKey, $false) } catch { Out ('Fixture key: ' + $_.Exception.Message) } }
 function Same([string]$a, [string]$b) { return [string]::Equals($a.TrimEnd('\'), $b.TrimEnd('\'), [StringComparison]::OrdinalIgnoreCase) }
@@ -304,6 +311,16 @@ try {
         Row 'DELCUT' 'RUN' (V $ok) ("focused {0}; the key named by the first 119 letters is there: {1}; the item is there: {2}; windows: {3}" -f (Show $f), (Has ($Cut + '\' + $NameCut)), (Has ($Cut + '\' + $NameLong)), (Tail (Msgs $r) 500))
         if (-not (Has ($Cut + '\' + $NameCut))) { $h = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey($FixKey + '\' + $Cut + '\' + $NameCut); $h.Close() }
     }
+    Case 'DELMAX' {
+        param($id)
+        [void](Do-ChangeDir $id ($Fs + '\' + $Max)); $r0 = Serve $id 10; Sync $id; $l = Get-Loc $id
+        [void][Drv528]::ModKey((Get-LeftList $id), 0x23, 0); Sync $id; $f = Focused $id
+        Post-Cmd (Get-Main $id) 729; Start-Sleep -Milliseconds 600
+        $r = Serve $id 15
+        $h = SubKey $Max; $names = @(); if ($h) { $names = @($h.GetValueNames()); $h.Close() }
+        $ok = (Same $l ($Fs + '\' + $Max)) -and $f -ceq 'onlyvalue' -and $h -and $names -notcontains 'onlyvalue' -and (Test-Alive $id)
+        Row 'DELMAX' 'RUN' (V $ok) ("key of {0} characters shown {1}; focused {2}; key there {3}; values left {4}; windows: {5}" -f ($FixKey + '\' + $Max).Length, (Same $l ($Fs + '\' + $Max)), (Show $f), ($null -ne $h), $names.Count, (Tail (Msgs $r) 500))
+    }
     Case 'RENCUT' {
         param($id)
         $r0 = At-Cut $id
@@ -319,7 +336,7 @@ try {
     if (Want 'HIST') {
         $dump = Join-Path $env:TEMP 'tc528_hist.reg'
         & cmd.exe /c "reg export `"$RegKey\Settings`" `"$dump`" /y >nul 2>&1"
-        $okPaths = @('F', 'D', $DeepSub, $X, ($X + '\' + $R), $C, ($C + '\' + $T), $Cut) | ForEach-Object { ($Fs + '\' + $_) }
+        $okPaths = @('F', 'D', $DeepSub, $X, ($X + '\' + $R), $C, ($C + '\' + $T), $Cut, $Max) | ForEach-Object { ($Fs + '\' + $_) }
         # what a user typed is kept as typed (the fields' histories)
         $okPaths += $Fs
         $bad = @(); $seen = 0; $long = 0

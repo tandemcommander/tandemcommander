@@ -666,7 +666,8 @@ BOOL CPluginFSInterface::Delete(const char* fsName, int mode, HWND parent, int p
 
     char buf[MAX_KEYNAME * 2]; // buffer for error texts
 
-    WCHAR keyName[MAX_KEYNAME]; // buffer for the full name
+    // buffer for the full name (feature 528: + 1, a panel key of 511 characters gets a backslash here)
+    WCHAR keyName[MAX_KEYNAME + 1];
     wcscpy(keyName, CurrentKeyName);
     WCHAR* end = keyName + wcslen(keyName); // space for names from the panel
     WCHAR* backslash = NULL;

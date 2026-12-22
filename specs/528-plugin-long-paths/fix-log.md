@@ -93,3 +93,16 @@ Round 1, commit e1561ea86, two independent reviewers by reading (the probes were
 | SFTP counts bytes (32,500) | 2 | limit of libssh2's request; under *Limits left* |
 | older versions drop a bookmark's `Initial Path Long` when they save | 2 | as every value of 525; under *Limits left* |
 | Undelete: target cut to `MAX_PATH` before asking about EFS; user name over 255 bytes: wrong message; debug-only command | 1-2 | left: nothing is read, written or named by the cut text |
+
+Round 2, commit 8b054a5e1, two fresh reviewers by reading; 13 broken variants of the pure rules, every one caught by `saltests`. **No MUST.**
+
+| Finding | Severity | Done |
+|---|---|---|
+| Registry Editor, Delete in a key of 511 characters: one `WCHAR` written past the stack buffer (also before 528) | 5 | the buffer has one more; row DELMAX of `focus528_probe.ps1` |
+| `result_after.txt` had no rows of two probes and a spliced block | 4 | all probes run again on the final build, the file replaced by their whole output |
+| TAR put a refused name of up to 1 MiB into the message | 3 | over 1,000 bytes its middle is "..." |
+| ENDLESS did not judge the memory; `hostile528` did not judge that nothing of a refused item was made | 2 | both judged |
+| Quick Rename: a corrected name over 259 characters came back through the code page | 2 | `SalSetWindowTextU8` |
+| an inner path of 98,301 bytes without a backslash: one byte past the buffer while it is shortened | 1 | refused as a focus name |
+| wrong word in a comment of `zip.h` | 1 | fixed |
+| Undelete: Browse of an image over 259 bytes refused (typed it works); LISTEN samples; quadratic escaping; an old plug-in's refusal without the path; a load error shown twice; sizes per call covered by probes only | 1-2 | left |

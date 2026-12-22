@@ -78,6 +78,8 @@ function Run-Hostile([string]$Kind, [string]$What, [bool]$Good) {
             [Console]::OutputEncoding = $Utf8; $deepOk = $false; $f = $LP + $t1 + '\' + (& $Python -I (Join-Path $Here 'mkhostile528.py') $Kind $What '-')
             try { $deepOk = [IO.File]::ReadAllText($f) -ceq 'D' } catch { $rel = $_.Exception.Message }
         }
+        # refused = nothing of the item was made, not even its first folder (DEVICE: a renamed form is right)
+        if (-not $Good -and $What -ne 'DEVICE') { $deepOk = (@([IO.Directory]::GetFileSystemEntries($LP + $t1)).Count -eq 2) }
         Row $name 'COPY' (V (($good1 -notcontains $false) -and $deepOk)) ("ok.txt, a\last.txt: {0}; the special item: {1}; windows: {2}; died {3}, timed out {4}; made: {5}" -f ($good1 -join ','), $(if ($Good) { $deepOk } else { 'refused' }), (Tail (Msgs $r) 400), $r.Died, $r.TimedOut, (@([IO.Directory]::GetFileSystemEntries($LP + $t1) | ForEach-Object { Tail ([IO.Path]::GetFileName($_)) 20 }) -join ','))
     }
     catch { Row $name 'ERROR' 'FAIL' ($_.Exception.Message + ' @ ' + $_.ScriptStackTrace) }

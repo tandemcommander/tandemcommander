@@ -3320,10 +3320,7 @@ BOOL CFilesWindow::HandeQuickRenameWindowKey(WPARAM wParam)
         if (!ret && !cancel)
         {
             tryAgain = TRUE;
-            if (SalU8ToW(newName, -1, newNameW, _countof(newNameW)) != 0) // the name is UTF-8 (feature 004)
-                SetWindowTextW(hWnd, newNameW);
-            else // not valid UTF-8 (transitional): keep the legacy path
-                SetWindowText(hWnd, newName);
+            SalSetWindowTextU8(hWnd, newName); // UTF-8 (feature 004) of any length (feature 528)
         }
         else
         {

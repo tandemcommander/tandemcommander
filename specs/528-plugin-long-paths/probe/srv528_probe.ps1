@@ -255,7 +255,7 @@ function Run-Endless {
             Start-Sleep -Milliseconds 500
         }
         $alive = [Drv098f]::Send((Get-Main $id), 0, 0, 0, 10000)
-        Row 'ENDLESS' 'RUN' (V ($alive -and $texts.Count -and $sw.Elapsed.TotalSeconds -lt 90)) ("memory +{0} MB at most, answered {1}; {2}" -f [int]($peak / 1MB), $alive, ($texts -join ' || '))
+        Row 'ENDLESS' 'RUN' (V ($alive -and $texts.Count -and $sw.Elapsed.TotalSeconds -lt 90 -and $peak -gt 8MB -and $peak -lt 200MB)) ("memory +{0} MB at most, answered {1}; {2}" -f [int]($peak / 1MB), $alive, ($texts -join ' || '))
     }
     catch { Row 'ENDLESS' 'ERROR' 'FAIL' ($_.Exception.Message + ' @ ' + $_.ScriptStackTrace) }
     finally { if ($id) { End-Row 'ENDLESS' $id (Fatal-Win $id) $before } }
