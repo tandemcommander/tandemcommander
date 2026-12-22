@@ -49,7 +49,9 @@
 ## After the fix (Debug, commit c0293c593)
 
 - `probe/regress532.ps1`, the logs in `probe/regress_*_after.txt`: Google Drive 7 / 0, 484 34 / 0, 475 40 / 0,
-  481 14 / 0; 258 and 531 see *Final checks*. Every probe left the registry key identical.
+  481 14 / 0, 258 19 / 1. Every probe left the registry key identical.
+- The FAIL of 258 is its row DROPDIR2: it records the limit feature 279 removed and fails by design since then, with the same
+  text in the runs kept by 279 and 476.
 
 ## Review
 
@@ -63,7 +65,15 @@ callers, SQLite 3.28 against 3.55 on eight databases and the negative control of
 - S3: the placeholder in `FEATURE-HISTORY.md` -> filled at closing.
 - N1: the BOM of `FEATURE-HISTORY.md` and `saltests.vcxproj` as on `main` again. N2: `architecture/13`, SQLite's version.
   N3: `architecture/12` is compared too.
-- N4 / N6: see below.
+- N4 (`saltests` did not compile `compress.c`) and N6 (pnglite) are fixed, see below. N5: no `[Unreleased]` section in
+  `CHANGELOG.md`, the entry is in `closing-report.md`.
+
+Round 2 (independent agent, the changes after round 1): no MUST, 1 SHOULD and 6 NOTE, highest severity 2.
+
+- S1: `FEATURE-HISTORY.md` said `saltests` leaves out `compress.c` -> corrected. N1, N2: records -> filled in.
+- N3: the failure path of `CIconList::SaveToPNG` is shown by reading only. N4, N5 (older, severity 1): `SaveIconList` ignores
+  the result of `RegSetValueEx`, `buff` is not checked for NULL -> left as they are: a missing icon is loaded again.
+- N6: four more upstream commits named in the Inbox item.
 
 ## Findings fixed on the way
 
@@ -72,3 +82,14 @@ callers, SQLite 3.28 against 3.55 on eight databases and the negative control of
   result goes up to `CIconList::SaveToPNG`, which also frees its buffer on a failure. `saltests` compiles pnglite and
   zlib's `compress.c` (own object name). Negative control with the old file: 4 failures (a write past the block, a
   picture that does not come back); new: 7,146 checks, 0 failed.
+
+## Final checks (the code as closed)
+
+- `build.cmd` Debug and `build.cmd full release`: BUILD SUCCEEDED; the marks 1.4 / 3.55.0 / `SSH-2.0-libssh2_1.11.1` in both
+  (Release drops zlib's copyright text; "1.4" is in the program, "1.2.11" is not).
+- Release and the Google Drive probe: it reads the drive list through a seam of the Debug build, so on Release its rows cannot pass
+  (0 items also in the control row ABSENT); its `DLL` row passed and the program started, opened the menu and ended six times. The
+  Release `sqlite.dll` was driven directly on the probe's databases: good and WAL give the folder, no row none, damaged error 26.
+- `saltests`: 776,591 checks, 0 failed. Encoding guard `TOTAL: 0`.
+- After the change of pnglite: probe 531 39 / 0, Google Drive 7 / 0. The disk image, ZIP and 258 probes ran just before it.
+- NOT DRIVEN: the key login harness (needs the Docker server), a real Google Drive, a real SSH server -> release checklist.

@@ -10046,13 +10046,17 @@ a few early ones are out of sequence).
     OTP, CODEFIRST, KEY, PWOTP FAIL before, all rows PASS after; regressions 245, 467, 487 pass; two reviews, 2 MUST in the first.
 - 532-update-vendored-libs: a security scan matched the bundled zlib 1.2.11, SQLite 3.28.0 and a libssh2 "1.11.1_DEV" that is no release - now zlib
   1.4, SQLite 3.55.0 and libssh2 1.11.1 as released (still the newest), and `tools/check_vendored_versions.py` (run by `build.cmd`) fails
-  when a readme, `sqlite.rc`, `doc/third_party.txt`, `architecture/04` or `PRIVACY.md` names another version than the source.
+  when a readme, `sqlite.rc`, `doc/third_party.txt`, `architecture/04`, `12` or `PRIVACY.md` names another version than the source.
+  Saving the plug-in icons (`pnglite.c`) wrote past its block when they did not compress - now it has the reserve.
   - Traps: libssh2's git tags always say `_DEV`; only the release archive carries the number, the code is the same. zlib's and bzip2's
-    `compress.c` make one object name in one project: `saltests` leaves zlib's out, and a stale `compress.obj` survives the correction.
+    `compress.c` make one object name in one project: `saltests` gives zlib's its own (`ObjectFileName`); a stale `compress.obj` survives
+    the correction.
     zlib 1.4 cuts integers on purpose: under the core's Debug `/RTCc` the program ended in `deflate_slow` while saving the plug-in icons
     at exit (`SmallerTypeCheck` is off for all zlib files and `sqlite.dll` now); `saltests`, built without it, had passed.
     `SHGetFolderPath` follows `%USERPROFILE%` of the process when that folder exists, so a probe can redirect `%LOCALAPPDATA%`.
   - Limits: libssh2 lacks upstream's security fixes made after 1.11.1, no release has them (Inbox item
     `sftp-libssh2-security-fixes-made-after-1-11-1`). `sqlite.dll` still builds with `/GS-` (its own item).
   - Evidence: from backlog item `update-vendored-zlib-sqlite-libssh2`. CVE-2018-25032 reproduced on 1.2.11 (streams damaged at 5 of 9 memory
-    levels), none on 1.4 (`zlib532_tests.inc`). @@EVID@@
+    levels), none on 1.4 (`zlib532_tests.inc`). `saltests`
+    776,591 / 0; probes Google Drive 7 / 0, 484 34 / 0, 475 40 / 0, 481 14 / 0, 531 39 / 0, 258 19 / 1 (DROPDIR2, superseded by 279);
+    two reviews, no MUST.

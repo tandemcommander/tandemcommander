@@ -7,11 +7,11 @@ area: sftp
 source: review:476
 who: agent
 created: 2026-12-14
-updated: 2026-12-14
+updated: 2026-12-22
 verified: -
 effort: S
 feature: -
-related: [update-vendored-zlib-sqlite-libssh2]
+related: []
 depends-on: []
 reason: -
 ---
@@ -57,3 +57,4 @@ or hostile server. Likely best done together with `update-vendored-zlib-sqlite-l
 
 - 2026-12-14 — created (source review:476)
 - 2026-12-14 — moved to Next
+- 2026-12-22 — related item update-vendored-zlib-sqlite-libssh2 done in feature 532

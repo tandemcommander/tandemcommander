@@ -14,11 +14,11 @@
 
 ## Phase 3: User Story 2 - nothing lost
 - [X] T009 [US2] zlib checks in `src/saltests/` (round trip, damaged input, crc) (FR-006)
-- [ ] T010 [US2] Build Debug full and Release; no new warning (FR-005)
-- [ ] T011 [US2] Google Drive probe after (FR-006, SC-002)
-- [ ] T012 [US2] SFTP: harnesses, probes 531 and 258 after (FR-002, SC-002)
-- [ ] T013 [US2] Disk image probes 475 / 484 and a ZIP probe after (SC-002)
+- [X] T010 [US2] Build Debug full and Release; no new warning (FR-005)
+- [X] T011 [US2] Google Drive probe after (FR-006, SC-002)
+- [X] T012 [US2] SFTP: harnesses, probes 531 and 258 after (FR-002, SC-002)
+- [X] T013 [US2] Disk image probes 475 / 484 and a ZIP probe after (SC-002)
 - [X] T014 Versions in the built files after (SC-001)
 
 ## Phase 4: Close
-- [ ] T015 Independent review; Inbox item for the libssh2 fixes after 1.11.1
+- [X] T015 Independent review; Inbox item for the libssh2 fixes after 1.11.1

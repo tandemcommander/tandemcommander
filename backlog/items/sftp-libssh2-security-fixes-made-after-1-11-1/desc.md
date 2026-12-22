@@ -40,6 +40,7 @@ The short length: `src/common/dep/libssh2/src/crypt.c`, `crypt_encrypt_chacha20_
 - 7f28c290 (GHSA-m9rg-h9jv-9gvh) the Diffie-Hellman public value is not checked in the Windows backend;
 - 5d27ee28 (GHSA-vc97-vgww-qggv) the key file's KDF rounds have no limit;
 - without an advisory, reachability to be judged: bf7fa4c1 use after free of ignored extended data; 358d51bc and 823a2286 double free of the packet's payload; 262c97f7, 0fcb6625, 209522cb reads past the end in key parsing; 102e4448 the same in `known_hosts` lines; 10c374ca and 48eb7c9f the Windows backend; 7b1fdaa1 the state after a failed password login;
+- with an advisory, reachability to be judged: 7be4b001 the channel window, 22bba2ef the key exchange methods, 3bf32257 the banner, 44cd1c28 known hosts (the plug-in does not call `libssh2_knownhost_*`);
 - 42e33d81 (GHSA-6c79-444r-wx26) and 70864b47 (GHSA-949f-w9qj-9q6h) overflow with encrypt-then-MAC: not reachable today, the plug-in offers no `-etm` MAC.
 
 ## Expected

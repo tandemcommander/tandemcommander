@@ -7,11 +7,11 @@ area: sftp
 source: review:476
 who: agent
 created: 2026-12-14
-updated: 2026-12-14
+updated: 2026-12-22
 verified: -
 effort: S
 feature: -
-related: [update-vendored-zlib-sqlite-libssh2, sftp-an-open-that-fails-after-an-ok-reply-hides-the-real]
+related: [sftp-an-open-that-fails-after-an-ok-reply-hides-the-real]
 depends-on: []
 reason: -
 ---
@@ -49,3 +49,4 @@ Severity 1: test strength only. Do it when the vendored libssh2 is updated
 
 - 2026-12-14 — created (source review:476)
 - 2026-12-14 — set related=update-vendored-zlib-sqlite-libssh2,sftp-an-open-that-fails-after-an-ok-reply-hides-the-real
+- 2026-12-22 — related item update-vendored-zlib-sqlite-libssh2 done in feature 532

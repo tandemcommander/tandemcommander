@@ -7,11 +7,11 @@ area: archives
 source: analysis:2026_12_13
 who: agent
 created: 2026-12-13
-updated: 2026-12-13
+updated: 2026-12-22
 verified: -
 effort: M
 feature: -
-related: [sbom-and-vendored-cve-check-per-release, update-vendored-zlib-sqlite-libssh2]
+related: [sbom-and-vendored-cve-check-per-release]
 depends-on: []
 reason: -
 ---
@@ -51,3 +51,4 @@ a decoder fix appears there.
 
 - 2026-12-13 — created (source analysis:2026_12_13)
 - 2026-12-13 — moved to Next
+- 2026-12-22 — related item update-vendored-zlib-sqlite-libssh2 done in feature 532

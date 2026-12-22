@@ -11,7 +11,7 @@ updated: 2026-12-22
 verified: -
 effort: S
 feature: -
-related: [sftp-open-handles-of-lost-connection-leak, update-vendored-zlib-sqlite-libssh2]
+related: [sftp-open-handles-of-lost-connection-leak]
 depends-on: []
 reason: -
 ---
@@ -40,3 +40,4 @@ A reply whose length does not fit the received packet is refused as a protocol e
 ## Log
 
 - 2026-12-22 — created (source measure:528)
+- 2026-12-22 — related item update-vendored-zlib-sqlite-libssh2 done in feature 532

@@ -1,0 +1,42 @@
+otp531_probe, run: r532; D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe; 2026-12-22 23:05; desktop 'tc_probe_16232'; registry key existed True
+PLAIN      LOGIN  PASS        connected True; questions 0 ; notes []; server: password on 2 "tandem123" ok
+PLAIN      END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+PW         LOGIN  PASS        connected True; questions 0 ; notes []; server: answer on 2 to [Password:] "tandem123" ok
+PW         END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+OTP        LOGIN  PASS        connected True; questions 1 [...nticator application. Verification code: hidden]; notes []; server: answer on 2 to [Password:] "tandem123" ok | answer on 2 to [Verification code:] "246810" ok
+OTP        END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+CODEFIRST  LOGIN  PASS        connected True; questions 1 [Verification code: hidden]; notes []; server: answer on 2 to [Verification code:] "246810" ok | answer on 2 to [Password:] "tandem123" ok
+CODEFIRST  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+BOTH       LOGIN  PASS        connected True; questions 2 [Password: hidden] [Code: visible]; notes []; server: answer on 2 to [Password:] "tandem123" ok | answer on 2 to [Code:] "246810" ok
+BOTH       END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+OATH       LOGIN  PASS        connected True; questions 1 [One-time password (OATH) for `tctest': hidden]; notes []; server: answer on 2 to [One-time password (O] "246810" ok
+OATH       END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+KEY        LOGIN  PASS        connected True; questions 1 [Verification code: hidden]; notes []; server: publickey on 2 ok | publickey on 2 ok | answer on 2 to [Verification code:] "246810" ok
+KEY        END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+KEYPW      LOGIN  PASS        connected True; questions 1 [Enter password for tctest: hidden]; notes []; server: publickey on 2 ok | publickey on 2 ok | password on 2 "tandem123" ok
+KEYPW      END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+PWOTP      LOGIN  PASS        connected True; questions 1 [Verification code: hidden]; notes []; server: password on 2 "tandem123" ok | answer on 2 to [Verification code:] "246810" ok
+PWOTP      END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+CANCEL     LOGIN  PASS        connected False; questions 1 [...nticator application. Verification code: hidden]; notes [not connected]; server: answer on 2 to [Password:] "tandem123" ok
+CANCEL     END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+SLOW       LOGIN  PASS        connected True; questions 1 [...nticator application. Verification code: hidden]; notes []; server: answer on 2 to [Password:] "tandem123" ok | answer on 2 to [Verification code:] "246810" ok
+SLOW       END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+LOST       LOGIN  PASS        connected False; questions 1 [Verification code: hidden]; notes [box: [#32770 'SFTP Error'] [Static id=2477] The connection to the server was lost. | [Button id=1] OK, not connected]; server: answer on 2 to [Password:] "tandem123" ok
+LOST       END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+LONG       LOGIN  PASS        connected True; questions 1 [...xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx hidden]; notes []; server: answer on 2 to [[31mCode? & %s%n: x] "246810" ok
+LONG       END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+V-SCR      VAULT  PASS        first login True; stored '3 tandem123'; second login True; connected True; questions 0 ; notes []; server: answer on 2 to [Password:] "tandem123" ok | answer on 3 to [Password:] "tandem123" ok
+V-SCR      END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+V-STALE    VAULT  PASS        login True; stored '3 tandem123'; old PasswordE left False; password not to be saved left False; second bookmark 'B531x'; connected True; questions 0 ; notes []; server: answer on 2 to [Password:] "tandem123" ok
+V-MP       VAULT  PASS        first login True; stored '4 tandem123'; old verifier kept False, new one's signature 4; second login True; connected True; questions 0 ; notes [master password]; server: answer on 2 to [Password:] "tandem123" ok | answer on 3 to [Password:] "tandem123" ok
+V-MP       END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+V-MPNEW    VAULT  PASS        stored '4 tandem123', PasswordS left False; login with it True; connected True; questions 0 ; notes [master password]; server: answer on 2 to [Password:] "tandem123" ok | answer on 3 to [Password:] "tandem123" ok
+V-MPOFF    VAULT  PASS        stored '3 tandem123'; in use 0; verifier left False
+V-BAD      VAULT  PASS        blob kept True; connected True; questions 0 ; notes [password prompt]; server: answer on 2 to [Password:] "tandem123" ok
+V-NOVER    VAULT  PASS        in use after the exit: 0
+V-FTP      VAULT  PASS        FTP Connect dialog True; stored '3 tandem123'
+V-ALLMP    VAULT  PASS        logins True; set [E 4 tandem123; E 4 ftp-secret; E 4 proxy-secret]; changed [E 4 tandem123; E 4 ftp-secret; E 4 proxy-secret]; removed [S 3 tandem123; S 3 ftp-secret; S 3 proxy-secret]
+V-NODPAPI  VAULT  PASS        logins True; changed [E 4 tandem123; E 4 ftp-secret; E 4 proxy-secret]; after the refused removal [E 4 tandem123; E 4 ftp-secret; E 4 proxy-secret], in use 1, box '[#32770 'Error'] [Static id=2477] (6000) Zadan\u00E1 data nelze za\u0161ifrovat.  | [Button id=1] OK'
+V-TWO      VAULT  PASS        login True; stored '4 tandem123'; old record left False; the new record opens with the current password: True; connected True; questions 0 ; notes [master password]; server: answer on 2 to [Password:] "tandem123" ok
+Registry: restored; identical=True; SHA-256 before 00D5C69D791DF47F84F3575CCEA497DFF1419B102E158F17E3140DE46F1FA385 / after 00D5C69D791DF47F84F3575CCEA497DFF1419B102E158F17E3140DE46F1FA385
+Rows: PASS 39, FAIL 0; registry restored+identical: True
