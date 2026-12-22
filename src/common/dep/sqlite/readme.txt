@@ -12,6 +12,10 @@ it only checks that the project defines SQLITE_API.
 Built by src/vcxproj/sqlite/sqlite.vcxproj as utils\sqlite.dll. The only user is the core
 (src/shiconov.cpp): it reads the folder of Google Backup and Sync from its sync_config.db.
 
+IMPORTANT build note (Debug builds): these files must be compiled without /RTCc
+(SmallerTypeCheck=false, src/vcxproj/sqlite/sqlite_debug.props). The code cuts integers
+to smaller types on purpose; /RTCc ends the program on it.
+
 Licence: public domain.
 To update: replace the two files, set the version in src/vcxproj/sqlite/sqlite.rc (twice), update
 this file, doc/third_party.txt and architecture/04-dependencies.md

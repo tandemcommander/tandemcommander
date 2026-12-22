@@ -33,3 +33,15 @@
 ## Findings
 
 - libssh2's development branch holds fixes of faults a server can trigger that no release has -> Inbox (below).
+
+## Fix attempt 1: the Debug build ended at exit
+
+- First run of the probes on the new build: 1 / 6 in the Google Drive probe and every row of the others FAIL ("the
+  program did not show its main window"). Cause (stack by cdb): `deflate_slow` of zlib 1.4 truncates integers on
+  purpose, the core's Debug build has `/RTCc` on for every zlib file except `trees.c` -> `_RTC_Check_2_to_1` in
+  `CPlugins::Save` -> `png_set_data` -> `compress`, in the middle of saving the configuration; the mark "Save In
+  Progress" then stopped every later start of the probe with the "configuration is corrupted" question.
+- `saltests` had passed: it is built without `/RTCc`. Release does not use it either.
+- Fix: `SmallerTypeCheck` off for all nine zlib files and for `sqlite.dll` (Debug), noted in both `readme.txt`.
+- The maintainer's registry key: every probe restored it, SHA-256 00D5C69D... before and after. A start test of mine was
+  begun while probe 531 still ran and backed up that probe's state; 531's own restore came later and was verified.

@@ -20,5 +20,6 @@ foreach ($k in ($Only -split ',')) {
     $code = $LASTEXITCODE; if ($code) { $bad++ }
     '{0}: exit {1}, {2:n0} s, {3}' -f $k, $code, $sw.Elapsed.TotalSeconds, (@(Get-Content $log | Where-Object { $_ -match '^(Rows|TOTAL)' }) -join ' / ')
     Get-Content $log | Where-Object { $_ -cmatch '\bFAIL\b' -and $_ -notmatch '^Rows' }
+    if ($code) { 'stopped at the first probe that failed'; break }
 }
 exit $bad

@@ -1,4 +1,4 @@
-﻿# Feature History — per-feature notes
+# Feature History — per-feature notes
 
 What each feature changed, why, the traps it met and where its evidence
 lives. These notes were the *Recent Changes* section of `CLAUDE.md` until
@@ -10049,6 +10049,8 @@ a few early ones are out of sequence).
   when a readme, `sqlite.rc`, `doc/third_party.txt`, `architecture/04` or `PRIVACY.md` names another version than the source.
   - Traps: libssh2's git tags always say `_DEV`; only the release archive carries the number, the code is the same. zlib's and bzip2's
     `compress.c` make one object name in one project: `saltests` leaves zlib's out, and a stale `compress.obj` survives the correction.
+    zlib 1.4 cuts integers on purpose: under the core's Debug `/RTCc` the program ended in `deflate_slow` while saving the plug-in icons
+    at exit (`SmallerTypeCheck` is off for all zlib files and `sqlite.dll` now); `saltests`, built without it, had passed.
     `SHGetFolderPath` follows `%USERPROFILE%` of the process when that folder exists, so a probe can redirect `%LOCALAPPDATA%`.
   - Limits: libssh2 lacks upstream's security fixes made after 1.11.1, no release has them (Inbox item
     `sftp-libssh2-security-fixes-made-after-1-11-1`). `sqlite.dll` still builds with `/GS-` (its own item).

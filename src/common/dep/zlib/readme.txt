@@ -19,6 +19,11 @@ Users:
 - saltests (src/vcxproj/saltests/saltests.vcxproj) - src/saltests/zlib532_tests.inc.
 ZIP, TAR and src/salinflt.cpp have their own (Info-ZIP) inflate, libssh2 is built without zlib.
 
+IMPORTANT build note (Debug builds): these files must be compiled without /RTCc
+(SmallerTypeCheck=false, set for each file in src/vcxproj/salamand.vcxproj). The code cuts integers
+to smaller types on purpose; /RTCc ends the program on it:
+with 1.4 the Debug build stopped in deflate_slow while saving the plug-in icons at exit (feature 532).
+
 Licence: LICENSE (zlib licence); shipped as doc/license/license_zlib.txt.
 To update: replace the files listed above from a newer release, update this file,
 doc/third_party.txt and architecture/04-dependencies.md (tools/check_vendored_versions.py, run by
