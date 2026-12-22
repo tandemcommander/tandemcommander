@@ -942,8 +942,8 @@ static void CALLBACK ShowQuestionDialogProc(void* pContext)
     BOOL ret = SalamanderGeneral->SalGetFullName(szName, &errTextID, currentT, NULL);
     if (!ret)
     {
-        char errText[200];
-        SalamanderGeneral->GetGFNErrorText(errTextID, errText, 200);
+        char errText[SAL_SHORTTEXT_U8]; // UTF-8, as A2OLE takes it
+        SalamanderGeneral->GetGFNErrorTextU8(errTextID, errText, _countof(errText));
         RaiseError(A2OLE(errText));
         hr = SALAUT_E_INVALIDPATH;
     }

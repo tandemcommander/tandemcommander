@@ -875,14 +875,14 @@ CPluginFSDataInterface::GetInfoLineContent(int panel, const CFileData* file, BOO
       if (mySize != selectedSize) TRACE_E("Unexpected situation in CPluginFSDataInterface::GetInfoLineContent().");
 */
 
-            char num[100];
-            SalamanderGeneral->PrintDiskSize(num, selectedSize, 0);
+            char num[SAL_SHORTTEXT_U8]; // UTF-8
+            SalamanderGeneral->PrintDiskSizeU8(num, _countof(num), selectedSize, 0);
             // for simplicity we do not use "plural" strings (see SalamanderGeneral->ExpandPluralString())
             sprintf(buffer, "Selected (<%s>): <%d> files and <%d> directories", num, selectedFiles, selectedDirs);
 
             /*    // example of using a standard string
-      SalamanderGeneral->ExpandPluralBytesFilesDirs(buffer, 1000, selectedSize, selectedFiles,
-                                                    selectedDirs, TRUE);
+      SalamanderGeneral->ExpandPluralBytesFilesDirsU8(buffer, 1000, selectedSize, selectedFiles,
+                                                      selectedDirs, TRUE);
 */
         }
         else

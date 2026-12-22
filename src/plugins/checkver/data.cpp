@@ -1055,9 +1055,9 @@ void CModules::EnumSalModules()
     // limitation - must be called from Salamander's main thread
     SalModules.DestroyMembers();
     int index = 0;
-    char module[MAX_PATH];
-    char version[MAX_PATH];
-    while (SalGeneral->EnumInstalledModules(&index, module, version))
+    CSalMaxPathBuffer module; // UTF-8, as long as Windows allows
+    char version[SAL_SHORTTEXT_U8];
+    while (SalGeneral->EnumInstalledModulesU8(&index, module, module.Size(), version, _countof(version)))
     {
         char* p = strrchr(module, '\\');
         if (p != NULL)

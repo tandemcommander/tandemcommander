@@ -444,7 +444,9 @@ int ExportToHTML(const char* fname, COutput& Output)
     // write to file
     BOOL r = FALSE;
 
-    FILE* f = fopen(fname, "wt");
+    WCHAR* fnameW = SplU8ToWExtAlloc(fname); // feature 527: the name is UTF-8
+    FILE* f = fnameW != NULL ? _wfopen(fnameW, L"wt") : NULL;
+    free(fnameW);
     if (f)
     {
         if (fwrite(&text[0], text.Count, 1, f) < 1)

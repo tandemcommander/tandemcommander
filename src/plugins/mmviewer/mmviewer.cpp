@@ -1181,10 +1181,9 @@ BOOL CPluginInterfaceForMenuExt::ExecuteMenuItem(CSalamanderForOperationsAbstrac
     int ret = FALSE;
 
     COutput output;
-    char fname[MAX_PATH];
-    fname[0] = '\0';
+    CSalMaxPathBuffer fname;
     char* s = LoadStr(IDS_HTMLEXPFILTER);
-    if (GetOpenFileName(parent, NULL, s, fname, LoadStr(IDS_HTMLEXT), TRUE))
+    if (fname != NULL && GetOpenFileName(parent, NULL, s, fname, fname.Size(), LoadStr(IDS_HTMLEXT), TRUE))
     {
         CQuadWord size = CQuadWord(-1, -1); // error
         SMMVOperationFromDiskData data;
@@ -1521,24 +1520,34 @@ wchar_t* UTF8ToWide(const char* chars, int len)
 
 void ExecuteFile(LPCTSTR fname)
 {
-    if (int((INT_PTR)ShellExecute(::GetDesktopWindow(), _T("open"), fname, _T(""), _T("."), SW_SHOW)) <= 32)
+    WCHAR* fnameW = SplU8ToWAlloc(fname); // feature 527: the name is UTF-8
+    if (fnameW == NULL)
+        return;
+    if (int((INT_PTR)ShellExecuteW(::GetDesktopWindow(), L"open", fnameW, L"", L".", SW_SHOW)) <= 32)
     {
         // let the user choose what to associate it with
-        ShellExecute(NULL,
-                     _T("open"),
-                     _T("rundll32.exe"),
-                     FStr("shell32.dll, OpenAs_RunDLL %s", fname),
-                     NULL,
-                     SW_SHOW);
+        const WCHAR* cmd = L"shell32.dll, OpenAs_RunDLL ";
+        size_t size = wcslen(cmd) + wcslen(fnameW) + 1;
+        WCHAR* params = (WCHAR*)malloc(size * sizeof(WCHAR));
+        if (params != NULL)
+        {
+            wcscpy_s(params, size, cmd);
+            wcscat_s(params, size, fnameW);
+            ShellExecuteW(NULL, L"open", L"rundll32.exe", params, NULL, SW_SHOW);
+            free(params);
+        }
     }
+    free(fnameW);
 }
 
-BOOL GetOpenFileName(HWND parent, const char* title, char* filter, char* buffer, const char* ext, BOOL save)
+BOOL GetOpenFileName(HWND parent, const char* title, char* filter, char* buffer, int bufferSize, const char* ext, BOOL save)
 {
     CALL_STACK_MESSAGE4("GetOpenFileName(, %s, %s, , %d)", title, filter, save);
     OPENFILENAME ofn;
 
-    char fileName[MAX_PATH];
+    CSalMaxPathBuffer fileName;
+    if (fileName == NULL)
+        return FALSE;
 
     memset(&ofn, 0, sizeof(OPENFILENAME));
     ofn.lStructSize = sizeof(OPENFILENAME);
@@ -1560,7 +1569,7 @@ BOOL GetOpenFileName(HWND parent, const char* title, char* filter, char* buffer,
     else
         strcpy(fileName, buffer);
     ofn.lpstrFile = fileName;
-    ofn.nMaxFile = MAX_PATH;
+    ofn.nMaxFile = min(bufferSize, fileName.Size());
     ofn.lpstrTitle = title;
     ofn.lpstrDefExt = ext + 1;
     //ofn.lpfnHook = OFNHookProc;
@@ -1571,12 +1580,12 @@ BOOL GetOpenFileName(HWND parent, const char* title, char* filter, char* buffer,
     if (save)
     {
         ofn.Flags |= OFN_OVERWRITEPROMPT;
-        ret = SalGeneral->SafeGetSaveFileName(&ofn);
+        ret = SplGetFileNameU8(&ofn, TRUE);
     }
     else
     {
         ofn.Flags |= OFN_FILEMUSTEXIST;
-        ret = SalGeneral->SafeGetOpenFileName(&ofn);
+        ret = SplGetFileNameU8(&ofn, FALSE);
     }
 
     if (ret)

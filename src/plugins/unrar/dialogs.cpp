@@ -3,6 +3,15 @@
 
 #include "precomp.h"
 
+// feature 527: the name of the volume is UTF-8, the field is used as UTF-16
+static void SetVolumeField(HWND dlg, const char* nameU8)
+{
+    WCHAR* w = SplDisplayTextToWAlloc(nameU8);
+    if (w != NULL)
+        SetDlgItemTextW(dlg, IDC_FILENAME, w);
+    free(w);
+}
+
 WNDPROC OrigTextControlProc;
 
 LRESULT CALLBACK TextControlProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
@@ -127,7 +136,7 @@ BOOL CNextVolumeDialog::OnInit(WPARAM wParam, LPARAM lParam)
 {
     CALL_STACK_MESSAGE3("CNextVolumeDialog::OnInit(0x%IX, 0x%IX)", wParam, lParam);
     SendDlgItemMessage(Dlg, IDC_FILENAME, EM_SETLIMITTEXT, MAX_PATH - 1, 0);
-    SendDlgItemMessage(Dlg, IDC_FILENAME, WM_SETTEXT, 0, (LPARAM)VolumeName);
+    SetVolumeField(Dlg, VolumeName);
     if (Message)
     {
         SendDlgItemMessage(Dlg, IDS_NEXTDISK, WM_SETTEXT, 0, (LPARAM)Message);
@@ -157,8 +166,9 @@ BOOL CNextVolumeDialog::OnBrowse(WORD wNotifyCode, WORD wID, HWND hwndCtl)
     ofn.lpstrCustomFilter = NULL;
     ofn.nMaxCustFilter = 0;
     ofn.nFilterIndex = 1;
-    GetDlgItemText(Dlg, IDC_FILENAME, VolumeName, MAX_PATH);
-    ofn.lpstrFile = VolumeName;
+    char picked[MAX_PATH]; // UTF-8; VolumeName is a buffer of the unRAR library with this size
+    SplGetWindowTextU8(GetDlgItem(Dlg, IDC_FILENAME), picked, _countof(picked)); // empty when it does not fit
+    ofn.lpstrFile = picked;
     ofn.nMaxFile = MAX_PATH;
     ofn.lpstrFileTitle = NULL;
     ofn.nMaxFileTitle = 0;
@@ -172,9 +182,10 @@ BOOL CNextVolumeDialog::OnBrowse(WORD wNotifyCode, WORD wID, HWND hwndCtl)
     ofn.lpfnHook = NULL;
     ofn.lpTemplateName = NULL;
 
-    if (SalamanderGeneral->SafeGetOpenFileName(&ofn))
+    if (SplGetFileNameU8(&ofn, FALSE)) // a name that does not fit is refused, never cut
     {
-        SendDlgItemMessage(Dlg, IDC_FILENAME, WM_SETTEXT, 0, (LPARAM)VolumeName);
+        strcpy(VolumeName, picked);
+        SetVolumeField(Dlg, VolumeName);
     }
     return TRUE;
 }
@@ -182,14 +193,22 @@ BOOL CNextVolumeDialog::OnBrowse(WORD wNotifyCode, WORD wID, HWND hwndCtl)
 BOOL CNextVolumeDialog::OnOK(WORD wNotifyCode, WORD wID, HWND hwndCtl)
 {
     CALL_STACK_MESSAGE3("CNextVolumeDialog::OnOK(0x%X, 0x%X, )", wNotifyCode, wID);
-    SendDlgItemMessage(Dlg, IDC_FILENAME, WM_GETTEXT, MAX_PATH, (LPARAM)VolumeName);
+    BOOL whole = TRUE;
+    char typed[MAX_PATH];
+    SplGetWindowTextU8(GetDlgItem(Dlg, IDC_FILENAME), typed, _countof(typed), &whole);
+    if (!whole) // refused, never cut
+    {
+        SplShowNameTooLong(Dlg, LoadStr(IDS_ERROR));
+        return TRUE;
+    }
+    strcpy(VolumeName, typed);
 
     SalamanderGeneral->SalUpdateDefaultDir(TRUE);
     int err;
     if (!SalamanderGeneral->SalGetFullName(VolumeName, &err, CurrentPath))
     {
-        char buffer[100];
-        SalamanderGeneral->SalMessageBox(Dlg, SalamanderGeneral->GetGFNErrorText(err, buffer, 100),
+        char buffer[SAL_SHORTTEXT_U8]; // feature 527: UTF-8
+        SalamanderGeneral->SalMessageBox(Dlg, SalamanderGeneral->GetGFNErrorTextU8(err, buffer, _countof(buffer)),
                                          LoadStr(IDS_ERROR), MB_OK | MB_ICONERROR);
         return TRUE;
     }
@@ -199,7 +218,7 @@ BOOL CNextVolumeDialog::OnOK(WORD wNotifyCode, WORD wID, HWND hwndCtl)
     {
         SalamanderGeneral->SalMessageBox(Dlg, LoadStr(IDS_NOTFOUND),
                                          LoadStr(IDS_ERROR), MB_OK | MB_ICONERROR);
-        SendDlgItemMessage(Dlg, IDC_FILENAME, WM_SETTEXT, 0, (LPARAM)VolumeName);
+        SetVolumeField(Dlg, VolumeName);
         return TRUE;
     }
 

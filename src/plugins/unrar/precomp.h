@@ -26,6 +26,7 @@
 #include "spl_arc.h"
 #include "spl_vers.h"
 #include "splunicode.h"
+#include "splfiledlg.h"
 #include "dbg.h"
 
 #include "array2.h"

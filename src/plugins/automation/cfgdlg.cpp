@@ -22,6 +22,33 @@ extern CSalamanderGeneralAbstract* SalamanderGeneral;
 
 const _TCHAR CAutomationConfigDialog::SublassPropName[] = _T("AutCfgDlg");
 
+// feature 527: the script folders are UTF-8, the list is used as UTF-16
+static const int DIR_TEXT_SIZE = 3 * MAX_PATH; // MAX_PATH units of UTF-16 as UTF-8
+
+static void SetDirText(HWND hwndList, int iItem, const char* dirU8)
+{
+    WCHAR* w = SplDisplayTextToWAlloc(dirU8);
+    LVITEMW lvi = {
+        0,
+    };
+    lvi.pszText = w != NULL ? w : const_cast<WCHAR*>(L"");
+    SendMessageW(hwndList, LVM_SETITEMTEXTW, iItem, reinterpret_cast<LPARAM>(&lvi));
+    free(w);
+}
+
+static void GetDirText(HWND hwndList, int iItem, char (&dirU8)[DIR_TEXT_SIZE])
+{
+    WCHAR w[MAX_PATH];
+    LVITEMW lvi = {
+        0,
+    };
+    w[0] = 0;
+    lvi.pszText = w;
+    lvi.cchTextMax = _countof(w);
+    SendMessageW(hwndList, LVM_GETITEMTEXTW, iItem, reinterpret_cast<LPARAM>(&lvi));
+    SplWToU8(w, dirU8, _countof(dirU8));
+}
+
 CAutomationConfigDialog::CAutomationConfigDialog(HWND hwndParent)
     : CDialog(g_hLangInst, IDD_CONFIG, IDD_CONFIG, hwndParent)
 {
@@ -115,8 +142,8 @@ void CAutomationConfigDialog::Transfer(CTransferInfo& ti)
         for (iDir = 0; iDir < cDirs; iDir++)
         {
             lvi.iItem = iDir;
-            lvi.pszText = const_cast<PTSTR>(g_oAutomationPlugin.GetScriptDirectoryRaw(iDir));
-            ListView_InsertItem(hwndList, &lvi);
+            lvi.pszText = const_cast<PTSTR>("");
+            SetDirText(hwndList, ListView_InsertItem(hwndList, &lvi), g_oAutomationPlugin.GetScriptDirectoryRaw(iDir));
         }
 
         ListView_SetColumnWidth(hwndList, 0, LVSCW_AUTOSIZE);
@@ -130,14 +157,10 @@ void CAutomationConfigDialog::Transfer(CTransferInfo& ti)
 
         g_oAutomationPlugin.RemoveAllScriptDirectories();
         cDirs = ListView_GetItemCount(hwndList);
-        lvi.mask = LVIF_TEXT;
         for (iDir = 0; iDir < cDirs; iDir++)
         {
-            TCHAR szDir[MAX_PATH];
-            lvi.iItem = iDir;
-            lvi.pszText = szDir;
-            lvi.cchTextMax = _countof(szDir);
-            ListView_GetItem(hwndList, &lvi);
+            char szDir[DIR_TEXT_SIZE];
+            GetDirText(hwndList, iDir, szDir);
             g_oAutomationPlugin.AddScriptDirectory(szDir);
         }
     }
@@ -260,8 +283,8 @@ BOOL CAutomationConfigDialog::MoveDirectory(int iDelta)
     LVITEM lvi2 = {
         0,
     };
-    TCHAR szItemText1[1024];
-    TCHAR szItemText2[1024];
+    char szItemText1[DIR_TEXT_SIZE];
+    char szItemText2[DIR_TEXT_SIZE];
 
     hwndList = GetDlgItem(HWindow, IDC_DIRLIST);
 
@@ -277,28 +300,28 @@ BOOL CAutomationConfigDialog::MoveDirectory(int iDelta)
         return FALSE;
     }
 
-    lvi1.mask = LVIF_TEXT | LVIF_STATE;
+    lvi1.mask = LVIF_STATE;
     lvi1.stateMask = ~0u;
     lvi1.iItem = iSel;
-    lvi1.pszText = szItemText1;
-    lvi1.cchTextMax = _countof(szItemText1);
     ListView_GetItem(hwndList, &lvi1);
+    GetDirText(hwndList, iSel, szItemText1);
 
-    lvi2.mask = LVIF_TEXT | LVIF_STATE;
+    lvi2.mask = LVIF_STATE;
     lvi2.stateMask = ~0u;
     lvi2.iItem = iNew;
-    lvi2.pszText = szItemText2;
-    lvi2.cchTextMax = _countof(szItemText2);
     ListView_GetItem(hwndList, &lvi2);
+    GetDirText(hwndList, iNew, szItemText2);
 
     lvi1.iItem = iNew;
     lvi2.iItem = iSel;
-    lvi1.mask = lvi2.mask = LVIF_TEXT | LVIF_STATE;
+    lvi1.mask = lvi2.mask = LVIF_STATE;
     lvi1.stateMask = lvi2.stateMask = ~0u;
 
     // swap the items
     ListView_SetItem(hwndList, &lvi1);
     ListView_SetItem(hwndList, &lvi2);
+    SetDirText(hwndList, iNew, szItemText1);
+    SetDirText(hwndList, iSel, szItemText2);
 
     return TRUE;
 }
@@ -463,7 +486,7 @@ void CAutomationConfigDialog::SubclassLabelEdit(HWND hwndEdit)
     }
 
     m_hwndSubclassedEdit = hwndEdit;
-    m_pfnSubclassedEdit = reinterpret_cast<WNDPROC>(SetWindowLongPtr(
+    m_pfnSubclassedEdit = reinterpret_cast<WNDPROC>(SetWindowLongPtrW( // the W call keeps the edit a Unicode window
         hwndEdit, GWLP_WNDPROC,
         reinterpret_cast<LONG_PTR>(&LabelEditSubclassProc)));
 
@@ -475,8 +498,8 @@ void CAutomationConfigDialog::UnsubclassLabelEdit()
 {
     if (IsWindow(m_hwndSubclassedEdit))
     {
-        SetWindowLongPtr(m_hwndSubclassedEdit, GWLP_WNDPROC,
-                         reinterpret_cast<LONG_PTR>(m_pfnSubclassedEdit));
+        SetWindowLongPtrW(m_hwndSubclassedEdit, GWLP_WNDPROC,
+                          reinterpret_cast<LONG_PTR>(m_pfnSubclassedEdit));
         SetProp(m_hwndSubclassedEdit, SublassPropName, NULL);
     }
 
@@ -524,7 +547,7 @@ LRESULT CALLBACK CAutomationConfigDialog::LabelEditSubclassProc(
     {
         NCCALCSIZE_PARAMS* nccs;
 
-        res = CallWindowProc(pDialog->m_pfnSubclassedEdit,
+        res = CallWindowProcW(pDialog->m_pfnSubclassedEdit,
                              hwnd, uMsg, wParam, lParam);
 
         nccs = reinterpret_cast<NCCALCSIZE_PARAMS*>(lParam);
@@ -564,7 +587,7 @@ LRESULT CALLBACK CAutomationConfigDialog::LabelEditSubclassProc(
 
     case WM_NCPAINT:
     {
-        res = CallWindowProc(pDialog->m_pfnSubclassedEdit,
+        res = CallWindowProcW(pDialog->m_pfnSubclassedEdit,
                              hwnd, uMsg, wParam, lParam);
 
         pDialog->DrawBrowseBtn();
@@ -574,7 +597,7 @@ LRESULT CALLBACK CAutomationConfigDialog::LabelEditSubclassProc(
 
     case WM_NCHITTEST:
     {
-        res = CallWindowProc(pDialog->m_pfnSubclassedEdit,
+        res = CallWindowProcW(pDialog->m_pfnSubclassedEdit,
                              hwnd, uMsg, wParam, lParam);
 
         if (res == HTNOWHERE && pDialog->ScreenPointInButtonRect(MAKEPOINTS(lParam)))
@@ -587,7 +610,7 @@ LRESULT CALLBACK CAutomationConfigDialog::LabelEditSubclassProc(
 
     case WM_NCLBUTTONDOWN:
     {
-        res = CallWindowProc(pDialog->m_pfnSubclassedEdit,
+        res = CallWindowProcW(pDialog->m_pfnSubclassedEdit,
                              hwnd, uMsg, wParam, lParam);
 
         if (pDialog->ScreenPointInButtonRect(MAKEPOINTS(lParam)))
@@ -603,7 +626,7 @@ LRESULT CALLBACK CAutomationConfigDialog::LabelEditSubclassProc(
 
     case WM_LBUTTONUP:
     {
-        res = CallWindowProc(pDialog->m_pfnSubclassedEdit,
+        res = CallWindowProcW(pDialog->m_pfnSubclassedEdit,
                              hwnd, uMsg, wParam, lParam);
 
         if (pDialog->m_bMouseCaptured)
@@ -637,7 +660,7 @@ LRESULT CALLBACK CAutomationConfigDialog::LabelEditSubclassProc(
         break;
     }
 
-    return CallWindowProc(pDialog->m_pfnSubclassedEdit, hwnd, uMsg, wParam, lParam);
+    return CallWindowProcW(pDialog->m_pfnSubclassedEdit, hwnd, uMsg, wParam, lParam);
 }
 
 void CAutomationConfigDialog::DrawBrowseBtn()
@@ -727,37 +750,30 @@ void CAutomationConfigDialog::OnBrowseBtnClicked()
     {
     case ID_BROWSE:
     {
-        TCHAR szInit[MAX_PATH];
-        TCHAR szPath[MAX_PATH];
+        char szInit[DIR_TEXT_SIZE]; // UTF-8
+        char szPath[DIR_TEXT_SIZE];
 
-        GetWindowText(m_hwndSubclassedEdit, szInit, _countof(szInit));
+        SplGetWindowTextU8(m_hwndSubclassedEdit, szInit, _countof(szInit)); // empty when it does not fit
 
         m_bBrowsing = true;
 
         HWND hwndList = GetDlgItem(HWindow, IDC_DIRLIST);
         int iSel = ListView_GetNextItem(hwndList, -1, LVNI_ALL | LVNI_SELECTED);
 
-        if (SalamanderGeneral->GetTargetDirectory(
-                HWindow, HWindow,
-                SalamanderGeneral->LoadStr(g_hLangInst, IDS_ADDDIRTITLE),
-                SalamanderGeneral->LoadStr(g_hLangInst, IDS_ADDDIRDESCR),
-                szPath, FALSE,
+        if (SalamanderGeneral->GetTargetDirectoryU8(
+                HWindow,
+                SplLoadStrU8(SalamanderGeneral, g_hLangInst, IDS_ADDDIRTITLE),
+                SplLoadStrU8(SalamanderGeneral, g_hLangInst, IDS_ADDDIRDESCR),
+                szPath, _countof(szPath), FALSE,
                 szInit))
         {
-            ListView_SetItemText(hwndList, iSel, 0, szPath);
+            SetDirText(hwndList, iSel, szPath);
             ListView_SetColumnWidth(hwndList, 0, LVSCW_AUTOSIZE);
         }
         else
         {
-            LVITEM lvi = {
-                0,
-            };
-            szInit[0] = _T('\0');
-            lvi.mask = LVIF_TEXT;
-            lvi.iItem = iSel;
-            lvi.pszText = szInit;
-            lvi.cchTextMax = _countof(szInit);
-            if (ListView_GetItem(hwndList, &lvi) && szInit[0] == _T('\0'))
+            GetDirText(hwndList, iSel, szInit);
+            if (iSel >= 0 && szInit[0] == 0)
             {
                 DeleteDirectory();
             }

@@ -398,7 +398,7 @@ CPluginFSInterface::ChangePath(int currentFSNameIndex, char* fsName, int fsNameI
         }
     }
     else
-        SalamanderGeneral->GetGFNErrorText(err, errBuf, MAX_PATH);
+        SalamanderGeneral->GetGFNErrorTextU8(err, errBuf, _countof(errBuf));
     sprintf(buf, "Path: %s\nError: %s", userPart, errBuf);
     SalamanderGeneral->ShowMessageBox(buf, "DFS Error", MSGBOX_ERROR);
     PathError = FALSE;
@@ -766,7 +766,7 @@ CPluginFSInterface::GetSupportedServices()
 BOOL WINAPI
 CPluginFSInterface::GetChangeDriveOrDisconnectItem(const char* fsName, char*& title, HICON& icon, BOOL& destroyIcon)
 {
-    char txt[2 * MAX_PATH + 102];
+    char txt[2 * MAX_PATH + 102 + SAL_SHORTTEXT_U8];
     // the text will be the FS path (in Salamander format)
     txt[0] = '\t';
     strcpy(txt + 1, fsName);
@@ -777,7 +777,7 @@ CPluginFSInterface::GetChangeDriveOrDisconnectItem(const char* fsName, char*& ti
     CQuadWord space;
     SalamanderGeneral->GetDiskFreeSpace(&space, Path, NULL);
     if (space != CQuadWord(-1, -1))
-        SalamanderGeneral->PrintDiskSize(txt + strlen(txt), space, 0);
+        SalamanderGeneral->PrintDiskSizeU8(txt + strlen(txt), SAL_SHORTTEXT_U8, space, 0);
     title = SalamanderGeneral->DupStr(txt);
     if (title == NULL)
         return FALSE; // low-memory, no item will be shown
@@ -891,13 +891,13 @@ CPluginFSInterface::ShowInfoDialog(const char* fsName, HWND parent)
 {
     CQuadWord f;
     GetFSFreeSpace(&f);
-    char num[100];
+    char num[SAL_SHORTTEXT_U8]; // UTF-8
     if (f != CQuadWord(-1, -1))
-        SalamanderGeneral->PrintDiskSize(num, f, 1);
+        SalamanderGeneral->PrintDiskSizeU8(num, _countof(num), f, 1);
     else
         strcpy(num, "(unknown)");
 
-    char buf[1000];
+    char buf[1000 + SAL_SHORTTEXT_U8];
     sprintf(buf, "Path: %s:%s\nFree Space: %s", fsName, Path, num);
     SalamanderGeneral->SalMessageBox(parent, buf, "DFS Info", MB_OK | MB_ICONINFORMATION);
 }
@@ -1650,8 +1650,8 @@ CPluginFSInterface::CopyOrMoveFromFS(BOOL copy, int mode, const char* fsName, HW
     }
     else  // multiple directories and files
     {
-      SalamanderGeneral->ExpandPluralFilesDirs(subjectSrc, MAX_PATH + 100, selectedFiles,
-                                               selectedDirs, epfdmNormal, FALSE);
+      SalamanderGeneral->ExpandPluralFilesDirsU8(subjectSrc, MAX_PATH + 100, selectedFiles,
+                                                 selectedDirs, epfdmNormal, FALSE);
     }
     char subject[MAX_PATH + 200];
     sprintf(subject, "Copy %s from FS to", subjectSrc);
@@ -3076,6 +3076,22 @@ CPluginFSInterface::ShowProperties(const char* fsName, HWND parent, int panel,
     }
 }
 
+// a menu item with a UTF-8 text (the names of the program's commands are UTF-8)
+static void InsertMenuTextU8(HMENU menu, int pos, UINT id, const char* text, UINT state)
+{
+    WCHAR* textW = SplU8ToWAlloc(text);
+    MENUITEMINFOW mi;
+    memset(&mi, 0, sizeof(mi));
+    mi.cbSize = sizeof(mi);
+    mi.fMask = MIIM_FTYPE | MIIM_STRING | MIIM_ID | MIIM_STATE;
+    mi.fType = MFT_STRING;
+    mi.wID = id;
+    mi.dwTypeData = textW != NULL ? textW : const_cast<WCHAR*>(L"");
+    mi.fState = state;
+    InsertMenuItemW(menu, pos, TRUE, &mi);
+    free(textW);
+}
+
 void WINAPI
 CPluginFSInterface::ContextMenu(const char* fsName, HWND parent, int menuX, int menuY, int type,
                                 int panel, int selectedFiles, int selectedDirs)
@@ -3093,7 +3109,7 @@ CPluginFSInterface::ContextMenu(const char* fsName, HWND parent, int menuX, int 
         return;
     }
     MENUITEMINFO mi;
-    char nameBuf[200];
+    char nameBuf[SAL_SHORTTEXT_U8]; // the names of the program's commands are UTF-8
 
     switch (type)
     {
@@ -3117,7 +3133,7 @@ CPluginFSInterface::ContextMenu(const char* fsName, HWND parent, int menuX, int 
         int salCmd;
         BOOL enabled;
         int type2, lastType = sctyUnknown;
-        while (SalamanderGeneral->EnumSalamanderCommands(&index, &salCmd, nameBuf, 200, &enabled, &type2))
+        while (SalamanderGeneral->EnumSalamanderCommandsU8(&index, &salCmd, nameBuf, _countof(nameBuf), &enabled, &type2))
         {
             if (type2 != lastType /*&& lastType != sctyUnknown*/) // insert a separator
             {
@@ -3130,15 +3146,8 @@ CPluginFSInterface::ContextMenu(const char* fsName, HWND parent, int menuX, int 
             lastType = type2;
 
             // insert Salamander commands
-            memset(&mi, 0, sizeof(mi));
-            mi.cbSize = sizeof(mi);
-            mi.fMask = MIIM_TYPE | MIIM_ID | MIIM_STATE;
-            mi.fType = MFT_STRING;
-            mi.wID = salCmd + 1000; // shift Salamander commands by 1000 so they differ from ours
-            mi.dwTypeData = nameBuf;
-            mi.cch = (UINT)strlen(nameBuf);
-            mi.fState = enabled ? MFS_ENABLED : MFS_DISABLED;
-            InsertMenuItem(menu, i++, TRUE, &mi);
+            // shift Salamander commands by 1000 so they differ from ours
+            InsertMenuTextU8(menu, i++, salCmd + 1000, nameBuf, enabled ? MFS_ENABLED : MFS_DISABLED);
         }
         DWORD cmd = TrackPopupMenuEx(menu, TPM_RETURNCMD | TPM_LEFTALIGN | TPM_RIGHTBUTTON,
                                      menuX, menuY, parent, NULL);
@@ -3146,7 +3155,7 @@ CPluginFSInterface::ContextMenu(const char* fsName, HWND parent, int menuX, int 
         {
             if (cmd >= 1000)
             {
-                if (SalamanderGeneral->GetSalamanderCommand(cmd - 1000, nameBuf, 200, &enabled, &type2))
+                if (SalamanderGeneral->GetSalamanderCommandU8(cmd - 1000, nameBuf, _countof(nameBuf), &enabled, &type2))
                 {
                     TRACE_I("Starting command: " << nameBuf);
                 }

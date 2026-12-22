@@ -796,7 +796,7 @@ public:
 static BOOL DecodeWord(const char*& p, char*& q)
 {
     CALL_STACK_MESSAGE1("DecodeWord()");
-    char conversion[200]; // space for the code page (51 characters) plus the target code-page suffix ('-' and ' ' are ignored)
+    char conversion[60 + SAL_SHORTTEXT_U8]; // space for the code page (51 characters) plus the target code-page suffix ('-' and ' ' are ignored)
     GetWord(p, conversion, 50, "?");
     if (*p++ != '?')
         return FALSE;
@@ -827,13 +827,13 @@ static BOOL DecodeWord(const char*& p, char*& q)
 
     // 'conversion' is the conversion that needs to be performed (conversion to the code page used by Windows);
     // 'start' through 'q' is the string to recode
-    char codePage[101];
-    SalamanderGeneral->GetWindowsCodePage(NULL, codePage);
+    char codePage[SAL_SHORTTEXT_U8];
+    SalamanderGeneral->GetWindowsCodePageU8(NULL, codePage, _countof(codePage));
     if (codePage[0] != 0) // only if the Windows code page is known
     {
         strcat(conversion, codePage);
         char table[256];
-        if (SalamanderGeneral->GetConversionTable(NULL, table, conversion))
+        if (SalamanderGeneral->GetConversionTableU8(NULL, table, conversion, NULL, 0))
         {
             char* s = start;
             while (s < q)

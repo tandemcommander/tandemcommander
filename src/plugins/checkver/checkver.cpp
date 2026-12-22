@@ -163,8 +163,8 @@ CPluginInterfaceAbstract* WINAPI SalamanderPluginEntry(CSalamanderPluginEntryAbs
 
     // obtain the Salamander version
     int index = 0;
-    char salModule[MAX_PATH];
-    SalGeneral->EnumInstalledModules(&index, salModule, SalamanderTextVersion);
+    CSalMaxPathBuffer salModule;
+    SalGeneral->EnumInstalledModulesU8(&index, salModule, salModule.Size(), SalamanderTextVersion, _countof(SalamanderTextVersion));
 
     // find out whether the user disabled saving the configuration on exit, in that case
     // the behaviour must differ in several places

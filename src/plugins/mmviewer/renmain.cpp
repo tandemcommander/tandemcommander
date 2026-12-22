@@ -36,8 +36,9 @@ CRendererWindow::~CRendererWindow()
 
 void CRendererWindow::OnFileOpen()
 {
-    char file[MAX_PATH];
-    file[0] = 0;
+    CSalMaxPathBuffer file; // UTF-8
+    if (file == NULL)
+        return;
     OPENFILENAME ofn;
     memset(&ofn, 0, sizeof(OPENFILENAME));
     ofn.lStructSize = sizeof(OPENFILENAME);
@@ -51,11 +52,11 @@ void CRendererWindow::OnFileOpen()
         s++;
     }
     ofn.lpstrFile = file;
-    ofn.nMaxFile = MAX_PATH;
+    ofn.nMaxFile = file.Size();
     ofn.nFilterIndex = 1;
     ofn.lpstrInitialDir = NULL;
     ofn.Flags = OFN_HIDEREADONLY | OFN_PATHMUSTEXIST | OFN_FILEMUSTEXIST;
-    if (SalGeneral->SafeGetOpenFileName(&ofn))
+    if (SplGetFileNameU8(&ofn, FALSE))
     {
         OpenFile(file);
     }
@@ -85,13 +86,14 @@ BOOL CRendererWindow::OpenFile(const char* name)
         delete (parser);
         Output.PrepareForRender(HWindow);
 
-        lstrcpy(FileName, name);
+        SplU8CopyTrunc(FileName, FileName.Size(), name);
     }
     else
     {
-        char buff[2 * MAX_PATH];
-        sprintf(buff, LoadStr(IDS_ERROR_OPENING), name);
-        SalGeneral->SalMessageBox(HWindow, buff, LoadStr(IDS_PLUGIN_NAME), MB_ICONEXCLAMATION);
+        CSalMaxPathBuffer buff;
+        if (buff != NULL)
+            _snprintf_s(buff, buff.Size(), _TRUNCATE, LoadStr(IDS_ERROR_OPENING), name);
+        SalGeneral->SalMessageBox(HWindow, buff != NULL ? buff.Get() : name, LoadStr(IDS_PLUGIN_NAME), MB_ICONEXCLAMATION);
 
         FileName[0] = 0;
     }
@@ -149,13 +151,22 @@ void CRendererWindow::SetupScrollBars()
 
 void CRendererWindow::SetViewerTitle()
 {
-    char title[MAX_PATH + 300];
-    if (FileName[0] != 0)
-        sprintf(title, "%s - %s", FileName, LoadStr(IDS_PLUGIN_NAME));
-    else
-        sprintf(title, "%s", LoadStr(IDS_PLUGIN_NAME));
-
-    SetWindowText(GetParent(HWindow), title);
+    // feature 527: the name is UTF-8, the title is set as UTF-16
+    WCHAR* nameW = SplDisplayTextToWAlloc(FileName);
+    WCHAR* pluginW = SplDisplayTextToWAlloc(LoadStr(IDS_PLUGIN_NAME));
+    if (nameW != NULL && pluginW != NULL)
+    {
+        size_t size = wcslen(nameW) + wcslen(pluginW) + 4;
+        WCHAR* title = (WCHAR*)malloc(size * sizeof(WCHAR));
+        if (title != NULL)
+        {
+            swprintf_s(title, size, nameW[0] != 0 ? L"%s - %s" : L"%s%s", nameW, pluginW);
+            SplSetWindowTitleW(GetParent(HWindow), title);
+            free(title);
+        }
+    }
+    free(nameW);
+    free(pluginW);
 }
 
 LRESULT CRendererWindow::OnCommand(WPARAM wParam, LPARAM lParam)
@@ -214,7 +225,7 @@ LRESULT CRendererWindow::OnCommand(WPARAM wParam, LPARAM lParam)
             text.Add(_T("\r\n"), 2);
         }
         text.Add('\0');
-        SalGeneral->CopyTextToClipboard(&text[0], -1, FALSE, NULL);
+        SalGeneral->CopyTextToClipboardW(&text[0], -1, FALSE, NULL); // TCHAR is WCHAR in this branch
 #endif
     }
     break;
@@ -280,8 +291,10 @@ LRESULT CRendererWindow::OnCommand(WPARAM wParam, LPARAM lParam)
 
     case CM_FILES_EXPORT_HTML:
     {
-        char fname[MAX_PATH];
+        CSalMaxPathBuffer fname;
         char* ext = LoadStr(IDS_HTMLEXT);
+        if (fname == NULL || strlen(FileName) + strlen(ext) >= (size_t)fname.Size())
+            return 0;
         strcpy(fname, FileName);
         char* b = strrchr(fname, '.'); // ".cvspass" is an extension in Windows
         if (b)
@@ -290,7 +303,7 @@ LRESULT CRendererWindow::OnCommand(WPARAM wParam, LPARAM lParam)
 
         char* s = LoadStr(IDS_HTMLEXPFILTER);
 
-        if (GetOpenFileName(HWindow, NULL, s, fname, ext, TRUE))
+        if (GetOpenFileName(HWindow, NULL, s, fname, fname.Size(), ext, TRUE))
         {
             int r;
             if ((r = ExportToHTML(fname, Output)) > 0)
@@ -316,7 +329,9 @@ LRESULT CRendererWindow::OnCommand(WPARAM wParam, LPARAM lParam)
 
     case CM_FILES_EXPORT_XML:
     {
-        char fname[MAX_PATH];
+        CSalMaxPathBuffer fname;
+        if (fname == NULL || strlen(FileName) + 4 >= (size_t)fname.Size())
+            return 0;
         strcpy(fname, FileName);
         char* b = strrchr(fname, '.'); // ".cvspass" is an extension in Windows
         if (b)

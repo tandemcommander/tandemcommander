@@ -131,8 +131,8 @@ int CAutomationMenuExtInterface::ExecuteScriptMenu()
     int nCmd;
     CGUIMenuPopupAbstract* pMenu;
     MENU_ITEM_INFO mii;
-    TCHAR szText[100];
-    TCHAR szHotKeyText[64];
+    char szText[2 * SAL_SHORTTEXT_U8]; // UTF-8 as a whole: the menu takes one encoding for one text
+    char szHotKeyText[SAL_SHORTTEXT_U8];
 
     pMenu = SalamanderGUI->CreateMenuPopup();
 
@@ -153,8 +153,11 @@ MENU_TEMPLATE_ITEM ExecuteScriptMenu[] =
     mii.Type = MENU_TYPE_STRING;
     mii.ID = CmdRunFocusedScript;
     mii.State = CanExecuteFocusedItem() ? 0 : MENU_STATE_GRAYED;
-    LoadString(g_hLangInst, IDS_RUNFOCUSED, szText, _countof(szText));
-    if (SalamanderGeneral->GetMenuItemHotKey(mii.ID, NULL, szHotKeyText, _countof(szHotKeyText)))
+    WCHAR szTextW[100];
+    szTextW[0] = 0;
+    LoadStringW(g_hLangInst, IDS_RUNFOCUSED, szTextW, _countof(szTextW));
+    SplWToU8(szTextW, szText, _countof(szText));
+    if (SalamanderGeneral->GetMenuItemHotKeyU8(mii.ID, NULL, szHotKeyText, _countof(szHotKeyText)))
     {
         StringCchCat(szText, _countof(szText), TEXT("\t"));
         StringCchCat(szText, _countof(szText), szHotKeyText);
@@ -200,7 +203,7 @@ void CAutomationMenuExtInterface::AddScriptContainerToPopup(
     };
     int i = 0;
     CGUIMenuPopupAbstract* pSubMenu = NULL;
-    TCHAR szDisplayName[256];
+    char szDisplayName[256 + SAL_SHORTTEXT_U8]; // UTF-8
 
     const CScriptContainer* pSubContainer;
     const CScriptInfo* pScript;
@@ -237,8 +240,8 @@ void CAutomationMenuExtInterface::AddScriptContainerToPopup(
 
         StringCchCopy(szDisplayName, _countof(szDisplayName), pScript->GetDisplayName());
         SalamanderGeneral->DuplicateAmpersands(szDisplayName, _countof(szDisplayName));
-        TCHAR szHotKeyText[100];
-        if (SalamanderGeneral->GetMenuItemHotKey(pScript->GetId(), NULL, szHotKeyText, 100))
+        char szHotKeyText[SAL_SHORTTEXT_U8];
+        if (SalamanderGeneral->GetMenuItemHotKeyU8(pScript->GetId(), NULL, szHotKeyText, _countof(szHotKeyText)))
         {
             StringCchCat(szDisplayName, _countof(szDisplayName), "\t");
             StringCchCat(szDisplayName, _countof(szDisplayName), szHotKeyText);

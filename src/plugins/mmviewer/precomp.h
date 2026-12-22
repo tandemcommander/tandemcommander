@@ -27,6 +27,8 @@
 #include "spl_view.h"
 #include "spl_gui.h"
 #include "spl_vers.h"
+#include "splunicode.h"
+#include "splfiledlg.h"
 #include "dbg.h"
 #include "winliblt.h"
 #include "mhandles.h"

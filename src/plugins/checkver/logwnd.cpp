@@ -586,7 +586,10 @@ MENU_TEMPLATE_ITEM LogWindowMenu2[] =
 
                 case 2:
                 {
-                    SalGeneral->CopyTextToClipboard(link, -1, TRUE, HWindow);
+                    WCHAR* linkW = SplDisplayTextToWAlloc(link);
+                    if (linkW != NULL)
+                        SalGeneral->CopyTextToClipboardW(linkW, -1, TRUE, HWindow);
+                    free(linkW);
                     break;
                 }
 

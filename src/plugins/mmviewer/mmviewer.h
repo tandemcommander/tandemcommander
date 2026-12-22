@@ -44,7 +44,8 @@ char* WideToAnsi(const wchar_t* chars, int len);
 wchar_t* AnsiToWide(const char* chars, int len);
 wchar_t* UTF8ToWide(const char* chars, int len);
 void ExecuteFile(const char* fname);
-BOOL GetOpenFileName(HWND parent, const char* title, char* filter, char* buffer, const char* ext, BOOL save);
+// feature 527: 'buffer' (in/out, bufferSize bytes) is a UTF-8 name, the other texts are resource texts
+BOOL GetOpenFileName(HWND parent, const char* title, char* filter, char* buffer, int bufferSize, const char* ext, BOOL save);
 
 int ExportToHTML(const char* fname, COutput& Output);
 int ExportToXML(const char* fname, COutput& Output);
