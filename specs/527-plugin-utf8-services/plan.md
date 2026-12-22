@@ -40,7 +40,7 @@ Re-check after the design: unchanged, PASS.
 ```text
 src/common/salconvname.h             new: names of conversion tables (pure, saltests)
 src/plugins/shared/spl_gen.h         new services at the end; encodings of the old ones
-src/plugins/shared/spl_gui.h ...     encodings; new progress-bar text service if the inventory confirms it
+src/plugins/shared/spl_gui.h ...     encodings; the progress bar with a UTF-8 text
 src/plugins/shared/spl_vers.h        112
 src/plugins.h, zip.cpp, codetbl.*, salamdr4/5/6.cpp, plugins2.cpp, gui.cpp    the program's side
 src/plugins/<plug-in>/               the callers

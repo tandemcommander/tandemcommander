@@ -157,6 +157,7 @@ shared helper `SplCopyLegacyTextToClipboard` (`splunicode.h`): `CP_ACP` to UTF-1
 | `CSalamanderRegistryAbstract`: names of keys and values | a plug-in's own constants, ASCII; the *data* of texts is UTF-8 |
 | `CSalamanderDebugAbstract::AddModuleWithPossibleMemoryLeaks` | debug builds only |
 | `GetConfigParameter(SALCFG_VIEWERFONT)` | a `LOGFONTA`, as Windows defines it |
+| `CheckAndCreateDirectory`, text in `errBuf` | UTF-8 except the text "path too long" (code page); given to a message box, which takes both |
 | case and comparison services (`ToLowerCase`, `StrICmp`, `IsTheSamePath`, ...) | work with byte tables, not with texts to show; names are compared with `salnameorder.h` |
 | captions and labels given by the plug-in: `DialogError` / `DialogQuestion` title, `CreateSafeWaitWindow` caption, `MSGBOXEX_PARAMS::CheckBoxText`, `CColumn::Name` / `Description`, `GetNoItemsInPanelText` | they take a text, they return none, so nothing a plug-in gets is damaged; outside the item's table. Recorded as a backlog item |
 
