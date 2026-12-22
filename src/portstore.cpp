@@ -236,7 +236,7 @@ namespace
     // load then refuses it: "Unexpected value" - found by the move probe of 428)
     BOOL KeyKeepsAbsolutePaths(const char* keyPath)
     {
-        return _stricmp(keyPath, "\\Default Directories") == 0;
+        return _stricmp(keyPath, "\\Default Directories") == 0 || _stricmp(keyPath, "\\Default Directories Long") == 0;
     }
 
     BOOL PathTransform(const char* keyPath, DWORD type, const BYTE* data, DWORD size, LPBYTE* newData, DWORD* newSize,

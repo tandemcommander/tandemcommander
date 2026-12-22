@@ -1209,7 +1209,7 @@ static BOOL TreeIsCycle(CFilesWindow* w, const char* rel, int relLen)
     if (path.Get() == NULL || anc.Get() == NULL)
     {
         TRACE_E(LOW_MEMORY);
-        return FALSE;
+        return TRUE; // cannot tell: not expanded, a cycle would not end
     }
     if (!TreeFullPath(w->GetPath(), rel, relLen, path, path.Size()))
         return FALSE;

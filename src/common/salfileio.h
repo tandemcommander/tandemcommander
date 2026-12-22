@@ -138,6 +138,7 @@ DWORD SalWNetGetConnectionU8(const char* u8local, char* remoteName, int remoteNa
 // (SetCurrentDirectoryW of a UTF-8 folder: SalSetCurrentDirectoryU8, consts.h.)
 // SHGetPathFromIDListW as UTF-8 into 'buf' (bufSize bytes); FALSE and "" when the item has no
 // file-system path or the path does not fit.
+BOOL SalGetPathFromIDListW(LPCITEMIDLIST pidl, WCHAR* path, int pathSize); // the wide form; never a \\?\ or short (8.3) path when the long one is known
 BOOL SalGetPathFromIDListU8(LPCITEMIDLIST pidl, char* buf, int bufSize);
 // WNetOpenEnumW / WNetEnumResourceW of disk resources ('scope' RESOURCE_CONNECTED or
 // RESOURCE_REMEMBERED, 'usage' as for the W call): 'fn' gets each one's local name, remote name and

@@ -1745,7 +1745,7 @@ BOOL CFilesWindow::OpenFocusedInOtherPanel(BOOL activate)
             else
             { // feature 284: no Network plugin - the other panel offers the server's shares,
                 // the way Change Directory does with "\\server\" (feature 125)
-                char uncServerPath[MAX_PATH];
+                char uncServerPath[SAL_ROOT_PATH_SIZE];
                 if (Is(ptDisk) && SalUncShareRootServerPath(buff, uncServerPath, _countof(uncServerPath)))
                 {
                     nethoodPath = TRUE; // the location is complete: no item name is appended

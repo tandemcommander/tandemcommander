@@ -23,10 +23,10 @@ Process note: `tasks.md` was written directly from the plan (not through the spe
 
 | What | Before (c206c9616) | After |
 |---|---|---|
-| fixed path-sized arrays in the core | 974 | 627, each listed with class and reason (path 133, name 133, root 65, system 124, text 172) |
+| fixed path-sized arrays in the core | 974 | 644, each listed with class and reason (path 143, name 128, root 63, system 122, text 174); before review 1: 627 - the 17 more are static or global whole-path buffers (configuration load, `DefaultDir`) and value buffers of the size of their limit |
 | arrays of the long-path size on the stack | 99 | 0 |
 | functions with a stack frame of 32 KB or more (Debug objects, `probe/frames.py`) | 89, largest 592,232 bytes | 1 (`CMainWindow::WindowProc`, 50,304 bytes) |
-| GUI probe `probe/pb525_probe.ps1` (`result_before.txt` / `result_after.txt`) | REFRESH-C900, REFRESH-A1200, CONVERT-C300, MFL-A1200 FAIL | all 16 rows PASS |
+| GUI probe `probe/pb525_probe.ps1` (`result_before.txt` / `result_after.txt`) | REFRESH-C900, REFRESH-A1200, CONVERT-C300, MFL-A1200, DRIVE-C120, DRIVE-A600, LISTNAME-C120, LISTNAME-A600 FAIL | all 32 rows PASS |
 
 - Symptoms the probe shows: the panel did not see a new file by itself in a folder over 780 characters; Convert ended with
   "file name too long" in a folder of 300 CJK letters; Make File List said "Expanded string is too large" for a path of 1,206 characters.
@@ -45,7 +45,37 @@ Process note: `tasks.md` was written directly from the plan (not through the spe
 
 ## Kept on purpose
 
-- `CMainWindow::DefaultDir` (the remembered folder of a drive): plug-ins copy a row into `MAX_PATH` buffers; a longer folder is
-  stored as the drive's root, never cut (feature 011).
-- `Configuration.FileListName`: older versions share the registry key and read it into `MAX_PATH`; a longer one is refused in the dialog.
+- Buffers of the plug-in interface (file system paths of 2 * MAX_PATH, archive item paths of MAX_PATH): item
+  `plug-in-interface-for-long-paths`.
+- A tree row's path below the tree's root stays shorter than 780 bytes (`SAL_LISTING_NAME_MAX_BYTES`): it is the row's
+  name in every name buffer of the panel; a deeper folder is refused whole with a message. Inbox item
+  `tree-view-limit-of-780-bytes-below-the-root`.
 - `GetTempPathW` did not return for a TMP of 261 units or more in a small test: such a TEMP is not supported by Windows itself.
+
+## Review
+
+### Round 1 (three independent reviewers, 311c6a314)
+
+Two MUST, both fixed; nobody found a crash or a memory overrun that a user reaches.
+
+- MUST 1: `DefaultDir` (the remembered folder of a drive) held 259 bytes: "C:sub" and a change of drive went to the root for
+  a folder of 87 CJK letters. The reason in the log (plug-ins copy the rows) was wrong - no plug-in reads it. Now any length;
+  folders of 260 bytes and more are stored under the new key `Default Directories Long`, because an older version reports a
+  longer value of the old key as an error at each start. A child process still gets the root for a folder over the limit of Windows.
+- MUST 2: `Configuration.FileListName` (Make File List) refused 260 bytes. Now any length, value `Make File List Name Long`
+  for the same reason.
+- SHOULD, fixed: a tree cycle test that failed open on low memory; extension lists of plug-ins in `char[300]`; a plug-in
+  module name over the buffer; byte limits of Add Plugin and of packer extensions; 8.3 and `\\?\` paths from item id lists; the
+  check did not see typedef arrays, std::array, _alloca and local objects of big structures (now refused, self-test).
+- NOTE, fixed: a lone backslash in the clipboard names, very long texts in the history menus. Accepted: the error text of a too
+  long archive item is shortened in the message (the names are refused whole); the info box height for a path of 32K units.
+- SC-004 evidence was missing: the regression rows are below.
+
+Outside helpers: `agy` was at its quota, `codex` ended without a finding; neither counts as a review. A reviewer removed the
+folder `%TEMP%\rev525`, the output of another reviewer's probe of the same round; nothing of the repository was touched.
+
+## Regression suite (SC-004)
+
+- First run (Release tree of 311c6a314, cp1250-lpe1): 66 rows, 59 PASS, 6 KNOWN, 1 FAIL. The FAIL `copy_unicode` is the known
+  defect `copy-refuses-a-file-whose-name-ends-with-a-dot-or-a-space` (the same two files missing, the same error 123); its entry in
+  `known-failures.json` still had the count of the test data before 523 added six items (OK=125, now 131) - corrected.

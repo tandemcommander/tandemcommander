@@ -1598,7 +1598,7 @@ void CFilesWindow::EditFile(char* name, DWORD handlerID)
 }
 
 // feature 525: the name to focus after the item 'fullName' was created from a typed single name; SalGetFullName gives
-// it only up to MAX_PATH - 1 bytes (a contract of the plug-in interface) - a name of 87+ CJK letters got no focus
+// it for a relative text only
 static void NextFocusOfTypedName(BOOL typedOneName, const char* fullName, char* nextFocus, int nextFocusSize)
 {
     const char* last = strrchr(fullName, '\\');

@@ -612,27 +612,13 @@ void CMainWindow::UpdateDefaultDir(BOOL activePrefered)
         active = GetActivePanel();
         nonactive = GetNonActivePanel();
     }
-    // feature 011: DefaultDir rows stay MAX_PATH (plugin consumers copy them
-    // into MAX_PATH buffers); a long panel path must not overflow the row -
-    // fall back to the drive root ("where to go on drive change" stays sane)
+    // feature 525: a row holds a folder of any length (it was the drive's root from 260 bytes on)
     const char* pathActive = active->GetPath();
     if (!active->Is(ptPluginFS) && pathActive[0] != '\\')
-    {
-        char* row = DefaultDir[LowerCase[pathActive[0]] - 'a'];
-        if (strlen(pathActive) < MAX_PATH)
-            strcpy(row, pathActive);
-        else
-            GetRootPath(row, pathActive);
-    }
+        lstrcpyn(DefaultDir[LowerCase[pathActive[0]] - 'a'], pathActive, SAL_MAX_PATH_UTF8);
     const char* pathPasive = nonactive->GetPath();
     if (!nonactive->Is(ptPluginFS) && pathPasive[0] != '\\')
-    {
-        char* row = DefaultDir[LowerCase[pathPasive[0]] - 'a'];
-        if (strlen(pathPasive) < MAX_PATH)
-            strcpy(row, pathPasive);
-        else
-            GetRootPath(row, pathPasive);
-    }
+        lstrcpyn(DefaultDir[LowerCase[pathPasive[0]] - 'a'], pathPasive, SAL_MAX_PATH_UTF8);
 }
 
 BOOL CMainWindow::ToggleTopToolBar(BOOL storePos)

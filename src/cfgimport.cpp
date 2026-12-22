@@ -1844,7 +1844,7 @@ static BOOL CfgImpApplyOptions(CCfgImpRun* run, CCfgImpGroup* g)
 class CCfgImpDefDirsData : public CCfgImpGroupData
 {
 public:
-    char Dirs[26][MAX_PATH];
+    CSalHeapString Dirs[26];
     BOOL Changed[26];
     CCfgImpDefDirsData() { memset(Changed, 0, sizeof(Changed)); }
 };
@@ -1869,7 +1869,7 @@ static BOOL CfgImpPlanDefaultDirs(CCfgImpRun* run, CCfgImpGroup* g)
     {
         const CSalCfgValue* v = &k->Values[i];
         const char* s = (v->Type == REG_SZ || v->Type == REG_EXPAND_SZ) ? (const char*)v->Data : NULL;
-        if (s == NULL || !SalCfgImpDefaultDirValid(v->Name, s, MAX_PATH))
+        if (s == NULL || !SalCfgImpDefaultDirValid(v->Name, s, SAL_MAX_PATH_UTF8))
         {
             CfgImpAddLineF(g, CFGIMP_LINE_SKIPPED, IDS_CFGIMP_LN_BADVALUE, v->Name);
             continue;
@@ -1879,7 +1879,11 @@ static BOOL CfgImpPlanDefaultDirs(CCfgImpRun* run, CCfgImpGroup* g)
         BOOL curSet = strlen(cur) > 3; // " :\" or "X:\" = nothing remembered
         if (SalPathEqualOrdinalCI(cur, s))
             continue;
-        lstrcpyn(data->Dirs[d], s, MAX_PATH);
+        if (!data->Dirs[d].Copy(s))
+        {
+            TRACE_E(LOW_MEMORY);
+            return FALSE;
+        }
         data->Changed[d] = TRUE;
         if (curSet)
             CfgImpAddLineF(g, CFGIMP_LINE_REPLACED, IDS_CFGIMP_LN_VALUE, v->Name, cur, s);
@@ -1898,7 +1902,7 @@ static BOOL CfgImpApplyDefaultDirs(CCfgImpRun* run, CCfgImpGroup* g)
     for (d = 0; d < 26; d++)
     {
         if (data->Changed[d])
-            lstrcpyn(DefaultDir[d], data->Dirs[d], MAX_PATH);
+            lstrcpyn(DefaultDir[d], data->Dirs[d].Text(), SAL_MAX_PATH_UTF8);
     }
     return TRUE;
 }
@@ -2555,6 +2559,7 @@ static BOOL CfgImpPlanViewers(CCfgImpRun* run, CCfgImpGroup* g, CCfgImpSrcPlugin
         int count = l < 2 ? data->Viewers[l]->Count : data->Editors->Count;
         int insertAt = count;
         CSalHeapString catchAll; // feature 525: holds a command's path, whole
+        BOOL beforeCatchAll = FALSE; // a row there replaces it, also when its text could not be made
         int i;
         for (i = 0; i < count; i++)
         {
@@ -2562,6 +2567,7 @@ static BOOL CfgImpPlanViewers(CCfgImpRun* run, CCfgImpGroup* g, CCfgImpSrcPlugin
             if (CfgImpIsCatchAll(m))
             {
                 insertAt = i;
+                beforeCatchAll = TRUE;
                 const char* cmd = l < 2 ? data->Viewers[l]->At(i)->Command : data->Editors->At(i)->Command;
                 if (l < 2 && data->Viewers[l]->At(i)->ViewerType != VIEWER_EXTERNAL)
                     cmd = NULL; // the internal viewer or a plug-in: the masks name the row
@@ -2657,13 +2663,13 @@ static BOOL CfgImpPlanViewers(CCfgImpRun* run, CCfgImpGroup* g, CCfgImpSrcPlugin
             insertAt++;
             CSalHeapString prog;
             int flag = r->Type == VIEWER_EXTERNAL || l == 2 ? CfgImpFlagCommand(r->Command, prog) : 0;
-            if (catchAll.Text()[0] != 0)
+            if (beforeCatchAll)
                 CfgImpAddLineF(g, CFGIMP_LINE_REPLACED, IDS_CFGIMP_LN_BEFORECATCHALL, label.Text(), catchAll.Text());
             if (flag == IDS_CFGIMP_LN_NOPROGRAM)
                 CfgImpAddLineF(g, CFGIMP_LINE_FLAGGED, flag, label.Text(), prog.Text());
             else if (flag != 0)
                 CfgImpAddLineF(g, CFGIMP_LINE_FLAGGED, flag, label.Text());
-            else if (catchAll.Text()[0] == 0)
+            else if (!beforeCatchAll)
                 g->AddLine(CFGIMP_LINE_ADDED, label.Text());
         }
         if (stop != 0)

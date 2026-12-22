@@ -217,6 +217,9 @@ const char* PANEL_TABS_REG = "Tabs";            // feature 078: subkey with one 
 const char* PANEL_ACTIVETAB_REG = "Active Tab"; // feature 078
 
 const char* SALAMANDER_DEFDIRS_REG = "Default Directories";
+// feature 525: folders of 260 bytes and more - an older version reading the key above would report each of them
+// as an error at every start; a drive has its folder in one of the two keys
+const char* SALAMANDER_DEFDIRSLONG_REG = "Default Directories Long";
 
 const char* SALAMANDER_CONFIG_REG = "Configuration";
 const char* CONFIG_SKILLLEVEL_REG = "Skill Level";
@@ -254,6 +257,7 @@ const char* CONFIG_CONVERTHISTORY_REG = "Convert History";
 const char* CONFIG_FILTERHISTORY_REG = "Filter History";
 const char* CONFIG_WORKDIRSHISTORY_REG = "Working Directories";
 const char* CONFIG_FILELISTNAME_REG = "Make File List Name";
+const char* CONFIG_FILELISTNAMELONG_REG = "Make File List Name Long"; // feature 525: 260 bytes and more (as SALAMANDER_DEFDIRSLONG_REG)
 const char* CONFIG_FILELISTAPPEND_REG = "Make File List Append";
 const char* CONFIG_FILELISTDESTINATION_REG = "Make File List Destination";
 const char* CONFIG_COPYFINDTEXT_REG = "Copy Find Text";
@@ -1953,8 +1957,23 @@ void CMainWindow::SaveConfig(HWND parent)
                 {
                     name[0] = d;
                     char* path = DefaultDir[d - 'A'];
-                    if (path[1] == ':' && path[2] == '\\' && path[3] != 0) // not "C:\"
+                    if (path[1] == ':' && path[2] == '\\' && path[3] != 0 && strlen(path) < MAX_PATH) // not "C:\"
                         SetValue(actKey, name, REG_SZ, path, -1);
+                    else
+                        DeleteValue(actKey, name);
+                }
+                CloseKey(actKey);
+            }
+            if (CreateKey(salamander, SALAMANDER_DEFDIRSLONG_REG, actKey)) // feature 525
+            {
+                char name[2];
+                name[1] = 0;
+                char d;
+                for (d = 'A'; d <= 'Z'; d++)
+                {
+                    name[0] = d;
+                    if (strlen(DefaultDir[d - 'A']) >= MAX_PATH)
+                        SetValue(actKey, name, REG_SZ, DefaultDir[d - 'A'], -1);
                     else
                         DeleteValue(actKey, name);
                 }
@@ -2595,7 +2614,12 @@ void CMainWindow::SaveConfig(HWND parent)
                     CloseKey(actSubKey);
                 }
 
-                SetValue(actKey, CONFIG_FILELISTNAME_REG, REG_SZ, Configuration.FileListName, -1);
+                BOOL longListName = strlen(Configuration.FileListName) >= MAX_PATH;
+                SetValue(actKey, CONFIG_FILELISTNAME_REG, REG_SZ, longListName ? "" : Configuration.FileListName, -1);
+                if (longListName)
+                    SetValue(actKey, CONFIG_FILELISTNAMELONG_REG, REG_SZ, Configuration.FileListName, -1);
+                else
+                    DeleteValue(actKey, CONFIG_FILELISTNAMELONG_REG);
                 SetValue(actKey, CONFIG_FILELISTAPPEND_REG, REG_DWORD, &Configuration.FileListAppend, sizeof(DWORD));
                 SetValue(actKey, CONFIG_FILELISTDESTINATION_REG, REG_DWORD, &Configuration.FileListDestination, sizeof(DWORD));
 
@@ -3404,14 +3428,13 @@ BOOL CMainWindow::LoadConfig(BOOL importingOldConfig, const CCommandLineParams* 
                 }
 
                 char name[2];
-                BYTE path[MAX_PATH];
+                static char path[SAL_MAX_PATH_UTF8]; // feature 525: static as leftPanelPath below
                 DWORD nameLen, dataLen, type;
 
                 int i;
                 for (i = 0; i < (int)values; i++)
                 {
                     nameLen = 2;
-                    dataLen = MAX_PATH;
                     // feature 068 (F-P4-04): the value is WRITTEN through the
                     // UTF-8 registry facade (SetValue, see SaveConfig), so it
                     // must be READ back through it as well. RegEnumValue is the
@@ -3428,8 +3451,8 @@ BOOL CMainWindow::LoadConfig(BOOL importingOldConfig, const CCommandLineParams* 
                             char d2 = LowerCase[name[0]];
                             if (d2 >= 'a' && d2 <= 'z')
                             {
-                                BOOL got = GetValue(actKey, name, REG_SZ, path, MAX_PATH);
-                                dataLen = got ? (DWORD)strlen((char*)path) + 1 : 0;
+                                BOOL got = GetValue(actKey, name, REG_SZ, path, SAL_MAX_PATH_UTF8);
+                                dataLen = got ? (DWORD)strlen(path) + 1 : 0;
                                 if (got && dataLen > 2 && LowerCase[path[0]] == d2 &&
                                     path[1] == ':' && path[2] == '\\')
                                     memmove(DefaultDir[d2 - 'a'], path, dataLen);
@@ -3452,6 +3475,23 @@ BOOL CMainWindow::LoadConfig(BOOL importingOldConfig, const CCommandLineParams* 
             else if (res != ERROR_FILE_NOT_FOUND)
                 SalMessageBox(HWindow, GetErrorText(res),
                               LoadStr(IDS_ERRORLOADCONFIG), MB_OK | MB_ICONEXCLAMATION);
+            CloseKey(actKey);
+        }
+        if (OpenKey(salamander, SALAMANDER_DEFDIRSLONG_REG, actKey)) // feature 525
+        {
+            static char longPath[SAL_MAX_PATH_UTF8];
+            char name[2];
+            name[1] = 0;
+            char d;
+            for (d = 'A'; d <= 'Z'; d++)
+            {
+                name[0] = d;
+                char* row = DefaultDir[d - 'A'];
+                // an older version may have stored a newer folder in the key above: that one stays
+                if (row[0] != 0 && strlen(row) <= 3 && GetValue(actKey, name, REG_SZ, longPath, SAL_MAX_PATH_UTF8) &&
+                    UpperCase[longPath[0]] == d && longPath[1] == ':' && longPath[2] == '\\')
+                    strcpy(row, longPath);
+            }
             CloseKey(actKey);
         }
 
@@ -4496,7 +4536,9 @@ BOOL CMainWindow::LoadConfig(BOOL importingOldConfig, const CCommandLineParams* 
                 CloseKey(actSubKey);
             }
 
-            GetValue(actKey, CONFIG_FILELISTNAME_REG, REG_SZ, Configuration.FileListName, MAX_PATH);
+            GetValue(actKey, CONFIG_FILELISTNAME_REG, REG_SZ, Configuration.FileListName, SAL_MAX_PATH_UTF8);
+            if (Configuration.FileListName[0] == 0)
+                GetValue(actKey, CONFIG_FILELISTNAMELONG_REG, REG_SZ, Configuration.FileListName, SAL_MAX_PATH_UTF8);
             GetValue(actKey, CONFIG_FILELISTAPPEND_REG, REG_DWORD, &Configuration.FileListAppend, sizeof(DWORD));
             GetValue(actKey, CONFIG_FILELISTDESTINATION_REG, REG_DWORD, &Configuration.FileListDestination, sizeof(DWORD));
 
@@ -4595,8 +4637,8 @@ BOOL CMainWindow::LoadConfig(BOOL importingOldConfig, const CCommandLineParams* 
         if (!SalGetSystemDirectoryU8(leftPanelPath, MAX_PATH) || leftPanelPath[0] == 0 || leftPanelPath[1] != ':')
             strcpy(leftPanelPath, "C:\\"); // feature 520 (review 1): never index DefaultDir by an empty path
         strcpy(rightPanelPath, leftPanelPath);
-        char sysDefDir[MAX_PATH];
-        lstrcpyn(sysDefDir, DefaultDir[LowerCase[leftPanelPath[0]] - 'a'], MAX_PATH);
+        static char sysDefDir[SAL_MAX_PATH_UTF8]; // feature 525: whole, static as the two above
+        lstrcpyn(sysDefDir, DefaultDir[LowerCase[leftPanelPath[0]] - 'a'], SAL_MAX_PATH_UTF8);
         LoadPanelConfig(leftPanelPath, LeftPanel, salamander, SALAMANDER_LEFTP_REG);
         LoadPanelConfig(rightPanelPath, RightPanel, salamander, SALAMANDER_RIGHTP_REG);
 
@@ -4842,7 +4884,7 @@ BOOL CMainWindow::LoadConfig(BOOL importingOldConfig, const CCommandLineParams* 
         UpdateWindow(RightPanel->HWindow); // ensures dir/info line is drawn immediately after the panel content
 
         // restore default-dir on the system drive (damaged - system root was in both panels)
-        lstrcpyn(DefaultDir[LowerCase[sysDefDir[0]] - 'a'], sysDefDir, MAX_PATH);
+        lstrcpyn(DefaultDir[LowerCase[sysDefDir[0]] - 'a'], sysDefDir, SAL_MAX_PATH_UTF8);
         // restore DefaultDir
         MainWindow->UpdateDefaultDir(TRUE);
 

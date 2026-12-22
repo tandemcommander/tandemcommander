@@ -27,14 +27,7 @@ static char* PackerFieldU8Alloc(HWND hDlg, int ctrlID)
     return SalGetWindowTextU8Alloc(GetDlgItem(hDlg, ctrlID));
 }
 
-// the loaders (CPackerConfig::Load, CUnpackerConfig::Load, CArchiverConfig::Load) read each value into
-// MAX_PATH + 2 bytes: a longer one would not be read back at the next start
-static BOOL PackerValueFits(const char* value)
-{
-    return value == NULL || strlen(value) < MAX_PATH + 2;
-}
-
-// feature 524: a program path, command or arguments - the loaders read them with
+// features 524, 525: extensions, a program path, command or arguments - the loaders read them with
 // PACK_CFG_VALUE_BYTES (MAX_PATH + 1 UTF-16 units of any characters; the fields take MAX_PATH units)
 static BOOL PackerCmdValueFits(const char* value)
 {
@@ -130,7 +123,7 @@ void CCfgPagePackers::Validate(CTransferInfo& ti)
     {
         // feature 465: a value the loader cannot read back is refused, the field kept as typed
         int tooLong = 0;
-        if (!PackerValueFits(Config->GetPackerExt(i)))
+        if (!PackerCmdValueFits(Config->GetPackerExt(i)))
             tooLong = IDC_P1_EXT;
         else if (Config->GetPackerType(i) == CUSTOMPACKER_EXTERNAL)
         {
@@ -586,7 +579,7 @@ void CCfgPageUnpackers::Validate(CTransferInfo& ti)
     {
         // feature 465: a value the loader cannot read back is refused, the field kept as typed
         int tooLong = 0;
-        if (!PackerValueFits(Config->GetUnpackerExt(i)))
+        if (!PackerCmdValueFits(Config->GetUnpackerExt(i)))
             tooLong = IDC_P2_EXT;
         else if (Config->GetUnpackerType(i) == CUSTOMUNPACKER_EXTERNAL)
         {
@@ -612,7 +605,7 @@ void CCfgPageUnpackers::Validate(CTransferInfo& ti)
             }
         }
 
-        char masksStr[MAX_PATH + 2]; // the loader's size, checked above (feature 465)
+        char masksStr[PACK_CFG_VALUE_BYTES]; // the loader's size, checked above (feature 465)
         strcpy(masksStr, Config->GetUnpackerExt(i));
         char* iterator;
         if (strlen(masksStr) > 0)

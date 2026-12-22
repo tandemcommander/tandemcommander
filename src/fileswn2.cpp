@@ -419,7 +419,7 @@ void CFilesWindow::Execute(int index)
                         else
                         { // feature 284: no Network plugin - the root of a share offers the server's
                             // shares, the way Change Directory does with "\\server\" (feature 125)
-                            char uncServerPath[MAX_PATH];
+                            char uncServerPath[SAL_ROOT_PATH_SIZE];
                             if (SalUncShareRootServerPath(GetPath(), uncServerPath, _countof(uncServerPath)))
                                 ChangeDir(uncServerPath);
                         }

@@ -941,6 +941,32 @@ DWORD SalWNetGetConnectionU8(const char* u8local, char* remoteName, int remoteNa
     return NO_ERROR;
 }
 
+BOOL SalGetPathFromIDListW(LPCITEMIDLIST pidl, WCHAR* path, int pathSize)
+{
+    path[0] = 0;
+    if (!SHGetPathFromIDListEx(pidl, path, pathSize, GPFIDL_DEFAULT) || path[0] == 0)
+    {
+        path[0] = 0;
+        return FALSE;
+    }
+    // measured: a path of 260 units and more comes with the \\?\ prefix or in its short (8.3) form
+    if (wcsncmp(path, L"\\\\?\\UNC\\", 8) == 0)
+        memmove(path + 1, path + 7, (wcslen(path + 7) + 1) * sizeof(WCHAR)); // "\\server\share..."
+    else if (wcsncmp(path, L"\\\\?\\", 4) == 0 && path[4] != 0 && path[5] == L':')
+        memmove(path, path + 4, (wcslen(path + 4) + 1) * sizeof(WCHAR));
+    if (wcschr(path, L'~') != NULL)
+    {
+        CSalHeapArray<WCHAR, SAL_MAX_PATH_W + 1> longPath;
+        if (longPath != NULL)
+        {
+            DWORD len = GetLongPathNameW(path, longPath, longPath.Size());
+            if (len != 0 && len < (DWORD)longPath.Size() && len < (DWORD)pathSize)
+                wcscpy(path, longPath); // else the short form, which names the same item
+        }
+    }
+    return TRUE;
+}
+
 BOOL SalGetPathFromIDListU8(LPCITEMIDLIST pidl, char* buf, int bufSize)
 {
     if (buf == NULL || bufSize <= 0)
@@ -948,14 +974,14 @@ BOOL SalGetPathFromIDListU8(LPCITEMIDLIST pidl, char* buf, int bufSize)
     buf[0] = 0;
     if (pidl == NULL)
         return FALSE;
-    // feature 525: the Ex call takes the size - SHGetPathFromIDListW knows no path of 260 units or more
+    // feature 525: any length
     CSalHeapArray<WCHAR, SAL_MAX_PATH_W + 1> pathW;
     if (pathW == NULL)
     {
         SetLastError(ERROR_NOT_ENOUGH_MEMORY);
         return FALSE;
     }
-    if (!SHGetPathFromIDListEx(pidl, pathW, pathW.Size(), GPFIDL_DEFAULT) || pathW[0] == 0)
+    if (!SalGetPathFromIDListW(pidl, pathW, pathW.Size()))
         return FALSE;
     if (SalWToU8(pathW, -1, buf, bufSize) == 0)
     {

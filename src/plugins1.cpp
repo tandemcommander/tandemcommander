@@ -873,10 +873,10 @@ void CSalamanderConnect::AddPanelArchiver(const char* extensions, BOOL edit, BOO
     if (!PanelView && (!edit || !PanelEdit) && !updateExts)
         return; // nothing to do (neither a plug-in upgrade nor extension update)
 
-    char ext[300]; // copy of extensions (replace ';' with '\0')
+    char ext[PACK_CFG_VALUE_BYTES]; // copy of extensions (replace ';' with '\0')
     int len = (int)strlen(extensions);
-    if (len > 299)
-        len = 299;
+    if (len > _countof(ext) - 1)
+        len = _countof(ext) - 1;
     memcpy(ext, extensions, len);
     ext[len] = 0;
     TDirectArray<char*> extArray(10, 5); // array of extensions from "extensions"
@@ -936,7 +936,7 @@ void CSalamanderConnect::AddPanelArchiver(const char* extensions, BOOL edit, BOO
             }
 
             // take the record over for viewing; its packer and its extensions stay
-            char taken[300];
+            char taken[PACK_CFG_VALUE_BYTES];
             lstrcpyn(taken, PackerFormatConfig.GetExt(n), _countof(taken));
             BOOL takenUsePacker = PackerFormatConfig.GetUsePacker(n);
             int takenPacker = takenUsePacker ? PackerFormatConfig.GetPackerIndex(n) : -1;
@@ -957,7 +957,7 @@ void CSalamanderConnect::AddPanelArchiver(const char* extensions, BOOL edit, BOO
                     if (r == n || PackerFormatConfig.GetUnpackerIndex(r) != -Index - 1 ||
                         !SalExtListContains(PackerFormatConfig.GetExt(r), extArray[k]))
                         continue;
-                    char rest[300];
+                    char rest[PACK_CFG_VALUE_BYTES];
                     SalExtListRemove(PackerFormatConfig.GetExt(r), extArray[k], rest, _countof(rest));
                     if (rest[0] == 0)
                     {
@@ -988,7 +988,7 @@ void CSalamanderConnect::AddPanelArchiver(const char* extensions, BOOL edit, BOO
 
     int index = -1; // index of the desired intersection of extensions or a record where the plugin provides at least
                     // "view" when updating extensions (the plugin extends/modifies an existing record)
-    char ext2[300]; // copy of the extension from PackerFormatConfig (replace ';' with '\0')
+    char ext2[PACK_CFG_VALUE_BYTES]; // the size the configuration reads (feature 525, was 300: overrun); copy of the extension from PackerFormatConfig (replace ';' with '\0')
     int i;
     for (i = 0; i < PackerFormatConfig.GetFormatsCount(); i++)
     {
@@ -1004,8 +1004,8 @@ void CSalamanderConnect::AddPanelArchiver(const char* extensions, BOOL edit, BOO
         }
 
         len = (int)strlen(PackerFormatConfig.GetExt(i));
-        if (len > 299)
-            len = 299;
+        if (len > _countof(ext2) - 1)
+            len = _countof(ext2) - 1;
         memcpy(ext2, PackerFormatConfig.GetExt(i), len);
         ext2[len] = 0;
         s = ext2 + len;
@@ -1066,7 +1066,11 @@ void CSalamanderConnect::AddPanelArchiver(const char* extensions, BOOL edit, BOO
         ext2[0] = 0;
     }
     else
+    {
+        if (strlen(PackerFormatConfig.GetExt(index)) >= _countof(ext2))
+            return; // never cut: the record stays as it is
         strcpy(ext2, PackerFormatConfig.GetExt(index));
+    }
 
     // in ext2, we prepare the union of the old extensions and the new extensions, or only the new extensions (if applicable)
     len = (int)strlen(ext2);
@@ -1075,7 +1079,7 @@ void CSalamanderConnect::AddPanelArchiver(const char* extensions, BOOL edit, BOO
     for (i = 0; i < extArray.Count; i++)
     {
         int len2 = (int)strlen(extArray[i]);
-        if (len + len2 + 1 <= 300) // add the extension to ext2 if it fits
+        if (len + len2 + 1 < _countof(ext2)) // add the extension to ext2 if it fits
         {
             if (len != 0)
                 ext2[len] = ';';
@@ -1177,7 +1181,7 @@ NEXT_ROUND:
     {
         if (PackerFormatConfig.GetUnpackerIndex(i) == -Index - 1) // if the plug-in is configured at least for "view"
         {
-            char ext[300];
+            char ext[PACK_CFG_VALUE_BYTES];
             lstrcpyn(ext, PackerFormatConfig.GetExt(i), _countof(ext));
             char* s = ext + strlen(ext);
             char* extEnd = NULL;

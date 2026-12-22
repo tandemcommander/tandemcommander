@@ -1330,13 +1330,10 @@ void CPlugins::Load(HWND parent, HKEY regKey)
     {
         // feature 525: a plug-in added by the user may lie anywhere - a stored name of 260 bytes or
         // more was not read back and the whole list of plug-ins was dropped
-        CSalMaxPathBuffer dllName;
-        CSalMaxPathBuffer normalizedDLLName;
-        if (dllName == NULL || normalizedDLLName == NULL)
-        {
-            TRACE_E(LOW_MEMORY);
-            return; // no plug-ins, as for the other errors below
-        }
+        // (static, not on the heap: this runs in the main thread at the start, and an empty list after a
+        // failed allocation would be saved over the stored one)
+        static char dllName[SAL_MAX_PATH_UTF8];
+        static char normalizedDLLName[SAL_MAX_PATH_UTF8];
 
         char pluginsDir[SAL_MODULE_PATH_U8]; // feature 170: UTF-8
         if (!GetProgramSubDirU8(pluginsDir, MAX_PATH * 3, "plugins", NULL))
@@ -1377,7 +1374,7 @@ void CPlugins::Load(HWND parent, HKEY regKey)
             if (Configuration.ConfigVersion < 7) // old version (functions stored separately as BOOLs)
             {
                 ok = GetValue(itemKey, SALAMANDER_PLUGINS_NAME, REG_SZ, name, MAX_PATH) &&
-                     GetValue(itemKey, SALAMANDER_PLUGINS_DLLNAME, REG_SZ, dllName, dllName.Size()) &&
+                     GetValue(itemKey, SALAMANDER_PLUGINS_DLLNAME, REG_SZ, dllName, _countof(dllName)) &&
                      GetValue(itemKey, SALAMANDER_PLUGINS_VERSION, REG_SZ, version, MAX_PATH) &&
                      GetValue(itemKey, SALAMANDER_PLUGINS_COPYRIGHT, REG_SZ, copyright, MAX_PATH) &&
                      GetValue(itemKey, SALAMANDER_PLUGINS_EXTENSIONS, REG_SZ, extensions, MAX_PATH) &&
@@ -1398,7 +1395,7 @@ void CPlugins::Load(HWND parent, HKEY regKey)
             {
                 DWORD functions = 0;
                 ok = GetValue(itemKey, SALAMANDER_PLUGINS_NAME, REG_SZ, name, MAX_PATH) &&
-                     GetValue(itemKey, SALAMANDER_PLUGINS_DLLNAME, REG_SZ, dllName, dllName.Size()) &&
+                     GetValue(itemKey, SALAMANDER_PLUGINS_DLLNAME, REG_SZ, dllName, _countof(dllName)) &&
                      GetValue(itemKey, SALAMANDER_PLUGINS_VERSION, REG_SZ, version, MAX_PATH) &&
                      GetValue(itemKey, SALAMANDER_PLUGINS_COPYRIGHT, REG_SZ, copyright, MAX_PATH) &&
                      GetValue(itemKey, SALAMANDER_PLUGINS_EXTENSIONS, REG_SZ, extensions, MAX_PATH) &&
@@ -1626,12 +1623,7 @@ void CPlugins::LoadOrder(HWND parent, HKEY regKey)
 {
     if (regKey != NULL)
     {
-        CSalMaxPathBuffer dllName; // feature 525: see Load()
-        if (dllName == NULL)
-        {
-            TRACE_E(LOW_MEMORY);
-            return;
-        }
+        static char dllName[SAL_MAX_PATH_UTF8]; // feature 525: static as in Load
         DWORD showInBar;
         HKEY itemKey;
         char buf[30];
@@ -1641,7 +1633,7 @@ void CPlugins::LoadOrder(HWND parent, HKEY regKey)
         {
             if (!GetValue(itemKey, SALAMANDER_PLUGINSORDER_SHOW, REG_DWORD, &showInBar, sizeof(DWORD)))
                 showInBar = TRUE;
-            if (GetValue(itemKey, SALAMANDER_PLUGINS_DLLNAME, REG_SZ, dllName, dllName.Size()))
+            if (GetValue(itemKey, SALAMANDER_PLUGINS_DLLNAME, REG_SZ, dllName, _countof(dllName)))
             {
                 AddPluginToOrder(dllName, showInBar);
             }
@@ -2282,7 +2274,7 @@ void CPlugins::CheckData()
                 BOOL claimed = FALSE;
                 for (i = 0; !claimed && i < PackerFormatConfig.GetFormatsCount(); i++)
                 {
-                    char list[300];
+                    char list[PACK_CFG_VALUE_BYTES];
                     lstrcpyn(list, PackerFormatConfig.GetExt(i), _countof(list));
                     char* t = list;
                     while (*t != 0 && !claimed)
@@ -3608,7 +3600,12 @@ BOOL CPlugins::EnumInstalledModules(int* index, char* module, char* version)
                     module[0] = 0; // feature 520: does not fit - never cut, never past the buffer
             }
             else
-                strcpy(module, s);
+            {
+                if (strlen(s) < MAX_PATH)
+                    strcpy(module, s);
+                else
+                    module[0] = 0; // feature 525: the interface has MAX_PATH bytes - not cut, as above
+            }
             // obtain the version
             strcpy(version, data->Version);
             (*index)++;

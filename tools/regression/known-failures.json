@@ -2,7 +2,7 @@
   {
     "test": "copy_unicode",
     "states": ["*"],
-    "match": "^disk: MISSING=2 OK=125 \\[MISSING s\\\\dot\\.; MISSING s\\\\space\\]$",
+    "match": "^disk: MISSING=2 OK=131 \\[MISSING s\\\\dot\\.; MISSING s\\\\space\\]$",
     "slug": "copy-refuses-a-file-whose-name-ends-with-a-dot-or-a-space",
     "why": "Copy (F5) refuses a file whose name ends with a dot or a space (error 123); folders and Move are fine"
   },

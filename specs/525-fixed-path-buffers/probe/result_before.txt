@@ -28,3 +28,24 @@ MFL-A1200  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0
 Registry: restored; identical=True; SHA-256 before 00D5C69D791DF47F84F3575CCEA497DFF1419B102E158F17E3140DE46F1FA385 / after 00D5C69D791DF47F84F3575CCEA497DFF1419B102E158F17E3140DE46F1FA385
 
 Rows: PASS 4, FAIL 2, NOT DRIVEN 0. Left running: 0; fixture removed: True; registry restored+identical: True
+
+--- DRIVE and LISTNAME rows (review 1)
+pb525_probe (feature 525) before
+Program : C:\Users\pavel\AppData\Local\Temp\claude\46d1372a4c8ad16f\d8ed1a7f-ce80-4c5d-be4b-bc2e8250cd33\scratchpad\base\tandemcommander.exe
+Date    : 2026-12-22 06:01; registry key existed True; ACP 1250
+
+DRIVE-C120 RUN    FAIL        away 'D:\'; back: 3 units, whole False, tail 'D:\'; ...#32770 'Error Changing Directory'] [Static id=2477] Path: "C:\sub" Error: The path specified was not found. | [Button id=1] OK || Change Directory dialog opened
+DRIVE-C120 END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+DRIVE-C120 AGAIN  FAIL        stored: short '', long whole False; second start: 3 units, whole False, tail 'D:\'; ...#32770 'Error Changing Directory'] [Static id=2477] Path: "C:\sub" Error: The path specified was not found. | [Button id=1] OK || Change Directory dialog opened; at start: 
+DRIVE-C120 END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+DRIVE-A600 RUN    FAIL        away 'D:\'; back: 3 units, whole False, tail 'D:\'; ...#32770 'Error Changing Directory'] [Static id=2477] Path: "C:\sub" Error: The path specified was not found. | [Button id=1] OK || Change Directory dialog opened
+DRIVE-A600 END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+DRIVE-A600 AGAIN  FAIL        stored: short '', long whole False; second start: 3 units, whole False, tail 'D:\'; ...#32770 'Error Changing Directory'] [Static id=2477] Path: "C:\sub" Error: The path specified was not found. | [Button id=1] OK || Change Directory dialog opened; at start: 
+DRIVE-A600 END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+LISTNAME-C120 RUN    FAIL        list '<no file>'; ...2388] &Clipboard | [Button id=2389] Internal &Viewer | [Button id=2390] &File: | [Button id=2383] &... | [Button id=2386] &Append to file | [Button id=1] OK | [Button id=2] Cancel | [Button id=9] Help
+LISTNAME-C120 END    FAIL        exit did not exit in 30 s - ended by the probe; alive True; WM_NULL True; stray 276 ([#32770 'Error'] [Static id=2477] The path specified is too long. | [Button id=1] OK || [#32770 'Make File List'] [Static id=1151] &Line: | [Static id=2387] line hints | [Button id=1150] Destination | [Button id=2388] &Clipboard | [Button id=2389] Internal &Viewer | [Button id=2390] &File: | [Button i
+LISTNAME-A600 RUN    FAIL        list '<no file>'; ...2388] &Clipboard | [Button id=2389] Internal &Viewer | [Button id=2390] &File: | [Button id=2383] &... | [Button id=2386] &Append to file | [Button id=1] OK | [Button id=2] Cancel | [Button id=9] Help
+LISTNAME-A600 END    FAIL        exit did not exit in 30 s - ended by the probe; alive True; WM_NULL True; stray 276 ([#32770 'Error'] [Static id=2477] The path specified is too long. | [Button id=1] OK || [#32770 'Make File List'] [Static id=1151] &Line: | [Static id=2387] line hints | [Button id=1150] Destination | [Button id=2388] &Clipboard | [Button id=2389] Internal &Viewer | [Button id=2390] &File: | [Button i
+Registry: restored; identical=True; SHA-256 before 00D5C69D791DF47F84F3575CCEA497DFF1419B102E158F17E3140DE46F1FA385 / after 00D5C69D791DF47F84F3575CCEA497DFF1419B102E158F17E3140DE46F1FA385
+
+Rows: PASS 4, FAIL 8, NOT DRIVEN 0. Left running: 0; fixture removed: True; registry restored+identical: True

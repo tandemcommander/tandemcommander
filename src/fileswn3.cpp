@@ -285,7 +285,7 @@ BOOL CFilesWindow::ReadDirectory(HWND parent, BOOL isRefresh)
                 while (*s2 != 0 && *s2 != '\\')
                     s2++;
                 upDir = (*s2 == '\\' && *(s2 + 1) != 0);
-                char uncServerPath[MAX_PATH];
+                char uncServerPath[SAL_ROOT_PATH_SIZE];
                 if (!upDir && (Plugins.GetFirstNethoodPluginFSName() ||
                                // feature 284: without a Network plugin the way up from a share's
                                // root offers the server's shares (feature 125)

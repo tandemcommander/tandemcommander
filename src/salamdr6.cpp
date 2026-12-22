@@ -944,6 +944,8 @@ BOOL CNames::LoadFromClipboard(HWND hWindow)
                                 *end = 0;
                                 end--;
                             }
+                            if (end < nameBeg)
+                                end = nameBeg; // only a backslash: an empty name (feature 525: read before the buffer)
                             // trim full paths
                             while (end > nameBeg && *end != '\\')
                                 end--;

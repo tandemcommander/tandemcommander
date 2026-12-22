@@ -13,7 +13,7 @@ procedure: `RELEASE.md`.
 
 Last triaged: 2026-12-21
 
-Go to: [In progress](#in-progress) (1) · [Next](#next) (201) · [Decisions for the maintainer](#decisions-for-the-maintainer) (32) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (76) · [Parked](#parked) (50) · [Rejected](#rejected) (45) · [Legend](#legend)
+Go to: [In progress](#in-progress) (1) · [Next](#next) (201) · [Decisions for the maintainer](#decisions-for-the-maintainer) (32) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (77) · [Parked](#parked) (50) · [Rejected](#rejected) (45) · [Legend](#legend)
 
 ## In progress
 
@@ -452,6 +452,7 @@ Go to: [In progress](#in-progress) (1) · [Next](#next) (201) · [Decisions for 
 | [Pack offers a bare archive name when the other panel folder does not fit](items/pack-offers-bare-name-when-other-panel-folder-does-not-fit/desc.md) | bug | 2 | archives | review:524 | 2026-12-22 |
 | [Operation progress line and archiver program name cut at fixed byte buffers](items/progress-line-and-archiver-program-name-cut-at-fixed-bytes/desc.md) | bug | 1 | long-paths | review:524 | 2026-12-22 |
 | [Regression suite: Ctrl+C in the tree view and an end-to-end control of the needless exact-path check](items/regression-suite-ctrl-c-in-the-tree-view-and-an-end-to-end/desc.md) | tech-debt | 2 | tooling | review:523 | 2026-12-22 |
+| [Tree view refuses an expanded folder whose path below the root has 780 bytes or more](items/tree-view-limit-of-780-bytes-below-the-root/desc.md) | improvement | 3 | long-paths | review:525 | 2026-12-22 |
 
 ## Parked
 

@@ -2238,10 +2238,18 @@ void CPathHistory::ClearPluginFSFromHistory(CPluginFSInterfaceAbstract* fs)
     }
 }
 
+// feature 525: a menu grows as wide as its texts - a very long path is shown with its middle left out (the
+// item opens the whole one); 'shown' has 2 * MAX_PATH bytes, the length these menus have always shown whole
+static char* HistoryMenuText(char* path, char* shown)
+{
+    return SalU8EllipsizeMiddle(path, shown, 2 * MAX_PATH) ? shown : path;
+}
+
 void CPathHistory::FillBackForwardPopupMenu(CMenuPopup* popup, BOOL forward)
 {
     // Item IDs must be in the <1..?> range
     CSalHeapArray<char, 2 * SAL_MAX_PATH_UTF8> buffer; // feature 525: both parts of a path whole
+    char shown[2 * MAX_PATH];
     if (buffer == NULL)
     {
         TRACE_E(LOW_MEMORY);
@@ -2261,7 +2269,7 @@ void CPathHistory::FillBackForwardPopupMenu(CMenuPopup* popup, BOOL forward)
             for (i = ForwardIndex; i < Paths.Count; i++)
             {
                 Paths[i]->GetPath(buffer, buffer.Size());
-                mii.String = buffer;
+                mii.String = HistoryMenuText(buffer, shown);
                 mii.ID = id++;
                 popup->InsertItem(-1, TRUE, &mii);
             }
@@ -2275,7 +2283,7 @@ void CPathHistory::FillBackForwardPopupMenu(CMenuPopup* popup, BOOL forward)
         for (i = count - 2; i >= 0; i--)
         {
             Paths[i]->GetPath(buffer, buffer.Size());
-            mii.String = buffer;
+            mii.String = HistoryMenuText(buffer, shown);
             mii.ID = id++;
             popup->InsertItem(-1, TRUE, &mii);
         }
@@ -2286,6 +2294,7 @@ void CPathHistory::FillHistoryPopupMenu(CMenuPopup* popup, DWORD firstID, int ma
                                         BOOL separator)
 {
     CSalHeapArray<char, 2 * SAL_MAX_PATH_UTF8> buffer; // feature 525: both parts of a path whole
+    char shown[2 * MAX_PATH];
     if (buffer == NULL)
     {
         TRACE_E(LOW_MEMORY);
@@ -2308,7 +2317,7 @@ void CPathHistory::FillHistoryPopupMenu(CMenuPopup* popup, DWORD firstID, int ma
         if (maxCount != -1 && added >= maxCount)
             break;
         Paths[i]->GetPath(buffer, buffer.Size());
-        mii.String = buffer;
+        mii.String = HistoryMenuText(buffer, shown);
         mii.HIcon = Paths[i]->GetIcon();
         mii.ID = id++;
         popup->InsertItem(-1, TRUE, &mii);

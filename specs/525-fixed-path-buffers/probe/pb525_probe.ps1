@@ -18,6 +18,12 @@
                           message, the program lives and shows a folder
       TREE-<depth>        F5 of a tree of that many nested folders with a file in the last one: PASS =
                           the file is copied, the program lives (stack use of the recursion)
+      DRIVE-<kind><units> the panel leaves a folder of that length on its drive; Change Directory to
+                          "<drive>:sub" (relative to the folder the program remembers for the drive) goes
+                          into its "sub"; the configuration keeps the folder; a second start with both
+                          panels on another drive goes there again. NOT DRIVEN without a second drive
+      LISTNAME-<kind><units>  Make File List into a file in a folder of that length: PASS = the list is
+                          written there and a second start offers the same file name
     MUST run through tools\run_on_hidden_desktop.ps1. Registry exported, restored and verified.
     Exit code = number of FAIL rows.
 #>
@@ -238,6 +244,66 @@ function Tree-Row([int]$depth) {
     }
 }
 
+function Drive-Row([string]$kind, [int]$units) {
+    $Case = 'DRIVE-' + $kind + $units
+    Run-Row $Case {
+        $d = $Root.Substring(0, 2)
+        $other = @([IO.DriveInfo]::GetDrives() | Where-Object { $_.DriveType -eq 'Fixed' -and $_.IsReady -and $_.Name -notlike ($d + '*') })
+        if (-not $other.Count) { Row $Case 'RUN' 'NOT DRIVEN' 'the machine has one drive'; return }
+        $o = $other[0].Name
+        $f = Deep ($Root + '\D' + $kind + $units) $kind $units
+        NewDir "$f\sub"
+        $id = Start-LR $f $o; $script:RowId = $id
+        [void](Serve $id 10)
+        [void](Do-ChangeDir $id $o); [void](Serve $id 10)
+        $away = Get-Loc $id
+        [void](Do-ChangeDir $id ($d + 'sub')); $r = Serve $id 10
+        $loc = Get-Loc $id
+        Row $Case 'RUN' (V ($away -like ($o + '*') -and (Same-Loc $loc "$f\sub"))) ("away '{0}'; back: {1}; {2}" -f $away, (Desc-Loc $loc "$f\sub"), (Tail (Msgs $r) 160))
+        [void](Do-ChangeDir $id $f); [void](Serve $id 10); [void](Do-ChangeDir $id $o); [void](Serve $id 10)
+        Post-Cmd (Get-Main $id) 687; Start-Sleep -Seconds 2; [void](Serve $id 10)
+        End-Row $Case $id $null (Reports); $script:RowId = 0
+        $short = Reg-Get 'Default Directories' $d.Substring(0, 1); $long = Reg-Get 'Default Directories Long' $d.Substring(0, 1)
+        $id = Start-LR $o $o; $script:RowId = $id
+        $m = $script:StartMsgs -join ' || '
+        [void](Serve $id 10)
+        [void](Do-ChangeDir $id ($d + 'sub')); $r = Serve $id 10
+        $loc = Get-Loc $id
+        Row $Case 'AGAIN' (V ((Same-Loc $loc "$f\sub") -and -not $m)) ("stored: short '{0}', long whole {1}; second start: {2}; {3}; at start: {4}" -f (Tail ([string]$short) 20), ([string]$long -ceq $f), (Desc-Loc $loc "$f\sub"), (Tail (Msgs $r) 160), $m)
+    }
+}
+function ListName-Row([string]$kind, [int]$units) {
+    $Case = 'LISTNAME-' + $kind + $units
+    Run-Row $Case {
+        $f = Deep ($Root + '\L' + $kind + $units) $kind $units
+        $list = "$f\list.txt"
+        WriteFile "$StartDir\a.txt" 'a'
+        $id = Start-LR $StartDir $StartDir; $script:RowId = $id
+        [void](Serve $id 10)
+        Key $id 0x23
+        $dlg = Open-ByCmd $id 811 10
+        if ($dlg -eq [IntPtr]::Zero) { Row $Case 'RUN' 'NOT DRIVEN' 'Make File List opened no dialog'; return }
+        [void][Drv098f]::SetText((Find-Ctl $dlg 2382), '$(FileName)$(CRLF)', 5000)
+        $b = Btn-Of $dlg 2390; if ($b -ne [IntPtr]::Zero) { Click $b; Start-Sleep -Milliseconds 400 }
+        [void][Drv098f]::SetText((Find-Ctl $dlg 2384), $list, 5000)
+        Click-Ok $dlg
+        $r = Serve $id 20
+        $t = '<no file>'; if ([IO.File]::Exists($LP + $list)) { $t = [IO.File]::ReadAllText($LP + $list).TrimEnd() }
+        Row $Case 'RUN' (V ($t -ceq 'a.txt')) ("list '{0}'; {1}" -f $t, (Tail (Msgs $r) 200))
+        if ($t -cne 'a.txt') { return }
+        Post-Cmd (Get-Main $id) 687; Start-Sleep -Seconds 2; [void](Serve $id 10)
+        End-Row $Case $id $null (Reports); $script:RowId = 0
+        $id = Start-LR $StartDir $StartDir; $script:RowId = $id
+        [void](Serve $id 10)
+        Key $id 0x23
+        $dlg = Open-ByCmd $id 811 10
+        if ($dlg -eq [IntPtr]::Zero) { Row $Case 'AGAIN' 'NOT DRIVEN' 'Make File List opened no dialog'; return }
+        $n = [Drv098f]::GetText((Find-Ctl $dlg 2384), 5000)
+        Close-Win $dlg
+        Row $Case 'AGAIN' (V ($n -ceq $list)) ("offered {0} units, whole {1}" -f $n.Length, ($n -ceq $list))
+    }
+}
+
 # ---- main -----------------------------------------------------------------------------------------------
 $backup = Join-Path $env:TEMP 'tc525_backup.reg'
 $existed = Backup-Reg $backup
@@ -258,6 +324,10 @@ try {
     Mfl-Row 'A' 1200
     Wrong-Row 1200
     Tree-Row 200
+    Drive-Row 'C' 120
+    Drive-Row 'A' 600
+    ListName-Row 'C' 120
+    ListName-Row 'A' 600
 }
 catch { Out ('PROBE ERROR: ' + $_.Exception.Message + ' @ ' + $_.ScriptStackTrace) }
 finally {

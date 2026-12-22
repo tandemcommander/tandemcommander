@@ -358,7 +358,7 @@ struct CConfiguration
     char* ConvertHistory[CONVERT_HISTORY_SIZE];
     char* FilterHistory[FILTER_HISTORY_SIZE];
 
-    char FileListName[MAX_PATH]; // file name
+    char FileListName[SAL_MAX_PATH_UTF8]; // file name (feature 525: any length)
     BOOL FileListAppend;
     int FileListDestination; // 0=Clipboard 1=Viewer 2=File
 

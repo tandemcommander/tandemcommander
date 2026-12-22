@@ -541,7 +541,7 @@ const char* GetCurrentDir(POINTL& pt, void* param, DWORD* effect, BOOL rButton, 
         if (strcmp(panel->Dirs->At(index).Name, "..") == 0)
         { // feature 284: the `..` of a share's root (listed without a Network plugin too) leads to
             // "\\server\", where nothing can be dropped - no target, the stop cursor
-            char uncServerPath[MAX_PATH];
+            char uncServerPath[SAL_ROOT_PATH_SIZE];
             if (!Plugins.GetFirstNethoodPluginFSName() &&
                 SalUncShareRootServerPath(panel->GetPath(), uncServerPath, _countof(uncServerPath)))
             {

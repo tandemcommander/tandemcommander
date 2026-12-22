@@ -2993,10 +2993,7 @@ static BOOL GetSpecialFolderPathW(int csidl, WCHAR* pathW, int pathSize)
     ITEMIDLIST* pidl = NULL;
     if (SHGetSpecialFolderLocation(NULL, csidl, &pidl) == NOERROR)
     {
-        if (SHGetPathFromIDListEx(pidl, pathW, pathSize, GPFIDL_DEFAULT) && pathW[0] != 0)
-            ret = TRUE;
-        else
-            pathW[0] = 0;
+        ret = SalGetPathFromIDListW(pidl, pathW, pathSize);
         IMalloc* alloc;
         if (SUCCEEDED(CoGetMalloc(1, &alloc)))
         {

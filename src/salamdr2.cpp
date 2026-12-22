@@ -2911,15 +2911,11 @@ BOOL LoadViewers(HKEY hKey, const char* name, CViewerMasks* viewerMasks)
         char buf[30];
         strcpy(buf, "1");
         char masks[MAX_PATH];
-        CSalMaxPathBuffer command; // feature 525: whole (a longer program or folder was loaded as empty and saved so)
-        CSalMaxPathBuffer arguments;
-        CSalMaxPathBuffer initDir;
-        if (command == NULL || arguments == NULL || initDir == NULL)
-        {
-            TRACE_E(LOW_MEMORY);
-            CloseKey(viewersKey);
-            return TRUE;
-        }
+        // feature 525: whole (a longer program or folder was loaded as empty and saved so); static, not on the
+        // heap: main thread, and a list left out for a failed allocation would be saved over the stored one
+        static char command[SAL_MAX_PATH_UTF8];
+        static char arguments[SAL_MAX_PATH_UTF8];
+        static char initDir[SAL_MAX_PATH_UTF8];
         int type;
         int i = 1;
         viewerMasks->DestroyMembers();
@@ -2933,11 +2929,11 @@ BOOL LoadViewers(HKEY hKey, const char* name, CViewerMasks* viewerMasks)
                 strchr(masks, '|') == NULL &&
                 GetValue(subKey, VIEWERS_TYPE_REG, REG_DWORD, &type, sizeof(DWORD)))
             {
-                if (!GetValue(subKey, VIEWERS_COMMAND_REG, REG_SZ, command, command.Size()))
+                if (!GetValue(subKey, VIEWERS_COMMAND_REG, REG_SZ, command, _countof(command)))
                     *command = 0;
-                if (!GetValue(subKey, VIEWERS_ARGUMENTS_REG, REG_SZ, arguments, arguments.Size()))
+                if (!GetValue(subKey, VIEWERS_ARGUMENTS_REG, REG_SZ, arguments, _countof(arguments)))
                     *arguments = 0;
-                if (!GetValue(subKey, VIEWERS_INITDIR_REG, REG_SZ, initDir, initDir.Size()))
+                if (!GetValue(subKey, VIEWERS_INITDIR_REG, REG_SZ, initDir, _countof(initDir)))
                     *initDir = 0;
 
                 if (Configuration.ConfigVersion < 44) // convert extensions to lowercase
@@ -3022,15 +3018,11 @@ BOOL LoadEditors(HKEY hKey, const char* name, CEditorMasks* editorMasks)
         char buf[30];
         strcpy(buf, "1");
         char masks[MAX_PATH];
-        CSalMaxPathBuffer command; // feature 525: whole (a longer program or folder was loaded as empty and saved so)
-        CSalMaxPathBuffer arguments;
-        CSalMaxPathBuffer initDir;
-        if (command == NULL || arguments == NULL || initDir == NULL)
-        {
-            TRACE_E(LOW_MEMORY);
-            CloseKey(editorKey);
-            return TRUE;
-        }
+        // feature 525: whole (a longer program or folder was loaded as empty and saved so); static, not on the
+        // heap: main thread, and a list left out for a failed allocation would be saved over the stored one
+        static char command[SAL_MAX_PATH_UTF8];
+        static char arguments[SAL_MAX_PATH_UTF8];
+        static char initDir[SAL_MAX_PATH_UTF8];
         int i = 1;
         editorMasks->DestroyMembers();
 
@@ -3040,11 +3032,11 @@ BOOL LoadEditors(HKEY hKey, const char* name, CEditorMasks* editorMasks)
             // (it used to end the list); every path closes the entry's key
             if (GetValue(subKey, EDITORS_MASKS_REG, REG_SZ, masks, MAX_PATH))
             {
-                if (!GetValue(subKey, EDITORS_COMMAND_REG, REG_SZ, command, command.Size()))
+                if (!GetValue(subKey, EDITORS_COMMAND_REG, REG_SZ, command, _countof(command)))
                     *command = 0;
-                if (!GetValue(subKey, EDITORS_ARGUMENTS_REG, REG_SZ, arguments, arguments.Size()))
+                if (!GetValue(subKey, EDITORS_ARGUMENTS_REG, REG_SZ, arguments, _countof(arguments)))
                     *arguments = 0;
-                if (!GetValue(subKey, EDITORS_INITDIR_REG, REG_SZ, initDir, initDir.Size()))
+                if (!GetValue(subKey, EDITORS_INITDIR_REG, REG_SZ, initDir, _countof(initDir)))
                     *initDir = 0;
 
                 if (Configuration.ConfigVersion < 44) // convert extensions to lowercase

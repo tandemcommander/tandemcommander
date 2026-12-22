@@ -25,7 +25,11 @@ The build fails (exit 1) when
   * a class is unknown or a reason is missing,
   * a heap buffer (CSalMaxPathBuffer, CSalHeapArray) of a function is never compared with NULL (itself
     or the pointer it is assigned to): low memory is an error, not an empty path,
-  * sizeof() or _countof() is taken of such a buffer (the size of a pointer) - use Size().
+  * sizeof() or _countof() is taken of such a buffer (the size of a pointer) - use Size(),
+  * a structure that holds an array of the long-path size is a local object, or a path size is hidden in a
+    typedef of an array, std::array or _alloca.
+Not seen: sizeof() of a pointer to a heap buffer, a CSalHeapString whose failed Copy()/Printf() is ignored,
+a structure inside another structure, other literal sizes (512, 1024, 4096).
 A single exception to add an entry is a buffer that is no path: list it with its class and reason in
 the same change.
 
@@ -297,6 +301,28 @@ def scan(rel, text, sized, longs, heap=None):
     return found
 
 
+OTHER_RE = re.compile(r"\btypedef\s+(?:const\s+)?%s\s+\w+\s*\[([^\]]*)\]|\bstd::array\s*<\s*%s\s*,([^<>;]*)>|"
+                      r"\b_?(?:malloca|alloca)\s*\(([^;]*)\)\s*;" % (TYPES, TYPES))
+
+
+def other_findings(rel, text, sized, longs, big):
+    """forms scan() does not list: they are refused (nobody uses them) - an array type, std::array and
+    _alloca of a path size, and a structure that holds a long array as a local object"""
+    code = blank(text)
+    line_of = lambda p: code.count("\n", 0, p) + 1
+    out = []
+    for m in OTHER_RE.finditer(code):
+        dims = next(g for g in m.groups() if g is not None)
+        if size_kind(dims, sized, longs) is not None:
+            out.append("%s:%d: '%s': a path-sized buffer in a form this check does not list - use a heap type or a "
+                       "plain array" % (rel, line_of(m.start()), re.sub(r"\s+", " ", m.group(0))[:80]))
+    if big:
+        for m in re.finditer(r"^[ \t]+(%s)\s+(\w+)\s*(?:;|=|\{|\([^;]*\)\s*;)" % "|".join(sorted(big)), code, re.M):
+            out.append("%s:%d: '%s %s': the structure holds an array of the long-path size, a local one is 98 KB or more "
+                       "of stack - allocate it" % (rel, line_of(m.start(1)), m.group(1), m.group(2)))
+    return out
+
+
 def core_files(root):
     out = []
     for d in ("src", "src/common"):
@@ -316,6 +342,25 @@ def scan_tree(root, heap=None):
     out = []
     for rel, t in texts.items():
         out += scan(rel, t, sized, longs, heap)
+    if heap is not None:
+        big = {f.scope[7:] for f in out if f.long and f.kind == "member" and f.scope.startswith("struct:")}
+        # a class of a header that holds such a structure is as big itself
+        heads = [blank(t) for rel, t in texts.items() if rel.endswith(".h")]
+        grown = True
+        while grown and big:
+            grown = False
+            member = re.compile(r"^[ \t]+(?:%s)[ \t]+\w+(?:\[[^\]]*\])?;" % "|".join(sorted(big)), re.M)
+            for code in heads:
+                for m in member.finditer(code):
+                    owner = None
+                    for o in re.finditer(r"^(?:class|struct)\s+(\w+)[^;{]*\{", code[:m.start()], re.M):
+                        owner = o.group(1)
+                    if owner and owner not in big:
+                        big.add(owner)
+                        grown = True
+        for rel, t in texts.items():
+            # in a header it is a member (handled above), not a local object
+            heap += other_findings(rel, t, sized, longs, big if rel.endswith(".cpp") else set())
     return out
 
 
@@ -385,6 +430,14 @@ def compare(found, rows):
         if k not in groups:
             out.append("%s: %s %s%s in %s is gone - remove the entry (--drop-stale)" % (LIST_REL, k[0], k[2], k[3], k[1]))
     return out
+
+
+def self_test_other():
+    text = ("struct CBig\n{\n    char P[SAL_MAX_PATH_UTF8];\n};\nvoid F()\n{\n    CBig one;\n    CBig* two = new CBig;\n"
+            "    static CBig three;\n    typedef char T[MAX_PATH];\n    std::array<char, MAX_PATH> a;\n"
+            "    char* p = (char*)_alloca(2 * MAX_PATH);\n    std::array<int, 4> b;\n}\n")
+    sized, longs = derived_names([text])
+    return len(other_findings("t.cpp", text, sized, longs, {"CBig"})) == 4
 
 
 def self_test():
@@ -460,6 +513,10 @@ class E { CSalMaxPathBuffer Member; };
     if len(heap) != 2 or "'n'" not in heap[0] or "sizeof(s)" not in heap[1]:
         fails += 1
         print("self-test FAILED: heap rules give %s" % heap)
+    cases.append(None)
+    if not self_test_other():
+        fails += 1
+        print("self-test FAILED: the other forms (typedef, std::array, _alloca, a structure with a long array)")
     cases.append(None)
     print("self-test: %d checks, %d failed" % (1 + len(cases), fails))
     return 1 if fails else 0

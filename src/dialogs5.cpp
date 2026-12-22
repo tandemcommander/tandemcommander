@@ -799,7 +799,7 @@ CPluginsDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                     else
                         nameOk = SalWToU8(cur, -1, oneName, sizeof(oneName)) != 0;
 
-                    char pluginName[MAX_PATH];
+                    char pluginName[SAL_MODULE_PATH_U8]; // feature 525: a folder of any characters (was MAX_PATH bytes)
                     size_t bl = strlen(buf);
                     if (nameOk && StrNICmp(oneName, buf, (int)bl) == 0 && oneName[bl] == '\\' &&
                         strlen(oneName) - bl - 1 < sizeof(pluginName))

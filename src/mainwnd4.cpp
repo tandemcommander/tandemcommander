@@ -1429,7 +1429,13 @@ void CMainWindow::SetDefaultDirectories(const char* curPath)
         if (curPath != NULL && d == LowerCase[curPath[0]]) // UNC paths are ignored
             dir = curPath;
         else
+        {
             dir = DefaultDir[d - 'a'];
+            // feature 525: a child's current folder on a drive has the limit of Windows (259 units with the
+            // backslash) - it starts in the root of the drive then, as before
+            if (!SalPathFitsU8(dir, SAL_PATHFIT_WORKDIR))
+                dir = " :\\";
+        }
 
         // feature 069 (F-P1-23): 'dir' is a UTF-8 panel path, and every process
         // started from here inherits these "=A:" variables - the ANSI call
