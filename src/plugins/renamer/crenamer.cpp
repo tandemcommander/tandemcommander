@@ -82,6 +82,17 @@ CSourceFile::CSourceFile(WIN32_FIND_DATAW& fd, const char* fileName, const char*
     // 'fileName' is fd.cFileName in UTF-8 (plugin interface 104), 'path' is UTF-8 as well
     NameLen = (unsigned)(pathLen + strlen(fileName) + 1);
     FullName = (char*)malloc(NameLen + 1);
+    if (FullName == NULL) // feature 529 (review 1): no memory - an item without a name, the caller refuses it
+    {
+        Name = Ext = NULL;
+        NameLen = 0;
+        Size = CQuadWord(0, 0);
+        Attr = 0;
+        LastWrite.dwLowDateTime = LastWrite.dwHighDateTime = 0;
+        IsDir = isDir ? 1 : 0;
+        State = 0;
+        return;
+    }
     memcpy(FullName, path, pathLen);
     FullName[pathLen++] = '\\';
     strcpy(FullName + pathLen, fileName);

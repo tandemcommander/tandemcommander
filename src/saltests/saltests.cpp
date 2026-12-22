@@ -35085,6 +35085,7 @@ int main(int argc, char** argv)
     TestConvName527();
     TestExactPath523();
     TestPathJoin529();
+    TestValidName529();
 
     printf("saltests: %d checks, %d failed\n", g_checks, g_failures);
     return g_failures;

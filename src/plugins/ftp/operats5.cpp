@@ -891,8 +891,11 @@ BOOL FTPDiskWorkTooLong(CFTPDiskWorkType type, const char* path, const char* nam
         path = "";
     if (name == NULL)
         name = "";
-    // the disk thread builds the joined path into FTP_MAX_PATH bytes and copies the name
-    if (strlen(path) + 1 + strlen(name) + FTP_DISKWORK_NAME_ROOM >= FTP_MAX_PATH)
+    // the disk thread builds the joined path into FTP_MAX_PATH bytes; any path Windows accepts fits
+    // them (32,766 units of at most 3 bytes), so this only refuses what the unit rules refuse anyway
+    // (review 1 of 529: a margin for the rename's suffix refused CJK paths a few units below the limit;
+    // the automatic rename keeps the name within the room in units, SalPathNameRoomU8)
+    if (strlen(path) + 1 + strlen(name) >= FTP_MAX_PATH)
         return TRUE;
     BOOL createsName = type == fdwtCreateFile || type == fdwtRetryCreatedFile ||
                        type == fdwtRetryResumedFile || type == fdwtCreateDir;
@@ -1236,7 +1239,7 @@ void DoCreateDir(CFTPDiskWork& localWork, char* fullName, BOOL& workDone, BOOL& 
             BOOL ok = FALSE;
             if (!isValid)
             {
-                SalamanderGeneral->SalMakeValidFileNameComponent(localWork.Name);
+                SalMakeValidNameNoCutU8(localWork.Name); // feature 529: never shortened (the core cut at 256 bytes); the room below is in units
                 needCopyBack = TRUE;
             }
             strcpy(fullName, localWork.Path);
@@ -1292,7 +1295,7 @@ void DoCreateDir(CFTPDiskWork& localWork, char* fullName, BOOL& workDone, BOOL& 
                                     else
                                         localWork.Name[0] = '_';
                                 }
-                                SalamanderGeneral->SalMakeValidFileNameComponent(localWork.Name);
+                                SalMakeValidNameNoCutU8(localWork.Name); // feature 529: never shortened (the core cut at 256 bytes); the room below is in units
                             }
                             strcpy(pathEnd, localWork.Name); // build the full name for the new name (fits: 'room')
                         }
@@ -1319,7 +1322,9 @@ void DoCreateDir(CFTPDiskWork& localWork, char* fullName, BOOL& workDone, BOOL& 
                 if (!FTPCreateDirectoryU8(fullName, NULL))
                 {
                     winErr = GetLastError();
-                    if (winErr != ERROR_ALREADY_EXISTS && winErr != ERROR_FILE_EXISTS)
+                    // feature 529: a name Windows refuses as too long is not "taken" (past the real limit the
+                    // attribute query answered "exists" and the numbering never ended)
+                    if (winErr != ERROR_ALREADY_EXISTS && winErr != ERROR_FILE_EXISTS && winErr != ERROR_FILENAME_EXCED_RANGE)
                     { // check whether the error was caused by an existing file/directory, and continue searching for a name via autorename if needed
                         DWORD attr = SalamanderGeneral->SalGetFileAttributes(fullName);
                         if (attr != INVALID_FILE_ATTRIBUTES)
@@ -1623,7 +1628,7 @@ void DoCreateFile(CFTPDiskWork& localWork, char* fullName, BOOL& workDone, BOOL&
             BOOL ok = FALSE;
             if (!isValid)
             {
-                SalamanderGeneral->SalMakeValidFileNameComponent(localWork.Name);
+                SalMakeValidNameNoCutU8(localWork.Name); // feature 529: never shortened (the core cut at 256 bytes); the room below is in units
                 needCopyBack = TRUE;
             }
             strcpy(fullName, localWork.Path);
@@ -1725,7 +1730,7 @@ void DoCreateFile(CFTPDiskWork& localWork, char* fullName, BOOL& workDone, BOOL&
                                     else
                                         localWork.Name[0] = '_';
                                 }
-                                SalamanderGeneral->SalMakeValidFileNameComponent(localWork.Name);
+                                SalMakeValidNameNoCutU8(localWork.Name); // feature 529: never shortened (the core cut at 256 bytes); the room below is in units
                             }
                             strcpy(pathEnd, localWork.Name); // build the full name for the new name (fits: 'room')
                         }
@@ -1754,7 +1759,9 @@ void DoCreateFile(CFTPDiskWork& localWork, char* fullName, BOOL& workDone, BOOL&
                 if (file == INVALID_HANDLE_VALUE)
                 {
                     winErr = GetLastError();
-                    if (winErr != ERROR_ALREADY_EXISTS && winErr != ERROR_FILE_EXISTS)
+                    // feature 529: a name Windows refuses as too long is not "taken" (past the real limit the
+                    // attribute query answered "exists" and the numbering never ended)
+                    if (winErr != ERROR_ALREADY_EXISTS && winErr != ERROR_FILE_EXISTS && winErr != ERROR_FILENAME_EXCED_RANGE)
                     { // check whether the error was caused by an existing file/directory, and continue searching for a name via autorename if needed
                         DWORD attr2 = SalamanderGeneral->SalGetFileAttributes(fullName);
                         if (attr2 != INVALID_FILE_ATTRIBUTES)

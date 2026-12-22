@@ -1,6 +1,6 @@
 ren529_probe (feature 529, rows of 282), expect: fixed
 Program : D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe
-Date    : 2026-12-22 15:35; ACP 1250; registry key existed True
+Date    : 2026-12-22 16:12; ACP 1250; registry key existed True
 
 long-new   RUN    PASS        preview rows 1; boxes as expected: True; on disk: <L>b.txt=LN; boxes: preview new name: <L>b.txt; path: <fixture>\long-new || no box
 long-new   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0

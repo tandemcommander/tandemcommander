@@ -5,6 +5,7 @@
 // (the FTP client's local paths and Batch Rename's new names)
 
 #include "../common/salpathfits.h"
+#include "../common/salvalidname.h"
 
 #include <string>
 
@@ -84,4 +85,45 @@ static void TestPathJoin529()
     // NULL never fits
     CHECK(!SalPathJoinFitsU8(NULL, "a"));
     CHECK(!SalPathJoinFitsU8("C:\\", NULL));
+}
+
+// a name made valid for Windows, never shortened (review 1 MUST of 529: the core's rule cut it to
+// 256 bytes in the FTP client's automatic rename)
+static std::string Valid529(const std::string& in)
+{
+    std::string buf = in;
+    buf.resize(in.size() + 2, '\0');
+    SalMakeValidNameNoCutU8(&buf[0]);
+    return std::string(buf.c_str());
+}
+
+static void TestValidName529()
+{
+    CHECK(Valid529("a?b.txt") == "a_b.txt");
+    CHECK(Valid529("a*b<c>d|e\"f:g/h\\i") == "a_b_c_d_e_f_g_h_i");
+    CHECK(Valid529("name. . ") == "name");
+    CHECK(Valid529("...") == "_");
+    CHECK(Valid529("") == "_");
+    CHECK(Valid529("a\tb") == "a b");
+    CHECK(Valid529("prn") == "prn_");
+    CHECK(Valid529("PRN.txt") == "PRN_.txt");
+    CHECK(Valid529("com1") == "com1_");
+    CHECK(Valid529("lpt9.log") == "lpt9_.log");
+    CHECK(Valid529("com0") == "com0");
+    CHECK(Valid529("prn bla.txt") == "prn bla.txt");
+    CHECK(Valid529("prnx.txt") == "prnx.txt");
+    CHECK(Valid529("ok.txt") == "ok.txt");
+    // 170 CJK letters + "?.txt" (515 bytes): every letter and the extension stay
+    std::string cjk;
+    for (int i = 0; i < 170; i++)
+        cjk += "\xE4\xB8\xAD";
+    CHECK(Valid529(cjk + "?.txt") == cjk + "_.txt");
+    CHECK(SalUtf16UnitsU8(Valid529(cjk + "?.txt").c_str()) == 175);
+    // a name of 255 CJK letters with a trailing dot: only the dot goes
+    std::string cjk255;
+    for (int i = 0; i < 255; i++)
+        cjk255 += "\xE4\xB8\xAD";
+    CHECK(Valid529(cjk255 + ".") == cjk255);
+    CHECK(Valid529("\xF0\x9F\x98\x80:") == "\xF0\x9F\x98\x80_"); // a pair stays whole
+    SalMakeValidNameNoCutU8(NULL);                                   // no crash
 }

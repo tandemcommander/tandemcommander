@@ -19,6 +19,10 @@
       EDGE-FIT  a typed target folder of 32,550 units; a file of a 150-letter name: copied (32,701 units fit)
       EDGE-OVER a typed target folder of 32,700 units; the same file: refused with an error, no file anywhere (its END
                 row expects the queue question at exit - the refused item stays in the queue as failed)
+      AUTOREN   review 1 of 529: the server's LONG + '.' (a trailing dot: not a valid Windows name), "If Cannot Create
+                File" = automatic rename (set in the probe's settings), Copy into a short local folder: the file is there
+                as LONG (only the dot dropped) with its content - the core's rule cut it to 256 bytes (85 letters, no
+                extension)
     MUST run through tools\run_on_hidden_desktop.ps1. Registry exported, restored, verified. Exit code = FAIL rows.
 
 .NOTES
@@ -30,7 +34,8 @@ param(
     [string]$OutFile,
     [string[]]$Only,
     [string]$Python = 'python',
-    [int]$Port = 2529
+    [int]$Port = 2529,
+    [int]$CannotCreateFile = 1   # "If Cannot Create File": 1 = automatic rename (AUTOREN), 0 = ask (the default)
 )
 $ErrorActionPreference = 'Stop'
 $Exe = (Resolve-Path -LiteralPath $Exe).Path
@@ -203,6 +208,27 @@ function Run-View {
     catch { Row 'VIEW' 'ERROR' 'FAIL' ($_.Exception.Message + ' @ ' + $_.ScriptStackTrace) }
     finally { if ($id) { [void](Close-Ops $id); End-Row 'VIEW' $id (Fatal-Win $id) $before } }
 }
+function Run-Autoren {
+    if (-not (Want 'AUTOREN')) { return }
+    $id = 0; $before = Reports
+    try {
+        $sa = $Srv + '\autoren'; NewDir $sa; [IO.File]::WriteAllText($LP + $sa + '\' + $Long + '.', 'AUTOREN')
+        $tgt = $Root + '\autoren-local'; NewDir $tgt
+        $id = Start-P $Root $tgt
+        $c = Connect $id ('ftp://u:p@127.0.0.1:' + $Port + '/autoren')
+        KeyIn $id 0 0x23; Start-Sleep -Milliseconds 300
+        Post-Cmd (Get-Main $id) 727
+        $w = Wait-Done $id { @([IO.Directory]::GetFiles($LP + $tgt)).Count -gt 0 } 30
+        $o = Close-Ops $id
+        $got = @([IO.Directory]::GetFiles($LP + $tgt) | ForEach-Object { [IO.Path]::GetFileName($_) })
+        $whole = [IO.File]::Exists($LP + $tgt + '\' + $Long)
+        $content = $(if ($whole) { [IO.File]::ReadAllText($LP + $tgt + '\' + $Long) } else { '' })
+        $shown = @($got | ForEach-Object { if ($_ -ceq $Long) { 'LONG' } else { '<' + $_.Length + ' characters>' } }) -join ','
+        Row 'AUTOREN' 'RUN' (V ($c.Ok -and $whole -and $content -ceq 'AUTOREN' -and $got.Count -eq 1)) ('local files: [{0}]; LONG there with its content: {1}; {2}; {3}' -f $shown, ($whole -and $content -ceq 'AUTOREN'), (Tail $w.Texts 300), (Tail $o 300))
+    }
+    catch { Row 'AUTOREN' 'ERROR' 'FAIL' ($_.Exception.Message + ' @ ' + $_.ScriptStackTrace) }
+    finally { if ($id) { [void](Close-Ops $id); End-Row 'AUTOREN' $id (Fatal-Win $id) $before } }
+}
 # a typed target folder of $Units UTF-16 units (ASCII), a file of a 150-letter name copied there
 function Run-Edge([string]$Name, [int]$Units, [bool]$Fits) {
     if (-not (Want $Name)) { return }
@@ -242,7 +268,17 @@ function End-RowRefused([string]$Case, [int]$Id, [string]$Fatal, $Before) {
             foreach ($h in @(Get-Tops $Id | Where-Object { [Drv098f]::Cls($_) -eq '#32770' })) { $extra += ('at exit: ' + (WinDesc $h)); $b = Buttons $h | Where-Object { @(1, 6) -contains [Drv098f]::GetDlgCtrlID($_) } | Select-Object -First 1; if ($b) { Click $b } }
             Start-Sleep -Milliseconds 200
         }
-        if (Test-Alive $Id) { Kill-Mine $Id; $ec = 'did not exit in 30 s - ended by the probe' } else { $ec = ExitCodeOf $Id }
+        if (Test-Alive $Id) {
+            # what the program does instead of ending: its windows and whether it uses the processor
+            $cpu0 = (Get-Process -Id $Id).TotalProcessorTime.TotalMilliseconds; Start-Sleep -Seconds 2; $cpu1 = (Get-Process -Id $Id).TotalProcessorTime.TotalMilliseconds
+            $wins = @(Get-Tops $Id | Where-Object { [Drv098f]::IsWindowVisible($_) } | ForEach-Object { Tail (WinDesc $_) 160 }) -join ' || '
+            $cdb = 'C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\cdb.exe'
+            if ($env:TC529_HANGSTACKS -and (Test-Path -LiteralPath $cdb)) {   # diagnostics only: the threads' stacks, non-invasive
+                & $cdb -pv -p $Id -y ((Split-Path -Parent $Exe) + ';' + (Join-Path (Split-Path -Parent $Exe) 'plugins\ftp')) -c '.reload; ~*kn 40; qd' *> $env:TC529_HANGSTACKS
+            }
+            $script:HangInfo = ('processor {0} ms in 2 s; threads {1}; visible windows: {2}' -f [Math]::Round($cpu1 - $cpu0), (Get-Process -Id $Id).Threads.Count, $wins)
+            Kill-Mine $Id; $ec = 'did not exit in 30 s - ended by the probe (' + $script:HangInfo + ')'
+        } else { $ec = ExitCodeOf $Id }
     }
     Start-Sleep -Milliseconds 400
     $rep = Take-Reports $Before
@@ -260,6 +296,7 @@ try {
     NewDir $Srv
     Set-Config
     & reg.exe add "$RegKey\Settings\Plugins Configuration\FTP" /v 'Passive Mode' /t REG_DWORD /d 1 /f | Out-Null
+    & reg.exe add "$RegKey\Settings\Plugins Configuration\FTP" /v 'If Cannot Create File' /t REG_DWORD /d $CannotCreateFile /f | Out-Null   # automatic rename (AUTOREN)
     $q = '"{0}"'
     $server = Start-Process $Python -PassThru -WindowStyle Hidden -ArgumentList @('-I', ($q -f (Join-Path $Here '..\..\385-ftp-path-name-rule\probe\ftpmini385.py')), ($q -f ($LP + $Srv)), $Port, ($q -f ($Root + '\ftp.log')), 'utf-8')
     $sw = [Diagnostics.Stopwatch]::StartNew(); $up = $false
@@ -268,6 +305,7 @@ try {
     Out ("ftp529_probe; {0}; {1}; desktop '{2}'" -f $Exe, (Get-Date -Format 'yyyy-MM-dd HH:mm'), [DeskLib098]::Name())
     Run-Row 'A' 300; Run-Row 'C' 900; Run-Row 'A' 3000
     Run-View
+    Run-Autoren
     Run-Edge 'EDGE-FIT' 32550 $true
     Run-Edge 'EDGE-OVER' 32700 $false
 }

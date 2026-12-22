@@ -1,0 +1,15 @@
+ren_long_probe (feature 207), expect: fixed
+Program : D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe
+Date    : 2026-12-22 16:10; ACP 1250; registry key existed True
+
+undo-long  RUN    PASS        preview rows 1; boxes as expected: True; on disk: ??????????????????????????????????????????????????????????????????????????????????????????.txt; boxes: no box || undo: [#32770 'Question'] [Static id=2477] Undo rename operation? | [Button id=6] &Yes | [Button id=7] &No
+undo-long  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+rmsrc-long RUN    PASS        preview rows 1; boxes as expected: True; on disk: a.txt,keep.txt; boxes: no box
+rmsrc-long END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+long-root  RUN    PASS        preview rows 1; boxes as expected: True; on disk: in the folder: tc207uniq-b.txt; C:\tc207uniq.txt False, C:\tc207uniq-b.txt False; boxes: no box
+long-root  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+short-ctl  RUN    PASS        preview rows 1; boxes as expected: True; on disk: x.txt; boxes: no box || undo: [#32770 'Question'] [Static id=2477] Undo rename operation? | [Button id=6] &Yes | [Button id=7] &No
+short-ctl  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+Registry: restored; identical=True; SHA-256 before 00D5C69D791DF47F84F3575CCEA497DFF1419B102E158F17E3140DE46F1FA385 / after 00D5C69D791DF47F84F3575CCEA497DFF1419B102E158F17E3140DE46F1FA385
+
+Rows: PASS 8, FAIL 0, NOT DRIVEN 0. Left running: 0; fixture removed: True; registry restored+identical: True

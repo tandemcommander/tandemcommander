@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     Feature 207 probe: the Renamer never overruns a MAX_PATH buffer with a selected item whose path
     has 260+ bytes of UTF-8 (90 CJK letters: an ordinary 98-unit Windows path).
@@ -14,8 +14,9 @@
       long-root   the panel IN a folder whose path has 260+ bytes of UTF-8 (a folder of 90 CJK letters
                   in the fixture), a file tc207uniq.txt renamed to tc207uniq-b.txt: GetPanelPath
                   failed, Root stayed empty and the items became "\tc207uniq.txt" - in the root of
-                  the current drive (C:\). PASS = refused ("too long path") before the dialog, the
-                  file unchanged, nothing in C:\ (rows NOT DRIVEN when such names exist in C:\)
+                  the current drive (C:\). PASS (feature 529: the dialog works in a panel folder
+                  of any length Windows takes) = renamed in its folder to tc207uniq-b.txt, no box,
+                  nothing in C:\ (207 refused it "too long path"; rows NOT DRIVEN when such names exist in C:\)
     Driver of 199's probe. MUST run through tools\\run_on_hidden_desktop.ps1. Registry exported,
     restored and verified.
 #>
@@ -327,8 +328,8 @@ function Run-RenCases {
         if ((Test-Path -LiteralPath 'C:\tc207uniq.txt') -or (Test-Path -LiteralPath 'C:\tc207uniq-b.txt')) { return @{ Skip = 'C:\tc207uniq*.txt exists - the row would act on it' } }
         $d = $Root + '\long-root\' + (([string][char]0x4E2D) * 90); NewDir ($Root + '\long-root'); NewDir $d
         Put "$d\tc207uniq.txt" 'LONGROOT'
-        @{ Folder = $d; Source = 'tc207uniq.txt'; NewName = 'tc207uniq-b.txt'; Answers = @(173, 2); Want = 'too long'; MayRefuse = $true
-           Check = { $n = (@(Get-ChildItem -LiteralPath ($LP + $d) -Force | ForEach-Object { $_.Name }) -join ','); $c1 = Test-Path -LiteralPath 'C:\tc207uniq.txt'; $c2 = Test-Path -LiteralPath 'C:\tc207uniq-b.txt'; @((($n -ceq 'tc207uniq.txt') -and -not $c1 -and -not $c2), ("in the folder: {0}; C:\tc207uniq.txt {1}, C:\tc207uniq-b.txt {2}" -f $n, $c1, $c2)) }.GetNewClosure() }
+        @{ Folder = $d; Source = 'tc207uniq.txt'; NewName = 'tc207uniq-b.txt'; Answers = @(6, 1); Want = $null
+           Check = { $n = (@(Get-ChildItem -LiteralPath ($LP + $d) -Force | ForEach-Object { $_.Name }) -join ','); $c1 = Test-Path -LiteralPath 'C:\tc207uniq.txt'; $c2 = Test-Path -LiteralPath 'C:\tc207uniq-b.txt'; @((($n -ceq 'tc207uniq-b.txt') -and -not $c1 -and -not $c2), ("in the folder: {0}; C:\tc207uniq.txt {1}, C:\tc207uniq-b.txt {2}" -f $n, $c1, $c2)) }.GetNewClosure() }
     }
     Run-Ren 'short-ctl' {
         $d = $Root + '\short-ctl'; NewDir $d

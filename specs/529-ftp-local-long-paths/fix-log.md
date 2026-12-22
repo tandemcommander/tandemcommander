@@ -115,3 +115,81 @@ empty), `SalPathNameRoomU8` (min(255, what is left after the folder)), `SalUtf16
   queue question at exit (1) instead of failing on it.
 - An earlier run of the FTP probe (before the empty-folder fix of the shared rule) gave 19 / 2: the
   second FAIL was EDGE-OVER END failing on that expected queue question (probe fix, `End-RowRefused`).
+
+## Regressions (T023), before review 1's fixes
+
+- 199 `ren_83_probe` 6 / 0; 206 `ren_dir83_probe` 10 / 0; 209 `ren_subdir_probe` 8 / 0; 210
+  `ren_search_probe` 16 / 0; 254 `ren_regex_probe` 50 / 0 (`probe/result_ren<NNN>_regression.txt`).
+- 207 `ren_long_probe` 7 / 1: row long-root expected 207's refusal of a panel folder of 260+ bytes;
+  529 works there (renamed in its folder, nothing in C:\ - as 529's own row root-deep). The row's
+  expectation is updated to 529's behaviour (`specs/207-renamer-long-source-path/probe/ren_long_probe.ps1`).
+- 215 `ftp215_probe` 10 / 2 through `probe/ftp215_passive.ps1` (the maintainer's registry has the
+  FTP plug-in's "Passive Mode" 0: the wrapper sets 1 for the run and puts 0 back - "before 0, during
+  1, after 0"; PASV in the server log): DL-LONG and UP-LONG expected 215's refusal at 259 bytes; the
+  170-letter name now transfers whole, as the item's *Expected* asks. Both rows' expectations are
+  updated to 529's behaviour (whole name, content, `RETR` / `STOR <514 bytes>`, no error).
+
+## Second opinions (CLAUDE.local.md)
+
+- agy: at its quota ("Individual quota reached ... Resets in 74h") - no answer.
+- codex: answered with an introduction only, no findings. `git status --short` the same before and
+  after both calls. Neither counts as a review.
+
+## Review
+
+### Review 1 (independent agent, refute-first) - 1 MUST, 2 SHOULD, 4 NOTE
+
+- MUST M1: the FTP disk thread's automatic rename of an invalid local name called the core's
+  `SalMakeValidFileNameComponent`, which cuts at 256 bytes for the plug-in contract - 170 CJK
+  letters + `?.txt` became 85 letters without the extension (maintainer decision 1: lengths follow
+  Windows). Fixed: `src/common/salvalidname.h` `SalMakeValidNameNoCutU8` (the same changes, never a
+  cut; header-only; `TestValidName529` in saltests) used at the four sites of `DoCreateDir` /
+  `DoCreateFile`; the room logic in units decides the length. Probe row AUTOREN added (the server's
+  LONG + '.', "If Cannot Create File" = automatic rename: the file arrives as LONG).
+- SHOULD S1 (215 regression rows read as failures, regressions not recorded): the 215 and 207 rows
+  updated to 529's behaviour and all regressions recorded above.
+- SHOULD S2 (View (F3) moved out of scope): kept out - the refusal is in the core's disk-cache
+  service for every plug-in (feature 260's byte rule, part of the plug-in interface: a plug-in may
+  copy the returned path into 260 bytes); changing it is an interface change of its own. Inbox item
+  `view-f3-of-an-ftp-file-with-a-long-name-is-refused-by-the` (severity 3). Recorded for the
+  maintainer in the closing report.
+- NOTE 1 (byte guard with a 32-byte margin refused CJK paths a few units below the limit): the
+  margin is gone (`FTPDiskWorkTooLong`); any path Windows accepts fits `FTP_MAX_PATH` bytes and the
+  rename keeps within the room in units.
+- NOTE 2 (`REN_MAX_PATH_UNITS` unused, comment stale): removed, comments corrected.
+- NOTE 3 (`CSourceFile` constructor wrote into an unchecked `malloc`): the constructor leaves an
+  item without a name; `LoadSubdir` reports low memory and stops the walk.
+- NOTE 4 (`CManualLines` reuses its reading while the length is unchanged): kept - every edit by
+  the user sends `EN_CHANGE`, the program's own `WM_SETTEXT` invalidates, and `Validate` rereads
+  before a rename; only the preview could show a stale cell for a same-length change without
+  `EN_CHANGE`, which the program never makes.
+
+### Review 1 follow-up (found while re-running the probes)
+
+- With "If Cannot Create File" = automatic rename (set by the probe for AUTOREN), EDGE-OVER's END row
+  failed: the program did not end. `processor 2016 ms in 2 s` (one core busy); thread stacks taken
+  non-invasively with `cdb -pv` (probe option `TC529_HANGSTACKS`): the FTP disk thread in
+  `DoCreateFile` -> `SalGetFileAttributes`, in the automatic rename's loop.
+- Measured with native calls (Python ctypes, `\\?\` prefix, `C:` = `\Device\HarddiskVolume3`): a
+  file path of 32,720..32,746 units is created, 32,747..32,767 refused with error 206 - the real
+  limit is 32,767 units of the NT form `\Device\HarddiskVolume3\...`, 16 units below the shared
+  rule's 32,762 for `C:\`. Past it, `GetFileAttributesW` answers **0** with error 206 (not
+  `INVALID_FILE_ATTRIBUTES`); 32,740 / 32,746 answered 0xFFFFFFFF / error 2.
+- So the rename sized the name to the rule's room (61 units), `CreateFileW` refused it (206), the
+  attribute check read "it exists", and the numbering " (2)", " (3)", ... never ended.
+- Fixed: the core's `SalGetFileAttributes` (`src/common/salfileio.cpp`) treats a 0 with an error
+  set as a failure (last error cleared before the call); the FTP rename loops of `DoCreateDir` /
+  `DoCreateFile` never take error 206 for a taken name. EDGE-OVER with the rename: RUN PASS (the
+  system's error, no file), END PASS; AUTOREN PASS.
+- The rule's 16-unit band and the remaining direct `GetFileAttributesW` checks: Inbox item
+  `the-real-long-path-limit-is-lower-than-32-766-units-and` (severity 3, source `measure:529`) -
+  changing feature 518's shared rule touches all its callers; nothing is cut or lost (the system
+  refuses).
+- Regressions re-run after review 1's fixes: 215 through the passive wrapper 12 / 0 ("before 0,
+  during 1, after 0"); 207 8 / 0; `ren529_probe` 36 / 0.
+
+### Checks after review 1's fixes
+
+- Build OK; encoding guard `--strict` TOTAL 0; path buffers, plug-in services, cp calls clean.
+- `saltests`: 663,223 checks, 0 failed (`TestValidName529` added).
+- `ftp529_probe.ps1` -> `probe/result_ftp_after.txt`: **PASS 22 / FAIL 1** (VIEW, out of scope).

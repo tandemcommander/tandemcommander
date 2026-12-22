@@ -1586,15 +1586,22 @@ BOOL CRenamerDialog::LoadSubdir(char* path, const char* subdir)
                 if (SalMaskGroup->AgreeMasks(fileName, ext))
                     item = new CSourceFile(fd, fileName, path, pathLen);
             }
+            if (item != NULL && item->FullName == NULL) // no memory for its name
+            {
+                delete item;
+                Error(IDS_LOWMEM);
+                ret = FALSE;
+                break;
+            }
             if (item != NULL)
             {
                 // feature 529: the limit Windows sets (the item was listed, so it nearly always fits)
-                if (item->FullName != NULL && SalPathFitsU8(item->FullName, SAL_PATHFIT_EXTENDED))
+                if (SalPathFitsU8(item->FullName, SAL_PATHFIT_EXTENDED))
                     SourceFiles.Add(item);
                 else
                 {
                     BOOL skip;
-                    FileError(HWindow, item->FullName != NULL ? item->FullName : fileName, IDS_TOOLONGPATH, FALSE,
+                    FileError(HWindow, item->FullName, IDS_TOOLONGPATH, FALSE,
                               &skip, &SkipAllLongNames, IDS_ERROR);
                     delete item;
                     if (!skip)

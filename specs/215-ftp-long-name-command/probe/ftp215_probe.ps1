@@ -12,15 +12,17 @@
     The long name: 170 CJK letters + '.txt' (514 bytes, 174 UTF-16 units - a valid Windows name).
     The plug-in's local side takes paths of up to 259 bytes: a download or upload of such a name
     is refused (an error) - never done under another name.
-      DL-LONG   F5 (727) of the long-named file to the local folder: PASS = an error, no local file,
-                no RETR of another name, no hang
+      DL-LONG   F5 (727) of the long-named file to the local folder: PASS = downloaded under its whole
+                name with its content, no error (feature 529: a local path is judged in UTF-16 units;
+                215 refused it at 259 bytes - an error, no local file, no RETR)
       DL-CTL    the same with a short name (the control): downloaded
       DEL-LONG  F8 (729) of the long-named file: PASS = deleted on the server (DELE <514 bytes>),
                 keep.txt kept
       DEL-TWIN  two names of 90 CJK letters + '1.txt' / '2.txt' (the same first 255 bytes); F8 of
                 the second (End): PASS = only the first left on the server
       REN-LONG  F2 (Quick Rename, 754) of the long-named file to r.txt: PASS = r.txt on the server
-      UP-LONG   F5 of a local long-named file to the server: PASS = an error, nothing stored, no STOR
+      UP-LONG   F5 of a local long-named file to the server: PASS = stored under its whole name with its
+                content (feature 529; 215 refused it: an error, nothing stored, no STOR)
     The product's registry key is exported, restored and compared. Exit code = FAIL rows.
 
 .NOTES
@@ -225,8 +227,10 @@ try {
     if (-not $up) { throw 'the FTP server did not start' }
     Row-Ftp 'DL-LONG' -1 727 { param($s, $l) [IO.File]::WriteAllText($LP + $s + '\' + $Long, 'SERVER-LONG') } {
         param($t, $c, $s, $l, $conn)
-        $n = @(Files $l).Count; $err = [bool](@($t | Where-Object { $_ -match 'Error' }).Count); $retr = Has-Cmd $c '^RETR'
-        @{ Ok = ($n -eq 0 -and $err -and -not $retr); Facts = ("local files {0}; an error shown {1}; RETR sent {2}" -f $n, $err, $retr) } }
+        # feature 529: the whole name is written locally (it was refused at 259 bytes)
+        $n = @(Files $l).Count; $err = [bool](@($t | Where-Object { $_ -match 'Error' }).Count); $retr = Has-Cmd $c '^RETR <514 bytes>'
+        $got = ''; try { $got = [IO.File]::ReadAllText($LP + $l + '\' + $Long) } catch { }
+        @{ Ok = ($n -eq 1 -and $got -ceq 'SERVER-LONG' -and -not $err -and $retr); Facts = ("local files {0}; the long name holds the content {1}; an error shown {2}; RETR <514 bytes> sent {3}" -f $n, ($got -ceq 'SERVER-LONG'), $err, $retr) } }
     Row-Ftp 'DL-CTL' 1 727 { param($s, $l) [IO.File]::WriteAllText($LP + $s + '\short.txt', 'SERVER-SHORT') } {
         param($t, $c, $s, $l, $conn)
         $got = ''; try { $got = [IO.File]::ReadAllText($LP + $l + '\short.txt') } catch { }
@@ -245,8 +249,10 @@ try {
         @{ Ok = ($left.Count -eq 1 -and $left[0] -ceq 'keep.txt' -and (Has-Cmd $c '^DELE <514 bytes>')); Facts = ("left on the server: {0}" -f (($left | ForEach-Object { if ($_.Length -gt 40) { '<long name>' } else { $_ } }) -join ',')) } }
     Row-Ftp 'UP-LONG' -1 727 { param($s, $l) [IO.File]::WriteAllText($LP + $l + '\' + $Long, 'LOCAL-LONG') } {
         param($t, $c, $s, $l, $conn)
-        $n = @(Files $s).Count; $err = [bool](@($t | Where-Object { $_ -match 'Error' }).Count); $stor = Has-Cmd $c '^(STOR|APPE)'
-        @{ Ok = ($n -eq 0 -and $err -and -not $stor); Facts = ("files on the server {0}; an error shown {1}; STOR sent {2}" -f $n, $err, $stor) } } -Up
+        # feature 529: the whole name is stored on the server (it was refused at 259 bytes)
+        $n = @(Files $s).Count; $err = [bool](@($t | Where-Object { $_ -match 'Error' }).Count); $stor = Has-Cmd $c '^(STOR|APPE) <514 bytes>'
+        $got = ''; try { $got = [IO.File]::ReadAllText($LP + $s + '\' + $Long) } catch { }
+        @{ Ok = ($n -eq 1 -and $got -ceq 'LOCAL-LONG' -and -not $err -and $stor); Facts = ("files on the server {0}; the long name holds the content {1}; an error shown {2}; STOR <514 bytes> sent {3}" -f $n, ($got -ceq 'LOCAL-LONG'), $err, $stor) } } -Up
 }
 catch { Out ('PROBE ERROR: ' + $_.Exception.Message + ' @ ' + $_.ScriptStackTrace) }
 finally {
