@@ -28,6 +28,7 @@
 #include "spl_gui.h"
 #include "spl_vers.h"
 #include "splunicode.h"
+#include "splloadstru8.h"
 #include "splfiledlg.h"
 #include "dbg.h"
 #include "winliblt.h"

@@ -92,7 +92,7 @@ BOOL CRendererWindow::OpenFile(const char* name)
     {
         CSalMaxPathBuffer buff;
         if (buff != NULL)
-            _snprintf_s(buff, buff.Size(), _TRUNCATE, LoadStr(IDS_ERROR_OPENING), name);
+            _snprintf_s(buff, buff.Size(), _TRUNCATE, SplLoadStrU8(SalGeneral, HLanguage, IDS_ERROR_OPENING), name);
         SalGeneral->SalMessageBox(HWindow, buff != NULL ? buff.Get() : name, LoadStr(IDS_PLUGIN_NAME), MB_ICONEXCLAMATION);
 
         FileName[0] = 0;

@@ -967,9 +967,9 @@ void CConfigDialog::Validate(CTransferInfoEx& ti)
 {
     CALL_STACK_MESSAGE1("CConfigDialog::Validate()");
     int e1, e2;
-    char buffer[MAX_PATH];
+    char buffer[REGEDT_PATH_U8];
 
-    ti.EditLine(IDE_COMMAND, buffer, MAX_PATH);
+    ti.EditLine(IDE_COMMAND, buffer, REGEDT_PATH_U8);
     if (!SG->ValidateVarString(HWindow, buffer, e1, e2, ExpCommandVariables))
     {
         ti.ErrorOn(IDE_COMMAND);
@@ -978,7 +978,7 @@ void CConfigDialog::Validate(CTransferInfoEx& ti)
         return;
     }
 
-    ti.EditLine(IDE_ARGUMENTS, buffer, MAX_PATH);
+    ti.EditLine(IDE_ARGUMENTS, buffer, REGEDT_PATH_U8);
     if (!SG->ValidateVarString(HWindow, buffer, e1, e2, ExpArgumentsVariables))
     {
         ti.ErrorOn(IDE_ARGUMENTS);
@@ -987,7 +987,7 @@ void CConfigDialog::Validate(CTransferInfoEx& ti)
         return;
     }
 
-    ti.EditLine(IDE_INITDIR, buffer, MAX_PATH);
+    ti.EditLine(IDE_INITDIR, buffer, REGEDT_PATH_U8);
     if (!SG->ValidateVarString(HWindow, buffer, e1, e2, ExpInitDirVariables))
     {
         ti.ErrorOn(IDE_INITDIR);
@@ -1000,9 +1000,15 @@ void CConfigDialog::Validate(CTransferInfoEx& ti)
 void CConfigDialog::Transfer(CTransferInfoEx& ti)
 {
     CALL_STACK_MESSAGE1("CConfigDialog::Transfer()");
-    ti.EditLine(IDE_COMMAND, Command, MAX_PATH);
-    ti.EditLine(IDE_ARGUMENTS, Arguments, MAX_PATH);
-    ti.EditLine(IDE_INITDIR, InitDir, MAX_PATH);
+    ti.EditLine(IDE_COMMAND, Command, REGEDT_PATH_U8);
+    ti.EditLine(IDE_ARGUMENTS, Arguments, REGEDT_PATH_U8);
+    ti.EditLine(IDE_INITDIR, InitDir, REGEDT_PATH_U8);
+    if (ti.Type == ttDataToWindow)
+    {
+        LimitPathField(HWindow, IDE_COMMAND);
+        LimitPathField(HWindow, IDE_ARGUMENTS);
+        LimitPathField(HWindow, IDE_INITDIR);
+    }
 }
 
 INT_PTR
@@ -1065,12 +1071,12 @@ CConfigDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                     // feature 010: the field holds a UTF-8 path; move it through
                     // the W control-text APIs, keep the A calls as the
                     // invalid-UTF-8 fallback
-                    char path[MAX_PATH];
+                    char path[REGEDT_PATH_U8];
                     path[0] = 0;
                     WCHAR pathW[MAX_PATH];
                     pathW[0] = 0;
                     GetDlgItemTextW(HWindow, IDE_COMMAND, pathW, MAX_PATH);
-                    if (SplWToU8(pathW, path, MAX_PATH) == 0)
+                    if (SplWToU8(pathW, path, REGEDT_PATH_U8) == 0)
                         path[0] = 0; // feature 104: no code-page re-read (best fit); the dialog starts empty
                     char filter[2 * SAL_SHORTTEXT_U8];
                     LoadStrU8(IDS_EXEFILES, filter, _countof(filter));
@@ -1078,8 +1084,6 @@ CConfigDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                     {
                         if (SplU8ToW(path, pathW, MAX_PATH) > 0)
                             SetDlgItemTextW(HWindow, IDE_COMMAND, pathW);
-                        else
-                            SetDlgItemText(HWindow, IDE_COMMAND, path);
                     }
                 }
                 else if (cmd == 30)
@@ -1254,8 +1258,8 @@ void CExportDialog::Validate(CTransferInfoEx& ti)
         ti.ErrorOn(IDE_NAME);
     }
 
-    char buffer2[MAX_PATH];
-    ti.EditLine(IDE_FILE, buffer2, MAX_PATH);
+    char buffer2[REGEDT_PATH_U8];
+    ti.EditLine(IDE_FILE, buffer2, REGEDT_PATH_U8);
     if (strlen(buffer2) == 0)
     {
         SG->SalMessageBox(HWindow, LoadStr(IDS_EMPTY), LoadStr(IDS_ERROR), MB_ICONERROR);
@@ -1267,7 +1271,9 @@ void CExportDialog::Transfer(CTransferInfoEx& ti)
 {
     CALL_STACK_MESSAGE1("CExportDialog::Transfer()");
     ti.EditLineW(IDE_NAME, Path, MAX_FULL_KEYNAME);
-    ti.EditLine(IDE_FILE, File, MAX_PATH);
+    ti.EditLine(IDE_FILE, File, REGEDT_PATH_U8);
+    if (ti.Type == ttDataToWindow)
+        LimitPathField(HWindow, IDE_FILE);
 }
 
 INT_PTR
@@ -1285,23 +1291,23 @@ CExportDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         {
             // feature 010: the field holds a UTF-8 path; move it through the
             // W control-text APIs, keep the A calls as the invalid-UTF-8 fallback
-            char path[MAX_PATH];
+            char path[REGEDT_PATH_U8];
             path[0] = 0;
             WCHAR pathW[MAX_PATH];
             pathW[0] = 0;
             GetDlgItemTextW(HWindow, IDE_FILE, pathW, MAX_PATH);
-            if (SplWToU8(pathW, path, MAX_PATH) == 0)
+            if (SplWToU8(pathW, path, REGEDT_PATH_U8) == 0)
                 path[0] = 0; // feature 104: no code-page re-read (best fit); the dialog starts empty
             SG->SalPathRemoveBackslash(path);
             char filter[2 * SAL_SHORTTEXT_U8];
             LoadStrU8(IDS_REGFILES, filter, _countof(filter));
             if (AskForFileName(HWindow, NULL, filter, path, TRUE))
             {
-                SG->SalPathAddExtension(path, ".reg", MAX_PATH);
-                if (SplU8ToW(path, pathW, MAX_PATH) > 0)
+                // the name with the extension may be longer than Windows takes: said, never shown cut
+                if (SG->SalPathAddExtension(path, ".reg", REGEDT_PATH_U8) && SplU8ToW(path, pathW, MAX_PATH) > 0)
                     SetDlgItemTextW(HWindow, IDE_FILE, pathW);
                 else
-                    SetDlgItemText(HWindow, IDE_FILE, path);
+                    SplShowNameTooLongW(HWindow, NULL);
             }
             return TRUE;
         }

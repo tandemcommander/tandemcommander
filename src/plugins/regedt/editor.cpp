@@ -3,9 +3,9 @@
 
 #include "precomp.h"
 
-char Command[MAX_PATH];
-char Arguments[MAX_PATH];
-char InitDir[MAX_PATH];
+char Command[REGEDT_PATH_U8];
+char Arguments[REGEDT_PATH_U8];
+char InitDir[REGEDT_PATH_U8];
 
 const char* EXP_FULLNAME = "FullName";
 const char* EXP_DRIVE = "Drive";
@@ -446,7 +446,7 @@ static WCHAR* TextToWAlloc(const char* text)
 BOOL ExecuteEditor(const char* tempFile)
 {
     CALL_STACK_MESSAGE2("ExecuteEditor(%s)", tempFile);
-    char command[MAX_PATH];
+    char command[REGEDT_PATH_U8];
     char directory[3 * MAX_PATH]; // UTF-8 path (up to 3 bytes per character)
     char arguments[3 * MAX_PATH];
 
@@ -461,7 +461,7 @@ BOOL ExecuteEditor(const char* tempFile)
     int e1, e2;
 
     if (!SG->ValidateVarString(GetParent(), Command, e1, e2, ExpCommandVariables) ||
-        !ExpandCommand(Command, command, MAX_PATH, FALSE))
+        !ExpandCommand(Command, command, _countof(command), FALSE))
         return FALSE;
 
     if (!SG->ValidateVarString(GetParent(), InitDir, e1, e2, ExpInitDirVariables) ||

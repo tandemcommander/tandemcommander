@@ -3,9 +3,9 @@
 
 #pragma once
 
-extern char Command[MAX_PATH];
-extern char Arguments[MAX_PATH];
-extern char InitDir[MAX_PATH];
+extern char Command[REGEDT_PATH_U8]; // UTF-8
+extern char Arguments[REGEDT_PATH_U8];
+extern char InitDir[REGEDT_PATH_U8];
 
 extern CSalamanderVarStrEntry ExpCommandVariables[];
 extern CSalamanderVarStrEntry ExpArgumentsVariables[];

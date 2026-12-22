@@ -3,6 +3,6 @@
 
 #pragma once
 
-extern char LastExportPath[MAX_PATH];
+extern char LastExportPath[REGEDT_PATH_U8];
 
 BOOL ExportKey(LPWSTR fullName);

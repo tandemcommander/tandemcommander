@@ -3,7 +3,7 @@
 
 #include "precomp.h"
 
-char LastExportPath[MAX_PATH];
+char LastExportPath[REGEDT_PATH_U8]; // UTF-8
 
 // feature 486: the system folder (reg.exe) or the Windows folder (regedit.exe) with a trailing
 // backslash; FALSE + '*err' when it cannot be read - the export is then refused, a bare program
@@ -130,9 +130,9 @@ BOOL ExportKey(LPWSTR fullName)
     // feature 474: the policy DisableRegistryTools refuses the export before its dialog
     if (RefuseIfRegistryToolsBlocked(GetParent()))
         return FALSE;
-    char file[MAX_PATH];
+    char file[REGEDT_PATH_U8];
     strcpy(file, LastExportPath);
-    SG->SalPathAddBackslash(file, MAX_PATH);
+    SG->SalPathAddBackslash(file, _countof(file));
     while (1)
     {
         BOOL direct = FALSE;

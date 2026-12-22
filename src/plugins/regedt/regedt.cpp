@@ -39,6 +39,12 @@ const char* CONFIG_COMMAND = "Command";
 const char* CONFIG_ARGUMENTS = "Arguments";
 const char* CONFIG_INITDIR = "InitDir";
 const char* CONFIG_EXPORTDIR = "Last Export Directory";
+// feature 527: a text of MAX_PATH bytes and more is stored under a name of its own - versions up to 0.6.1
+// report an error when they read it under the old one
+const char* CONFIG_COMMAND_LONG = "Command Long";
+const char* CONFIG_ARGUMENTS_LONG = "Arguments Long";
+const char* CONFIG_INITDIR_LONG = "InitDir Long";
+const char* CONFIG_EXPORTDIR_LONG = "Last Export Directory Long";
 const char* CONFIG_TYPEDATECOLFW = "TypeDateColFW";
 const char* CONFIG_TYPEDATECOLW = "TypeDateColW";
 const char* CONFIG_DATATIMECOLFW = "DataTimeColFW";
@@ -429,6 +435,21 @@ BOOL CPluginInterface::Release(HWND parent, BOOL force)
     return ret;
 }
 
+// feature 527: see CONFIG_COMMAND_LONG; the key is cleared before every save (CPlugins::Save), so only one
+// of the two values exists. 'text' has REGEDT_PATH_U8 bytes and keeps its default when nothing is stored
+static void LoadPathText(HKEY regKey, const char* name, const char* longName, char* text, CSalamanderRegistryAbstract* registry)
+{
+    char value[REGEDT_PATH_U8];
+    if (registry->GetValue(regKey, longName, REG_SZ, value, _countof(value)) ||
+        registry->GetValue(regKey, name, REG_SZ, value, _countof(value)))
+        strcpy_s(text, REGEDT_PATH_U8, value);
+}
+
+static void SavePathText(HKEY regKey, const char* name, const char* longName, const char* text, CSalamanderRegistryAbstract* registry)
+{
+    registry->SetValue(regKey, strlen(text) < MAX_PATH ? name : longName, REG_SZ, text, -1);
+}
+
 void CPluginInterface::LoadConfiguration(HWND parent, HKEY regKey, CSalamanderRegistryAbstract* registry)
 {
     CALL_STACK_MESSAGE1("CPluginInterface::LoadConfiguration(, , )");
@@ -459,10 +480,10 @@ void CPluginInterface::LoadConfiguration(HWND parent, HKEY regKey, CSalamanderRe
             DialogWidth = DialogHeight = -1;
         }
         registry->GetValue(regKey, CONFIG_MAXIMIZED, REG_DWORD, &Maximized, sizeof(BOOL));
-        registry->GetValue(regKey, CONFIG_COMMAND, REG_SZ, Command, MAX_PATH);
-        registry->GetValue(regKey, CONFIG_ARGUMENTS, REG_SZ, Arguments, MAX_PATH);
-        registry->GetValue(regKey, CONFIG_INITDIR, REG_SZ, InitDir, MAX_PATH);
-        registry->GetValue(regKey, CONFIG_EXPORTDIR, REG_SZ, LastExportPath, MAX_PATH);
+        LoadPathText(regKey, CONFIG_COMMAND, CONFIG_COMMAND_LONG, Command, registry);
+        LoadPathText(regKey, CONFIG_ARGUMENTS, CONFIG_ARGUMENTS_LONG, Arguments, registry);
+        LoadPathText(regKey, CONFIG_INITDIR, CONFIG_INITDIR_LONG, InitDir, registry);
+        LoadPathText(regKey, CONFIG_EXPORTDIR, CONFIG_EXPORTDIR_LONG, LastExportPath, registry);
 
         registry->GetValue(regKey, CONFIG_TYPEDATECOLFW, REG_DWORD, &TypeDateColFW, sizeof(int));
         registry->GetValue(regKey, CONFIG_TYPEDATECOLW, REG_DWORD, &TypeDateColW, sizeof(int));
@@ -517,10 +538,10 @@ void CPluginInterface::SaveConfiguration(HWND parent, HKEY regKey, CSalamanderRe
     registry->SetValue(regKey, CONFIG_WIDTH, REG_DWORD, &DialogWidth, sizeof(int));
     registry->SetValue(regKey, CONFIG_HEIGHT, REG_DWORD, &DialogHeight, sizeof(int));
     registry->SetValue(regKey, CONFIG_MAXIMIZED, REG_DWORD, &Maximized, sizeof(BOOL));
-    registry->SetValue(regKey, CONFIG_COMMAND, REG_SZ, Command, -1);
-    registry->SetValue(regKey, CONFIG_ARGUMENTS, REG_SZ, Arguments, -1);
-    registry->SetValue(regKey, CONFIG_INITDIR, REG_SZ, InitDir, -1);
-    registry->SetValue(regKey, CONFIG_EXPORTDIR, REG_SZ, LastExportPath, -1);
+    SavePathText(regKey, CONFIG_COMMAND, CONFIG_COMMAND_LONG, Command, registry);
+    SavePathText(regKey, CONFIG_ARGUMENTS, CONFIG_ARGUMENTS_LONG, Arguments, registry);
+    SavePathText(regKey, CONFIG_INITDIR, CONFIG_INITDIR_LONG, InitDir, registry);
+    SavePathText(regKey, CONFIG_EXPORTDIR, CONFIG_EXPORTDIR_LONG, LastExportPath, registry);
 
     registry->SetValue(regKey, CONFIG_TYPEDATECOLFW, REG_DWORD, &TypeDateColFW, sizeof(int));
     registry->SetValue(regKey, CONFIG_TYPEDATECOLW, REG_DWORD, &TypeDateColW, sizeof(int));

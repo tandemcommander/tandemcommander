@@ -194,7 +194,7 @@ HRESULT CScriptInfo::LoadScript(IActiveScriptParse* pParse, EXECUTION_INFO* info
     LPOLESTR pszCode;
     EXCEPINFO ei;
     ULONG cch;
-    TCHAR szExpanded[MAX_PATH];
+    TCHAR szExpanded[SCRIPT_PATH_U8];
 
     if (!g_oAutomationPlugin.ExpandPath(m_szFileName, szExpanded,
                                         _countof(szExpanded)))
@@ -652,7 +652,7 @@ CScriptContainer* CScriptContainer::FirstChild(
     bool bFullPath)
 {
     CScriptContainer* pIter;
-    TCHAR szFullPath[MAX_PATH];
+    TCHAR szFullPath[SCRIPT_PATH_U8];
 
     if (m_pChild == NULL)
     {
@@ -861,7 +861,7 @@ int CScriptLookup::FillContainer(
     CSalamanderRegistryAbstract* registry)
 {
     HANDLE hFind;
-    TCHAR szPattern[MAX_PATH];
+    TCHAR szPattern[SCRIPT_PATH_U8];
     WIN32_FIND_DATAW fd; // enumerate on the W layer; the paths are UTF-8 (interface 104)
     int cScripts = 0;
 
@@ -926,7 +926,7 @@ int CScriptLookup::FillContainer(
             PTSTR pszExt = PathFindExtension(szName);
             if (pszExt && *pszExt && g_oScriptAssociations.FindEngineByExt(pszExt))
             {
-                TCHAR szFullPath[MAX_PATH];
+                TCHAR szFullPath[SCRIPT_PATH_U8];
                 StringCchCopy(szFullPath, _countof(szFullPath), pContainer->GetPath());
                 SalamanderGeneral->SalPathAppend(szFullPath, szName, _countof(szFullPath));
                 if (AddScriptFromFile(pContainer, szFullPath, hKey, registry))
@@ -1164,7 +1164,7 @@ int CScriptLookup::GetUniquier(
         DWORD dwIndex = 0;
         DWORD cchName;
         DWORD dwType;
-        TCHAR szPathRead[MAX_PATH];
+        TCHAR szPathRead[SCRIPT_PATH_U8];
         DWORD cbData;
 
         for (; res == NO_ERROR; dwIndex++)
@@ -1234,7 +1234,7 @@ int CScriptLookup::GetUniquier(
 UINT CScriptLookup::HashPath(__in_z PCTSTR pszPath)
 {
     UINT nHash;
-    TCHAR szCanonicalPath[MAX_PATH];
+    TCHAR szCanonicalPath[SCRIPT_PATH_U8];
 
     StringCchCopy(szCanonicalPath, _countof(szCanonicalPath), pszPath);
     CharLower(szCanonicalPath);

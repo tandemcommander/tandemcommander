@@ -133,8 +133,16 @@ public:
 
 // ****************************************************************************
 
+// feature 527: a file or folder of the dialogs is as long as Windows takes it there: MAX_PATH UTF-16
+// units, i.e. up to three bytes each in UTF-8
+#define REGEDT_PATH_U8 (3 * MAX_PATH)
+
+// 'title', 'filter' and 'buffer' (REGEDT_PATH_U8 bytes, in and out) are UTF-8
 BOOL AskForFileName(HWND parent, const char* title, const char* filter,
                     char* buffer, BOOL save = FALSE);
+
+// the edit field 'id' takes at most MAX_PATH - 1 units (EditLine sets the size of its buffer in bytes)
+void LimitPathField(HWND dialog, int id);
 
 BOOL RemoveFSNameFromPath(LPWSTR path);
 

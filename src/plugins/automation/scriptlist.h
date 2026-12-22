@@ -55,7 +55,7 @@ public:
     };
 
 private:
-    TCHAR m_szFileName[MAX_PATH];
+    TCHAR m_szFileName[SCRIPT_PATH_U8];
     TCHAR m_szDisplayName[64];
     CLSID m_clsidEngine;
     IActiveScript* m_pScript;
@@ -220,7 +220,7 @@ private:
     CScriptContainer* m_pChild;
     CScriptContainer* m_pParent;
     CScriptInfo* m_pScripts;
-    TCHAR m_szPath[MAX_PATH];
+    TCHAR m_szPath[SCRIPT_PATH_U8];
     PTSTR m_pszName;
 
     friend class CScriptLookup;

@@ -12,8 +12,11 @@
       FC       File Comparator: the settings with the encoding names
       CV       Code Viewer: the encoding menu (the name of a table holds U+010D)
       STORED   a conversion table saved by an older version ("Kamenicti - CP1250" with its letters) is found by the
-               File Comparator, the Code Viewer and DB Viewer, and kept in the configuration
+               File Comparator and the Code Viewer, and kept in the configuration; DB Viewer paints its
+               cells itself: a picture only (LONGTXT starts with the letters of the table, not of the code page)
       REG      Registry Editor: the context menu of the panel (picture only, the menu paints itself)
+      REGLEN   Registry Editor: a key exported to a file in a folder of 100 Chinese letters (about 160 UTF-16
+               units, over 300 bytes of UTF-8), the folder remembered and shown whole by the next start
       UND      Undelete: sizes in the list of volumes (NOT DRIVEN when the list needs an administrator)
       FTP      the wait window of a slow listing and the operation window of a slow download
     PASS = the wanted text is there with its letters; no text of the window holds U+FFFD or UTF-8 read in
@@ -172,6 +175,10 @@ try {
     Out ('gui527_probe: {0}, {1}, ANSI code page {2}' -f $Exe, (Get-Date -Format 'yyyy-MM-dd HH:mm'), [Text.Encoding]::Default.CodePage)
     $made = & $Python -I (Join-Path $Specs '522-plugin-encoding-strict\probe\img522.py') dbf ($Root + '\db\f.dbf') 2>&1
     Out ('fixture: ' + "$made")
+    # the bytes 91 A9 at the start of LONGTXT: other letters by the stored table than by the code page
+    $dbf = [IO.File]::ReadAllBytes($Root + '\db\f.dbf')
+    $dbf[$dbf.Length - 1035] = 0x91; $dbf[$dbf.Length - 1034] = 0xA9
+    [IO.File]::WriteAllBytes($Root + '\db\f.dbf', $dbf)
     WriteFile ($Root + '\ren\a.txt') 'a'; WriteFile ($Root + '\ren\b.txt') 'b'
     WriteFile ($Root + '\fc\a.txt') "one`r`ntwo`r`n"; WriteFile ($Root + '\fc\b.txt') "one`r`nthree`r`n"
     # a letter that is not UTF-8: only such a file is opened by the remembered table
@@ -281,6 +288,7 @@ try {
         $f = Join-Path $Tree 'settings\tandemcommander.reg'
         $t = [IO.File]::ReadAllText($f)
         $t = $t.Replace('"DefaultConvert"=""', ('"DefaultConvert"="' + $name + '"')).Replace('"Default Coding"=""', ('"Default Coding"="' + $name + '"'))
+        $t = $t.Replace('"Auto Select"=dword:00000001', '"Auto Select"=dword:00000000')   # DB Viewer: the default table, not the guess
         $t = [regex]::Replace($t, '"Encoding 0"=dword:\w+', '"Encoding 0"=dword:00000001')
         $t = [regex]::Replace($t, '"InputEnc 0"=dword:\w+', '"InputEnc 0"=dword:00000001')
         $t = [regex]::Replace($t, '"InputEnc Table 0"="[^"]*"', ('"InputEnc Table 0"="' + $name + '"'))
@@ -296,6 +304,7 @@ try {
         Run-Case 'STORED' ($Root + '\db') -Keep {
             param($id)
             $v = Open-ByCmd $id 742 20; Start-Sleep -Milliseconds 1200; Shot $v 'stored_db'
+            Row 'STORED' 'db viewer' 'SHOT' 'see the picture'
         }
         Run-Case 'STORED' ($Root + '\fc') -Keep {
             param($id)
@@ -315,6 +324,56 @@ try {
         }
         $n = [regex]::Matches([IO.File]::ReadAllText($f), [regex]::Escape($name) + '"').Count
         Row 'STORED' 'kept' (V ($n -ge 3)) ('names in the settings after three sessions: ' + $n)
+    }
+    if (Want 'REGLEN') {
+        Run-Case 'REGLEN' ($Root + '\cv') { param($id) }   # writes the settings with the menus of the plug-ins
+        $f = Join-Path $Tree 'settings\tandemcommander.reg'
+        # the hot key Ctrl+Shift+J for the menu item 4 (Export) of the Registry Editor (as the probe of 486)
+        $parts = [regex]::Split([IO.File]::ReadAllText($f), '(?m)^(?=\[)')
+        $plug = @($parts | Where-Object { $_ -match '"DLL"="regedt' } | ForEach-Object { [regex]::Match($_, '^\[(.*)\]').Groups[1].Value })
+        $hit = 0
+        for ($i = 0; $i -lt $parts.Count; $i++) {
+            if ($plug.Count -and $parts[$i].StartsWith('[' + $plug[0] + '\Menu\') -and $parts[$i] -match '"ID"=dword:00000004') {
+                $parts[$i] = [regex]::Replace($parts[$i], '(?m)^"HotKey"=.*\r?\n', '').TrimEnd() + "`r`n`"HotKey`"=dword:0001034a`r`n`r`n"; $hit++
+            }
+        }
+        [IO.File]::WriteAllText($f, ($parts -join ''), (New-Object Text.UnicodeEncoding($false, $true)))
+        Out ('      menu items given the hot key: ' + $hit)
+        $long = $Root + '\' + ($Chi * 100)
+        NewDir $long
+        function Open-Export([int]$id) {
+            $known = Get-Tops $id
+            [void][Drv522]::ModKey((Get-LeftList $id), 0x4A, 3)
+            $d = New-Tops $id $known 8 { param($h) (Find-Ctl $h 102) -ne [IntPtr]::Zero }
+            if ($d -eq [IntPtr]::Zero) { throw 'the Export dialog did not open' }
+            Start-Sleep -Milliseconds 400
+            return $d
+        }
+        Run-Case 'REGLEN' ($Root + '\cv') -Keep {
+            param($id)
+            $d = Open-Export $id
+            [void][Drv098f]::SetText((Find-Ctl $d 101), 'reg:\HKEY_CURRENT_USER\Console', 5000)
+            [void][Drv098f]::SetText((Find-Ctl $d 102), ($long + '\k.reg'), 5000)
+            $known = Get-Tops $id
+            Click (Buttons $d | Where-Object { [Drv098f]::GetDlgCtrlID($_) -eq 1 } | Select-Object -First 1)
+            $sw = [Diagnostics.Stopwatch]::StartNew(); $m = @()
+            while ($sw.Elapsed.TotalSeconds -lt 12 -and -not [IO.File]::Exists($LP + $long + '\k.reg') -and -not $m.Count) {
+                Start-Sleep -Milliseconds 200
+                $m = @(Get-Tops $id | Where-Object { $known -notcontains $_ -and [Drv098f]::IsWindowVisible($_) })
+            }
+            Start-Sleep -Milliseconds 800
+            $says = @($m | ForEach-Object { (Texts $_) -join ' / ' }) -join ' || '
+            $there = [IO.File]::Exists($LP + $long + '\k.reg')
+            Row 'REGLEN' 'export' (V $there) ('file written: {0}; windows: {1}' -f $there, (Esc $says))
+        }
+        $t = [IO.File]::ReadAllText($f)
+        Row 'REGLEN' 'stored' (V ($t.Contains('"Last Export Directory Long"="' + $long.Replace('\', '\\') + '"') -and $t -notmatch '"Last Export Directory"="[^"]')) 'the long folder under its own name, nothing under the old one'
+        Run-Case 'REGLEN' ($Root + '\cv') -Keep {
+            param($id)
+            $d = Open-Export $id
+            $have = [Drv098f]::GetText((Find-Ctl $d 102), 3000)
+            Row 'REGLEN' 'next start' (V ($have -ceq ($long + '\'))) ('the field: ' + (Esc $have))
+        }
     }
     Run-Case 'REG' ($Root + '\cv') {
         param($id)

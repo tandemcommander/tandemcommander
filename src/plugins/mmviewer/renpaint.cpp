@@ -26,6 +26,15 @@ static COLORREF rgbTC = RGB(0x0, 0x0, 0x0);
 static COLORREF rgbHeaderTC = RGB(0x0, 0x0, 0x0);
 #endif
 
+// feature 527: a text of the output - a UTF-8 file name (the header) or code-page text of a parser
+static void DrawTextU8OrCp(HDC hDC, const char* text, RECT* r, UINT format)
+{
+    WCHAR* w = SplDisplayTextToWAlloc(text);
+    if (w != NULL)
+        DrawTextW(hDC, w, (int)wcslen(w), r, format);
+    free(w);
+}
+
 //****************************************************************************
 //
 // CRendererWindow
@@ -50,7 +59,7 @@ int CRendererWindow::ComputeExtents(HDC hDC, SIZE& s, BOOL value, BOOL computeHe
         {
             const char* str = value ? item->Value : item->Name;
             SelectObject(hDC, value ? HBoldFont : HNormalFont);
-            DrawText(hDC, str, (int)strlen(str), &r, DT_CALCRECT | DT_SINGLELINE | DT_WORDBREAK | DT_LEFT);
+            DrawTextU8OrCp(hDC, str, &r, DT_CALCRECT | DT_SINGLELINE | DT_WORDBREAK | DT_LEFT);
 
             if (s.cx < r.right)
                 s.cx = r.right;
@@ -62,7 +71,7 @@ int CRendererWindow::ComputeExtents(HDC hDC, SIZE& s, BOOL value, BOOL computeHe
         else if (item->Name && computeHeaderWidth) // compute the required header width (sometimes it can be wider than name+value together)
         {
             SelectObject(hDC, HBoldFont);
-            DrawText(hDC, item->Name, (int)strlen(item->Name), &r, DT_CALCRECT | DT_SINGLELINE | DT_LEFT);
+            DrawTextU8OrCp(hDC, item->Name, &r, DT_CALCRECT | DT_SINGLELINE | DT_LEFT);
 
             if (headerWidth < r.right)
                 headerWidth = r.right;
@@ -144,7 +153,9 @@ void CRendererWindow::Paint(HDC hDC, BOOL moveEditBoxes, DWORD deferFlg)
                 SetTextColor(hDC, ((item->Flags & OIF_HEADER) == 0) ? rgbTC : rgbHeaderTC);
                 SetBkColor(hDC, ((item->Flags & OIF_HEADER) == 0) ? rgbBC : rgbHeaderBC);
                 SelectObject(hDC, ((item->Flags & OIF_HEADER) == 0) ? HNormalFont : HBoldFont);
-                ExtTextOut(hDC, startH + 5, y + 1, ETO_CLIPPED | ETO_OPAQUE, &rct, item->Name, lstrlen(item->Name), NULL);
+                WCHAR* nameW = SplDisplayTextToWAlloc(item->Name); // feature 527: the header is a UTF-8 file name
+                ExtTextOutW(hDC, startH + 5, y + 1, ETO_CLIPPED | ETO_OPAQUE, &rct, nameW != NULL ? nameW : L"", nameW != NULL ? (UINT)wcslen(nameW) : 0, NULL);
+                free(nameW);
 
                 ExcludeClipRect(hDC, rct.left, rct.top, rct.right, rct.bottom);
             }

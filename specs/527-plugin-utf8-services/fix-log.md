@@ -41,7 +41,7 @@ ZIP; switched off or samples: Automation, Checkver, DemoPlug, MMViewer, UnMIME, 
 (each built once by msbuild; they are not in the solution build).
 
 `probe/gui527_probe.ps1` (hidden desktop, a portable copy with a private configuration, languages patched so that every `e` is U+0436
-and every `o` U+4E2D): **23 PASS, 0 FAIL** on the final build - `probe/result_gui_after.txt`. The same probe on the program before
+and every `o` U+4E2D): **29 PASS, 0 FAIL** on the build after review 1 (23 of 23 before it, without the REGLEN rows) - `probe/result_gui_after.txt`. The same probe on the program before
 the change: **4 FAIL** - `probe/before/gui_base.txt`:
 
 | Row | Before | After |
@@ -56,7 +56,8 @@ the FTP row fails partly because of unpatched texts (`s?c` is the real part). Fi
 their own conversions were right before, the feature removed them.
 
 Stored names (rows STORED): a table name saved by an older version is checked in the Code Viewer's menu, shown by File Comparator, and
-still in the settings after three sessions.
+still in the settings after three sessions. DB Viewer paints its cells itself: the bytes 91 A9 of the fixture are shown as
+U+017E U+0159 (the stored table), not as the characters of code page 1250 (read from the picture).
 
 ## The guards (T021-T024)
 
@@ -69,6 +70,10 @@ still in the settings after three sessions.
   (`probe/result_services_after.txt`).
 
 ## Findings fixed on the way (severity 5 or less)
+
+- Automation (off): a script folder picked with up to 779 bytes was copied into 260 bytes - one size for the whole chain now.
+- Multimedia Viewer (off): the header (a UTF-8 file name) was painted through the code page; the message about a file that cannot be opened
+  mixed code page and UTF-8 (the parked item `mmviewer-open-error-name-mojibake` describes it, status not changed).
 
 - FTP: the target path of an operation and the path of the free-space thread were cut to MAX_PATH bytes; the caption of the Operations
   window was read and written in the code page. A target path that older versions cannot read is stored as *Target Path Long*.
@@ -113,3 +118,22 @@ All worked into `contracts/plugin-api-112.md`:
   name is always a separator, which characters a comparison skips.
 
 Second reading of the revised contract by the same reviewer: no MUST; 2 SHOULD and 5 NOTE (wording) worked in.
+
+### The whole feature, round 1 (2026-12-22)
+
+One independent reviewer: 1 MUST, 1 SHOULD, 5 NOTE; `codex` (read-only, input only): 8 claims; `agy` at its usage limit.
+
+- **M1** (also codex 4) Registry Editor refused an exported file or an external editor of more than 259 *bytes* of UTF-8 - fixed: file, last folder,
+  editor, arguments and folder hold MAX_PATH UTF-16 units; the fields take MAX_PATH - 1 units; a value older versions cannot read is
+  stored as *Command Long*, *Arguments Long*, *InitDir Long*, *Last Export Directory Long* (the program clears the key before each save, so
+  only one of the two exists). Probe rows REGLEN: a key exported into a folder of 100 Chinese letters - before the fix "file name too long", nothing
+  written; after it the file is there and the next start shows the folder whole. A name that `.reg` makes too long is refused with a message.
+- **S1** the comment of `CheckAndCreateDirectory` says that the text for a too long `dir` is code page (the answer of the old service is unchanged).
+- **N1** the DB Viewer row of STORED is honest now (picture, a fixture whose letters differ). **N2** accepted: these File Comparator rows prove
+  only that no broken letters appear. **N3** UnRAR (off): bounded by its library. **N4** closing step.
+- codex 1, 5, 6 confirmed, fixed (see *Findings fixed on the way*). Not followed, reachable only with a hand-written `convert.cfg` or a
+  foreign translation file: 2 (two table names of 199 bytes that differ in the last byte), 3 (an encoding name over 100 bytes is cut by the
+  recogniser, as in the old service), 7 (a plural text over 1500 bytes), 8 (a regular-expression error over 599 bytes shows no text).
+- Dialogs that ask for a file or folder through the older helper `SplGetFileNameU8` / `SplBrowseForFolderU8` with a buffer of MAX_PATH bytes
+  (FTP logs and server types, PictView, Undelete, Batch Rename) refuse such a path as before; they call no service of this feature. They belong to
+  the open item `folder-picker-other-dialogs-refuses-over-259-bytes`, which got a log line naming them.

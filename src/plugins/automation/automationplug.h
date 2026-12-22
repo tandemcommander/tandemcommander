@@ -96,7 +96,7 @@ protected:
 
     struct DIRECTORY_INFO
     {
-        TCHAR szDirectory[MAX_PATH];
+        TCHAR szDirectory[SCRIPT_PATH_U8];
 
         void Set(PCTSTR pszDirectory)
         {

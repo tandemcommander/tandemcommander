@@ -384,6 +384,11 @@ BOOL CBuffer::Reserve(int size)
 
 // ****************************************************************************
 
+void LimitPathField(HWND dialog, int id)
+{
+    SendDlgItemMessageW(dialog, id, EM_LIMITTEXT, MAX_PATH - 1, 0);
+}
+
 BOOL AskForFileName(HWND parent, const char* title, const char* filter, char* buffer, BOOL save)
 {
     CALL_STACK_MESSAGE4("AskForFileName(, %s, %s, , %d)", title, filter, save);
@@ -422,13 +427,13 @@ BOOL AskForFileName(HWND parent, const char* title, const char* filter, char* bu
 
     BOOL ret = save ? SG->SafeGetSaveFileNameW(&ofnW) : SG->SafeGetOpenFileNameW(&ofnW);
     if (!ret && CommDlgExtendedError() == FNERR_BUFFERTOOSMALL)
-        SplShowNameTooLong(parent, title);
-    if (ret && SplWToU8(fileNameW, buffer, MAX_PATH) == 0)
-    {   // feature 104: the UTF-8 form does not fit the caller's buffer - refused, never
+        SplShowNameTooLongW(parent, titleW);
+    if (ret && SplWToU8(fileNameW, buffer, REGEDT_PATH_U8) == 0)
+    {   // feature 104 (527: cannot happen, MAX_PATH units always fit): refused, never
         // degraded to the code page (WideCharToMultiByte(CP_ACP, 0) is best fit: a look-alike
         // existing .reg file was overwritten by the export)
         buffer[0] = 0;
-        SplShowNameTooLong(parent, title);
+        SplShowNameTooLongW(parent, titleW);
         ret = FALSE;
     }
     free(filterW);

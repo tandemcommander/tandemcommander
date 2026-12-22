@@ -23,7 +23,7 @@ extern CSalamanderGeneralAbstract* SalamanderGeneral;
 const _TCHAR CAutomationConfigDialog::SublassPropName[] = _T("AutCfgDlg");
 
 // feature 527: the script folders are UTF-8, the list is used as UTF-16
-static const int DIR_TEXT_SIZE = 3 * MAX_PATH; // MAX_PATH units of UTF-16 as UTF-8
+static const int DIR_TEXT_SIZE = SCRIPT_PATH_U8;
 
 static void SetDirText(HWND hwndList, int iItem, const char* dirU8)
 {

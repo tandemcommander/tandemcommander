@@ -977,7 +977,8 @@ public:
     // nedovoli vytvorit adresar s mezerou na zacatku jmena (Windowsum to nevadi, ale je to
     // potencialne nebezpecne, napr. Explorer to taky nedovoluje)
     // mozne volat z libovolneho threadu
-    // encoding: dir - UTF-8; errBuf (out) - UTF-8; firstCreatedDir (out) - UTF-8
+    // encoding: dir - UTF-8; errBuf (out) - UTF-8 (the text for a 'dir' longer than SAL_MAX_PATH_UTF8 - 1
+    // bytes: code page); firstCreatedDir (out) - UTF-8
     virtual BOOL WINAPI CheckAndCreateDirectory(const char* dir, HWND parent = NULL, BOOL quiet = TRUE,
                                                 char* errBuf = NULL, int errBufSize = 0,
                                                 char* firstCreatedDir = NULL, BOOL manualCrDir = FALSE) = 0;

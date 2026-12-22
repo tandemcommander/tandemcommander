@@ -53,3 +53,4 @@ shared engines* (contract, `spl_vers.h`).
 
 - 2026-12-22 — created (source leftover:524)
 - 2026-12-22 — narrowed to the plug-in interface: the core callers were done in feature 524 (review round 1)
+- 2026-12-22 — feature 527: interface 112 has GetTargetDirectoryU8 with the size of the buffer; callers of SplGetFileNameU8 / SplBrowseForFolderU8 that still pass MAX_PATH bytes: ftp ctrlcon2, dialogs2, dialogs3, dialogs4, pictview dialogs, undelete dialogs and fs2, renamer utils
