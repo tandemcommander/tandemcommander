@@ -151,7 +151,7 @@ A user searches a Unicode table (CSV in UTF-8 or UTF-16) for a word in any langu
 
 - **FR-010**: A content search MUST find the typed text in UTF-8, UTF-16 LE, UTF-16 BE and system-code-page files, plain and as a regular expression, with *Case sensitive* and *Whole words* as clarified.
 - **FR-011**: Hex mode MUST search bytes as before.
-- **FR-012**: Every file found before for an unchanged search MUST still be found.
+- **FR-012**: Every file found before for an unchanged search MUST still be found, except where the old answer came from reading the bytes of a letter as separate characters ("." or *Whole words* next to a letter outside ASCII in a UTF-8 file).
 - **FR-013**: The time of a search over ASCII files MUST NOT rise noticeably (SC-004).
 
 **DB Viewer**
