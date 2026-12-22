@@ -149,3 +149,21 @@ A new reviewer: 1 MUST, 3 NOTE.
   its list clears the key itself. Probe rows `stored short` and `after an older version`: FAIL on the build of round 1, PASS now.
 - **N1** Automation: two more places hold the longer script path; item and panel paths there are as before. **N2** the Multimedia Viewer's stack
   buffer of a viewed name has its own parked item (`mmviewer-a-file-path-over-259-bytes-overflows-a-stack-buffer`). **N3** closing step.
+
+### The whole feature, round 3 (2026-12-22)
+
+A new reviewer: **no MUST**, 1 SHOULD, 5 NOTE, the highest severity 3.
+
+- **S1**, **N5** the commented examples of DemoPlug and one comment of Checkver still named the old services - corrected (the item asks that the
+  sources show the right way). Only comments; not compiled as code.
+- **N3**, **N4** `architecture/06` names `CSalamanderREGEXPSearchData` and, like `doc/plugin-vnext-migration.md`, says which texts are still code page.
+- **N1**, **N2** `check_plugin_services.py` can overlook a call after `L' '` and in a macro; nothing is hidden today (all files scanned
+  again by the reviewer) - Inbox item `the-plug-in-service-check-can-overlook-a-call-after-a-wide`.
+
+### Probe note: the FTP case and Windows Firewall
+
+The FTP case ran in active mode, so the program listened for the data connection, and Windows showed its firewall question on the
+maintainer's desktop for every new path of the exe. The case now sets *Passive Mode* in the probe's private settings and has a row
+`passive` that counts the listening sockets of the program during the download. Run alone on the build of review 2 at a path used
+before: 4 PASS, 0 FAIL, 0 listening sockets seen. `probe/result_gui_after.txt` is the earlier full run (active mode, without this row).
+No firewall rule was changed.

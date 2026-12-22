@@ -202,8 +202,8 @@ CPluginInterfaceForMenuExt::ExecuteMenuItem(CSalamanderForOperationsAbstract* sa
       SalamanderGeneral->RepaintChangedItems(PANEL_SOURCE);
 */
         /*
-      char diskSize[100];
-      SalamanderGeneral->PrintDiskSize(diskSize, 123456, 1);
+      char diskSize[SAL_SHORTTEXT_U8];
+      SalamanderGeneral->PrintDiskSizeU8(diskSize, _countof(diskSize), CQuadWord(123456, 0), 1);
 
       BOOL b1 = SalamanderGeneral->HasTheSameRootPath("c:\\path1", "c:\\path2");
 
@@ -239,8 +239,8 @@ CPluginInterfaceForMenuExt::ExecuteMenuItem(CSalamanderForOperationsAbstract* sa
       SalamanderGeneral->SalUpdateDefaultDir(TRUE);
       if (!SalamanderGeneral->SalGetFullName(path, &errTextID, "c:\\junk", nextFocus))
       {
-        char buf[200];
-        SalamanderGeneral->GetGFNErrorText(errTextID, buf, 200);
+        char buf[SAL_SHORTTEXT_U8];
+        SalamanderGeneral->GetGFNErrorTextU8(errTextID, buf, _countof(buf));
       }
 
       char buffer[50];
@@ -282,36 +282,37 @@ CPluginInterfaceForMenuExt::ExecuteMenuItem(CSalamanderForOperationsAbstract* sa
       }
 */
         /*
-      char path[MAX_PATH];
-      BOOL havePath = SalamanderGeneral->GetTargetDirectory(parent, parent, "Change Directory",
-                                                            "Select the directory you want to visit.",
-                                                            path, FALSE, "C:\\");
+      CSalMaxPathBuffer path; // UTF-8, any length Windows allows
+      BOOL havePath = path != NULL &&
+                      SalamanderGeneral->GetTargetDirectoryU8(parent, "Change Directory",
+                                                              "Select the directory you want to visit.",
+                                                              path, path.Size(), FALSE, "C:\\");
 */
         /*
       int index = 0;
       const char *name, *table;
-      while (SalamanderGeneral->EnumConversionTables(parent, &index, &name, &table))
+      while (SalamanderGeneral->EnumConversionTablesU8(parent, &index, &name, &table))
       {
         TRACE_I("Conversion: " << (name == NULL ? "separator" : name));
       }
 */
         /*
-      char codePage[101];
-      SalamanderGeneral->GetWindowsCodePage(NULL, codePage);
+      char codePage[SAL_SHORTTEXT_U8];
+      SalamanderGeneral->GetWindowsCodePageU8(NULL, codePage, _countof(codePage));
       if (codePage[0] != 0)  // only if WindowsCodePage is known
       {
-        char conversion[200];
+        char conversion[2 * SAL_SHORTTEXT_U8];
         strcpy(conversion, "ISO-8859-2");  // original encoding (iso-2 in this example)
         strcat(conversion, codePage);  // append the destination encoding
         char table[256];
-        if (SalamanderGeneral->GetConversionTable(NULL, table, conversion))
+        if (SalamanderGeneral->GetConversionTableU8(NULL, table, conversion, NULL, 0))
         {
           char buf[20] = "ľlu»oučký kůň";   // text to convert
 
           // RecognizeFileType test: verify whether 'buf' is detected as text with the ISO-2 code page
           BOOL isText;
-          char recCodePage[101];
-          SalamanderGeneral->RecognizeFileType(NULL, buf, strlen(buf), FALSE, &isText, recCodePage);
+          char recCodePage[SAL_SHORTTEXT_U8];
+          SalamanderGeneral->RecognizeFileTypeU8(NULL, buf, strlen(buf), FALSE, &isText, recCodePage, _countof(recCodePage));
 
           char *s = buf;
           while (*s != 0)   // perform the conversion

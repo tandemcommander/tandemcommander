@@ -425,8 +425,16 @@ try {
         $sw = [Diagnostics.Stopwatch]::StartNew(); $up = $false
         while ($sw.Elapsed.TotalSeconds -lt 15 -and -not $up) { Start-Sleep -Milliseconds 300; try { $c = New-Object Net.Sockets.TcpClient('127.0.0.1', $Port); $c.Close(); $up = $true } catch { } }
         if (-not $up) { throw 'the FTP server did not start' }
+        # passive mode: the program must never listen - Windows asks about a listening program in a firewall window on the
+        # real desktop, once for every new path of the exe
+        Set-Settings
+        $f = Join-Path $Tree 'settings\tandemcommander.reg'
+        $k = '[HKEY_CURRENT_USER\Software\Tandem Commander\Settings\Plugins Configuration'
+        [IO.File]::AppendAllText($f, "$k]`r`n`r`n$k\FTP]`r`n`"Passive Mode`"=dword:00000001`r`n`r`n", (New-Object Text.UnicodeEncoding($false, $false)))
+        $script:Listens = 0
     }
-    Run-Case 'FTP' ($Root + '\dl') {
+    function Watch-Listen([int]$id) { $script:Listens += @(Get-NetTCPConnection -State Listen -OwningProcess $id -ErrorAction SilentlyContinue).Count }
+    Run-Case 'FTP' ($Root + '\dl') -Keep {
         param($id)
         $list = Do-ChangeDir $id ('ftp://u:p@127.0.0.1:' + $Port + '/')
         $sw = [Diagnostics.Stopwatch]::StartNew(); $quiet = [Diagnostics.Stopwatch]::StartNew(); $shown = @()
@@ -438,6 +446,7 @@ try {
                 if ($b) { Click $b }
                 $quiet.Restart()
             }
+            Watch-Listen $id
             Start-Sleep -Milliseconds 250
         }
         Shot (Get-Main $id) 'ftp_panel'
@@ -456,9 +465,10 @@ try {
         Start-Sleep -Milliseconds 5000; Shot $op 'ftp_oper'
         Judge 'FTP' 'operation' (Texts $op) @((X 'KB of'), (X '^\d+ sec'), (X 'total transfer rate')) -Static
         $sw = [Diagnostics.Stopwatch]::StartNew()
-        while ($sw.Elapsed.TotalSeconds -lt 60 -and [Drv098f]::IsWindow($op)) { Start-Sleep -Milliseconds 300 }
+        while ($sw.Elapsed.TotalSeconds -lt 60 -and [Drv098f]::IsWindow($op)) { Watch-Listen $id; Start-Sleep -Milliseconds 300 }
         $got = if ([IO.File]::Exists($Root + '\dl\big.bin')) { (New-Object IO.FileInfo($Root + '\dl\big.bin')).Length } else { -1 }
         Row 'FTP' 'file' (V ($got -eq 1200000)) ('downloaded bytes ' + $got)
+        Row 'FTP' 'passive' (V ($script:Listens -eq 0)) ('listening sockets of the program seen: ' + $script:Listens)
     }
 }
 catch { Out ('PROBE ERROR: ' + $_.Exception.Message + ' @ ' + $_.ScriptStackTrace); $script:Rows += [pscustomobject]@{ Verdict = 'FAIL' } }

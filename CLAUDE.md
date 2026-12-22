@@ -32,7 +32,7 @@ add *Recent Changes* / *Active Technologies* sections.
 - **Tandem Commander 0.6.1** (internal build 200, release dated 2026-12-18;
   carries features 471–513; previous: 0.6.0 / build 199 / tag
   `v0.6.0`). Plugin interface version (`LAST_VERSION_OF_SALAMANDER`) **107**
-  in 0.1.10, **108** in 0.3.0 (245), **109** in 0.4.0 (428), **110** (432), **111** in the tree (449) — independent,
+  in 0.1.10, **108** in 0.3.0 (245), **109** in 0.4.0 (428), **110** (432), **111** (449), **112** in the tree (527) — independent,
   changes only with the plugin API.
 - **A release** sets the nine *Release records* of `backlog/RELEASE.md`
   (version and build in `spl_vers.h`, `MyAppVersion`, the changelog section,
@@ -183,6 +183,8 @@ Each is one line of a longer story; the number is the feature whose entry in
   `src/common/webhost/` and is never copied (081, 085).
 - Shared rules for projects that cannot compile a `.cpp` from `src/common`
   (ZIP and other plugins) are header-only.
+- A plug-in of the tree calls the `U8` / `W` services of interface 112, never the code-page ones they replace;
+  `tools/check_plugin_services.py` fails the build (527). A new service states its encoding (`// encoding:`).
 - In Dark a winliblt dialog or page gets `WM_NOTIFY` from its themed controls before its own
   `WM_INITDIALOG` (theming runs first): its handlers never touch state that init creates unchecked (513).
 

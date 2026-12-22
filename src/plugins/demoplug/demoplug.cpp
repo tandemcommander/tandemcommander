@@ -535,9 +535,9 @@ CPluginInterfaceAbstract* WINAPI SalamanderPluginEntry(CSalamanderPluginEntryAbs
     // test module enumeration
     /*
   int index = 0;
-  char module[MAX_PATH];
-  char version[MAX_PATH];
-  while (SalamanderGeneral->EnumInstalledModules(&index, module, version))
+  char module[SAL_SHORTTEXT_U8];
+  char version[SAL_SHORTTEXT_U8];
+  while (SalamanderGeneral->EnumInstalledModulesU8(&index, module, _countof(module), version, _countof(version)))
   {
     TRACE_I("Module " << module << ", version " << version);
   }

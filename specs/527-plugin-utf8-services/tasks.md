@@ -46,7 +46,7 @@ Each plug-in is one commit with its own check with letters outside the code page
 
 - [X] T024 Encoding guard, builds (normal and portable), `saltests`, all probes; results in `fix-log.md`
 - [X] T025 Backlog item for the captions and column names taken only in the code page
-- [ ] T026 Independent review of the whole feature; findings worked in
+- [X] T026 Independent review of the whole feature; findings worked in
 
 ## Dependencies
 

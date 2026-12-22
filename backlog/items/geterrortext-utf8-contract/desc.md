@@ -7,11 +7,11 @@ area: plugin-api
 source: review:068
 who: agent
 created: 2026-08-24
-updated: 2026-11-06
+updated: 2026-12-22
 verified: -
 effort: S
 feature: -
-related: [plugin-ansi-services-interface-decision]
+related: []
 depends-on: []
 reason: minor finding (severity 2) parked in the one-time cleanup of Next; reopen when it bothers a user or the area is worked on; maintainer 2026-11-06
 ---
@@ -45,3 +45,4 @@ The interface question for the other code-page services (B-5) is `plugin-ansi-se
 - 2026-10-17 — moved to Next position 39
 - 2026-10-17 — migration review S3: Problem narrowed to the SDK statement; Evidence names 130 / 134; Expected / Approach rewritten
 - 2026-11-06 — moved to Parked: minor finding (severity 2) parked in the one-time cleanup of Next; reopen when it bothers a user or the area is worked on; maintainer 2026-11-06
+- 2026-12-22 — related item plugin-ansi-services-interface-decision done in feature 527

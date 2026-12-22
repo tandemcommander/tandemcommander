@@ -27,7 +27,7 @@ DWORD LoadedScriptSize = 0;
 
 class CModules;
 
-class CSalModuleInfo // modules returned by CSalamanderGeneral::EnumInstalledModules
+class CSalModuleInfo // modules returned by CSalamanderGeneral::EnumInstalledModulesU8
 {
 public:
     CSalModuleInfo();

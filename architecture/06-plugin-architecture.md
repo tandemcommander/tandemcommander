@@ -278,7 +278,7 @@ SDK - see `doc/plugin-vnext-migration.md` and
 
 Every version after 104 is a pure append at the end of a core-implemented
 class (`CSalamanderGeneralAbstract`; 108: `CSalamanderPluginEntryAbstract`;
-112: also `CGUIProgressBarAbstract`)
+112: also `CGUIProgressBarAbstract` and `CSalamanderREGEXPSearchData`)
 plus new classes, constants and comments, so a plugin built
 for 104 or later loads into any later core unchanged. In-tree plugins are
 built against the current version and require a core that has it. The
@@ -324,7 +324,10 @@ suffix `U8` or `W` at the end of its interface; the old service keeps its place,
 signature and answer for plug-ins built earlier and is marked in the header
 ("kept for plug-ins built for an older version; use ..."). The comment
 `// encoding:` at every service of the SDK headers (legend in `spl_base.h`) says
-what its texts are; `specs/527-plugin-utf8-services/service-encodings.tsv` is the
+what its texts are. A few texts a plug-in hands over are still code page only: names and
+descriptions of panel columns, titles of `DialogError` / `DialogQuestion`, the check box
+text of the message box, the text of an empty panel, registry key names.
+`specs/527-plugin-utf8-services/service-encodings.tsv` is the
 same list as a table. A too small buffer is refused, never filled with a cut text;
 the exact rule is at each service. Names of conversion tables stored by an earlier
 version are recognised by `GetConversionTableU8`. Plug-ins of the tree call only

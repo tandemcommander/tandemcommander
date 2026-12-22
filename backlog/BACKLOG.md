@@ -13,13 +13,12 @@ procedure: `RELEASE.md`.
 
 Last triaged: 2026-12-21
 
-Go to: [In progress](#in-progress) (1) · [Next](#next) (199) · [Decisions for the maintainer](#decisions-for-the-maintainer) (32) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (80) · [Parked](#parked) (50) · [Rejected](#rejected) (45) · [Legend](#legend)
+Go to: [In progress](#in-progress) (0) · [Next](#next) (199) · [Decisions for the maintainer](#decisions-for-the-maintainer) (32) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (81) · [Parked](#parked) (50) · [Rejected](#rejected) (45) · [Legend](#legend)
 
 ## In progress
 
 | # | Item | Type | Sev | Area | Feature |
 |---|---|---|---|---|---|
-| 1 | [Plug-in services get UTF-8 or wide variants beside the code-page ones](items/plugin-ansi-services-interface-decision/desc.md) | improvement | 4 | plugin-api | 527 |
 
 ## Next
 
@@ -453,6 +452,7 @@ Go to: [In progress](#in-progress) (1) · [Next](#next) (199) · [Decisions for 
 | [Captions, check box texts and column names of plug-ins are taken only in the code page](items/plug-in-captions-and-column-names-only-in-the-code-page/desc.md) | improvement | 3 | plugin-api | measure:527 | 2026-12-22 |
 | [Operation progress line and archiver program name cut at fixed byte buffers](items/progress-line-and-archiver-program-name-cut-at-fixed-bytes/desc.md) | bug | 1 | long-paths | review:524 | 2026-12-22 |
 | [Regression suite: Ctrl+C in the tree view and an end-to-end control of the needless exact-path check](items/regression-suite-ctrl-c-in-the-tree-view-and-an-end-to-end/desc.md) | tech-debt | 2 | tooling | review:523 | 2026-12-22 |
+| [The plug-in service check can overlook a call after a wide character constant or in a macro](items/the-plug-in-service-check-can-overlook-a-call-after-a-wide/desc.md) | tech-debt | 2 | build-release | review:527 | 2026-12-22 |
 | [Tree view refuses an expanded folder whose path below the root has 780 bytes or more](items/tree-view-limit-of-780-bytes-below-the-root/desc.md) | improvement | 3 | long-paths | review:525 | 2026-12-22 |
 
 ## Parked
