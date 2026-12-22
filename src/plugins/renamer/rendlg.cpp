@@ -1328,12 +1328,13 @@ void CRenamerDialog::ReloadSourceFiles()
 
         if (SourceFiles.Count > 0)
         {
-            char buf[200];
-            // code-page text (the core loads the template with LoadStr for a plug-in) - the A call
-            // below is the right one (checked in feature 131)
-            SG->ExpandPluralFilesDirs(buf, 200, SourceFiles.Count - dirs, dirs,
-                                      epfdmNormal, FALSE);
-            SetDlgItemText(HWindow, IDS_COUNT, buf);
+            char buf[SAL_SHORTTEXT_U8];
+            WCHAR bufW[SAL_SHORTTEXT_U8];
+            SG->ExpandPluralFilesDirsU8(buf, _countof(buf), SourceFiles.Count - dirs, dirs,
+                                        epfdmNormal, FALSE);
+            if (SplU8ToW(buf, bufW, _countof(bufW)) == 0)
+                bufW[0] = 0;
+            SetDlgItemTextW(HWindow, IDS_COUNT, bufW);
         }
         else
             SetDlgItemText(HWindow, IDS_COUNT, "");
