@@ -55,12 +55,24 @@ CColumDataItem* GetStdColumn(int i, BOOL isDisk)
 
 BOOL CFilesWindow::ParsePath(char* path, int& type, BOOL& isDir, char*& secondPart,
                              const char* errorTitle, char* nextFocus, int* error, int pathBufSize,
-                             const char* relBase)
+                             const char* relBase, int nextFocusSize)
 {
     CALL_STACK_MESSAGE3("CFilesWindow::ParsePath(%s, , , , %s, ,)", path, errorTitle);
 
     const char* curArchivePath = NULL;
-    char curPath[SAL_MAX_PATH_UTF8]; // long-path capable (feature 014); 2*MAX_PATH truncated Unicode long paths -> "too long"/not-found
+    CSalMaxPathBuffer curPath;
+    if (curPath.Get() == NULL)
+    {
+        TRACE_E(LOW_MEMORY);
+        type = -1;
+        isDir = FALSE;
+        secondPart = NULL;
+        if (nextFocus != NULL)
+            nextFocus[0] = 0;
+        if (error != NULL)
+            *error = SPP_WINDOWSPATHERROR;
+        return FALSE;
+    }
     if (relBase != NULL && Is(ptDisk) && strlen(relBase) < SAL_MAX_PATH_UTF8)
         strcpy(curPath, relBase); // feature 454: the items' own folder in a tree
     else
@@ -72,7 +84,7 @@ BOOL CFilesWindow::ParsePath(char* path, int& type, BOOL& isDir, char*& secondPa
     }
 
     return SalParsePath(HWindow, path, type, isDir, secondPart, errorTitle, nextFocus,
-                        Is(ptDisk) || Is(ptZIPArchive), curPath, curArchivePath, error, pathBufSize);
+                        Is(ptDisk) || Is(ptZIPArchive), curPath, curArchivePath, error, pathBufSize, nextFocusSize);
 }
 
 int CFilesWindow::GetPanelCode()
@@ -129,17 +141,22 @@ BOOL CFilesWindow::ClipboardPaste(BOOL onlyLinks, BOOL onlyTest, const char* pas
     CALL_STACK_MESSAGE4("CFilesWindow::ClipboardPaste(%d, %d, %s)", onlyLinks, onlyTest, pastePath);
     // feature 454 (FR-033): in a tree a paste without a given folder goes into the focused folder,
     // or the focused file's folder; a path that does not fit is refused (never cut, never the root)
-    char treePastePath[SAL_MAX_PATH_UTF8];
+    CSalHeapString treePastePath; // allocated only in a tree (this runs at idle too, to update the commands)
     if (pastePath == NULL && IsTreeActive())
     {
-        if (!TreeTargetFolder(treePastePath, SAL_MAX_PATH_UTF8))
+        if (!treePastePath.Copy("", SAL_MAX_PATH_UTF8 - 1))
+        {
+            TRACE_E(LOW_MEMORY);
+            return FALSE;
+        }
+        if (!TreeTargetFolder(treePastePath.Get(), treePastePath.Size()))
         {
             if (!onlyTest)
                 SalMessageBox(MainWindow->HWindow, LoadStr(IDS_TOOLONGPATH), LoadStr(IDS_ERRORTITLE),
                               MB_OK | MB_ICONEXCLAMATION);
             return FALSE;
         }
-        pastePath = treePastePath;
+        pastePath = treePastePath.Get();
     }
     IDataObject* dataObj;
     BOOL files = FALSE;       // check whether the clipboard data are files at all
@@ -2044,14 +2061,22 @@ static BOOL UNCCopyReport(HWND hMessageParent, const char* u8Text, BOOL* copyFai
 static BOOL CopyUNCPathToClipboardAux(const char* path, const char* name, BOOL isDir, HWND hMessageParent,
                                       int nestingLevel, BOOL* tooLong, BOOL* copyFailed)
 {
-    char buff[2 * MAX_PATH];
-    char uncPath[2 * MAX_PATH];
+    // feature 525: any path the program handles (2 * MAX_PATH bytes before)
+    const int buffSize = SAL_MAX_PATH_UTF8;
+    CSalMaxPathBuffer buffBuf, uncPathBuf;
+    char* buff = buffBuf.Get();
+    char* uncPath = uncPathBuf.Get();
+    if (buff == NULL || uncPath == NULL)
+    {
+        TRACE_E(LOW_MEMORY);
+        return FALSE;
+    }
 
     nestingLevel++; // note: also controls error messaging, we must increment it here
 
     // feature 098: a location + name that does not fit the buffers is not converted (the Find
     // window's caller had no guard: an overrun from 520 bytes)
-    if (strlen(path) + 2 + strlen(name) >= 2 * MAX_PATH)
+    if (strlen(path) + 2 + strlen(name) >= (size_t)buffSize)
     {
         *tooLong = TRUE;
         if (nestingLevel == 1) // feature 101: say so (on the top level, like the message below)
@@ -2061,7 +2086,7 @@ static BOOL CopyUNCPathToClipboardAux(const char* path, const char* name, BOOL i
     }
 
     strcpy(buff, path);
-    SalPathAddBackslash(buff, 2 * MAX_PATH);
+    SalPathAddBackslash(buff, buffSize);
 
     if (buff[0] == '\\' && buff[1] == '\\')
     {
@@ -2077,10 +2102,10 @@ static BOOL CopyUNCPathToClipboardAux(const char* path, const char* name, BOOL i
     // try to convert the local path to UNC
 
     // look for shared directories to see if any of them is part of the path
-    if (Shares.GetUNCPath(buff, uncPath, 2 * MAX_PATH, tooLong))
+    if (Shares.GetUNCPath(buff, uncPath, buffSize, tooLong))
     {
         // append the file name (feature 098: only when it fits)
-        if (isDir || SalPathAppend(uncPath, name, 2 * MAX_PATH))
+        if (isDir || SalPathAppend(uncPath, name, buffSize))
             return UNCCopyReport(hMessageParent, uncPath, copyFailed); // UTF-8 (feature 063, contract C2); feature 121
         *tooLong = TRUE;                           // feature 101
     }
@@ -2092,23 +2117,22 @@ static BOOL CopyUNCPathToClipboardAux(const char* path, const char* name, BOOL i
     localRootW[0] = (WCHAR)(unsigned char)buff[0]; // drive letter (ASCII)
     localRootW[1] = L':';
     localRootW[2] = 0;
-    WCHAR uncPathW[2 * MAX_PATH];
-    DWORD uncPathSize = 2 * MAX_PATH;
-    DWORD netErr = WNetGetConnectionW(localRootW, uncPathW, &uncPathSize);
+    CSalHeapArray<WCHAR, SAL_MAX_PATH_W> uncPathW;
+    DWORD uncPathSize = uncPathW.Size();
+    DWORD netErr = uncPathW.Get() != NULL ? WNetGetConnectionW(localRootW, uncPathW, &uncPathSize) : ERROR_NOT_ENOUGH_MEMORY;
     if (netErr == ERROR_MORE_DATA)
         *tooLong = TRUE; // feature 101: a mapped drive whose remote name alone does not fit
     if (netErr == NO_ERROR)
     {
-        // feature 098: the share name + the rest of the path + the name could pass 520 bytes
-        // (unbounded strcat); a result that does not fit is not converted
-        BOOL fits = SalWToU8(uncPathW, -1, uncPath, 2 * MAX_PATH) != 0 && SalPathAddBackslash(uncPath, 2 * MAX_PATH);
+        // feature 098: a result that does not fit is not converted
+        BOOL fits = SalWToU8(uncPathW, -1, uncPath, buffSize) != 0 && SalPathAddBackslash(uncPath, buffSize);
         if (fits && strlen(buff) > 3)
-            fits = UNCAppend(uncPath, buff + 3, 2 * MAX_PATH) && SalPathAddBackslash(uncPath, 2 * MAX_PATH);
+            fits = UNCAppend(uncPath, buff + 3, buffSize) && SalPathAddBackslash(uncPath, buffSize);
         if (fits && !isDir)
-            fits = UNCAppend(uncPath, name, 2 * MAX_PATH);
+            fits = UNCAppend(uncPath, name, buffSize);
         if (!fits)
             *tooLong = TRUE;                                                       // feature 101
-        else if (SalGetFullName(uncPath, NULL, NULL, NULL, NULL, 2 * MAX_PATH)) // root "c:\\", others without '\\' at the end
+        else if (SalGetFullName(uncPath, NULL, NULL, NULL, NULL, buffSize)) // root "c:\\", others without '\\' at the end
             return UNCCopyReport(hMessageParent, uncPath, copyFailed);           // UTF-8 (feature 063, contract C2); feature 121
     }
 
@@ -2116,16 +2140,18 @@ static BOOL CopyUNCPathToClipboardAux(const char* path, const char* name, BOOL i
     // 10 levels of nesting must be enough even for extreme cases
     if (nestingLevel < 10 && buff[0] != '\\' && buff[1] == ':')
     {
-        char target[2 * MAX_PATH]; // feature 098: target + the rest of the path (was MAX_PATH + unbounded strcat)
+        CSalMaxPathBuffer target; // feature 098: target + the rest of the path
         BOOL substTooLong = FALSE; // feature 301: the whole buffer for the target; a refused one is "too long"
-        if (!GetSubstInformation(toupper(buff[0]) - 'A', target, 2 * MAX_PATH, &substTooLong))
+        if (target.Get() == NULL)
+            TRACE_E(LOW_MEMORY);
+        else if (!GetSubstInformation(toupper(buff[0]) - 'A', target, target.Size(), &substTooLong))
         {
             if (substTooLong)
                 *tooLong = TRUE;
         }
         else
         {
-            if (SalPathAddBackslash(target, 2 * MAX_PATH) && UNCAppend(target, path + 3, 2 * MAX_PATH))
+            if (SalPathAddBackslash(target, target.Size()) && UNCAppend(target, path + 3, target.Size()))
             {
                 if (CopyUNCPathToClipboardAux(target, name, isDir, hMessageParent, nestingLevel, tooLong, copyFailed))
                     return TRUE;
@@ -2143,10 +2169,10 @@ static BOOL CopyUNCPathToClipboardAux(const char* path, const char* name, BOOL i
         // look for hidden shares to see if any of them is part of the path
         CShares allShares(FALSE);
         allShares.Refresh();
-        if (allShares.GetUNCPath(buff, uncPath, 2 * MAX_PATH, tooLong))
+        if (allShares.GetUNCPath(buff, uncPath, buffSize, tooLong))
         {
             // append the file's name (feature 098: only when it fits)
-            if (isDir || SalPathAppend(uncPath, name, 2 * MAX_PATH))
+            if (isDir || SalPathAppend(uncPath, name, buffSize))
                 return UNCCopyReport(hMessageParent, uncPath, copyFailed); // UTF-8 (feature 063, contract C2); feature 121
             *tooLong = TRUE;                           // feature 101
         }
@@ -2162,7 +2188,7 @@ static BOOL CopyUNCPathToClipboardAux(const char* path, const char* name, BOOL i
         // all attempts failed -- give up and show an error message
         // the path cannot be converted to UNC; it's neither shared nor mapped drive
         strcpy(buff, path);
-        SalPathAddBackslash(buff, 2 * MAX_PATH);
+        SalPathAddBackslash(buff, buffSize);
         strcat(buff, name); // fits: checked above
 
         // feature 098: sized for the text (wsprintf writes up to 1,024 bytes into the 520-byte uncPath)
@@ -2211,8 +2237,6 @@ BOOL CFilesWindow::CopyFocusedNameToClipboard(CCopyFocusedNameModeEnum mode)
             AlterFileName(itemName + skip, item->Name + skip, -1, Configuration.FileNameFormat, 0, FocusedIndex < Dirs->Count);
 
             // obtain the current path in the panel
-            // feature 097: CopyUNCPathToClipboard works in 2 * MAX_PATH buffers - a location + name
-            // that does not fit them is not converted (it used to be cut, or to overrun)
             // feature 101: the location whole, on the heap: CopyUNCPathToClipboard refuses a long one
             // with the "too long" message (this caller refused it in silence)
             CSalHeapString loc;
@@ -2239,11 +2263,10 @@ BOOL CFilesWindow::CopyFocusedNameToClipboard(CCopyFocusedNameModeEnum mode)
         if (mode == cfnmFull && (Is(ptDisk) || Is(ptZIPArchive)))
         {
             CSalHeapString loc;
-            char folderPart[SAL_FIND_NAME_U8];
-            memcpy(folderPart, file->Name, skip > 0 ? skip - 1 : 0);
-            folderPart[skip > 0 ? skip - 1 : 0] = 0;
-            ok = loc.Copy("", SAL_TAB_LOCATION_MAX) && GetGeneralPath(loc.Get(), loc.Size()) &&
-                 full.Set(loc.Get()) && (skip == 0 || full.AppendComponent(folderPart)) && full.AppendComponent(fileName);
+            CSalPathBuf folderPart;
+            ok = folderPart.Set(file->Name, skip > 0 ? skip - 1 : 0) &&
+                 loc.Copy("", SAL_TAB_LOCATION_MAX) && GetGeneralPath(loc.Get(), loc.Size()) &&
+                 full.Set(loc.Get()) && (skip == 0 || full.AppendComponent(folderPart.Get())) && full.AppendComponent(fileName);
         }
         else
             ok = full.Set(fileName);

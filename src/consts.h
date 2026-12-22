@@ -322,9 +322,12 @@ BOOL IsFileURLPath(const char* path);
 int IsFileLink(const char* fileExtension);
 
 // ziska UNC i normalni root cestu z 'path', v 'root' vraci cestu ve formatu 'C:\' nebo '\\SERVER\SHARE\',
-// vraci pocet znaku root cesty (bez null-terminatoru); 'root' je buffer aspon MAX_PATH znaku, pri delsi
-// UNC root ceste dojde k orezu na MAX_PATH-2 znaku a doplneni backslashe (stejne to na 100% neni root cesta)
-int GetRootPath(char* root, const char* path);
+// vraci pocet znaku root cesty (bez null-terminatoru); 'root' je buffer o 'rootSize' bajtech (aspon MAX_PATH),
+// delsi UNC root cesta se orizne na celem znaku a doplni se backslash.
+// SAL_ROOT_PATH_SIZE holds every root Windows knows (feature 525: a server of 255 and a share of 80 characters,
+// 3 bytes each); MAX_PATH bytes hold a share name of 80 CJK letters only for a server of up to 14 letters
+#define SAL_ROOT_PATH_SIZE (4 * MAX_PATH)
+int GetRootPath(char* root, const char* path, int rootSize = MAX_PATH);
 
 // vraci ukazatel za root (presneji na backslash hned za rootem) UNC i normalni cesty 'path'
 const char* SkipRoot(const char* path);
@@ -408,10 +411,11 @@ BOOL SalRemovePointsFromPath(WCHAR* afterRoot);
 // IDS_SERVERNAMEMISSING a IDS_SHARENAMEMISSING, je-li 'allowRelPathWithSpaces' TRUE, neoreze
 // mezery ze zacatku relativni cesty (bezne dela, aby si lidi nevytvareli omylem nazvy s mezerami
 // na zacatku, mezery a tecky na konci orezou wokna)
+// 'nextFocusSize' is the size of 'nextFocus' (feature 525): a name that does not fit is left out, never cut
 // vraci TRUE pokud v ceste neni chyba, jinak se vraci FALSE (napr. "\\\" nebo "\\server\\")
 BOOL SalGetFullName(char* name, int* errTextID = NULL, const char* curDir = NULL,
                     char* nextFocus = NULL, BOOL* callNethood = NULL, int nameBufSize = MAX_PATH,
-                    BOOL allowRelPathWithSpaces = FALSE);
+                    BOOL allowRelPathWithSpaces = FALSE, int nextFocusSize = MAX_PATH);
 
 // zkusi pristup na cestu 'path' (normal nebo UNC), probiha ve vedlejsim threadu, takze
 // umoznuje prerusit zkousku klavesou ESC (po jiste dobe vybali okenko s hlasenim o ESC)
@@ -486,11 +490,12 @@ BOOL SalCheckAndRestorePathWithCut(HWND parent, char* path, BOOL& tryNet, DWORD&
 // pokud vrati FALSE, userovi byla vypsana chyba (az na jednu vyjimku - viz popis SPP_INCOMLETEPATH),
 // ktera pri rozpoznavani nastala (neni-li 'error' NULL, vraci se v nem jedna z konstant SPP_XXX);
 // 'errorTitle' je titulek messageboxu s chybou; pokud je 'nextFocus' != NULL a windowsova/archivova
-// cesta neobsahuje '\\' nebo na '\\' jen konci, nakopiruje se cesta do 'nextFocus' (viz SalGetFullName)
+// cesta neobsahuje '\\' nebo na '\\' jen konci, nakopiruje se cesta do 'nextFocus' (viz SalGetFullName),
+// 'nextFocusSize' is its size in bytes (feature 525; a longer name is left out, never cut)
 BOOL SalParsePath(HWND parent, char* path, int& type, BOOL& isDir, char*& secondPart,
                   const char* errorTitle, char* nextFocus, BOOL curPathIsDiskOrArchive,
                   const char* curPath, const char* curArchivePath, int* error,
-                  int pathBufSize);
+                  int pathBufSize, int nextFocusSize = MAX_PATH);
 
 // ziska z windowsove cilove cesty existujici cast a operacni masku; pripadnou neexistujici cast
 // umozni vytvorit; pri uspechu vraci TRUE a existujici windowsovou cilovou cestu (v 'path')
@@ -712,7 +717,7 @@ BOOL AddToListOfNames(char** list, char* listEnd, const char* name, int nameLen)
 // quiet = TRUE  - neptat se jestli chce vytvaret, ale pozor, chyby ukazuje pokud errBuf == NULL
 // pokud errBuf != NULL, je errBufSize velikost bufferu pro popis chyby,
 // pokud newDir != NULL, je v newDir vracen prvni vytvoreny podadresar (plnou cestou),
-// pokud cesta komplet existuje, je newDir=="", newDir ukazuje na buffer o velikosti MAX_PATH
+// pokud cesta komplet existuje, je newDir=="", newDir ukazuje na buffer o velikosti SAL_MAX_PATH_UTF8
 // noRetryButton = TRUE - chybove dialogy nemaji obsahovat Retry/Cancel buttony, ale jen OK button
 // manualCrDir = TRUE - nedovolime vytvorit adresar s mezerou na zacatku (pri rucnim vytvareni
 // adresare, jinak Windowsum mezery na zacatku nevadi)
@@ -1061,13 +1066,16 @@ BOOL SalPathsAreSameFile(const char* a, const char* b); // feature 454: the same
 
 // nahradi substy v ceste 'resPath' jejich cilovymi cestami (prevod na cestu bez SUBST drive-letters);
 // vraci FALSE pri chybe
-BOOL ResolveSubsts(char* resPath);
+// feature 525: 'resPathSize' is the size of the 'resPath' buffer; a result that does not fit is refused
+// (FALSE, 'resPath' stays as it is), never cut
+BOOL ResolveSubsts(char* resPath, int resPathSize = MAX_PATH);
 
 // Provede resolve substu a reparse pointu pro cestu 'path', nasledne se pro mount-point cesty
 // (pokud chybi tak pro root cesty) pokusi ziskat GUID path. Pri neuspechu vrati FALSE. Pri
 // uspechu, vrati TRUE a nastavi 'mountPoint' a 'guidPath' (pokud jsou ruzne od NULL, musi
 // odkazovat na buffery o velikosti minimalne MAX_PATH; retezce budou zakonceny zpetnym lomitkem).
-BOOL GetResolvedPathMountPointAndGUID(const char* path, char* mountPoint, char* guidPath);
+// feature 525: 'path' of any length; 'mountPointSize' is the size of 'mountPoint' - FALSE when it does not fit
+BOOL GetResolvedPathMountPointAndGUID(const char* path, char* mountPoint, char* guidPath, int mountPointSize = MAX_PATH);
 
 // pokus o vraceni korektnich hodnot (umi i reparse pointy - zadava se komplet cesta misto rootu)
 CQuadWord MyGetDiskFreeSpace(const char* path, CQuadWord* total = NULL);
@@ -1086,10 +1094,13 @@ BOOL MyGetDiskFreeSpace(const char* path, LPDWORD lpSectorsPerCluster,
 // cil aktualniho reparse pointu nebo prazdny retezec (pokud zadny reparse point neexistuje nebo
 // je neznameho typu nebo jde o volume mount point); v 'linkType' (neni-li NULL) vraci typ aktualniho
 // reparse pointu: 0 (neznamy nebo neexistuje), 1 (MOUNT POINT), 2 (JUNCTION POINT), 3 (SYMBOLIC LINK)
+// feature 525: 'path' of any length; 'linkInfoSize' is the size of the buffers 'rootOrCurReparsePoint' and
+// 'junctionOrSymlinkTgt' - what does not fit is not cut: the root instead of the reparse point, an empty
+// target with link type 0
 BOOL MyGetVolumeInformation(const char* path, char* rootOrCurReparsePoint, char* junctionOrSymlinkTgt, int* linkType,
                             LPTSTR lpVolumeNameBuffer, DWORD nVolumeNameSize, LPDWORD lpVolumeSerialNumber,
                             LPDWORD lpMaximumComponentLength, LPDWORD lpFileSystemFlags,
-                            LPTSTR lpFileSystemNameBuffer, DWORD nFileSystemNameSize);
+                            LPTSTR lpFileSystemNameBuffer, DWORD nFileSystemNameSize, int linkInfoSize = MAX_PATH);
 
 // vraci cilovou cestu reparse pointu 'repPointDir' v bufferu 'repPointDstBuf' (neni-li NULL)
 // o velikosti 'repPointDstBufSize'; 'repPointDir' a 'repPointDstBuf' muzou ukazovat
@@ -1112,7 +1123,10 @@ BOOL DeleteAsDirLink(const char* path);
 // v 'currentReparsePoint' (aspon MAX_PATH znaku) vraci aktualni (posledni) lokalni
 // reparse point, pri neuspechu vraci klasicky root; pri neuspechu vraci FALSE; neni-li
 // 'error' NULL, zapise se do nej pri chybe TRUE
-BOOL GetCurrentLocalReparsePoint(const char* path, char* currentReparsePoint, BOOL* error = NULL);
+// feature 525: 'path' of any length; 'currentReparsePointSize' is the size of 'currentReparsePoint' - a
+// reparse point that does not fit is an error (the root is returned), never cut
+BOOL GetCurrentLocalReparsePoint(const char* path, char* currentReparsePoint, BOOL* error = NULL,
+                                 int currentReparsePointSize = MAX_PATH);
 
 // volat jen pro cesty 'path', jejichz root (po odstraneni substu) je DRIVE_FIXED (jinde nema smysl hledat
 // reparse pointy); hledame cestu bez reparse pointu, vedouci na stejny svazek jako 'path'; pro cestu
@@ -1133,9 +1147,15 @@ BOOL GetCurrentLocalReparsePoint(const char* path, char* currentReparsePoint, BO
 // junction nebo symlink) vracime v 'junctionOrSymlinkTgt' (neni-li NULL) + typ vracime v 'linkType':
 // 2 (JUNCTION POINT), 3 (SYMBOLIC LINK); v 'netPath' (neni-li NULL) vracime sitovou cestu, na kterou
 // vede aktualni (posledni) lokalni symlink v ceste - v teto situaci se root sitove cesty vraci v 'resPath'
+// feature 525: 'path' of any length, walked whole; 'resPathSize' is the size of 'resPath' and 'netPath',
+// 'linkInfoSize' of 'rootOrCurReparsePoint' and 'junctionOrSymlinkTgt'. Nothing is cut: a resolved path that
+// does not fit is replaced by its root (the same volume); a mount point that does not fit (or low memory)
+// gives an empty 'resPath' (the volume cannot be told), 'netPath' its root, 'rootOrCurReparsePoint' the root
+// of 'path', 'junctionOrSymlinkTgt' an empty string with link type 0
 void ResolveLocalPathWithReparsePoints(char* resPath, const char* path, BOOL* cutResPathIsPossible,
                                        BOOL* rootOrCurReparsePointSet, char* rootOrCurReparsePoint,
-                                       char* junctionOrSymlinkTgt, int* linkType, char* netPath);
+                                       char* junctionOrSymlinkTgt, int* linkType, char* netPath,
+                                       int resPathSize = MAX_PATH, int linkInfoSize = MAX_PATH);
 
 // vylepsena GetDriveType: pracuje s cestou (prochazi reparse pointy a substy)
 UINT MyGetDriveType(const char* path);
@@ -1158,7 +1178,7 @@ BOOL GetSubstInformation(BYTE driveNum, char* path, int pathMax, BOOL* tooLong =
 
 // feature 301 (review 1, M1): the volume of a path on a subst drive ("Z:\a"), asked of Windows
 // with the whole wide subst target + the rest of the path - for the volume checks when
-// ResolveSubsts refused a target that does not fit MAX_PATH (a cut path is never built).
+// ResolveSubsts refused a target that does not fit SAL_MAX_PATH_UTF8 (a cut path is never built).
 // 'mountPoint' (may be NULL) gets the volume's mount point ("C:\", UTF-8), 'volumeName' (may be
 // NULL) its "\\?\Volume{...}\" name; both are written only on success. FALSE: not a drive path,
 // not a subst drive, a path ResolveSubsts can resolve (the caller's own walk answers it), a subst
@@ -2644,7 +2664,8 @@ extern BOOL OpenCfgToChangeIfPathIsInaccessibleGoTo; // TRUE = v idle otevre kon
 
 // root drivu (i UNC), pro ktery je zobrazen messagebox "drive not ready" s Retry+Cancel
 // tlacitky (pouziva se pro automaticke Retry po vlozeni media do drivu)
-extern char CheckPathRootWithRetryMsgBox[MAX_PATH];
+// (feature 525: a mount point of any length - pass _countof() of it to the function that fills it)
+extern char CheckPathRootWithRetryMsgBox[SAL_MAX_PATH_UTF8];
 // dialog "drive not ready" s Retry+Cancel tlacitky (pouziva se pro automaticke Retry po
 // vlozeni media do drivu)
 extern HWND LastDriveSelectErrDlgHWnd;
@@ -2780,7 +2801,7 @@ BOOL GetOurPathInRoamingAPPDATA(char* buf, int bufSize = MAX_PATH);
 // vejde do MAX_PATH (jeji existence neni zarucena, vysledek CreateDirectory se nekontroluje);
 // neni-li 'buf' NULL, jde o buffer o velikosti MAX_PATH, ve kterem se vraci tato cesta
 // POZOR: pouziti jen Vista+
-BOOL CreateOurPathInRoamingAPPDATA(char* buf);
+BOOL CreateOurPathInRoamingAPPDATA(char* buf, int bufSize = MAX_PATH);
 // feature 188: a shell folder (CSIDL_xxx) as a UTF-8 path; FALSE when it cannot be got or does
 // not fit 'bufSize' bytes (never cut)
 BOOL SalGetFolderPathU8(int csidl, char* buf, int bufSize);

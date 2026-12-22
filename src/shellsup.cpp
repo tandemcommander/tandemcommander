@@ -594,7 +594,13 @@ const char* GetCurrentDir(POINTL& pt, void* param, DWORD* effect, BOOL rButton, 
                     return TreeDropFolder(panel, index); // feature 454: in a tree the file's own folder
                 }
             }
-            char fullName[SAL_MAX_PATH_UTF8]; // long-path capable (feature 012): the memcpy below ran before the length check and overran a MAX_PATH buffer
+            CSalMaxPathBuffer fullName; // long-path capable (feature 012); feature 525: on the heap
+            if (fullName.Get() == NULL)
+            {
+                TRACE_E(LOW_MEMORY);
+                panel->SetDropTarget(-1); // hide the marker
+                return NULL;
+            }
             int l = (int)strlen(panel->GetPath());
             memcpy(fullName, panel->GetPath(), l);
             if (fullName[l - 1] != '\\')
@@ -611,8 +617,8 @@ const char* GetCurrentDir(POINTL& pt, void* param, DWORD* effect, BOOL rButton, 
             // if it is a shortcut, we need to analyze it
             BOOL linkIsDir = FALSE;  // TRUE -> shortcut to a directory -> ChangePathToDisk
             BOOL linkIsFile = FALSE; // TRUE -> shortcut to a file -> test archive
-            // feature 194: a target of any length (DropPath has this size); on the heap - about 96 KB,
-            // 'fullName' is on the stack already - and only for a shortcut
+            // feature 194: a target of any length (DropPath has this size); on the heap - about 96 KB -
+            // and only for a shortcut
             struct CLinkTgt
             {
                 char* P;
@@ -666,7 +672,7 @@ const char* GetCurrentDir(POINTL& pt, void* param, DWORD* effect, BOOL rButton, 
                 return panel->DropPath;
             }
 
-            int format = PackerFormatConfig.PackIsArchive(linkIsFile ? linkTgt : fullName);
+            int format = PackerFormatConfig.PackIsArchive(linkIsFile ? linkTgt : fullName.Get());
             if (format != 0) // found a supported archive
             {
                 format--;
@@ -676,7 +682,7 @@ const char* GetCurrentDir(POINTL& pt, void* param, DWORD* effect, BOOL rButton, 
                     tgtType = idtttArchiveOnWinPath;
                     *effect &= (DROPEFFECT_MOVE | DROPEFFECT_COPY); // trim the effect to copy+move
                     panel->SetDropTarget(index);
-                    strcpy(panel->DropPath, linkIsFile ? linkTgt : fullName);
+                    strcpy(panel->DropPath, linkIsFile ? linkTgt : fullName.Get());
                     return panel->DropPath;
                 }
                 panel->SetDropTarget(-1); // hide the marker
@@ -728,9 +734,13 @@ const char* GetCurrentDirClipboard(POINTL& pt, void* param, DWORD* effect, BOOL 
 
 int CountNumberOfItemsOnPath(const char* path)
 {
-    char s[MAX_PATH + 10];
-    lstrcpyn(s, path, MAX_PATH + 10);
-    if (SalPathAppend(s, "*.*", MAX_PATH + 10))
+    // feature 525: the whole path (cut at 269 bytes: the items of a long path counted as 0, or those
+    // of the folder named like its prefix)
+    CSalHeapString mask;
+    if (!mask.Copy(path, 5))
+        return 0;
+    char* s = mask.Get();
+    if (SalPathAppend(s, "*.*", mask.Size()))
     {
         // feature 069 (F-P1-21): 's' is a UTF-8 panel path, so the ANSI enumeration returned
         // nothing for every non-ASCII path and the post-operation refresh
@@ -1545,6 +1555,15 @@ void ShellAction(CFilesWindow* panel, CShellAction action, BOOL useSelection,
 
     //  MainWindow->ReleaseMenuNew();  // Windows are not built for multiple context menus
 
+    // feature 525: on the heap, allocated before anything is done
+    CSalMaxPathBuffer shellPath; // see feature 454 below
+    CSalMaxPathBuffer pastePath; // the path where "our paste" is executed (if it happens)
+    if (shellPath.Get() == NULL || pastePath.Get() == NULL)
+    {
+        TRACE_E(LOW_MEMORY);
+        return;
+    }
+
     BeginStopRefresh(); // we do not need any refreshes
 
     int* indexes = NULL;
@@ -1577,10 +1596,9 @@ void ShellAction(CFilesWindow* panel, CShellAction action, BOOL useSelection,
     else
         index = -1;
 
-    // feature 454 (FR-030/033): the folder the shell sees - the items' own folder (each item then
-    // goes by its own name, EnumFileNames), or where new items go for the panel's own menu; the
-    // panel path outside a tree
-    char shellPath[SAL_MAX_PATH_UTF8];
+    // feature 454 (FR-030/033): 'shellPath' is the folder the shell sees - the items' own folder
+    // (each item then goes by its own name, EnumFileNames), or where new items go for the panel's own
+    // menu; the panel path outside a tree
     if (panel->Is(ptDisk))
     {
         BOOL moreFolders = FALSE;
@@ -1602,8 +1620,15 @@ void ShellAction(CFilesWindow* panel, CShellAction action, BOOL useSelection,
 
     char targetPath[2 * MAX_PATH];
     targetPath[0] = 0;
-    char realDraggedPath[2 * MAX_PATH];
-    realDraggedPath[0] = 0;
+    CSalHeapArray<char, 2 * SAL_MAX_PATH_UTF8> realDraggedPath; // 'D'/'F' + archive or FS path with the name
+    if (realDraggedPath == NULL)
+    {
+        TRACE_E(LOW_MEMORY);
+        if (indexes != NULL)
+            delete[] (indexes);
+        EndStopRefresh();
+        return;
+    }
     if (panel->Is(ptZIPArchive) && SalShExtRegistered)
     {
         if (dragFiles)
@@ -1620,13 +1645,13 @@ void ShellAction(CFilesWindow* panel, CShellAction action, BOOL useSelection,
                 // feature 097: whole or not at all (a cut path would be offered as a path to go to;
                 // the copy at offset 1 with the full buffer size wrote one byte past the buffer)
                 realDraggedPath[0] = 'D';
-                if (strlen(panel->GetZIPArchive()) >= 2 * MAX_PATH - 1)
+                if ((int)strlen(panel->GetZIPArchive()) >= realDraggedPath.Size() - 1)
                     realDraggedPath[0] = 0;
                 else
                 {
                     strcpy(realDraggedPath + 1, panel->GetZIPArchive());
-                    if (!SalPathAppend(realDraggedPath, panel->GetZIPPath(), 2 * MAX_PATH) ||
-                        !SalPathAppend(realDraggedPath, panel->Dirs->At(i).Name, 2 * MAX_PATH))
+                    if (!SalPathAppend(realDraggedPath, panel->GetZIPPath(), realDraggedPath.Size()) ||
+                        !SalPathAppend(realDraggedPath, panel->Dirs->At(i).Name, realDraggedPath.Size()))
                     {
                         realDraggedPath[0] = 0;
                     }
@@ -1639,13 +1664,13 @@ void ShellAction(CFilesWindow* panel, CShellAction action, BOOL useSelection,
                     // feature 097: whole or not at all (a cut path would be offered as a path to go to;
                     // the copy at offset 1 with the full buffer size wrote one byte past the buffer)
                     realDraggedPath[0] = 'F';
-                    if (strlen(panel->GetZIPArchive()) >= 2 * MAX_PATH - 1)
+                    if ((int)strlen(panel->GetZIPArchive()) >= realDraggedPath.Size() - 1)
                         realDraggedPath[0] = 0;
                     else
                     {
                         strcpy(realDraggedPath + 1, panel->GetZIPArchive());
-                        if (!SalPathAppend(realDraggedPath, panel->GetZIPPath(), 2 * MAX_PATH) ||
-                            !SalPathAppend(realDraggedPath, panel->Files->At(i - panel->Dirs->Count).Name, 2 * MAX_PATH))
+                        if (!SalPathAppend(realDraggedPath, panel->GetZIPPath(), realDraggedPath.Size()) ||
+                            !SalPathAppend(realDraggedPath, panel->Files->At(i - panel->Dirs->Count).Name, realDraggedPath.Size()))
                         {
                             realDraggedPath[0] = 0;
                         }
@@ -1681,10 +1706,10 @@ void ShellAction(CFilesWindow* panel, CShellAction action, BOOL useSelection,
                 {
                     CALL_STACK_MESSAGE1("ShellAction::archive::clipcopy_files");
 
-                    // feature 097: the data kept for the later Paste hold the archive's name in
-                    // MAX_PATH bytes (CSalShExtPastedData); a longer name is refused here - a cut
-                    // one could make the Paste list and unpack another archive
-                    if (strlen(panel->GetZIPArchive()) >= MAX_PATH || strlen(panel->GetZIPPath()) >= MAX_PATH)
+                    // feature 097: the data kept for the later Paste hold the path inside the archive
+                    // in MAX_PATH bytes (CSalShExtPastedData, the limit of archive listings); a longer
+                    // one is refused here - a cut one could make the Paste unpack other files
+                    if (strlen(panel->GetZIPPath()) >= MAX_PATH)
                     {
                         SalMessageBox(MainWindow->HWindow, LoadStr(IDS_TOOLONGPATH), LoadStr(IDS_ERRORTITLE),
                                       MB_OK | MB_ICONEXCLAMATION);
@@ -2390,7 +2415,6 @@ void ShellAction(CFilesWindow* panel, CShellAction action, BOOL useSelection,
                 BOOL cmdDelete = FALSE;            // is it "our delete"?
                 BOOL cmdMapNetDrv = FALSE;         // is this our "Map Network Drive"? (only for a UNC root, let us not complicate life)
                 DWORD cmd = 0;                     // command number for the context menu (10000 = "our paste")
-                char pastePath[SAL_MAX_PATH_UTF8]; // buffer for the path where "our paste" is executed (if it happens); long-path capable
                 if (panel->ContextMenu != NULL && h != NULL)
                 {
                     if (!alreadyHaveContextMenu)
@@ -2655,8 +2679,8 @@ MENU_TEMPLATE_ITEM PanelBkgndMenu[] =
                                     stricmp(cmdName, "explore") != 0 &&    // not necessary for Explore
                                     stricmp(cmdName, "link") != 0)         // not necessary for Create Shortcut
                                 {
-                                    char root[MAX_PATH];
-                                    GetRootPath(root, shellPath);
+                                    char root[SAL_ROOT_PATH_SIZE];
+                                    GetRootPath(root, shellPath, _countof(root));
                                     if (strlen(root) >= strlen(shellPath)) // menu for the whole drive - because of commands like
                                     {                                             // for "format..." we must "take our hands off" the media
                                         CFilesWindow* win;
@@ -2918,9 +2942,10 @@ void ExecuteAssociation(HWND hWindow, const char* path, const char* name)
         if (Configuration.UseSalOpen)
         {
             // try to open the association via salopen.exe
-            char execName[SAL_MAX_PATH_UTF8]; // long-path capable (feature 027; was MAX_PATH+200 with an unbounded strcpy)
-            lstrcpyn(execName, path, _countof(execName));
-            if (SalPathAppend(execName, name, _countof(execName)) && SalOpenExecute(hWindow, execName))
+            // (feature 525: on the heap, whole; low memory = the classic way below)
+            CSalHeapString execName;
+            if (execName.Copy(path, strlen(name) + 2) &&
+                SalPathAppend(execName.Get(), name, execName.Size()) && SalOpenExecute(hWindow, execName.Get()))
             {
                 if (ExecuteAssociationTlsIndex != TLS_OUT_OF_INDEXES) // a new call is possible now
                     TlsSetValue(ExecuteAssociationTlsIndex, (void*)0);

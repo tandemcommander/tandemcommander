@@ -23,6 +23,7 @@
 #include "find.h"
 #include "menu.h"
 #include "salwintext.h"
+#include "common/salpathfits.h" // feature 525
 
 //
 // ****************************************************************************
@@ -249,12 +250,18 @@ void CFilesWindow::ChangeAttr(BOOL setCompress, BOOL compressed, BOOL setEncrypt
                             BOOL timeObtained = FALSE;
 
                             // retrieve the file times
-                            char fileName[SAL_MAX_PATH_UTF8]; // long-path capable (feature 011)
-                            strcpy(fileName, GetPath());
-                            SalPathAppend(fileName, f->Name, sizeof(fileName));
+                            CSalMaxPathBuffer fileName; // low memory: the listed times below (feature 525)
+                            if (fileName.Get() == NULL)
+                                TRACE_E(LOW_MEMORY);
+                            else
+                            {
+                                strcpy(fileName, GetPath());
+                                if (!SalPathAppend(fileName, f->Name, fileName.Size()))
+                                    fileName[0] = 0; // never the times of the folder itself
+                            }
 
                             WIN32_FIND_DATAW findW;
-                            HANDLE hFind = SalFindFirstFile(fileName, &findW);
+                            HANDLE hFind = fileName.Get() != NULL && fileName[0] != 0 ? SalFindFirstFile(fileName, &findW) : INVALID_HANDLE_VALUE;
                             if (hFind != INVALID_HANDLE_VALUE)
                             {
                                 HANDLES(FindClose(hFind));
@@ -707,8 +714,13 @@ void CFilesWindow::ViewFile(char* name, BOOL altView, DWORD handlerID, int enumF
     CALL_STACK_MESSAGE6("CFilesWindow::ViewFile(%s, %d, %u, %d, %d)", name, altView, handlerID,
                         enumFileNamesSourceUID, enumFileNamesLastFileIndex);
     // verify that the file is on an accessible path
-    char path[SAL_MAX_PATH_UTF8]; // long-path capable (feature 012): the internal viewer/file APIs accept long paths
-    if (name == NULL)             // file from the panel
+    CSalMaxPathBuffer path; // long-path capable (feature 012): the internal viewer/file APIs accept long paths
+    if (path.Get() == NULL)
+    {
+        TRACE_E(LOW_MEMORY);
+        return;
+    }
+    if (name == NULL) // file from the panel
     {
         if (Is(ptDisk) || Is(ptZIPArchive))
         {
@@ -907,10 +919,14 @@ void CFilesWindow::ViewFile(char* name, BOOL altView, DWORD handlerID, int enumF
 
                     if (!exists) // we must unpack it
                     {
-                        char* backSlash = strrchr(name, '\\');
-                        char tmpPath[MAX_PATH];
-                        memcpy(tmpPath, name, backSlash - name);
-                        tmpPath[backSlash - name] = 0;
+                        CSalHeapString tmpPath; // feature 525: the copy's folder, any length
+                        if (!tmpPath.Copy(name))
+                        {
+                            TRACE_E(LOW_MEMORY);
+                            DiskCache.ReleaseName(dcFileName, FALSE); // not unpacked, nothing to cache
+                            return;
+                        }
+                        *strrchr(tmpPath.Get(), '\\') = 0;
                         BeginStopRefresh(); // snooper takes a break
                         SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_NORMAL);
                         HCURSOR oldCur = SetCursor(LoadCursor(NULL, IDC_WAIT));
@@ -918,7 +934,7 @@ void CFilesWindow::ViewFile(char* name, BOOL altView, DWORD handlerID, int enumF
                         // feature 146: not from an archive whose name leads elsewhere now (a re-pointed
                         // letter) - the copy would be another archive's member under this archive's key
                         if (!RefuseOperationIfArchiveMoved(HWindow, GetZIPArchive()) &&
-                            PackUnpackOneFile(this, GetZIPArchive(), PluginData.GetInterface(), nameInArchive, f, tmpPath,
+                            PackUnpackOneFile(this, GetZIPArchive(), PluginData.GetInterface(), nameInArchive, f, tmpPath.Get(),
                                               validTmpName[0] == 0 ? NULL : validTmpName,
                                               validTmpName[0] == 0 ? NULL : &renamingNotSupported))
                         {
@@ -1001,6 +1017,25 @@ void CFilesWindow::ViewFile(char* name, BOOL altView, DWORD handlerID, int enumF
     }
 }
 
+// feature 525: the initial folder of an external viewer / editor as Windows takes a program's current folder (at most
+// 259 units with its backslash, SalFitWorkingDirU8): the folder, else its short form; a parent folder only when the
+// arguments name the file by its full path (a relative name would name another file there). FALSE = it cannot start
+static BOOL FitProgramInitDir(char* initDir, const char* name, const char* arguments)
+{
+    if (SalPathFitsU8(initDir, SAL_PATHFIT_WORKDIR))
+        return TRUE;
+    CSalMaxPathBuffer fit;
+    if (fit.Get() == NULL)
+    {
+        TRACE_E(LOW_MEMORY);
+        return FALSE;
+    }
+    if (!SalFitWorkingDirU8(initDir, fit, fit.Size(), strstr(arguments, name) != NULL))
+        return FALSE;
+    strcpy(initDir, fit); // never longer: at most 259 units, 'initDir' is SAL_MAX_PATH_UTF8 bytes
+    return TRUE;
+}
+
 BOOL ViewFileInt(HWND parent, const char* name, BOOL altView, DWORD handlerID, BOOL returnLock,
                  HANDLE& lock, BOOL& lockOwner, BOOL addToHistory, int enumFileNamesSourceUID,
                  int enumFileNamesLastFileIndex)
@@ -1010,8 +1045,13 @@ BOOL ViewFileInt(HWND parent, const char* name, BOOL altView, DWORD handlerID, B
     lockOwner = FALSE;
 
     // obtain the full DOS name
-    char dosName[MAX_PATH];
-    if (!SalGetShortPathName(name, dosName, MAX_PATH))
+    CSalMaxPathBuffer dosName;
+    if (dosName.Get() == NULL)
+    {
+        TRACE_E(LOW_MEMORY);
+        return FALSE;
+    }
+    if (!SalGetShortPathName(name, dosName, dosName.Size()))
     {
         TRACE_E("SalGetShortPathName() failed");
         dosName[0] = 0;
@@ -1113,9 +1153,14 @@ BOOL ViewFileInt(HWND parent, const char* name, BOOL altView, DWORD handlerID, B
         {
         case VIEWER_EXTERNAL:
         {
-            char expCommand[SAL_MAX_PATH_UTF8]; // long-path capable (feature 012); external program command line, OS-capped ~32K = safe degradation
-            char expArguments[SAL_MAX_PATH_UTF8];
-            char expInitDir[SAL_MAX_PATH_UTF8];
+            // long-path capable (feature 012); external program command line, OS-capped ~32K = safe degradation
+            CSalMaxPathBuffer expCommand, expArguments, expInitDir, cmdLine;
+            if (expCommand.Get() == NULL || expArguments.Get() == NULL || expInitDir.Get() == NULL || cmdLine.Get() == NULL)
+            {
+                TRACE_E(LOW_MEMORY);
+                SalMessageBox(parent, GetErrorText(ERROR_NOT_ENOUGH_MEMORY), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+                break;
+            }
             if (ExpandCommand(parent, viewer->Command, expCommand, SAL_MAX_PATH_UTF8, FALSE) &&
                 ExpandArguments(parent, name, dosName, viewer->Arguments, expArguments, SAL_MAX_PATH_UTF8, NULL) &&
                 ExpandInitDir(parent, name, dosName, viewer->InitDir, expInitDir, SAL_MAX_PATH_UTF8, FALSE))
@@ -1147,7 +1192,6 @@ BOOL ViewFileInt(HWND parent, const char* name, BOOL altView, DWORD handlerID, B
                               STARTF_USESHOWWINDOW;
                 si.wShowWindow = SW_SHOWNORMAL;
 
-                char cmdLine[SAL_MAX_PATH_UTF8]; // long-path capable (feature 012)
                 lstrcpyn(cmdLine, expCommand, SAL_MAX_PATH_UTF8);
                 AddDoubleQuotesIfNeeded(cmdLine, SAL_MAX_PATH_UTF8); // CreateProcess wants the name with spaces in quotes (otherwise it tries various variants, see help)
                 int len = (int)strlen(cmdLine);
@@ -1164,14 +1208,19 @@ BOOL ViewFileInt(HWND parent, const char* name, BOOL altView, DWORD handlerID, B
                         strcpy(expInitDir, name);
                         CutDirectory(expInitDir);
                     }
-                    if (!SalCreateProcess(NULL, cmdLine, NULL, NULL, FALSE,
+                    if (!FitProgramInitDir(expInitDir, name, expArguments))
+                    {
+                        CSalHeapString buff;
+                        buff.Printf(LoadStrU8(IDS_ERROREXECVIEW), expCommand.Get(), LoadStrU8(IDS_TOOLONGPATH));
+                        SalMessageBox(parent, buff.Size() > 0 ? buff.Get() : expCommand.Get(), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+                    }
+                    else if (!SalCreateProcess(NULL, cmdLine, NULL, NULL, FALSE,
                                           NORMAL_PRIORITY_CLASS, NULL, expInitDir, &si, &pi))
                     {
                         DWORD err = GetLastError();
-                        char buff[4 * MAX_PATH];
-                        _snprintf_s(buff, _TRUNCATE, LoadStrU8(IDS_ERROREXECVIEW), expCommand, GetErrorText(err)); // UTF-8 template: the composed text is UTF-8 (feature 127)
-                        SalU8TrimIncompleteTail(buff); // a cut text ends at a whole character (feature 127)
-                        SalMessageBox(parent, buff, LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+                        CSalHeapString buff; // feature 525: the whole command and the reason (a long command hid it)
+                        buff.Printf(LoadStrU8(IDS_ERROREXECVIEW), expCommand.Get(), GetErrorText(err)); // UTF-8 template: the composed text is UTF-8 (feature 127)
+                        SalMessageBox(parent, buff.Size() > 0 ? buff.Get() : expCommand.Get(), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
                     }
                     else
                     {
@@ -1188,10 +1237,9 @@ BOOL ViewFileInt(HWND parent, const char* name, BOOL altView, DWORD handlerID, B
                 }
                 else
                 {
-                    char buff[4 * MAX_PATH];
-                    _snprintf_s(buff, _TRUNCATE, LoadStrU8(IDS_ERROREXECVIEW), expCommand, LoadStrU8(IDS_TOOLONGNAME)); // UTF-8 template: the composed text is UTF-8 (feature 127)
-                    SalU8TrimIncompleteTail(buff); // a cut text ends at a whole character (feature 127)
-                    SalMessageBox(parent, buff, LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+                    CSalHeapString buff;
+                    buff.Printf(LoadStrU8(IDS_ERROREXECVIEW), expCommand.Get(), LoadStrU8(IDS_TOOLONGNAME)); // UTF-8 template: the composed text is UTF-8 (feature 127)
+                    SalMessageBox(parent, buff.Size() > 0 ? buff.Get() : expCommand.Get(), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
                 }
             }
             break;
@@ -1285,7 +1333,12 @@ void CFilesWindow::EditFile(char* name, DWORD handlerID)
     }
 
     // verify that the file is on an accessible path
-    char path[SAL_MAX_PATH_UTF8]; // long-path capable (feature 012)
+    CSalMaxPathBuffer path; // long-path capable (feature 012)
+    if (path.Get() == NULL)
+    {
+        TRACE_E(LOW_MEMORY);
+        return;
+    }
     if (name == NULL)
     {
         if (CheckPath(TRUE) != ERROR_SUCCESS)
@@ -1367,8 +1420,13 @@ void CFilesWindow::EditFile(char* name, DWORD handlerID)
     }
 
     // obtain the full DOS name
-    char dosName[MAX_PATH];
-    if (!SalGetShortPathName(name, dosName, MAX_PATH))
+    CSalMaxPathBuffer dosName;
+    if (dosName.Get() == NULL)
+    {
+        TRACE_E(LOW_MEMORY);
+        return;
+    }
+    if (!SalGetShortPathName(name, dosName, dosName.Size()))
     {
         TRACE_I("SalGetShortPathName() failed.");
         dosName[0] = 0;
@@ -1446,9 +1504,14 @@ void CFilesWindow::EditFile(char* name, DWORD handlerID)
         if (addToHistory)
             MainWindow->FileHistory->AddFile(fhitEdit, editor->HandlerID, name); // add file to history
 
-        char expCommand[SAL_MAX_PATH_UTF8]; // long-path capable (feature 012); external program command line, OS-capped ~32K = safe degradation
-        char expArguments[SAL_MAX_PATH_UTF8];
-        char expInitDir[SAL_MAX_PATH_UTF8];
+        // long-path capable (feature 012); external program command line, OS-capped ~32K = safe degradation
+        CSalMaxPathBuffer expCommand, expArguments, expInitDir, cmdLine;
+        if (expCommand.Get() == NULL || expArguments.Get() == NULL || expInitDir.Get() == NULL || cmdLine.Get() == NULL)
+        {
+            TRACE_E(LOW_MEMORY);
+            SalMessageBox(HWindow, GetErrorText(ERROR_NOT_ENOUGH_MEMORY), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+            return;
+        }
         if (ExpandCommand(HWindow, editor->Command, expCommand, SAL_MAX_PATH_UTF8, FALSE) &&
             ExpandArguments(HWindow, name, dosName, editor->Arguments, expArguments, SAL_MAX_PATH_UTF8, NULL) &&
             ExpandInitDir(HWindow, name, dosName, editor->InitDir, expInitDir, SAL_MAX_PATH_UTF8, FALSE))
@@ -1480,7 +1543,6 @@ void CFilesWindow::EditFile(char* name, DWORD handlerID)
                           STARTF_USESHOWWINDOW;
             si.wShowWindow = SW_SHOWNORMAL;
 
-            char cmdLine[SAL_MAX_PATH_UTF8]; // long-path capable (feature 012)
             lstrcpyn(cmdLine, expCommand, SAL_MAX_PATH_UTF8);
             AddDoubleQuotesIfNeeded(cmdLine, SAL_MAX_PATH_UTF8); // CreateProcess wants the name with spaces in quotes (otherwise it tries various variants, see help)
             int len = (int)strlen(cmdLine);
@@ -1497,14 +1559,19 @@ void CFilesWindow::EditFile(char* name, DWORD handlerID)
                     strcpy(expInitDir, name);
                     CutDirectory(expInitDir);
                 }
-                if (!SalCreateProcess(NULL, cmdLine, NULL, NULL, FALSE,
+                if (!FitProgramInitDir(expInitDir, name, expArguments))
+                {
+                    CSalHeapString buff;
+                    buff.Printf(LoadStrU8(IDS_ERROREXECEDIT), expCommand.Get(), LoadStrU8(IDS_TOOLONGPATH));
+                    SalMessageBox(HWindow, buff.Size() > 0 ? buff.Get() : expCommand.Get(), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+                }
+                else if (!SalCreateProcess(NULL, cmdLine, NULL, NULL, FALSE,
                                       NORMAL_PRIORITY_CLASS, NULL, expInitDir, &si, &pi))
                 {
                     DWORD err = GetLastError();
-                    char buff[4 * MAX_PATH];
-                    _snprintf_s(buff, _TRUNCATE, LoadStrU8(IDS_ERROREXECEDIT), expCommand, GetErrorText(err)); // UTF-8 template: the composed text is UTF-8 (feature 127)
-                    SalU8TrimIncompleteTail(buff); // a cut text ends at a whole character (feature 127)
-                    SalMessageBox(HWindow, buff, LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+                    CSalHeapString buff; // feature 525: the whole command and the reason (a long command hid it)
+                    buff.Printf(LoadStrU8(IDS_ERROREXECEDIT), expCommand.Get(), GetErrorText(err)); // UTF-8 template: the composed text is UTF-8 (feature 127)
+                    SalMessageBox(HWindow, buff.Size() > 0 ? buff.Get() : expCommand.Get(), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
                 }
                 else
                 {
@@ -1514,10 +1581,9 @@ void CFilesWindow::EditFile(char* name, DWORD handlerID)
             }
             else
             {
-                char buff[4 * MAX_PATH];
-                _snprintf_s(buff, _TRUNCATE, LoadStrU8(IDS_ERROREXECEDIT), expCommand, LoadStrU8(IDS_TOOLONGNAME)); // UTF-8 template: the composed text is UTF-8 (feature 127)
-                SalU8TrimIncompleteTail(buff); // a cut text ends at a whole character (feature 127)
-                SalMessageBox(HWindow, buff, LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+                CSalHeapString buff;
+                buff.Printf(LoadStrU8(IDS_ERROREXECEDIT), expCommand.Get(), LoadStrU8(IDS_TOOLONGNAME)); // UTF-8 template: the composed text is UTF-8 (feature 127)
+                SalMessageBox(HWindow, buff.Size() > 0 ? buff.Get() : expCommand.Get(), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
             }
         }
     }
@@ -1529,6 +1595,21 @@ void CFilesWindow::EditFile(char* name, DWORD handlerID)
         SalMessageBox(HWindow, buff.Size() > 0 ? buff.Get() : name, LoadStr(IDS_ERRORTITLE),
                       MB_OK | MB_ICONEXCLAMATION);
     }
+}
+
+// feature 525: the name to focus after the item 'fullName' was created from a typed single name; SalGetFullName gives
+// it only up to MAX_PATH - 1 bytes (a contract of the plug-in interface) - a name of 87+ CJK letters got no focus
+static void NextFocusOfTypedName(BOOL typedOneName, const char* fullName, char* nextFocus, int nextFocusSize)
+{
+    const char* last = strrchr(fullName, '\\');
+    if (typedOneName && nextFocus[0] == 0 && last != NULL && (int)strlen(last + 1) < nextFocusSize)
+        strcpy(nextFocus, last + 1);
+}
+
+// TRUE when the typed text is one name: no folder, no drive
+static BOOL IsTypedOneName(const char* typed)
+{
+    return strpbrk(typed, "\\:") == NULL;
 }
 
 void CFilesWindow::EditNewFile()
@@ -1543,15 +1624,22 @@ void CFilesWindow::EditNewFile()
     // (87 CJK letters) was cut there without a word and the file was created under the cut
     // name. The buffer takes the typed text whole. Feature 259: the routine works with paths up
     // to SAL_MAX_PATH_UTF8 (as Create Directory, 027) - a path of 260+ bytes was refused
-    char path[SAL_MAX_PATH_UTF8];
+    // feature 525: on the heap, with the folders below
+    CSalMaxPathBuffer path, baseDir, checkPath;
+    if (path.Get() == NULL || baseDir.Get() == NULL || checkPath.Get() == NULL)
+    {
+        TRACE_E(LOW_MEMORY);
+        SalMessageBox(HWindow, GetErrorText(ERROR_NOT_ENOUGH_MEMORY), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+        EndStopRefresh(); // snooper will start again now
+        return;
+    }
     if (Configuration.UseEditNewFileDefault)
-        lstrcpyn(path, Configuration.EditNewFileDefault, MAX_PATH);
+        lstrcpyn(path, Configuration.EditNewFileDefault, path.Size());
     else
-        lstrcpyn(path, LoadStr(IDS_EDITNEWFILE_DEFAULTNAME), MAX_PATH);
+        lstrcpyn(path, LoadStr(IDS_EDITNEWFILE_DEFAULTNAME), path.Size());
     // feature 454 (FR-033): in a tree the new file goes into the focused folder (or the focused file's
     // folder) and the dialog names it; elsewhere into the panel path
-    char baseDir[SAL_MAX_PATH_UTF8];
-    if (!TreeTargetFolder(baseDir, SAL_MAX_PATH_UTF8))
+    if (!TreeTargetFolder(baseDir, baseDir.Size()))
     {
         SalMessageBox(HWindow, LoadStr(IDS_TOOLONGPATH), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
         EndStopRefresh(); // snooper will start again now
@@ -1605,19 +1693,20 @@ void CFilesWindow::EditNewFile()
             //                         MainWindow->GetActivePanel()->GetPath() : NULL, NextFocusName))
             // feature 259: a relative name joined with a long panel path fits the whole buffer (the
             // default MAX_PATH refused it); what does not fit is "The path specified is too long."
-            char nextFocus[MAX_PATH]; // feature 454: one component, made relative in a tree below
+            char nextFocus[SAL_FIND_NAME_U8]; // feature 454: one component, made relative in a tree below
             nextFocus[0] = 0;
+            BOOL typedOneName = IsTypedOneName(path);
             if (SalGetFullName(path, &errTextID, Is(ptDisk) ? baseDir : NULL, nextFocus, NULL,
-                               SAL_MAX_PATH_UTF8)) // for consistency with ChangePathToDisk()
+                               SAL_MAX_PATH_UTF8, FALSE, _countof(nextFocus))) // for consistency with ChangePathToDisk()
             {
+                NextFocusOfTypedName(typedOneName, path, nextFocus, sizeof(nextFocus));
                 if (nextFocus[0] != 0)
                 {
                     if (IsTreeActive())
                         TreeSetNextFocusInFolder(baseDir, nextFocus);
                     else
-                        lstrcpyn(NextFocusName, nextFocus, MAX_PATH);
+                        lstrcpyn(NextFocusName, nextFocus, SAL_FIND_NAME_U8);
                 }
-                char checkPath[SAL_MAX_PATH_UTF8]; // long-path capable (feature 259)
                 strcpy(checkPath, path);
                 CutDirectory(checkPath);
                 if (CheckPath(TRUE, checkPath) != ERROR_SUCCESS)
@@ -2048,9 +2137,17 @@ void CFilesWindow::CreateDir(CFilesWindow* target)
     CALL_STACK_MESSAGE1("CFilesWindow::CreateDir()");
     BeginStopRefresh(); // snooper takes a break
 
-    char path[SAL_MAX_PATH_UTF8], nextFocus[MAX_PATH]; // path is long-path capable (feature 027); nextFocus holds a single component
-    path[0] = 0;
+    // path is long-path capable (feature 027), nextFocus holds a single component; feature 525: the paths on the heap
+    CSalMaxPathBuffer path, baseDir, checkPath, newDir;
+    char nextFocus[SAL_FIND_NAME_U8];
     nextFocus[0] = 0;
+    if (path.Get() == NULL || baseDir.Get() == NULL || checkPath.Get() == NULL || newDir.Get() == NULL)
+    {
+        TRACE_E(LOW_MEMORY);
+        SalMessageBox(HWindow, GetErrorText(ERROR_NOT_ENOUGH_MEMORY), LoadStr(IDS_ERRORCREATINGDIR), MB_OK | MB_ICONEXCLAMATION);
+        EndStopRefresh(); // snooper will start again now
+        return;
+    }
 
     // restore DefaultDir
     MainWindow->UpdateDefaultDir(MainWindow->GetActivePanel() == this);
@@ -2059,8 +2156,7 @@ void CFilesWindow::CreateDir(CFilesWindow* target)
     {
         // feature 454 (FR-033): in a tree the new folder goes into the focused folder (or the focused
         // file's folder) and the dialog names it; elsewhere into the panel path
-        char baseDir[SAL_MAX_PATH_UTF8];
-        if (!TreeTargetFolder(baseDir, SAL_MAX_PATH_UTF8))
+        if (!TreeTargetFolder(baseDir, baseDir.Size()))
         {
             SalMessageBox(HWindow, LoadStr(IDS_TOOLONGPATH), LoadStr(IDS_ERRORCREATINGDIR), MB_OK | MB_ICONEXCLAMATION);
             EndStopRefresh(); // snooper will start again now
@@ -2093,8 +2189,12 @@ void CFilesWindow::CreateDir(CFilesWindow* target)
             // feature 274: a relative name joined with a long panel path fits the whole buffer (the
             // default MAX_PATH refused every joined path of 260+ bytes); what does not fit is "The
             // path specified is too long."
+            BOOL typedOneName = IsTypedOneName(path);
+            nextFocus[0] = 0; // the name of an attempt before is not focused
             BOOL fullNameOK = SalGetFullName(path, &errTextID, Is(ptDisk) ? baseDir : NULL, nextFocus,
-                                             NULL, SAL_MAX_PATH_UTF8);
+                                             NULL, SAL_MAX_PATH_UTF8, FALSE, _countof(nextFocus));
+            if (fullNameOK)
+                NextFocusOfTypedName(typedOneName, path, nextFocus, sizeof(nextFocus));
             // feature 274: a new folder name no file system takes (over 255 UTF-16 units) is said to
             // be too long before anything is created (Windows answers "invalid name" for it, 259)
             const char* newName = fullNameOK ? strrchr(path, '\\') : NULL;
@@ -2119,13 +2219,11 @@ void CFilesWindow::CreateDir(CFilesWindow* target)
             }
             else
             {
-                char checkPath[SAL_MAX_PATH_UTF8]; // long-path capable (feature 027)
-                GetRootPath(checkPath, path);
+                GetRootPath(checkPath, path, checkPath.Size());
                 if (CheckPath(TRUE, checkPath) != ERROR_SUCCESS)
                     goto CREATE_AGAIN;
                 strcpy(checkPath, path);
                 CutDirectory(checkPath);
-                char newDir[SAL_MAX_PATH_UTF8]; // CheckAndCreateDirectory writes a full path here (feature 027)
                 if (!CheckAndCreateDirectory(checkPath, HWindow, FALSE, NULL, 0, newDir, TRUE, TRUE))
                     goto CREATE_AGAIN;
                 if (newDir[0] != 0)
@@ -2227,7 +2325,7 @@ void CFilesWindow::CreateDir(CFilesWindow* target)
 
                 if (ret && !cancel) // operation completed successfully
                 {
-                    lstrcpyn(NextFocusName, newName, MAX_PATH); // ensure focus of the new name after refresh
+                    lstrcpyn(NextFocusName, newName, SAL_FIND_NAME_U8); // ensure focus of the new name after refresh
                 }
             }
 
@@ -2259,8 +2357,15 @@ void CFilesWindow::RenameFileInternal(CFileData* f, const char* formatedFileName
         // (Name + skip), the target is built in that folder, the focus comes back by relative path
         int treeSkip = TreeNameSkip(f);
         const char* ownName = f->Name + treeSkip;
-        char itemFolder[SAL_MAX_PATH_UTF8];
-        if (!TreeItemFolder(f, itemFolder, SAL_MAX_PATH_UTF8))
+        CSalMaxPathBuffer itemFolder, tgtPath, path; // long-path capable (feature 011), on the heap (feature 525)
+        if (itemFolder.Get() == NULL || tgtPath.Get() == NULL || path.Get() == NULL)
+        {
+            TRACE_E(LOW_MEMORY);
+            SalMessageBox(HWindow, GetErrorText(ERROR_NOT_ENOUGH_MEMORY), LoadStr(IDS_ERRORRENAMINGFILE),
+                          MB_OK | MB_ICONEXCLAMATION);
+            return;
+        }
+        if (!TreeItemFolder(f, itemFolder, itemFolder.Size()))
         {
             SalMessageBox(HWindow, LoadStr(IDS_TOOLONGNAME), LoadStr(IDS_ERRORRENAMINGFILE),
                           MB_OK | MB_ICONEXCLAMATION);
@@ -2282,20 +2387,18 @@ void CFilesWindow::RenameFileInternal(CFileData* f, const char* formatedFileName
 
         int l = (int)strlen(itemFolder);
         int ownLen = f->NameLen - treeSkip;
-        char tgtPath[SAL_MAX_PATH_UTF8]; // long-path capable (feature 011)
         memmove(tgtPath, itemFolder, l);
         if (itemFolder[l - 1] != '\\')
             tgtPath[l++] = '\\';
-        if (strlen(finalName) + l < sizeof(tgtPath) && (ownLen + l < (int)sizeof(tgtPath) ||
-                                                        f->DosName != NULL && strlen(f->DosName) + l < sizeof(tgtPath)))
+        if ((int)strlen(finalName) + l < tgtPath.Size() && (ownLen + l < tgtPath.Size() ||
+                                                            f->DosName != NULL && (int)strlen(f->DosName) + l < tgtPath.Size()))
         {
             strcpy(tgtPath + l, finalName);
-            char path[SAL_MAX_PATH_UTF8]; // long-path capable (feature 011)
             strcpy(path, itemFolder);
             char* end = path + l;
             if (*(end - 1) != '\\')
                 *--end = '\\';
-            if (ownLen + l < (int)sizeof(path))
+            if (ownLen + l < path.Size())
                 strcpy(path + l, ownName);
             else
                 strcpy(path + l, f->DosName);
@@ -2445,13 +2548,23 @@ void CFilesWindow::RenameFileInternal(CFileData* f, const char* formatedFileName
                         {
                             shortNameClash = TRUE; // feature 201
                             // rename ("clean up") the file/directory with the conflicting DOS name to a temporary 8.3 name (no extra DOS name needed)
-                            char tmpName[SAL_MAX_PATH_UTF8 + 20]; // long-path capable (feature 011)
-                            lstrcpyn(tmpName, tgtPath, SAL_MAX_PATH_UTF8);
-                            CutDirectory(tmpName);
-                            SalPathAddBackslash(tmpName, sizeof(tmpName));
-                            char* tmpNamePart = tmpName + strlen(tmpName);
-                            char origFullName[SAL_MAX_PATH_UTF8]; // long-path capable (feature 011)
-                            if (SalPathAppend(tmpName, nameU8, SAL_MAX_PATH_UTF8))
+                            CSalHeapArray<char, SAL_MAX_PATH_UTF8 + 20> tmpName; // long-path capable (feature 011)
+                            CSalMaxPathBuffer origFullName;
+                            char* tmpNamePart = NULL;
+                            BOOL tmpNameOK = tmpName.Get() != NULL && origFullName.Get() != NULL;
+                            if (tmpNameOK)
+                            {
+                                lstrcpyn(tmpName, tgtPath, SAL_MAX_PATH_UTF8);
+                                CutDirectory(tmpName);
+                                SalPathAddBackslash(tmpName, tmpName.Size());
+                                tmpNamePart = tmpName + strlen(tmpName);
+                            }
+                            if (!tmpNameOK)
+                            {
+                                TRACE_E(LOW_MEMORY);
+                                err = ERROR_NOT_ENOUGH_MEMORY; // nothing was moved, reported below
+                            }
+                            else if (SalPathAppend(tmpName, nameU8, SAL_MAX_PATH_UTF8))
                             {
                                 strcpy(origFullName, tmpName);
                                 DWORD num = (GetTickCount() / 10) % 0xFFF;
@@ -2496,7 +2609,7 @@ void CFilesWindow::RenameFileInternal(CFileData* f, const char* formatedFileName
                                         if (!back)
                                         {                            // feature 221: the other entry stays under the temporary name - said (it was a trace)
                                             CSalHeapString backText; // the path may be long - never cut
-                                            if (backText.Printf(LoadStrU8(IDS_PATHERRORFORMAT), tmpName, GetErrorText(backErr)))
+                                            if (backText.Printf(LoadStrU8(IDS_PATHERRORFORMAT), tmpName.Get(), GetErrorText(backErr)))
                                                 SalMessageBox(HWindow, backText.Get(), LoadStr(IDS_ERRORRENAMINGFILE), MB_OK | MB_ICONEXCLAMATION);
                                         }
                                     }
@@ -2661,9 +2774,14 @@ void CFilesWindow::RenameFile(int specialIndex)
 #ifndef _WIN64
         if (Windows64Bit && isDir)
         {
-            char path[MAX_PATH];
-            lstrcpyn(path, GetPath(), MAX_PATH);
-            if (SalPathAppend(path, f->Name, MAX_PATH) && IsWin64RedirectedDir(path, NULL, FALSE))
+            CSalMaxPathBuffer path;
+            if (path.Get() == NULL)
+            {
+                TRACE_E(LOW_MEMORY);
+                return;
+            }
+            lstrcpyn(path, GetPath(), path.Size());
+            if (SalPathAppend(path, f->Name, path.Size()) && IsWin64RedirectedDir(path, NULL, FALSE))
             {
                 char msg[300 + MAX_PATH];
                 _snprintf_s(msg, _TRUNCATE, LoadStrU8(IDS_ERRRENAMINGW64ALIAS), f->Name);

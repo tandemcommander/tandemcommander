@@ -188,8 +188,10 @@ void InitAux(HWND hWindow, TIndirectArray<CCodeTablesData>& Data,
                                 {
                                     if (*beg == '\\' || beg + 1 < txt && *(beg + 1) == ':') // full-name (UNC, normal)
                                     {
-                                        char fullName[MAX_PATH];
-                                        l = (int)min(txt - beg, MAX_PATH - 1);
+                                        char fullName[SAL_MODULE_PATH_U8];
+                                        // feature 525: one that does not fit is refused (an empty name: the
+                                        // error below), never cut = another file
+                                        l = txt - beg < _countof(fullName) ? (int)(txt - beg) : 0;
                                         memcpy(fullName, beg, l);
                                         fullName[l] = 0;
 
@@ -229,7 +231,7 @@ void InitAux(HWND hWindow, TIndirectArray<CCodeTablesData>& Data,
                                         }
                                         else // relative file name
                                         {
-                                            l = (int)min(txt - beg, maxFileNameLen);
+                                            l = txt - beg <= maxFileNameLen ? (int)(txt - beg) : 0; // as the full name above
                                             memcpy(fileNameEnd, beg, l);
                                             fileNameEnd[l] = 0;
 

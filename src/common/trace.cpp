@@ -438,7 +438,8 @@ BOOL C__Trace::Connect(BOOL onUserRequest)
     {
         WCHAR tmpDir[MAX_PATH + 10];
         WCHAR* end = tmpDir + MAX_PATH + 10;
-        if (GetTempPathW(MAX_PATH, tmpDir))
+        DWORD tmpLen = GetTempPathW(MAX_PATH, tmpDir);
+        if (tmpLen > 0 && tmpLen < MAX_PATH) // feature 525: a longer one is not in 'tmpDir' at all
         {
             WCHAR* s = tmpDir + wcslen(tmpDir);
             if (s > tmpDir && *(s - 1) != L'\\')

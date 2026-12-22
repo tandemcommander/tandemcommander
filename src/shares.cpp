@@ -17,10 +17,15 @@ CSharesItem::CSharesItem(const char* localPath, const char* remoteName, const ch
 
     if (localPath != NULL && localPath[0] != 0 && localPath[1] == ':')
     {
-        char buff[MAX_PATH];
-        lstrcpyn(buff, localPath, MAX_PATH);
-        SalPathAddBackslash(buff, MAX_PATH); // in case it was only "c:", make sure a root is created
-        if (SalGetFullName(buff))            // root "c\\", others without the trailing '\\' at the end
+        CSalMaxPathBuffer buff; // feature 525: a shared folder of any length (it was cut at MAX_PATH bytes)
+        if (buff == NULL)
+        {
+            TRACE_E(LOW_MEMORY);
+            return; // IsGood returns FALSE
+        }
+        lstrcpyn(buff, localPath, buff.Size()); // holds every path Windows opens
+        SalPathAddBackslash(buff, buff.Size()); // in case it was only "c:", make sure a root is created
+        if (SalGetFullName(buff, NULL, NULL, NULL, NULL, buff.Size())) // root "c\\", others without the trailing '\\' at the end
         {
             LocalPath = DupStr(buff);
             RemoteName = DupStr(remoteName);
@@ -101,15 +106,7 @@ void CShares::Refresh()
                 // list and lose its shared-folder marker
                 char netname[3 * MAX_PATH];
                 char remark[3 * MAX_PATH];
-                // 'path' stays at MAX_PATH on purpose, unlike its two
-                // neighbours: CSharesItem lstrcpyn's it into a MAX_PATH buffer,
-                // which cuts on a BYTE boundary and would tear the last UTF-8
-                // sequence.  Leaving it narrow means a path too long for UTF-8
-                // falls to the code-page branch below and reaches the item
-                // whole - exactly as before, mojibake but readable - while
-                // every path that does fit still arrives as UTF-8 and matches
-                // the panel.
-                char path[MAX_PATH];
+                char* path = NULL; // feature 525: the folder whole, always UTF-8 (allocated)
                 // we do not want specials because Explorer does not show them
                 BOOL include = p->shi502_type == 0;
                 if (!SubsetOnly && p->shi502_type == 0x80000000) // special share
@@ -126,14 +123,14 @@ void CShares::Refresh()
                 if (include &&
                     (SalWToU8(p->shi502_netname, -1, netname, sizeof(netname)) != 0 ||
                      WideCharToMultiByte(CP_ACP, 0, p->shi502_netname, -1, netname, sizeof(netname), NULL, NULL)) &&
-                    (SalWToU8(p->shi502_path, -1, path, sizeof(path)) != 0 ||
-                     WideCharToMultiByte(CP_ACP, 0, p->shi502_path, -1, path, sizeof(path), NULL, NULL)) &&
                     (SalWToU8(p->shi502_remark, -1, remark, sizeof(remark)) != 0 ||
-                     WideCharToMultiByte(CP_ACP, 0, p->shi502_remark, -1, remark, sizeof(remark), NULL, NULL)))
+                     WideCharToMultiByte(CP_ACP, 0, p->shi502_remark, -1, remark, sizeof(remark), NULL, NULL)) &&
+                    p->shi502_path != NULL && (path = SalWToU8Alloc(p->shi502_path)) != NULL)
                 {
                     //              TRACE_I("Share: " << netname << " = " << path);
                     // add the shared path to the Data array
                     CSharesItem* item = new CSharesItem(path, netname, remark);
+                    free(path); // the item has its own copy
                     if (item != NULL && item->IsGood())
                     {
                         Data.Add(item);
@@ -293,7 +290,13 @@ BOOL CShares::GetUNCPath(const char* path, char* uncPath, int uncPathMax, BOOL* 
     {
         CSharesItem* item = Data[longestIndex];
         // insert the name of our computer
-        char unc[2 * MAX_PATH];
+        CSalMaxPathBuffer unc; // feature 525: a result of any length the caller's buffer takes
+        if (unc == NULL)
+        {
+            TRACE_E(LOW_MEMORY);
+            HANDLES(LeaveCriticalSection(&CS));
+            return FALSE;
+        }
         strcpy(unc, "\\\\");
         DWORD len = MAX_PATH;
         GetComputerName(unc + 2, &len);
@@ -308,7 +311,7 @@ BOOL CShares::GetUNCPath(const char* path, char* uncPath, int uncPathMax, BOOL* 
             if (*s == '\\')
                 s++; // skip an optional backslash
         }
-        if (strlen(unc) + strlen(item->RemoteName) + 1 + strlen(s) >= sizeof(unc))
+        if (strlen(unc) + strlen(item->RemoteName) + 1 + strlen(s) >= (size_t)unc.Size())
         {
             if (tooLong != NULL)
                 *tooLong = TRUE; // feature 101
@@ -317,10 +320,10 @@ BOOL CShares::GetUNCPath(const char* path, char* uncPath, int uncPathMax, BOOL* 
         }
         // append the share name
         strcat(unc, item->RemoteName);
-        SalPathAddBackslash(unc, 2 * MAX_PATH); // we want a backslash at the end
+        SalPathAddBackslash(unc, unc.Size()); // we want a backslash at the end
         // from the original path, append the directories starting from the share
         strcat(unc, s);
-        if (!SalGetFullName(unc, NULL, NULL, NULL, NULL, 2 * MAX_PATH)) // root "c\\", others without the trailing '\\' at the end
+        if (!SalGetFullName(unc, NULL, NULL, NULL, NULL, unc.Size())) // root "c\\", others without the trailing '\\' at the end
         {
             TRACE_E("Unexpected path in CSharesItem::GetUNCPath()");
             HANDLES(LeaveCriticalSection(&CS));
@@ -687,15 +690,10 @@ CUncSharesJob* CUncSharesJob::Start(const char* server)
     CUncSharesJob* job = new CUncSharesJob;
     if (job == NULL)
         return NULL;
-    char unc[MAX_PATH + 3];
+    CSalHeapString unc;
     WCHAR* serverW = NULL;
-    if (server != NULL && strlen(server) < MAX_PATH)
-    {
-        unc[0] = '\\';
-        unc[1] = '\\';
-        strcpy(unc + 2, server);
-        serverW = SalU8ToWAlloc(unc);
-    }
+    if (server != NULL && unc.Printf("\\\\%s", server))
+        serverW = SalU8ToWAlloc(unc.Text());
     job->ServerW = serverW;
     job->Done = NOHANDLES(CreateEvent(NULL, TRUE, FALSE, NULL));
     if (serverW == NULL || job->Done == NULL)

@@ -20,7 +20,7 @@
 #include "salwintext.h"
 #include "salelbtext.h" // feature 524: SalElbDisplayCopyU8
 
-static char LastSelectedPluginDLLName[MAX_PATH] = {0}; // after reopening Plugins Manager, select the last chosen plugin
+static CSalHeapString LastSelectedPluginDLLName; // after reopening Plugins Manager, select the last chosen plugin
 
 //
 // ****************************************************************************
@@ -213,9 +213,9 @@ void CPluginsDlg::OnSelChanged()
     if (p != NULL)
     {
         if (p->DLLName != NULL)
-            lstrcpyn(LastSelectedPluginDLLName, p->DLLName, MAX_PATH);
+            LastSelectedPluginDLLName.Copy(p->DLLName);
         else
-            LastSelectedPluginDLLName[0] = 0;
+            LastSelectedPluginDLLName.Free();
 
         if (!IsWindowVisible(showInBar))
             ShowWindow(showInBar, SW_SHOW);
@@ -322,12 +322,12 @@ void CPluginsDlg::OnSelChanged()
 
         SalSetWindowTextU8(GetDlgItem(HWindow, IDC_PLUGINFUNCTIONS), buf);
 
-        char buff[MAX_PATH + 200];
+        CSalHeapString buff;
         char pluginName[300];
         lstrcpyn(pluginName, p->Name, 299);
         DuplicateAmpersands(pluginName, 299); // plugin name may contain the '&' character
-        sprintf(buff, ShowInBarText, pluginName);
-        SalSetWindowTextU8(showInBar, buff);
+        buff.Printf(ShowInBarText, pluginName);
+        SalSetWindowTextU8(showInBar, buff.Text());
 
         char fsItemText[200];
         const char* itemText;
@@ -352,8 +352,8 @@ void CPluginsDlg::OnSelChanged()
         else
             itemText = "FS";
 
-        sprintf(buff, ShowInChDrvText, itemText);
-        SalSetWindowTextU8(showInChDrv, buff);
+        buff.Printf(ShowInChDrvText, itemText);
+        SalSetWindowTextU8(showInChDrv, buff.Text());
 
         int orderIndex = ListView_GetNextItem(HListView, -1, LVIS_FOCUSED);
         if (orderIndex != -1)
@@ -531,7 +531,7 @@ CPluginsDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         // for convenience select the last chosen item (if it exists)
         CPluginData* lastSelectPluginData = NULL;
         int lastSelectedPluginIndex = 0;
-        if (Plugins.FindDLL(LastSelectedPluginDLLName, lastSelectedPluginIndex))
+        if (Plugins.FindDLL(LastSelectedPluginDLLName.Text(), lastSelectedPluginIndex))
             lastSelectPluginData = Plugins.Get(lastSelectedPluginIndex);
 
         // insert items
@@ -818,11 +818,11 @@ CPluginsDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                         int index;
                         if (Plugins.FindDLL(pluginName, index))
                         {
-                            char buf2[2 * MAX_PATH + 300];
+                            CSalHeapString buf2;
                             // plugin metadata is UTF-8 (feature 052) - compose with the UTF-8 template
-                            _snprintf_s(buf2, _TRUNCATE, LoadStrU8(IDS_PLUGINEXISTS), Plugins.Get(index)->Name,
-                                        Plugins.Get(index)->DLLName);
-                            SalMessageBox(HWindow, buf2, LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+                            BOOL textOK = buf2.Printf(LoadStrU8(IDS_PLUGINEXISTS), Plugins.Get(index)->Name,
+                                                      Plugins.Get(index)->DLLName);
+                            SalMessageBox(HWindow, textOK ? buf2.Text() : pluginName, LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
                             add = FALSE;
                         }
                         if (add && Plugins.AddPlugin(HWindow, pluginName))
@@ -854,18 +854,19 @@ CPluginsDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         case IDB_PLUGINREMOVE:
         {
             RefreshPanels = TRUE;
-            char name[MAX_PATH];
             int index, lvIndex;
             CPluginData* p = GetSelectedPlugin(&index, &lvIndex);
             if (p != NULL)
             {
-                strcpy(name, p->Name);
-                char buf[MAX_PATH + 100];
-                // 'name' is a local copy of p->Name, which is UTF-8 by contract
-                // (feature 052) - the 042/043 back-and-forth here is settled by
-                // the contract: UTF-8 template around a UTF-8 value
-                sprintf(buf, LoadStrU8(IDS_PLUGINREMOVEOK), name);
-                if (SalMessageBox(HWindow, buf, LoadStr(IDS_QUESTION),
+                CSalHeapString buf; // feature 525: a name of any length (was copied unchecked)
+                // p->Name is UTF-8 by contract (feature 052) - the 042/043 back-and-forth
+                // here is settled by the contract: UTF-8 template around a UTF-8 value
+                if (!buf.Printf(LoadStrU8(IDS_PLUGINREMOVEOK), p->Name))
+                {
+                    TRACE_E(LOW_MEMORY); // nothing is removed without the question
+                    return 0;
+                }
+                if (SalMessageBox(HWindow, buf.Text(), LoadStr(IDS_QUESTION),
                                   MB_YESNO | MB_ICONQUESTION) == IDYES)
                 {
                     Plugins.Remove(HWindow, index, TRUE);
@@ -883,10 +884,10 @@ CPluginsDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             {
                 if (p->InitDLL(HWindow))
                 {
-                    char buf[MAX_PATH + 100];
+                    CSalHeapString buf;
                     // plugin metadata is UTF-8 (feature 052) - compose with the UTF-8 template
-                    sprintf(buf, LoadStrU8(IDS_PLUGINTESTOK), p->Name);
-                    SalMessageBox(HWindow, buf, LoadStr(IDS_INFOTITLE), MB_OK | MB_ICONINFORMATION);
+                    BOOL textOK = buf.Printf(LoadStrU8(IDS_PLUGINTESTOK), p->Name);
+                    SalMessageBox(HWindow, textOK ? buf.Text() : p->Name, LoadStr(IDS_INFOTITLE), MB_OK | MB_ICONINFORMATION);
                 }
                 RefreshListView(); // a DLL was loaded, we have fresher data ...
             }
@@ -1377,10 +1378,14 @@ CPluginKeys::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
         case IDC_RESET:
         {
-            char buf[MAX_PATH + 100];
+            CSalHeapString buf;
             // plugin metadata is UTF-8 (feature 052) - compose with the UTF-8 template
-            sprintf(buf, LoadStrU8(IDS_PLUGINRESETKEYS), Plugin->Name);
-            if (SalMessageBox(HWindow, buf, LoadStr(IDS_INFOTITLE), MB_OKCANCEL | MB_ICONQUESTION) == IDOK)
+            if (!buf.Printf(LoadStrU8(IDS_PLUGINRESETKEYS), Plugin->Name))
+            {
+                TRACE_E(LOW_MEMORY); // nothing is reset without the question
+                return 0;
+            }
+            if (SalMessageBox(HWindow, buf.Text(), LoadStr(IDS_INFOTITLE), MB_OKCANCEL | MB_ICONQUESTION) == IDOK)
             {
                 int i;
                 for (i = 0; i < Plugin->MenuItems.Count; i++)

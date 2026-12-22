@@ -1912,6 +1912,17 @@ BOOL CheckFileOrDirADS(const char* fileName, BOOL isDir, CQuadWord* adsSize, wch
         CSalHeapString fileNameCrFileCopy;
         MakeCopyWithBackslashIfNeeded(fileNameCrFile, fileNameCrFileCopy);
 
+        CSalHeapArray<BYTE, 65535> buffer; // Windows XP cannot handle more than 65535 (no idea why)
+        if (buffer == NULL)
+        {
+            TRACE_E(LOW_MEMORY);
+            if (lowMemory != NULL)
+                *lowMemory = TRUE;
+            if (winError != NULL)
+                *winError = ERROR_NOT_ENOUGH_MEMORY; // never "the file has no ADS"
+            return FALSE;
+        }
+
         HANDLE file = SalCreateFile(fileNameCrFile, 0, FILE_SHARE_READ | FILE_SHARE_WRITE,
                                     NULL, OPEN_EXISTING,
                                     isDir ? FILE_FLAG_BACKUP_SEMANTICS : 0, NULL);
@@ -1925,8 +1936,7 @@ BOOL CheckFileOrDirADS(const char* fileName, BOOL isDir, CQuadWord* adsSize, wch
         // get stream info
         NTSTATUS uStatus;
         IO_STATUS_BLOCK ioStatus;
-        BYTE buffer[65535]; // Windows XP cannot handle more than 65535 (no idea why)
-        uStatus = DynNtQueryInformationFile(file, &ioStatus, buffer, sizeof(buffer), FileStreamInformation);
+        uStatus = DynNtQueryInformationFile(file, &ioStatus, buffer.Get(), buffer.Size(), FileStreamInformation);
         HANDLES(CloseHandle(file));
         if (uStatus != 0 /* anything other than success is an error (including warnings) */)
         {
@@ -1954,7 +1964,7 @@ BOOL CheckFileOrDirADS(const char* fileName, BOOL isDir, CQuadWord* adsSize, wch
         }
 
         // iterate through the streams
-        PFILE_STREAM_INFORMATION psi = (PFILE_STREAM_INFORMATION)buffer;
+        PFILE_STREAM_INFORMATION psi = (PFILE_STREAM_INFORMATION)buffer.Get();
         BOOL ret = FALSE;
         BOOL lowMem = FALSE;
         if (ioStatus.Information > 0) // check whether we obtained any data at all
@@ -2050,8 +2060,13 @@ BOOL DeleteAllADS(HANDLE file, const char* fileName)
         // get stream info
         NTSTATUS uStatus;
         IO_STATUS_BLOCK ioStatus;
-        BYTE buffer[65535]; // Windows XP cannot handle more than 65535 (no idea why)
-        uStatus = DynNtQueryInformationFile(file, &ioStatus, buffer, sizeof(buffer), FileStreamInformation);
+        CSalHeapArray<BYTE, 65535> buffer; // Windows XP cannot handle more than 65535 (no idea why)
+        if (buffer == NULL)
+        {
+            TRACE_E(LOW_MEMORY);
+            return FALSE;
+        }
+        uStatus = DynNtQueryInformationFile(file, &ioStatus, buffer.Get(), buffer.Size(), FileStreamInformation);
         if (uStatus != 0 /* anything other than success is an error (including warnings) */)
         {
             DWORD err;
@@ -2064,7 +2079,7 @@ BOOL DeleteAllADS(HANDLE file, const char* fileName)
         }
 
         // iterate through the streams
-        PFILE_STREAM_INFORMATION psi = (PFILE_STREAM_INFORMATION)buffer;
+        PFILE_STREAM_INFORMATION psi = (PFILE_STREAM_INFORMATION)buffer.Get();
         if (ioStatus.Information > 0) // verify that we received any data at all
         {
             struct CAutoFreeW // frees the buffer on every return path
@@ -2407,7 +2422,8 @@ COPY_ADS_AGAIN:
         wchar_t* tgtEnd = NULL;
         wchar_t* srcName = srcNameGuard.P = BuildADSFullNameBuf(sourceName, maxAdsNameLen, &srcEnd);
         wchar_t* tgtName = tgtNameGuard.P = BuildADSFullNameBuf(targetName, maxAdsNameLen, &tgtEnd);
-        if (srcName == NULL || tgtName == NULL) // low memory -> cancel the operation
+        CSalMaxPathBuffer nameBuf;                                 // UTF-8 form of one ADS full name (error messages only)
+        if (srcName == NULL || tgtName == NULL || nameBuf == NULL) // low memory -> cancel the operation
         {
             for (i = 0; i < streamNamesCount; i++)
                 free(streamNames[i]);
@@ -2418,7 +2434,6 @@ COPY_ADS_AGAIN:
 
         int bufferSize = script->RemovableSrcDisk || script->RemovableTgtDisk ? REMOVABLE_DISK_COPY_BUFFER : OPERATION_BUFFER;
 
-        char nameBuf[SAL_MAX_PATH_UTF8]; // UTF-8 form of one ADS full name (error messages only)
         BOOL endProcessing = FALSE;
         CQuadWord operationDone;
         for (i = 0; i < streamNamesCount; i++)
@@ -2564,7 +2579,7 @@ COPY_ADS_AGAIN:
                                         char* data[4];
                                         data[0] = (char*)&ret;
                                         data[1] = LoadStr(IDS_ERRORWRITINGADS);
-                                        if (!SalWToU8(tgtName, -1, nameBuf, sizeof(nameBuf)))
+                                        if (!SalWToU8(tgtName, -1, nameBuf, nameBuf.Size()))
                                             nameBuf[0] = 0;
                                         CutADSNameSuffix(nameBuf);
                                         data[2] = nameBuf;
@@ -2680,7 +2695,7 @@ COPY_ADS_AGAIN:
                                     char* data[4];
                                     data[0] = (char*)&ret;
                                     data[1] = LoadStr(IDS_ERRORREADINGADS);
-                                    if (!SalWToU8(srcName, -1, nameBuf, sizeof(nameBuf)))
+                                    if (!SalWToU8(srcName, -1, nameBuf, nameBuf.Size()))
                                         nameBuf[0] = 0;
                                     CutADSNameSuffix(nameBuf);
                                     data[2] = nameBuf;
@@ -2802,7 +2817,7 @@ COPY_ADS_AGAIN:
                             char* data[4];
                             data[0] = (char*)&ret;
                             data[1] = LoadStr(IDS_ERROROPENINGADS);
-                            if (!SalWToU8(tgtName, -1, nameBuf, sizeof(nameBuf)))
+                            if (!SalWToU8(tgtName, -1, nameBuf, nameBuf.Size()))
                                 nameBuf[0] = 0;
                             CutADSNameSuffix(nameBuf);
                             data[2] = nameBuf;
@@ -2875,7 +2890,7 @@ COPY_ADS_AGAIN:
                     char* data[4];
                     data[0] = (char*)&ret;
                     data[1] = LoadStr(IDS_ERROROPENINGADS);
-                    if (!SalWToU8(srcName, -1, nameBuf, sizeof(nameBuf)))
+                    if (!SalWToU8(srcName, -1, nameBuf, nameBuf.Size()))
                         nameBuf[0] = 0;
                     CutADSNameSuffix(nameBuf);
                     data[2] = nameBuf;
@@ -7611,6 +7626,14 @@ BOOL DoConvert(HWND hProgressDlg, char* name, char* sourceBuffer, char* targetBu
     // CreateFile would trim the spaces/dots and convert a different file
     BOOL invalidName = FileNameIsInvalid(name, TRUE);
 
+    CSalMaxPathBuffer tmpPath;     // path for the temporary file
+    CSalMaxPathBuffer tmpFileName; // its full name
+    if (tmpPath == NULL || tmpFileName == NULL)
+    {
+        TRACE_E(LOW_MEMORY);
+        return FALSE; // low memory -> cancel the operation
+    }
+
 CONVERT_AGAIN:
 
     CQuadWord operationDone;
@@ -7632,8 +7655,7 @@ CONVERT_AGAIN:
         if (hSource != INVALID_HANDLE_VALUE)
         {
             // derive the path for the temporary file
-            char tmpPath[SAL_MAX_PATH_UTF8];
-            lstrcpyn(tmpPath, name, sizeof(tmpPath));
+            lstrcpyn(tmpPath, name, tmpPath.Size());
             char* terminator = strrchr(tmpPath, '\\');
             if (terminator == NULL)
             {
@@ -7644,16 +7666,12 @@ CONVERT_AGAIN:
             }
             *(terminator + 1) = 0;
 
-            // find a name for the temporary file and let the system create it;
-            // buffer is SAL-sized (feature 027) though SalGetTempFileName still
-            // caps the *base* path at MAX_PATH -- in-place convert inside a
-            // >MAX_PATH directory degrades cleanly (returns an error, no crash),
-            // a documented external-limit case pending a temp-name ABI change
-            char tmpFileName[SAL_MAX_PATH_UTF8];
+            // find a name for the temporary file and let the system create it
+            // (feature 525: in a folder of any length, the size is passed)
             BOOL tmpFileExists = FALSE;
             while (1)
             {
-                if (SalGetTempFileName(tmpPath, "cnv", tmpFileName, TRUE))
+                if (SalGetTempFileName(tmpPath, "cnv", tmpFileName, TRUE, tmpFileName.Size()))
                 {
                     tmpFileExists = TRUE;
 
@@ -8022,10 +8040,10 @@ CONVERT_AGAIN:
 
                     DWORD err = GetLastError();
 
-                    char fakeName[MAX_PATH]; // name of the temp file that cannot be created/opened
+                    CSalHeapString fakeName; // name of the temp file that cannot be created/opened (only shown; "" on low memory)
                     if (tmpFileExists)
                     {
-                        strcpy(fakeName, tmpFileName);
+                        fakeName.Copy(tmpFileName);
                         ClearReadOnlyAttr(tmpFileName); // ensure it can be deleted
                         SalDeleteFile(tmpFileName);     // the temp file exists, try to remove it
                         tmpFileExists = FALSE;
@@ -8036,7 +8054,7 @@ CONVERT_AGAIN:
                         char* s = tmpPath + strlen(tmpPath);
                         if (s > tmpPath && *(s - 1) == '\\')
                             s--;
-                        _snprintf_s(fakeName, _TRUNCATE, "%.*s\\cnv0000.tmp", (int)(s - tmpPath), tmpPath);
+                        fakeName.Printf("%.*s\\cnv0000.tmp", (int)(s - tmpPath), tmpPath.Get());
                     }
 
                     WaitForSingleObject(dlgData.WorkerNotSuspended, INFINITE); // if we should be in suspend mode, wait ...
@@ -8051,7 +8069,7 @@ CONVERT_AGAIN:
                     char* data[4];
                     data[0] = (char*)&ret;
                     data[1] = LoadStr(IDS_ERRORCREATINGTMPFILE);
-                    data[2] = fakeName;
+                    data[2] = (char*)fakeName.Text();
                     data[3] = GetErrorText(err);
                     SendMessage(hProgressDlg, WM_USER_DIALOG, 0, (LPARAM)data);
                     switch (ret)

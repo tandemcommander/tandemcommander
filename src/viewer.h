@@ -407,7 +407,7 @@ protected:
     int ContentEncoding; // 0=legacy, VCE_UTF8, VCE_UTF16LE, VCE_UTF16BE
     int ContentBOMLen;   // bytes of a BOM at file start (rendered as invisible U+FEFF; informational)
 
-    char CurrentDir[MAX_PATH]; // path for the open dialog
+    CSalHeapString CurrentDir; // path for the open dialog (feature 525: any length; empty = none)
 
     BOOL WaitForViewerRefresh;   // TRUE - waiting for WM_USER_VIEWERREFRESH; other commands are skipped
     __int64 LastSeekY;           // SeekY before the error

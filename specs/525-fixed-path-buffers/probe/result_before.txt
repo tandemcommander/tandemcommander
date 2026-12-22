@@ -1,0 +1,30 @@
+pb525_probe (feature 525) before
+Program : C:\Users\pavel\AppData\Local\Temp\claude\46d1372a4c8ad16f\d8ed1a7f-ce80-4c5d-be4b-bc2e8250cd33\scratchpad\base\tandemcommander.exe
+Date    : 2026-12-22 05:24; registry key existed True; ACP 1250
+
+REFRESH-A700 RUN    PASS        zz.txt hidden True, b.txt hidden False; panel 700 units, whole True, tail '...aaaaaaaaaaaa'; Hidden set True; after: no window
+REFRESH-A700 END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+REFRESH-C900 RUN    FAIL        zz.txt hidden False, b.txt hidden True; panel 900 units, whole True, tail '...\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D'; Hidden set True; after: no window
+REFRESH-C900 END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+REFRESH-A1200 RUN    FAIL        zz.txt hidden False, b.txt hidden True; panel 1200 units, whole True, tail '...aaaaaaaaaaaa'; Hidden set True; after: no window
+REFRESH-A1200 END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+CHDIR-WRONG1200 RUN    PASS        field held it True; message: ...32770 'Error Changing Directory'] [Static id=2477] Path: "C:\Users\pavel\AppData\Local\Temp\tc525\nothere" Error: The path specified was not found. | [Button id=1] OK || Change Directory dialog opened; panel '...ers\pavel\AppData\Local\Temp\tc525\start'
+CHDIR-WRONG1200 END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+TREE-200   RUN    PASS        the deepest file copied True; died False; no window
+TREE-200   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+Registry: restored; identical=True; SHA-256 before 00D5C69D791DF47F84F3575CCEA497DFF1419B102E158F17E3140DE46F1FA385 / after 00D5C69D791DF47F84F3575CCEA497DFF1419B102E158F17E3140DE46F1FA385
+
+--- CONVERT and MFL rows (probe corrected: radio button clicked, variables of Make File List)
+pb525_probe (feature 525) before
+Program : C:\Users\pavel\AppData\Local\Temp\claude\46d1372a4c8ad16f\d8ed1a7f-ce80-4c5d-be4b-bc2e8250cd33\scratchpad\base\tandemcommander.exe
+Date    : 2026-12-22 05:37; registry key existed True; ACP 1250
+
+CONVERT-C300 RUN    FAIL        content 8 chars 'one\ntwo\n'; CRLF set True; ...atic id=1151] Error: | [Static id=172] (111) N\u00E1zev souboru je p\u0159\u00EDli\u0161 dlouh\u00FD.  | [Button id=4] &Retry | [Button id=173] &Skip | [Button id=174] S&kip All | [Button id=2] Cancel; dialog: ...d=1154] Options | [Button id=248] Include &subdirectories | [Button id=1] OK | [Button id=2] Cancel | [Button id=9] Help
+CONVERT-C300 END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+MFL-A200   RUN    PASS        line 206 units of 206, tail '...aaaaaa\a.txt'; no window
+MFL-A200   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+MFL-A1200  RUN    FAIL        line 9 units of 1206, tail '<no file>'; [#32770 'Error'] [Static id=2477] Expanded string is too large. | [Button id=1] OK
+MFL-A1200  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+Registry: restored; identical=True; SHA-256 before 00D5C69D791DF47F84F3575CCEA497DFF1419B102E158F17E3140DE46F1FA385 / after 00D5C69D791DF47F84F3575CCEA497DFF1419B102E158F17E3140DE46F1FA385
+
+Rows: PASS 4, FAIL 2, NOT DRIVEN 0. Left running: 0; fixture removed: True; registry restored+identical: True

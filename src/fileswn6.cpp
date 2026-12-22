@@ -502,6 +502,14 @@ BOOL CFilesWindow::MakeFileList(HANDLE hFile)
     if (FilesActionInProgress)
         return FALSE;
 
+    // feature 525: one line of the list - it holds $(Path) and $(FullName) whole (it was 1000 bytes)
+    CSalHeapArray<char, 3 * SAL_MAX_PATH_UTF8> line;
+    if (line == NULL)
+    {
+        TRACE_E(LOW_MEMORY);
+        return FALSE;
+    }
+
     FilesActionInProgress = TRUE;
 
     int focusIndex = 0;
@@ -561,17 +569,16 @@ BOOL CFilesWindow::MakeFileList(HANDLE hFile)
             {
                 f = (indexes[i] < Dirs->Count) ? &Dirs->At(indexes[i]) : &Files->At(indexes[i] - Dirs->Count);
 
-                char buff[1000];
-                buff[0] = 0;
+                *line.Get() = 0;
                 if (ExpandMakeFileList(HWindow, Configuration.FileListHistory[0], &PluginData, f,
-                                       indexes[i] < Dirs->Count, buff, 1000, FALSE, maxSizes, maxSizesCount,
+                                       indexes[i] < Dirs->Count, line, line.Size(), FALSE, maxSizes, maxSizesCount,
                                        ValidFileData, GetPath(), TRUE))
                 {
-                    DWORD len = (DWORD)strlen(buff);
+                    DWORD len = (DWORD)strlen(line);
                     if (len > 0)
                     {
                         DWORD written;
-                        if (!WriteFile(hFile, buff, len, &written, NULL) || written != len)
+                        if (!WriteFile(hFile, line, len, &written, NULL) || written != len)
                         {
                             DWORD err = GetLastError();
                             SalMessageBox(HWindow, GetErrorText(err),
@@ -622,6 +629,15 @@ BOOL CFilesWindow::MoveFiles(const char* source, const char* target, const char*
                         source, target, remapNameFrom, remapNameTo);
     if (!FilesActionInProgress)
     {
+        // whole-path buffers (BuildScriptDir appends to both in place); +4 reserve for "\\*"
+        CSalHeapArray<char, SAL_MAX_PATH_UTF8 + 4> sourceDir;
+        CSalMaxPathBuffer targetDir;
+        if (sourceDir.Get() == NULL || targetDir.Get() == NULL)
+        {
+            TRACE_E(LOW_MEMORY);
+            return FALSE;
+        }
+
         if (CheckPath(TRUE, source) != ERROR_SUCCESS)
             return FALSE;
 
@@ -688,7 +704,7 @@ BOOL CFilesWindow::MoveFiles(const char* source, const char* target, const char*
         LastTickCount = GetTickCount();
 
         //---  enumerate files/directories of the source directory
-        char sourceDir[SAL_MAX_PATH_UTF8 + 4]; // long-path capable (feature 014); +4 reserve for "\\*" append (non-recursive frame)
+
         int len = (int)strlen(source);
         if (source[len - 1] == '\\')
             len--;
@@ -714,7 +730,7 @@ BOOL CFilesWindow::MoveFiles(const char* source, const char* target, const char*
 
             GetAsyncKeyState(VK_ESCAPE); // initialize GetAsyncKeyState - see help
 
-            char targetDir[SAL_MAX_PATH_UTF8]; // long-path capable (feature 014); non-recursive frame
+
             strcpy(targetDir, target);
 
             BOOL sourceSupADS = IsPathOnVolumeSupADS(sourceDir, NULL);
@@ -913,7 +929,7 @@ BOOL CFilesWindow::BuildScriptMain2(COperations* script, BOOL copy, char* target
     ErrGetFileSizeOfLnkTgtIgnAll = FALSE;
     CDirChainScope107 dirChainScope107; // feature 107: the target's identities, read once for this operation
 
-    char root[MAX_PATH];
+    char root[SAL_ROOT_PATH_SIZE];
     char fsName[MAX_PATH];
     DWORD dummy, flags;
 
@@ -934,7 +950,7 @@ BOOL CFilesWindow::BuildScriptMain2(COperations* script, BOOL copy, char* target
         {
             if (sourceType == DRIVE_REMOTE || sourceType == DRIVE_REMOVABLE)
             {
-                GetRootPath(root, name);
+                GetRootPath(root, name, _countof(root));
                 SalSetCurrentDirectoryU8(root);
             }
             else
@@ -955,7 +971,7 @@ BOOL CFilesWindow::BuildScriptMain2(COperations* script, BOOL copy, char* target
             {
                 if (sourceType == DRIVE_REMOTE)
                 {
-                    GetRootPath(root, name);
+                    GetRootPath(root, name, _countof(root));
                     fsName[0] = 0;
                     if (SalGetVolumeInformationU8(root, NULL, 0, NULL, &dummy, &flags, fsName, MAX_PATH) &&
                         StrICmp(fsName, "CDFS") == 0)
@@ -1327,10 +1343,10 @@ BOOL CFilesWindow::BuildScriptMain2(COperations* script, BOOL copy, char* target
                         err = GetLastError();
                     if (err != NO_ERROR)
                     {
-                        char message[MAX_PATH + 100];
-                        _snprintf_s(message, _TRUNCATE, LoadStrU8(IDS_FILEERRORFORMAT), fileName, GetErrorText(err)); // path may exceed the message buffer (feature 012)
+                        CSalHeapString message;
+                        message.Printf(LoadStrU8(IDS_FILEERRORFORMAT), fileName, GetErrorText(err));
                         SetCurrentDirectoryToSystem();
-                        SalMessageBox(HWindow, message, LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+                        SalMessageBox(HWindow, SalBuiltMsgText(message), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
                         if (usedNames != NULL)
                             delete usedNames;
                         return FALSE;
@@ -1339,11 +1355,11 @@ BOOL CFilesWindow::BuildScriptMain2(COperations* script, BOOL copy, char* target
             }
             else
             {
-                char message[MAX_PATH + 100];
-                _snprintf_s(message, _TRUNCATE, LoadStrU8(IDS_FILEERRORFORMAT), fileName,
-                            GetErrorText(ERROR_INVALID_DATA)); // path may exceed the message buffer (feature 012)
+                CSalHeapString message;
+                message.Printf(LoadStrU8(IDS_FILEERRORFORMAT), fileName,
+                               GetErrorText(ERROR_INVALID_DATA));
                 SetCurrentDirectoryToSystem();
-                SalMessageBox(HWindow, message, LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+                SalMessageBox(HWindow, SalBuiltMsgText(message), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
                 if (usedNames != NULL)
                     delete usedNames;
                 return FALSE;
@@ -1351,11 +1367,11 @@ BOOL CFilesWindow::BuildScriptMain2(COperations* script, BOOL copy, char* target
         }
         else
         {
-            char message[MAX_PATH + 100];
-            _snprintf_s(message, _TRUNCATE, LoadStrU8(IDS_FILEERRORFORMAT), fileName,
-                        GetErrorText(GetLastError())); // path may exceed the message buffer (feature 012)
+            DWORD err = GetLastError();
+            CSalHeapString message;
+            message.Printf(LoadStrU8(IDS_FILEERRORFORMAT), fileName, GetErrorText(err));
             //      SetCurrentDirectoryToSystem();
-            SalMessageBox(HWindow, message, LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+            SalMessageBox(HWindow, SalBuiltMsgText(message), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
             //      if (usedNames != NULL) delete usedNames;
             //      return FALSE;
         }
@@ -1379,18 +1395,20 @@ void CFilesWindow::DropCopyMove(BOOL copy, char* targetPath, CCopyMoveData* data
         FilesActionInProgress = TRUE;
         SetForegroundWindow(MainWindow->HWindow); // must activate immediately after the drop
         BeginStopRefresh();                       // otherwise WM_ACTIVATEAPP arrives but won't activate...
-        COperations* script = new COperations(100, 50, NULL, NULL, NULL);
+        CSalHeapString source; // Move only: the source folder (one folder - panel operations only, not Find), whole
+        BOOL sourceIsCut = FALSE;
+        COperations* script = NULL;
+        if (copy || data->Count <= 0 || source.Copy(data->At(0)->FileName))
+            script = new COperations(100, 50, NULL, NULL, NULL);
         if (script == NULL)
             TRACE_E(LOW_MEMORY);
         else
         {
             if (!copy && data->Count > 0)
             {
-                char source[SAL_MAX_PATH_UTF8]; // long-path capable (feature 014); truncation misdetected same-root -> wrong copy strategy
-                lstrcpyn(source, data->At(0)->FileName, SAL_MAX_PATH_UTF8);
-                CutDirectory(source);
-                BOOL sameRootPath = HasTheSameRootPath(source, targetPath);
-                script->SameRootButDiffVolume = sameRootPath && !HasTheSameRootPathAndVolume(source, targetPath);
+                sourceIsCut = CutDirectory(source.Get());
+                BOOL sameRootPath = HasTheSameRootPath(source.Get(), targetPath);
+                script->SameRootButDiffVolume = sameRootPath && !HasTheSameRootPathAndVolume(source.Get(), targetPath);
                 script->ShowStatus = !sameRootPath || script->SameRootButDiffVolume;
             }
             if (copy)
@@ -1452,22 +1470,10 @@ void CFilesWindow::DropCopyMove(BOOL copy, char* targetPath, CCopyMoveData* data
             // prepare a refresh for non-auto-refreshed directories
             // change in the target directory and its subdirectories
             script->SetWorkPath1(targetPath, TRUE);
-            if (!copy) // a move operation modifies the source as well
+            if (sourceIsCut) // a move operation modifies the source as well
             {
-                if (data->Count > 0)
-                {
-                    char* name = data->At(0)->FileName;
-                    if (name != NULL)
-                    {
-                        char path[SAL_MAX_PATH_UTF8]; // long-path capable (feature 014); truncation gave a wrong source refresh path
-                        lstrcpyn(path, name, SAL_MAX_PATH_UTF8);
-                        if (CutDirectory(path)) // assume a single source directory (panel operations only, not Find)
-                        {
-                            // change in the source directory and its subdirectories
-                            script->SetWorkPath2(path, TRUE);
-                        }
-                    }
-                }
+                // change in the source directory and its subdirectories
+                script->SetWorkPath2(source.Get(), TRUE);
             }
 
             if (cancel || !res || !StartProgressDialog(script, caption, NULL, NULL))
@@ -1526,7 +1532,13 @@ BOOL CFilesWindow::BuildScriptMain(COperations* script, CActionType type,
     //---  initialize the build interruption test
     LastTickCount = GetTickCount();
 
-    char sourcePath[SAL_MAX_PATH_UTF8 + 10]; // long-path capable (feature 011); +extra space for mask ("\\*")
+    CSalHeapArray<char, SAL_MAX_PATH_UTF8 + 10> sourcePath; // any path; + extra space for a mask ("\\*")
+    if (sourcePath.Get() == NULL)
+    {
+        TRACE_E(LOW_MEMORY);
+        SetCurrentDirectoryToSystem();
+        return FALSE;
+    }
     // feature 454 (FR-030): in a tree the items are in one folder (FR-032) - the source path is that
     // folder and each item's own name is Name + treeSkip; outside a tree the panel path and Name
     // Counting sizes only reads, so in a tree each item is read in its own folder (the sizes of all
@@ -1917,7 +1929,7 @@ BOOL CFilesWindow::BuildScriptDir(COperations* script, CActionType type, char* s
                               targetPathState, targetPathSupADS, targetPathIsFAT32,
                               mask, dirName, mapName, sourceDirAttr, firstLevelDir, onlySize,
                               fastDirectoryMove, srcAndTgtPathsFlags);
-    char text[2 * MAX_PATH + 100]; // error/confirm messages only (bounded via _snprintf_s); may truncate a very long path in the message text
+    CSalHeapString text; // error/confirm messages, with whole paths
     // feature 012: finalName holds a full long-path scratch name; this
     // function recurses per directory level, so it is heap-backed (a
     // SAL_MAX_PATH_UTF8 stack array per level would overflow the stack on deep
@@ -1955,8 +1967,7 @@ BOOL CFilesWindow::BuildScriptDir(COperations* script, CActionType type, char* s
     if (st - sourcePath + strlen(dirName) >= SAL_MAX_PATH_UTF8 - 2) // long-path capable (feature 027; was MAX_PATH-2, which
     {                                                               // rejected folder ops in long-path dirs even though the
         *sourceEnd = 0;                                             // W-API enumeration below handles them)
-        _snprintf_s(text, _TRUNCATE, LoadStrU8(IDS_NAMEISTOOLONG), dirName, sourcePath); // UTF-8 template: the composed text is UTF-8 (feature 127)
-        SalU8TrimIncompleteTail(text); // a cut text ends at a whole character (feature 127)
+        text.Printf(LoadStrU8(IDS_NAMEISTOOLONG), dirName, sourcePath); // UTF-8 template: the composed text is UTF-8 (feature 127)
         BOOL skip = TRUE;
         if (!ErrTooLongSrcDirNameSkipAll)
         {
@@ -1965,7 +1976,7 @@ BOOL CFilesWindow::BuildScriptDir(COperations* script, CActionType type, char* s
             params.HParent = HWindow;
             params.Flags = MSGBOXEX_YESNOOKCANCEL | MB_ICONEXCLAMATION | MSGBOXEX_DEFBUTTON3 | MSGBOXEX_SILENT;
             params.Caption = LoadStr(IDS_ERRORBUILDINGSCRIPT);
-            params.Text = text;
+            params.Text = SalBuiltMsgText(text);
             char aliasBtnNames[200];
             /* used by export_mnu.py script that generates salmenu.mnu for the Translator
                we let the msgbox buttons resolve hotkey collisions by simulating that it is a menu
@@ -2035,17 +2046,7 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
         {                                                // rejected copying a folder into a long-path target)
             *sourceEnd = 0;                              // restoring sourcePath
             *targetEnd = 0;                              // restoring targetPath
-            // feature 141: the text is built on the heap - a name of up to 765 bytes filled 'text'
-            // and the name's line was lost; 'text' serves only when memory is low
-            CSalHeapString heapText; // freed on the return below
-            const char* tooLongText = text;
-            if (heapText.Printf(LoadStrU8(IDS_TOOLONGNAME2), targetPath, s2)) // UTF-8 template: the composed text is UTF-8 (feature 127)
-                tooLongText = heapText.Text();
-            else
-            {
-                _snprintf_s(text, _TRUNCATE, LoadStrU8(IDS_TOOLONGNAME2), targetPath, s2);
-                SalU8TrimIncompleteTail(text); // a cut text ends at a whole character (feature 127)
-            }
+            text.Printf(LoadStrU8(IDS_TOOLONGNAME2), targetPath, s2); // UTF-8 template: the composed text is UTF-8 (feature 127)
             BOOL skip = TRUE;
             if (!ErrTooLongTgtDirNameSkipAll)
             {
@@ -2054,7 +2055,7 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
                 params.HParent = HWindow;
                 params.Flags = MSGBOXEX_YESNOOKCANCEL | MB_ICONEXCLAMATION | MSGBOXEX_DEFBUTTON3 | MSGBOXEX_SILENT;
                 params.Caption = LoadStr(IDS_ERRORBUILDINGSCRIPT);
-                params.Text = tooLongText;
+                params.Text = SalBuiltMsgText(text);
                 char aliasBtnNames[200];
                 /* used by export_mnu.py script that generates salmenu.mnu for the Translator
                    we let the msgbox buttons resolve hotkey collisions by simulating that it is a menu
@@ -2122,10 +2123,15 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
     if (type == atDelete && Configuration.CnfrmSHDirDel &&
         (sourceDirAttr & (FILE_ATTRIBUTE_HIDDEN | FILE_ATTRIBUTE_SYSTEM)))
     {
-        _snprintf_s(text, _TRUNCATE, LoadStrU8(IDS_DELETESHDIR), sourcePath); // path may exceed the message buffer (feature 012)
-        int res = SalMessageBox(MainWindow->HWindow, text, LoadStr(IDS_QUESTION),
+        int res = IDCANCEL; // low memory: nothing is deleted without the question
+        if (text.Printf(LoadStrU8(IDS_DELETESHDIR), sourcePath))
+        {
+            res = SalMessageBox(MainWindow->HWindow, text.Get(), LoadStr(IDS_QUESTION),
                                 MB_YESNOCANCEL | MB_ICONQUESTION);
-        UpdateWindow(MainWindow->HWindow);
+            UpdateWindow(MainWindow->HWindow);
+        }
+        else
+            TRACE_E(LOW_MEMORY);
         if (res == IDNO || res == IDCANCEL) // if CANCEL or NO was chosen, we end or skip the directory
         {
             *sourceEnd = 0; // restoring sourcePath
@@ -2371,8 +2377,7 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
                                     DWORD err = GetLastError();
                                     if (err != ERROR_FILE_NOT_FOUND && err != ERROR_NO_MORE_FILES)
                                     {
-                                        _snprintf_s(text, _TRUNCATE, LoadStrU8(IDS_CANNOTREADDIR), sourcePath, GetErrorText(err)); // path may exceed the message buffer (feature 012)
-                                        SalU8TrimIncompleteTail(text); // a cut text ends at a whole character (feature 127)
+                                        text.Printf(LoadStrU8(IDS_CANNOTREADDIR), sourcePath, GetErrorText(err));
                                         BOOL skip = TRUE;
                                         if (!ErrListDirSkipAll)
                                         {
@@ -2381,7 +2386,7 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
                                             params.HParent = MainWindow->HWindow;
                                             params.Flags = MB_YESNOCANCEL | MB_ICONEXCLAMATION | MSGBOXEX_DEFBUTTON3 | MSGBOXEX_SILENT;
                                             params.Caption = LoadStr(IDS_ERRORTITLE);
-                                            params.Text = text;
+                                            params.Text = SalBuiltMsgText(text);
                                             char aliasBtnNames[200];
                                             /* used by export_mnu.py script that generates salmenu.mnu for the Translator
                                                we let the msgbox buttons resolve hotkey collisions by simulating that it is a menu
@@ -2515,18 +2520,18 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
                 res = IDB_SKIP;
             else
             {
-                char detailsTxt[MAX_PATH + 200];
-                char junctionOrSymlinkTgt[MAX_PATH];
+                CSalHeapString details;
+                CSalMaxPathBuffer junctionOrSymlinkTgt; // a target of any length ("unable to resolve" from 260 bytes on)
                 int repPointType;
-                if (GetReparsePointDestination(sourcePath, junctionOrSymlinkTgt, MAX_PATH, &repPointType, FALSE))
+                if (junctionOrSymlinkTgt.Get() != NULL &&
+                    GetReparsePointDestination(sourcePath, junctionOrSymlinkTgt, junctionOrSymlinkTgt.Size(), &repPointType, FALSE))
                 {
                     if (repPointType == 1 /* MOUNT POINT */)
-                        strcpy_s(detailsTxt, LoadStr(IDS_VOLMOUNTPOINT));
-                    else
+                        details.Copy(LoadStr(IDS_VOLMOUNTPOINT));
+                    else if (details.Printf(LoadStrU8(repPointType == 2 /* JUNCTION POINT */ ? IDS_INFODLGTYPE9 : IDS_INFODLGTYPE10),
+                                            junctionOrSymlinkTgt.Get()))
                     {
-                        _snprintf_s(detailsTxt, _TRUNCATE, LoadStrU8(repPointType == 2 /* JUNCTION POINT */ ? IDS_INFODLGTYPE9 : IDS_INFODLGTYPE10),
-                                  junctionOrSymlinkTgt);
-                        SalU8TrimIncompleteTail(detailsTxt); // a cut text ends at a whole character (feature 127)
+                        char* detailsTxt = details.Get();
                         int len = (int)strlen(detailsTxt);
                         if (detailsTxt[0] == '(')
                             memmove(detailsTxt, detailsTxt + 1, --len + 1);
@@ -2535,9 +2540,9 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
                     }
                 }
                 else
-                    strcpy_s(detailsTxt, LoadStr(IDS_UNABLETORESOLVELINK));
+                    details.Copy(LoadStr(IDS_UNABLETORESOLVELINK));
 
-                res = (int)CConfirmLinkTgtCopyDlg(HWindow, sourcePath, detailsTxt).Execute();
+                res = (int)CConfirmLinkTgtCopyDlg(HWindow, sourcePath, SalBuiltMsgText(details)).Execute();
             }
         }
         switch (res)
@@ -2596,9 +2601,8 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
             }
             if (err != ERROR_FILE_NOT_FOUND && err != ERROR_NO_MORE_FILES)
             {
-                _snprintf_s(text, _TRUNCATE, LoadStrU8(IDS_CANNOTREADDIR), sourcePath, GetErrorText(err)); // path may exceed the message buffer (feature 012)
-                SalU8TrimIncompleteTail(text); // a cut text ends at a whole character (feature 127)
-                *sourceEnd = 0;                                                                          // restoring sourcePath
+                text.Printf(LoadStrU8(IDS_CANNOTREADDIR), sourcePath, GetErrorText(err));
+                *sourceEnd = 0; // restoring sourcePath
                 if (targetEnd != NULL)
                     *targetEnd = 0; // restoring targetPath
                 BOOL skip = TRUE;
@@ -2609,7 +2613,7 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
                     params.HParent = MainWindow->HWindow;
                     params.Flags = MB_YESNOCANCEL | MB_ICONEXCLAMATION | MSGBOXEX_DEFBUTTON3 | MSGBOXEX_SILENT;
                     params.Caption = LoadStr(IDS_ERRORTITLE);
-                    params.Text = text;
+                    params.Text = SalBuiltMsgText(text);
                     char aliasBtnNames[200];
                     /* used by export_mnu.py script that generates salmenu.mnu for the Translator
                        we let the msgbox buttons resolve hotkey collisions by simulating that it is a menu
@@ -2663,10 +2667,15 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
 
                 if (askDirDelete)
                 {
-                    _snprintf_s(text, _TRUNCATE, LoadStrU8(IDS_NONEMPTYDIRDELCONFIRM), sourcePath); // path may exceed the message buffer (feature 012)
-                    int res = SalMessageBox(MainWindow->HWindow, text, LoadStr(IDS_QUESTION),
+                    int res = IDCANCEL; // low memory: nothing is deleted without the question
+                    if (text.Printf(LoadStrU8(IDS_NONEMPTYDIRDELCONFIRM), sourcePath))
+                    {
+                        res = SalMessageBox(MainWindow->HWindow, text.Get(), LoadStr(IDS_QUESTION),
                                             MB_YESNOCANCEL | MB_ICONQUESTION);
-                    UpdateWindow(MainWindow->HWindow);
+                        UpdateWindow(MainWindow->HWindow);
+                    }
+                    else
+                        TRACE_E(LOW_MEMORY);
                     delDirectoryReturn = (res != IDCANCEL); // if CANCEL was not chosen, we continue
                     delDirectory = (res == IDYES);
                     if (!delDirectory)
@@ -2754,8 +2763,7 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
 
             if (testFindNextErr && err != ERROR_NO_MORE_FILES)
             {
-                _snprintf_s(text, _TRUNCATE, LoadStrU8(IDS_CANNOTREADDIR), sourcePath, GetErrorText(err)); // path may exceed the message buffer (feature 012)
-                SalU8TrimIncompleteTail(text); // a cut text ends at a whole character (feature 127)
+                text.Printf(LoadStrU8(IDS_CANNOTREADDIR), sourcePath, GetErrorText(err));
                 BOOL skip = TRUE;
                 if (!ErrListDirSkipAll)
                 {
@@ -2764,7 +2772,7 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
                     params.HParent = MainWindow->HWindow;
                     params.Flags = MB_YESNOCANCEL | MB_ICONEXCLAMATION | MSGBOXEX_DEFBUTTON3 | MSGBOXEX_SILENT;
                     params.Caption = LoadStr(IDS_ERRORTITLE);
-                    params.Text = text;
+                    params.Text = SalBuiltMsgText(text);
                     char aliasBtnNames[200];
                     /* used by export_mnu.py script that generates salmenu.mnu for the Translator
                        we let the msgbox buttons resolve hotkey collisions by simulating that it is a menu
@@ -2998,7 +3006,7 @@ BOOL CFilesWindow::BuildScriptFile(COperations* script, CActionType type, char* 
 
     script->FilesCount++;
     CQuadWord fileSizeLoc = fileSize;
-    char message[2 * MAX_PATH + 200];
+    CSalHeapString message; // with whole paths
     COperation op;
     switch (type)
     {
@@ -3031,14 +3039,13 @@ BOOL CFilesWindow::BuildScriptFile(COperations* script, CActionType type, char* 
             int msgRes = DIALOG_YES /* Skip */;
             if (!ErrTooBigFileFAT32SkipAll)
             {
-                _snprintf_s(message, _TRUNCATE, LoadStrU8(IDS_FILEISTOOBIGFORFAT32), op.SourceName); // UTF-8 template: the composed text is UTF-8 (feature 127)
-                SalU8TrimIncompleteTail(message); // a cut text ends at a whole character (feature 127)
+                message.Printf(LoadStrU8(IDS_FILEISTOOBIGFORFAT32), op.SourceName); // UTF-8 template: the composed text is UTF-8 (feature 127)
                 MSGBOXEX_PARAMS params;
                 memset(&params, 0, sizeof(params));
                 params.HParent = MainWindow->HWindow;
                 params.Flags = MB_YESNOCANCEL | MB_ICONEXCLAMATION | MSGBOXEX_SILENT;
                 params.Caption = LoadStr(IDS_ERRORTITLE);
-                params.Text = message;
+                params.Text = SalBuiltMsgText(message);
                 char aliasBtnNames[200];
                 /* used by export_mnu.py script that generates salmenu.mnu for the Translator
                    we let the msgbox buttons resolve hotkey collisions by simulating that it is a menu
@@ -3416,12 +3423,7 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
                 script->BytesPerCluster = d1 * d2;
         }
 
-        char name[SAL_MAX_PATH_UTF8]; // long-path capable (feature 012); BuildScriptFile is a recursion leaf (single frame)
-        int l = (int)strlen(sourcePath);
-        memmove(name, sourcePath, l);
-        if (name[l - 1] != '\\')
-            name[l++] = '\\';
-        memmove(name + l, fileName, 1 + strlen(fileName));
+        CSalHeapString name; // the whole path; built only for a file whose size is asked for (this runs for every file)
         CQuadWord s;
         DWORD err = NO_ERROR;
         if (FileBasedCompression && !onlySize &&                                         // if compression is even possible
@@ -3430,8 +3432,17 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
             // feature 519: the wide call on the whole path - the code-page one failed on any name
             // outside the code page and on a long path; its retry through the 8.3 name is not needed
             // (and helped only where 8.3 names exist)
-            s.LoDWord = SalGetCompressedFileSize(name, &s.HiDWord);
-            err = GetLastError();
+            int l = (int)strlen(sourcePath);
+            if (name.Printf("%s%s%s", sourcePath, l > 0 && sourcePath[l - 1] == '\\' ? "" : "\\", fileName))
+            {
+                s.LoDWord = SalGetCompressedFileSize(name.Get(), &s.HiDWord);
+                err = GetLastError();
+            }
+            else
+            {
+                s.LoDWord = 0xFFFFFFFF; // low memory: reported below as any other failure
+                err = ERROR_NOT_ENOUGH_MEMORY;
+            }
         }
         else
         {
@@ -3441,8 +3452,8 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
         {
             if (!script->SkipAllCountSizeErrors)
             {
-                _snprintf_s(message, _TRUNCATE, LoadStrU8(IDS_GETCOMPRFILESIZEERROR), name, GetErrorText(err)); // path may exceed the message buffer (feature 012)
-                script->SkipAllCountSizeErrors = SalMessageBox(HWindow, message, LoadStr(IDS_ERRORTITLE),
+                message.Printf(LoadStrU8(IDS_GETCOMPRFILESIZEERROR), name.Get() != NULL ? name.Get() : fileName, GetErrorText(err));
+                script->SkipAllCountSizeErrors = SalMessageBox(HWindow, SalBuiltMsgText(message), LoadStr(IDS_ERRORTITLE),
                                                                MB_YESNO | MB_ICONEXCLAMATION) == IDYES;
                 UpdateWindow(MainWindow->HWindow);
             }
@@ -3762,23 +3773,38 @@ void CFilesWindow::ExecuteFromArchive(int index, BOOL edit, HWND editWithMenuPar
         }
         return;
     }
+    // split the full file name into path (buf) and name (s); any length - the temporary folder may be
+    // longer than MAX_PATH bytes (a user name in Cyrillic or Chinese letters)
+    CSalHeapString bufStr;
+    char* s = strrchr(name, '\\');
+    if (s == NULL || !bufStr.Copy(name)) // the cache's names are full paths, so only low memory
+    {
+        TRACE_E(LOW_MEMORY);
+        DiskCache.ReleaseName(dcFileName, FALSE);
+        SalMessageBox(HWindow, LoadStr(IDS_PACKERR_NOMEM), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+        return;
+    }
+    char* buf = bufStr.Get();
+    buf[s - name] = 0;
+    s++;
+
     char dosName[SAL_FIND_DOSNAME_U8];
     dosName[0] = 0;
     WIN32_FIND_DATAW data;
     if (!exists) // we must unpack it
     {
-        char* backSlash = strrchr(name, '\\');
-        char tmpPath[MAX_PATH];
-        memcpy(tmpPath, name, backSlash - name);
-        tmpPath[backSlash - name] = 0;
+
         BeginStopRefresh(); // the snooper can take a break
         SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_NORMAL);
         HCURSOR oldCur = SetCursor(LoadCursor(NULL, IDC_WAIT));
+        // feature 525: a plug-in takes a target folder of less than MAX_PATH bytes (its interface, as in
+        // UnpackZIPArchive) - a longer temporary folder is refused for it, an external archiver takes it
+        BOOL folderOK = strlen(buf) < MAX_PATH || PackUnpackerTakesLongTarget(GetZIPArchive());
         // feature 146: not from an archive whose name leads elsewhere now (a re-pointed letter): the
         // edited copy would be another archive's member, packed back here once the letter returned
-        if (!RefuseOperationIfArchiveMoved(HWindow, GetZIPArchive()) &&
+        if (folderOK && !RefuseOperationIfArchiveMoved(HWindow, GetZIPArchive()) &&
             PackUnpackOneFile(this, GetZIPArchive(), PluginData.GetInterface(),
-                              nameInArchive, f, tmpPath,
+                              nameInArchive, f, buf,
                               NULL, NULL))
         {
             SetCursor(oldCur);
@@ -3803,19 +3829,16 @@ void CFilesWindow::ExecuteFromArchive(int index, BOOL edit, HWND editWithMenuPar
             SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_ABOVE_NORMAL);
             DiskCache.ReleaseName(dcFileName, FALSE); // not unpacked, nothing to cache
             EndStopRefresh();                         // the snooperresumes now
+            if (!folderOK)
+            {
+                SalMessageBox(HWindow, LoadStr(IDS_UNPACKTOOLONGNAME),
+                              LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+            }
             return;
         }
     }
 
-    // split the full file name into path (buf) and name (s)
-    char buf[MAX_PATH];
-    char* s = strrchr(name, '\\');
-    if (s != NULL)
-    {
-        memcpy(buf, name, s - name);
-        buf[s - name] = 0;
-        s++;
-    }
+
 
     // feature 112: the copy's stamp is taken and the copy is tracked and locked BEFORE the editor or
     // the association is launched. The stamp of a copy that already existed (F3 first, or the other

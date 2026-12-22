@@ -191,3 +191,22 @@ portable).
   added call against the Checksum plug-in's precompiled header. The shell
   extension is not built by `build.cmd`: a direct build of
   `src/vcxproj/shellext/salextx64.vcxproj` proves it.
+
+### Fixed path buffers in the core (feature 525)
+
+- A user's path in the core lives on the heap: `CSalMaxPathBuffer`
+  (`spl_base.h`) for a buffer some function fills, `CSalHeapArray<T, N>`
+  (`src/common/salpathbuf.h`) for another type or size, `CSalPathBuf` or
+  `CSalHeapString` for a path that is built or copied. A failed allocation
+  (`NULL`) is an error of the operation, never an empty path that is worked
+  with; `sizeof` of such an object is the size of a pointer - use `Size()`.
+- No buffer of the long-path size (`SAL_MAX_PATH_UTF8`, 98,302 bytes) is on
+  the stack.
+- `tools/check_path_buffers.py` runs at every `build.cmd` and enforces both.
+  The fixed path-sized arrays that remain (names, roots, system folders, texts,
+  plug-in interface limits) are listed with a reason in
+  `tools/path_buffers.tsv`; the number may only fall: a removed one is dropped
+  with `--drop-stale`, a new one that is no user's path is added with its class
+  and reason in the same change.
+- A root (drive or share) goes into `SAL_ROOT_PATH_SIZE` bytes and
+  `GetRootPath` gets that size.

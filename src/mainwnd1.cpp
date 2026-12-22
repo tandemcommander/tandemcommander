@@ -147,14 +147,12 @@ void CHotPathItems::FillHotPathsMenu(CMenuPopup* menu, int minCommand, BOOL empt
                                      BOOL customize, BOOL topSeparator, BOOL forAssign)
 {
     CALL_STACK_MESSAGE1("CHotPathItems::FillMenu()");
-    char root[MAX_PATH + 100];
     BOOL menuIsEmpty = TRUE;
     int firstIndex = menu->GetItemCount();
     MENU_ITEM_INFO mii;
     mii.Mask = MENU_MASK_TYPE | MENU_MASK_ID | MENU_MASK_STATE | MENU_MASK_STRING | MENU_MASK_ICON;
     mii.Type = MENU_TYPE_STRING;
     mii.State = 0;
-    char name[MAX_PATH];
     int i;
     for (i = 0; i < HOT_PATHS_COUNT; i++)
     {
@@ -167,20 +165,37 @@ void CHotPathItems::FillHotPathsMenu(CMenuPopup* menu, int minCommand, BOOL empt
         if (emptyItems || assigned)
         {
             menuIsEmpty = FALSE;
-            GetDisplayName(i, name, MAX_PATH);
-            DuplicateAmpersands(name, MAX_PATH);
+            // feature 525: a path as its label is shown whole; one the menu could not show anyway
+            // keeps its start and its end (the label ended at 259 bytes)
+            CSalHeapString label;
+            CSalHeapString name;
+            CSalHeapString root;
+            if (!GetDisplayNameAlloc(i, label) || !name.Copy(label.Text(), strlen(label.Text()))) // room for every '&' doubled
+            {
+                TRACE_E(LOW_MEMORY);
+                continue;
+            }
+            if (strlen(label.Text()) >= 2 * MAX_PATH)
+                SalU8EllipsizeMiddle(label.Text(), name.Get(), 2 * MAX_PATH);
+            DuplicateAmpersands(name.Get(), name.Size());
+            BOOL rootOK;
             if (i < 10)
             {
                 int key = (i == 9 ? 0 : i + 1);
                 if (emptyItems)
-                    sprintf(root, "%s\t%s+%s+%d", name, LoadStr(IDS_CTRL), LoadStr(IDS_SHIFT), key);
+                    rootOK = root.Printf("%s\t%s+%s+%d", name.Text(), LoadStr(IDS_CTRL), LoadStr(IDS_SHIFT), key);
                 else
-                    sprintf(root, "%s\t%s+%d", name, LoadStr(IDS_CTRL), key);
+                    rootOK = root.Printf("%s\t%s+%d", name.Text(), LoadStr(IDS_CTRL), key);
             }
             else
-                sprintf(root, "%s", name);
+                rootOK = root.Copy(name.Text());
+            if (!rootOK)
+            {
+                TRACE_E(LOW_MEMORY);
+                continue;
+            }
             mii.ID = minCommand + i;
-            mii.String = root;
+            mii.String = root.Get();
             mii.HIcon = assigned ? HHotPathIcons[GetIconIndex(i)] : NULL; // feature 047: per-item gallery icon
             menu->InsertItem(0xFFFFFFFF, TRUE, &mii);
         }
@@ -371,21 +386,20 @@ BOOL CHotPathItems::Load1_52(HKEY hKey)
     int i;
     for (i = 0; i < HOT_PATHS_COUNT; i++)
     {
-        char name[MAX_PATH];
-        char path[MAX_PATH];
+        CSalHeapString stored;
+        CSalHeapString path; // feature 525: whole, also with every '$' doubled
         DWORD visible;
-        name[0] = 0;
-        path[0] = 0;
         visible = FALSE; // do not display converted paths because they are long
 
         itoa(i, keyName, 10);
-        if (GetValue(hKey, keyName, REG_SZ, path, MAX_PATH))
+        if (ReadHotPathValue(hKey, keyName, stored) &&
+            path.Copy(stored.Text(), strlen(stored.Text()))) // room for every '$' doubled
         {
-            DuplicateDollars(path, MAX_PATH); // if the path is long and contains '$', the end might be truncated; ignore it
+            DuplicateDollars(path.Get(), path.Size());
             // feature 047: no name auto-fill - unnamed entries display their path
         }
 
-        Set(i == 0 ? 9 : i - 1, name, path, visible);
+        Set(i == 0 ? 9 : i - 1, "", path.Text(), visible);
     }
     return TRUE;
 }
@@ -540,6 +554,8 @@ BOOL CMainWindow::IsGood()
 CMainWindow::~CMainWindow()
 {
     HANDLES(DeleteCriticalSection(&DispachChangeNotifCS));
+    for (int i = 0; i < ChangeNotifArray.Count; i++) // feature 525: notifications nobody took
+        free(ChangeNotifArray[i].Path);
     if (FileHistory != NULL)
         delete FileHistory;
     if (DetachedFSList != NULL)
@@ -1306,8 +1322,15 @@ void CMainWindow::EditWindowSetDirectory()
          panel->Is(ptPluginFS) && panel->GetPluginFS()->NotEmpty() &&
              panel->GetPluginFS()->IsServiceSupported(FS_SERVICE_COMMANDLINE)))
     {
-        char dir[SAL_MAX_PATH_UTF8]; // long-path capable (feature 011); CInnerText stores dynamically and compacts for display
-        panel->GetGeneralPath(dir, sizeof(dir));
+        CSalMaxPathBuffer dir; // CInnerText stores dynamically and compacts for display
+        if (dir == NULL)
+        {
+            TRACE_E(LOW_MEMORY);
+            EditWindow->Enable(FALSE); // no command line rather than one with the path of another folder
+            EditWindow->SetDirectory("");
+            return;
+        }
+        panel->GetGeneralPath(dir, dir.Size());
         EditWindow->Enable(TRUE); // cached in EditWindow
         EditWindow->SetDirectory(dir);
     }
@@ -1883,8 +1906,8 @@ static void GetFormatedPathForTitleAux(CMainWindow* wnd, char* path, int pathSiz
                 char* trimEnd = NULL;
                 if (panel->Is(ptDisk) || panel->Is(ptZIPArchive))
                 {
-                    char rootPath[MAX_PATH];
-                    GetRootPath(rootPath, path);
+                    char rootPath[SAL_ROOT_PATH_SIZE];
+                    GetRootPath(rootPath, path, _countof(rootPath));
                     int chars = (int)strlen(rootPath);
                     // we isolated the root
                     trimStart = path + chars;
@@ -1944,8 +1967,8 @@ static void GetFormatedPathForTitleAux(CMainWindow* wnd, char* path, int pathSiz
             {
                 if (panel->Is(ptDisk) || panel->Is(ptZIPArchive))
                 {
-                    char rootPath[MAX_PATH];
-                    GetRootPath(rootPath, path);
+                    char rootPath[SAL_ROOT_PATH_SIZE];
+                    GetRootPath(rootPath, path, _countof(rootPath));
                     int chars = (int)strlen(rootPath);
                     char* p = path + strlen(path);
                     if (*p == '\\')

@@ -857,10 +857,6 @@ BOOL CNames::LoadFromClipboard(HWND hWindow)
 
     Clear();
 
-    char buff[MAX_PATH];
-    buff[0] = 0;
-    BOOL changePath = FALSE;
-
     if (OpenClipboard(hWindow))
     {
         const char* text = NULL;
@@ -922,7 +918,7 @@ BOOL CNames::LoadFromClipboard(HWND hWindow)
 
             // search from the left for CR | LF | CRLF or the end of memory
             // add the found file and directory names to the array
-            char name[2 * MAX_PATH];
+            CSalHeapString name; // feature 525: a path of any length (one of 519 or more bytes was skipped)
             const char* s = text;
             const char* begin = s;
             while (s <= textEnd)
@@ -932,25 +928,24 @@ BOOL CNames::LoadFromClipboard(HWND hWindow)
                 {
                     if (s - begin > 0)
                     {
-                        if (s - begin < 2 * MAX_PATH - 1)
+                        if (name.Printf("%.*s", (int)(s - begin), begin))
                         {
-                            memcpy(name, begin, s - begin);
-                            name[s - begin] = 0;
+                            char* nameBeg = name.Get();
                             // trim the backslash at the end of the path
-                            char* end = name + (s - begin) - 1;
+                            char* end = nameBeg + (s - begin) - 1;
                             if (*end == '\\')
                             {
                                 *end = 0;
                                 end--;
                             }
                             // trim garbage at the end of the path
-                            while (end > name && *end <= ' ')
+                            while (end > nameBeg && *end <= ' ')
                             {
                                 *end = 0;
                                 end--;
                             }
                             // trim full paths
-                            while (end > name && *end != '\\')
+                            while (end > nameBeg && *end != '\\')
                                 end--;
                             if (*end == '\\')
                                 end++;
@@ -966,7 +961,7 @@ BOOL CNames::LoadFromClipboard(HWND hWindow)
                             }
                         }
                         else
-                            TRACE_E("CNames::LoadFromClipboard(): path is too long, skipping.");
+                            TRACE_E(LOW_MEMORY);
                     }
                     begin = s + 1; // we are at the terminator, move the start past it
                 }
@@ -1629,8 +1624,8 @@ int IsFileLink(const char* fileExtension)
 
 BOOL IsSambaDrivePath(const char* path)
 {
-    char root[MAX_PATH];
-    GetRootPath(root, path);
+    char root[SAL_ROOT_PATH_SIZE];
+    GetRootPath(root, path, _countof(root));
 
     DWORD dummy1, flags;
     char fsName[MAX_PATH];
@@ -1720,10 +1715,10 @@ BOOL SafeGetOpenFileName(LPOPENFILENAME lpofn)
         // receive code-page bytes, exactly as before.  (The W twin below does
         // SalU8ToW on the same value; this is the other side of that coin.)
         char initDir[MAX_PATH];
-        char initDirU8[SAL_MAX_PATH_UTF8];
+        CSalMaxPathBuffer initDirU8; // feature 525: on the heap
         const char* oldInitDir = lpofn->lpstrInitialDir;
         lpofn->lpstrInitialDir = initDir;
-        if (!GetMyDocumentsOrDesktopPath(initDirU8, SAL_MAX_PATH_UTF8) ||
+        if (initDirU8 == NULL || !GetMyDocumentsOrDesktopPath(initDirU8, initDirU8.Size()) ||
             SalU8ToACP(initDirU8, initDir, MAX_PATH) == 0)
         {
             strcpy(initDir, "");
@@ -1751,10 +1746,10 @@ BOOL SafeGetSaveFileName(LPOPENFILENAME lpofn)
         // receive code-page bytes, exactly as before.  (The W twin below does
         // SalU8ToW on the same value; this is the other side of that coin.)
         char initDir[MAX_PATH];
-        char initDirU8[SAL_MAX_PATH_UTF8];
+        CSalMaxPathBuffer initDirU8; // feature 525: on the heap
         const char* oldInitDir = lpofn->lpstrInitialDir;
         lpofn->lpstrInitialDir = initDir;
-        if (!GetMyDocumentsOrDesktopPath(initDirU8, SAL_MAX_PATH_UTF8) ||
+        if (initDirU8 == NULL || !GetMyDocumentsOrDesktopPath(initDirU8, initDirU8.Size()) ||
             SalU8ToACP(initDirU8, initDir, MAX_PATH) == 0)
         {
             strcpy(initDir, "");
@@ -1777,10 +1772,10 @@ BOOL SafeGetSaveFileNameW(LPOPENFILENAMEW lpofn)
     BOOL ret = GetSaveFileNameW(lpofn);
     if (!ret && FNERR_INVALIDFILENAME == CommDlgExtendedError())
     {
-        char initDir[SAL_MAX_PATH_UTF8]; // feature 386: the Documents path whole (a 259-unit path fits initDirW)
+        CSalMaxPathBuffer initDir; // feature 386: the Documents path whole (a 259-unit path fits initDirW)
         WCHAR initDirW[MAX_PATH];
         const WCHAR* oldInitDir = lpofn->lpstrInitialDir;
-        if (!GetMyDocumentsOrDesktopPath(initDir, SAL_MAX_PATH_UTF8) || SalU8ToW(initDir, -1, initDirW, MAX_PATH) == 0)
+        if (initDir == NULL || !GetMyDocumentsOrDesktopPath(initDir, initDir.Size()) || SalU8ToW(initDir, -1, initDirW, MAX_PATH) == 0)
             initDirW[0] = 0;
         lpofn->lpstrInitialDir = initDirW;
         lpofn->lpstrFile[0] = 0;
@@ -1799,10 +1794,10 @@ BOOL SafeGetOpenFileNameW(LPOPENFILENAMEW lpofn)
     BOOL ret = GetOpenFileNameW(lpofn);
     if (!ret && FNERR_INVALIDFILENAME == CommDlgExtendedError())
     {
-        char initDir[SAL_MAX_PATH_UTF8]; // feature 386: the Documents path whole (a 259-unit path fits initDirW)
+        CSalMaxPathBuffer initDir; // feature 386: the Documents path whole (a 259-unit path fits initDirW)
         WCHAR initDirW[MAX_PATH];
         const WCHAR* oldInitDir = lpofn->lpstrInitialDir;
-        if (!GetMyDocumentsOrDesktopPath(initDir, SAL_MAX_PATH_UTF8) || SalU8ToW(initDir, -1, initDirW, MAX_PATH) == 0)
+        if (initDir == NULL || !GetMyDocumentsOrDesktopPath(initDir, initDir.Size()) || SalU8ToW(initDir, -1, initDirW, MAX_PATH) == 0)
             initDirW[0] = 0;
         lpofn->lpstrInitialDir = initDirW;
         lpofn->lpstrFile[0] = 0;

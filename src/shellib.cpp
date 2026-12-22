@@ -1113,6 +1113,15 @@ STDMETHODIMP CImpDropTarget::Drop(IDataObject* pDataObject, DWORD grfKeyState,
         return E_INVALIDARG;
     }
 
+    CSalMaxPathBuffer dataObjectSrcFSPath; // feature 525: on the heap; source FS path
+    if (dataObjectSrcFSPath.Get() == NULL) // low memory: nothing is dropped
+    {
+        TRACE_E(LOW_MEMORY);
+        *pdwEffect = DROPEFFECT_NONE;
+        DragLeave();
+        return E_OUTOFMEMORY;
+    }
+
     DWORD origEffect = *pdwEffect;
     DWORD origKeyState = grfKeyState;
 
@@ -1249,8 +1258,7 @@ STDMETHODIMP CImpDropTarget::Drop(IDataObject* pDataObject, DWORD grfKeyState,
     }
 
     int dataObjectSrcType;
-    char dataObjectSrcFSPath[SAL_MAX_PATH_UTF8]; // long-path capable (feature 013); source FS path
-    BOOL isFake = IsFakeDataObject(pDataObject, &dataObjectSrcType, dataObjectSrcFSPath, SAL_MAX_PATH_UTF8);
+    BOOL isFake = IsFakeDataObject(pDataObject, &dataObjectSrcType, dataObjectSrcFSPath, dataObjectSrcFSPath.Size());
     BOOL tgtFile = TRUE; // is the target of the operation a file?
     CDragDropOperData* namesList = new CDragDropOperData;
     if (GetCurDir != NULL)
@@ -1616,7 +1624,10 @@ LPITEMIDLIST GetItemIdListForFileName(LPSHELLFOLDER folder, const char* fileName
                     {
                         if (folder->GetDisplayNameOf(idList, SHGDN_FORPARSING, &str) == NOERROR)
                         {
-                            char buf[3 * MAX_PATH]; // UTF-8 needs up to 3 bytes per WCHAR (feature 004)
+                            // feature 525: the whole name (the parsing name of an item in a folder is its
+                            // full path); one cut at 259 bytes was not found, and the parsing below then
+                            // trims a trailing space or dot - another file
+                            CSalHeapString buf;
                             char* name;
                             switch (str.uType)
                             {
@@ -1628,13 +1639,11 @@ LPITEMIDLIST GetItemIdListForFileName(LPSHELLFOLDER folder, const char* fileName
                                 break;
                             case STRRET_WSTR:
                             {
-                                // compared names are UTF-8 (feature 004); CP_ACP fallback for invalid UTF-16
-                                if (SalWToU8(str.pOleStr, -1, buf, 3 * MAX_PATH) == 0)
-                                {
-                                    WideCharToMultiByte(CP_ACP, 0, str.pOleStr, -1, buf, MAX_PATH, NULL, NULL);
-                                    buf[MAX_PATH - 1] = 0;
-                                }
-                                name = buf;
+                                // compared names are UTF-8 (feature 004); NULL only when memory is low
+                                char* nameU8 = SalWToU8Alloc(str.pOleStr);
+                                if (nameU8 != NULL)
+                                    buf.Adopt(nameU8, strlen(nameU8) + 1);
+                                name = buf.Get();
                                 if (alloc->DidAlloc(str.pOleStr) == 1)
                                     alloc->Free(str.pOleStr);
                                 break;
@@ -1643,7 +1652,7 @@ LPITEMIDLIST GetItemIdListForFileName(LPSHELLFOLDER folder, const char* fileName
                                 name = NULL;
                             }
 
-                            if (name != NULL)
+                            if (name != NULL && name[0] != 0)
                             {
                                 if (*(name + strlen(name) - 1) == '\\')
                                     *(name + strlen(name) - 1) = 0;
@@ -1674,7 +1683,6 @@ LPITEMIDLIST GetItemIdListForFileName(LPSHELLFOLDER folder, const char* fileName
 
     // the name is UTF-8 (feature 004): build the wide parsing name on the heap
     // (long-path capable); CP_ACP fallback for invalid UTF-8
-    OLECHAR olePathFallback[MAX_PATH];
     OLECHAR* olePath = NULL;
     WCHAR* nameW = SalU8ToWAlloc(fileName);
     if (nameW != NULL)
@@ -1691,20 +1699,29 @@ LPITEMIDLIST GetItemIdListForFileName(LPSHELLFOLDER folder, const char* fileName
     }
     if (olePath == NULL) // invalid UTF-8 or low memory: legacy CP_ACP conversion
     {
-        olePath = olePathFallback;
+        // feature 525: whole or not at all - a name cut at 259 characters is another file
+        int need = MultiByteToWideChar(CP_ACP, MB_PRECOMPOSED, fileName, -1, NULL, 0);
+        if (need > 0)
+            olePath = (OLECHAR*)malloc((need + 2) * sizeof(OLECHAR));
+        if (olePath == NULL)
+        {
+            TRACE_E("GetItemIdListForFileName(): unable to convert the name");
+            return NULL;
+        }
         if (addUNCPrefix)
             olePath[0] = olePath[1] = L'\\';
-        MultiByteToWideChar(CP_ACP, MB_PRECOMPOSED, fileName, -1, olePath + (addUNCPrefix ? 2 : 0),
-                            MAX_PATH - (addUNCPrefix ? 2 : 0));
-        olePath[MAX_PATH - 1] = 0;
+        if (MultiByteToWideChar(CP_ACP, MB_PRECOMPOSED, fileName, -1, olePath + (addUNCPrefix ? 2 : 0), need) == 0)
+        {
+            free(olePath);
+            return NULL;
+        }
     }
 
     LPITEMIDLIST pidl;
     ULONG chEaten;
     HRESULT ret;
     ret = folder->ParseDisplayName(NULL, NULL, olePath, &chEaten, &pidl, NULL);
-    if (olePath != olePathFallback)
-        free(olePath);
+    free(olePath);
     if (SUCCEEDED(ret))
     {
         return pidl;
@@ -1814,6 +1831,14 @@ BOOL GetShellFolder(const char* dir, IShellFolder*& shellFolderObj, LPITEMIDLIST
     CALL_STACK_MESSAGE2("GetShellFolder(%s, ,)", dir);
     shellFolderObj = NULL;
     pidlFolder = NULL;
+    // feature 012: 'dir' is the panel path (long-path capable); feature 525: on the heap
+    CSalMaxPathBuffer rootBuf;
+    if (rootBuf.Get() == NULL)
+    {
+        TRACE_E(LOW_MEMORY);
+        return FALSE;
+    }
+    char* root = rootBuf.Get();
     HRESULT ret;
     LPSHELLFOLDER desktop;
     // if the path contains components ending with spaces or dots, the shell will not return
@@ -1835,14 +1860,7 @@ BOOL GetShellFolder(const char* dir, IShellFolder*& shellFolderObj, LPITEMIDLIST
                                                            IID_IShellFolder,
                                                            (LPVOID*)&shellFolderObj))))
                 {
-                    // feature 012: 'dir' is the panel path (long-path capable);
-                    // this held the full path in a MAX_PATH buffer and the
-                    // strcpy below overran it (the crash behind Properties, New,
-                    // clipboard Copy/Cut, drag source, and the context menu).
-                    // The parent-path bind via GetItemIdListForFileName is
-                    // wide/long-path capable, so widening makes them work.
-                    char root[SAL_MAX_PATH_UTF8];
-                    GetRootPath(root, dir);
+                    GetRootPath(root, dir, rootBuf.Size());
                     if (strlen(root) < strlen(dir)) // not a root path
                     {
                         strcpy(root, dir);
@@ -2442,11 +2460,16 @@ void OpenFolderAndFocusItem(HWND hOwnerWindow, const char* dir, const char* item
     // if the path contains components ending with spaces or dots, the shell will not return
     // the PIDL for the requested path, but for the path created by trimming those
     // spaces/dots, so it is better to give up on it early...
-    char mydir[SAL_MAX_PATH_UTF8]; // long-path capable (feature 013); 'dir' is a panel/shell path
+    CSalMaxPathBuffer mydir; // long-path capable (feature 013); 'dir' is a panel/shell path
+    if (mydir.Get() == NULL)
+    {
+        TRACE_E(LOW_MEMORY);
+        return;
+    }
     strcpy(mydir, dir);
     if (item[0] != 0)
-        SalPathAppend(mydir, item, SAL_MAX_PATH_UTF8);
-    if (PathContainsValidComponents((char*)mydir, FALSE))
+        SalPathAppend(mydir, item, mydir.Size());
+    if (PathContainsValidComponents(mydir.Get(), FALSE))
     {
         BOOL useOldMethod = TRUE; // SHOpenFolderAndSelectItems is supported from XP onward, and we still run on W2K and XP without SPx
         if (item[0] != 0)         // if no item should be selected, avoid using SHOpenFolderAndSelectItems because it would display the parent directory (see MSDN)
@@ -2520,7 +2543,7 @@ void OpenFolderAndFocusItem(HWND hOwnerWindow, const char* dir, const char* item
         }
     }
     else
-        TRACE_I("OpenFolderAndFocusItem: unable to open folder for path containing invalid components: \"" << mydir << "\"");
+        TRACE_I("OpenFolderAndFocusItem: unable to open folder for path containing invalid components: \"" << mydir.Get() << "\"");
 }
 
 //*****************************************************************************
@@ -2590,22 +2613,28 @@ static BOOL GetTargetDirectoryAux(HWND parent, const char* title, const char* co
     return ret;
 }
 
-BOOL ResolveNetHoodPath(char* path)
+BOOL ResolveNetHoodPath(char* path, int pathSize)
 {
     if (path[0] == '\\')
         return TRUE; // UNC path -> cannot be NetHood
 
-    char root[MAX_PATH];
-    GetRootPath(root, path);
+    char root[SAL_ROOT_PATH_SIZE];
+    GetRootPath(root, path, _countof(root));
     if (SalGetDriveTypeU8(root) != DRIVE_FIXED)
         return TRUE; // not a local fixed path -> cannot be NetHood
 
     // feature 286: the folder-shortcut rule (desktop.ini naming the class + target.lnk) reads the
     // names and the target whole (salshelllink.h); the target replaces 'path' only when it fits
-    // MAX_PATH bytes - a longer one used to leave the shortcut folder itself, silently
+    // 'pathSize' bytes (feature 525; was MAX_PATH) - a longer one used to leave the shortcut folder
+    // itself, silently
+    CSalMaxPathBuffer target;
+    if (target.Get() == NULL)
+    {
+        TRACE_E(LOW_MEMORY);
+        return FALSE; // unknown whether it is a shortcut: refused
+    }
     HCURSOR oldCur = SetCursor(LoadCursor(NULL, IDC_WAIT));
-    char target[MAX_PATH];
-    HRESULT res = SalFolderShortcutTargetU8(path, target, MAX_PATH); // no Resolve: not that critical and slow
+    HRESULT res = SalFolderShortcutTargetU8(path, target, min(pathSize, target.Size())); // no Resolve: not that critical and slow
     SetCursor(oldCur);
     if (res == NOERROR)
         strcpy(path, target); // bingo, we finally know where the link points
@@ -2650,7 +2679,7 @@ BOOL GetTargetDirectory(HWND parent, HWND hCenterWindow,
     BOOL resolved = TRUE;
     if (ret)
         SalFolderPickDetail::WithCom([&]() -> HRESULT
-                                     { resolved = ResolveNetHoodPath(picked); return S_OK; });
+                                     { resolved = ResolveNetHoodPath(picked, pathSize); return S_OK; });
     if (ret && (!resolved || (int)strlen(picked) >= pathSize))
     {
         ret = FALSE; // a folder shortcut whose target does not fit 'path'
@@ -2954,16 +2983,17 @@ static WCHAR* ProbeDocumentsPathW(const WCHAR* variable)
 }
 #endif // _DEBUG
 
-// the file-system path of a special folder as the shell reports it (at most MAX_PATH - 1 units);
-// FALSE = the folder has none (a virtual location) or cannot be found
-static BOOL GetSpecialFolderPathW(int csidl, WCHAR* pathW)
+// the file-system path of a special folder as the shell reports it (any length up to 'pathSize' - 1
+// units; feature 525, was MAX_PATH - 1); FALSE = the folder has none (a virtual location) or cannot
+// be found
+static BOOL GetSpecialFolderPathW(int csidl, WCHAR* pathW, int pathSize)
 {
     pathW[0] = 0;
     BOOL ret = FALSE;
     ITEMIDLIST* pidl = NULL;
     if (SHGetSpecialFolderLocation(NULL, csidl, &pidl) == NOERROR)
     {
-        if (SHGetPathFromIDListW(pidl, pathW) && pathW[0] != 0)
+        if (SHGetPathFromIDListEx(pidl, pathW, pathSize, GPFIDL_DEFAULT) && pathW[0] != 0)
             ret = TRUE;
         else
             pathW[0] = 0;
@@ -2983,8 +3013,15 @@ static BOOL GetSpecialFolderPathW(int csidl, WCHAR* pathW)
 // intermediate buffer is gone too: a 259-unit path can need 778 bytes.
 BOOL GetMyDocumentsOrDesktopPath(char* path, int pathLen)
 {
-    WCHAR docsW[MAX_PATH];
-    WCHAR desktopW[MAX_PATH];
+    CSalHeapArray<WCHAR, SAL_MAX_PATH_W> docsW;
+    CSalHeapArray<WCHAR, SAL_MAX_PATH_W> desktopW;
+    if (docsW == NULL || desktopW == NULL)
+    {
+        TRACE_E(LOW_MEMORY);
+        if (pathLen > 0)
+            path[0] = 0;
+        return FALSE;
+    }
     desktopW[0] = 0;
     BOOL haveDocs;
 #ifdef _DEBUG
@@ -2992,19 +3029,19 @@ BOOL GetMyDocumentsOrDesktopPath(char* path, int pathLen)
     WCHAR* probeW = ProbeDocumentsPathW();
     if (probeW != NULL)
     {
-        haveDocs = probeW[0] != 0 && wcslen(probeW) < MAX_PATH;
-        lstrcpynW(docsW, haveDocs ? probeW : L"", MAX_PATH);
+        haveDocs = probeW[0] != 0 && wcslen(probeW) < SAL_MAX_PATH_W;
+        lstrcpynW(docsW, haveDocs ? probeW : L"", SAL_MAX_PATH_W);
         free(probeW);
     }
     else
-        haveDocs = GetSpecialFolderPathW(CSIDL_PERSONAL, docsW);
+        haveDocs = GetSpecialFolderPathW(CSIDL_PERSONAL, docsW, docsW.Size());
 #else
-    haveDocs = GetSpecialFolderPathW(CSIDL_PERSONAL, docsW);
+    haveDocs = GetSpecialFolderPathW(CSIDL_PERSONAL, docsW, docsW.Size());
 #endif
     if (!haveDocs)
-        GetSpecialFolderPathW(CSIDL_DESKTOP, desktopW); // only when Documents has no path
+        GetSpecialFolderPathW(CSIDL_DESKTOP, desktopW, desktopW.Size()); // only when Documents has no path
 
-    int res = SalDocumentsOrDesktopToU8(haveDocs ? docsW : NULL, desktopW, path, pathLen);
+    int res = SalDocumentsOrDesktopToU8(haveDocs ? docsW.Get() : NULL, desktopW, path, pathLen);
     if (res == SAL_DOCS_TOO_LONG)
         TRACE_E("GetMyDocumentsOrDesktopPath(): the path does not fit " << pathLen << " bytes - refused");
     return res == SAL_DOCS_OK;

@@ -1327,7 +1327,8 @@ CChangeDirDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 CDriveInfo::CDriveInfo(HWND parent, const char* path, CObjectOrigin origin)
     : CCommonDialog(HLanguage, IDD_DRIVEINFO, IDD_DRIVEINFO, parent, origin)
 {
-    lstrcpyn(VolumePath, path, MAX_PATH);
+    if (!VolumePath.Copy(path)) // Transfer then shows nothing
+        TRACE_E(LOW_MEMORY);
     OldVolumeName[0] = 0;
     HDriveIcon = NULL;
 }
@@ -1347,27 +1348,27 @@ void CDriveInfo::Validate(CTransferInfo& ti)
 
         if (strcmp(OldVolumeName, newName) != 0)
         {
-            char volumePathWithBackslash[MAX_PATH];
-            lstrcpyn(volumePathWithBackslash, VolumePath, MAX_PATH);
-            SalPathAddBackslash(volumePathWithBackslash, MAX_PATH);
+            CSalHeapString volumePathWithBackslash; // feature 525: a mount point's path of any length
+            if (volumePathWithBackslash.Copy(VolumePath.Text(), 1))
+                SalPathAddBackslash(volumePathWithBackslash.Get(), volumePathWithBackslash.Size());
             // feature 300: the label and the path are UTF-8 (WTF-8, 066); the core's SetVolumeLabel is
             // the code-page A call, which wrote 'Zalohy' with a-acute as mojibake - both go to the wide
             // call; a text that cannot be converted is refused, the conversion never substitutes letters
             // (the field itself is a code-page edit: see the feature 069 note in Transfer)
-            WCHAR* pathW = SalU8ToWAlloc(volumePathWithBackslash);
+            WCHAR* pathW = volumePathWithBackslash.Get() != NULL ? SalU8ToWAlloc(volumePathWithBackslash.Text()) : NULL;
             WCHAR* nameW = pathW != NULL ? SalU8ToWAlloc(newName) : NULL;
             BOOL res = FALSE;
             DWORD err;
             if (pathW == NULL || nameW == NULL)
             {
                 // convertible input (the size query succeeds) means the allocation failed
-                const char* failed = pathW == NULL ? volumePathWithBackslash : newName;
+                const char* failed = pathW == NULL ? VolumePath.Text() : newName;
                 err = SalU8ToW(failed, -1, NULL, 0) != 0 ? ERROR_NOT_ENOUGH_MEMORY : ERROR_NO_UNICODE_TRANSLATION;
             }
             else
             {
-                BOOL handsOffLeft = SalPathIsPrefix(volumePathWithBackslash, MainWindow->LeftPanel->GetPath());
-                BOOL handsOffRight = SalPathIsPrefix(volumePathWithBackslash, MainWindow->RightPanel->GetPath());
+                BOOL handsOffLeft = SalPathIsPrefix(volumePathWithBackslash.Text(), MainWindow->LeftPanel->GetPath());
+                BOOL handsOffRight = SalPathIsPrefix(volumePathWithBackslash.Text(), MainWindow->RightPanel->GetPath());
                 if (handsOffLeft)
                     MainWindow->LeftPanel->HandsOff(TRUE);
                 if (handsOffRight)
@@ -1404,19 +1405,29 @@ void CDriveInfo::Transfer(CTransferInfo& ti)
         BOOL err;
         //---  GetVolumeInformation
         char volumeName[1000]; // later used as a buffer
-        char buff[300];
-        char volumePathWithBackslash[MAX_PATH];
+        // feature 525: a mount point in a folder and a link target are paths of any length
+        CSalMaxPathBuffer volumePathWithBackslash;
+        CSalMaxPathBuffer junctionOrSymlinkTgt;
+        CSalMaxPathBuffer mountPoint;
+        if (volumePathWithBackslash == NULL || junctionOrSymlinkTgt == NULL || mountPoint == NULL || VolumePath.Size() == 0)
+        {
+            TRACE_E(LOW_MEMORY); // the dialog stays without data
+            return;
+        }
         DWORD volumeSerialNumber;
         DWORD maximumComponentLength;
         DWORD fileSystemFlags;
         char fileSystemNameBuffer[100];
-        char junctionOrSymlinkTgt[MAX_PATH];
         int linkType;
-        err = (MyGetVolumeInformation(VolumePath, volumePathWithBackslash, junctionOrSymlinkTgt, &linkType,
+        err = (MyGetVolumeInformation(VolumePath.Text(), volumePathWithBackslash, junctionOrSymlinkTgt, &linkType,
                                       volumeName, 200, &volumeSerialNumber, &maximumComponentLength,
-                                      &fileSystemFlags, fileSystemNameBuffer, 100) == 0);
-        lstrcpyn(VolumePath, volumePathWithBackslash, MAX_PATH);
-        SalPathAddBackslash(volumePathWithBackslash, MAX_PATH);
+                                      &fileSystemFlags, fileSystemNameBuffer, 100, volumePathWithBackslash.Size()) == 0);
+        if (!VolumePath.Copy(volumePathWithBackslash))
+        {
+            TRACE_E(LOW_MEMORY);
+            return;
+        }
+        SalPathAddBackslash(volumePathWithBackslash, volumePathWithBackslash.Size());
         //---  GetVolumeInformation - display
         if (!err)
         {
@@ -1437,11 +1448,9 @@ void CDriveInfo::Transfer(CTransferInfo& ti)
             // merely because they opened this dialog and pressed OK.
             SalGetWindowTextU8(GetDlgItem(HWindow, IDE_VOLNAME), OldVolumeName, MAX_PATH);
 
-            char mountPoint[MAX_PATH];
             char guidPath[MAX_PATH];
-            mountPoint[0] = 0;
             guidPath[0] = 0;
-            if (GetResolvedPathMountPointAndGUID(VolumePath, mountPoint, guidPath))
+            if (GetResolvedPathMountPointAndGUID(VolumePath.Text(), mountPoint, guidPath, mountPoint.Size()))
             {
                 WCHAR* pathW = SalU8ToWAlloc(mountPoint); // paths are UTF-8 (feature 004)
                 if (pathW != NULL)
@@ -1461,26 +1470,27 @@ void CDriveInfo::Transfer(CTransferInfo& ti)
                     SetWindowText(GetDlgItem(HWindow, IDT_GUIDPATH), guidPath);
             }
 
-            strcpy(volumeName, VolumePath);
-            if (volumeName[strlen(volumeName) - 1] == '\\')
-                volumeName[strlen(volumeName) - 1] = 0; // shortened by the last character ('\\')
-            sprintf(buff, "(%s) ", volumeName);
             // the title is composed with the volume path (UTF-8, feature 004): read and set as wide text
             WCHAR titleW[100];
             titleW[0] = 0;
             ::GetWindowTextW(HWindow, titleW, _countof(titleW));
-            // feature 465: a caption - ends at a whole letter when the room left is short; the former
-            // A fallback read 100 bytes into less room and left them unterminated (UTF-8 code page)
-            SalWToU8Truncate(titleW, buff + strlen(buff), (int)(sizeof(buff) - strlen(buff)));
-
-            WCHAR* buffW = SalU8ToWAlloc(buff);
-            if (buffW != NULL)
+            char titleU8[3 * _countof(titleW)];
+            SalWToU8Truncate(titleW, titleU8, sizeof(titleU8));
+            int volLen = (int)strlen(VolumePath.Text());
+            if (volLen > 0 && VolumePath.Text()[volLen - 1] == '\\')
+                volLen--; // shortened by the last character ('\\')
+            CSalHeapString buff; // feature 525: a path of any length (was 300 bytes, written unchecked)
+            if (buff.Printf("(%.*s) %s", volLen, VolumePath.Text(), titleU8))
             {
-                SalSetWindowTitleW(HWindow, buffW); // feature 100: exact also on a code-page dialog
-                free(buffW);
+                WCHAR* buffW = SalU8ToWAlloc(buff.Text());
+                if (buffW != NULL)
+                {
+                    SalSetWindowTitleW(HWindow, buffW); // feature 100: exact also on a code-page dialog
+                    free(buffW);
+                }
+                else // not valid UTF-8 (transitional): keep the legacy path
+                    SetWindowText(HWindow, buff.Text());
             }
-            else // not valid UTF-8 (transitional): keep the legacy path
-                SetWindowText(HWindow, buff);
 
             sprintf(volumeName, "%04X-%04X", HIWORD(volumeSerialNumber), LOWORD(volumeSerialNumber));
             SetWindowText(GetDlgItem(HWindow, IDT_VOLSERNUM), volumeName);
@@ -1704,7 +1714,7 @@ void CDriveInfo::Transfer(CTransferInfo& ti)
         }
         //---  GetDriveType
         UINT driveType;
-        char remoteName[MAX_PATH];
+        char remoteName[3 * MAX_PATH]; // feature 525: a share name of 87+ CJK letters did not fit MAX_PATH
         BOOL remoteNameValid = FALSE;
         char userName[100];
         BOOL userNameValid = FALSE;
@@ -1712,29 +1722,30 @@ void CDriveInfo::Transfer(CTransferInfo& ti)
         err = (driveType == 0 || driveType == 1);
         if (driveType == DRIVE_REMOTE)
         {
-            // GetRootPath(buff, volumePathWithBackslash);
-            lstrcpyn(buff, volumePathWithBackslash, 300);
-            if (buff[0] != 0 && buff[1] == ':' && strlen(buff) <= 3)
-                buff[2] = 0; // "x:\\" -> "x:"
+            CSalHeapString device;
+            device.Copy(volumePathWithBackslash);
+            if (device.Text()[0] != 0 && device.Text()[1] == ':' && strlen(device.Text()) <= 3)
+                device.Get()[2] = 0; // "x:\\" -> "x:"
             // feature 069 (F-P1-14/F-P2-07): the template above is UTF-8 now, so
             // these two must be as well - the row renders correctly today only
             // because template and argument were both code-page bytes, and a
             // share name outside the code page came back as "?" anyway
             // feature 520: no code-page retry - it gave the same failure, or code-page
             // bytes drawn as UTF-8
-            WCHAR buffW[MAX_PATH];
+            WCHAR* deviceW = device.Get() != NULL ? SalU8ToWAlloc(device.Text()) : NULL;
             WCHAR remoteNameW[MAX_PATH];
             DWORD lW = _countof(remoteNameW);
-            remoteNameValid = SalU8ToW(buff, -1, buffW, _countof(buffW)) != 0 &&
-                              WNetGetConnectionW(buffW, remoteNameW, &lW) == NO_ERROR &&
-                              SalWToU8(remoteNameW, -1, remoteName, MAX_PATH) != 0;
+            remoteNameValid = deviceW != NULL &&
+                              WNetGetConnectionW(deviceW, remoteNameW, &lW) == NO_ERROR &&
+                              SalWToU8(remoteNameW, -1, remoteName, sizeof(remoteName)) != 0;
             // 'userName' is char[100], NOT MAX_PATH - the wide buffer is capped
             // to match, and SalWToU8 is told the real destination size
             WCHAR userNameW[100];
             DWORD luW = _countof(userNameW);
-            userNameValid = SalU8ToW(buff, -1, buffW, _countof(buffW)) != 0 &&
-                            WNetGetUserW(buffW, userNameW, &luW) == NO_ERROR &&
+            userNameValid = deviceW != NULL &&
+                            WNetGetUserW(deviceW, userNameW, &luW) == NO_ERROR &&
                             SalWToU8(userNameW, -1, userName, sizeof(userName)) != 0;
+            free(deviceW);
         }
         //---  GetDriveType - display
         if (!err)
@@ -1747,6 +1758,10 @@ void CDriveInfo::Transfer(CTransferInfo& ti)
             // also makes the UNC and SUBST arguments UTF-8 (F-P1-13, F-P1-14),
             // and those two rows render correctly today only because template
             // and argument were both code-page bytes.
+            // feature 525: the type is in 'volumeName', what follows it (a share, a subst or link
+            // target of any length) on the heap
+            CSalHeapString netText;
+            CSalHeapString linkText;
             switch (driveType)
             {
             case DRIVE_REMOVABLE:
@@ -1760,10 +1775,9 @@ void CDriveInfo::Transfer(CTransferInfo& ti)
                 strcpy(volumeName, LoadStrU8(IDS_INFODLGTYPE3));
                 if (remoteNameValid || userNameValid)
                 {
-                    strcat(volumeName, " ");
-                    sprintf(volumeName + strlen(volumeName), LoadStrU8(IDS_INFODLGTYPE8),
-                            remoteNameValid ? remoteName : "",
-                            userNameValid ? userName : "");
+                    netText.Printf(LoadStrU8(IDS_INFODLGTYPE8),
+                                   remoteNameValid ? remoteName : "",
+                                   userNameValid ? userName : "");
                 }
                 break;
             }
@@ -1782,37 +1796,34 @@ void CDriveInfo::Transfer(CTransferInfo& ti)
             {
                 char drive = toupper(volumePathWithBackslash[0]);
                 // feature 301: the subst target whole (any target subst.exe can create) - was
-                // buff[300] filled from a MAX_PATH code-page answer; a target the line cannot
-                // hold is not shown at all (and no link text instead of it)
+                // buff[300] filled from a MAX_PATH code-page answer; a target GetSubstInformation
+                // cannot hold is not shown at all (and no link text instead of it)
                 char substTarget[SAL_SUBST_TEXT_U8_MAX];
                 BOOL substTooLong = FALSE;
                 if (GetSubstInformation(drive - 'A', substTarget, sizeof(substTarget), &substTooLong))
                 {
                     substInfo = TRUE;
-                    const char* fmt = LoadStrU8(IDS_INFODLGTYPE7);
-                    if (strlen(volumeName) + 1 + strlen(fmt) + strlen(substTarget) < sizeof(volumeName))
-                    {
-                        strcat(volumeName, " ");
-                        sprintf(volumeName + strlen(volumeName), fmt, substTarget);
-                    }
+                    linkText.Printf(LoadStrU8(IDS_INFODLGTYPE7), substTarget);
                 }
                 else if (substTooLong)
                     substInfo = TRUE;
             }
             if (!substInfo && junctionOrSymlinkTgt[0] != 0)
             {
-                strcat(volumeName, " ");
-                sprintf(volumeName + strlen(volumeName), LoadStrU8(linkType == 2 ? IDS_INFODLGTYPE9 : IDS_INFODLGTYPE10),
-                        junctionOrSymlinkTgt);
+                linkText.Printf(LoadStrU8(linkType == 2 ? IDS_INFODLGTYPE9 : IDS_INFODLGTYPE10),
+                                junctionOrSymlinkTgt.Get());
             }
-            WCHAR* driveTypeW = SalU8ToWAlloc(volumeName); // may carry UNC/subst/link target paths (UTF-8, feature 004)
+            CSalHeapString typeText;
+            typeText.Printf("%s%s%s%s%s", volumeName, netText.Size() > 0 ? " " : "", netText.Text(),
+                            linkText.Size() > 0 ? " " : "", linkText.Text());
+            WCHAR* driveTypeW = SalU8ToWAlloc(typeText.Text()); // may carry UNC/subst/link target paths (UTF-8, feature 004)
             if (driveTypeW != NULL)
             {
                 SetWindowTextW(GetDlgItem(HWindow, IDT_DRIVETYPE), driveTypeW);
                 free(driveTypeW);
             }
             else // not valid UTF-8 (transitional): keep the legacy path
-                SetWindowText(GetDlgItem(HWindow, IDT_DRIVETYPE), volumeName);
+                SetWindowText(GetDlgItem(HWindow, IDT_DRIVETYPE), typeText.Text());
         }
         //---  GetDriveIcon
         HDriveIcon = GetDriveIcon(volumePathWithBackslash, driveType, TRUE, TRUE);

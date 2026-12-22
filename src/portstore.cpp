@@ -801,15 +801,15 @@ BOOL PortableStore_Open()
     PendingImportW = SettingsDirW + L"\\import.reg";
     ComputeScope();
 
-    WCHAR tempBuf[MAX_PATH + 2];
-    DWORD tl = GetTempPathW(_countof(tempBuf), tempBuf);
-    if (tl == 0 || tl >= _countof(tempBuf))
+    CSalHeapArray<WCHAR, SAL_MAX_PATH_W + 1> tempBuf; // feature 525
+    DWORD tl = tempBuf != NULL ? GetTempPathW(tempBuf.Size(), tempBuf) : 0;
+    if (tl == 0 || tl >= (DWORD)tempBuf.Size())
     {
         ShowEnglishError(L"The portable edition needs the temporary folder (%TEMP%), which cannot be used. "
                          L"The program cannot start.");
         return FALSE;
     }
-    std::wstring tempDir(tempBuf, tl);
+    std::wstring tempDir(tempBuf.Get(), tl);
     if (tempDir.back() != L'\\')
         tempDir += L"\\";
     std::wstring ownName = ToW(SalPortableSessionDirName(Scope).c_str());
@@ -1158,8 +1158,12 @@ void PortableStore_ImportConfigurationCommand(HWND parent)
                       MB_OK | MB_ICONEXCLAMATION);
         return;
     }
-    WCHAR fileW[2 * MAX_PATH];
-    fileW[0] = 0;
+    CSalHeapArray<WCHAR, SAL_MAX_PATH_W + 1> fileW; // feature 525: any file the dialog can return
+    if (fileW == NULL)
+    {
+        TRACE_E(LOW_MEMORY);
+        return;
+    }
     WCHAR filterW[500];
     lstrcpynW(filterW, LoadStrW(IDS_REGFILTER), _countof(filterW));
     for (WCHAR* f = filterW; *f != 0; f++) // a double-null-terminated list
@@ -1172,7 +1176,7 @@ void PortableStore_ImportConfigurationCommand(HWND parent)
     ofn.lpstrFilter = filterW;
     ofn.nFilterIndex = 1;
     ofn.lpstrFile = fileW;
-    ofn.nMaxFile = _countof(fileW);
+    ofn.nMaxFile = fileW.Size();
     ofn.lpstrInitialDir = SettingsDirW.c_str();
     ofn.Flags = OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST | OFN_HIDEREADONLY;
     ofn.lpstrDefExt = L"reg";
@@ -1188,9 +1192,13 @@ void PortableStore_ImportConfigurationCommand(HWND parent)
         // sees half of it; the user's file stays where it is
         CreateDirectoryW(SettingsDirW.c_str(), NULL);
         std::wstring part = PendingImportW + L".part";
-        BOOL ok = CopyFileW(fileW, part.c_str(), FALSE) &&
+        WCHAR* srcW = SalPathToWExtAlloc(fileU8); // the \\?\ form: a file in a deep folder too
+        if (srcW == NULL)
+            SetLastError(ERROR_NOT_ENOUGH_MEMORY);
+        BOOL ok = srcW != NULL && CopyFileW(srcW, part.c_str(), FALSE) &&
                   MoveFileExW(part.c_str(), PendingImportW.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH);
         DWORD err = ok ? 0 : GetLastError();
+        free(srcW);
         if (!ok)
         {
             DeleteFileW(part.c_str());

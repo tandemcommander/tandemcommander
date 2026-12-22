@@ -45,7 +45,7 @@ protected:
     TIndirectArray<CShellIconOverlayItem> Overlays; // priority-sorted list of icon overlays
     CRITICAL_SECTION GD_CS;                         // for Google Drive we need to mutually exclude calls to IsMemberOf from both icon readers (otherwise it crashes and corrupts its heap)
     BOOL GetGDAlreadyCalled;                        // TRUE = we already checked where the folder for Google Drive is located
-    char GoogleDrivePath[MAX_PATH];                 // folder for Google Drive (we do not call their handler elsewhere; it is disgustingly slow and, without the extra synchronization, it crashes)
+    char GoogleDrivePath[SAL_MAX_PATH_UTF8];        // folder for Google Drive (we do not call their handler elsewhere; it is disgustingly slow and, without the extra synchronization, it crashes)
     BOOL GoogleDrivePathIsFromCfg;                  // TRUE if the folder for Google Drive obtained from the Google Drive configuration (FALSE = it may be only the default one and Google Drive may not be installed at all)
     BOOL GoogleDrivePathExists;                     // does the folder for Google Drive exist on disk?
     int CloudSyncPendingIndex;                      // index of the synthetic "cloud sync pending" overlay entry (feature 059), -1 = absent/disabled
@@ -94,7 +94,9 @@ public:
     // InitCloudSyncPendingOverlay() (feature 059)
     static BOOL IsCloudSyncRootPath(const WCHAR* wPath);
 
-    // returns the icon overlay index for the file/directory "wPath+name"
+    // returns the icon overlay index for the file/directory "wPath+name"; 'wPath' and 'aPath' are
+    // buffers of SAL_MAX_PATH_UTF8 elements (feature 525); a full name over MAX_PATH - 1 UTF-16 units
+    // gets no overlay (the handlers of other programs take a classic path)
     DWORD GetIconOverlayIndex(WCHAR* wPath, WCHAR* wName, char* aPath, char* aName, char* name,
                               DWORD fileAttrs, int minPriority,
                               IShellIconOverlayIdentifier** iconReadersIconOverlayIds,
@@ -116,8 +118,15 @@ public:
 
     BOOL HasGoogleDrivePath();
 
+    // FALSE also when the folder does not fit 'path' (feature 525: never cut)
     BOOL GetPathForGoogleDrive(char* path, int pathLen)
     {
+        if ((int)strlen(GoogleDrivePath) >= pathLen)
+        {
+            TRACE_E("GetPathForGoogleDrive(): the path does not fit");
+            path[0] = 0;
+            return FALSE;
+        }
         strcpy_s(path, pathLen, GoogleDrivePath);
         return GoogleDrivePath[0] != 0;
     }

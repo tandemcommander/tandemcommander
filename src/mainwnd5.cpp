@@ -358,8 +358,7 @@ BOOL CompareFilesByContent(HWND hWindow, CCmpDirProgressDialog* progressDlg,
             if (!*canceled)
             {
                 char* buffer1 = (char*)malloc(COMPARE_BUFFER_SIZE);
-                //        char *buffer2 = (char *)malloc(COMPARE_BUFFER_SIZE);
-                char buffer2[COMPARE_BLOCK_GROUP * COMPARE_BLOCK_SIZE];
+                char* buffer2 = (char*)malloc(COMPARE_BLOCK_GROUP * COMPARE_BLOCK_SIZE); // feature 525: not on the stack
 
                 DWORD read1;
                 DWORD read2;
@@ -369,7 +368,14 @@ BOOL CompareFilesByContent(HWND hWindow, CCmpDirProgressDialog* progressDlg,
                 BOOL readErr = FALSE;
                 BOOL readingIsFast1 = FALSE; // FALSE = wait until speed reaches the limit and we can read in groups (COMPARE_BLOCK_GROUP)
                 BOOL readingIsFast2 = FALSE;
-                while (TRUE)
+                if (buffer1 == NULL || buffer2 == NULL)
+                {
+                    TRACE_E(LOW_MEMORY);
+                    readErr = TRUE;
+                    if (CmpDirsAskSkipOrCancel(hWindow, progressDlg, IDS_ERROR_READING_FILE, file1, ERROR_NOT_ENOUGH_MEMORY))
+                        *canceled = TRUE;
+                }
+                while (!readErr)
                 {
                     DWORD bufSize = COMPARE_BUFFER_SIZE;
                     int blockCount = bufSize / COMPARE_BLOCK_SIZE; // number of blocks in bufSize
@@ -532,7 +538,7 @@ BOOL CompareFilesByContent(HWND hWindow, CCmpDirProgressDialog* progressDlg,
 */
                 }
                 free(buffer1);
-                //        free(buffer2);
+                free(buffer2);
             }
             HANDLES(CloseHandle(hFile2));
         }

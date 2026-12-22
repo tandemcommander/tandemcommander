@@ -779,9 +779,10 @@ BOOL PackCmdLineFits(HWND parent, const char* cmdLine);
 // specified is too long." and returns FALSE
 BOOL PackFitWorkingDir(HWND parent, const char* folder, char* out, int outSize, BOOL allowAncestor);
 // feature 098: TRUE when 'text' (a source folder or a path inside an archive for an external
-// archiver) plus 'extra' bytes fits a MAX_PATH buffer; otherwise shows "The path specified is
-// too long." (as PackArchiveNameFitsHandler) and returns FALSE - it is refused, never cut
-BOOL PackPathFitsMaxPath(HWND parent, const char* text, int extra);
+// archiver) plus 'extra' characters fits the longest path Windows opens (feature 525: in UTF-16
+// units; was MAX_PATH bytes), so SAL_MAX_PATH_UTF8 bytes hold it; otherwise shows "The path
+// specified is too long." (as PackArchiveNameFitsHandler) and returns FALSE - refused, never cut
+BOOL PackPathFitsLongest(HWND parent, const char* text, int extra);
 // who lists and unpacks the archive 'archiveFileName' (by its extension): returns the value for
 // SalArchiveNameFitsHandler - the interface version of the plug-in (the plug-in is loaded for it;
 // 0 when it cannot be loaded) or SAL_ARCHIVE_HANDLER_EXTERNAL; 'isArchive' gets FALSE (and the

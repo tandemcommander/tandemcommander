@@ -269,7 +269,7 @@ HINSTANCE HLanguage = NULL;         // handle k jazykove zavislym resourcum (.SP
 char CurrentHelpDir[MAX_PATH] = ""; // po prvnim pouziti helpu je zde cesta do adresare helpu (umisteni vsech .chm souboru)
 WORD LanguageID = 0;                // language-id .SPL souboru
 
-char OpenReadmeInNotepad[MAX_PATH]; // pouziva se jen pri spusteni z instalaku: jmeno souboru, ktere mame v IDLE otevrit v notepadu (spustit notepad)
+char OpenReadmeInNotepad[SAL_MAX_PATH_UTF8]; // pouziva se jen pri spusteni z instalaku: jmeno souboru, ktere mame v IDLE otevrit v notepadu (spustit notepad)
 
 BOOL UseCustomPanelFont = FALSE;
 HFONT Font = NULL;
@@ -1353,22 +1353,30 @@ BOOL HasTheSameRootPathAndVolume(const char* p1, const char* p2)
     BOOL ret = FALSE;
     if (HasTheSameRootPath(p1, p2))
     {
-        ret = TRUE;
-        char root[MAX_PATH];
-        char ourPath[MAX_PATH];
+        char root[SAL_ROOT_PATH_SIZE];
         char p1Volume[100] = "1";
         char p2Volume[100] = "2";
-        char resPath[MAX_PATH];
-        lstrcpyn(resPath, p1, MAX_PATH);
-        ResolveSubsts(resPath);
-        GetRootPath(root, resPath);
+        // feature 525: the whole paths (they were cut at MAX_PATH bytes: a mount point beyond the cut
+        // was not seen)
+        CSalMaxPathBuffer ourPath;
+        CSalMaxPathBuffer resPath;
+        CSalMaxPathBuffer p1NetPath;
+        CSalMaxPathBuffer p2NetPath;
+        if (ourPath == NULL || resPath == NULL || p1NetPath == NULL || p2NetPath == NULL ||
+            (int)strlen(p1) >= resPath.Size())
+        {
+            TRACE_E(LOW_MEMORY);
+            return FALSE; // cannot tell: different volumes (copy + delete works on both)
+        }
+        ret = TRUE;
+        strcpy(resPath, p1);
+        ResolveSubsts(resPath, resPath.Size());
+        GetRootPath(root, resPath, _countof(root));
         if (!IsUNCPath(root) && SalGetDriveTypeU8(root) == DRIVE_FIXED) // reparse pointy ma smysl hledat jen na fixed discich
         {
             // pokud nejde o root cestu, zkusime jeste traverzovat po reparse pointech
             BOOL cutPathIsPossible = TRUE;
-            char p1NetPath[MAX_PATH];
-            p1NetPath[0] = 0;
-            ResolveLocalPathWithReparsePoints(ourPath, p1, &cutPathIsPossible, NULL, NULL, NULL, NULL, p1NetPath);
+            ResolveLocalPathWithReparsePoints(ourPath, p1, &cutPathIsPossible, NULL, NULL, NULL, NULL, p1NetPath, ourPath.Size());
 
             if (p1NetPath[0] == 0) // ze sitove cesty volume ziskat nelze, nebudeme se ani snazit
             {
@@ -1376,21 +1384,19 @@ BOOL HasTheSameRootPathAndVolume(const char* p1, const char* p2)
                 {
                     if (!cutPathIsPossible || !CutDirectory(ourPath))
                     {
-                        // feature 301: a subst drive whose target does not fit MAX_PATH (ResolveSubsts
+                        // feature 301: a subst drive whose target does not fit SAL_MAX_PATH_UTF8 (ResolveSubsts
                         // left the path unresolved) - the volume from the whole wide target
                         if (!GetSubstPathVolume(p1, NULL, 0, p1Volume, 100))
                             strcpy(p1Volume, "fail"); // ani root nevratil uspech, neocekavane (bohuzel se deje na substenych discich pod W2K - ladeno u Bachaalany - pri selhani na obou cestach vracime SHODU, protoze je pravdepodobnejsi)
                         break;
                     }
-                    SalPathAddBackslash(ourPath, MAX_PATH);
+                    SalPathAddBackslash(ourPath, ourPath.Size());
                 }
             }
 
             // pokud jsme pod W2K a nejde o root cestu, zkusime jeste traverzovat po reparse pointech
             cutPathIsPossible = TRUE;
-            char p2NetPath[MAX_PATH];
-            p2NetPath[0] = 0;
-            ResolveLocalPathWithReparsePoints(ourPath, p2, &cutPathIsPossible, NULL, NULL, NULL, NULL, p2NetPath);
+            ResolveLocalPathWithReparsePoints(ourPath, p2, &cutPathIsPossible, NULL, NULL, NULL, NULL, p2NetPath, ourPath.Size());
 
             if ((p1NetPath[0] == 0) != (p2NetPath[0] == 0) || // pokud je jen jedna z cest sitova nebo
                 p1NetPath[0] != 0 && !HasTheSameRootPath(p1NetPath, p2NetPath))
@@ -1402,13 +1408,13 @@ BOOL HasTheSameRootPathAndVolume(const char* p1, const char* p2)
                 {
                     if (!cutPathIsPossible || !CutDirectory(ourPath))
                     {
-                        // feature 301: a subst drive whose target does not fit MAX_PATH (ResolveSubsts
+                        // feature 301: a subst drive whose target does not fit SAL_MAX_PATH_UTF8 (ResolveSubsts
                         // left the path unresolved) - the volume from the whole wide target
                         if (!GetSubstPathVolume(p2, NULL, 0, p2Volume, 100))
                             strcpy(p2Volume, "fail"); // ani root nevratil uspech, neocekavane (bohuzel se deje na substenych discich pod W2K - ladeno u Bachaalany - pri selhani na obou cestach vracime SHODU, protoze je pravdepodobnejsi)
                         break;
                     }
-                    SalPathAddBackslash(ourPath, MAX_PATH);
+                    SalPathAddBackslash(ourPath, ourPath.Size());
                 }
                 if (strcmp(p1Volume, p2Volume) != 0)
                     ret = FALSE;
@@ -1422,21 +1428,28 @@ BOOL HasTheSameRootPathAndVolume(const char* p1, const char* p2)
 
 BOOL PathsAreOnTheSameVolume(const char* path1, const char* path2, BOOL* resIsOnlyEstimation)
 {
-    char root1[MAX_PATH];
-    char root2[MAX_PATH];
-    char ourPath[MAX_PATH];
-    char path1NetPath[MAX_PATH];
-    char path2NetPath[MAX_PATH];
-    lstrcpyn(ourPath, path1, MAX_PATH);
-    ResolveSubsts(ourPath);
-    GetRootPath(root1, ourPath);
-    lstrcpyn(ourPath, path2, MAX_PATH);
-    ResolveSubsts(ourPath);
-    GetRootPath(root2, ourPath);
-    BOOL ret = TRUE;
-    BOOL trySimpleTest = TRUE;
+    char root1[SAL_ROOT_PATH_SIZE];
+    char root2[SAL_ROOT_PATH_SIZE];
+    // feature 525: the whole paths (they were cut at MAX_PATH bytes and the answer given as certain)
+    CSalMaxPathBuffer ourPath;
+    CSalMaxPathBuffer path1NetPath;
+    CSalMaxPathBuffer path2NetPath;
     if (resIsOnlyEstimation != NULL)
         *resIsOnlyEstimation = TRUE;
+    if (ourPath == NULL || path1NetPath == NULL || path2NetPath == NULL ||
+        (int)strlen(path1) >= ourPath.Size() || (int)strlen(path2) >= ourPath.Size())
+    {
+        TRACE_E("PathsAreOnTheSameVolume(): low memory or too long path");
+        return HasTheSameRootPath(path1, path2); // only an estimation, as when no volume can be read
+    }
+    strcpy(ourPath, path1);
+    ResolveSubsts(ourPath, ourPath.Size());
+    GetRootPath(root1, ourPath, _countof(root1));
+    strcpy(ourPath, path2);
+    ResolveSubsts(ourPath, ourPath.Size());
+    GetRootPath(root2, ourPath, _countof(root2));
+    BOOL ret = TRUE;
+    BOOL trySimpleTest = TRUE;
     if (!IsUNCPath(path1) && !IsUNCPath(path2)) // svazky na UNC cestach nema smysl resit
     {
         char p1Volume[100] = "1";
@@ -1450,10 +1463,10 @@ BOOL PathsAreOnTheSameVolume(const char* path1, const char* path2, BOOL* resIsOn
             if (drvType1 == DRIVE_FIXED) // reparse pointy ma smysl hledat jen na fixed discich
             {
                 // pokud jsme pod W2K a nejde o root cestu, zkusime jeste traverzovat po reparse pointech
-                ResolveLocalPathWithReparsePoints(ourPath, path1, &cutPathIsPossible, NULL, NULL, NULL, NULL, path1NetPath);
+                ResolveLocalPathWithReparsePoints(ourPath, path1, &cutPathIsPossible, NULL, NULL, NULL, NULL, path1NetPath, ourPath.Size());
             }
             else
-                lstrcpyn(ourPath, root1, MAX_PATH);
+                strcpy(ourPath, root1);
             int numOfGetVolNamesFailed = 0;
             if (path1NetPath[0] == 0) // ze sitove cesty "volume name" ziskat nelze, nebudeme se ani snazit
             {
@@ -1461,12 +1474,12 @@ BOOL PathsAreOnTheSameVolume(const char* path1, const char* path2, BOOL* resIsOn
                 {
                     if (!cutPathIsPossible || !CutDirectory(ourPath))
                     { // ani root nevratil uspech, neocekavane (bohuzel se deje na substenych discich pod W2K - ladeno u Bachaalany - pri selhani na obou cestach se stejnymi rooty vracime SHODU, protoze je pravdepodobnejsi)
-                        // feature 301: a subst drive whose target does not fit MAX_PATH - the volume from the whole wide target
+                        // feature 301: a subst drive whose target does not fit SAL_MAX_PATH_UTF8 - the volume from the whole wide target
                         if (!GetSubstPathVolume(path1, NULL, 0, p1Volume, 100))
                             numOfGetVolNamesFailed++;
                         break;
                     }
-                    SalPathAddBackslash(ourPath, MAX_PATH);
+                    SalPathAddBackslash(ourPath, ourPath.Size());
                 }
             }
 
@@ -1475,10 +1488,10 @@ BOOL PathsAreOnTheSameVolume(const char* path1, const char* path2, BOOL* resIsOn
             if (drvType2 == DRIVE_FIXED) // reparse pointy ma smysl hledat jen na fixed discich
             {
                 // pokud jsme pod W2K a nejde o root cestu, zkusime jeste traverzovat po reparse pointech
-                ResolveLocalPathWithReparsePoints(ourPath, path2, &cutPathIsPossible, NULL, NULL, NULL, NULL, path2NetPath);
+                ResolveLocalPathWithReparsePoints(ourPath, path2, &cutPathIsPossible, NULL, NULL, NULL, NULL, path2NetPath, ourPath.Size());
             }
             else
-                lstrcpyn(ourPath, root2, MAX_PATH);
+                strcpy(ourPath, root2);
             if (path2NetPath[0] == 0) // ze sitove cesty "volume name" ziskat nelze, nebudeme se ani snazit
             {
                 if (path1NetPath[0] == 0)
@@ -1492,7 +1505,7 @@ BOOL PathsAreOnTheSameVolume(const char* path1, const char* path2, BOOL* resIsOn
                                 numOfGetVolNamesFailed++;
                             break;
                         }
-                        SalPathAddBackslash(ourPath, MAX_PATH);
+                        SalPathAddBackslash(ourPath, ourPath.Size());
                     }
                     if (numOfGetVolNamesFailed != 2)
                     {
@@ -1513,8 +1526,8 @@ BOOL PathsAreOnTheSameVolume(const char* path1, const char* path2, BOOL* resIsOn
             {
                 if (path1NetPath[0] != 0) // srovname rooty sitovych cest
                 {
-                    GetRootPath(root1, path1NetPath);
-                    GetRootPath(root2, path2NetPath);
+                    GetRootPath(root1, path1NetPath, _countof(root1));
+                    GetRootPath(root2, path2NetPath, _countof(root2));
                 }
                 else // sitova je jen jedna cesta, nejde o stejne svazky (a pokud ano, nejsme schopny to zjistit)
                 {
@@ -1531,9 +1544,9 @@ BOOL PathsAreOnTheSameVolume(const char* path1, const char* path2, BOOL* resIsOn
 
         if (resIsOnlyEstimation != NULL)
         {
-            lstrcpyn(path1NetPath, path1, MAX_PATH);
-            lstrcpyn(path2NetPath, path2, MAX_PATH);
-            if (ResolveSubsts(path1NetPath) && ResolveSubsts(path2NetPath))
+            strcpy(path1NetPath, path1);
+            strcpy(path2NetPath, path2);
+            if (ResolveSubsts(path1NetPath, path1NetPath.Size()) && ResolveSubsts(path2NetPath, path2NetPath.Size()))
             {
                 if (IsTheSamePath(path1NetPath, path2NetPath))
                     *resIsOnlyEstimation = FALSE; // stejne cesty = urcite i stejne svazky
@@ -1702,7 +1715,7 @@ BOOL CutDirectory(char* path, char** cutDir)
 
 // ****************************************************************************
 
-int GetRootPath(char* root, const char* path)
+int GetRootPath(char* root, const char* path, int rootSize)
 {                                           // POZOR: netypicke pouziti z GetShellFolder(): pro "\\\\" vraci "\\\\\\", pro "\\\\server" vraci "\\\\server\\"
     if (path[0] == '\\' && path[1] == '\\') // UNC
     {
@@ -1714,8 +1727,12 @@ int GetRootPath(char* root, const char* path)
         while (*s != 0 && *s != '\\')
             s++;
         int len = (int)(s - path);
-        if (len > MAX_PATH - 2)
-            len = MAX_PATH - 2; // aby se to veslo i s '\\' do MAX_PATH bufferu (ocekavana velikost), orez neva, 100% je to beztak chyba
+        if (len > rootSize - 2)
+        {
+            len = rootSize - 2; // aby se to veslo i s '\\' do bufferu volajiciho
+            while (len > 2 && ((BYTE)path[len] & 0xC0) == 0x80)
+                len--; // feature 525: cut at a whole character
+        }
         memcpy(root, path, len);
         root[len] = '\\';
         root[len + 1] = 0;
@@ -3629,15 +3646,17 @@ void StartNotepad(const char* file)
     STARTUPINFO si = {0};
     PROCESS_INFORMATION pi;
     char buf[MAX_PATH];
-    char buf2[MAX_PATH + 50];
+    CSalHeapString cmdLine; // feature 525: any path a command line holds (a file of 260 bytes or more was not opened)
 
-    if (lstrlen(file) >= MAX_PATH)
+    if (!cmdLine.Printf("notepad.exe \"%s\"", file) || !SalPathFitsU8(cmdLine.Get(), SAL_PATHFIT_CMDLINE))
+    {
+        TRACE_E("StartNotepad(): low memory or too long file name");
         return;
+    }
 
     SalGetSystemDirectoryU8(buf, MAX_PATH); // dame mu systemovy adresar, at neblokuje mazani soucasneho pracovniho adresare
-    wsprintf(buf2, "notepad.exe \"%s\"", file);
     si.cb = sizeof(STARTUPINFO);
-    if (SalCreateProcess(NULL, buf2, NULL, NULL, TRUE, CREATE_DEFAULT_ERROR_MODE | NORMAL_PRIORITY_CLASS,
+    if (SalCreateProcess(NULL, cmdLine.Get(), NULL, NULL, TRUE, CREATE_DEFAULT_ERROR_MODE | NORMAL_PRIORITY_CLASS,
                          NULL, buf, &si, &pi))
     {
         HANDLES(CloseHandle(pi.hProcess));
@@ -4127,7 +4146,8 @@ BOOL ParseCommandLineParameters(LPSTR cmdLine, CCommandLineParams* cmdLineParams
 
             if (StrICmp(argv[i], "-run_notepad") == 0 && i + 1 < p)
             { // Vista+: after installation: installer (SFX7ZIP) executes Salamander and asks for execution of notepad with readme file
-                lstrcpyn(OpenReadmeInNotepad, argv[i + 1], MAX_PATH);
+                if (strlen(argv[i + 1]) < sizeof(OpenReadmeInNotepad)) // feature 525: whole or not at all
+                    strcpy(OpenReadmeInNotepad, argv[i + 1]);
                 i++;
                 continue;
             }

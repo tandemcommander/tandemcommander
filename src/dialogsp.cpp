@@ -286,12 +286,16 @@ void CCfgPagePackers::StoreControls()
         }
         if (readOK)
         {
-            char title[MAX_PATH + 2];
-            strcpy(title, Config->GetPackerTitle(index));
-            Config->SetPacker(index, type, title, ext, FALSE,
-                              suplong, supmove,
-                              execcopy != NULL ? execcopy : "", argscopy != NULL ? argscopy : "",
-                              execmove != NULL ? execmove : "", argsmove != NULL ? argsmove : "", needANSIListFile);
+            // feature 525: a copy of any length (SetPacker frees the original first); the in-place edit
+            // accepts 259 UTF-16 units, up to 777 bytes, which overran MAX_PATH + 2
+            CSalHeapString title;
+            if (title.Copy(Config->GetPackerTitle(index)))
+                Config->SetPacker(index, type, title.Text(), ext, FALSE,
+                                  suplong, supmove,
+                                  execcopy != NULL ? execcopy : "", argscopy != NULL ? argscopy : "",
+                                  execmove != NULL ? execmove : "", argsmove != NULL ? argsmove : "", needANSIListFile);
+            else
+                TRACE_E(LOW_MEMORY); // the packer stays as it is
         }
         free(ext);
         free(execcopy);
@@ -740,11 +744,13 @@ void CCfgPageUnpackers::StoreControls()
         }
         if (readOK)
         {
-            char title[MAX_PATH + 2];
-            strcpy(title, Config->GetUnpackerTitle(index));
-            Config->SetUnpacker(index, type, title, ext, FALSE,
-                                suplong,
-                                execcopy != NULL ? execcopy : "", argscopy != NULL ? argscopy : "", needANSI);
+            CSalHeapString title; // feature 525: as the packer's title
+            if (title.Copy(Config->GetUnpackerTitle(index)))
+                Config->SetUnpacker(index, type, title.Text(), ext, FALSE,
+                                    suplong,
+                                    execcopy != NULL ? execcopy : "", argscopy != NULL ? argscopy : "", needANSI);
+            else
+                TRACE_E(LOW_MEMORY); // the unpacker stays as it is
         }
         free(ext);
         free(execcopy);
@@ -1338,9 +1344,11 @@ void CCfgPageArchivesAssoc::StoreControls()
                 usePacker = FALSE;
         }
 
-        char ext[MAX_PATH + 2];
-        strcpy(ext, Config->GetExt(index));
-        Config->SetFormat(index, ext, usePacker, packIndex, unpackIndex, FALSE);
+        CSalHeapString ext; // feature 525: as the packer's title (the list edit accepts up to 777 bytes)
+        if (ext.Copy(Config->GetExt(index)))
+            Config->SetFormat(index, ext.Text(), usePacker, packIndex, unpackIndex, FALSE);
+        else
+            TRACE_E(LOW_MEMORY); // the format stays as it is
     }
 }
 

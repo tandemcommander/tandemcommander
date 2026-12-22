@@ -4895,9 +4895,11 @@ void CSalamanderGeneral::DisconnectFSFromPanel(HWND parent, int panel)
         TRACE_E("You can call CSalamanderGeneral::DisconnectFSFromPanel() only from main thread!");
         return;
     }
-    char buf[MAX_PATH];
+    CSalMaxPathBuffer buf; // feature 525: the panel's last folder of any length
     BOOL rescueOrFixed = TRUE;
-    if (GetLastWindowsPanelPath(panel, buf, MAX_PATH))
+    if (buf == NULL)
+        TRACE_E(LOW_MEMORY); // the rescue path below
+    else if (GetLastWindowsPanelPath(panel, buf, buf.Size()))
     { // change the path to the last visited Windows path
         BOOL tryNet = FALSE;
         DWORD err;
@@ -5175,10 +5177,16 @@ void CSalamanderGeneral::OpenNetworkContextMenu(HWND parent, int panel, BOOL for
                          !WindowsVistaAndLater && cmd == 40) &&
                         forItems && netPath[2] != 0)
                     {
-                        char root[MAX_PATH];
-                        strcpy(root, netPath);
+                        // feature 525: 'netPath' comes from a plug-in, it was copied without a bound
                         int focus = p->GetCaretIndex();
-                        if (SalPathAppend(root, (focus < p->Dirs->Count ? p->Dirs->At(focus) : p->Files->At(focus - p->Dirs->Count)).Name, MAX_PATH))
+                        const char* focusName = (focus < p->Dirs->Count ? p->Dirs->At(focus) : p->Files->At(focus - p->Dirs->Count)).Name;
+                        CSalHeapString rootBuf;
+                        char* root = NULL;
+                        if (rootBuf.Copy(netPath, strlen(focusName) + 1)) // + '\\'
+                            root = rootBuf.Get();
+                        else
+                            TRACE_E(LOW_MEMORY);
+                        if (root != NULL && SalPathAppend(root, focusName, rootBuf.Size()))
                         {
                             char newDrive = 0;
                             p->ConnectNet(TRUE, root, FALSE /* called from a plug-in; must not change the panel path, otherwise

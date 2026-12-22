@@ -364,6 +364,10 @@ CCacheDirData::CCacheDirData(const char* path) : Names(100, 50)
     int l = (int)strlen(path);
     if (l > 0 && path[l - 1] == '\\')
         l--;
+    PathLength = 0;
+    Path = (char*)malloc(l + 2); // the path + backslash + null
+    if (Path == NULL)
+        return; // see IsGood()
     memcpy(Path, path, l);
     if (l > 0)
         Path[l++] = '\\';
@@ -379,12 +383,15 @@ CCacheDirData::~CCacheDirData()
         CCacheData* name = Names[i];
         delete name;
     }
+    if (Path == NULL)
+        return; // not initialized (low memory): the creator removes the tmp-directory
     if (PathLength > 0)
         Path[PathLength - 1] = 0; // trimming a backslash
     // feature 068 (F-P1-01): Path is UTF-8; the ANSI calls left the whole tmp
     // tree behind under a non-ASCII %TEMP%
     SalSetFileAttributes(Path, FILE_ATTRIBUTE_ARCHIVE);
     SalRemoveDirectory(Path);
+    free(Path);
 }
 
 BOOL CCacheDirData::ContainTmpName(const char* tmpName, const char* rootTmpPath,
@@ -1171,6 +1178,26 @@ void CDiskCache::RemoveEmptyTmpDirsOnlyFromDisk()
     Leave();
 }
 
+// the TEMP directory as UTF-8 (GetTempPathW: with a trailing backslash) into 'buf' (feature 525: of
+// any length); FALSE and "" when it cannot be obtained or converted whole
+static BOOL GetTempPathU8(char* buf, int bufSize)
+{
+    buf[0] = 0;
+    CSalHeapArray<WCHAR, SAL_MAX_PATH_W + 1> tmpW;
+    if (tmpW == NULL)
+    {
+        TRACE_E(LOW_MEMORY);
+        return FALSE;
+    }
+    DWORD len = GetTempPathW(tmpW.Size(), tmpW);
+    if (len == 0 || len >= (DWORD)tmpW.Size() || SalWToU8(tmpW, -1, buf, bufSize) == 0)
+    {
+        buf[0] = 0;
+        return FALSE;
+    }
+    return TRUE;
+}
+
 const char*
 CDiskCache::GetName(const char* name, const char* tmpName, BOOL* exists, BOOL onlyAdd,
                     const char* rootTmpPath, BOOL ownDelete,
@@ -1218,7 +1245,18 @@ CDiskCache::GetName(const char* name, const char* tmpName, BOOL* exists, BOOL on
         return NULL;
     }
 
-    char sysTmpDir[MAX_PATH];
+    // feature 525: the TEMP directory (or the root of 'rootTmpPath') and the new tmp-directory
+    CSalMaxPathBuffer sysTmpDir;
+    CSalMaxPathBuffer newDirPath;
+    if (sysTmpDir == NULL || newDirPath == NULL)
+    {
+        TRACE_E(LOW_MEMORY);
+        *exists = TRUE; // fatal error
+        Leave();
+        if (errorCode != NULL)
+            *errorCode = DCGNE_LOWMEMORY;
+        return NULL;
+    }
     const char* rootTmpPathExp;
     if (rootTmpPath == NULL) // if this is TEMP, we will find out its location
     {
@@ -1226,10 +1264,7 @@ CDiskCache::GetName(const char* name, const char* tmpName, BOOL* exists, BOOL on
         // directory in the legacy code page, so the prefix comparison against
         // the UTF-8 cache Path could never match and every cached file got a
         // brand-new SAL####.tmp directory that was then never reused
-        WCHAR wSysTmpDir[MAX_PATH];
-        if (!GetTempPathW(MAX_PATH, wSysTmpDir) ||
-            SalWToU8(wSysTmpDir, -1, sysTmpDir, MAX_PATH) == 0)
-            sysTmpDir[0] = 0;
+        GetTempPathU8(sysTmpDir, sysTmpDir.Size()); // "" on error
         rootTmpPathExp = sysTmpDir;
     }
     else
@@ -1250,12 +1285,11 @@ CDiskCache::GetName(const char* name, const char* tmpName, BOOL* exists, BOOL on
     }
     // we need to create a new tmp-directory
     if (rootTmpPath != NULL)
-        GetRootPath(sysTmpDir, rootTmpPath);
-    char newDirPath[MAX_PATH];
+        GetRootPath(sysTmpDir, rootTmpPath, sysTmpDir.Size());
     if (rootTmpPath != NULL &&
             (SalCheckPath(TRUE, sysTmpDir, ERROR_SUCCESS, TRUE, MainWindow->HWindow) != ERROR_SUCCESS ||
              !CheckAndCreateDirectory(rootTmpPath, NULL, TRUE)) || // if it's not TEMP, tmp-root must be verified and created, if needed
-        !SalGetTempFileName(rootTmpPath, "SAL", newDirPath, FALSE))
+        !SalGetTempFileName(rootTmpPath, "SAL", newDirPath, FALSE, newDirPath.Size()))
     {
         *exists = TRUE; // fatal error
         Leave();
@@ -1265,9 +1299,11 @@ CDiskCache::GetName(const char* name, const char* tmpName, BOOL* exists, BOOL on
     }
 
     CCacheDirData* newDir = new CCacheDirData(newDirPath);
-    if (newDir == NULL)
+    if (newDir == NULL || !newDir->IsGood())
     {
         TRACE_E(LOW_MEMORY);
+        if (newDir != NULL)
+            delete newDir;
         SalRemoveDirectory(newDirPath); // feature 068 (F-P1-01): UTF-8 path
         *exists = TRUE;                 // fatal error
         Leave();
@@ -1536,18 +1572,23 @@ void CDiskCache::PrematureDeleteByPlugin(CPluginInterfaceAbstract* ownDeletePlug
 
 void CDiskCache::ClearTEMPIfNeeded(HWND parent, HWND hActivePanel)
 {
-    char tmpDir[2 * MAX_PATH];
+    CSalMaxPathBuffer tmpDir;
+    if (tmpDir == NULL)
+    {
+        TRACE_E(LOW_MEMORY);
+        return;
+    }
     // feature 068 (F-P1-04): this path is handed to RemoveTemporaryDir, which
     // now goes through the strict UTF-8 facade, so it must be produced as UTF-8
     // - the ANSI GetTempPath returned legacy bytes and the whole startup
     // cleanup would silently do nothing on a non-ASCII account name
-    WCHAR wTmpDir[2 * MAX_PATH];
-    if (GetTempPathW(2 * MAX_PATH, wTmpDir) &&
-        SalWToU8(wTmpDir, -1, tmpDir, 2 * MAX_PATH) != 0)
+    if (GetTempPathU8(tmpDir, tmpDir.Size()))
     {
-        SalPathAddBackslash(tmpDir, 2 * MAX_PATH);
+        SalPathAddBackslash(tmpDir, tmpDir.Size());
         char* tmpDirEnd = tmpDir + strlen(tmpDir);
-        if (SalPathAppend(tmpDir, "SAL*.tmp", 2 * MAX_PATH)) // append the mask (if it does not fit, there is no point in searching)
+        // the names found below are appended here: room for the longest one is needed, never cut
+        if (tmpDirEnd - tmpDir + SAL_FIND_NAME_U8 <= tmpDir.Size() &&
+            SalPathAppend(tmpDir, "SAL*.tmp", tmpDir.Size())) // append the mask (if it does not fit, there is no point in searching)
         {
             TIndirectArray<char> tmpDirs(10, 50);
 
@@ -1611,14 +1652,14 @@ void CDiskCache::ClearTEMPIfNeeded(HWND parent, HWND hActivePanel)
                 {
                     for (int i = 0; i < tmpDirs.Count; i++)
                     {
-                        lstrcpyn(tmpDirEnd, tmpDirs[i], (int)(2 * MAX_PATH - (tmpDirEnd - tmpDir)));
+                        lstrcpyn(tmpDirEnd, tmpDirs[i], (int)(tmpDir.Size() - (tmpDirEnd - tmpDir)));
                         RemoveTemporaryDir(tmpDir);
                     }
                 }
                 if (ret == IDIGNORE) // focus
                 {
-                    lstrcpyn(tmpDirEnd, tmpDirs[0], (int)(2 * MAX_PATH - (tmpDirEnd - tmpDir)));
-                    SendMessage(hActivePanel, WM_USER_FOCUSFILE, (WPARAM) "", (LPARAM)tmpDir);
+                    lstrcpyn(tmpDirEnd, tmpDirs[0], (int)(tmpDir.Size() - (tmpDirEnd - tmpDir)));
+                    SendMessage(hActivePanel, WM_USER_FOCUSFILE, (WPARAM) "", (LPARAM)tmpDir.Get());
                 }
             }
         }

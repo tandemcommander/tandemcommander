@@ -102,6 +102,11 @@ DWORD SalGetCompressedFileSize(const char* u8path, DWORD* hi);
 // (ERROR_INSUFFICIENT_BUFFER).
 BOOL SalGetVolumeNameForVolumeMountPointU8(const char* u8mountPoint, char* volumeName, int volumeNameSize);
 
+// Feature 525: the form of a UTF-8 folder or root that the volume calls (GetDriveTypeW, GetDiskFreeSpaceW,
+// GetVolumeInformationW, ...) take, any length: as is below MAX_PATH UTF-16 units, the \\?\ form from
+// MAX_PATH on, the caller's trailing backslash kept. free() it; NULL when it cannot be converted.
+WCHAR* SalFolderToWAlloc(const char* u8folder);
+
 // Feature 520: the wide twins of the code-page calls the compiler now refuses in the core
 // (src/common/salnocpcalls.h). Each takes and gives UTF-8; a text the strict conversion refuses is
 // never handed to Windows in another spelling - the call fails (ERROR_INVALID_NAME) as the W call

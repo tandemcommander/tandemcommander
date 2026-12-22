@@ -166,15 +166,21 @@ HRESULT CreateShellLink(const char* path, const char* name, IShellLinkW** psl)
     if (paramsW != NULL && wcslen(paramsW) < INFOTIPSIZE) // length limit for W2K+ when using SetArguments
     {
         HRESULT hres;
-        IShellLinkW* ret;
+        IShellLinkW* ret = NULL;
         hres = CoCreateInstance(CLSID_ShellLink, NULL,
                                 CLSCTX_INPROC_SERVER,
                                 IID_PPV_ARGS(&ret)); // IShellLinkW => IID_IShellLinkW
-        if (SUCCEEDED(hres))
+        CSalHeapArray<WCHAR, SAL_MAX_PATH_W + 1> pathName; // feature 525: the program's path whole
+        DWORD pathNameLen = pathName != NULL ? GetModuleFileNameW(NULL, pathName, pathName.Size()) : 0;
+        if (SUCCEEDED(hres) && (pathNameLen == 0 || pathNameLen >= (DWORD)pathName.Size()))
         {
-            WCHAR pathName[MAX_PATH];
-            GetModuleFileNameW(NULL, pathName, _countof(pathName) - 1);
-
+            TRACE_E("CreateShellLink: unable to get the path of the program!");
+            ret->Release();
+            ret = NULL;
+            hres = E_FAIL;
+        }
+        else if (SUCCEEDED(hres))
+        {
             // Set path, parameters, icon and description.
             ret->SetPath(pathName);
             ret->SetArguments(paramsW);
@@ -184,7 +190,12 @@ HRESULT CreateShellLink(const char* path, const char* name, IShellLinkW** psl)
             {
                 lstrcpynW(desc, wPath, _countof(desc));
                 if ((int)wcslen(wPath) >= _countof(desc))
-                    wcscpy(desc + _countof(desc) - 4, L"..."); // indicates the path has been truncated
+                {
+                    int cut = _countof(desc) - 4;
+                    if (IS_HIGH_SURROGATE(desc[cut - 1]))
+                        cut--;                  // feature 525: at a whole character
+                    wcscpy(desc + cut, L"..."); // indicates the path has been truncated
+                }
                 free(wPath);
                 ret->SetDescription(desc); // MAX_PATH+1 is the limit (at least on Windows 7 where I'm testing now); longer = the jump list won't show at all
             }

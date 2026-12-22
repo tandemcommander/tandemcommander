@@ -2753,10 +2753,10 @@ BOOL CPluginData::Remove(HWND parent, int index, BOOL canDelPluginRegKey)
                 unloaded = TRUE; // will be unloaded and can be removed
             else
             {
-                char buf[MAX_PATH + 100];
+                CSalHeapString buf; // feature 525: any length of the translated text
                 // plugin metadata is UTF-8 (feature 052) - compose with the UTF-8 template
-                sprintf(buf, LoadStrU8(IDS_PLUGINFORCEUNLOAD), Name);
-                if (SalMessageBox(parent, buf, LoadStr(IDS_QUESTION), MB_YESNO | MB_ICONQUESTION) == IDYES)
+                buf.Printf(LoadStrU8(IDS_PLUGINFORCEUNLOAD), Name);
+                if (SalMessageBox(parent, buf.Size() > 0 ? buf.Get() : Name, LoadStr(IDS_QUESTION), MB_YESNO | MB_ICONQUESTION) == IDYES)
                 {
                     PluginIface.Release(parent, TRUE);
                     unloaded = TRUE; // will be unloaded and can be removed
@@ -3174,13 +3174,13 @@ BOOL CPluginData::Unload(HWND parent, BOOL ask)
     {
         if (MainWindow == NULL || MainWindow->CanUnloadPlugin(parent, PluginIface.GetInterface()))
         { // the plugin is no longer used by Salamander; it can be unloaded
-            char buf[MAX_PATH + 300];
+            CSalHeapString buf; // feature 525: any length of the translated text
             BOOL skipUnload = FALSE;
             if (SupportLoadSave && ::Configuration.AutoSave)
             { // ask if the user wants to save configuration when "save on exit" is on
                 // plugin metadata is UTF-8 (feature 052) - compose with the UTF-8 template
-                sprintf(buf, LoadStrU8(IDS_PLUGINSAVECONFIG), Name);
-                if (!ask || SalMessageBox(parent, buf, LoadStr(IDS_QUESTION), MB_YESNO | MB_ICONQUESTION) == IDYES)
+                buf.Printf(LoadStrU8(IDS_PLUGINSAVECONFIG), Name);
+                if (!ask || SalMessageBox(parent, buf.Size() > 0 ? buf.Get() : Name, LoadStr(IDS_QUESTION), MB_YESNO | MB_ICONQUESTION) == IDYES)
                 {
                     LoadSaveToRegistryMutex.Enter();
                     BOOL salKeyDoesNotExist = FALSE;
@@ -3240,8 +3240,8 @@ BOOL CPluginData::Unload(HWND parent, BOOL ask)
                     if (ask && salKeyDoesNotExist)
                     {
                         // plugin metadata is UTF-8 (feature 052) - compose with the UTF-8 template
-                        sprintf(buf, LoadStrU8(IDS_PLUGINSAVEFAILED), Name);
-                        skipUnload = SalMessageBox(parent, buf, LoadStr(IDS_QUESTION),
+                        buf.Printf(LoadStrU8(IDS_PLUGINSAVEFAILED), Name);
+                        skipUnload = SalMessageBox(parent, buf.Size() > 0 ? buf.Get() : Name, LoadStr(IDS_QUESTION),
                                                    MB_YESNO | MB_ICONQUESTION | MB_DEFBUTTON2) == IDNO;
                     }
                 }
@@ -3264,8 +3264,8 @@ BOOL CPluginData::Unload(HWND parent, BOOL ask)
                 else
                 {
                     // plugin metadata is UTF-8 (feature 052) - compose with the UTF-8 template
-                    sprintf(buf, LoadStrU8(IDS_PLUGINFORCEUNLOAD), Name);
-                    if (SalMessageBox(parent, buf, LoadStr(IDS_QUESTION), MB_YESNO | MB_ICONQUESTION) == IDYES)
+                    buf.Printf(LoadStrU8(IDS_PLUGINFORCEUNLOAD), Name);
+                    if (SalMessageBox(parent, buf.Size() > 0 ? buf.Get() : Name, LoadStr(IDS_QUESTION), MB_YESNO | MB_ICONQUESTION) == IDYES)
                     {
                         PluginIface.Release(parent, TRUE);
                         ret = TRUE;
@@ -3739,6 +3739,18 @@ BOOL CPluginData::ListArchive(CFilesWindow* panel, const char* archiveFileName, 
     return ret;
 }
 
+// feature 525: a plug-in takes a target folder of less than MAX_PATH bytes (only the archive name was
+// widened, 097; some plug-ins copy the folder into char[MAX_PATH]) - a longer one is refused here with
+// one message for every route: 'temporary' = the folder of a copy for a viewer or an editor
+static BOOL PluginTakesUnpackTarget(const char* targetDir, BOOL temporary)
+{
+    if (strlen(targetDir) < MAX_PATH)
+        return TRUE;
+    SalMessageBox(MainWindow->HWindow, LoadStr(temporary ? IDS_UNPACKTOOLONGNAME : IDS_TOOLONGPATH),
+                  LoadStr(temporary ? IDS_ERRORTITLE : IDS_ERRORUNPACK), MB_OK | MB_ICONEXCLAMATION);
+    return FALSE;
+}
+
 BOOL CPluginData::UnpackArchive(CFilesWindow* panel, const char* archiveFileName,
                                 CPluginDataInterfaceAbstract* pluginData,
                                 const char* targetDir, const char* archiveRoot,
@@ -3751,6 +3763,8 @@ BOOL CPluginData::UnpackArchive(CFilesWindow* panel, const char* archiveFileName
     {
         if (!PackArchiveNameFitsHandler(NULL, archiveFileName, BuiltForVersion))
             return FALSE; // feature 097: a plug-in built for an older interface gets no long archive name
+        if (!PluginTakesUnpackTarget(targetDir, FALSE))
+            return FALSE;
         CSalamanderForOperations sc(panel);
         CUnpackRootScope unpackRoot(targetDir); // feature 204: below it the members' own folders
         ret = PluginIfaceForArchiver.UnpackArchive(&sc, archiveFileName, pluginData, targetDir,
@@ -3771,6 +3785,8 @@ BOOL CPluginData::UnpackOneFile(CFilesWindow* panel, const char* archiveFileName
     {
         if (!PackArchiveNameFitsHandler(NULL, archiveFileName, BuiltForVersion))
             return FALSE; // feature 097: a plug-in built for an older interface gets no long archive name
+        if (!PluginTakesUnpackTarget(targetDir, TRUE))
+            return FALSE;
         CSalamanderForOperations sc(panel);
         CreateSafeWaitWindow(LoadStr(IDS_UNPACKINGFILEFROMARC), NULL, 2000, FALSE, MainWindow->HWindow);
         ret = PluginIfaceForArchiver.UnpackOneFile(&sc, archiveFileName, pluginData, nameInArchive,
@@ -3824,6 +3840,8 @@ BOOL CPluginData::UnpackWholeArchive(CFilesWindow* panel, const char* archiveFil
     {
         if (!PackArchiveNameFitsHandler(NULL, archiveFileName, BuiltForVersion))
             return FALSE; // feature 097: a plug-in built for an older interface gets no long archive name
+        if (!PluginTakesUnpackTarget(targetDir, FALSE))
+            return FALSE;
         CSalamanderForOperations sc(panel);
         CUnpackRootScope unpackRoot(targetDir); // feature 204: below it the members' own folders
         ret = PluginIfaceForArchiver.UnpackWholeArchive(&sc, archiveFileName, mask, targetDir,

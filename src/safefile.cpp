@@ -532,8 +532,8 @@ CSalamanderSafeFile::SafeFileCreate(const char* fileName,
             }
         }
         // create the directory path
-        char root[MAX_PATH];
-        GetRootPath(root, namecopy);
+        char root[SAL_ROOT_PATH_SIZE];
+        GetRootPath(root, namecopy, _countof(root));
         // if the directory is the root directory, there is a problem
         if (strlen(namecopy) <= strlen(root))
         {

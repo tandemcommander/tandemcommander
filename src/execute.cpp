@@ -587,18 +587,33 @@ struct CExecuteExpData
 {
     const char* Name;
     const char* DosName;
-    char Buffer[SAL_MAX_PATH_UTF8]; // holds full UTF-8 paths (can exceed MAX_PATH); see feature 027 (dump D2)
+    CSalMaxPathBuffer Buffer; // a full UTF-8 path; NULL on low memory - see ExpandBufferAllocated (feature 525: was 98 KB of stack)
     BOOL* FileNameUsed;
 
     CUserMenuAdvancedData* UserMenuAdvancedData; // applies only to User Menu, otherwise NULL here
 };
+
+// feature 525: FALSE (reported when 'msgParent' is not NULL) when 'dataBuffer' of the expansion's data was not allocated;
+// nothing is expanded then
+static BOOL ExpandBufferAllocated(HWND msgParent, const char* dataBuffer, char* buffer, int bufferLen)
+{
+    if (dataBuffer != NULL)
+        return TRUE;
+    TRACE_E(LOW_MEMORY);
+    if (buffer != NULL && bufferLen > 0)
+        buffer[0] = 0;
+    if (msgParent != NULL)
+        SalMessageBox(msgParent, GetErrorText(ERROR_NOT_ENOUGH_MEMORY), LoadStr(IDS_ERRORTITLE),
+                      MB_OK | MB_ICONEXCLAMATION);
+    return FALSE;
+}
 
 const char* WINAPI ExecuteExpDrive(HWND msgParent, void* param) // drive ("D:", "\\server\share") without backslash
 {
     CExecuteExpData* data = (CExecuteExpData*)param;
     if (data->FileNameUsed != NULL)
         *data->FileNameUsed = TRUE;
-    GetRootPath(data->Buffer, data->Name);
+    GetRootPath(data->Buffer, data->Name, data->Buffer.Size());
     int l = (int)strlen(data->Buffer);
     if (l > 0 && data->Buffer[l - 1] == '\\')
         data->Buffer[l - 1] = 0;
@@ -610,11 +625,11 @@ const char* WINAPI ExecuteExpPath(HWND msgParent, void* param) // full path ("\\
     CExecuteExpData* data = (CExecuteExpData*)param;
     if (data->FileNameUsed != NULL)
         *data->FileNameUsed = TRUE;
-    GetRootPath(data->Buffer, data->Name);
+    GetRootPath(data->Buffer, data->Name, data->Buffer.Size());
     int l = (int)strlen(data->Buffer);
     if (l > 0 && data->Buffer[l - 1] == '\\')
         l--;
-    lstrcpyn(data->Buffer, data->Name + l, _countof(data->Buffer));
+    lstrcpyn(data->Buffer, data->Name + l, data->Buffer.Size());
     char* s = strrchr(data->Buffer, '\\');
     if (s == NULL)
     {
@@ -630,11 +645,11 @@ const char* WINAPI ExecuteExpDOSPath(HWND msgParent, void* param)
     CExecuteExpData* data = (CExecuteExpData*)param;
     if (data->FileNameUsed != NULL)
         *data->FileNameUsed = TRUE;
-    GetRootPath(data->Buffer, data->DosName);
+    GetRootPath(data->Buffer, data->DosName, data->Buffer.Size());
     int l = (int)strlen(data->Buffer);
     if (l > 0 && data->Buffer[l - 1] == '\\')
         l--;
-    lstrcpyn(data->Buffer, data->DosName + l, _countof(data->Buffer));
+    lstrcpyn(data->Buffer, data->DosName + l, data->Buffer.Size());
     char* s = strrchr(data->Buffer, '\\');
     if (s == NULL)
     {
@@ -656,7 +671,7 @@ const char* WINAPI ExecuteExpName(HWND msgParent, void* param)
         TRACE_E("Unexpected value in ExecuteExpName().");
         return "";
     }
-    lstrcpyn(data->Buffer, s + 1, _countof(data->Buffer));
+    lstrcpyn(data->Buffer, s + 1, data->Buffer.Size());
     return data->Buffer;
 }
 
@@ -671,7 +686,7 @@ const char* WINAPI ExecuteExpDOSName(HWND msgParent, void* param)
         TRACE_E("Unexpected value in ExecuteExpName().");
         return "";
     }
-    lstrcpyn(data->Buffer, s + 1, _countof(data->Buffer));
+    lstrcpyn(data->Buffer, s + 1, data->Buffer.Size());
     return data->Buffer;
 }
 
@@ -680,11 +695,11 @@ const char* WINAPI ExecuteExpPath2(HWND msgParent, void* param) // full path ("\
     CExecuteExpData* data = (CExecuteExpData*)param;
     if (data->FileNameUsed != NULL)
         *data->FileNameUsed = TRUE;
-    GetRootPath(data->Buffer, data->Name);
+    GetRootPath(data->Buffer, data->Name, data->Buffer.Size());
     int l = (int)strlen(data->Buffer);
     if (l > 0 && data->Buffer[l - 1] == '\\')
         l--;
-    lstrcpyn(data->Buffer, data->Name + l, _countof(data->Buffer));
+    lstrcpyn(data->Buffer, data->Name + l, data->Buffer.Size());
     char* s = strrchr(data->Buffer, '\\');
     if (s == NULL)
     {
@@ -731,7 +746,7 @@ const char* WINAPI ExecuteExpNamePart(HWND msgParent, void* param)
         TRACE_E("Unexpected value in ExecuteExpNamePart().");
         return "";
     }
-    lstrcpyn(data->Buffer, s + 1, _countof(data->Buffer));
+    lstrcpyn(data->Buffer, s + 1, data->Buffer.Size());
     char* ss = strrchr(data->Buffer, '.');
     //  if (ss != NULL && ss != data->Buffer)   // extension is present ('.' not at the begining of the name, e.g. ".cvspass")
     if (ss != NULL) // extension is present (".cvspass" is considered an extension in Windows)
@@ -750,7 +765,7 @@ const char* WINAPI ExecuteExpExtPart(HWND msgParent, void* param)
         TRACE_E("Unexpected value in ExecuteExpNamePart().");
         return "";
     }
-    lstrcpyn(data->Buffer, s + 1, _countof(data->Buffer));
+    lstrcpyn(data->Buffer, s + 1, data->Buffer.Size());
     s = strrchr(data->Buffer, '.');
     //  if (s != NULL && s != data->Buffer)   // extension is present ('.' not at the begining of the name, e.g. ".cvspass")
     if (s != NULL) // extension is present (".cvspass" is considered an extension in Windows)
@@ -769,7 +784,7 @@ const char* WINAPI ExecuteExpDOSNamePart(HWND msgParent, void* param)
         TRACE_E("Unexpected value in ExecuteExpDOSNamePart().");
         return "";
     }
-    lstrcpyn(data->Buffer, s + 1, _countof(data->Buffer));
+    lstrcpyn(data->Buffer, s + 1, data->Buffer.Size());
     char* ss = strrchr(data->Buffer, '.');
     //  if (ss != NULL && ss != data->Buffer)   // extension is present ('.' not at the begining of the name, e.g. ".cvspass")
     if (ss != NULL) // extension is present (".cvspass" is considered an extension in Windows)
@@ -788,7 +803,7 @@ const char* WINAPI ExecuteExpDOSExtPart(HWND msgParent, void* param)
         TRACE_E("Unexpected value in ExecuteExpDOSNamePart().");
         return "";
     }
-    lstrcpyn(data->Buffer, s + 1, _countof(data->Buffer));
+    lstrcpyn(data->Buffer, s + 1, data->Buffer.Size());
     s = strrchr(data->Buffer, '.');
     //  if (s != NULL && s != data->Buffer)   // extension is present ('.' not at the begining of the name, e.g. ".cvspass")
     if (s != NULL) // extension is present (".cvspass" is considered an extension in Windows)
@@ -801,7 +816,7 @@ const char* WINAPI ExecuteExpFullPath(HWND msgParent, void* param) // full path 
     CExecuteExpData* data = (CExecuteExpData*)param;
     if (data->FileNameUsed != NULL)
         *data->FileNameUsed = TRUE;
-    lstrcpyn(data->Buffer, data->Name, _countof(data->Buffer));
+    lstrcpyn(data->Buffer, data->Name, data->Buffer.Size());
     char* s = strrchr(data->Buffer, '\\');
     if (s == NULL)
     {
@@ -815,7 +830,7 @@ const char* WINAPI ExecuteExpFullPath(HWND msgParent, void* param) // full path 
 const char* WINAPI ExecuteExpWinDir(HWND msgParent, void* param) // full path to the Windows directory
 {
     CExecuteExpData* data = (CExecuteExpData*)param;
-    SalGetWindowsDirectoryU8(data->Buffer, (int)_countof(data->Buffer));
+    SalGetWindowsDirectoryU8(data->Buffer, data->Buffer.Size());
     char* s = data->Buffer + strlen(data->Buffer);
     if (s > data->Buffer && *(s - 1) != '\\')
         strcat(data->Buffer, "\\");
@@ -825,7 +840,7 @@ const char* WINAPI ExecuteExpWinDir(HWND msgParent, void* param) // full path to
 const char* WINAPI ExecuteExpSysDir(HWND msgParent, void* param) // full path to the System directory
 {
     CExecuteExpData* data = (CExecuteExpData*)param;
-    SalGetSystemDirectoryU8(data->Buffer, (int)_countof(data->Buffer));
+    SalGetSystemDirectoryU8(data->Buffer, data->Buffer.Size());
     char* s = data->Buffer + strlen(data->Buffer);
     if (s > data->Buffer && *(s - 1) != '\\')
         strcat(data->Buffer, "\\");
@@ -841,7 +856,7 @@ const char* WINAPI ExecuteExpSalDir(HWND msgParent, void* param) // full path to
     // feature 520: no code-page fallback any more - a path that cannot be read is an error of the
     // expansion (NULL), never an empty or cut folder
     char* slash;
-    if (GetModuleFileNameU8(HInstance, data->Buffer, _countof(data->Buffer)) == 0 ||
+    if (GetModuleFileNameU8(HInstance, data->Buffer, data->Buffer.Size()) == 0 ||
         (slash = strrchr(data->Buffer, '\\')) == NULL)
     {
         TRACE_E("ExecuteExpSalDir(): the program's path cannot be read.");
@@ -856,7 +871,7 @@ const char* WINAPI ExecuteExpDOSFullPath(HWND msgParent, void* param) // DOS ful
     CExecuteExpData* data = (CExecuteExpData*)param;
     if (data->FileNameUsed != NULL)
         *data->FileNameUsed = TRUE;
-    lstrcpyn(data->Buffer, data->DosName, _countof(data->Buffer));
+    lstrcpyn(data->Buffer, data->DosName, data->Buffer.Size());
     char* s = strrchr(data->Buffer, '\\');
     if (s == NULL)
     {
@@ -872,7 +887,7 @@ const char* WINAPI ExecuteExpDOSWinDir(HWND msgParent, void* param) // DOS full 
     CExecuteExpData* data = (CExecuteExpData*)param;
     char path[MAX_PATH];
     SalGetWindowsDirectoryU8(path, MAX_PATH);
-    if (!SalGetShortPathName(path, data->Buffer, (int)_countof(data->Buffer)))
+    if (!SalGetShortPathName(path, data->Buffer, data->Buffer.Size()))
         data->Buffer[0] = 0;
     char* s = data->Buffer + strlen(data->Buffer);
     if (s > data->Buffer && *(s - 1) != '\\')
@@ -885,7 +900,7 @@ const char* WINAPI ExecuteExpDOSSysDir(HWND msgParent, void* param) // DOS full 
     CExecuteExpData* data = (CExecuteExpData*)param;
     char path[MAX_PATH];
     SalGetSystemDirectoryU8(path, MAX_PATH);
-    if (!SalGetShortPathName(path, data->Buffer, (int)_countof(data->Buffer)))
+    if (!SalGetShortPathName(path, data->Buffer, data->Buffer.Size()))
         data->Buffer[0] = 0;
     char* s = data->Buffer + strlen(data->Buffer);
     if (s > data->Buffer && *(s - 1) != '\\')
@@ -898,7 +913,7 @@ const char* WINAPI ExecuteExpFullPath2(HWND msgParent, void* param) // full path
     CExecuteExpData* data = (CExecuteExpData*)param;
     if (data->FileNameUsed != NULL)
         *data->FileNameUsed = TRUE;
-    lstrcpyn(data->Buffer, data->Name, _countof(data->Buffer));
+    lstrcpyn(data->Buffer, data->Name, data->Buffer.Size());
     char* s = strrchr(data->Buffer, '\\');
     if (s == NULL)
     {
@@ -919,7 +934,7 @@ const char* WINAPI ExecuteExpFullPath2(HWND msgParent, void* param) // full path
 const char* WINAPI ExecuteExpWinDir2(HWND msgParent, void* param) // full path to the Windows directory without trailing '\\'
 {
     CExecuteExpData* data = (CExecuteExpData*)param;
-    SalGetWindowsDirectoryU8(data->Buffer, (int)_countof(data->Buffer));
+    SalGetWindowsDirectoryU8(data->Buffer, data->Buffer.Size());
     char* s = data->Buffer + strlen(data->Buffer);
     if (s > data->Buffer && *(s - 1) == '\\')
         *(s - 1) = 0;
@@ -929,7 +944,7 @@ const char* WINAPI ExecuteExpWinDir2(HWND msgParent, void* param) // full path t
 const char* WINAPI ExecuteExpSysDir2(HWND msgParent, void* param) // full path to the System directory without trailing '\\'
 {
     CExecuteExpData* data = (CExecuteExpData*)param;
-    SalGetSystemDirectoryU8(data->Buffer, (int)_countof(data->Buffer));
+    SalGetSystemDirectoryU8(data->Buffer, data->Buffer.Size());
     char* s = data->Buffer + strlen(data->Buffer);
     if (s > data->Buffer && *(s - 1) == '\\')
         *(s - 1) = 0;
@@ -942,7 +957,7 @@ const char* WINAPI ExecuteExpSalDir2(HWND msgParent, void* param) // full path t
     // feature 069 (F-P1-10): the value goes into a command line that
     // SalCreateProcess consumes as UTF-8, so one code-page byte here discarded
     // the whole line and the menu item silently did nothing
-    if (GetModuleFileNameU8(HInstance, data->Buffer, _countof(data->Buffer)) == 0)
+    if (GetModuleFileNameU8(HInstance, data->Buffer, data->Buffer.Size()) == 0)
     { // feature 520: no code-page fallback any more - an error of the expansion, never a cut folder
         TRACE_E("ExecuteExpSalDir2(): the program's path cannot be read.");
         return NULL;
@@ -972,8 +987,8 @@ struct CFileDataExpData
     const CFileData* FileData;
     BOOL IsDir;                     // this is a file, not a directory
     DWORD ValidFileData;            // mask of valid data in CFileData
-    char Path[SAL_MAX_PATH_UTF8];   // path to the current panel (only for Make File List); UTF-8, can exceed MAX_PATH
-    char Buffer[SAL_MAX_PATH_UTF8]; // holds full UTF-8 paths via $(Path) in Make File List (feature 027; was 2000)
+    const char* Path;               // path to the current panel (only for Make File List; the caller's string)
+    CSalMaxPathBuffer Buffer;       // a full UTF-8 path via $(Path) in Make File List; NULL on low memory (feature 525)
 };
 
 const char* WINAPI FileDataExpFileName(HWND msgParent, void* param)
@@ -1212,7 +1227,7 @@ const char* WINAPI FileDataExpFileDOSName(HWND msgParent, void* param)
 const char* WINAPI MFLFileDataExpDrive(HWND msgParent, void* param)
 {
     CFileDataExpData* data = (CFileDataExpData*)param;
-    GetRootPath(data->Buffer, data->Path);
+    GetRootPath(data->Buffer, data->Path, data->Buffer.Size());
     int l = (int)strlen(data->Buffer);
     if (l > 0 && data->Buffer[l - 1] == '\\')
         data->Buffer[l - 1] = 0;
@@ -1222,7 +1237,7 @@ const char* WINAPI MFLFileDataExpDrive(HWND msgParent, void* param)
 const char* WINAPI MFLFileDataExpPath(HWND msgParent, void* param)
 {
     CFileDataExpData* data = (CFileDataExpData*)param;
-    GetRootPath(data->Buffer, data->Path);
+    GetRootPath(data->Buffer, data->Path, data->Buffer.Size());
     int l = (int)strlen(data->Buffer);
     if (l > 0 && data->Buffer[l - 1] == '\\')
         l--;
@@ -1239,15 +1254,19 @@ const char* WINAPI MFLFileDataExpPath(HWND msgParent, void* param)
 const char* WINAPI MFLFileDataExpDOSPath(HWND msgParent, void* param)
 {
     CFileDataExpData* data = (CFileDataExpData*)param;
-    char dosPath[MAX_PATH];
-#pragma warning(suppress : 4995) // code-page call: the $(DOSPath) user-menu expansion waits for its shell-boundary pass; encoding-sites-069-chose-not-to-convert
-    if (!GetShortPathName(data->Path, dosPath, MAX_PATH))
+    CSalMaxPathBuffer dosPath; // feature 525: any length, and the path is UTF-8 (the code-page call failed over 259 units)
+    if (dosPath.Get() == NULL)
+    {
+        TRACE_E(LOW_MEMORY);
+        return NULL; // an error of the expansion
+    }
+    if (!SalGetShortPathName(data->Path, dosPath, dosPath.Size()))
     {
         TRACE_E("Unexpected situation in FileDataExpDOSPath().");
         return MFLFileDataExpPath(msgParent, param);
     }
 
-    GetRootPath(data->Buffer, dosPath);
+    GetRootPath(data->Buffer, dosPath, data->Buffer.Size());
     int l = (int)strlen(data->Buffer);
     if (l > 0 && data->Buffer[l - 1] == '\\')
         l--;
@@ -1809,6 +1828,8 @@ BOOL ExpandUserMenuArguments(HWND msgParent, const char* name, const char* dosNa
                         strlen(varText) > 300 ? "(too long)" : varText);
 
     CExecuteExpData data;
+    if (!ExpandBufferAllocated(msgParent, data.Buffer, buffer, bufferLen))
+        return FALSE;
     data.Name = name;
     data.DosName = dosName;
     data.FileNameUsed = fileNameUsed;
@@ -1859,6 +1880,8 @@ BOOL ExpandArguments(HWND msgParent, const char* name, const char* dosName, cons
 {
     CALL_STACK_MESSAGE4("ExpandArguments(, %s, %s, %s, , ,)", name, dosName, varText);
     CExecuteExpData data;
+    if (!ExpandBufferAllocated(msgParent, data.Buffer, buffer, bufferLen))
+        return FALSE;
     data.Name = name;
     data.DosName = dosName;
     data.FileNameUsed = fileNameUsed;
@@ -1890,11 +1913,13 @@ BOOL ExpandInfoLineItems(HWND msgParent, const char* varText, CPluginDataInterfa
 {
     CALL_STACK_MESSAGE1("ExpandInfoLineItems()");
     CFileDataExpData data;
+    if (!ExpandBufferAllocated(msgParent, data.Buffer, buffer, bufferLen))
+        return FALSE;
     data.PluginData = pluginData;
     data.FileData = fData;
     data.IsDir = isDir;
     data.ValidFileData = validFileData;
-    data.Path[0] = 0;
+    data.Path = "";
     return ExpandVarString(msgParent, varText, buffer, bufferLen, GetInfoLineExpArray(isDisk),
                            &data, TRUE, varPlacements, varPlacementsCount);
 }
@@ -1912,11 +1937,13 @@ BOOL ExpandMakeFileList(HWND msgParent, const char* varText, CPluginDataInterfac
 {
     CALL_STACK_MESSAGE1("ExpandMakeFileList()");
     CFileDataExpData data;
+    if (!ExpandBufferAllocated(msgParent, data.Buffer, buffer, bufferLen))
+        return FALSE;
     data.PluginData = pluginData;
     data.FileData = fData;
     data.IsDir = isDir;
     data.ValidFileData = validFileData;
-    lstrcpyn(data.Path, path, _countof(data.Path));
+    data.Path = path != NULL ? path : "";
     return ExpandVarString(msgParent, varText, buffer, bufferLen, MakeFileListExpArray, &data,
                            ignoreEnvVarNotFoundOrTooLong, NULL, NULL, detectMaxVarSizes,
                            maxVarSizes, maxVarSizesCount);
@@ -1952,6 +1979,8 @@ BOOL ExpandInitDir(HWND msgParent, const char* name, const char* dosName, const 
 {
     CALL_STACK_MESSAGE4("ExpandInitDir(, %s, %s, %s, ,)", name, dosName, varText);
     CExecuteExpData data;
+    if (!ExpandBufferAllocated(msgParent, data.Buffer, buffer, bufferLen))
+        return FALSE;
     data.Name = name;
     data.DosName = dosName;
     data.FileNameUsed = NULL;
@@ -1974,6 +2003,8 @@ BOOL ExpandCommand(HWND msgParent, const char* varText, char* buffer, int buffer
 {
     CALL_STACK_MESSAGE2("ExpandCommand(, %s, , ,)", varText);
     CExecuteExpData data;
+    if (!ExpandBufferAllocated(msgParent, data.Buffer, buffer, bufferLen))
+        return FALSE;
     data.Name = NULL;
     data.DosName = NULL;
     data.FileNameUsed = NULL;
@@ -1996,6 +2027,8 @@ BOOL ExpandHotPath(HWND msgParent, const char* varText, char* buffer, int buffer
 {
     CALL_STACK_MESSAGE2("ExpandHotPath(, %s, , ,)", varText);
     CExecuteExpData data;
+    if (!ExpandBufferAllocated(msgParent, data.Buffer, buffer, bufferLen))
+        return FALSE;
     data.Name = NULL;
     data.DosName = NULL;
     data.FileNameUsed = NULL;
@@ -2179,10 +2212,18 @@ BOOL BrowseCommand(HWND hParent, int editlineResID, int filterResID)
     // feature 172: the wide dialog and the field's text as UTF-8 (like the Command Shell page,
     // 071) - the code-page dialog and WM_GETTEXT / WM_SETTEXT turned letters outside the
     // code page into '?'
-    char file[3 * 2 * MAX_PATH + 1]; // UTF-8 of any name the dialog returns
-    WCHAR fileW[2 * MAX_PATH];
-    SalGetDlgItemTextU8(hParent, editlineResID, file, (int)sizeof(file));
-    if (SalU8ToW(file, -1, fileW, _countof(fileW)) == 0) // a longer text: no suggestion
+    // feature 525: any name the dialog returns (it took 519 units)
+    CSalMaxPathBuffer file;
+    CSalHeapArray<WCHAR, SAL_MAX_PATH_W + 1> fileW;
+    if (file.Get() == NULL || fileW.Get() == NULL)
+    {
+        TRACE_E(LOW_MEMORY);
+        SalMessageBox(hParent, GetErrorText(ERROR_NOT_ENOUGH_MEMORY), LoadStr(IDS_ERRORTITLE),
+                      MB_OK | MB_ICONEXCLAMATION);
+        return FALSE;
+    }
+    SalGetDlgItemTextU8(hParent, editlineResID, file, file.Size());
+    if (SalU8ToW(file, -1, fileW, 2 * MAX_PATH) == 0) // a longer text: no suggestion (the dialog refuses to open with it)
         fileW[0] = 0;
     WCHAR filterW[500];
     lstrcpynW(filterW, LoadStrW(filterResID), _countof(filterW));
@@ -2195,14 +2236,14 @@ BOOL BrowseCommand(HWND hParent, int editlineResID, int filterResID)
     ofn.hwndOwner = hParent;
     ofn.lpstrFilter = filterW;
     ofn.lpstrFile = fileW;
-    ofn.nMaxFile = _countof(fileW);
+    ofn.nMaxFile = fileW.Size();
     ofn.nFilterIndex = 1;
     ofn.Flags = OFN_PATHMUSTEXIST | OFN_FILEMUSTEXIST | OFN_HIDEREADONLY;
 
     CALL_STACK_MESSAGE1("BrowseCommand::GetOpenFileName");
     if (GetOpenFileNameW(&ofn))
     {
-        if (SalWToU8(fileW, -1, file, sizeof(file)) != 0 && SalGetFullName(file, NULL, NULL, NULL, NULL, sizeof(file)))
+        if (SalWToU8(fileW, -1, file, file.Size()) != 0 && SalGetFullName(file, NULL, NULL, NULL, NULL, file.Size()))
         {
             // the fields this fills keep MAX_PATH bytes (the command, the compared names, the
             // icon file): a longer name is refused, never stored cut (review of 172); feature 516: a
@@ -2216,7 +2257,7 @@ BOOL BrowseCommand(HWND hParent, int editlineResID, int filterResID)
                 SalMessageBox(hParent, LoadStr(IDS_TOOLONGPATH), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
                 return FALSE;
             }
-            CALL_STACK_MESSAGE2("BrowseCommand::SendMessage( , , ,%s)", file);
+            CALL_STACK_MESSAGE2("BrowseCommand::SendMessage( , , ,%s)", file.Get());
             SalSetDlgItemTextU8(hParent, editlineResID, file);
             return TRUE;
         }
@@ -2227,8 +2268,8 @@ BOOL BrowseCommand(HWND hParent, int editlineResID, int filterResID)
         if (error == FNERR_INVALIDFILENAME)
         {
             CSalHeapString buff; // the whole UTF-8 text of the field
-            buff.Printf(LoadStrU8(IDS_COMDLG_INVALIDFILENAME), file);
-            SalMessageBox(hParent, buff.Size() > 0 ? buff.Get() : file, LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+            buff.Printf(LoadStrU8(IDS_COMDLG_INVALIDFILENAME), file.Get());
+            SalMessageBox(hParent, buff.Size() > 0 ? buff.Get() : file.Get(), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
         }
     }
     return FALSE;
@@ -2252,7 +2293,7 @@ const char* WINAPI ExecuteExpCmdShellDir(HWND msgParent, void* param)
     CExecuteExpData* data = (CExecuteExpData*)param;
     if (data->Name == NULL || data->Name[0] == 0)
         return "";
-    lstrcpyn(data->Buffer, data->Name, _countof(data->Buffer));
+    lstrcpyn(data->Buffer, data->Name, data->Buffer.Size());
     size_t len = strlen(data->Buffer);
     if (len > 1 && data->Buffer[len - 1] == '\\' && !(len == 3 && data->Buffer[1] == ':'))
         data->Buffer[len - 1] = 0;
@@ -2278,6 +2319,8 @@ BOOL ExpandCommandShellArguments(HWND msgParent, const char* u8PanelDir, const c
 {
     CALL_STACK_MESSAGE3("ExpandCommandShellArguments(, %s, %s, , ,)", u8PanelDir != NULL ? u8PanelDir : "", varText);
     CExecuteExpData data;
+    if (!ExpandBufferAllocated(msgParent, data.Buffer, buffer, bufferLen))
+        return FALSE;
     data.Name = u8PanelDir;
     data.DosName = NULL;
     data.FileNameUsed = NULL;

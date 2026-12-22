@@ -1,0 +1,127 @@
+src/common/salquickfilter.h	struct:CCharKeyCache	Units	[65536][4]	1	system	kept	table of character keys in static storage, holds no path
+src/common/salquickfilter.h	struct:CCharKeyCache	Count	[65536]	1	system	kept	table of key lengths in static storage, holds no path
+src/common/saltabs.h	struct:CSalTabRecord	Location	[SAL_TAB_LOCATION_MAX]	1	path	kept	full-size location (archive + inner path); every object is on the heap
+src/fileswn6.cpp	SalDirCaseSensitivity	fs	[MAX_PATH+1]	1	root	kept	file system name of a volume, never a path
+src/fileswn6.cpp	CFilesWindow::MoveFiles	sourceDir	[SAL_MAX_PATH_UTF8+4]	1	path	converted: CSalHeapArray	source folder of a drag and drop move
+src/fileswn6.cpp	CFilesWindow::MoveFiles	targetDir	[SAL_MAX_PATH_UTF8]	1	path	converted: CSalMaxPathBuffer	target folder of a drag and drop move
+src/fileswn6.cpp	CFilesWindow::MoveFiles	nameU8	[SAL_FIND_NAME_U8]	1	name	kept	one listed name of at most 255 units
+src/fileswn6.cpp	CFilesWindow::BuildScriptMain2	root	[MAX_PATH]	1	root	kept	volume root, GetRootPath writes at most MAX_PATH
+src/fileswn6.cpp	CFilesWindow::BuildScriptMain2	fsName	[MAX_PATH]	1	root	kept	file system name of a volume, never a path
+src/fileswn6.cpp	CFilesWindow::BuildScriptMain2	copyName	[SAL_FIND_NAME_U8+200]	1	name	kept	one name with the copy-of prefix, a longer one is refused
+src/fileswn6.cpp	CFilesWindow::BuildScriptMain2	message	[MAX_PATH+100]	3	text	converted: CSalHeapString	message names a whole source or target path
+src/fileswn6.cpp	CFilesWindow::DropCopyMove	source	[SAL_MAX_PATH_UTF8]	1	path	converted: CSalHeapString	dropped source item of any length
+src/fileswn6.cpp	CFilesWindow::DropCopyMove	path	[SAL_MAX_PATH_UTF8]	1	path	removed	second copy of the source folder not needed
+src/fileswn6.cpp	CFilesWindow::BuildScriptMain	fsName	[MAX_PATH]	1	root	kept	file system name of a volume, never a path
+src/fileswn6.cpp	CFilesWindow::BuildScriptMain	sourcePath	[SAL_MAX_PATH_UTF8+10]	1	path	converted: CSalHeapArray	source folder of a file operation
+src/fileswn6.cpp	CFilesWindow::BuildScriptMain	nameMask	[SAL_FIND_NAME_U8]	1	name	kept	target mask of one name, a longer one is refused
+src/fileswn6.cpp	CFilesWindow::BuildScriptMain	dummy2	[MAX_PATH]	1	root	kept	output of a volume query, never a path
+src/fileswn6.cpp	CFilesWindow::BuildScriptDir	text	[2*MAX_PATH+100]	1	text	converted: CSalHeapString	question names a whole folder path
+src/fileswn6.cpp	CFilesWindow::BuildScriptDir	detailsTxt	[MAX_PATH+200]	1	text	converted: CSalHeapString	details name the whole target of a link
+src/fileswn6.cpp	CFilesWindow::BuildScriptDir	junctionOrSymlinkTgt	[MAX_PATH]	1	path	converted: CSalMaxPathBuffer	target of a junction or symbolic link
+src/fileswn6.cpp	CFilesWindow::BuildScriptDir	nameU8	[SAL_FIND_NAME_U8]	1	name	kept	one listed name of at most 255 units
+src/fileswn6.cpp	CFilesWindow::BuildScriptFile	message	[2*MAX_PATH+200]	1	text	converted: CSalHeapString	message names a whole file path
+src/fileswn6.cpp	CFilesWindow::BuildScriptFile	finalName	[SAL_FIND_NAME_U8]	1	name	kept	one target name of at most 255 units
+src/fileswn6.cpp	CFilesWindow::BuildScriptFile	tgtNameU8	[SAL_FIND_NAME_U8]	1	name	kept	one listed target name
+src/fileswn6.cpp	CFilesWindow::BuildScriptFile	name	[SAL_MAX_PATH_UTF8]	1	path	converted: CSalHeapString	full name of a compressed or sparse source file
+src/fileswn6.cpp	CFilesWindow::ExecuteFromArchive	arcCacheTmpPath	[MAX_PATH]	1	path	kept	plug-in interface hands over at most MAX_PATH bytes
+src/fileswn6.cpp	CFilesWindow::ExecuteFromArchive	tmpPath	[MAX_PATH]	1	path	removed	unused second copy of the temporary path
+src/fileswn6.cpp	CFilesWindow::ExecuteFromArchive	buf	[MAX_PATH]	1	path	converted: CSalHeapString	temporary folder the archive member is unpacked to
+src/fileswn7.cpp	CFilesWindow::UnpackZIPArchive	subject	[MAX_PATH+100]	1	text	kept	dialog subject text, cut at a whole character
+src/fileswn7.cpp	CFilesWindow::UnpackZIPArchive	path	[SAL_FIND_NAME_U8+200]	1	name	kept	one listed name of an archive item, bounded by the listing
+src/fileswn7.cpp	struct:CFrame	NameU8	[SAL_FIND_NAME_U8]	1	name	kept	one listed name, the object is on the heap
+src/fileswn7.cpp	ScanMoveSelectionForDirLinks	linkName	[MAX_PATH]	1	text	kept	shortened name shown in a message only
+src/fileswn7.cpp	CFilesWindow::Pack	subject	[MAX_PATH+100]	1	text	kept	dialog subject text, cut at a whole character
+src/fileswn7.cpp	CFilesWindow::Pack	path	[SAL_FIND_NAME_U8]	1	name	kept	one name the archive name is made from
+src/fileswn7.cpp	CFilesWindow::Pack	expanded	[MAX_PATH+100]	1	text	kept	plural text for the dialog, no path
+src/fileswn7.cpp	CFilesWindow::Pack	root	[MAX_PATH]	1	root	kept	volume root, GetRootPath writes at most MAX_PATH
+src/fileswn7.cpp	CFilesWindow::Pack	buff	[3*MAX_PATH]	1	text	kept	message with an archive extension, no path
+src/fileswn7.cpp	CFilesWindow::Unpack	mask	[MAX_PATH]	1	text	kept	file masks typed by the user, a longer text is refused
+src/fileswn7.cpp	CFilesWindow::Unpack	subject	[MAX_PATH+100]	1	text	kept	dialog subject text, cut at a whole character
+src/fileswn7.cpp	CFilesWindow::Unpack	fileName	[SAL_FIND_NAME_U8]	1	name	kept	one listed archive name
+src/fileswn7.cpp	CFilesWindow::AcceptChangeOnPathNotification	path1	[SAL_MAX_PATH_UTF8]	1	path	converted: CSalHeapString	changed folder and panel path compared
+src/fileswn7.cpp	CFilesWindow::AcceptChangeOnPathNotification	path2	[SAL_MAX_PATH_UTF8]	1	path	converted: CSalHeapString	changed folder and panel path compared
+src/fileswn8.cpp	CFilesWindow::DeleteThroughRecycleBin	itemsFolder	[SAL_MAX_PATH_UTF8]	1	path	converted: CSalMaxPathBuffer	folder of the deleted items
+src/fileswn8.cpp	PluginFSConvertPathToExternal	fsName	[MAX_PATH]	1	text	kept	file system name of a plug-in, never a path
+src/fileswn8.cpp	RespellTypedArchiveRoot383	resolved	[MAX_PATH]	1	path	kept	archive inner path, archive interface limit; a longer one is refused
+src/fileswn8.cpp	CFilesWindow::FilesAction	redirectedDir	[MAX_PATH]	1	system	kept	system folder message of the 32-bit build, not compiled for x64
+src/fileswn8.cpp	CFilesWindow::FilesAction	msg	[300+MAX_PATH]	1	system	kept	system folder message of the 32-bit build, not compiled for x64
+src/fileswn8.cpp	CFilesWindow::FilesAction	srcFolder	[SAL_MAX_PATH_UTF8]	1	path	converted: CSalMaxPathBuffer	source folder of a file operation
+src/fileswn8.cpp	CFilesWindow::FilesAction	path	[SAL_MAX_PATH_UTF8]	1	path	converted: CSalMaxPathBuffer	target path typed in the Copy or Move dialog
+src/fileswn8.cpp	CFilesWindow::FilesAction	formatedFileName	[SAL_FIND_NAME_U8+200]	1	name	kept	one listed name for the dialog
+src/fileswn8.cpp	CFilesWindow::FilesAction	subject	[MAX_PATH+100+200]	1	text	kept	dialog subject, cut at a whole character
+src/fileswn8.cpp	CFilesWindow::FilesAction	nextFocus	[MAX_PATH+200]	1	name	kept	name to focus, SalParsePath writes at most MAX_PATH
+src/fileswn8.cpp	CFilesWindow::FilesAction	dummy2	[MAX_PATH]	1	root	kept	output of a volume query, never a path
+src/fileswn8.cpp	CFilesWindow::FilesAction	textBuf	[2*MAX_PATH+200]	1	text	converted: CSalHeapString	message names a whole path
+src/fileswn8.cpp	CFilesWindow::FilesAction	packRoot	[MAX_PATH]	1	path	kept	archive inner path, archive interface limit; a longer one is refused
+src/fileswn8.cpp	CFilesWindow::FilesAction	fsName	[MAX_PATH]	1	text	kept	file system name of a plug-in, never a path
+src/fileswn8.cpp	CFilesWindow::FilesAction	targetPath	[2*MAX_PATH]	1	path	kept	plug-in file system interface takes 2 * MAX_PATH bytes
+src/fileswn8.cpp	EmailFilesAddDirectory	nameU8	[SAL_FIND_NAME_U8]	1	name	kept	one listed name of at most 255 units
+src/fileswn8.cpp	CFilesWindow::EmailFiles	path	[SAL_MAX_PATH_UTF8]	1	path	converted: CSalMaxPathBuffer	file sent by e-mail
+src/fileswn8.cpp	CFilesWindow::OpenFocusedInOtherPanel	doublePath	[2*MAX_PATH]	1	path	kept	plug-in file system interface gives at most 2 * MAX_PATH bytes
+src/fileswn8.cpp	CFilesWindow::OpenFocusedInOtherPanel	uncServerPath	[MAX_PATH]	1	root	kept	server and share name, a longer one is refused
+src/fileswn8.cpp	CFilesWindow::ChangePathToOtherPanelPath	path	[2*MAX_PATH]	1	path	kept	plug-in file system path, interface limit MAX_PATH
+src/fileswn9.cpp	CFilesWindow::ParsePath	curPath	[SAL_MAX_PATH_UTF8]	1	path	converted: CSalMaxPathBuffer	panel path a typed relative path is joined to
+src/fileswn9.cpp	CFilesWindow::ClipboardPaste	treePastePath	[SAL_MAX_PATH_UTF8]	1	path	converted: CSalHeapString	target folder of Paste in a tree panel
+src/fileswn9.cpp	CFilesWindow::ClipboardPasteToArcOrFS	userPart	[MAX_PATH]	1	path	kept	plug-in file system path, interface limit MAX_PATH
+src/fileswn9.cpp	CFilesWindow::CreateDragImage	buff	[SAL_FIND_NAME_U8]	1	name	kept	one listed name for the drag image
+src/fileswn9.cpp	CopyUNCPathToClipboardAux	buff	[2*MAX_PATH]	1	path	converted: CSalMaxPathBuffer	path converted by Copy UNC Name
+src/fileswn9.cpp	CopyUNCPathToClipboardAux	uncPath	[2*MAX_PATH]	1	path	converted: CSalMaxPathBuffer	path converted by Copy UNC Name
+src/fileswn9.cpp	CopyUNCPathToClipboardAux	uncPathW	[2*MAX_PATH]	1	path	converted: CSalHeapArray	network path of a mapped drive
+src/fileswn9.cpp	CopyUNCPathToClipboardAux	target	[2*MAX_PATH]	1	path	converted: CSalMaxPathBuffer	path converted by Copy UNC Name
+src/fileswn9.cpp	CFilesWindow::CopyFocusedNameToClipboard	buff	[2*MAX_PATH]	1	path	kept	plug-in file system interface gives at most 2 * MAX_PATH bytes
+src/fileswn9.cpp	CFilesWindow::CopyFocusedNameToClipboard	itemName	[2*SAL_FIND_NAME_U8]	1	name	kept	one listed name of the panel
+src/fileswn9.cpp	CFilesWindow::CopyFocusedNameToClipboard	fileName	[SAL_FIND_NAME_U8]	1	name	kept	one listed name of the panel
+src/fileswn9.cpp	CFilesWindow::CopyFocusedNameToClipboard	folderPart	[SAL_FIND_NAME_U8]	1	path	converted: CSalPathBuf	folder of a tree row, whole path copied
+src/fileswna.cpp	CFilesWindow::PluginFSFilesAction	subject	[MAX_PATH+100+200]	1	text	kept	dialog subject text, no path
+src/fileswna.cpp	CFilesWindow::PluginFSFilesAction	formatedFileName	[SAL_FIND_NAME_U8+200]	1	name	kept	one listed name for the dialog
+src/fileswna.cpp	CFilesWindow::PluginFSFilesAction	targetPath	[2*MAX_PATH]	1	path	kept	plug-in file system interface takes 2 * MAX_PATH bytes, a longer panel path is not offered
+src/fileswna.cpp	AddDragDropItem	nameU8	[SAL_FIND_NAME_U8]	1	name	kept	one listed name of at most 255 units
+src/fileswna.cpp	CFilesWindow::DragDropToArcOrFS	nameU8	[SAL_FIND_NAME_U8]	1	name	kept	one listed name of at most 255 units
+src/fileswna.cpp	CFilesWindow::DragDropToArcOrFS	targetPath	[2*MAX_PATH]	1	path	kept	plug-in file system interface takes 2 * MAX_PATH bytes, both parts are shorter
+src/fileswnb.cpp	CFilesWindow::WindowProc	targetPath	[2*MAX_PATH]	1	path	kept	text of the shell extension's copy hook, at most MAX_PATH; plug-in interface size
+src/fileswnb.cpp	CFilesWindow::WindowProc	pathBackup	[MAX_PATH]	1	path	converted: CSalHeapString	panel path before a refresh in an inactive window
+src/fileswnb.cpp	CFilesWindow::WindowProc	buf	[SAL_FIND_NAME_U8+4]	1	name	kept	lower-case extension of one listed name
+src/fileswnb.cpp	CFilesWindow::WindowProc	buf	[SAL_FIND_NAME_U8+300]	1	name	kept	one listed name with a short text
+src/fileswnb.cpp	CFilesWindow::PickServerShare	server	[MAX_PATH]	1	root	kept	server name, a longer one is refused
+src/fileswnb.cpp	CFilesWindow::PickServerShare	buf	[MAX_PATH+100]	1	text	kept	wait window text, cut at a whole character
+src/fileswnb.cpp	CFilesWindow::PickServerShare	target	[MAX_PATH+16]	1	root	kept	sign-in target of a server, a longer one is refused
+src/fileswnb.cpp	CFilesWindow::PickServerShare	errBuf	[2*MAX_PATH+300]	2	text	converted: CSalHeapString	message names the whole server path
+src/fileswnb.cpp	CFilesWindow::PickServerShare	text	[3*MAX_PATH]	1	name	kept	menu text of one share name, a longer one is left out
+src/fileswnd.h	struct:CTmpDropData	TargetPath	[SAL_MAX_PATH_UTF8]	1	path	kept	full-size target folder, the object is on the heap
+src/fileswnd.h	struct:CTmpDragDropOperData	ArchivePathOrUserPart	[MAX_PATH]	1	path	kept	archive and plug-in interface limit MAX_PATH, a longer one is refused
+src/fileswnd.h	struct:CTopIndexMem	Path	[2*SAL_MAX_PATH_UTF8]	1	path	kept	full-size path, the object is part of heap objects only
+src/fileswnd.h	struct:CFilesWindowAncestor	Path	[SAL_MAX_PATH_UTF8]	1	path	kept	full-size panel path, the panel is on the heap
+src/fileswnd.h	struct:CFilesWindowAncestor	EquivalentPairNoticeName	[SAL_FIND_NAME_U8]	1	name	kept	one listed name of at most 255 units
+src/fileswnd.h	struct:CFilesWindowAncestor	ZIPArchive	[SAL_MAX_PATH_UTF8]	1	path	kept	full-size panel path, the panel is on the heap
+src/fileswnd.h	struct:CFilesWindowAncestor	ZIPPath	[SAL_MAX_PATH_UTF8]	1	path	kept	full-size panel path, the panel is on the heap
+src/fileswnd.h	struct:CFilesWindow	DropPath	[SAL_MAX_PATH_UTF8]	1	path	kept	full-size drop target, the panel is on the heap
+src/fileswnd.h	struct:CFilesWindow	NextFocusName	[SAL_FIND_NAME_U8]	1	name	kept	one listed name of at most 255 units
+src/fileswnd.h	struct:CFilesWindow	QuickSearch	[3*MAX_PATH]	1	text	kept	quick search text typed by the user
+src/fileswnd.h	struct:CFilesWindow	QuickSearchMask	[3*MAX_PATH]	1	text	kept	quick search text typed by the user
+src/fileswnd.h	struct:CPanelTmpEnumData	EnumLastPath	[MAX_PATH]	1	path	kept	names given to plug-ins by enumeration, interface limit MAX_PATH; a longer one is refused
+src/fileswnd.h	struct:CPanelTmpEnumData	EnumTmpFileName	[MAX_PATH]	1	path	kept	names given to plug-ins by enumeration, interface limit MAX_PATH; a longer one is refused
+src/fileswnd.h	struct:CPanelTmpEnumData	EnumLastDosPath	[MAX_PATH]	1	path	kept	names given to plug-ins by enumeration, interface limit MAX_PATH; a longer one is refused
+src/fileswnd.h	struct:CPanelTmpEnumData	EnumTmpDosFileName	[MAX_PATH]	1	path	kept	names given to plug-ins by enumeration, interface limit MAX_PATH; a longer one is refused
+src/fileswnt.cpp	TreeIsLinkFolder	path	[SAL_MAX_PATH_UTF8]	1	path	converted: CSalMaxPathBuffer	folder row asked for its link kind
+src/fileswnt.cpp	TreeProbeLoadFaults	file	[MAX_PATH]	1	system	kept	file named by a probe variable, Debug build only
+src/fileswnt.cpp	CTreeReadWait::CTreeReadWait	buf	[2*MAX_PATH+100]	1	text	kept	wait window text, cut at a whole character
+src/fileswnt.cpp	TreeFolderHasShownItem	path	[SAL_MAX_PATH_UTF8+4]	1	path	converted: CSalMaxPathBuffer	collapsed folder looked into for its expander
+src/fileswnt.cpp	TreeFolderHasShownItem	nameU8	[3*MAX_PATH+4]	1	name	kept	one listed name of at most 255 units
+src/fileswnt.cpp	TreeReadFolderItems	path	[SAL_MAX_PATH_UTF8+4]	1	path	converted: CSalMaxPathBuffer	expanded folder being listed
+src/fileswnt.cpp	TreeReadFolderItems	nameU8	[3*MAX_PATH+4]	1	name	kept	one listed name of at most 255 units
+src/fileswnt.cpp	TreeReadFolderItems	lext	[3*MAX_PATH+8]	1	name	kept	lower-case extension of one listed name
+src/fileswnt.cpp	TreeReadFolderItems	target	[3*MAX_PATH+4]	1	name	kept	one listed name without its .lnk extension
+src/fileswnt.cpp	TreeIsCycle	path	[SAL_MAX_PATH_UTF8]	1	path	converted: CSalMaxPathBuffer	link folder and its ancestors compared
+src/fileswnt.cpp	TreeIsCycle	anc	[SAL_MAX_PATH_UTF8]	1	path	converted: CSalMaxPathBuffer	link folder and its ancestors compared
+src/fileswnt.cpp	CFilesWindow::PostChangeOnItemFolder	folder	[SAL_MAX_PATH_UTF8]	1	path	converted: CSalMaxPathBuffer	folder of a changed item
+src/fileswnt.cpp	CFilesWindow::TreeSetRootAt	path	[SAL_MAX_PATH_UTF8]	1	path	converted: CSalMaxPathBuffer	new root folder of the tree
+src/fileswnt.cpp	CFilesWindow::TreeGoUp	parentPath	[SAL_MAX_PATH_UTF8]	1	path	converted: CSalMaxPathBuffer	parent folder the tree goes up to
+src/fileswnt.cpp	CFilesWindow::TreeGoUp	oldName	[SAL_FIND_NAME_U8]	1	name	kept	last component of the old root
+src/fileswnt.cpp	CFilesWindow::TreeRevealMissing	errBuf	[2*MAX_PATH+100]	1	text	converted: CSalHeapString	message names the whole folder path
+src/fileswnt.cpp	TreeProbeAppend	file	[MAX_PATH]	1	system	kept	file named by a probe variable, Debug build only
+src/fileswnt.cpp	TreeProbeDumpHandles	line	[MAX_PATH+200]	1	text	kept	line of a probe dump, Debug build only
+src/fileswnt.cpp	CFilesWindow::TreeProbeMessage	file	[MAX_PATH]	3	system	kept	file named by a probe variable, Debug build only
+src/fileswnt.cpp	CFilesWindow::TreeProbeMessage	line	[2*SAL_MAX_PATH_UTF8+200]	1	path	converted: CSalHeapArray	probe dump line with a whole path, Debug build only
+src/paneltabs.cpp	CFilesWindow::ResolveTabIconKind	fsName	[MAX_PATH]	1	text	kept	file system name of a plug-in, a longer one is a folder
+src/paneltabs.cpp	CFilesWindow::OpenIndexInNewTab	loc	[SAL_TAB_LOCATION_MAX]	1	path	converted: CSalHeapArray	location of the folder opened in a new tab
+src/paneltabs.h	struct:CPanelTab	FocusName	[SAL_FIND_NAME_U8]	1	name	kept	one listed name of at most 255 units

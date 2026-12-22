@@ -176,13 +176,16 @@ public:
 class CCacheDirData // tmp-directory, contains unique tmp-names, internal use
 {
 protected:
-    char Path[MAX_PATH];             // tmp-directory representation on disk
+    char* Path;                      // tmp-directory representation on disk (feature 525: on the heap, any length); NULL = low memory
     int PathLength;                  // length of the string in Path
     TDirectArray<CCacheData*> Names; // the list of records, type of item (CCacheData *)
 
 public:
     CCacheDirData(const char* path);
     ~CCacheDirData();
+
+    // did the object initialization succeed? (no other method may be called when it did not)
+    BOOL IsGood() { return Path != NULL; }
 
     int GetNamesCount() { return Names.Count; }
 

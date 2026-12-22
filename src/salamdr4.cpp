@@ -216,6 +216,13 @@ BOOL CTruncatedString::TruncateText(HWND hWindow, BOOL forMessageBox)
     if (SubStrIndex == -1)
         return TRUE;
 
+    CSalHeapArray<int, 8000> alpDx; // for measuring widths (feature 525: 32 KB, not on the stack)
+    if (alpDx == NULL)
+    {
+        TRACE_E(LOW_MEMORY);
+        return FALSE;
+    }
+
     BOOL ret = TRUE;
 
     HDC hDC = HANDLES(GetDC(hWindow));
@@ -223,7 +230,6 @@ BOOL CTruncatedString::TruncateText(HWND hWindow, BOOL forMessageBox)
     HFONT hOldFont = (HFONT)SelectObject(hDC, hFont);
 
     int fitChars;
-    int alpDx[8000]; // for measuring widths
     int textLen = (int)strlen(Text);
 
     // feature 464: a text that is not UTF-8 (a LoadStr format in the code page, the inserted name
@@ -1979,15 +1985,19 @@ BOOL CFileHistoryItem::Execute()
         break;
     case fhitOpen:
     {
-        char buff[MAX_PATH];
-        lstrcpy(buff, FileName);
-        char* ptr = strrchr(buff, '\\');
+        CSalHeapString buff; // feature 525: the whole name (one of MAX_PATH bytes or more overran the stack)
+        if (!buff.Copy(FileName))
+        {
+            TRACE_E(LOW_MEMORY);
+            break;
+        }
+        char* ptr = strrchr(buff.Get(), '\\');
         if (ptr != NULL)
         {
             *ptr = 0; // split the path into the path part and the file name
             HCURSOR hOldCur = SetCursor(LoadCursor(NULL, IDC_WAIT));
             MainWindow->SetDefaultDirectories(); // so the starting process inherits the correct current directories
-            ExecuteAssociation(panel->GetListBoxHWND(), buff, ptr + 1);
+            ExecuteAssociation(panel->GetListBoxHWND(), buff.Get(), ptr + 1);
             SetCursor(hOldCur);
         }
         break;
@@ -2037,7 +2047,14 @@ BOOL SalOpenExecute(HWND hWindow, const char* fileName)
 
     if (SalOpenSharedMem != NULL)
     {
-        lstrcpyn((char*)SalOpenSharedMem, fileName, MAX_PATH + 200);
+        // feature 525: salopen.exe works with MAX_PATH buffers - a longer name is opened by the caller's
+        // other way, never cut (another file could be opened)
+        if (strlen(fileName) >= MAX_PATH)
+        {
+            TRACE_I("SalOpenExecute(): too long file name for salopen.exe");
+            return FALSE;
+        }
+        strcpy((char*)SalOpenSharedMem, fileName);
 
         // feature 520: the program's folder as UTF-8 and the wide launch - the code-page pair gave
         // '?' for an install folder outside the code page and salopen.exe never started

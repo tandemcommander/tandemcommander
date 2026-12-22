@@ -121,8 +121,8 @@ public:
     BOOL SnapshotTruncated;
     TIndirectArray<CCfgImpGroup> Groups;
     CCfgImpPasswords Passwords;
-    char BackupFile[2 * MAX_PATH]; // UTF-8, after apply
-    BOOL Automation;               // _DEBUG seam: no UI, no questions
+    CSalHeapString BackupFile; // UTF-8, after apply
+    BOOL Automation;           // _DEBUG seam: no UI, no questions
     BOOL ApplyDone;
     BOOL SourceProgramRuns; // salamand.exe found
 

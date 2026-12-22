@@ -1,0 +1,126 @@
+src/geticon.cpp	SalGetIconFromPIDL	iconFile	[MAX_PATH]	1	path	kept	IExtractIconA icon location, asked for with MAX_PATH; only extensions without the wide interface
+src/geticon.cpp	SalGetIconFromPIDL	iconFileW	[MAX_PATH]	1	path	kept	IExtractIconW icon location; Windows extracts no icon from a longer one (measured)
+src/geticon.cpp	SHILCreateFromPath	wszPathBuf	[MAX_PATH]	1	path	converted: heap (malloc)	code-page reading of a path from an older plug-in, whole or not at all
+src/mainwnd.h	struct:CChangeNotifData	Path	[SAL_MAX_PATH_UTF8]	1	path	converted: heap (DupStr)	changed folder of a notification, any length
+src/mainwnd.h	struct:CMainWindow	SelectionMask	[MAX_PATH]	1	text	kept	mask of Select and Unselect, no path
+src/mainwnd1.cpp	CHotPathItems::FillHotPathsMenu	root	[MAX_PATH+100]	1	path	converted: CSalHeapString	menu label of a hot path, was cut at 259 bytes
+src/mainwnd1.cpp	CHotPathItems::FillHotPathsMenu	name	[MAX_PATH]	1	name	converted: CSalHeapString	name of a hot path in the menu
+src/mainwnd1.cpp	CHotPathItems::Load1_52	name	[MAX_PATH]	1	name	removed	names are read by the heap reader now
+src/mainwnd1.cpp	CHotPathItems::Load1_52	path	[MAX_PATH]	1	path	converted: CSalHeapString	hot path of the 1.52 configuration, read whole
+src/mainwnd1.cpp	CMainWindow::EditWindowSetDirectory	dir	[SAL_MAX_PATH_UTF8]	1	path	converted: CSalMaxPathBuffer	folder shown before the command line
+src/mainwnd1.cpp	-	HotPathSetBufferName	[MAX_PATH]	1	name	kept	name of a hot path passed to the dialog, always empty
+src/mainwnd1.cpp	GetFormatedPathForTitleAux	rootPath	[MAX_PATH]	2	root	kept	root of the panel path, GetRootPath writes at most MAX_PATH
+src/mainwnd1.cpp	CMainWindow::SetWindowTitle	stdWndName	[2*MAX_PATH+300]	1	text	kept	window title, only shown, shortened at a whole character
+src/mainwnd2.cpp	CMainWindow::LoadConfig	masks	[MAX_PATH]	1	text	removed	char masks[MAX_GROUPMASK] now, the capacity of a mask group
+src/mainwnd2.cpp	CMainWindow::LoadConfig	path	[MAX_PATH]	1	path	kept	Windows folder row of DefaultDir, which is MAX_PATH by the plug-in interface
+src/mainwnd2.cpp	CMainWindow::LoadConfig	leftPanelPath	[SAL_MAX_PATH_UTF8]	1	path	kept	static since 525, holds the longest path, start-up only
+src/mainwnd2.cpp	CMainWindow::LoadConfig	rightPanelPath	[SAL_MAX_PATH_UTF8]	1	path	kept	static since 525, holds the longest path, start-up only
+src/mainwnd2.cpp	CMainWindow::LoadConfig	sysDefDir	[MAX_PATH]	1	path	kept	copy of one DefaultDir row, which is MAX_PATH by the plug-in interface
+src/mainwnd3.cpp	GetModuleFileNameU8	pathW	[MAX_PATH]	1	system	kept	the program's own module file
+src/mainwnd3.cpp	OpenHtmlHelp	helpPath	[MAX_PATH+50]	1	system	kept	the program's help folder
+src/mainwnd3.cpp	OpenHtmlHelp	helpSubdir	[MAX_PATH]	1	name	kept	language subfolder of the program's help
+src/mainwnd3.cpp	OpenHtmlHelp	helpNameU8	[SAL_FIND_NAME_U8]	1	name	kept	one listed name of a help folder
+src/mainwnd3.cpp	OpenHtmlHelp	mainHelpW	[MAX_PATH+50]	1	system	kept	the program's help file
+src/mainwnd3.cpp	OpenHtmlHelp	helpPathW	[MAX_PATH+50]	1	system	kept	the program's help folder
+src/mainwnd3.cpp	UpdateSilentProbeLog	logName	[MAX_PATH]	1	system	kept	probe log of Debug builds, a longer name is refused
+src/mainwnd3.cpp	CMainWindow::WindowProc	szPath	[2*MAX_PATH]	1	path	converted: CSalMaxPathBuffer	folder the shell reports as changed, was 259 units
+src/mainwnd3.cpp	CMainWindow::WindowProc	wszPath	[2*MAX_PATH]	1	path	removed	SalGetPathFromIDListU8 converts directly
+src/mainwnd3.cpp	CMainWindow::WindowProc	fileW	[2*MAX_PATH]	1	path	converted: CSalHeapArray	configuration export file named by the user
+src/mainwnd3.cpp	CMainWindow::WindowProc	defDirU8	[SAL_MODULE_PATH_U8]	1	system	kept	the program's own folder
+src/mainwnd3.cpp	CMainWindow::WindowProc	leftPath	[2*MAX_PATH]	1	path	converted: CSalMaxPathBuffer	left folder of Compare Directories
+src/mainwnd3.cpp	CMainWindow::WindowProc	rightPath	[2*MAX_PATH]	1	path	converted: CSalMaxPathBuffer	right folder of Compare Directories
+src/mainwnd3.cpp	CMainWindow::WindowProc	path	[SAL_MAX_PATH_UTF8]	1	path	removed	the text of the notification itself is used
+src/mainwnd3.cpp	CMainWindow::WindowProc	tgtPath	[MAX_PATH]	1	path	converted: CSalHeapString	target folder of a paste from an archive
+src/mainwnd3.cpp	CMainWindow::WindowProc	buff	[MAX_PATH]	1	path	kept	WinFile interface FM_GETFILESEL, not compiled since _MSC_VER 1700
+src/mainwnd4.cpp	CMainWindow::DirHistoryRemoveActualPath	curPath	[MAX_PATH]	1	path	kept	plug-in FS interface GetCurrentPath writes MAX_PATH
+src/mainwnd4.cpp	CMainWindow::CloseDetachedFS	path	[2*MAX_PATH]	1	path	kept	plug-in FS interface GetCurrentPath writes MAX_PATH behind the FS name
+src/mainwnd4.cpp	CMainWindow::MakeFileList	fileName	[MAX_PATH]	1	path	converted: CSalMaxPathBuffer	file list named by the user, relative to the panel folder
+src/mainwnd4.cpp	CMainWindow::MakeFileList	errorText	[200+2*MAX_PATH]	1	text	kept	message of an error, only shown
+src/mainwnd4.cpp	WriteUserMenuBat	line	[SALBATCH_LINE_SIZE]	1	text	kept	one line of a batch file, a longer one is refused
+src/mainwnd4.cpp	WriteUserMenuBat	sysDirW	[MAX_PATH]	1	system	kept	the System folder of Windows
+src/mainwnd4.cpp	WriteUserMenuBat	sysDir	[3*MAX_PATH]	1	system	kept	the System folder of Windows
+src/mainwnd4.cpp	CMainWindow::UserMenu	firstItemDir	[3*MAX_PATH]	1	path	kept	current folder of a started program, 259 units at most (measured in 524)
+src/mainwnd4.cpp	CMainWindow::UserMenu	runDir	[3*MAX_PATH]	1	path	kept	current folder of a started program, 259 units at most (measured in 524)
+src/mainwnd4.cpp	CMainWindow::UserMenu	cdEsc	[2*3*MAX_PATH]	1	path	kept	runDir with batch escapes, twice its size
+src/mainwnd4.cpp	CMainWindow::UserMenu	buff	[4*MAX_PATH]	2	text	kept	message of an error, only shown
+src/mainwnd4.cpp	CMainWindow::PostFocusNameInPanel	pathBackup	[SAL_MAX_PATH_UTF8]	1	path	kept	static, holds the longest path until a posted message takes it
+src/mainwnd4.cpp	CMainWindow::PostFocusNameInPanel	nameBackup	[SAL_FIND_NAME_U8]	1	name	kept	one name of at most 255 units
+src/mainwnd5.cpp	ReadDirsAndFilesAux	nameU8	[SAL_FIND_NAME_U8]	1	name	kept	one listed name of at most 255 units
+src/safefile.cpp	CSalamanderSafeFile::SafeFileCreate	foundName	[3*MAX_PATH]	1	name	kept	one listed name of at most 255 units
+src/safefile.cpp	CSalamanderSafeFile::SafeFileCreate	root	[MAX_PATH]	1	root	kept	root of a path for a question about the drive
+src/salshlib.cpp	STDMETHODIMP_	dir	[MAX_PATH]	1	path	converted: CSalHeapString	fake folder in TEMP to be removed
+src/salshlib.cpp	CSalShExtPastedData::DoPasteOperation	pathBuf	[MAX_PATH]	1	path	converted: CSalHeapString	target folder of a paste from an archive
+src/salshlib.h	struct:CFakeDragDropDataObject	RealPath	[2*MAX_PATH]	1	path	heap	CSalHeapString, any length
+src/salshlib.h	struct:CFakeDragDropDataObject	SrcFSPath	[2*MAX_PATH]	1	path	kept	plug-in FS interface GetCurrentPath writes MAX_PATH behind the FS name
+src/salshlib.h	struct:CSalShExtPastedData	ArchiveFileName	[MAX_PATH]	1	path	grown	one global object in static memory, any archive name
+src/salshlib.h	struct:CSalShExtPastedData	PathInArchive	[MAX_PATH]	1	path	kept	path inside an archive, listing limit MAX_PATH, longer refused at Copy
+src/salshlib.h	struct:CFakeCopyPasteDataObject	FakeDir	[MAX_PATH]	1	path	kept	fake folder in TEMP, compared with the shared memory of the shell extension
+src/shellib.cpp	IsSimpleSelection	prefixBuf	[MAX_PATH]	1	path	kept	fast case only, a longer prefix is on the heap
+src/shellib.cpp	CImpDropTarget::Drop	dataObjectSrcFSPath	[SAL_MAX_PATH_UTF8]	1	path	converted: CSalMaxPathBuffer	source plug-in path of a drop
+src/shellib.cpp	GetItemIdListForFileName	buf	[3*MAX_PATH]	1	path	converted: CSalHeapString	parsing name of a listed item, a full path
+src/shellib.cpp	GetItemIdListForFileName	olePathFallback	[MAX_PATH]	1	path	converted: heap (malloc)	code-page reading of a name, whole or not at all
+src/shellib.cpp	GetShellFolder	root	[SAL_MAX_PATH_UTF8]	1	path	converted: CSalMaxPathBuffer	working copy of the panel folder
+src/shellib.cpp	GetShellFolder	buf	[3*MAX_PATH]	2	root	kept	display name of a drive or a server share
+src/shellib.cpp	OpenFolderAndFocusItem	mydir	[SAL_MAX_PATH_UTF8]	1	path	converted: CSalMaxPathBuffer	folder and item opened in Explorer
+src/shellib.cpp	ResolveNetHoodPath	root	[MAX_PATH]	1	root	kept	root of a picked path that is not a UNC one
+src/shellib.cpp	ResolveNetHoodPath	target	[MAX_PATH]	1	path	converted: CSalMaxPathBuffer	target of a folder shortcut picked in the folder picker
+src/shellib.cpp	ProbeDocumentsPathW	file	[MAX_PATH]	1	system	kept	probe file of Debug builds from an environment variable
+src/shellib.cpp	GetMyDocumentsOrDesktopPath	docsW	[MAX_PATH]	1	path	converted: CSalHeapArray	Documents folder of any length
+src/shellib.cpp	GetMyDocumentsOrDesktopPath	desktopW	[MAX_PATH]	1	path	converted: CSalHeapArray	Desktop folder of any length
+src/shellib.h	struct:CDragDropOperData	SrcPath	[SAL_MAX_PATH_UTF8]	1	path	kept	member that holds the longest path, objects only on the heap
+src/shellib.h	struct:CImpDropTarget	OldDataObjectSrcFSPath	[SAL_MAX_PATH_UTF8]	1	path	kept	member that holds the longest path, objects only on the heap
+src/shellib.h	struct:CImpDropTarget	CurDir	[SAL_MAX_PATH_UTF8]	1	path	kept	member that holds the longest path, objects only on the heap
+src/shellsup.cpp	GetCurrentDir	uncServerPath	[MAX_PATH]	1	root	kept	server part of a share, a longer one is refused
+src/shellsup.cpp	GetCurrentDir	fullName	[SAL_MAX_PATH_UTF8]	1	path	converted: CSalMaxPathBuffer	file under the cursor of a drag
+src/shellsup.cpp	CountNumberOfItemsOnPath	s	[MAX_PATH+10]	1	path	converted: CSalHeapString	folder whose items are counted after a drop
+src/shellsup.cpp	DoDragFromArchiveOrFS	fakeRootDir	[MAX_PATH]	1	path	kept	fake folder in TEMP, published in the shared memory of the shell extension
+src/shellsup.cpp	ShellAction	shellPath	[SAL_MAX_PATH_UTF8]	1	path	converted: CSalMaxPathBuffer	folder the shell command works in
+src/shellsup.cpp	ShellAction	targetPath	[2*MAX_PATH]	1	path	kept	TargetPath of the shared memory of the shell extension
+src/shellsup.cpp	ShellAction	realDraggedPath	[2*MAX_PATH]	1	path	heap	CSalHeapArray, any length
+src/shellsup.cpp	ShellAction	fakeRootDir	[MAX_PATH]	1	path	kept	fake folder in TEMP, published in the shared memory of the shell extension
+src/shellsup.cpp	ShellAction	srcFSPath	[2*MAX_PATH]	1	path	kept	plug-in FS interface GetCurrentPath writes MAX_PATH behind the FS name
+src/shellsup.cpp	ShellAction	redirectedDir	[MAX_PATH]	1	system	kept	redirected Windows folder, only in a 32-bit build
+src/shellsup.cpp	ShellAction	msg	[300+MAX_PATH]	1	text	kept	message of an error, only in a 32-bit build
+src/shellsup.cpp	ShellAction	pastePath	[SAL_MAX_PATH_UTF8]	1	path	converted: CSalMaxPathBuffer	target folder of Paste of the context menu
+src/shellsup.cpp	ShellAction	root	[MAX_PATH]	1	root	kept	root of the panel path, GetRootPath writes at most MAX_PATH
+src/shellsup.cpp	ExecuteAssociation	execName	[SAL_MAX_PATH_UTF8]	1	path	converted: CSalHeapString	file opened by its association
+src/shexreg.h	struct:CSalShExtSharedMem	DragDropFakeDirName	[MAX_PATH]	1	path	kept	shared memory of the shell extension, layout fixed
+src/shexreg.h	struct:CSalShExtSharedMem	PasteFakeDirName	[MAX_PATH]	1	path	kept	shared memory of the shell extension, layout fixed
+src/shexreg.h	struct:CSalShExtSharedMem	TargetPath	[2*MAX_PATH]	1	path	kept	shared memory of the shell extension, layout fixed
+src/tasklist.h	struct:CCommandLineParams	LeftPath	[2*MAX_PATH]	1	path	kept	shared memory of running copies, layout fixed
+src/tasklist.h	struct:CCommandLineParams	RightPath	[2*MAX_PATH]	1	path	kept	shared memory of running copies, layout fixed
+src/tasklist.h	struct:CCommandLineParams	ActivePath	[2*MAX_PATH]	1	path	kept	shared memory of running copies, layout fixed
+src/tasklist.h	struct:CCommandLineParams	TitlePrefix	[MAX_PATH]	1	text	kept	shared memory of running copies, title text
+src/worker.cpp	GetDirInfo	dirFindFirstCopy	[3*MAX_PATH]	1	path	converted: CSalHeapString	copy with an added backslash, allocated only when needed
+src/worker.cpp	IsDirectoryEmpty	nameU8	[SAL_FIND_NAME_U8]	1	name	kept	one listed name of at most 255 units
+src/worker.cpp	DoCopySecurity	sourceNameSecCopy	[3*MAX_PATH]	1	path	converted: CSalHeapString	copy with an added backslash, allocated only when needed
+src/worker.cpp	DoCopySecurity	targetNameSecCopy	[3*MAX_PATH]	1	path	converted: CSalHeapString	copy with an added backslash, allocated only when needed
+src/worker.cpp	CompressFile	fileNameCrFileCopy	[3*MAX_PATH]	1	path	converted: CSalHeapString	copy with an added backslash, allocated only when needed
+src/worker.cpp	UncompressFile	fileNameCrFileCopy	[3*MAX_PATH]	1	path	converted: CSalHeapString	copy with an added backslash, allocated only when needed
+src/worker.cpp	MyEncryptFile	fileNameCrFileCopy	[3*MAX_PATH]	1	path	converted: CSalHeapString	copy with an added backslash, allocated only when needed
+src/worker.cpp	MyDecryptFile	fileNameCrFileCopy	[3*MAX_PATH]	1	path	converted: CSalHeapString	copy with an added backslash, allocated only when needed
+src/worker.cpp	CheckFileOrDirADS	fileNameCrFileCopy	[3*MAX_PATH]	1	path	converted: CSalHeapString	copy with an added backslash, allocated only when needed
+src/worker.cpp	CheckFileOrDirADS	buffer	[65535]	1	system	converted: CSalHeapArray	64 KB block of backup stream data, no path
+src/worker.cpp	DeleteAllADS	buffer	[65535]	1	system	converted: CSalHeapArray	64 KB block of backup stream data, no path
+src/worker.cpp	DoCopyADS	nameBuf	[SAL_MAX_PATH_UTF8]	1	path	converted: CSalMaxPathBuffer	file name with an alternate stream name
+src/worker.cpp	SalCreateFileEx	fndNameU8	[SAL_FIND_NAME_U8]	1	name	kept	one listed name of at most 255 units
+src/worker.cpp	CorrectCaseOfTgtName	nameU8	[SAL_FIND_NAME_U8]	1	name	kept	one listed name of at most 255 units
+src/worker.cpp	DoCopyFile	tgtFndNameU8	[SAL_FIND_NAME_U8]	1	name	kept	one listed name of at most 255 units
+src/worker.cpp	DoMoveFile	sourceNameMvDirCopy	[3*MAX_PATH]	1	path	converted: CSalHeapString	copy with an added backslash, allocated only when needed
+src/worker.cpp	DoMoveFile	targetNameMvDirCopy	[3*MAX_PATH]	1	path	converted: CSalHeapString	copy with an added backslash, allocated only when needed
+src/worker.cpp	DoMoveFile	fndNameU8	[SAL_FIND_NAME_U8]	1	name	kept	one listed name of at most 255 units
+src/worker.cpp	SalCreateDirectoryEx	nameCrDirBuf	[3*MAX_PATH]	1	path	converted: CSalHeapString	copy with an added backslash, allocated only when needed
+src/worker.cpp	SalCreateDirectoryEx	fndNameU8	[SAL_FIND_NAME_U8]	1	name	kept	one listed name of at most 255 units
+src/worker.cpp	DoCopyDirTime	targetNameCrFileCopy	[3*MAX_PATH]	1	path	converted: CSalHeapString	copy with an added backslash, allocated only when needed
+src/worker.cpp	DoCreateDir	nameCrDirCopy	[3*MAX_PATH]	1	path	converted: CSalHeapString	copy with an added backslash, allocated only when needed
+src/worker.cpp	DoCreateDir	sourceDirCrDirCopy	[3*MAX_PATH]	1	path	converted: CSalHeapString	copy with an added backslash, allocated only when needed
+src/worker.cpp	DoDeleteDir	nameRmDirCopy	[3*MAX_PATH]	1	path	converted: CSalHeapString	copy with an added backslash, allocated only when needed
+src/worker.cpp	DeleteDirLink	nameDelLinkCopy	[3*MAX_PATH]	1	path	converted: CSalHeapString	copy with an added backslash, allocated only when needed
+src/worker.cpp	DoDeleteDirLink	nameDelLinkCopy	[3*MAX_PATH]	1	path	converted: CSalHeapString	copy with an added backslash, allocated only when needed
+src/worker.cpp	DoConvert	tmpPath	[SAL_MAX_PATH_UTF8]	1	path	converted: CSalMaxPathBuffer	folder of the converted file
+src/worker.cpp	DoConvert	tmpFileName	[SAL_MAX_PATH_UTF8]	1	path	converted: CSalMaxPathBuffer	temporary file of Convert
+src/worker.cpp	DoConvert	fakeName	[MAX_PATH]	1	path	converted: CSalHeapString	temporary file name for the next attempt
+src/worker.cpp	DoChangeAttrs	nameSetAttrsCopy	[3*MAX_PATH]	1	path	converted: CSalHeapString	copy with an added backslash, allocated only when needed
+src/worker.cpp	ThreadWorkerBody	lastLantasticCheckRoot	[MAX_PATH]	1	root	kept	root of the last checked volume
+src/worker.h	struct:COperations	WorkPath1	[SAL_MAX_PATH_UTF8]	1	path	kept	member that holds the longest path, objects only on the heap
+src/worker.h	struct:COperations	WorkPath2	[SAL_MAX_PATH_UTF8]	1	path	kept	member that holds the longest path, objects only on the heap

@@ -345,30 +345,30 @@ BOOL IsPathOnSSD(const char* path)
     return FALSE;
 }
 
-BOOL GetResolvedPathMountPointAndGUID(const char* path, char* mountPoint, char* guidPath)
+BOOL GetResolvedPathMountPointAndGUID(const char* path, char* mountPoint, char* guidPath, int mountPointSize)
 {
-    // feature 519: a path of MAX_PATH bytes or more overran 'resolvedPath' (strcpy) - refused: the
-    // callers' buffers are MAX_PATH and the walk below works on MAX_PATH buffers (never cut)
-    if (path == NULL || strlen(path) >= MAX_PATH)
+    // feature 525: a path of any length (519 refused MAX_PATH bytes and more); only a mount point that
+    // does not fit the caller's buffer is refused, never cut
+    CSalMaxPathBuffer resolvedPath;
+    CSalMaxPathBuffer netPath;
+    if (path == NULL || resolvedPath == NULL || netPath == NULL || (int)strlen(path) >= resolvedPath.Size() - 1)
         return FALSE;
-    char resolvedPath[MAX_PATH];
     strcpy(resolvedPath, path);
-    ResolveSubsts(resolvedPath);
-    char rootPath[MAX_PATH];
-    GetRootPath(rootPath, resolvedPath);
+    ResolveSubsts(resolvedPath, resolvedPath.Size());
+    char rootPath[SAL_ROOT_PATH_SIZE];
+    GetRootPath(rootPath, resolvedPath, _countof(rootPath));
     BOOL remotePath = TRUE;
     if (!IsUNCPath(rootPath) && SalGetDriveTypeU8(rootPath) == DRIVE_FIXED) // it only makes sense to look for reparse points on fixed disks
     {
         BOOL cutPathIsPossible = TRUE;
-        char netPath[MAX_PATH];
-        netPath[0] = 0;
-        ResolveLocalPathWithReparsePoints(resolvedPath, path, &cutPathIsPossible, NULL, NULL, NULL, NULL, netPath);
+        ResolveLocalPathWithReparsePoints(resolvedPath, path, &cutPathIsPossible, NULL, NULL, NULL, NULL, netPath,
+                                          resolvedPath.Size());
         remotePath = netPath[0] != 0;
 
         // GetVolumeNameForVolumeMountPoint requires the root
         if (cutPathIsPossible)
         {
-            GetRootPath(rootPath, resolvedPath);
+            GetRootPath(rootPath, resolvedPath, _countof(rootPath));
             strcpy(resolvedPath, rootPath);
         }
     }
@@ -378,12 +378,19 @@ BOOL GetResolvedPathMountPointAndGUID(const char* path, char* mountPoint, char* 
     // according to https://msdn.microsoft.com/en-us/library/windows/desktop/aa364996%28v=vs.85%29.aspx there is currently no support for DRIVE_REMOTE,
     // but that might potentially come as well
     char guidP[MAX_PATH];
-    SalPathAddBackslash(resolvedPath, MAX_PATH); // GetVolumeNameForVolumeMountPoint requires a trailing backslash
+    SalPathAddBackslash(resolvedPath, resolvedPath.Size()); // GetVolumeNameForVolumeMountPoint requires a trailing backslash
     // feature 519: wide (a UTF-8 path; the code-page call failed on a mount folder named outside the code page)
     if (SalGetVolumeNameForVolumeMountPointU8(resolvedPath, guidP, sizeof(guidP)))
     {
         if (mountPoint != NULL)
+        {
+            if ((int)strlen(resolvedPath) >= mountPointSize)
+            {
+                TRACE_E("GetResolvedPathMountPointAndGUID(): the mount point does not fit the buffer");
+                return FALSE;
+            }
             strcpy(mountPoint, resolvedPath);
+        }
         if (guidPath != NULL)
         {
             SalPathAddBackslash(guidP, sizeof(guidP));
@@ -394,14 +401,11 @@ BOOL GetResolvedPathMountPointAndGUID(const char* path, char* mountPoint, char* 
     else
     {
         DWORD err = GetLastError();
-        // feature 301: a subst drive whose target does not fit MAX_PATH (ResolveSubsts left the
+        // feature 301: a subst drive whose target does not fit the buffer (ResolveSubsts left the
         // path unresolved): the mount point and volume from the whole wide target
         // (not when the walk ended on a network path: that is not the target's volume - review 2)
-        char mp[MAX_PATH];
-        if (!remotePath && GetSubstPathVolume(path, mp, MAX_PATH, guidP, sizeof(guidP)))
+        if (!remotePath && GetSubstPathVolume(path, mountPoint, mountPointSize, guidP, sizeof(guidP)))
         {
-            if (mountPoint != NULL)
-                strcpy(mountPoint, mp);
             if (guidPath != NULL)
             {
                 SalPathAddBackslash(guidP, sizeof(guidP));

@@ -112,8 +112,13 @@ BOOL GetGoogleDrivePath(char* gdPath, int gdPathMax, CSQLite3DynLoadBase** sqlit
     BOOL ret = FALSE;
     *pathIsFromConfig = FALSE;
 
-    WCHAR widePath[MAX_PATH]; // we still cannot handle longer paths anyway
-    char mbPath[3 * MAX_PATH]; // UTF-8 path
+    CSalHeapArray<WCHAR, SAL_MAX_PATH_UTF8> widePath;
+    CSalMaxPathBuffer mbPath; // UTF-8 path
+    if (widePath == NULL || mbPath == NULL)
+    {
+        TRACE_E(LOW_MEMORY);
+        return FALSE;
+    }
     // feature 188: UTF-8 paths (the code-page one of SHGetFolderPath A failed FileExists for an
     // account name with diacritics - Google Drive was never found there)
     char sDbPath[3 * MAX_PATH];
@@ -155,14 +160,14 @@ BOOL GetGoogleDrivePath(char* gdPath, int gdPathMax, CSQLite3DynLoadBase** sqlit
                                 const unsigned char* utf8Path = sqlite3_Dyn->column_text(pStmt, 0);
                                 int utf8PathLen = sqlite3_Dyn->column_bytes(pStmt, 0);
                                 if (utf8Path != NULL && utf8PathLen > 0 &&
-                                    ConvertA2U((const char*)utf8Path, utf8PathLen, widePath, _countof(widePath), CP_UTF8) &&
+                                    ConvertA2U((const char*)utf8Path, utf8PathLen, widePath, widePath.Size(), CP_UTF8) &&
                                     // feature 069 (F-P1-09): the sibling above
                                     // already reads UTF-8 with CP_UTF8; this
                                     // conversion back defaulted to CP_ACP, so
                                     // IsGoogleDrivePath could never match a
                                     // panel path like "G:\\Muj disk" - and that
                                     // needs no accented account name at all
-                                    SalWToU8(widePath, -1, mbPath, _countof(mbPath)) != 0 &&
+                                    SalWToU8(widePath, -1, mbPath, mbPath.Size()) != 0 &&
                                     (int)strlen(mbPath) < gdPathMax)
                                 {
                                     if (strnicmp(mbPath, "\\\\?\\UNC\\", 8) == 0)
@@ -205,8 +210,8 @@ BOOL GetGoogleDrivePath(char* gdPath, int gdPathMax, CSQLite3DynLoadBase** sqlit
 
     if (!ret)
     {
-        if (SalGetFolderPathU8(WindowsVistaAndLater ? CSIDL_PROFILE : CSIDL_MYDOCUMENTS, mbPath, sizeof(mbPath)) &&
-            SalPathAppend(mbPath, "Google Drive", sizeof(mbPath)) &&
+        if (SalGetFolderPathU8(WindowsVistaAndLater ? CSIDL_PROFILE : CSIDL_MYDOCUMENTS, mbPath, mbPath.Size()) &&
+            SalPathAppend(mbPath, "Google Drive", mbPath.Size()) &&
             (int)strlen(mbPath) < gdPathMax)
         {
             TRACE_I("Using default Google Drive path instead: " << mbPath);
@@ -935,15 +940,22 @@ CShellIconOverlays::GetIconOverlayIndex(WCHAR* wPath, WCHAR* wName, char* aPath,
 {
     CALL_STACK_MESSAGE_NONE // the call stack would only slow things down here
 
-        if ((wName - wPath) + strlen(name) >= MAX_PATH ||
-            (aName - aPath) + strlen(name) >= MAX_PATH) // aPath is a MAX_PATH buffer; UTF-8 bytes may outnumber WCHARs
+        // feature 525: the length as Windows counts it, in UTF-16 units (259 UTF-8 bytes: no overlays in
+        // a folder of 87 CJK letters); 'nameW' includes the terminator
+        int nameW = SalU8ToW(name, -1, NULL, 0); // name is UTF-8 (feature 004)
+    BOOL isU8 = nameW != 0;
+    if (!isU8)
+        nameW = MultiByteToWideChar(CP_ACP, MB_PRECOMPOSED, name, -1, NULL, 0);
+    if (nameW == 0 || (wName - wPath) + nameW > MAX_PATH ||
+        (aName - aPath) + strlen(name) >= SAL_MAX_PATH_UTF8)
     {
         TRACE_I("CShellIconOverlays::GetIconOverlayIndex(): too long file name: " << name);
         return ICONOVERLAYINDEX_NOTUSED;
     }
-    if (SalU8ToW(name, -1, wName, MAX_PATH - (int)(wName - wPath)) == 0) // name is UTF-8 (feature 004)
-        MultiByteToWideChar(CP_ACP, MB_PRECOMPOSED, name, -1, wName, MAX_PATH - (int)(wName - wPath));
-    wPath[MAX_PATH - 1] = 0; // just to be safe
+    if (isU8)
+        SalU8ToW(name, -1, wName, nameW);
+    else
+        MultiByteToWideChar(CP_ACP, MB_PRECOMPOSED, name, -1, wName, nameW);
     strcpy(aName, name);
 
     //  SHFILEINFOW fi;
@@ -1120,11 +1132,16 @@ void CShellIconOverlays::InitGoogleDrivePath(CSQLite3DynLoadBase** sqlite3_Dyn_I
 
     if (!GetGDAlreadyCalled)
     {
-        char gdPath[MAX_PATH];
-        BOOL pathIsFromConfig;
-        if (GetGoogleDrivePath(gdPath, _countof(gdPath), sqlite3_Dyn_InOut, &pathIsFromConfig))
-            SetGoogleDrivePath(gdPath, pathIsFromConfig);
-        GetGDAlreadyCalled = TRUE;
+        CSalMaxPathBuffer gdPath;
+        if (gdPath == NULL)
+            TRACE_E(LOW_MEMORY);
+        else
+        {
+            BOOL pathIsFromConfig;
+            if (GetGoogleDrivePath(gdPath, gdPath.Size(), sqlite3_Dyn_InOut, &pathIsFromConfig))
+                SetGoogleDrivePath(gdPath, pathIsFromConfig);
+            GetGDAlreadyCalled = TRUE;
+        }
     }
 
 #ifdef _DEBUG

@@ -5,7 +5,7 @@
 ## Summary
 
 The check comes first (`tools/check_path_buffers.py` + the list `tools/path_buffers.tsv`), so the number can only
-fall. Then every fixed buffer of the core (940 found by the check's scanner, 128 of the long-path size) is read
+fall. Then every fixed buffer of the core (974 found by the check's scanner, 128 of the long-path size) is read
 and classed; the ones a user's path flows through move to the heap, the rest stay listed with a reason. No long-path
 buffer stays on the stack. The rules for one conversion are the contract
 [contracts/path-buffer-rules.md](contracts/path-buffer-rules.md).
@@ -33,6 +33,6 @@ tools/check_path_buffers.py, tools/path_buffers.tsv   the check and the list (bu
 src/common/salpathbuf.h                               CSalHeapArray<T, N>
 src/*.cpp, src/*.h, src/common/*                      conversions
 src/saltests/pb525_tests.inc                          relative paths, the backslash copy, the types
-specs/525-fixed-path-buffers/inventory/               the class of each of the 940 buffers
+specs/525-fixed-path-buffers/inventory/               the class of each of the 974 buffers
 specs/525-fixed-path-buffers/probe/                   frames.py, compile_one.py, pb525_probe.ps1
 ```

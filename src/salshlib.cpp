@@ -279,14 +279,14 @@ STDMETHODIMP CFakeDragDropDataObject::GetData(FORMATETC* formatEtc, STGMEDIUM* m
     if (formatEtc->cfFormat == CFSalFakeRealPath && (formatEtc->tymed & TYMED_HGLOBAL))
     {
         HGLOBAL dataDup = NULL; // create a copy of RealPath
-        int size = (int)strlen(RealPath) + 1;
+        int size = (int)strlen(RealPath.Text()) + 1;
         dataDup = NOHANDLES(GlobalAlloc(GMEM_MOVEABLE | GMEM_DDESHARE, size));
         if (dataDup != NULL)
         {
             void* ptr1 = HANDLES(GlobalLock(dataDup));
             if (ptr1 != NULL)
             {
-                memcpy(ptr1, RealPath, size);
+                memcpy(ptr1, RealPath.Text(), size);
                 HANDLES(GlobalUnlock(dataDup));
             }
             else
@@ -417,13 +417,17 @@ CFakeCopyPasteDataObject::Release(void)
                 SalShExtSharedMemView->PasteFakeDirName[0] = 0;
                 ReleaseMutex(SalShExtSharedMemMutex);
             }
-            char dir[MAX_PATH];
-            lstrcpyn(dir, FakeDir, MAX_PATH);
+            CSalHeapString dir;
             //      TRACE_I("CFakeCopyPasteDataObject::Release(): removedir");
             char* cutDir;
-            if (CutDirectory(dir, &cutDir) && cutDir != NULL && strcmp(cutDir, "CLIPFAKE") == 0)
-            { // just to be sure, check that we really delete only the fake dir
-                RemoveTemporaryDir(dir);
+            if (!dir.Copy(FakeDir))
+                TRACE_E(LOW_MEMORY); // the fake directory stays in the temporary folder
+            else
+            {
+                if (CutDirectory(dir.Get(), &cutDir) && cutDir != NULL && strcmp(cutDir, "CLIPFAKE") == 0)
+                { // just to be sure, check that we really delete only the fake dir
+                    RemoveTemporaryDir(dir.Get());
+                }
             }
             //      TRACE_I("CFakeCopyPasteDataObject::Release(): posting WM_USER_SALSHEXT_TRYRELDATA");
             if (MainWindow != NULL)
@@ -510,12 +514,12 @@ BOOL CSalShExtPastedData::SetData(const char* archiveFileName, const char* pathI
 
     // feature 097: never a cut name (the Paste would list and unpack whatever has that name);
     // the caller refuses with a message first, this is the backstop
-    if (strlen(archiveFileName) >= MAX_PATH || strlen(pathInArchive) >= MAX_PATH)
+    if (strlen(archiveFileName) >= SAL_MAX_PATH_UTF8 || strlen(pathInArchive) >= MAX_PATH)
     {
         TRACE_E("CSalShExtPastedData::SetData(): too long archive name or path!");
         return FALSE;
     }
-    lstrcpyn(ArchiveFileName, archiveFileName, MAX_PATH);
+    lstrcpyn(ArchiveFileName, archiveFileName, SAL_MAX_PATH_UTF8);
     lstrcpyn(PathInArchive, pathInArchive, MAX_PATH);
     SelFilesAndDirs.SetCaseSensitive(namesAreCaseSensitive);
     int i;
@@ -660,7 +664,6 @@ void CSalShExtPastedData::DoPasteOperation(BOOL copy, const char* tgtPath)
 
     BeginStopRefresh(); // pause the snooper
 
-    char text[1000];
     CSalamanderDirectory* archiveDir = NULL;
     CPluginDataInterfaceAbstract* pluginData = NULL;
     for (int j = 0; j < 2; j++)
@@ -756,8 +759,10 @@ void CSalShExtPastedData::DoPasteOperation(BOOL copy, const char* tgtPath)
 
             if (err != NO_ERROR)
             {
-                sprintf(text, LoadStrU8(IDS_FILEERRORFORMAT), ArchiveFileName, GetErrorText(err));
-                SalMessageBox(MainWindow->HWindow, text, LoadStr(IDS_ERRORUNPACK), MB_OK | MB_ICONEXCLAMATION);
+                CSalHeapString text;
+                if (!text.Printf(LoadStrU8(IDS_FILEERRORFORMAT), ArchiveFileName, GetErrorText(err)))
+                    TRACE_E(LOW_MEMORY); // the box is shown without a text
+                SalMessageBox(MainWindow->HWindow, text.Text(), LoadStr(IDS_ERRORUNPACK), MB_OK | MB_ICONEXCLAMATION);
             }
             else
             {
@@ -802,6 +807,8 @@ void CSalShExtPastedData::DoPasteOperation(BOOL copy, const char* tgtPath)
     if (archiveDir != NULL) // if we have the archive data, perform the Paste
     {
         CPanelTmpEnumData data;
+        CSalHeapString tgtDir; // the target path without its trailing backslash (feature 525: never cut)
+        CSalHeapString arcDir; // the directory where the archive is located
         SelFilesAndDirs.Sort();
         data.IndexesCount = SelFilesAndDirs.GetCount();
         data.Indexes = (int*)malloc(sizeof(int) * data.IndexesCount);
@@ -811,7 +818,7 @@ void CSalShExtPastedData::DoPasteOperation(BOOL copy, const char* tgtPath)
         BOOL* foundFiles = NULL;
         if (SelFilesAndDirs.GetFilesCount() > 0)
             foundFiles = (BOOL*)malloc(sizeof(BOOL) * SelFilesAndDirs.GetFilesCount());
-        if (data.Indexes == NULL ||
+        if (data.Indexes == NULL || !tgtDir.Copy(tgtPath) || !arcDir.Copy(ArchiveFileName) ||
             SelFilesAndDirs.GetDirsCount() > 0 && foundDirs == NULL ||
             SelFilesAndDirs.GetFilesCount() > 0 && foundFiles == NULL)
         {
@@ -878,8 +885,7 @@ void CSalShExtPastedData::DoPasteOperation(BOOL copy, const char* tgtPath)
                     data.EnumLastDir = NULL;
                     data.EnumLastIndex = -1;
 
-                    char pathBuf[MAX_PATH];
-                    lstrcpyn(pathBuf, tgtPath, MAX_PATH);
+                    char* pathBuf = tgtDir.Get();
                     int l = (int)strlen(pathBuf);
                     if (l > 3 && pathBuf[l - 1] == '\\')
                         pathBuf[l - 1] = 0; // remove the trailing backslash except for "c:\"
@@ -898,9 +904,8 @@ void CSalShExtPastedData::DoPasteOperation(BOOL copy, const char* tgtPath)
                     // files/directories)
                     MainWindow->PostChangeOnPathNotification(pathBuf, TRUE);
                     // change in the directory where the archive is located (should not happen during unpacking, but refresh it just in case)
-                    lstrcpyn(pathBuf, ArchiveFileName, MAX_PATH);
-                    CutDirectory(pathBuf);
-                    MainWindow->PostChangeOnPathNotification(pathBuf, FALSE);
+                    CutDirectory(arcDir.Get());
+                    MainWindow->PostChangeOnPathNotification(arcDir.Get(), FALSE);
 
                     UpdateWindow(MainWindow->HWindow);
                 }

@@ -354,7 +354,8 @@ int GetCmdLineLimit()
     if (WindowsXP64AndLater) // XP64 + Vista + Win7 + ...
     {
         char cmd[MAX_PATH];
-        if (!GetEnvironmentVariable("COMSPEC", cmd, MAX_PATH))
+        DWORD cmdLen = GetEnvironmentVariable("COMSPEC", cmd, MAX_PATH);
+        if (cmdLen == 0 || cmdLen >= MAX_PATH) // feature 525: a longer value leaves the buffer undefined
             cmd[0] = 0;
         AddDoubleQuotesIfNeeded(cmd, MAX_PATH); // CreateProcess expects names with spaces quoted (otherwise it tries various variants; see help)
         return 8191 - lstrlen(cmd) - 6;         // 6 = strlen(" /K ") + 2 (two quotation marks around the command itself)
@@ -480,10 +481,17 @@ CEditLine::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                         // let the command fall through to the shell so the message box text stays simple
                     }
 
-                    char cmd[SALCMDLINE_MAXLEN + MAX_PATH]; // COMSPEC is likely only a few characters long; MAX_PATH is plenty (no extra needed for parameters /K, etc.)
-                    if (!GetEnvironmentVariable("COMSPEC", cmd, SALCMDLINE_MAXLEN + MAX_PATH))
+                    CSalHeapArray<char, SALCMDLINE_MAXLEN + MAX_PATH> cmd; // COMSPEC is likely only a few characters long; MAX_PATH is plenty (no extra needed for parameters /K, etc.)
+                    if (cmd.Get() == NULL)
+                    {
+                        SalMessageBox(HWindow, GetErrorText(ERROR_NOT_ENOUGH_MEMORY),
+                                      LoadStr(IDS_ERROREXECCMDLINE), MB_OK | MB_ICONEXCLAMATION);
+                        return 0;
+                    }
+                    DWORD cmdLen = GetEnvironmentVariable("COMSPEC", cmd, cmd.Size());
+                    if (cmdLen == 0 || cmdLen >= (DWORD)cmd.Size())
                         cmd[0] = 0;
-                    AddDoubleQuotesIfNeeded(cmd, SALCMDLINE_MAXLEN + MAX_PATH); // CreateProcess wants names with spaces quoted (or it tries alternatives, see help)
+                    AddDoubleQuotesIfNeeded(cmd, cmd.Size()); // CreateProcess wants names with spaces quoted (or it tries alternatives, see help)
 
                     if (SystemPolicies.GetMyRunRestricted() &&
                         (!SystemPolicies.GetMyCanRun(cmd) || !SystemPolicies.GetMyCanRun(cmdLine)))
@@ -508,7 +516,7 @@ CEditLine::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                         oldCur = SetCursor(LoadCursor(NULL, IDC_WAIT));
 
                     BOOL cmdTooLong = FALSE;
-                    if (strlen(cmd) + 4 < SALCMDLINE_MAXLEN + MAX_PATH)
+                    if (strlen(cmd) + 4 < (size_t)cmd.Size())
                     {
                         if ((Configuration.CloseShell != 0) ^ ((GetKeyState(VK_MENU) & 0x8000) != 0))
                             strcat(cmd, " /C "); // so that the shell closes
@@ -517,7 +525,7 @@ CEditLine::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                     }
                     else
                         cmdTooLong = TRUE;
-                    if (strlen(cmd) + strlen(cmdLine) + 2 < SALCMDLINE_MAXLEN + MAX_PATH)
+                    if (strlen(cmd) + strlen(cmdLine) + 2 < (size_t)cmd.Size())
                     {
                         strcat(cmd, "\"");
                         strcat(cmd, cmdLine); // the user's command line must be quoted, otherwise commands containing quotes fail (e.g. >>"C:\APPS\WinRAR\UnRAR.exe" e "test.rar"<< prints >>'C:\APPS\WinRAR\UnRAR.exe" e "test.rar' is not recognized<<)
@@ -549,7 +557,7 @@ CEditLine::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                     if (!cmdTooLong)
                     {
                         CALL_STACK_MESSAGE3("CEditLine::WindowProc::CreateProcess(, %s, , , , , , %s, ,)",
-                                            strlen(cmd) > 300 ? "(very long cmd)" : cmd,
+                                            strlen(cmd) > 300 ? "(very long cmd)" : cmd.Get(),
                                             MainWindow->GetActivePanel()->GetPath());
                         proc_ret = SalCreateProcess(NULL, cmd, NULL, NULL, FALSE,
                                                     CREATE_DEFAULT_ERROR_MODE | NORMAL_PRIORITY_CLASS,
@@ -1107,10 +1115,12 @@ CEditLine::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                     BOOL ok;
                     if (shiftPressed) // DOS path
                     {
-                        char shortPath[MAX_PATH]; // 8.3 form fits by definition
+                        CSalMaxPathBuffer shortPath; // feature 525: the 8.3 form of a deep folder is long too
                         // feature 069 (F-P1-21): 's' is a UTF-8 panel path, so the ANSI call failed
                         // and the long path was inserted instead
-                        if (SalGetShortPathName(s, shortPath, MAX_PATH))
+                        if (shortPath.Get() == NULL)
+                            ok = FALSE; // low memory: nothing is inserted
+                        else if (SalGetShortPathName(s, shortPath, shortPath.Size()))
                             ok = path.Set(shortPath);
                         else
                             ok = path.Set(s);

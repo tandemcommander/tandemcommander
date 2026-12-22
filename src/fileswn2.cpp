@@ -454,10 +454,16 @@ void CFilesWindow::Execute(int index)
                 }
 
                 // Vista: we handle unlistable junction points: change path to junction point target
-                char junctTgtPath[MAX_PATH];
+                CSalMaxPathBuffer junctTgtPath; // feature 525: a target of any length (was MAX_PATH bytes)
+                if (junctTgtPath.Get() == NULL)
+                {
+                    TRACE_E(LOW_MEMORY);
+                    EndStopRefresh();
+                    return;
+                }
                 int repPointType;
                 if (GetPathDriveType() == DRIVE_FIXED && (dir->Attr & FILE_ATTRIBUTE_REPARSE_POINT) &&
-                    GetReparsePointDestination(fullName, junctTgtPath, MAX_PATH, &repPointType, TRUE) &&
+                    GetReparsePointDestination(fullName, junctTgtPath, junctTgtPath.Size(), &repPointType, TRUE) &&
                     repPointType == 2 /* JUNCTION POINT */ &&
                     SalPathAppend(fullName, "*", SAL_MAX_PATH_UTF8 + 10))
                 {
@@ -1951,8 +1957,18 @@ BOOL CFilesWindow::ChangePathToDisk(HWND parent, const char* path, int suggested
     }
 
     // we make backup copies
-    char backup[SAL_MAX_PATH_UTF8];
-    lstrcpyn(backup, path, _countof(backup)); // must be done before UpdateDefaultDir (it may point to DefaultDir[])
+    CSalMaxPathBuffer backup;      // feature 525: on the heap - this function calls itself and runs message loops
+    CSalMaxPathBuffer changedPath; // the path that is really listed ('path' or a shorter one); taken here, before anything is closed
+    if (backup.Get() == NULL || changedPath.Get() == NULL)
+    {
+        TRACE_E(LOW_MEMORY);
+        if (noChange != NULL)
+            *noChange = TRUE;
+        if (failReason != NULL)
+            *failReason = CHPPFR_INVALIDPATH;
+        return FALSE;
+    }
+    lstrcpyn(backup, path, backup.Size()); // must be done before UpdateDefaultDir (it may point to DefaultDir[])
     char backup2[SAL_FIND_NAME_U8];
     if (suggestedFocusName != NULL)
     {
@@ -1978,7 +1994,7 @@ BOOL CFilesWindow::ChangePathToDisk(HWND parent, const char* path, int suggested
     //  if (!SalGetFullName(backup, &errTextID, MainWindow->GetActivePanel()->Is(ptDisk) ?
     //                      MainWindow->GetActivePanel()->GetPath() : NULL))
     if (!SalGetFullName(backup, &errTextID, Is(ptDisk) ? GetPath() : NULL, NULL, NULL,
-                        _countof(backup))) // for the FTP plugin - relative path in "target panel path" during connect
+                        backup.Size())) // for the FTP plugin - relative path in "target panel path" during connect
     {
         SalMessageBox(parent, LoadStr(errTextID), LoadStr(IDS_ERRORCHANGINGDIR),
                       MB_OK | MB_ICONEXCLAMATION);
@@ -2069,22 +2085,7 @@ BOOL CFilesWindow::ChangePathToDisk(HWND parent, const char* path, int suggested
     BOOL detachFS;
     if (PrepareCloseCurrentPath(parent, canForce, TRUE, detachFS, tryCloseReason))
     { // change within "ptDisk" or we can close the current path, we try to open a new one
-        // heap buffer: 'path' may be long (feature 004) - a fixed MAX_PATH buffer
-        // overflowed here; freed by the guard below on every return route
-        char* changedPath = (char*)malloc(SAL_MAX_PATH_UTF8);
-        if (changedPath == NULL)
-        {
-            TRACE_E(LOW_MEMORY);
-            if (failReason != NULL)
-                *failReason = CHPPFR_INVALIDPATH;
-            return FALSE;
-        }
-        struct CChangedPathFree
-        {
-            char* P;
-            ~CChangedPathFree() { free(P); }
-        } changedPathFree = {changedPath};
-        lstrcpyn(changedPath, path, SAL_MAX_PATH_UTF8);
+        lstrcpyn(changedPath, path, changedPath.Size());
         BOOL tryNet = !CriticalShutdown && ((!Is(ptDisk) && !Is(ptZIPArchive)) || !HasTheSameRootPath(path, GetPath()));
 
     _TRY_AGAIN:
@@ -2188,7 +2189,7 @@ BOOL CFilesWindow::ChangePathToDisk(HWND parent, const char* path, int suggested
                         canTryUserRescuePath = FALSE; // we won't try it more than once
                         openIfPathIsInaccessibleGoToCfg = TRUE;
                         fixedDrive = FALSE; // we'll allow switching to a fixed-drive (perhaps it was tried already but the user path had priority)
-                        GetIfPathIsInaccessibleGoTo(changedPath, SAL_MAX_PATH_UTF8);
+                        GetIfPathIsInaccessibleGoTo(changedPath, changedPath.Size());
                         shorterPathWarning = TRUE; // we want to see errors for the "rescue" path
                         change = TRUE;
                     }
@@ -2284,13 +2285,15 @@ BOOL CFilesWindow::ChangePathToDisk(HWND parent, const char* path, int suggested
         {
             if (err == ERROR_NOT_READY) // if the drive isn't ready (removable media)
             {
-                char text[100 + MAX_PATH];
-                char drive[MAX_PATH];
+                CSalHeapString text;
+                char drive[SAL_ROOT_PATH_SIZE]; // a drive letter or a share's root
+                const char* shownDrive = drive; // feature 525: a mount point is shown whole
+                CSalHeapString mountPoint;
                 UINT drvType;
                 if (changedPath[0] == '\\' && changedPath[1] == '\\')
                 {
                     drvType = DRIVE_REMOTE;
-                    GetRootPath(drive, changedPath);
+                    GetRootPath(drive, changedPath, _countof(drive));
                     drive[strlen(drive) - 1] = 0; // drop the trailing '\\'
                 }
                 else
@@ -2301,21 +2304,22 @@ BOOL CFilesWindow::ChangePathToDisk(HWND parent, const char* path, int suggested
                 }
                 if (drvType != DRIVE_REMOTE)
                 {
-                    GetCurrentLocalReparsePoint(changedPath, CheckPathRootWithRetryMsgBox);
-                    if (strlen(CheckPathRootWithRetryMsgBox) > 3)
+                    GetCurrentLocalReparsePoint(changedPath, CheckPathRootWithRetryMsgBox, NULL,
+                                                _countof(CheckPathRootWithRetryMsgBox));
+                    if (strlen(CheckPathRootWithRetryMsgBox) > 3 && mountPoint.Copy(CheckPathRootWithRetryMsgBox))
                     {
-                        lstrcpyn(drive, CheckPathRootWithRetryMsgBox, MAX_PATH);
-                        SalPathRemoveBackslash(drive);
+                        SalPathRemoveBackslash(mountPoint.Get());
+                        shownDrive = mountPoint.Get();
                     }
                 }
                 else
-                    GetRootPath(CheckPathRootWithRetryMsgBox, changedPath);
-                sprintf(text, LoadStr(IDS_NODISKINDRIVE), drive);
+                    GetRootPath(CheckPathRootWithRetryMsgBox, changedPath, _countof(CheckPathRootWithRetryMsgBox));
+                text.Printf(LoadStrU8(IDS_NODISKINDRIVE), shownDrive); // the dialog shows UTF-8
                 // feature 080: nobody to ask during an unattended close - neither "retry" nor "use the root" (IDABORT is neither)
-                int msgboxRes = UnattendedClose ? IDABORT : (int)CDriveSelectErrDlg(parent, text, changedPath).Execute();
+                int msgboxRes = UnattendedClose ? IDABORT : (int)CDriveSelectErrDlg(parent, text.Text(), changedPath).Execute();
                 if (msgboxRes == IDCANCEL && CutDirectory(CheckPathRootWithRetryMsgBox))
                 { // to allow entering the root when a volume is mounted (F:\DRIVE_CD -> F:\)
-                    lstrcpyn(changedPath, CheckPathRootWithRetryMsgBox, SAL_MAX_PATH_UTF8);
+                    lstrcpyn(changedPath, CheckPathRootWithRetryMsgBox, changedPath.Size());
                     msgboxRes = IDRETRY;
                 }
                 CheckPathRootWithRetryMsgBox[0] = 0;
@@ -2476,16 +2480,17 @@ BOOL CFilesWindow::ChangePathToArchive(const char* archive, const char* archiveP
     char backup2[MAX_PATH];
     lstrcpyn(backup2, archivePath, MAX_PATH);
     archivePath = backup2;
-    char backup3[MAX_PATH];
+    char backup3[SAL_FIND_NAME_U8];
     if (suggestedFocusName != NULL)
     {
-        // feature 097: a name that does not fit cannot be in an archive listing (names there
-        // are limited to MAX_PATH - 5 bytes); focus nothing instead of a cut name
-        if (strlen(suggestedFocusName) >= MAX_PATH)
+        // feature 097: a name that does not fit cannot be in an archive listing (feature 525: a
+        // file's name there is shorter than SAL_FIND_NAME_U8 bytes, sallistingname.h; it was
+        // MAX_PATH here - a name of 87 CJK letters lost the focus); focus nothing instead of a cut name
+        if (strlen(suggestedFocusName) >= _countof(backup3))
             suggestedFocusName = NULL;
         else
         {
-            lstrcpyn(backup3, suggestedFocusName, MAX_PATH);
+            lstrcpyn(backup3, suggestedFocusName, _countof(backup3));
             suggestedFocusName = backup3;
         }
     }
@@ -3242,9 +3247,9 @@ BOOL CFilesWindow::ChangeAndListPathOnFS(const char* fsName, int fsNameIndex, co
         }
         if (i == count) // report error (the file to focus was not found)
         {
-            char errText[MAX_PATH + 200];
-            sprintf(errText, LoadStrU8(IDS_UNABLETOFOCUSFILEONFS), cutFileName);
-            SalMessageBox(HWindow, errText, LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+            CSalHeapString errText; // feature 525: a translated template left a thin margin
+            errText.Printf(LoadStrU8(IDS_UNABLETOFOCUSFILEONFS), cutFileName);
+            SalMessageBox(HWindow, errText.Size() > 0 ? errText.Get() : cutFileName, LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
             *cutFileName = 0;
         }
     }
@@ -3289,10 +3294,10 @@ BOOL CFilesWindow::ChangePathToPluginFS(const char* fsName, const char* fsUserPa
     lstrcpyn(backup2, fsUserPart, MAX_PATH);
     fsUserPart = backup2;
     char* fsUserPart2 = backup2;
-    char backup3[MAX_PATH];
+    char backup3[SAL_FIND_NAME_U8]; // feature 525: the whole name (was cut to MAX_PATH bytes)
     if (suggestedFocusName != NULL)
     {
-        lstrcpyn(backup3, suggestedFocusName, MAX_PATH);
+        lstrcpyn(backup3, suggestedFocusName, _countof(backup3));
         suggestedFocusName = backup3;
     }
 
@@ -3480,7 +3485,7 @@ BOOL CFilesWindow::ChangePathToPluginFS(const char* fsName, const char* fsUserPa
         int currentPathFSNameIndex = GetPluginFS()->GetPluginFSNameIndex();
 
         int originalTopIndex = ListBox->GetTopIndex();
-        char originalFocusName[MAX_PATH];
+        char originalFocusName[SAL_FIND_NAME_U8]; // feature 525: the whole name
         originalFocusName[0] = 0;
         if (FocusedIndex >= 0)
         {
@@ -3493,7 +3498,7 @@ BOOL CFilesWindow::ChangePathToPluginFS(const char* fsName, const char* fsUserPa
                     file = &Files->At(FocusedIndex - Dirs->Count);
             }
             if (file != NULL)
-                lstrcpyn(originalFocusName, file->Name, MAX_PATH);
+                lstrcpyn(originalFocusName, file->Name, _countof(originalFocusName));
         }
 
         // attempt to change the path on the current FS
@@ -3774,10 +3779,19 @@ BOOL CFilesWindow::ChangePathToDetachedFS(int fsIndex, int suggestedTopIndex,
                         suggestedTopIndex, suggestedFocusName, refreshListBox, newFSName, newUserPart,
                         mode, canFocusFileName);
 
-    char backup[MAX_PATH];
+    // feature 525: a path a file system cannot take is refused as in ChangePathToPluginFS(), never cut
+    if (newUserPart != NULL && newFSName != NULL && strlen(newUserPart) >= MAX_PATH)
+    {
+        if (failReason != NULL)
+            *failReason = CHPPFR_INVALIDPATH;
+        SalMessageBox(HWindow, LoadStr(IDS_TOOLONGPATH), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+        return FALSE;
+    }
+
+    char backup[SAL_FIND_NAME_U8]; // feature 525: the whole name (was cut to MAX_PATH bytes)
     if (suggestedFocusName != NULL)
     {
-        lstrcpyn(backup, suggestedFocusName, MAX_PATH);
+        lstrcpyn(backup, suggestedFocusName, _countof(backup));
         suggestedFocusName = backup;
     }
     if (newUserPart == NULL || newFSName == NULL)

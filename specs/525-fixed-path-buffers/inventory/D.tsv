@@ -1,0 +1,206 @@
+src/bugreprt.cpp	CCallStack::PrintBugReport	avbuf	[MAX_PATH]	1	system	kept	module, OS or drive text of the crash report, no allocation there
+src/bugreprt.cpp	CCallStack::PrintBugReport	nameBuf	[MAX_PATH]	1	system	kept	module, OS or drive text of the crash report, no allocation there
+src/bugreprt.cpp	CCallStack::PrintBugReport	modulePath	[MAX_PATH]	1	system	kept	module, OS or drive text of the crash report, no allocation there
+src/bugreprt.cpp	CCallStack::PrintBugReport	moduleLine	[16+3*2*MAX_PATH]	1	system	kept	module, OS or drive text of the crash report, no allocation there
+src/bugreprt.cpp	CCallStack::PrintBugReport	cmdLine	[16+3*32768]	1	system	kept	module, OS or drive text of the crash report, no allocation there
+src/bugreprt.cpp	AddNewlyLoadedModulesToGlobalModulesStore	moduleName	[MAX_PATH]	1	system	kept	module, OS or drive text of the crash report, no allocation there
+src/bugreprt.cpp	AddNewlyLoadedModulesToGlobalModulesStore	modulePath	[MAX_PATH]	1	system	kept	module, OS or drive text of the crash report, no allocation there
+src/callstk.cpp	BuildBugReportPath	dir	[MAX_PATH]	1	system	kept	used in the exception handler, no allocation there
+src/callstk.cpp	CCallStack::HandleException	bugReportPath	[MAX_PATH]	1	system	kept	used in the exception handler, no allocation there
+src/cmdshell.cpp	CMainWindow::OpenCommandShell	shown	[2*MAX_PATH+4]	1	text	kept	shortened text for a message, cut at a whole character with dots
+src/common/handles.cpp	C__Handles::CheckCreate	fileNameW	[MAX_PATH]	1	name	kept	handle tracker of the Debug build, a longer name takes the code-page call
+src/common/handles.cpp	C__Handles::CreateFileA	paramsBuf	[MAX_PATH+200]	1	text	kept	trace text of the Debug build
+src/common/heap.cpp	struct:C__GCHeapInit	UsedModules	[GCHEAP_MAX_USED_MODULES][MAX_PATH]	1	system	kept	module names of the Debug build, a longer one is not stored
+src/common/salfileio.cpp	SalGetModuleDirU8	pathW	[MAX_PATH*2]	1	system	kept	folder of the program or Windows, refused when longer
+src/common/salfileio.cpp	SalGetModuleFileNameU8	pathW	[MAX_PATH*2]	1	system	kept	folder of the program or Windows, refused when longer
+src/common/salfileio.cpp	SalGetShortPathName	shortW	[2*MAX_PATH]	1	path	converted: CSalHeapArray<WCHAR, SAL_MAX_PATH_W + 1>	result of Windows taken whole at any length
+src/common/salfileio.cpp	SalGetVolumeNameForVolumeMountPointU8	volW	[MAX_PATH]	1	root	kept	volume GUID path, label or file system name
+src/common/salfileio.cpp	SalSameDirEntryU8	srcName	[MAX_PATH]	1	name	kept	cFileName of WIN32_FIND_DATAW
+src/common/salfileio.cpp	SalSameDirEntryU8	tgtName	[MAX_PATH]	1	name	kept	cFileName of WIN32_FIND_DATAW
+src/common/salfileio.cpp	SalGetSysFolderU8	pathW	[MAX_PATH*2]	1	system	kept	folder of the program or Windows, refused when longer
+src/common/salfileio.cpp	SalGetVolumeInformationU8	volW	[MAX_PATH+1]	1	root	kept	volume GUID path, label or file system name
+src/common/salfileio.cpp	SalGetVolumeInformationU8	fsW	[MAX_PATH+1]	1	root	kept	volume GUID path, label or file system name
+src/common/salfileio.cpp	SalWNetGetConnectionU8	localW	[MAX_PATH]	1	root	kept	drive letter with a colon
+src/common/salfileio.cpp	SalWNetGetConnectionU8	remoteW	[MAX_PATH*2]	1	path	converted: CSalHeapArray<WCHAR, SAL_MAX_PATH_W + 1>	result of Windows taken whole at any length
+src/common/salfileio.cpp	SalGetPathFromIDListU8	pathW	[MAX_PATH]	1	path	converted: CSalHeapArray<WCHAR, SAL_MAX_PATH_W + 1>	result of Windows taken whole at any length
+src/common/salnameorder.h	struct:CWide	Stack	[520]	1	name	kept	fast path for a compared name, a longer one goes to the heap
+src/common/salpath.cpp	SalPathToWExtAlloc	full	[2*MAX_PATH]	1	path	converted: heap (exact size)	converted by the lead: full form of any length
+src/common/salquickfilter.h	struct:CCharKeyCache	Units	[65536][4]	1	text	kept	static table of 65536 character keys, no path in it
+src/common/salquickfilter.h	struct:CCharKeyCache	Count	[65536]	1	text	kept	static table of 65536 character keys, no path in it
+src/common/salsamefile.h	SalFileIdentityVolumeTraits	fs	[MAX_PATH+1]	1	root	kept	file system name
+src/common/saltabs.h	struct:CSalTabRecord	Location	[SAL_TAB_LOCATION_MAX]	1	path	kept	member of a tab record; its owners are in other groups
+src/common/salzipname.h	struct:CWide	Stack	[260]	1	name	kept	fast path for a compared name, a longer one goes to the heap
+src/common/trace.cpp	C__Trace::Connect	tmpDir	[MAX_PATH+10]	1	system	kept	trace server file in TEMP, GetTempPathW limit checked
+src/common/trace.h	struct:C__Trace	TraceFileName	[MAX_PATH]	1	system	kept	trace server file in TEMP, GetTempPathW limit checked
+src/consts.h	struct:CFileNamesEnumData	LastFileName	[SAL_MAX_PATH_UTF8]	1	path	kept	member of the only object, a static one in salamdr6.cpp
+src/consts.h	struct:CFileNamesEnumData	FileName	[SAL_MAX_PATH_UTF8]	1	path	kept	member of the only object, a static one in salamdr6.cpp
+src/jumplist.cpp	CreateShellLink	pathName	[MAX_PATH]	1	path	converted: CSalHeapArray<WCHAR, SAL_MAX_PATH_W + 1>	the program's own path whole for the jump list link
+src/jumplist.cpp	CreateShellLink	desc	[MAX_PATH]	1	text	kept	info tip of the link, cut at a whole character
+src/jumplist.cpp	AddTasksToList	name	[MAX_PATH]	1	text	kept	title of a jump list task
+src/regwork.cpp	ClearKeyAux	name	[MAX_PATH]	1	text	kept	registry key or value name, at most 255 characters
+src/salamdr1.cpp	-	ConfigurationName	[SAL_MAX_PATH_UTF8]	1	path	kept	long global, no stack
+src/salamdr1.cpp	-	WindowsDirectory	[MAX_PATH]	1	system	kept	folder or module of Windows or of this program
+src/salamdr1.cpp	-	DefaultDir	[___-___+1][MAX_PATH]	1	path	kept	rows are copied by plug-ins as MAX_PATH (feature 011); a longer folder is replaced by the drive root, never cut
+src/salamdr1.cpp	-	CurrentHelpDir	[MAX_PATH]	1	system	kept	folder or module of Windows or of this program
+src/salamdr1.cpp	-	OpenReadmeInNotepad	[MAX_PATH]	1	path	converted: static char[SAL_MAX_PATH_UTF8]	path of the readme file handed over by the command line, refused when longer
+src/salamdr1.cpp	GetDriveIcon	win	[MAX_PATH]	2	system	kept	folder or module of Windows or of this program
+src/salamdr1.cpp	PluginHasSetIcon	dir	[SAL_MODULE_PATH_U8]	1	system	kept	folder or module of Windows or of this program
+src/salamdr1.cpp	PluginHasSetIcon	path	[SAL_MODULE_PATH_U8]	1	system	kept	folder or module of Windows or of this program
+src/salamdr1.cpp	BuildName	textBuf	[2*MAX_PATH+100]	1	text	kept	low memory fallback of the message
+src/salamdr1.cpp	HasTheSameRootPathAndVolume	root	[MAX_PATH]	1	root	converted: char[SAL_ROOT_PATH_SIZE]	a share root of 259 UTF-16 units fits whole, not 259 bytes
+src/salamdr1.cpp	HasTheSameRootPathAndVolume	ourPath	[MAX_PATH]	1	path	converted: CSalMaxPathBuffer	volume decision made on the whole path
+src/salamdr1.cpp	HasTheSameRootPathAndVolume	resPath	[MAX_PATH]	1	path	converted: CSalMaxPathBuffer	volume decision made on the whole path
+src/salamdr1.cpp	HasTheSameRootPathAndVolume	p1NetPath	[MAX_PATH]	1	path	converted: CSalMaxPathBuffer	volume decision made on the whole path
+src/salamdr1.cpp	HasTheSameRootPathAndVolume	p2NetPath	[MAX_PATH]	1	path	converted: CSalMaxPathBuffer	volume decision made on the whole path
+src/salamdr1.cpp	PathsAreOnTheSameVolume	root1	[MAX_PATH]	1	root	converted: char[SAL_ROOT_PATH_SIZE]	a share root of 259 UTF-16 units fits whole, not 259 bytes
+src/salamdr1.cpp	PathsAreOnTheSameVolume	root2	[MAX_PATH]	1	root	converted: char[SAL_ROOT_PATH_SIZE]	a share root of 259 UTF-16 units fits whole, not 259 bytes
+src/salamdr1.cpp	PathsAreOnTheSameVolume	ourPath	[MAX_PATH]	1	path	converted: CSalMaxPathBuffer	volume decision made on the whole path
+src/salamdr1.cpp	PathsAreOnTheSameVolume	path1NetPath	[MAX_PATH]	1	path	converted: CSalMaxPathBuffer	volume decision made on the whole path
+src/salamdr1.cpp	PathsAreOnTheSameVolume	path2NetPath	[MAX_PATH]	1	path	converted: CSalMaxPathBuffer	volume decision made on the whole path
+src/salamdr1.cpp	GetShortcutOverlay	buff	[MAX_PATH+10]	1	system	kept	folder or module of Windows or of this program
+src/salamdr1.cpp	InitializeGraphics	systemDir	[MAX_PATH]	1	system	kept	folder or module of Windows or of this program
+src/salamdr1.cpp	StartNotepad	buf	[MAX_PATH]	1	system	kept	folder or module of Windows or of this program
+src/salamdr1.cpp	StartNotepad	buf2	[MAX_PATH+50]	1	path	converted: CSalHeapString	command line of Notepad with the whole file name
+src/salamdr1.cpp	WinMainBody	prevVerSLGName	[MAX_PATH]	1	system	kept	folder or module of Windows or of this program
+src/salamdr1.cpp	WinMainBody	path	[SAL_MODULE_PATH_U8]	1	system	kept	folder or module of Windows or of this program
+src/salamdr1.cpp	WinMainBody	errorText	[SAL_MODULE_PATH_U8+200]	1	system	kept	folder or module of Windows or of this program
+src/salamdr1.cpp	WinMainBody	shellExtPath	[MAX_PATH*2+32]	1	system	kept	folder or module of Windows or of this program
+src/salamdr2.cpp	GetErrorText	buffer	[10*MAX_PATH]	1	text	kept	message, variable name or registry key
+src/salamdr2.cpp	GetErrorText	wmsg	[MAX_PATH+20]	1	text	kept	message, variable name or registry key
+src/salamdr2.cpp	GetErrorText	u8msg	[3*(MAX_PATH+20)]	1	text	kept	message, variable name or registry key
+src/salamdr2.cpp	GetErrorTextW	buffer	[10*MAX_PATH]	1	text	kept	message, variable name or registry key
+src/salamdr2.cpp	DoExpandVarString	buf	[MAX_PATH]	1	text	kept	message, variable name or registry key
+src/salamdr2.cpp	DoExpandVarString	text	[MAX_PATH+200]	1	text	kept	message, variable name or registry key
+src/salamdr2.cpp	DoExpandVarString	envVar	[MAX_PATH]	1	text	kept	message, variable name or registry key
+src/salamdr2.cpp	DoExpandVarString	envVarShown	[MAX_PATH]	1	text	kept	message, variable name or registry key
+src/salamdr2.cpp	DoExpandVarString	text	[MAX_PATH+100]	1	text	kept	message, variable name or registry key
+src/salamdr2.cpp	MyGetDiskFreeSpace	ourPath	[MAX_PATH+200]	1	path	converted: CSalMaxPathBuffer	volume walk on the whole path
+src/salamdr2.cpp	ResolveSubsts	tgt	[MAX_PATH]	1	path	converted: CSalMaxPathBuffer	volume walk on the whole path
+src/salamdr2.cpp	ResolveLocalPathWithReparsePoints	repPointPath	[MAX_PATH]	1	path	converted: CSalMaxPathBuffer	volume walk on the whole path
+src/salamdr2.cpp	GetDiskFreeSpaceU8	rootW	[MAX_PATH]	1	path	converted: allocated by SalFolderToWAlloc	folder of any length passed to the volume call
+src/salamdr2.cpp	MyGetDiskFreeSpace	ourPath	[MAX_PATH]	1	path	converted: CSalMaxPathBuffer	volume walk on the whole path
+src/salamdr2.cpp	MyGetDiskFreeSpace	resPath	[MAX_PATH]	1	path	converted: CSalMaxPathBuffer	volume walk on the whole path
+src/salamdr2.cpp	GetVolumeInformationU8	rootW	[MAX_PATH]	1	path	converted: allocated by SalFolderToWAlloc	folder of any length passed to the volume call
+src/salamdr2.cpp	GetVolumeInformationU8	volW	[MAX_PATH]	1	root	kept	label, file system name or volume GUID path
+src/salamdr2.cpp	GetVolumeInformationU8	fsW	[MAX_PATH]	1	root	kept	label, file system name or volume GUID path
+src/salamdr2.cpp	MyGetVolumeInformation	ourPath	[MAX_PATH]	1	path	converted: CSalMaxPathBuffer	volume walk on the whole path
+src/salamdr2.cpp	MyGetVolumeInformation	resPath	[MAX_PATH]	1	path	converted: CSalMaxPathBuffer	volume walk on the whole path
+src/salamdr2.cpp	GetReparsePointDestination	repPointDirCrFileCopy	[3*MAX_PATH]	1	path	converted: CSalHeapString	converted by the lead: whole name with a trailing backslash
+src/salamdr2.cpp	GetCurrentLocalReparsePoint	repPointPath	[MAX_PATH]	1	path	converted: CSalMaxPathBuffer	volume walk on the whole path
+src/salamdr2.cpp	DriveTypeU8OrCodePage	wPath	[MAX_PATH+10]	1	path	converted: allocated by SalFolderToWAlloc	folder of any length passed to the volume call
+src/salamdr2.cpp	MyGetDriveType	ourPath	[MAX_PATH]	1	path	converted: CSalMaxPathBuffer	volume walk on the whole path
+src/salamdr2.cpp	MyGetDriveType	resPath	[MAX_PATH]	1	path	converted: CSalMaxPathBuffer	volume walk on the whole path
+src/salamdr2.cpp	MyQueryDosDevice	stackBuf	[MAX_PATH]	1	path	kept	fast path of QueryDosDeviceW, a longer target goes to the heap
+src/salamdr2.cpp	GetSubstInformation	stackBuf	[MAX_PATH]	1	path	kept	fast path of QueryDosDeviceW, a longer target goes to the heap
+src/salamdr2.cpp	GetSubstPathVolume	stackBuf	[MAX_PATH]	1	path	kept	fast path of QueryDosDeviceW, a longer target goes to the heap
+src/salamdr2.cpp	GetSubstPathVolume	volNameW	[MAX_PATH]	1	root	kept	label, file system name or volume GUID path
+src/salamdr2.cpp	LoadViewers	masks	[MAX_PATH]	1	text	kept	file masks of a viewer or editor
+src/salamdr2.cpp	LoadViewers	command	[MAX_PATH]	1	path	converted: CSalMaxPathBuffer	viewer or editor command, arguments and folder loaded whole
+src/salamdr2.cpp	LoadViewers	arguments	[MAX_PATH]	1	path	converted: CSalMaxPathBuffer	viewer or editor command, arguments and folder loaded whole
+src/salamdr2.cpp	LoadViewers	initDir	[MAX_PATH]	1	path	converted: CSalMaxPathBuffer	viewer or editor command, arguments and folder loaded whole
+src/salamdr2.cpp	LoadViewers	masksAux	[MAX_PATH]	1	text	kept	file masks of a viewer or editor
+src/salamdr2.cpp	LoadEditors	masks	[MAX_PATH]	1	text	kept	file masks of a viewer or editor
+src/salamdr2.cpp	LoadEditors	command	[MAX_PATH]	1	path	converted: CSalMaxPathBuffer	viewer or editor command, arguments and folder loaded whole
+src/salamdr2.cpp	LoadEditors	arguments	[MAX_PATH]	1	path	converted: CSalMaxPathBuffer	viewer or editor command, arguments and folder loaded whole
+src/salamdr2.cpp	LoadEditors	initDir	[MAX_PATH]	1	path	converted: CSalMaxPathBuffer	viewer or editor command, arguments and folder loaded whole
+src/salamdr2.cpp	LoadEditors	masksAux	[MAX_PATH]	1	text	kept	file masks of a viewer or editor
+src/salamdr2.cpp	ExportConfiguration	keyName	[MAX_PATH]	1	text	kept	message, variable name or registry key
+src/salamdr2.cpp	IsSLGFileValid	path	[MAX_PATH]	1	system	kept	language file next to the program
+src/salamdr2.cpp	CLanguage::Init	path	[SAL_MODULE_PATH_U8]	1	system	kept	language file next to the program
+src/salamdr3.cpp	SalGetTempFileName	tmpDirStack	[MAX_PATH+10]	1	path	converted: CSalHeapString	folder, prefix and name always fit
+src/salamdr3.cpp	SalGetTempFileName	tmpDirW	[MAX_PATH]	1	path	converted: WCHAR[MAX_PATH + 2]	GetTempPathW returns at most 261 units, a longer TMP is not usable in Windows
+src/salamdr3.cpp	SetCurrentDirectoryToSystem	buf	[MAX_PATH]	1	system	kept	system folder of Windows
+src/salamdr3.cpp	_RemoveTemporaryDir	nameU8	[SAL_FIND_NAME_U8]	1	name	kept	one name at its full size in UTF-8
+src/salamdr3.cpp	_RemoveEmptyDirs	path	[MAX_PATH+2]	1	path	converted: CSalHeapString	empty folders removed at any depth of path
+src/salamdr3.cpp	_RemoveEmptyDirs	nameU8	[SAL_FIND_NAME_U8]	1	name	kept	one name at its full size in UTF-8
+src/salamdr3.cpp	MakeUnpackFoldersOwn	tempW	[MAX_PATH+1]	1	path	kept	GetTempPathW returns at most 261 units, a longer TMP is not usable in Windows
+src/salamdr3.cpp	MakeUnpackFoldersOwn	tempU8	[3*MAX_PATH+4]	1	path	kept	GetTempPathW returns at most 261 units, a longer TMP is not usable in Windows
+src/salamdr3.cpp	MakeUnpackFoldersOwn	longU8	[SAL_FIND_NAME_U8]	1	name	kept	one name at its full size in UTF-8
+src/salamdr3.cpp	CheckAndCreateDirectory	buf	[MAX_PATH+200]	1	text	converted: CSalHeapString	message with the whole path
+src/salamdr3.cpp	CheckAndCreateDirectory	name	[SAL_MAX_PATH_UTF8]	1	path	converted: CSalMaxPathBuffer	walk over the folders to create, off the stack
+src/salamdr3.cpp	CheckAndCreateDirectory	root	[MAX_PATH]	1	root	converted: char[SAL_ROOT_PATH_SIZE]	a share root of 259 UTF-16 units fits whole, not 259 bytes
+src/salamdr3.cpp	CheckAndCreateDirectory	text	[MAX_PATH+500]	1	text	converted: CSalHeapString	message with the whole path
+src/salamdr3.cpp	CPathHistoryItem::CPathHistoryItem	root	[MAX_PATH]	1	root	converted: char[SAL_ROOT_PATH_SIZE]	a share root of 259 UTF-16 units fits whole, not 259 bytes
+src/salamdr3.cpp	CPathHistoryItem::Execute	errBuf	[MAX_PATH+200]	1	text	converted: CSalHeapString	message with the whole path in the archive
+src/salamdr3.cpp	CPathHistory::FillBackForwardPopupMenu	buffer	[2*MAX_PATH]	1	path	converted: CSalHeapArray<char, 2 * SAL_MAX_PATH_UTF8>	menu item text with a whole path, its '&' doubled
+src/salamdr3.cpp	CPathHistory::FillHistoryPopupMenu	buffer	[2*MAX_PATH]	1	path	converted: CSalHeapArray<char, 2 * SAL_MAX_PATH_UTF8>	menu item text with a whole path, its '&' doubled
+src/salamdr3.cpp	CPathHistory::SaveToRegistry	path	[SAL_MAX_PATH_UTF8]	1	path	converted: CSalHeapString	both parts of a history path whole
+src/salamdr3.cpp	CPathHistory::LoadFromRegistry	path	[SAL_MAX_PATH_UTF8]	1	path	converted: CSalHeapArray<char, 2 * SAL_MAX_PATH_UTF8 + 1>	both parts of a history path whole
+src/salamdr3.cpp	CPathHistory::LoadFromRegistry	fsName	[MAX_PATH]	1	text	kept	name of a plug-in file system
+src/salamdr3.cpp	CFileTimeStamps::CopyFilesTo	nameW	[MAX_PATH]	1	path	kept	SHFileOperationW limit of 259 units, tested before the copy
+src/salamdr3.cpp	CFileHistory::FillPopupMenu	name	[SAL_MAX_PATH_UTF8]	1	path	converted: CSalHeapArray<char, 2 * SAL_MAX_PATH_UTF8>	menu item text with a whole path, its '&' doubled
+src/salamdr4.cpp	CViewTemplates::Load	name	[MAX_PATH]	1	text	kept	name of a view template
+src/salamdr4.cpp	-	InternalGetTypeAux3	[SAL_FIND_NAME_U8+4]	1	name	kept	type text made of one name's extension
+src/salamdr4.cpp	CFileHistoryItem::Execute	buff	[MAX_PATH]	1	path	converted: CSalHeapString	name of a history file whole (was an unbounded copy)
+src/salamdr4.cpp	SalOpenExecute	cmdline	[SAL_MODULE_PATH_U8+100]	1	system	kept	command line of the helper next to the program, its name refused when longer
+src/salamdr5.cpp	-	ThreadPath	[SAL_MAX_PATH_UTF8]	1	path	kept	long global, no stack; a longer path is refused before
+src/salamdr5.cpp	-	CheckPathRootWithRetryMsgBox	[MAX_PATH]	1	path	converted: static char[SAL_MAX_PATH_UTF8]	mount point of the not-ready drive, any length
+src/salamdr5.cpp	-	ReadCDVolNameBuffer	[3*MAX_PATH+1]	1	root	kept	drive root in, volume label out
+src/salamdr5.cpp	ThreadCheckPathFBody	threadPath	[SAL_MAX_PATH_UTF8+8]	1	path	converted: CSalHeapString	copy of the tested path owned by the thread
+src/salamdr5.cpp	SalCheckPath	buf	[MAX_PATH+100]	1	text	converted: CSalHeapString	message with the whole path
+src/salamdr5.cpp	SalCheckPath	text	[100+MAX_PATH]	1	text	converted: CSalHeapString	message with the whole path
+src/salamdr5.cpp	SalCheckPath	drive	[MAX_PATH]	1	root	converted: char[SAL_ROOT_PATH_SIZE]	drive letter or share root; a mount point goes to a heap string
+src/salamdr5.cpp	SalParsePath	errBuf	[3*MAX_PATH+300]	1	text	converted: CSalHeapString	message with the whole path
+src/salamdr5.cpp	SalParsePath	fsName	[MAX_PATH]	1	text	kept	name of a plug-in file system
+src/salamdr5.cpp	SalParsePath	root	[MAX_PATH]	1	root	converted: char[SAL_ROOT_PATH_SIZE]	a share root of 259 UTF-16 units fits whole, not 259 bytes
+src/salamdr5.cpp	SalSplitWindowsPath	root	[MAX_PATH]	1	root	converted: char[SAL_ROOT_PATH_SIZE]	a share root of 259 UTF-16 units fits whole, not 259 bytes
+src/salamdr5.cpp	SalSplitWindowsPath	newDirs	[SAL_MAX_PATH_UTF8]	1	path	converted: CSalMaxPathBuffer	target folder of a copy or move, off the stack
+src/salamdr5.cpp	SalSplitWindowsPath	textBuf	[2*MAX_PATH+200]	1	text	converted: CSalHeapString	message with the whole path
+src/salamdr5.cpp	SalSplitWindowsPath	changesRoot	[SAL_MAX_PATH_UTF8]	1	path	converted: CSalMaxPathBuffer	target folder of a copy or move, off the stack
+src/salamdr5.cpp	SalSplitGeneralPath	textBuf	[2*MAX_PATH+200]	1	text	converted: CSalHeapString	message with the whole path
+src/salamdr5.cpp	SalSplitGeneralPath	tmpNewDirs	[SAL_MAX_PATH_UTF8]	1	path	converted: CSalMaxPathBuffer	target folder of a copy or move, off the stack
+src/salamdr5.cpp	CSystemPolicies::LoadList	data	[2*MAX_PATH+1]	1	name	kept	program name from a policy, a name has at most 255 units
+src/salamdr5.cpp	CSystemPolicies::LoadFromRegistry	listKey	[260]	1	text	kept	registry key of the policies
+src/salamdr5.cpp	IsNetworkPath	root	[MAX_PATH]	1	root	converted: char[SAL_ROOT_PATH_SIZE]	a share root of 259 UTF-16 units fits whole, not 259 bytes
+src/salamdr5.cpp	SalGetFolderPathU8	pathW	[MAX_PATH]	1	path	kept	SHGetFolderPathW writes at most 260 units
+src/salamdr5.cpp	GetOurPathInRoamingAPPDATA	pathW	[MAX_PATH]	1	path	kept	SHGetFolderPathW writes at most 260 units
+src/salamdr5.cpp	CreateOurPathInRoamingAPPDATA	path	[MAX_PATH]	1	path	converted: CSalMaxPathBuffer	settings folder whole, also of a CJK profile
+src/salamdr5.cpp	CreateOurPathInRoamingAPPDATA	pathW	[MAX_PATH]	1	path	removed	uses GetOurPathInRoamingAPPDATA now
+src/salamdr6.cpp	CNames::LoadFromClipboard	buff	[MAX_PATH]	1	path	removed	was never used
+src/salamdr6.cpp	CNames::LoadFromClipboard	name	[2*MAX_PATH]	1	path	converted: CSalHeapString	one clipboard line of any length
+src/salamdr6.cpp	CShellExecuteWnd::Create	buff	[2*MAX_PATH]	1	text	kept	window title for diagnostics, cut by design
+src/salamdr6.cpp	IsSambaDrivePath	root	[MAX_PATH]	1	root	converted: char[SAL_ROOT_PATH_SIZE]	a share root of 259 UTF-16 units fits whole, not 259 bytes
+src/salamdr6.cpp	IsSambaDrivePath	fsName	[MAX_PATH]	1	root	kept	file system name
+src/salamdr6.cpp	SafeGetOpenFileName	initDir	[MAX_PATH]	1	path	kept	code-page dialog structure of the plug-in interface
+src/salamdr6.cpp	SafeGetOpenFileName	initDirU8	[SAL_MAX_PATH_UTF8]	1	path	converted: CSalMaxPathBuffer	Documents folder whole, off the stack
+src/salamdr6.cpp	SafeGetSaveFileName	initDir	[MAX_PATH]	1	path	kept	code-page dialog structure of the plug-in interface
+src/salamdr6.cpp	SafeGetSaveFileName	initDirU8	[SAL_MAX_PATH_UTF8]	1	path	converted: CSalMaxPathBuffer	Documents folder whole, off the stack
+src/salamdr6.cpp	SafeGetSaveFileNameW	initDir	[SAL_MAX_PATH_UTF8]	1	path	converted: CSalMaxPathBuffer	Documents folder whole, off the stack
+src/salamdr6.cpp	SafeGetSaveFileNameW	initDirW	[MAX_PATH]	1	path	kept	start folder of the common dialog after a refusal, emptied when longer than 259 units
+src/salamdr6.cpp	SafeGetOpenFileNameW	initDir	[SAL_MAX_PATH_UTF8]	1	path	converted: CSalMaxPathBuffer	Documents folder whole, off the stack
+src/salamdr6.cpp	SafeGetOpenFileNameW	initDirW	[MAX_PATH]	1	path	kept	start folder of the common dialog after a refusal, emptied when longer than 259 units
+src/salamdr6.cpp	GetIfPathIsInaccessibleGoTo	winPath	[MAX_PATH]	1	system	kept	folder of Windows
+src/salamdr7.cpp	IsPathOnSSD	guidPath	[MAX_PATH]	1	root	kept	volume GUID path
+src/salamdr7.cpp	GetResolvedPathMountPointAndGUID	resolvedPath	[MAX_PATH]	1	path	converted: CSalMaxPathBuffer	mount point of the whole path
+src/salamdr7.cpp	GetResolvedPathMountPointAndGUID	rootPath	[MAX_PATH]	1	root	converted: char[SAL_ROOT_PATH_SIZE]	a share root of 259 UTF-16 units fits whole, not 259 bytes
+src/salamdr7.cpp	GetResolvedPathMountPointAndGUID	netPath	[MAX_PATH]	1	path	converted: CSalMaxPathBuffer	mount point of the whole path
+src/salamdr7.cpp	GetResolvedPathMountPointAndGUID	guidP	[MAX_PATH]	1	root	kept	volume GUID path
+src/salamdr7.cpp	GetResolvedPathMountPointAndGUID	mp	[MAX_PATH]	1	path	converted: CSalMaxPathBuffer	walk result kept whole, joined into resolvedPath
+src/shares.cpp	CSharesItem::CSharesItem	buff	[MAX_PATH]	1	path	converted: CSalMaxPathBuffer	shared folder whole
+src/shares.cpp	CShares::Refresh	netname	[3*MAX_PATH]	1	text	kept	share name or comment at three bytes a character
+src/shares.cpp	CShares::Refresh	remark	[3*MAX_PATH]	1	text	kept	share name or comment at three bytes a character
+src/shares.cpp	CShares::Refresh	path	[MAX_PATH]	1	path	converted: SalWToU8Alloc	shared folder whole, always UTF-8
+src/shares.cpp	CShares::GetUNCPath	unc	[2*MAX_PATH]	1	path	converted: CSalMaxPathBuffer	UNC form of any length the caller's buffer takes
+src/shares.cpp	CUncSharesJob::Start	unc	[MAX_PATH+3]	1	root	converted: CSalHeapString	server name whole
+src/snooper.cpp	SnoopFindFirstChange	flag	[MAX_PATH]	1	system	kept	file named by a probe, Debug build only
+src/snooper.cpp	AddDirectory	pathCopy	[3*MAX_PATH]	1	path	converted: CSalHeapString / heap wide copy	converted by the lead: watched path of any length
+src/snooper.cpp	AddDirectory	wPath	[3*MAX_PATH]	1	path	converted: CSalHeapString / heap wide copy	converted by the lead: watched path of any length
+src/snooper.cpp	ChangeDirectory	newPathCopy	[3*MAX_PATH]	2	path	converted: CSalHeapString / heap wide copy	converted by the lead: watched path of any length
+src/snooper.cpp	ChangeDirectory	wNewPath	[3*MAX_PATH]	2	path	converted: CSalHeapString / heap wide copy	converted by the lead: watched path of any length
+src/bugreprt.cpp	CCallStack::PrintBugReport	volumeNameW	[MAX_PATH+1]	1	system	kept	module, OS or drive text of the crash report, no allocation there
+src/bugreprt.cpp	CCallStack::PrintBugReport	fileSystemNameW	[MAX_PATH+1]	1	system	kept	module, OS or drive text of the crash report, no allocation there
+src/salamdr1.cpp	-	OpenReadmeInNotepad	[SAL_MAX_PATH_UTF8]	1	path	kept	long global, no stack
+src/salamdr1.cpp	HasTheSameRootPathAndVolume	root	[SAL_ROOT_PATH_SIZE]	1	root	kept	a share root of 259 UTF-16 units fits, a longer one is cut at a whole character
+src/salamdr1.cpp	PathsAreOnTheSameVolume	root1	[SAL_ROOT_PATH_SIZE]	1	root	kept	a share root of 259 UTF-16 units fits, a longer one is cut at a whole character
+src/salamdr1.cpp	PathsAreOnTheSameVolume	root2	[SAL_ROOT_PATH_SIZE]	1	root	kept	a share root of 259 UTF-16 units fits, a longer one is cut at a whole character
+src/salamdr2.cpp	MyGetDriveType	root	[SAL_ROOT_PATH_SIZE]	1	root	kept	a share root of 259 UTF-16 units fits, a longer one is cut at a whole character
+src/salamdr3.cpp	SalGetTempFileName	tmpDirW	[MAX_PATH+2]	1	path	kept	GetTempPathW returns at most 261 units, a longer TMP is not usable in Windows
+src/salamdr3.cpp	CheckAndCreateDirectory	root	[SAL_ROOT_PATH_SIZE]	1	root	kept	a share root of 259 UTF-16 units fits, a longer one is cut at a whole character
+src/salamdr3.cpp	CPathHistoryItem::CPathHistoryItem	root	[SAL_ROOT_PATH_SIZE]	1	root	kept	a share root of 259 UTF-16 units fits, a longer one is cut at a whole character
+src/salamdr5.cpp	-	CheckPathRootWithRetryMsgBox	[SAL_MAX_PATH_UTF8]	1	path	kept	long global, no stack
+src/salamdr5.cpp	SalCheckPath	drive	[SAL_ROOT_PATH_SIZE]	1	root	kept	drive letter or share root, every known one fits
+src/salamdr5.cpp	SalParsePath	root	[SAL_ROOT_PATH_SIZE]	1	root	kept	a share root of 259 UTF-16 units fits, a longer one is cut at a whole character
+src/salamdr5.cpp	SalSplitWindowsPath	root	[SAL_ROOT_PATH_SIZE]	1	root	kept	a share root of 259 UTF-16 units fits, a longer one is cut at a whole character
+src/salamdr5.cpp	IsNetworkPath	root	[SAL_ROOT_PATH_SIZE]	1	root	kept	a share root of 259 UTF-16 units fits, a longer one is cut at a whole character
+src/salamdr6.cpp	IsSambaDrivePath	root	[SAL_ROOT_PATH_SIZE]	1	root	kept	a share root of 259 UTF-16 units fits, a longer one is cut at a whole character
+src/salamdr7.cpp	GetResolvedPathMountPointAndGUID	rootPath	[SAL_ROOT_PATH_SIZE]	1	root	kept	a share root of 259 UTF-16 units fits, a longer one is cut at a whole character

@@ -1703,8 +1703,6 @@ CCmpDirProgressDialog::CCmpDirProgressDialog(HWND hParent, BOOL hasProgress, CIT
     : CCommonDialog(HLanguage, hasProgress ? IDD_CMPDIR_PROGRESS : IDD_CMPDIR_PROGRESS2, hParent, ooStatic)
 {
     HasProgress = hasProgress;
-    DelayedSource[0] = 0;
-    DelayedTarget[0] = 0;
     DelayedSourceDirty = FALSE;
     DelayedTargetDirty = FALSE;
     Source = NULL;
@@ -1722,13 +1720,13 @@ CCmpDirProgressDialog::CCmpDirProgressDialog(HWND hParent, BOOL hasProgress, CIT
 
 void CCmpDirProgressDialog::SetSource(const char* text)
 {
-    lstrcpyn(DelayedSource, text, 2 * MAX_PATH);
+    DelayedSource.Copy(text); // low memory: shown empty
     DelayedSourceDirty = TRUE;
 }
 
 void CCmpDirProgressDialog::SetTarget(const char* text)
 {
-    lstrcpyn(DelayedTarget, text, 2 * MAX_PATH);
+    DelayedTarget.Copy(text);
     DelayedTargetDirty = TRUE;
 }
 
@@ -1800,14 +1798,14 @@ void CCmpDirProgressDialog::FlushDataToControls()
     // text
     if (DelayedSourceDirty && Source != NULL)
     {
-        Source->SetText(DelayedSource);
+        Source->SetText(DelayedSource.Text());
         DelayedSourceDirty = FALSE;
     }
 
     // text
     if (DelayedTargetDirty && Target != NULL)
     {
-        Target->SetText(DelayedTarget);
+        Target->SetText(DelayedTarget.Text());
         DelayedTargetDirty = FALSE;
     }
 
@@ -2359,7 +2357,10 @@ CErrorCopyingDirTimeDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 CDriveSelectErrDlg::CDriveSelectErrDlg(HWND parent, const char* errText, const char* drvPath) : CCommonDialog(HLanguage, IDD_DRIVESELECTERR, parent)
 {
     ErrText = errText;
-    lstrcpyn(DrvPath, drvPath, MAX_PATH);
+    if (DrvPath != NULL)
+        lstrcpyn(DrvPath, drvPath, DrvPath.Size()); // feature 525: whole (was cut at 259 bytes = another folder was tested)
+    else
+        TRACE_E(LOW_MEMORY);
     CounterForAllowedUseOfTimer = 5 * 60; // try for at most 5 minutes, then let the user press Retry (prevents drive hammering)
 }
 
@@ -2379,13 +2380,14 @@ CDriveSelectErrDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
         // check whether periodic drive readiness tests make sense (except for noisy floppies and network drives which may be slow)
         BOOL setTimer = TRUE;
-        UINT drvType = MyGetDriveType(DrvPath);
+        CSalMaxPathBuffer root;
+        BOOL lowMem = root == NULL || DrvPath == NULL; // no periodic tests, the user presses Retry
+        UINT drvType = lowMem ? DRIVE_UNKNOWN : MyGetDriveType(DrvPath);
         // WARNING: unfortunately mountpoints return DRIVE_NO_ROOT_DIR when no media is inserted, unbelievable ... so
         // I had to keep periodic tests even when drvType == DRIVE_NO_ROOT_DIR
         if (drvType == DRIVE_REMOVABLE || drvType == DRIVE_CDROM || drvType == DRIVE_NO_ROOT_DIR)
         {
-            char root[MAX_PATH];
-            GetRootPath(root, DrvPath);
+            GetRootPath(root, DrvPath, root.Size());
             switch (SalGetDriveTypeU8(root))
             {
             case DRIVE_REMOVABLE: // check whether it's a floppy disk (probably can't be in a mount point, so this is enough)
@@ -2409,7 +2411,7 @@ CDriveSelectErrDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
             case DRIVE_FIXED: // mount-point, determine the root of removable drive
             {
-                if (!GetCurrentLocalReparsePoint(DrvPath, root))
+                if (!GetCurrentLocalReparsePoint(DrvPath, root, NULL, root.Size()))
                     setTimer = FALSE; // can't be a mount-point, no periodic tests
                 break;
             }
@@ -2418,7 +2420,7 @@ CDriveSelectErrDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 setTimer = FALSE;
                 break; // no idea what's going on, we better skip periodic tests
             }
-            lstrcpyn(DrvPath, root, MAX_PATH);
+            lstrcpyn(DrvPath, root, DrvPath.Size());
         }
         else
             setTimer = FALSE; // most likely a network connection
@@ -2438,15 +2440,14 @@ CDriveSelectErrDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             // drive accessibility is tested using FindFirstFile because SalGetFileAttributes
             // always succeeds on junction-points (directory attributes are unrelated to content)
             BOOL ok = FALSE;
-            char fileName[MAX_PATH + 10];
-            lstrcpyn(fileName, DrvPath, MAX_PATH + 10);
-            if (SalPathAppend(fileName, "*", MAX_PATH + 10))
+            CSalHeapString fileName;
+            if (fileName.Copy(DrvPath.Get(), 10) && SalPathAppend(fileName.Get(), "*", fileName.Size()))
             {
                 // feature 069 (F-P1-21): DrvPath is a UTF-8 path, so on a drive whose root path is
                 // not ASCII the ANSI probe reported the drive as inaccessible
                 WIN32_FIND_DATAW fileData;
                 HANDLE search;
-                search = SalFindFirstFile(fileName, &fileData); // registers with HANDLES itself
+                search = SalFindFirstFile(fileName.Text(), &fileData); // registers with HANDLES itself
                 if (search == INVALID_HANDLE_VALUE)
                 {
                     DWORD err = GetLastError();

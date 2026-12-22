@@ -72,9 +72,14 @@ BOOL CFilesWindow::DeleteThroughRecycleBin(int* selection, int selCount, CFileDa
     int i = 0;
     // feature 454 (FR-030): in a tree the items' own folder (all in one, FR-032) and their own names;
     // the whole folder is checked for components the Recycle Bin trims, not only the root
-    char itemsFolder[SAL_MAX_PATH_UTF8];
+    CSalMaxPathBuffer itemsFolder;
+    if (itemsFolder.Get() == NULL)
+    {
+        TRACE_E(LOW_MEMORY);
+        return FALSE; // nothing is deleted
+    }
     int treeSkip = 0;
-    if (!TreeItemsFolder(MainWindow->HWindow, selCount, selection, oneFile, itemsFolder, SAL_MAX_PATH_UTF8, &treeSkip))
+    if (!TreeItemsFolder(MainWindow->HWindow, selCount, selection, oneFile, itemsFolder, itemsFolder.Size(), &treeSkip))
         return FALSE;
     // feature 518: no length refusal here any more - the byte test (MAX_PATH bytes of UTF-8) refused
     // folders Windows takes (140 Cyrillic letters = 270 bytes), and the real limit of the Recycle
@@ -82,7 +87,7 @@ BOOL CFilesWindow::DeleteThroughRecycleBin(int* selection, int selCount, CFileDa
     std::string path;
     try
     {
-        path = itemsFolder;
+        path = itemsFolder.Get();
         if (path.empty() || path.back() != '\\')
             path += '\\';
     }
@@ -297,6 +302,15 @@ void CFilesWindow::FilesAction(CActionType type, CFilesWindow* target, int count
         if (CheckPath(TRUE) != ERROR_SUCCESS)
             return; // the source is always the current directory
 
+        CSalMaxPathBuffer srcFolderBuf, pathBuf; // the items' folder; the target of copy/move
+        char* srcFolder = srcFolderBuf.Get();
+        char* path = pathBuf.Get();
+        if (srcFolder == NULL || path == NULL)
+        {
+            TRACE_E(LOW_MEMORY);
+            return;
+        }
+
         if (type != atCountSize && countSizeMode != 0)
             countSizeMode = 0; // just to be sure (only countSizeMode is checked later)
 
@@ -405,7 +419,7 @@ void CFilesWindow::FilesAction(CActionType type, CFilesWindow* target, int count
         //---  feature 454 (FR-030): the folder the items are in - the panel path outside a tree; in a
         //     tree the one folder of the selected (or focused) items, their own names are Name + treeSkip.
         //     Counting the sizes of all folders (countSizeMode 2) reads each folder where it is.
-        char srcFolder[SAL_MAX_PATH_UTF8];
+
         int treeSkip = 0;
         lstrcpyn(srcFolder, GetPath(), SAL_MAX_PATH_UTF8);
         if (IsTreeActive() && countSizeMode != 2)
@@ -430,7 +444,7 @@ void CFilesWindow::FilesAction(CActionType type, CFilesWindow* target, int count
         }
 
         //---  build the target path for copy/move
-        char path[SAL_MAX_PATH_UTF8]; // long-path capable (feature 014); non-recursive frame
+
         // feature 454 (FR-033): a tree in the target panel takes its focused folder (or the focused
         // file's folder), not its root
         if (target->Is(ptDisk) && target->IsTreeActive())
@@ -583,7 +597,7 @@ void CFilesWindow::FilesAction(CActionType type, CFilesWindow* target, int count
                     if (linkPath.Get() != NULL && (int)strlen(GetPath()) < linkPath.Size())
                     {
                         strcpy(linkPath.Get(), GetPath());
-                        ResolveSubsts(linkPath.Get()); // (a path over MAX_PATH stays as it is)
+                        ResolveSubsts(linkPath.Get(), linkPath.Size());
                         linkPathOk = SalPathAppend(linkPath.Get(), f->Name, linkPath.Size());
                     }
                     if (linkPathOk && GetReparsePointDestination(linkPath.Get(), NULL, 0, &repPointType, TRUE))
@@ -650,7 +664,7 @@ void CFilesWindow::FilesAction(CActionType type, CFilesWindow* target, int count
             criteria = *CopyMoveOptions.Get();
         CCriteriaData* criteriaPtr = NULL; // pointer to 'criteria'; if NULL, they are ignored
         BOOL copyToExistingDir = FALSE;
-        char nextFocus[MAX_PATH + 200]; // + 200 is a reserve (Windows can create paths longer than MAX_PATH)
+        char nextFocus[SAL_FIND_NAME_U8]; // one component, as NextFocusName
         nextFocus[0] = 0;
         char* mask = NULL;
         switch (type)
@@ -697,11 +711,11 @@ void CFilesWindow::FilesAction(CActionType type, CFilesWindow* target, int count
                 int pathType;
                 BOOL pathIsDir;
                 char* secondPart;
-                char textBuf[2 * MAX_PATH + 200];
+
                 if (ParsePath(path, pathType, pathIsDir, secondPart,
                               type == atCopy ? LoadStr(IDS_ERRORCOPY) : LoadStr(IDS_ERRORMOVE),
                               count <= 1 ? nextFocus : NULL, NULL, SAL_MAX_PATH_UTF8,
-                              srcFolder)) // feature 454: a relative target is next to the items
+                              srcFolder, _countof(nextFocus))) // feature 454: a relative target is next to the items
                 {
                     // use 'if' instead of a 'switch' to ensure that 'break' and 'continue' work correctly
                     if (pathType == PATH_TYPE_WINDOWS) // Windows path (drive + UNC)
@@ -949,8 +963,9 @@ void CFilesWindow::FilesAction(CActionType type, CFilesWindow* target, int count
                             }
                             else
                             {
-                                _snprintf_s(textBuf, _TRUNCATE, LoadStrU8(IDS_FILEERRORFORMAT), path, GetErrorText(err));
-                                SalMessageBox(HWindow, textBuf,
+                                CSalHeapString text;
+                                text.Printf(LoadStrU8(IDS_FILEERRORFORMAT), path, GetErrorText(err));
+                                SalMessageBox(HWindow, SalBuiltMsgText(text),
                                               (type == atCopy) ? LoadStr(IDS_ERRORCOPY) : LoadStr(IDS_ERRORMOVE),
                                               MB_OK | MB_ICONEXCLAMATION);
                                 if (hasPath)
@@ -1549,6 +1564,14 @@ void CFilesWindow::EmailFiles()
     if (!Is(ptDisk))
         return;
 
+    CSalMaxPathBuffer pathBuf; // holds GetPath()+name
+    char* path = pathBuf.Get();
+    if (path == NULL)
+    {
+        TRACE_E(LOW_MEMORY);
+        return;
+    }
+
     BeginStopRefresh(); // the snooper takes a break
 
     if (!FilesActionInProgress)
@@ -1580,7 +1603,7 @@ void CFilesWindow::EmailFiles()
                         indexes[0] = GetCaretIndex();
 
                     CFileData* f;
-                    char path[SAL_MAX_PATH_UTF8]; // holds GetPath()+name; long-path capable (feature 027; was MAX_PATH)
+
                     int l = (int)strlen(GetPath());
                     memmove(path, GetPath(), l);
                     if (path[l - 1] != '\\')

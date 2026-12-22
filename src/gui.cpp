@@ -623,11 +623,11 @@ BOOL CStaticText::SetTextToDblQuotesIfNeeded(const char* text)
     if (text != NULL)
     {
         int len = (int)strlen(text);
-        if (len > 0 && (text[0] <= ' ' || text[len - 1] <= ' ') && len < 2 * MAX_PATH)
+        if (len > 0 && (text[0] <= ' ' || text[len - 1] <= ' '))
         {
-            char buf[2 * MAX_PATH + 2];
-            sprintf(buf, "\"%s\"", text); // spaces at the beginning and end will be visible in quotes (otherwise they are invisible)
-            return SetText(buf);
+            CSalHeapString buf;
+            if (buf.Printf("\"%s\"", text)) // spaces at the beginning and end will be visible in quotes (otherwise they are invisible)
+                return SetText(buf.Text());
         }
     }
     return SetText(text);
@@ -1290,7 +1290,6 @@ CStaticText::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 CHyperLink::CHyperLink(HWND hDlg, int ctrlID, DWORD flags)
     : CStaticText(hDlg, ctrlID, flags)
 {
-    File[0] = 0;
     Command = 0;
     HDialog = hDlg;
 
@@ -1303,7 +1302,8 @@ CHyperLink::CHyperLink(HWND hDlg, int ctrlID, DWORD flags)
 void CHyperLink::SetActionOpen(const char* file)
 {
     EnableHintToolTip(FALSE);
-    lstrcpyn(File, file, MAX_PATH);
+    if (!File.Copy(file) && file != NULL) // the click then opens nothing
+        TRACE_E(LOW_MEMORY);
 }
 
 void CHyperLink::SetActionPostCommand(WORD command)
@@ -1324,12 +1324,12 @@ BOOL CHyperLink::SetActionShowHint(const char* text)
 BOOL CHyperLink::ExecuteIt()
 {
     BOOL ret = TRUE;
-    if (File[0] != 0)
+    if (File.Text()[0] != 0)
     {
         // do not switch to shellExecuteWnd, we use BugReport
         // W launch: 'File' is UTF-8 and may hold names outside the ACP (feature 004)
         int err;
-        WCHAR* fileW = SalU8ToWAlloc(File, -1);
+        WCHAR* fileW = SalU8ToWAlloc(File.Text(), -1);
         if (fileW != NULL)
         {
             err = (int)(INT_PTR)ShellExecuteW(HWindow, L"open", fileW, NULL, NULL, SW_SHOWNORMAL);

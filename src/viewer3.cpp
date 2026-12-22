@@ -16,6 +16,7 @@
 #include "salsafereplace.h" // feature 173
 #include "salviewfind.h"    // feature 446
 #include "salloopclose.h"   // feature 515
+#include "salpathfits.h"    // feature 525
 
 BOOL ViewerActive(HWND hwnd)
 {
@@ -1155,11 +1156,17 @@ CViewerWindow::WindowProcBody(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 return 0;
             // feature 172: a wide dialog - the code-page one returned code-page bytes, which the
             // viewer (UTF-8) could not open for any name with a letter outside ASCII
-            WCHAR fileW[2 * MAX_PATH];
-            fileW[0] = 0;
-            WCHAR currentDirW[MAX_PATH]; // CurrentDir is UTF-8 of fewer than MAX_PATH bytes
-            if (CurrentDir[0] == 0 || SalU8ToW(CurrentDir, -1, currentDirW, _countof(currentDirW)) == 0)
-                currentDirW[0] = 0;
+            // feature 525: any name the dialog returns (it took 519 units)
+            CSalHeapArray<WCHAR, SAL_MAX_PATH_W + 1> fileW;
+            CSalMaxPathBuffer file;
+            if (fileW.Get() == NULL || file.Get() == NULL)
+            {
+                TRACE_E(LOW_MEMORY);
+                SalMessageBox(HWindow, GetErrorText(ERROR_NOT_ENOUGH_MEMORY), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+                return 0;
+            }
+            // the viewed file's folder, when the dialog takes it (a classic path of 259 units, was 259 bytes)
+            WCHAR* currentDirW = CurrentDir.Size() > 0 && SalPathFitsU8(CurrentDir.Get(), SAL_PATHFIT_CLASSIC) ? SalU8ToWAlloc(CurrentDir.Get()) : NULL;
             WCHAR filterW[500];
             lstrcpynW(filterW, LoadStrW(IDS_VIEWERFILTER), _countof(filterW));
             for (WCHAR* f = filterW; *f != 0; f++) // create a double-null-terminated list
@@ -1171,15 +1178,16 @@ CViewerWindow::WindowProcBody(UINT uMsg, WPARAM wParam, LPARAM lParam)
             ofn.hwndOwner = HWindow;
             ofn.lpstrFilter = filterW;
             ofn.lpstrFile = fileW;
-            ofn.nMaxFile = _countof(fileW);
+            ofn.nMaxFile = fileW.Size();
             ofn.nFilterIndex = 1;
-            ofn.lpstrInitialDir = currentDirW[0] != 0 ? currentDirW : NULL;
+            ofn.lpstrInitialDir = currentDirW;
             ofn.Flags = OFN_PATHMUSTEXIST | OFN_FILEMUSTEXIST | OFN_HIDEREADONLY;
 
-            char file[3 * 2 * MAX_PATH + 1]; // UTF-8 of any name the dialog returns
-            if (SafeGetOpenFileNameW(&ofn) && SalWToU8(fileW, -1, file, sizeof(file)) != 0)
+            BOOL picked = SafeGetOpenFileNameW(&ofn);
+            free(currentDirW);
+            if (picked && SalWToU8(fileW, -1, file, file.Size()) != 0)
             {
-                if (SalGetFullName(file, NULL, NULL, NULL, NULL, sizeof(file)))
+                if (SalGetFullName(file, NULL, NULL, NULL, NULL, file.Size()))
                 {
                     if (Lock != NULL)
                     {
@@ -1202,8 +1210,13 @@ CViewerWindow::WindowProcBody(UINT uMsg, WPARAM wParam, LPARAM lParam)
             BOOL ok = FALSE;
             BOOL srcBusy = FALSE;
             BOOL noMoreFiles = FALSE;
-            char fileName[SAL_MAX_PATH_UTF8]; // long-path capable (feature 012)
-            fileName[0] = 0;
+            CSalMaxPathBuffer fileName; // long-path capable (feature 012)
+            if (fileName.Get() == NULL)
+            {
+                TRACE_E(LOW_MEMORY);
+                SalMessageBox(HWindow, GetErrorText(ERROR_NOT_ENOUGH_MEMORY), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+                return 0;
+            }
             int enumFileNamesLastFileIndex = EnumFileNamesLastFileIndex;
             if (LOWORD(wParam) == CM_PREVFILE || LOWORD(wParam) == CM_PREVSELFILE || LOWORD(wParam) == CM_LASTFILE)
             {
@@ -1991,15 +2004,23 @@ CViewerWindow::WindowProcBody(UINT uMsg, WPARAM wParam, LPARAM lParam)
                     end = FileSize;
                 }
 
+                // feature 525: any name the dialog returns (it took 519 units), its folder and the temporary file
+                CSalHeapArray<WCHAR, SAL_MAX_PATH_W + 1> fileNameW;
+                CSalMaxPathBuffer fileName, tmpFile, path;
+                if (fileNameW.Get() == NULL || fileName.Get() == NULL || tmpFile.Get() == NULL || path.Get() == NULL)
+                {
+                    TRACE_E(LOW_MEMORY);
+                    SalMessageBox(HWindow, GetErrorText(ERROR_NOT_ENOUGH_MEMORY), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+                    return 0;
+                }
+
             ENTER_AGAIN:
 
                 // feature 172: a wide dialog - the code-page one refused a name with any letter
                 // outside ASCII (its code-page bytes are not UTF-8: error 123) and showed the
                 // suggested UTF-8 name as code-page characters
-                constexpr int copyNameU8Size = 3 * 2 * MAX_PATH + 1; // UTF-8 of any name the dialog returns
-                WCHAR fileNameW[2 * MAX_PATH];
-                if (SalU8ToW(FileName, -1, fileNameW, _countof(fileNameW)) == 0) // the viewed file's name
-                    fileNameW[0] = 0;                                            // does not fit: no suggestion
+                if (SalU8ToW(FileName, -1, fileNameW, 2 * MAX_PATH) == 0) // the viewed file's name
+                    fileNameW[0] = 0;                                     // longer: no suggestion (the dialog refuses to open with it)
                 WCHAR filterW[500];
                 lstrcpynW(filterW, LoadStrW(IDS_VIEWERFILTER), _countof(filterW));
                 for (WCHAR* f = filterW; *f != 0; f++) // create a double-null-terminated list
@@ -2013,16 +2034,15 @@ CViewerWindow::WindowProcBody(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 ofn.hwndOwner = HWindow;
                 ofn.lpstrFilter = filterW;
                 ofn.lpstrFile = fileNameW;
-                ofn.nMaxFile = _countof(fileNameW);
+                ofn.nMaxFile = fileNameW.Size();
                 ofn.nFilterIndex = 1;
                 ofn.lpstrTitle = titleW;
                 ofn.Flags = OFN_PATHMUSTEXIST | OFN_HIDEREADONLY | OFN_LONGNAMES | OFN_NOCHANGEDIR;
 
-                char fileName[copyNameU8Size];
-                if (SafeGetSaveFileNameW(&ofn) && SalWToU8(fileNameW, -1, fileName, sizeof(fileName)) != 0)
+                if (SafeGetSaveFileNameW(&ofn) && SalWToU8(fileNameW, -1, fileName, fileName.Size()) != 0)
                 {
                     int errTextID;
-                    if (!SalGetFullName(fileName, &errTextID, NULL, NULL, NULL, sizeof(fileName)))
+                    if (!SalGetFullName(fileName, &errTextID, NULL, NULL, NULL, fileName.Size()))
                     {
                         SalMessageBox(HWindow, LoadStr(errTextID), LoadStr(IDS_ERRORTITLE),
                                       MB_OK | MB_ICONEXCLAMATION);
@@ -2041,8 +2061,8 @@ CViewerWindow::WindowProcBody(UINT uMsg, WPARAM wParam, LPARAM lParam)
                     if (attr != 0xFFFFFFFF)
                     {
                         CSalHeapString text; // feature 172: the whole UTF-8 name (MAX_PATH + 300 could cut it)
-                        text.Printf(LoadStrU8(IDS_FILEALREADYEXIST), fileName);
-                        int res = SalMessageBox(HWindow, text.Size() > 0 ? text.Get() : fileName, LoadStr(IDS_VIEWERTITLE),
+                        text.Printf(LoadStrU8(IDS_FILEALREADYEXIST), fileName.Get());
+                        int res = SalMessageBox(HWindow, text.Size() > 0 ? text.Get() : fileName.Get(), LoadStr(IDS_VIEWERTITLE),
                                                 MB_YESNOCANCEL | MB_ICONQUESTION | MB_DEFBUTTON2);
                         if (res == IDNO)
                             goto ENTER_AGAIN;
@@ -2052,9 +2072,7 @@ CViewerWindow::WindowProcBody(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
                     HCURSOR oldCur = SetCursor(LoadCursor(NULL, IDC_WAIT));
 
-                    char tmpFile[copyNameU8Size];
                     char* endBackSlash = strrchr(fileName, '\\');
-                    char path[copyNameU8Size];
                     if (endBackSlash != NULL)
                     {
                         if (attr != 0xFFFFFFFF) // file overwrite -> do it via a temp file (because of self-overwrite)
@@ -2064,7 +2082,7 @@ CViewerWindow::WindowProcBody(UINT uMsg, WPARAM wParam, LPARAM lParam)
                         }
                         else
                             strcpy(tmpFile, fileName);
-                        if (attr == 0xFFFFFFFF || SalGetTempFileName(path, "sal", tmpFile, TRUE, (int)sizeof(tmpFile)))
+                        if (attr == 0xFFFFFFFF || SalGetTempFileName(path, "sal", tmpFile, TRUE, tmpFile.Size()))
                         {
                             HANDLE file = SalCreateFile(tmpFile, GENERIC_WRITE,
                                                         FILE_SHARE_READ, NULL,
@@ -2138,8 +2156,8 @@ CViewerWindow::WindowProcBody(UINT uMsg, WPARAM wParam, LPARAM lParam)
                                             if (rr == srrLeftAtTemp) // the target is gone: the temporary file holds the only copy
                                             {
                                                 CSalHeapString text;
-                                                text.Printf(LoadStrU8(IDS_VIEWERCOPYKEPTTEMP), fileName, GetErrorText(err), tmpFile);
-                                                SalMessageBox(HWindow, text.Size() > 0 ? text.Get() : tmpFile,
+                                                text.Printf(LoadStrU8(IDS_VIEWERCOPYKEPTTEMP), fileName.Get(), GetErrorText(err), tmpFile.Get());
+                                                SalMessageBox(HWindow, text.Size() > 0 ? text.Get() : tmpFile.Get(),
                                                               LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
                                             }
                                             else
@@ -2154,7 +2172,7 @@ CViewerWindow::WindowProcBody(UINT uMsg, WPARAM wParam, LPARAM lParam)
                                 }
 
                                 // notify the change on the path (our file has appeared)
-                                strcpy_s(path, fileName); // the same size: never cut (feature 172)
+                                strcpy(path, fileName); // the same size: never cut (feature 172)
                                 CutDirectory(path);
                                 if (MainWindow != NULL)
                                     MainWindow->PostChangeOnPathNotification(path, FALSE);
@@ -3596,10 +3614,12 @@ CViewerWindow::WindowProcBody(UINT uMsg, WPARAM wParam, LPARAM lParam)
                     BOOL ok = FALSE;
                     BOOL srcBusy = FALSE;
                     BOOL noMoreFiles = FALSE;
-                    char fileName[SAL_MAX_PATH_UTF8]; // long-path capable (feature 012)
-                    fileName[0] = 0;
+                    CSalMaxPathBuffer fileName; // long-path capable (feature 012); low memory: the commands stay grayed
                     int enumFileNamesLastFileIndex = EnumFileNamesLastFileIndex;
-                    ok = GetPreviousFileNameForViewer(EnumFileNamesSourceUID,
+                    if (fileName.Get() == NULL)
+                        TRACE_E(LOW_MEMORY);
+                    else
+                        ok = GetPreviousFileNameForViewer(EnumFileNamesSourceUID,
                                                       &enumFileNamesLastFileIndex,
                                                       FileName, FALSE, TRUE,
                                                       fileName, &noMoreFiles,

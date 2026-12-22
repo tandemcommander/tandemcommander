@@ -20,6 +20,7 @@
 #include "salshortname.h" // feature 204
 #include "common/sallonglimits.h" // feature 524
 #include "salsafereplace.h"        // feature 524: Copy Selected To replaces a long target safely
+#include "common/salpathfits.h" // feature 525
 
 CUserMenuIconBkgndReader UserMenuIconBkgndReader;
 
@@ -308,40 +309,32 @@ WCHAR* SalClassicPathWAlloc(const char* pathU8)
 
 BOOL SalGetTempFileName(const char* path, const char* prefix, char* tmpName, BOOL file, int tmpNameSize)
 {
-    char tmpDirStack[MAX_PATH + 10];
-    char* tmpDir = tmpDirStack;
-    char* end = tmpDir + MAX_PATH + 10;
-    int limit = MAX_PATH; // the result with its terminator must fit this many bytes
-    // feature 097: a base path of MAX_PATH bytes or more, for a caller whose 'tmpName' holds it;
-    // feature 524: also a shorter base whose name would pass MAX_PATH bytes (a folder of about 250
-    // bytes failed while one of 260 worked)
-    struct CTmpDirFree
+    // the result with its terminator must fit this many bytes (feature 097: the caller's buffer;
+    // feature 525: also in the TEMP folder)
+    int limit = tmpNameSize;
+    const int tmpDirMax = 3 * (MAX_PATH + 2); // the TEMP and the system folder as UTF-8
+    CSalHeapString tmpDirBuf;                 // the folder, the prefix and "XXXXXXXX.tmp" always fit
+    if (!tmpDirBuf.Copy(path != NULL ? path : "", (path != NULL ? 0 : tmpDirMax) + strlen(prefix) + 20))
     {
-        char* P;
-        ~CTmpDirFree() { free(P); }
-    } tmpDirFree = {NULL};
-    if (path != NULL && tmpNameSize > MAX_PATH && strlen(path) + strlen(prefix) + 14 >= MAX_PATH)
-    {
-        size_t need = strlen(path) + MAX_PATH + 10;
-        tmpDirFree.P = (char*)malloc(need);
-        if (tmpDirFree.P == NULL)
-        {
-            TRACE_E(LOW_MEMORY);
-            SetLastError(ERROR_NOT_ENOUGH_MEMORY);
-            return FALSE;
-        }
-        tmpDir = tmpDirFree.P;
-        end = tmpDir + need;
-        limit = tmpNameSize < (int)need ? tmpNameSize : (int)need; // never past the block (a long 'prefix')
+        TRACE_E(LOW_MEMORY);
+        SetLastError(ERROR_NOT_ENOUGH_MEMORY);
+        return FALSE;
     }
+    char* tmpDir = tmpDirBuf.Get();
     if (path == NULL)
     {
         // W API + convert: the A variants return CP_ACP bytes, which the
         // UTF-8-consuming SalCreateFile/SalCreateDirectory below reject for a
         // non-ASCII %TEMP% (feature 063, contract C5)
-        WCHAR tmpDirW[MAX_PATH];
-        if (!GetTempPathW(MAX_PATH, tmpDirW) ||
-            SalWToU8(tmpDirW, -1, tmpDir, MAX_PATH + 10) == 0)
+        WCHAR tmpDirW[MAX_PATH + 2]; // GetTempPathW gives at most MAX_PATH + 1 units (measured: with a longer TMP the call itself hangs)
+        DWORD tmpDirLen = GetTempPathW(_countof(tmpDirW), tmpDirW);
+        if (tmpDirLen >= _countof(tmpDirW))
+        {
+            tmpDirLen = 0; // nothing was stored
+            SetLastError(ERROR_BUFFER_OVERFLOW);
+        }
+        if (tmpDirLen == 0 ||
+            SalWToU8(tmpDirW, -1, tmpDir, tmpDirMax) == 0)
         {
             DWORD err = GetLastError();
             TRACE_E("Unable to get TEMP directory.");
@@ -351,8 +344,9 @@ BOOL SalGetTempFileName(const char* path, const char* prefix, char* tmpName, BOO
         if (SalGetFileAttributes(tmpDir) == 0xFFFFFFFF)
         {
             SalMessageBox(NULL, LoadStr(IDS_TMPDIRERROR), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
-            if (GetSystemDirectoryW(tmpDirW, MAX_PATH) == 0 ||
-                SalWToU8(tmpDirW, -1, tmpDir, MAX_PATH + 10) == 0)
+            UINT sysDirLen = GetSystemDirectoryW(tmpDirW, _countof(tmpDirW));
+            if (sysDirLen == 0 || sysDirLen >= _countof(tmpDirW) ||
+                SalWToU8(tmpDirW, -1, tmpDir, tmpDirMax) == 0)
             {
                 DWORD err = GetLastError();
                 TRACE_E("Unable to get system directory.");
@@ -361,25 +355,11 @@ BOOL SalGetTempFileName(const char* path, const char* prefix, char* tmpName, BOO
             }
         }
     }
-    else
-    {
-        // the caller's base path may be long (feature 004); the tmp-name contract
-        // is still bounded by MAX_PATH because callers pass MAX_PATH buffers -
-        // fail cleanly instead of overflowing (long-path tmp support comes with
-        // the callers' buffer migration)
-        if (strlen(path) >= MAX_PATH && limit <= MAX_PATH)
-        {
-            TRACE_E("Too long base path in SalGetTempFileName().");
-            SetLastError(ERROR_BUFFER_OVERFLOW);
-            return FALSE;
-        }
-        strcpy(tmpDir, path);
-    }
 
     char* s = tmpDir + strlen(tmpDir);
     if (s > tmpDir && *(s - 1) != '\\')
         *s++ = '\\';
-    while (s < end && *prefix != 0)
+    while (*prefix != 0)
         *s++ = *prefix++;
 
     if ((s - tmpDir) + 8 < limit) // enough room to append "XXXX.tmp"
@@ -545,7 +525,7 @@ BOOL SalRemovePointsFromPath(WCHAR* afterRoot)
 }
 
 BOOL SalGetFullName(char* name, int* errTextID, const char* curDir, char* nextFocus,
-                    BOOL* callNethood, int nameBufSize, BOOL allowRelPathWithSpaces)
+                    BOOL* callNethood, int nameBufSize, BOOL allowRelPathWithSpaces, int nextFocusSize)
 {
     CALL_STACK_MESSAGE5("SalGetFullName(%s, , %s, , , %d, %d)", name, curDir, nameBufSize, allowRelPathWithSpaces);
     int err = 0;
@@ -575,7 +555,7 @@ BOOL SalGetFullName(char* name, int* errTextID, const char* curDir, char* nextFo
                     s++; // skipping the server name
                 if (*s == '\\')
                     s++;
-                if (s - name > MAX_PATH - 1)
+                if (!SalUNCRootFitsU8(name, *(s - 1) == '\\' && s > name + 2 ? s - 1 : s))
                     err = IDS_TOOLONGPATH; // feature 187: too long to be a server name ("a server name is missing" before)
                 else
                 {
@@ -589,7 +569,7 @@ BOOL SalGetFullName(char* name, int* errTextID, const char* curDir, char* nextFo
                     {
                         while (*s != 0 && *s != '\\')
                             s++; // skipping the share name
-                        if ((s - name) + 1 > MAX_PATH - 1)
+                        if (!SalUNCRootFitsU8(name, s))
                             err = IDS_TOOLONGPATH; // feature 187: too long to be a share name (+1 for the trailing backslash); it said "a share name is missing" and offered the share list
                         if (*s == '\\')
                             s++;
@@ -683,7 +663,7 @@ BOOL SalGetFullName(char* name, int* errTextID, const char* curDir, char* nextFo
                             char* test = name;
                             while (*test != 0 && *test != '\\')
                                 test++;
-                            if (*test == 0 && (int)strlen(name) < MAX_PATH)
+                            if (*test == 0 && (int)strlen(name) < nextFocusSize)
                                 strcpy(nextFocus, name);
                         }
 
@@ -1286,9 +1266,20 @@ void RemoveTemporaryDir(const char* dir)
 
 // ****************************************************************************
 
-void _RemoveEmptyDirs(const char* dir)
+void _RemoveEmptyDirs(const char* dir, int depth = 0)
 {
-    char path[MAX_PATH + 2];
+    // feature 525: the path on the heap as in _RemoveTemporaryDir (folders whose path has MAX_PATH
+    // bytes or more were left behind); the same bound of the recursion
+    const int maxDepth = 128;
+    size_t dirLen = strlen(dir);
+    if (depth > maxDepth || dirLen + 2 + SAL_FIND_NAME_U8 > SAL_MAX_PATH_UTF8)
+        return; // deeper than any path the program builds
+    char* path = (char*)malloc(dirLen + 2 + SAL_FIND_NAME_U8);
+    if (path == NULL)
+    {
+        TRACE_E(LOW_MEMORY);
+        return;
+    }
     // feature 068 (F-P1-04): the ANSI twin of _RemoveTemporaryDir - converted
     // with it so both walks agree on the encoding of 'dir'
     WIN32_FIND_DATAW fileW;
@@ -1306,8 +1297,7 @@ void _RemoveEmptyDirs(const char* dir)
             SalConvertFindDataW(&fileW, NULL, nameU8, sizeof(nameU8), NULL, 0);
             if (nameU8[0] != 0 && strcmp(nameU8, "..") && strcmp(nameU8, "."))
             {
-                if ((fileW.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) &&
-                    (end - path) + strlen(nameU8) < MAX_PATH)
+                if (fileW.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)
                 {
                     strcpy(end, nameU8);
                     ClearReadOnlyAttr(path, fileW.dwFileAttributes);
@@ -1316,7 +1306,7 @@ void _RemoveEmptyDirs(const char* dir)
                     if ((fileW.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) && DeleteAsDirLink(path))
                         SalRemoveDirectory(path);
                     else
-                        _RemoveEmptyDirs(path);
+                        _RemoveEmptyDirs(path, depth + 1);
                 }
             }
         } while (SalFindNextFile(find, &fileW));
@@ -1324,6 +1314,7 @@ void _RemoveEmptyDirs(const char* dir)
     }
     *(end - 1) = 0;
     SalRemoveDirectory(path);
+    free(path);
 }
 
 void RemoveEmptyDirs(const char* dir)
@@ -1337,8 +1328,7 @@ void RemoveEmptyDirs(const char* dir)
     }
     // feature 068 (F-P1-04): 'dir' is UTF-8 - see RemoveTemporaryDir
     SalSetCurrentDirectoryU8(dir); // so it runs faster (the system prefers the current directory)
-    if (strlen(dir) < MAX_PATH)
-        _RemoveEmptyDirs(dir);
+    _RemoveEmptyDirs(dir);
     SetCurrentDirectoryToSystem(); // we must leave it, otherwise it cannot be deleted
 
     ClearReadOnlyAttr(dir);
@@ -1525,6 +1515,13 @@ BOOL MakeUnpackFoldersOwn(const char* path, BOOL lastIsFolder, DWORD* err, CMove
     return ok;
 }
 
+// feature 525: the text 'textID' with the whole 'name' (it was cut at MAX_PATH + 200 bytes); the name
+// alone when memory is low
+static const char* FormatDirText(CSalHeapString& text, int textID, const char* name)
+{
+    return text.Printf(LoadStrU8(textID), name) ? text.Get() : name;
+}
+
 BOOL CheckAndCreateDirectory(const char* dir, HWND parent, BOOL quiet, char* errBuf,
                              int errBufSize, char* newDir, BOOL noRetryButton,
                              BOOL manualCrDir)
@@ -1545,7 +1542,8 @@ AGAIN:
             SalMessageBox(parent, LoadStr(IDS_TOOLONGNAME), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
         return FALSE;
     }
-    char buf[MAX_PATH + 200]; // error texts (paths truncated into messages)
+    CSalHeapString textBuf; // for 'buf'
+    const char* buf;        // error texts
     DWORD ownErr;
     CMovedAsideLeft left;
     BOOL own = MakeUnpackFoldersOwn(dir, TRUE, &ownErr, &left); // feature 204: never into another folder by its short name
@@ -1554,8 +1552,7 @@ AGAIN:
     ReportMovedAsideLeft(givenParent, &left);
     if (!own)
     {
-        _snprintf_s(buf, _TRUNCATE, LoadStrU8(IDS_CREATEDIRFAILED), dir);
-        SalU8TrimIncompleteTail(buf);
+        buf = FormatDirText(textBuf, IDS_CREATEDIRFAILED, dir);
         if (errBuf != NULL)
             CopyDirErrText(errBuf, errBufSize, buf);
         else
@@ -1568,15 +1565,24 @@ AGAIN:
         return FALSE;
     }
     DWORD attrs = SalGetFileAttributes(dir);
-    char name[SAL_MAX_PATH_UTF8]; // working path - long-path capable (feature 004)
     if (attrs == 0xFFFFFFFF)      // probably does not exist, we allow it to be created
     {
-        char root[MAX_PATH];
-        GetRootPath(root, dir);
+        char root[SAL_ROOT_PATH_SIZE];
+        GetRootPath(root, dir, _countof(root));
         if (dirLen <= (int)strlen(root)) // the directory is a root directory
         {
-            _snprintf_s(buf, _TRUNCATE, LoadStrU8(IDS_CREATEDIRFAILED), dir);
-            SalU8TrimIncompleteTail(buf);
+            buf = FormatDirText(textBuf, IDS_CREATEDIRFAILED, dir);
+            if (errBuf != NULL)
+                CopyDirErrText(errBuf, errBufSize, buf);
+            else
+                SalMessageBox(parent, buf, LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+            return FALSE;
+        }
+        CSalMaxPathBuffer name; // working path
+        if (name == NULL)
+        {
+            TRACE_E(LOW_MEMORY);
+            buf = FormatDirText(textBuf, IDS_CREATEDIRFAILED, dir);
             if (errBuf != NULL)
                 CopyDirErrText(errBuf, errBufSize, buf);
             else
@@ -1590,10 +1596,9 @@ AGAIN:
             if (Configuration.CnfrmCreateDir)
             {
                 char title[100];
-                char text[MAX_PATH + 500];
+                CSalHeapString text;
                 char checkText[200];
                 sprintf(title, LoadStr(IDS_QUESTION));
-                _snprintf_s(text, _TRUNCATE, LoadStrU8(IDS_CREATEDIRECTORY), dir);
                 sprintf(checkText, LoadStr(IDS_DONTSHOWAGAINCD));
                 BOOL dontShow = !Configuration.CnfrmCreateDir;
 
@@ -1602,7 +1607,7 @@ AGAIN:
                 params.HParent = parent;
                 params.Flags = MSGBOXEX_OKCANCEL | MSGBOXEX_ICONQUESTION | MSGBOXEX_HINT;
                 params.Caption = title;
-                params.Text = text;
+                params.Text = FormatDirText(text, IDS_CREATEDIRECTORY, dir);
                 params.CheckBoxText = checkText;
                 params.CheckBoxValue = &dontShow;
                 msgBoxRet = SalMessageBoxEx(&params);
@@ -1621,8 +1626,7 @@ AGAIN:
                 s = strrchr(name, '\\');
                 if (s == NULL)
                 {
-                    _snprintf_s(buf, _TRUNCATE, LoadStrU8(IDS_CREATEDIRFAILED), dir);
-                    SalU8TrimIncompleteTail(buf);
+                    buf = FormatDirText(textBuf, IDS_CREATEDIRFAILED, dir);
                     if (errBuf != NULL)
                         CopyDirErrText(errBuf, errBufSize, buf);
                     else
@@ -1645,8 +1649,7 @@ AGAIN:
                     {
                         // feature 131: UTF-8 like the name (the reader of errBuf, the ZIP plug-in,
                         // takes UTF-8 since feature 130)
-                        _snprintf_s(buf, _TRUNCATE, LoadStrU8(IDS_NAMEUSEDFORFILE), name);
-                        SalU8TrimIncompleteTail(buf);
+                        buf = FormatDirText(textBuf, IDS_NAMEUSEDFORFILE, name);
                         if (errBuf != NULL)
                             CopyDirErrText(errBuf, errBufSize, buf);
                         else
@@ -1693,8 +1696,7 @@ AGAIN:
                 if (invalidName || !SalCreateDirectory(name, NULL))
                 {
                     DWORD lastErr = invalidName ? ERROR_INVALID_NAME : GetLastError();
-                    _snprintf_s(buf, _TRUNCATE, LoadStrU8(IDS_CREATEDIRFAILED), name); // feature 131, as above
-                    SalU8TrimIncompleteTail(buf);
+                    buf = FormatDirText(textBuf, IDS_CREATEDIRFAILED, name); // feature 131, as above
                     if (errBuf != NULL)
                         CopyDirErrText(errBuf, errBufSize, buf);
                     else
@@ -1733,8 +1735,7 @@ AGAIN:
         return TRUE;
     else // it is a file, that would not work ...
     {
-        _snprintf_s(buf, _TRUNCATE, LoadStrU8(IDS_NAMEUSEDFORFILE), dir); // feature 131: UTF-8 like the name
-        SalU8TrimIncompleteTail(buf);
+        buf = FormatDirText(textBuf, IDS_NAMEUSEDFORFILE, dir); // feature 131: UTF-8 like the name
         if (errBuf != NULL)
             CopyDirErrText(errBuf, errBufSize, buf);
         else
@@ -1787,8 +1788,8 @@ CPathHistoryItem::CPathHistoryItem(int type, const char* pathOrArchiveOrFSName,
 
     if (Type == 0) // drive
     {
-        char root[MAX_PATH];
-        GetRootPath(root, pathOrArchiveOrFSName);
+        char root[SAL_ROOT_PATH_SIZE];
+        GetRootPath(root, pathOrArchiveOrFSName, _countof(root));
         const char* e = pathOrArchiveOrFSName + strlen(pathOrArchiveOrFSName);
         if ((int)strlen(root) < e - pathOrArchiveOrFSName || // not a root path
             pathOrArchiveOrFSName[0] == '\\')                // it is a UNC path
@@ -1871,6 +1872,7 @@ void CPathHistoryItem::ChangeData(int topIndex, const char* focusedName)
 void CPathHistoryItem::GetPath(char* buffer, int bufferSize)
 {
     char* origBuffer = buffer;
+    int origBufferSize = bufferSize;
     if (bufferSize == 0)
         return;
     if (PathOrArchiveOrFSName == NULL)
@@ -1905,7 +1907,7 @@ void CPathHistoryItem::GetPath(char* buffer, int bufferSize)
     }
 
     // we must duplicate every '&', otherwise they will become underlines
-    DuplicateAmpersands(origBuffer, bufferSize);
+    DuplicateAmpersands(origBuffer, origBufferSize); // feature 525: the size of the whole buffer (the rest was given: '&' of a long archive path stayed single)
 }
 
 HICON
@@ -1988,7 +1990,6 @@ void RemoveAmpersands(char* text)
 BOOL CPathHistoryItem::Execute(CFilesWindow* panel)
 {
     BOOL ret = TRUE; // by default we report success
-    char errBuf[MAX_PATH + 200];
     if (PathOrArchiveOrFSName != NULL) // data are valid
     {
         int failReason;
@@ -2026,8 +2027,8 @@ BOOL CPathHistoryItem::Execute(CFilesWindow* panel)
                     {
                         if (failReason == CHPPFR_SHORTERPATH || failReason == CHPPFR_FILENAMEFOCUSED)
                         {
-                            _snprintf_s(errBuf, _TRUNCATE, LoadStrU8(IDS_PATHINARCHIVENOTFOUND), ArchivePathOrFSUserPart); // in-archive path may exceed the buffer (feature 027)
-                            SalMessageBox(panel->HWindow, errBuf, LoadStr(IDS_ERRORCHANGINGDIR),
+                            CSalHeapString errText; // feature 525: the in-archive path whole
+                            SalMessageBox(panel->HWindow, FormatDirText(errText, IDS_PATHINARCHIVENOTFOUND, ArchivePathOrFSUserPart), LoadStr(IDS_ERRORCHANGINGDIR),
                                           MB_OK | MB_ICONEXCLAMATION);
                         }
                     }
@@ -2240,7 +2241,12 @@ void CPathHistory::ClearPluginFSFromHistory(CPluginFSInterfaceAbstract* fs)
 void CPathHistory::FillBackForwardPopupMenu(CMenuPopup* popup, BOOL forward)
 {
     // Item IDs must be in the <1..?> range
-    char buffer[2 * MAX_PATH];
+    CSalHeapArray<char, 2 * SAL_MAX_PATH_UTF8> buffer; // feature 525: both parts of a path whole
+    if (buffer == NULL)
+    {
+        TRACE_E(LOW_MEMORY);
+        return;
+    }
 
     MENU_ITEM_INFO mii;
     mii.Mask = MENU_MASK_TYPE | MENU_MASK_ID | MENU_MASK_STRING;
@@ -2254,7 +2260,7 @@ void CPathHistory::FillBackForwardPopupMenu(CMenuPopup* popup, BOOL forward)
             int i;
             for (i = ForwardIndex; i < Paths.Count; i++)
             {
-                Paths[i]->GetPath(buffer, 2 * MAX_PATH);
+                Paths[i]->GetPath(buffer, buffer.Size());
                 mii.String = buffer;
                 mii.ID = id++;
                 popup->InsertItem(-1, TRUE, &mii);
@@ -2268,7 +2274,7 @@ void CPathHistory::FillBackForwardPopupMenu(CMenuPopup* popup, BOOL forward)
         int i;
         for (i = count - 2; i >= 0; i--)
         {
-            Paths[i]->GetPath(buffer, 2 * MAX_PATH);
+            Paths[i]->GetPath(buffer, buffer.Size());
             mii.String = buffer;
             mii.ID = id++;
             popup->InsertItem(-1, TRUE, &mii);
@@ -2279,7 +2285,12 @@ void CPathHistory::FillBackForwardPopupMenu(CMenuPopup* popup, BOOL forward)
 void CPathHistory::FillHistoryPopupMenu(CMenuPopup* popup, DWORD firstID, int maxCount,
                                         BOOL separator)
 {
-    char buffer[2 * MAX_PATH];
+    CSalHeapArray<char, 2 * SAL_MAX_PATH_UTF8> buffer; // feature 525: both parts of a path whole
+    if (buffer == NULL)
+    {
+        TRACE_E(LOW_MEMORY);
+        return;
+    }
 
     MENU_ITEM_INFO mii;
     mii.Mask = MENU_MASK_TYPE | MENU_MASK_ID | MENU_MASK_STRING | MENU_MASK_ICON;
@@ -2296,7 +2307,7 @@ void CPathHistory::FillHistoryPopupMenu(CMenuPopup* popup, DWORD firstID, int ma
     {
         if (maxCount != -1 && added >= maxCount)
             break;
-        Paths[i]->GetPath(buffer, 2 * MAX_PATH);
+        Paths[i]->GetPath(buffer, buffer.Size());
         mii.String = buffer;
         mii.HIcon = Paths[i]->GetIcon();
         mii.ID = id++;
@@ -2587,28 +2598,31 @@ void CPathHistory::SaveToRegistry(HKEY hKey, const char* name, BOOL onlyClear)
         {
             int index = 0;
             char buf[10];
-            char path[SAL_MAX_PATH_UTF8]; // history paths are heap char* and long-path capable (feature 027; was 2*MAX_PATH)
             int i;
             for (i = 0; i < Paths.Count; i++)
             {
                 CPathHistoryItem* item = Paths[i];
+                if (item->PathOrArchiveOrFSName == NULL) // low memory when it was added
+                    continue;
+                CSalHeapString both;                            // feature 525: both parts whole
+                const char* path = item->PathOrArchiveOrFSName; // the saved text
                 switch (item->Type)
                 {
                 case 0: // drive
-                {
-                    lstrcpyn(path, item->PathOrArchiveOrFSName, _countof(path));
                     break;
-                }
 
                 // archive & FS: use ':' character to separate the two parts of the path
                 // during loading, determine the path type based on this character
                 case 1: // archive
                 case 2: // FS
                 {
-                    lstrcpyn(path, item->PathOrArchiveOrFSName, _countof(path));
-                    StrNCat(path, ":", _countof(path));
-                    if (item->ArchivePathOrFSUserPart != NULL)
-                        StrNCat(path, item->ArchivePathOrFSUserPart, _countof(path));
+                    if (!both.Printf("%s:%s", item->PathOrArchiveOrFSName,
+                                     item->ArchivePathOrFSUserPart != NULL ? item->ArchivePathOrFSUserPart : ""))
+                    {
+                        TRACE_E(LOW_MEMORY);
+                        continue; // not saved, never cut
+                    }
+                    path = both.Get();
                     break;
                 }
                 default:
@@ -2632,7 +2646,13 @@ void CPathHistory::LoadFromRegistry(HKEY hKey, const char* name)
     HKEY historyKey;
     if (OpenKey(hKey, name, historyKey))
     {
-        char path[SAL_MAX_PATH_UTF8]; // long-path capable, mirrors the save side (feature 027; was 2*MAX_PATH)
+        CSalHeapArray<char, 2 * SAL_MAX_PATH_UTF8 + 1> path; // mirrors the save side: both parts and ':'
+        if (path == NULL)
+        {
+            TRACE_E(LOW_MEMORY);
+            CloseKey(historyKey);
+            return;
+        }
         char fsName[MAX_PATH];
         const char* pathOrArchiveOrFSName = path;
         const char* archivePathOrFSUserPart = NULL;
@@ -2642,7 +2662,7 @@ void CPathHistory::LoadFromRegistry(HKEY hKey, const char* name)
         for (i = 0;; i++)
         {
             itoa(i + 1, buf, 10);
-            if (GetValue(historyKey, buf, REG_SZ, path, _countof(path)))
+            if (GetValue(historyKey, buf, REG_SZ, path, path.Size()))
             {
                 if (strlen(path) >= 2)
                 {
@@ -2680,7 +2700,7 @@ void CPathHistory::LoadFromRegistry(HKEY hKey, const char* name)
                     if (type != -1)
                         AddPath(type, pathOrArchiveOrFSName, archivePathOrFSUserPart, NULL, NULL);
                     else
-                        TRACE_E("CPathHistory::LoadFromRegistry() invalid path: " << path);
+                        TRACE_E("CPathHistory::LoadFromRegistry() invalid path: " << path.Get());
                 }
             }
             else
@@ -4589,7 +4609,12 @@ BOOL CFileHistory::FillPopupMenu(CMenuPopup* popup)
     CALL_STACK_MESSAGE1("CFileHistory::FillPopupMenu()");
 
     // add the menu items
-    char name[SAL_MAX_PATH_UTF8]; // history FileName is a full long-path (feature 027; was 2*MAX_PATH)
+    CSalHeapArray<char, 2 * SAL_MAX_PATH_UTF8> name; // the full name, its '&' doubled, and the way it is opened
+    if (name == NULL)
+    {
+        TRACE_E(LOW_MEMORY);
+        return FALSE;
+    }
     MENU_ITEM_INFO mii;
     mii.Mask = MENU_MASK_TYPE | MENU_MASK_ID | MENU_MASK_ICON | MENU_MASK_STRING;
     mii.Type = MENU_TYPE_STRING;
@@ -4600,7 +4625,7 @@ BOOL CFileHistory::FillPopupMenu(CMenuPopup* popup)
         CFileHistoryItem* item = Files[i];
 
         // separate the name from the path with '\t' character so it appears in a separate column
-        lstrcpyn(name, item->FileName, _countof(name) - 4); // FileName is a full long-path (feature 027); reserve room for the shift + \t
+        lstrcpyn(name, item->FileName, name.Size() - 4); // FileName is a full long-path (feature 027); reserve room for the shift + \t
         char* ptr = strrchr(name, '\\');
         if (ptr == NULL)
             return FALSE;
@@ -4608,7 +4633,7 @@ BOOL CFileHistory::FillPopupMenu(CMenuPopup* popup)
         *(ptr + 1) = '\t';
         const char* text = "";
         // duplicate '&' so it is not rendered as an underline
-        DuplicateAmpersands(name, _countof(name));
+        DuplicateAmpersands(name, name.Size());
 
         mii.HIcon = item->HIcon;
         switch (item->Type)
@@ -4626,7 +4651,7 @@ BOOL CFileHistory::FillPopupMenu(CMenuPopup* popup)
             TRACE_E("Unknown Type=" << item->Type);
         }
         int nameLen = lstrlen(name);
-        _snprintf_s(name + nameLen, _countof(name) - nameLen, _TRUNCATE, "\t(%s)", text); // append the way the file is opened (feature 027: bounded)
+        _snprintf_s(name + nameLen, name.Size() - nameLen, _TRUNCATE, "\t(%s)", text); // append the way the file is opened (feature 027: bounded)
         mii.ID = i + 1;
         popup->InsertItem(-1, TRUE, &mii);
     }

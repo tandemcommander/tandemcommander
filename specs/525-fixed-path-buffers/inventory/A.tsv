@@ -1,0 +1,105 @@
+src/execute.cpp	struct:CExecuteExpData	Buffer	[SAL_MAX_PATH_UTF8]	1	path	converted: CSalMaxPathBuffer	full path of the viewed, edited or User Menu file
+src/execute.cpp	ExecuteExpDOSWinDir	path	[MAX_PATH]	1	system	kept	the Windows folder, converted to its short form
+src/execute.cpp	ExecuteExpDOSSysDir	path	[MAX_PATH]	1	system	kept	the System folder, converted to its short form
+src/execute.cpp	struct:CFileDataExpData	Path	[SAL_MAX_PATH_UTF8]	1	path	converted: const char*	panel path of Make File List, the caller's string
+src/execute.cpp	struct:CFileDataExpData	Buffer	[SAL_MAX_PATH_UTF8]	1	path	converted: CSalMaxPathBuffer	panel path expanded in Make File List
+src/execute.cpp	MFLFileDataExpDOSPath	dosPath	[MAX_PATH]	1	path	converted: CSalMaxPathBuffer	short form of the panel path
+src/execute.cpp	BrowseCommand	file	[3*2*MAX_PATH+1]	1	path	converted: CSalMaxPathBuffer	program path the user picks
+src/execute.cpp	BrowseCommand	fileW	[2*MAX_PATH]	1	path	converted: CSalHeapArray<WCHAR, SAL_MAX_PATH_W + 1>	program path the user picks
+src/fileswn4.cpp	CFilesWindow::DrawIcon	lowerExtension	[SAL_FIND_NAME_U8+4]	1	name	kept	extension of one name
+src/fileswn4.cpp	CFilesWindow::DrawIcon	fileName	[SAL_FIND_NAME_U8+4]	1	name	kept	one name; a longer tree-relative path goes to the heap
+src/fileswn4.cpp	CFilesWindow::DrawIconThumbnailItem	fileName	[SAL_FIND_NAME_U8+4]	1	name	kept	one name; a longer tree-relative path goes to the heap
+src/fileswn4.cpp	CFilesWindow::DrawIconThumbnailItem	wbuf	[SAL_FIND_NAME_U8]	1	name	kept	one displayed name in UTF-16
+src/fileswn5.cpp	CFilesWindow::ChangeAttr	fileName	[SAL_MAX_PATH_UTF8]	1	path	converted: CSalMaxPathBuffer	full path of the focused item
+src/fileswn5.cpp	CFilesWindow::ChangeAttr	subject	[MAX_PATH+100]	1	text	kept	dialog title with one name or a count
+src/fileswn5.cpp	CFilesWindow::ChangeAttr	path	[SAL_FIND_NAME_U8]	1	name	kept	the shown name of one item
+src/fileswn5.cpp	CFilesWindow::ViewFile	path	[SAL_MAX_PATH_UTF8]	1	path	converted: CSalMaxPathBuffer	full path of the viewed file
+src/fileswn5.cpp	CFilesWindow::ViewFile	arcCacheTmpPath	[MAX_PATH]	1	path	kept	plug-in contract: GetCacheInfo fills MAX_PATH bytes
+src/fileswn5.cpp	CFilesWindow::ViewFile	validTmpName	[MAX_PATH]	1	name	kept	one made-up file name, plug-in contract MAX_PATH
+src/fileswn5.cpp	CFilesWindow::ViewFile	tmpPath	[MAX_PATH]	1	path	converted: CSalHeapString	temporary folder of an unpacked archive member
+src/fileswn5.cpp	ViewFileInt	dosName	[MAX_PATH]	1	path	converted: CSalMaxPathBuffer	short form of the viewed file
+src/fileswn5.cpp	ViewFileInt	expCommand	[SAL_MAX_PATH_UTF8]	1	path	converted: CSalMaxPathBuffer	command of the external viewer
+src/fileswn5.cpp	ViewFileInt	expArguments	[SAL_MAX_PATH_UTF8]	1	path	converted: CSalMaxPathBuffer	arguments with the viewed file path
+src/fileswn5.cpp	ViewFileInt	expInitDir	[SAL_MAX_PATH_UTF8]	1	path	converted: CSalMaxPathBuffer	working folder of the external viewer
+src/fileswn5.cpp	ViewFileInt	cmdLine	[SAL_MAX_PATH_UTF8]	1	path	converted: CSalMaxPathBuffer	command line with the viewed file path
+src/fileswn5.cpp	ViewFileInt	buff	[4*MAX_PATH]	2	text	converted: CSalHeapString	viewer command path in the error message
+src/fileswn5.cpp	CFilesWindow::EditFile	path	[SAL_MAX_PATH_UTF8]	1	path	converted: CSalMaxPathBuffer	full path of the edited file
+src/fileswn5.cpp	CFilesWindow::EditFile	dosName	[MAX_PATH]	1	path	converted: CSalMaxPathBuffer	short form of the edited file
+src/fileswn5.cpp	CFilesWindow::EditFile	expCommand	[SAL_MAX_PATH_UTF8]	1	path	converted: CSalMaxPathBuffer	command of the external editor
+src/fileswn5.cpp	CFilesWindow::EditFile	expArguments	[SAL_MAX_PATH_UTF8]	1	path	converted: CSalMaxPathBuffer	arguments with the edited file path
+src/fileswn5.cpp	CFilesWindow::EditFile	expInitDir	[SAL_MAX_PATH_UTF8]	1	path	converted: CSalMaxPathBuffer	working folder of the external editor
+src/fileswn5.cpp	CFilesWindow::EditFile	cmdLine	[SAL_MAX_PATH_UTF8]	1	path	converted: CSalMaxPathBuffer	command line with the edited file path
+src/fileswn5.cpp	CFilesWindow::EditFile	buff	[4*MAX_PATH]	2	text	converted: CSalHeapString	editor command path in the error message
+src/fileswn5.cpp	CFilesWindow::EditNewFile	path	[SAL_MAX_PATH_UTF8]	1	path	converted: CSalMaxPathBuffer	path of the new file
+src/fileswn5.cpp	CFilesWindow::EditNewFile	baseDir	[SAL_MAX_PATH_UTF8]	1	path	converted: CSalMaxPathBuffer	folder of the new file
+src/fileswn5.cpp	CFilesWindow::EditNewFile	nextFocus	[MAX_PATH]	1	name	removed	resized to one whole name, next line
+src/fileswn5.cpp	CFilesWindow::EditNewFile	nextFocus	[SAL_FIND_NAME_U8]	1	name	kept	name of the new file to focus
+src/fileswn5.cpp	CFilesWindow::EditNewFile	checkPath	[SAL_MAX_PATH_UTF8]	1	path	converted: CSalMaxPathBuffer	folder of the new file
+src/fileswn5.cpp	CFilesWindow::CreateDir	path	[SAL_MAX_PATH_UTF8]	1	path	converted: CSalMaxPathBuffer	path of the new folder
+src/fileswn5.cpp	CFilesWindow::CreateDir	nextFocus	[MAX_PATH]	1	name	removed	resized to one whole name, next line
+src/fileswn5.cpp	CFilesWindow::CreateDir	nextFocus	[SAL_FIND_NAME_U8]	1	name	kept	name of the new folder to focus
+src/fileswn5.cpp	CFilesWindow::CreateDir	baseDir	[SAL_MAX_PATH_UTF8]	1	path	converted: CSalMaxPathBuffer	parent of the new folder
+src/fileswn5.cpp	CFilesWindow::CreateDir	checkPath	[SAL_MAX_PATH_UTF8]	1	path	converted: CSalMaxPathBuffer	parent of the new folder
+src/fileswn5.cpp	CFilesWindow::CreateDir	newDir	[SAL_MAX_PATH_UTF8]	1	path	converted: CSalMaxPathBuffer	first folder created on the way
+src/fileswn5.cpp	CFilesWindow::CreateDir	newName	[2*MAX_PATH]	1	name	kept	plug-in contract: file system CreateDir takes 2 * MAX_PATH
+src/fileswn5.cpp	CFilesWindow::RenameFileInternal	itemFolder	[SAL_MAX_PATH_UTF8]	1	path	converted: CSalMaxPathBuffer	folder of the renamed item
+src/fileswn5.cpp	CFilesWindow::RenameFileInternal	finalName	[SAL_FIND_NAME_U8]	1	name	kept	one new name after the mask
+src/fileswn5.cpp	CFilesWindow::RenameFileInternal	tgtPath	[SAL_MAX_PATH_UTF8]	1	path	converted: CSalMaxPathBuffer	new path of the renamed item
+src/fileswn5.cpp	CFilesWindow::RenameFileInternal	path	[SAL_MAX_PATH_UTF8]	1	path	converted: CSalMaxPathBuffer	old path of the renamed item
+src/fileswn5.cpp	CFilesWindow::RenameFileInternal	nameU8	[SAL_FIND_NAME_U8]	1	name	kept	one name found on the disk
+src/fileswn5.cpp	CFilesWindow::RenameFileInternal	tmpName	[SAL_MAX_PATH_UTF8+20]	1	path	converted: CSalHeapArray<char, SAL_MAX_PATH_UTF8 + 20>	temporary path of the item with the clashing short name
+src/fileswn5.cpp	CFilesWindow::RenameFileInternal	origFullName	[SAL_MAX_PATH_UTF8]	1	path	converted: CSalMaxPathBuffer	path of the item with the clashing short name
+src/fileswn5.cpp	CFilesWindow::RenameFile	formatedFileName	[SAL_FIND_NAME_U8]	1	name	kept	one formatted name
+src/fileswn5.cpp	CFilesWindow::RenameFile	editName	[SAL_FIND_NAME_U8]	1	name	kept	one name being edited
+src/fileswn5.cpp	CFilesWindow::RenameFile	path	[MAX_PATH]	1	path	converted: CSalMaxPathBuffer	path of the renamed folder, 32-bit build only
+src/fileswn5.cpp	CFilesWindow::RenameFile	msg	[300+MAX_PATH]	1	text	kept	message with one name, 32-bit build only
+src/fileswn5.cpp	CFilesWindow::RenameFile	newName	[MAX_PATH]	1	name	kept	plug-in contract: QuickRename takes MAX_PATH
+src/fileswn5.cpp	CFilesWindow::AdjustQuickRenameWindow	buff	[3*MAX_PATH]	1	name	kept	edited name, only its width is measured
+src/fileswn5.cpp	CFilesWindow::AdjustQuickRenameWindow	buffW	[3*MAX_PATH]	1	name	kept	edited name, only its width is measured
+src/fileswn5.cpp	CFilesWindow::QuickRenameBegin	formatedFileName	[SAL_FIND_NAME_U8]	1	name	kept	one formatted name
+src/fileswn5.cpp	CFilesWindow::QuickRenameBegin	newName	[MAX_PATH]	1	name	kept	plug-in contract: QuickRename takes MAX_PATH
+src/fileswn5.cpp	CFilesWindow::QuickRenameBegin	fileNameW	[SAL_FIND_NAME_U8]	1	name	kept	one name in UTF-16
+src/fileswn5.cpp	CFilesWindow::HandeQuickRenameWindowKey	newName	[SAL_FIND_NAME_U8]	1	name	kept	one new name from the edit line
+src/fileswn5.cpp	CFilesWindow::HandeQuickRenameWindowKey	newNameW	[MAX_PATH]	1	name	kept	one new name, a component has at most 255 units
+src/find.cpp	CDuplicateCandidates::GetMD5Digest	buf	[MAX_PATH+100]	2	text	kept	read error message of the log
+src/find.cpp	TestFileContent	buf	[MAX_PATH+100]	1	text	kept	read error message of the log
+src/find.cpp	SearchDirectory	nameU8	[SAL_FIND_NAME_U8]	1	name	kept	one name found on the disk
+src/find.cpp	GrepThreadFBody	message	[2*MAX_PATH]	1	text	kept	message of the search log
+src/find.h	struct:CSearchingString	Buffer	[MAX_PATH+50]	1	text	kept	status line text, shown cut at a whole letter
+src/find.h	struct:CFindOptionsItem	ItemName	[ITEMNAME_TEXT_LEN]	1	text	kept	name of a saved search
+src/find.h	struct:CFindOptionsItem	NamedText	[NAMED_TEXT_LEN]	1	text	kept	file masks, a longer text is refused by the dialog
+src/find.h	struct:CFindOptionsItem	LookInText	[LOOKIN_TEXT_LEN]	1	path	kept	member of a heap or static object, whole paths up to the Windows limit
+src/find.h	struct:CFindDialog	FoundFilesDataTextBuffer	[SAL_FIND_NAME_U8]	1	name	kept	one name for a list view cell
+src/find.h	struct:CFindDialog	FoundFilesDataTextBufferW	[SAL_FIND_NAME_U8]	1	name	kept	one name for a list view cell
+src/finddlg1.cpp	CFoundFilesListView::WindowProc	fileName	[MAX_PATH]	1	path	converted: CSalPathBuf	path of a found file for the next or previous file
+src/finddlg1.cpp	CFindDialog::Validate	bufNamed	[NAMED_TEXT_LEN]	1	text	kept	file masks of the Named field
+src/finddlg1.cpp	CFindDialog::BuildSerchForData	named	[NAMED_TEXT_LEN+NAMED_TEXT_LEN]	1	text	kept	file masks of the Named field
+src/finddlg1.cpp	CFindDialog::StartSearch	buff	[MAX_PATH+100]	1	text	kept	message or caption text
+src/finddlg1.cpp	CFindDialog::UpdateListViewItems	buf	[MAX_PATH+100]	1	text	kept	caption with the number of found files
+src/finddlg1.cpp	CFindDialog::OnViewFile	longName	[SAL_MAX_PATH_UTF8]	1	path	converted: CSalMaxPathBuffer	path of the found file
+src/finddlg1.cpp	CFindDialog::OnEditFile	longName	[SAL_MAX_PATH_UTF8]	1	path	converted: CSalMaxPathBuffer	path of the found file
+src/finddlg1.cpp	CFindDialog::OnViewFileWith	longName	[SAL_MAX_PATH_UTF8]	1	path	converted: CSalMaxPathBuffer	path of the found file
+src/finddlg1.cpp	CFindDialog::OnEditFileWith	longName	[SAL_MAX_PATH_UTF8]	1	path	converted: CSalMaxPathBuffer	path of the found file
+src/finddlg1.cpp	CFindDialog::OnCopyNameToClipboard	name	[SAL_FIND_NAME_U8]	1	name	kept	one found name
+src/finddlg1.cpp	CFindDialog::DialogProc	buf	[MAX_PATH+50]	1	text	kept	status line text
+src/finddlg1.cpp	CFindDialog::DialogProc	buff	[MAX_PATH+100]	1	text	kept	message or status line text
+src/finddlg1.cpp	CFindDialog::DialogProc	buff	[MAX_PATH+50]	1	text	kept	message or status line text
+src/finddlg1.cpp	CFindDialog::DialogProc	u8	[SAL_FIND_NAME_U8]	1	name	kept	one found name
+src/finddlg2.cpp	-	MyEnumFileNamesBuffer	[SAL_MAX_PATH_UTF8]	1	path	kept	static memory, not on the stack, holds the longest path
+src/finddlg2.cpp	CFindDialog::OnDrag	commonPrefixPath	[MAX_PATH]	1	path	converted: CSalMaxPathBuffer	common folder of the dragged items
+src/finddlg2.cpp	CFindDialog::OnContextMenu	commonPrefixPath	[MAX_PATH]	1	path	converted: CSalMaxPathBuffer	common folder of the selected items
+src/finddlg2.cpp	CFindDialog::InvokeContextMenu	commonPrefixPath	[MAX_PATH]	1	path	converted: CSalMaxPathBuffer	common folder of the selected items
+src/finddlg2.cpp	CFindLogDialog::OnFocusFile	FocusPath	[SAL_MAX_PATH_UTF8]	1	path	kept	static memory, read by the posted message, holds the longest path
+src/viewer.cpp	CViewerWindow::CViewerWindow	name	[SAL_MAX_PATH_UTF8]	1	path	converted: CSalMaxPathBuffer	path of the viewed file
+src/viewer.h	struct:CViewerWindow	CurrentDir	[MAX_PATH]	1	path	converted: CSalHeapString	folder of the viewed file
+src/viewer2.cpp	ThreadViewerMessageLoopBody	name	[SAL_MAX_PATH_UTF8]	1	path	converted: CSalMaxPathBuffer	path of the viewed file
+src/viewer2.cpp	ThreadViewerMessageLoopBody	captionBuf	[SAL_MAX_PATH_UTF8]	1	path	converted: CSalHeapString	caption with the path of the viewed file
+src/viewer3.cpp	CViewerWindow::SetViewerCaption	caption	[MAX_PATH+300]	1	text	kept	window title, shows the tail of a long path
+src/viewer3.cpp	CViewerWindow::WindowProcBody	fileW	[2*MAX_PATH]	1	path	converted: CSalHeapArray<WCHAR, SAL_MAX_PATH_W + 1>	file picked in the Open dialog
+src/viewer3.cpp	CViewerWindow::WindowProcBody	currentDirW	[MAX_PATH]	1	path	converted: WCHAR* (SalU8ToWAlloc)	folder of the viewed file
+src/viewer3.cpp	CViewerWindow::WindowProcBody	file	[3*2*MAX_PATH+1]	1	path	converted: CSalMaxPathBuffer	file picked in the Open dialog
+src/viewer3.cpp	CViewerWindow::WindowProcBody	fileName	[SAL_MAX_PATH_UTF8]	2	path	converted: CSalMaxPathBuffer	next or previous file, target of Copy to File
+src/viewer3.cpp	CViewerWindow::WindowProcBody	fileNameW	[2*MAX_PATH]	1	path	converted: CSalHeapArray<WCHAR, SAL_MAX_PATH_W + 1>	target picked in Copy to File
+src/viewer3.cpp	CViewerWindow::WindowProcBody	fileName	[copyNameU8Size]	1	path	converted: CSalMaxPathBuffer	next or previous file, target of Copy to File
+src/viewer3.cpp	CViewerWindow::WindowProcBody	tmpFile	[copyNameU8Size]	1	path	converted: CSalMaxPathBuffer	temporary file beside the Copy to File target
+src/viewer3.cpp	CViewerWindow::WindowProcBody	path	[copyNameU8Size]	1	path	converted: CSalMaxPathBuffer	folder of the Copy to File target

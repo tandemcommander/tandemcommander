@@ -124,6 +124,8 @@ public:
     }
     void AddUsedModule(const TCHAR* fileName)
     {
+        if (lstrlen(fileName) >= MAX_PATH)
+            return; // feature 525: never a cut name (the leak report then misses this module's file names)
         EnterCriticalSection(&CriticalSection);
         if (UsedModulesCount < GCHEAP_MAX_USED_MODULES)
         {

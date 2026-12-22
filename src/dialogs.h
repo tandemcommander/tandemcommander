@@ -379,8 +379,8 @@ protected:
     BOOL CacheIsDirty;
     char OperationCache[100];
     char PrepositionCache[100];
-    char SourceCache[2 * MAX_PATH];
-    char TargetCache[2 * MAX_PATH];
+    CSalHeapString SourceCache; // feature 525: the whole path (was cut at 519 bytes)
+    CSalHeapString TargetCache;
 
     // values are stored and drawn only when the timer fires
     BOOL OperationProgressCacheIsDirty;
@@ -600,7 +600,7 @@ class CColorGraph;
 class CDriveInfo : public CCommonDialog
 {
 protected:
-    char VolumePath[MAX_PATH]; // which drive information should be shown (either the root or a junction point)
+    CSalHeapString VolumePath; // which drive information should be shown (either the root or a junction point); feature 525: whole
     char OldVolumeName[1000];  // for change detection
     CColorGraph* Graph;
     HICON HDriveIcon;
@@ -1522,8 +1522,8 @@ protected:
     CProgressBar* Progress;
     CProgressBar* TotalProgress;
 
-    char DelayedSource[2 * MAX_PATH]; // text displayed later
-    char DelayedTarget[2 * MAX_PATH]; // text displayed later
+    CSalHeapString DelayedSource; // text displayed later (feature 525: whole, was cut at 519 bytes)
+    CSalHeapString DelayedTarget; // text displayed later
     BOOL DelayedSourceDirty;
     BOOL DelayedTargetDirty;
 
@@ -1599,7 +1599,7 @@ protected:
 
 protected:
     const char* ErrText;
-    char DrvPath[MAX_PATH];
+    CSalMaxPathBuffer DrvPath; // NULL when memory is low
     int CounterForAllowedUseOfTimer;
 };
 

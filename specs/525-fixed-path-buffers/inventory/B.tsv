@@ -1,0 +1,112 @@
+src/editwnd.cpp	GetCmdLineLimit	cmd	[MAX_PATH]	1	system	kept	COMSPEC, the command processor of Windows; a longer value is not used
+src/editwnd.cpp	CEditLine::WindowProc	cmd	[SALCMDLINE_MAXLEN+MAX_PATH]	1	path	converted: CSalHeapArray<char, SALCMDLINE_MAXLEN + MAX_PATH>	command line with a path typed by the user
+src/editwnd.cpp	CEditLine::WindowProc	path	[SAL_FIND_NAME_U8+16]	1	name	kept	name of the focused item inserted into the command line, sized for one name
+src/editwnd.cpp	CEditLine::WindowProc	treeDosName	[SAL_FIND_NAME_U8+16]	1	name	kept	8.3 or long name of a tree row, tree-relative names are shorter than SAL_LISTING_NAME_MAX_BYTES
+src/editwnd.cpp	CEditLine::WindowProc	shortPath	[MAX_PATH]	1	path	converted: CSalMaxPathBuffer	8.3 form of the panel path inserted into the command line
+src/edtlbwnd.h	struct:CEditListBox	Buffer	[EDTLB_BUFFER_SIZE]	1	path	kept	in-place edit takes 259 UTF-16 units (feature 524), a longer value is refused
+src/filesbx1.cpp	CFilesBox::GetIndex	formatedFileName	[SAL_FIND_NAME_U8]	2	name	kept	one file name, sized for 255 UTF-16 units in UTF-8
+src/filesbx1.cpp	CFilesBox::GetIndex	buff	[(SAL_FIND_NAME_U8+4)+2*512]	1	name	kept	one name plus the shown decoration, for measuring its width
+src/filesmap.cpp	CFilesMap::CreateMap	formatedFileName	[SAL_FIND_NAME_U8]	1	name	kept	one file name, sized for 255 UTF-16 units in UTF-8
+src/filesmap.cpp	CFilesMap::CreateMap	wbuf	[SAL_FIND_NAME_U8]	1	name	kept	one file name in UTF-16, more than 255 units
+src/fileswn0.cpp	CFilesWindow::QFApply	mask	[3*MAX_PATH]	1	text	kept	quick search mask, sized for one name
+src/fileswn0.cpp	CFilesWindow::QFResume	mask	[3*MAX_PATH]	1	text	kept	quick search mask, sized for one name
+src/fileswn0.cpp	CFilesWindow::QSFindNext	mask	[3*MAX_PATH]	1	text	kept	quick search mask, sized for one name
+src/fileswn0.cpp	CFilesWindow::FocusShortcutTarget	shortName	[SAL_FIND_NAME_U8]	1	name	kept	one file name, sized for 255 UTF-16 units in UTF-8
+src/fileswn0.cpp	CFilesWindow::FocusShortcutTarget	fullName	[SAL_MAX_PATH_UTF8]	1	path	converted: CSalMaxPathBuffer	panel path with the shortcut's name and the link target
+src/fileswn0.cpp	CFilesWindow::FocusShortcutTarget	netFSName	[MAX_PATH]	1	system	kept	file system name of a plug-in, sized by the plug-in interface
+src/fileswn0.cpp	CFilesWindow::OnSysKeyDown	path	[MAX_PATH]	1	system	kept	file system name of a plug-in, sized by the plug-in interface
+src/fileswn0.cpp	CFilesWindow::OnSysKeyDown	path	[SAL_MAX_PATH_UTF8]	1	path	converted: CSalMaxPathBuffer	path of the Documents folder
+src/fileswn0.cpp	CFilesWindow::OnSysKeyDown	text	[3*MAX_PATH]	2	text	kept	quick search text, sized for one name
+src/fileswn0.cpp	CFilesWindow::OnSysKeyDown	old	[3*MAX_PATH]	2	text	kept	quick search text before the key, sized for one name
+src/fileswn0.cpp	CFilesWindow::RefreshDirectory	t_path	[2*MAX_PATH]	1	path	converted: CSalMaxPathBuffer	panel path in a trace of the debug build
+src/fileswn0.cpp	CFilesWindow::RefreshDirectory	buf1	[MAX_PATH]	1	path	kept	current path of a plug-in file system, sized MAX_PATH by the plug-in interface
+src/fileswn0.cpp	CFilesWindow::SetQuickSearchCaretPos	formatedFileName	[SAL_FIND_NAME_U8]	1	name	kept	one file name, sized for 255 UTF-16 units in UTF-8
+src/fileswn0.cpp	CFilesWindow::SetQuickSearchCaretPos	mask	[3*MAX_PATH]	1	text	kept	quick search mask, sized for one name
+src/fileswn0.cpp	CFilesWindow::SetQuickSearchCaretPos	wbuf	[3*MAX_PATH]	1	name	kept	one file name in UTF-16, more than 255 units
+src/fileswn0.cpp	CFilesWindow::SetQuickSearchCaretPos	buff	[(SAL_FIND_NAME_U8+4)+2*512]	1	name	kept	one name plus the shown decoration, for measuring its width
+src/fileswn1.cpp	CFilesWindowAncestor::CFilesWindowAncestor	buf	[MAX_PATH]	1	system	kept	system folder of Windows, the first path of a new panel
+src/fileswn1.cpp	CFilesWindowAncestor::GetGeneralPath	buf2	[2*MAX_PATH]	1	path	kept	file system name and user part, both sized by the plug-in interface
+src/fileswn1.cpp	IconThreadThreadFBody	path	[MAX_PATH+10]	1	path	converted: CSalHeapArray<char, SAL_MAX_PATH_UTF8 + 10>	panel path with a file name whose icon is read
+src/fileswn1.cpp	IconThreadThreadFBody	wPath	[MAX_PATH+10]	1	path	converted: CSalHeapArray<WCHAR, SAL_MAX_PATH_W + 10>	panel path with a file name in UTF-16 for the shell
+src/fileswn1.cpp	IconThreadThreadFBody	fileName	[SAL_FIND_NAME_U8]	1	name	kept	one file name, sized for 255 UTF-16 units in UTF-8
+src/fileswn1.cpp	CFilesWindow::CanUnloadPlugin	path	[SAL_MAX_PATH_UTF8]	1	path	converted: CSalMaxPathBuffer	panel path kept while the plug-in is unloaded
+src/fileswn1.cpp	CFilesWindow::DirectoryLineSetText	ZIPbuf	[2*MAX_PATH]	1	path	kept	file system name and user part, both sized by the plug-in interface
+src/fileswn1.cpp	CFilesWindow::RestoreGlobalSelection	folder	[SAL_MAX_PATH_UTF8]	1	path	converted: CSalMaxPathBuffer	folder part of a path on the clipboard
+src/fileswn1.cpp	CFilesWindow::GotoRoot	root	[MAX_PATH]	1	root	kept	drive or share root, or a root sized MAX_PATH by the plug-in interface
+src/fileswn1.cpp	CFilesWindow::GotoRoot	fsname	[MAX_PATH]	1	system	kept	file system name of a plug-in, sized by the plug-in interface
+src/fileswn1.cpp	CFilesWindow::OpenActiveFolder	dirName	[MAX_PATH]	1	path	kept	code of 32-bit builds only, not compiled in x64
+src/fileswn1.cpp	CFilesWindow::OpenActiveFolder	itemName	[SAL_FIND_NAME_U8]	1	name	kept	one file name, sized for 255 UTF-16 units in UTF-8
+src/fileswn1.cpp	CFilesWindow::CommonRefresh	treeFocus	[3*MAX_PATH+1]	1	name	kept	tree-relative name, shorter than SAL_LISTING_NAME_MAX_BYTES
+src/fileswn2.cpp	CFilesWindow::Execute	netFSName	[MAX_PATH]	1	system	kept	file system name of a plug-in, sized by the plug-in interface
+src/fileswn2.cpp	CFilesWindow::Execute	uncServerPath	[MAX_PATH]	1	root	kept	server part of a share root
+src/fileswn2.cpp	CFilesWindow::Execute	junctTgtPath	[MAX_PATH]	1	path	converted: CSalMaxPathBuffer	target of a junction the panel opens
+src/fileswn2.cpp	CFilesWindow::Execute	fsNameBuf	[MAX_PATH]	1	system	kept	file system name of a plug-in, sized by the plug-in interface
+src/fileswn2.cpp	CFilesWindow::ChangeToFixedDrive	sysDir	[MAX_PATH]	1	system	kept	system folder of Windows, the source of a fixed drive's letter
+src/fileswn2.cpp	CFilesWindow::PrepareCloseCurrentPath	path	[2*MAX_PATH]	1	path	kept	file system name and user part, both sized by the plug-in interface
+src/fileswn2.cpp	CFilesWindow::CloseCurrentPath	buf	[MAX_PATH]	1	path	kept	current path of a plug-in file system, sized MAX_PATH by the plug-in interface
+src/fileswn2.cpp	CFilesWindow::RefreshPathHistoryData	curPath	[MAX_PATH]	1	path	kept	current path of a plug-in file system, sized MAX_PATH by the plug-in interface
+src/fileswn2.cpp	CFilesWindow::RemoveCurrentPathFromHistory	curPath	[MAX_PATH]	1	path	kept	current path of a plug-in file system, sized MAX_PATH by the plug-in interface
+src/fileswn2.cpp	CFilesWindow::ChangePathToDisk	backup	[SAL_MAX_PATH_UTF8]	1	path	converted: CSalMaxPathBuffer	path to change to
+src/fileswn2.cpp	CFilesWindow::ChangePathToDisk	backup2	[SAL_FIND_NAME_U8]	1	name	kept	one file name, sized for 255 UTF-16 units in UTF-8
+src/fileswn2.cpp	CFilesWindow::ChangePathToDisk	sysDir	[MAX_PATH]	1	system	kept	system folder of Windows, the source of a fixed drive's letter
+src/fileswn2.cpp	CFilesWindow::ChangePathToDisk	text	[100+MAX_PATH]	1	text	converted: CSalHeapString	message with a mount point
+src/fileswn2.cpp	CFilesWindow::ChangePathToDisk	drive	[MAX_PATH]	1	root	kept	drive letter or share root, a mount point has its own heap string
+src/fileswn2.cpp	CFilesWindow::ChangePathToArchive	backup2	[MAX_PATH]	1	path	kept	path inside an archive, limit of the archive listing shared with plug-ins; longer is refused
+src/fileswn2.cpp	CFilesWindow::ChangePathToArchive	backup3	[MAX_PATH]	1	name	removed	name to focus, enlarged to SAL_FIND_NAME_U8
+src/fileswn2.cpp	CFilesWindow::ChangePathToArchive	path	[MAX_PATH]	1	path	kept	path inside an archive, limit of the archive listing shared with plug-ins; longer is refused
+src/fileswn2.cpp	CFilesWindow::ChangePathToArchive	buf	[MAX_PATH]	1	path	kept	path inside an archive, limit of the archive listing shared with plug-ins; longer is refused
+src/fileswn2.cpp	CFilesWindow::ChangePathToArchive	resolved	[MAX_PATH]	1	path	kept	path inside an archive, limit of the archive listing shared with plug-ins; longer is refused
+src/fileswn2.cpp	CFilesWindow::ChangePathToArchive	currentPath	[MAX_PATH]	1	path	kept	path inside an archive, limit of the archive listing shared with plug-ins; longer is refused
+src/fileswn2.cpp	CFilesWindow::ChangeAndListPathOnFS	bufFSUserPart	[MAX_PATH]	1	path	kept	user part of a plug-in file system path, sized MAX_PATH by the plug-in interface
+src/fileswn2.cpp	CFilesWindow::ChangeAndListPathOnFS	user	[MAX_PATH]	1	path	kept	user part of a plug-in file system path, sized MAX_PATH by the plug-in interface
+src/fileswn2.cpp	CFilesWindow::ChangeAndListPathOnFS	fsNameBuf	[MAX_PATH]	1	system	kept	file system name of a plug-in, sized by the plug-in interface
+src/fileswn2.cpp	CFilesWindow::ChangeAndListPathOnFS	newFSName	[MAX_PATH]	1	system	kept	file system name of a plug-in, sized by the plug-in interface
+src/fileswn2.cpp	CFilesWindow::ChangeAndListPathOnFS	errText	[MAX_PATH+200]	1	text	converted: CSalHeapString	message with a file name, whole in every language
+src/fileswn2.cpp	CFilesWindow::ChangePathToPluginFS	backup	[MAX_PATH]	1	system	kept	file system name of a plug-in, sized by the plug-in interface
+src/fileswn2.cpp	CFilesWindow::ChangePathToPluginFS	backup2	[MAX_PATH]	1	path	kept	user part of a plug-in file system path, sized MAX_PATH by the plug-in interface; longer is refused
+src/fileswn2.cpp	CFilesWindow::ChangePathToPluginFS	backup3	[MAX_PATH]	1	name	removed	name to focus, enlarged to SAL_FIND_NAME_U8
+src/fileswn2.cpp	CFilesWindow::ChangePathToPluginFS	cutFileNameBuf	[MAX_PATH]	1	name	kept	file name cut off by a plug-in file system, sized MAX_PATH by the plug-in interface
+src/fileswn2.cpp	CFilesWindow::ChangePathToPluginFS	currentPath	[MAX_PATH]	1	path	kept	current path of a plug-in file system, sized MAX_PATH by the plug-in interface
+src/fileswn2.cpp	CFilesWindow::ChangePathToPluginFS	currentPathFSName	[MAX_PATH]	1	system	kept	file system name of a plug-in, sized by the plug-in interface
+src/fileswn2.cpp	CFilesWindow::ChangePathToPluginFS	originalFocusName	[MAX_PATH]	1	name	removed	focused name, enlarged to SAL_FIND_NAME_U8
+src/fileswn2.cpp	CFilesWindow::ChangePathToDetachedFS	backup	[MAX_PATH]	1	name	removed	name to focus, enlarged to SAL_FIND_NAME_U8
+src/fileswn2.cpp	CFilesWindow::ChangePathToDetachedFS	backup2	[MAX_PATH]	1	path	kept	user part of a plug-in file system path, sized MAX_PATH by the plug-in interface; longer is refused
+src/fileswn2.cpp	CFilesWindow::ChangePathToDetachedFS	backup3	[MAX_PATH]	1	system	kept	file system name of a plug-in, sized by the plug-in interface
+src/fileswn2.cpp	CFilesWindow::ChangePathToDetachedFS	fsName	[MAX_PATH]	1	system	kept	file system name of a plug-in, sized by the plug-in interface
+src/fileswn2.cpp	CFilesWindow::ChangePathToDetachedFS	cutFileNameBuf	[MAX_PATH]	1	name	kept	file name cut off by a plug-in file system, sized MAX_PATH by the plug-in interface
+src/fileswn2.cpp	GetCommonFileTypeStr	uppercaseExt	[MAX_PATH]	1	text	kept	extension shown as the file type, a longer one gets the general type text
+src/fileswn2.cpp	CFilesWindow::RefreshListBox	formatedFileName	[SAL_FIND_NAME_U8]	1	name	kept	one file name, sized for 255 UTF-16 units in UTF-8
+src/fileswn3.cpp	CFilesWindow::ReadDirectory	fileName	[SAL_MAX_PATH_UTF8+4]	1	path	converted: CSalHeapArray<char, SAL_MAX_PATH_UTF8 + 4>	search mask with the panel path
+src/fileswn3.cpp	CFilesWindow::ReadDirectory	uncServerPath	[MAX_PATH]	1	root	kept	server part of a share root
+src/fileswn3.cpp	CFilesWindow::ReadDirectory	buf	[2*MAX_PATH+100]	1	text	kept	text of the wait window, cut at a whole character
+src/fileswn3.cpp	CFilesWindow::ReadDirectory	nameU8	[3*MAX_PATH+4]	1	name	kept	one file name, sized for 255 UTF-16 units in UTF-8
+src/fileswn3.cpp	CFilesWindow::ReadDirectory	drive	[MAX_PATH]	1	root	kept	drive letter or share root, a mount point has its own heap string
+src/fileswn3.cpp	CFilesWindow::ReadDirectory	buf	[SAL_FIND_NAME_U8]	2	name	kept	lower-case extension, a longer one has no association
+src/fileswn3.cpp	IsWin64RedirectedDir	winDir	[MAX_PATH]	1	system	kept	code of 32-bit builds only, not compiled in x64
+src/fileswn3.cpp	ContainsWin64RedirectedDir	path	[MAX_PATH]	1	system	kept	code of 32-bit builds only, not compiled in x64
+src/fileswn3.cpp	AddWin64RedirectedDirAux	findPath	[MAX_PATH]	1	system	kept	code of 32-bit builds only, not compiled in x64
+src/fileswn3.cpp	AddWin64RedirectedDir	winDir	[MAX_PATH]	1	system	kept	code of 32-bit builds only, not compiled in x64
+src/fileswn3.cpp	CFilesWindow::ChangeDir	backup	[SAL_FIND_NAME_U8]	1	name	kept	one file name, sized for 255 UTF-16 units in UTF-8
+src/fileswn3.cpp	CFilesWindow::ChangeDir	absFSPath	[MAX_PATH]	1	path	kept	path of a plug-in file system, sized MAX_PATH by the plug-in interface; longer is refused
+src/fileswn3.cpp	CFilesWindow::ChangeDir	uncSharePath	[4*MAX_PATH]	1	root	kept	server and share picked from a list, room for both names in UTF-8
+src/fileswn3.cpp	CFilesWindow::ChangeDir	errBuf	[3*MAX_PATH+100]	1	text	converted: CSalHeapString	message with the entered path and the reason
+src/fileswn3.cpp	CFilesWindow::ChangeDir	fsName	[MAX_PATH]	1	system	kept	file system name of a plug-in, sized by the plug-in interface
+src/fileswn3.cpp	CFilesWindow::ChangeDir	curPath	[SAL_MAX_PATH_UTF8]	1	path	converted: CSalMaxPathBuffer	panel path a relative path is completed with
+src/fileswn3.cpp	CFilesWindow::ChangeDir	copy	[SAL_MAX_PATH_UTF8]	1	path	converted: CSalMaxPathBuffer	entered path with the names as they are on the disk
+src/fileswn3.cpp	CFilesWindow::ChangeDir	findNameU8	[SAL_FIND_NAME_U8]	1	name	kept	one file name, sized for 255 UTF-16 units in UTF-8
+src/fileswn3.cpp	CFilesWindow::ChangeDir	drive	[MAX_PATH]	1	root	kept	drive letter or share root, a mount point has its own heap string
+src/fileswn3.cpp	CFilesWindow::ChangePathToWslDistro	path	[SAL_MAX_PATH_UTF8]	1	path	converted: CSalMaxPathBuffer	root path of a WSL distribution
+src/fileswn3.cpp	CFilesWindow::ChangePathToDrvType	path	[SAL_MAX_PATH_UTF8]	1	path	converted: CSalMaxPathBuffer	Documents folder or a cloud storage folder
+src/fileswn3.cpp	CFilesWindow::UpdateDriveIcon	root	[MAX_PATH]	1	root	kept	drive or share root whose icon is shown
+src/stswnd.cpp	CStatusWindow::BuildHotTrackItems	rootPath	[MAX_PATH]	1	root	kept	drive or share root of the panel path
+src/svg.cpp	LoadSetSVGImage	dir	[SAL_MODULE_PATH_U8]	1	system	kept	folder of this program, refused when too long
+src/svg.cpp	LoadSetSVGImage	svgFile	[SAL_MODULE_PATH_U8]	1	system	kept	icon file of this program, refused when too long
+src/tabwnd.cpp	CTabWindow::GetTabIcon	win	[MAX_PATH]	1	system	kept	Windows folder, the source of a drive's letter
+src/tabwnd.cpp	CTabWindow::PaintTabFront	title	[SAL_FIND_NAME_U8]	1	name	kept	tab title, one folder name
+src/tabwnd.cpp	CTabWindow::OpenTabList	title	[SAL_FIND_NAME_U8]	1	name	kept	tab title, one folder name
+src/themes.cpp	ThemePaintDarkHeaderItem	text	[260]	1	text	kept	label of a list header
+src/toolbar7.cpp	CHotPathsBar::CreateButtons	srcName	[MAX_PATH]	1	text	kept	name of a hot path shown on a button
+src/fileswn2.cpp	CFilesWindow::ChangePathToArchive	backup3	[SAL_FIND_NAME_U8]	1	name	kept	name to focus in the archive, a longer one cannot be listed
+src/fileswn2.cpp	CFilesWindow::ChangePathToPluginFS	backup3	[SAL_FIND_NAME_U8]	1	name	kept	name to focus on the file system, one name
+src/fileswn2.cpp	CFilesWindow::ChangePathToPluginFS	originalFocusName	[SAL_FIND_NAME_U8]	1	name	kept	focused name to return to, one name
+src/fileswn2.cpp	CFilesWindow::ChangePathToDetachedFS	backup	[SAL_FIND_NAME_U8]	1	name	kept	name to focus on the file system, one name

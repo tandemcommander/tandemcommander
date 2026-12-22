@@ -1,0 +1,2 @@
+   50304  mainwnd3.obj       ?WindowProc@CMainWindow@@UEAA_JI_K_J@Z (public: virtual __int64 __cdecl CMainWindow::WindowProc(unsigned int,u
+objects: 179, functions with a frame of 32768 bytes or more: 1

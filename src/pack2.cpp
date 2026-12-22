@@ -129,10 +129,15 @@ BOOL PackCompress(HWND parent, CFilesWindow* panel, const char* archiveFileName,
     //
     // If the archiver does not support packing into a directory, we must handle it
     //
-    char archiveRootPath[MAX_PATH];
+    CSalMaxPathBuffer archiveRootPath;
+    if (archiveRootPath == NULL)
+    {
+        TRACE_E(LOW_MEMORY);
+        return FALSE;
+    }
     if (archiveRoot != NULL && *archiveRoot != '\0')
     {
-        if (!PackPathFitsMaxPath(parent, archiveRoot, 0)) // feature 098: it was copied without a bound
+        if (!PackPathFitsLongest(parent, archiveRoot, 0)) // feature 098: it was copied without a bound
             return FALSE;
         strcpy(archiveRootPath, archiveRoot);
         if (!modifyTable->CanPackToDir) // the archiver program does not support it
@@ -205,14 +210,28 @@ BOOL PackUniversalCompress(HWND parent, const char* command, TPackErrorTable* co
         return FALSE;
     if (strlen(sourceDir) >= (size_t)currentDir.Size())
     {
-        PackPathFitsMaxPath(parent, sourceDir, 0); // shows "The path specified is too long."
+        PackPathFitsLongest(parent, sourceDir, 0); // shows "The path specified is too long."
+        return FALSE;
+    }
+
+    // feature 525: the path in the archive, the name of the list file and a name for its line; the
+    // short form of the archive name and the names for the renaming after the run (allocated before
+    // anything is started)
+    CSalMaxPathBuffer rootPath;
+    CSalMaxPathBuffer tmpListNameBuf;
+    CSalMaxPathBuffer namecnv;
+    CSalMaxPathBuffer DOSArchiveFileName;
+    CSalMaxPathBuffer DOSTmpName;
+    if (rootPath == NULL || tmpListNameBuf == NULL || namecnv == NULL || DOSArchiveFileName == NULL ||
+        DOSTmpName == NULL)
+    {
+        TRACE_E(LOW_MEMORY);
         return FALSE;
     }
 
     //
     // We must adjust the directory in the archive to the required format
     //
-    char rootPath[MAX_PATH];
     rootPath[0] = '\0';
     if (archiveRoot != NULL && *archiveRoot != '\0')
     {
@@ -220,7 +239,7 @@ BOOL PackUniversalCompress(HWND parent, const char* command, TPackErrorTable* co
             archiveRoot++;
         if (*archiveRoot != '\0')
         {
-            if (!PackPathFitsMaxPath(parent, archiveRoot, 1)) // feature 098: "\\" + the path (it was unbounded)
+            if (!PackPathFitsLongest(parent, archiveRoot, 1)) // feature 098: "\\" + the path (it was unbounded)
                 return FALSE;
             strcpy(rootPath, "\\");
             strcat(rootPath, archiveRoot);
@@ -241,7 +260,7 @@ BOOL PackUniversalCompress(HWND parent, const char* command, TPackErrorTable* co
         return FALSE;
     if (!supportLongNames)
     {
-        if (!SalGetShortPathName(sourceDir, sourceShortName, MAX_PATH))
+        if (!SalGetShortPathName(sourceDir, sourceShortName, sourceShortName.Size()))
         {
             char buffer[1000];
             strcpy(buffer, "GetShortPathName: ");
@@ -257,8 +276,7 @@ BOOL PackUniversalCompress(HWND parent, const char* command, TPackErrorTable* co
     //
 
     // Create the temporary file name
-    char tmpListNameBuf[MAX_PATH];
-    if (!SalGetTempFileName(NULL, "PACK", tmpListNameBuf, TRUE))
+    if (!SalGetTempFileName(NULL, "PACK", tmpListNameBuf, TRUE, tmpListNameBuf.Size()))
     {
         char buffer[1000];
         strcpy(buffer, "SalGetTempFileName: ");
@@ -293,25 +311,23 @@ BOOL PackUniversalCompress(HWND parent, const char* command, TPackErrorTable* co
     BOOL isDir;
 
     const char* name;
-    unsigned int maxPath;
-    char namecnv[MAX_PATH];
-    if (!supportLongNames)
-        maxPath = DOS_MAX_PATH;
-    else
-        maxPath = MAX_PATH;
     // feature 069 (F-P1-05): see the note in pack1.cpp - CharToOem read UTF-8 bytes as if they
     // were in the ANSI code page, so the archiver was given a name that does
     // not exist; the legacy call stays as the fallback for a name the console
     // code page cannot express at all
     if (listEnc == PACKLIST_OEM)
     {
-        char sourceOem[2 * MAX_PATH];
-        if (SalU8ToOEM(sourceShortName, sourceOem, sizeof(sourceOem)) != 0)
-            strcpy(sourceShortName, sourceOem);
-        else
-            CharToOem(sourceShortName, sourceShortName);
+        // PackListName: SalU8ToOEM and the legacy conversion, whole or not at all
+        if (!PackListName(sourceShortName, listEnc, namecnv, namecnv.Size()))
+        {
+            fclose(listFile);
+            SalDeleteFile(tmpListNameBuf);
+            return (*PackErrorHandlerPtr)(parent, IDS_PACKERR_PATH, sourceDir);
+        }
+        strcpy(sourceShortName, namecnv);
     }
     int sourceDirLen = (int)strlen(sourceShortName) + 1;
+    int sourceDirUnits = SalUtf16UnitsU8(sourceDir) + 1;
     int errorOccured;
     // pick the name
     while ((name = nextName(parent, 1, NULL, &isDir, NULL, NULL, NULL, param, &errorOccured)) != NULL)
@@ -330,7 +346,7 @@ BOOL PackUniversalCompress(HWND parent, const char* command, TPackErrorTable* co
         {
             // feature 184: whole or refused (PackListName, pack1.cpp) - the CharToOem fallback
             // wrote an unbounded conversion into namecnv[MAX_PATH]
-            if (!PackListName(name, listEnc, namecnv, _countof(namecnv)))
+            if (!PackListName(name, listEnc, namecnv, namecnv.Size()))
             {
                 fclose(listFile);
                 SalDeleteFile(tmpListNameBuf);
@@ -339,7 +355,7 @@ BOOL PackUniversalCompress(HWND parent, const char* command, TPackErrorTable* co
         }
         else
         {
-            if (SalGetShortPathName(name, namecnv, MAX_PATH) == 0)
+            if (SalGetShortPathName(name, namecnv, namecnv.Size()) == 0)
             {
                 // feature 183: on the heap - a strcat of a long relative name overran char[1000]
                 CSalHeapString buffer;
@@ -350,16 +366,21 @@ BOOL PackUniversalCompress(HWND parent, const char* command, TPackErrorTable* co
             }
             if (listEnc == PACKLIST_OEM)
             { // 'namecnv' is the 8.3 form here, ASCII in practice
-                char shortOem[MAX_PATH];
-                if (SalU8ToOEM(namecnv, shortOem, sizeof(shortOem)) != 0)
-                    strcpy(namecnv, shortOem);
-                else
-                    CharToOem(namecnv, namecnv);
+                CSalHeapString shortName;
+                if (!shortName.Copy(namecnv) ||
+                    !PackListName(shortName.Get(), listEnc, namecnv, namecnv.Size())) // whole or refused
+                {
+                    fclose(listFile);
+                    SalDeleteFile(tmpListNameBuf);
+                    return (*PackErrorHandlerPtr)(parent, IDS_PACKERR_PATH, name);
+                }
             }
         }
 
-        // check the length
-        if (sourceDirLen + strlen(namecnv) >= maxPath)
+        // check the length: a DOS program takes DOS_MAX_PATH bytes, the others a classic path - 259
+        // UTF-16 units of the real names (feature 525; was MAX_PATH bytes of the list's text)
+        if (supportLongNames ? sourceDirUnits + SalUtf16UnitsU8(name) > SAL_CLASSIC_PATH_MAX_UNITS
+                             : sourceDirLen + strlen(namecnv) >= DOS_MAX_PATH)
         {
             fclose(listFile);
             SalDeleteFile(tmpListNameBuf);
@@ -374,7 +395,7 @@ BOOL PackUniversalCompress(HWND parent, const char* command, TPackErrorTable* co
         // and put it into the list
         if (!isDir)
         {
-            if (fprintf(listFile, "%s\n", namecnv) <= 0)
+            if (fprintf(listFile, "%s\n", namecnv.Get()) <= 0)
             {
                 fclose(listFile);
                 SalDeleteFile(tmpListNameBuf);
@@ -399,7 +420,6 @@ BOOL PackUniversalCompress(HWND parent, const char* command, TPackErrorTable* co
     CSalMaxPathBuffer cmdLine;
     // buffer for a temporary name (when creating an archive with a long name and we need its DOS name,
     // DOSTmpName expands instead of the long name; after creating the archive the file is renamed)
-    char DOSTmpName[MAX_PATH];
     if (cmdLine.Get() == NULL ||
         !PackExpandCmdLine(archiveFileName, rootPath, tmpListNameBuf, NULL,
                            command, cmdLine, cmdLine.Size(), DOSTmpName))
@@ -428,10 +448,9 @@ BOOL PackUniversalCompress(HWND parent, const char* command, TPackErrorTable* co
     // check if the command line is not too long
     if (!supportLongNames && strlen(cmdLine) >= 128)
     {
-        char buffer[1000];
-        strcpy(buffer, cmdLine);
         SalDeleteFile(tmpListNameBuf);
-        return (*PackErrorHandlerPtr)(parent, IDS_PACKERR_CMDLNLEN, buffer);
+        // the command line itself (feature 525: a strcpy into char[1000] overran the stack, see 186)
+        return (*PackErrorHandlerPtr)(parent, IDS_PACKERR_CMDLNLEN, cmdLine.Get());
     }
     if (!PackCmdLineFits(parent, cmdLine))
     {
@@ -459,8 +478,7 @@ BOOL PackUniversalCompress(HWND parent, const char* command, TPackErrorTable* co
 
     // back up the short archive file name, later we check whether the long name
     // survived -> if the short one remained, rename it back to the original long name
-    char DOSArchiveFileName[MAX_PATH];
-    if (!SalGetShortPathName(archiveFileName, DOSArchiveFileName, MAX_PATH))
+    if (!SalGetShortPathName(archiveFileName, DOSArchiveFileName, DOSArchiveFileName.Size()))
         DOSArchiveFileName[0] = 0;
 
     // and run the external program
@@ -488,14 +506,23 @@ BOOL PackUniversalCompress(HWND parent, const char* command, TPackErrorTable* co
     // if we used a temporary DOS name, rename all files of that name (name.*) to the desired long name
     if (DOSTmpName[0] != 0)
     {
-        char src[2 * MAX_PATH];
+        // feature 525: a name found on the disk is appended to 'src', its extension to 'dstNameBuf'
+        CSalHeapArray<char, SAL_MAX_PATH_UTF8 + SAL_FIND_NAME_U8> src;
+        CSalHeapArray<char, SAL_MAX_PATH_UTF8 + SAL_FIND_NAME_U8> dstNameBuf;
+        CSalHeapArray<char, SAL_MAX_PATH_UTF8 + 2> path; // + ".*"
+        if (src == NULL || dstNameBuf == NULL || path == NULL)
+        {
+            TRACE_E(LOW_MEMORY);
+            // the archive is packed, only under its substitute name
+            (*PackErrorHandlerPtr)(parent, IDS_PACKERR_UNABLETOREN, DOSTmpName.Get(), archiveFileName);
+            return TRUE;
+        }
         strcpy(src, DOSTmpName);
         char* tmpOrigName;
         CutDirectory(src, &tmpOrigName);
         tmpOrigName = DOSTmpName + (tmpOrigName - src);
-        SalPathAddBackslash(src, 2 * MAX_PATH);
+        SalPathAddBackslash(src, src.Size());
         char* srcName = src + strlen(src);
-        char dstNameBuf[2 * MAX_PATH];
         strcpy(dstNameBuf, archiveFileName);
         char* dstExt = dstNameBuf + strlen(dstNameBuf);
         //    while (--dstExt > dstNameBuf && *dstExt != '\\' && *dstExt != '.');
@@ -504,7 +531,6 @@ BOOL PackUniversalCompress(HWND parent, const char* command, TPackErrorTable* co
         //    if (dstExt == dstNameBuf || *dstExt == '\\' || *(dstExt - 1) == '\\') dstExt = dstNameBuf + strlen(dstNameBuf); // for "name", ".cvspass", "path\\name" or "path\\.name" there is no extension
         if (dstExt < dstNameBuf || *dstExt == '\\')
             dstExt = dstNameBuf + strlen(dstNameBuf); // for "name" or "path\\name" there is no extension; in Windows ".cvspass" is an extension
-        char path[MAX_PATH];
         strcpy(path, DOSTmpName);
         char* ext = path + strlen(path);
         //    while (--ext > path && *ext != '\\' && *ext != '.');
@@ -550,7 +576,7 @@ BOOL PackUniversalCompress(HWND parent, const char* command, TPackErrorTable* co
                         if (SalGetFileAttributes(dst) != 0xffffffff)
                         {
                             HANDLES(FindClose(find)); // this name already exists with some extension, searching further
-                            (*PackErrorHandlerPtr)(parent, IDS_PACKERR_UNABLETOREN, src, dst);
+                            (*PackErrorHandlerPtr)(parent, IDS_PACKERR_UNABLETOREN, src.Get(), dst);
                             return TRUE; // succeeded, only the resulting archive names differ slightly (even multivolume)
                         }
                     }
@@ -636,10 +662,21 @@ BOOL PackDelFromArc(HWND parent, CFilesWindow* panel, const char* archiveFileNam
     // feature 084: a command using $(ListUnicodeFullName) gets the list in UTF-16
     EPackListEncoding listEnc = PackGetListEncoding(modifyTable->DeleteCommand, modifyTable->NeedANSIListFile);
 
+    // feature 525: the path in the archive, the name of the list file, a name for its line and the
+    // short form of the archive name
+    CSalMaxPathBuffer rootPath;
+    CSalMaxPathBuffer tmpListNameBuf;
+    CSalMaxPathBuffer namecnv;
+    CSalMaxPathBuffer DOSArchiveFileName;
+    if (rootPath == NULL || tmpListNameBuf == NULL || namecnv == NULL || DOSArchiveFileName == NULL)
+    {
+        TRACE_E(LOW_MEMORY);
+        return FALSE;
+    }
+
     //
     // We must adjust the directory in the archive to the required format
     //
-    char rootPath[MAX_PATH];
     if (archiveRoot != NULL && *archiveRoot != '\0')
     {
         if (*archiveRoot == '\\')
@@ -648,7 +685,7 @@ BOOL PackDelFromArc(HWND parent, CFilesWindow* panel, const char* archiveFileNam
             rootPath[0] = '\0';
         else
         {
-            if (!PackPathFitsMaxPath(parent, archiveRoot, 1)) // feature 098: the path + "\\" (it was unbounded)
+            if (!PackPathFitsLongest(parent, archiveRoot, 1)) // feature 098: the path + "\\" (it was unbounded)
                 return FALSE;
             strcpy(rootPath, archiveRoot);
             if (rootPath[strlen(rootPath) - 1] != '\\')
@@ -664,8 +701,7 @@ BOOL PackDelFromArc(HWND parent, CFilesWindow* panel, const char* archiveFileNam
     // in the %TEMP% directory a helper file will contain the list of files to delete
     //
     // buffer for the full name of the helper file
-    char tmpListNameBuf[MAX_PATH];
-    if (!SalGetTempFileName(NULL, "PACK", tmpListNameBuf, TRUE))
+    if (!SalGetTempFileName(NULL, "PACK", tmpListNameBuf, TRUE, tmpListNameBuf.Size()))
     {
         char buffer[1000];
         strcpy(buffer, "SalGetTempFileName: ");
@@ -697,16 +733,18 @@ BOOL PackDelFromArc(HWND parent, CFilesWindow* panel, const char* archiveFileNam
     // and we can fill it
     BOOL isDir;
     const char* name;
-    char namecnv[MAX_PATH];
     int errorOccured;
     // feature 069 (F-P1-05): see the note in pack1.cpp
     if (listEnc == PACKLIST_OEM)
     {
-        char rootOem[2 * MAX_PATH];
-        if (SalU8ToOEM(rootPath, rootOem, sizeof(rootOem)) != 0)
-            strcpy(rootPath, rootOem);
-        else
-            CharToOem(rootPath, rootPath);
+        // PackListName: SalU8ToOEM and the legacy conversion, whole or not at all
+        if (!PackListName(rootPath, listEnc, namecnv, namecnv.Size()))
+        {
+            fclose(listFile);
+            SalDeleteFile(tmpListNameBuf);
+            return (*PackErrorHandlerPtr)(parent, IDS_PACKERR_PATH, rootPath.Get());
+        }
+        strcpy(rootPath, namecnv);
     }
     // pick the name
     while ((name = nextName(parent, 1, &isDir, NULL, NULL, param, &errorOccured)) != NULL)
@@ -730,7 +768,7 @@ BOOL PackDelFromArc(HWND parent, CFilesWindow* panel, const char* archiveFileNam
             }
             continue;
         }
-        if (!PackListName(name, listEnc, namecnv, _countof(namecnv))) // feature 184: whole or refused
+        if (!PackListName(name, listEnc, namecnv, namecnv.Size())) // feature 184: whole or refused
         {
             fclose(listFile);
             SalDeleteFile(tmpListNameBuf);
@@ -739,7 +777,7 @@ BOOL PackDelFromArc(HWND parent, CFilesWindow* panel, const char* archiveFileNam
         // and put it into the list
         if (!isDir)
         {
-            if (fprintf(listFile, "%s%s\n", rootPath, namecnv) <= 0)
+            if (fprintf(listFile, "%s%s\n", rootPath.Get(), namecnv.Get()) <= 0)
             {
                 fclose(listFile);
                 SalDeleteFile(tmpListNameBuf);
@@ -750,7 +788,7 @@ BOOL PackDelFromArc(HWND parent, CFilesWindow* panel, const char* archiveFileNam
         {
             if (modifyTable->DelEmptyDir == PMT_EMPDIRS_DELETE)
             {
-                if (fprintf(listFile, "%s%s\n", rootPath, namecnv) <= 0)
+                if (fprintf(listFile, "%s%s\n", rootPath.Get(), namecnv.Get()) <= 0)
                 {
                     fclose(listFile);
                     SalDeleteFile(tmpListNameBuf);
@@ -761,7 +799,7 @@ BOOL PackDelFromArc(HWND parent, CFilesWindow* panel, const char* archiveFileNam
             {
                 if (modifyTable->DelEmptyDir == PMT_EMPDIRS_DELETEWITHASTERISK)
                 {
-                    if (fprintf(listFile, "%s%s\\*\n", rootPath, namecnv) <= 0)
+                    if (fprintf(listFile, "%s%s\\*\n", rootPath.Get(), namecnv.Get()) <= 0)
                     {
                         fclose(listFile);
                         SalDeleteFile(tmpListNameBuf);
@@ -797,10 +835,9 @@ BOOL PackDelFromArc(HWND parent, CFilesWindow* panel, const char* archiveFileNam
     // check whether the command line is not too long
     if (!modifyTable->SupportLongNames && strlen(cmdLine) >= 128)
     {
-        char buffer[1000];
         SalDeleteFile(tmpListNameBuf);
-        strcpy(buffer, cmdLine);
-        return (*PackErrorHandlerPtr)(parent, IDS_PACKERR_CMDLNLEN, buffer);
+        // the command line itself (feature 525: a strcpy into char[1000] overran the stack, see 186)
+        return (*PackErrorHandlerPtr)(parent, IDS_PACKERR_CMDLNLEN, cmdLine.Get());
     }
 
     if (!PackCmdLineFits(parent, cmdLine))
@@ -833,8 +870,7 @@ BOOL PackDelFromArc(HWND parent, CFilesWindow* panel, const char* archiveFileNam
 
     // back up the short archive file name, later we check whether the long name
     // survived -> if the short one remained, rename it back to the original long name
-    char DOSArchiveFileName[MAX_PATH];
-    if (!SalGetShortPathName(archiveFileName, DOSArchiveFileName, MAX_PATH))
+    if (!SalGetShortPathName(archiveFileName, DOSArchiveFileName, DOSArchiveFileName.Size()))
         DOSArchiveFileName[0] = 0;
 
     // and run the external program

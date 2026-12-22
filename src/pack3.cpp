@@ -298,8 +298,6 @@ void CPackerFormatConfig::AddDefault(int SalamVersion)
 BOOL CPackerFormatConfig::BuildArray(int* line, int* column)
 {
     BOOL ret = TRUE;
-    char buffer[501];
-    buffer[500] = '\0';
 
     // clear the existing array
     int i;
@@ -316,8 +314,14 @@ BOOL CPackerFormatConfig::BuildArray(int* line, int* column)
         int unpacker = GetUnpackerIndex(i);
         if (unpacker >= 0 && !ArchiverConfig.CanBrowse(unpacker))
             continue;
-        strncpy(buffer, GetExt(i), 500);
-        char* ptr = strtok(buffer, ";");
+        CSalHeapString buffer; // feature 525: the whole list (its last extension was cut at 500 bytes)
+        if (!buffer.Copy(GetExt(i)))
+        {
+            TRACE_E(LOW_MEMORY);
+            ret = FALSE;
+            continue;
+        }
+        char* ptr = strtok(buffer.Get(), ";");
         while (ptr != NULL)
         {
             int len = (int)strlen(ptr);
@@ -340,7 +344,7 @@ BOOL CPackerFormatConfig::BuildArray(int* line, int* column)
                     if (line != NULL)
                         *line = i;
                     if (column != NULL)
-                        *column = (int)(ptr - buffer);
+                        *column = (int)(ptr - buffer.Get());
                     ret = FALSE;
                 }
             }
@@ -489,15 +493,15 @@ BOOL CPackerFormatConfig::Save(int index, HKEY hKey)
 
 BOOL CPackerFormatConfig::Load(HKEY hKey)
 {
-    int max = MAX_PATH + 2;
-
-    char ext[MAX_PATH + 2];
+    // feature 525: the list edit takes MAX_PATH - 1 units of any characters (524); a longer text than
+    // MAX_PATH + 2 bytes was stored, but the association was not loaded back
+    char ext[PACK_CFG_VALUE_BYTES];
     ext[0] = 0;
     DWORD packerIndex, unpackerIndex, usePacker;
 
     BOOL ret = TRUE;
     if (ret)
-        ret &= GetValue(hKey, SALAMANDER_PPA_EXTENSIONS, REG_SZ, ext, max);
+        ret &= GetValue(hKey, SALAMANDER_PPA_EXTENSIONS, REG_SZ, ext, sizeof(ext));
     if (ret)
         ret &= GetValue(hKey, SALAMANDER_PPA_USEPACKER, REG_DWORD, &usePacker, sizeof(DWORD));
     if (ret)
@@ -512,8 +516,8 @@ BOOL CPackerFormatConfig::Load(HKEY hKey)
             return FALSE;
         if (Configuration.ConfigVersion < 44) // convert extensions to lowercase
         {
-            char extAux[MAX_PATH + 2];
-            lstrcpyn(extAux, ext, MAX_PATH + 2);
+            char extAux[PACK_CFG_VALUE_BYTES];
+            lstrcpyn(extAux, ext, PACK_CFG_VALUE_BYTES);
             StrICpy(ext, extAux);
         }
         ret &= SetFormat(index, ext, usePacker, packerIndex, unpackerIndex,
@@ -614,18 +618,26 @@ void CArchiverConfig::AddDefault(int SalamVersion)
 void CArchiverConfig::RefreshAvailability()
 {
     CALL_STACK_MESSAGE1("CArchiverConfig::RefreshAvailability()");
+    CSalMaxPathBuffer expanded;
+    if (expanded == NULL)
+        TRACE_E(LOW_MEMORY); // no archiver is offered
     int i;
     for (i = 0; i < Archivers.Count; i++)
     {
         CArchiverConfigData* data = Archivers[i];
         data->Available = FALSE;
+        if (expanded == NULL)
+            continue;
         const char* exe = data->PackExeFile;
         if (exe == NULL || exe[0] == 0)
             continue;
         // the same expansion PackExpExeName() applies before the program is started
-        char expanded[MAX_PATH];
-        if (!ExpandCommand(NULL, exe, expanded, MAX_PATH, FALSE))
-            lstrcpyn(expanded, exe, MAX_PATH);
+        if (!ExpandCommand(NULL, exe, expanded, expanded.Size(), FALSE))
+        {
+            if (strlen(exe) >= (size_t)expanded.Size())
+                continue; // no path Windows opens; never cut
+            strcpy(expanded, exe);
+        }
         char* s = expanded;
         int len = (int)strlen(s);
         if (len >= 2 && s[0] == '"' && s[len - 1] == '"')
@@ -652,8 +664,7 @@ void CArchiverConfig::RefreshAvailability()
             WCHAR* nameW = SalU8ToWAlloc(s);
             if (nameW != NULL)
             {
-                WCHAR found[MAX_PATH];
-                data->Available = SearchPathW(NULL, nameW, L".exe", MAX_PATH, found, NULL) != 0;
+                data->Available = SearchPathW(NULL, nameW, L".exe", 0, NULL, NULL) != 0; // the needed size, 0 = not found
                 free(nameW);
             }
         }
@@ -920,12 +931,17 @@ const char* WINAPI PackExpArcFile(HWND msgParent, void* param)
 
 const char* WINAPI PackExpArcDosName(HWND msgParent, void* param)
 {
-    char buff2[MAX_PATH];
+    CSalMaxPathBuffer buff2;
+    if (buff2 == NULL)
+    {
+        TRACE_E(LOW_MEMORY);
+        return NULL;
+    }
     SPackExpData* data = (SPackExpData*)param;
 
     if (data->ArcNameFilePossible)
     {
-        if (!SalGetShortPathName(data->ArcName, buff2, MAX_PATH))
+        if (!SalGetShortPathName(data->ArcName, buff2, buff2.Size()))
         {
             if (!data->DOSTmpFilePossible)
             {
@@ -950,14 +966,14 @@ const char* WINAPI PackExpArcDosName(HWND msgParent, void* param)
     {
         if (data->DOSTmpFile[0] == 0) // it needs to be generated
         {
-            // feature 524: a short (8.3) name exists only for a classic path - a longer archive name
-            // has none (and would overrun 'path')
-            if (strlen(data->ArcName) >= MAX_PATH)
+            // feature 525: any length - the short form of the substitute name is read from the disk
+            // (its folder may be long and have a short form); 50 = the substitute name in the root
+            CSalHeapArray<char, SAL_MAX_PATH_UTF8 + 50> path;
+            if (path == NULL || strlen(data->ArcName) >= SAL_MAX_PATH_UTF8)
             {
-                TRACE_E("The archive name is too long for a substitute DOS name in PackExpArcDosName().");
+                TRACE_E("Low memory or a too long archive name in PackExpArcDosName().");
                 return NULL;
             }
-            char path[MAX_PATH + 50];
             strcpy(path, data->ArcName);
             if (CutDirectory(path))
             {
@@ -1001,9 +1017,8 @@ const char* WINAPI PackExpArcDosName(HWND msgParent, void* param)
 
                 // feature 069 (F-P1-06): 'path' comes from SalGetTempFileName
                 // feature 524: the substitute name ("PACKxxx.ext" beside the archive) can be longer
-                // than the archive's own name - DOSTmpFile holds MAX_PATH bytes (it was overrun for an
-                // archive in a folder of about 250 bytes)
-                if (strlen(path) >= MAX_PATH)
+                // than the archive's own name - DOSTmpFile holds SAL_MAX_PATH_UTF8 bytes (feature 525)
+                if (strlen(path) >= SAL_MAX_PATH_UTF8)
                 {
                     TRACE_E("The substitute DOS name is too long in PackExpArcDosName().");
                     return NULL;
@@ -1014,7 +1029,7 @@ const char* WINAPI PackExpArcDosName(HWND msgParent, void* param)
                 {
                     HANDLES(CloseHandle(h));
                     strcpy(data->DOSTmpFile, path);
-                    BOOL ok = SalGetShortPathName(data->DOSTmpFile, buff2, MAX_PATH);
+                    BOOL ok = SalGetShortPathName(data->DOSTmpFile, buff2, buff2.Size());
                     SalDeleteFile(data->DOSTmpFile); // we no longer need the file (let the archiver create it)
                     if (!ok)
                     {
@@ -1052,17 +1067,15 @@ const char* WINAPI PackExpArcDosFile(HWND msgParent, void* param)
         return NULL;
     }
 
-    char buff2[MAX_PATH];
+    // feature 525: 's' is data->Buffer - the name is moved to its beginning in place
     SPackExpData* data = (SPackExpData*)param;
-    strcpy(buff2, s);
-
-    s = strrchr(buff2, '\\');
+    s = strrchr(data->Buffer, '\\');
     if (s == NULL)
     {
         TRACE_E("Unexpected value in PackExpArcDosFile().");
         return NULL;
     }
-    strcpy(data->Buffer, s + 1);
+    memmove(data->Buffer, s + 1, strlen(s + 1) + 1);
     return data->Buffer;
 }
 
@@ -1094,7 +1107,7 @@ const char* WINAPI PackExpTgtDosPath(HWND msgParent, void* param)
         TRACE_E("Unexpected call to PackExpTgtDosPath().");
         return NULL;
     }
-    if (!SalGetShortPathName(data->TgtDir, data->Buffer, MAX_PATH))
+    if (!SalGetShortPathName(data->TgtDir, data->Buffer, SAL_MAX_PATH_UTF8))
     {
         TRACE_E("Error in SalGetShortPathName() in PackExpTgtDosPath().");
         return NULL;
@@ -1120,7 +1133,7 @@ const char* WINAPI PackExpLstDosName(HWND msgParent, void* param)
         TRACE_E("Unexpected call to PackExpLstDosName().");
         return NULL;
     }
-    if (!SalGetShortPathName(data->LstName, data->Buffer, MAX_PATH))
+    if (!SalGetShortPathName(data->LstName, data->Buffer, SAL_MAX_PATH_UTF8))
     {
         TRACE_E("Error in SalGetShortPathName() in PackExpLstDosName().");
         return NULL;
@@ -1257,7 +1270,7 @@ CSalamanderVarStrEntry PackInitDirExpArray[] =
 //         varText is the command line with variables
 //         bufferLen is the size of the buffer parameter
 //         DOSTmpName is NULL if a long name cannot be replaced by a substitute DOS name,
-//           otherwise it points to a buffer at least MAX_PATH long
+//           otherwise it points to a buffer at least SAL_MAX_PATH_UTF8 long (feature 525)
 //   OUT:  buffer is the command line with variables expanded
 //         DOSTmpName is the name of the temporary file (or an empty string if no replacement was made)
 
@@ -1364,9 +1377,9 @@ void PackSetErrorHandler(BOOL (*handler)(HWND parent, const WORD errNum, ...))
 }
 
 // feature 098: see pack.h
-BOOL PackPathFitsMaxPath(HWND parent, const char* text, int extra)
+BOOL PackPathFitsLongest(HWND parent, const char* text, int extra)
 {
-    if (text == NULL || strlen(text) + extra < MAX_PATH)
+    if (text == NULL || SalUtf16UnitsU8(text) + extra <= SAL_EXTENDED_PATH_MAX_UNITS)
         return TRUE;
     if (parent == NULL && MainWindow != NULL)
         parent = MainWindow->HWindow;

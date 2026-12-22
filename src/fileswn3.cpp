@@ -123,7 +123,14 @@ BOOL CFilesWindow::ReadDirectory(HWND parent, BOOL isRefresh)
 
     // feature 010: the search mask carries the (possibly long) current path +
     // "\*"; the previous MAX_PATH buffer overflowed for long paths (feature 004)
-    char fileName[SAL_MAX_PATH_UTF8 + 4];
+    CSalHeapArray<char, SAL_MAX_PATH_UTF8 + 4> fileName;
+    if (fileName.Get() == NULL)
+    {
+        TRACE_E(LOW_MEMORY);
+        SetCurrentDirectoryToSystem();
+        DirectoryLine->SetHidden(HiddenFilesCount, HiddenDirsCount);
+        return FALSE;
+    }
 
     if (Is(ptDisk))
     {
@@ -175,7 +182,7 @@ BOOL CFilesWindow::ReadDirectory(HWND parent, BOOL isRefresh)
 
         GetAsyncKeyState(VK_ESCAPE); // init GetAsyncKeyState - see help
 
-        GetRootPath(fileName, GetPath());
+        GetRootPath(fileName, GetPath(), fileName.Size());
         BOOL isRootPath = (strlen(GetPath()) <= strlen(fileName));
 
         //--- getting drive type (we will not bother network drives with getting shares)
@@ -385,12 +392,14 @@ BOOL CFilesWindow::ReadDirectory(HWND parent, BOOL isRefresh)
                         (attrs & FILE_ATTRIBUTE_REPARSE_POINT))
                     {
                         showErr = FALSE;
-                        char drive[MAX_PATH];
+                        char drive[SAL_ROOT_PATH_SIZE]; // a drive letter or a share's root
+                        const char* shownDrive = drive; // feature 525: a mount point is shown whole
+                        CSalHeapString mountPoint;
                         UINT drvType2;
                         if (GetPath()[0] == '\\' && GetPath()[1] == '\\')
                         {
                             drvType2 = DRIVE_REMOTE;
-                            GetRootPath(drive, GetPath());
+                            GetRootPath(drive, GetPath(), _countof(drive));
                             drive[strlen(drive) - 1] = 0; // we don't want the last '\\'
                         }
                         else
@@ -401,17 +410,19 @@ BOOL CFilesWindow::ReadDirectory(HWND parent, BOOL isRefresh)
                         }
                         if (drvType2 != DRIVE_REMOTE)
                         {
-                            GetCurrentLocalReparsePoint(GetPath(), CheckPathRootWithRetryMsgBox);
-                            if (strlen(CheckPathRootWithRetryMsgBox) > 3)
+                            GetCurrentLocalReparsePoint(GetPath(), CheckPathRootWithRetryMsgBox, NULL,
+                                                        _countof(CheckPathRootWithRetryMsgBox));
+                            if (strlen(CheckPathRootWithRetryMsgBox) > 3 && mountPoint.Copy(CheckPathRootWithRetryMsgBox))
                             {
-                                lstrcpyn(drive, CheckPathRootWithRetryMsgBox, MAX_PATH);
-                                SalPathRemoveBackslash(drive);
+                                SalPathRemoveBackslash(mountPoint.Get());
+                                shownDrive = mountPoint.Get();
                             }
                         }
                         else
-                            GetRootPath(CheckPathRootWithRetryMsgBox, GetPath());
-                        sprintf(buf, LoadStr(IDS_NODISKINDRIVE), drive);
-                        int msgboxRes = (int)CDriveSelectErrDlg(parent, buf, GetPath()).Execute();
+                            GetRootPath(CheckPathRootWithRetryMsgBox, GetPath(), _countof(CheckPathRootWithRetryMsgBox));
+                        CSalHeapString driveText;
+                        driveText.Printf(LoadStrU8(IDS_NODISKINDRIVE), shownDrive); // the dialog shows UTF-8
+                        int msgboxRes = (int)CDriveSelectErrDlg(parent, driveText.Text(), GetPath()).Execute();
                         CheckPathRootWithRetryMsgBox[0] = 0;
                         UpdateWindow(MainWindow->HWindow);
                         if (msgboxRes == IDRETRY)
@@ -916,8 +927,9 @@ BOOL CFilesWindow::ReadDirectory(HWND parent, BOOL isRefresh)
                 SetCurrentDirectoryToSystem();
                 RefreshListBox(0, -1, -1, FALSE, FALSE);
 
-                _snprintf_s(buf, _TRUNCATE, LoadStrU8(IDS_CANNOTREADDIR), GetPath(), GetErrorText(err)); // path may exceed the buffer (long paths, feature 011)
-                SalMessageBox(parent, buf, LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+                CSalHeapString errText; // feature 525: the path whole, so the reason after it is never cut off
+                errText.Printf(LoadStrU8(IDS_CANNOTREADDIR), GetPath(), GetErrorText(err));
+                SalMessageBox(parent, errText.Size() > 0 ? errText.Get() : GetErrorText(err), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
             }
         }
 
@@ -2041,18 +2053,18 @@ BOOL CFilesWindow::ChangeDir(const char* newDir, int suggestedTopIndex, const ch
     QFEndAtPathChange();                           // feature 244
     char absFSPath[MAX_PATH];                      // plugin FS paths keep the legacy convention
     char uncSharePath[4 * MAX_PATH];               // "\\server\share" picked from the server's shares (feature 125)
-    char* path = (char*)malloc(SAL_MAX_PATH_UTF8); // long-path capable (feature 004)
-    if (path == NULL)
+    CSalMaxPathBuffer pathBuf;                     // long-path capable (feature 004)
+    CSalMaxPathBuffer curPath;                     // the panel's path a relative path is completed with
+    CSalMaxPathBuffer copy;                        // the "translated" path (long names, size of letters)
+    if (pathBuf.Get() == NULL || curPath.Get() == NULL || copy.Get() == NULL)
     {
         TRACE_E(LOW_MEMORY);
+        if (failReason != NULL)
+            *failReason = CHPPFR_INVALIDPATH;
         return FALSE;
     }
-    struct CPathFree // frees 'path' on every return route below
-    {
-        char* P;
-        ~CPathFree() { free(P); }
-    } pathFree = {path};
-    char errBuf[3 * MAX_PATH + 100];
+    char* path = pathBuf.Get();
+    CSalHeapString errBuf; // feature 525: messages with the whole path (the reason after a long path was cut off)
     GetGeneralPath(path, SAL_MAX_PATH_UTF8, TRUE);
     BOOL sendDirectlyToPlugin = FALSE;
     CChangeDirDlg dlg(HWindow, path, MainWindow->GetActivePanel()->Is(ptPluginFS) ? &sendDirectlyToPlugin : NULL);
@@ -2096,8 +2108,8 @@ CHANGE_AGAIN:
         {
             if (strlen(fsUserPart) >= MAX_PATH) // plugins do not support longer paths
             {
-                _snprintf_s(errBuf, _countof(errBuf), _TRUNCATE, LoadStrU8(IDS_PATHERRORFORMAT), path, LoadStrU8(IDS_TOOLONGPATH));
-                SalMessageBox(HWindow, errBuf, LoadStr(IDS_ERRORCHANGINGDIR),
+                errBuf.Printf(LoadStrU8(IDS_PATHERRORFORMAT), path, LoadStrU8(IDS_TOOLONGPATH));
+                SalMessageBox(HWindow, errBuf.Text(), LoadStr(IDS_ERRORCHANGINGDIR),
                               MB_OK | MB_ICONEXCLAMATION);
                 if (newDir != NULL)
                 {
@@ -2194,8 +2206,8 @@ CHANGE_AGAIN:
             }
             else
             {
-                _snprintf_s(errBuf, _countof(errBuf), _TRUNCATE, LoadStrU8(IDS_PATHERRORFORMAT), path, LoadStrU8(IDS_NOTPLUGINFS));
-                SalMessageBox(HWindow, errBuf, LoadStr(IDS_ERRORCHANGINGDIR),
+                errBuf.Printf(LoadStrU8(IDS_PATHERRORFORMAT), path, LoadStrU8(IDS_NOTPLUGINFS));
+                SalMessageBox(HWindow, errBuf.Text(), LoadStr(IDS_ERRORCHANGINGDIR),
                               MB_OK | MB_ICONEXCLAMATION);
                 if (newDir != NULL)
                 {
@@ -2221,7 +2233,6 @@ CHANGE_AGAIN:
             int errTextID;
             const char* text = NULL;                 // caution: textFailReason must be set
             int textFailReason = CHPPFR_INVALIDPATH; // if text != NULL, textFailReason contains the error code
-            char curPath[SAL_MAX_PATH_UTF8];         // long-path capable (feature 004)
             curPath[0] = 0;
             if (sendDirectlyToPluginLocal)
                 errTextID = IDS_INCOMLETEFILENAME;
@@ -2231,11 +2242,11 @@ CHANGE_AGAIN:
                 //        if (!SalGetFullName(path, &errTextID, (MainWindow->GetActivePanel()->Is(ptDisk) ||
                 //                            MainWindow->GetActivePanel()->Is(ptZIPArchive)) ? curPath : NULL))
                 if (Is(ptDisk) || Is(ptZIPArchive))
-                    GetGeneralPath(curPath, _countof(curPath)); // because of FTP plugin - relative path in "target panel path" when connecting
+                    GetGeneralPath(curPath, curPath.Size()); // because of FTP plugin - relative path in "target panel path" when connecting
             }
             BOOL callNethood = FALSE;
             if (sendDirectlyToPluginLocal ||
-                !SalGetFullName(path, &errTextID, (Is(ptDisk) || Is(ptZIPArchive)) ? curPath : NULL, NULL,
+                !SalGetFullName(path, &errTextID, (Is(ptDisk) || Is(ptZIPArchive)) ? curPath.Get() : NULL, NULL,
                                 &callNethood, SAL_MAX_PATH_UTF8))
             {
                 sendDirectlyToPluginLocal = FALSE;
@@ -2302,8 +2313,8 @@ CHANGE_AGAIN:
                             strcpy(absFSPath, path);
                         else
                         {
-                            _snprintf_s(errBuf, _countof(errBuf), _TRUNCATE, LoadStrU8(IDS_PATHERRORFORMAT), path, LoadStrU8(IDS_TOOLONGPATH));
-                            SalMessageBox(HWindow, errBuf, LoadStr(IDS_ERRORCHANGINGDIR),
+                            errBuf.Printf(LoadStrU8(IDS_PATHERRORFORMAT), path, LoadStrU8(IDS_TOOLONGPATH));
+                            SalMessageBox(HWindow, errBuf.Text(), LoadStr(IDS_ERRORCHANGINGDIR),
                                           MB_OK | MB_ICONEXCLAMATION);
                             success = FALSE;
                         }
@@ -2344,8 +2355,7 @@ CHANGE_AGAIN:
             {
                 if (*path != 0 && path[1] == ':')
                     path[0] = UpperCase[path[0]]; // "c:" path will be "C:"
-                char copy[SAL_MAX_PATH_UTF8];     // long-path capable (feature 004)
-                int len = GetRootPath(copy, path);
+                int len = GetRootPath(copy, path, copy.Size());
 
                 if (!CheckAndRestorePath(copy))
                 {
@@ -2364,7 +2374,7 @@ CHANGE_AGAIN:
                 {
                     char* s = path + len - 1;     // where to copy from (points to '\\')
                     char* end = s;                // the end of the copied part
-                    char* st = copy + (s - path); // where to copy to
+                    char* st = copy.Get() + (s - path); // where to copy to
                     while (*end != 0)
                     {
                         while (*++end != 0 && *end != '\\')
@@ -2547,9 +2557,8 @@ CHANGE_AGAIN:
                                             *refusedTooLong = localRefused;
                                         if (!ret && localFailReason == CHPPFR_SHORTERPATH)
                                         {
-                                            _snprintf_s(errBuf, _countof(errBuf), _TRUNCATE, LoadStrU8(IDS_PATHINARCHIVENOTFOUND), end); // UTF-8 template: the composed text is UTF-8 (feature 127)
-                                            SalU8TrimIncompleteTail(errBuf); // a cut text ends at a whole character (feature 127)
-                                            SalMessageBox(HWindow, errBuf, LoadStr(IDS_ERRORCHANGINGDIR),
+                                            errBuf.Printf(LoadStrU8(IDS_PATHINARCHIVENOTFOUND), end); // UTF-8 template: the composed text is UTF-8 (feature 127)
+                                            SalMessageBox(HWindow, errBuf.Text(), LoadStr(IDS_ERRORCHANGINGDIR),
                                                           MB_OK | MB_ICONEXCLAMATION);
                                         }
                                         if (failReason != NULL)
@@ -2599,7 +2608,9 @@ CHANGE_AGAIN:
                             {
                                 if (err == ERROR_INVALID_PARAMETER || err == ERROR_NOT_READY)
                                 {
-                                    char drive[MAX_PATH];
+                                    char drive[SAL_ROOT_PATH_SIZE]; // a drive letter or a share's root
+                                    const char* shownDrive = drive; // feature 525: a mount point is shown whole
+                                    CSalHeapString mountPoint;
                                     CSalHeapString parentPath; // feature 098: the parent of a long path whole (it was cut to MAX_PATH)
                                     if (parentPath.Copy(copy) && CutDirectory(parentPath.Get()))
                                     {
@@ -2612,7 +2623,7 @@ CHANGE_AGAIN:
                                             if (copy[0] == '\\' && copy[1] == '\\')
                                             {
                                                 drvType = DRIVE_REMOTE;
-                                                GetRootPath(drive, copy);
+                                                GetRootPath(drive, copy, _countof(drive));
                                                 drive[strlen(drive) - 1] = 0; // we don't want the last '\\'
                                             }
                                             else
@@ -2623,17 +2634,19 @@ CHANGE_AGAIN:
                                             }
                                             if (drvType != DRIVE_REMOTE)
                                             {
-                                                GetCurrentLocalReparsePoint(copy, CheckPathRootWithRetryMsgBox);
-                                                if (strlen(CheckPathRootWithRetryMsgBox) > 3)
+                                                GetCurrentLocalReparsePoint(copy, CheckPathRootWithRetryMsgBox, NULL,
+                                                                            _countof(CheckPathRootWithRetryMsgBox));
+                                                if (strlen(CheckPathRootWithRetryMsgBox) > 3 &&
+                                                    mountPoint.Copy(CheckPathRootWithRetryMsgBox))
                                                 {
-                                                    lstrcpyn(drive, CheckPathRootWithRetryMsgBox, MAX_PATH);
-                                                    SalPathRemoveBackslash(drive);
+                                                    SalPathRemoveBackslash(mountPoint.Get());
+                                                    shownDrive = mountPoint.Get();
                                                 }
                                             }
                                             else
-                                                GetRootPath(CheckPathRootWithRetryMsgBox, copy);
-                                            _snprintf_s(errBuf, _countof(errBuf), _TRUNCATE, LoadStr(IDS_NODISKINDRIVE), drive);
-                                            int msgboxRes = (int)CDriveSelectErrDlg(HWindow, errBuf, copy).Execute();
+                                                GetRootPath(CheckPathRootWithRetryMsgBox, copy, _countof(CheckPathRootWithRetryMsgBox));
+                                            errBuf.Printf(LoadStrU8(IDS_NODISKINDRIVE), shownDrive); // the dialog shows UTF-8
+                                            int msgboxRes = (int)CDriveSelectErrDlg(HWindow, errBuf.Text(), copy).Execute();
                                             CheckPathRootWithRetryMsgBox[0] = 0;
                                             UpdateWindow(MainWindow->HWindow);
                                             if (msgboxRes == IDRETRY)
@@ -2656,8 +2669,8 @@ CHANGE_AGAIN:
             {
                 if (showErr)
                 {
-                    _snprintf_s(errBuf, _countof(errBuf), _TRUNCATE, LoadStrU8(IDS_PATHERRORFORMAT), showNewDirPathInErrBoxes && newDir != NULL ? newDir : path, text);
-                    SalMessageBox(HWindow, errBuf, LoadStr(IDS_ERRORCHANGINGDIR),
+                    errBuf.Printf(LoadStrU8(IDS_PATHERRORFORMAT), showNewDirPathInErrBoxes && newDir != NULL ? newDir : path, text);
+                    SalMessageBox(HWindow, errBuf.Text(), LoadStr(IDS_ERRORCHANGINGDIR),
                                   MB_OK | MB_ICONEXCLAMATION);
                 }
                 if (newDir != NULL)
@@ -2706,8 +2719,13 @@ BOOL CFilesWindow::ChangeDirLite(const char* newDir)
 BOOL CFilesWindow::ChangePathToWslDistro(HWND parent, const char* name)
 {
     CALL_STACK_MESSAGE1("CFilesWindow::ChangePathToWslDistro()");
-    char path[SAL_MAX_PATH_UTF8];
-    if (!SalWslDistroPathU8(name, path, _countof(path)))
+    CSalMaxPathBuffer path;
+    if (path.Get() == NULL)
+    {
+        TRACE_E(LOW_MEMORY);
+        return FALSE;
+    }
+    if (!SalWslDistroPathU8(name, path, path.Size()))
     {
         TRACE_E("CFilesWindow::ChangePathToWslDistro(): the path does not fit");
         SalMessageBox(parent, LoadStr(IDS_TOOLONGPATH), LoadStr(IDS_ERRORCHANGINGDIR), MB_OK | MB_ICONEXCLAMATION);
@@ -2767,7 +2785,12 @@ BOOL CFilesWindow::ChangePathToDesktop(HWND parent)
 
 BOOL CFilesWindow::ChangePathToDrvType(HWND parent, int driveType, const char* displayName)
 {
-    char path[SAL_MAX_PATH_UTF8]; // feature 386: any Documents path whole (was cut to MAX_PATH bytes)
+    CSalMaxPathBuffer path; // feature 386: any Documents path whole (was cut to MAX_PATH bytes)
+    if (path.Get() == NULL)
+    {
+        TRACE_E(LOW_MEMORY);
+        return FALSE;
+    }
     const char* userFolderOneDrive = NULL;
     if (driveType == drvtOneDrive || driveType == drvtOneDriveBus)
     {
@@ -2780,11 +2803,11 @@ BOOL CFilesWindow::ChangePathToDrvType(HWND parent, int driveType, const char* d
             return FALSE;
         }
     }
-    if (driveType == drvtMyDocuments && GetMyDocumentsOrDesktopPath(path, SAL_MAX_PATH_UTF8) ||
-        driveType == drvtGoogleDrive && ShellIconOverlays.GetPathForGoogleDrive(path, MAX_PATH) ||
-        driveType == drvtDropbox && strcpy_s(path, DropboxPath) == 0 ||
-        driveType == drvtOneDrive && strcpy_s(path, OneDrivePath) == 0 ||
-        driveType == drvtOneDriveBus && (int)strlen(userFolderOneDrive) < MAX_PATH && strcpy_s(path, userFolderOneDrive) == 0)
+    if (driveType == drvtMyDocuments && GetMyDocumentsOrDesktopPath(path, path.Size()) ||
+        driveType == drvtGoogleDrive && ShellIconOverlays.GetPathForGoogleDrive(path, path.Size()) ||
+        driveType == drvtDropbox && strcpy_s(path, path.Size(), DropboxPath) == 0 ||
+        driveType == drvtOneDrive && strcpy_s(path, path.Size(), OneDrivePath) == 0 ||
+        driveType == drvtOneDriveBus && (int)strlen(userFolderOneDrive) < path.Size() && strcpy_s(path, path.Size(), userFolderOneDrive) == 0)
     {
         return ChangePathToDisk(parent, path);
     }
@@ -2987,8 +3010,8 @@ void CFilesWindow::UpdateDriveIcon(BOOL check)
             if (DirectoryLine->HWindow != NULL)
             {
                 UINT type = MyGetDriveType(GetPath());
-                char root[MAX_PATH];
-                GetRootPath(root, GetPath());
+                char root[SAL_ROOT_PATH_SIZE];
+                GetRootPath(root, GetPath(), _countof(root));
                 HICON hIcon = GetDriveIcon(root, type, TRUE);
                 DirectoryLine->SetDriveIcon(hIcon);
                 HANDLES(DestroyIcon(hIcon));

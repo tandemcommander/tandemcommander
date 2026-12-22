@@ -416,7 +416,7 @@ enum CMainWindowsHitTestEnum
 
 struct CChangeNotifData
 {
-    char Path[SAL_MAX_PATH_UTF8]; // long-path capable (feature 012)
+    char* Path; // allocated (malloc), any length; whoever removes the item from the array frees it (feature 525)
     BOOL IncludingSubdirs;
 };
 

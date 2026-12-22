@@ -5,7 +5,7 @@ r"""Feature 525: the number of fixed path-sized buffers in the core can only fal
 
 A character array of MAX_PATH (or a size derived from it) that a user's path flows through is a limit
 of 259 bytes Windows does not have, or a cut path; one of SAL_MAX_PATH_UTF8 (98,302 bytes) on the
-stack can end the program in nested calls. Paths belong on the heap: CPathBuffer
+stack can end the program in nested calls. Paths belong on the heap: CSalHeapArray
 (src/common/salpathbuf.h) for a buffer some function fills, CSalPathBuf (salpath.h) or
 CSalHeapString (salheapstr.h) for a path that is built.
 
@@ -57,48 +57,17 @@ TYPES = r"(?:char|WCHAR|TCHAR|CHAR|wchar_t|OLECHAR|unsigned\s+char|BYTE|char8_t|
 Found = namedtuple("Found", "file line scope kind name size long")
 
 
+BLANK_RE = re.compile(
+    r"""//(?:[^\n\\]|\\\n|\\)*"""            # a line comment, also one continued by a backslash
+    r"""|/\*.*?(?:\*/|\Z)"""
+    r"""|(?<![A-KM-TV-Za-tv-z_])R"([^()\\\s]{0,16})\(.*?\)\1\""""
+    r"""|"(?:\\.|[^"\\\n])*(?:"|(?=\n)|\Z)"""
+    r"""|(?<![0-9])'(?:\\.|[^'\\\n])*(?:'|(?=\n)|\Z)""", re.S)
+
+
 def blank(text):
-    """comments and literals replaced by spaces (newlines kept), so offsets and lines stay"""
-    out = []
-    i, n = 0, len(text)
-    while i < n:
-        c = text[i]
-        if text.startswith("//", i):
-            j = i
-            while j < n and text[j] != "\n":
-                # a line comment continued by a backslash
-                if text[j] == "\\" and j + 1 < n and text[j + 1] == "\n":
-                    out.append(" ")
-                    j += 1
-                out.append("\n" if text[j] == "\n" else " ")
-                j += 1
-            i = j
-        elif text.startswith("/*", i):
-            j = text.find("*/", i + 2)
-            j = n if j < 0 else j + 2
-            out.append(re.sub(r"[^\n]", " ", text[i:j]))
-            i = j
-        elif text.startswith('R"', i) and not (i and (text[i - 1].isalnum() and text[i - 1] not in "LuU8")):
-            m = re.match(r'R"([^()\\\s]{0,16})\(', text[i:i + 20])
-            j = text.find(")" + m.group(1) + '"', i) if m else -1
-            if j < 0:
-                out.append(c)
-                i += 1
-                continue
-            j += len(m.group(1)) + 2
-            out.append(re.sub(r"[^\n]", " ", text[i:j]))
-            i = j
-        elif c == '"' or (c == "'" and not (i and text[i - 1].isdigit() and i + 1 < n and text[i + 1].isalnum())):
-            j = i + 1
-            while j < n and text[j] != c and text[j] != "\n":
-                j += 2 if text[j] == "\\" else 1
-            j = min(j + 1, n)
-            out.append(re.sub(r"[^\n]", "_", text[i:j]))
-            i = j
-        else:
-            out.append(c)
-            i += 1
-    return "".join(out)
+    """comments and literals replaced (newlines kept), so offsets and lines stay"""
+    return BLANK_RE.sub(lambda m: re.sub(r"[^\n]", " " if m.group(0)[0] == "/" else "_", m.group(0)), text)
 
 
 def words(expr):
@@ -183,6 +152,10 @@ DECL_RE = re.compile(r"(?<![\w:])" + TYPES + r"\b(?!\s*[)>*]\s*[)>])")
 ARRAY_RE = re.compile(r"\s*(?:const\s+)?(?:\*\s*)*(\w+(?:::\w+)*)\s*((?:\[[^\[\]]*(?:\[[^\[\]]*\][^\[\]]*)*\]\s*)*)")
 
 
+# all scan() looks at: brackets, ';' and the first letter of a type it knows
+TOKEN_RE = re.compile(r"[(){};]|(?<![\w:])(?:" + TYPES[3:-1] + r"|CSalMaxPathBuffer|CSalHeapArray)\b")
+
+
 def scan(rel, text, sized, longs, heap=None):
     code = blank(text)
     # preprocessor lines are no code; #else restores the brace state of its #if
@@ -209,15 +182,21 @@ def scan(rel, text, sized, longs, heap=None):
     paren = 0
     line_of = lambda p: code.count("\n", 0, p) + 1
     i, n = 0, len(code)
+    mark_at = sorted(marks)
     while i < n:
-        if i in marks:
-            w = marks[i]
+        t = TOKEN_RE.search(code, i)
+        nxt = t.start() if t else n
+        while mark_at and mark_at[0] <= nxt:
+            w = marks[mark_at.pop(0)]
             if w in ("if", "ifdef", "ifndef"):
                 saved.append((list(stack), paren))
             elif w in ("else", "elif") and saved:
                 stack, paren = list(saved[-1][0]), saved[-1][1]
             elif w == "endif" and saved:
                 saved.pop()
+        if t is None:
+            break
+        i = nxt
         c = code[i]
         if c == "(":
             paren += 1
@@ -255,6 +234,7 @@ def scan(rel, text, sized, longs, heap=None):
                     i = m.end()
                     continue
                 p = m.end()
+                head = False
                 while True:
                     a = ARRAY_RE.match(code, p)
                     if not a or not a.group(1):
@@ -280,9 +260,15 @@ def scan(rel, text, sized, longs, heap=None):
                                                re.sub(r"\s+", "", dims), k))
                     p = a.end()
                     # skip an initialiser up to ',' or ';' of this declaration
-                    depth = 0
+                    # ("(" or "{" without "=" is the head of a function that returns a char* - its body is read on)
+                    depth, equals, head = 0, False, False
                     while p < n:
                         ch = code[p]
+                        if depth == 0 and ch == "=":
+                            equals = True
+                        if depth == 0 and ch in "({" and not equals:
+                            head = True
+                            break
                         if ch in "([{":
                             depth += 1
                         elif ch in ")]}":
@@ -294,11 +280,11 @@ def scan(rel, text, sized, longs, heap=None):
                         elif depth == 0 and ch in "&|?<>" :
                             break
                         p += 1
-                    if p < n and code[p] == ",":
+                    if p < n and code[p] == "," and not head:
                         p += 1
                         continue
                     break
-                if code[p:p + 1] == ";":
+                if code[p:p + 1] == ";" and not head:
                     # the whole declaration is read
                     inner = code[m.end():p]
                     if inner.count("(") == inner.count(")") and inner.count("{") == inner.count("}") and not any(
@@ -384,14 +370,14 @@ def compare(found, rows):
     for k, fs in groups.items():
         for f in fs:
             if f.long and f.kind == "local":
-                out.append("%s:%d: '%s%s' in %s: a buffer of the long-path size on the stack - use CPathBuffer "
+                out.append("%s:%d: '%s%s' in %s: a buffer of the long-path size on the stack - use CSalHeapArray "
                            "(src/common/salpathbuf.h)" % (f.file, f.line, f.name, f.size, f.scope))
         if all(f.long and f.kind == "local" for f in fs):
             continue
         have = rows.get(k, [0])[0]
         if len(fs) > have:
             out.append("%s:%d: '%s%s' in %s: a new fixed path-sized buffer (%d, listed %d) - a path belongs on the heap "
-                       "(CPathBuffer, CSalPathBuf, CSalHeapString); a buffer that is no path is added to %s with its "
+                       "(CSalMaxPathBuffer, CSalHeapArray, CSalPathBuf, CSalHeapString); a buffer that is no path is added to %s with its "
                        "class and reason" % (fs[-1].file, fs[-1].line, k[2], k[3], k[1], len(fs), have, LIST_REL))
         elif len(fs) < have:
             out.append("%s: %s %s%s: listed %d, found %d - lower the count (--drop-stale)" % (LIST_REL, k[0], k[2], k[3], have, len(fs)))
@@ -434,6 +420,11 @@ BOOL CThing::Run(const char* a)
     return sizeof(a1) > MAX_PATH;
 }
 void After() { char z[32767]; }
+const char* WINAPI Ret(HWND w) { char r1[MAX_PATH]; return NULL; }
+WCHAR* CThing::Ret2()
+{
+    char r2[MAX_PATH] = "", *q = NULL, r3[MAX_PATH];
+}
 '''
     sized, longs = derived_names([blank(src)])
     got = [(f.scope, f.kind, f.name, f.long) for f in scan("t.cpp", src, sized, longs)]
@@ -442,7 +433,8 @@ void After() { char z[32767]; }
             ("CThing::Run", "local", "a1", False), ("CThing::Run", "local", "a2", False),
             ("CThing::Run", "static", "st", False), ("CThing::Run", "local", "deep", True),
             ("CThing::Run", "local", "two", False), ("CThing::Run", "local", "lit", False),
-            ("CThing::Run", "local", "spl", False), ("After", "local", "z", True)]
+            ("CThing::Run", "local", "spl", False), ("After", "local", "z", True),
+            ("Ret", "local", "r1", False), ("CThing::Ret2", "local", "r2", False), ("CThing::Ret2", "local", "r3", False)]
     fails = 0
     if got != want:
         fails += 1

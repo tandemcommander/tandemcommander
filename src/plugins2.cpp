@@ -1328,6 +1328,16 @@ void CPlugins::Load(HWND parent, HKEY regKey)
     DefaultConfiguration = FALSE;
     if (regKey != NULL)
     {
+        // feature 525: a plug-in added by the user may lie anywhere - a stored name of 260 bytes or
+        // more was not read back and the whole list of plug-ins was dropped
+        CSalMaxPathBuffer dllName;
+        CSalMaxPathBuffer normalizedDLLName;
+        if (dllName == NULL || normalizedDLLName == NULL)
+        {
+            TRACE_E(LOW_MEMORY);
+            return; // no plug-ins, as for the other errors below
+        }
+
         char pluginsDir[SAL_MODULE_PATH_U8]; // feature 170: UTF-8
         if (!GetProgramSubDirU8(pluginsDir, MAX_PATH * 3, "plugins", NULL))
             strcpy(pluginsDir, "?"); // no folder: no stored path matches it
@@ -1338,7 +1348,6 @@ void CPlugins::Load(HWND parent, HKEY regKey)
         strcpy(buf, "1");
         BOOL view, edit, pack, unpack, config, loadsave, viewer, fs, loadOnStart, dynMenuExt;
         char name[MAX_PATH];
-        char dllName[MAX_PATH];
         char version[MAX_PATH];
         char copyright[MAX_PATH];
         char extensions[MAX_PATH];
@@ -1368,7 +1377,7 @@ void CPlugins::Load(HWND parent, HKEY regKey)
             if (Configuration.ConfigVersion < 7) // old version (functions stored separately as BOOLs)
             {
                 ok = GetValue(itemKey, SALAMANDER_PLUGINS_NAME, REG_SZ, name, MAX_PATH) &&
-                     GetValue(itemKey, SALAMANDER_PLUGINS_DLLNAME, REG_SZ, dllName, MAX_PATH) &&
+                     GetValue(itemKey, SALAMANDER_PLUGINS_DLLNAME, REG_SZ, dllName, dllName.Size()) &&
                      GetValue(itemKey, SALAMANDER_PLUGINS_VERSION, REG_SZ, version, MAX_PATH) &&
                      GetValue(itemKey, SALAMANDER_PLUGINS_COPYRIGHT, REG_SZ, copyright, MAX_PATH) &&
                      GetValue(itemKey, SALAMANDER_PLUGINS_EXTENSIONS, REG_SZ, extensions, MAX_PATH) &&
@@ -1389,7 +1398,7 @@ void CPlugins::Load(HWND parent, HKEY regKey)
             {
                 DWORD functions = 0;
                 ok = GetValue(itemKey, SALAMANDER_PLUGINS_NAME, REG_SZ, name, MAX_PATH) &&
-                     GetValue(itemKey, SALAMANDER_PLUGINS_DLLNAME, REG_SZ, dllName, MAX_PATH) &&
+                     GetValue(itemKey, SALAMANDER_PLUGINS_DLLNAME, REG_SZ, dllName, dllName.Size()) &&
                      GetValue(itemKey, SALAMANDER_PLUGINS_VERSION, REG_SZ, version, MAX_PATH) &&
                      GetValue(itemKey, SALAMANDER_PLUGINS_COPYRIGHT, REG_SZ, copyright, MAX_PATH) &&
                      GetValue(itemKey, SALAMANDER_PLUGINS_EXTENSIONS, REG_SZ, extensions, MAX_PATH) &&
@@ -1430,7 +1439,6 @@ void CPlugins::Load(HWND parent, HKEY regKey)
             }
             if (ok)
             {
-                char normalizedDLLName[MAX_PATH];
                 if (StrNICmp(dllName, pluginsDir, (int)strlen(pluginsDir)) == 0 && dllName[(int)strlen(pluginsDir)] == '\\')
                 {
                     memmove(normalizedDLLName, dllName + strlen(pluginsDir) + 1, strlen(dllName) - strlen(pluginsDir) + 1 - 1);
@@ -1618,7 +1626,12 @@ void CPlugins::LoadOrder(HWND parent, HKEY regKey)
 {
     if (regKey != NULL)
     {
-        char dllName[MAX_PATH];
+        CSalMaxPathBuffer dllName; // feature 525: see Load()
+        if (dllName == NULL)
+        {
+            TRACE_E(LOW_MEMORY);
+            return;
+        }
         DWORD showInBar;
         HKEY itemKey;
         char buf[30];
@@ -1628,7 +1641,7 @@ void CPlugins::LoadOrder(HWND parent, HKEY regKey)
         {
             if (!GetValue(itemKey, SALAMANDER_PLUGINSORDER_SHOW, REG_DWORD, &showInBar, sizeof(DWORD)))
                 showInBar = TRUE;
-            if (GetValue(itemKey, SALAMANDER_PLUGINS_DLLNAME, REG_SZ, dllName, MAX_PATH))
+            if (GetValue(itemKey, SALAMANDER_PLUGINS_DLLNAME, REG_SZ, dllName, dllName.Size()))
             {
                 AddPluginToOrder(dllName, showInBar);
             }

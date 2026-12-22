@@ -946,8 +946,15 @@ CFindManageDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 int srcIndex = index;
                 int dstIndex = dispInfo->NewIndex;
 
-                CFindOptionsItem tmp;
-                tmp = *FO->At(srcIndex);
+                // feature 525: the item holds a path of any length (98 KB) - never on the stack
+                CFindOptionsItem* tmp = new CFindOptionsItem();
+                if (tmp == NULL)
+                {
+                    TRACE_E(LOW_MEMORY);
+                    SetWindowLongPtr(HWindow, DWLP_MSGRESULT, TRUE); // nothing is moved
+                    return TRUE;
+                }
+                *tmp = *FO->At(srcIndex);
                 if (srcIndex < dstIndex)
                 {
                     int i;
@@ -960,7 +967,8 @@ CFindManageDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                     for (i = srcIndex; i > dstIndex; i--)
                         *FO->At(i) = *FO->At(i - 1);
                 }
-                *FO->At(dstIndex) = tmp;
+                *FO->At(dstIndex) = *tmp;
+                delete tmp;
 
                 SetWindowLongPtr(HWindow, DWLP_MSGRESULT, FALSE); // allow the change
                 return TRUE;
@@ -1458,9 +1466,15 @@ void CFindDialog::OnDrag(BOOL rightMouseButton)
     if (selCount < 1)
         return;
 
-    char commonPrefixPath[MAX_PATH];
+    CSalMaxPathBuffer commonPrefixPath; // feature 525: a folder of any length (was 259 bytes)
+    if (commonPrefixPath.Get() == NULL)
+    {
+        TRACE_E(LOW_MEMORY);
+        SalMessageBox(HWindow, GetErrorText(ERROR_NOT_ENOUGH_MEMORY), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+        return;
+    }
     int commonPrefixChars;
-    if (!GetCommonPrefixPath(commonPrefixPath, MAX_PATH, commonPrefixChars))
+    if (!GetCommonPrefixPath(commonPrefixPath, commonPrefixPath.Size(), commonPrefixChars))
     {
         SalMessageBox(HWindow, LoadStr(IDS_COMMONPREFIXNOTFOUND), LoadStr(IDS_ERRORTITLE),
                       MB_ICONEXCLAMATION | MB_OK);
@@ -1535,9 +1549,15 @@ void CFindDialog::OnContextMenu(int x, int y)
     if (selCount < 1)
         return;
 
-    char commonPrefixPath[MAX_PATH];
+    CSalMaxPathBuffer commonPrefixPath; // feature 525: a folder of any length (was 259 bytes)
+    if (commonPrefixPath.Get() == NULL)
+    {
+        TRACE_E(LOW_MEMORY);
+        SalMessageBox(HWindow, GetErrorText(ERROR_NOT_ENOUGH_MEMORY), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+        return;
+    }
     int commonPrefixChars;
-    if (!GetCommonPrefixPath(commonPrefixPath, MAX_PATH, commonPrefixChars))
+    if (!GetCommonPrefixPath(commonPrefixPath, commonPrefixPath.Size(), commonPrefixChars))
     {
         SalMessageBox(HWindow, LoadStr(IDS_COMMONPREFIXNOTFOUND), LoadStr(IDS_ERRORTITLE),
                       MB_ICONEXCLAMATION | MB_OK);
@@ -1620,9 +1640,15 @@ BOOL CFindDialog::InvokeContextMenu(const char* lpVerb)
     HCURSOR hOldCursor = SetCursor(LoadCursor(NULL, IDC_WAIT));
     if (InitializeOle())
     {
-        char commonPrefixPath[MAX_PATH];
+        CSalMaxPathBuffer commonPrefixPath; // feature 525: a folder of any length (was 259 bytes)
         int commonPrefixChars;
-        if (GetCommonPrefixPath(commonPrefixPath, MAX_PATH, commonPrefixChars))
+        if (commonPrefixPath.Get() == NULL)
+        {
+            TRACE_E(LOW_MEMORY);
+            SalMessageBox(HWindow, GetErrorText(ERROR_NOT_ENOUGH_MEMORY), LoadStr(IDS_ERRORTITLE),
+                          MB_ICONEXCLAMATION | MB_OK);
+        }
+        else if (GetCommonPrefixPath(commonPrefixPath, commonPrefixPath.Size(), commonPrefixChars))
         {
             CMyEnumFileNamesData data;
             data.FindDialog = this;

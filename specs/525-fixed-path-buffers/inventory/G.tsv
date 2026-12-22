@@ -1,0 +1,137 @@
+src/cache.cpp	CCacheDirData::ContainTmpName	foundNameU8	[SAL_FIND_NAME_U8]	1	name	kept	one name found on the disk, 3 bytes per unit
+src/cache.cpp	CDiskCache::GetName	sysTmpDir	[MAX_PATH]	1	path	converted: CSalMaxPathBuffer	TEMP folder or the root the cache was given
+src/cache.cpp	CDiskCache::GetName	wSysTmpDir	[MAX_PATH]	1	path	removed	the static GetTempPathU8 reads TEMP on the heap
+src/cache.cpp	CDiskCache::GetName	newDirPath	[MAX_PATH]	1	path	converted: CSalMaxPathBuffer	new temporary folder below TEMP
+src/cache.cpp	CDiskCache::ClearTEMPIfNeeded	tmpDir	[2*MAX_PATH]	1	path	converted: CSalMaxPathBuffer	TEMP folder and the names found in it
+src/cache.cpp	CDiskCache::ClearTEMPIfNeeded	wTmpDir	[2*MAX_PATH]	1	path	removed	the static GetTempPathU8 reads TEMP on the heap
+src/cache.cpp	CDiskCache::ClearTEMPIfNeeded	nameU8	[SAL_FIND_NAME_U8]	1	name	kept	one name found on the disk, 3 bytes per unit
+src/cache.h	struct:CCacheDirData	Path	[MAX_PATH]	1	path	converted: char* (malloc)	temporary folder of the disk cache
+src/icncache.cpp	ReadDirectoryIconAndTypeAux	systemDir	[MAX_PATH]	1	system	kept	the Windows system folder
+src/icncache.cpp	ReadDirectoryIconAndTypeAux	systemDirW	[MAX_PATH]	1	system	kept	the Windows system folder
+src/icncache.cpp	GetIconFromAssocAux	keyNameBuf	[MAX_PATH]	1	text	kept	registry key or ProgID
+src/icncache.cpp	GetIconFromAssocAux	buf	[MAX_PATH]	1	system	kept	icon location of a file type in the registry
+src/icncache.cpp	CAssociations::ReadAssociations	ext	[MAX_PATH+4]	1	text	kept	registry key or ProgID
+src/icncache.cpp	CAssociations::ReadAssociations	extType	[MAX_PATH]	1	text	kept	registry key or ProgID
+src/icncache.cpp	CAssociations::ReadAssociations	iconLocation	[MAX_PATH+10]	1	system	kept	icon location of a file type in the registry
+src/icncache.cpp	CAssociations::ReadAssociations	type	[MAX_PATH]	1	text	kept	type description or a message
+src/icncache.cpp	CAssociations::ReadAssociations	errBuf	[200+MAX_PATH]	1	text	kept	type description or a message
+src/pack1.cpp	PackUniversalUncompress	rootPath	[MAX_PATH]	1	path	converted: CSalMaxPathBuffer	path in the archive
+src/pack1.cpp	PackUniversalUncompress	tmpListNameBuf	[MAX_PATH]	1	path	converted: CSalMaxPathBuffer	list file below TEMP
+src/pack1.cpp	PackUniversalUncompress	namecnv	[MAX_PATH]	1	path	converted: CSalMaxPathBuffer	one name of the list file
+src/pack1.cpp	PackUniversalUncompress	rootPathOem	[2*MAX_PATH]	1	path	removed	PackListName converts it into namecnv
+src/pack1.cpp	PackUniversalUncompress	foundNameU8	[SAL_FIND_NAME_U8]	1	name	kept	one name found on the disk, 3 bytes per unit
+src/pack1.cpp	PackUnpackOneFile	foundNameU8	[SAL_FIND_NAME_U8]	1	name	kept	one name found on the disk, 3 bytes per unit
+src/pack2.cpp	PackCompress	archiveRootPath	[MAX_PATH]	1	path	converted: CSalMaxPathBuffer	path in the archive
+src/pack2.cpp	PackUniversalCompress	rootPath	[MAX_PATH]	1	path	converted: CSalMaxPathBuffer	path in the archive
+src/pack2.cpp	PackUniversalCompress	tmpListNameBuf	[MAX_PATH]	1	path	converted: CSalMaxPathBuffer	list file below TEMP
+src/pack2.cpp	PackUniversalCompress	namecnv	[MAX_PATH]	1	path	converted: CSalMaxPathBuffer	one name of the list file
+src/pack2.cpp	PackUniversalCompress	sourceOem	[2*MAX_PATH]	1	path	removed	PackListName converts it into namecnv
+src/pack2.cpp	PackUniversalCompress	shortOem	[MAX_PATH]	1	path	removed	PackListName converts it into namecnv
+src/pack2.cpp	PackUniversalCompress	DOSTmpName	[MAX_PATH]	1	path	converted: CSalMaxPathBuffer	substitute name of the archive
+src/pack2.cpp	PackUniversalCompress	DOSArchiveFileName	[MAX_PATH]	1	path	converted: CSalMaxPathBuffer	short form of the archive name
+src/pack2.cpp	PackUniversalCompress	src	[2*MAX_PATH]	1	path	converted: CSalHeapArray<char, SAL_MAX_PATH_UTF8 + SAL_FIND_NAME_U8>	substitute archive name renamed back
+src/pack2.cpp	PackUniversalCompress	dstNameBuf	[2*MAX_PATH]	1	path	converted: CSalHeapArray<char, SAL_MAX_PATH_UTF8 + SAL_FIND_NAME_U8>	archive name renamed back
+src/pack2.cpp	PackUniversalCompress	path	[MAX_PATH]	1	path	converted: CSalHeapArray<char, SAL_MAX_PATH_UTF8 + 2>	search mask of the archive's volumes
+src/pack2.cpp	PackUniversalCompress	findNameU8	[SAL_FIND_NAME_U8]	1	name	kept	one name found on the disk, 3 bytes per unit
+src/pack2.cpp	PackDelFromArc	rootPath	[MAX_PATH]	1	path	converted: CSalMaxPathBuffer	path in the archive
+src/pack2.cpp	PackDelFromArc	tmpListNameBuf	[MAX_PATH]	1	path	converted: CSalMaxPathBuffer	list file below TEMP
+src/pack2.cpp	PackDelFromArc	namecnv	[MAX_PATH]	1	path	converted: CSalMaxPathBuffer	one name of the list file
+src/pack2.cpp	PackDelFromArc	rootOem	[2*MAX_PATH]	1	path	removed	PackListName converts it into namecnv
+src/pack2.cpp	PackDelFromArc	DOSArchiveFileName	[MAX_PATH]	1	path	converted: CSalMaxPathBuffer	short form of the archive name
+src/pack3.cpp	CPackerFormatConfig::Load	ext	[MAX_PATH+2]	1	text	converted: char[PACK_CFG_VALUE_BYTES]	text of MAX_PATH units, not read back when longer in bytes
+src/pack3.cpp	CPackerFormatConfig::Load	extAux	[MAX_PATH+2]	1	text	converted: char[PACK_CFG_VALUE_BYTES]	text of MAX_PATH units, not read back when longer in bytes
+src/pack3.cpp	CArchiverConfig::RefreshAvailability	expanded	[MAX_PATH]	1	path	converted: CSalMaxPathBuffer	archiver program path after expansion
+src/pack3.cpp	CArchiverConfig::RefreshAvailability	found	[MAX_PATH]	1	path	removed	SearchPathW is only asked for the size
+src/pack3.cpp	CArchiverConfig::Load	title	[MAX_PATH+2]	1	text	kept	extension list or title of an archiver
+src/pack3.cpp	CArchiverConfig::Load	packExe	[PACK_CFG_VALUE_BYTES]	1	path	kept	259 units of an archiver program, limit set by 524
+src/pack3.cpp	CArchiverConfig::Load	unpackExe	[PACK_CFG_VALUE_BYTES]	1	path	kept	259 units of an archiver program, limit set by 524
+src/pack3.cpp	PackExpArcDosName	buff2	[MAX_PATH]	1	path	converted: CSalMaxPathBuffer	short form of the archive name
+src/pack3.cpp	PackExpArcDosName	path	[MAX_PATH+50]	1	path	converted: CSalHeapArray<char, SAL_MAX_PATH_UTF8 + 50>	substitute name beside the archive
+src/pack3.cpp	PackExpArcDosFile	buff2	[MAX_PATH]	1	path	removed	the name is moved in place
+src/pack3.cpp	PackExpExeName	PackExpExeName	[PACK_PROGRAM_PATH_BYTES]	1	path	kept	259 units of an archiver program, limit set by 524
+src/pack3.cpp	PackExpExeName	buff	[PACK_PROGRAM_PATH_BYTES]	1	path	kept	259 units of an archiver program, limit set by 524
+src/pack3.cpp	PackReportExitCode	program	[PACK_PROGRAM_PATH_BYTES]	1	path	kept	259 units of an archiver program, limit set by 524
+src/pack3.cpp	PackRunArchiver	program	[PACK_PROGRAM_PATH_BYTES]	1	path	kept	259 units of an archiver program, limit set by 524
+src/pack3.cpp	CPackerFormatConfig::Load	ext	[PACK_CFG_VALUE_BYTES]	1	text	kept	extension list or title of an archiver
+src/pack3.cpp	CPackerFormatConfig::Load	extAux	[PACK_CFG_VALUE_BYTES]	1	text	kept	extension list or title of an archiver
+src/packac.cpp	CPackACDialog::ConsiderKnownFile	path	[3*MAX_PATH]	1	path	kept	archiver program path of 259 units (524), longer refused
+src/packac.cpp	CPackACDialog::ProbeKnownLocations	u8	[3*MAX_PATH]	1	path	kept	archiver program path of 259 units (524), longer refused
+src/packac.cpp	CPackACDialog::ProbeKnownLocations	value	[MAX_PATH+1]	1	path	kept	archiver program path of 259 units (524), longer refused
+src/packac.cpp	CPackACDialog::ProbeKnownLocations	full	[MAX_PATH]	2	path	kept	archiver program path of 259 units (524), longer refused
+src/packac.cpp	CPackACDialog::DirectorySearch	findNameU8	[SAL_FIND_NAME_U8]	1	name	kept	one name found on the disk, 3 bytes per unit
+src/packers.cpp	CPackerConfig::Load	title	[MAX_PATH+2]	1	text	converted: char[PACK_CFG_VALUE_BYTES]	text of MAX_PATH units, not read back when longer in bytes
+src/packers.cpp	CPackerConfig::Load	ext	[MAX_PATH+2]	1	text	converted: char[PACK_CFG_VALUE_BYTES]	text of MAX_PATH units, not read back when longer in bytes
+src/packers.cpp	CPackerConfig::Load	execcopy	[PACK_CFG_VALUE_BYTES]	1	path	kept	archiver command of MAX_PATH units, limit set by 524
+src/packers.cpp	CPackerConfig::Load	argscopy	[PACK_CFG_VALUE_BYTES]	1	path	kept	archiver command of MAX_PATH units, limit set by 524
+src/packers.cpp	CPackerConfig::Load	execmove	[PACK_CFG_VALUE_BYTES]	1	path	kept	archiver command of MAX_PATH units, limit set by 524
+src/packers.cpp	CPackerConfig::Load	argsmove	[PACK_CFG_VALUE_BYTES]	1	path	kept	archiver command of MAX_PATH units, limit set by 524
+src/packers.cpp	CPackerConfig::Load	extAux	[MAX_PATH+2]	1	text	converted: char[PACK_CFG_VALUE_BYTES]	text of MAX_PATH units, not read back when longer in bytes
+src/packers.cpp	CUnpackerConfig::Load	title	[MAX_PATH+2]	1	text	converted: char[PACK_CFG_VALUE_BYTES]	text of MAX_PATH units, not read back when longer in bytes
+src/packers.cpp	CUnpackerConfig::Load	ext	[MAX_PATH+2]	1	text	converted: char[PACK_CFG_VALUE_BYTES]	text of MAX_PATH units, not read back when longer in bytes
+src/packers.cpp	CUnpackerConfig::Load	execcopy	[PACK_CFG_VALUE_BYTES]	1	path	kept	archiver command of MAX_PATH units, limit set by 524
+src/packers.cpp	CUnpackerConfig::Load	argscopy	[PACK_CFG_VALUE_BYTES]	1	path	kept	archiver command of MAX_PATH units, limit set by 524
+src/packers.cpp	CUnpackerConfig::Load	extAux	[MAX_PATH+2]	1	text	converted: char[PACK_CFG_VALUE_BYTES]	text of MAX_PATH units, not read back when longer in bytes
+src/packers.cpp	CPackerConfig::Load	title	[PACK_CFG_VALUE_BYTES]	1	text	kept	title or extension list of a packer
+src/packers.cpp	CPackerConfig::Load	ext	[PACK_CFG_VALUE_BYTES]	1	text	kept	title or extension list of a packer
+src/packers.cpp	CPackerConfig::Load	extAux	[PACK_CFG_VALUE_BYTES]	1	text	kept	title or extension list of a packer
+src/packers.cpp	CUnpackerConfig::Load	title	[PACK_CFG_VALUE_BYTES]	1	text	kept	title or extension list of a packer
+src/packers.cpp	CUnpackerConfig::Load	ext	[PACK_CFG_VALUE_BYTES]	1	text	kept	title or extension list of a packer
+src/packers.cpp	CUnpackerConfig::Load	extAux	[PACK_CFG_VALUE_BYTES]	1	text	kept	title or extension list of a packer
+src/plugins.h	struct:CPluginFSInterfaceEncapsulation	PluginFSName	[MAX_PATH]	1	text	kept	file system name, plug-in interface limits it
+src/plugins.h	struct:CSalamanderGeneral	HelpFileName	[MAX_PATH]	1	system	kept	name of the plug-in's .chm file
+src/plugins1.cpp	CSalamanderPluginEntry::SetBasicPluginData	uniqueKeyName	[MAX_PATH]	1	text	kept	registry key or file system name
+src/plugins1.cpp	CSalamanderPluginEntry::SetBasicPluginData	uniqueFSName	[MAX_PATH]	1	text	kept	registry key or file system name
+src/plugins1.cpp	CSalamanderPluginEntry::LoadLanguageModule	path	[SAL_MODULE_PATH_U8]	1	system	kept	file in the plug-ins folder, refused when longer
+src/plugins1.cpp	CSalamanderPluginEntry::LoadLanguageModule	errorText	[SAL_MODULE_PATH_U8+300]	1	text	kept	message about a plug-in
+src/plugins1.cpp	CSalamanderPluginEntry::LoadLanguageModule	selSLGName	[MAX_PATH]	1	name	kept	name of a .slg file
+src/plugins1.cpp	CSalamanderPluginEntry::AddFSName	uniqueFSName	[MAX_PATH]	1	text	kept	registry key or file system name
+src/plugins1.cpp	CPluginData::InitDLL	bufText	[SAL_MODULE_PATH_U8+400]	1	text	kept	message about a plug-in
+src/plugins1.cpp	CPluginData::InitDLL	buf	[SAL_MODULE_PATH_U8]	1	system	kept	file in the plug-ins folder, refused when longer
+src/plugins1.cpp	CPluginData::Remove	buf	[MAX_PATH+100]	1	text	converted: CSalHeapString	message with the plug-in name
+src/plugins1.cpp	CPluginData::Unload	buf	[MAX_PATH+300]	1	text	converted: CSalHeapString	message with the plug-in name
+src/plugins2.cpp	CPlugins::Load	pluginsDir	[SAL_MODULE_PATH_U8]	1	system	kept	file in the plug-ins folder, refused when longer
+src/plugins2.cpp	CPlugins::Load	name	[MAX_PATH]	1	text	kept	plug-in metadata, key or a line of plugins.ver
+src/plugins2.cpp	CPlugins::Load	dllName	[MAX_PATH]	1	path	converted: CSalMaxPathBuffer	plug-in DLL path from the configuration
+src/plugins2.cpp	CPlugins::Load	version	[MAX_PATH]	1	text	kept	plug-in metadata, key or a line of plugins.ver
+src/plugins2.cpp	CPlugins::Load	copyright	[MAX_PATH]	1	text	kept	plug-in metadata, key or a line of plugins.ver
+src/plugins2.cpp	CPlugins::Load	extensions	[MAX_PATH]	1	text	kept	plug-in metadata, key or a line of plugins.ver
+src/plugins2.cpp	CPlugins::Load	description	[MAX_PATH]	1	text	kept	plug-in metadata, key or a line of plugins.ver
+src/plugins2.cpp	CPlugins::Load	regKeyName	[MAX_PATH]	1	text	kept	plug-in metadata, key or a line of plugins.ver
+src/plugins2.cpp	CPlugins::Load	fsCmdName	[MAX_PATH]	1	text	kept	plug-in metadata, key or a line of plugins.ver
+src/plugins2.cpp	CPlugins::Load	lastSLGName	[MAX_PATH]	1	name	kept	name of a .slg file
+src/plugins2.cpp	CPlugins::Load	pluginHomePageURL	[MAX_PATH]	1	text	kept	plug-in metadata, key or a line of plugins.ver
+src/plugins2.cpp	CPlugins::Load	normalizedDLLName	[MAX_PATH]	1	path	converted: CSalMaxPathBuffer	plug-in DLL path from the configuration
+src/plugins2.cpp	CPlugins::LoadOrder	dllName	[MAX_PATH]	1	path	converted: CSalMaxPathBuffer	plug-in DLL path from the configuration
+src/plugins2.cpp	CPlugins::GetPluginDataFromSuffix	fullDLLName	[SAL_MODULE_PATH_U8]	1	system	kept	file in the plug-ins folder, refused when longer
+src/plugins2.cpp	CPlugins::AddPlugin	uniqueKeyName	[MAX_PATH]	1	text	kept	plug-in metadata, key or a line of plugins.ver
+src/plugins2.cpp	CPlugins::AddPlugin	uniqueFSName	[MAX_PATH]	1	text	kept	plug-in metadata, key or a line of plugins.ver
+src/plugins2.cpp	SearchForSPLs	fileName	[SAL_FIND_NAME_U8]	1	name	kept	one name found on the disk, 3 bytes per unit
+src/plugins2.cpp	SearchForAddedSPLs	line	[MAX_PATH+20]	1	text	kept	plug-in metadata, key or a line of plugins.ver
+src/plugins2.cpp	SearchForAddedSPLs	name	[SAL_MODULE_PATH_U8]	1	system	kept	file in the plug-ins folder, refused when longer
+src/plugins2.cpp	CPlugins::ReadPluginsVer	buf	[SAL_MODULE_PATH_U8]	1	system	kept	file in the plug-ins folder, refused when longer
+src/plugins2.cpp	CPlugins::ReadPluginsVer	pluginName	[MAX_PATH]	1	system	kept	file in the plug-ins folder, refused when longer
+src/plugins2.cpp	CPlugins::RemoveNoLongerExistingPlugins	buf	[SAL_MODULE_PATH_U8]	1	system	kept	file in the plug-ins folder, refused when longer
+src/plugins2.cpp	CPlugins::RemoveNoLongerExistingPlugins	pluginName	[MAX_PATH]	1	text	kept	display name of a plug-in
+src/plugins2.cpp	CPlugins::AutoInstallStdPluginsDir	buf	[SAL_MODULE_PATH_U8]	1	system	kept	file in the plug-ins folder, refused when longer
+src/plugins2.cpp	CPlugins::AutoInstallStdPluginsDir	pluginName	[MAX_PATH]	1	system	kept	file in the plug-ins folder, refused when longer
+src/plugins3.cpp	CSalamanderGUI::SetSubjectTruncatedText	formatedFileName	[SAL_FIND_NAME_U8]	1	name	kept	one name, shortened for display at a whole letter
+src/plugins3.cpp	CSalamanderGUI::SetSubjectTruncatedText	tmpFileName	[SAL_FIND_NAME_U8]	1	name	kept	one name, shortened for display at a whole letter
+src/plugreq111.cpp	PluginReq111Compare	dir	[MAX_PATH*2]	1	system	kept	folder of the program, debug check
+src/portstore.cpp	PortableStore_Open	tempBuf	[MAX_PATH+2]	1	path	converted: CSalHeapArray<WCHAR, SAL_MAX_PATH_W + 1>	TEMP folder for the store
+src/portstore.cpp	PortableStore_ImportConfigurationCommand	fileW	[2*MAX_PATH]	1	path	converted: CSalHeapArray<WCHAR, SAL_MAX_PATH_W + 1>	imported file chosen by the user
+src/upddlg.cpp	UpdateCheck_OpenUrl	logName	[MAX_PATH]	1	system	kept	log of a debug-only probe seam
+src/updinstall.cpp	UpdiFolder	base	[MAX_PATH]	1	system	kept	SHGetFolderPathW fills MAX_PATH units
+src/updinstall.cpp	UpdiFolder	parent	[MAX_PATH+40]	1	system	kept	SHGetFolderPathW fills MAX_PATH units
+src/updinstall.cpp	UpdiLaunch	runLog	[MAX_PATH]	1	system	kept	log of a debug-only probe seam
+src/updinstall.cpp	UpdInstall_OnStartupComplete	nameA	[MAX_PATH]	1	name	kept	ASCII name of an update file, others skipped
+src/updinstall.cpp	UpdInstall_OnStartupComplete	path	[UPDINST_MAX_FOLDER+MAX_PATH+2]	1	system	kept	updates folder plus a file name, refused when longer
+src/zip.cpp	CSalamanderGeneral::GetPanelPath	buf	[2*MAX_PATH]	1	path	kept	GetCurrentPath of a plug-in FS fills MAX_PATH
+src/zip.cpp	CSalamanderGeneral::GetErrorText	wmsg	[MAX_PATH+20]	1	text	kept	system error message
+src/zip.cpp	CSalamanderGeneral::GetErrorText	u8msg	[3*(MAX_PATH+20)]	1	text	kept	system error message
+src/zip.cpp	CSalamanderGeneral::GetConfigParameter	ifPathIsInaccessibleGoTo	[MAX_PATH]	1	path	kept	plug-in interface fills MAX_PATH bytes
+src/zip.cpp	CSalamanderGeneral::GetTargetDirectory	acpPath	[MAX_PATH]	1	path	kept	plug-in interface fills MAX_PATH bytes
+src/zip.cpp	CSalamanderGeneral::DisconnectFSFromPanel	buf	[MAX_PATH]	1	path	converted: CSalMaxPathBuffer	last folder of the panel
+src/zip.cpp	CSalamanderGeneral::OpenNetworkContextMenu	root	[MAX_PATH]	1	path	converted: CSalHeapString	network path from a plug-in
+src/zip.cpp	CSalamanderGeneral::GetUserDataFolderW	local	[MAX_PATH]	1	system	kept	SHGetFolderPathW fills MAX_PATH units
+src/zip.cpp	CSalamanderDirectory::FindDir	arcPath	[MAX_PATH]	1	path	kept	archive path, listing takes MAX_PATH - 5 bytes
+src/zip.h	struct:CSalamanderDirectoryAddCache	Path	[MAX_PATH]	1	path	kept	archive path, listing takes MAX_PATH - 5 bytes

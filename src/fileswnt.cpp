@@ -226,8 +226,13 @@ static BOOL TreeIsLinkFolder(CFilesWindow* w, const CFileData* d)
     if (it != st->LinkKinds.end())
         return it->second;
     BOOL link = TRUE; // unknown: a link (never followed by itself)
-    char path[SAL_MAX_PATH_UTF8];
-    if (TreeFullPath(w->GetPath(), d->Name, d->NameLen, path, SAL_MAX_PATH_UTF8))
+    CSalMaxPathBuffer path;
+    if (path.Get() == NULL)
+    {
+        TRACE_E(LOW_MEMORY);
+        return link; // not remembered
+    }
+    if (TreeFullPath(w->GetPath(), d->Name, d->NameLen, path, path.Size()))
     {
         WIN32_FIND_DATAW fd;
         HANDLE find = SalFindFirstFile(path, &fd);
@@ -819,8 +824,15 @@ static int TreeFolderHasShownItem(CFilesWindow* w, const char* rel, int relLen, 
     *firstMs = 0;
     if (entries != NULL)
         *entries = 0;
-    char path[SAL_MAX_PATH_UTF8 + 4];
-    if (!TreeFullPath(w->GetPath(), rel, relLen, path, SAL_MAX_PATH_UTF8 - 2))
+    CSalMaxPathBuffer pathBuf;
+    char* path = pathBuf.Get();
+    if (path == NULL)
+    {
+        TRACE_E(LOW_MEMORY);
+        *err = ERROR_NOT_ENOUGH_MEMORY;
+        return -1;
+    }
+    if (!TreeFullPath(w->GetPath(), rel, relLen, path, SAL_MAX_PATH_UTF8 - 2)) // + "\\*"
     {
         *err = ERROR_FILENAME_EXCED_RANGE;
         return -1;
@@ -885,8 +897,15 @@ static BOOL TreeReadFolderItems(CFilesWindow* w, const char* rel, int relLen, CI
 {
     *added = 0;
     *err = NO_ERROR;
-    char path[SAL_MAX_PATH_UTF8 + 4];
-    if (!TreeFullPath(w->GetPath(), rel, relLen, path, SAL_MAX_PATH_UTF8 - 2))
+    CSalMaxPathBuffer pathBuf;
+    char* path = pathBuf.Get();
+    if (path == NULL)
+    {
+        TRACE_E(LOW_MEMORY);
+        *err = ERROR_NOT_ENOUGH_MEMORY;
+        return FALSE;
+    }
+    if (!TreeFullPath(w->GetPath(), rel, relLen, path, SAL_MAX_PATH_UTF8 - 2)) // + "\\*"
     {
         *err = ERROR_FILENAME_EXCED_RANGE; // too long: never cut
         return FALSE;
@@ -1186,8 +1205,13 @@ static void TreeNoteListed(CPanelTreeState* st, const char* rel, int relLen, BOO
 // a link folder whose target is one of its ancestors (or the root) would expand forever
 static BOOL TreeIsCycle(CFilesWindow* w, const char* rel, int relLen)
 {
-    char path[SAL_MAX_PATH_UTF8];
-    if (!TreeFullPath(w->GetPath(), rel, relLen, path, SAL_MAX_PATH_UTF8))
+    CSalMaxPathBuffer path, anc;
+    if (path.Get() == NULL || anc.Get() == NULL)
+    {
+        TRACE_E(LOW_MEMORY);
+        return FALSE;
+    }
+    if (!TreeFullPath(w->GetPath(), rel, relLen, path, path.Size()))
         return FALSE;
     CSalFileIdentity target;
     if (!SalGetFileIdentity(path, FALSE, &target)) // through the link
@@ -1196,8 +1220,7 @@ static BOOL TreeIsCycle(CFilesWindow* w, const char* rel, int relLen)
     while (TRUE)
     {
         p = SalTreeParentLen(rel, p);
-        char anc[SAL_MAX_PATH_UTF8];
-        if (!TreeFullPath(w->GetPath(), rel, p, anc, SAL_MAX_PATH_UTF8))
+        if (!TreeFullPath(w->GetPath(), rel, p, anc, anc.Size()))
             return FALSE;
         CSalFileIdentity id;
         if (SalGetFileIdentity(anc, FALSE, &id) && SalFileIdMatch(target, id) == simEqual)
@@ -3072,8 +3095,8 @@ BOOL CFilesWindow::TreeSetNextFocusInFolder(const char* fullFolder, const char* 
 
 void CFilesWindow::PostChangeOnItemFolder(const CFileData* f, BOOL includingSubdirs)
 {
-    char folder[SAL_MAX_PATH_UTF8];
-    if (TreeItemFolder(f, folder, SAL_MAX_PATH_UTF8))
+    CSalMaxPathBuffer folder;
+    if (folder.Get() != NULL && TreeItemFolder(f, folder, folder.Size()))
         MainWindow->PostChangeOnPathNotification(folder, includingSubdirs);
     else
         MainWindow->PostChangeOnPathNotification(GetPath(), TRUE); // the whole tree (never a cut path)
@@ -3364,8 +3387,13 @@ BOOL CFilesWindow::TreeSetRootAt(int item)
         TreeGoUp();
         return TRUE;
     }
-    char path[SAL_MAX_PATH_UTF8];
-    if (!TreeFullPath(GetPath(), f->Name, f->NameLen, path, SAL_MAX_PATH_UTF8))
+    CSalMaxPathBuffer path;
+    if (path.Get() == NULL)
+    {
+        TRACE_E(LOW_MEMORY);
+        return FALSE;
+    }
+    if (!TreeFullPath(GetPath(), f->Name, f->NameLen, path, path.Size()))
     {
         SalMessageBox(HWindow, LoadStr(IDS_TOOLONGPATH), LoadStr(IDS_ERRORCHANGINGDIR), MB_OK | MB_ICONEXCLAMATION);
         return FALSE;
@@ -3409,8 +3437,13 @@ BOOL CFilesWindow::TreeGoUp()
     // a top-level row (or ".."): the tree re-roots one level up with the old root expanded and focused
     if (Dirs->Count == 0 || !TreeIsUpDir(&Dirs->At(0)))
         return TRUE; // a drive root: there is nothing above
-    char parentPath[SAL_MAX_PATH_UTF8];
-    lstrcpyn(parentPath, GetPath(), SAL_MAX_PATH_UTF8);
+    CSalMaxPathBuffer parentPath;
+    if (parentPath.Get() == NULL)
+    {
+        TRACE_E(LOW_MEMORY);
+        return TRUE; // nothing is done
+    }
+    lstrcpyn(parentPath, GetPath(), parentPath.Size());
     char oldName[SAL_FIND_NAME_U8];
     if (!CutDirectory(parentPath, NULL))
         return FALSE; // a share's root: the Network plug-in or the server's shares (review 6)
@@ -3748,10 +3781,9 @@ BOOL CFilesWindow::TreeRevealMissing(HWND parent, const char* path, BOOL showErr
     }
     if (showError && !UnattendedClose)
     {
-        char errBuf[2 * MAX_PATH + 100];
-        _snprintf_s(errBuf, _TRUNCATE, LoadStrU8(IDS_PATHERRORFORMAT), path, GetErrorText(err));
-        SalU8TrimIncompleteTail(errBuf); // only shown
-        SalMessageBox(parent, errBuf, LoadStr(IDS_ERRORCHANGINGDIR), MB_OK | MB_ICONEXCLAMATION);
+        CSalHeapString errBuf; // feature 525: names the whole path
+        errBuf.Printf(LoadStrU8(IDS_PATHERRORFORMAT), path, GetErrorText(err));
+        SalMessageBox(parent, SalBuiltMsgText(errBuf), LoadStr(IDS_ERRORCHANGINGDIR), MB_OK | MB_ICONEXCLAMATION);
     }
     return TRUE;
 }
@@ -4402,9 +4434,12 @@ BOOL CFilesWindow::TreeProbeMessage(UINT uMsg, WPARAM wParam, LPARAM lParam)
         }
         return TRUE;
     }
-    char line[2 * SAL_MAX_PATH_UTF8 + 200];
+    CSalHeapArray<char, 2 * SAL_MAX_PATH_UTF8 + 200> lineBuf;
+    char* line = lineBuf.Get();
+    if (line == NULL)
+        return TRUE;
     std::string out;
-    _snprintf_s(line, _TRUNCATE, "== panel=%s path=%s tmpl=%d tree=%d wanted=%d focus=%d sel=%d top=%d snoopRec=%d qf=%d indent=%d tabs=%d tab=%d nameW=%d boxW=%d narrowed=%d xoff=%d itemW=%d\r\n",
+    _snprintf_s(line, lineBuf.Size(), _TRUNCATE, "== panel=%s path=%s tmpl=%d tree=%d wanted=%d focus=%d sel=%d top=%d snoopRec=%d qf=%d indent=%d tabs=%d tab=%d nameW=%d boxW=%d narrowed=%d xoff=%d itemW=%d\r\n",
                 this == MainWindow->LeftPanel ? "L" : "R", GetPath(), GetViewTemplateIndex(), IsTreeActive(),
                 TreeWanted, TreeRowOfItem(FocusedIndex), SelectedCount, ListBox != NULL ? ListBox->GetTopIndex() : -1,
                 SnoopRecursive, QFActive, TreeIndentPx(), Tabs.Count(), Tabs.ActiveIndex,
@@ -4414,7 +4449,7 @@ BOOL CFilesWindow::TreeProbeMessage(UINT uMsg, WPARAM wParam, LPARAM lParam)
     out += line;
     if (Tree != NULL)
     {
-        _snprintf_s(line, _TRUNCATE, "   root=%s expanded=%d memory=%d\r\n", Tree->CurrentRoot.c_str(),
+        _snprintf_s(line, lineBuf.Size(), _TRUNCATE, "   root=%s expanded=%d memory=%d\r\n", Tree->CurrentRoot.c_str(),
                     (int)Tree->Expanded.size(), (int)Tree->Memory.Roots.size());
         out += line;
     }
@@ -4433,7 +4468,7 @@ BOOL CFilesWindow::TreeProbeMessage(UINT uMsg, WPARAM wParam, LPARAM lParam)
         CFileData* f = TreeItemAt(i);
         if (f == NULL)
             continue;
-        _snprintf_s(line, _TRUNCATE, "row %d item=%d d=%d %s %s%s%s%s%s%s pfx=%d\r\n", r, i, TreeDepthOf(i), i < Dirs->Count ? "D" : "F",
+        _snprintf_s(line, lineBuf.Size(), _TRUNCATE, "row %d item=%d d=%d %s %s%s%s%s%s%s pfx=%d\r\n", r, i, TreeDepthOf(i), i < Dirs->Count ? "D" : "F",
                     f->Name, i == FocusedIndex ? " [F]" : "", f->Selected ? " [S]" : "", TreeIsExpanded(f) ? " [E]" : "",
                     TreeIsUnreadable(f) ? " [U]" : "", (i < Dirs->Count && !TreeMayExpand(i) && !TreeIsUpDir(f)) ? " [-]" : "",
                     TreePrefixWidth(i));

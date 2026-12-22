@@ -1538,7 +1538,7 @@ void CCallStack::PrintBugReport(EXCEPTION_POINTERS* Exception, DWORD ThreadID, D
                         {
                             CPluginData* data = Plugins.GetPluginData(panel->GetPluginFS()->GetPluginInterfaceForFS()->GetInterface());
                             if (data != NULL)
-                                sprintf(buf + lstrlen(buf), "%s v. %s", data->DLLName, data->Version);
+                                _snprintf_s(buf + lstrlen(buf), _countof(buf) - lstrlen(buf), _TRUNCATE, "%s v. %s", data->DLLName, data->Version);
                             else
                                 lstrcat(buf, "(error)");
                         }
@@ -1682,7 +1682,7 @@ void CCallStack::PrintBugReport(EXCEPTION_POINTERS* Exception, DWORD ThreadID, D
         CPluginData* plugin;
         while ((plugin = Plugins.Get(pluginIndex++)) != NULL)
         {
-            sprintf(buf, "%s: %s v. %s", plugin->Name, plugin->DLLName, plugin->Version);
+            _snprintf_s(buf, _countof(buf) - 50, _TRUNCATE, "%s: %s v. %s", plugin->Name, plugin->DLLName, plugin->Version); // - 50: the text below
             if (plugin->DLL != NULL)
                 sprintf(buf + strlen(buf), ", loaded (0x%p)", plugin->DLL);
             else
@@ -2443,13 +2443,16 @@ void CCallStack::PrintBugReport(EXCEPTION_POINTERS* Exception, DWORD ThreadID, D
             int i = 1;
             char drive = 'A';
             char root[10] = " :\\";
+            // feature 525: direct wide calls - the core's functions allocate and the report must not
+            WCHAR rootW[4] = L" :\\";
             while (i != 0)
             {
                 if ((mask & i) || (netDrives & i)) // drive is accessible
                 {
                     BOOL accessible = (mask & i) != 0;
                     root[0] = drive;
-                    UINT driveType = MyGetDriveType(root);
+                    rootW[0] = (WCHAR)drive;
+                    UINT driveType = GetDriveTypeW(rootW);
                     strcpy(buf, root);
                     if (driveType <= 6)
                     {
@@ -2477,11 +2480,17 @@ void CCallStack::PrintBugReport(EXCEPTION_POINTERS* Exception, DWORD ThreadID, D
                         DWORD maximumComponentLength;
                         DWORD fileSystemFlags;
                         static char fileSystemNameBuffer[100];
-                        BOOL err = (MyGetVolumeInformation(root, NULL, NULL, NULL, volumeName, 200,
-                                                           &volumeSerialNumber, &maximumComponentLength, &fileSystemFlags,
-                                                           fileSystemNameBuffer, 100) == 0);
+                        static WCHAR volumeNameW[MAX_PATH + 1];
+                        static WCHAR fileSystemNameW[MAX_PATH + 1];
+                        BOOL err = (GetVolumeInformationW(rootW, volumeNameW, _countof(volumeNameW),
+                                                          &volumeSerialNumber, &maximumComponentLength, &fileSystemFlags,
+                                                          fileSystemNameW, _countof(fileSystemNameW)) == 0);
                         if (!err)
                         {
+                            if (SalWToU8(volumeNameW, -1, volumeName, 200) == 0)
+                                volumeName[0] = 0;
+                            if (SalWToU8(fileSystemNameW, -1, fileSystemNameBuffer, 100) == 0)
+                                fileSystemNameBuffer[0] = 0;
                             buf[0] = 0;
                             if (*volumeName != 0)
                                 sprintf(buf + strlen(buf), "  LB: %s", volumeName);
@@ -2498,12 +2507,12 @@ void CCallStack::PrintBugReport(EXCEPTION_POINTERS* Exception, DWORD ThreadID, D
                         DWORD bytesPerSector;
                         DWORD numberOfFreeClusters;
                         DWORD totalNumberOfClusters;
-                        err = (MyGetDiskFreeSpace(root, &sectorsPerCluster, &bytesPerSector,
-                                                  &numberOfFreeClusters, &totalNumberOfClusters) == 0);
+                        err = (GetDiskFreeSpaceW(rootW, &sectorsPerCluster, &bytesPerSector,
+                                                 &numberOfFreeClusters, &totalNumberOfClusters) == 0);
 
                         CQuadWord diskTotalBytes = CQuadWord(-1, -1), diskFreeBytes;
                         ULARGE_INTEGER availBytes, totalBytes, freeBytes;
-                        if (SalGetDiskFreeSpaceExU8(root, &availBytes, &totalBytes, &freeBytes))
+                        if (GetDiskFreeSpaceExW(rootW, &availBytes, &totalBytes, &freeBytes))
                         {
                             diskTotalBytes.Value = (unsigned __int64)totalBytes.QuadPart;
                             diskFreeBytes.Value = (unsigned __int64)freeBytes.QuadPart;

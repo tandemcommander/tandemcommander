@@ -927,11 +927,11 @@ BOOL CPackerConfig::Save(int index, HKEY hKey)
 
 BOOL CPackerConfig::Load(HKEY hKey)
 {
-    int max = MAX_PATH + 2;
-
-    char title[MAX_PATH + 2];
+    // feature 525: the list edit takes a title of MAX_PATH - 1 units of any characters (524); with
+    // MAX_PATH + 2 bytes here a title of 87+ CJK letters was stored, but the packer was not loaded back
+    char title[PACK_CFG_VALUE_BYTES];
     title[0] = 0;
-    char ext[MAX_PATH + 2];
+    char ext[PACK_CFG_VALUE_BYTES];
     DWORD type;
     DWORD suplong = FALSE;
     DWORD needANSI = FALSE;
@@ -951,9 +951,9 @@ BOOL CPackerConfig::Load(HKEY hKey)
     if (ret)
         ret &= GetValue(hKey, SALAMANDER_CPU_TYPE, REG_DWORD, &type, sizeof(DWORD));
     if (ret)
-        ret &= GetValue(hKey, SALAMANDER_CPU_TITLE, REG_SZ, title, max);
+        ret &= GetValue(hKey, SALAMANDER_CPU_TITLE, REG_SZ, title, sizeof(title));
     if (ret)
-        ret &= GetValue(hKey, SALAMANDER_CPU_EXT, REG_SZ, ext, max);
+        ret &= GetValue(hKey, SALAMANDER_CPU_EXT, REG_SZ, ext, sizeof(ext));
     if (ret && (Configuration.ConfigVersion < 6 && type == 1 ||
                 Configuration.ConfigVersion >= 6 && type == CUSTOMPACKER_EXTERNAL))
     {
@@ -987,8 +987,8 @@ BOOL CPackerConfig::Load(HKEY hKey)
             return FALSE;
         if (Configuration.ConfigVersion < 44) // convert extension to lowercase
         {
-            char extAux[MAX_PATH + 2];
-            lstrcpyn(extAux, ext, MAX_PATH + 2);
+            char extAux[PACK_CFG_VALUE_BYTES];
+            lstrcpyn(extAux, ext, PACK_CFG_VALUE_BYTES);
             StrICpy(ext, extAux);
         }
         ret &= SetPacker(index, (int)type, title, ext, Configuration.ConfigVersion < 6,
@@ -1533,10 +1533,8 @@ BOOL CUnpackerConfig::Save(int index, HKEY hKey)
 
 BOOL CUnpackerConfig::Load(HKEY hKey)
 {
-    int max = MAX_PATH + 2;
-
-    char title[MAX_PATH + 2];
-    char ext[MAX_PATH + 2];
+    char title[PACK_CFG_VALUE_BYTES]; // feature 525: see CPackerConfig::Load
+    char ext[PACK_CFG_VALUE_BYTES];
     DWORD type;
     DWORD suplong = FALSE;
     DWORD needANSI = FALSE;
@@ -1549,9 +1547,9 @@ BOOL CUnpackerConfig::Load(HKEY hKey)
     if (ret)
         ret &= GetValue(hKey, SALAMANDER_CPU_TYPE, REG_DWORD, &type, sizeof(DWORD));
     if (ret)
-        ret &= GetValue(hKey, SALAMANDER_CPU_TITLE, REG_SZ, title, max);
+        ret &= GetValue(hKey, SALAMANDER_CPU_TITLE, REG_SZ, title, sizeof(title));
     if (ret)
-        ret &= GetValue(hKey, SALAMANDER_CPU_EXT, REG_SZ, ext, max);
+        ret &= GetValue(hKey, SALAMANDER_CPU_EXT, REG_SZ, ext, sizeof(ext));
     if (ret && (Configuration.ConfigVersion < 6 && type == 1 ||
                 Configuration.ConfigVersion >= 6 && type == CUSTOMUNPACKER_EXTERNAL))
     {
@@ -1576,8 +1574,8 @@ BOOL CUnpackerConfig::Load(HKEY hKey)
             return FALSE;
         if (Configuration.ConfigVersion < 44) // convert extensions to lowercase
         {
-            char extAux[MAX_PATH + 2];
-            lstrcpyn(extAux, ext, MAX_PATH + 2);
+            char extAux[PACK_CFG_VALUE_BYTES];
+            lstrcpyn(extAux, ext, PACK_CFG_VALUE_BYTES);
             StrICpy(ext, extAux);
         }
         ret &= SetUnpacker(index, (int)type, title, ext, Configuration.ConfigVersion < 6,

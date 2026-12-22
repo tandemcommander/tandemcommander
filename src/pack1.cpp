@@ -446,10 +446,20 @@ BOOL PackUniversalUncompress(HWND parent, const char* command, TPackErrorTable* 
     if (!PackExternalArchiveNameFits(parent, archiveFileName, archiverUID))
         return FALSE;
 
+    // feature 525: the path in the archive (and its console code-page form), the name of the list
+    // file and a name for its line
+    CSalMaxPathBuffer rootPath;
+    CSalMaxPathBuffer tmpListNameBuf;
+    CSalMaxPathBuffer namecnv;
+    if (rootPath == NULL || tmpListNameBuf == NULL || namecnv == NULL)
+    {
+        TRACE_E(LOW_MEMORY);
+        return FALSE;
+    }
+
     //
     // We must adjust the directory in the archive to the required format
     //
-    char rootPath[MAX_PATH];
     if (archiveRoot != NULL && *archiveRoot != '\0')
     {
         if (*archiveRoot == '\\')
@@ -458,7 +468,7 @@ BOOL PackUniversalUncompress(HWND parent, const char* command, TPackErrorTable* 
             rootPath[0] = '\0';
         else
         {
-            if (!PackPathFitsMaxPath(parent, archiveRoot, 1)) // feature 098: the path + "\\" (it was unbounded)
+            if (!PackPathFitsLongest(parent, archiveRoot, 1)) // feature 098: the path + "\\" (it was unbounded)
                 return FALSE;
             strcpy(rootPath, archiveRoot);
             strcat(rootPath, "\\");
@@ -484,12 +494,12 @@ BOOL PackUniversalUncompress(HWND parent, const char* command, TPackErrorTable* 
     //
 
     // Create the name of the temporary file
-    char tmpListNameBuf[MAX_PATH];
-    if (!SalGetTempFileName(NULL, "PACK", tmpListNameBuf, TRUE))
+    if (!SalGetTempFileName(NULL, "PACK", tmpListNameBuf, TRUE, tmpListNameBuf.Size()))
     {
         char buffer[1000];
         strcpy(buffer, "SalGetTempFileName: ");
         strcat(buffer, GetErrorText(GetLastError()));
+        SalRemoveDirectory(tmpDirNameBuf); // it stayed on the disk (feature 525)
         return (*PackErrorHandlerPtr)(parent, IDS_PACKERR_GENERAL, buffer);
     }
 
@@ -521,7 +531,6 @@ BOOL PackUniversalUncompress(HWND parent, const char* command, TPackErrorTable* 
     BOOL isDir;
     CQuadWord size;
     const char* name;
-    char namecnv[MAX_PATH];
     CQuadWord totalSize(0, 0);
     int errorOccured;
 
@@ -534,11 +543,15 @@ BOOL PackUniversalUncompress(HWND parent, const char* command, TPackErrorTable* 
     // rather than skipping the file silently.
     if (listEnc == PACKLIST_OEM)
     {
-        char rootPathOem[2 * MAX_PATH];
-        if (SalU8ToOEM(rootPath, rootPathOem, sizeof(rootPathOem)) != 0)
-            strcpy(rootPath, rootPathOem);
-        else
-            CharToOem(rootPath, rootPath);
+        // PackListName: SalU8ToOEM and the legacy conversion, whole or not at all
+        if (!PackListName(rootPath, listEnc, namecnv, namecnv.Size()))
+        {
+            fclose(listFile);
+            SalDeleteFile(tmpListNameBuf);
+            SalRemoveDirectory(tmpDirNameBuf);
+            return (*PackErrorHandlerPtr)(parent, IDS_PACKERR_PATH, rootPath.Get());
+        }
+        strcpy(rootPath, namecnv);
     }
     // pick the name
     while ((name = nextName(parent, 1, &isDir, &size, NULL, param, &errorOccured)) != NULL)
@@ -560,7 +573,7 @@ BOOL PackUniversalUncompress(HWND parent, const char* command, TPackErrorTable* 
             }
             continue;
         }
-        if (!PackListName(name, listEnc, namecnv, _countof(namecnv))) // feature 184: whole or refused
+        if (!PackListName(name, listEnc, namecnv, namecnv.Size())) // feature 184: whole or refused
         {
             fclose(listFile);
             SalDeleteFile(tmpListNameBuf);
@@ -570,7 +583,7 @@ BOOL PackUniversalUncompress(HWND parent, const char* command, TPackErrorTable* 
         // put the name into the list
         if (!isDir)
         {
-            if (fprintf(listFile, "%s%s\n", rootPath, namecnv) <= 0)
+            if (fprintf(listFile, "%s%s\n", rootPath.Get(), namecnv.Get()) <= 0)
             {
                 fclose(listFile);
                 SalDeleteFile(tmpListNameBuf);

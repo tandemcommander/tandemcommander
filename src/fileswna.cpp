@@ -118,8 +118,9 @@ void CFilesWindow::PluginFSFilesAction(CPluginFSActionType type)
             {
                 // feature 454 (FR-033): a tree takes its focused folder (or the focused file's), not
                 // its root (review 6); the plug-in's buffer is 2 * MAX_PATH - a longer folder: the root
-                if (!target->IsTreeActive() || !target->TreeTargetFolder(targetPath, 2 * MAX_PATH))
-                    target->GetGeneralPath(targetPath, 2 * MAX_PATH);
+                if ((!target->IsTreeActive() || !target->TreeTargetFolder(targetPath, 2 * MAX_PATH)) &&
+                    !target->GetGeneralPath(targetPath, 2 * MAX_PATH))
+                    targetPath[0] = 0; // feature 525: a cut path is another folder - no target is offered
             }
             else
                 targetPath[0] = 0;
@@ -247,7 +248,7 @@ void CFilesWindow::PluginFSFilesAction(CPluginFSActionType type)
             {
                 if (targetPath[0] != 0) // switch focus to 'targetPath'
                 {
-                    lstrcpyn(NextFocusName, targetPath, MAX_PATH);
+                    lstrcpyn(NextFocusName, targetPath, _countof(NextFocusName)); // feature 525: a name of 87+ CJK letters whole
                     // RefreshDirectory may not run - the source might not have changed - just to be safe, post a message
                     PostMessage(HWindow, WM_USER_DONEXTFOCUS, 0, 0);
                 }

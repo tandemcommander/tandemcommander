@@ -52,6 +52,7 @@ CHotPathsBar::CHotPathsBar(HWND hNotifyWindow, CObjectOrigin origin)
             tii.Style = TLBI_STYLE_SHOWTEXT;
             char buff[200];
             lstrcpyn(buff, srcName, 200);
+            SalU8TrimIncompleteTail(buff); // feature 525: a cut label ends at a whole letter
             DuplicateAmpersands(buff, 200);
             tii.Text = buff;
             tii.HIcon = HHotPathIcons[MainWindow->HotPaths.GetIconIndex(i)]; // feature 047: per-item gallery icon

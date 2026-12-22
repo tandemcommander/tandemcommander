@@ -135,28 +135,41 @@ BOOL SalGetIconFromPIDL(IShellFolder* psf, const char* path, LPCITEMIDLIST pidl,
     if (iconSize == ICONSIZE_48)
         largeIconSize = ICONSIZE_48;
 
-    HRESULT hres = psf->GetUIObjectOf(NULL, 1, &pidl, IID_IExtractIconA, NULL, (void**)&pxi);
+    // feature 525: the wide interface first - the location of IExtractIconA is code-page text, so an
+    // .exe or .ico in a folder with letters outside the code page was named with '?' and had the
+    // default icon; the A one stays for an extension that has no other
+    HRESULT hres = psf->GetUIObjectOf(NULL, 1, &pidl, IID_IExtractIconW, NULL, (void**)&pxi);
     if (SUCCEEDED(hres))
     {
-        hres = pxi->GetIconLocation(GIL_FORSHELL, iconFile, MAX_PATH, &iconIndex, &wFlags);
-        //TRACE_I("  SalGetIconFromPIDL() IID_IExtractIconA iconFile="<<iconFile<<" iconIndex="<<iconIndex<<" wFlags="<<wFlags);
-    }
-    else
-    {
-        // The ANSI version failed, so we try the UNICODE IID_IExtractIcon variant
-        hres = psf->GetUIObjectOf(NULL, 1, &pidl, IID_IExtractIconW, NULL, (void**)&pxi);
+        isIExtractIconW = TRUE;
+        hres = ((IExtractIconW*)pxi)->GetIconLocation(GIL_FORSHELL, iconFileW, MAX_PATH, &iconIndex, &wFlags);
         if (SUCCEEDED(hres))
         {
-            isIExtractIconW = TRUE;
-            hres = ((IExtractIconW*)pxi)->GetIconLocation(GIL_FORSHELL, iconFileW, MAX_PATH, &iconIndex, &wFlags);
-            if (SUCCEEDED(hres))
-            {
-                // Convert the UNICODE string to ANSI
-                WideCharToMultiByte(CP_ACP, 0, iconFileW, -1, iconFile, MAX_PATH, NULL, NULL);
-                iconFile[MAX_PATH - 1] = 0;
-                //TRACE_I("  SalGetIconFromPIDL() IID_IExtractIconW iconFile="<<iconFile<<" iconIndex="<<iconIndex<<" wFlags="<<wFlags);
-            }
+            // Convert the UNICODE string to ANSI (only compared with "*" below)
+            WideCharToMultiByte(CP_ACP, 0, iconFileW, -1, iconFile, MAX_PATH, NULL, NULL);
+            iconFile[MAX_PATH - 1] = 0;
+            //TRACE_I("  SalGetIconFromPIDL() IID_IExtractIconW iconFile="<<iconFile<<" iconIndex="<<iconIndex<<" wFlags="<<wFlags);
         }
+        else
+        {
+            ((IExtractIconW*)pxi)->Release();
+            pxi = NULL;
+            isIExtractIconW = FALSE;
+        }
+    }
+    else
+        pxi = NULL;
+    if (pxi == NULL)
+    {
+        wFlags = 0;
+        hres = psf->GetUIObjectOf(NULL, 1, &pidl, IID_IExtractIconA, NULL, (void**)&pxi);
+        if (SUCCEEDED(hres))
+        {
+            hres = pxi->GetIconLocation(GIL_FORSHELL, iconFile, MAX_PATH, &iconIndex, &wFlags);
+            //TRACE_I("  SalGetIconFromPIDL() IID_IExtractIconA iconFile="<<iconFile<<" iconIndex="<<iconIndex<<" wFlags="<<wFlags);
+        }
+        else
+            pxi = NULL;
     }
     //  TRACE_I("iconFile="<<iconFile<<" iconIndex="<<iconIndex);
     if (SUCCEEDED(hres))
@@ -386,23 +399,26 @@ LPITEMIDLIST SHILCreateFromPath(LPCSTR pszPath)
     if (SUCCEEDED(SHGetDesktopFolder(&psfDesktop)))
     {
         ULONG cchEaten;
-        WCHAR wszPathBuf[MAX_PATH];
 
         // the path is UTF-8 (feature 004; also reachable from plugins via
         // CSalamanderGeneral::GetFileIcon, where legacy callers pass ACP
         // strings): UTF-8 first, CP_ACP fallback for invalid UTF-8
         WCHAR* wszPath = SalU8ToWAlloc(pszPath);
-        if (wszPath == NULL)
+        if (wszPath == NULL && pszPath != NULL)
         {
-            MultiByteToWideChar(CP_ACP, 0, pszPath, -1, wszPathBuf, MAX_PATH);
-            wszPathBuf[MAX_PATH - 1] = 0;
-            wszPath = wszPathBuf;
+            // feature 525: a path of any length, taken whole or not at all
+            wszPath = (WCHAR*)malloc(SAL_MAX_PATH_W * sizeof(WCHAR));
+            if (wszPath != NULL && MultiByteToWideChar(CP_ACP, 0, pszPath, -1, wszPath, SAL_MAX_PATH_W) == 0)
+            {
+                free(wszPath);
+                wszPath = NULL;
+            }
         }
 
-        psfDesktop->ParseDisplayName(NULL, NULL, wszPath, &cchEaten, &pidl, NULL);
+        if (wszPath != NULL)
+            psfDesktop->ParseDisplayName(NULL, NULL, wszPath, &cchEaten, &pidl, NULL);
 
-        if (wszPath != wszPathBuf)
-            free(wszPath);
+        free(wszPath);
         psfDesktop->Release();
     }
     return pidl;

@@ -5,6 +5,7 @@
 #include "precomp.h"
 #include "salaltername.h" // feature 169
 #include "salheapstr.h"   // feature 172
+#include "salpathfits.h"  // feature 525
 #include "salsafereplace.h" // feature 174
 #include "salfmtinserts.h"  // feature 180
 #include "salreparse.h"     // feature 197
@@ -760,7 +761,7 @@ BOOL DoExpandVarString(HWND msgParent, const char* varText, BOOL validateOnly, i
                        BOOL detectMaxVarWidths, int* maxVarWidths, int maxVarWidthsCount,
                        BOOL ignoreEnvVarNotFoundOrTooLong, int batchPercentRepeat = 0, BOOL* batchRefused = NULL)
 {
-    char buf[MAX_PATH];
+    CSalHeapString envValue; // feature 525: the value of $[ENV] whole (a path may be of any length)
     const char* s = varText;
     char* out = buffer;
     char* outEnd = buffer + bufferLen;
@@ -915,6 +916,7 @@ BOOL DoExpandVarString(HWND msgParent, const char* varText, BOOL validateOnly, i
                         }
                         if (entry->Name == NULL)
                         {
+                            char buf[MAX_PATH]; // only shown
                             if (varLen >= MAX_PATH)
                                 varLen = MAX_PATH - 1;
                             memcpy(buf, var, varLen);
@@ -978,12 +980,25 @@ BOOL DoExpandVarString(HWND msgParent, const char* varText, BOOL validateOnly, i
                             // feature 071: wide read, so a value outside the ANSI code
                             // page survives ($[ENV] is documented for the User Menu and
                             // the Command Shell arguments); same return contract
-                            DWORD res = SalGetEnvVarU8(envVar, buf, MAX_PATH);
-                            if (res == 0 || res >= MAX_PATH)
+                            DWORD res = SalGetEnvVarU8(envVar, NULL, 0); // the size with the terminator
+                            if (res != 0)
+                            {
+                                if (!envValue.Copy("", (size_t)res))
+                                {
+                                    TRACE_E(LOW_MEMORY);
+                                    errorPos1 = (int)(var - varText);
+                                    errorPos2 = (int)(s - varText);
+                                    return FALSE;
+                                }
+                                DWORD len = SalGetEnvVarU8(envVar, envValue.Get(), (DWORD)envValue.Size());
+                                if (len == 0 || len >= (DWORD)envValue.Size()) // empty or removed; grown meanwhile: nothing was stored
+                                    res = 0;
+                            }
+                            if (res == 0)
                             {
                                 char text[MAX_PATH + 100];
                                 // the typed name is UTF-8, so is the template (feature 127)
-                                _snprintf_s(text, _TRUNCATE, LoadStrU8(res == 0 ? IDS_EXP_ENVVARNOTFOUND : IDS_EXP_ENVVARTOOLARGE), envVarShown);
+                                _snprintf_s(text, _TRUNCATE, LoadStrU8(IDS_EXP_ENVVARNOTFOUND), envVarShown);
                                 SalU8TrimIncompleteTail(text);
                                 if (msgParent == NULL)
                                     TRACE_I(text);
@@ -1017,9 +1032,9 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
                                         }
                                     }
                                 }
-                                buf[0] = 0;
+                                envValue.Free();
                             }
-                            value = buf;
+                            value = envValue.Text();
                         }
                         s++;
                         break;
@@ -1223,9 +1238,14 @@ CQuadWord MyGetDiskFreeSpace(const char* path, CQuadWord* total)
     if (total != NULL)
         *total = CQuadWord(-1, -1);
     ULARGE_INTEGER availBytes, totalBytes, freeBytes;
-    char ourPath[MAX_PATH + 200];
-    lstrcpyn(ourPath, path, MAX_PATH + 200);
-    SalPathAddBackslash(ourPath, MAX_PATH + 200);
+    CSalHeapString ourPathBuf; // feature 525: the whole path
+    if (!ourPathBuf.Copy(path, 1))
+    {
+        TRACE_E(LOW_MEMORY);
+        return ret;
+    }
+    char* ourPath = ourPathBuf.Get();
+    SalPathAddBackslash(ourPath, ourPathBuf.Size());
     BOOL gotFree = SalGetDiskFreeSpaceExU8(ourPath, &availBytes, &totalBytes, &freeBytes);
     if (!gotFree && SalU8ToW(ourPath, -1, NULL, 0) == 0)
     { // feature 520 (review 1): not UTF-8 - an older plug-in's code-page path (the service
@@ -1276,8 +1296,8 @@ BOOL IsUNCPath(const char* path)
             const char* end = strchr(share + 1, '\\');
             if (end == NULL)
                 end = share + strlen(share);
-            if (end - path + 1 < MAX_PATH)
-                return TRUE; // above MAX_PATH it would no longer be a UNC root path (+1 for the trailing backslash)
+            if (SalUNCRootFitsU8(path, end))
+                return TRUE; // above this limit it would no longer be a UNC root path (+1 for the trailing backslash)
         }
     }
     return FALSE;
@@ -1302,7 +1322,7 @@ BOOL IsUNCRootPath(const char* path)
     return FALSE;
 }
 
-BOOL ResolveSubsts(char* resPath)
+BOOL ResolveSubsts(char* resPath, int resPathSize)
 {
     BOOL ret = TRUE;
     int cycle = 0;
@@ -1315,11 +1335,17 @@ BOOL ResolveSubsts(char* resPath)
             ret = FALSE;
             break;
         }
-        char tgt[MAX_PATH];
-        BOOL tgtTooLong = FALSE;
-        if (GetSubstInformation(LowerCase[resPath[0]] - 'a', tgt, MAX_PATH, &tgtTooLong) && tgt[0] != '\\' /* mapped network disks handled elsewhere */)
+        CSalMaxPathBuffer tgt; // feature 525: any path the caller's buffer holds
+        if (tgt == NULL)
         {
-            if (!SalPathAppend(tgt, resPath + 2, MAX_PATH))
+            TRACE_E(LOW_MEMORY);
+            ret = FALSE; // the path stays as it is (Windows resolves the subst itself)
+            break;
+        }
+        BOOL tgtTooLong = FALSE;
+        if (GetSubstInformation(LowerCase[resPath[0]] - 'a', tgt, min(resPathSize, tgt.Size()), &tgtTooLong) && tgt[0] != '\\' /* mapped network disks handled elsewhere */)
+        {
+            if (!SalPathAppend(tgt, resPath + 2, min(resPathSize, tgt.Size())))
             {
                 TRACE_E("ResolveSubsts(): too long path!");
                 ret = FALSE;
@@ -1330,11 +1356,11 @@ BOOL ResolveSubsts(char* resPath)
                 tgt[2] = '\\';
                 tgt[3] = 0;
             }
-            lstrcpyn(resPath, tgt, MAX_PATH);
+            lstrcpyn(resPath, tgt, resPathSize);
         }
         else
         {
-            if (tgtTooLong) // feature 301: the subst target does not fit MAX_PATH bytes - the path
+            if (tgtTooLong) // feature 301: the subst target does not fit the buffer - the path
             {               // stays as it is (Windows resolves the subst itself), never a cut or '?' path
                 TRACE_E("ResolveSubsts(): too long subst target!");
                 ret = FALSE;
@@ -1347,81 +1373,109 @@ BOOL ResolveSubsts(char* resPath)
 
 void ResolveLocalPathWithReparsePoints(char* resPath, const char* path, BOOL* cutResPathIsPossible,
                                        BOOL* rootOrCurReparsePointSet, char* rootOrCurReparsePoint,
-                                       char* junctionOrSymlinkTgt, int* linkType, char* netPath)
+                                       char* junctionOrSymlinkTgt, int* linkType, char* netPath,
+                                       int resPathSize, int linkInfoSize)
 {
-    lstrcpyn(resPath, path, MAX_PATH);
-    ResolveSubsts(resPath);
-    if (!SalPathAddBackslash(resPath, MAX_PATH))
+    // feature 525: the walk works on the whole path - 'path' was cut at MAX_PATH bytes here, a mount
+    // point beyond the cut was not seen and the volume of an ancestor was the answer; only a result
+    // that does not fit the caller's buffer is replaced (see the end), never cut
+    CSalMaxPathBuffer curPath;
+    CSalMaxPathBuffer repPointPath;
+    CSalMaxPathBuffer repPointShown;
+    if (curPath == NULL || repPointPath == NULL || repPointShown == NULL || (int)strlen(path) >= curPath.Size() - 1)
+    {
+        TRACE_E("ResolveLocalPathWithReparsePoints(): low memory or too long path");
+        resPath[0] = 0; // no volume call succeeds for it: the caller cannot tell the volume
+        *cutResPathIsPossible = FALSE;
+        return;
+    }
+    BOOL cutPossible = TRUE;
+    strcpy(curPath, path);
+    ResolveSubsts(curPath, curPath.Size());
+    if (!SalPathAddBackslash(curPath, curPath.Size()))
         TRACE_E("ResolveLocalPathWithReparsePoints(): too long path");
     else
     {
-        if (strlen(resPath) > 3)
+        if (strlen(curPath) > 3)
         {
-            char repPointPath[MAX_PATH];
             int allowedDepth = 50;
             BOOL firstRepPoint = TRUE;
-            while (GetCurrentLocalReparsePoint(resPath, repPointPath))
+            while (GetCurrentLocalReparsePoint(curPath, repPointPath, NULL, repPointPath.Size()))
             {
                 if (rootOrCurReparsePointSet != NULL && !*rootOrCurReparsePointSet && rootOrCurReparsePoint != NULL)
                 {
-                    GetRootPath(resPath, path);
-                    ResolveSubsts(resPath);
-                    GetRootPath(rootOrCurReparsePoint, path);
-                    if (strlen(resPath) < strlen(repPointPath)) // if the path to the current reparse point is longer than the path obtained by resolving the subst, we must append this part of the path after the subst root
+                    GetRootPath(curPath, path, curPath.Size());
+                    ResolveSubsts(curPath, curPath.Size());
+                    GetRootPath(repPointShown, path, repPointShown.Size());
+                    if (strlen(curPath) < strlen(repPointPath)) // if the path to the current reparse point is longer than the path obtained by resolving the subst, we must append this part of the path after the subst root
                     {
-                        if (_strnicmp(resPath, repPointPath, strlen(resPath)) == 0) // always true
+                        if (_strnicmp(curPath, repPointPath, strlen(curPath)) == 0) // always true
                         {
-                            if (!SalPathAppend(rootOrCurReparsePoint, repPointPath + strlen(resPath), MAX_PATH))
+                            if (!SalPathAppend(repPointShown, repPointPath + strlen(curPath), repPointShown.Size()))
                             {
                                 TRACE_E("ResolveLocalPathWithReparsePoints(): unexpected situation: too long path for substed path");
-                                lstrcpyn(rootOrCurReparsePoint, repPointPath, MAX_PATH);
+                                strcpy(repPointShown, repPointPath);
                             }
                             else
-                                SalPathAddBackslash(rootOrCurReparsePoint, MAX_PATH);
+                                SalPathAddBackslash(repPointShown, repPointShown.Size());
                         }
                         else
                         {
                             TRACE_E("ResolveLocalPathWithReparsePoints(): unexpected prefix of resolved path");
-                            lstrcpyn(rootOrCurReparsePoint, repPointPath, MAX_PATH);
+                            strcpy(repPointShown, repPointPath);
                         }
+                    }
+                    if ((int)strlen(repPointShown) < linkInfoSize)
+                        strcpy(rootOrCurReparsePoint, repPointShown);
+                    else
+                    {
+                        TRACE_E("ResolveLocalPathWithReparsePoints(): the reparse point does not fit the buffer, its root is returned");
+                        GetRootPath(rootOrCurReparsePoint, path, linkInfoSize);
                     }
                     *rootOrCurReparsePointSet = TRUE;
                 }
-                lstrcpyn(resPath, repPointPath, MAX_PATH);
-                if (!SalPathAddBackslash(resPath, MAX_PATH))
+                strcpy(curPath, repPointPath);
+                if (!SalPathAddBackslash(curPath, curPath.Size()))
                     TRACE_E("ResolveLocalPathWithReparsePoints(): too long path");
                 int repPointType;
-                BOOL getRepPointDestRes = GetReparsePointDestination(repPointPath, repPointPath, MAX_PATH, &repPointType, TRUE);
+                BOOL getRepPointDestRes = GetReparsePointDestination(repPointPath, repPointPath, repPointPath.Size(), &repPointType, TRUE);
                 if (getRepPointDestRes && (repPointType == 2 /* JUNCTION POINT */ || repPointType == 3 /* SYMBOLIC LINK */))
                 {
                     if (firstRepPoint)
                     {
+                        BOOL tgtFits = junctionOrSymlinkTgt == NULL || (int)strlen(repPointPath) < linkInfoSize;
                         if (junctionOrSymlinkTgt != NULL)
-                            lstrcpyn(junctionOrSymlinkTgt, repPointPath, MAX_PATH);
+                            strcpy(junctionOrSymlinkTgt, tgtFits ? repPointPath.Get() : ""); // never a cut target
                         if (linkType != NULL)
-                            *linkType = repPointType;
+                            *linkType = tgtFits ? repPointType : 0 /* UNKNOWN */;
                     }
-                    ResolveSubsts(repPointPath);
+                    ResolveSubsts(repPointPath, repPointPath.Size());
                 }
                 firstRepPoint = FALSE;
                 UINT drvType = getRepPointDestRes && repPointPath[0] != 0 && repPointPath[1] == ':' ? GetDriveTypeForDriveLetterPath(repPointPath) : DRIVE_UNKNOWN;
                 if (getRepPointDestRes && (IsUNCPath(repPointPath) || drvType == DRIVE_REMOTE)) // symlink to a UNC or mapped network path (available since Vista)
                 {                                                                               // it only makes sense to look for reparse points on fixed disks, so stop here (network paths are a problem because their reparse points will return "local paths" (C:\...), which, if used on this machine (instead of the remote one they come from), it will lead to nonsensical results)
                     if (netPath != NULL)
-                        lstrcpyn(netPath, repPointPath, MAX_PATH);
-                    GetRootPath(resPath, repPointPath);
+                    {
+                        if ((int)strlen(repPointPath) < resPathSize)
+                            strcpy(netPath, repPointPath);
+                        else
+                            GetRootPath(netPath, repPointPath, resPathSize); // still the same share
+                    }
+                    GetRootPath(curPath, repPointPath, curPath.Size());
                     break;
                 }
                 if (!getRepPointDestRes || repPointPath[0] == 0 || repPointPath[1] != ':')
                 { // unknown reparse point or volume mount point; in any case do not traverse it, let the system try + the path must not be shortened or it may refer to another volume
                     *cutResPathIsPossible = FALSE;
+                    cutPossible = FALSE;
                     break;
                 }
                 if (allowedDepth-- == 0) // looks like an endless loop
                 {
-                    lstrcpyn(resPath, path, MAX_PATH); // let the system handle it on its own
-                    ResolveSubsts(resPath);
-                    if (!SalPathAddBackslash(resPath, MAX_PATH))
+                    strcpy(curPath, path); // let the system handle it on its own
+                    ResolveSubsts(curPath, curPath.Size());
+                    if (!SalPathAddBackslash(curPath, curPath.Size()))
                         TRACE_E("ResolveLocalPathWithReparsePoints(): too long path");
                     if (rootOrCurReparsePointSet != NULL)
                         *rootOrCurReparsePointSet = FALSE;
@@ -1431,8 +1485,8 @@ void ResolveLocalPathWithReparsePoints(char* resPath, const char* path, BOOL* cu
                         *linkType = 0 /* UNKNOWN */;
                     break;
                 }
-                lstrcpyn(resPath, repPointPath, MAX_PATH);
-                if (!SalPathAddBackslash(resPath, MAX_PATH))
+                strcpy(curPath, repPointPath);
+                if (!SalPathAddBackslash(curPath, curPath.Size()))
                 {
                     TRACE_E("ResolveLocalPathWithReparsePoints(): too long path");
                     break;
@@ -1440,6 +1494,18 @@ void ResolveLocalPathWithReparsePoints(char* resPath, const char* path, BOOL* cu
                 if (drvType != DRIVE_FIXED)
                     break; // reparse points only make sense to look for on fixed disks
             }
+        }
+    }
+    if ((int)strlen(curPath) < resPathSize)
+        strcpy(resPath, curPath);
+    else
+    {
+        if (cutPossible)
+            GetRootPath(resPath, curPath, resPathSize); // no mount point on the resolved path: its root is on the same volume
+        else
+        {
+            TRACE_E("ResolveLocalPathWithReparsePoints(): the mount point does not fit the buffer");
+            resPath[0] = 0; // the volume cannot be told (its ancestor is on another one)
         }
     }
 }
@@ -1451,10 +1517,16 @@ static BOOL GetDiskFreeSpaceU8(const char* u8Root, LPDWORD sectorsPerCluster,
                                LPDWORD bytesPerSector, LPDWORD freeClusters,
                                LPDWORD totalClusters)
 {
-    WCHAR rootW[MAX_PATH];
-    if (SalU8ToW(u8Root, -1, rootW, _countof(rootW)) != 0)
-        return GetDiskFreeSpaceW(rootW, sectorsPerCluster, bytesPerSector,
-                                 freeClusters, totalClusters);
+    WCHAR* rootW = SalFolderToWAlloc(u8Root); // feature 525: any length
+    if (rootW != NULL)
+    {
+        BOOL ret = GetDiskFreeSpaceW(rootW, sectorsPerCluster, bytesPerSector,
+                                     freeClusters, totalClusters);
+        DWORD err = GetLastError();
+        free(rootW);
+        SetLastError(err);
+        return ret;
+    }
     // not convertible (transitional): keep the legacy call
 #pragma warning(suppress : 4995) // code-page call: the plug-in service SalGetDiskFreeSpace may get code-page text from an older plug-in; plugin-ansi-services-interface-decision
     return GetDiskFreeSpace(u8Root, sectorsPerCluster, bytesPerSector,
@@ -1466,23 +1538,28 @@ BOOL MyGetDiskFreeSpace(const char* path, LPDWORD lpSectorsPerCluster,
                         LPDWORD lpTotalNumberOfClusters)
 {
     CALL_STACK_MESSAGE2("MyGetDiskFreeSpace(%s, , , , )", path);
-    char ourPath[MAX_PATH];
-    char resPath[MAX_PATH];
-    lstrcpyn(resPath, path, MAX_PATH);
-    ResolveSubsts(resPath);
-    GetRootPath(ourPath, resPath);
+    CSalMaxPathBuffer ourPath;
+    CSalMaxPathBuffer resPath;
+    if (ourPath == NULL || resPath == NULL || (int)strlen(path) >= resPath.Size())
+    {
+        TRACE_E("MyGetDiskFreeSpace(): low memory or too long path");
+        return FALSE;
+    }
+    strcpy(resPath, path);
+    ResolveSubsts(resPath, resPath.Size());
+    GetRootPath(ourPath, resPath, ourPath.Size());
     if (!IsUNCPath(ourPath) && SalGetDriveTypeU8(ourPath) == DRIVE_FIXED) // reparse points only make sense to look for on fixed disks
     {                                                                // gradually try shortening the path; on a mounted directory it can return the mounted disk parameters
         // if it is not a root path, try traversing the reparse points as well
         BOOL cutPathIsPossible = TRUE;
-        ResolveLocalPathWithReparsePoints(ourPath, path, &cutPathIsPossible, NULL, NULL, NULL, NULL, NULL);
+        ResolveLocalPathWithReparsePoints(ourPath, path, &cutPathIsPossible, NULL, NULL, NULL, NULL, NULL, ourPath.Size());
 
         while (!GetDiskFreeSpaceU8(ourPath, lpSectorsPerCluster, lpBytesPerSector,
                                    lpNumberOfFreeClusters, lpTotalNumberOfClusters))
         {
             if (!cutPathIsPossible || !CutDirectory(ourPath))
                 return FALSE; // we must not cut it or even the root did not succeed; abort with error
-            SalPathAddBackslash(ourPath, MAX_PATH);
+            SalPathAddBackslash(ourPath, ourPath.Size());
         }
         return TRUE;
     }
@@ -1505,8 +1582,8 @@ static BOOL GetVolumeInformationU8(const char* u8Root,
                                    LPDWORD serial, LPDWORD maxComponent, LPDWORD fsFlags,
                                    char* fsName, DWORD fsNameSize)
 {
-    WCHAR rootW[MAX_PATH];
-    if (SalU8ToW(u8Root, -1, rootW, _countof(rootW)) == 0)
+    WCHAR* rootW = SalFolderToWAlloc(u8Root); // feature 525: any length
+    if (rootW == NULL)
     { // not convertible (transitional): keep the legacy call
 #pragma warning(suppress : 4995) // code-page call: the plug-in service SalGetVolumeInformation may get code-page text from an older plug-in; plugin-ansi-services-interface-decision
         return GetVolumeInformation(u8Root, volName, volNameSize, serial,
@@ -1514,13 +1591,17 @@ static BOOL GetVolumeInformationU8(const char* u8Root,
     }
     WCHAR volW[MAX_PATH];
     WCHAR fsW[MAX_PATH];
-    if (!GetVolumeInformationW(rootW,
-                               volName != NULL ? volW : NULL,
-                               volName != NULL ? _countof(volW) : 0,
-                               serial, maxComponent, fsFlags,
-                               fsName != NULL ? fsW : NULL,
-                               fsName != NULL ? _countof(fsW) : 0))
+    BOOL ret = GetVolumeInformationW(rootW,
+                                     volName != NULL ? volW : NULL,
+                                     volName != NULL ? _countof(volW) : 0,
+                                     serial, maxComponent, fsFlags,
+                                     fsName != NULL ? fsW : NULL,
+                                     fsName != NULL ? _countof(fsW) : 0);
+    DWORD err = GetLastError();
+    free(rootW);
+    if (!ret)
     {
+        SetLastError(err);
         return FALSE;
     }
     // an unconvertible label is emptied rather than left indeterminate
@@ -1534,25 +1615,33 @@ static BOOL GetVolumeInformationU8(const char* u8Root,
 BOOL MyGetVolumeInformation(const char* path, char* rootOrCurReparsePoint, char* junctionOrSymlinkTgt, int* linkType,
                             LPTSTR lpVolumeNameBuffer, DWORD nVolumeNameSize, LPDWORD lpVolumeSerialNumber,
                             LPDWORD lpMaximumComponentLength, LPDWORD lpFileSystemFlags,
-                            LPTSTR lpFileSystemNameBuffer, DWORD nFileSystemNameSize)
+                            LPTSTR lpFileSystemNameBuffer, DWORD nFileSystemNameSize, int linkInfoSize)
 {
-    char ourPath[MAX_PATH];
+    CSalMaxPathBuffer ourPath;
     BOOL ret = TRUE;
     if (junctionOrSymlinkTgt != NULL)
         *junctionOrSymlinkTgt = 0;
     if (linkType != NULL)
         *linkType = 0;
-    char resPath[MAX_PATH];
-    lstrcpyn(resPath, path, MAX_PATH);
-    ResolveSubsts(resPath);
-    GetRootPath(ourPath, resPath);
+    CSalMaxPathBuffer resPath;
+    if (ourPath == NULL || resPath == NULL || (int)strlen(path) >= resPath.Size())
+    {
+        TRACE_E("MyGetVolumeInformation(): low memory or too long path");
+        if (rootOrCurReparsePoint != NULL)
+            GetRootPath(rootOrCurReparsePoint, path, linkInfoSize);
+        return FALSE;
+    }
+    strcpy(resPath, path);
+    ResolveSubsts(resPath, resPath.Size());
+    GetRootPath(ourPath, resPath, ourPath.Size());
     if (!IsUNCPath(ourPath) && SalGetDriveTypeU8(ourPath) == DRIVE_FIXED) // reparse points only make sense to look for on fixed disks
     {                                                                // gradually try shortening the path; on a mounted directory it can return the mounted disk parameters
         // if it is not a root path, try traversing the reparse points as well
         BOOL rootOrCurReparsePointSet = FALSE;
         BOOL cutPathIsPossible = TRUE;
         ResolveLocalPathWithReparsePoints(ourPath, path, &cutPathIsPossible, &rootOrCurReparsePointSet,
-                                          rootOrCurReparsePoint, junctionOrSymlinkTgt, linkType, NULL);
+                                          rootOrCurReparsePoint, junctionOrSymlinkTgt, linkType, NULL,
+                                          ourPath.Size(), linkInfoSize);
 
         while (!GetVolumeInformationU8(ourPath, lpVolumeNameBuffer, nVolumeNameSize,
                                       lpVolumeSerialNumber, lpMaximumComponentLength,
@@ -1564,29 +1653,29 @@ BOOL MyGetVolumeInformation(const char* path, char* rootOrCurReparsePoint, char*
                 ret = FALSE; // we must not cut it or even the root did not succeed; abort with error
                 break;
             }
-            SalPathAddBackslash(ourPath, MAX_PATH);
+            SalPathAddBackslash(ourPath, ourPath.Size());
         }
         if (!rootOrCurReparsePointSet && rootOrCurReparsePoint != NULL)
         { // ourPath is ResolveSubsts(path) or a shortened version of ResolveSubsts(path)
-            GetRootPath(resPath, path);
-            ResolveSubsts(resPath);
-            GetRootPath(rootOrCurReparsePoint, path);
+            GetRootPath(resPath, path, resPath.Size());
+            ResolveSubsts(resPath, resPath.Size());
+            GetRootPath(rootOrCurReparsePoint, path, linkInfoSize);
             if (strlen(resPath) < strlen(ourPath)) // if the path we return volume info for is longer than the path obtained by resolving the subst, we must append this part of the path after the subst root
             {
                 if (_strnicmp(resPath, ourPath, strlen(resPath)) == 0) // always true
                 {
-                    if (!SalPathAppend(rootOrCurReparsePoint, ourPath + strlen(resPath), MAX_PATH))
-                    {
-                        TRACE_E("MyGetVolumeInformation(): unexpected situation: too long path for substed path");
-                        lstrcpyn(rootOrCurReparsePoint, ourPath, MAX_PATH);
-                    }
+                    // a path that does not fit the caller's buffer: the root stays there (feature 525:
+                    // never a cut path)
+                    if (!SalPathAppend(rootOrCurReparsePoint, ourPath + strlen(resPath), linkInfoSize))
+                        TRACE_E("MyGetVolumeInformation(): too long path for the caller's buffer");
                     else
-                        SalPathAddBackslash(rootOrCurReparsePoint, MAX_PATH);
+                        SalPathAddBackslash(rootOrCurReparsePoint, linkInfoSize);
                 }
                 else
                 {
                     TRACE_E("MyGetVolumeInformation(): unexpected prefix of resolved path");
-                    lstrcpyn(rootOrCurReparsePoint, ourPath, MAX_PATH);
+                    if ((int)strlen(ourPath) < linkInfoSize)
+                        strcpy(rootOrCurReparsePoint, ourPath);
                 }
             }
             int l = (int)strlen(rootOrCurReparsePoint);
@@ -1602,7 +1691,7 @@ BOOL MyGetVolumeInformation(const char* path, char* rootOrCurReparsePoint, char*
                                      nFileSystemNameSize);
         if (rootOrCurReparsePoint != NULL)
         {
-            GetRootPath(rootOrCurReparsePoint, path);
+            GetRootPath(rootOrCurReparsePoint, path, linkInfoSize);
             int l = (int)strlen(rootOrCurReparsePoint);
             if (l > 3 && rootOrCurReparsePoint[l - 1] == '\\')
                 rootOrCurReparsePoint[l - 1] = 0; // remove the trailing backslash except for "c:\"
@@ -1851,11 +1940,13 @@ BOOL DeleteAsDirLink(const char* path)
     return SalDeleteAsDirLinkDecision(FALSE, tagRead, tag); // salreparse.h: fail closed
 }
 
-BOOL GetCurrentLocalReparsePoint(const char* path, char* currentReparsePoint, BOOL* error)
+BOOL GetCurrentLocalReparsePoint(const char* path, char* currentReparsePoint, BOOL* error, int currentReparsePointSize)
 {
     BOOL ret = TRUE;
-    lstrcpyn(currentReparsePoint, path, MAX_PATH);
-    if (!SalPathAddBackslash(currentReparsePoint, MAX_PATH))
+    // feature 525: the walk works on the whole path (it was cut at MAX_PATH bytes)
+    CSalMaxPathBuffer curPath;
+    CSalMaxPathBuffer repPointPath;
+    if (curPath == NULL || repPointPath == NULL || (int)strlen(path) >= curPath.Size() - 1)
     {
         TRACE_E("GetCurrentLocalReparsePoint(): too long path");
         if (error != NULL)
@@ -1864,9 +1955,10 @@ BOOL GetCurrentLocalReparsePoint(const char* path, char* currentReparsePoint, BO
     }
     else
     {
+        strcpy(curPath, path);
+        SalPathAddBackslash(curPath, curPath.Size());
         // walk through reparse points from the beginning of the path to the end or to the first symlink leading to a network path
-        char repPointPath[MAX_PATH];
-        char* end = (char*)SkipRoot(currentReparsePoint) + 1; // currentReparsePoint always ends with a backslash
+        char* end = (char*)SkipRoot(curPath) + 1; // curPath always ends with a backslash
         char* lastRepPointEnd = NULL;
         while (1)
         {
@@ -1876,7 +1968,7 @@ BOOL GetCurrentLocalReparsePoint(const char* path, char* currentReparsePoint, BO
             end++;
             char backup = *end;
             *end = 0;
-            if (GetReparsePointDestination(currentReparsePoint, repPointPath, MAX_PATH, NULL, TRUE))
+            if (GetReparsePointDestination(curPath, repPointPath, repPointPath.Size(), NULL, TRUE))
             {
                 lastRepPointEnd = end;
                 if (IsUNCPath(repPointPath) ||
@@ -1889,12 +1981,23 @@ BOOL GetCurrentLocalReparsePoint(const char* path, char* currentReparsePoint, BO
             *end = backup;
         }
         if (lastRepPointEnd != NULL)
+        {
             *lastRepPointEnd = 0;
+            if ((int)strlen(curPath) < currentReparsePointSize)
+                strcpy(currentReparsePoint, curPath);
+            else
+            {
+                TRACE_E("GetCurrentLocalReparsePoint(): the reparse point does not fit the buffer");
+                if (error != NULL)
+                    *error = TRUE;
+                ret = FALSE;
+            }
+        }
         else
             ret = FALSE; // no reparse point found
     }
     if (!ret)
-        GetRootPath(currentReparsePoint, path);
+        GetRootPath(currentReparsePoint, path, currentReparsePointSize);
     return ret;
 }
 
@@ -1904,32 +2007,38 @@ BOOL GetCurrentLocalReparsePoint(const char* path, char* currentReparsePoint, BO
 // the direct-delete confirmation and deleted permanently, like SHIFT+DEL)
 static UINT DriveTypeU8OrCodePage(const char* u8Path)
 {
-    WCHAR wPath[MAX_PATH + 10];
-    if (SalU8ToW(u8Path, -1, wPath, _countof(wPath)) == 0 &&
-        MultiByteToWideChar(CP_ACP, MB_PRECOMPOSED, u8Path, -1, wPath, _countof(wPath)) == 0)
+    WCHAR* wPath = SalFolderToWAlloc(u8Path); // feature 525: any length
+    if (wPath == NULL)
     {
-        return DRIVE_UNKNOWN;
+        int need = MultiByteToWideChar(CP_ACP, MB_PRECOMPOSED, u8Path, -1, NULL, 0);
+        if (need > 0 && (wPath = (WCHAR*)malloc(need * sizeof(WCHAR))) != NULL &&
+            MultiByteToWideChar(CP_ACP, MB_PRECOMPOSED, u8Path, -1, wPath, need) == 0)
+        {
+            free(wPath);
+            wPath = NULL;
+        }
     }
-    wPath[_countof(wPath) - 1] = 0;
-    return GetDriveTypeW(wPath);
+    if (wPath == NULL)
+        return DRIVE_UNKNOWN;
+    UINT type = GetDriveTypeW(wPath);
+    free(wPath);
+    return type;
 }
 
 UINT MyGetDriveType(const char* path)
 {
-    char ourPath[MAX_PATH];
-    char resPath[MAX_PATH];
-    if (strlen(path) >= MAX_PATH)
-    { // feature 062 (contract C1): panel paths may exceed MAX_PATH while the reparse
-        // walk below works in MAX_PATH buffers (the plugin-facing contract of
-        // ResolveLocalPathWithReparsePoints); classify overlong paths by their root
-        // instead of by a silently truncated copy (which used to yield
-        // DRIVE_NO_ROOT_DIR and cost the Recycle Bin)
-        GetRootPath(ourPath, path);
-        return DriveTypeU8OrCodePage(ourPath);
+    CSalMaxPathBuffer ourPath;
+    CSalMaxPathBuffer resPath;
+    if (ourPath == NULL || resPath == NULL || (int)strlen(path) >= resPath.Size())
+    { // classified by the root (as feature 062 did for every path of MAX_PATH bytes or more; feature
+        // 525: those are walked whole now)
+        char root[SAL_ROOT_PATH_SIZE];
+        GetRootPath(root, path, _countof(root));
+        return DriveTypeU8OrCodePage(root);
     }
-    lstrcpyn(resPath, path, MAX_PATH);
-    ResolveSubsts(resPath);
-    GetRootPath(ourPath, resPath);
+    strcpy(resPath, path);
+    ResolveSubsts(resPath, resPath.Size());
+    GetRootPath(ourPath, resPath, ourPath.Size());
     UINT ret = DRIVE_UNKNOWN;
     if (!IsUNCPath(ourPath))
     {
@@ -1938,13 +2047,13 @@ UINT MyGetDriveType(const char* path)
         {                           // gradually try shortening the path; on a mounted directory it can return the mounted disk parameters
             // if it is not a root path, try traversing the reparse points as well
             BOOL cutPathIsPossible = TRUE;
-            ResolveLocalPathWithReparsePoints(ourPath, path, &cutPathIsPossible, NULL, NULL, NULL, NULL, NULL);
+            ResolveLocalPathWithReparsePoints(ourPath, path, &cutPathIsPossible, NULL, NULL, NULL, NULL, NULL, ourPath.Size());
 
             while ((ret = DriveTypeU8OrCodePage(ourPath)) == DRIVE_UNKNOWN)
             { // NOTE: differs from MyGetVolumeInformation because GetDriveType returns success for any path (not just root + mounted volume)
                 if (!cutPathIsPossible || !CutDirectory(ourPath))
                     break; // we must not cut it or even the root did not succeed; end with error
-                SalPathAddBackslash(ourPath, MAX_PATH);
+                SalPathAddBackslash(ourPath, ourPath.Size());
             }
         }
         else
@@ -2092,11 +2201,11 @@ BOOL GetSubstPathVolume(const char* path, char* mountPoint, int mountPointMax,
             rest++; // "\??\D:\" (DefineDosDeviceW keeps the backslash) + "\a": one '\'
         size_t restLen = wcslen(rest);
         // review 2 of 301 (S1): only a path ResolveSubsts cannot resolve (its UTF-8 form, as
-        // ResolveSubsts would build it, does not fit MAX_PATH) - a resolvable one is the caller's
+        // ResolveSubsts would build it, does not fit SAL_MAX_PATH_UTF8, feature 525) - a resolvable one is the caller's
         // own walk, whose answer stands (e.g. a symbolic link to a share is not this volume)
         int tgtU8 = SalWToU8(tgt, -1, NULL, 0);
         int restU8 = SalWToU8(rest, -1, NULL, 0);
-        BOOL resolvable = tgtU8 > 0 && restU8 > 0 && (tgtU8 - 1) + 1 + (restU8 - 1) < MAX_PATH;
+        BOOL resolvable = tgtU8 > 0 && restU8 > 0 && (tgtU8 - 1) + 1 + (restU8 - 1) < SAL_MAX_PATH_UTF8;
         size_t size = 4 + tgtLen + 1 + restLen + 1 + 1;
         WCHAR* full = !resolvable ? (WCHAR*)malloc(size * sizeof(WCHAR)) : NULL;
         WCHAR* volPath = !resolvable ? (WCHAR*)malloc(size * sizeof(WCHAR)) : NULL;
@@ -2802,9 +2911,15 @@ BOOL LoadViewers(HKEY hKey, const char* name, CViewerMasks* viewerMasks)
         char buf[30];
         strcpy(buf, "1");
         char masks[MAX_PATH];
-        char command[MAX_PATH];
-        char arguments[MAX_PATH];
-        char initDir[MAX_PATH];
+        CSalMaxPathBuffer command; // feature 525: whole (a longer program or folder was loaded as empty and saved so)
+        CSalMaxPathBuffer arguments;
+        CSalMaxPathBuffer initDir;
+        if (command == NULL || arguments == NULL || initDir == NULL)
+        {
+            TRACE_E(LOW_MEMORY);
+            CloseKey(viewersKey);
+            return TRUE;
+        }
         int type;
         int i = 1;
         viewerMasks->DestroyMembers();
@@ -2818,11 +2933,11 @@ BOOL LoadViewers(HKEY hKey, const char* name, CViewerMasks* viewerMasks)
                 strchr(masks, '|') == NULL &&
                 GetValue(subKey, VIEWERS_TYPE_REG, REG_DWORD, &type, sizeof(DWORD)))
             {
-                if (!GetValue(subKey, VIEWERS_COMMAND_REG, REG_SZ, command, MAX_PATH))
+                if (!GetValue(subKey, VIEWERS_COMMAND_REG, REG_SZ, command, command.Size()))
                     *command = 0;
-                if (!GetValue(subKey, VIEWERS_ARGUMENTS_REG, REG_SZ, arguments, MAX_PATH))
+                if (!GetValue(subKey, VIEWERS_ARGUMENTS_REG, REG_SZ, arguments, arguments.Size()))
                     *arguments = 0;
-                if (!GetValue(subKey, VIEWERS_INITDIR_REG, REG_SZ, initDir, MAX_PATH))
+                if (!GetValue(subKey, VIEWERS_INITDIR_REG, REG_SZ, initDir, initDir.Size()))
                     *initDir = 0;
 
                 if (Configuration.ConfigVersion < 44) // convert extensions to lowercase
@@ -2907,9 +3022,15 @@ BOOL LoadEditors(HKEY hKey, const char* name, CEditorMasks* editorMasks)
         char buf[30];
         strcpy(buf, "1");
         char masks[MAX_PATH];
-        char command[MAX_PATH];
-        char arguments[MAX_PATH];
-        char initDir[MAX_PATH];
+        CSalMaxPathBuffer command; // feature 525: whole (a longer program or folder was loaded as empty and saved so)
+        CSalMaxPathBuffer arguments;
+        CSalMaxPathBuffer initDir;
+        if (command == NULL || arguments == NULL || initDir == NULL)
+        {
+            TRACE_E(LOW_MEMORY);
+            CloseKey(editorKey);
+            return TRUE;
+        }
         int i = 1;
         editorMasks->DestroyMembers();
 
@@ -2919,11 +3040,11 @@ BOOL LoadEditors(HKEY hKey, const char* name, CEditorMasks* editorMasks)
             // (it used to end the list); every path closes the entry's key
             if (GetValue(subKey, EDITORS_MASKS_REG, REG_SZ, masks, MAX_PATH))
             {
-                if (!GetValue(subKey, EDITORS_COMMAND_REG, REG_SZ, command, MAX_PATH))
+                if (!GetValue(subKey, EDITORS_COMMAND_REG, REG_SZ, command, command.Size()))
                     *command = 0;
-                if (!GetValue(subKey, EDITORS_ARGUMENTS_REG, REG_SZ, arguments, MAX_PATH))
+                if (!GetValue(subKey, EDITORS_ARGUMENTS_REG, REG_SZ, arguments, arguments.Size()))
                     *arguments = 0;
-                if (!GetValue(subKey, EDITORS_INITDIR_REG, REG_SZ, initDir, MAX_PATH))
+                if (!GetValue(subKey, EDITORS_INITDIR_REG, REG_SZ, initDir, initDir.Size()))
                     *initDir = 0;
 
                 if (Configuration.ConfigVersion < 44) // convert extensions to lowercase

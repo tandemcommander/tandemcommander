@@ -9,6 +9,7 @@
 #include "handles.h"
 #include "salunicode.h"
 #include "salpath.h"
+#include "salpathbuf.h" // feature 525
 #include "salfileio.h"
 #include "salmoveback.h" // feature 281
 
@@ -429,10 +430,16 @@ BOOL SalGetShortPathName(const char* u8path, char* buf, int bufSize)
         SetLastError(ERROR_INVALID_NAME);
         return FALSE;
     }
-    WCHAR shortW[2 * MAX_PATH]; // 8.3 components are short; deep paths may still not fit - fail cleanly
-    DWORD res = GetShortPathNameW(w, shortW, _countof(shortW));
+    CSalHeapArray<WCHAR, SAL_MAX_PATH_W + 1> shortW; // feature 525: whole - a deep path stays long even in 8.3 names
+    if (shortW == NULL)
+    {
+        free(w);
+        SetLastError(ERROR_NOT_ENOUGH_MEMORY);
+        return FALSE;
+    }
+    DWORD res = GetShortPathNameW(w, shortW, shortW.Size());
     SalFreeKeepLastError(w);
-    if (res == 0 || res >= _countof(shortW))
+    if (res == 0 || res >= (DWORD)shortW.Size())
         return FALSE;
     char* u8 = SalPathFromWAlloc(shortW); // strips the \\?\ prefix
     if (u8 == NULL)
@@ -501,6 +508,34 @@ DWORD SalGetCompressedFileSize(const char* u8path, DWORD* hi)
     return ret;
 }
 
+WCHAR* SalFolderToWAlloc(const char* u8folder)
+{
+    // the whole path: as is while it is shorter than MAX_PATH UTF-16 units (the form the caller
+    // built, e.g. "C:\"), the \\?\ form from MAX_PATH on (the W calls need it there) - never cut
+    WCHAR* w = u8folder != NULL ? SalU8ToWAlloc(u8folder) : NULL;
+    if (w != NULL && wcslen(w) >= MAX_PATH)
+    {
+        BOOL trailing = w[wcslen(w) - 1] == L'\\';
+        free(w);
+        w = SalPathToWExtAlloc(u8folder);
+        size_t l = w != NULL ? wcslen(w) : 0;
+        if (w != NULL && trailing && l > 0 && w[l - 1] != L'\\')
+        {
+            // the canonical \\?\ form drops the trailing backslash; the volume calls need it back
+            WCHAR* w2 = (WCHAR*)realloc(w, (l + 2) * sizeof(WCHAR));
+            if (w2 == NULL)
+                free(w);
+            else
+            {
+                w2[l] = L'\\';
+                w2[l + 1] = 0;
+            }
+            w = w2;
+        }
+    }
+    return w;
+}
+
 BOOL SalGetVolumeNameForVolumeMountPointU8(const char* u8mountPoint, char* volumeName, int volumeNameSize)
 {
     if (volumeName == NULL || volumeNameSize <= 0)
@@ -514,29 +549,7 @@ BOOL SalGetVolumeNameForVolumeMountPointU8(const char* u8mountPoint, char* volum
         SetLastError(ERROR_INVALID_NAME);
         return FALSE;
     }
-    // the whole path: as is while it is shorter than MAX_PATH UTF-16 units (the form the caller
-    // built, e.g. "C:\"), the \\?\ form from MAX_PATH on (the W call needs it there) - never cut
-    WCHAR* w = SalU8ToWAlloc(u8mountPoint);
-    if (w != NULL && wcslen(w) >= MAX_PATH)
-    {
-        BOOL trailing = w[wcslen(w) - 1] == L'\\';
-        free(w);
-        w = SalPathToWExtAlloc(u8mountPoint);
-        size_t l = w != NULL ? wcslen(w) : 0;
-        if (w != NULL && trailing && l > 0 && w[l - 1] != L'\\')
-        {
-            // the canonical \\?\ form drops the trailing backslash; the W call needs it back
-            WCHAR* w2 = (WCHAR*)realloc(w, (l + 2) * sizeof(WCHAR));
-            if (w2 == NULL)
-                free(w);
-            else
-            {
-                w2[l] = L'\\';
-                w2[l + 1] = 0;
-            }
-            w = w2;
-        }
-    }
+    WCHAR* w = SalFolderToWAlloc(u8mountPoint);
     if (w == NULL)
     {
         SetLastError(ERROR_INVALID_NAME);
@@ -812,7 +825,7 @@ CSalViaTempResult SalRenameViaTempNameU8(const char* u8src, const char* u8tgt,
 
 UINT SalGetDriveTypeU8(const char* u8root)
 {
-    WCHAR* w = u8root != NULL ? SalU8ToWAlloc(u8root) : NULL;
+    WCHAR* w = SalFolderToWAlloc(u8root);
     if (w == NULL && u8root != NULL) // NULL = the current drive, as Windows takes it
     {
         SetLastError(ERROR_INVALID_NAME);
@@ -855,7 +868,7 @@ BOOL SalGetWindowsDirectoryU8(char* buf, int bufSize)
 BOOL SalGetDiskFreeSpaceExU8(const char* u8path, ULARGE_INTEGER* availBytes, ULARGE_INTEGER* totalBytes,
                              ULARGE_INTEGER* freeBytes)
 {
-    WCHAR* w = u8path != NULL ? SalU8ToWAlloc(u8path) : NULL;
+    WCHAR* w = SalFolderToWAlloc(u8path);
     if (w == NULL && u8path != NULL) // NULL = the current drive, as Windows takes it
     {
         SetLastError(ERROR_INVALID_NAME);
@@ -869,7 +882,7 @@ BOOL SalGetDiskFreeSpaceExU8(const char* u8path, ULARGE_INTEGER* availBytes, ULA
 BOOL SalGetDiskFreeSpaceU8(const char* u8root, LPDWORD sectorsPerCluster, LPDWORD bytesPerSector,
                            LPDWORD freeClusters, LPDWORD totalClusters)
 {
-    WCHAR* w = u8root != NULL ? SalU8ToWAlloc(u8root) : NULL;
+    WCHAR* w = SalFolderToWAlloc(u8root);
     if (w == NULL && u8root != NULL) // NULL = the current drive, as Windows takes it
     {
         SetLastError(ERROR_INVALID_NAME);
@@ -883,7 +896,7 @@ BOOL SalGetDiskFreeSpaceU8(const char* u8root, LPDWORD sectorsPerCluster, LPDWOR
 BOOL SalGetVolumeInformationU8(const char* u8root, char* volName, DWORD volNameSize, LPDWORD serial,
                                LPDWORD maxComponent, LPDWORD fsFlags, char* fsName, DWORD fsNameSize)
 {
-    WCHAR* w = u8root != NULL ? SalU8ToWAlloc(u8root) : NULL;
+    WCHAR* w = SalFolderToWAlloc(u8root);
     if (w == NULL && u8root != NULL) // NULL = the current drive, as Windows takes it
     {
         SetLastError(ERROR_INVALID_NAME);
@@ -913,8 +926,10 @@ DWORD SalWNetGetConnectionU8(const char* u8local, char* remoteName, int remoteNa
     WCHAR localW[MAX_PATH];
     if (u8local == NULL || SalU8ToW(u8local, -1, localW, _countof(localW)) == 0)
         return ERROR_INVALID_NAME;
-    WCHAR remoteW[MAX_PATH * 2];
-    DWORD sizeW = _countof(remoteW);
+    CSalHeapArray<WCHAR, SAL_MAX_PATH_W + 1> remoteW; // feature 525: a drive may be mapped to a deep folder of a share
+    if (remoteW == NULL)
+        return ERROR_NOT_ENOUGH_MEMORY;
+    DWORD sizeW = remoteW.Size();
     DWORD err = WNetGetConnectionW(localW, remoteW, &sizeW);
     if (err != NO_ERROR)
         return err;
@@ -931,8 +946,16 @@ BOOL SalGetPathFromIDListU8(LPCITEMIDLIST pidl, char* buf, int bufSize)
     if (buf == NULL || bufSize <= 0)
         return FALSE;
     buf[0] = 0;
-    WCHAR pathW[MAX_PATH];
-    if (pidl == NULL || !SHGetPathFromIDListW(pidl, pathW) || pathW[0] == 0)
+    if (pidl == NULL)
+        return FALSE;
+    // feature 525: the Ex call takes the size - SHGetPathFromIDListW knows no path of 260 units or more
+    CSalHeapArray<WCHAR, SAL_MAX_PATH_W + 1> pathW;
+    if (pathW == NULL)
+    {
+        SetLastError(ERROR_NOT_ENOUGH_MEMORY);
+        return FALSE;
+    }
+    if (!SHGetPathFromIDListEx(pidl, pathW, pathW.Size(), GPFIDL_DEFAULT) || pathW[0] == 0)
         return FALSE;
     if (SalWToU8(pathW, -1, buf, bufSize) == 0)
     {

@@ -6,6 +6,13 @@
 
 #include "salheapstr.h" // feature 109: CFilesWindowAncestor::ZIPArchiveCacheKey (header-only, no dependencies)
 
+// feature 525: the text of a message built on the heap (a path in it is never cut); when memory was
+// too low to build it, the system's text for that
+inline const char* SalBuiltMsgText(CSalHeapString& text)
+{
+    return text.Get() != NULL ? text.Get() : GetErrorText(ERROR_NOT_ENOUGH_MEMORY);
+}
+
 #define NUM_OF_CHECKTHREADS 30                  // maximum number of threads for "non-blocking" path accessibility tests
 #define ICONOVR_REFRESH_PERIOD 2000              // minimum interval between icon-overlay refreshes in the panel (see IconOverlaysChangedOnPath)
 #define MIN_DELAY_BETWEENINACTIVEREFRESHES 2000  // minimum refresh interval when the main window is inactive
@@ -1138,11 +1145,12 @@ public:
     // FALSE if it's a file (Windows paths). For archive and FS paths, 'isDir' is FALSE.
     // If it returns FALSE, an error that occurred during recognition was already displayed to the user, 'errorTitle' is the message box title with the error.
     // If 'nextFocus' is not NULL and the Windows/archive path doesn't contain '\\' or ends with
-    // it, the path is copied to 'nextFocus' (see SalGetFullName)
+    // it, the path is copied to 'nextFocus' (see SalGetFullName); 'nextFocusSize' is its size (feature 525)
     // 'relBase' (feature 454): when not NULL, the folder a relative disk path is resolved against
     // (the items' own folder in a tree) instead of the panel path
     BOOL ParsePath(char* path, int& type, BOOL& isDir, char*& secondPart, const char* errorTitle,
-                   char* nextFocus, int* error, int pathBufSize, const char* relBase = NULL);
+                   char* nextFocus, int* error, int pathBufSize, const char* relBase = NULL,
+                   int nextFocusSize = MAX_PATH);
 
     void Execute(int index); // enter + l_dblclk
     // file from archive: execute (edit==FALSE) or edit (edit + editWithMenuParent != NULL means

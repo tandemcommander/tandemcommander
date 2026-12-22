@@ -321,6 +321,15 @@ if errorlevel 1 (
     exit /b 1
 )
 
+:: Feature 525: a user's path lives on the heap - the number of fixed path-sized buffers of the core
+:: (tools\path_buffers.tsv) can only fall, and none of the long-path size is on the stack.
+python "%~dp0tools\check_path_buffers.py"
+if errorlevel 1 (
+    echo.
+    echo Path buffer check FAILED - see the lines above ^(feature 525^).
+    exit /b 1
+)
+
 :: Feature 420: the program pins the signer of the installers it downloads; the pin must be the
 :: certificate of tools\codesign\codesign.cfg, or every automatic update would be refused.
 python "%~dp0tools\check_update_pin.py"

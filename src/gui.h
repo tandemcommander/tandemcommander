@@ -163,7 +163,7 @@ protected:
     BOOL ExecuteIt();
 
 protected:
-    char File[MAX_PATH]; // pokud je ruzny od 0, predava se do ShellExecute
+    CSalHeapString File; // pokud neni prazdny, predava se do ShellExecute (feature 525: whole)
     WORD Command;        // pokud je ruzny od 0, posti se pri akci
     HWND HDialog;        // parent dialog
 };

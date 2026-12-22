@@ -236,15 +236,24 @@ unsigned ThreadViewerMessageLoopBody(void* parameter)
     // hands the full name to the viewer); the internal viewer/file APIs accept
     // it, so these must be SAL-sized (the strcpy below overran a MAX_PATH stack
     // buffer = the F3 crash)
-    char name[SAL_MAX_PATH_UTF8];
+    // feature 525: on the heap; low memory or a longer name = the viewer is not opened
+    CSalMaxPathBuffer name;
+    CSalHeapString captionBuf;
+    if (name.Get() == NULL || strlen(data->Name) >= (size_t)name.Size() ||
+        data->Caption != NULL && !captionBuf.Copy(data->Caption))
+    {
+        TRACE_E(LOW_MEMORY);
+        data->Success = FALSE;
+        data = NULL;              // no longer valid afterwards
+        SetEvent(ViewerContinue); // let the main thread continue
+        return 1;
+    }
     strcpy(name, data->Name);
-    char captionBuf[SAL_MAX_PATH_UTF8];
     const char* caption = NULL;
     BOOL wholeCaption = FALSE;
     if (data->Caption != NULL)
     {
-        lstrcpyn(captionBuf, data->Caption, SAL_MAX_PATH_UTF8);
-        caption = captionBuf;
+        caption = captionBuf.Get();
         wholeCaption = data->WholeCaption;
     }
     UINT showCmd = data->ShowCmd;
@@ -322,7 +331,7 @@ unsigned ThreadViewerMessageLoopBody(void* parameter)
         // out here, where none of the viewer's code is on the stack - as a WM_CLOSE at depth 1, the
         // same close as before (settings saved at WM_DESTROY)
         CSalNestedCloseState* nested = ViewerThreadNestedClose();
-        if (SalGetFullName(name))
+        if (SalGetFullName(name, NULL, NULL, NULL, NULL, name.Size()))
         {
             CViewerNestedScope openScope; // OpenViewedFile is the viewer's own code like its window procedure
             view->OpenViewedFile(name, caption, wholeCaption);
@@ -975,16 +984,11 @@ void CViewerWindow::FileChanged(HANDLE file, BOOL testOnlyFileSize, BOOL& fatalE
     if (s != NULL)
     {
         namePart = s + 1;
-        if ((s - FileName) + 1 < MAX_PATH) // long UTF-8 path may not fit into CurrentDir
-        {
-            memcpy(CurrentDir, FileName, (s - FileName) + 1);
-            CurrentDir[(s - FileName) + 1] = 0;
-        }
-        else
-            CurrentDir[0] = 0;
+        if (CurrentDir.Copy(FileName)) // low memory: empty, the open dialog starts in its own folder
+            CurrentDir.Get()[(s - FileName) + 1] = 0;
     }
     else
-        CurrentDir[0] = 0;
+        CurrentDir.Free();
 
     BOOL close;
     if (file == NULL)

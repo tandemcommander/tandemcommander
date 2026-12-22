@@ -302,11 +302,15 @@ unsigned ThreadProgressDlgBody(void* parameter)
     if (data->ConvertData != NULL)
         convertDataCopy = *data->ConvertData;
     CConvertData* convertData = (data->ConvertData != NULL ? &convertDataCopy : NULL);
-    char workPath1[SAL_MAX_PATH_UTF8]; // long-path capable (feature 012)
-    lstrcpyn(workPath1, data->Script->WorkPath1, SAL_MAX_PATH_UTF8);
+    CSalHeapString workPath1; // long-path capable (feature 012)
+    CSalHeapString workPath2; // long-path capable (feature 012)
+    if (!workPath1.Copy(data->Script->WorkPath1) || !workPath2.Copy(data->Script->WorkPath2))
+    { // the same end as a dialog that failed to open: the main thread continues, nothing was started
+        TRACE_E(LOW_MEMORY);
+        SetEvent(data->ContEvent);
+        return 0;
+    }
     BOOL workPath1InclSubDirs = data->Script->WorkPath1InclSubDirs;
-    char workPath2[SAL_MAX_PATH_UTF8]; // long-path capable (feature 012)
-    lstrcpyn(workPath2, data->Script->WorkPath2, SAL_MAX_PATH_UTF8);
     BOOL workPath2InclSubDirs = data->Script->WorkPath2InclSubDirs;
 
     CProgressDialog dlg(NULL, data->Script, data->Caption, attrsData, convertData, TRUE, data);
@@ -314,10 +318,10 @@ unsigned ThreadProgressDlgBody(void* parameter)
     if (res == 0 || res == -1 || res == IDABORT) // failed to open the dialog or worker thread
         SetEvent(data->ContEvent);               // let the main thread continue (opening the dialog or starting the operation failed)
 
-    if (workPath1[0] != 0)
-        MainWindow->PostChangeOnPathNotification(workPath1, workPath1InclSubDirs);
-    if (workPath2[0] != 0)
-        MainWindow->PostChangeOnPathNotification(workPath2, workPath2InclSubDirs);
+    if (workPath1.Text()[0] != 0)
+        MainWindow->PostChangeOnPathNotification(workPath1.Text(), workPath1InclSubDirs);
+    if (workPath2.Text()[0] != 0)
+        MainWindow->PostChangeOnPathNotification(workPath2.Text(), workPath2InclSubDirs);
     TRACE_I("End");
     return 0;
 }
@@ -420,8 +424,7 @@ CProgressDialog::CProgressDialog(HWND parent, COperations* script, const char* c
     CacheIsDirty = FALSE;
     OperationCache[0] = 0;
     PrepositionCache[0] = 0;
-    SourceCache[0] = 0;
-    TargetCache[0] = 0;
+
     OperationProgressCacheIsDirty = FALSE;
     OperationProgressCache = 0;
     SummaryProgressCacheIsDirty = FALSE;
@@ -441,27 +444,20 @@ CProgressDialog::~CProgressDialog()
         TRACE_E("Unexpected situation in CProgressDialog::~CProgressDialog(): worker thread is still alive!");
 }
 
-char* RemapNames(char* name, int bufLen, char* source, COperations* script)
+// returns 'source' or its text with the name replaced, held by 'name' (feature 525: of any length)
+static const char* RemapNames(CSalHeapString& name, const char* source, COperations* script)
 {
-    CALL_STACK_MESSAGE3("RemapNames(, %d, %s,)", bufLen, source);
-    char* s = strstr(source, script->RemapNameFrom);
-    if (s != NULL)
+    CALL_STACK_MESSAGE2("RemapNames(, %s,)", source);
+    const char* s = strstr(source, script->RemapNameFrom);
+    if (s != NULL && name.Copy(source, script->RemapNameToLen)) // low memory: shown under the original name
     {
-        int len = (int)strlen(source);
-        if (len - script->RemapNameFromLen + script->RemapNameToLen < bufLen)
-        {
-            memcpy(name, source, s - source);
-            char* st = name + (s - source);
-            memcpy(st + script->RemapNameToLen, s + script->RemapNameFromLen,
-                   len - ((s + script->RemapNameFromLen) - source) + 1);
-            memcpy(st, script->RemapNameTo, script->RemapNameToLen);
-            return name;
-        }
-        else
-            return source;
+        size_t tail = strlen(s + script->RemapNameFromLen) + 1;
+        char* st = name.Get() + (s - source);
+        memcpy(st + script->RemapNameToLen, s + script->RemapNameFromLen, tail);
+        memcpy(st, script->RemapNameTo, script->RemapNameToLen);
+        return name.Text();
     }
-    else
-        return source;
+    return source;
 }
 
 BOOL CProgressDialog::FlushCachedData()
@@ -476,15 +472,15 @@ BOOL CProgressDialog::FlushCachedData()
         {
             if (Script->RemapNameFrom != NULL)
             {
-                char name[MAX_PATH];
-                Source->SetTextToDblQuotesIfNeeded(RemapNames(name, MAX_PATH, SourceCache, Script));
+                CSalHeapString name;
+                Source->SetTextToDblQuotesIfNeeded(RemapNames(name, SourceCache.Text(), Script));
             }
             else
-                Source->SetTextToDblQuotesIfNeeded(SourceCache);
+                Source->SetTextToDblQuotesIfNeeded(SourceCache.Text());
         }
         SetWindowText(HPreposition, PrepositionCache);
         if (Target != NULL)
-            Target->SetTextToDblQuotesIfNeeded(TargetCache);
+            Target->SetTextToDblQuotesIfNeeded(TargetCache.Text());
         CacheIsDirty = FALSE;
     }
 
@@ -536,22 +532,26 @@ void CProgressDialog::SetDlgTitle(BOOL minimized)
         // caption and the "paused" words are code page, the subject of a queued operation is
         // UTF-8 with a file name), the A call showed one or the other as mojibake - and a long
         // subject overran the 200-byte buffer
-        WCHAR pieceW[SAL_MAX_PATH_UTF8];
-        WCHAR titleW[SAL_MAX_PATH_UTF8 + 100];
+        CSalHeapArray<WCHAR, SAL_MAX_PATH_UTF8> pieceW;
+        CSalHeapArray<WCHAR, SAL_MAX_PATH_UTF8 + 100> titleW;
+        CSalHeapArray<WCHAR, SAL_MAX_PATH_UTF8 + 100> oldTitleW;
+        if (pieceW == NULL || titleW == NULL || oldTitleW == NULL)
+        {
+            TRACE_E(LOW_MEMORY); // the title stays as it is
+            return;
+        }
         if (ShowPause)
         {
-            ProgressTitlePieceToW(Caption, pieceW, _countof(pieceW));
-            _snwprintf_s(titleW, _TRUNCATE, L"(%d %%) %s", (int)((min(1000, SummaryProgress) /*+ 5*/) / 10), pieceW); // no rounding (100% must appear only at 100% and not at 99.5%)
+            ProgressTitlePieceToW(Caption, pieceW, pieceW.Size());
+            _snwprintf_s(titleW.Get(), titleW.Size(), _TRUNCATE, L"(%d %%) %s", (int)((min(1000, SummaryProgress) /*+ 5*/) / 10), pieceW.Get()); // no rounding (100% must appear only at 100% and not at 99.5%)
         }
         else
         {
             ProgressTitlePieceToW(AutoPaused && Script != NULL && Script->WaitInQueueSubject != NULL ? Script->WaitInQueueSubject : Caption,
-                                  pieceW, _countof(pieceW));
-            _snwprintf_s(titleW, _TRUNCATE, L"(%s) %s", LoadStrW(AutoPaused ? IDS_PROGDLGQUEUEPAUSED : IDS_PROGDLGPAUSED), pieceW);
+                                  pieceW, pieceW.Size());
+            _snwprintf_s(titleW.Get(), titleW.Size(), _TRUNCATE, L"(%s) %s", LoadStrW(AutoPaused ? IDS_PROGDLGQUEUEPAUSED : IDS_PROGDLGPAUSED), pieceW.Get());
         }
-        WCHAR oldTitleW[SAL_MAX_PATH_UTF8 + 100];
-        oldTitleW[0] = 0;
-        InternalGetWindowText(HWindow, oldTitleW, _countof(oldTitleW)); // the text itself (GetWindowTextW goes through the code-page window procedure)
+        InternalGetWindowText(HWindow, oldTitleW, oldTitleW.Size()); // the text itself (GetWindowTextW goes through the code-page window procedure)
         if (wcscmp(oldTitleW, titleW) != 0)
             SalSetWindowTitleW(HWindow, titleW);
     }
@@ -751,8 +751,8 @@ CProgressDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             // do not draw data immediately, only on the timer
             lstrcpyn(OperationCache, data->Operation, 100);
             lstrcpyn(PrepositionCache, data->Preposition, 100);
-            lstrcpyn(SourceCache, data->Source, 2 * MAX_PATH);
-            lstrcpyn(TargetCache, data->Target, 2 * MAX_PATH);
+            SourceCache.Copy(data->Source); // low memory: empty, shown as no text
+            TargetCache.Copy(data->Target);
             CacheIsDirty = TRUE;
         }
 
@@ -839,13 +839,13 @@ CProgressDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
         case 1:
         {
-            char tmpName[MAX_PATH];
-            char tmpName2[MAX_PATH];
-            char *filename1, *filename2;
+            CSalHeapString tmpName;
+            CSalHeapString tmpName2;
+            const char *filename1, *filename2;
             if (Script != NULL && Script->RemapNameFrom != NULL)
             {
-                filename1 = RemapNames(tmpName, MAX_PATH, data[1], Script);
-                filename2 = RemapNames(tmpName2, MAX_PATH, data[3], Script);
+                filename1 = RemapNames(tmpName, data[1], Script);
+                filename2 = RemapNames(tmpName2, data[3], Script);
             }
             else
             {
@@ -1866,8 +1866,14 @@ void BrowseFileName(HWND hParent, int editlineResID, const char* name)
 {
     CALL_STACK_MESSAGE3("BrowseFileName(, %d, %s)", editlineResID, name);
     // feature 005: drive the common dialog wide so a UTF-8 name round-trips
-    WCHAR file[MAX_PATH];
-    if (SalU8ToW(name, -1, file, MAX_PATH) == 0)
+    CSalHeapArray<WCHAR, SAL_MAX_PATH_UTF8> file; // feature 525: a path of any length
+    CSalMaxPathBuffer fileU8;
+    if (file == NULL || fileU8 == NULL)
+    {
+        TRACE_E(LOW_MEMORY);
+        return;
+    }
+    if (SalU8ToW(name, -1, file, file.Size()) == 0)
         file[0] = 0;
 
     WCHAR filterW[256];
@@ -1883,14 +1889,13 @@ void BrowseFileName(HWND hParent, int editlineResID, const char* name)
     ofn.hwndOwner = hParent;
     ofn.lpstrFilter = filterW;
     ofn.lpstrFile = file;
-    ofn.nMaxFile = MAX_PATH;
+    ofn.nMaxFile = file.Size();
     ofn.nFilterIndex = 1;
     ofn.Flags = OFN_PATHMUSTEXIST | OFN_HIDEREADONLY;
 
     if (SafeGetSaveFileNameW(&ofn))
     {
-        char fileU8[3 * MAX_PATH];
-        if (SalWToU8(file, -1, fileU8, sizeof(fileU8)) != 0 && SalGetFullName(fileU8))
+        if (SalWToU8(file, -1, fileU8, fileU8.Size()) != 0 && SalGetFullName(fileU8, NULL, NULL, NULL, NULL, fileU8.Size()))
             SalSetDlgItemTextU8(hParent, editlineResID, fileU8);
     }
 }
@@ -1913,8 +1918,8 @@ void CFileListDialog::Transfer(CTransferInfo& ti)
     ti.RadioButton(IDC_FL_FILE, 2, Configuration.FileListDestination);
     // feature 251: a name that does not fit is never stored cut (with the destination File,
     // Validate refused it; otherwise the field is unused and the stored name stays)
-    if (ti.Type == ttDataToWindow || SalWindowTextFitsU8(GetDlgItem(HWindow, IDC_FL_FILENAME), MAX_PATH))
-        ti.EditLine(IDC_FL_FILENAME, Configuration.FileListName, MAX_PATH);
+    if (ti.Type == ttDataToWindow || SalWindowTextFitsU8(GetDlgItem(HWindow, IDC_FL_FILENAME), sizeof(Configuration.FileListName)))
+        ti.EditLine(IDC_FL_FILENAME, Configuration.FileListName, sizeof(Configuration.FileListName));
     ti.CheckBox(IDC_FL_APPEND, Configuration.FileListAppend);
 
     char** history = Configuration.FileListHistory;
@@ -1970,12 +1975,19 @@ void CFileListDialog::Validate(CTransferInfo& ti)
             // DefaultDir restoration
             MainWindow->UpdateDefaultDir(TRUE);
 
-            if (!DlgItemTextFitsU8(HWindow, IDC_FL_FILENAME, &ti, MAX_PATH)) // feature 251: never write to a cut name
+            if (!DlgItemTextFitsU8(HWindow, IDC_FL_FILENAME, &ti, sizeof(Configuration.FileListName))) // feature 251: never write to a cut name
                 return;
-            char buffFile[MAX_PATH];
-            SalGetWindowTextU8(hWnd, buffFile, MAX_PATH); // feature 005
+            CSalMaxPathBuffer buffFile; // feature 525: a short name in a long folder makes a long path
+            if (buffFile == NULL)
+            {
+                TRACE_E(LOW_MEMORY);
+                ti.ErrorOn(IDC_FL_FILENAME);
+                return;
+            }
+            SalGetWindowTextU8(hWnd, buffFile, buffFile.Size()); // feature 005
             int errTextID;
-            if (!SalGetFullName(buffFile, &errTextID, MainWindow->GetActivePanel()->Is(ptDisk) ? MainWindow->GetActivePanel()->GetPath() : NULL))
+            if (!SalGetFullName(buffFile, &errTextID, MainWindow->GetActivePanel()->Is(ptDisk) ? MainWindow->GetActivePanel()->GetPath() : NULL,
+                                NULL, NULL, buffFile.Size()))
             {
                 SalMessageBox(HWindow, LoadStr(errTextID), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
                 ti.ErrorOn(IDC_FL_FILENAME);
@@ -2004,9 +2016,9 @@ void CFileListDialog::Validate(CTransferInfo& ti)
             // if not appending, ask whether to overwrite
             if (!append && attr != 0xFFFFFFFF)
             {
-                char text[MAX_PATH + 300]; // buffFile can approach MAX_PATH (feature 027; was 300)
-                _snprintf_s(text, _TRUNCATE, LoadStrU8(IDS_FILEALREADYEXIST), buffFile);
-                if (SalMessageBox(HWindow, text, LoadStr(IDS_QUESTION),
+                CSalHeapString text; // buffFile is a path of any length
+                text.Printf(LoadStrU8(IDS_FILEALREADYEXIST), buffFile.Get());
+                if (SalMessageBox(HWindow, text.Size() > 0 ? text.Text() : buffFile.Get(), LoadStr(IDS_QUESTION),
                                   MB_YESNO | MB_ICONQUESTION | MB_DEFBUTTON2) != IDYES)
                 {
                     ti.ErrorOn(IDC_FL_FILENAME);
@@ -2055,16 +2067,22 @@ CFileListDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         {
         case IDC_FL_FNBROWSE:
         {
-            if (!DlgItemTextFitsU8(HWindow, IDC_FL_FILENAME, NULL, MAX_PATH)) // feature 251: never browse from a cut name
+            CSalMaxPathBuffer buffFile;
+            if (buffFile == NULL)
+            {
+                TRACE_E(LOW_MEMORY);
                 return 0;
-            char buffFile[MAX_PATH];
+            }
+            if (!DlgItemTextFitsU8(HWindow, IDC_FL_FILENAME, NULL, buffFile.Size())) // feature 251: never browse from a cut name
+                return 0;
             // DefaultDir restoration
             MainWindow->UpdateDefaultDir(TRUE);
 
-            SalGetDlgItemTextU8(HWindow, IDC_FL_FILENAME, buffFile, MAX_PATH); // feature 005
-            if (!SalGetFullName(buffFile, NULL, MainWindow->GetActivePanel()->Is(ptDisk) ? MainWindow->GetActivePanel()->GetPath() : NULL))
+            SalGetDlgItemTextU8(HWindow, IDC_FL_FILENAME, buffFile, buffFile.Size()); // feature 005
+            if (!SalGetFullName(buffFile, NULL, MainWindow->GetActivePanel()->Is(ptDisk) ? MainWindow->GetActivePanel()->GetPath() : NULL,
+                                NULL, NULL, buffFile.Size()))
             { // we cannot do it, so let Windows Browse handle it however it wants...
-                SalGetDlgItemTextU8(HWindow, IDC_FL_FILENAME, buffFile, MAX_PATH);
+                SalGetDlgItemTextU8(HWindow, IDC_FL_FILENAME, buffFile, buffFile.Size());
             }
 
             BrowseFileName(HWindow, IDC_FL_FILENAME, buffFile);

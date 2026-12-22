@@ -1,0 +1,177 @@
+src/cfgdlg.h	struct:CConfiguration	IfPathIsInaccessibleGoTo	[SAL_MAX_PATH_UTF8]	1	path	kept	member of the global Configuration, static memory of full capacity
+src/cfgdlg.h	struct:CConfiguration	FileListName	[MAX_PATH]	1	path	kept	stored value read with 260 bytes by this and older versions; the dialog refuses a longer one
+src/cfgdlg.h	struct:CConfiguration	EditNewFileDefault	[MAX_PATH]	1	name	kept	one file name, the dialog refuses a longer one
+src/cfgdlg.h	struct:CConfiguration	CommandShellProgram	[SAL_MAX_PATH_UTF8]	1	path	kept	member of the global Configuration, static memory of full capacity
+src/cfgdlg.h	struct:CConfiguration	CommandShellArguments	[SAL_SHELL_ARGS_MAX]	1	text	kept	member of the global Configuration, static memory
+src/cfgdlg.h	struct:CConfiguration	LoadedSLGName	[MAX_PATH]	1	name	kept	name of a language module of the program
+src/cfgdlg.h	struct:CConfiguration	SLGName	[MAX_PATH]	1	name	kept	name of a language module of the program
+src/cfgdlg.h	struct:CConfiguration	AltPluginSLGName	[MAX_PATH]	1	name	kept	name of a language module of the program
+src/cfgdlg.h	struct:CConfiguration	ConversionTable	[MAX_PATH]	1	name	kept	folder name of the program's conversion tables
+src/cfgdlg.h	struct:CCfgPageRegional	SLGName	[MAX_PATH]	1	name	kept	name of a language module of the program
+src/cfgdlg.h	struct:CCfgPageRegional	DirName	[MAX_PATH]	1	name	kept	folder name of the program's conversion tables
+src/cfgimpdlg.cpp	CfgImpAutorunRequested	w	[MAX_PATH]	1	system	kept	probe setting of a Debug build, a longer value is not used
+src/cfgimpdlg.cpp	CfgImpRunAutomation	script	[MAX_PATH]	1	system	kept	probe setting of a Debug build, a longer value is not used
+src/cfgimpdlg.cpp	CfgImpRunAutomation	out	[MAX_PATH+32]	1	system	kept	probe setting of a Debug build, a longer value is not used
+src/cfgimport.cpp	CfgImpMakeBackupName	dir	[2*MAX_PATH]	1	system	kept	the program's settings folder; one that does not fit is refused
+src/cfgimport.cpp	CfgImpMakeBackupName	file	[3*MAX_PATH]	1	system	kept	the program's settings folder; one that does not fit is refused
+src/cfgimport.cpp	struct:CCfgImpDefDirsData	Dirs	[26][MAX_PATH]	1	path	kept	same size as DefaultDir, a longer folder is refused before
+src/cfgimport.cpp	CfgImpFlagCommand	path	[MAX_PATH]	1	path	converted: CSalHeapString	program path of an imported command
+src/cfgimport.cpp	CfgImpMenuLine	name	[MAX_PATH]	1	text	kept	name of a menu item or plug-in in the import report
+src/cfgimport.cpp	CfgImpMenuLine	prog	[MAX_PATH]	1	path	converted: CSalHeapString	program path of an imported command
+src/cfgimport.cpp	CfgImpPlanUserMenu	name	[MAX_PATH]	2	text	kept	name of a menu item or plug-in in the import report
+src/cfgimport.cpp	CfgImpIsCatchAll	key	[MAX_PATH]	1	text	kept	normalized file masks, a longer group is not compared
+src/cfgimport.cpp	CfgImpPlanViewers	catchAll	[2*MAX_PATH]	1	text	converted: CSalHeapString	report line with a viewer command
+src/cfgimport.cpp	CfgImpPlanViewers	key	[MAX_PATH]	1	text	kept	normalized file masks, a longer group is not compared
+src/cfgimport.cpp	CfgImpPlanViewers	k2	[MAX_PATH]	1	text	kept	normalized file masks, a longer group is not compared
+src/cfgimport.cpp	CfgImpPlanViewers	label	[2*MAX_PATH]	1	text	converted: CSalHeapString	report line with a viewer command
+src/cfgimport.cpp	CfgImpPlanViewers	prog	[MAX_PATH]	1	path	converted: CSalHeapString	program path of an imported command
+src/cfgimport.cpp	CfgImpPlanPluginKeys	label	[MAX_PATH+200]	1	text	kept	name of a menu item or plug-in in the import report
+src/cfgimport.cpp	CfgImpPlanPluginKeys	itemName	[MAX_PATH]	1	text	kept	name of a menu item or plug-in in the import report
+src/cfgimport.cpp	CfgImpPlanPluginKeys	otherName	[MAX_PATH+100]	1	text	kept	name of a menu item or plug-in in the import report
+src/cfgimport.cpp	CfgImpPlanPluginKeys	otherItemName	[MAX_PATH]	1	text	kept	name of a menu item or plug-in in the import report
+src/cfgimport.cpp	CfgImpPlanPluginKeys	removed	[MAX_PATH+200]	1	text	kept	name of a menu item or plug-in in the import report
+src/cfgimport.cpp	CfgImpPlanPluginSettings	curPath	[2*MAX_PATH]	1	text	kept	registry key of plug-in settings
+src/cfgimport.cpp	CfgImpApplyPluginSettings	keyPath	[2*MAX_PATH]	1	text	kept	registry key of plug-in settings
+src/cfgimport.cpp	struct:CCfgImpHlt	Masks	[MAX_PATH]	1	text	kept	file masks, MAX_PATH is the limit of a mask group
+src/cfgimport.cpp	struct:CCfgImpIgnore	Path	[MAX_PATH]	1	path	converted: CSalHeapString	folder of the imported Find ignore list
+src/cfgimport.h	struct:CCfgImpRun	BackupFile	[2*MAX_PATH]	1	path	converted: CSalHeapString	backup file in the settings folder
+src/codetbl.cpp	MsgPath	buf	[3*MAX_PATH]	1	text	kept	conversion for an error message, falls back to the original text
+src/codetbl.cpp	MsgPath	pathW	[MAX_PATH]	1	text	kept	conversion for an error message, falls back to the original text
+src/codetbl.cpp	InitAux	convertCfgFileName	[SAL_MODULE_PATH_U8]	1	system	kept	the program's own convert folder
+src/codetbl.cpp	InitAux	fullName	[MAX_PATH]	1	system	converted: char[SAL_MODULE_PATH_U8]	file named by convert.cfg, was cut at 259 bytes
+src/codetbl.cpp	InitAux	buf	[MAX_PATH+100]	1	text	kept	error message ending at a whole character
+src/codetbl.cpp	CCodeTable::CCodeTable	fileName	[SAL_MODULE_PATH_U8]	1	system	kept	the program's own convert folder
+src/codetbl.cpp	CCodeTable::CCodeTable	textBuf	[CODETBL_TEXTBUF_SIZE]	1	text	kept	error message ending at a whole character
+src/codetbl.cpp	CCodeTables::PreloadAllConversions	path	[SAL_MODULE_PATH_U8]	1	system	kept	the program's own convert folder
+src/codetbl.cpp	CCodeTables::PreloadAllConversions	dirName	[SAL_FIND_NAME_U8]	1	name	kept	folder name below convert
+src/codetbl.cpp	CCodeTables::Init	dirName	[MAX_PATH]	1	name	kept	folder name below convert
+src/codetbl.h	struct:CCodeTable	DirectoryName	[MAX_PATH]	1	name	kept	folder name below convert, a longer one is refused
+src/dialogs.cpp	ThreadProgressDlgBody	workPath1	[SAL_MAX_PATH_UTF8]	1	path	converted: CSalHeapString	work path of the operation for the change notification
+src/dialogs.cpp	ThreadProgressDlgBody	workPath2	[SAL_MAX_PATH_UTF8]	1	path	converted: CSalHeapString	work path of the operation for the change notification
+src/dialogs.cpp	CProgressDialog::FlushCachedData	name	[MAX_PATH]	1	path	converted: CSalHeapString	source path of the operation shown with the mapped name
+src/dialogs.cpp	CProgressDialog::SetDlgTitle	pieceW	[SAL_MAX_PATH_UTF8]	1	text	converted: CSalHeapArray<WCHAR, SAL_MAX_PATH_UTF8>	dialog title with the subject of a queued operation
+src/dialogs.cpp	CProgressDialog::SetDlgTitle	titleW	[SAL_MAX_PATH_UTF8+100]	1	text	converted: CSalHeapArray<WCHAR, SAL_MAX_PATH_UTF8 + 100>	dialog title with the subject of a queued operation
+src/dialogs.cpp	CProgressDialog::SetDlgTitle	oldTitleW	[SAL_MAX_PATH_UTF8+100]	1	text	converted: CSalHeapArray<WCHAR, SAL_MAX_PATH_UTF8 + 100>	dialog title compared with the new one
+src/dialogs.cpp	CProgressDialog::DialogProc	tmpName	[MAX_PATH]	1	path	converted: CSalHeapString	target path of the overwrite question with the mapped name
+src/dialogs.cpp	CProgressDialog::DialogProc	tmpName2	[MAX_PATH]	1	path	converted: CSalHeapString	source path of the overwrite question with the mapped name
+src/dialogs.cpp	BrowseFileName	file	[MAX_PATH]	1	path	converted: CSalHeapArray<WCHAR, SAL_MAX_PATH_UTF8>	file picked in the Save dialog
+src/dialogs.cpp	BrowseFileName	fileU8	[3*MAX_PATH]	1	path	converted: CSalMaxPathBuffer	file picked in the Save dialog
+src/dialogs.cpp	CFileListDialog::Transfer	buff	[MAX_PATH]	1	text	kept	line format of the file list, a longer one is refused
+src/dialogs.cpp	CFileListDialog::Validate	buff	[MAX_PATH]	1	text	kept	line format of the file list, a longer one is refused
+src/dialogs.cpp	CFileListDialog::Validate	buffFile	[MAX_PATH]	1	path	converted: CSalMaxPathBuffer	file name of the file list made full in the panel folder
+src/dialogs.cpp	CFileListDialog::Validate	text	[MAX_PATH+300]	1	text	converted: CSalHeapString	overwrite question with the whole file path
+src/dialogs.cpp	CFileListDialog::DialogProc	buffFile	[MAX_PATH]	1	path	converted: CSalMaxPathBuffer	file name of the file list made full in the panel folder
+src/dialogs.h	struct:CProgressDialog	SourceCache	[2*MAX_PATH]	1	path	converted: CSalHeapString	source path shown by the progress dialog
+src/dialogs.h	struct:CProgressDialog	TargetCache	[2*MAX_PATH]	1	path	converted: CSalHeapString	target path shown by the progress dialog
+src/dialogs.h	struct:CDriveInfo	VolumePath	[MAX_PATH]	1	path	converted: CSalHeapString	panel path or mount point of the Drive Information dialog
+src/dialogs.h	struct:CConvertFilesDlg	Mask	[MAX_PATH]	1	text	kept	file masks, MAX_PATH is the limit of a mask group
+src/dialogs.h	struct:CCmpDirProgressDialog	DelayedSource	[2*MAX_PATH]	1	path	converted: CSalHeapString	path shown while directories are compared
+src/dialogs.h	struct:CCmpDirProgressDialog	DelayedTarget	[2*MAX_PATH]	1	path	converted: CSalHeapString	path shown while directories are compared
+src/dialogs.h	struct:CDriveSelectErrDlg	DrvPath	[MAX_PATH]	1	path	converted: CSalMaxPathBuffer	path or mount point tested for being ready
+src/dialogs2.cpp	CSelectDialog::Validate	buf	[MAX_PATH]	1	text	kept	file masks, a longer text is refused
+src/dialogs2.cpp	CLanguageSelectorDialog::Execute	path	[SAL_MODULE_PATH_U8]	1	system	kept	the program's own lang folder
+src/dialogs2.cpp	CLanguageSelectorDialog::Initialize	path	[SAL_MODULE_PATH_U8]	1	system	kept	the program's own lang folder
+src/dialogs2.cpp	CLanguageSelectorDialog::Initialize	fileName	[SAL_FIND_NAME_U8]	1	name	kept	name of a language module of the program
+src/dialogs3.cpp	CConvertFilesDlg::Validate	buf	[MAX_PATH]	1	text	kept	file masks, a longer text is refused
+src/dialogs3.cpp	CEditNewFileDialog::DialogProc	buff	[2*MAX_PATH]	1	text	kept	menu text with one default file name
+src/dialogs3.cpp	CCopyMoveMoreDialog::TransferCriteriaControls	masks	[MAX_PATH]	1	text	kept	file masks, a longer text is refused
+src/dialogs3.cpp	CCopyMoveMoreDialog::Validate	buf	[MAX_PATH]	1	text	kept	file masks, a longer text is refused
+src/dialogs3.cpp	CDriveInfo::Validate	newName	[MAX_PATH]	1	root	kept	volume label, a longer one is refused
+src/dialogs3.cpp	CDriveInfo::Validate	volumePathWithBackslash	[MAX_PATH]	1	path	converted: CSalHeapString	mount point whose label is changed
+src/dialogs3.cpp	CDriveInfo::Validate	buf	[MAX_PATH+100]	1	text	kept	error message ending at a whole character
+src/dialogs3.cpp	CDriveInfo::Transfer	volumePathWithBackslash	[MAX_PATH]	1	path	converted: CSalMaxPathBuffer	mount point of the panel path
+src/dialogs3.cpp	CDriveInfo::Transfer	junctionOrSymlinkTgt	[MAX_PATH]	1	path	converted: CSalMaxPathBuffer	target of a junction or a symbolic link
+src/dialogs3.cpp	CDriveInfo::Transfer	mountPoint	[MAX_PATH]	1	path	converted: CSalMaxPathBuffer	mount point of the panel path
+src/dialogs3.cpp	CDriveInfo::Transfer	guidPath	[MAX_PATH]	1	root	kept	volume GUID path of 49 characters
+src/dialogs3.cpp	CDriveInfo::Transfer	remoteName	[MAX_PATH]	1	root	converted: char[3*MAX_PATH]	share name of 87+ CJK letters did not fit
+src/dialogs3.cpp	CDriveInfo::Transfer	buffW	[MAX_PATH]	1	root	converted: WCHAR* of SalU8ToWAlloc	device or share name given to WNet functions
+src/dialogs3.cpp	CDriveInfo::Transfer	remoteNameW	[MAX_PATH]	1	root	kept	share name \\server\share of WNetGetConnection
+src/dialogs3.cpp	CDriveInfo::Transfer	substTarget	[SAL_SUBST_TEXT_U8_MAX]	1	root	kept	whole target of a subst drive, not shown when it does not fit
+src/dialogs3.cpp	CChangeIconDialog::Transfer	fileName	[MAX_PATH]	1	system	kept	SHELL32.DLL in the system folder
+src/dialogs3.cpp	CConversionTablesDialog::Transfer	buff	[MAX_PATH+120]	1	text	kept	list box text of a conversion table
+src/dialogs3.cpp	CConversionTablesDialog::Transfer	bestDirName	[MAX_PATH]	1	name	kept	folder name below convert
+src/dialogs4.cpp	CCfgPageViewer::Validate	buf	[MAX_PATH]	1	text	kept	file masks, a longer text is refused
+src/dialogs4.cpp	CCfgPageHotPath::Transfer	name	[MAX_PATH]	1	path	converted: CSalHeapString	hot path shown as its own label
+src/dialogs4.cpp	CCfgPageHotPath::RefreshItemLabel	label	[MAX_PATH]	1	path	converted: CSalHeapString	hot path shown as its own label
+src/dialogs4.cpp	CCfgPageHotPath::OnMove	name1	[MAX_PATH]	1	path	converted: CSalHeapString	hot path shown as its own label
+src/dialogs4.cpp	CCfgPageHotPath::OnMove	name2	[MAX_PATH]	1	path	converted: CSalHeapString	hot path shown as its own label
+src/dialogs4.cpp	CCfgPageHotPath::DialogProc	nameBuf	[MAX_PATH]	1	text	kept	name of a hot path, fallback of the in-place edit
+src/dialogs4.cpp	CCfgPageSystem::Validate	buf	[MAX_PATH]	1	text	kept	file masks, a longer text is refused
+src/dialogs5.cpp	-	LastSelectedPluginDLLName	[MAX_PATH]	1	path	converted: CSalHeapString	plug-in file name, absolute when added from another folder
+src/dialogs5.cpp	CPluginsDlg::OnSelChanged	buff	[MAX_PATH+200]	1	text	converted: CSalHeapString	check box text with a plug-in name of any length
+src/dialogs5.cpp	CPluginsDlg::DialogProc	buf	[SAL_MODULE_PATH_U8]	1	system	kept	the program's own plugins folder
+src/dialogs5.cpp	CPluginsDlg::DialogProc	initDirW	[2*MAX_PATH]	1	system	kept	the program's own plugins folder
+src/dialogs5.cpp	CPluginsDlg::DialogProc	oneName	[SAL_MODULE_PATH_U8]	1	path	kept	picked plug-in file, a longer one is refused with a message
+src/dialogs5.cpp	CPluginsDlg::DialogProc	dir	[SAL_MODULE_PATH_U8]	1	path	kept	folder of picked plug-in files, a longer one is refused with a message
+src/dialogs5.cpp	CPluginsDlg::DialogProc	name1	[SAL_FIND_NAME_U8]	1	name	kept	file name of a picked plug-in
+src/dialogs5.cpp	CPluginsDlg::DialogProc	pluginName	[MAX_PATH]	1	path	kept	plug-in file as stored and loaded, a longer one is refused with a message
+src/dialogs5.cpp	CPluginsDlg::DialogProc	buf2	[2*MAX_PATH+300]	1	text	converted: CSalHeapString	message with a plug-in name and its path
+src/dialogs5.cpp	CPluginsDlg::DialogProc	name	[MAX_PATH]	1	text	removed	copy of the plug-in name, not needed
+src/dialogs5.cpp	CPluginsDlg::DialogProc	buf	[MAX_PATH+100]	2	text	converted: CSalHeapString	message with a plug-in name of any length
+src/dialogs5.cpp	CPluginsDlg::DialogProc	exe	[3*MAX_PATH]	1	system	kept	path of the program itself
+src/dialogs5.cpp	CPluginKeys::DialogProc	buf	[MAX_PATH+100]	1	text	converted: CSalHeapString	question with a plug-in name of any length
+src/dialogs5.cpp	CCfgPageViewers::Transfer	buf	[MAX_PATH]	1	text	kept	file masks, a longer text is refused
+src/dialogs5.cpp	CCfgPageTreeView::Validate	buf	[MAX_PATH]	1	text	kept	file masks, a longer text is refused
+src/dialogs6.cpp	CSharesDialog::DeleteShare	oleShareName	[MAX_PATH]	1	name	kept	name of a share, not a path
+src/dialogs6.cpp	CDisconnectDialog::EnumConnections	path	[2*MAX_PATH]	1	path	kept	plug-in interface: GetRootPath fills MAX_PATH bytes
+src/dialogs6.cpp	ValidateMask	buf	[MAX_PATH]	1	text	kept	file masks, a longer text is refused
+src/dialogs6.cpp	CDriveSelectErrDlg::DialogProc	root	[MAX_PATH]	1	path	converted: CSalMaxPathBuffer	mount point of the path tested for being ready
+src/dialogs6.cpp	CDriveSelectErrDlg::DialogProc	fileName	[MAX_PATH+10]	1	path	converted: CSalHeapString	search mask in the path tested for being ready
+src/dialogsp.cpp	CCfgPagePackers::Transfer	buf	[MAX_PATH]	1	text	kept	display name of a plug-in
+src/dialogsp.cpp	CCfgPagePackers::StoreControls	title	[MAX_PATH+2]	1	text	converted: CSalHeapString	title of the in-place edit, up to 777 bytes
+src/dialogsp.cpp	CCfgPageUnpackers::Transfer	buf	[MAX_PATH]	1	text	kept	display name of a plug-in
+src/dialogsp.cpp	CCfgPageUnpackers::Validate	masksStr	[MAX_PATH+2]	1	text	kept	extensions, checked for this size above
+src/dialogsp.cpp	CCfgPageUnpackers::StoreControls	title	[MAX_PATH+2]	1	text	converted: CSalHeapString	title of the in-place edit, up to 777 bytes
+src/dialogsp.cpp	CCfgPageArchivesAssoc::Transfer	buf	[MAX_PATH]	1	text	kept	display name of a plug-in
+src/dialogsp.cpp	CCfgPageArchivesAssoc::StoreControls	ext	[MAX_PATH+2]	1	text	converted: CSalHeapString	extensions of the in-place edit, up to 777 bytes
+src/drivelst.cpp	SignInToUncServerW	env	[MAX_PATH]	1	text	kept	probe setting of a Debug build
+src/drivelst.cpp	UncProbeLog	env	[MAX_PATH]	1	system	kept	log file of a Debug build
+src/drivelst.cpp	GetDisplayNameFromSystem	rootW	[MAX_PATH]	1	root	kept	root of a drive
+src/drivelst.cpp	ReadCDVolNameThreadFBody	root	[MAX_PATH]	1	root	kept	root or volume label of a drive
+src/drivelst.cpp	ReadCDVolNameThreadFBody	buf	[SAL_DRIVE_TEXT_U8_MAX]	1	root	kept	root or volume label of a drive
+src/drivelst.cpp	ReadCDVolNameThreadFBody	rootW	[MAX_PATH]	1	root	kept	root or volume label of a drive
+src/drivelst.cpp	ReadCDVolNameThreadFBody	labelW	[MAX_PATH+1]	1	root	kept	root or volume label of a drive
+src/drivelst.cpp	-	DropboxPath	[MAX_PATH]	1	path	converted: char[SAL_MAX_PATH_UTF8]	Dropbox folder, static memory
+src/drivelst.cpp	GetNetDriveRemoteW	stackBuf	[MAX_PATH+1]	1	root	kept	first try for a share name, a longer one goes to the heap
+src/drivelst.cpp	ProbeDrivesDump	file	[MAX_PATH]	1	system	kept	log file of a Debug build
+src/drivelst.cpp	InitDropboxPath	sDbPath	[3*MAX_PATH]	1	system	kept	Dropbox configuration in the user's AppData
+src/drivelst.cpp	InitDropboxPath	widePath	[MAX_PATH]	1	path	converted: CSalHeapArray<WCHAR, SAL_MAX_PATH_UTF8>	Dropbox folder chosen by the user
+src/drivelst.cpp	InitDropboxPath	mbPath	[MAX_PATH]	1	path	removed	converted straight into DropboxPath
+src/drivelst.cpp	-	OneDrivePath	[MAX_PATH]	1	path	converted: char[SAL_MAX_PATH_UTF8]	OneDrive folder, static memory
+src/drivelst.cpp	InitOneDrivePath	path	[MAX_PATH]	1	path	converted: CSalMaxPathBuffer	OneDrive folder of an account
+src/drivelst.cpp	LoadWslIcon	path	[MAX_PATH]	1	system	kept	wsl.exe in the system folder
+src/drivelst.cpp	CDrivesList::BuildData	netRemotePath	[___-___+1][MAX_PATH]	1	root	kept	share names of network drives, one that does not fit is empty
+src/drivelst.cpp	CDrivesList::BuildData	volumeName	[DRIVE_MENU_NAME_MAX+100]	1	text	kept	text of a drive with its label
+src/drivelst.cpp	CDrivesList::BuildData	root2	[MAX_PATH]	1	root	kept	result of GetRootPath
+src/drivelst.cpp	CDrivesList::BuildData	srcName	[MAX_PATH]	1	path	converted: CSalHeapString	hot path shown as its own label
+src/drivelst.cpp	CDrivesList::BuildData	text	[MAX_PATH+10]	1	path	converted: CSalHeapString	hot path shown as its own label
+src/drivelst.cpp	CDrivesList::GetDriveBarToolTip	volumeName	[DRIVE_MENU_NAME_MAX+100]	1	text	kept	text of a drive with its label
+src/drivelst.cpp	CDrivesList::OnContextMenu	pluginFSNameBuf	[MAX_PATH]	1	text	kept	name of a plug-in file system
+src/drivelst.h	struct:CDrivesList	CurrentPath	[SAL_MAX_PATH_UTF8]	1	path	converted: CSalHeapString	panel path; the object lives on the stack
+src/gui.cpp	CStaticText::SetTextToDblQuotesIfNeeded	buf	[2*MAX_PATH+2]	1	path	converted: CSalHeapString	path shown in quotes in a dialog
+src/gui.h	struct:CHyperLink	File	[MAX_PATH]	1	path	converted: CSalHeapString	file or address opened by a link
+src/olespy.cpp	DumpPidl	szBuf	[MAX_PATH]	1	text	kept	Debug-only memory report, its function holds __try
+src/olespy.cpp	DumpPidl	szTmp	[MAX_PATH]	1	text	kept	Debug-only memory report, its function holds __try
+src/olespy.cpp	CMallocSpy::DumpLeaks	buff	[MAX_PATH+200]	1	text	kept	Debug-only memory report, its function holds __try
+src/olespy.cpp	CMallocSpy::DumpLeaks	szTemp	[MAX_PATH]	2	text	kept	Debug-only memory report, its function holds __try
+src/olespy.cpp	CMallocSpy::DumpLeaks	name	[MAX_PATH]	1	text	kept	Debug-only memory report, its function holds __try
+src/shiconov.cpp	CSQLite3DynLoad::CSQLite3DynLoad	sqlitePath	[SAL_MODULE_PATH_U8]	1	system	kept	sqlite.dll next to the program
+src/shiconov.cpp	GetGoogleDrivePath	widePath	[MAX_PATH]	1	path	converted: CSalHeapArray<WCHAR, SAL_MAX_PATH_UTF8>	Google Drive folder chosen by the user
+src/shiconov.cpp	GetGoogleDrivePath	mbPath	[3*MAX_PATH]	1	path	converted: CSalMaxPathBuffer	Google Drive folder chosen by the user
+src/shiconov.cpp	GetGoogleDrivePath	sDbPath	[3*MAX_PATH]	1	system	kept	Google Drive configuration in the user's AppData
+src/shiconov.cpp	InitShellIconOverlaysAuxAux	iconFile	[MAX_PATH]	1	system	kept	icon file of an overlay handler, COM interface with MAX_PATH
+src/shiconov.cpp	InitShellIconOverlays	name	[MAX_PATH]	1	text	kept	registry key name of an overlay handler
+src/shiconov.cpp	IsNameInListOfDisabledCustomIconOverlays	buf	[MAX_PATH]	1	text	kept	registry key name of an overlay handler
+src/shiconov.cpp	AddToListOfDisabledCustomIconOverlays	n	[2*MAX_PATH]	1	text	kept	registry key name of an overlay handler
+src/shiconov.cpp	CreateIconReadersIconOverlayIdsAuxAux	iconFile	[MAX_PATH]	1	system	kept	icon file of an overlay handler, COM interface with MAX_PATH
+src/shiconov.cpp	ColorsChangedAuxAux	iconFile	[MAX_PATH]	1	system	kept	icon file of an overlay handler, COM interface with MAX_PATH
+src/shiconov.cpp	CShellIconOverlays::InitGoogleDrivePath	gdPath	[MAX_PATH]	1	path	converted: CSalMaxPathBuffer	Google Drive folder chosen by the user
+src/shiconov.h	struct:CShellIconOverlayItem	IconOverlayName	[MAX_PATH]	1	text	kept	registry key name or description of an overlay handler
+src/shiconov.h	struct:CShellIconOverlays	GoogleDrivePath	[MAX_PATH]	1	path	converted: char[SAL_MAX_PATH_UTF8]	Google Drive folder, member of a global object
+src/shiconov.h	struct:CShellIconOverlayItem2	IconOverlayName	[MAX_PATH]	1	text	kept	registry key name or description of an overlay handler
+src/shiconov.h	struct:CShellIconOverlayItem2	IconOverlayDescr	[MAX_PATH]	1	text	kept	registry key name or description of an overlay handler
+src/codetbl.cpp	InitAux	fullName	[SAL_MODULE_PATH_U8]	1	system	kept	file named by the program's convert.cfg; __try in the function, a longer one is refused
+src/dialogs3.cpp	CDriveInfo::Transfer	remoteName	[3*MAX_PATH]	1	root	kept	share name \\server\share, sized for three bytes a unit
+src/drivelst.cpp	-	DropboxPath	[SAL_MAX_PATH_UTF8]	1	path	kept	Dropbox folder, static memory
+src/drivelst.cpp	-	OneDrivePath	[SAL_MAX_PATH_UTF8]	1	path	kept	OneDrive folder, static memory
+src/shiconov.h	struct:CShellIconOverlays	GoogleDrivePath	[SAL_MAX_PATH_UTF8]	1	path	kept	Google Drive folder, member of a global object

@@ -250,14 +250,20 @@ void CMainWindow::MakeFileList()
     CFileListDialog dlg(HWindow);
     if (dlg.Execute() == IDOK)
     {
-        char fileName[MAX_PATH];
+        CSalMaxPathBuffer fileName; // feature 525: a relative name is resolved in a panel folder of any length
+        if (fileName == NULL)
+        {
+            TRACE_E(LOW_MEMORY);
+            EndStopRefresh(); // the snooper will start again now
+            return;
+        }
 
         switch (Configuration.FileListDestination)
         {
         case 0: // clipboard
         case 1: // viewer
         {
-            if (!SalGetTempFileName(NULL, "MFL", fileName, TRUE))
+            if (!SalGetTempFileName(NULL, "MFL", fileName, TRUE, fileName.Size()))
             {
                 DWORD err = GetLastError();
                 char errorText[200 + 2 * MAX_PATH];
@@ -274,7 +280,8 @@ void CMainWindow::MakeFileList()
         {
             strcpy(fileName, Configuration.FileListName);
             int errTextID;
-            if (!SalGetFullName(fileName, &errTextID, GetActivePanel()->Is(ptDisk) ? GetActivePanel()->GetPath() : NULL, panel->NextFocusName))
+            if (!SalGetFullName(fileName, &errTextID, GetActivePanel()->Is(ptDisk) ? GetActivePanel()->GetPath() : NULL, panel->NextFocusName,
+                                NULL, fileName.Size(), FALSE, _countof(panel->NextFocusName)))
             {
                 SalMessageBox(HWindow, LoadStr(errTextID), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
                 fileName[0] = 0;
@@ -388,8 +395,8 @@ void CMainWindow::MakeFileList()
                 DWORD err = GetLastError();
                 // feature 183: on the heap - a sprintf into a fixed buffer overran the stack with a long path
                 CSalHeapString message;
-                message.Printf(LoadStrU8(IDS_FILEERRORFORMAT), fileName, GetErrorText(err));
-                SalMessageBox(HWindow, message.Size() > 0 ? message.Get() : fileName, LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+                message.Printf(LoadStrU8(IDS_FILEERRORFORMAT), fileName.Get(), GetErrorText(err));
+                SalMessageBox(HWindow, message.Size() > 0 ? message.Get() : fileName.Get(), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
             }
         }
     }

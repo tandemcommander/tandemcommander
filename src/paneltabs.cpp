@@ -3,6 +3,8 @@
 
 #include "precomp.h"
 
+#include <memory>
+
 #include "cfgdlg.h"
 #include "menu.h"
 #include "mainwnd.h"
@@ -28,6 +30,20 @@ CPanelTab::CPanelTab()
     IconDriveType = 0;
     IconPluginIndex = -1;
     TreeState = NULL;
+}
+
+// feature 525: a tab record (196 KB) never lies on the stack: a copy of 'src', or a fresh record
+// (NULL); NULL on low memory
+static std::unique_ptr<CSalTabRecord> NewTabRecord(const CSalTabRecord* src)
+{
+    std::unique_ptr<CSalTabRecord> rec(new CSalTabRecord);
+    if (rec == NULL)
+        TRACE_E(LOW_MEMORY);
+    else if (src != NULL)
+        *rec = *src;
+    else
+        SalTabRecordInit(rec.get());
+    return rec;
 }
 
 CPanelTab::CPanelTab(const CSalTabRecord& rec)
@@ -451,14 +467,10 @@ void CFilesWindow::NewTab()
         return;
     CaptureActiveTab();
     CPanelTab* cur = Tabs.Active();
-    CSalTabRecord rec;
-    SalTabRecordInit(&rec);
-    if (cur != NULL)
-        rec = *(const CSalTabRecord*)cur;
-    if (rec.Location[0] == 0)
+    if (cur == NULL || cur->Location[0] == 0)
         return;
     int newIndex = Tabs.Count();
-    if (Tabs.Add(rec, -1) == NULL)
+    if (Tabs.Add(*cur, -1) == NULL)
         return;
     if (!SwitchToTab(newIndex))
         Tabs.Remove(newIndex);
@@ -475,8 +487,7 @@ void CFilesWindow::DuplicateTab(int index)
     CPanelTab* src = Tabs.At(index);
     if (src == NULL || src->Location[0] == 0)
         return;
-    CSalTabRecord rec = *(const CSalTabRecord*)src;
-    CPanelTab* added = Tabs.Add(rec, index);
+    CPanelTab* added = Tabs.Add(*src, index);
     if (added == NULL)
         return;
     added->TreeState = DupStr(src->TreeState); // feature 454: the copy keeps the tree roots (FR-022)
@@ -619,12 +630,17 @@ BOOL CFilesWindow::MoveTabToOtherPanel(int index)
     CPanelTab* moved = Tabs.At(index);
     if (moved == NULL || moved->Location[0] == 0)
         return FALSE;
-    CSalTabRecord rec = *(const CSalTabRecord*)moved; // location, view, sort, filter - as Duplicate Tab copies
+    CSalHeapString movedLocation; // 'moved' may be gone after the switch below
+    if (!movedLocation.Copy(moved->Location, 0))
+    {
+        TRACE_E(LOW_MEMORY);
+        return FALSE;
+    }
 
     // 1. open it in the other panel, at the end, as its active tab
     int otherPrev = other->Tabs.ActiveIndex;
     int otherNew = other->Tabs.Count();
-    CPanelTab* added = other->Tabs.Add(rec, -1);
+    CPanelTab* added = other->Tabs.Add(*moved, -1); // location, view, sort, filter - as Duplicate Tab copies
     if (added == NULL)
         return FALSE;
     added->TreeState = DupStr(moved->TreeState); // feature 454: the tab keeps its tree roots (FR-022)
@@ -641,7 +657,7 @@ BOOL CFilesWindow::MoveTabToOtherPanel(int index)
     // login failed - the error was shown): then the location lives on only here - the move is undone
     // like a refused leave, the tab stays here
     int atNew = FindPanelTab(&other->Tabs, added);
-    if (atNew < 0 || !SalTabLocationsSame(added->Location, rec.Location))
+    if (atNew < 0 || !SalTabLocationsSame(added->Location, movedLocation.Get()))
     {
         TakeTabBackFromOther(other, added, otherPrev);
         UpdateTabStrip();
@@ -696,13 +712,12 @@ void CFilesWindow::NewTabAsOtherPanel()
         return;
     CaptureActiveTab();
     CPanelTab* cur = Tabs.Active();
-    CSalTabRecord rec;
-    SalTabRecordInit(&rec);
-    if (cur != NULL)
-        rec = *(const CSalTabRecord*)cur;
-    lstrcpyn(rec.Location, src->Location, SAL_TAB_LOCATION_MAX);
+    std::unique_ptr<CSalTabRecord> rec = NewTabRecord(cur);
+    if (rec == NULL)
+        return;
+    lstrcpyn(rec->Location, src->Location, SAL_TAB_LOCATION_MAX);
     int newIndex = Tabs.Count();
-    if (Tabs.Add(rec, -1) == NULL)
+    if (Tabs.Add(*rec, -1) == NULL)
         return;
     if (!SwitchToTab(newIndex))
         Tabs.Remove(newIndex);
@@ -781,9 +796,10 @@ void CFilesWindow::SetTabsEnabled(BOOL on)
     CALL_STACK_MESSAGE2("CFilesWindow::SetTabsEnabled(%d)", on);
     if (Tabs.Count() == 0) // cannot happen (the constructor adds the first tab); be safe
     {
-        CSalTabRecord rec;
-        SalTabRecordInit(&rec);
-        CPanelTab* tab = Tabs.Add(rec, -1);
+        std::unique_ptr<CSalTabRecord> rec = NewTabRecord(NULL);
+        if (rec == NULL)
+            return;
+        CPanelTab* tab = Tabs.Add(*rec, -1);
         if (tab == NULL)
             return;
         Tabs.ActiveIndex = 0;
@@ -826,8 +842,13 @@ void CFilesWindow::OpenIndexInNewTab(int index)
     CFileData* file = &Dirs->At(index);
     BOOL isUpDir = (index == 0 && strcmp(file->Name, "..") == 0);
 
-    char loc[SAL_TAB_LOCATION_MAX];
-    loc[0] = 0;
+    CSalHeapArray<char, SAL_TAB_LOCATION_MAX> locBuf;
+    char* loc = locBuf.Get();
+    if (loc == NULL)
+    {
+        TRACE_E(LOW_MEMORY);
+        return;
+    }
     if (Is(ptDisk) || Is(ptZIPArchive))
     {
         GetGeneralPath(loc, SAL_TAB_LOCATION_MAX, TRUE);
@@ -858,12 +879,11 @@ void CFilesWindow::OpenIndexInNewTab(int index)
 
     CaptureActiveTab();
     CPanelTab* cur = Tabs.Active();
-    CSalTabRecord rec;
-    SalTabRecordInit(&rec);
-    if (cur != NULL)
-        rec = *(const CSalTabRecord*)cur; // the same view, sort and filter as here
-    lstrcpyn(rec.Location, loc, SAL_TAB_LOCATION_MAX);
-    CPanelTab* tab = Tabs.Add(rec, -1);
+    std::unique_ptr<CSalTabRecord> rec = NewTabRecord(cur); // the same view, sort and filter as here
+    if (rec == NULL)
+        return;
+    lstrcpyn(rec->Location, loc, SAL_TAB_LOCATION_MAX);
+    CPanelTab* tab = Tabs.Add(*rec, -1);
     if (tab != NULL)
         tab->Visited = FALSE; // opened when first activated; the current tab stays active
     UpdateTabStrip();

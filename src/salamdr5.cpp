@@ -34,7 +34,7 @@ HANDLE CPFirstStart = NULL;    // event for starting the first check-path thread
 HANDLE CPFirstEnd = NULL;      // event for testing the termination of the first check-path thread
 DWORD CPFirstExit;             // replacement for theexit code of the first check-path thread (it is not terminated)
 
-char CheckPathRootWithRetryMsgBox[MAX_PATH] = ""; // root of the drive (including UNC) for which the "drive not ready" message box with Retry+Cancel buttons is displayed (used for automatic Retry after inserting media into the drive)
+char CheckPathRootWithRetryMsgBox[SAL_MAX_PATH_UTF8] = ""; // root of the drive (including UNC) for which the "drive not ready" message box with Retry+Cancel buttons is displayed (used for automatic Retry after inserting media into the drive)
 HWND LastDriveSelectErrDlgHWnd = NULL;            // "drive not ready" dialog with Retry+Cancel buttons (used for automatic Retry after inserting media into the drive)
 
 DWORD WINAPI ThreadCheckPathF(void* param);
@@ -244,7 +244,7 @@ unsigned ThreadCheckPathFBody(void* param) // directory accessibility test
 {
     CALL_STACK_MESSAGE1("ThreadCheckPathFBody()");
     int i = (int)(INT_PTR)param;
-    char threadPath[SAL_MAX_PATH_UTF8 + 8]; // long-path capable (feature 010); default 1MB thread stack
+    CSalHeapString threadPath; // feature 525: this thread's own copy, of any length (98 KB were on its stack)
 
     SetThreadNameInVCAndTrace("CheckPath");
     //  if (i == 0) TRACE_I("First check-path thread: Begin");
@@ -267,12 +267,12 @@ CPF_AGAIN:
     }
     //  TRACE_I("Testing path " << ThreadPath);
 
-    strcpy(threadPath, ThreadPath);
+    BOOL threadPathOK = threadPath.Copy(ThreadPath);
     ThreadCheckState[i] |= ctsCanTerminate; // the main thread can now terminate
 
     // it can hang here, which is why we do all this circus around it
-    DWORD error;
-    BOOL threadValid = SalTestPathAccessible(threadPath, &error);
+    DWORD error = ERROR_NOT_ENOUGH_MEMORY; // low memory: reported as the result, the main thread waits for one
+    BOOL threadValid = threadPathOK && SalTestPathAccessible(threadPath.Get(), &error);
 
     if (i == 0) // first check-path thread (optimization: runs continuously)
     {
@@ -360,6 +360,9 @@ DWORD SalCheckPath(BOOL echo, const char* path, DWORD err, BOOL postRefresh, HWN
 
     BOOL valid;
     DWORD lastError;
+
+    if (err == ERROR_SUCCESS && strlen(path) >= SAL_MAX_PATH_UTF8)
+        err = ERROR_FILENAME_EXCED_RANGE; // feature 525: no path Windows opens; never test a cut one
 
 RETRY:
 
@@ -482,12 +485,11 @@ RETRY:
                 if (exit == STILL_ACTIVE) // handle termination via ESC
                 {
                     // after 3 seconds display the "ESC to cancel" window
-                    char buf[MAX_PATH + 100];
+                    CSalHeapString waitText; // feature 525: the whole path
                     // feature 069 (F-P2-04): UTF-8 path in the message, so the
                     // template must be UTF-8 as well (see fileswn3.cpp)
-                    _snprintf_s(buf, _TRUNCATE, LoadStrU8(IDS_CHECKINGPATHESC), path); // path may exceed the buffer (long paths, feature 010)
-                    SalU8TrimIncompleteTail(buf); // see the note in fileswn3.cpp
-                    CreateSafeWaitWindow(buf, NULL, 4800 + 200, TRUE, NULL);
+                    waitText.Printf(LoadStrU8(IDS_CHECKINGPATHESC), path);
+                    CreateSafeWaitWindow(waitText.Text(), NULL, 4800 + 200, TRUE, NULL);
 
                     while (1)
                     {
@@ -576,13 +578,14 @@ RETRY:
 
         case ERROR_NOT_READY:
         {
-            char text[100 + MAX_PATH];
-            char drive[MAX_PATH];
+            char drive[SAL_ROOT_PATH_SIZE]; // a drive letter or a share's root
+            const char* shownDrive = drive;
+            CSalHeapString mountPoint; // feature 525: a mount point is shown whole
             UINT drvType;
             if (path[0] == '\\' && path[1] == '\\')
             {
                 drvType = DRIVE_REMOTE;
-                GetRootPath(drive, path);
+                GetRootPath(drive, path, _countof(drive));
                 drive[strlen(drive) - 1] = 0; // we do not want the last '\\'
             }
             else
@@ -593,17 +596,18 @@ RETRY:
             }
             if (drvType != DRIVE_REMOTE)
             {
-                GetCurrentLocalReparsePoint(path, CheckPathRootWithRetryMsgBox);
-                if (strlen(CheckPathRootWithRetryMsgBox) > 3)
+                GetCurrentLocalReparsePoint(path, CheckPathRootWithRetryMsgBox, NULL, _countof(CheckPathRootWithRetryMsgBox));
+                if (strlen(CheckPathRootWithRetryMsgBox) > 3 && mountPoint.Copy(CheckPathRootWithRetryMsgBox))
                 {
-                    lstrcpyn(drive, CheckPathRootWithRetryMsgBox, MAX_PATH);
-                    SalPathRemoveBackslash(drive);
+                    SalPathRemoveBackslash(mountPoint.Get());
+                    shownDrive = mountPoint.Get();
                 }
             }
             else
-                GetRootPath(CheckPathRootWithRetryMsgBox, path);
-            _snprintf_s(text, _TRUNCATE, LoadStr(IDS_NODISKINDRIVE), drive);
-            int msgboxRes = (int)CDriveSelectErrDlg(parent, text, path).Execute();
+                GetRootPath(CheckPathRootWithRetryMsgBox, path, _countof(CheckPathRootWithRetryMsgBox));
+            CSalHeapString driveText;
+            driveText.Printf(LoadStrU8(IDS_NODISKINDRIVE), shownDrive); // the dialog shows UTF-8
+            int msgboxRes = (int)CDriveSelectErrDlg(parent, driveText.Text(), path).Execute();
             CheckPathRootWithRetryMsgBox[0] = 0;
             UpdateWindow(MainWindow->HWindow);
             if (msgboxRes == IDRETRY)
@@ -767,12 +771,12 @@ _CHECK_AGAIN:
 BOOL SalParsePath(HWND parent, char* path, int& type, BOOL& isDir, char*& secondPart,
                   const char* errorTitle, char* nextFocus, BOOL curPathIsDiskOrArchive,
                   const char* curPath, const char* curArchivePath, int* error,
-                  int pathBufSize)
+                  int pathBufSize, int nextFocusSize)
 {
     CALL_STACK_MESSAGE7("SalParsePath(%s, , , , %s, , %d, %s, %s, , %d)", path, errorTitle,
                         curPathIsDiskOrArchive, curPath, curArchivePath, pathBufSize);
 
-    char errBuf[3 * MAX_PATH + 300];
+    CSalHeapString errBuf; // feature 525: the whole path and the reason behind it (the reason was cut away)
     type = -1;
     secondPart = NULL;
     isDir = FALSE;
@@ -791,8 +795,8 @@ PARSE_AGAIN:
         int fsNameIndex;
         if (!Plugins.IsPluginFS(fsName, index, fsNameIndex))
         {
-            _snprintf_s(errBuf, _TRUNCATE, LoadStrU8(IDS_PATHERRORFORMAT), path, LoadStrU8(IDS_NOTPLUGINFS)); // path may exceed the buffer (long paths, feature 027; sibling at :910 was already hardened)
-            SalMessageBox(parent, errBuf, errorTitle, MB_OK | MB_ICONEXCLAMATION);
+            errBuf.Printf(LoadStrU8(IDS_PATHERRORFORMAT), path, LoadStrU8(IDS_NOTPLUGINFS));
+            SalMessageBox(parent, errBuf.Get() != NULL ? errBuf.Get() : LoadStrU8(IDS_NOTPLUGINFS), errorTitle, MB_OK | MB_ICONEXCLAMATION);
             if (error != NULL)
                 *error = SPP_NOTPLUGINFS;
             return FALSE;
@@ -819,7 +823,7 @@ PARSE_AGAIN:
                     l = (int)(s - path);
                 else
                     l = (int)strlen(path);
-                if (l < MAX_PATH)
+                if (l < nextFocusSize)
                 {
                     memcpy(nextFocus, path, l);
                     nextFocus[l] = 0;
@@ -875,8 +879,8 @@ PARSE_AGAIN:
                 backslashAtEnd = TRUE;
             }
 
-            char root[MAX_PATH];
-            GetRootPath(root, path);
+            char root[SAL_ROOT_PATH_SIZE];
+            GetRootPath(root, path, _countof(root));
 
             // we do not test network paths if they were recently accessed
             BOOL tryNet = !curPathIsDiskOrArchive || curPath == NULL || !HasTheSameRootPath(root, curPath);
@@ -1014,8 +1018,8 @@ PARSE_AGAIN:
             }
         }
 
-        _snprintf_s(errBuf, _TRUNCATE, LoadStrU8(IDS_PATHERRORFORMAT), path, text); // path may exceed the buffer (long paths, feature 010)
-        SalMessageBox(parent, errBuf, errorTitle, MB_OK | MB_ICONEXCLAMATION);
+        errBuf.Printf(LoadStrU8(IDS_PATHERRORFORMAT), path, text);
+        SalMessageBox(parent, errBuf.Get() != NULL ? errBuf.Get() : text, errorTitle, MB_OK | MB_ICONEXCLAMATION);
         if (backslashAtEnd || mustBePath)
             SalPathAddBackslash(path, pathBufSize);
         return FALSE;
@@ -1026,14 +1030,22 @@ BOOL SalSplitWindowsPath(HWND parent, const char* title, const char* errorTitle,
                          char* path, char* secondPart, BOOL pathIsDir, BOOL backslashAtEnd,
                          const char* dirName, const char* curDiskPath, char*& mask)
 {
-    char root[MAX_PATH];
-    GetRootPath(root, path);
+    char root[SAL_ROOT_PATH_SIZE];
+    GetRootPath(root, path, _countof(root));
     char* afterRoot = path + strlen(root) - 1;
     if (*afterRoot == '\\')
         afterRoot++;
 
-    char newDirs[SAL_MAX_PATH_UTF8]; // long-path capable (feature 014)
-    char textBuf[2 * MAX_PATH + 200];
+    CSalMaxPathBuffer newDirs; // feature 525: on the heap (98 KB each on the stack before)
+    CSalMaxPathBuffer changesRoot;
+    if (newDirs == NULL || changesRoot == NULL)
+    {
+        TRACE_E(LOW_MEMORY);
+        SalMessageBox(parent, GetErrorText(ERROR_NOT_ENOUGH_MEMORY), errorTitle, MB_OK | MB_ICONEXCLAMATION);
+        if (backslashAtEnd)
+            SalPathAddBackslash(path, SAL_MAX_PATH_UTF8); // as the other errors: back to the dialog with its path
+        return FALSE;
+    }
 
     if (SalSplitGeneralPath(parent, title, errorTitle, selCount, path, afterRoot, secondPart,
                             pathIsDir, backslashAtEnd, dirName, curDiskPath, mask, newDirs, NULL))
@@ -1074,8 +1086,9 @@ BOOL SalSplitWindowsPath(HWND parent, const char* title, const char* errorTitle,
                 }
                 if (invalidPath || !SalCreateDirectory(newDirs, NULL)) // W-backed, long-path capable (feature 027; was ANSI CreateDirectory)
                 {
-                    _snprintf_s(textBuf, _TRUNCATE, LoadStrU8(IDS_CREATEDIRFAILED), newDirs); // long-path capable (feature 014)
-                    SalMessageBox(parent, textBuf, errorTitle, MB_OK | MB_ICONEXCLAMATION);
+                    CSalHeapString textBuf; // the whole path
+                    textBuf.Printf(LoadStrU8(IDS_CREATEDIRFAILED), newDirs.Get());
+                    SalMessageBox(parent, textBuf.Get() != NULL ? textBuf.Get() : GetErrorText(ERROR_NOT_ENOUGH_MEMORY), errorTitle, MB_OK | MB_ICONEXCLAMATION);
                     ok = FALSE;
                     break;
                 }
@@ -1088,7 +1101,6 @@ BOOL SalSplitWindowsPath(HWND parent, const char* title, const char* errorTitle,
 
             // --- refresh non-automatically refreshed directories (takes place after stop-refresh
             // ends, so only after the operation is finished)
-            char changesRoot[SAL_MAX_PATH_UTF8]; // long-path capable (feature 014)
             memmove(changesRoot, path, secondPart - path);
             changesRoot[secondPart - path] = 0;
             // path change - creation of new subdirectories along the path (required even if
@@ -1117,8 +1129,17 @@ BOOL SalSplitGeneralPath(HWND parent, const char* title, const char* errorTitle,
                          SGP_IsTheSamePathF isTheSamePathF)
 {
     mask = NULL;
-    char textBuf[2 * MAX_PATH + 200];
-    char tmpNewDirs[SAL_MAX_PATH_UTF8]; // long-path capable (feature 014)
+    CSalMaxPathBuffer tmpNewDirs; // feature 525: on the heap
+    if (tmpNewDirs == NULL)
+    {
+        TRACE_E(LOW_MEMORY);
+        if (newDirs != NULL)
+            newDirs[0] = 0;
+        SalMessageBox(parent, GetErrorText(ERROR_NOT_ENOUGH_MEMORY), errorTitle, MB_OK | MB_ICONEXCLAMATION);
+        if (backslashAtEnd)
+            SalPathAddBackslash(path, SAL_MAX_PATH_UTF8); // as the other errors: back to the dialog with its path
+        return FALSE;
+    }
     tmpNewDirs[0] = 0;
     if (newDirs != NULL)
         newDirs[0] = 0;
@@ -1197,18 +1218,20 @@ BOOL SalSplitGeneralPath(HWND parent, const char* title, const char* errorTitle,
                     if (Configuration.CnfrmCreatePath) // ask whether the path should be created
                     {
                         BOOL dontShow = FALSE;
-                        _snprintf_s(textBuf, _TRUNCATE, LoadStrU8(IDS_MOVECOPY_CREATEPATH), tmpNewDirs); // long-path capable (feature 014)
+                        CSalHeapString textBuf; // the whole path
+                        BOOL textOK = textBuf.Printf(LoadStrU8(IDS_MOVECOPY_CREATEPATH), tmpNewDirs.Get());
 
                         MSGBOXEX_PARAMS params;
                         memset(&params, 0, sizeof(params));
                         params.HParent = parent;
                         params.Flags = MSGBOXEX_YESNO | MSGBOXEX_ICONQUESTION | MSGBOXEX_SILENT | MSGBOXEX_ESCAPEENABLED | MSGBOXEX_HINT;
                         params.Caption = title;
-                        params.Text = textBuf;
+                        params.Text = textBuf.Text();
                         params.CheckBoxText = LoadStr(IDS_MOVECOPY_CREATEPATH_CNFRM);
                         params.CheckBoxValue = &dontShow;
-                        BOOL cont = (SalMessageBoxEx(&params) != IDYES);
-                        Configuration.CnfrmCreatePath = !dontShow;
+                        BOOL cont = !textOK || SalMessageBoxEx(&params) != IDYES; // low memory: nothing is created unasked
+                        if (textOK)
+                            Configuration.CnfrmCreatePath = !dontShow;
                         if (cont)
                         {
                             char* e = path + strlen(path); // fix 'path' (combination of 'path' and 'mask')
@@ -1692,8 +1715,8 @@ BOOL IsNetworkPath(const char* path)
 {
     if (path[0] != '\\' || path[1] != '\\')
     {
-        char root[MAX_PATH];
-        GetRootPath(root, path);
+        char root[SAL_ROOT_PATH_SIZE];
+        GetRootPath(root, path, _countof(root));
         return SalGetDriveTypeU8(root) == DRIVE_REMOTE;
     }
     else
@@ -2025,38 +2048,23 @@ BOOL GetOurPathInRoamingAPPDATA(char* buf, int bufSize)
     return FALSE;
 }
 
-BOOL CreateOurPathInRoamingAPPDATA(char* buf)
+BOOL CreateOurPathInRoamingAPPDATA(char* buf, int bufSize)
 {
-    static char path[MAX_PATH]; // kept static: this used to be reachable from the
-                                // exception handler, where the stack may be full
     if (buf != NULL)
         buf[0] = 0;
-#ifdef TC_PORTABLE
-    // feature 428: settings\ next to the program (see GetOurPathInRoamingAPPDATA)
-    if (!GetOurPathInRoamingAPPDATA(path))
+    // feature 525: the folder of any length (in MAX_PATH bytes a profile of 87+ CJK letters did not
+    // fit); feature 428: in the portable edition it is settings\ next to the program
+    CSalMaxPathBuffer path;
+    if (path == NULL || !GetOurPathInRoamingAPPDATA(path, path.Size()))
         return FALSE;
-    SalCreateDirectory(path, NULL); // it may exist already (feature 520: no code-page retry)
+    if (buf != NULL && (int)strlen(path) >= bufSize)
+        return FALSE; // refused, never cut
+    // feature 069 (F-P1-08): the same facade the read side uses, so what is created here can be
+    // found again (feature 520: without the code-page retry)
+    SalCreateDirectory(path, NULL); // if it fails (e.g. already exists), we do not care...
     if (buf != NULL)
-        lstrcpyn(buf, path, MAX_PATH);
+        strcpy(buf, path);
     return TRUE;
-#endif
-    WCHAR pathW[MAX_PATH];
-    BOOL gotPath = SHGetFolderPathW(NULL, CSIDL_APPDATA, NULL, 0 /* SHGFP_TYPE_CURRENT */, pathW) == S_OK &&
-                   SalWToU8(pathW, -1, path, MAX_PATH) != 0;
-    if (gotPath)
-    {
-        if (SalPathAppend(path, "Tandem Commander", MAX_PATH))
-        {
-            // feature 069 (F-P1-08): the same facade the read side uses, so what
-            // is created here can be found again (feature 520: without the code-page
-            // retry it had - it could not create anything the wide call could not)
-            SalCreateDirectory(path, NULL); // if it fails (e.g. already exists), we do not care...
-            if (buf != NULL)
-                lstrcpyn(buf, path, MAX_PATH);
-            return TRUE;
-        }
-    }
-    return FALSE;
 }
 
 void SlashesToBackslashesAndRemoveDups(char* path)

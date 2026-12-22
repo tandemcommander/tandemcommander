@@ -2984,15 +2984,18 @@ void CMainWindow::LoadPanelConfig(char* panelPath, CFilesWindow* panel, HKEY hSa
             if (OpenKeyAux(NULL, actKey, PANEL_TABS_REG, tabsKey, TRUE))
             {
                 BOOL first = TRUE;
+                CSalTabRecord* recBuf = (CSalTabRecord*)malloc(sizeof(CSalTabRecord)); // feature 525: 197 KB, not on the stack
+                if (recBuf == NULL)
+                    TRACE_E(LOW_MEMORY);
                 int i;
-                for (i = 0;; i++)
+                for (i = 0; recBuf != NULL; i++)
                 {
                     char name[16];
                     sprintf_s(name, "%d", i);
                     HKEY tabKey;
                     if (!OpenKeyAux(NULL, tabsKey, name, tabKey, TRUE))
                         break;
-                    CSalTabRecord rec;
+                    CSalTabRecord& rec = *recBuf;
                     SalTabRecordInit(&rec);
                     GetValue(tabKey, PANEL_PATH_REG, REG_SZ, rec.Location, SAL_TAB_LOCATION_MAX);
                     if (GetValue(tabKey, PANEL_VIEW_REG, REG_DWORD, &value, sizeof(DWORD)))
@@ -3047,6 +3050,7 @@ void CMainWindow::LoadPanelConfig(char* panelPath, CFilesWindow* panel, HKEY hSa
                     else
                         free(tabTreeState);
                 }
+                free(recBuf);
                 CloseKey(tabsKey);
                 DWORD active = 0;
                 GetValue(actKey, PANEL_ACTIVETAB_REG, REG_DWORD, &active, sizeof(DWORD));
@@ -3247,9 +3251,11 @@ BOOL CMainWindow::LoadConfig(BOOL importingOldConfig, const CCommandLineParams* 
                     // feature 250: every round moves to the next entry and closes this one - an entry
                     // without readable masks (or one that cannot be created) is skipped; it used to be
                     // re-opened forever and the start-up never ended
-                    char masks[MAX_PATH];
+                    // feature 525: the capacity of a mask group - SaveConfig writes the masks whole; a
+                    // MAX_PATH buffer failed for longer ones (a box) and the entry was lost
+                    char masks[MAX_GROUPMASK];
                     CHighlightMasksItem* item = NULL;
-                    if (GetValue(hSubKey, SALAMANDER_HLT_ITEM_MASKS, REG_SZ, masks, MAX_PATH))
+                    if (GetValue(hSubKey, SALAMANDER_HLT_ITEM_MASKS, REG_SZ, masks, MAX_GROUPMASK))
                     {
                         item = new CHighlightMasksItem();
                         if (item == NULL || !item->Set(masks))
@@ -4582,8 +4588,10 @@ BOOL CMainWindow::LoadConfig(BOOL importingOldConfig, const CCommandLineParams* 
         // feature 012: a saved panel path may exceed MAX_PATH; load it into
         // long-path buffers so the panel returns to a long-path directory on
         // restart (the registry stores the full path; the restore truncated it)
-        char leftPanelPath[SAL_MAX_PATH_UTF8];
-        char rightPanelPath[SAL_MAX_PATH_UTF8];
+        // (feature 525: static, not on the heap - this runs once, in the main thread, and a failed
+        // allocation here would start the panels with defaults that the exit then saves)
+        static char leftPanelPath[SAL_MAX_PATH_UTF8];
+        static char rightPanelPath[SAL_MAX_PATH_UTF8];
         if (!SalGetSystemDirectoryU8(leftPanelPath, MAX_PATH) || leftPanelPath[0] == 0 || leftPanelPath[1] != ':')
             strcpy(leftPanelPath, "C:\\"); // feature 520 (review 1): never index DefaultDir by an empty path
         strcpy(rightPanelPath, leftPanelPath);

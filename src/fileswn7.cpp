@@ -1975,8 +1975,8 @@ void CFilesWindow::Pack(CFilesWindow* target, int pluginIndex, const char* plugi
         if (end > srcPath && *(end - 1) == '\\')
             end--;
         const char* dir = end;
-        char root[MAX_PATH];
-        GetRootPath(root, srcPath);
+        char root[SAL_ROOT_PATH_SIZE];
+        GetRootPath(root, srcPath, _countof(root));
         const char* min = srcPath + strlen(root);
         while (dir > min && *(dir - 1) != '\\')
             dir--;
@@ -2106,7 +2106,7 @@ _PACK_AGAIN:
         // 'report.') is added to or overwritten as before - nothing new is created. Feature 319: a ':'
         // in the last part ('report:zip') is always refused - NTFS made it an empty file 'report' with
         // the archive hidden in its data stream 'zip.zip' (also when 'report' or the stream existed)
-        BOOL nameOk = SalGetFullName(fileBuf, &errTextID, Is(ptDisk) ? srcPath : NULL, nextFocus, NULL, nameLimit, TRUE);
+        BOOL nameOk = SalGetFullName(fileBuf, &errTextID, Is(ptDisk) ? srcPath : NULL, nextFocus, NULL, nameLimit, TRUE, nextFocusBuf.Size());
         if (nameOk && (SalPackNameHasStreamColon(fileBuf) || (SalPackNameIsNotKeptAsTyped(fileBuf) && !FileExists(fileBuf))))
         {
             errTextID = IDS_PATHISINVALID;
@@ -2475,7 +2475,7 @@ void CFilesWindow::Unpack(CFilesWindow* target, int pluginIndex, const char* plu
             // feature 316: a relative target keeps its leading spaces (as Copy/Move targets do) - the
             // archive ' ssss.zip' offers ' ssss'; trimmed, it unpacked into another folder 'ssss'.
             // A new folder starting with a space is refused by CheckAndCreateDirectory below.
-            if (!SalGetFullName(path, &errTextID, Is(ptDisk) ? arcFolder.Get() : NULL, nextFocus, NULL, pathLimit, TRUE))
+            if (!SalGetFullName(path, &errTextID, Is(ptDisk) ? arcFolder.Get() : NULL, nextFocus, NULL, pathLimit, TRUE, nextFocusBuf.Size()))
             {
                 if (errTextID == IDS_EMPTYNAMENOTALLOWED)
                 {
@@ -2741,10 +2741,19 @@ void CFilesWindow::AcceptChangeOnPathNotification(const char* path, BOOL includi
         // feature 012: long-path capable so the change-refresh match compares
         // the real path, not a 260-char prefix (a false match steered the panel
         // away from a long-path directory)
-        char path1[SAL_MAX_PATH_UTF8];
-        char path2[SAL_MAX_PATH_UTF8];
-        lstrcpyn(path1, path, SAL_MAX_PATH_UTF8);
-        lstrcpyn(path2, GetPath(), SAL_MAX_PATH_UTF8); // for archives this is the path to the archive
+        CSalHeapString path1Buf;
+        CSalHeapString path2Buf;
+        if (!path1Buf.Copy(path) || !path2Buf.Copy(GetPath())) // for archives this is the path to the archive
+        {
+            TRACE_E(LOW_MEMORY); // the paths cannot be compared: a needless refresh rather than a lost change
+            HANDLES(EnterCriticalSection(&TimeCounterSection));
+            int t1 = MyTimeCounter++;
+            HANDLES(LeaveCriticalSection(&TimeCounterSection));
+            PostMessage(HWindow, WM_USER_REFRESH_DIR, 0, t1);
+            return;
+        }
+        char* path1 = path1Buf.Get();
+        char* path2 = path2Buf.Get();
         SalPathRemoveBackslash(path1);
         SalPathRemoveBackslash(path2);
         int len1 = (int)strlen(path1);
@@ -2767,7 +2776,7 @@ void CFilesWindow::AcceptChangeOnPathNotification(const char* path, BOOL includi
         {
             // feature 454 (FR-038): a tree shows folders below its root - a change anywhere below it
             // (an operation reports the item's own folder) refreshes the tree
-            lstrcpyn(path1, path, SAL_MAX_PATH_UTF8);
+            strcpy(path1, path); // the buffer was made for it
             SalPathRemoveBackslash(path1);
             int len2 = (int)strlen(path2);
             int n2 = 0;

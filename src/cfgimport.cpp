@@ -823,7 +823,6 @@ CCfgImpRun::CCfgImpRun() : Sources(8, 8), Groups(16, 16)
     SnapshotTruncated = FALSE;
     memset(&Passwords, 0, sizeof(Passwords));
     Passwords.Policy = SALIMPORT_PWD_SCRAMBLED_ONLY;
-    BackupFile[0] = 0;
     Automation = FALSE;
     ApplyDone = FALSE;
     SourceProgramRuns = FALSE;
@@ -1085,7 +1084,7 @@ BOOL CCfgImpRun::NeedsConsent()
 }
 
 // research R11: %APPDATA%\Tandem Commander\Settings backups\before-import-<stamp>[-n].reg (UTF-8 path)
-static BOOL CfgImpMakeBackupName(char* buf, int size)
+static BOOL CfgImpMakeBackupName(CSalHeapString& name)
 {
     WCHAR dir[2 * MAX_PATH];
 #ifdef TC_PORTABLE
@@ -1126,7 +1125,14 @@ static BOOL CfgImpMakeBackupName(char* buf, int size)
             swprintf_s(file, L"%s\\before-import-%04u%02u%02u-%02u%02u%02u-%d.reg", dir, st.wYear, st.wMonth,
                        st.wDay, st.wHour, st.wMinute, st.wSecond, n);
         if (GetFileAttributesW(file) == INVALID_FILE_ATTRIBUTES)
-            return SalWToU8(file, -1, buf, size) != 0;
+        {
+            // feature 525: whole (it was 519 bytes - a folder of CJK letters refused the import)
+            char* fileU8 = SalWToU8Alloc(file);
+            if (fileU8 == NULL)
+                return FALSE;
+            name.Adopt(fileU8, strlen(fileU8) + 1);
+            return TRUE;
+        }
     }
     return FALSE;
 }
@@ -1156,10 +1162,10 @@ BOOL CCfgImpRun::Apply(HWND parent, char* err, int errSize)
     // the backup is the configuration as it is now: saved first (the import saves everything at
     // its end anyway), so that a restore brings back also what this session changed
     MainWindow->SaveConfig(parent);
-    if (!CfgImpMakeBackupName(BackupFile, (int)sizeof(BackupFile)) ||
-        !ExportConfiguration(parent, BackupFile, TRUE))
+    if (!CfgImpMakeBackupName(BackupFile) ||
+        !ExportConfiguration(parent, BackupFile.Text(), TRUE))
     {
-        BackupFile[0] = 0;
+        BackupFile.Free();
         lstrcpyn(err, LoadStrU8(IDS_CFGIMP_BACKUPERR), errSize);
         return FALSE;
     }
@@ -1283,12 +1289,13 @@ char* CCfgImpRun::BuildText(BOOL result)
             }
         }
     }
-    if (result && BackupFile[0] != 0)
+    if (result && BackupFile.Text()[0] != 0)
     {
-        _snprintf_s(buf, _TRUNCATE, LoadStrU8(IDS_CFGIMP_BACKUPDONE), BackupFile);
-        t.AppendLine(buf);
-        _snprintf_s(buf, _TRUNCATE, LoadStrU8(IDS_CFGIMP_RESTORE), BackupFile);
-        t.AppendLine(buf);
+        CSalHeapString line; // feature 525: the path whole
+        if (line.Printf(LoadStrU8(IDS_CFGIMP_BACKUPDONE), BackupFile.Text()))
+            t.AppendLine(line.Text());
+        if (line.Printf(LoadStrU8(IDS_CFGIMP_RESTORE), BackupFile.Text()))
+            t.AppendLine(line.Text());
         t.AppendLine(LoadStrU8(IDS_CFGIMP_RESULT_SAVED));
     }
     else if (!result)
@@ -2217,33 +2224,29 @@ static BOOL CfgImpCopyMenuItem(CSalCfgImpMenuItem* dst, const CSalCfgImpMenuItem
 }
 
 // the reason a menu item's command should be checked (0 = none); 'prog' gets the program
-static int CfgImpFlagCommand(const char* command, char* prog, int progSize)
+static int CfgImpFlagCommand(const char* command, CSalHeapString& prog)
 {
-    prog[0] = 0;
+    prog.Free();
     if (command == NULL || *command == 0)
         return 0;
     int flag = CfgImpFlagPath(command);
     if (flag != 0)
         return flag;
     // an absolute program path without variables that does not exist
+    // feature 525: of any length (one of MAX_PATH bytes or more was not checked)
     const char* s = command;
-    char path[MAX_PATH];
+    CSalHeapString pathBuf;
+    if (!pathBuf.Copy(*s == '"' ? s + 1 : s))
+    {
+        TRACE_E(LOW_MEMORY); // not checked
+        return 0;
+    }
+    char* path = pathBuf.Get();
     if (*s == '"')
     {
-        const char* e = strchr(s + 1, '"');
-        int l = e != NULL ? (int)(e - s - 1) : (int)strlen(s + 1);
-        if (l >= MAX_PATH)
-            return 0;
-        memcpy(path, s + 1, l);
-        path[l] = 0;
-    }
-    else
-    {
-        // feature 516 (review 3): commands over MAX_PATH bytes reach this now - a cut path would be
-        // reported as a missing program; such a command is not checked (as the quoted one above)
-        if (strlen(s) >= MAX_PATH)
-            return 0;
-        strcpy(path, s);
+        char* e = strchr(path, '"');
+        if (e != NULL)
+            *e = 0;
     }
     if (strchr(path, '$') != NULL || strchr(path, '%') != NULL)
         return 0;
@@ -2259,7 +2262,7 @@ static int CfgImpFlagCommand(const char* command, char* prog, int progSize)
         return 0;
     if (SalGetFileAttributes(path) == INVALID_FILE_ATTRIBUTES)
     {
-        lstrcpyn(prog, path, progSize);
+        prog.Swap(pathBuf);
         return IDS_CFGIMP_LN_NOPROGRAM;
     }
     return 0;
@@ -2275,11 +2278,11 @@ static void CfgImpMenuLine(CCfgImpGroup* g, int kind, const CSalCfgImpMenuItem* 
         int i;
         for (i = start; i < end; i++)
         {
-            char prog[MAX_PATH];
-            int flag = CfgImpFlagCommand(items[i].Command, prog, MAX_PATH);
+            CSalHeapString prog;
+            int flag = CfgImpFlagCommand(items[i].Command, prog);
             if (flag == IDS_CFGIMP_LN_NOPROGRAM)
             {
-                CfgImpAddLineF(g, CFGIMP_LINE_FLAGGED, flag, name, prog);
+                CfgImpAddLineF(g, CFGIMP_LINE_FLAGGED, flag, name, prog.Text());
                 return;
             }
             if (flag != 0)
@@ -2551,8 +2554,7 @@ static BOOL CfgImpPlanViewers(CCfgImpRun* run, CCfgImpGroup* g, CCfgImpSrcPlugin
         // reported as "replaced" (FR-010c: only with consent)
         int count = l < 2 ? data->Viewers[l]->Count : data->Editors->Count;
         int insertAt = count;
-        char catchAll[2 * MAX_PATH];
-        catchAll[0] = 0;
+        CSalHeapString catchAll; // feature 525: holds a command's path, whole
         int i;
         for (i = 0; i < count; i++)
         {
@@ -2564,9 +2566,9 @@ static BOOL CfgImpPlanViewers(CCfgImpRun* run, CCfgImpGroup* g, CCfgImpSrcPlugin
                 if (l < 2 && data->Viewers[l]->At(i)->ViewerType != VIEWER_EXTERNAL)
                     cmd = NULL; // the internal viewer or a plug-in: the masks name the row
                 if (cmd != NULL && *cmd != 0)
-                    SalCfgImpFormatText(catchAll, (int)sizeof(catchAll), "%s: %s", m, cmd);
+                    catchAll.Printf("%s: %s", m, cmd);
                 else
-                    SalCfgImpCopyText(catchAll, (int)sizeof(catchAll), m);
+                    catchAll.Copy(m);
                 break;
             }
         }
@@ -2586,7 +2588,7 @@ static BOOL CfgImpPlanViewers(CCfgImpRun* run, CCfgImpGroup* g, CCfgImpSrcPlugin
                 const char* m = l < 2 ? data->Viewers[l]->At(j)->Masks->GetMasksString() : data->Editors->At(j)->Masks->GetMasksString();
                 covered = SalCfgImpMasksKey(m, k2, MAX_PATH) && strcmp(k2, key) == 0;
             }
-            char label[2 * MAX_PATH];
+            CSalHeapString label; // feature 525: holds a command's path, whole
             if (r->Type < 0 && l < 2)
             {
                 int srcIndex = -r->Type - 1;
@@ -2594,14 +2596,13 @@ static BOOL CfgImpPlanViewers(CCfgImpRun* run, CCfgImpGroup* g, CCfgImpSrcPlugin
                 const char* srcName = (srcIndex >= 0 && srcIndex < sp->Count && sp->Items[srcIndex].Name[0] != 0) ? sp->Items[srcIndex].Name : srcDll;
                 int tc = CfgImpFindTCPlugin(srcDll);
                 CPluginData* p = tc >= 0 ? Plugins.Get(tc) : NULL;
-                _snprintf_s(label, _TRUNCATE, "%s: %s", r->Masks, srcName);
                 if (p == NULL || !p->SupportViewer)
                 {
                     CfgImpAddLineF(g, CFGIMP_LINE_SKIPPED, IDS_CFGIMP_LN_NOPLUGIN, r->Masks, srcName);
                     continue;
                 }
                 r->Type = -(tc + 1);
-                _snprintf_s(label, _TRUNCATE, "%s: %s", r->Masks, p->Name);
+                label.Printf("%s: %s", r->Masks, p->Name);
             }
             else if (l < 2 && r->Type != VIEWER_EXTERNAL && r->Type != VIEWER_INTERNAL)
             {
@@ -2609,12 +2610,12 @@ static BOOL CfgImpPlanViewers(CCfgImpRun* run, CCfgImpGroup* g, CCfgImpSrcPlugin
                 continue;
             }
             else if (r->Command[0] != 0)
-                _snprintf_s(label, _TRUNCATE, "%s: %s", r->Masks, r->Command);
+                label.Printf("%s: %s", r->Masks, r->Command);
             else
-                lstrcpyn(label, r->Masks, (int)sizeof(label));
+                label.Copy(r->Masks);
             if (covered)
             {
-                CfgImpAddLineF(g, CFGIMP_LINE_PRESENT, IDS_CFGIMP_LN_COVERED, label);
+                CfgImpAddLineF(g, CFGIMP_LINE_PRESENT, IDS_CFGIMP_LN_COVERED, label.Text());
                 continue;
             }
             if (l < 2)
@@ -2654,16 +2655,16 @@ static BOOL CfgImpPlanViewers(CCfgImpRun* run, CCfgImpGroup* g, CCfgImpSrcPlugin
                 }
             }
             insertAt++;
-            char prog[MAX_PATH];
-            int flag = r->Type == VIEWER_EXTERNAL || l == 2 ? CfgImpFlagCommand(r->Command, prog, MAX_PATH) : 0;
-            if (catchAll[0] != 0)
-                CfgImpAddLineF(g, CFGIMP_LINE_REPLACED, IDS_CFGIMP_LN_BEFORECATCHALL, label, catchAll);
+            CSalHeapString prog;
+            int flag = r->Type == VIEWER_EXTERNAL || l == 2 ? CfgImpFlagCommand(r->Command, prog) : 0;
+            if (catchAll.Text()[0] != 0)
+                CfgImpAddLineF(g, CFGIMP_LINE_REPLACED, IDS_CFGIMP_LN_BEFORECATCHALL, label.Text(), catchAll.Text());
             if (flag == IDS_CFGIMP_LN_NOPROGRAM)
-                CfgImpAddLineF(g, CFGIMP_LINE_FLAGGED, flag, label, prog);
+                CfgImpAddLineF(g, CFGIMP_LINE_FLAGGED, flag, label.Text(), prog.Text());
             else if (flag != 0)
-                CfgImpAddLineF(g, CFGIMP_LINE_FLAGGED, flag, label);
-            else if (catchAll[0] == 0)
-                g->AddLine(CFGIMP_LINE_ADDED, label);
+                CfgImpAddLineF(g, CFGIMP_LINE_FLAGGED, flag, label.Text());
+            else if (catchAll.Text()[0] == 0)
+                g->AddLine(CFGIMP_LINE_ADDED, label.Text());
         }
         if (stop != 0)
             g->AddLine(CFGIMP_LINE_SKIPPED, LoadStrU8(IDS_CFGIMP_LN_STOPPED));
@@ -3976,7 +3977,7 @@ public:
 
 struct CCfgImpIgnore
 {
-    char Path[MAX_PATH];
+    CSalHeapString Path; // feature 525: of any length, as the Find dialog's own list
     BOOL Enabled;
 };
 
@@ -3984,7 +3985,7 @@ class CCfgImpFindData : public CCfgImpGroupData
 {
 public:
     TIndirectArray<CFindOptionsItem> Items; // saved searches to add
-    TDirectArray<CCfgImpIgnore> Ignore;     // ignore-list paths to add
+    TIndirectArray<CCfgImpIgnore> Ignore;   // ignore-list paths to add
     CCfgImpFindData() : Items(4, 4), Ignore(4, 4) {}
 };
 
@@ -4073,7 +4074,7 @@ static BOOL CfgImpPlanFind(CCfgImpRun* run, CCfgImpGroup* g)
         if (k == NULL)
             break;
         const char* path = SalCfgGetString(k, "Path");
-        if (path == NULL || path[0] == 0 || (int)strlen(path) >= MAX_PATH)
+        if (path == NULL || path[0] == 0)
         {
             CfgImpAddLineF(g, CFGIMP_LINE_SKIPPED, IDS_CFGIMP_LN_INCOMPLETE, name);
             continue;
@@ -4085,19 +4086,25 @@ static BOOL CfgImpPlanFind(CCfgImpRun* run, CCfgImpGroup* g)
         for (j = 0; j < CCfgImpFindAccess::IgnoreCount(&FindIgnore) && !present; j++)
             present = SalPathEqualOrdinalCI(CCfgImpFindAccess::IgnorePath(&FindIgnore, j), path);
         for (j = 0; j < data->Ignore.Count && !present; j++)
-            present = SalPathEqualOrdinalCI(data->Ignore[j].Path, path);
+            present = SalPathEqualOrdinalCI(data->Ignore[j]->Path.Text(), path);
         if (present)
         {
             g->AddLine(CFGIMP_LINE_PRESENT, path);
             continue;
         }
-        CCfgImpIgnore ig;
-        lstrcpyn(ig.Path, path, MAX_PATH);
-        ig.Enabled = enabled != 0;
+        CCfgImpIgnore* ig = new CCfgImpIgnore;
+        if (ig == NULL || !ig->Path.Copy(path))
+        {
+            TRACE_E(LOW_MEMORY);
+            delete ig;
+            return FALSE;
+        }
+        ig->Enabled = enabled != 0;
         data->Ignore.Add(ig);
         if (!data->Ignore.IsGood())
         {
             data->Ignore.ResetState();
+            delete ig;
             return FALSE;
         }
         g->AddLine(CFGIMP_LINE_ADDED, path);
@@ -4123,7 +4130,7 @@ static BOOL CfgImpApplyFind(CCfgImpRun* run, CCfgImpGroup* g)
     }
     int i;
     for (i = 0; i < data->Ignore.Count && ok; i++)
-        ok = FindIgnore.AddUnique(data->Ignore[i].Enabled, data->Ignore[i].Path);
+        ok = FindIgnore.AddUnique(data->Ignore[i]->Enabled, data->Ignore[i]->Path.Text());
     return ok;
 }
 

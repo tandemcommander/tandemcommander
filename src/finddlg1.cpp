@@ -1031,12 +1031,11 @@ CFoundFilesListView::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 {
                     BOOL ok = FALSE;
                     CFoundFilesData* f = (index >= 0 && index < count) ? Data[index] : NULL;
-                    char fileName[MAX_PATH];
+                    CSalPathBuf fileName; // feature 525: of any length (a longer one was compared cut and never found)
                     if (f != NULL && f->Path != NULL && f->Name != NULL)
                     {
-                        lstrcpyn(fileName, f->Path, MAX_PATH);
-                        SalPathAppend(fileName, f->Name, MAX_PATH);
-                        if (SalNameEqualOrdinalCI(fileName, -1, FileNamesEnumData.LastFileName, -1)) // feature 092: the file system's identity rule
+                        if (fileName.Set(f->Path) && fileName.AppendComponent(f->Name) &&
+                            SalNameEqualOrdinalCI(fileName.Get(), -1, FileNamesEnumData.LastFileName, -1)) // feature 092: the file system's identity rule
                         {
                             ok = TRUE;
                             indexNotFound = FALSE;
@@ -1050,9 +1049,8 @@ CFoundFilesListView::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                             f = Data[i];
                             if (f->Path != NULL && f->Name != NULL)
                             {
-                                lstrcpyn(fileName, f->Path, MAX_PATH);
-                                SalPathAppend(fileName, f->Name, MAX_PATH);
-                                if (SalNameEqualOrdinalCI(fileName, -1, FileNamesEnumData.LastFileName, -1))
+                                if (fileName.Set(f->Path) && fileName.AppendComponent(f->Name) &&
+                                    SalNameEqualOrdinalCI(fileName.Get(), -1, FileNamesEnumData.LastFileName, -1))
                                     break;
                             }
                         }
@@ -1200,10 +1198,12 @@ CFoundFilesListView::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             if (FileNamesEnumData.Found)
             {
                 CFoundFilesData* f = Data[index];
-                if (f->Path != NULL && f->Name != NULL)
+                CSalPathBuf fullName; // feature 525: a path over 259 bytes was handed to the viewer cut
+                if (f->Path != NULL && f->Name != NULL &&
+                    fullName.Set(f->Path) && fullName.AppendComponent(f->Name) &&
+                    fullName.Length() < (int)sizeof(FileNamesEnumData.FileName))
                 {
-                    lstrcpyn(FileNamesEnumData.FileName, f->Path, MAX_PATH);
-                    SalPathAppend(FileNamesEnumData.FileName, f->Name, MAX_PATH);
+                    strcpy(FileNamesEnumData.FileName, fullName.Get());
                     FileNamesEnumData.LastFileIndex = index;
                 }
                 else // should never happen
@@ -2597,9 +2597,15 @@ void CFindDialog::UpdateInternalViewerData()
 void CFindDialog::OnViewFile(BOOL alternate)
 {
     CALL_STACK_MESSAGE2("CFindDialog::OnViewFile(%d)", alternate);
-    char longName[SAL_MAX_PATH_UTF8]; // long-path capable (feature 004)
+    CSalMaxPathBuffer longName; // long-path capable (feature 004)
+    if (longName.Get() == NULL)
+    {
+        TRACE_E(LOW_MEMORY);
+        SalMessageBox(HWindow, GetErrorText(ERROR_NOT_ENOUGH_MEMORY), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+        return;
+    }
     int viewedIndex = 0;
-    if (!GetFocusedFile(longName, _countof(longName), &viewedIndex))
+    if (!GetFocusedFile(longName, longName.Size(), &viewedIndex))
         return;
 
     if (SalamanderBusy)
@@ -2624,8 +2630,14 @@ void CFindDialog::OnViewFile(BOOL alternate)
 void CFindDialog::OnEditFile()
 {
     CALL_STACK_MESSAGE1("CFindDialog::OnEditFile()");
-    char longName[SAL_MAX_PATH_UTF8]; // long-path capable (feature 004)
-    if (!GetFocusedFile(longName, _countof(longName), NULL))
+    CSalMaxPathBuffer longName; // long-path capable (feature 004)
+    if (longName.Get() == NULL)
+    {
+        TRACE_E(LOW_MEMORY);
+        SalMessageBox(HWindow, GetErrorText(ERROR_NOT_ENOUGH_MEMORY), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+        return;
+    }
+    if (!GetFocusedFile(longName, longName.Size(), NULL))
         return;
 
     if (SalamanderBusy)
@@ -2639,15 +2651,21 @@ void CFindDialog::OnEditFile()
             return;
         }
     }
-    SendMessage(MainWindow->GetActivePanel()->HWindow, WM_USER_EDITFILE, (WPARAM)longName, 0);
+    SendMessage(MainWindow->GetActivePanel()->HWindow, WM_USER_EDITFILE, (WPARAM)longName.Get(), 0);
 }
 
 void CFindDialog::OnViewFileWith()
 {
     CALL_STACK_MESSAGE1("CFindDialog::OnViewFileWith()");
-    char longName[SAL_MAX_PATH_UTF8]; // long-path capable (feature 004)
+    CSalMaxPathBuffer longName; // long-path capable (feature 004)
+    if (longName.Get() == NULL)
+    {
+        TRACE_E(LOW_MEMORY);
+        SalMessageBox(HWindow, GetErrorText(ERROR_NOT_ENOUGH_MEMORY), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+        return;
+    }
     int viewedIndex = 0;
-    if (!GetFocusedFile(longName, _countof(longName), &viewedIndex))
+    if (!GetFocusedFile(longName, longName.Size(), &viewedIndex))
         return;
 
     if (SalamanderBusy)
@@ -2694,8 +2712,14 @@ void CFindDialog::OnViewFileWith()
 void CFindDialog::OnEditFileWith()
 {
     CALL_STACK_MESSAGE1("CFindDialog::OnEditFileWith()");
-    char longName[SAL_MAX_PATH_UTF8]; // long-path capable (feature 004)
-    if (!GetFocusedFile(longName, _countof(longName), NULL))
+    CSalMaxPathBuffer longName; // long-path capable (feature 004)
+    if (longName.Get() == NULL)
+    {
+        TRACE_E(LOW_MEMORY);
+        SalMessageBox(HWindow, GetErrorText(ERROR_NOT_ENOUGH_MEMORY), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+        return;
+    }
+    if (!GetFocusedFile(longName, longName.Size(), NULL))
         return;
 
     if (SalamanderBusy)
@@ -2730,7 +2754,7 @@ void CFindDialog::OnEditFileWith()
             }
         }
         SendMessage(MainWindow->GetActivePanel()->HWindow, WM_USER_EDITFILEWITH,
-                    (WPARAM)longName, (WPARAM)handlerID);
+                    (WPARAM)longName.Get(), (WPARAM)handlerID);
     }
 }
 

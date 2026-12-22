@@ -1264,11 +1264,17 @@ void CMainWindow::PostChangeOnPathNotification(const char* path, BOOL includingS
 
     // add this notification to the array (for later processing)
     CChangeNotifData data;
-    lstrcpyn(data.Path, path, SAL_MAX_PATH_UTF8); // long-path capable (feature 012)
+    data.Path = DupStr(path); // any length (feature 525); freed by WM_USER_DISPACHCHANGENOTIF
     data.IncludingSubdirs = includingSubdirs;
-    ChangeNotifArray.Add(data);
-    if (!ChangeNotifArray.IsGood())
-        ChangeNotifArray.ResetState(); // ignore errors (at worst we won't refresh)
+    if (data.Path != NULL) // ignore errors (at worst we won't refresh)
+    {
+        ChangeNotifArray.Add(data);
+        if (!ChangeNotifArray.IsGood())
+        {
+            ChangeNotifArray.ResetState();
+            free(data.Path);
+        }
+    }
 
     // post a request to distribute path change notifications
     HANDLES(EnterCriticalSection(&TimeCounterSection));
@@ -2192,7 +2198,14 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
         }
 
         // convert PIDL to a path
-        char szPath[2 * MAX_PATH];
+        CSalMaxPathBuffer szPathBuf;
+        if (szPathBuf == NULL)
+        {
+            TRACE_E(LOW_MEMORY);
+            SHChangeNotification_Unlock(hLock);
+            return 0;
+        }
+        char* szPath = szPathBuf.Get();
         szPath[0] = 0; // an empty path means everything changed
         if (ppidl != NULL)
         {
@@ -2219,19 +2232,8 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
                 // so the notified path must be UTF-8 too — the ANSI variant never
                 // matched the IsTheSamePath() gate in IconOverlaysChangedOnPath() on
                 // non-ASCII paths, so asynchronous overlay providers (Tortoise) were
-                // never re-asked there; CP_ACP fallback per the house pattern
-                WCHAR wszPath[2 * MAX_PATH];
-                if (SHGetPathFromIDListW(ppidl[0], wszPath))
-                {
-                    if (SalWToU8(wszPath, -1, szPath, _countof(szPath)) == 0 &&
-                        WideCharToMultiByte(CP_ACP, 0, wszPath, -1, szPath, _countof(szPath), NULL, NULL) == 0)
-                    {
-                        szPath[0] = 0;
-                    }
-                    szPath[_countof(szPath) - 1] = 0;
-                }
-                else
-                    szPath[0] = 0;
+                // never re-asked there; feature 525: a path of any length ("" when there is none)
+                SalGetPathFromIDListU8(ppidl[0], szPath, szPathBuf.Size());
                 break;
             }
             }
@@ -3784,7 +3786,13 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
 
             // feature 172: a wide dialog - the code-page one turned letters outside the code page
             // into '?' (the export failed) and its start folder had to be code page
-            WCHAR fileW[2 * MAX_PATH];
+            CSalHeapArray<WCHAR, SAL_MAX_PATH_W> fileW; // the picked file, any length
+            CSalMaxPathBuffer file;                     // UTF-8 of any name the dialog returns
+            if (fileW == NULL || file == NULL)
+            {
+                TRACE_E(LOW_MEMORY);
+                return 0;
+            }
             lstrcpyW(fileW, L"config_.reg");
 
             BOOL clearKeyBeforeImport = TRUE;
@@ -3806,7 +3814,7 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
             char defDirU8[SAL_MODULE_PATH_U8]; // UTF-8 (069 F-P1-24, 170)
             if (WindowsVistaAndLater)
             {
-                if (!CreateOurPathInRoamingAPPDATA(defDirU8))
+                if (!CreateOurPathInRoamingAPPDATA(defDirU8, _countof(defDirU8)))
                 {
 #ifdef TC_PORTABLE
                     // feature 428 (test review): a portable folder whose settings\ path does not fit
@@ -3836,7 +3844,7 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
             ofn.lpstrFilter = filterW;
             ofn.nFilterIndex = 1;
             ofn.lpstrFile = fileW;
-            ofn.nMaxFile = _countof(fileW);
+            ofn.nMaxFile = fileW.Size();
             ofn.lpstrInitialDir = defDirW;
 
             ofn.Flags = OFN_OVERWRITEPROMPT | OFN_PATHMUSTEXIST | OFN_HIDEREADONLY;
@@ -3845,10 +3853,9 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
             BOOL chosen = SafeGetSaveFileNameW(&ofn);
             if (defDirW != NULL)
                 free(defDirW);
-            char file[3 * _countof(fileW)]; // UTF-8 of any name the dialog returns
-            if (chosen && SalWToU8(fileW, -1, file, sizeof(file)) != 0)
+            if (chosen && SalWToU8(fileW, -1, file, file.Size()) != 0)
             {
-                if (SalGetFullName(file, NULL, NULL, NULL, NULL, sizeof(file)))
+                if (SalGetFullName(file, NULL, NULL, NULL, NULL, file.Size()))
                 {
                     // perform the export; a failure leaves the file as it was (feature 174: it was
                     // deleted - also an older backup the export had not touched)
@@ -4850,11 +4857,16 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
             //}
 
             // if both panels point to the same path, exit
-            char leftPath[2 * MAX_PATH];
-            char rightPath[2 * MAX_PATH];
-            // feature 097: two locations that were cut are not "the same path" because their first 519 bytes are
-            BOOL leftWhole = LeftPanel->GetGeneralPath(leftPath, 2 * MAX_PATH);
-            BOOL rightWhole = RightPanel->GetGeneralPath(rightPath, 2 * MAX_PATH);
+            CSalMaxPathBuffer leftPath;
+            CSalMaxPathBuffer rightPath;
+            if (leftPath == NULL || rightPath == NULL)
+            {
+                TRACE_E(LOW_MEMORY);
+                return 0;
+            }
+            // feature 097: two locations that were cut are not "the same path" because their starts are
+            BOOL leftWhole = LeftPanel->GetGeneralPath(leftPath, leftPath.Size());
+            BOOL rightWhole = RightPanel->GetGeneralPath(rightPath, rightPath.Size());
             if (leftWhole && rightWhole && strcmp(leftPath, rightPath) == 0) // case sensitive; if this condition fails, it's fine
             {
                 SalMessageBox(HWindow, LoadStr(IDS_COMPARE_SAMEPATH), LoadStr(IDS_COMPAREDIRSTITLE), MB_OK | MB_ICONINFORMATION);
@@ -5531,7 +5543,7 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
                 NeedToResentDispachChangeNotif = TRUE;
             else
             {
-                char path[SAL_MAX_PATH_UTF8]; // long-path capable (feature 012)
+                char* path = NULL; // taken over from the array (feature 525)
                 BOOL includingSubdirs;
                 BOOL ok = TRUE;
                 while (1)
@@ -5540,12 +5552,15 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
                     if (ChangeNotifArray.Count > 0)
                     {
                         CChangeNotifData* item = &ChangeNotifArray[ChangeNotifArray.Count - 1];
-                        strcpy(path, item->Path);
+                        path = item->Path;
+                        item->Path = NULL; // ours now (the array may still hold the item after an error)
                         includingSubdirs = item->IncludingSubdirs;
                         ChangeNotifArray.Delete(ChangeNotifArray.Count - 1);
                         if (!ChangeNotifArray.IsGood())
                         {
                             ChangeNotifArray.ResetState();
+                            for (int i = 0; i < ChangeNotifArray.Count; i++)
+                                free(ChangeNotifArray[i].Path);
                             ChangeNotifArray.DestroyMembers();
                             ChangeNotifArray.ResetState();
                             ok = FALSE;
@@ -5588,9 +5603,14 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
                             }
                             LeavePlugin();
                         }
+                        free(path);
+                        path = NULL;
                     }
                     else
-                        break; // end of loop
+                    {
+                        free(path); // NULL, or a path the array could not give up properly
+                        break;      // end of loop
+                    }
                 }
             }
         }
@@ -6799,8 +6819,7 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
         if (SalShExtSharedMemView != NULL) // shared memory is available (we cannot handle cut/copy&paste errors)
         {
             BOOL tmpPasteDone = FALSE;
-            char tgtPath[MAX_PATH];
-            tgtPath[0] = 0;
+            CSalHeapString tgtPath;
             int operation = 0;
             DWORD dataID = -1;
             BOOL locked = SalShExtLockSharedMem();                            // feature 495: bounded
@@ -6829,10 +6848,11 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
                         if (SalShExtSharedMemView->PasteDone) // copy hook supplied the target path for Paste and other data
                         {
                             //                TRACE_I("WM_USER_SALSHEXT_PASTE: copy hook returned: paste done!");
-                            lstrcpyn(tgtPath, SalShExtSharedMemView->TargetPath, MAX_PATH);
                             operation = SalShExtSharedMemView->Operation;
                             dataID = SalShExtSharedMemView->PastedDataID;
-                            tmpPasteDone = TRUE;
+                            tmpPasteDone = tgtPath.Copy(SalShExtSharedMemView->TargetPath); // whole or not at all
+                            if (!tmpPasteDone)
+                                TRACE_E(LOW_MEMORY);
                             break;
                         }
                     }
@@ -6848,11 +6868,11 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
                 LastSalamanderIdleTime = GetTickCount();
                 //          TRACE_I("WM_USER_SALSHEXT_PASTE: calling SalShExtPastedData.DoPasteOperation");
                 ProgressDialogActivateDrop = LastWndFromPasteGetData;
-                SalShExtPastedData.DoPasteOperation(operation == SALSHEXT_COPY, tgtPath);
+                SalShExtPastedData.DoPasteOperation(operation == SALSHEXT_COPY, tgtPath.Text());
                 ProgressDialogActivateDrop = NULL; // clear global variable for next use of the progress dialog
                 LastWndFromPasteGetData = NULL;    // reset for the next Paste operation here
 #pragma warning(suppress : 4995) // code-page call: the target path is the code-page text of the shell extension's copy hook; copy-hook-for-drag-out-of-archives
-                SHChangeNotify(SHCNE_UPDATEDIR, SHCNF_PATH, tgtPath, NULL);
+                SHChangeNotify(SHCNE_UPDATEDIR, SHCNF_PATH, tgtPath.Text(), NULL);
                 SalamanderBusy = FALSE;
             }
             SalShExtPastedData.SetLock(FALSE);

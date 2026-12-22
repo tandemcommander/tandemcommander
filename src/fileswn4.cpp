@@ -230,9 +230,15 @@ void CFilesWindow::DrawIcon(HDC hDC, CFileData* f, BOOL isDir, BOOL isItemUpDir,
             char fileName[SAL_FIND_NAME_U8 + 4];
             static_assert(sizeof(fileName) >= SAL_FIND_NAME_U8 + 4,
                           "031: buffer must hold a worst-case UTF-8 name component");
-            // plugin-supplied names may exceed the disk component bound; such
-            // items fall back to the simple symbol instead of overflowing
+            // feature 525: a tree row's relative path may be longer than one name - on the heap then
+            CSalHeapString longName;
+            char* iconName = fileName;
             BOOL nameFits = f->NameLen + sizeof(DWORD) <= sizeof(fileName);
+            if (!nameFits && longName.Copy(f->Name, sizeof(DWORD)))
+            {
+                iconName = longName.Get();
+                nameFits = TRUE;
+            }
 
             if (GetPluginIconsType() != pitFromPlugin || !Is(ptPluginFS))
             {
@@ -241,12 +247,12 @@ void CFilesWindow::DrawIcon(HDC hDC, CFileData* f, BOOL isDir, BOOL isItemUpDir,
                     int icon;
                     if (nameFits)
                     {
-                        memmove(fileName, f->Name, f->NameLen);
-                        *(DWORD*)(fileName + f->NameLen) = 0;
+                        memmove(iconName, f->Name, f->NameLen);
+                        *(DWORD*)(iconName + f->NameLen) = 0;
                     }
 
                     if (!nameFits ||
-                        !IconCache->GetIndex(fileName, icon, NULL, NULL) ||                             // the icon-thread isn't loading it
+                        !IconCache->GetIndex(iconName, icon, NULL, NULL) ||                             // the icon-thread isn't loading it
                         IconCache->At(icon).GetFlag() != 1 && IconCache->At(icon).GetFlag() != 2 ||     // neither new nor old icon is loaded
                         !IconCache->GetIcon(IconCache->At(icon).GetIndex(), &iconList, &iconListIndex)) // failed to obtain its icon
                     {                                                                                   // we will display a simple symbol
@@ -273,11 +279,11 @@ void CFilesWindow::DrawIcon(HDC hDC, CFileData* f, BOOL isDir, BOOL isItemUpDir,
                             int icon;
                             if (nameFits)
                             {
-                                memmove(fileName, f->Name, f->NameLen);
-                                *(DWORD*)(fileName + f->NameLen) = 0;
+                                memmove(iconName, f->Name, f->NameLen);
+                                *(DWORD*)(iconName + f->NameLen) = 0;
                             }
                             if (!nameFits ||
-                                !IconCache->GetIndex(fileName, icon, NULL, NULL) ||                         // the icon-thread isn't loading it
+                                !IconCache->GetIndex(iconName, icon, NULL, NULL) ||                         // the icon-thread isn't loading it
                                 IconCache->At(icon).GetFlag() != 1 && IconCache->At(icon).GetFlag() != 2 || // neither new nor old icon is loaded
                                 !IconCache->GetIcon(IconCache->At(icon).GetIndex(),
                                                     &iconList, &iconListIndex)) // failed to obtain loaded icon
@@ -1421,14 +1427,22 @@ void CFilesWindow::DrawIconThumbnailItem(HDC hTgtDC, int itemIndex, RECT* itemRe
                 char fileName[SAL_FIND_NAME_U8 + 4];
                 static_assert(sizeof(fileName) >= SAL_FIND_NAME_U8 + 4,
                               "031: buffer must hold a worst-case UTF-8 name component");
+                // feature 525: a tree row's relative path may be longer than one name - on the heap then
+                CSalHeapString longName;
+                char* iconName = fileName;
                 BOOL nameFits = f->NameLen + sizeof(DWORD) <= sizeof(fileName);
+                if (!nameFits && longName.Copy(f->Name, sizeof(DWORD)))
+                {
+                    iconName = longName.Get();
+                    nameFits = TRUE;
+                }
                 if (nameFits)
                 {
-                    memmove(fileName, f->Name, f->NameLen);
-                    *(DWORD*)(fileName + f->NameLen) = 0;
+                    memmove(iconName, f->Name, f->NameLen);
+                    *(DWORD*)(iconName + f->NameLen) = 0;
                 }
 
-                if (nameFits && IconCache->GetIndex(fileName, icon, NULL, NULL))
+                if (nameFits && IconCache->GetIndex(iconName, icon, NULL, NULL))
                 {
                     DWORD flag = IconCache->At(icon).GetFlag();
                     if (flag == 5 || flag == 6) // o.k. || old version

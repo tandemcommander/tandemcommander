@@ -895,9 +895,9 @@ BOOL CMallocSpy::DumpLeaks()
 
     char buff[MAX_PATH + 200];
     _OutputDebugString(TRUE, "~~~~~~~~~~~~ CMallocSpy Report Begin ~~~~~~~~~~~~");
-    sprintf(buff, "Memory Stats: %d allocations, %Iu bytes allocated", _iTotalAllocs, _iTotalBytes);
+    _snprintf_s(buff, _TRUNCATE, "Memory Stats: %d allocations, %Iu bytes allocated", _iTotalAllocs, _iTotalBytes);
     _OutputDebugString(TRUE, buff);
-    sprintf(buff, "Memory Peaks: %Iu allocations; %Iu bytes allocated", _iPeakAllocs, _iPeakBytes);
+    _snprintf_s(buff, _TRUNCATE, "Memory Peaks: %Iu allocations; %Iu bytes allocated", _iPeakAllocs, _iPeakBytes);
     _OutputDebugString(TRUE, buff);
 
     SIZE_T leakedBytes = 0;
@@ -913,23 +913,23 @@ BOOL CMallocSpy::DumpLeaks()
     {
         // FIXME_X64 psbWalk->cbRequest is of type size_t, yet we print it as %d which is likely wrong
         // check the rest of the code where the bug might appear; it probably should be (%Id) - http://msdn.microsoft.com/en-us/library/tcxf1dw6.aspx
-        sprintf(buff, "[%u] Leaked %Iu bytes at 0x%p, from thread 0x%X",
+        _snprintf_s(buff, _TRUNCATE, "[%u] Leaked %Iu bytes at 0x%p, from thread 0x%X",
                 psbWalk->cOrder, psbWalk->cbRequest,
                 (BYTE*)psbWalk + sizeof(SPYBLK), psbWalk->dwThreadId);
         _OutputDebugString(TRUE, buff);
         if (psbWalk->cRealloc)
         {
-            sprintf(buff, "  Data was re-alloced %u times", psbWalk->cRealloc);
+            _snprintf_s(buff, _TRUNCATE, "  Data was re-alloced %u times", psbWalk->cRealloc);
             _OutputDebugString(TRUE, buff);
         }
         if (psbWalk->szStackHead[0] != 0)
         {
-            sprintf(buff, "  Call Stack Head: '%s'", psbWalk->szStackHead);
+            _snprintf_s(buff, _TRUNCATE, "  Call Stack Head: '%s'", psbWalk->szStackHead);
             _OutputDebugString(TRUE, buff);
         }
         if (psbWalk->szStackTail[0] != 0)
         {
-            sprintf(buff, "  Call Stack Tail: '%s'", psbWalk->szStackTail);
+            _snprintf_s(buff, _TRUNCATE, "  Call Stack Tail: '%s'", psbWalk->szStackTail);
             _OutputDebugString(TRUE, buff);
         }
         __try
@@ -942,7 +942,7 @@ BOOL CMallocSpy::DumpLeaks()
                 IsGoodPIDL((LPCITEMIDLIST)pvRequest, (int)psbWalk->cbRequest))
             {
                 // some PIDL
-                sprintf(buff, "  Data is pidl %s", DumpPidl((LPITEMIDLIST)pvRequest));
+                _snprintf_s(buff, _TRUNCATE, "  Data is pidl %s", DumpPidl((LPITEMIDLIST)pvRequest));
                 _OutputDebugString(TRUE, buff);
 
                 if (FS_IsValidID((LPITEMIDLIST)pvRequest))
@@ -951,12 +951,12 @@ BOOL CMallocSpy::DumpLeaks()
                     SalGetPathFromIDListU8((LPCITEMIDLIST)pvRequest, szTemp, MAX_PATH);
                     if (szTemp[0])
                     {
-                        sprintf(buff, "  Pidl for '%s'", szTemp);
+                        _snprintf_s(buff, _TRUNCATE, "  Pidl for '%s'", szTemp);
                         _OutputDebugString(TRUE, buff);
                     }
                     else if (psbWalk->cbRequest > 16 && SIL_GetType((LPITEMIDLIST)pvRequest) == SHID_FS_FILE) // SHID_FS_FILE == 0x32
                     {
-                        sprintf(buff, "  May be a relative pidl for '%s'", ((LPBYTE)pvRequest) + 14);
+                        _snprintf_s(buff, _TRUNCATE, "  May be a relative pidl for '%s'", ((LPBYTE)pvRequest) + 14);
                         _OutputDebugString(TRUE, buff);
                     }
                 }
@@ -968,7 +968,7 @@ BOOL CMallocSpy::DumpLeaks()
                         char szTemp[MAX_PATH];
                         if (SalGetPathFromIDListU8((LPCITEMIDLIST)pvRequest, szTemp, MAX_PATH) && szTemp[0] != 0)
                         {
-                            sprintf(buff, "  Pidl for '%s'", szTemp);
+                            _snprintf_s(buff, _TRUNCATE, "  Pidl for '%s'", szTemp);
                             _OutputDebugString(TRUE, buff);
                         }
                         else
@@ -979,7 +979,7 @@ BOOL CMallocSpy::DumpLeaks()
                                 char name[MAX_PATH];
                                 if (SUCCEEDED(_StrRetToBuf(&str, (LPITEMIDLIST)pvRequest, name, MAX_PATH)))
                                 {
-                                    sprintf(buff, "  Pidl for '%s'", name);
+                                    _snprintf_s(buff, _TRUNCATE, "  Pidl for '%s'", name);
                                     _OutputDebugString(TRUE, buff);
                                 }
                             }
@@ -992,17 +992,17 @@ BOOL CMallocSpy::DumpLeaks()
                      *((DWORD*)pvRequest) != 0 && // the first 4 bytes are 0 -> so this is certainly not a UNICODE string
                      IsTextUnicode((LPWSTR)pvRequest, (int)psbWalk->cbRequest - 2, &iUniFlags))
             {
-                sprintf(buff, "  Data is UNICODE string '%ls'", (LPWSTR)pvRequest);
+                _snprintf_s(buff, _TRUNCATE, "  Data is UNICODE string '%ls'", (LPWSTR)pvRequest);
                 _OutputDebugString(TRUE, buff);
             }
             else if (psbWalk->cbRequest > 8 && *((DWORD*)pvRequest) <= psbWalk->cbRequest - 4 && IsTextUnicode((LPWSTR)((BYTE*)pvRequest + 4), *((DWORD*)pvRequest), &iUniFlags2))
             {
-                sprintf(buff, "  Data is BSTR string '%ls'", (LPWSTR)((BYTE*)pvRequest + 4));
+                _snprintf_s(buff, _TRUNCATE, "  Data is BSTR string '%ls'", (LPWSTR)((BYTE*)pvRequest + 4));
                 _OutputDebugString(TRUE, buff);
             }
             else if (IsAsciiString((LPSTR)pvRequest, (int)psbWalk->cbRequest))
             {
-                sprintf(buff, "  Data is ASCII string '%s'", (LPSTR)pvRequest);
+                _snprintf_s(buff, _TRUNCATE, "  Data is ASCII string '%s'", (LPSTR)pvRequest);
                 _OutputDebugString(TRUE, buff);
             }
         }
@@ -1020,7 +1020,7 @@ BOOL CMallocSpy::DumpLeaks()
     if (leakedAllocs != 0)
     {
         _OutputDebugString(TRUE, "-------------------------------------------------");
-        sprintf(buff, "Memory Leaks Summary: %d allocations, %Iu bytes leaked", leakedAllocs, leakedBytes);
+        _snprintf_s(buff, _TRUNCATE, "Memory Leaks Summary: %d allocations, %Iu bytes leaked", leakedAllocs, leakedBytes);
         _OutputDebugString(TRUE, buff);
         _OutputDebugString(TRUE, "Hint: to break on [n] allocation call OleSpySetBreak(n).");
     }

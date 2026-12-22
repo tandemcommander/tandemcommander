@@ -990,9 +990,15 @@ void CFilesWindow::FocusShortcutTarget(CFilesWindow* panel)
     char shortName[SAL_FIND_NAME_U8]; // single UTF-8 component
     strcpy(shortName, file->Name);
 
-    char fullName[SAL_MAX_PATH_UTF8]; // long-path capable (feature 004)
+    CSalMaxPathBuffer fullName; // long-path capable (feature 004), on the heap (feature 525)
+    if (fullName.Get() == NULL)
+    {
+        SalMessageBox(HWindow, GetErrorText(ERROR_NOT_ENOUGH_MEMORY), LoadStr(IDS_ERRORTITLE),
+                      MB_OK | MB_ICONEXCLAMATION);
+        return;
+    }
     strcpy(fullName, GetPath());
-    if (!SalPathAppend(fullName, file->Name, sizeof(fullName)))
+    if (!SalPathAppend(fullName, file->Name, fullName.Size()))
     {
         SalMessageBox(HWindow, LoadStr(IDS_TOOLONGNAME), LoadStr(IDS_ERRORTITLE),
                       MB_OK | MB_ICONEXCLAMATION);
@@ -1053,7 +1059,7 @@ void CFilesWindow::FocusShortcutTarget(CFilesWindow* panel)
                         // if loading the link fails, it returns other errors (0x80004005)
                         if (res == NOERROR)
                         {
-                            if (SalShellLinkGetPathU8(link, fullName, sizeof(fullName), SLGP_UNCPRIORITY) == NOERROR &&
+                            if (SalShellLinkGetPathU8(link, fullName, fullName.Size(), SLGP_UNCPRIORITY) == NOERROR &&
                                 fullName[0] != 0 && CheckPath(FALSE, fullName) == ERROR_SUCCESS)
                             {
                                 panel->ChangeDir(fullName);
@@ -1064,7 +1070,7 @@ void CFilesWindow::FocusShortcutTarget(CFilesWindow* panel)
                                 char netFSName[MAX_PATH];
                                 if (Plugins.GetFirstNethoodPluginFSName(netFSName))
                                 {
-                                    if (SalShellLinkGetPathU8(link, fullName, sizeof(fullName), SLGP_RAWPATH) != NOERROR)
+                                    if (SalShellLinkGetPathU8(link, fullName, fullName.Size(), SLGP_RAWPATH) != NOERROR)
                                     { // the path is not stored in the link as text, but only as an ID-list
                                         fullName[0] = 0;
                                         ITEMIDLIST* pidl;
@@ -2284,8 +2290,8 @@ BOOL CFilesWindow::OnSysKeyDown(UINT uMsg, WPARAM wParam, LPARAM lParam, LRESULT
         }
         if (myDocuments)
         {
-            char path[SAL_MAX_PATH_UTF8]; // feature 386: any Documents path whole (was cut to MAX_PATH bytes)
-            if (GetMyDocumentsOrDesktopPath(path, SAL_MAX_PATH_UTF8))
+            CSalMaxPathBuffer path; // feature 386: any Documents path whole (was cut to MAX_PATH bytes)
+            if (path.Get() != NULL && GetMyDocumentsOrDesktopPath(path, path.Size()))
                 ChangePathToDisk(HWindow, path);
             return TRUE;
         }
@@ -3395,9 +3401,14 @@ void CFilesWindow::RefreshDirectory(BOOL probablyUselessRefresh, BOOL forceReloa
     BOOL qfFocusFromName = FALSE;
 
 #ifdef _DEBUG
-    char t_path[2 * MAX_PATH];
-    GetGeneralPath(t_path, 2 * MAX_PATH);
-    TRACE_I("RefreshDirectory: " << (MainWindow->LeftPanel == this ? "left" : "right") << ": " << t_path);
+    {
+        CSalMaxPathBuffer t_path; // feature 525: a deep path whole
+        if (t_path.Get() != NULL)
+        {
+            GetGeneralPath(t_path, t_path.Size());
+            TRACE_I("RefreshDirectory: " << (MainWindow->LeftPanel == this ? "left" : "right") << ": " << t_path.Get());
+        }
+    }
 #endif // _DEBUG
 
     // show wait cursor

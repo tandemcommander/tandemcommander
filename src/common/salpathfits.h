@@ -130,3 +130,17 @@ inline BOOL SalPathFitsU8(const char* text, int target)
     }
     return FALSE; // an unknown target never fits
 }
+
+// TRUE when the UNC root 'path' .. 'end' (without its trailing backslash) is one Windows can open: at most
+// MAX_PATH - 2 UTF-16 units (feature 525: it was counted in bytes)
+inline BOOL SalUNCRootFitsU8(const char* path, const char* end)
+{
+    int units = 0;
+    while (path < end)
+    {
+        int len = SalPathFitsDetail::CharLen(path);
+        units += len == 4 ? 2 : 1;
+        path += len;
+    }
+    return units <= MAX_PATH - 2; // + the trailing backslash
+}

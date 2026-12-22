@@ -175,7 +175,8 @@ BOOL CFindOptionsItem::Save(HKEY hKey)
 {
     // optimize registry size by storing only non-default values;
     // before saving, we need to clear the key we’re going to save into
-    CFindOptionsItem def;
+    // feature 525: the item holds a path of any length (98 KB) - static, never on the stack
+    static const CFindOptionsItem def;
 
     if (strcmp(ItemName, def.ItemName) != 0)
         SetValue(hKey, FINDOPTIONSITEM_ITEMNAME_REG, REG_SZ, ItemName, -1);

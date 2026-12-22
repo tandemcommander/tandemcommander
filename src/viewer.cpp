@@ -685,7 +685,6 @@ CViewerWindow::CViewerWindow(const char* fileName, CViewType type, const char* c
     LastSeekY = 0;
     LastOriginX = 0;
     RepeatCmdAfterRefresh = -1;
-    CurrentDir[0] = 0;
     ExitTextMode = FALSE;
     ForceTextMode = FALSE;
     CodeType = 0;
@@ -697,9 +696,12 @@ CViewerWindow::CViewerWindow(const char* fileName, CViewType type, const char* c
         FileName = NULL; // error
     else
     {
-        char name[SAL_MAX_PATH_UTF8]; // long-path capable (feature 012); heap FileName store below is already safe
-        lstrcpyn(name, fileName, SAL_MAX_PATH_UTF8);
-        if (SalGetFullName(name))
+        CSalMaxPathBuffer name; // long-path capable (feature 012); heap FileName store below is already safe
+        if (name.Get() != NULL)
+            lstrcpyn(name, fileName, name.Size());
+        else
+            TRACE_E(LOW_MEMORY);
+        if (name.Get() != NULL && SalGetFullName(name, NULL, NULL, NULL, NULL, name.Size()))
         {
             FileName = (char*)malloc(strlen(name) + 1);
             if (FileName != NULL)

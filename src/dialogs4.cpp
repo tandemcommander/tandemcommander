@@ -3060,7 +3060,7 @@ void CCfgPageHotPath::Transfer(CTransferInfo& ti)
         int index = 0;
         DisableNotification = TRUE;
         char buff[20];
-        char name[MAX_PATH];
+        CSalHeapString name;
         int i;
         for (i = 0; i < HOT_PATHS_COUNT; i++)
         {
@@ -3070,10 +3070,9 @@ void CCfgPageHotPath::Transfer(CTransferInfo& ti)
             lvi.iSubItem = 0;
             lvi.state = 0;
             lvi.iImage = Config->GetIconIndex(i);
-            name[0] = 0;
-            Config->GetDisplayName(i, name, MAX_PATH); // feature 047: name, else path
+            Config->GetDisplayNameAlloc(i, name); // feature 047: name, else path (feature 525: whole)
             ListView_InsertItem(HListView, &lvi);
-            SalListViewSetItemTextU8(HListView, i, 0, name); // hot-path name is UTF-8 (feature 005)
+            SalListViewSetItemTextU8(HListView, i, 0, name.Text()); // hot-path name is UTF-8 (feature 005)
 
             UINT state = INDEXTOSTATEIMAGEMASK((Config->GetVisible(i) ? 2 : 1));
             ListView_SetItemState(HListView, i, state, LVIS_STATEIMAGEMASK);
@@ -3155,9 +3154,9 @@ void CCfgPageHotPath::RefreshItemLabel(int index)
 {
     if (index < 0 || index >= HOT_PATHS_COUNT)
         return;
-    char label[MAX_PATH];
-    Config->GetDisplayName(index, label, MAX_PATH);
-    SalListViewSetItemTextU8(HListView, index, 0, label);
+    CSalHeapString label;
+    Config->GetDisplayNameAlloc(index, label);
+    SalListViewSetItemTextU8(HListView, index, 0, label.Text());
 }
 
 void CCfgPageHotPath::SetItemIcon(int index, int iconIndex)
@@ -3275,12 +3274,12 @@ void CCfgPageHotPath::OnMove(BOOL up)
         index2 = index1 + 1;
     if (index2 != index1)
     {
-        char name1[MAX_PATH];
-        char name2[MAX_PATH];
-        Config->GetDisplayName(index1, name1, MAX_PATH); // feature 047: rows show name, else path
-        Config->GetDisplayName(index2, name2, MAX_PATH);
-        SalListViewSetItemTextU8(HListView, index1, 0, name2); // names are UTF-8 (feature 010)
-        SalListViewSetItemTextU8(HListView, index2, 0, name1);
+        CSalHeapString name1;
+        CSalHeapString name2;
+        Config->GetDisplayNameAlloc(index1, name1); // feature 047: rows show name, else path
+        Config->GetDisplayNameAlloc(index2, name2);
+        SalListViewSetItemTextU8(HListView, index1, 0, name2.Text()); // names are UTF-8 (feature 010)
+        SalListViewSetItemTextU8(HListView, index2, 0, name1.Text());
         DWORD state1 = ListView_GetItemState(HListView, index1, LVIS_STATEIMAGEMASK);
         DWORD state2 = ListView_GetItemState(HListView, index2, LVIS_STATEIMAGEMASK);
         ListView_SetItemState(HListView, index1, state2, LVIS_STATEIMAGEMASK);
@@ -3484,9 +3483,9 @@ CCfgPageHotPath::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             {
                 LabelEdit = TRUE;
                 EnableHeader();
-                // feature 270: the row shows its label cut to MAX_PATH (a long path, or a name
-                // waiting for the refusal at OK); the edit starts from the whole text, else an
-                // edit would store the cut row text as the name
+                // feature 270: the list view's own edit holds at most 259 characters of the row's
+                // label (a long path, or a name waiting for the refusal at OK); the edit starts from
+                // the whole text, else an edit would store the cut row text as the name
                 HWND hLabelEdit = ListView_GetEditControl(HListView);
                 int labelIndex = ((NMLVDISPINFO*)nmh)->item.iItem;
                 if (hLabelEdit != NULL && labelIndex >= 0 && labelIndex < HOT_PATHS_COUNT)

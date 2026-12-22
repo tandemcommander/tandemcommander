@@ -753,11 +753,11 @@ CFilesWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                             if (setWait)
                                 oldCur = SetCursor(LoadCursor(NULL, IDC_WAIT));
                         }
-                        char pathBackup[MAX_PATH];
+                        CSalHeapString pathBackup; // feature 525: whole (cut at 259 bytes, a longer path looked changed each time)
                         CPanelType typeBackup;
                         if (isInactiveRefresh)
                         {
-                            lstrcpyn(pathBackup, GetPath(), MAX_PATH); // zajimaji nas jen diskove cesty a cesty do archivu (u plugin-FS nas snooper o zmenach neinformuje)
+                            pathBackup.Copy(GetPath(), 0); // zajimaji nas jen diskove cesty a cesty do archivu (u plugin-FS nas snooper o zmenach neinformuje)
                             typeBackup = GetPanelType();
                             LastInactiveRefreshStart = GetTickCount();
                         }
@@ -799,7 +799,7 @@ CFilesWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
                         if (isInactiveRefresh)
                         {
-                            if (typeBackup != GetPanelType() || !SalNameEqualOrdinalCI(pathBackup, -1, GetPath(), -1))
+                            if (typeBackup != GetPanelType() || !SalNameEqualOrdinalCI(pathBackup.Text(), -1, GetPath(), -1))
                             { // pokud doslo ke zmene cesty (nejspis nekdo prave smazal adresar zobrazeny v panelu), provedeme pripadny dalsi refresh bez cekani (da se ocekavat, ze smazou i adresar nove zobrazeny v panelu, tak abysme z nej umeli rychle "vycouvat")
                                 LastInactiveRefreshEnd = LastInactiveRefreshStart;
                             }
@@ -1763,10 +1763,9 @@ int CFilesWindow::PickServerShare(const char* serverPath, char* sharePath, int s
     {
         if (step == SALUNC_LIST_ERROR)
         {
-            char errBuf[2 * MAX_PATH + 300];
-            _snprintf_s(errBuf, _TRUNCATE, LoadStrU8(IDS_PATHERRORFORMAT), serverPath, GetErrorText(job->Error));
-            SalU8TrimIncompleteTail(errBuf);
-            SalMessageBox(HWindow, errBuf, LoadStr(IDS_ERRORCHANGINGDIR), MB_OK | MB_ICONEXCLAMATION);
+            CSalHeapString errBuf; // feature 525: whole
+            errBuf.Printf(LoadStrU8(IDS_PATHERRORFORMAT), serverPath, GetErrorText(job->Error));
+            SalMessageBox(HWindow, SalBuiltMsgText(errBuf), LoadStr(IDS_ERRORCHANGINGDIR), MB_OK | MB_ICONEXCLAMATION);
             ret = PSS_ERRORSHOWN;
         }
     }
@@ -1823,10 +1822,9 @@ int CFilesWindow::PickServerShare(const char* serverPath, char* sharePath, int s
                 ret = PSS_PICKED;
             else
             { // refused, never cut
-                char errBuf[2 * MAX_PATH + 300];
-                _snprintf_s(errBuf, _TRUNCATE, LoadStrU8(IDS_PATHERRORFORMAT), serverPath, LoadStrU8(IDS_TOOLONGPATH));
-                SalU8TrimIncompleteTail(errBuf);
-                SalMessageBox(HWindow, errBuf, LoadStr(IDS_ERRORCHANGINGDIR), MB_OK | MB_ICONEXCLAMATION);
+                CSalHeapString errBuf; // feature 525: whole
+                errBuf.Printf(LoadStrU8(IDS_PATHERRORFORMAT), serverPath, LoadStrU8(IDS_TOOLONGPATH));
+                SalMessageBox(HWindow, SalBuiltMsgText(errBuf), LoadStr(IDS_ERRORCHANGINGDIR), MB_OK | MB_ICONEXCLAMATION);
                 ret = PSS_ERRORSHOWN;
             }
         }

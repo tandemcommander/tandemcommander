@@ -1184,7 +1184,8 @@ CDrivesList::CDrivesList(CFilesWindow* filesWindow, const char* currentPath,
     FilesWindow = filesWindow;
     DriveType = driveType;
     DriveTypeParam = driveTypeParam;
-    lstrcpyn(CurrentPath, currentPath, _countof(CurrentPath));
+    if (!CurrentPath.Copy(currentPath)) // low memory: no item is focused in the menu
+        TRACE_E(LOW_MEMORY);
     PostCmd = postCmd;
     PostCmdParam = postCmdParam;
     FromContextMenu = fromContextMenu;
@@ -1452,7 +1453,7 @@ BOOL base64_decode(char* data, int input_length, int* output_length, const char*
 }
 
 // a path to the local Dropbox directory
-char DropboxPath[MAX_PATH] = "";
+char DropboxPath[SAL_MAX_PATH_UTF8] = "";
 
 // feature 069 (F-P1-14): the UNC name of a mapped drive, shown in the drive
 // menu.  Same defect as the label: the ANSI call cannot carry a share name the
@@ -1773,21 +1774,24 @@ void InitDropboxPath()
                                 int pathLen;
                                 if (base64_decode(secRow, (int)(secRowEnd - secRow), &pathLen, "Dropbox path: "))
                                 {
-                                    WCHAR widePath[MAX_PATH]; // we can't do longer paths anyway
-                                    char mbPath[MAX_PATH];    // ANSI or UTF8 path
+                                    CSalHeapArray<WCHAR, SAL_MAX_PATH_UTF8> widePath;
                                     // feature 069 (F-P1-09): the value is UTF-8
                                     // in host.db and was widened correctly just
                                     // above, only to be thrown back down to the
                                     // code page here - the same defect as the
                                     // OneDrive and Google Drive producers
-                                    if (ConvertA2U(secRow, -1, widePath, _countof(widePath), CP_UTF8) &&
-                                        SalWToU8(widePath, -1, mbPath, _countof(mbPath)) != 0)
+                                    if (widePath == NULL)
+                                        TRACE_E(LOW_MEMORY);
+                                    else if (ConvertA2U(secRow, -1, widePath, widePath.Size(), CP_UTF8) &&
+                                             SalWToU8(widePath, -1, DropboxPath, _countof(DropboxPath)) != 0)
                                     {
-                                        TRACE_I("Dropbox path: " << mbPath);
-                                        strcpy_s(DropboxPath, mbPath);
+                                        TRACE_I("Dropbox path: " << DropboxPath);
                                     }
                                     else
+                                    {
+                                        DropboxPath[0] = 0;
                                         TRACE_E("Dropbox path is too big or not convertible.");
+                                    }
                                 }
                             }
                         }
@@ -1818,7 +1822,7 @@ void InitDropboxPath()
 my_DEFINE_KNOWN_FOLDER(my_FOLDERID_SkyDrive, 0xa52bba46, 0xe9e1, 0x435f, 0xb3, 0xd9, 0x28, 0xda, 0xa6, 0x48, 0xc0, 0xf6);
 
 // the path to the local OneDrive folder - Personal (only for personal accounts, for business accounts we have OneDriveBusinessStorages)
-char OneDrivePath[MAX_PATH] = "";
+char OneDrivePath[SAL_MAX_PATH_UTF8] = "";
 
 // the paths to local OneDrive folders - Business (only for business accounts, for personal accounts we have OneDrivePath)
 COneDriveBusinessStorages OneDriveBusinessStorages;
@@ -1860,6 +1864,12 @@ BOOL COneDriveBusinessStorages::Find(const char* displayName, const char** userF
 
 void InitOneDrivePath()
 {
+    CSalMaxPathBuffer regPath;
+    if (regPath == NULL)
+    {
+        TRACE_E(LOW_MEMORY); // the folders found before stay
+        return;
+    }
     OneDrivePath[0] = 0; // The OneDrive path is resolved every time, because after the "Unlink OneDrive" command in OneDrive, it should no longer be shown.
 
     BOOL done = FALSE;
@@ -1894,7 +1904,6 @@ void InitOneDrivePath()
     }
 
     HKEY hKey;
-    char path[MAX_PATH];
     for (int i = 0; !done && i < 2; i++) // theoretically only needed for Windows 8 and lower (from 8.1 we have FOLDERID_SkyDrive)
     {
         if (HANDLES_Q(RegOpenKeyEx(HKEY_CURRENT_USER, // portable: system read
@@ -1903,16 +1912,16 @@ void InitOneDrivePath()
                                                                             : (i == 0 ? "Software\\Microsoft\\OneDrive" : "Software\\Microsoft\\SkyDrive"), // krom Win 8.1
                                    0, KEY_READ, &hKey)) == ERROR_SUCCESS)
         {
-            DWORD size = sizeof(path); // size in bytes
+            DWORD size = regPath.Size(); // size in bytes
             DWORD type;
             // feature 069 (F-P1-09): the ANSI wrapper degraded a non-ASCII OneDrive
             // folder to the code page; the W8 twin returns UTF-8, which is what
             // the panel and the drive menu consume
-            if (SalRegQueryValueExW8(hKey, "UserFolder", &type, (BYTE*)path, &size) == ERROR_SUCCESS &&
+            if (SalRegQueryValueExW8(hKey, "UserFolder", &type, (BYTE*)regPath.Get(), &size) == ERROR_SUCCESS &&
                 type == REG_SZ && size > 1)
             {
-                //TRACE_I("OneDrive path (UserFolder): " << path);
-                strcpy_s(OneDrivePath, path); // we have needed path
+                //TRACE_I("OneDrive path (UserFolder): " << regPath);
+                strcpy_s(OneDrivePath, regPath); // we have needed path
                 done = TRUE;
             }
             HANDLES(RegCloseKey(hKey));
@@ -1943,12 +1952,12 @@ void InitOneDrivePath()
                     if (SalRegQueryValueExW8(hAccount, "DisplayName", &type, (BYTE*)disp, &size) == ERROR_SUCCESS &&
                         type == REG_SZ && size > 1)
                     {
-                        size = sizeof(path); // size in bytes
-                        if (SalRegQueryValueExW8(hAccount, "UserFolder", &type, (BYTE*)path, &size) == ERROR_SUCCESS &&
+                        size = regPath.Size(); // size in bytes
+                        if (SalRegQueryValueExW8(hAccount, "UserFolder", &type, (BYTE*)regPath.Get(), &size) == ERROR_SUCCESS &&
                             type == REG_SZ && size > 1)
                         { // Collect everything that has DisplayName and UserFolder and offer it to the user as "OneDrive"
-                            //TRACE_I("OneDrive Business: DisplayName: " << disp << ", UserFolder: " << path);
-                            OneDriveBusinessStorages.SortIn(new COneDriveBusinessStorage(DupStr(disp), DupStr(path)));
+                            //TRACE_I("OneDrive Business: DisplayName: " << disp << ", UserFolder: " << regPath);
+                            OneDriveBusinessStorages.SortIn(new COneDriveBusinessStorage(DupStr(disp), DupStr(regPath)));
                         }
                     }
                     HANDLES(RegCloseKey(hAccount));
@@ -2681,7 +2690,7 @@ BOOL CDrivesList::BuildData(BOOL noTimeout, TDirectArray<CDriveData>* copyDrives
                     AddToDrives(drv, 0, 0, drvtWSL, getGrayIcons, icon, TRUE, itemText);
                     free(itemText);
                     Drives->At(Drives->Count - 1).Param = (DWORD)w;
-                    if (wslFocusIndex == -1 && CurrentPath[0] != 0 && SalWslPathOnDistroU8(CurrentPath, WslDistros[w]))
+                    if (wslFocusIndex == -1 && CurrentPath.Text()[0] != 0 && SalWslPathOnDistroU8(CurrentPath.Text(), WslDistros[w]))
                         wslFocusIndex = Drives->Count - 1; // the panel shows this distribution (FocusIndex below)
                 }
             }
@@ -2742,7 +2751,7 @@ BOOL CDrivesList::BuildData(BOOL noTimeout, TDirectArray<CDriveData>* copyDrives
     }
     else
     {
-        if (CurrentPath[0] != 0) // only if we have a path (it's not ptPluginFS)
+        if (CurrentPath.Text()[0] != 0) // only if we have a path (it's not ptPluginFS)
         {
             if (currentDiskIndex != -1)
                 FocusIndex = currentDiskIndex;
@@ -2775,8 +2784,8 @@ BOOL CDrivesList::BuildData(BOOL noTimeout, TDirectArray<CDriveData>* copyDrives
             if (panel->Is(ptDisk))
             {
                 UINT type = MyGetDriveType(panel->GetPath());
-                char root2[MAX_PATH];
-                GetRootPath(root2, panel->GetPath());
+                char root2[SAL_ROOT_PATH_SIZE];
+                GetRootPath(root2, panel->GetPath(), _countof(root2));
                 drv.HIcon = GetDriveIcon(root2, type, TRUE);
                 drv.HGrayIcon = NULL;
                 drv.DestroyIcon = TRUE; // these icons are allocated
@@ -2843,23 +2852,31 @@ BOOL CDrivesList::BuildData(BOOL noTimeout, TDirectArray<CDriveData>* copyDrives
             // name when set, otherwise the path itself
             if (MainWindow->HotPaths.GetPathLen(i) > 0)
             {
-                char srcName[MAX_PATH];
-                MainWindow->HotPaths.GetDisplayName(i, srcName, MAX_PATH);
+                // feature 525: a path as its label is whole, one the menu could not show anyway keeps
+                // its start and its end - as in the Hot Paths menu (the label ended at 259 bytes)
+                CSalHeapString label;
+                CSalHeapString name;
+                if (!MainWindow->HotPaths.GetDisplayNameAlloc(i, label) ||
+                    !name.Copy(label.Text(), strlen(label.Text()))) // room for every '&' doubled
+                {
+                    TRACE_E(LOW_MEMORY);
+                    return FALSE;
+                }
+                if (strlen(label.Text()) >= 2 * MAX_PATH)
+                    SalU8EllipsizeMiddle(label.Text(), name.Get(), 2 * MAX_PATH);
+                // double '&' so that it is not displayed as an underline
+                DuplicateAmpersands(name.Get(), name.Size());
                 if (addSeparator)
                 {
                     // adding separator
                     Drives->Add(drvSeparator);
                     addSeparator = FALSE;
                 }
-                char text[MAX_PATH + 10];
-                if (i < 10)
-                    sprintf(text, "%d\t%s", i == 9 ? 0 : i + 1, srcName);
-                else
-                    sprintf(text, "\t%s", srcName);
-                // double '&' so that it is not displayed as an underline
-                DuplicateAmpersands(text + 2, MAX_PATH);
+                CSalHeapString text;
+                BOOL textOK = i < 10 ? text.Printf("%d\t%s", i == 9 ? 0 : i + 1, name.Text())
+                                     : text.Printf("\t%s", name.Text());
 
-                char* alloc = DupStr(text);
+                char* alloc = textOK ? DupStr(text.Text()) : NULL;
                 if (alloc != NULL)
                 {
                     drv.DriveType = drvtHotPath;

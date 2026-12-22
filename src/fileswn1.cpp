@@ -21,6 +21,7 @@
 #include "shiconov.h"
 #include "saluncserver.h" // feature 284
 #include "saldirlinefilter.h" // feature 498
+#include "salpathfits.h"      // feature 525
 
 //
 // ****************************************************************************
@@ -562,13 +563,21 @@ unsigned IconThreadThreadFBody(void* parameter)
                 Sleep(time); // wait before starting to read icon overlays; during this wait all notifications about changes from Tortoise SVN should arrive (see IconOverlaysChangedOnPath())
             }
 
+            // feature 525: the item's path and its wide copy, any length Windows opens; low memory = no
+            // icon is read in this round (the simple icons stay, as for icons that cannot be read)
+            CSalHeapArray<char, SAL_MAX_PATH_UTF8 + 10> path;
+            CSalHeapArray<WCHAR, SAL_MAX_PATH_W + 10> wPath;
+            BOOL pathsAllocated = path.Get() != NULL && wPath.Get() != NULL;
+            if (!pathsAllocated)
+                TRACE_E(LOW_MEMORY);
+
             HANDLES(EnterCriticalSection(&window->ICSleepSection));
 
             // should we start new work (wake-up -> sleep -> wake-up) or terminate?
             wait = WaitForMultipleObjects(2, handles, FALSE, 0);
 
             //        BOOL postRefresh = FALSE;
-            if (wait == WAIT_TIMEOUT && !window->ICStopWork)
+            if (wait == WAIT_TIMEOUT && !window->ICStopWork && pathsAllocated)
             {
                 //          TRACE_I("Start reading.");
                 window->ICWorking = TRUE;
@@ -580,9 +589,7 @@ unsigned IconThreadThreadFBody(void* parameter)
                 SHFILEINFO shi; // for historical reasons (SHGetFileInfo) shi.hIcon is used for all icon types
 
                 // prepare the full path for files/directories being loaded (only when window->Is(ptDisk))
-                char path[MAX_PATH + 10];
                 path[0] = 0;
-                WCHAR wPath[MAX_PATH + 10];
                 wPath[0] = 0;
                 char* name = path;
                 WCHAR* wName = wPath;
@@ -592,10 +599,9 @@ unsigned IconThreadThreadFBody(void* parameter)
                 if (window->Is(ptDisk))
                 {
                     int l = (int)strlen(window->GetPath());
-                    // shell icon APIs (SHGetFileInfo) are MAX_PATH-bound; for a longer
-                    // panel path skip icon reading (default icon) instead of overrunning
-                    // path[MAX_PATH+10] (feature 027)
-                    if (l >= MAX_PATH)
+                    // feature 525: the shell gives icons of items in a folder of any length (measured with
+                    // 287 and 1,263 units; it was 259 bytes: no icons in a folder of 87 CJK letters)
+                    if (l == 0 || l >= SAL_MAX_PATH_UTF8)
                     {
                         pathIsInvalid = TRUE;
                         l = 0;
@@ -610,10 +616,10 @@ unsigned IconThreadThreadFBody(void* parameter)
                         // the panel path is UTF-8 (feature 004); the wide prefix may be
                         // shorter than 'l' bytes, so 'wName' must point past the converted
                         // prefix, not at wPath + l; CP_ACP fallback for invalid UTF-8
-                        int wl = SalU8ToW(path, l, wPath, MAX_PATH + 10); // includes the null terminator
+                        int wl = SalU8ToW(path, l, wPath, wPath.Size()); // includes the null terminator
                         if (wl == 0)
                         {
-                            wl = MultiByteToWideChar(CP_ACP, MB_PRECOMPOSED, path, l, wPath, MAX_PATH + 10 - 1);
+                            wl = MultiByteToWideChar(CP_ACP, MB_PRECOMPOSED, path, l, wPath, wPath.Size() - 1);
                             wPath[wl] = 0;
                             wl++; // match SalU8ToW semantics: count includes the terminator
                         }
@@ -621,7 +627,7 @@ unsigned IconThreadThreadFBody(void* parameter)
                         *wName = 0;
                         pathIsInvalid = !PathContainsValidComponents(path, FALSE);
                         if (pathIsInvalid)
-                            TRACE_I("Path contains invalid components, shell cannot read icons from such paths! Path: " << path);
+                            TRACE_I("Path contains invalid components, shell cannot read icons from such paths! Path: " << path.Get());
                         isGoogleDrivePath = ShellIconOverlays.IsGoogleDrivePath(path);
                         // feature 059: cloud-files sync roots get the "sync pending"
                         // badge fallback (PKEY_StorageProviderState), checked once per cycle.
@@ -842,7 +848,7 @@ unsigned IconThreadThreadFBody(void* parameter)
                                     *name = 0;
                                     //                    TRACE_I("Getting icon overlay index for: " << fileName << "...");
                                     SLOW_CALL_STACK_MESSAGE5("IconThreadThreadFBody::GetIconOverlayIndex(%s%s, 0x%08X, %d)",
-                                                             path, fileName, fileAttrs, isGoogleDrivePath);
+                                                             path.Get(), fileName, fileAttrs, isGoogleDrivePath);
                                     DWORD iconOverlayIndex = ShellIconOverlays.GetIconOverlayIndex(wPath, wName, path, name,
                                                                                                    fileName, fileAttrs,
                                                                                                    minPriority, iconReadersIconOverlayIds,
@@ -889,7 +895,7 @@ unsigned IconThreadThreadFBody(void* parameter)
                                     {
                                         if (!pluginFSIconsFromPlugin) // icon on disk
                                         {
-                                            if (strlen(iconData->NameAndData) + (name - path) < MAX_PATH)
+                                            if (strlen(iconData->NameAndData) + (name - path) < (size_t)path.Size())
                                             {
                                                 strcpy(name, iconData->NameAndData);
 
@@ -905,14 +911,14 @@ unsigned IconThreadThreadFBody(void* parameter)
                                                 }
 
                                                 // let the icon be loaded from the file; the icon reader may enter sleep mode during loading
-                                                CALL_STACK_MESSAGE3("IconThreadThreadFBody::GetFileIcon(%s, %d)", path, iconSize);
+                                                CALL_STACK_MESSAGE3("IconThreadThreadFBody::GetFileIcon(%s, %d)", path.Get(), iconSize);
 
-                                                if (!pathIsInvalid)
+                                                if (!pathIsInvalid && SalPathFitsU8(path, SAL_PATHFIT_SHELLITEM))
                                                 {
                                                     //                            TRACE_I("Getting icon for: " << name << "...");
                                                     IconThreadThreadFBodyAux(path, shi, iconSize);
                                                     if (shi.hIcon == NULL)
-                                                        TRACE_I("Unable to get icon from: " << path);
+                                                        TRACE_I("Unable to get icon from: " << path.Get());
                                                     //                            else
                                                     //                              TRACE_I("Getting icon is done.");
                                                 }
@@ -927,7 +933,7 @@ unsigned IconThreadThreadFBody(void* parameter)
                                             {
                                                 shi.hIcon = NULL;
                                                 *name = 0;
-                                                TRACE_I("Too long filename to get icon from: " << path << iconData->NameAndData);
+                                                TRACE_I("Too long filename to get icon from: " << path.Get() << iconData->NameAndData);
                                             }
                                         }
                                         else // icon in a plug-in FS - reading cannot be interrupted (risk of PluginData being destroyed)
@@ -1004,10 +1010,10 @@ unsigned IconThreadThreadFBody(void* parameter)
                                             {
                                                 // load the icon from the file (ExtractIcons retrieves it by index);
                                                 // the icon reader may go to sleep mode while loading
-                                                CALL_STACK_MESSAGE4("IconThreadThreadFBody::ExtractIcons(%s, %d, %d, ...)", path, index, IconSizes[iconSize]);
+                                                CALL_STACK_MESSAGE4("IconThreadThreadFBody::ExtractIcons(%s, %d, %d, ...)", path.Get(), index, IconSizes[iconSize]);
                                                 if (ExtractIcons(path, index, IconSizes[iconSize], IconSizes[iconSize], &shi.hIcon, NULL, 1, IconLRFlags) != 1)
                                                 {
-                                                    TRACE_I("Unable to get icon from: " << path << ", " << index);
+                                                    TRACE_I("Unable to get icon from: " << path.Get() << ", " << index);
                                                     shi.hIcon = NULL;
                                                 }
                                                 //                          else
@@ -1018,7 +1024,7 @@ unsigned IconThreadThreadFBody(void* parameter)
                                             {
                                                 {
                                                     // load the icon from a file (likely .ico); the icon reader can switch to sleep mode during loading
-                                                    CALL_STACK_MESSAGE2("IconThreadThreadFBody::LoadImage(%s)", path);
+                                                    CALL_STACK_MESSAGE2("IconThreadThreadFBody::LoadImage(%s)", path.Get());
                                                     UINT loadFlags = LR_LOADFROMFILE | IconLRFlags;
                                                     int cx = IconSizes[iconSize];
 #pragma warning(suppress : 4995) // code-page call: a consumer of the icon location the code-page registry facade reads (icncache.cpp); encoding-sites-069-chose-not-to-convert
@@ -1028,10 +1034,10 @@ unsigned IconThreadThreadFBody(void* parameter)
                                                 if (shi.hIcon == NULL) // LoadImage failed; trying ExtractIcons as well (e.g., an icon without index from zipfldr.dll on XP: a .zip archive packed in a .7z archive)
                                                 {
                                                     // let the first icon load from the file; the icon reader may enter sleep mode while loading
-                                                    CALL_STACK_MESSAGE3("IconThreadThreadFBody::ExtractIcons(%s, (0), %d, ...)", path, IconSizes[iconSize]);
+                                                    CALL_STACK_MESSAGE3("IconThreadThreadFBody::ExtractIcons(%s, (0), %d, ...)", path.Get(), IconSizes[iconSize]);
                                                     if (ExtractIcons(path, 0, IconSizes[iconSize], IconSizes[iconSize], &shi.hIcon, NULL, 1, IconLRFlags) != 1)
                                                     {
-                                                        TRACE_I("Unable to get first icon from: " << path);
+                                                        TRACE_I("Unable to get first icon from: " << path.Get());
                                                         shi.hIcon = NULL;
                                                     }
                                                     //                            else
@@ -1049,6 +1055,7 @@ unsigned IconThreadThreadFBody(void* parameter)
                                             int len = (int)strlen(s);
                                             int size = len + 4;
                                             size -= (size & 0x3); // size % 4 (alignment to four bytes)
+                                            // a plug-in may copy the name into MAX_PATH bytes (interface of the thumbnail loaders)
                                             if (strlen(s) + (name - path) < MAX_PATH)
                                             {
                                                 strcpy(name, s);
@@ -1071,7 +1078,7 @@ unsigned IconThreadThreadFBody(void* parameter)
                                                 {
                                                     int thumbnailSize = window->GetThumbnailSize();
                                                     thumbMaker.Clear(thumbnailSize);
-                                                    CALL_STACK_MESSAGE3("IconThreadThreadFBody::LoadThumbnail(%s, %d)", path, wanted == 4);
+                                                    CALL_STACK_MESSAGE3("IconThreadThreadFBody::LoadThumbnail(%s, %d)", path.Get(), wanted == 4);
                                                     if ((*loader)->LoadThumbnail(path, thumbnailSize, thumbnailSize, &thumbMaker, wanted == 4))
                                                     {
                                                         thumbnailFlag = wanted == 4 /* first thumbnail loading round */ ? (thumbMaker.IsOnlyPreview() ? 6 /* low-quality/smaller */ : 5 /* quality */) : 5 /* in the second round all obtained thumbnails are quality */;
@@ -1090,7 +1097,7 @@ unsigned IconThreadThreadFBody(void* parameter)
                                             else
                                             {
                                                 *name = 0;
-                                                TRACE_I("Too long filename to get thumbnail from: " << path << s);
+                                                TRACE_I("Too long filename to get thumbnail from: " << path.Get() << s);
                                                 thumbMaker.Clear();
                                             }
                                         }
@@ -1437,6 +1444,12 @@ unsigned IconThreadThreadFBody(void* parameter)
 
                 window->ICWorking = FALSE;
             }
+            else if (wait == WAIT_TIMEOUT && !window->ICStopWork) // low memory (feature 525): the reading ends with nothing read
+            {
+                if (window->HWindow == NULL ||
+                    !PostMessage(window->HWindow, WM_USER_ICONREADING_END, 0, 0))
+                    window->IconCacheValid = TRUE;
+            }
 
             window->ICSleep = FALSE;
             HANDLES(LeaveCriticalSection(&window->ICSleepSection));
@@ -1611,9 +1624,16 @@ CFilesWindow::CFilesWindow(CMainWindow* parent)
     // pointer always refers to the active tab's history
     TabStrip = NULL;
     {
-        CSalTabRecord rec;
-        SalTabRecordInit(&rec);
-        CPanelTab* tab = Tabs.Add(rec, -1);
+        CSalTabRecord* rec = new CSalTabRecord; // feature 525: 196 KB, never on the stack
+        CPanelTab* tab = NULL;
+        if (rec != NULL)
+        {
+            SalTabRecordInit(rec);
+            tab = Tabs.Add(*rec, -1);
+            delete rec;
+        }
+        else
+            TRACE_E(LOW_MEMORY);
         PathHistory = (tab != NULL) ? tab->PathHistory : NULL;
     }
 
@@ -1898,7 +1918,12 @@ BOOL CFilesWindow::CanUnloadPlugin(HWND parent, CPluginInterfaceAbstract* plugin
         {
             if (Is(ptZIPArchive) || Is(ptPluginFS)) // archive -> just leave it; plug-in FS -> return to the last disk path
             {
-                char path[SAL_MAX_PATH_UTF8]; // long-path capable (feature 004)
+                CSalMaxPathBuffer path; // long-path capable (feature 004), on the heap (feature 525)
+                if (path.Get() == NULL)
+                {
+                    TRACE_E(LOW_MEMORY);
+                    return FALSE; // the plug-in is still in use
+                }
                 strcpy(path, GetPath());
 
                 DWORD err, lastErr;
@@ -2282,8 +2307,15 @@ void CFilesWindow::RestoreGlobalSelection()
                 CFileData* ff = TreeItemAt(FocusedIndex);
                 if (ff != NULL && TreeNameSkip(ff) > 0) // a nested row (never "..")
                 {
-                    char folder[SAL_MAX_PATH_UTF8];
-                    if (TreeItemFolder(ff, folder, _countof(folder)))
+                    CSalMaxPathBuffer folder;
+                    if (folder.Get() == NULL) // the folder's rule is not known: the selection stays
+                    {
+                        TRACE_E(LOW_MEMORY);
+                        UpdateWindow(MainWindow->HWindow);
+                        EndStopRefresh();
+                        return;
+                    }
+                    if (TreeItemFolder(ff, folder, folder.Size()))
                         caseSensitive = SalDirIsCaseSensitive(folder);
                 }
             }
@@ -2513,7 +2545,7 @@ void CFilesWindow::GotoRoot()
     CALL_STACK_MESSAGE1("CFilesWindow::GotoRoot()");
     TopIndexMem.Clear(); // long jump
 
-    char root[MAX_PATH];
+    char root[SAL_ROOT_PATH_SIZE];
     if (Is(ptDisk) || Is(ptZIPArchive))
     {
         if (Is(ptZIPArchive) && GetZIPPath()[0] != 0) // we are not in the root of the archive -> go there
@@ -2534,7 +2566,7 @@ void CFilesWindow::GotoRoot()
             }
             else
             {
-                GetRootPath(root, GetPath());
+                GetRootPath(root, GetPath(), _countof(root));
                 if (root[0] == '\\')
                     root[strlen(root) - 1] = 0; // UNC paths should not end with '\\'
                 ChangePathToDisk(HWindow, root);
