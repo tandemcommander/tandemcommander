@@ -2530,7 +2530,7 @@ void OpenFolderAndFocusItem(HWND hOwnerWindow, const char* dir, const char* item
 //  parent  - owner window of the dialog
 //  title   - dialog title (UTF-8)
 //  comment - a line of text shown in the picker (UTF-8; review 2 of 453)
-//  path    - buffer for the selected path (length at least MAX_PATH bytes, UTF-8)
+//  path    - buffer for the selected path (UTF-8, 'pathSize' bytes - feature 524; MAX_PATH by default)
 //
 //  returns TRUE if the path is a valid new path
 
@@ -2556,7 +2556,7 @@ static HRESULT PickFolderGuarded(HWND parent, const WCHAR* titleW, const WCHAR* 
 // Feature 286 (kept): '*tooLong' = the picked folder's UTF-8 path does not fit 'path' (MAX_PATH
 // bytes); FALSE without it = nothing picked; 'path' must not be 'initDir'.
 static BOOL GetTargetDirectoryAux(HWND parent, const char* title, const char* comment, char* path,
-                                  BOOL onlyNet, const char* initDir, BOOL* tooLong)
+                                  int pathSize, BOOL onlyNet, const char* initDir, BOOL* tooLong)
 {
     *tooLong = FALSE;
     path[0] = 0;
@@ -2575,7 +2575,7 @@ static BOOL GetTargetDirectoryAux(HWND parent, const char* title, const char* co
     BOOL ret = FALSE;
     if (hr == S_OK && picked != NULL)
     {
-        if (SalWToU8(picked, -1, path, MAX_PATH) != 0)
+        if (SalWToU8(picked, -1, path, pathSize) != 0) // feature 524: 'pathSize' (was MAX_PATH)
             ret = TRUE;
         else
         {
@@ -2612,23 +2612,46 @@ BOOL ResolveNetHoodPath(char* path)
     return res != HRESULT_FROM_WIN32(ERROR_FILENAME_EXCED_RANGE);
 }
 
+#ifdef _DEBUG
+static WCHAR* ProbeDocumentsPathW(const WCHAR* variable = L"TC_PROBE_MYDOCS_FILE");
+#endif // _DEBUG
+
 BOOL GetTargetDirectory(HWND parent, HWND hCenterWindow,
                         const char* title, const char* comment,
-                        char* path, BOOL onlyNet, const char* initDir)
+                        char* path, BOOL onlyNet, const char* initDir, int pathSize)
 {
     CALL_STACK_MESSAGE5("GetTargetDirectory(, , %s, %s, , %d, %s)", title, comment, onlyNet, initDir);
-    // feature 286: resolved in 'picked', 'path' is written only when TRUE is returned
-    char picked[MAX_PATH];
+    // feature 286: resolved in 'picked', 'path' is written only when TRUE is returned; feature 524:
+    // 'pathSize' bytes (a caller that holds a folder of any length passes SAL_MAX_PATH_UTF8)
+    if (pathSize > SAL_MAX_PATH_UTF8)
+        pathSize = SAL_MAX_PATH_UTF8;
+    CSalMaxPathBuffer picked;
+    if (picked.Get() == NULL || pathSize <= 0)
+        return FALSE;
     BOOL tooLong;
-    // feature 453: 'hCenterWindow' is not used by the modern picker (it places itself)
-    BOOL ret = GetTargetDirectoryAux(parent, title, comment, picked, onlyNet, initDir, &tooLong);
+    BOOL ret;
+#ifdef _DEBUG
+    // probe seam, Debug builds only (feature 524, like TC_PROBE_MYDOCS_FILE): with
+    // TC_PROBE_PICKFOLDER_FILE=<file> the picked folder is the UTF-8 text of that file - the folder
+    // picker cannot be driven on the probe's hidden desktop
+    WCHAR* probeW = ProbeDocumentsPathW(L"TC_PROBE_PICKFOLDER_FILE");
+    if (probeW != NULL)
+    {
+        tooLong = SalWToU8(probeW, -1, picked, pathSize) == 0;
+        ret = !tooLong;
+        free(probeW);
+    }
+    else
+#endif // _DEBUG
+        // feature 453: 'hCenterWindow' is not used by the modern picker (it places itself)
+        ret = GetTargetDirectoryAux(parent, title, comment, picked, pathSize, onlyNet, initDir, &tooLong);
     // review 3 of 453: the folder shortcut is read through COM - on a thread without COM of its own
     // the picker had OLE only for its call, so the reading gets it the same way
     BOOL resolved = TRUE;
     if (ret)
         SalFolderPickDetail::WithCom([&]() -> HRESULT
                                      { resolved = ResolveNetHoodPath(picked); return S_OK; });
-    if (ret && !resolved)
+    if (ret && (!resolved || (int)strlen(picked) >= pathSize))
     {
         ret = FALSE; // a folder shortcut whose target does not fit 'path'
         tooLong = TRUE;
@@ -2902,7 +2925,7 @@ STDMETHODIMP CTextDataObject::GetData(FORMATETC* formatEtc, STGMEDIUM* medium)
 // salamdr7.cpp) and a value with letters outside it arrived as '?'. Returns a heap copy (free()) or NULL.
 // Feature 425: the same for the Desktop drive item with TC_PROBE_DESKTOP_FILE (an empty file = the
 // shell reports no Desktop path; specs/425-desktop-drive-item/contracts/probe-seams.md).
-static WCHAR* ProbeDocumentsPathW(const WCHAR* variable = L"TC_PROBE_MYDOCS_FILE")
+static WCHAR* ProbeDocumentsPathW(const WCHAR* variable)
 {
     WCHAR file[MAX_PATH];
     DWORD len = GetEnvironmentVariableW(variable, file, _countof(file));

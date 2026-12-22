@@ -236,3 +236,35 @@ Every END row PASS (no crash, no report); registry restored identical every run.
   PowerShell - cmd.exe takes only 8,191 - output equal; main: no output, the arguments were lost and an
   interactive program was started - the probe ends such a child), UM-KEEP-SAVE (main: arguments, initial
   folder and icon lost at Save). Registry restored identical both times.
+
+### T023-T024 - US6 Archive Update > Copy Selected To
+
+- `src/salamdr3.cpp` `CFileTimeStamps::CopyFilesTo`: the target folder is held whole
+  (`CSalMaxPathBuffer`, was `char[MAX_PATH]`); every item whose source or target fits 259 units goes to
+  the shell's copy as before, the others are copied by the program one by one after it
+  (`CopyEditedFileLongU8`: missing folders after the root created, an existing directory refused, an
+  existing file replaced only after the user's Yes - No keeps it - a failure reported with the path and
+  Windows' text). Before, one such item made the whole copy "too long name" and nothing was copied.
+- `src/shellib.h/.cpp` `GetTargetDirectory`: a `pathSize` parameter (default `MAX_PATH`, at most
+  `SAL_MAX_PATH_UTF8`); Copy Selected To passes its whole buffer. The other callers keep `MAX_PATH`
+  (a folder longer than that is refused there with `IDS_TOOLONGPATH`, never cut) - leftover item.
+  A folder shortcut's target is still read into `MAX_PATH` bytes (refused when longer; unchanged).
+  Debug-only probe seam `TC_PROBE_PICKFOLDER_FILE` (the file's UTF-8 text is the picked folder; the
+  picker cannot be driven on the hidden desktop), like `TC_PROBE_MYDOCS_FILE`.
+- `src/dialogs5.cpp`: the picker starts in the archive's folder at any length (it was dropped when the
+  folder had `MAX_PATH` bytes or more).
+- No pure rule came out of this (the decision is `SalPathFitsU8`, already in saltests): no new checks.
+- Probe `-Only ARC-COPYSELTO` (hidden desktop). New build: 10 PASS / 0 FAIL - SHORT (control, shell
+  route), A250 (250 ASCII units + `\sub\e.txt` = 260 units), C300 (300 CJK units / 810 bytes), EXIST
+  (an existing file: the question shown, Yes replaces), KEEP (No keeps the old file). Negative control:
+  main 66a4223ab plus only the seam (worktree `%TEMP%/tc524_negs`, own build folder): 3 FAIL - A250
+  "Cannot finish operation because of too long name.", C300 and EXIST "The path specified is too long."
+  (the picker's MAX_PATH bytes), nothing copied, the old file kept; SHORT PASS on both. Registry restored
+  identical both times.
+- Trap met: the probe's Windows PowerShell started from PowerShell 7 had no `Get-FileHash` (the
+  parent's PSModulePath) - the registry was restored but the check failed; the probe now has a .NET
+  fallback (hashes compared by hand that time: identical). A program the probe ends leaves its
+  `SAL*.tmp` cache folder, and the next start asks whether to delete it; the probe answers No and
+  removes the folders made during its own run at the end.
+- Owed to a person (release checklist): Copy Selected To with the real folder picker into a folder
+  longer than 259 units.

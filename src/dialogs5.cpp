@@ -1511,12 +1511,13 @@ CArchiveUpdateDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                     IntSort(indexes, 0, selCount - 1); // indexes may not be sorted, so sort them just in case
 
                     // feature 097: the archive's folder may be longer than MAX_PATH (was strcpy into
-                    // char[MAX_PATH]); the folder-browse dialog takes a start folder that fits MAX_PATH only
+                    // char[MAX_PATH]); feature 524: the folder picker starts in it at any length (it
+                    // took a start folder of less than MAX_PATH bytes only)
                     CSalPathBuf path;
                     const char* initPath = NULL;
                     const char* zipFile = FileStamps->GetZIPFile();
                     const char* nameStart = strrchr(zipFile, '\\');
-                    if (nameStart != NULL && nameStart - zipFile < MAX_PATH &&
+                    if (nameStart != NULL &&
                         path.Set(zipFile, (int)(nameStart - zipFile + (nameStart - zipFile <= 2 ? 1 : 0)))) // "C:\" keeps its backslash
                     {
                         initPath = path.Get();

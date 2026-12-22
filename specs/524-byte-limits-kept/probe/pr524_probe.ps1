@@ -31,6 +31,11 @@
                           stores them unchanged, no message
       RESCUE-SHORT / RESCUE-LONG  the rescue path "Documents" (Debug seam TC_PROBE_MYDOCS_FILE) with a
                           Documents folder of 200 CJK letters: PASS = the whole folder (before: a root)
+      ARC-COPYSELTO-SHORT / -A250 / -C300 / -EXIST / -KEEP  Archive Update > Copy Selected To (Debug seam
+                          TC_PROBE_PICKFOLDER_FILE answers the folder picker): F4 of a.zip\sub\e.txt, the copy
+                          edited, the archive left; target folder short / 250 ASCII / 300 CJK units (+ \sub\e.txt
+                          over 259 units): PASS = the edited file there (before: "too long name" / "path too
+                          long", nothing copied); EXIST: an existing file replaced after Yes; KEEP: No keeps it
       ELB-ARC-259B        Archivers autoconfiguration (685): a folder of 259 UTF-8 bytes typed into the
                           list (F2), Enter, F2 again: PASS = the edit holds it whole, unchanged
       ELB-ARC-CJK259      the same with 259 CJK letters (777 bytes): PASS = stored and shown whole
@@ -67,7 +72,17 @@ public static class Res524
 }
 '@
 }
+# the registry check needs Get-FileHash; a Windows PowerShell started from PowerShell 7 can miss it
+# (PSModulePath of the parent) - then the same SHA-256 through .NET
+if (-not (Get-Command Get-FileHash -ErrorAction SilentlyContinue)) {
+    function Get-FileHash([string]$LiteralPath) {
+        $s = [IO.File]::OpenRead($LiteralPath)
+        try { $h = [Security.Cryptography.SHA256]::Create().ComputeHash($s) } finally { $s.Dispose() }
+        return [pscustomobject]@{ Hash = (-join ($h | ForEach-Object { $_.ToString('X2') })) }
+    }
+}
 $Root = $TempRoot + '\tc524'
+$ProbeStart = Get-Date
 $StartDir = $Root + '\start'
 $OutDir = $Root + '\out'
 $Key = 'HKCU:\Software\Tandem Commander\Settings'
@@ -579,7 +594,7 @@ function Rescue-Rows {
 }
 
 # ---- the shared in-place list edit ---------------------------------------------------------------------
-function Serve-Keep([int]$Id, $Keep = @(), [double]$Seconds = 20) {
+function Serve-Keep([int]$Id, $Keep = @(), [double]$Seconds = 20, [int[]]$Pick = @(6, 1)) {
     $r = [pscustomobject]@{ Messages = New-Object System.Collections.ArrayList }
     $seen = @{}; $idleSince = $null
     $sw = [Diagnostics.Stopwatch]::StartNew()
@@ -599,7 +614,8 @@ function Serve-Keep([int]$Id, $Keep = @(), [double]$Seconds = 20) {
             if ($sw.Elapsed.TotalSeconds - [double]$seen[$k] -lt 0.6) { continue }
             $seen.Remove($k)
             [void]$r.Messages.Add((WinDesc $h))
-            $b = Buttons $h | Where-Object { @(6, 1) -contains [Drv098f]::GetDlgCtrlID($_) } | Select-Object -First 1
+            $b = $null
+            foreach ($want in $Pick) { if (-not $b) { $b = Buttons $h | Where-Object { [Drv098f]::GetDlgCtrlID($_) -eq $want } | Select-Object -First 1 } }
             if ($b) { Click $b } else { Close-Win $h }
             Start-Sleep -Milliseconds 400
         }
@@ -607,6 +623,69 @@ function Serve-Keep([int]$Id, $Keep = @(), [double]$Seconds = 20) {
     }
     return $r
 }
+# ---- Archive Update > Copy Selected To (US6) -----------------------------------------------------
+# F4 of a.zip\sub\e.txt, the temporary copy written, the archive left (862); in the Archive Update
+# dialog (every item selected) Copy Selected To (2733) with the folder picker answered by the Debug
+# seam TC_PROBE_PICKFOLDER_FILE (the picker cannot be driven here). $Old = text of an existing target
+# file ('' = none): the replace question is answered Yes, or No with -Keep (the old file must stay)
+function Arc-CopySel-Row([string]$Case, [string]$Target, [string]$Old = '', [switch]$Keep) {
+    Run-Row $Case {
+        Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
+        $d = $Root + '\' + $Case; NewDir $d
+        $zip = $d + '\a.zip'
+        $z = [IO.Compression.ZipFile]::Open($LP + $zip, [IO.Compression.ZipArchiveMode]::Create)
+        try { $e = $z.CreateEntry('sub/e.txt'); $w = New-Object IO.StreamWriter($e.Open()); $w.Write('CONTENT'); $w.Dispose() } finally { $z.Dispose() }
+        NewDir $Target
+        $dest = $Target + '\sub\e.txt'
+        if ($Old) { NewDir ($Target + '\sub'); [IO.File]::WriteAllText($LP + $dest, $Old) }
+        $seam = $d + '\pick.txt'
+        [IO.File]::WriteAllText($LP + $seam, $Target, (New-Object Text.UTF8Encoding($false)))
+        $t0 = Get-Date
+        $id = Start-LR ($zip + '\sub') $StartDir @{ TC_PROBE_PICKFOLDER_FILE = $seam }; $script:RowId = $id
+        Key $id 0x24; Key $id 0x23; Start-Sleep -Milliseconds 500
+        # 'delete the temporary folder of a previous instance?' is answered No (4): never the probe's call
+        [void](Serve $id 4 @(1, 4))
+        Post-Cmd (Get-Main $id) 743   # F4
+        $r = Serve $id 15 @(1, 4)
+        Start-Sleep -Milliseconds 1500
+        $eds = @(Get-Process -ErrorAction SilentlyContinue | Where-Object { @('notepad', 'notepad++', 'wordpad', 'write') -contains $_.ProcessName -and $_.StartTime -ge $t0 })
+        foreach ($p in $eds) { try { Stop-Process -Id $p.Id -Force } catch { } }
+        Start-Sleep -Milliseconds 800
+        $copy = $null
+        foreach ($t in @([IO.Directory]::GetDirectories($LP + $TempRoot, 'SAL*.tmp'))) { if ([IO.File]::Exists($t + '\e.txt') -and [IO.File]::GetLastWriteTime($t + '\e.txt') -ge $t0.AddSeconds(-2)) { $copy = $t + '\e.txt' } }
+        if (-not $copy) { Row $Case 'RUN' 'NOT DRIVEN' ('F4 left no temporary copy; editors {0}; F4: {1}' -f $eds.Count, (Tail (Msgs $r) 160)); return }
+        [IO.File]::WriteAllText($copy, 'EDITED-524', (New-Object Text.ASCIIEncoding))
+        [void](Serve $id 4 @(1, 6))
+        $cd = Open-ByCmd $id 862
+        if ($cd -eq [IntPtr]::Zero) { Row $Case 'RUN' 'NOT DRIVEN' 'Change Directory (862) opened no window'; return }
+        [void][Drv098f]::SetText((Find-Ctl $cd 210), $StartDir, 5000)
+        Click-Ok $cd
+        $upd = [IntPtr]::Zero; $pre = ''
+        $sw = [Diagnostics.Stopwatch]::StartNew()
+        while ($sw.Elapsed.TotalSeconds -lt 20 -and $upd -eq [IntPtr]::Zero) {
+            foreach ($h in (Get-Tops $id)) {
+                if ([Drv098f]::Cls($h) -eq $MainClass) { continue }
+                if (@([Drv098f]::Kids($h) | Where-Object { [Drv098f]::Cls($_) -match 'ListBox' }).Count) { $upd = $h; break }
+                # "the archive is about to close" before the update dialog: OK, noted
+                if ([Drv098f]::IsWindowEnabled($h) -and @(Buttons $h | Where-Object { [Drv098f]::GetDlgCtrlID($_) -eq 1 }).Count) {
+                    $pre += (WinDesc $h) + ' || '; Start-Sleep -Milliseconds 700; Click-Ok $h; Start-Sleep -Milliseconds 500
+                }
+            }
+            Start-Sleep -Milliseconds 150
+        }
+        if ($upd -eq [IntPtr]::Zero) { Row $Case 'RUN' 'NOT DRIVEN' ('the Archive Update dialog did not open; before: ' + (Tail $pre 200)); return }
+        Start-Sleep -Milliseconds 800
+        Post-Cmd $upd 2733   # Copy Selected To (every item is selected)
+        $r2 = Serve-Keep $id @($upd) 20 $(if ($Keep) { @(7, 1) } else { @(6, 1) })
+        $got = $(if ([IO.File]::Exists($LP + $dest)) { [IO.File]::ReadAllText($LP + $dest) } else { '<none>' })
+        $asked = (Msgs $r2) -match 'already exists|overwrite|replace'
+        Post-Cmd $upd 2   # Ignore All (the archive is left as it was), its question answered Yes
+        $r3 = Serve $id 30 @(6, 1)
+        $ok = ($got -ceq $(if ($Keep) { $Old } else { 'EDITED-524' })) -and ((Msgs $r2) -notmatch 'too long') -and ($(if ($Old) { $asked } else { (Msgs $r2) -eq 'no window' }))
+        Row $Case 'RUN' (V $ok) ("target folder {0} units / {1} bytes, file {2} units; existing before '{3}'; after: '{4}'; asked {5}; windows: {6}; leaving: {7}" -f $Target.Length, (U8Len $Target), $dest.Length, $Old, (Tail $got 30), $asked, (Tail (Msgs $r2) 220), (Tail (Msgs $r3) 120))
+    }
+}
+
 function Elb-Edit([IntPtr]$Dlg, [IntPtr]$Lb) {
     return (@([Drv098f]::Kids($Dlg) | Where-Object { [Drv098f]::Cls($_) -eq 'Edit' -and [Drv098f]::IsWindowVisible($_) -and [Drv098f]::GetParent($_) -eq $Lb }) | Select-Object -First 1)
 }
@@ -722,6 +801,11 @@ try {
     Hot-Row 'C' 600
     Hot-Save-Row 'C' 600
     Arc-Rows
+    if (Want 'ARC-COPYSELTO-SHORT') { Arc-CopySel-Row 'ARC-COPYSELTO-SHORT' ($Root + '\ACSS') }
+    if (Want 'ARC-COPYSELTO-A250') { Arc-CopySel-Row 'ARC-COPYSELTO-A250' (Deep ($Root + '\ACA') 'A' 250) }
+    if (Want 'ARC-COPYSELTO-C300') { Arc-CopySel-Row 'ARC-COPYSELTO-C300' (Deep ($Root + '\ACC') 'C' 300) }
+    if (Want 'ARC-COPYSELTO-EXIST') { Arc-CopySel-Row 'ARC-COPYSELTO-EXIST' (Deep ($Root + '\ACE') 'C' 300) 'OLD-524' }
+    if (Want 'ARC-COPYSELTO-KEEP') { Arc-CopySel-Row 'ARC-COPYSELTO-KEEP' (Deep ($Root + '\ACK') 'C' 300) 'OLD-524' -Keep }
     Um-Rows
     Rescue-Rows
     $b259 = $Root + '\' + ($Cjk * [int][Math]::Floor((250 - (U8Len $Root)) / 3)); $b259 = $b259 + ('a' * (259 - (U8Len $b259)))
@@ -733,6 +817,10 @@ catch { Out ('PROBE ERROR: ' + $_.Exception.Message + ' @ ' + $_.ScriptStackTrac
 finally {
     foreach ($p in @($Started)) { if (Test-Alive $p) { Stop-Process -Id $p -Force } }
     Start-Sleep -Milliseconds 600
+    # a program the probe ended leaves its disk-cache folder; only those made during this probe go
+    foreach ($t in @(Get-ChildItem -LiteralPath $TempRoot -Directory -Filter 'SAL*.tmp' -ErrorAction SilentlyContinue | Where-Object { $_.CreationTime -ge $ProbeStart })) {
+        try { [IO.Directory]::Delete($LP + $t.FullName, $true) } catch { Out ('Cache folder: ' + $_.Exception.Message) }
+    }
     $restored = Restore-Reg $backup $existed
     if ($restored -and (Test-Path -LiteralPath $backup)) { Remove-Item -LiteralPath $backup -Force }
     try { if ([IO.Directory]::Exists($LP + $Root)) { [IO.Directory]::Delete($LP + $Root, $true) } } catch { Out ('Fixture: ' + $_.Exception.Message) }

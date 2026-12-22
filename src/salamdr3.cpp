@@ -3842,19 +3842,107 @@ void CDynamicStringImp::DetachData()
     Length = 0;
 }
 
+// feature 524: one edited file the shell's copy cannot take (its source or target is longer than
+// MAX_PATH - 1 UTF-16 units) is copied by the program: the target's missing folders are created, an
+// existing target is replaced only after the user's Yes (No keeps it), a failure is reported. Returns
+// FALSE when the copy did not happen (refused, kept, failed)
+static BOOL CopyEditedFileLongU8(HWND parent, const char* from, const char* to)
+{
+    CSalHeapString dir;
+    if (!dir.Copy(to))
+    {
+        SalMessageBox(parent, GetErrorText(ERROR_NOT_ENOUGH_MEMORY), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+        return FALSE;
+    }
+    char* d = dir.Get();
+    // the root ("X:\" or "\\server\share\") is never created
+    int rootLen = 0;
+    if (d[0] != 0 && d[1] == ':' && d[2] == '\\')
+        rootLen = 3;
+    else if (d[0] == '\\' && d[1] == '\\')
+    {
+        const char* s = strchr(d + 2, '\\');
+        s = s != NULL ? strchr(s + 1, '\\') : NULL;
+        rootLen = s != NULL ? (int)(s - d) + 1 : 0;
+    }
+    char* nameStart = strrchr(d, '\\');
+    if (rootLen == 0 || nameStart == NULL || nameStart - d < rootLen - 1)
+    {
+        CSalHeapString text;
+        text.Printf("%s\n\n%s", to, GetErrorText(ERROR_INVALID_NAME));
+        SalMessageBox(parent, text.Size() > 0 ? text.Get() : to, LoadStr(IDS_ERRORCREATINGFILE), MB_OK | MB_ICONEXCLAMATION);
+        return FALSE;
+    }
+    *nameStart = 0; // 'd' is the target's folder
+    char* s = d + rootLen;
+    while (*s != 0)
+    {
+        char* end = strchr(s, '\\');
+        char saved = end != NULL ? *end : 0;
+        if (end != NULL)
+            *end = 0;
+        if (SalGetFileAttributes(d) == INVALID_FILE_ATTRIBUTES && !SalCreateDirectory(d, NULL) &&
+            GetLastError() != ERROR_ALREADY_EXISTS)
+        {
+            DWORD err = GetLastError();
+            CSalHeapString text;
+            text.Printf(LoadStrU8(IDS_CREATEDIRFAILED), d);
+            CSalHeapString text2;
+            text2.Printf("%s\n\n%s", text.Size() > 0 ? text.Get() : d, GetErrorText(err));
+            SalMessageBox(parent, text2.Size() > 0 ? text2.Get() : d, LoadStr(IDS_ERRORCREATINGDIR), MB_OK | MB_ICONEXCLAMATION);
+            return FALSE;
+        }
+        if (end == NULL)
+            break;
+        *end = saved;
+        s = end + 1;
+    }
+    DWORD attrs = SalGetFileAttributes(to);
+    if (attrs != INVALID_FILE_ATTRIBUTES)
+    {
+        if (attrs & FILE_ATTRIBUTE_DIRECTORY)
+        {
+            CSalHeapString text;
+            text.Printf("%s\n\n%s", to, GetErrorText(ERROR_ACCESS_DENIED));
+            SalMessageBox(parent, text.Size() > 0 ? text.Get() : to, LoadStr(IDS_ERRORCREATINGFILE), MB_OK | MB_ICONEXCLAMATION);
+            return FALSE;
+        }
+        CSalHeapString question;
+        question.Printf(LoadStrU8(IDS_FILEALREADYEXIST), to);
+        if (SalMessageBox(parent, question.Size() > 0 ? question.Get() : to, LoadStr(IDS_CONFIRMFILEOVERWRITING),
+                          MB_YESNO | MB_ICONQUESTION) != IDYES)
+            return FALSE; // kept
+    }
+    if (!SalCopyFile(from, to, FALSE))
+    {
+        DWORD err = GetLastError();
+        CSalHeapString text;
+        text.Printf("%s\n\n%s", to, GetErrorText(err));
+        SalMessageBox(parent, text.Size() > 0 ? text.Get() : to, LoadStr(IDS_ERRORCREATINGFILE), MB_OK | MB_ICONEXCLAMATION);
+        return FALSE;
+    }
+    return TRUE;
+}
+
 void CFileTimeStamps::CopyFilesTo(HWND parent, int* indexes, int count, const char* initPath)
 {
     CALL_STACK_MESSAGE3("CFileTimeStamps::CopyFilesTo(, , %d, %s)", count, initPath);
-    char path[MAX_PATH];
-    if (count > 0 &&
+    // feature 524: the target folder of any length the picker returns (it was MAX_PATH bytes)
+    CSalMaxPathBuffer pathBuf;
+    char* path = pathBuf.Get();
+    if (count > 0 && path != NULL &&
         GetTargetDirectory(parent, parent, LoadStrU8(IDS_BROWSEARCUPDATE),
-                           LoadStrU8(IDS_BROWSEARCUPDATETEXT), path, FALSE, initPath))
+                           LoadStrU8(IDS_BROWSEARCUPDATETEXT), path, FALSE, initPath, pathBuf.Size()))
     {
         CDynamicStringImp fromStr, toStr;   // UTF-8: the legacy fallback
         CDynamicStringImp fromStrW, toStrW; // UTF-16: the operational pair
         BOOL ok = TRUE;
         BOOL wideOk = TRUE;
-        BOOL tooLongName = FALSE;
+        BOOL shellHasItems = FALSE;
+        // feature 524: an item whose source or target the shell's call cannot take (longer than
+        // MAX_PATH - 1 units) is copied by the program after the shell's copy (it was "too long name"
+        // and nothing was copied)
+        TIndirectArray<char> longFrom(8, 8, dtNoDelete), longTo(8, 8, dtNoDelete); // freed below
         int i;
         for (i = 0; i < count; i++)
         {
@@ -3865,16 +3953,45 @@ void CFileTimeStamps::CopyFilesTo(HWND parent, int* indexes, int count, const ch
                 // feature 260: the names on the heap - the disk cache's copies may have more than
                 // MAX_PATH bytes of UTF-8 now (char[MAX_PATH] refused every such copy); "too long"
                 // is what the shell's call cannot take: a wide path over MAX_PATH - 1 units
-                CSalHeapString nameBuf;
-                if (!nameBuf.Copy(item->SourcePath, strlen(path) + strlen(item->ZIPRoot) + strlen(item->FileName) + 3))
+                CSalHeapString nameBuf, toBuf;
+                if (!nameBuf.Copy(item->SourcePath, strlen(item->FileName) + 2) ||
+                    !toBuf.Copy(path, strlen(item->ZIPRoot) + strlen(item->FileName) + 3))
                 {
                     TRACE_E(LOW_MEMORY);
                     ok = FALSE;
                     continue;
                 }
                 char* name = nameBuf.Get();
-                tooLongName |= !SalPathAppend(name, item->FileName, nameBuf.Size());
-                tooLongName |= SalU8ToW(name, -1, NULL, 0) > MAX_PATH;
+                char* to = toBuf.Get();
+                BOOL joined = SalPathAppend(name, item->FileName, nameBuf.Size());
+                joined &= SalPathAppend(to, item->ZIPRoot, toBuf.Size());
+                joined &= SalPathAppend(to, item->FileName, toBuf.Size());
+                if (!joined) // the buffers hold the whole names (Copy's reserve): never
+                {
+                    ok = FALSE;
+                    continue;
+                }
+                if (!SalPathFitsU8(name, SAL_PATHFIT_CLASSIC) || !SalPathFitsU8(to, SAL_PATHFIT_CLASSIC))
+                {
+                    char* f = DupStr(name);
+                    char* t = DupStr(to);
+                    if (f == NULL || t == NULL)
+                    {
+                        free(f);
+                        free(t);
+                        ok = FALSE;
+                        continue;
+                    }
+                    longFrom.Add(f);
+                    longTo.Add(t);
+                    if (!longFrom.IsGood() || !longTo.IsGood())
+                    {
+                        ok = FALSE;
+                        break;
+                    }
+                    continue;
+                }
+                shellHasItems = TRUE;
                 ok &= fromStr.Add(name, (int)strlen(name) + 1);
                 // feature 069 (F-P1-20): the names come from SalGetTempFileName
                 // and CFileData, i.e. UTF-8, and the ANSI SHFileOperation
@@ -3888,10 +4005,7 @@ void CFileTimeStamps::CopyFilesTo(HWND parent, int* indexes, int count, const ch
                 else
                     wideOk = FALSE;
 
-                strcpy(name, path); // the buffer holds path + root + name (Copy's reserve above)
-                tooLongName |= !SalPathAppend(name, item->ZIPRoot, nameBuf.Size());
-                tooLongName |= !SalPathAppend(name, item->FileName, nameBuf.Size());
-                tooLongName |= SalU8ToW(name, -1, NULL, 0) > MAX_PATH;
+                name = to;
                 ok &= toStr.Add(name, (int)strlen(name) + 1);
                 if (SalU8ToW(name, -1, nameW, _countof(nameW)) != 0)
                     wideOk &= toStrW.Add((char*)nameW, (int)(wcslen(nameW) + 1) * (int)sizeof(WCHAR));
@@ -3907,7 +4021,7 @@ void CFileTimeStamps::CopyFilesTo(HWND parent, int* indexes, int count, const ch
             wideOk &= toStrW.Add("\0\0\0", 4);
         }
 
-        if (ok && !tooLongName)
+        if (ok && shellHasItems)
         {
             CShellExecuteWnd shellExecuteWnd;
             HWND hSEW = shellExecuteWnd.Create(parent, "SEW: CFileTimeStamps::CopyFilesTo");
@@ -3951,13 +4065,18 @@ void CFileTimeStamps::CopyFilesTo(HWND parent, int* indexes, int count, const ch
             if (foRes != 0 || foAborted)
                 TRACE_E("CFileTimeStamps::CopyFilesTo: SHFileOperation failed, res=" << foRes << ", aborted=" << foAborted);
         }
-        else
+        // feature 524: the long ones, one by one (a refusal or a failure is shown for each)
+        if (ok)
         {
-            if (tooLongName)
-            {
-                SalMessageBox(parent, LoadStr(IDS_TOOLONGNAME), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
-            }
+            for (i = 0; i < longFrom.Count; i++)
+                CopyEditedFileLongU8(parent, longFrom[i], longTo[i]);
         }
+        else
+            SalMessageBox(parent, GetErrorText(ERROR_NOT_ENOUGH_MEMORY), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+        for (i = 0; i < longFrom.Count; i++)
+            free(longFrom[i]);
+        for (i = 0; i < longTo.Count; i++)
+            free(longTo[i]);
     }
 }
 

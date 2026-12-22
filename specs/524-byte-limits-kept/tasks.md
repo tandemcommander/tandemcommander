@@ -58,8 +58,8 @@
 
 ## Phase 8: User Story 6 - Copy Selected To (P3)
 
-- [ ] T023 [US6] `src/salamdr3.cpp` `CFileTimeStamps::CopyFilesTo`: shell copy for items that fit, the program's own long-path copy for the rest (folders created, ask before replacing, failure reported)
-- [ ] T024 [US6] Release-checklist line (folder browser not drivable on the hidden desktop); a unit-level check of the copy decision in saltests if a pure rule results
+- [X] T023 [US6] `src/salamdr3.cpp` `CFileTimeStamps::CopyFilesTo`: shell copy for items that fit, the program's own long-path copy for the rest (folders created, ask before replacing, failure reported)
+- [X] T024 [US6] Release-checklist line (folder browser not drivable on the hidden desktop); a unit-level check of the copy decision in saltests if a pure rule results
 
 ## Phase 9: User Story 7 - Rescue path (P3)
 

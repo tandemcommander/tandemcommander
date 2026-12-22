@@ -41,10 +41,12 @@ void OpenFolderAndFocusItem(HWND hOwnerWindow, const char* dir, const char* item
 
 // Opens the modern Windows folder picker (feature 453, salfolderpick.h) and lets the user choose
 // a file-system folder; 'title', 'comment' (a line of text in the picker) and 'initDir' are
-// UTF-8, the picked folder comes back as UTF-8 in 'path' (MAX_PATH bytes; a longer one is refused
-// with IDS_TOOLONGPATH); onlyNet = start at Network; 'hCenterWindow' is not used since feature 453
+// UTF-8, the picked folder comes back as UTF-8 in 'path' ('pathSize' bytes, at most
+// SAL_MAX_PATH_UTF8; a longer one is refused with IDS_TOOLONGPATH - feature 524: a caller that holds
+// a folder of any length passes its size); onlyNet = start at Network; 'hCenterWindow' is not used
+// since feature 453
 BOOL GetTargetDirectory(HWND parent, HWND hCenterWindow, const char* title, const char* comment,
-                        char* path, BOOL onlyNet = FALSE, const char* initDir = NULL);
+                        char* path, BOOL onlyNet = FALSE, const char* initDir = NULL, int pathSize = MAX_PATH);
 
 // Detects whether the path is not a NetHood path (a directory containing the target.lnk file),
 // optionally resolves target.lnk and writes the resolved path to 'path'; 'path' is an in/out buffer
