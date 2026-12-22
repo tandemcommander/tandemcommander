@@ -5,8 +5,8 @@
 
 ## Phase 1: Setup
 
-- [ ] T001 Start `specs/524-byte-limits-kept/fix-log.md` with the measurement of step 3 and research R1-R5 (commands and results of `probe/m524.cpp`)
-- [ ] T002 Write the GUI probe skeleton `specs/524-byte-limits-kept/probe/pr524_probe.ps1` (registry backup/restore, fixture root under `%TEMP%`, folder builder by units with ASCII / accented / CJK / emoji names) in the style of `specs/241-pack-long-nested-folder/probe/pack241_probe.ps1`; run it against the build of `main` (`result_before.txt`)
+- [X] T001 Start `specs/524-byte-limits-kept/fix-log.md` with the measurement of step 3 and research R1-R5 (commands and results of `probe/m524.cpp`)
+- [X] T002 Write the GUI probe skeleton `specs/524-byte-limits-kept/probe/pr524_probe.ps1` (registry backup/restore, fixture root under `%TEMP%`, folder builder by units with ASCII / accented / CJK / emoji names) in the style of `specs/241-pack-long-nested-folder/probe/pack241_probe.ps1`; run it against the build of `main` (`result_before.txt`)
 
 ## Phase 2: Foundational
 

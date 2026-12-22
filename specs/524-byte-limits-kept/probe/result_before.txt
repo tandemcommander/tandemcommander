@@ -1,0 +1,81 @@
+# Run 1 (all rows; the start-message handling was added after it - its CMDL/HOT/ARC rows were rerun below)
+pr524_probe (feature 524) before
+Program : C:\Users\pavel\AppData\Local\Temp\tc524_main\Debug_x64\tandemcommander.exe
+Date    : 2026-12-22 01:22; registry key existed True; ACP 1250
+
+CMP-A300   RUN    FAIL        D hidden False, E hidden False; deepest file 300 units / 300 bytes; boxes 8 of 8; no dialog (nothing selected); compare: [#32770 'Compare Directories'] [Static id=2477] Cannot finish operation because of too long name. | [Button id=1] OK; attributes: no window
+CMP-A300   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+CMP-C300   RUN    FAIL        D hidden False, E hidden False; deepest file 300 units / 780 bytes; boxes 8 of 8; no dialog (nothing selected); compare: [#32770 'Compare Directories'] [Static id=2477] Cannot finish operation because of too long name. | [Button id=1] OK; attributes: no window
+CMP-C300   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+CMP-E600   RUN    FAIL        D hidden False, E hidden False; deepest file 601 units / 1139 bytes; boxes 8 of 8; no dialog (nothing selected); compare: [#32770 'Compare Directories'] [Static id=2477] Cannot finish operation because of too long name. | [Button id=1] OK; attributes: no window
+CMP-E600   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+CMDL-C600  ERROR  FAIL        the program did not show its main window @ at Start-Args, D:\Projects\tandemcommander\specs\524-byte-limits-kept\probe\pr524_probe.ps1: line 118
+at Start-LR, D:\Projects\tandemcommander\specs\524-byte-limits-kept\probe\pr524_probe.ps1: line 125
+at <ScriptBlock>, D:\Projects\tandemcommander\specs\524-byte-limits-kept\probe\pr524_probe.ps1: line 183
+at Run-Row, D:\Projects\tandemcommander\specs\524-byte-limits-kept\probe\pr524_probe.ps1: line 132
+at Cmdl-Row, D:\Projects\tandemcommander\specs\524-byte-limits-kept\probe\pr524_probe.ps1: line 181
+at <ScriptBlock>, D:\Projects\tandemcommander\specs\524-byte-limits-kept\probe\pr524_probe.ps1: line 489
+CMDL-E600  ERROR  FAIL        the program did not show its main window @ at Start-Args, D:\Projects\tandemcommander\specs\524-byte-limits-kept\probe\pr524_probe.ps1: line 118
+at Start-LR, D:\Projects\tandemcommander\specs\524-byte-limits-kept\probe\pr524_probe.ps1: line 125
+at <ScriptBlock>, D:\Projects\tandemcommander\specs\524-byte-limits-kept\probe\pr524_probe.ps1: line 183
+at Run-Row, D:\Projects\tandemcommander\specs\524-byte-limits-kept\probe\pr524_probe.ps1: line 132
+at Cmdl-Row, D:\Projects\tandemcommander\specs\524-byte-limits-kept\probe\pr524_probe.ps1: line 181
+at <ScriptBlock>, D:\Projects\tandemcommander\specs\524-byte-limits-kept\probe\pr524_probe.ps1: line 490
+HAND-SHORT RUN    PASS        handed 42 units / 42 bytes; the second start ended True (windows -); first copy's panel: 42 units, whole True, tail '...emp\tc524\HS'; its windows: no window
+HAND-SHORT END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+HAND-C600  RUN    FAIL        handed 600 units / 1710 bytes; the second start ended False (windows [#32770 'Tandem Commander 0.6.1 (x64)'] [Static id=2477] The path specified is too long. | [Button id=1] OK); first copy's panel: 45 units, whole False, tail '...\tc524\start'; its windows: no window
+HAND-C600  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+HOT-C600   ERROR  FAIL        the program did not show its main window @ at Start-Args, D:\Projects\tandemcommander\specs\524-byte-limits-kept\probe\pr524_probe.ps1: line 118
+at Start-LR, D:\Projects\tandemcommander\specs\524-byte-limits-kept\probe\pr524_probe.ps1: line 125
+at <ScriptBlock>, D:\Projects\tandemcommander\specs\524-byte-limits-kept\probe\pr524_probe.ps1: line 216
+at Run-Row, D:\Projects\tandemcommander\specs\524-byte-limits-kept\probe\pr524_probe.ps1: line 132
+at Hot-Row, D:\Projects\tandemcommander\specs\524-byte-limits-kept\probe\pr524_probe.ps1: line 211
+at <ScriptBlock>, D:\Projects\tandemcommander\specs\524-byte-limits-kept\probe\pr524_probe.ps1: line 493
+PROBE ERROR: the program did not show its main window @ at Start-Args, D:\Projects\tandemcommander\specs\524-byte-limits-kept\probe\pr524_probe.ps1: line 118
+at Start-LR, D:\Projects\tandemcommander\specs\524-byte-limits-kept\probe\pr524_probe.ps1: line 125
+at Arc-Rows, D:\Projects\tandemcommander\specs\524-byte-limits-kept\probe\pr524_probe.ps1: line 245
+at <ScriptBlock>, D:\Projects\tandemcommander\specs\524-byte-limits-kept\probe\pr524_probe.ps1: line 494
+Registry: restored; identical=True; SHA-256 before 00D5C69D791DF47F84F3575CCEA497DFF1419B102E158F17E3140DE46F1FA385 / after 00D5C69D791DF47F84F3575CCEA497DFF1419B102E158F17E3140DE46F1FA385
+
+Rows: PASS 6, FAIL 7, NOT DRIVEN 0. Left running: 0; fixture removed: True; registry restored+identical: True
+
+# Run 2 (-Only CMDL,HOT,ARC,UM,RESCUE,ELB; the ELB-ARC driver opened the wrong window, rerun below)
+pr524_probe (feature 524) before
+Program : C:\Users\pavel\AppData\Local\Temp\tc524_main\Debug_x64\tandemcommander.exe
+Date    : 2026-12-22 01:28; registry key existed True; ACP 1250
+
+CMDL-C600  RUN    FAIL        -l folder 600 units / 1696 bytes; panel: 33 units, whole False, tail '...a\Local\Temp'; at the start: [#32770 'Tandem Commander 0.6.1 (x64)'] [Static id=2477] The path specified is too long. | [Button id=1] OK; windows: no window
+CMDL-C600  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+CMDL-E600  RUN    FAIL        -l folder 600 units / 1148 bytes; panel: 33 units, whole False, tail '...a\Local\Temp'; at the start: [#32770 'Tandem Commander 0.6.1 (x64)'] [Static id=2477] The path specified is too long. | [Button id=1] OK; windows: no window
+CMDL-E600  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+HOT-C600   RUN    FAIL        hot path 600 units / 1698 bytes; panel: 45 units, whole False, tail '...\tc524\start'; windows: no window
+HOT-C600   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+ARC-LIST   RUN    FAIL        7-Zip path set True; archive 306 units / 816 bytes; panel 45 units, in the archive False; windows: no window
+ARC-EXTRACT RUN    FAIL        target 300 units / 808 bytes; in\a.txt False, b.txt False; windows: [#32770 'Information'] [Static id=2477] No matches found. | [Button id=1] OK
+ARC-LIST   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+UM-LISTFIRST RUN    FAIL        first item 305 units / 817 bytes; out missing; windows: [#32770 'Error'] [Static id=2477] Cannot finish operation because of too long name. | [Button id=1] OK
+UM-LISTFIRST END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+UM-INITDIR RUN    FAIL        initial folder 230 units / 602 bytes; cmd reports 45 units, whole False, tail '...\tc524\start'; windows: no window
+UM-INITDIR END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+RESCUE-SHORT RUN    PASS        Documents 50 units / 50 bytes; panel: 50 units, whole True, tail '...4\docs_short'; windows: no window
+RESCUE-SHORT END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+RESCUE-LONG RUN    FAIL        Documents 240 units / 640 bytes; panel: 3 units, whole False, tail 'C:\'; windows: no window
+RESCUE-LONG END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+PROBE ERROR: Zadanì argument je mimo rozsah platnìch hodnot.
+N zev parametru: times @ at <ScriptBlock>, D:\Projects\tandemcommander\specs\524-byte-limits-kept\probe\pr524_probe.ps1: line 508
+Registry: restored; identical=True; SHA-256 before 00D5C69D791DF47F84F3575CCEA497DFF1419B102E158F17E3140DE46F1FA385 / after 00D5C69D791DF47F84F3575CCEA497DFF1419B102E158F17E3140DE46F1FA385
+
+Rows: PASS 9, FAIL 8, NOT DRIVEN 0. Left running: 0; fixture removed: True; registry restored+identical: True
+
+# Run 3 (-Only ELB-ARC: Drives... opens the search-path list)
+pr524_probe (feature 524) before
+Program : C:\Users\pavel\AppData\Local\Temp\tc524_main\Debug_x64\tandemcommander.exe
+Date    : 2026-12-22 01:31; registry key existed True; ACP 1250
+
+ELB-ARC-259B RUN    FAIL        typed 119 units / 259 bytes; F2 shows 118 units (False); after Enter stored 118 units (False); windows: no window
+ELB-ARC-259B END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+ELB-ARC-CJK259 RUN    FAIL        the first Enter was refused ([#32770 'Error'] [Static id=2477] The path specified is too long. | [Button id=1] OK); the edit held 259 units
+ELB-ARC-CJK259 END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+Registry: restored; identical=True; SHA-256 before 00D5C69D791DF47F84F3575CCEA497DFF1419B102E158F17E3140DE46F1FA385 / after 00D5C69D791DF47F84F3575CCEA497DFF1419B102E158F17E3140DE46F1FA385
+
+Rows: PASS 2, FAIL 2, NOT DRIVEN 0. Left running: 0; fixture removed: True; registry restored+identical: True
