@@ -1,16 +1,16 @@
 ---
 title: Viewer, Find Files and DB Viewer: UTF-16 text and letters outside the code page
 type: improvement
-status: open
+status: in-progress
 severity: 5
 area: viewer
 source: manual
 who: agent
 created: 2026-12-20
-updated: 2026-12-20
-verified: -
+updated: 2026-12-22
+verified: 2026-12-22 c76f6405b
 effort: L
-feature: -
+feature: 530
 related: [db-viewer-find-misses-letters-outside-the-code-page, find-files-content-search-misses-utf-16-and-letter-case, viewer-shows-a-short-code-page-file-ending-in-a-non-ascii]
 depends-on: []
 reason: -
@@ -114,3 +114,5 @@ Found on 2026-12-20 while checking a comparison of the Open Salamander forks mad
 - 2026-12-20 — merged with find-files-content-search-misses-utf-16-and-letter-case, db-viewer-find-misses-letters-outside-the-code-page to save runs (maintainer 2026-12-20)
 - 2026-12-20 — merge note
 - 2026-12-20 — maintainer decisions 2026-12-20: never split, ten attempts
+- 2026-12-22 — verified at c76f6405b: reproduced at c76f6405b with a hidden-desktop probe: UTF-16 opens as code page or hex, Find Files finds only UTF-8 with the exact case, DB Viewer finds question marks
+- 2026-12-22 — run started, feature 530

@@ -1,0 +1,14 @@
+speed530 before: C:\Users\pavel\AppData\Local\Temp\claude\before530\Release_x64\tandemcommander.exe; 3 runs each, the lowest and the median
+small  ascii        min     810 ms   median     815 ms   (button 'F&ind Now')
+small  ascii case   min     796 ms   median     798 ms   (button 'F&ind Now')
+small  ascii whole  min     812 ms   median     813 ms   (button 'F&ind Now')
+small  e-acute      min     839 ms   median     860 ms   (button 'F&ind Now')
+small  cyrillic     min     862 ms   median     892 ms   (button 'F&ind Now')
+small  regexp       min   1ÿ065 ms   median   1ÿ067 ms   (button 'F&ind Now')
+large  ascii        min     377 ms   median     378 ms   (button 'F&ind Now')
+large  ascii case   min     354 ms   median     358 ms   (button 'F&ind Now')
+large  ascii whole  min     377 ms   median     389 ms   (button 'F&ind Now')
+large  e-acute      min     436 ms   median     436 ms   (button 'F&ind Now')
+large  cyrillic     min     467 ms   median     469 ms   (button 'F&ind Now')
+large  regexp       min   1ÿ173 ms   median   1ÿ194 ms   (button 'F&ind Now')
+Registry: restored; identical=True; SHA-256 before 00D5C69D791DF47F84F3575CCEA497DFF1419B102E158F17E3140DE46F1FA385 / after 00D5C69D791DF47F84F3575CCEA497DFF1419B102E158F17E3140DE46F1FA385
