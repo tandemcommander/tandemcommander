@@ -165,11 +165,18 @@ void CLogs::AppendFmt(int uid, const char* fmt, ...)
     char buf[1024];
     va_list args;
     va_start(args, fmt);
-    int written = _vsnprintf_s(buf, _TRUNCATE, fmt, args);
+    int len = _vscprintf(fmt, args);
     va_end(args);
-    if (written < 0)
+    // feature 528: a line with a long path whole (cut, it lost the reason behind the path)
+    char* line = len >= (int)sizeof(buf) ? (char*)malloc((size_t)len + 1) : NULL;
+    va_start(args, fmt);
+    int written = line != NULL ? _vsnprintf_s(line, (size_t)len + 1, _TRUNCATE, fmt, args)
+                               : _vsnprintf_s(buf, _TRUNCATE, fmt, args);
+    va_end(args);
+    if (written < 0 && line == NULL)
         SplU8TrimTornTail(buf); // feature 130: a cut inside a character would make the line invalid
-    Append(uid, buf);
+    Append(uid, line != NULL ? line : buf);
+    free(line);
 }
 
 void CLogs::ClearLog(int uid)

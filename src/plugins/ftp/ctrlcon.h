@@ -790,13 +790,15 @@ public:
     // shortened before use (by one directory); if the path is shortened because it leads to a file
     // (a mere suspicion that it might be a file path is enough - after listing the path it checks
     // whether the file exists, otherwise an error is shown) and 'cutFileName' is not NULL (possible
-    // only in 'mode' 3 and with 'cutDirectory' FALSE), the buffer 'cutFileName' (size MAX_PATH
-    // characters) receives that file name (without path), otherwise 'cutFileName' receives an empty
+    // only in 'mode' 3 and with 'cutDirectory' FALSE), the buffer 'cutFileName' ('cutFileNameSize'
+    // bytes) receives that file name (without path; "" when it does not fit), otherwise 'cutFileName' receives an empty
     // string; if 'pathWasCut' is not NULL, it returns TRUE if the path was shortened; Salamander uses
     // 'cutFileName' and 'pathWasCut' in the Change Directory command (Shift+F7) when a file name is
     // entered - the file gains focus; 'rescuePath' contains the last accessible and listable path on
     // the server that should be used when everything else fails (better than disconnecting) - it is
-    // an in/out string (maximum size FTP_MAX_PATH characters);
+    // an in/out string (maximum size FTP_MAX_PATH characters); a path that the panel could not return
+    // whole (FTPServerPathFits) is refused with a message in 'mode' 3 and shortened in modes 1 and 2
+    // (feature 528);
     // if 'showChangeInLog' is TRUE, the log should contain the message "Changing path to...";
     // if the listing is cached (no need to retrieve it from the server), it is returned in
     // 'cachedListing' (must not be NULL) as an allocated string, the string length is returned in
@@ -809,7 +811,7 @@ public:
     BOOL ChangeWorkingPath(BOOL notInPanel, BOOL leftPanel, HWND parent, char* path,
                            int pathBufSize, char* userBuf, int userBufSize, BOOL parsedPath,
                            BOOL forceRefresh, int mode, BOOL cutDirectory,
-                           char* cutFileName, BOOL* pathWasCut, char* rescuePath,
+                           char* cutFileName, int cutFileNameSize, BOOL* pathWasCut, char* rescuePath,
                            BOOL showChangeInLog, char** cachedListing, int* cachedListingLen,
                            CFTPDate* cachedListingDate, DWORD* cachedListingStartTime,
                            int* totalAttemptNum, BOOL skipFirstReconnectIfNeeded);
@@ -1082,19 +1084,20 @@ public:
 
     // creates the directory 'newName' (any string from the user - treated as an absolute or relative
     // path on the server - Salamander path syntax is ignored); 'parent' is the parent of any message
-    // boxes; 'newName' is the name of the directory being created; on success, 'newName' (buffer
-    // 2 * MAX_PATH characters) returns the directory name to focus in the panel on the next refresh;
+    // boxes; 'newName' is the name of the directory being created; on success, 'newName' (buffer of
+    // 'newNameSize' bytes) returns the directory name to focus in the panel on the next refresh ("" when
+    // it does not fit);
     // returns success (on failure it is assumed the user has already seen an error window); 'workPath'
     // is the working directory; 'totalAttemptNum', 'panel', 'notInPanel', 'userBuf', and 'userBufSize'
     // are parameters for ReconnectIfNeeded(); 'changedPath' (at least FTP_MAX_PATH characters)
     // returns the server path that needs to be refreshed (if 'changedPath' is empty, no refresh is
     // required)
-    BOOL CreateDir(char* changedPath, HWND parent, char* newName, const char* workPath,
+    BOOL CreateDir(char* changedPath, HWND parent, char* newName, int newNameSize, const char* workPath,
                    int* totalAttemptNum, int panel, BOOL notInPanel, char* userBuf,
                    int userBufSize);
 
     // renames the file/directory 'fromName' to 'newName'; 'parent' is the parent of any message
-    // boxes; on success, 'newName' (buffer 2 * MAX_PATH characters) returns the file/directory name
+    // boxes; on success, 'newName' returns the file/directory name
     // to focus in the panel during the next refresh; returns success (on failure it is assumed the user
     // has already seen an error window); 'workPath' is the working directory; 'totalAttemptNum',
     // 'panel', 'notInPanel', 'userBuf', and 'userBufSize' are parameters for ReconnectIfNeeded();

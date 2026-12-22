@@ -955,8 +955,13 @@ void CConnectDlg::Transfer(CTransferInfo& ti)
         else
             SetWindowText(addressCombo, historyAddress);
     }
-    char buf[HOST_MAX_SIZE < FTP_MAX_PATH ? FTP_MAX_PATH : HOST_MAX_SIZE];
-    buf[0] = 0;
+    CFTPHeapBuf bufMem(HOST_MAX_SIZE < FTP_MAX_PATH ? FTP_MAX_PATH : HOST_MAX_SIZE); // feature 528: heap
+    char* buf = bufMem.Get();
+    if (buf == NULL)
+    {
+        ti.ErrorOn(IDE_INITIALPATH);
+        return;
+    }
     HistoryComboBox(HWindow, ti, IDE_HOSTADDRESS, buf, HOST_MAX_SIZE,
                     HOSTADDRESS_HISTORY_SIZE, Config.HostAddressHistory,
                     Config.LastBookmark != 0 /* store in history only during Quick Connect*/);
@@ -1828,18 +1833,18 @@ CConnectDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                     }
                     if (path != NULL) // we have a remote path, use it
                     {
-                        char pathBuf[FTP_MAX_PATH];
+                        char pathBuf[HOST_MAX_SIZE + 1]; // 'path' is a part of the host address field
                         CFTPServerPathType type;
                         type = GetFTPServerPathType(NULL, NULL, path);
                         if (type == ftpsptOpenVMS || type == ftpsptMVS || type == ftpsptIBMz_VM ||
                             type == ftpsptOS2) // VMS + MVS + IBM_z/VM + OS/2 (poorly recognizes the Unix path "/C:/path", but it probably will not bother anyone; it is a very unlikely Unix path)
                         {                      // they do not have '/' or '\\' at the start of the path
-                            lstrcpyn(pathBuf, path, FTP_MAX_PATH);
+                            lstrcpyn(pathBuf, path, _countof(pathBuf));
                         }
                         else
                         {
                             pathBuf[0] = firstCharOfPath;
-                            lstrcpyn(pathBuf + 1, path, FTP_MAX_PATH - 1);
+                            lstrcpyn(pathBuf + 1, path, _countof(pathBuf) - 1);
                         }
                         UpdateStr(s->InitialPath, pathBuf);
                     }
@@ -1855,7 +1860,10 @@ CConnectDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             {
                 if (HIWORD(wParam) == CBN_KILLFOCUS && ConnectFieldFits(IDE_INITIALPATH, FTP_MAX_PATH)) // feature 104: see IDE_HOSTADDRESS
                 {
-                    char buf[FTP_MAX_PATH];
+                    CFTPHeapBuf bufMem(FTP_MAX_PATH); // feature 528: heap
+                    char* buf = bufMem.Get();
+                    if (buf == NULL)
+                        break;
                     ti.EditLine(IDE_INITIALPATH, buf, FTP_MAX_PATH);
                     unsigned len = (unsigned)strlen(buf);
                     UpdateStr(s->InitialPath, buf);

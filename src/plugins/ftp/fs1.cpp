@@ -662,9 +662,14 @@ void CPluginInterfaceForFS::ExecuteOnFS(int panel, CPluginFSInterfaceAbstract* p
     CPluginFSInterface* fs = (CPluginFSInterface*)pluginFS;
     if (isDir || file.IsLink) // subdirectory or up-dir or link (it can target a file or directory - we currently prefer this test to see if it is a directory)
     {
-        char newUserPart[FTP_USERPART_SIZE];
-        char newPath[FTP_MAX_PATH];
-        char cutDir[FTP_MAX_PATH];
+        CFTPHeapBuf newUserPartBuf(FTP_USERPART_SIZE); // feature 528: heap
+        CFTPHeapBuf newPathBuf(FTP_MAX_PATH);
+        CFTPHeapBuf cutDirBuf(FTP_MAX_PATH);
+        char* newUserPart = newUserPartBuf.Get();
+        char* newPath = newPathBuf.Get();
+        char* cutDir = cutDirBuf.Get();
+        if (newUserPart == NULL || newPath == NULL || cutDir == NULL)
+            return;
         lstrcpyn(newPath, fs->Path, FTP_MAX_PATH);
         CFTPServerPathType type = fs->GetFTPServerPathType(newPath);
         if (isDir == 2) // up-dir
@@ -675,21 +680,32 @@ void CPluginInterfaceForFS::ExecuteOnFS(int panel, CPluginFSInterfaceAbstract* p
                 if (!fs->TopIndexMem.FindAndPop(type, newPath, topIndex))
                     topIndex = -1;
                 // change the path in the panel
-                fs->MakeUserPart(newUserPart, FTP_USERPART_SIZE, newPath);
-                SalamanderGeneral->ChangePanelPathToPluginFS(panel, pluginFSName, newUserPart, NULL,
-                                                             topIndex, cutDir);
+                if (fs->MakeUserPart(newUserPart, FTP_USERPART_SIZE, newPath)) // a shorter path: always fits
+                {
+                    SalamanderGeneral->ChangePanelPathToPluginFS(panel, pluginFSName, newUserPart, NULL,
+                                                                 topIndex, cutDir);
+                }
             }
         }
         else // subdirectory
         {
             // backup of data for TopIndexMem (backupPath + topIndex)
-            char backupPath[FTP_MAX_PATH];
+            CFTPHeapBuf backupPathBuf(FTP_MAX_PATH);
+            char* backupPath = backupPathBuf.Get();
+            if (backupPath == NULL)
+                return;
             strcpy(backupPath, newPath);
             int topIndex = SalamanderGeneral->GetPanelTopIndex(panel);
-            if (FTPPathAppend(type, newPath, FTP_MAX_PATH, file.Name, TRUE)) // set the path
+            // feature 528: a path that does not fit is said (nothing happened), never entered cut
+            if (!FTPPathAppend(type, newPath, FTP_MAX_PATH, file.Name, TRUE) || // set the path
+                !FTPServerPathFits(fs->IsFTPS(), fs->User, fs->Host, fs->Port, newPath) ||
+                !fs->MakeUserPart(newUserPart, FTP_USERPART_SIZE, newPath))
+            {
+                SalamanderGeneral->ShowMessageBox(LoadStr(IDS_TOOLONGPATH), LoadStr(IDS_FTPERRORTITLE), MSGBOX_ERROR);
+            }
+            else
             {
                 // change the path in the panel
-                fs->MakeUserPart(newUserPart, FTP_USERPART_SIZE, newPath);
                 if (SalamanderGeneral->ChangePanelPathToPluginFS(panel, pluginFSName, newUserPart))
                 {
                     fs->TopIndexMem.Push(type, backupPath, topIndex); // remember the top index for returning
@@ -741,6 +757,22 @@ void CPluginInterfaceForFS::ConvertPathToExternal(const char* fsName, int fsName
     FTPAddHexEscapeSequences(fsUserPart, MAX_PATH);
 }
 
+// interface 113 (feature 528)
+BOOL CPluginInterfaceForFS::ConvertPathToInternalEx(const char* fsName, int fsNameIndex,
+                                                    char* fsUserPart, int fsUserPartSize)
+{
+    ConvertPathToInternal(fsName, fsNameIndex, fsUserPart); // never grows
+    return TRUE;
+}
+
+BOOL CPluginInterfaceForFS::ConvertPathToExternalEx(const char* fsName, int fsNameIndex,
+                                                    char* fsUserPart, int fsUserPartSize)
+{
+    CALL_STACK_MESSAGE5("CPluginInterfaceForFS::ConvertPathToExternalEx(%s, %d, %s, %d)",
+                        fsName, fsNameIndex, fsUserPart, fsUserPartSize);
+    return FTPAddHexEscapeSequences(fsUserPart, fsUserPartSize);
+}
+
 //****************************************************************************
 //
 // CTopIndexMem
@@ -749,10 +781,12 @@ void CPluginInterfaceForFS::ConvertPathToExternal(const char* fsName, int fsName
 void CTopIndexMem::Push(CFTPServerPathType type, const char* path, int topIndex)
 {
     // determine whether path follows Path (path == Path+"/name")
-    char testPath[FTP_MAX_PATH];
-    lstrcpyn(testPath, path, FTP_MAX_PATH);
+    CFTPHeapBuf testPathBuf(FTP_MAX_PATH); // feature 528: heap
+    char* testPath = testPathBuf.Get();
+    if (testPath != NULL)
+        lstrcpyn(testPath, path, FTP_MAX_PATH);
     BOOL ok = FALSE;
-    if (FTPCutDirectory(type, testPath, FTP_MAX_PATH, NULL, 0, NULL))
+    if (testPath != NULL && FTPCutDirectory(type, testPath, FTP_MAX_PATH, NULL, 0, NULL))
     {
         ok = FTPIsTheSameServerPath(type, testPath, Path);
     }

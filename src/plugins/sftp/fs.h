@@ -4,6 +4,7 @@
 #pragma once
 
 #include "session.h"
+#include "sftputils.h"
 
 // ****************************************************************************
 // CPluginInterfaceForFS - FS factory + Change-Drive / Enter handling.
@@ -39,6 +40,10 @@ public:
     virtual void WINAPI ConvertPathToInternal(const char* fsName, int fsNameIndex, char* fsUserPart);
     virtual void WINAPI ConvertPathToExternal(const char* fsName, int fsNameIndex, char* fsUserPart);
     virtual void WINAPI EnsureShareExistsOnServer(int panel, const char* server, const char* share) {}
+    // feature 528: interface 113 - long paths; both forms of a path are the same here
+    virtual int WINAPI GetPathBufferSize() { return SAL_MAX_PATH_UTF8; }
+    virtual BOOL WINAPI ConvertPathToInternalEx(const char* fsName, int fsNameIndex, char* fsUserPart, int size) { return TRUE; }
+    virtual BOOL WINAPI ConvertPathToExternalEx(const char* fsName, int fsNameIndex, char* fsUserPart, int size) { return TRUE; }
 };
 
 // ****************************************************************************
@@ -52,9 +57,10 @@ protected:
     char Host[256];
     int Port;
     char User[256];
-    char Path[3072];               // current remote absolute path (POSIX, UTF-8)
-    char LastFailedListPath[3072]; // last path ListCurrentPath could not list
-                                   // (loop-breaker: ChangePath shortens it)
+    // (feature 528: the object is always on the heap - OpenFS)
+    char Path[SFTP_REMOTE_PATH_MAX + 1];               // current remote absolute path (POSIX, UTF-8)
+    char LastFailedListPath[SFTP_REMOTE_PATH_MAX + 1]; // last path ListCurrentPath could not list
+                                                       // (loop-breaker: ChangePath shortens it)
 
     CSFTPSession Session;
     CSFTPConnectParams Params;
@@ -77,14 +83,19 @@ public:
     // like GetCurrentPath but honors the real buffer size; internal navigation
     // must not truncate a long remote path to MAX_PATH (CF-7)
     BOOL GetCurrentPathFull(char* buf, int bufSize);
-    // parses a user-part into host/port/user/path; returns FALSE on syntax error
-    // (feature 131: also when the path does not fit 'pathSize' - it was cut)
-    static BOOL ParseUserPart(const char* userPart, char* host, int* port, char* user,
-                              char* path, int pathSize);
+    // feature 528: does the user part of 'path' on this server fit 'bufSize' bytes, the length of a
+    // whole path (32,767 UTF-16 units with the file system's name) and a request to the server?
+    static BOOL UserPartFits(const char* user, const char* host, int port, const char* path, int bufSize);
+    // parses a user-part into host/port/user (256 bytes each) and '*path' - feature 528: a
+    // pointer into 'userPart', or "/"; returns FALSE on syntax error
+    static BOOL ParseUserPart(const char* userPart, char* host, int* port, char* user, const char** path);
 
     BOOL EnsureConnected(HWND parent);
     // feature 140: ChangePath found the session lost - connects again, once per call
     BOOL ReconnectLostInChangePath(BOOL* reconnected);
+    // feature 528: ChangePath / ChangePathEx; the new path fits 'pathBufSize' (GetCurrentPath(Ex))
+    BOOL ChangePathInt(const char* userPart, char* cutFileName, int cutFileNameSize, BOOL* pathWasCut,
+                       int mode, int pathBufSize);
 
     virtual BOOL WINAPI GetCurrentPath(char* userPart);
     virtual BOOL WINAPI GetFullName(CFileData& file, int isDir, char* buf, int bufSize);
@@ -95,6 +106,23 @@ public:
     virtual BOOL WINAPI ChangePath(int currentFSNameIndex, char* fsName, int fsNameIndex,
                                    const char* userPart, char* cutFileName, BOOL* pathWasCut,
                                    BOOL forceRefresh, int mode);
+    // feature 528: the methods of interface 113; each old method calls the new one with its old size
+    virtual BOOL WINAPI GetCurrentPathEx(char* userPart, int userPartSize);
+    virtual BOOL WINAPI GetRootPathEx(char* userPart, int userPartSize);
+    virtual BOOL WINAPI ChangePathEx(int currentFSNameIndex, char* fsName, int fsNameIndex,
+                                     const char* userPart, char* cutFileName, int cutFileNameSize,
+                                     BOOL* pathWasCut, BOOL forceRefresh, int mode);
+    virtual BOOL WINAPI QuickRenameEx(const char* fsName, int mode, HWND parent, CFileData& file,
+                                      BOOL isDir, char* newName, int newNameSize, BOOL& cancel);
+    virtual BOOL WINAPI CreateDirEx(const char* fsName, int mode, HWND parent, char* newName, int newNameSize, BOOL& cancel);
+    virtual BOOL WINAPI CopyOrMoveFromFSEx(BOOL copy, int mode, const char* fsName, HWND parent,
+                                           int panel, int selectedFiles, int selectedDirs,
+                                           char* targetPath, int targetPathSize, BOOL& operationMask,
+                                           BOOL& cancelOrHandlePath, HWND dropTarget);
+    virtual BOOL WINAPI CopyOrMoveFromDiskToFSEx(BOOL copy, int mode, const char* fsName, HWND parent,
+                                                 const char* sourcePath, SalEnumSelection2 next,
+                                                 void* nextParam, int sourceFiles, int sourceDirs,
+                                                 char* targetPath, int targetPathSize, BOOL* invalidPathOrCancel);
     virtual BOOL WINAPI ListCurrentPath(CSalamanderDirectoryAbstract* dir,
                                         CPluginDataInterfaceAbstract*& pluginData,
                                         int& iconsType, BOOL forceRefresh);

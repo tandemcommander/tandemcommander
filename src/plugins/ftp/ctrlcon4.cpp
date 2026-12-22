@@ -335,10 +335,17 @@ BOOL CControlConnectionSocket::ListWorkingPath(HWND parent, const char* path, ch
     *pathListingIsBroken = FALSE;
     BOOL ok = TRUE;
     BOOL ret = TRUE;
-    char cmdBuf[50 + FTP_MAX_PATH];
-    char logBuf[50 + FTP_MAX_PATH];
+    CFTPHeapBuf cmdBufMem(50 + FTP_MAX_PATH); // feature 528: heap
+    CFTPHeapBuf logBufMem(50 + FTP_MAX_PATH);
+    char* cmdBuf = cmdBufMem.Get();
+    char* logBuf = logBufMem.Get();
+    if (cmdBuf == NULL || logBuf == NULL)
+    {
+        *fatalError = TRUE;
+        return FALSE;
+    }
     char replyBuf[700];
-    char errBuf[900 + FTP_MAX_PATH];
+    char errBuf[900 + FTP_SHOWNPATH_SIZE];
     char listCmd[FTPCOMMAND_MAX_SIZE + 2];
 
     HANDLES(EnterCriticalSection(&SocketCritSect));
@@ -432,7 +439,7 @@ BOOL CControlConnectionSocket::ListWorkingPath(HWND parent, const char* path, ch
                 dataConnection->SetActive(logUID);
                 if (OpenForListeningAndWaitForRes(parent, dataConnection, &localIP, &localPort, &canRetry,
                                                   retryMsgBuf, 300, GetWaitTime(WAITWND_COMOPER),
-                                                  errBuf, 900 + FTP_MAX_PATH))
+                                                  errBuf, _countof(errBuf)))
                 {
                     PrepareFTPCommand(NULL, cmdBuf, 50 + FTP_MAX_PATH, logBuf, 50 + FTP_MAX_PATH,
                                       ftpcmdSetPort, NULL, localIP, localPort); // cannot fail
@@ -509,7 +516,7 @@ BOOL CControlConnectionSocket::ListWorkingPath(HWND parent, const char* path, ch
                         if (!skipMessage)
                         {
                             // feature 134: UTF-8 template, the path is UTF-8, the reply (any encoding) made UTF-8
-                            _snprintf_s(errBuf, _TRUNCATE, LoadStrU8(IDS_LISTPATHERROR), path, CFTPU8Piece(replyBuf).Text);
+                            _snprintf_s(errBuf, _TRUNCATE, LoadStrU8(IDS_LISTPATHERROR), CFTPShownPath(path).Text, CFTPU8Piece(replyBuf).Text);
                             SplU8TrimTornTail(errBuf);
                             // if the user answers IDNO, we stop - the path cannot be listed -> a path change is required
                             ret = SalamanderGeneral->SalMessageBox(parent, errBuf, LoadStr(IDS_FTPERRORTITLE),
@@ -563,7 +570,7 @@ BOOL CControlConnectionSocket::ListWorkingPath(HWND parent, const char* path, ch
                                     // feature 134: the message is UTF-8 as a whole - 'replyBuf' is a server
                                     // reply, a LoadStr or FormatMessage text or the UTF-8 text of
                                     // GetProxyError, and is made UTF-8 where it is printed
-                                    lstrcpyn(errBuf, LoadStrU8(IDS_UNABLETOREADLIST), 900 + FTP_MAX_PATH);
+                                    lstrcpyn(errBuf, LoadStrU8(IDS_UNABLETOREADLIST), _countof(errBuf));
                                     int len = (int)strlen(errBuf);
                                     BOOL systErr = FALSE;
                                     BOOL trModeHint = FTP_DIGIT_1(ftpReplyCode) == FTP_D1_TRANSIENTERROR &&
@@ -602,7 +609,7 @@ BOOL CControlConnectionSocket::ListWorkingPath(HWND parent, const char* path, ch
                                             }
                                         }
                                     }
-                                    _snprintf_s(errBuf + len, 900 + FTP_MAX_PATH - len, _TRUNCATE,
+                                    _snprintf_s(errBuf + len, _countof(errBuf) - len, _TRUNCATE,
                                                 LoadStrU8(systErr ? (trModeHint ? IDS_UNABLETOREADLISTSUFFIX3 : IDS_UNABLETOREADLISTSUFFIX) : (trModeHint ? IDS_UNABLETOREADLISTSUFFIX4 : IDS_UNABLETOREADLISTSUFFIX2)),
                                                 CFTPU8Piece(replyBuf).Text);
                                     SplU8TrimTornTail(errBuf);
@@ -697,7 +704,7 @@ BOOL CControlConnectionSocket::ListWorkingPath(HWND parent, const char* path, ch
 
                         if (pathError) // display the path error and stop
                         {
-                            _snprintf_s(errBuf, _TRUNCATE, LoadStrU8(IDS_CHANGEWORKPATHERROR), path, CFTPU8Piece(replyBuf).Text); // feature 134
+                            _snprintf_s(errBuf, _TRUNCATE, LoadStrU8(IDS_CHANGEWORKPATHERROR), CFTPShownPath(path).Text, CFTPU8Piece(replyBuf).Text); // feature 134
                             SplU8TrimTornTail(errBuf);
                             SalamanderGeneral->SalMessageBox(parent, errBuf, LoadStr(IDS_FTPERRORTITLE),
                                                              MB_OK | MB_ICONEXCLAMATION);
@@ -749,9 +756,9 @@ BOOL CControlConnectionSocket::ListWorkingPath(HWND parent, const char* path, ch
             ok = FALSE;
 
             // display the "list can be incomplete" message; the user has not been warned yet
-            lstrcpyn(errBuf, LoadStr(IDS_UNABLETOREADLIST), 900 + FTP_MAX_PATH);
+            lstrcpyn(errBuf, LoadStr(IDS_UNABLETOREADLIST), _countof(errBuf));
             int len = (int)strlen(errBuf);
-            _snprintf_s(errBuf + len, 900 + FTP_MAX_PATH - len, _TRUNCATE, LoadStr(IDS_UNABLETOREADLISTSUFFIX),
+            _snprintf_s(errBuf + len, _countof(errBuf) - len, _TRUNCATE, LoadStr(IDS_UNABLETOREADLISTSUFFIX),
                         LoadStr(IDS_ERRDATACONDECOMPRERROR));
             SalamanderGeneral->SalMessageBox(parent, errBuf, LoadStr(IDS_FTPERRORTITLE),
                                              MB_OK | MB_ICONEXCLAMATION);
@@ -1627,13 +1634,23 @@ void CListingCache::RefreshOnPath(const char* host, unsigned short port, const c
 
 void CListingCache::AcceptChangeOnPathNotification(const char* userPart, BOOL includingSubdirs)
 {
-    char buf[FTP_USERPART_SIZE];
+    const int bufSize = (int)strlen(userPart) + 1; // feature 528: heap, always the whole path
+    CFTPHeapBuf bufMem(bufSize);
+    char* buf = bufMem.Get();
     const char* pathPart = NULL;
     char *user, *host, *portStr, *pathStr;
     int port;
     int userLength = -1;
 
     HANDLES(EnterCriticalSection(&CacheCritSect));
+
+    if (buf == NULL) // low memory: which listings are old cannot be told, forget them all
+    {
+        TotalCacheSize = CQuadWord(0, 0);
+        Cache.DestroyMembers();
+        HANDLES(LeaveCriticalSection(&CacheCritSect));
+        return;
+    }
 
     int delIndex = 0; // variables for block deletion (shifting the array is O(N*N), so we optimize)
     int delCount = 0;
@@ -1644,7 +1661,7 @@ void CListingCache::AcceptChangeOnPathNotification(const char* userPart, BOOL in
         if (userLength == -1 || userLength != item->UserLength)
         {
             userLength = item->UserLength;
-            lstrcpyn(buf, userPart, FTP_USERPART_SIZE);
+            lstrcpyn(buf, userPart, bufSize);
             FTPSplitPath(buf, &user, NULL, &host, &portStr, &pathStr, NULL, userLength);
             if (pathStr != NULL && pathStr > buf)
                 pathPart = userPart + (pathStr - buf) - 1;
@@ -1653,7 +1670,7 @@ void CListingCache::AcceptChangeOnPathNotification(const char* userPart, BOOL in
                 user = NULL;
             if (host == NULL || pathPart == NULL)
             { // this may still be just a coincidence; we need to try it with an unknown username length
-                lstrcpyn(buf, userPart, FTP_USERPART_SIZE);
+                lstrcpyn(buf, userPart, bufSize);
                 FTPSplitPath(buf, &user, NULL, &host, &portStr, &pathStr, NULL, 0);
                 if (pathStr != NULL && pathStr > buf)
                     pathPart = userPart + (pathStr - buf) - 1;

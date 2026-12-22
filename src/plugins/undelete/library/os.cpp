@@ -385,7 +385,9 @@ HANDLE OS<char>::OS_CreateFile(const char* fileName, DWORD desiredAccess, DWORD 
     // fileName is UTF-8 (plugin interface 104): a "\\.\X:" volume/device path or
     // a user-selected disk-image file that may carry Unicode. Convert plainly
     // (NOT the extended "\\?\" form, which would corrupt "\\.\" device paths).
-    WCHAR* fileNameW = SplU8ToWAlloc(fileName);
+    // Feature 528: an image file with a longer path needs the extended form.
+    BOOL device = fileName[0] == '\\' && fileName[1] == '\\' && (fileName[2] == '.' || fileName[2] == '?');
+    WCHAR* fileNameW = !device && strlen(fileName) >= MAX_PATH ? SplU8ToWExtAlloc(fileName) : SplU8ToWAlloc(fileName);
     if (fileNameW == NULL)
     {
         SetLastError(ERROR_INVALID_NAME);

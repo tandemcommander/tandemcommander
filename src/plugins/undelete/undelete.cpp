@@ -75,6 +75,11 @@ CLUSTER_MAP_I cluster_map;
 void CTopIndexMem::Push(const char* path, int topIndex)
 {
     CALL_STACK_MESSAGE3("CTopIndexMem::Push(%s, %d)", path, topIndex);
+    if (Path.Get() == NULL || (int)strlen(path) >= Path.Size()) // feature 528
+    {
+        Clear();
+        return;
+    }
 
     // detect if path continues after Path (path==Path+"\\name")
     const char* s = path + strlen(path);
@@ -119,6 +124,8 @@ void CTopIndexMem::Push(const char* path, int topIndex)
 BOOL CTopIndexMem::FindAndPop(const char* path, int& topIndex)
 {
     CALL_STACK_MESSAGE3("CTopIndexMem::FindAndPop(%s, %d)", path, topIndex);
+    if (Path.Get() == NULL) // feature 528
+        return FALSE;
 
     // detect if path match to Path (path==Path)
     int l1 = (int)strlen(path);

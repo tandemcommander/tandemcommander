@@ -17,6 +17,7 @@
 #include "../../common/salnumbername.h" // feature 148: numbered names that skip the taken ones
 #include "../../common/salheapstr.h"    // feature 163: the disk-cache key of a viewed file, whole
 #include "../../common/salsamevolume.h" // feature 324: the same-volume guard fails closed
+#include "../../common/salfspathfits.h" // feature 528: the length of a whole path
 #include "stream.h"
 #include "dialogs.h"
 #include "undelete.h"
@@ -27,6 +28,30 @@
 #include "exfat.h"
 
 #define COPY_BUFFER (256 * 1024)
+
+// feature 528: folders nested deeper than this are not restored (CopyDir calls itself; the path length was
+// the limit before - some 130 folders)
+#define UND_MAX_COPY_DEPTH 1000
+
+// feature 528: 'text' whole into 'buf', or "" and FALSE when it does not fit
+static BOOL CopyWhole(char* buf, int size, const char* text)
+{
+    size_t len = strlen(text);
+    if (size <= 0 || len >= (size_t)size)
+    {
+        if (size > 0)
+            buf[0] = 0;
+        return FALSE;
+    }
+    memcpy(buf, text, len + 1);
+    return TRUE;
+}
+
+// feature 528: may the panel stand in 'userPart' ('bufSize' bytes, 32,767 UTF-16 units with the FS name)?
+static BOOL UserPartFits(const char* userPart, int bufSize)
+{
+    return SalFSUserPartFits((int)strlen(AssignedFSName) + 1, userPart, bufSize);
+}
 
 DWORD WINAPI
 CPluginFSInterface::GetSupportedServices()
@@ -60,8 +85,13 @@ CPluginFSInterface::GetSupportedServices()
 CPluginFSInterface::CPluginFSInterface()
 {
     CALL_STACK_MESSAGE1("CPluginFSInterface::CPluginFSInterface()");
-    Path[0] = 0;
-    Root[0] = 0;
+    if (IsGood()) // feature 528: else OpenFS releases the object
+    {
+        Path[0] = 0;
+        Root[0] = 0;
+        SourcePath[0] = 0;
+    }
+    CopyDepth = 0;
     CurrentDir = NULL;
     FatalError = FALSE;
     IsSnapshotValid = FALSE;
@@ -106,7 +136,8 @@ BOOL CPluginFSInterface::RootPathFromFull(const char* pluginFullPath, char* root
 {
     CALL_STACK_MESSAGE2("CPluginFSInterface::SplitPluginPath(%s, , )", pluginFullPath);
 
-    strncpy_s(rootPath, bufferSize, pluginFullPath, _TRUNCATE);
+    if (!CopyWhole(rootPath, (int)bufferSize, pluginFullPath)) // feature 528: never a cut path
+        return FALSE;
 
     // try looking for image file
     while (1)
@@ -149,23 +180,34 @@ BOOL WINAPI
 CPluginFSInterface::GetRootPath(char* userPart)
 {
     CALL_STACK_MESSAGE1("CPluginFSInterface::GetRootPath()");
-    lstrcpy(userPart, Root);
-    return TRUE;
+    return GetRootPathEx(userPart, MAX_PATH);
+}
+
+BOOL WINAPI
+CPluginFSInterface::GetRootPathEx(char* userPart, int userPartSize)
+{
+    return CopyWhole(userPart, userPartSize, Root);
 }
 
 BOOL WINAPI
 CPluginFSInterface::GetCurrentPath(char* userPart)
 {
     CALL_STACK_MESSAGE1("CPluginFSInterface::GetCurrentPath()");
-    strcpy(userPart, Path);
-    return TRUE;
+    return GetCurrentPathEx(userPart, MAX_PATH);
+}
+
+BOOL WINAPI
+CPluginFSInterface::GetCurrentPathEx(char* userPart, int userPartSize)
+{
+    return CopyWhole(userPart, userPartSize, Path);
 }
 
 BOOL WINAPI
 CPluginFSInterface::GetFullName(CFileData& file, int isDir, char* buf, int bufSize)
 {
     CALL_STACK_MESSAGE3("CPluginFSInterface::GetFullName(, %d, , %d)", isDir, bufSize);
-    lstrcpyn(buf, Path, bufSize); // if path doesn't fit, name doesn't fit too (report error)
+    if (!CopyWhole(buf, bufSize, Path)) // if path doesn't fit, name doesn't fit too (report error)
+        return FALSE;
     if (isDir == 2)
         return SalamanderGeneral->CutDirectory(buf, NULL); // up-dir
     else
@@ -195,8 +237,8 @@ CPluginFSInterface::IsOurPath(int currentFSNameIndex, int fsNameIndex, const cha
                         currentFSNameIndex, fsNameIndex, userPart);
     if (WantReconnect)
         return FALSE; // user wants new connection
-    char buffer[MAX_PATH];
-    if (!RootPathFromFull(userPart, buffer, MAX_PATH))
+    CSalMaxPathBuffer buffer; // feature 528
+    if (buffer.Get() == NULL || !RootPathFromFull(userPart, buffer, buffer.Size()))
         return FALSE;
     if (SalamanderGeneral->IsTheSamePath(Root, buffer))
         return TRUE;
@@ -245,7 +287,25 @@ CPluginFSInterface::ChangePath(int currentFSNameIndex, char* fsName, int fsNameI
     CALL_STACK_MESSAGE6("CPluginFSInterface::ChangePath(%d, , %d, %s, , , %d, %d)",
                         currentFSNameIndex, fsNameIndex, userPart, forceRefresh,
                         mode);
+    return ChangePathInt(userPart, cutFileName, MAX_PATH, pathWasCut, forceRefresh, mode, MAX_PATH);
+}
 
+BOOL WINAPI
+CPluginFSInterface::ChangePathEx(int currentFSNameIndex, char* fsName, int fsNameIndex,
+                                 const char* userPart, char* cutFileName, int cutFileNameSize, BOOL* pathWasCut,
+                                 BOOL forceRefresh, int mode)
+{
+    CALL_STACK_MESSAGE6("CPluginFSInterface::ChangePathEx(%d, , %d, %s, , , %d, %d)",
+                        currentFSNameIndex, fsNameIndex, userPart, forceRefresh,
+                        mode);
+    return ChangePathInt(userPart, cutFileName, cutFileNameSize, pathWasCut, forceRefresh, mode, SAL_MAX_PATH_UTF8);
+}
+
+// feature 528: 'pathBufSize' is the size the entered path must fit (GetCurrentPath / GetCurrentPathEx must be
+// able to return it): a longer path is refused in 'mode' 3 and shortened in 1 and 2
+BOOL CPluginFSInterface::ChangePathInt(const char* userPart, char* cutFileName, int cutFileNameSize, BOOL* pathWasCut,
+                                       BOOL forceRefresh, int mode, int pathBufSize)
+{
     if (forceRefresh)
         IsSnapshotValid = FALSE;
 
@@ -265,8 +325,16 @@ CPluginFSInterface::ChangePath(int currentFSNameIndex, char* fsName, int fsNameI
         return FALSE;
     }
 
+    // feature 528: decided before the volume is read
+    BOOL wholeFits = UserPartFits(userPart, pathBufSize);
+    if (!wholeFits && mode == 3)
+        return String<char>::Error(IDS_UNDELETE, IDS_PATHTOOLONG);
+    CSalMaxPathBuffer temp;
+    if (temp.Get() == NULL)
+        return String<char>::Error(IDS_UNDELETE, IDS_LOWMEM);
+
     // determine the device to open
-    if (!RootPathFromFull(userPart, Root, MAX_PATH))
+    if (!RootPathFromFull(userPart, Root, Root.Size()))
         return String<char>::Error(IDS_UNDELETE, IDS_PATHDISK);
     strcpy(Path, Root);
     CurrentDir = NULL;
@@ -348,9 +416,8 @@ CPluginFSInterface::ChangePath(int currentFSNameIndex, char* fsName, int fsNameI
     // walk through all path components, also moving in directories structure
     CurrentDir = Snapshot->Root;
     // we will cut path to individual parts
-    char temp[MAX_PATH];
     if (strlen(userPart) > strlen(Root))
-        lstrcpyn(temp, userPart + strlen(Root), MAX_PATH);
+        CopyWhole(temp, temp.Size(), userPart + strlen(Root)); // fits: RootPathFromFull took the whole path
     else
         temp[0] = 0;
     char* component = strtok(temp, PATHSEP);
@@ -377,13 +444,24 @@ CPluginFSInterface::ChangePath(int currentFSNameIndex, char* fsName, int fsNameI
             {
                 if (di->Record->IsDir) // yes, it is direcotry
                 {
-                    SalamanderGeneral->SalPathAppend(Path, component, MAX_PATH);
+                    size_t pathLen = strlen(Path);
+                    if (!SalamanderGeneral->SalPathAppend(Path, component, Path.Size()) ||
+                        !wholeFits && !UserPartFits(Path, pathBufSize))
+                    {
+                        // feature 528: the panel stays in the last folder whose path fits
+                        Path[pathLen] = 0;
+                        if (pathWasCut != NULL)
+                            *pathWasCut = TRUE;
+                        if (mode != 1)
+                            String<char>::Error(IDS_UNDELETE, IDS_PATHTOOLONG);
+                        return mode != 3;
+                    }
                     CurrentDir = di->Record;
                 }
                 else // it is file
                 {
                     if (cutFileName != NULL)
-                        lstrcpyn(cutFileName, di->FileName->FNName, MAX_PATH);
+                        CopyWhole(cutFileName, cutFileNameSize, di->FileName->FNName); // whole or ""
                     if (mode < 3)
                         return !String<char>::Error(IDS_UNDELETE, IDS_PATHFILE);
                 }
@@ -520,17 +598,25 @@ CPluginFSInterface::ListCurrentPath(CSalamanderDirectoryAbstract* dir,
 
         fd.IconOverlayIndex = (di->Record->Flags & FR_FLAGS_DELETED) ? 0 : ICONOVERLAYINDEX_NOTUSED;
         fd.Hidden = (fd.Attr & FILE_ATTRIBUTE_HIDDEN) ? 1 : 0;
+        BOOL added;
         fd.IsOffline = (fd.Attr & FILE_ATTRIBUTE_OFFLINE) ? 1 : 0; // IconOverlayIndex displayed for deleted items has higher priority
 
         if (di->Record->IsDir)
         {
             fd.IsLink = 0;
-            dir->AddDir(NULL, fd, NULL);
+            added = dir->AddDir(NULL, fd, NULL);
         }
         else
         {
             fd.IsLink = SalamanderGeneral->IsFileLink(fd.Ext);
-            dir->AddFile(NULL, fd, NULL);
+            added = dir->AddFile(NULL, fd, NULL);
+        }
+        if (!added) // feature 528 (on the way): a refused item (its name is too long) stays ours - it leaked
+        {
+            TRACE_I("Item refused by the listing: " << fd.Name);
+            SalamanderGeneral->Free(fd.Name);
+            if (fd.DosName != NULL)
+                SalamanderGeneral->Free(fd.DosName);
         }
     }
 
@@ -714,16 +800,24 @@ static const char* LoadStrU8(int resID, char* buf, int bufSize)
     return buf;
 }
 
-BOOL CPluginFSInterface::AppendPath(char* buffer, char* path, char* name, BOOL* ret)
+// feature 528: "path\name" on the heap (free() it) with 'extra' bytes behind the terminator for the caller.
+// NULL = it cannot be used: too long for Windows, or a name over 255 UTF-16 units (Skip / Skip all / Cancel
+// - 'ret' TRUE = go on with the next item), or low memory ('ret' FALSE)
+char* CPluginFSInterface::AppendPathAlloc(const char* path, const char* name, size_t extra, BOOL* ret)
 {
-    CALL_STACK_MESSAGE1("CPluginFSInterface::AppendPath(, , , )");
-    // join the path and name and check the length (feature 115: a target path that does not fit
-    // is refused here too - it was cut by lstrcpyn, and only the full buffer made the append fail)
-    BOOL fits = strlen(path) < MAX_PATH;
-    if (fits)
-        lstrcpyn(buffer, path, MAX_PATH);
-    if (!fits || !SalamanderGeneral->SalPathAppend(buffer, name, MAX_PATH))
+    CALL_STACK_MESSAGE1("CPluginFSInterface::AppendPathAlloc(, , , )");
+    size_t size = strlen(path) + 1 + strlen(name) + 1;
+    char* buffer = (char*)malloc(size + extra);
+    if (buffer == NULL)
     {
+        *ret = String<char>::Error(IDS_UNDELETE, IDS_LOWMEM);
+        return NULL;
+    }
+    strcpy(buffer, path);
+    if (CopyDepth > UND_MAX_COPY_DEPTH || !SalPathFitsU8(name, SAL_PATHFIT_NAME) ||
+        !SalamanderGeneral->SalPathAppend(buffer, name, (int)size) || !SalPathFitsU8(buffer, SAL_PATHFIT_EXTENDED))
+    {
+        free(buffer);
         *ret = TRUE;
         if (!SkipAllLongPaths)
         {
@@ -739,9 +833,9 @@ BOOL CPluginFSInterface::AppendPath(char* buffer, char* path, char* name, BOOL* 
                 *ret = FALSE;
             }
         }
-        return FALSE;
+        return NULL;
     }
-    return TRUE;
+    return buffer;
 }
 
 // TRUE when 'len' bytes at 's' are exactly one UTF-8 character
@@ -843,25 +937,24 @@ BOOL CPluginFSInterface::CopyRecordToFile(FILE_RECORD_I<char>* record, char* fil
     // the disk-cache copy, which ends with the file's name (up to 765 bytes), and it was cut at
     // MAX_PATH bytes: the copy was written under another (cut) name and the viewer opened a file
     // that was never written
+    // feature 528: for a restore the size of the whole target path as well
     size_t targetLen = strlen(targetPath);
-    size_t pathSize = (view ? targetLen : MAX_PATH) + 1 + 3 * MAX_PATH + 8; // + ':' + stream name / ".bak"
+    const size_t suffixSize = 1 + 3 * MAX_PATH + 8; // ':' + stream name / ".bak"
     struct CPathHolder
     {
         char* P;
         ~CPathHolder() { free(P); }
-    } pathHolder = {(char*)malloc(pathSize)};
-    char* path = pathHolder.P;
-    if (path == NULL)
-        return String<char>::Error(IDS_UNDELETE, IDS_LOWMEM);
+    } pathHolder = {NULL};
+    char* path;
     int oldlen;
 
     if (!view)
     {
         // print source path to dialog box
         oldlen = (int)strlen(SourcePath);
-        SalamanderGeneral->SalPathAddBackslash(SourcePath, MAX_PATH);
+        SalamanderGeneral->SalPathAddBackslash(SourcePath, SourcePath.Size());
         char* namepos = SourcePath + strlen(SourcePath);
-        SalamanderGeneral->SalPathAppend(SourcePath, filename, MAX_PATH);
+        SalamanderGeneral->SalPathAppend(SourcePath, filename, SourcePath.Size());
         Progress->SetSourceFileName(SourcePath);
 
         // feature 506: the name read from the volume must be one name - "..\..\x" was written two folders
@@ -879,7 +972,7 @@ BOOL CPluginFSInterface::CopyRecordToFile(FILE_RECORD_I<char>* record, char* fil
             SourcePath[oldlen] = 0; // feature 115: the next item was shown under this one's folder
             return FALSE;
         }
-        lstrcpyn(namepos, name, MAX_PATH - (int)(namepos - SourcePath));
+        lstrcpyn(namepos, name, SourcePath.Size() - (int)(namepos - SourcePath)); // display only
 
         // feature 506: ... and so must the name chosen in the damaged-name dialog
         if (!SalUndeleteItemNameUsableU8(name))
@@ -889,7 +982,8 @@ BOOL CPluginFSInterface::CopyRecordToFile(FILE_RECORD_I<char>* record, char* fil
         }
 
         // make target path
-        if (!AppendPath(path, targetPath, name, &ret))
+        path = pathHolder.P = AppendPathAlloc(targetPath, name, suffixSize, &ret);
+        if (path == NULL)
         {
             SourcePath[oldlen] = 0;
             return ret;
@@ -898,8 +992,11 @@ BOOL CPluginFSInterface::CopyRecordToFile(FILE_RECORD_I<char>* record, char* fil
     else
     {
         // for view it is simple
+        path = pathHolder.P = (char*)malloc(targetLen + suffixSize);
+        if (path == NULL)
+            return String<char>::Error(IDS_UNDELETE, IDS_LOWMEM);
         memcpy(path, targetPath, targetLen + 1);
-        lstrcpyn(SourcePath, filename, MAX_PATH); // display only
+        lstrcpyn(SourcePath, filename, SourcePath.Size()); // display only
         oldlen = 0;
     }
 
@@ -988,7 +1085,7 @@ BOOL CPluginFSInterface::CopyRecordToFile(FILE_RECORD_I<char>* record, char* fil
             if (BackupEncryptedFiles)
             {
                 lstrcpyn(pathend, ".bak", MAX_PATH);
-                if (strlen(SourcePath) + 4 < _countof(SourcePath)) // feature 114: was an unbounded strcat
+                if ((int)strlen(SourcePath) + 4 < SourcePath.Size()) // feature 114: was an unbounded strcat
                     strcat(SourcePath, ".bak");
             }
         }
@@ -1217,8 +1314,8 @@ BOOL CPluginFSInterface::CopyDir(FILE_RECORD_I<char>* record, char* filename, ch
 
     // print source path to the dialog box
     int oldlen = (int)strlen(SourcePath);
-    SalamanderGeneral->SalPathAddBackslash(SourcePath, MAX_PATH);
-    SalamanderGeneral->SalPathAppend(SourcePath, filename, MAX_PATH);
+    SalamanderGeneral->SalPathAddBackslash(SourcePath, SourcePath.Size());
+    SalamanderGeneral->SalPathAppend(SourcePath, filename, SourcePath.Size());
     Progress->SetSourceFileName(SourcePath);
 
     // feature 506: the folder's name read from the volume must be one name - a folder ".." was created as
@@ -1243,10 +1340,15 @@ BOOL CPluginFSInterface::CopyDir(FILE_RECORD_I<char>* record, char* filename, ch
         return SkipBadItemName(record, name);
     }
 
-    // make target path
-    char path[MAX_PATH];
+    // make target path (feature 528: of any length, on the heap)
     BOOL ret;
-    if (!AppendPath(path, targetPath, name, &ret))
+    struct CDirPathHolder
+    {
+        char* P;
+        ~CDirPathHolder() { free(P); }
+    } pathHolder = {AppendPathAlloc(targetPath, name, 0, &ret)};
+    char* path = pathHolder.P;
+    if (path == NULL)
     {
         SourcePath[oldlen] = 0;
         return ret;
@@ -1273,7 +1375,9 @@ BOOL CPluginFSInterface::CopyDir(FILE_RECORD_I<char>* record, char* filename, ch
         ret = list.AddFile(record->DirItems + i);
 
     // copy list
+    CopyDepth++;
     ret = ret && CopyFileList(list, path);
+    CopyDepth--;
 
     SourcePath[oldlen] = 0;
     return ret;
@@ -1297,16 +1401,47 @@ QWORD CPluginFSInterface::GetFileSize(FILE_RECORD_I<char>* record, BOOL* encrypt
 QWORD CPluginFSInterface::GetDirSize(FILE_RECORD_I<char>* record, int plus, BOOL* encrypted)
 {
     CALL_STACK_MESSAGE2("CPluginFSInterface::GetDirSize(, %d)", plus);
-    QWORD size = 0;
-    for (DWORD i = 0; i < record->NumDirItems; i++)
+    // feature 528: without recursion - folders can be nested as deep as the volume says
+    struct CLevel
     {
-        FILE_RECORD_I<char>* r = record->DirItems[i].Record;
-        if (r->IsDir)
-            size += GetDirSize(r, plus, encrypted);
-        else
+        FILE_RECORD_I<char>* Dir;
+        DWORD Index;
+    };
+    QWORD size = plus;
+    int count = 0, capacity = 64;
+    CLevel* levels = (CLevel*)malloc(capacity * sizeof(CLevel));
+    if (levels == NULL)
+        return size; // low memory: only the progress and the free space test are less exact
+    levels[count].Dir = record;
+    levels[count++].Index = 0;
+    while (count > 0)
+    {
+        CLevel* l = &levels[count - 1];
+        if (l->Index >= l->Dir->NumDirItems)
+        {
+            count--;
+            continue;
+        }
+        FILE_RECORD_I<char>* r = l->Dir->DirItems[l->Index++].Record;
+        if (!r->IsDir)
+        {
             size += GetFileSize(r, encrypted) + plus; // +1 for all-zero-size situation
+            continue;
+        }
+        size += plus;
+        if (count == capacity)
+        {
+            CLevel* bigger = (CLevel*)realloc(levels, 2 * capacity * sizeof(CLevel));
+            if (bigger == NULL)
+                continue; // this folder is not counted
+            levels = bigger;
+            capacity *= 2;
+        }
+        levels[count].Dir = r;
+        levels[count++].Index = 0;
     }
-    return size + plus;
+    free(levels);
+    return size;
 }
 
 QWORD CPluginFSInterface::GetTotalProgress(int panel, BOOL focused, int plus, BOOL* encrypted)
@@ -1356,12 +1491,12 @@ void CPluginFSInterface::UpdateProgress()
 BOOL CPluginFSInterface::SkipBadStreamName(const char* streamName)
 {
     CALL_STACK_MESSAGE1("CPluginFSInterface::SkipBadStreamName()");
-    TRACE_I("Stream with an unusable name left out: " << SourcePath << ":" << streamName);
+    TRACE_I("Stream with an unusable name left out: " << SourcePath.Get() << ":" << streamName);
     if (SkipAllBadStreamNames)
         return TRUE;
     CSalHeapString shown; // "<file>:<stream>" - the stream name has up to 765 bytes
     const char* name = streamName;
-    if (shown.Printf("%s:%s", SourcePath, streamName))
+    if (shown.Printf("%s:%s", SourcePath.Get(), streamName))
         name = shown.Text();
     char text[1024];
     switch (SalamanderGeneral->DialogError(hErrParent, BUTTONS_SKIPCANCEL, name,
@@ -1384,7 +1519,7 @@ BOOL CPluginFSInterface::SkipBadStreamName(const char* streamName)
 BOOL CPluginFSInterface::SkipBadItemName(FILE_RECORD_I<char>* record, const char* name)
 {
     CALL_STACK_MESSAGE1("CPluginFSInterface::SkipBadItemName()");
-    TRACE_I("File or folder with an unusable name left out: " << SourcePath << " : " << name);
+    TRACE_I("File or folder with an unusable name left out: " << SourcePath.Get() << " : " << name);
     BOOL skip = TRUE;
     if (!SkipAllBadItemNames)
     {
@@ -1392,7 +1527,7 @@ BOOL CPluginFSInterface::SkipBadItemName(FILE_RECORD_I<char>* record, const char
         size_t len = strlen(SourcePath);
         const char* sep = (len > 0 && SourcePath[len - 1] != '\\') ? "\\" : "";
         const char* text = name;
-        if (shown.Printf("%s%s%s", SourcePath, sep, name))
+        if (shown.Printf("%s%s%s", SourcePath.Get(), sep, name))
             text = shown.Text();
         char msg[1024];
         switch (SalamanderGeneral->DialogError(hErrParent, BUTTONS_SKIPCANCEL, text,
@@ -1530,6 +1665,16 @@ CPluginFSInterface::CopyOrMoveFromFS(BOOL copy, int mode, const char* fsName, HW
                                      char* targetPath, BOOL& operationMask,
                                      BOOL& cancelOrHandlePath, HWND dropTarget)
 {
+    return CopyOrMoveFromFSEx(copy, mode, fsName, parent, panel, selectedFiles, selectedDirs, targetPath,
+                              2 * MAX_PATH, operationMask, cancelOrHandlePath, dropTarget);
+}
+
+BOOL WINAPI
+CPluginFSInterface::CopyOrMoveFromFSEx(BOOL copy, int mode, const char* fsName, HWND parent,
+                                       int panel, int selectedFiles, int selectedDirs,
+                                       char* targetPath, int targetPathSize, BOOL& operationMask,
+                                       BOOL& cancelOrHandlePath, HWND dropTarget)
+{
     CALL_STACK_MESSAGE9("CPluginFSInterface::CopyOrMoveFromFS(%d, %d, %s, , %d, "
                         "%d, %d, , %d, %d, )",
                         copy, mode, fsName, panel,
@@ -1554,7 +1699,7 @@ CPluginFSInterface::CopyOrMoveFromFS(BOOL copy, int mode, const char* fsName, HW
         if (targetPath[0] != 0 && targetPath[1] == ':' ||   // disk path (C:\path)
             targetPath[0] == '\\' && targetPath[1] == '\\') // UNC path (\\server\share\path)
         {                                                   // append backslash to ensure it is path (in 'mode'==5 it is always path)
-            SalamanderGeneral->SalPathAddBackslash(targetPath, MAX_PATH);
+            SalamanderGeneral->SalPathAddBackslash(targetPath, targetPathSize);
         }
 
         BOOL ok = TRUE;
@@ -1563,7 +1708,7 @@ CPluginFSInterface::CopyOrMoveFromFS(BOOL copy, int mode, const char* fsName, HW
         BOOL isDir;
         if (SalamanderGeneral->SalParsePath(parent, targetPath, type, isDir, secondPart,
                                             String<char>::LoadStr(IDS_ERROR), NULL, FALSE,
-                                            NULL, NULL, NULL, 2 * MAX_PATH))
+                                            NULL, NULL, NULL, targetPathSize))
         {
             if (type != PATH_TYPE_WINDOWS)
             {
@@ -1590,6 +1735,7 @@ CPluginFSInterface::CopyOrMoveFromFS(BOOL copy, int mode, const char* fsName, HW
     SkipAllBadItemNames = FALSE;   // feature 506
     SilentMask = 0;
     strcpy(SourcePath, Path);
+    CopyDepth = 0;
     AllSubstPrefix[0] = 0;
 
     // fixme: test if Volume is open and valid?
@@ -1742,7 +1888,7 @@ CPluginFSInterface::ViewFile(const char* fsName, HWND parent,
     // it unique); the strcat calls had no bound at all. On the heap: a FAT long name holds up to
     // 819 UTF-16 units (feature 114) - the disk cache refuses a key it cannot take, with its message
     CSalHeapString uniqueFileName;
-    if (!uniqueFileName.Printf("%IX:%s:%s%s%s", (UINT_PTR)file.PluginData, fsName, Path,
+    if (!uniqueFileName.Printf("%IX:%s:%s%s%s", (UINT_PTR)file.PluginData, fsName, Path.Get(),
                                (Path[0] != 0 && Path[strlen(Path) - 1] != '\\') ? "\\" : "", file.Name))
     {
         TRACE_E("CPluginFSInterface::ViewFile(): low memory for the disk-cache key");
@@ -2256,12 +2402,14 @@ void CPluginFSInterface::DumpDebugInformation(HWND parent, const DIR_ITEM_I<char
         free(fileNameBufW);
         if (file != NULL)
         {
-            char path[MAX_PATH];
+            CSalMaxPathBuffer path; // feature 528
+            if (path.Get() == NULL)
+                mode = 0;
             if (mode == CMD_VIEWINFO)
             {
                 DumpDirItemInfo(file, di);
                 strcpy(path, Path);
-                SalamanderGeneral->SalPathAppend(path, di->FileName->FNName, sizeof(path));
+                SalamanderGeneral->SalPathAppend(path, di->FileName->FNName, path.Size());
                 DumpExistingFileLayout(file, path, &Volume);
             }
 
@@ -2269,7 +2417,7 @@ void CPluginFSInterface::DumpDebugInformation(HWND parent, const DIR_ITEM_I<char
             {
                 fprintf(file, "Existing files, see DumpSpecifiedFiles() for filter\n");
                 strcpy(path, Root);
-                DumpSpecifiedFiles(file, Snapshot->Root, path, sizeof(path));
+                DumpSpecifiedFiles(file, Snapshot->Root, path, path.Size());
             }
 
             if (mode == CMD_COMPAREFILES)
@@ -2277,7 +2425,7 @@ void CPluginFSInterface::DumpDebugInformation(HWND parent, const DIR_ITEM_I<char
                 fprintf(file, "Test Undelete on Existing files\n");
                 strcpy(path, Root);
                 DWORD totalCount = 0;
-                TestUndeleteOnExistingFiles(file, Snapshot->Root, path, sizeof(path), &totalCount);
+                TestUndeleteOnExistingFiles(file, Snapshot->Root, path, path.Size(), &totalCount);
 
                 // open progress
                 HWND mainwnd = SalamanderGeneral->GetMainWindowHWND();
@@ -2291,7 +2439,7 @@ void CPluginFSInterface::DumpDebugInformation(HWND parent, const DIR_ITEM_I<char
                 TotalProgress = FileProgress = 0;
                 GrandTotal = totalCount;
 
-                TestUndeleteOnExistingFiles(file, Snapshot->Root, path, sizeof(path), NULL);
+                TestUndeleteOnExistingFiles(file, Snapshot->Root, path, path.Size(), NULL);
 
                 // close progress
                 EnableWindow(mainwnd, TRUE);
@@ -2327,7 +2475,7 @@ void CPluginFSInterface::FragmentFile(HWND parent, const DIR_ITEM_I<char>* di, c
     sourcePanelGUIDPath[0] = 0;
     if (!SalamanderGeneral->GetResolvedPathMountPointAndGUID(Root, NULL, sourcePanelGUIDPath))
     {
-        TRACE_E("GetResolvedPathMountPointAndGUID() failed on " << Root);
+        TRACE_E("GetResolvedPathMountPointAndGUID() failed on " << Root.Get());
         return;
     }
     SalamanderGeneral->SalPathRemoveBackslash(sourcePanelGUIDPath);
@@ -2341,7 +2489,7 @@ void CPluginFSInterface::FragmentFile(HWND parent, const DIR_ITEM_I<char>* di, c
     if (hVolume == INVALID_HANDLE_VALUE)
     {
         DWORD err = GetLastError();
-        TRACE_E("Cannot open volume " << Root);
+        TRACE_E("Cannot open volume " << Root.Get());
         return;
     }
 

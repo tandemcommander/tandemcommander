@@ -278,6 +278,67 @@ BOOL LocalPathAppend(const char* dir, const char* name, char* dst, int dstSize)
     return TRUE;
 }
 
+BOOL CSFTPPath::Copy(const char* text)
+{
+    size_t len = strlen(text);
+    char* buf = (char*)malloc(len + 2); // (room for "/" also behind an empty text)
+    if (buf != NULL)
+        memcpy(buf, text, len + 1);
+    Take(buf);
+    return buf != NULL;
+}
+
+char* CSFTPPath::Reserve(size_t size)
+{
+    char* buf = (char*)malloc(size < 2 ? 2 : size);
+    if (buf != NULL)
+        buf[0] = 0;
+    Take(buf);
+    return buf;
+}
+
+BOOL CSFTPPath::JoinRemote(const char* dir, const char* name)
+{
+    size_t size = strlen(dir) + strlen(name) + 3; // "/" for an empty 'dir', the slash, the terminator
+    if (size > SFTP_REMOTE_PATH_MAX + 1)
+        size = SFTP_REMOTE_PATH_MAX + 1;
+    char* buf = (char*)malloc(size);
+    if (buf != NULL && PosixPathAppend(dir, name, buf, (int)size) == NULL)
+    {
+        free(buf);
+        buf = NULL;
+    }
+    Take(buf);
+    return buf != NULL;
+}
+
+BOOL CSFTPPath::JoinLocal(const char* dir, const char* name)
+{
+    size_t size = strlen(dir) + strlen(name) + 2;
+    if (size > SFTP_LOCAL_PATH_MAX + 1)
+        size = SFTP_LOCAL_PATH_MAX + 1;
+    char* buf = (char*)malloc(size);
+    if (buf != NULL && !LocalPathAppend(dir, name, buf, (int)size))
+    {
+        free(buf);
+        buf = NULL;
+    }
+    Take(buf);
+    return buf != NULL;
+}
+
+BOOL CSFTPPath::TempOf(const char* targetPath, unsigned long random)
+{
+    char* buf = (char*)malloc(SFTP_REMOTE_PATH_MAX + 1);
+    if (buf != NULL && !SftpTempPath(targetPath, random, buf, SFTP_REMOTE_PATH_MAX + 1))
+    {
+        free(buf);
+        buf = NULL;
+    }
+    Take(buf);
+    return buf != NULL;
+}
+
 const char* SftpStatusName(unsigned long code)
 {
     // SSH_FX_* of the SFTP drafts (version 3 servers send 0 - 8 only)

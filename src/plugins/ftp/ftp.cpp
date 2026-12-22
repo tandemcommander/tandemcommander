@@ -130,6 +130,8 @@ const char* CONFIG_FTPSERVERLIST = "Bookmarks";
 const char* CONFIG_FTPSRVNAME = "Name";
 const char* CONFIG_FTPSRVADDRESS = "Address";
 const char* CONFIG_FTPSRVPATH = "Initial Path";
+const char* CONFIG_FTPSRVPATH_LONG = "Initial Path Long"; // feature 528: CONFIG_FTPSRVPATH_OLDSIZE bytes and more - versions up to 0.6.1 cannot read it
+#define CONFIG_FTPSRVPATH_OLDSIZE 301                     // the size of the buffer those versions read the path into
 const char* CONFIG_FTPSRVANONYM = "Anonymous";
 const char* CONFIG_FTPSRVUSER = "User";
 const char* CONFIG_FTPSRVPASSWD_OLD = "Password"; // import only, scrambled by FTP plugin
@@ -1086,12 +1088,16 @@ void CPluginInterface::AcceptChangeOnPathNotification(const char* path, BOOL inc
 
         SalamanderGeneral->RemoveFilesFromCache(path);
 
-        char path2[2 * MAX_PATH]; // build the name for the second FS-name (remove the same name from cache on the other FS-name as a precaution)
-        strcpy(path2, isFTPS ? AssignedFSName : AssignedFSNameFTPS);
-        lstrcpyn(path2 + (isFTPS ? AssignedFSNameLen : AssignedFSNameLenFTPS),
-                 path + (isFTP ? AssignedFSNameLen : AssignedFSNameLenFTPS),
-                 2 * MAX_PATH - (isFTPS ? AssignedFSNameLen : AssignedFSNameLenFTPS));
-        SalamanderGeneral->RemoveFilesFromCache(path2);
+        // build the name for the second FS-name (remove the same name from cache on the other FS-name as a precaution)
+        const char* userPart = path + (isFTP ? AssignedFSNameLen : AssignedFSNameLenFTPS); // with the ':'
+        CFTPHeapBuf path2Buf(MAX_PATH + (int)strlen(userPart) + 1);                        // feature 528: heap, never a cut path
+        char* path2 = path2Buf.Get();
+        if (path2 != NULL)
+        {
+            strcpy(path2, isFTPS ? AssignedFSName : AssignedFSNameFTPS);
+            strcat(path2, userPart);
+            SalamanderGeneral->RemoveFilesFromCache(path2);
+        }
     }
 }
 
@@ -1513,7 +1519,10 @@ BOOL CFTPServer::Load(HWND parent, HKEY regKey, CSalamanderRegistryAbstract* reg
 {
     char itemName[BOOKMARKNAME_MAX_SIZE];
     char address[HOST_MAX_SIZE];
-    char initialPath[FTP_MAX_PATH];
+    CFTPHeapBuf initialPathBuf(FTP_MAX_PATH); // feature 528: heap
+    char* initialPath = initialPathBuf.Get();
+    if (initialPath == NULL)
+        return FALSE;
     int anonymousConnection;
     char userName[USER_MAX_SIZE];
     BYTE* encryptedPassword;
@@ -1534,7 +1543,7 @@ BOOL CFTPServer::Load(HWND parent, HKEY regKey, CSalamanderRegistryAbstract* reg
     int useServerSpeedLimit;
     double serverSpeedLimit;
     int useListingsCache;
-    char initFTPCommands[FTP_MAX_PATH];
+    char initFTPCommands[FTP_INITCMDS_SIZE];
     char listCommand[FTPCOMMAND_MAX_SIZE];
     int encryptControlConnection, encryptDataConnection;
     int compressData;
@@ -1572,7 +1581,8 @@ BOOL CFTPServer::Load(HWND parent, HKEY regKey, CSalamanderRegistryAbstract* reg
     if (!registry->GetValue(regKey, CONFIG_FTPSRVNAME, REG_SZ, itemName, BOOKMARKNAME_MAX_SIZE))
         return FALSE; // the name is mandatory
     registry->GetValue(regKey, CONFIG_FTPSRVADDRESS, REG_SZ, address, HOST_MAX_SIZE);
-    registry->GetValue(regKey, CONFIG_FTPSRVPATH, REG_SZ, initialPath, FTP_MAX_PATH);
+    if (!registry->GetValue(regKey, CONFIG_FTPSRVPATH_LONG, REG_SZ, initialPath, FTP_MAX_PATH))
+        registry->GetValue(regKey, CONFIG_FTPSRVPATH, REG_SZ, initialPath, FTP_MAX_PATH);
     registry->GetValue(regKey, CONFIG_FTPSRVANONYM, REG_DWORD, &anonymousConnection, sizeof(DWORD));
     registry->GetValue(regKey, CONFIG_FTPSRVUSER, REG_SZ, userName, USER_MAX_SIZE);
 
@@ -1612,7 +1622,7 @@ BOOL CFTPServer::Load(HWND parent, HKEY regKey, CSalamanderRegistryAbstract* reg
             serverSpeedLimit = ServerSpeedLimit; // do not leave -1 there -> use the default value
     }
     registry->GetValue(regKey, CONFIG_FTPSRVUSELISTINGSCACHE, REG_DWORD, &useListingsCache, sizeof(DWORD));
-    registry->GetValue(regKey, CONFIG_FTPSRVINITFTPCMDS, REG_SZ, initFTPCommands, FTP_MAX_PATH);
+    registry->GetValue(regKey, CONFIG_FTPSRVINITFTPCMDS, REG_SZ, initFTPCommands, FTP_INITCMDS_SIZE);
     registry->GetValue(regKey, CONFIG_FTPSRVLISTCMD, REG_SZ, listCommand, FTPCOMMAND_MAX_SIZE);
     if (strcmp(listCommand, LIST_CMD_TEXT) == 0)
         listCommand[0] = 0;
@@ -1695,7 +1705,8 @@ void CFTPServer::Save(HWND parent, HKEY regKey, CSalamanderRegistryAbstract* reg
     if (IsNotEmptyStr(Address))
         registry->SetValue(regKey, CONFIG_FTPSRVADDRESS, REG_SZ, Address, -1);
     if (IsNotEmptyStr(InitialPath))
-        registry->SetValue(regKey, CONFIG_FTPSRVPATH, REG_SZ, InitialPath, -1);
+        registry->SetValue(regKey, strlen(InitialPath) < CONFIG_FTPSRVPATH_OLDSIZE ? CONFIG_FTPSRVPATH : CONFIG_FTPSRVPATH_LONG,
+                           REG_SZ, InitialPath, -1);
     registry->SetValue(regKey, CONFIG_FTPSRVANONYM, REG_DWORD, &AnonymousConnection, sizeof(DWORD));
     if (!AnonymousConnection)
     {

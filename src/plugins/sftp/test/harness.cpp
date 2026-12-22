@@ -381,6 +381,34 @@ static void TestPaths()
         CHECK(SftpFormatMsgAlloc(NULL, "a", "b") == NULL);
     }
 
+    // feature 528: one path of any length on the heap - whole or refused
+    {
+        CSFTPPath p;
+        CHECK_STR(p.Get(), "");
+        CHECK(p.JoinRemote("/", "a") && strcmp(p.Get(), "/a") == 0);
+        CHECK(p.JoinRemote(p.Get(), "b") && strcmp(p.Get(), "/a/b") == 0); // its own text as the folder
+        CHECK(p.JoinRemote("", "x") && strcmp(p.Get(), "/x") == 0);
+        CHECK(p.JoinLocal("C:\\", "x") && strcmp(p.Get(), "C:\\x") == 0);
+        CHECK(p.JoinLocal("C:\\d", "x") && strcmp(p.Get(), "C:\\d\\x") == 0);
+        CHECK(!p.JoinLocal("", "x") && p.Get()[0] == 0);
+        CHECK(p.TempOf("/d/file", 0x1a2b3c4dUL) && strcmp(p.Get(), "/d/.tcpart-1a2b3c4d") == 0);
+        char* big = (char*)malloc(100 * 1024);
+        memset(big, 'n', 100 * 1024 - 1);
+        big[100 * 1024 - 1] = 0;
+        CHECK(!p.JoinRemote("/", big) && p.Get()[0] == 0); // a hostile name of 100 KB
+        CHECK(!p.JoinLocal("C:\\", big) && p.Get()[0] == 0);
+        CHECK(p.Copy(big) && strlen(p.Get()) == 100 * 1024 - 1);
+        big[SFTP_REMOTE_PATH_MAX - 1] = 0;
+        CHECK(p.JoinRemote("/", big) && strlen(p.Get()) == SFTP_REMOTE_PATH_MAX); // exactly the limit
+        big[SFTP_REMOTE_PATH_MAX - 1] = 'n';
+        big[SFTP_REMOTE_PATH_MAX] = 0;
+        CHECK(!p.JoinRemote("/", big));
+        CHECK(p.Copy("") && p.Edit() != NULL);
+        strcpy(p.Edit(), "/"); // the room every object has
+        CHECK_STR(p.Get(), "/");
+        free(big);
+    }
+
     CHECK_STR(PosixBaseName("/home/user/file.txt"), "file.txt");
     CHECK_STR(PosixBaseName("/"), "");
     CHECK_STR(PosixBaseName("noslash"), "noslash");

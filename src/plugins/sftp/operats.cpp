@@ -14,6 +14,7 @@
 #include "../../common/salsamefile.h"    // feature 139: the identity of the files a download wrote
 #include "../../common/salsafereplace.h" // feature 139: a local file is replaced only by a complete one
 #include "../../common/salnameorder.h"   // feature 205: the file system's name rule
+#include "../../common/salpathfits.h"     // feature 528: a name longer than the file system takes
 #include "splshortname.h"                // feature 205: a local name that is only another entry's short name
 
 #define XFER_BUFSIZE (256 * 1024)
@@ -25,9 +26,9 @@
 // is called. The earlier note here ("nowhere near the ~1 MB stack limit") was wrong for the
 // transfers: an upload kept about 30 KB of path buffers per level on the stack (128 levels =
 // 3.8 MB - a local tree about 90 levels deep overflowed it), a download about 17 KB (2.2 MB).
-// Both now keep the per-level buffers in one heap block (CUploadLevel, CDownloadLevel) and a
-// level costs a few hundred bytes of stack; delete / chmod / chown keep one 4 KB path per
-// level (0.5 MB at the limit).
+// A level of an upload keeps its buffers in one heap block (CUploadLevel).
+// feature 528: every path is on the heap, as long as it is (CSFTPPath, CLocalWidePath) - a level
+// of any operation costs a few hundred bytes of stack, whatever names the server sends.
 #define SFTP_MAX_RECURSION 128
 
 // ---------------------------------------------------------------------------
@@ -38,11 +39,20 @@
 // converts back to that name; it became U+FFFD characters = a name that does not exist).
 // A text that is not UTF-8 at all (a remote name in another encoding) is still converted
 // leniently as before, so that such a file can be stored locally.
-static BOOL Utf8ToWide(const char* s, wchar_t* out, int outCount)
+// feature 528: into a buffer of the length needed; free() it, NULL = low memory
+static wchar_t* Utf8ToWideAlloc(const char* s)
 {
-    if (SplU8ToW(s, out, outCount) > 0)
-        return TRUE;
-    return MultiByteToWideChar(CP_UTF8, 0, s, -1, out, outCount) > 0;
+    wchar_t* w = SplU8ToWAlloc(s);
+    if (w != NULL)
+        return w;
+    int count = MultiByteToWideChar(CP_UTF8, 0, s, -1, NULL, 0);
+    w = count > 0 ? (wchar_t*)malloc(count * sizeof(wchar_t)) : NULL;
+    if (w != NULL && MultiByteToWideChar(CP_UTF8, 0, s, -1, w, count) <= 0)
+    {
+        free(w);
+        w = NULL;
+    }
+    return w;
 }
 
 // feature 131: total (an unpaired surrogate is kept as WTF-8); FALSE = does not fit, 'out' empty
@@ -51,17 +61,21 @@ static BOOL WideToUtf8(const wchar_t* s, char* out, int outCount)
     return SplWToU8(s, out, outCount) > 0;
 }
 
-// builds a Windows long-path-capable wide path from a UTF-8 path
-static void MakeLocalWidePath(const char* utf8Path, wchar_t* wide, int wideCount)
+// a local UTF-8 path as the wide path of the file functions (feature 528: of any length).
+// CF-18: an empty (invalid) path if the conversion fails, so a caller that does not check gets
+// a clean CreateFileW error.
+class CLocalWidePath
 {
-    // CF-18: leave an empty (invalid) path if the conversion fails, so a caller
-    // that does not check gets a clean CreateFileW error instead of operating on
-    // an uninitialized stack buffer.
-    if (wideCount > 0)
-        wide[0] = 0;
-    if (!Utf8ToWide(utf8Path, wide, wideCount) && wideCount > 0)
-        wide[0] = 0; // a failed conversion may have written a part of the path
-}
+public:
+    CLocalWidePath(const char* utf8Path) { Text = Utf8ToWideAlloc(utf8Path); }
+    ~CLocalWidePath() { free(Text); }
+    operator const wchar_t*() const { return Text != NULL ? Text : L""; }
+
+private:
+    CLocalWidePath(const CLocalWidePath&);
+    CLocalWidePath& operator=(const CLocalWidePath&);
+    wchar_t* Text;
+};
 
 // Makes a single remote name component safe to use as a local file name:
 // replaces path separators and Windows-invalid characters with '_'. Prevents a
@@ -123,18 +137,29 @@ BOOL SanitizeLocalName(const char* name, char* out, int outSize)
     {
         if (strcmp(base, kReserved[r]) == 0)
         {
-            char tmp[600];
-            int n = _snprintf_s(tmp, _TRUNCATE, "_%s", out);
-            if (n < 0 || n >= outSize) // the added '_' does not fit
+            size_t outLen = strlen(out);
+            if (outLen + 1 >= (size_t)outSize) // the added '_' does not fit
             {
                 out[0] = 0;
                 return FALSE;
             }
-            lstrcpynA(out, tmp, outSize);
+            memmove(out + 1, out, outLen + 1);
+            out[0] = '_';
             break;
         }
     }
     return TRUE;
+}
+
+// feature 528: 'localPath' = 'localDir' and the safe local form of the remote name 'name'; FALSE
+// when the path or the name (255 UTF-16 units, the file system's limit) is too long
+static BOOL MakeLocalTarget(CSFTPPath* localPath, const char* localDir, const char* name)
+{
+    CSFTPPath safe;
+    size_t size = strlen(name) + 2; // (a '_' may be added)
+    char* buf = safe.Reserve(size);
+    return buf != NULL && SanitizeLocalName(name, buf, (int)size) && SalPathFitsU8(buf, SAL_PATHFIT_NAME) &&
+           localPath->JoinLocal(localDir, buf);
 }
 
 enum COverwriteMode
@@ -459,13 +484,16 @@ static BOOL ConfirmOverwrite(COperationCtx* ctx, const char* localPath)
         return TRUE;
     if (ctx->OverwriteMode == ovSkipAll)
         return FALSE;
-    char msg[4096 + 200]; // feature 131: room for the whole local path (the question itself was cut off)
-    if (_snprintf_s(msg, _TRUNCATE, "The local file already exists:\n%s\n\nOverwrite it?\n"
-                    "(Yes = this file, No = skip; hold nothing - use Cancel to skip the rest)", localPath) < 0)
-        SplU8TrimTornTail(msg);
+    // feature 528: the whole local path, whatever its length
+    char* msg = SftpFormatMsgAlloc("The local file already exists:\n%s\n\nOverwrite it?\n"
+                                   "(Yes = this file, No = skip; hold nothing - use Cancel to skip the rest)",
+                                   localPath, NULL);
+    if (msg == NULL)
+        return FALSE; // the question cannot be asked: the file is not replaced
     // Yes = overwrite this; No = skip this; Cancel = skip all remaining
     int r = SalamanderGeneral->SalMessageBox(ctx->Parent, msg, LoadStr(IDS_SFTPERRORTITLE),
                                              MB_YESNOCANCEL | MB_ICONQUESTION);
+    free(msg);
     if (r == IDCANCEL)
     {
         ctx->OverwriteMode = ovSkipAll;
@@ -526,8 +554,7 @@ static CXferResult DownloadOneFileImpl(COperationCtx* ctx, const char* remotePat
         return xrFailed; // (a move keeps it on the server)
     }
 
-    wchar_t wlocal[4096];
-    MakeLocalWidePath(localPath, wlocal, 4096);
+    CLocalWidePath wlocal(localPath);
 
     unsigned __int64 startOffset = 0;
     BOOL append = FALSE;
@@ -728,14 +755,14 @@ static CXferResult DownloadOneFileImpl(COperationCtx* ctx, const char* remotePat
                 // moved to its name: it is the only copy - kept and named, never deleted
                 keepTemp = TRUE;
                 res = xrFailed;
-                char tempU8[4096];
-                char reason[4096 + 400];
-                if (!WideToUtf8(tempPath, tempU8, sizeof(tempU8)))
-                    lstrcpynA(tempU8, "a temporary file next to it", sizeof(tempU8));
-                if (_snprintf_s(reason, _TRUNCATE, "%s The complete download was left as: %s",
-                                CSFTPMsgText(SalamanderGeneral->GetErrorText(repErr)).Get(), tempU8) < 0)
-                    SplU8TrimTornTail(reason);
-                SFTPShowPathError(ctx->Parent, IDS_ERR_DOWNLOAD, remotePath, reason, ctx->Session->GetLogUID());
+                char* tempU8 = SplWToU8Alloc(tempPath); // feature 528: both of any length
+                CSFTPMsgText repText(SalamanderGeneral->GetErrorText(repErr));
+                char* reason = SftpFormatMsgAlloc("%s The complete download was left as: %s", repText.Get(),
+                                                  tempU8 != NULL ? tempU8 : "a temporary file next to it");
+                SFTPShowPathError(ctx->Parent, IDS_ERR_DOWNLOAD, remotePath, reason != NULL ? reason : repText.Get(),
+                                  ctx->Session->GetLogUID());
+                free(reason);
+                free(tempU8);
             }
             else if (rr != srrDone) // srrFailedKept: the old file is as it was; srrFailedBothGone: nothing is left
             {
@@ -803,8 +830,7 @@ static BOOL RemoveMovedFile(COperationCtx* ctx, const char* remotePath, const ch
     // dead session either - "not known" keeps the source.
     if (StopIfSessionLost(ctx, remotePath))
         return FALSE;
-    wchar_t wlocal[4096];
-    MakeLocalWidePath(localPath, wlocal, 4096);
+    CLocalWidePath wlocal(localPath);
     WIN32_FILE_ATTRIBUTE_DATA fad;
     BOOL localKnown = GetFileAttributesExW(wlocal, GetFileExInfoStandard, &fad) &&
                       !(fad.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY);
@@ -826,19 +852,6 @@ static BOOL RemoveMovedFile(COperationCtx* ctx, const char* remotePath, const ch
     return TRUE;
 }
 
-// feature 139: the path buffers of one directory level of a download - one heap block per
-// level instead of about 17 KB of stack (see SFTP_MAX_RECURSION)
-struct CDownloadLevel
-{
-    wchar_t WDir[4096];
-    char RPath[4096];
-    char LPath[4096];
-    char Safe[512];
-};
-
-static CXferResult DownloadDirLevel(COperationCtx* ctx, const char* remoteDir, const char* localDir, int depth,
-                                    BOOL move, CDownloadLevel* lv);
-
 static CXferResult DownloadDir(COperationCtx* ctx, const char* remoteDir, const char* localDir, int depth, BOOL move)
 {
     if (depth > SFTP_MAX_RECURSION) // CF-5
@@ -847,24 +860,9 @@ static CXferResult DownloadDir(COperationCtx* ctx, const char* remoteDir, const 
                                          LoadStr(IDS_SFTPERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
         return xrFailed;
     }
-    CDownloadLevel* lv = (CDownloadLevel*)malloc(sizeof(CDownloadLevel));
-    if (lv == NULL)
-    {
-        SalamanderGeneral->SalMessageBox(ctx->Parent, LOW_MEMORY, LoadStr(IDS_SFTPERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
-        return xrFailed;
-    }
-    CXferResult res = DownloadDirLevel(ctx, remoteDir, localDir, depth, move, lv);
-    free(lv);
-    return res;
-}
-
-static CXferResult DownloadDirLevel(COperationCtx* ctx, const char* remoteDir, const char* localDir, int depth,
-                                    BOOL move, CDownloadLevel* lv)
-{
     if (StopIfSessionLost(ctx, remoteDir)) // feature 139
         return xrFailed;
-    wchar_t* wdir = lv->WDir;
-    MakeLocalWidePath(localDir, wdir, 4096);
+    CLocalWidePath wdir(localDir);
     // feature 205: made by the core - a name that is only another entry's short (8.3) name
     // ("LONGDI~1" for "longdirname") gets a folder of its own (the other entry moved aside and
     // back); the download never goes into the other folder. "Already exists" is fine for the
@@ -913,16 +911,16 @@ static CXferResult DownloadDirLevel(COperationCtx* ctx, const char* remoteDir, c
             break;
         }
         CSFTPDirEntry* e = entries[i];
-        if (PosixPathAppend(remoteDir, e->Name, lv->RPath, sizeof(lv->RPath)) == NULL || // real remote name
-            !SanitizeLocalName(e->Name, lv->Safe, sizeof(lv->Safe)) ||                    // safe local name
-            !LocalPathAppend(localDir, lv->Safe, lv->LPath, sizeof(lv->LPath)))
+        CSFTPPath rpath, lpath; // feature 528
+        if (!rpath.JoinRemote(remoteDir, e->Name) ||  // real remote name
+            !MakeLocalTarget(&lpath, localDir, e->Name)) // safe local name
         {
             ReportTooLongPath(ctx, remoteDir, e->Name); // feature 131: skipped, never cut
             agg = xrFailed;
             continue;
         }
         BOOL isLink = e->HasMode && SFTP_S_ISLNK(e->Mode);
-        CXferResult r = DownloadRecursive(ctx, lv->RPath, lv->LPath, e->Mode, isLink, e->Size, depth + 1, move);
+        CXferResult r = DownloadRecursive(ctx, rpath.Get(), lpath.Get(), e->Mode, isLink, e->Size, depth + 1, move);
         if (r == xrFailed) agg = xrFailed;
         else if (r == xrSkipped && agg == xrOk) agg = xrSkipped;
     }
@@ -1050,10 +1048,8 @@ BOOL SFTPDownloadFromPanel(HWND parent, CSFTPSession* session, int panel,
             break;
         }
         CSFTPDirEntry* e = items[i];
-        char rpath[4096], lpath[4096], safe[512];
-        if (PosixPathAppend(remoteDir, e->Name, rpath, sizeof(rpath)) == NULL ||
-            !SanitizeLocalName(e->Name, safe, sizeof(safe)) ||
-            !LocalPathAppend(targetLocalPath, safe, lpath, sizeof(lpath)))
+        CSFTPPath rpath, lpath; // feature 528
+        if (!rpath.JoinRemote(remoteDir, e->Name) || !MakeLocalTarget(&lpath, targetLocalPath, e->Name))
         {
             ReportTooLongPath(&ctx, remoteDir, e->Name); // feature 131: skipped (and not deleted on a move)
             ok = FALSE;
@@ -1062,7 +1058,7 @@ BOOL SFTPDownloadFromPanel(HWND parent, CSFTPSession* session, int panel,
         BOOL isLink = e->HasMode && SFTP_S_ISLNK(e->Mode);
         // feature 138: the item removes its own source when - and only when - it arrived whole
         // (RemoveMovedFile, DownloadDir); a source that had to stay makes the result xrFailed
-        CXferResult r = DownloadRecursive(&ctx, rpath, lpath, e->Mode, isLink, e->Size, 0, move);
+        CXferResult r = DownloadRecursive(&ctx, rpath.Get(), lpath.Get(), e->Mode, isLink, e->Size, 0, move);
         if (r == xrFailed)
             ok = FALSE;
     }
@@ -1668,8 +1664,7 @@ static CXferResult UploadOneFileImpl(COperationCtx* ctx, const char* localPath, 
     CSFTPSession* session = ctx->Session;
     int logUID = session->GetLogUID();
 
-    wchar_t wlocal[4096];
-    MakeLocalWidePath(localPath, wlocal, 4096);
+    CLocalWidePath wlocal(localPath);
     HANDLE lf = CreateFileW(wlocal, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING,
                             FILE_ATTRIBUTE_NORMAL, NULL);
     if (lf == INVALID_HANDLE_VALUE)
@@ -1741,22 +1736,23 @@ static CXferResult UploadOneFileImpl(COperationCtx* ctx, const char* localPath, 
     // that its content is at no moment readable by more accounts than the old file was
     long tempMode = oldHasMode ? (long)(oldAttrs.permissions & 0777) : 0644;
 
-    char temp[4096];
+    CSFTPPath tempPath; // feature 528
     char why[900];
-    temp[0] = 0;
     why[0] = 0;
     LIBSSH2_SFTP_HANDLE* h = NULL;
     if (!inPlace)
     {
         for (int attempt = 0; attempt < 2; attempt++)
         {
-            if (!SftpTempPath(remotePath, UploadTempRandom(), temp, sizeof(temp)))
+            // feature 528: the final rename sends both paths in one request - asked before the data goes
+            if (!tempPath.TempOf(remotePath, UploadTempRandom()) ||
+                strlen(tempPath.Get()) + strlen(remotePath) > SFTP_REMOTE_PATH_MAX)
             {
                 CloseHandle(lf);
                 ReportTooLongPath(ctx, remotePath, ".tcpart-*");
                 return xrFailed;
             }
-            h = session->OpenWriteNew(temp, tempMode);
+            h = session->OpenWriteNew(tempPath.Get(), tempMode);
             if (h != NULL)
                 break;
             CSftpTempOpenNext next = SftpTempOpenFailureNext(session->IsConnected(), session->GetLastSftpStatus());
@@ -1778,6 +1774,7 @@ static CXferResult UploadOneFileImpl(COperationCtx* ctx, const char* localPath, 
             ShowRequestError(ctx, IDS_ERR_UPLOAD, remotePath, session->GetLastErrorText());
             return xrFailed;
         }
+        const char* temp = tempPath.Get();
         if (h != NULL && existed)
         {
             // can the new file take the old one's place as it was? Asked of the empty file.
@@ -1802,6 +1799,7 @@ static CXferResult UploadOneFileImpl(COperationCtx* ctx, const char* localPath, 
     }
 
     CXferResult res;
+    const char* temp = tempPath.Get();
     if (h != NULL)
     {
         // ---- through the temporary file: the target is not touched until the rename
@@ -1874,16 +1872,11 @@ static CXferResult UploadOneFile(COperationCtx* ctx, const char* localPath, cons
     return res;
 }
 
-// feature 139: the buffers of one directory level of an upload (about 30 KB) - one heap block
-// per level; on the stack a local tree about 90 levels deep overflowed it (see SFTP_MAX_RECURSION)
+// feature 139: the buffers of one directory level of an upload - one heap block per level (the
+// paths beside it, feature 528); on the stack a local tree about 90 levels deep overflowed it (see SFTP_MAX_RECURSION)
 struct CUploadLevel
 {
-    wchar_t WSelf[4096];
-    wchar_t WPattern[4096];
-    char Pattern[4096];
     char Name[1024]; // a name of the file system has at most 255 units = 765 bytes
-    char LPath[4096];
-    char RPath[4096];
     WIN32_FIND_DATAW Fd;
     char MkdirWhy[600];       // feature 279: the reason of a refused Mkdir
     char NoFolderWhy[300];    // feature 279: the reason an item of an unconfirmed folder could not be created
@@ -1947,20 +1940,20 @@ static CXferResult UploadDirLevel(COperationCtx* ctx, const char* localDir, cons
 
     if (StopIfSessionLost(ctx, remoteDir)) // feature 139
         return xrFailed;
-    MakeLocalWidePath(localDir, lv->WSelf, 4096);
+    CLocalWidePath wself(localDir);
     // CF-6: never traverse a local link (junction / directory symbolic link): following it
     // would pull in files from outside the selected tree, and a move would remove them there.
     // feature 139: only LINKS - the reparse tag tells them from cloud folders (every OneDrive
     // folder is a reparse point; uploading one sent nothing and reported success).
     if (!linkChecked)
     {
-        DWORD selfAttr = GetFileAttributesW(lv->WSelf);
+        DWORD selfAttr = GetFileAttributesW(wself);
         if (selfAttr != INVALID_FILE_ATTRIBUTES && (selfAttr & FILE_ATTRIBUTE_REPARSE_POINT))
         {
             // the tag: FindFirstFile on the directory itself gives it in dwReserved0. A reparse
             // point whose tag cannot be read is taken for a link (not entered, said aloud).
             BOOL isLink = TRUE;
-            HANDLE hSelf = FindFirstFileW(lv->WSelf, &lv->Fd);
+            HANDLE hSelf = FindFirstFileW(wself, &lv->Fd);
             if (hSelf != INVALID_HANDLE_VALUE)
             {
                 isLink = SftpLocalDirIsLink(lv->Fd.dwFileAttributes, lv->Fd.dwReserved0);
@@ -1971,23 +1964,23 @@ static CXferResult UploadDirLevel(COperationCtx* ctx, const char* localDir, cons
         }
     }
 
-    if (!LocalPathAppend(localDir, "*", lv->Pattern, sizeof(lv->Pattern)))
+    CSFTPPath pattern; // feature 528
+    if (!pattern.JoinLocal(localDir, "*"))
     {
         // feature 131: a cut mask would search another directory; nothing is created remotely
         ReportTooLongPath(ctx, localDir, "*");
         return xrFailed;
     }
-    MakeLocalWidePath(lv->Pattern, lv->WPattern, 4096);
 
     // feature 139: the listing is opened before anything is created on the server. A folder
     // that cannot be listed is a failure - it used to count as "nothing to upload", and a move
     // then deleted what was in it.
-    HANDLE hFind = FindFirstFileW(lv->WPattern, &lv->Fd);
+    HANDLE hFind = FindFirstFileW(CLocalWidePath(pattern.Get()), &lv->Fd);
     if (hFind == INVALID_HANDLE_VALUE)
     {
         DWORD findErr = GetLastError();
         // (a file system that lists no "." entry reports an empty folder this way)
-        DWORD dirAttr = findErr == ERROR_FILE_NOT_FOUND ? GetFileAttributesW(lv->WSelf) : INVALID_FILE_ATTRIBUTES;
+        DWORD dirAttr = findErr == ERROR_FILE_NOT_FOUND ? GetFileAttributesW(wself) : INVALID_FILE_ATTRIBUTES;
         if (dirAttr == INVALID_FILE_ATTRIBUTES || !(dirAttr & FILE_ATTRIBUTE_DIRECTORY))
         {
             Logs.AppendFmt(logUID, "The local folder cannot be listed (error %u): %s", (unsigned)findErr, localDir);
@@ -2063,9 +2056,9 @@ static CXferResult UploadDirLevel(COperationCtx* ctx, const char* localDir, cons
             memset(&lv->ItemNote, 0, sizeof(lv->ItemNote));
             lv->ItemNote.FolderConfirmed = confirmed;
             CUploadItemNote* itemNotePtr = unconfirmed ? &lv->ItemNote : NULL; // (any other folder: as before)
-            if (!WideToUtf8(lv->Fd.cFileName, lv->Name, sizeof(lv->Name)) ||
-                !LocalPathAppend(localDir, lv->Name, lv->LPath, sizeof(lv->LPath)) ||
-                PosixPathAppend(remoteDir, lv->Name, lv->RPath, sizeof(lv->RPath)) == NULL)
+            CSFTPPath lpath, rpath; // feature 528
+            if (!WideToUtf8(lv->Fd.cFileName, lv->Name, sizeof(lv->Name)) || !lpath.JoinLocal(localDir, lv->Name) ||
+                !rpath.JoinRemote(remoteDir, lv->Name))
             {
                 ReportTooLongPath(ctx, remoteDir, lv->Name); // feature 131: skipped, never cut
                 r = xrFailed;
@@ -2073,14 +2066,14 @@ static CXferResult UploadDirLevel(COperationCtx* ctx, const char* localDir, cons
             else if (lv->Fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)
             {
                 if (SftpLocalDirIsLink(lv->Fd.dwFileAttributes, lv->Fd.dwReserved0))
-                    r = SkipLocalLinkDir(ctx, lv->LPath); // a junction inside the tree is not entered
+                    r = SkipLocalLinkDir(ctx, lpath.Get()); // a junction inside the tree is not entered
                 else
-                    r = UploadDirRecursive(ctx, lv->LPath, lv->RPath, depth + 1, move, TRUE, itemNotePtr);
+                    r = UploadDirRecursive(ctx, lpath.Get(), rpath.Get(), depth + 1, move, TRUE, itemNotePtr);
             }
             else
             {
                 WaitText("Uploading %s ...", lv->Name);
-                r = UploadOneFile(ctx, lv->LPath, lv->RPath, move, itemNotePtr);
+                r = UploadOneFile(ctx, lpath.Get(), rpath.Get(), move, itemNotePtr);
             }
             if (r == xrFailed)
                 agg = xrFailed;
@@ -2137,7 +2130,7 @@ static CXferResult UploadDirLevel(COperationCtx* ctx, const char* localDir, cons
     if (move && StopIfSessionLost(ctx, remoteDir)) // feature 140: nothing is removed once the connection is lost
         return xrFailed;
     // a moved folder is removed once every item of it was moved (each removed itself above)
-    if (move && agg == xrOk && !RemoveDirectoryW(lv->WSelf))
+    if (move && agg == xrOk && !RemoveDirectoryW(wself))
     {
         DWORD rmErr = GetLastError();
         ReportNotRemoved(ctx, IDS_ERR_RMDIR, localDir, CSFTPMsgText(SalamanderGeneral->GetErrorText(rmErr)).Get());
@@ -2171,9 +2164,8 @@ BOOL SFTPUploadToFS(HWND parent, CSFTPSession* session, const char* sourcePath,
             ok = FALSE;
             break;
         }
-        char lpath[4096], rpath[4096];
-        if (!LocalPathAppend(sourcePath, name, lpath, sizeof(lpath)) ||
-            PosixPathAppend(targetRemoteDir, PosixBaseName(name), rpath, sizeof(rpath)) == NULL)
+        CSFTPPath lpath, rpath; // feature 528
+        if (!lpath.JoinLocal(sourcePath, name) || !rpath.JoinRemote(targetRemoteDir, PosixBaseName(name)))
         {
             ReportTooLongPath(&ctx, targetRemoteDir, name); // feature 131: skipped (and kept on a move)
             ok = FALSE;
@@ -2187,11 +2179,11 @@ BOOL SFTPUploadToFS(HWND parent, CSFTPSession* session, const char* sourcePath,
         // (the user's "No", a link folder) is not a failure, as in a download.
         CXferResult r;
         if (isDir)
-            r = UploadDirRecursive(&ctx, lpath, rpath, 0, move, FALSE, NULL);
+            r = UploadDirRecursive(&ctx, lpath.Get(), rpath.Get(), 0, move, FALSE, NULL);
         else
         {
             WaitText("Uploading %s ...", name);
-            r = UploadOneFile(&ctx, lpath, rpath, move, NULL);
+            r = UploadOneFile(&ctx, lpath.Get(), rpath.Get(), move, NULL);
         }
         if (r == xrFailed)
             ok = FALSE;
@@ -2248,15 +2240,15 @@ static BOOL DeleteRecursive(COperationCtx* ctx, const char* remotePath, unsigned
                 break;
             }
             CSFTPDirEntry* e = entries[i];
-            char child[4096];
-            if (PosixPathAppend(remotePath, e->Name, child, sizeof(child)) == NULL)
+            CSFTPPath child; // feature 528
+            if (!child.JoinRemote(remotePath, e->Name))
             {
                 ReportTooLongPath(ctx, remotePath, e->Name); // feature 131: never delete the cut path
                 itemsGone = FALSE;
                 continue;
             }
             BOOL childLink = e->HasMode && SFTP_S_ISLNK(e->Mode);
-            if (!DeleteRecursive(ctx, child, e->Mode, childLink, depth + 1))
+            if (!DeleteRecursive(ctx, child.Get(), e->Mode, childLink, depth + 1))
                 itemsGone = FALSE;
         }
         if (ctx->Cancelled || !itemsGone)
@@ -2300,8 +2292,8 @@ BOOL SFTPDeleteFromPanel(HWND parent, CSFTPSession* session, int panel, const ch
             break;
         }
         CSFTPDirEntry* e = items[i];
-        char rpath[4096];
-        if (PosixPathAppend(remoteDir, e->Name, rpath, sizeof(rpath)) == NULL)
+        CSFTPPath rpath; // feature 528
+        if (!rpath.JoinRemote(remoteDir, e->Name))
         {
             ReportTooLongPath(&ctx, remoteDir, e->Name); // feature 131: never delete the cut path
             ok = FALSE;
@@ -2309,7 +2301,7 @@ BOOL SFTPDeleteFromPanel(HWND parent, CSFTPSession* session, int panel, const ch
         }
         WaitText("Deleting %s ...", e->Name);
         BOOL isLink = e->HasMode && SFTP_S_ISLNK(e->Mode);
-        if (!DeleteRecursive(&ctx, rpath, e->Mode, isLink, 0))
+        if (!DeleteRecursive(&ctx, rpath.Get(), e->Mode, isLink, 0))
             ok = FALSE;
     }
 
@@ -2413,13 +2405,13 @@ static void ChmodRecursive(COperationCtx* ctx, const char* remotePath, unsigned 
                 CSFTPDirEntry* e = entries[i];
                 if (e->HasMode && SFTP_S_ISLNK(e->Mode))
                     continue; // do not chmod through symlinks
-                char child[4096];
-                if (PosixPathAppend(remotePath, e->Name, child, sizeof(child)) == NULL)
+                CSFTPPath child; // feature 528
+                if (!child.JoinRemote(remotePath, e->Name))
                 {
                     ReportTooLongPath(ctx, remotePath, e->Name); // feature 131
                     continue;
                 }
-                ChmodRecursive(ctx, child, mode, SFTP_S_ISDIR(e->Mode), recurse, depth + 1);
+                ChmodRecursive(ctx, child.Get(), mode, SFTP_S_ISDIR(e->Mode), recurse, depth + 1);
             }
         }
     }
@@ -2457,17 +2449,17 @@ BOOL SFTPChangeAttrsFromPanel(HWND parent, CSFTPSession* session, int panel, con
     for (int i = 0; i < items.Count && !ctx.CheckCancel() && !ctx.SessionLost(); i++) // feature 140: stops on a lost connection
     {
         CSFTPDirEntry* e = items[i];
-        char rpath[4096];
-        if (PosixPathAppend(remoteDir, e->Name, rpath, sizeof(rpath)) == NULL)
+        CSFTPPath rpath; // feature 528
+        if (!rpath.JoinRemote(remoteDir, e->Name))
         {
             ReportTooLongPath(&ctx, remoteDir, e->Name); // feature 131
             continue;
         }
         BOOL itemIsDir = e->HasMode && SFTP_S_ISDIR(e->Mode);
-        ChmodRecursive(&ctx, rpath, mode, itemIsDir, recurse, 0);
+        ChmodRecursive(&ctx, rpath.Get(), mode, itemIsDir, recurse, 0);
         // feature 140: a refused time was not even in the log
-        if (setTime && !ctx.Cancelled && !ctx.SessionLost() && !session->SetMTime(rpath, mtime))
-            NoteAttrRefused(&ctx, IDS_ERR_CHMOD, rpath, "the time was not set", session->GetLastErrorText());
+        if (setTime && !ctx.Cancelled && !ctx.SessionLost() && !session->SetMTime(rpath.Get(), mtime))
+            NoteAttrRefused(&ctx, IDS_ERR_CHMOD, rpath.Get(), "the time was not set", session->GetLastErrorText());
     }
 
     SalamanderGeneral->DestroySafeWaitWindow();
@@ -2505,13 +2497,13 @@ static void ChownRecursive(COperationCtx* ctx, const char* remotePath,
                 CSFTPDirEntry* e = entries[i];
                 if (e->HasMode && SFTP_S_ISLNK(e->Mode))
                     continue; // do not chown through symlinks
-                char child[4096];
-                if (PosixPathAppend(remotePath, e->Name, child, sizeof(child)) == NULL)
+                CSFTPPath child; // feature 528
+                if (!child.JoinRemote(remotePath, e->Name))
                 {
                     ReportTooLongPath(ctx, remotePath, e->Name); // feature 131
                     continue;
                 }
-                ChownRecursive(ctx, child, uid, gid, setUid, setGid, SFTP_S_ISDIR(e->Mode), recurse, depth + 1);
+                ChownRecursive(ctx, child.Get(), uid, gid, setUid, setGid, SFTP_S_ISDIR(e->Mode), recurse, depth + 1);
             }
         }
     }
@@ -2552,14 +2544,14 @@ BOOL SFTPChangeOwnerFromPanel(HWND parent, CSFTPSession* session, int panel, con
     for (int i = 0; i < items.Count && !ctx.CheckCancel() && !ctx.SessionLost(); i++) // feature 140
     {
         CSFTPDirEntry* e = items[i];
-        char rpath[4096];
-        if (PosixPathAppend(remoteDir, e->Name, rpath, sizeof(rpath)) == NULL)
+        CSFTPPath rpath; // feature 528
+        if (!rpath.JoinRemote(remoteDir, e->Name))
         {
             ReportTooLongPath(&ctx, remoteDir, e->Name); // feature 131
             continue;
         }
         BOOL itemIsDir = e->HasMode && SFTP_S_ISDIR(e->Mode);
-        ChownRecursive(&ctx, rpath, uid, gid, setUid, setGid, itemIsDir, recurse, 0);
+        ChownRecursive(&ctx, rpath.Get(), uid, gid, setUid, setGid, itemIsDir, recurse, 0);
     }
 
     SalamanderGeneral->DestroySafeWaitWindow();

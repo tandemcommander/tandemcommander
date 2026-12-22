@@ -51,6 +51,7 @@ namespace Fx
 
         virtual bool WINAPI IsRooted() const = 0;
 
+        /// 'lastComponent' gets the name whole, or "" when it does not fit (feature 528).
         virtual bool WINAPI CutLastComponent(PTSTR lastComponent, int lastComponentMaxSize) = 0;
 
         bool WINAPI CutLastComponent()
@@ -69,6 +70,13 @@ namespace Fx
             return Equals(GetString(), otherPath);
         }
     };
+
+    /// Feature 528: copies a text whole; when it does not fit, 'buf' gets "" and the result is false.
+    bool WINAPI FxCopyWhole(_Out_writes_(size) PTSTR buf, int size, PCTSTR text);
+
+    /// Feature 528: a path for a message box: whole up to about 1000 bytes, a longer one with "..." in
+    /// its middle (whole UTF-8 characters) - a box with 32,767 characters would not fit any screen.
+    CFxString WINAPI FxPathForMessage(PCTSTR path);
 
     void WINAPI FxPathAltSepToSepAndRemoveDups(
         CFxPath::XCHAR* path,
@@ -301,7 +309,7 @@ namespace Fx
 
             if (lastComponent != nullptr)
             {
-                StringCchCopy(lastComponent, lastComponentMaxSize, GetString() + lastSep + 1);
+                FxCopyWhole(lastComponent, lastComponentMaxSize, GetString() + lastSep + 1);
             }
 
             if (lastSep == 0)
@@ -476,6 +484,11 @@ namespace Fx
             char* fsUserPart) override;
 
         virtual void WINAPI EnsureShareExistsOnServer(int panel, const char* server, const char* share) override;
+
+        // feature 528 (interface 113): paths of any length; the conversions change nothing
+        virtual int WINAPI GetPathBufferSize() override { return SAL_MAX_PATH_UTF8; }
+        virtual BOOL WINAPI ConvertPathToInternalEx(const char* fsName, int fsNameIndex, char* fsUserPart, int size) override { return TRUE; }
+        virtual BOOL WINAPI ConvertPathToExternalEx(const char* fsName, int fsNameIndex, char* fsUserPart, int size) override { return TRUE; }
     };
 
     template <class TFS>
@@ -565,6 +578,16 @@ namespace Fx
 
         void WINAPI ExecuteOnFS(CFileData& file, int isDir);
 
+        // feature 528: ChangePath and ChangePathEx; 'pathBufSize' = the size the entered path must fit
+        BOOL WINAPI ChangePathInt(
+            const char* userPart,
+            char* cutFileName,
+            int cutFileNameSize,
+            BOOL* pathWasCut,
+            BOOL forceRefresh,
+            int mode,
+            int pathBufSize);
+
         friend class CFxPluginInterfaceForFS;
 
     protected:
@@ -653,6 +676,22 @@ namespace Fx
             int fsNameIndex,
             const char* userPart,
             char* cutFileName,
+            BOOL* pathWasCut,
+            BOOL forceRefresh,
+            int mode) override;
+
+        // feature 528 (interface 113): the same with the size of the buffers
+        virtual BOOL WINAPI GetCurrentPathEx(char* userPart, int userPartSize) override;
+
+        virtual BOOL WINAPI GetRootPathEx(char* userPart, int userPartSize) override;
+
+        virtual BOOL WINAPI ChangePathEx(
+            int currentFSNameIndex,
+            char* fsName,
+            int fsNameIndex,
+            const char* userPart,
+            char* cutFileName,
+            int cutFileNameSize,
             BOOL* pathWasCut,
             BOOL forceRefresh,
             int mode) override;
@@ -881,10 +920,9 @@ namespace Fx
                    FS_SERVICE_GETFSICON; // GetFSIcon provided by the framework
         }
 
-        virtual BOOL WINAPI GetRootPath(char* userPart) override
+        virtual BOOL WINAPI GetRootPathEx(char* userPart, int userPartSize) override // GetRootPath calls it (feature 528)
         {
-            StringCchCopy(userPart, MAX_PATH, TPath::TTraits::RootPath);
-            return TRUE;
+            return FxCopyWhole(userPart, userPartSize, TPath::TTraits::RootPath);
         }
     };
 

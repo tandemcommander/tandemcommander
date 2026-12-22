@@ -25,10 +25,15 @@ void CControlConnectionSocket::DownloadOneFile(HWND parent, const char* fileName
     *newFileIncomplete = FALSE;
     newFileSize->Set(0, 0);
 
+    CFTPHeapBuf newPathMem(FTP_MAX_PATH); // feature 528: heap
+    char* newPath = newPathMem.Get();
+    if (newPath == NULL)
+        return;
+
     HANDLES(EnterCriticalSection(&SocketCritSect));
     BOOL usePassiveModeAux = UsePassiveMode;
     int logUID = LogUID; // log UID of this connection
-    char errBuf[900 + FTP_MAX_PATH];
+    char errBuf[900 + FTP_SHOWNPATH_SIZE];
     char hostBuf[HOST_MAX_SIZE];
     char userBuffer[USER_MAX_SIZE];
     lstrcpyn(hostBuf, Host, HOST_MAX_SIZE);
@@ -61,8 +66,8 @@ void CControlConnectionSocket::DownloadOneFile(HWND parent, const char* fileName
         }
         else
         {
-            char cmdBuf[FTP_CMDBUF_SIZE]; // feature 215: "RETR <name>" of any listed name
-            char logBuf[50 + FTP_MAX_PATH];
+            char cmdBuf[FTP_NAMECMD_SIZE]; // feature 215: "RETR <name>" of any listed name
+            char logBuf[FTP_NAMECMD_SIZE];
             const char* retryMsgAux = NULL;
             BOOL canRetry = FALSE;
             char retryMsgBuf[300];
@@ -85,7 +90,6 @@ void CControlConnectionSocket::DownloadOneFile(HWND parent, const char* fileName
                 setStartTimeIfConnected = TRUE;
                 BOOL run = FALSE;
                 BOOL ok = TRUE;
-                char newPath[FTP_MAX_PATH];
                 BOOL needChangeDir = reconnected; // after a reconnect we try to set the working directory again
                 if (!reconnected)                 // we have been connected for a while, check whether the working directory matches 'workPath'
                 {
@@ -112,7 +116,7 @@ void CControlConnectionSocket::DownloadOneFile(HWND parent, const char* fileName
                     if (ok && !success && workPath[0] != 0) // send succeeded but the server reports an error (+ignore errors with an empty path) -> file cannot be downloaded
                     {                                       // downloaded (it is on the current path in the panel)
                         // feature 134: UTF-8 template, the path is UTF-8, the reply (any encoding) made UTF-8
-                        _snprintf_s(errBuf, _TRUNCATE, LoadStrU8(IDS_CHANGEWORKPATHERROR), workPath, CFTPU8Piece(replyBuf).Text);
+                        _snprintf_s(errBuf, _TRUNCATE, LoadStrU8(IDS_CHANGEWORKPATHERROR), CFTPShownPath(workPath).Text, CFTPU8Piece(replyBuf).Text);
                         SplU8TrimTornTail(errBuf);
                         SalamanderGeneral->SalMessageBox(parent, errBuf, LoadStr(IDS_FTPERRORTITLE),
                                                          MB_OK | MB_ICONEXCLAMATION);
@@ -123,7 +127,7 @@ void CControlConnectionSocket::DownloadOneFile(HWND parent, const char* fileName
                 ReuseSSLSessionFailed = FALSE;
                 if (ok && usePassiveModeAux) // passive mode (PASV)
                 {
-                    PrepareFTPCommand(NULL, cmdBuf, sizeof(cmdBuf), logBuf, 50 + FTP_MAX_PATH,
+                    PrepareFTPCommand(NULL, cmdBuf, sizeof(cmdBuf), logBuf, FTP_NAMECMD_SIZE,
                                       ftpcmdPassive, NULL); // cannot fail
                     int ftpReplyCode;
                     if (SendFTPCommand(parent, cmdBuf, logBuf, NULL, GetWaitTime(WAITWND_COMOPER), NULL,
@@ -166,9 +170,9 @@ void CControlConnectionSocket::DownloadOneFile(HWND parent, const char* fileName
                     dataConnection->SetActive(logUID);
                     if (OpenForListeningAndWaitForRes(parent, dataConnection, &localIP, &localPort, &canRetry,
                                                       retryMsgBuf, 300, GetWaitTime(WAITWND_COMOPER),
-                                                      errBuf, 900 + FTP_MAX_PATH))
+                                                      errBuf, _countof(errBuf)))
                     {
-                        PrepareFTPCommand(NULL, cmdBuf, sizeof(cmdBuf), logBuf, 50 + FTP_MAX_PATH,
+                        PrepareFTPCommand(NULL, cmdBuf, sizeof(cmdBuf), logBuf, FTP_NAMECMD_SIZE,
                                           ftpcmdSetPort, NULL, localIP, localPort); // cannot fail
                         int ftpReplyCode;
                         if (!SendFTPCommand(parent, cmdBuf, logBuf, NULL, GetWaitTime(WAITWND_COMOPER), NULL,
@@ -225,7 +229,7 @@ void CControlConnectionSocket::DownloadOneFile(HWND parent, const char* fileName
                     CFTPServerPathType pathType = ::GetFTPServerPathType(ServerFirstReply, ServerSystem, workPath);
                     HANDLES(LeaveCriticalSection(&SocketCritSect));
 
-                    PrepareFTPCommand(GetServerEnc(), cmdBuf, sizeof(cmdBuf), logBuf, 50 + FTP_MAX_PATH,
+                    PrepareFTPCommand(GetServerEnc(), cmdBuf, sizeof(cmdBuf), logBuf, FTP_NAMECMD_SIZE,
                                       ftpcmdRetrieveFile, NULL, fileName); // cannot report an error
                     BOOL fileIncomplete = TRUE;
                     BOOL tgtFileError = FALSE;
@@ -323,7 +327,7 @@ void CControlConnectionSocket::DownloadOneFile(HWND parent, const char* fileName
                                         // LoadStrU8, name and path are UTF-8, and 'replyBuf' (a server
                                         // reply, a LoadStr or FormatMessage text, or the UTF-8 text of
                                         // GetProxyError) is made UTF-8 where it is printed
-                                        _snprintf_s(errBuf, _TRUNCATE, LoadStrU8(IDS_DOWNLOADFILEERROR), fileName, workPath);
+                                        _snprintf_s(errBuf, _TRUNCATE, LoadStrU8(IDS_DOWNLOADFILEERROR), fileName, CFTPShownPath(workPath).Text);
                                         SplU8TrimTornTail(errBuf);
                                         int len = (int)strlen(errBuf);
                                         BOOL isNetErr = TRUE;
@@ -371,7 +375,7 @@ void CControlConnectionSocket::DownloadOneFile(HWND parent, const char* fileName
                                                 }
                                             }
                                         }
-                                        _snprintf_s(errBuf + len, 900 + FTP_MAX_PATH - len, _TRUNCATE, LoadStrU8(useSuffixResID), CFTPU8Piece(replyBuf).Text);
+                                        _snprintf_s(errBuf + len, _countof(errBuf) - len, _TRUNCATE, LoadStrU8(useSuffixResID), CFTPU8Piece(replyBuf).Text);
                                         SplU8TrimTornTail(errBuf);
                                         SalamanderGeneral->SalMessageBox(parent, errBuf,
                                                                          LoadStr(IDS_FTPERRORTITLE),
@@ -446,14 +450,14 @@ void CControlConnectionSocket::DownloadOneFile(HWND parent, const char* fileName
 
                                     // display the message "Unable to download file from server"
                                     // feature 134: UTF-8 as a whole (see above); the error text made UTF-8
-                                    _snprintf_s(errBuf, _TRUNCATE, LoadStrU8(IDS_DOWNLOADFILEERROR), fileName, workPath);
+                                    _snprintf_s(errBuf, _TRUNCATE, LoadStrU8(IDS_DOWNLOADFILEERROR), fileName, CFTPShownPath(workPath).Text);
                                     SplU8TrimTornTail(errBuf);
                                     int len = (int)strlen(errBuf);
                                     if (err != NO_ERROR)
                                         FTPGetErrorText(err, replyBuf, 700);
                                     else
                                         lstrcpyn(replyBuf, LoadStr(IDS_UNKNOWNERROR), 700);
-                                    _snprintf_s(errBuf + len, 900 + FTP_MAX_PATH - len, _TRUNCATE, LoadStrU8(IDS_DOWNLOADFILEERRORSUFIX3), CFTPU8Piece(replyBuf).Text);
+                                    _snprintf_s(errBuf + len, _countof(errBuf) - len, _TRUNCATE, LoadStrU8(IDS_DOWNLOADFILEERRORSUFIX3), CFTPU8Piece(replyBuf).Text);
                                     SplU8TrimTornTail(errBuf);
                                     SalamanderGeneral->SalMessageBox(parent, errBuf,
                                                                      LoadStr(IDS_FTPERRORTITLE),
@@ -481,10 +485,10 @@ void CControlConnectionSocket::DownloadOneFile(HWND parent, const char* fileName
         // display the message "Unable to download file from server - file is locked by another operation"
         // feature 134: UTF-8 as a whole (name and path are UTF-8); the suffix is appended as a
         // text, not used as a format
-        _snprintf_s(errBuf, _TRUNCATE, LoadStrU8(IDS_DOWNLOADFILEERROR), fileName, workPath);
+        _snprintf_s(errBuf, _TRUNCATE, LoadStrU8(IDS_DOWNLOADFILEERROR), fileName, CFTPShownPath(workPath).Text);
         SplU8TrimTornTail(errBuf);
         int len = (int)strlen(errBuf);
-        _snprintf_s(errBuf + len, 900 + FTP_MAX_PATH - len, _TRUNCATE, "%s", LoadStrU8(IDS_DOWNLOADFILEERRORSUFIX4));
+        _snprintf_s(errBuf + len, _countof(errBuf) - len, _TRUNCATE, "%s", LoadStrU8(IDS_DOWNLOADFILEERRORSUFIX4));
         SplU8TrimTornTail(errBuf);
         SalamanderGeneral->SalMessageBox(parent, errBuf,
                                          LoadStr(IDS_FTPERRORTITLE),
@@ -492,7 +496,7 @@ void CControlConnectionSocket::DownloadOneFile(HWND parent, const char* fileName
     }
 }
 
-BOOL CControlConnectionSocket::CreateDir(char* changedPath, HWND parent, char* newName,
+BOOL CControlConnectionSocket::CreateDir(char* changedPath, HWND parent, char* newName, int newNameSize,
                                          const char* workPath, int* totalAttemptNum, int panel,
                                          BOOL notInPanel, char* userBuf, int userBufSize)
 {
@@ -507,10 +511,21 @@ BOOL CControlConnectionSocket::CreateDir(char* changedPath, HWND parent, char* n
     BOOL canRetry = FALSE;
     const char* retryMsgAux = NULL;
     char retryMsgBuf[300];
-    char replyBuf[700];
-    char errBuf[900 + FTP_MAX_PATH];
-    char cmdBuf[FTP_CMDBUF_SIZE]; // feature 215
-    char logBuf[50 + 2 * MAX_PATH];
+    // feature 528: heap; the reply holds a path of any length we take (its quotes may be doubled)
+    const int replyBufSize = 2 * FTP_MAX_PATH + 700;
+    CFTPHeapBuf replyBufMem(replyBufSize);
+    CFTPHeapBuf cmdBufMem(FTP_CMDBUF_SIZE); // feature 215
+    CFTPHeapBuf logBufMem(FTP_CMDBUF_SIZE);
+    CFTPHeapBuf newPathMem(FTP_MAX_PATH);
+    CFTPHeapBuf cutDirMem(FTP_MAX_PATH);
+    char* replyBuf = replyBufMem.Get();
+    char* cmdBuf = cmdBufMem.Get();
+    char* logBuf = logBufMem.Get();
+    char* newPath = newPathMem.Get();
+    char* cutDir = cutDirMem.Get();
+    if (replyBuf == NULL || cmdBuf == NULL || logBuf == NULL || newPath == NULL || cutDir == NULL)
+        return FALSE;
+    char errBuf[900 + FTP_SHOWNPATH_SIZE];
     char hostBuf[HOST_MAX_SIZE];
     char userBuffer[USER_MAX_SIZE];
     while (ReconnectIfNeeded(notInPanel, panel == PANEL_LEFT, parent,
@@ -521,7 +536,6 @@ BOOL CControlConnectionSocket::CreateDir(char* changedPath, HWND parent, char* n
         setStartTimeIfConnected = TRUE;
         BOOL run = FALSE;
         BOOL ok = TRUE;
-        char newPath[FTP_MAX_PATH];
         BOOL needChangeDir = reconnected; // after a reconnect we try to set the working directory again
         if (!reconnected)                 // we have been connected for a while, check whether the working directory matches 'workPath'
         {
@@ -543,12 +557,12 @@ BOOL CControlConnectionSocket::CreateDir(char* changedPath, HWND parent, char* n
             // - "if (!reconnected)" - if a reconnect occurs, both code paths are identical
             ok = SendChangeWorkingPath(notInPanel, panel == PANEL_LEFT, parent, workPath,
                                        userBuf, userBufSize, &success,
-                                       replyBuf, 700, NULL,
+                                       replyBuf, replyBufSize, NULL,
                                        totalAttemptNum, NULL, TRUE, NULL);
             if (ok && !success && workPath[0] != 0) // send succeeded, but the server reports an error (+ignore errors with an empty path) -> file cannot be downloaded
             {                                       // downloaded (it is on the current path in the panel)
                 // feature 134: UTF-8 template, the path is UTF-8, the reply (any encoding) made UTF-8
-                _snprintf_s(errBuf, _TRUNCATE, LoadStrU8(IDS_CHANGEWORKPATHERROR), workPath, CFTPU8Piece(replyBuf).Text);
+                _snprintf_s(errBuf, _TRUNCATE, LoadStrU8(IDS_CHANGEWORKPATHERROR), CFTPShownPath(workPath).Text, CFTPU8Piece(replyBuf).Text);
                 SplU8TrimTornTail(errBuf);
                 SalamanderGeneral->SalMessageBox(parent, errBuf, LoadStr(IDS_FTPERRORTITLE),
                                                  MB_OK | MB_ICONEXCLAMATION);
@@ -559,12 +573,12 @@ BOOL CControlConnectionSocket::CreateDir(char* changedPath, HWND parent, char* n
         if (ok)
         {
             // create the requested directory
-            PrepareFTPCommand(GetServerEnc(), cmdBuf, sizeof(cmdBuf), logBuf, 50 + 2 * MAX_PATH,
+            PrepareFTPCommand(GetServerEnc(), cmdBuf, FTP_CMDBUF_SIZE, logBuf, FTP_CMDBUF_SIZE,
                               ftpcmdCreateDir, NULL, newName); // cannot fail
             BOOL refreshWorkingPath = TRUE;
             int ftpReplyCode;
             if (SendFTPCommand(parent, cmdBuf, logBuf, NULL, GetWaitTime(WAITWND_COMOPER), NULL,
-                               &ftpReplyCode, replyBuf, 700, FALSE, FALSE, FALSE, &canRetry,
+                               &ftpReplyCode, replyBuf, replyBufSize, FALSE, FALSE, FALSE, &canRetry,
                                retryMsgBuf, 300, NULL))
             {
                 retSuccess = FTP_DIGIT_1(ftpReplyCode) == FTP_D1_SUCCESS;
@@ -579,11 +593,11 @@ BOOL CControlConnectionSocket::CreateDir(char* changedPath, HWND parent, char* n
                                                         GetFTPServerPathType(workPath), newName, FALSE);
                 }
                 if (FTP_DIGIT_1(ftpReplyCode) == FTP_D1_SUCCESS && // a success reply is returned (should be 257)
+                    (int)strlen(replyBuf) < replyBufSize - 1 && // feature 528: a full buffer = a cut reply
                     FTPGetDirectoryFromReply(replyBuf, (int)strlen(replyBuf), newPath, FTP_MAX_PATH, GetServerEnc()))
                 {                   // directory 'newPath' has just been created
                     newName[0] = 0; // no focus after refresh yet
                     CFTPServerPathType pathType = GetFTPServerPathType(newPath);
-                    char cutDir[FTP_MAX_PATH];
                     if (pathType != ftpsptUnknown &&
                         FTPCutDirectory(pathType, newPath, FTP_MAX_PATH, cutDir, FTP_MAX_PATH, NULL))
                     {
@@ -593,11 +607,11 @@ BOOL CControlConnectionSocket::CreateDir(char* changedPath, HWND parent, char* n
                             refreshWorkingPath = FALSE;
                         }
                         if (FTPIsTheSameServerPath(pathType, newPath, workPath))
-                            lstrcpyn(newName, cutDir, 2 * MAX_PATH); // directory name for focus after the refresh
+                            FTPCopyWholeText(newName, newNameSize, cutDir); // directory name for focus after the refresh
                     }
                     else // the server probably returns a relative directory name in reply "257" (e.g. warftpd)
                     {
-                        lstrcpyn(newName, newPath, 2 * MAX_PATH); // directory name for focus after the refresh
+                        FTPCopyWholeText(newName, newNameSize, newPath); // directory name for focus after the refresh
                     }
                 }
                 else // error (including an unexpected format of reply "257")
@@ -605,7 +619,7 @@ BOOL CControlConnectionSocket::CreateDir(char* changedPath, HWND parent, char* n
                     if (!retSuccess) // do not display an error message for a successful reply
                     {
                         // feature 134: UTF-8 template, the name is UTF-8, the reply (any encoding) made UTF-8
-                        _snprintf_s(errBuf, _TRUNCATE, LoadStrU8(IDS_CREATEDIRERROR), newName, CFTPU8Piece(replyBuf).Text);
+                        _snprintf_s(errBuf, _TRUNCATE, LoadStrU8(IDS_CREATEDIRERROR), CFTPShownPath(newName).Text, CFTPU8Piece(replyBuf).Text);
                         SplU8TrimTornTail(errBuf);
                         SalamanderGeneral->SalMessageBox(parent, errBuf, LoadStr(IDS_FTPERRORTITLE),
                                                          MB_OK | MB_ICONEXCLAMATION);
@@ -656,6 +670,15 @@ BOOL CControlConnectionSocket::QuickRename(char* changedPath, HWND parent, const
         return TRUE; // nothing to do; the name does not change
     }
 
+    CFTPHeapBuf cmdBufMem(FTP_CMDBUF_SIZE); // feature 528: heap; feature 215: "RNFR <name>" of any listed name
+    CFTPHeapBuf logBufMem(FTP_CMDBUF_SIZE);
+    CFTPHeapBuf newPathMem(FTP_MAX_PATH);
+    char* cmdBuf = cmdBufMem.Get();
+    char* logBuf = logBufMem.Get();
+    char* newPath = newPathMem.Get();
+    if (cmdBuf == NULL || logBuf == NULL || newPath == NULL)
+        return FALSE;
+
     char fromNameBuf[FTP_MAX_NAME_U8 + 10]; // feature 215: a whole listed name
     const char* fromNameForSrv = fromName;
     if (isVMS && isDir)
@@ -675,7 +698,7 @@ BOOL CControlConnectionSocket::QuickRename(char* changedPath, HWND parent, const
     BOOL retSuccess = FALSE;
     BOOL srcLocked = FALSE;
     BOOL tgtLocked = FALSE;
-    char errBuf[900 + FTP_MAX_PATH];
+    char errBuf[900 + FTP_SHOWNPATH_SIZE];
     CFTPServerPathType pathType = GetFTPServerPathType(workPath);
     int lockedFromFileUID; // UID of the locked file (in FTPOpenedFiles) - we lock the file for renaming
     if (isDir || FTPOpenedFiles.OpenFTPFile(userBuffer, hostBuf, portBuf, workPath, pathType,
@@ -691,8 +714,6 @@ BOOL CControlConnectionSocket::QuickRename(char* changedPath, HWND parent, const
             const char* retryMsgAux = NULL;
             char retryMsgBuf[300];
             char replyBuf[700];
-            char cmdBuf[FTP_CMDBUF_SIZE]; // feature 215: "RNFR <name>" of any listed name
-            char logBuf[50 + 2 * MAX_PATH];
             while (ReconnectIfNeeded(notInPanel, panel == PANEL_LEFT, parent,
                                      userBuf, userBufSize, &reconnected,
                                      setStartTimeIfConnected, totalAttemptNum,
@@ -701,7 +722,6 @@ BOOL CControlConnectionSocket::QuickRename(char* changedPath, HWND parent, const
                 setStartTimeIfConnected = TRUE;
                 BOOL run = FALSE;
                 BOOL ok = TRUE;
-                char newPath[FTP_MAX_PATH];
                 BOOL needChangeDir = reconnected; // after a reconnect we try to set the working directory again
                 if (!reconnected)                 // we have been connected for a while, check whether the working directory matches 'workPath'
                 {
@@ -728,7 +748,7 @@ BOOL CControlConnectionSocket::QuickRename(char* changedPath, HWND parent, const
                     if (ok && !success && workPath[0] != 0) // send succeeded, but the server reports an error (+ignore errors for an empty path) -> file cannot be downloaded
                     {                                       // downloaded (it is on the current path in the panel)
                         // feature 134: UTF-8 template, the path is UTF-8, the reply (any encoding) made UTF-8
-                        _snprintf_s(errBuf, _TRUNCATE, LoadStrU8(IDS_CHANGEWORKPATHERROR), workPath, CFTPU8Piece(replyBuf).Text);
+                        _snprintf_s(errBuf, _TRUNCATE, LoadStrU8(IDS_CHANGEWORKPATHERROR), CFTPShownPath(workPath).Text, CFTPU8Piece(replyBuf).Text);
                         SplU8TrimTornTail(errBuf);
                         SalamanderGeneral->SalMessageBox(parent, errBuf, LoadStr(IDS_FTPERRORTITLE),
                                                          MB_OK | MB_ICONEXCLAMATION);
@@ -739,7 +759,7 @@ BOOL CControlConnectionSocket::QuickRename(char* changedPath, HWND parent, const
                 if (ok)
                 {
                     // send the "rename from" command first (later send the follow-up "rename to")
-                    PrepareFTPCommand(GetServerEnc(), cmdBuf, sizeof(cmdBuf), logBuf, 50 + 2 * MAX_PATH,
+                    PrepareFTPCommand(GetServerEnc(), cmdBuf, FTP_CMDBUF_SIZE, logBuf, FTP_CMDBUF_SIZE,
                                       ftpcmdRenameFrom, NULL, fromNameForSrv); // cannot fail
                     int ftpReplyCode;
                     if (SendFTPCommand(parent, cmdBuf, logBuf, NULL, GetWaitTime(WAITWND_COMOPER), NULL,
@@ -748,7 +768,7 @@ BOOL CControlConnectionSocket::QuickRename(char* changedPath, HWND parent, const
                     {
                         if (FTP_DIGIT_1(ftpReplyCode) == FTP_D1_PARTIALSUCCESS) // 350 Requested file action pending further information
                         {                                                       // we need to send "rename to"
-                            PrepareFTPCommand(GetServerEnc(), cmdBuf, sizeof(cmdBuf), logBuf, 50 + 2 * MAX_PATH,
+                            PrepareFTPCommand(GetServerEnc(), cmdBuf, FTP_CMDBUF_SIZE, logBuf, FTP_CMDBUF_SIZE,
                                               ftpcmdRenameTo, NULL, newName); // cannot fail
                             if (SendFTPCommand(parent, cmdBuf, logBuf, NULL, GetWaitTime(WAITWND_COMOPER), NULL,
                                                &ftpReplyCode, replyBuf, 700, FALSE, FALSE, FALSE, &canRetry,
@@ -771,7 +791,7 @@ BOOL CControlConnectionSocket::QuickRename(char* changedPath, HWND parent, const
                                 else // error
                                 {
                                     // feature 134: UTF-8 template, the names are UTF-8, the reply (any encoding) made UTF-8
-                                    _snprintf_s(errBuf, _TRUNCATE, LoadStrU8(IDS_QUICKRENAMEERROR), fromName, newName, CFTPU8Piece(replyBuf).Text);
+                                    _snprintf_s(errBuf, _TRUNCATE, LoadStrU8(IDS_QUICKRENAMEERROR), fromName, CFTPShownPath(newName).Text, CFTPU8Piece(replyBuf).Text);
                                     SplU8TrimTornTail(errBuf);
                                     SalamanderGeneral->SalMessageBox(parent, errBuf, LoadStr(IDS_FTPERRORTITLE),
                                                                      MB_OK | MB_ICONEXCLAMATION);
@@ -799,7 +819,7 @@ BOOL CControlConnectionSocket::QuickRename(char* changedPath, HWND parent, const
                         }
                         else // error (including an unexpected reply)
                         {
-                            _snprintf_s(errBuf, _TRUNCATE, LoadStrU8(IDS_QUICKRENAMEERROR), fromName, newName, CFTPU8Piece(replyBuf).Text); // feature 134
+                            _snprintf_s(errBuf, _TRUNCATE, LoadStrU8(IDS_QUICKRENAMEERROR), fromName, CFTPShownPath(newName).Text, CFTPU8Piece(replyBuf).Text); // feature 134
                             SplU8TrimTornTail(errBuf);
                             SalamanderGeneral->SalMessageBox(parent, errBuf, LoadStr(IDS_FTPERRORTITLE),
                                                              MB_OK | MB_ICONEXCLAMATION);
@@ -832,10 +852,10 @@ BOOL CControlConnectionSocket::QuickRename(char* changedPath, HWND parent, const
     {
         // display the message "Unable to rename file on server - src or tgt file is locked by another operation"
         // feature 134: UTF-8 as a whole (the names are UTF-8); the suffix is appended as a text
-        _snprintf_s(errBuf, _TRUNCATE, LoadStrU8(IDS_QUICKRENAMEFILEERR), fromNameForSrv, newName);
+        _snprintf_s(errBuf, _TRUNCATE, LoadStrU8(IDS_QUICKRENAMEFILEERR), fromNameForSrv, CFTPShownPath(newName).Text);
         SplU8TrimTornTail(errBuf);
         int len = (int)strlen(errBuf);
-        _snprintf_s(errBuf + len, 900 + FTP_MAX_PATH - len, _TRUNCATE, "%s",
+        _snprintf_s(errBuf + len, _countof(errBuf) - len, _TRUNCATE, "%s",
                     LoadStrU8(srcLocked ? IDS_QUICKRENAMEFILEERRSUF1 : IDS_QUICKRENAMEFILEERRSUF2));
         SplU8TrimTornTail(errBuf);
         SalamanderGeneral->SalMessageBox(parent, errBuf, LoadStr(IDS_FTPERRORTITLE),

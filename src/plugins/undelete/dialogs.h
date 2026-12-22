@@ -49,7 +49,7 @@ class CConnectDialog : public CDialog
 {
 public:
     CConnectDialog(HWND parent, int panel);
-    char Volume[MAX_PATH];
+    CSalMaxPathBuffer Volume; // feature 528: any length; the caller checks Get() for NULL
     int Panel;
 
 protected:

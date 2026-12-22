@@ -179,7 +179,7 @@ void CFTPWorker::WaitForListen(CFTPWorkerEvent event, BOOL& handleShouldStop, ch
                     {
                         // feature 134: the proxy error text is UTF-8 (it may hold the host name) -
                         // the sentence is UTF-8 as a whole (it goes to the status column and to the log)
-                        char prxErrU8[3 * (50 + FTP_MAX_PATH)];
+                        char prxErrU8[3 * FTP_ERRTEXT_SIZE];
                         FTPTextToU8(errBuf, prxErrU8, _countof(prxErrU8));
                         _snprintf_s(ErrorDescr, _TRUNCATE, LoadStrU8(IDS_LOGMSGDATCONERROR), prxErrU8);
                         SplU8TrimTornTail(ErrorDescr);
@@ -215,7 +215,7 @@ void CFTPWorker::WaitForListen(CFTPWorkerEvent event, BOOL& handleShouldStop, ch
                 lstrcpyn(ErrorDescr, LoadStr(IDS_PREPACTDATACONTIMEOUT), FTPWORKER_ERRDESCR_BUFSIZE);
             else
             {
-                char prxErrU8[3 * (50 + FTP_MAX_PATH)]; // feature 134: UTF-8 as a whole, see above
+                char prxErrU8[3 * FTP_ERRTEXT_SIZE]; // feature 134: UTF-8 as a whole, see above
                 FTPTextToU8(errBuf, prxErrU8, _countof(prxErrU8));
                 _snprintf_s(ErrorDescr, _TRUNCATE, LoadStrU8(IDS_LOGMSGDATCONERROR), prxErrU8);
                 SplU8TrimTornTail(ErrorDescr);
@@ -505,8 +505,8 @@ void CFTPWorker::HandleEventInWorkingState2(CFTPWorkerEvent event, BOOL& sendQui
             CFTPServerPathType type = Oper->GetFTPServerPathType(ftpPath);
             if (UploadDirGetTgtPathListing || FTPPathAppend(type, ftpPath, FTP_MAX_PATH, CurItem->Name, TRUE))
             { // we have the path; send CWD to the server for the directory being explored
-                if (_snprintf_s(errText, 200 + FTP_MAX_PATH, _TRUNCATE, LoadStrU8(IDS_LOGMSGLISTINGPATH), ftpPath) < 0) // feature 134: UTF-8 as a whole
-                    FTPLogMsgCutKeepLineEnd(errText, 200 + FTP_MAX_PATH);
+                if (_snprintf_s(errText, FTP_REPLYTEXT_SIZE, _TRUNCATE, LoadStrU8(IDS_LOGMSGLISTINGPATH), CFTPShownPath(ftpPath).Text) < 0) // feature 134: UTF-8 as a whole
+                    FTPLogMsgCutKeepLineEnd(errText, FTP_REPLYTEXT_SIZE);
                 Logs.LogMessage(LogUID, errText, -1, TRUE);
 
                 PrepareFTPCommand(Oper->GetServerEnc(), buf, FTP_CMDBUF_SIZE, errBuf, 50 + FTP_MAX_PATH,
@@ -556,7 +556,7 @@ void CFTPWorker::HandleEventInWorkingState2(CFTPWorkerEvent event, BOOL& sendQui
                 }
                 else // an error occurred; display it to the user and continue processing the next queue item
                 {
-                    CopyStr(errText, 200 + FTP_MAX_PATH, reply, replySize);
+                    CopyStr(errText, FTP_REPLYTEXT_SIZE, reply, replySize);
                     Queue->UpdateItemState(CurItem, sqisFailed,
                                            UploadDirGetTgtPathListing ? ITEMPR_UNABLETOCWDONLYPATH : ITEMPR_UNABLETOCWD,
                                            NO_ERROR, SalamanderGeneral->DupStr(errText) /* low memory = the error will be without details */,
@@ -705,7 +705,7 @@ void CFTPWorker::HandleEventInWorkingState2(CFTPWorkerEvent event, BOOL& sendQui
                     pwdErr = TRUE; // an error occurred; display it to the user and continue processing the next queue item
                 if (pwdErr)
                 {
-                    CopyStr(errText, 200 + FTP_MAX_PATH, reply, replySize);
+                    CopyStr(errText, FTP_REPLYTEXT_SIZE, reply, replySize);
                     Queue->UpdateItemState(CurItem, sqisFailed, ITEMPR_UNABLETOPWD, NO_ERROR,
                                            SalamanderGeneral->DupStr(errText) /* low memory = the error will be without details */,
                                            Oper);
@@ -836,7 +836,7 @@ void CFTPWorker::HandleEventInWorkingState2(CFTPWorkerEvent event, BOOL& sendQui
             case fweCmdReplyReceived:
             {
                 ListCmdReplyCode = replyCode;
-                CopyStr(errText, 200 + FTP_MAX_PATH, reply, replySize);
+                CopyStr(errText, FTP_REPLYTEXT_SIZE, reply, replySize);
                 if (ListCmdReplyText != NULL)
                     SalamanderGeneral->Free(ListCmdReplyText);
                 ListCmdReplyText = SalamanderGeneral->DupStr(errText); /* low memory = we will do without the reply description */
@@ -1071,7 +1071,7 @@ void CFTPWorker::HandleEventInWorkingState2(CFTPWorkerEvent event, BOOL& sendQui
                                     else
                                     {
                                         if (sslErrorOccured != SSLCONERR_NOERROR)
-                                            lstrcpyn(errText, LoadStr(IDS_ERRDATACONSSLCONNECTERROR), 200 + FTP_MAX_PATH);
+                                            lstrcpyn(errText, LoadStr(IDS_ERRDATACONSSLCONNECTERROR), FTP_REPLYTEXT_SIZE);
                                         else
                                         {
                                             errText[0] = 0;
@@ -1080,14 +1080,14 @@ void CFTPWorker::HandleEventInWorkingState2(CFTPWorkerEvent event, BOOL& sendQui
                                                  FTP_DIGIT_2(listCmdReplyCode) != FTP_D2_CONNECTION && !isVMSFileNotFound) &&
                                                 ListCmdReplyText != NULL)
                                             { // if we do not have an error description from the server, use the system description
-                                                lstrcpyn(errText, ListCmdReplyText, 200 + FTP_MAX_PATH);
+                                                lstrcpyn(errText, ListCmdReplyText, FTP_REPLYTEXT_SIZE);
                                             }
 
                                             if (errText[0] == 0 && errBuf[0] != 0) // try to get the error text from the proxy server
-                                                lstrcpyn(errText, errBuf, 200 + FTP_MAX_PATH);
+                                                lstrcpyn(errText, errBuf, FTP_REPLYTEXT_SIZE);
 
                                             if (errText[0] == 0 && decomprErr)
-                                                lstrcpyn(errText, LoadStr(IDS_ERRDATACONDECOMPRERROR), 200 + FTP_MAX_PATH);
+                                                lstrcpyn(errText, LoadStr(IDS_ERRDATACONDECOMPRERROR), FTP_REPLYTEXT_SIZE);
                                         }
 
                                         // Item error; record this state into it.
@@ -1314,7 +1314,7 @@ void CFTPWorker::HandleEventInWorkingState2(CFTPWorkerEvent event, BOOL& sendQui
                                         if (needSimpleListing) // unknown listing format
                                         {                      // write "Unknown Server Type" to the log
                                             lstrcpyn(errText, LoadStr(listingServerType[0] == 0 ? IDS_LOGMSGUNKNOWNSRVTYPE : IDS_LOGMSGUNKNOWNSRVTYPE2),
-                                                     199 + FTP_MAX_PATH);
+                                                     FTP_REPLYTEXT_SIZE - 1);
                                             Logs.LogMessage(LogUID, errText, -1, TRUE);
 
                                             // Item error; record this state into it.
@@ -1328,8 +1328,8 @@ void CFTPWorker::HandleEventInWorkingState2(CFTPWorkerEvent event, BOOL& sendQui
                                                 // feature 134: the type name is typed (UTF-8) or a code-page value of an older version
                                                 char srvTypeU8[3 * SERVERTYPE_MAX_SIZE];
                                                 FTPTextToU8(listingServerType, srvTypeU8, _countof(srvTypeU8));
-                                                if (_snprintf_s(errText, 200 + FTP_MAX_PATH, _TRUNCATE, LoadStrU8(IDS_LOGMSGPARSEDBYSRVTYPE), srvTypeU8) < 0)
-                                                    FTPLogMsgCutKeepLineEnd(errText, 200 + FTP_MAX_PATH);
+                                                if (_snprintf_s(errText, FTP_REPLYTEXT_SIZE, _TRUNCATE, LoadStrU8(IDS_LOGMSGPARSEDBYSRVTYPE), srvTypeU8) < 0)
+                                                    FTPLogMsgCutKeepLineEnd(errText, FTP_REPLYTEXT_SIZE);
                                                 Logs.LogMessage(LogUID, errText, -1, TRUE);
                                             }
 

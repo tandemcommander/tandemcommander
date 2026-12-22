@@ -258,7 +258,12 @@ BOOL CVolume<CHAR>::Open(const CHAR* rootPath)
             }
             else
             {
-                // otherwise try it as it is
+                // otherwise try it as it is (feature 528: 'rootPath' has any length)
+                if (String<CHAR>::StrLen(rootPath) >= MAX_PATH)
+                {
+                    SetLastError(ERROR_FILENAME_EXCED_RANGE);
+                    return String<CHAR>::SysError(IDS_UNDELETE, IDS_ERROROPENINGVOLUME);
+                }
                 String<CHAR>::StrCpy(diskVolume, rootPath);
             }
             // and remove the backslash at the end

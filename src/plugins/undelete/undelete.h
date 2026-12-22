@@ -142,7 +142,7 @@ class CTopIndexMem
 {
 protected:
     // path for last stored top-index
-    char Path[MAX_PATH];
+    CSalMaxPathBuffer Path; // feature 528: any length; no memory = nothing is remembered
     int TopIndexes[TOP_INDEX_MEM_SIZE]; // stored top-index list
     int TopIndexesCount;                // count of stored top-index
 
@@ -150,7 +150,8 @@ public:
     CTopIndexMem() { Clear(); }
     void Clear()
     {
-        Path[0] = 0;
+        if (Path.Get() != NULL)
+            Path[0] = 0;
         TopIndexesCount = 0;
     } // clear memory
     void Push(const char* path, int topIndex);        // store top-index for given path
@@ -180,6 +181,11 @@ public:
                                               char* fsUserPart) {}
     virtual void WINAPI ConvertPathToExternal(const char* fsName, int fsNameIndex,
                                               char* fsUserPart) {}
+
+    // feature 528 (interface 113): paths of any length; the conversions change nothing
+    virtual int WINAPI GetPathBufferSize() { return SAL_MAX_PATH_UTF8; }
+    virtual BOOL WINAPI ConvertPathToInternalEx(const char* fsName, int fsNameIndex, char* fsUserPart, int size) { return TRUE; }
+    virtual BOOL WINAPI ConvertPathToExternalEx(const char* fsName, int fsNameIndex, char* fsUserPart, int size) { return TRUE; }
 
     virtual void WINAPI EnsureShareExistsOnServer(int panel, const char* server, const char* share) {}
 
@@ -240,8 +246,8 @@ protected:
                                                           const char* pluginFSName, int pluginFSNameIndex,
                                                           CFileData& file, int isDir);
 
-    char Path[MAX_PATH]; // current path
-    char Root[MAX_PATH]; // root of volume
+    CSalMaxPathBuffer Path; // current path (feature 528: any length, see IsGood)
+    CSalMaxPathBuffer Root; // root of volume, or the image file
     FILE_RECORD_I<char>* CurrentDir;
 
     BOOL FatalError;          // TRUE when ListCurrentPath failed (fatal error), ChangePath will be called
@@ -260,12 +266,15 @@ protected:
     DWORD SilentMask;
     QWORD FileProgress, TotalProgress, FileTotal, GrandTotal;
     CCopyProgressDlg* Progress;
-    char SourcePath[MAX_PATH];
+    CSalMaxPathBuffer SourcePath; // the item being restored, for the dialogs only
+    int CopyDepth;                // feature 528: how many folders deep CopyDir is
     char AllSubstPrefix[8]; // feature 114: "All" in the damaged-name dialog - one UTF-8 character
     BOOL BackupEncryptedFiles;
 
     BOOL RootPathFromFull(const char* pluginFullPath, char* rootPath, size_t bufferSize);
-    BOOL AppendPath(char* buffer, char* path, char* name, BOOL* ret);
+    BOOL ChangePathInt(const char* userPart, char* cutFileName, int cutFileNameSize, BOOL* pathWasCut,
+                       BOOL forceRefresh, int mode, int pathBufSize);
+    char* AppendPathAlloc(const char* path, const char* name, size_t extra, BOOL* ret);
     BOOL CopyRecordToFile(FILE_RECORD_I<char>* record, char* filename, char* targetPath, BOOL view, int* incompleteFileAnswer);
     BOOL SkipBadStreamName(const char* streamName);
     BOOL SkipBadItemName(FILE_RECORD_I<char>* record, const char* name);
@@ -281,6 +290,7 @@ protected:
 public:
     CPluginFSInterface();
     ~CPluginFSInterface() {}
+    BOOL IsGood() { return Path.Get() != NULL && Root.Get() != NULL && SourcePath.Get() != NULL; }
 
     virtual BOOL WINAPI GetCurrentPath(char* userPart);
     virtual BOOL WINAPI GetFullName(CFileData& file, int isDir, char* buf, int bufSize);
@@ -292,6 +302,14 @@ public:
 
     virtual BOOL WINAPI ChangePath(int currentFSNameIndex, char* fsName, int fsNameIndex, const char* userPart,
                                    char* cutFileName, BOOL* pathWasCut, BOOL forceRefresh, int mode);
+    // feature 528 (interface 113): the same with the size of the buffers
+    virtual BOOL WINAPI GetCurrentPathEx(char* userPart, int userPartSize);
+    virtual BOOL WINAPI GetRootPathEx(char* userPart, int userPartSize);
+    virtual BOOL WINAPI ChangePathEx(int currentFSNameIndex, char* fsName, int fsNameIndex, const char* userPart,
+                                     char* cutFileName, int cutFileNameSize, BOOL* pathWasCut, BOOL forceRefresh, int mode);
+    virtual BOOL WINAPI CopyOrMoveFromFSEx(BOOL copy, int mode, const char* fsName, HWND parent, int panel,
+                                           int selectedFiles, int selectedDirs, char* targetPath, int targetPathSize,
+                                           BOOL& operationMask, BOOL& cancelOrHandlePath, HWND dropTarget);
     virtual BOOL WINAPI ListCurrentPath(CSalamanderDirectoryAbstract* dir,
                                         CPluginDataInterfaceAbstract*& pluginData,
                                         int& iconsType, BOOL forceRefresh);

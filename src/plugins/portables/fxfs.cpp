@@ -16,6 +16,7 @@
 #include "fx_lang.rh"
 #include <splloadstru8.h> // feature 130
 #include "../../common/salwpdrules.h" // feature 434
+#include "../../common/salfspathfits.h" // feature 528: the length of a whole path
 
 namespace Fx
 {
@@ -27,22 +28,57 @@ namespace Fx
         CFxPath::XCHAR sep,
         CFxPath::XCHAR altSep)
     {
-        CFxPath::XCHAR* s = path;
-        while (*s != TEXT('\0'))
+        // feature 528: one pass (a path has up to 98,301 bytes)
+        CFxPath::XCHAR* d = path;
+        for (const CFxPath::XCHAR* s = path; *s != TEXT('\0'); ++s)
         {
-            if (*s == altSep)
+            CFxPath::XCHAR c = *s == altSep ? sep : *s;
+            if (c != sep || d == path || *(d - 1) != sep)
             {
-                *s = sep;
+                *d++ = c;
             }
-
-            if (*s == sep && s > path && *(s - 1) == sep)
-            {
-                memmove(s, s + 1, _tcslen(s + 1) + 1);
-                --s;
-            }
-
-            ++s;
         }
+        *d = TEXT('\0');
+    }
+
+    bool WINAPI FxCopyWhole(_Out_writes_(size) PTSTR buf, int size, PCTSTR text)
+    {
+        if (buf == nullptr || size <= 0)
+        {
+            return false;
+        }
+        size_t len = _tcslen(text);
+        if (len >= (size_t)size)
+        {
+            buf[0] = TEXT('\0');
+            return false;
+        }
+        memcpy(buf, text, (len + 1) * sizeof(TCHAR));
+        return true;
+    }
+
+    CFxString WINAPI FxPathForMessage(PCTSTR path)
+    {
+        const size_t part = 480;
+        size_t len = _tcslen(path);
+        if (len <= 2 * part + 40)
+        {
+            return CFxString(path);
+        }
+        size_t head = part;
+        while (head > 0 && ((unsigned char)path[head] & 0xC0) == 0x80) // back to the start of a character
+        {
+            --head;
+        }
+        size_t tail = len - part;
+        while (tail < len && ((unsigned char)path[tail] & 0xC0) == 0x80)
+        {
+            ++tail;
+        }
+        CFxString s(path, (int)head);
+        s.Append(TEXT("..."));
+        s.Append(path + tail);
+        return s;
     }
 
     ////////////////////////////////////////////////////////////////////////////////
@@ -184,11 +220,8 @@ namespace Fx
 
     BOOL WINAPI CFxPluginFSInterface::IsCurrentPath(int currentFSNameIndex, int fsNameIndex, const char* userPart)
     {
-        TCHAR currentPath[MAX_PATH];
-        BOOL ok = GetCurrentPath(currentPath);
-        _ASSERTE(ok);
         return (currentFSNameIndex == fsNameIndex) &&
-               SalamanderGeneral->IsTheSamePath(currentPath, userPart);
+               SalamanderGeneral->IsTheSamePath(m_currentPath != nullptr ? m_currentPath->GetString() : TEXT(""), userPart);
     }
 
     BOOL WINAPI CFxPluginFSInterface::IsOurPath(int currentFSNameIndex, int fsNameIndex, const char* userPart)
@@ -203,26 +236,28 @@ namespace Fx
 
     BOOL WINAPI CFxPluginFSInterface::GetRootPath(char* userPart)
     {
+        return GetRootPathEx(userPart, MAX_PATH);
+    }
+
+    BOOL WINAPI CFxPluginFSInterface::GetRootPathEx(char* userPart, int userPartSize)
+    {
         // Ineffective default implementation, if possible override in your descendant.
         CFxPath* root = CreatePath(TEXT(""));
         root->SetRoot();
-        StringCchCopy(userPart, MAX_PATH, root->GetString());
+        bool ok = FxCopyWhole(userPart, userPartSize, root->GetString());
         delete root;
-        return TRUE;
+        return ok;
     }
 
     BOOL WINAPI CFxPluginFSInterface::GetCurrentPath(char* userPart)
     {
-        if (m_currentPath == nullptr)
-        {
-            *userPart = TEXT('\0');
-        }
-        else
-        {
-            StringCchCopy(userPart, MAX_PATH, m_currentPath->GetString());
-        }
+        return GetCurrentPathEx(userPart, MAX_PATH);
+    }
 
-        return TRUE;
+    BOOL WINAPI CFxPluginFSInterface::GetCurrentPathEx(char* userPart, int userPartSize)
+    {
+        // feature 528: whole or FALSE, never cut
+        return FxCopyWhole(userPart, userPartSize, m_currentPath != nullptr ? m_currentPath->GetString() : TEXT(""));
     }
 
     BOOL WINAPI CFxPluginFSInterface::ChangePath(
@@ -235,12 +270,39 @@ namespace Fx
         BOOL forceRefresh,
         int mode)
     {
+        return ChangePathInt(userPart, cutFileName, MAX_PATH, pathWasCut, forceRefresh, mode, MAX_PATH);
+    }
+
+    BOOL WINAPI CFxPluginFSInterface::ChangePathEx(
+        int currentFSNameIndex,
+        char* fsName,
+        int fsNameIndex,
+        const char* userPart,
+        char* cutFileName,
+        int cutFileNameSize,
+        BOOL* pathWasCut,
+        BOOL forceRefresh,
+        int mode)
+    {
+        return ChangePathInt(userPart, cutFileName, cutFileNameSize, pathWasCut, forceRefresh, mode,
+                             m_owner.GetPathBufferSize());
+    }
+
+    BOOL WINAPI CFxPluginFSInterface::ChangePathInt(
+        const char* userPart,
+        char* cutFileName,
+        int cutFileNameSize,
+        BOOL* pathWasCut,
+        BOOL forceRefresh,
+        int mode,
+        int pathBufSize)
+    {
         // Changes the current path in this FS to the path specified through 'fsName' and 'userPart'
         // (either exactly or to the closest accessible subpath of 'userPart'—see the value of
         // 'mode'). If the path is shortened because it points to a file (it is enough to suspect
         // that it might be a file—the file existence is verified after listing the path and a
         // message is shown to the user if the file is missing) and 'cutFileName' is not NULL (only
-        // possible in 'mode' 3), the buffer 'cutFileName' (MAX_PATH characters long) receives the
+        // possible in 'mode' 3), the buffer 'cutFileName' ('cutFileNameSize' bytes) receives the
         // name of that file (without the path). Otherwise, the buffer 'cutFileName' receives an
         // empty string. 'currentFSNameIndex' is the index of the current FS name; 'fsName' is a
         // MAX_PATH-sized buffer that contains, on input, the FS name from the path that belongs to
@@ -270,6 +332,9 @@ namespace Fx
         // opening the FS is time-consuming (e.g. connecting to an FTP server) and 'mode' is 3, the
         // behavior can be adjusted like for archives—shorten the path if necessary and return FALSE
         // only when no path is accessible on the FS; error reporting remains unchanged.
+        //
+        // Feature 528: a path that GetCurrentPath(Ex) could not return ('pathBufSize' bytes and 32,767
+        // UTF-16 units with the FS name) is never entered: refused in 'mode' 3, shortened in 1 and 2.
 
         HRESULT hr;
 
@@ -292,6 +357,29 @@ namespace Fx
 
         CFxPath* newPath = CreatePath(userPart);
         hr = newPath->Canonicalize();
+        if (SUCCEEDED(hr))
+        {
+            int prefixLen = (int)_tcslen(m_owner.GetAssignedFSName()) + 1; // "fsName:"
+            if (!SalFSUserPartFits(prefixLen, newPath->GetString(), pathBufSize))
+            {
+                HRESULT hrTooLong = HRESULT_FROM_WIN32(ERROR_FILENAME_EXCED_RANGE);
+                if (mode == 3)
+                {
+                    hr = hrTooLong; // shown below
+                }
+                else
+                {
+                    ShowChangePathError(newPath->GetString(), hrTooLong);
+                    while (!SalFSUserPartFits(prefixLen, newPath->GetString(), pathBufSize) && newPath->CutLastComponent())
+                    {
+                    }
+                    if (pathWasCut != nullptr)
+                    {
+                        *pathWasCut = TRUE;
+                    }
+                }
+            }
+        }
         if (SUCCEEDED(hr) && failedPath != nullptr)
         {
             // The core asks again for the path it could not list and expects a shorter one
@@ -346,7 +434,7 @@ namespace Fx
             {
                 // The last path component is a file and we are in Shift+F7
                 // mode. Trim the file specification.
-                if (newPath->CutLastComponent(cutFileName, MAX_PATH))
+                if (newPath->CutLastComponent(cutFileName, cutFileNameSize))
                 {
                     *pathWasCut = TRUE;
                     hr = hrShowError = S_OK;
@@ -856,6 +944,7 @@ namespace Fx
         fullPath.ReleaseBuffer();
         fullPath.AppendChar(TEXT(':'));
         fullPath.Append(path);
+        fullPath = FxPathForMessage(fullPath); // feature 528
         // feature 130: the path is UTF-8; the template and the error text (FormatMessageA or a
         // resource text, both code page) join it as UTF-8, or the box showed the path garbled
         char* errorU8 = SplLegacyToU8Alloc(error);
@@ -1060,8 +1149,12 @@ namespace Fx
     {
         _ASSERTE(m_currentPath != nullptr);
         CFxPath* newPath = CreatePath(m_currentPath->GetString());
-        TCHAR cutComponent[MAX_PATH];
-        newPath->CutLastComponent(cutComponent, _countof(cutComponent));
+        CFxString cutComponent; // feature 528: a name of any length
+        int cutSize = m_currentPath->GetLength() + 1;
+        PTSTR cutBuffer = cutComponent.GetBuffer(cutSize);
+        cutBuffer[0] = TEXT('\0');
+        newPath->CutLastComponent(cutBuffer, cutSize);
+        cutComponent.ReleaseBuffer();
         ChangeDirectory(newPath->GetString(), cutComponent);
         delete newPath;
     }

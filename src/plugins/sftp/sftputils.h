@@ -78,6 +78,41 @@ char* PosixPathAppend(const char* dir, const char* name, char* dst, int dstSize)
 // 'dst' empty when the result does not fit - never a cut path.
 BOOL LocalPathAppend(const char* dir, const char* name, char* dst, int dstSize);
 
+// feature 528: the longest remote path (bytes) the plug-in asks a server about. libssh2 sends at
+// most 32,700 bytes of one request; a longer request goes out in part and ends the session. A
+// longer path is refused before anything is sent (also two paths of a rename together).
+#define SFTP_REMOTE_PATH_MAX 32500
+
+// feature 528: one path of any length on the heap, exactly as long as it is. The functions
+// return FALSE - and the text is then empty - when the path is over its limit (remote:
+// SFTP_REMOTE_PATH_MAX, local: SFTP_LOCAL_PATH_MAX) or memory is low; a path is never cut.
+// 'dir' / 'name' may be the text of the object itself.
+#define SFTP_LOCAL_PATH_MAX (3 * 32767)
+class CSFTPPath
+{
+public:
+    CSFTPPath() { Text = NULL; }
+    ~CSFTPPath() { free(Text); }
+    const char* Get() const { return Text != NULL ? Text : ""; }
+    char* Edit() { return Text; } // for shortening in place; NULL after a failure
+    void Clear() { Take(NULL); }
+    BOOL Copy(const char* text);       // whole, any length
+    char* Reserve(size_t size);        // an empty buffer of 'size' bytes (at least 2), NULL = low memory
+    BOOL JoinRemote(const char* dir, const char* name); // PosixPathAppend
+    BOOL JoinLocal(const char* dir, const char* name);  // LocalPathAppend
+    BOOL TempOf(const char* targetPath, unsigned long random); // SftpTempPath
+
+private:
+    void Take(char* text)
+    {
+        free(Text);
+        Text = text;
+    }
+    CSFTPPath(const CSFTPPath&);
+    CSFTPPath& operator=(const CSFTPPath&);
+    char* Text;
+};
+
 // feature 131: the English name of an SFTP status code (SSH_FX_*, what
 // libssh2_sftp_last_error returns) for the "SFTP error %d: %s" reason; ASCII, never NULL.
 const char* SftpStatusName(unsigned long code);

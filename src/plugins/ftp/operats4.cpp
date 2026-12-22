@@ -14,8 +14,8 @@ void CFTPWorker::HandleEventInWorkingState(CFTPWorkerEvent event, BOOL& sendQuit
                                            int& cmdLen, BOOL& sendCmd, char* reply, int replySize,
                                            int replyCode)
 {
-    char ftpPath[FTP_MAX_PATH];
-    char errText[200 + FTP_MAX_PATH];
+    char* ftpPath = PathBuf.Get(); // feature 528: FTP_MAX_PATH bytes on the heap
+    char errText[FTP_REPLYTEXT_SIZE];
     char hostBuf[HOST_MAX_SIZE];
     unsigned short port;
     char userBuf[USER_MAX_SIZE];
@@ -35,7 +35,7 @@ void CFTPWorker::HandleEventInWorkingState(CFTPWorkerEvent event, BOOL& sendQuit
                 // buffer cuts it, it keeps its line end
                 if (_snprintf_s(errText, _TRUNCATE, LoadStrU8(IDS_LOGMSGEXPLORINGDIR),
                                 ((CFTPQueueItemCopyMoveUploadExplore*)CurItem)->TgtName,
-                                ((CFTPQueueItemCopyMoveUploadExplore*)CurItem)->TgtPath) < 0)
+                                CFTPShownPath(((CFTPQueueItemCopyMoveUploadExplore*)CurItem)->TgtPath).Text) < 0)
                     FTPLogMsgCutKeepLineEnd(errText, _countof(errText));
                 Logs.LogMessage(LogUID, errText, -1, TRUE);
             }
@@ -311,7 +311,7 @@ void CFTPWorker::HandleEventInWorkingState(CFTPWorkerEvent event, BOOL& sendQuit
                         CFTPServerPathType type = Oper->GetFTPServerPathType(ftpPath);
                         if (FTPPathAppend(type, ftpPath, FTP_MAX_PATH, CurItem->Name, TRUE))
                         { // we have the path; send CWD to the target directory on the server
-                            if (_snprintf_s(errText, _TRUNCATE, LoadStrU8(IDS_LOGMSGRESOLVINGLINK), ftpPath) < 0) // feature 134: UTF-8 as a whole
+                            if (_snprintf_s(errText, _TRUNCATE, LoadStrU8(IDS_LOGMSGRESOLVINGLINK), CFTPShownPath(ftpPath).Text) < 0) // feature 134: UTF-8 as a whole
                                 FTPLogMsgCutKeepLineEnd(errText, _countof(errText));
                             Logs.LogMessage(LogUID, errText, -1, TRUE);
 
@@ -462,7 +462,7 @@ void CFTPWorker::HandleEventInWorkingState(CFTPWorkerEvent event, BOOL& sendQuit
                             }
                             else // an error occurred; report it to the user and process the next queue item
                             {
-                                CopyStr(errText, 200 + FTP_MAX_PATH, reply, replySize);
+                                CopyStr(errText, FTP_REPLYTEXT_SIZE, reply, replySize);
                                 Queue->UpdateItemState(CurItem, sqisFailed, ITEMPR_UNABLETORESOLVELNK, NO_ERROR,
                                                        SalamanderGeneral->DupStr(errText) /* low memory = the error will have no details */,
                                                        Oper);
@@ -619,7 +619,7 @@ void CFTPWorker::HandleEventInWorkingState(CFTPWorkerEvent event, BOOL& sendQuit
                                     }
                                     else // an error occurred; report it to the user and process the next queue item
                                     {
-                                        CopyStr(errText, 200 + FTP_MAX_PATH, reply, replySize);
+                                        CopyStr(errText, FTP_REPLYTEXT_SIZE, reply, replySize);
                                         Queue->UpdateItemState(CurItem, sqisFailed, ITEMPR_UNABLETOCWDONLYPATH, NO_ERROR,
                                                                SalamanderGeneral->DupStr(errText) /* low memory = the error will have no details */,
                                                                Oper);
@@ -712,7 +712,7 @@ void CFTPWorker::HandleEventInWorkingState(CFTPWorkerEvent event, BOOL& sendQuit
                                     {
                                         if (CurItem->Type == fqitDeleteFile)
                                         { // report the error to the user and process the next queue item
-                                            CopyStr(errText, 200 + FTP_MAX_PATH, reply, replySize);
+                                            CopyStr(errText, FTP_REPLYTEXT_SIZE, reply, replySize);
                                             Queue->UpdateItemState(CurItem, sqisFailed, ITEMPR_UNABLETODELETEFILE, NO_ERROR,
                                                                    SalamanderGeneral->DupStr(errText) /* low memory = the error will have no details */,
                                                                    Oper);
@@ -786,7 +786,7 @@ void CFTPWorker::HandleEventInWorkingState(CFTPWorkerEvent event, BOOL& sendQuit
                                     }
                                     else // an error occurred; report it to the user and process the next queue item
                                     {    // CurItem->Type is fqitDeleteLink / fqitMoveDeleteDirLink or fqitDeleteDir / fqitMoveDeleteDir
-                                        CopyStr(errText, 200 + FTP_MAX_PATH, reply, replySize);
+                                        CopyStr(errText, FTP_REPLYTEXT_SIZE, reply, replySize);
                                         Queue->UpdateItemState(CurItem, sqisFailed,
                                                                (CurItem->Type == fqitDeleteLink || CurItem->Type == fqitMoveDeleteDirLink) ? ITEMPR_UNABLETODELETEFILE : ITEMPR_UNABLETODELETEDIR,
                                                                NO_ERROR,
@@ -844,9 +844,9 @@ void CFTPWorker::HandleEventInWorkingState(CFTPWorkerEvent event, BOOL& sendQuit
                                             {
                                                 DWORD attr = CurItem->Type == fqitChAttrsFile ? ((CFTPQueueItemChAttr*)CurItem)->Attr : ((CFTPQueueItemChAttrDir*)CurItem)->Attr;
                                                 s = CurItem->Name;
-                                                char nameToQuotes[FTP_CMDBUF_SIZE]; // in the name we must insert the escape char '\\' before '"'
+                                                char nameToQuotes[FTP_NAMECMD_SIZE]; // in the name we must insert the escape char '\\' before '"'
                                                 char* d = nameToQuotes;
-                                                char* end = nameToQuotes + FTP_CMDBUF_SIZE - 2; // feature 215: room for '\\' + '"' (wrote one byte past the buffer)
+                                                char* end = nameToQuotes + FTP_NAMECMD_SIZE - 2; // feature 215: room for '\\' + '"' (wrote one byte past the buffer)
                                                 while (*s != 0 && d < end)
                                                 {
                                                     if (*s == '"')
@@ -863,7 +863,7 @@ void CFTPWorker::HandleEventInWorkingState(CFTPWorkerEvent event, BOOL& sendQuit
                                         }
                                         else // an error occurred; report it to the user and process the next queue item
                                         {
-                                            CopyStr(errText, 200 + FTP_MAX_PATH, reply, replySize);
+                                            CopyStr(errText, FTP_REPLYTEXT_SIZE, reply, replySize);
                                             Queue->UpdateItemState(CurItem, sqisFailed, ITEMPR_UNABLETOCHATTRS, NO_ERROR,
                                                                    SalamanderGeneral->DupStr(errText) /* low memory = the error will have no details */,
                                                                    Oper);
@@ -1034,8 +1034,10 @@ void CFTPWorker::HandleEvent(CFTPWorkerEvent event, char* reply, int replySize, 
 {
     CALL_STACK_MESSAGE3("CFTPWorker::HandleEvent(%d, , , %d)", (int)event, replyCode);
 
-    char buf[FTP_CMDBUF_SIZE]; // feature 215: every PrepareFTPCommand of the worker is given this size
-    char errBuf[50 + FTP_MAX_PATH];
+    // feature 528: the worker's heap buffers (AllocNewWorker refuses a worker without them). The nested call
+    // below (fweCmdConClosed) may reuse them: this call sends no command after it
+    char* buf = CmdBuf.Get();    // FTP_CMDBUF_SIZE; feature 215: every PrepareFTPCommand of the worker is given this size
+    char* errBuf = LogBuf.Get(); // 50 + FTP_MAX_PATH
     char host[HOST_MAX_SIZE];
 
     BOOL sendQuitCmd = FALSE;  // TRUE = an FTP command "QUIT" should be sent
@@ -1330,7 +1332,7 @@ void CFTPWorker::HandleEvent(CFTPWorkerEvent event, char* reply, int replySize, 
             SocketsThread->AddTimer(Msg, UID, GetTickCount() + 100, // give 0.1 seconds to possibly receive bytes from the socket (it may re-post FD_CLOSE, etc.)
                                     WORKER_CMDERRORTIMERID, NULL);  // ignore errors; at worst the user will press Stop
         }
-        SecureZeroMemory(buf, sizeof(buf)); // feature 116: the command may be "PASS <password>" (Write keeps its own copy of an unsent rest)
+        SecureZeroMemory(buf, FTP_CMDBUF_SIZE); // feature 116: the command may be "PASS <password>" (Write keeps its own copy of an unsent rest)
     }
     else
         HANDLES(LeaveCriticalSection(&WorkerCritSect));

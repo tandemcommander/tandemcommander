@@ -21,13 +21,24 @@
 #define PASSWORD_MAX_SIZE SAL_FTP_SECRET_BUF // password (if changed, beware of USERPASSACCT_MAX_SIZE)
 #define ACCOUNT_MAX_SIZE SAL_FTP_SECRET_BUF  // account info (see FTP command "ACCT") (if changed, beware of USERPASSACCT_MAX_SIZE)
 #define FTP_TGTPATH_SIZE (3 * MAX_PATH)      // Windows path of the target panel, UTF-8: MAX_PATH UTF-16 units (feature 527)
-#define FTP_MAX_PATH 301                     // path on the FTP server (NOTE: this is not the limit for CFileData::Name - up to FTP_MAX_NAME_U8 bytes, feature 215)
+// feature 528: a path on the FTP server is as long as the panel takes it (it was 301 bytes) - the buffers
+// of this size live on the heap (CFTPHeapBuf), never on the stack; a path that does not fit is refused
+// (NOTE: this is not the limit for CFileData::Name - up to FTP_MAX_NAME_U8 bytes, feature 215)
+#define FTP_MAX_PATH SAL_MAX_PATH_UTF8
+#define FTP_INITCMDS_SIZE 301           // "FTP commands after login" of a bookmark (they had the size of FTP_MAX_PATH)
+#define FTP_ERRTEXT_SIZE 351            // a short error text or reply shown by a worker (it was 50 + FTP_MAX_PATH)
+#define FTP_NAMECMD_SIZE (700 + 301)    // a panel's command with a name of the listing, not a path (feature 215: "RETR <name>" of any name)
+#define FTP_REPLYTEXT_SIZE (200 + 4096) // the error text of a queue item (it was 200 + FTP_MAX_PATH); a longer reply is cut, as before
 // feature 215: a name of the listing (UTF-8) has at most 3 * 255 bytes (interface 104; a longer one
 // is not listed) and a command carrying it ("SITE CHMOD 777 <name>", "RETR <name>", ... + CRLF)
-// fits FTP_CMDBUF_SIZE - the worker's buffer of 'HandleEvent' and the panel's command buffers
+// fits FTP_CMDBUF_SIZE - the worker's buffer of 'HandleEvent' and the panel's command buffers;
+// feature 528: "CWD <path>" of any path fits too (heap only)
 #define FTP_MAX_NAME_U8 (3 * 255)
 #define FTP_CMDBUF_SIZE (700 + FTP_MAX_PATH)
-#define FTP_USERPART_SIZE 610                // limit for the size of the user-part path (format: "ftp:" + "//user@host:port/path")
+// limit for the size of the user-part path (format: "ftp:" + "//user@host:port/path"); feature 528: the size declared
+// by GetPathBufferSize() (it was 610), heap only; FTP_FULLPATH_SIZE holds the FS name too
+#define FTP_USERPART_SIZE SAL_MAX_PATH_UTF8
+#define FTP_FULLPATH_SIZE (FTP_USERPART_SIZE + MAX_PATH)
 #define BOOKMSRVTYPE_MAX_SIZE 101            // maximum of BOOKMARKNAME_MAX_SIZE and SERVERTYPE_MAX_SIZE
 #define BOOKMARKNAME_MAX_SIZE 101            // bookmark name on the FTP server (e.g. in the Connect dialog) (if changed, beware of BOOKMSRVTYPE_MAX_SIZE)
 #define SERVERTYPE_MAX_SIZE 101              // FTP server type name (e.g. in Connect/Advanced...) (if changed, beware of BOOKMSRVTYPE_MAX_SIZE)
@@ -1248,6 +1259,13 @@ public:
                                                        BOOL isDetachedFS, BOOL& refreshMenu,
                                                        BOOL& closeMenu, int& postCmd, void*& postCmdParam);
     virtual void WINAPI ExecuteChangeDrivePostCommand(int panel, int postCmd, void* postCmdParam);
+
+    // interface 113 (feature 528): long paths
+    virtual int WINAPI GetPathBufferSize() { return FTP_USERPART_SIZE; }
+    virtual BOOL WINAPI ConvertPathToInternalEx(const char* fsName, int fsNameIndex,
+                                                char* fsUserPart, int fsUserPartSize);
+    virtual BOOL WINAPI ConvertPathToExternalEx(const char* fsName, int fsNameIndex,
+                                                char* fsUserPart, int fsUserPartSize);
 };
 
 class CPluginInterfaceForMenuExt : public CPluginInterfaceForMenuExtAbstract
@@ -1791,6 +1809,26 @@ public:
     virtual BOOL WINAPI HandleMenuMsg(UINT uMsg, WPARAM wParam, LPARAM lParam, LRESULT* plResult) { return FALSE; }
     virtual BOOL WINAPI GetNoItemsInPanelText(char* textBuf, int textBufSize) { return FALSE; }
     virtual void WINAPI ShowSecurityInfo(HWND parent);
+
+    // interface 113 (feature 528): long paths; the methods above with a fixed size call the same code
+    virtual BOOL WINAPI GetCurrentPathEx(char* userPart, int userPartSize);
+    virtual BOOL WINAPI GetRootPathEx(char* userPart, int userPartSize);
+    virtual BOOL WINAPI ChangePathEx(int currentFSNameIndex, char* fsName, int fsNameIndex,
+                                     const char* userPart, char* cutFileName, int cutFileNameSize,
+                                     BOOL* pathWasCut, BOOL forceRefresh, int mode);
+    virtual BOOL WINAPI QuickRenameEx(const char* fsName, int mode, HWND parent, CFileData& file,
+                                      BOOL isDir, char* newName, int newNameSize, BOOL& cancel);
+    virtual BOOL WINAPI CreateDirEx(const char* fsName, int mode, HWND parent, char* newName,
+                                    int newNameSize, BOOL& cancel);
+    virtual BOOL WINAPI CopyOrMoveFromFSEx(BOOL copy, int mode, const char* fsName, HWND parent,
+                                           int panel, int selectedFiles, int selectedDirs,
+                                           char* targetPath, int targetPathSize, BOOL& operationMask,
+                                           BOOL& cancelOrHandlePath, HWND dropTarget);
+    virtual BOOL WINAPI CopyOrMoveFromDiskToFSEx(BOOL copy, int mode, const char* fsName, HWND parent,
+                                                 const char* sourcePath, SalEnumSelection2 next,
+                                                 void* nextParam, int sourceFiles, int sourceDirs,
+                                                 char* targetPath, int targetPathSize,
+                                                 BOOL* invalidPathOrCancel);
 
     friend CPluginInterfaceForFS;
 };

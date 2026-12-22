@@ -34,12 +34,50 @@ CFTPServerPathType GetFTPServerPathType(const char* serverFirstReply, const char
 // obtained from this response, stores an empty string
 void FTPGetServerSystem(const char* serverSystem, char* sysName);
 
+// feature 528: a text buffer on the heap for a server path, a user part or a command (up to about
+// 98 KB - never on the stack); starts empty, Get() is NULL when the memory is low
+class CFTPHeapBuf
+{
+private:
+    char* Buf;
+    int BufSize;
+
+    CFTPHeapBuf(const CFTPHeapBuf&) = delete;
+    CFTPHeapBuf& operator=(const CFTPHeapBuf&) = delete;
+
+public:
+    explicit CFTPHeapBuf(int size);
+    ~CFTPHeapBuf() { free(Buf); }
+
+    char* Get() { return Buf; }
+    int Size() const { return BufSize; }
+};
+
+// feature 528: copies the whole 'src' to 'dst', or stores "" and returns FALSE when it does not fit
+// ('dstSize' 0 = nobody wants the text: TRUE)
+BOOL FTPCopyWholeText(char* dst, int dstSize, const char* src);
+
+// feature 528: a path for a message box or a log line: whole up to 1,199 bytes, else its beginning and
+// its end with " ... " between, cut at whole characters. For shown texts only
+#define FTP_SHOWNPATH_SIZE 1200
+struct CFTPShownPath
+{
+    char Text[FTP_SHOWNPATH_SIZE];
+
+    explicit CFTPShownPath(const char* path);
+};
+
+// feature 528: TRUE when the panel can return the server path 'path' of this connection: the whole
+// "fsName:userPart" (the user part as CPluginFSInterface::MakeUserPart makes it) is at most 32,767
+// UTF-16 units and fits FTP_USERPART_SIZE bytes; a path that does not fit must not become the current one
+BOOL FTPServerPathFits(BOOL encryptedControlCon, const char* user, const char* host, int port, const char* path);
+
 // shortens the FTP server path by the last directory/file (directory separators depend on the
 // path type - 'type'), 'path' is an in/out buffer (min. size 'pathBufSize' bytes; note that with
 // VMS paths it may be necessary to write more characters into 'path' than its length - if there is
-// not enough space in 'path', the string is truncated); 'cutDir'
+// not enough space in 'path', FALSE is returned and 'path' stays); 'cutDir'
 // (a buffer of at least 'cutDirBufSize') returns the last directory (the removed part;
-// if the string does not fit into the buffer, it is truncated); if 'fileNameCouldBeCut'
+// if the string does not fit into the buffer, it is "" - feature 528); if 'fileNameCouldBeCut'
 // is not NULL, it returns TRUE when the removed part can be a file name; returns TRUE
 // if shortening was performed (it was not a root path and 'type' is a known path type)
 BOOL FTPCutDirectory(CFTPServerPathType type, char* path, int pathBufSize,
@@ -424,8 +462,9 @@ BOOL FTPMayBeValidNameComponent(const char* name, const char* path, BOOL isDir,
 // the operation mask); 'pathType' is the path type; 'targetPath' is a buffer (of size
 // 'targetPathBufSize') containing the target path on input (full, including fs-name)
 // and the same path with the mask appended on output; 'noFilesSelected' is TRUE if no files should be uploaded
-// (only directories are selected in the panel)
-void FTPAddOperationMask(CFTPServerPathType pathType, char* targetPath, int targetPathBufSize,
+// (only directories are selected in the panel); returns FALSE when no mask was added: 'targetPath' stays
+// (it does not fit - feature 528, or the path is not a valid one of its type)
+BOOL FTPAddOperationMask(CFTPServerPathType pathType, char* targetPath, int targetPathBufSize,
                          BOOL noFilesSelected);
 
 // generates a new name for the name 'originalName' (it is a file/directory if 'isDir' is

@@ -830,13 +830,19 @@ static void ConnectLoadServerToFields(HWND hwnd, const CSFTPServer* s)
 // later connect to a different server could pick up).
 static BOOL ConnectReadFields(HWND hwnd, CSFTPServer* s, const CSFTPServer* selectedBookmark, BOOL forConnect)
 {
-    char host[256], user[256], keyfile[MAX_PATH], initpath[1024];
+    char host[256], user[256], keyfile[MAX_PATH];
+    CSalMaxPathBuffer initpath; // feature 528: a remote path of any length
+    if (initpath.Get() == NULL)
+    {
+        SalamanderGeneral->SalMessageBox(hwnd, LOW_MEMORY, LoadStr(IDS_SFTPERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+        return FALSE;
+    }
     // feature 104: a field whose UTF-8 form does not fit is refused (the system's "too long"
     // text), never read through the code page
     if (GetDlgItemTextU8(hwnd, IDE_HOSTADDRESS, host, sizeof(host)) < 0 ||
         GetDlgItemTextU8(hwnd, IDE_USERNAME, user, sizeof(user)) < 0 ||
         GetDlgItemTextU8(hwnd, IDE_KEYFILE, keyfile, sizeof(keyfile)) < 0 ||
-        GetDlgItemTextU8(hwnd, IDE_INITIALPATH, initpath, sizeof(initpath)) < 0)
+        GetDlgItemTextU8(hwnd, IDE_INITIALPATH, initpath, initpath.Size()) < 0)
     {
         SplShowNameTooLong(hwnd, LoadStr(IDS_SFTPERRORTITLE));
         return FALSE;
@@ -871,7 +877,7 @@ static BOOL ConnectReadFields(HWND hwnd, CSFTPServer* s, const CSFTPServer* sele
     s->Set(NULL, host[0] ? host : NULL, port, user[0] ? user : NULL);
     s->AuthMethod = authMethod;
     s->SetString(&s->KeyFile, keyfile[0] ? keyfile : NULL);
-    s->SetString(&s->InitialPath, initpath[0] ? initpath : NULL);
+    s->SetString(&s->InitialPath, initpath.Get()[0] ? initpath.Get() : NULL);
     // feature 053: quick connect can never store a secret. The checkboxes are
     // disabled for it, but EnableWindow does not change what IsDlgButtonChecked
     // reports, so the flags are forced here as well - that is what keeps the

@@ -34,6 +34,7 @@ static void WorkerErrDescrToU8(const char* errDescr, char* buf, int bufSize)
 
 CFTPWorker::CFTPWorker(CFTPOperation* oper, CFTPQueue* queue, const char* host,
                        unsigned short port, const char* user)
+    : CmdBuf(FTP_CMDBUF_SIZE), LogBuf(50 + FTP_MAX_PATH), PathBuf(FTP_MAX_PATH)
 {
     ControlConnectionUID = -1;
 

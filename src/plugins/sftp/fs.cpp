@@ -13,6 +13,8 @@
 #include "logs.h"
 #include "fs.h"
 
+#include "../../common/salfspathfits.h" // feature 528: the length of a whole path
+
 CPluginInterfaceForFS InterfaceForFS;
 
 // connection parameters staged by ConnectSFTPServer for the FS that the
@@ -26,6 +28,19 @@ static void ShowTooLongPath(HWND parent)
 {
     SalamanderGeneral->SalMessageBox(parent, LoadStr(IDS_TOOLONGPATH), LoadStr(IDS_SFTPERRORTITLE),
                                      MB_OK | MB_ICONEXCLAMATION);
+}
+
+// feature 528: a path buffer could not be allocated
+static void ShowLowMemory(HWND parent)
+{
+    SalamanderGeneral->SalMessageBox(parent, LOW_MEMORY, LoadStr(IDS_SFTPERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+}
+
+// feature 528: a name for the focus - whole, or "" when it does not fit
+static void SetFocusName(char* buf, int bufSize, const char* name)
+{
+    if (bufSize > 0)
+        lstrcpynA(buf, strlen(name) < (size_t)bufSize ? name : "", bufSize);
 }
 
 // ---------------------------------------------------------------------------
@@ -140,11 +155,16 @@ void ConnectSFTPServer(HWND parent, int panel)
     }
     g_HasPending = TRUE;
 
-    char userPart[3072];
+    CSalMaxPathBuffer userPart; // feature 528
     const char* initPath = (srv.InitialPath != NULL && srv.InitialPath[0]) ? srv.InitialPath : "";
-    // (user and host 255 bytes each, the initial path 1023: it always fits; feature 131 checks
-    // it all the same - the core refuses a user part of MAX_PATH bytes or more by itself)
-    if (_snprintf_s(userPart, _TRUNCATE, "%s@%s:%d%s%s",
+    if (userPart.Get() == NULL)
+    {
+        ShowLowMemory(parent);
+        g_HasPending = FALSE;
+        g_PendingParams.WipeSecrets();
+        return;
+    }
+    if (_snprintf_s(userPart.Get(), userPart.Size(), _TRUNCATE, "%s@%s:%d%s%s",
                     g_PendingParams.User, g_PendingParams.Host, g_PendingParams.Port,
                     (initPath[0] && initPath[0] != '/') ? "/" : "", initPath) < 0)
     {
@@ -206,8 +226,14 @@ void WINAPI CPluginInterfaceForFS::ExecuteOnFS(int panel, CPluginFSInterfaceAbst
     {
         if (isDir == 2) // up-dir: cut the last path component
         {
-            char cur[3072];
-            if (!fs->GetCurrentPathFull(cur, sizeof(cur))) // CF-7: no MAX_PATH truncation
+            CSalMaxPathBuffer curBuf; // feature 528
+            char* cur = curBuf.Get();
+            if (cur == NULL)
+            {
+                ShowLowMemory(SalamanderGeneral->GetMsgBoxParent());
+                return;
+            }
+            if (!fs->GetCurrentPathFull(cur, curBuf.Size())) // CF-7: no MAX_PATH truncation
             {
                 ShowTooLongPath(SalamanderGeneral->GetMsgBoxParent()); // feature 131: nor any other
                 return;
@@ -224,11 +250,8 @@ void WINAPI CPluginInterfaceForFS::ExecuteOnFS(int panel, CPluginFSInterfaceAbst
                 // focus name, so the cursor lands on it in the parent instead of
                 // the first item - consistent with disk paths and the FTP plugin.
                 // Both Enter on ".." and Backspace route here (Execute(0) on "..").
-                char focusName[MAX_PATH];
-                if (strlen(lastSlash + 1) < sizeof(focusName))
-                    lstrcpynA(focusName, lastSlash + 1, sizeof(focusName));
-                else
-                    focusName[0] = 0; // feature 131: no focus rather than the focus of a cut name
+                CSFTPPath focusName; // feature 528: whole (empty = no focus)
+                focusName.Copy(lastSlash + 1);
                 if (lastSlash == firstSlash)
                     *(lastSlash + 1) = 0; // parent is root: keep "user@host:port/"
                 else
@@ -237,7 +260,7 @@ void WINAPI CPluginInterfaceForFS::ExecuteOnFS(int panel, CPluginFSInterfaceAbst
                                     // Salamander sees a "changed path" and drops the
                                     // focus name (that is why it only worked at root).
                 SalamanderGeneral->ChangePanelPathToPluginFS(panel, pluginFSName, cur, NULL, -1,
-                                                             focusName[0] != 0 ? focusName : NULL);
+                                                             focusName.Get()[0] != 0 ? focusName.Get() : NULL);
             }
             else
             {
@@ -246,13 +269,18 @@ void WINAPI CPluginInterfaceForFS::ExecuteOnFS(int panel, CPluginFSInterfaceAbst
         }
         else
         {
-            char userPart[3072];
-            char full[3072];
+            CSalMaxPathBuffer userPart; // feature 528
+            CSalMaxPathBuffer full;
+            if (userPart.Get() == NULL || full.Get() == NULL)
+            {
+                ShowLowMemory(SalamanderGeneral->GetMsgBoxParent());
+                return;
+            }
             // CF-26: build the path from the real remote name, not the panel's
             // sanitized display name (which '?'-substitutes invalid UTF-8).
             // feature 131: a path that does not fit is refused - cut, it opened another directory
-            if (!fs->GetCurrentPathFull(userPart, sizeof(userPart)) || // CF-7
-                _snprintf_s(full, _TRUNCATE, "%s/%s", userPart, SFTPRealName(&file)) < 0)
+            if (!fs->GetCurrentPathFull(userPart, userPart.Size()) || // CF-7
+                _snprintf_s(full.Get(), full.Size(), _TRUNCATE, "%s/%s", userPart.Get(), SFTPRealName(&file)) < 0)
             {
                 ShowTooLongPath(SalamanderGeneral->GetMsgBoxParent());
                 return;
@@ -316,24 +344,43 @@ void CPluginFSInterface::SetConnectParams(const CSFTPConnectParams* params)
     HasParams = TRUE;
 }
 
-BOOL CPluginFSInterface::MakeUserPart(const char* path, char* buf, int bufSize)
+// feature 528: "user@host:port" ('buf' of SFTP_SERVERPART_BUF bytes; user and host have 255 at most)
+#define SFTP_SERVERPART_BUF 600
+static void MakeServerPart(const char* user, const char* host, int port, char* buf)
 {
     // bracket IPv6 literal hosts so the "host:port" split round-trips
-    BOOL ipv6 = strchr(Host, ':') != NULL;
-    if (_snprintf_s(buf, bufSize, _TRUNCATE, "%s@%s%s%s:%d%s", User,
-                    ipv6 ? "[" : "", Host, ipv6 ? "]" : "", Port,
-                    (path != NULL && path[0]) ? path : "/") < 0)
+    BOOL ipv6 = strchr(host, ':') != NULL;
+    _snprintf_s(buf, SFTP_SERVERPART_BUF, _TRUNCATE, "%s@%s%s%s:%d", user,
+                ipv6 ? "[" : "", host, ipv6 ? "]" : "", port);
+}
+
+BOOL CPluginFSInterface::UserPartFits(const char* user, const char* host, int port, const char* path, int bufSize)
+{
+    char server[SFTP_SERVERPART_BUF];
+    MakeServerPart(user, host, port, server);
+    if (path == NULL || path[0] == 0)
+        path = "/";
+    size_t pathLen = strlen(path);
+    return pathLen <= SFTP_REMOTE_PATH_MAX && strlen(server) + pathLen < (size_t)bufSize &&
+           (int)strlen(AssignedFSName) + 1 + SalUtf16UnitsU8(server) + SalUtf16UnitsU8(path) <= SAL_FSPATH_MAX_UNITS;
+}
+
+BOOL CPluginFSInterface::MakeUserPart(const char* path, char* buf, int bufSize)
+{
+    if (!UserPartFits(User, Host, Port, path, bufSize))
     {
         // feature 131: it does not fit - no cut path leaves this function
         if (bufSize > 0)
             buf[0] = 0;
         return FALSE;
     }
+    char server[SFTP_SERVERPART_BUF];
+    MakeServerPart(User, Host, Port, server);
+    _snprintf_s(buf, bufSize, _TRUNCATE, "%s%s", server, (path != NULL && path[0]) ? path : "/");
     return TRUE;
 }
 
-BOOL CPluginFSInterface::ParseUserPart(const char* userPart, char* host, int* port, char* user,
-                                       char* path, int pathSize)
+BOOL CPluginFSInterface::ParseUserPart(const char* userPart, char* host, int* port, char* user, const char** path)
 {
     // format: [user@]host[:port][/path]
     const char* p = userPart;
@@ -347,8 +394,8 @@ BOOL CPluginFSInterface::ParseUserPart(const char* userPart, char* host, int* po
     if (at != NULL && (slash == NULL || at < slash))
     {
         int n = (int)(at - p);
-        if (n > 255)
-            n = 255;
+        if (n > 255) // feature 528: (cut, it was the name of another account)
+            return FALSE;
         memcpy(user, p, n);
         user[n] = 0;
         p = at + 1;
@@ -396,17 +443,7 @@ BOOL CPluginFSInterface::ParseUserPart(const char* userPart, char* host, int* po
                 return FALSE;
         }
     }
-    if (slash != NULL)
-    {
-        if (strlen(slash) >= (size_t)pathSize) // feature 131: never a cut path
-        {
-            path[0] = 0;
-            return FALSE;
-        }
-        lstrcpynA(path, slash, pathSize);
-    }
-    else
-        lstrcpynA(path, "/", pathSize);
+    *path = slash != NULL ? slash : "/"; // feature 528: whole, not copied
     return TRUE;
 }
 
@@ -463,14 +500,18 @@ BOOL CPluginFSInterface::EnsureConnected(HWND parent)
 
 BOOL WINAPI CPluginFSInterface::GetCurrentPath(char* userPart)
 {
-    // feature 131: no success with a cut path (ChangePath keeps the current path within
-    // MAX_PATH, so this fails only if that rule is ever broken)
-    return MakeUserPart(Path, userPart, MAX_PATH);
+    return GetCurrentPathEx(userPart, MAX_PATH);
 }
 
-// CF-7: full-size variant for the plugin's own navigation, which uses 3072-byte
-// buffers. The SDK GetCurrentPath contract mandates a MAX_PATH buffer, so it
-// would silently truncate a long remote path and navigate to the wrong place.
+BOOL WINAPI CPluginFSInterface::GetCurrentPathEx(char* userPart, int userPartSize)
+{
+    // feature 131: no success with a cut path (ChangePathInt keeps the current path within
+    // the size it was called for, so this fails only if that rule is ever broken)
+    return MakeUserPart(Path, userPart, userPartSize);
+}
+
+// CF-7: for the plugin's own navigation (it needs the whole path; GetCurrentPath has
+// MAX_PATH bytes only)
 BOOL CPluginFSInterface::GetCurrentPathFull(char* buf, int bufSize)
 {
     return MakeUserPart(Path, buf, bufSize);
@@ -480,25 +521,31 @@ BOOL WINAPI CPluginFSInterface::GetFullName(CFileData& file, int isDir, char* bu
 {
     if (isDir == 2) // up-dir: current path minus last component
     {
-        char parent[3072];
-        lstrcpynA(parent, Path, sizeof(parent));
-        char* slash = strrchr(parent, '/');
-        if (slash != NULL && slash != parent)
-            *slash = 0;
-        else
-            strcpy(parent, "/");
-        return MakeUserPart(parent, buf, bufSize);
+        CSFTPPath parent; // feature 528
+        BOOL ok = parent.Copy(Path);
+        if (ok)
+        {
+            char* slash = strrchr(parent.Edit(), '/');
+            if (slash != NULL && slash != parent.Edit())
+                *slash = 0;
+            else
+                strcpy(parent.Edit(), "/");
+            ok = MakeUserPart(parent.Get(), buf, bufSize);
+        }
+        else if (bufSize > 0)
+            buf[0] = 0;
+        return ok;
     }
-    char full[3072];
+    CSFTPPath full;
     // CF-26: use the real remote name, not the sanitized panel display name.
     // feature 131: no success with a cut name (the core uses it as a path)
-    if (PosixPathAppend(Path, SFTPRealName(&file), full, sizeof(full)) == NULL)
+    if (!full.JoinRemote(Path, SFTPRealName(&file)))
     {
         if (bufSize > 0)
             buf[0] = 0;
         return FALSE;
     }
-    return MakeUserPart(full, buf, bufSize);
+    return MakeUserPart(full.Get(), buf, bufSize);
 }
 
 BOOL WINAPI CPluginFSInterface::GetFullFSPath(HWND parent, const char* fsName, char* path, int pathSize, BOOL& success)
@@ -506,19 +553,17 @@ BOOL WINAPI CPluginFSInterface::GetFullFSPath(HWND parent, const char* fsName, c
     // treat 'path' as a relative or absolute POSIX path on the current server
     // feature 131: a result that does not fit is an error shown here ('success' FALSE), not
     // a cut path the core would then change to; 'path' is written only when all of it fits
-    char abs[3072];
-    char userPart[3072];
-    BOOL fits;
-    if (path[0] == '/')
+    CSFTPPath abs; // feature 528
+    CSalMaxPathBuffer userPart;
+    if (userPart.Get() == NULL)
     {
-        fits = strlen(path) < sizeof(abs);
-        if (fits)
-            lstrcpynA(abs, path, sizeof(abs));
+        ShowLowMemory(parent);
+        success = FALSE;
+        return TRUE;
     }
-    else
-        fits = PosixPathAppend(Path, path, abs, sizeof(abs)) != NULL;
+    BOOL fits = path[0] == '/' ? abs.Copy(path) : abs.JoinRemote(Path, path);
     if (fits)
-        fits = MakeUserPart(abs, userPart, sizeof(userPart));
+        fits = MakeUserPart(abs.Get(), userPart, userPart.Size());
     if (fits)
         fits = strlen(fsName) + 1 + strlen(userPart) < (size_t)pathSize;
     if (!fits)
@@ -527,7 +572,7 @@ BOOL WINAPI CPluginFSInterface::GetFullFSPath(HWND parent, const char* fsName, c
         success = FALSE;
         return TRUE;
     }
-    _snprintf_s(path, pathSize, _TRUNCATE, "%s:%s", fsName, userPart);
+    _snprintf_s(path, pathSize, _TRUNCATE, "%s:%s", fsName, userPart.Get());
     success = TRUE;
     return TRUE;
 }
@@ -536,14 +581,20 @@ BOOL WINAPI CPluginFSInterface::GetRootPath(char* userPart)
 {
     // feature 131: through MakeUserPart - not cut, and an IPv6 host gets its brackets like
     // every other path of this FS (without them ParseUserPart cannot read the path back)
-    return MakeUserPart("/", userPart, MAX_PATH);
+    return GetRootPathEx(userPart, MAX_PATH);
+}
+
+BOOL WINAPI CPluginFSInterface::GetRootPathEx(char* userPart, int userPartSize)
+{
+    return MakeUserPart("/", userPart, userPartSize);
 }
 
 BOOL WINAPI CPluginFSInterface::IsCurrentPath(int currentFSNameIndex, int fsNameIndex, const char* userPart)
 {
-    char host[256], user[256], path[3072];
+    char host[256], user[256];
+    const char* path;
     int port;
-    if (!ParseUserPart(userPart, host, &port, user, path, sizeof(path)))
+    if (!ParseUserPart(userPart, host, &port, user, &path))
         return FALSE;
     return _stricmp(host, Host) == 0 && port == Port && strcmp(user, User) == 0 &&
            strcmp(path, Path) == 0;
@@ -551,9 +602,10 @@ BOOL WINAPI CPluginFSInterface::IsCurrentPath(int currentFSNameIndex, int fsName
 
 BOOL WINAPI CPluginFSInterface::IsOurPath(int currentFSNameIndex, int fsNameIndex, const char* userPart)
 {
-    char host[256], user[256], path[3072];
+    char host[256], user[256];
+    const char* path;
     int port;
-    if (!ParseUserPart(userPart, host, &port, user, path, sizeof(path)))
+    if (!ParseUserPart(userPart, host, &port, user, &path))
         return FALSE;
     // same server identity => our path
     if (Host[0] == 0)
@@ -582,21 +634,57 @@ BOOL WINAPI CPluginFSInterface::ChangePath(int currentFSNameIndex, char* fsName,
                                            const char* userPart, char* cutFileName, BOOL* pathWasCut,
                                            BOOL forceRefresh, int mode)
 {
+    return ChangePathInt(userPart, cutFileName, MAX_PATH, pathWasCut, mode, MAX_PATH);
+}
+
+BOOL WINAPI CPluginFSInterface::ChangePathEx(int currentFSNameIndex, char* fsName, int fsNameIndex,
+                                             const char* userPart, char* cutFileName, int cutFileNameSize,
+                                             BOOL* pathWasCut, BOOL forceRefresh, int mode)
+{
+    return ChangePathInt(userPart, cutFileName, cutFileNameSize, pathWasCut, mode, InterfaceForFS.GetPathBufferSize());
+}
+
+BOOL CPluginFSInterface::ChangePathInt(const char* userPart, char* cutFileName, int cutFileNameSize, BOOL* pathWasCut,
+                                       int mode, int pathBufSize)
+{
     if (pathWasCut != NULL)
         *pathWasCut = FALSE;
     if (cutFileName != NULL)
         cutFileName[0] = 0;
 
-    char host[256], user[256], path[3072];
+    char host[256], user[256];
+    const char* reqPath;
     int port;
-    if (!ParseUserPart(userPart, host, &port, user, path, sizeof(path)))
+    if (!ParseUserPart(userPart, host, &port, user, &reqPath))
     {
-        // feature 131: ParseUserPart also refuses a path that does not fit (it was cut); the
-        // core hands in less than MAX_PATH bytes, so this is a guard
-        SalamanderGeneral->SalMessageBox(SalamanderGeneral->GetMsgBoxParent(),
-                                         LoadStr(strlen(userPart) >= sizeof(path) ? IDS_TOOLONGPATH : IDS_HOSTNAMEMISSING),
+        SalamanderGeneral->SalMessageBox(SalamanderGeneral->GetMsgBoxParent(), LoadStr(IDS_HOSTNAMEMISSING),
                                          LoadStr(IDS_SFTPERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
         return FALSE;
+    }
+
+    // feature 528: a path that could not be the current path (GetCurrentPath(Ex)) is never
+    // entered: refused when the user asked for it (mode 3), else shortened like one that
+    // cannot be opened. Before anything is asked or connected; from here on 'path' fits.
+    CSFTPPath path;
+    if (!path.Copy(reqPath))
+    {
+        ShowLowMemory(SalamanderGeneral->GetMsgBoxParent());
+        return FALSE;
+    }
+    BOOL shortened = FALSE;
+    while (!UserPartFits(user, host, port, path.Get(), pathBufSize))
+    {
+        char* p = path.Edit();
+        if (strlen(p) > SFTP_REMOTE_PATH_MAX)
+            p[SFTP_REMOTE_PATH_MAX + 1] = 0; // (the component cut here goes whole with the slash below)
+        char* slash = strrchr(p, '/');
+        if (mode == 3 || slash == NULL || (slash == p && slash[1] == 0))
+        {
+            ShowTooLongPath(SalamanderGeneral->GetMsgBoxParent());
+            return FALSE;
+        }
+        slash[slash == p ? 1 : 0] = 0;
+        shortened = TRUE;
     }
 
     // first open: adopt identity + pending params
@@ -668,16 +756,24 @@ BOOL WINAPI CPluginFSInterface::ChangePath(int currentFSNameIndex, char* fsName,
     // resolved once more, ONCE: returning FALSE would make the core leave the file system on
     // a refresh. Only when the reconnect fails (it says why itself) or the new connection is
     // lost too (said here) does the change of path fail.
-    char abs[3072];
-    char fitProbe[MAX_PATH];
+    CSFTPPath absBuf; // feature 528
+    char* abs;
     BOOL reconnected = FALSE;
 RESOLVE_PATH:
     if (pathWasCut != NULL)
-        *pathWasCut = FALSE;
+        *pathWasCut = shortened;
     if (cutFileName != NULL)
         cutFileName[0] = 0;
-    if (!Session.RealPath(path, abs, sizeof(abs)))
-        lstrcpynA(abs, path, sizeof(abs)); // same size as 'path': fits
+    // (a resolved form longer than the buffer is not taken, see below)
+    int absSize = (int)strlen(path.Get()) + 3072;
+    abs = absBuf.Reserve(absSize);
+    if (abs == NULL)
+    {
+        ShowLowMemory(SalamanderGeneral->GetMsgBoxParent());
+        return FALSE;
+    }
+    if (!Session.RealPath(path.Get(), abs, absSize))
+        lstrcpynA(abs, path.Get(), absSize); // fits
     if (!Session.IsConnected())
     {
         if (!ReconnectLostInChangePath(&reconnected))
@@ -685,14 +781,12 @@ RESOLVE_PATH:
         goto RESOLVE_PATH;
     }
 
-    // feature 131: the current path must fit the core's MAX_PATH buffer for a user part
-    // (GetCurrentPath; the core also refuses to change to a longer one). The server's
+    // feature 131: the current path must fit what GetCurrentPath(Ex) can return. The server's
     // resolved form can be longer than what was asked for (a symbolic link to a deep
-    // directory): GetCurrentPath then gave the core a CUT path, and the 3072-byte buffers of
-    // rename / create directory / view could overflow. Such a resolved form is not adopted -
-    // the path stays as requested, which names the same directory and fits.
-    if (!MakeUserPart(abs, fitProbe, sizeof(fitProbe)))
-        lstrcpynA(abs, path, sizeof(abs));
+    // directory). Such a resolved form is not adopted - the path stays as requested, which
+    // names the same directory and fits.
+    if (!UserPartFits(User, Host, Port, abs, pathBufSize))
+        lstrcpynA(abs, path.Get(), absSize);
 
     // try to list to confirm the path; on failure, cut the last component
     for (;;)
@@ -722,7 +816,7 @@ RESOLVE_PATH:
                 // it's a file: cut to parent, optionally return the file name
                 char* slash = strrchr(abs, '/');
                 if (slash != NULL && mode == 3 && cutFileName != NULL)
-                    lstrcpynA(cutFileName, slash + 1, MAX_PATH);
+                    SetFocusName(cutFileName, cutFileNameSize, slash + 1);
                 if (slash != NULL && slash != abs)
                     *slash = 0;
                 else
@@ -751,9 +845,9 @@ RESOLVE_PATH:
             *pathWasCut = TRUE;
     }
 
-    // feature 131: (the requested path with the port and the brackets written out can still
-    // be a few bytes over) - refuse, the current path of this FS is never one that gets cut
-    if (!MakeUserPart(abs, fitProbe, sizeof(fitProbe)))
+    // feature 131: a guard ('abs' only got shorter) - the current path of this FS is never one
+    // that gets cut
+    if (!UserPartFits(User, Host, Port, abs, pathBufSize))
     {
         ShowTooLongPath(SalamanderGeneral->GetMsgBoxParent());
         return FALSE;
@@ -834,17 +928,17 @@ BOOL WINAPI CPluginFSInterface::ListCurrentPath(CSalamanderDirectoryAbstract* di
         // fill link target for symlinks (for Info line / navigation)
         if (fd.IsLink)
         {
-            char target[2048];
-            char linkPath[3072];
-            if (PosixPathAppend(Path, e->Name, linkPath, sizeof(linkPath)) != NULL && // (does not fit: no target shown)
-                Session.ReadLink(linkPath, target, sizeof(target)))
+            char target[2048]; // (shown only; a longer one is not shown)
+            CSFTPPath linkPath; // feature 528
+            if (linkPath.JoinRemote(Path, e->Name) && // (does not fit: no target shown)
+                Session.ReadLink(linkPath.Get(), target, sizeof(target)))
             {
                 CSFTPItemData* d = (CSFTPItemData*)fd.PluginData;
                 if (d != NULL)
                 {
                     d->LinkTarget = _strdup(target);
                     LIBSSH2_SFTP_ATTRIBUTES ta;
-                    if (Session.Stat(linkPath, TRUE, &ta) && (ta.flags & LIBSSH2_SFTP_ATTR_PERMISSIONS))
+                    if (Session.Stat(linkPath.Get(), TRUE, &ta) && (ta.flags & LIBSSH2_SFTP_ATTR_PERMISSIONS))
                         d->LinkIsDir = SFTP_S_ISDIR(ta.permissions);
                     else if (Session.IsConnected()) // feature 140: a stat that ended the session says nothing about the link
                         d->LinkBroken = TRUE;
@@ -968,7 +1062,7 @@ BOOL WINAPI CPluginFSInterface::GetPathForMainWindowTitle(const char* fsName, in
     if (mode == 1) // directory name only
     {
         const char* base = PosixBaseName(Path);
-        lstrcpynA(buf, (base[0] != 0) ? base : "/", bufSize);
+        SplU8CopyTrunc(buf, bufSize, (base[0] != 0) ? base : "/"); // shown only: cut at a whole character
         return TRUE;
     }
     return FALSE;
@@ -976,25 +1070,28 @@ BOOL WINAPI CPluginFSInterface::GetPathForMainWindowTitle(const char* fsName, in
 
 void WINAPI CPluginFSInterface::ShowInfoDialog(const char* fsName, HWND parent)
 {
-    char msg[600];
-    _snprintf_s(msg, _TRUNCATE, "Server: %s\nPort: %d\nUser: %s\nPath: %s", Host, Port, User, Path);
-    SalamanderGeneral->SalMessageBox(parent, msg, LoadStr(IDS_PLUGINNAME), MB_OK | MB_ICONINFORMATION);
+    char server[600];
+    _snprintf_s(server, _TRUNCATE, "Server: %s\nPort: %d\nUser: %s", Host, Port, User);
+    char* msg = SftpFormatMsgAlloc("%s\nPath: %s", server, Path); // feature 528: the whole path
+    SalamanderGeneral->SalMessageBox(parent, msg != NULL ? msg : LOW_MEMORY, LoadStr(IDS_PLUGINNAME), MB_OK | MB_ICONINFORMATION);
+    free(msg);
 }
 
 // deferred "cd" target, filled by ExecuteCommandLine and consumed by
 // ExecuteDeferredCd (via PostMenuExtCommand) so the path change happens OUTSIDE
 // any FS-interface method (calling ChangePanelPathToPluginFS from within one is
 // forbidden - it can free 'this')
-static char g_DeferredCdUserPart[3072] = "";
+static CSFTPPath g_DeferredCdUserPart; // feature 528
 
 void ExecuteDeferredCd()
 {
-    if (g_DeferredCdUserPart[0] == 0)
+    if (g_DeferredCdUserPart.Get()[0] == 0)
         return;
-    char up[3072];
-    lstrcpynA(up, g_DeferredCdUserPart, sizeof(up));
-    g_DeferredCdUserPart[0] = 0;
-    SalamanderGeneral->ChangePanelPathToPluginFS(PANEL_SOURCE, AssignedFSName, up);
+    CSFTPPath up;
+    BOOL ok = up.Copy(g_DeferredCdUserPart.Get());
+    g_DeferredCdUserPart.Clear();
+    if (ok)
+        SalamanderGeneral->ChangePanelPathToPluginFS(PANEL_SOURCE, AssignedFSName, up.Get());
 }
 
 BOOL WINAPI CPluginFSInterface::ExecuteCommandLine(HWND parent, char* command, int& selFrom, int& selTo)
@@ -1008,20 +1105,15 @@ BOOL WINAPI CPluginFSInterface::ExecuteCommandLine(HWND parent, char* command, i
         // feature 131: a target that does not fit is refused, not cut (MakeUserPart leaves
         // the deferred path empty then, and nothing is posted)
         const char* target = command + 3;
-        BOOL fits;
-        if (target[0] == '/')
-            fits = MakeUserPart(target, g_DeferredCdUserPart, sizeof(g_DeferredCdUserPart));
-        else
-        {
-            char abs[3072];
-            fits = PosixPathAppend(Path, target, abs, sizeof(abs)) != NULL &&
-                   MakeUserPart(abs, g_DeferredCdUserPart, sizeof(g_DeferredCdUserPart));
-        }
+        CSFTPPath abs; // feature 528
+        BOOL fits = target[0] == '/' ? abs.Copy(target) : abs.JoinRemote(Path, target);
+        char* up = fits ? g_DeferredCdUserPart.Reserve(SAL_MAX_PATH_UTF8) : NULL;
+        fits = up != NULL && MakeUserPart(abs.Get(), up, SAL_MAX_PATH_UTF8);
         if (fits)
             SalamanderGeneral->PostMenuExtCommand(SFTPCMD_DEFERREDCD, TRUE);
         else
         {
-            g_DeferredCdUserPart[0] = 0;
+            g_DeferredCdUserPart.Clear();
             ShowTooLongPath(parent);
         }
     }
@@ -1046,6 +1138,13 @@ static BOOL QuickRenameOnlyCaseDiffers(const char* oldName, const char* newName)
 BOOL WINAPI CPluginFSInterface::QuickRename(const char* fsName, int mode, HWND parent, CFileData& file,
                                             BOOL isDir, char* newName, BOOL& cancel)
 {
+    return QuickRenameEx(fsName, mode, parent, file, isDir, newName, MAX_PATH, cancel);
+}
+
+// ('newName' is only read: the typed name is also the name for the focus)
+BOOL WINAPI CPluginFSInterface::QuickRenameEx(const char* fsName, int mode, HWND parent, CFileData& file,
+                                              BOOL isDir, char* newName, int newNameSize, BOOL& cancel)
+{
     cancel = FALSE;
     if (mode == 1)
         return FALSE; // use the standard rename dialog
@@ -1053,14 +1152,16 @@ BOOL WINAPI CPluginFSInterface::QuickRename(const char* fsName, int mode, HWND p
     // mode == 2: newName holds the new name
     if (!EnsureConnected(parent))
         return FALSE;
-    char from[3072], to[3072];
+    CSFTPPath fromPath, toPath; // feature 528
     // feature 131: a cut 'from' renamed another item, a cut 'to' gave it another name
-    if (PosixPathAppend(Path, SFTPRealName(&file), from, sizeof(from)) == NULL || // real (unsanitized) remote name
-        PosixPathAppend(Path, newName, to, sizeof(to)) == NULL)
+    if (!fromPath.JoinRemote(Path, SFTPRealName(&file)) || // real (unsanitized) remote name
+        !toPath.JoinRemote(Path, newName))
     {
         ShowTooLongPath(parent);
         return FALSE;
     }
+    const char* from = fromPath.Get();
+    const char* to = toPath.Get();
     if (strcmp(from, to) == 0)
         return TRUE; // the same name: nothing to do
     // feature 139: a name that exists already is refused - the rename used to go through the
@@ -1136,36 +1237,34 @@ void WINAPI CPluginFSInterface::AcceptChangeOnPathNotification(const char* fsNam
 
 BOOL WINAPI CPluginFSInterface::CreateDir(const char* fsName, int mode, HWND parent, char* newName, BOOL& cancel)
 {
+    return CreateDirEx(fsName, mode, parent, newName, 2 * MAX_PATH, cancel);
+}
+
+BOOL WINAPI CPluginFSInterface::CreateDirEx(const char* fsName, int mode, HWND parent, char* newName, int newNameSize,
+                                            BOOL& cancel)
+{
     cancel = FALSE;
     if (mode == 1)
         return FALSE; // use the standard dialog
 
     if (!EnsureConnected(parent))
         return FALSE;
-    char full[3072];
-    // feature 131: a cut path created a directory of another name ('newName' has at most
-    // 2 * MAX_PATH bytes, so only the join with the current path can fail)
-    BOOL fits;
-    if (newName[0] == '/')
-    {
-        fits = strlen(newName) < sizeof(full);
-        if (fits)
-            lstrcpynA(full, newName, sizeof(full));
-    }
-    else
-        fits = PosixPathAppend(Path, newName, full, sizeof(full)) != NULL;
+    CSFTPPath full; // feature 528
+    // feature 131: a cut path created a directory of another name
+    BOOL fits = newName[0] == '/' ? strlen(newName) <= SFTP_REMOTE_PATH_MAX && full.Copy(newName)
+                                  : full.JoinRemote(Path, newName);
     if (!fits)
     {
         ShowTooLongPath(parent);
         return FALSE;
     }
-    if (!Session.Mkdir(full, 0755))
+    if (!Session.Mkdir(full.Get(), 0755))
     {
         SFTPShowPathError(parent, IDS_ERR_MKDIR, newName, Session.GetLastErrorText());
         return FALSE;
     }
     SalamanderGeneral->PostRefreshPanelFS(this, FALSE);
-    lstrcpynA(newName, PosixBaseName(full), 2 * MAX_PATH);
+    SetFocusName(newName, newNameSize, PosixBaseName(full.Get()));
     return TRUE;
 }
 
@@ -1175,16 +1274,24 @@ void WINAPI CPluginFSInterface::ViewFile(const char* fsName, HWND parent,
     if (!EnsureConnected(parent))
         return;
 
-    char remote[3072];
-    char uniqueName[3200];
+    CSFTPPath remotePath; // feature 528
+    CSalMaxPathBuffer uniqueNameBuf;
+    char* uniqueName = uniqueNameBuf.Get();
+    if (uniqueName == NULL)
+    {
+        ShowLowMemory(parent);
+        return;
+    }
     // feature 131: a cut remote path showed another file; a cut unique name is the cache key
     // of another file (its cached copy would be shown)
-    if (PosixPathAppend(Path, SFTPRealName(&file), remote, sizeof(remote)) == NULL || // real remote name
-        _snprintf_s(uniqueName, _TRUNCATE, "%s:%s@%s:%d%s", fsName, User, Host, Port, remote) < 0)
+    if (!remotePath.JoinRemote(Path, SFTPRealName(&file)) || // real remote name
+        _snprintf_s(uniqueName, uniqueNameBuf.Size(), _TRUNCATE, "%s:%s@%s:%d%s", fsName, User, Host, Port,
+                    remotePath.Get()) < 0)
     {
         ShowTooLongPath(parent);
         return;
     }
+    const char* remote = remotePath.Get();
 
     // feature 140: only a regular file is read (see DownloadOneFileImpl in operats.cpp): the
     // view of a device or a FIFO - also behind a link - filled the cache without an end. What
@@ -1210,7 +1317,7 @@ void WINAPI CPluginFSInterface::ViewFile(const char* fsName, HWND parent,
     // (the download rule): a hostile server's "x\..\..\Startup\run.bat" - legal on a POSIX server -
     // was joined to the cache folder as it was, and the content written (and later deleted)
     // outside the cache. The remote path, the cache key and the messages keep the real name.
-    char cacheFileName[512];
+    char cacheFileName[1024]; // feature 528: a name of 255 UTF-16 units has up to 765 bytes
     if (!SanitizeLocalName(file.Name, cacheFileName, sizeof(cacheFileName)))
     {
         ShowTooLongPath(parent);
@@ -1226,20 +1333,19 @@ void WINAPI CPluginFSInterface::ViewFile(const char* fsName, HWND parent,
     if (!fileExists)
     {
         // download into the cache path
-        wchar_t wpath[4096];
-        // CF-18: do not open CreateFileW on an uninitialized buffer. feature 131: SplU8ToW
-        // (WTF-8 like the core's names) leaves an empty path on failure; CreateFileW then
-        // fails and FreeFileNameInCache below still runs (the 'return' here skipped it).
-        SplU8ToW(cacheName, wpath, 4096);
-        HANDLE lf = CreateFileW(wpath, GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
+        // feature 131: (WTF-8 like the core's names) a failed conversion is an empty path;
+        // CreateFileW then fails and FreeFileNameInCache below still runs
+        WCHAR* wpath = SplU8ToWAlloc(cacheName); // feature 528
+        HANDLE lf = CreateFileW(wpath != NULL ? wpath : L"", GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
+        DWORD openErr = GetLastError();
+        free(wpath);
         // feature 220: every failure is said (F3 on a file the server does not let us read showed
         // nothing at all); a cancel by the user is not a failure
         BOOL cancelled = FALSE;
         DWORD writeErr = NO_ERROR;
         if (lf == INVALID_HANDLE_VALUE)
         {
-            DWORD err = GetLastError();
-            SFTPShowPathError(parent, IDS_ERR_DOWNLOAD, file.Name, CSFTPMsgText(SalamanderGeneral->GetErrorText(err)).Get());
+            SFTPShowPathError(parent, IDS_ERR_DOWNLOAD, file.Name, CSFTPMsgText(SalamanderGeneral->GetErrorText(openErr)).Get());
         }
         else
         {
@@ -1337,6 +1443,16 @@ BOOL WINAPI CPluginFSInterface::CopyOrMoveFromFS(BOOL copy, int mode, const char
                                                  char* targetPath, BOOL& operationMask,
                                                  BOOL& cancelOrHandlePath, HWND dropTarget)
 {
+    return CopyOrMoveFromFSEx(copy, mode, fsName, parent, panel, selectedFiles, selectedDirs, targetPath,
+                              2 * MAX_PATH, operationMask, cancelOrHandlePath, dropTarget);
+}
+
+// ('targetPath' is only read)
+BOOL WINAPI CPluginFSInterface::CopyOrMoveFromFSEx(BOOL copy, int mode, const char* fsName, HWND parent,
+                                                   int panel, int selectedFiles, int selectedDirs,
+                                                   char* targetPath, int targetPathSize, BOOL& operationMask,
+                                                   BOOL& cancelOrHandlePath, HWND dropTarget)
+{
     operationMask = FALSE;
     cancelOrHandlePath = FALSE;
 
@@ -1355,19 +1471,8 @@ BOOL WINAPI CPluginFSInterface::CopyOrMoveFromFS(BOOL copy, int mode, const char
     }
 
     // only windows target paths are supported for download; mode 3 passes
-    // "path\0mask\0" - the double-NUL leaves the directory part in localTarget
-    // (the core's buffer for the target has 2 * MAX_PATH bytes, so it fits; feature 131: a
-    // longer one is refused, a cut target would be another directory)
-    char localTarget[2 * MAX_PATH];
-    if (strlen(targetPath) >= sizeof(localTarget))
-    {
-        ShowTooLongPath(parent);
-        cancelOrHandlePath = TRUE;
-        return TRUE;
-    }
-    lstrcpynA(localTarget, targetPath, sizeof(localTarget));
-
-    BOOL done = SFTPDownloadFromPanel(parent, &Session, panel, Path, localTarget, !copy);
+    // "path\0mask\0" - the double-NUL leaves the directory part in 'targetPath'
+    BOOL done = SFTPDownloadFromPanel(parent, &Session, panel, Path, targetPath, !copy);
     // feature 138: a move removes sources from the server also when it does not end whole - the
     // panel is refreshed either way (it kept showing items that were gone)
     if (!copy)
@@ -1382,6 +1487,15 @@ BOOL WINAPI CPluginFSInterface::CopyOrMoveFromDiskToFS(BOOL copy, int mode, cons
                                                        void* nextParam, int sourceFiles, int sourceDirs,
                                                        char* targetPath, BOOL* invalidPathOrCancel)
 {
+    return CopyOrMoveFromDiskToFSEx(copy, mode, fsName, parent, sourcePath, next, nextParam, sourceFiles,
+                                    sourceDirs, targetPath, 2 * MAX_PATH, invalidPathOrCancel);
+}
+
+BOOL WINAPI CPluginFSInterface::CopyOrMoveFromDiskToFSEx(BOOL copy, int mode, const char* fsName, HWND parent,
+                                                         const char* sourcePath, SalEnumSelection2 next,
+                                                         void* nextParam, int sourceFiles, int sourceDirs,
+                                                         char* targetPath, int targetPathSize, BOOL* invalidPathOrCancel)
+{
     if (invalidPathOrCancel != NULL)
         *invalidPathOrCancel = FALSE;
 
@@ -1392,13 +1506,15 @@ BOOL WINAPI CPluginFSInterface::CopyOrMoveFromDiskToFS(BOOL copy, int mode, cons
         // valid FS path and the default target would be rejected
         // feature 131: a target that does not fit is not offered cut - the dialog then opens
         // with an empty target (FALSE in mode 1)
-        char up[3072];
-        if (!MakeUserPart(Path, up, sizeof(up)) || strlen(fsName) + 1 + strlen(up) >= 2 * MAX_PATH)
+        int prefixLen = (int)strlen(fsName) + 1;
+        if (prefixLen >= targetPathSize ||
+            !MakeUserPart(Path, targetPath + prefixLen, targetPathSize - prefixLen)) // feature 528
         {
             targetPath[0] = 0;
             return FALSE;
         }
-        _snprintf_s(targetPath, 2 * MAX_PATH, _TRUNCATE, "%s:%s", fsName, up);
+        memcpy(targetPath, fsName, prefixLen - 1);
+        targetPath[prefixLen - 1] = ':';
         return TRUE;
     }
 
@@ -1410,13 +1526,14 @@ BOOL WINAPI CPluginFSInterface::CopyOrMoveFromDiskToFS(BOOL copy, int mode, cons
     }
 
     // parse the target FS path -> remote directory on THIS server
-    char host[256], user[256], rpath[3072];
+    char host[256], user[256];
+    const char* rpath;
     int port;
     const char* up = targetPath;
     const char* colon = strchr(targetPath, ':');
     if (colon != NULL)
         up = colon + 1;
-    if (!ParseUserPart(up, host, &port, user, rpath, sizeof(rpath)) ||
+    if (!ParseUserPart(up, host, &port, user, &rpath) ||
         _stricmp(host, Host) != 0 || port != Port || strcmp(user, User) != 0)
     {
         // CF-12: different server OR different user - do not silently run the

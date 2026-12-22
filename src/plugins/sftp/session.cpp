@@ -186,11 +186,18 @@ void CSFTPSession::LogFmt(const char* fmt, ...)
     char buf[1024];
     va_list args;
     va_start(args, fmt);
-    int written = _vsnprintf_s(buf, _TRUNCATE, fmt, args);
+    int len = _vscprintf(fmt, args);
     va_end(args);
-    if (written < 0)
+    // feature 528: a line with a long path whole
+    char* line = len >= (int)sizeof(buf) ? (char*)malloc((size_t)len + 1) : NULL;
+    va_start(args, fmt);
+    int written = line != NULL ? _vsnprintf_s(line, (size_t)len + 1, _TRUNCATE, fmt, args)
+                               : _vsnprintf_s(buf, _TRUNCATE, fmt, args);
+    va_end(args);
+    if (written < 0 && line == NULL)
         SplU8TrimTornTail(buf); // feature 130: a cut inside a character would make the line invalid
-    Log(buf);
+    Log(line != NULL ? line : buf);
+    free(line);
 }
 
 void CSFTPSession::SetLastErrorFromSsh(const char* prefix)
@@ -296,6 +303,21 @@ BOOL CSFTPSession::NoRequest(BOOL quiet)
             SetLastErrorNotConnected();
         else
             SetLastErrorLost(NULL);
+    }
+    return TRUE;
+}
+
+// feature 528: the paths of one request are longer than the library can send: a longer request
+// would go out in part, the server would wait for the rest and the session would be lost
+BOOL CSFTPSession::PathTooLong(const char* path, const char* path2, BOOL quiet)
+{
+    size_t len = (path != NULL ? strlen(path) : 0) + (path2 != NULL ? strlen(path2) : 0);
+    if (len <= SFTP_REMOTE_PATH_MAX)
+        return FALSE;
+    if (!quiet)
+    {
+        SplU8CopyTrunc(LastErrorText, sizeof(LastErrorText), LoadStrU8(IDS_TOOLONGPATH));
+        LastSftpStatus = 0;
     }
     return TRUE;
 }
@@ -1318,7 +1340,7 @@ void CSFTPSession::Disconnect()
 
 BOOL CSFTPSession::RealPath(const char* path, char* absPath, int absPathSize)
 {
-    if (NoRequest(TRUE)) // feature 140: nothing is sent on a dead session
+    if (NoRequest(TRUE) || PathTooLong(path, NULL, TRUE)) // feature 140: nothing is sent on a dead session
         return FALSE;
     // libssh2 does not NUL-terminate; reserve a byte and always terminate
     int rc = libssh2_sftp_realpath(Sftp, path, absPath, absPathSize - 1);
@@ -1376,7 +1398,7 @@ static int ProbeListFailAt(const char* path)
 
 BOOL CSFTPSession::ListDir(const char* path, TIndirectArray<CSFTPDirEntry>* entries, volatile BOOL* cancel)
 {
-    if (NoRequest()) // feature 140
+    if (NoRequest() || PathTooLong(path)) // feature 140
         return FALSE;
 #ifdef _DEBUG
     int probeFailAt = ProbeListFailAt(path);
@@ -1542,7 +1564,7 @@ BOOL CSFTPSession::ListDir(const char* path, TIndirectArray<CSFTPDirEntry>* entr
 BOOL CSFTPSession::Stat(const char* path, BOOL followSymlink, LIBSSH2_SFTP_ATTRIBUTES* attrs)
 {
     memset(attrs, 0, sizeof(*attrs));
-    if (NoRequest(TRUE)) // feature 140: nothing is sent on a dead session
+    if (NoRequest(TRUE) || PathTooLong(path, NULL, TRUE)) // feature 140: nothing is sent on a dead session
         return FALSE;
 #ifdef _DEBUG
     if (ProbeTimeoutAt(path))
@@ -1565,7 +1587,7 @@ BOOL CSFTPSession::Stat(const char* path, BOOL followSymlink, LIBSSH2_SFTP_ATTRI
 CSFTPStatResult CSFTPSession::StatEx(const char* path, BOOL followSymlink, LIBSSH2_SFTP_ATTRIBUTES* attrs)
 {
     memset(attrs, 0, sizeof(*attrs));
-    if (NoRequest()) // feature 140: also a dead session - sxError, never "not found"
+    if (NoRequest() || PathTooLong(path)) // feature 140: also a dead session - sxError, never "not found"
         return sxError;
 #ifdef _DEBUG
     if (ProbeTimeoutAt(path))
@@ -1584,7 +1606,7 @@ CSFTPStatResult CSFTPSession::StatEx(const char* path, BOOL followSymlink, LIBSS
 
 BOOL CSFTPSession::ReadLink(const char* path, char* target, int targetSize)
 {
-    if (NoRequest(TRUE)) // feature 140
+    if (NoRequest(TRUE) || PathTooLong(path, NULL, TRUE)) // feature 140
         return FALSE;
     int rc = libssh2_sftp_symlink_ex(Sftp, path, (unsigned int)strlen(path), target, targetSize - 1,
                                      LIBSSH2_SFTP_READLINK);
@@ -1604,7 +1626,7 @@ BOOL CSFTPSession::Mkdir(const char* path, long mode)
     // text of an earlier failure, or none)
     // feature 140: every request below - not sent on a dead session (NoRequest); a failure
     // that is a dead transport ends the session (RequestFailed)
-    if (NoRequest())
+    if (NoRequest() || PathTooLong(path))
         return FALSE;
     int rc = libssh2_sftp_mkdir_ex(Sftp, path, (unsigned int)strlen(path), mode);
     if (rc != 0)
@@ -1614,7 +1636,7 @@ BOOL CSFTPSession::Mkdir(const char* path, long mode)
 
 BOOL CSFTPSession::Rmdir(const char* path)
 {
-    if (NoRequest())
+    if (NoRequest() || PathTooLong(path))
         return FALSE;
     int rc = libssh2_sftp_rmdir_ex(Sftp, path, (unsigned int)strlen(path));
     if (rc != 0)
@@ -1624,7 +1646,7 @@ BOOL CSFTPSession::Rmdir(const char* path)
 
 BOOL CSFTPSession::Unlink(const char* path)
 {
-    if (NoRequest())
+    if (NoRequest() || PathTooLong(path))
         return FALSE;
 #ifdef _DEBUG
     if (ProbeTimeoutAt(path))
@@ -1641,7 +1663,7 @@ BOOL CSFTPSession::Unlink(const char* path)
 
 BOOL CSFTPSession::Rename(const char* from, const char* to, BOOL replace)
 {
-    if (NoRequest())
+    if (NoRequest() || PathTooLong(from, to))
         return FALSE;
     LogFmt("Rename %s -> %s", from, to);
     // Two requests exist, and they differ in what happens to an existing target:
@@ -1700,7 +1722,7 @@ BOOL CSFTPSession::Rename(const char* from, const char* to, BOOL replace)
 
 BOOL CSFTPSession::Symlink(const char* target, const char* linkPath)
 {
-    if (NoRequest())
+    if (NoRequest() || PathTooLong(target, linkPath))
         return FALSE;
     // libssh2_sftp_symlink(sftp, orig, linkpath): create 'linkpath' pointing to 'orig'
     int rc = libssh2_sftp_symlink_ex(Sftp, target, (unsigned int)strlen(target),
@@ -1712,7 +1734,7 @@ BOOL CSFTPSession::Symlink(const char* target, const char* linkPath)
 
 BOOL CSFTPSession::Chmod(const char* path, unsigned long mode)
 {
-    if (NoRequest())
+    if (NoRequest() || PathTooLong(path))
         return FALSE;
     LIBSSH2_SFTP_ATTRIBUTES attrs;
     memset(&attrs, 0, sizeof(attrs));
@@ -1730,7 +1752,7 @@ BOOL CSFTPSession::Chown(const char* path, unsigned long uid, unsigned long gid,
     // feature 018: change owner/group via SFTP setstat with UID/GID. An unset
     // field is left intact by first reading the current attrs and only
     // overriding the requested one(s).
-    if (NoRequest())
+    if (NoRequest() || PathTooLong(path))
         return FALSE;
     if (!setUid && !setGid) // nothing to change (the dialog refuses it before)
     {
@@ -1770,7 +1792,7 @@ BOOL CSFTPSession::Chown(const char* path, unsigned long uid, unsigned long gid,
 
 BOOL CSFTPSession::SetMTime(const char* path, __int64 mtime)
 {
-    if (NoRequest())
+    if (NoRequest() || PathTooLong(path))
         return FALSE;
     LIBSSH2_SFTP_ATTRIBUTES attrs;
     memset(&attrs, 0, sizeof(attrs));
@@ -1785,7 +1807,7 @@ BOOL CSFTPSession::SetMTime(const char* path, __int64 mtime)
 
 LIBSSH2_SFTP_HANDLE* CSFTPSession::OpenRead(const char* path)
 {
-    if (NoRequest())
+    if (NoRequest() || PathTooLong(path))
         return NULL;
 #ifdef _DEBUG
     if (ProbeTimeoutAt(path))
@@ -1802,7 +1824,7 @@ LIBSSH2_SFTP_HANDLE* CSFTPSession::OpenRead(const char* path)
 
 LIBSSH2_SFTP_HANDLE* CSFTPSession::OpenWrite(const char* path, long mode, BOOL append)
 {
-    if (NoRequest())
+    if (NoRequest() || PathTooLong(path))
         return NULL;
     unsigned long flags = LIBSSH2_FXF_WRITE | LIBSSH2_FXF_CREAT;
     if (append)
@@ -1817,7 +1839,7 @@ LIBSSH2_SFTP_HANDLE* CSFTPSession::OpenWrite(const char* path, long mode, BOOL a
 
 LIBSSH2_SFTP_HANDLE* CSFTPSession::OpenWriteNew(const char* path, long mode, BOOL truncate)
 {
-    if (NoRequest())
+    if (NoRequest() || PathTooLong(path))
         return NULL;
     // feature 139: EXCL - the server creates the file or fails; an existing file is not
     // opened, a symbolic link of that name is not followed

@@ -185,13 +185,25 @@ BOOL CPluginFSInterface::ReconnectIfNeeded(HWND parent, BOOL* reconnected, BOOL 
 
 BOOL CPluginFSInterface::GetRootPath(char* userPart)
 {
-    static char buff[] = "/";
-    return MakeUserPart(userPart, MAX_PATH, buff);
+    return GetRootPathEx(userPart, MAX_PATH);
 }
 
 BOOL CPluginFSInterface::GetCurrentPath(char* userPart)
 {
-    return MakeUserPart(userPart, MAX_PATH);
+    return GetCurrentPathEx(userPart, MAX_PATH);
+}
+
+// interface 113 (feature 528)
+BOOL CPluginFSInterface::GetRootPathEx(char* userPart, int userPartSize)
+{
+    static char buff[] = "/";
+    return MakeUserPart(userPart, userPartSize, buff);
+}
+
+BOOL CPluginFSInterface::GetCurrentPathEx(char* userPart, int userPartSize)
+{
+    // the current path always obeys the unit limit of the interface (see ChangeWorkingPath())
+    return MakeUserPart(userPart, userPartSize);
 }
 
 BOOL CPluginFSInterface::GetFullFSPath(HWND parent, const char* fsName, char* path, int pathSize, BOOL& success)
@@ -199,9 +211,19 @@ BOOL CPluginFSInterface::GetFullFSPath(HWND parent, const char* fsName, char* pa
     if (ControlConnection == NULL)
         return FALSE; // translation is not possible (the FS has not been connected yet); let Salamander report the error
 
-    char errBuf[900 + FTP_MAX_PATH];
+    CFTPHeapBuf newPathBuf(FTP_MAX_PATH); // feature 528: heap
+    CFTPHeapBuf rootBuf(FTP_FULLPATH_SIZE);
+    char* newPath = newPathBuf.Get();
+    char* root = rootBuf.Get();
+    if (newPath == NULL || root == NULL)
+    {
+        success = FALSE;
+        return TRUE;
+    }
+
+    char errBuf[900 + FTP_SHOWNPATH_SIZE];
     // feature 134: 'path' is UTF-8 - the template too, the message is not mixed inside
-    if (_snprintf_s(errBuf, _TRUNCATE, LoadStrU8(IDS_LOGMSGCHANGINGPATH), path) < 0)
+    if (_snprintf_s(errBuf, _TRUNCATE, LoadStrU8(IDS_LOGMSGCHANGINGPATH), CFTPShownPath(path).Text) < 0)
         FTPLogMsgCutKeepLineEnd(errBuf, sizeof(errBuf));
     ControlConnection->LogMessage(errBuf, -1, TRUE);
 
@@ -226,7 +248,7 @@ BOOL CPluginFSInterface::GetFullFSPath(HWND parent, const char* fsName, char* pa
             // feature 134: UTF-8 template + UTF-8 path + the reply (bytes of unknown encoding) as UTF-8
             char replyU8[3 * 700];
             FTPTextToU8(replyBuf, replyU8, sizeof(replyU8));
-            _snprintf_s(errBuf, _TRUNCATE, LoadStrU8(IDS_CHANGEWORKPATHERROR), path, replyU8);
+            _snprintf_s(errBuf, _TRUNCATE, LoadStrU8(IDS_CHANGEWORKPATHERROR), CFTPShownPath(path).Text, replyU8);
             SplU8TrimTornTail(errBuf);
             SalamanderGeneral->SalMessageBox(parent, errBuf, LoadStr(IDS_FTPERRORTITLE),
                                              MB_OK | MB_ICONEXCLAMATION);
@@ -234,9 +256,8 @@ BOOL CPluginFSInterface::GetFullFSPath(HWND parent, const char* fsName, char* pa
         else
         {
             if (ControlConnection->GetCurrentWorkingPath(SalamanderGeneral->GetMsgBoxParent(),
-                                                         replyBuf, 700, TRUE, &canRetry, retryMsgBuf, 300))
-            {
-                lstrcpyn(path, replyBuf, pathSize); // successfully obtained a new path on the server
+                                                         newPath, FTP_MAX_PATH, TRUE, &canRetry, retryMsgBuf, 300))
+            { // successfully obtained a new path on the server: whole in 'newPath' (feature 528: it was cut to 'pathSize')
             }
             else
             {
@@ -259,10 +280,10 @@ BOOL CPluginFSInterface::GetFullFSPath(HWND parent, const char* fsName, char* pa
         success = FALSE;
     if (success)
     {
-        char root[2 * MAX_PATH];
-        sprintf(root, "%s:", fsName);
+        _snprintf_s(root, FTP_FULLPATH_SIZE, _TRUNCATE, "%s:", fsName);
         int len = (int)strlen(root);
-        if (MakeUserPart(root + len, 2 * MAX_PATH - len, path) &&
+        if (FTPServerPathFits(IsFTPS(), User, Host, Port, newPath) &&
+            MakeUserPart(root + len, FTP_FULLPATH_SIZE - len, newPath) &&
             (int)strlen(root) < pathSize)
         {
             strcpy(path, root);
@@ -280,11 +301,13 @@ BOOL CPluginFSInterface::GetFullFSPath(HWND parent, const char* fsName, char* pa
 
 BOOL CPluginFSInterface::GetFullName(CFileData& file, int isDir, char* buf, int bufSize)
 {
-    MakeUserPart(buf, bufSize); // if the path does not fit, the name certainly will not either (an error will be reported)
     CFTPServerPathType type = GetFTPServerPathType(Path);
     if (isDir == 2) // up-dir
     {
-        char tmpPath[FTP_MAX_PATH];
+        CFTPHeapBuf tmpPathBuf(FTP_MAX_PATH); // feature 528: heap
+        char* tmpPath = tmpPathBuf.Get();
+        if (tmpPath == NULL)
+            return FALSE;
         lstrcpyn(tmpPath, Path, FTP_MAX_PATH);
         if (FTPCutDirectory(type, tmpPath, FTP_MAX_PATH, NULL, 0, NULL))
             return MakeUserPart(buf, bufSize, tmpPath);
@@ -292,13 +315,15 @@ BOOL CPluginFSInterface::GetFullName(CFileData& file, int isDir, char* buf, int 
             return FALSE;
     }
     else
-        return FTPPathAppend(type, buf, bufSize, file.Name, isDir);
+        return MakeUserPart(buf, bufSize) && // feature 528: a path that does not fit was cut before the name joined it
+               FTPPathAppend(type, buf, bufSize, file.Name, isDir);
 }
 
 BOOL CPluginFSInterface::IsCurrentPath(int currentFSNameIndex, int fsNameIndex, const char* userPart)
 {
-    char actUserPart[FTP_USERPART_SIZE];
-    if (currentFSNameIndex == fsNameIndex &&
+    CFTPHeapBuf actUserPartBuf(FTP_USERPART_SIZE); // feature 528: heap
+    char* actUserPart = actUserPartBuf.Get();
+    if (actUserPart != NULL && currentFSNameIndex == fsNameIndex &&
         MakeUserPart(actUserPart, FTP_USERPART_SIZE))
     {
         CFTPServerPathType type = GetFTPServerPathType(Path);
@@ -319,8 +344,9 @@ BOOL CPluginFSInterface::IsOurPath(int currentFSNameIndex, int fsNameIndex, cons
     if (currentFSNameIndex != fsNameIndex)
         return FALSE; // cannot mix FTP and FTPS
 
-    char actUserPart[FTP_USERPART_SIZE];
-    if (MakeUserPart(actUserPart, FTP_USERPART_SIZE))
+    CFTPHeapBuf actUserPartBuf(FTP_USERPART_SIZE); // feature 528: heap
+    char* actUserPart = actUserPartBuf.Get();
+    if (actUserPart != NULL && MakeUserPart(actUserPart, FTP_USERPART_SIZE))
     {
         return FTPHasTheSameRootPath(actUserPart, userPart, FTPGetUserLength(User));
     }
@@ -342,10 +368,11 @@ void CPluginFSInterface::ClearHostFromListingCacheIfFirstCon(const char* host, i
     ListingCache.RefreshOnPath(host, port, user, ftpsptEmpty, "", TRUE);
 
     // Remove files from the disk cache (FTP and FTPS)
-    char path[FTP_USERPART_SIZE + 50]; // +50 is reserved for the FS name
-    strcpy(path, AssignedFSName);      // compose the name for FTP
+    const int hostPathSize = MAX_PATH + USER_MAX_SIZE + HOST_MAX_SIZE + 50; // FS name + "//user@host:port", no path
+    char path[hostPathSize];
+    strcpy(path, AssignedFSName); // compose the name for FTP
     strcat(path, ":");
-    if (MakeUserPart(path + AssignedFSNameLen + 1, FTP_USERPART_SIZE + 49 - (AssignedFSNameLen + 1), NULL, TRUE))
+    if (MakeUserPart(path + AssignedFSNameLen + 1, hostPathSize - 1 - (AssignedFSNameLen + 1), NULL, TRUE))
     {
         char* end = path + strlen(path);
         strcpy(end, "/");
@@ -354,10 +381,10 @@ void CPluginFSInterface::ClearHostFromListingCacheIfFirstCon(const char* host, i
         SalamanderGeneral->RemoveFilesFromCache(path);
         *end = 0;
 
-        if (strlen(path) - AssignedFSNameLen + AssignedFSNameLenFTPS < FTP_USERPART_SIZE + 49)
+        if (strlen(path) - AssignedFSNameLen + AssignedFSNameLenFTPS < hostPathSize - 1)
         {
-            char path2[FTP_USERPART_SIZE + 50]; // +50 is reserved for the FS name
-            strcpy(path2, AssignedFSNameFTPS);  // compose the name for FTPS
+            char path2[hostPathSize];
+            strcpy(path2, AssignedFSNameFTPS); // compose the name for FTPS
             strcpy(path2 + AssignedFSNameLenFTPS, path + AssignedFSNameLen);
             end = path2 + strlen(path2);
             strcpy(end, "/");
@@ -371,6 +398,16 @@ void CPluginFSInterface::ClearHostFromListingCacheIfFirstCon(const char* host, i
 BOOL CPluginFSInterface::ChangePath(int currentFSNameIndex, char* fsName, int fsNameIndex,
                                     const char* userPart, char* cutFileName, BOOL* pathWasCut,
                                     BOOL forceRefresh, int mode)
+{
+    // the old method: 'cutFileName' has MAX_PATH bytes
+    return ChangePathEx(currentFSNameIndex, fsName, fsNameIndex, userPart, cutFileName, MAX_PATH,
+                        pathWasCut, forceRefresh, mode);
+}
+
+// interface 113 (feature 528)
+BOOL CPluginFSInterface::ChangePathEx(int currentFSNameIndex, char* fsName, int fsNameIndex,
+                                      const char* userPart, char* cutFileName, int cutFileNameSize,
+                                      BOOL* pathWasCut, BOOL forceRefresh, int mode)
 {
     if (forceRefresh && RefreshPanelOnActivation)
         RefreshPanelOnActivation = FALSE;
@@ -398,19 +435,32 @@ BOOL CPluginFSInterface::ChangePath(int currentFSNameIndex, char* fsName, int fs
     // downloaded for View (including files from subpaths for both FTP and FTPS)
     if (mode == 1 && forceRefresh && !NextRefreshWontClearCache)
     {
-        char uniqueFileName[FTP_USERPART_SIZE + 50]; // +50 is reserved for the FS name; cache names are case-sensitive
+        CFTPHeapBuf uniqueFileNameBuf(FTP_FULLPATH_SIZE); // feature 528: heap; cache names are case-sensitive
+        char* uniqueFileName = uniqueFileNameBuf.Get();
         int i;
-        for (i = 0; i < 2; i++)
+        for (i = 0; uniqueFileName != NULL && i < 2; i++)
         {
             strcpy(uniqueFileName, i == 0 ? AssignedFSName : AssignedFSNameFTPS);
             strcat(uniqueFileName, ":");
             int len = (int)strlen(uniqueFileName);
-            lstrcpyn(uniqueFileName + len, userPart, FTP_USERPART_SIZE + 50 - len);
-            SalamanderGeneral->RemoveFilesFromCache(uniqueFileName);
+            if (FTPCopyWholeText(uniqueFileName + len, FTP_FULLPATH_SIZE - len, userPart)) // never a cut (shorter) path
+                SalamanderGeneral->RemoveFilesFromCache(uniqueFileName);
         }
     }
 
-    char newUserPart[FTP_USERPART_SIZE + 1];
+    CFTPHeapBuf newUserPartBuf(FTP_USERPART_SIZE + 1); // feature 528: heap
+    char* newUserPart = newUserPartBuf.Get();
+    if (newUserPart == NULL)
+    {
+        TargetPanelPath[0] = 0; // no path change in the target panel
+        return FALSE;
+    }
+    if (ControlConnection != NULL && strlen(userPart) >= FTP_USERPART_SIZE)
+    { // the program never asks for such a path; a cut path would be another folder
+        TargetPanelPath[0] = 0;
+        SalamanderGeneral->ShowMessageBox(LoadStr(IDS_TOOLONGPATH), LoadStr(IDS_FTPERRORTITLE), MSGBOX_ERROR);
+        return FALSE;
+    }
     if (ControlConnection == NULL) // opening the connection (opening the path on the FTP server)
     {
         TargetPanelPath[0] = 0;
@@ -669,7 +719,7 @@ BOOL CPluginFSInterface::ChangePath(int currentFSNameIndex, char* fsName, int fs
         BOOL ret = ControlConnection->ChangeWorkingPath(TRUE, FALSE, SalamanderGeneral->GetMsgBoxParent(),
                                                         Path, FTP_MAX_PATH, User, USER_MAX_SIZE,
                                                         parsedPath, forceRefresh, mode, FALSE,
-                                                        cutFileName, pathWasCut, RescuePath, TRUE,
+                                                        cutFileName, cutFileNameSize, pathWasCut, RescuePath, TRUE,
                                                         &pathListing, &pathListingLen, &pathListingDate,
                                                         &pathListingStartTime, &TotalConnectAttemptNum, TRUE);
 
@@ -769,6 +819,7 @@ BOOL CPluginFSInterface::ChangePath(int currentFSNameIndex, char* fsName, int fs
                                                        forceRefresh, mode,
                                                        lastErrorState == fesInaccessiblePath, /* if it cannot be listed, shorten it */
                                                        lastErrorState == fesInaccessiblePath ? NULL : cutFileName,
+                                                       cutFileNameSize,
                                                        pathWasCut, RescuePath, showChangeInLog,
                                                        &pathListing, &pathListingLen, &pathListingDate,
                                                        &pathListingStartTime, &TotalConnectAttemptNum,
@@ -1080,9 +1131,9 @@ BOOL CPluginFSInterface::ListCurrentPath(CSalamanderDirectoryAbstract* dir,
         PathListingStartTime = 0;
     }
 
-    char logBuf[200 + FTP_MAX_PATH];
+    char logBuf[200 + FTP_SHOWNPATH_SIZE];
     // feature 134: 'Path' is UTF-8 - the template too
-    if (_snprintf_s(logBuf, _TRUNCATE, LoadStrU8(PathListing != NULL ? IDS_LOGMSGLISTINGCACHEDPATH : IDS_LOGMSGLISTINGPATH), Path) < 0)
+    if (_snprintf_s(logBuf, _TRUNCATE, LoadStrU8(PathListing != NULL ? IDS_LOGMSGLISTINGCACHEDPATH : IDS_LOGMSGLISTINGPATH), CFTPShownPath(Path).Text) < 0)
         FTPLogMsgCutKeepLineEnd(logBuf, sizeof(logBuf));
     ControlConnection->LogMessage(logBuf, -1, TRUE);
 
@@ -1261,7 +1312,7 @@ BOOL CPluginFSInterface::ListCurrentPath(CSalamanderDirectoryAbstract* dir,
                 if (needSimpleListing) // unknown listing; show a message about sending the information to ALTAP
                 {                      // and log "Unknown Server Type"
                     lstrcpyn(logBuf, LoadStr(AutodetectSrvType ? IDS_LOGMSGUNKNOWNSRVTYPE : IDS_LOGMSGUNKNOWNSRVTYPE2),
-                             200 + FTP_MAX_PATH);
+                             _countof(logBuf));
                     ControlConnection->LogMessage(logBuf, -1, TRUE);
                     if (InformAboutUnknownSrvType)
                     {

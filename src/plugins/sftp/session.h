@@ -296,6 +296,9 @@ protected:
     // late answer of that request to the next one of its kind. 'quiet': the error text and
     // the status are left alone (plain Stat, ReadLink, RealPath).
     BOOL NoRequest(BOOL quiet = FALSE);
+    // feature 528: the paths of one request ('path2' may be NULL) pass SFTP_REMOTE_PATH_MAX
+    // together - nothing is sent, the session stays alive; 'quiet' as above
+    BOOL PathTooLong(const char* path, const char* path2 = NULL, BOOL quiet = FALSE);
     // feature 140: called after a request failed with the library's RETURN code 'rc' (0 = not
     // known: the session's last error decides, by the narrow list). Marks the session dead when that is a dead
     // transport; then the error text says that the connection was lost, with the text this

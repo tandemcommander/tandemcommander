@@ -122,8 +122,8 @@ void CFTPWorker::HandleEventInWorkingState4(CFTPWorkerEvent event, BOOL& sendQui
             CFTPServerPathType type = Oper->GetFTPServerPathType(ftpPath);
             if (FTPPathAppend(type, ftpPath, FTP_MAX_PATH, curItem->TgtName, TRUE))
             { // we have the path; send CWD to the directory being examined on the server
-                if (_snprintf_s(errText, 200 + FTP_MAX_PATH, _TRUNCATE, LoadStrU8(IDS_LOGMSGRESOLVINGLINK), ftpPath) < 0) // feature 134: UTF-8 as a whole
-                    FTPLogMsgCutKeepLineEnd(errText, 200 + FTP_MAX_PATH);
+                if (_snprintf_s(errText, FTP_REPLYTEXT_SIZE, _TRUNCATE, LoadStrU8(IDS_LOGMSGRESOLVINGLINK), CFTPShownPath(ftpPath).Text) < 0) // feature 134: UTF-8 as a whole
+                    FTPLogMsgCutKeepLineEnd(errText, FTP_REPLYTEXT_SIZE);
                 Logs.LogMessage(LogUID, errText, -1, TRUE);
 
                 PrepareFTPCommand(Oper->GetServerEnc(), buf, FTP_CMDBUF_SIZE, errBuf, 50 + FTP_MAX_PATH,
@@ -165,7 +165,7 @@ void CFTPWorker::HandleEventInWorkingState4(CFTPWorkerEvent event, BOOL& sendQui
                 }
                 else // an error occurred; show it to the user and move on to the next queue item
                 {
-                    CopyStr(errText, 200 + FTP_MAX_PATH, reply, replySize);
+                    CopyStr(errText, FTP_REPLYTEXT_SIZE, reply, replySize);
                     Queue->UpdateItemState(CurItem, sqisFailed, ITEMPR_UNABLETORESOLVELNK, NO_ERROR,
                                            SalamanderGeneral->DupStr(errText) /* low memory = the error will be without details */,
                                            Oper);
@@ -207,8 +207,8 @@ void CFTPWorker::HandleEventInWorkingState4(CFTPWorkerEvent event, BOOL& sendQui
                         handleShouldStop = TRUE; // check whether the worker should stop
                     else
                     {
-                        if (_snprintf_s(errText, 200 + FTP_MAX_PATH, _TRUNCATE, LoadStrU8(IDS_LOGMSGCREATEDIR), curItem->TgtName) < 0) // feature 134: UTF-8 as a whole
-                            FTPLogMsgCutKeepLineEnd(errText, 200 + FTP_MAX_PATH);
+                        if (_snprintf_s(errText, FTP_REPLYTEXT_SIZE, _TRUNCATE, LoadStrU8(IDS_LOGMSGCREATEDIR), curItem->TgtName) < 0) // feature 134: UTF-8 as a whole
+                            FTPLogMsgCutKeepLineEnd(errText, FTP_REPLYTEXT_SIZE);
                         Logs.LogMessage(LogUID, errText, -1, TRUE);
 
                         PrepareFTPCommand(Oper->GetServerEnc(), buf, FTP_CMDBUF_SIZE, errBuf, 50 + FTP_MAX_PATH,
@@ -219,7 +219,7 @@ void CFTPWorker::HandleEventInWorkingState4(CFTPWorkerEvent event, BOOL& sendQui
                 }
                 else // an error occurred; show it to the user and move on to the next queue item
                 {
-                    CopyStr(errText, 200 + FTP_MAX_PATH, reply, replySize);
+                    CopyStr(errText, FTP_REPLYTEXT_SIZE, reply, replySize);
                     Queue->UpdateItemState(CurItem, sqisFailed, ITEMPR_UNABLETOCWDONLYPATH, NO_ERROR,
                                            SalamanderGeneral->DupStr(errText) /* low memory = the error will be without details */,
                                            Oper);
@@ -275,7 +275,7 @@ void CFTPWorker::HandleEventInWorkingState4(CFTPWorkerEvent event, BOOL& sendQui
                     }
                     else
                     {
-                        CopyStr(errText, 200 + FTP_MAX_PATH, reply, replySize);
+                        CopyStr(errText, FTP_REPLYTEXT_SIZE, reply, replySize);
                         if (CurItem->ForceAction == fqiaUseAutorename) // forced autorename
                         {
                             if (ShouldStop)
@@ -471,7 +471,7 @@ void CFTPWorker::HandleEventInWorkingState4(CFTPWorkerEvent event, BOOL& sendQui
                 }
                 else // an error occurred; show it to the user and move on to the next queue item
                 {
-                    CopyStr(errText, 200 + FTP_MAX_PATH, reply, replySize);
+                    CopyStr(errText, FTP_REPLYTEXT_SIZE, reply, replySize);
                     Queue->UpdateItemState(CurItem, sqisFailed, ITEMPR_UNABLETOCWDONLYPATH, NO_ERROR,
                                            SalamanderGeneral->DupStr(errText) /* low memory = the error will be without details */,
                                            Oper);
@@ -533,8 +533,8 @@ void CFTPWorker::HandleEventInWorkingState4(CFTPWorkerEvent event, BOOL& sendQui
                         {
                             if (!nameExists) // no collision -> try to create the target directory
                             {
-                                if (_snprintf_s(errText, 200 + FTP_MAX_PATH, _TRUNCATE, LoadStrU8(IDS_LOGMSGCREATEDIR), UploadAutorenameNewName) < 0) // feature 134: UTF-8 as a whole
-                                    FTPLogMsgCutKeepLineEnd(errText, 200 + FTP_MAX_PATH);
+                                if (_snprintf_s(errText, FTP_REPLYTEXT_SIZE, _TRUNCATE, LoadStrU8(IDS_LOGMSGCREATEDIR), UploadAutorenameNewName) < 0) // feature 134: UTF-8 as a whole
+                                    FTPLogMsgCutKeepLineEnd(errText, FTP_REPLYTEXT_SIZE);
                                 Logs.LogMessage(LogUID, errText, -1, TRUE);
 
                                 PrepareFTPCommand(Oper->GetServerEnc(), buf, FTP_CMDBUF_SIZE, errBuf, 50 + FTP_MAX_PATH,
@@ -612,7 +612,7 @@ void CFTPWorker::HandleEventInWorkingState4(CFTPWorkerEvent event, BOOL& sendQui
                     }
                     else // no other name can be generated, so report an error
                     {
-                        CopyStr(errText, 200 + FTP_MAX_PATH, reply, replySize);
+                        CopyStr(errText, FTP_REPLYTEXT_SIZE, reply, replySize);
                         Queue->UpdateItemState(CurItem, sqisFailed, ITEMPR_UPLOADCRDIRAUTORENFAILED, NO_ERROR,
                                                SalamanderGeneral->DupStr(errText) /* low memory = the error will be without details */,
                                                Oper);
@@ -687,7 +687,7 @@ void CFTPWorker::HandleEventInWorkingState4(CFTPWorkerEvent event, BOOL& sendQui
                     }
                     else
                     {
-                        CopyStr(errText, 200 + FTP_MAX_PATH, reply, replySize);
+                        CopyStr(errText, FTP_REPLYTEXT_SIZE, reply, replySize);
                         Queue->UpdateItemState(CurItem, sqisFailed, ITEMPR_UNABLETOCWD, NO_ERROR,
                                                SalamanderGeneral->DupStr(errText) /* low memory = the error will be without details */,
                                                Oper);
@@ -738,7 +738,7 @@ void CFTPWorker::HandleEventInWorkingState4(CFTPWorkerEvent event, BOOL& sendQui
                 }
                 else // an error occurred; show it to the user and move on to the next queue item
                 {
-                    CopyStr(errText, 200 + FTP_MAX_PATH, reply, replySize);
+                    CopyStr(errText, FTP_REPLYTEXT_SIZE, reply, replySize);
                     Queue->UpdateItemState(CurItem, sqisFailed, ITEMPR_UNABLETOPWD, NO_ERROR,
                                            SalamanderGeneral->DupStr(errText) /* low memory = the error will be without details */,
                                            Oper);

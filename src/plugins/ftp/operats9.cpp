@@ -599,7 +599,10 @@ CUploadListingsOnServer::AddEmptyListing(const char* path, const char* dirName, 
                                          CUploadListingState listingState, BOOL doNotCheckIfPathIsKnown)
 {
     CUploadPathListing* ret = NULL;
-    char dir[FTP_MAX_PATH];
+    CFTPHeapBuf dirBuf(FTP_MAX_PATH); // feature 528: heap
+    char* dir = dirBuf.Get();
+    if (dir == NULL)
+        return NULL; // the same result as when the listing cannot be allocated
     lstrcpyn(dir, path, FTP_MAX_PATH);
     if (dirName == NULL || FTPPathAppend(pathType, dir, FTP_MAX_PATH, dirName, TRUE))
     {
@@ -688,7 +691,7 @@ void CUploadListingsOnServer::ReportCreateDirs(const char* workPath, CFTPServerP
     int bufSize = newLen + (int)strlen(workPath) + 3; // + an OS/2 drive or a VMS device, see FTPCompleteAbsolutePath()
     if (bufSize < FTP_MAX_PATH)
         bufSize = FTP_MAX_PATH;
-    char* bufs = (char*)malloc(2 * bufSize);
+    char* bufs = (char*)malloc(2 * bufSize + FTP_MAX_PATH);
     if (bufs == NULL)
     {
         TRACE_E(LOW_MEMORY);
@@ -699,7 +702,7 @@ void CUploadListingsOnServer::ReportCreateDirs(const char* workPath, CFTPServerP
     }
     char* cutDir = bufs;
     char* longPath = bufs + bufSize;
-    char path[FTP_MAX_PATH];
+    char* path = bufs + 2 * bufSize; // FTP_MAX_PATH bytes (feature 528)
     if (FTPIsPathRelative(pathType, newDirs))
     { // call ReportCreateDir sequentially for all directories being created
         char* relPath = longPath;
@@ -835,7 +838,13 @@ void CUploadListingsOnServer::ReportDelete(const char* workPath, CFTPServerPathT
     {
         // just in case 'name' is a directory or a link to a directory, invalidate
         // the listing of the path to that directory
-        char path[FTP_MAX_PATH];
+        CFTPHeapBuf pathBuf(FTP_MAX_PATH); // feature 528: heap
+        char* path = pathBuf.Get();
+        if (path == NULL)
+        { // the path cannot be composed: no listing of this server is trusted
+            InvalidateAllListings();
+            return;
+        }
         lstrcpyn(path, workPath, FTP_MAX_PATH);
         if (FTPPathAppend(pathType, path, FTP_MAX_PATH, name, TRUE))
         {
@@ -2029,6 +2038,7 @@ CFTPOpenedFile::CFTPOpenedFile(int myUID, const char* user, const char* host, un
                                const char* path, CFTPServerPathType pathType, const char* name,
                                CFTPFileAccessType accessType)
 {
+    Path = NULL;
     Set(myUID, user, host, port, path, pathType, name, accessType);
 }
 
@@ -2041,7 +2051,8 @@ void CFTPOpenedFile::Set(int myUID, const char* user, const char* host, unsigned
     lstrcpyn(User, user, USER_MAX_SIZE);
     lstrcpyn(Host, host, HOST_MAX_SIZE);
     Port = port;
-    lstrcpyn(Path, path, FTP_MAX_PATH);
+    free(Path);
+    Path = _strdup(path); // feature 528: allocated; the caller checks IsGood()
     PathType = pathType;
     lstrcpyn(Name, name, _countof(Name));
 }
@@ -2121,6 +2132,11 @@ BOOL CFTPOpenedFiles::OpenFTPFile(const char* user, const char* host, unsigned s
         }
         else
             n = new CFTPOpenedFile(uid, user, host, port, path, pathType, name, accessType);
+        if (n != NULL && !n->IsGood()) // feature 528: without its path the file would not be locked
+        {
+            delete n;
+            n = NULL;
+        }
         if (n != NULL)
         {
             OpenedFiles.Add(n);

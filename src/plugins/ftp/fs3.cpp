@@ -270,17 +270,18 @@ CPluginFSInterface::GetSupportedServices()
 
 BOOL CPluginFSInterface::GetChangeDriveOrDisconnectItem(const char* fsName, char*& title, HICON& icon, BOOL& destroyIcon)
 {
-    char txt[FTP_USERPART_SIZE + 50]; // user part + space for the fs-name + space for doubling a few ampersands
+    const int userPartSize = USER_MAX_SIZE + HOST_MAX_SIZE + 50; // "//user@host:port/", no path (feature 528)
+    char txt[2 * (MAX_PATH + userPartSize)];                     // the FS name + the user part + space for doubling the ampersands
     // the text will be the path to the FS (in the Salamander format)
     txt[0] = '\t';
-    sprintf(txt + 1, "%s:", fsName);
+    _snprintf_s(txt + 1, MAX_PATH, _TRUNCATE, "%s:", fsName);
     static char emptyBuff[] = "";
-    MakeUserPart(txt + strlen(txt), FTP_USERPART_SIZE, emptyBuff);
+    MakeUserPart(txt + strlen(txt), userPartSize, emptyBuff);
     int l = (int)strlen(txt);
     if (l > 0 && txt[l - 1] == '/')
         txt[l - 1] = 0; // trim '/' from the end of the path (it must be "relative")
     // double any '&' so that the path prints correctly
-    SalamanderGeneral->DuplicateAmpersands(txt, FTP_USERPART_SIZE + 50);
+    SalamanderGeneral->DuplicateAmpersands(txt, _countof(txt));
     title = SalamanderGeneral->DupStr(txt);
     if (title == NULL)
         return FALSE; // low memory, no item will be added
@@ -489,8 +490,12 @@ BOOL CPluginFSInterface::GetPathForMainWindowTitle(const char* fsName, int mode,
 {
     CFTPServerPathType pathType = ControlConnection != NULL ? ControlConnection->GetFTPServerPathType(Path) : ftpsptUnknown;
     BOOL needFullPath = FALSE;
-    char root[2 * MAX_PATH];
-    char path[FTP_MAX_PATH];
+    CFTPHeapBuf rootBuf(FTP_FULLPATH_SIZE); // feature 528: heap
+    CFTPHeapBuf pathBuf(FTP_MAX_PATH);
+    char* root = rootBuf.Get();
+    char* path = pathBuf.Get();
+    if (root == NULL || path == NULL)
+        return FALSE; // the standard algorithm; also for a text that does not fit 'buf' (never cut)
     if (mode == 1) // "Directory Name Only" mode
     {
         lstrcpyn(path, Path, FTP_MAX_PATH);
@@ -498,7 +503,7 @@ BOOL CPluginFSInterface::GetPathForMainWindowTitle(const char* fsName, int mode,
             pathType = ftpsptUnix;
         if (FTPCutDirectory(pathType, path, FTP_MAX_PATH, buf, bufSize, NULL)) // trimming succeeded
         {
-            return TRUE;
+            return buf[0] != 0; // "" = the name does not fit
         }
         else // it is the root or some other error occurred (unknown path type)
         {
@@ -645,12 +650,11 @@ BOOL CPluginFSInterface::GetPathForMainWindowTitle(const char* fsName, int mode,
             {
                 memmove(trimStart + 3, trimEnd, strlen(trimEnd) + 1);
                 memcpy(trimStart, "...", 3);
-                sprintf(root, "%s:", fsName);
+                _snprintf_s(root, FTP_FULLPATH_SIZE, _TRUNCATE, "%s:", fsName);
                 int len = (int)strlen(root);
-                if (MakeUserPart(root + len, 2 * MAX_PATH - len, path))
+                if (MakeUserPart(root + len, FTP_FULLPATH_SIZE - len, path))
                 {
-                    lstrcpyn(buf, root, bufSize);
-                    return TRUE;
+                    return FTPCopyWholeText(buf, bufSize, root);
                 }
             }
             else
@@ -659,12 +663,11 @@ BOOL CPluginFSInterface::GetPathForMainWindowTitle(const char* fsName, int mode,
     }
     if (needFullPath)
     {
-        sprintf(root, "%s:", fsName);
+        _snprintf_s(root, FTP_FULLPATH_SIZE, _TRUNCATE, "%s:", fsName);
         int len = (int)strlen(root);
-        if (MakeUserPart(root + len, 2 * MAX_PATH - len, Path))
+        if (MakeUserPart(root + len, FTP_FULLPATH_SIZE - len, Path))
         {
-            lstrcpyn(buf, root, bufSize);
-            return TRUE;
+            return FTPCopyWholeText(buf, bufSize, root);
         }
     }
     return FALSE; // the path can be created by the standard algorithm
@@ -682,10 +685,16 @@ void CPluginFSInterface::AcceptChangeOnPathNotification(const char* fsName, cons
     if (isFTP || isFTPS)
     {
         // test whether the user-part paths match or at least share the same prefix
-        char path1[FTP_USERPART_SIZE];
-        char path2[FTP_USERPART_SIZE];
-        lstrcpyn(path1, path + (isFTP ? AssignedFSNameLen : AssignedFSNameLenFTPS) + 1, FTP_USERPART_SIZE);
-        MakeUserPart(path2, FTP_USERPART_SIZE);
+        CFTPHeapBuf path1Buf(FTP_USERPART_SIZE); // feature 528: heap
+        CFTPHeapBuf path2Buf(FTP_USERPART_SIZE);
+        char* path1 = path1Buf.Get();
+        char* path2 = path2Buf.Get();
+        if (path1 == NULL || path2 == NULL ||
+            !FTPCopyWholeText(path1, FTP_USERPART_SIZE, path + (isFTP ? AssignedFSNameLen : AssignedFSNameLenFTPS) + 1) ||
+            !MakeUserPart(path2, FTP_USERPART_SIZE))
+        {
+            return; // a path that does not fit is not in this panel
+        }
         int userLength = FTPGetUserLength(User);
         // feature 410: the same root (connection), or another host name with the same user and port -
         // maybe the same server (feature 341), whose changes this panel must show too
@@ -699,21 +708,22 @@ void CPluginFSInterface::AcceptChangeOnPathNotification(const char* fsName, cons
                 // notification handler did not drop: drop the changed path's ones under this name (FTP and FTPS
                 // variants, as CPluginInterface::AcceptChangeOnPathNotification does for the notified name);
                 // a name that does not fit is skipped (the cache stays, nothing is cut)
-                char viewed[FTP_USERPART_SIZE + 50]; // +50 is reserved for the FS name
+                CFTPHeapBuf viewedBuf(FTP_FULLPATH_SIZE); // feature 528: heap
+                char* viewed = viewedBuf.Get();
                 int i;
-                for (i = 0; i < 2; i++)
+                for (i = 0; viewed != NULL && i < 2; i++)
                 {
                     const char* fsNameAux = i == 0 ? AssignedFSName : AssignedFSNameFTPS;
                     int len = (int)strlen(fsNameAux);
-                    if (len + 1 < (int)sizeof(viewed))
+                    if (len + 1 < FTP_FULLPATH_SIZE)
                     {
                         memcpy(viewed, fsNameAux, len);
                         viewed[len++] = ':';
-                        if (MakeUserPart(viewed + len, (int)sizeof(viewed) - len, NULL, TRUE))
+                        if (MakeUserPart(viewed + len, FTP_FULLPATH_SIZE - len, NULL, TRUE))
                         {
                             len += (int)strlen(viewed + len);
                             int pathLen = (int)strlen(p1);
-                            if (len + pathLen < (int)sizeof(viewed))
+                            if (len + pathLen < FTP_FULLPATH_SIZE)
                             {
                                 memcpy(viewed + len, p1, pathLen + 1);
                                 SalamanderGeneral->RemoveFilesFromCache(viewed);
@@ -789,11 +799,18 @@ void CPluginFSInterface::SendUserFTPCommand(HWND parent)
         dlg.Execute() == IDOK)
     {
         // store the path for which we will report a change after the command is executed
-        char changedPath[2 * MAX_PATH];
+        CFTPHeapBuf changedPathBuf(FTP_FULLPATH_SIZE); // feature 528: heap
+        CFTPHeapBuf newPathBuf(FTP_MAX_PATH);
+        CFTPHeapBuf newUserPartBuf(FTP_USERPART_SIZE);
+        char* changedPath = changedPathBuf.Get();
+        char* newPath = newPathBuf.Get();
+        char* newUserPart = newUserPartBuf.Get();
+        if (changedPath == NULL || newPath == NULL || newUserPart == NULL)
+            return;
         const char* fsName = ControlConnection->GetEncryptControlConnection() == 1 ? AssignedFSNameFTPS : AssignedFSName;
         sprintf(changedPath, "%s:", fsName);
         int len = (int)strlen(changedPath);
-        MakeUserPart(changedPath + len, 2 * MAX_PATH - len);
+        MakeUserPart(changedPath + len, FTP_FULLPATH_SIZE - len); // the current path always fits
 
         char cmdBuf[FTPCOMMAND_MAX_SIZE + 2];
         char logBuf[FTPCOMMAND_MAX_SIZE + 2];
@@ -823,7 +840,6 @@ void CPluginFSInterface::SendUserFTPCommand(HWND parent)
         {
             BOOL run = FALSE;
             BOOL ok = TRUE;
-            char newPath[FTP_MAX_PATH];
             BOOL needChangeDir = reconnected; // after reconnect try to set the working directory again
             if (!reconnected)                 // already connected for some time, verify that the working directory matches 'Path'
             {
@@ -852,12 +868,12 @@ void CPluginFSInterface::SendUserFTPCommand(HWND parent)
                                                               &TotalConnectAttemptNum, NULL, TRUE, NULL);
                 if (ok && !success && Path[0] != 0) // send succeeded, but the server reports an error (+ignore the error for an empty path) -> the user command cannot be sent
                 {                                   // be sent (it may be tied to the current path in the panel)
-                    char errBuf[900 + FTP_MAX_PATH];
+                    char errBuf[900 + FTP_SHOWNPATH_SIZE];
                     // feature 134: UTF-8 template + UTF-8 path + the reply as UTF-8 (at most 700
                     // bytes of 'ftpReplyBuf' were filled for this call)
                     char replyU8[3 * 700];
                     FTPTextToU8(ftpReplyBuf, replyU8, sizeof(replyU8));
-                    _snprintf_s(errBuf, _TRUNCATE, LoadStrU8(IDS_CHANGEWORKPATHERROR), Path, replyU8);
+                    _snprintf_s(errBuf, _TRUNCATE, LoadStrU8(IDS_CHANGEWORKPATHERROR), CFTPShownPath(Path).Text, replyU8);
                     SplU8TrimTornTail(errBuf);
                     SalamanderGeneral->SalMessageBox(parent, errBuf, LoadStr(IDS_FTPERRORTITLE),
                                                      MB_OK | MB_ICONEXCLAMATION);
@@ -890,10 +906,17 @@ void CPluginFSInterface::SendUserFTPCommand(HWND parent)
                         if (ok && !notInPanel && strcmp(newPath, Path) != 0)
                         { // the path changed (+otherwise everything is ok and we are in the panel ("always true")) -> change
                             // the path in the panel (assumption: the server returns the same working path string)
-                            char newUserPart[FTP_USERPART_SIZE];
-                            MakeUserPart(newUserPart, FTP_USERPART_SIZE, newPath);
-                            ChangePathOnlyGetCurPathTime = GetTickCount(); // optimize ChangePath() called right after obtaining the working path
-                            SalamanderGeneral->ChangePanelPathToPluginFS(panel, fsName, newUserPart);
+                            if (FTPServerPathFits(IsFTPS(), User, Host, Port, newPath) &&
+                                MakeUserPart(newUserPart, FTP_USERPART_SIZE, newPath))
+                            {
+                                ChangePathOnlyGetCurPathTime = GetTickCount(); // optimize ChangePath() called right after obtaining the working path
+                                SalamanderGeneral->ChangePanelPathToPluginFS(panel, fsName, newUserPart);
+                            }
+                            else // feature 528: the panel cannot hold the path - it stays where it was
+                            {
+                                SalamanderGeneral->SalMessageBox(parent, LoadStr(IDS_TOOLONGPATH), LoadStr(IDS_FTPERRORTITLE),
+                                                                 MB_OK | MB_ICONEXCLAMATION);
+                            }
                         }
                     }
 

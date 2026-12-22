@@ -57,8 +57,15 @@ void ReleaseFS()
 CPluginFSInterfaceAbstract* WINAPI CPluginInterfaceForFS::OpenFS(const char* fsName, int fsNameIndex)
 {
     CALL_STACK_MESSAGE3("CPluginInterfaceForFS::OpenFS(%s, %d)", fsName, fsNameIndex);
-    ActiveFSCount++;
-    return new CPluginFSInterface;
+    CPluginFSInterface* fs = new CPluginFSInterface;
+    if (fs != NULL && !fs->IsGood()) // feature 528: no memory for the paths
+    {
+        delete fs;
+        fs = NULL;
+    }
+    if (fs != NULL)
+        ActiveFSCount++;
+    return fs;
 }
 
 void WINAPI CPluginInterfaceForFS::CloseFS(CPluginFSInterfaceAbstract* fs)
@@ -83,6 +90,11 @@ void WINAPI CPluginInterfaceForFS::ExecuteChangeDriveMenuItem(int panel)
     CALL_STACK_MESSAGE2("CPluginInterfaceForFS::ExecuteChangeDriveMenuItem(%d)", panel);
 
     CConnectDialog dlg(SalamanderGeneral->GetMsgBoxParent(), panel);
+    if (dlg.Volume.Get() == NULL)
+    {
+        String<char>::Error(IDS_UNDELETE, IDS_LOWMEM);
+        return;
+    }
 
     // connect dialog
     if (dlg.Execute() != IDOK)
@@ -104,7 +116,13 @@ CPluginInterfaceForFS::ExecuteOnFS(int panel, CPluginFSInterfaceAbstract* plugin
     CPluginFSInterface* fs = (CPluginFSInterface*)pluginFS;
     if (isDir) // sub-dir or up-dir
     {
-        char newPath[MAX_PATH];
+        CSalMaxPathBuffer newPath; // feature 528: any length
+        CSalMaxPathBuffer backupPath;
+        if (newPath.Get() == NULL || backupPath.Get() == NULL)
+        {
+            String<char>::Error(IDS_UNDELETE, IDS_LOWMEM);
+            return;
+        }
         strcpy(newPath, fs->Path);
         if (isDir == 2) // up-dir
         {
@@ -123,11 +141,10 @@ CPluginInterfaceForFS::ExecuteOnFS(int panel, CPluginFSInterfaceAbstract* plugin
         else // sub-dir
         {
             // store data for TopIndexMem (backupPath + topIndex)
-            char backupPath[MAX_PATH];
             strcpy(backupPath, newPath);
             int topIndex = SalamanderGeneral->GetPanelTopIndex(panel);
 
-            if (SalamanderGeneral->SalPathAppend(newPath, file.Name, MAX_PATH)) // set path
+            if (SalamanderGeneral->SalPathAppend(newPath, file.Name, newPath.Size())) // set path
             {
                 // change path in panel
                 fs = NULL; // after ChangePanelPathToXXX the pointer could be invalid
@@ -138,6 +155,8 @@ CPluginInterfaceForFS::ExecuteOnFS(int panel, CPluginFSInterfaceAbstract* plugin
                         fs->TopIndexMem.Push(backupPath, topIndex);                       // store top-index for return
                 }
             }
+            else
+                String<char>::Error(IDS_UNDELETE, IDS_PATHTOOLONG);
         }
     }
 }

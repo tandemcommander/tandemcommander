@@ -41,6 +41,40 @@ char* CopyStr(char* buf, int bufSize, const char* txt, int size)
 
 // ****************************************************************************
 
+// feature 528: the name or path of one command in the server's encoding (see FTPU8NameToServer); a long
+// path gets a heap buffer - in a small one the conversion would fail and the path would go out in UTF-8
+class CFTPNameToServer
+{
+private:
+    char Small[3 * MAX_PATH]; // interface 104: UTF-8 name -> server-encoding buffer
+    char* Big;
+
+public:
+    BOOL LowMemory;
+
+    CFTPNameToServer()
+    {
+        Big = NULL;
+        LowMemory = FALSE;
+    }
+    ~CFTPNameToServer() { free(Big); }
+
+    // called once
+    const char* Get(const char* u8, CFTPServerEnc* srv)
+    {
+        int size = u8 != NULL ? 2 * (int)strlen(u8) + 16 : 0; // no code page needs more bytes than that
+        if (size <= (int)sizeof(Small))
+            return FTPU8NameToServer(u8, Small, sizeof(Small), srv);
+        Big = (char*)malloc(size);
+        if (Big == NULL)
+        {
+            LowMemory = TRUE;
+            return "";
+        }
+        return FTPU8NameToServer(u8, Big, size, srv);
+    }
+};
+
 BOOL PrepareFTPCommand(CFTPServerEnc* srv, char* buf, int bufSize, char* logBuf, int logBufSize,
                        CFtpCmdCode ftpCmd, int* cmdLen, ...)
 {
@@ -49,7 +83,7 @@ BOOL PrepareFTPCommand(CFTPServerEnc* srv, char* buf, int bufSize, char* logBuf,
 
     BOOL ret = TRUE;
     int len = 0;
-    char nameBuf[3 * MAX_PATH]; // interface 104: UTF-8 name -> server-encoding buffer (see FTPU8NameToServer)
+    CFTPNameToServer nameToServer;
     if (logBufSize > 0)
         logBuf[0] = 0;
     if (bufSize > 0)
@@ -74,7 +108,7 @@ BOOL PrepareFTPCommand(CFTPServerEnc* srv, char* buf, int bufSize, char* logBuf,
         case ftpcmdChangeWorkingPath:
         {
             char* path = va_arg(args, char*);
-            len = _snprintf_s(buf, bufSize, _TRUNCATE, "CWD %s", FTPU8NameToServer(path, nameBuf, sizeof(nameBuf), srv));
+            len = _snprintf_s(buf, bufSize, _TRUNCATE, "CWD %s", nameToServer.Get(path, srv));
             break;
         }
 
@@ -106,27 +140,27 @@ BOOL PrepareFTPCommand(CFTPServerEnc* srv, char* buf, int bufSize, char* logBuf,
         case ftpcmdDeleteFile:
         {
             char* name = va_arg(args, char*);
-            len = _snprintf_s(buf, bufSize, _TRUNCATE, "DELE %s", FTPU8NameToServer(name, nameBuf, sizeof(nameBuf), srv));
+            len = _snprintf_s(buf, bufSize, _TRUNCATE, "DELE %s", nameToServer.Get(name, srv));
             break;
         }
         case ftpcmdDeleteDir:
         {
             char* name = va_arg(args, char*);
-            len = _snprintf_s(buf, bufSize, _TRUNCATE, "RMD %s", FTPU8NameToServer(name, nameBuf, sizeof(nameBuf), srv));
+            len = _snprintf_s(buf, bufSize, _TRUNCATE, "RMD %s", nameToServer.Get(name, srv));
             break;
         }
         case ftpcmdChangeAttrs:
         {
             int newAttr = va_arg(args, int);
             char* name = va_arg(args, char*);
-            len = _snprintf_s(buf, bufSize, _TRUNCATE, "SITE CHMOD %03o %s", newAttr, FTPU8NameToServer(name, nameBuf, sizeof(nameBuf), srv));
+            len = _snprintf_s(buf, bufSize, _TRUNCATE, "SITE CHMOD %03o %s", newAttr, nameToServer.Get(name, srv));
             break;
         }
         case ftpcmdChangeAttrsQuoted:
         {
             int newAttr = va_arg(args, int);
             char* name = va_arg(args, char*);
-            len = _snprintf_s(buf, bufSize, _TRUNCATE, "SITE CHMOD %03o \"%s\"", newAttr, FTPU8NameToServer(name, nameBuf, sizeof(nameBuf), srv));
+            len = _snprintf_s(buf, bufSize, _TRUNCATE, "SITE CHMOD %03o \"%s\"", newAttr, nameToServer.Get(name, srv));
             break;
         }
         case ftpcmdRestartTransfer:
@@ -135,43 +169,43 @@ BOOL PrepareFTPCommand(CFTPServerEnc* srv, char* buf, int bufSize, char* logBuf,
         case ftpcmdRetrieveFile:
         {
             char* name = va_arg(args, char*);
-            len = _snprintf_s(buf, bufSize, _TRUNCATE, "RETR %s", FTPU8NameToServer(name, nameBuf, sizeof(nameBuf), srv));
+            len = _snprintf_s(buf, bufSize, _TRUNCATE, "RETR %s", nameToServer.Get(name, srv));
             break;
         }
         case ftpcmdStoreFile:
         {
             char* name = va_arg(args, char*);
-            len = _snprintf_s(buf, bufSize, _TRUNCATE, "STOR %s", FTPU8NameToServer(name, nameBuf, sizeof(nameBuf), srv));
+            len = _snprintf_s(buf, bufSize, _TRUNCATE, "STOR %s", nameToServer.Get(name, srv));
             break;
         }
         case ftpcmdAppendFile:
         {
             char* name = va_arg(args, char*);
-            len = _snprintf_s(buf, bufSize, _TRUNCATE, "APPE %s", FTPU8NameToServer(name, nameBuf, sizeof(nameBuf), srv));
+            len = _snprintf_s(buf, bufSize, _TRUNCATE, "APPE %s", nameToServer.Get(name, srv));
             break;
         }
         case ftpcmdCreateDir:
         {
             char* path = va_arg(args, char*);
-            len = _snprintf_s(buf, bufSize, _TRUNCATE, "MKD %s", FTPU8NameToServer(path, nameBuf, sizeof(nameBuf), srv));
+            len = _snprintf_s(buf, bufSize, _TRUNCATE, "MKD %s", nameToServer.Get(path, srv));
             break;
         }
         case ftpcmdRenameFrom:
         {
             char* name = va_arg(args, char*);
-            len = _snprintf_s(buf, bufSize, _TRUNCATE, "RNFR %s", FTPU8NameToServer(name, nameBuf, sizeof(nameBuf), srv));
+            len = _snprintf_s(buf, bufSize, _TRUNCATE, "RNFR %s", nameToServer.Get(name, srv));
             break;
         }
         case ftpcmdRenameTo:
         {
             char* name = va_arg(args, char*);
-            len = _snprintf_s(buf, bufSize, _TRUNCATE, "RNTO %s", FTPU8NameToServer(name, nameBuf, sizeof(nameBuf), srv));
+            len = _snprintf_s(buf, bufSize, _TRUNCATE, "RNTO %s", nameToServer.Get(name, srv));
             break;
         }
         case ftpcmdGetSize:
         {
             char* name = va_arg(args, char*);
-            len = _snprintf_s(buf, bufSize, _TRUNCATE, "SIZE %s", FTPU8NameToServer(name, nameBuf, sizeof(nameBuf), srv));
+            len = _snprintf_s(buf, bufSize, _TRUNCATE, "SIZE %s", nameToServer.Get(name, srv));
             break;
         }
 
@@ -186,7 +220,7 @@ BOOL PrepareFTPCommand(CFTPServerEnc* srv, char* buf, int bufSize, char* logBuf,
     else
         len = -1; // should not happen, just prevention
     // a combined check of the _vsnprintf_s result + add CRLF to the end
-    if (len < 0 || len + 2 >= bufSize)
+    if (len < 0 || len + 2 >= bufSize || nameToServer.LowMemory)
     {
         TRACE_E("PrepareFTPCommand(): Insufficient buffer size: " << bufSize);
         len = 0;

@@ -697,6 +697,10 @@ BOOL CPluginFSInterface::Delete(const char* fsName, int mode, HWND parent, int p
     // SalamanderGeneral->GetConfigParameter(SALCFG_CNFRMSHDIRDEL, &ConfirmOnSystemHiddenDirDelete, 4, NULL);
 
     cancelOrError = TRUE; // pre-set the cancel/error state of the operation
+    CFTPHeapBuf pathBuf(FTP_FULLPATH_SIZE); // feature 528: heap
+    char* path = pathBuf.Get();
+    if (path == NULL)
+        return TRUE; // cancel the operation
     // create the operation object
     CFTPOperation* oper = new CFTPOperation;
     if (oper != NULL)
@@ -711,10 +715,9 @@ BOOL CPluginFSInterface::Delete(const char* fsName, int mode, HWND parent, int p
         if (ControlConnection->InitOperation(oper)) // initialize the server connection using the "control connection"
         {
             oper->SetBasicData(dlgSubjectSrc, (AutodetectSrvType ? NULL : LastServerType));
-            char path[2 * MAX_PATH];
-            sprintf(path, "%s:", fsName);
+            _snprintf_s(path, FTP_FULLPATH_SIZE, _TRUNCATE, "%s:", fsName);
             int pathLen = (int)strlen(path);
-            MakeUserPart(path + pathLen, 2 * MAX_PATH - pathLen);
+            MakeUserPart(path + pathLen, FTP_FULLPATH_SIZE - pathLen); // the current path always fits (it was cut to 2 * MAX_PATH)
             CFTPServerPathType pathType = ControlConnection->GetFTPServerPathType(Path);
             oper->SetOperationDelete(path, FTPGetPathDelimiter(pathType), TRUE, selectedDirs > 0,
                                      Config.OperationsNonemptyDirDel, Config.OperationsHiddenFileDel,
@@ -915,6 +918,17 @@ BOOL CPluginFSInterface::CopyOrMoveFromFS(BOOL copy, int mode, const char* fsNam
                                           char* targetPath, BOOL& operationMask,
                                           BOOL& cancelOrHandlePath, HWND dropTarget)
 {
+    // the old method: 'targetPath' has 2 * MAX_PATH bytes
+    return CopyOrMoveFromFSEx(copy, mode, fsName, parent, panel, selectedFiles, selectedDirs,
+                              targetPath, 2 * MAX_PATH, operationMask, cancelOrHandlePath, dropTarget);
+}
+
+// interface 113 (feature 528)
+BOOL CPluginFSInterface::CopyOrMoveFromFSEx(BOOL copy, int mode, const char* fsName, HWND parent,
+                                            int panel, int selectedFiles, int selectedDirs,
+                                            char* targetPath, int targetPathSize, BOOL& operationMask,
+                                            BOOL& cancelOrHandlePath, HWND dropTarget)
+{
     CALL_STACK_MESSAGE7("CPluginFSInterface::CopyOrMoveFromFS(%d, %d, %s, , %d, %d, %d, , , ,)",
                         copy, mode, fsName, panel, selectedFiles, selectedDirs);
 
@@ -949,7 +963,7 @@ BOOL CPluginFSInterface::CopyOrMoveFromFS(BOOL copy, int mode, const char* fsNam
 
     if (mode == 1 && targetPath[0] != 0) // only when opening the dialog for the first time and a target path is selected
     {
-        SalamanderGeneral->SalPathAppend(targetPath, "*.*", 2 * MAX_PATH);
+        SalamanderGeneral->SalPathAppend(targetPath, "*.*", targetPathSize);
         SalamanderGeneral->SetUserWorkedOnPanelPath(PANEL_TARGET); // default action = work with the path in the target panel
     }
     if (mode != 3 && mode != 5)
@@ -957,7 +971,7 @@ BOOL CPluginFSInterface::CopyOrMoveFromFS(BOOL copy, int mode, const char* fsNam
         char** history;
         int historyCount;
         SalamanderGeneral->GetStdHistoryValues(SALHIST_COPYMOVETGT, &history, &historyCount);
-        CCopyMoveDlg dlg(parent, targetPath, 2 * MAX_PATH, LoadStr(copy ? IDS_COPYTITLE : IDS_MOVETITLE),
+        CCopyMoveDlg dlg(parent, targetPath, targetPathSize, LoadStr(copy ? IDS_COPYTITLE : IDS_MOVETITLE),
                          subject, history, historyCount, copy ? IDD_COPYMOVEDLG : IDH_MOVEDLG);
         INT_PTR res = dlg.Execute();
         UpdateWindow(SalamanderGeneral->GetMainWindowHWND()); // so the user does not have to watch the rest of the dialog for the whole operation
@@ -989,12 +1003,12 @@ BOOL CPluginFSInterface::CopyOrMoveFromFS(BOOL copy, int mode, const char* fsNam
             if (targetPath[0] != 0 && targetPath[1] == ':' ||   // disk path (C:\path)
                 targetPath[0] == '\\' && targetPath[1] == '\\') // UNC path (\\server\share\path)
             {                                                   // add a trailing backslash so it is a path in every case ('mode'==5 always provides a path)
-                SalamanderGeneral->SalPathAddBackslash(targetPath, MAX_PATH);
+                SalamanderGeneral->SalPathAddBackslash(targetPath, targetPathSize);
             }
             lstrcpyn(subject, LoadStr(IDS_FTPERRORTITLE), MAX_PATH + 200);
             if (SalamanderGeneral->SalParsePath(parent, targetPath, type, isDir, secondPart,
                                                 subject, NULL, FALSE,
-                                                NULL, NULL, NULL, 2 * MAX_PATH))
+                                                NULL, NULL, NULL, targetPathSize))
             {
                 switch (type)
                 {
@@ -1042,6 +1056,14 @@ BOOL CPluginFSInterface::CopyOrMoveFromFS(BOOL copy, int mode, const char* fsNam
             opMask++;
         }
 
+        CFTPHeapBuf pathBuf(FTP_FULLPATH_SIZE); // feature 528: heap
+        char* path = pathBuf.Get();
+        if (path == NULL)
+        {
+            cancelOrHandlePath = TRUE;
+            return TRUE; // cancel the operation
+        }
+
         BOOL success = FALSE; // pre-set the cancel/error state of the operation
         // create the operation object
         CFTPOperation* oper = new CFTPOperation;
@@ -1057,10 +1079,9 @@ BOOL CPluginFSInterface::CopyOrMoveFromFS(BOOL copy, int mode, const char* fsNam
             if (ControlConnection->InitOperation(oper)) // initialize the connection to the server based on the "control connection"
             {
                 oper->SetBasicData(dlgSubjectSrc, (AutodetectSrvType ? NULL : LastServerType));
-                char path[2 * MAX_PATH];
-                sprintf(path, "%s:", fsName);
+                _snprintf_s(path, FTP_FULLPATH_SIZE, _TRUNCATE, "%s:", fsName);
                 int pathLen = (int)strlen(path);
-                MakeUserPart(path + pathLen, 2 * MAX_PATH - pathLen);
+                MakeUserPart(path + pathLen, FTP_FULLPATH_SIZE - pathLen); // the current path always fits (it was cut to 2 * MAX_PATH)
                 char asciiFileMasks[MAX_GROUPMASK];
                 Config.ASCIIFileMasks->GetMasksString(asciiFileMasks);
                 CFTPServerPathType pathType = ControlConnection->GetFTPServerPathType(Path);

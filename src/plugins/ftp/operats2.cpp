@@ -324,6 +324,11 @@ CFTPOperation::AllocNewWorker()
     if (ret == NULL)
         TRACE_E(LOW_MEMORY);
     HANDLES(LeaveCriticalSection(&OperCritSect));
+    if (ret != NULL && !ret->HasBuffers()) // feature 528: low memory
+    {
+        DeleteSocket(ret);
+        ret = NULL;
+    }
     return ret;
 }
 
@@ -1969,7 +1974,10 @@ BOOL CFTPOperation::CanMakeChangesOnPath(const char* user, const char* host, uns
                                          int userLength)
 {
     CALL_STACK_MESSAGE1("CFTPOperation::CanMakeChangesOnPath()");
-    char buf[FTP_USERPART_SIZE];
+    CFTPHeapBuf bufMem(FTP_USERPART_SIZE); // feature 528: heap
+    char* buf = bufMem.Get();
+    if (buf == NULL)
+        return TRUE; // cannot be told: the careful answer
     BOOL ret = FALSE;
     HANDLES(EnterCriticalSection(&OperCritSect));
     if (SrcPathCanChange)
@@ -2038,7 +2046,10 @@ BOOL CFTPOperation::IsUploadingToServer(const char* user, const char* host, unsi
                                         int userLength)
 {
     CALL_STACK_MESSAGE1("CFTPOperation::IsUploadingToServer()");
-    char buf[FTP_USERPART_SIZE];
+    CFTPHeapBuf bufMem(FTP_USERPART_SIZE); // feature 528: heap
+    char* buf = bufMem.Get();
+    if (buf == NULL)
+        return TRUE; // cannot be told: the careful answer
     BOOL ret = FALSE;
     HANDLES(EnterCriticalSection(&OperCritSect));
 

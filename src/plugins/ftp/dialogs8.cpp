@@ -646,11 +646,11 @@ void CConnectAdvancedDlg::Transfer(CTransferInfo& ti)
     }
     ti.EditLine(IDC_CONNECTTOPORT, Server->Port);
     if (ti.Type == ttDataToWindow)
-        ti.EditLine(IDE_INITFTPCOMMANDS, HandleNULLStr(Server->InitFTPCommands), FTP_MAX_PATH);
+        ti.EditLine(IDE_INITFTPCOMMANDS, HandleNULLStr(Server->InitFTPCommands), FTP_INITCMDS_SIZE);
     else
     {
-        char initFTPCommands[FTP_MAX_PATH];
-        ti.EditLine(IDE_INITFTPCOMMANDS, initFTPCommands, FTP_MAX_PATH);
+        char initFTPCommands[FTP_INITCMDS_SIZE];
+        ti.EditLine(IDE_INITFTPCOMMANDS, initFTPCommands, FTP_INITCMDS_SIZE);
         UpdateStr(Server->InitFTPCommands, initFTPCommands);
     }
 

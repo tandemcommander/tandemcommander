@@ -1574,10 +1574,12 @@ int CFTPQueue::SolveErrorOnItem(HWND parent, int UID, CFTPOperation* oper)
     CALL_STACK_MESSAGE1("CFTPQueue::SolveErrorOnItem()");
 
     int openDlgWithID = 0;
-    char ftpPath[FTP_MAX_PATH];
-    ftpPath[0] = 0;
-    char ftpName[FTP_MAX_PATH];
-    ftpName[0] = 0;
+    CFTPHeapBuf ftpPathBuf(FTP_MAX_PATH); // feature 528: heap
+    CFTPHeapBuf ftpNameBuf(FTP_MAX_PATH);
+    char* ftpPath = ftpPathBuf.Get();
+    char* ftpName = ftpNameBuf.Get();
+    if (ftpPath == NULL || ftpName == NULL)
+        return -2; // low memory: nothing changed
     char diskPath[MAX_PATH];
     diskPath[0] = 0;
     char diskName[MAX_PATH];

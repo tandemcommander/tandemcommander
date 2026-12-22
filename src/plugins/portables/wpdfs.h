@@ -66,6 +66,22 @@ public:
     virtual BOOL WINAPI QuickRename(const char* fsName, int mode, HWND parent, CFileData& file, BOOL isDir,
                                     char* newName, BOOL& cancel) override;
 
+    // feature 528 (interface 113): the same with the size of the text buffer; the methods above call them
+    virtual BOOL WINAPI CopyOrMoveFromFSEx(BOOL copy, int mode, const char* fsName, HWND parent, int panel,
+                                           int selectedFiles, int selectedDirs, char* targetPath, int targetPathSize,
+                                           BOOL& operationMask, BOOL& cancelOrHandlePath, HWND dropTarget) override;
+
+    virtual BOOL WINAPI CopyOrMoveFromDiskToFSEx(BOOL copy, int mode, const char* fsName, HWND parent,
+                                                 const char* sourcePath, SalEnumSelection2 next, void* nextParam,
+                                                 int sourceFiles, int sourceDirs, char* targetPath, int targetPathSize,
+                                                 BOOL* invalidPathOrCancel) override;
+
+    virtual BOOL WINAPI CreateDirEx(const char* fsName, int mode, HWND parent, char* newName, int newNameSize,
+                                    BOOL& cancel) override;
+
+    virtual BOOL WINAPI QuickRenameEx(const char* fsName, int mode, HWND parent, CFileData& file, BOOL isDir,
+                                      char* newName, int newNameSize, BOOL& cancel) override;
+
     static PCTSTR SUGGESTED_NAME;
 };
 

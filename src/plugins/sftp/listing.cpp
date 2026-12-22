@@ -100,7 +100,10 @@ BOOL CSFTPListingData::FillFileData(CFileData& file, const CSFTPDirEntry* entry,
 
     // name (UTF-8, sanitized) allocated on Salamander's heap
     char sane[3 * 256];
+    // (a longer name - no real file system has one - is shown shortened, at a whole character; every
+    // operation uses RealName)
     SanitizeUTF8(entry->Name, sane, sizeof(sane));
+    SplU8TrimTornTail(sane);
     int nameLen = (int)strlen(sane);
     file.Name = (char*)SalamanderGeneral->Alloc(nameLen + 1);
     if (file.Name == NULL)
@@ -307,6 +310,7 @@ BOOL WINAPI CSFTPListingData::GetInfoLineContent(int panel, const CFileData* fil
         size_t l = strlen(line);
         _snprintf_s(line + l, sizeof(line) - l, _TRUNCATE, " -> %s", d->LinkTarget);
     }
+    SplU8TrimTornTail(line); // shown only: a long link target is cut at a whole character
     lstrcpynA(buffer, line, 1000);
     hotTextsCount = 0;
     return TRUE;

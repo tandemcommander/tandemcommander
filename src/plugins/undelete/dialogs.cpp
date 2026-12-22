@@ -302,7 +302,8 @@ INT_PTR CCopyProgressDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 CConnectDialog::CConnectDialog(HWND parent, int panel)
     : CDialog(HLanguage, IDD_CONNECT, IDD_CONNECT, parent)
 {
-    Volume[0] = 0;
+    if (Volume.Get() != NULL)
+        Volume[0] = 0;
     hDrivesImg = NULL;
     Panel = panel;
 }
@@ -427,11 +428,13 @@ void CConnectDialog::InitDrives()
 
     // get info about current panel and focused item
     int sourcePanelType;
-    char sourcePanelPath[MAX_PATH];
+    CSalMaxPathBuffer sourcePanelPath; // feature 528: any length
+    if (sourcePanelPath.Get() == NULL)
+        return;
     char* archiveOrFS = NULL;
     sourcePanelPath[0] = 0;
     sourcePanelPath[1] = 0;
-    BOOL ret = SalamanderGeneral->GetPanelPath(Panel, sourcePanelPath, MAX_PATH, &sourcePanelType, &archiveOrFS);
+    BOOL ret = SalamanderGeneral->GetPanelPath(Panel, sourcePanelPath, sourcePanelPath.Size(), &sourcePanelType, &archiveOrFS);
     if (ret)
     {
         switch (sourcePanelType)
@@ -444,12 +447,8 @@ void CConnectDialog::InitDrives()
             const CFileData* data = SalamanderGeneral->GetPanelFocusedItem(Panel, &isDir);
             if (data && !isDir)
             {
-                size_t len = MAX_PATH - strlen(sourcePanelPath);
-                if (len - 1 > data->NameLen)
+                if (SalamanderGeneral->SalPathAppend(sourcePanelPath, data->Name, sourcePanelPath.Size()))
                 {
-                    strcat(sourcePanelPath, "\\");
-                    strncat(sourcePanelPath, data->Name, len - 1);
-                    sourcePanelPath[MAX_PATH - 1] = 0;
                     SetDlgItemTextU8(HWindow, IDC_EDIT_IMAGE, sourcePanelPath); // feature 104
                 }
             }
@@ -556,14 +555,16 @@ BOOL CConnectDialog::OnDialogOK()
     if (BST_CHECKED == SendMessage(GetDlgItem(HWindow, IDC_CHECK_IMAGE), BM_GETCHECK, 0, 0))
     {
         // disk image
-        char image[MAX_PATH];
-        if (!GetDlgItemTextU8(HWindow, IDC_EDIT_IMAGE, image, MAX_PATH)) // feature 104: refused, Volume kept
+        CSalMaxPathBuffer image; // feature 528: any length
+        if (image.Get() == NULL)
+            return String<char>::Error(IDS_UNDELETE, IDS_LOWMEM);
+        if (!GetDlgItemTextU8(HWindow, IDC_EDIT_IMAGE, image, image.Size())) // feature 104: refused, Volume kept
         {
             SplShowNameTooLong(HWindow, String<char>::LoadStr(IDS_UNDELETE));
             SendMessage(HWindow, WM_NEXTDLGCTL, (WPARAM)GetDlgItem(HWindow, IDC_EDIT_IMAGE), TRUE);
             return FALSE;
         }
-        lstrcpyn(Volume, image, MAX_PATH);
+        strcpy(Volume, image); // the same size
 
         // reset the volume if the image file does not exist
         DWORD attr = SalamanderGeneral->SalGetFileAttributes(Volume);
@@ -606,8 +607,9 @@ BOOL CConnectDialog::OnDialogOK()
 
         // append current path, if current drive is selected
         int sourcePanelType;
-        char sourcePanelPath[MAX_PATH];
-        BOOL ret = SalamanderGeneral->GetPanelPath(Panel, sourcePanelPath, MAX_PATH, &sourcePanelType, NULL);
+        CSalMaxPathBuffer sourcePanelPath; // feature 528: any length
+        BOOL ret = sourcePanelPath.Get() != NULL &&
+                   SalamanderGeneral->GetPanelPath(Panel, sourcePanelPath, sourcePanelPath.Size(), &sourcePanelType, NULL);
         if (ret && sourcePanelType == PATH_TYPE_WINDOWS)
         {
             // if mount points are supported, check if we are on the correct volume
@@ -831,7 +833,8 @@ INT_PTR CRestoreDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         if (Parent != NULL)
             SalamanderGeneral->MultiMonCenterWindow(HWindow, Parent, TRUE);
 
-        SalamanderGeneral->GetPanelPath(PANEL_TARGET, path, MAX_PATH, NULL, NULL);
+        if (!SalamanderGeneral->GetPanelPath(PANEL_TARGET, path, MAX_PATH, NULL, NULL))
+            path[0] = 0; // feature 528 (on the way): a longer path is not proposed (the buffer was shown as it was)
         SetDlgItemTextU8(HWindow, IDC_EDIT_TARGET, path); // feature 104: a UTF-8 panel path
 
         int files, dirs;

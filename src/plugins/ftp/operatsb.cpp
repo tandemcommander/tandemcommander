@@ -210,8 +210,8 @@ void CFTPWorker::HandleEventInWorkingState5(CFTPWorkerEvent event, BOOL& sendQui
             {
             case fwssWorkStartWork: // determine the state of the target directory
             {
-                if (_snprintf_s(errText, 200 + FTP_MAX_PATH, _TRUNCATE, LoadStrU8(IDS_LOGMSGUPLOADFILE), curItem->Name) < 0) // feature 134: UTF-8 as a whole
-                    FTPLogMsgCutKeepLineEnd(errText, 200 + FTP_MAX_PATH);
+                if (_snprintf_s(errText, FTP_REPLYTEXT_SIZE, _TRUNCATE, LoadStrU8(IDS_LOGMSGUPLOADFILE), curItem->Name) < 0) // feature 134: UTF-8 as a whole
+                    FTPLogMsgCutKeepLineEnd(errText, FTP_REPLYTEXT_SIZE);
                 Logs.LogMessage(LogUID, errText, -1, TRUE);
 
                 if (ShouldStop)
@@ -324,8 +324,8 @@ void CFTPWorker::HandleEventInWorkingState5(CFTPWorkerEvent event, BOOL& sendQui
                 CFTPServerPathType type = Oper->GetFTPServerPathType(ftpPath);
                 if (FTPPathAppend(type, ftpPath, FTP_MAX_PATH, curItem->TgtName, TRUE))
                 { // we have the path; send CWD to the server into the directory being examined
-                    if (_snprintf_s(errText, 200 + FTP_MAX_PATH, _TRUNCATE, LoadStrU8(IDS_LOGMSGRESOLVINGLINK), ftpPath) < 0) // feature 134: UTF-8 as a whole
-                        FTPLogMsgCutKeepLineEnd(errText, 200 + FTP_MAX_PATH);
+                    if (_snprintf_s(errText, FTP_REPLYTEXT_SIZE, _TRUNCATE, LoadStrU8(IDS_LOGMSGRESOLVINGLINK), CFTPShownPath(ftpPath).Text) < 0) // feature 134: UTF-8 as a whole
+                        FTPLogMsgCutKeepLineEnd(errText, FTP_REPLYTEXT_SIZE);
                     Logs.LogMessage(LogUID, errText, -1, TRUE);
 
                     PrepareFTPCommand(Oper->GetServerEnc(), buf, FTP_CMDBUF_SIZE, errBuf, 50 + FTP_MAX_PATH,
@@ -367,7 +367,7 @@ void CFTPWorker::HandleEventInWorkingState5(CFTPWorkerEvent event, BOOL& sendQui
                     }
                     else // an error occurred; report it to the user and move on to the next queue item
                     {
-                        CopyStr(errText, 200 + FTP_MAX_PATH, reply, replySize);
+                        CopyStr(errText, FTP_REPLYTEXT_SIZE, reply, replySize);
                         Queue->UpdateItemState(CurItem, sqisFailed, ITEMPR_UNABLETORESOLVELNK, NO_ERROR,
                                                SalamanderGeneral->DupStr(errText) /* low memory = the error will have no details */,
                                                Oper);
@@ -710,7 +710,7 @@ void CFTPWorker::HandleEventInWorkingState5(CFTPWorkerEvent event, BOOL& sendQui
                     }
                     else // an error occurred; report it to the user and move on to the next queue item
                     {
-                        CopyStr(errText, 200 + FTP_MAX_PATH, reply, replySize);
+                        CopyStr(errText, FTP_REPLYTEXT_SIZE, reply, replySize);
                         Queue->UpdateItemState(CurItem, sqisFailed, ITEMPR_UNABLETOCWDONLYPATH, NO_ERROR,
                                                SalamanderGeneral->DupStr(errText) /* low memory = the error will have no details */,
                                                Oper);
@@ -1141,10 +1141,10 @@ void CFTPWorker::HandleEventInWorkingState5(CFTPWorkerEvent event, BOOL& sendQui
                 // features 134, 527: UTF-8 as a whole
                 char num[SAL_SHORTTEXT_U8];
                 SalamanderGeneral->PrintDiskSizeU8(num, _countof(num), OpenedInFileSize, 2);
-                if (_snprintf_s(errText, 200 + FTP_MAX_PATH, _TRUNCATE,
+                if (_snprintf_s(errText, FTP_REPLYTEXT_SIZE, _TRUNCATE,
                                 LoadStrU8(SubState == fwssWorkUploadTestFileSizeOK ? (curItem->AsciiTransferMode ? IDS_LOGMSGUPLOADISCOMPL2 : IDS_LOGMSGUPLOADISCOMPL) : (curItem->AsciiTransferMode ? IDS_LOGMSGUPLOADISNOTCOMPL2 : IDS_LOGMSGUPLOADISNOTCOMPL)),
                                 curItem->TgtName, num) < 0)
-                    FTPLogMsgCutKeepLineEnd(errText, 200 + FTP_MAX_PATH);
+                    FTPLogMsgCutKeepLineEnd(errText, FTP_REPLYTEXT_SIZE);
                 Logs.LogMessage(LogUID, errText, -1, TRUE);
 
                 Queue->UpdateForceAction(CurItem, fqiaNone); // the forced action no longer applies
@@ -1665,7 +1665,7 @@ void CFTPWorker::HandleEventInWorkingState5(CFTPWorkerEvent event, BOOL& sendQui
                                 {
                                     // feature 134: the proxy error text is UTF-8 (it may hold the host name) -
                                     // the sentence is UTF-8 as a whole (it goes to the status column and to the log)
-                                    char prxErrU8[3 * (50 + FTP_MAX_PATH)];
+                                    char prxErrU8[3 * FTP_ERRTEXT_SIZE];
                                     FTPTextToU8(errBuf, prxErrU8, _countof(prxErrU8));
                                     _snprintf_s(ErrorDescr, _TRUNCATE, LoadStrU8(IDS_LOGMSGDATCONERROR), prxErrU8);
                                     SplU8TrimTornTail(ErrorDescr);
@@ -1700,7 +1700,7 @@ void CFTPWorker::HandleEventInWorkingState5(CFTPWorkerEvent event, BOOL& sendQui
                             lstrcpyn(ErrorDescr, LoadStr(IDS_PREPACTDATACONTIMEOUT), FTPWORKER_ERRDESCR_BUFSIZE);
                         else
                         {
-                            char prxErrU8[3 * (50 + FTP_MAX_PATH)]; // feature 134: UTF-8 as a whole, see above
+                            char prxErrU8[3 * FTP_ERRTEXT_SIZE]; // feature 134: UTF-8 as a whole, see above
                             FTPTextToU8(errBuf, prxErrU8, _countof(prxErrU8));
                             _snprintf_s(ErrorDescr, _TRUNCATE, LoadStrU8(IDS_LOGMSGDATCONERROR), prxErrU8);
                             SplU8TrimTornTail(ErrorDescr);
@@ -1800,8 +1800,8 @@ void CFTPWorker::HandleEventInWorkingState5(CFTPWorkerEvent event, BOOL& sendQui
 
                     if (UploadType == utAutorename)
                     {
-                        if (_snprintf_s(errText, 200 + FTP_MAX_PATH, _TRUNCATE, LoadStrU8(IDS_LOGMSGUPLOADRENFILE), curItem->RenamedName) < 0) // feature 134: UTF-8 as a whole
-                            FTPLogMsgCutKeepLineEnd(errText, 200 + FTP_MAX_PATH);
+                        if (_snprintf_s(errText, FTP_REPLYTEXT_SIZE, _TRUNCATE, LoadStrU8(IDS_LOGMSGUPLOADRENFILE), curItem->RenamedName) < 0) // feature 134: UTF-8 as a whole
+                            FTPLogMsgCutKeepLineEnd(errText, FTP_REPLYTEXT_SIZE);
                         Logs.LogMessage(LogUID, errText, -1, TRUE);
                     }
 
@@ -2012,7 +2012,7 @@ void CFTPWorker::HandleEventInWorkingState5(CFTPWorkerEvent event, BOOL& sendQui
                                                         }
                                                         else // we no longer know what other name can be generated, so report an error
                                                         {
-                                                            CopyStr(errText, 200 + FTP_MAX_PATH, reply, replySize);
+                                                            CopyStr(errText, FTP_REPLYTEXT_SIZE, reply, replySize);
                                                             Queue->UpdateItemState(CurItem, sqisFailed, ITEMPR_UPLOADFILEAUTORENFAILED, NO_ERROR,
                                                                                    SalamanderGeneral->DupStr(errText) /* low memory = the error will have no details */,
                                                                                    Oper);
@@ -2020,7 +2020,7 @@ void CFTPWorker::HandleEventInWorkingState5(CFTPWorkerEvent event, BOOL& sendQui
                                                     }
                                                     else
                                                     {
-                                                        CopyStr(errText, 200 + FTP_MAX_PATH, reply, replySize);
+                                                        CopyStr(errText, FTP_REPLYTEXT_SIZE, reply, replySize);
                                                         if (CurItem->ForceAction == fqiaUseAutorename) // forced autorename
                                                         {
                                                             canClearForceAction = FALSE;
@@ -2092,17 +2092,17 @@ void CFTPWorker::HandleEventInWorkingState5(CFTPWorkerEvent event, BOOL& sendQui
                                                     else
                                                     {
                                                         if (dataSSLErrorOccured != SSLCONERR_NOERROR)
-                                                            lstrcpyn(errText, LoadStr(IDS_ERRDATACONSSLCONNECTERROR), 200 + FTP_MAX_PATH);
+                                                            lstrcpyn(errText, LoadStr(IDS_ERRDATACONSSLCONNECTERROR), FTP_REPLYTEXT_SIZE);
                                                         else
                                                         {
                                                             errText[0] = 0;
                                                             if (FTP_DIGIT_1(replyCode) != FTP_D1_SUCCESS)
                                                             { // if we do not have a network error description from the server, use the system description
-                                                                CopyStr(errText, 200 + FTP_MAX_PATH, reply, replySize);
+                                                                CopyStr(errText, FTP_REPLYTEXT_SIZE, reply, replySize);
                                                             }
 
                                                             if (errText[0] == 0 && errBuf[0] != 0) // try to get the error text from the proxy server
-                                                                lstrcpyn(errText, errBuf, 200 + FTP_MAX_PATH);
+                                                                lstrcpyn(errText, errBuf, FTP_REPLYTEXT_SIZE);
                                                         }
 
                                                         // an error occurred on the item, record this state in it

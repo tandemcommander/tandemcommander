@@ -1280,6 +1280,12 @@ protected:
     int ReadBytesAllocatedSize; // allocated size of the 'ReadBytes' buffer
 
     CDataConnectionSocket* WorkerDataCon;             // NULL; otherwise, the data connection currently used by this worker (see WorkerDataConState for its state)
+    // feature 528: buffers of HandleEvent() and HandleEventInWorkingState() (100 KB each: not on the stack of the
+    // sockets thread); used only there and only from CSocket::SocketCritSect
+    CFTPHeapBuf CmdBuf;  // FTP_CMDBUF_SIZE: the command to send
+    CFTPHeapBuf LogBuf;  // 50 + FTP_MAX_PATH: the command for the log, error texts
+    CFTPHeapBuf PathBuf; // FTP_MAX_PATH: a composed path on the server
+
     CUploadDataConnectionSocket* WorkerUploadDataCon; // NULL; otherwise, the data connection currently used by this worker for upload (state: see WorkerDataConState)
 
     // critical section for accessing the data part of the object (data for display in dialogs)
@@ -1381,6 +1387,9 @@ public:
     CFTPWorker(CFTPOperation* oper, CFTPQueue* queue, const char* host, unsigned short port,
                const char* user);
     ~CFTPWorker();
+
+    // feature 528: FALSE = low memory in the constructor, the worker must not be used
+    BOOL HasBuffers() { return CmdBuf.Get() != NULL && LogBuf.Get() != NULL && PathBuf.Get() != NULL; }
 
     // returns ID (in the WorkerCritSect critical section)
     int GetID();
@@ -3479,7 +3488,7 @@ protected:
     char User[USER_MAX_SIZE];    // user-name (kept for diagnostics; not part of the identity, feature 348)
     char Host[HOST_MAX_SIZE];    // host-address (kept for diagnostics; not part of the identity, feature 347)
     unsigned short Port;         // port on which the FTP server runs (kept for diagnostics; not part of the identity, feature 348)
-    char Path[FTP_MAX_PATH];     // path to the opened file (local on the server)
+    char* Path;                  // allocated path to the opened file (local on the server); NULL = low memory (feature 528)
     CFTPServerPathType PathType; // type of the cached path
     char Name[FTP_MAX_NAME_U8 + 1]; // name of the opened file (feature 215: whole - a cut one never matched)
 
@@ -3487,6 +3496,11 @@ public:
     CFTPOpenedFile(int myUID, const char* user, const char* host, unsigned short port,
                    const char* path, CFTPServerPathType pathType, const char* name,
                    CFTPFileAccessType accessType);
+    ~CFTPOpenedFile() { free(Path); }
+    CFTPOpenedFile(const CFTPOpenedFile&) = delete;
+    CFTPOpenedFile& operator=(const CFTPOpenedFile&) = delete;
+
+    BOOL IsGood() { return Path != NULL; } // feature 528: FALSE = low memory, the object must not be used
 
     // sets data into the object
     void Set(int myUID, const char* user, const char* host, unsigned short port,

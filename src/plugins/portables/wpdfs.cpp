@@ -144,6 +144,15 @@ BOOL WINAPI CWpdFS::CopyOrMoveFromFS(BOOL copy, int mode, const char* fsName, HW
                                      int selectedFiles, int selectedDirs, char* targetPath,
                                      BOOL& operationMask, BOOL& cancelOrHandlePath, HWND dropTarget)
 {
+    return CopyOrMoveFromFSEx(copy, mode, fsName, parent, panel, selectedFiles, selectedDirs, targetPath,
+                              2 * MAX_PATH, operationMask, cancelOrHandlePath, dropTarget);
+}
+
+BOOL WINAPI CWpdFS::CopyOrMoveFromFSEx(BOOL copy, int mode, const char* fsName, HWND parent, int panel,
+                                       int selectedFiles, int selectedDirs, char* targetPath, int targetPathSize,
+                                       BOOL& operationMask, BOOL& cancelOrHandlePath, HWND dropTarget)
+{
+    UNREFERENCED_PARAMETER(targetPathSize); // 'targetPath' is only read and emptied (feature 528)
     UNREFERENCED_PARAMETER(fsName);
     UNREFERENCED_PARAMETER(dropTarget);
     operationMask = FALSE; // a target is a folder; no rename masks
@@ -195,6 +204,15 @@ BOOL WINAPI CWpdFS::CopyOrMoveFromDiskToFS(BOOL copy, int mode, const char* fsNa
                                            int sourceFiles, int sourceDirs, char* targetPath,
                                            BOOL* invalidPathOrCancel)
 {
+    return CopyOrMoveFromDiskToFSEx(copy, mode, fsName, parent, sourcePath, next, nextParam, sourceFiles,
+                                    sourceDirs, targetPath, 2 * MAX_PATH, invalidPathOrCancel);
+}
+
+BOOL WINAPI CWpdFS::CopyOrMoveFromDiskToFSEx(BOOL copy, int mode, const char* fsName, HWND parent,
+                                             const char* sourcePath, SalEnumSelection2 next, void* nextParam,
+                                             int sourceFiles, int sourceDirs, char* targetPath, int targetPathSize,
+                                             BOOL* invalidPathOrCancel)
+{
     UNREFERENCED_PARAMETER(sourceFiles);
     UNREFERENCED_PARAMETER(sourceDirs);
     if (invalidPathOrCancel != nullptr)
@@ -204,7 +222,7 @@ BOOL WINAPI CWpdFS::CopyOrMoveFromDiskToFS(BOOL copy, int mode, const char* fsNa
         if (!HasCurrentPath())
             return FALSE;
         std::string p = std::string(fsName) + ":" + GetCurrentPath().GetString();
-        if (p.size() >= 2 * MAX_PATH) // never offered cut
+        if (p.size() >= (size_t)targetPathSize) // never offered cut
         {
             targetPath[0] = 0;
             return FALSE;
@@ -218,12 +236,12 @@ BOOL WINAPI CWpdFS::CopyOrMoveFromDiskToFS(BOOL copy, int mode, const char* fsNa
     case swtpNotOurs:
         return FALSE; // another file system takes it
     case swtpBadMask:
-        WpdMessage(parent, WpdFormat(IDS_ERRTARGETMASK, targetPath));
+        WpdMessage(parent, WpdFormat(IDS_ERRTARGETMASK, FxPathForMessage(targetPath).GetString()));
         if (invalidPathOrCancel != nullptr)
             *invalidPathOrCancel = TRUE;
         return FALSE;
     case swtpBadPath:
-        WpdMessage(parent, WpdFormat(IDS_ERRTARGET, targetPath));
+        WpdMessage(parent, WpdFormat(IDS_ERRTARGET, FxPathForMessage(targetPath).GetString()));
         if (invalidPathOrCancel != nullptr)
             *invalidPathOrCancel = TRUE;
         return FALSE;
@@ -234,7 +252,7 @@ BOOL WINAPI CWpdFS::CopyOrMoveFromDiskToFS(BOOL copy, int mode, const char* fsNa
     std::wstring folderId;
     if (WpdResolveFolder(comps, &device, folderId) != S_OK)
     {
-        WpdMessage(parent, WpdFormat(IDS_ERRTARGET, targetPath));
+        WpdMessage(parent, WpdFormat(IDS_ERRTARGET, FxPathForMessage(targetPath).GetString()));
         if (invalidPathOrCancel != nullptr)
             *invalidPathOrCancel = TRUE;
         return FALSE;
@@ -273,6 +291,12 @@ BOOL WINAPI CWpdFS::Delete(const char* fsName, int mode, HWND parent, int panel,
 
 BOOL WINAPI CWpdFS::CreateDir(const char* fsName, int mode, HWND parent, char* newName, BOOL& cancel)
 {
+    return CreateDirEx(fsName, mode, parent, newName, 2 * MAX_PATH, cancel);
+}
+
+BOOL WINAPI CWpdFS::CreateDirEx(const char* fsName, int mode, HWND parent, char* newName, int newNameSize, BOOL& cancel)
+{
+    UNREFERENCED_PARAMETER(newNameSize); // 'newName' is only read (feature 528)
     UNREFERENCED_PARAMETER(fsName);
     cancel = FALSE;
     CWpdDevice* device = nullptr;
@@ -298,6 +322,13 @@ BOOL WINAPI CWpdFS::CreateDir(const char* fsName, int mode, HWND parent, char* n
 BOOL WINAPI CWpdFS::QuickRename(const char* fsName, int mode, HWND parent, CFileData& file, BOOL isDir,
                                 char* newName, BOOL& cancel)
 {
+    return QuickRenameEx(fsName, mode, parent, file, isDir, newName, MAX_PATH, cancel);
+}
+
+BOOL WINAPI CWpdFS::QuickRenameEx(const char* fsName, int mode, HWND parent, CFileData& file, BOOL isDir,
+                                  char* newName, int newNameSize, BOOL& cancel)
+{
+    UNREFERENCED_PARAMETER(newNameSize); // 'newName' is only read (feature 528)
     UNREFERENCED_PARAMETER(fsName);
     UNREFERENCED_PARAMETER(isDir);
     cancel = FALSE;

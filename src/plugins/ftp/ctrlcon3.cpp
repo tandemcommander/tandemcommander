@@ -788,21 +788,28 @@ BOOL CControlConnectionSocket::GetCurrentWorkingPath(HWND parent, char* path, in
     {
         char cmdBuf[50];
         char logBuf[50];
-        char replyBuf[700];
         char errBuf[900];
 
         HANDLES(LeaveCriticalSection(&SocketCritSect));
         leaveSect = FALSE;
 
+        // feature 528: the reply holds a path of any length we take (its quotes may be doubled)
+        const int replyBufSize = 2 * FTP_MAX_PATH + 700;
+        CFTPHeapBuf replyBufMem(replyBufSize);
+        char* replyBuf = replyBufMem.Get();
+        if (replyBuf == NULL)
+            return FALSE;
+
         // determine the working directory on the server
         PrepareFTPCommand(NULL, cmdBuf, 50, logBuf, 50, ftpcmdPrintWorkingPath, NULL); // cannot fail
         int ftpReplyCode;
         if (SendFTPCommand(parent, cmdBuf, logBuf, NULL, GetWaitTime(WAITWND_COMOPER), NULL,
-                           &ftpReplyCode, replyBuf, 700, FALSE, FALSE, FALSE, canRetry,
+                           &ftpReplyCode, replyBuf, replyBufSize, FALSE, FALSE, FALSE, canRetry,
                            retryMsg, retryMsgBufSize, NULL))
         {
             HANDLES(EnterCriticalSection(&SocketCritSect));
-            if (FTP_DIGIT_1(ftpReplyCode) == FTP_D1_SUCCESS && // success is returned (should be 257)
+            if (FTP_DIGIT_1(ftpReplyCode) == FTP_D1_SUCCESS &&     // success is returned (should be 257)
+                    (int)strlen(replyBuf) < replyBufSize - 1 && // feature 528: a full buffer = a cut reply, its path could be read as a shorter one
                     FTPGetDirectoryFromReply(replyBuf, (int)strlen(replyBuf), WorkingPath, FTP_MAX_PATH, GetServerEnc()) ||
                 FTP_DIGIT_1(ftpReplyCode) != FTP_D1_SUCCESS) // failed (e.g. "not defined; use CWD to set the working directory") -> temporarily use an empty path
             {
@@ -875,10 +882,15 @@ BOOL CControlConnectionSocket::SendChangeWorkingPath(BOOL notInPanel, BOOL leftP
 
     BOOL ret = FALSE;
     *success = FALSE;
-    char cmdBuf[50 + FTP_MAX_PATH];
-    char logBuf[50 + FTP_MAX_PATH];
+    CFTPHeapBuf cmdBufMem(50 + FTP_MAX_PATH); // feature 528: heap
+    CFTPHeapBuf logBufMem(50 + FTP_MAX_PATH);
+    CFTPHeapBuf newPathMem(FTP_MAX_PATH);
+    char* cmdBuf = cmdBufMem.Get();
+    char* logBuf = logBufMem.Get();
+    char* newPath = newPathMem.Get();
+    if (cmdBuf == NULL || logBuf == NULL || newPath == NULL)
+        return FALSE;
     char replyBuf[700];
-    char newPath[FTP_MAX_PATH];
     BOOL reconnected = FALSE;
     int attemptNum = 1;
     if (totalAttemptNum != NULL)
@@ -1024,8 +1036,8 @@ BOOL CControlConnectionSocket::IsServerSystem(const char* systemName)
 BOOL CControlConnectionSocket::ChangeWorkingPath(BOOL notInPanel, BOOL leftPanel, HWND parent, char* path,
                                                  int pathBufSize, char* userBuf, int userBufSize,
                                                  BOOL parsedPath, BOOL forceRefresh, int mode,
-                                                 BOOL cutDirectory, char* cutFileName, BOOL* pathWasCut,
-                                                 char* rescuePath, BOOL showChangeInLog, char** cachedListing,
+                                                 BOOL cutDirectory, char* cutFileName, int cutFileNameSize,
+                                                 BOOL* pathWasCut, char* rescuePath, BOOL showChangeInLog, char** cachedListing,
                                                  int* cachedListingLen, CFTPDate* cachedListingDate,
                                                  DWORD* cachedListingStartTime, int* totalAttemptNum,
                                                  BOOL skipFirstReconnectIfNeeded)
@@ -1044,8 +1056,14 @@ BOOL CControlConnectionSocket::ChangeWorkingPath(BOOL notInPanel, BOOL leftPanel
     }
     CFTPServerPathType pathType = ftpsptEmpty;
     BOOL donotTestPath = FALSE;
-    char newPath[FTP_MAX_PATH];
-    char prevUsedPath[FTP_MAX_PATH];
+    CFTPHeapBuf newPathMem(FTP_MAX_PATH); // feature 528: heap
+    CFTPHeapBuf prevUsedPathMem(FTP_MAX_PATH);
+    CFTPHeapBuf pathSearchedInCacheMem(FTP_MAX_PATH);
+    char* newPath = newPathMem.Get();
+    char* prevUsedPath = prevUsedPathMem.Get();
+    char* pathSearchedInCache = pathSearchedInCacheMem.Get();
+    if (newPath == NULL || prevUsedPath == NULL || pathSearchedInCache == NULL)
+        return FALSE;
     BOOL fileNameAlreadyCut = FALSE;
     if (ret)
     {
@@ -1112,7 +1130,7 @@ BOOL CControlConnectionSocket::ChangeWorkingPath(BOOL notInPanel, BOOL leftPanel
                                                 FTP_MAX_PATH, &fileNameCouldBeCut) &&
                                 fileNameCouldBeCut) // with VMS, 'fileNameCouldBeCut' == TRUE means it is definitely a file
                             {
-                                lstrcpyn(cutFileName, newPath, MAX_PATH);
+                                FTPCopyWholeText(cutFileName, cutFileNameSize, newPath); // feature 528: whole or ""
                                 lstrcpyn(path, prevUsedPath, pathBufSize);
                                 fileNameAlreadyCut = TRUE;
                                 if (pathWasCut != NULL)
@@ -1130,12 +1148,12 @@ BOOL CControlConnectionSocket::ChangeWorkingPath(BOOL notInPanel, BOOL leftPanel
     }
 
     char replyBuf[700];
-    char errBuf[900 + FTP_MAX_PATH];
+    char errBuf[900 + FTP_SHOWNPATH_SIZE];
     if (ret && showChangeInLog && // if it should be shown in the log
         !cutDirectory)            // only on the first pass (do not report shortening due to a faulty listing)
     {
         // feature 134: a log message with a path - UTF-8 as a whole; a cut one keeps its line end
-        if (_snprintf_s(errBuf, _TRUNCATE, LoadStrU8(forceRefresh ? IDS_LOGMSGREFRESHINGPATH : IDS_LOGMSGCHANGINGPATH), path) < 0)
+        if (_snprintf_s(errBuf, _TRUNCATE, LoadStrU8(forceRefresh ? IDS_LOGMSGREFRESHINGPATH : IDS_LOGMSGCHANGINGPATH), CFTPShownPath(path).Text) < 0)
             FTPLogMsgCutKeepLineEnd(errBuf, _countof(errBuf));
         LogMessage(errBuf, -1, TRUE);
     }
@@ -1180,10 +1198,42 @@ BOOL CControlConnectionSocket::ChangeWorkingPath(BOOL notInPanel, BOOL leftPanel
                  FTPCOMMAND_MAX_SIZE);
         strcat(listCmd, "\r\n");
         BOOL isFTPS = EncryptControlConnection == 1;
+        char userTmp[USER_MAX_SIZE];
+        lstrcpyn(userTmp, User, USER_MAX_SIZE);
         int useListingsCacheAux = UseListingsCache;
         BOOL resuscitateKeepAlive = (IsConnected() && KeepAliveEnabled && KeepAliveMode == kamNone); // if keep-alive has already turned off (the resuscitation interval expired), we must restart it
         KeepAliveStart = GetTickCount();                                                             // beware, it is not enough to do it simply; 'resuscitateKeepAlive' must be used
         HANDLES(LeaveCriticalSection(&SocketCritSect));
+
+        // feature 528: a path the panel could not return (GetCurrentPathEx) never becomes the current one:
+        // mode 3 refuses it, modes 1 and 2 shorten it like a path that cannot be opened
+        if (!FTPServerPathFits(isFTPS, userTmp, hostTmp, portTmp, rescuePath))
+            rescuePath[0] = 0;
+        if (!FTPServerPathFits(isFTPS, userTmp, hostTmp, portTmp, path))
+        {
+            ret = FALSE;
+            if (mode != 3)
+            {
+                while (!ret && FTPCutDirectory(pathType, path, pathBufSize, NULL, 0, NULL))
+                    ret = FTPServerPathFits(isFTPS, userTmp, hostTmp, portTmp, path);
+            }
+            if (cutFileName != NULL)
+                *cutFileName = 0;
+            if (ret)
+            {
+                donotTestPath = FALSE; // another path than the one the server returned
+                fileNameAlreadyCut = TRUE;
+                if (pathWasCut != NULL)
+                    *pathWasCut = TRUE;
+            }
+            if (!ret || mode == 2)
+            {
+                SalamanderGeneral->SalMessageBox(parent, LoadStr(IDS_TOOLONGPATH), LoadStr(IDS_FTPERRORTITLE),
+                                                 MB_OK | MB_ICONEXCLAMATION);
+            }
+            if (!ret)
+                return FALSE;
+        }
 
         if (donotTestPath)
         {
@@ -1216,7 +1266,6 @@ BOOL CControlConnectionSocket::ChangeWorkingPath(BOOL notInPanel, BOOL leftPanel
                                                            cachedListing, cachedListingLen,
                                                            cachedListingDate,
                                                            cachedListingStartTime);
-                char pathSearchedInCache[FTP_MAX_PATH];
                 if (useListingsCacheAux && !forceRefresh)
                     lstrcpyn(pathSearchedInCache, path, FTP_MAX_PATH);
                 else
@@ -1253,8 +1302,18 @@ BOOL CControlConnectionSocket::ChangeWorkingPath(BOOL notInPanel, BOOL leftPanel
                                 if (cutDirectory && strcmp(newPath, prevUsedPath) == 0)
                                 { // the server is making fools of us (does not change the path but claims it did)
                                     // feature 134: UTF-8 template, the path is UTF-8, the reply (any encoding) made UTF-8
-                                    _snprintf_s(errBuf, _TRUNCATE, LoadStrU8(IDS_CHANGEWORKPATHERROR), path, CFTPU8Piece(replyBuf).Text);
+                                    _snprintf_s(errBuf, _TRUNCATE, LoadStrU8(IDS_CHANGEWORKPATHERROR), CFTPShownPath(path).Text, CFTPU8Piece(replyBuf).Text);
                                     SplU8TrimTornTail(errBuf);
+                                }
+                                else if (!FTPServerPathFits(isFTPS, userTmp, hostTmp, portTmp, newPath))
+                                { // feature 528: the server's name of the folder is longer than the panel can hold
+                                    lstrcpyn(errBuf, LoadStrU8(IDS_TOOLONGPATH), _countof(errBuf));
+                                    if (mode == 3)
+                                    {
+                                        ret = FALSE; // refused with the message below
+                                        break;
+                                    }
+                                    // modes 1 and 2: shorten the path below
                                 }
                                 else
                                 {
@@ -1293,7 +1352,7 @@ BOOL CControlConnectionSocket::ChangeWorkingPath(BOOL notInPanel, BOOL leftPanel
                         }
                         else // error, generate a message
                         {
-                            _snprintf_s(errBuf, _TRUNCATE, LoadStrU8(IDS_CHANGEWORKPATHERROR), path, CFTPU8Piece(replyBuf).Text); // feature 134
+                            _snprintf_s(errBuf, _TRUNCATE, LoadStrU8(IDS_CHANGEWORKPATHERROR), CFTPShownPath(path).Text, CFTPU8Piece(replyBuf).Text); // feature 134
                             SplU8TrimTornTail(errBuf);
                         }
 
@@ -1348,7 +1407,7 @@ BOOL CControlConnectionSocket::ChangeWorkingPath(BOOL notInPanel, BOOL leftPanel
                         {
                             errBuf[0] = 0; // in 'mode' 3 this is not reported as an error (we are trying to focus on the file)
                             if (cutFileName != NULL)
-                                lstrcpyn(cutFileName, newPath, MAX_PATH);
+                                FTPCopyWholeText(cutFileName, cutFileNameSize, newPath); // feature 528: whole or ""
                         }
                         else
                         {

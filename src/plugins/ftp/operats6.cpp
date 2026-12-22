@@ -870,7 +870,7 @@ void CFTPWorker::HandleEventInConnectingState(CFTPWorkerEvent event, BOOL& sendQ
                             if (FTP_DIGIT_1(replyCode) == FTP_D1_TRANSIENTERROR ||
                                 FTP_DIGIT_1(replyCode) == FTP_D1_ERROR) // e.g. 421 Service not available, closing control connection
                             {
-                                lstrcpyn(ErrorDescr, CopyStr(errBuf, 50 + FTP_MAX_PATH, reply, replySize),
+                                lstrcpyn(ErrorDescr, CopyStr(errBuf, FTP_ERRTEXT_SIZE, reply, replySize),
                                          FTPWORKER_ERRDESCR_BUFSIZE);
                                 CorrectErrorDescr();
                                 closeSocket = TRUE; // close the connection (no point in continuing)
@@ -880,15 +880,15 @@ void CFTPWorker::HandleEventInConnectingState(CFTPWorkerEvent event, BOOL& sendQ
                             }
                             else // unexpected reply, ignore it
                             {
-                                TRACE_E("Unexpected reply: " << CopyStr(errBuf, 50 + FTP_MAX_PATH, reply, replySize));
+                                TRACE_E("Unexpected reply: " << CopyStr(errBuf, FTP_ERRTEXT_SIZE, reply, replySize));
                             }
                         }
                     }
                     else // not an FTP server error
                     {
                         // feature 134: the reply is bytes of unknown encoding - the sentence is UTF-8 as a whole
-                        char replyU8[3 * (50 + FTP_MAX_PATH)];
-                        FTPTextToU8(CopyStr(errBuf, 50 + FTP_MAX_PATH, reply, replySize), replyU8, _countof(replyU8));
+                        char replyU8[3 * FTP_ERRTEXT_SIZE];
+                        FTPTextToU8(CopyStr(errBuf, FTP_ERRTEXT_SIZE, reply, replySize), replyU8, _countof(replyU8));
                         _snprintf_s(ErrorDescr, _TRUNCATE, LoadStrU8(IDS_NOTFTPSERVERERROR), replyU8);
                         SplU8TrimTornTail(ErrorDescr);
                         CorrectErrorDescr();
@@ -955,7 +955,7 @@ void CFTPWorker::HandleEventInConnectingState(CFTPWorkerEvent event, BOOL& sendQ
                 char errDescrBuf[300];
                 BOOL needUserInput;
                 // feature 116: 'buf' is CFTPWorker::HandleEvent's buffer of 700 + FTP_MAX_PATH bytes; it was
-                // passed as 200 + FTP_MAX_PATH, which the longest built-in login line with the 300-byte
+                // passed as 501 bytes, which the longest built-in login line with the 300-byte
                 // secrets (608 bytes, "PASS $(Password)@$(ProxyPassword)") would overflow - cut, CRLF included
                 static_assert(FTPLOGIN_LONGEST_BUILTIN_LINE <= 700 + FTP_MAX_PATH, "a built-in login command would be cut");
                 if (Oper->PrepareNextScriptCmd(buf, 700 + FTP_MAX_PATH, errBuf, 50 + FTP_MAX_PATH, &cmdLen,
@@ -982,8 +982,8 @@ void CFTPWorker::HandleEventInConnectingState(CFTPWorkerEvent event, BOOL& sendQ
                             }
                             else // FTP_DIGIT_1(ProxyScriptLastCmdReply) == FTP_D1_PARTIALSUCCESS  // e.g. 331 User name okay, need password
                             {    // assumes we got here from fwssConWaitForScriptCmdRes and reply+replySize is still valid
-                                char replyU8[3 * (50 + FTP_MAX_PATH)]; // feature 134: the reply as UTF-8, with a UTF-8 template
-                                FTPTextToU8(CopyStr(errBuf, 50 + FTP_MAX_PATH, reply, replySize), replyU8, _countof(replyU8));
+                                char replyU8[3 * FTP_ERRTEXT_SIZE]; // feature 134: the reply as UTF-8, with a UTF-8 template
+                                FTPTextToU8(CopyStr(errBuf, FTP_ERRTEXT_SIZE, reply, replySize), replyU8, _countof(replyU8));
                                 _snprintf_s(ErrorDescr, _TRUNCATE, LoadStrU8(IDS_INCOMPLETEPRXSCR3), replyU8);
                                 SplU8TrimTornTail(ErrorDescr);
                                 CorrectErrorDescr();
@@ -1079,7 +1079,7 @@ void CFTPWorker::HandleEventInConnectingState(CFTPWorkerEvent event, BOOL& sendQ
                                     {
                                         // feature 134: the text of EncryptSocket (another file: an OpenSSL text
                                         // or a composed one, either encoding) - the sentence is UTF-8 as a whole
-                                        char sslErrU8[3 * (50 + FTP_MAX_PATH)];
+                                        char sslErrU8[3 * FTP_ERRTEXT_SIZE];
                                         FTPTextToU8(errBuf, sslErrU8, _countof(sslErrU8));
                                         _snprintf_s(ErrorDescr, _TRUNCATE, LoadStrU8(errID), sslErrU8);
                                         SplU8TrimTornTail(ErrorDescr);
@@ -1208,8 +1208,8 @@ void CFTPWorker::HandleEventInConnectingState(CFTPWorkerEvent event, BOOL& sendQ
                                     retryLoginWithoutAsking = Oper->GetRetryLoginWithoutAsking();
 
                                 // feature 134: the reply is bytes of unknown encoding - the sentence is UTF-8 as a whole
-                                char replyU8[3 * (50 + FTP_MAX_PATH)];
-                                FTPTextToU8(CopyStr(errBuf, 50 + FTP_MAX_PATH, reply, replySize), replyU8, _countof(replyU8));
+                                char replyU8[3 * FTP_ERRTEXT_SIZE];
+                                FTPTextToU8(CopyStr(errBuf, FTP_ERRTEXT_SIZE, reply, replySize), replyU8, _countof(replyU8));
                                 _snprintf_s(ErrorDescr, _TRUNCATE, LoadStrU8(IDS_WORKERLOGINERR), replyU8);
                                 SplU8TrimTornTail(ErrorDescr);
                                 CorrectErrorDescr();
@@ -1232,14 +1232,14 @@ void CFTPWorker::HandleEventInConnectingState(CFTPWorkerEvent event, BOOL& sendQ
                             }
                             else // unexpected response, ignore it
                             {
-                                TRACE_E("Unexpected reply: " << CopyStr(errBuf, 50 + FTP_MAX_PATH, reply, replySize));
+                                TRACE_E("Unexpected reply: " << CopyStr(errBuf, FTP_ERRTEXT_SIZE, reply, replySize));
                             }
                         }
                     }
                     else // not an FTP server
                     {
-                        char replyU8[3 * (50 + FTP_MAX_PATH)]; // feature 134: the reply as UTF-8, with a UTF-8 template
-                        FTPTextToU8(CopyStr(errBuf, 50 + FTP_MAX_PATH, reply, replySize), replyU8, _countof(replyU8));
+                        char replyU8[3 * FTP_ERRTEXT_SIZE]; // feature 134: the reply as UTF-8, with a UTF-8 template
+                        FTPTextToU8(CopyStr(errBuf, FTP_ERRTEXT_SIZE, reply, replySize), replyU8, _countof(replyU8));
                         _snprintf_s(ErrorDescr, _TRUNCATE, LoadStrU8(IDS_NOTFTPSERVERERROR), replyU8);
                         SplU8TrimTornTail(ErrorDescr);
                         CorrectErrorDescr();

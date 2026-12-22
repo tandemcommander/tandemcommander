@@ -13,8 +13,65 @@
 
 #include "../../common/salurlpwd.h" // feature 085
 #include "../../common/salfmtinserts.h" // feature 180
+#include "../../common/salfspathfits.h" // feature 528: the longest path of a file system
 
 const char* FTP_ANONYMOUS = "anonymous"; // standard name for an anonymous user
+
+CFTPHeapBuf::CFTPHeapBuf(int size)
+{
+    Buf = (char*)malloc(size);
+    BufSize = size;
+    if (Buf != NULL)
+        Buf[0] = 0;
+    else
+        TRACE_E(LOW_MEMORY);
+}
+
+BOOL FTPCopyWholeText(char* dst, int dstSize, const char* src)
+{
+    if (dst == NULL || dstSize <= 0)
+        return TRUE;
+    size_t len = strlen(src);
+    if (len >= (size_t)dstSize)
+    {
+        dst[0] = 0;
+        return FALSE;
+    }
+    memmove(dst, src, len + 1);
+    return TRUE;
+}
+
+CFTPShownPath::CFTPShownPath(const char* path)
+{
+    if (path == NULL)
+        path = "";
+    int len = (int)strlen(path);
+    if (len < FTP_SHOWNPATH_SIZE)
+    {
+        memcpy(Text, path, len + 1);
+        return;
+    }
+    int head = SplU8WholePrefixLen(path, FTP_SHOWNPATH_SIZE / 2 - 10);
+    const char* tail = path + len - (FTP_SHOWNPATH_SIZE / 2 - 10);
+    while (((unsigned char)*tail & 0xC0) == 0x80)
+        tail++;
+    memcpy(Text, path, head);
+    strcpy(Text + head, " ... ");
+    strcat(Text, tail);
+}
+
+BOOL FTPServerPathFits(BOOL encryptedControlCon, const char* user, const char* host, int port, const char* path)
+{
+    int fsNameLen = encryptedControlCon ? AssignedFSNameLenFTPS : AssignedFSNameLen;
+    char num[20];
+    _itoa(port, num, 10);
+    BOOL anonymous = strcmp(user, FTP_ANONYMOUS) == 0;
+    // "fsName:" + "//" + "user@" + "host" + ":port" + the first slash (missing in a VMS, MVS, ... path)
+    int ascii = fsNameLen + 1 + 2 + (anonymous ? 0 : 1) + (port != IPPORT_FTP ? 1 + (int)strlen(num) : 0) +
+                (*path != '/' && *path != '\\' ? 1 : 0);
+    return ascii + (anonymous ? 0 : strlen(user)) + strlen(host) + strlen(path) < FTP_USERPART_SIZE &&
+           ascii + (anonymous ? 0 : SalUtf16UnitsU8(user)) + SalUtf16UnitsU8(host) + SalUtf16UnitsU8(path) <= SAL_FSPATH_MAX_UNITS;
+}
 
 BOOL FTPCutDirectory(CFTPServerPathType type, char* path, int pathBufSize,
                      char* cutDir, int cutDirBufSize, BOOL* fileNameCouldBeCut)
@@ -49,7 +106,7 @@ BOOL FTPCutDirectory(CFTPServerPathType type, char* path, int pathBufSize,
         {
             if (*(path + l - 1) == '/')
                 *(path + --l) = 0; // removal of trailing '/'
-            lstrcpyn(cutDir, lastSlash + 1, cutDirBufSize);
+            FTPCopyWholeText(cutDir, cutDirBufSize, lastSlash + 1);
         }
         if (prevSlash < path)
             *(lastSlash + 1) = 0; // "/somedir" or "/somedir/" -> "/"
@@ -73,7 +130,7 @@ BOOL FTPCutDirectory(CFTPServerPathType type, char* path, int pathBufSize,
         {
             if (*(path + l - 1) == '/' || *(path + l - 1) == '\\')
                 *(path + --l) = 0; // removal of trailing '/'
-            lstrcpyn(cutDir, lastSlash + 1, cutDirBufSize);
+            FTPCopyWholeText(cutDir, cutDirBufSize, lastSlash + 1);
         }
         if (prevSlash < path)
             *(lastSlash + 1) = 0; // "/somedir" or "/somedir/" -> "/"
@@ -96,7 +153,7 @@ BOOL FTPCutDirectory(CFTPServerPathType type, char* path, int pathBufSize,
         {
             if (*(path + l - 1) == '/' || *(path + l - 1) == '\\')
                 *(path + --l) = 0; // removal of trailing '/'
-            lstrcpyn(cutDir, lastSlash + 1, cutDirBufSize);
+            FTPCopyWholeText(cutDir, cutDirBufSize, lastSlash + 1);
         }
         if (prevSlash < path)
             *(lastSlash + 1) = 0; // "C:/somedir" or "C:/somedir/" -> "C:/"
@@ -115,7 +172,7 @@ BOOL FTPCutDirectory(CFTPServerPathType type, char* path, int pathBufSize,
         {
             name++;
             if (cutDirBufSize > 0)
-                lstrcpyn(cutDir, name, cutDirBufSize);
+                FTPCopyWholeText(cutDir, cutDirBufSize, name);
             *name = 0;
             return TRUE;
         }
@@ -136,7 +193,7 @@ BOOL FTPCutDirectory(CFTPServerPathType type, char* path, int pathBufSize,
                     {
                         *end = 0; // we remove the original closing ']'
                         if (cutDirBufSize > 0)
-                            lstrcpyn(cutDir, s + 1, cutDirBufSize);
+                            FTPCopyWholeText(cutDir, cutDirBufSize, s + 1);
                         *s++ = ']';
                         *s = 0;
                         return TRUE;
@@ -145,9 +202,11 @@ BOOL FTPCutDirectory(CFTPServerPathType type, char* path, int pathBufSize,
                     {
                         if (strncmp(s + 1, "000000", 6) != 0 || *(s + 7) != '.' && *(s + 7) != ']') // not the root
                         {
+                            if (pathBufSize - (int)((s - path) + 1) < 8)
+                                return FALSE; // feature 528: "000000]" does not fit - never a cut path
                             *end = 0; // we remove the original closing ']'
                             if (cutDirBufSize > 0)
-                                lstrcpyn(cutDir, s + 1, cutDirBufSize);
+                                FTPCopyWholeText(cutDir, cutDirBufSize, s + 1);
                             lstrcpyn(s + 1, "000000]", pathBufSize - (int)((s - path) + 1));
                             return TRUE;
                         }
@@ -175,7 +234,7 @@ BOOL FTPCutDirectory(CFTPServerPathType type, char* path, int pathBufSize,
                 {
                     *end = 0; // we remove the original closing '\''
                     if (cutDirBufSize > 0)
-                        lstrcpyn(cutDir, s + 1, cutDirBufSize);
+                        FTPCopyWholeText(cutDir, cutDirBufSize, s + 1);
                     if (*s == '\'')
                         s++; // "'pub'" -> we must keep the first '\''
                     *s++ = '\'';
@@ -198,7 +257,7 @@ BOOL FTPCutDirectory(CFTPServerPathType type, char* path, int pathBufSize,
         {
             if (*(path + l - 1) == '.')
                 *(path + --l) = 0; // removal of trailing '.'
-            lstrcpyn(cutDir, lastDot + 1, cutDirBufSize);
+            FTPCopyWholeText(cutDir, cutDirBufSize, lastDot + 1);
         }
         *lastDot = 0;
         return TRUE;
@@ -231,7 +290,7 @@ BOOL FTPCutDirectory(CFTPServerPathType type, char* path, int pathBufSize,
         else
             prevPeriod = lastPeriod;
         if (cutDirBufSize > 0)
-            lstrcpyn(cutDir, prevPeriod + 1, cutDirBufSize);
+            FTPCopyWholeText(cutDir, cutDirBufSize, prevPeriod + 1);
         *(prevPeriod + (willBeRoot ? 1 : 0)) = 0;
         return TRUE;
     }
@@ -770,8 +829,12 @@ BOOL FTPIsTheSamePath(CFTPServerPathType type, const char* p1, const char* p2,
         int l2 = (int)strlen(p2);
         if (l1 < FTP_USERPART_SIZE && l2 < FTP_USERPART_SIZE)
         {
-            char buf1[FTP_USERPART_SIZE];
-            char buf2[FTP_USERPART_SIZE];
+            CFTPHeapBuf buf1Mem(l1 + 1); // feature 528: heap
+            CFTPHeapBuf buf2Mem(l2 + 1);
+            char* buf1 = buf1Mem.Get();
+            char* buf2 = buf2Mem.Get();
+            if (buf1 == NULL || buf2 == NULL)
+                return FALSE;
             strcpy(buf1, p1);
             strcpy(buf2, p2);
             char *user1, *host1, *port1, *path1, *passwd1;
@@ -837,8 +900,12 @@ int FTPRootPathMatch(const char* p1, const char* p2, int userLength)
         int l2 = (int)strlen(p2);
         if (l1 < FTP_USERPART_SIZE && l2 < FTP_USERPART_SIZE)
         {
-            char buf1[FTP_USERPART_SIZE];
-            char buf2[FTP_USERPART_SIZE];
+            CFTPHeapBuf buf1Mem(l1 + 1); // feature 528: heap
+            CFTPHeapBuf buf2Mem(l2 + 1);
+            char* buf1 = buf1Mem.Get();
+            char* buf2 = buf2Mem.Get();
+            if (buf1 == NULL || buf2 == NULL)
+                return SAL_FTP_ROOT_OTHER;
             strcpy(buf1, p1);
             strcpy(buf2, p2);
             char *user1, *host1, *port1, *passwd1;
@@ -858,8 +925,8 @@ int FTPRootPathMatch(const char* p1, const char* p2, int userLength)
                 match = SalFtpRootMatchOf(user1, port1, user2, port2,
                                           SalamanderGeneral->StrICmp(host1, host2) == 0);
             }
-            memset(buf1, 0, sizeof(buf1)); // the copies held the passwords too
-            memset(buf2, 0, sizeof(buf2));
+            memset(buf1, 0, l1 + 1); // the copies held the passwords too
+            memset(buf2, 0, l2 + 1);
             return match;
         }
         else
@@ -1335,8 +1402,11 @@ BOOL FTPGetIBMz_VMRootPath(char* root, int rootSize, const char* path)
         if (*s != 0)
         {
             s++;
-            lstrcpyn(root, path, (int)min(s - path + 1, rootSize));
-            return TRUE;
+            if (s - path + 1 <= rootSize) // feature 528: never a cut root
+            {
+                lstrcpyn(root, path, (int)(s - path + 1));
+                return TRUE;
+            }
         }
     }
     if (rootSize > 0)
@@ -1879,7 +1949,7 @@ BOOL FTPIBMz_VmCutTwoDirectories(char* path, int pathBufSize, char* cutDir, int 
     else
         prevPrevPeriod = prevPeriod;
     if (cutDirBufSize > 0)
-        lstrcpyn(cutDir, prevPrevPeriod + 1, cutDirBufSize);
+        FTPCopyWholeText(cutDir, cutDirBufSize, prevPrevPeriod + 1);
     *(prevPrevPeriod + (willBeRoot ? 1 : 0)) = 0;
     return TRUE;
 }
@@ -2344,7 +2414,7 @@ BOOL FTPMayBeValidNameComponent(const char* name, const char* path, BOOL isDir, 
     }
 }
 
-void FTPAddOperationMask(CFTPServerPathType pathType, char* targetPath, int targetPathBufSize,
+BOOL FTPAddOperationMask(CFTPServerPathType pathType, char* targetPath, int targetPathBufSize,
                          BOOL noFilesSelected)
 {
     switch (pathType)
@@ -2355,35 +2425,32 @@ void FTPAddOperationMask(CFTPServerPathType pathType, char* targetPath, int targ
     case ftpsptOS2:
     case ftpsptAS400:
     {
-        FTPPathAppend(pathType, targetPath, targetPathBufSize, "*.*", FALSE);
-        break;
+        return FTPPathAppend(pathType, targetPath, targetPathBufSize, "*.*", FALSE);
     }
 
     case ftpsptOpenVMS:
     {
         if (noFilesSelected)
-            FTPPathAppend(pathType, targetPath, targetPathBufSize, "*", TRUE);
+            return FTPPathAppend(pathType, targetPath, targetPathBufSize, "*", TRUE);
         else
-            FTPPathAppend(pathType, targetPath, targetPathBufSize, "*.*", FALSE);
-        break;
+            return FTPPathAppend(pathType, targetPath, targetPathBufSize, "*.*", FALSE);
     }
 
     case ftpsptTandem:
     case ftpsptMVS:
     {
-        FTPPathAppend(pathType, targetPath, targetPathBufSize, "*", FALSE);
-        break;
+        return FTPPathAppend(pathType, targetPath, targetPathBufSize, "*", FALSE);
     }
 
     case ftpsptIBMz_VM:
     {
         if (noFilesSelected)
-            FTPPathAppend(pathType, targetPath, targetPathBufSize, "*", TRUE);
+            return FTPPathAppend(pathType, targetPath, targetPathBufSize, "*", TRUE);
         else
-            FTPPathAppend(pathType, targetPath, targetPathBufSize, "*.*", FALSE);
-        break;
+            return FTPPathAppend(pathType, targetPath, targetPathBufSize, "*.*", FALSE);
     }
     }
+    return TRUE;
 }
 
 #define MAX_VMS_COMP_LEN 39
@@ -3499,20 +3566,28 @@ CFTPListingServerScope::~CFTPListingServerScope()
     FTPListingServer = Prev;
 }
 
-static DWORD FTPCodePageNameHash(CFTPServerEnc* srv, int kind, const char* s, int len)
+#define FTP_FNV1A_START 2166136261u
+// FNV-1a: adds 'len' bytes of 's' to the hash 'h'
+static DWORD FTPHashBytes(DWORD h, const char* s, int len)
 {
-    DWORD h = 2166136261u; // FNV-1a
     for (int i = 0; i < len; i++)
         h = (h ^ (unsigned char)s[i]) * 16777619u;
+    return h;
+}
+
+// 'h' = FTPHashBytes of the whole name
+static DWORD FTPCodePageNameHash(CFTPServerEnc* srv, int kind, DWORD h)
+{
     h ^= (DWORD)(((ULONG_PTR)srv) >> 4) + (DWORD)kind;
     return h & (_countof(FTPCodePageNames) - 1);
 }
 
-static BOOL FTPIsServerNameN(CFTPServerEnc* srv, int kind, const char* s, int len)
+// 'bytesHash' = FTPHashBytes of the 'len' bytes at 's'
+static BOOL FTPIsServerNameH(CFTPServerEnc* srv, int kind, const char* s, int len, DWORD bytesHash)
 {
     BOOL found = FALSE;
     AcquireSRWLockShared(&FTPServerEncLock);
-    for (CFTPCodePageName* n = FTPCodePageNames[FTPCodePageNameHash(srv, kind, s, len)]; n != NULL; n = n->Next)
+    for (CFTPCodePageName* n = FTPCodePageNames[FTPCodePageNameHash(srv, kind, bytesHash)]; n != NULL; n = n->Next)
     {
         if (n->Server == srv && n->Kind == kind && n->Len == len && memcmp(n->Name, s, len) == 0)
         {
@@ -3522,6 +3597,11 @@ static BOOL FTPIsServerNameN(CFTPServerEnc* srv, int kind, const char* s, int le
     }
     ReleaseSRWLockShared(&FTPServerEncLock);
     return found;
+}
+
+static BOOL FTPIsServerNameN(CFTPServerEnc* srv, int kind, const char* s, int len)
+{
+    return FTPIsServerNameH(srv, kind, s, len, FTPHashBytes(FTP_FNV1A_START, s, len));
 }
 
 // remembers the 'len' bytes at 's' (no NUL needed) as a name of 'kind' of 'srv'
@@ -3540,7 +3620,7 @@ static void FTPAddServerName(CFTPServerEnc* srv, int kind, const char* s, int le
             n->Len = len;
             memcpy(n->Name, s, len);
             n->Name[len] = 0;
-            DWORD h = FTPCodePageNameHash(srv, kind, s, len);
+            DWORD h = FTPCodePageNameHash(srv, kind, FTPHashBytes(FTP_FNV1A_START, s, len));
             n->Next = FTPCodePageNames[h];
             FTPCodePageNames[h] = n;
             FTPCodePageNamesCount++;
@@ -3585,18 +3665,20 @@ static BOOL FTPHasServerName(CFTPServerEnc* srv, int kind, const char* u8)
     if (FTPIsServerNameN(srv, kind, u8, len))
         return TRUE;
     const char* beg = u8;
+    DWORD leadHash = FTP_FNV1A_START; // feature 528: the hash of the leading part grows with it (a long path was hashed anew at every slash)
     for (const char* s = u8;; s++)
     {
         if (*s == '/' || *s == '\\' || *s == 0)
         {
             if (s > beg && (s - beg) < len && FTPIsServerNameN(srv, kind, beg, (int)(s - beg)))
                 return TRUE;
-            if (s > u8 && (s - u8) < len && FTPIsServerNameN(srv, kind, u8, (int)(s - u8))) // the leading part
+            if (s > u8 && (s - u8) < len && FTPIsServerNameH(srv, kind, u8, (int)(s - u8), leadHash)) // the leading part
                 return TRUE;
             if (*s == 0)
                 break;
             beg = s + 1;
         }
+        leadHash = FTPHashBytes(leadHash, s, 1);
     }
     return FALSE;
 }

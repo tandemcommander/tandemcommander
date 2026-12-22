@@ -108,6 +108,10 @@ BOOL CPluginFSInterface::ChangeAttributes(const char* fsName, HWND parent, int p
         if (dlg.Execute() == IDOK)
         {
             BOOL failed = TRUE; // initialize the operation as failed
+            CFTPHeapBuf pathBuf(FTP_FULLPATH_SIZE); // feature 528: heap
+            char* path = pathBuf.Get();
+            if (path == NULL)
+                return FALSE;
             // create the operation object
             CFTPOperation* oper = new CFTPOperation;
             if (oper != NULL)
@@ -122,10 +126,9 @@ BOOL CPluginFSInterface::ChangeAttributes(const char* fsName, HWND parent, int p
                 if (ControlConnection->InitOperation(oper)) // initialize the connection to the server according to the "control connection"
                 {
                     oper->SetBasicData(dlgSubjectSrc, (AutodetectSrvType ? NULL : LastServerType));
-                    char path[2 * MAX_PATH];
-                    sprintf(path, "%s:", fsName);
+                    _snprintf_s(path, FTP_FULLPATH_SIZE, _TRUNCATE, "%s:", fsName);
                     int pathLen = (int)strlen(path);
-                    MakeUserPart(path + pathLen, 2 * MAX_PATH - pathLen);
+                    MakeUserPart(path + pathLen, FTP_FULLPATH_SIZE - pathLen); // the current path always fits (it was cut to 2 * MAX_PATH)
                     CFTPServerPathType pathType = ControlConnection->GetFTPServerPathType(Path);
                     oper->SetOperationChAttr(path, FTPGetPathDelimiter(pathType), TRUE, dlg.IncludeSubdirs,
                                              (WORD)dlg.AttrAndMask, (WORD)dlg.AttrOrMask,
@@ -369,12 +372,15 @@ void CPluginFSInterface::ViewFile(const char* fsName, HWND parent,
     BOOL doNotCacheDownload = !ControlConnection->GetUseListingsCache(); // FALSE = cache it; TRUE = cache only for this open viewer (the next View will download the file again)
 
     // build a unique file name for the disk cache (standard Salamander path format)
-    char uniqueFileName[FTP_USERPART_SIZE + 50]; // +50 is a reserve for the FS name; cache names are case-sensitive
+    CFTPHeapBuf uniqueFileNameBuf(FTP_FULLPATH_SIZE); // feature 528: heap; cache names are case-sensitive
+    char* uniqueFileName = uniqueFileNameBuf.Get();
+    if (uniqueFileName == NULL)
+        return;
     strcpy(uniqueFileName, SalamanderGeneral->StrICmp(fsName, AssignedFSNameFTPS) == 0 ? AssignedFSNameFTPS : AssignedFSName);
     strcat(uniqueFileName, ":");
     int len = (int)strlen(uniqueFileName);
     if (doNotCacheDownload ||
-        !GetFullName(file, 0 /* View always works with a file */, uniqueFileName + len, FTP_USERPART_SIZE + 50 - len))
+        !GetFullName(file, 0 /* View always works with a file */, uniqueFileName + len, FTP_FULLPATH_SIZE - len))
     {
         doNotCacheDownload = TRUE;
     }
@@ -482,6 +488,12 @@ void CPluginFSInterface::ViewFile(const char* fsName, HWND parent,
 
 BOOL CPluginFSInterface::CreateDir(const char* fsName, int mode, HWND parent, char* newName, BOOL& cancel)
 {
+    return CreateDirEx(fsName, mode, parent, newName, 2 * MAX_PATH, cancel); // the old method: 'newName' has 2 * MAX_PATH bytes
+}
+
+// interface 113 (feature 528)
+BOOL CPluginFSInterface::CreateDirEx(const char* fsName, int mode, HWND parent, char* newName, int newNameSize, BOOL& cancel)
+{
     CALL_STACK_MESSAGE4("CPluginFSInterface::CreateDir(%s, %d, , %s,)", fsName, mode, newName);
 
     parent = SalamanderGeneral->GetMsgBoxParent();
@@ -495,27 +507,34 @@ BOOL CPluginFSInterface::CreateDir(const char* fsName, int mode, HWND parent, ch
             TRACE_E("Unexpected situation in CPluginFSInterface::CreateDir(): ControlConnection == NULL!");
         else
         {
-            char logBuf[200 + MAX_PATH];
+            CFTPHeapBuf changedPathBuf(FTP_MAX_PATH); // feature 528: heap
+            CFTPHeapBuf postChangedPathBuf(FTP_FULLPATH_SIZE);
+            char* changedPath = changedPathBuf.Get();
+            char* postChangedPath = postChangedPathBuf.Get();
+            if (changedPath == NULL || postChangedPath == NULL)
+            {
+                cancel = TRUE;
+                return FALSE; // nothing was created
+            }
+
+            char logBuf[200 + FTP_SHOWNPATH_SIZE];
             // feature 134: the name is UTF-8 - the template too
-            if (_snprintf_s(logBuf, _TRUNCATE, LoadStrU8(IDS_LOGMSGCREATEDIR), newName) < 0)
+            if (_snprintf_s(logBuf, _TRUNCATE, LoadStrU8(IDS_LOGMSGCREATEDIR), CFTPShownPath(newName).Text) < 0)
                 FTPLogMsgCutKeepLineEnd(logBuf, sizeof(logBuf));
             ControlConnection->LogMessage(logBuf, -1, TRUE);
 
             TotalConnectAttemptNum = 1; // start of a user-requested action -> if reconnecting is needed, this is the first reconnect attempt
             int panel;
             BOOL notInPanel = !SalamanderGeneral->GetPanelWithPluginFS(this, panel);
-            char changedPath[FTP_MAX_PATH];
-            changedPath[0] = 0;
-            BOOL res = ControlConnection->CreateDir(changedPath, parent, newName, Path,
+            BOOL res = ControlConnection->CreateDir(changedPath, parent, newName, newNameSize, Path,
                                                     &TotalConnectAttemptNum, panel, notInPanel,
                                                     User, USER_MAX_SIZE);
             if (changedPath[0] != 0)
             {
-                char postChangedPath[2 * MAX_PATH];
-                sprintf(postChangedPath, "%s:", fsName);
+                _snprintf_s(postChangedPath, FTP_FULLPATH_SIZE, _TRUNCATE, "%s:", fsName);
                 int len = (int)strlen(postChangedPath);
-                MakeUserPart(postChangedPath + len, 2 * MAX_PATH - len, changedPath);
-                SalamanderGeneral->PostChangeOnPathNotification(postChangedPath, TRUE | 0x02 /* soft refresh */);
+                if (MakeUserPart(postChangedPath + len, FTP_FULLPATH_SIZE - len, changedPath)) // no panel shows a path that does not fit
+                    SalamanderGeneral->PostChangeOnPathNotification(postChangedPath, TRUE | 0x02 /* soft refresh */);
             }
             if (res)
                 return TRUE; // success, the next refresh will focus on 'newName'
@@ -529,6 +548,13 @@ BOOL CPluginFSInterface::CreateDir(const char* fsName, int mode, HWND parent, ch
 
 BOOL CPluginFSInterface::QuickRename(const char* fsName, int mode, HWND parent, CFileData& file, BOOL isDir,
                                      char* newName, BOOL& cancel)
+{
+    return QuickRenameEx(fsName, mode, parent, file, isDir, newName, MAX_PATH, cancel); // the old method: 'newName' has MAX_PATH bytes
+}
+
+// interface 113 (feature 528)
+BOOL CPluginFSInterface::QuickRenameEx(const char* fsName, int mode, HWND parent, CFileData& file, BOOL isDir,
+                                       char* newName, int newNameSize, BOOL& cancel)
 {
     CALL_STACK_MESSAGE5("CPluginFSInterface::QuickRename(%s, %d, , , %d, %s,)", fsName, mode, isDir, newName);
 
@@ -548,24 +574,24 @@ BOOL CPluginFSInterface::QuickRename(const char* fsName, int mode, HWND parent, 
             BOOL isVMS = pathType == ftpsptOpenVMS; // determine whether this might be a VMS listing
 
             // prepare the message for the log, print it only if the rename actually happens
-            char logBuf[200 + 2 * MAX_PATH];
+            char logBuf[200 + FTP_MAX_NAME_U8 + FTP_SHOWNPATH_SIZE];
             // feature 134: both names are UTF-8 - the template too
-            if (_snprintf_s(logBuf, _TRUNCATE, LoadStrU8(IDS_LOGMSGQUICKRENAME), file.Name, newName) < 0)
+            if (_snprintf_s(logBuf, _TRUNCATE, LoadStrU8(IDS_LOGMSGQUICKRENAME), file.Name, CFTPShownPath(newName).Text) < 0)
                 FTPLogMsgCutKeepLineEnd(logBuf, sizeof(logBuf));
 
             // process the mask in newName (skip if it is not a mask (contains neither '*' nor '?') - so that renaming to "test^." works)
             if (strchr(newName, '*') != NULL || strchr(newName, '?') != NULL)
             {
-                char targetName[2 * MAX_PATH];
-                SalamanderGeneral->MaskName(targetName, 2 * MAX_PATH, file.Name, newName);
-                if (strlen(targetName) >= MAX_PATH)
-                { // feature 131: the name made by the mask does not fit 'newName' (MAX_PATH bytes by the
+                char targetName[5 * MAX_PATH]; // feature 528: any listed name with a mask; a full buffer is taken for a cut name
+                SalamanderGeneral->MaskName(targetName, _countof(targetName), file.Name, newName);
+                if (strlen(targetName) >= _countof(targetName) - 1 || (int)strlen(targetName) >= newNameSize)
+                { // feature 131: the name made by the mask does not fit 'newName' (its size is given by the
                     // interface) - refused; it was cut there, also inside a character, and the file renamed to the cut name
                     SalamanderGeneral->SalMessageBox(parent, LoadStr(IDS_TOOLONGPATH),
                                                      LoadStr(IDS_FTPERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
                     return FALSE; // nothing renamed; the standard dialog opens again with the typed mask
                 }
-                lstrcpyn(newName, targetName, MAX_PATH);
+                lstrcpyn(newName, targetName, newNameSize);
             }
 
             if (!Config.AlwaysOverwrite)
@@ -620,24 +646,30 @@ BOOL CPluginFSInterface::QuickRename(const char* fsName, int mode, HWND parent, 
 
             if (renameAction == 1) // rename
             {
+                CFTPHeapBuf changedPathBuf(FTP_MAX_PATH); // feature 528: heap
+                CFTPHeapBuf postChangedPathBuf(FTP_FULLPATH_SIZE);
+                char* changedPath = changedPathBuf.Get();
+                char* postChangedPath = postChangedPathBuf.Get();
+                if (changedPath == NULL || postChangedPath == NULL)
+                {
+                    cancel = TRUE;
+                    return FALSE; // nothing was renamed
+                }
+
                 ControlConnection->LogMessage(logBuf, -1, TRUE);
 
                 TotalConnectAttemptNum = 1; // start of a user-requested action -> if reconnecting is needed, this is the first reconnect attempt
                 int panel;
                 BOOL notInPanel = !SalamanderGeneral->GetPanelWithPluginFS(this, panel);
-                char changedPath[FTP_MAX_PATH];
-                changedPath[0] = 0;
-
                 BOOL res = ControlConnection->QuickRename(changedPath, parent, file.Name, newName, Path,
                                                           &TotalConnectAttemptNum, panel, notInPanel,
                                                           User, USER_MAX_SIZE, isVMS, isDir);
                 if (changedPath[0] != 0)
                 {
-                    char postChangedPath[2 * MAX_PATH];
-                    sprintf(postChangedPath, "%s:", fsName);
+                    _snprintf_s(postChangedPath, FTP_FULLPATH_SIZE, _TRUNCATE, "%s:", fsName);
                     int len = (int)strlen(postChangedPath);
-                    MakeUserPart(postChangedPath + len, 2 * MAX_PATH - len, changedPath);
-                    SalamanderGeneral->PostChangeOnPathNotification(postChangedPath, TRUE | 0x02 /* soft refresh */);
+                    if (MakeUserPart(postChangedPath + len, FTP_FULLPATH_SIZE - len, changedPath)) // no panel shows a path that does not fit
+                        SalamanderGeneral->PostChangeOnPathNotification(postChangedPath, TRUE | 0x02 /* soft refresh */);
                 }
                 if (res)
                     return TRUE; // success, the next refresh will focus on 'newName'
@@ -717,6 +749,18 @@ BOOL CPluginFSInterface::CopyOrMoveFromDiskToFS(BOOL copy, int mode, const char*
                                                 void* nextParam, int sourceFiles, int sourceDirs,
                                                 char* targetPath, BOOL* invalidPathOrCancel)
 {
+    // the old method: 'targetPath' has 2 * MAX_PATH bytes
+    return CopyOrMoveFromDiskToFSEx(copy, mode, fsName, parent, sourcePath, next, nextParam,
+                                    sourceFiles, sourceDirs, targetPath, 2 * MAX_PATH, invalidPathOrCancel);
+}
+
+// interface 113 (feature 528)
+BOOL CPluginFSInterface::CopyOrMoveFromDiskToFSEx(BOOL copy, int mode, const char* fsName, HWND parent,
+                                                  const char* sourcePath, SalEnumSelection2 next,
+                                                  void* nextParam, int sourceFiles, int sourceDirs,
+                                                  char* targetPath, int targetPathSize,
+                                                  BOOL* invalidPathOrCancel)
+{
     if (invalidPathOrCancel != NULL)
         *invalidPathOrCancel = TRUE;
 
@@ -732,7 +776,11 @@ BOOL CPluginFSInterface::CopyOrMoveFromDiskToFS(BOOL copy, int mode, const char*
             PathListingMayBeOutdated = TRUE;
 
         // add the *.* or * mask to the target path (we will process operation masks)
-        FTPAddOperationMask(pathType, targetPath, 2 * MAX_PATH, sourceFiles == 0);
+        if (!FTPAddOperationMask(pathType, targetPath, targetPathSize, sourceFiles == 0) &&
+            strlen(targetPath) + 8 > (size_t)targetPathSize)
+        {
+            return FALSE; // feature 528: the target does not fit (any other failure leaves the path without a mask, as before)
+        }
         return TRUE;
     }
 
@@ -750,7 +798,32 @@ BOOL CPluginFSInterface::CopyOrMoveFromDiskToFS(BOOL copy, int mode, const char*
         }
 
         char* userPart = strchr(targetPath, ':') + 1; // 'targetPath' must contain fs-name + ':'
-        char newUserPart[FTP_USERPART_SIZE + 1];
+        CFTPHeapBuf newUserPartBuf(FTP_USERPART_SIZE + 1); // feature 528: heap
+        CFTPHeapBuf tgtPathBuf(FTP_MAX_PATH);
+        CFTPHeapBuf maskBuf(FTP_MAX_PATH);
+        CFTPHeapBuf cutTgtPathBuf(FTP_MAX_PATH);
+        CFTPHeapBuf cutMaskBuf(FTP_MAX_PATH);
+        CFTPHeapBuf cutTgtPathIBMz_VMBuf(FTP_MAX_PATH);
+        CFTPHeapBuf cutMaskIBMz_VMBuf(FTP_MAX_PATH);
+        CFTPHeapBuf targetPath2Buf(FTP_FULLPATH_SIZE);
+        char* newUserPart = newUserPartBuf.Get();
+        char* tgtPath = tgtPathBuf.Get();
+        char* mask = maskBuf.Get();
+        char* cutTgtPath = cutTgtPathBuf.Get();
+        char* cutMask = cutMaskBuf.Get();
+        char* cutTgtPathIBMz_VM = cutTgtPathIBMz_VMBuf.Get();
+        char* cutMaskIBMz_VM = cutMaskIBMz_VMBuf.Get();
+        char* targetPath2 = targetPath2Buf.Get();
+        if (newUserPart == NULL || tgtPath == NULL || mask == NULL || cutTgtPath == NULL || cutMask == NULL ||
+            cutTgtPathIBMz_VM == NULL || cutMaskIBMz_VM == NULL || targetPath2 == NULL)
+        {
+            return TRUE; // fatal error
+        }
+        if (strlen(userPart) >= FTP_USERPART_SIZE) // feature 528: refused, a cut path would be another folder
+        {
+            SalamanderGeneral->ShowMessageBox(LoadStr(IDS_TOOLONGPATH), LoadStr(IDS_FTPERRORTITLE), MSGBOX_ERROR);
+            return FALSE; // invalid path
+        }
         lstrcpyn(newUserPart, userPart, FTP_USERPART_SIZE);
         char *u, *host, *p, *path, *password;
         char firstCharOfPath = '/';
@@ -856,8 +929,6 @@ BOOL CPluginFSInterface::CopyOrMoveFromDiskToFS(BOOL copy, int mode, const char*
             ControlConnection->SetStartTime();
         }
 
-        char tgtPath[FTP_MAX_PATH];
-        char mask[MAX_PATH];
         strcpy(mask, "*");
         if (path != NULL)
         {
@@ -928,21 +999,17 @@ BOOL CPluginFSInterface::CopyOrMoveFromDiskToFS(BOOL copy, int mode, const char*
                 // "PUB$DEVICE:[PUB.VMS.]"); otherwise continue with path analysis
                 if (!FTPPathEndsWithDelimiter(pathType, tgtPath))
                 {
-                    char cutTgtPath[FTP_MAX_PATH];
                     lstrcpyn(cutTgtPath, tgtPath, FTP_MAX_PATH);
-                    char cutMask[MAX_PATH];
                     BOOL cutMaybeFileName = FALSE;
-                    if (FTPCutDirectory(pathType, cutTgtPath, FTP_MAX_PATH, cutMask, MAX_PATH, &cutMaybeFileName))
+                    if (FTPCutDirectory(pathType, cutTgtPath, FTP_MAX_PATH, cutMask, FTP_MAX_PATH, &cutMaybeFileName))
                     { // if a part of the path can be trimmed, we will determine whether it is a mask (otherwise it is probably a root path, use the "*" mask)
-                        char cutTgtPathIBMz_VM[FTP_MAX_PATH];
                         cutTgtPathIBMz_VM[0] = 0;
-                        char cutMaskIBMz_VM[MAX_PATH];
                         cutMaskIBMz_VM[0] = 0;
                         BOOL done = FALSE;
                         if (pathType == ftpsptIBMz_VM)
                         {
                             lstrcpyn(cutTgtPathIBMz_VM, tgtPath, FTP_MAX_PATH);
-                            if (FTPIBMz_VmCutTwoDirectories(cutTgtPathIBMz_VM, FTP_MAX_PATH, cutMaskIBMz_VM, MAX_PATH))
+                            if (FTPIBMz_VmCutTwoDirectories(cutTgtPathIBMz_VM, FTP_MAX_PATH, cutMaskIBMz_VM, FTP_MAX_PATH))
                             {
                                 char* sep = strchr(cutMaskIBMz_VM, '.');
                                 char* ast = strchr(cutMaskIBMz_VM, '*');
@@ -950,7 +1017,7 @@ BOOL CPluginFSInterface::CopyOrMoveFromDiskToFS(BOOL copy, int mode, const char*
                                 if (ast != NULL && ast < sep || exc != NULL && exc < sep)
                                 { // the trimmed part contains '*' or '?' (wildcards) before '.' (definitely a file mask such as "*.*")
                                     lstrcpyn(tgtPath, cutTgtPathIBMz_VM, FTP_MAX_PATH);
-                                    lstrcpyn(mask, cutMaskIBMz_VM, MAX_PATH);
+                                    lstrcpyn(mask, cutMaskIBMz_VM, FTP_MAX_PATH);
                                     done = TRUE;
                                 }
                             }
@@ -967,7 +1034,7 @@ BOOL CPluginFSInterface::CopyOrMoveFromDiskToFS(BOOL copy, int mode, const char*
                                 pathType == ftpsptOpenVMS && cutMaybeFileName)
                             { // the trimmed part contains '*' or '?' (wildcards) or it is a VMS file name (must be a mask, the target path is the path to that file)
                                 lstrcpyn(tgtPath, cutTgtPath, FTP_MAX_PATH);
-                                lstrcpyn(mask, cutMask, MAX_PATH);
+                                lstrcpyn(mask, cutMask, FTP_MAX_PATH);
                             }
                             else
                             {
@@ -994,7 +1061,7 @@ BOOL CPluginFSInterface::CopyOrMoveFromDiskToFS(BOOL copy, int mode, const char*
                                             if (success) // 'cutTgtPath' is a valid path - the mask is 'cutMask'
                                             {
                                                 lstrcpyn(tgtPath, cutTgtPath, FTP_MAX_PATH);
-                                                lstrcpyn(mask, cutMask, MAX_PATH);
+                                                lstrcpyn(mask, cutMask, FTP_MAX_PATH);
                                             }
                                             else // otherwise continue
                                             {
@@ -1009,7 +1076,7 @@ BOOL CPluginFSInterface::CopyOrMoveFromDiskToFS(BOOL copy, int mode, const char*
                                                         if (success) // 'cutTgtPathIBMz_VM' is a valid path - the mask is 'cutMaskIBMz_VM'
                                                         {
                                                             lstrcpyn(tgtPath, cutTgtPathIBMz_VM, FTP_MAX_PATH);
-                                                            lstrcpyn(mask, cutMaskIBMz_VM, MAX_PATH);
+                                                            lstrcpyn(mask, cutMaskIBMz_VM, FTP_MAX_PATH);
                                                             done = TRUE;
                                                         }
                                                     }
@@ -1020,12 +1087,12 @@ BOOL CPluginFSInterface::CopyOrMoveFromDiskToFS(BOOL copy, int mode, const char*
                                                 }
                                                 if (!done) // show the path error to the user
                                                 {
-                                                    char errBuf[900 + FTP_MAX_PATH];
+                                                    char errBuf[900 + FTP_SHOWNPATH_SIZE];
                                                     // feature 134: UTF-8 template + UTF-8 path + the reply as UTF-8
                                                     char replyU8[3 * 700];
                                                     FTPTextToU8(replyBuf, replyU8, sizeof(replyU8));
                                                     _snprintf_s(errBuf, _TRUNCATE, LoadStrU8(IDS_CHANGEWORKPATHERROR),
-                                                                (cutTgtPathIBMz_VM[0] != 0 ? cutTgtPathIBMz_VM : cutTgtPath), replyU8);
+                                                                CFTPShownPath(cutTgtPathIBMz_VM[0] != 0 ? cutTgtPathIBMz_VM : cutTgtPath).Text, replyU8);
                                                     SplU8TrimTornTail(errBuf);
                                                     SalamanderGeneral->ShowMessageBox(errBuf, LoadStr(IDS_FTPERRORTITLE), MSGBOX_ERROR);
                                                     return FALSE; // invalid path
@@ -1058,6 +1125,13 @@ BOOL CPluginFSInterface::CopyOrMoveFromDiskToFS(BOOL copy, int mode, const char*
                 return FALSE; // invalid path
             }
             lstrcpyn(tgtPath, HomeDir, FTP_MAX_PATH);
+        }
+
+        // feature 528: a target the panel could not show is refused before anything is sent
+        if (!FTPServerPathFits(IsFTPS(), User, Host, Port, tgtPath))
+        {
+            SalamanderGeneral->ShowMessageBox(LoadStr(IDS_TOOLONGPATH), LoadStr(IDS_FTPERRORTITLE), MSGBOX_ERROR);
+            return FALSE; // invalid path
         }
 
         // moving/copying multiple files/directories into one name (they would overwrite each other) is probably nonsense
@@ -1112,10 +1186,9 @@ BOOL CPluginFSInterface::CopyOrMoveFromDiskToFS(BOOL copy, int mode, const char*
             if (ControlConnection->InitOperation(oper)) // initialize the connection to the server based on the "control connection"
             {
                 oper->SetBasicData(dlgSubjectSrc, (AutodetectSrvType ? NULL : LastServerType));
-                char targetPath2[2 * MAX_PATH];
-                sprintf(targetPath2, "%s:", fsName);
+                _snprintf_s(targetPath2, FTP_FULLPATH_SIZE, _TRUNCATE, "%s:", fsName);
                 int targetPathLen = (int)strlen(targetPath2);
-                MakeUserPart(targetPath2 + targetPathLen, 2 * MAX_PATH - targetPathLen, tgtPath);
+                MakeUserPart(targetPath2 + targetPathLen, FTP_FULLPATH_SIZE - targetPathLen, tgtPath); // fits (checked above)
                 char asciiFileMasks[MAX_GROUPMASK];
                 Config.ASCIIFileMasks->GetMasksString(asciiFileMasks);
                 CFTPServerPathType pathType = ControlConnection->GetFTPServerPathType(tgtPath);

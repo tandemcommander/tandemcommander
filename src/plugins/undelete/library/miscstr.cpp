@@ -207,7 +207,9 @@ char* String<char>::StrCat(char* text1, const char* text2)
 template <>
 errno_t String<char>::StrCat_s(char* strDestination, size_t numberOfElements, const char* strSource)
 {
-    return strcat_s(strDestination, numberOfElements, strSource);
+    // feature 528 (on the way): only the path of the exFAT trace is put together here; past its buffer
+    // strcat_s ended the program (builds with the trace)
+    return strncat_s(strDestination, numberOfElements, strSource, _TRUNCATE);
 }
 
 template <>

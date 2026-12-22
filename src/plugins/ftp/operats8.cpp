@@ -684,7 +684,7 @@ void CFTPWorker::HandleEventInWorkingState3(CFTPWorkerEvent event, BOOL& sendQui
                 case fweCmdReplyReceived:
                 {
                     ListCmdReplyCode = replyCode;
-                    CopyStr(errText, 200 + FTP_MAX_PATH, reply, replySize);
+                    CopyStr(errText, FTP_REPLYTEXT_SIZE, reply, replySize);
                     if (ListCmdReplyText != NULL)
                         SalamanderGeneral->Free(ListCmdReplyText);
                     ListCmdReplyText = SalamanderGeneral->DupStr(errText); /* low memory = we can live without the reply description */
@@ -761,8 +761,8 @@ void CFTPWorker::HandleEventInWorkingState3(CFTPWorkerEvent event, BOOL& sendQui
                     {
                         if (DataConAllDataTransferred && CommandReplyTimeout)
                         { // we successfully received all data + the server did not respond => in 99.9% the file is completely downloaded and only the control connection is stuck (happens during uploads/downloads longer than 1.5 hours) => force Resume (it tests the file size + sets the date/time, etc.)
-                            if (_snprintf_s(errText, 200 + FTP_MAX_PATH, _TRUNCATE, LoadStrU8(IDS_LOGMSGDWNLOADFORCRESUM), curItem->Name) < 0) // feature 134: UTF-8 as a whole
-                                FTPLogMsgCutKeepLineEnd(errText, 200 + FTP_MAX_PATH);
+                            if (_snprintf_s(errText, FTP_REPLYTEXT_SIZE, _TRUNCATE, LoadStrU8(IDS_LOGMSGDWNLOADFORCRESUM), curItem->Name) < 0) // feature 134: UTF-8 as a whole
+                                FTPLogMsgCutKeepLineEnd(errText, FTP_REPLYTEXT_SIZE);
                             Logs.LogMessage(LogUID, errText, -1, TRUE);
 
                             Queue->UpdateForceAction(CurItem, fqiaResume);
@@ -956,20 +956,20 @@ void CFTPWorker::HandleEventInWorkingState3(CFTPWorkerEvent event, BOOL& sendQui
                                                 else
                                                 {
                                                     if (dataSSLErrorOccured != SSLCONERR_NOERROR || dataConDecomprErrorOccured)
-                                                        lstrcpyn(errText, LoadStr(dataConDecomprErrorOccured ? IDS_ERRDATACONDECOMPRERROR : IDS_ERRDATACONSSLCONNECTERROR), 200 + FTP_MAX_PATH);
+                                                        lstrcpyn(errText, LoadStr(dataConDecomprErrorOccured ? IDS_ERRDATACONDECOMPRERROR : IDS_ERRDATACONSSLCONNECTERROR), FTP_REPLYTEXT_SIZE);
                                                     else
                                                     {
                                                         errText[0] = 0;
                                                         if (FTP_DIGIT_1(ListCmdReplyCode) != FTP_D1_SUCCESS && ListCmdReplyText != NULL)
                                                         { // if we do not have a network error description from the server, use the system description
-                                                            lstrcpyn(errText, ListCmdReplyText, 200 + FTP_MAX_PATH);
+                                                            lstrcpyn(errText, ListCmdReplyText, FTP_REPLYTEXT_SIZE);
                                                         }
 
                                                         if (errText[0] == 0 && errBuf[0] != 0) // try to get the error text from the proxy server
-                                                            lstrcpyn(errText, errBuf, 200 + FTP_MAX_PATH);
+                                                            lstrcpyn(errText, errBuf, FTP_REPLYTEXT_SIZE);
 
                                                         //                              if (errText[0] == 0 && dataConDecomprMissingStreamEnd)
-                                                        //                                lstrcpyn(errText, LoadStr(IDS_ERRDATACONDECOMPRERROR), 200 + FTP_MAX_PATH);
+                                                        //                                lstrcpyn(errText, LoadStr(IDS_ERRDATACONDECOMPRERROR), FTP_REPLYTEXT_SIZE);
                                                     }
 
                                                     // error on the item, record this state
@@ -1103,7 +1103,7 @@ void CFTPWorker::HandleEventInWorkingState3(CFTPWorkerEvent event, BOOL& sendQui
                     }
                     else // display the error to the user and process the next queue item
                     {
-                        CopyStr(errText, 200 + FTP_MAX_PATH, reply, replySize);
+                        CopyStr(errText, FTP_REPLYTEXT_SIZE, reply, replySize);
                         Queue->UpdateItemState(CurItem, sqisFailed, ITEMPR_UNABLETODELSRCFILE, NO_ERROR,
                                                SalamanderGeneral->DupStr(errText) /* low memory = the error will be without details */,
                                                Oper);
