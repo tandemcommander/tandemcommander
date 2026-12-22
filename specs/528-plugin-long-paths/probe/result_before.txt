@@ -1,0 +1,43 @@
+arc528_probe; D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe; 2026-12-22 10:15
+ZIP-300    OPEN   FAIL        [#32770 'ZIP'] [Static id=2477] Cannot add 1 or more files to the list. The total path is too long. Some directories or files may be missing in the archive listing. | [Button id=1] OK
+ZIP-300    COPY   FAIL        1 of 4 files right; windows: [#32770 'Copy'] [Static id=209] Copy file "ok.txt" from archive to | [Button id=1] OK | [Button id=2] Cancel | [Button id=9] Help
+ZIP-300    END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+ZIP-300    PATH   FAIL        panel path 47 characters: ...s\pavel\AppData\Local\Temp\tc528\ZIP-300; windows: ...eeeeeeeeeeeeeeeeeeeee\fffffffffffffffffffffffffffffffffffffffffffff" Error: The path specified is too long. | [Button id=1] OK || Change Directory dialog opened
+ZIP-300    END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+ZIP-200C   OPEN   FAIL        [#32770 'ZIP'] [Static id=2477] Cannot add 1 or more files to the list. The total path is too long. Some directories or files may be missing in the archive listing. | [Button id=1] OK
+ZIP-200C   COPY   FAIL        1 of 4 files right; windows: [#32770 'Copy'] [Static id=209] Copy file "ok.txt" from archive to | [Button id=1] OK | [Button id=2] Cancel | [Button id=9] Help
+ZIP-200C   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+ZIP-200C   PATH   FAIL        panel path 48 characters: ...\pavel\AppData\Local\Temp\tc528\ZIP-200C; windows: ...3\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03" Error: The path specified is too long. | [Button id=1] OK || Change Directory dialog opened
+ZIP-200C   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+7Z-300     OPEN   FAIL        [#32770 '7-Zip'] [Static id=2477] Cannot add 1 or more files to the list. The total path is too long. Some directories or files may be missing in the archive listing. | [Button id=1] OK
+7Z-300     COPY   FAIL        1 of 4 files right; windows: [#32770 'Copy'] [Static id=209] Copy file "ok.txt" from archive to | [Button id=1] OK | [Button id=2] Cancel | [Button id=9] Help
+7Z-300     END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+7Z-300     PATH   FAIL        panel path 46 characters: ...rs\pavel\AppData\Local\Temp\tc528\7Z-300; windows: ...eeeeeeeeeeeeeeeeeeeee\fffffffffffffffffffffffffffffffffffffffffffff" Error: The path specified is too long. | [Button id=1] OK || Change Directory dialog opened
+7Z-300     END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+7Z-200C    OPEN   FAIL        [#32770 '7-Zip'] [Static id=2477] Cannot add 1 or more files to the list. The total path is too long. Some directories or files may be missing in the archive listing. | [Button id=1] OK
+7Z-200C    COPY   FAIL        1 of 4 files right; windows: [#32770 'Copy'] [Static id=209] Copy file "ok.txt" from archive to | [Button id=1] OK | [Button id=2] Cancel | [Button id=9] Help
+7Z-200C    END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+7Z-200C    PATH   FAIL        panel path 47 characters: ...s\pavel\AppData\Local\Temp\tc528\7Z-200C; windows: ...3\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03" Error: The path specified is too long. | [Button id=1] OK || Change Directory dialog opened
+7Z-200C    END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+TAR-300    OPEN   FAIL        ...ccccccccccccccccccccccc\ dddddddddddddddddddddddddddddddddddddddddddddddddd\ eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\fffffffffffffffffffffffffffffffffffffffffffff\one.txt | [Button id=1] OK
+TAR-300    COPY   FAIL        1 of 4 files right; windows: [#32770 'Copy'] [Static id=209] Copy file "ok.txt" from archive to | [Button id=1] OK | [Button id=2] Cancel | [Button id=9] Help
+TAR-300    END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+TAR-300    PATH   FAIL        panel path 47 characters: ...s\pavel\AppData\Local\Temp\tc528\TAR-300; windows: ...eeeeeeeeeeeeeeeeeeeee\fffffffffffffffffffffffffffffffffffffffffffff" Error: The path specified is too long. | [Button id=1] OK || Change Directory dialog opened
+TAR-300    END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+TAR-200C   OPEN   FAIL        ...u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\one.txt | [Button id=1] OK
+TAR-200C   COPY   FAIL        1 of 4 files right; windows: [#32770 'Copy'] [Static id=209] Copy file "ok.txt" from archive to | [Button id=1] OK | [Button id=2] Cancel | [Button id=9] Help
+TAR-200C   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+TAR-200C   PATH   FAIL        panel path 48 characters: ...\pavel\AppData\Local\Temp\tc528\TAR-200C; windows: ...3\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03" Error: The path specified is too long. | [Button id=1] OK || Change Directory dialog opened
+TAR-200C   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+UDF-300    OPEN   FAIL        ...ccccccccccccccccccccccccccccccc\ dddddddddddddddddddddddddddddddddddddddddddddddddd\ eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\fffffffffffffffffffffffffffffffffffffffffffff | [Button id=1] OK
+UDF-300    COPY   FAIL        0 of 4 files right; windows: ...aa\ bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\ cccccccccccccccccccccccccccccccccccccccccccccccccc\ dddddddddddddddddddddddddddddddddddddddddddddddddd | [Button id=1] OK | [Button id=2] Cancel
+UDF-300    END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+UDF-300    PATH   FAIL        panel path 47 characters: ...s\pavel\AppData\Local\Temp\tc528\UDF-300; windows: ...eeeeeeeeeeeeeeeeeeeee\fffffffffffffffffffffffffffffffffffffffffffff" Error: The path specified is too long. | [Button id=1] OK || Change Directory dialog opened
+UDF-300    END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+UDF-200C   OPEN   FAIL        ...2\u4E02\u4E02\u4E02\u4E02\u4E02\u4E02\u4E02\u4E02\u4E02\u4E02\u4E02\u4E02\u4E02\u4E02\u4E02\u4E02\u4E02\u4E02\u4E02\u4E02\u4E02\u4E02\u4E02\u4E02\u4E02\u4E02\u4E02\u4E02\u4E02\u4E02 | [Button id=1] OK
+UDF-200C   COPY   FAIL        0 of 4 files right; windows: ...00\u4E00\u4E00\u4E00\u4E00\u4E00\u4E00\u4E00\u4E00\u4E00\u4E00\u4E00\u4E00\u4E00\u4E00\u4E00\u4E00\u4E00\u4E00\u4E00\u4E00\u4E00\u4E00\u4E00\u4E00\u4E00\u4E00 | [Button id=1] OK | [Button id=2] Cancel
+UDF-200C   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+UDF-200C   PATH   FAIL        panel path 48 characters: ...\pavel\AppData\Local\Temp\tc528\UDF-200C; windows: ...3\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03" Error: The path specified is too long. | [Button id=1] OK || Change Directory dialog opened
+UDF-200C   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+Registry: restored; identical=True; SHA-256 before 00D5C69D791DF47F84F3575CCEA497DFF1419B102E158F17E3140DE46F1FA385 / after 00D5C69D791DF47F84F3575CCEA497DFF1419B102E158F17E3140DE46F1FA385
+Rows: PASS 16, FAIL 24, NOT DRIVEN 0; registry restored+identical: True

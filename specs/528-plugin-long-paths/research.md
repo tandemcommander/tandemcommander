@@ -29,8 +29,8 @@
 - Decision: `CSalMaxPathBuffer` / `CSalHeapString` as in 525, NULL checked. `path_buffers.tsv` lines are removed with the buffers.
 
 ## R6 Stored values
-- Panel path, tabs, history, hot paths already hold disk paths of any length since 525; each reader of plug-in paths is measured
-  with the previous build before the format is decided (task T0xx).
+- Decision: no format change. `CPathHistory::LoadFromRegistry` of 0.6.1 reads `SAL_MAX_PATH_UTF8` bytes and stops at the first value
+  that does not fit, so a longer item is not saved. Tabs read twice that size.
 
 ## R7 Plug-ins
 - Declared: ftp, sftp, regedt, portables, undelete, folders; archives zip, 7zip, tar, uncab, uniso - each only when all its

@@ -10,6 +10,4 @@
 
 ## Stored values
 
-| Value | Older version reading a long plug-in path |
-|---|---|
-| panel path, tabs, history, hot paths | measured with the 112 build; where it would lose other settings, the long value goes under a name of its own (rule of 525) |
+No format changes (contract, section 7). A history item of `SAL_MAX_PATH_UTF8` bytes or more is not saved.
