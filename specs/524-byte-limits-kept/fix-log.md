@@ -424,3 +424,6 @@ in `PackGetProgramName`) are display-only, severity 1-2.
   DRIVEN. Main with the seam (`-Only CFGC,ARC-EXTRACT-A250,UNPACK-DLG,PACK-DLG`): CFGC-A300,
   ARC-EXTRACT-A250, UNPACK-DLG-C300, PACK-DLG-C300 FAIL; UNPACK-DLG-ZIP300 (control) PASS. Registry
   restored identical, nothing left running.
+- The whole probe on the new build after round 1 (hidden desktop): 76 PASS / 0 FAIL / 0 NOT DRIVEN; then
+  `-Only HAND -OldExe <main + seam>`: 10 PASS (HAND-OLDRECV-C600 refused, the mixed short pairs opened).
+  Both in `probe/result_after.txt`; registry restored identical, nothing left running.
