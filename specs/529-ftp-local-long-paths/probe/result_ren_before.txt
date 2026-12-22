@@ -1,0 +1,43 @@
+ren529_probe (feature 529, rows of 282), expect: before
+Program : D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe
+Date    : 2026-12-22 15:05; ACP 1250; registry key existed True
+
+long-new   RUN    FAIL        preview rows 1; boxes as expected: False; on disk: <L>.txt=LN; boxes: preview new name: <Error: Expanded string is too large.>; path: <fixture>\long-new || [#32770 'Error'] [Static id=1150] Name: | [Static id=1151] Error: | [Static id=172] Expanded string is too large. | [Button id=173] &Skip | [Button id=174] S&kip All | [Button id=2] Cancel || [ ''] 
+long-new   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+long-undo  RUN    FAIL        preview rows 1; boxes as expected: True; on disk: after the rename: <L>.txt=LU; after Undo: <L>.txt=LU; boxes: preview new name: <Error: Expanded string is too large.>; path: <fixture>\long-undo || [#32770 'Error'] [Static id=1150] Name: | [Static id=1151] Error: | [Static id=172] Expanded string is too large. | [Button id=173] &Skip | [Button id=174] S&kip All | [Button id=2] Cancel || [ '']  || undo: no box
+long-undo  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+manual-long RUN    FAIL        preview rows 1; boxes as expected: False; on disk: x.txt=ML; boxes: [#32770 'Error'] [Static id=1150] Name: | [Static id=1151] Error: | [Static id=172] Expanded string is too large. | [Button id=173] &Skip | [Button id=174] S&kip All | [Button id=2] Cancel || [ ''] 
+manual-long END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+long-rel   RUN    FAIL        preview rows 1; boxes as expected: False; on disk: x.txt=LR; boxes: preview new name: <Error: Expanded string is too large.>; path: <fixture>\long-rel || [#32770 'Error'] [Static id=1150] Name: | [Static id=1151] Error: | [Static id=172] Expanded string is too large. | [Button id=173] &Skip | [Button id=174] S&kip All | [Button id=2] Cancel || [ ''] 
+long-rel   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+long-rel-deep RUN    FAIL        preview rows 1; boxes as expected: False; on disk: x.txt=LD; boxes: preview new name: <Error: Expanded string is too large.>; path: <fixture>\long-rel-deep || [#32770 'Error'] [Static id=1150] Name: | [Static id=1151] Error: | [Static id=172] Expanded string is too large. | [Button id=173] &Skip | [Button id=174] S&kip All | [Button id=2] Cancel || [ ''] 
+long-rel-deep END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+sub-long-file RUN    FAIL        preview rows 1; boxes as expected: False; on disk: sub\,sub\<L>.txt=SF; boxes: preview new name: a.txt; path: <fixture>\sub-long-file || loading: [#32770 'Error'] [Static id=1150] Name: | [Static id=1151] Error: | [Static id=172] Unable to read directory because of too long path name | [Button id=173] &Skip | [Button id=174] S&kip All | [Button id=2] Cancel; checkbox 0 || not renamed (refused on loading)
+sub-long-file END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+sub-long-dir RUN    FAIL        preview rows 1; boxes as expected: False; on disk: <L>\,<L>\x.txt=SD; boxes: preview new name: y.txt; path: <fixture>\sub-long-dir || loading: [#32770 'Error'] [Static id=1150] Name: | [Static id=1151] Error: | [Static id=172] Unable to read directory because of too long path name | [Button id=173] &Skip | [Button id=174] S&kip All | [Button id=2] Cancel; checkbox 0 || not renamed (refused on loading)
+sub-long-dir END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+deep-guard RUN    PASS        preview rows 1; boxes as expected: True; on disk: the bottom file in place, "top" kept: True; boxes: loading: [#32770 'Error'] [Static id=1150] Name: | [Static id=1151] Error: | [Static id=172] Unable to read directory because of too long path name | [Button id=173] &Skip | [Button id=174] S&kip All | [Button id=2] Cancel; checkbox 0 || not renamed (refused on loading)
+deep-guard END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+deep-ok    RUN    FAIL        preview rows 1; boxes as expected: False; on disk: renamed at the bottom to z.txt: False; boxes: preview new name: z.txt; path: <fixture>\deep-ok || loading: [#32770 'Error'] [Static id=1150] Name: | [Static id=1151] Error: | [Static id=172] Unable to read directory because of too long path name | [Button id=173] &Skip | [Button id=174] S&kip All | [Button id=2] Cancel; checkbox 0 || not renamed (refused on loading)
+deep-ok    END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+over-max   RUN    FAIL        preview rows 1; boxes as expected: False; on disk: folders below the row folder: 101 (101 made by the fixture); x.txt kept: True; boxes: loading: [#32770 'Error'] [Static id=1150] Name: | [Static id=1151] Error: | [Static id=172] Unable to read directory because of too long path name | [Button id=173] &Skip | [Button id=174] S&kip All | [Button id=2] Cancel; checkbox 0 || not renamed (refused on loading)
+over-max   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+over-comp  RUN    FAIL        preview rows 1; boxes as expected: True; on disk: x.txt=OC; boxes: preview new name: <Error: Expanded string is too large.>; path: <fixture>\over-comp || [#32770 'Error'] [Static id=1150] Name: | [Static id=1151] Error: | [Static id=172] Expanded string is too large. | [Button id=173] &Skip | [Button id=174] S&kip All | [Button id=2] Cancel || [ ''] 
+over-comp  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+re-deep    RUN    PASS        preview rows 1; boxes as expected: True; on disk: files in the row folder: 1 (x.txt); boxes: loading: [#32770 'Error'] [Static id=1150] Name: | [Static id=1151] Error: | [Static id=172] Unable to read directory because of too long path name | [Button id=173] &Skip | [Button id=174] S&kip All | [Button id=2] Cancel; checkbox 0 || not renamed (refused on loading)
+re-deep    END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+man-wrap   RUN    PASS        preview rows 2; boxes as expected: True; on disk: x.txt=MX,y.txt=MY; boxes: [#32770 'Error'] [Static id=1150] Name: | [Static id=1151] Error: | [Static id=172] Expanded string is too large. | [Button id=173] &Skip | [Button id=174] S&kip All | [Button id=2] Cancel || [ ''] 
+man-wrap   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+man-long   RUN    FAIL        preview rows 2; boxes as expected: False; on disk: x.txt=LX,y.txt=LY; boxes: [#32770 'Error'] [Static id=2477] Number of entered lines must match number of files selected for rename operation. | [Button id=1] OK
+man-long   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+pat-long   RUN    FAIL        preview rows 1; boxes as expected: False; on disk: x.txt=PL; boxes: preview new name: <Invalid value in some input field>; path: <fixture>\pat-long || [#32770 'Batch Rename'] [Button id=2] OK | [Static id=65535] N\u00E1zev nebo p\u0159\u00EDpona souboru je p\u0159\u00EDli\u0161 dlouh\u00E1. 
+pat-long   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+pat-replace RUN    FAIL        preview rows 1; boxes as expected: False; on disk: x.txt=PR; boxes: preview new name: <Invalid value in some input field>; path: <fixture>\pat-replace || [#32770 'Batch Rename'] [Button id=2] OK | [Static id=65535] N\u00E1zev nebo p\u0159\u00EDpona souboru je p\u0159\u00EDli\u0161 dlouh\u00E1. 
+pat-replace END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+root-deep  RUN    FAIL        the Renamer dialog did not open
+root-deep  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+short-ctl  RUN    PASS        preview rows 1; boxes as expected: True; on disk: after the rename: a.txt=SC; after Undo: x.txt=SC; boxes: no box || undo: [#32770 'Question'] [Static id=2477] Undo rename operation? | [Button id=6] &Yes | [Button id=7] &No
+short-ctl  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+Registry: restored; identical=True; SHA-256 before 00D5C69D791DF47F84F3575CCEA497DFF1419B102E158F17E3140DE46F1FA385 / after 00D5C69D791DF47F84F3575CCEA497DFF1419B102E158F17E3140DE46F1FA385
+
+Rows: PASS 22, FAIL 14, NOT DRIVEN 0. Left running: 0; fixture removed: True; registry restored+identical: True
