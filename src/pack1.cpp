@@ -570,7 +570,8 @@ BOOL PackUniversalUncompress(HWND parent, const char* command, TPackErrorTable* 
             }
             continue;
         }
-        if (!PackListName(name, listEnc, namecnv, namecnv.Size())) // feature 184: whole or refused
+        // feature 184: whole or refused; a folder is not written to the list (feature 526)
+        if (!isDir && !PackListName(name, listEnc, namecnv, namecnv.Size()))
         {
             DWORD nameErr = GetLastError();
             fclose(listFile);

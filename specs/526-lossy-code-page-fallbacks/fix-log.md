@@ -55,7 +55,7 @@
 
 - `probe/cp526_sbx.ps1` on the Release build of 989db5f73 (`probe/result_after.txt`): 10 PASS, 0 FAIL. STREAM shows each name,
   STREAM-MANY 200 of 200 (0 before), COMSPEC runs the shell in the folder with Czech and Chinese letters, POLICY refuses,
-  COMSPEC-NONE says that COMSPEC was not found, COMSPEC-LONG is refused with Windows' text. SHARE and STREAM-ZONE as before.
+  COMSPEC-NONE says that COMSPEC was not found, COMSPEC-LONG is refused with a message. SHARE and STREAM-ZONE as before.
 - `build.cmd full release`: BUILD SUCCEEDED.
 - By reading and unit checks only: server links (the Network plug-in is off), an archiver with a code-page list
   (none is on the machine), the paths taken when memory is low, the drag of text, PictView's message.
@@ -93,3 +93,13 @@ From `codex`, each checked in the code:
 | `S_FALSE` of an icon handler leaves the icon location unset | fixed: starts empty |
 | `DidAlloc` = -1 leaked the name | fixed |
 | moving a folder into an existing one loses the folder's own streams | Inbox, severity 7: `move-into-an-existing-folder-loses-the-folder-streams` (older than 526) |
+
+**Round 2** (independent agent, on a1dfa5e55): no MUST, 1 SHOULD, 5 NOTE.
+
+| Finding | Done |
+|---|---|
+| S1 (4) an empty folder with a letter the console code page lacks stopped the whole pack, though a folder is not written to the list (a regression of this feature) | fixed: a folder's name is not converted (`pack1.cpp`, `pack2.cpp`); row PACK-EMPTY |
+| N1 (3) a custom packer marked "ANSI" that in fact read UTF-8 (7-Zip without `-scsWIN`) worked by accident and now reports an error | accepted: the box says code page; said in the closing report |
+| N2 (2) the walk through a converted root goes byte by byte (a Japanese code page) | accepted: not reachable, only the built-in tables pass a root and they use UTF-16 |
+| N3, N4 (1) the record is older than the last commit | this section and `probe/result_after.txt` of the final build |
+| N5 (2) other questions of the same functions that cannot open | outside the item, low memory only; not changed |

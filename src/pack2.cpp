@@ -334,7 +334,8 @@ BOOL PackUniversalCompress(HWND parent, const char* command, TPackErrorTable* co
         {
             // feature 184: whole or refused (PackListName, pack1.cpp) - the CharToOem fallback
             // wrote an unbounded conversion into namecnv[MAX_PATH]
-            if (!PackListName(name, listEnc, namecnv, namecnv.Size()))
+            // feature 526: a folder is not written to the list, its letters are no reason to refuse
+            if (!isDir && !PackListName(name, listEnc, namecnv, namecnv.Size()))
             {
                 DWORD nameErr = GetLastError();
                 fclose(listFile);
@@ -353,6 +354,7 @@ BOOL PackUniversalCompress(HWND parent, const char* command, TPackErrorTable* co
                 SalDeleteFile(tmpListNameBuf);
                 return (*PackErrorHandlerPtr)(parent, IDS_PACKERR_GENERAL, buffer.Size() > 0 ? buffer.Get() : name);
             }
+            if (!isDir)
             { // 'namecnv' is the 8.3 form here, ASCII in practice
                 CSalHeapString shortName;
                 BOOL copied = shortName.Copy(namecnv);

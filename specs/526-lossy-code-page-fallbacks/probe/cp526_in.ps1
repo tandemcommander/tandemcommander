@@ -14,6 +14,7 @@ Feature 526 probe, INSIDE Windows Sandbox (started by cp526_sbx.ps1). -Setup (as
   PACK-DIR     a custom packer with a console code-page list (cmd.exe copies the list to the "archive"):
                readme.txt packed from a folder with a Chinese name is in the list
   PACK-NAME    the same packer, a file with a Chinese name: refused with a message, no archive
+  PACK-EMPTY   readme.txt and an empty folder with a Chinese name selected: readme.txt is in the list
   PACK-ANSI    a packer with "Need list of files in ANSI charset": the name in the Windows code page
   POLICY       DisallowRun = cmd.exe, COMSPEC in a folder with a space: the command is refused
 #>
@@ -110,12 +111,12 @@ if (Want 'SHARE') {
 }
 
 # packs the only file of $dir with packer number $packer (0, 1) to C:\P\out\a.lst
-function Pack-Row([string]$id, [string]$dir, [string]$file, [int]$packer, [scriptblock]$check) {
+function Pack-Row([string]$id, [string]$dir, [string]$file, [int]$packer, [scriptblock]$check, [string]$empty = '') {
     if (-not (Want $id)) { return }
     $r = New-Row $id 'pack' ''; Fresh $dir; Fresh 'C:\P\out'
-    [Tc523.LP]::WriteText("$dir\$file", 'x')
+    [Tc523.LP]::WriteText("$dir\$file", 'x'); if ($empty) { [Tc523.LP]::MkDirs("$dir\$empty") }
     $app = Start-Tc $r $dir 'C:\P\out'
-    Focus-First $app
+    Focus-First $app; if ($empty) { Cmd $app $CM.SELECTALL; [void](Sync $app); Start-Sleep -Milliseconds 300 }
     $known = @(Get-Tops $app); Cmd $app $CM.PACK
     $d = Wait-NewWin $app $known 15
     $path = [IntPtr]::Zero; $combo = [IntPtr]::Zero
@@ -141,6 +142,7 @@ $cnd = 'C:\P\' + (U '\u4e2d\u6587'); $acp = [Globalization.CultureInfo]::Current
 $fr = U '\u00e9t\u00e9.txt' # in every western and central European code page
 Pack-Row 'PACK-DIR' $cnd 'readme.txt' 0 { param($h, $m, $s) Out-Row ("$h".StartsWith((Hex 'readme.txt' 437))) 'PACK-DIR' "packer $s; list '$h'; windows '$m'" }
 Pack-Row 'PACK-NAME' 'C:\P\pn' (U '\u4e2d.txt') 0 { param($h, $m, $s) Out-Row ($null -eq $h -and $m -ne '') 'PACK-NAME' "packer $s; list '$h'; windows '$m'" }
+Pack-Row 'PACK-EMPTY' 'C:\P\pe' 'readme.txt' 0 { param($h, $m, $s) Out-Row ("$h".StartsWith((Hex 'readme.txt' 437))) 'PACK-EMPTY' "packer $s; list '$h'; windows '$m'" } (U '\u4e2d')
 Pack-Row 'PACK-ANSI' 'C:\P\pa' $fr 1 { param($h, $m, $s) Out-Row ("$h".StartsWith((Hex $fr $acp))) 'PACK-ANSI' "packer $s; code page $acp; list '$h'; windows '$m'" }
 
 function Edit-Line($app) {
