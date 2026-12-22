@@ -78,6 +78,9 @@ public:
     virtual void WINAPI DeleteTmpCopy(const char* fileName, BOOL firstFile) {}
     virtual BOOL WINAPI PrematureDeleteTmpCopy(HWND parent, int copiesCount) { return FALSE; }
 
+    // feature 528: every path inside an archive is on the heap here
+    virtual int WINAPI GetArchivePathBufferSize() { return SAL_MAX_PATH_UTF8; }
+
     // plugin-specific methods
 public:
     BOOL Init();
@@ -206,6 +209,10 @@ char* LoadStr(int resID);
 const char* LoadStrU8(int resID); // UTF-8, valid until the plug-in unloads (feature 130)
 void GetInfo(char* buffer, const FILETIME* lastWrite, CQuadWord size);
 void GetInfo(char* buffer, const FILETIME* lastWrite, UINT64 size);
+
+// feature 528: a formatted text of any length on the heap (a path is shown whole); NULL = low memory; free() it
+char* FormatAllocV(const char* format, va_list args);
+char* FormatAlloc(const char* format, ...);
 
 BOOL Error(int resID, BOOL quiet = FALSE, ...);
 BOOL Error(HWND hParent, int resID, BOOL quiet = FALSE, ...);

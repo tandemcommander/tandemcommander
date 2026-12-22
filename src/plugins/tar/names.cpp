@@ -6,17 +6,34 @@
 #include "dlldefs.h"
 #include "names.h"
 
+void CNameTree::MoveBranchesTo(CNameTree*& list)
+{
+    for (int i = 0; i < Branches.Count; i++)
+    {
+        CNameTree* child = Branches.At(i).next;
+        child->NextToFree = list;
+        list = child;
+    }
+    Branches.DestroyMembers();
+}
+
 CNameTree::~CNameTree()
 {
-    CALL_STACK_MESSAGE1("CNameTree::~CNameTree()");
-    int i;
-    // delete sub-tree
-    for (i = 0; i < Branches.Count; i++)
-        delete Branches.At(i).next;
+    CALL_STACK_MESSAGE_NONE // called for every node
+    // delete sub-tree (feature 528: node by node, a node is deleted without its children)
+    CNameTree* list = NULL;
+    MoveBranchesTo(list);
+    while (list != NULL)
+    {
+        CNameTree* node = list;
+        list = node->NextToFree;
+        node->MoveBranchesTo(list);
+        delete node;
+    }
     // delete local data
     if (EndingNames != NULL)
     {
-        for (i = 0; i < EndingNames->Count; i++)
+        for (int i = 0; i < EndingNames->Count; i++)
         {
             SEndingFile* tmp;
             tmp = &EndingNames->At(i);
@@ -32,96 +49,102 @@ CNameTree::~CNameTree()
 void CNameTree::Add(const char* name, const BOOL isDir, const char* path, const CFileData* fileData)
 {
     CALL_STACK_MESSAGE4("CNameTree::Add(%s, %d, %s, )", name, isDir, path);
-    if (*name == '\0' || *name == '*' || *name == '?')
+    CNameTree* node = this;
+    // just walk the tree - find (by binary search) in branches the object matching *name
+    for (; *name != '\0' && *name != '*' && *name != '?'; name++)
     {
-        // the name ends here (at least the exact, mask-free part)
-        if (EndingNames == NULL)
-            EndingNames = new TDirectArray<SEndingFile>(1, 1);
-
-        SEndingFile tmpEndingFile;
-        if (path != NULL && *path != '\0')
-        {
-            tmpEndingFile.path = (char*)malloc(strlen(path) + 1);
-            strcpy(tmpEndingFile.path, path);
-        }
-        else
-            tmpEndingFile.path = NULL;
-        tmpEndingFile.isDir = isDir;
-        tmpEndingFile.fileData = fileData;
-        if (*name != '\0')
-        {
-            tmpEndingFile.mask = (char*)malloc(strlen(name) + 1);
-            SalamanderGeneral->PrepareMask(tmpEndingFile.mask, name);
-        }
-        else
-            tmpEndingFile.mask = NULL;
-        EndingNames->Add(tmpEndingFile);
-    }
-    else
-    {
-        // just walk the tree - find (by binary search) in branches the object matching *name
+        TDirectArray<SBranch>& branches = node->Branches;
         int left = 0;
-        int right = Branches.Count - 1;
+        int right = branches.Count - 1;
         while (left < right)
         {
             int index = (left + right) / 2;
-            if (Branches.At(index).ch == *name)
+            if (branches.At(index).ch == (unsigned char)*name)
                 left = right = index;
-            else if (Branches.At(index).ch > *name)
+            else if (branches.At(index).ch > (unsigned char)*name)
                 right = index - 1;
             else
                 left = index + 1;
         }
         // did we find my ancestor? (now left == right == index)
-        if (Branches.Count == 0 || Branches.At(left).ch != *name)
+        if (branches.Count == 0 || branches.At(left).ch != (unsigned char)*name)
         {
             // not present yet - we must create it and add it
             SBranch tmpBranch;
             tmpBranch.ch = *name;
             tmpBranch.next = new CNameTree;
-            if (Branches.Count == 0)
-                left = Branches.Add(tmpBranch);
-            else if (Branches.At(left).ch > *name)
-                Branches.Insert(left, tmpBranch);
-            else if (Branches.Count - 1 > left)
-                Branches.Insert(++left, tmpBranch);
+            if (branches.Count == 0)
+                left = branches.Add(tmpBranch);
+            else if (branches.At(left).ch > (unsigned char)*name)
+                branches.Insert(left, tmpBranch);
+            else if (branches.Count - 1 > left)
+                branches.Insert(++left, tmpBranch);
             else
-                left = Branches.Add(tmpBranch);
+                left = branches.Add(tmpBranch);
         }
-        Branches.At(left).next->Add(name + 1, isDir, path, fileData);
+        node = branches.At(left).next;
     }
+
+    // the name ends here (at least the exact, mask-free part)
+    if (node->EndingNames == NULL)
+        node->EndingNames = new TDirectArray<SEndingFile>(1, 1);
+
+    SEndingFile tmpEndingFile;
+    if (path != NULL && *path != '\0')
+    {
+        tmpEndingFile.path = (char*)malloc(strlen(path) + 1);
+        strcpy(tmpEndingFile.path, path);
+    }
+    else
+        tmpEndingFile.path = NULL;
+    tmpEndingFile.isDir = isDir;
+    tmpEndingFile.fileData = fileData;
+    if (*name != '\0')
+    {
+        tmpEndingFile.mask = (char*)malloc(strlen(name) + 1);
+        SalamanderGeneral->PrepareMask(tmpEndingFile.mask, name);
+    }
+    else
+        tmpEndingFile.mask = NULL;
+    node->EndingNames->Add(tmpEndingFile);
 }
 
 BOOL CNameTree::IsNamePresent(const char* name, const BOOL hasExtension)
 {
     SLOW_CALL_STACK_MESSAGE3("CNameTree::IsNamePresent(%s, %d)", name, hasExtension);
-    if (EndingNames != NULL)
+    for (CNameTree* node = this;; name++)
     {
-        int i;
-        for (i = 0; i < EndingNames->Count; i++)
-            if ((EndingNames->At(i).mask == NULL &&
-                 ((EndingNames->At(i).isDir && (*name == '\\')) || *name == '\0')) ||
-                (EndingNames->At(i).mask != NULL &&
-                 SalamanderGeneral->AgreeMask(name, EndingNames->At(i).mask, hasExtension)))
-                return TRUE;
+        TDirectArray<SEndingFile>* ending = node->EndingNames;
+        if (ending != NULL)
+        {
+            int i;
+            for (i = 0; i < ending->Count; i++)
+                if ((ending->At(i).mask == NULL &&
+                     ((ending->At(i).isDir && (*name == '\\')) || *name == '\0')) ||
+                    (ending->At(i).mask != NULL &&
+                     SalamanderGeneral->AgreeMask(name, ending->At(i).mask, hasExtension)))
+                    return TRUE;
+        }
+        if (*name == '\0')
+            return FALSE; // no node stands for the terminator
+        // now find where to go next - again using binary search
+        TDirectArray<SBranch>& branches = node->Branches;
+        int left = 0;
+        int right = branches.Count - 1;
+        while (left < right)
+        {
+            int index = (left + right) / 2;
+            if (branches.At(index).ch == (unsigned char)*name)
+                left = right = index;
+            else if (branches.At(index).ch > (unsigned char)*name)
+                right = index - 1;
+            else
+                left = index + 1;
+        }
+        // did we find my ancestor? (now left == right == index)
+        // if so, search further
+        if (branches.Count == 0 || branches.At(left).ch != (unsigned char)*name)
+            return FALSE;
+        node = branches.At(left).next;
     }
-    // now find where to go next - again using binary search
-    int left = 0;
-    int right = Branches.Count - 1;
-    while (left < right)
-    {
-        int index = (left + right) / 2;
-        if (Branches.At(index).ch == *name)
-            left = right = index;
-        else if (Branches.At(index).ch > *name)
-            right = index - 1;
-        else
-            left = index + 1;
-    }
-    // did we find my ancestor? (now left == right == index)
-    // if so, search recursively further
-    if (Branches.Count == 0 || Branches.At(left).ch != *name)
-        return FALSE;
-    else
-        return Branches.At(left).next->IsNamePresent(name + 1, hasExtension);
 }

@@ -183,13 +183,13 @@ START_LIST:
                 file.IsLink = 0;
                 if (!dir->AddDir(path, file, NULL))
                 {
+                    DWORD addErr = GetLastError(); // feature 528: read before anything else changes it
                     delete (CZIPFileData*)file.PluginData;
                     TRACE_E("Error adding directory " << path << "\\" << file.Name << " in the list");
                     SalamanderGeneral->Free(file.Name);
-                    // feature 222: refused for its length (the path part or the folder's name over
-                    // MAX_PATH - 5 bytes) - skipped, the listing goes on (a path of 256-259 bytes
-                    // ended the whole listing)
-                    if (_tcslen(path) > MAX_PATH - 5 || file.NameLen > MAX_PATH - 5)
+                    // features 222, 528: refused for its length or depth (the core says so) - skipped,
+                    // the listing goes on; a low memory still ends it
+                    if (addErr == ERROR_FILENAME_EXCED_RANGE)
                     {
                         errorID = IDS_ERRADDDIR_TOOLONG;
                         // NOTE: no break! We continue parsing the archive
@@ -204,21 +204,14 @@ START_LIST:
             else
             {
                 file.IsLink = SalamanderGeneral->IsFileLink(file.Ext);
-                int fileNameUnits = 0; // feature 222: UTF-16 units of the name (read before it is freed below)
-                for (const unsigned char* u = (const unsigned char*)file.Name; *u != 0; u++)
-                {
-                    if ((*u & 0xC0) != 0x80)
-                        fileNameUnits += (*u >= 0xF0) ? 2 : 1;
-                }
                 if (!dir->AddFile(path, file, NULL))
                 {
+                    DWORD addErr = GetLastError(); // feature 528: as above
                     delete (CZIPFileData*)file.PluginData;
                     TRACE_E("Error adding file " << path << "\\" << file.Name << " to the list");
                     SalamanderGeneral->Free(file.Name);
-                    // feature 222: skipped, as above - the path part over MAX_PATH - 5 bytes, or a name
-                    // a Windows file system cannot take (the core's own test; a low memory still ends)
-                    if (_tcslen(path) > MAX_PATH - 5 || file.NameLen >= 3 * MAX_PATH ||
-                        (file.NameLen > MAX_PATH - 5 && fileNameUnits > 255))
+                    // features 222, 528: skipped, as above
+                    if (addErr == ERROR_FILENAME_EXCED_RANGE)
                     {
                         errorID = IDS_ERRADDFILE_TOOLONG;
                         // NOTE: no break! We continue parsing the archive

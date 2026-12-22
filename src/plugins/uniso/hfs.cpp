@@ -94,8 +94,7 @@ CHFS::CHFS(CISOImage* image) : CUnISOFSAbstract(image)
     PartStart = 0;
     HFSWrapperOfs = 0;
     pCatalog = NULL;
-    nFolders = nAllocedFolders = 0;
-    pFolders = NULL;
+    FolderPathOf = -1;
     bSkipRootParent = false;
     Declared = FALSE;
     HasPrivateData = false;
@@ -105,12 +104,6 @@ CHFS::CHFS(CISOImage* image) : CUnISOFSAbstract(image)
 CHFS::~CHFS()
 {
     delete pCatalog;
-    if (pFolders)
-    {
-        for (int i = 0; i < nFolders; i++)
-            free(pFolders[i]);
-        free(pFolders);
-    }
 }
 
 BOOL CHFS::Open(BOOL quiet)
@@ -343,7 +336,7 @@ BOOL CHFS::ListDirectory(char* rootPath, int session,
     CALL_STACK_MESSAGE5("CHFS::ListDirectory(%s, %i, %p, %p)", rootPath, session, dir, pluginData);
     int nRecords = pCatalog->GetNumRecords();
     // feature 329: the catalog IDs (as stored) of the folders left out - their contents are left out with
-    // them (a record whose parent is not in pFolders is listed at the HFS+ root)
+    // them (a record whose parent is not in Folders is listed at the HFS+ root)
     CSalLeftOutIds leftOutFolders;
 
     // feature 349: the catalog is sorted by parent ID; a folder made first and moved (on a Mac) into a
@@ -352,6 +345,9 @@ BOOL CHFS::ListDirectory(char* rootPath, int session,
     // listing lists are collected first; before a record is taken, the folders above it not taken yet
     // are taken (listed, left out or skipped by the code of their own record), outermost first.
     CSalHfsFolderOrder order;
+    Folders.clear(); // feature 528
+    FolderById.clear();
+    FolderPathOf = -1;
     // feature 500: the hard-link metadata folder (the first in catalog order; a damaged catalog may name two)
     HasPrivateData = false;
     PrivateDataID = 0;
@@ -537,6 +533,39 @@ int CHFS::FindLinkTarget(unsigned linkNum, HFSPlusCatalogFile** target)
     return index;
 }
 
+// Feature 528: the path of the listed folder Folders[index] (index -1 = 'rootPath'); NULL = low memory. Folders
+// holds each folder's own name and its parent only: whole paths of a deep catalog would take gigabytes. The
+// last path is kept (the records of one folder follow one another); a parent's index is always lower than its
+// folder's, so the walk up ends.
+const char* CHFS::GetFolderPath(int index, const char* rootPath)
+{
+    if (index < 0)
+        return rootPath;
+    if (index != FolderPathOf)
+    {
+        FolderPathOf = -1;
+        try
+        {
+            size_t pos = Folders[index].PathLen;
+            FolderPath.assign(pos, '\0');
+            for (int i = index; i >= 0; i = Folders[i].Parent)
+            {
+                const std::string& name = Folders[i].Name;
+                pos -= name.size();
+                memcpy(&FolderPath[pos], name.data(), name.size());
+                FolderPath[--pos] = '\\';
+            }
+            memcpy(&FolderPath[0], rootPath, pos); // what is left is the root's path
+        }
+        catch (const std::bad_alloc&)
+        {
+            return NULL;
+        }
+        FolderPathOf = index;
+    }
+    return FolderPath.c_str();
+}
+
 // One catalog record that may be listed (a folder or a file record with its whole structure, 332): listed
 // under its parent's path, left out by the listing rule (329) or skipped inside a left-out folder. TRUE =
 // go on, FALSE = the HFS+ listing ends. (The body of ListDirectory's loop before feature 349.)
@@ -548,7 +577,6 @@ BOOL CHFS::ListRecord(int i, HFSPlusCatalogKey* pKey, const SalHfsCatalogKey& ke
     wchar_t fileNameW[256];
     char fileName[256 * 3 + 1]; // UTF-8 needs up to 3 bytes per UTF-16 unit (interface 104)
     CFileData fd;
-    char* path = rootPath;
     union
     {
         SInt16* type;
@@ -656,17 +684,15 @@ BOOL CHFS::ListRecord(int i, HFSPlusCatalogKey* pKey, const SalHfsCatalogKey& ke
     // parent ID, but a folder moved into a newer folder has its contents before its own record -
     // ListDirectory has taken every folder above this record first (CSalHfsFolderOrder), so a folder
     // record of the catalog is listed (or left out) here already.
-    for (int j = 0; j < nFolders; j++)
+    std::map<UInt32, int>::const_iterator parent = FolderById.find(pKey->parentID);
+    int parentIndex = parent != FolderById.end() ? parent->second : -1;
+    const char* path = GetFolderPath(parentIndex, rootPath); // feature 528
+    if (path == NULL)
     {
-        if (pFolders[j]->id == pKey->parentID)
-        {
-            path = pFolders[j]->name;
-            break;
-        }
-    }
-    if (path == rootPath)
-    {
-        path = rootPath;
+        SalamanderGeneral->Free(fd.Name);
+        delete filePos;
+        Image->ListingLeftOut.SetIncomplete();
+        return Error(IDS_INSUFFICIENT_MEMORY, FALSE);
     }
     if (*rec.type == kHFSFolderRecord)
     {
@@ -675,7 +701,50 @@ BOOL CHFS::ListRecord(int i, HFSPlusCatalogKey* pKey, const SalHfsCatalogKey& ke
         // feature 329: the panel listing's own rule first (sallistingname.h, CSalamanderDirectory::
         // AddDir) - a refused folder is left out with its contents and named in the report
         // (ListArchive, 328); it showed "too long path" and ended the HFS+ listing
-        if (!SalListingAcceptsDirU8(path, strlen(path), fd.NameLen))
+        bool fits = ListingTakesDir(path, fileName);
+        if (fits)
+        {
+            // feature 528: remembered first - a listed folder that is not known here would have its contents
+            // at the root; with one ID twice the first folder has it, as before
+            bool known = false;
+            try
+            {
+                CFolder folder = {parentIndex, strlen(path) + 1 + fd.NameLen, fileName};
+                Folders.push_back(folder);
+                known = true;
+                FolderById.insert(std::make_pair(rec.dir->folderID, (int)Folders.size() - 1));
+            }
+            catch (const std::bad_alloc&)
+            {
+                if (known)
+                    Folders.pop_back();
+                SalamanderGeneral->Free(fd.Name);
+                delete filePos;
+                Image->ListingLeftOut.SetIncomplete();
+                return Error(IDS_INSUFFICIENT_MEMORY, FALSE);
+            }
+            if (!SortByExtDirsAsFiles)
+                fd.Ext = fd.Name + fd.NameLen; // directories do not have an extension
+            if (dir->AddDir(path, fd, pluginData))
+                return TRUE;
+            // feature 329: refused although the rule took it - the listing is kept, only marked incomplete
+            // (a whole unpack fails). Feature 528: for its length or depth - left out with its contents as
+            // below; else out of memory - the HFS+ listing ends
+            DWORD err = GetLastError();
+            std::map<UInt32, int>::iterator it = FolderById.find(rec.dir->folderID);
+            if (it != FolderById.end() && it->second == (int)Folders.size() - 1)
+                FolderById.erase(it);
+            Folders.pop_back();
+            if (err != ERROR_FILENAME_EXCED_RANGE)
+            {
+                SalamanderGeneral->Free(fd.Name);
+                delete filePos;
+                Image->ListingLeftOut.SetIncomplete();
+                return Error(IDS_INSUFFICIENT_MEMORY, FALSE);
+            }
+            fits = false;
+        }
+        if (!fits)
         {
             Image->ListingLeftOut.Add(path, fileName);
             SalamanderGeneral->Free(fd.Name);
@@ -688,53 +757,6 @@ BOOL CHFS::ListRecord(int i, HFSPlusCatalogKey* pKey, const SalHfsCatalogKey& ke
             return TRUE;
         }
 
-        size_t strElements = strlen(path) + 1 + strlen(fileName) + 1;
-        FolderInfo* fi = (FolderInfo*)malloc(sizeof(FolderInfo) + strElements - 1); // one character is already part of the FolderInfo structure
-        if (fi)
-        {
-            fi->id = rec.dir->folderID;
-            strcpy_s(fi->name, strElements, path); // due to the FolderInfo structure, the destination buffer size checking via the strcpy_s templates fails
-            strcat_s(fi->name, strElements, "\\");
-            strcat_s(fi->name, strElements, fileName);
-
-            if (nFolders >= nAllocedFolders)
-            {
-                FolderInfo** tmp = (FolderInfo**)realloc(pFolders, (nAllocedFolders + 32) * sizeof(void*));
-                if (!tmp)
-                {
-                    // No more memory to remember more paths
-                    free(fi);
-                    SalamanderGeneral->Free(fd.Name);
-                    delete filePos;
-                    Image->ListingLeftOut.SetIncomplete();
-                    return Error(IDS_INSUFFICIENT_MEMORY, FALSE);
-                }
-                pFolders = tmp;
-                nAllocedFolders += 32;
-            }
-            if (!SortByExtDirsAsFiles)
-                fd.Ext = fd.Name + fd.NameLen; // directories do not have an extension
-            if (dir->AddDir(path, fd, pluginData))
-            {
-                pFolders[nFolders++] = fi;
-                return TRUE;
-            }
-            // feature 329: refused although the rule took it (out of memory) - the listing is kept,
-            // only marked incomplete (a whole unpack fails), the folder left out with its contents
-            free(fi);
-            SalamanderGeneral->Free(fd.Name);
-            delete filePos;
-            Image->ListingLeftOut.SetIncomplete();
-            Error(IDS_ERROR, FALSE);
-            if (!leftOutFolders.Add(rec.dir->folderID))
-                return FALSE;
-            return TRUE;
-        }
-        else
-        {
-            Image->ListingLeftOut.SetIncomplete();
-            Error(IDS_INSUFFICIENT_MEMORY, FALSE);
-        }
     }
     else if (*rec.type == kHFSFileRecord)
     {
@@ -755,17 +777,21 @@ BOOL CHFS::ListRecord(int i, HFSPlusCatalogKey* pKey, const SalHfsCatalogKey& ke
         if (!fd.IsLink)
             fd.IsLink = SalamanderGeneral->IsFileLink(fd.Ext);
         // feature 329: as a folder above - a refused file is left out alone and named in the report
-        if (!SalListingAcceptsFileU8(path, strlen(path), fd.Name, fd.NameLen))
-            Image->ListingLeftOut.Add(path, fileName);
-        else
+        DWORD err = ERROR_FILENAME_EXCED_RANGE;
+        if (ListingTakesFile(path, fd.Name))
         {
             if (dir->AddFile(path, fd, pluginData))
                 return TRUE;
-            Image->ListingLeftOut.SetIncomplete(); // refused although the rule took it (out of memory)
-            Error(IDS_ERROR, FALSE);
+            err = GetLastError(); // feature 528: refused although the rule took it - as a folder above
         }
         SalamanderGeneral->Free(fd.Name);
         delete filePos;
+        if (err != ERROR_FILENAME_EXCED_RANGE)
+        {
+            Image->ListingLeftOut.SetIncomplete();
+            return Error(IDS_INSUFFICIENT_MEMORY, FALSE);
+        }
+        Image->ListingLeftOut.Add(path, fileName);
         return TRUE;
     }
     SalamanderGeneral->Free(fd.Name);
@@ -876,13 +902,19 @@ int CHFS::UnpackFile(CSalamanderForOperationsAbstract* salamander, const char* s
                                                    SalamanderGeneral->GetMainWindowHWND(), nameInArc, fileInfo,
                                                    &silent, TRUE, &toSkip, NULL, 0, &qwSize, NULL);
 
-        // Continue, but skip this file
+        // Continue, but skip this file (feature 528: 'buffer' leaked here and below)
         if (toSkip)
+        {
+            free(buffer);
             return UNPACK_ERROR;
+        }
 
         // Full Cancel
         if (hFile == INVALID_HANDLE_VALUE)
+        {
+            free(buffer);
             return UNPACK_CANCEL;
+        }
 
         CBufferedFile file(hFile, GENERIC_WRITE);
         // Set file time

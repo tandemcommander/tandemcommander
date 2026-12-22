@@ -82,7 +82,10 @@ struct CFileItem
         else
             Name = U8ToUString(name);
 
-        FullPath = U8ToUString(sourcePath) + UString(L"\\") + U8ToUString(name);
+        // feature 528: a root ("C:\") already ends with the backslash
+        size_t sourceLen = strlen(sourcePath);
+        BOOL slash = sourceLen == 0 || sourcePath[sourceLen - 1] != '\\';
+        FullPath = U8ToUString(sourcePath) + UString(slash ? L"\\" : L"") + U8ToUString(name);
         Attributes = attr;
         Size = size;
         LastWriteTime = CreationTime = LastAccessTime = lastWrite;

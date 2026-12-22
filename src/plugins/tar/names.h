@@ -24,9 +24,17 @@ class CNameTree
 private:
     TDirectArray<SBranch> Branches;
     TDirectArray<SEndingFile>* EndingNames;
+    CNameTree* NextToFree; // feature 528: the nodes ~CNameTree still has to free
+
+    void MoveBranchesTo(CNameTree*& list); // links the children to 'list', leaves this node without them
 
 public:
-    CNameTree() : Branches(1, 1) { EndingNames = NULL; }
+    // feature 528: a node per byte of a name and names have up to 98 KB - every walk is a loop, not a recursion
+    CNameTree() : Branches(1, 1)
+    {
+        EndingNames = NULL;
+        NextToFree = NULL;
+    }
     ~CNameTree();
     void Add(const char* name, const BOOL isDir, const char* path, const CFileData* fileData);
     BOOL IsNamePresent(const char* name, const BOOL hasExtension);

@@ -317,11 +317,11 @@ private:
     // first header of every pass); a refused PAX path is reported once per operation - by the
     // listing, and by an extraction only for a member it was asked to extract (feature 308)
     SalPaxValues GlobalPax;
-    BOOL Listing; // feature 308: this pass builds the panel listing (its bounds apply only then)
+    BOOL Listing; // feature 308: this pass builds the panel listing
     BOOL RefusedNameShown;
     BOOL LinkReportShown; // feature 309: a link member left out is reported once per operation
     BOOL RepeatPass;      // feature 325: a further pass (ReopenStream) - "Unknown block signature" not again
-    DWORD ListingPrefixLen; // feature 306: bytes the listing puts before every path (.deb: "data" + a separator)
+    BOOL TargetRefused; // feature 528: a member was left out because its target path is longer than Windows takes
     // feature 395: a file stored under a name that normalizes to nothing is reported once per operation
     BOOL EmptyNameShown;
 
@@ -332,6 +332,9 @@ private:
 
     int ReadArchiveHeader(SCommonHeader& header, BOOL probe);
     void ReportRefusedName(const char* name); // the system's "(206)" text with the whole name, once
+    // feature 528: can a file be created at 'targetName'? FALSE = longer than Windows takes: reported as
+    // ReportRefusedName, TargetRefused set - the caller leaves the member out and the rest goes on
+    BOOL CheckTargetFits(const char* targetName);
     // feature 395: a file whose data is stored under a name that normalizes to nothing - the system's
     // "(123)" text with the raw name in quotes, once per operation
     void ReportEmptyName(const char* rawName);
@@ -438,7 +441,6 @@ public:
     ~CArchive();
 
     BOOL IsOk() { return Ok; }
-    void SetListingPrefixLen(DWORD len) { ListingPrefixLen = len; }
 
     BOOL ListArchive(const char* prefix, CSalamanderDirectoryAbstract* dir);
     BOOL UnpackOneFile(const char* nameInArchive, const CFileData* fileData,

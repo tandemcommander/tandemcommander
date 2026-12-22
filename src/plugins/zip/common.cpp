@@ -1697,9 +1697,9 @@ int CZipCommon::ProcessName(CFileHeader* fileHeader, char* outputName)
             }
         }
     }
-    if (len > MAX_HEADER_SIZE - 1) // the conversion may have grown the name over the output buffer
+    if (len > ZIP_NAME_U8_MAX) // cannot happen: a converted name grows at most three times (feature 528)
     {
-        len = MAX_HEADER_SIZE - 1;
+        len = ZIP_NAME_U8_MAX;
         while (len > 0 && ((unsigned char)sour[len] & 0xC0) == 0x80)
             len--; // never cut in the middle of a UTF-8 sequence
     }
@@ -1710,7 +1710,7 @@ int CZipCommon::ProcessName(CFileHeader* fileHeader, char* outputName)
     // (unpacking "../../x" wrote two folders above the target), trailing dots -> '_', a device name
     // prefixed with '_'. Every consumer (listing, F3, unpack, test, delete, add) gets this cleaned name;
     // the stored name in the archive is never changed. 'outputName' holds ZIP_NAME_BUFFER_SIZE bytes
-    // (SALZIP_CLEAN_NAME_SIZE(len) with len <= MAX_HEADER_SIZE - 1), so the cleaning never cuts.
+    // (SALZIP_CLEAN_NAME_SIZE(len) with len <= ZIP_NAME_U8_MAX), so the cleaning never cuts.
     bool dirMark = false;
     int outLen = SalZipCleanMemberName(sour, len, outputName, ZIP_NAME_BUFFER_SIZE, &dirMark);
     if (outLen < 0) // cannot happen (the buffer is sized for the longest name); never an unsafe name
@@ -1905,9 +1905,10 @@ int CZipCommon::EnumFiles(TIndirectArray2<CExtInfo>& namesArray, int& dirs, SalE
     BOOL isDir;
     int errorID = 0;
     const CFileData* fileData;
+    int errorOccured = SALENUM_SUCCESS;
 
     dirs = 0;
-    while ((nextName = next(NULL, 0, &isDir, NULL, &fileData, param, NULL)) != NULL)
+    while ((nextName = next(NULL, 0, &isDir, NULL, &fileData, param, &errorOccured)) != NULL)
     {
         CZIPFileData* zipFileData = (CZIPFileData*)fileData->PluginData;
 
@@ -1932,6 +1933,10 @@ int CZipCommon::EnumFiles(TIndirectArray2<CExtInfo>& namesArray, int& dirs, SalE
         if (isDir)
             dirs++;
     }
+    // feature 528: an enumeration that ended early (low memory, nothing was shown) is not the whole
+    // selection - nothing is unpacked or deleted
+    if (!errorID && errorOccured == SALENUM_CANCEL)
+        errorID = IDS_LOWMEM;
     return errorID;
 }
 

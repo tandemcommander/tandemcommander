@@ -104,8 +104,7 @@ CDEBArchive::CDEBArchive(const char* fileName, CSalamanderForOperationsAbstract*
         controlArchive = NULL;
         return;
     }
-    // feature 306: its members are listed under "control\" - counted by the PAX listing check
-    controlArchive->SetListingPrefixLen(sizeof(DEB_STREAM_NAME_CONTROL "\\") - 1);
+
     // We are happy if at least one subarchive was recognized
     bOK = TRUE;
 
@@ -136,8 +135,7 @@ CDEBArchive::CDEBArchive(const char* fileName, CSalamanderForOperationsAbstract*
         delete dataArchive;
         dataArchive = NULL;
     }
-    else
-        dataArchive->SetListingPrefixLen(sizeof(DEB_STREAM_NAME_DATA "\\") - 1); // listed under "data\"
+
     CloseHandle(file);
 }
 
@@ -201,7 +199,8 @@ BOOL CDEBArchive::UnpackArchive(const char* targetPath, const char* archiveRoot,
     CQuadWord totalSize(0, 0);
     CNames dataNames, controlNames;
     isData = isControl = FALSE;
-    while ((curName = next(NULL, 0, &isDir, &size, NULL, param, NULL)) != NULL)
+    int enumErr = SALENUM_SUCCESS; // feature 528: the enumeration can end with low memory
+    while ((curName = next(NULL, 0, &isDir, &size, NULL, param, &enumErr)) != NULL)
     {
         if (!strncmp(curName, DEB_STREAM_NAME_CONTROL, sizeof(DEB_STREAM_NAME_CONTROL) - 1))
         {
@@ -224,6 +223,8 @@ BOOL CDEBArchive::UnpackArchive(const char* targetPath, const char* archiveRoot,
 
         totalSize = totalSize + size;
     }
+    if (enumErr == SALENUM_CANCEL)
+        return FALSE;
     // check free space; assume TestFreeSpace reports an appropriate message
     if (!SalamanderGeneral->TestFreeSpace(SalamanderGeneral->GetMsgBoxParent(),
                                           targetPath, totalSize, LoadStr(IDS_TARERR_HEADER)))

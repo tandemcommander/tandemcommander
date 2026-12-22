@@ -11,6 +11,7 @@
 #include "../../common/salsamefile.h" // feature 309: a hard link's copy never writes the file it names
 #include "../../common/salnameorder.h" // feature 325: "the same name" by the file system's rule
 #include "../../common/salarcname.h"   // feature 478: member names made safe per component
+#include "../../common/salpathfits.h"  // feature 528: a target path is measured as Windows counts it
 
 #include "tar.rh"
 #include "tar.rh2"
@@ -284,7 +285,7 @@ CArchive::CArchive(const char* fileName, CSalamanderForOperationsAbstract* salam
     LinkReportShown = FALSE;
     EmptyNameShown = FALSE;
     RepeatPass = FALSE;
-    ListingPrefixLen = 0;
+    TargetRefused = FALSE;
     SalamanderIf = salamander;
     InputOffset = offset;
     InputSize = inputSize;
@@ -354,8 +355,7 @@ BOOL CArchive::ListArchive(const char* prefix, CSalamanderDirectoryAbstract* dir
     // first try to detect the archive and read the first header
     Silent = 0;
     Offset.Set(0, 0);
-    // feature 306: the user learns here which members are not listed; feature 308: the listing's
-    // bounds apply only in this pass
+    // feature 306: the user learns here which members are not listed
     Listing = TRUE;
     SCommonHeader header;
     int ret = ReadArchiveHeader(header, TRUE);
@@ -413,6 +413,7 @@ BOOL CArchive::ListArchive(const char* prefix, CSalamanderDirectoryAbstract* dir
             }
             // add either a new file or a directory
             BOOL added;
+            DWORD addErr; // feature 528 (interface 113): why the listing refused the item
             if (!header.IsDir)
             {
                 // TODO: also add user data with the file position inside the archive to separate identically named files
@@ -421,22 +422,27 @@ BOOL CArchive::ListArchive(const char* prefix, CSalamanderDirectoryAbstract* dir
                 CFileData fileInfo = header.FileInfo;
                 fileInfo.Size = listedSize;
                 added = dir->AddFile(prefix ? path : header.Path, fileInfo, NULL);
+                addErr = added ? NO_ERROR : GetLastError();
             }
             else
             {
                 // TODO: also add user data with the file position inside the archive to separate identically named files
                 // this is a directory, add the directory
                 added = dir->AddDir(prefix ? path : header.Path, header.FileInfo, NULL);
+                addErr = added ? NO_ERROR : GetLastError();
             }
             free(path);
-            if (!added)
+            if (!added && addErr == ERROR_FILENAME_EXCED_RANGE)
+                ReportRefusedName(header.Name); // too long or too deep: left out, the rest is listed
+            else if (!added)
             {
                 SalamanderGeneral->ShowMessageBox(LoadStr(IDS_TARERR_FDATA), LoadStr(IDS_TARERR_TITLE),
                                                   MSGBOX_ERROR);
                 return FALSE;
             }
             // set to null so we do not accidentally free the passed memory
-            header.FileInfo.Name = NULL;
+            if (added)
+                header.FileInfo.Name = NULL;
         }
 
         // read the data so that we advance to the next file
@@ -634,7 +640,7 @@ int CArchive::UnpackOneFilePass(const char* nameInArchive, const char* targetPat
             if (ret == TAR_EOF)
             {
                 if (found)
-                    return TRUE;
+                    return !TargetRefused;
 
                 SalamanderGeneral->ShowMessageBox(LoadErr(Stream->GetErrorCode(), Stream->GetLastErr()),
                                                   LoadStr(IDS_TARERR_TITLE), MSGBOX_ERROR);
@@ -643,7 +649,7 @@ int CArchive::UnpackOneFilePass(const char* nameInArchive, const char* targetPat
         }
         // if we found it, we can finish
         if (found)
-            return TRUE;
+            return !TargetRefused; // feature 528: left out = not extracted
         // prepare a new header for the next iteration
         if (ReadArchiveHeader(header, FALSE) != TAR_OK)
             return FALSE;
@@ -668,7 +674,8 @@ BOOL CArchive::UnpackArchive(const char* targetPath, const char* archiveRoot,
     CQuadWord size;
     CQuadWord totalSize(0, 0);
     CNames names;
-    while ((curName = next(NULL, 0, &isDir, &size, NULL, param, NULL)) != NULL)
+    int enumErr = SALENUM_SUCCESS; // feature 528: the enumeration can end with low memory
+    while ((curName = next(NULL, 0, &isDir, &size, NULL, param, &enumErr)) != NULL)
     {
         if (archiveRoot != NULL && *archiveRoot != '\0')
         {
@@ -690,6 +697,8 @@ BOOL CArchive::UnpackArchive(const char* targetPath, const char* archiveRoot,
             names.AddName(curName, isDir, NULL, NULL);
         totalSize = totalSize + size;
     }
+    if (enumErr == SALENUM_CANCEL)
+        return FALSE;
     // check free space; assume TestFreeSpace displays an appropriate message
     if (!SalamanderGeneral->TestFreeSpace(SalamanderGeneral->GetMsgBoxParent(),
                                           targetPath, totalSize, LoadStr(IDS_TARERR_HEADER)))
@@ -997,7 +1006,7 @@ BOOL CArchive::DoUnpackArchive(const char* targetPath, const char* archiveRoot, 
         if (ret != TAR_OK)
         {
             SalamanderIf->CloseProgressDialog();
-            return (ret == TAR_EOF) ? !refused : FALSE;
+            return (ret == TAR_EOF) ? !refused && !TargetRefused : FALSE;
         }
 
         // progress was advanced during extraction, just acknowledge it here
@@ -1032,7 +1041,7 @@ BOOL CArchive::DoUnpackArchive(const char* targetPath, const char* archiveRoot, 
             if (emptyOk && !deferred.empty() && ExtractDeferredLinks(targetPath, deferred, refused) != TAR_OK)
                 emptyOk = FALSE;
             SalamanderIf->CloseProgressDialog();
-            return emptyOk && !refused;
+            return emptyOk && !refused && !TargetRefused;
         }
     }
 }
@@ -1091,7 +1100,7 @@ int CArchive::WriteOutData(const SCommonHeader& header, const char* targetPath,
     if (written != NULL)
         *written = FALSE;
     BOOL toSkip = TRUE;
-    char* extractedName;
+    char* extractedName = NULL;
     HANDLE file;
     if (!simulate || doProgress)
     {
@@ -1126,6 +1135,8 @@ int CArchive::WriteOutData(const SCommonHeader& header, const char* targetPath,
             file = openedFile; // feature 325: the caller asked the overwrite question already
             toSkip = FALSE;
         }
+        else if (!simulate && !CheckTargetFits(extractedName))
+            simulate = TRUE; // feature 528: reported; no folder of it is created
         else if (!simulate)
         {
             file = SalamanderSafeFile->SafeFileCreate(extractedName, GENERIC_WRITE, 0, FILE_ATTRIBUTE_NORMAL,
@@ -1347,8 +1358,7 @@ int CArchive::WriteOutData(const SCommonHeader& header, const char* targetPath,
         SetFileAttributesU8(extractedName, header.FileInfo.Attr);
     }
     // the name is no longer needed
-    if (!simulate || doProgress)
-        free(extractedName);
+    free(extractedName);
 
     // align the input to whole blocks
     int ret = SkipBlockPadding(header);
@@ -1404,6 +1414,16 @@ void CArchive::ReportRefusedName(const char* name)
     }
     else
         SalamanderGeneral->ShowMessageBox(err, LoadStrU8(IDS_TARERR_TITLE), MSGBOX_ERROR);
+}
+
+BOOL CArchive::CheckTargetFits(const char* targetName)
+{
+    CALL_STACK_MESSAGE1("CArchive::CheckTargetFits()");
+    if (SalPathFitsU8(targetName, SAL_PATHFIT_EXTENDED))
+        return TRUE;
+    ReportRefusedName(targetName);
+    TargetRefused = TRUE;
+    return FALSE;
 }
 
 // feature 395: a regular file whose data is stored under a name that normalizes to nothing ("." ...) and
@@ -1495,6 +1515,11 @@ int CArchive::WriteOutLinkCopy(const SCommonHeader& header, const char* targetPa
     {
         SalamanderGeneral->ShowMessageBox(LoadStrU8(IDS_ERR_MEMORY), LoadStrU8(IDS_TARERR_TITLE), MSGBOX_ERROR);
         ret = TAR_ERROR;
+        goto DONE;
+    }
+    if (!CheckTargetFits(extractedName)) // feature 528
+    {
+        *refused = TRUE;
         goto DONE;
     }
     // the file the link names, written earlier in this operation: read-only and nobody may write it
@@ -1739,6 +1764,13 @@ int CArchive::ExtractDeferredLinks(const char* targetPath, const std::vector<SDe
                                                               MSGBOX_ERROR);
                         return TAR_ERROR;
                     }
+                    if (!CheckTargetFits(extractedName)) // feature 528: this link is left out, the next one asked
+                    {
+                        free(arcfilename);
+                        free(extractedName);
+                        handled[group[k]] = TRUE;
+                        continue;
+                    }
                     char arcfiledata[500];
                     MakeFileInfo(header, arcfiledata, arcfilename, arcfilenameSize);
                     BOOL toSkip = TRUE;
@@ -1890,7 +1922,7 @@ BOOL CArchive::UnpackOneCpioGroupName(SCommonHeader& header, const char* targetP
             header.Name = &w.Name[0];
             ret = WriteOutData(header, targetPath, w.Target.c_str(), FALSE, FALSE);
             header.Name = dataName;
-            return ret == TAR_OK || ret == TAR_EOF;
+            return (ret == TAR_OK || ret == TAR_EOF) && !TargetRefused;
         }
         ret = WriteOutData(header, targetPath, w.Target.c_str(), TRUE, FALSE);
     }
@@ -1900,7 +1932,7 @@ BOOL CArchive::UnpackOneCpioGroupName(SCommonHeader& header, const char* targetP
     SCommonHeader h;
     if (!MakeCpioWaitingHeader(h, w, NULL))
         return FALSE;
-    return WriteOutData(h, targetPath, w.Target.c_str(), FALSE, FALSE) == TAR_OK;
+    return WriteOutData(h, targetPath, w.Target.c_str(), FALSE, FALSE) == TAR_OK && !TargetRefused;
 }
 
 int CArchive::FinishCpioWaiting(SCpioGroup& group, const char* targetPath, BOOL& refused)
@@ -2465,24 +2497,16 @@ int CArchive::ReadArchiveHeader(SCommonHeader& header, BOOL probe)
     }
     // feature 306: a PAX path with a component no file system takes (over 255 UTF-16 units) is
     // refused - not listed, not extracted, never shortened or replaced by the ustar fallback name
-    // (the whole name of such a member crashed the listing, measured with a GNU long name); while
-    // the panel listing is built, also a path deeper than it holds (a folder part or a folder name
-    // over MAX_PATH - 5 bytes: the listing would fail as a whole). Feature 308: only the listing
-    // applies that depth bound - an extraction takes every member a file system takes, and an
-    // extraction asked for a refused member reports it and fails (DoUnpackArchive, UnpackOneFile).
-    // Feature 321: the same for a GNU long name (300 CJK letters at the root crashed the panel; a deep
-    // folder part failed the whole listing) - in every pass exactly the rule of a PAX path.
-    // Feature 393: the same for every cpio name (newc, crc, odc, binary - and the payload of an rpm):
-    // up to 10000 bytes, a root name of 780+ bytes or a deep folder part failed the whole listing. A
-    // cpio folder is known by its mode (written without a trailing slash; IsDir is set from the mode
-    // only below) - its own name inside a folder is bounded while listing, as a tar folder's
+    // (the whole name of such a member crashed the listing, measured with a GNU long name). Feature 308:
+    // an extraction asked for a refused member reports it and fails (DoUnpackArchive, UnpackOneFile).
+    // Feature 321: the same for a GNU long name, feature 393: for every cpio name (newc, crc, odc, binary -
+    // and the payload of an rpm), feature 478 (review 1): for a ustar name the cleaning made longer.
+    // Feature 528: a path too long or too deep for the listing is refused by AddFile / AddDir
+    // (ListArchive), one too long for the disk by CheckTargetFits - no bound of this reader's own
     BOOL cpioName = header.Format == e_NewASCII || header.Format == e_CRCASCII || header.Format == e_OldASCII ||
                     header.Format == e_Binary || header.Format == e_SwapBinary;
-    BOOL nameIsDir = header.IsDir || (cpioName && (header.Mode.LoDWord & CP_IFMT) == CP_IFDIR);
-    // Feature 478 (review 1): also a ustar name the cleaning made longer ("aux/" -> "_aux/" in every
-    // folder) - a ustar folder part fits the listing by the format's field sizes only before that
     if ((header.NameFromPax || header.NameFromGnu || cpioName || nameGrew) &&
-        !SalPaxNameUsableU8(header.Name, nameIsDir != FALSE, ListingPrefixLen, Listing != FALSE))
+        SalPaxPathHasTooLongComponentU8(header.Name))
     {
         header.Ignored = TRUE;
         header.NameRefused = TRUE;
@@ -2947,8 +2971,9 @@ int CArchive::ReadTarHeader(const unsigned char* buffer, SCommonHeader& header)
         if (tarHeader->Header.typeflag == GNUTYPE_LONGNAME ||
             tarHeader->Header.typeflag == GNUTYPE_LONGLINK)
         {
-            // sanity checking
-            if (header.FileInfo.Size > CQuadWord(10000, 0))
+            // sanity checking (feature 528: 10000 bytes refused the whole archive for one long path; the
+            // bound of a PAX header, a name over the limits of the listing or the disk is refused alone)
+            if (header.FileInfo.Size > CQuadWord(SAL_PAX_MAX_HEADER_BYTES, 0))
             {
                 SalamanderGeneral->ShowMessageBox(LoadStr(IDS_TARERR_HEADER), LoadStr(IDS_TARERR_TITLE), MSGBOX_ERROR);
                 return TAR_ERROR;

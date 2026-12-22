@@ -13,6 +13,7 @@
 #include "lang\lang.rh"
 
 #include <memory> // feature 328
+#include <new>
 
 // feature 400: the walk results of salisowalk.h are the plug-in's
 static_assert(ERR_OK == SAL_ISO_WALK_OK && ERR_CONTINUE == SAL_ISO_WALK_CONTINUE &&
@@ -23,6 +24,11 @@ static_assert(ERR_OK == SAL_ISO_WALK_OK && ERR_CONTINUE == SAL_ISO_WALK_CONTINUE
 
 // feature 328: one name buffer of ListDirectoryRe (the size its names always had)
 static const int NAME_BUF = 2 * MAX_PATH + 1;
+
+// feature 528: the work (bytes handled) the count walks of one listing may do together. A folder is counted once
+// per level above it, so a crafted chain of SAL_LISTING_MAX_DEPTH folders took millions of folder reads (~130
+// levels were possible before); past it a folder keeps its Rock Ridge name, what does not fit is left out
+static const unsigned long long COUNT_WORK_MAX = 1024ULL * 1024 * 1024;
 
 #define FATTR_HIDDEN 1
 #define FATTR_DIRECTORY 2
@@ -59,6 +65,7 @@ CISO9660::CISO9660(CISOImage* image, DWORD extent) : CUnISOFSAbstract(image)
     Visited = NULL;
     VisitedLog = NULL;
     DirBytesHeld = 0;
+    CountWork = 0;
     ExtentOffset = extent;
 
     BootRecordInfo = NULL;
@@ -432,13 +439,19 @@ int CISO9660::AddFileDir(const char* path, char* fileName, CDirectoryRecord& dr,
     // feature 326 (review): the panel listing's own rule (sallistingname.h, CSalamanderDirectory::
     // AddFile / AddDir) - the fit check pass adds nothing, it only asks whether the entry would be
     // taken; feature 328: and counts it
-    size_t pathLen = path != NULL ? strlen(path) : 0;
-    size_t nameLen = strlen(fileName);
     BOOL isDir = (dr.FileFlags & FATTR_DIRECTORY) != 0;
-    bool fits = isDir ? SalListingAcceptsDirU8(path, pathLen, nameLen)
-                      : SalListingAcceptsFileU8(path, pathLen, fileName, nameLen);
+    bool fits = isDir ? ListingTakesDir(path, fileName) : ListingTakesFile(path, fileName);
     if (FitCheck)
     {
+        if (VisitedLog != NULL) // feature 528: a count walk has a bound
+        {
+            CountWork += 256 + strlen(path) + (isDir ? 4096 + (unsigned long long)dr.DataLength : 0);
+            if (CountWork > COUNT_WORK_MAX)
+            {
+                Walk.Stopped = true;
+                return ADD_FAILED;
+            }
+        }
         if (fits)
             FitCount++;
         else
@@ -474,7 +487,7 @@ int CISO9660::AddFileDir(const char* path, char* fileName, CDirectoryRecord& dr,
     CISOImage::CFilePos* filePos = new CISOImage::CFilePos;
     if (!filePos)
     {
-        free(fd.Name);
+        SalamanderGeneral->Free(fd.Name);
         Image->ListingLeftOut.SetIncomplete();
         WalkOutOfMemory(); // feature 400: no later folder descended, the walk's one box
         return ADD_FAILED;
@@ -521,13 +534,12 @@ int CISO9660::AddFileDir(const char* path, char* fileName, CDirectoryRecord& dr,
 
         if (dir && !dir->AddDir(path, fd, pluginData))
         {
-            // feature 328: refused although the rule took it (out of memory) - the listing is kept,
-            // only marked incomplete (a whole unpack fails)
-            free(fd.Name);
+            // feature 328: refused although the rule took it - the listing is kept, only marked
+            // incomplete (a whole unpack fails)
+            DWORD err = GetLastError();
+            SalamanderGeneral->Free(fd.Name);
             delete filePos;
-            Image->ListingLeftOut.SetIncomplete();
-            Error(IDS_ERROR);
-            return ADD_LEFT_OUT;
+            return NotAdded(err, path, fileName);
         }
     }
     else
@@ -541,7 +553,7 @@ int CISO9660::AddFileDir(const char* path, char* fileName, CDirectoryRecord& dr,
             filePos->Extents = (SalIsoExtent*)malloc(extentCount * sizeof(SalIsoExtent));
             if (filePos->Extents == NULL)
             {
-                free(fd.Name);
+                SalamanderGeneral->Free(fd.Name);
                 delete filePos;
                 Image->ListingLeftOut.SetIncomplete();
                 WalkOutOfMemory(); // feature 400
@@ -583,15 +595,29 @@ int CISO9660::AddFileDir(const char* path, char* fileName, CDirectoryRecord& dr,
         fd.IsLink = SalamanderGeneral->IsFileLink(fd.Ext);
         if (dir && !dir->AddFile(path, fd, pluginData))
         {
-            free(fd.Name); // feature 328: as for a folder above
+            DWORD err = GetLastError(); // feature 328: as for a folder above
+            SalamanderGeneral->Free(fd.Name);
             delete filePos;
-            Image->ListingLeftOut.SetIncomplete();
-            Error(IDS_ERROR);
-            return ADD_LEFT_OUT;
+            return NotAdded(err, path, fileName);
         }
     }
 
     return ADD_LISTED;
+}
+
+// feature 528 (interface 113): the listing did not take the entry, 'err' = GetLastError() read right after
+// it - too long or too deep: left out and named; else out of memory: the directory ends, no later folder is
+// descended
+int CISO9660::NotAdded(DWORD err, const char* path, const char* name)
+{
+    if (err == ERROR_FILENAME_EXCED_RANGE)
+    {
+        Image->ListingLeftOut.Add(path, name);
+        return ADD_LEFT_OUT;
+    }
+    Image->ListingLeftOut.SetIncomplete();
+    WalkOutOfMemory();
+    return ADD_FAILED;
 }
 
 char* CISO9660::PickDirName(char* path, CDirectoryRecord& dr, char* rrName, char* isoName, BOOL& below)
@@ -601,7 +627,6 @@ char* CISO9660::PickDirName(char* path, CDirectoryRecord& dr, char* rrName, char
         return isoName; // Joliet, plain ISO 9660: the record's one name
     if (FitCheck)
         return FitIsoNames ? isoName : rrName; // a count walk: fixed names
-    size_t pathLen = strlen(path);
     BOOL keepRr = TRUE;
     if (Decide)
     {
@@ -610,7 +635,7 @@ char* CISO9660::PickDirName(char* path, CDirectoryRecord& dr, char* rrName, char
         // with Rock Ridge names (it then leaves the decision mode), or when it leaves no fewer entries
         // listed than the ISO 9660 name - counted with ISO 9660 names below
         size_t rrLen = strlen(rrName), isoLen = strlen(isoName);
-        if (rrLen > isoLen)
+        if (rrLen > isoLen && CountWork <= COUNT_WORK_MAX)
         {
             size_t listedRr = 0, listedIso = 0;
             BOOL refused = FALSE;
@@ -624,11 +649,15 @@ char* CISO9660::PickDirName(char* path, CDirectoryRecord& dr, char* rrName, char
                 keepRr = SalIsoFolderKeepsRockRidge(false, rrLen, isoLen, listedRr, listedIso);
             }
             below = !fits;
+            if (CountWork > COUNT_WORK_MAX) // feature 528: a count did not end - not a base for the choice
+            {
+                keepRr = TRUE;
+                below = Decide;
+            }
         }
     }
     // the chosen Rock Ridge name refused by the listing: the ISO 9660 name when the listing takes it
-    if (keepRr && !SalListingAcceptsDirU8(path, pathLen, strlen(rrName)) &&
-        SalListingAcceptsDirU8(path, pathLen, strlen(isoName)))
+    if (keepRr && !ListingTakesDir(path, rrName) && ListingTakesDir(path, isoName))
     {
         keepRr = FALSE;
     }
@@ -643,7 +672,7 @@ void CISO9660::CountUnder(char* path, CDirectoryRecord& dr, const char* name, BO
     *listed = 0;
     if (refused != NULL)
         *refused = TRUE;
-    if (!SalListingAcceptsDirU8(path, pathLen, nameLen))
+    if (!ListingTakesDir(path, name))
         return;
     if (refused != NULL)
         *refused = FALSE;
@@ -663,8 +692,7 @@ void CISO9660::CountUnder(char* path, CDirectoryRecord& dr, const char* name, BO
     std::vector<unsigned long long> countLog; // feature 401: the walk's keys (block and length)
     std::vector<unsigned long long>* saveLog = VisitedLog;
     VisitedLog = &countLog;
-    // the folder part and the name are accepted (at most MAX_PATH - 5 bytes each): the walk's
-    // 4 * MAX_PATH + 2 byte buffer holds both
+    // the listing takes the folder: its path fits the walk's buffer (U8_MAX_PATH bytes)
     path[pathLen] = '\\';
     memcpy(path + pathLen + 1, name, nameLen + 1);
     CPluginDataInterfaceAbstract* noData = NULL;
@@ -767,9 +795,10 @@ BOOL CISO9660::ListDirectory(char* path, int session,
     // Rock Ridge folder's name (Decide, salisonamefit.h) instead of listing the whole volume under its
     // ISO 9660 names, and leaves out (and reports) what fits under no name
     Decide = FALSE;
+    CountWork = 0; // feature 528
     if (Ext != extJoliet)
     {
-        size_t pathSize = 4 * MAX_PATH + 2; // CISOImage::ListImage's buffer: the walk appends in place
+        size_t pathSize = U8_MAX_PATH; // as CISOImage::ListTracks' buffer: the walk appends in place
         size_t used = strlen(path);
         char* fitPath = used < pathSize ? (char*)malloc(pathSize) : NULL;
         if (fitPath == NULL)
@@ -813,9 +842,84 @@ BOOL CISO9660::ListDirectory(char* path, int session,
     return walked != ERR_TERMINATE;
 }
 
-//
+// feature 528: one directory of the walk - the walk is a loop with its levels on the heap (a listing may be
+// SAL_LISTING_MAX_DEPTH folders deep, a recursion would exhaust the stack); one path buffer for all of them
+struct CISO9660::CDirWalk
+{
+    unsigned long long& Held; // DirBytesHeld: given back with the level (its buffer freed with it)
+    DWORD Block;
+    DWORD Length;
+    char* Data;
+    int Offset;
+    int Ret;
+    SalIsoExtentChain Chain; // feature 368: the records of a file stored in several extents met so far
+    size_t PathLen;          // length of the directory's path while a subfolder is walked
+    BOOL Decide;             // the directory's own Decide while a subfolder is walked
+
+    CDirWalk(unsigned long long& held, DWORD block, DWORD length) : Held(held) // 'length' is taken already
+    {
+        Block = block;
+        Length = length;
+        Data = NULL;
+        Offset = 0;
+        Ret = ERR_OK;
+        PathLen = 0;
+        Decide = FALSE;
+    }
+    ~CDirWalk()
+    {
+        SalIsoDirGive(Held, Length);
+        free(Data);
+    }
+    CDirWalk(const CDirWalk&) = delete;
+    CDirWalk& operator=(const CDirWalk&) = delete;
+};
+
 int CISO9660::ListDirectoryRe(char* path, CDirectoryRecord* root,
                               CSalamanderDirectoryAbstract* dir, CPluginDataInterfaceAbstract*& pluginData)
+{
+    std::vector<std::unique_ptr<CDirWalk>> levels;
+    int res = OpenDirectory(root, levels);
+    if (levels.empty())
+        return res;
+
+    // feature 328: a record's names - the listed one and a Rock Ridge record's ISO 9660 one - on the
+    // heap; feature 528: one pair for the walk
+    std::unique_ptr<char, decltype(&free)> nameBuf((char*)malloc(2 * NAME_BUF), &free);
+    if (!nameBuf)
+    {
+        WalkOutOfMemory(); // feature 400
+        return ERR_TERMINATE;
+    }
+
+    CDirectoryRecord child;
+    for (;;)
+    {
+        if (ListRecords(*levels.back(), path, nameBuf.get(), dir, pluginData, child))
+        {
+            size_t depth = levels.size();
+            res = OpenDirectory(&child, levels);
+            if (levels.size() > depth)
+                continue;
+        }
+        else
+        {
+            res = levels.back()->Ret;
+            levels.pop_back();
+            if (levels.empty())
+                return res;
+        }
+        // back in the directory above
+        CDirWalk& up = *levels.back();
+        Decide = up.Decide;
+        up.Ret = SalIsoWalkAfterChild(up.Ret, res);
+        path[up.PathLen] = '\0';
+    }
+}
+
+// feature 528: reads the directory of the record 'root' and puts it on 'levels'; when there is nothing to walk
+// (cannot be read, met before), 'levels' stays and the directory's result is returned
+int CISO9660::OpenDirectory(CDirectoryRecord* root, std::vector<std::unique_ptr<CDirWalk>>& levels)
 {
     if (root == NULL)
         return ERR_TERMINATE;
@@ -885,44 +989,53 @@ int CISO9660::ListDirectoryRe(char* path, CDirectoryRecord* root,
         Error(IDS_ERROR_LISTING_IMAGE, SalIsoWalkBoxQuiet(Walk, FitCheck != FALSE), block); // feature 400: once
         return (block == (DWORD)Root.LocationOfExtent - ExtentOffset) ? ERR_CONTINUE : ERR_TERMINATE;
     }
-    // given back on every way out of this walk of the folder (its buffer freed with it)
-    struct CDirBytesHold
-    {
-        unsigned long long& Held;
-        unsigned long long Length;
-        ~CDirBytesHold() { SalIsoDirGive(Held, Length); }
-    } dirBytesHold{DirBytesHeld, length};
-    int size = (int)length; // 1 .. SAL_ISO_DIR_MAX_LENGTH: an int from here on (the record loop's offsets)
 
-    char* data = new char[size];
-    if (data == NULL)
+    std::unique_ptr<CDirWalk> w;
+    try
+    {
+        w.reset(new CDirWalk(DirBytesHeld, block, length)); // gives the bytes back
+    }
+    catch (const std::bad_alloc&)
+    {
+        SalIsoDirGive(DirBytesHeld, length);
+    }
+    if (w)
+        w->Data = (char*)malloc(length); // 1 .. SAL_ISO_DIR_MAX_LENGTH
+    if (!w || w->Data == NULL)
     {
         WalkOutOfMemory(); // feature 400
         return ERR_TERMINATE;
     }
 
-    if (Image->ReadBlock(block, size, data) != (DWORD)size)
+    if (Image->ReadBlock(block, length, w->Data) != length)
     {
-        delete[] data;
         Error(IDS_ERROR_LISTING_IMAGE, SalIsoWalkBoxQuiet(Walk, FitCheck != FALSE), block); // feature 400: once
         // if reading the sector with the root fails
         return (block == (DWORD)Root.LocationOfExtent - ExtentOffset) ? ERR_CONTINUE : ERR_TERMINATE;
     }
-
-    // feature 328: a record's names - the listed one and a Rock Ridge record's ISO 9660 one - on the
-    // heap (the walk recurses once per folder level, count walks inside it)
-    std::unique_ptr<char, decltype(&free)> nameBuf((char*)malloc(2 * NAME_BUF), &free);
-    if (!nameBuf)
+    try
     {
-        delete[] data;
-        WalkOutOfMemory(); // feature 400
+        levels.push_back(std::move(w));
+    }
+    catch (const std::bad_alloc&)
+    {
+        WalkOutOfMemory();
         return ERR_TERMINATE;
     }
-    char* names = nameBuf.get();
+    return ERR_OK;
+}
 
-    int ret = ERR_OK;
-    int offset = 0;
-    SalIsoExtentChain chain; // feature 368: the records of a file stored in several extents met so far
+// feature 528: goes on with the records of directory 'w'. TRUE = the listed folder of the record 'child' is to
+// be walked now ('path' and Decide are set for it); FALSE = the directory ends with the result w.Ret
+BOOL CISO9660::ListRecords(CDirWalk& w, char* path, char* names, CSalamanderDirectoryAbstract* dir,
+                           CPluginDataInterfaceAbstract*& pluginData, CDirectoryRecord& child)
+{
+    const DWORD block = w.Block;
+    const int size = (int)w.Length;
+    const char* data = w.Data;
+    int& ret = w.Ret;
+    int& offset = w.Offset;
+    SalIsoExtentChain& chain = w.Chain;
     while (offset < size - 0x21 && ret != ERR_TERMINATE)
     {
         while (!data[offset] && offset < size - 0x21)
@@ -939,18 +1052,18 @@ int CISO9660::ListDirectoryRe(char* path, CDirectoryRecord* root,
         // Safety check
         if ((dirRecord.LocationOfExtent != SWAPDWORD(dirRecord.LocationOfExtentA)) || (dirRecord.DataLength != SWAPDWORD(dirRecord.DataLengthA)))
         {
-            delete[] data; // feature 223: it was left allocated
             Error(IDS_ERROR_LISTING_IMAGE, SalIsoWalkBoxQuiet(Walk, FitCheck != FALSE), block); // feature 400: once
-            return ERR_TERMINATE;
+            ret = ERR_TERMINATE;
+            return FALSE;
         }
         // feature 223: the record and its name lie inside the data read (its lengths come from the
         // image; the name and the system use area were read past the buffer)
         if (dirRecord.LengthOfDirectoryRecord < 34 || offset + dirRecord.LengthOfDirectoryRecord > size ||
             33 + dirRecord.LengthOfFileIdentifier > dirRecord.LengthOfDirectoryRecord)
         {
-            delete[] data;
             Error(IDS_ERROR_LISTING_IMAGE, SalIsoWalkBoxQuiet(Walk, FitCheck != FALSE), block); // feature 400: once
-            return ERR_TERMINATE;
+            ret = ERR_TERMINATE;
+            return FALSE;
         }
 
         // feature 368: a file stored in several extents - its records (one identifier, the multi-extent bit on all
@@ -1041,21 +1154,21 @@ int CISO9660::ListDirectoryRe(char* path, CDirectoryRecord* root,
                 int added = AddFileDir(path, listedName, dirRecord, dir, pluginData);
                 if (added == ADD_LISTED)
                 {
-                    int pathLen = (int)strlen(path);
-                    strcat(path, "\\");
-                    strcat(path, listedName);
                     // feature 400: descended also after a folder that could not be read ("descend only
                     // when everything is OK" listed every later folder of the image empty) - only out of
                     // memory stops the walk; a failure below keeps this directory incomplete
                     if (SalIsoWalkDescends(Walk))
                     {
-                        BOOL decide = Decide;
+                        // the listing took the folder: its path fits the walk's buffer (U8_MAX_PATH bytes)
+                        w.PathLen = strlen(path);
+                        path[w.PathLen] = '\\';
+                        strcpy(path + w.PathLen + 1, listedName);
+                        w.Decide = Decide;
                         Decide = below;
-                        int sub = ListDirectoryRe(path, &dirRecord, dir, pluginData);
-                        Decide = decide;
-                        ret = SalIsoWalkAfterChild(ret, sub);
+                        child = dirRecord;
+                        offset += dirRecord.LengthOfDirectoryRecord; // the way back goes on after it
+                        return TRUE;
                     }
-                    path[pathLen] = '\0';
                 }
                 else if (added == ADD_FAILED)
                     ret = ERR_TERMINATE;
@@ -1074,9 +1187,7 @@ int CISO9660::ListDirectoryRe(char* path, CDirectoryRecord* root,
     if (SalIsoChainEnd(chain) && ret != ERR_TERMINATE)
         ChainNotListed(block);
 
-    delete[] data;
-
-    return ret;
+    return FALSE;
 }
 
 int CISO9660::AddFileRecord(char* path, char* names, const char* record, CDirectoryRecord& dr,
@@ -1110,7 +1221,8 @@ int CISO9660::AddFileRecord(char* path, char* names, const char* record, CDirect
         MakeIsoName(isoName, NAME_BUF, src, dr, TRUE);
         if (FitCheck)
             listedName = FitIsoNames ? isoName : fileName;
-        else if (SalIsoPickFileName(path, strlen(path), fileName, isoName) == SAL_ISO_NAME_ISO9660)
+        // SalIsoPickFileName (salisonamefit.h) with the listing's size of feature 528
+        else if (!ListingTakesFile(path, fileName) && ListingTakesFile(path, isoName))
             listedName = isoName;
     }
     if (extents != NULL && extentCount > 1)

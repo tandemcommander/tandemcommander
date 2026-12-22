@@ -17,6 +17,7 @@
 // definition here produced duplicate IID_* symbols
 #include "7zclient.h"
 #include "splloadstru8.h" // feature 130
+#include "../../common/sallistingname.h" // feature 528: which paths the listing of an archive takes
 
 // ****************************************************************************
 
@@ -195,18 +196,38 @@ CPluginInterfaceAbstract* WINAPI SalamanderPluginEntry(CSalamanderPluginEntryAbs
     return &PluginInterface;
 }
 
+char* FormatAllocV(const char* format, va_list args)
+{
+    va_list args2;
+    va_copy(args2, args);
+    int len = _vscprintf(format, args2);
+    va_end(args2);
+    char* text = len >= 0 ? (char*)malloc(len + 1) : NULL;
+    if (text != NULL)
+        _vsnprintf_s(text, len + 1, _TRUNCATE, format, args);
+    return text;
+}
+
+char* FormatAlloc(const char* format, ...)
+{
+    va_list args;
+    va_start(args, format);
+    char* text = FormatAllocV(format, args);
+    va_end(args);
+    return text;
+}
+
 BOOL Warning(int resID, BOOL quiet, ...)
 {
     if (!quiet)
     {
-        char buf[1024];
-        buf[0] = 0;
         va_list arglist;
         va_start(arglist, quiet);
-        _vsnprintf_s(buf, _TRUNCATE, LoadStr(resID), arglist); // feature 087: bounded (paths can be long)
+        char* buf = FormatAllocV(LoadStr(resID), arglist); // feature 528: on the heap (paths can be long)
         va_end(arglist);
 
-        SalamanderGeneral->ShowMessageBox(buf, LoadStr(IDS_PLUGINNAME), MSGBOX_WARNING);
+        SalamanderGeneral->ShowMessageBox(buf != NULL ? buf : LoadStr(IDS_INSUFFICIENT_MEMORY), LoadStr(IDS_PLUGINNAME), MSGBOX_WARNING);
+        free(buf);
     }
     return FALSE;
 }
@@ -215,16 +236,14 @@ BOOL Error(int resID, BOOL quiet, ...)
 {
     if (!quiet)
     {
-        char buf[1024];
-        buf[0] = 0;
         va_list arglist;
         va_start(arglist, quiet);
-        // feature 087: bounded (paths can be long); feature 130: the paths are UTF-8, so is the template
-        _vsnprintf_s(buf, _TRUNCATE, LoadStrU8(resID), arglist);
+        // feature 130: the paths are UTF-8, so is the template; feature 528: on the heap, a path is never cut
+        char* buf = FormatAllocV(LoadStrU8(resID), arglist);
         va_end(arglist);
-        SplU8TrimTornTail(buf);
 
-        SalamanderGeneral->ShowMessageBox(buf, LoadStr(IDS_PLUGINNAME), MSGBOX_ERROR);
+        SalamanderGeneral->ShowMessageBox(buf != NULL ? buf : LoadStr(IDS_INSUFFICIENT_MEMORY), LoadStr(IDS_PLUGINNAME), MSGBOX_ERROR);
+        free(buf);
     }
     return FALSE;
 }
@@ -233,14 +252,13 @@ BOOL Error(HWND hParent, int resID, BOOL quiet, ...)
 {
     if (!quiet)
     {
-        char buf[1024];
-        buf[0] = 0;
         va_list arglist;
         va_start(arglist, quiet);
-        _vsnprintf_s(buf, _TRUNCATE, LoadStr(resID), arglist); // feature 087: bounded (paths can be long)
+        char* buf = FormatAllocV(LoadStr(resID), arglist); // feature 528: on the heap (paths can be long)
         va_end(arglist);
 
-        SalamanderGeneral->SalMessageBox(hParent, buf, LoadStr(IDS_PLUGINNAME), MB_OK);
+        SalamanderGeneral->SalMessageBox(hParent, buf != NULL ? buf : LoadStr(IDS_INSUFFICIENT_MEMORY), LoadStr(IDS_PLUGINNAME), MB_OK);
+        free(buf);
     }
     return FALSE;
 }
@@ -265,19 +283,17 @@ BOOL SysError(int resID, DWORD err, BOOL quiet, ...)
 {
     if (!quiet)
     {
-        char msg[1024];
-        msg[0] = 0;
         va_list arglist;
         va_start(arglist, quiet);
-        // feature 087: bounded (paths can be long); feature 130: the paths and GetErrorText() are
-        // UTF-8, so is the template
-        _vsnprintf_s(msg, _TRUNCATE, LoadStrU8(resID), arglist);
+        // feature 130: the paths and GetErrorText() are UTF-8, so is the template; feature 528: on the
+        // heap, a path is never cut
+        char* msg = FormatAllocV(LoadStrU8(resID), arglist);
         va_end(arglist);
-        SplU8TrimTornTail(msg);
 
-        char buf[2048 + 4];
-        _snprintf_s(buf, _TRUNCATE, "%s\n\n%s", msg, SalamanderGeneral->GetErrorText(err));
-        SalamanderGeneral->ShowMessageBox(buf, LoadStr(IDS_PLUGINNAME), MSGBOX_ERROR);
+        char* buf = msg != NULL ? FormatAlloc("%s\n\n%s", msg, SalamanderGeneral->GetErrorText(err)) : NULL;
+        SalamanderGeneral->ShowMessageBox(buf != NULL ? buf : LoadStr(IDS_INSUFFICIENT_MEMORY), LoadStr(IDS_PLUGINNAME), MSGBOX_ERROR);
+        free(buf);
+        free(msg);
     }
 
     return FALSE;
@@ -825,7 +841,8 @@ BOOL CPluginInterfaceForArchiver::UnpackArchive(CSalamanderForOperationsAbstract
         // store the processed items in an array
         TIndirectArray<CArchiveItemInfo> itemList(itemCount, 10, dtDelete);
         next(NULL, -1, NULL, NULL, NULL, nextParam, NULL);
-        while ((name = next(NULL /* we do not log errors the second time */, 1, &isDir, &size, &fileData, nextParam, NULL)) != NULL)
+        errorOccured = SALENUM_SUCCESS;
+        while ((name = next(NULL /* we do not log errors the second time */, 1, &isDir, &size, &fileData, nextParam, &errorOccured)) != NULL)
         {
             if (fileData->PluginData != 0)
             {
@@ -834,6 +851,11 @@ BOOL CPluginInterfaceForArchiver::UnpackArchive(CSalamanderForOperationsAbstract
                     return Error(IDS_INSUFFICIENT_MEMORY);
                 itemList.Add(aii);
             }
+        }
+        if (errorOccured == SALENUM_CANCEL) // feature 528: low memory for a long path - the list is not whole
+        {
+            salamander->CloseProgressDialog();
+            return FALSE;
         }
 
         salamander->ProgressDialogAddText(LoadStr(IDS_UNPACKING), FALSE);
@@ -897,87 +919,130 @@ BOOL CPluginInterfaceForArchiver::UnpackOneFile(CSalamanderForOperationsAbstract
     return ret;
 }
 
-// NOTE: it is assumed itemCount is inited on entry
-void CalcSize(CSalamanderDirectoryAbstract const* dir, const char* mask, CQuadWord& size, int& itemCount)
+// feature 528: one level of the walks below - a listing may be SAL_LISTING_MAX_DEPTH folders deep, so its
+// levels are kept on the heap, not on the stack
+struct CWalkLevel
 {
-    int count = dir->GetFilesCount();
-    int i;
-    for (i = 0; i < count; i++)
-    {
-        CFileData const* file = dir->GetFile(i);
-        //    TRACE_I("CalcSize(): file: " << path << (path[0] != 0 ? "\\" : "") << file->Name);
+    CSalamanderDirectoryAbstract const* Dir;
+    int NextDir; // the next subfolder to enter; -1 = the files were not done yet
+    int PathLen; // length of the path of 'Dir' in the shared buffer
+};
 
-        if (SalamanderGeneral->AgreeMask(file->Name, mask, file->Ext[0] != 0))
+// NOTE: it is assumed itemCount is inited on entry
+// feature 528: FALSE = low memory (not reported)
+static BOOL CalcSize(CSalamanderDirectoryAbstract const* rootDir, const char* mask, CQuadWord& size, int& itemCount)
+{
+    try
+    {
+        std::vector<CSalamanderDirectoryAbstract const*> pending(1, rootDir);
+        while (!pending.empty())
         {
-            size += file->Size + CQuadWord(1, 0);
-            if (file->PluginData != 0)
-                itemCount++;
+            CSalamanderDirectoryAbstract const* dir = pending.back();
+            pending.pop_back();
+
+            int count = dir->GetFilesCount();
+            int i;
+            for (i = 0; i < count; i++)
+            {
+                CFileData const* file = dir->GetFile(i);
+                if (SalamanderGeneral->AgreeMask(file->Name, mask, file->Ext[0] != 0))
+                {
+                    size += file->Size + CQuadWord(1, 0);
+                    if (file->PluginData != 0)
+                        itemCount++;
+                }
+            }
+
+            count = dir->GetDirsCount();
+            int j;
+            for (j = 0; j < count; j++)
+            {
+                if (dir->GetDir(j)->PluginData != 0)
+                    itemCount++;
+                pending.push_back(dir->GetSalDir(j));
+            }
         }
     }
-
-    count = dir->GetDirsCount();
-    int j;
-    for (j = 0; j < count; j++)
+    catch (const std::bad_alloc&)
     {
-        CFileData const* file = dir->GetDir(j);
-        if (file->PluginData != 0)
-            itemCount++;
-        CSalamanderDirectoryAbstract const* subDir = dir->GetSalDir(j);
-        CalcSize(subDir, mask, size, itemCount);
+        return FALSE;
     }
+    return TRUE;
 }
 
-// 'archivePath' is a UTF-8 path inside the archive, a buffer of U8_MAX_PATH bytes
-int GatherItems(CSalamanderDirectoryAbstract const* dir, const char* mask, TIndirectArray<CArchiveItemInfo>* archiveItems, char* archivePath)
+// 'archivePath' is a UTF-8 path inside the archive, a buffer of U8_MAX_PATH bytes; it is the one buffer of
+// the whole walk. 'leftOut' is set to TRUE when an item's path did not fit (it is not on the list)
+static int GatherItems(CSalamanderDirectoryAbstract const* rootDir, const char* mask, TIndirectArray<CArchiveItemInfo>* archiveItems,
+                       char* archivePath, BOOL* leftOut)
 {
-    int archivePathLen = lstrlen(archivePath);
-    // files
-    int count = dir->GetFilesCount();
-    int i;
-    for (i = 0; i < count; i++)
+    try
     {
-        CFileData const* fileData = dir->GetFile(i);
-        if (SalamanderGeneral->AgreeMask(fileData->Name, mask, fileData->Ext[0] != 0) &&
-            fileData->PluginData != 0 &&
-            SalamanderGeneral->SalPathAppend(archivePath, fileData->Name, U8_MAX_PATH)) // reuse archivePath for the file name in the archive
+        std::vector<CWalkLevel> levels;
+        CWalkLevel first = {rootDir, -1, lstrlen(archivePath)};
+        levels.push_back(first);
+        while (!levels.empty())
         {
-            CArchiveItemInfo* aii = new CArchiveItemInfo(archivePath, fileData, FALSE);
-            archivePath[archivePathLen] = '\0';
-            if (aii == NULL)
-            {
-                Error(IDS_INSUFFICIENT_MEMORY);
-                return OPER_CANCEL;
-            }
-            archiveItems->Add(aii);
-        }
-    } // for
+            CWalkLevel level = levels.back();
+            CSalamanderDirectoryAbstract const* dir = level.Dir;
+            archivePath[level.PathLen] = '\0';
 
-    count = dir->GetDirsCount();
-    int j;
-    for (j = 0; j < count; j++)
-    {
-        CFileData const* fileData = dir->GetDir(j);
-        CSalamanderDirectoryAbstract const* subDir = dir->GetSalDir(j);
-        if (SalamanderGeneral->SalPathAppend(archivePath, fileData->Name, U8_MAX_PATH))
-        {
+            if (level.NextDir < 0) // the files of the folder
+            {
+                levels.back().NextDir = 0;
+                int count = dir->GetFilesCount();
+                int i;
+                for (i = 0; i < count; i++)
+                {
+                    CFileData const* fileData = dir->GetFile(i);
+                    if (!SalamanderGeneral->AgreeMask(fileData->Name, mask, fileData->Ext[0] != 0) ||
+                        fileData->PluginData == 0)
+                    {
+                        continue;
+                    }
+                    if (!SalamanderGeneral->SalPathAppend(archivePath, fileData->Name, U8_MAX_PATH)) // reuse archivePath for the file name in the archive
+                    {
+                        *leftOut = TRUE;
+                        continue;
+                    }
+                    archiveItems->Add(new CArchiveItemInfo(archivePath, fileData, FALSE));
+                    archivePath[level.PathLen] = '\0';
+                }
+                continue;
+            }
+
+            if (level.NextDir >= dir->GetDirsCount())
+            {
+                levels.pop_back();
+                continue;
+            }
+
+            levels.back().NextDir++;
+            CFileData const* fileData = dir->GetDir(level.NextDir);
+            if (!SalamanderGeneral->SalPathAppend(archivePath, fileData->Name, U8_MAX_PATH))
+            {
+                *leftOut = TRUE;
+                continue;
+            }
             // include directories in processing (but only those that have PluginData defined)
             if (SalamanderGeneral->AgreeMask(fileData->Name, mask,
                                              strchr(fileData->Name, '.') != NULL) && // for a directory the extension may be missing, so we look for the dot via strchr
                 fileData->PluginData != 0)
             {
-                CArchiveItemInfo* aii = new CArchiveItemInfo(archivePath, fileData, TRUE);
-                if (aii == NULL)
-                {
-                    Error(IDS_INSUFFICIENT_MEMORY);
-                    return OPER_CANCEL;
-                }
-                archiveItems->Add(aii);
+                archiveItems->Add(new CArchiveItemInfo(archivePath, fileData, TRUE));
             }
-
-            if (GatherItems(subDir, mask, archiveItems, archivePath) == OPER_CANCEL)
-                return OPER_CANCEL;
+            CWalkLevel sub = {dir->GetSalDir(level.NextDir), -1, lstrlen(archivePath)};
+            levels.push_back(sub);
         }
-        archivePath[archivePathLen] = '\0';
+    }
+    catch (const std::bad_alloc&)
+    {
+        Error(IDS_INSUFFICIENT_MEMORY);
+        return OPER_CANCEL;
+    }
+    if (!archiveItems->IsGood()) // an item could not be added: the list is not whole
+    {
+        Error(IDS_INSUFFICIENT_MEMORY);
+        return OPER_CANCEL;
     }
 
     return OPER_OK;
@@ -1009,29 +1074,34 @@ BOOL CPluginInterfaceForArchiver::UnpackWholeArchive(CSalamanderForOperationsAbs
             {
                 CQuadWord totalSize(0, 0);
                 int itemCount = 0;
-                CalcSize(dir, mask, totalSize, itemCount);
+                BOOL sized = CalcSize(dir, mask, totalSize, itemCount);
+                if (!sized)
+                    Error(IDS_INSUFFICIENT_MEMORY);
 
                 //
-                BOOL delTempDir = TRUE;
-                if (SalamanderGeneral->TestFreeSpace(SalamanderGeneral->GetMsgBoxParent(),
+                if (sized &&
+                    SalamanderGeneral->TestFreeSpace(SalamanderGeneral->GetMsgBoxParent(),
                                                      targetDir, totalSize, LoadStr(IDS_UNPACKING_ARCHIVE)))
                 {
                     salamander->OpenProgressDialog(LoadStr(IDS_UNPACKING_ARCHIVE), FALSE, NULL, FALSE);
                     salamander->ProgressDialogAddText(LoadStr(IDS_READING_ARCHIVEITEMS), FALSE);
 
-                    char modmask[256];
-                    SalamanderGeneral->PrepareMask(modmask, mask);
+                    // feature 528: PrepareMask writes up to strlen(mask) + 1 bytes (it was char[256])
+                    char* modmask = (char*)malloc(strlen(mask) + 1);
+                    if (modmask != NULL)
+                        SalamanderGeneral->PrepareMask(modmask, mask);
 
                     // paths inside the archive can be long, so keep them on the heap
                     char* archivePath = (char*)malloc(U8_MAX_PATH);
-                    if (archivePath == NULL)
+                    if (archivePath == NULL || modmask == NULL)
                         Error(IDS_INSUFFICIENT_MEMORY);
                     else
                     {
                         archivePath[0] = '\0';
 
                         TIndirectArray<CArchiveItemInfo> archiveItems(itemCount, 10, dtDelete);
-                        if (GatherItems(dir, modmask, &archiveItems, archivePath) != OPER_CANCEL)
+                        // feature 528: an item left out makes the result incomplete, as one the listing refused
+                        if (GatherItems(dir, modmask, &archiveItems, archivePath, &client->ListingIncomplete) != OPER_CANCEL)
                         {
                             C7zClient* client2 = ((CPluginDataInterface*)pluginData)->Get7zClient();
 
@@ -1048,8 +1118,9 @@ BOOL CPluginInterfaceForArchiver::UnpackWholeArchive(CSalamanderForOperationsAbs
                                     archiveVolumes->Add(client2->OpenedVolumes[v], -2);
                             }
                         }
-                        free(archivePath);
                     }
+                    free(archivePath);
+                    free(modmask);
                     salamander->CloseProgressDialog();
                 }
 
@@ -1088,6 +1159,25 @@ BOOL CPluginInterfaceForArchiver::CanCloseArchive(CSalamanderForOperationsAbstra
     CALL_STACK_MESSAGE4("CPluginInterfaceForArchiver::CanCloseArchive(, %s, %d, %d)", fileName, force, panel);
 
     return TRUE;
+}
+
+// feature 528: would the listing of the archive take 'name' (a path relative to the source folder) stored
+// under 'archiveRoot'? An item it would not take is not packed: it could not be seen or unpacked again.
+// '*lowMemory' = TRUE: cannot be told (FALSE is returned)
+static BOOL PackedPathFits(const char* archiveRoot, const char* name, BOOL isDir, BOOL* lowMemory)
+{
+    char* path = FormatAlloc("\\%s\\%s", archiveRoot, name);
+    if (path == NULL)
+    {
+        *lowMemory = TRUE;
+        return FALSE;
+    }
+    char* last = strrchr(path, '\\');
+    *last++ = 0;
+    BOOL fits = isDir ? SalListingAcceptsDirLimitU8(path, strlen(path), last, strlen(last), SAL_MAX_PATH_UTF8)
+                      : SalListingAcceptsFileLimitU8(path, strlen(path), last, strlen(last), SAL_MAX_PATH_UTF8);
+    free(path);
+    return fits;
 }
 
 BOOL CPluginInterfaceForArchiver::PackToArchive(CSalamanderForOperationsAbstract* salamander, const char* fileName,
@@ -1204,11 +1294,24 @@ BOOL CPluginInterfaceForArchiver::PackToArchive(CSalamanderForOperationsAbstract
     // prepare the list of items to compress
     TIndirectArray<CFileItem> fileList(itemCount, 20, dtDelete);
     next(NULL, -1, NULL, NULL, NULL, NULL, NULL, nextParam, NULL);
+    BOOL tooLong = FALSE; // feature 528: an item was left out, its path in the archive is too long
+    BOOL lowMemory = FALSE;
+    errorOccured = SALENUM_SUCCESS;
     while ((name = next(NULL /* we do not log errors the second time */, 3, &dosName, &isDir, &size,
                         &attr, &lastWrite, nextParam, &errorOccured)) != NULL)
     {
         if (errorOccured == SALENUM_ERROR)
             TRACE_I("Not all files and directories from disk will be packed.");
+
+        if (!PackedPathFits(archiveRoot, name, isDir, &lowMemory))
+        {
+            if (lowMemory)
+                break;
+            if (!tooLong) // named once, the other items go on
+                Error(IDS_NAMEISTOOLONG, FALSE, name, archiveRoot);
+            tooLong = TRUE;
+            continue;
+        }
 
         // building the list of files that should be packed
         CFileItem* fi = new CFileItem(sourcePath, archiveRoot, name, attr, size.Value, lastWrite, isDir == TRUE);
@@ -1224,6 +1327,15 @@ BOOL CPluginInterfaceForArchiver::PackToArchive(CSalamanderForOperationsAbstract
     }
     if (errorOccured != SALENUM_SUCCESS)
         TRACE_I("Not all files and directories from disk will be packed.");
+    // feature 528: low memory - the list is not whole, nothing is packed; or nothing is left to pack
+    if (lowMemory || !fileList.IsGood())
+        Error(IDS_INSUFFICIENT_MEMORY);
+    if (lowMemory || !fileList.IsGood() || errorOccured == SALENUM_CANCEL || (tooLong && fileList.Count == 0))
+    {
+        salamander->CloseProgressDialog();
+        WipeUString(password);
+        return FALSE;
+    }
 
     // create the archive
     C7zClient client;
@@ -1325,7 +1437,9 @@ BOOL CPluginInterfaceForArchiver::PackToArchive(CSalamanderForOperationsAbstract
                 {
                     if (isDir)
                     {
-                        if ((int)strlen(name) < endSourceSize)
+                        if (tooLong && !PackedPathFits(archiveRoot, name, TRUE, &lowMemory))
+                            TRACE_I("Not packed, so not deleted: " << name); // feature 528
+                        else if ((int)strlen(name) < endSourceSize)
                         {
                             strcpy_s(endSource, endSourceSize, name);
                             // drop the read-only attribute if needed
@@ -1352,7 +1466,7 @@ BOOL CPluginInterfaceForArchiver::PackToArchive(CSalamanderForOperationsAbstract
 
     salamander->CloseProgressDialog();
 
-    return ret;
+    return ret && !tooLong; // feature 528: left out = not everything was packed (told above)
 }
 
 BOOL CPluginInterfaceForArchiver::DeleteFromArchive(CSalamanderForOperationsAbstract* salamander, const char* fileName,
@@ -1389,7 +1503,8 @@ BOOL CPluginInterfaceForArchiver::DeleteFromArchive(CSalamanderForOperationsAbst
     {
         TIndirectArray<CArchiveItemInfo> archiveItems(itemCount, 20, dtDelete);
         next(NULL, -1, NULL, NULL, NULL, nextParam, NULL);
-        while ((name = next(NULL /* we do not log errors the second time */, 1, &isDir, &size, &fileData, nextParam, NULL)) != NULL)
+        errorOccured = SALENUM_SUCCESS;
+        while ((name = next(NULL /* we do not log errors the second time */, 1, &isDir, &size, &fileData, nextParam, &errorOccured)) != NULL)
         {
             if (fileData->PluginData != 0)
             {
@@ -1398,6 +1513,11 @@ BOOL CPluginInterfaceForArchiver::DeleteFromArchive(CSalamanderForOperationsAbst
                     return Error(IDS_INSUFFICIENT_MEMORY);
                 archiveItems.Add(aii);
             }
+        }
+        if (errorOccured == SALENUM_CANCEL) // feature 528: low memory for a long path - nothing is deleted
+        {
+            salamander->CloseProgressDialog();
+            return FALSE;
         }
 
         salamander->ProgressDialogAddText(LoadStr(IDS_REMOVING), FALSE);

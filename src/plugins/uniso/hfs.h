@@ -4,6 +4,9 @@
 #pragma once
 
 #include "fs.h"
+#include <map>
+#include <string>
+#include <vector>
 #include "../../common/salhfscatalog.h" // feature 322: the catalog walk checked against the loaded bytes
 
 // ****************************************************************************
@@ -397,10 +400,11 @@ public:
     };
 
     // Used internally when traversing catalog and reconstructing file tree
-    struct FolderInfo
+    struct CFolder // feature 528: a listed folder; its path is put together by GetFolderPath
     {
-        UInt32 id;
-        char name[1];
+        int Parent;       // index in Folders; -1 = the HFS+ root
+        size_t PathLen;   // length of its whole path
+        std::string Name; // its own name
     };
 
 private:
@@ -411,8 +415,10 @@ private:
     HFSPlusVolumeHeader VolHeader;
 
     BTree* pCatalog;
-    int nFolders, nAllocedFolders;
-    FolderInfo** pFolders;
+    std::vector<CFolder> Folders;
+    std::map<UInt32, int> FolderById; // catalog ID as stored -> index in Folders
+    std::string FolderPath;           // the path of Folders[FolderPathOf] (-1 = none)
+    int FolderPathOf;
     bool bSkipRootParent;
     // feature 333: Open found an HFS+ volume header signature (SalHfsVolumeHeaderDeclaresHfsPlus) - a
     // part that then does not open marks the hybrid's listing incomplete (CUDFISO::Open)
@@ -424,6 +430,7 @@ private:
     CSalHfsINodeIndex INodes;
 
     BOOL DeclaredBehindDamagedMap(); // feature 333 (review 1): see hfs.cpp
+    const char* GetFolderPath(int index, const char* rootPath); // feature 528: see hfs.cpp
     // feature 500: the iNode file record of a file hard link (-1 = none); see hfs.cpp
     int FindLinkTarget(unsigned linkNum, HFSPlusCatalogFile** target);
     // feature 349: ListDirectory takes the folders above a record first (see hfs.cpp)

@@ -85,6 +85,7 @@ protected:
     DWORD Action;
     DWORD Silent;
     BOOL NotWholeArchListed;
+    BOOL LongNameShown; // feature 528: a member the listing refused for its length was reported
     BOOL IOError;
     BOOL FirstCAB;
     BOOL FirstCABINET_INFO;
@@ -153,6 +154,9 @@ public:
     virtual BOOL WINAPI GetCacheInfo(char* tempPath, BOOL* ownDelete, BOOL* cacheCopies) { return FALSE; }
     virtual void WINAPI DeleteTmpCopy(const char* fileName, BOOL firstFile) {}
     virtual BOOL WINAPI PrematureDeleteTmpCopy(HWND parent, int copiesCount) { return FALSE; }
+    // feature 528: a cabinet stores at most CB_MAX_FILENAME bytes of a path (U8_MAX_CAB_ITEM here, more is
+    // refused), but that is over the 255 bytes of the old limit
+    virtual int WINAPI GetArchivePathBufferSize() { return SAL_MAX_PATH_UTF8; }
 
     BOOL Error(int error, ...);
 

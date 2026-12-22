@@ -38,7 +38,7 @@ BOOL CAudio::AddFileDir(const char* path, char* fileName,
     // feature 329: the panel listing's own rule first (sallistingname.h, CSalamanderDirectory::AddFile) -
     // a refused track name is left out alone and named in the report (ListArchive, 328); it showed
     // "Error" and cleared the listing (the tracks listed before it)
-    if (!SalListingAcceptsFileU8(path, path != NULL ? strlen(path) : 0, fileName, strlen(fileName)))
+    if (!ListingTakesFile(path, fileName))
     {
         Image->ListingLeftOut.Add(path, fileName);
         return TRUE;
@@ -81,7 +81,13 @@ BOOL CAudio::AddFileDir(const char* path, char* fileName,
     {
         // feature 329: refused although the rule took it (out of memory) - marked incomplete, nothing
         // cleared
+        DWORD err = GetLastError(); // feature 528: refused for its length - left out and named, as above
         SalamanderGeneral->Free(fd.Name); // review 1 of 329: DupStr's memory (it was free())
+        if (err == ERROR_FILENAME_EXCED_RANGE)
+        {
+            Image->ListingLeftOut.Add(path, fileName);
+            return TRUE;
+        }
         Image->ListingLeftOut.SetIncomplete();
         return Error(IDS_ERROR);
     }

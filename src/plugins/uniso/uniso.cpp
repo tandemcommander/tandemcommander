@@ -11,6 +11,9 @@
 #include "spllegacycp.h"  // feature 523: legacy names on a UTF-8 system
 #include "../../common/salcasetwins.h" // feature 326: Rock Ridge names that differ only in case (252)
 #include "../../common/salarcname.h"   // feature 327: names of the image made safe (087)
+#include "../../common/salpathfits.h"  // feature 528: a target path is measured as Windows counts it
+
+#include <vector>
 
 #include "uniso.rh"
 #include "uniso.rh2"
@@ -176,7 +179,13 @@ BOOL AppendSafeName(char* target, const char* name, int targetSize)
         return FALSE;
     memcpy(safe, name, len + 1);
     SalArcCleanItemName(safe, len + 2);
+    size_t targetLen = strlen(target);
     BOOL ok = SalamanderGeneral->SalPathAppend(target, safe, targetSize);
+    if (ok && !SalPathFitsU8(target, SAL_PATHFIT_EXTENDED)) // feature 528: no file can be created there
+    {
+        target[targetLen] = 0;
+        ok = FALSE;
+    }
     free(safe);
     return ok;
 }
@@ -523,11 +532,25 @@ BOOL CPluginInterfaceForArchiver::Init()
 // feature 328: the entries a listing left out - the system's text for a name that is too long (206) and
 // their whole in-image paths (salisonamefit.h), once per listing, as TAR reports a refused member (321);
 // a heap text: Error() formats into 1024 bytes and would cut a path
-static void ReportListingLeftOut(const CSalListingLeftOut& leftOut)
+// Feature 528: such a path has up to tens of thousands of characters now, ten of them make a box far larger than
+// the screen - the middle of a path over 1,000 bytes is shown as "..." (cut at whole characters)
+static void ReportListingLeftOut(CSalListingLeftOut& leftOut)
 {
     const char* err = SalamanderGeneral->GetErrorText(ERROR_FILENAME_EXCED_RANGE);
     try
     {
+        for (std::string& p : leftOut.Paths)
+        {
+            const size_t KEEP = 400; // bytes kept at each end
+            if (p.size() <= 1000)
+                continue;
+            size_t head = KEEP, tail = p.size() - KEEP;
+            while (head > 0 && ((unsigned char)p[head] & 0xC0) == 0x80)
+                head--;
+            while (tail < p.size() && ((unsigned char)p[tail] & 0xC0) == 0x80)
+                tail++;
+            p = p.substr(0, head) + "..." + p.substr(tail);
+        }
         std::string text = leftOut.Text(err);
         SalamanderGeneral->ShowMessageBox(text.c_str(), LoadStrU8(IDS_PLUGINNAME), MSGBOX_ERROR);
     }
@@ -651,11 +674,6 @@ BOOL CPluginInterfaceForArchiver::UnpackArchive(CSalamanderForOperationsAbstract
         DWORD silent = 0;
         BOOL toSkip = FALSE, bAudioEncountered = FALSE;
 
-        // path inside the image; UTF-8 names can be up to 3x longer than before
-        // (interface 104), so copy bounded instead of with a plain strcpy
-        char currentISOPath[ISO_MAX_PATH_LEN];
-        lstrcpyn(currentISOPath, archiveRoot, ISO_MAX_PATH_LEN);
-
         ret = TRUE;
         next(NULL, -1, NULL, NULL, NULL, nextParam, NULL);
         // the target path is UTF-8 and may be long (interface 104) -> heap buffer
@@ -667,12 +685,15 @@ BOOL CPluginInterfaceForArchiver::UnpackArchive(CSalamanderForOperationsAbstract
             pd->DisplayMissingCCDWarning = isoImage.DisplayMissingCCDWarning;
             return FALSE;
         }
-        while ((name = next(NULL /* we do not print the errors a second time */, 1, &isDir, &size, &fileData, nextParam, NULL)) != NULL)
+        BOOL tooLongTold = FALSE; // feature 528
+        errorOccured = SALENUM_SUCCESS;
+        while ((name = next(NULL /* we do not print the errors a second time */, 1, &isDir, &size, &fileData, nextParam, &errorOccured)) != NULL)
         {
             // directories do not interest us; they are created while unpacking files
             lstrcpyn(destPath, targetDir, U8_MAX_PATH);
 
-            if (SalamanderGeneral->SalPathAppend(destPath, name, U8_MAX_PATH))
+            if (SalamanderGeneral->SalPathAppend(destPath, name, U8_MAX_PATH) &&
+                SalPathFitsU8(destPath, SAL_PATHFIT_EXTENDED))
             {
                 if (isDir)
                 {
@@ -698,7 +719,7 @@ BOOL CPluginInterfaceForArchiver::UnpackArchive(CSalamanderForOperationsAbstract
                     salamander->ProgressSetSize(CQuadWord(0, 0), CQuadWord(-1, -1), TRUE);
                     salamander->ProgressSetTotalSize(fileData->Size + CQuadWord(1, 0), CQuadWord(-1, -1));
 
-                    int err = isoImage.UnpackFile(salamander, currentISOPath, destPath, fileData, silent, toSkip);
+                    int err = isoImage.UnpackFile(salamander, archiveRoot, destPath, fileData, silent, toSkip);
 
                     if ((UNPACK_AUDIO_UNSUP == err) && !bAudioEncountered)
                     {
@@ -715,11 +736,16 @@ BOOL CPluginInterfaceForArchiver::UnpackArchive(CSalamanderForOperationsAbstract
             }
             else
             {
-                Error(IDS_ERR_TOO_LONG_NAME);
-                ret = FALSE;
-                break;
+                // feature 528: told once, the other items go on (the first such item ended the unpack)
+                if (!tooLongTold)
+                    Error(IDS_ERR_TOO_LONG_NAME);
+                tooLongTold = TRUE;
+                if (!salamander->ProgressAddSize(1, TRUE))
+                    break;
             }
         } // while
+        if (tooLongTold || errorOccured == SALENUM_CANCEL) // left out, or low memory for a long path
+            ret = FALSE;
 
         salamander->CloseProgressDialog();
     }
@@ -812,35 +838,40 @@ BOOL CPluginInterfaceForArchiver::UnpackOneFile(CSalamanderForOperationsAbstract
     return ret;
 }
 
-void CalcSize(CSalamanderDirectoryAbstract const* dir, const char* mask, char* path, int pathBufSize,
-              CQuadWord& size, CQuadWord& fileCount)
+// feature 528: a loop, not a recursion; FALSE = low memory (not reported)
+static BOOL CalcSize(CSalamanderDirectoryAbstract const* rootDir, const char* mask, CQuadWord& size, CQuadWord& fileCount)
 {
-    int count = dir->GetFilesCount();
-    int i;
-    for (i = 0; i < count; i++)
+    try
     {
-        CFileData const* file = dir->GetFile(i);
-        //    TRACE_I("CalcSize(): file: " << path << (path[0] != 0 ? "\\" : "") << file->Name);
-
-        if (SalamanderGeneral->AgreeMask(file->Name, mask, file->Ext[0] != 0))
+        std::vector<CSalamanderDirectoryAbstract const*> pending(1, rootDir);
+        while (!pending.empty())
         {
-            size += file->Size + CQuadWord(1, 0);
-            ++fileCount;
+            CSalamanderDirectoryAbstract const* dir = pending.back();
+            pending.pop_back();
+
+            int count = dir->GetFilesCount();
+            int i;
+            for (i = 0; i < count; i++)
+            {
+                CFileData const* file = dir->GetFile(i);
+                if (SalamanderGeneral->AgreeMask(file->Name, mask, file->Ext[0] != 0))
+                {
+                    size += file->Size + CQuadWord(1, 0);
+                    ++fileCount;
+                }
+            }
+
+            count = dir->GetDirsCount();
+            int j;
+            for (j = 0; j < count; j++)
+                pending.push_back(dir->GetSalDir(j));
         }
     }
-
-    count = dir->GetDirsCount();
-    int pathLen = (int)strlen(path);
-    int j;
-    for (j = 0; j < count; j++)
+    catch (const std::bad_alloc&)
     {
-        CFileData const* file = dir->GetDir(j);
-        //    TRACE_I("CalcSize(): directory: " << path << (path[0] != 0 ? "\\" : "") << file->Name);
-        SalamanderGeneral->SalPathAppend(path, file->Name, pathBufSize);
-        CSalamanderDirectoryAbstract const* subDir = dir->GetSalDir(j);
-        CalcSize(subDir, mask, path, pathBufSize, size, fileCount);
-        path[pathLen] = 0;
+        return FALSE;
     }
+    return TRUE;
 }
 
 BOOL CPluginInterfaceForArchiver::UnpackWholeArchive(CSalamanderForOperationsAbstract* salamander, const char* fileName,
@@ -859,9 +890,14 @@ BOOL CPluginInterfaceForArchiver::UnpackWholeArchive(CSalamanderForOperationsAbs
     if (ListArchive(salamander, fileName, dir, pluginData))
     {
         // paths built from UTF-8 names (interface 104) -> heap buffers
-        CU8PathBuf path;
-        if (!path.IsOk())
+        CU8PathBuf srcPath;
+        // feature 528: PrepareMask writes up to strlen(mask) + 1 bytes (it was char[256])
+        char* modmask = (char*)malloc(strlen(mask) + 1);
+        CQuadWord totalSize(0, 0);
+        CQuadWord fileCount(0, 0);
+        if (!srcPath.IsOk() || modmask == NULL || !CalcSize(dir, mask, totalSize, fileCount))
         {
+            free(modmask);
             if (pluginData != NULL)
             {
                 dir->Clear(pluginData);
@@ -870,11 +906,8 @@ BOOL CPluginInterfaceForArchiver::UnpackWholeArchive(CSalamanderForOperationsAbs
             SalamanderGeneral->FreeSalamanderDirectory(dir);
             return Error(IDS_INSUFFICIENT_MEMORY);
         }
-        path[0] = 0;
-
-        CQuadWord totalSize(0, 0);
-        CQuadWord fileCount(0, 0);
-        CalcSize(dir, mask, path, U8_MAX_PATH, totalSize, fileCount);
+        srcPath[0] = 0;
+        SalamanderGeneral->PrepareMask(modmask, mask);
 
         BOOL delTempDir = TRUE;
         if (SalamanderGeneral->TestFreeSpace(SalamanderGeneral->GetMsgBoxParent(),
@@ -882,9 +915,6 @@ BOOL CPluginInterfaceForArchiver::UnpackWholeArchive(CSalamanderForOperationsAbs
         {
             salamander->OpenProgressDialog(LoadStr(IDS_UNPACKING_ARCHIVE), TRUE, NULL, FALSE);
             salamander->ProgressSetTotalSize(CQuadWord(0, 0), totalSize);
-
-            char modmask[256];
-            SalamanderGeneral->PrepareMask(modmask, mask);
 
             // try to open the ISO image
             CISOImage isoImage; // the destructor calls Close
@@ -900,8 +930,6 @@ BOOL CPluginInterfaceForArchiver::UnpackWholeArchive(CSalamanderForOperationsAbs
                 if (strTarget.IsOk())
                 {
                     lstrcpyn(strTarget, targetDir, U8_MAX_PATH);
-                    char srcPath[ISO_MAX_PATH_LEN];
-                    srcPath[0] = '\0';
                     // feature 338: success only when every file and folder asked for was extracted
                     // whole and none was written over by this unpack - a Skip (or a skip without a box)
                     // counted as success, and "Delete archive after unpacking" deleted the image with
@@ -918,6 +946,7 @@ BOOL CPluginInterfaceForArchiver::UnpackWholeArchive(CSalamanderForOperationsAbs
 
             salamander->CloseProgressDialog();
         }
+        free(modmask);
 
         // feature 328: the listing left entries out (ListArchive named them) - what it holds is
         // extracted, but the unpack fails, so "Delete archive after unpacking" keeps the image (it was

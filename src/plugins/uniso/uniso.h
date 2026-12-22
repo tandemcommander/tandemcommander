@@ -71,6 +71,9 @@ public:
     virtual void WINAPI DeleteTmpCopy(const char* fileName, BOOL firstFile) {}
     virtual BOOL WINAPI PrematureDeleteTmpCopy(HWND parent, int copiesCount) { return FALSE; }
 
+    // feature 528: every path inside an image is on the heap here
+    virtual int WINAPI GetArchivePathBufferSize() { return SAL_MAX_PATH_UTF8; }
+
     // plugin's own methods
 public:
     BOOL Init();
@@ -215,7 +218,8 @@ void MakeSafeName(char* name, int bufSize);
 
 // feature 327: 'target' (a folder, UTF-8, in a buffer of 'targetSize') + '\' + the listed 'name' made
 // safe once more (names are cleaned at listing and again at extraction, feature 087); FALSE when the
-// result does not fit (or no memory) - the caller reports the name as too long
+// result does not fit (or no memory) - the caller reports the name as too long. Feature 528: also when the
+// result is longer than a path Windows takes (UTF-16 units); 'target' is then the folder again
 BOOL AppendSafeName(char* target, const char* name, int targetSize);
 
 // Helpers

@@ -9,6 +9,7 @@
 #include "../../common/salisoextent.h"   // feature 368: files stored in several extents
 #include "../../common/salisowalk.h"     // feature 400: the walk after a folder that cannot be read
 
+#include <memory>
 #include <set> // feature 328: the directories a walk met
 #include <vector>
 
@@ -22,8 +23,6 @@
 
 #define ISO_SEPARATOR1 '.'
 #define ISO_SEPARATOR2 ';'
-
-#define ISO_MAX_PATH_LEN 1024
 
 class CISO9660 : public CUnISOFSAbstract
 {
@@ -296,6 +295,7 @@ protected:
     // is held while its subfolders are walked, count walks included) - at most SAL_ISO_DIR_MAX_LENGTH
     // together (SalIsoDirTake / SalIsoDirGive)
     unsigned long long DirBytesHeld;
+    unsigned long long CountWork; // feature 528: the work of the listing's count walks (COUNT_WORK_MAX)
     CDirectoryRecord Root;
     WORD LogicalBlockSize;
     DWORD ExtentOffset;
@@ -326,8 +326,14 @@ protected:
     void FillDirectoryRecord(CDirectoryRecord& root, BYTE bytes[]);
     void FillPathTableRecord(CPathTableRecord& record, BYTE bytes[]);
 
+    // 'path' = a buffer of U8_MAX_PATH bytes, appended to in place
     int ListDirectoryRe(char* path, CDirectoryRecord* root,
                         CSalamanderDirectoryAbstract* dir, CPluginDataInterfaceAbstract*& pluginData);
+    struct CDirWalk; // feature 528: a directory of the walk (iso9660.cpp)
+    int OpenDirectory(CDirectoryRecord* root, std::vector<std::unique_ptr<CDirWalk>>& levels);
+    BOOL ListRecords(CDirWalk& w, char* path, char* names, CSalamanderDirectoryAbstract* dir,
+                     CPluginDataInterfaceAbstract*& pluginData, CDirectoryRecord& child);
+    int NotAdded(DWORD err, const char* path, const char* name); // feature 528
 
     void ConvJolietName(char* dest, const char* src, int nLen);
 

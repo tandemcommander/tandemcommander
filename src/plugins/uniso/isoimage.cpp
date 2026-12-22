@@ -21,6 +21,7 @@
 #include "dmg.h"
 #include "isz.h"
 #include "apfs.h"
+#include <vector>
 
 // ****************************************************************************
 //
@@ -2019,10 +2020,15 @@ BOOL CISOImage::ListTracks(CSalamanderDirectoryAbstract* dir, CPluginDataInterfa
 {
     CALL_STACK_MESSAGE1("CISOImage::ListTracks(, )");
 
-    // feature 222: a path part of up to MAX_PATH - 5 bytes + '\\' + a name of up to 3 * MAX_PATH
-    // bytes (the core takes names of 255 UTF-16 units now) - the file systems append to it in place
-    char path[4 * MAX_PATH + 2];
-    ZeroMemory(&path, sizeof(path));
+    // the file systems append to it in place; feature 528: on the heap, room for every path the listing
+    // takes (U8_MAX_PATH bytes, ListingTakesDir is asked before a name is appended)
+    CU8PathBuf pathBuf;
+    if (!pathBuf.IsOk())
+    {
+        ListingLeftOut.SetIncomplete();
+        return Error(IDS_INSUFFICIENT_MEMORY);
+    }
+    char* path = pathBuf;
 
     if (Options.SessionAsDirectory && Session.Count > 1)
     {
@@ -2253,102 +2259,148 @@ BOOL CISOImage::UnpackDir(const char* dirName, const CFileData* fileData)
 
 // feature 338: the wide target path of a file of a whole unpack, built as the readers build it (the
 // folder + the file's name made safe, AppendSafeName); NULL when it cannot be built (the reader then
-// fails on it too)
-static WCHAR* WholeUnpackTargetW(const char* path, const char* name)
+// fails on it too); feature 528: 'tooLong' = it is longer than a path Windows takes
+static WCHAR* WholeUnpackTargetW(const char* path, const char* name, BOOL* tooLong)
 {
+    *tooLong = FALSE;
     CU8PathBuf target;
     if (!target.IsOk())
         return NULL;
     lstrcpyn(target, path, U8_MAX_PATH);
     if (!AppendSafeName(target, name, U8_MAX_PATH))
+    {
+        *tooLong = TRUE;
         return NULL;
+    }
     return SplU8ToWExtAlloc(target);
 }
 
 int CISOImage::ExtractAllItems(CSalamanderForOperationsAbstract* salamander, char* srcPath,
-                               CSalamanderDirectoryAbstract const* dir, const char* mask,
+                               CSalamanderDirectoryAbstract const* rootDir, const char* mask,
                                char* path, int pathBufSize, DWORD& silent, BOOL& toSkip,
                                CSalIsoWholeUnpackTally& tally, CSalIsoWrittenFiles& written)
 {
     CALL_STACK_MESSAGE7("CISOImage::ExtractAllItems(, %s, , %s, %s, %d, %u, %d, , )", srcPath, mask, path, pathBufSize, silent, toSkip);
 
-    int count = dir->GetFilesCount();
-    int i;
-    for (i = 0; i < count; i++)
+    struct CLevel
     {
-        CFileData const* file = dir->GetFile(i);
-        //    TRACE_I("EnumAllItems(): file: " << path << (path[0] != 0 ? "\\" : "") << file->Name);
-        salamander->ProgressDialogAddText(file->Name, TRUE); // delayedPaint==TRUE, so we do not slow things down
-
-        salamander->ProgressSetSize(CQuadWord(0, 0), CQuadWord(-1, -1), TRUE);
-        salamander->ProgressSetTotalSize(file->Size + CQuadWord(1, 0), CQuadWord(-1, -1));
-
-        if (SalamanderGeneral->AgreeMask(file->Name, mask, file->Ext[0] != 0))
+        CSalamanderDirectoryAbstract const* Dir;
+        int NextDir; // the next subfolder to enter; -1 = the files were not done yet
+        int PathLen;
+        int SrcPathLen;
+    };
+    std::vector<CLevel> levels;
+    BOOL tooLongTold = FALSE; // feature 528: told once, the other items go on
+    try
+    {
+        CLevel first = {rootDir, -1, (int)strlen(path), (int)strlen(srcPath)};
+        levels.push_back(first);
+        while (!levels.empty())
         {
-            // feature 338: does the file land on one this unpack already wrote (two records of one
-            // name, names equal for the file system)? The overwrite question stays the core's; a
-            // write over such a file fails the unpack - one of the two exists only in the image
-            WCHAR* wTarget = WholeUnpackTargetW(path, file->Name);
-            BOOL overOwn = FALSE;
-            if (wTarget != NULL && GetFileAttributesW(wTarget) != INVALID_FILE_ATTRIBUTES)
+            CLevel level = levels.back();
+            CSalamanderDirectoryAbstract const* dir = level.Dir;
+            path[level.PathLen] = '\0';
+            srcPath[level.SrcPathLen] = '\0';
+
+            if (level.NextDir >= dir->GetDirsCount())
             {
-                CSalFileIdentity id;
-                BOOL read = SalGetFileIdentityW(wTarget, FALSE, &id);
-                overOwn = written.WrittenBefore(read, id);
+                levels.pop_back();
+                continue;
             }
 
-            //      SalamanderGeneral->CheckAndCreateDirectory(path);
-            int ret = UnpackFile(salamander, srcPath, path, file, silent, toSkip);
-            if (!tally.File(ret) || !salamander->ProgressAddSize(1, TRUE))
+            if (level.NextDir < 0) // the files of the folder
+            {
+                levels.back().NextDir = 0;
+                int count = dir->GetFilesCount();
+                int i;
+                for (i = 0; i < count; i++)
+                {
+                    CFileData const* file = dir->GetFile(i);
+                    //    TRACE_I("EnumAllItems(): file: " << path << (path[0] != 0 ? "\\" : "") << file->Name);
+                    salamander->ProgressDialogAddText(file->Name, TRUE); // delayedPaint==TRUE, so we do not slow things down
+
+                    salamander->ProgressSetSize(CQuadWord(0, 0), CQuadWord(-1, -1), TRUE);
+                    salamander->ProgressSetTotalSize(file->Size + CQuadWord(1, 0), CQuadWord(-1, -1));
+
+                    if (!SalamanderGeneral->AgreeMask(file->Name, mask, file->Ext[0] != 0))
+                        continue;
+
+                    // feature 338: does the file land on one this unpack already wrote (two records of one
+                    // name, names equal for the file system)? The overwrite question stays the core's; a
+                    // write over such a file fails the unpack - one of the two exists only in the image
+                    BOOL tooLong;
+                    WCHAR* wTarget = WholeUnpackTargetW(path, file->Name, &tooLong);
+                    BOOL overOwn = FALSE;
+                    if (wTarget != NULL && GetFileAttributesW(wTarget) != INVALID_FILE_ATTRIBUTES)
+                    {
+                        CSalFileIdentity id;
+                        BOOL read = SalGetFileIdentityW(wTarget, FALSE, &id);
+                        overOwn = written.WrittenBefore(read, id);
+                    }
+
+                    int ret;
+                    if (tooLong)
+                    {
+                        if (!tooLongTold)
+                            Error(IDS_ERR_TOO_LONG_NAME);
+                        tooLongTold = TRUE;
+                        ret = UNPACK_ERROR;
+                    }
+                    else
+                        ret = UnpackFile(salamander, srcPath, path, file, silent, toSkip);
+                    if (!tally.File(ret) || !salamander->ProgressAddSize(1, TRUE))
+                    {
+                        tally.Cancelled = TRUE;
+                        free(wTarget);
+                        return UNPACK_CANCEL;
+                    }
+                    if (ret == UNPACK_OK)
+                    {
+                        if (overOwn)
+                            tally.WroteOverOwn = TRUE;
+                        CSalFileIdentity id;
+                        BOOL read = wTarget != NULL && SalGetFileIdentityW(wTarget, FALSE, &id);
+                        if (!read)
+                            SalFileIdentityClear(&id);
+                        written.Note(read, id);
+                    }
+                    free(wTarget);
+                } // for
+                continue;
+            }
+
+            levels.back().NextDir++;
+            CFileData const* file = dir->GetDir(level.NextDir);
+            //    TRACE_I("EnumAllItems(): directory: " << path << (path[0] != 0 ? "\\" : "") << file->Name);
+            if (!SalamanderGeneral->SalPathAppend(path, file->Name, pathBufSize) ||
+                !SalPathFitsU8(path, SAL_PATHFIT_EXTENDED) ||
+                !SalamanderGeneral->SalPathAppend(srcPath, file->Name, pathBufSize))
+            {
+                // feature 528: the folder is left out with its contents (it ended the unpack)
+                if (!tooLongTold)
+                    Error(IDS_ERR_TOO_LONG_NAME);
+                tooLongTold = TRUE;
+                tally.NotWhole = TRUE;
+                continue;
+            }
+            int dirRet = UnpackDir(path, file);
+            if (dirRet == UNPACK_CANCEL)
             {
                 tally.Cancelled = TRUE;
-                free(wTarget);
                 return UNPACK_CANCEL;
             }
-            if (ret == UNPACK_OK)
-            {
-                if (overOwn)
-                    tally.WroteOverOwn = TRUE;
-                CSalFileIdentity id;
-                BOOL read = wTarget != NULL && SalGetFileIdentityW(wTarget, FALSE, &id);
-                if (!read)
-                    SalFileIdentityClear(&id);
-                written.Note(read, id);
-            }
-            free(wTarget);
-        }
-    } // for
+            if (dirRet != UNPACK_OK)
+                tally.NotWhole = TRUE; // feature 338: the folder could not be created - its contents cannot be either
 
-    count = dir->GetDirsCount();
-    int pathLen = (int)strlen(path);
-    int srcPathLen = (int)strlen(srcPath);
-    int j;
-    for (j = 0; j < count; j++)
+            CLevel sub = {dir->GetSalDir(level.NextDir), -1, (int)strlen(path), (int)strlen(srcPath)};
+            levels.push_back(sub);
+        }
+    }
+    catch (const std::bad_alloc&)
     {
-        CFileData const* file = dir->GetDir(j);
-        //    TRACE_I("EnumAllItems(): directory: " << path << (path[0] != 0 ? "\\" : "") << file->Name);
-        if (!SalamanderGeneral->SalPathAppend(path, file->Name, pathBufSize))
-        {
-            Error(IDS_ERR_TOO_LONG_NAME);
-            tally.Cancelled = TRUE;
-            return UNPACK_CANCEL;
-        }
-        int dirRet = UnpackDir(path, file);
-        if (dirRet == UNPACK_CANCEL)
-        {
-            tally.Cancelled = TRUE;
-            return UNPACK_CANCEL;
-        }
-        if (dirRet != UNPACK_OK)
-            tally.NotWhole = TRUE; // feature 338: the folder could not be created - its contents cannot be either
-
-        CSalamanderDirectoryAbstract const* subDir = dir->GetSalDir(j);
-        SalamanderGeneral->SalPathAppend(srcPath, file->Name, ISO_MAX_PATH_LEN);
-        if (ExtractAllItems(salamander, srcPath, subDir, mask, path, pathBufSize, silent, toSkip, tally, written) == UNPACK_CANCEL)
-            return UNPACK_CANCEL;
-
-        srcPath[srcPathLen] = '\0';
-        path[pathLen] = '\0';
+        Error(IDS_INSUFFICIENT_MEMORY);
+        tally.Cancelled = TRUE;
+        return UNPACK_CANCEL;
     }
 
     return UNPACK_OK;

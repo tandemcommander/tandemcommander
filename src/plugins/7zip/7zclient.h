@@ -43,8 +43,6 @@
 
 #define E_STOPEXTRACTION (HRESULT)0x8000FEDC
 
-#define MAX_PATH_LEN 1024
-
 typedef UINT32(WINAPI* TCreateObjectFunc)(const GUID* clsID, const GUID* interfaceID, void** outObject);
 
 // used to pass the items that will be extracted
@@ -107,8 +105,8 @@ public:
     // full UTF-8 paths - "unpack and delete" deletes them with the first part
     CObjectVector<AString> OpenedVolumes;
     // feature 087: ListArchive could not add every item to the listing (a path
-    // or name too long for the panel) - what is unpacked from it is not the
-    // whole archive, so the archive must not be deleted afterwards
+    // or name too long for the panel, low memory) - what is unpacked from it is
+    // not the whole archive, so the archive must not be deleted afterwards
     BOOL ListingIncomplete;
 
     // feature 093 (contract P1): called by the extract callback right after the
@@ -158,6 +156,7 @@ protected:
                    CSalamanderForOperationsAbstract* salamander);
 
     BOOL FillItemData(IInArchive* archive, UINT32 index, C7zClient::CItemData* itemData);
+    // feature 528: FALSE = low memory (reported): the listing ends here, incomplete
     BOOL AddFileDir(IInArchive* archive, UINT32 idx,
                     CSalamanderDirectoryAbstract* dir, CPluginDataInterface*& pluginData,
                     BOOL* reportTooLongPathErr, const char* archiveName);

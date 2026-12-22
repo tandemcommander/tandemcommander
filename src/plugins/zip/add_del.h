@@ -209,6 +209,9 @@ public:
     int ReplaceArchiveWithTemp();
     void NTFSCompressFile(HANDLE file);
     int EnumFiles2(SalEnumSelection2 next, void* param);
+    // feature 528: may 'relName' (relative to ZipRoot) be stored - the header takes the whole name and
+    // the listing would show it? 0 = yes, ERR_SKIP = too long, ERR_LOWMEM
+    int CheckStoredName(const char* relName);
     int LoadCentralDirectory();
     int MatchFiles(int& count); // count is the expected number of files after the operation
     int BackupZip();

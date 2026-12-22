@@ -157,6 +157,7 @@ public:
 private:
     bool SkipCurrent; // feature 087: the current item is a skipped link
     bool DataErrorTold; // feature 093: the "data error" of an undecodable block was shown
+    bool TooLongTold;   // feature 528: the first item whose target is too long was named
     // feature 093: the two passes
     int Pass;                       // 1; 2: the retry list with the other form; 3: the redo list with the first form
     std::vector<UINT32> RetryList;  // items the first pass could not decode (never one the user skipped)

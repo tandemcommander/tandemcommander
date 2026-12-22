@@ -34,7 +34,16 @@ static_assert(UNPACK_ERROR == SAL_ISO_UNPACK_ERROR && UNPACK_OK == SAL_ISO_UNPAC
 #define FS_TYPE_UDF 2
 #define FS_TYPE_HFS 3
 
-#define ISO_MAX_PATH_LEN 1024
+// feature 528: does the panel listing take a file / a folder 'name' under 'path' - its own rule
+// (sallistingname.h) with the path size this plug-in declares (GetArchivePathBufferSize)
+inline bool ListingTakesFile(const char* path, const char* name)
+{
+    return SalListingAcceptsFileLimitU8(path, path != NULL ? strlen(path) : 0, name, strlen(name), SAL_MAX_PATH_UTF8);
+}
+inline bool ListingTakesDir(const char* path, const char* name)
+{
+    return SalListingAcceptsDirLimitU8(path, path != NULL ? strlen(path) : 0, name, strlen(name), SAL_MAX_PATH_UTF8);
+}
 
 // ****************************************************************************
 //
@@ -240,6 +249,8 @@ public:
     // feature 338: a whole unpack - every result goes into 'tally' (a file or folder not extracted whole,
     // a file written over one this unpack wrote - 'written' holds their identities); returns
     // UNPACK_CANCEL when the unpack stops, else UNPACK_OK (the tally decides the outcome)
+    // feature 528: a loop, not a recursion (a listing may be SAL_LISTING_MAX_DEPTH folders deep); 'srcPath' and
+    // 'path' are the two buffers of the whole walk ('pathBufSize' bytes each)
     int ExtractAllItems(CSalamanderForOperationsAbstract* salamander, char* srcPath, CSalamanderDirectoryAbstract const* dir,
                         const char* mask, char* path, int pathBufSize, DWORD& silent, BOOL& toSkip,
                         CSalIsoWholeUnpackTally& tally, CSalIsoWrittenFiles& written);

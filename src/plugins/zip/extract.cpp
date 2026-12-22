@@ -31,6 +31,7 @@
 #include "add_del.h"
 #include "dialogs.h"
 #include "../../common/salzipname.h" // feature 481: SalZipMemberPathIsSafe (the join check)
+#include "../../common/salpathfits.h" // feature 528: a target path too long for Windows
 
 // interface 104: the paths below are UTF-8 and may be long paths, the buffers
 // are sized at run time (see CZipUnpack::ExtractFiles)
@@ -156,6 +157,17 @@ int CZipUnpack::UnpackOneFile(const char* nameInZip, const CFileData* fileData, 
             {
                 targetDir[targetDirLen - 1] = 0;
                 targetDirLen--;
+            }
+            // feature 528: a target too long for Windows is refused before anything is created
+            const char* slash = strrchr(fileInfo.Name, '\\');
+            targetDir[targetDirLen] = '\\';
+            strcpy(targetDir + targetDirLen + 1, newFileName != NULL ? newFileName : (slash != NULL ? slash + 1 : fileInfo.Name));
+            BOOL fits = SalPathFitsU8(targetDir, SAL_PATHFIT_EXTENDED);
+            targetDir[targetDirLen] = 0;
+            if (!fits)
+            {
+                free(targetDir);
+                return ErrorID = IDS_TOOLONGNAME3;
             }
             fixed_tl64 = NULL;
             fixed_td64 = NULL;
@@ -2061,8 +2073,13 @@ int CZipUnpack::ExtractFiles(const char* targetDir)
         {
             fileInfo = (*ExtrFiles)[i];
             // long paths are supported (W API + \\?\), only the OS limit still applies
-            DWORD pathLen = tempDirLen + 1 + fileInfo->NameLen - RootLen - (RootLen ? 1 : 0);
-            if (pathLen >= (DWORD)tempDirSize || (!Test && pathLen >= U8_MAX_PATH))
+            // feature 528: counted as Windows counts it (UTF-16 units, it was bytes), before any
+            // folder of the path is created; tempDir has room for the longest name
+            tempDir[tempDirLen] = '\\';
+            strcpy(tempDir + tempDirLen + 1, fileInfo->Name + RootLen + (RootLen ? 1 : 0));
+            BOOL fits = Test || SalPathFitsU8(tempDir, SAL_PATHFIT_EXTENDED);
+            tempDir[tempDirLen] = 0;
+            if (!fits)
             {
                 switch (ProcessError(IDS_TOOLONGNAME3, 0, fileInfo->Name + RootLen + (RootLen ? 1 : 0),
                                      PE_NORETRY | DialogFlags, &SkipAllLongNames))
@@ -2215,11 +2232,7 @@ int CZipUnpack::SafeCreateCFile(CFile** file, const char* fileName, const char* 
     if ((*file = (CFile*)malloc(sizeof(CFile))) == NULL ||
         ((*file)->FileName = (char*)malloc(len + 1)) == NULL)
     {
-        if ((*file)->FileName)
-        {
-            free((*file)->FileName);
-        }
-        if (*file)
+        if (*file) // the name was not allocated (feature 528: *file was read also when NULL)
         {
             free(*file);
             *file = NULL;

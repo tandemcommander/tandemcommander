@@ -24,6 +24,7 @@
 #include "common.h"
 #include "add_del.h"
 #include "../../common/salcasetwins.h" // feature 290: names that differ only in case (before deflate.h: its Len macro)
+#include "../../common/sallistingname.h" // feature 528: the longest path a listing shows
 #include "deflate.h"
 #include "crypt.h"
 #include "iosfxset.h"
@@ -1239,6 +1240,35 @@ void CZipPack::NTFSCompressFile(HANDLE file)
                     sizeof(USHORT), NULL, 0, &length, FALSE);
 }
 
+int CZipPack::CheckStoredName(const char* relName)
+{
+    size_t len = (size_t)RootLen + (RootLen ? 1 : 0) + strlen(relName);
+    if (len + 1 > ZIP_STORED_NAME_MAX) // + the '/' of a folder
+        return ERR_SKIP;
+    char* full = (char*)malloc(len + 1);
+    if (full == NULL)
+        return ERR_LOWMEM;
+    if (RootLen)
+    {
+        memcpy(full, ZipRoot, RootLen);
+        full[RootLen] = '\\';
+    }
+    strcpy(full + RootLen + (RootLen ? 1 : 0), relName);
+    // a member the listing refuses could never be reached again (a Move would delete its source)
+    char* name = strrchr(full, '\\');
+    const char* path = "";
+    if (name != NULL)
+    {
+        *name++ = 0;
+        path = full;
+    }
+    else
+        name = full;
+    BOOL fits = SalListingAcceptsDirLimitU8(path, strlen(path), name, strlen(name), SAL_MAX_PATH_UTF8);
+    free(full);
+    return fits ? 0 : ERR_SKIP;
+}
+
 int CZipPack::EnumFiles2(SalEnumSelection2 next, void* param)
 {
     CALL_STACK_MESSAGE1("CZipPack::EnumFiles2( , )");
@@ -1247,10 +1277,27 @@ int CZipPack::EnumFiles2(SalEnumSelection2 next, void* param)
     BOOL isDir;
     CQuadWord size;
     int errorID = 0;
-    int errorOccured;
+    int errorOccured = SALENUM_SUCCESS;
+    bool skipAllLongNames = false;
 
     while ((nextName = next(SalamanderGeneral->GetMsgBoxParent(), 3, NULL, &isDir, &size, NULL, NULL, param, &errorOccured)) != NULL)
     {
+        // feature 528: a name too long for the archive is left out (a Move keeps its source)
+        int check = CheckStoredName(nextName);
+        if (check == ERR_SKIP)
+        {
+            if (ProcessError(IDS_TOOLONGNAME, 0, nextName, PE_NORETRY, &skipAllLongNames) == ERR_CANCEL)
+            {
+                errorID = IDS_NODISPLAY;
+                break;
+            }
+            continue;
+        }
+        if (check != 0)
+        {
+            errorID = IDS_LOWMEM;
+            break;
+        }
         newFile = new CAddInfo;
         if (!newFile)
         {
@@ -1371,7 +1418,15 @@ int CZipPack::MatchFiles(int& count)
     DWORD pathFlag = NORM_IGNORECASE;
 
     inZip = (char*)malloc(ZIP_NAME_BUFFER_SIZE); // feature 481: ProcessName's output
-    destNameBuf = (char*)malloc(MAX_HEADER_SIZE);
+    // feature 528: ZipRoot (up to SAL_MAX_PATH_UTF8) and the longest name to add; CheckStoredName keeps a
+    // name taken from a member (Unix, below) under MAX_HEADER_SIZE
+    int maxRelLen = MAX_HEADER_SIZE;
+    for (j = 0; j < AddFiles.Count; j++)
+    {
+        if (AddFiles[j]->NameLen - SourceLen > maxRelLen)
+            maxRelLen = AddFiles[j]->NameLen - SourceLen;
+    }
+    destNameBuf = (char*)malloc((size_t)RootLen + 1 + maxRelLen + 1);
     if (!inZip || !destNameBuf)
     {
         if (inZip)
@@ -1690,6 +1745,14 @@ int CZipPack::MatchFiles(int& count)
                             // inZipRootBytes long - the buffer grows instead of being overrun
                             const char* memberRel = inZip + inZipRootBytes + (RootLen ? 1 : 0);
                             int relLen = lstrlen(memberRel);
+                            int check = CheckStoredName(memberRel);
+                            if (check == ERR_LOWMEM)
+                            {
+                                errorID = IDS_LOWMEM;
+                                break;
+                            }
+                            if (check != 0)
+                                break; // feature 528: the member's name, made safe, is too long to store - the source's stays
                             if (relLen > next->NameLen - SourceLen - 1)
                             {
                                 char* grown = (char*)realloc(next->Name, SourceLen + 1 + relLen + 1);

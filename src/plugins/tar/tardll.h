@@ -44,6 +44,8 @@ public:
     virtual BOOL WINAPI GetCacheInfo(char* tempPath, BOOL* ownDelete, BOOL* cacheCopies) { return FALSE; }
     virtual void WINAPI DeleteTmpCopy(const char* fileName, BOOL firstFile) {}
     virtual BOOL WINAPI PrematureDeleteTmpCopy(HWND parent, int copiesCount) { return FALSE; }
+    // feature 528: every path inside an archive is on the heap here
+    virtual int WINAPI GetArchivePathBufferSize() { return SAL_MAX_PATH_UTF8; }
 };
 
 class CPluginInterfaceForViewer : public CPluginInterfaceForViewerAbstract

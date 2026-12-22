@@ -252,6 +252,10 @@ int CZipPack::DeleteFromArchive(SalEnumSelection next, void* param)
                             bool exist;
                             if (RootLen && !Config.NoEmptyDirs)
                                 ErrorID = CountFilesInRoot(&filesInRoot, &exist);
+                            // feature 528: a folder whose name (made safe, so longer than the stored one)
+                            // does not fit a header gets no entry of its own when it is emptied
+                            if (RootLen + 1 > ZIP_STORED_NAME_MAX)
+                                exist = true;
                             if (!ErrorID)
                             {
                                 ErrorID = DeleteFiles(&filesDeleted, CentrDirOffs);

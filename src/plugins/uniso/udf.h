@@ -6,7 +6,9 @@
 #include "fs.h"
 #include "../../common/salisowalk.h" // feature 400: the walk after a folder that cannot be read
 
+#include <memory>
 #include <set>
+#include <vector>
 
 // ****************************************************************************
 //
@@ -306,8 +308,14 @@ protected:
 
     int FindPartition(int partnum, CUDF::CPartition* part);
 
+    int NotAdded(DWORD err, const char* path, const char* name); // feature 528
+
+    struct CFolderWalk; // feature 528: a folder of the walk (udf.cpp)
     int ScanDir(const CUDFFolder& folder, char* path,
                 CSalamanderDirectoryAbstract* dir, CPluginDataInterfaceAbstract*& pluginData);
+    int OpenFolder(const CUDFFolder& folder, std::vector<std::unique_ptr<CFolderWalk>>& levels);
+    BOOL ScanFolder(CFolderWalk& w, char* path, CSalamanderDirectoryAbstract* dir, CPluginDataInterfaceAbstract*& pluginData,
+                    CUDFFolder& sub);
     BOOL ReadFolderWindow(const CUDFFolder& folder, Uint32 block, Uint8* window, Uint32& lbNum);
     void WalkOutOfMemory();          // feature 400
     int VisitFolder(const CAD& icb); // feature 400: 1 first time, 0 met again, -1 out of memory

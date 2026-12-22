@@ -9,6 +9,8 @@
 #include "xdvdfs.h"
 #include "../../common/salisoxboxentry.h" // feature 402: the bounds of a directory entry
 
+#include <new>
+
 // feature 400: the walk results of salisowalk.h are the plug-in's
 static_assert(ERR_OK == SAL_ISO_WALK_OK && ERR_CONTINUE == SAL_ISO_WALK_CONTINUE &&
                   ERR_TERMINATE == SAL_ISO_WALK_TERMINATE,
@@ -91,10 +93,7 @@ int CXDVDFS::AddFileDir(const char* path, char* fileName, CDirectoryEntry* de,
     // feature 329: the panel listing's own rule first (sallistingname.h, CSalamanderDirectory::AddFile /
     // AddDir) - a refused entry is left out alone and named in the report (ListArchive, 328); it showed
     // "Error", and the walk dropped the rest of the folder and descended no later folder
-    size_t pathLen = path != NULL ? strlen(path) : 0;
-    size_t nameLen = strlen(fileName);
-    bool fits = (de->Attr & XBOX_DIRECTORY) ? SalListingAcceptsDirU8(path, pathLen, nameLen)
-                                            : SalListingAcceptsFileU8(path, pathLen, fileName, nameLen);
+    bool fits = (de->Attr & XBOX_DIRECTORY) ? ListingTakesDir(path, fileName) : ListingTakesFile(path, fileName);
     if (!fits)
     {
         Image->ListingLeftOut.Add(path, fileName);
@@ -166,11 +165,9 @@ int CXDVDFS::AddFileDir(const char* path, char* fileName, CDirectoryEntry* de,
 
             if (dir && !dir->AddDir(path, fd, pluginData))
             {
-                // feature 329: refused although the rule took it (out of memory) - the listing is kept,
-                // only marked incomplete (a whole unpack fails), as CISO9660 (328)
-                Image->ListingLeftOut.SetIncomplete();
-                Error(IDS_ERROR);
-                throw (int)ADD_LEFT_OUT;
+                // feature 329: refused although the rule took it - the listing is kept, only marked
+                // incomplete (a whole unpack fails), as CISO9660 (328)
+                throw NotAdded(GetLastError(), path, fileName);
             }
         }
         else
@@ -181,9 +178,7 @@ int CXDVDFS::AddFileDir(const char* path, char* fileName, CDirectoryEntry* de,
             fd.IsLink = SalamanderGeneral->IsFileLink(fd.Ext);
             if (dir && !dir->AddFile(path, fd, pluginData))
             {
-                Image->ListingLeftOut.SetIncomplete(); // feature 329: as for a folder above
-                Error(IDS_ERROR);
-                throw (int)ADD_LEFT_OUT;
+                throw NotAdded(GetLastError(), path, fileName); // feature 329: as for a folder above
             }
         }
     }
@@ -197,6 +192,21 @@ int CXDVDFS::AddFileDir(const char* path, char* fileName, CDirectoryEntry* de,
     }
 
     return ret;
+}
+
+// feature 528 (interface 113): the listing did not take the entry, 'err' = GetLastError() read right after
+// it - too long or too deep: left out and named; else out of memory: the directory ends, no later folder is
+// descended
+int CXDVDFS::NotAdded(DWORD err, const char* path, const char* name)
+{
+    if (err == ERROR_FILENAME_EXCED_RANGE)
+    {
+        Image->ListingLeftOut.Add(path, name);
+        return ADD_LEFT_OUT;
+    }
+    Image->ListingLeftOut.SetIncomplete();
+    WalkOutOfMemory();
+    return ADD_FAILED;
 }
 
 BOOL CXDVDFS::ListDirectory(char* path, int session, CSalamanderDirectoryAbstract* dir,
@@ -252,26 +262,114 @@ int CXDVDFS::VisitFolder(DWORD sector, DWORD size)
     }
 }
 
+// feature 528: one folder of the walk - the walk is a loop with its levels on the heap (a listing may be
+// SAL_LISTING_MAX_DEPTH folders deep, a recursion would exhaust the stack); one path buffer for all of them
+struct CXDVDFS::CFolderWalk
+{
+    unsigned long long& Held; // the bytes of the walk's directory buffers together
+    BYTE* Data;
+    DWORD Sector;
+    DWORD Size;
+    DWORD Offset;
+    int Ret;
+    size_t PathLen; // length of the folder's path while a subfolder is walked
+
+    CFolderWalk(unsigned long long& held, DWORD sector, DWORD size) : Held(held)
+    {
+        Data = NULL;
+        Sector = sector;
+        Size = size;
+        Offset = 0;
+        Ret = ERR_OK;
+        PathLen = 0;
+    }
+    ~CFolderWalk()
+    {
+        if (Data != NULL)
+            SalIsoDirGive(Held, Size);
+        free(Data);
+    }
+    CFolderWalk(const CFolderWalk&) = delete;
+    CFolderWalk& operator=(const CFolderWalk&) = delete;
+};
+
 int CXDVDFS::ScanDir(DWORD sector, DWORD size, char* path, CSalamanderDirectoryAbstract* dir, CPluginDataInterfaceAbstract*& pluginData)
 {
-    BYTE* data = new BYTE[size];
-    if (data == NULL)
+    unsigned long long held = 0;
+    std::vector<std::unique_ptr<CFolderWalk>> levels;
+    int res = OpenFolder(sector, size, held, levels);
+    if (levels.empty())
+        return res;
+    for (;;)
+    {
+        CDirectoryEntry sub;
+        if (ScanFolder(*levels.back(), path, dir, pluginData, sub))
+        {
+            size_t depth = levels.size();
+            res = OpenFolder(sub.StartSector, sub.FileSize, held, levels);
+            if (levels.size() > depth)
+                continue;
+        }
+        else
+        {
+            res = levels.back()->Ret;
+            levels.pop_back();
+            if (levels.empty())
+                return res;
+        }
+        // back in the folder above
+        CFolderWalk& up = *levels.back();
+        up.Ret = SalIsoWalkAfterChild(up.Ret, res);
+        path[up.PathLen] = '\0';
+    }
+}
+
+// feature 528: reads the folder's data and puts it on 'levels'; when it cannot, 'levels' stays and the
+// folder's result is returned
+int CXDVDFS::OpenFolder(DWORD sector, DWORD size, unsigned long long& held, std::vector<std::unique_ptr<CFolderWalk>>& levels)
+{
+    try
+    {
+        std::unique_ptr<CFolderWalk> w(new CFolderWalk(held, sector, size));
+        // the size comes from the image: the buffers of the walk together have the bound of the ISO 9660
+        // walk (feature 403), a larger folder is one that cannot be read
+        bool readable = size == 0 || SalIsoDirTake(held, size);
+        if (readable)
+        {
+            w->Data = (BYTE*)malloc(size + (size_t)1);
+            if (w->Data == NULL)
+            {
+                SalIsoDirGive(held, size);
+                throw std::bad_alloc();
+            }
+            readable = Image->ReadBlock(sector, size, w->Data) == size;
+        }
+        if (!readable)
+        {
+            Error(IDS_ERROR_LISTING_IMAGE, SalIsoWalkBoxQuiet(Walk, false), sector); // feature 400: once
+            // if reading the sector with the root fails
+            return (sector == VD.RootSector) ? ERR_CONTINUE : ERR_TERMINATE;
+        }
+        levels.push_back(std::move(w));
+        return ERR_OK;
+    }
+    catch (const std::bad_alloc&)
     {
         WalkOutOfMemory(); // feature 400
         return ERR_TERMINATE;
     }
+}
 
-    // read root
-    if (Image->ReadBlock(sector, size, data) != size)
-    {
-        delete[] data;
-        Error(IDS_ERROR_LISTING_IMAGE, SalIsoWalkBoxQuiet(Walk, false), sector); // feature 400: once
-        // if reading the sector with the root fails
-        return (sector == VD.RootSector) ? ERR_CONTINUE : ERR_TERMINATE;
-    }
-
-    DWORD offset = 0;
-    int ret = ERR_OK;
+// feature 528: goes on with the entries of folder 'w'. TRUE = a listed subfolder 'sub' is to be walked now
+// ('path' is its path); FALSE = the folder ends with the result w.Ret
+BOOL CXDVDFS::ScanFolder(CFolderWalk& w, char* path, CSalamanderDirectoryAbstract* dir, CPluginDataInterfaceAbstract*& pluginData,
+                         CDirectoryEntry& sub)
+{
+    const BYTE* data = w.Data;
+    const DWORD size = w.Size;
+    const DWORD sector = w.Sector;
+    DWORD& offset = w.Offset;
+    int& ret = w.Ret;
     while (SalIsoXboxEntryHeadFits(size, offset) && (ret != ERR_TERMINATE)) // feature 402: no wrap
     {
         if (*(Uint32*)(data + offset) == 0xFFFFFFFF)
@@ -318,17 +416,13 @@ int CXDVDFS::ScanDir(DWORD sector, DWORD size, char* path, CSalamanderDirectoryA
         int added = AddFileDir(path, fileName, &de, dir, pluginData);
         if (added == ADD_FAILED)
         {
-            delete[] data;
-            return ERR_CONTINUE;
+            ret = ERR_CONTINUE;
+            return FALSE;
         }
 
         // feature 329: a left-out entry is skipped alone - a left-out folder is not descended
         if (added == ADD_LISTED && (de.Attr & XBOX_DIRECTORY) && de.FileSize != 0 && de.StartSector != 0)
         {
-            int pathLen = (int)strlen(path);
-            strcat(path, "\\");
-            strcat(path, fileName);
-
             // feature 400: descended also after a folder that could not be read ("descend only when
             // everything is OK" listed every later folder empty) - only out of memory stops the walk; a
             // failure below keeps this directory incomplete; a folder met again in this walk is listed
@@ -337,8 +431,15 @@ int CXDVDFS::ScanDir(DWORD sector, DWORD size, char* path, CSalamanderDirectoryA
             if (visit < 0)
                 ret = SalIsoWalkAfterChild(ret, ERR_TERMINATE);
             else if (visit > 0)
-                ret = SalIsoWalkAfterChild(ret, ScanDir(de.StartSector, de.FileSize, path, dir, pluginData));
-            path[pathLen] = '\0';
+            {
+                // the listing took the folder: its path fits the walk's buffer (U8_MAX_PATH bytes)
+                w.PathLen = strlen(path);
+                path[w.PathLen] = '\\';
+                strcpy(path + w.PathLen + 1, fileName);
+                sub = de;
+                offset = next > size ? size : (DWORD)next; // as below, for the way back
+                return TRUE;
+            }
         }
 
         // the next entry, aligned to a DWORD (feature 402: from the rule - past the data ends the walk)
@@ -346,10 +447,7 @@ int CXDVDFS::ScanDir(DWORD sector, DWORD size, char* path, CSalamanderDirectoryA
             break;
         offset = (DWORD)next;
     }
-
-    delete[] data;
-
-    return ret;
+    return FALSE;
 }
 
 int CXDVDFS::UnpackFile(CSalamanderForOperationsAbstract* salamander, const char* srcPath, const char* path,

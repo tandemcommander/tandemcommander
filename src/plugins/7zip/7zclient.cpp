@@ -15,6 +15,7 @@
 #include "../../common/salarcname.h" // feature 087: safe item names, signatures
 #include "../../common/salarcpwd.h"  // feature 093: the two forms of a typed password
 #include "../../common/salcasetwins.h" // feature 252: names that differ only in case
+#include "../../common/salsafereplace.h" // feature 528: the archive is replaced only by a complete file
 
 #include "7zip.rh"
 #include "7zip.rh2"
@@ -551,7 +552,10 @@ BOOL C7zClient::ListArchive(const char* fileName, CSalamanderDirectoryAbstract* 
     if (dir != NULL)
         dir->SetFlags(SALDIRFLAG_CASESENSITIVE);
     for (i = 0; i < numItems; i++)
-        AddFileDir(inArchive, i, dir, pluginData, &reportTooLongPathErr, archiveName);
+    {
+        if (!AddFileDir(inArchive, i, dir, pluginData, &reportTooLongPathErr, archiveName))
+            break; // feature 528: low memory, told once (it was a box per item)
+    }
     if (dir != NULL && !SalDirTreeHasCaseTwins(dir))
         dir->SetFlags(0);
 
@@ -617,9 +621,11 @@ BOOL C7zClient::AddFileDir(IInArchive* archive, UINT32 idx,
     archive->GetProperty(idx, kpidPath, &propVariant);
     AString path = UStringToU8(propVariant.vt == VT_BSTR ? propVariant.bstrVal : L"");
 
-    BOOL ret = FALSE;
+    BOOL ret = TRUE; // feature 528: FALSE = low memory
     LPTSTR p = NULL;
     C7zClient::CItemData* itemData = NULL;
+    CFileData fd;
+    fd.Name = NULL; // feature 528: owned here (with 'itemData') until the listing takes the item
 
     if (path.IsEmpty())
     {
@@ -644,6 +650,7 @@ BOOL C7zClient::AddFileDir(IInArchive* archive, UINT32 idx,
         if (clean == NULL)
         {
             Error(IDS_INSUFFICIENT_MEMORY);
+            ListingIncomplete = TRUE; // feature 528
             return FALSE;
         }
         SalArcCleanItemPath(path, clean, cleanSize);
@@ -665,13 +672,9 @@ BOOL C7zClient::AddFileDir(IInArchive* archive, UINT32 idx,
         }
         LPTSTR filePath = p;
 
-        CFileData fd;
         fd.Name = SalamanderGeneral->DupStr(fileName);
         if (fd.Name == NULL)
-        {
-            Error(IDS_INSUFFICIENT_MEMORY);
-            throw FALSE;
-        } // if
+            throw std::bad_alloc();
 
         fd.NameLen = (unsigned)_tcslen(fd.Name); // 087: the 26.03 headers no longer silence C4267
         LPTSTR s = _tcsrchr(fd.Name, '.');
@@ -681,19 +684,8 @@ BOOL C7zClient::AddFileDir(IInArchive* archive, UINT32 idx,
             fd.Ext = fd.Name + fd.NameLen;
 
         itemData = new C7zClient::CItemData;
-        if (!itemData)
-        {
-            SalamanderGeneral->Free(fd.Name);
-            Error(IDS_INSUFFICIENT_MEMORY);
-            throw FALSE;
-        }
-
         if (!FillItemData(archive, idx, itemData))
-        {
-            SalamanderGeneral->Free(fd.Name);
-            delete itemData;
-            throw FALSE;
-        }
+            throw std::bad_alloc();
         fd.PluginData = (DWORD_PTR)itemData;
 
         // Modification Time
@@ -737,21 +729,10 @@ BOOL C7zClient::AddFileDir(IInArchive* archive, UINT32 idx,
 
             if (dir && !dir->AddDir(filePath, fd, pluginData))
             {
-                SalamanderGeneral->Free(fd.Name);
-                delete itemData; // already stored in fd.PluginData
-                // dir->Clear(pluginData);  // Petr: no reason to throw the rest away
-                if (_tcslen(filePath) > MAX_PATH - 5) // Petr: too-long-path test copied from Salamander
-                {
-                    if (*reportTooLongPathErr)
-                    {
-                        Error(IDS_ERRADDDIR_TOOLONG);
-                        *reportTooLongPathErr = FALSE; // Petr: prevent repeated too-long-path reports, there can be many
-                    }
-                }
-                else
-                    Error(IDS_ERROR);
-                ListingIncomplete = TRUE; // feature 087
-                throw FALSE;
+                DWORD err = GetLastError(); // feature 528 (interface 113): why the listing refused the item
+                if (err != ERROR_FILENAME_EXCED_RANGE)
+                    throw std::bad_alloc();
+                throw (int)IDS_ERRADDDIR_TOOLONG; // too long or too deep: left out, the rest is listed
             }
         }
         else
@@ -765,32 +746,35 @@ BOOL C7zClient::AddFileDir(IInArchive* archive, UINT32 idx,
             // file
             if (dir && !dir->AddFile(filePath, fd, pluginData))
             {
-                SalamanderGeneral->Free(fd.Name);
-                delete itemData; // already stored in fd.PluginData
-                // dir->Clear(pluginData);  // Petr: no reason to throw the rest away
-                if (_tcslen(filePath) > MAX_PATH - 5) // Petr: too-long-path test copied from Salamander
-                {
-                    if (*reportTooLongPathErr)
-                    {
-                        Error(IDS_ERRADDFILE_TOOLONG);
-                        *reportTooLongPathErr = FALSE; // Petr: prevent repeated too-long-path reports, there can be many
-                    }
-                }
-                else
-                    Error(IDS_ERROR);
-                ListingIncomplete = TRUE; // feature 087
-                throw FALSE;
+                DWORD err = GetLastError(); // feature 528: as above
+                if (err != ERROR_FILENAME_EXCED_RANGE)
+                    throw std::bad_alloc();
+                throw (int)IDS_ERRADDFILE_TOOLONG;
             }
         }
+        fd.Name = NULL; // the listing owns both now
+        itemData = NULL;
     }
-    catch (BOOL e)
+    catch (int tooLongMsg)
     {
-        ret = e;
+        if (*reportTooLongPathErr)
+            Error(tooLongMsg);
+        *reportTooLongPathErr = FALSE; // Petr: prevent repeated too-long-path reports, there can be many
+        ListingIncomplete = TRUE; // feature 087
+    }
+    catch (const std::bad_alloc&)
+    {
+        Error(IDS_INSUFFICIENT_MEMORY);
+        ListingIncomplete = TRUE;
+        ret = FALSE;
     }
 
+    if (fd.Name != NULL)
+        SalamanderGeneral->Free(fd.Name);
+    delete itemData;
     delete[] p;
 
-    return TRUE;
+    return ret;
 }
 
 static int
@@ -1150,6 +1134,67 @@ int C7zClient::DeleteMakeUpdateList(TIndirectArray<CArchiveItem>* archiveItems, 
     return OPER_OK;
 } /* C7zClient::DeleteMakeUpdateList */
 
+// feature 528: the file to replace when the archive's name is a file symbolic link (rule of feature 399): the
+// one the link leads to, UTF-8, free() it; NULL = the archive's own name
+static char* ArchiveLinkTarget(const char* archiveName)
+{
+    char* target = NULL;
+    HANDLE h = CreateFileU8(archiveName, 0, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, OPEN_EXISTING);
+    WCHAR* wName = h != INVALID_HANDLE_VALUE ? SplU8ToWExtAlloc(archiveName) : NULL;
+    WCHAR* wTarget = wName != NULL ? SalReplaceTargetOfLinkW(wName, h) : NULL;
+    if (wTarget != NULL)
+        target = SplWToU8Alloc(wTarget);
+    if (target != NULL && strlen(target) >= U8_MAX_PATH) // never cut: a longer one is not used
+    {
+        free(target);
+        target = NULL;
+    }
+    free(wTarget);
+    free(wName);
+    if (h != INVALID_HANDLE_VALUE)
+        ::CloseHandle(h);
+    return target;
+}
+
+// feature 528: the complete, closed temporary file 'tmpName' takes the place of the closed archive 'target' in
+// one step. The archive used to be deleted first: when the rename after it failed, the temporary file - the
+// only copy left - was deleted too. FALSE = reported ('archiveName' is the name shown); '*keepTmp' = TRUE: the
+// archive is gone (another program) and the temporary file must stay
+static BOOL ReplaceArchive(const char* archiveName, const char* target, const char* tmpName, BOOL* keepTmp)
+{
+    DWORD err = ERROR_NOT_ENOUGH_MEMORY;
+    CSalReplaceResult res = srrFailedKept;
+    WCHAR* wTarget = SplU8ToWExtAlloc(target);
+    WCHAR* wTmp = SplU8ToWExtAlloc(tmpName);
+    if (wTarget != NULL && wTmp != NULL)
+        res = SalReplaceWithTempW(wTarget, wTmp, TRUE, FALSE, &err);
+    free(wTarget);
+    free(wTmp);
+    switch (res)
+    {
+    case srrDone:
+    {
+        DWORD attrs = GetFileAttributesU8(target); // the archive's old ones are kept; it was changed
+        if (attrs != INVALID_FILE_ATTRIBUTES)
+            SetFileAttributesU8(target, attrs | FILE_ATTRIBUTE_ARCHIVE);
+        return TRUE;
+    }
+
+    case srrLeftAtTemp:
+        *keepTmp = TRUE;
+        SysError(IDS_CANT_MOVE_TMPARCHIVE, err, FALSE, tmpName);
+        return FALSE;
+
+    case srrFailedBothGone:
+        SysError(IDS_CANT_MOVE_TMPARCHIVE, err, FALSE, tmpName);
+        return FALSE;
+
+    default: // the archive is as it was
+        Error(IDS_CANT_UPDATE_ARCHIVE, FALSE, archiveName);
+        return FALSE;
+    }
+}
+
 int C7zClient::Delete(CSalamanderForOperationsAbstract* salamander, const char* archiveName,
                       TIndirectArray<CArchiveItemInfo>* deleteList, bool passwordIsDefined, UString& password)
 {
@@ -1166,13 +1211,16 @@ int C7zClient::Delete(CSalamanderForOperationsAbstract* salamander, const char* 
         return OPER_CANCEL;
     }
 
-    strcpy(srcPath, archiveName);
+    char* linkTarget = ArchiveLinkTarget(archiveName); // the temporary file belongs next to the real archive
+    BOOL keepTmp = FALSE;
+    strcpy(srcPath, linkTarget != NULL ? linkTarget : archiveName);
     char* rbackslash = strrchr(srcPath, '\\');
     if (rbackslash != NULL)
         *rbackslash = '\0';
 
     if (!SalamanderGeneral->SalGetTempFileName(srcPath, "sal", tmpName, TRUE, &err))
     {
+        free(linkTarget);
         free(tmpName);
         free(srcPath);
         SysError(IDS_CANT_CREATE_TMPFILE, err, FALSE);
@@ -1184,6 +1232,8 @@ int C7zClient::Delete(CSalamanderForOperationsAbstract* salamander, const char* 
 
     if (!OpenArchive(archiveName, &inArchive, password))
     {
+        DeleteFileU8(tmpName); // feature 528: it was left behind
+        free(linkTarget);
         free(tmpName);
         free(srcPath);
         return OPER_CANCEL;
@@ -1268,22 +1318,9 @@ int C7zClient::Delete(CSalamanderForOperationsAbstract* salamander, const char* 
         {
             // close the open archive
             inArchive->Close();
-            // delete it
-            if (DeleteFileU8(archiveName))
-            {
-                DWORD err2;
-                // rename the tmp file to the archive
-                if (!SalamanderGeneral->SalMoveFile(tmpName, archiveName, &err2))
-                {
-                    SysError(IDS_CANT_MOVE_TMPARCHIVE, err2, FALSE, tmpName);
-                    throw OPER_CANCEL;
-                }
-            }
-            else
-            {
-                Error(IDS_CANT_UPDATE_ARCHIVE, FALSE, archiveName);
+            // the tmp file takes its place
+            if (!ReplaceArchive(archiveName, linkTarget != NULL ? linkTarget : archiveName, tmpName, &keepTmp))
                 throw OPER_CANCEL;
-            }
         }
         else
         {
@@ -1314,8 +1351,10 @@ int C7zClient::Delete(CSalamanderForOperationsAbstract* salamander, const char* 
     }
 
     delete archiveItems;
-    DeleteFileU8(tmpName);
+    if (!keepTmp)
+        DeleteFileU8(tmpName);
 
+    free(linkTarget);
     free(tmpName);
     free(srcPath);
 
@@ -1673,11 +1712,14 @@ int C7zClient::Update(CSalamanderForOperationsAbstract* salamander, const char* 
     }
 
     // strip the filename from archiveName, leaving the target path where we will extract
-    strcpy(tmpName, archiveName);
+    char* linkTarget = isNewArchive ? NULL : ArchiveLinkTarget(archiveName); // feature 528: as in Delete
+    BOOL keepTmp = FALSE;
+    strcpy(tmpName, linkTarget != NULL ? linkTarget : archiveName);
     SalamanderGeneral->CutDirectory(tmpName, NULL);
     DWORD err;
     if (!SalamanderGeneral->SalGetTempFileName(tmpName, "sal", tmpName, TRUE, &err))
     {
+        free(linkTarget);
         free(tmpName);
         SysError(IDS_CANT_CREATE_TMPFILE, err, FALSE);
         return OPER_CANCEL;
@@ -1821,20 +1863,19 @@ int C7zClient::Update(CSalamanderForOperationsAbstract* salamander, const char* 
             {
                 // close the open archive
                 inArchive->Close();
-                // delete it
-                if (!DeleteFileU8(archiveName))
+                // the tmp file takes its place
+                if (!ReplaceArchive(archiveName, linkTarget != NULL ? linkTarget : archiveName, tmpName, &keepTmp))
+                    throw OPER_CANCEL;
+            }
+            else
+            {
+                DWORD err2;
+                // rename the tmp file to the archive
+                if (!SalamanderGeneral->SalMoveFile(tmpName, archiveName, &err2))
                 {
-                    Error(IDS_CANT_UPDATE_ARCHIVE, FALSE, archiveName);
+                    SysError(IDS_CANT_MOVE_TMPARCHIVE, err2, FALSE, tmpName);
                     throw OPER_CANCEL;
                 }
-            }
-
-            DWORD err2;
-            // rename the tmp file to the archive
-            if (!SalamanderGeneral->SalMoveFile(tmpName, archiveName, &err2))
-            {
-                SysError(IDS_CANT_MOVE_TMPARCHIVE, err2, FALSE, tmpName);
-                throw OPER_CANCEL;
             }
         }
         else
@@ -1890,7 +1931,9 @@ int C7zClient::Update(CSalamanderForOperationsAbstract* salamander, const char* 
     delete archiveItems;
     delete updateList;
 
-    DeleteFileU8(tmpName);
+    if (!keepTmp)
+        DeleteFileU8(tmpName);
+    free(linkTarget);
     free(tmpName);
 
     return ret;

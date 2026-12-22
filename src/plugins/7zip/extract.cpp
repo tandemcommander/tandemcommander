@@ -19,6 +19,7 @@
 #include "Windows/PropVariantConv.h"
 #include "7zip/IPassword.h"
 #include "../../common/salarcname.h" // feature 087: safe item names, signatures
+#include "../../common/salpathfits.h" // feature 528: a target path is measured as Windows counts it
 #include "open.h"                       // feature 087: AnswerArchiveMemoryRequest
 
 using namespace NWindows;
@@ -45,6 +46,7 @@ CExtractCallbackImp::CExtractCallbackImp(HWND _hProgWnd, UString& password,
     FormChooser = NULL;
     OtherPassword = NULL;
     DataErrorTold = false;
+    TooLongTold = false;
     ResetPasses();
 }
 
@@ -225,6 +227,7 @@ BOOL CExtractCallbackImp::Init(IInArchive* archive, const char* outDir,
     LinksSkipped = 0; // feature 087
     SkipCurrent = false;
     DataErrorTold = false;
+    TooLongTold = false;
     ResetPasses();
 
     UTCLastWriteTimeDefault = utcLastWriteTimeDefault;
@@ -483,7 +486,8 @@ Z7_COM7F_IMF(CExtractCallbackImp::GetStream(UINT32 index, ISequentialOutStream**
             // is joined to the target, so no path can ever leave the target folder
             // or address an alternate data stream (contracts/item-names.md)
             if (SalArcCleanItemPath(aii->NameInArchive, CleanName, U8_MAX_PATH) &&
-                SalamanderGeneral->SalPathAppend(TargetFileName, CleanName, U8_MAX_PATH))
+                SalamanderGeneral->SalPathAppend(TargetFileName, CleanName, U8_MAX_PATH) &&
+                SalPathFitsU8(TargetFileName, SAL_PATHFIT_EXTENDED)) // feature 528: else no file can be created
             {
                 ProcessedFileInfo.FileName = U8ToUString(TargetFileName);
 
@@ -493,8 +497,11 @@ Z7_COM7F_IMF(CExtractCallbackImp::GetStream(UINT32 index, ISequentialOutStream**
                 if (ProcessedFileInfo.IsDirectory)
                 {
                     // create the directory if it does not already exist
-                    SalamanderGeneral->CheckAndCreateDirectory(TargetFileName);
-                    CurrentIsDir = true;
+                    // feature 528: a folder that could not be created is not unpacked (reported there)
+                    if (SalamanderGeneral->CheckAndCreateDirectory(TargetFileName))
+                        CurrentIsDir = true;
+                    else
+                        NumErrors++;
                     throw S_OK;
                 }
                 else
@@ -563,11 +570,12 @@ Z7_COM7F_IMF(CExtractCallbackImp::GetStream(UINT32 index, ISequentialOutStream**
                 NumErrors++; // feature 087: the item is not unpacked - the operation is not a success
                 CurrentDeclined = true; // feature 093: reported and counted here
 
-                char errText[1000];
-                // feature 130: both names are UTF-8, so is the template
-                _snprintf_s(errText, _TRUNCATE, LoadStrU8(IDS_NAMEISTOOLONG), (const char*)(aii->NameInArchive), TargetFileName);
-                SplU8TrimTornTail(errText);
-                SalamanderGeneral->ShowMessageBox(errText, LoadStr(IDS_PLUGINNAME), MSGBOX_ERROR);
+                // feature 528: named whole and once - an archive may hold thousands of such items
+                if (!TooLongTold)
+                {
+                    TooLongTold = true;
+                    Error(IDS_NAMEISTOOLONG, (const char*)(aii->NameInArchive), TargetDir);
+                }
             }
         }
         else
@@ -647,24 +655,21 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
         );
         //buffer: "1\t&Start\t2\tE&xit"
 
-        TCHAR msg[1024];
-        // ProcessedFileInfo.Name is already UTF-8 (it comes from the interface)
-        // feature 098: bounded (it was an unbounded sprintf with a path from inside the archive;
-        // the listing keeps such paths at about 510 bytes, so the text is not cut in practice)
-        _snprintf_s(msg, _countof(msg), _TRUNCATE,
-                    LoadStrU8(PasswordIsDefined ? IDS_ERROR_PROCESSING_FILE_PWD : IDS_ERROR_PROCESSING_FILE), // UTF-8 as the name (feature 130)
-                    (const char*)ProcessedFileInfo.Name);
-        SplU8TrimTornTail(msg);
+        // ProcessedFileInfo.Name is already UTF-8 (it comes from the interface), so is the template
+        // (feature 130); feature 528: on the heap, the path is never cut
+        const char* msgFmt = LoadStrU8(PasswordIsDefined ? IDS_ERROR_PROCESSING_FILE_PWD : IDS_ERROR_PROCESSING_FILE);
+        char* msg = FormatAlloc(msgFmt, (const char*)ProcessedFileInfo.Name);
 
         MSGBOXEX_PARAMS mbep;
         ZeroMemory(&mbep, sizeof(mbep));
         mbep.HParent = hProgWnd;
         mbep.Caption = LoadStr(IDS_PLUGINNAME);
-        mbep.Text = msg;
+        mbep.Text = msg != NULL ? msg : msgFmt;
         mbep.Flags = MSGBOXEX_ICONEXCLAMATION | MSGBOXEX_YESNOCANCEL;
         mbep.AliasBtnNames = btnBuffer;
 
         int mbRet = (int)SendMessage(hProgWnd, WM_7ZIP, WM_7ZIP_SHOWMBOXEX, (LPARAM)&mbep);
+        free(msg);
 
         switch (mbRet)
         {
@@ -720,22 +725,22 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
 LRESULT CExtractCallbackImp::Error(int resID, ...)
 {
     MSGBOXEX_PARAMS mbep;
-    char msg[1024];
     va_list arglist;
 
     va_start(arglist, resID);
-    // feature 087: bounded (long names); feature 130: the names are UTF-8, so is the template
-    _vsnprintf_s(msg, _TRUNCATE, LoadStrU8(resID), arglist);
+    // feature 130: the names are UTF-8, so is the template; feature 528: on the heap, never cut
+    char* msg = FormatAllocV(LoadStrU8(resID), arglist);
     va_end(arglist);
-    SplU8TrimTornTail(msg);
 
     ZeroMemory(&mbep, sizeof(mbep));
     mbep.HParent = hProgWnd;
     mbep.Caption = LoadStr(IDS_PLUGINNAME);
-    mbep.Text = msg;
+    mbep.Text = msg != NULL ? msg : LoadStr(IDS_INSUFFICIENT_MEMORY);
     mbep.Flags = MSGBOXEX_ICONHAND | MSGBOXEX_OK;
 
-    return SendMessage(hProgWnd, WM_7ZIP, WM_7ZIP_SHOWMBOXEX, (LPARAM)&mbep);
+    LRESULT res = SendMessage(hProgWnd, WM_7ZIP, WM_7ZIP_SHOWMBOXEX, (LPARAM)&mbep);
+    free(msg);
+    return res;
 }
 
 Z7_COM7F_IMF(CExtractCallbackImp::SetOperationResult(INT32 resultEOperationResult))

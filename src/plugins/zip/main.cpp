@@ -621,7 +621,7 @@ BOOL CPluginInterfaceForMenuExt::ExecuteMenuItem(CSalamanderForOperationsAbstrac
     CALL_STACK_MESSAGE3("CPluginInterfaceForMenuExt::ExecuteMenuItem(, , %d, 0x%X)", id,
                         eventMask);
 
-    char* zipFile = (char*)malloc(U8_MAX_PATH); // full path (UTF-8, long paths) -> heap
+    char* zipFile = (char*)malloc(U8_MAX_PATH + U8_MAX_NAME + 1); // full path (UTF-8, long paths) -> heap; + the item's name (528)
     if (zipFile == NULL)
         return FALSE;
     char* fileName;

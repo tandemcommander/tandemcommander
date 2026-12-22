@@ -11,6 +11,8 @@
 #include "../../common/salisoudfentry.h" // feature 361: the file entry's descriptor area
 #include "../../common/salisoudfmaps.h"  // feature 378: the partition map table
 
+#include <new>
+
 // feature 400: the walk results of salisowalk.h are the plug-in's
 static_assert(ERR_OK == SAL_ISO_WALK_OK && ERR_CONTINUE == SAL_ISO_WALK_CONTINUE &&
                   ERR_TERMINATE == SAL_ISO_WALK_TERMINATE,
@@ -831,10 +833,7 @@ int CUDF::AddFileDir(const char* path, char* fileName, BYTE fileChar, CAD* icb,
     // feature 329: the panel listing's own rule first (sallistingname.h, CSalamanderDirectory::AddFile /
     // AddDir) - a refused entry is left out alone and named in the report (ListArchive, 328); it showed
     // "Error", and the walk dropped the rest of the folder and descended no later folder
-    size_t pathLen = path != NULL ? strlen(path) : 0;
-    size_t nameLen = strlen(fileName);
-    bool fits = (fileChar & UDF_DIRECTORY) ? SalListingAcceptsDirU8(path, pathLen, nameLen)
-                                           : SalListingAcceptsFileU8(path, pathLen, fileName, nameLen);
+    bool fits = (fileChar & UDF_DIRECTORY) ? ListingTakesDir(path, fileName) : ListingTakesFile(path, fileName);
     if (!fits)
     {
         Image->ListingLeftOut.Add(path, fileName);
@@ -910,11 +909,9 @@ int CUDF::AddFileDir(const char* path, char* fileName, BYTE fileChar, CAD* icb,
 
             if (dir && !dir->AddDir(path, fd, pluginData))
             {
-                // feature 329: refused although the rule took it (out of memory) - the listing is kept,
-                // only marked incomplete (a whole unpack fails), as CISO9660 (328)
-                Image->ListingLeftOut.SetIncomplete();
-                Error(IDS_ERROR);
-                throw (int)ADD_LEFT_OUT;
+                // feature 329: refused although the rule took it - the listing is kept, only marked
+                // incomplete (a whole unpack fails), as CISO9660 (328)
+                throw NotAdded(GetLastError(), path, fileName);
             }
         }
         else
@@ -930,9 +927,7 @@ int CUDF::AddFileDir(const char* path, char* fileName, BYTE fileChar, CAD* icb,
             fd.IsLink = SalamanderGeneral->IsFileLink(fd.Ext);
             if (dir && !dir->AddFile(path, fd, pluginData))
             {
-                Image->ListingLeftOut.SetIncomplete(); // feature 329: as for a folder above
-                Error(IDS_ERROR);
-                throw (int)ADD_LEFT_OUT;
+                throw NotAdded(GetLastError(), path, fileName); // feature 329: as for a folder above
             }
         }
     }
@@ -946,6 +941,21 @@ int CUDF::AddFileDir(const char* path, char* fileName, BYTE fileChar, CAD* icb,
     }
 
     return ret;
+}
+
+// feature 528 (interface 113): the listing did not take the entry, 'err' = GetLastError() read right after
+// it - too long or too deep: left out and named; else out of memory: the directory ends, no later folder is
+// descended
+int CUDF::NotAdded(DWORD err, const char* path, const char* name)
+{
+    if (err == ERROR_FILENAME_EXCED_RANGE)
+    {
+        Image->ListingLeftOut.Add(path, name);
+        return ADD_LEFT_OUT;
+    }
+    Image->ListingLeftOut.SetIncomplete();
+    WalkOutOfMemory();
+    return ADD_FAILED;
 }
 
 BOOL CUDF::ListDirectory(char* path, int session, CSalamanderDirectoryAbstract* dir,
@@ -1082,31 +1092,100 @@ int CUDF::VisitFolder(const CAD& icb)
     }
 }
 
+// feature 528: one folder of the walk - the walk is a loop with its levels on the heap (a listing may be
+// SAL_LISTING_MAX_DEPTH folders deep, a recursion took over 7 KB of the stack a level); one path buffer for all
+struct CUDF::CFolderWalk
+{
+    CUDFFolder Folder;
+    Uint32 Block;           // the window's first block in the folder
+    unsigned int P;         // the position in the window
+    unsigned long long End; // the walk's end in window positions
+    int Ret;
+    size_t PathLen; // length of the folder's path while a subfolder is walked
+    Uint8 Window[2 * SECTOR_SIZE];
+};
+
 int CUDF::ScanDir(const CUDFFolder& folder, char* path,
                   CSalamanderDirectoryAbstract* dir, CPluginDataInterfaceAbstract*& pluginData)
 {
+    std::vector<std::unique_ptr<CFolderWalk>> levels;
+    int res = OpenFolder(folder, levels);
+    if (levels.empty())
+        return res;
+    CUDFFolder sub;
+    for (;;)
+    {
+        if (ScanFolder(*levels.back(), path, dir, pluginData, sub))
+        {
+            size_t depth = levels.size();
+            res = OpenFolder(sub, levels);
+            if (levels.size() > depth)
+                continue;
+        }
+        else
+        {
+            res = levels.back()->Ret;
+            levels.pop_back();
+            if (levels.empty())
+                return res;
+        }
+        // back in the folder above
+        CFolderWalk& up = *levels.back();
+        up.Ret = SalIsoWalkAfterChild(up.Ret, res);
+        path[up.PathLen] = '\0';
+    }
+}
+
+// feature 528: reads the folder's first window and puts it on 'levels'; when it cannot, 'levels' stays and the
+// folder's result is returned
+int CUDF::OpenFolder(const CUDFFolder& folder, std::vector<std::unique_ptr<CFolderWalk>>& levels)
+{
+    try
+    {
+        std::unique_ptr<CFolderWalk> w(new CFolderWalk);
+        w->Folder = folder;
+        w->Block = 0;
+        w->P = folder.Offset;
+        w->End = folder.Offset + folder.Length;
+        w->Ret = ERR_OK;
+        w->PathLen = 0;
+
+        // Scan dir for ICB of file
+        // feature 364: through every walked extent (the first extent's blocks only before)
+        Uint32 lbNum;
+        if (!ReadFolderWindow(folder, 0, w->Window, lbNum))
+        {
+            Error(IDS_ERROR_LISTING_IMAGE, SalIsoWalkBoxQuiet(Walk, false), lbNum); // feature 400: once
+            // if we are reading from the root (lbNum == 2), return ERR_CONTINUE so we can descend into an empty image
+            // we try to behave consistently from the user's point of view
+            // TODO: better detection of whether the sector being read is the root
+            return lbNum == 2 ? ERR_CONTINUE : ERR_TERMINATE;
+        }
+        levels.push_back(std::move(w));
+        return ERR_OK;
+    }
+    catch (const std::bad_alloc&)
+    {
+        WalkOutOfMemory();
+        return ERR_TERMINATE;
+    }
+}
+
+// feature 528: goes on with the entries of folder 'w'. TRUE = a listed subfolder 'sub' is to be walked now
+// ('path' is its path); FALSE = the folder ends with the result w.Ret
+BOOL CUDF::ScanFolder(CFolderWalk& w, char* path, CSalamanderDirectoryAbstract* dir, CPluginDataInterfaceAbstract*& pluginData,
+                      CUDFFolder& sub)
+{
     char fileName[MAX_UDF_FILE_NAME_LEN + 1];
-    Uint8 directory[2 * SECTOR_SIZE];
+    const CUDFFolder& folder = w.Folder;
+    Uint8* directory = w.Window;
     Uint32 lbNum;
     Uint8 fileChar;
-    unsigned int p;
-
-    // Scan dir for ICB of file
-    // feature 364: through every walked extent (the first extent's blocks only before)
-    Uint32 block = 0; // the window's first block in the folder
-    if (!ReadFolderWindow(folder, block, directory, lbNum))
-    {
-        Error(IDS_ERROR_LISTING_IMAGE, SalIsoWalkBoxQuiet(Walk, false), lbNum); // feature 400: once
-        // if we are reading from the root (lbNum == 2), return ERR_CONTINUE so we can descend into an empty image
-        // we try to behave consistently from the user's point of view
-        // TODO: better detection of whether the sector being read is the root
-        return lbNum == 2 ? ERR_CONTINUE : ERR_TERMINATE;
-    }
-
-    int ret = ERR_OK;
+    Uint32& block = w.Block;
+    unsigned int& p = w.P;
+    unsigned long long& end = w.End;
+    int& ret = w.Ret;
     CDescriptorTag tag;
-    p = folder.Offset;
-    unsigned long long end = folder.Offset + folder.Length; // the walk's end in window positions
     while (p < end && ret != ERR_TERMINATE)
     {
         if (p > SECTOR_SIZE)
@@ -1117,7 +1196,8 @@ int CUDF::ScanDir(const CUDFFolder& folder, char* path,
             if (!ReadFolderWindow(folder, block, directory, lbNum))
             {
                 Error(IDS_ERROR_LISTING_IMAGE, SalIsoWalkBoxQuiet(Walk, false), lbNum); // feature 400: once
-                return ERR_TERMINATE;
+                ret = ERR_TERMINATE;
+                return FALSE;
             }
         } // if
 
@@ -1127,11 +1207,12 @@ int CUDF::ScanDir(const CUDFFolder& folder, char* path,
             CAD icb;
             // p <= SECTOR_SIZE: the 38-byte head lies in the buffer; feature 363: an identifier that does not lie
             // whole in it is refused like an invalid tag - the walk ends, the listing is incomplete (feature 330)
-            int fidLen = ReadFileIdentifier(directory + p, (unsigned int)(sizeof(directory) - p), &fileChar, fileName, &icb);
+            int fidLen = ReadFileIdentifier(directory + p, (unsigned int)(sizeof(w.Window) - p), &fileChar, fileName, &icb);
             if (fidLen == 0)
             {
                 Error(IDS_UDF_INVALID_TAG_ID, SalIsoWalkBoxQuiet(Walk, false)); // feature 400: once
-                return ERR_CONTINUE;
+                ret = ERR_CONTINUE;
+                return FALSE;
             }
             p += fidLen;
 
@@ -1140,17 +1221,14 @@ int CUDF::ScanDir(const CUDFFolder& folder, char* path,
                 MakeSafeName(fileName, sizeof(fileName)); // feature 327: listed and descended with
                 int added = AddFileDir(path, fileName, fileChar, &icb, dir, pluginData);
                 if (added == ADD_FAILED)
-                    return ERR_TERMINATE;
+                {
+                    ret = ERR_TERMINATE;
+                    return FALSE;
+                }
 
                 // feature 329: a left-out entry is skipped alone - a left-out folder is not descended
                 if (added == ADD_LISTED && (fileChar & UDF_DIRECTORY))
                 {
-                    char newPath[4 * MAX_PATH + 2]; // feature 222: path + a name of up to 3 * MAX_PATH bytes
-                    ZeroMemory(newPath, sizeof(newPath));
-                    strcpy(newPath, path);
-                    strcat(newPath, "\\");
-                    strcat(newPath, fileName);
-
                     // feature 400: descended also after a folder that could not be read ("descend when
                     // everything is OK" listed every later folder empty) - only out of memory stops the walk;
                     // a failure below keeps this directory incomplete; a folder met again in this walk is
@@ -1160,14 +1238,18 @@ int CUDF::ScanDir(const CUDFFolder& folder, char* path,
                         ret = SalIsoWalkAfterChild(ret, ERR_TERMINATE);
                     else if (visit > 0)
                     {
-                        CUDFFolder sub;
                         CICBTag icbTag;
+                        sub = CUDFFolder(); // feature 528: one object for the walk
                         if (MapICB(icb, &icbTag, &sub))
                         {
                             // feature 364: a sub-folder read short of its Information Length - as the root
                             if (!sub.Whole)
                                 Image->ListingLeftOut.SetIncomplete();
-                            ret = SalIsoWalkAfterChild(ret, ScanDir(sub, newPath, dir, pluginData));
+                            // the listing took the folder: its path fits the walk's buffer (U8_MAX_PATH bytes)
+                            w.PathLen = strlen(path);
+                            path[w.PathLen] = '\\';
+                            strcpy(path + w.PathLen + 1, fileName);
+                            return TRUE;
                         }
                         else
                         {
@@ -1182,11 +1264,12 @@ int CUDF::ScanDir(const CUDFFolder& folder, char* path,
         else
         {
             Error(IDS_UDF_INVALID_TAG_ID, SalIsoWalkBoxQuiet(Walk, false)); // feature 400: once
-            return ERR_CONTINUE;
+            ret = ERR_CONTINUE;
+            return FALSE;
         } // if
     } // while
 
-    return ret;
+    return FALSE;
 }
 
 int CUDF::UnpackFile(CSalamanderForOperationsAbstract* salamander, const char* srcPath, const char* path,

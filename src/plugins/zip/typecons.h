@@ -430,8 +430,14 @@ extern const SYSTEMTIME MinZipTime;
 #define MAX_HEADER_SIZE (64 * 1024)
 // feature 481: every buffer CZipCommon::ProcessName writes into - the cleaned name can be longer than
 // the stored one (a device name gets a '_' prefix) and SalZipCleanMemberName needs its scratch behind
-// it: SALZIP_CLEAN_NAME_SIZE(MAX_HEADER_SIZE - 1) bytes (salzipname.h)
-#define ZIP_NAME_BUFFER_SIZE (3 * MAX_HEADER_SIZE)
+// it: SALZIP_CLEAN_NAME_SIZE(ZIP_NAME_U8_MAX) bytes (salzipname.h). Feature 528: a legacy name grows up
+// to three times in UTF-8 (it was cut at MAX_HEADER_SIZE - 1 bytes, so it named another file)
+#define ZIP_NAME_U8_MAX (3 * MAX_HEADER_SIZE - 1)
+#define ZIP_NAME_BUFFER_SIZE (9 * MAX_HEADER_SIZE)
+// feature 528: the longest name (bytes, with the '/' of a folder) stored in an archive: the header with
+// it, its zip64 and AES blocks and the terminator must fit MAX_HEADER_SIZE (the buffer it is written
+// from, and what ReadCentralHeader / ReadLocalHeader take)
+#define ZIP_STORED_NAME_MAX (MAX_HEADER_SIZE - 128)
 #define OUTPUT_BUFFER_SIZE (16 * 1024)
 #define INPUT_BUFFER_SIZE (5 * 16 * 1024)
 

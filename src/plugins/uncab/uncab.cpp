@@ -9,6 +9,7 @@
 #include "uncab.h"
 #include "cabname.h" // feature 381
 #include "../../common/salarcname.h" // feature 479: member names made safe (087)
+#include "../../common/salpathfits.h" // feature 528: a target path is measured as Windows counts it
 #include "dialogs.h"
 #include "splloadstru8.h" // feature 130
 #include "spllegacycp.h"  // feature 523: legacy names on a UTF-8 system
@@ -423,6 +424,7 @@ BOOL CPluginInterfaceForArchiver::ListArchive(CSalamanderForOperationsAbstract* 
     BOOL ret = TRUE;
     Abort = FALSE;
     NotWholeArchListed = FALSE;
+    LongNameShown = FALSE;
     IOError = FALSE;
     FirstCAB = TRUE;
     HFDI hfdi;
@@ -949,7 +951,7 @@ BOOL CPluginInterfaceForArchiver::MakeFilesList(TIndirectArray2<char>& files, Sa
     const char* nextName;
     BOOL isDir;
     CQuadWord size;
-    int errorOccured;
+    int errorOccured = SALENUM_SUCCESS;
 
     // the former 'dir' buffer (MAX_PATH) was built from 'targetDir' here but never
     // used; dropped - a UTF-8 target path can be long and would overflow it (104)
@@ -1125,16 +1127,31 @@ BOOL CPluginInterfaceForArchiver::ListFile(char* fileName, DWORD size, WORD date
     fileData.NameLen = lstrlen(fileData.Name);
     fileData.IsLink = SalamanderGeneral->IsFileLink(fileData.Ext);
     fileData.IsOffline = 0;
-    if (!Dir->AddFile(path, fileData, NULL))
-    {
-        free(fileData.Name);
-        SalamanderGeneral->ShowMessageBox(LoadStr(IDS_LIST), LoadStr(IDS_PLUGINNAME), MSGBOX_ERROR);
-        ret = FALSE;
-    }
-    else
-        Count++;
+    BOOL added = Dir->AddFile(path, fileData, NULL);
+    DWORD addErr = added ? NO_ERROR : GetLastError(); // interface 113: why it was refused
     if (slash)
         *slash = '\\';
+    if (added)
+        Count++;
+    else
+    {
+        free(fileData.Name);
+        if (addErr == ERROR_FILENAME_EXCED_RANGE)
+        {
+            // feature 528: only this member is left out (it ended the whole listing); said once
+            if (!LongNameShown)
+            {
+                LongNameShown = TRUE;
+                SalamanderGeneral->DialogError(SalamanderGeneral->GetMsgBoxParent(), BUTTONS_OK, fileName,
+                                               LoadStrU8(IDS_TOOLONGNAME), NULL);
+            }
+        }
+        else
+        {
+            SalamanderGeneral->ShowMessageBox(LoadStr(IDS_LIST), LoadStr(IDS_PLUGINNAME), MSGBOX_ERROR);
+            ret = FALSE;
+        }
+    }
     return ret;
 }
 
@@ -1213,7 +1230,8 @@ CPluginInterfaceForArchiver::UnpackFile(char* fileName, DWORD size, WORD date, W
     }
     // TargetDir is UTF-8 and may be a long path (interface 104) -> U8_MAX_PATH buffer
     lstrcpyn(ret->FileName, TargetDir, U8_MAX_PATH);
-    if (!SalamanderGeneral->SalPathAppend(ret->FileName, fileName + RootLen, U8_MAX_PATH))
+    if (!SalamanderGeneral->SalPathAppend(ret->FileName, fileName + RootLen, U8_MAX_PATH) ||
+        !SalPathFitsU8(ret->FileName, SAL_PATHFIT_EXTENDED)) // feature 528: longer than Windows takes
     {
         delete ret;
         ret = NULL;
