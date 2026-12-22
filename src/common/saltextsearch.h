@@ -121,14 +121,15 @@ public:
         return true;
     }
 
-    // returns the offset of the hit, -1 = none; 'hitLen' = its bytes
-    ptrdiff_t Forward(const unsigned char* buf, size_t size, size_t from, int* hitLen) const
+    // returns the offset of the hit, -1 = none; 'hitLen' = its bytes; 'anyOffset': a hit in UTF-16 may
+    // begin at an odd offset too
+    ptrdiff_t Forward(const unsigned char* buf, size_t size, size_t from, int* hitLen, bool anyOffset = false) const
     {
         if (Count == 0 || from > size)
             return -1;
         if (RunLen == 0)
         {
-            for (size_t i = from; i < size; i += Unit)
+            for (size_t i = from; i < size; i += anyOffset ? 1 : Unit)
                 if (MatchForward(buf, size, i, 0, hitLen))
                     return i;
             return -1;
@@ -139,7 +140,7 @@ public:
             int skip = SkipFwd[buf[i + RunLen - 1]];
             if (skip == 0)
             {
-                ptrdiff_t hit = Check(buf, size, i, from, size, hitLen);
+                ptrdiff_t hit = Check(buf, size, i, from, size, hitLen, anyOffset);
                 if (hit >= 0)
                     return hit;
                 skip = 1;
@@ -267,9 +268,9 @@ protected:
     }
 
     // the run may stand at 'run'; the whole hit must lie in <from, end)
-    ptrdiff_t Check(const unsigned char* buf, size_t size, size_t run, size_t from, size_t end, int* hitLen) const
+    ptrdiff_t Check(const unsigned char* buf, size_t size, size_t run, size_t from, size_t end, int* hitLen, bool anyOffset = false) const
     {
-        if (Unit > 1 && run % Unit != 0) // a multiple of the unit from 'buf'
+        if (Unit > 1 && !anyOffset && run % Unit != 0) // a multiple of the unit from 'buf'
             return -1;
         int len;
         if (!MatchForward(buf, size, run, RunFirst, &len))
@@ -294,10 +295,10 @@ protected:
 };
 
 // The hit <start, end) of the content 'buf' has no letter or digit (and no underscore with
-// 'underscore' set - the internal viewer's rule) directly before or behind it.
+// 'underscore' set - the rule of the viewer and of Find Files, not of the DB Viewer) directly before or behind it.
 // STE_LEGACY: 'notAlphaNum' says it for every byte (the program's IsNotAlphaNorNum[]).
 inline bool SalTextIsWholeWord(const unsigned char* buf, size_t size, size_t start, size_t end, int enc,
-                               const char* notAlphaNum, bool underscore = false)
+                               const BOOL* notAlphaNum, bool underscore = false)
 {
     if (enc == STE_LEGACY)
         return (start == 0 || notAlphaNum[buf[start - 1]]) && (end >= size || notAlphaNum[buf[end]]);

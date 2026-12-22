@@ -16,6 +16,7 @@
 // what regexp.cpp (the byte engine the new one is compared with) needs from the program
 BYTE LowerCase[256];
 const char* RegExpErrorText(CRegExpErrors) { return "error"; }
+#include "../common/saltextgrep.h"
 
 static std::vector<uint32_t> Cp530(const wchar_t* w)
 {
@@ -434,8 +435,183 @@ static void TestTextPlace530()
     CHECK(SalTextPlace('a', 3000000000LL, 0, 8, false) == 1);
 }
 
+// the whole content in pieces of 'piece' bytes as Find Files maps it; the piece grows when nothing was done
+static int Grep530(CSalTextGrep& g, const std::string& s, size_t piece = 0)
+{
+    static BOOL stop = FALSE;
+    // copies on the heap: a read outside the piece is a read outside the block
+    size_t size = s.size(), off = 0;
+    if (piece == 0)
+        piece = size + 1;
+    g.Begin(U530(s), min(size, max(piece, (size_t)SALGREP_SAMPLE)), piece >= size);
+    while (off < size)
+    {
+        size_t n = min(piece, size - off), next = 0;
+        std::vector<unsigned char> buf(s.begin() + off, s.begin() + off + n);
+        int ret = g.Search(buf.data(), n, off, off + n == size, &stop, &next);
+        if (ret != SALGREP_NOTFOUND)
+            return ret;
+        if (next == 0 || next > n)
+            return -100; // no progress
+        off += next;
+    }
+    return SALGREP_NOTFOUND;
+}
+
+static void TestTextGrep530()
+{
+    static BOOL notAlphaNum[256];
+    for (int i = 0; i < 256; i++) // 1250
+    {
+        char c = (char)i;
+        wchar_t w[2];
+        LowerCase[i] = (BYTE)(UINT_PTR)CharLowerA((LPSTR)(UINT_PTR)i);
+        notAlphaNum[i] = MultiByteToWideChar(1250, 0, &c, 1, w, 2) != 1 || !IsCharAlphaNumericW(w[0]);
+    }
+    const wchar_t* text = L"first\r\nxx Hello \x43F\x440\x438\x432\x435\x442 world, \x4E2D\x6587 _p\x159\xEDli\x161_ k\x16F\x148.\r\n\xD83D\xDE00z";
+    std::string cp = "first\r\nxx Hello world, _p\xF8\xEDli\x9A_ k\xF9\xF2.\r\n";
+    struct
+    {
+        const wchar_t* Text;
+        bool Case, Whole;
+        bool Uni, Cp; // found in the Unicode encodings / in the code page
+    } rows[] = {
+        {L"HELLO", false, true, true, true},
+        {L"HELLO", true, false, false, false},
+        {L"\x41F\x420\x418\x412\x415\x422", false, true, true, false},
+        {L"\x41F\x420\x418\x412\x415\x422", true, false, false, false},
+        {L"\x440\x438\x432", false, false, true, false},
+        {L"\x440\x438\x432", false, true, false, false},
+        {L"P\x158\xCDLI\x160", false, false, true, true},
+        {L"P\x158\xCDLI\x160", false, true, false, false}, // underscores around
+        {L"K\x16E\x147", false, true, true, true},
+        {L"\x4E2D\x6587", false, true, true, false},
+        {L"\xD83D\xDE00", false, false, true, false},
+        {L"worlds", false, false, false, false},
+    };
+    std::string pad(40000, 'x'), junk("\x01\x00\x00\x02\x00\x00\x00", 7);
+    pad += "\r\n";
+    for (int i = 0; i < _countof(rows); i++)
+    {
+        CSalTextGrep g;
+        CHECK(g.SetText(Enc530(rows[i].Text, STE_UTF8).c_str(), rows[i].Case, rows[i].Whole, notAlphaNum, 1250));
+        for (int enc = STE_UTF8; enc <= STE_UTF16BE; enc++)
+        {
+            CHECK(Grep530(g, Enc530(text, enc, true)) == (int)rows[i].Uni);
+            CHECK(Grep530(g, Enc530(text, enc)) == (int)rows[i].Uni);
+            CHECK(Grep530(g, junk + Enc530(text, enc) + junk) == (int)rows[i].Uni);          // an odd offset in a program
+            CHECK(Grep530(g, junk + "\x01" + Enc530(text, enc) + junk) == (int)rows[i].Uni); // and an even one
+        }
+        CHECK(Grep530(g, pad + Enc530(text, STE_UTF8)) == (int)rows[i].Uni); // letters behind the sample
+        CHECK(Grep530(g, cp) == (int)rows[i].Cp);
+        CHECK(Grep530(g, pad + cp) == (int)rows[i].Cp);
+    }
+
+    // random contents: every piece and block size gives the answer of the whole, and the plain ASCII search
+    // that of CSearchData
+    const wchar_t* alphabet = L"abA_ .\x159\x158\x43F\x41F\x4E2D";
+    int found = 0;
+    unsigned seed = 7;
+    for (int round = 0; round < 6000; round++)
+    {
+        int enc = R530(4);
+        bool ascii = enc == STE_LEGACY || R530(3) == 0;
+        std::wstring t, content;
+        int tn = 1 + R530(4), cn = 100 + R530(500);
+        for (int i = 0; i < tn; i++)
+            t += alphabet[R530(ascii ? 6 : 11)];
+        for (int i = 0; i < cn; i++)
+            content += i % 7 == 3 || R530(3) == 0 ? alphabet[R530(ascii ? 6 : 11)] : L'x';
+        bool cs = R530(2) != 0, whole = R530(2) != 0;
+        CSalTextGrep g;
+        CHECK(g.SetText(Enc530(t.c_str(), STE_UTF8).c_str(), cs, whole, notAlphaNum, 1250));
+        std::string data = Enc530(content.c_str(), enc == STE_LEGACY ? STE_UTF8 : enc, enc != STE_LEGACY);
+        int all = Grep530(g, data);
+        found += all;
+        g.SetBlock(64 + 2 * R530(40));
+        int pieces = Grep530(g, data, 130 + 2 * R530(100));
+        CHECK(all == pieces);
+        if (all != pieces)
+        {
+            printf("grep round %d: whole %d, pieces %d\n", round, all, pieces);
+            break;
+        }
+        if (enc == STE_LEGACY && !whole)
+        {
+            CSearchData old;
+            old.Set(Enc530(t.c_str(), STE_UTF8).c_str(), (WORD)(sfForward | (cs ? sfCaseSensitive : 0)));
+            CHECK((old.SearchForward(data.c_str(), (int)data.size(), 0) >= 0) == (all == 1));
+        }
+    }
+    CHECK(found > 1000 && found < 5000);
+
+    // hex mode: bytes only
+    {
+        CSalTextGrep g;
+        CHECK(g.SetBytes("\x3F\x04", 2, TRUE, FALSE, notAlphaNum));
+        CHECK(Grep530(g, Enc530(text, STE_UTF16LE, true)) == 1 && Grep530(g, Enc530(text, STE_UTF8)) == 0);
+        CHECK(!g.SetBytes("", 0, TRUE, FALSE, notAlphaNum));
+        CHECK(!g.SetText("", TRUE, FALSE, notAlphaNum));
+    }
+
+    // expressions
+    struct
+    {
+        const wchar_t* Expr;
+        bool Case, Whole;
+        bool Uni, Cp;
+    } exprs[] = {
+        {L"^xx .*world", false, false, true, true},
+        {L"^first$", false, false, true, true}, // the mark is not on the line
+        {L"^FIRST$", true, false, false, false},
+        {L"o .{160}", false, false, false, false}, // no counts in this syntax
+        {L"o .....,", false, false, false, true},
+        {L"o ...... w", false, false, true, false}, // six letters, not twelve bytes
+        {L"\x41F[\x430-\x44F]+ ", false, false, true, false},
+        {L"\x440\x438\x432+", false, true, false, false},
+        {L"P\x158.LI\x160", false, false, true, true},
+        {L"K\x16E.", false, true, true, true},
+        {L"^\xD83D\xDE00.$", false, false, true, false},
+    };
+    for (int i = 0; i < _countof(exprs); i++)
+    {
+        CSalTextGrep g;
+        BOOL set = g.SetRegExp(Enc530(exprs[i].Expr, STE_UTF8).c_str(), exprs[i].Case, exprs[i].Whole, TRUE, TRUE, TRUE, 100, notAlphaNum, 1250);
+        CHECK(set);
+        for (int enc = STE_UTF8; enc <= STE_UTF16BE; enc++)
+        {
+            int a = Grep530(g, Enc530(text, enc, true)), b = Grep530(g, Enc530(text, enc)), c = Grep530(g, std::string(3000, 'x') + "\n" + Enc530(text, STE_UTF8), 1111);
+            CHECK(a == (int)exprs[i].Uni && b == (int)exprs[i].Uni && c == (int)exprs[i].Uni);
+            if (a != (int)exprs[i].Uni || b != (int)exprs[i].Uni || c != (int)exprs[i].Uni)
+                printf("expression %d, encoding %d: %d %d %d\n", i, enc, a, b, c);
+        }
+        int a = Grep530(g, cp);
+        CHECK(a == (int)exprs[i].Cp);
+        if (a != (int)exprs[i].Cp)
+            printf("expression %d in the code page: %d\n", i, a);
+    }
+    {
+        CSalTextGrep g;
+        CHECK(!g.SetRegExp("a(b", FALSE, FALSE, TRUE, TRUE, TRUE, 100, notAlphaNum) && g.GetError() == SREU_UNMATCHEDPAREN);
+        // UTF-16 lines without a mark that are too few to be certain, at an odd offset of the pieces
+        CHECK(g.SetRegExp("^a.c$", FALSE, FALSE, TRUE, TRUE, TRUE, 100, notAlphaNum));
+        CHECK(Grep530(g, Enc530(L"\r\nabc\r\n", STE_UTF16LE)) == 1 && Grep530(g, Enc530(L"\r\nabc\r\n", STE_UTF16BE)) == 1);
+        // a line far over the limit in a content of more pieces: goes on (it stood still before 530)
+        std::string lines = std::string(5000, 'y') + "\r\nabc\r\n";
+        for (int piece = 250; piece < 300; piece++)
+            CHECK(Grep530(g, lines, piece) == 1);
+        for (int enc = STE_UTF8; enc <= STE_UTF16BE; enc++)
+            for (int piece = 500; piece < 560; piece += 2)
+            {
+                std::wstring w(700, L'\x43F');
+                CHECK(Grep530(g, Enc530((w + L"\r\nabc\r\n" + w).c_str(), enc, true), piece) == 1);
+            }
+    }
+}
+
 static void TestTextEnc530()
 {
+    TestTextGrep530();
     TestTextDetect530();
     TestTextChars530();
     TestTextSearch530();

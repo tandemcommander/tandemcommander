@@ -501,10 +501,28 @@ inline int SalTextVariants(uint32_t c, uint32_t* out, int max)
 // detection
 //
 
+inline bool SalTextHasHighByte(const unsigned char* p, size_t size)
+{
+    size_t i = 0;
+    for (; i + 32 <= size; i += 32)
+    {
+        uint64_t v[4];
+        memcpy(v, p + i, 32);
+        if ((v[0] | v[1] | v[2] | v[3]) & 0x8080808080808080ULL)
+            return true;
+    }
+    for (; i < size; i++)
+        if (p[i] & 0x80)
+            return true;
+    return false;
+}
+
 // true: valid UTF-8 with at least one character outside ASCII and no zero byte. 'whole' = nothing
 // follows the sample; otherwise its last character may be cut.
 inline bool SalTextIsUtf8(const unsigned char* p, size_t size, bool whole)
 {
+    if (!SalTextHasHighByte(p, size)) // most files of a content search
+        return false;
     bool high = false;
     size_t i = 0;
     while (i < size)
@@ -534,7 +552,7 @@ inline bool SalTextIsCertainUtf16(const unsigned char* p, size_t size, bool whol
     if (whole && (size & 1) != 0)
         return false;
     size &= ~(size_t)1;
-    if (size < 16)
+    if (size < 16 || memchr(p, 0, size) == NULL) // a clear share of ASCII characters is needed
         return false;
     const CSalTextTables* tables = NULL;
     size_t ascii = 0, swapped = 0;
@@ -610,22 +628,6 @@ inline void SalTextCountZeros(const unsigned char* p, size_t size, size_t* even,
             n[i & 1]++;
     *even = n[0];
     *odd = n[1];
-}
-
-inline bool SalTextHasHighByte(const unsigned char* p, size_t size)
-{
-    size_t i = 0;
-    for (; i + 32 <= size; i += 32)
-    {
-        uint64_t v[4];
-        memcpy(v, p + i, 32);
-        if ((v[0] | v[1] | v[2] | v[3]) & 0x8080808080808080ULL)
-            return true;
-    }
-    for (; i < size; i++)
-        if (p[i] & 0x80)
-            return true;
-    return false;
 }
 
 // UTF-8 text as code points (a broken byte as U+FFFD); returns their number, at most 'max'

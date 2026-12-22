@@ -78,5 +78,25 @@ Grep-Row 'F-plain' @(
     @{ Text = $RuLow; Case = $true; Want = $AllU },
     @{ Text = $RuUp; Want = $AllU },
     @{ Text = 'hello'; Want = $AllU + 'acp.txt' })
+Grep-Row 'F-ways' @(
+    @{ Text = $KunUp; Want = $AllT + 'acp.txt' },
+    @{ Text = $RuUp; Whole = $true; Want = $AllU },
+    @{ Text = $RuUp.Substring(0, 4); Whole = $true; Want = @() },
+    @{ Text = (U '^XX .* [{430}-{44F}]+ world'); Regexp = $true; Want = $AllT },
+    @{ Text = 'hello ...... W'; Regexp = $true; Want = $AllT },
+    @{ Text = 'hello w'; Regexp = $true; Want = @('acp.txt') },
+    @{ Text = "$Smile .+$($Kun.Substring(3, 3))"; Regexp = $true; Want = $AllT },
+    @{ Text = '68 65 6C 6C 6F'; Hex = $true; Want = @('acp.txt', 'u8.txt', 'u8late.txt', 'u8-nobom.txt') },
+    @{ Text = '00 6C 6C'; Hex = $true; Want = @() }, @{ Text = '6C 00 6F 00 20 00'; Hex = $true; Want = @('le.txt', 'le-nobom.txt', 'bin.txt') },
+    @{ Text = 'nothing'; Want = @('none.txt') })
+# a line over the limit of an expression in a file of more than one view (40 MB)
+if (Want 'F-long') {
+    NewDir "$Root\long"
+    $f = [IO.File]::Create($LP + "$Root\long\long.txt")
+    $b = [Text.Encoding]::ASCII.GetBytes(('y' * 30000) + "`r`n"); $f.Write($b, 0, $b.Length)
+    $b = [Text.Encoding]::ASCII.GetBytes((('z' * 98) + "`r`n") * 10000); foreach ($i in 1..45) { $f.Write($b, 0, $b.Length) }
+    $b = [Text.Encoding]::ASCII.GetBytes("the end`r`n"); $f.Write($b, 0, $b.Length); $f.Close()
+}
+Grep-Row 'F-long' @(@{ Text = '^the.end$'; Regexp = $true; Want = @('long.txt') }) "$Root\long"
 $Csv = "id,name,town`r`n1,$RuLow,$Kun`r`n2,$RuUp,Brno`r`n3,x $RuLow y,$Smile`r`n4,abc,$Cjk`r`n"
 Db-Row 'D-u8' (Enc 'u8' $Csv) @(@{ Text = $RuLow; Hits = 3 }, @{ Text = $RuLow; Case = $true; Hits = 2 }, @{ Text = '^{41F}'; Hits = 0 })

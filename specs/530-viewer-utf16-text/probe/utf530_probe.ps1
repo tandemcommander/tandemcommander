@@ -327,13 +327,14 @@ function Make-FindDir {
     [IO.File]::WriteAllBytes($LP + "$FindDir\bin.txt", [byte[]](@(1, 0, 0, 0, 2, 3, 0, 0) + (Enc 'le' $Line1 -NoBom) + @(0, 0, 0, 0)))
 }
 $AllU = @('be-nobom.txt', 'be.txt', 'bin.txt', 'le-nobom.txt', 'le.txt', 'u8-nobom.txt', 'u8.txt', 'u8late.txt')
-function Grep-Row([string]$Case, $Searches) {
+$AllT = @($AllU | Where-Object { $_ -ne 'bin.txt' })          # the files with the whole text
+function Grep-Row([string]$Case, $Searches, [string]$Dir = $FindDir) {
     Run-Row $Case {
-        $id = Start-Tc $FindDir; $script:RowId = $id
+        $id = Start-Tc $Dir; $script:RowId = $id
         $dlg = Open-ByCmd $id 741 15
         if ($dlg -eq [IntPtr]::Zero) { throw 'Find (741) opened no window' }
         Start-Sleep -Milliseconds 600
-        Set-Field $dlg 2501 $FindDir; Set-Field $dlg 2505 '*.txt'; Set-Check $dlg 2508 $true
+        Set-Field $dlg 2501 $Dir; Set-Field $dlg 2505 '*.txt'; Set-Check $dlg 2508 $true
         $lv = @([Drv098f]::Kids($dlg) | Where-Object { [Drv098f]::Cls($_) -eq 'SysListView32' }) | Select-Object -First 1
         $n = 0
         foreach ($s in $Searches) {
@@ -343,14 +344,18 @@ function Grep-Row([string]$Case, $Searches) {
             if ($s.Regexp) { Set-Check $dlg 2513 $true }
             Set-Check $dlg 2514 ([bool]$s.Whole); Set-Check $dlg 2515 ([bool]$s.Case)
             Set-Field $dlg 2504 $s.Text
+            $idle = [Drv098f]::GetText((Find-Btn $dlg 1), 5000)
             Click (Find-Btn $dlg 1); Start-Sleep -Milliseconds 900
+            $sw = [Diagnostics.Stopwatch]::StartNew(); $hung = ''
+            while ([Drv098f]::GetText((Find-Btn $dlg 1), 5000) -ne $idle) { if ($sw.Elapsed.TotalSeconds -gt 15) { $hung = '; NOT FINISHED in 15 s'; break }; Start-Sleep -Milliseconds 200 }
             $m = Serve-Box $id @($dlg) 15; Start-Sleep -Milliseconds 300
             $got = @([Pr530]::Items($lv) | Sort-Object); $want = @($s.Want | Sort-Object)
-            $ok = (($got -join ',') -ceq ($want -join ',')) -and -not $m.Count
-            Row $Case ("" + $n) (V $ok) ("'{0}'{1}{2}{3}{4}: found [{5}]{6}{7}" -f (Esc $s.Text), $(if ($s.Regexp) { ' regexp' }), $(if ($s.Whole) { ' whole' }), $(if ($s.Case) { ' case' }), $(if ($s.Hex) { ' hex' }), ($got -join ' '), $(if ($ok) { '' } else { ', wanted [' + ($want -join ' ') + ']' }), $(if ($m.Count) { '; asked: ' + (Esc ($m -join ' || ')) } else { '' }))
-            if ($script:RowFatal) { break }
+            $ok = (($got -join ',') -ceq ($want -join ',')) -and -not $m.Count -and -not $hung
+            Row $Case ("" + $n) (V $ok) ("'{0}'{1}{2}{3}{4}: found [{5}]{6}{7}" -f (Esc $s.Text), $(if ($s.Regexp) { ' regexp' }), $(if ($s.Whole) { ' whole' }), $(if ($s.Case) { ' case' }), $(if ($s.Hex) { ' hex' }), ($got -join ' '), $(if ($ok) { '' } else { ', wanted [' + ($want -join ' ') + ']' + $hung }), $(if ($m.Count) { '; asked: ' + (Esc ($m -join ' || ')) } else { '' }))
+            if ($script:RowFatal -or $hung) { break }
         }
         if (-not $script:RowFatal) { $script:RowFatal = Fatal-Win $id }
+        if ($hung) { Click (Find-Btn $dlg 1); Start-Sleep -Milliseconds 800 }      # Stop
         Close-Win $dlg; Start-Sleep -Milliseconds 400
         [void](Serve-Box $id @() 5)
     }

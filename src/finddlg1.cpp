@@ -2147,30 +2147,19 @@ void CFindDialog::StartSearch(WORD command)
         GrepData.Grep = FALSE;
     else
     {
-        GrepData.EOL_CRLF = Configuration.EOL_CRLF;
-        GrepData.EOL_CR = Configuration.EOL_CR;
-        GrepData.EOL_LF = Configuration.EOL_LF;
-        //    GrepData.EOL_NULL = Configuration.EOL_NULL;   // can't handle this with regexp :(
-        GrepData.Regular = Data.RegularExpresions;
-        GrepData.WholeWords = Data.WholeWords;
         if (Data.RegularExpresions)
         {
-            if (!GrepData.RegExp.Set(Data.GrepText, (WORD)(sfForward |
-                                                           (Data.CaseSensitive ? sfCaseSensitive : 0))))
+            if (!GrepData.Content.SetRegExp(Data.GrepText, Data.CaseSensitive, Data.WholeWords, Configuration.EOL_CRLF,
+                                            Configuration.EOL_CR, Configuration.EOL_LF, GREP_LINE_LEN, IsNotAlphaNorNum))
             {
                 char buf[500];
-                if (GrepData.RegExp.GetPattern() != NULL)
-                {
-                    // the pattern is UTF-8: the template too, and the error text (a LoadStr
-                    // text, code page) is converted (feature 127)
-                    char* errU8 = SalLegacyToU8Alloc(GrepData.RegExp.GetLastErrorText());
-                    _snprintf_s(buf, _TRUNCATE, LoadStrU8(IDS_INVALIDREGEXP), GrepData.RegExp.GetPattern(), errU8 != NULL ? errU8 : "");
-                    SalU8TrimIncompleteTail(buf);
-                    if (errU8 != NULL)
-                        free(errU8);
-                }
-                else
-                    strcpy(buf, GrepData.RegExp.GetLastErrorText());
+                // the pattern is UTF-8: the template too, and the error text (a LoadStr
+                // text, code page) is converted (feature 127)
+                char* errU8 = SalLegacyToU8Alloc(RegExpErrorText((CRegExpErrors)GrepData.Content.GetError()));
+                _snprintf_s(buf, _TRUNCATE, LoadStrU8(IDS_INVALIDREGEXP), Data.GrepText, errU8 != NULL ? errU8 : "");
+                SalU8TrimIncompleteTail(buf);
+                if (errU8 != NULL)
+                    free(errU8);
                 SalMessageBox(HWindow, buf, LoadStr(IDS_ERRORFINDINGFILE), MB_OK | MB_ICONEXCLAMATION);
                 if (GrepData.Refine != 0) // feature 407 (review 2): the refused refine keeps the results
                 {
@@ -2189,12 +2178,10 @@ void CFindDialog::StartSearch(WORD command)
                 char hex[GREP_TEXT_LEN];
                 int len;
                 ConvertHexToString(Data.GrepText, hex, len);
-                GrepData.SearchData.Set(hex, len, (WORD)(sfForward | (Data.CaseSensitive ? sfCaseSensitive : 0)));
+                GrepData.Grep = GrepData.Content.SetBytes(hex, len, Data.CaseSensitive, Data.WholeWords, IsNotAlphaNorNum);
             }
             else
-                GrepData.SearchData.Set(Data.GrepText, (WORD)(sfForward |
-                                                              (Data.CaseSensitive ? sfCaseSensitive : 0)));
-            GrepData.Grep = GrepData.SearchData.IsGood();
+                GrepData.Grep = GrepData.Content.SetText(Data.GrepText, Data.CaseSensitive, Data.WholeWords, IsNotAlphaNorNum);
         }
     }
     SetFocus(FoundFilesListView->HWindow);
@@ -2265,7 +2252,7 @@ void CFindDialog::StopSearch()
         CanClose = FALSE; // don't allow closing while we are inside this method
 
         if (PeekMessageW(&msg, NULL, 0, 0, PM_REMOVE)) // feature 093: wide, as the thread's main loop
-        { // message loop for messages from the grep thread
+        {                                              // message loop for messages from the grep thread
             TranslateMessage(&msg);
             DispatchMessageW(&msg);
         }

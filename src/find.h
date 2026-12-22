@@ -4,6 +4,7 @@
 
 #pragma once
 
+#include "saltextgrep.h" // feature 530: the content search
 #include "salfindsort.h" // feature 407: the remembered sort of the result list
 
 // structure for adding messages to the Find Log; sent as the message parameter
@@ -29,11 +30,11 @@ extern BOOL IsNotAlpha[256];
 // feature 524: holds a name typed in the list's in-place edit whole (EDTLB_BUFFER_SIZE bytes; was
 // 2 * MAX_PATH + 10 and a name of 259 CJK letters was stored cut)
 #define ITEMNAME_TEXT_LEN (3 * MAX_PATH + 10)
-#define NAMED_TEXT_LEN MAX_PATH  // maximum text length in the combobox
+#define NAMED_TEXT_LEN MAX_PATH           // maximum text length in the combobox
 #define LOOKIN_TEXT_LEN SAL_MAX_PATH_UTF8 // feature 121: any path the program can (was MAX_PATH: paths were cut) - bytes of UTF-8
 #define LOOKIN_TEXT_CHARS SAL_MAX_PATH_W  // feature 121: the field's limit in UTF-16 units - their UTF-8 always fits LOOKIN_TEXT_LEN
-#define GREP_TEXT_LEN 201        // maximum text length in the combobox; NOTE: should match FIND_TEXT_LEN
-#define GREP_LINE_LEN 10000      // maximum line length for regular expressions (viewer uses a different macro)
+#define GREP_TEXT_LEN 201                 // maximum text length in the combobox; NOTE: should match FIND_TEXT_LEN
+#define GREP_LINE_LEN 10000               // maximum line length for regular expressions (viewer uses a different macro)
 
 // Length of the mapped view; must be greater than the length of a line for regexp + EOL +
 // AllocationGranularity
@@ -150,19 +151,11 @@ public:
 
 struct CGrepData
 {
-    BOOL FindDuplicates; // do we search for duplicates?
-    DWORD FindDupFlags;  // FIND_DUPLICATES_xxx; meaningful only if 'FindDuplicates' is TRUE
-    int Refine;          // 0: search new data, 1 & 2: search within found data; 1: intersect with old data; 2: subtract from old data
-    BOOL Grep;           // use grep?
-    BOOL WholeWords;     // match whole words only?
-    BOOL Regular;        // regular expression?
-    BOOL EOL_CRLF,       // EOL handling when searching regular expressions
-        EOL_CR,
-        EOL_LF;
-    //       EOL_NULL;              // unsupported by the regular expression parser :(
-
-    CSearchData SearchData;
-    CRegularExpression RegExp;
+    BOOL FindDuplicates;  // do we search for duplicates?
+    DWORD FindDupFlags;   // FIND_DUPLICATES_xxx; meaningful only if 'FindDuplicates' is TRUE
+    int Refine;           // 0: search new data, 1 & 2: search within found data; 1: intersect with old data; 2: subtract from old data
+    BOOL Grep;            // use grep?
+    CSalTextGrep Content; // what is searched for in the files (feature 530)
     // advanced search
     DWORD AttributesMask;  // mask first
     DWORD AttributesValue; // then compare

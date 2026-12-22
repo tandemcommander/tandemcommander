@@ -1186,191 +1186,31 @@ BOOL CSearchForData::Set(const char* dir, const char* masksGroup, BOOL includeSu
 // Search engine
 //
 
-#define SEARCH_SIZE 10000 // must be greater than the maximum string length
-
-int SearchForward(CGrepData* data, char* txt, int size, int off)
-{
-    if (size < 0)
-        return -1;
-    int curOff = off, curSize = min(SEARCH_SIZE, size - curOff);
-    int found;
-    while (!data->StopSearch)
-    {
-        if (curSize >= data->SearchData.GetLength())
-            found = data->SearchData.SearchForward(txt + curOff, curSize, 0); // find
-        else
-            break; // not found
-        if (found == -1)
-        {
-            curOff += curSize - data->SearchData.GetLength() + 1;
-            curSize = min(SEARCH_SIZE, size - curOff);
-        }
-        else
-            return curOff + found;
-    }
-    return -1;
-}
-
-//
-// ****************************************************************************
-
+// examines one view of the file (its last 'viewSize' bytes from 'fileOffset' on are at 'txt'); FALSE =
+// do not search this file further
 BOOL TestFileContentAux(BOOL& ok, CQuadWord& fileOffset, const CQuadWord& totalSize,
                         DWORD viewSize, const char* path, char* txt, CGrepData* data)
 {
     __try
     {
-        if (data->Regular)
+        const unsigned char* buf = (const unsigned char*)txt;
+        if (fileOffset == CQuadWord(0, 0))
+            data->Content.Begin(buf, viewSize, CQuadWord(viewSize, 0) >= totalSize);
+        size_t next;
+        int ret = data->Content.Search(buf, viewSize, fileOffset.Value, fileOffset + CQuadWord(viewSize, 0) >= totalSize,
+                                       &data->StopSearch, &next);
+        ok = ret == SALGREP_FOUND;
+        if (ret == SALGREP_ERROR)
         {
-            char *beg, *end, *nextBeg, *totalEnd, *endLimit;
-            //      BOOL EOL_NULL = TRUE;
-            BOOL EOL_CR = data->EOL_CR;
-            BOOL EOL_LF = data->EOL_LF;
-            BOOL EOL_CRLF = data->EOL_CRLF;
-            beg = txt;
-            totalEnd = txt + viewSize;
-
-            while (!data->StopSearch && beg < totalEnd)
-            {
-                end = beg;
-                endLimit = beg + GREP_LINE_LEN;
-                if (endLimit > totalEnd)
-                    endLimit = totalEnd;
-                nextBeg = NULL;
-                do
-                {
-                    if (*end > '\r')
-                        end++;
-                    else
-                    {
-                        if (*end == '\r')
-                        {
-                            if (end + 1 < totalEnd && *(end + 1) == '\n' && EOL_CRLF)
-                            {
-                                nextBeg = end + 2;
-                                break;
-                            }
-                            else
-                            {
-                                if (EOL_CR &&
-                                    (end + 1 < totalEnd ||                              // it was able to test that there is no LF there
-                                     !EOL_CRLF ||                                       // LF should not be considered an EOL
-                                     fileOffset + CQuadWord(viewSize, 0) >= totalSize)) // it is the end of the file
-                                {
-                                    nextBeg = end + 1;
-                                    break;
-                                }
-                            }
-                        }
-                        else
-                        {
-                            if (*end == '\n' && EOL_LF || *end == 0 /*&& EOL_NULL*/)
-                            {
-                                nextBeg = end + 1;
-                                break;
-                            }
-                        }
-                        end++;
-                    }
-                } while (end < endLimit);
-                if (nextBeg == NULL)
-                    nextBeg = end;
-
-                if (end == endLimit &&                               // if no line ending character was found
-                    fileOffset + CQuadWord(viewSize, 0) < totalSize) // the end of the file is not in the file view
-                {                                                    // the line can continue beyond the boundary of the current view of the file
-                    fileOffset += CQuadWord(DWORD(beg - txt), 0);
-                    return TRUE; // continue with the next view segment
-                }
-
-                // line beg->end
-                if (data->RegExp.SetLine(beg, end))
-                {
-                    int foundLen, start = 0;
-
-                GREP_REGEXP_NEXT:
-
-                    int found = data->RegExp.SearchForward(start, foundLen);
-                    if (found != -1)
-                    {
-                        if (data->WholeWords)
-                        {
-                            if ((found == 0 || *(beg + found - 1) != '_' && IsNotAlphaNorNum[*(beg + found - 1)]) &&
-                                (found + foundLen == (end - beg) ||
-                                 *(beg + found + foundLen) != '_' && IsNotAlphaNorNum[*(beg + found + foundLen)]))
-                            {
-                                ok = TRUE; // found
-                                break;
-                            }
-                            start = found + 1;
-                            if (start < end - beg)
-                                goto GREP_REGEXP_NEXT;
-                        }
-                        else
-                        {
-                            ok = TRUE; // found
-                            break;
-                        }
-                    }
-                }
-                else
-                {
-                    FIND_LOG_ITEM log;
-                    log.Flags = FLI_ERROR;
-                    log.Text = data->RegExp.GetLastErrorText();
-                    log.Path = NULL;
-                    SendMessage(data->HWindow, WM_USER_ADDLOG, (WPARAM)&log, 0);
-                    return FALSE; // do not search this file further
-                }
-
-                beg = nextBeg;
-            }
-            // line ends exactly at the end of the view segment (may also be the end of the file)
-            if (beg >= totalEnd)
-                fileOffset += CQuadWord(viewSize, 0); // advance the offset to continue searching
+            FIND_LOG_ITEM log;
+            log.Flags = FLI_ERROR;
+            log.Text = GetErrorText(ERROR_NOT_ENOUGH_MEMORY);
+            log.Path = NULL;
+            SendMessage(data->HWindow, WM_USER_ADDLOG, (WPARAM)&log, 0);
+            return FALSE; // do not search this file further
         }
-        else
-        {
-            int off = 0;
-            while (1)
-            {
-                off = SearchForward(data, txt, viewSize, off);
-                if (off != -1)
-                {
-                    if (data->WholeWords)
-                    {
-                        if ((fileOffset + CQuadWord(off, 0) == CQuadWord(0, 0) ||                                        // beginning of the file
-                             off > 0 && txt[off - 1] != '_' && IsNotAlphaNorNum[txt[off - 1]]) &&                        // not at the start of the buffer and no letter or digit before the pattern
-                            (fileOffset + CQuadWord(off, 0) + CQuadWord(data->SearchData.GetLength(), 0) >= totalSize || // end of the file
-                             (DWORD)(off + data->SearchData.GetLength()) < viewSize &&                                   // not at the end of the buffer
-                                 txt[off + data->SearchData.GetLength()] != '_' &&
-                                 IsNotAlphaNorNum[txt[off + data->SearchData.GetLength()]])) // no letter or digit after the pattern
-                        {
-                            ok = TRUE; // found
-                            break;
-                        }
-                        off++;
-                    }
-                    else
-                    {
-                        ok = TRUE; // found
-                        break;
-                    }
-                }
-                else
-                    break; // not found or terminated
-            }
-            if (!ok && !data->StopSearch) // not found and not interrupted
-            {
-                if (fileOffset + CQuadWord(viewSize, 0) < totalSize &&
-                    CQuadWord(data->SearchData.GetLength() + 1, 0) < CQuadWord(viewSize, 0))
-                {
-                    fileOffset = fileOffset + CQuadWord(viewSize, 0) - CQuadWord(data->SearchData.GetLength() + 1, 0);
-                }
-                else
-                    fileOffset = totalSize; // the pattern cannot be in the file anymore
-            }
-        }
-        return TRUE; // continue searching (unless we are at the end of the file)
+        fileOffset += CQuadWord((DWORD)next, 0); // the next view begins there
+        return TRUE;                             // continue searching (unless we are at the end of the file)
     }
     __except (HandleFileException(GetExceptionInformation(), txt, viewSize))
     {
@@ -1458,7 +1298,7 @@ BOOL TestFileContent(DWORD sizeLow, DWORD sizeHigh, const char* path, CGrepData*
         {
             char buf[MAX_PATH + 100];
             _snprintf_s(buf, _TRUNCATE, LoadStrU8(getLinkFileSizeErr ? IDS_GETLINKTGTFILESIZEERROR : IDS_ERROR_OPENING_FILE2),
-                    GetErrorText(err));
+                        GetErrorText(err));
             SalU8TrimIncompleteTail(buf); // a cut text ends at a whole letter (feature 185)
             FIND_LOG_ITEM log;
             log.Flags = FLI_ERROR;
@@ -1899,7 +1739,7 @@ unsigned GrepThreadFBody(void* ptr)
             int i;
             for (i = 0; i < data->Data->Count; i++)
             {
-                CSalPathBuf path; // UTF-8, long-path capable (feature 004)
+                CSalPathBuf path;                     // UTF-8, long-path capable (feature 004)
                 if (data->Data->At(i)->Dir == NULL || // feature 121: heap (NULL = low memory at Set)
                     !path.Set(data->Data->At(i)->Dir) || !path.AddBackslash())
                 {
