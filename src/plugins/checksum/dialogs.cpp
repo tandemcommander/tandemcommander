@@ -1371,7 +1371,10 @@ MENU_TEMPLATE_ITEM CalculateDialogMenu[] =
     {
         lvi.iSubItem = 2 + id - 1;
         ListView_GetItem(hList, &lvi);
-        SalamanderGeneral->CopyTextToClipboard(checksum, -1, FALSE, NULL);
+        WCHAR* checksumW = SplDisplayTextToWAlloc(checksum); // feature 527: the clipboard gets UTF-16
+        if (checksumW != NULL)
+            SalamanderGeneral->CopyTextToClipboardW(checksumW, -1, FALSE, NULL);
+        free(checksumW);
     }
 
     SalamanderGUI->DestroyMenuPopup(popup);

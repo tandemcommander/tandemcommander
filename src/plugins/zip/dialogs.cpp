@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2023 Open Salamander Authors
+﻿// SPDX-FileCopyrightText: 2023 Open Salamander Authors
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
@@ -1496,8 +1496,8 @@ BOOL CChangeDiskDialog2::OnOK(WORD wNotifyCode, WORD wID, HWND hwndCtl)
     int err;
     if (!SalamanderGeneral->SalGetFullName(FileName, &err, CurrentPath, NULL, U8_MAX_PATH))
     {
-        char buffer[100];
-        SalamanderGeneral->SalMessageBox(Dlg, SalamanderGeneral->GetGFNErrorText(err, buffer, 100),
+        char buffer[SAL_SHORTTEXT_U8]; // feature 527: UTF-8
+        SalamanderGeneral->SalMessageBox(Dlg, SalamanderGeneral->GetGFNErrorTextU8(err, buffer, _countof(buffer)),
                                          LoadStr(IDS_ERROR), MB_OK | MB_ICONERROR);
         return TRUE;
     }
@@ -1734,8 +1734,8 @@ BOOL CChangeDiskDialog3::OnOK(WORD wNotifyCode, WORD wID, HWND hwndCtl)
     int err;
     if (!SalamanderGeneral->SalGetFullName(OldName, &err, CurrentPath, NULL, U8_MAX_PATH))
     {
-        char buffer[100];
-        SalamanderGeneral->SalMessageBox(Dlg, SalamanderGeneral->GetGFNErrorText(err, buffer, 100),
+        char buffer[SAL_SHORTTEXT_U8]; // feature 527: UTF-8
+        SalamanderGeneral->SalMessageBox(Dlg, SalamanderGeneral->GetGFNErrorTextU8(err, buffer, _countof(buffer)),
                                          LoadStr(IDS_ERROR), MB_OK | MB_ICONERROR);
         return TRUE;
     }

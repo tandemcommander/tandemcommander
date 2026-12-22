@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 Pavel Stupka
+﻿// SPDX-FileCopyrightText: 2026 Pavel Stupka
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
@@ -1459,6 +1459,22 @@ void WINAPI CPluginFSInterface::GetAllowedDropEffects(int mode, const char* tgtF
 // used for Salamander standard commands so the two never collide)
 #define CTXCMD_CHOWN 4001
 
+// feature 527: a menu item with a UTF-8 text (the names of the program's commands are UTF-8)
+static void InsertMenuTextU8(HMENU menu, int pos, UINT id, const char* text, UINT state)
+{
+    WCHAR* textW = SplU8ToWAlloc(text);
+    MENUITEMINFOW mi;
+    memset(&mi, 0, sizeof(mi));
+    mi.cbSize = sizeof(mi);
+    mi.fMask = MIIM_FTYPE | MIIM_STRING | MIIM_ID | MIIM_STATE;
+    mi.fType = MFT_STRING;
+    mi.wID = id;
+    mi.dwTypeData = textW != NULL ? textW : const_cast<WCHAR*>(L"");
+    mi.fState = state;
+    InsertMenuItemW(menu, pos, TRUE, &mi);
+    free(textW);
+}
+
 void WINAPI CPluginFSInterface::ContextMenu(const char* fsName, HWND parent, int menuX, int menuY, int type,
                                             int panel, int selectedFiles, int selectedDirs)
 {
@@ -1475,14 +1491,14 @@ void WINAPI CPluginFSInterface::ContextMenu(const char* fsName, HWND parent, int
         return;
 
     MENUITEMINFO mi;
-    char nameBuf[200];
+    char nameBuf[SAL_SHORTTEXT_U8];
     BOOL isFocusedDir = FALSE;
     SalamanderGeneral->GetPanelFocusedItem(panel, &isFocusedDir);
 
     int i = 0;
     int index = 0, salCmd = 0, type2 = sctyUnknown, lastType = sctyUnknown;
     BOOL enabled = FALSE;
-    while (SalamanderGeneral->EnumSalamanderCommands(&index, &salCmd, nameBuf, sizeof(nameBuf), &enabled, &type2))
+    while (SalamanderGeneral->EnumSalamanderCommandsU8(&index, &salCmd, nameBuf, sizeof(nameBuf), &enabled, &type2))
     {
         if (!enabled || salCmd == SALCMD_OPEN || // "open" is not useful here (dirs open by Enter)
             (type2 == sctyForFocusedFile && isFocusedDir) ||
@@ -1498,20 +1514,10 @@ void WINAPI CPluginFSInterface::ContextMenu(const char* fsName, HWND parent, int
             InsertMenuItem(menu, i++, TRUE, &mi);
         }
         lastType = type2;
-        memset(&mi, 0, sizeof(mi));
-        mi.cbSize = sizeof(mi);
-        mi.fMask = MIIM_TYPE | MIIM_ID | MIIM_STATE;
-        mi.fType = MFT_STRING;
-        mi.wID = salCmd + 5000;
-        mi.dwTypeData = nameBuf;
-        mi.cch = (UINT)strlen(nameBuf);
-        mi.fState = MFS_ENABLED;
-        InsertMenuItem(menu, i++, TRUE, &mi);
+        InsertMenuTextU8(menu, i++, salCmd + 5000, nameBuf, MFS_ENABLED);
     }
 
     // our own Change Owner/Group item (after a separator)
-    char chownItem[200];
-    lstrcpynA(chownItem, LoadStr(IDS_MENU_CHOWN), sizeof(chownItem));
     if (i > 0)
     {
         memset(&mi, 0, sizeof(mi));
@@ -1520,15 +1526,7 @@ void WINAPI CPluginFSInterface::ContextMenu(const char* fsName, HWND parent, int
         mi.fType = MFT_SEPARATOR;
         InsertMenuItem(menu, i++, TRUE, &mi);
     }
-    memset(&mi, 0, sizeof(mi));
-    mi.cbSize = sizeof(mi);
-    mi.fMask = MIIM_TYPE | MIIM_ID | MIIM_STATE;
-    mi.fType = MFT_STRING;
-    mi.wID = CTXCMD_CHOWN;
-    mi.dwTypeData = chownItem;
-    mi.cch = (UINT)strlen(chownItem);
-    mi.fState = MFS_ENABLED;
-    InsertMenuItem(menu, i++, TRUE, &mi);
+    InsertMenuTextU8(menu, i++, CTXCMD_CHOWN, LoadStrU8(IDS_MENU_CHOWN), MFS_ENABLED);
 
     DWORD cmd = TrackPopupMenuEx(menu, TPM_RETURNCMD | TPM_LEFTALIGN | TPM_RIGHTBUTTON,
                                  menuX, menuY, parent, NULL);

@@ -378,9 +378,9 @@ void CConnectDialog::AddVolumeDetails(const char* root, const char* volumeName, 
     SetVolumeListSubItem(hList, item, 1, volumeName);
     SetVolumeListSubItem(hList, item, 2, volumeFS);
 
-    char buf[150];
-    SetVolumeListSubItem(hList, item, 3, bytesTotal != CQuadWord(-1, -1) ? SalamanderGeneral->PrintDiskSize(buf, bytesTotal, 0) : "");
-    SetVolumeListSubItem(hList, item, 4, bytesFree != CQuadWord(-1, -1) ? SalamanderGeneral->PrintDiskSize(buf, bytesFree, 0) : "");
+    char buf[SAL_SHORTTEXT_U8]; // feature 527: the sizes are UTF-8
+    SetVolumeListSubItem(hList, item, 3, bytesTotal != CQuadWord(-1, -1) && SalamanderGeneral->PrintDiskSizeU8(buf, _countof(buf), bytesTotal, 0) ? buf : "");
+    SetVolumeListSubItem(hList, item, 4, bytesFree != CQuadWord(-1, -1) && SalamanderGeneral->PrintDiskSizeU8(buf, _countof(buf), bytesFree, 0) ? buf : "");
 
     char buf2[15];
     buf2[0] = 0;

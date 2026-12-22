@@ -1696,6 +1696,7 @@ CExifDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             case IDC_IMGEXIF_COPY:
             {
                 const char* text = Items[(int)GetFocusedItemLParam()].Value;
+                // code-page content: a value stored in the picture file, as the list shows it
                 SalamanderGeneral->CopyTextToClipboard(text, (int)strlen(text), FALSE, HWindow);
                 return 0;
             }
@@ -1851,11 +1852,11 @@ void CCopyToDlg::Validate(CTransferInfo& ti)
     int errTextID;
     if (!SalGetFullName(path, &errTextID, srcDir))
     {
-        TCHAR errBuf[MAX_PATH] = _T("");
+        char errBuf[SAL_SHORTTEXT_U8] = ""; // feature 527: UTF-8
         if (errTextID == GFN_EMPTYNAMENOTALLOWED)
-            _tcscpy(errBuf, LoadStr(IDS_SPECIFYPATH)); // provide a more intuitive message for an empty string
+            SplU8CopyTrunc(errBuf, _countof(errBuf), LoadStrU8(IDS_SPECIFYPATH)); // provide a more intuitive message for an empty string
         else
-            SalamanderGeneral->GetGFNErrorText(errTextID, errBuf, MAX_PATH);
+            SalamanderGeneral->GetGFNErrorTextU8(errTextID, errBuf, _countof(errBuf));
         SalamanderGeneral->SalMessageBox(HWindow, errBuf, LoadStr(IDS_ERRORTITLE),
                                          MB_OK | MB_ICONEXCLAMATION);
         ti.ErrorOn(COPYTO_EL_ID[line]);

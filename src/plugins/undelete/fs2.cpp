@@ -1835,14 +1835,14 @@ void CPluginFSInterface::ContextMenu(const char* fsName, HWND parent, int menuX,
         return;
 
     // insert Salamander commands
-    char cmdName[300];
+    char cmdName[SAL_SHORTTEXT_U8]; // feature 527: UTF-8
     int salIndex = 0;
     int index = 0;
     int salCmd;
     BOOL enabled;
     int type2;
     int lastType = sctyUnknown;
-    while (SalamanderGeneral->EnumSalamanderCommands(&salIndex, &salCmd, cmdName, _countof(cmdName), &enabled, &type2))
+    while (SalamanderGeneral->EnumSalamanderCommandsU8(&salIndex, &salCmd, cmdName, _countof(cmdName), &enabled, &type2))
     {
         if (!enabled || salCmd == SALCMD_OPEN || salCmd == SALCMD_REFRESH || salCmd == SALCMD_DISCONNECT)
             continue;
