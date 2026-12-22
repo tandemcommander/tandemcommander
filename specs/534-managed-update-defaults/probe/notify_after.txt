@@ -1,0 +1,34 @@
+﻿Feature 534 probe, 2026-12-22T23:55:09, exe D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe, registry backup C:\Users\pavel\AppData\Local\Temp\tc534_backup.reg
+--- group C
+C1         offer  PASS        ALLUSERS 10: form offer, asset requests 1, level enabled True, tandemcommander-0.2.0-x64-setup.exe
+C2         offer  PASS        CURRENTUSER 00: form offer, asset requests 1, level enabled True, tandemcommander-0.2.0-x64-setup.exe
+--- group N
+N0         window PASS        ALLUSERS 00 level 0: Download False, Download & Install False, default 2, hint "Tandem Commander does not update itself on this computer. New versions are installed by the computer's administrator."
+N0         level  PASS        level enabled False, selected 0, stored 0
+N0         nothing PASS        asset requests 0, no files, nothing started, no arm, opened ""
+N1         window PASS        ALLUSERS 00 level 1: Download False, Download & Install False, default 2, hint "Tandem Commander does not update itself on this computer. New versions are installed by the computer's administrator."
+N1         level  PASS        level enabled False, selected 1, stored 1
+N1         nothing PASS        asset requests 0, no files, nothing started, no arm, opened ""
+N2         window PASS        ALLUSERS 00 level 2: Download False, Download & Install False, default 2, hint "Tandem Commander does not update itself on this computer. New versions are installed by the computer's administrator."
+N2         level  PASS        level enabled False, selected 2, stored 2
+N2         nothing PASS        asset requests 0, no files, nothing started, no arm, opened ""
+--- group M
+M1         window PASS        ALLUSERS 11 level 1: Download False, Download & Install False, default 2, hint "Tandem Commander does not update itself on this computer. New versions are installed by the computer's administrator."
+M1         level  PASS        level enabled False, selected 1, stored 1
+M1         nothing PASS        asset requests 0, no files, nothing started, no arm, opened ""
+M2         window PASS        CURRENTUSER 01 level 2: Download False, Download & Install False, default 2, hint "Tandem Commander does not update itself on this computer. New versions are installed by the computer's administrator."
+M2         level  PASS        level enabled False, selected 2, stored 2
+M2         nothing PASS        asset requests 0, no files, nothing started, no arm, opened ""
+--- group T
+T1         window PASS        ALLUSERS 00 level 1: Download False, Download & Install False, default 2, hint "Tandem Commander does not update itself on this computer. New versions are installed by the computer's administrator."
+T1         level  PASS        level enabled False, selected 1, stored 1
+T1         nothing PASS        asset requests 0, no files, nothing started, no arm, opened ""
+--- group S
+S0         control PASS        an administrator: the plan is completed at the start: now|"C:\Users\pavel\AppData\Local\Tandem Commander\Updates\tandemcommander-0.2.0-x64-setup.exe" /SP- /SILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS /RESTARTAPPLICATIONS /ALLUSERS /LOG="C:\Users\pavel\AppData\Local\Tandem Commander\Updates\setup-0.2.0.log"
+S1         inert  PASS        a standard user: nothing started; arm 0.2.0 source 1 test 0 launches 0 confirmed 0; tandemcommander-0.2.0-x64-setup.exe
+S2         reached PASS        the version was reached: nothing started; no arm; no files
+--- group B
+B1         about  PASS        host 00: the link opened "https://github.com/tandemcommander/tandemcommander/releases/tag/v0.2.0"
+B0         about  PASS        host 10: the link opened "https://github.com/tandemcommander/tandemcommander/releases/download/v0.2.0/tandemcommander-0.2.0-x64-setup.exe"
+Registry: restored; identical=True; SHA-256 before 00D5C69D791DF47F84F3575CCEA497DFF1419B102E158F17E3140DE46F1FA385 / after 00D5C69D791DF47F84F3575CCEA497DFF1419B102E158F17E3140DE46F1FA385
+TOTAL: 25 PASS, 0 FAIL, 0 NOT DRIVEN; registry restored: True

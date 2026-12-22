@@ -28,6 +28,6 @@
 
 ## Phase 6: Polish
 
-- [ ] T012 Encoding guard, `build.cmd full`, saltests, probe of feature 442, `fix-log.md`
+- [X] T012 Encoding guard, `build.cmd full`, saltests, probe of feature 442, `fix-log.md`
 
 T001 before T002; T002 before T003-T005; T008-T011 are independent.

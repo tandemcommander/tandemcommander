@@ -53,4 +53,14 @@ The installer's own message is in `[CustomMessages]` for the eight languages.
 
 ## Checks
 
-(filled below)
+- `build.cmd full` (Debug): exit 0, 198 language modules. `saltests`: 776,608 checks, 0 failed.
+- `tools/check_encoding.py --strict`: TOTAL 0. `translate.slt --verify`: 306 files byte-exact.
+- `probe/notify534_probe.ps1` (hidden desktop, `notify_after.txt`): 25 PASS, 0 FAIL; the registry restored identical.
+  Captures of the notification and the About box (light theme) looked at: nothing cut, no gap; not committed.
+- `probe/downgrade534_probe.ps1` with the new installer script (`downgrade_after.txt`): 0 FAIL, D1-D8 in 8 languages.
+- Regression: 442's probe 7 PASS (`level442_after.txt`), 422's probe 61 PASS (`install422_after.txt`), the same
+  counts as before this feature.
+- NOT DRIVEN, owed to a person: the refusal of an all-users installer (needs elevation), a real standard user, a
+  real session host. The probes set those facts through the Debug seam.
+
+## Review
