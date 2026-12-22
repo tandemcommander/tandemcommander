@@ -1,16 +1,16 @@
 ---
 title: Managed installs: notify-only updates, no MSI self-update, no silent downgrade
 type: improvement
-status: open
+status: in-progress
 severity: 4
 area: enterprise
 source: manual
 who: agent
 created: 2026-12-13
 updated: 2026-12-22
-verified: -
+verified: 2026-12-22 9ea4856fd
 effort: M
-feature: -
+feature: 534
 related: []
 depends-on: []
 reason: -
@@ -71,3 +71,5 @@ A.
 - 2026-12-21 — rewritten for option A
 - 2026-12-21 — maintainer decisions 2026-12-20: never split, ten attempts
 - 2026-12-22 — related item security-policy-and-private-vulnerability-reporting done in feature 533
+- 2026-12-22 — verified at 9ea4856fd: a probe installer 0.9.0 silently replaced 0.10.0 (exit 0); UpdInstall_IsEligible has no administrator or multi-session check
+- 2026-12-22 — run started, feature 534

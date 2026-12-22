@@ -1,0 +1,18 @@
+﻿D1         PASS  fresh 0.9.0: exit 0, installed 0.9.0/0.9.0
+D2         PASS  update to 0.10.0: exit 0, installed 0.10.0/0.10.0
+D3         FAIL  silent downgrade: exit 0, installed 0.9.0/0.9.0, window '', log ''
+D4         FAIL  without /SUPPRESSMSGBOXES: exit 0, installed 0.9.0/0.9.0, window ''
+D5         PASS  same version again: exit 0, installed 0.10.0/0.10.0
+D6 english FAIL  exit TIMEOUT, installed 0.10.0/0.10.0, 'UAC_InputIndicatorOverlayWnd|'
+D6 czech   FAIL  exit TIMEOUT, installed 0.10.0/0.10.0, 'UAC_InputIndicatorOverlayWnd|'
+D6 dutch   FAIL  exit TIMEOUT, installed 0.10.0/0.10.0, 'UAC_InputIndicatorOverlayWnd|'
+D6 french  FAIL  exit TIMEOUT, installed 0.10.0/0.10.0, 'UAC_InputIndicatorOverlayWnd|'
+D6 german  FAIL  exit TIMEOUT, installed 0.10.0/0.10.0, 'UAC_InputIndicatorOverlayWnd|'
+D6 hungarian FAIL  exit TIMEOUT, installed 0.10.0/0.10.0, 'UAC_InputIndicatorOverlayWnd|'
+D6 slovak  FAIL  exit TIMEOUT, installed 0.10.0/0.10.0, 'UAC_InputIndicatorOverlayWnd|'
+D6 spanish FAIL  exit TIMEOUT, installed 0.10.0/0.10.0, 'UAC_InputIndicatorOverlayWnd|'
+D6 all     FAIL  1 different texts
+D7         PASS  program file gone: exit 0, installed 0.9.0/0.9.0, log ''
+D8         PASS  after an uninstall: exit 0, installed 0.9.0/0.9.0
+N1         NOT DRIVEN  the same for an installation for all users (needs elevation)
+TOTAL: 11 FAIL
