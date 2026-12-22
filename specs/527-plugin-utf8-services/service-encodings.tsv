@@ -1,0 +1,377 @@
+header	class	method	param_or_result	direction	encoding	note	evidence
+spl_gen.h	CSalamanderVarStrEntry	-	Name	in	bytes	variable name, compared as bytes with the names in the text (ASCII in practice)	src/salamdr2.cpp:895
+spl_gen.h	CSalamanderVarStrEntry	-	Execute (FSalamanderVarStrGetValue return value)	out	bytes	text returned by the plug-in is copied into the result as is; its encoding becomes the encoding of the result (UTF-8 for names)	src/salamdr2.cpp:895
+spl_gen.h	CSalamanderPluginViewerData	-	FileName	in	utf8	opened and moved by the wide wrappers	src/zip.cpp:2605
+spl_gen.h	CSalamanderPluginInternalViewerData	-	Caption	in	utf8-or-cp	viewer title; stored as is, shortened as UTF-8	src/viewer3.cpp:67
+spl_gen.h	MSGBOXEX_PARAMS	-	Text, Caption	in	utf8-or-cp	each decided on its own; a text composed of code-page and UTF-8 parts is shown whole through the code page	src/msgbox.cpp:445
+spl_gen.h	MSGBOXEX_PARAMS	-	CheckBoxText (check box text, and the hint label)	in	cp	SalAcpToWDisplayAlloc: UTF-8 is never tried, a UTF-8 name shows as mojibake (exception: a system whose code page is UTF-8)	src/msgbox.cpp:527
+spl_gen.h	MSGBOXEX_PARAMS	-	CheckBoxText (hint text after the second TAB, MSGBOXEX_HINT)	in	utf8-or-cp	goes to CHyperLink::SetActionShowHint, other rule than its label	src/msgbox.cpp:506
+spl_gen.h	MSGBOXEX_PARAMS	-	AliasBtnNames	in	utf8-or-cp	each button name on its own	src/msgbox.cpp:905
+spl_gen.h	MSGBOXEX_PARAMS	-	URLText	in	utf8-or-cp		src/msgbox.cpp:456
+spl_gen.h	MSGBOXEX_PARAMS	-	URL	in	utf8	opened strictly as UTF-8 (not UTF-8: error 2); shown and copied as utf8-or-cp	src/gui.cpp:1332
+spl_gen.h	SalPluginOperationFromDisk	-	sourcePath (callback argument)	out	utf8	see also SalEnumSelection2	src/zip.cpp:3624
+spl_gen.h	SGP_IsTheSamePathF	-	path1, path2 (callback arguments)	out	utf8	pieces of the paths given to SalSplitGeneralPath	src/salamdr5.cpp:1126
+spl_gen.h	CSalamanderBMSearchData	Set	pattern	in	cp-table	bytes when sfCaseSensitive is set; otherwise lower-cased by the LowerCase table	src/common/moore.cpp:146
+spl_gen.h	CSalamanderBMSearchData	GetPattern	result	out	cp-table	the stored pattern: the caller's bytes, lower-cased by the table without case sensitivity	src/zip.cpp:3650
+spl_gen.h	CSalamanderBMSearchData	SearchForward, SearchBackward	text	in	bytes	content; compared through the case table when the search ignores case	src/zip.cpp:3654
+spl_gen.h	CSalamanderREGEXPSearchData	Set	pattern	in	cp-table	byte regular expression; lower-cased by the LowerCase table without case sensitivity	src/common/regexp.cpp:138
+spl_gen.h	CSalamanderREGEXPSearchData	GetPattern	result	out	bytes	unverified: original or lower-cased form	src/zip.cpp:3688
+spl_gen.h	CSalamanderREGEXPSearchData	GetLastErrorText	result	out	cp	LoadStr(IDS_REGEXPERROR...)	src/viewer2.cpp:470
+spl_gen.h	CSalamanderREGEXPSearchData	SetLine	start, end	in	cp-table	content; lower-cased by the table without case sensitivity, otherwise bytes	src/common/regexp.cpp:215
+spl_gen.h	CSalamanderMaskGroup	SetMasksString	masks	in	utf8-or-cp	stored as is; the meaning is decided at each comparison	src/masks.cpp:338
+spl_gen.h	CSalamanderMaskGroup	GetMasksString	buffer	out	bytes	exactly the bytes given to SetMasksString	src/zip.cpp:3922
+spl_gen.h	CSalamanderMaskGroup	AgreeMasks	fileName, fileExt	in	utf8-or-cp	UTF-8 compared wide with NFC when both sides are UTF-8, otherwise as bytes; a plain *.ext mask is compared by the LowerCase table (StrICmp, masks.cpp:647), so a non-ASCII extension ignores case only in the code page	src/masks.cpp:653
+spl_gen.h	CSalamanderPNGAbstract	LoadPNGBitmap	lpBitmapName	in	ascii	resource name or MAKEINTRESOURCE	src/zip.cpp:4771
+spl_gen.h	CSalamanderPasswordManagerAbstract	EncryptPassword	plainPassword	in	bytes	encoding belongs to the plug-in	src/pwdmngr.cpp:728
+spl_gen.h	CSalamanderPasswordManagerAbstract	DecryptPassword	plainPassword	out	bytes	the bytes given to EncryptPassword	src/pwdmngr.cpp:848
+spl_gen.h	CSalamanderGeneralAbstract	ShowMessageBox	text, title	in	utf8-or-cp	as MSGBOXEX_PARAMS Text and Caption	src/zip.cpp:516
+spl_gen.h	CSalamanderGeneralAbstract	SalMessageBox	lpText, lpCaption	in	utf8-or-cp	as MSGBOXEX_PARAMS Text and Caption	src/msgbox.cpp:445
+spl_gen.h	CSalamanderGeneralAbstract	SalMessageBoxEx	params	in	utf8-or-cp	see MSGBOXEX_PARAMS: CheckBoxText is cp, URL utf8	src/msgbox.cpp:1260
+spl_gen.h	CSalamanderGeneralAbstract	DialogError	fileName, error	in	utf8-or-cp		src/dialogs.cpp:1601
+spl_gen.h	CSalamanderGeneralAbstract	DialogError	title	in	cp	SetWindowText (A call): a UTF-8 title is shown as mojibake	src/dialogs.cpp:1598
+spl_gen.h	CSalamanderGeneralAbstract	DialogOverwrite	fileName1, fileData1, fileName2, fileData2	in	utf8-or-cp		src/dialogs.cpp:1723
+spl_gen.h	CSalamanderGeneralAbstract	DialogQuestion	fileName, question	in	utf8-or-cp		src/dialogs.cpp:1771
+spl_gen.h	CSalamanderGeneralAbstract	DialogQuestion	title	in	cp	SetWindowText (A call): a UTF-8 title is shown as mojibake	src/dialogs.cpp:1768
+spl_gen.h	CSalamanderGeneralAbstract	CheckAndCreateDirectory	dir	in	utf8		src/salamdr3.cpp:1525
+spl_gen.h	CSalamanderGeneralAbstract	CheckAndCreateDirectory	errBuf	out	utf8	exception: only for a path over SAL_MAX_PATH_UTF8 the text is LoadStr, code page (salamdr3.cpp:1540)	src/salamdr3.cpp:1347
+spl_gen.h	CSalamanderGeneralAbstract	CheckAndCreateDirectory	firstCreatedDir	out	utf8		src/salamdr3.cpp:1722
+spl_gen.h	CSalamanderGeneralAbstract	TestFreeSpace	path	in	utf8-or-cp	as SalGetDiskFreeSpace	src/zip.cpp:7058
+spl_gen.h	CSalamanderGeneralAbstract	TestFreeSpace	messageTitle	in	utf8-or-cp	message box caption	src/zip.cpp:7070
+spl_gen.h	CSalamanderGeneralAbstract	GetDiskFreeSpace	path	in	utf8-or-cp	not UTF-8: the code-page Windows call	src/salamdr2.cpp:1234
+spl_gen.h	CSalamanderGeneralAbstract	SalGetDiskFreeSpace	path	in	utf8-or-cp	not UTF-8: the code-page Windows call	src/salamdr2.cpp:1532
+spl_gen.h	CSalamanderGeneralAbstract	SalGetVolumeInformation	path	in	utf8-or-cp	not UTF-8: the code-page Windows call	src/salamdr2.cpp:1589
+spl_gen.h	CSalamanderGeneralAbstract	SalGetVolumeInformation	rootOrCurReparsePoint	out	utf8		src/salamdr2.cpp:1642
+spl_gen.h	CSalamanderGeneralAbstract	SalGetVolumeInformation	lpVolumeNameBuffer, lpFileSystemNameBuffer	out	utf8	only when the root is not UTF-8 it is code page; a label that does not fit is returned empty	src/salamdr2.cpp:1609
+spl_gen.h	CSalamanderGeneralAbstract	SalGetDriveType	path	in	utf8-or-cp		src/salamdr2.cpp:2009
+spl_gen.h	CSalamanderGeneralAbstract	SalGetTempFileName	path, prefix	in	utf8		src/salamdr3.cpp:310
+spl_gen.h	CSalamanderGeneralAbstract	SalGetTempFileName	tmpName	out	utf8		src/salamdr3.cpp:337
+spl_gen.h	CSalamanderGeneralAbstract	RemoveTemporaryDir	dir	in	utf8		src/salamdr3.cpp:1245
+spl_gen.h	CSalamanderGeneralAbstract	SalMoveFile	srcName, destName	in	utf8	not UTF-8 is refused	src/common/salfileio.cpp:343
+spl_gen.h	CSalamanderGeneralAbstract	ExecuteAssociation	path, name	in	utf8		src/shellsup.cpp:2930
+spl_gen.h	CSalamanderGeneralAbstract	GetTargetDirectory	title, comment, initDir	in	utf8-or-cp	SalLegacyToU8Alloc	src/zip.cpp:3532
+spl_gen.h	CSalamanderGeneralAbstract	GetTargetDirectory	path	out	cp	converted from UTF-8 with best fit and '?' for what the code page cannot hold (the returned path can name another folder); UTF-8 stays only when the conversion does not fit MAX_PATH	src/zip.cpp:3542
+spl_gen.h	CSalamanderGeneralAbstract	PrepareMask	mask, src	inout	utf8-or-cp	SalPrepareMaskU8; its non-UTF-8 branch unverified	src/masks.cpp:25
+spl_gen.h	CSalamanderGeneralAbstract	AgreeMask	filename, mask	in	utf8-or-cp	wide with NFC when both are UTF-8, otherwise as bytes	src/masks.cpp:122
+spl_gen.h	CSalamanderGeneralAbstract	MaskName	buffer (result), name, mask	inout	utf8	SalMaskNameLegacyU8; its behaviour for text that is not UTF-8 unverified	src/masks.cpp:149
+spl_gen.h	CSalamanderGeneralAbstract	PrepareExtMask	mask, src	inout	utf8-or-cp	same function as PrepareMask	src/masks.cpp:25
+spl_gen.h	CSalamanderGeneralAbstract	AgreeExtMask	filename, mask	in	utf8-or-cp	as AgreeMask	src/masks.cpp:122
+spl_gen.h	CSalamanderGeneralAbstract	DupStr	str, result	inout	bytes	copy	src/zip.cpp:920
+spl_gen.h	CSalamanderGeneralAbstract	GetLowerAndUpperCase	lowerCase, upperCase	out	cp-table	the 256-byte case tables of the system code page	src/zip.cpp:925
+spl_gen.h	CSalamanderGeneralAbstract	ToLowerCase	str	inout	cp-table	breaks non-ASCII UTF-8	src/zip.cpp:934
+spl_gen.h	CSalamanderGeneralAbstract	ToUpperCase	str	inout	cp-table	breaks non-ASCII UTF-8	src/zip.cpp:945
+spl_gen.h	CSalamanderGeneralAbstract	StrCmpEx	s1, s2	in	bytes		src/common/str.cpp:502
+spl_gen.h	CSalamanderGeneralAbstract	StrICpy	dest, src	inout	cp-table	copies lower-cased: breaks non-ASCII UTF-8	src/common/str.cpp:122
+spl_gen.h	CSalamanderGeneralAbstract	StrICmp	s1, s2	in	cp-table	UTF-8: only ASCII letters reliably ignore case, distinct names can compare equal	src/common/str.cpp:138
+spl_gen.h	CSalamanderGeneralAbstract	StrICmpEx	s1, s2	in	cp-table	as StrICmp	src/common/str.cpp:383
+spl_gen.h	CSalamanderGeneralAbstract	StrNICmp	s1, s2	in	cp-table	as StrICmp	src/common/str.cpp:224
+spl_gen.h	CSalamanderGeneralAbstract	MemICmp	buf1, buf2	in	cp-table	as StrICmp (the C++ variant is _memicmp)	src/common/str.cpp:310
+spl_gen.h	CSalamanderGeneralAbstract	RegSetStrICmp	s1, s2	in	utf8	ASCII by the locale or StrICmpEx, other text as UTF-8 (SalCompareNamesUTF8); text that is not UTF-8 unverified	src/sort.cpp:17
+spl_gen.h	CSalamanderGeneralAbstract	RegSetStrICmpEx	s1, s2	in	utf8	as RegSetStrICmp	src/sort.cpp:196
+spl_gen.h	CSalamanderGeneralAbstract	RegSetStrCmp	s1, s2	in	utf8	as RegSetStrICmp	src/sort.cpp:211
+spl_gen.h	CSalamanderGeneralAbstract	RegSetStrCmpEx	s1, s2	in	utf8	as RegSetStrICmp	src/sort.cpp:223
+spl_gen.h	CSalamanderGeneralAbstract	GetPanelPath	buffer, archiveOrFS	out	utf8	a plug-in file system path is handed over as its plug-in gave it	src/zip.cpp:1012
+spl_gen.h	CSalamanderGeneralAbstract	GetLastWindowsPanelPath	buffer	out	utf8		src/zip.cpp:1107
+spl_gen.h	CSalamanderGeneralAbstract	GetPluginFSName	buf	out	ascii	names are reduced to a-z A-Z 0-9 _ + - at registration	src/zip.cpp:1896
+spl_gen.h	CSalamanderGeneralAbstract	GetPanelFocusedItem	result (CFileData)	out	utf8		src/zip.cpp:1179
+spl_gen.h	CSalamanderGeneralAbstract	GetPanelItem	result (CFileData)	out	utf8		src/zip.cpp:1209
+spl_gen.h	CSalamanderGeneralAbstract	GetPanelSelectedItem	result (CFileData)	out	utf8		src/zip.cpp:1309
+spl_gen.h	CSalamanderGeneralAbstract	SelectPanelItem	file	in	bytes	found by the address of the item, no text is read	src/zip.cpp:1340
+spl_gen.h	CSalamanderGeneralAbstract	SetPanelFocusedItem	file	in	bytes	found by the address of the item, no text is read	src/zip.cpp:1406
+spl_gen.h	CSalamanderGeneralAbstract	GetFilterFromPanel	masks	out	utf8		src/zip.cpp:1439
+spl_gen.h	CSalamanderGeneralAbstract	NumberToStr	buffer (and result)	out	utf8	ASCII digits, the locale's thousands separator in UTF-8 (no-break space = C2 A0)	src/salamdr1.cpp:3119
+spl_gen.h	CSalamanderGeneralAbstract	PrintDiskSize	buf (and result)	out	mixed	LoadStr unit and plural words (code page) around UTF-8 numbers; the u8 variant of the core is not exported	src/salamdr6.cpp:428
+spl_gen.h	CSalamanderGeneralAbstract	PrintTimeLeft	buf (and result)	out	cp	LoadStr words, plain ASCII digits	src/salamdr6.cpp:561
+spl_gen.h	CSalamanderGeneralAbstract	HasTheSameRootPath	path1, path2	in	cp-table	server and share compared through the LowerCase table	src/salamdr1.cpp:1318
+spl_gen.h	CSalamanderGeneralAbstract	CommonPrefixLength	path1, path2	in	cp-table		src/salamdr1.cpp:1588
+spl_gen.h	CSalamanderGeneralAbstract	PathIsPrefix	prefix, path	in	cp-table		src/salamdr1.cpp:1637
+spl_gen.h	CSalamanderGeneralAbstract	IsTheSamePath	path1, path2	in	cp-table		src/salamdr1.cpp:1567
+spl_gen.h	CSalamanderGeneralAbstract	GetRootPath	root, path	inout	bytes	ASCII separators; cut only at a whole UTF-8 character	src/salamdr1.cpp:1718
+spl_gen.h	CSalamanderGeneralAbstract	CutDirectory	path, cutDir	inout	bytes		src/salamdr1.cpp:1670
+spl_gen.h	CSalamanderGeneralAbstract	SalPathAppend	path, name	inout	bytes		src/salamdr3.cpp:29
+spl_gen.h	CSalamanderGeneralAbstract	SalPathAddBackslash	path	inout	bytes		src/salamdr3.cpp:62
+spl_gen.h	CSalamanderGeneralAbstract	SalPathRemoveBackslash	path	inout	bytes		src/salamdr3.cpp:85
+spl_gen.h	CSalamanderGeneralAbstract	SalPathStripPath	path	inout	bytes		src/salamdr3.cpp:97
+spl_gen.h	CSalamanderGeneralAbstract	SalPathRemoveExtension	path	inout	bytes		src/salamdr3.cpp:109
+spl_gen.h	CSalamanderGeneralAbstract	SalPathAddExtension	path, extension	inout	bytes		src/salamdr3.cpp:133
+spl_gen.h	CSalamanderGeneralAbstract	SalPathRenameExtension	path, extension	inout	bytes		src/salamdr3.cpp:166
+spl_gen.h	CSalamanderGeneralAbstract	SalPathFindFileName	path, result	inout	bytes		src/salamdr3.cpp:202
+spl_gen.h	CSalamanderGeneralAbstract	SalGetFullName	name, curDir, nextFocus	inout	utf8		src/salamdr3.cpp:527
+spl_gen.h	CSalamanderGeneralAbstract	GetGFNErrorText	buf (and result)	out	cp	LoadStr; differs from GetErrorText	src/zip.cpp:1653
+spl_gen.h	CSalamanderGeneralAbstract	GetErrorText	buf (and result)	out	utf8	only when FormatMessageW fails is the code-page system text used	src/zip.cpp:1696
+spl_gen.h	CSalamanderGeneralAbstract	FocusNameInPanel	path, name	in	utf8		src/zip.cpp:2155
+spl_gen.h	CSalamanderGeneralAbstract	ChangePanelPath	path, suggestedFocusName	in	utf8		src/zip.cpp:2189
+spl_gen.h	CSalamanderGeneralAbstract	ChangePanelPathToDisk	path, suggestedFocusName	in	utf8		src/zip.cpp:2213
+spl_gen.h	CSalamanderGeneralAbstract	ChangePanelPathToArchive	archive, archivePath, suggestedFocusName	in	utf8		src/zip.cpp:2236
+spl_gen.h	CSalamanderGeneralAbstract	ChangePanelPathToPluginFS	fsUserPart, suggestedFocusName	in	utf8	passed on to the plug-in's ChangePath	src/zip.cpp:2260
+spl_gen.h	CSalamanderGeneralAbstract	ChangePanelPathToPluginFS	fsName	in	ascii		src/zip.cpp:2260
+spl_gen.h	CSalamanderGeneralAbstract	ChangePanelPathToDetachedFS	suggestedFocusName	in	utf8		src/zip.cpp:2287
+spl_gen.h	CSalamanderGeneralAbstract	DuplicateAmpersands	buffer	inout	bytes	when the buffer is short the cut can split a UTF-8 character	src/salamdr3.cpp:1919
+spl_gen.h	CSalamanderGeneralAbstract	RemoveAmpersands	text	inout	bytes		src/salamdr3.cpp:1962
+spl_gen.h	CSalamanderGeneralAbstract	ValidateVarString	varText	in	bytes	ASCII syntax; an unknown variable name is shown as UTF-8	src/salamdr2.cpp:1211
+spl_gen.h	CSalamanderGeneralAbstract	ExpandVarString	varText	in	bytes	names of environment variables are read as UTF-8	src/salamdr2.cpp:983
+spl_gen.h	CSalamanderGeneralAbstract	ExpandVarString	buffer	out	utf8	environment values are UTF-8 (SalGetEnvVarU8); the rest are the bytes of varText and of the callbacks, so code-page input gives a mix	src/salamdr2.cpp:993
+spl_gen.h	CSalamanderGeneralAbstract	EnumInstalledModules	module	out	mixed	the program folder from GetModuleFileNameA (code page) + "plugins\" + the stored plug-in name in UTF-8; a plug-in with an absolute path is UTF-8 whole (plugins2.cpp:3633)	src/plugins2.cpp:3618
+spl_gen.h	CSalamanderGeneralAbstract	EnumInstalledModules	version	out	utf8	normalized at SetBasicPluginData	src/plugins2.cpp:3638
+spl_gen.h	CSalamanderGeneralAbstract	CopyTextToClipboard	text	in	cp	CF_TEXT gets the bytes, CF_UNICODETEXT is made by CP_ACP: UTF-8 becomes mojibake	src/salamdr4.cpp:1043
+spl_gen.h	CSalamanderGeneralAbstract	CopyTextToClipboardW	text	in	utf16		src/salamdr4.cpp:1195
+spl_gen.h	CSalamanderGeneralAbstract	SetPluginBugReportInfo	message, email	in	bytes	stored only, no reader of the two values was found in src/*.cpp	src/zip.cpp:2119
+spl_gen.h	CSalamanderGeneralAbstract	IsPluginInstalled	pluginSPL	in	cp-table	suffix of a UTF-8 path compared by StrNICmp; right for ASCII names	src/plugins2.cpp:2041
+spl_gen.h	CSalamanderGeneralAbstract	ViewFileInPluginViewer	pluginData, rootTmpPath, fileNameInCache	in	utf8		src/zip.cpp:2644
+spl_gen.h	CSalamanderGeneralAbstract	ViewFileInPluginViewer	pluginSPL	in	cp-table	as IsPluginInstalled (lookup by suffix, unverified for this caller)	src/plugins2.cpp:2041
+spl_gen.h	CSalamanderGeneralAbstract	PostChangeOnPathNotification	path	in	utf8		src/zip.cpp:2901
+spl_gen.h	CSalamanderGeneralAbstract	SalCheckPath	path	in	utf8		src/salamdr5.cpp:342
+spl_gen.h	CSalamanderGeneralAbstract	SalCheckAndRestorePath	path	in	utf8		src/salamdr5.cpp:652
+spl_gen.h	CSalamanderGeneralAbstract	SalCheckAndRestorePathWithCut	path	inout	utf8		src/salamdr5.cpp:712
+spl_gen.h	CSalamanderGeneralAbstract	SalParsePath	path, secondPart, nextFocus, curPath, curArchivePath	inout	utf8		src/salamdr5.cpp:771
+spl_gen.h	CSalamanderGeneralAbstract	SalParsePath	errorTitle	in	utf8-or-cp	message box caption	src/salamdr5.cpp:1022
+spl_gen.h	CSalamanderGeneralAbstract	SalSplitWindowsPath	path, secondPart, dirName, curDiskPath, mask	inout	utf8		src/salamdr5.cpp:1029
+spl_gen.h	CSalamanderGeneralAbstract	SalSplitWindowsPath	title, errorTitle	in	utf8-or-cp	message box captions	src/salamdr5.cpp:1091
+spl_gen.h	CSalamanderGeneralAbstract	SalSplitGeneralPath	path, afterRoot, secondPart, dirName, curPath, mask, newDirs	inout	utf8		src/salamdr5.cpp:1126
+spl_gen.h	CSalamanderGeneralAbstract	SalSplitGeneralPath	title, errorTitle	in	utf8-or-cp	message box captions	src/salamdr5.cpp:1187
+spl_gen.h	CSalamanderGeneralAbstract	SalRemovePointsFromPath	afterRoot	inout	bytes		src/salamdr3.cpp:433
+spl_gen.h	CSalamanderGeneralAbstract	GetConfigParameter	buffer (SALCFG_INFOLINECONTENT, SALCFG_RECYCLEBINMASKS, SALCFG_IFPATHISINACCESSIBLEGOTO)	out	utf8	as stored in the core's configuration	src/zip.cpp:3189
+spl_gen.h	CSalamanderGeneralAbstract	GetConfigParameter	buffer (SALCFG_VIEWERFONT, LOGFONT.lfFaceName)	out	cp	LOGFONTA structure; encoding of the face name unverified (Windows A structure)	src/zip.cpp:3229
+spl_gen.h	CSalamanderGeneralAbstract	AlterFileName	tgtName, srcName	inout	utf8	case by the wide rule since SalAlterFileNameU8; text that is not UTF-8 unverified	src/salamdr2.cpp:2285
+spl_gen.h	CSalamanderGeneralAbstract	CreateSafeWaitWindow	message	in	utf8-or-cp		src/dialogs3.cpp:2999
+spl_gen.h	CSalamanderGeneralAbstract	CreateSafeWaitWindow	caption	in	cp	window created with CWindow::CreateEx (A call), no UTF-8 test	src/dialogs3.cpp:2879
+spl_gen.h	CSalamanderGeneralAbstract	SetSafeWaitWindowText	message	in	utf8-or-cp		src/dialogs3.cpp:2999
+spl_gen.h	CSalamanderGeneralAbstract	GetFileFromCache	uniqueFileName	in	bytes	key; compared by the cache (exact comparison unverified)	src/zip.cpp:3312
+spl_gen.h	CSalamanderGeneralAbstract	GetFileFromCache	tmpName	out	utf8		src/zip.cpp:3312
+spl_gen.h	CSalamanderGeneralAbstract	MoveFileToCache	uniqueFileName	in	bytes	key	src/zip.cpp:3351
+spl_gen.h	CSalamanderGeneralAbstract	MoveFileToCache	nameInCache, rootTmpPath, newFileName	in	utf8		src/zip.cpp:3351
+spl_gen.h	CSalamanderGeneralAbstract	RemoveOneFileFromCache	uniqueFileName	in	bytes	key	src/zip.cpp:3402
+spl_gen.h	CSalamanderGeneralAbstract	RemoveFilesFromCache	fileNamesRoot	in	bytes	key prefix	src/zip.cpp:3413
+spl_gen.h	CSalamanderGeneralAbstract	EnumConversionTables	name	out	convert-cfg	bytes of convert.cfg; the two built-in fallback names are LoadStr (codetbl.cpp:415)	src/codetbl.cpp:786
+spl_gen.h	CSalamanderGeneralAbstract	EnumConversionTables	table	out	bytes	256-byte table	src/codetbl.cpp:788
+spl_gen.h	CSalamanderGeneralAbstract	GetConversionTable	table	out	bytes	256-byte table	src/zip.cpp:3436
+spl_gen.h	CSalamanderGeneralAbstract	GetConversionTable	conversion	in	convert-cfg	the UTF-8 spelling of a name is accepted as well	src/codetbl.cpp:855
+spl_gen.h	CSalamanderGeneralAbstract	GetWindowsCodePage	codePage	out	convert-cfg	without the item in convert.cfg it is LoadStr(IDS_VIEWERANSICODEPAGE), code page (codetbl.cpp:401)	src/codetbl.cpp:931
+spl_gen.h	CSalamanderGeneralAbstract	RecognizeFileType	pattern	in	bytes	file content	src/salamdr5.cpp:1369
+spl_gen.h	CSalamanderGeneralAbstract	RecognizeFileType	codePage	out	convert-cfg		src/codetbl.cpp:934
+spl_gen.h	CSalamanderGeneralAbstract	IsANSIText	text	in	bytes	only control characters are tested	src/zip.cpp:3480
+spl_gen.h	CSalamanderGeneralAbstract	EnumSalamanderCommands	nameBuf	out	cp	LoadStr	src/zip.cpp:3819
+spl_gen.h	CSalamanderGeneralAbstract	GetSalamanderCommand	nameBuf	out	cp	LoadStr	src/zip.cpp:3777
+spl_gen.h	CSalamanderGeneralAbstract	LookForSubTexts	text	inout	bytes	ASCII '<' '>' '\\' only	src/salamdr4.cpp:721
+spl_gen.h	CSalamanderGeneralAbstract	ExpandPluralString	buffer, format	inout	bytes	the result has the encoding of the format	src/salamdr4.cpp:415
+spl_gen.h	CSalamanderGeneralAbstract	ExpandPluralFilesDirs	buffer	out	cp	LoadStr words (u8 default FALSE), numbers by %d without separators	src/salamdr4.cpp:636
+spl_gen.h	CSalamanderGeneralAbstract	ExpandPluralBytesFilesDirs	buffer	out	utf8	u8 = TRUE since feature 157	src/zip.cpp:4075
+spl_gen.h	CSalamanderGeneralAbstract	GetCommonFSOperSourceDescr	sourceDescr	out	utf8	since feature 134	src/zip.cpp:4151
+spl_gen.h	CSalamanderGeneralAbstract	GetCommonFSOperSourceDescr	fileOrDirName	in	utf8		src/zip.cpp:4131
+spl_gen.h	CSalamanderGeneralAbstract	AddStrToStr	dstStr, srcStr	inout	bytes	a cut for a short buffer can split a UTF-8 character	src/fileswn9.cpp:2306
+spl_gen.h	CSalamanderGeneralAbstract	SalIsValidFileNameComponent	fileNameComponent	in	utf8	length by the UTF-16 rule	src/salamdr5.cpp:1799
+spl_gen.h	CSalamanderGeneralAbstract	SalMakeValidFileNameComponent	fileNameComponent	inout	utf8	cut at a whole character	src/salamdr5.cpp:1886
+spl_gen.h	CSalamanderGeneralAbstract	GetNextFileNameForViewer	lastFileName, fileName	inout	utf8	a plug-in built before 107 gets only names that fit MAX_PATH	src/salamdr6.cpp:251
+spl_gen.h	CSalamanderGeneralAbstract	GetPreviousFileNameForViewer	lastFileName, fileName	inout	utf8	as GetNextFileNameForViewer	src/salamdr6.cpp:262
+spl_gen.h	CSalamanderGeneralAbstract	IsFileNameForViewerSelected	lastFileName	in	utf8		src/salamdr6.cpp:273
+spl_gen.h	CSalamanderGeneralAbstract	SetSelectionOnFileNameForViewer	lastFileName	in	utf8		src/salamdr6.cpp:281
+spl_gen.h	CSalamanderGeneralAbstract	GetStdHistoryValues	historyArr	out	utf8		src/zip.cpp:4350
+spl_gen.h	CSalamanderGeneralAbstract	AddValueToStdHistoryValues	historyArr, value	inout	utf8	stored as is; without case sensitivity duplicates are found by StrICmp (cp-table)	src/salamdr6.cpp:365
+spl_gen.h	CSalamanderGeneralAbstract	LoadComboFromStdHistoryValues	historyArr	in	utf8-or-cp		src/salamdr6.cpp:395
+spl_gen.h	CSalamanderGeneralAbstract	PostOpenUnpackDlgForThisPlugin	unpackMask	in	utf8	stored as is, shown by the Unpack dialog; how the dialog shows other text is unverified	src/zip.cpp:4519
+spl_gen.h	CSalamanderGeneralAbstract	SalCreateFileEx	fileName	in	utf8		src/worker.cpp:2987
+spl_gen.h	CSalamanderGeneralAbstract	SalCreateDirectoryEx	name	in	utf8		src/worker.cpp:6700
+spl_gen.h	CSalamanderGeneralAbstract	GetFileIcon	path	in	utf8-or-cp	a PIDL when pathIsPIDL	src/geticon.cpp:405
+spl_gen.h	CSalamanderGeneralAbstract	FileExists	fileName	in	utf8		src/salamdr2.cpp:722
+spl_gen.h	CSalamanderGeneralAbstract	IsArchiveHandledByThisPlugin	name	in	utf8	matched with the archiver extensions (comparison for non-ASCII extensions unverified)	src/zip.cpp:4941
+spl_gen.h	CSalamanderGeneralAbstract	IsFileLink	fileExtension	in	ascii	compared with lnk, pif, url after the LowerCase table	src/salamdr6.cpp:1606
+spl_gen.h	CSalamanderGeneralAbstract	SafeGetOpenFileName	OPENFILENAME (all strings, lpstrFile also out)	inout	cp	GetOpenFileNameA: a name outside the code page comes back as another name or '?'	src/salamdr6.cpp:1710
+spl_gen.h	CSalamanderGeneralAbstract	SafeGetSaveFileName	OPENFILENAME (all strings, lpstrFile also out)	inout	cp	GetSaveFileNameA, as above	src/salamdr6.cpp:1741
+spl_gen.h	CSalamanderGeneralAbstract	SetHelpFileName	chmName	in	utf8	name without a path (ASCII in practice) appended to a UTF-8 folder; the last step into HtmlHelp unverified	src/zip.cpp:4978
+spl_gen.h	CSalamanderGeneralAbstract	PathsAreOnTheSameVolume	path1, path2	in	utf8		src/salamdr1.cpp:1429
+spl_gen.h	CSalamanderGeneralAbstract	LoadStr	result	out	cp	LoadStringA; SplLoadStrU8 (splloadstru8.h) is the plug-in side helper	src/salamdr2.cpp:43
+spl_gen.h	CSalamanderGeneralAbstract	LoadStrW	result	out	utf16		src/salamdr2.cpp:145
+spl_gen.h	CSalamanderGeneralAbstract	OpenNetworkContextMenu	netPath	in	utf8		src/shellib.cpp:2209
+spl_gen.h	CSalamanderGeneralAbstract	OpenNetworkContextMenu	newlyMappedDrive	out	ascii	a drive letter	src/zip.cpp:5071
+spl_gen.h	CSalamanderGeneralAbstract	DuplicateBackslashes	buffer	inout	bytes	the cut for a short buffer unverified	src/salamdr6.cpp:1867
+spl_gen.h	CSalamanderGeneralAbstract	StartThrobber	tooltip	in	utf8-or-cp		src/stswnd.cpp:1946
+spl_gen.h	CSalamanderGeneralAbstract	ShowSecurityIcon	tooltip	in	utf8-or-cp		src/stswnd.cpp:1952
+spl_gen.h	CSalamanderGeneralAbstract	SalWNetAddConnection2Interactive	NETRESOURCE lpLocalName, lpRemoteName, lpProvider	in	utf8	strict, ERROR_INVALID_NAME for other text (feature 519)	src/drivelst.cpp:853
+spl_gen.h	CSalamanderGeneralAbstract	LockMainWindow	lockReason	in	utf8-or-cp	message box text	src/mainwnd3.cpp:7540
+spl_gen.h	CSalamanderGeneralAbstract	GetMenuItemHotKey	hotKeyText	out	cp	key names from GetKeyNameTextA	src/dialogs5.cpp:969
+spl_gen.h	CSalamanderGeneralAbstract	SalRegQueryValue	lpSubKey, lpData	inout	cp	RegQueryValueA	src/salamdr6.cpp:2491
+spl_gen.h	CSalamanderGeneralAbstract	SalRegQueryValueEx	lpValueName, lpData	inout	cp	RegQueryValueExA; a string saved through CSalamanderRegistryAbstract (UTF-16 in the registry) is read here in the code page	src/salamdr6.cpp:2521
+spl_gen.h	CSalamanderGeneralAbstract	SalGetFileAttributes	fileName	in	utf8		src/common/salfileio.cpp:459
+spl_gen.h	CSalamanderGeneralAbstract	IsPathOnSSD	path	in	utf8		src/salamdr7.cpp:322
+spl_gen.h	CSalamanderGeneralAbstract	IsUNCPath	path	in	bytes		src/salamdr2.cpp:1284
+spl_gen.h	CSalamanderGeneralAbstract	ResolveSubsts	resPath	inout	utf8		src/salamdr2.cpp:1346
+spl_gen.h	CSalamanderGeneralAbstract	ResolveLocalPathWithReparsePoints	path	in	utf8		src/salamdr2.cpp:1374
+spl_gen.h	CSalamanderGeneralAbstract	ResolveLocalPathWithReparsePoints	resPath, rootOrCurReparsePoint, junctionOrSymlinkTgt, netPath	out	utf8		src/salamdr2.cpp:1441
+spl_gen.h	CSalamanderGeneralAbstract	GetResolvedPathMountPointAndGUID	path	in	utf8		src/salamdr7.cpp:348
+spl_gen.h	CSalamanderGeneralAbstract	GetResolvedPathMountPointAndGUID	mountPoint, guidPath	out	utf8	guidPath is ASCII	src/salamdr7.cpp:383
+spl_gen.h	CSalamanderGeneralAbstract	PointToLocalDecimalSeparator	buffer	inout	utf8	inserts the locale's separator in UTF-8, the rest of the text is kept	src/salamdr1.cpp:3157
+spl_gen.h	CSalamanderGeneralAbstract	SalGetFileSize2	fileName	in	utf8		src/salamdr5.cpp:1594
+spl_gen.h	CSalamanderGeneralAbstract	GetLinkTgtFileSize	fileName	in	utf8		src/fileswn6.cpp:2917
+spl_gen.h	CSalamanderGeneralAbstract	DeleteDirLink	name	in	utf8		src/worker.cpp:7536
+spl_gen.h	CSalamanderGeneralAbstract	ClearReadOnlyAttr	name	in	utf8		src/salamdr5.cpp:1615
+spl_gen.h	CSalamanderGeneralAbstract	GetUserDataFolderW	buf	out	utf16		src/zip.cpp:5643
+spl_gen.h	CSalamanderGeneralAbstract	GetInstanceScopeSuffix	buf	out	ascii	character set of the suffix taken from its use in object names, unverified	src/zip.cpp:5676
+spl_gen.h	CSalamanderGeneralAbstract	GetViewerFindStateW	text	out	utf16		src/zip.cpp:5697
+spl_gen.h	CSalamanderGeneralAbstract	SetViewerFindStateW	text	in	utf16		src/zip.cpp:5712
+spl_gen.h	CSalamanderGeneralAbstract	ViewFileW	fullName	in	utf16		src/zip.cpp:7077
+spl_gen.h	CSalamanderGeneralAbstract	EditFileW	fullName	in	utf16		src/zip.cpp:7082
+spl_gen.h	CSalamanderGeneralAbstract	OpenCommandShellW	folder	in	utf16		src/zip.cpp:7087
+spl_gen.h	CSalamanderGeneralAbstract	CompareFilesW	first, second	in	utf16		src/zip.cpp:7092
+spl_gui.h	CGUIProgressBarAbstract	SetProgress	text	in	cp	drawn by SalExtTextOutAcp, UTF-8 is never tried: a UTF-8 number or name shows as mojibake	src/gui.cpp:263
+spl_gui.h	CGUIProgressBarAbstract	SetProgress2	text	in	cp	as SetProgress	src/gui.cpp:263
+spl_gui.h	CGUIStaticTextAbstract	SetText	text	in	utf8-or-cp		src/gui.cpp:599
+spl_gui.h	CGUIStaticTextAbstract	GetText	result	out	bytes	the bytes given to SetText, not normalized	src/gui.h:73
+spl_gui.h	CGUIStaticTextAbstract	SetPathSeparator	separator	in	ascii		src/gui.cpp:813
+spl_gui.h	CGUIStaticTextAbstract	SetToolTipText	text	in	utf8-or-cp		src/gui.cpp:869
+spl_gui.h	CGUIHyperLinkAbstract	SetText	text	in	utf8-or-cp	the context menu's Copy takes it as UTF-8 (gui.cpp:1376)	src/gui.cpp:599
+spl_gui.h	CGUIHyperLinkAbstract	GetText	result	out	bytes	as CGUIStaticTextAbstract	src/gui.h:73
+spl_gui.h	CGUIHyperLinkAbstract	SetActionOpen	file	in	utf8	other text: error 2, nothing opens	src/gui.cpp:1332
+spl_gui.h	CGUIHyperLinkAbstract	SetActionShowHint	text	in	utf8-or-cp		src/gui.cpp:1321
+spl_gui.h	CGUIHyperLinkAbstract	SetToolTipText	text	in	utf8-or-cp		src/gui.cpp:869
+spl_gui.h	CGUIButtonAbstract	SetToolTipText	text	in	utf8-or-cp		src/gui.cpp:1998
+spl_gui.h	WM_USER_TTGETTEXT	-	lParam (buffer filled by the plug-in's window)	out	utf8-or-cp	answer of SetToolTip and SetCurrentToolTip	src/tooltip.cpp:309
+spl_gui.h	MENU_ITEM_INFO	-	String	inout	utf8-or-cp	drawn by columns, each decided on its own; in the menu bar whole (menubar.cpp:196). On reading, the bytes that were set	src/menu1.cpp:333
+spl_gui.h	CGUIMenuPopupAbstract	LoadFromTemplate	MENU_TEMPLATE_ITEM.TextResID	in	utf8	a resource id: the text is loaded by LoadStrU8	src/menu2.cpp:1188
+spl_gui.h	CGUIMenuPopupAbstract	InsertItem	mii (String)	in	utf8-or-cp	see MENU_ITEM_INFO	src/menu1.cpp:333
+spl_gui.h	CGUIMenuPopupAbstract	SetItemInfo	mii (String)	in	utf8-or-cp	see MENU_ITEM_INFO	src/menu1.cpp:333
+spl_gui.h	CGUIMenuPopupAbstract	GetItemInfo	mii (String)	out	bytes	the bytes that were set; UTF-8 for items from a template or a Windows menu; lstrcpyn can split a character	src/menu2.cpp:644
+spl_gui.h	TLBI_ITEM_INFO2	-	Text	inout	utf8-or-cp	button text; on reading, the bytes that were set (toolbar1.cpp:572)	src/toolbar2.cpp:301
+spl_gui.h	TLBI_ITEM_INFO2	-	Name	in	utf8-or-cp	name in the Customize dialog (WM_USER_TBENUMBUTTON2)	src/toolbar3.cpp:500
+spl_gui.h	CGUIToolBarAbstract	InsertItem2, SetItemInfo2	tii (Text)	in	utf8-or-cp	see TLBI_ITEM_INFO2	src/toolbar2.cpp:301
+spl_gui.h	CGUIToolBarAbstract	GetItemInfo2	tii (Text)	out	bytes	the bytes that were set	src/toolbar1.cpp:572
+spl_gui.h	TOOLBAR_TOOLTIP	-	Buffer (WM_USER_TBGETTOOLTIP)	out	utf8-or-cp	filled by the plug-in, shown by CToolTip	src/tooltip.cpp:309
+spl_gui.h	CGUIIconListAbstract	CreateFromPNG	lpBitmapName	in	ascii	resource name or MAKEINTRESOURCE	src/iconlist.cpp:1811
+spl_gui.h	CSalamanderGUIAbstract	PrepareToolTipText	buf	inout	bytes	only TAB is searched	src/plugins3.cpp:498
+spl_gui.h	CSalamanderGUIAbstract	SetSubjectTruncatedText	subjectFormatString	in	utf8-or-cp	joined with fileName first (CTruncatedString::Set); a code-page template with a UTF-8 name is not valid UTF-8 as a whole	src/plugins3.cpp:546
+spl_gui.h	CSalamanderGUIAbstract	SetSubjectTruncatedText	fileName	in	utf8		src/plugins3.cpp:543
+spl_com.h	CFileData	-	Name, Ext	inout	utf8	Ext points into Name; NameLen is in bytes; other text is only drawn (through the code page)	src/zip.cpp:6303
+spl_com.h	CFileData	-	DosName	inout	utf8	8.3 name	src/fileswn4.cpp:937
+spl_com.h	CSalamanderDirectoryAbstract	AddFile	path, file	in	utf8	folders are found by StrICmp (cp-table) unless SALDIRFLAG_CASESENSITIVE	src/zip.cpp:6303
+spl_com.h	CSalamanderDirectoryAbstract	AddDir	path, dir	in	utf8	as AddFile	src/zip.cpp:6405
+spl_com.h	CSalamanderDirectoryAbstract	GetFile	result	out	utf8	the CFileData the plug-in stored	src/zip.cpp:6475
+spl_com.h	CSalamanderDirectoryAbstract	GetDir	result	out	utf8	the CFileData the plug-in stored	src/zip.cpp:6481
+spl_com.h	SalEnumSelection	-	result (name), fileData	out	utf8	callback the core gives to archiver methods	src/plugins1.cpp:3774
+spl_com.h	SalEnumSelection2	-	result (name), dosName	out	utf8	callback the core gives to PackToArchive, CopyOrMoveFromDiskToFS and SalPluginOperationFromDisk	src/zip.cpp:3624
+spl_com.h	CColumn	-	Name	inout	cp	panel header drawn by SalTextOutAcp, UTF-8 is never tried; the core's own columns are LoadStr	src/filesbx2.cpp:230
+spl_com.h	CColumn	-	Description	inout	cp	the core's own are LoadStr (salamdr4.cpp:1836); no place that shows it was found (the tooltip code in filesbx2.cpp:511 is commented out)	src/salamdr4.cpp:1836
+spl_com.h	CSalamanderViewAbstract	GetColumn	result (CColumn Name, Description)	out	cp	see CColumn	src/salamdr4.cpp:1836
+spl_com.h	CSalamanderViewAbstract	InsertColumn	column (Name, Description)	in	cp	see CColumn	src/filesbx2.cpp:230
+spl_com.h	CSalamanderViewAbstract	SetColumnName	name	in	cp	see CColumn	src/filesbx2.cpp:230
+spl_com.h	CSalamanderViewAbstract	SetColumnName	description	in	cp	stored only, see CColumn	src/salamdr4.cpp:1911
+spl_com.h	CSalamanderViewAbstract	GetTransferVariables	transferFileData	out	utf8	the item being drawn	src/fileswn4.cpp:917
+spl_com.h	CSalamanderViewAbstract	GetTransferVariables	transferBuffer (filled by the plug-in's column callback)	in	utf8-or-cp	SalTextToWDisplay	src/fileswn4.cpp:937
+spl_com.h	CPluginDataInterfaceAbstract	ReleasePluginData	file	in	utf8	core passes CFileData	src/zip.cpp:6715
+spl_com.h	CPluginDataInterfaceAbstract	GetFileDataForUpDir	archivePath, upDir	in	utf8	core passes	src/plugins.h:657
+spl_com.h	CPluginDataInterfaceAbstract	GetFileDataForNewDir	dirName, dir	in	utf8	core passes	src/zip.cpp:6237
+spl_com.h	CPluginDataInterfaceAbstract	HasSimplePluginIcon	file	in	utf8	core passes CFileData	src/plugins.h:652
+spl_com.h	CPluginDataInterfaceAbstract	GetPluginIcon	file	in	utf8	core passes CFileData	src/plugins.h:652
+spl_com.h	CPluginDataInterfaceAbstract	CompareFilesFromFS	file1, file2	in	utf8	core passes CFileData	src/plugins.h:652
+spl_com.h	CPluginDataInterfaceAbstract	SetupView	archivePath, upperDir	in	utf8	core passes	src/fileswn3.cpp:1095
+spl_com.h	CPluginDataInterfaceAbstract	GetInfoLineContent	file	in	utf8	core passes CFileData	src/fileswn2.cpp:1354
+spl_com.h	CPluginDataInterfaceAbstract	GetInfoLineContent	buffer	out	utf8	UTF-8 only: other bytes are decoded as malformed UTF-8 (U+FFFD), the code page is not tried	src/stswnd.cpp:161
+spl_com.h	CPluginDataInterfaceAbstract	GetByteSize	file	in	utf8	core passes CFileData	src/plugins.h:652
+spl_com.h	CPluginDataInterfaceAbstract	GetLastWriteDate	file	in	utf8	core passes CFileData	src/plugins.h:652
+spl_com.h	CPluginDataInterfaceAbstract	GetLastWriteTime	file	in	utf8	core passes CFileData	src/plugins.h:652
+spl_com.h	CSalamanderForOperationsAbstract	OpenProgressDialog	title	in	utf8-or-cp	since feature 130	src/zip.cpp:428
+spl_com.h	CSalamanderForOperationsAbstract	ProgressDialogAddText	txt	in	utf8-or-cp	each line on its own (CStaticText)	src/zip.cpp:372
+spl_com.h	CSalamanderForOperationsAbstract	MoveFiles	source, target, remapNameFrom, remapNameTo	in	utf8		src/fileswn6.cpp:627
+spl_base.h	_sal_lstr functions	-	_sal_lstrcpyA, _sal_lstrcpynA, _sal_lstrlenA, _sal_lstrcatA	inout	bytes	header helpers, not services; _sal_lstrcpynA can split a character	src/plugins/shared/spl_base.h:53
+spl_base.h	_sal_lstr functions	-	_sal_lstrcpyW, _sal_lstrcpynW, _sal_lstrlenW, _sal_lstrcatW	inout	utf16	header helpers	src/plugins/shared/spl_base.h:54
+spl_base.h	CSalamanderDebugAbstract	TraceI, TraceE	file, str	in	bytes	Trace Server message, debugging only	src/plugins1.cpp:408
+spl_base.h	CSalamanderDebugAbstract	TraceIW, TraceEW	file, str	in	utf16		src/plugins1.cpp:413
+spl_base.h	CSalamanderDebugAbstract	TraceSetThreadName	name	in	bytes	Trace Server	src/plugins1.cpp:378
+spl_base.h	CSalamanderDebugAbstract	TraceSetThreadNameW	name	in	utf16		src/plugins1.cpp:381
+spl_base.h	CSalamanderDebugAbstract	SetThreadNameInVC	name	in	bytes	handed to the debugger	src/salamdr5.cpp:1979
+spl_base.h	CSalamanderDebugAbstract	SetThreadNameInVCAndTrace	name	in	bytes		src/plugins1.cpp:393
+spl_base.h	CSalamanderDebugAbstract	Push	format, args	in	bytes	call stack text of the bug report (_vsnprintf_s)	src/callstk.cpp:498
+spl_base.h	CSalamanderDebugAbstract	AddModuleWithPossibleMemoryLeaks	fileName	in	cp	Debug build only: LoadLibraryEx (A)	src/common/heap.cpp:103
+spl_base.h	CSalamanderRegistryAbstract	CreateKey	name	in	cp	RegCreateKeyExA: a UTF-8 key name is created as mojibake (consistently with OpenKey)	src/regwork.cpp:49
+spl_base.h	CSalamanderRegistryAbstract	OpenKey	name	in	cp	RegOpenKeyExA	src/regwork.cpp:77
+spl_base.h	CSalamanderRegistryAbstract	DeleteKey	name	in	cp	RegDeleteKeyA	src/regwork.cpp:110
+spl_base.h	CSalamanderRegistryAbstract	GetValue	name	in	utf8	strict; other text: ERROR_INVALID_PARAMETER	src/salamdr6.cpp:2592
+spl_base.h	CSalamanderRegistryAbstract	GetValue	buffer (string types)	out	utf8		src/salamdr6.cpp:2634
+spl_base.h	CSalamanderRegistryAbstract	SetValue	name	in	utf8	strict	src/salamdr6.cpp:2697
+spl_base.h	CSalamanderRegistryAbstract	SetValue	data (string types)	in	utf8-or-cp		src/salamdr6.cpp:2731
+spl_base.h	CSalamanderRegistryAbstract	DeleteValue	name	in	cp	RegDeleteValueA: does not find a non-ASCII value that SetValue created by its UTF-8 name	src/regwork.cpp:244
+spl_base.h	CSalamanderRegistryAbstract	GetSize	name	in	utf8	strict; the size is that of the UTF-8 text	src/regwork.cpp:252
+spl_base.h	CSalamanderConnectAbstract	AddCustomPacker	title, defaultExtension	in	utf8	stored as is, NOT normalized (unlike the menu texts)	src/packers.cpp:592
+spl_base.h	CSalamanderConnectAbstract	AddCustomUnpacker	title, masks	in	utf8	stored as is, NOT normalized	src/packers.cpp:1415
+spl_base.h	CSalamanderConnectAbstract	AddPanelArchiver	extensions	in	utf8	stored as is (ASCII in practice)	src/plugins1.cpp:869
+spl_base.h	CSalamanderConnectAbstract	ForceRemovePanelArchiver	extension	in	utf8	stored list; comparison for non-ASCII unverified	src/plugins1.cpp:1173
+spl_base.h	CSalamanderConnectAbstract	AddViewer	masks	in	utf8	stored as is	src/plugins1.cpp:638
+spl_base.h	CSalamanderConnectAbstract	ForceRemoveViewer	mask	in	utf8	comparison for non-ASCII unverified	src/plugins1.cpp:800
+spl_base.h	CSalamanderConnectAbstract	AddMenuItem	name	in	utf8-or-cp	normalized at intake (052)	src/plugins1.cpp:2037
+spl_base.h	CSalamanderConnectAbstract	AddSubmenuStart	name	in	utf8-or-cp	normalized at intake (052)	src/plugins1.cpp:2037
+spl_base.h	CSalamanderConnectAbstract	SetChangeDriveMenuItem	title	in	utf8-or-cp	normalized at intake (052)	src/plugins1.cpp:1344
+spl_base.h	CSalamanderConnectAbstract	SetThumbnailLoader	masks	in	utf8-or-cp	mask group, see CSalamanderMaskGroup	src/plugins1.cpp:1369
+spl_base.h	CDynamicString	Add	str	in	utf8	volume names returned by UnpackWholeArchive	src/fileswn7.cpp:2519
+spl_base.h	CPluginInterfaceAbstract	AcceptChangeOnPathNotification	path	in	utf8	core passes	src/zip.cpp:2904
+spl_base.h	CSalamanderSettingsImportAbstract	GetSourceName	result	out	utf8		src/cfgimport.cpp:1424
+spl_base.h	CSalamanderSettingsImportAbstract	Report	text	in	utf8-or-cp	stored as is, documented as UTF-8; the code-page fallback of the list unverified	src/cfgimport.cpp:1438
+spl_base.h	CSalamanderSettingsImportAbstract	DecryptSourcePassword	plain	out	bytes	the bytes the old program stored (its code page)	src/cfgimport.cpp:1450
+spl_base.h	CSalamanderSettingsImportAbstract	EncryptForStorage	plain	in	bytes		src/cfgimport.cpp:1469
+spl_base.h	CSalamanderPluginEntryAbstract	SetBasicPluginData	pluginName, version, copyright, description, extensions	in	utf8-or-cp	normalized at intake (052)	src/plugins1.cpp:1706
+spl_base.h	CSalamanderPluginEntryAbstract	SetBasicPluginData	regKeyName	in	ascii	registry key name, used through the A key calls	src/plugins1.cpp:1743
+spl_base.h	CSalamanderPluginEntryAbstract	SetBasicPluginData	fsName	in	ascii	every other byte is replaced by '_'	src/plugins2.cpp:2460
+spl_base.h	CSalamanderPluginEntryAbstract	LoadLanguageModule	pluginName	in	utf8-or-cp	caption of message boxes; the caption of the language dialog (plugins1.cpp:1906) unverified	src/plugins1.cpp:1870
+spl_base.h	CSalamanderPluginEntryAbstract	SetPluginHomePageURL	url	in	utf8	stored as is, opened as UTF-8	src/dialogs5.cpp:232
+spl_base.h	CSalamanderPluginEntryAbstract	AddFSName	fsName	in	ascii	every other byte is replaced by '_'	src/plugins2.cpp:2460
+spl_fs.h	CSalamanderForViewFileOnFSAbstract	AllocFileNameInCache	uniqueFileName	in	bytes	key	src/zip.cpp:5942
+spl_fs.h	CSalamanderForViewFileOnFSAbstract	AllocFileNameInCache	nameInCache, rootTmpPath	in	utf8		src/zip.cpp:5942
+spl_fs.h	CSalamanderForViewFileOnFSAbstract	AllocFileNameInCache	result	out	utf8		src/zip.cpp:5959
+spl_fs.h	CSalamanderForViewFileOnFSAbstract	OpenViewer	fileName	in	utf8		src/zip.cpp:5970
+spl_fs.h	CSalamanderForViewFileOnFSAbstract	FreeFileNameInCache	uniqueFileName	in	bytes	key	src/zip.cpp:5981
+spl_fs.h	CPluginFSInterfaceAbstract	-	(all methods) fsName, pluginFSName	in	ascii	core passes the registered name	src/plugins2.cpp:2460
+spl_fs.h	CPluginFSInterfaceAbstract	GetCurrentPath	userPart	out	utf8	taken as is, never normalized	src/zip.cpp:1064
+spl_fs.h	CPluginFSInterfaceAbstract	GetFullName	file	in	utf8	core passes CFileData	src/fileswn9.cpp:2282
+spl_fs.h	CPluginFSInterfaceAbstract	GetFullName	buf	out	utf8	taken as is	src/fileswn9.cpp:2282
+spl_fs.h	CPluginFSInterfaceAbstract	GetFullFSPath	path	inout	utf8	taken as is	src/fileswn3.cpp:2322
+spl_fs.h	CPluginFSInterfaceAbstract	GetRootPath	userPart	out	utf8	taken as is	src/dialogs6.cpp:1145
+spl_fs.h	CPluginFSInterfaceAbstract	IsCurrentPath	userPart	in	utf8	core passes	src/fileswn2.cpp:3119
+spl_fs.h	CPluginFSInterfaceAbstract	IsOurPath	userPart	in	utf8	core passes	src/fileswn1.cpp:150
+spl_fs.h	CPluginFSInterfaceAbstract	ChangePath	userPart	in	utf8	core passes	src/fileswn2.cpp:3071
+spl_fs.h	CPluginFSInterfaceAbstract	ChangePath	fsName	inout	ascii	must be a registered name of the plug-in	src/fileswn2.cpp:3071
+spl_fs.h	CPluginFSInterfaceAbstract	ChangePath	cutFileName	out	utf8	name to focus	src/fileswn2.cpp:3071
+spl_fs.h	CPluginFSInterfaceAbstract	GetChangeDriveOrDisconnectItem	title	out	utf8-or-cp	as is into the drive menu (drivelst.cpp:2980) and the Disconnect dialog; uniqueness by StrICmp (cp-table)	src/drivelst.cpp:2521
+spl_fs.h	CPluginFSInterfaceAbstract	GetDropEffect	srcFSPath, tgtFSPath	in	utf8	core passes	src/shellsup.cpp:247
+spl_fs.h	CPluginFSInterfaceAbstract	GetNextDirectoryLineHotPath	text	in	utf8	core passes; offset and pathLen are bytes	src/mainwnd1.cpp:1915
+spl_fs.h	CPluginFSInterfaceAbstract	CompleteDirectoryLineHotPath	path	inout	utf8		src/stswnd.cpp:756
+spl_fs.h	CPluginFSInterfaceAbstract	GetPathForMainWindowTitle	buf	out	utf8-or-cp	whole title is one decision: a code-page path next to UTF-8 text turns the title to the code page	src/mainwnd1.cpp:2108
+spl_fs.h	CPluginFSInterfaceAbstract	ExecuteCommandLine	command	inout	utf8	text of the command line; selFrom and selTo units unverified	src/editwnd.cpp:599
+spl_fs.h	CPluginFSInterfaceAbstract	QuickRename	file	in	utf8	core passes CFileData	src/fileswn5.cpp:2872
+spl_fs.h	CPluginFSInterfaceAbstract	QuickRename	newName	inout	utf8	MAX_PATH bytes	src/fileswn5.cpp:2929
+spl_fs.h	CPluginFSInterfaceAbstract	AcceptChangeOnPathNotification	path	in	utf8	core passes	src/zip.cpp:2904
+spl_fs.h	CPluginFSInterfaceAbstract	CreateDir	newName	inout	utf8	2 * MAX_PATH bytes	src/fileswn5.cpp:2295
+spl_fs.h	CPluginFSInterfaceAbstract	ViewFile	file	in	utf8	core passes CFileData	src/fileswn5.cpp:981
+spl_fs.h	CPluginFSInterfaceAbstract	CopyOrMoveFromFS	targetPath	inout	utf8		src/fileswna.cpp:128
+spl_fs.h	CPluginFSInterfaceAbstract	CopyOrMoveFromDiskToFS	sourcePath	in	utf8	core passes	src/fileswn8.cpp:501
+spl_fs.h	CPluginFSInterfaceAbstract	CopyOrMoveFromDiskToFS	targetPath	inout	utf8		src/fileswn8.cpp:501
+spl_fs.h	CPluginFSInterfaceAbstract	GetAllowedDropEffects	tgtFSPath	in	utf8	core passes, may be NULL	src/shellsup.cpp:443
+spl_fs.h	CPluginFSInterfaceAbstract	GetNoItemsInPanelText	textBuf	out	cp	drawn by SalDrawTextAcp, UTF-8 is never tried	src/filesbx1.cpp:437
+spl_fs.h	CPluginInterfaceForFSAbstract	OpenFS	fsName	in	ascii	core passes	src/plugins1.cpp:3913
+spl_fs.h	CPluginInterfaceForFSAbstract	ChangeDriveMenuItemContextMenu	pluginFSName	in	ascii	core passes	src/plugins2.cpp:2460
+spl_fs.h	CPluginInterfaceForFSAbstract	ExecuteOnFS	pluginFSName	in	ascii	core passes	src/plugins2.cpp:2460
+spl_fs.h	CPluginInterfaceForFSAbstract	ExecuteOnFS	file	in	utf8	core passes CFileData	src/zip.cpp:6303
+spl_fs.h	CPluginInterfaceForFSAbstract	DisconnectFS	pluginFSName	in	ascii	core passes	src/plugins2.cpp:2460
+spl_fs.h	CPluginInterfaceForFSAbstract	ConvertPathToInternal	fsUserPart	inout	utf8	taken as is	src/plugins1.cpp:297
+spl_fs.h	CPluginInterfaceForFSAbstract	ConvertPathToExternal	fsUserPart	inout	utf8	taken as is	src/plugins1.cpp:313
+spl_fs.h	CPluginInterfaceForFSAbstract	ConvertPathToInternal, ConvertPathToExternal	fsName	in	ascii	core passes	src/plugins1.cpp:297
+spl_fs.h	CPluginInterfaceForFSAbstract	EnsureShareExistsOnServer	server, share	in	utf8	core passes	src/fileswn2.cpp:410
+spl_arc.h	CPluginInterfaceForArchiverAbstract	ListArchive	fileName	in	utf8	core passes; full path up to SAL_MAX_PATH_UTF8	src/plugins1.cpp:3737
+spl_arc.h	CPluginInterfaceForArchiverAbstract	UnpackArchive	fileName, targetDir, archiveRoot	in	utf8	core passes	src/plugins1.cpp:3774
+spl_arc.h	CPluginInterfaceForArchiverAbstract	UnpackOneFile	fileName, nameInArchive, fileData, targetDir, newFileName	in	utf8	core passes	src/plugins1.cpp:3796
+spl_arc.h	CPluginInterfaceForArchiverAbstract	PackToArchive	fileName, archiveRoot, sourcePath	in	utf8	core passes	src/plugins1.cpp:3815
+spl_arc.h	CPluginInterfaceForArchiverAbstract	DeleteFromArchive	fileName, archiveRoot	in	utf8	core passes	src/plugins1.cpp:3832
+spl_arc.h	CPluginInterfaceForArchiverAbstract	UnpackWholeArchive	fileName, mask, targetDir	in	utf8	core passes	src/plugins1.cpp:3851
+spl_arc.h	CPluginInterfaceForArchiverAbstract	UnpackWholeArchive	archiveVolumes	out	utf8	the core deletes files of these names	src/fileswn7.cpp:2519
+spl_arc.h	CPluginInterfaceForArchiverAbstract	CanCloseArchive	fileName	in	utf8	core passes	src/plugins1.cpp:3869
+spl_arc.h	CPluginInterfaceForArchiverAbstract	GetCacheInfo	tempPath	out	utf8	taken as is, given to the disk cache	src/plugins1.cpp:3989
+spl_arc.h	CPluginInterfaceForArchiverAbstract	DeleteTmpCopy	fileName	in	utf8	core passes	src/plugins1.cpp:4025
+spl_menu.h	CSalamanderBuildMenuAbstract	AddMenuItem	name	in	utf8-or-cp	normalized at intake (052)	src/plugins1.cpp:2037
+spl_menu.h	CSalamanderBuildMenuAbstract	AddSubmenuStart	name	in	utf8-or-cp	normalized at intake (052)	src/plugins1.cpp:2037
+spl_file.h	SAFE_FILE	-	FileName	out	utf8	copy of the name given to the open call	src/safefile.cpp:77
+spl_file.h	CSalamanderSafeFileAbstract	SafeFileOpen	fileName	in	utf8		src/safefile.cpp:46
+spl_file.h	CSalamanderSafeFileAbstract	SafeFileCreate	fileName	in	utf8		src/safefile.cpp:712
+spl_file.h	CSalamanderSafeFileAbstract	SafeFileCreate	srcFileName, srcFileInfo	in	utf8-or-cp	shown only (DialogOverwrite)	src/safefile.cpp:386
+spl_file.h	CSalamanderSafeFileAbstract	SafeFileCreate	skipPath	out	utf8	lstrcpyn: a short buffer cuts the path	src/safefile.cpp:355
+spl_view.h	CPluginInterfaceForViewerAbstract	ViewFile	name	in	utf8	core passes; longer than MAX_PATH only to plug-ins built for 107 or later (unverified here)	src/fileswn5.cpp:1293
+spl_view.h	CPluginInterfaceForViewerAbstract	ViewFile	viewerData	in	utf8	see CSalamanderPluginViewerData	src/zip.cpp:2721
+spl_view.h	CPluginInterfaceForViewerAbstract	CanViewFile	name	in	utf8	core passes	src/plugins1.cpp:3884
+spl_thum.h	CPluginInterfaceForThumbLoaderAbstract	LoadThumbnail	filename	in	utf8	core passes	src/fileswn1.cpp:1081
+spl_crypt.h	CSalamanderCryptAbstract	AESInit	pwd	in	bytes		src/zip.cpp:4818
+spl_zlib.h	CSalZLIB, CSalamanderZLIBAbstract	-	(no text parameter)	in	bytes	next_in and next_out are data	src/salzlib.cpp:46
+spl_bzip2.h	CSalBZIP2, CSalamanderBZIP2Abstract	-	(no text parameter)	in	bytes	next_in and next_out are data	src/salbzip2.cpp:43
