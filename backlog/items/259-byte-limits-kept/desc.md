@@ -1,16 +1,16 @@
 ---
 title: Path limits in the core count bytes instead of characters as Windows does
 type: bug
-status: open
+status: in-progress
 severity: 5
 area: long-paths
 source: leftover:097
 who: agent
 created: 2026-10-03
-updated: 2026-12-21
-verified: -
+updated: 2026-12-22
+verified: 2026-12-22 66a4223ab
 effort: L
-feature: -
+feature: 524
 related: [archive-update-copy-selected-to-refuses-long-targets, compare-directories-misses-a-case-only-pair-beside-a-soft, compare-directories-refuses-paths-over-259-bytes, fixed-path-buffers-in-the-core-replaced-by-a-path-type, plug-in-interface-for-long-paths, rescue-path-goes-to-the-windows-drive-root-when-documents, the-archiver-auto-configuration-folder-list-shows-a-259-byte, user-menu-list-commands-refused-when-the-first-selected-item]
 depends-on: []
 reason: -
@@ -262,3 +262,5 @@ Merged from `the-archiver-auto-configuration-folder-list-shows-a-259-byte` (The 
 - 2026-12-21 — review:516 - one more site: user menu item names and commands are stored, loaded (mainwnd2.cpp registry load), checked (dialogs4.cpp feature 251) and run (mainwnd4.cpp ExpandCommand2) in MAX_PATH bytes; feature 516 therefore refuses aloud a file dropped onto the user menu bar whose name or command does not fit 259 bytes (SalUMDropItemTexts); lifting that limit belongs here
 - 2026-12-21 — review:516 (round 2) - the previous line is superseded: 516 lifted the user menu limits for an item name and command (load, configuration check, run, icon, tooltip, import) to fewer than 32767 UTF-16 units; still byte-limited here: arguments (USRMNUARGS_MAXLEN), initial directory and icon (MAX_PATH), a name typed in the configuration list (shared list buffer)
 - 2026-12-21 — dependency one-path-length-rule-and-the-recycle-bin-limit done in feature 518
+- 2026-12-22 — verified at 66a4223ab: present at 66a4223a by reading: pack1/pack2 MAX_PATH bytes for external archivers, -L/-R/-A 520-byte fields, hot paths 2*MAX_PATH, CompareDirs MAX_PATH buffers, CopyFilesTo MAX_PATH, user menu first item, rescue path MAX_PATH, packac strncpy_s 258
+- 2026-12-22 — run started, feature 524
