@@ -1368,6 +1368,8 @@ CConnectDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         // if the user uses the password manager, change the "it is not secure" message
         if (passwordManager->IsUsingMasterPassword())
             SetDlgItemText(HWindow, IDC_SAVEPASSWORD_HINT, LoadStr(IDS_SAVEPASSWORD_PROTECTED));
+        else if (!SalamanderGeneral->IsPortableEdition()) // feature 531
+            SetDlgItemText(HWindow, IDC_SAVEPASSWORD_HINT, LoadStr(IDS_SAVEPASSWORD_ACCOUNT));
 
         // attach to the listbox (because Alt+arrow keys do not reach WM_VKEYTOITEM)
         CBookmarksListbox* list = new CBookmarksListbox(this, IDL_BOOKMARKS);

@@ -301,6 +301,9 @@ void LoadPassword(HKEY regKey, CSalamanderRegistryAbstract* registry, const char
 // shared code for EncryptPasswords
 // encrypts the stored password using AES (encrypt==TRUE) or the scrambled method (encrypt==FALSE)
 // returns FALSE if the AES-encrypted password could not be decrypted, otherwise returns TRUE
+// feature 531: the scrambled form (readable by anybody, by every version and on every computer): for the
+// memory only, and for the mark of an empty password; the blob is freed with SalamanderGeneral->Free
+BOOL FTPScrambledBlob(const char* plainPassword, BYTE** blob, int* size);
 BOOL EncryptPasswordAux(BYTE** encryptedPassword, int* encryptedPasswordSize, BOOL savePassword, BOOL encrypt);
 
 // feature 531: a stored password in a form of an older version is stored again in the present one,

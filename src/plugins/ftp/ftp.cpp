@@ -1124,16 +1124,10 @@ void CPluginInterface::PasswordManagerEvent(HWND parent, int event)
 
     if (event == PME_MASTERPASSWORDCREATED || event == PME_MASTERPASSWORDCHANGED || event == PME_MASTERPASSWORDREMOVED)
     {
-        // if the master password is being created, changed, or removed, try to convert encrypted passwords to scrambled form
-        allPasswordsDecrypted &= Config.FTPServerList.EncryptPasswords(parent, FALSE);
-        allPasswordsDecrypted &= Config.FTPProxyServerList.EncryptPasswords(parent, FALSE);
-    }
-
-    if (event == PME_MASTERPASSWORDCREATED || event == PME_MASTERPASSWORDCHANGED)
-    {
-        // if the master password is being created or changed, we must use it to encrypt the passwords
-        Config.FTPServerList.EncryptPasswords(parent, TRUE);
-        Config.FTPProxyServerList.EncryptPasswords(parent, TRUE);
+        // created or changed: under the new master password; removed: to the form without one
+        BOOL encrypt = event != PME_MASTERPASSWORDREMOVED;
+        allPasswordsDecrypted &= Config.FTPServerList.EncryptPasswords(parent, encrypt);
+        allPasswordsDecrypted &= Config.FTPProxyServerList.EncryptPasswords(parent, encrypt);
     }
 
     if (!allPasswordsDecrypted)
@@ -1466,7 +1460,6 @@ void LoadPassword(HKEY regKey, CSalamanderRegistryAbstract* registry, const char
 {
     *encryptedPassword = NULL;
     *encryptedPasswordSize = 0;
-    CSalamanderPasswordManagerAbstract* passwordManager = SalamanderGeneral->GetSalamanderPasswordManager();
     BOOL passwordFound = FALSE; // do we have a password?
     // in the first step try to fetch the AES-encrypted or scrambled version of the password
     DWORD gotType;
@@ -1508,7 +1501,9 @@ void LoadPassword(HKEY regKey, CSalamanderRegistryAbstract* registry, const char
                 // at this moment it is possible that the master password usage is enabled and MP is entered, so we could
                 // keep the password encrypted in that case, but we will not complicate matters and postpone possible AES
                 // encryption until saving the plug-in configuration; for now we keep the password only scrambled
-                passwordManager->EncryptPassword(password, encryptedPassword, encryptedPasswordSize, FALSE);
+                // (feature 531: made here - the settings import passes this form on, and it cannot fail
+                // because of Windows, which would lose the password with the next save)
+                FTPScrambledBlob(password, encryptedPassword, encryptedPasswordSize);
             }
         }
     }

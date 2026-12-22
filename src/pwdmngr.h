@@ -195,6 +195,9 @@ protected:
     BOOL CreateMasterPasswordCheck(const char* password);
     BOOL VerifyOldMasterPassword(const CMasterPasswordVerifier* verifier, const char* password, int len);
 
+    BOOL VerifyWithCheck(const char* password); // against MasterPasswordCheck only; FALSE without one
+
+    BOOL SealWithoutMaster(const char* plain, BYTE** blob, int* size); // bound to the Windows account, portable: scrambled
     BOOL ScrambleBlob(const char* plain, BYTE** blob, int* size);
     BOOL OpenBlob(const BYTE* blob, int size, const char* masterPassword, char** plainPassword);
 

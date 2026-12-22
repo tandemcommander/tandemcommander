@@ -21,6 +21,8 @@
       SLOW      OTP with the operation timeout 5 s, answered after 12 s - PASS = connected
       LONG      a hostile, over-long server text - PASS = shown without control characters, connected
       PLAIN     password method only (control) - PASS = connected
+      LOST      the server closes the connection while its question is open - PASS = reported as a lost
+                connection, not as a refused login
     Vault rows:
       V-SCR     a scrambled password of 0.6.1 - PASS = still logs in; after the exit it is DPAPI (signature 3)
                 and a second start logs in with it
@@ -31,6 +33,12 @@
       V-BAD     a DPAPI blob of "another account" (damaged) - PASS = the password is asked, the blob stays
       V-NOVER   Master Password in use but its verifier missing - PASS = the program starts and asks nothing
       V-FTP     the FTP plug-in: a scrambled bookmark password - PASS = signature 3 after the exit
+      V-ALLMP   an SFTP bookmark, an FTP bookmark and an FTP proxy server: a Master Password set, changed,
+                removed - PASS = all three signature 4, 4 under the new one, 3; none lost
+      V-NODPAPI (Debug build: the seam TC_DEBUG_NO_DPAPI) Windows cannot protect data - PASS = a change of
+                the Master Password works for all three, its removal is refused and changes nothing
+      V-TWO     both check records, the new one of another password (a 0.6.1 that still ran changed the
+                Master Password) - PASS = the current password is accepted, one record of it stays
     The product's registry key is exported, restored and compared. Exit code = FAIL rows.
 .NOTES
     Windows PowerShell 5.1; pure ASCII.
@@ -224,21 +232,62 @@ function Login-Ok([int]$Id, [int]$Port, [ref]$Facts) {
     $l = @(Server-Lines $script:Log); $Facts.Value = Facts $c $l
     return ($c.Ok -and $c.Notes -notmatch 'password prompt')
 }
-# Configuration > Security: ticks / clears "Use Master Password" and enters $Master
-function Toggle-Master([int]$Id) {
+# Configuration > Security: ticks / clears "Use Master Password" and enters $Master; with $New the
+# Change button: $Master is replaced by it. Returns the texts of the boxes that followed.
+function Toggle-Master([int]$Id, [string]$New = '') {
+    $boxes = @()
     $known = Get-Tops $Id
     [void][Drv098f]::PostMessageW((Get-Main $Id), $WmUserConfiguration, [IntPtr]0, [IntPtr]0)
     $cfg = Wait-NewWin $Id $known 15
     $box = BtnById $cfg @(1066); if (-not $box) { throw 'the Security page is not shown' }
-    $known = Get-Tops $Id; Click $box
+    $known = Get-Tops $Id; if ($New) { Click (BtnById $cfg @(1067)) } else { Click $box }
     $dlg = Wait-NewWin $Id $known 10
-    foreach ($w in @(1075, 1076, 1083)) { $f = Find-Ctl $dlg $w; if ($f -ne [IntPtr]::Zero) { [void][Drv098f]::SetText($f, $Master, 5000) } }
+    foreach ($w in @(1074, 1075, 1076, 1083)) {
+        $f = Find-Ctl $dlg $w
+        if ($f -ne [IntPtr]::Zero) { [void][Drv098f]::SetText($f, $(if ($New -and $w -ne 1074) { $New } else { $Master }), 5000) }
+    }
     Start-Sleep -Milliseconds 300; Click-Ok $dlg; Start-Sleep -Milliseconds 1500
-    foreach ($h in (Dialogs $Id)) { if ($h -ne $cfg) { $b = BtnById $h @(1, 6); if ($b) { Click $b; Start-Sleep -Milliseconds 600 } } }
+    foreach ($h in (Dialogs $Id)) { if ($h -ne $cfg) { $boxes += (Tail (WinDesc $h) 120); $b = BtnById $h @(1, 6); if ($b) { Click $b; Start-Sleep -Milliseconds 600 } } }
     $ok = Buttons $cfg | Where-Object { [Drv098f]::GetDlgCtrlID($_) -eq 5 -and [Drv098f]::GetParent($_) -eq $cfg } | Select-Object -First 1
     if ($ok) { Click $ok } else { Click-Ok $cfg }
     [void](Serve $Id 10)
+    if ($New) { $script:Master = $New }
+    return ($boxes -join ' / ')
 }
+# opens the FTP Connect dialog (the plug-in gets loaded) and closes it
+function Open-Ftp([int]$Id) {
+    $list = Get-LeftList $Id
+    [void][Drv531]::WithMods($list, 0x0100, 0x46, 1); [void][Drv098f]::PostMessageW($list, 0x0101, [IntPtr]0x46, [IntPtr]0xC0000001)
+    $sw = [Diagnostics.Stopwatch]::StartNew()
+    while ($sw.Elapsed.TotalSeconds -lt 20) {
+        foreach ($h in (Dialogs $Id)) { if ((Ctl $h 561) -ne [IntPtr]::Zero) { Start-Sleep -Milliseconds 800; Close-Win $h; Start-Sleep -Milliseconds 400; return $true } }
+        Start-Sleep -Milliseconds 200
+    }
+    return $false
+}
+$FtpBm = $FtpKey + '\Bookmarks\1'; $FtpPrx = $FtpKey + '\Proxy Servers\1'
+function Set-Ftp($Blob, $ProxyBlob, [string]$Value = 'PasswordS') {
+    [void](New-Item -Path $FtpBm -Force)
+    foreach ($p in @(@('Name', 'B531'), @('Address', '127.0.0.1'), @('User', 'probe'))) { Set-ItemProperty -Path $FtpBm -Name $p[0] -Value $p[1] -Type String }
+    Set-ItemProperty -Path $FtpBm -Name 'Anonymous' -Value 0 -Type DWord
+    Set-ItemProperty -Path $FtpBm -Name 'Save Password' -Value 1 -Type DWord
+    Set-ItemProperty -Path $FtpBm -Name $Value -Value $Blob -Type Binary
+    if ($null -eq $ProxyBlob) { return }
+    [void](New-Item -Path $FtpPrx -Force)
+    foreach ($p in @(@('Name', 'P531'), @('Host', 'proxy.invalid'), @('User', 'probe'))) { Set-ItemProperty -Path $FtpPrx -Name $p[0] -Value $p[1] -Type String }
+    foreach ($p in @(@('Unique ID', 1), @('Type', 3), @('Port', 1080))) { Set-ItemProperty -Path $FtpPrx -Name $p[0] -Value $p[1] -Type DWord }
+    Set-ItemProperty -Path $FtpPrx -Name $Value -Value $ProxyBlob -Type Binary
+}
+# the three stored passwords, opened independently: '<value name> <signature> <text>' each
+function Stored-All {
+    $o = @()
+    foreach ($k in @(($SftpKey + '\Bookmarks\1'), $FtpBm, $FtpPrx)) {
+        $t = @(); foreach ($n in @('PasswordE', 'PasswordS')) { $b = Reg-Val $k $n; if ($null -ne $b) { $t += ($n.Substring(8) + ' ' + (Read-Blob $b $Master)) } }
+        $o += ($t -join '+')
+    }
+    return ($o -join '; ')
+}
+function All([string]$form) { return ((@($Password, 'ftp-secret', 'proxy-secret') | ForEach-Object { $form + ' ' + $_ }) -join '; ') }
 function Bm([string]$n) { return , (Reg-Val ($SftpKey + '\Bookmarks\1') $n) }
 
 $backup = Join-Path $env:TEMP 'tc531_backup.reg'
@@ -265,6 +314,7 @@ try {
     Login-Row 'PWOTP' 'pwotp' { param($c, $l, $w) $c.Ok -and $c.Q.Count -eq 1 -and $w -eq 0 }
     Login-Row 'CANCEL' 'otp' { param($c, $l, $w) -not $c.Ok -and $c.Q.Count -eq 1 -and @($l | Where-Object { $_ -match '^answer.*Verification' }).Count -eq 0 -and $c.Notes -notmatch 'box:' } -How 'cancel'
     Login-Row 'SLOW' 'otp' { param($c, $l, $w) $c.Ok -and $c.Q.Count -eq 1 -and $w -eq 0 } -Delay 12 -OpTimeout 5
+    Login-Row 'LOST' 'lost' { param($c, $l, $w) -not $c.Ok -and $c.Q.Count -ge 1 -and $c.Notes -match 'was lost' -and $c.Notes -notmatch 'rejected|refused' } -Delay 6
     Login-Row 'LONG' 'long' { param($c, $l, $w) $c.Ok -and $c.Q.Count -eq 1 -and $w -eq 0 -and $c.Q[0].Text.Length -lt 6000 -and $c.Q[0].Text -notmatch '[\x00-\x08\x0b\x0c\x0e-\x1f\u202a-\u202e]' -and $c.Q[0].Text -match '& %s%n' }
 
     Run-Case 'V-SCR' 'pw' {
@@ -311,13 +361,13 @@ try {
         Set-Bookmark $script:Port 0 (UnHex (Vault @('scrambled', $Password)))
         $script:RowId = Start-Tc $StartDir; $f = ''
         $ok1 = Login-Ok $script:RowId $script:Port ([ref]$f)
-        Toggle-Master $script:RowId; [void](Exit-Tc 'V-MPNEW')
+        [void](Toggle-Master $script:RowId); [void](Exit-Tc 'V-MPNEW')
         $st = Read-Blob (Bm 'PasswordE') $Master; $s = $null -ne (Bm 'PasswordS')
         $script:RowId = Start-Tc $StartDir; $g = ''
         $ok2 = Login-Ok $script:RowId $script:Port ([ref]$g)
         Row 'V-MPNEW' 'VAULT' (V ($ok1 -and $ok2 -and $st -eq ('4 ' + $Password) -and -not $s)) ("stored '{0}', PasswordS left {1}; login with it {2}; {3}" -f $st, $s, $ok2, $g)
         if (Want 'V-MPOFF') {
-            Toggle-Master $script:RowId; [void](Exit-Tc 'V-MPOFF')
+            [void](Toggle-Master $script:RowId); [void](Exit-Tc 'V-MPOFF')
             $st = Read-Blob (Bm 'PasswordS') ''; $use = Reg-Val $PwdKey 'Use Master Password'; $v = $null -ne (Reg-Val $PwdKey 'Master Password Check')
             Row 'V-MPOFF' 'VAULT' (V ($st -eq ('3 ' + $Password) -and $use -eq 0 -and -not $v)) ("stored '{0}'; in use {1}; verifier left {2}" -f $st, $use, $v)
         }
@@ -338,19 +388,61 @@ try {
         Row 'V-NOVER' 'VAULT' (V ($use -eq 0)) ("in use after the exit: {0}" -f $use)
     }
     Run-Case 'V-FTP' '' {
-        $b = $FtpKey + '\Bookmarks\1'; [void](New-Item -Path $b -Force)
-        foreach ($p in @(@('Name', 'B531'), @('Address', '127.0.0.1'), @('User', 'probe'))) { Set-ItemProperty -Path $b -Name $p[0] -Value $p[1] -Type String }
-        Set-ItemProperty -Path $b -Name 'Anonymous' -Value 0 -Type DWord
-        Set-ItemProperty -Path $b -Name 'Save Password' -Value 1 -Type DWord
-        Set-ItemProperty -Path $b -Name 'PasswordS' -Value (UnHex (Vault @('scrambled', $Password))) -Type Binary
+        Set-Ftp (UnHex (Vault @('scrambled', $Password))) $null
         $script:RowId = Start-Tc $StartDir
-        $list = Get-LeftList $script:RowId
-        [void][Drv531]::WithMods($list, 0x0100, 0x46, 1); [void][Drv098f]::PostMessageW($list, 0x0101, [IntPtr]0x46, [IntPtr]0xC0000001)
-        $seen = $false; $sw = [Diagnostics.Stopwatch]::StartNew()
-        while ($sw.Elapsed.TotalSeconds -lt 20 -and -not $seen) { foreach ($h in (Dialogs $script:RowId)) { if ((Ctl $h 561) -ne [IntPtr]::Zero) { Start-Sleep -Milliseconds 800; Close-Win $h; $seen = $true } }; Start-Sleep -Milliseconds 200 }
+        $seen = Open-Ftp $script:RowId
         [void](Exit-Tc 'V-FTP')
-        $st = Read-Blob (Reg-Val $b 'PasswordS') ''
+        $st = Read-Blob (Reg-Val $FtpBm 'PasswordS') ''
         Row 'V-FTP' 'VAULT' (V ($seen -and $st -eq ('3 ' + $Password))) ("FTP Connect dialog {0}; stored '{1}'" -f $seen, $st)
+    }
+    $first = $Master; $second = 'Other!Pass531'
+    Run-Case 'V-ALLMP' 'pw' {
+        Set-Bookmark $script:Port 0 (UnHex (Vault @('scrambled', $Password)))
+        Set-Ftp (UnHex (Vault @('scrambled', 'ftp-secret'))) (UnHex (Vault @('scrambled', 'proxy-secret')))
+        $script:RowId = Start-Tc $StartDir; $f = ''
+        $ok = (Login-Ok $script:RowId $script:Port ([ref]$f)) -and (Open-Ftp $script:RowId)
+        [void](Toggle-Master $script:RowId); [void](Exit-Tc 'V-ALLMP'); $a = Stored-All
+        $script:RowId = Start-Tc $StartDir
+        $ok = $ok -and (Login-Ok $script:RowId $script:Port ([ref]$f)) -and (Open-Ftp $script:RowId)
+        [void](Toggle-Master $script:RowId $second); [void](Exit-Tc 'V-ALLMP'); $b = Stored-All
+        $script:RowId = Start-Tc $StartDir
+        $ok = $ok -and (Login-Ok $script:RowId $script:Port ([ref]$f)) -and (Open-Ftp $script:RowId)
+        [void](Toggle-Master $script:RowId); [void](Exit-Tc 'V-ALLMP'); $c = Stored-All
+        Row 'V-ALLMP' 'VAULT' (V ($ok -and $a -eq (All 'E 4') -and $b -eq (All 'E 4') -and $c -eq (All 'S 3'))) ("logins {0}; set [{1}]; changed [{2}]; removed [{3}]" -f $ok, $a, $b, $c)
+    }
+    $script:Master = $first
+    Run-Case 'V-NODPAPI' 'pw' {
+        $env:TC_DEBUG_NO_DPAPI = '1'
+        try {
+            Set-Bookmark $script:Port 0 (UnHex (Vault @('new', $Master, $Password))) 'PasswordE'
+            Set-Ftp (UnHex (Vault @('new', $Master, 'ftp-secret'))) (UnHex (Vault @('new', $Master, 'proxy-secret'))) 'PasswordE'
+            [void](New-Item -Path $PwdKey -Force)
+            Set-ItemProperty -Path $PwdKey -Name 'Use Master Password' -Value 1 -Type DWord
+            Set-ItemProperty -Path $PwdKey -Name 'Master Password Check' -Value (UnHex (Vault @('new', $Master, 'check'))) -Type Binary
+            $script:RowId = Start-Tc $StartDir; $f = ''
+            $ok = (Login-Ok $script:RowId $script:Port ([ref]$f)) -and (Open-Ftp $script:RowId)
+            [void](Toggle-Master $script:RowId $second); [void](Exit-Tc 'V-NODPAPI'); $a = Stored-All
+            $script:RowId = Start-Tc $StartDir
+            $ok = $ok -and (Login-Ok $script:RowId $script:Port ([ref]$f)) -and (Open-Ftp $script:RowId)
+            $box = Toggle-Master $script:RowId; [void](Exit-Tc 'V-NODPAPI'); $b = Stored-All
+            $use = Reg-Val $PwdKey 'Use Master Password'
+            Row 'V-NODPAPI' 'VAULT' (V ($ok -and $a -eq (All 'E 4') -and $b -eq (All 'E 4') -and $use -eq 1)) ("logins {0}; changed [{1}]; after the refused removal [{2}], in use {3}, box '{4}'" -f $ok, $a, $b, $use, $box)
+        }
+        finally { Remove-Item Env:TC_DEBUG_NO_DPAPI -ErrorAction SilentlyContinue }
+    }
+    $script:Master = $first
+    Run-Case 'V-TWO' 'pw' {
+        $o = Vault @('old', $Master, $Password)
+        Set-Bookmark $script:Port 0 (UnHex $o[0]) 'PasswordE'
+        [void](New-Item -Path $PwdKey -Force)
+        Set-ItemProperty -Path $PwdKey -Name 'Use Master Password' -Value 1 -Type DWord
+        Set-ItemProperty -Path $PwdKey -Name 'Master Password Verifier' -Value (UnHex $o[1]) -Type Binary
+        Set-ItemProperty -Path $PwdKey -Name 'Master Password Check' -Value (UnHex (Vault @('new', 'an-older-one', 'check'))) -Type Binary
+        $script:RowId = Start-Tc $StartDir; $f = ''
+        $ok = Login-Ok $script:RowId $script:Port ([ref]$f); [void](Exit-Tc 'V-TWO')
+        $st = Read-Blob (Bm 'PasswordE') $Master; $old = $null -ne (Reg-Val $PwdKey 'Master Password Verifier')
+        $chk = Read-Blob (Reg-Val $PwdKey 'Master Password Check') $Master
+        Row 'V-TWO' 'VAULT' (V ($ok -and $st -eq ('4 ' + $Password) -and -not $old -and $chk -match '^4 [^!]')) ("login {0}; stored '{1}'; old record left {2}; the new record opens with the current password: {3}; {4}" -f $ok, $st, $old, ($chk -match '^4 [^!]'), $f)
     }
 }
 catch { Out ('PROBE ERROR: ' + $_.Exception.Message + ' @ ' + $_.ScriptStackTrace); $nf++ }

@@ -568,6 +568,7 @@ CCfgPageSecurity::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 if (dlg.Execute() == IDOK)
                 {
                     PasswordManager.NotifyAboutMasterPasswordChange(HWindow);
+                    CheckDlgButton(HWindow, IDC_SEC_ENABLE_MASTERPWD, PasswordManager.IsUsingMasterPassword() ? BST_CHECKED : BST_UNCHECKED); // it may have failed (531)
                 }
                 else
                 {
@@ -583,6 +584,7 @@ CCfgPageSecurity::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 {
                     PasswordManager.SetMasterPassword(HWindow, NULL);
                     PasswordManager.NotifyAboutMasterPasswordChange(HWindow);
+                    CheckDlgButton(HWindow, IDC_SEC_ENABLE_MASTERPWD, PasswordManager.IsUsingMasterPassword() ? BST_CHECKED : BST_UNCHECKED); // it may have failed (531)
                 }
                 else
                 {
@@ -779,16 +781,27 @@ BOOL CPasswordManager::EncryptPassword(const char* plainPassword, BYTE** encrypt
     }
     else
     {
-#ifdef TC_PORTABLE
-        ok = ScrambleBlob(plainPassword, encryptedPassword, encryptedPasswordSize); // it travels with the folder (428)
-#else
-        ok = SalPwdSealAccount((const BYTE*)plainPassword, (int)strlen(plainPassword),
-                               encryptedPassword, encryptedPasswordSize);
-#endif
+        ok = SealWithoutMaster(plainPassword, encryptedPassword, encryptedPasswordSize);
     }
     if (!ok) // never stored in a weaker form
         TRACE_E("CPasswordManager::EncryptPassword(): the password could not be protected, encrypt=" << encrypt);
     return ok;
+}
+
+// the form of a password stored without a Master Password
+BOOL CPasswordManager::SealWithoutMaster(const char* plain, BYTE** blob, int* size)
+{
+    *blob = NULL;
+    *size = 0;
+#ifdef TC_PORTABLE
+    return ScrambleBlob(plain, blob, size); // it travels with the folder (428)
+#else
+#ifdef _DEBUG
+    if (GetEnvironmentVariableW(L"TC_DEBUG_NO_DPAPI", NULL, 0) != 0) // probe seam: Windows cannot protect data
+        return FALSE;
+#endif
+    return SalPwdSealAccount((const BYTE*)plain, (int)strlen(plain), blob, size);
+#endif
 }
 
 // form 1: signature + scrambled password without the terminator
@@ -917,7 +930,19 @@ void CPasswordManager::SetMasterPassword(HWND hParent, const char* password)
     // nothing changes and the stored passwords stay as they are
     ChangeFailed = FALSE;
     BOOL remove = password == NULL || *password == 0;
-    if (!remove && !CreateMasterPasswordCheck(password))
+    BOOL possible;
+    if (remove)
+    {
+        // the stored passwords need the form without a Master Password: when Windows cannot make it,
+        // they would stay under a Master Password that is not in use any more
+        BYTE* test = NULL;
+        int testSize = 0;
+        possible = SealWithoutMaster("test", &test, &testSize);
+        free(test);
+    }
+    else
+        possible = CreateMasterPasswordCheck(password);
+    if (!possible)
     {
         ChangeFailed = TRUE;
         SalMessageBox(hParent, GetErrorText(ERROR_ENCRYPTION_FAILED), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
@@ -982,8 +1007,9 @@ BOOL CPasswordManager::EnterMasterPassword(const char* password)
     PlainMasterPassword = DupStr(password);
 
     // feature 531: a check record of 0.6.1 or older gets its new form now (in memory) and is stored
-    // with the next save of the configuration; on a failure the old one stays
-    if (MasterPasswordCheck == NULL)
+    // with the next save of the configuration; on a failure the old one stays. The same when both
+    // are there and only the old one accepts the password (Load)
+    if (MasterPasswordCheck == NULL || MasterPasswordVerifier != NULL && !VerifyWithCheck(PlainMasterPassword))
         CreateMasterPasswordCheck(PlainMasterPassword);
 
     return TRUE;
@@ -1014,6 +1040,25 @@ BOOL CPasswordManager::CreateMasterPasswordCheck(const char* password)
     return TRUE;
 }
 
+// the new check record; the key of a wrong password is not kept
+BOOL CPasswordManager::VerifyWithCheck(const char* password)
+{
+    const BYTE* salt;
+    DWORD rounds;
+    if (!SalPwdMasterParams(MasterPasswordCheck, MasterPasswordCheckSize, &salt, &rounds))
+        return FALSE;
+    BYTE key[SALPWD_KEY];
+    BYTE* text = NULL;
+    int len = 0;
+    BOOL ok = GetKey(password, salt, rounds, key, FALSE) &&
+              SalPwdOpenMaster(key, MasterPasswordCheck, MasterPasswordCheckSize, &text, &len);
+    SalPwdWipeFree(text, len);
+    if (ok)
+        RememberKey(password, salt, rounds, key);
+    SecureZeroMemory(key, sizeof(key));
+    return ok;
+}
+
 BOOL CPasswordManager::VerifyMasterPassword(const char* password)
 {
     if (!UseMasterPassword)
@@ -1028,23 +1073,12 @@ BOOL CPasswordManager::VerifyMasterPassword(const char* password)
         return (strcmp(PlainMasterPassword, password) == 0);
     }
 
-    // feature 531: the new check record; the key of a wrong password is not kept
-    const BYTE* salt;
-    DWORD rounds;
-    if (SalPwdMasterParams(MasterPasswordCheck, MasterPasswordCheckSize, &salt, &rounds))
-    {
-        BYTE key[SALPWD_KEY];
-        BYTE* text = NULL;
-        int len = 0;
-        BOOL ok = GetKey(password, salt, rounds, key, FALSE) &&
-                  SalPwdOpenMaster(key, MasterPasswordCheck, MasterPasswordCheckSize, &text, &len);
-        SalPwdWipeFree(text, len);
-        if (ok)
-            RememberKey(password, salt, rounds, key);
-        SecureZeroMemory(key, sizeof(key));
-        return ok;
-    }
-
+    // feature 531: the new check record, then the old one - both are there when a running copy of an
+    // older version changed the Master Password after this one had stored its record (Load)
+    if (VerifyWithCheck(password))
+        return TRUE;
+    if (MasterPasswordVerifier == NULL && MasterPasswordCheck != NULL)
+        return FALSE;
     if (MasterPasswordVerifier == NULL)
     {
         TRACE_E("CPasswordManager::VerifyMasterPassword() unexpected situation, there is no check record.");
@@ -1211,13 +1245,16 @@ BOOL CPasswordManager::Save(HKEY hKey)
     {
         // feature 531: the old record goes only once the new one is stored; until the Master Password
         // is entered in this version there is only the old one, and it stays
-        if (MasterPasswordCheck != NULL)
-        {
-            if (SetValue(hKey, SALAMANDER_PWDMNGR_MASTERPWD_CHECK, REG_BINARY, MasterPasswordCheck, MasterPasswordCheckSize))
-                DeleteValue(hKey, SALAMANDER_PWDMNGR_MASTERPWD_VERIFIER);
-        }
-        else if (MasterPasswordVerifier != NULL)
-            SetValue(hKey, SALAMANDER_PWDMNGR_MASTERPWD_VERIFIER, REG_BINARY, MasterPasswordVerifier, sizeof(CMasterPasswordVerifier));
+        BOOL onlyOld = MasterPasswordCheck == NULL;
+        BOOL bothOpen = !onlyOld && MasterPasswordVerifier != NULL && PlainMasterPassword == NULL; // not known which one is right
+        if (MasterPasswordCheck != NULL &&
+            SetValue(hKey, SALAMANDER_PWDMNGR_MASTERPWD_CHECK, REG_BINARY, MasterPasswordCheck, MasterPasswordCheckSize) && !bothOpen)
+            DeleteValue(hKey, SALAMANDER_PWDMNGR_MASTERPWD_VERIFIER);
+        // the last copy of the program that saves decides, with its passwords: a record another copy
+        // stored meanwhile must not stay beside the one of these passwords
+        if (MasterPasswordVerifier != NULL && (onlyOld || bothOpen) &&
+            SetValue(hKey, SALAMANDER_PWDMNGR_MASTERPWD_VERIFIER, REG_BINARY, MasterPasswordVerifier, sizeof(CMasterPasswordVerifier)) && onlyOld)
+            DeleteValue(hKey, SALAMANDER_PWDMNGR_MASTERPWD_CHECK);
     }
     else
     {
@@ -1249,7 +1286,8 @@ BOOL CPasswordManager::Load(HKEY hKey)
             else
                 free(check);
         }
-        if (MasterPasswordCheck == NULL)
+        // the old record is read also beside the new one: this version never leaves both, so an older
+        // one that still ran has stored it - for a Master Password that may be another one by now
         {
             CMasterPasswordVerifier* verifier = new CMasterPasswordVerifier;
             size = 0;

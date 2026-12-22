@@ -1045,6 +1045,7 @@ COMMENT,"Slovenská verzia"
 10005,1,"Neplatné číslo."
 10006,1,"Predvolený proxy server %s bol odstránený; pripojenia, ktoré používajú predvolený proxy server, sa budú pripájať bez neho"
 10007,1,"Systém Windows nemôže chrániť heslo. Teraz sa síce použije, ale nebude uložené."
+10008,1,"chránené účtom systému Windows"
 10010,1,"FTP klient"
 10011,1,"Prenáša súbory a adresáre cez FTP."
 

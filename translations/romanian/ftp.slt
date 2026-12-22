@@ -1045,6 +1045,7 @@ COMMENT,"Versiunea romana"
 10005,1,"Numar Invalid."
 10006,1,"Serverul proxy implicit %s a fost eliminat; conexiunile care utilizează serverul proxy implicit se vor conecta fără acesta"
 10007,1,"Windows nu poate proteja parola. Aceasta va fi utilizată acum, dar nu va fi salvată."
+10008,1,"protejată de contul dvs. Windows"
 10010,1,"Client FTP"
 10011,1,"Transferul fisierelor si directoarelor prin FTP."
 

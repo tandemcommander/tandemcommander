@@ -1,6 +1,8 @@
 """Password blobs of Tandem Commander, made and read independently of the program (feature probe).
 
     python vault531.py old MASTER PLAIN          two hex lines: the 0.6.1 AES blob (signature 2) and verifier
+    python vault531.py new MASTER PLAIN          one hex line: a blob under a Master Password (signature 4)
+    python vault531.py oldest PLAIN              the scrambled text of the oldest FTP format, only plain ASCII letters
     python vault531.py scrambled PLAIN           one hex line: the scrambled blob (signature 1)
     python vault531.py read HEX [MASTER]         "<signature> <plain>" or "<signature> !<why>"
 
@@ -130,6 +132,44 @@ if __name__ == '__main__':
         k, m = oldkeys(master, salt)
         ct = ctr(k, os.urandom(16))
         print((salt + ct + hmac.new(m, ct, hashlib.sha1).digest()[:10]).hex())
+    elif cmd == 'new':
+        plain = sys.argv[3].encode()
+        body = struct.pack('<I', len(plain)) + plain
+        body += bytes(-len(body) % 32)
+        head = b'\x04' + struct.pack('<I', 600000) + os.urandom(16)
+        k = hashlib.pbkdf2_hmac('sha256', sys.argv[2].encode(), head[5:], 600000, 32)
+        head += os.urandom(12)
+        print((head + AESGCM(k).encrypt(head[21:33], body, head)).hex())
+    elif cmd == 'oldest':
+        plain, t = sys.argv[2].encode(), table()
+        n = len(plain)
+        size = ((n + 3) // 17) * 17 + 17 - 3 - n
+        tail = b'%d%d%d' % (n % 10, n // 10 % 10, n // 100 % 10) + plain
+        good = set(b'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789')
+        pads = [b for b in range(1, 256) if not 48 <= b <= 57]
+
+        def walk(last, left):  # depth first over the free padding bytes
+            if left == 0:
+                out = []
+                for b in tail:
+                    last = (last + b) % 255 + 1
+                    if t[last] not in good:
+                        return None
+                    out.append(t[last])
+                return bytes(out)
+            if (last, left) in dead:
+                return None
+            for b in pads:
+                nxt = (last + b) % 255 + 1
+                if t[nxt] in good:
+                    rest = walk(nxt, left - 1)
+                    if rest is not None:
+                        return bytes([t[nxt]]) + rest
+            dead.add((last, left))
+            return None
+        dead = set()
+        r = walk(31, size)
+        print(r.decode() if r else '-')
     elif cmd == 'scrambled':
         print((b'\x01' + scramble(sys.argv[2].encode())).hex())
     else:

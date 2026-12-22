@@ -81,6 +81,7 @@ ROUNDS = {
     'otp': [([P], '', ''), ([V], 'Second step', 'Open your authenticator application.')],
     'codefirst': [([V], '', ''), ([P], '', '')],
     'both': [([P, ('Code: ', True)], '', '')],
+    'lost': [([P], '', ''), ([V], '', '')],
     'oath': [([("One-time password (OATH) for `tctest': ", False)], '', '')],
     'key': [([V], '', '')],
     'pwotp': [([V], '', '')],
@@ -137,6 +138,8 @@ class Server(paramiko.ServerInterface):
         q = paramiko.InteractiveQuery(name, instr)
         for text, echo in prompts:
             q.add_prompt(text, echo)
+        if MODE == 'lost' and self.round == 1:  # the login time limit of a server
+            threading.Timer(3, self.transport.close).start()
         return q
 
     def check_auth_interactive(self, username, submethods):
@@ -174,7 +177,9 @@ def serve(conn, n):
         t.auth_timeout = 120
         t.add_server_key(KEY)
         t.set_subsystem_handler('sftp', paramiko.SFTPServer, Iface)
-        t.start_server(server=Server(n))
+        srv = Server(n)
+        srv.transport = t
+        t.start_server(server=srv)
         _transports.append(t)
         while t.is_active():
             time.sleep(0.3)

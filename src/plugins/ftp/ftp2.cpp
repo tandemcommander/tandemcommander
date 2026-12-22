@@ -2524,10 +2524,9 @@ void CFTPProxyServer::Save(HWND parent, HKEY regKey, CSalamanderRegistryAbstract
         {
             BYTE* scrambledPassword;
             int scrambledPasswordSize;
-            if (passwordManager->EncryptPassword("", &scrambledPassword, &scrambledPasswordSize, FALSE))
+            if (FTPScrambledBlob("", &scrambledPassword, &scrambledPasswordSize)) // feature 531: no secret, readable on every computer
             {
                 registry->SetValue(regKey, CONFIG_FTPPRXPASSWD_SCRAMBLED, REG_BINARY, scrambledPassword, scrambledPasswordSize);
-                // free the buffer allocated in EncryptPassword()
                 SalamanderGeneral->Free(scrambledPassword);
             }
         }

@@ -42,7 +42,7 @@
 
 - [X] T015 `PRIVACY.md`, the changelog text, manual pages in `help/src/hh/salamand/`, message texts in `src/lang/texts.rc2` and `src/plugins/ftp/lang/lang.rc2` (FR-013)
 - [X] T016 Translations refresh in `translations/`
-- [ ] T017 Checks: encoding guard, `build.cmd full`, portable build, saltests, the probe, probes 487, 467 and 245; plug-in interface files unchanged (FR-014)
+- [X] T017 Checks: encoding guard, `build.cmd full`, portable build, saltests, the probe, probes 487, 467 and 245; plug-in interface files unchanged (FR-014)
 - [ ] T018 Independent review; `fix-log.md`, `closing-report.md`
 
 ## Dependencies

@@ -1045,6 +1045,7 @@ COMMENT,"Version française"
 10005,1,"Nombre Invalide."
 10006,1,"Le serveur proxy par défaut %s a été supprimé ; les connexions utilisant le serveur proxy par défaut s'établiront sans serveur proxy"
 10007,1,"Windows ne peut pas protéger le mot de passe. Il sera utilisé pour le moment, mais ne sera pas enregistré."
+10008,1,"protégé par votre compte Windows"
 10010,1,"Client FTP"
 10011,1,"Transfert de fichiers et répertoires par FTP."
 

@@ -41,6 +41,8 @@ module's existing texts and pinned in `ui-overrides.json` (note `_feature_531`);
 Client* have the module's existing translation. The merge ran with `probe/merge_without_deepl.py` (the
 project's merge, its client answers from the committed file and uses no network). These texts were not
 read by a native speaker. `slt --verify`: byte-exact.
+After review 1: `IDS_SAVEPASSWORD_ACCOUNT` (ftp), written by the run and pinned in all eight languages (the
+quota was still exhausted). Each fits the narrower of its two places (at most 119 of 125 dialog units).
 Pinned besides: Czech `IDS_ERR_LOGINREFUSED` (the module's "Přihlášení selhalo"), Slovak `SFTP Client`.
 
 ## Decisions
@@ -49,3 +51,42 @@ Pinned besides: Czech `IDS_ERR_LOGINREFUSED` (the module's "Přihlášení selha
   on the next computer.
 - A question whose whole text is a password prompt gets the known password once; any other is shown.
 - A value that cannot be opened (another Windows account) is kept, never replaced or deleted.
+
+## Regression probes (after)
+
+- 487 (host key): 10 PASS / 0 FAIL. 467 (Master Password letters): 21 PASS / 0 FAIL.
+- 245 S7 (import of passwords): one FAIL at first, "TC master password unchanged" of s7d: the fixture has the
+  verifier of 0.6.1 and entering the password converts it with the save, which is what this feature does.
+  The check now accepts exactly that (new record, old one gone, same password opens the value).
+
+## Review
+
+### Round 1 (independent agent): 2 MUST, 5 SHOULD, 6 NOTE
+
+| Finding | Outcome |
+|---|---|
+| M1 (5) the settings import lost a password in the oldest FTP format (a text): it was turned into the DPAPI form, which the import did not take over | fixed: form 1 in memory; test s7f in probe 245 |
+| M2 (6) Windows unable to protect data: a change or removal of the Master Password left the passwords under the old one, without a word | fixed: FTP re-encrypts directly, a removal is refused; row V-NODPAPI (Debug seam `TC_DEBUG_NO_DPAPI`), V-ALLMP |
+| S1 (4) the mark of an empty proxy password was bound to the Windows account | fixed: form 1 |
+| S2 (4) a check record left by another running copy could refuse the right Master Password | fixed: contract rule 6; row V-TWO |
+| S3 (4) a damaged Master Password record in a configuration that has both forms: SFTP takes `PasswordS` and drops `PasswordE` | accepted, see below |
+| S4 (3) a connection lost while the question was open was reported as a refused login | fixed; row LOST |
+| S5 (3) no rows for FTP with a Master Password, for its change, and for DPAPI failing | rows V-ALLMP, V-NODPAPI, V-TWO, LOST added |
+| N1 the FTP dialogs said "it is not secure" also with DPAPI | fixed: a new text |
+| N2 the Security page kept its tick after a failed change | fixed |
+| N3 one more `none` request after a refused password (counts at the server) | fixed |
+| N4 "for <one word>" and "<x>'s password" accepted any word | fixed: only this login |
+| N5 a comment was wrong | fixed |
+| N6 `CHANGELOG.md` has no unreleased section | the entry is in `closing-report.md` |
+
+S3: 0.6.1 leaves both forms behind whenever a Master Password was set and removed, so `PasswordS` is then the
+current one. The same picture with a Master Password whose record is damaged cannot be told apart. `PasswordS` is
+the right one in the common case; in the other one the password has to be typed again.
+
+A run of the probe from PowerShell 7 ended with an error after the registry was restored (`Get-FileHash` not
+found: the module path of PowerShell 7 was inherited). The key was compared by hand: identical. The probe is
+started through `powershell.exe` with `PSModulePath` cleared.
+
+After the fixes of round 1: `build.cmd full` and `build.cmd portable` succeeded; `saltests` 769,445 checks, 0 failed;
+encoding guard `TOTAL: 0`; `slt --verify` byte-exact; probe 531 all rows PASS (39 with the end-of-row checks,
+`probe/result_after.txt`); regressions 245 (S1, S7, S13) 0 failed, 467 21 PASS, 487 10 PASS.

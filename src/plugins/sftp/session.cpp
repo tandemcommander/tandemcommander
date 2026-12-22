@@ -174,13 +174,14 @@ void CSFTPSession::AnswerKbdQuestions(const char* name, int nameLen, const char*
         return; // the socket is shut down already
     WCHAR* wName = CleanServerText(name, nameLen > 0 ? nameLen : 0, 200);
     WCHAR* wInstruction = CleanServerText(instruction, instructionLen > 0 ? instructionLen : 0, 3000);
-    BOOL ok = wName != NULL && wInstruction != NULL;
+    WCHAR* wUser = SplU8ToWAlloc(Params.User);
+    BOOL ok = wName != NULL && wInstruction != NULL && wUser != NULL;
     for (int i = 0; ok && i < count; i++)
     {
         WCHAR* wPrompt = CleanServerText(prompts[i].text, prompts[i].length, 1000);
         if (wPrompt == NULL)
             ok = FALSE;
-        else if (SalSshKbdAnswerWithPassword(count, prompts[i].echo != 0, wPrompt, Params.Password[0] != 0, KbdPasswordUsed))
+        else if (SalSshKbdAnswerWithPassword(count, prompts[i].echo != 0, wPrompt, wUser, Params.Password[0] != 0, KbdPasswordUsed))
         {
             KbdPasswordUsed = TRUE;
             ok = SetKbdAnswer(&responses[i], Params.Password);
@@ -200,6 +201,7 @@ void CSFTPSession::AnswerKbdQuestions(const char* name, int nameLen, const char*
     }
     free(wName);
     free(wInstruction);
+    free(wUser);
     if (!ok)
     {
         // Cancel, or nobody to ask: the library sends what is in 'responses' in any case, so the
@@ -1002,8 +1004,7 @@ static CSFTPAuthFailure ClassifyAuthFailure(int rc, int lastErrno)
     }
 }
 
-// feature 531: the methods the server names now; FALSE = none given ('*authenticated': the login
-// is complete, or the connection is gone)
+// feature 531: the methods the server names now; Known = FALSE: it named none (the connection is gone)
 struct CSFTPAuthMethods
 {
     BOOL Known;
@@ -1226,7 +1227,18 @@ BOOL CSFTPSession::AuthenticateSteps(CSFTPConnectResult* result)
             if (KbdStopped)
                 return FALSE;
         }
-        if (UserAsked && ClassifyAuthFailure(rc, libssh2_session_last_errno(Ssh)) == afTransport)
+        BOOL lost = UserAsked && ClassifyAuthFailure(rc, libssh2_session_last_errno(Ssh)) == afTransport;
+        CSFTPAuthMethods left = {FALSE, FALSE, FALSE, FALSE};
+        if (!lost)
+        {
+            // a refused password goes on to the questions the server named already without asking it
+            // again: that would count as one more failed attempt there (MaxAuthTries)
+            if (usePassword && useKbd)
+                continue;
+            QueryAuthMethods(Ssh, Params.User, &left);
+            lost = UserAsked && !left.Known; // the library reports a connection closed meanwhile as a refusal
+        }
+        if (lost)
         {
             // the server did not wait for the answer (a login time limit), nothing was refused
             SplU8CopyTrunc(LastErrorText, sizeof(LastErrorText), LoadStrU8(IDS_ERR_CONNLOST));
@@ -1234,14 +1246,8 @@ BOOL CSFTPSession::AuthenticateSteps(CSFTPConnectResult* result)
                 *result = crTimeout;
             return FALSE;
         }
-        CSFTPAuthMethods left;
-        QueryAuthMethods(Ssh, Params.User, &left);
         if (!left.Known)
-        {
-            if (!usePassword || !methods.Kbd)
-                break;
-            continue; // as before 531: keyboard-interactive is tried in any case
-        }
+            break;
         if (usePassword ? !left.Password : !left.Kbd)
         {
             Log("The server accepted this step and asks for another one.");

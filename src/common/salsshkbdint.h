@@ -26,8 +26,20 @@ inline BOOL SalSshKbdIs(const WCHAR* text, int len, const WCHAR* word)
     return CompareStringOrdinal(text, len, word, -1, TRUE) == CSTR_EQUAL;
 }
 
-// TRUE when 'prompt' as a whole is a request for the password of the login
-inline BOOL SalSshKbdIsPasswordPrompt(const WCHAR* prompt)
+// 'text' of 'len' units names the login: "user" or "user@anything" without a space
+inline BOOL SalSshKbdIsLogin(const WCHAR* text, int len, const WCHAR* user)
+{
+    int l = user != NULL ? (int)wcslen(user) : 0;
+    if (l == 0 || len < l || !SalSshKbdIs(text, l, user) || len > l && text[l] != L'@')
+        return FALSE;
+    for (int i = l; i < len; i++)
+        if (text[i] <= L' ')
+            return FALSE;
+    return TRUE;
+}
+
+// TRUE when 'prompt' as a whole is a request for the password of the login of 'user'
+inline BOOL SalSshKbdIsPasswordPrompt(const WCHAR* prompt, const WCHAR* user)
 {
     if (prompt == NULL)
         return FALSE;
@@ -75,35 +87,22 @@ inline BOOL SalSshKbdIsPasswordPrompt(const WCHAR* prompt)
             continue;
         if (len == l)
             return TRUE;
-        // "Password for user@host"
-        if (len > l + 5 && SalSshKbdIs(s + l, 5, L" for "))
-        {
-            BOOL oneWord = TRUE;
-            for (int k = l + 5; k < len; k++)
-                oneWord &= s[k] > L' ';
-            if (oneWord)
-                return TRUE;
-        }
+        // "Password for user@host" (not "Password for OTP")
+        if (len > l + 5 && SalSshKbdIs(s + l, 5, L" for ") && SalSshKbdIsLogin(s + l + 5, len - l - 5, user))
+            return TRUE;
     }
 
     // "user@host's password"
     static const WCHAR own[] = L"'s password";
     int o = _countof(own) - 1;
-    if (len > o && SalSshKbdIs(s + len - o, o, own))
-    {
-        for (int k = 0; k < len - o; k++)
-            if (s[k] <= L' ')
-                return FALSE;
-        return TRUE;
-    }
-    return FALSE;
+    return len > o && SalSshKbdIs(s + len - o, o, own) && SalSshKbdIsLogin(s, len - o, user);
 }
 
 // Decides one round: TRUE = the known password is the answer (its only question is hidden, asks for
 // the password, and the password was not used for a question of this login yet).
-inline BOOL SalSshKbdAnswerWithPassword(int prompts, BOOL echo, const WCHAR* prompt, BOOL havePassword, BOOL alreadyUsed)
+inline BOOL SalSshKbdAnswerWithPassword(int prompts, BOOL echo, const WCHAR* prompt, const WCHAR* user, BOOL havePassword, BOOL alreadyUsed)
 {
-    return prompts == 1 && !echo && havePassword && !alreadyUsed && SalSshKbdIsPasswordPrompt(prompt);
+    return prompts == 1 && !echo && havePassword && !alreadyUsed && SalSshKbdIsPasswordPrompt(prompt, user);
 }
 
 // Characters that would let the server change how its text looks: they are left out.

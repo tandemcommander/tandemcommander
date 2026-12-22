@@ -1045,6 +1045,7 @@ COMMENT,"Česká verze"
 10005,1,"Neplatné číslo."
 10006,1,"Výchozí proxy server %s byl odstraněn; připojení, která používají výchozí proxy server, se budou připojovat bez něj"
 10007,1,"Systém Windows nemůže heslo chránit. Bude sice nyní použito, ale nebude uloženo."
+10008,1,"chráněno účtem systému Windows"
 10010,1,"FTP klient"
 10011,1,"Přenáší soubory a adresáře přes FTP."
 

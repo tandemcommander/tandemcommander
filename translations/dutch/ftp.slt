@@ -1045,6 +1045,7 @@ COMMENT,"Nederlandse versie"
 10005,1,"Ongeldig nummer."
 10006,1,"De standaardproxyserver %s is verwijderd; verbindingen die gebruikmaken van de standaardproxyserver zullen verbinding maken zonder deze"
 10007,1,"Windows kan het wachtwoord niet beveiligen. Het wordt nu wel gebruikt, maar niet opgeslagen."
+10008,1,"beveiligd door uw Windows-account"
 10010,1,"FTP-client"
 10011,1,"Overdracht van bestanden en mappen via FTP."
 

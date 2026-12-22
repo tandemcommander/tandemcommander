@@ -2028,5 +2028,6 @@
 #define IDS_IMPORT_TYPEKEPT              10004
 #define IDS_IMPORT_DEFPROXY              10006
 #define IDS_PASSWORD_NOTPROTECTED        10007 // feature 531
+#define IDS_SAVEPASSWORD_ACCOUNT         10008 // feature 531
 
 #endif // __FTP_RH2

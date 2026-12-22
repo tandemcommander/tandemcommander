@@ -1045,6 +1045,7 @@ COMMENT,"Versión en español"
 10005,1,"Número incorrecto."
 10006,1,"Se ha eliminado el servidor proxy predeterminado %s; las conexiones que utilicen el servidor proxy predeterminado se establecerán sin él"
 10007,1,"Windows no puede proteger la contraseña. Se utilizará ahora, pero no se guardará."
+10008,1,"protegida por su cuenta de Windows"
 10010,1,"Cliente FTP"
 10011,1,"Transferencia de ficheros y directorios por FTP."
 

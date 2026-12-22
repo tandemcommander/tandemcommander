@@ -1273,24 +1273,30 @@
       "The mask-hints link of Configuration > Defaults (IDT_ASCIIMASKHINTS) takes the wordings feature 409 pinned for the core's IDC_FILEMASK_HINT (salamand): de/fr/es were clipped and named it otherwise than the core; ro said 'masca' (the mask) instead of 'măști' (masks). Width from src/plugins/ftp/lang/lang.rc (84 du, right edge kept)."
     ],
     "german": {
-      "#mask hints": "Maskenhinweise"
+      "#mask hints": "Maskenhinweise",
+      "IDS_SAVEPASSWORD_ACCOUNT": "durch Ihr Windows-Konto geschützt"
     },
     "french": {
       "#mask hints": "aide sur les masques",
-      "#&Options": "&Options"
+      "#&Options": "&Options",
+      "IDS_SAVEPASSWORD_ACCOUNT": "protégé par votre compte Windows"
     },
     "spanish": {
-      "#mask hints": "ayuda de plantillas"
+      "#mask hints": "ayuda de plantillas",
+      "IDS_SAVEPASSWORD_ACCOUNT": "protegida por su cuenta de Windows"
     },
     "romanian": {
       "#mask hints": "indicii pentru măști",
-      "#&Log": "&Log"
+      "#&Log": "&Log",
+      "IDS_SAVEPASSWORD_ACCOUNT": "protejată de contul dvs. Windows"
     },
     "czech": {
-      "#&Log": "&Log"
+      "#&Log": "&Log",
+      "IDS_SAVEPASSWORD_ACCOUNT": "chráněno účtem systému Windows"
     },
     "slovak": {
-      "#&Log": "&Log"
+      "#&Log": "&Log",
+      "IDS_SAVEPASSWORD_ACCOUNT": "chránené účtom systému Windows"
     },
     "_feature_517": [
       "#&Log: the FTP log window's menu (MENU 1105). The cs/sk/ro translators kept the English 'Log'",
@@ -1299,6 +1305,15 @@
       "#&Options (fr): the original popup caption of MENU 6010 / 600 / 109 / 1105 / 400 is '&Options' (the French",
       "word is the English one), so the merge took it for untranslated; the accelerator dedupe of a flat MENU section then",
       "gave 'Opt&ions' or 'O&ptions'. Pinned to the original (review 2 of feature 517)."
+    ],
+    "dutch": {
+      "IDS_SAVEPASSWORD_ACCOUNT": "beveiligd door uw Windows-account"
+    },
+    "hungarian": {
+      "IDS_SAVEPASSWORD_ACCOUNT": "az Ön Windows-fiókja védi"
+    },
+    "_feature_531": [
+      "IDS_SAVEPASSWORD_ACCOUNT (the hint next to 'Save password' without a Master Password) was written by the feature's run in all languages (the DeepL quota was exhausted), after the module's own texts."
     ]
   },
   "folders": {

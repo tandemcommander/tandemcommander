@@ -355,71 +355,49 @@ BOOL CFTPServerList::ContainsUnsecuredPassword()
 
 BOOL EncryptPasswordAux(BYTE** encryptedPassword, int* encryptedPasswordSize, BOOL savePassword, BOOL encrypt)
 {
-    BOOL ret = TRUE;
-    if (*encryptedPassword != NULL && (savePassword || !encrypt))
-    {
-        CSalamanderPasswordManagerAbstract* passwordManager = SalamanderGeneral->GetSalamanderPasswordManager();
-        if (encrypt)
-        {
-            if (!passwordManager->IsPasswordEncrypted(*encryptedPassword, *encryptedPasswordSize))
-            {
-                // scrambled -> plain
-                char* plainPassword;
-                if (passwordManager->DecryptPassword(*encryptedPassword, *encryptedPasswordSize, &plainPassword))
-                {
-                    // plain -> AES
-                    BYTE* buffEncryptedPassword = NULL;
-                    int buffEncryptedPasswordSize = 0;
-                    if (plainPassword[0] == 0 ||
-                        passwordManager->EncryptPassword(plainPassword, &buffEncryptedPassword, &buffEncryptedPasswordSize, TRUE))
-                    {
-                        UpdateEncryptedPassword(encryptedPassword, encryptedPasswordSize, buffEncryptedPassword, buffEncryptedPasswordSize);
-                        if (buffEncryptedPassword != NULL) // release the buffer allocated in EncryptPassword()
-                        {
-                            memset(buffEncryptedPassword, 0, buffEncryptedPasswordSize);
-                            SalamanderGeneral->Free(buffEncryptedPassword);
-                        }
-                    }
-                    // zero out and free the temporary plain buffer
-                    memset(plainPassword, 0, lstrlen(plainPassword));
-                    SalamanderGeneral->Free(plainPassword);
-                }
-            }
-        }
-        else
-        {
-            if (passwordManager->IsPasswordEncrypted(*encryptedPassword, *encryptedPasswordSize))
-            {
-                // encrypted -> plain
-                char* plainPassword;
-                if (passwordManager->DecryptPassword(*encryptedPassword, *encryptedPasswordSize, &plainPassword)) // may return FALSE
-                {
-                    // plain -> scrambled
-                    BYTE* scrambledPassword = NULL;
-                    int scrambledPasswordSize = 0;
-                    if (plainPassword[0] == 0 ||
-                        passwordManager->EncryptPassword(plainPassword, &scrambledPassword, &scrambledPasswordSize, FALSE))
-                    {
-                        UpdateEncryptedPassword(encryptedPassword, encryptedPasswordSize, scrambledPassword, scrambledPasswordSize);
-                        if (scrambledPassword != NULL) // release the buffer allocated in EncryptPassword()
-                        {
-                            memset(scrambledPassword, 0, scrambledPasswordSize);
-                            SalamanderGeneral->Free(scrambledPassword);
-                        }
-                    }
-                    // zero out and free the temporary plain buffer
-                    memset(plainPassword, 0, lstrlen(plainPassword));
-                    SalamanderGeneral->Free(plainPassword);
-                }
-                else
-                {
-                    // encrypted password could not be decrypted, it is probably encrypted with a different master password; report it via the return value
-                    ret = FALSE;
-                }
-            }
-        }
-    }
+    // feature 531: directly from the present form to the wanted one. A change of the Master Password
+    // went through the form without one: when Windows could not make that, the password stayed under
+    // the old Master Password and nobody was told.
+    if (*encryptedPassword == NULL)
+        return TRUE;
+    CSalamanderPasswordManagerAbstract* passwordManager = SalamanderGeneral->GetSalamanderPasswordManager();
+    BOOL encrypted = passwordManager->IsPasswordEncrypted(*encryptedPassword, *encryptedPasswordSize);
+    if (!encrypted && (!encrypt || !savePassword))
+        return TRUE; // nothing to do; one that is not saved needs no Master Password
+    char* plainPassword = NULL;
+    if (!passwordManager->DecryptPassword(*encryptedPassword, *encryptedPasswordSize, &plainPassword) || plainPassword == NULL)
+        return !encrypted; // under another Master Password: reported via the return value
+    BYTE* blob = NULL;
+    int size = 0;
+    BOOL ret = plainPassword[0] == 0 || passwordManager->EncryptPassword(plainPassword, &blob, &size, encrypt);
+    if (ret)
+        UpdateEncryptedPassword(encryptedPassword, encryptedPasswordSize, blob, size);
+    if (blob != NULL)
+        SalamanderGeneral->Free(blob);
+    SecureZeroMemory(plainPassword, strlen(plainPassword));
+    SalamanderGeneral->Free(plainPassword);
     return ret;
+}
+
+BOOL FTPScrambledBlob(const char* plainPassword, BYTE** blob, int* size)
+{
+    *blob = NULL;
+    *size = 0;
+    if (strlen(plainPassword) >= PASSWORD_MAX_SIZE)
+        return FALSE;
+    char scrambled[PASSWORD_MAX_SIZE + 50];
+    strcpy_s(scrambled, plainPassword);
+    ScramblePassword(scrambled);
+    int len = (int)strlen(scrambled);
+    *blob = (BYTE*)SalamanderGeneral->Alloc(len + 1);
+    if (*blob != NULL)
+    {
+        **blob = SALPWD_FORM_SCRAMBLED;
+        memcpy(*blob + 1, scrambled, len);
+        *size = len + 1;
+    }
+    SecureZeroMemory(scrambled, sizeof(scrambled));
+    return *blob != NULL;
 }
 
 BOOL FTPConvertPassword(BYTE** encryptedPassword, int* encryptedPasswordSize)
@@ -450,30 +428,14 @@ BOOL FTPProtectPassword(HWND parent, const char* plainPassword, BYTE** encrypted
 {
     if (SalamanderGeneral->GetSalamanderPasswordManager()->EncryptPassword(plainPassword, encryptedPassword, encryptedPasswordSize, encrypt))
         return TRUE;
-    *encryptedPassword = NULL;
-    *encryptedPasswordSize = 0;
-    size_t len = strlen(plainPassword);
-    if (len >= PASSWORD_MAX_SIZE)
-        return FALSE;
-    char scrambled[PASSWORD_MAX_SIZE + 50]; // the scrambled form lives only in memory
-    strcpy_s(scrambled, plainPassword);
-    ScramblePassword(scrambled);
-    len = strlen(scrambled);
-    *encryptedPassword = (BYTE*)SalamanderGeneral->Alloc((int)len + 1);
-    if (*encryptedPassword != NULL)
-    {
-        **encryptedPassword = SALPWD_FORM_SCRAMBLED;
-        memcpy(*encryptedPassword + 1, scrambled, len);
-        *encryptedPasswordSize = (int)len + 1;
-    }
-    SecureZeroMemory(scrambled, sizeof(scrambled));
-    if (*savePassword)
+    BOOL ok = FTPScrambledBlob(plainPassword, encryptedPassword, encryptedPasswordSize); // lives only in memory
+    if (ok && *savePassword)
     {
         *savePassword = FALSE;
         SalamanderGeneral->SalMessageBox(parent, LoadStr(IDS_PASSWORD_NOTPROTECTED), LoadStr(IDS_FTPERRORTITLE),
                                          MB_OK | MB_ICONEXCLAMATION);
     }
-    return *encryptedPassword != NULL;
+    return ok;
 }
 
 void CFTPServerList::ConvertPasswords()

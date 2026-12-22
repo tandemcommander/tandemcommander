@@ -935,4 +935,5 @@ STRINGTABLE
  IDS_IMPORT_TYPEKEPT, "%s - a server type with this name already exists; yours is kept"
  IDS_IMPORT_DEFPROXY, "The default proxy server %s is removed; connections that use the default proxy server will connect without one"
  IDS_PASSWORD_NOTPROTECTED, "Windows cannot protect the password. It will be used now, but it will not be saved."
+ IDS_SAVEPASSWORD_ACCOUNT, "protected by your Windows account"
 }

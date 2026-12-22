@@ -377,7 +377,9 @@ try {
             @{ Tag = 's7b'; Ini = "pwdpolicy=2`r`nmasterpassword=WRONG`r`nweakconsent=1"; TCMaster = $false; Expect = 'none' },
             @{ Tag = 's7c'; Ini = "pwdpolicy=2`r`nmasterpassword=Master!23`r`nweakconsent=0"; TCMaster = $false; Expect = 'none' },
             @{ Tag = 's7d'; Ini = "pwdpolicy=2`r`nmasterpassword=Master!23`r`ntcmasterpassword=TcMaster1"; TCMaster = $true; Expect = 'E' },
-            @{ Tag = 's7e'; Ini = "pwdpolicy=0"; TCMaster = $false; Expect = 'none' }
+            @{ Tag = 's7e'; Ini = "pwdpolicy=0"; TCMaster = $false; Expect = 'none' },
+            # feature 531: the oldest format, a scrambled text (made by specs/531-*/probe/vault531.py oldest pa)
+            @{ Tag = 's7f'; Ini = "pwdpolicy=2`r`nweakconsent=1"; TCMaster = $false; Expect = 'S'; Oldest = 'WK42xcp6onvsMXx95'; Plain = 'pa' }
         )
         foreach ($c in $cases) {
             New-TCConfig $Exe $OutDir | Out-Null
@@ -386,20 +388,35 @@ try {
             }
             $pm0 = (Get-RegDump "$script:TCRoot\Password Manager") -join "`n"
             Remove-Fixtures
-            New-AltapFixture -Blobs $blobs -UseMaster $true | Out-Null
+            if ($c.Oldest) {
+                $root = New-AltapFixture
+                Set-RegTree $root @{ 'Plugins Configuration\FTP\Bookmarks\2' = @{ 'Password' = $c.Oldest; 'Save Password' = 1 } }
+            }
+            else { New-AltapFixture -Blobs $blobs -UseMaster $true | Out-Null }
+            $plain = $(if ($c.Plain) { $c.Plain } else { 'pa55word' })
             $r = Invoke-TC $Exe "[import]`r`ngroups=ftp`r`n$($c.Ini)`r`n" $OutDir $c.Tag
             $r.Preview | Set-Content -LiteralPath (Join-Path $OutDir "$($c.Tag)_preview.txt") -Encoding UTF8
             $work = Find-Bookmark 'Work'
             $e = if ($work) { $work.GetValue('PasswordE', $null) } else { $null }
             $s = if ($work) { $work.GetValue('PasswordS', $null) } else { $null }
             switch ($c.Expect) {
-                'S' { $ok = ($null -ne $s -and $null -eq $e -and (Decode $s) -eq 'pa55word') }
+                'S' { $ok = ($null -ne $s -and $null -eq $e -and (Decode $s) -eq $plain) }
                 'E' { $ok = ($null -ne $e -and $null -eq $s -and (Decode $e 'TcMaster1') -eq 'pa55word') }
                 default { $ok = ($null -ne $work -and $null -eq $e -and $null -eq $s) }
             }
             Check "S7 $($c.Tag) password expected=$($c.Expect)" $ok ("diag=$($r.Diag) exit=$($r.Exit) timeout=$($r.Timeout) windows=$($r.Windows -join ';') bookmark=" + [bool]$work + " E=" + [bool]$e + " S=" + [bool]$s + " result=" + (($r.Result -split "`r`n" | Select-String 'Work') -join ' '))
             $pm1 = (Get-RegDump "$script:TCRoot\Password Manager") -join "`n"
-            Check "S7 $($c.Tag) SC-009 TC master password unchanged" ($pm0 -eq $pm1) ''
+            $same = $pm0 -eq $pm1
+            if (-not $same -and $c.TCMaster) {
+                # feature 531: a Master Password that was entered gets its new check record with the save
+                # (signature 4, the old verifier goes); it is still in use and still the same password
+                $k = Get-Item -LiteralPath "$script:TCRoot\Password Manager"
+                $chk = $k.GetValue('Master Password Check', $null)
+                $same = ($k.GetValue('Use Master Password', 0) -eq 1 -and $null -ne $chk -and $chk[0] -eq 4 -and
+                         $null -eq $k.GetValue('Master Password Verifier', $null) -and $k.ValueCount -eq 2 -and
+                         (Decode $e 'TcMaster1') -eq 'pa55word')
+            }
+            Check "S7 $($c.Tag) SC-009 TC master password unchanged" $same ''
         }
     }
 

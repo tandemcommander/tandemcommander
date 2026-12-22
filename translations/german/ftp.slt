@@ -1045,6 +1045,7 @@ COMMENT,"Deutsche Version"
 10005,1,"Ungültige Zahl."
 10006,1,"Der Standard-Proxy-Server %s wird entfernt; Verbindungen, die den Standard-Proxy-Server verwenden, werden nun ohne diesen hergestellt"
 10007,1,"Windows kann das Passwort nicht schützen. Es wird zwar jetzt verwendet, aber nicht gespeichert."
+10008,1,"durch Ihr Windows-Konto geschützt"
 10010,1,"FTP-Client"
 10011,1,"Übertragung von Dateien und Verzeichnissen über FTP."
 

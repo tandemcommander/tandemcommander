@@ -148,23 +148,23 @@ static void TestKbdInt531()
         L"Heslo:", L"Passwort: ", L"Mot de passe\x00A0: ", L"Mot de passe : ", L"Contrase\x00F1" L"a:", L"Has\x0142o: ",
         L"\x041F\x0430\x0440\x043E\x043B\x044C: ", L"\x5BC6\x7801\xFF1A", L"\x30D1\x30B9\x30EF\x30FC\x30C9:", L"\r\nPassword:\r\n"};
     for (int i = 0; i < _countof(yes); i++)
-        CHECK(SalSshKbdIsPasswordPrompt(yes[i]));
+        CHECK(SalSshKbdIsPasswordPrompt(yes[i], L"tctest"));
     static const WCHAR* const no[] = {
         L"", L":", L" ", L"One-time password: ", L"One-time password (OATH) for `tctest': ", L"New password:", L"Retype new password:",
         L"Verification code: ", L"Verification code:", L"Password + code:", L"Password or token:", L"Password and one-time code:",
         L"Passcode:", L"PIN:", L"Token password:", L"Password for the one-time code:", L"Your one-time password:",
-        L"Enter your new password:", L"Password2:", L"Passwords:", L"Password?", L"Duo two-factor login", L"Enter:", L"for x:",
+        L"Enter your new password:", L"Password2:", L"Passwords:", L"Password?", L"Duo two-factor login", L"Enter:", L"for x:", L"Password for OTP:", L"Password for token:", L"Password for tctest2:", L"OTP's password:", L"Password for tctest@a b:",
         L"the server's password:", L"'s password:", L"Password for :", L"Jednor\x00E1zov\x00E9 heslo:", L"RSA SecurID password:"};
     for (int i = 0; i < _countof(no); i++)
-        CHECK(!SalSshKbdIsPasswordPrompt(no[i]));
-    CHECK(!SalSshKbdIsPasswordPrompt(NULL));
+        CHECK(!SalSshKbdIsPasswordPrompt(no[i], L"tctest"));
+    CHECK(!SalSshKbdIsPasswordPrompt(NULL, L"tctest"));
 
-    CHECK(SalSshKbdAnswerWithPassword(1, FALSE, L"Password: ", TRUE, FALSE));
-    CHECK(!SalSshKbdAnswerWithPassword(2, FALSE, L"Password: ", TRUE, FALSE)); // several questions
-    CHECK(!SalSshKbdAnswerWithPassword(1, TRUE, L"Password: ", TRUE, FALSE));  // shown while typed
-    CHECK(!SalSshKbdAnswerWithPassword(1, FALSE, L"Password: ", FALSE, FALSE)); // none known
-    CHECK(!SalSshKbdAnswerWithPassword(1, FALSE, L"Password: ", TRUE, TRUE));  // used already
-    CHECK(!SalSshKbdAnswerWithPassword(1, FALSE, L"Verification code:", TRUE, FALSE));
+    CHECK(SalSshKbdAnswerWithPassword(1, FALSE, L"Password: ", L"tctest", TRUE, FALSE));
+    CHECK(!SalSshKbdAnswerWithPassword(2, FALSE, L"Password: ", L"tctest", TRUE, FALSE)); // several questions
+    CHECK(!SalSshKbdAnswerWithPassword(1, TRUE, L"Password: ", L"tctest", TRUE, FALSE));  // shown while typed
+    CHECK(!SalSshKbdAnswerWithPassword(1, FALSE, L"Password: ", L"tctest", FALSE, FALSE)); // none known
+    CHECK(!SalSshKbdAnswerWithPassword(1, FALSE, L"Password: ", L"tctest", TRUE, TRUE));  // used already
+    CHECK(!SalSshKbdAnswerWithPassword(1, FALSE, L"Verification code:", L"tctest", TRUE, FALSE));
 
     WCHAR out[200];
     static const struct
