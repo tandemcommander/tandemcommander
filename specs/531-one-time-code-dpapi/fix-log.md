@@ -79,9 +79,10 @@ Pinned besides: Czech `IDS_ERR_LOGINREFUSED` (the module's "Přihlášení selha
 | N5 a comment was wrong | fixed |
 | N6 `CHANGELOG.md` has no unreleased section | the entry is in `closing-report.md` |
 
-S3: 0.6.1 leaves both forms behind whenever a Master Password was set and removed, so `PasswordS` is then the
-current one. The same picture with a Master Password whose record is damaged cannot be told apart. `PasswordS` is
-the right one in the common case; in the other one the password has to be typed again.
+S3: 0.6.1 leaves both forms behind whenever a Master Password was set, and again when it was removed. After a removal
+`PasswordS` is the current one. With a damaged record it may be the older one. The core can tell the two apart
+(`Use Master Password` is 1 with no valid record), the plug-in cannot. It needs a damaged registry value, so it is
+accepted here and recorded in Inbox (corrected after round 2, which showed that the first reason was wrong).
 
 A run of the probe from PowerShell 7 ended with an error after the registry was restored (`Get-FileHash` not
 found: the module path of PowerShell 7 was inherited). The key was compared by hand: identical. The probe is
@@ -90,3 +91,14 @@ started through `powershell.exe` with `PSModulePath` cleared.
 After the fixes of round 1: `build.cmd full` and `build.cmd portable` succeeded; `saltests` 769,445 checks, 0 failed;
 encoding guard `TOTAL: 0`; `slt --verify` byte-exact; probe 531 all rows PASS (39 with the end-of-row checks,
 `probe/result_after.txt`); regressions 245 (S1, S7, S13) 0 failed, 467 21 PASS, 487 10 PASS.
+
+### Round 2 (independent agent): 0 MUST, 2 SHOULD, 6 NOTE, highest severity 3
+
+It ran OTP, KEY, CANCEL, V-MP, V-ALLMP, V-NODPAPI and V-TWO (11 PASS) and a negative control: a build with four fixes switched off
+failed OATH, LOST, V-NODPAPI and V-TWO, as it should. It read the portable edition and closing with the question open: no finding.
+
+- S1 (3) the reason given for S3 was wrong: corrected above. S2 (3) the changelog text was missing: `closing-report.md`.
+- N1 (3) FTP offers to clear a password stored under another Windows account and does not ask for it as SFTP does: nothing is lost
+  without a Yes, contract rule 8 holds; the wording of user story 2 fits SFTP.
+- N2 to N6 (1 to 2) and S3: Inbox item `sftp-and-master-password-leftovers-of-review-531`. No more fixing after a round with only
+  findings of severity 1 to 3.

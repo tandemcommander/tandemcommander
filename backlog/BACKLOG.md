@@ -13,13 +13,12 @@ procedure: `RELEASE.md`.
 
 Last triaged: 2026-12-21
 
-Go to: [In progress](#in-progress) (1) · [Next](#next) (195) · [Decisions for the maintainer](#decisions-for-the-maintainer) (32) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (89) · [Parked](#parked) (50) · [Rejected](#rejected) (45) · [Legend](#legend)
+Go to: [In progress](#in-progress) (0) · [Next](#next) (195) · [Decisions for the maintainer](#decisions-for-the-maintainer) (32) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (90) · [Parked](#parked) (50) · [Rejected](#rejected) (45) · [Legend](#legend)
 
 ## In progress
 
 | # | Item | Type | Sev | Area | Feature |
 |---|---|---|---|---|---|
-| 1 | [FTP and SFTP credentials: one-time codes, DPAPI and a stronger key derivation](items/sftp-login-with-a-one-time-code/desc.md) | feature | 5 | sftp | 531 |
 
 ## Next
 
@@ -451,6 +450,7 @@ Go to: [In progress](#in-progress) (1) · [Next](#next) (195) · [Decisions for 
 | [Captions, check box texts and column names of plug-ins are taken only in the code page](items/plug-in-captions-and-column-names-only-in-the-code-page/desc.md) | improvement | 3 | plugin-api | measure:527 | 2026-12-22 |
 | [Operation progress line and archiver program name cut at fixed byte buffers](items/progress-line-and-archiver-program-name-cut-at-fixed-bytes/desc.md) | bug | 1 | long-paths | review:524 | 2026-12-22 |
 | [Regression suite: Ctrl+C in the tree view and an end-to-end control of the needless exact-path check](items/regression-suite-ctrl-c-in-the-tree-view-and-an-end-to-end/desc.md) | tech-debt | 2 | tooling | review:523 | 2026-12-22 |
+| [SFTP and Master Password: small leftovers of the second review of 531 (check record, none requests, removal text)](items/sftp-and-master-password-leftovers-of-review-531/desc.md) | bug | 3 | sftp | review:531 | 2026-12-22 |
 | [SFTP: a hostile server makes the program read past a reply when it resolves a link](items/sftp-link-length-of-the-reply-is-not-checked/desc.md) | bug | 6 | sftp | measure:528 | 2026-12-22 |
 | [The plug-in service check can overlook a call after a wide character constant or in a macro](items/the-plug-in-service-check-can-overlook-a-call-after-a-wide/desc.md) | tech-debt | 2 | build-release | review:527 | 2026-12-22 |
 | [The real long-path limit is lower than 32,766 units and attribute checks misread it](items/the-real-long-path-limit-is-lower-than-32-766-units-and/desc.md) | bug | 3 | long-paths | measure:529 | 2026-12-22 |

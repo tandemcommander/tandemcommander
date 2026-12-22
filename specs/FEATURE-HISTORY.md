@@ -39,7 +39,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 | Git Client plug-in (window, Git engine, operations, Undo, LFS, progress window, New Tab page, sidebar, repository lock, tab order and drag) | 449, 451, 452, 455, 457, 458, 459, 460, 461, 462, 463, 466, 483, 503, 504, 507, 508, 510 |
 | WebView2 viewers (Markdown, Code) | 081, 085, 262, 314, 408, 424, 430, 450, 497 |
 | Privacy and security | 083, 085, 086, 090, 123, 420, 421, 422, 467, 473, 495 |
-| FTP / SFTP | 051, 056, 085, 090, 094, 099, 116, 121, 258, 269, 277, 279, 288, 303, 323, 341, 345, 347, 348, 384, 385, 410, 476, 477, 487, 529 |
+| FTP / SFTP | 051, 056, 085, 090, 094, 099, 116, 121, 258, 269, 277, 279, 288, 303, 323, 341, 345, 347, 348, 384, 385, 410, 476, 477, 487, 529, 531 |
 | PictView | 105, 111, 120, 267, 427, 440, 485, 511 |
 | Undelete | 114, 115, 148, 324, 489, 491, 506 |
 | File Comparator, Renamer, Database Viewer, Checksum, Disk Map, RegEdit | 102, 104, 117, 118, 121, 143, 147, 254, 257, 266, 278, 287, 387, 388, 427, 474, 482, 486, 494, 513, 514, 529 |
@@ -10031,3 +10031,16 @@ a few early ones are out of sequence).
     viewer and Find Files; the mark decides the encoding shown.
   - From backlog item `internal-viewer-shows-utf-16-text-as-garbage`. Probe `utf530` 130 PASS / 0 FAIL, and 3 rows (11 searches) added by the review;
     regressions 311, 397, 398, 446 pass; two reviews, 2 MUST in the first.
+- 531-one-time-code-dpapi: an SFTP server that asked for a one-time code got the saved password as the answer and the login failed; saved FTP,
+  proxy and SFTP passwords were only scrambled, or under a weak key derivation with a Master Password - now every question that is not
+  the plain password prompt is shown, a key or a password followed by a second step works, and passwords are stored with DPAPI, or with
+  PBKDF2-HMAC-SHA256 (600,000) and AES-256-GCM under a Master Password. Older values stay readable and are converted at the next save.
+  - Rules: `src/common/salsshkbdint.h` (whole-text match; in doubt the user is asked), `salpwdblob` forms 1 to 4 in
+    `specs/531-*/contracts/stored-password.md`. The portable edition without a Master Password keeps the scrambled form (DPAPI would
+    lose the passwords on the next computer). A value that cannot be opened is kept, never replaced.
+  - Traps: the settings import passes stored forms on, so a value made in memory must not be DPAPI; a change of the Master Password must
+    not go through the form without one (it can fail); `DeleteKey` fails for a key with subkeys, use `ClearKey`; a running older
+    version can leave both check records; libssh2 `userauth_list` leaked at the second call (local patch); `/RTCc` stops on a cast
+    without a mask, and `saltests` does not build with it.
+  - Limits: questions were driven against a test server only. From backlog item `sftp-login-with-a-one-time-code`. Probe `otp531`:
+    OTP, CODEFIRST, KEY, PWOTP FAIL before, all rows PASS after; regressions 245, 467, 487 pass; two reviews, 2 MUST in the first.
