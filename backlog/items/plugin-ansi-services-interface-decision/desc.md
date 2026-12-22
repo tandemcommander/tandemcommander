@@ -7,8 +7,8 @@ area: plugin-api
 source: review:068
 who: agent
 created: 2026-08-24
-updated: 2026-12-21
-verified: -
+updated: 2026-12-22
+verified: 2026-12-22 8e30da73b
 effort: L
 feature: -
 related: [geterrortext-utf8-contract, plug-in-interface-for-long-paths]
@@ -122,3 +122,4 @@ None recorded in the source. C is the smallest step that closes the install-path
 - 2026-12-20 — maintainer decisions 2026-12-20: never split, ten attempts
 - 2026-12-21 — related item forbid-code-page-windows-file-calls-in-the-core done in feature 520
 - 2026-12-21 — related item forbid-code-page-windows-file-calls-in-plug-ins done in feature 521
+- 2026-12-22 — verified at 8e30da73b: no UTF-8 or wide variant of the listed services at 8e30da73b; shipped plug-ins still call the code-page ones (text search and reading)
