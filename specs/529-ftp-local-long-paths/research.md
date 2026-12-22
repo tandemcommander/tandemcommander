@@ -109,7 +109,8 @@ preview's texts stay valid; R3 and R5 are replaced below).
   `SAL_MAX_PATH_UTF8` bytes (the options live in a global and in the heap dialog; never on a
   stack); `CRenamer::ReplaceWith` and the compile buffers of the search become heap; the combo
   boxes limit typing to 32,767 units (`CB_LIMITTEXT`) and refuse at transfer when the UTF-8 does
-  not fit (`WinLibSetTextLimit`).
+  not fit (`WinLibSetTextLimit`). "Refused as today" (FR-009) means the same two guards that
+  stop a pattern today at 519 units, now at 32,767 units.
   Storage (`contracts/registry-values.md`): a value that fits the old limit (`NewName` /
   `SearchFor` < 520 bytes, `ReplaceWith` < 260 bytes) is written under its old name and the long
   name is deleted; a longer one is written under `<old name> Long` and the old name is deleted.
