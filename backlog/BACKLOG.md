@@ -13,13 +13,12 @@ procedure: `RELEASE.md`.
 
 Last triaged: 2026-12-21
 
-Go to: [In progress](#in-progress) (1) · [Next](#next) (193) · [Decisions for the maintainer](#decisions-for-the-maintainer) (32) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (91) · [Parked](#parked) (50) · [Rejected](#rejected) (45) · [Legend](#legend)
+Go to: [In progress](#in-progress) (0) · [Next](#next) (193) · [Decisions for the maintainer](#decisions-for-the-maintainer) (32) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (91) · [Parked](#parked) (50) · [Rejected](#rejected) (45) · [Legend](#legend)
 
 ## In progress
 
 | # | Item | Type | Sev | Area | Feature |
 |---|---|---|---|---|---|
-| 1 | [Publish SECURITY.md with a support policy and private vulnerability reporting](items/security-policy-and-private-vulnerability-reporting/desc.md) | improvement | 5 | enterprise | 533 |
 
 ## Next
 

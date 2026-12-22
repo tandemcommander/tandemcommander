@@ -26,7 +26,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 |------|----------|
 | Build, signing, installer, winget, CI | 002, 050, 072, 077, 080, 091, 428, 441, 443, 447, 456, 496 |
 | Backlog and project tooling | 242, 243, 247, 265, 342, 344, 371, 411, 412, 414, 415, 419, 426, 429, 435, 437, 438, 439, 470 |
-| Releases and pre-release reviews | 056, 068, 243, 343 |
+| Releases and pre-release reviews | 056, 068, 243, 343, 533 |
 | Translations (pipeline, policy, pins) | 038, 039, 055, 409, 462 (Git terminology, access-key clashes), 517 (popup and string identity, menu check); string additions in 084, 101, 106, 123, 420, 421 |
 | Rebrand, identity | 046 |
 | Encoding: UTF-8 / WTF-8 contracts, names, dialogs, titles | 052, 058, 066, 068, 069, 075, 092, 093, 100, 101, 121, 248, 256, 261, 264, 283, 289, 300, 379, 381, 397, 398, 445, 446, 453, 464, 465, 519, 520, 521, 522, 526, 527, 530 |
@@ -38,7 +38,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 | Plug-in interface 107/108/109/110/111/112/113, closing for an update (Restart Manager) | 080, 088, 118, 121, 245, 428, 432, 449, 527, 528 |
 | Git Client plug-in (window, Git engine, operations, Undo, LFS, progress window, New Tab page, sidebar, repository lock, tab order and drag) | 449, 451, 452, 455, 457, 458, 459, 460, 461, 462, 463, 466, 483, 503, 504, 507, 508, 510 |
 | WebView2 viewers (Markdown, Code) | 081, 085, 262, 314, 408, 424, 430, 450, 497 |
-| Privacy and security | 083, 085, 086, 090, 123, 420, 421, 422, 467, 473, 495 |
+| Privacy and security | 083, 085, 086, 090, 123, 420, 421, 422, 467, 473, 495, 533 |
 | FTP / SFTP | 051, 056, 085, 090, 094, 099, 116, 121, 258, 269, 277, 279, 288, 303, 323, 341, 345, 347, 348, 384, 385, 410, 476, 477, 487, 529, 531, 532 |
 | PictView | 105, 111, 120, 267, 427, 440, 485, 511 |
 | Undelete | 114, 115, 148, 324, 489, 491, 506 |
@@ -10060,3 +10060,13 @@ a few early ones are out of sequence).
     levels), none on 1.4 (`zlib532_tests.inc`). `saltests`
     776,591 / 0; probes Google Drive 7 / 0, 484 34 / 0, 475 40 / 0, 481 14 / 0, 531 39 / 0, 258 19 / 1 (DROPDIR2, superseded by 279);
     two reviews, no MUST.
+- 533-security-policy: a company's security review found no policy and only a public issue tracker for a vulnerability - now `SECURITY.md`
+  states the supported versions (latest MINOR; serious defects of the previous one for 30 days), the private report form, what follows and
+  where advisories appear; `README.md` links it.
+  - `backlog/RELEASE.md` *Security fixes and advisories* describes a fix of the previous MINOR. Traps: `release.py` refuses a lower version,
+    the GitHub release must not become the latest one (the update check reads it), and the winget workflow would run the tag's old script
+    with the token.
+  - Fixed on the way: `release.py` counted the build from the previous version, so a later release would have repeated the build of such a fix.
+  - The policy names no version numbers but one dated example, so a release does not make it stale. Limit: private reporting is a repository
+    setting the maintainer switches on; until then the policy names a public issue without details.
+  - From backlog item `security-policy-and-private-vulnerability-reporting`. `test_release.py` 53 OK; two reviews, 1 MUST in the first.

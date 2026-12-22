@@ -38,6 +38,11 @@ Backlog item `security-policy-and-private-vulnerability-reporting`.
    Left: "the previous MINOR" after a MAJOR step is not decided (the maintainer's, when 1.0.0 comes); the examples of a serious
    defect are the run's own and are named to the maintainer.
 
+2. No MUST, 2 SHOULD, 3 NOTE (highest severity 4), all wording. Fixed: the order of two fixes of one defect (latest MINOR first);
+   advisories only for vulnerabilities reported under the policy, the older fixes are in the changelog; the docstring of
+   `release.py`; the pointer to the artifact check. Left: the README asks for a private report while the setting is off - the
+   policy names the way for that time.
+
 ## Checks
 
 - `build.cmd` (Debug): `BUILD SUCCEEDED`.

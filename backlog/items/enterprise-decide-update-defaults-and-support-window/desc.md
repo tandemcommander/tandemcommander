@@ -7,11 +7,11 @@ area: enterprise
 source: manual
 who: agent
 created: 2026-12-13
-updated: 2026-12-21
+updated: 2026-12-22
 verified: -
 effort: M
 feature: -
-related: [security-policy-and-private-vulnerability-reporting]
+related: []
 depends-on: []
 reason: -
 ---
@@ -70,3 +70,4 @@ A.
 - 2026-12-21 — rewritten for option A
 - 2026-12-21 — rewritten for option A
 - 2026-12-21 — maintainer decisions 2026-12-20: never split, ten attempts
+- 2026-12-22 — related item security-policy-and-private-vulnerability-reporting done in feature 533

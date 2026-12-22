@@ -73,12 +73,13 @@ well. The bundled libraries are listed in
 
 ## Published advisories
 
-Confirmed vulnerabilities are published as
+Vulnerabilities reported under this policy and confirmed are published as
 [security advisories](https://github.com/tandemcommander/tandemcommander/security/advisories)
 of this repository. An advisory names the affected versions, the version with
 the fix, and the person who reported the problem if they wish. A CVE number may be
 requested for it. The fix is also described in
-[CHANGELOG.md](CHANGELOG.md) and in the notes of the release that contains it.
+[CHANGELOG.md](CHANGELOG.md) and in the notes of the release that contains it. Security fixes made before this
+policy are described only there.
 
 Questions about privacy belong to [PRIVACY.md](PRIVACY.md). Bugs that are not a
 security problem belong to the public

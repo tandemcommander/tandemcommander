@@ -43,7 +43,7 @@ Design rules
 ------------
 * The state is derived from git tags, the source and the changelog; nothing is
   stored besides the records themselves.
-* The build number of a version is the build of the previous release tag + 1.
+* The build number of a version is the highest build of any release tag + 1.
 * Edits keep each file's BOM and line endings; an unchanged file is never
   rewritten, so a second stamp on the same day changes nothing.
 * Wording that needs judgement is left to the skill: stamp writes the

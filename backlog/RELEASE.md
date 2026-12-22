@@ -190,8 +190,9 @@ branch at the last tag (*Version numbering*). Merge that branch back into
    0.5.1` of the branch may still expect that one (the tool of 0.6.1 and older
    does): its findings that name the build are then expected, every other
    finding is real. Only tagged versions count: when the same defect is fixed
-   in both MINORs, tag one before you prepare the other.
-4. Build with `build.cmd dist` and tag.
+   in both MINORs, prepare and tag the fix of the latest MINOR first, then
+   this one.
+4. Build, check the artifacts and tag (*Releasing*, steps 2 and 3).
 5. Add the version's changelog section to `main` as well. `release.py` expects
    one section per release tag, sorted by version: 0.5.1 goes between 0.6.0
    and 0.5.0.
