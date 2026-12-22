@@ -510,16 +510,7 @@ BOOL CProgressDialog::FlushCachedData()
 static void ProgressTitlePieceToW(const char* text, WCHAR* buf, int bufSize)
 {
     buf[0] = 0;
-    if (text == NULL)
-        return;
-    if (SalU8ToW(text, -1, buf, bufSize) == 0)
-    {
-        if (MultiByteToWideChar(CP_ACP, 0, text, -1, buf, bufSize) == 0)
-        { // does not fit: as much as fits (a title, shortened for display at a whole unit)
-            MultiByteToWideChar(CP_ACP, 0, text, bufSize - 1, buf, bufSize - 1);
-            buf[bufSize - 1] = 0;
-        }
-    }
+    SalU8ToWTruncate(text, buf, bufSize); // a title: shortened at a whole character when it does not fit
 }
 
 void CProgressDialog::SetDlgTitle(BOOL minimized)

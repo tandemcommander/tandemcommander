@@ -22,6 +22,7 @@
 #include "zip.h"        // feature 108: CSalamanderDirectory::GetUpperDir
 #include "salarcedit.h" // feature 108
 #include "salbkgndcheck.h" // feature 372
+#include "salstreamlist.h" // feature 526
 
 // helper variables for the dialogs in BuildScriptXXX()
 BOOL ConfirmADSLossAll = FALSE;
@@ -1848,71 +1849,39 @@ BOOL CFilesWindow::BuildScriptMain(COperations* script, CActionType type,
     return TRUE;
 }
 
-char ADSStreamsGlobalBuf[5000]; // ADS names separated by commas are stored in this buffer, it's global to avoid stack overflow during recursion
-
-void GetADSStreamsNames(char* listBuf, int bufSize, char* fileName, BOOL isDir)
+// The names of the alternate data streams of 'fileName' for the question before they are lost. FALSE =
+// nothing to ask about (no streams, or only one nobody misses). TRUE = ask, with 'names' as the text;
+// feature 526: also when the names cannot be read ('names' is then the error) - without a question the
+// streams would be lost silently. The names are UTF-8 and complete (salstreamlist.h).
+static BOOL GetADSStreamsNames(CSalHeapString& names, const char* fileName, BOOL isDir)
 {
-    if (bufSize > 0)
-        listBuf[0] = 0;
-    wchar_t** streamNames;
-    int streamNamesCount;
-    BOOL lowMemory;
-    if (CheckFileOrDirADS(fileName, isDir, NULL, &streamNames, &streamNamesCount, &lowMemory,
-                          NULL, 0, NULL, NULL) &&
-        !lowMemory && streamNames != NULL)
+    names.Free();
+    wchar_t** streamNames = NULL;
+    int streamNamesCount = 0;
+    BOOL lowMemory = FALSE;
+    DWORD winError = NO_ERROR;
+    BOOL hasADS = CheckFileOrDirADS(fileName, isDir, NULL, &streamNames, &streamNamesCount, &lowMemory,
+                                    &winError, 0, NULL, NULL);
+    if (hasADS && !lowMemory && streamNames != NULL)
     {
-        int size = bufSize;
-        char* s = listBuf;
-        int i;
-        for (i = 0; size > 100 && i < streamNamesCount; i++)
-        {
-            wchar_t* str = streamNames[i];
-            if (str[0] == L':')
-                str++;
-            wchar_t* end = str;
-            while (*end != 0 && *end != L':')
-                end++;
-            int wr = 0;
-            if ((wr = WideCharToMultiByte(CP_ACP, 0, str, (int)(end - str), s, size, NULL, NULL)) == 0)
-            {
-                *s++ = '?';
-                *s = 0;
-            }
-            size -= wr;
-            char* e = s + wr;
-            while (s < e)
-            {
-                if (*s < ' ' && size > 3)
-                {
-                    memmove(s + 4, s + 1, wr);
-                    size -= 3;
-                    char buf[10];
-                    sprintf(buf, "\\x%02X", (unsigned int)(unsigned char)*s);
-                    memcpy(s, buf, 4);
-                    s += 3;
-                    e += 3;
-                }
-                s++;
-                wr--;
-            }
-            *s = 0;
-            if (size > 2 && i + 1 < streamNamesCount)
-            {
-                *s++ = ',';
-                *s++ = ' ';
-                *s = 0;
-                size -= 2;
-            }
+        BOOL ask = !SalStreamsNotWorthAsking(streamNames, streamNamesCount);
+        if (ask && !SalStreamNamesToU8(streamNames, streamNamesCount, names))
+            lowMemory = TRUE;
+        for (int i = 0; i < streamNamesCount; i++)
             free(streamNames[i]);
-        }
         free(streamNames);
+        if (!lowMemory)
+            return ask;
     }
-
-    if (bufSize > 0 && (StrICmp(listBuf, "Zone.Identifier") == 0 || // this stream is automatically created by XP SP2 and should be ignored, so we won't bother the user with it
-                        StrICmp(listBuf, "encryptable") == 0))      // this stream appears mostly on thumbs.db, nobody knows what it is, but Windows creates it, so we ignore it too
+    else
     {
-        listBuf[0] = 0;
+        if (!hasADS && !lowMemory && winError == NO_ERROR)
+            return FALSE; // the streams are gone meanwhile
     }
+    if (winError == NO_ERROR)
+        winError = ERROR_NOT_ENOUGH_MEMORY;
+    names.Copy(GetErrorText(winError)); // on failure Text() is "", the question is asked anyway
+    return TRUE;
 }
 
 BOOL CFilesWindow::BuildScriptDir(COperations* script, CActionType type, char* sourcePath,
@@ -2323,12 +2292,12 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
                                 res = IDB_SKIP;
                             else
                             {
-                                GetADSStreamsNames(ADSStreamsGlobalBuf, 5000, sourcePath, TRUE);
-                                if (ADSStreamsGlobalBuf[0] == 0)
+                                CSalHeapString streamNames;
+                                if (!GetADSStreamsNames(streamNames, sourcePath, TRUE))
                                     res = IDYES;
                                 else
                                 {
-                                    res = (int)CConfirmADSLossDlg(HWindow, FALSE, sourcePath, ADSStreamsGlobalBuf, type == atMove).Execute();
+                                    res = (int)CConfirmADSLossDlg(HWindow, FALSE, sourcePath, streamNames.Text(), type == atMove).Execute();
                                 }
                             }
                         }
@@ -3239,12 +3208,12 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
                                 res = IDB_SKIP;
                             else
                             {
-                                GetADSStreamsNames(ADSStreamsGlobalBuf, 5000, op.SourceName, FALSE);
-                                if (ADSStreamsGlobalBuf[0] == 0)
+                                CSalHeapString streamNames;
+                                if (!GetADSStreamsNames(streamNames, op.SourceName, FALSE))
                                     res = IDYES;
                                 else
                                 {
-                                    res = (int)CConfirmADSLossDlg(HWindow, TRUE, op.SourceName, ADSStreamsGlobalBuf, type == atMove).Execute();
+                                    res = (int)CConfirmADSLossDlg(HWindow, TRUE, op.SourceName, streamNames.Text(), type == atMove).Execute();
                                 }
                             }
                         }

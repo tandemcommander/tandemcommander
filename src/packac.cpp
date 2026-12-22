@@ -238,11 +238,9 @@ CPackACDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 if ((info->item.mask & LVIF_TEXT) && info->item.cchTextMax > 0)
                 {
                     const char* s = packer->GetText(index, info->item.iSubItem);
-                    if (SalU8ToW(s, -1, info->item.pszText, info->item.cchTextMax) == 0)
-                    { // not valid UTF-8 (transitional): legacy code-page text
-                        MultiByteToWideChar(CP_ACP, 0, s, -1, info->item.pszText, info->item.cchTextMax);
-                        info->item.pszText[info->item.cchTextMax - 1] = 0;
-                    }
+                    // feature 526: a path longer than the row's buffer is shortened for display at a
+                    // whole character (it was read in the code page then)
+                    SalU8ToWTruncate(s, info->item.pszText, info->item.cchTextMax);
                 }
                 if ((info->item.mask & LVIF_STATE) &&
                     (info->item.stateMask & LVIS_STATEIMAGEMASK))

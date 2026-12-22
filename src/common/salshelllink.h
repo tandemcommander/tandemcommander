@@ -181,20 +181,14 @@ inline WCHAR* SalShellLinkLoadNameAlloc(const char* u8path)
 {
     if (u8path == NULL)
         return NULL;
-    WCHAR* w = SalU8ToWAlloc(u8path);
-    if (w != NULL)
+    bool isU8 = SalU8ToW(u8path, -1, NULL, 0) != 0;
+    WCHAR* w = SalLegacyToWAlloc(u8path); // feature 526: UTF-8 is never read in the code page, also on low memory
+    if (w != NULL && isU8)
     {
         if (wcslen(w) < MAX_PATH)
             return w;
         free(w);
         return SalPathToWExtAlloc(u8path); // NULL: longer than any path Windows knows
-    }
-    int n = MultiByteToWideChar(CP_ACP, MB_PRECOMPOSED, u8path, -1, NULL, 0);
-    w = n > 0 ? (WCHAR*)malloc(n * sizeof(WCHAR)) : NULL;
-    if (w != NULL && MultiByteToWideChar(CP_ACP, MB_PRECOMPOSED, u8path, -1, w, n) == 0)
-    {
-        free(w);
-        w = NULL;
     }
     return w;
 }

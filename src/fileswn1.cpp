@@ -615,17 +615,16 @@ unsigned IconThreadThreadFBody(void* parameter)
                         *name = 0;
                         // the panel path is UTF-8 (feature 004); the wide prefix may be
                         // shorter than 'l' bytes, so 'wName' must point past the converted
-                        // prefix, not at wPath + l; CP_ACP fallback for invalid UTF-8
-                        int wl = SalU8ToW(path, l, wPath, wPath.Size()); // includes the null terminator
-                        if (wl == 0)
+                        // prefix, not at wPath + l (feature 526: SalLegacyToW)
+                        int wl = SalLegacyToW(path, l, wPath, wPath.Size()); // includes the null terminator
+                        if (wl == 0) // does not fit (no such path) or low memory: no icons, never another folder's
                         {
-                            wl = MultiByteToWideChar(CP_ACP, MB_PRECOMPOSED, path, l, wPath, wPath.Size() - 1);
-                            wPath[wl] = 0;
-                            wl++; // match SalU8ToW semantics: count includes the terminator
+                            wPath[0] = 0;
+                            wl = 1;
                         }
                         wName = wPath + (wl - 1);
                         *wName = 0;
-                        pathIsInvalid = !PathContainsValidComponents(path, FALSE);
+                        pathIsInvalid = wPath[0] == 0 || !PathContainsValidComponents(path, FALSE);
                         if (pathIsInvalid)
                             TRACE_I("Path contains invalid components, shell cannot read icons from such paths! Path: " << path.Get());
                         isGoogleDrivePath = ShellIconOverlays.IsGoogleDrivePath(path);

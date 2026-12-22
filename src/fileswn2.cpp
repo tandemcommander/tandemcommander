@@ -261,7 +261,7 @@ void CFilesWindow::Execute(int index)
                                                     IMalloc* alloc;
                                                     if (SUCCEEDED(CoGetMalloc(1, &alloc)))
                                                     {
-                                                        if (!GetSHObjectName(pidl, SHGDN_FORPARSING | SHGDN_FORADDRESSBAR, fullName, MAX_PATH, alloc))
+                                                        if (!GetSHObjectName(pidl, SHGDN_FORPARSING | SHGDN_FORADDRESSBAR, fullName, SAL_MAX_PATH_UTF8, alloc))
                                                             fullName[0] = 0;
                                                         if (alloc->DidAlloc(pidl) == 1)
                                                             alloc->Free(pidl);

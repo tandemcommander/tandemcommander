@@ -59,10 +59,10 @@ char* ReadTable(const char* fileName, char* table)
 static const char* MsgPath(const char* path)
 {
     static char buf[3 * MAX_PATH];
+    if (path == NULL || SalU8ToW(path, -1, NULL, 0) != 0)
+        return path; // valid UTF-8 (ASCII included), of any length (feature 526)
     WCHAR pathW[MAX_PATH];
-    if (path == NULL || SalU8ToW(path, -1, pathW, _countof(pathW)) != 0)
-        return path; // valid UTF-8 (ASCII included)
-    if (MultiByteToWideChar(CP_ACP, 0, path, -1, pathW, _countof(pathW)) == 0 ||
+    if (SalLegacyToW(path, -1, pathW, _countof(pathW)) == 0 ||
         SalWToU8(pathW, -1, buf, _countof(buf)) == 0)
         return path;
     return buf;

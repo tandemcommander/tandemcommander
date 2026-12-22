@@ -145,9 +145,6 @@ BOOL SalGetIconFromPIDL(IShellFolder* psf, const char* path, LPCITEMIDLIST pidl,
         hres = ((IExtractIconW*)pxi)->GetIconLocation(GIL_FORSHELL, iconFileW, MAX_PATH, &iconIndex, &wFlags);
         if (SUCCEEDED(hres))
         {
-            // Convert the UNICODE string to ANSI (only compared with "*" below)
-            WideCharToMultiByte(CP_ACP, 0, iconFileW, -1, iconFile, MAX_PATH, NULL, NULL);
-            iconFile[MAX_PATH - 1] = 0;
             //TRACE_I("  SalGetIconFromPIDL() IID_IExtractIconW iconFile="<<iconFile<<" iconIndex="<<iconIndex<<" wFlags="<<wFlags);
         }
         else
@@ -178,7 +175,8 @@ BOOL SalGetIconFromPIDL(IShellFolder* psf, const char* path, LPCITEMIDLIST pidl,
         // another way to get 48x48 icons is LoadImage, but we would need the file path and icon number
         // a "*" in the file name means iconIndex already refers to a system icon index
         //TRACE_I("  SalGetIconFromPIDL() wFlags="<<wFlags<<" iconFile='"<<iconFile<<"' TryObtainGetImageList="<<TryObtainGetImageList);
-        if ((wFlags & GIL_NOTFILENAME) && iconFile[0] == '*' && iconFile[1] == 0)
+        if ((wFlags & GIL_NOTFILENAME) &&
+            (isIExtractIconW ? iconFileW[0] == L'*' && iconFileW[1] == 0 : iconFile[0] == '*' && iconFile[1] == 0))
         {
             // multiple attempts helped JIS, but if icon extraction keeps failing
             // we would waste 50 ms on each icon retrieval for no reason
@@ -400,21 +398,9 @@ LPITEMIDLIST SHILCreateFromPath(LPCSTR pszPath)
     {
         ULONG cchEaten;
 
-        // the path is UTF-8 (feature 004; also reachable from plugins via
-        // CSalamanderGeneral::GetFileIcon, where legacy callers pass ACP
-        // strings): UTF-8 first, CP_ACP fallback for invalid UTF-8
-        WCHAR* wszPath = SalU8ToWAlloc(pszPath);
-        if (wszPath == NULL && pszPath != NULL)
-        {
-            // feature 525: a path of any length, taken whole or not at all
-            wszPath = (WCHAR*)malloc(SAL_MAX_PATH_W * sizeof(WCHAR));
-            if (wszPath != NULL && MultiByteToWideChar(CP_ACP, 0, pszPath, -1, wszPath, SAL_MAX_PATH_W) == 0)
-            {
-                free(wszPath);
-                wszPath = NULL;
-            }
-        }
-
+        // the path is UTF-8 (feature 004); legacy callers of CSalamanderGeneral::GetFileIcon
+        // pass code-page strings (feature 526: a UTF-8 path is never read so, also on low memory)
+        WCHAR* wszPath = SalLegacyToWAlloc(pszPath);
         if (wszPath != NULL)
             psfDesktop->ParseDisplayName(NULL, NULL, wszPath, &cchEaten, &pidl, NULL);
 

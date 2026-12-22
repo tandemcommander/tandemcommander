@@ -1079,7 +1079,7 @@ void CFilesWindow::FocusShortcutTarget(CFilesWindow* panel)
                                             IMalloc* alloc;
                                             if (SUCCEEDED(CoGetMalloc(1, &alloc)))
                                             {
-                                                if (!GetSHObjectName(pidl, SHGDN_FORPARSING | SHGDN_FORADDRESSBAR, fullName, MAX_PATH, alloc))
+                                                if (!GetSHObjectName(pidl, SHGDN_FORPARSING | SHGDN_FORADDRESSBAR, fullName, fullName.Size(), alloc))
                                                     fullName[0] = 0;
                                                 if (alloc->DidAlloc(pidl) == 1)
                                                     alloc->Free(pidl);

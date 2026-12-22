@@ -105,7 +105,6 @@ src/dialogs5.cpp	CPluginsDlg::DialogProc	name1	[SAL_FIND_NAME_U8]	1	name	file na
 src/dialogs5.cpp	CPluginsDlg::DialogProc	oneName	[SAL_MODULE_PATH_U8]	1	path	picked plug-in file, a longer one is refused with a message
 src/dialogs5.cpp	CPluginsDlg::DialogProc	pluginName	[SAL_MODULE_PATH_U8]	1	system	module path of a plug-in, 260 units of a system folder in UTF-8
 src/dialogs6.cpp	CDisconnectDialog::EnumConnections	path	[2*MAX_PATH]	1	path	plug-in file system method GetRootPath fills MAX_PATH bytes
-src/dialogs6.cpp	CSharesDialog::DeleteShare	oleShareName	[MAX_PATH]	1	name	name of a share, not a path
 src/dialogs6.cpp	ValidateMask	buf	[MAX_PATH]	1	text	file masks, a longer text is refused
 src/dialogsp.cpp	CCfgPageArchivesAssoc::Transfer	buf	[MAX_PATH]	1	text	display name of a plug-in
 src/dialogsp.cpp	CCfgPagePackers::Transfer	buf	[MAX_PATH]	1	text	display name of a plug-in
@@ -131,7 +130,6 @@ src/drivelst.cpp	SignInToUncServerW	env	[MAX_PATH]	1	text	probe setting of a Deb
 src/drivelst.cpp	UncProbeLog	env	[MAX_PATH]	1	system	log file of a Debug build
 src/editwnd.cpp	CEditLine::WindowProc	path	[SAL_FIND_NAME_U8+16]	1	name	name of the focused item inserted into the command line, sized for one name
 src/editwnd.cpp	CEditLine::WindowProc	treeDosName	[SAL_FIND_NAME_U8+16]	1	path	tree-relative path, a row of the tree is shorter than SAL_LISTING_NAME_MAX_BYTES
-src/editwnd.cpp	GetCmdLineLimit	cmd	[MAX_PATH]	1	system	COMSPEC, the command processor of Windows; a longer value is not used
 src/edtlbwnd.h	struct:CEditListBox	Buffer	[EDTLB_BUFFER_SIZE]	1	path	in-place edit takes 259 UTF-16 units (feature 524), a longer value is refused
 src/execute.cpp	ExecuteExpDOSSysDir	path	[MAX_PATH]	1	system	the System folder, converted to its short form
 src/execute.cpp	ExecuteExpDOSWinDir	path	[MAX_PATH]	1	system	the Windows folder, converted to its short form
@@ -557,9 +555,6 @@ src/salshlib.h	struct:CFakeCopyPasteDataObject	FakeDir	[MAX_PATH]	1	path	fake fo
 src/salshlib.h	struct:CFakeDragDropDataObject	SrcFSPath	[2*MAX_PATH]	1	path	plug-in FS interface GetCurrentPath writes MAX_PATH behind the FS name
 src/salshlib.h	struct:CSalShExtPastedData	ArchiveFileName	[SAL_MAX_PATH_UTF8]	1	path	one global object in static memory, any archive name
 src/salshlib.h	struct:CSalShExtPastedData	PathInArchive	[MAX_PATH]	1	path	path inside an archive, listing limit MAX_PATH, longer refused at Copy
-src/shares.cpp	CShares::Refresh	netname	[3*MAX_PATH]	1	text	share name or comment at three bytes a character
-src/shares.cpp	CShares::Refresh	remark	[3*MAX_PATH]	1	text	share name or comment at three bytes a character
-src/shellib.cpp	GetShellFolder	buf	[3*MAX_PATH]	2	root	display name of a drive or a server share
 src/shellib.cpp	IsSimpleSelection	prefixBuf	[MAX_PATH]	1	path	fast case only, a longer prefix is on the heap
 src/shellib.cpp	ProbeDocumentsPathW	file	[MAX_PATH]	1	system	probe file of Debug builds from an environment variable
 src/shellib.cpp	ResolveNetHoodPath	root	[SAL_ROOT_PATH_SIZE]	1	root	root of a picked path that is not a UNC one

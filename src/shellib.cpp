@@ -17,6 +17,7 @@ extern "C"
 #include "salmydocs.h"    // feature 386
 #include "salfolderpick.h" // feature 453
 #include "salexactpath.h"  // feature 523
+#include "salshellname.h"  // feature 526
 
 // original location in fileswnd.h (kept here only because of MakeCopyOfName in CImpDropTarget::ProcessClipboardData)
 extern BOOL OurClipDataObject; // TRUE when "paste" is done with our IDataObject
@@ -1681,10 +1682,10 @@ LPITEMIDLIST GetItemIdListForFileName(LPSHELLFOLDER folder, const char* fileName
             TRACE_E("GetItemIdListForFileName(): unable to find PIDL usign enumeration, trying to get it using ParseDisplayName...");
     }
 
-    // the name is UTF-8 (feature 004): build the wide parsing name on the heap
-    // (long-path capable); CP_ACP fallback for invalid UTF-8
+    // the name is UTF-8 (feature 004): build the wide parsing name on the heap (any length);
+    // feature 526: a UTF-8 name is never read as code-page text, also when memory is low
     OLECHAR* olePath = NULL;
-    WCHAR* nameW = SalU8ToWAlloc(fileName);
+    WCHAR* nameW = SalLegacyToWAlloc(fileName);
     if (nameW != NULL)
     {
         int lw = lstrlenW(nameW);
@@ -1697,24 +1698,10 @@ LPITEMIDLIST GetItemIdListForFileName(LPSHELLFOLDER folder, const char* fileName
         }
         free(nameW);
     }
-    if (olePath == NULL) // invalid UTF-8 or low memory: legacy CP_ACP conversion
+    if (olePath == NULL)
     {
-        // feature 525: whole or not at all - a name cut at 259 characters is another file
-        int need = MultiByteToWideChar(CP_ACP, MB_PRECOMPOSED, fileName, -1, NULL, 0);
-        if (need > 0)
-            olePath = (OLECHAR*)malloc((need + 2) * sizeof(OLECHAR));
-        if (olePath == NULL)
-        {
-            TRACE_E("GetItemIdListForFileName(): unable to convert the name");
-            return NULL;
-        }
-        if (addUNCPrefix)
-            olePath[0] = olePath[1] = L'\\';
-        if (MultiByteToWideChar(CP_ACP, MB_PRECOMPOSED, fileName, -1, olePath + (addUNCPrefix ? 2 : 0), need) == 0)
-        {
-            free(olePath);
-            return NULL;
-        }
+        TRACE_E("GetItemIdListForFileName(): unable to convert the name");
+        return NULL;
     }
 
     LPITEMIDLIST pidl;
@@ -1917,32 +1904,11 @@ BOOL GetShellFolder(const char* dir, IShellFolder*& shellFolderObj, LPITEMIDLIST
                                             ret = shellFolderObj->GetDisplayNameOf(idList, SHGDN_FORPARSING, &str);
                                             if (ret == NOERROR)
                                             {
-                                                char buf[3 * MAX_PATH]; // UTF-8 needs up to 3 bytes per WCHAR (feature 004)
-                                                char* name;
-                                                switch (str.uType)
-                                                {
-                                                case STRRET_CSTR:
-                                                    name = str.cStr;
-                                                    break;
-                                                case STRRET_OFFSET:
-                                                    name = (char*)idList + str.uOffset;
-                                                    break;
-                                                case STRRET_WSTR:
-                                                {
-                                                    // compared names are UTF-8 (feature 004); CP_ACP fallback for invalid UTF-16
-                                                    if (SalWToU8(str.pOleStr, -1, buf, 3 * MAX_PATH) == 0)
-                                                    {
-                                                        WideCharToMultiByte(CP_ACP, 0, str.pOleStr, -1, buf, MAX_PATH, NULL, NULL);
-                                                        buf[MAX_PATH - 1] = 0;
-                                                    }
-                                                    name = buf;
-                                                    if (alloc->DidAlloc(str.pOleStr) == 1)
-                                                        alloc->Free(str.pOleStr);
-                                                    break;
-                                                }
-                                                default:
-                                                    name = NULL;
-                                                }
+                                                // compared names are UTF-8 (feature 004), whole (feature 526)
+                                                CSalHeapString buf;
+                                                char* name = SalStrRetToU8Alloc(&str, idList, alloc);
+                                                if (name != NULL)
+                                                    buf.Adopt(name, strlen(name) + 1);
 
                                                 if (name != NULL)
                                                 {
@@ -2023,36 +1989,15 @@ BOOL GetShellFolder(const char* dir, IShellFolder*& shellFolderObj, LPITEMIDLIST
                                                             ret = folder2->GetDisplayNameOf(idList, SHGDN_FORPARSING, &str);
                                                             if (ret == NOERROR)
                                                             {
-                                                                char buf[3 * MAX_PATH]; // UTF-8 needs up to 3 bytes per WCHAR (feature 004)
-                                                                char* name;
-                                                                switch (str.uType)
-                                                                {
-                                                                case STRRET_CSTR:
-                                                                    name = str.cStr;
-                                                                    break;
-                                                                case STRRET_OFFSET:
-                                                                    name = (char*)idList + str.uOffset;
-                                                                    break;
-                                                                case STRRET_WSTR:
-                                                                {
-                                                                    // compared names are UTF-8 (feature 004); CP_ACP fallback for invalid UTF-16
-                                                                    if (SalWToU8(str.pOleStr, -1, buf, 3 * MAX_PATH) == 0)
-                                                                    {
-                                                                        WideCharToMultiByte(CP_ACP, 0, str.pOleStr, -1, buf, MAX_PATH, NULL, NULL);
-                                                                        buf[MAX_PATH - 1] = 0;
-                                                                    }
-                                                                    name = buf;
-                                                                    if (alloc->DidAlloc(str.pOleStr) == 1)
-                                                                        alloc->Free(str.pOleStr);
-                                                                    break;
-                                                                }
-                                                                default:
-                                                                    name = NULL;
-                                                                }
+                                                                // compared names are UTF-8 (feature 004), whole (feature 526)
+                                                                CSalHeapString buf;
+                                                                char* name = SalStrRetToU8Alloc(&str, idList, alloc);
+                                                                if (name != NULL)
+                                                                    buf.Adopt(name, strlen(name) + 1);
 
                                                                 if (name != NULL)
                                                                 {
-                                                                    if (*(name + strlen(name) - 1) == '\\')
+                                                                    if (name[0] != 0 && *(name + strlen(name) - 1) == '\\')
                                                                         *(name + strlen(name) - 1) = 0;
                                                                     if (StrICmp(name, root) == 0)
                                                                     {
@@ -2871,9 +2816,28 @@ STDMETHODIMP CTextDataObject::GetData(FORMATETC* formatEtc, STGMEDIUM* medium)
             BOOL ok = FALSE;
             if (formatEtc->cfFormat == CF_TEXT)
             {
-                SIZE_T size = GlobalSize(Data);
+                // feature 526: CF_TEXT is code-page text; a UTF-8 text (a panel path) is converted - its bytes
+                // showed as mojibake in a program that takes only CF_TEXT. Other text goes as it is
+                char* acp = NULL;
+                const char* text = (const char*)HANDLES(GlobalLock(Data));
+                if (text != NULL)
+                {
+                    acp = SalU8ToCodePageTextAlloc(text, CP_ACP);
+                    HANDLES(GlobalUnlock(Data));
+                }
+                SIZE_T size = acp != NULL ? strlen(acp) + 1 : GlobalSize(Data);
                 dataDup = NOHANDLES(GlobalAlloc(GMEM_MOVEABLE | GMEM_DDESHARE, size));
-                if (dataDup != NULL)
+                if (dataDup != NULL && acp != NULL)
+                {
+                    void* ptr1 = HANDLES(GlobalLock(dataDup));
+                    if (ptr1 != NULL)
+                    {
+                        memcpy(ptr1, acp, size);
+                        ok = TRUE;
+                        HANDLES(GlobalUnlock(dataDup));
+                    }
+                }
+                if (dataDup != NULL && acp == NULL)
                 {
                     void* ptr1 = HANDLES(GlobalLock(dataDup));
                     void* ptr2 = HANDLES(GlobalLock(Data));
@@ -2887,6 +2851,7 @@ STDMETHODIMP CTextDataObject::GetData(FORMATETC* formatEtc, STGMEDIUM* medium)
                     if (ptr1 != NULL)
                         HANDLES(GlobalUnlock(dataDup));
                 }
+                free(acp);
             }
             else // formatEtc->cfFormat == CF_UNICODETEXT
             {
@@ -3118,41 +3083,16 @@ BOOL GetSHObjectName(ITEMIDLIST* pidl, DWORD flags, char* name, int nameSize, IM
                 STRRET str;
                 if (folder->GetDisplayNameOf(lastID, flags, &str) == S_OK)
                 {
-                    ret = TRUE;
-                    switch (str.uType)
+                    // feature 526: wide -> UTF-8, whole or not at all (it went through the code page and was cut)
+                    char* nameU8 = SalStrRetToU8Alloc(&str, lastID, alloc);
+                    if (nameU8 != NULL && strlen(nameU8) < (size_t)max(nameSize, 0))
                     {
-                    case STRRET_CSTR:
-                        lstrcpyn(name, str.cStr, nameSize);
-                        break;
-                    case STRRET_OFFSET:
-                        lstrcpyn(name, (char*)lastID + str.uOffset, nameSize);
-                        break;
-
-                    case STRRET_WSTR:
-                    {
-                        if (WideCharToMultiByte(CP_ACP, 0, str.pOleStr, -1, name, nameSize, NULL, NULL) == 0)
-                        {
-                            ret = FALSE;
-                            if (nameSize > 0)
-                                name[0] = 0;
-                        }
-                        else
-                        {
-                            if (nameSize > 0)
-                                name[nameSize - 1] = 0;
-                        }
-                        if (alloc->DidAlloc(str.pOleStr) == 1)
-                            alloc->Free(str.pOleStr);
-                        break;
+                        strcpy(name, nameU8);
+                        ret = TRUE;
                     }
-
-                    default:
-                    {
-                        ret = FALSE;
-                        TRACE_E("GetSHObjectName(): unexpected str.uType");
-                        break;
-                    }
-                    }
+                    else
+                        TRACE_E("GetSHObjectName(): the name cannot be converted or does not fit");
+                    free(nameU8);
                 }
                 else
                     TRACE_E("GetSHObjectName(): GetDisplayNameOf has failed");

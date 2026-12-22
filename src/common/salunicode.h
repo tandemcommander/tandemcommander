@@ -76,6 +76,16 @@ char* SalWToU8Alloc(const WCHAR* src, int srcLen = -1);
 //
 char* SalLegacyToU8Alloc(const char* src, int maxBytes = -1);
 
+// feature 526: the same tolerance straight to UTF-16, for a name or text given to a Windows
+// call. Valid UTF-8 (WTF-8) is converted exactly and is NEVER read as code-page text - also
+// when memory is low or the buffer is small, where the fallbacks written at each call site
+// made another name of it; bytes that are not UTF-8 come from an old plug-in and are read
+// in the code page. SalLegacyToWAlloc: free() the result, NULL for NULL or low memory.
+// SalLegacyToW counts as SalU8ToW (the terminator always written and counted, also for
+// srcLen >= 0); 0 when it does not fit.
+WCHAR* SalLegacyToWAlloc(const char* src);
+int SalLegacyToW(const char* src, int srcLen, WCHAR* buf, int bufSize);
+
 //*****************************************************************************
 //
 // SalU8ToWDisplay
@@ -359,6 +369,12 @@ WCHAR SalACPCharToW(char c);
 // a character the code page cannot express becomes the API's default - which
 // is exactly the pre-existing behaviour of those boundaries (feature 069).
 int SalU8ToACP(const char* u8, char* buf, int bufSize);
+
+// feature 526: text for the clipboard format CF_TEXT, which is code-page text ('acp', CP_ACP in the
+// program). malloc'ed (free() it); NULL when 'text' may be given as it is - ASCII only, or not UTF-8
+// (it is code-page text already) - or when memory is low. Text only, NEVER a name of a file to open: a
+// letter the code page lacks is replaced (a program that wants it takes CF_UNICODETEXT).
+char* SalU8ToCodePageTextAlloc(const char* text, UINT acp);
 
 int SalU8ToOEM(const char* u8, char* buf, int bufSize);
 int SalOEMToU8(const char* oem, char* u8Buf, int u8BufSize);

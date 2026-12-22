@@ -942,20 +942,18 @@ CShellIconOverlays::GetIconOverlayIndex(WCHAR* wPath, WCHAR* wName, char* aPath,
 
         // feature 525: the length as Windows counts it, in UTF-16 units (259 UTF-8 bytes: no overlays in
         // a folder of 87 CJK letters); 'nameW' includes the terminator
-        int nameW = SalU8ToW(name, -1, NULL, 0); // name is UTF-8 (feature 004)
-    BOOL isU8 = nameW != 0;
-    if (!isU8)
-        nameW = MultiByteToWideChar(CP_ACP, MB_PRECOMPOSED, name, -1, NULL, 0);
+        int nameW = SalLegacyToW(name, -1, NULL, 0); // name is UTF-8 (feature 004)
     if (nameW == 0 || (wName - wPath) + nameW > MAX_PATH ||
         (aName - aPath) + strlen(name) >= SAL_MAX_PATH_UTF8)
     {
         TRACE_I("CShellIconOverlays::GetIconOverlayIndex(): too long file name: " << name);
         return ICONOVERLAYINDEX_NOTUSED;
     }
-    if (isU8)
-        SalU8ToW(name, -1, wName, nameW);
-    else
-        MultiByteToWideChar(CP_ACP, MB_PRECOMPOSED, name, -1, wName, nameW);
+    if (SalLegacyToW(name, -1, wName, nameW) == 0) // low memory (feature 526)
+    {
+        *wName = 0;
+        return ICONOVERLAYINDEX_NOTUSED;
+    }
     strcpy(aName, name);
 
     //  SHFILEINFOW fi;

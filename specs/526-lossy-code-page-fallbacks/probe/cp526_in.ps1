@@ -8,8 +8,8 @@ Feature 526 probe, INSIDE Windows Sandbox (started by cp526_sbx.ps1). -Setup (as
   SHARE        "copy UNC name" of a file in a folder with a Chinese name shared under a Chinese name
   COMSPEC      COMSPEC = cmd.exe in a folder with Czech and Chinese letters: a typed command runs
   COMSPEC-A    control: the same with an ASCII folder with a space
-  COMSPEC-NONE no COMSPEC: what the program says (recorded, compared between builds by hand)
-  COMSPEC-LONG COMSPEC of 9000 letters: the same
+  COMSPEC-NONE no COMSPEC: a message that it was not found (before 526: 'The parameter is incorrect')
+  COMSPEC-LONG COMSPEC of 9000 letters: refused with a message
   LIMIT        the text limit of the command line = 8191 - units of COMSPEC - 6
   POLICY       DisallowRun = cmd.exe, COMSPEC in a folder with a space: the command is refused
 #>
@@ -126,8 +126,8 @@ $cz = 'C:\P\' + (U '\u0161el\u00ed\u010dek \u4e2d\u6587'); $as = 'C:\P\my shell'
 foreach ($d in @($cz, $as)) { [Tc523.LP]::MkDirs($d); Copy-Item C:\Windows\System32\cmd.exe "$d\cmd.exe" -Force; foreach ($m in @(Get-ChildItem C:\Windows\System32 -Directory | Where-Object { Test-Path "$($_.FullName)\cmd.exe.mui" })) { New-Item -ItemType Directory -Force "$d\$($m.Name)" | Out-Null; Copy-Item "$($m.FullName)\cmd.exe.mui" "$d\$($m.Name)" -Force } }
 Comspec-Row 'COMSPEC' "$cz\cmd.exe" $false { param($f, $m, $l) Out-Row ($f -and $script:shell -eq "$cz\cmd.exe") 'COMSPEC' "flag file $f; shell '$($script:shell)'; windows '$m'"; Out-Row ($l -eq (8191 - ("$cz\cmd.exe".Length + 2) - 6)) 'LIMIT' "limit $l, wanted $(8191 - ("$cz\cmd.exe".Length + 2) - 6)" }
 Comspec-Row 'COMSPEC-A' "$as\cmd.exe" $false { param($f, $m, $l)  Out-Row ($f -and $script:shell -eq "$as\cmd.exe") 'COMSPEC-A' "flag file $f; shell '$($script:shell)'; windows '$m'; limit $l" }
-Comspec-Row 'COMSPEC-NONE' '' $true { param($f, $m, $l) Out-Info 'COMSPEC-NONE' "flag file $f; shell '$($script:shell)'; windows '$m'; limit $l" }
-Comspec-Row 'COMSPEC-LONG' ('C:\' + 'x' * 9000 + '\cmd.exe') $false { param($f, $m, $l) Out-Info 'COMSPEC-LONG' "flag file $f; shell '$($script:shell)'; windows '$m'; limit $l" }
+Comspec-Row 'COMSPEC-NONE' '' $true { param($f, $m, $l) Out-Row ((-not $f) -and $m -like '*COMSPEC*') 'COMSPEC-NONE' "flag file $f; shell '$($script:shell)'; windows '$m'; limit $l" }
+Comspec-Row 'COMSPEC-LONG' ('C:\' + 'x' * 9000 + '\cmd.exe') $false { param($f, $m, $l) Out-Row ((-not $f) -and $m -ne '') 'COMSPEC-LONG' "flag file $f; shell '$($script:shell)'; windows '$m'; limit $l" }
 if (Want 'POLICY') {
     $pk = 'HKCU\Software\Microsoft\Windows\CurrentVersion\Policies\Explorer'
     & reg.exe add $pk /v DisallowRun /t REG_DWORD /d 1 /f | Out-Null

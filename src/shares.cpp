@@ -100,13 +100,10 @@ void CShares::Refresh()
             p = BufPtr;
             for (i = 1; i <= er; i++)
             {
-                // feature 069 (F-P1-27): UTF-8 needs up to 3 bytes per character,
-                // and a remark may be 256 characters - at MAX_PATH both
-                // conversions could fail and the share would vanish from the
-                // list and lose its shared-folder marker
-                char netname[3 * MAX_PATH];
-                char remark[3 * MAX_PATH];
-                char* path = NULL; // feature 525: the folder whole, always UTF-8 (allocated)
+                // the names whole, always UTF-8 (allocated; feature 525 the folder, 526 the rest)
+                char* path = NULL;
+                char* netname = NULL;
+                char* remark = NULL;
                 // we do not want specials because Explorer does not show them
                 BOOL include = p->shi502_type == 0;
                 if (!SubsetOnly && p->shi502_type == 0x80000000) // special share
@@ -117,20 +114,15 @@ void CShares::Refresh()
                 // (fileswn3.cpp CFileData::Name, drivelst.cpp the drive root),
                 // so a share whose name is not ASCII could never match and its
                 // folder never got the shared-folder marker; GetUNCPath could
-                // not map such a local path to its UNC form either.  SalWToU8 is
-                // total, so no failure branch is needed - only the "does it fit"
-                // one, where the legacy conversion still applies.
-                if (include &&
-                    (SalWToU8(p->shi502_netname, -1, netname, sizeof(netname)) != 0 ||
-                     WideCharToMultiByte(CP_ACP, 0, p->shi502_netname, -1, netname, sizeof(netname), NULL, NULL)) &&
-                    (SalWToU8(p->shi502_remark, -1, remark, sizeof(remark)) != 0 ||
-                     WideCharToMultiByte(CP_ACP, 0, p->shi502_remark, -1, remark, sizeof(remark), NULL, NULL)) &&
-                    p->shi502_path != NULL && (path = SalWToU8Alloc(p->shi502_path)) != NULL)
+                // not map such a local path to its UNC form either.
+                if (include && p->shi502_netname != NULL && p->shi502_path != NULL &&
+                    (netname = SalWToU8Alloc(p->shi502_netname)) != NULL &&
+                    (remark = SalWToU8Alloc(p->shi502_remark != NULL ? p->shi502_remark : L"")) != NULL &&
+                    (path = SalWToU8Alloc(p->shi502_path)) != NULL)
                 {
                     //              TRACE_I("Share: " << netname << " = " << path);
                     // add the shared path to the Data array
                     CSharesItem* item = new CSharesItem(path, netname, remark);
-                    free(path); // the item has its own copy
                     if (item != NULL && item->IsGood())
                     {
                         Data.Add(item);
@@ -141,12 +133,18 @@ void CShares::Refresh()
                             delete item;
                             Data.ResetState();
                             Data.DestroyMembers();
+                            free(netname);
+                            free(remark);
+                            free(path);
                             break; // error, no point in continuing the enumeration
                         }
                     }
                     if (item != NULL)
                         delete item;
                 }
+                free(netname); // the item has its own copies
+                free(remark);
+                free(path);
                 p++;
             }
             NetApiBufferFree(BufPtr);
@@ -298,8 +296,15 @@ BOOL CShares::GetUNCPath(const char* path, char* uncPath, int uncPathMax, BOOL* 
             return FALSE;
         }
         strcpy(unc, "\\\\");
-        DWORD len = MAX_PATH;
-        GetComputerName(unc + 2, &len);
+        // feature 526: the wide name - a letter outside the code page made it another computer
+        WCHAR computerW[MAX_COMPUTERNAME_LENGTH + 1];
+        DWORD len = _countof(computerW);
+        if (!GetComputerNameW(computerW, &len) || SalWToU8(computerW, -1, unc + 2, unc.Size() - 2) == 0)
+        {
+            TRACE_E("CShares::GetUNCPath(): unable to get the name of this computer");
+            HANDLES(LeaveCriticalSection(&CS));
+            return FALSE;
+        }
         strcat(unc, "\\");
         // feature 098: the share name and the rest of the path are appended only when they fit (the
         // rest comes from the whole 'path', up to 519 bytes: an unbounded strcat), and the result is

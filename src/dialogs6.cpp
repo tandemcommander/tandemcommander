@@ -550,15 +550,16 @@ int CSharesDialog::GetFocusedIndex()
 
 void CSharesDialog::DeleteShare(const char* shareName)
 {
-    OLECHAR oleShareName[MAX_PATH];
-    // feature 069 (F-P1-25): the value is UTF-8 - try the strict conversion first
-    // and keep the code-page widening as the fallback (the shape shellib.cpp:1600
-    // already uses); widening a UTF-8 name through the code page hands the shell a
-    // name it cannot resolve.
-    if (SalU8ToW(shareName, -1, oleShareName, MAX_PATH) == 0)
-        MultiByteToWideChar(CP_ACP, MB_PRECOMPOSED, shareName, -1, oleShareName, MAX_PATH);
-    oleShareName[MAX_PATH - 1] = 0;
-    NetShareDel(NULL, oleShareName, 0);
+    // feature 526: the name whole, on the heap; a UTF-8 name is never read as code-page text (the
+    // server would be asked to remove another share)
+    WCHAR* shareNameW = SalLegacyToWAlloc(shareName);
+    if (shareNameW == NULL)
+    {
+        TRACE_E(LOW_MEMORY);
+        return;
+    }
+    NetShareDel(NULL, shareNameW, 0);
+    free(shareNameW);
 }
 
 void CSharesDialog::OnContextMenu(int x, int y)
@@ -1985,7 +1986,7 @@ CConfirmADSLossDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         else
             TRACE_E(LOW_MEMORY);
 
-        SetDlgItemText(HWindow, IDE_ALTSTREAMS, Streams);
+        SalSetDlgItemTextU8(HWindow, IDE_ALTSTREAMS, Streams); // feature 526: the names are UTF-8
 
         if (IsFile)
             SetWindowText(GetDlgItem(HWindow, IDT_FILEORDIR), LoadStr(IDS_FILETITLE));

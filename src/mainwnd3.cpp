@@ -368,14 +368,13 @@ BOOL OpenHtmlHelp(char* helpFileName, HWND parent, CHtmlHelpCommand command, DWO
                     {
                         if (!quiet)
                         {
-                            char buff[5000];
-                            // Convert the String to ANSI
-                            WideCharToMultiByte(CP_ACP, 0, lasterror.description, -1, buff, 5000, NULL, NULL);
-                            buff[5000 - 1] = 0;
+                            char* text = SalWToU8Alloc(lasterror.description); // feature 526: UTF-8, whole
                             SysFreeString(lasterror.description);
 
                             // Display
-                            SalMessageBox(parent, buff, LoadStr(IDS_HELPERROR), MB_OK);
+                            SalMessageBox(parent, text != NULL ? text : LoadStrU8(IDS_FAILED_TO_LAUNCH_HELP),
+                                          LoadStr(IDS_HELPERROR), MB_OK);
+                            free(text);
                         }
                         errorHandled = TRUE;
                     }

@@ -34,7 +34,7 @@ right, so nobody can tell what the Windows setting "Beta: Use Unicode UTF-8" or 
 ### Session 2026-12-22
 
 - Q: What happens when the names of the alternate streams cannot be read (low memory, a read error)? → A: the user is asked as if streams were there; never a silent loss (autonomous run: rule, "a safe-to-delete check fails closed")
-- Q: What does an unset `COMSPEC` do? → A: as today, the typed command alone is started (autonomous run: item)
+- Q: What does an unset `COMSPEC` do? → A: the command is refused aloud with the existing message that COMSPEC was not found; measured: today it is an error box "The parameter is incorrect" (87), never a run of the command (autonomous run: item, "or refuse aloud")
 - Q: What does a very long `COMSPEC` do? → A: it is read whole; a command line over the system's limit is refused aloud (autonomous run: item, "or is refused aloud")
 - Q: What does the archiver's list do with a name its code page cannot write? → A: the operation is refused with a message naming the file; another name is never written (autonomous run: item and rule, "refuse instead")
 - Q: What does a helper do with bytes that are not valid UTF-8? → A: it reads them as code-page text as today (old plug-ins hand such text over); only a valid UTF-8 name is never read so (autonomous run: conservative)
@@ -67,7 +67,7 @@ A user copies a file with alternate streams to a disk that cannot hold them. The
 **Acceptance Scenarios**:
 
 1. **Given** such a `COMSPEC`, **When** a command is typed, **Then** that shell runs it.
-2. **Given** no `COMSPEC`, **When** a program name is typed, **Then** it starts as before.
+2. **Given** no `COMSPEC`, **When** a command is typed, **Then** a message says that COMSPEC was not found.
 3. **Given** a policy that forbids the command shell, **When** a command is typed, **Then** it is refused.
 
 ### User Story 3 - A name is never replaced by a similar one (Priority: P2)
@@ -105,7 +105,7 @@ Shared folders, server links, icons, archivers' lists, drag and drop: the name i
 - **FR-001**: The list of alternate streams MUST show every stream with its exact name (control characters shown visibly).
 - **FR-002**: When the streams of a file cannot be listed, the program MUST ask before it goes on without them.
 - **FR-003**: Shared folders MUST be recognised, listed and stopped by their exact name and path, whatever the length.
-- **FR-004**: `COMSPEC` MUST be read exactly in both places; the length limit MUST be counted in Windows' own units; an unset one behaves as before; an over-long command line is refused aloud.
+- **FR-004**: `COMSPEC` MUST be read exactly in both places; the length limit MUST be counted in Windows' own units; an unset one and an over-long command line are refused aloud.
 - **FR-005**: The policy that forbids programs MUST be applied to the shell's real name.
 - **FR-006**: A server link's name MUST be kept exactly and whole.
 - **FR-007**: A file list for an external archiver MUST NOT contain another name than the file's; a name that cannot be written is refused with a message.

@@ -546,10 +546,11 @@ BOOL PackUniversalUncompress(HWND parent, const char* command, TPackErrorTable* 
         // PackListName: SalU8ToOEM and the legacy conversion, whole or not at all
         if (!PackListName(rootPath, listEnc, namecnv, namecnv.Size()))
         {
+            DWORD nameErr = GetLastError();
             fclose(listFile);
             SalDeleteFile(tmpListNameBuf);
             SalRemoveDirectory(tmpDirNameBuf);
-            return (*PackErrorHandlerPtr)(parent, IDS_PACKERR_PATH, rootPath.Get());
+            return PackListNameError(parent, rootPath.Get(), nameErr);
         }
         strcpy(rootPath, namecnv);
     }
@@ -575,10 +576,11 @@ BOOL PackUniversalUncompress(HWND parent, const char* command, TPackErrorTable* 
         }
         if (!PackListName(name, listEnc, namecnv, namecnv.Size())) // feature 184: whole or refused
         {
+            DWORD nameErr = GetLastError();
             fclose(listFile);
             SalDeleteFile(tmpListNameBuf);
             SalRemoveDirectory(tmpDirNameBuf);
-            return (*PackErrorHandlerPtr)(parent, IDS_PACKERR_PATH, name);
+            return PackListNameError(parent, name, nameErr);
         }
         // put the name into the list
         if (!isDir)
@@ -1087,6 +1089,16 @@ BOOL PackUnpackOneFile(CFilesWindow* panel, const char* archiveFileName,
 // bytes or cannot be converted; the caller refuses (IDS_PACKERR_PATH). The lists cut a long name
 // with lstrcpyn (the archiver got another file's name) and fell back to an unbounded CharToOem,
 // which can be longer than the UTF-8 name (a CP932 lead byte, U+FFFD under the UTF-8 code page).
+// On FALSE GetLastError() is the reason; PackListNameError reports it (feature 526).
+
+BOOL PackListNameError(HWND parent, const char* name, DWORD err)
+{
+    CSalHeapString text;
+    if (err != ERROR_NO_UNICODE_TRANSLATION || !text.Printf("%s: %s", name, GetErrorText(err)))
+        return (*PackErrorHandlerPtr)(parent, IDS_PACKERR_PATH, name);
+    // Windows' own text: the letter does not exist in the code page
+    return (*PackErrorHandlerPtr)(parent, IDS_PACKERR_GENERAL, text.Get());
+}
 
 BOOL PackListName(const char* name, int listEnc, char* out, int outSize)
 {
@@ -1097,19 +1109,25 @@ BOOL PackListName(const char* name, int listEnc, char* out, int outSize)
     {
         if (SalU8ToOEM(name, out, outSize) != 0)
             return TRUE;
-        // not UTF-8 or a letter the console code page lacks: the old fallback read the name as code
-        // page - the same, bounded
-        int wn = MultiByteToWideChar(CP_ACP, 0, name, -1, NULL, 0); // encoding-check: allow cp-acp-utf8-source - the legacy fallback for a name that is not UTF-8 (was CharToOem)
-        WCHAR* w = wn > 0 ? (WCHAR*)malloc(wn * sizeof(WCHAR)) : NULL;
-        if (w == NULL)
+        out[0] = 0;
+        // feature 526: a UTF-8 name is refused - read as code-page text it was the name of another file.
+        // The reason: the console code page lacks a letter of it, or (as below) it does not fit
+        int units = SalU8ToW(name, -1, NULL, 0);
+        if (units != 0)
+        {
+            SetLastError(units > outSize ? ERROR_FILENAME_EXCED_RANGE : ERROR_NO_UNICODE_TRANSLATION);
             return FALSE;
-        MultiByteToWideChar(CP_ACP, 0, name, -1, w, wn); // encoding-check: allow cp-acp-utf8-source - the legacy fallback for a name that is not UTF-8 (was CharToOem)
-        int n = WideCharToMultiByte(CP_OEMCP, 0, w, -1, out, outSize, NULL, NULL);
+        }
+        // not UTF-8: code-page text as before (was CharToOem), bounded
+        WCHAR* w = SalLegacyToWAlloc(name);
+        int n = w != NULL ? WideCharToMultiByte(CP_OEMCP, 0, w, -1, out, outSize, NULL, NULL) : 0;
         free(w);
         if (n == 0)
             out[0] = 0;
+        SetLastError(n == 0 ? ERROR_FILENAME_EXCED_RANGE : NO_ERROR);
         return n > 0;
     }
+    SetLastError(ERROR_FILENAME_EXCED_RANGE);
     if (strlen(name) >= (size_t)outSize)
         return FALSE;
     strcpy(out, name);

@@ -13,6 +13,7 @@
 #include "salurlpwd.h" // feature 085
 #include "salclip.h"   // feature 516
 #include "shellib.h"   // feature 516: SalGetDropFirstPathU8
+#include "salcomspec.h" // feature 526
 #include <uxtheme.h>
 
 #include <Shlwapi.h>
@@ -338,6 +339,23 @@ BOOL IsChangeDirAttempt(const char* text)
     return StrNICmp(text, "cd ", 3) == 0;
 }
 
+// feature 526: the command shell (COMSPEC) in UTF-8, whole, without quotes; an empty 'shell' = COMSPEC
+// is not set. FALSE when memory is low. The A call gave another name for a shell in a folder with
+// letters outside the code page, and no typed command ran.
+static BOOL GetComSpecU8(CSalHeapString& shell)
+{
+    DWORD size = SalGetEnvVarU8("COMSPEC", NULL, 0); // including the terminator; 0 = not set
+    if (size == 0)
+        return GetLastError() != ERROR_NOT_ENOUGH_MEMORY && SalShellPathFromComSpec("", shell);
+    CSalHeapString value;
+    if (!value.Copy("", size))
+        return FALSE;
+    DWORD len = SalGetEnvVarU8("COMSPEC", value.Get(), (DWORD)value.Size());
+    if (len == 0 || len >= (DWORD)value.Size())
+        return FALSE; // memory is low (the value was there a moment ago)
+    return SalShellPathFromComSpec(value.Get(), shell);
+}
+
 int GetCmdLineLimit()
 {
     /*
@@ -353,12 +371,9 @@ int GetCmdLineLimit()
 
     if (WindowsXP64AndLater) // XP64 + Vista + Win7 + ...
     {
-        char cmd[MAX_PATH];
-        DWORD cmdLen = GetEnvironmentVariable("COMSPEC", cmd, MAX_PATH);
-        if (cmdLen == 0 || cmdLen >= MAX_PATH) // feature 525: a longer value leaves the buffer undefined
-            cmd[0] = 0;
-        AddDoubleQuotesIfNeeded(cmd, MAX_PATH); // CreateProcess expects names with spaces quoted (otherwise it tries various variants; see help)
-        return 8191 - lstrlen(cmd) - 6;         // 6 = strlen(" /K ") + 2 (two quotation marks around the command itself)
+        CSalHeapString shell; // empty when COMSPEC is not set (running a command is then refused aloud)
+        GetComSpecU8(shell);
+        return SalShellCommandLimit(shell.Text()); // salcomspec.h: in UTF-16 units
     }
     else
         return 8192; // XP
@@ -481,20 +496,22 @@ CEditLine::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                         // let the command fall through to the shell so the message box text stays simple
                     }
 
-                    CSalHeapArray<char, SALCMDLINE_MAXLEN + MAX_PATH> cmd; // COMSPEC is likely only a few characters long; MAX_PATH is plenty (no extra needed for parameters /K, etc.)
-                    if (cmd.Get() == NULL)
+                    CSalHeapString shell; // feature 526: salcomspec.h
+                    if (!GetComSpecU8(shell))
                     {
                         SalMessageBox(HWindow, GetErrorText(ERROR_NOT_ENOUGH_MEMORY),
                                       LoadStr(IDS_ERROREXECCMDLINE), MB_OK | MB_ICONEXCLAMATION);
                         return 0;
                     }
-                    DWORD cmdLen = GetEnvironmentVariable("COMSPEC", cmd, cmd.Size());
-                    if (cmdLen == 0 || cmdLen >= (DWORD)cmd.Size())
-                        cmd[0] = 0;
-                    AddDoubleQuotesIfNeeded(cmd, cmd.Size()); // CreateProcess wants names with spaces quoted (or it tries alternatives, see help)
+                    if (shell.Text()[0] == 0) // it was started as " /C ..." and failed with "parameter is incorrect"
+                    {
+                        SalMessageBox(HWindow, LoadStr(IDS_PACKERR_COMSPEC),
+                                      LoadStr(IDS_ERROREXECCMDLINE), MB_OK | MB_ICONEXCLAMATION);
+                        return 0;
+                    }
 
                     if (SystemPolicies.GetMyRunRestricted() &&
-                        (!SystemPolicies.GetMyCanRun(cmd) || !SystemPolicies.GetMyCanRun(cmdLine)))
+                        (!SystemPolicies.GetMyCanRun(shell.Get()) || !SystemPolicies.GetMyCanRun(cmdLine)))
                     {
                         MSGBOXEX_PARAMS params;
                         memset(&params, 0, sizeof(params));
@@ -515,24 +532,11 @@ CEditLine::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                     if (setWait)
                         oldCur = SetCursor(LoadCursor(NULL, IDC_WAIT));
 
-                    BOOL cmdTooLong = FALSE;
-                    if (strlen(cmd) + 4 < (size_t)cmd.Size())
-                    {
-                        if ((Configuration.CloseShell != 0) ^ ((GetKeyState(VK_MENU) & 0x8000) != 0))
-                            strcat(cmd, " /C "); // so that the shell closes
-                        else
-                            strcat(cmd, " /K "); // so that the shell stays active
-                    }
-                    else
-                        cmdTooLong = TRUE;
-                    if (strlen(cmd) + strlen(cmdLine) + 2 < (size_t)cmd.Size())
-                    {
-                        strcat(cmd, "\"");
-                        strcat(cmd, cmdLine); // the user's command line must be quoted, otherwise commands containing quotes fail (e.g. >>"C:\APPS\WinRAR\UnRAR.exe" e "test.rar"<< prints >>'C:\APPS\WinRAR\UnRAR.exe" e "test.rar' is not recognized<<)
-                        strcat(cmd, "\"");
-                    }
-                    else
-                        cmdTooLong = TRUE;
+                    // so that the shell closes / stays active
+                    BOOL keepOpen = !((Configuration.CloseShell != 0) ^ ((GetKeyState(VK_MENU) & 0x8000) != 0));
+                    CSalHeapString cmd;
+                    BOOL cmdLowMem = !SalShellCommandLine(shell.Get(), cmdLine, keepOpen, cmd);
+                    BOOL cmdTooLong = !cmdLowMem && !SalCommandLineFits(cmd.Get());
 
                     STARTUPINFO si;
                     memset(&si, 0, sizeof(STARTUPINFO));
@@ -553,13 +557,13 @@ CEditLine::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                     PROCESS_INFORMATION pi;
 
                     BOOL proc_ret = FALSE;
-                    DWORD err = 0;
-                    if (!cmdTooLong)
+                    DWORD err = cmdLowMem ? ERROR_NOT_ENOUGH_MEMORY : 0;
+                    if (!cmdTooLong && !cmdLowMem)
                     {
                         CALL_STACK_MESSAGE3("CEditLine::WindowProc::CreateProcess(, %s, , , , , , %s, ,)",
-                                            strlen(cmd) > 300 ? "(very long cmd)" : cmd.Get(),
+                                            strlen(cmd.Get()) > 300 ? "(very long cmd)" : cmd.Get(),
                                             MainWindow->GetActivePanel()->GetPath());
-                        proc_ret = SalCreateProcess(NULL, cmd, NULL, NULL, FALSE,
+                        proc_ret = SalCreateProcess(NULL, cmd.Get(), NULL, NULL, FALSE,
                                                     CREATE_DEFAULT_ERROR_MODE | NORMAL_PRIORITY_CLASS,
                                                     NULL, MainWindow->GetActivePanel()->GetPath(), &si, &pi);
                         err = GetLastError();

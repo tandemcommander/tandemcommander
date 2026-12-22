@@ -90,7 +90,8 @@ int SalGetDropFirstPathU8(IDataObject* pDataObject, char** pathU8, int* count);
 
 // Retrieves the name for 'pidl' via GetDisplayNameOf(flags) (shortens the ID list by one element, obtains
 // the folder for the shortened ID list from the desktop, from this folder it calls GetDisplayNameOf for the last ID with the given 'flags'
-// on success, it returns TRUE and stores the name in 'name' (buffer of size 'nameSize');
+// on success, it returns TRUE and stores the name in 'name' (UTF-8, whole; buffer of size 'nameSize' -
+// a name that does not fit is FALSE, never cut; feature 526);
 // it does not deallocate 'pidl'; 'alloc' is an interface obtained through CoGetMalloc
 BOOL GetSHObjectName(ITEMIDLIST* pidl, DWORD flags, char* name, int nameSize, IMalloc* alloc);
 

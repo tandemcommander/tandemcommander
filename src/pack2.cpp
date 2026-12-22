@@ -320,9 +320,10 @@ BOOL PackUniversalCompress(HWND parent, const char* command, TPackErrorTable* co
         // PackListName: SalU8ToOEM and the legacy conversion, whole or not at all
         if (!PackListName(sourceShortName, listEnc, namecnv, namecnv.Size()))
         {
+            DWORD nameErr = GetLastError();
             fclose(listFile);
             SalDeleteFile(tmpListNameBuf);
-            return (*PackErrorHandlerPtr)(parent, IDS_PACKERR_PATH, sourceDir);
+            return PackListNameError(parent, sourceDir, nameErr);
         }
         strcpy(sourceShortName, namecnv);
     }
@@ -348,9 +349,10 @@ BOOL PackUniversalCompress(HWND parent, const char* command, TPackErrorTable* co
             // wrote an unbounded conversion into namecnv[MAX_PATH]
             if (!PackListName(name, listEnc, namecnv, namecnv.Size()))
             {
+                DWORD nameErr = GetLastError();
                 fclose(listFile);
                 SalDeleteFile(tmpListNameBuf);
-                return (*PackErrorHandlerPtr)(parent, IDS_PACKERR_PATH, name);
+                return PackListNameError(parent, name, nameErr);
             }
         }
         else
@@ -370,9 +372,10 @@ BOOL PackUniversalCompress(HWND parent, const char* command, TPackErrorTable* co
                 if (!shortName.Copy(namecnv) ||
                     !PackListName(shortName.Get(), listEnc, namecnv, namecnv.Size())) // whole or refused
                 {
+                    DWORD nameErr = GetLastError();
                     fclose(listFile);
                     SalDeleteFile(tmpListNameBuf);
-                    return (*PackErrorHandlerPtr)(parent, IDS_PACKERR_PATH, name);
+                    return PackListNameError(parent, name, nameErr);
                 }
             }
         }
@@ -740,9 +743,10 @@ BOOL PackDelFromArc(HWND parent, CFilesWindow* panel, const char* archiveFileNam
         // PackListName: SalU8ToOEM and the legacy conversion, whole or not at all
         if (!PackListName(rootPath, listEnc, namecnv, namecnv.Size()))
         {
+            DWORD nameErr = GetLastError();
             fclose(listFile);
             SalDeleteFile(tmpListNameBuf);
-            return (*PackErrorHandlerPtr)(parent, IDS_PACKERR_PATH, rootPath.Get());
+            return PackListNameError(parent, rootPath.Get(), nameErr);
         }
         strcpy(rootPath, namecnv);
     }
@@ -770,9 +774,10 @@ BOOL PackDelFromArc(HWND parent, CFilesWindow* panel, const char* archiveFileNam
         }
         if (!PackListName(name, listEnc, namecnv, namecnv.Size())) // feature 184: whole or refused
         {
+            DWORD nameErr = GetLastError();
             fclose(listFile);
             SalDeleteFile(tmpListNameBuf);
-            return (*PackErrorHandlerPtr)(parent, IDS_PACKERR_PATH, name);
+            return PackListNameError(parent, name, nameErr);
         }
         // and put it into the list
         if (!isDir)

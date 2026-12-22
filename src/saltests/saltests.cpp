@@ -34650,6 +34650,7 @@ static void TestDarkControls512()
 #include "lcp523_tests.inc"  // feature 523: legacy archive names on a system with the UTF-8 code pages
 #include "ll524_tests.inc"   // feature 524: the byte limits kept by 097 / 101 follow Windows
 #include "pb525_tests.inc"   // feature 525: paths on the heap
+#include "cp526_tests.inc"   // feature 526: names never through the code page
 
 int main(int argc, char** argv)
 {
@@ -34970,6 +34971,7 @@ int main(int argc, char** argv)
     TestLegacyCp523();
     TestLongLimits524();
     TestPathBuf525();
+    TestCodePage526();
     TestExactPath523();
 
     printf("saltests: %d checks, %d failed\n", g_checks, g_failures);

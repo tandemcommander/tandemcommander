@@ -1557,7 +1557,6 @@ BOOL InitEXIF(HWND hParent, BOOL bSilent)
     if (EXIFLibrary != NULL)
         return TRUE;
 
-    TCHAR path[MAX_PATH];
     EXIFINITTRANSLATIONS initTransl;
 
     // feature 104: the plug-in's folder is taken and the DLL loaded through the W calls - with
@@ -1574,16 +1573,16 @@ BOOL InitEXIF(HWND hParent, BOOL bSilent)
     }
     else
         pathW[0] = 0;
-    // the name for the message (code page, as its template) and for the Debug leak list (UTF-8)
-    if (WideCharToMultiByte(CP_ACP, 0, pathW, -1, path, SizeOf(path), NULL, NULL) == 0)
-        path[0] = 0;
     if (EXIFLibrary == NULL)
     {
         if (!bSilent)
         {
-            TCHAR errText[2 * MAX_PATH];
-            // encoding-check: allow mixed-composition - path is converted to the code page just above (CP_ACP), like the LoadStr template (255)
-            _snprintf_s(errText, _TRUNCATE, LoadStr(IDS_LOADEXIF), path); // bounded (feature 131)
+            // feature 526: UTF-8 (the code page showed '?' for letters it lacks)
+            char pathU8[3 * MAX_PATH];
+            if (SplWToU8(pathW, pathU8, sizeof(pathU8)) <= 0)
+                pathU8[0] = 0;
+            char errText[4 * MAX_PATH];
+            _snprintf_s(errText, _TRUNCATE, LoadStrU8(IDS_LOADEXIF), pathU8); // bounded (feature 131)
             SalamanderGeneral->SalMessageBox(hParent, errText, LoadStr(IDS_PLUGINNAME),
                                              MB_ICONEXCLAMATION | MB_OK);
         }

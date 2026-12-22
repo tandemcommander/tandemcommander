@@ -737,6 +737,9 @@ extern BOOL (*PackErrorHandlerPtr)(HWND parent, const WORD errNum, ...);
 
 // feature 184: a name for an external archiver's list file, whole or not at all (pack1.cpp)
 BOOL PackListName(const char* name, int listEnc, char* out, int outSize);
+// feature 526: reports a name PackListName refused; 'err' is GetLastError() after it. Returns what
+// the error handler returns
+BOOL PackListNameError(HWND parent, const char* name, DWORD err);
 extern const SPackFormat PackFormat[];
 
 // ****************************************************************************

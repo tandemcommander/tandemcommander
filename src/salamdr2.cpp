@@ -1737,21 +1737,12 @@ BOOL GetReparsePointDestination(const char* repPointDir, char* repPointDstBuf, D
     // feature 197: any length - a path past the former 3 * MAX_PATH units failed here, and the
     // delete took the link for a plain directory (the files of its target were deleted); from
     // MAX_PATH units on in the \\?\ form (which keeps a trailing space or dot)
-    WCHAR* repPointDirW = SalU8ToWAlloc(repPointDirCrFile, -1);
+    // feature 526: code-page text only for a path that is not UTF-8, never on low memory
+    WCHAR* repPointDirW = SalLegacyToWAlloc(repPointDirCrFile);
     if (repPointDirW != NULL && wcslen(repPointDirW) >= MAX_PATH)
     {
         free(repPointDirW);
         repPointDirW = SalPathToWExtAlloc(repPointDir);
-    }
-    if (repPointDirW == NULL) // not valid UTF-8 (transitional) and short: the code-page form
-    {
-        int need = MultiByteToWideChar(CP_ACP, MB_PRECOMPOSED, repPointDirCrFile, -1, NULL, 0);
-        if (need > 0 && need < MAX_PATH && (repPointDirW = (WCHAR*)malloc(need * sizeof(WCHAR))) != NULL &&
-            MultiByteToWideChar(CP_ACP, MB_PRECOMPOSED, repPointDirCrFile, -1, repPointDirW, need) == 0)
-        {
-            free(repPointDirW);
-            repPointDirW = NULL;
-        }
     }
     if (repPointDirW == NULL)
         return FALSE;
@@ -1863,12 +1854,10 @@ BOOL GetReparsePointDestination(const char* repPointDir, char* repPointDstBuf, D
                 lstrcpynW(symlinkAbsPath + 2, s, nameUnits - 2);
             else
             {
-                // feature 062 (contract C1): the base path is UTF-8, CP_ACP fallback per the house pattern
-                if (SalU8ToW(repPointDir + 2, -1, symlinkAbsPath + 2, nameUnits - 2) == 0 &&
-                    MultiByteToWideChar(CP_ACP, 0, repPointDir + 2, -1, symlinkAbsPath + 2, nameUnits - 2) == 0)
+                // feature 062 (contract C1): the base path is UTF-8 (feature 526: SalLegacyToW)
+                if (SalLegacyToW(repPointDir + 2, -1, symlinkAbsPath + 2, nameUnits - 2) == 0)
                 {
-                    DWORD err = GetLastError();
-                    TRACE_E("GetReparsePointDestination(): MultiByteToWideChar error: " << err);
+                    TRACE_E("GetReparsePointDestination(): unable to convert the path: " << repPointDir);
                     return FALSE;
                 }
                 symlinkAbsPath[nameUnits - 1] = 0;
@@ -2008,16 +1997,8 @@ BOOL GetCurrentLocalReparsePoint(const char* path, char* currentReparsePoint, BO
 static UINT DriveTypeU8OrCodePage(const char* u8Path)
 {
     WCHAR* wPath = SalFolderToWAlloc(u8Path); // feature 525: any length
-    if (wPath == NULL)
-    {
-        int need = MultiByteToWideChar(CP_ACP, MB_PRECOMPOSED, u8Path, -1, NULL, 0);
-        if (need > 0 && (wPath = (WCHAR*)malloc(need * sizeof(WCHAR))) != NULL &&
-            MultiByteToWideChar(CP_ACP, MB_PRECOMPOSED, u8Path, -1, wPath, need) == 0)
-        {
-            free(wPath);
-            wPath = NULL;
-        }
-    }
+    if (wPath == NULL && SalU8ToW(u8Path, -1, NULL, 0) == 0)
+        wPath = SalLegacyToWAlloc(u8Path); // not UTF-8: code-page text (feature 526: never on low memory)
     if (wPath == NULL)
         return DRIVE_UNKNOWN;
     UINT type = GetDriveTypeW(wPath);

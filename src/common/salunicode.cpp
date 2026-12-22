@@ -394,6 +394,39 @@ char* SalLegacyToU8Alloc(const char* src, int maxBytes)
     return u8;
 }
 
+char* SalU8ToCodePageTextAlloc(const char* text, UINT acp)
+{
+    if (text == NULL)
+        return NULL;
+    const char* s = text;
+    while (*s != 0 && (unsigned char)*s < 0x80)
+        s++;
+    if (*s == 0)
+        return NULL; // ASCII
+    WCHAR* w = SalU8ToWAlloc(text);
+    if (w == NULL)
+        return NULL;
+    int size = WideCharToMultiByte(acp, 0, w, -1, NULL, 0, NULL, NULL);
+    char* out = size > 0 ? (char*)malloc(size) : NULL;
+    if (out != NULL && WideCharToMultiByte(acp, 0, w, -1, out, size, NULL, NULL) == 0)
+    {
+        free(out);
+        out = NULL;
+    }
+    free(w);
+    return out;
+}
+
+WCHAR* SalLegacyToWAlloc(const char* src)
+{
+    return SalTextToWDisplayAlloc(src); // strict UTF-8 first, else SalAcpToWDisplay
+}
+
+int SalLegacyToW(const char* src, int srcLen, WCHAR* buf, int bufSize)
+{
+    return SalTextToWDisplay(src, srcLen, buf, bufSize);
+}
+
 //*****************************************************************************
 //
 // SalWToACPLossless
@@ -1187,6 +1220,8 @@ WCHAR* SalTextToWDisplayAlloc(const char* src, int srcLen, int* outLen)
                 *outLen = (int)wcslen(w);
             return w;
         }
+        if (SalU8ToW(src, srcLen, NULL, 0) != 0)
+            return NULL; // feature 526: low memory - valid UTF-8 is never read as code-page text
     }
     return SalAcpToWDisplayAlloc(src, srcLen, outLen);
 }
@@ -1198,8 +1233,12 @@ int SalTextToWDisplay(const char* src, int srcLen, WCHAR* buf, int bufSize)
     int res = SalU8ToW(src, srcLen, buf, bufSize); // strict UTF-8 / WTF-8 first
     if (res != 0 || src == NULL || srcLen == 0)
         return res;
-    // not UTF-8 (or 'buf' too small - then the display form does not fit either: it is never
-    // shorter than the UTF-8 decoding of the same bytes)
+    if (buf != NULL && bufSize > 0 && SalU8ToW(src, srcLen, NULL, 0) != 0)
+    {
+        buf[0] = 0; // feature 526: UTF-8 that does not fit - never read as code-page text
+        return 0;
+    }
+    // not UTF-8
     int need = SalAcpToWDisplay(src, srcLen, NULL, 0); // srcLen == -1: counts the terminator
     if (need <= 0)
         return 0;
