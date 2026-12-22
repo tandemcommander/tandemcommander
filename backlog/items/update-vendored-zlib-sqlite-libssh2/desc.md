@@ -1,16 +1,16 @@
 ---
 title: Update vendored zlib, SQLite and libssh2 to current releases
 type: tech-debt
-status: open
+status: in-progress
 severity: 5
 area: enterprise
 source: manual
 who: agent
 created: 2026-12-13
-updated: 2026-12-20
-verified: -
+updated: 2026-12-22
+verified: 2026-12-22 d26a94365
 effort: M
-feature: -
+feature: 532
 related: [update-the-7-zip-engine-from-26-03-to-26-06]
 depends-on: []
 reason: -
@@ -73,3 +73,5 @@ zlib 1.3.1 (or current), a current SQLite and a tagged libssh2 release are vendo
 - 2026-12-14 — related item pictview-exif-library-is-libexif-0-6-20-without-later-fixes done in feature 485
 - 2026-12-20 — extended after the check of the fork comparison, 2026-12-20
 - 2026-12-20 — maintainer decisions 2026-12-20: never split, ten attempts
+- 2026-12-22 — verified at d26a94365: at d26a94365: zlib 1.2.11, SQLite 3.28.0 and libssh2 1.11.1_DEV are compiled in; upstream has zlib 1.4, SQLite 3.55.0, libssh2 1.11.1
+- 2026-12-22 — run started, feature 532

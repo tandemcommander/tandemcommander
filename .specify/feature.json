@@ -1,1 +1,3 @@
-{"feature_directory": "specs/531-one-time-code-dpapi"}
+{
+  "feature_directory": "specs/532-update-vendored-libs"
+}
