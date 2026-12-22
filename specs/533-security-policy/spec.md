@@ -19,7 +19,7 @@
 - Q: Does the policy promise response or fix times? → A: no, it says that there are none (autonomous run: conservative - nobody decided such a promise)
 - Q: A table of version numbers, or the rule? → A: the rule, with one dated example of releases that already happened; a table would be wrong after the next release (autonomous run: conservative)
 - Q: What is a "serious" security defect? → A: the maintainer decides case by case; the policy gives examples, not a score (autonomous run: conservative - the decision names no measure)
-- Q: Is every PATCH version of a supported MINOR supported? → A: a fix is a new PATCH version; the older ones are not fixed on their own, the user installs the newest one (autonomous run: rule - `backlog/RELEASE.md` *Version numbering*)
+- Q: Is every PATCH version of a supported MINOR supported? → A: no; a fix comes in a new version and published ones are not changed: the user installs the newest one. For the latest MINOR that can be a PATCH or the next MINOR version, for the previous MINOR it is a PATCH (autonomous run: rule - `backlog/RELEASE.md` *Version numbering*; corrected by review 1)
 - Q: Does `PRIVACY.md` get a second contact line? → A: no; feature 083's contract C7 allows it only once the setting is on, and the item `github-repo-housekeeping-091-083` holds it (autonomous run: rule)
 
 ## User Scenarios & Testing *(mandatory)*
@@ -73,7 +73,7 @@ The release procedure says how such a fix is released, because the normal prepar
 
 ### Functional Requirements
 
-- **FR-001**: `SECURITY.md` in the repository root MUST state the supported versions exactly as the maintainer decided, and that a fix comes as a new PATCH version.
+- **FR-001**: `SECURITY.md` in the repository root MUST state the supported versions exactly as the maintainer decided, and that a fix comes in a new version.
 - **FR-002**: It MUST link the private report form and name the way to use when the form is not offered.
 - **FR-003**: It MUST say what a report should contain, what happens after it, and that no response time is guaranteed.
 - **FR-004**: It MUST say where advisories are published.

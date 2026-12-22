@@ -165,34 +165,44 @@ The public promise is `SECURITY.md` (feature 533): the latest MINOR version,
 and serious security defects of the previous MINOR for 30 days after the newer
 one was released. A change of the promise changes that file.
 
-**A report** arrives as a draft advisory (repository *Security* tab →
-*Advisories*). Keep its details out of issues, public branches, commit messages
+**A report** arrives in the repository's security tab under *Advisories* with
+the status *Triage*; **Accept and open as draft** makes it a draft advisory,
+still private. Keep its details out of issues, public branches, commit messages
 and `backlog/` until the fix is released: `main` is public. Publish the
 advisory with the fix or after it, never before; it names the affected
 versions and the version with the fix.
 
-**A fix for the latest MINOR** is an ordinary PATCH release (*Version
-numbering*).
+**A fix for the latest MINOR** goes into the next release from `main`, or, when
+it cannot wait and `main` already carries features, into a PATCH release from a
+branch at the last tag (*Version numbering*). Merge that branch back into
+`main` afterwards: `release.py` refuses the next release (`inconsistent`) while
+`main` does not state the last released version and build.
 
 **A fix for the previous MINOR** (say 0.5.1 while 0.6.1 is out):
 
-1. Branch `release-0.5` from the newest tag of that MINOR; only the fix goes
-   onto it.
+1. `git fetch --tags`, then branch `release-0.5` from the newest tag of that
+   MINOR; only the fix goes onto it.
 2. `/tandem-release` cannot prepare it: `release.py` refuses a version lower
    than the last release (`not-higher`). Set the *Release records* by hand on
    the branch, as they existed at its tag.
 3. The build number is the highest released one plus one, not the branch's
    previous one plus one, which a newer version already has. `release.py check
    0.5.1` of the branch may still expect that one (the tool of 0.6.1 and older
-   does); every other finding is real. The next release from `main` counts on
-   from the highest build by itself.
-4. Build with `build.cmd dist`, tag, and publish the GitHub release with both
-   files, with **Set as the latest release switched off**. GitHub switches it
-   on by default, and the program's update check reads the latest release: left
-   on, it would hide the newer version from every user.
+   does): its findings that name the build are then expected, every other
+   finding is real. Only tagged versions count: when the same defect is fixed
+   in both MINORs, tag one before you prepare the other.
+4. Build with `build.cmd dist` and tag.
 5. Add the version's changelog section to `main` as well. `release.py` expects
    one section per release tag, sorted by version: 0.5.1 goes between 0.6.0
    and 0.5.0.
+6. Switch the **Publish to winget** workflow off: publishing starts it from
+   the tag, and the script of 0.6.0 and older downloads an unpinned
+   `wingetcreate` and gives it the token (feature 496).
+7. Publish the GitHub release with both files and with **Set as the latest
+   release** not selected. The program's update check reads the latest release:
+   marked so, the older version would hide the newer one from every user.
+8. Switch the workflow on again. To offer the version in winget too, run
+   `tools\winget\publish.ps1 -Version 0.5.1 -Submit` from `main`.
 
 ## Standing dates
 

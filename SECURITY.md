@@ -5,8 +5,9 @@ edition and the plugins they contain.
 
 ## Supported versions
 
-Versions are numbered `MAJOR.MINOR.PATCH`. A fix is always released as a new
-PATCH version; it is not added to versions already published.
+Versions are numbered `MAJOR.MINOR.PATCH`. A fix comes in a new version;
+versions already published are not changed. For the previous MINOR version it is
+a new PATCH version.
 
 | Version | Security fixes |
 |---------|----------------|

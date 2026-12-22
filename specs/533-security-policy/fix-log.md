@@ -30,7 +30,17 @@ Backlog item `security-policy-and-private-vulnerability-reporting`.
   keeps its own. New test `test_build_follows_the_highest_released_build`: FAIL before (186), PASS after (187).
   On this repository: 0.7.0 -> 201 and 0.6.1 -> 200 as before, 0.5.1 -> 201 (was 199).
 
+## Review
+
+1. 1 MUST, 3 SHOULD, 5 NOTE (highest severity 5). Fixed: "always a new PATCH version" in `SECURITY.md` was untrue (0.6.0 carried a
+   security fix); in `backlog/RELEASE.md` the *Triage* status, the winget workflow that would run an old script from the tag, two
+   fixes prepared at the same time, the way back to `main`, the findings that name the build, `git fetch --tags`.
+   Left: "the previous MINOR" after a MAJOR step is not decided (the maintainer's, when 1.0.0 comes); the examples of a serious
+   defect are the run's own and are named to the maintainer.
+
 ## Checks
+
+- `build.cmd` (Debug): `BUILD SUCCEEDED`.
 
 - `tools/release/test_release.py`: 53 tests OK (52 before).
 - `python tools/check_encoding.py --strict`: `TOTAL: 0 finding(s)`. `BL check`: `TOTAL: 0`.
