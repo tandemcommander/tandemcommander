@@ -24,6 +24,11 @@
                           panels on another drive goes there again. NOT DRIVEN without a second drive
       LISTNAME-<kind><units>  Make File List into a file in a folder of that length: PASS = the list is
                           written there and a second start offers the same file name
+      APPEND-FAIL         Make File List with Append into a file of the user whose next bytes another program
+                          has locked (the write fails): PASS = a message, the file is as it was
+      PLUGLONG            the stored list of plug-ins gets one more whose path has over 260 bytes; the program
+                          saves its configuration: PASS = the path whole in 'DLL Long', a short name in 'DLL', no
+                          plug-in lost. With -OldExe also an older version saves it: no plug-in lost
     MUST run through tools\run_on_hidden_desktop.ps1. Registry exported, restored and verified.
     Exit code = number of FAIL rows.
 #>
@@ -32,6 +37,7 @@ param(
     [Parameter(Mandatory = $true)][string]$Exe,
     [string]$Label,
     [string]$OutFile,
+    [string]$OldExe,
     [string[]]$Only
 )
 $ErrorActionPreference = 'Stop'
@@ -304,6 +310,62 @@ function ListName-Row([string]$kind, [int]$units) {
     }
 }
 
+function Append-Row {
+    $Case = 'APPEND-FAIL'
+    Run-Row $Case {
+        $list = "$OutDir\mine.txt"
+        WriteFile "$StartDir\a.txt" 'a'; WriteFile $list "my own data`r`n"
+        $was = [IO.File]::ReadAllText($list)
+        $id = Start-LR $StartDir $StartDir; $script:RowId = $id
+        [void](Serve $id 10)
+        Key $id 0x23
+        $dlg = Open-ByCmd $id 811 10
+        if ($dlg -eq [IntPtr]::Zero) { Row $Case 'RUN' 'NOT DRIVEN' 'Make File List opened no dialog'; return }
+        [void][Drv098f]::SetText((Find-Ctl $dlg 2382), '$(FileName)$(CRLF)', 5000)
+        $b = Btn-Of $dlg 2390; if ($b -ne [IntPtr]::Zero) { Click $b; Start-Sleep -Milliseconds 400 }
+        [void][Drv098f]::SetText((Find-Ctl $dlg 2384), $list, 5000)
+        $set = Set-Box $dlg 2386 1
+        $fs = New-Object IO.FileStream($list, [IO.FileMode]::Open, [IO.FileAccess]::Read, ([IO.FileShare]::ReadWrite -bor [IO.FileShare]::Delete))
+        try {
+            $fs.Lock($fs.Length, 1000)
+            Click-Ok $dlg
+            $r = Serve $id 20
+        }
+        finally { $fs.Dispose() }
+        $t = '<no file>'; if ([IO.File]::Exists($list)) { $t = [IO.File]::ReadAllText($list) }
+        Row $Case 'RUN' (V ($t -ceq $was -and $r.Messages.Count -gt 0)) ("append set {0}; file {1}; {2}" -f $set, $(if ($t -ceq $was) { 'as it was' } else { $t.TrimEnd() }), (Tail (Msgs $r) 160))
+    }
+}
+function PlugLong-Row {
+    $Case = 'PLUGLONG'
+    Run-Row $Case {
+        $pk = $Key + '\Plugins'
+        $n = 0; while (Test-Path ($pk + '\' + ($n + 1))) { $n++ }
+        if ($n -eq 0) { Row $Case 'RUN' 'NOT DRIVEN' 'no stored list of plug-ins'; return }
+        $new = $pk + '\' + ($n + 1)
+        Copy-Item -Path ($pk + '\1') -Destination $new -Recurse
+        $long = $Root + '\' + ($Cjk * 100) + '\probe525.spl'
+        Set-ItemProperty -Path $new -Name 'DLL' -Value $long -Type String
+        Set-ItemProperty -Path $new -Name 'Name' -Value 'Probe 525' -Type String
+        Set-ItemProperty -Path $new -Name 'Configuration Key' -Value 'PROBE525' -Type String
+        foreach ($e in @(@('RUN', $Exe), @('OLD', $OldExe))) {
+            if (-not $e[1]) { continue }
+            $id = Start-Args @('-t', 'T525', '-l', ('"{0}"' -f $StartDir), '-r', ('"{0}"' -f $StartDir)) $null $e[1]; $script:RowId = $id
+            $m = $script:StartMsgs -join ' || '
+            [void](Serve $id 10)
+            Post-Cmd (Get-Main $id) 687; Start-Sleep -Seconds 2; [void](Serve $id 10)
+            $k = 0; $sh = ''; $lg = ''
+            while (Test-Path ($pk + '\' + ($k + 1))) {
+                $k++; $q = Get-ItemProperty -Path ($pk + '\' + $k)
+                if ($q.Name -eq 'Probe 525') { $sh = $q.DLL; $lg = $q.'DLL Long' }
+            }
+            $ok = $k -ge ($n + 1) -and $sh -ceq 'probe525.spl' -and ($e[0] -eq 'OLD' -or $lg -ceq $long)
+            Row $Case $e[0] (V ($ok -and -not $m)) ("plug-ins {0} of {1}; DLL '{2}'; DLL Long whole {3}; at start: {4}" -f $k, ($n + 1), (Tail ([string]$sh) 30), ($lg -ceq $long), $m)
+            End-Row $Case $id $null (Reports); $script:RowId = 0
+        }
+    }
+}
+
 # ---- main -----------------------------------------------------------------------------------------------
 $backup = Join-Path $env:TEMP 'tc525_backup.reg'
 $existed = Backup-Reg $backup
@@ -328,6 +390,8 @@ try {
     Drive-Row 'A' 600
     ListName-Row 'C' 120
     ListName-Row 'A' 600
+    Append-Row
+    PlugLong-Row
 }
 catch { Out ('PROBE ERROR: ' + $_.Exception.Message + ' @ ' + $_.ScriptStackTrace) }
 finally {

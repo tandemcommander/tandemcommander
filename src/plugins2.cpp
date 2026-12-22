@@ -1319,6 +1319,34 @@ void SaveFSNames(HKEY itemKey, TIndirectArray<char>* fsNames)
     SetValue(itemKey, SALAMANDER_PLUGINS_FSNAME, REG_SZ, buf, -1);
 }
 
+// feature 525 (review 2): a version up to 0.6.1 drops its whole list of plug-ins when a name does not fit its
+// 260 bytes. It gets the file name alone then (a plug-in it cannot load), the whole path has a value of its own.
+static const char* PLUGINS_DLLNAMELONG_REG = "DLL Long";
+
+static const char* PluginDLLFileName(const char* dllName)
+{
+    const char* s = strrchr(dllName, '\\');
+    s = s != NULL ? s + 1 : dllName;
+    return strlen(s) < MAX_PATH ? s : "?";
+}
+
+static void SavePluginDLLName(HKEY itemKey, const char* dllName)
+{
+    if (strlen(dllName) < MAX_PATH)
+        SetValue(itemKey, SALAMANDER_PLUGINS_DLLNAME, REG_SZ, dllName, -1); // the caller cleared the key
+    else
+    {
+        SetValue(itemKey, SALAMANDER_PLUGINS_DLLNAME, REG_SZ, PluginDLLFileName(dllName), -1);
+        SetValue(itemKey, PLUGINS_DLLNAMELONG_REG, REG_SZ, dllName, -1);
+    }
+}
+
+static BOOL LoadPluginDLLName(HKEY itemKey, char* dllName, int dllNameSize)
+{
+    return GetValue(itemKey, PLUGINS_DLLNAMELONG_REG, REG_SZ, dllName, dllNameSize) && dllName[0] != 0 ||
+           GetValue(itemKey, SALAMANDER_PLUGINS_DLLNAME, REG_SZ, dllName, dllNameSize);
+}
+
 void CPlugins::Load(HWND parent, HKEY regKey)
 {
     CALL_STACK_MESSAGE1("CPlugins::Load(,)");
@@ -1374,7 +1402,7 @@ void CPlugins::Load(HWND parent, HKEY regKey)
             if (Configuration.ConfigVersion < 7) // old version (functions stored separately as BOOLs)
             {
                 ok = GetValue(itemKey, SALAMANDER_PLUGINS_NAME, REG_SZ, name, MAX_PATH) &&
-                     GetValue(itemKey, SALAMANDER_PLUGINS_DLLNAME, REG_SZ, dllName, _countof(dllName)) &&
+                     LoadPluginDLLName(itemKey, dllName, _countof(dllName)) &&
                      GetValue(itemKey, SALAMANDER_PLUGINS_VERSION, REG_SZ, version, MAX_PATH) &&
                      GetValue(itemKey, SALAMANDER_PLUGINS_COPYRIGHT, REG_SZ, copyright, MAX_PATH) &&
                      GetValue(itemKey, SALAMANDER_PLUGINS_EXTENSIONS, REG_SZ, extensions, MAX_PATH) &&
@@ -1395,7 +1423,7 @@ void CPlugins::Load(HWND parent, HKEY regKey)
             {
                 DWORD functions = 0;
                 ok = GetValue(itemKey, SALAMANDER_PLUGINS_NAME, REG_SZ, name, MAX_PATH) &&
-                     GetValue(itemKey, SALAMANDER_PLUGINS_DLLNAME, REG_SZ, dllName, _countof(dllName)) &&
+                     LoadPluginDLLName(itemKey, dllName, _countof(dllName)) &&
                      GetValue(itemKey, SALAMANDER_PLUGINS_VERSION, REG_SZ, version, MAX_PATH) &&
                      GetValue(itemKey, SALAMANDER_PLUGINS_COPYRIGHT, REG_SZ, copyright, MAX_PATH) &&
                      GetValue(itemKey, SALAMANDER_PLUGINS_EXTENSIONS, REG_SZ, extensions, MAX_PATH) &&
@@ -1633,7 +1661,7 @@ void CPlugins::LoadOrder(HWND parent, HKEY regKey)
         {
             if (!GetValue(itemKey, SALAMANDER_PLUGINSORDER_SHOW, REG_DWORD, &showInBar, sizeof(DWORD)))
                 showInBar = TRUE;
-            if (GetValue(itemKey, SALAMANDER_PLUGINS_DLLNAME, REG_SZ, dllName, _countof(dllName)))
+            if (LoadPluginDLLName(itemKey, dllName, _countof(dllName)))
             {
                 AddPluginToOrder(dllName, showInBar);
             }
@@ -1660,7 +1688,7 @@ void CPlugins::Save(HWND parent, HKEY regKey, HKEY regKeyConfig, HKEY regKeyOrde
                 CPluginData* p = Data[i];
 
                 SetValue(itemKey, SALAMANDER_PLUGINS_NAME, REG_SZ, p->Name, -1);
-                SetValue(itemKey, SALAMANDER_PLUGINS_DLLNAME, REG_SZ, p->DLLName, -1);
+                SavePluginDLLName(itemKey, p->DLLName);
                 SetValue(itemKey, SALAMANDER_PLUGINS_VERSION, REG_SZ, p->Version, -1);
                 SetValue(itemKey, SALAMANDER_PLUGINS_COPYRIGHT, REG_SZ, p->Copyright, -1);
                 SetValue(itemKey, SALAMANDER_PLUGINS_EXTENSIONS, REG_SZ, p->Extensions, -1);
@@ -1820,7 +1848,7 @@ void CPlugins::Save(HWND parent, HKEY regKey, HKEY regKeyConfig, HKEY regKeyOrde
             if (CreateKey(regKeyOrder, buf, itemKey))
             {
                 CPluginOrder* order = &Order[i];
-                SetValue(itemKey, SALAMANDER_PLUGINS_DLLNAME, REG_SZ, order->DLLName, -1);
+                SavePluginDLLName(itemKey, order->DLLName);
                 CloseKey(itemKey);
             }
         }

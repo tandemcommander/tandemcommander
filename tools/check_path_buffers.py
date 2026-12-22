@@ -317,7 +317,9 @@ def other_findings(rel, text, sized, longs, big):
             out.append("%s:%d: '%s': a path-sized buffer in a form this check does not list - use a heap type or a "
                        "plain array" % (rel, line_of(m.start()), re.sub(r"\s+", " ", m.group(0))[:80]))
     if big:
-        for m in re.finditer(r"^[ \t]+(%s)\s+(\w+)\s*(?:;|=|\{|\([^;]*\)\s*;)" % "|".join(sorted(big)), code, re.M):
+        for m in re.finditer(r"(?:^[ \t]+|[;{}]\s*)(?:const\s+)?(%s)\s+(\w+)\s*(?:[;=,{\[]|\([^;]*\)\s*;)" % "|".join(sorted(big)), code, re.M):
+            if not code[code.rfind("\n", 0, m.start(1)) + 1:][:1].isspace():
+                continue  # no indent: a global object
             out.append("%s:%d: '%s %s': the structure holds an array of the long-path size, a local one is 98 KB or more "
                        "of stack - allocate it" % (rel, line_of(m.start(1)), m.group(1), m.group(2)))
     return out
@@ -435,9 +437,10 @@ def compare(found, rows):
 def self_test_other():
     text = ("struct CBig\n{\n    char P[SAL_MAX_PATH_UTF8];\n};\nvoid F()\n{\n    CBig one;\n    CBig* two = new CBig;\n"
             "    static CBig three;\n    typedef char T[MAX_PATH];\n    std::array<char, MAX_PATH> a;\n"
-            "    char* p = (char*)_alloca(2 * MAX_PATH);\n    std::array<int, 4> b;\n}\n")
+            "    char* p = (char*)_alloca(2 * MAX_PATH);\n    std::array<int, 4> b;\n    CBig f, g;\n"
+            "    const CBig h;\n    CBig i[2];\n    if (x) { CBig j; }\n}\nCBig Global;\n")
     sized, longs = derived_names([text])
-    return len(other_findings("t.cpp", text, sized, longs, {"CBig"})) == 4
+    return len(other_findings("t.cpp", text, sized, longs, {"CBig"})) == 8
 
 
 def self_test():

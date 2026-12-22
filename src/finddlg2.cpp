@@ -1684,7 +1684,7 @@ BOOL CFindDialog::InvokeContextMenu(const char* lpVerb)
                           MB_ICONEXCLAMATION | MB_OK);
     }
     SetCursor(hOldCursor);
-    return TRUE;
+    return ret; // feature 525 (review 2): it was always TRUE - a failed Cut marked older clipboard content as moved
 }
 
 void CFindDialog::OnCutOrCopy(BOOL cut)

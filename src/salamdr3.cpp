@@ -2242,7 +2242,28 @@ void CPathHistory::ClearPluginFSFromHistory(CPluginFSInterfaceAbstract* fs)
 // item opens the whole one); 'shown' has 2 * MAX_PATH bytes, the length these menus have always shown whole
 static char* HistoryMenuText(char* path, char* shown)
 {
-    return SalU8EllipsizeMiddle(path, shown, 2 * MAX_PATH) ? shown : path;
+    if (!SalU8EllipsizeMiddle(path, shown, 2 * MAX_PATH))
+        return path;
+    // every '&' of 'path' is doubled: where the cut split a pair, the odd one goes (it would underline a letter)
+    char* d = shown;
+    for (const char* s = shown; *s != 0;)
+    {
+        if (*s == '&')
+        {
+            if (s[1] == '&')
+            {
+                *d++ = '&';
+                *d++ = '&';
+                s += 2;
+            }
+            else
+                s++;
+        }
+        else
+            *d++ = *s++;
+    }
+    *d = 0;
+    return shown;
 }
 
 void CPathHistory::FillBackForwardPopupMenu(CMenuPopup* popup, BOOL forward)

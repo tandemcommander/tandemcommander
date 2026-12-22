@@ -23,10 +23,10 @@ Process note: `tasks.md` was written directly from the plan (not through the spe
 
 | What | Before (c206c9616) | After |
 |---|---|---|
-| fixed path-sized arrays in the core | 974 | 644, each listed with class and reason (path 143, name 128, root 63, system 122, text 174); before review 1: 627 - the 17 more are static or global whole-path buffers (configuration load, `DefaultDir`) and value buffers of the size of their limit |
+| fixed path-sized arrays in the core | 974 | 642, each listed with class and reason (`check_path_buffers.py --summary`); before review 1: 627 - the 15 more are static or global whole-path buffers (configuration load, `DefaultDir`) and value buffers of the size of their limit |
 | arrays of the long-path size on the stack | 99 | 0 |
 | functions with a stack frame of 32 KB or more (Debug objects, `probe/frames.py`) | 89, largest 592,232 bytes | 1 (`CMainWindow::WindowProc`, 50,304 bytes) |
-| GUI probe `probe/pb525_probe.ps1` (`result_before.txt` / `result_after.txt`) | REFRESH-C900, REFRESH-A1200, CONVERT-C300, MFL-A1200, DRIVE-C120, DRIVE-A600, LISTNAME-C120, LISTNAME-A600 FAIL | all 32 rows PASS |
+| GUI probe `probe/pb525_probe.ps1` (`result_before.txt` / `result_after.txt`) | REFRESH-C900, REFRESH-A1200, CONVERT-C300, MFL-A1200, DRIVE-C120, DRIVE-A600, LISTNAME-C120, LISTNAME-A600, APPEND-FAIL, PLUGLONG FAIL | all 38 rows PASS |
 
 - Symptoms the probe shows: the panel did not see a new file by itself in a folder over 780 characters; Convert ended with
   "file name too long" in a folder of 300 CJK letters; Make File List said "Expanded string is too large" for a path of 1,206 characters.
@@ -50,6 +50,7 @@ Process note: `tasks.md` was written directly from the plan (not through the spe
 - A tree row's path below the tree's root stays shorter than 780 bytes (`SAL_LISTING_NAME_MAX_BYTES`): it is the row's
   name in every name buffer of the panel; a deeper folder is refused whole with a message. Inbox item
   `tree-view-limit-of-780-bytes-below-the-root`.
+- Thumbnails of a folder over 259 bytes: the plug-in thumbnail interface takes MAX_PATH bytes (the same item).
 - `GetTempPathW` did not return for a TMP of 261 units or more in a small test: such a TEMP is not supported by Windows itself.
 
 ## Review
@@ -74,8 +75,23 @@ Two MUST, both fixed; nobody found a crash or a memory overrun that a user reach
 Outside helpers: `agy` was at its quota, `codex` ended without a finding; neither counts as a review. A reviewer removed the
 folder `%TEMP%\rev525`, the output of another reviewer's probe of the same round; nothing of the repository was touched.
 
+### Round 2 (two independent reviewers, 94690fc69)
+
+One MUST, fixed; the two fixes of round 1 confirmed.
+
+- MUST: Make File List with *Append* deleted the user's own file when the list could not be made (a full disk, a write error; 525
+  had added low memory). An older defect, reproduced on the base build (APPEND-FAIL: `<no file>`). Now the file is cut back to
+  what it held, with a message on low memory; a file made by the command itself is removed as before.
+- SHOULD, fixed: a plug-in stored with a path of 260 bytes or more made versions up to 0.6.1 drop their whole list of plug-ins
+  (PLUGLONG on the base build: 0 of 22). The path goes into `DLL Long`, `DLL` holds the file name alone: 0.6.1 keeps all 22.
+- SHOULD, fixed: the check saw a big local structure only alone on its line (now also in a list, an array, const, after a brace);
+  `SalGetPathFromIDListW` asked for the long form of a plain path, which loses a trailing dot (now the `\\?\` form).
+- NOTE, fixed: a failed Cut in Find marked older clipboard content as moved; the drive type on low memory; the history menu text
+  cut inside a doubled `&`; Drive Information of a drive mapped to a deep folder. Accepted: packer titles and extension lists over
+  259 bytes are skipped by 0.6.1 (as commands since 524); a long folder may return after an older version stored the root.
+
 ## Regression suite (SC-004)
 
-- First run (Release tree of 311c6a314, cp1250-lpe1): 66 rows, 59 PASS, 6 KNOWN, 1 FAIL. The FAIL `copy_unicode` is the known
+- First run (Release tree of 311c6a314; cp1250-lpe1 and cp1250-lpe0): 118 PASS, 12 KNOWN, 2 FAIL. The FAIL `copy_unicode` (one in each state) is the known
   defect `copy-refuses-a-file-whose-name-ends-with-a-dot-or-a-space` (the same two files missing, the same error 123); its entry in
   `known-failures.json` still had the count of the test data before 523 added six items (OK=125, now 131) - corrected.

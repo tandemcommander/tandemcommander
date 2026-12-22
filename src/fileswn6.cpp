@@ -507,6 +507,7 @@ BOOL CFilesWindow::MakeFileList(HANDLE hFile)
     if (line == NULL)
     {
         TRACE_E(LOW_MEMORY);
+        SalMessageBox(HWindow, GetErrorText(ERROR_NOT_ENOUGH_MEMORY), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
         return FALSE;
     }
 

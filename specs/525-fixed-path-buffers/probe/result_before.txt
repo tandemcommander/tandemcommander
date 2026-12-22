@@ -49,3 +49,18 @@ LISTNAME-A600 END    FAIL        exit did not exit in 30 s - ended by the probe;
 Registry: restored; identical=True; SHA-256 before 00D5C69D791DF47F84F3575CCEA497DFF1419B102E158F17E3140DE46F1FA385 / after 00D5C69D791DF47F84F3575CCEA497DFF1419B102E158F17E3140DE46F1FA385
 
 Rows: PASS 4, FAIL 8, NOT DRIVEN 0. Left running: 0; fixture removed: True; registry restored+identical: True
+
+--- APPEND-FAIL and PLUGLONG rows (review 2)
+pb525_probe (feature 525) b4
+Program : C:\Users\pavel\AppData\Local\Temp\claude\46d1372a4c8ad16f\d8ed1a7f-ce80-4c5d-be4b-bc2e8250cd33\scratchpad\base\tandemcommander.exe
+Date    : 2026-12-22 06:25; registry key existed True; ACP 1250
+
+APPEND-FAIL RUN    FAIL        append set True; file <no file>; ...rror'] [Static id=2477] (33) Proces nem\u016F\u017Ee pracovat se souborem, nebo\u0165 jin\u00FD proces uzamkl \u010D\u00E1st tohoto souboru.  | [Button id=1] OK
+APPEND-FAIL END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+PLUGLONG   RUN    FAIL        plug-ins 0 of 22; DLL ''; DLL Long whole False; at start: [#32770 'Error Loading Configuration'] [Static id=2477] (234) Jsou k dispozici dal\u0161\u00ED data.  | [Button id=1] OK
+PLUGLONG   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+PLUGLONG   OLD    FAIL        plug-ins 0 of 22; DLL ''; DLL Long whole False; at start: 
+PLUGLONG   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+Registry: restored; identical=True; SHA-256 before 00D5C69D791DF47F84F3575CCEA497DFF1419B102E158F17E3140DE46F1FA385 / after 00D5C69D791DF47F84F3575CCEA497DFF1419B102E158F17E3140DE46F1FA385
+
+Rows: PASS 3, FAIL 3, NOT DRIVEN 0. Left running: 0; fixture removed: True; registry restored+identical: True

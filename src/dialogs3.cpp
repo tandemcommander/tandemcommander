@@ -1714,7 +1714,7 @@ void CDriveInfo::Transfer(CTransferInfo& ti)
         }
         //---  GetDriveType
         UINT driveType;
-        char remoteName[3 * MAX_PATH]; // feature 525: a share name of 87+ CJK letters did not fit MAX_PATH
+        CSalMaxPathBuffer remoteName; // feature 525: a drive may be mapped to a deep folder of a share
         BOOL remoteNameValid = FALSE;
         char userName[100];
         BOOL userNameValid = FALSE;
@@ -1733,11 +1733,8 @@ void CDriveInfo::Transfer(CTransferInfo& ti)
             // feature 520: no code-page retry - it gave the same failure, or code-page
             // bytes drawn as UTF-8
             WCHAR* deviceW = device.Get() != NULL ? SalU8ToWAlloc(device.Text()) : NULL;
-            WCHAR remoteNameW[MAX_PATH];
-            DWORD lW = _countof(remoteNameW);
-            remoteNameValid = deviceW != NULL &&
-                              WNetGetConnectionW(deviceW, remoteNameW, &lW) == NO_ERROR &&
-                              SalWToU8(remoteNameW, -1, remoteName, sizeof(remoteName)) != 0;
+            remoteNameValid = deviceW != NULL && remoteName != NULL &&
+                              SalWNetGetConnectionU8(device.Text(), remoteName, remoteName.Size()) == NO_ERROR;
             // 'userName' is char[100], NOT MAX_PATH - the wide buffer is capped
             // to match, and SalWToU8 is told the real destination size
             WCHAR userNameW[100];
@@ -1776,7 +1773,7 @@ void CDriveInfo::Transfer(CTransferInfo& ti)
                 if (remoteNameValid || userNameValid)
                 {
                     netText.Printf(LoadStrU8(IDS_INFODLGTYPE8),
-                                   remoteNameValid ? remoteName : "",
+                                   remoteNameValid ? remoteName.Get() : "",
                                    userNameValid ? userName : "");
                 }
                 break;

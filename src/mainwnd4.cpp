@@ -254,6 +254,7 @@ void CMainWindow::MakeFileList()
         if (fileName == NULL)
         {
             TRACE_E(LOW_MEMORY);
+            SalMessageBox(HWindow, GetErrorText(ERROR_NOT_ENOUGH_MEMORY), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
             EndStopRefresh(); // the snooper will start again now
             return;
         }
@@ -299,6 +300,8 @@ void CMainWindow::MakeFileList()
         if (fileName[0] != 0)
         {
             BOOL append = (Configuration.FileListDestination == 2 && Configuration.FileListAppend);
+            // feature 525 (review 2): the user's own file is never deleted when the list fails
+            BOOL keepFile = append && SalGetFileAttributes(fileName) != INVALID_FILE_ATTRIBUTES;
             HANDLE hFile = SalCreateFile(fileName, GENERIC_WRITE | GENERIC_READ, // fileName is UTF-8 (feature 063, contract C5)
                                          FILE_SHARE_READ, NULL,
                                          append ? OPEN_ALWAYS : CREATE_ALWAYS,
@@ -307,7 +310,10 @@ void CMainWindow::MakeFileList()
             if (hFile != INVALID_HANDLE_VALUE)
             {
                 // position the file pointer
-                SetFilePointer(hFile, 0, NULL, append ? FILE_END : FILE_BEGIN);
+                LARGE_INTEGER zeroPos, origSize;
+                zeroPos.QuadPart = 0;
+                if (!SetFilePointerEx(hFile, zeroPos, &origSize, append ? FILE_END : FILE_BEGIN))
+                    origSize.QuadPart = -1; // unknown: nothing is cut off below
 
                 if (Configuration.FileListDestination == 1) // viewer
                 {
@@ -328,6 +334,8 @@ void CMainWindow::MakeFileList()
                     PostMessage(panel->HWindow, WM_USER_SELCHANGED, 0, 0); // sel-change notify
                     deleteFile = FALSE;
                 }
+                else if (keepFile && origSize.QuadPart >= 0 && SetFilePointerEx(hFile, origSize, NULL, FILE_BEGIN))
+                    SetEndOfFile(hFile); // the file the list was appended to: as it was before
 
                 if (!deleteFile && Configuration.FileListDestination == 0) // clipboard
                 {
@@ -359,7 +367,7 @@ void CMainWindow::MakeFileList()
                 HANDLES(CloseHandle(hFile));
 
                 // if the destination was the clipboard, delete the temporary file
-                if (deleteFile || Configuration.FileListDestination == 0) // clipboard
+                if (deleteFile && !keepFile || Configuration.FileListDestination == 0) // clipboard
                     SalDeleteFile(fileName);                              // fileName is UTF-8 (feature 063, contract C5)
                 else
                 {

@@ -950,20 +950,36 @@ BOOL SalGetPathFromIDListW(LPCITEMIDLIST pidl, WCHAR* path, int pathSize)
         return FALSE;
     }
     // measured: a path of 260 units and more comes with the \\?\ prefix or in its short (8.3) form
-    if (wcsncmp(path, L"\\\\?\\UNC\\", 8) == 0)
-        memmove(path + 1, path + 7, (wcslen(path + 7) + 1) * sizeof(WCHAR)); // "\\server\share..."
-    else if (wcsncmp(path, L"\\\\?\\", 4) == 0 && path[4] != 0 && path[5] == L':')
-        memmove(path, path + 4, (wcslen(path + 4) + 1) * sizeof(WCHAR));
     if (wcschr(path, L'~') != NULL)
     {
-        CSalHeapArray<WCHAR, SAL_MAX_PATH_W + 1> longPath;
-        if (longPath != NULL)
+        // asked in the \\?\ form: a plain path loses a dot or a space at its end and names another item
+        const WCHAR* prefix = L"";
+        const WCHAR* rest = path;
+        if (path[0] == L'\\' && path[1] == L'\\')
         {
-            DWORD len = GetLongPathNameW(path, longPath, longPath.Size());
+            if (path[2] != L'?' && path[2] != L'.')
+            {
+                prefix = L"\\\\?\\UNC";
+                rest = path + 1; // "\server\share..."
+            }
+        }
+        else if (path[0] != 0 && path[1] == L':')
+            prefix = L"\\\\?\\";
+        CSalHeapArray<WCHAR, SAL_MAX_PATH_W + 1> longPath;
+        CSalHeapArray<WCHAR, SAL_MAX_PATH_W + 16> asked;
+        if (longPath != NULL && asked != NULL && wcslen(prefix) + wcslen(rest) < (size_t)asked.Size())
+        {
+            wcscpy(asked, prefix);
+            wcscat(asked, rest);
+            DWORD len = GetLongPathNameW(asked, longPath, longPath.Size());
             if (len != 0 && len < (DWORD)longPath.Size() && len < (DWORD)pathSize)
                 wcscpy(path, longPath); // else the short form, which names the same item
         }
     }
+    if (wcsncmp(path, L"\\\\?\\UNC\\", 8) == 0)
+        memmove(path + 1, path + 7, (wcslen(path + 7) + 1) * sizeof(WCHAR)); // "\\server\share..."
+    else if (wcsncmp(path, L"\\\\?\\", 4) == 0 && path[4] != 0 && path[5] == L':')
+        memmove(path, path + 4, (wcslen(path + 4) + 1) * sizeof(WCHAR));
     return TRUE;
 }
 

@@ -2048,6 +2048,8 @@ UINT MyGetDriveType(const char* path)
             // if it is not a root path, try traversing the reparse points as well
             BOOL cutPathIsPossible = TRUE;
             ResolveLocalPathWithReparsePoints(ourPath, path, &cutPathIsPossible, NULL, NULL, NULL, NULL, NULL, ourPath.Size());
+            if (ourPath[0] == 0) // low memory in the resolver: classified by the root
+                GetRootPath(ourPath, resPath, ourPath.Size());
 
             while ((ret = DriveTypeU8OrCodePage(ourPath)) == DRIVE_UNKNOWN)
             { // NOTE: differs from MyGetVolumeInformation because GetDriveType returns success for any path (not just root + mounted volume)
