@@ -13,13 +13,13 @@
 //
 // The list has five fixed positions - UTF-8, UTF-8 with BOM, UTF-16 LE,
 // UTF-16 BE, the system code page (0..4, the plug-in's CvEncoding values) -
-// followed by the conversion tables EnumConversionTables hands out (position
+// followed by the conversion tables EnumConversionTablesU8 hands out (position
 // 5 + table index; separators are not positions). A table is applied as the
 // built-in viewer applies it: every byte replaced by table[byte], the result
 // read in the system code page.
 //
-// Table names are code-page bytes (the CCodeTablesData::Name invariant of
-// feature 069, B-5): they are compared byte for byte, never folded.
+// Table names are the UTF-8 names of EnumConversionTablesU8 (feature 527; they were
+// code-page bytes before): compared byte for byte, never folded.
 //
 //*****************************************************************************
 
@@ -43,7 +43,7 @@ inline void SalCodeTableApply(unsigned char* buf, size_t n, const char* table)
 
 // The name for a status bar: a single '&' (menu hot-key) dropped, "&&" -> "&",
 // trailing spaces trimmed (convert.cfg marks a table excluded from recognition
-// with a trailing space). Still code-page bytes.
+// with a trailing space). The encoding stays (UTF-8).
 inline std::string SalCodeTableDisplayName(const char* name)
 {
     std::string out;

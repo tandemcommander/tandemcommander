@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 Pavel Stupka
+﻿// SPDX-FileCopyrightText: 2026 Pavel Stupka
 // SPDX-License-Identifier: GPL-2.0-or-later
 //
 // codeview - syntax-highlighting viewer for source and configuration files
@@ -41,9 +41,9 @@ extern BOOL g_hintShown;  // first-open hint already displayed (FR-012)
 extern BOOL g_restoreTypes; // pending "restore default file types" (applied by Connect)
 
 // feature 262: the remembered conversion table for single-byte files - the name
-// EnumConversionTables hands out (code-page bytes, the B-5 invariant), or empty
+// EnumConversionTablesU8 hands out (UTF-8 since feature 527), or empty
 // (= the system code page). Guarded: set on viewer threads, saved on the main one.
-#define CV_DEFAULTCONVERT_SIZE 210
+#define CV_DEFAULTCONVERT_SIZE SAL_SHORTTEXT_U8
 void CvGetDefaultConvert(char* buf, int size);
 // Stores 'name' ("" forgets it); a name that does not fit is not stored and the
 // remembered table is forgotten instead (never cut) - FALSE then.

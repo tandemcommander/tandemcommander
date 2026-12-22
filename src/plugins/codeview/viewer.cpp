@@ -613,8 +613,8 @@ void CViewerWindow::BuildMenu()
         AppendMenuA(HEncodingMenu, MF_STRING, CM_ENCODING_FIRST + i, encNames[i]);
     // feature 262: then the built-in viewer's conversion tables, in its order and
     // grouping; a separator is added only between two tables (none leading,
-    // doubled or trailing). The names are code-page bytes - an A menu takes them
-    // as they are.
+    // doubled or trailing). The names are UTF-8 (feature 527), so the menu gets
+    // them as UTF-16.
     LoadCodeTables();
     BOOL separator = TRUE; // ours, before the first table
     int table = 0;
@@ -628,7 +628,9 @@ void CViewerWindow::BuildMenu()
         if (separator)
             AppendMenuA(HEncodingMenu, MF_SEPARATOR, 0, NULL);
         separator = FALSE;
-        AppendMenuA(HEncodingMenu, MF_STRING, CM_ENCODING_FIRST + SAL_CODETABLE_FIXED + table, TableMenuNames[i]);
+        wchar_t* nameW = SplU8ToWAlloc(TableMenuNames[i]); // UTF-8 (feature 527)
+        AppendMenuW(HEncodingMenu, MF_STRING, CM_ENCODING_FIRST + SAL_CODETABLE_FIXED + table, nameW != NULL ? nameW : L"");
+        free(nameW);
         table++;
     }
     AppendMenuA(view, MF_POPUP | MF_STRING, (UINT_PTR)HEncodingMenu, LoadStr(IDS_MENU_VIEW_ENCODING));
@@ -692,7 +694,7 @@ void CViewerWindow::LoadCodeTables()
     int index = 0;
     const char* name = NULL;
     const char* table = NULL;
-    while (SalamanderGeneral->EnumConversionTables(HWindow, &index, &name, &table))
+    while (SalamanderGeneral->EnumConversionTablesU8(HWindow, &index, &name, &table))
     {
         if (name == NULL || table == NULL) // a separator
         {
@@ -716,6 +718,9 @@ int CViewerWindow::RememberedTable() const
 {
     char name[CV_DEFAULTCONVERT_SIZE];
     CvGetDefaultConvert(name, sizeof(name));
+    // feature 527: the name the program gives the table (a remembered one may be spelled differently)
+    if (name[0] == 0 || !SalamanderGeneral->GetConversionTableU8(HWindow, NULL, name, name, sizeof(name)))
+        return -1;
     return TableNames.empty() ? -1 : SalCodeTableFindName(TableNames.data(), TableCount(), name);
 }
 
@@ -828,18 +833,15 @@ void CViewerWindow::UpdateStatus()
                             ? CvAsciiToW(CvLanguages[Intake.Language].Display)
                             : std::wstring(SalamanderGeneral->LoadStrW(HLanguage, IDS_LANG_PLAIN));
 
-    // feature 262: a conversion table is named instead of "ANSI" (its name is
-    // code-page bytes, so the system code page widens it)
+    // feature 262: a conversion table is named instead of "ANSI" (its name is UTF-8, feature 527)
     std::wstring enc = encNames[Intake.Encoding <= cvEncAnsi ? Intake.Encoding : 0];
     if (TableUsed >= 0 && TableUsed < TableCount())
     {
         std::string disp = SalCodeTableDisplayName(TableNames[TableUsed]);
-        int wn = disp.empty() ? 0 : MultiByteToWideChar(CP_ACP, 0, disp.c_str(), (int)disp.size(), NULL, 0);
-        if (wn > 0)
-        {
-            enc.assign(wn, L'\0');
-            MultiByteToWideChar(CP_ACP, 0, disp.c_str(), (int)disp.size(), &enc[0], wn);
-        }
+        wchar_t* dispW = SplU8ToWAlloc(disp.c_str());
+        if (dispW != NULL && *dispW != 0)
+            enc = dispW;
+        free(dispW);
     }
     wchar_t text[512];
     _snwprintf_s(text, _TRUNCATE, L" %s | %s | %s | %s | %s | %d%%",

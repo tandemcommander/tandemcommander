@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 Pavel Stupka
+﻿// SPDX-FileCopyrightText: 2026 Pavel Stupka
 // SPDX-License-Identifier: GPL-2.0-or-later
 //
 // intake.h - everything the host decides about a file BEFORE the page sees it:
@@ -60,7 +60,7 @@ BOOL CvCanView(const char* nameUtf8);
 
 // Full intake: read, decode, classify, identify. 'forcedEncoding' < 0 means
 // detect; 'forcedLanguage' < 0 means identify. 'ansiTable' (256 bytes from
-// EnumConversionTables, or NULL) is applied to the bytes when the result is
+// EnumConversionTablesU8, or NULL) is applied to the bytes when the result is
 // cvEncAnsi - then read in the system code page, as the built-in viewer shows
 // them (feature 262); NULL keeps the system code page alone.
 BOOL CvLoadFile(const char* nameUtf8, int forcedEncoding, const char* ansiTable, int forcedLanguage, CvIntake& out);

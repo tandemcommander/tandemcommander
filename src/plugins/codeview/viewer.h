@@ -42,7 +42,7 @@ public:
     const std::string* TextPtr; // stable address handed to the interceptor
     int ForcedEncoding; // -1 = detect
 
-    // feature 262: the product's conversion tables (EnumConversionTables), read
+    // feature 262: the product's conversion tables (EnumConversionTablesU8), read
     // once per window; the pointers stay valid for the program's life. The menu
     // list keeps the separators (NULL name); TableNames / TableBytes hold the
     // tables only - a "table index" is a position in them.
