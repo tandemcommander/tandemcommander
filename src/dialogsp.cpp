@@ -13,6 +13,7 @@
 #include "pack.h"
 #include "gui.h"
 #include "common/salpathfits.h" // feature 524
+#include "salelbtext.h"         // feature 524: SalElbDisplayCopyU8
 
 // Feature 465: the packer, unpacker and external archiver settings are UTF-8 in the program (the
 // registry reads them with SalRegQueryValueExW8, SalCreateProcess runs them as UTF-8). The pages store
@@ -431,7 +432,9 @@ CCfgPagePackers::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 EDTLB_DISPINFO* dispInfo = (EDTLB_DISPINFO*)lParam;
                 if (dispInfo->ToDo == edtlbGetData)
                 {
-                    strcpy(dispInfo->Buffer, Config->GetPackerTitle((int)dispInfo->ItemID));
+                    // feature 524: a title longer than the list's buffer (from the registry) overran it with
+                    // strcpy - shown cut at a whole letter, the in-place edit opens empty (469)
+                    dispInfo->Cut = !SalElbDisplayCopyU8(dispInfo->Buffer, dispInfo->BufferLen + 1, Config->GetPackerTitle((int)dispInfo->ItemID));
                     SetWindowLongPtr(HWindow, DWLP_MSGRESULT, FALSE);
                     return TRUE;
                 }
@@ -857,7 +860,8 @@ CCfgPageUnpackers::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 EDTLB_DISPINFO* dispInfo = (EDTLB_DISPINFO*)lParam;
                 if (dispInfo->ToDo == edtlbGetData)
                 {
-                    strcpy(dispInfo->Buffer, Config->GetUnpackerTitle((int)dispInfo->ItemID));
+                    // feature 524: as the packers' list
+                    dispInfo->Cut = !SalElbDisplayCopyU8(dispInfo->Buffer, dispInfo->BufferLen + 1, Config->GetUnpackerTitle((int)dispInfo->ItemID));
                     SetWindowLongPtr(HWindow, DWLP_MSGRESULT, FALSE);
                     return TRUE;
                 }
@@ -1410,7 +1414,8 @@ CCfgPageArchivesAssoc::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 EDTLB_DISPINFO* dispInfo = (EDTLB_DISPINFO*)lParam;
                 if (dispInfo->ToDo == edtlbGetData)
                 {
-                    strcpy(dispInfo->Buffer, Config->GetExt((int)dispInfo->ItemID));
+                    // feature 524: as the packers' list
+                    dispInfo->Cut = !SalElbDisplayCopyU8(dispInfo->Buffer, dispInfo->BufferLen + 1, Config->GetExt((int)dispInfo->ItemID));
                     SetWindowLongPtr(HWindow, DWLP_MSGRESULT, FALSE);
                     return TRUE;
                 }

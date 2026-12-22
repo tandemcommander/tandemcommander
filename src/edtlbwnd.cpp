@@ -539,11 +539,11 @@ void CEditListBox::OnBeginEdit(int start, int end)
         DispInfo.ItemID = (INT_PTR)SendMessage(HWindow, LB_GETITEMDATA, index, 0);
         DispInfo.Buffer = Buffer;
         DispInfo.Index = index;
-        DispInfo.BufferLen = MAX_PATH - 1;
+        DispInfo.BufferLen = EDTLB_BUFFER_SIZE - 1;
         DispInfo.Buffer[0] = 0;
         DispInfo.Cut = FALSE;
         NotifyParent(&DispInfo, EDTLBN_GETDISPINFO);
-        DispInfo.Buffer[MAX_PATH - 1] = 0;
+        DispInfo.Buffer[EDTLB_BUFFER_SIZE - 1] = 0;
         // feature 469: a text the owner shows cut (longer than Buffer, e.g. a Find ignore path added from
         // the Find log) is not put into the edit - a changed cut text would be stored cut; the edit opens
         // empty: Enter or Esc keep the item whole (an empty edit is not saved), a typed text replaces it
@@ -551,7 +551,7 @@ void CEditListBox::OnBeginEdit(int start, int end)
             Buffer[0] = 0;
         SalSetWindowTextU8(EditLine->HWindow, Buffer); // owner data is UTF-8 (feature 010)
     }
-    SendMessage(EditLine->HWindow, EM_SETLIMITTEXT, MAX_PATH, 0);
+    SendMessage(EditLine->HWindow, EM_SETLIMITTEXT, EDTLB_MAX_UNITS, 0); // feature 524: units, as Windows counts
     SendMessage(EditLine->HWindow, EM_SETSEL, start, end);
     ShowWindow(EditLine->HWindow, SW_SHOW);
     if (Flags & ELB_RIGHTARROW)
@@ -592,10 +592,10 @@ BOOL CEditListBox::OnSaveEdit(BOOL focusChange, HWND focusTo)
         // and the edit was then dropped
         if (GetWindowTextLengthW(EditLine->HWindow) > 0)
         {
-            // feature 468: the owner's buffer holds MAX_PATH bytes of UTF-8 (BufferLen MAX_PATH - 1) and
+            // feature 468: the owner's buffer holds EDTLB_BUFFER_SIZE bytes of UTF-8 (524; was MAX_PATH) and
             // the edit's limit counts UTF-16 units - a text that does not fit is refused, never handed
             // over cut (SalGetWindowTextU8 cuts at a whole letter: 100 CJK letters were stored as 86)
-            if (!SalWindowTextFitsU8(EditLine->HWindow, MAX_PATH))
+            if (!SalWindowTextFitsU8(EditLine->HWindow, EDTLB_BUFFER_SIZE))
             {
                 HWND root = GetAncestor(HWindow, GA_ROOT);
                 if (focusChange && focusTo != NULL && GetDlgCtrlID(focusTo) == IDCANCEL && root != NULL && IsChild(root, focusTo))
@@ -616,8 +616,8 @@ BOOL CEditListBox::OnSaveEdit(BOOL focusChange, HWND focusTo)
             DispInfo.ItemID = (INT_PTR)SendMessage(HWindow, LB_GETITEMDATA, index, 0);
             DispInfo.Index = index;
             DispInfo.Buffer = Buffer;
-            DispInfo.BufferLen = MAX_PATH - 1;
-            SalGetWindowTextU8(EditLine->HWindow, DispInfo.Buffer, MAX_PATH); // hand UTF-8 back to the owner (feature 010); whole (468)
+            DispInfo.BufferLen = EDTLB_BUFFER_SIZE - 1;
+            SalGetWindowTextU8(EditLine->HWindow, DispInfo.Buffer, EDTLB_BUFFER_SIZE); // hand UTF-8 back to the owner (feature 010); whole (468)
             BOOL ret = !NotifyParent(&DispInfo, EDTLBN_GETDISPINFO);
             SaveDisabled = oldSD;
             return ret;
@@ -763,12 +763,12 @@ void CEditListBox::OnDrawItem(LPARAM lParam)
                 DispInfo.ItemID = itemID;
                 DispInfo.Index = lpdis->itemID;
                 DispInfo.Buffer = Buffer;
-                DispInfo.BufferLen = MAX_PATH - 1;
+                DispInfo.BufferLen = EDTLB_BUFFER_SIZE - 1;
                 DispInfo.Buffer[0] = 0;
                 DispInfo.Bold = FALSE;
                 DispInfo.Cut = FALSE;
                 NotifyParent(&DispInfo, EDTLBN_GETDISPINFO);
-                DispInfo.Buffer[MAX_PATH - 1] = 0;
+                DispInfo.Buffer[EDTLB_BUFFER_SIZE - 1] = 0;
 
                 if (Flags & ELB_SHOWICON)
                 {

@@ -4395,7 +4395,9 @@ MENU_TEMPLATE_ITEM CfgPageColorsMenu3[] =
                 EDTLB_DISPINFO* dispInfo = (EDTLB_DISPINFO*)lParam;
                 if (dispInfo->ToDo == edtlbGetData)
                 {
-                    lstrcpyn(dispInfo->Buffer, ((CHighlightMasksItem*)dispInfo->ItemID)->Masks->GetMasksString(), MAX_PATH);
+                    // feature 524: whole when it fits the list's buffer, else cut at a whole letter for
+                    // display and the in-place edit opens empty (469) - lstrcpyn cut it mid-letter
+                    dispInfo->Cut = !SalElbDisplayCopyU8(dispInfo->Buffer, dispInfo->BufferLen + 1, ((CHighlightMasksItem*)dispInfo->ItemID)->Masks->GetMasksString());
                     SetWindowLongPtr(HWindow, DWLP_MSGRESULT, FALSE);
                     return TRUE;
                 }

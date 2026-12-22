@@ -15,6 +15,9 @@
 #include "fileswnd.h"
 #include "edtlbwnd.h"
 #include "salarcmig.h" // feature 084: SalArcMigListHasExt
+#include "salelbtext.h" // feature 524: SalElbDisplayCopyU8
+#include "salheapstr.h"
+#include "common/salpathfits.h"
 
 // item type in the packer extensions table
 struct SPackAssocItem
@@ -639,8 +642,11 @@ BOOL CPackACDialog::ConsiderKnownFile(const char* fullName)
     const char* name = strrchr(fullName, '\\');
     if (name == NULL)
         return FALSE;
-    char path[MAX_PATH];
-    lstrcpyn(path, fullName, (int)(name - fullName) + 2 > MAX_PATH ? MAX_PATH : (int)(name - fullName) + 2);
+    // feature 524: the folder whole (a program path of 259 units has up to 777 bytes; MAX_PATH bytes cut it)
+    char path[3 * MAX_PATH];
+    if ((int)(name - fullName) + 2 > (int)sizeof(path))
+        return FALSE;
+    lstrcpyn(path, fullName, (int)(name - fullName) + 2);
     int before = ListView->GetCount();
     ListView->ConsiderItem(path, name + 1, findDataW.ftLastWriteTime,
                            CQuadWord(findDataW.nFileSizeLow, findDataW.nFileSizeHigh), EXE_32BIT);
@@ -654,7 +660,7 @@ BOOL CPackACDialog::ProbeKnownLocations()
 {
     CALL_STACK_MESSAGE1("CPackACDialog::ProbeKnownLocations()");
     BOOL found = FALSE;
-    char u8[MAX_PATH];
+    char u8[3 * MAX_PATH]; // feature 524: the UTF-8 form of up to MAX_PATH - 1 units (was MAX_PATH bytes)
 
     // registry: 7-Zip stores its folder (Path64/Path), WinRAR the full name of
     // WinRAR.exe (exe64/exe32) - the console program Rar.exe lives next to it
@@ -705,7 +711,7 @@ BOOL CPackACDialog::ProbeKnownLocations()
                 if (wcslen(full) + wcslen(probes[p].Exe) >= MAX_PATH)
                     continue;
                 wcscat(full, probes[p].Exe);
-                if (SalWToU8(full, -1, u8, MAX_PATH) != 0 && ConsiderKnownFile(u8))
+                if (SalWToU8(full, -1, u8, sizeof(u8)) != 0 && ConsiderKnownFile(u8))
                     found = TRUE;
             }
         }
@@ -726,7 +732,7 @@ BOOL CPackACDialog::ProbeKnownLocations()
                 {
                     wcscpy(full, folder);
                     wcscat(full, subPaths[s]);
-                    if (SalWToU8(full, -1, u8, MAX_PATH) != 0 && ConsiderKnownFile(u8))
+                    if (SalWToU8(full, -1, u8, sizeof(u8)) != 0 && ConsiderKnownFile(u8))
                         found = TRUE;
                 }
             }
@@ -787,17 +793,22 @@ BOOL CPackACDialog::DirectorySearch(char* path)
             if ((findData.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) == 0)
             {
                 // it is a file; now check if it is an exe
-                if (nameLen > 4 && pathLen + nameLen < MAX_PATH &&
-                    (findNameU8[nameLen - 1] == 'e' || findNameU8[nameLen - 1] == 'E') &&
-                    (findNameU8[nameLen - 2] == 'x' || findNameU8[nameLen - 2] == 'X') &&
-                    (findNameU8[nameLen - 3] == 'e' || findNameU8[nameLen - 3] == 'E') &&
-                    findNameU8[nameLen - 4] == '.')
+                // feature 524: a program Windows can start - its path fits MAX_PATH - 1 UTF-16 units
+                // (research R9); it was pathLen + nameLen < MAX_PATH bytes and a CJK folder of 100
+                // letters (300 bytes) was never searched
+                BOOL isExe = nameLen > 4 &&
+                             (findNameU8[nameLen - 1] == 'e' || findNameU8[nameLen - 1] == 'E') &&
+                             (findNameU8[nameLen - 2] == 'x' || findNameU8[nameLen - 2] == 'X') &&
+                             (findNameU8[nameLen - 3] == 'e' || findNameU8[nameLen - 3] == 'E') &&
+                             findNameU8[nameLen - 4] == '.';
+                CSalHeapString fullNameBuf;
+                if (isExe && fullNameBuf.Copy(path, nameLen + 1))
+                    strcat(fullNameBuf.Get(), findNameU8);
+                if (isExe && fullNameBuf.Size() > 0 && SalPathFitsU8(fullNameBuf.Get(), SAL_PATHFIT_CLASSIC))
                 {
                     // determine the program type
-                    char fullName[MAX_PATH];
+                    const char* fullName = fullNameBuf.Get();
                     DWORD type;
-                    strcpy(fullName, path);
-                    strcat(fullName, findNameU8);
 
                     if (!MyGetBinaryType(fullName, &type))
                     {
@@ -818,8 +829,7 @@ BOOL CPackACDialog::DirectorySearch(char* path)
                 if (findNameU8[0] != 0 &&
                     (findNameU8[0] != '.' ||
                      (findNameU8[1] != '\0' &&
-                      (findNameU8[1] != '.' || findNameU8[2] != '\0'))) &&
-                    pathLen + 1 + nameLen < MAX_PATH)
+                      (findNameU8[1] != '.' || findNameU8[2] != '\0'))))
                 {
                     // create the directory name to search
                     char* newPath = (char*)HANDLES(GlobalAlloc(GMEM_FIXED, pathLen + 1 + nameLen + 1));
@@ -834,8 +844,10 @@ BOOL CPackACDialog::DirectorySearch(char* path)
                         strcpy(newPath, path);
                         strcat(newPath, findNameU8);
                         strcat(newPath, "\\");
-                        // and search it recursively
-                        DirectorySearch(newPath);
+                        // and search it recursively - feature 524: while a program in it can still fit
+                        // MAX_PATH - 1 units (was pathLen + 1 + nameLen < MAX_PATH bytes)
+                        if (SalPathFitsU8(newPath, SAL_PATHFIT_CLASSIC))
+                            DirectorySearch(newPath);
                         HANDLES(GlobalFree((HGLOBAL)newPath));
                     }
                 }
@@ -1951,7 +1963,10 @@ CPackACDrives::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             {
                 if (dispInfo->ToDo == edtlbGetData)
                 {
-                    strncpy_s(dispInfo->Buffer, dispInfo->BufferLen, (char*)dispInfo->ItemID, _TRUNCATE);
+                    // feature 524: the folder whole (the buffer holds 259 units since 524), else cut at a whole
+                    // letter for display only and the in-place edit opens empty (469) - strncpy_s cut it at
+                    // BufferLen - 1 bytes, mid-letter, and the cut text was stored back on Enter
+                    dispInfo->Cut = !SalElbDisplayCopyU8(dispInfo->Buffer, dispInfo->BufferLen + 1, (char*)dispInfo->ItemID);
                     SetWindowLongPtr(HWindow, DWLP_MSGRESULT, FALSE);
                 }
                 else

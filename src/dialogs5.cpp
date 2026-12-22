@@ -18,6 +18,7 @@
 #include "shellib.h"
 #include "saltreeview.h" // feature 454
 #include "salwintext.h"
+#include "salelbtext.h" // feature 524: SalElbDisplayCopyU8
 
 static char LastSelectedPluginDLLName[MAX_PATH] = {0}; // after reopening Plugins Manager, select the last chosen plugin
 
@@ -2330,7 +2331,9 @@ CCfgPageViewers::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 EDTLB_DISPINFO* dispInfo = (EDTLB_DISPINFO*)lParam;
                 if (dispInfo->ToDo == edtlbGetData)
                 {
-                    lstrcpyn(dispInfo->Buffer, ((CViewerMasksItem*)dispInfo->ItemID)->Masks->GetMasksString(), MAX_PATH);
+                    // feature 524: whole when it fits the list's buffer, else cut at a whole letter for
+                    // display and the in-place edit opens empty (469) - lstrcpyn cut it mid-letter
+                    dispInfo->Cut = !SalElbDisplayCopyU8(dispInfo->Buffer, dispInfo->BufferLen + 1, ((CViewerMasksItem*)dispInfo->ItemID)->Masks->GetMasksString());
                     SetWindowLongPtr(HWindow, DWLP_MSGRESULT, FALSE);
                     return TRUE;
                 }
@@ -2688,7 +2691,8 @@ CCfgPageEditors::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 EDTLB_DISPINFO* dispInfo = (EDTLB_DISPINFO*)lParam;
                 if (dispInfo->ToDo == edtlbGetData)
                 {
-                    lstrcpyn(dispInfo->Buffer, ((CEditorMasksItem*)dispInfo->ItemID)->Masks->GetMasksString(), MAX_PATH);
+                    // feature 524: as the viewers' list above
+                    dispInfo->Cut = !SalElbDisplayCopyU8(dispInfo->Buffer, dispInfo->BufferLen + 1, ((CEditorMasksItem*)dispInfo->ItemID)->Masks->GetMasksString());
                     SetWindowLongPtr(HWindow, DWLP_MSGRESULT, FALSE);
                     return TRUE;
                 }

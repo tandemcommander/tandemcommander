@@ -548,13 +548,15 @@ function Um-Rows {
         $dir = Deep ($Root + '\UMK') 'C' 300
         $a = '/c echo ' + ($Cjk * 12000); $icon = "$dir\x.ico,0"
         Seed-UserMenu $a $dir 0 $icon
+        # a value the save writes back: proves the menu was saved (an unsaved menu also "keeps" its texts)
+        $k1 = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey($UmKey + '\1', $true); $k1.DeleteValue('Show In Toolbar'); $k1.Close()
         $id = Start-LR $StartDir $StartDir; $script:RowId = $id
         [void](Serve $id 5)
         Post-Cmd (Get-Main $id) 687   # CM_SAVECONFIG
         $r = Serve $id 10
-        $ga = Um-Get 'Arguments'; $gi = Um-Get 'Initial Directory'; $gc = Um-Get 'Icon'
-        $ok = ($ga -ceq $a) -and ($gi -ceq $dir) -and ($gc -ceq $icon) -and ((Msgs $r) -eq 'no window')
-        Row 'UM-KEEP-SAVE' 'SAVE' (V $ok) ("arguments kept {0}, initial folder kept {1} ({2} units), icon kept {3}; windows: {4}" -f ($ga -ceq $a), ($gi -ceq $dir), $dir.Length, ($gc -ceq $icon), (Tail (Msgs $r) 160))
+        $ga = Um-Get 'Arguments'; $gi = Um-Get 'Initial Directory'; $gc = Um-Get 'Icon'; $saved = $null -ne (Um-Get 'Show In Toolbar')
+        $ok = $saved -and ($ga -ceq $a) -and ($gi -ceq $dir) -and ($gc -ceq $icon) -and ((Msgs $r) -eq 'no window')
+        Row 'UM-KEEP-SAVE' 'SAVE' (V $ok) ("saved {0}; arguments kept {1}, initial folder kept {2} ({3} units), icon kept {4}; windows: {5}" -f $saved, ($ga -ceq $a), ($gi -ceq $dir), $dir.Length, ($gc -ceq $icon), (Tail (Msgs $r) 160))
     }
 }
 
@@ -788,7 +790,7 @@ function Elb-Arc-Row([string]$Case, [string]$Text) {
 function Elb-Um-Row([string]$Case, [string]$Text) {
     $script:ElbDrove = $false
     Run-Row $Case {
-        Seed-UserMenu '' ''
+        Seed-UserMenu '' $StartDir   # an empty initial folder is refused at OK ("Empty string is not allowed here.")
         Reg-Set 'Configuration' 'Last Focused Page' 15 DWord
         $id = Start-LR $StartDir $StartDir; $script:RowId = $id
         $known = Get-Tops $id
@@ -809,17 +811,24 @@ function Elb-Um-Row([string]$Case, [string]$Text) {
         Start-Sleep -Milliseconds 600
         $r = Serve-Keep $id @($cfg) 10
         $ed2 = Elb-Edit $cfg $lb
+        $script:ElbOpen = [bool]$ed2
         if ($ed2) { [void][Drv098f]::Send($ed2, 0x0100, 0x1B, 0, 5000); Start-Sleep -Milliseconds 300 }
+        # F2 again: what the list holds now (Esc closes it unchanged)
+        [void][Drv098f]::Send($lb, 0x0100, 0x71, 0, 5000)
+        Start-Sleep -Milliseconds 400
+        $ed3 = Elb-Edit $cfg $lb
+        $script:ElbHeld = $(if ($ed3) { [Drv098f]::GetText($ed3, 5000) } else { '<no edit>' })
+        if ($ed3) { [void][Drv098f]::Send($ed3, 0x0100, 0x1B, 0, 5000); Start-Sleep -Milliseconds 300 }
         $okb = Buttons $cfg | Where-Object { [Drv098f]::GetDlgCtrlID($_) -eq 5 -and [Drv098f]::GetParent($_) -eq $cfg } | Select-Object -First 1
         if ($okb) { Click $okb } else { Click-Ok $cfg }
         Start-Sleep -Milliseconds 700
-        [void](Serve-Keep $id @() 8)
-        $script:ElbMsgs = (Msgs $r)
+        $r9 = Serve-Keep $id @() 8
+        $script:ElbMsgs = (Msgs $r) + ' / after OK: ' + (Msgs $r9) + '; dialog still open ' + [Drv098f]::IsWindow($cfg) + '; registry before the exit ' + "$(Reg-Get 'User Menu\1' 'Item Name')".Length
         $script:ElbDrove = $true
     }
     if ($script:ElbDrove) {
         $name = Reg-Get 'User Menu\1' 'Item Name'
-        Row $Case 'SAVED' (V ($name -ceq $Text)) ("typed {0} units / {1} bytes; the registry after the exit: {2} units, whole {3}; windows: {4}" -f $Text.Length, (U8Len $Text), $(if ($null -eq $name) { 0 } else { $name.Length }), ($name -ceq $Text), (Tail $script:ElbMsgs 120))
+        Row $Case 'SAVED' (V ($name -ceq $Text)) ("typed {0} units / {1} bytes; edit still open after Enter {2}; the list then held {3} units (whole {4}); the registry after the exit: {5} units, whole {6}; windows: {7}" -f $Text.Length, (U8Len $Text), $script:ElbOpen, $script:ElbHeld.Length, ($script:ElbHeld -ceq $Text), $(if ($null -eq $name) { 0 } else { $name.Length }), ($name -ceq $Text), (Tail $script:ElbMsgs 900))
     }
 }
 
@@ -865,6 +874,7 @@ try {
     $b259 = $Root + '\' + ($Cjk * [int][Math]::Floor((250 - (U8Len $Root)) / 3)); $b259 = $b259 + ('a' * (259 - (U8Len $b259)))
     if (Want 'ELB-ARC-259B') { Elb-Arc-Row 'ELB-ARC-259B' $b259 }
     if (Want 'ELB-ARC-CJK259') { Elb-Arc-Row 'ELB-ARC-CJK259' ('C:\' + ($Cjk * 256)) }
+    if (Want 'ELB-UM-SHORT') { Elb-Um-Row 'ELB-UM-SHORT' 'tc524 renamed' }   # control: the route itself
     if (Want 'ELB-UM-CJK259') { Elb-Um-Row 'ELB-UM-CJK259' ($Cjk * 259) }
 }
 catch { Out ('PROBE ERROR: ' + $_.Exception.Message + ' @ ' + $_.ScriptStackTrace) }

@@ -69,9 +69,9 @@
 
 ## Phase 10: User Story 8 - Shared list edit / archiver auto-configuration (P3)
 
-- [ ] T028 [US8] `src/edtlbwnd.h/.cpp`: buffer 3 x `MAX_PATH`, 259 units; audit every owner (`src/dialogs4.cpp`, `src/dialogs5.cpp`, `src/dialogse.cpp`, `src/dialogsp.cpp`, `src/finddlg2.cpp`, `src/packac.cpp`)
-- [ ] T029 [US8] `src/packac.cpp`: copy with the real size, `Cut` when it does not fit
-- [ ] T030 [US8] Probe rows EDTLB-259B, EDTLB-259CJK in `probe/pr524_probe.ps1`
+- [X] T028 [US8] `src/edtlbwnd.h/.cpp`: buffer 3 x `MAX_PATH`, 259 units; audit every owner (`src/dialogs4.cpp`, `src/dialogs5.cpp`, `src/dialogse.cpp`, `src/dialogsp.cpp`, `src/finddlg2.cpp`, `src/packac.cpp`)
+- [X] T029 [US8] `src/packac.cpp`: copy with the real size, `Cut` when it does not fit
+- [X] T030 [US8] Probe rows EDTLB-259B, EDTLB-259CJK in `probe/pr524_probe.ps1`
 
 ## Phase 11: Polish
 

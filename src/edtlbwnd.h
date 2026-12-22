@@ -22,8 +22,14 @@
 #define ELB_SPACEASICONCLICK 0x00000010 // the Space key generates EDTLBN_ICONCLICKED
 #define ELB_PATHITEMS 0x00000020        // feature 468: the items are paths - a name too long is refused with the path message
 
+// feature 524: the in-place edit takes MAX_PATH - 1 UTF-16 units (a path as Windows counts it); the
+// buffer handed to the owner holds them whole in UTF-8 (one unit is at most 3 bytes; it was MAX_PATH
+// bytes - 259 CJK letters, 777 bytes, could not pass). EDTLB_DISPINFO::BufferLen = EDTLB_BUFFER_SIZE - 1
+#define EDTLB_BUFFER_SIZE (3 * MAX_PATH)
+#define EDTLB_MAX_UNITS (MAX_PATH - 1)
+
 // feature 468: posted to the list box when the open in-place edit holds a text that does not fit the
-// owner's buffer (EDTLB_DISPINFO::Buffer, MAX_PATH bytes) - shows the message, the edit stays open
+// owner's buffer (EDTLB_DISPINFO::Buffer, EDTLB_BUFFER_SIZE bytes) - shows the message, the edit stays open
 #define WM_USER_EDTLB_TOOLONG (WM_APP + 429) // [0, 0]
 
 enum CEdtLBEnum
@@ -81,7 +87,7 @@ protected:
     CEditLBEdit* EditLine;
     HWND HDlg;
     EDTLB_DISPINFO DispInfo;
-    char Buffer[MAX_PATH];
+    char Buffer[EDTLB_BUFFER_SIZE]; // feature 524: was MAX_PATH
     int ItemsCount;
     BOOL SaveDisabled;
     // feature 468: the open edit's text does not fit the owner's buffer - nothing was handed to the

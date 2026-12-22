@@ -292,3 +292,38 @@ Every END row PASS (no crash, no report); registry restored identical every run.
   main `C:\`), RESCUE-CFG300-SAVE (main stored an empty value - the user's path lost), RESCUE-PAGE-SHOWN
   (main: an empty field), RESCUE-PAGE-TYPED (400 units typed: main refused, nothing stored). Registry
   restored identical every time.
+
+### T028-T030 - US8 the shared in-place list edit (`CEditListBox`) and the archivers' auto-configuration
+
+- `src/edtlbwnd.h/.cpp`: the edit takes `EDTLB_MAX_UNITS` = MAX_PATH - 1 UTF-16 units (was MAX_PATH);
+  the buffer handed to the owner is `EDTLB_BUFFER_SIZE` = 3 x MAX_PATH bytes (was MAX_PATH): 259 CJK
+  letters (777 bytes) pass whole (R6). The 468 refusal (a text over the buffer) stays for text put in
+  without typing.
+- Owners audited (what each stores, what each shows):
+  - User Menu names (`dialogs4.cpp`), Find ignore paths (`finddlg2.cpp`), packer / unpacker titles and
+    extension lists (`dialogsp.cpp`), auto-configuration folders (`packac.cpp`): heap - nothing cut.
+  - Highlight / viewer / editor masks (`dialogs4.cpp`, `dialogs5.cpp`): `MAX_GROUPMASK` = 1,001 bytes -
+    holds 779 bytes.
+  - Find option names (`find.h` `ITEMNAME_TEXT_LEN`): was 2 x MAX_PATH + 10 = 530 bytes - a 259-letter
+    CJK name would have been stored cut by `lstrcpyn`; now 3 x MAX_PATH + 10 (an internal structure,
+    loaded from the registry with the same constant).
+  - Display (`edtlbGetData`): every owner copies with `SalElbDisplayCopyU8(Buffer, BufferLen + 1, ...)`
+    and sets `Cut` when the stored text is longer (469's rule): the masks were `lstrcpyn` at MAX_PATH
+    bytes (cut mid-letter, and the cut text went back on Enter), the packers' lists `strcpy` (overran the
+    buffer for a long title from the registry), the auto-configuration folders `strncpy_s(_TRUNCATE)`
+    (measured on main: ELB-ARC-259B - a folder of 259 bytes shown and stored back as 118 units - the
+    item's own finding), Find passed MAX_PATH instead of the buffer's size.
+- `src/packac.cpp` the disk search: a program is considered when its whole path fits MAX_PATH - 1 units
+  (R9: what Windows starts) and a folder is searched while it fits - both were `< MAX_PATH` bytes, so a
+  folder of 100 CJK letters was never searched. `ConsiderKnownFile` / `ProbeKnownLocations` hold the
+  UTF-8 form of 259 units (were MAX_PATH bytes: a 7-Zip folder of more than 259 bytes was skipped, and
+  the folder of a known file was cut at MAX_PATH bytes). Not driven by the probe (the found list is
+  another process's list view): a release-checklist line.
+- Probe `-Only ELB` (and `UM-KEEP`): new build 8 PASS / 0 FAIL; main (with the seam) 3 FAIL:
+  ELB-ARC-259B (shown 118 units, stored cut), ELB-ARC-CJK259 ("The path specified is too long."),
+  ELB-UM-CJK259 ("The text is too long."). ELB-UM-SHORT (control) PASS on both.
+- Findings on the way (probe, severity 2): ELB-UM-CJK259 had never been able to pass - the seeded item
+  had an empty initial folder, refused at OK ("Empty string is not allowed here.") and the probe then
+  closed the dialog; and UM-KEEP-SAVE passed even when nothing was saved (an unsaved menu "keeps" its
+  texts). The seed has a folder now, a control row ELB-UM-SHORT proves the route, and UM-KEEP-SAVE
+  checks that the save wrote a value it had removed.

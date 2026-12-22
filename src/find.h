@@ -26,7 +26,9 @@ struct FIND_LOG_ITEM
 
 extern BOOL IsNotAlpha[256];
 
-#define ITEMNAME_TEXT_LEN MAX_PATH + MAX_PATH + 10
+// feature 524: holds a name typed in the list's in-place edit whole (EDTLB_BUFFER_SIZE bytes; was
+// 2 * MAX_PATH + 10 and a name of 259 CJK letters was stored cut)
+#define ITEMNAME_TEXT_LEN (3 * MAX_PATH + 10)
 #define NAMED_TEXT_LEN MAX_PATH  // maximum text length in the combobox
 #define LOOKIN_TEXT_LEN SAL_MAX_PATH_UTF8 // feature 121: any path the program can (was MAX_PATH: paths were cut) - bytes of UTF-8
 #define LOOKIN_TEXT_CHARS SAL_MAX_PATH_W  // feature 121: the field's limit in UTF-16 units - their UTF-8 always fits LOOKIN_TEXT_LEN
