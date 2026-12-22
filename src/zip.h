@@ -158,6 +158,7 @@ protected:
     BOOL IsForFS;                                  // TRUE if this is a sal-dir for FS, FALSE if it is a sal-dir for archives
     CSalamanderDirectoryAddCache* AddCache;        // if not NULL, used to optimize adding files via AddFile; otherwise unused
     int PathLimit;                                 // feature 528: bytes of the longest path (folder part, backslash, name) taken, terminator included; MAX_PATH = the old rule
+    CSalamanderDirectory* NextInWalk;              // feature 528: the next object of a walk of the subtree (QueueSubDirs)
 
 public:
     CSalamanderDirectory(BOOL isForFS, DWORD validData = VALID_DATA_ALL_FS_ARC, DWORD flags = -1 /* set according to isForFS */,
@@ -188,6 +189,10 @@ public:
     // Clear does not change it
     void SetPathLimit(int pathLimit) { PathLimit = pathLimit; }
     int GetPathLimit() const { return PathLimit; }
+
+    // feature 528: a walk of the subtree is a loop over a list of the objects still to do, linked by NextInWalk -
+    // a recursion would need the stack for SAL_LISTING_MAX_DEPTH levels; adds the subdirectories of this one
+    void QueueSubDirs(CSalamanderDirectory*& list);
 
     // for optimizing the AddFile method
     void AllocAddCache();

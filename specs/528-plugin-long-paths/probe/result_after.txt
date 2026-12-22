@@ -1,0 +1,177 @@
+arc528_probe; D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe; 2026-12-22 11:11
+ZIP-300    OPEN   PASS        no window
+ZIP-300    COPY   PASS        4 of 4 files right; windows: [#32770 'Copy'] [Static id=209] Copy 1 file and 1 directory from archive to | [Button id=1] OK | [Button id=2] Cancel | [Button id=9] Help
+ZIP-300    END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+ZIP-300    PATH   PASS        panel path 354 characters: ...ffffffffffffffffffffffffffffffffffffffff; windows: no window
+ZIP-300    PART   PASS        3 of 3 files right; windows: [#32770 'Copy'] [Static id=209] Copy 2 files and 1 directory from archive to | [Button id=1] OK | [Button id=2] Cancel | [Button id=9] Help
+ZIP-300    DEL    PASS        gone: 308 'ffff/two.txt' b'TWO'; new: 0; windows: [#32770 'Confirm Delete'] [Static id=2477] Are you sure you want to delete file "two.txt" from archive? | [Button id=6] &Yes | [Button id=7] &No
+ZIP-300    END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+ZIP-300    ADD    PASS        new: 308 'ffff/new.txt' b'NEW'; gone: 0; windows: ... this dialog box again (you can change it later in config dialog) | [Button id=1] OK | [Button id=2] Cancel | [Button id=109] &Configure... | [Button id=9] Help
+ZIP-300    END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+ZIP-1000   OPEN   PASS        no window
+ZIP-1000   COPY   PASS        4 of 4 files right; windows: [#32770 'Copy'] [Static id=209] Copy 1 file and 1 directory from archive to | [Button id=1] OK | [Button id=2] Cancel | [Button id=9] Help
+ZIP-1000   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+ZIP-1000   PATH   PASS        panel path 1055 characters: ...ssssssss\ttttttttttttttttttttttttttttttt; windows: no window
+ZIP-1000   PART   PASS        3 of 3 files right; windows: [#32770 'Copy'] [Static id=209] Copy 2 files and 1 directory from archive to | [Button id=1] OK | [Button id=2] Cancel | [Button id=9] Help
+ZIP-1000   DEL    PASS        gone: 1008 'tttt/two.txt' b'TWO'; new: 0; windows: [#32770 'Confirm Delete'] [Static id=2477] Are you sure you want to delete file "two.txt" from archive? | [Button id=6] &Yes | [Button id=7] &No
+ZIP-1000   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+ZIP-1000   ADD    PASS        new: 1008 'tttt/new.txt' b'NEW'; gone: 0; windows: ... this dialog box again (you can change it later in config dialog) | [Button id=1] OK | [Button id=2] Cancel | [Button id=109] &Configure... | [Button id=9] Help
+ZIP-1000   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+ZIP-5000   OPEN   PASS        no window
+ZIP-5000   COPY   PASS        4 of 4 files right; windows: [#32770 'Copy'] [Static id=209] Copy 1 file and 1 directory from archive to | [Button id=1] OK | [Button id=2] Cancel | [Button id=9] Help
+ZIP-5000   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+ZIP-5000   PATH   PASS        panel path 5055 characters: ...ttttttttttttttttttttttttttttttttttttt\uu; windows: no window
+ZIP-5000   PART   PASS        3 of 3 files right; windows: [#32770 'Copy'] [Static id=209] Copy 2 files and 1 directory from archive to | [Button id=1] OK | [Button id=2] Cancel | [Button id=9] Help
+ZIP-5000   DEL    PASS        gone: 5008 't/uu/two.txt' b'TWO'; new: 0; windows: [#32770 'Confirm Delete'] [Static id=2477] Are you sure you want to delete file "two.txt" from archive? | [Button id=6] &Yes | [Button id=7] &No
+ZIP-5000   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+ZIP-5000   ADD    PASS        new: 5008 't/uu/new.txt' b'NEW'; gone: 0; windows: ... this dialog box again (you can change it later in config dialog) | [Button id=1] OK | [Button id=2] Cancel | [Button id=109] &Configure... | [Button id=9] Help
+ZIP-5000   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+ZIP-200C   OPEN   PASS        no window
+ZIP-200C   COPY   PASS        4 of 4 files right; windows: [#32770 'Copy'] [Static id=209] Copy 1 file and 1 directory from archive to | [Button id=1] OK | [Button id=2] Cancel | [Button id=9] Help
+ZIP-200C   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+ZIP-200C   PATH   PASS        panel path 255 characters: ...\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u
+ZIP-200C   PART   PASS        3 of 3 files right; windows: [#32770 'Copy'] [Static id=209] Copy 2 files and 1 directory from archive to | [Button id=1] OK | [Button id=2] Cancel | [Button id=9] Help
+ZIP-200C   DEL    PASS        gone: 208 '\u4e03\u4e03\u4e03\u4e03/two.txt' b'TWO'; new: 0; windows: [#32770 'Confirm Delete'] [Static id=2477] Are you sure you want to delete file "two.txt" from archive? | [Button id=6] &Yes | [Button id=7] &No
+ZIP-200C   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+ZIP-200C   ADD    PASS        new: 208 '\u4e03\u4e03\u4e03\u4e03/new.txt' b'NEW'; gone: 0; windows: ... this dialog box again (you can change it later in config dialog) | [Button id=1] OK | [Button id=2] Cancel | [Button id=109] &Configure... | [Button id=9] H
+ZIP-200C   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+7Z-300     OPEN   PASS        no window
+7Z-300     COPY   PASS        4 of 4 files right; windows: [#32770 'Copy'] [Static id=209] Copy 1 file and 1 directory from archive to | [Button id=1] OK | [Button id=2] Cancel | [Button id=9] Help
+7Z-300     END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+7Z-300     PATH   PASS        panel path 352 characters: ...ffffffffffffffffffffffffffffffffffffffff; windows: no window
+7Z-300     PART   PASS        3 of 3 files right; windows: [#32770 'Copy'] [Static id=209] Copy 2 files and 1 directory from archive to | [Button id=1] OK | [Button id=2] Cancel | [Button id=9] Help
+7Z-300     DEL    PASS        gone: 308 'ffff/two.txt' b'TWO'; new: 0; windows: [#32770 'Confirm Delete'] [Static id=2477] Are you sure you want to delete file "two.txt" from archive? | [Button id=6] &Yes | [Button id=7] &No
+7Z-300     END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+7Z-300     ADD    PASS        new: 308 'ffff/new.txt' b'NEW'; gone: 0; windows: ...this dialog box again (you can change it later in config dialog) | [Button id=1217] C&onfigure... | [Button id=1] OK | [Button id=2] Cancel | [Button id=9] Help
+7Z-300     END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+TAR-300    OPEN   PASS        no window
+TAR-300    COPY   PASS        4 of 4 files right; windows: [#32770 'Copy'] [Static id=209] Copy 1 file and 1 directory from archive to | [Button id=1] OK | [Button id=2] Cancel | [Button id=9] Help
+TAR-300    END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+TAR-300    PATH   PASS        panel path 354 characters: ...ffffffffffffffffffffffffffffffffffffffff; windows: no window
+TAR-300    PART   PASS        3 of 3 files right; windows: [#32770 'Copy'] [Static id=209] Copy 2 files and 1 directory from archive to | [Button id=1] OK | [Button id=2] Cancel | [Button id=9] Help
+TAR-300    END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+UDF-300    OPEN   PASS        no window
+UDF-300    COPY   PASS        4 of 4 files right; windows: [#32770 'Copy'] [Static id=209] Copy 2 directories from archive to | [Button id=1] OK | [Button id=2] Cancel | [Button id=9] Help
+UDF-300    END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+UDF-300    PATH   PASS        panel path 366 characters: ...ffffffffffffffffffffffffffffffffffffffff; windows: no window
+UDF-300    PART   PASS        3 of 3 files right; windows: [#32770 'Copy'] [Static id=209] Copy 2 files and 1 directory from archive to | [Button id=1] OK | [Button id=2] Cancel | [Button id=9] Help
+UDF-300    END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+Registry: restored; identical=True; SHA-256 before 00D5C69D791DF47F84F3575CCEA497DFF1419B102E158F17E3140DE46F1FA385 / after 00D5C69D791DF47F84F3575CCEA497DFF1419B102E158F17E3140DE46F1FA385
+Rows: PASS 57, FAIL 0, NOT DRIVEN 0; registry restored+identical: True
+/mnt/d/Projects/tandemcommander/specs/528-plugin-long-paths/probe/mkudf528.sh: 18: cannot create /tmp/tmp.1NTGQsKARP/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/ccccccccccccccccccccccccccccccccccccccccc
+UDF-200C   OPEN   PASS        no window
+UDF-200C   COPY   PASS        4 of 4 files right; windows: [#32770 'Copy'] [Static id=209] Copy 2 directories from archive to | [Button id=1] OK | [Button id=2] Cancel | [Button id=9] Help
+UDF-200C   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+UDF-200C   PATH   PASS        panel path 267 characters: ...\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u
+UDF-200C   PART   PASS        3 of 3 files right; windows: [#32770 'Copy'] [Static id=209] Copy 2 files and 1 directory from archive to | [Button id=1] OK | [Button id=2] Cancel | [Button id=9] Help
+UDF-200C   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+Registry: restored; identical=True; SHA-256 before 00D5C69D791DF47F84F3575CCEA497DFF1419B102E158F17E3140DE46F1FA385 / after 00D5C69D791DF47F84F3575CCEA497DFF1419B102E158F17E3140DE46F1FA385
+Rows: PASS 57, FAIL 0, NOT DRIVEN 1; registry restored+identical: True
+u4E03\u4E03\u4E03\u4E03\u4E03; windows: no window
+TAR-200C   PART   PASS        3 of 3 files right; windows: [#32770 'Copy'] [Static id=209] Copy 2 files and 1 directory from archive to | [Button id=1] OK | [Button id=2] Cancel | [Button id=9] Help
+TAR-200C   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+UDF-1000   OPEN   PASS        no window
+UDF-1000   COPY   PASS        4 of 4 files right; windows: [#32770 'Copy'] [Static id=209] Copy 2 directories from archive to | [Button id=1] OK | [Button id=2] Cancel | [Button id=9] Help
+UDF-1000   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+UDF-1000   PATH   PASS        panel path 1067 characters: ...ssssssss\ttttttttttttttttttttttttttttttt; windows: no window
+UDF-1000   PART   PASS        3 of 3 files right; windows: [#32770 'Copy'] [Static id=209] Copy 2 files and 1 directory from archive to | [Button id=1] OK | [Button id=2] Cancel | [Button id=9] Help
+UDF-1000   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+arc528_probe; D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe; 2026-12-22 11:33
+UDF-3900   OPEN   PASS        no window
+UDF-3900   COPY   PASS        4 of 4 files right; windows: [#32770 'Copy'] [Static id=209] Copy 2 directories from archive to | [Button id=1] OK | [Button id=2] Cancel | [Button id=9] Help
+UDF-3900   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+UDF-3900   PATH   PASS        panel path 3967 characters: ...xxxxxxxxxxxxxxx\yyyyyyyyyyyyyyyyyyyyyyyy; windows: no window
+UDF-3900   PART   PASS        3 of 3 files right; windows: [#32770 'Copy'] [Static id=209] Copy 2 files and 1 directory from archive to | [Button id=1] OK | [Button id=2] Cancel | [Button id=9] Help
+UDF-3900   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+Registry: restored; identical=True; SHA-256 before 00D5C69D791DF47F84F3575CCEA497DFF1419B102E158F17E3140DE46F1FA385 / after 00D5C69D791DF47F84F3575CCEA497DFF1419B102E158F17E3140DE46F1FA385
+Rows: PASS 6, FAIL 0, NOT DRIVEN 0; registry restored+identical: True
+srv528_probe; D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe; 2026-12-22 11:23
+SFTP-600   PATH   PASS        panel path 636 characters: .../lllllllllllllllllllllllllllllllllllllll; password, host key
+SFTP-600   WALK   PASS        in sub True, back True
+SFTP-600   DOWN   PASS        3 of 3 files right; [#32770 'Copy'] [Static id=209] Copy 2 files and 1 directory to | [Button id=1] OK | [Button id=2] Cancel | [Button id=9] Help
+           (closed 0 operation window(s); left: 0)
+SFTP-600   MKDIR  PASS        no box
+SFTP-600   DEL    PASS        left: made528,one.txt,sub; [#32770 'Confirm Delete'] [Static id=2477] Are you sure you want to delete file "two.txt"? | [Button id=6] &Yes | [Button id=7] &No
+           (closed 0 operation window(s); left: 0)
+SFTP-600   UP     PASS        there: made528,new.txt,one.txt,sub; [#32770 'Copy'] [Static id=209] &Copy file "new.txt" to | [Button id=1] OK | [Button id=2] Cancel | [Button id=212] &Options | [Button id=9] Help; password, host key
+           (closed 0 operation window(s); left: 0)
+SFTP-600   LISTEN PASS        listening sockets seen: 0
+           (closed 0 operation window(s); left: 0)
+SFTP-600   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+FTP-600    PATH   PASS        panel path 631 characters: .../lllllllllllllllllllllllllllllllllllllll; box: [#32770 'Welcome Message'] [Button id=1] Close
+FTP-600    WALK   PASS        in sub True, back True
+FTP-600    DOWN   PASS        3 of 3 files right; ...Static id=780] Copy 2 files and 1 directory from FTP server to | [Button id=782] &Only add to Queue (do not process in active connection) | [Button id=1] OK | [Button id=2] Cancel | [Button id=9] Help
+           (closed 0 operation window(s); left: 0)
+FTP-600    MKDIR  PASS        no box
+FTP-600    DEL    PASS        left: made528,one.txt,sub; ...te'] [Button id=1] &Yes | [Button id=2] &No | [Static id=786] Are you sure you want to delete file "two.txt" from FTP server? | [Button id=787] &Only add to Queue (do not process in active connection)
+           (closed 0 operation window(s); left: 0)
+FTP-600    UP     PASS        there: made528,new.txt,one.txt,sub; [#32770 'Copy'] [Static id=209] &Copy file "new.txt" to | [Button id=1] OK | [Button id=2] Cancel | [Button id=212] &Options | [Button id=9] Help; box: [#32770 'Welcome Message'] [Button id=1] C
+           (closed 0 operation window(s); left: 0)
+FTP-600    LISTEN PASS        listening sockets seen: 0
+           (closed 0 operation window(s); left: 0)
+FTP-600    END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+Registry: restored; identical=True; SHA-256 before 00D5C69D791DF47F84F3575CCEA497DFF1419B102E158F17E3140DE46F1FA385 / after 00D5C69D791DF47F84F3575CCEA497DFF1419B102E158F17E3140DE46F1FA385
+Rows: PASS 16, FAIL 0, NOT DRIVEN 0; registry restored+identical: True
+srv528_probe; D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe; 2026-12-22 11:30
+SFTP-3000  PATH   PASS        panel path 3037 characters: ...gggggggggggggggggggggggggggggggggggggggg; password, host key
+SFTP-3000  WALK   PASS        in sub True, back True
+SFTP-3000  DOWN   PASS        3 of 3 files right; [#32770 'Copy'] [Static id=209] Copy 2 files and 1 directory to | [Button id=1] OK | [Button id=2] Cancel | [Button id=9] Help
+           (closed 0 operation window(s); left: 0)
+SFTP-3000  MKDIR  PASS        no box
+SFTP-3000  DEL    PASS        left: made528,one.txt,sub; [#32770 'Confirm Delete'] [Static id=2477] Are you sure you want to delete file "two.txt"? | [Button id=6] &Yes | [Button id=7] &No
+           (closed 0 operation window(s); left: 0)
+SFTP-3000  UP     PASS        there: made528,new.txt,one.txt,sub; [#32770 'Copy'] [Static id=209] &Copy file "new.txt" to | [Button id=1] OK | [Button id=2] Cancel | [Button id=212] &Options | [Button id=9] Help; password, host key
+           (closed 0 operation window(s); left: 0)
+SFTP-3000  LISTEN PASS        listening sockets seen: 0
+           (closed 0 operation window(s); left: 0)
+SFTP-3000  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+SFTP-200C  PATH   PASS        panel path 237 characters: ...\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u
+SFTP-200C  WALK   PASS        in sub True, back True
+SFTP-200C  DOWN   PASS        3 of 3 files right; [#32770 'Copy'] [Static id=209] Copy 2 files and 1 directory to | [Button id=1] OK | [Button id=2] Cancel | [Button id=9] Help
+           (closed 0 operation window(s); left: 0)
+SFTP-200C  MKDIR  PASS        no box
+SFTP-200C  DEL    PASS        left: made528,one.txt,sub; [#32770 'Confirm Delete'] [Static id=2477] Are you sure you want to delete file "two.txt"? | [Button id=6] &Yes | [Button id=7] &No
+           (closed 0 operation window(s); left: 0)
+SFTP-200C  UP     PASS        there: made528,new.txt,one.txt,sub; [#32770 'Copy'] [Static id=209] &Copy file "new.txt" to | [Button id=1] OK | [Button id=2] Cancel | [Button id=212] &Options | [Button id=9] Help; password, host key
+           (closed 0 operation window(s); left: 0)
+SFTP-200C  LISTEN PASS        listening sockets seen: 0
+           (closed 0 operation window(s); left: 0)
+SFTP-200C  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+FTP-3000   PATH   PASS        panel path 3032 characters: ...gggggggggggggggggggggggggggggggggggggggg; box: [#32770 'Welcome Message'] [Button id=1] Close
+FTP-3000   WALK   PASS        in sub True, back True
+FTP-3000   DOWN   PASS        3 of 3 files right; ...Static id=780] Copy 2 files and 1 directory from FTP server to | [Button id=782] &Only add to Queue (do not process in active connection) | [Button id=1] OK | [Button id=2] Cancel | [Button id=9] Help
+           (closed 0 operation window(s); left: 0)
+FTP-3000   MKDIR  PASS        no box
+FTP-3000   DEL    PASS        left: made528,one.txt,sub; ...te'] [Button id=1] &Yes | [Button id=2] &No | [Static id=786] Are you sure you want to delete file "two.txt" from FTP server? | [Button id=787] &Only add to Queue (do not process in active connection)
+           (closed 0 operation window(s); left: 0)
+FTP-3000   UP     PASS        there: made528,new.txt,one.txt,sub; [#32770 'Copy'] [Static id=209] &Copy file "new.txt" to | [Button id=1] OK | [Button id=2] Cancel | [Button id=212] &Options | [Button id=9] Help; box: [#32770 'Welcome Message'] [Button id=1] C
+           (closed 0 operation window(s); left: 0)
+FTP-3000   LISTEN PASS        listening sockets seen: 0
+           (closed 0 operation window(s); left: 0)
+FTP-3000   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+FTP-200C   PATH   PASS        panel path 232 characters: ...\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u4E03\u
+FTP-200C   WALK   PASS        in sub True, back True
+FTP-200C   DOWN   PASS        3 of 3 files right; ...Static id=780] Copy 2 files and 1 directory from FTP server to | [Button id=782] &Only add to Queue (do not process in active connection) | [Button id=1] OK | [Button id=2] Cancel | [Button id=9] Help
+           (closed 0 operation window(s); left: 0)
+FTP-200C   MKDIR  PASS        no box
+FTP-200C   DEL    PASS        left: made528,one.txt,sub; ...te'] [Button id=1] &Yes | [Button id=2] &No | [Static id=786] Are you sure you want to delete file "two.txt" from FTP server? | [Button id=787] &Only add to Queue (do not process in active connection)
+           (closed 0 operation window(s); left: 0)
+FTP-200C   UP     PASS        there: made528,new.txt,one.txt,sub; [#32770 'Copy'] [Static id=209] &Copy file "new.txt" to | [Button id=1] OK | [Button id=2] Cancel | [Button id=212] &Options | [Button id=9] Help; box: [#32770 'Welcome Message'] [Button id=1] C
+           (closed 0 operation window(s); left: 0)
+FTP-200C   LISTEN PASS        listening sockets seen: 0
+           (closed 0 operation window(s); left: 0)
+FTP-200C   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+Registry: restored; identical=True; SHA-256 before 00D5C69D791DF47F84F3575CCEA497DFF1419B102E158F17E3140DE46F1FA385 / after 00D5C69D791DF47F84F3575CCEA497DFF1419B102E158F17E3140DE46F1FA385
+Rows: PASS 32, FAIL 0, NOT DRIVEN 0; registry restored+identical: True
+old528_probe; D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe; 2026-12-22 11:22
+REG        SHORT  PASS        at ...aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa; windows: no window
+REG        LONG   PASS        at ...aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa; windows: [#32770 'Registry Editor - Error'] [Static id=2477] Unable to finish operation because of too long path name. | [Button id=1] OK || Change Directory dialog opened
+REG        END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+ZIP-200    OPEN   PASS        no window
+ZIP-200    COPY   PASS        4 of 4 files right; windows: [#32770 'Copy'] [Static id=209] Copy 1 file and 1 directory from archive to | [Button id=1] OK | [Button id=2] Cancel | [Button id=9] Help
+ZIP-200    END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+ZIP-300    OPEN   PASS        [#32770 'ZIP'] [Static id=2477] Cannot add 1 or more files to the list. The total path is too long. Some directories or files may be missing in the archive listing. | [Button id=1] OK
+ZIP-300    COPY   PASS        ok.txt; windows: [#32770 'Copy'] [Static id=209] Copy file "ok.txt" from archive to | [Button id=1] OK | [Button id=2] Cancel | [Button id=9] Help
+ZIP-300    END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+Registry: restored; identical=True; SHA-256 before 00D5C69D791DF47F84F3575CCEA497DFF1419B102E158F17E3140DE46F1FA385 / after 00D5C69D791DF47F84F3575CCEA497DFF1419B102E158F17E3140DE46F1FA385
+Rows: PASS 9, FAIL 0, NOT DRIVEN 0; registry restored+identical: True

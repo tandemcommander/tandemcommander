@@ -122,8 +122,9 @@ of the calling plug-in; without an archiver interface, or during the entry call:
 - the whole path is checked before any folder is made; a refused item leaves the listing unchanged and is freed by the caller;
 - after FALSE, `GetLastError()` read at once is `ERROR_FILENAME_EXCED_RANGE` for an item refused for its length or depth (skip it,
   tell the user once, go on) and `ERROR_NOT_ENOUGH_MEMORY` otherwise. In older versions of the program it says nothing.
-- `SAL_LISTING_MAX_DEPTH` is defined in `spl_com.h`: a plug-in may walk a listing by recursion with up to that many levels in
-  the main thread. It is measured, and holds for every listing (255 bytes cannot get there).
+- `SAL_LISTING_MAX_DEPTH` is defined in `spl_com.h`: it holds for every listing (255 bytes cannot get there). A plug-in walks a
+  listing in a loop: a recursion this deep leaves about 700 bytes of the main thread's stack for one level (measured: the
+  program's own recursion of destructors overflowed it in a Debug build and became a loop).
 
 `targetDir` keeps its limit (interface 107, feature 525); a target file that gets too long is the plug-in's to refuse.
 External archivers keep their limits: an `archiveRoot` over the old limit is refused before the archive is touched.

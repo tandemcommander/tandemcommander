@@ -4,7 +4,8 @@
 
 .DESCRIPTION
     Fixture per row: %TEMP%\tc528\<row>\t.<ext> (mkarc528.py, mkudf528.sh) with ok.txt 'K', <deep>/one.txt 'ONE',
-    <deep>/two.txt 'TWO', <deep>/sub/three.txt 'THREE'; <deep> is <n> characters long (C = Chinese letters).
+    <deep>/two.txt 'TWO', <deep>/sub/three.txt 'THREE'; <deep> is <n> characters long (C = Chinese letters; a disc image has 3900 - the
+    tool that makes it cannot name 5000).
       <KIND>-<n>[C]    ZIP TAR 7Z UDF
         OPEN   the archive opens at its root without any message
         COPY   Select All, Copy to an empty folder: all four files with the right content, nothing asked
@@ -127,7 +128,7 @@ try {
     NewDir $StartDir
     Set-Config
     Out ("arc528_probe; {0}; {1}" -f $Exe, (Get-Date -Format 'yyyy-MM-dd HH:mm'))
-    foreach ($k in 'ZIP', '7Z', 'TAR', 'UDF') { foreach ($n in 300, 1000, 5000) { Run-Row $k $n $false }; Run-Row $k 200 $true }
+    foreach ($k in 'ZIP', '7Z', 'TAR', 'UDF') { foreach ($n in 300, 1000, $(if ($k -eq 'UDF') { 3900 } else { 5000 })) { Run-Row $k $n $false }; Run-Row $k 200 $true }
 }
 catch { Out ('PROBE ERROR: ' + $_.Exception.Message + ' @ ' + $_.ScriptStackTrace) }
 finally {

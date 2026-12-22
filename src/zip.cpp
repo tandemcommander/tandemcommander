@@ -6053,6 +6053,7 @@ CSalamanderDirectory::CSalamanderDirectory(BOOL isForFS, DWORD validData, DWORD 
     IsForFS = isForFS;
     AddCache = NULL;
     PathLimit = pathLimit;
+    NextInWalk = NULL;
 }
 
 CSalamanderDirectory::~CSalamanderDirectory()
@@ -6111,14 +6112,19 @@ void CSalamanderDirectory::Clear(CPluginDataInterfaceAbstract* pluginData)
             ReleasePluginData(plugin, releaseFiles, releaseDirs);
         }
     }
-    int i;
-    for (i = 0; i < SalamDirs.Count; i++)
-    {
-        CSalamanderDirectory* salDir = SalamDirs[i];
-        if (salDir != NULL)
-            delete salDir; // recursion: at most SAL_LISTING_MAX_DEPTH levels (feature 528, measured)
-    }
+    // feature 528: the subtree goes in a loop that allocates nothing - the recursion of destructors ended the
+    // program with a stack overflow for an archive 4000 folders deep
+    CSalamanderDirectory* list = NULL;
+    QueueSubDirs(list);
     SalamDirs.DestroyMembers();
+    while (list != NULL)
+    {
+        CSalamanderDirectory* salDir = list;
+        list = salDir->NextInWalk;
+        salDir->QueueSubDirs(list);
+        salDir->SalamDirs.DestroyMembers(); // its subdirectories are in the list now
+        delete salDir;
+    }
     Dirs.DestroyMembers();
     Files.DestroyMembers();
     if (AddCache != NULL)
@@ -6130,33 +6136,51 @@ void CSalamanderDirectory::Clear(CPluginDataInterfaceAbstract* pluginData)
     Flags = IsForFS ? SALDIRFLAG_IGNOREDUPDIRS : 0;
 }
 
+// feature 528: puts the subdirectories of this directory that have an object at the head of 'list'
+void CSalamanderDirectory::QueueSubDirs(CSalamanderDirectory*& list)
+{
+    for (int i = SalamDirs.Count - 1; i >= 0; i--) // (so the first one is processed first)
+    {
+        CSalamanderDirectory* salDir = SalamDirs[i];
+        if (salDir != NULL)
+        {
+            salDir->NextInWalk = list;
+            list = salDir;
+        }
+    }
+}
+
 void CSalamanderDirectory::SetValidData(DWORD validData)
 {
-    if (ValidData != validData)
+    CSalamanderDirectory* list = NULL;
+    CSalamanderDirectory* dir = this;
+    while (dir != NULL)
     {
-        ValidData = validData;
-        int i;
-        for (i = 0; i < SalamDirs.Count; i++)
+        if (dir->ValidData != validData)
         {
-            CSalamanderDirectory* salDir = SalamDirs[i];
-            if (salDir != NULL)
-                salDir->SetValidData(validData);
+            dir->ValidData = validData;
+            dir->QueueSubDirs(list);
         }
+        dir = list;
+        if (list != NULL)
+            list = list->NextInWalk;
     }
 }
 
 void CSalamanderDirectory::SetFlags(DWORD flags)
 {
-    if (Flags != flags)
+    CSalamanderDirectory* list = NULL;
+    CSalamanderDirectory* dir = this;
+    while (dir != NULL)
     {
-        Flags = flags;
-        int i;
-        for (i = 0; i < SalamDirs.Count; i++)
+        if (dir->Flags != flags)
         {
-            CSalamanderDirectory* salDir = SalamDirs[i];
-            if (salDir != NULL)
-                salDir->SetFlags(flags);
+            dir->Flags = flags;
+            dir->QueueSubDirs(list);
         }
+        dir = list;
+        if (list != NULL)
+            list = list->NextInWalk;
     }
 }
 
@@ -6762,16 +6786,18 @@ void CSalamanderDirectory::ReleasePluginData(CPluginDataInterfaceEncapsulation& 
 {
     SLOW_CALL_STACK_MESSAGE3("CSalamanderDirectory::ReleasePluginData(, %d, %d)",
                              releaseFiles, releaseDirs);
-    if (releaseFiles)
-        pluginData.ReleaseFilesOrDirs(&Files, FALSE);
-    if (releaseDirs)
-        pluginData.ReleaseFilesOrDirs(&Dirs, TRUE);
-    int i;
-    for (i = 0; i < SalamDirs.Count; i++)
+    CSalamanderDirectory* list = NULL;
+    CSalamanderDirectory* dir = this;
+    while (dir != NULL)
     {
-        CSalamanderDirectory* salDir = SalamDirs[i];
-        if (salDir != NULL)
-            salDir->ReleasePluginData(pluginData, releaseFiles, releaseDirs);
+        if (releaseFiles)
+            pluginData.ReleaseFilesOrDirs(&dir->Files, FALSE);
+        if (releaseDirs)
+            pluginData.ReleaseFilesOrDirs(&dir->Dirs, TRUE);
+        dir->QueueSubDirs(list);
+        dir = list;
+        if (list != NULL)
+            list = list->NextInWalk;
     }
 }
 
@@ -6862,25 +6888,27 @@ CSalamanderDirectory::GetUpperDir(const char* path)
 CQuadWord
 CSalamanderDirectory::GetSize(int* dirsCount, int* filesCount, TDirectArray<CQuadWord>* sizes)
 {
-    CALL_STACK_MESSAGE_NONE // recursion with up to SAL_LISTING_MAX_DEPTH levels (feature 528)
-            CQuadWord size(0, 0);
-    int i;
-    for (i = 0; i < Files.Count; i++)
+    CALL_STACK_MESSAGE_NONE
+    CQuadWord size(0, 0);
+    CSalamanderDirectory* list = NULL;
+    CSalamanderDirectory* dir = this;
+    while (dir != NULL) // feature 528: a loop, not a recursion
     {
-        size += Files[i].Size;
-        if (sizes != NULL)
-            sizes->Add(Files[i].Size); // addition failure is handled at the level of the output dialog
+        for (int i = 0; i < dir->Files.Count; i++)
+        {
+            size += dir->Files[i].Size;
+            if (sizes != NULL)
+                sizes->Add(dir->Files[i].Size); // addition failure is handled at the level of the output dialog
+        }
+        if (filesCount != NULL)
+            *filesCount += dir->Files.Count;
+        if (dirsCount != NULL)
+            *dirsCount += dir->SalamDirs.Count;
+        dir->QueueSubDirs(list);
+        dir = list;
+        if (list != NULL)
+            list = list->NextInWalk;
     }
-    if (filesCount != NULL)
-        *filesCount += Files.Count;
-    for (i = 0; i < SalamDirs.Count; i++)
-    {
-        CSalamanderDirectory* salDir = SalamDirs[i];
-        if (salDir != NULL)
-            size += salDir->GetSize(dirsCount, filesCount, sizes);
-    }
-    if (dirsCount != NULL)
-        *dirsCount += SalamDirs.Count;
     return size;
 }
 

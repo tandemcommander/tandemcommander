@@ -284,8 +284,8 @@ struct CFileData // nesmi sem prijit destruktor !
 
 class CPluginDataInterfaceAbstract;
 
-// feature 528 (interface 113): the most folders one below the other in a listing; a plug-in may walk a listing
-// by recursion in the main thread with up to that many levels
+// feature 528 (interface 113): the most folders one below the other in a listing. Walk such a listing in a loop:
+// a recursion this deep leaves about 700 bytes of the main thread's stack for one level
 #ifndef SAL_LISTING_MAX_DEPTH
 #define SAL_LISTING_MAX_DEPTH 4000
 #endif // SAL_LISTING_MAX_DEPTH

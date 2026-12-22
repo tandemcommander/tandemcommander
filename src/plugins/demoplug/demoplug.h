@@ -175,6 +175,10 @@ public:
 class CPluginInterfaceForArchiver : public CPluginInterfaceForArchiverAbstract
 {
 public:
+    // paths inside an archive longer than 259 bytes (interface 113, feature 528): see GetPathBufferSize below;
+    // an example of a plug-in that declares more: src/plugins/zip/zipdll.h
+    virtual int WINAPI GetArchivePathBufferSize() { return MAX_PATH; }
+
     virtual BOOL WINAPI ListArchive(CSalamanderForOperationsAbstract* salamander, const char* fileName,
                                     CSalamanderDirectoryAbstract* dir,
                                     CPluginDataInterfaceAbstract*& pluginData);
@@ -238,6 +242,14 @@ protected:
 public:
     CPluginInterfaceForFS() { ActiveFSCount = 0; }
     int GetActiveFSCount() { return ActiveFSCount; }
+
+    // paths longer than 259 bytes (interface 113, feature 528): this sample keeps its paths in buffers of
+    // MAX_PATH bytes, so it declares the old limit (the default answer - it need not be written). A plug-in
+    // whose buffers hold more returns SAL_MAX_PATH_UTF8 here and implements in its CPluginFSInterface
+    // GetCurrentPathEx, GetRootPathEx, ChangePathEx and - with the services it supports - QuickRenameEx,
+    // CreateDirEx, CopyOrMoveFromFSEx, CopyOrMoveFromDiskToFSEx (and ConvertPathToInternalEx / ExternalEx
+    // here); the program then calls them instead of the old methods. Example: src/plugins/sftp/fs.h
+    virtual int WINAPI GetPathBufferSize() { return MAX_PATH; }
 
     virtual CPluginFSInterfaceAbstract* WINAPI OpenFS(const char* fsName, int fsNameIndex);
     virtual void WINAPI CloseFS(CPluginFSInterfaceAbstract* fs);

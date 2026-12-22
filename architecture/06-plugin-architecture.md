@@ -274,11 +274,12 @@ would corrupt memory; the migration path is a rebuild against the 104
 SDK - see `doc/plugin-vnext-migration.md` and
 `specs/004-long-paths-unicode/contracts/plugin-interface-vnext.md`.
 
-## Plugin Interfaces 105-112 (additions only)
+## Plugin Interfaces 105-113 (additions only)
 
 Every version after 104 is a pure append at the end of a core-implemented
 class (`CSalamanderGeneralAbstract`; 108: `CSalamanderPluginEntryAbstract`;
-112: also `CGUIProgressBarAbstract` and `CSalamanderREGEXPSearchData`)
+112: also `CGUIProgressBarAbstract` and `CSalamanderREGEXPSearchData`;
+113: the three interfaces a plug-in implements, each new method with a default body)
 plus new classes, constants and comments, so a plugin built
 for 104 or later loads into any later core unchanged. In-tree plugins are
 built against the current version and require a core that has it. The
@@ -295,6 +296,7 @@ version history is the comment block above `LAST_VERSION_OF_SALAMANDER` in
 | 110 | 432 | the viewer find state shared with plugin viewers: `GetViewerFindStateW`, `SetViewerFindStateW`, `SALVIEWERFIND_*` (any thread; a term is whole or refused) | `specs/432-viewer-find-state/contracts/plugin-api-110.md` |
 | 111 | 449 | services for plug-in windows: `ViewFileW`, `EditFileW`, `OpenCommandShellW`, `CompareFilesW` (any thread; queued, run on the main thread when idle; a path is whole or refused), `GetIconSet` + `SAL_ICONSET_*` | `specs/449-git-client-plugin/contracts/plugin-api-111.md` |
 | 112 | 527 | UTF-8 (`…U8`) and UTF-16 (`…W`) variants of the services that take or return code-page text: folder and file dialogs, sizes, times and counts, conversion tables, commands, menu keys, module list, `GetFullName` errors, regular-expression errors, the text of a progress bar | `specs/527-plugin-utf8-services/contracts/plugin-api-112.md` |
+| 113 | 528 | paths longer than 259 bytes in plug-in file systems and archives: `GetPathBufferSize`, `ConvertPathToInternalEx` / `ExternalEx`; `GetCurrentPathEx`, `GetRootPathEx`, `ChangePathEx`, `QuickRenameEx`, `CreateDirEx`, `CopyOrMoveFromFSEx`, `CopyOrMoveFromDiskToFSEx`; `GetArchivePathBufferSize`; `SAL_LISTING_MAX_DEPTH` | `specs/528-plugin-long-paths/contracts/plugin-api-113.md` |
 
 **Viewer find state (110).** The core keeps one find state for its viewers
 (the term, Case sensitive, Whole words, Hex, Regular expression): the Find
@@ -334,6 +336,17 @@ version are recognised by `GetConversionTableU8`. Plug-ins of the tree call only
 the new variants - `tools/check_plugin_services.py` fails the build otherwise; a
 plug-in that also loads into an older program calls them only when
 `SalamanderVersion >= 112`.
+
+**Paths over 259 bytes (113).** Up to 112 a path of a plug-in's file system and a path inside an archive had to
+fit `MAX_PATH` bytes. A plug-in now says how long a path it works with: `GetPathBufferSize()` for its file
+systems, `GetArchivePathBufferSize()` for archives (default `MAX_PATH`, at most `SAL_MAX_PATH_UTF8`; asked once
+after loading). For one that declares more the program calls the `...Ex` methods, which name the size of every
+buffer, instead of the old ones; a plug-in built earlier, or one that declares nothing, gets exactly what it got
+in 112. Every call is judged by the plug-in that **receives** it (`src/common/salfspathfits.h`,
+`src/common/sallistingname.h`): what does not fit is refused before the call, never cut. The whole limit is
+32,767 UTF-16 units, a folder of an archive 255, nested at most `SAL_LISTING_MAX_DEPTH` deep (walk a listing in a
+loop, not by recursion). Declared: ZIP, 7-Zip, TAR, CAB, disc images; SFTP, FTP, Registry Editor (its own limit of
+512 units), Portables, Undelete. The switched-off plug-ins, the samples and Folders keep the old limit.
 
 **Portable edition (109).** The portable edition (feature 428) keeps the
 whole configuration in a private registry hive the core maps in place of
