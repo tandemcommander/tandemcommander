@@ -349,30 +349,50 @@ try {
             Start-Sleep -Milliseconds 400
             return $d
         }
-        Run-Case 'REGLEN' ($Root + '\cv') -Keep {
-            param($id)
-            $d = Open-Export $id
+        function Export-To([int]$id, [IntPtr]$d, [string]$file) {
             [void][Drv098f]::SetText((Find-Ctl $d 101), 'reg:\HKEY_CURRENT_USER\Console', 5000)
-            [void][Drv098f]::SetText((Find-Ctl $d 102), ($long + '\k.reg'), 5000)
+            [void][Drv098f]::SetText((Find-Ctl $d 102), $file, 5000)
             $known = Get-Tops $id
             Click (Buttons $d | Where-Object { [Drv098f]::GetDlgCtrlID($_) -eq 1 } | Select-Object -First 1)
             $sw = [Diagnostics.Stopwatch]::StartNew(); $m = @()
-            while ($sw.Elapsed.TotalSeconds -lt 12 -and -not [IO.File]::Exists($LP + $long + '\k.reg') -and -not $m.Count) {
+            while ($sw.Elapsed.TotalSeconds -lt 12 -and -not [IO.File]::Exists($LP + $file) -and -not $m.Count) {
                 Start-Sleep -Milliseconds 200
                 $m = @(Get-Tops $id | Where-Object { $known -notcontains $_ -and [Drv098f]::IsWindowVisible($_) })
             }
             Start-Sleep -Milliseconds 800
-            $says = @($m | ForEach-Object { (Texts $_) -join ' / ' }) -join ' || '
+            return (@($m | ForEach-Object { (Texts $_) -join ' / ' }) -join ' || ')
+        }
+        # what the settings hold: the short name, the long name (of the section of the Registry Editor)
+        function Stored-Folder {
+            $t = @([regex]::Split([IO.File]::ReadAllText($f), '(?m)^(?=\[)') | Where-Object { $_ -match '"TypeDateColFW"' -and $_ -match '"Last Export Directory' }) -join ''
+            return @([regex]::Match($t, '"Last Export Directory"="(.*)"').Groups[1].Value, [regex]::Match($t, '"Last Export Directory Long"="(.*)"').Groups[1].Value)
+        }
+        $short = $Root + '\dl'
+        Run-Case 'REGLEN' ($Root + '\cv') -Keep {
+            param($id)
+            $says = Export-To $id (Open-Export $id) ($long + '\k.reg')
             $there = [IO.File]::Exists($LP + $long + '\k.reg')
             Row 'REGLEN' 'export' (V $there) ('file written: {0}; windows: {1}' -f $there, (Esc $says))
         }
-        $t = [IO.File]::ReadAllText($f)
-        Row 'REGLEN' 'stored' (V ($t.Contains('"Last Export Directory Long"="' + $long.Replace('\', '\\') + '"') -and $t -notmatch '"Last Export Directory"="[^"]')) 'the long folder under its own name, nothing under the old one'
+        $v = Stored-Folder
+        Row 'REGLEN' 'stored' (V ($v[0] -eq '' -and $v[1] -ceq $long.Replace('\', '\\'))) 'the long folder under its own name, nothing under the old one'
         Run-Case 'REGLEN' ($Root + '\cv') -Keep {
             param($id)
             $d = Open-Export $id
             $have = [Drv098f]::GetText((Find-Ctl $d 102), 3000)
             Row 'REGLEN' 'next start' (V ($have -ceq ($long + '\'))) ('the field: ' + (Esc $have))
+            [void](Export-To $id $d ($short + '\k.reg'))
+        }
+        $v = Stored-Folder
+        Row 'REGLEN' 'stored short' (V ($v[1] -eq '' -and $v[0] -ceq $short.Replace('\', '\\'))) 'a short folder afterwards: the long value is gone'
+        # an older version that ran in between: it wrote its short value and left the long one
+        $t = [IO.File]::ReadAllText($f)
+        $line = '"Last Export Directory"="' + $short.Replace('\', '\\') + '"'
+        [IO.File]::WriteAllText($f, $t.Replace($line, ($line + "`r`n" + '"Last Export Directory Long"="' + $long.Replace('\', '\\') + '"')), (New-Object Text.UnicodeEncoding($false, $true)))
+        Run-Case 'REGLEN' ($Root + '\cv') -Keep {
+            param($id)
+            $have = [Drv098f]::GetText((Find-Ctl (Open-Export $id) 102), 3000)
+            Row 'REGLEN' 'after an older version' (V ($have -ceq ($short + '\'))) ('the field: ' + (Esc $have))
         }
     }
     Run-Case 'REG' ($Root + '\cv') {

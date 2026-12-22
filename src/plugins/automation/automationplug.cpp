@@ -63,12 +63,18 @@ BOOL WINAPI CAutomationMenuExtInterface::ExecuteMenuItem(
 
     if (id == CmdRunFocusedScript)
     {
-        TCHAR szFullName[MAX_PATH];
+        TCHAR szFullName[SCRIPT_PATH_U8];
         const CFileData* pFocusedFile;
 
-        SalamanderGeneral->GetPanelPath(PANEL_SOURCE, szFullName, _countof(szFullName), NULL, NULL);
+        // a path that does not fit is refused: the rest would be another file
         pFocusedFile = SalamanderGeneral->GetPanelFocusedItem(PANEL_SOURCE, NULL);
-        SalamanderGeneral->SalPathAppend(szFullName, pFocusedFile->Name, _countof(szFullName));
+        if (pFocusedFile == NULL ||
+            !SalamanderGeneral->GetPanelPath(PANEL_SOURCE, szFullName, _countof(szFullName), NULL, NULL) ||
+            !SalamanderGeneral->SalPathAppend(szFullName, pFocusedFile->Name, _countof(szFullName)))
+        {
+            SplShowNameTooLongW(parent, NULL);
+            return FALSE;
+        }
 
         CScriptInfo scriptInfo(szFullName, NULL);
         bExecuted = scriptInfo.Execute(info);

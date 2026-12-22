@@ -30,6 +30,7 @@
 
 #include "splunicode.h" // UTF-8 <-> UTF-16 helpers (plugin interface 104)
 #include "splloadstru8.h"
+#include "splfiledlg.h"
 
 // feature 527: a script or a script folder: MAX_PATH UTF-16 units as UTF-8
 #define SCRIPT_PATH_U8 (3 * MAX_PATH)

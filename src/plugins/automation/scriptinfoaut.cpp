@@ -22,7 +22,7 @@ extern CAutomationPluginInterface g_oAutomationPlugin;
 CSalamanderScriptInfoAutomation::CSalamanderScriptInfoAutomation(
     CScriptInfo* pScript)
 {
-    TCHAR szExpanded[MAX_PATH];
+    TCHAR szExpanded[SCRIPT_PATH_U8];
 
     _ASSERTE(pScript != NULL);
 

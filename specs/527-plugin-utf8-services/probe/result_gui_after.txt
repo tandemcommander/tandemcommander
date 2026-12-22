@@ -1,9 +1,9 @@
 # gui527_probe.ps1 on the final build, languages patched (e -> U+0436, o -> U+4E2D); the drive list of UND is left out
-gui527_probe: %TEMP%\tc527\r1_gui\tandemcommander.exe, 2026-12-22 09:32, ANSI code page 1250
+gui527_probe: %TEMP%\tc527\r2_gui\tandemcommander.exe, 2026-12-22 09:51, ANSI code page 1250
 fixture: wrote %TEMP%\tc527gui\db\f.dbf (record 1035 bytes)
       info | Properties
       info | OK
-      info | %TEMP%\tc527gui\db\f.dbf\u000D\u000A\u000D\u000AM\u4E2Ddifi\u0436d:\u0009\u00FAter\u00FD 22. prosince 2026, 9:32:54\u000D\u000ASiz\u0436:\u00091\u00A0133 byt\u0436s (1,11 KB)\u000D\u000AV\u0436rsi\u4E2Dn:\u0009F\u4E2DxPr\u4E2D\u000D\u000AR\u0436c\u4E2Drd c\u4E2Dunt:\u00091\u000D\u000AFi\u0436ld c\u4E2Dunt:\u00092\u000D\u000AM\u0436m\u4E2D-fi\u0436ld c\u4E2Dunt:\u00090\u000D\u000AH\u0436ad\u0436r siz\u0436:\u000997 byt\u0436s\u000D\u000AR\u0436c\u4E2Drd siz\u0436:\u00091\u00A0035 byt\u0436s\u000D\u000AC\u4E2Dd\u0436 pag\u0436:\u00090\u000D\u000A
+      info | %TEMP%\tc527gui\db\f.dbf\u000D\u000A\u000D\u000AM\u4E2Ddifi\u0436d:\u0009\u00FAter\u00FD 22. prosince 2026, 9:51:15\u000D\u000ASiz\u0436:\u00091\u00A0133 byt\u0436s (1,11 KB)\u000D\u000AV\u0436rsi\u4E2Dn:\u0009F\u4E2DxPr\u4E2D\u000D\u000AR\u0436c\u4E2Drd c\u4E2Dunt:\u00091\u000D\u000AFi\u0436ld c\u4E2Dunt:\u00092\u000D\u000AM\u0436m\u4E2D-fi\u0436ld c\u4E2Dunt:\u00090\u000D\u000AH\u0436ad\u0436r siz\u0436:\u000997 byt\u0436s\u000D\u000AR\u0436c\u4E2Drd siz\u0436:\u00091\u00A0035 byt\u0436s\u000D\u000AC\u4E2Dd\u0436 pag\u0436:\u00090\u000D\u000A
 DB         info   PASS        texts 3; missing: ; wrong: 
       fields | Fields
       fields | LONGTXT
@@ -56,17 +56,17 @@ DB         END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0
       count | sub
       count | DIR
       count | 22.12.2026
-      count | 9:32:54
+      count | 9:51:15
       count | a.txt
       count | a.txt
       count | 1
       count | 22.12.2026
-      count | 9:32:54
+      count | 9:51:15
       count | b.txt
       count | b.txt
       count | 1
       count | 22.12.2026
-      count | 9:32:54
+      count | 9:51:15
 REN        count  PASS        texts 49; missing: ; wrong: 
 REN        END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
       first window | Compare Files
@@ -330,6 +330,9 @@ REGLEN     END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0
 REGLEN     stored PASS        the long folder under its own name, nothing under the old one
 REGLEN     next start PASS        the field: %TEMP%\tc527gui\\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\
 REGLEN     END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+REGLEN     stored short PASS        a short folder afterwards: the long value is gone
+REGLEN     after an older version PASS        the field: %TEMP%\tc527gui\dl\
+REGLEN     END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
 REG        menu   SHOT        see the picture; class PopupMenuClass
 REG        END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
 UND        volumes PASS        texts 44; missing: ; wrong: 
@@ -345,7 +348,7 @@ UND        END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0
       operation | Elapsed time:
       operation | 4 s\u0436c
       operation | Status:
-      operation | 249 KB \u4E2Df 1,14 MB, t\u4E2Dtal transf\u0436r rat\u0436: 59,9 KB/s
+      operation | 249 KB \u4E2Df 1,14 MB, t\u4E2Dtal transf\u0436r rat\u0436: 60,1 KB/s
       operation | low disk space
       operation | Progress:
       operation | &Details >>
@@ -357,7 +360,7 @@ UND        END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0
       operation | &Connections:
       operation | 1
       operation | C\u4E2Dpying big.bin
-      operation | 249 KB \u4E2Df 1,14 MB (at 60,4 KB/s), 21 %, tim\u0436 l\u0436ft: 16 s\u0436c
+      operation | 249 KB \u4E2Df 1,14 MB (at 60,6 KB/s), 21 %, tim\u0436 l\u0436ft: 16 s\u0436c
       operation | 1
       operation | C\u4E2Dpying big.bin
       operation | Sol&ve Error
@@ -377,4 +380,4 @@ UND        END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0
 FTP        operation PASS        texts 39; missing: ; wrong: 
 FTP        file   PASS        downloaded bytes 1200000
 FTP        END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
-Rows: PASS 29, FAIL 0
+Rows: PASS 32, FAIL 0

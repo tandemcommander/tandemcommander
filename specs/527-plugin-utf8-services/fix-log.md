@@ -41,7 +41,7 @@ ZIP; switched off or samples: Automation, Checkver, DemoPlug, MMViewer, UnMIME, 
 (each built once by msbuild; they are not in the solution build).
 
 `probe/gui527_probe.ps1` (hidden desktop, a portable copy with a private configuration, languages patched so that every `e` is U+0436
-and every `o` U+4E2D): **29 PASS, 0 FAIL** on the build after review 1 (23 of 23 before it, without the REGLEN rows) - `probe/result_gui_after.txt`. The same probe on the program before
+and every `o` U+4E2D): **32 PASS, 0 FAIL** on the build after review 2 (23 of 23 before review 1, without the REGLEN rows) - `probe/result_gui_after.txt`. The same probe on the program before
 the change: **4 FAIL** - `probe/before/gui_base.txt`:
 
 | Row | Before | After |
@@ -71,7 +71,8 @@ U+017E U+0159 (the stored table), not as the characters of code page 1250 (read 
 
 ## Findings fixed on the way (severity 5 or less)
 
-- Automation (off): a script folder picked with up to 779 bytes was copied into 260 bytes - one size for the whole chain now.
+- Automation (off): a script folder picked with up to 779 bytes was copied into 260 bytes - the list, the scripts
+  found there, the script's `Path` and Run Focused Script hold it now (the last one refuses a path that does not fit).
 - Multimedia Viewer (off): the header (a UTF-8 file name) was painted through the code page; the message about a file that cannot be opened
   mixed code page and UTF-8 (the parked item `mmviewer-open-error-name-mojibake` describes it, status not changed).
 
@@ -125,8 +126,8 @@ One independent reviewer: 1 MUST, 1 SHOULD, 5 NOTE; `codex` (read-only, input on
 
 - **M1** (also codex 4) Registry Editor refused an exported file or an external editor of more than 259 *bytes* of UTF-8 - fixed: file, last folder,
   editor, arguments and folder hold MAX_PATH UTF-16 units; the fields take MAX_PATH - 1 units; a value older versions cannot read is
-  stored as *Command Long*, *Arguments Long*, *InitDir Long*, *Last Export Directory Long* (the program clears the key before each save, so
-  only one of the two exists). Probe rows REGLEN: a key exported into a folder of 100 Chinese letters - before the fix "file name too long", nothing
+  stored as *Command Long*, *Arguments Long*, *InitDir Long*, *Last Export Directory Long* ("the program clears the key before
+  each save" was wrong, see round 2). Probe rows REGLEN: a key exported into a folder of 100 Chinese letters - before the fix "file name too long", nothing
   written; after it the file is there and the next start shows the folder whole. A name that `.reg` makes too long is refused with a message.
 - **S1** the comment of `CheckAndCreateDirectory` says that the text for a too long `dir` is code page (the answer of the old service is unchanged).
 - **N1** the DB Viewer row of STORED is honest now (picture, a fixture whose letters differ). **N2** accepted: these File Comparator rows prove
@@ -137,3 +138,14 @@ One independent reviewer: 1 MUST, 1 SHOULD, 5 NOTE; `codex` (read-only, input on
 - Dialogs that ask for a file or folder through the older helper `SplGetFileNameU8` / `SplBrowseForFolderU8` with a buffer of MAX_PATH bytes
   (FTP logs and server types, PictView, Undelete, Batch Rename) refuse such a path as before; they call no service of this feature. They belong to
   the open item `folder-picker-other-dialogs-refuses-over-259-bytes`, which got a log line naming them.
+
+### The whole feature, round 2 (2026-12-22)
+
+A new reviewer: 1 MUST, 3 NOTE.
+
+- **M1** the fix of round 1 never forgot a long value: `CPlugins::Save` clears the list of plug-ins, not the settings of a plug-in, so
+  *Last Export Directory Long* (and the three others) stayed beside a newer short value and was read first. Fixed: a save deletes the
+  other value of the pair, a load reads the short name first (an older version writes only that one). FTP's *Target Path Long* is not affected:
+  its list clears the key itself. Probe rows `stored short` and `after an older version`: FAIL on the build of round 1, PASS now.
+- **N1** Automation: two more places hold the longer script path; item and panel paths there are as before. **N2** the Multimedia Viewer's stack
+  buffer of a viewed name has its own parked item (`mmviewer-a-file-path-over-259-bytes-overflows-a-stack-buffer`). **N3** closing step.

@@ -435,19 +435,22 @@ BOOL CPluginInterface::Release(HWND parent, BOOL force)
     return ret;
 }
 
-// feature 527: see CONFIG_COMMAND_LONG; the key is cleared before every save (CPlugins::Save), so only one
-// of the two values exists. 'text' has REGEDT_PATH_U8 bytes and keeps its default when nothing is stored
+// feature 527: see CONFIG_COMMAND_LONG. The program does not clear the key of a plug-in before a save, so the
+// other value of the pair is deleted here; an older version writes the short name only and leaves the long
+// value there - so the short name is read first. 'text' has REGEDT_PATH_U8 bytes and keeps its default when nothing is stored
 static void LoadPathText(HKEY regKey, const char* name, const char* longName, char* text, CSalamanderRegistryAbstract* registry)
 {
     char value[REGEDT_PATH_U8];
-    if (registry->GetValue(regKey, longName, REG_SZ, value, _countof(value)) ||
-        registry->GetValue(regKey, name, REG_SZ, value, _countof(value)))
+    if (registry->GetValue(regKey, name, REG_SZ, value, _countof(value)) ||
+        registry->GetValue(regKey, longName, REG_SZ, value, _countof(value)))
         strcpy_s(text, REGEDT_PATH_U8, value);
 }
 
 static void SavePathText(HKEY regKey, const char* name, const char* longName, const char* text, CSalamanderRegistryAbstract* registry)
 {
-    registry->SetValue(regKey, strlen(text) < MAX_PATH ? name : longName, REG_SZ, text, -1);
+    BOOL isLong = strlen(text) >= MAX_PATH;
+    registry->SetValue(regKey, isLong ? longName : name, REG_SZ, text, -1);
+    registry->DeleteValue(regKey, isLong ? name : longName); // quiet when it is not there
 }
 
 void CPluginInterface::LoadConfiguration(HWND parent, HKEY regKey, CSalamanderRegistryAbstract* registry)
