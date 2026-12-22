@@ -1,16 +1,16 @@
 ---
 title: Fixed 260-byte path buffers in the core replaced by a path type
 type: tech-debt
-status: open
+status: in-progress
 severity: 4
 area: long-paths
 source: manual
 who: agent
 created: 2026-12-20
 updated: 2026-12-22
-verified: -
+verified: 2026-12-22 c206c9616
 effort: L
-feature: -
+feature: 525
 related: []
 depends-on: []
 reason: -
@@ -70,3 +70,5 @@ Found on 2026-12-20 while checking a comparison of the Open Salamander forks mad
 - 2026-12-20 — maintainer decisions 2026-12-20: never split, ten attempts
 - 2026-12-21 — dependency one-path-length-rule-and-the-recycle-bin-limit done in feature 518
 - 2026-12-22 — related item 259-byte-limits-kept done in feature 524
+- 2026-12-22 — verified at c206c9616: counted at c206c9616: 829 source lines declare a MAX_PATH character array in the core, 119 a SAL_MAX_PATH_UTF8 one
+- 2026-12-22 — run started, feature 525
