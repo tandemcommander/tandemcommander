@@ -33,7 +33,7 @@
 
 - [X] T040 Encoding guard, code-page call check, path buffer check, build, saltests
 - [X] T041 The sandbox probe on the after build
-- [ ] T042 Independent review
-- [ ] T043 History, changelog, closing report, backlog
+- [X] T042 Independent review
+- [X] T043 History, changelog, closing report, backlog
 
 Dependencies: phase 1 before 2-4; T010, T011 and T020-T024 touch different functions; T030 after all code.

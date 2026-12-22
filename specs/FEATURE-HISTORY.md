@@ -29,7 +29,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 | Releases and pre-release reviews | 056, 068, 243, 343 |
 | Translations (pipeline, policy, pins) | 038, 039, 055, 409, 462 (Git terminology, access-key clashes), 517 (popup and string identity, menu check); string additions in 084, 101, 106, 123, 420, 421 |
 | Rebrand, identity | 046 |
-| Encoding: UTF-8 / WTF-8 contracts, names, dialogs, titles | 052, 058, 066, 068, 069, 075, 092, 093, 100, 101, 121, 248, 256, 261, 264, 283, 289, 300, 379, 381, 397, 398, 445, 446, 453, 464, 465, 519, 520, 521, 522 |
+| Encoding: UTF-8 / WTF-8 contracts, names, dialogs, titles | 052, 058, 066, 068, 069, 075, 092, 093, 100, 101, 121, 248, 256, 261, 264, 283, 289, 300, 379, 381, 397, 398, 445, 446, 453, 464, 465, 519, 520, 521, 522, 526 |
 | Long paths, buffers | 088, 095, 097, 098, 121, 251, 259, 270, 274, 276, 280, 286, 291, 293, 295, 298, 299, 301, 304, 305, 311, 315, 380, 386, 389, 392, 468, 469, 498, 516, 518, 523 (whole-program regression suite), 524, 525 |
 | Data-loss guards (same file, links, safe replace, pack over source) | 098, 099, 103, 105, 106, 107, 119, 249, 253, 263, 268, 272, 281, 292, 294, 296, 297, 343, 390, 391, 406, 433 |
 | Archives in the core, disk cache, external archivers | 084, 095, 096, 097, 108, 109, 112, 144, 252, 260, 273, 275, 306, 308, 309, 310, 316, 317, 318, 319, 321, 325, 326, 327, 328, 329, 330, 331, 332, 333, 334, 335, 336, 337, 338, 339, 340, 349, 350, 351, 352, 353, 354, 355, 356, 357, 358, 359, 360, 361, 362, 363, 364, 365, 366, 367, 368, 369, 370, 377, 378, 382, 383, 393, 394, 395, 396, 400, 401, 402, 403, 471, 475, 478, 479, 484, 488, 492, 499, 500, 501, 502, 505, 509 |
@@ -9953,3 +9953,21 @@ a few early ones are out of sequence).
   - From backlog item `fixed-path-buffers-in-the-core-replaced-by-a-path-type`. Probe `pb525_probe.ps1` before: REFRESH,
     CONVERT, MFL, DRIVE, LISTNAME, APPEND-FAIL, PLUGLONG FAIL -> after 40 PASS / 0 FAIL; saltests 662,523; three review rounds
     (round 1: 2 MUST, round 2: 1 MUST, round 3: none above severity 3).
+- 526-lossy-code-page-fallbacks: **names were still turned into the code page in the last few places** - the "alternate streams will
+  be lost" question showed `??` and left names out (or did not come when the names could not be read), a typed command failed with a
+  COMSPEC shell in a folder with Czech or Chinese letters, a custom external packer got another file's name in its list. Now
+  names stay in UTF-8 / UTF-16 to the end (`salstreamlist.h`, `salcomspec.h`, `salshellname.h`, `salpacklist.h`), what a packer's code
+  page cannot write is refused aloud, and each of the 225 lines left with the code page is sorted in the feature's
+  `code-page-lines.tsv` (`check_lines.py`). `recommendation.md`: do not set `activeCodePage=UTF-8` now - stored passwords and old
+  files would be misread.
+  - **Traps:** "Reload Environment Variables" (on by default) replaces COMSPEC at the start, so a probe that sets it proves
+    nothing; the policy "do not run" was asked with the quoted shell and let it through; in a packer's list only file names are
+    written - the source folder and empty folders must never be a reason to refuse (both were regressions of this feature, found
+    by review); a selection of the viewer is bytes of a file, also when they are valid UTF-8 (`CTextDataObject`); `Execute()` = -1
+    fell through the switch of a question and went on.
+  - **Left:** `SalU8ToACP` still loses letters for old plug-in services (`plugin-ansi-services-interface-decision`);
+    `move-into-an-existing-folder-loses-the-folder-streams`; a packer marked "ANSI" that in fact reads UTF-8 needs
+    `$(ListUnicodeFullName)`; long shares, server links and dragged text are proven by reading only.
+  - From backlog item `lossy-code-page-fallbacks-for-icons-shares-and-streams` (merged four items). Probe `cp526_sbx.ps1` (Windows
+    Sandbox) before: 7 of 13 rows FAIL -> after 14 PASS / 0 FAIL, three negative controls; saltests 662,604; two review rounds
+    (round 1: 2 MUST, round 2: none).

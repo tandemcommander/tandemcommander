@@ -48,8 +48,8 @@
 ## Checks
 
 - `tools/check_encoding.py --strict`: TOTAL 0. `check_cp_calls.py`: OK. `check_path_buffers.py`: OK after the 5 removals.
-- `build.cmd`: BUILD SUCCEEDED. saltests: 662,590 checks, 0 failed (new: `cp526_tests.inc`).
-- `check_lines.py`: 222 lines, 222 sorted, 0 differences.
+- `build.cmd`: BUILD SUCCEEDED. saltests: 662,604 checks, 0 failed (new: `cp526_tests.inc`).
+- `check_lines.py`: 225 lines, 225 sorted, 0 differences.
 
 ## After
 
@@ -57,8 +57,10 @@
   STREAM-MANY 200 of 200 (0 before), COMSPEC runs the shell in the folder with Czech and Chinese letters, POLICY refuses,
   COMSPEC-NONE says that COMSPEC was not found, COMSPEC-LONG is refused with a message. SHARE and STREAM-ZONE as before.
 - `build.cmd full release`: BUILD SUCCEEDED.
-- By reading and unit checks only: server links (the Network plug-in is off), an archiver with a code-page list
-  (none is on the machine), the paths taken when memory is low, the drag of text, PictView's message.
+- The final build (c81ee2f94, `probe/result_after.txt`): 14 PASS, 0 FAIL, with the four PACK rows (cmd.exe as a custom packer).
+  Controls: PACK-DIR and PACK-ANSI fail at 989db5f73, PACK-EMPTY fails at a1dfa5e55. COMSPEC-LONG now says "The path
+  specified is too long".
+- By reading and unit checks only: server links (the Network plug-in is off), the paths taken when memory is low, the drag of text, PictView's message.
 
 ## Process notes
 

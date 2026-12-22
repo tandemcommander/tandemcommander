@@ -1,11 +1,22 @@
-# after build: Release_x64 of 989db5f73 (build.cmd full release), Windows Sandbox
+# after build: Release_x64 of c81ee2f94 (build.cmd full release), Windows Sandbox
 PASS STREAM: field 'pozn\u00E1mka, smile\uD83D\uDE00, \u4E2D\u6587'; copied True
 PASS STREAM-MANY: length 8998; names missing 0 of 200; copied True; end '\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D200'
 PASS STREAM-ZONE: question False; copied True
 PASS SHARE: clipboard '\\B2B7464C-1A6F-4\sd\u00EDlen\u00ED_\u4E2D\u6587\f.txt'; wanted '\\B2B7464C-1A6F-4\sd\u00EDlen\u00ED_\u4E2D\u6587\f.txt'
+PASS PACK-DIR: packer 0; list '72 65 61 64 6D 65 2E 74 78 74 0D 0A'; windows ''
+PASS PACK-NAME: packer 0; list ''; windows '[#32770 'Packer Error'] [Static 2477] System error: \u4E2D.txt: (1113) V c\u00EDlov\u00E9 v\u00EDcebajtov\u00E9 znakov\u00E9 str\u00E1nce neexistuje mapov\u00E1n\u00ED pro Unicode.  | [Button 1] OK'
+PASS PACK-EMPTY: packer 0; list '72 65 61 64 6D 65 2E 74 78 74 0D 0A'; windows ''
+PASS PACK-ANSI: packer 1; code page 1250; list 'E9 74 E9 2E 74 78 74 0D 0A'; windows ''
 PASS COMSPEC: flag file True; shell 'C:\P\\u0161el\u00ED\u010Dek \u4E2D\u6587\cmd.exe'; windows ''
 PASS LIMIT: limit 8160, wanted 8160
 PASS COMSPEC-A: flag file True; shell 'C:\P\my shell\cmd.exe'; windows ''; limit 8162
 PASS COMSPEC-NONE: flag file False; shell ''; windows '[#32770 'Error Executing Command Line'] [Static 2477] Environment variable COMSPEC was not found. | [Button 1] OK'; limit 8185
-PASS COMSPEC-LONG: flag file False; shell ''; windows '[#32770 'Error Executing Command Line'] [Static 2477] (2) Syst\u00E9m nem\u016F\u017Ee nal\u00E9zt uveden\u00FD soubor.  | [Button 1] OK'; limit 1
+PASS COMSPEC-LONG: flag file False; shell ''; windows '[#32770 'Error Executing Command Line'] [Static 2477] The path specified is too long. | [Button 1] OK'; limit 1
 PASS POLICY: flag file False; windows '[#32770 'Restrictions'] [Static 2477] This operation has been canceled due to restrictions in effect on this computer. Please contact your system administrator. | [Button 1] OK | [Button 9] Help'
+
+# negative controls: 989db5f73 (before review 1)
+FAIL PACK-DIR: packer 0; list ''; windows '[#32770 'Packer Error'] [Static 2477] System error: C:\P\\u4E2D\u6587: (1113) V c\u00EDlov\u00E9 v\u00EDcebajtov\u00E9 znakov\u00E9 str\u00E1nce neexistuje mapov\u00E1n\u00ED pro Unicode.  | [Button 1] OK'
+PASS PACK-NAME: packer 0; list ''; windows '[#32770 'Packer Error'] [Static 2477] System error: \u4E2D.txt: (1113) V c\u00EDlov\u00E9 v\u00EDcebajtov\u00E9 znakov\u00E9 str\u00E1nce neexistuje mapov\u00E1n\u00ED pro Unicode.  | [Button 1] OK'
+FAIL PACK-ANSI: packer 1; code page 1250; list 'C3 A9 74 C3 A9 2E 74 78 74 0D 0A'; windows ''
+# a1dfa5e55 (before review 2)
+FAIL PACK-EMPTY: packer 0; list ''; windows '[#32770 'Packer Error'] [Static 2477] System error: \u4E2D: (1113) V c\u00EDlov\u00E9 v\u00EDcebajtov\u00E9 znakov\u00E9 str\u00E1nce neexistuje mapov\u00E1n\u00ED pro Unicode.  | [Button 1] OK'
