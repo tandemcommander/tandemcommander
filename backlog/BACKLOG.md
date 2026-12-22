@@ -13,7 +13,7 @@ procedure: `RELEASE.md`.
 
 Last triaged: 2026-12-21
 
-Go to: [In progress](#in-progress) (1) · [Next](#next) (202) · [Decisions for the maintainer](#decisions-for-the-maintainer) (32) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (69) · [Parked](#parked) (50) · [Rejected](#rejected) (45) · [Legend](#legend)
+Go to: [In progress](#in-progress) (1) · [Next](#next) (202) · [Decisions for the maintainer](#decisions-for-the-maintainer) (32) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (71) · [Parked](#parked) (50) · [Rejected](#rejected) (45) · [Legend](#legend)
 
 ## In progress
 
@@ -445,6 +445,8 @@ Go to: [In progress](#in-progress) (1) · [Next](#next) (202) · [Decisions for 
 | [Viewer exit presses OK on the only-copy-in-temp message unread](items/viewer-exit-presses-ok-on-the-only-copy-in-temp-message/desc.md) | bug | 3 | viewer | review:515 | 2026-12-21 |
 | [Volume checks cut a path at MAX_PATH bytes before resolving reparse points](items/volume-checks-cut-a-path-at-max-path-bytes-before-resolving/desc.md) | bug | 4 | long-paths | review:519 | 2026-12-21 |
 | [Drag and drop and the shell context menu act on twin when twin. is selected](items/drag-and-drop-and-the-shell-context-menu-act-on-twin-when/desc.md) | bug | 6 | file-ops | review:523 | 2026-12-22 |
+| [Folder picker in other dialogs refuses a folder of more than 259 bytes](items/folder-picker-other-dialogs-refuses-over-259-bytes/desc.md) | bug | 4 | long-paths | leftover:524 | 2026-12-22 |
+| [Measure the RAR console program at 259 and 260 units and on long paths](items/measure-rar-console-at-259-260-units/desc.md) | tech-debt | 3 | archives | leftover:524 | 2026-12-22 |
 | [Regression suite: Ctrl+C in the tree view and an end-to-end control of the needless exact-path check](items/regression-suite-ctrl-c-in-the-tree-view-and-an-end-to-end/desc.md) | tech-debt | 2 | tooling | review:523 | 2026-12-22 |
 
 ## Parked

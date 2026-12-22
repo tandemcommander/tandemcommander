@@ -1,0 +1,81 @@
+pr524_probe (feature 524) after
+Program : D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe
+Date    : 2026-12-22 03:22; registry key existed True; ACP 1250
+
+CMP-A300   RUN    PASS        D hidden True, E hidden False; deepest file 300 units / 300 bytes; boxes 8 of 8; Hidden set True; compare: no window; attributes: no window
+CMP-A300   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+CMP-C300   RUN    PASS        D hidden True, E hidden False; deepest file 300 units / 780 bytes; boxes 8 of 8; Hidden set True; compare: no window; attributes: no window
+CMP-C300   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+CMP-E600   RUN    PASS        D hidden True, E hidden False; deepest file 601 units / 1139 bytes; boxes 8 of 8; Hidden set True; compare: no window; attributes: no window
+CMP-E600   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+CMP-SKIP   RUN    PASS        B (differs) hidden True; A (unreadable) hidden True; boxes 8 of 8; asked with Skip True; compare: [#32770 'Error'] [Static id=2477] Cannot read directory "C:\Users\pavel\AppData\Local\Temp\tc524\CMP-SKIP\L\A\*". (5) P\u0159\u00EDstup byl odep\u0159en.  | [Button id=1] &Skip | [Button id=2] Cancel
+CMP-SKIP   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+CMDL-C600  RUN    PASS        -l folder 600 units / 1696 bytes; panel: 600 units, whole True, tail '...\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D'; at the start: none; windows: no window
+CMDL-C600  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+CMDL-E600  RUN    PASS        -l folder 600 units / 1148 bytes; panel: 600 units, whole True, tail '...\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00'; at the start: none; windows: no window
+CMDL-E600  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+HAND-SHORT RUN    PASS        expect opened; handed 42 units / 42 bytes; second start ended True, its windows: none; first copy's panel: 42 units, whole True, tail '...emp\tc524\HS'; its windows: no window
+HAND-SHORT END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+HAND-C600  RUN    PASS        expect opened; handed 600 units / 1710 bytes; second start ended True, its windows: none; first copy's panel: 600 units, whole True, tail '...\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D'; its windows: no window
+HAND-C600  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+HAND-OLDRECV-C600 RUN    PASS        expect refused; handed 600 units / 1710 bytes; second start ended True, its windows: [#32770 'Tandem Commander 0.6.1 (x64)'] [Static id=2477] The path specified is too long. | [Button id=1] OK; first copy's panel: 45 units, whole False, tail '...\tc524\start'; its windows: no window
+HAND-OLDRECV-C600 END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+HAND-OLDRECV-SHORT RUN    PASS        expect opened; handed 100 units / 212 bytes; second start ended True, its windows: none; first copy's panel: 100 units, whole True, tail '...\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D'; its windows: no window
+HAND-OLDRECV-SHORT END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+HAND-OLDREQ-SHORT RUN    PASS        expect opened; handed 100 units / 212 bytes; second start ended True, its windows: none; first copy's panel: 100 units, whole True, tail '...\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D'; its windows: no window
+HAND-OLDREQ-SHORT END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+CFGC-A300  RUN    PASS        -c file 301 units; main window False; ended True; messages 1: [#32770 'Tandem Commander 0.6.1 (x64)'] [Static id=2477] The path specified is too long. | [Button id=1] OK
+HOT-C600   RUN    PASS        hot path 600 units / 1698 bytes; panel: 600 units, whole True, tail '...\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D'; windows: no window
+HOT-C600   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+HOT-SAVE-C600 SAVE   PASS        stored path 600 units, whole True; stored name 600 units; windows: no window
+HOT-SAVE-C600 END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+HOT-SAVE-C600 RUN    PASS        second start, hot path 1: panel 600 units, whole True, tail '...\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D'; windows: no window
+HOT-SAVE-C600 END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+ARC-LIST   RUN    PASS        7-Zip path set True; archive 306 units / 816 bytes; panel 306 units, in the archive True; windows: no window
+ARC-EXTRACT RUN    PASS        target 300 units / 808 bytes; in\a.txt True, b.txt True; windows: [#32770 'Copy'] [Static id=209] Copy 1 file and 1 directory from archive to | [Button id=1] OK | [Button id=2] Cancel | [Button id=9] Help
+ARC-LIST   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+ARC-COPYSELTO-SHORT RUN    PASS        target folder 44 units / 44 bytes, file 54 units; existing before ''; after: 'EDITED-524'; asked False; windows: no window; leaving: ...tic id=2477] Do you want to ignore all updated files (to abort archive update)? | [Button id=6] &Yes | [Button id=7] &No
+ARC-COPYSELTO-SHORT END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+ARC-COPYSELTO-A250 RUN    PASS        target folder 250 units / 250 bytes, file 260 units; existing before ''; after: 'EDITED-524'; asked False; windows: no window; leaving: ...tic id=2477] Do you want to ignore all updated files (to abort archive update)? | [Button id=6] &Yes | [Button id=7] &No
+ARC-COPYSELTO-A250 END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+ARC-COPYSELTO-C300 RUN    PASS        target folder 300 units / 810 bytes, file 310 units; existing before ''; after: 'EDITED-524'; asked False; windows: no window; leaving: ...tic id=2477] Do you want to ignore all updated files (to abort archive update)? | [Button id=6] &Yes | [Button id=7] &No
+ARC-COPYSELTO-C300 END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+ARC-COPYSELTO-EXIST RUN    PASS        target folder 300 units / 810 bytes, file 310 units; existing before 'OLD-524'; after: 'EDITED-524'; asked True; windows: ...u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\sub\e.txt" already exists. Do you want to replace it? | [Button id=6] &Yes | [Button id=7] &No; leaving: ...tic id=2477] Do you want to ignore all updated files (to abort archive update)? | [Button id=6] &Yes | [Button id=7] &No
+ARC-COPYSELTO-EXIST END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+ARC-COPYSELTO-KEEP RUN    PASS        target folder 300 units / 810 bytes, file 310 units; existing before 'OLD-524'; after: 'OLD-524'; asked True; windows: ...u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\sub\e.txt" already exists. Do you want to replace it? | [Button id=6] &Yes | [Button id=7] &No; leaving: ...tic id=2477] Do you want to ignore all updated files (to abort archive update)? | [Button id=6] &Yes | [Button id=7] &No
+ARC-COPYSELTO-KEEP END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+UM-LISTFIRST RUN    PASS        first item 305 units / 817 bytes; out 465 units; windows: no window
+UM-LISTFIRST END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+UM-INITDIR RUN    PASS        initial folder 230 units / 602 bytes; cmd reports 230 units, whole True, tail '...\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D'; windows: no window
+UM-INITDIR END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+UM-INITDIR-SHORT0 RUN    PASS        initial folder 300 units; cmd reports 58 units '...\Temp\tc524\UMS0\838C~1\B626~1'; marker seen there True; windows: no window
+UM-INITDIR-SHORT0 END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+UM-INITDIR-SHORT1 RUN    PASS        initial folder 300 units; cmd reports 58 units '...\Temp\tc524\UMS1\838C~1\B626~1'; marker seen there True; windows: no window
+UM-INITDIR-SHORT1 END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+UM-INITDIR-NOFIT RUN    PASS        initial folder 304 units (8.3 components); output none; windows: [#32770 'Error'] [Static id=2477] Cannot finish operation because of too long name. | [Button id=1] OK
+UM-INITDIR-NOFIT END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+UM-ARGS-CJK RUN    PASS        arguments 12138 units / 36138 bytes; output 12000 units, equal True; windows: no window
+UM-ARGS-CJK END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+UM-KEEP-SAVE SAVE   PASS        saved True; arguments kept True, initial folder kept True (300 units), icon kept True; windows: no window
+UM-KEEP-SAVE END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+RESCUE-SHORT RUN    PASS        rescue path 50 units / 50 bytes; panel: 50 units, whole True, tail '...4\docs_short'; windows: no window
+RESCUE-SHORT END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+RESCUE-LONG RUN    PASS        rescue path 240 units / 640 bytes; panel: 240 units, whole True, tail '...\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D'; windows: no window
+RESCUE-LONG END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+RESCUE-CFG300 RUN    PASS        rescue path 300 units / 810 bytes; panel: 300 units, whole True, tail '...\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D'; windows: no window
+RESCUE-CFG300-SAVE SAVE   PASS        stored after Save: 300 units, unchanged True; 'My Docs' 0; windows: no window
+RESCUE-CFG300 END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+RESCUE-PAGE-SHOWN RUN    PASS        configured 300 units / 810 bytes; the field shows 300 units, whole True
+RESCUE-PAGE END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+RESCUE-PAGE-TYPED SAVED  PASS        typed 400 units / 1110 bytes; the registry after the exit: 400 units, whole True; 'My Docs' 0; windows: no window
+ELB-ARC-259B RUN    PASS        typed 119 units / 259 bytes; F2 shows 119 units (True); after Enter stored 119 units (True); windows: no window
+ELB-ARC-259B END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+ELB-ARC-CJK259 RUN    PASS        typed 259 units / 771 bytes; F2 shows 259 units (True); after Enter stored 259 units (True); windows: no window
+ELB-ARC-CJK259 END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+ELB-UM-SHORT END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+ELB-UM-SHORT SAVED  PASS        typed 13 units / 13 bytes; edit still open after Enter False; the list then held 13 units (whole True); the registry after the exit: 13 units, whole True; windows: no window / after OK: no window; dialog still open False; registry before the exit 10
+ELB-UM-CJK259 END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+ELB-UM-CJK259 SAVED  PASS        typed 259 units / 777 bytes; edit still open after Enter False; the list then held 259 units (whole True); the registry after the exit: 259 units, whole True; windows: no window / after OK: no window; dialog still open False; registry before the exit 10
+Registry: restored; identical=True; SHA-256 before 00D5C69D791DF47F84F3575CCEA497DFF1419B102E158F17E3140DE46F1FA385 / after 00D5C69D791DF47F84F3575CCEA497DFF1419B102E158F17E3140DE46F1FA385
+
+Rows: PASS 74, FAIL 0, NOT DRIVEN 0. Left running: 0; fixture removed: True; registry restored+identical: True

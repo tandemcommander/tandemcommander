@@ -327,3 +327,17 @@ Every END row PASS (no crash, no report); registry restored identical every run.
   closed the dialog; and UM-KEEP-SAVE passed even when nothing was saved (an unsaved menu "keeps" its
   texts). The seed has a folder now, a control row ELB-UM-SHORT proves the route, and UM-KEEP-SAVE
   checks that the save wrote a value it had removed.
+
+### T031-T033 - checks
+
+- `python tools/check_encoding.py --strict`: TOTAL 0; `python tools/check_cp_calls.py`: OK.
+- `build.cmd` (Debug x64): BUILD SUCCEEDED; no UI string, menu or dialog resource changed (T032: no
+  translation refresh needed - `git diff main -- src/lang translations` is empty).
+- saltests: 662,438 checks, 0 failed.
+- The whole probe on the new build (`-OldExe` = main 66a4223ab with the picker seam, for the mixed-version
+  hand-over rows), hidden desktop: `probe/result_after.txt` - 74 PASS / 0 FAIL / 0 NOT DRIVEN, nothing left
+  running, fixture removed, registry restored identical. Every row that failed before (T002 and each
+  part's negative control) passes.
+- T033: Inbox items `measure-rar-console-at-259-260-units` (RAR's rule measured by a person-installed
+  Rar.exe) and `folder-picker-other-dialogs-refuses-over-259-bytes` (the picker's other callers keep
+  MAX_PATH bytes; the plug-in route is interface) - both `leftover:524`.

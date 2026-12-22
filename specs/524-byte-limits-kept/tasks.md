@@ -75,9 +75,9 @@
 
 ## Phase 11: Polish
 
-- [ ] T031 Encoding guard, build (`build.cmd`, `full` if strings changed), saltests, the probe after (`result_after.txt`)
-- [ ] T032 Translations (stop-rules §2.13) if a UI string was added
-- [ ] T033 Inbox item: measure RAR's console program at 259/260 units and long paths (leftover:524)
+- [X] T031 Encoding guard, build (`build.cmd`, `full` if strings changed), saltests, the probe after (`result_after.txt`)
+- [X] T032 Translations (stop-rules §2.13) if a UI string was added
+- [X] T033 Inbox item: measure RAR's console program at 259/260 units and long paths (leftover:524)
 - [ ] T034 Records: fix-log, FEATURE-HISTORY, CHANGELOG, closing report
 
 ## Dependencies
