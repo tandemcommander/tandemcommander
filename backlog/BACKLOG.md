@@ -13,13 +13,12 @@ procedure: `RELEASE.md`.
 
 Last triaged: 2026-12-21
 
-Go to: [In progress](#in-progress) (1) · [Next](#next) (192) · [Decisions for the maintainer](#decisions-for-the-maintainer) (32) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (91) · [Parked](#parked) (50) · [Rejected](#rejected) (45) · [Legend](#legend)
+Go to: [In progress](#in-progress) (0) · [Next](#next) (192) · [Decisions for the maintainer](#decisions-for-the-maintainer) (32) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (91) · [Parked](#parked) (50) · [Rejected](#rejected) (45) · [Legend](#legend)
 
 ## In progress
 
 | # | Item | Type | Sev | Area | Feature |
 |---|---|---|---|---|---|
-| 1 | [Managed installs: notify-only updates, no MSI self-update, no silent downgrade](items/enterprise-decide-update-defaults-and-support-window/desc.md) | improvement | 4 | enterprise | 534 |
 
 ## Next
 

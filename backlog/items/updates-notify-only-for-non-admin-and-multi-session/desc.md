@@ -7,12 +7,12 @@ area: enterprise
 source: manual
 who: agent
 created: 2026-12-13
-updated: 2026-12-22
+updated: 2026-12-23
 verified: -
 effort: S
 feature: -
 related: []
-depends-on: [enterprise-decide-update-defaults-and-support-window]
+depends-on: []
 reason: -
 ---
 
@@ -38,3 +38,4 @@ Without any policy: a per-machine install used by a non-administrator, or any in
 - 2026-12-13 — depends-on restored: recorded as related by mistake at creation (feature 470)
 - 2026-12-13 — moved to Next
 - 2026-12-22 — feature 534 did what this item expects (notify only for both conditions, probe notify534_probe.ps1); its run or the maintainer closes it
+- 2026-12-23 — dependency enterprise-decide-update-defaults-and-support-window done in feature 534

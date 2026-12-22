@@ -38,7 +38,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 | Plug-in interface 107/108/109/110/111/112/113, closing for an update (Restart Manager) | 080, 088, 118, 121, 245, 428, 432, 449, 527, 528 |
 | Git Client plug-in (window, Git engine, operations, Undo, LFS, progress window, New Tab page, sidebar, repository lock, tab order and drag) | 449, 451, 452, 455, 457, 458, 459, 460, 461, 462, 463, 466, 483, 503, 504, 507, 508, 510 |
 | WebView2 viewers (Markdown, Code) | 081, 085, 262, 314, 408, 424, 430, 450, 497 |
-| Privacy and security | 083, 085, 086, 090, 123, 420, 421, 422, 467, 473, 495, 533 |
+| Privacy and security | 083, 085, 086, 090, 123, 420, 421, 422, 467, 473, 495, 533, 534 |
 | FTP / SFTP | 051, 056, 085, 090, 094, 099, 116, 121, 258, 269, 277, 279, 288, 303, 323, 341, 345, 347, 348, 384, 385, 410, 476, 477, 487, 529, 531, 532 |
 | PictView | 105, 111, 120, 267, 427, 440, 485, 511 |
 | Undelete | 114, 115, 148, 324, 489, 491, 506 |
@@ -46,7 +46,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 | Crash reporting, antivirus findings | 077, 079 |
 | Cloud status icons | 058, 059 |
 | Panel Tree view (Alt+1: tree rows, root, empty-folder look, refresh pause, twins) | 454 |
-| User-facing features (Command Shell, panel tabs, new version check, quick search filter, settings import, network drive names, UNC share lists) | 071, 078, 123, 244, 245, 246, 284, 285, 312, 313, 346, 372, 373, 374, 375, 376, 404, 405, 407, 413, 416, 417, 418, 420, 421, 422, 423, 425, 431, 442, 444, 448, 454, 512 |
+| User-facing features (Command Shell, panel tabs, new version check, quick search filter, settings import, network drive names, UNC share lists) | 071, 078, 123, 244, 245, 246, 284, 285, 312, 313, 346, 372, 373, 374, 375, 376, 404, 405, 407, 413, 416, 417, 418, 420, 421, 422, 423, 425, 431, 442, 444, 448, 454, 512, 534 |
 
 ## Feature notes
 
@@ -10070,3 +10070,17 @@ a few early ones are out of sequence).
   - The policy names no version numbers but one dated example, so a release does not make it stale. Limit: private reporting is a repository
     setting the maintainer switches on; until then the policy names a public issue without details.
   - From backlog item `security-policy-and-private-vulnerability-reporting`. `test_release.py` 53 OK; two reviews, 1 MUST in the first.
+- 534-managed-update-defaults: **managed installations downloaded and offered updates their users cannot install, and an older installer
+  silently replaced a newer version** - now an all-users installation used by a standard user, and every installation on a multi-session
+  host, is only told about a new version (no download, no plan, no installer start; the window and the About box link the release notes),
+  and the installer ends with exit code 1 where a newer version of the same kind is installed.
+  - One decision place, `UpdiDecideNotifyOnly` (`src/updinstall.cpp`): a policy overrides the default there; an MSI install must be
+    recognised there *before* the `_is1` entry counts and never updates itself (`contracts/managed-updates.md`). Neither exists yet.
+  - Administrator = the Administrators group anywhere in the token, also deny-only (UAC); a failed query = notify only. `VER_SUITE_TERMINAL`
+    is set on every Windows with Remote Desktop: only without `VER_SUITE_SINGLEUSERTS` is it a session host.
+  - The downgrade check reads the entry of the run's own install mode (`HKA`); an entry whose program is gone does not refuse. Installers up
+    to 0.6.1 do not have it.
+  - Traps: DeepL's quota was used up - merge without the network and pins (as 531); string id 14100 still has the old crash reporter's text in
+    the switched-off languages, pinned there too.
+  - From backlog item `enterprise-decide-update-defaults-and-support-window`. Probes `downgrade534_probe.ps1` (a silent downgrade went through
+    -> 0 FAIL), `notify534_probe.ps1` 25 PASS; one refute-first review, no MUST (the probe on `main`: 10 FAIL).

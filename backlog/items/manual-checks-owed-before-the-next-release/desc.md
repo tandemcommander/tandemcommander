@@ -7,7 +7,7 @@ area: build-release
 source: manual
 who: person
 created: 2026-11-06
-updated: 2026-12-22
+updated: 2026-12-23
 verified: -
 effort: M
 feature: -
@@ -318,6 +318,7 @@ still shows a few "too long path name" boxes (Inbox `registry-editor-shows-up-to
 - [ ] SFTP login with a second factor and saved passwords (feature 531): (1) a real SSH server that asks for a one-time code (e.g. OpenSSH with `pam_google_authenticator`), once with a saved password and once with a key: connect - expected: the saved password is sent only for the password, the code is asked in a window that names the server, typed with a real keyboard, and the panel opens; upload and download work; a second connection asks for a new code; nothing typed there is saved. (2) Leave the question open and close the program, then once more and sign out of Windows - expected: no crash and no hang. (3) The portable edition with a saved FTP and SFTP password and no Master Password: move the folder to another computer - expected: the passwords still work. (4) Read the new texts in German, French, Spanish, Dutch, Hungarian, Romanian and Slovak: the login question, the refused login, *Windows cannot protect the password*, and the note beside *Save password* in FTP Connect.
 - [ ] New zlib, SQLite and libssh2 (feature 532): (1) with Google Drive for desktop signed in, open its folder in a panel - expected: the overlay icons (synced, shared) as before. (2) Connect with SFTP to a real SSH server, by password and by key, copy a large file there and back - expected: as before, identical. (3) With the Docker server `tandem-sftp` running: the key login harness in `src/plugins/sftp/test/` - expected: 0 failed (feature 532)
 - [ ] Switch private vulnerability reporting on (repository Settings, Advanced Security, Private vulnerability reporting: Enable; also a step of `github-repo-housekeeping-091-083`), then open the private report form linked from `SECURITY.md` with an account that is not the maintainer's: the form opens and shows the policy. Do this soon after the push, not only before the release: until then the policy sends reporters to a public issue without details. Optional: `/.well-known/security.txt` on tandemcommander.org pointing to `SECURITY.md` (feature 533)
+- [ ] Managed installations (feature 534): (1) no downgrade for all users: install the new version for all users, then run an installer built with a lower version, once with a double click (all users, UAC confirmed) and once from an elevated prompt with `/VERYSILENT /ALLUSERS /LOG=...` - expected: the message names both versions / no window and exit code 1, the log says `Feature 534: refused`, the installed version still starts. (2) A real standard user (not in Administrators) starts that all-users installation while a newer version is announced - expected: the notification says the administrator installs new versions and offers only Release notes, Remind Me Later and Skip This Version; nothing appears in `%LOCALAPPDATA%\Tandem Commander\Updates`. (3) The same as an administrator on a Windows Server with the Remote Desktop Session Host role, or on Windows Enterprise multi-session; on a server without that role the download is offered as before. Not driven (elevation, a second account and a server; the probes set these facts through Debug seams).
 
 ## Log
 
@@ -431,3 +432,4 @@ still shows a few "too long path name" boxes (Inbox `registry-editor-shows-up-to
 - 2026-12-22 — feature 532: 1 check of the new zlib, SQLite and libssh2 appended
 - 2026-12-22 — edited Steps
 - 2026-12-22 — feature 533: 1 step appended (private vulnerability reporting on, the form opens)
+- 2026-12-23 — feature 534: 1 check of managed installations and the downgrade refusal appended

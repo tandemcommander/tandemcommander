@@ -64,3 +64,11 @@ The installer's own message is in `[CustomMessages]` for the eight languages.
   real session host. The probes set those facts through the Debug seam.
 
 ## Review
+
+1. Refute-first review of afcfa72aa (2026-12-23): **no MUST, no SHOULD**, 5 NOTE. It built `main` and ran the feature's probe on it:
+   10 FAIL (with only the administrator control passing), so the probe detects the defect; `build.cmd portable` succeeded too.
+   - README table row said "Any" for a session host, an unpacked copy still links the browser download: worded exactly now.
+   - `TC_UPDATE_PROBE_HOST` added to the seam list of `architecture/12-project-reference.md`.
+   - Person checks and the changelog text: recorded at closing.
+   - `-Captures` can give an incomplete picture (PrintWindow; the unchanged form on `main` does it too): captures are for looking at,
+     no row judges them.

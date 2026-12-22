@@ -73,7 +73,7 @@ What an administrator can rely on, without setting anything (after 0.6.1):
 | For all users, the user is a member of Administrators | downloaded and offered (the user's setting decides) |
 | For all users, the user is not an administrator | only announced; the program downloads and offers nothing |
 | For the current user only | downloaded and offered (the user's setting decides) |
-| Any, on a Remote Desktop Session Host or Windows Enterprise multi-session | only announced, for administrators too |
+| Any installation made by the installer, on a Remote Desktop Session Host or Windows Enterprise multi-session | only announced, for administrators too |
 
 - Where a new version is only announced, the window says that the computer's administrator installs it and links the release notes. The user cannot change that; *When a new version is found* is disabled. Update such computers with the unattended installation above or with winget.
 - To switch the announcement off as well, clear *Check for a new version of Tandem Commander at start-up* (*Options → Configuration → General*). It is a setting of each user; there is no Group Policy setting for it yet.

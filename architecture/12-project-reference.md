@@ -245,7 +245,8 @@ Alternative scripts in `src\vcxproj\`: `build.cmd` (simple), `rebuild.cmd` (inte
     start activates the running instance and the switch has no effect.
   - Debug-only probe seams (absent from Release): `TC_UPDATECHECK_URL` (also the download, loopback),
     `TC_UPDATECHECK_PRETEND_VERSION`, `TC_UPDATE_PROBE_UNINSTALL`, `TC_UPDATE_PROBE_RUNLOG`,
-    `TC_UPDATE_PROBE_NORESTART`, `TC_UPDATE_PROBE_METERED`; probes in
+    `TC_UPDATE_PROBE_NORESTART`, `TC_UPDATE_PROBE_METERED`,
+    `TC_UPDATE_PROBE_HOST` (534); probes in
     `specs/420-auto-update-install/probe/`.
 
 ## Compiler Recommendation
