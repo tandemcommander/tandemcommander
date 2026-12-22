@@ -1,16 +1,16 @@
 ---
 title: FTP and Renamer refuse long local paths and names
 type: improvement
-status: open
+status: in-progress
 severity: 3
 area: ftp
 source: manual
 who: agent
 created: 2026-10-20
-updated: 2026-12-20
-verified: -
+updated: 2026-12-22
+verified: 2026-12-22 9234eae93
 effort: L
-feature: -
+feature: 529
 related: [renamer-long-new-name-limits, renamer-the-new-name-field-holds-only-519-bytes-of-a-typed]
 depends-on: []
 reason: -
@@ -115,3 +115,5 @@ check how `GetValue` behaves then before raising the size.
 - 2026-12-20 — merged with renamer-long-new-name-limits, renamer-the-new-name-field-holds-only-519-bytes-of-a-typed to save runs (maintainer 2026-12-20)
 - 2026-12-20 — merge note
 - 2026-12-20 — maintainer decisions 2026-12-20: never split, ten attempts
+- 2026-12-22 — verified at 9234eae93: still present at 9234eae93: ftp529 probe 5 PASS / 16 FAIL (down/up/move with local folders of 300-3000 chars: 0 files); Renamer long new name refused (ren529 probe)
+- 2026-12-22 — run started, feature 529
