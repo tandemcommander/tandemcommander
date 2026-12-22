@@ -3107,6 +3107,12 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
                 activePanel->StoreSelection(); // save selection for Restore Selection command
 
                 CUserMenuAdvancedData userMenuAdvancedData;
+                if (!userMenuAdvancedData.IsGood()) // feature 524: its values are on the heap
+                {
+                    SalMessageBox(HWindow, GetErrorText(ERROR_NOT_ENOUGH_MEMORY), LoadStr(IDS_ERRORTITLE),
+                                  MB_OK | MB_ICONEXCLAMATION);
+                    return 0;
+                }
 
                 char* list = userMenuAdvancedData.ListOfSelNames;
                 char* listEnd = list + USRMNUARGS_MAXLEN - 1;
@@ -3229,11 +3235,11 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
                 userMenuAdvancedData.FullPathLeftTooLong = FALSE;
                 userMenuAdvancedData.FullPathRightTooLong = FALSE;
                 if (LeftPanel->Is(ptDisk))
-                    userMenuAdvancedData.FullPathLeftTooLong = !SalUMPathWithBackslash(LeftPanel->GetPath(), userMenuAdvancedData.FullPathLeft, MAX_PATH);
+                    userMenuAdvancedData.FullPathLeftTooLong = !SalUMPathWithBackslash(LeftPanel->GetPath(), userMenuAdvancedData.FullPathLeft, UM_ADV_PATH_SIZE);
                 else
                     userMenuAdvancedData.FullPathLeft[0] = 0;
                 if (RightPanel->Is(ptDisk))
-                    userMenuAdvancedData.FullPathRightTooLong = !SalUMPathWithBackslash(RightPanel->GetPath(), userMenuAdvancedData.FullPathRight, MAX_PATH);
+                    userMenuAdvancedData.FullPathRightTooLong = !SalUMPathWithBackslash(RightPanel->GetPath(), userMenuAdvancedData.FullPathRight, UM_ADV_PATH_SIZE);
                 else
                     userMenuAdvancedData.FullPathRight[0] = 0;
                 userMenuAdvancedData.FullPathInactive = (activePanel == LeftPanel) ? userMenuAdvancedData.FullPathRight : userMenuAdvancedData.FullPathLeft;
@@ -3337,11 +3343,11 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
                 userMenuAdvancedData.CompareName1TooLong = FALSE;
                 userMenuAdvancedData.CompareName2TooLong = FALSE;
                 if (f1 != NULL)
-                    userMenuAdvancedData.CompareName1TooLong = !SalUMJoinWhole(activePanel->GetPath(), f1->Name, userMenuAdvancedData.CompareName1, MAX_PATH);
+                    userMenuAdvancedData.CompareName1TooLong = !SalUMJoinWhole(activePanel->GetPath(), f1->Name, userMenuAdvancedData.CompareName1, UM_ADV_PATH_SIZE);
                 if (f2 != NULL)
                 {
                     userMenuAdvancedData.CompareName2TooLong = !SalUMJoinWhole((f2FromInactPanel ? inactivePanel : activePanel)->GetPath(),
-                                                                                f2->Name, userMenuAdvancedData.CompareName2, MAX_PATH);
+                                                                                f2->Name, userMenuAdvancedData.CompareName2, UM_ADV_PATH_SIZE);
                     // a name only guessed (the same name in the other panel, not chosen by the user) that
                     // does not fit is no match: the dialog asks for it, as before (review of 280)
                     if (userMenuAdvancedData.CompareName2TooLong && f2Guessed)

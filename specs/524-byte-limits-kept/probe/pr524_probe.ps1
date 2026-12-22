@@ -22,6 +22,13 @@
                           name 300 units: PASS = the command ran with both names whole
       UM-INITDIR          a User Menu item whose initial folder is 200 CJK letters (206+ units, 600+
                           bytes): PASS = "cmd /c cd" reports that folder
+      UM-INITDIR-SHORT0/1 an initial folder of 300 CJK units, direct (0) / through the batch file (1):
+                          PASS = the command runs in its short (8.3) form (a marker file is seen there)
+      UM-INITDIR-NOFIT    an initial folder of 300 units whose short form is as long: PASS = "too long
+                          name" and nothing runs
+      UM-ARGS-CJK         arguments of 12,000 CJK letters (over the old 32,772 bytes): PASS = run whole
+      UM-KEEP-SAVE        long arguments, initial folder and icon file: PASS = Save configuration
+                          stores them unchanged, no message
       RESCUE-SHORT / RESCUE-LONG  the rescue path "Documents" (Debug seam TC_PROBE_MYDOCS_FILE) with a
                           Documents folder of 200 CJK letters: PASS = the whole folder (before: a root)
       ELB-ARC-259B        Archivers autoconfiguration (685): a folder of 259 UTF-8 bytes typed into the
@@ -399,14 +406,27 @@ function Arc-Rows {
 }
 
 # ---- User Menu ------------------------------------------------------------------------------------
-function Seed-UserMenu([string]$Args1, [string]$InitDir) {
+function Seed-UserMenu([string]$Args1, [string]$InitDir, [int]$Shell = 0, [string]$Icon = '', [string]$Command = 'cmd.exe') {
     [Microsoft.Win32.Registry]::CurrentUser.DeleteSubKeyTree($UmKey, $false)
     $k = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey($UmKey + '\1')
-    $k.SetValue('Item Name', 'tc524 item', 'String'); $k.SetValue('Command', 'cmd.exe', 'String')
+    $k.SetValue('Item Name', 'tc524 item', 'String'); $k.SetValue('Command', $Command, 'String')
     $k.SetValue('Arguments', $Args1, 'String'); $k.SetValue('Initial Directory', $InitDir, 'String')
-    $k.SetValue('Execute Through Shell', 0, 'DWord'); $k.SetValue('Close Shell Window', 1, 'DWord'); $k.SetValue('Open Shell Window', 0, 'DWord')
-    $k.SetValue('Icon', '', 'String'); $k.SetValue('Type', 0, 'DWord'); $k.SetValue('Show In Toolbar', 0, 'DWord')
+    $k.SetValue('Execute Through Shell', $Shell, 'DWord'); $k.SetValue('Close Shell Window', 1, 'DWord'); $k.SetValue('Open Shell Window', 0, 'DWord')
+    $k.SetValue('Icon', $Icon, 'String'); $k.SetValue('Type', 0, 'DWord'); $k.SetValue('Show In Toolbar', 0, 'DWord')
     $k.Close()
+}
+function Um-Get([string]$name) {
+    $k = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey($UmKey + '\1')
+    if ($null -eq $k) { return $null }
+    try { return $k.GetValue($name, $null, 'DoNotExpandEnvironmentNames') } finally { $k.Close() }
+}
+# a folder longer than 259 units whose short form is as long (8-letter components): Windows cannot
+# make it a current folder in any form
+function Deep83([string]$Base, [int]$units) {
+    $p = $Base
+    while ($p.Length -lt $units) { $p += '\aaaaaaaa' }
+    [void][IO.Directory]::CreateDirectory($LP + $p)
+    return $p
 }
 function Read-Out([string]$f) {
     if (-not [IO.File]::Exists($LP + $f)) { return $null }
@@ -452,6 +472,70 @@ function Um-Rows {
         $ok = ($null -ne $got) -and (Same-Loc $got $init)
         Row 'UM-INITDIR' 'RUN' (V $ok) ("initial folder {0} units / {1} bytes; cmd reports {2}; windows: {3}" -f $init.Length, (U8Len $init), $(if ($null -eq $got) { 'nothing' } else { Desc-Loc $got $init }), (Tail (Msgs $r) 160))
         if ([IO.File]::Exists($LP + $out)) { [IO.File]::Delete($LP + $out) }
+    }
+    # an initial folder longer than a current folder can be (300 units): the command runs in its short
+    # (8.3) form - the same folder (a marker file in it is seen from the reported folder); direct (0) and
+    # through the batch file (1)
+    foreach ($shell in @(0, 1)) {
+        $case = 'UM-INITDIR-SHORT' + $shell
+        Run-Row $case {
+            $init = Deep ($Root + '\UMS' + $shell) 'C' 300
+            [IO.File]::WriteAllText($LP + "$init\m524.mark", 'm')
+            Seed-UserMenu ('/u /c cd>"' + $out + '"') $init $shell
+            $id = Start-LR $StartDir $StartDir; $script:RowId = $id
+            [void](Serve $id 5)
+            Post-Cmd (Get-Main $id) 3000
+            $r = Serve $id 25
+            $got = Wait-Out $out 8
+            $ok = ($null -ne $got) -and $got.Length -le 259 -and [IO.File]::Exists($LP + $got.TrimEnd('\') + '\m524.mark')
+            Row $case 'RUN' (V $ok) ("initial folder {0} units; cmd reports {1}; marker seen there {2}; windows: {3}" -f $init.Length, $(if ($null -eq $got) { 'nothing' } else { '' + $got.Length + " units '" + (Tail $got 30) + "'" }), $(if ($null -eq $got) { $false } else { [IO.File]::Exists($LP + $got.TrimEnd('\') + '\m524.mark') }), (Tail (Msgs $r) 160))
+            if ([IO.File]::Exists($LP + $out)) { [IO.File]::Delete($LP + $out) }
+        }
+    }
+    # an initial folder of 300 units whose short form is as long: "too long name", nothing runs
+    Run-Row 'UM-INITDIR-NOFIT' {
+        $init = Deep83 ($Root + '\UMN') 300
+        Seed-UserMenu ('/u /c cd>"' + $out + '"') $init
+        $id = Start-LR $StartDir $StartDir; $script:RowId = $id
+        [void](Serve $id 5)
+        Post-Cmd (Get-Main $id) 3000
+        $r = Serve $id 15
+        $got = Wait-Out $out 4
+        $ok = ($null -eq $got) -and ((Msgs $r) -match 'too long')
+        Row 'UM-INITDIR-NOFIT' 'RUN' (V $ok) ("initial folder {0} units (8.3 components); output {1}; windows: {2}" -f $init.Length, $(if ($null -eq $got) { 'none' } else { $got }), (Tail (Msgs $r) 160))
+        if ([IO.File]::Exists($LP + $out)) { [IO.File]::Delete($LP + $out) }
+    }
+    # arguments of 12,000 CJK letters (36,000+ bytes - over the old 32,772-byte buffer, under the
+    # command line's 32,767 units; cmd.exe takes only 8,191, so Windows PowerShell writes them out):
+    # loaded and run whole
+    Run-Row 'UM-ARGS-CJK' {
+        $text = $Cjk * 12000
+        $a = "-NoProfile -NonInteractive -Command Set-Content -LiteralPath '" + $out + "' -Encoding UTF8 -Value '" + $text + "'"
+        Seed-UserMenu $a '' 0 '' 'powershell.exe'
+        $id = Start-LR $StartDir $StartDir; $script:RowId = $id
+        [void](Serve $id 5)
+        Post-Cmd (Get-Main $id) 3000
+        $r = Serve $id 25
+        $got = Wait-Out $out 20
+        if ($null -ne $got) { $got = $got.TrimStart([char]0xFEFF) }
+        # a build that lost the arguments started an interactive PowerShell on the hidden desktop: end it
+        foreach ($c in @(Get-CimInstance Win32_Process -Filter ("ParentProcessId=" + $id))) { Stop-Process -Id $c.ProcessId -Force -ErrorAction SilentlyContinue }
+        $ok = ($null -ne $got) -and ($got -ceq $text)
+        Row 'UM-ARGS-CJK' 'RUN' (V $ok) ("arguments {0} units / {1} bytes; output {2}; windows: {3}" -f $a.Length, (U8Len $a), $(if ($null -eq $got) { 'missing' } else { '' + $got.Length + ' units, equal ' + ($got -ceq $text) }), (Tail (Msgs $r) 160))
+        if ([IO.File]::Exists($LP + $out)) { [IO.File]::Delete($LP + $out) }
+    }
+    # long arguments, initial folder and icon file survive Save configuration (687) unchanged
+    Run-Row 'UM-KEEP-SAVE' {
+        $dir = Deep ($Root + '\UMK') 'C' 300
+        $a = '/c echo ' + ($Cjk * 12000); $icon = "$dir\x.ico,0"
+        Seed-UserMenu $a $dir 0 $icon
+        $id = Start-LR $StartDir $StartDir; $script:RowId = $id
+        [void](Serve $id 5)
+        Post-Cmd (Get-Main $id) 687   # CM_SAVECONFIG
+        $r = Serve $id 10
+        $ga = Um-Get 'Arguments'; $gi = Um-Get 'Initial Directory'; $gc = Um-Get 'Icon'
+        $ok = ($ga -ceq $a) -and ($gi -ceq $dir) -and ($gc -ceq $icon) -and ((Msgs $r) -eq 'no window')
+        Row 'UM-KEEP-SAVE' 'SAVE' (V $ok) ("arguments kept {0}, initial folder kept {1} ({2} units), icon kept {3}; windows: {4}" -f ($ga -ceq $a), ($gi -ceq $dir), $dir.Length, ($gc -ceq $icon), (Tail (Msgs $r) 160))
     }
 }
 

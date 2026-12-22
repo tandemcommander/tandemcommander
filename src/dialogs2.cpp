@@ -1223,21 +1223,19 @@ CCompareArgsDlg::CCompareArgsDlg(HWND parent, BOOL comparingFiles, char* compare
 void CCompareArgsDlg::Validate(CTransferInfo& ti)
 {
     // feature 389: both names whole before anything else - Transfer read them cut at 259 bytes and
-    // the command was started with other names
-    if (!DlgItemTextFitsU8(HWindow, IDE_UMC_NAME1, &ti, MAX_PATH) ||
-        !DlgItemTextFitsU8(HWindow, IDE_UMC_NAME2, &ti, MAX_PATH))
+    // the command was started with other names; feature 524: any Windows path (UM_ADV_PATH_SIZE, the
+    // fields take SAL_MAX_PATH_W - 1 UTF-16 units) - they were 259 bytes
+    if (!DlgItemTextFitsU8(HWindow, IDE_UMC_NAME1, &ti, UM_ADV_PATH_SIZE) ||
+        !DlgItemTextFitsU8(HWindow, IDE_UMC_NAME2, &ti, UM_ADV_PATH_SIZE))
         return;
-    char buf[MAX_PATH];
-    ti.EditLine(IDE_UMC_NAME1, buf, MAX_PATH);
-    if (buf[0] == 0)
+    if (GetWindowTextLengthW(GetDlgItem(HWindow, IDE_UMC_NAME1)) == 0)
     {
         SalMessageBox(HWindow, LoadStr(IDS_FF_EMPTYSTRING), LoadStr(IDS_ERRORTITLE),
                       MB_OK | MB_ICONEXCLAMATION);
         ti.ErrorOn(IDE_UMC_NAME1);
         return;
     }
-    ti.EditLine(IDE_UMC_NAME2, buf, MAX_PATH);
-    if (buf[0] == 0)
+    if (GetWindowTextLengthW(GetDlgItem(HWindow, IDE_UMC_NAME2)) == 0)
     {
         SalMessageBox(HWindow, LoadStr(IDS_FF_EMPTYSTRING), LoadStr(IDS_ERRORTITLE),
                       MB_OK | MB_ICONEXCLAMATION);
@@ -1248,8 +1246,13 @@ void CCompareArgsDlg::Validate(CTransferInfo& ti)
 
 void CCompareArgsDlg::Transfer(CTransferInfo& ti)
 {
-    ti.EditLine(IDE_UMC_NAME1, CompareName1, MAX_PATH);
-    ti.EditLine(IDE_UMC_NAME2, CompareName2, MAX_PATH);
+    ti.EditLine(IDE_UMC_NAME1, CompareName1, UM_ADV_PATH_SIZE); // feature 524: the buffers of CUserMenuAdvancedData
+    ti.EditLine(IDE_UMC_NAME2, CompareName2, UM_ADV_PATH_SIZE);
+    if (ti.Type == ttDataToWindow) // a path as Windows counts it (EditLine set the buffer's bytes as units)
+    {
+        SendDlgItemMessageW(HWindow, IDE_UMC_NAME1, EM_LIMITTEXT, SAL_MAX_PATH_W - 1, 0);
+        SendDlgItemMessageW(HWindow, IDE_UMC_NAME2, EM_LIMITTEXT, SAL_MAX_PATH_W - 1, 0);
+    }
 
     int c = !*CnfrmShowNamesToCompare;
     ti.CheckBox(IDC_UMC_SHOWTHISDLG, c);

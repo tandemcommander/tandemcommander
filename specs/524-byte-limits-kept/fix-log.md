@@ -191,3 +191,48 @@ Every END row PASS (no crash, no report); registry restored identical every run.
 - Probe: ARC-LIST PASS (before FAIL "too long"), ARC-EXTRACT PASS (target 300 CJK units: both files
   extracted; before FAIL). RAR is not installed: its 259-unit rule is covered by saltests only (T033 Inbox
   item asks a person to measure Rar.exe).
+
+### T020-T022 - US5 User Menu
+
+- Measured first (`cmd.exe` 10.0.26300, LongPathsEnabled = 1): `cd /d` enters a folder of 344 units, but
+  any program started there fails with "The current directory is invalid" - a batch file's "cd" line must
+  enter the folder as Windows takes a current folder (R1), the same rule as a started program's.
+- `src/mainwnd4.cpp`: `GetNextFileFromPanel` lost feature 225's 259-byte check of the panel path;
+  `UserMenu` lost the 259-byte refusal of every item's folder and name (feature 280's
+  `strlen(path) >= MAX_PATH || strlen(name) >= MAX_PATH`) - the reproduction of the merged item
+  `user-menu-list-commands-refused-when-the-first-selected-item`. `ExpandCommand2` holds the full name,
+  its short form and the expanded arguments on the heap (were MAX_PATH / 32,772 bytes) and refuses a
+  full name only beyond `SAL_PATHFIT_EXTENDED`. The arguments, the initial folder, the batch file's "cd"
+  folder and the items' folders are heap buffers. The folder a command runs in (Initial Directory, else
+  the item's folder) goes through `SalFitWorkingDirU8` (no ancestor): the folder, else its short (8.3)
+  form, else "too long name" and nothing runs (direct route: `lpDirectory`; batch route: the "cd" lines
+  and the batch file's own current folder). A batch Initial Directory that fits keeps its own "cd" text
+  (cmd expands its `%VAR%`); one that does not enters its short form.
+- `src/usermenu.h`: `USRMNUARGS_MAXLEN` = `SAL_MAX_PATH_UTF8`, `USRMNUARGS_MAXUNITS` = 32,766 units (the
+  command line), with a `static_assert`; `CUserMenuIconData::FileName` on the heap (`strcpy_s` into
+  `char[MAX_PATH]` ended the program for a longer one - reachable now that the icon is loaded whole).
+- `src/execute.h` `CUserMenuAdvancedData`: the lists, `$(FullPathLeft/Right)` and the compared names in one
+  heap block (`IsGood()`; were 2 x 32,772 + 4 x 260 bytes on the stack - `$(FullPathLeft)` of a panel of 87
+  CJK letters was "too long name"); `src/mainwnd3.cpp` and `src/finddlg1.cpp` check it and fill
+  `UM_ADV_PATH_SIZE`; the compare-names dialog (`src/dialogs2.cpp`) takes 32,766 units.
+  `src/execute.cpp` `ValidateUserMenuArguments`: its scratch buffer on the heap.
+- `src/mainwnd2.cpp` (load): arguments, initial folder and icon read into `SAL_MAX_PATH_UTF8`; a longer
+  stored value was replaced by the default and saved over the stored one at exit (measured on main:
+  UM-KEEP-SAVE lost all three silently). `src/cfgimport.cpp`: the settings import takes the same.
+- `src/dialogs4.cpp` (User Menu page): arguments and initial folder by units (`SalUMItemTextFits`, fields
+  limited to 32,766 units; were 32,772 / 260 bytes); Change icon: the icon file on the heap (its
+  `strncpy` into `char[MAX_PATH + 10]` overran for a stored value that is now loaded whole).
+  `src/dialogs3.cpp` `CChangeIconDialog`: an `iconFileSize` (default MAX_PATH), the name read whole,
+  the messages through `CSalHeapString` (two `sprintf` into 1,024 bytes). `src/salamdr3.cpp`:
+  `SalClassicPathWAlloc` (the path or its short form when it fits 259 units, R3) for `ExtractIconExW`
+  (the dialog and `ExtractOneIconU8`); `CUserMenuItem::GetIconHandle` holds the file whole.
+- `src/common/salshell.h`: the command shell's Custom arguments (`SAL_SHELL_ARGS_MAX`, "parity with the
+  User Menu") follow: `SAL_MAX_PATH_UTF8`, field limited to 32,766 units (`src/dialogs4.cpp`).
+- Probe (`-Only UM`, hidden desktop), new build 14 PASS / 0 FAIL; main (`%TEMP%/tc524_main`) 7 FAIL:
+  UM-LISTFIRST (main: "too long name"), UM-INITDIR (main: ran in the start folder), UM-INITDIR-SHORT0/1
+  (300 CJK units: new runs in `...\838C~1\B626~1`, a marker file seen there; main: start folder),
+  UM-INITDIR-NOFIT (300 units of 8-letter components: new "too long name", nothing runs; main ran the
+  command in the start folder - another folder), UM-ARGS-CJK (12,000 CJK letters through Windows
+  PowerShell - cmd.exe takes only 8,191 - output equal; main: no output, the arguments were lost and an
+  interactive program was started - the probe ends such a child), UM-KEEP-SAVE (main: arguments, initial
+  folder and icon lost at Save). Registry restored identical both times.

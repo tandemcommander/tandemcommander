@@ -272,6 +272,39 @@ BOOL SalFitWorkingDirU8(const char* folder, char* out, int outSize, BOOL allowAn
     return ok;
 }
 
+WCHAR* SalClassicPathWAlloc(const char* pathU8)
+{
+    if (pathU8 == NULL || pathU8[0] == 0)
+        return NULL;
+    if (SalPathFitsU8(pathU8, SAL_PATHFIT_CLASSIC))
+        return SalU8ToWAlloc(pathU8);
+    // the short form, asked through the extended form; NULL when the volume keeps no short names
+    WCHAR* ret = NULL;
+    WCHAR* ext = SalPathToWExtAlloc(pathU8);
+    if (ext != NULL)
+    {
+        DWORD need = GetShortPathNameW(ext, NULL, 0);
+        if (need > 0)
+        {
+            WCHAR* shortW = (WCHAR*)malloc(need * sizeof(WCHAR));
+            if (shortW != NULL)
+            {
+                DWORD got = GetShortPathNameW(ext, shortW, need);
+                char* shortU8 = got > 0 && got < need ? SalPathFromWAlloc(shortW) : NULL; // without \\?\.
+                if (shortU8 != NULL)
+                {
+                    if (SalPathFitsU8(shortU8, SAL_PATHFIT_CLASSIC))
+                        ret = SalU8ToWAlloc(shortU8);
+                    free(shortU8);
+                }
+                free(shortW);
+            }
+        }
+        free(ext);
+    }
+    return ret;
+}
+
 BOOL SalGetTempFileName(const char* path, const char* prefix, char* tmpName, BOOL file, int tmpNameSize)
 {
     char tmpDirStack[MAX_PATH + 10];
@@ -2661,7 +2694,9 @@ void CPathHistory::LoadFromRegistry(HKEY hKey, const char* name)
 
 CUserMenuIconData::CUserMenuIconData(const char* fileName, DWORD iconIndex, const char* umCommand)
 {
-    strcpy_s(FileName, fileName);
+    FileName = DupStr(fileName); // feature 524: the icon file is loaded whole (strcpy_s ended the program beyond MAX_PATH)
+    if (FileName == NULL)
+        TRACE_E(LOW_MEMORY);
     IconIndex = iconIndex;
     UMCommand = DupStr(umCommand); // feature 516: a path of up to SAL_MAX_PATH_W - 1 units (strcpy_s ended the program beyond MAX_PATH)
     if (UMCommand == NULL)
@@ -2671,6 +2706,7 @@ CUserMenuIconData::CUserMenuIconData(const char* fileName, DWORD iconIndex, cons
 
 CUserMenuIconData::~CUserMenuIconData()
 {
+    free(FileName);
     free(UMCommand);
     if (LoadedIcon != NULL)
     {
@@ -2681,7 +2717,8 @@ CUserMenuIconData::~CUserMenuIconData()
 
 void CUserMenuIconData::Clear()
 {
-    FileName[0] = 0;
+    if (FileName != NULL)
+        FileName[0] = 0;
     IconIndex = -1;
     if (UMCommand != NULL)
         UMCommand[0] = 0;
@@ -2701,7 +2738,7 @@ CUserMenuIconDataArr::GiveIconForUMI(const char* fileName, DWORD iconIndex, cons
     {
         CUserMenuIconData* item = At(i);
         if (item->IconIndex == iconIndex &&
-            strcmp(item->FileName, fileName) == 0 &&
+            item->FileName != NULL && strcmp(item->FileName, fileName) == 0 &&
             item->UMCommand != NULL && strcmp(item->UMCommand, umCommand) == 0)
         {
             HICON icon = item->LoadedIcon; // set LoadedIcon to NULL; otherwise DestroyIcon() would deallocate it
@@ -2748,12 +2785,16 @@ CUserMenuIconBkgndReader::~CUserMenuIconBkgndReader()
 // in the very same feature already did it correctly (dialogs3.cpp:2317).  Same
 // idiom as there: extract via the W API (feature 520: a location that cannot be
 // converted has no icon - the code-page call read other bytes than the user's path)
+// feature 524: ExtractIconExW reads a file of at most MAX_PATH - 1 UTF-16 units (research R3) - a
+// longer one through its short (8.3) form (SalClassicPathWAlloc), else no icon
 static UINT ExtractOneIconU8(const char* fileName, int iconIndex, HICON* icon)
 {
-    WCHAR fileNameW[MAX_PATH];
-    if (SalU8ToW(fileName, -1, fileNameW, _countof(fileNameW)) != 0)
-        return ExtractIconExW(fileNameW, iconIndex, NULL, icon, 1);
-    return 0;
+    WCHAR* fileNameW = SalClassicPathWAlloc(fileName);
+    if (fileNameW == NULL)
+        return 0;
+    UINT ret = ExtractIconExW(fileNameW, iconIndex, NULL, icon, 1);
+    free(fileNameW);
+    return ret;
 }
 
 unsigned BkgndReadingIconsThreadBody(void* param)
@@ -2772,7 +2813,7 @@ unsigned BkgndReadingIconsThreadBody(void* param)
     {
         CUserMenuIconData* item = bkgndReaderData->At(i);
         HICON umIcon;
-        if (item->FileName[0] != 0 &&
+        if (item->FileName != NULL && item->FileName[0] != 0 &&
             SalGetFileAttributes(item->FileName) != INVALID_FILE_ATTRIBUTES && // accessibility check (instead of CheckPath)
             ExtractOneIconU8(item->FileName, item->IconIndex, &umIcon) == 1)
         {
@@ -3139,18 +3180,21 @@ BOOL CUserMenuItem::GetIconHandle(CUserMenuIconDataArr* bkgndReaderData, BOOL ge
     if (Type == umitSeparator) // separator has no icon
         return TRUE;
 
-    // try to extract the icon from the specified file
-    char fileName[MAX_PATH];
+    // try to extract the icon from the specified file (feature 524: whole - the configuration keeps
+    // it whole; a MAX_PATH copy overran)
+    CSalMaxPathBuffer fileNameBuf;
+    char emptyFileName[1] = {0};
+    char* fileName = fileNameBuf.Get() != NULL ? fileNameBuf.Get() : emptyFileName;
     fileName[0] = 0;
     DWORD iconIndex = -1;
-    if (MainWindow != NULL && Icon != NULL && Icon[0] != 0)
+    if (MainWindow != NULL && Icon != NULL && Icon[0] != 0 && fileNameBuf.Get() != NULL)
     {
         // Icon has the format "file name,resID"
         // break it down
         char* iterator = Icon + strlen(Icon) - 1;
         while (iterator > Icon && *iterator != ',')
             iterator--;
-        if (iterator > Icon && *iterator == ',')
+        if (iterator > Icon && *iterator == ',' && iterator - Icon < fileNameBuf.Size())
         {
             strncpy(fileName, Icon, iterator - Icon);
             fileName[iterator - Icon] = 0;

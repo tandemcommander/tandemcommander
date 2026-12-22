@@ -52,9 +52,9 @@
 
 **Independent test**: probe rows UM-LIST-FIRSTLONG (feature 280's reproduction), UM-INITDIR-258/259, UM-ARGS-CJK.
 
-- [ ] T020 [US5] `src/mainwnd4.cpp`: first item / item folders / initial folder / `ExpandCommand2` file names on the heap; working folder through `SalFitWorkingDirU8`; arguments by units
-- [ ] T021 [US5] `src/mainwnd2.cpp` (load of arguments, initial folder, icon), `src/dialogs4.cpp` (edit fields), `src/usermenu.h` + `src/salamdr3.cpp` (icon file heap, short form when > 259 units)
-- [ ] T022 [US5] Probe rows UM-* in `probe/pr524_probe.ps1`
+- [X] T020 [US5] `src/mainwnd4.cpp`: first item / item folders / initial folder / `ExpandCommand2` file names on the heap; working folder through `SalFitWorkingDirU8`; arguments by units
+- [X] T021 [US5] `src/mainwnd2.cpp` (load of arguments, initial folder, icon), `src/dialogs4.cpp` (edit fields), `src/usermenu.h` + `src/salamdr3.cpp` (icon file heap, short form when > 259 units)
+- [X] T022 [US5] Probe rows UM-* in `probe/pr524_probe.ps1`
 
 ## Phase 8: User Story 6 - Copy Selected To (P3)
 

@@ -961,13 +961,14 @@ class CChangeIconDialog : public CCommonDialog
 protected:
     // for transferring data to and from the dialog
     char* IconFile;
+    int IconFileSize; // feature 524: the size (bytes) of IconFile - the User Menu passes SAL_MAX_PATH_UTF8
     int* IconIndex;
     BOOL Dirty;
     HICON* Icons;     // array of enumerated icon handles
     DWORD IconsCount; // number of icons in the array
 
 public:
-    CChangeIconDialog(HWND hParent, char* iconFile, int* iconIndex);
+    CChangeIconDialog(HWND hParent, char* iconFile, int* iconIndex, int iconFileSize = MAX_PATH);
     ~CChangeIconDialog();
 
     virtual void Validate(CTransferInfo& ti); // feature 389: the file name whole or refused

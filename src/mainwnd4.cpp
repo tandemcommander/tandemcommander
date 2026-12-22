@@ -7,6 +7,7 @@
 #include "salbatchtext.h" // feature 226
 #include "salumvalue.h"   // feature 280
 #include "salmaskname.h"  // SalNameUtf16UnitsU8 (feature 516)
+#include "common/salpathfits.h" // feature 524
 
 #include "stswnd.h"
 #include "editwnd.h"
@@ -478,17 +479,9 @@ int GetNextFileFromPanel(int index, char* path, char* name, void* param)
         {
             index = data->Window->GetCaretIndex();
             data->Index = NULL;
-            // feature 225: a panel path that does not fit is refused - for the up-dir item or an
-            // empty panel (no name) the command ran in the cut path, another folder (with a name
-            // ExpandCommand2 already refuses the path + name; the same message)
-            if (strlen(data->Window->GetPath()) >= MAX_PATH)
-            {
-                SalMessageBox(data->Window->HWindow, LoadStr(IDS_TOOLONGNAME), LoadStr(IDS_ERRORTITLE),
-                              MB_OK | MB_ICONEXCLAMATION);
-                data->Count = 0;
-                return UMNEXT_END;
-            }
-            // feature 280: whole or "too long" - never cut (the User Menu refuses what it cannot hold)
+            // feature 280: whole or "too long" - never cut (the User Menu refuses what it cannot hold);
+            // feature 524: a panel path longer than 259 bytes is no longer refused here (feature 225's
+            // byte check) - the folder a command runs in is measured when it is prepared (UserMenu)
             if (!SalUMCopyWhole(data->Window->GetPath(), path, UM_ITEM_TEXT_SIZE))
                 return UMNEXT_TOOLONG;
             if (index < 0 || index >= data->Window->Dirs->Count + data->Window->Files->Count ||
@@ -613,7 +606,10 @@ BOOL ExpandCommand2(HWND parent,
     // the user menu bar); it was expanded into MAX_PATH bytes and refused beyond them
     CSalMaxPathBuffer commandBuf;
     char* command = commandBuf.Get();
-    if (command == NULL)
+    // feature 524: the item's full name, its short form and the expanded arguments whole - they were
+    // MAX_PATH / 32,772 bytes and an item whose folder + name passed 259 bytes was "too long name"
+    CSalMaxPathBuffer fileNameBuf, dosNameBuf, expArgumentsBuf;
+    if (command == NULL || fileNameBuf.Get() == NULL || dosNameBuf.Get() == NULL || expArgumentsBuf.Get() == NULL)
     {
         TRACE_E(LOW_MEMORY);
         SalMessageBox(parent, GetErrorText(ERROR_NOT_ENOUGH_MEMORY), LoadStr(IDS_ERRORTITLE),
@@ -634,13 +630,14 @@ BOOL ExpandCommand2(HWND parent,
         // them on the other side - refused (second review of 229)
         if (buildBat && SalBatchInsideQuotes(command, (int)strlen(command)))
             batchRefused = TRUE;
-        char fileName[MAX_PATH];
+        char* fileName = fileNameBuf.Get();
+        const int fileNameSize = fileNameBuf.Size();
         if (path[0] != 0)
         {
             int l = (int)strlen(path);
             if (path[l - 1] == '\\')
                 l--;
-            if (l >= MAX_PATH) // User Menu paths are MAX_PATH-bound; refuse instead of overrunning fileName (feature 027)
+            if (l + 2 >= fileNameSize) // never overrun fileName (feature 027); any Windows path fits (524)
             {
                 SalMessageBox(parent, LoadStr(IDS_TOOLONGNAME), LoadStr(IDS_ERRORTITLE),
                               MB_OK | MB_ICONEXCLAMATION);
@@ -648,10 +645,12 @@ BOOL ExpandCommand2(HWND parent,
             }
             memcpy(fileName, path, l);
 
-            char dosName[MAX_PATH];
+            char* dosName = dosNameBuf.Get();
+            const int dosNameSize = dosNameBuf.Size();
             if (longName[0] != 0)
             {
-                if (l + 1 + lstrlen(longName) > MAX_PATH - 1)
+                // the full name as Windows takes it (feature 524: units of the path, not 259 bytes)
+                if (l + 1 + (int)strlen(longName) >= fileNameSize)
                 {
                     SalMessageBox(parent, LoadStr(IDS_TOOLONGNAME), LoadStr(IDS_ERRORTITLE),
                                   MB_OK | MB_ICONEXCLAMATION);
@@ -659,9 +658,15 @@ BOOL ExpandCommand2(HWND parent,
                 }
                 fileName[l++] = '\\';
                 strcpy(fileName + l, longName);
+                if (!SalPathFitsU8(fileName, SAL_PATHFIT_EXTENDED))
+                {
+                    SalMessageBox(parent, LoadStr(IDS_TOOLONGNAME), LoadStr(IDS_ERRORTITLE),
+                                  MB_OK | MB_ICONEXCLAMATION);
+                    goto EXIT;
+                }
                 // feature 069 (F-P1-21): fileName is UTF-8; SalGetShortPathName converts and calls
                 // the W API (the 8.3 result itself is ASCII by definition)
-                if (SalGetShortPathName(fileName, dosName, MAX_PATH) == 0)
+                if (SalGetShortPathName(fileName, dosName, dosNameSize) == 0)
                 {
                     TRACE_E("GetShortPathName() failed");
                     dosName[0] = 0;
@@ -675,21 +680,21 @@ BOOL ExpandCommand2(HWND parent,
                 }
                 fileName[l] = 0;
                 // feature 069 (F-P1-21): see the note above
-                if (SalGetShortPathName(fileName, dosName, MAX_PATH) == 0)
+                if (SalGetShortPathName(fileName, dosName, dosNameSize) == 0)
                 {
                     TRACE_E("GetShortPathName() failed");
                     dosName[0] = 0;
                 }
                 else
                 {
-                    SalPathAddBackslash(dosName, MAX_PATH);
+                    SalPathAddBackslash(dosName, dosNameSize);
                 }
-                SalPathAddBackslash(fileName, MAX_PATH);
+                SalPathAddBackslash(fileName, fileNameSize);
             }
 
-            char expArguments[USRMNUARGS_MAXLEN];
+            char* expArguments = expArgumentsBuf.Get();
             if (ExpandUserMenuArguments(parent, fileName, dosName, item->Arguments, expArguments,
-                                        USRMNUARGS_MAXLEN, fileNameUsed, userMenuAdvancedData,
+                                        expArgumentsBuf.Size(), fileNameUsed, userMenuAdvancedData,
                                         ignoreEnvVarNotFoundOrTooLong, batchPercent,
                                         buildBat ? &batchRefused : NULL) &&
                 ExpandInitDir(parent, fileName, dosName, item->InitDir, initDir, initDirSize,
@@ -976,10 +981,9 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
                 {
                     if (swapNames)
                     {
-                        char swap[MAX_PATH];
-                        lstrcpyn(swap, userMenuAdvancedData->CompareName1, MAX_PATH);
-                        lstrcpyn(userMenuAdvancedData->CompareName1, userMenuAdvancedData->CompareName2, MAX_PATH);
-                        lstrcpyn(userMenuAdvancedData->CompareName2, swap, MAX_PATH);
+                        char* swap = userMenuAdvancedData->CompareName1; // feature 524: heap buffers, whole
+                        userMenuAdvancedData->CompareName1 = userMenuAdvancedData->CompareName2;
+                        userMenuAdvancedData->CompareName2 = swap;
                     }
                 }
                 // feature 280: the command compares both names - one that did not fit is refused aloud
@@ -1021,7 +1025,13 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
             CSalMaxPathBuffer cmdLineBuf;
             char* cmdLine = cmdLineBuf.Get();
             const int cmdLineSize = cmdLineBuf.Size();
-            if (path.Get() == NULL || name.Get() == NULL || cmdLine == NULL)
+            // feature 524: the arguments, the initial folder and the items' folders whole (they were
+            // 32,772 / 260 bytes); the folder a command runs in is measured as Windows has it
+            // (SalFitWorkingDirU8: the folder, else its short form, else "too long name")
+            CSalMaxPathBuffer argumentsBuf, initDirBuf, initDirBatBuf, lastCdDirBuf, prevItemDirBuf, prevInitDirBuf;
+            if (path.Get() == NULL || name.Get() == NULL || cmdLine == NULL || argumentsBuf.Get() == NULL ||
+                initDirBuf.Get() == NULL || initDirBatBuf.Get() == NULL || lastCdDirBuf.Get() == NULL ||
+                prevItemDirBuf.Get() == NULL || prevInitDirBuf.Get() == NULL)
             {
                 TRACE_E(LOW_MEMORY);
                 SalMessageBox(parent, GetErrorText(ERROR_NOT_ENOUGH_MEMORY), LoadStr(IDS_ERRORTITLE),
@@ -1030,6 +1040,12 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
                 return TRUE;
             }
             TIndirectArray<CUserMenuPreparedRun> runs(10, 50);
+            char* arguments = argumentsBuf.Get();
+            char* initDir = initDirBuf.Get();
+            char* initDirBat = initDirBatBuf.Get(); // feature 229: initDir for the batch file's "cd" line ('%' escaped)
+            char* lastCdDir = lastCdDirBuf.Get();   // the folder the batch file is in (an item's "cd" line)
+            char* prevItemDir = prevItemDirBuf.Get(); // the previous item's folder (feature 234: another folder runs the command again)
+            char* prevInitDir = prevInitDirBuf.Get();
 
         _TRY_AGAIN:
 
@@ -1062,21 +1078,19 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
             // build the .bat file
             int index;
             index = 0;
-            char arguments[USRMNUARGS_MAXLEN];
-            char initDir[MAX_PATH];
-            char initDirBat[2 * MAX_PATH]; // feature 229: initDir for the batch file's "cd" line ('%' escaped)
             // feature 234: the folder of the first item - the batch file's current folder when the item
             // has no Initial Directory (the Find window set none: the command ran in the program's
-            // resting folder or in a panel's folder another thread had just set)
-            char firstItemDir[MAX_PATH];
+            // resting folder or in a panel's folder another thread had just set); feature 524: as
+            // Windows takes a current folder (SalFitWorkingDirU8: at most 259 units, else the short form)
+            char firstItemDir[3 * MAX_PATH];
             firstItemDir[0] = 0;
-            char lastCdDir[MAX_PATH]; // the folder the batch file is in (an item's "cd" line)
             lastCdDir[0] = 0;
-            char prevItemDir[MAX_PATH]; // the previous item's folder (feature 234: another folder runs the command again)
             prevItemDir[0] = 0;
             initDirBat[0] = 0;
-            char prevInitDir[MAX_PATH];
+            prevInitDir[0] = 0;
             initDir[0] = 0;
+            char runDir[3 * MAX_PATH]; // feature 524: the folder a command runs in, as Windows takes it
+            char cdEsc[2 * 3 * MAX_PATH]; // feature 524: a "cd" line's folder with its '%' escaped
             arguments[0] = 0;
             BOOL error;
             error = FALSE;
@@ -1086,10 +1100,11 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
             int next;
             while ((next = getNextFile(index, path, name, data)) != UMNEXT_END)
             {
-                // feature 280: an item the User Menu cannot hold whole (its expansion and folders are
-                // MAX_PATH) is refused before its command is prepared - nothing runs (the batch file is
-                // not run, the route without a shell starts nothing); the callbacks no longer cut
-                if (next == UMNEXT_TOOLONG || strlen(path) >= MAX_PATH || strlen(name) >= MAX_PATH)
+                // feature 280: an item the User Menu cannot hold whole is refused before its command is
+                // prepared - nothing runs (the batch file is not run, the route without a shell starts
+                // nothing); the callbacks no longer cut; feature 524: no 259-byte limit of the item's
+                // folder and name - the folder the command runs in is measured below
+                if (next == UMNEXT_TOOLONG)
                 {
                     SalMessageBox(parent, LoadStr(IDS_TOOLONGNAME), LoadStr(IDS_ERRORTITLE),
                                   MB_OK | MB_ICONEXCLAMATION);
@@ -1097,27 +1112,41 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
                     skipErrorMessage = TRUE;
                     break;
                 }
-                strcpy(prevInitDir, initDir);
+                strcpy(prevInitDir, initDir); // both SAL_MAX_PATH_UTF8
                 if (firstRound)
-                {
-                    strcpy(firstItemDir, path); // feature 234 (both MAX_PATH)
-                    strcpy(lastCdDir, path);    // the batch file starts there
-                }
+                    strcpy(lastCdDir, path); // the batch file starts there (both SAL_MAX_PATH_UTF8)
                 BOOL expandOK = ExpandCommand2(parent,
                                                cmdLine, cmdLineSize,
-                                               arguments, USRMNUARGS_MAXLEN, buildBat, // if we are running via a batch file, allow
-                                               initDir, MAX_PATH,                      // arguments will be inserted into cmdLine
+                                               arguments, argumentsBuf.Size(), buildBat, // if we are running via a batch file, allow
+                                               initDir, initDirBuf.Size(),               // arguments will be inserted into cmdLine
                                                UserMenuItems->At(itemIndex),
                                                path, name, &fileNameUsed,
                                                userMenuAdvancedData,
                                                !firstRound,
-                                               buildBat ? initDirBat : NULL, 2 * MAX_PATH);
+                                               buildBat ? initDirBat : NULL, initDirBatBuf.Size());
                 if (!expandOK)
                 {
                     error = TRUE;
                     skipErrorMessage = TRUE;
                     break;
                 }
+                // feature 524: the folder the command runs in - its Initial Directory, else the item's
+                // folder - as Windows takes a program's current folder (research R1: at most 259 UTF-16
+                // units with its backslash; cmd enters a longer one but starts no program there): the
+                // folder, else its short (8.3) form, else "too long name" and nothing runs. A batch file's
+                // Initial Directory keeps its own "cd" line text when it fits (cmd expands its %VAR%)
+                const char* runFolder = initDir[0] != 0 ? initDir : path;
+                runDir[0] = 0;
+                if (runFolder[0] != 0 && !SalFitWorkingDirU8(runFolder, runDir, (int)sizeof(runDir)))
+                {
+                    SalMessageBox(parent, LoadStr(IDS_TOOLONGNAME), LoadStr(IDS_ERRORTITLE),
+                                  MB_OK | MB_ICONEXCLAMATION);
+                    error = TRUE;
+                    skipErrorMessage = TRUE;
+                    break;
+                }
+                if (firstRound && initDir[0] == 0)
+                    strcpy(firstItemDir, runDir); // feature 234 (both 3 * MAX_PATH)
                 if (expandOK && (firstRound || fileNameUsed || strcmp(initDir, prevInitDir) != 0 || // block running the same command for all items (a user mistake that happens often)
                                  initDir[0] == 0 && strcmp(path, prevItemDir) != 0))                // feature 234: but it runs in each item's folder
                 {
@@ -1133,31 +1162,51 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
                         // the item's folder - the batch file starts in the first item's; a later item
                         // from another folder (the Find window) gets its own "cd" (a relative name of
                         // the second item resolved in the first item's folder - another file)
-                        char itemDirEsc[2 * MAX_PATH];
+                        // feature 524: the "cd" lines enter the folder as Windows takes a current folder
+                        // (runDir: the folder, else its short form - cmd enters a longer one but starts
+                        // no program there, "The current directory is invalid")
                         BOOL itemCd = FALSE;
                         if (initDir[0] == 0 && path[0] != 0 && strcmp(path, lastCdDir) != 0)
                         {
-                            int pl = (int)strlen(path);
-                            int el = SalBatchEscapedLen(path, pl, 2); // no "call" on this line: '%' once
+                            int pl = (int)strlen(runDir);
+                            int el = SalBatchEscapedLen(runDir, pl, 2); // no "call" on this line: '%' once
                             // a folder without a drive letter (UNC: cmd cannot enter it) - refused: the
                             // command would run in the previous item's folder (second review of 234)
-                            if (path[1] != ':' || el >= (int)sizeof(itemDirEsc))
+                            if (runDir[1] != ':' || el >= (int)sizeof(cdEsc))
                             {
                                 ShowUserMenuBatchRefusal(parent, path);
                                 error = TRUE;
                                 skipErrorMessage = TRUE;
                                 break;
                             }
-                            SalBatchCopyEscaped(itemDirEsc, path, pl, 2);
-                            itemDirEsc[el] = 0;
+                            SalBatchCopyEscaped(cdEsc, runDir, pl, 2);
+                            cdEsc[el] = 0;
                             itemCd = TRUE;
-                            strcpy(lastCdDir, path);
+                            strcpy(lastCdDir, path); // both SAL_MAX_PATH_UTF8
                         }
-                        if ((itemCd && (!bat.Append("@cd /d \"") || !bat.Append(itemDirEsc) ||
+                        const char* initCd = initDirBat; // feature 229: its inserted '%' kept
+                        if (initDir[0] != 0 && initDir[1] == ':' && strcmp(runDir, initDir) != 0)
+                        {
+                            // feature 524: an Initial Directory longer than Windows takes enters its short
+                            // form (the same folder - it exists, so its text holds no %VAR% of cmd's)
+                            int pl = (int)strlen(runDir);
+                            int el = SalBatchEscapedLen(runDir, pl, 2);
+                            if (runDir[1] != ':' || el >= (int)sizeof(cdEsc))
+                            {
+                                ShowUserMenuBatchRefusal(parent, initDir);
+                                error = TRUE;
+                                skipErrorMessage = TRUE;
+                                break;
+                            }
+                            SalBatchCopyEscaped(cdEsc, runDir, pl, 2);
+                            cdEsc[el] = 0;
+                            initCd = cdEsc;
+                        }
+                        if ((itemCd && (!bat.Append("@cd /d \"") || !bat.Append(cdEsc) ||
                                         !bat.Append("\" || exit /b 1\r\n"))) ||
                             (initDir[0] != 0 && initDir[1] == ':' && // initDir[1] read only when there is one
                              (!bat.Append("@cd /d \"") ||
-                              !bat.Append(initDirBat) || // feature 229: its inserted '%' kept
+                              !bat.Append(initCd) ||
                               !bat.Append("\" || exit /b 1\r\n"))) ||
                             !bat.Append("call ") ||
                             !bat.Append(cmdLine) ||
@@ -1183,7 +1232,9 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
                         // feature 280: started after the loop, once every item was prepared (a later
                         // item refused - "too long name" - ran the command for the items before it)
                         CUserMenuPreparedRun* run = new CUserMenuPreparedRun;
-                        if (run == NULL || !run->Set(cmdLine, arguments, initDir, path))
+                        // feature 524: the folder it runs in as Windows takes it (runDir)
+                        if (run == NULL || !run->Set(cmdLine, arguments, initDir[0] != 0 ? runDir : "",
+                                                     initDir[0] != 0 ? "" : runDir))
                         {
                             if (run != NULL)
                                 delete run;
@@ -1204,7 +1255,7 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
                         }
                     }
                 }
-                strcpy(prevItemDir, path); // feature 234 (both MAX_PATH)
+                strcpy(prevItemDir, path); // feature 234 (both SAL_MAX_PATH_UTF8)
                 index++;
                 firstRound = FALSE;
                 if (userMenuValidationData.MustHandleItemsAsGroup)

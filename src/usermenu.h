@@ -3,7 +3,12 @@
 
 #pragma once
 
-#define USRMNUARGS_MAXLEN 32772    // velikost bufferu (+1 proti maximalni delce stringu) (=32776 (Vista/Win7 pres .bat) - 5 ("C:\\a ") + 1)
+// feature 524: the buffer (bytes) of a user menu item's arguments and of the lists of selected names - any
+// text the command line Windows takes (at most SAL_MAX_PATH_W - 1 UTF-16 units, USRMNUARGS_MAXUNITS) as
+// UTF-8; it was 32,772 bytes (10,924 CJK letters). Heap buffers only (98 KB).
+#define USRMNUARGS_MAXLEN SAL_MAX_PATH_UTF8
+#define USRMNUARGS_MAXUNITS (SAL_MAX_PATH_W - 1)
+static_assert(3 * USRMNUARGS_MAXUNITS + 1 <= USRMNUARGS_MAXLEN, "the arguments' units fit their buffer as UTF-8");
 #define USRMNUCMDLINE_MAXLEN 32777 // velikost bufferu (+1 proti maximalni delce stringu)
 // feature 516: the buffer (bytes) a user menu item's name and command are loaded into - a command is a
 // path of up to SAL_MAX_PATH_W - 1 UTF-16 units (SalUMItemTextFits), e.g. a file dropped onto the user
@@ -17,7 +22,7 @@
 
 struct CUserMenuIconData
 {
-    char FileName[MAX_PATH];  // jmeno souboru, ze ktereho mame cist ikonu z indexu IconIndex (pres ExtractIconEx())
+    char* FileName;           // jmeno souboru, ze ktereho mame cist ikonu z indexu IconIndex (pres ExtractIconEx()); feature 524: heap, whole (NULL = low memory, no icon)
     DWORD IconIndex;          // viz komentar k FileName
     char* UMCommand;          // jmeno souboru, ze ktereho mame cist ikonu (pres GetFileOrPathIconAux()); feature 516: heap, whole (NULL = low memory, no icon)
 

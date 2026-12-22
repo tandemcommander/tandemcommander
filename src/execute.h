@@ -105,27 +105,57 @@ struct CUserMenuValidationData // additional data used to validate User Menu: ar
     BOOL UsedCompareRightOrInactive; // TRUE = at least one variable compare-right or compare-inactive is used (we're testing if both parameters are used; otherwise it's nonsense)
 };
 
+// feature 524: the size (bytes) of the full paths and compared names below - any Windows path as UTF-8
+// (they were MAX_PATH bytes: 86 CJK letters were "too long name")
+#define UM_ADV_PATH_SIZE SAL_MAX_PATH_UTF8
+
 struct CUserMenuAdvancedData // additional data used only for the User Menu: array Arguments
 {
-    // precompute values of some parameters:
-    char ListOfSelNames[USRMNUARGS_MAXLEN];     // empty string = empty or too long list (longer than USRMNUARGS_MAXLEN); see ListOfSelNamesIsEmpty
-    BOOL ListOfSelNamesIsEmpty;                 // TRUE = ListOfSelNames is empty
-    char ListOfSelFullNames[USRMNUARGS_MAXLEN]; // empty string = empty or too long list (longer than USRMNUARGS_MAXLEN); see ListOfSelFullNamesIsEmpty
-    BOOL ListOfSelFullNamesIsEmpty;             // TRUE = ListOfSelFullNames is empty
-    char FullPathLeft[MAX_PATH];                // empty string = not defined (we are in Find or the panel shows archive/FS)
-    char FullPathRight[MAX_PATH];               // empty string = not defined (we are in Find or the panel shows archive/FS)
-    const char* FullPathInactive;               // points to FullPathLeft or FullPathRight: empty string = not defined (we are in Find or the panel shows archive/FS)
-    char CompareName1[MAX_PATH];                // first full name for compare (file or directory)
-    char CompareName2[MAX_PATH];                // second full name for compare (file or directory)
-    BOOL CompareNamesAreDirs;                   // TRUE = CompareName1 and CompareName2 are directories (otherwise they're files)
-    BOOL CompareNamesReversed;                  // TRUE = names for compare come from different panels + CompareName1 is from the right panel
-    // feature 280: TRUE = the value is empty because it does not fit MAX_PATH (never cut) - a command
+    // precompute values of some parameters (feature 524: on the heap, one block - IsGood()):
+    char* ListOfSelNames;             // [USRMNUARGS_MAXLEN] empty string = empty or too long list (longer than USRMNUARGS_MAXLEN); see ListOfSelNamesIsEmpty
+    BOOL ListOfSelNamesIsEmpty;       // TRUE = ListOfSelNames is empty
+    char* ListOfSelFullNames;         // [USRMNUARGS_MAXLEN] empty string = empty or too long list (longer than USRMNUARGS_MAXLEN); see ListOfSelFullNamesIsEmpty
+    BOOL ListOfSelFullNamesIsEmpty;   // TRUE = ListOfSelFullNames is empty
+    char* FullPathLeft;               // [UM_ADV_PATH_SIZE] empty string = not defined (we are in Find or the panel shows archive/FS)
+    char* FullPathRight;              // [UM_ADV_PATH_SIZE] empty string = not defined (we are in Find or the panel shows archive/FS)
+    const char* FullPathInactive;     // points to FullPathLeft or FullPathRight: empty string = not defined (we are in Find or the panel shows archive/FS)
+    char* CompareName1;               // [UM_ADV_PATH_SIZE] first full name for compare (file or directory)
+    char* CompareName2;               // [UM_ADV_PATH_SIZE] second full name for compare (file or directory)
+    BOOL CompareNamesAreDirs;         // TRUE = CompareName1 and CompareName2 are directories (otherwise they're files)
+    BOOL CompareNamesReversed;        // TRUE = names for compare come from different panels + CompareName1 is from the right panel
+    // feature 280: TRUE = the value is empty because it does not fit its buffer (never cut) - a command
     // using it is refused with "too long name"
     BOOL FullPathLeftTooLong = FALSE;
     BOOL FullPathRightTooLong = FALSE;
     BOOL FullPathInactiveTooLong = FALSE;
     BOOL CompareName1TooLong = FALSE;
     BOOL CompareName2TooLong = FALSE;
+
+    CUserMenuAdvancedData()
+    {
+        Block = (char*)malloc(2 * (size_t)USRMNUARGS_MAXLEN + 4 * (size_t)UM_ADV_PATH_SIZE);
+        char* s = Block != NULL ? Block : EmptyBlock;
+        size_t step1 = Block != NULL ? USRMNUARGS_MAXLEN : 0, step2 = Block != NULL ? UM_ADV_PATH_SIZE : 0;
+        ListOfSelNames = s;
+        ListOfSelFullNames = s += step1;
+        FullPathLeft = s += step1;
+        FullPathRight = s += step2;
+        CompareName1 = s += step2;
+        CompareName2 = s += step2;
+        ListOfSelNames[0] = ListOfSelFullNames[0] = FullPathLeft[0] = FullPathRight[0] = CompareName1[0] = CompareName2[0] = 0;
+        FullPathInactive = FullPathLeft;
+        ListOfSelNamesIsEmpty = ListOfSelFullNamesIsEmpty = TRUE;
+        CompareNamesAreDirs = CompareNamesReversed = FALSE;
+    }
+    ~CUserMenuAdvancedData() { free(Block); }
+    // FALSE = low memory: every value points at one empty byte - the caller must not fill or run anything
+    BOOL IsGood() const { return Block != NULL; }
+
+private:
+    char* Block;
+    char EmptyBlock[1];
+    CUserMenuAdvancedData(const CUserMenuAdvancedData&);            // not copyable
+    CUserMenuAdvancedData& operator=(const CUserMenuAdvancedData&); // not copyable
 };
 
 //******************************************************************************

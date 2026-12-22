@@ -3645,18 +3645,23 @@ BOOL CMainWindow::LoadConfig(BOOL importingOldConfig, const CCommandLineParams* 
             CSalMaxPathBuffer nameBuf, commandBuf;
             char* name = nameBuf.Get();
             char* command = commandBuf.Get();
-            BOOL textBuffersOK = name != NULL && command != NULL; // low memory: the menu is not replaced
+            // feature 524: the arguments (up to what the command line takes), the initial folder and the
+            // icon file are loaded whole - a value longer than the old MAX_PATH / 32,772-byte buffers was
+            // replaced by the default (and saved over the stored one on exit)
+            CSalMaxPathBuffer argumentsBuf, initDirBuf, iconBuf;
+            char* arguments = argumentsBuf.Get();
+            char* initDir = initDirBuf.Get();
+            char* icon = iconBuf.Get();
+            BOOL textBuffersOK = name != NULL && command != NULL && arguments != NULL && initDir != NULL &&
+                                 icon != NULL; // low memory: the menu is not replaced
             if (!textBuffersOK)
             {
                 TRACE_E(LOW_MEMORY);
                 UserMenuNotLoadedWhole = TRUE; // and not saved over the stored one
             }
-            char arguments[USRMNUARGS_MAXLEN];
-            char initDir[MAX_PATH];
             int throughShell, closeShell, useWindow;
             int showInToolbar, separator;
             CUserMenuItemType type;
-            char icon[MAX_PATH];
             int i = 1;
             if (textBuffersOK)
                 UserMenuItems->DestroyMembers();
@@ -3679,7 +3684,7 @@ BOOL CMainWindow::LoadConfig(BOOL importingOldConfig, const CCommandLineParams* 
                              &closeShell, sizeof(DWORD)))
                 {
                     if (Configuration.ConfigVersion == 1 ||
-                        !GetValue(subKey, USERMENU_ARGUMENTS_REG, REG_SZ, arguments, USRMNUARGS_MAXLEN))
+                        !GetValue(subKey, USERMENU_ARGUMENTS_REG, REG_SZ, arguments, argumentsBuf.Size()))
                     {
                         // convert from user-menu version 1.52 to the current version
                         char* s = command;
@@ -3702,7 +3707,7 @@ BOOL CMainWindow::LoadConfig(BOOL importingOldConfig, const CCommandLineParams* 
                             {
                                 *s++ = 0; // terminate the command, set s to the first argument character
                                 char* st = arguments;
-                                char* stEnd = arguments + sizeof(arguments) - 1;
+                                char* stEnd = arguments + argumentsBuf.Size() - 1;
                                 while (*s != 0 && st < stEnd)
                                 {
                                     if (*s == '%')
@@ -3746,7 +3751,7 @@ BOOL CMainWindow::LoadConfig(BOOL importingOldConfig, const CCommandLineParams* 
                         }
                     }
                     if (Configuration.ConfigVersion == 1 ||
-                        !GetValue(subKey, USERMENU_INITDIR_REG, REG_SZ, initDir, MAX_PATH))
+                        !GetValue(subKey, USERMENU_INITDIR_REG, REG_SZ, initDir, initDirBuf.Size()))
                     {
                         strcpy(initDir, "$(Drive)$(Path)");
                     }
@@ -3757,7 +3762,7 @@ BOOL CMainWindow::LoadConfig(BOOL importingOldConfig, const CCommandLineParams* 
                     }
 
                     if (Configuration.ConfigVersion == 1 ||
-                        !GetValue(subKey, USERMENU_ICON_REG, REG_SZ, icon, MAX_PATH))
+                        !GetValue(subKey, USERMENU_ICON_REG, REG_SZ, icon, iconBuf.Size()))
                     {
                         icon[0] = 0;
                     }

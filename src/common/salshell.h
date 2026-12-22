@@ -29,8 +29,10 @@ enum CSalShellPreset
     sspCount = 6
 };
 
-// size of the Custom arguments buffer (parity with USRMNUARGS_MAXLEN of the User Menu)
-#define SAL_SHELL_ARGS_MAX 32772
+// size of the Custom arguments buffer (parity with USRMNUARGS_MAXLEN of the User Menu); feature 524:
+// any text the command line takes (at most SAL_MAX_PATH_W - 1 UTF-16 units) as UTF-8 - it was
+// 32,772 bytes (10,924 CJK letters)
+#define SAL_SHELL_ARGS_MAX SAL_MAX_PATH_UTF8
 
 // GetEnvironmentVariable with UTF-8 in/out (wide read, so a value outside the
 // ANSI code page survives). Same return contract as the API: 0 = not set,

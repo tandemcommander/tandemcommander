@@ -1764,7 +1764,13 @@ BOOL ValidateUserMenuArguments(HWND msgParent, const char* varText, int& errorPo
     if (!ValidateVarString(msgParent, varText, errorPos1, errorPos2, UserMenuArgsExpArray))
         return FALSE; // if this is a syntax error, report it here (including the edit position)
     errorPos1 = errorPos2 = 0;
-    char dummyBuffer[USRMNUARGS_MAXLEN];
+    CSalMaxPathBuffer dummyBuffer; // feature 524: USRMNUARGS_MAXLEN (98 KB) on the heap
+    if (dummyBuffer.Get() == NULL)
+    {
+        SalMessageBox(msgParent, GetErrorText(ERROR_NOT_ENOUGH_MEMORY), LoadStr(IDS_ERRORTITLE),
+                      MB_OK | MB_ICONEXCLAMATION);
+        return FALSE;
+    }
     ExpandVarString(msgParent, varText, dummyBuffer, USRMNUARGS_MAXLEN, UserMenuArgsValidationArray,
                     userMenuValidationData, TRUE);
 

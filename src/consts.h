@@ -110,6 +110,11 @@ BOOL SalGetTempFileName(const char* path, const char* prefix, char* tmpName, BOO
 // then the deepest folder above that fits (SalWorkingDirAncestorLen)
 BOOL SalFitWorkingDirU8(const char* folder, char* out, int outSize, BOOL allowAncestor = FALSE);
 
+// feature 524: a path for a call limited to MAX_PATH - 1 UTF-16 units (ExtractIconExW, research R3):
+// the path itself when it fits, else its short (8.3) form when that fits; NULL otherwise (and on
+// invalid UTF-8 or low memory). free() the result
+WCHAR* SalClassicPathWAlloc(const char* pathU8);
+
 // protoze windowsova verze MoveFile nezvlada prejmenovani souboru s read-only atributem na Novellu,
 // napsali jsme si vlastni (nastane-li chyba pri MoveFile, zkusi shodit read-only, provest operaci,
 // a pak ho zase nahodit)

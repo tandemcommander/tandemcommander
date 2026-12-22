@@ -2755,6 +2755,12 @@ void CFindDialog::OnUserMenu()
     if (cmd != 0)
     {
         CUserMenuAdvancedData userMenuAdvancedData;
+        if (!userMenuAdvancedData.IsGood()) // feature 524: its values are on the heap
+        {
+            SalMessageBox(HWindow, GetErrorText(ERROR_NOT_ENOUGH_MEMORY), LoadStr(IDS_ERRORTITLE),
+                          MB_OK | MB_ICONEXCLAMATION);
+            return;
+        }
 
         char* list = userMenuAdvancedData.ListOfSelNames;
         char* listEnd = list + USRMNUARGS_MAXLEN - 1;
@@ -2868,7 +2874,7 @@ void CFindDialog::OnUserMenu()
         {
             CFoundFilesData* file = FoundFilesListView->At(comp1);
             userMenuAdvancedData.CompareNamesAreDirs = file->IsDir;
-            userMenuAdvancedData.CompareName1TooLong = !SalUMJoinWhole(file->Path, file->Name, userMenuAdvancedData.CompareName1, MAX_PATH);
+            userMenuAdvancedData.CompareName1TooLong = !SalUMJoinWhole(file->Path, file->Name, userMenuAdvancedData.CompareName1, UM_ADV_PATH_SIZE);
         }
         if (comp2 == -1)
             userMenuAdvancedData.CompareName2[0] = 0;
@@ -2876,7 +2882,7 @@ void CFindDialog::OnUserMenu()
         {
             CFoundFilesData* file = FoundFilesListView->At(comp2);
             userMenuAdvancedData.CompareNamesAreDirs = file->IsDir;
-            userMenuAdvancedData.CompareName2TooLong = !SalUMJoinWhole(file->Path, file->Name, userMenuAdvancedData.CompareName2, MAX_PATH);
+            userMenuAdvancedData.CompareName2TooLong = !SalUMJoinWhole(file->Path, file->Name, userMenuAdvancedData.CompareName2, UM_ADV_PATH_SIZE);
         }
 
         CUMDataFromFind data(FoundFilesListView->HWindow);

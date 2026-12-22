@@ -2148,7 +2148,7 @@ static int CfgImpCountUserMenu(CCfgImpRun* run)
 {
     CSalCfgImpMenuItem* items = NULL;
     int stop;
-    int c = SalCfgImpParseUserMenu(SalCfgKeyFind(run->Snapshot, "User Menu"), MAX_PATH, USRMNUARGS_MAXLEN, &items, &stop,
+    int c = SalCfgImpParseUserMenu(SalCfgKeyFind(run->Snapshot, "User Menu"), USRMNU_TEXT_SIZE, USRMNUARGS_MAXLEN, &items, &stop,
                                    NULL, USRMNU_TEXT_SIZE); // feature 516: names and commands as the loader takes them
     int n = 0;
     int i;
@@ -2297,7 +2297,7 @@ static BOOL CfgImpPlanUserMenu(CCfgImpRun* run, CCfgImpGroup* g)
     CSalCfgImpMenuItem* src = NULL;
     int stop = 0;
     int tooLong = 0;
-    int srcCount = SalCfgImpParseUserMenu(SalCfgKeyFind(run->Snapshot, "User Menu"), MAX_PATH, USRMNUARGS_MAXLEN, &src,
+    int srcCount = SalCfgImpParseUserMenu(SalCfgKeyFind(run->Snapshot, "User Menu"), USRMNU_TEXT_SIZE, USRMNUARGS_MAXLEN, &src,
                                           &stop, &tooLong, USRMNU_TEXT_SIZE); // feature 516
     if (stop == 3) // feature 516: low memory - a part of the source menu is never planned (Replace would drop the rest)
     {

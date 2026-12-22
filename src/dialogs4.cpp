@@ -2237,10 +2237,12 @@ void CCfgPageUserMenu::Validate(CTransferInfo& ti)
         // feature 251: the item holds the whole typed text; what does not fit the buffers it is
         // loaded and run with is refused (every type: the configuration stores the fields of all);
         // feature 516: the command is a path - Windows' limit in UTF-16 units (SalUMItemTextFits)
-        int tooLongID = !SalUMItemTextFits(item->UMCommand)                    ? IDE_COMMAND
-                        : !SalU8TextFits(item->Arguments, USRMNUARGS_MAXLEN) ? IDE_ARGUMENTS
-                        : !SalU8TextFits(item->InitDir, MAX_PATH)            ? IDE_INITDIR
-                                                                             : 0;
+        // feature 524: the arguments (the command line) and the initial folder likewise - they were
+        // 32,772 and 260 bytes; the folder a command runs in is measured when it runs
+        int tooLongID = !SalUMItemTextFits(item->UMCommand) ? IDE_COMMAND
+                        : !SalUMItemTextFits(item->Arguments) ? IDE_ARGUMENTS
+                        : !SalUMItemTextFits(item->InitDir)   ? IDE_INITDIR
+                                                              : 0;
         if (tooLongID != 0)
         {
             EditLB->SetCurSel(i);
@@ -2395,8 +2397,8 @@ void CCfgPageUserMenu::LoadControls()
     CheckDlgButton(HWindow, IDC_UM_SEPARATOR, (!empty && (item->Type == umitSeparator)) ? BST_CHECKED : BST_UNCHECKED);
 
     SendMessage(GetDlgItem(HWindow, IDE_COMMAND), EM_LIMITTEXT, SAL_MAX_PATH_W - 1, 0); // feature 516: a path as Windows counts it
-    SendMessage(GetDlgItem(HWindow, IDE_ARGUMENTS), EM_LIMITTEXT, USRMNUARGS_MAXLEN - 1, 0);
-    SendMessage(GetDlgItem(HWindow, IDE_INITDIR), EM_LIMITTEXT, MAX_PATH - 1, 0);
+    SendMessage(GetDlgItem(HWindow, IDE_ARGUMENTS), EM_LIMITTEXT, USRMNUARGS_MAXUNITS, 0); // feature 524: the command line
+    SendMessage(GetDlgItem(HWindow, IDE_INITDIR), EM_LIMITTEXT, SAL_MAX_PATH_W - 1, 0);    // feature 524: a path
     // feature 005: command/arguments/init-dir carry UTF-8 paths
     SalSetDlgItemTextU8(HWindow, IDE_COMMAND, empty ? "" : item->UMCommand);
     SalSetDlgItemTextU8(HWindow, IDE_ARGUMENTS, empty ? "" : item->Arguments);
@@ -2597,7 +2599,13 @@ CCfgPageUserMenu::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
         case IDB_UM_CHANGEICON:
         {
-            char fileName[MAX_PATH + 10];
+            // feature 524: the icon file whole (the configuration keeps it whole; it was MAX_PATH + 10
+            // bytes and a longer stored value overran it); room for ",<index>" stays at the end
+            CSalMaxPathBuffer fileNameBuf;
+            if (fileNameBuf.Get() == NULL)
+                return 0;
+            char* fileName = fileNameBuf.Get();
+            const int fileNameSize = fileNameBuf.Size() - 12;
             fileName[0] = 0;
             int resID = 0;
 
@@ -2613,7 +2621,7 @@ CCfgPageUserMenu::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                     char* iterator = item->Icon + strlen(item->Icon) - 1;
                     while (iterator > item->Icon && *iterator != ',')
                         iterator--;
-                    if (iterator > item->Icon && *iterator == ',')
+                    if (iterator > item->Icon && *iterator == ',' && iterator - item->Icon < fileNameSize)
                     {
                         strncpy(fileName, item->Icon, iterator - item->Icon);
                         fileName[iterator - item->Icon] = 0;
@@ -2625,8 +2633,8 @@ CCfgPageUserMenu::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 if (fileName[0] == 0 && item->UMCommand != NULL)
                 {
                     // feature 516 (review 3): the command is a path of up to SAL_MAX_PATH_W - 1 units -
-                    // expanded whole; one the icon dialog's MAX_PATH file field cannot take opens the
-                    // dialog without a suggested file (it refused to open: "Expanded string is too large")
+                    // expanded whole; one the icon dialog's file field cannot take (feature 524: fileNameSize)
+                    // opens the dialog without a suggested file (it refused to open: "Expanded string is too large")
                     CSalMaxPathBuffer expanded;
                     if (expanded.Get() == NULL)
                         error = TRUE;
@@ -2636,14 +2644,14 @@ CCfgPageUserMenu::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                     {
                         while (strlen(expanded) > 2 && CutDoubleQuotesFromBothSides(expanded))
                             ;
-                        if (strlen(expanded) < MAX_PATH)
+                        if ((int)strlen(expanded) < fileNameSize)
                             strcpy(fileName, expanded);
                     }
                 }
 
                 if (!error)
                 {
-                    CChangeIconDialog dlg(HWindow, fileName, &resID);
+                    CChangeIconDialog dlg(HWindow, fileName, &resID, fileNameSize);
                     if (dlg.Execute() == IDOK)
                     {
                         sprintf(fileName + strlen(fileName), ",%d", resID);
@@ -4774,6 +4782,8 @@ void CCfgPageCmdShell::Transfer(CTransferInfo& ti)
     ti.EditLine(IDE_CMDSHELL_CUSTARGS, Configuration.CommandShellArguments, SAL_SHELL_ARGS_MAX);
     if (ti.Type == ttDataToWindow)
     {
+        // feature 524: the command line as Windows counts it (EditLine set the buffer's bytes as units)
+        SendDlgItemMessageW(HWindow, IDE_CMDSHELL_CUSTARGS, EM_LIMITTEXT, SAL_MAX_PATH_W - 1, 0);
         UpdateFoundAt();
         EnableControls();
     }

@@ -13,6 +13,7 @@
 #include "dialogs.h"
 #include "zip.h"
 #include "gui.h"
+#include "salheapstr.h" // feature 524
 #include "codetbl.h"
 #include "worker.h"
 #include "menu.h"
@@ -2423,10 +2424,11 @@ CZIPSizeResultsDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 // CChangeIconDialog
 //
 
-CChangeIconDialog::CChangeIconDialog(HWND hParent, char* iconFile, int* iconIndex)
+CChangeIconDialog::CChangeIconDialog(HWND hParent, char* iconFile, int* iconIndex, int iconFileSize)
     : CCommonDialog(HLanguage, IDD_CHANGEICON, IDD_CHANGEICON, hParent)
 {
     IconFile = iconFile;
+    IconFileSize = iconFileSize;
     IconIndex = iconIndex;
     Dirty = FALSE;
     Icons = NULL;
@@ -2454,22 +2456,25 @@ void CChangeIconDialog::GetShell32(char* fileName)
 
 void CChangeIconDialog::Validate(CTransferInfo& ti)
 {
-    // feature 389: Transfer reads the name into 260 bytes - a longer one was stored cut; the User
-    // Menu page stores "<name>,<index>" and the configuration loader reads that value back into
-    // MAX_PATH bytes, so the name leaves room for the index Transfer will return (review 1)
+    // feature 389: Transfer reads the name into IconFileSize bytes - a longer one was stored cut; the
+    // User Menu page stores "<name>,<index>" and the configuration loader reads that value back into a
+    // buffer of the same size, so the name leaves room for the index Transfer will return (review 1);
+    // feature 524: any path ExtractIconExW reads (directly or through its short form), not 259 bytes
     int curSel = (int)SendDlgItemMessage(HWindow, IDL_CHI_LIST, LB_GETCURSEL, 0, 0);
     int index = (curSel == LB_ERR || curSel >= (int)IconsCount) ? 0 : curSel;
     char suffix[20];
     sprintf(suffix, ",%d", index);
-    DlgItemTextFitsU8(HWindow, IDE_CHI_FILENAME, &ti, MAX_PATH - (int)strlen(suffix));
+    DlgItemTextFitsU8(HWindow, IDE_CHI_FILENAME, &ti, IconFileSize - (int)strlen(suffix));
 }
 
 void CChangeIconDialog::Transfer(CTransferInfo& ti)
 {
-    ti.EditLine(IDE_CHI_FILENAME, IconFile, MAX_PATH);
+    ti.EditLine(IDE_CHI_FILENAME, IconFile, IconFileSize);
 
     if (ti.Type == ttDataToWindow)
     {
+        if (IconFileSize > SAL_MAX_PATH_W) // feature 524: a path as Windows counts it (UTF-16 units)
+            SendDlgItemMessageW(HWindow, IDE_CHI_FILENAME, EM_LIMITTEXT, SAL_MAX_PATH_W - 1, 0);
         LoadIcons();
         Dirty = FALSE;
     }
@@ -2495,14 +2500,18 @@ BOOL CChangeIconDialog::LoadIcons()
     // feature 389: a name whose UTF-8 does not fit is refused before it is read - the code-page
     // fallback below read another name, said it cannot be found and put SHELL32.DLL into the field;
     // the list keeps its icons, the field its text, and OK is refused by Validate
-    if (!DlgItemTextFitsU8(HWindow, IDE_CHI_FILENAME, NULL, MAX_PATH))
+    if (!DlgItemTextFitsU8(HWindow, IDE_CHI_FILENAME, NULL, IconFileSize))
         return FALSE;
-    char fileName[MAX_PATH];
-    WCHAR fileNameW[MAX_PATH]; // the name is UTF-8 (feature 004): read as wide text
-    fileNameW[0] = 0;
-    GetDlgItemTextW(HWindow, IDE_CHI_FILENAME, fileNameW, _countof(fileNameW));
-    if (SalWToU8(fileNameW, -1, fileName, MAX_PATH) == 0) // UTF-8 does not fit: refused (feature 520: never the code-page form)
-        fileName[0] = 0;
+    // feature 524: the name whole (IconFileSize bytes; the field holds a path as Windows counts it)
+    CSalMaxPathBuffer fileNameBuf;
+    if (fileNameBuf.Get() == NULL)
+        return FALSE;
+    char* fileName = fileNameBuf.Get();
+    fileName[0] = 0;
+    char* typed = SalGetWindowTextU8Alloc(GetDlgItem(HWindow, IDE_CHI_FILENAME)); // the name is UTF-8 (feature 004)
+    if (typed != NULL && (int)strlen(typed) < IconFileSize && (int)strlen(typed) < fileNameBuf.Size())
+        strcpy(fileName, typed); // else refused (feature 520: never the code-page form)
+    free(typed);
     int counter = 0;
 
 AGAIN:
@@ -2512,9 +2521,9 @@ AGAIN:
 
     if (MainWindow->GetActivePanel()->CheckPath(FALSE, fileName) != ERROR_SUCCESS)
     {
-        char buff[1024];
-        sprintf(buff, LoadStrU8(IDS_CANNONTFINDFILE), fileName);
-        SalMessageBox(HWindow, buff, LoadStr(IDS_ERRORTITLE),
+        CSalHeapString buff; // feature 524: the name whole (sprintf into 1024 bytes overran)
+        buff.Printf(LoadStrU8(IDS_CANNONTFINDFILE), fileName);
+        SalMessageBox(HWindow, buff.Size() > 0 ? buff.Get() : fileName, LoadStr(IDS_ERRORTITLE),
                       MB_OK | MB_ICONEXCLAMATION);
 
         // fall back to default
@@ -2522,8 +2531,10 @@ AGAIN:
     }
 
     // enumeration of icons from *.ICO, *.EXE, *.DLL files, including 16-bit PE
-    // the name is UTF-8 (feature 004): extract via the W API; a name that cannot be converted has no icons (feature 520)
-    BOOL fileNameWValid = SalU8ToW(fileName, -1, fileNameW, _countof(fileNameW)) != 0;
+    // the name is UTF-8 (feature 004): extract via the W API; a name that cannot be converted has no icons (feature 520);
+    // feature 524: ExtractIconExW reads at most MAX_PATH - 1 units - a longer name through its short form
+    WCHAR* fileNameW = SalClassicPathWAlloc(fileName);
+    BOOL fileNameWValid = fileNameW != NULL;
     int iconsCount = fileNameWValid ? ExtractIconExW(fileNameW, -1, NULL, NULL, 0) : 0;
     if (iconsCount > 0)
     {
@@ -2539,11 +2550,14 @@ AGAIN:
             TRACE_E(LOW_MEMORY);
     }
 
+    if (fileNameW != NULL)
+        free(fileNameW);
+
     if (IconsCount == 0)
     {
-        char buff[1024];
-        sprintf(buff, LoadStrU8(IDS_NOICONS), fileName);
-        SalMessageBox(HWindow, buff, LoadStr(IDS_ERRORTITLE),
+        CSalHeapString buff; // feature 524 (as above)
+        buff.Printf(LoadStrU8(IDS_NOICONS), fileName);
+        SalMessageBox(HWindow, buff.Size() > 0 ? buff.Get() : fileName, LoadStr(IDS_ERRORTITLE),
                       MB_OK | MB_ICONEXCLAMATION);
 
         // fall back to default
