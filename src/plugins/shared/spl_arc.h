@@ -34,8 +34,8 @@ class CPluginDataInterfaceAbstract;
 // must not copy the name into a MAX_PATH buffer. A plug-in built for an older version gets a
 // name of at most MAX_PATH - 1 bytes; for a longer one the program refuses the operation
 // itself ("The path specified is too long.") and does not call the plug-in. The path inside
-// the archive ('archiveRoot', names of the listing) keeps its limits (see spl_com.h,
-// CSalamanderDirectoryAbstract::AddFile / AddDir).
+// the archive ('archiveRoot', names of the listing): see GetArchivePathBufferSize below and
+// CSalamanderDirectoryAbstract::AddFile / AddDir in spl_com.h.
 
 class CPluginInterfaceForArchiverAbstract
 {
@@ -200,6 +200,15 @@ public:
     // POZNAMKA: behem provadeni PrematureDeleteTmpCopy je zajisteno, ze nedojde
     // k volani DeleteTmpCopy
     virtual BOOL WINAPI PrematureDeleteTmpCopy(HWND parent, int copiesCount) = 0;
+
+    // since interface 113 (feature 528, specs/528-plugin-long-paths/contracts/plugin-api-113.md):
+    // the size in bytes of the longest path inside an archive this plug-in works with, terminator
+    // included. MAX_PATH (this body) = the limits of the older interfaces. A plug-in that returns more (at
+    // most SAL_MAX_PATH_UTF8, spl_base.h) gets paths up to it in 'archiveRoot', 'nameInArchive', the names
+    // of the enumeration functions, CPluginDataInterfaceAbstract::GetFileDataForUpDir and
+    // GetFileDataForNewDir, and may give them to CSalamanderDirectoryAbstract::AddFile / AddDir.
+    // A constant; may be asked at any time from the main thread
+    virtual int WINAPI GetArchivePathBufferSize() { return MAX_PATH; }
 };
 
 #ifdef _MSC_VER

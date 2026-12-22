@@ -2043,20 +2043,17 @@ BOOL CFilesWindow::ChangeDir(const char* newDir, int suggestedTopIndex, const ch
 
     // backup the string (it could change during execution - e.g. Name from CFileData from panel)
     char backup[SAL_FIND_NAME_U8];
-    if (suggestedFocusName != NULL)
-    {
-        lstrcpyn(backup, suggestedFocusName, _countof(backup));
-        suggestedFocusName = backup;
-    }
+    suggestedFocusName = CopyFocusName(backup, suggestedFocusName);
 
     MainWindow->CancelPanelsUI();                  // cancel QuickSearch and QuickEdit
     QFEndAtPathChange();                           // feature 244
-    char absFSPath[MAX_PATH];                      // plugin FS paths keep the legacy convention
+    CSalMaxPathBuffer absFSPath;                   // feature 528: any length the plug-in takes
     char uncSharePath[4 * MAX_PATH];               // "\\server\share" picked from the server's shares (feature 125)
     CSalMaxPathBuffer pathBuf;                     // long-path capable (feature 004)
     CSalMaxPathBuffer curPath;                     // the panel's path a relative path is completed with
     CSalMaxPathBuffer copy;                        // the "translated" path (long names, size of letters)
-    if (pathBuf.Get() == NULL || curPath.Get() == NULL || copy.Get() == NULL)
+    if (pathBuf.Get() == NULL || curPath.Get() == NULL || copy.Get() == NULL ||
+        absFSPath.Get() == NULL)
     {
         TRACE_E(LOW_MEMORY);
         if (failReason != NULL)
@@ -2106,8 +2103,13 @@ CHANGE_AGAIN:
         char* fsUserPart;
         if (!sendDirectlyToPluginLocal && IsPluginFSPath(path, fsName, (const char**)&fsUserPart))
         {
-            if (strlen(fsUserPart) >= MAX_PATH) // plugins do not support longer paths
+            // feature 528: the plug-in decides which path is too long for it, also in the internal form
+            strcpy(copy, path); // what the user typed, for the message and the dialog
+            if (!PluginFSTakesPath(fsName, fsUserPart))
             {
+            FS_PATH_TOO_LONG:
+
+                strcpy(path, copy);
                 errBuf.Printf(LoadStrU8(IDS_PATHERRORFORMAT), path, LoadStrU8(IDS_TOOLONGPATH));
                 SalMessageBox(HWindow, errBuf.Text(), LoadStr(IDS_ERRORCHANGINGDIR),
                               MB_OK | MB_ICONEXCLAMATION);
@@ -2130,7 +2132,11 @@ CHANGE_AGAIN:
                 {
                     CPluginData* plugin = Plugins.Get(index);
                     if (plugin != NULL && plugin->InitDLL(MainWindow->HWindow, FALSE, TRUE)) // plugin does not have to be loaded, in which case we let it load
-                        plugin->GetPluginInterfaceForFS()->ConvertPathToInternal(fsName, fsNameIndex, fsUserPart);
+                    {
+                        if (!plugin->GetPluginInterfaceForFS()->ConvertPathToInternal(fsName, fsNameIndex, fsUserPart,
+                                                                                      pathBuf.Size() - (int)(fsUserPart - path)))
+                            goto FS_PATH_TOO_LONG;
+                    }
                     else
                     {
                         pluginFailure = TRUE;
@@ -2151,7 +2157,7 @@ CHANGE_AGAIN:
                 int fsNameIndexDummy;
                 BOOL convertPathToInternalDummy = FALSE;
                 if (!Is(ptPluginFS) || // FS interface in the panel cannot list the path (ChangePathToPluginFS opens a new FS)
-                    !IsPathFromActiveFS(fsName, fsUserPart, fsNameIndexDummy, convertPathToInternalDummy))
+                    !IsPathFromActiveFS(fsName, fsUserPart, pathBuf.Size() - (int)(fsUserPart - path), fsNameIndexDummy, convertPathToInternalDummy))
                 {
                     CDetachedFSList* list = MainWindow->DetachedFSList;
                     int i;
@@ -2187,11 +2193,9 @@ CHANGE_AGAIN:
 
                 if (!ret && newDir == NULL && localFailReason == CHPPFR_INVALIDPATH)
                 { // path error (can be caused by the path itself or by the plugin - it cannot be loaded - this is very unlikely)
-                    // convert path to external format
-                    CPluginData* plugin = Plugins.Get(index);
-                    if (!pluginFailure && plugin != NULL && plugin->InitDLL(MainWindow->HWindow, FALSE, TRUE)) // plugin does not have to be loaded, in which case we let it load
-                        plugin->GetPluginInterfaceForFS()->ConvertPathToExternal(fsName, fsNameIndex, fsUserPart);
-                    // else TRACE_E("Unexpected situation (2) in CFilesWindow::ChangeDir()");  // if the plugin is blocked by the user (if the registration key is missing)
+                    // convert path to external format (feature 528: one too long in that form stays as it is)
+                    if (!pluginFailure)
+                        PluginFSConvertPathToExternal(path, pathBuf.Size());
 
                     goto CHANGE_AGAIN; // returning back to the dialog for entering the path
                 }
@@ -2254,9 +2258,9 @@ CHANGE_AGAIN:
                 { // incomplete UNC path will be given to the first plugin which supports FS and called SalamanderGeneral->SetPluginIsNethood()
                     if (Plugins.GetFirstNethoodPluginFSName(absFSPath))
                     {
-                        if (strlen(absFSPath) + 1 < MAX_PATH)
+                        if ((int)strlen(absFSPath) + 1 < absFSPath.Size())
                             strcat(absFSPath, ":");
-                        if (strlen(absFSPath) + strlen(path) < MAX_PATH)
+                        if ((int)(strlen(absFSPath) + strlen(path)) < absFSPath.Size())
                             strcat(absFSPath, path);
                         if (newDir != NULL)
                             newDir = absFSPath; // in case that the path is entered from outside
@@ -2309,19 +2313,10 @@ CHANGE_AGAIN:
                         MainWindow->GetActivePanel()->GetPluginFS()->NotEmpty())
                     {
                         BOOL success = TRUE;
-                        if ((int)strlen(path) < MAX_PATH)
-                            strcpy(absFSPath, path);
-                        else
-                        {
-                            errBuf.Printf(LoadStrU8(IDS_PATHERRORFORMAT), path, LoadStrU8(IDS_TOOLONGPATH));
-                            SalMessageBox(HWindow, errBuf.Text(), LoadStr(IDS_ERRORCHANGINGDIR),
-                                          MB_OK | MB_ICONEXCLAMATION);
-                            success = FALSE;
-                        }
-                        if (!success ||
-                            MainWindow->GetActivePanel()->GetPluginFS()->GetFullFSPath(HWindow,
+                        strcpy(absFSPath, path); // the same size; a path too long for the plug-in is refused in GetFullFSPath
+                        if (MainWindow->GetActivePanel()->GetPluginFS()->GetFullFSPath(HWindow,
                                                                                        MainWindow->GetActivePanel()->GetPluginFS()->GetPluginFSName(),
-                                                                                       absFSPath, MAX_PATH, success))
+                                                                                       absFSPath, absFSPath.Size(), success))
                         {
                             if (success) // we have the absolute path
                             {

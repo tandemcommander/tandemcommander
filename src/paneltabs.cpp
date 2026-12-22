@@ -870,9 +870,10 @@ void CFilesWindow::OpenIndexInNewTab(int index)
         loc[l++] = ':';
         loc[l] = 0;
         int isDir = isUpDir ? 2 : 1;
-        if (!GetPluginFS()->GetFullName(*file, isDir, loc + l, min(2 * MAX_PATH, SAL_TAB_LOCATION_MAX - l)))
+        if (!GetPluginFS()->GetFullName(*file, isDir, loc + l, GetPluginFS()->SizeFor(SAL_MAX_PATH_UTF8 - l, 2 * MAX_PATH)))
             return;
-        PluginFSConvertPathToExternal(loc); // tabs store the external form (research R2)
+        if (!PluginFSConvertPathToExternal(loc, SAL_MAX_PATH_UTF8)) // feature 528: too long - no tab, never a cut path
+            return;                                             // tabs store the external form (research R2)
     }
     if (loc[0] == 0)
         return;

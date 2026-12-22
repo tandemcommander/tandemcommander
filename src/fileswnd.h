@@ -75,12 +75,15 @@ struct CTmpDragDropOperData
     BOOL Copy;      // copy/move
     BOOL ToArchive; // archive/FS
     char* ArchiveOrFSName; // feature 160: heap, whole (was char[MAX_PATH]: a drop into an archive of 260+ bytes was refused)
-    char ArchivePathOrUserPart[MAX_PATH];
+    char* ArchivePathOrUserPart; // feature 528: heap, whole (was char[MAX_PATH])
     CDragDropOperData* Data;
-    BOOL NameTooLong; // feature 097: the path inside the archive does not fit: nothing is done, a message is shown
 
-    CTmpDragDropOperData() : Copy(FALSE), ToArchive(FALSE), ArchiveOrFSName(NULL), Data(NULL), NameTooLong(FALSE) { ArchivePathOrUserPart[0] = 0; }
-    ~CTmpDragDropOperData() { free(ArchiveOrFSName); }
+    CTmpDragDropOperData() : Copy(FALSE), ToArchive(FALSE), ArchiveOrFSName(NULL), ArchivePathOrUserPart(NULL), Data(NULL) {}
+    ~CTmpDragDropOperData()
+    {
+        free(ArchiveOrFSName);
+        free(ArchivePathOrUserPart);
+    }
 };
 
 class CCriteriaData // data pro atCopy/atMove
@@ -699,8 +702,10 @@ public:
     // if 'convertPathToInternal' is TRUE,'fsUserPart' (buffer of at least MAX_PATH characters) is converted to the
     // internal format before testing and 'convertPathToInternal' is set to FALSE;
     // if the method returns TRUE, it also returns the index 'fsNameIndex' of the plugin FS name "fsName" of the plugin
-    BOOL IsPathFromActiveFS(const char* fsName, char* fsUserPart, int& fsNameIndex,
-                            BOOL& convertPathToInternal);
+    // feature 528: 'fsUserPart' has 'fsUserPartSize' bytes; '*tooLong' (may be NULL) is TRUE (and the result FALSE)
+    // when the converted path is too long for the plug-in - 'fsUserPart' is not usable then
+    BOOL IsPathFromActiveFS(const char* fsName, char* fsUserPart, int fsUserPartSize, int& fsNameIndex,
+                            BOOL& convertPathToInternal, BOOL* tooLong = NULL);
 
     CPluginFSInterfaceEncapsulation* GetPluginFS() { return &PluginFS; }
     CSalamanderDirectory* GetPluginFSDir() { return PluginFSDir; }
@@ -1241,7 +1246,7 @@ public:
                                int& pluginIconsType, int mode, BOOL firstCall,
                                BOOL* cancel, const char* currentPath,
                                int currentPathFSNameIndex, BOOL forceUpdate,
-                               char* cutFileName, BOOL* keepOldListing);
+                               char* cutFileName, int cutFileNameSize, BOOL* keepOldListing);
 
     // path change-handles both relative and absolute paths to Windows form (UNC and C:\path);
     // shortens the path if needed. When changing within the same drive (including archives)
@@ -1801,6 +1806,16 @@ public:
     // NextFocusName = 'ownName' in the folder of 'sibling' (its relative path in a tree; the name
     // itself elsewhere or when 'sibling' is NULL); a name that does not fit is not focused
     void TreeSetNextFocusName(const CFileData* sibling, const char* ownName);
+    // feature 528: NextFocusName = 'name' (NULL = none) whole; a longer one than a name can be is not used -
+    // a cut one could focus another item
+    void SetNextFocusName(const char* name)
+    {
+        size_t l = name == NULL ? 0 : strlen(name);
+        if (l >= _countof(NextFocusName))
+            l = 0;
+        memcpy(NextFocusName, name, l);
+        NextFocusName[l] = 0;
+    }
     // NextFocusName = 'ownName' in the folder 'fullFolder' (a full path): relative to the root in a
     // tree when the folder is inside it; FALSE = not focused (outside the root, or too long)
     BOOL TreeSetNextFocusInFolder(const char* fullFolder, const char* ownName);
@@ -2105,20 +2120,35 @@ struct CPanelTmpEnumData
     // for enum-zip-selection, enumFiles > 0
     CSalamanderDirectory* EnumLastDir;
     int EnumLastIndex;
-    char EnumLastPath[MAX_PATH];
-    char EnumTmpFileName[MAX_PATH];
+    // feature 528: the longest name (relative to the archive's root or to the work path) the enumeration gives,
+    // bytes with the terminator; MAX_PATH unless the archiver that gets the names declared more
+    // (CPluginData::UnpackArchive, PackToArchive, DeleteFromArchive set it)
+    int PathLimit;
+    CSalMaxPathBuffer EnumLastPath;
+    CSalMaxPathBuffer EnumTmpFileName;
 
     // for disk enumeration, enumFiles > 0
     // feature 098: on the heap, whole (char[MAX_PATH] filled by lstrcpyn cut it at 259 bytes and the
     // walk then left out the contents of every selected sub-folder); NULL = not set; see SetWorkPath
     char* WorkPath;                          // path where Files and Dirs reside, used only when browsing disk (not archives)
     CSalamanderDirectory* DiskDirectoryTree; // replacement for Panel->ArchiveDir
-    char EnumLastDosPath[MAX_PATH];          // DOS name of EnumLastPath
-    char EnumTmpDosFileName[MAX_PATH];       // DOS name of EnumTmpFileName
+    CSalMaxPathBuffer EnumLastDosPath;       // DOS name of EnumLastPath
+    CSalMaxPathBuffer EnumTmpDosFileName;    // DOS name of EnumTmpFileName
     int FilesCountReturnedFromWP;            // number of files already returned by the enumerator directly from WorkPath (i.e. from Files)
 
     CPanelTmpEnumData();
     ~CPanelTmpEnumData();
+
+    // feature 528: have the buffers of the enumeration been allocated? (checked by the enumerators)
+    BOOL IsGood()
+    {
+        return EnumLastPath.Get() != NULL && EnumTmpFileName.Get() != NULL && EnumLastDosPath.Get() != NULL &&
+               EnumTmpDosFileName.Get() != NULL;
+    }
+
+    // feature 528: is 'path' (its first 'rootLen' bytes not counted) with a backslash and 'name' longer than
+    // PathLimit?
+    BOOL IsTooLong(const char* path, size_t rootLen, const char* name);
 
     void Reset(); // sets the object to the initial enumeration state
 
@@ -2250,6 +2280,27 @@ const char* WINAPI PanelEnumDiskSelection(HWND parent, int enumFiles, const char
 extern CNames GlobalSelection; // stored selection shared by both panels
 
 extern CDirectorySizesHolder DirectorySizesHolder; // holds the list of directory names and sizes with known size
+
+// feature 528: a path of a file system with room for a mask and the second terminator behind it (the space of
+// CopyOrMoveFromFS and CopyOrMoveFromDiskToFS; NULL = low memory)
+typedef CSalHeapArray<char, SAL_MAX_PATH_UTF8 + 4> CFSTargetPathBuf;
+
+// feature 528: the target of a drop from a file system to a file system inside this process, whole: the
+// memory shared with the shell extension has 2 * MAX_PATH bytes for it. Set by CImpDropTarget::Drop, taken
+// by DoDragFromArchiveOrFS
+extern CSalHeapString DropFSTargetPath;
+
+// feature 528: a copy of the name to focus for a path change; NULL when 'name' is NULL or longer than a name can be
+// (a cut name could focus another item)
+template <size_t N>
+inline const char* CopyFocusName(char (&buf)[N], const char* name)
+{
+    size_t l = name == NULL ? N : strlen(name);
+    if (l >= N)
+        return NULL;
+    memcpy(buf, name, l + 1);
+    return buf;
+}
 
 extern CFilesWindow* DropSourcePanel; // prevents drag&drop from/to the same panel
 extern BOOL OurClipDataObject;        // TRUE when pasting our IDataObject

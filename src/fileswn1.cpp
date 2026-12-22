@@ -133,10 +133,12 @@ void CFilesWindowAncestor::ReleaseListing()
     SelectedCount = 0;
 }
 
-BOOL CFilesWindowAncestor::IsPathFromActiveFS(const char* fsName, char* fsUserPart, int& fsNameIndex,
-                                              BOOL& convertPathToInternal)
+BOOL CFilesWindowAncestor::IsPathFromActiveFS(const char* fsName, char* fsUserPart, int fsUserPartSize, int& fsNameIndex,
+                                              BOOL& convertPathToInternal, BOOL* tooLong)
 {
     CALL_STACK_MESSAGE_NONE
+    if (tooLong != NULL)
+        *tooLong = FALSE;
     fsNameIndex = -1;
     if (Is(ptPluginFS) && PluginFS.NotEmpty())
     {
@@ -144,7 +146,12 @@ BOOL CFilesWindowAncestor::IsPathFromActiveFS(const char* fsName, char* fsUserPa
         {
             if (convertPathToInternal)
             {
-                PluginFS.GetPluginInterfaceForFS()->ConvertPathToInternal(fsName, fsNameIndex, fsUserPart);
+                if (!PluginFS.GetPluginInterfaceForFS()->ConvertPathToInternal(fsName, fsNameIndex, fsUserPart, fsUserPartSize))
+                { // feature 528
+                    if (tooLong != NULL)
+                        *tooLong = TRUE;
+                    return FALSE;
+                }
                 convertPathToInternal = FALSE;
             }
             return PluginFS.IsOurPath(PluginFS.GetPluginFSNameIndex(), fsNameIndex, fsUserPart);
@@ -159,7 +166,6 @@ BOOL CFilesWindowAncestor::GetGeneralPath(char* buf, int bufSize, BOOL convertFS
     if (bufSize == 0)
         return FALSE;
     BOOL ret = TRUE;
-    char buf2[2 * MAX_PATH]; // FS branch only (plugin FS paths keep the legacy MAX_PATH convention)
     if (Is(ptDisk))
     {
         int l = (int)strlen(GetPath());
@@ -197,18 +203,16 @@ BOOL CFilesWindowAncestor::GetGeneralPath(char* buf, int bufSize, BOOL convertFS
         {
             if (Is(ptPluginFS))
             {
-                strcpy(buf2, PluginFS.GetPluginFSName());
-                strcat(buf2, ":");
-                char* userPart = buf2 + strlen(buf2);
-                if (PluginFS.NotEmpty() && PluginFS.GetCurrentPath(userPart))
+                CSalMaxPathBuffer buf2; // feature 528: any length the file system has
+                if (buf2.Get() == NULL)
+                    TRACE_E(LOW_MEMORY);
+                int prefix = (int)strlen(PluginFS.GetPluginFSName()) + 1;
+                if (buf2.Get() != NULL && PluginFS.NotEmpty() && PluginFS.GetCurrentFullPath(buf2, buf2.Size()) &&
+                    (!convertFSPathToExternal ||
+                     PluginFS.GetPluginInterfaceForFS()->ConvertPathToExternal(PluginFS.GetPluginFSName(),
+                                                                               PluginFS.GetPluginFSNameIndex(),
+                                                                               buf2.Get() + prefix, buf2.Size() - prefix)))
                 {
-                    if (convertFSPathToExternal)
-                    {
-                        PluginFS.GetPluginInterfaceForFS()->ConvertPathToExternal(PluginFS.GetPluginFSName(),
-                                                                                  PluginFS.GetPluginFSNameIndex(),
-                                                                                  userPart);
-                    }
-
                     int l = (int)strlen(buf2);
                     if (l >= bufSize)
                     {
@@ -1956,7 +1960,7 @@ void CFilesWindow::RedrawFocusedIndex()
 void CFilesWindow::DirectoryLineSetText()
 {
     CALL_STACK_MESSAGE1("CFilesWindow::DirectoryLineSetText()");
-    char ZIPbuf[2 * MAX_PATH]; // plugin-FS branch only (legacy MAX_PATH convention)
+    CSalMaxPathBuffer fsPath;  // plugin-FS branch only (feature 528: any length)
     CSalPathBuf archivePath;   // archive + in-archive path may both be long (feature 004)
     const char* path = NULL;
     if (Is(ptZIPArchive))
@@ -1983,17 +1987,20 @@ void CFilesWindow::DirectoryLineSetText()
         {
             if (Is(ptPluginFS))
             {
-                int l = (int)strlen(GetPluginFS()->GetPluginFSName());
-                memcpy(ZIPbuf, GetPluginFS()->GetPluginFSName(), l);
-                ZIPbuf[l++] = ':';
-                if (!GetPluginFS()->NotEmpty() || !GetPluginFS()->GetCurrentPath(ZIPbuf + l))
-                    ZIPbuf[l] = 0;
-                else
+                if (fsPath.Get() == NULL)
                 {
-                    PathHistory->AddPath(2, GetPluginFS()->GetPluginFSName(), ZIPbuf + l,
+                    TRACE_E(LOW_MEMORY);
+                    return;
+                }
+                if (GetPluginFS()->NotEmpty() && GetPluginFS()->GetCurrentFullPath(fsPath, fsPath.Size()))
+                {
+                    PathHistory->AddPath(2, GetPluginFS()->GetPluginFSName(),
+                                         fsPath.Get() + strlen(GetPluginFS()->GetPluginFSName()) + 1,
                                          GetPluginFS()->GetInterface(), GetPluginFS());
                 }
-                path = ZIPbuf;
+                else // no path, or longer than a path can be: the name of the file system only, never a cut path
+                    _snprintf_s(fsPath.Get(), fsPath.Size(), _TRUNCATE, "%s:", GetPluginFS()->GetPluginFSName());
+                path = fsPath;
             }
         }
     }
@@ -2576,11 +2583,12 @@ void CFilesWindow::GotoRoot()
     {
         if (Is(ptPluginFS))
         {
-            if (GetPluginFS()->GetRootPath(root))
+            CSalMaxPathBuffer fsRoot; // feature 528
+            if (fsRoot.Get() != NULL && GetPluginFS()->GetRootPath(fsRoot, fsRoot.Size()))
             {
                 char fsname[MAX_PATH];
                 strcpy(fsname, GetPluginFS()->GetPluginFSName()); // in case of changes, a local copy of the name
-                ChangePathToPluginFS(fsname, root);
+                ChangePathToPluginFS(fsname, fsRoot);
             }
         }
     }

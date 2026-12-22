@@ -1882,7 +1882,7 @@ static void GetFormatedPathForTitleAux(CMainWindow* wnd, char* path, int pathSiz
     {
         if (!panel->Is(ptPluginFS) ||
             !panel->GetPluginFS()->GetPathForMainWindowTitle(panel->GetPluginFS()->GetPluginFSName(),
-                                                             2, path, 2 * MAX_PATH))
+                                                             2, path, panel->GetPluginFS()->SizeFor(pathSize, 2 * MAX_PATH)))
         {
             // we should display "root\...\current directory"
             panel->GetGeneralPath(path, pathSize);
@@ -1945,7 +1945,7 @@ static void GetFormatedPathForTitleAux(CMainWindow* wnd, char* path, int pathSiz
     {
         if (!panel->Is(ptPluginFS) ||
             !panel->GetPluginFS()->GetPathForMainWindowTitle(panel->GetPluginFS()->GetPluginFSName(),
-                                                             1, path, MAX_PATH))
+                                                             1, path, panel->GetPluginFS()->SizeFor(pathSize, MAX_PATH)))
         {
             // we should display only the current directory
             panel->GetGeneralPath(path, pathSize);

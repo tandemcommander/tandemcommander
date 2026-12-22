@@ -1365,9 +1365,8 @@ public:
 
     // returns a directory or a file (there must be exactly one)
     // feature 516: whole - '*path' (may be NULL = only the check; free() it) holds the UTF-8 path in
-    // a heap block with room for the root's backslash, 2 * MAX_PATH bytes at least for a plug-in file
-    // system path (PluginFSConvertPathToExternal needs MAX_PATH after the file system's name - the
-    // plug-in interface's limit at that place). '*tooLong' (may be NULL) is TRUE when the name is
+    // a heap block with room for the root's backslash, SAL_MAX_PATH_UTF8 bytes at least for a plug-in
+    // file system path (PluginFSConvertPathToExternal may lengthen it, feature 528). '*tooLong' (may be NULL) is TRUE when the name is
     // refused only for its length: Windows' limit, counted in UTF-16 units. The file list used to be
     // read into MAX_PATH bytes: a path of 260 units or more was ignored and a shorter one whose UTF-8
     // did not fit went through the code page (another name).
@@ -1407,7 +1406,11 @@ public:
                     {
                         BOOL fsPath = IsPluginFSPath(name);
                         if (fsPath)
-                            havePath = l < MAX_PATH; // feature 097: the plug-in interface's limit
+                        {
+                            havePath = l < SAL_MAX_PATH_UTF8; // feature 528: no plug-in takes a longer one
+                            if (!havePath && tooLong != NULL)
+                                *tooLong = TRUE;
+                        }
                         else
                         {
                             int units = (int)min(l, (size_t)0x7FFFFFFF);
@@ -1418,7 +1421,7 @@ public:
                         }
                         if (havePath && path != NULL)
                         {
-                            size_t bufSize = fsPath ? max(2 * MAX_PATH, l + 2) : l + 2;
+                            size_t bufSize = fsPath ? max(SAL_MAX_PATH_UTF8, l + 2) : l + 2;
                             *path = (char*)malloc(bufSize);
                             if (*path != NULL)
                             {
@@ -1456,10 +1459,10 @@ public:
             ret = TRUE;
             size_t l = strlen(p);
             // a name that reads as a plug-in file system path ("fs:...") is converted by the plug-in in
-            // Drop, which needs MAX_PATH after the file system's name: the plug-in interface's limit and
-            // a 2 * MAX_PATH block (review of 516: a heap block of the name's size was overrun)
+            // Drop, which may lengthen it: a SAL_MAX_PATH_UTF8
+            // block (review of 516: a heap block of the name's size was overrun)
             BOOL fsPath = IsPluginFSPath(p);
-            if (fsPath && l >= MAX_PATH)
+            if (fsPath && l >= SAL_MAX_PATH_UTF8) // feature 528: no plug-in takes a longer one
             {
                 ret = FALSE;
                 if (tooLong != NULL)
@@ -1467,7 +1470,7 @@ public:
             }
             if (ret && path != NULL)
             {
-                *path = (char*)malloc(fsPath ? 2 * MAX_PATH : l + 2); // room for the root's backslash
+                *path = (char*)malloc(fsPath ? SAL_MAX_PATH_UTF8 : l + 2); // room for the root's backslash
                 if (*path != NULL)
                     memcpy(*path, p, l + 1);
                 else
@@ -1710,7 +1713,7 @@ public:
                     }
                 }
                 else
-                    PluginFSConvertPathToExternal(path); // here 'path' must have MAX_PATH characters after the fs name (its block has 2 * MAX_PATH bytes at least)
+                    PluginFSConvertPathToExternal(path, SAL_MAX_PATH_UTF8); // the size of its block (GetNameFromDataObject); too long (528): the text stays
 
                 // feature 069 (F-P6-04): the name is UTF-8; feature 516: a disk or archive path is UTF-8
                 // by construction (no code-page fallback); only a plug-in's external form may still be

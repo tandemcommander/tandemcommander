@@ -241,6 +241,7 @@ UINT TaskbarBtnCreatedMsg = 0;
 C__MainWindowCS MainWindowCS;
 BOOL CanDestroyMainWindow = FALSE;
 CMainWindow* MainWindow = NULL;
+CSalHeapString DropFSTargetPath; // feature 528, see fileswnd.h
 CFilesWindow* DropSourcePanel = NULL;
 BOOL OurClipDataObject = FALSE;
 const char* SALCF_IDATAOBJECT = "SalIDataObject";

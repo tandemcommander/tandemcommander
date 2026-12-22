@@ -1387,6 +1387,31 @@ BOOL PackPathFitsLongest(HWND parent, const char* text, int extra)
     return FALSE;
 }
 
+// feature 528: see pack.h
+BOOL PackExternalInnerPathFits(HWND parent, const char* pathInArchive)
+{
+    if (pathInArchive == NULL || strlen(pathInArchive) < MAX_PATH)
+        return TRUE;
+    if (parent == NULL && MainWindow != NULL)
+        parent = MainWindow->HWindow;
+    SalMessageBox(parent, LoadStr(IDS_TOOLONGPATH), LoadStr(IDS_PACKERR_TITLE), MB_OK | MB_ICONEXCLAMATION);
+    return FALSE;
+}
+
+// feature 528: see pack.h
+BOOL PackInnerPathFitsUnpacker(const char* archiveFileName, const char* pathInArchive)
+{
+    if (strlen(pathInArchive) < MAX_PATH)
+        return TRUE;
+    int format = PackerFormatConfig.PackIsArchive(archiveFileName);
+    if (format == 0)
+        return TRUE; // "not an archive" is reported by the caller
+    int index = PackerFormatConfig.GetUnpackerIndex(format - 1);
+    CPluginData* plugin = index < 0 ? Plugins.Get(-index - 1) : NULL;
+    return plugin != NULL && plugin->SupportPanelView && plugin->InitDLL(MainWindow->HWindow) &&
+           SalPathInArchiveFitsU8(pathInArchive, plugin->GetPluginIfaceForArchiver()->GetPathLimit());
+}
+
 // feature 097: see pack.h
 BOOL PackArchiveNameFitsHandler(HWND parent, const char* archiveFileName, int builtForVersion)
 {

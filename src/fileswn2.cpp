@@ -1632,8 +1632,10 @@ BOOL CFilesWindow::PrepareCloseCurrentPath(HWND parent, BOOL canForce, BOOL canD
                     }
                     else // ask the user whether to close it against the FS's will
                     {
-                        char path[2 * MAX_PATH];
-                        GetGeneralPath(path, 2 * MAX_PATH);
+                        CSalMaxPathBuffer pathBuf; // feature 528
+                        const char* path = "";
+                        if (pathBuf.Get() != NULL && GetGeneralPath(pathBuf, pathBuf.Size()))
+                            path = pathBuf;
                         CSalHeapString forceText; // feature 183: on the heap (a translated template left a thin margin in char[2 * MAX_PATH + 100])
                         forceText.Printf(LoadStrU8(IDS_FSFORCECLOSE), path);
                         if (SalMessageBox(parent, forceText.Size() > 0 ? forceText.Get() : path, LoadStr(IDS_QUESTION),
@@ -1750,8 +1752,8 @@ void CFilesWindow::CloseCurrentPath(HWND parent, BOOL cancel, BOOL detachFS, BOO
                     BOOL sendDetachEvent = FALSE;
                     CPluginFSInterfaceEncapsulation* detachedFS = NULL;
 
-                    char buf[MAX_PATH];
-                    if (GetPluginFS()->GetCurrentPath(buf))
+                    CSalMaxPathBuffer buf; // feature 528
+                    if (buf.Get() != NULL && GetPluginFS()->GetCurrentPath(buf, buf.Size()))
                     {
                         if (UserWorkedOnThisPath)
                         {
@@ -1862,8 +1864,8 @@ void CFilesWindow::RefreshPathHistoryData()
             {
                 if (Is(ptPluginFS))
                 {
-                    char curPath[MAX_PATH];
-                    if (GetPluginFS()->NotEmpty() && GetPluginFS()->GetCurrentPath(curPath))
+                    CSalMaxPathBuffer curPath; // feature 528
+                    if (curPath.Get() != NULL && GetPluginFS()->NotEmpty() && GetPluginFS()->GetCurrentPath(curPath, curPath.Size()))
                     {
                         PathHistory->ChangeActualPathData(2, GetPluginFS()->GetPluginFSName(), curPath,
                                                           GetPluginFS()->GetInterface(), GetPluginFS(),
@@ -1893,8 +1895,8 @@ void CFilesWindow::RemoveCurrentPathFromHistory()
         {
             if (Is(ptPluginFS))
             {
-                char curPath[MAX_PATH];
-                if (GetPluginFS()->NotEmpty() && GetPluginFS()->GetCurrentPath(curPath))
+                CSalMaxPathBuffer curPath; // feature 528
+                if (curPath.Get() != NULL && GetPluginFS()->NotEmpty() && GetPluginFS()->GetCurrentPath(curPath, curPath.Size()))
                 {
                     PathHistory->RemoveActualPath(2, GetPluginFS()->GetPluginFSName(), curPath,
                                                   GetPluginFS()->GetInterface(), GetPluginFS());
@@ -2454,12 +2456,11 @@ BOOL CFilesWindow::ChangePathToArchive(const char* archive, const char* archiveP
 
     // feature 097: a path that cannot be held whole is refused, never cut - the cut name could
     // be another existing archive (or folder in the archive); nothing is closed or changed, the
-    // panel stays where it is. The path inside the archive keeps its limit (the listing
-    // structure shared with plug-ins); the archive's own name is limited by its handler, which
-    // is known only once the name is absolute - see below.
+    // panel stays where it is. The archive's own name and (feature 528) the path inside it are limited
+    // by their handler, which is known only once the name is absolute - see below.
     size_t archiveLen = strlen(archive);
     CSalHeapString archiveBuf; // the archive name whole, with the room SalGetFullName needs to make it absolute
-    if (archiveLen >= SAL_MAX_PATH_UTF8 || strlen(archivePath) >= MAX_PATH ||
+    if (archiveLen >= SAL_MAX_PATH_UTF8 || !SalPathInArchiveFitsU8(archivePath, SAL_MAX_PATH_UTF8) ||
         !archiveBuf.Copy(archive, SAL_MAX_PATH_UTF8 - 1 - archiveLen))
     {
         if (noChange != NULL)
@@ -2477,9 +2478,20 @@ BOOL CFilesWindow::ChangePathToArchive(const char* archive, const char* archiveP
     }
 
     // we make backup copies (they fit whole: see the check above)
-    char backup2[MAX_PATH];
-    lstrcpyn(backup2, archivePath, MAX_PATH);
-    archivePath = backup2;
+    CSalHeapString backup2;
+    CSalMaxPathBuffer pathBuf; // the path inside the archive (shorter than SAL_MAX_PATH_UTF8, see above)
+    CSalHeapString currentPath;
+    if (!backup2.Copy(archivePath) || pathBuf.Get() == NULL)
+    {
+        TRACE_E(LOW_MEMORY);
+        if (noChange != NULL)
+            *noChange = TRUE;
+        if (failReason != NULL)
+            *failReason = CHPPFR_INVALIDPATH;
+        return FALSE;
+    }
+    archivePath = backup2.Get();
+    char* path = pathBuf;
     char backup3[SAL_FIND_NAME_U8];
     if (suggestedFocusName != NULL)
     {
@@ -2529,12 +2541,13 @@ BOOL CFilesWindow::ChangePathToArchive(const char* archive, const char* archiveP
     // keep the old limit and get the refusal. Decided here: the name is absolute, nothing was
     // closed yet. A name that is not an archive at all goes on to the usual "not an archive"
     // handling; the archive already open in this panel was accepted when it was entered.
-    if (strlen(archive) >= MAX_PATH &&
+    // Feature 528: the same for a long path inside the archive.
+    if ((strlen(archive) >= MAX_PATH || strlen(archivePath) >= MAX_PATH) &&
         (!Is(ptZIPArchive) || !SalNameEqualOrdinalCI(GetZIPArchive(), -1, archive, -1)))
     {
         BOOL isArchive;
         // feature 524: an external archiver by what it takes (7-Zip: Windows' limit; RAR 259 units)
-        if (!PackArchiveNameFitsUnpacker(archive, &isArchive))
+        if (!PackArchiveNameFitsUnpacker(archive, &isArchive) || !PackInnerPathFitsUnpacker(archive, archivePath))
         {
             if (!isRefresh)
             {
@@ -2568,7 +2581,6 @@ BOOL CFilesWindow::ChangePathToArchive(const char* archive, const char* archiveP
     CSalHeapString text;      // feature 097: messages naming the archive (was char[MAX_PATH + 500])
     CSalHeapString arcDirBuf; // feature 097: the folder of the archive (was 'path')
     char* arcDir = NULL;
-    char path[MAX_PATH]; // the path inside the archive (limited to MAX_PATH - 1 bytes above)
     BOOL sameArch;
     BOOL checkPath = TRUE;
     BOOL forceUpdateInt = FALSE; // is path change required? (possibly even to disk)
@@ -2702,7 +2714,7 @@ BOOL CFilesWindow::ChangePathToArchive(const char* archive, const char* archiveP
                     BOOL isTheSamePath = FALSE; // TRUE = the path doesn't change
                     if (Is(ptZIPArchive) && SalNameEqualOrdinalCI(GetZIPArchive(), -1, archive, -1))
                     {
-                        char buf[MAX_PATH];
+                        char* buf = path; // not used yet
                         strcpy(buf, *archivePath == '\\' ? archivePath + 1 : archivePath);
                         char* end = buf + strlen(buf);
                         if (end > buf && *(end - 1) == '\\')
@@ -2862,8 +2874,8 @@ BOOL CFilesWindow::ChangePathToArchive(const char* archive, const char* archiveP
     // check so that "DOCS" while the panel is in "Docs" is that path
     if (path[0] != 0 && (GetArchiveDir()->GetFlags() & SALDIRFLAG_CASESENSITIVE) != 0)
     {
-        char resolved[MAX_PATH]; // as 'path'
-        if (GetArchiveDir()->ResolvePathCase(path, resolved, _countof(resolved)) &&
+        CSalMaxPathBuffer resolved; // as 'path'
+        if (resolved.Get() != NULL && GetArchiveDir()->ResolvePathCase(path, resolved, resolved.Size()) &&
             strlen(resolved) == strlen(path) && strcmp(resolved, path) != 0)
         {
             strcpy(path, resolved);
@@ -2882,8 +2894,8 @@ BOOL CFilesWindow::ChangePathToArchive(const char* archive, const char* archiveP
     }
 
     // save the current path in the archive
-    char currentPath[MAX_PATH];
-    strcpy(currentPath, GetZIPPath());
+    if (!currentPath.Copy(GetZIPPath()))
+        TRACE_E(LOW_MEMORY); // Text() is "": only the history entry below names the archive's root
 
     SetZIPPath(path);
     BOOL ok = TRUE;
@@ -2930,7 +2942,7 @@ BOOL CFilesWindow::ChangePathToArchive(const char* archive, const char* archiveP
         }
     }
 
-    if (!useFileName && sameArch && GetArchiveDir()->SalDirStrCmp(currentPath, GetZIPPath()) == 0) // we're not focusing a file and the shortened path matches the current one
+    if (!useFileName && sameArch && GetArchiveDir()->SalDirStrCmp(currentPath.Text(), GetZIPPath()) == 0) // we're not focusing a file and the shortened path matches the current one
     {                                                                                              // occurs for example when attempting to enter an inaccessible directory (immediate return)
         EndStopRefresh();
         if (setWait)
@@ -2966,11 +2978,11 @@ BOOL CFilesWindow::ChangePathToArchive(const char* archive, const char* archiveP
     // we add the path we just left (paths inside the archive don't close,
     // so DirHistoryAddPathUnique wasn't called yet) + only if it's not the current
     // path (happens only when focusing a file)
-    if (sameArch && GetArchiveDir()->SalDirStrCmp(currentPath, GetZIPPath()) != 0)
+    if (sameArch && GetArchiveDir()->SalDirStrCmp(currentPath.Text(), GetZIPPath()) != 0)
     {
         if (UserWorkedOnThisPath)
         {
-            MainWindow->DirHistoryAddPathUnique(1, GetZIPArchive(), currentPath, NULL, NULL, NULL);
+            MainWindow->DirHistoryAddPathUnique(1, GetZIPArchive(), currentPath.Text(), NULL, NULL, NULL);
             UserWorkedOnThisPath = FALSE;
         }
 
@@ -2987,19 +2999,25 @@ BOOL CFilesWindow::ChangeAndListPathOnFS(const char* fsName, int fsNameIndex, co
                                          CPluginDataInterfaceAbstract*& pluginData, BOOL& shorterPath,
                                          int& pluginIconsType, int mode, BOOL firstCall,
                                          BOOL* cancel, const char* currentPath, int currentPathFSNameIndex,
-                                         BOOL forceUpdate, char* cutFileName, BOOL* keepOldListing)
+                                         BOOL forceUpdate, char* cutFileName, int cutFileNameSize, BOOL* keepOldListing)
 {
     CALL_STACK_MESSAGE10("CFilesWindow::ChangeAndListPathOnFS(%s, %d, %s, , , , , , %d, %d, , %s, %d, %d, , %d)",
                          fsName, fsNameIndex, fsUserPart, mode, firstCall, currentPath, currentPathFSNameIndex,
                          forceUpdate, (keepOldListing != NULL && *keepOldListing));
     if (cutFileName != NULL)
         *cutFileName = 0;
-    char bufFSUserPart[MAX_PATH];
+    CSalMaxPathBuffer bufFSUserPart; // feature 528
+    CSalMaxPathBuffer user;
+    if (user.Get() == NULL || bufFSUserPart.Get() == NULL)
+    {
+        TRACE_E(LOW_MEMORY);
+        return FALSE;
+    }
     const char* origUserPart; // user-part to which we switch the path to
     int origFSNameIndex;
     if (fsUserPart == NULL) // detached FS, restoration of the listing...
     {
-        if (!pluginFS.GetCurrentPath(bufFSUserPart))
+        if (!pluginFS.GetCurrentPath(bufFSUserPart, bufFSUserPart.Size()))
         {
             TRACE_E("Unable to get current path from detached FS.");
             return FALSE;
@@ -3050,8 +3068,7 @@ BOOL CFilesWindow::ChangeAndListPathOnFS(const char* fsName, int fsNameIndex, co
     }
 
     BOOL ok = FALSE;
-    char user[MAX_PATH];
-    lstrcpyn(user, origUserPart, MAX_PATH);
+    lstrcpyn(user, origUserPart, user.Size()); // whole: the callers refuse a longer path
     pluginData = NULL;
     shorterPath = FALSE;
     if (cancel != NULL)
@@ -3069,7 +3086,7 @@ BOOL CFilesWindow::ChangeAndListPathOnFS(const char* fsName, int fsNameIndex, co
         char newFSName[MAX_PATH];
         lstrcpyn(newFSName, fsName, MAX_PATH);
         BOOL changePathRet = pluginFS.ChangePath(pluginFS.GetPluginFSNameIndex(), newFSName,
-                                                 fsNameIndex, user, cutFileName,
+                                                 fsNameIndex, user, cutFileName, cutFileNameSize,
                                                  cutFileName != NULL ? &pathWasCut : NULL,
                                                  forceUpdate, mode);
         if (changePathRet) // ChangePath doesn't return an error
@@ -3191,7 +3208,7 @@ BOOL CFilesWindow::ChangeAndListPathOnFS(const char* fsName, int fsNameIndex, co
             // we prepare dir for further use (release leftovers if the plugin left any)
             workDir->Clear(NULL);
             // path isn't o.k.; we'll try shortening it in the next cycle pass
-            if (!pluginFS.GetCurrentPath(user))
+            if (!pluginFS.GetCurrentPath(user, user.Size()))
             {
                 TRACE_E("Unexpected situation in CFilesWindow::ChangeAndListPathOnFS()");
                 break;
@@ -3282,7 +3299,8 @@ BOOL CFilesWindow::ChangePathToPluginFS(const char* fsName, const char* fsUserPa
         canFocusFileName = FALSE;
     }
 
-    if (strlen(fsUserPart) >= MAX_PATH)
+    // feature 528: the plug-in decides which path is too long for it; nothing was closed or changed yet
+    if (strlen(fsUserPart) >= SAL_MAX_PATH_UTF8 || !PluginFSTakesPath(fsName, fsUserPart))
     {
         if (failReason != NULL)
             *failReason = CHPPFR_INVALIDPATH;
@@ -3290,16 +3308,20 @@ BOOL CFilesWindow::ChangePathToPluginFS(const char* fsName, const char* fsUserPa
         return FALSE;
     }
     // make backup copies
-    char backup2[MAX_PATH];
-    lstrcpyn(backup2, fsUserPart, MAX_PATH);
+    CSalMaxPathBuffer backup2;
+    CSalMaxPathBuffer currentPath;
+    if (backup2.Get() == NULL || currentPath.Get() == NULL)
+    {
+        TRACE_E(LOW_MEMORY);
+        if (failReason != NULL)
+            *failReason = CHPPFR_INVALIDPATH;
+        return FALSE;
+    }
+    strcpy(backup2, fsUserPart);
     fsUserPart = backup2;
     char* fsUserPart2 = backup2;
     char backup3[SAL_FIND_NAME_U8]; // feature 525: the whole name (was cut to MAX_PATH bytes)
-    if (suggestedFocusName != NULL)
-    {
-        lstrcpyn(backup3, suggestedFocusName, _countof(backup3));
-        suggestedFocusName = backup3;
-    }
+    suggestedFocusName = CopyFocusName(backup3, suggestedFocusName);
 
     if (!isRefresh)
         QFEndAtPathChange(); // feature 244: the history records the full listing's position
@@ -3318,9 +3340,22 @@ BOOL CFilesWindow::ChangePathToPluginFS(const char* fsName, const char* fsUserPa
 
     BOOL ok = FALSE;
     BOOL shorterPath;
-    char cutFileNameBuf[MAX_PATH];
+    char cutFileNameBuf[SAL_FIND_NAME_U8]; // feature 528: a whole name
     int fsNameIndex;
-    if (!Is(ptPluginFS) || !IsPathFromActiveFS(fsName, fsUserPart2, fsNameIndex, convertPathToInternal))
+    BOOL tooLong = FALSE;
+    BOOL fromActiveFS = Is(ptPluginFS) && IsPathFromActiveFS(fsName, fsUserPart2, backup2.Size(), fsNameIndex,
+                                                             convertPathToInternal, &tooLong);
+    if (tooLong) // feature 528: in the internal form; nothing was closed yet
+    {
+        EndStopRefresh();
+        if (setWait)
+            SetCursor(oldCur);
+        if (failReason != NULL)
+            *failReason = CHPPFR_INVALIDPATH;
+        SalMessageBox(HWindow, LoadStr(IDS_TOOLONGPATH), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+        return FALSE;
+    }
+    if (!fromActiveFS)
     { // is not FS or the path is from a different FS (even within a single plug-in - one FS name)
         BOOL detachFS;
         if (PrepareCloseCurrentPath(HWindow, FALSE, TRUE, detachFS, FSTRYCLOSE_CHANGEPATH))
@@ -3344,17 +3379,22 @@ BOOL CFilesWindow::ChangePathToPluginFS(const char* fsName, const char* fsUserPa
                     if (pluginFS.NotEmpty())
                     {
                         Plugins.SetWorkingPluginFS(&pluginFS);
-                        if (convertPathToInternal) // convert the path to internal format
-                            pluginFS.GetPluginInterfaceForFS()->ConvertPathToInternal(fsName, fsNameIndex, fsUserPart2);
+                        // convert the path to internal format
+                        BOOL converted = !convertPathToInternal ||
+                                         pluginFS.GetPluginInterfaceForFS()->ConvertPathToInternal(fsName, fsNameIndex, fsUserPart2,
+                                                                                                   backup2.Size());
+                        if (!converted) // feature 528: the new FS is closed below, the panel stays where it is
+                            SalMessageBox(HWindow, LoadStr(IDS_TOOLONGPATH), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
                         // create a new object for the contents of the current file system path
                         CSalamanderDirectory* newFSDir = new CSalamanderDirectory(TRUE);
                         SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_NORMAL);
                         CPluginDataInterfaceAbstract* pluginData;
                         int pluginIconsType;
                         char* cutFileName = canFocusFileName && suggestedFocusName == NULL ? cutFileNameBuf : NULL; // focus the file only if no other focus is proposed
-                        if (ChangeAndListPathOnFS(fsName, fsNameIndex, fsUserPart2, pluginFS, newFSDir, pluginData,
+                        if (converted &&
+                            ChangeAndListPathOnFS(fsName, fsNameIndex, fsUserPart2, pluginFS, newFSDir, pluginData,
                                                   shorterPath, pluginIconsType, mode, FALSE, NULL, NULL, -1,
-                                                  FALSE, cutFileName, NULL))
+                                                  FALSE, cutFileName, _countof(cutFileNameBuf), NULL))
                         {                    // success, the path (or subpath) was listed
                             if (shorterPath) // subpath?
                             {
@@ -3477,8 +3517,7 @@ BOOL CFilesWindow::ChangePathToPluginFS(const char* fsName, const char* fsUserPa
 
         // back up the current FS path (we'll try to select it again if an error occurs)
         BOOL currentPathOK = TRUE;
-        char currentPath[MAX_PATH];
-        if (!GetPluginFS()->GetCurrentPath(currentPath))
+        if (!GetPluginFS()->GetCurrentPath(currentPath, currentPath.Size()))
             currentPathOK = FALSE;
         char currentPathFSName[MAX_PATH];
         strcpy(currentPathFSName, GetPluginFS()->GetPluginFSName());
@@ -3498,7 +3537,7 @@ BOOL CFilesWindow::ChangePathToPluginFS(const char* fsName, const char* fsUserPa
                     file = &Files->At(FocusedIndex - Dirs->Count);
             }
             if (file != NULL)
-                lstrcpyn(originalFocusName, file->Name, _countof(originalFocusName));
+                CopyFocusName(originalFocusName, file->Name); // feature 528: a longer name is not used
         }
 
         // attempt to change the path on the current FS
@@ -3511,8 +3550,8 @@ BOOL CFilesWindow::ChangePathToPluginFS(const char* fsName, const char* fsUserPa
         char* cutFileName = canFocusFileName && suggestedFocusName == NULL ? cutFileNameBuf : NULL; // focus the file only if no other focus is proposed
         if (ChangeAndListPathOnFS(fsName, fsNameIndex, fsUserPart2, *GetPluginFS(), GetPluginFSDir(),
                                   pluginData, shorterPath, pluginIconsType, mode, TRUE, &cancel,
-                                  currentPathOK ? currentPath : NULL, currentPathFSNameIndex, forceUpdate,
-                                  cutFileName, &keepOldListing))
+                                  currentPathOK ? currentPath.Get() : NULL, currentPathFSNameIndex, forceUpdate,
+                                  cutFileName, _countof(cutFileNameBuf), &keepOldListing))
         { // success, the path (or subpath) was listed
             if (failReason != NULL)
             {
@@ -3649,7 +3688,7 @@ BOOL CFilesWindow::ChangePathToPluginFS(const char* fsName, const char* fsUserPa
                 ChangeAndListPathOnFS(currentPathFSName, currentPathFSNameIndex, currentPath,
                                       *GetPluginFS(), GetPluginFSDir(),
                                       pluginData, shorterPath, pluginIconsType, mode,
-                                      FALSE, NULL, NULL, -1, FALSE, NULL, &keepOldListing))
+                                      FALSE, NULL, NULL, -1, FALSE, NULL, 0, &keepOldListing))
             { // success, the original path (or its subpath) was listed
                 // invalidate proposed listbox settings (we'll list a different path)
                 suggestedTopIndex = -1;
@@ -3780,7 +3819,8 @@ BOOL CFilesWindow::ChangePathToDetachedFS(int fsIndex, int suggestedTopIndex,
                         mode, canFocusFileName);
 
     // feature 525: a path a file system cannot take is refused as in ChangePathToPluginFS(), never cut
-    if (newUserPart != NULL && newFSName != NULL && strlen(newUserPart) >= MAX_PATH)
+    if (newUserPart != NULL && newFSName != NULL &&
+        (strlen(newUserPart) >= SAL_MAX_PATH_UTF8 || !PluginFSTakesPath(newFSName, newUserPart)))
     {
         if (failReason != NULL)
             *failReason = CHPPFR_INVALIDPATH;
@@ -3789,21 +3829,23 @@ BOOL CFilesWindow::ChangePathToDetachedFS(int fsIndex, int suggestedTopIndex,
     }
 
     char backup[SAL_FIND_NAME_U8]; // feature 525: the whole name (was cut to MAX_PATH bytes)
-    if (suggestedFocusName != NULL)
-    {
-        lstrcpyn(backup, suggestedFocusName, _countof(backup));
-        suggestedFocusName = backup;
-    }
+    suggestedFocusName = CopyFocusName(backup, suggestedFocusName);
     if (newUserPart == NULL || newFSName == NULL)
     {
         newUserPart = NULL;
         newFSName = NULL;
     }
-    char backup2[MAX_PATH];
+    CSalHeapString backup2;
     if (newUserPart != NULL)
     {
-        lstrcpyn(backup2, newUserPart, MAX_PATH);
-        newUserPart = backup2;
+        if (!backup2.Copy(newUserPart))
+        {
+            TRACE_E(LOW_MEMORY);
+            if (failReason != NULL)
+                *failReason = CHPPFR_INVALIDPATH;
+            return FALSE;
+        }
+        newUserPart = backup2.Get();
     }
     char backup3[MAX_PATH];
     if (newFSName != NULL)
@@ -3881,7 +3923,7 @@ BOOL CFilesWindow::ChangePathToDetachedFS(int fsIndex, int suggestedTopIndex,
 
     BOOL ok = FALSE;
     BOOL shorterPath;
-    char cutFileNameBuf[MAX_PATH];
+    char cutFileNameBuf[SAL_FIND_NAME_U8]; // feature 528: a whole name
 
     // not a FS path or the path is from another FS (even within the same plugin - one FS name)
     BOOL detachFS;
@@ -3896,7 +3938,7 @@ BOOL CFilesWindow::ChangePathToDetachedFS(int fsIndex, int suggestedTopIndex,
         char* cutFileName = canFocusFileName && suggestedFocusName == NULL ? cutFileNameBuf : NULL; // focus the file only if no other focus is proposed
         if (ChangeAndListPathOnFS(fsName, fsNameIndex, newUserPart, *pluginFS, newFSDir, pluginData,
                                   shorterPath, pluginIconsType, mode,
-                                  FALSE, NULL, NULL, -1, FALSE, cutFileName, NULL))
+                                  FALSE, NULL, NULL, -1, FALSE, cutFileName, _countof(cutFileNameBuf), NULL))
         {                    // success, the path (or subpath) was listed
             if (shorterPath) // subpath?
             {

@@ -3673,7 +3673,6 @@ void CFilesWindow::RefreshDirectory(BOOL probablyUselessRefresh, BOOL forceReloa
     // refresh of the path (change to the same one with forceUpdate TRUE)
     BOOL noChange;
     BOOL result;
-    char buf1[MAX_PATH];
     switch (GetPanelType())
     {
     case ptDisk:
@@ -3712,9 +3711,10 @@ void CFilesWindow::RefreshDirectory(BOOL probablyUselessRefresh, BOOL forceReloa
 
     case ptPluginFS:
     {
-        if (GetPluginFS()->NotEmpty() && GetPluginFS()->GetCurrentPath(buf1))
+        CSalMaxPathBuffer curPath; // feature 528
+        if (curPath.Get() != NULL && GetPluginFS()->NotEmpty() && GetPluginFS()->GetCurrentPath(curPath, curPath.Size()))
         {
-            result = ChangePathToPluginFS(GetPluginFS()->GetPluginFSName(), buf1, -1, NULL, TRUE,
+            result = ChangePathToPluginFS(GetPluginFS()->GetPluginFSName(), curPath, -1, NULL, TRUE,
                                           1 /*refresh*/, &noChange, FALSE, NULL, TRUE);
         }
         else // should not happen if the plug-in is written intelligently

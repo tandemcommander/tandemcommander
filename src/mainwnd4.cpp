@@ -89,8 +89,9 @@ void CMainWindow::DirHistoryRemoveActualPath(CFilesWindow* panel)
         {
             if (panel->Is(ptPluginFS))
             {
-                char curPath[MAX_PATH];
-                if (panel->GetPluginFS()->NotEmpty() && panel->GetPluginFS()->GetCurrentPath(curPath))
+                CSalMaxPathBuffer curPath; // feature 528
+                if (curPath.Get() != NULL && panel->GetPluginFS()->NotEmpty() &&
+                    panel->GetPluginFS()->GetCurrentPath(curPath, curPath.Size()))
                 {
                     DirHistory->RemoveActualPath(2, panel->GetPluginFS()->GetPluginFSName(), curPath,
                                                  panel->GetPluginFS()->GetInterface(), panel->GetPluginFS());
@@ -141,12 +142,10 @@ BOOL CMainWindow::CloseDetachedFS(HWND parent, CPluginFSInterfaceEncapsulation* 
             TRACE_I("CMainWindow::CloseDetachedFS(): unattended close: the detached FS refuses to close");
             return FALSE;
         }
-        char path[2 * MAX_PATH];
-        strcpy(path, detachedFS->GetPluginFSName());
-        strcat(path, ":");
-        char* s = path + strlen(path);
-        if (!detachedFS->NotEmpty() || !detachedFS->GetCurrentPath(s))
-            *s = 0; // cannot obtain the user portion
+        CSalMaxPathBuffer pathBuf; // feature 528
+        const char* path = detachedFS->GetPluginFSName(); // when the user portion cannot be obtained
+        if (pathBuf.Get() != NULL && detachedFS->NotEmpty() && detachedFS->GetCurrentFullPath(pathBuf, pathBuf.Size()))
+            path = pathBuf;
 
         CSalHeapString buf; // feature 183: a translated template left a thin margin in 2 * MAX_PATH + 100
         buf.Printf(LoadStrU8(IDS_FSFORCECLOSE), path);

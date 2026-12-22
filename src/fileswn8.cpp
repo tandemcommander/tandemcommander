@@ -147,7 +147,7 @@ BOOL CFilesWindow::DeleteThroughRecycleBin(int* selection, int selCount, CFileDa
     return FALSE; // we keep the selection (the items deleted vanish with the refresh)
 }
 
-void PluginFSConvertPathToExternal(char* path)
+BOOL PluginFSConvertPathToExternal(char* path, int pathSize)
 {
     char fsName[MAX_PATH];
     char* fsUserPart;
@@ -158,8 +158,35 @@ void PluginFSConvertPathToExternal(char* path)
     {
         CPluginData* plugin = Plugins.Get(index);
         if (plugin != NULL && plugin->InitDLL(MainWindow->HWindow, FALSE, TRUE)) // the plugin may not be loaded, let it load if needed
-            plugin->GetPluginInterfaceForFS()->ConvertPathToExternal(fsName, fsNameIndex, fsUserPart);
+        {
+            CSalHeapString backup; // feature 528: a refused conversion may have changed the text
+            if (!backup.Copy(fsUserPart))
+            {
+                TRACE_E(LOW_MEMORY);
+                return FALSE;
+            }
+            if (!plugin->GetPluginInterfaceForFS()->ConvertPathToExternal(fsName, fsNameIndex, fsUserPart,
+                                                                          pathSize - (int)(fsUserPart - path)))
+            {
+                strcpy(fsUserPart, backup.Get());
+                return FALSE;
+            }
+        }
     }
+    return TRUE;
+}
+
+BOOL PluginFSTakesPath(const char* fsName, const char* userPart)
+{
+    if (strlen(userPart) < MAX_PATH)
+        return TRUE; // every plug-in, nothing is loaded for the question
+    int index;
+    int fsNameIndex;
+    if (!Plugins.IsPluginFS(fsName, index, fsNameIndex))
+        return TRUE;
+    CPluginData* plugin = Plugins.Get(index);
+    return plugin == NULL || !plugin->InitDLL(MainWindow->HWindow, FALSE, TRUE) ||
+           plugin->GetPluginInterfaceForFS()->UserPartFits(fsName, userPart);
 }
 
 // feature 383: does the archive's format list at all? - the conditions PackList checks before it
@@ -254,10 +281,10 @@ static void RespellTypedArchiveRoot383(HWND parent, CFilesWindow* panel, const c
 
     if (listing != NULL)
     {
-        char resolved[MAX_PATH]; // 'root' is shorter than MAX_PATH (the caller's check)
+        CSalMaxPathBuffer resolved; // the length of 'root' (feature 528: any)
         // a component re-spelled only when it is the same name by the file system's rule (review of
         // 383: the listing's byte fold takes "Č" and "Ĝ" as equal - the files went into "Ĝ")
-        if (listing->ResolvePathCase(root, resolved, _countof(resolved)))
+        if (resolved.Get() != NULL && listing->ResolvePathCase(root, resolved, resolved.Size()))
         {
             SalArcPathApplyResolved(root, resolved, [](const char* a, int aLen, const char* b, int bLen)
                                     { return SalNameEqualOrdinalCI(a, aLen, b, bLen) != FALSE; });
@@ -302,7 +329,8 @@ void CFilesWindow::FilesAction(CActionType type, CFilesWindow* target, int count
         if (CheckPath(TRUE) != ERROR_SUCCESS)
             return; // the source is always the current directory
 
-        CSalMaxPathBuffer srcFolderBuf, pathBuf; // the items' folder; the target of copy/move
+        CSalMaxPathBuffer srcFolderBuf;
+        CFSTargetPathBuf pathBuf; // the items' folder; the target of copy/move
         char* srcFolder = srcFolderBuf.Get();
         char* path = pathBuf.Get();
         if (srcFolder == NULL || path == NULL)
@@ -501,14 +529,15 @@ void CFilesWindow::FilesAction(CActionType type, CFilesWindow* target, int count
                         if (!target->GetPluginFS()->CopyOrMoveFromDiskToFS(type == atCopy, 1,
                                                                            target->GetPluginFS()->GetPluginFSName(),
                                                                            HWindow, NULL, NULL, NULL,
-                                                                           selFiles, selDirs, path, NULL))
+                                                                           selFiles, selDirs, path, pathBuf.Size(), NULL))
                         {
                             path[0] = 0; // error while retrieving the target path
                         }
                         else
                         {
                             // convert the path to external format (before showing it in the dialog)
-                            PluginFSConvertPathToExternal(path);
+                            if (!PluginFSConvertPathToExternal(path, pathBuf.Size()))
+                                path[0] = 0; // feature 528: too long, never cut
                         }
                     }
                     else
@@ -748,7 +777,8 @@ void CFilesWindow::FilesAction(CActionType type, CFilesWindow* target, int count
                     {
                         if (pathType == PATH_TYPE_ARCHIVE) // path into an archive
                         {
-                            if (strlen(secondPart) >= MAX_PATH) // isn't the path inside the archive too long?
+                            // isn't the path inside the archive too long? (feature 528: the packer decides below)
+                            if (!SalPathInArchiveFitsU8(secondPart, SAL_MAX_PATH_UTF8))
                             {
                                 SalMessageBox(HWindow, LoadStr(IDS_TOOLONGPATH),
                                               (type == atCopy) ? LoadStr(IDS_ERRORCOPY) : LoadStr(IDS_ERRORMOVE),
@@ -878,6 +908,21 @@ void CFilesWindow::FilesAction(CActionType type, CFilesWindow* target, int count
                             {
                                 nullFile = (size == CQuadWord(0, 0));
 
+                                // feature 528: a name or a path inside the archive the packer does not take is
+                                // refused before a zero-size archive is deleted
+                                CSalHeapString packRootBuf;
+                                BOOL rootOK = packRootBuf.Copy(hasPath ? secondPart + 1 : "");
+                                if (!rootOK)
+                                    TRACE_E(LOW_MEMORY);
+                                if (!rootOK || !ArchiveNameFitsPacker160(HWindow, path, packRootBuf.Get()))
+                                {
+                                    if (hasPath)
+                                        *secondPart = '\\'; // back to the Copy/Move dialog, as below
+                                    if (backslashAtEnd || mustBePath)
+                                        SalPathAddBackslash(path, SAL_MAX_PATH_UTF8);
+                                    continue;
+                                }
+
                                 //---  if it's a zero-size file, we must delete it; archivers can not handle them
                                 DWORD nullFileAttrs;
                                 if (nullFile)
@@ -889,11 +934,9 @@ void CFilesWindow::FilesAction(CActionType type, CFilesWindow* target, int count
                                 // feature 383: the typed path inside the archive spelled as the archive
                                 // spells its folders ("DOCS\" for "Docs" packed into a new folder beside
                                 // it); a copy - 'secondPart' stays as typed for the way back to the dialog
-                                char packRoot[MAX_PATH]; // 'secondPart' is shorter (checked above)
-                                packRoot[0] = 0;
+                                char* packRoot = packRootBuf.Get();
                                 if (hasPath)
                                 {
-                                    strcpy_s(packRoot, secondPart + 1);
                                     if (!nullFile) // a zero-size archive was deleted: nothing to list
                                         RespellTypedArchiveRoot383(HWindow, this, path, packRoot);
                                 }
@@ -987,14 +1030,7 @@ void CFilesWindow::FilesAction(CActionType type, CFilesWindow* target, int count
                         {
                             if (pathType == PATH_TYPE_FS) // file-system path
                             {
-                                if (strlen(secondPart) >= MAX_PATH) // is the user's part of the FS path too long?
-                                {
-                                    SalMessageBox(HWindow, LoadStr(IDS_TOOLONGPATH),
-                                                  (type == atCopy) ? LoadStr(IDS_ERRORCOPY) : LoadStr(IDS_ERRORMOVE),
-                                                  MB_OK | MB_ICONEXCLAMATION);
-                                    continue;
-                                }
-
+                                // feature 528: a path too long for the plug-in is refused below, once it is known who gets it
                                 if (criteriaPtr != NULL && Configuration.CnfrmCopyMoveOptionsNS) // file systems do not support options from the Copy/Move dialog
                                 {
                                     MSGBOXEX_PARAMS params;
@@ -1065,7 +1101,13 @@ void CFilesWindow::FilesAction(CActionType type, CFilesWindow* target, int count
                                 // choose the FS that will perform the operation (order: active, detached, new)
                                 BOOL invalidPath = FALSE;
                                 BOOL unselect = FALSE;
-                                char targetPath[2 * MAX_PATH];
+                                CFSTargetPathBuf targetPath; // feature 528: any length
+                                if (targetPath == NULL)
+                                {
+                                    TRACE_E(LOW_MEMORY);
+                                    SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_ABOVE_NORMAL);
+                                    continue;
+                                }
                                 CDetachedFSList* list = MainWindow->DetachedFSList;
                                 int i;
                                 for (i = -1; i < list->Count; i++)
@@ -1084,13 +1126,22 @@ void CFilesWindow::FilesAction(CActionType type, CFilesWindow* target, int count
                                         fs->IsFSNameFromSamePluginAsThisFS(fsName, fsNameIndex)) // the FS name comes from the same plugin (otherwise there's no point in trying)
                                     {
                                         BOOL invalidPathOrCancel;
-                                        lstrcpyn(targetPath, path, 2 * MAX_PATH); // risk of exceeding 2 * MAX_PATH
+                                        strcpy(targetPath, path); // 'path' is shorter than SAL_MAX_PATH_UTF8
                                         // convert the path to internal format
-                                        fs->GetPluginInterfaceForFS()->ConvertPathToInternal(fsName, fsNameIndex,
-                                                                                             targetPath + strlen(fsName) + 1);
+                                        int prefix = (int)strlen(fsName) + 1;
+                                        if (!fs->GetPluginInterfaceForFS()->ConvertPathToInternal(fsName, fsNameIndex,
+                                                                                                  targetPath + prefix,
+                                                                                                  targetPath.Size() - prefix))
+                                        { // feature 528: too long for this plug-in
+                                            SalMessageBox(HWindow, LoadStr(IDS_TOOLONGPATH),
+                                                          (type == atCopy) ? LoadStr(IDS_ERRORCOPY) : LoadStr(IDS_ERRORMOVE),
+                                                          MB_OK | MB_ICONEXCLAMATION);
+                                            invalidPath = TRUE;
+                                            break; // back to the copy/move dialog with the path as it was typed
+                                        }
                                         if (fs->CopyOrMoveFromDiskToFS(type == atCopy, 2, fs->GetPluginFSName(),
                                                                        HWindow, projPath, PanelEnumDiskSelection, &data,
-                                                                       selFiles, selDirs, targetPath, &invalidPathOrCancel))
+                                                                       selFiles, selDirs, targetPath, targetPath.Size(), &invalidPathOrCancel))
                                         {
                                             unselect = !invalidPathOrCancel;
                                             break; // done
@@ -1103,8 +1154,10 @@ void CFilesWindow::FilesAction(CActionType type, CFilesWindow* target, int count
                                             if (invalidPathOrCancel)
                                             {
                                                 // convert the path to external format (before displaying it in the dialog)
-                                                PluginFSConvertPathToExternal(targetPath);
-                                                strcpy(path, targetPath);
+                                                // (feature 528: one too long in that form - the typed path stays)
+                                                if (PluginFSConvertPathToExternal(targetPath, targetPath.Size()) &&
+                                                    strlen(targetPath) < SAL_MAX_PATH_UTF8)
+                                                    strcpy(path, targetPath);
                                                 invalidPath = TRUE;
                                                 break; // we must go back to the copy/move dialog
                                             }
@@ -1133,15 +1186,23 @@ void CFilesWindow::FilesAction(CActionType type, CFilesWindow* target, int count
                                             {
                                                 Plugins.SetWorkingPluginFS(&pluginFS);
                                                 BOOL invalidPathOrCancel;
-                                                lstrcpyn(targetPath, path, 2 * MAX_PATH); // risk of exceeding 2 * MAX_PATH
+                                                strcpy(targetPath, path); // 'path' is shorter than SAL_MAX_PATH_UTF8
                                                 // convert the path to internal format
-                                                pluginFS.GetPluginInterfaceForFS()->ConvertPathToInternal(fsName, fsNameIndex,
-                                                                                                          targetPath + strlen(fsName) + 1);
-                                                if (pluginFS.CopyOrMoveFromDiskToFS(type == atCopy, 2,
+                                                int prefix = (int)strlen(fsName) + 1;
+                                                if (!pluginFS.GetPluginInterfaceForFS()->ConvertPathToInternal(fsName, fsNameIndex,
+                                                                                                               targetPath + prefix,
+                                                                                                               targetPath.Size() - prefix))
+                                                { // feature 528: too long for this plug-in; the dialog again with the typed path
+                                                    SalMessageBox(HWindow, LoadStr(IDS_TOOLONGPATH),
+                                                                  (type == atCopy) ? LoadStr(IDS_ERRORCOPY) : LoadStr(IDS_ERRORMOVE),
+                                                                  MB_OK | MB_ICONEXCLAMATION);
+                                                    invalidPath = TRUE;
+                                                }
+                                                else if (pluginFS.CopyOrMoveFromDiskToFS(type == atCopy, 2,
                                                                                     pluginFS.GetPluginFSName(),
                                                                                     HWindow, projPath,
                                                                                     PanelEnumDiskSelection, &data,
-                                                                                    selFiles, selDirs, targetPath,
+                                                                                    selFiles, selDirs, targetPath, targetPath.Size(),
                                                                                     &invalidPathOrCancel))
                                                 { // done/cancel
                                                     unselect = !invalidPathOrCancel;
@@ -1151,8 +1212,10 @@ void CFilesWindow::FilesAction(CActionType type, CFilesWindow* target, int count
                                                     if (invalidPathOrCancel)
                                                     {
                                                         // convert the path to external format (before displaying it in the dialog)
-                                                        PluginFSConvertPathToExternal(targetPath);
-                                                        strcpy(path, targetPath);
+                                                        // (feature 528: one too long in that form - the typed path stays)
+                                                        if (PluginFSConvertPathToExternal(targetPath, targetPath.Size()) &&
+                                                            strlen(targetPath) < SAL_MAX_PATH_UTF8)
+                                                            strcpy(path, targetPath);
                                                         invalidPath = TRUE; // we must go back to the Copy/Move dialog
                                                     }
                                                     else // plugin error (new FS, but returns "requested operation cannot be performed on this FS" error)
@@ -1770,7 +1833,7 @@ BOOL CFilesWindow::OpenFocusedInOtherPanel(BOOL activate)
             isDir = 2;
         else
             isDir = (FocusedIndex < Dirs->Count ? 1 : 0);
-        if (!GetPluginFS()->GetFullName(*file, isDir, buff + l, 2 * MAX_PATH - l))
+        if (!GetPluginFS()->GetFullName(*file, isDir, buff + l, GetPluginFS()->SizeFor(SAL_MAX_PATH_UTF8 - l, 2 * MAX_PATH - l)))
             buff[0] = 0;
     }
 
@@ -1813,10 +1876,8 @@ void CFilesWindow::ChangePathToOtherPanelPath()
         {
             if (panel->Is(ptPluginFS))
             {
-                char path[2 * MAX_PATH];
-                lstrcpyn(path, panel->GetPluginFS()->GetPluginFSName(), MAX_PATH - 1);
-                strcat(path, ":");
-                if (panel->GetPluginFS()->GetCurrentPath(path + strlen(path)))
+                CSalMaxPathBuffer path; // feature 528
+                if (path.Get() != NULL && panel->GetPluginFS()->GetCurrentFullPath(path, path.Size()))
                     ChangeDir(path, -1, NULL, 3 /*change-dir*/, NULL, FALSE);
             }
         }

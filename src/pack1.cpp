@@ -260,6 +260,7 @@ BOOL PackList(CFilesWindow* panel, const char* archiveFileName, CSalamanderDirec
     CALL_STACK_MESSAGE2("PackList(, %s, , ,)", archiveFileName);
     // clean up just in case
     dir.Clear(NULL);
+    dir.SetPathLimit(MAX_PATH); // feature 528: an archiver plug-in that takes more sets its own limit
     pluginData = NULL;
     plugin = NULL;
 
@@ -394,6 +395,8 @@ BOOL PackUncompress(HWND parent, CFilesWindow* panel, const char* archiveFileNam
         }
         return plugin->UnpackArchive(panel, archiveFileName, pluginData, targetDir, archiveRoot, nextName, param);
     }
+    if (!PackExternalInnerPathFits(parent, archiveRoot))
+        return FALSE;
     const SPackBrowseTable* browseTable = ArchiverConfig.GetUnpackerConfigTable(index);
 
     return PackUniversalUncompress(parent, browseTable->UncompressCommand,
@@ -934,6 +937,8 @@ BOOL PackUnpackOneFile(CFilesWindow* panel, const char* archiveFileName,
     {
         return (*PackErrorHandlerPtr)(NULL, IDS_PACKERR_INVALIDNAME);
     }
+    if (!PackExternalInnerPathFits(NULL, nameInArchive))
+        return FALSE;
 
     // feature 097: an external archiver gets the name on its command line - a name it cannot take
     // is refused here, never cut; feature 524: by what the archiver takes, not by bytes

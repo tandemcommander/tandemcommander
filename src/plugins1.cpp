@@ -282,36 +282,62 @@ BOOL CPluginInterfaceForFSEncapsulation::DisconnectFS(HWND parent, BOOL isInPane
     return ret;
 }
 
-void CPluginInterfaceForFSEncapsulation::ConvertPathToInternal(const char* fsName, int fsNameIndex,
-                                                               char* fsUserPart)
+void ShowFSPathTooLong()
+{
+    SalMessageBox(MainWindow->HWindow, LoadStr(IDS_TOOLONGPATH), LoadStr(IDS_ERRORCHANGINGDIR), MB_OK | MB_ICONEXCLAMATION);
+}
+
+BOOL CPluginInterfaceForFSEncapsulation::MayGetPath(const char* path)
+{
+    char fsName[MAX_PATH];
+    const char* userPart;
+    return path == NULL || !IsPluginFSPath(path, fsName, &userPart) || UserPartFits(fsName, userPart);
+}
+
+BOOL CPluginInterfaceForFSEncapsulation::ConvertPathToInternal(const char* fsName, int fsNameIndex,
+                                                               char* fsUserPart, int size)
 {
     CPluginData* data = Plugins.GetPluginData(Interface);
     if (data == NULL || !data->GetLoaded())
     {
         TRACE_E("Incorrect call to CPluginInterfaceForFSEncapsulation::ConvertPathToInternal()");
-        return;
+        return TRUE; // the path stays as it is
     }
     CALL_STACK_MESSAGE6("CPluginInterfaceForFSEncapsulation::ConvertPathToInternal(%s, %d, %s) (%s v. %s)",
                         fsName, fsNameIndex, fsUserPart, data->DLLName, data->Version);
+    if (!UserPartFits(fsName, fsUserPart) || size < MAX_PATH)
+        return FALSE; // feature 528
     EnterPlugin();
-    Interface->ConvertPathToInternal(fsName, fsNameIndex, fsUserPart);
+    BOOL ret = TRUE;
+    if (PathLimit > MAX_PATH)
+        ret = Interface->ConvertPathToInternalEx(fsName, fsNameIndex, fsUserPart, size);
+    else
+        Interface->ConvertPathToInternal(fsName, fsNameIndex, fsUserPart);
     LeavePlugin();
+    return ret;
 }
 
-void CPluginInterfaceForFSEncapsulation::ConvertPathToExternal(const char* fsName, int fsNameIndex,
-                                                               char* fsUserPart)
+BOOL CPluginInterfaceForFSEncapsulation::ConvertPathToExternal(const char* fsName, int fsNameIndex,
+                                                               char* fsUserPart, int size)
 {
     CPluginData* data = Plugins.GetPluginData(Interface);
     if (data == NULL || !data->GetLoaded())
     {
         TRACE_E("Incorrect call to CPluginInterfaceForFSEncapsulation::ConvertPathToExternal()");
-        return;
+        return TRUE; // the path stays as it is
     }
     CALL_STACK_MESSAGE6("CPluginInterfaceForFSEncapsulation::ConvertPathToExternal(%s, %d, %s) (%s v. %s)",
                         fsName, fsNameIndex, fsUserPart, data->DLLName, data->Version);
+    if (!UserPartFits(fsName, fsUserPart) || size < MAX_PATH)
+        return FALSE; // feature 528
     EnterPlugin();
-    Interface->ConvertPathToExternal(fsName, fsNameIndex, fsUserPart);
+    BOOL ret = TRUE;
+    if (PathLimit > MAX_PATH)
+        ret = Interface->ConvertPathToExternalEx(fsName, fsNameIndex, fsUserPart, size);
+    else
+        Interface->ConvertPathToExternal(fsName, fsNameIndex, fsUserPart);
     LeavePlugin();
+    return ret;
 }
 
 void CPluginInterfaceEncapsulation::ReleasePluginDataInterface(CPluginDataInterfaceAbstract* pluginData)
@@ -2415,7 +2441,7 @@ BOOL CPluginData::InitDLL(HWND parent, BOOL quiet, BOOL waitCursor, BOOL release
 
                 if (!oldVer && PluginIface.NotEmpty() && salamander.DataValid())
                 { // pull interfaces of other plugin parts
-                    PluginIfaceForArchiver.Init(PluginIface.GetInterfaceForArchiver());
+                    PluginIfaceForArchiver.Init(PluginIface.GetInterfaceForArchiver(), BuiltForVersion);
                     PluginIfaceForViewer.Init(PluginIface.GetInterfaceForViewer());
                     PluginIfaceForMenuExt.Init(PluginIface.GetInterfaceForMenuExt(), BuiltForVersion);
                     PluginIfaceForFS.Init(PluginIface.GetInterfaceForFS(), BuiltForVersion);
@@ -2434,7 +2460,7 @@ BOOL CPluginData::InitDLL(HWND parent, BOOL quiet, BOOL waitCursor, BOOL release
                             SalMessageBox(parent, bufText, LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONERROR);
                     }
 
-                    PluginIfaceForArchiver.Init(NULL);
+                    PluginIfaceForArchiver.Init(NULL, 0);
                     PluginIfaceForViewer.Init(NULL);
                     PluginIfaceForMenuExt.Init(NULL, 0);
                     PluginIfaceForFS.Init(NULL, 0);
@@ -2576,7 +2602,7 @@ BOOL CPluginData::InitDLL(HWND parent, BOOL quiet, BOOL waitCursor, BOOL release
                         Plugins.EnterDataCS();
                         PluginIface.Init(NULL, 0);
                         Plugins.LeaveDataCS();
-                        PluginIfaceForArchiver.Init(NULL);
+                        PluginIfaceForArchiver.Init(NULL, 0);
                         PluginIfaceForViewer.Init(NULL);
                         PluginIfaceForMenuExt.Init(NULL, 0);
                         PluginIfaceForFS.Init(NULL, 0);
@@ -2798,7 +2824,7 @@ BOOL CPluginData::Remove(HWND parent, int index, BOOL canDelPluginRegKey)
                 Plugins.EnterDataCS();
                 PluginIface.Init(NULL, 0);
                 Plugins.LeaveDataCS();
-                PluginIfaceForArchiver.Init(NULL);
+                PluginIfaceForArchiver.Init(NULL, 0);
                 PluginIfaceForViewer.Init(NULL);
                 PluginIfaceForMenuExt.Init(NULL, 0);
                 PluginIfaceForFS.Init(NULL, 0);
@@ -3056,7 +3082,8 @@ void CPluginData::ClearHistory(HWND parent)
 void CPluginData::AcceptChangeOnPathNotification(const char* path, BOOL includingSubdirs)
 {
     CALL_STACK_MESSAGE3("CPluginData::AcceptChangeOnPathNotification() (%s v. %s)", DLLName, Version);
-    if (GetLoaded() && PluginIface.NotEmpty()) // call only if the plugin is loaded (just a "notification")
+    if (GetLoaded() && PluginIface.NotEmpty() && // call only if the plugin is loaded (just a "notification")
+        PluginIfaceForFS.MayGetPath(path))       // feature 528: not a path of a file system longer than it takes
     {
         PluginIface.AcceptChangeOnPathNotification(path, includingSubdirs);
     }
@@ -3308,7 +3335,7 @@ BOOL CPluginData::Unload(HWND parent, BOOL ask)
                     Plugins.EnterDataCS();
                     PluginIface.Init(NULL, 0);
                     Plugins.LeaveDataCS();
-                    PluginIfaceForArchiver.Init(NULL);
+                    PluginIfaceForArchiver.Init(NULL, 0);
                     PluginIfaceForViewer.Init(NULL);
                     PluginIfaceForMenuExt.Init(NULL, 0);
                     PluginIfaceForFS.Init(NULL, 0);
@@ -3754,6 +3781,7 @@ BOOL CPluginData::ListArchive(CFilesWindow* panel, const char* archiveFileName, 
     {
         if (!PackArchiveNameFitsHandler(NULL, archiveFileName, BuiltForVersion))
             return FALSE; // feature 097: a plug-in built for an older interface gets no long archive name
+        dir.SetPathLimit(PluginIfaceForArchiver.GetPathLimit()); // feature 528
         CSalamanderForOperations sc(panel);
         ret = PluginIfaceForArchiver.ListArchive(&sc, archiveFileName, &dir, pluginData);
 #ifdef _DEBUG
@@ -3776,6 +3804,24 @@ static BOOL PluginTakesUnpackTarget(const char* targetDir, BOOL temporary)
     return FALSE;
 }
 
+// feature 528: the names of the program's own enumerators may be as long as the archiver that gets them takes
+static void SetEnumPathLimit(void* next, void* param, int pathLimit)
+{
+    if (next == (void*)PanelSalEnumSelection || next == (void*)PanelEnumDiskSelection)
+        ((CPanelTmpEnumData*)param)->PathLimit = pathLimit;
+}
+
+// feature 528: does the archiver take the path inside the archive? With the message when not; an older one
+// copies it into char[MAX_PATH]
+BOOL CPluginData::TakesArchivePath(const char* pathInArchive)
+{
+    int limit = PluginIfaceForArchiver.GetPathLimit();
+    if (pathInArchive == NULL || SalPathInArchiveFitsU8(pathInArchive, limit))
+        return TRUE;
+    SalMessageBox(MainWindow->HWindow, LoadStr(IDS_TOOLONGPATH), LoadStr(IDS_PACKERR_TITLE), MB_OK | MB_ICONEXCLAMATION);
+    return FALSE;
+}
+
 BOOL CPluginData::UnpackArchive(CFilesWindow* panel, const char* archiveFileName,
                                 CPluginDataInterfaceAbstract* pluginData,
                                 const char* targetDir, const char* archiveRoot,
@@ -3790,6 +3836,9 @@ BOOL CPluginData::UnpackArchive(CFilesWindow* panel, const char* archiveFileName
             return FALSE; // feature 097: a plug-in built for an older interface gets no long archive name
         if (!PluginTakesUnpackTarget(targetDir, FALSE))
             return FALSE;
+        if (!TakesArchivePath(archiveRoot))
+            return FALSE;
+        SetEnumPathLimit((void*)nextName, param, PluginIfaceForArchiver.GetPathLimit());
         CSalamanderForOperations sc(panel);
         CUnpackRootScope unpackRoot(targetDir); // feature 204: below it the members' own folders
         ret = PluginIfaceForArchiver.UnpackArchive(&sc, archiveFileName, pluginData, targetDir,
@@ -3812,6 +3861,8 @@ BOOL CPluginData::UnpackOneFile(CFilesWindow* panel, const char* archiveFileName
             return FALSE; // feature 097: a plug-in built for an older interface gets no long archive name
         if (!PluginTakesUnpackTarget(targetDir, TRUE))
             return FALSE;
+        if (!TakesArchivePath(nameInArchive))
+            return FALSE;
         CSalamanderForOperations sc(panel);
         CreateSafeWaitWindow(LoadStr(IDS_UNPACKINGFILEFROMARC), NULL, 2000, FALSE, MainWindow->HWindow);
         ret = PluginIfaceForArchiver.UnpackOneFile(&sc, archiveFileName, pluginData, nameInArchive,
@@ -3832,6 +3883,9 @@ BOOL CPluginData::PackToArchive(CFilesWindow* panel, const char* archiveFileName
     {
         if (!PackArchiveNameFitsHandler(NULL, archiveFileName, BuiltForVersion))
             return FALSE; // feature 097: a plug-in built for an older interface gets no long archive name
+        if (!TakesArchivePath(archiveRoot))
+            return FALSE;
+        SetEnumPathLimit((void*)nextName, param, PluginIfaceForArchiver.GetPathLimit());
         CSalamanderForOperations sc(panel);
         ret = PluginIfaceForArchiver.PackToArchive(&sc, archiveFileName, archiveRoot, move, sourceDir, nextName, param);
     }
@@ -3849,6 +3903,9 @@ BOOL CPluginData::DeleteFromArchive(CFilesWindow* panel, const char* archiveFile
     {
         if (!PackArchiveNameFitsHandler(NULL, archiveFileName, BuiltForVersion))
             return FALSE; // feature 097: a plug-in built for an older interface gets no long archive name
+        if (!TakesArchivePath(archiveRoot))
+            return FALSE;
+        SetEnumPathLimit((void*)nextName, param, PluginIfaceForArchiver.GetPathLimit());
         CSalamanderForOperations sc(panel);
         ret = PluginIfaceForArchiver.DeleteFromArchive(&sc, archiveFileName, pluginData, archiveRoot, nextName, param);
     }

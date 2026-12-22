@@ -63,7 +63,7 @@ private:
     IDataObject* WinDataObject;   // encapsulated data object
     CSalHeapString RealPath;      // path for dropping into the directory and command line
     int SrcType;                  // source type (1 = archive, 2 = filesystem)
-    char SrcFSPath[2 * MAX_PATH]; // only for filesystem sources: source filesystem path
+    CSalHeapString SrcFSPath;     // only for filesystem sources: source filesystem path
     UINT CFSalFakeRealPath;       // clipboard format for sal-fake-real-path
     UINT CFSalFakeSrcType;        // clipboard format for sal-fake-src-type
     UINT CFSalFakeSrcFSPath;      // clipboard format for sal-fake-src-fs-path
@@ -78,9 +78,10 @@ public:
         if (!RealPath.Copy(realPath))
             TRACE_E(LOW_MEMORY); // Text() is "": no path is offered
         if (srcFSPath != NULL && srcType == 2 /* FS */)
-            lstrcpyn(SrcFSPath, srcFSPath, 2 * MAX_PATH);
-        else
-            SrcFSPath[0] = 0;
+        {
+            if (!SrcFSPath.Copy(srcFSPath)) // feature 528: whole; Text() is "" when low on memory
+                TRACE_E(LOW_MEMORY);
+        }
         SrcType = srcType;
         CFSalFakeRealPath = RegisterClipboardFormat(SALCF_FAKE_REALPATH);
         CFSalFakeSrcType = RegisterClipboardFormat(SALCF_FAKE_SRCTYPE);
@@ -180,7 +181,7 @@ protected:
     BOOL Lock; // TRUE = it is locked against deletion, FALSE = not locked
 
     char ArchiveFileName[SAL_MAX_PATH_UTF8]; // full path to the archive
-    char PathInArchive[MAX_PATH];            // path inside the archive where Copy to the clipboard happened
+    CSalHeapString PathInArchive;            // path inside the archive where Copy to the clipboard happened
     CNames SelFilesAndDirs;                  // names of files and directories from PathInArchive that will be extracted
 
     CSalamanderDirectory* StoredArchiveDir;             // stored archive structure (used if the archive is not open in the panel)

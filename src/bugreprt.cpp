@@ -1521,7 +1521,7 @@ void CCallStack::PrintBugReport(EXCEPTION_POINTERS* Exception, DWORD ThreadID, D
                     __try
                     {
                         if (!panel->GetPluginFS()->NotEmpty() ||
-                            !panel->GetPluginFS()->GetCurrentPath(buf + lstrlen(buf)))
+                            !panel->GetPluginFS()->GetCurrentPath(buf + lstrlen(buf), (int)sizeof(buf) - lstrlen(buf)))
                         {
                             lstrcat(buf, !panel->GetPluginFS()->NotEmpty() ? "(empty)" : "(error)");
                         }

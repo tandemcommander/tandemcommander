@@ -786,6 +786,16 @@ BOOL PackFitWorkingDir(HWND parent, const char* folder, char* out, int outSize, 
 // units; was MAX_PATH bytes), so SAL_MAX_PATH_UTF8 bytes hold it; otherwise shows "The path
 // specified is too long." (as PackArchiveNameFitsHandler) and returns FALSE - refused, never cut
 BOOL PackPathFitsLongest(HWND parent, const char* text, int extra);
+// feature 528: an external archiver takes the path inside an archive of the old limit (below MAX_PATH bytes);
+// a longer one - an archive listed by a plug-in with long paths, changed by an external program - is
+// refused with the same message before the archive is touched
+BOOL PackExternalInnerPathFits(HWND parent, const char* pathInArchive);
+// feature 528: TRUE when whoever lists 'archiveFileName' takes the path 'pathInArchive' (below MAX_PATH bytes
+// everyone; a longer one only a plug-in that declared long paths - it is loaded for the question). No message.
+BOOL PackInnerPathFitsUnpacker(const char* archiveFileName, const char* pathInArchive);
+// feature 160 / 528: may the packer of 'archive' get this name and the path 'archiveRoot' inside it? With the
+// message when not; asked BEFORE anything is done to the archive (fileswna.cpp)
+BOOL ArchiveNameFitsPacker160(HWND parent, const char* archive, const char* archiveRoot);
 // who lists and unpacks the archive 'archiveFileName' (by its extension): returns the value for
 // SalArchiveNameFitsHandler - the interface version of the plug-in (the plug-in is loaded for it;
 // 0 when it cannot be loaded) or SAL_ARCHIVE_HANDLER_EXTERNAL; 'isArchive' gets FALSE (and the

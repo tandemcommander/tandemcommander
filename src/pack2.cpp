@@ -97,6 +97,8 @@ BOOL PackCompress(HWND parent, CFilesWindow* panel, const char* archiveFileName,
         return plugin->PackToArchive(panel, archiveFileName, archiveRoot, move,
                                      sourceDir, nextName, param);
     }
+    if (!PackExternalInnerPathFits(parent, archiveRoot))
+        return FALSE;
 
     const SPackModifyTable* modifyTable = ArchiverConfig.GetPackerConfigTable(index);
     if (modifyTable->CompressCommand == NULL) // feature 084: 7-Zip console only unpacks
@@ -641,6 +643,8 @@ BOOL PackDelFromArc(HWND parent, CFilesWindow* panel, const char* archiveFileNam
         return plugin->DeleteFromArchive(panel, archiveFileName, pluginData, archiveRoot,
                                          nextName, param);
     }
+    if (!PackExternalInnerPathFits(parent, archiveRoot))
+        return FALSE;
 
     const SPackModifyTable* modifyTable = ArchiverConfig.GetPackerConfigTable(index);
     if (modifyTable->DeleteCommand == NULL) // feature 084: 7-Zip console only unpacks

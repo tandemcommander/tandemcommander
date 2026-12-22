@@ -70,6 +70,8 @@
 #include "salbugreport.h" // feature 079: crash report file name (pure part)
 #include "salcloseapp.h"  // feature 080: closing for an update (pure part)
 #include "salplugver.h"   // feature 088: what a plug-in gets by the interface version it was built for
+#include "sallistingname.h" // feature 528: names and paths an archive's list takes
+#include "salfspathfits.h" // feature 528: the paths a plug-in takes (pure part)
 #include "salarcassoc.h"  // feature 089: extension lists of archive association records
 #include "saliconset.h"   // feature 416: the toolbar icon sets (pure part)
 #include "spl_com.h"

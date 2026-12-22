@@ -272,6 +272,8 @@ public:
     // spl_com.h and specs/004-long-paths-unicode/contracts/plugin-interface-vnext.md);
     // the buffer size is a BYTE count, so one character may take up to 4 bytes
     // encoding: path (in, out) - UTF-8
+    // since interface 113 a plug-in with long paths (GetPathBufferSize) gets up to SAL_MAX_PATH_UTF8 in
+    // 'pathSize'; a result that does not fit: show the message, return TRUE and 'success' FALSE
     virtual BOOL WINAPI GetFullFSPath(HWND parent, const char* fsName, char* path, int pathSize,
                                       BOOL& success) = 0;
 
@@ -800,6 +802,84 @@ public:
     // napr. FTPS zobrazi dialog s certifikatem serveru); 'parent' je navrzeny parent dialogu
     virtual void WINAPI ShowSecurityInfo(HWND parent) = 0;
 
+    // ------------------------------------------------------------------------------------
+    // since interface 113 (feature 528, specs/528-plugin-long-paths/contracts/plugin-api-113.md):
+    // the methods above whose space has a fixed size, with the size named. The program calls them
+    // INSTEAD of the old ones, and only for a plug-in whose
+    // CPluginInterfaceForFSAbstract::GetPathBufferSize returns more than MAX_PATH; such a plug-in
+    // must implement those of its services. All sizes are in bytes with the terminator; the plug-in obeys the size in
+    // the argument, not its own declaration (at least MAX_PATH is always given). Nothing is ever cut: a text that
+    // does not fit is a failure. The bodies here refuse.
+
+    // as GetCurrentPath / GetRootPath; FALSE also when the path does not fit
+    // encoding: userPart (out) - UTF-8
+    virtual BOOL WINAPI GetCurrentPathEx(char* userPart, int userPartSize) { return FALSE; }
+    // encoding: userPart (out) - UTF-8
+    virtual BOOL WINAPI GetRootPathEx(char* userPart, int userPartSize) { return FALSE; }
+
+    // as ChangePath; 'cutFileName' (may be NULL) has 'cutFileNameSize' bytes, a name that does not fit is given
+    // as "". The plug-in never enters a path GetCurrentPathEx could not return in the declared size: in 'mode' 3
+    // it refuses it with a message (FALSE), in 1 and 2 it shortens the path as for one that cannot be opened
+    // encoding: userPart - UTF-8; fsName (in, out) - ASCII; cutFileName (out) - UTF-8
+    virtual BOOL WINAPI ChangePathEx(int currentFSNameIndex, char* fsName, int fsNameIndex,
+                                     const char* userPart, char* cutFileName, int cutFileNameSize,
+                                     BOOL* pathWasCut, BOOL forceRefresh, int mode)
+    {
+        if (cutFileName != NULL && cutFileNameSize > 0)
+            cutFileName[0] = 0;
+        if (pathWasCut != NULL)
+            *pathWasCut = FALSE;
+        return FALSE;
+    }
+
+    // as QuickRename / CreateDir; 'newName' has 'newNameSize' bytes. After a success a name for the focus that does
+    // not fit is given as "" and the result stays TRUE; after an error in 'mode' 2 a corrected text that does not
+    // fit is not written ('newName' stays as it came)
+    // encoding: file - UTF-8; newName (in, out) - UTF-8
+    virtual BOOL WINAPI QuickRenameEx(const char* fsName, int mode, HWND parent, CFileData& file,
+                                      BOOL isDir, char* newName, int newNameSize, BOOL& cancel)
+    {
+        cancel = TRUE;
+        return FALSE;
+    }
+    // encoding: newName (in, out) - UTF-8
+    virtual BOOL WINAPI CreateDirEx(const char* fsName, int mode, HWND parent,
+                                    char* newName, int newNameSize, BOOL& cancel)
+    {
+        cancel = TRUE;
+        return FALSE;
+    }
+
+    // as CopyOrMoveFromFS; 'targetPath' has 'targetPathSize' bytes (at least SAL_MAX_PATH_UTF8 + 4); in 'mode' 3
+    // and 5 it holds two strings and both terminators count. The name for the focus after a success: as
+    // QuickRenameEx
+    // encoding: targetPath (in, out) - UTF-8
+    virtual BOOL WINAPI CopyOrMoveFromFSEx(BOOL copy, int mode, const char* fsName, HWND parent,
+                                           int panel, int selectedFiles, int selectedDirs,
+                                           char* targetPath, int targetPathSize, BOOL& operationMask,
+                                           BOOL& cancelOrHandlePath, HWND dropTarget)
+    {
+        cancelOrHandlePath = TRUE;
+        return TRUE;
+    }
+
+    // as CopyOrMoveFromDiskToFS; 'targetPath' as above. In 'mode' 1: FALSE when the target does not fit
+    // ('invalidPathOrCancel' is NULL there). The names from 'next' are local disk names with the limits they
+    // always had
+    // encoding: sourcePath - UTF-8; targetPath (in, out) - UTF-8
+    virtual BOOL WINAPI CopyOrMoveFromDiskToFSEx(BOOL copy, int mode, const char* fsName, HWND parent,
+                                                 const char* sourcePath, SalEnumSelection2 next,
+                                                 void* nextParam, int sourceFiles, int sourceDirs,
+                                                 char* targetPath, int targetPathSize,
+                                                 BOOL* invalidPathOrCancel)
+    {
+        if (mode == 1)
+            return FALSE;
+        if (invalidPathOrCancel != NULL)
+            *invalidPathOrCancel = TRUE;
+        return TRUE;
+    }
+
     /* zbyva dokoncit:
 // calculate occupied space on FS (Alt+F10 + Ctrl+Shift+F10 + calc. needed space + spacebar key in panel)
 #define FS_SERVICE_CALCULATEOCCUPIEDSPACE
@@ -943,6 +1023,24 @@ public:
     // dojit k jeho fokusu v panelu (coz je bezne chovani pri zmene cesty pres up-dir)
     // encoding: server, share - UTF-8
     virtual void WINAPI EnsureShareExistsOnServer(int panel, const char* server, const char* share) = 0;
+
+    // since interface 113 (feature 528, specs/528-plugin-long-paths/contracts/plugin-api-113.md):
+    // the size in bytes of the longest user part this plug-in works with, terminator included, for all
+    // its file systems. MAX_PATH (this body) = the limits of the older interfaces: the program never gives
+    // a user part of MAX_PATH bytes or more and uses the methods with fixed sizes. A plug-in that returns
+    // more (at most SAL_MAX_PATH_UTF8, spl_base.h) gets longer user parts in every method and implements
+    // the methods ...Ex below and those at the end of CPluginFSInterfaceAbstract. "fsName:userPart" is
+    // never longer than 32767 UTF-16 units. A constant; may be asked at any time from the main thread
+    virtual int WINAPI GetPathBufferSize() { return MAX_PATH; }
+
+    // as ConvertPathToInternal / ConvertPathToExternal; 'fsUserPart' has 'size' bytes. FALSE = the
+    // result does not fit and 'fsUserPart' is not used (the path is then too long)
+    // encoding: fsUserPart (in, out) - UTF-8; fsName - ASCII
+    virtual BOOL WINAPI ConvertPathToInternalEx(const char* fsName, int fsNameIndex,
+                                                char* fsUserPart, int size) { return FALSE; }
+    // encoding: fsUserPart (in, out) - UTF-8; fsName - ASCII
+    virtual BOOL WINAPI ConvertPathToExternalEx(const char* fsName, int fsNameIndex,
+                                                char* fsUserPart, int size) { return FALSE; }
 };
 
 #ifdef _MSC_VER

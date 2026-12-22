@@ -1139,11 +1139,16 @@ void CDisconnectDialog::EnumConnections()
                         i2 == 1 && addFSItemForNonactivePanelFS)
                     {
                         CPluginFSInterfaceEncapsulation* fs = i2 == 0 ? activePanelFS : nonactivePanelFS;
-                        char path[2 * MAX_PATH];
-                        sprintf(path, "%s:", fs->GetPluginFSName());
-                        char* userPart = path + strlen(path);
-                        if (!fs->GetRootPath(userPart))
-                            *userPart = 0;
+                        CSalMaxPathBuffer pathBuf; // feature 528
+                        CSalHeapString nameOnly;
+                        nameOnly.Printf("%s:", fs->GetPluginFSName());
+                        const char* path = nameOnly.Text();
+                        int prefix = (int)strlen(path);
+                        if (pathBuf.Get() != NULL && fs->GetRootPath(pathBuf.Get() + prefix, pathBuf.Size() - prefix))
+                        {
+                            memcpy(pathBuf.Get(), path, prefix);
+                            path = pathBuf;
+                        }
 
                         BOOL destroyIcon = FALSE;
                         // feature 417: a shipped plug-in's Fluent 2 icon (not for Folders / DemoPlug: their icon is their current folder's / root's)

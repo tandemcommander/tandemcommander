@@ -35,11 +35,8 @@ CPanelTmpEnumData::CPanelTmpEnumData()
     WorkPath = NULL;
     EnumLastDir = NULL;
     EnumLastIndex = 0;
-    EnumLastPath[0] = 0;
-    EnumTmpFileName[0] = 0;
-    DiskDirectoryTree = NULL;
-    EnumLastDosPath[0] = 0;
-    EnumTmpDosFileName[0] = 0;
+    PathLimit = MAX_PATH;
+    DiskDirectoryTree = NULL; // the four path buffers start empty
     FilesCountReturnedFromWP = 0;
 }
 
@@ -62,8 +59,20 @@ BOOL CPanelTmpEnumData::SetWorkPath(const char* path)
     return TRUE;
 }
 
+BOOL CPanelTmpEnumData::IsTooLong(const char* path, size_t rootLen, const char* name)
+{
+    size_t bytes = strlen(path) - rootLen + 1 + strlen(name);
+    if (bytes >= (size_t)PathLimit)
+        return TRUE;
+    // Windows counts UTF-16 units; that many can only be in at least as many bytes
+    return bytes > SAL_LISTING_MAX_UNITS &&
+           SalUtf16UnitsU8(path + rootLen) + 1 + SalUtf16UnitsU8(name) > SAL_LISTING_MAX_UNITS;
+}
+
 void CPanelTmpEnumData::Reset()
 {
+    if (!IsGood())
+        return; // low memory: the enumeration ends with an error
     CurrentIndex = 0;
     EnumLastDir = NULL;
     EnumLastIndex = -1;
@@ -94,7 +103,15 @@ const char* _PanelSalEnumSelection(int enumFiles, const char** dosName, BOOL* is
         return NULL;
     }
 
-    static char errText[1000];
+    if (!data->IsGood()) // feature 528
+    {
+        TRACE_E(LOW_MEMORY);
+        if (errorOccured != NULL)
+            *errorOccured = SALENUM_CANCEL;
+        return NULL;
+    }
+
+    CSalHeapString errText; // feature 528: a long path is shown whole (char[1000])
     const char* curZIPPath;
     if (data->DiskDirectoryTree == NULL)
         curZIPPath = data->ZIPPath;
@@ -139,13 +156,13 @@ ENUM_NEXT:
             if (localIsDir)
             {
                 int zipPathLen = (int)strlen(curZIPPath);
-                if (zipPathLen + (zipPathLen > 0 ? 1 : 0) + f->NameLen >= MAX_PATH)
+                if (data->IsTooLong(curZIPPath, 0, f->Name))
                 { // path is too long
                     if (errorOccured != NULL)
                         *errorOccured = SALENUM_ERROR;
-                    _snprintf_s(errText, _TRUNCATE, LoadStrU8(IDS_NAMEISTOOLONG), f->Name, curZIPPath);
+                    errText.Printf(LoadStrU8(IDS_NAMEISTOOLONG), f->Name, curZIPPath);
                     if (parent != NULL &&
-                        SalMessageBox(parent, errText, LoadStr(IDS_ERRORTITLE),
+                        SalMessageBox(parent, errText.Text(), LoadStr(IDS_ERRORTITLE),
                                       MB_OKCANCEL | MB_ICONEXCLAMATION) == IDCANCEL)
                     {
                         if (errorOccured != NULL)
@@ -215,19 +232,18 @@ ENUM_NEXT:
                 if (data->EnumLastDir->IsDirectory(data->EnumLastIndex)) // directory -> descend
                 {
                     CFileData* f = data->EnumLastDir->GetDirEx(data->EnumLastIndex);
-                    BOOL tooLong1 = strlen(data->EnumLastPath) + 1 + f->NameLen >= MAX_PATH;
-                    BOOL tooLong2 = data->DiskDirectoryTree != NULL && strlen(data->EnumLastDosPath) + 1 +
-                                                                               (f->DosName == NULL ? f->NameLen : strlen(f->DosName)) >=
-                                                                           MAX_PATH;
+                    BOOL tooLong1 = data->IsTooLong(data->EnumLastPath, 0, f->Name);
+                    BOOL tooLong2 = data->DiskDirectoryTree != NULL &&
+                                    data->IsTooLong(data->EnumLastDosPath, 0, f->DosName == NULL ? f->Name : f->DosName);
                     if (tooLong1 || tooLong2)
                     { // path is too long
                         if (errorOccured != NULL)
                             *errorOccured = SALENUM_ERROR;
-                        _snprintf_s(errText, _TRUNCATE, LoadStrU8(IDS_NAMEISTOOLONG),
+                        errText.Printf(LoadStrU8(IDS_NAMEISTOOLONG),
                                     (tooLong1 || f->DosName == NULL ? f->Name : f->DosName),
-                                    (tooLong1 ? data->EnumLastPath : data->EnumLastDosPath));
+                                    (tooLong1 ? data->EnumLastPath.Get() : data->EnumLastDosPath.Get()));
                         if (parent != NULL &&
-                            SalMessageBox(parent, errText, LoadStr(IDS_ERRORTITLE),
+                            SalMessageBox(parent, errText.Text(), LoadStr(IDS_ERRORTITLE),
                                           MB_OKCANCEL | MB_ICONEXCLAMATION) == IDCANCEL)
                         {
                             if (errorOccured != NULL)
@@ -258,21 +274,18 @@ ENUM_NEXT:
 
                         CFileData* f = data->EnumLastDir->GetFileEx(data->EnumLastIndex);
                         int zipPathLen = (int)strlen(curZIPPath);
-                        BOOL tooLong1 = strlen(data->EnumLastPath) - (zipPathLen + (zipPathLen > 0 ? 1 : 0)) +
-                                            1 + f->NameLen >=
-                                        MAX_PATH;
-                        BOOL tooLong2 = data->DiskDirectoryTree != NULL && strlen(data->EnumLastDosPath) + 1 +
-                                                                                   (f->DosName == NULL ? f->NameLen : strlen(f->DosName)) >=
-                                                                               MAX_PATH;
+                        BOOL tooLong1 = data->IsTooLong(data->EnumLastPath, zipPathLen + (zipPathLen > 0 ? 1 : 0), f->Name);
+                        BOOL tooLong2 = data->DiskDirectoryTree != NULL &&
+                                        data->IsTooLong(data->EnumLastDosPath, 0, f->DosName == NULL ? f->Name : f->DosName);
                         if (tooLong1 || tooLong2)
                         { // path is too long
                             if (errorOccured != NULL)
                                 *errorOccured = SALENUM_ERROR;
-                            _snprintf_s(errText, _TRUNCATE, LoadStrU8(IDS_NAMEISTOOLONG),
+                            errText.Printf(LoadStrU8(IDS_NAMEISTOOLONG),
                                         (tooLong1 || f->DosName == NULL ? f->Name : f->DosName),
                                         (tooLong1 ? data->EnumLastPath + zipPathLen + (zipPathLen > 0 ? 1 : 0) : data->EnumLastDosPath));
                             if (parent != NULL &&
-                                SalMessageBox(parent, errText, LoadStr(IDS_ERRORTITLE),
+                                SalMessageBox(parent, errText.Text(), LoadStr(IDS_ERRORTITLE),
                                               MB_OKCANCEL | MB_ICONEXCLAMATION) == IDCANCEL)
                             {
                                 if (errorOccured != NULL)
@@ -935,15 +948,15 @@ static void NoteUncheckedFolder(int* containsDirLinks, char* linkName, int* unch
 // feature 101: a folder nested too deep says so (IDS_DIRNESTEDTOODEEP) - it said the name was too long
 // feature 101 (review NIT 2): ... but only when no other box will cover it. 'relLen' = the bytes of
 // the folder's path relative to the packed folder (the work path). The tree is handed to the packer
-// by _PanelSalEnumSelection, whose names relative to the work path are MAX_PATH buffers (the plug-in
-// interface): it refuses - with its own OK/Cancel box, IDS_NAMEISTOOLONG, a real length failure -
-// the first folder whose relative path reaches MAX_PATH and skips that folder's whole subtree. A
-// folder at a relative path of MAX_PATH or more lies in such a subtree, so the depth box would be a
-// second box for the same skipped part (and today that is every too-deep folder: 1,001 levels are
+// by _PanelSalEnumSelection, whose names relative to the work path are below 'pathLimit' (MAX_PATH or,
+// feature 528, what the archiver that gets them declared): it refuses - with its own OK/Cancel box, IDS_NAMEISTOOLONG, a real length failure -
+// the first folder whose relative path reaches 'pathLimit' and skips that folder's whole subtree. A
+// folder at a relative path of 'pathLimit' or more lies in such a subtree, so the depth box would be a
+// second box for the same skipped part (with MAX_PATH that is every too-deep folder: 1,001 levels are
 // at least 2,001 bytes). It is then skipped without a box, SALENUM_ERROR as before.
 static BOOL ReportReadDirTreeTooLong(HWND parent, const char* path, const char* name, BOOL tooDeep,
                                      int* errorOccured, int* containsDirLinks, char* linkName, int* uncheckedWhy,
-                                     size_t relLen)
+                                     size_t relLen, int pathLimit)
 {
     if (errorOccured != NULL)
         *errorOccured = SALENUM_ERROR;
@@ -953,7 +966,7 @@ static BOOL ReportReadDirTreeTooLong(HWND parent, const char* path, const char* 
                             path, name);
         return TRUE; // silent mode: skip and go on (stopping here made the link scan miss later links)
     }
-    if (tooDeep && relLen >= MAX_PATH)
+    if (tooDeep && relLen >= (size_t)pathLimit)
         return TRUE; // the enumeration refuses an ancestor of this folder for length (see above)
     CSalHeapString text;
     BOOL ok;
@@ -997,7 +1010,7 @@ static void ReportTreeNameTooLong(HWND parent, int* errorOccured)
 // feature 101: 'relBase' = the bytes of the work path in 'path' (its trailing backslash included)
 BOOL _ReadDirectoryTree(HWND parent, char* path, int pathSize, char* name, CSalamanderDirectory* dir,
                         int* errorOccured, BOOL getLinkTgtFileSize, BOOL* errGetFileSizeOfLnkTgtIgnAll,
-                        int* containsDirLinks, char* linkName, int* uncheckedWhy, int depth, size_t relBase)
+                        int* containsDirLinks, char* linkName, int* uncheckedWhy, int depth, size_t relBase, int pathLimit)
 {
     CALL_STACK_MESSAGE4("_ReadDirectoryTree(, %s, %s, , , %d, , ,)", path, name, getLinkTgtFileSize);
     char* end = path + strlen(path);
@@ -1006,7 +1019,7 @@ BOOL _ReadDirectoryTree(HWND parent, char* path, int pathSize, char* name, CSala
     {
         size_t full = (end - path) + (*(end - 1) != '\\' ? 1 : 0) + strlen(name);
         return ReportReadDirTreeTooLong(parent, path, name, depth > READDIRTREE_MAX_DEPTH, errorOccured,
-                                        containsDirLinks, linkName, uncheckedWhy, full > relBase ? full - relBase : 0);
+                                        containsDirLinks, linkName, uncheckedWhy, full > relBase ? full - relBase : 0, pathLimit);
     }
     CSalHeapString text; // feature 098: messages sized for the path (char[2 * MAX_PATH + 100])
 
@@ -1211,7 +1224,7 @@ BOOL _ReadDirectoryTree(HWND parent, char* path, int pathSize, char* name, CSala
                     }
                 }
                 if (!_ReadDirectoryTree(parent, path, pathSize, nameU8, salDir, errorOccured, getLinkTgtFileSize,
-                                        errGetFileSizeOfLnkTgtIgnAll, containsDirLinks, linkName, uncheckedWhy, depth + 1, relBase))
+                                        errGetFileSizeOfLnkTgtIgnAll, containsDirLinks, linkName, uncheckedWhy, depth + 1, relBase, pathLimit))
                 {
                     ok = FALSE;
                     testFindNextErr = FALSE;
@@ -1312,6 +1325,8 @@ CSalamanderDirectory* ReadDirectoryTree(HWND parent, CPanelTmpEnumData* data, in
             *errorOccured = SALENUM_ERROR;
         return NULL; // out of memory
     }
+    if (dir != NULL)
+        dir->SetPathLimit(data->PathLimit); // feature 528: a folder's name as the archiver takes it
 
     int index = data->CurrentIndex;
     CFileData newF;
@@ -1395,7 +1410,7 @@ CSalamanderDirectory* ReadDirectoryTree(HWND parent, CPanelTmpEnumData* data, in
             if (relBase > 0 && path[relBase - 1] != '\\')
                 relBase++; // _ReadDirectoryTree appends the backslash
             if (!_ReadDirectoryTree(parent, path, pathSize, f->Name, salDir, errorOccured, getLinkTgtFileSize,
-                                    &errGetFileSizeOfLnkTgtIgnAll, containsDirLinks, linkName, uncheckedWhy, 1, relBase))
+                                    &errGetFileSizeOfLnkTgtIgnAll, containsDirLinks, linkName, uncheckedWhy, 1, relBase, data->PathLimit))
             {
                 goto RETURN_ERROR;
             }

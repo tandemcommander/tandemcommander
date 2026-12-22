@@ -462,8 +462,17 @@
 //         they are. Pure vtable append - plugins built for 104-111 keep loading and
 //         running unchanged. See
 //         specs/527-plugin-utf8-services/contracts/plugin-api-112.md
+//   113 - after 0.6.1 (feature 528): paths longer than 259 bytes. A plug-in says
+//         the size of the paths it works with - GetPathBufferSize at the end of
+//         CPluginInterfaceForFSAbstract, GetArchivePathBufferSize at the end of
+//         CPluginInterfaceForArchiverAbstract - and then gets methods that name the
+//         size of their space (...Ex at the end of CPluginFSInterfaceAbstract and
+//         CPluginInterfaceForFSAbstract). All of them have a body, so a plug-in that
+//         is only rebuilt keeps the old limits. Pure vtable append - plugins built
+//         for 104-112 keep loading and running unchanged. See
+//         specs/528-plugin-long-paths/contracts/plugin-api-113.md
 
-#define LAST_VERSION_OF_SALAMANDER 112
-#define REQUIRE_LAST_VERSION_OF_SALAMANDER "This plugin requires a newer version of Tandem Commander (" SAL_VER_PLATFORM "): plugin interface 112, first shipped after version 0.6.1."
+#define LAST_VERSION_OF_SALAMANDER 113
+#define REQUIRE_LAST_VERSION_OF_SALAMANDER "This plugin requires a newer version of Tandem Commander (" SAL_VER_PLATFORM "): plugin interface 113, first shipped after version 0.6.1."
 
 #endif // __SPL_VERS_H

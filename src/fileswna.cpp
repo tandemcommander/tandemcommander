@@ -113,13 +113,21 @@ void CFilesWindow::PluginFSFilesAction(CPluginFSActionType type)
             BOOL operationMask = FALSE;
             BOOL cancelOrHandlePath = FALSE;
 
-            char targetPath[2 * MAX_PATH];
+            CFSTargetPathBuf targetPath; // feature 528
+            if (targetPath == NULL)
+            {
+                TRACE_E(LOW_MEMORY);
+                SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_ABOVE_NORMAL);
+                break;
+            }
+            // feature 528: a plug-in with long paths takes a target folder of any length
+            int targetSize = GetPluginFS()->SizeFor(SAL_MAX_PATH_UTF8, 2 * MAX_PATH);
             if (target->Is(ptDisk))
             {
                 // feature 454 (FR-033): a tree takes its focused folder (or the focused file's), not
-                // its root (review 6); the plug-in's buffer is 2 * MAX_PATH - a longer folder: the root
-                if ((!target->IsTreeActive() || !target->TreeTargetFolder(targetPath, 2 * MAX_PATH)) &&
-                    !target->GetGeneralPath(targetPath, 2 * MAX_PATH))
+                // its root (review 6); a folder longer than the plug-in takes: the root
+                if ((!target->IsTreeActive() || !target->TreeTargetFolder(targetPath, targetSize)) &&
+                    !target->GetGeneralPath(targetPath, targetSize))
                     targetPath[0] = 0; // feature 525: a cut path is another folder - no target is offered
             }
             else
@@ -127,13 +135,13 @@ void CFilesWindow::PluginFSFilesAction(CPluginFSActionType type)
 
             BOOL ret = GetPluginFS()->CopyOrMoveFromFS(copy, 1, GetPluginFS()->GetPluginFSName(),
                                                        HWindow, panel, count - selectedDirs,
-                                                       selectedDirs, targetPath, operationMask,
+                                                       selectedDirs, targetPath, targetPath.Size(), operationMask,
                                                        cancelOrHandlePath, NULL);
             while (!ret)
             {
                 if (!cancelOrHandlePath) // standard dialog
                 {
-                    if (CCopyMoveDialog(HWindow, targetPath, 2 * MAX_PATH,
+                    if (CCopyMoveDialog(HWindow, targetPath, targetSize,
                                         LoadStr(copy ? IDS_COPY : IDS_MOVE), &str,
                                         copy ? IDD_COPYDIALOG : IDD_MOVEDIALOG,
                                         Configuration.CopyHistory, COPY_HISTORY_SIZE,
@@ -146,7 +154,7 @@ void CFilesWindow::PluginFSFilesAction(CPluginFSActionType type)
                         cancelOrHandlePath = FALSE;
                         ret = GetPluginFS()->CopyOrMoveFromFS(copy, 2, GetPluginFS()->GetPluginFSName(),
                                                               HWindow, panel, count - selectedDirs,
-                                                              selectedDirs, targetPath, operationMask,
+                                                              selectedDirs, targetPath, targetPath.Size(), operationMask,
                                                               cancelOrHandlePath, NULL);
                     }
                     else
@@ -182,7 +190,7 @@ void CFilesWindow::PluginFSFilesAction(CPluginFSActionType type)
                     BOOL pathIsDir;
                     char* secondPart;
                     int error;
-                    if (ParsePath(targetPath, pathType, pathIsDir, secondPart, errTitle, NULL, &error, MAX_PATH))
+                    if (ParsePath(targetPath, pathType, pathIsDir, secondPart, errTitle, NULL, &error, targetSize))
                     {
                         // instead of using a 'switch' statement, we use 'if' so that 'break' and 'continue' work properly
                         if (pathType == PATH_TYPE_WINDOWS) // Windows path (disk + UNC)
@@ -220,7 +228,7 @@ void CFilesWindow::PluginFSFilesAction(CPluginFSActionType type)
                                           errTitle, MB_OK | MB_ICONEXCLAMATION);
                             if (pathType == PATH_TYPE_ARCHIVE && (backslashAtEnd || mustBePath))
                             {
-                                SalPathAddBackslash(targetPath, 2 * MAX_PATH);
+                                SalPathAddBackslash(targetPath, targetPath.Size());
                             }
                             pathError = TRUE; // path error -> mode==4
                         }
@@ -239,7 +247,7 @@ void CFilesWindow::PluginFSFilesAction(CPluginFSActionType type)
                     cancelOrHandlePath = FALSE;
                     ret = GetPluginFS()->CopyOrMoveFromFS(copy, pathError ? 4 : 3,
                                                           GetPluginFS()->GetPluginFSName(), HWindow, panel,
-                                                          count - selectedDirs, selectedDirs, targetPath,
+                                                          count - selectedDirs, selectedDirs, targetPath, targetPath.Size(),
                                                           operationMask, cancelOrHandlePath, NULL);
                 }
             }
@@ -248,7 +256,7 @@ void CFilesWindow::PluginFSFilesAction(CPluginFSActionType type)
             {
                 if (targetPath[0] != 0) // switch focus to 'targetPath'
                 {
-                    lstrcpyn(NextFocusName, targetPath, _countof(NextFocusName)); // feature 525: a name of 87+ CJK letters whole
+                    SetNextFocusName(targetPath); // feature 528: whole or none
                     // RefreshDirectory may not run - the source might not have changed - just to be safe, post a message
                     PostMessage(HWindow, WM_USER_DONEXTFOCUS, 0, 0);
                 }
@@ -347,20 +355,23 @@ void CFilesWindow::RefreshVisibleItemsArray()
 // plug-in built for an older interface refuse a name of 260+ bytes (PackArchiveNameFitsHandler shows
 // the message); asked BEFORE anything is done to the archive. An archive no packer handles: TRUE
 // (PackCompress says why). The plug-in is loaded for the question, as PackCompress would load it.
-static BOOL ArchiveNameFitsPacker160(HWND parent, const char* archive)
+// feature 528: 'archiveRoot' = the path inside the archive, judged by the same packer
+BOOL ArchiveNameFitsPacker160(HWND parent, const char* archive, const char* archiveRoot)
 {
-    if (strlen(archive) < MAX_PATH)
+    if (strlen(archive) < MAX_PATH && strlen(archiveRoot) < MAX_PATH)
         return TRUE;
     int format = PackerFormatConfig.PackIsArchive(archive);
     if (format == 0)
         return TRUE;
     int index = PackerFormatConfig.GetPackerIndex(format - 1);
     if (index >= 0) // an external archiver (feature 524: by what it takes, not by bytes)
-        return PackExternalArchiveNameFits(parent, archive, (int)ArchiverConfig.GetArchiverUID(index));
+        return PackExternalInnerPathFits(parent, archiveRoot) &&
+               PackExternalArchiveNameFits(parent, archive, (int)ArchiverConfig.GetArchiverUID(index));
     CPluginData* plugin = Plugins.Get(-index - 1);
     if (plugin == NULL || !plugin->InitDLL(parent))
         return TRUE;
-    return PackArchiveNameFitsHandler(parent, archive, plugin->BuiltForVersion);
+    return plugin->TakesArchivePath(archiveRoot) &&
+           PackArchiveNameFitsHandler(parent, archive, plugin->BuiltForVersion);
 }
 
 // feature 230: adds the listed item 'file' to 'baseDir' - the data DragDropToArcOrFS works with;
@@ -451,12 +462,6 @@ void CFilesWindow::DragDropToArcOrFS(CTmpDragDropOperData* data)
     CALL_STACK_MESSAGE1("CFilesWindow::DragDropToArcOrFS()");
     if (data->Data->Names.Count == 0)
         return; // nothing to do
-    if (data->NameTooLong) // feature 097: see DoDragDropOper
-    {
-        SalMessageBox(HWindow, LoadStr(IDS_TOOLONGPATH),
-                      data->Copy ? LoadStr(IDS_ERRORCOPY) : LoadStr(IDS_ERRORMOVE), MB_OK | MB_ICONEXCLAMATION);
-        return;
-    }
     if (data->Data->SrcPathTooLong) // feature 259: it was told as a Unicode problem
     {
         SalMessageBox(HWindow, LoadStr(IDS_TOOLONGPATH),
@@ -700,7 +705,7 @@ void CFilesWindow::DragDropToArcOrFS(CTmpDragDropOperData* data)
                 // feature 146: a panel shows this archive but its name leads elsewhere now (a re-pointed
                 // letter) - nothing is packed; the panel is refreshed
             }
-            else if (data->ToArchive && !ArchiveNameFitsPacker160(HWindow, data->ArchiveOrFSName))
+            else if (data->ToArchive && !ArchiveNameFitsPacker160(HWindow, data->ArchiveOrFSName, data->ArchivePathOrUserPart))
             {
                 // feature 160 (review): the packer does not take a name this long - refused (the message is
                 // shown) BEFORE an empty archive is deleted and recreated below
@@ -817,22 +822,29 @@ void CFilesWindow::DragDropToArcOrFS(CTmpDragDropOperData* data)
                 SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_NORMAL);
 
                 // select the FS that performs the operation (priority: active, then new)
-                char targetPath[2 * MAX_PATH];
+                CFSTargetPathBuf targetPath; // feature 528
                 BOOL done = FALSE;
+                if (targetPath == NULL ||
+                    strlen(data->ArchiveOrFSName) + 1 + strlen(data->ArchivePathOrUserPart) >= SAL_MAX_PATH_UTF8)
+                { // never cut (the panel gives no such path)
+                    SalMessageBox(HWindow, targetPath == NULL ? GetErrorText(ERROR_NOT_ENOUGH_MEMORY) : LoadStr(IDS_TOOLONGPATH),
+                                  LoadStr(data->Copy ? IDS_ERRORCOPY : IDS_ERRORMOVE), MB_OK | MB_ICONEXCLAMATION);
+                    done = TRUE;
+                }
                 CPluginFSInterfaceEncapsulation* fs = NULL;
                 if (Is(ptPluginFS))
                     fs = GetPluginFS();
 
                 int fsNameIndex;
-                if (fs != NULL && fs->NotEmpty() &&                                         // interface is valid
+                if (!done && fs != NULL && fs->NotEmpty() &&                                // interface is valid
                     fs->IsFSNameFromSamePluginAsThisFS(data->ArchiveOrFSName, fsNameIndex)) // FS name is from the same plugin (otherwise it's not worth trying)
                 {
                     BOOL invalidPathOrCancel;
-                    _snprintf_s(targetPath, _TRUNCATE, "%s:%s", data->ArchiveOrFSName, data->ArchivePathOrUserPart);
+                    sprintf(targetPath, "%s:%s", data->ArchiveOrFSName, data->ArchivePathOrUserPart);
                     if (fs->CopyOrMoveFromDiskToFS(data->Copy, 3, fs->GetPluginFSName(),
                                                    HWindow, data->Data->SrcPath,
                                                    PanelEnumDiskSelection, &dataEnum,
-                                                   selFiles, selDirs, targetPath, &invalidPathOrCancel))
+                                                   selFiles, selDirs, targetPath, targetPath.Size(), &invalidPathOrCancel))
                     {
                         done = TRUE; // finished/canceled/error (either way,no point in trying a new FS)
                     }
@@ -868,11 +880,11 @@ void CFilesWindow::DragDropToArcOrFS(CTmpDragDropOperData* data)
                             {
                                 Plugins.SetWorkingPluginFS(&pluginFS);
                                 BOOL invalidPathOrCancel;
-                                _snprintf_s(targetPath, _TRUNCATE, "%s:%s", data->ArchiveOrFSName, data->ArchivePathOrUserPart);
+                                sprintf(targetPath, "%s:%s", data->ArchiveOrFSName, data->ArchivePathOrUserPart);
                                 if (!pluginFS.CopyOrMoveFromDiskToFS(data->Copy, 3, pluginFS.GetPluginFSName(),
                                                                      HWindow, data->Data->SrcPath,
                                                                      PanelEnumDiskSelection, &dataEnum,
-                                                                     selFiles, selDirs, targetPath,
+                                                                     selFiles, selDirs, targetPath, targetPath.Size(),
                                                                      &invalidPathOrCancel))
                                 { // syntax error/plugin error
                                     if (!invalidPathOrCancel)

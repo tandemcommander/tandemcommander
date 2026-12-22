@@ -40,17 +40,32 @@ inline BOOL PluginSupportsUTF8(int builtForVersion)
 void EnterPlugin();
 void LeavePlugin();
 
+// feature 528 (specs/528-plugin-long-paths/contracts/plugin-api-113.md): the first interface version whose
+// plug-ins can say that they work with paths longer than 259 bytes
+#define PLUGIN_LONGPATHS_REQVER 113
+// "The path specified is too long." over the main window (a path change)
+void ShowFSPathTooLong();
+
 class CPluginInterfaceForArchiverEncapsulation
 {
 protected:
     CPluginInterfaceForArchiverAbstract* Interface; // encapsulated interface
+    int PathLimit;                                  // feature 528: bytes of the longest path inside an archive the plug-in takes, terminator included
 
 public:
-    CPluginInterfaceForArchiverEncapsulation(CPluginInterfaceForArchiverAbstract* iface = NULL) { Interface = iface; }
+    CPluginInterfaceForArchiverEncapsulation(CPluginInterfaceForArchiverAbstract* iface = NULL) { Init(iface, 0); }
     // is the encapsulation initialized?
     BOOL NotEmpty() { return Interface != NULL; }
     // initialize the encapsulation
-    void Init(CPluginInterfaceForArchiverAbstract* iface) { Interface = iface; }
+    void Init(CPluginInterfaceForArchiverAbstract* iface, int builtForVersion)
+    {
+        Interface = iface;
+        PathLimit = MAX_PATH; // an older plug-in's table has no GetArchivePathBufferSize
+        if (iface != NULL && builtForVersion >= PLUGIN_LONGPATHS_REQVER)
+            PathLimit = SalPluginPathBufSize(iface->GetArchivePathBufferSize(), SAL_MAX_PATH_UTF8);
+    }
+    // feature 528: the longest path inside an archive the plug-in takes (bytes with the terminator)
+    int GetPathLimit() { return PathLimit; }
     // are we encapsulating this iface?
     BOOL Contains(CPluginInterfaceForArchiverAbstract const* iface) { return iface != NULL && Interface == iface; }
     // returns a pointer to the encapsulated interface
@@ -268,13 +283,10 @@ class CPluginInterfaceForFSEncapsulation
 protected:
     CPluginInterfaceForFSAbstract* Interface; // encapsulated interface
     int BuiltForVersion;                      // valid only when the plugin is loaded: Salamander version the plugin was compiled for (see the list of versions under LAST_VERSION_OF_SALAMANDER in spl_vers.h)
+    int PathLimit;                            // feature 528: bytes of the longest user part the plug-in takes, terminator included; more than MAX_PATH = the methods ...Ex are called
 
 public:
-    CPluginInterfaceForFSEncapsulation(CPluginInterfaceForFSAbstract* iface, int builtForVersion)
-    {
-        Interface = iface;
-        BuiltForVersion = builtForVersion;
-    }
+    CPluginInterfaceForFSEncapsulation(CPluginInterfaceForFSAbstract* iface, int builtForVersion) { Init(iface, builtForVersion); }
 
     // is the encapsulation initialized?
     BOOL NotEmpty() { return Interface != NULL; }
@@ -284,7 +296,23 @@ public:
     {
         Interface = iface;
         BuiltForVersion = builtForVersion;
+        PathLimit = MAX_PATH; // an older plug-in's table has no GetPathBufferSize
+        if (iface != NULL && builtForVersion >= PLUGIN_LONGPATHS_REQVER)
+            PathLimit = SalPluginPathBufSize(iface->GetPathBufferSize(), SAL_MAX_PATH_UTF8);
     }
+
+    // feature 528: the longest user part the plug-in takes (bytes with the terminator)
+    int GetPathLimit() { return PathLimit; }
+
+    // feature 528: does the plug-in take the user part of 'fsName':'userPart'?
+    BOOL UserPartFits(const char* fsName, const char* userPart)
+    {
+        return SalFSUserPartFits((int)strlen(fsName) + 1, userPart, PathLimit);
+    }
+
+    // feature 528: may 'path' be given to the plug-in where it gets paths of other plug-ins and of the disk too?
+    // (only the path of a file system can be too long for it, a disk path is given as it always was)
+    BOOL MayGetPath(const char* path);
 
     // are we encapsulating this iface?
     BOOL Contains(CPluginInterfaceForFSAbstract const* iface) { return iface != NULL && Interface == iface; }
@@ -333,11 +361,14 @@ public:
 
     // direct interface call (does not go through CPluginData + InitDLL), call-stack-message is created;
     // called only when the plugin is loaded (its FS is open)
-    void ConvertPathToInternal(const char* fsName, int fsNameIndex, char* fsUserPart);
+    // 'fsUserPart' has 'size' bytes (at least MAX_PATH); FALSE = the path is too long for the plug-in, 'fsUserPart'
+    // is not usable (feature 528)
+    BOOL ConvertPathToInternal(const char* fsName, int fsNameIndex, char* fsUserPart, int size);
 
     // direct interface call (does not go through CPluginData + InitDLL), call-stack-message is created;
     // called only when the plugin is loaded (its FS is open)
-    void ConvertPathToExternal(const char* fsName, int fsNameIndex, char* fsUserPart);
+    // 'size' and the result as in ConvertPathToInternal
+    BOOL ConvertPathToExternal(const char* fsName, int fsNameIndex, char* fsUserPart, int size);
 
     void EnsureShareExistsOnServer(int panel, const char* server, const char* share)
     {
@@ -1045,20 +1076,44 @@ public:
 
     // methods of the CPluginFSInterfaceAbstract interface without 'virtual' (unnecessary — it would only slow things down)
 
-    BOOL GetCurrentPath(char* userPart)
+    // feature 528: the longest user part this FS takes (bytes with the terminator), more than MAX_PATH = the
+    // methods ...Ex are called
+    int GetPathLimit() { return IfaceForFS.GetPathLimit(); }
+    BOOL HasLongPaths() { return IfaceForFS.GetPathLimit() > MAX_PATH; }
+
+    // the space for a method that always named its size: what an older plug-in always got, or the whole buffer
+    int SizeFor(int size, int oldSize) { return HasLongPaths() ? size : min(size, oldSize); }
+
+    // "fsName:userPart" of the current path into 'buf' of 'size' bytes; FALSE ('buf' is then "") when the FS has
+    // none or it does not fit
+    BOOL GetCurrentFullPath(char* buf, int size)
+    {
+        int l = (int)strlen(PluginFSName);
+        if (l + 1 < size)
+        {
+            memcpy(buf, PluginFSName, l);
+            buf[l++] = ':';
+            if (GetCurrentPath(buf + l, size - l))
+                return TRUE;
+        }
+        buf[0] = 0;
+        return FALSE;
+    }
+
+    // 'userPart' has 'size' bytes; FALSE also when the path does not fit
+    BOOL GetCurrentPath(char* userPart, int size)
     {
         CALL_STACK_MESSAGE3("CPluginFSInterfaceEncapsulation::GetCurrentPath() (%s v. %s)",
                             DLLName, Version);
-        EnterPlugin();
-        BOOL r = Interface->GetCurrentPath(userPart);
-        LeavePlugin();
-        return r;
+        return GetPathAux(userPart, size, FALSE);
     }
 
     BOOL GetFullName(CFileData& file, int isDir, char* buf, int bufSize)
     {
         CALL_STACK_MESSAGE5("CPluginFSInterfaceEncapsulation::GetFullName(, %d, , %d) (%s v. %s)",
                             isDir, bufSize, DLLName, Version);
+        if (!HasLongPaths() && bufSize > 2 * MAX_PATH)
+            bufSize = 2 * MAX_PATH; // feature 528: an older plug-in gets no more than it always did
         EnterPlugin();
         BOOL r = Interface->GetFullName(file, isDir, buf, bufSize);
         LeavePlugin();
@@ -1069,26 +1124,37 @@ public:
     {
         CALL_STACK_MESSAGE6("CPluginFSInterfaceEncapsulation::GetFullFSPath(, %s, %s, %d,) (%s v. %s)",
                             fsName, path, pathSize, DLLName, Version);
+        if (!HasLongPaths()) // feature 528: an older plug-in gets no longer path and no more space than it always did
+        {
+            if (strlen(path) >= MAX_PATH)
+            {
+                SalMessageBox(parent, LoadStr(IDS_TOOLONGPATH), LoadStr(IDS_ERRORCHANGINGDIR), MB_OK | MB_ICONEXCLAMATION);
+                success = FALSE;
+                return TRUE;
+            }
+            if (pathSize > MAX_PATH)
+                pathSize = MAX_PATH;
+        }
         EnterPlugin();
         BOOL r = Interface->GetFullFSPath(parent, fsName, path, pathSize, success);
         LeavePlugin();
         return r;
     }
 
-    BOOL GetRootPath(char* userPart)
+    // 'userPart' has 'size' bytes; FALSE also when the path does not fit
+    BOOL GetRootPath(char* userPart, int size)
     {
         CALL_STACK_MESSAGE3("CPluginFSInterfaceEncapsulation::GetRootPath() (%s v. %s)",
                             DLLName, Version);
-        EnterPlugin();
-        BOOL r = Interface->GetRootPath(userPart);
-        LeavePlugin();
-        return r;
+        return GetPathAux(userPart, size, TRUE);
     }
 
     BOOL IsCurrentPath(int currentFSNameIndex, int fsNameIndex, const char* userPart)
     {
         CALL_STACK_MESSAGE6("CPluginFSInterfaceEncapsulation::IsCurrentPath(%d, %d, %s) (%s v. %s)",
                             currentFSNameIndex, fsNameIndex, userPart, DLLName, Version);
+        if (!IfaceForFS.UserPartFits(PluginFSName, userPart))
+            return FALSE; // feature 528: this FS cannot be on a path it does not take
         EnterPlugin();
         BOOL r = Interface->IsCurrentPath(currentFSNameIndex, fsNameIndex, userPart);
         LeavePlugin();
@@ -1099,21 +1165,43 @@ public:
     {
         CALL_STACK_MESSAGE6("CPluginFSInterfaceEncapsulation::IsOurPath(%d, %d, %s) (%s v. %s)",
                             currentFSNameIndex, fsNameIndex, userPart, DLLName, Version);
+        if (!IfaceForFS.UserPartFits(PluginFSName, userPart))
+            return FALSE; // feature 528: this FS cannot be on a path it does not take
         EnterPlugin();
         BOOL r = Interface->IsOurPath(currentFSNameIndex, fsNameIndex, userPart);
         LeavePlugin();
         return r;
     }
 
+    // 'cutFileName' (may be NULL) has 'cutFileNameSize' bytes (at least MAX_PATH); a path too long for the
+    // plug-in is refused with a message (feature 528)
     BOOL ChangePath(int currentFSNameIndex, char* fsName, int fsNameIndex,
-                    const char* userPart, char* cutFileName,
+                    const char* userPart, char* cutFileName, int cutFileNameSize,
                     BOOL* pathWasCut, BOOL forceRefresh, int mode)
     {
         CALL_STACK_MESSAGE9("CPluginFSInterfaceEncapsulation::ChangePath(%d, %s, %d, %s, , , %d, %d) (%s v. %s)",
                             currentFSNameIndex, fsName, fsNameIndex, userPart, forceRefresh, mode, DLLName, Version);
+        if (!IfaceForFS.UserPartFits(fsName, userPart))
+        {
+            ShowFSPathTooLong();
+            if (cutFileName != NULL)
+                cutFileName[0] = 0;
+            if (pathWasCut != NULL)
+                *pathWasCut = FALSE;
+            return FALSE;
+        }
         EnterPlugin();
-        BOOL r = Interface->ChangePath(currentFSNameIndex, fsName, fsNameIndex, userPart,
-                                       cutFileName, pathWasCut, forceRefresh, mode);
+        BOOL r;
+        if (HasLongPaths())
+        {
+            r = Interface->ChangePathEx(currentFSNameIndex, fsName, fsNameIndex, userPart,
+                                        cutFileName, cutFileNameSize, pathWasCut, forceRefresh, mode);
+        }
+        else
+        {
+            r = Interface->ChangePath(currentFSNameIndex, fsName, fsNameIndex, userPart,
+                                      cutFileName, pathWasCut, forceRefresh, mode);
+        }
         CALL_STACK_MESSAGE1("CPluginFSInterface::GetSupportedServices()");
         SupportedServices = Interface->GetSupportedServices();
         LeavePlugin();
@@ -1162,6 +1250,11 @@ public:
     {
         CALL_STACK_MESSAGE3("CPluginFSInterfaceEncapsulation::GetDropEffect(, , , ,) (%s v. %s)",
                             DLLName, Version);
+        if (!IfaceForFS.MayGetPath(srcFSPath) || !IfaceForFS.MayGetPath(tgtFSPath))
+        {
+            *dropEffect = DROPEFFECT_NONE; // feature 528: nothing can be dropped to or from a path the plug-in does not take
+            return;
+        }
         EnterPlugin();
         Interface->GetDropEffect(srcFSPath, tgtFSPath, allowedEffects, keyState, dropEffect);
         LeavePlugin();
@@ -1202,6 +1295,13 @@ public:
                             path, pathBufSize, DLLName, Version);
         if (IsServiceSupported(FS_SERVICE_GETNEXTDIRLINEHOTPATH))
         {
+            if (!HasLongPaths()) // feature 528: an older plug-in gets no more than it always did
+            {
+                if (strlen(path) >= 2 * MAX_PATH)
+                    return;
+                if (pathBufSize > 2 * MAX_PATH)
+                    pathBufSize = 2 * MAX_PATH;
+            }
             EnterPlugin();
             Interface->CompleteDirectoryLineHotPath(path, pathBufSize);
             LeavePlugin();
@@ -1250,15 +1350,17 @@ public:
             return FALSE;
     }
 
+    // 'newName' has 'newNameSize' bytes (at least MAX_PATH)
     BOOL QuickRename(const char* fsName, int mode, HWND parent, CFileData& file, BOOL isDir,
-                     char* newName, BOOL& cancel)
+                     char* newName, int newNameSize, BOOL& cancel)
     {
         CALL_STACK_MESSAGE6("CPluginFSInterfaceEncapsulation::QuickRename(%s, %d, , , %d, ,) (%s v. %s)",
                             fsName, mode, isDir, DLLName, Version);
         if (IsServiceSupported(FS_SERVICE_QUICKRENAME))
         {
             EnterPlugin();
-            BOOL r = Interface->QuickRename(fsName, mode, parent, file, isDir, newName, cancel);
+            BOOL r = HasLongPaths() ? Interface->QuickRenameEx(fsName, mode, parent, file, isDir, newName, newNameSize, cancel)
+                                    : Interface->QuickRename(fsName, mode, parent, file, isDir, newName, cancel);
             LeavePlugin();
             return r;
         }
@@ -1276,18 +1378,21 @@ public:
                             fsName, path, includingSubdirs, DLLName, Version);
         if (IsServiceSupported(FS_SERVICE_ACCEPTSCHANGENOTIF))
         {
-            Interface->AcceptChangeOnPathNotification(fsName, path, includingSubdirs);
+            if (IfaceForFS.MayGetPath(path)) // feature 528: it cannot have what lies on a path it does not take
+                Interface->AcceptChangeOnPathNotification(fsName, path, includingSubdirs);
         }
     }
 
-    BOOL CreateDir(const char* fsName, int mode, HWND parent, char* newName, BOOL& cancel)
+    // 'newName' has 'newNameSize' bytes (at least 2 * MAX_PATH)
+    BOOL CreateDir(const char* fsName, int mode, HWND parent, char* newName, int newNameSize, BOOL& cancel)
     {
         CALL_STACK_MESSAGE5("CPluginFSInterfaceEncapsulation::CreateDir(%s, %d, , ,) (%s v. %s)",
                             fsName, mode, DLLName, Version);
         if (IsServiceSupported(FS_SERVICE_CREATEDIR))
         {
             EnterPlugin();
-            BOOL r = Interface->CreateDir(fsName, mode, parent, newName, cancel);
+            BOOL r = HasLongPaths() ? Interface->CreateDirEx(fsName, mode, parent, newName, newNameSize, cancel)
+                                    : Interface->CreateDir(fsName, mode, parent, newName, cancel);
             LeavePlugin();
             return r;
         }
@@ -1330,9 +1435,17 @@ public:
         }
     }
 
+    // feature 528: may 'targetPath' be given to a copy method? ('two' = two strings, see CopyOrMoveFromFS)
+    BOOL TargetPathFits(const char* targetPath, BOOL two)
+    {
+        return HasLongPaths() || SalTextSizeWithNull(targetPath, two != FALSE) <= 2 * MAX_PATH;
+    }
+
+    // 'targetPath' has 'targetPathSize' bytes (at least SAL_MAX_PATH_UTF8 + 4); one too long for the plug-in is
+    // refused with a message (feature 528)
     BOOL CopyOrMoveFromFS(BOOL copy, int mode, const char* fsName, HWND parent,
                           int panel, int selectedFiles, int selectedDirs,
-                          char* targetPath, BOOL& operationMask,
+                          char* targetPath, int targetPathSize, BOOL& operationMask,
                           BOOL& cancelOrHandlePath, HWND dropTarget)
     {
         CALL_STACK_MESSAGE10("CPluginFSInterfaceEncapsulation::CopyOrMoveFromFS(%d, %d, %s, , %d, %d, %d, %s, , ,) (%s v. %s)",
@@ -1340,10 +1453,27 @@ public:
         if (copy && IsServiceSupported(FS_SERVICE_COPYFROMFS) ||
             !copy && IsServiceSupported(FS_SERVICE_MOVEFROMFS))
         {
+            if (!TargetPathFits(targetPath, mode == 3 || mode == 5))
+            {
+                SalMessageBox(parent, LoadStr(IDS_TOOLONGPATH), LoadStr(copy ? IDS_ERRORCOPY : IDS_ERRORMOVE),
+                              MB_OK | MB_ICONEXCLAMATION);
+                cancelOrHandlePath = TRUE;
+                return TRUE; // cancel
+            }
             EnterPlugin();
-            BOOL r = Interface->CopyOrMoveFromFS(copy, mode, fsName, parent, panel, selectedFiles,
-                                                 selectedDirs, targetPath, operationMask,
-                                                 cancelOrHandlePath, dropTarget);
+            BOOL r;
+            if (HasLongPaths())
+            {
+                r = Interface->CopyOrMoveFromFSEx(copy, mode, fsName, parent, panel, selectedFiles,
+                                                  selectedDirs, targetPath, targetPathSize, operationMask,
+                                                  cancelOrHandlePath, dropTarget);
+            }
+            else
+            {
+                r = Interface->CopyOrMoveFromFS(copy, mode, fsName, parent, panel, selectedFiles,
+                                                selectedDirs, targetPath, operationMask,
+                                                cancelOrHandlePath, dropTarget);
+            }
             LeavePlugin();
             return r;
         }
@@ -1354,19 +1484,41 @@ public:
         }
     }
 
+    // 'targetPath' as in CopyOrMoveFromFS; refused: FALSE, 'invalidPathOrCancel' TRUE (the user can mend the path)
     BOOL CopyOrMoveFromDiskToFS(BOOL copy, int mode, const char* fsName, HWND parent,
                                 const char* sourcePath, SalEnumSelection2 next,
                                 void* nextParam, int sourceFiles, int sourceDirs,
-                                char* targetPath, BOOL* invalidPathOrCancel)
+                                char* targetPath, int targetPathSize, BOOL* invalidPathOrCancel)
     {
         CALL_STACK_MESSAGE9("CPluginFSInterfaceEncapsulation::CopyOrMoveFromDiskToFS(%d, %d, %s, , %s, , , %d, %d, ,) (%s v. %s)",
                             copy, mode, fsName, sourcePath, sourceFiles, sourceDirs, DLLName, Version);
         if (copy && IsServiceSupported(FS_SERVICE_COPYFROMDISKTOFS) ||
             !copy && IsServiceSupported(FS_SERVICE_MOVEFROMDISKTOFS))
         {
+            if (!TargetPathFits(targetPath, FALSE))
+            {
+                if (mode != 1)
+                {
+                    SalMessageBox(parent, LoadStr(IDS_TOOLONGPATH), LoadStr(copy ? IDS_ERRORCOPY : IDS_ERRORMOVE),
+                                  MB_OK | MB_ICONEXCLAMATION);
+                    if (invalidPathOrCancel != NULL)
+                        *invalidPathOrCancel = TRUE;
+                }
+                return FALSE;
+            }
             EnterPlugin();
-            BOOL r = Interface->CopyOrMoveFromDiskToFS(copy, mode, fsName, parent, sourcePath, next, nextParam,
-                                                       sourceFiles, sourceDirs, targetPath, invalidPathOrCancel);
+            BOOL r;
+            if (HasLongPaths())
+            {
+                r = Interface->CopyOrMoveFromDiskToFSEx(copy, mode, fsName, parent, sourcePath, next, nextParam,
+                                                        sourceFiles, sourceDirs, targetPath, targetPathSize,
+                                                        invalidPathOrCancel);
+            }
+            else
+            {
+                r = Interface->CopyOrMoveFromDiskToFS(copy, mode, fsName, parent, sourcePath, next, nextParam,
+                                                      sourceFiles, sourceDirs, targetPath, invalidPathOrCancel);
+            }
             LeavePlugin();
             return r;
         }
@@ -1473,6 +1625,12 @@ public:
                             mode, tgtFSPath, (allowedEffects == NULL ? 0 : *allowedEffects), DLLName, Version);
         if (IsServiceSupported(FS_SERVICE_MOVEFROMFS) || IsServiceSupported(FS_SERVICE_COPYFROMFS))
         {
+            if (tgtFSPath != NULL && !IfaceForFS.MayGetPath(tgtFSPath))
+            {
+                if (allowedEffects != NULL)
+                    *allowedEffects = DROPEFFECT_NONE; // feature 528: nothing can be dropped to a path the plug-in does not take
+                return;
+            }
             EnterPlugin();
             Interface->GetAllowedDropEffects(mode, tgtFSPath, allowedEffects);
             LeavePlugin();
@@ -1506,6 +1664,27 @@ public:
     // ********************************************************************************
 
 private:
+    // feature 528: GetCurrentPath and GetRootPath
+    BOOL GetPathAux(char* userPart, int size, BOOL root)
+    {
+        EnterPlugin();
+        BOOL r;
+        if (HasLongPaths())
+            r = root ? Interface->GetRootPathEx(userPart, size) : Interface->GetCurrentPathEx(userPart, size);
+        else
+        {
+            if (size >= MAX_PATH)
+                r = root ? Interface->GetRootPath(userPart) : Interface->GetCurrentPath(userPart);
+            else
+            {
+                TRACE_E("CPluginFSInterfaceEncapsulation::GetPathAux(): too small buffer!");
+                r = FALSE;
+            }
+        }
+        LeavePlugin();
+        return r;
+    }
+
     // prefer calling IsServiceSupported() - SupportedServices is cached
     DWORD GetSupportedServices()
     {
@@ -2614,6 +2793,9 @@ public:
 
     BOOL GetLoaded() { return DLL != NULL; }
 
+    // feature 528: does this (loaded) archiver take the path inside an archive? Shows a message when not
+    BOOL TakesArchivePath(const char* pathInArchive);
+
     // feature 245: the settings-import handler of a loaded plugin, NULL when none
     CPluginSettingsImportAbstract* GetSettingsImport() { return DLL != NULL ? SettingsImport : NULL; }
 
@@ -3523,4 +3705,11 @@ BOOL CreateGrayscaleDIB(HBITMAP hSource, COLORREF transparent, HBITMAP& hGraysca
 
 // executes the conversion of a path to the external format (calls the corresponding plugin method)
 // CPluginInterfaceForFSAbstract::ConvertPathToExternal())
-void PluginFSConvertPathToExternal(char* path);
+// 'path' has 'pathSize' bytes; feature 528: FALSE = the path is too long for the plug-in in the external form,
+// 'path' is unchanged
+BOOL PluginFSConvertPathToExternal(char* path, int pathSize);
+
+// feature 528: TRUE when the plug-in of the file system 'fsName' takes the path "fsName:userPart" (a path of the
+// old limit always; for a longer one the plug-in is loaded and asked). TRUE also for a file system no plug-in has:
+// the caller reports that, as for a short path. No message.
+BOOL PluginFSTakesPath(const char* fsName, const char* userPart);

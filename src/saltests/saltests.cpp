@@ -148,6 +148,7 @@
 #include "salbottombar.h"      // feature 431
 #define SAL_VIEWERFIND_CONVERTERS
 #include "salviewerfind.h"     // feature 432
+#include "salfspathfits.h"     // feature 528
 #include "salwpdrules.h"       // feature 433
 #define NANOSVG_IMPLEMENTATION    // feature 416: the program's rasterizer, offline
 #include "dep/nanosvg/nanosvg.h"
@@ -23384,6 +23385,112 @@ static void TestPackName319()
     CHECK(SalPackNameHasStreamColon("\xC3\xA1:x.zip"));
 }
 
+// feature 528: what a plug-in with the old limits and one with long paths takes (salfspathfits.h,
+// sallistingname.h; contract plugin-api-113.md)
+static void TestPluginLongPaths528()
+{
+    const int big = SAL_MAX_PATH_UTF8;
+    // the declared size is limited to the range of the contract
+    CHECK(SalPluginPathBufSize(0, big) == MAX_PATH);
+    CHECK(SalPluginPathBufSize(-5, big) == MAX_PATH);
+    CHECK(SalPluginPathBufSize(MAX_PATH, big) == MAX_PATH);
+    CHECK(SalPluginPathBufSize(1000, big) == 1000);
+    CHECK(SalPluginPathBufSize(big + 1, big) == big);
+
+    // user parts: an old plug-in counts bytes below MAX_PATH, exactly as before
+    const std::string a259(259, 'a'), a260(260, 'a');
+    CHECK(SalFSUserPartFits(4, a259.c_str(), MAX_PATH));
+    CHECK(!SalFSUserPartFits(4, a260.c_str(), MAX_PATH));
+    CHECK(!SalFSUserPartFits(4, NULL, MAX_PATH));
+    CHECK(SalFSUserPartFits(4, a260.c_str(), big));
+    // a declared size smaller than the longest
+    CHECK(SalFSUserPartFits(4, a260.c_str(), 261));
+    CHECK(!SalFSUserPartFits(4, a260.c_str(), 260 + 0));
+    CHECK(!SalFSUserPartFits(4, std::string(261, 'a').c_str(), 261));
+    // the whole path is counted in UTF-16 units as Windows counts it, never in bytes
+    std::string cjk; // 32,763 letters of 3 bytes, 1 unit
+    for (int i = 0; i < 32763; i++)
+        cjk += "\xE4\xB8\x80";
+    CHECK(SalFSUserPartFits(4, cjk.c_str(), big));   // 32,767 units, 98,289 bytes
+    CHECK(!SalFSUserPartFits(5, cjk.c_str(), big));  // 32,768 units
+    CHECK(SalFSUserPartFits(4, std::string(32763, 'x').c_str(), big));
+    CHECK(!SalFSUserPartFits(4, std::string(32764, 'x').c_str(), big));
+    CHECK(SalFSPathFits(("reg:" + cjk).c_str(), big));
+    CHECK(!SalFSPathFits(("regx:" + cjk).c_str(), big));
+    CHECK(SalFSPathFits(("reg:" + a259).c_str(), MAX_PATH));
+    CHECK(!SalFSPathFits(("reg:" + a260).c_str(), MAX_PATH));
+    CHECK(!SalFSPathFits("noname", big));
+    CHECK(!SalFSPathFits(NULL, big));
+    // two strings with both terminators
+    CHECK(SalTextSizeWithNull("ab", false) == 3);
+    CHECK(SalTextSizeWithNull("ab\0*.*\0", true) == 7);
+
+    // listings: the old limit keeps the rule of 321 byte for byte
+    const std::string p255(255, 'p'), p256(256, 'p');
+    CHECK(SalListingAcceptsFileLimitU8(p255.c_str(), 255, "f.txt", 5, MAX_PATH));
+    CHECK(!SalListingAcceptsFileLimitU8(p256.c_str(), 256, "f.txt", 5, MAX_PATH));
+    CHECK(!SalListingAcceptsDirLimitU8("", 0, p256.c_str(), 256, MAX_PATH));
+    // with no folder part the limit changes nothing
+    const std::string b779(779, 'b'), b780(780, 'b');
+    CHECK(SalListingAcceptsFileLimitU8(NULL, 0, b779.c_str(), 779, big));
+    CHECK(!SalListingAcceptsFileLimitU8(NULL, 0, b780.c_str(), 780, big));
+    CHECK(!SalListingAcceptsDirLimitU8(NULL, 0, b780.c_str(), 780, big));
+    // long paths: many folders
+    std::string deep;
+    for (int i = 0; i < 30; i++)
+        deep += (i ? "\\" : "") + std::string(50, (char)('a' + i % 26));
+    CHECK(deep.size() == 1529);
+    CHECK(SalListingAcceptsFileLimitU8(deep.c_str(), deep.size(), "f.txt", 5, big));
+    CHECK(SalListingAcceptsDirLimitU8(deep.c_str(), deep.size(), "sub", 3, big));
+    CHECK(SalListingAcceptsFileLimitU8(deep.c_str(), deep.size(), "f.txt", 5, 1529 + 1 + 5 + 1));
+    CHECK(!SalListingAcceptsFileLimitU8(deep.c_str(), deep.size(), "f.txt", 5, 1529 + 1 + 5));
+    CHECK(!SalListingAcceptsDirLimitU8(deep.c_str(), deep.size(), "f.txt", 5, 1529 + 1 + 5));
+    CHECK(!SalListingAcceptsFileLimitU8(deep.c_str(), deep.size(), "f.txt", 5, MAX_PATH));
+    // every folder at most 255 units
+    CHECK(SalListingAcceptsFileLimitU8(("x\\" + p255 + "\\y").c_str(), 259, "f", 1, big));
+    CHECK(!SalListingAcceptsFileLimitU8(("x\\" + p256 + "\\y").c_str(), 260, "f", 1, big));
+    CHECK(!SalListingAcceptsDirLimitU8(p256.c_str(), 256, "f", 1, big));
+    std::string cjk255, cjk256;
+    for (int i = 0; i < 255; i++)
+        cjk255 += "\xE4\xB8\x80";
+    cjk256 = cjk255 + "\xE4\xB8\x80";
+    CHECK(SalListingAcceptsFileLimitU8(cjk255.c_str(), cjk255.size(), "f", 1, big));
+    CHECK(!SalListingAcceptsFileLimitU8(cjk256.c_str(), cjk256.size(), "f", 1, big));
+    CHECK(SalListingAcceptsDirLimitU8("d", 1, cjk255.c_str(), cjk255.size(), big));
+    CHECK(!SalListingAcceptsDirLimitU8("d", 1, cjk256.c_str(), cjk256.size(), big));
+    CHECK(!SalListingAcceptsFileLimitU8("d", 1, p256.c_str(), 256, big));
+    std::string emoji; // 127 pairs = 254 units, 508 bytes; one more = 256 units
+    for (int i = 0; i < 127; i++)
+        emoji += "\xF0\x9F\x98\x80";
+    CHECK(SalListingAcceptsFileLimitU8(emoji.c_str(), emoji.size(), "f", 1, big));
+    CHECK(!SalListingAcceptsFileLimitU8((emoji + "\xF0\x9F\x98\x80").c_str(), emoji.size() + 4, "f", 1, big));
+    // the depth: the deepest folder with a file and the folder that would be one deeper
+    std::string levels;
+    for (int i = 0; i < SAL_LISTING_MAX_DEPTH; i++)
+        levels += i ? "\\d" : "d";
+    CHECK(SalListingAcceptsFileLimitU8(levels.c_str(), levels.size(), "f", 1, big));
+    CHECK(!SalListingAcceptsDirLimitU8(levels.c_str(), levels.size(), "f", 1, big));
+    CHECK(SalListingAcceptsDirLimitU8(levels.c_str() + 2, levels.size() - 2, "f", 1, big));
+    CHECK(!SalListingAcceptsFileLimitU8((levels + "\\d").c_str(), levels.size() + 2, "f", 1, big));
+    // doubled and trailing backslashes make no folder
+    int depth = -1;
+    CHECK(SalListingFoldersFitU8("\\a\\\\b\\", &depth) && depth == 2);
+    CHECK(SalListingFoldersFitU8("", &depth) && depth == 0);
+    // the whole path in units: 32,767 with the name
+    std::string units;
+    while (units.size() + 101 <= 32700)
+        units += std::string(100, 'u') + "\\";
+    units += std::string(32765 - units.size(), 'v');
+    CHECK(units.size() == 32765);
+    CHECK(SalListingAcceptsFileLimitU8(units.c_str(), units.size(), "f", 1, big));
+    CHECK(!SalListingAcceptsFileLimitU8(units.c_str(), units.size(), "ff", 2, big));
+    // a path given to an archiver
+    CHECK(SalPathInArchiveFitsU8(a259.c_str(), MAX_PATH));
+    CHECK(!SalPathInArchiveFitsU8(a260.c_str(), MAX_PATH));
+    CHECK(SalPathInArchiveFitsU8(a260.c_str(), big));
+    CHECK(!SalPathInArchiveFitsU8(std::string(32768, 'x').c_str(), big));
+}
+
 // feature 321: the names the panel listing takes (sallistingname.h); with no folder part (path ==
 // NULL) a 904-byte name used to skip every bound and overflow the panel's 780-byte name buffers
 static void TestListingName321()
@@ -34842,6 +34949,7 @@ int main(int argc, char** argv)
     TestFtpCaseOnlyName303();
     TestPaxHeader306();
     TestListingName321();
+    TestPluginLongPaths528();
     TestPaxNameUsable308();
     TestTarLink309();
     TestTarLink325();

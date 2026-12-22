@@ -23,6 +23,11 @@ extern "C"
 extern BOOL OurClipDataObject; // TRUE when "paste" is done with our IDataObject
                                // (detecting our custom copy/move routine with foreign data)
 
+// feature 528: see fileswnd.h
+class CFilesWindow;
+extern CFilesWindow* DropSourcePanel;
+extern CSalHeapString DropFSTargetPath;
+
 void* LastSafeDataObject = NULL;
 
 DWORD ExecuteAssociationTlsIndex = TLS_OUT_OF_INDEXES; // allows only one call at a time (prevents recursion) in each thread
@@ -1475,11 +1480,14 @@ STDMETHODIMP CImpDropTarget::Drop(IDataObject* pDataObject, DWORD grfKeyState,
                         BOOL locked = SalShExtLockSharedMem(); // feature 495: bounded wait
                         if (locked && SalShExtSharedMemView->DoDragDropFromSalamander)
                         {
-                            if ((int)strlen(CurDir) < 2 * MAX_PATH) // the shellext IPC contract caps the target path (feature 027)
+                            // the shellext IPC contract caps the target path (feature 027); feature 528: a drag that
+                            // started in this process gets it whole beside the shared memory
+                            BOOL inShared = (int)strlen(CurDir) < 2 * MAX_PATH;
+                            if (inShared || DropSourcePanel != NULL && DropFSTargetPath.Copy(CurDir))
                             {
                                 SalShExtSharedMemView->DropDone = TRUE;
                                 SalShExtSharedMemView->PasteDone = FALSE;
-                                lstrcpyn(SalShExtSharedMemView->TargetPath, CurDir, 2 * MAX_PATH); // full filesystem path, bounded by the IPC contract
+                                lstrcpyn(SalShExtSharedMemView->TargetPath, inShared ? CurDir : "", 2 * MAX_PATH); // full filesystem path, bounded by the IPC contract
                                 SalShExtSharedMemView->Operation = *pdwEffect == DROPEFFECT_COPY ? SALSHEXT_COPY : SALSHEXT_MOVE;
                             }
                             else

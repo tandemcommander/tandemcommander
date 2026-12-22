@@ -2077,6 +2077,7 @@ BOOL CPathHistoryItem::Execute(CFilesWindow* panel)
                         (!panel->Is(ptPluginFS) || // the FS interface in the panel cannot list the path
                          !panel->GetPluginFS()->Contains(PluginFS) &&
                              !panel->IsPathFromActiveFS(PathOrArchiveOrFSName, ArchivePathOrFSUserPart,
+                                                        (int)strlen(ArchivePathOrFSUserPart) + 1, // not converted
                                                         fsNameIndex, convertPathToInternalDummy)))
                     {
                         CDetachedFSList* list = MainWindow->DetachedFSList;
@@ -2653,6 +2654,8 @@ void CPathHistory::SaveToRegistry(HKEY hKey, const char* name, BOOL onlyClear)
                         continue; // not saved, never cut
                     }
                     path = both.Get();
+                    if (strlen(path) >= SAL_MAX_PATH_UTF8)
+                        continue; // feature 528: longer than any reader of a location takes - left out, never cut
                     break;
                 }
                 default:

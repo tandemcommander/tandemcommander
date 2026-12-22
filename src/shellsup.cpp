@@ -205,15 +205,15 @@ void DoDragDropOper(BOOL copy, BOOL toArchive, const char* archiveOrFSName, cons
             // feature 097: a name that does not fit is never cut (the operation would pack into, or
             // delete, whatever file has the cut name); the panel shows the message instead. Feature 160:
             // the archive's name is kept whole (the packer and the plug-in decide whether they take
-            // it, as for every other route since 097); the path inside the archive stays at 259 bytes
-            tmp->NameTooLong = strlen(archivePathOrUserPart) >= MAX_PATH;
+            // it, as for every other route since 097); feature 528: so is the path inside the archive or of
+            // the file system
             tmp->ArchiveOrFSName = DupStr(archiveOrFSName);
-            if (tmp->ArchiveOrFSName == NULL)
+            tmp->ArchivePathOrUserPart = DupStr(archivePathOrUserPart);
+            if (tmp->ArchiveOrFSName == NULL || tmp->ArchivePathOrUserPart == NULL)
             {
                 TRACE_E(LOW_MEMORY);
                 ok = FALSE;
             }
-            lstrcpyn(tmp->ArchivePathOrUserPart, tmp->NameTooLong ? "" : archivePathOrUserPart, MAX_PATH);
         }
         if (ok)
         {
@@ -378,7 +378,7 @@ const char* GetCurrentDir(POINTL& pt, void* param, DWORD* effect, BOOL rButton, 
                         {
                             if (l > 0 && panel->DropPath[l - 1] != '\\')
                                 panel->DropPath[l++] = '\\';
-                            if (l + panel->Dirs->At(index).NameLen >= MAX_PATH)
+                            if (l + panel->Dirs->At(index).NameLen >= SAL_MAX_PATH_UTF8) // feature 528: the packer judges the length
                             {
                                 TRACE_E("GetCurrentDir(): too long file name!");
                                 tgtType = idtttWindows;
@@ -423,7 +423,7 @@ const char* GetCurrentDir(POINTL& pt, void* param, DWORD* effect, BOOL rButton, 
                                 }
                                 if (effect != NULL)
                                     *effect &= ~DROPEFFECT_MOVE;
-                                if (panel->GetPluginFS()->GetCurrentPath(panel->DropPath + l))
+                                if (panel->GetPluginFS()->GetCurrentPath(panel->DropPath + l, SAL_MAX_PATH_UTF8 - l))
                                     return panel->DropPath;
                                 else
                                 {
@@ -435,7 +435,8 @@ const char* GetCurrentDir(POINTL& pt, void* param, DWORD* effect, BOOL rButton, 
 
                         if (panel->GetPluginFS()->GetFullName(panel->Dirs->At(index),
                                                               (index == 0 && strcmp(panel->Dirs->At(0).Name, "..") == 0) ? 2 : 1,
-                                                              panel->DropPath + l, MAX_PATH))
+                                                              panel->DropPath + l,
+                                                              panel->GetPluginFS()->SizeFor(SAL_MAX_PATH_UTF8 - l, MAX_PATH)))
                         {
                             if (DropSourcePanel != NULL && DropSourcePanel->Is(ptPluginFS) &&
                                 DropSourcePanel->GetPluginFS()->NotEmpty() && effect != NULL)
@@ -459,7 +460,7 @@ const char* GetCurrentDir(POINTL& pt, void* param, DWORD* effect, BOOL rButton, 
                         }
                         *effect &= ~DROPEFFECT_MOVE;
                     }
-                    if (panel->GetPluginFS()->GetCurrentPath(panel->DropPath + l))
+                    if (panel->GetPluginFS()->GetCurrentPath(panel->DropPath + l, SAL_MAX_PATH_UTF8 - l))
                     {
                         if (DropSourcePanel != NULL && DropSourcePanel->Is(ptPluginFS) &&
                             DropSourcePanel->GetPluginFS()->NotEmpty() && effect != NULL)
@@ -490,14 +491,14 @@ const char* GetCurrentDir(POINTL& pt, void* param, DWORD* effect, BOOL rButton, 
                     {
                         if (panel->GetPluginFS()->GetFullName(panel->Dirs->At(index),
                                                               (index == 0 && strcmp(panel->Dirs->At(0).Name, "..") == 0) ? 2 : 1,
-                                                              panel->DropPath, MAX_PATH))
+                                                              panel->DropPath, panel->GetPluginFS()->SizeFor(SAL_MAX_PATH_UTF8, MAX_PATH)))
                         {
                             panel->SetDropTarget(index);
                             return panel->DropPath;
                         }
                     }
                     panel->SetDropTarget(-1); // hide the marker
-                    if (panel->GetPluginFS()->GetCurrentPath(panel->DropPath))
+                    if (panel->GetPluginFS()->GetCurrentPath(panel->DropPath, SAL_MAX_PATH_UTF8))
                         return panel->DropPath;
                     else
                     {
@@ -1192,7 +1193,7 @@ void ShellActionAux7(IDataObject* dataObject, CImpIDropSource* dropSource)
     }
 }
 
-void DoDragFromArchiveOrFS(CFilesWindow* panel, BOOL& dropDone, char* targetPath, int& operation,
+void DoDragFromArchiveOrFS(CFilesWindow* panel, BOOL& dropDone, CSalHeapString& targetPath, int& operation,
                            char* realDraggedPath, DWORD allowedEffects,
                            int srcType, const char* srcFSPath, BOOL leftMouseButton)
 {
@@ -1257,6 +1258,7 @@ void DoDragFromArchiveOrFS(CFilesWindow* panel, BOOL& dropDone, char* targetPath
                                 HRESULT hr;
                                 DropSourcePanel = panel;
                                 LastWndFromGetData = NULL; // just in case fakeDataObject->GetData is not called
+                                DropFSTargetPath.Free();   // feature 528
                                 hr = DoDragDrop(fakeDataObject, dropSource, allowedEffects, &dwEffect);
                                 DropSourcePanel = NULL;
                                 // read the drag&drop results
@@ -1274,7 +1276,11 @@ void DoDragFromArchiveOrFS(CFilesWindow* panel, BOOL& dropDone, char* targetPath
                                         SalShExtSharedMemView->DoDragDropFromSalamander = FALSE;
                                         if (dropDone)
                                         {
-                                            lstrcpyn(targetPath, SalShExtSharedMemView->TargetPath, 2 * MAX_PATH);
+                                            // feature 528: a target in this process whole, else what the shared memory has
+                                            if (DropFSTargetPath.Size() > 0)
+                                                targetPath.Swap(DropFSTargetPath);
+                                            else
+                                                targetPath.Copy(SalShExtSharedMemView->TargetPath);
                                             if (leftMouseButton && dragFromPluginFSWithCopyAndMove)
                                                 operation = (dropSource->LastEffect & DROPEFFECT_MOVE) ? SALSHEXT_MOVE : SALSHEXT_COPY;
                                             else // archives + FS with Copy or Move (not both) + FS with Copy+Move when dragging with the right button, where the result from the right-button menu is not affected by changing the mouse cursor (the trick with the Copy cursor for a Move effect), so we take the result from the copy-hook (SalShExtSharedMemView->Operation)
@@ -1618,8 +1624,7 @@ void ShellAction(CFilesWindow* panel, CShellAction action, BOOL useSelection,
     else
         lstrcpyn(shellPath, panel->GetPath(), SAL_MAX_PATH_UTF8);
 
-    char targetPath[2 * MAX_PATH];
-    targetPath[0] = 0;
+    CSalHeapString targetPath; // feature 528: whole
     CSalHeapArray<char, 2 * SAL_MAX_PATH_UTF8> realDraggedPath; // 'D'/'F' + archive or FS path with the name
     if (realDraggedPath == NULL)
     {
@@ -1689,7 +1694,7 @@ void ShellAction(CFilesWindow* panel, CShellAction action, BOOL useSelection,
 
             if (dropDone) // let the operation complete
             {
-                char* p = DupStr(targetPath);
+                char* p = targetPath.Size() > 0 ? DupStr(targetPath.Get()) : NULL;
                 if (p != NULL)
                     PostMessage(panel->HWindow, WM_USER_DROPUNPACK, (WPARAM)p, operation);
             }
@@ -1705,19 +1710,6 @@ void ShellAction(CFilesWindow* panel, CShellAction action, BOOL useSelection,
                 if (SalShExtSharedMemView != NULL) // shared memory is available (when copy&paste fails we cannot handle it)
                 {
                     CALL_STACK_MESSAGE1("ShellAction::archive::clipcopy_files");
-
-                    // feature 097: the data kept for the later Paste hold the path inside the archive
-                    // in MAX_PATH bytes (CSalShExtPastedData, the limit of archive listings); a longer
-                    // one is refused here - a cut one could make the Paste unpack other files
-                    if (strlen(panel->GetZIPPath()) >= MAX_PATH)
-                    {
-                        SalMessageBox(MainWindow->HWindow, LoadStr(IDS_TOOLONGPATH), LoadStr(IDS_ERRORTITLE),
-                                      MB_OK | MB_ICONEXCLAMATION);
-                        if (indexes != NULL)
-                            delete[] (indexes);
-                        EndStopRefresh();
-                        return;
-                    }
 
                     // create a "fake" directory
                     char fakeRootDir[MAX_PATH];
@@ -1958,7 +1950,8 @@ void ShellAction(CFilesWindow* panel, CShellAction action, BOOL useSelection,
                         strcpy(realDraggedPath + 1, panel->GetPluginFS()->GetPluginFSName());
                         strcat(realDraggedPath, ":");
                         int l = (int)strlen(realDraggedPath);
-                        if (!panel->GetPluginFS()->GetFullName(panel->Dirs->At(i), 1, realDraggedPath + l, 2 * MAX_PATH - l))
+                        if (!panel->GetPluginFS()->GetFullName(panel->Dirs->At(i), 1, realDraggedPath + l,
+                                                               panel->GetPluginFS()->SizeFor(SAL_MAX_PATH_UTF8 - l, 2 * MAX_PATH - l)))
                             realDraggedPath[0] = 0;
                     }
                     else
@@ -1970,7 +1963,8 @@ void ShellAction(CFilesWindow* panel, CShellAction action, BOOL useSelection,
                             strcat(realDraggedPath, ":");
                             int l = (int)strlen(realDraggedPath);
                             if (!panel->GetPluginFS()->GetFullName(panel->Files->At(i - panel->Dirs->Count),
-                                                                   0, realDraggedPath + l, 2 * MAX_PATH - l))
+                                                                   0, realDraggedPath + l,
+                                                               panel->GetPluginFS()->SizeFor(SAL_MAX_PATH_UTF8 - l, 2 * MAX_PATH - l)))
                             {
                                 realDraggedPath[0] = 0;
                             }
@@ -1981,11 +1975,11 @@ void ShellAction(CFilesWindow* panel, CShellAction action, BOOL useSelection,
                     int operation = SALSHEXT_NONE;
                     DWORD allowedEffects = (panel->GetPluginFS()->IsServiceSupported(FS_SERVICE_MOVEFROMFS) ? DROPEFFECT_MOVE : 0) |
                                            (panel->GetPluginFS()->IsServiceSupported(FS_SERVICE_COPYFROMFS) ? DROPEFFECT_COPY : 0);
-                    char srcFSPath[2 * MAX_PATH];
-                    strcpy(srcFSPath, panel->GetPluginFS()->GetPluginFSName());
-                    strcat(srcFSPath, ":");
-                    if (!panel->GetPluginFS()->GetCurrentPath(srcFSPath + strlen(srcFSPath)))
-                        srcFSPath[0] = 0;
+                    CSalMaxPathBuffer srcFSPath; // feature 528
+                    if (srcFSPath.Get() != NULL)
+                        panel->GetPluginFS()->GetCurrentFullPath(srcFSPath, srcFSPath.Size()); // "" when it has none
+                    else
+                        TRACE_E(LOW_MEMORY); // NULL: no source path is offered
                     panel->GetPluginFS()->GetAllowedDropEffects(0 /* start */, NULL, &allowedEffects);
                     DoDragFromArchiveOrFS(panel, dropDone, targetPath, operation, realDraggedPath,
                                           allowedEffects, 2 /* FS */, srcFSPath, action == saLeftDragFiles);
@@ -1993,7 +1987,7 @@ void ShellAction(CFilesWindow* panel, CShellAction action, BOOL useSelection,
 
                     if (dropDone) // let the operation complete
                     {
-                        char* p = DupStr(targetPath);
+                        char* p = targetPath.Size() > 0 ? DupStr(targetPath.Get()) : NULL;
                         if (p != NULL)
                             PostMessage(panel->HWindow, WM_USER_DROPFROMFS, (WPARAM)p, operation);
                     }

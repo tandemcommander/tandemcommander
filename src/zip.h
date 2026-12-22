@@ -142,7 +142,8 @@ class CSalamanderDirectory;
 struct CSalamanderDirectoryAddCache
 {
     int PathLen;               // number of valid characters in 'Path'
-    char Path[MAX_PATH];       // cached path
+    char* Path;                // cached path, 'PathSize' bytes on the heap (feature 528; was char[MAX_PATH])
+    int PathSize;              // allocated size of 'Path'
     CSalamanderDirectory* Dir; // pointer to the CSalamanderDirectory to which files and directories with the 'Path' path are being added
 };
 
@@ -156,9 +157,11 @@ protected:
     DWORD Flags;                                   // object flags (see SALDIRFLAG_XXX)
     BOOL IsForFS;                                  // TRUE if this is a sal-dir for FS, FALSE if it is a sal-dir for archives
     CSalamanderDirectoryAddCache* AddCache;        // if not NULL, used to optimize adding files via AddFile; otherwise unused
+    int PathLimit;                                 // feature 528: bytes of the longest path (folder part, backslash, name) taken, terminator included; MAX_PATH = the old rule
 
 public:
-    CSalamanderDirectory(BOOL isForFS, DWORD validData = VALID_DATA_ALL_FS_ARC, DWORD flags = -1 /* set according to isForFS */);
+    CSalamanderDirectory(BOOL isForFS, DWORD validData = VALID_DATA_ALL_FS_ARC, DWORD flags = -1 /* set according to isForFS */,
+                         int pathLimit = MAX_PATH);
     ~CSalamanderDirectory();
 
     // *********************************************************************************
@@ -180,6 +183,11 @@ public:
     // *********************************************************************************
     // helper methods (inaccessible from plugins)
     // *********************************************************************************
+
+    // feature 528: the paths this listing takes, set by the archiver that fills it (GetArchivePathBufferSize);
+    // Clear does not change it
+    void SetPathLimit(int pathLimit) { PathLimit = pathLimit; }
+    int GetPathLimit() const { return PathLimit; }
 
     // for optimizing the AddFile method
     void AllocAddCache();
@@ -257,17 +265,21 @@ protected:
     // returns a pointer to the object (or NULL on error)
     CSalamanderDirectory* AllocSalamDir(int index);
 
+    // feature 528: the folder object for 'path' (one leading backslash of each part is skipped, NULL = this
+    // object), made on the way when 'create'; a loop - a path may have SAL_LISTING_MAX_DEPTH folders
+    CSalamanderDirectory* FindDirForAdd(const char* path, const CFileData& file, CPluginDataInterfaceAbstract* pluginData);
+    CSalamanderDirectory* FindSubDir(const char* path);
+
     BOOL FindDir(const char* path, const char*& s, int& i, const CFileData& file,
                  CPluginDataInterfaceAbstract* pluginData, const char* archivePath);
 
     // the AddFileInt and AddDirInt methods return a pointer to CSalamanderDirectory on success,
     // into which the item was added; otherwise they return NULL
     CSalamanderDirectory* AddFileInt(const char* path, CFileData& file,
-                                     CPluginDataInterfaceAbstract* pluginData,
-                                     const char* archivePath);
+                                     CPluginDataInterfaceAbstract* pluginData);
     CSalamanderDirectory* AddDirInt(const char* path, CFileData& dir,
-                                    CPluginDataInterfaceAbstract* pluginData,
-                                    const char* archivePath);
+                                    CPluginDataInterfaceAbstract* pluginData);
+    CSalamanderDirectory* AddDirHere(CFileData& dir, CPluginDataInterfaceAbstract* pluginData);
 };
 
 // checks the free space at path 'path' and, if it is >= totalSize, asks the user whether to continue

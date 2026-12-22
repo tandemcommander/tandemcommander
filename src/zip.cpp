@@ -1034,7 +1034,7 @@ BOOL CSalamanderGeneral::GetPanelPath(int panel, char* buffer, int bufferSize, i
         // still protected by 'bufferSize' below. 'buf' serves the plug-in FS branch only.
         CSalPathBuf longPath;
         const char* result = NULL;
-        char buf[2 * MAX_PATH];
+        CSalMaxPathBuffer buf; // feature 528: a path of a file system of any length
         int offset = -1; // offset into the buffer for computing archiveOrFS (-1 means NULL)
         if (p->Is(ptZIPArchive))
         {
@@ -1060,17 +1060,18 @@ BOOL CSalamanderGeneral::GetPanelPath(int panel, char* buffer, int bufferSize, i
                 if (type != NULL)
                     *type = PATH_TYPE_FS;
                 offset = (int)strlen(p->GetPluginFS()->GetPluginFSName());
-                memcpy(buf, p->GetPluginFS()->GetPluginFSName(), offset);
-                buf[offset] = ':';
-                if (!p->GetPluginFS()->NotEmpty() || !p->GetPluginFS()->GetCurrentPath(buf + offset + 1))
+                if (buf.Get() == NULL || !p->GetPluginFS()->NotEmpty() ||
+                    !p->GetPluginFS()->GetCurrentFullPath(buf, buf.Size()))
                 {
                     return FALSE; // error
                 }
                 if (convertFSPathToExternal)
                 {
-                    p->GetPluginFS()->GetPluginInterfaceForFS()->ConvertPathToExternal(p->GetPluginFS()->GetPluginFSName(),
-                                                                                       p->GetPluginFS()->GetPluginFSNameIndex(),
-                                                                                       buf + offset + 1);
+                    if (!p->GetPluginFS()->GetPluginInterfaceForFS()->ConvertPathToExternal(p->GetPluginFS()->GetPluginFSName(),
+                                                                                            p->GetPluginFS()->GetPluginFSNameIndex(),
+                                                                                            buf.Get() + offset + 1,
+                                                                                            buf.Size() - offset - 1))
+                        return FALSE;
                 }
             }
             else
@@ -4591,7 +4592,16 @@ CSalamanderDirectoryAbstract*
 CSalamanderGeneral::AllocSalamanderDirectory(BOOL isForFS)
 {
     CALL_STACK_MESSAGE2("CSalamanderGeneral::AllocSalamanderDirectory(%d)", isForFS);
-    CSalamanderDirectory* ret = new CSalamanderDirectory(isForFS);
+    // feature 528: the paths the calling plug-in's archiver takes (without one, or during its entry call: the
+    // old rule)
+    int pathLimit = MAX_PATH;
+    if (!isForFS && Plugin != (CPluginInterfaceAbstract*)-1)
+    {
+        CPluginData* data = Plugins.GetPluginData(Plugin);
+        if (data != NULL)
+            pathLimit = data->GetPluginIfaceForArchiver()->GetPathLimit();
+    }
+    CSalamanderDirectory* ret = new CSalamanderDirectory(isForFS, VALID_DATA_ALL_FS_ARC, -1, pathLimit);
     if (ret == NULL)
         TRACE_E(LOW_MEMORY);
     else
@@ -6033,7 +6043,7 @@ void CSalamanderForViewFileOnFS::FreeFileNameInCache(const char* uniqueFileName,
 // CSalamanderDirectory
 //
 
-CSalamanderDirectory::CSalamanderDirectory(BOOL isForFS, DWORD validData, DWORD flags)
+CSalamanderDirectory::CSalamanderDirectory(BOOL isForFS, DWORD validData, DWORD flags, int pathLimit)
     : Dirs(10, 200), SalamDirs(10, 200), Files(10, 200)
 {
     ValidData = validData;
@@ -6042,6 +6052,7 @@ CSalamanderDirectory::CSalamanderDirectory(BOOL isForFS, DWORD validData, DWORD 
     Flags = flags;
     IsForFS = isForFS;
     AddCache = NULL;
+    PathLimit = pathLimit;
 }
 
 CSalamanderDirectory::~CSalamanderDirectory()
@@ -6065,6 +6076,8 @@ void CSalamanderDirectory::FreeAddCache()
 {
     if (AddCache != NULL)
     {
+        if (AddCache->Path != NULL)
+            free(AddCache->Path);
         free(AddCache);
         AddCache = NULL;
     }
@@ -6103,7 +6116,7 @@ void CSalamanderDirectory::Clear(CPluginDataInterfaceAbstract* pluginData)
     {
         CSalamanderDirectory* salDir = SalamDirs[i];
         if (salDir != NULL)
-            delete salDir;
+            delete salDir; // recursion: at most SAL_LISTING_MAX_DEPTH levels (feature 528, measured)
     }
     SalamDirs.DestroyMembers();
     Dirs.DestroyMembers();
@@ -6111,7 +6124,6 @@ void CSalamanderDirectory::Clear(CPluginDataInterfaceAbstract* pluginData)
     if (AddCache != NULL)
     {
         AddCache->PathLen = 0;
-        AddCache->Path[0] = 0;
         AddCache->Dir = NULL;
     }
     ValidData = VALID_DATA_ALL_FS_ARC;
@@ -6158,7 +6170,7 @@ CSalamanderDirectory::AllocSalamDir(int index)
         TRACE_E("Unexpected error in CSalamanderDirectory::AllocSalamDir().");
         return NULL;
     }
-    CSalamanderDirectory* dir = new CSalamanderDirectory(IsForFS, ValidData, Flags);
+    CSalamanderDirectory* dir = new CSalamanderDirectory(IsForFS, ValidData, Flags, PathLimit);
     if (dir == NULL)
     {
         TRACE_E(LOW_MEMORY);
@@ -6204,7 +6216,7 @@ BOOL CSalamanderDirectory::FindDir(const char* path, const char*& s, int& i, con
         }
         memcpy(data.Name, path, s - path); // copy of the text
         data.Name[s - path] = 0;
-        data.NameLen = s - path;
+        data.NameLen = (unsigned)(s - path);
         //--- extension
         if (!Configuration.SortDirsByExt)
             data.Ext = data.Name + data.NameLen; // directories have no extensions
@@ -6241,11 +6253,15 @@ BOOL CSalamanderDirectory::FindDir(const char* path, const char*& s, int& i, con
 
         if (pluginData != NULL) // let the plug-in add its specific data
         {
-            char arcPath[MAX_PATH]; // name of the added directory inside the archive
-            memcpy(arcPath, archivePath, s - archivePath);
-            arcPath[s - archivePath] = 0;
+            CSalHeapString arcPath; // name of the added directory inside the archive
+            if (!arcPath.Copy(archivePath))
+            {
+                free(data.Name);
+                return FALSE;
+            }
+            arcPath.Get()[s - archivePath] = 0;
             CPluginDataInterfaceEncapsulation plugin(pluginData, STR_NONE, STR_NONE, NULL, 0);
-            if (!plugin.GetFileDataForNewDir(arcPath, data)) // cannot add the plug-in data
+            if (!plugin.GetFileDataForNewDir(arcPath.Get(), data)) // cannot add the plug-in data
             {
                 free(data.Name);
                 return FALSE;
@@ -6311,9 +6327,11 @@ BOOL CSalamanderDirectory::AddFile(const char* path, CFileData& file, CPluginDat
     // member of 86+ CJK letters could not be opened at all); the path part keeps its MAX_PATH - 5;
     // feature 321: with no path (file-system plug-ins, an archive's root) a name below the panel's
     // SAL_FIND_NAME_U8-byte buffers - it skipped every bound and overflowed them (sallistingname.h)
-    if (!SalListingAcceptsFileU8(path, pathLen, file.Name, file.NameLen))
+    // feature 528: an archiver with long paths - its own limit, the whole path checked before a folder is made
+    if (!SalListingAcceptsFileLimitU8(path, pathLen, file.Name, file.NameLen, PathLimit))
     {
         TRACE_E("Too long path or file name!");
+        SetLastError(ERROR_FILENAME_EXCED_RANGE); // interface 113: what was wrong
         return FALSE;
     }
 
@@ -6387,21 +6405,38 @@ BOOL CSalamanderDirectory::AddFile(const char* path, CFileData& file, CPluginDat
         if (!AddCache->Dir->Files.IsGood())
         {
             AddCache->Dir->Files.ResetState();
+            SetLastError(ERROR_NOT_ENOUGH_MEMORY);
             return FALSE;
         }
         return TRUE;
     }
 
-    CSalamanderDirectory* ret = AddFileInt(path, file, pluginData, path);
+    CSalamanderDirectory* ret = AddFileInt(path, file, pluginData);
 
     // if the insertion succeeded and the cache is used, remember the path
     if (ret != NULL && AddCache != NULL && pathLen > 0)
     {
-        AddCache->PathLen = pathLen;
-        memcpy(AddCache->Path, path, pathLen);
-        AddCache->Dir = ret;
+        AddCache->PathLen = 0;
+        if (pathLen > AddCache->PathSize)
+        {
+            int size = max(pathLen, 2 * AddCache->PathSize);
+            char* newPath = (char*)realloc(AddCache->Path, size);
+            if (newPath != NULL)
+            {
+                AddCache->Path = newPath;
+                AddCache->PathSize = size;
+            }
+        }
+        if (pathLen <= AddCache->PathSize) // without the memory only the optimization is lost
+        {
+            AddCache->PathLen = pathLen;
+            memcpy(AddCache->Path, path, pathLen);
+            AddCache->Dir = ret;
+        }
     }
 
+    if (ret == NULL)
+        SetLastError(ERROR_NOT_ENOUGH_MEMORY);
     return ret != NULL;
 }
 
@@ -6412,10 +6447,11 @@ BOOL CSalamanderDirectory::AddDir(const char* path, CFileData& dir, CPluginDataI
         // feature 222: a FOLDER keeps the 255-byte name - its contents' path part is limited to
         // MAX_PATH - 5 bytes, a longer folder could be listed but never filled (a partial listing;
         // a delete of members never shown); feature 321: with no path a name below the panel's
-        // SAL_FIND_NAME_U8-byte buffers (sallistingname.h)
-        if (!SalListingAcceptsDirU8(path, path != NULL ? strlen(path) : 0, dir.NameLen))
+        // SAL_FIND_NAME_U8-byte buffers (sallistingname.h); feature 528: PathLimit as in AddFile
+        if (!SalListingAcceptsDirLimitU8(path, path != NULL ? strlen(path) : 0, dir.Name, dir.NameLen, PathLimit))
     {
         TRACE_E("Too long path or file name!");
+        SetLastError(ERROR_FILENAME_EXCED_RANGE); // interface 113: what was wrong
         return FALSE;
     }
 
@@ -6480,7 +6516,12 @@ BOOL CSalamanderDirectory::AddDir(const char* path, CFileData& dir, CPluginDataI
     dir.CutToClip = 0;
     dir.IconOverlayDone = 0;
 
-    return AddDirInt(path, dir, pluginData, path) != NULL;
+    if (AddDirInt(path, dir, pluginData) == NULL)
+    {
+        SetLastError(ERROR_NOT_ENOUGH_MEMORY);
+        return FALSE;
+    }
+    return TRUE;
 }
 
 int CSalamanderDirectory::GetFilesCount() const
@@ -6526,74 +6567,67 @@ CSalamanderDirectory::GetSalDir(int i) const
 }
 
 CSalamanderDirectory*
-CSalamanderDirectory::AddFileInt(const char* path, CFileData& file,
-                                 CPluginDataInterfaceAbstract* pluginData, const char* archivePath)
+CSalamanderDirectory::FindDirForAdd(const char* path, const CFileData& file, CPluginDataInterfaceAbstract* pluginData)
 {
     CALL_STACK_MESSAGE_NONE // time-critical method; in addition, path may be NULL
-                            //  CALL_STACK_MESSAGE3("CSalamanderDirectory::AddFileInt(%s, , , %s)", path, archivePath);
 
-        if (path != NULL)
+        CSalamanderDirectory* dir = this;
+    const char* rest = path;
+    while (rest != NULL)
     {
-        if (*path == '\\')
-            path++;
-        if (*path != 0) // not this directory; find the subdirectory
-        {
-            const char* s;
-            int i;
-            if (!FindDir(path, s, i, file, pluginData, archivePath))
-                return NULL;
-
-            CSalamanderDirectory* salDir = SalamDirs[i];
-            if (salDir != NULL ||                    // already allocated
-                (salDir = AllocSalamDir(i)) != NULL) // or succeeded in allocating a new object
-            {
-                return salDir->AddFileInt(s, file, pluginData, archivePath);
-            }
-            else
-                return NULL;
-        }
+        if (*rest == '\\')
+            rest++;
+        if (*rest == 0)
+            break; // 'dir' is the one
+        const char* s;
+        int i;
+        if (!dir->FindDir(rest, s, i, file, pluginData, path))
+            return NULL;
+        CSalamanderDirectory* salDir = dir->SalamDirs[i];
+        if (salDir == NULL && (salDir = dir->AllocSalamDir(i)) == NULL) // not allocated yet and no memory for it
+            return NULL;
+        dir = salDir;
+        rest = s;
     }
+    return dir;
+}
+
+CSalamanderDirectory*
+CSalamanderDirectory::AddFileInt(const char* path, CFileData& file,
+                                 CPluginDataInterfaceAbstract* pluginData)
+{
+    CALL_STACK_MESSAGE_NONE // time-critical method; in addition, path may be NULL
+
+        CSalamanderDirectory* dir = FindDirForAdd(path, file, pluginData);
+    if (dir == NULL)
+        return NULL;
 
     // note: if AddCache applies, the item is added directly in AddFile
-    Files.Add(file);
-    if (!Files.IsGood())
+    dir->Files.Add(file);
+    if (!dir->Files.IsGood())
     {
-        Files.ResetState();
+        dir->Files.ResetState();
         return NULL;
     }
-    return this;
+    return dir;
 }
 
 CSalamanderDirectory*
 CSalamanderDirectory::AddDirInt(const char* path, CFileData& dir,
-                                CPluginDataInterfaceAbstract* pluginData, const char* archivePath)
+                                CPluginDataInterfaceAbstract* pluginData)
 {
     CALL_STACK_MESSAGE_NONE // time-critical method; in addition, path may be NULL
-                            //  CALL_STACK_MESSAGE3("CSalamanderDirectory::AddDirInt(%s, , , %s)", path, archivePath);
 
-        if (path != NULL)
-    {
-        if (*path == '\\')
-            path++;
-        if (*path != 0) // not this directory; find the subdirectory
-        {
-            const char* s;
-            int i;
-            if (!FindDir(path, s, i, dir, pluginData, archivePath))
-                return NULL;
+        CSalamanderDirectory* salDir = FindDirForAdd(path, dir, pluginData);
+    return salDir != NULL ? salDir->AddDirHere(dir, pluginData) : NULL;
+}
 
-            CSalamanderDirectory* salDir = SalamDirs[i];
-            if (salDir != NULL ||                    // already allocated
-                (salDir = AllocSalamDir(i)) != NULL) // or succeeded in allocating a new object
-            {
-                return salDir->AddDirInt(s, dir, pluginData, archivePath);
-            }
-            else
-                return NULL;
-        }
-    }
+CSalamanderDirectory*
+CSalamanderDirectory::AddDirHere(CFileData& dir, CPluginDataInterfaceAbstract* pluginData)
+{
+    CALL_STACK_MESSAGE_NONE // time-critical method
 
-    BOOL newDir = TRUE;
+        BOOL newDir = TRUE;
     if ((Flags & SALDIRFLAG_IGNOREDUPDIRS) == 0) // if we should test for duplicate directories
     {
         int i;
@@ -6741,124 +6775,95 @@ void CSalamanderDirectory::ReleasePluginData(CPluginDataInterfaceEncapsulation& 
     }
 }
 
+CSalamanderDirectory*
+CSalamanderDirectory::FindSubDir(const char* path)
+{
+    CALL_STACK_MESSAGE_NONE
+    if (path == NULL)
+        return NULL;
+    CSalamanderDirectory* dir = this;
+    while (1)
+    {
+        if (*path == '\\')
+            path++;
+        if (*path == 0)
+            return dir;
+        const char* s = path;
+        while (*s != 0 && *s != '\\')
+            s++;
+
+        int i;
+        for (i = 0; i < dir->Dirs.Count; i++)
+        {
+            if (dir->SalDirStrCmpEx(dir->Dirs[i].Name, dir->Dirs[i].NameLen, path, (int)(s - path)) == 0)
+                break;
+        }
+        if (i == dir->Dirs.Count)
+            return NULL; // unknown path
+        CSalamanderDirectory* salDir = dir->SalamDirs[i];
+        if (salDir == NULL && (salDir = dir->AllocSalamDir(i)) == NULL)
+            return NULL; // low memory error (as if the directory did not exist)
+        dir = salDir;
+        path = s;
+    }
+}
+
 CFilesArray*
 CSalamanderDirectory::GetDirs(const char* path)
 {
     CALL_STACK_MESSAGE2("CSalamanderDirectory::GetDirs(%s)", path);
-    if (path != NULL)
-    {
-        if (*path == '\\')
-            path++;
-        if (*path != 0) // some subdirectory
-        {
-            const char* s = path;
-            while (*s != 0 && *s != '\\')
-                s++;
-
-            int i;
-            for (i = 0; i < Dirs.Count; i++)
-            {
-                if (SalDirStrCmpEx(Dirs[i].Name, Dirs[i].NameLen, path, (int)(s - path)) == 0)
-                {
-                    CSalamanderDirectory* salDir = SalamDirs[i];
-                    if (salDir != NULL ||                    // already allocated
-                        (salDir = AllocSalamDir(i)) != NULL) // or succeeded in allocating a new object
-                    {
-                        return salDir->GetDirs(s);
-                    }
-                    else
-                        return NULL; // low memory error (as if the directory did not exist)
-                }
-            }
-        }
-        else
-            return &Dirs;
-    }
-    return NULL;
+    CSalamanderDirectory* dir = FindSubDir(path);
+    return dir != NULL ? &dir->Dirs : NULL;
 }
 
 CFilesArray*
 CSalamanderDirectory::GetFiles(const char* path)
 {
     CALL_STACK_MESSAGE2("CSalamanderDirectory::GetFiles(%s)", path);
-    if (path != NULL)
-    {
-        if (*path == '\\')
-            path++;
-        if (*path != 0) // some subdirectory
-        {
-            const char* s = path;
-            while (*s != 0 && *s != '\\')
-                s++;
-
-            int i;
-            for (i = 0; i < Dirs.Count; i++)
-            {
-                if (SalDirStrCmpEx(Dirs[i].Name, Dirs[i].NameLen, path, (int)(s - path)) == 0)
-                {
-                    CSalamanderDirectory* salDir = SalamDirs[i];
-                    if (salDir != NULL ||                    // already allocated
-                        (salDir = AllocSalamDir(i)) != NULL) // or succeeded in allocating a new object
-                    {
-                        return salDir->GetFiles(s);
-                    }
-                    else
-                        return NULL; // low memory error (as if the directory did not exist)
-                }
-            }
-        }
-        else
-            return &Files;
-    }
-    return NULL;
+    CSalamanderDirectory* dir = FindSubDir(path);
+    return dir != NULL ? &dir->Files : NULL;
 }
 
 const CFileData*
 CSalamanderDirectory::GetUpperDir(const char* path)
 {
     CALL_STACK_MESSAGE2("CSalamanderDirectory::GetUpperDir(%s)", path);
-    if (path != NULL)
+    if (path == NULL)
+        return NULL;
+    CSalamanderDirectory* dir = this;
+    while (1)
     {
         if (*path == '\\')
             path++;
-        if (*path != 0) // some subdirectory
-        {
-            const char* s = path;
-            while (*s != 0 && *s != '\\')
-                s++;
-
-            int i;
-            for (i = 0; i < Dirs.Count; i++)
-            {
-                if (SalDirStrCmpEx(Dirs[i].Name, Dirs[i].NameLen, path, (int)(s - path)) == 0)
-                {
-                    if (*s == 0 || *(s + 1) == 0)
-                        return &Dirs[i]; // the last path component = the requested parent directory
-                    else
-                    {
-                        CSalamanderDirectory* salDir = SalamDirs[i];
-                        if (salDir != NULL ||                    // already allocated
-                            (salDir = AllocSalamDir(i)) != NULL) // or succeeded in allocating a new object
-                        {
-                            return salDir->GetUpperDir(s);
-                        }
-                        else
-                            return NULL; // low memory error (as if the directory did not exist)
-                    }
-                }
-            }
-        }
-        else
+        if (*path == 0)
             return NULL; // for root return NULL
+        const char* s = path;
+        while (*s != 0 && *s != '\\')
+            s++;
+
+        int i;
+        for (i = 0; i < dir->Dirs.Count; i++)
+        {
+            if (dir->SalDirStrCmpEx(dir->Dirs[i].Name, dir->Dirs[i].NameLen, path, (int)(s - path)) == 0)
+                break;
+        }
+        if (i == dir->Dirs.Count)
+            return NULL; // for unknown paths return NULL
+        if (*s == 0 || *(s + 1) == 0)
+            return &dir->Dirs[i]; // the last path component = the requested parent directory
+        CSalamanderDirectory* salDir = dir->SalamDirs[i];
+        if (salDir == NULL && (salDir = dir->AllocSalamDir(i)) == NULL)
+            return NULL; // low memory error (as if the directory did not exist)
+        dir = salDir;
+        path = s;
     }
-    return NULL; // for root and unknown paths return NULL
 }
 
 CQuadWord
 CSalamanderDirectory::GetSize(int* dirsCount, int* filesCount, TDirectArray<CQuadWord>* sizes)
 {
-    CALL_STACK_MESSAGE1("CSalamanderDirectory::GetSize(,)");
-    CQuadWord size(0, 0);
+    CALL_STACK_MESSAGE_NONE // recursion with up to SAL_LISTING_MAX_DEPTH levels (feature 528)
+            CQuadWord size(0, 0);
     int i;
     for (i = 0; i < Files.Count; i++)
     {
@@ -6884,48 +6889,24 @@ CSalamanderDirectory::GetDirSize(const char* path, const char* dirName, int* dir
                                  int* filesCount, TDirectArray<CQuadWord>* sizes)
 {
     CALL_STACK_MESSAGE3("CSalamanderDirectory::GetDirSize(%s, %s, , ,)", path, dirName);
-    if (path != NULL)
+    CSalamanderDirectory* dir = GetSalamanderDir(path, TRUE);
+    if (dir == NULL)
+        return CQuadWord(0, 0); // unknown path
+    int i;
+    for (i = 0; i < dir->Dirs.Count; i++)
     {
-        if (*path == '\\')
-            path++;
-        if (*path != 0) // some subdirectory
+        if (dir->SalDirStrCmp(dir->Dirs[i].Name, dirName) == 0)
         {
-            const char* s = path;
-            while (*s != 0 && *s != '\\')
-                s++;
-
-            int i;
-            for (i = 0; i < Dirs.Count; i++)
-            {
-                if (SalDirStrCmpEx(Dirs[i].Name, Dirs[i].NameLen, path, (int)(s - path)) == 0)
-                {
-                    CSalamanderDirectory* salDir = SalamDirs[i];
-                    if (salDir != NULL)
-                        return salDir->GetDirSize(s, dirName, dirsCount, filesCount, sizes);
-                    else
-                        return CQuadWord(0, 0); // contains nothing; otherwise it would already be allocated
-                }
-            }
-        }
-        else
-        {
-            int i;
-            for (i = 0; i < Dirs.Count; i++)
-            {
-                if (SalDirStrCmp(Dirs[i].Name, dirName) == 0)
-                {
-                    CSalamanderDirectory* salDir = SalamDirs[i];
-                    if (salDir != NULL)
-                        return salDir->GetSize(dirsCount, filesCount, sizes);
-                    else
-                        return CQuadWord(0, 0); // contains nothing; otherwise it would already be allocated
-                }
-            }
-            TRACE_E("Incorrect call to CSalamanderDirectory::GetDirSize() - directory does not exist!");
-            return CQuadWord(0, 0); // not found
+            CSalamanderDirectory* salDir = dir->SalamDirs[i];
+            if (salDir != NULL)
+                return salDir->GetSize(dirsCount, filesCount, sizes);
+            else
+                return CQuadWord(0, 0); // contains nothing; otherwise it would already be allocated
         }
     }
-    return CQuadWord(0, 0);
+    if (dir != &GlobalEmptySalDir)
+        TRACE_E("Incorrect call to CSalamanderDirectory::GetDirSize() - directory does not exist!");
+    return CQuadWord(0, 0); // not found
 }
 
 CSalamanderDirectory*
@@ -6933,45 +6914,38 @@ CSalamanderDirectory::GetSalamanderDir(const char* path, BOOL readOnly)
 {
     CALL_STACK_MESSAGE_NONE
     // CALL_STACK_MESSAGE3("CSalamanderDirectory::GetSalamanderDir(%s, %d)", path, readOnly);
-    if (path != NULL)
+    if (path == NULL)
+        return NULL;
+    CSalamanderDirectory* dir = this;
+    while (1)
     {
         if (*path == '\\')
             path++;
-        if (*path != 0) // some subdirectory
-        {
-            const char* s = path;
-            while (*s != 0 && *s != '\\')
-                s++;
+        if (*path == 0)
+            return dir;
+        const char* s = path;
+        while (*s != 0 && *s != '\\')
+            s++;
 
-            int i;
-            for (i = 0; i < Dirs.Count; i++)
-            {
-                if (SalDirStrCmpEx(Dirs[i].Name, Dirs[i].NameLen, path, (int)(s - path)) == 0)
-                {
-                    CSalamanderDirectory* salDir = SalamDirs[i];
-                    if (salDir != NULL)
-                        return salDir->GetSalamanderDir(s, readOnly);
-                    else // an empty directory
-                    {
-                        if (readOnly)
-                            return &GlobalEmptySalDir; // read-only - return the global empty directory
-                        else                           // for writing
-                        {
-                            if ((salDir = AllocSalamDir(i)) != NULL) // we must allocate a new object
-                            {
-                                return salDir->GetSalamanderDir(s, readOnly);
-                            }
-                            else
-                                return NULL; // allocation error
-                        }
-                    }
-                }
-            }
+        int i;
+        for (i = 0; i < dir->Dirs.Count; i++)
+        {
+            if (dir->SalDirStrCmpEx(dir->Dirs[i].Name, dir->Dirs[i].NameLen, path, (int)(s - path)) == 0)
+                break;
         }
-        else
-            return this;
+        if (i == dir->Dirs.Count)
+            return NULL; // unknown path
+        CSalamanderDirectory* salDir = dir->SalamDirs[i];
+        if (salDir == NULL) // an empty directory
+        {
+            if (readOnly)
+                return &GlobalEmptySalDir; // read-only - return the global empty directory
+            if ((salDir = dir->AllocSalamDir(i)) == NULL)
+                return NULL; // allocation error
+        }
+        dir = salDir;
+        path = s;
     }
-    return NULL;
 }
 
 CSalamanderDirectory*

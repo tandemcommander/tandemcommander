@@ -293,8 +293,17 @@ CFilesWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 BOOL copy = (operation == SALSHEXT_COPY);
                 BOOL operationMask = FALSE;
                 BOOL cancelOrHandlePath = FALSE;
-                char targetPath[2 * MAX_PATH];
-                lstrcpyn(targetPath, tgtPath, 2 * MAX_PATH - 1);
+                CFSTargetPathBuf targetPath; // feature 528: any length
+                if (targetPath == NULL || strlen(tgtPath) >= SAL_MAX_PATH_UTF8) // the latter cannot happen
+                {
+                    TRACE_E(LOW_MEMORY);
+                    ProgressDialogActivateDrop = NULL;
+                    EndStopRefresh();
+                    EndSuspendMode();
+                    free(tgtPath);
+                    return 0;
+                }
+                strcpy(targetPath, tgtPath);
                 if (tgtPath[0] == '\\' && tgtPath[1] == '\\' || // UNC cesta
                     tgtPath[0] != 0 && tgtPath[1] == ':')       // klasicka diskova cesta (C:\path)
                 {
@@ -310,7 +319,7 @@ CFilesWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 BOOL ret = GetPluginFS()->CopyOrMoveFromFS(copy, 5, GetPluginFS()->GetPluginFSName(),
                                                            HWindow, panel,
                                                            count - selectedDirs, selectedDirs,
-                                                           targetPath, operationMask,
+                                                           targetPath, targetPath.Size(), operationMask,
                                                            cancelOrHandlePath,
                                                            ProgressDialogActivateDrop);
 
@@ -321,7 +330,7 @@ CFilesWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 {
                     if (targetPath[0] != 0) // zmena fokusu na 'targetPath'
                     {
-                        lstrcpyn(NextFocusName, targetPath, _countof(NextFocusName));
+                        SetNextFocusName(targetPath); // feature 528: whole or none
                         // RefreshDirectory nemusi probehnout - zdroj se nemusel zmenit - pro sichr postneme message
                         PostMessage(HWindow, WM_USER_DONEXTFOCUS, 0, 0);
                     }

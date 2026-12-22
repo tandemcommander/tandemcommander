@@ -284,6 +284,22 @@ struct CFileData // nesmi sem prijit destruktor !
 
 class CPluginDataInterfaceAbstract;
 
+// feature 528 (interface 113): the most folders one below the other in a listing; a plug-in may walk a listing
+// by recursion in the main thread with up to that many levels
+#ifndef SAL_LISTING_MAX_DEPTH
+#define SAL_LISTING_MAX_DEPTH 4000
+#endif // SAL_LISTING_MAX_DEPTH
+
+// Lengths taken by AddFile and AddDir (feature 528, specs/528-plugin-long-paths/contracts/plugin-api-113.md):
+//   with 'path' NULL     a name below 780 bytes
+//   with 'path'          a file's name at most 255 UTF-16 units; 'path' and a folder's name at most 255 BYTES,
+//                        or - for an archiver whose GetArchivePathBufferSize (spl_arc.h) says more - every folder
+//                        at most 255 UTF-16 units, at most SAL_LISTING_MAX_DEPTH folders, and 'path' with the
+//                        name within that size and 32767 UTF-16 units
+// An item over them is refused and nothing of it is added. Since interface 113 GetLastError() read right after
+// FALSE is ERROR_FILENAME_EXCED_RANGE then (leave the item out, tell the user once, go on), else
+// ERROR_NOT_ENOUGH_MEMORY.
+
 class CSalamanderDirectoryAbstract
 {
 public:

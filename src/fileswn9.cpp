@@ -587,8 +587,8 @@ BOOL CFilesWindow::ClipboardPasteToArcOrFS(BOOL onlyTest, DWORD* pasteDefEffect)
                         }
                         if (dropEffect != 0)
                         {
-                            char userPart[MAX_PATH];
-                            if (GetPluginFS()->GetCurrentPath(userPart))
+                            CSalMaxPathBuffer userPart; // feature 528
+                            if (userPart.Get() != NULL && GetPluginFS()->GetCurrentPath(userPart, userPart.Size()))
                             {
                                 DoDragDropOper(dropEffect == DROPEFFECT_COPY, FALSE, GetPluginFS()->GetPluginFSName(),
                                                userPart, namesList, this);
@@ -2276,15 +2276,26 @@ BOOL CFilesWindow::CopyFocusedNameToClipboard(CCopyFocusedNameModeEnum mode)
     {
         if (mode == cfnmFull && Is(ptPluginFS) && GetPluginFS()->NotEmpty())
         {
-            strcpy(buff, GetPluginFS()->GetPluginFSName());
-            strcat(buff, ":");
-            int l = (int)strlen(buff);
-            if (GetPluginFS()->GetFullName(*file, FocusedIndex < Dirs->Count ? 1 : 0, buff + l, 2 * MAX_PATH - l))
+            CFSTargetPathBuf full; // feature 528: any length (the size below leaves the rest for the conversion)
+            if (full == NULL)
             {
-                GetPluginFS()->GetPluginInterfaceForFS()->ConvertPathToExternal(GetPluginFS()->GetPluginFSName(),
-                                                                                GetPluginFS()->GetPluginFSNameIndex(),
-                                                                                buff + l);
-                return CopyTextToClipboardU8Report(MainWindow->HWindow, buff); // UTF-8 (feature 063, contract C2); feature 121
+                TRACE_E(LOW_MEMORY);
+                return FALSE;
+            }
+            strcpy(full, GetPluginFS()->GetPluginFSName());
+            strcat(full, ":");
+            int l = (int)strlen(full);
+            if (GetPluginFS()->GetFullName(*file, FocusedIndex < Dirs->Count ? 1 : 0, full + l,
+                                           GetPluginFS()->SizeFor(SAL_MAX_PATH_UTF8 - l, 2 * MAX_PATH - l)))
+            {
+                if (!GetPluginFS()->GetPluginInterfaceForFS()->ConvertPathToExternal(GetPluginFS()->GetPluginFSName(),
+                                                                                     GetPluginFS()->GetPluginFSNameIndex(),
+                                                                                     full + l, full.Size() - l))
+                {
+                    SalMessageBox(HWindow, LoadStr(IDS_TOOLONGPATH), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+                    return FALSE;
+                }
+                return CopyTextToClipboardU8Report(MainWindow->HWindow, full); // UTF-8 (feature 063, contract C2); feature 121
             }
         }
     }

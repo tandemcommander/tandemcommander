@@ -2289,17 +2289,22 @@ void CFilesWindow::CreateDir(CFilesWindow* target)
             // lower the thread priority to "normal" (so operations don't overload the machine)
             SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_NORMAL);
 
-            char newName[2 * MAX_PATH];
-            newName[0] = 0;
-            BOOL cancel = FALSE;
-            BOOL ret = GetPluginFS()->CreateDir(GetPluginFS()->GetPluginFSName(), 1, HWindow, newName, cancel);
+            // feature 528: the whole path; the dialog takes what the plug-in takes
+            CSalMaxPathBuffer newName;
+            BOOL cancel = newName.Get() == NULL;
+            if (cancel)
+                TRACE_E(LOW_MEMORY);
+            else
+                newName[0] = 0;
+            int nameLimit = GetPluginFS()->SizeFor(min(newName.Size(), path.Size()), 2 * MAX_PATH);
+            BOOL ret = !cancel && GetPluginFS()->CreateDir(GetPluginFS()->GetPluginFSName(), 1, HWindow, newName, newName.Size(), cancel);
             if (!cancel) // not a cancel of the operation
             {
                 if (!ret)
                 {
                     CTruncatedString subject;
                     subject.Set(LoadStrU8(IDS_CREATEDIRECTORY_TEXT), NULL);
-                    CCopyMoveDialog dlg(HWindow, path, 2 * MAX_PATH, LoadStr(IDS_CREATEDIRECTORY_TITLE),
+                    CCopyMoveDialog dlg(HWindow, path, nameLimit, LoadStr(IDS_CREATEDIRECTORY_TITLE),
                                         &subject, IDD_CREATEDIRDIALOG,
                                         Configuration.CreateDirHistory, CREATEDIR_HISTORY_SIZE,
                                         FALSE);
@@ -2309,7 +2314,7 @@ void CFilesWindow::CreateDir(CFilesWindow* target)
                         if (dlg.Execute() == IDOK)
                         {
                             strcpy(newName, path);
-                            ret = GetPluginFS()->CreateDir(GetPluginFS()->GetPluginFSName(), 2, HWindow, newName, cancel);
+                            ret = GetPluginFS()->CreateDir(GetPluginFS()->GetPluginFSName(), 2, HWindow, newName, newName.Size(), cancel);
                             if (ret || cancel)
                                 break; // not an error (cancel or success)
                             strcpy(path, newName);
@@ -2325,7 +2330,7 @@ void CFilesWindow::CreateDir(CFilesWindow* target)
 
                 if (ret && !cancel) // operation completed successfully
                 {
-                    lstrcpyn(NextFocusName, newName, SAL_FIND_NAME_U8); // ensure focus of the new name after refresh
+                    SetNextFocusName(newName); // ensure focus of the new name after refresh
                 }
             }
 
@@ -2861,7 +2866,7 @@ void CFilesWindow::RenameFile(int specialIndex)
             // lower the thread priority to "normal" (so operations don't overload the machine)
             SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_NORMAL);
 
-            char newName[MAX_PATH];
+            char newName[SAL_FIND_NAME_U8]; // feature 528: as the names it is exchanged with
             newName[0] = 0;
             BOOL cancel = FALSE;
 
@@ -2869,7 +2874,7 @@ void CFilesWindow::RenameFile(int specialIndex)
             CSalHeapString temporarySelected; // feature 163: the whole name (a cut one stayed selected)
             SelectFocusedItemAndGetName(temporarySelected);
 
-            BOOL ret = GetPluginFS()->QuickRename(GetPluginFS()->GetPluginFSName(), 1, HWindow, *f, isDir, newName, cancel);
+            BOOL ret = GetPluginFS()->QuickRename(GetPluginFS()->GetPluginFSName(), 1, HWindow, *f, isDir, newName, _countof(newName), cancel);
 
             // if we selected an item, we deselect it again
             UnselectItemWithName(temporarySelected.Text());
@@ -2915,18 +2920,18 @@ void CFilesWindow::RenameFile(int specialIndex)
                             // Keep the original baseline when the edit is only a
                             // canonical-equivalence (NFC/NFD) change, like ptDisk.
                             const char* chosenName = SalNameEquivalent(editName, formatedFileName) ? formatedFileName : editName;
-                            // feature 137: the plug-in's QuickRename takes at most MAX_PATH - 1 bytes
-                            // (feature 027). A longer typed name used to be cut there - possibly
+                            // feature 137: an older plug-in's QuickRename takes at most MAX_PATH - 1 bytes
+                            // (feature 027; 528: one with long paths any name). A longer typed name used to be cut there - possibly
                             // inside a character - and the file on the server was renamed to the
                             // cut name. It is refused; the dialog comes back with the typed text.
-                            if (strlen(chosenName) >= MAX_PATH)
+                            if ((int)strlen(chosenName) >= GetPluginFS()->SizeFor(_countof(newName), MAX_PATH))
                             {
                                 SalMessageBox(HWindow, LoadStr(IDS_TOOLONGNAME), LoadStr(IDS_ERRORTITLE),
                                               MB_OK | MB_ICONEXCLAMATION);
                                 continue;
                             }
-                            lstrcpyn(newName, chosenName, MAX_PATH);
-                            ret = GetPluginFS()->QuickRename(GetPluginFS()->GetPluginFSName(), 2, HWindow, *f, isDir, newName, cancel);
+                            lstrcpyn(newName, chosenName, _countof(newName));
+                            ret = GetPluginFS()->QuickRename(GetPluginFS()->GetPluginFSName(), 2, HWindow, *f, isDir, newName, _countof(newName), cancel);
                             if (ret || cancel)
                                 break; // not an error (cancel or success)
                             strcpy(formatedFileName, newName);
@@ -2942,7 +2947,7 @@ void CFilesWindow::RenameFile(int specialIndex)
 
                 if (ret && !cancel) // operation completed successfully
                 {
-                    strcpy(NextFocusName, newName); // ensure focus of the new name after refresh
+                    SetNextFocusName(newName); // ensure focus of the new name after refresh
                 }
             }
 
@@ -3148,7 +3153,7 @@ void CFilesWindow::QuickRenameBegin(int index, const RECT* labelRect)
         // lower the thread priority to "normal" (so operations don't overload the machine)
         SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_NORMAL);
 
-        char newName[MAX_PATH];
+        char newName[SAL_FIND_NAME_U8]; // feature 528: a whole name
         newName[0] = 0;
         BOOL cancel = FALSE;
 
@@ -3156,14 +3161,14 @@ void CFilesWindow::QuickRenameBegin(int index, const RECT* labelRect)
         CSalHeapString temporarySelected; // feature 163: the whole name (a cut one stayed selected)
         SelectFocusedItemAndGetName(temporarySelected);
 
-        BOOL ret = GetPluginFS()->QuickRename(GetPluginFS()->GetPluginFSName(), 1, HWindow, *f, isDir, newName, cancel);
+        BOOL ret = GetPluginFS()->QuickRename(GetPluginFS()->GetPluginFSName(), 1, HWindow, *f, isDir, newName, _countof(newName), cancel);
 
         // if we selected an item, we deselect it again
         UnselectItemWithName(temporarySelected.Text());
 
         if (ret && !cancel) // operation completed successfully
         {
-            strcpy(NextFocusName, newName); // ensure focus of the new name after refresh
+            SetNextFocusName(newName); // ensure focus of the new name after refresh
         }
 
         // raise the thread priority again, the operation has finished
@@ -3281,8 +3286,9 @@ BOOL CFilesWindow::HandeQuickRenameWindowKey(WPARAM wParam)
     GetWindowTextW(hWnd, newNameW, _countof(newNameW));
     if (!tooLong && SalWToU8(newNameW, -1, newName, sizeof(newName)) == 0)
         tooLong = TRUE;
-    // the plug-in's QuickRename takes at most MAX_PATH - 1 bytes (feature 027)
-    if (!tooLong && !Is(ptDisk) && strlen(newName) >= MAX_PATH)
+    // an older plug-in's QuickRename takes at most MAX_PATH - 1 bytes (feature 027)
+    if (!tooLong && Is(ptPluginFS) && GetPluginFS()->NotEmpty() &&
+        (int)strlen(newName) >= GetPluginFS()->SizeFor(_countof(newName), MAX_PATH))
         tooLong = TRUE;
 
     // lower the thread priority to "normal" (so operations don't overload the machine)
@@ -3310,7 +3316,7 @@ BOOL CFilesWindow::HandeQuickRenameWindowKey(WPARAM wParam)
     {
         // open the standard dialog
         BOOL cancel;
-        BOOL ret = GetPluginFS()->QuickRename(GetPluginFS()->GetPluginFSName(), 2, HWindow, *f, isDir, newName, cancel);
+        BOOL ret = GetPluginFS()->QuickRename(GetPluginFS()->GetPluginFSName(), 2, HWindow, *f, isDir, newName, _countof(newName), cancel);
         if (!ret && !cancel)
         {
             tryAgain = TRUE;
@@ -3323,7 +3329,7 @@ BOOL CFilesWindow::HandeQuickRenameWindowKey(WPARAM wParam)
         {
             if (ret && !cancel) // operation completed successfully
             {
-                strcpy(NextFocusName, newName); // ensure focus of the new name after refresh
+                SetNextFocusName(newName); // ensure focus of the new name after refresh
             }
         }
     }

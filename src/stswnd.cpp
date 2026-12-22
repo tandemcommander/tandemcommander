@@ -2031,9 +2031,11 @@ CStatusWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                     if ((Border & blTop) && FilesWindow->Is(ptPluginFS) && FilesWindow->GetPluginFS()->NotEmpty())
                     {
                         FilesWindow->GetPluginFS()->CompleteDirectoryLineHotPath(buffer, SAL_MAX_PATH_UTF8);
-                        FilesWindow->GetPluginFS()->GetPluginInterfaceForFS()->ConvertPathToExternal(FilesWindow->GetPluginFS()->GetPluginFSName(),
-                                                                                                     FilesWindow->GetPluginFS()->GetPluginFSNameIndex(),
-                                                                                                     strchr(buffer, ':') + 1);
+                        if (!PluginFSConvertPathToExternal(buffer, SAL_MAX_PATH_UTF8)) // feature 528: too long - nothing to drag
+                        {
+                            free(buffer);
+                            break;
+                        }
                         hotChars = (int)strlen(buffer);
                     }
 

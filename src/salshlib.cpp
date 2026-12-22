@@ -343,14 +343,14 @@ STDMETHODIMP CFakeDragDropDataObject::GetData(FORMATETC* formatEtc, STGMEDIUM* m
             if (formatEtc->cfFormat == CFSalFakeSrcFSPath && (formatEtc->tymed & TYMED_HGLOBAL))
             {
                 HGLOBAL dataDup = NULL; // create a copy of SrcFSPath
-                int size = (int)strlen(SrcFSPath) + 1;
+                int size = (int)strlen(SrcFSPath.Text()) + 1;
                 dataDup = NOHANDLES(GlobalAlloc(GMEM_MOVEABLE | GMEM_DDESHARE, size));
                 if (dataDup != NULL)
                 {
                     void* ptr1 = HANDLES(GlobalLock(dataDup));
                     if (ptr1 != NULL)
                     {
-                        memcpy(ptr1, SrcFSPath, size);
+                        memcpy(ptr1, SrcFSPath.Text(), size);
                         HANDLES(GlobalUnlock(dataDup));
                     }
                     else
@@ -489,7 +489,6 @@ CSalShExtPastedData::CSalShExtPastedData()
     DataID = -1;
     Lock = FALSE;
     ArchiveFileName[0] = 0;
-    PathInArchive[0] = 0;
     StoredArchiveDir = NULL;
     memset(&StoredArchiveDate, 0, sizeof(StoredArchiveDate));
     StoredArchiveSize.Set(0, 0);
@@ -514,13 +513,12 @@ BOOL CSalShExtPastedData::SetData(const char* archiveFileName, const char* pathI
 
     // feature 097: never a cut name (the Paste would list and unpack whatever has that name);
     // the caller refuses with a message first, this is the backstop
-    if (strlen(archiveFileName) >= SAL_MAX_PATH_UTF8 || strlen(pathInArchive) >= MAX_PATH)
+    if (strlen(archiveFileName) >= SAL_MAX_PATH_UTF8 || !PathInArchive.Copy(pathInArchive)) // feature 528: any length
     {
         TRACE_E("CSalShExtPastedData::SetData(): too long archive name or path!");
         return FALSE;
     }
     lstrcpyn(ArchiveFileName, archiveFileName, SAL_MAX_PATH_UTF8);
-    lstrcpyn(PathInArchive, pathInArchive, MAX_PATH);
     SelFilesAndDirs.SetCaseSensitive(namesAreCaseSensitive);
     int i;
     for (i = 0; i < selIndexesCount; i++)
@@ -552,7 +550,7 @@ void CSalShExtPastedData::Clear()
     //  TRACE_I("CSalShExtPastedData::Clear()");
     DataID = -1;
     ArchiveFileName[0] = 0;
-    PathInArchive[0] = 0;
+    PathInArchive.Free();
     SelFilesAndDirs.Clear();
     ReleaseStoredArchiveData();
 }
@@ -826,8 +824,8 @@ void CSalShExtPastedData::DoPasteOperation(BOOL copy, const char* tgtPath)
         }
         else
         {
-            CFilesArray* files = archiveDir->GetFiles(PathInArchive);
-            CFilesArray* dirs = archiveDir->GetDirs(PathInArchive);
+            CFilesArray* files = archiveDir->GetFiles(PathInArchive.Text());
+            CFilesArray* dirs = archiveDir->GetDirs(PathInArchive.Text());
             int actIndex = 0;
             int foundOnIndex;
             if (dirs != NULL && SelFilesAndDirs.GetDirsCount() > 0)
@@ -878,7 +876,7 @@ void CSalShExtPastedData::DoPasteOperation(BOOL copy, const char* tgtPath)
                 if (unpack)
                 {
                     data.CurrentIndex = 0;
-                    data.ZIPPath = PathInArchive;
+                    data.ZIPPath = PathInArchive.Text();
                     data.Dirs = dirs;
                     data.Files = files;
                     data.ArchiveDir = archiveDir;
@@ -893,7 +891,7 @@ void CSalShExtPastedData::DoPasteOperation(BOOL copy, const char* tgtPath)
                     // the actual unpacking
                     SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_NORMAL);
                     PackUncompress(MainWindow->HWindow, MainWindow->GetActivePanel(), ArchiveFileName,
-                                   pluginData, pathBuf, PathInArchive, PanelSalEnumSelection, &data);
+                                   pluginData, pathBuf, PathInArchive.Text(), PanelSalEnumSelection, &data);
                     SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_ABOVE_NORMAL);
 
                     //if (GetForegroundWindow() == MainWindow->HWindow)  // for incomprehensible reasons the focus disappears from the panel during drag & drop to Explorer, so return it there
