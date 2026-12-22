@@ -1,0 +1,15 @@
+otp531_probe, run: before; D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe; 2026-12-22 20:15; desktop 'tc_probe_32072'; registry key existed True
+PLAIN      LOGIN  PASS        connected True; questions 0 ; notes []; server: password on 2 "tandem123" ok
+PLAIN      END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+PW         LOGIN  PASS        connected True; questions 0 ; notes []; server: answer on 2 to [Password:] "tandem123" ok
+PW         END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+OTP        LOGIN  FAIL        connected False; questions 0 ; notes [box: [#32770 'SFTP Error'] [Static id=2477] Authentication failed: the server rejected the password. | [Button id=1] OK, not connected]; server: answer on 2 to [Password:] "tandem123" ok | answer on 2 to [Verification code:] "tandem123" wrong
+OTP        END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+CODEFIRST  LOGIN  FAIL        connected False; questions 0 ; notes [box: [#32770 'SFTP Error'] [Static id=2477] Authentication failed: the server rejected the password. | [Button id=1] OK, not connected]; server: answer on 2 to [Verification code:] "tandem123" wrong | answer on 2 to [Password:] "tandem123" ok
+CODEFIRST  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+KEY        LOGIN  FAIL        connected False; questions 0 ; notes [box: [#32770 'SFTP Error'] [Static id=2477] Authentication failed: the server rejected the private key. | [Button id=1] OK, not connected]; server: publickey on 2 ok | publickey on 2 ok
+KEY        END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+PWOTP      LOGIN  FAIL        connected False; questions 0 ; notes [box: [#32770 'SFTP Error'] [Static id=2477] Authentication failed: the server rejected the password. | [Button id=1] OK, not connected]; server: password on 2 "tandem123" ok
+PWOTP      END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+Registry: restored; identical=True; SHA-256 before 00D5C69D791DF47F84F3575CCEA497DFF1419B102E158F17E3140DE46F1FA385 / after 00D5C69D791DF47F84F3575CCEA497DFF1419B102E158F17E3140DE46F1FA385
+Rows: PASS 8, FAIL 4; registry restored+identical: True

@@ -1,16 +1,16 @@
 ---
 title: FTP and SFTP credentials: one-time codes, DPAPI and a stronger key derivation
 type: feature
-status: open
+status: in-progress
 severity: 5
 area: sftp
 source: manual
 who: both
 created: 2026-12-20
-updated: 2026-12-20
-verified: -
+updated: 2026-12-22
+verified: 2026-12-22 693b6baed
 effort: L
-feature: -
+feature: 531
 related: [saved-password-code-frees-secrets-without-wiping-them, saved-passwords-dpapi-and-stronger-kdf, zip-sftp-passwords-real-keyboard-086-094]
 depends-on: []
 reason: -
@@ -109,3 +109,5 @@ Merged from `saved-passwords-dpapi-and-stronger-kdf` (Saved FTP and SFTP passwor
 - 2026-12-20 — merged with saved-passwords-dpapi-and-stronger-kdf to save runs (maintainer 2026-12-20)
 - 2026-12-20 — merge note
 - 2026-12-20 — maintainer decisions 2026-12-20: never split, ten attempts, item answers
+- 2026-12-22 — verified at 693b6baed: GUI probe on the build of HEAD: the saved password was sent as the answer to Verification code, logins with a second step failed 4 of 4; saved passwords still only scrambled (pwdmngr.cpp)
+- 2026-12-22 — run started, feature 531
