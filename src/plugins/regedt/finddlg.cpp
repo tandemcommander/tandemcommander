@@ -1677,8 +1677,8 @@ BOOL CFindThread::Init()
 
             if (!SalRegExp->Set(PatternA, flags))
             {
-                const char* err = SalRegExp->GetLastErrorText();
-                if (err)
+                char err[SAL_SHORTTEXT_U8];
+                if (SalRegExp->GetLastErrorTextU8(err, _countof(err)))
                 {
                     // feature 131: the text is an insert, not the printf format (a '%' in it was
                     // read as a directive), and it is shown alone: Error() adds the system's text

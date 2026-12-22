@@ -816,6 +816,19 @@ BOOL CPluginFSInterface::Delete(const char* fsName, int mode, HWND parent, int p
     return success;
 }
 
+// feature 527: the plug-in's own name of a command with the key of the program's command 'salCmd'
+// ("<name><tab><key>"), UTF-8; without the key when 'withKey' is FALSE or the text does not fit
+static void GetOwnCommandText(int salCmd, int nameID, BOOL withKey, char* text, int textSize)
+{
+    char command[SAL_SHORTTEXT_U8];
+    LoadStrU8(nameID, text, textSize);
+    if (!withKey || !SG->GetSalamanderCommandU8(salCmd, command, _countof(command), NULL, NULL))
+        return;
+    const char* tab = strrchr(command, '\t');
+    if (tab != NULL && strlen(text) + strlen(tab) < (size_t)textSize)
+        strcat_s(text, textSize, tab);
+}
+
 void CPluginFSInterface::ContextMenu(const char* fsName, HWND parent, int menuX, int menuY, int type,
                                      int panel, int selectedFiles, int selectedDirs)
 {
@@ -838,7 +851,7 @@ void CPluginFSInterface::ContextMenu(const char* fsName, HWND parent, int menuX,
     BOOL targetIsReg = SG->GetPanelPluginFS(PANEL_TARGET) != NULL;
 
     int i = 0;
-    char name[256];
+    char name[SAL_SHORTTEXT_U8]; // feature 527: the menu texts are UTF-8
     if (type == fscmItemsInPanel)
     {
         if (!pd)
@@ -857,21 +870,10 @@ void CPluginFSInterface::ContextMenu(const char* fsName, HWND parent, int menuX,
         mi.Type = MENU_TYPE_STRING;
         mi.State = rawEdit ? MENU_STATE_GRAYED : MENU_STATE_DEFAULT;
         mi.ID = SALCMD_OPEN + 1;
-        SG->GetSalamanderCommand(SALCMD_OPEN, name, 256, NULL, NULL);
-        if (!focusIsDir)
-        {
-            // append Salamander's shortcut to the command name
-            const char* str = LoadStr(IDS_EDIT);
-            int len = (int)strlen(str);
-            char* tab = strrchr(name, '\t');
-            if (!rawEdit && tab)
-            {
-                memmove(name + len, tab, strlen(tab) + 1);
-                memmove(name, str, len);
-            }
-            else
-                strcpy(name, str);
-        }
+        if (focusIsDir)
+            SG->GetSalamanderCommandU8(SALCMD_OPEN, name, _countof(name), NULL, NULL);
+        else
+            GetOwnCommandText(SALCMD_OPEN, IDS_EDIT, !rawEdit, name, _countof(name));
         mi.String = name;
         menu->InsertItem(i++, TRUE, &mi);
 
@@ -895,53 +897,42 @@ MENU_TEMPLATE_ITEM ItemsInPanelMenu[] =
         {
             mi.ID = SALCMD_OPEN + 1;
             mi.State |= MENU_STATE_DEFAULT;
-            SG->GetSalamanderCommand(SALCMD_OPEN, name, 256, NULL, NULL);
-
-            // append Salamander's shortcut to the command name
-            const char* str = LoadStr(IDS_RAWEDIT);
-            int len = (int)strlen(str);
-            char* tab = strrchr(name, '\t');
-            if (rawEdit && tab)
-            {
-                memmove(name + len, tab, strlen(tab) + 1);
-                memmove(name, str, len);
-            }
-            else
-                strcpy(name, str);
+            GetOwnCommandText(SALCMD_OPEN, IDS_RAWEDIT, TRUE, name, _countof(name));
             mi.String = name;
         }
         else
         {
             mi.ID = rawEdit ? SALCMD_OPEN + 1 : CMD_RAWEDIT;
-            mi.String = LoadStr(IDS_RAWEDIT);
+            LoadStrU8(IDS_RAWEDIT, name, _countof(name));
+            mi.String = name;
         }
         menu->InsertItem(i++, TRUE, &mi);
 
         // rename
         mi.State = CurrentKeyRoot == -1 ? MENU_STATE_GRAYED : 0;
         mi.ID = SALCMD_QUICKRENAME + 1;
-        SG->GetSalamanderCommand(SALCMD_QUICKRENAME, name, 256, NULL, NULL);
+        SG->GetSalamanderCommandU8(SALCMD_QUICKRENAME, name, _countof(name), NULL, NULL);
         mi.String = name;
         menu->InsertItem(i++, TRUE, &mi);
 
         // view
         mi.State = focusIsDir ? MENU_STATE_GRAYED : 0;
         mi.ID = SALCMD_VIEW + 1;
-        SG->GetSalamanderCommand(SALCMD_VIEW, name, 256, NULL, NULL);
+        SG->GetSalamanderCommandU8(SALCMD_VIEW, name, _countof(name), NULL, NULL);
         mi.String = name;
         menu->InsertItem(i++, TRUE, &mi);
 
         // copy
         mi.State = CurrentKeyRoot == -1 /*|| !targetIsReg*/ ? MENU_STATE_GRAYED : 0;
         mi.ID = SALCMD_COPY + 1;
-        SG->GetSalamanderCommand(SALCMD_COPY, name, 256, NULL, NULL);
+        SG->GetSalamanderCommandU8(SALCMD_COPY, name, _countof(name), NULL, NULL);
         mi.String = name;
         menu->InsertItem(i++, TRUE, &mi);
 
         // delete
         mi.State = CurrentKeyRoot == -1 ? MENU_STATE_GRAYED : 0;
         mi.ID = SALCMD_DELETE + 1;
-        SG->GetSalamanderCommand(SALCMD_DELETE, name, 256, NULL, NULL);
+        SG->GetSalamanderCommandU8(SALCMD_DELETE, name, _countof(name), NULL, NULL);
         mi.String = name;
         menu->InsertItem(i++, TRUE, &mi);
 
@@ -956,7 +947,8 @@ MENU_TEMPLATE_ITEM ItemsInPanelMenu[] =
         mi.Type = MENU_TYPE_STRING;
         mi.State = !focusIsDir ? MENU_STATE_GRAYED : 0;
         mi.ID = CMD_EXPORT;
-        mi.String = LoadStr(IDS_EXPORT);
+        LoadStrU8(IDS_EXPORT, name, _countof(name));
+        mi.String = name;
         menu->InsertItem(i++, TRUE, &mi);
 
         // search
@@ -964,7 +956,8 @@ MENU_TEMPLATE_ITEM ItemsInPanelMenu[] =
         mi.Type = MENU_TYPE_STRING;
         mi.State = !focusIsDir ? MENU_STATE_GRAYED : 0;
         mi.ID = CMD_SEARCH;
-        mi.String = LoadStr(IDS_SEARCH);
+        LoadStrU8(IDS_SEARCH, name, _countof(name));
+        mi.String = name;
         menu->InsertItem(i++, TRUE, &mi);
 
         // separator
@@ -978,7 +971,8 @@ MENU_TEMPLATE_ITEM ItemsInPanelMenu[] =
         mi.Type = MENU_TYPE_STRING;
         mi.State = 0;
         mi.ID = CMD_COPYFULLNAME;
-        mi.String = LoadStr(IDS_COPYFULLNAME);
+        LoadStrU8(IDS_COPYFULLNAME, name, _countof(name));
+        mi.String = name;
         menu->InsertItem(i++, TRUE, &mi);
 
         // copy name
@@ -986,7 +980,8 @@ MENU_TEMPLATE_ITEM ItemsInPanelMenu[] =
         mi.Type = MENU_TYPE_STRING;
         mi.State = 0;
         mi.ID = CMD_COPYNAME;
-        mi.String = LoadStr(IDS_COPYNAME);
+        LoadStrU8(IDS_COPYNAME, name, _countof(name));
+        mi.String = name;
         menu->InsertItem(i++, TRUE, &mi);
     }
     if (type == fscmPathInPanel || type == fscmPanel)
@@ -1011,25 +1006,15 @@ MENU_TEMPLATE_ITEM PanelMenu[] =
         mi.Type = MENU_TYPE_STRING;
         mi.State = CurrentKeyRoot == -1 ? MENU_STATE_GRAYED : 0;
         mi.ID = SALCMD_CREATEDIRECTORY + 1;
-        // append Salamander's shortcut to the command name
-        SG->GetSalamanderCommand(SALCMD_CREATEDIRECTORY, name, 256, NULL, NULL);
-        const char* str = LoadStr(IDS_MENUNEWKEY);
-        int len = (int)strlen(str);
-        char* tab = strrchr(name, '\t');
-        if (tab)
-        {
-            memmove(name + len, tab, strlen(tab) + 1);
-            memmove(name, str, len);
-        }
-        else
-            strcpy(name, str);
+        GetOwnCommandText(SALCMD_CREATEDIRECTORY, IDS_MENUNEWKEY, TRUE, name, _countof(name));
         mi.String = name;
         menu->InsertItem(i++, TRUE, &mi);
 
         // new value
         mi.State = CurrentKeyRoot == -1 ? MENU_STATE_GRAYED : 0;
         mi.ID = CMD_NEWVALUE;
-        mi.String = LoadStr(IDS_MENUNEWVAL);
+        LoadStrU8(IDS_MENUNEWVAL, name, _countof(name));
+        mi.String = name;
         menu->InsertItem(i++, TRUE, &mi);
 
         // separator
@@ -1043,13 +1028,15 @@ MENU_TEMPLATE_ITEM PanelMenu[] =
         mi.Type = MENU_TYPE_STRING;
         mi.State = 0;
         mi.ID = CMD_EXPORT;
-        mi.String = LoadStr(IDS_EXPORT);
+        LoadStrU8(IDS_EXPORT, name, _countof(name));
+        mi.String = name;
         menu->InsertItem(i++, TRUE, &mi);
 
         // search
         mi.State = 0;
         mi.ID = CMD_SEARCH;
-        mi.String = LoadStr(IDS_SEARCH);
+        LoadStrU8(IDS_SEARCH, name, _countof(name));
+        mi.String = name;
         menu->InsertItem(i++, TRUE, &mi);
 
         // separator
@@ -1063,7 +1050,8 @@ MENU_TEMPLATE_ITEM PanelMenu[] =
         mi.Type = MENU_TYPE_STRING;
         mi.State = 0;
         mi.ID = CMD_COPYPATH;
-        mi.String = LoadStr(IDS_COPYPATH);
+        LoadStrU8(IDS_COPYPATH, name, _countof(name));
+        mi.String = name;
         menu->InsertItem(i++, TRUE, &mi);
     }
 

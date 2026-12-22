@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2023 Open Salamander Authors
+﻿// SPDX-FileCopyrightText: 2023 Open Salamander Authors
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
@@ -1072,7 +1072,9 @@ CConfigDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                     GetDlgItemTextW(HWindow, IDE_COMMAND, pathW, MAX_PATH);
                     if (SplWToU8(pathW, path, MAX_PATH) == 0)
                         path[0] = 0; // feature 104: no code-page re-read (best fit); the dialog starts empty
-                    if (AskForFileName(HWindow, NULL, LoadStr(IDS_EXEFILES), path))
+                    char filter[2 * SAL_SHORTTEXT_U8];
+                    LoadStrU8(IDS_EXEFILES, filter, _countof(filter));
+                    if (AskForFileName(HWindow, NULL, filter, path))
                     {
                         if (SplU8ToW(path, pathW, MAX_PATH) > 0)
                             SetDlgItemTextW(HWindow, IDE_COMMAND, pathW);
@@ -1291,7 +1293,9 @@ CExportDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             if (SplWToU8(pathW, path, MAX_PATH) == 0)
                 path[0] = 0; // feature 104: no code-page re-read (best fit); the dialog starts empty
             SG->SalPathRemoveBackslash(path);
-            if (AskForFileName(HWindow, NULL, LoadStr(IDS_REGFILES), path, TRUE))
+            char filter[2 * SAL_SHORTTEXT_U8];
+            LoadStrU8(IDS_REGFILES, filter, _countof(filter));
+            if (AskForFileName(HWindow, NULL, filter, path, TRUE))
             {
                 SG->SalPathAddExtension(path, ".reg", MAX_PATH);
                 if (SplU8ToW(path, pathW, MAX_PATH) > 0)
