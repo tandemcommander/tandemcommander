@@ -11,22 +11,23 @@ in the repository or provided as pre-built binaries in
 
 | Library | Location | License | GPLv2 OK | Used By |
 |---------|----------|---------|----------|---------|
-| zlib | src/common/dep/zlib/ | zlib License | Yes | salamand, zip plugin |
+| zlib 1.4 | src/common/dep/zlib/ | zlib License | Yes | salamand (service for the ftp and uniso plugins; pnglite), saltests |
 | bzip2 1.0.8 | src/common/dep/bzip2/ | BSD-like | Yes | salamand, tar plugin, saltests (one copy since 471) |
 | AES (Gladman) | src/common/dep/crypt/ | BSD | Yes | salamand (encryption) |
-| SQLite | src/common/dep/sqlite/ | Public Domain | Yes | dbviewer plugin |
+| SQLite 3.55.0 | src/common/dep/sqlite/ | Public Domain | Yes | salamand (`utils\sqlite.dll`, the Google Drive folder) |
 | PNGLite | src/common/dep/pnglite/ | zlib License | Yes | salamand (PNG support) |
 | NanoSVG | src/common/dep/nanosvg/ | zlib License | Yes | salamand (SVG icons) |
 | fmt | src/common/dep/fmt/ | MIT | Yes | salamand (formatting) |
 | WIL | src/common/dep/wil/ | MIT | Yes | salamand, plugins |
-| libssh2 | src/common/dep/libssh2/ | BSD-3-Clause | Yes | sftp plugin (WinCNG backend) |
+| libssh2 1.11.1 | src/common/dep/libssh2/ | BSD-3-Clause | Yes | sftp plugin (WinCNG backend) |
 | libexif | src/plugins/pictview/ | LGPL 2.1 | Yes | pictview plugin |
 | CHMLIB | src/plugins/unchm/ | LGPL 2.1 | Yes | unchm plugin |
 
 ### Library Details
 
-**zlib** — General-purpose compression. Used by the main application
-for decompression tasks and by the ZIP plugin for archive handling.
+**zlib** — General-purpose compression. Used by the main application,
+which offers it to plugins (FTP MODE Z, UnISO disk images), and by
+PNGLite. ZIP and TAR have their own Info-ZIP inflate.
 Embedded as C source files (adler32.c, compress.c, crc32.c, deflate.c,
 inffast.c, inflate.c, inftrees.c, trees.c, zutil.c).
 
@@ -37,9 +38,16 @@ with `BZ_NO_STDIO` preprocessor definition.
 encrypted archive support. Files: aescrypt.c, aeskey.c, aestab.c,
 fileenc.c, hmac.c, pwd2key.c, sha1.c.
 
-**SQLite** — Embedded relational database. Used by the dbviewer
-plugin. Built as a separate DLL project (sqlite.vcxproj) with
+**SQLite** — Embedded relational database. The main application reads
+the folder of Google Backup and Sync with it (`src/shiconov.cpp`). Built as a separate DLL project (sqlite.vcxproj) with
 `SQLITE_API=extern __declspec(dllexport)`.
+
+**libssh2** — SSH2 / SFTP client. The 1.11.1 release with local patches
+(listed in its `readme.txt`), compiled into the SFTP plugin.
+
+The versions of zlib, SQLite and libssh2 above, in `doc/third_party.txt`
+and in the sources are compared by `tools/check_vendored_versions.py`
+on every build (feature 532).
 
 **WIL (Windows Implementation Library)** — Microsoft's lightweight
 C++ helpers for Windows programming. Header-only library providing

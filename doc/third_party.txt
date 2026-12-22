@@ -33,9 +33,9 @@ be used to develop a RAR (WinRAR) compatible archiver.
 
 === zlib (Jean-loup Gailly and Mark Adler) ===
 The program (tandemcommander.exe) uses the zlib compression library, version
-1.2.11, and offers it to plugins. Licensed under the zlib license
+1.4, and offers it to plugins. Licensed under the zlib license
 (doc\license\license_zlib.txt).
-Copyright (C) 1995-2017 Jean-loup Gailly and Mark Adler
+Copyright (C) 1995-2026 Jean-loup Gailly and Mark Adler
 
 === bzip2 (Julian Seward) ===
 The program and the TAR plugin use the bzip2 compression library, version
@@ -140,7 +140,8 @@ MIT license (doc\license\license_mit.txt).
 Copyright (c) 2004 Michael B. Allen
 
 === SQLite ===
-The program uses SQLite (utils\sqlite.dll). SQLite is in the Public Domain.
+The program uses SQLite, version 3.55.0 (utils\sqlite.dll). SQLite is in the
+Public Domain.
 
 === LibTomCrypt ===
 The Checksum plugin utilizes the LibTomCrypt library.

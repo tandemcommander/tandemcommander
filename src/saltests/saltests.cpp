@@ -34386,6 +34386,7 @@ static void TestFolderPickShortcut453()
 #include "mp467_tests.inc" // feature 467: every letter of a new Master Password counts
 #include "elb469_tests.inc" // feature 469: long paths in Find's ignore list
 #include "bz471_tests.inc" // feature 471: one bzip2 1.0.8 for the core and TAR (CVE-2019-12900)
+#include "zlib532_tests.inc" // feature 532: the vendored zlib 1.4 (CVE-2018-25032) and the plug-in service's constants
 #include "slg472_tests.inc" // feature 472: the start-up language choice without the selector
 #include "cfglock473_tests.inc" // feature 473: the user namespace and the bounded configuration lock
 #include "regtools474_tests.inc" // feature 474: the Registry Editor honours DisableRegistryTools
@@ -35057,6 +35058,7 @@ int main(int argc, char** argv)
     TestMp467();
     TestElb469();
     TestBzip2Selectors471();
+    TestZlib532();
     TestSlg472();
     TestCfgLock473();
     TestRegToolsPolicy474();

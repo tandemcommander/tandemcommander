@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup Label="ProjectConfigurations">
     <ProjectConfiguration Include="Debug|Win32">
@@ -103,6 +103,24 @@
     <ClCompile Include="..\..\common\regexp.cpp">
     </ClCompile>
     <ClCompile Include="..\..\common\moore.cpp">
+    </ClCompile>
+    <!-- feature 532: the vendored zlib the core compiles (its compress.c left out: bzip2's has the same object name) -->
+    <ClCompile Include="..\..\common\dep\zlib\adler32.c">
+    </ClCompile>
+    <ClCompile Include="..\..\common\dep\zlib\crc32.c">
+    </ClCompile>
+    <ClCompile Include="..\..\common\dep\zlib\deflate.c">
+    </ClCompile>
+    <ClCompile Include="..\..\common\dep\zlib\inffast.c">
+    </ClCompile>
+    <ClCompile Include="..\..\common\dep\zlib\inflate.c">
+    </ClCompile>
+    <ClCompile Include="..\..\common\dep\zlib\inftrees.c">
+    </ClCompile>
+    <ClCompile Include="..\..\common\dep\zlib\trees.c">
+      <SmallerTypeCheck>false</SmallerTypeCheck>
+    </ClCompile>
+    <ClCompile Include="..\..\common\dep\zlib\zutil.c">
     </ClCompile>
     <!-- feature 471: the vendored libbzip2 the core and the TAR plug-in compile -->
     <ClCompile Include="..\..\common\dep\bzip2\blocksort.c">

@@ -388,6 +388,15 @@ if errorlevel 1 (
     exit /b 1
 )
 
+:: Feature 532: the versions of the vendored zlib, SQLite and libssh2 are the same in the sources, the
+:: version resource, doc\third_party.txt, the architecture notes and PRIVACY.md.
+python "%~dp0tools\check_vendored_versions.py"
+if errorlevel 1 (
+    echo.
+    echo Vendored version check FAILED - see the lines above.
+    exit /b 1
+)
+
 :: Feature 450 (GitHub #38): some WebView2 settings act on the whole engine data folder - a web
 :: view that leaves reputation checking on makes every view wait on a name lookup and report its
 :: address to SmartScreen. One function sets them and every creator of a web view must call it;

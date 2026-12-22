@@ -509,7 +509,7 @@ you do:
   configured e-mail address (the placeholder above unless you set your own).
 - **SFTP** — the program connects to the server you entered over an encrypted
   SSH connection. It tells the server the name and version of its connection
-  software (`SSH-2.0-libssh2_1.11.1_DEV` — no personal information). The first
+  software (`SSH-2.0-libssh2_1.11.1` — no personal information). The first
   time you connect to a server, and whenever its key changes, you are asked
   whether to trust it.
 - **Opening a Markdown document** — images from the internet are not loaded

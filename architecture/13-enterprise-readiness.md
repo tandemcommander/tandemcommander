@@ -530,7 +530,8 @@ Ordered by how likely a corporate security review flags it.
    1.2.11 (`common/dep/zlib/zlib.h:40`, CVE-2018-25032; CVE-2022-37434 not
    reachable), SQLite 3.28.0 (`utils\sqlite.dll`, only for the Google Drive
    database, `shiconov.cpp:58-93`), libssh2 "1.11.1_DEV" (unmatchable by
-   scanners). 7-Zip 26.03 is current; unrar is off.
+   scanners). *Done by feature 532: zlib 1.4, SQLite 3.55.0, libssh2 as the
+   1.11.1 release.* 7-Zip 26.03 is current; unrar is off.
 2. **No `SECURITY.md`, no SBOM, no advisory channel**; `doc/third_party.txt`
    lacks versions for SQLite, md4c and the Code Viewer bundle; nothing tracks
    CVEs of vendored code.

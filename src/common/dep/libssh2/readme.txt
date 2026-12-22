@@ -1,11 +1,13 @@
 libssh2 - client-side SSH2 / SFTP library
 https://libssh2.org / https://github.com/libssh2/libssh2
 
-Vendored version: release tag libssh2-1.11.1
+Vendored version: release 1.11.1 (16 October 2024), tag libssh2-1.11.1
   commit a312b43325e3383c865a87bb1d26cb52e3292641
-  (include/libssh2.h reports "1.11.1_DEV" because upstream stamps the
-  final version string only into release tarballs via maketgz; the code
-  is identical to the 1.11.1 release.)
+  include\ comes from the release archive libssh2-1.11.1.tar.gz (SHA-256
+  d9ec76cbe34db98eec3539fe2c899d26b0c837cb3eb466a56b0f109cabf658f7): only
+  the archive carries the final version, the tag says "1.11.1_DEV"
+  (feature 532; until then the tag's headers were here). The rest of the
+  code is the same in both. 1.11.1 was the newest release on 2026-12-22.
 License: BSD-3-Clause (see COPYING; notice recorded in doc\third_party.txt)
 
 Layout (trimmed upstream tree - no docs/examples/tests/build files):
@@ -121,9 +123,13 @@ Local patches (re-apply when updating; marked "Tandem Commander local patch"):
     the unpatched tree fails its two okbad rows with a double free).
 
 How to update:
-  1. git clone --depth 1 --branch libssh2-<ver> https://github.com/libssh2/libssh2
+  1. Download the release archive libssh2-<ver>.tar.gz from https://libssh2.org
+     (not a git tag: its version text ends in _DEV and matches no release).
   2. Replace include\*.h and src\*.c/src\*.h with the new tree
      (copy only *.c/*.h; keep COPYING in sync).
-  3. Update the version/commit above and check for new/removed .c files
+  3. Update the version/commit above, doc\third_party.txt,
+     architecture\04-dependencies.md and the SSH version text in PRIVACY.md
+     (tools\check_vendored_versions.py, run by build.cmd, compares them),
+     and check for new/removed .c files
      against the ClCompile list in sftp.vcxproj.
   4. Rebuild and run the sftp plugin verification (specs\008-sftp-plugin\quickstart.md).
