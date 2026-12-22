@@ -1,16 +1,16 @@
 ---
 title: Plug-in file systems and archives work with paths longer than 259 bytes
 type: feature
-status: open
+status: in-progress
 severity: 4
 area: plugin-api
 source: manual
 who: agent
 created: 2026-12-20
 updated: 2026-12-22
-verified: -
+verified: 2026-12-22 ea4a42b4f
 effort: L
-feature: -
+feature: 528
 related: [changing-to-a-plug-in-path-cuts-the-name-to-focus-at-259, ftp-local-long-paths, registry-editor-shows-up-to-five-too-long-boxes-on-each, relative-path-under-a-deep-plug-in-file-system-path-is]
 depends-on: []
 reason: -
@@ -209,3 +209,5 @@ focusing an existing other item.
 - 2026-12-21 — dependency one-path-length-rule-and-the-recycle-bin-limit done in feature 518
 - 2026-12-22 — related item 259-byte-limits-kept done in feature 524
 - 2026-12-22 — related item plugin-ansi-services-interface-decision done in feature 527
+- 2026-12-22 — verified at ea4a42b4f: measured at ea4a42b4f: probe 494 DEEP shows 3 to 5 too-long boxes per step, probe 380 LONG and CJK refuse a relative path over 259 bytes; archive listing limit of 255 bytes read in sallistingname.h
+- 2026-12-22 — run started, feature 528
