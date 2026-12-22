@@ -274,7 +274,9 @@ BOOL CRenamerDialog::BuildScript(CRenameScriptEntry*& script, int& count,
         int l = ManualMode ? GetManualModeNewName(SourceFiles[i], i, newName, REN_MAX_NAME, newPart) : renamer.Rename(SourceFiles[i], i, newName, REN_MAX_NAME, &newPart);
         if (l < 0)
         {
-            FileError(HWindow, SourceFiles[i]->FullName, IDS_EXP_SMALLBUFFER,
+            // feature 529: a regular expression that could not finish shows its own error
+            int err = !ManualMode && renamer.GetExecError() != 0 ? renamer.GetExecError() : IDS_EXP_SMALLBUFFER;
+            FileError(HWindow, SourceFiles[i]->FullName, err,
                       FALSE, &skip, &skipAllLongNames, IDS_ERROR);
             if (!skip)
                 goto LBUILD_SCRIPT_ERROR;
@@ -477,7 +479,8 @@ LBUILD_SCRIPT_ERROR:
         // position the cursor on the line with the error
         if (ManualMode)
         {
-            int charIndex = (int)SendMessage(ManualEdit->HWindow, EM_LINEINDEX, i, 0);
+            // feature 529: the start of the real line (a long line wraps into several display lines)
+            int charIndex = ManualLines.Load(ManualEdit->HWindow) ? ManualLines.GetLineStart(i) : -1;
             if (charIndex >= 0)
             {
                 HWND wnd = GetFocus();
@@ -538,26 +541,24 @@ int CRenamerDialog::GetManualModeNewName(CSourceFile* file, int index, char* new
     newName += pathLen;
     newPart = newName;
 
-    int charIndex = (int)SendMessage(ManualEdit->HWindow, EM_LINEINDEX, index, 0);
-    if (charIndex < 0) // this should not happen -- CRenamerDialog::Validate would fail
+    // feature 529: the real line 'index' (a line longer than 1,024 units wraps into display lines,
+    // EM_GETLINE read only its first part); Validate read the text just before the rename
+    if (!ManualLines.Load(ManualEdit->HWindow))
     {
         *newName = 0;
-        return 0;
+        return -1; // no memory for the text: refused, nothing renamed
     }
-    else
-    {
-        // feature 104: the line is read as UTF-16 and stored as UTF-8 (the names' encoding);
-        // EM_GETLINE A gave the code-page form of the edit's text - '?' or a best-fit look-alike
-        // for a typed name, the raw bytes of an untouched one. The limit is in BYTES now: a
-        // name whose UTF-8 form does not fit is the "too small buffer" error, never cut.
-        int l = GetEditLineU8(ManualEdit->HWindow, index, newName, newNameSize - pathLen);
-        if (l == -2)
-            return 0; // a missing line: an empty name (cannot happen - Validate counts the lines)
-        // feature 282 (review 1): longer than the longest path - refused, nothing made on disk
-        if (l >= 0 && !RenNameFitsPath(RenamerOptions.Spec, file, Root, RootLen, newName, l))
-            return -1;
-        return l;
-    }
+    // feature 104: the line is read as UTF-16 and stored as UTF-8 (the names' encoding);
+    // EM_GETLINE A gave the code-page form of the edit's text - '?' or a best-fit look-alike
+    // for a typed name, the raw bytes of an untouched one. The limit is in BYTES now: a
+    // name whose UTF-8 form does not fit is the "too small buffer" error, never cut.
+    int l = ManualLines.GetLineU8(index, newName, newNameSize - pathLen);
+    if (l == -2)
+        return 0; // a missing line: an empty name (cannot happen - Validate counts the lines)
+    // feature 282 (review 1): longer than the longest path - refused, nothing made on disk
+    if (l >= 0 && !RenNameFitsPath(RenamerOptions.Spec, file, Root, RootLen, newName, l))
+        return -1;
+    return l;
 }
 
 void CRenamerDialog::ExecuteScript(CRenameScriptEntry* script, int count)

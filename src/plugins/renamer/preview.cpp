@@ -183,12 +183,12 @@ void CPreviewWindow::GetDispInfo(LV_DISPINFOW* info)
     }
 }
 
-char* CPreviewWindow::GetItemText(int index, int subItem)
+const char* CPreviewWindow::GetItemText(int index, int subItem)
 {
     CALL_STACK_MESSAGE3("CPreviewWindow::GetItemText(%d, %d)", index, subItem);
     CSourceFile* item = SourceFiles[index];
     static char emptyBuffer[] = "";
-    char* ret = emptyBuffer;
+    const char* ret = emptyBuffer;
     switch (subItem)
     {
     case CI_OLDNAME:
@@ -234,7 +234,10 @@ char* CPreviewWindow::GetItemText(int index, int subItem)
                 //   else
                 //   {
                 // feature 104: the line as UTF-8 (see CRenamerDialog::GetManualModeNewName)
-                int l = GetEditLineU8(RenamerDialog->ManualEdit->HWindow, index, NewNameCache, REN_MAX_NAME);
+                // feature 529: the real line (a long line wraps into several display lines in the edit)
+                int l = RenamerDialog->ManualLines.Load(RenamerDialog->ManualEdit->HWindow)
+                            ? RenamerDialog->ManualLines.GetLineU8(index, NewNameCache, REN_MAX_NAME)
+                            : -1;
                 // feature 282 (review 1): with the folder part longer than the longest path - the
                 // same refusal as the rename's (GetManualModeNewName)
                 if (l == -1 || (l >= 0 && !RenNameFitsPath(RenamerOptions.Spec, item, Root, RootLen, NewNameCache, l)))
@@ -255,7 +258,9 @@ char* CPreviewWindow::GetItemText(int index, int subItem)
                         int l = Renamer.Rename(item, index, NewNameCache, REN_MAX_NAME, NULL);
                         if (l < 0)
                         {
-                            SalPrintf(NewNameCache, MAX_PATH, LoadStr(IDS_GENERICERR), LoadStr(IDS_EXP_SMALLBUFFER));
+                            // feature 529: the expression's own error, as the rename shows it
+                            int err = Renamer.GetExecError() != 0 ? Renamer.GetExecError() : IDS_EXP_SMALLBUFFER;
+                            SalPrintf(NewNameCache, MAX_PATH, LoadStr(IDS_GENERICERR), LoadStr(err));
                         }
                         else
                         {

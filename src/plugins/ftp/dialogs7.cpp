@@ -119,11 +119,17 @@ CSolveItemErrorDlg::CSolveItemErrorDlg(HWND parent, CFTPOperation* oper, DWORD w
 
 void CSolveItemErrorDlg::Validate(CTransferInfo& ti)
 {
-    char buf[MAX_PATH];
     if (!DontTransferName)
     {
-        ti.EditLine(IDE_SCRD_TGTNAME, buf, MAX_PATH);
-        if (buf[0] == 0)
+        CFTPHeapBuf nameBuf(FTP_MAX_PATH); // feature 529: a name as long as Windows takes (see Transfer)
+        char* buf = nameBuf.Get();
+        if (buf == NULL)
+        {
+            ti.ErrorOn(IDE_SCRD_TGTNAME);
+            return;
+        }
+        ti.EditLine(IDE_SCRD_TGTNAME, buf, FTP_MAX_PATH);
+        if (ti.IsGood() && buf[0] == 0)
         {
             SalamanderGeneral->SalMessageBox(HWindow, LoadStr(IDS_MAYNOTBEEMPTY),
                                              LoadStr(IDS_FTPERRORTITLE),
@@ -207,13 +213,13 @@ void CSolveItemErrorDlg::Transfer(CTransferInfo& ti)
         {
             ti.EditLine(IDE_SCRD_SRCPATH, (char*)FtpPath, FTP_MAX_PATH);
             ti.EditLine(IDE_SCRD_SRCNAME, (char*)FtpName, FTP_MAX_PATH);
-            ti.EditLine(IDE_SCRD_TGTPATH, (char*)DiskPath, MAX_PATH);
-            ti.EditLine(IDE_SCRD_TGTNAME, (char*)DiskName, MAX_PATH);
+            ti.EditLine(IDE_SCRD_TGTPATH, (char*)DiskPath, FTP_MAX_PATH);
+            ti.EditLine(IDE_SCRD_TGTNAME, (char*)DiskName, FTP_MAX_PATH);
         }
         else
         {
-            ti.EditLine(IDE_SCRD_SRCPATH, (char*)DiskPath, MAX_PATH);
-            ti.EditLine(IDE_SCRD_SRCNAME, (char*)DiskName, MAX_PATH);
+            ti.EditLine(IDE_SCRD_SRCPATH, (char*)DiskPath, FTP_MAX_PATH);
+            ti.EditLine(IDE_SCRD_SRCNAME, (char*)DiskName, FTP_MAX_PATH);
             ti.EditLine(IDE_SCRD_TGTPATH, (char*)FtpPath, FTP_MAX_PATH);
             ti.EditLine(IDE_SCRD_TGTNAME, (char*)FtpName, FTP_MAX_PATH);
         }
@@ -229,11 +235,23 @@ void CSolveItemErrorDlg::Transfer(CTransferInfo& ti)
         }
         if (!DontTransferName && NewName != NULL)
         {
-            ti.EditLine(IDE_SCRD_TGTNAME, buf, MAX_PATH);
-            if (!upload && strcmp(buf, DiskName) != 0 ||
-                upload && strcmp(buf, FtpName) != 0)
+            // feature 529: a new name as long as Windows takes (255 UTF-16 units are up to 765 bytes; the
+            // field was read into MAX_PATH bytes and a longer name refused)
+            CFTPHeapBuf nameBuf(FTP_MAX_PATH);
+            char* newNameText = nameBuf.Get();
+            if (newNameText == NULL)
             {
-                *NewName = SalamanderGeneral->DupStr(buf);
+                SalamanderGeneral->SalMessageBox(HWindow, LoadStr(IDS_OPERDOPPR_LOWMEM),
+                                                 LoadStr(IDS_FTPERRORTITLE),
+                                                 MB_OK | MB_ICONEXCLAMATION);
+                ti.ErrorOn(IDE_SCRD_TGTNAME);
+                return;
+            }
+            ti.EditLine(IDE_SCRD_TGTNAME, newNameText, FTP_MAX_PATH);
+            if (!upload && strcmp(newNameText, DiskName) != 0 ||
+                upload && strcmp(newNameText, FtpName) != 0)
+            {
+                *NewName = SalamanderGeneral->DupStr(newNameText);
                 if (*NewName == NULL)
                 {
                     SalamanderGeneral->SalMessageBox(HWindow, LoadStr(IDS_OPERDOPPR_LOWMEM),
@@ -1719,15 +1737,15 @@ void CSolveServerCmdErr2::Transfer(CTransferInfo& ti)
         {
             ti.EditLine(IDE_SSCD_TGTPATH, (char*)FtpPath, FTP_MAX_PATH);
             ti.EditLine(IDE_SSCD_TGTNAME, (char*)FtpName, FTP_MAX_PATH);
-            ti.EditLine(IDE_SSCD_SRCPATH, (char*)DiskPath, MAX_PATH);
-            ti.EditLine(IDE_SSCD_SRCNAME, (char*)DiskName, MAX_PATH);
+            ti.EditLine(IDE_SSCD_SRCPATH, (char*)DiskPath, FTP_MAX_PATH);
+            ti.EditLine(IDE_SSCD_SRCNAME, (char*)DiskName, FTP_MAX_PATH);
         }
         else
         {
             ti.EditLine(IDE_SSCD_SRCPATH, (char*)FtpPath, FTP_MAX_PATH);
             ti.EditLine(IDE_SSCD_SRCNAME, (char*)FtpName, FTP_MAX_PATH);
-            ti.EditLine(IDE_SSCD_TGTPATH, (char*)DiskPath, MAX_PATH);
-            ti.EditLine(IDE_SSCD_TGTNAME, (char*)DiskName, MAX_PATH);
+            ti.EditLine(IDE_SSCD_TGTPATH, (char*)DiskPath, FTP_MAX_PATH);
+            ti.EditLine(IDE_SSCD_TGTNAME, (char*)DiskName, FTP_MAX_PATH);
         }
         ti.EditLine(IDE_SSCD_ERRDSCR, (char*)ErrorDescr, FTP_MAX_PATH);
     }

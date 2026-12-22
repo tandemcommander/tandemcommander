@@ -14,9 +14,11 @@
         UP      <deep>\up holds new.txt, sub2/four.txt and LONG; Copy to the server's /up-<row>: all three there
         MOVEUP  <deep>\mv holds five.txt and sub3/six.txt; Move to the server's /mv-<row>: there, and gone locally
         LISTEN  the program never had a listening socket
-      VIEW      F3 on LONG of the server: the viewer opens (its cache file name is longer than 259 bytes)
+      VIEW      F3 on LONG of the server: the viewer opens (its cache file name is longer than 259 bytes) - out of
+                the scope of 529: the core's disk cache refuses it for every plug-in (feature 260); stays FAIL, an Inbox item
       EDGE-FIT  a typed target folder of 32,550 units; a file of a 150-letter name: copied (32,701 units fit)
-      EDGE-OVER a typed target folder of 32,700 units; the same file: refused with an error, no file anywhere
+      EDGE-OVER a typed target folder of 32,700 units; the same file: refused with an error, no file anywhere (its END
+                row expects the queue question at exit - the refused item stays in the queue as failed)
     MUST run through tools\run_on_hidden_desktop.ps1. Registry exported, restored, verified. Exit code = FAIL rows.
 
 .NOTES
@@ -221,7 +223,33 @@ function Run-Edge([string]$Name, [int]$Units, [bool]$Fits) {
         Row $Name 'RUN' (V ($c.Ok -and $ok)) ('target {0} units + 1 + {1} = {2}; copied {3}; files under the fixture {4}; {5}; {6}' -f $tgt.Length, $fn.Length, ($tgt.Length + 1 + $fn.Length), $there, $all.Count, (Tail $w.Texts 300), (Tail $o 300))
     }
     catch { Row $Name 'ERROR' 'FAIL' ($_.Exception.Message + ' @ ' + $_.ScriptStackTrace) }
-    finally { if ($id) { [void](Close-Ops $id); End-Row $Name $id (Fatal-Win $id) $before } }
+    finally { if ($id) { [void](Close-Ops $id); if ($Fits) { End-Row $Name $id (Fatal-Win $id) $before } else { End-RowRefused $Name $id (Fatal-Win $id) $before } } }
+}
+
+# END row of a refusal row: the refused item stays in the FTP queue as failed (the user can solve it),
+# so the plug-in's question "Queue still contains some unfinished FTP operations" at exit is expected
+# there; it is answered Yes and named in the row, every other window still fails the row
+function End-RowRefused([string]$Case, [int]$Id, [string]$Fatal, $Before) {
+    $alive = Test-Alive $Id
+    $resp = $false; if ($alive -and -not $Fatal) { $resp = [Drv098f]::Send((Get-Main $Id), 0, 0, 0, 10000) }
+    $extra = @(); if ($alive -and -not $Fatal) { $extra = @(Get-Tops $Id | Where-Object { [Drv098f]::Cls($_) -ne $MainClass } | ForEach-Object { WinDesc $_ }) }
+    $ec = '-'
+    if ($Fatal -or -not $resp) { if ($alive) { Kill-Mine $Id; $ec = 'ended by the probe' } else { $ec = ExitCodeOf $Id } }
+    else {
+        [void][Drv098f]::PostMessageW((Get-Main $Id), 0x0010, [IntPtr]::Zero, [IntPtr]::Zero)
+        $sw = [Diagnostics.Stopwatch]::StartNew()
+        while ($sw.Elapsed.TotalSeconds -lt 30 -and (Test-Alive $Id)) {
+            foreach ($h in @(Get-Tops $Id | Where-Object { [Drv098f]::Cls($_) -eq '#32770' })) { $extra += ('at exit: ' + (WinDesc $h)); $b = Buttons $h | Where-Object { @(1, 6) -contains [Drv098f]::GetDlgCtrlID($_) } | Select-Object -First 1; if ($b) { Click $b } }
+            Start-Sleep -Milliseconds 200
+        }
+        if (Test-Alive $Id) { Kill-Mine $Id; $ec = 'did not exit in 30 s - ended by the probe' } else { $ec = ExitCodeOf $Id }
+    }
+    Start-Sleep -Milliseconds 400
+    $rep = Take-Reports $Before
+    $queueQ = @($extra | Where-Object { $_ -match 'Queue still contains some unfinished FTP operations' })
+    $extra = @($extra | Where-Object { $_ -notmatch 'monitored handles remained opened' -and $_ -notmatch 'Queue still contains some unfinished FTP operations' })
+    $ok = (-not $Fatal) -and $resp -and ($extra.Count -eq 0) -and ($rep.Count -eq 0) -and ($ec -eq '0x00000000')
+    Row $Case 'END' (V $ok) ("exit {0}; alive {1}; WM_NULL {2}; stray {3}; the refused item's queue question at exit: {4}; new reports {5}{6}" -f $ec, $alive, $resp, $(if ($extra.Count) { '' + $extra.Count + ' (' + ($extra -join ' || ') + ')' } else { '0' }), $queueQ.Count, $rep.Count, $(if ($rep.Count) { ' [' + ($rep -join ' ;; ') + ']' } else { '' }))
 }
 
 $backup = Join-Path $env:TEMP 'tc529_backup.reg'

@@ -46,6 +46,8 @@
 #include "ftp.rh"
 #include "ftp.rh2"
 #include "lang\lang.rh"
+#include "../../common/salpathfits.h" // feature 529: local paths in UTF-16 units against the long-path form
+#include "../../common/salmaskname.h" // feature 529: whole-character prefixes by units (SalNamePrefixBytesU8)
 #include "ftputils.h"
 #include "../../common/salftpsecret.h" // feature 116: the secret fields' limits (PASSWORD_MAX_SIZE)
 #include "ftp.h"

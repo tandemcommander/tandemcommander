@@ -11,6 +11,15 @@
 // path is 32,767 UTF-16 units, less the extended form's prefix ("\\?\UNC\" for "\\": 6 more) and
 // the terminator. A longer new name is refused before anything is made on disk (folders were).
 #define REN_MAX_PATH_UNITS (32767 - 7)
+// feature 529: a pattern of New name / Search for / Replace with: up to 32,767 UTF-16 units (a pattern in
+// relative-path mode can name a whole path); its bytes. The fields took 519 / 519 / 259 bytes.
+#define REN_MAX_PATTERN_UNITS 32767
+#define REN_MAX_PATTERN SAL_MAX_PATH_UTF8
+// the limits older versions read a stored pattern with (bytes incl. the terminator) - a longer one is
+// stored under a registry name of its own (contracts/registry-values.md of 529, standing rule 525)
+#define REN_OLD_NEWNAME_SIZE (2 * MAX_PATH)
+#define REN_OLD_SEARCHFOR_SIZE (2 * MAX_PATH)
+#define REN_OLD_REPLACEWITH_SIZE MAX_PATH
 
 struct CSourceFile
 {
@@ -55,11 +64,12 @@ enum CRenameSpec
     rsFullPath
 };
 
+// feature 529: ~295 KB - lives in the global LastOptions and in the heap dialog, never on a stack
 struct CRenamerOptions
 {
-    char NewName[2 * MAX_PATH];
-    char SearchFor[2 * MAX_PATH];
-    char ReplaceWith[MAX_PATH];
+    char NewName[REN_MAX_PATTERN];
+    char SearchFor[REN_MAX_PATTERN];
+    char ReplaceWith[REN_MAX_PATTERN];
     BOOL CaseSensitive;
     BOOL WholeWords;
     BOOL Global;
@@ -116,7 +126,7 @@ enum CRenamerErrorType
 class CRenamer
 {
 protected:
-    char (&Root)[MAX_PATH];
+    const char* Root; // feature 529: the dialog's Root (REN_MAX_NAME bytes; it was char[MAX_PATH])
     int& RootLen;
 
     // information about the last error
@@ -132,7 +142,8 @@ protected:
     BOOL Substitute;
     CSalamanderBMSearchData* BMSearch;
     CRegExpAbstract* RegExp;
-    char ReplaceWith[MAX_PATH];
+    int ExecError;     // feature 529: see GetExecError
+    char* ReplaceWith; // feature 529: on the heap (CRenamer lives on the stack of BuildScript; it was MAX_PATH)
     int ReplaceWithLen;
     BOOL UseRegExp;
     BOOL WholeWords;
@@ -146,7 +157,7 @@ protected:
     const char* ExecFolded; // and that copy (the subexpressions are copied from the name)
 
 public:
-    CRenamer(char (&root)[MAX_PATH], int& rootLen);
+    CRenamer(const char* root, int& rootLen);
     ~CRenamer();
 
     BOOL IsGood() { return Error == 0; }
@@ -160,6 +171,10 @@ public:
     }
 
     BOOL SetOptions(CRenamerOptions* options);
+
+    // feature 529: the message of the last Rename that failed because of an error other than "too
+    // large" (a regular expression that could not finish); 0 = none
+    int GetExecError() { return ExecError; }
 
     // builds the new name into 'newName' ('newNameSize' bytes, REN_MAX_NAME as a rule); -1 when it
     // does not fit (never cut) or on an error

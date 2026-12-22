@@ -3,6 +3,17 @@
 // CommentsTranslationProject: TRANSLATED
 
 #include "precomp.h"
+
+// feature 529: the values of CDataConnectionSocket::TgtDiskFileName that are not heap copies
+static char FTPDataconNoName[1] = "";
+static char FTPDataconLowMemName[2] = "?";
+
+static void FTPDataconFreeName(char*& name)
+{
+    if (name != NULL && name != FTPDataconNoName && name != FTPDataconLowMemName)
+        free(name);
+    name = FTPDataconNoName;
+}
 #include "spl_zlib.h"
 
 //
@@ -423,8 +434,9 @@ CDataConnectionSocket::CDataConnectionSocket(BOOL flushData, CFTPProxyForDataCon
 
     DataTotalSize.Set(-1, -1);
 
-    TgtDiskFileName[0] = 0;
+    TgtDiskFileName = FTPDataconNoName;
     TgtDiskFileNameTooLong = FALSE;
+    TgtDiskFileNameLowMem = FALSE;
     TgtDiskFile = NULL;
     TgtDiskFileCreated = FALSE;
     TgtFileLastError = NO_ERROR;
@@ -445,6 +457,7 @@ CDataConnectionSocket::CDataConnectionSocket(BOOL flushData, CFTPProxyForDataCon
 
 CDataConnectionSocket::~CDataConnectionSocket()
 {
+    FTPDataconFreeName(TgtDiskFileName);
     if (DiskWorkIsUsed)
         TRACE_E("CDataConnectionSocket::~CDataConnectionSocket(): DiskWorkIsUsed is TRUE!");
     if (TgtDiskFile != NULL)
@@ -699,7 +712,9 @@ void CDataConnectionSocket::DirectFlushData()
                     DiskWork.SocketUID = UID;
                     DiskWork.MsgID = DATACON_DISKWORKWRITEFINISHED;
                     DiskWork.Type = fdwtCreateAndWriteFile;
-                    lstrcpyn(DiskWork.Name, TgtDiskFileName, MAX_PATH);
+                    DiskWork.SetPathName("", TgtDiskFileName, 0); // feature 529: the whole name
+                    if (TgtDiskFileNameLowMem)
+                        DiskWork.LowMem = TRUE;
                     DiskWork.TooLong = TgtDiskFileNameTooLong; // feature 215
                     DiskWork.WinError = NO_ERROR;
                     DiskWork.State = sqisNone;
@@ -1359,8 +1374,21 @@ void CDataConnectionSocket::SetDirectFlushParams(const char* tgtFileName, CCurre
     CALL_STACK_MESSAGE1("CDataConnectionSocket::SetDirectFlushParams()");
 
     HANDLES(EnterCriticalSection(&SocketCritSect));
-    lstrcpyn(TgtDiskFileName, tgtFileName, MAX_PATH);
-    TgtDiskFileNameTooLong = strlen(tgtFileName) >= MAX_PATH; // feature 215
+    // feature 529: the whole name on the heap, measured as Windows measures it (it was cut at MAX_PATH bytes)
+    FTPDataconFreeName(TgtDiskFileName);
+    TgtDiskFileNameLowMem = FALSE;
+    if (tgtFileName == NULL || tgtFileName[0] == 0)
+        TgtDiskFileName = FTPDataconNoName;
+    else
+    {
+        TgtDiskFileName = SalamanderGeneral->DupStr(tgtFileName);
+        if (TgtDiskFileName == NULL)
+        {
+            TgtDiskFileName = FTPDataconLowMemName; // a direct flush that fails with "low memory"
+            TgtDiskFileNameLowMem = TRUE;
+        }
+    }
+    TgtDiskFileNameTooLong = !TgtDiskFileNameLowMem && FTPDiskWorkTooLong(fdwtCreateAndWriteFile, "", TgtDiskFileName); // feature 215 / 529
     CurrentTransferMode = currentTransferMode;
     HANDLES(LeaveCriticalSection(&SocketCritSect));
 }

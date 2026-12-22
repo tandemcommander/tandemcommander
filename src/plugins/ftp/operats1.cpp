@@ -1580,10 +1580,12 @@ int CFTPQueue::SolveErrorOnItem(HWND parent, int UID, CFTPOperation* oper)
     char* ftpName = ftpNameBuf.Get();
     if (ftpPath == NULL || ftpName == NULL)
         return -2; // low memory: nothing changed
-    char diskPath[MAX_PATH];
-    diskPath[0] = 0;
-    char diskName[MAX_PATH];
-    diskName[0] = 0;
+    CFTPHeapBuf diskPathBuf(FTP_MAX_PATH); // feature 529: the local path and name whole (they were cut at MAX_PATH bytes)
+    CFTPHeapBuf diskNameBuf(FTP_MAX_PATH);
+    char* diskPath = diskPathBuf.Get();
+    char* diskName = diskNameBuf.Get();
+    if (diskPath == NULL || diskName == NULL)
+        return -2; // low memory: nothing changed
     char* newName = NULL;
     char origRightsBuf[100];
     origRightsBuf[0] = 0;
@@ -1630,8 +1632,8 @@ int CFTPQueue::SolveErrorOnItem(HWND parent, int UID, CFTPOperation* oper)
             {
                 if (isUploadItem)
                 {
-                    FTPCopyWholeChars(diskPath, found->Path, MAX_PATH);
-                    FTPCopyWholeChars(diskName, found->Name, MAX_PATH);
+                    FTPCopyWholeChars(diskPath, found->Path, FTP_MAX_PATH);
+                    FTPCopyWholeChars(diskName, found->Name, FTP_MAX_PATH);
                 }
                 openDlgWithID = 1;
                 break;
@@ -1664,8 +1666,8 @@ int CFTPQueue::SolveErrorOnItem(HWND parent, int UID, CFTPOperation* oper)
                 {
                     ftpPath[0] = 0;
                     ftpName[0] = 0;
-                    FTPCopyWholeChars(diskPath, found->Path, MAX_PATH);
-                    FTPCopyWholeChars(diskName, found->Name, MAX_PATH);
+                    FTPCopyWholeChars(diskPath, found->Path, FTP_MAX_PATH);
+                    FTPCopyWholeChars(diskName, found->Name, FTP_MAX_PATH);
                 }
                 openDlgWithID = found->ProblemID == ITEMPR_UNABLETOPWD ? 13 : found->ProblemID == ITEMPR_UNABLETOCWD || found->ProblemID == ITEMPR_UNABLETOCWDONLYPATH ? 12
                                                                           : found->ProblemID == ITEMPR_UNABLETORESOLVELNK                                              ? 17
@@ -1716,8 +1718,8 @@ int CFTPQueue::SolveErrorOnItem(HWND parent, int UID, CFTPOperation* oper)
                     found->Type == fqitUploadCopyExploreDir || found->Type == fqitUploadMoveExploreDir)
                 {
                     openDlgWithID = 49;
-                    FTPCopyWholeChars(diskPath, found->Path, MAX_PATH);
-                    FTPCopyWholeChars(diskName, found->Name, MAX_PATH);
+                    FTPCopyWholeChars(diskPath, found->Path, FTP_MAX_PATH);
+                    FTPCopyWholeChars(diskName, found->Name, FTP_MAX_PATH);
                 }
                 else
                     openDlgWithID = 15;
@@ -1743,13 +1745,13 @@ int CFTPQueue::SolveErrorOnItem(HWND parent, int UID, CFTPOperation* oper)
             {
                 if (found->Type == fqitCopyFileOrFileLink || found->Type == fqitMoveFileOrFileLink)
                 {
-                    FTPCopyWholeChars(diskPath, ((CFTPQueueItemCopyOrMove*)found)->TgtPath, MAX_PATH);
-                    FTPCopyWholeChars(diskName, ((CFTPQueueItemCopyOrMove*)found)->TgtName, MAX_PATH);
+                    FTPCopyWholeChars(diskPath, ((CFTPQueueItemCopyOrMove*)found)->TgtPath, FTP_MAX_PATH);
+                    FTPCopyWholeChars(diskName, ((CFTPQueueItemCopyOrMove*)found)->TgtName, FTP_MAX_PATH);
                 }
                 if (found->Type == fqitUploadCopyFile || found->Type == fqitUploadMoveFile)
                 {
-                    FTPCopyWholeChars(diskPath, found->Path, MAX_PATH);
-                    FTPCopyWholeChars(diskName, found->Name, MAX_PATH);
+                    FTPCopyWholeChars(diskPath, found->Path, FTP_MAX_PATH);
+                    FTPCopyWholeChars(diskName, found->Name, FTP_MAX_PATH);
                 }
                 lstrcpyn(errDescrBuf, LoadStr(found->ProblemID == ITEMPR_UNABLETORESUME ? IDS_SSCD2_UNABLETORESUME : IDS_SSCD2_RESUMETESTFAILED), 500);
                 openDlgWithID = found->ProblemID == ITEMPR_UNABLETORESUME ? (found->Type == fqitUploadCopyFile ||
@@ -1765,8 +1767,8 @@ int CFTPQueue::SolveErrorOnItem(HWND parent, int UID, CFTPOperation* oper)
             {
                 if (found->Type == fqitCopyFileOrFileLink || found->Type == fqitMoveFileOrFileLink)
                 {
-                    FTPCopyWholeChars(diskPath, ((CFTPQueueItemCopyOrMove*)found)->TgtPath, MAX_PATH);
-                    FTPCopyWholeChars(diskName, ((CFTPQueueItemCopyOrMove*)found)->TgtName, MAX_PATH);
+                    FTPCopyWholeChars(diskPath, ((CFTPQueueItemCopyOrMove*)found)->TgtPath, FTP_MAX_PATH);
+                    FTPCopyWholeChars(diskName, ((CFTPQueueItemCopyOrMove*)found)->TgtName, FTP_MAX_PATH);
                 }
                 if (found->WinError != NO_ERROR)
                     FTPGetErrorText(found->WinError, errDescrBuf, 500);
@@ -1786,13 +1788,13 @@ int CFTPQueue::SolveErrorOnItem(HWND parent, int UID, CFTPOperation* oper)
             {
                 if (found->Type == fqitCopyFileOrFileLink || found->Type == fqitMoveFileOrFileLink)
                 {
-                    FTPCopyWholeChars(diskPath, ((CFTPQueueItemCopyOrMove*)found)->TgtPath, MAX_PATH);
-                    FTPCopyWholeChars(diskName, ((CFTPQueueItemCopyOrMove*)found)->TgtName, MAX_PATH);
+                    FTPCopyWholeChars(diskPath, ((CFTPQueueItemCopyOrMove*)found)->TgtPath, FTP_MAX_PATH);
+                    FTPCopyWholeChars(diskName, ((CFTPQueueItemCopyOrMove*)found)->TgtName, FTP_MAX_PATH);
                 }
                 if (found->Type == fqitUploadCopyFile || found->Type == fqitUploadMoveFile)
                 {
-                    FTPCopyWholeChars(diskPath, found->Path, MAX_PATH);
-                    FTPCopyWholeChars(diskName, found->Name, MAX_PATH);
+                    FTPCopyWholeChars(diskPath, found->Path, FTP_MAX_PATH);
+                    FTPCopyWholeChars(diskName, found->Name, FTP_MAX_PATH);
                 }
                 switch (found->ProblemID)
                 {
@@ -1897,8 +1899,8 @@ int CFTPQueue::SolveErrorOnItem(HWND parent, int UID, CFTPOperation* oper)
                 {
                     if (((CFTPQueueItemCopyMoveExplore*)found)->TgtDirState == TGTDIRSTATE_UNKNOWN)
                     {
-                        FTPCopyWholeChars(diskPath, ((CFTPQueueItemCopyMoveExplore*)found)->TgtPath, MAX_PATH);
-                        FTPCopyWholeChars(diskName, ((CFTPQueueItemCopyMoveExplore*)found)->TgtName, MAX_PATH);
+                        FTPCopyWholeChars(diskPath, ((CFTPQueueItemCopyMoveExplore*)found)->TgtPath, FTP_MAX_PATH);
+                        FTPCopyWholeChars(diskName, ((CFTPQueueItemCopyMoveExplore*)found)->TgtName, FTP_MAX_PATH);
                         winError = found->WinError;
 
                         switch (found->ProblemID)
@@ -1919,8 +1921,8 @@ int CFTPQueue::SolveErrorOnItem(HWND parent, int UID, CFTPOperation* oper)
                 {
                     if (((CFTPQueueItemCopyMoveUploadExplore*)found)->TgtDirState == UPLOADTGTDIRSTATE_UNKNOWN)
                     {
-                        FTPCopyWholeChars(diskPath, found->Path, MAX_PATH);
-                        FTPCopyWholeChars(diskName, found->Name, MAX_PATH);
+                        FTPCopyWholeChars(diskPath, found->Path, FTP_MAX_PATH);
+                        FTPCopyWholeChars(diskName, found->Name, FTP_MAX_PATH);
 
                         switch (found->ProblemID)
                         {
@@ -1960,8 +1962,8 @@ int CFTPQueue::SolveErrorOnItem(HWND parent, int UID, CFTPOperation* oper)
                 {
                     if (((CFTPQueueItemCopyOrMove*)found)->TgtFileState != TGTFILESTATE_TRANSFERRED)
                     {
-                        FTPCopyWholeChars(diskPath, ((CFTPQueueItemCopyOrMove*)found)->TgtPath, MAX_PATH);
-                        FTPCopyWholeChars(diskName, ((CFTPQueueItemCopyOrMove*)found)->TgtName, MAX_PATH);
+                        FTPCopyWholeChars(diskPath, ((CFTPQueueItemCopyOrMove*)found)->TgtPath, FTP_MAX_PATH);
+                        FTPCopyWholeChars(diskName, ((CFTPQueueItemCopyOrMove*)found)->TgtName, FTP_MAX_PATH);
                         winError = found->WinError;
 
                         switch (found->ProblemID)
@@ -1991,8 +1993,8 @@ int CFTPQueue::SolveErrorOnItem(HWND parent, int UID, CFTPOperation* oper)
                 {
                     if (((CFTPQueueItemCopyOrMoveUpload*)found)->TgtFileState != UPLOADTGTFILESTATE_TRANSFERRED)
                     {
-                        FTPCopyWholeChars(diskPath, found->Path, MAX_PATH);
-                        FTPCopyWholeChars(diskName, found->Name, MAX_PATH);
+                        FTPCopyWholeChars(diskPath, found->Path, FTP_MAX_PATH);
+                        FTPCopyWholeChars(diskName, found->Name, FTP_MAX_PATH);
 
                         switch (found->ProblemID)
                         {

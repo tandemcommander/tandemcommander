@@ -41,6 +41,7 @@
 #include "renamer.rh2"
 #include "lang\lang.rh"
 
+#include "../../common/salpathfits.h" // feature 529: new names and folders in UTF-16 units against the long-path form
 #include "str.h"
 #include "regiface.h"
 #include "utils.h"

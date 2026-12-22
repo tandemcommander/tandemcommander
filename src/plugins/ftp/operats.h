@@ -788,6 +788,16 @@ struct CDiskListingItem
     BOOL IsGood() { return Name != NULL; }
 };
 
+// feature 529: bytes kept behind a disk work's name for the automatic rename (" (n)" and the one byte
+// SalMakeValidFileNameComponent may add)
+#define FTP_DISKWORK_NAME_ROOM 32
+
+// feature 529: TRUE when the local 'path' joined with 'name' (NULL = "") is refused before the work: it
+// does not fit the longest path Windows takes (UTF-16 units, the \\?\ form) - except a file or folder
+// to create, whose too long name goes to the user's "cannot create" action (the automatic rename can
+// shorten it) - or a text does not fit the disk thread's buffers (FTP_MAX_PATH bytes)
+BOOL FTPDiskWorkTooLong(CFTPDiskWorkType type, const char* path, const char* name);
+
 struct CFTPDiskWork
 {
     int SocketMsg; // parameters for posting the message when work is finished
@@ -796,14 +806,20 @@ struct CFTPDiskWork
 
     CFTPDiskWorkType Type; // type of disk work
 
-    char Path[MAX_PATH]; // target path (e.g. fdwtCheckOrWriteFile and fdwtCreateAndWriteFile do not use it = "")
-    char Name[MAX_PATH]; // IN/OUT target name (the name may change during autorename) (e.g. fdwtCheckOrWriteFile does not use it = "") (for fdwtCreateAndWriteFile this holds the tgt-full-file-name)
-    // feature 215: TRUE when the path or the name given did not fit 'Path' / 'Name' - the work is
-    // refused ("file name is too long"); they were cut and the work done on another local file
+    // feature 529: the local path and name live on the heap (they were MAX_PATH buffers: a local folder
+    // of 260+ bytes failed every download and upload); never NULL after SetPathName (empty = "")
+    char* Path;   // target path (e.g. fdwtCheckOrWriteFile and fdwtCreateAndWriteFile do not use it = "")
+    char* Name;   // IN/OUT target name (the name may change during autorename) (e.g. fdwtCheckOrWriteFile does not use it = "") (for fdwtCreateAndWriteFile this holds the tgt-full-file-name)
+    int PathSize; // allocated bytes of 'Path' / 'Name'
+    int NameSize;
+    // feature 215 / 529: TRUE when the path joined with the name does not fit the longest path Windows
+    // takes (the \\?\ form, counted in UTF-16 units) - the work is refused ("file name is too long"),
+    // a file or folder to create goes to the user's "cannot create" action (the automatic rename can
+    // shorten the name)
     BOOL TooLong;
-    // feature 215: TRUE when 'Name' is a whole-character prefix of a longer name (a file or folder to
-    // create: its first attempt is "too long" - the user's "cannot create" action applies)
-    BOOL NameCut;
+    // feature 529: TRUE when SetPathName / CopyFrom could not allocate the strings - the work fails
+    // with ITEMPR_LOWMEM before anything is done on the disk
+    BOOL LowMem;
 
     CFTPQueueItemAction ForceAction; // action forced by the user (for example an autorename entered from the Solve Error dialog)
 
@@ -853,12 +869,31 @@ struct CFTPDiskWork
     // removed like an emptied directory (RemoveDirectory removes only the link)
     BOOL ListLinkAsEmpty;
 
-    void CopyFrom(CFTPDiskWork* work); // copies values from 'work' into 'this'
+    CFTPDiskWork() : Path(NULL), Name(NULL), PathSize(0), NameSize(0), TooLong(FALSE), LowMem(FALSE) {}
+    ~CFTPDiskWork()
+    {
+        if (Path != NULL)
+            free(Path);
+        if (Name != NULL)
+            free(Name);
+    }
+
+    // feature 529: sets 'Path' and 'Name' (NULL = ""), the whole texts; 'nameRoom' extra bytes are kept
+    // behind the name (the automatic rename appends " (n)"); FALSE = low memory ('LowMem' set)
+    BOOL SetPathName(const char* path, const char* name, int nameRoom);
+
+    // copies values from 'work' into 'this'; 'withPathName' = also 'Path' / 'Name' (the copy-in of the
+    // disk thread - the copy-back leaves the owner's strings alone: nobody reads them after the work)
+    void CopyFrom(CFTPDiskWork* work, BOOL withPathName);
+
+private:
+    CFTPDiskWork(const CFTPDiskWork&);            // owns heap strings: never copied
+    CFTPDiskWork& operator=(const CFTPDiskWork&); // owns heap strings: never assigned
 };
 
 struct CFTPFileToClose
 {
-    char FileName[MAX_PATH]; // file name
+    char* FileName;          // file name (feature 529: the whole joined path on the heap; NULL = low memory)
     HANDLE File;             // file handle to close
     BOOL DeleteIfEmpty;      // TRUE = if the file being closed is empty, delete it
     BOOL SetDateAndTime;     // TRUE = set 'Date'+'Time' before closing the file
@@ -870,6 +905,11 @@ struct CFTPFileToClose
     CFTPFileToClose(const char* path, const char* name, HANDLE file, BOOL deleteIfEmpty,
                     BOOL setDateAndTime, const CFTPDate* date, const CFTPTime* time,
                     BOOL deleteFile, CQuadWord* setEndOfFile);
+    ~CFTPFileToClose()
+    {
+        if (FileName != NULL)
+            free(FileName);
+    }
 };
 
 class CFTPDiskThread : public CThread

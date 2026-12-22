@@ -312,31 +312,10 @@ void CFTPWorker::InitDiskWork(DWORD msgID, CFTPDiskWorkType type, const char* pa
     DiskWork.SocketUID = UID;
     DiskWork.MsgID = msgID;
     DiskWork.Type = type;
-    if (path != NULL)
-        lstrcpyn(DiskWork.Path, path, MAX_PATH);
-    else
-        DiskWork.Path[0] = 0;
-    BOOL nameTooLong = FALSE;
-    if (name != NULL)
-    {
-        // feature 215: at a whole character - a split letter made an invalid name (error 123)
-        int len = (int)strlen(name);
-        nameTooLong = len >= MAX_PATH;
-        if (nameTooLong)
-            len = SplU8WholePrefixLen(name, MAX_PATH - 1);
-        memcpy(DiskWork.Name, name, len);
-        DiskWork.Name[len] = 0;
-    }
-    else
-        DiskWork.Name[0] = 0;
-    // feature 215: a path or name that does not fit is never worked on cut; a file or folder to
-    // create gets its name's whole-character prefix - with the path it never fits, so the create
-    // step says "too long" and the user's "cannot create" action applies (autorename shortens on
-    // purpose); every other work is refused
-    BOOL createsName = type == fdwtCreateFile || type == fdwtRetryCreatedFile ||
-                       type == fdwtRetryResumedFile || type == fdwtCreateDir;
-    DiskWork.TooLong = (path != NULL && strlen(path) >= MAX_PATH) || (nameTooLong && !createsName);
-    DiskWork.NameCut = nameTooLong;
+    // feature 529: the whole path and name on the heap (they were cut at MAX_PATH bytes: a local folder
+    // of 260+ bytes failed every download and upload); measured as Windows measures them
+    DiskWork.SetPathName(path, name, FTP_DISKWORK_NAME_ROOM);
+    DiskWork.TooLong = FTPDiskWorkTooLong(type, path, name);
     DiskWork.ForceAction = forceAction;
     DiskWork.AlreadyRenamedName = alreadyRenamedName;
     Oper->GetDiskOperDefaults(&DiskWork);

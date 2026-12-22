@@ -144,6 +144,10 @@ CSourceFile::SetName(const char* name)
 const char* CONFIG_NEWNAME = "NewName";
 const char* CONFIG_SEARCHFOR = "SearchFor";
 const char* CONFIG_REPLACEWITH = "ReplaceWith";
+// feature 529: a pattern longer than an older version reads is stored only under these names
+const char* CONFIG_NEWNAME_LONG = "NewName Long";
+const char* CONFIG_SEARCHFOR_LONG = "SearchFor Long";
+const char* CONFIG_REPLACEWITH_LONG = "ReplaceWith Long";
 const char* CONFIG_CASESENSITIVE = "CaseSensitive";
 const char* CONFIG_WHOLEWORDS = "WholeWords";
 const char* CONFIG_GLOBAL = "Global";
@@ -176,9 +180,14 @@ BOOL CRenamerOptions::Load(HKEY regKey, CSalamanderRegistryAbstract* registry)
 {
     CALL_STACK_MESSAGE1("CRenamerOptions::Load(, )");
     Reset(FALSE);
-    registry->GetValue(regKey, CONFIG_NEWNAME, REG_SZ, NewName, 2 * MAX_PATH);
-    registry->GetValue(regKey, CONFIG_SEARCHFOR, REG_SZ, SearchFor, 2 * MAX_PATH);
-    registry->GetValue(regKey, CONFIG_REPLACEWITH, REG_SZ, ReplaceWith, MAX_PATH);
+    // feature 529: the patterns whole (up to 32,767 UTF-16 units), the old name first, then the long one;
+    // a value that cannot be read keeps the default
+    if (!LoadLongValue(regKey, CONFIG_NEWNAME, CONFIG_NEWNAME_LONG, NewName, REN_MAX_PATTERN, registry))
+        strcpy(NewName, "$(OriginalName)");
+    if (!LoadLongValue(regKey, CONFIG_SEARCHFOR, CONFIG_SEARCHFOR_LONG, SearchFor, REN_MAX_PATTERN, registry))
+        SearchFor[0] = 0;
+    if (!LoadLongValue(regKey, CONFIG_REPLACEWITH, CONFIG_REPLACEWITH_LONG, ReplaceWith, REN_MAX_PATTERN, registry))
+        ReplaceWith[0] = 0;
     registry->GetValue(regKey, CONFIG_CASESENSITIVE, REG_DWORD, &CaseSensitive, sizeof(BOOL));
     registry->GetValue(regKey, CONFIG_WHOLEWORDS, REG_DWORD, &WholeWords, sizeof(BOOL));
     registry->GetValue(regKey, CONFIG_GLOBAL, REG_DWORD, &Global, sizeof(BOOL));
@@ -194,9 +203,10 @@ BOOL CRenamerOptions::Load(HKEY regKey, CSalamanderRegistryAbstract* registry)
 BOOL CRenamerOptions::Save(HKEY regKey, CSalamanderRegistryAbstract* registry)
 {
     CALL_STACK_MESSAGE1("CRenamerOptions::Save(, )");
-    registry->SetValue(regKey, CONFIG_NEWNAME, REG_SZ, NewName, -1);
-    registry->SetValue(regKey, CONFIG_SEARCHFOR, REG_SZ, SearchFor, -1);
-    registry->SetValue(regKey, CONFIG_REPLACEWITH, REG_SZ, ReplaceWith, -1);
+    // feature 529: a pattern an older version cannot read goes under a name of its own (standing rule 525)
+    SaveLongValue(regKey, CONFIG_NEWNAME, CONFIG_NEWNAME_LONG, NewName, REN_OLD_NEWNAME_SIZE, registry);
+    SaveLongValue(regKey, CONFIG_SEARCHFOR, CONFIG_SEARCHFOR_LONG, SearchFor, REN_OLD_SEARCHFOR_SIZE, registry);
+    SaveLongValue(regKey, CONFIG_REPLACEWITH, CONFIG_REPLACEWITH_LONG, ReplaceWith, REN_OLD_REPLACEWITH_SIZE, registry);
     registry->SetValue(regKey, CONFIG_CASESENSITIVE, REG_DWORD, &CaseSensitive, sizeof(BOOL));
     registry->SetValue(regKey, CONFIG_WHOLEWORDS, REG_DWORD, &WholeWords, sizeof(BOOL));
     registry->SetValue(regKey, CONFIG_GLOBAL, REG_DWORD, &Global, sizeof(BOOL));
@@ -214,10 +224,13 @@ BOOL CRenamerOptions::Save(HKEY regKey, CSalamanderRegistryAbstract* registry)
 // CRenamer
 //
 
-CRenamer::CRenamer(char (&root)[MAX_PATH], int& rootLen)
+CRenamer::CRenamer(const char* root, int& rootLen)
     : Root(root), RootLen(rootLen)
 {
     CALL_STACK_MESSAGE2("CRenamer::CRenamer(, %d)", rootLen);
+    ReplaceWith = NULL;
+    ReplaceWithLen = 0;
+    ExecError = 0;
     BMSearch = SG->AllocSalamanderBMSearchData();
     RegExp = CreateRegExp();
     FoldSearch = FALSE;
@@ -230,6 +243,7 @@ CRenamer::~CRenamer()
     CALL_STACK_MESSAGE1("CRenamer::~CRenamer()");
     SG->FreeSalamanderBMSearchData(BMSearch);
     ReleaseRegExp(RegExp);
+    free(ReplaceWith);
 }
 
 BOOL CRenamer::SetOptions(CRenamerOptions* options)
@@ -249,7 +263,17 @@ BOOL CRenamer::SetOptions(CRenamerOptions* options)
     if (options->SearchFor[0] != '\0')
     {
         Substitute = TRUE;
-        strcpy(ReplaceWith, options->ReplaceWith);
+        // feature 529: the whole pattern on the heap (it was a MAX_PATH member of a stack object)
+        free(ReplaceWith);
+        ReplaceWith = _strdup(options->ReplaceWith);
+        if (ReplaceWith == NULL)
+        {
+            ReplaceWithLen = 0;
+            Error = IDS_LOWMEM;
+            ErrorPos1 = ErrorPos2 = 0;
+            ErrorType = retGenericError;
+            return FALSE;
+        }
         ReplaceWithLen = (int)strlen(ReplaceWith);
         WholeWords = options->WholeWords;
         Global = options->Global;
@@ -265,8 +289,16 @@ BOOL CRenamer::SetOptions(CRenamerOptions* options)
             // feature 210: the engine folds only ASCII now (regexp.cpp); the pattern's other
             // characters are folded here - the syntax is ASCII, so nothing of it changes - and the
             // name's in RESubst
-            char pattern[2 * MAX_PATH];
-            strncpy_s(pattern, options->SearchFor, _TRUNCATE); // the same size as SearchFor: nothing cut
+            // feature 529: a copy of the whole pattern on the heap (it was 2 * MAX_PATH on the stack)
+            CRenHeapText patternBuf(options->SearchFor);
+            char* pattern = patternBuf.Get();
+            if (pattern == NULL)
+            {
+                Error = IDS_LOWMEM;
+                ErrorPos1 = ErrorPos2 = 0;
+                ErrorType = retGenericError;
+                return FALSE;
+            }
             if (!options->CaseSensitive)
             {
                 FoldRegex = TRUE;
@@ -289,8 +321,16 @@ BOOL CRenamer::SetOptions(CRenamerOptions* options)
             // feature 210: always case-sensitive - a case-insensitive search folds the pattern here and
             // the name in BMSubst by characters (the core's fold of the bytes: "C-dot" = "E-caron")
             WORD flags = SASF_FORWARD | SASF_CASESENSITIVE;
-            char pattern[2 * MAX_PATH];
-            strncpy_s(pattern, options->SearchFor, _TRUNCATE); // the same size as SearchFor: nothing cut
+            // feature 529: a copy of the whole pattern on the heap (it was 2 * MAX_PATH on the stack)
+            CRenHeapText patternBuf(options->SearchFor);
+            char* pattern = patternBuf.Get();
+            if (pattern == NULL)
+            {
+                Error = IDS_LOWMEM;
+                ErrorPos1 = ErrorPos2 = 0;
+                ErrorType = retGenericError;
+                return FALSE;
+            }
             if (!options->CaseSensitive)
             {
                 FoldSearch = TRUE;
@@ -318,6 +358,7 @@ BOOL CRenamer::SetOptions(CRenamerOptions* options)
 int CRenamer::Rename(CSourceFile* file, int counter, char* newName, int newNameSize, char** newPart)
 {
     CALL_STACK_MESSAGE_NONE
+    ExecError = 0;
     if (!IsGood())
         return -1;
 
@@ -465,36 +506,30 @@ int CRenamer::Rename(CSourceFile* file, int counter, char* newName, int newNameS
 }
 
 // UTF-16 units of 'len' bytes of UTF-8 / WTF-8 (a 4-byte letter is a surrogate pair)
-static int RenU16Units(const char* s, int len)
-{
-    int units = 0;
-    for (int i = 0; i < len; i++)
-    {
-        unsigned char c = (unsigned char)s[i];
-        if (c >= 0xF0)
-            units += 2;
-        else if (c < 0x80 || c >= 0xC0)
-            units++; // continuation bytes belong to the letter of their lead byte
-    }
-    return units;
-}
-
+// feature 282 / 529: the new name with the folder part its mode puts before it, measured as Windows
+// measures a path in the \\?\ form (UTF-16 units, the prefix decided by the path's start)
 BOOL RenNameFitsPath(CRenameSpec spec, const CSourceFile* file, const char* root, int rootLen,
                      const char* name, int nameLen)
 {
-    int units = RenU16Units(name, nameLen);
+    int units = SalUtf16UnitsU8Len(name, nameLen);
+    const char* start = name;
     switch (spec)
     {
     case rsFileName:
-        units += RenU16Units(file->FullName, (int)(file->Name - file->FullName));
+        units += SalUtf16UnitsU8Len(file->FullName, (int)(file->Name - file->FullName));
+        start = file->FullName;
         break;
     case rsRelativePath:
-        units += RenU16Units(root, rootLen) + (rootLen > 0 && root[rootLen - 1] == '\\' ? 0 : 1);
+        if (rootLen > 0)
+        {
+            units += SalUtf16UnitsU8Len(root, rootLen) + (root[rootLen - 1] == '\\' ? 0 : 1);
+            start = root;
+        }
         break;
     case rsFullPath:
         break;
     }
-    return units <= REN_MAX_PATH_UNITS;
+    return units <= SAL_EXTENDED_PATH_MAX_UNITS - SalPathExtendedPrefixUnitsU8(start);
 }
 
 int CRenamer::BMSearchForward(const char* string, int length, int offset)
@@ -829,6 +864,14 @@ int CRenamer::RESubst(const char* source, int len, char* dest, int max)
             skipChar = 1; // at the end: RegExec refuses an offset past the text
         if (!Global)
             break;
+    }
+
+    // feature 529: the expression could not finish (a stack overflow over a long name, ...) - the
+    // item fails with the expression's own error, never a name of a partial substitution
+    if (RegExp->GetState() != reeNoError)
+    {
+        ExecError = GetRegExpErrorID(RegExp->GetState());
+        return -1;
     }
 
     // copy the part (including the terminating NULL) after the last found string

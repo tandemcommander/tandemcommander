@@ -4,15 +4,22 @@
 #include "precomp.h"
 
 void LoadHistory(HKEY regKey, const char* keyPattern, char** history,
-                 char* buffer, int bufferSize, CSalamanderRegistryAbstract* registry)
+                 char* buffer, int bufferSize, CSalamanderRegistryAbstract* registry,
+                 const char* longPattern)
 {
     CALL_STACK_MESSAGE3("LoadHistory(, %s, , , %d, )", keyPattern, bufferSize);
-    TCHAR buf[32];
+    TCHAR buf[40];
+    TCHAR longBuf[40];
     int i;
     for (i = 0; i < MAX_HISTORY_ENTRIES; i++)
     {
-        SalPrintf(buf, 32, keyPattern, i);
-        if (!registry->GetValue(regKey, buf, REG_SZ, buffer, bufferSize))
+        SalPrintf(buf, 40, keyPattern, i);
+        if (longPattern != NULL)
+            SalPrintf(longBuf, 40, longPattern, i);
+        // feature 529: the old name first (an older version may have written it after this one), then
+        // the long one
+        if (!(longPattern != NULL ? LoadLongValue(regKey, buf, longBuf, buffer, bufferSize, registry)
+                                  : registry->GetValue(regKey, buf, REG_SZ, buffer, bufferSize)))
             break;
         LPTSTR ptr = _tcsdup(buffer);
         if (!ptr)
@@ -21,18 +28,62 @@ void LoadHistory(HKEY regKey, const char* keyPattern, char** history,
     }
 }
 
-void SaveHistory(HKEY regKey, const char* keyPattern, char** history, CSalamanderRegistryAbstract* registry)
+void SaveHistory(HKEY regKey, const char* keyPattern, char** history, CSalamanderRegistryAbstract* registry,
+                 const char* longPattern, int oldSize)
 {
     CALL_STACK_MESSAGE2("SaveHistory(, %s, , )", keyPattern);
-    char buf[32];
+    char buf[40];
+    char longBuf[40];
     int i;
     for (i = 0; i < MAX_HISTORY_ENTRIES; i++)
     {
         if (history[i] == NULL)
             break;
-        SalPrintf(buf, 32, keyPattern, i);
-        registry->SetValue(regKey, buf, REG_SZ, history[i], -1);
+        SalPrintf(buf, 40, keyPattern, i);
+        if (longPattern != NULL)
+        {
+            SalPrintf(longBuf, 40, longPattern, i);
+            SaveLongValue(regKey, buf, longBuf, history[i], oldSize, registry);
+        }
+        else
+            registry->SetValue(regKey, buf, REG_SZ, history[i], -1);
     }
+}
+
+void DeleteHistoryEntry(HKEY regKey, const char* keyPattern, const char* longPattern, int i,
+                        CSalamanderRegistryAbstract* registry)
+{
+    char buf[40];
+    SalPrintf(buf, 40, keyPattern, i);
+    registry->DeleteValue(regKey, buf);
+    if (longPattern != NULL)
+    {
+        SalPrintf(buf, 40, longPattern, i);
+        registry->DeleteValue(regKey, buf);
+    }
+}
+
+void SaveLongValue(HKEY regKey, const char* oldName, const char* longName, const char* value, int oldSize,
+                   CSalamanderRegistryAbstract* registry)
+{
+    if ((int)strlen(value) < oldSize) // an older version reads it whole
+    {
+        registry->SetValue(regKey, oldName, REG_SZ, value, -1);
+        registry->DeleteValue(regKey, longName);
+    }
+    else // only under the name of its own: an older version never reads it cut or failed
+    {
+        registry->SetValue(regKey, longName, REG_SZ, value, -1);
+        registry->DeleteValue(regKey, oldName);
+    }
+}
+
+BOOL LoadLongValue(HKEY regKey, const char* oldName, const char* longName, char* buffer, int bufferSize,
+                   CSalamanderRegistryAbstract* registry)
+{
+    if (registry->GetValue(regKey, oldName, REG_SZ, buffer, bufferSize))
+        return TRUE;
+    return registry->GetValue(regKey, longName, REG_SZ, buffer, bufferSize);
 }
 
 BOOL FileError(HWND parent, const char* fileName, int error,
@@ -174,30 +225,116 @@ char* GetWindowTextU8Alloc(HWND hWnd)
     return u8;
 }
 
-int GetEditLineU8(HWND edit, int line, char* buf, int bufSize)
+void CManualLines::Clear()
+{
+    free(Text);
+    free(Starts);
+    Text = NULL;
+    Starts = NULL;
+    Count = 0;
+    TextLen = -1;
+}
+
+BOOL CManualLines::Load(HWND edit)
+{
+    int len = GetWindowTextLengthW(edit);
+    if (len < 0)
+        len = 0;
+    if (Text != NULL && len == TextLen)
+        return TRUE; // read already (an edit of the same length sent EN_CHANGE -> Invalidate)
+    Clear();
+    WCHAR* text = (WCHAR*)malloc(((size_t)len + 1) * sizeof(WCHAR));
+    if (text == NULL)
+        return FALSE;
+    text[0] = 0;
+    if (len > 0)
+    {
+        int got = GetWindowTextW(edit, text, len + 1);
+        if (got < 0)
+            got = 0;
+        if (got > len)
+            got = len;
+        text[got] = 0;
+        len = got;
+    }
+    int count = 1;
+    int i;
+    for (i = 0; i < len; i++)
+    {
+        if (text[i] == L'\r' && i + 1 < len && text[i + 1] == L'\n')
+            i++; // CR LF: one break
+        if (text[i] == L'\r' || text[i] == L'\n')
+            count++;
+    }
+    int* starts = (int*)malloc((size_t)count * sizeof(int));
+    if (starts == NULL)
+    {
+        free(text);
+        return FALSE;
+    }
+    int n = 0;
+    starts[n++] = 0;
+    for (i = 0; i < len; i++)
+    {
+        if (text[i] == L'\r' || text[i] == L'\n')
+        {
+            BOOL crlf = text[i] == L'\r' && i + 1 < len && text[i + 1] == L'\n';
+            text[i] = 0;
+            if (crlf)
+                text[++i] = 0;
+            starts[n++] = i + 1;
+        }
+    }
+    Text = text;
+    Starts = starts;
+    Count = n;
+    TextLen = len;
+    return TRUE;
+}
+
+int CManualLines::GetCountWithoutTrailingEmpty() const
+{
+    int lines = Count;
+    while (lines > 0 && Text[Starts[lines - 1]] == 0)
+        lines--;
+    return lines;
+}
+
+int CManualLines::GetLineStart(int line) const
+{
+    return line >= 0 && line < Count ? Starts[line] : -1;
+}
+
+int CManualLines::GetLineFromChar(int offset) const
+{
+    int lo = 0, hi = Count - 1; // the last line starting at or before 'offset'
+    if (hi < 0)
+        return 0;
+    while (lo < hi)
+    {
+        int mid = (lo + hi + 1) / 2;
+        if (Starts[mid] <= offset)
+            lo = mid;
+        else
+            hi = mid - 1;
+    }
+    return lo;
+}
+
+int CManualLines::GetLineU8(int line, char* buf, int bufSize) const
 {
     if (buf == NULL || bufSize <= 0)
         return -1;
     buf[0] = 0;
-    int charIndex = (int)SendMessageW(edit, EM_LINEINDEX, line, 0);
-    if (charIndex < 0)
+    if (line < 0 || line >= Count)
         return -2; // no such line
-    int units = (int)SendMessageW(edit, EM_LINELENGTH, charIndex, 0);
-    if (units + 1 > 0xFFFF)
-        return -1; // feature 282 (review 1): EM_GETLINE takes 65,535 units at most - refused, never cut
-    WCHAR* w = (WCHAR*)malloc((units + 2) * sizeof(WCHAR)); // EM_GETLINE needs room for a WORD
-    if (w == NULL)
+    int ret = SplWToU8(Text + Starts[line], buf, bufSize); // bytes incl. the terminator, 0 when it does not fit
+    if (ret <= 0)
+    {
+        buf[0] = 0;
         return -1;
-    *(WORD*)w = (WORD)(units + 1 > 0xFFFF ? 0xFFFF : units + 1);
-    int got = units > 0 ? (int)SendMessageW(edit, EM_GETLINE, line, (LPARAM)w) : 0;
-    if (got < 0)
-        got = 0;
-    if (got > units)
-        got = units;
-    w[got] = 0;                          // EM_GETLINE does not terminate
-    int ret = SplWToU8(w, buf, bufSize); // bytes incl. the terminator, 0 when it does not fit
-    free(w);
-    return ret > 0 ? ret - 1 : -1;
+    }
+    return ret - 1;
 }
 
 void ReplaceEditSelBytes(HWND edit, const char* bytes, BOOL canUndo)

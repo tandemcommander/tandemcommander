@@ -37,6 +37,10 @@ const char* CONFIG_MASKHISTORY = "Mask History %d";
 const char* CONFIG_NEWNAMEHISTORY = "New Name History %d";
 const char* CONFIG_SEARCHHISTORY = "Search History %d";
 const char* CONFIG_REPLACEHISTORY = "Replace History %d";
+// feature 529: an entry longer than an older version reads is stored only under these names
+const char* CONFIG_NEWNAMEHISTORY_LONG = "New Name History Long %d";
+const char* CONFIG_SEARCHHISTORY_LONG = "Search History Long %d";
+const char* CONFIG_REPLACEHISTORY_LONG = "Replace History Long %d";
 const char* CONFIG_COMMANDHISTORY = "Command History %d";
 const char* CONFIG_COMMAND = "Command";
 const char* CONFIG_ARGUMENTS = "Arguments";
@@ -309,14 +313,21 @@ void CPluginInterface::LoadConfiguration(HWND parent, HKEY regKey, CSalamanderRe
     if (regKey)
     {
         char buffer[4096];
+        // feature 529: the pattern histories whole (up to 32,767 UTF-16 units) - read on the heap
+        char* patternBuf = (char*)malloc(REN_MAX_PATTERN);
 
         // history
         LoadHistory(regKey, CONFIG_MASKHISTORY, MaskHistory, buffer, MAX_GROUPMASK, registry);
-        LoadHistory(regKey, CONFIG_NEWNAMEHISTORY, NewNameHistory, buffer, 2 * MAX_PATH, registry);
+        if (patternBuf != NULL)
+            LoadHistory(regKey, CONFIG_NEWNAMEHISTORY, NewNameHistory, patternBuf, REN_MAX_PATTERN, registry, CONFIG_NEWNAMEHISTORY_LONG);
         // feature 131: read with the sizes the fields accept (IDC_SEARCH 2 * MAX_PATH, IDC_COMMAND
         // 4096) - with MAX_PATH a longer stored item failed to load and ended the list there
-        LoadHistory(regKey, CONFIG_SEARCHHISTORY, SearchHistory, buffer, 2 * MAX_PATH, registry);
-        LoadHistory(regKey, CONFIG_REPLACEHISTORY, ReplaceHistory, buffer, MAX_PATH, registry);
+        if (patternBuf != NULL)
+        {
+            LoadHistory(regKey, CONFIG_SEARCHHISTORY, SearchHistory, patternBuf, REN_MAX_PATTERN, registry, CONFIG_SEARCHHISTORY_LONG);
+            LoadHistory(regKey, CONFIG_REPLACEHISTORY, ReplaceHistory, patternBuf, REN_MAX_PATTERN, registry, CONFIG_REPLACEHISTORY_LONG);
+            free(patternBuf);
+        }
         LoadHistory(regKey, CONFIG_COMMANDHISTORY, CommandHistory, buffer, (int)sizeof(buffer), registry);
 
         // load from the registry
@@ -361,9 +372,9 @@ void CPluginInterface::SaveConfiguration(HWND parent, HKEY regKey, CSalamanderRe
     if (SG->GetConfigParameter(SALCFG_SAVEHISTORY, &b, sizeof(BOOL), NULL) && b)
     {
         SaveHistory(regKey, CONFIG_MASKHISTORY, MaskHistory, registry);
-        SaveHistory(regKey, CONFIG_NEWNAMEHISTORY, NewNameHistory, registry);
-        SaveHistory(regKey, CONFIG_SEARCHHISTORY, SearchHistory, registry);
-        SaveHistory(regKey, CONFIG_REPLACEHISTORY, ReplaceHistory, registry);
+        SaveHistory(regKey, CONFIG_NEWNAMEHISTORY, NewNameHistory, registry, CONFIG_NEWNAMEHISTORY_LONG, REN_OLD_NEWNAME_SIZE);
+        SaveHistory(regKey, CONFIG_SEARCHHISTORY, SearchHistory, registry, CONFIG_SEARCHHISTORY_LONG, REN_OLD_SEARCHFOR_SIZE);
+        SaveHistory(regKey, CONFIG_REPLACEHISTORY, ReplaceHistory, registry, CONFIG_REPLACEHISTORY_LONG, REN_OLD_REPLACEWITH_SIZE);
         SaveHistory(regKey, CONFIG_COMMANDHISTORY, CommandHistory, registry);
     }
     else
@@ -375,12 +386,9 @@ void CPluginInterface::SaveConfiguration(HWND parent, HKEY regKey, CSalamanderRe
         {
             SalPrintf(buf, 32, CONFIG_MASKHISTORY, i);
             registry->DeleteValue(regKey, buf);
-            SalPrintf(buf, 32, CONFIG_NEWNAMEHISTORY, i);
-            registry->DeleteValue(regKey, buf);
-            SalPrintf(buf, 32, CONFIG_SEARCHHISTORY, i);
-            registry->DeleteValue(regKey, buf);
-            SalPrintf(buf, 32, CONFIG_REPLACEHISTORY, i);
-            registry->DeleteValue(regKey, buf);
+            DeleteHistoryEntry(regKey, CONFIG_NEWNAMEHISTORY, CONFIG_NEWNAMEHISTORY_LONG, i, registry); // feature 529: both names
+            DeleteHistoryEntry(regKey, CONFIG_SEARCHHISTORY, CONFIG_SEARCHHISTORY_LONG, i, registry);
+            DeleteHistoryEntry(regKey, CONFIG_REPLACEHISTORY, CONFIG_REPLACEHISTORY_LONG, i, registry);
             SalPrintf(buf, 32, CONFIG_COMMANDHISTORY, i);
             registry->DeleteValue(regKey, buf);
         }

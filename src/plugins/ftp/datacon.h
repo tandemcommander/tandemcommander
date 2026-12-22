@@ -208,8 +208,12 @@ protected:
 
     CQuadWord DataTotalSize; // total size of the transferred data in bytes: -1 = unknown
 
-    char TgtDiskFileName[MAX_PATH];           // if not "", this is the full name of the disk file to which data should be flushed (the file is overwritten; no resumes are performed here)
-    BOOL TgtDiskFileNameTooLong;              // feature 215: the name given did not fit TgtDiskFileName - the disk work is refused
+    // if not "", this is the full name of the disk file to which data should be flushed (the file is overwritten;
+    // no resumes are performed here); feature 529: the whole name on the heap (it was cut at MAX_PATH bytes),
+    // never NULL - "" or a heap copy (TgtDiskFileNameLowMem: a non-empty placeholder, the work fails)
+    char* TgtDiskFileName;
+    BOOL TgtDiskFileNameTooLong; // feature 215 / 529: the name does not fit the longest path Windows takes - the disk work is refused
+    BOOL TgtDiskFileNameLowMem;  // feature 529: the name could not be stored - the disk work fails with "low memory"
     HANDLE TgtDiskFile;                       // target disk file for flushing data (NULL = we have not opened it yet)
     BOOL TgtDiskFileCreated;                  // TRUE if the target disk file for flushing data was created
     DWORD TgtFileLastError;                   // code of the last error reported by the disk thread when writing to the TgtDiskFileName file

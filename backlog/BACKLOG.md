@@ -13,7 +13,7 @@ procedure: `RELEASE.md`.
 
 Last triaged: 2026-12-21
 
-Go to: [In progress](#in-progress) (1) · [Next](#next) (197) · [Decisions for the maintainer](#decisions-for-the-maintainer) (32) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (83) · [Parked](#parked) (50) · [Rejected](#rejected) (45) · [Legend](#legend)
+Go to: [In progress](#in-progress) (1) · [Next](#next) (197) · [Decisions for the maintainer](#decisions-for-the-maintainer) (32) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (84) · [Parked](#parked) (50) · [Rejected](#rejected) (45) · [Legend](#legend)
 
 ## In progress
 
@@ -455,6 +455,7 @@ Go to: [In progress](#in-progress) (1) · [Next](#next) (197) · [Decisions for 
 | [SFTP: a hostile server makes the program read past a reply when it resolves a link](items/sftp-link-length-of-the-reply-is-not-checked/desc.md) | bug | 6 | sftp | measure:528 | 2026-12-22 |
 | [The plug-in service check can overlook a call after a wide character constant or in a macro](items/the-plug-in-service-check-can-overlook-a-call-after-a-wide/desc.md) | tech-debt | 2 | build-release | review:527 | 2026-12-22 |
 | [Tree view refuses an expanded folder whose path below the root has 780 bytes or more](items/tree-view-limit-of-780-bytes-below-the-root/desc.md) | improvement | 3 | long-paths | review:525 | 2026-12-22 |
+| [View (F3) of an FTP file with a long name is refused by the disk cache](items/view-f3-of-an-ftp-file-with-a-long-name-is-refused-by-the/desc.md) | bug | 3 | ftp | leftover:529 | 2026-12-22 |
 
 ## Parked
 

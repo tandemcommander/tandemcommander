@@ -71,6 +71,7 @@ protected:
     CPreviewWindow* Preview;
     CComboboxEdit *MaskEdit, *NewName, *SearchFor, *ReplaceWith;
     CNotifyEdit* ManualEdit;
+    CManualLines ManualLines; // feature 529: ManualEdit's real lines (a long line wraps in the edit)
     CGUIMenuPopupAbstract* MainMenu;
     CGUIMenuBarAbstract* MenuBar;
 
@@ -90,7 +91,7 @@ protected:
     BOOL SourceFilesValid;
     BOOL SourceFilesNeedUpdate;
     DWORD LastUpdateTime;
-    char Root[MAX_PATH];
+    char Root[REN_MAX_NAME]; // feature 529: the panel folder as long as Windows takes (it was MAX_PATH)
     int RootLen;
 
     BOOL Errors;
@@ -129,7 +130,7 @@ public:
     void LoadSelection();
     void ReloadSourceFiles();
     // 'path' holds REN_MAX_NAME bytes (feature 282); 'depth' = levels below the selected folder
-    BOOL LoadSubdir(char* path, const char* subdir, int depth);
+    BOOL LoadSubdir(char* path, const char* subdir);
 
     BOOL ReloadManualModeEdit();
 

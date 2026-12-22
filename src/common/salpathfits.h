@@ -14,6 +14,8 @@
 //
 //   SalUtf16UnitsU8      UTF-16 units of WTF-8 text (a 4-byte sequence = 2, anything else = 1)
 //   SalPathFitsU8        the whole text fits the target's limit (never measures bytes, never cuts)
+//   SalPathJoinUnitsU8 / SalPathJoinFitsU8 / SalPathNameRoomU8  a folder joined with a name (529)
+//   SalUtf16UnitsU8Len / SalPathExtendedPrefixUnitsU8  units of a part of a text, the \\?\ prefix (529)
 //
 // Targets:
 //   SAL_PATHFIT_CLASSIC    a classic Win32 path: at most 259 units (MAX_PATH with its terminator)
@@ -36,6 +38,7 @@
 //*****************************************************************************
 
 #include <windows.h>
+#include <string.h>
 
 #define SAL_PATHFIT_CLASSIC 0
 #define SAL_PATHFIT_EXTENDED 1
@@ -129,6 +132,90 @@ inline BOOL SalPathFitsU8(const char* text, int target)
         return units <= SAL_CMDLINE_MAX_UNITS;
     }
     return FALSE; // an unknown target never fits
+}
+
+// Feature 529: a folder and a name joined as SalPathAppend joins them (a backslash between them
+// when 'dir' is not empty and does not end in one; one backslash in front of 'name' is dropped
+// unless 'dir' is empty - then 'name' is the whole path),
+// measured without building the text. An empty 'name' counts the separator a name would need.
+//
+// UTF-16 units of the joined path (NULL counts as empty)
+inline int SalPathJoinUnitsU8(const char* dir, const char* name)
+{
+    if (name != NULL && name[0] == '\\' && dir != NULL && dir[0] != 0) // an empty 'dir': 'name' is the whole path
+        name++;
+    int units = SalUtf16UnitsU8(dir);
+    if (dir != NULL && dir[0] != 0)
+    {
+        size_t len = strlen(dir);
+        if (dir[len - 1] != '\\')
+            units++;
+    }
+    return units + SalUtf16UnitsU8(name);
+}
+
+// UTF-16 units of the first 'len' bytes of the WTF-8 text 'text' (a character the end cuts counts
+// its bytes 1 each, as SalUtf16UnitsU8 counts a sequence cut by the terminator)
+inline int SalUtf16UnitsU8Len(const char* text, int len)
+{
+    int units = 0;
+    int i = 0;
+    if (text != NULL)
+    {
+        while (i < len && text[i] != 0)
+        {
+            int l = SalPathFitsDetail::CharLen(text + i);
+            if (i + l > len)
+                l = 1;
+            units += l == 4 ? 2 : 1;
+            i += l;
+        }
+    }
+    return units;
+}
+
+namespace SalPathFitsDetail
+{
+// the units the \\?\ form adds to a path that starts like 'dir' (see SAL_PATHFIT_EXTENDED)
+inline int ExtendedPrefixUnits(const char* dir)
+{
+    if (dir == NULL)
+        return 4;
+    if (dir[0] == '\\' && dir[1] == '\\' && (dir[2] == '?' || dir[2] == '.') && dir[3] == '\\')
+        return 0;
+    if (dir[0] == '\\' && dir[1] == '\\')
+        return 6;
+    return 4;
+}
+} // namespace SalPathFitsDetail
+
+// the UTF-16 units the \\?\ form adds to a path that starts like 'path': 4 (C:\), 6 (\\server), 0
+// (already \\?\ or \\.\)
+inline int SalPathExtendedPrefixUnitsU8(const char* path)
+{
+    return SalPathFitsDetail::ExtendedPrefixUnits(path);
+}
+
+// TRUE when 'dir' joined with 'name' fits SAL_PATHFIT_EXTENDED (the prefix decided by 'dir', by
+// 'name' when 'dir' is empty - then 'name' is the whole path); 'name' may be a relative path of
+// several names - each name's own 255-unit limit is the caller's (SAL_PATHFIT_NAME); NULL 'dir'
+// or 'name' never fits
+inline BOOL SalPathJoinFitsU8(const char* dir, const char* name)
+{
+    if (dir == NULL || name == NULL)
+        return FALSE;
+    const char* start = dir[0] != 0 ? dir : name;
+    return SalPathJoinUnitsU8(dir, name) <= SAL_EXTENDED_PATH_MAX_UNITS - SalPathFitsDetail::ExtendedPrefixUnits(start);
+}
+
+// UTF-16 units one name may take after 'dir' so that the joined path fits SAL_PATHFIT_EXTENDED
+// and the name SAL_PATHFIT_NAME: at most 255; 0 or less when not even one unit fits
+inline int SalPathNameRoomU8(const char* dir)
+{
+    if (dir == NULL)
+        return 0;
+    int room = SAL_EXTENDED_PATH_MAX_UNITS - SalPathFitsDetail::ExtendedPrefixUnits(dir) - SalPathJoinUnitsU8(dir, "");
+    return room < SAL_PATHFIT_NAME_MAX_UNITS ? room : SAL_PATHFIT_NAME_MAX_UNITS;
 }
 
 // TRUE when the UNC root 'path' .. 'end' (without its trailing backslash) is one Windows can open: at most

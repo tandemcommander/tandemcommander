@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2023 Open Salamander Authors
+﻿// SPDX-FileCopyrightText: 2023 Open Salamander Authors
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
@@ -304,7 +304,9 @@ void HistoryComboBox(CTransferInfo& ti, int id, char* text, int textMax,
         SendMessage(combo, CB_SETCURSEL, 0, 0);
     else
     {
-        SendMessage(combo, CB_LIMITTEXT, textMax - 1, 0);
+        // feature 529: the typing limit in UTF-16 units - a longer pattern than an edit control holds
+        // (32,767 units) is never taken; the bytes of 'textMax' are checked at the transfer
+        SendMessage(combo, CB_LIMITTEXT, textMax - 1 < REN_MAX_PATTERN_UNITS ? textMax - 1 : REN_MAX_PATTERN_UNITS, 0);
         WinLibSetTextLimit(combo, textMax); // feature 104: refused before the transfer when it does not fit
         SetWindowTextU8(combo, text);
         SendMessage(combo, CB_SETEDITSEL, 0, -1);

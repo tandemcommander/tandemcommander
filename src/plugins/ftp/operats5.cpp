@@ -795,9 +795,22 @@ CFTPFileToClose::CFTPFileToClose(const char* path, const char* name, HANDLE file
 {
     File = file;
     DeleteIfEmpty = deleteIfEmpty;
-    lstrcpyn(FileName, path, MAX_PATH);
-    if (!SalamanderGeneral->SalPathAppend(FileName, name, MAX_PATH))
-        TRACE_E("Unexpected situation in CFTPFileToClose::CFTPFileToClose(): too long file name!");
+    // feature 529: the whole joined path (it was cut at MAX_PATH bytes: an empty file of a cancelled
+    // download in a deep folder was not deleted - or another file of the cut name was)
+    int size = (int)strlen(path) + 1 + (int)strlen(name) + 1;
+    FileName = (char*)malloc(size);
+    if (FileName != NULL)
+    {
+        strcpy(FileName, path);
+        if (!SalamanderGeneral->SalPathAppend(FileName, name, size))
+        {
+            TRACE_E("Unexpected situation in CFTPFileToClose::CFTPFileToClose(): too long file name!");
+            free(FileName);
+            FileName = NULL;
+        }
+    }
+    else
+        TRACE_E(LOW_MEMORY);
     SetDateAndTime = setDateAndTime;
     if (SetDateAndTime && date != NULL)
         Date = *date;
@@ -834,7 +847,59 @@ CDiskListingItem::CDiskListingItem(const char* name, BOOL isDir, const CQuadWord
 // CFTPDiskThread
 //
 
-void CFTPDiskWork::CopyFrom(CFTPDiskWork* work)
+// feature 529: 'text' (NULL = "") into the heap buffer 'buf' of 'size' bytes, with 'room' bytes behind
+// it; the buffer is reused when it is large enough
+static BOOL FTPSetDiskWorkText(char*& buf, int& size, const char* text, int room)
+{
+    if (text == NULL)
+        text = "";
+    size_t len = strlen(text);
+    if (len + 1 + room > INT_MAX)
+        return FALSE;
+    int need = (int)len + 1 + room;
+    if (buf == NULL || size < need)
+    {
+        char* n = (char*)malloc(need);
+        if (n == NULL)
+        {
+            TRACE_E(LOW_MEMORY);
+            if (buf != NULL)
+                buf[0] = 0;
+            return FALSE;
+        }
+        if (buf != NULL)
+            free(buf);
+        buf = n;
+        size = need;
+    }
+    memcpy(buf, text, len + 1);
+    return TRUE;
+}
+
+BOOL CFTPDiskWork::SetPathName(const char* path, const char* name, int nameRoom)
+{
+    BOOL ok = FTPSetDiskWorkText(Path, PathSize, path, 0);
+    if (!FTPSetDiskWorkText(Name, NameSize, name, nameRoom))
+        ok = FALSE;
+    LowMem = !ok;
+    return ok;
+}
+
+BOOL FTPDiskWorkTooLong(CFTPDiskWorkType type, const char* path, const char* name)
+{
+    if (path == NULL)
+        path = "";
+    if (name == NULL)
+        name = "";
+    // the disk thread builds the joined path into FTP_MAX_PATH bytes and copies the name
+    if (strlen(path) + 1 + strlen(name) + FTP_DISKWORK_NAME_ROOM >= FTP_MAX_PATH)
+        return TRUE;
+    BOOL createsName = type == fdwtCreateFile || type == fdwtRetryCreatedFile ||
+                       type == fdwtRetryResumedFile || type == fdwtCreateDir;
+    return !createsName && !SalPathJoinFitsU8(path, name);
+}
+
+void CFTPDiskWork::CopyFrom(CFTPDiskWork* work, BOOL withPathName)
 {
     SocketMsg = work->SocketMsg;
     SocketUID = work->SocketUID;
@@ -842,10 +907,16 @@ void CFTPDiskWork::CopyFrom(CFTPDiskWork* work)
 
     Type = work->Type;
 
-    lstrcpyn(Path, work->Path, MAX_PATH);
-    lstrcpyn(Name, work->Name, MAX_PATH);
     TooLong = work->TooLong; // feature 215
-    NameCut = work->NameCut;
+    if (withPathName)
+    {
+        // feature 529: the whole texts, the name with room for the automatic rename
+        SetPathName(work->Path, work->Name, FTP_DISKWORK_NAME_ROOM);
+        if (work->LowMem)
+            LowMem = TRUE;
+    }
+    else
+        LowMem = work->LowMem;
 
     ForceAction = work->ForceAction;
     AlreadyRenamedName = work->AlreadyRenamedName;
@@ -1049,8 +1120,11 @@ void DoCreateDir(CFTPDiskWork& localWork, char* fullName, BOOL& workDone, BOOL& 
     BOOL tooLongName = FALSE;
     if (isValid)
     {
-        strcpy(fullName, localWork.Path);
-        if (localWork.NameCut || !SalamanderGeneral->SalPathAppend(fullName, localWork.Name, PATH_MAX_PATH)) // feature 215: a cut name is never created
+        strcpy(fullName, localWork.Path); // fits: FTPDiskWorkTooLong
+        // feature 529: the joined path as Windows counts it (UTF-16 units, the \\?\ form); it was
+        // PATH_MAX_PATH bytes
+        if (!SalPathJoinFitsU8(localWork.Path, localWork.Name) ||
+            !SalamanderGeneral->SalPathAppend(fullName, localWork.Name, FTP_MAX_PATH))
         {
             winErr = ERROR_FILENAME_EXCED_RANGE; // "file name is too long"
             tooLongName = TRUE;
@@ -1169,9 +1243,9 @@ void DoCreateDir(CFTPDiskWork& localWork, char* fullName, BOOL& workDone, BOOL& 
             char* pathEnd = fullName + strlen(fullName);
             if (pathEnd > fullName && *(pathEnd - 1) != '\\')
                 *pathEnd++ = '\\';
-            int rest = PATH_MAX_PATH - (int)(pathEnd - fullName);
-            if (rest < 0)
-                rest = 0; // theoretically should never happen, but Windows extensions can do it (see paths starting with "\\?\")
+            // feature 529: the room for the name in UTF-16 units - the joined path in the \\?\ form and
+            // the name's own 255 units (it was PATH_MAX_PATH bytes)
+            int room = SalPathNameRoomU8(localWork.Path);
             int nameLen = (int)strlen(localWork.Name);
             memcpy(nameBackup, localWork.Name, nameLen + 1);
             BOOL firstRound = TRUE;
@@ -1179,7 +1253,7 @@ void DoCreateDir(CFTPDiskWork& localWork, char* fullName, BOOL& workDone, BOOL& 
             int suffixCounter = 1;
             while (1)
             {
-                if (firstRound && !isValid && nameLen < rest) // test the "validated" name
+                if (firstRound && !isValid && SalUtf16UnitsU8(localWork.Name) <= room) // test the "validated" name
                     memcpy(pathEnd, localWork.Name, nameLen + 1);
                 else // append numbering to the end of the name (directories have no extension), e.g. "(2)", and trim it if necessary so the name fits in the full path
                 {
@@ -1190,17 +1264,17 @@ void DoCreateDir(CFTPDiskWork& localWork, char* fullName, BOOL& workDone, BOOL& 
                             suffix[0] = 0;
                         else
                             sprintf(suffix, " (%d)", ++suffixCounter);
-                        int suffixLen = (int)strlen(suffix);
-                        if (suffixLen + 1 < rest) // at least 1 character of the name plus the suffix must fit
+                        int suffixLen = (int)strlen(suffix); // ASCII: bytes = units
+                        if (suffixLen + 1 <= room)            // at least 1 character of the name plus the suffix must fit
                         {
                             // generate a new name
                             memcpy(localWork.Name, nameBackup, nameLen);
                             needCopyBack = TRUE;
-                            if (nameLen + suffixLen < rest)
+                            if (SalUtf16UnitsU8(nameBackup) + suffixLen <= room)
                                 memcpy(localWork.Name + nameLen, suffix, suffixLen + 1);
-                            else // feature 137: the name is shortened at a whole character (it was a byte position)
+                            else // feature 137 / 529: shortened at a whole character, counted in units
                             {
-                                int keep = SplU8WholePrefixLen(nameBackup, rest - (suffixLen + 1));
+                                int keep = SalNamePrefixBytesU8(nameBackup, room - suffixLen, nameLen);
                                 if (keep == 0) // not even the first character fits: a name of the suffix alone is not this directory's
                                 {
                                     winErr = ERROR_FILENAME_EXCED_RANGE; // "file name is too long"
@@ -1211,7 +1285,7 @@ void DoCreateDir(CFTPDiskWork& localWork, char* fullName, BOOL& workDone, BOOL& 
                             if (!SalamanderGeneral->SalIsValidFileNameComponent(localWork.Name))
                             { // the resulting name is not OK, we must adjust it
                                 int newLen = (int)strlen(localWork.Name);
-                                if (newLen + 1 >= rest)
+                                if (SalUtf16UnitsU8(localWork.Name) >= room) // SalMakeValidFileNameComponent may add one character
                                 {
                                     if (newLen > 1)
                                         localWork.Name[SplU8WholePrefixLen(localWork.Name, newLen - 1)] = 0; // feature 137: one whole character
@@ -1220,7 +1294,7 @@ void DoCreateDir(CFTPDiskWork& localWork, char* fullName, BOOL& workDone, BOOL& 
                                 }
                                 SalamanderGeneral->SalMakeValidFileNameComponent(localWork.Name);
                             }
-                            lstrcpyn(pathEnd, localWork.Name, rest); // build the full name for the new name
+                            strcpy(pathEnd, localWork.Name); // build the full name for the new name (fits: 'room')
                         }
                         else
                         {
@@ -1314,8 +1388,10 @@ void DoCreateFile(CFTPDiskWork& localWork, char* fullName, BOOL& workDone, BOOL&
     HANDLE file = NULL;
     if (isValid)
     {
-        strcpy(fullName, localWork.Path);
-        if (localWork.NameCut || !SalamanderGeneral->SalPathAppend(fullName, localWork.Name, MAX_PATH)) // feature 215: a cut name is never created
+        strcpy(fullName, localWork.Path); // fits: FTPDiskWorkTooLong
+        // feature 529: the joined path as Windows counts it (UTF-16 units, the \\?\ form); it was MAX_PATH bytes
+        if (!SalPathJoinFitsU8(localWork.Path, localWork.Name) ||
+            !SalamanderGeneral->SalPathAppend(fullName, localWork.Name, FTP_MAX_PATH))
         {
             winErr = ERROR_FILENAME_EXCED_RANGE; // "file name is too long"
             tooLongName = TRUE;
@@ -1554,9 +1630,9 @@ void DoCreateFile(CFTPDiskWork& localWork, char* fullName, BOOL& workDone, BOOL&
             char* pathEnd = fullName + strlen(fullName);
             if (pathEnd > fullName && *(pathEnd - 1) != '\\')
                 *pathEnd++ = '\\';
-            int rest = MAX_PATH - (int)(pathEnd - fullName);
-            if (rest < 0)
-                rest = 0; // theoretically should never happen, but Windows extensions can do it (see paths starting with "\\?\")
+            // feature 529: the room for the name in UTF-16 units - the joined path in the \\?\ form and the
+            // name's own 255 units (it was MAX_PATH bytes)
+            int room = SalPathNameRoomU8(localWork.Path);
             int suffixCounter = 1;
             BOOL firstRound = TRUE;
             if (isValid && localWork.AlreadyRenamedName) // second round of renaming: ensure "name (2)" -> "name (3)" instead of -> "name (2) (2)"
@@ -1594,7 +1670,7 @@ void DoCreateFile(CFTPDiskWork& localWork, char* fullName, BOOL& workDone, BOOL&
             int itemProblem = ITEMPR_CANNOTCREATETGTFILE;
             while (1)
             {
-                if (firstRound && !isValid && nameLen < rest) // test the "validated" name
+                if (firstRound && !isValid && SalUtf16UnitsU8(localWork.Name) <= room) // test the "validated" name
                     memcpy(pathEnd, localWork.Name, nameLen + 1);
                 else // append numbering to the end of the name (directories have no extension) (e.g. "(2)") + trim if necessary so the name fits into the full path
                 {
@@ -1605,18 +1681,20 @@ void DoCreateFile(CFTPDiskWork& localWork, char* fullName, BOOL& workDone, BOOL&
                             suffix[0] = 0;
                         else
                             sprintf(suffix, " (%d)", ++suffixCounter);
-                        int suffixLen = (int)strlen(suffix);
-                        if (suffixLen + 1 < rest) // at least 1 character of the name plus the suffix must fit
+                        int suffixLen = (int)strlen(suffix); // ASCII: bytes = units
+                        int extUnits = SalUtf16UnitsU8(nameBackup + extOffset);
+                        if (suffixLen + 1 <= room)           // at least 1 character of the name plus the suffix must fit
                         {
                             // generate a new name
                             needCopyBack = TRUE;
-                            if (suffixLen + 1 + (nameLen - extOffset) < rest) // if at least 1 character of the name + the suffix + the extension fits
-                            {                                                 // assemble: the largest possible part of the name + suffix + extension
-                                int off = (nameLen + suffixLen < rest) ? extOffset : (rest - 1 - suffixLen - (nameLen - extOffset));
-                                // feature 137: the name is shortened at a whole character. A cut inside
-                                // an accented or Asian letter gave a name that is not valid text - the
-                                // file could not be created at all (error 123).
-                                off = SplU8WholePrefixLen(nameBackup, off);
+                            if (suffixLen + 1 + extUnits <= room) // if at least 1 character of the name + the suffix + the extension fits
+                            {                                     // assemble: the largest possible part of the name + suffix + extension
+                                // feature 137 / 529: the name is shortened at a whole character, counted in
+                                // UTF-16 units. A cut inside an accented or Asian letter gave a name that is
+                                // not valid text - the file could not be created at all (error 123).
+                                int off = (SalUtf16UnitsU8(nameBackup) + suffixLen <= room)
+                                              ? extOffset
+                                              : SalNamePrefixBytesU8(nameBackup, room - suffixLen - extUnits, extOffset);
                                 if (off == 0 && extOffset > 0) // not even the first character fits: ".txt" or " (2).txt" is not this file's name
                                 {
                                     winErr = ERROR_FILENAME_EXCED_RANGE; // "file name is too long"
@@ -1628,7 +1706,7 @@ void DoCreateFile(CFTPDiskWork& localWork, char* fullName, BOOL& workDone, BOOL&
                             }
                             else // the entire extension will not fit, shorten the name without preserving the extension
                             {
-                                int keep = SplU8WholePrefixLen(nameBackup, rest - (suffixLen + 1)); // feature 137
+                                int keep = SalNamePrefixBytesU8(nameBackup, room - suffixLen, nameLen); // feature 137 / 529
                                 if (keep == 0)
                                 {
                                     winErr = ERROR_FILENAME_EXCED_RANGE; // "file name is too long"
@@ -1640,7 +1718,7 @@ void DoCreateFile(CFTPDiskWork& localWork, char* fullName, BOOL& workDone, BOOL&
                             if (!SalamanderGeneral->SalIsValidFileNameComponent(localWork.Name))
                             { // the resulting name is not OK, we must adjust it
                                 int newLen = (int)strlen(localWork.Name);
-                                if (newLen + 1 >= rest)
+                                if (SalUtf16UnitsU8(localWork.Name) >= room) // SalMakeValidFileNameComponent may add one character
                                 {
                                     if (newLen > 1)
                                         localWork.Name[SplU8WholePrefixLen(localWork.Name, newLen - 1)] = 0; // feature 137: one whole character
@@ -1649,7 +1727,7 @@ void DoCreateFile(CFTPDiskWork& localWork, char* fullName, BOOL& workDone, BOOL&
                                 }
                                 SalamanderGeneral->SalMakeValidFileNameComponent(localWork.Name);
                             }
-                            lstrcpyn(pathEnd, localWork.Name, rest); // build the full name for the new name
+                            strcpy(pathEnd, localWork.Name); // build the full name for the new name (fits: 'room')
                         }
                         else
                         {
@@ -2054,11 +2132,13 @@ void DoCreateAndWriteFile(CFTPDiskWork& localWork, BOOL& needCopyBack, BOOL& wor
     }
 }
 
-void DoListDirectory(CFTPDiskWork& localWork, BOOL& needCopyBack)
+// feature 529: 'fullName' is the disk thread's buffer of FTP_MAX_PATH bytes (the joined local paths
+// were MAX_PATH buffers on the stack); the work fits it - FTPDiskWorkTooLong
+void DoListDirectory(CFTPDiskWork& localWork, BOOL& needCopyBack, char* fullName)
 {
-    char srcPath[MAX_PATH + 10];
-    lstrcpyn(srcPath, localWork.Path, MAX_PATH);
-    if (SalamanderGeneral->SalPathAppend(srcPath, localWork.Name, MAX_PATH))
+    char* srcPath = fullName;
+    strcpy(srcPath, localWork.Path);
+    if (SalamanderGeneral->SalPathAppend(srcPath, localWork.Name, FTP_MAX_PATH - 10))
     {
         localWork.DiskListing = new TIndirectArray<CDiskListingItem>(100, 500);
         DWORD selfAttr = localWork.ListLinkAsEmpty ? SalamanderGeneral->SalGetFileAttributes(srcPath) : INVALID_FILE_ATTRIBUTES;
@@ -2074,7 +2154,7 @@ void DoListDirectory(CFTPDiskWork& localWork, BOOL& needCopyBack)
         }
         else if (localWork.DiskListing != NULL && localWork.DiskListing->IsGood())
         {
-            SalamanderGeneral->SalPathAppend(srcPath, "*.*", MAX_PATH + 10); // cannot fail
+            SalamanderGeneral->SalPathAppend(srcPath, "*.*", FTP_MAX_PATH); // cannot fail
             char* srcPathEnd = strrchr(srcPath, '\\');                       // cannot fail either
             WIN32_FIND_DATAW fileData; // interface 104: enumerate wide, transcode names to UTF-8
             HANDLE search = FTPFindFirstFileU8(srcPath, &fileData);
@@ -2102,7 +2182,7 @@ void DoListDirectory(CFTPDiskWork& localWork, BOOL& needCopyBack)
                     BOOL isDir = (fileData.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0;
                     CQuadWord size(fileData.nFileSizeLow, fileData.nFileSizeHigh);
                     if (!isDir && (fileData.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) != 0 &&
-                        srcPathEnd != NULL && (srcPathEnd + 1) - srcPath + strlen(s) < MAX_PATH)
+                        srcPathEnd != NULL && (srcPathEnd + 1) - srcPath + strlen(s) < FTP_MAX_PATH)
                     { // it's a link and the full link name is not too long
                         strcpy(srcPathEnd + 1, s);
                         DWORD err; // obtain the target file size
@@ -2166,11 +2246,11 @@ void DoListDirectory(CFTPDiskWork& localWork, BOOL& needCopyBack)
     needCopyBack = TRUE; // return the listing or an error
 }
 
-void DoDeleteDir(CFTPDiskWork& localWork, BOOL& needCopyBack)
+void DoDeleteDir(CFTPDiskWork& localWork, BOOL& needCopyBack, char* fullName)
 {
-    char delPath[MAX_PATH + 10];
-    lstrcpyn(delPath, localWork.Path, MAX_PATH);
-    if (SalamanderGeneral->SalPathAppend(delPath, localWork.Name, MAX_PATH))
+    char* delPath = fullName; // feature 529: see DoListDirectory
+    strcpy(delPath, localWork.Path);
+    if (SalamanderGeneral->SalPathAppend(delPath, localWork.Name, FTP_MAX_PATH))
     {
         DWORD attr = SalamanderGeneral->SalGetFileAttributes(delPath);
         BOOL chAttrs = SalamanderGeneral->ClearReadOnlyAttr(delPath, attr); // so it can be deleted ...
@@ -2196,11 +2276,11 @@ void DoDeleteDir(CFTPDiskWork& localWork, BOOL& needCopyBack)
     }
 }
 
-void DoDeleteFile(CFTPDiskWork& localWork, BOOL& needCopyBack)
+void DoDeleteFile(CFTPDiskWork& localWork, BOOL& needCopyBack, char* fullName)
 {
-    char delPath[MAX_PATH + 10];
-    lstrcpyn(delPath, localWork.Path, MAX_PATH);
-    if (SalamanderGeneral->SalPathAppend(delPath, localWork.Name, MAX_PATH))
+    char* delPath = fullName; // feature 529: see DoListDirectory
+    strcpy(delPath, localWork.Path);
+    if (SalamanderGeneral->SalPathAppend(delPath, localWork.Name, FTP_MAX_PATH))
     {
         DWORD attr = SalamanderGeneral->SalGetFileAttributes(delPath);
         BOOL chAttrs = SalamanderGeneral->ClearReadOnlyAttr(delPath, attr); // so it can be deleted ...
@@ -2227,13 +2307,13 @@ void DoDeleteFile(CFTPDiskWork& localWork, BOOL& needCopyBack)
     }
 }
 
-void DoOpenFileForReading(CFTPDiskWork& localWork, BOOL& needCopyBack)
+void DoOpenFileForReading(CFTPDiskWork& localWork, BOOL& needCopyBack, char* fullName)
 {
-    char fileName[MAX_PATH];
-    lstrcpyn(fileName, localWork.Path, MAX_PATH);
+    char* fileName = fullName; // feature 529: see DoListDirectory
+    strcpy(fileName, localWork.Path);
     DWORD winError = NO_ERROR;
     BOOL ok = FALSE;
-    if (SalamanderGeneral->SalPathAppend(fileName, localWork.Name, MAX_PATH))
+    if (SalamanderGeneral->SalPathAppend(fileName, localWork.Name, FTP_MAX_PATH))
     {
         HANDLE in = FTPCreateFileU8(fileName, GENERIC_READ,
                                     FILE_SHARE_READ | FILE_SHARE_WRITE, NULL,
@@ -2379,8 +2459,12 @@ CFTPDiskThread::Body()
     localWork.NewTgtName = NULL;
     localWork.OpenedFile = NULL;
     localWork.DiskListing = NULL;
-    char fullName[MAX_PATH];
-    char nameBackup[MAX_PATH];
+    // feature 529: the joined local path and the name's backup on the heap, once per thread (they were
+    // MAX_PATH buffers on the stack); without them every work fails with "low memory"
+    CFTPHeapBuf fullNameBuf(FTP_MAX_PATH);
+    CFTPHeapBuf nameBackupBuf(FTP_MAX_PATH);
+    char* fullName = fullNameBuf.Get();
+    char* nameBackup = nameBackupBuf.Get();
     char suffix[20];
 #ifdef TRACE_ENABLE
     char errBuf[300];
@@ -2418,7 +2502,7 @@ CFTPDiskThread::Body()
                 work = Work[0];
                 if (work != NULL)
                 {
-                    localWork.CopyFrom(work);
+                    localWork.CopyFrom(work, TRUE);
                     WorkIsInProgress = TRUE;
                 }
             }
@@ -2516,7 +2600,7 @@ CFTPDiskThread::Body()
                 }
             }
             HANDLES(CloseHandle(fileToClose->File));
-            if (delFile)
+            if (delFile && fileToClose->FileName != NULL) // feature 529: NULL = its name could not be stored (low memory)
                 FTPDeleteFileU8(fileToClose->FileName);
             delete fileToClose;
 
@@ -2531,7 +2615,14 @@ CFTPDiskThread::Body()
             // perform the requested work
             BOOL needCopyBack = FALSE;
             BOOL workDone = FALSE;
-            if (work != NULL && localWork.TooLong) // feature 215: a path or name that did not fit - refused, never a cut one
+            if (work != NULL && (localWork.LowMem || fullName == NULL || nameBackup == NULL)) // feature 529: the strings could not be stored
+            {
+                localWork.State = sqisFailed;
+                localWork.ProblemID = ITEMPR_LOWMEM;
+                localWork.WinError = NO_ERROR;
+                needCopyBack = TRUE; // return the error
+            }
+            else if (work != NULL && localWork.TooLong) // feature 215: a path or name that did not fit - refused, never a cut one
             {
                 localWork.State = sqisFailed;
                 localWork.WinError = ERROR_FILENAME_EXCED_RANGE; // "file name is too long"
@@ -2590,19 +2681,19 @@ CFTPDiskThread::Body()
 
                 case fdwtListDir:
                 {
-                    DoListDirectory(localWork, needCopyBack);
+                    DoListDirectory(localWork, needCopyBack, fullName);
                     break;
                 }
 
                 case fdwtDeleteDir:
                 {
-                    DoDeleteDir(localWork, needCopyBack);
+                    DoDeleteDir(localWork, needCopyBack, fullName);
                     break;
                 }
 
                 case fdwtOpenFileForReading:
                 {
-                    DoOpenFileForReading(localWork, needCopyBack);
+                    DoOpenFileForReading(localWork, needCopyBack, fullName);
                     break;
                 }
 
@@ -2615,7 +2706,7 @@ CFTPDiskThread::Body()
 
                 case fdwtDeleteFile:
                 {
-                    DoDeleteFile(localWork, needCopyBack);
+                    DoDeleteFile(localWork, needCopyBack, fullName);
                     break;
                 }
 
@@ -2632,7 +2723,7 @@ CFTPDiskThread::Body()
             {
                 if (needCopyBack)
                 {
-                    work->CopyFrom(&localWork); // take over the work results
+                    work->CopyFrom(&localWork, FALSE); // take over the work results (feature 529: not the strings)
                     localWork.NewTgtName = NULL;
                     localWork.OpenedFile = NULL;
                     localWork.DiskListing = NULL;

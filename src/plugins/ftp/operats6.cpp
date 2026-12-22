@@ -1496,21 +1496,28 @@ BOOL CFTPWorker::ParseListingToFTPQueue(TIndirectArray<CFTPQueueItem>* ftpQueueI
 
                 // variables for Copy and Move operations
                 CQuadWord size(-1, -1); // variable for the current file size
-                char targetPath[MAX_PATH];
-                if (CurItem->Type == fqitCopyExploreDir ||
-                    CurItem->Type == fqitMoveExploreDir ||
-                    CurItem->Type == fqitMoveExploreDirLink)
+                // feature 529: the local target folder whole on the heap (it was MAX_PATH bytes: the items of a
+                // folder in a deep local target got a cut target path)
+                BOOL cmExplore = CurItem->Type == fqitCopyExploreDir ||
+                                 CurItem->Type == fqitMoveExploreDir ||
+                                 CurItem->Type == fqitMoveExploreDirLink;
+                CFTPQueueItemCopyMoveExplore* cmItem = cmExplore ? (CFTPQueueItemCopyMoveExplore*)CurItem : NULL;
+                CFTPHeapBuf targetPathBuf(cmExplore ? (int)(strlen(HandleNULLStr(cmItem->TgtPath)) + 1 +
+                                                            strlen(HandleNULLStr(cmItem->TgtName)) + 1)
+                                                    : 1);
+                char* targetPath = targetPathBuf.Get();
+                if (targetPath == NULL)
+                    err = TRUE; // low memory
+                else if (cmExplore)
                 {
-                    CFTPQueueItemCopyMoveExplore* cmItem = (CFTPQueueItemCopyMoveExplore*)CurItem;
-                    lstrcpyn(targetPath, cmItem->TgtPath, MAX_PATH);
-                    SalamanderGeneral->SalPathAppend(targetPath, cmItem->TgtName, MAX_PATH); // must succeed; the directory already exists on disk and its full name is at most MAX_PATH-1 characters
+                    strcpy(targetPath, HandleNULLStr(cmItem->TgtPath));
+                    SalamanderGeneral->SalPathAppend(targetPath, HandleNULLStr(cmItem->TgtName), targetPathBuf.Size()); // fits: sized above
                 }
-                else
-                    targetPath[0] = 0;
                 BOOL is_AS_400_QSYS_LIB_Path = isAS400 && FTPIsPrefixOfServerPath(ftpsptAS400, "/QSYS.LIB", WorkingPath);
                 parser->BeforeParsing(listing, listingEnd, StartTimeOfListing.wYear, StartTimeOfListing.wMonth,
                                       StartTimeOfListing.wDay, FALSE); // parser initialization
-                while (parser->GetNextItemFromListing(&file, &isDir, dataIface, &(serverType->Columns), &listing,
+                while (targetPath != NULL && // feature 529: low memory -> 'err'
+                       parser->GetNextItemFromListing(&file, &isDir, dataIface, &(serverType->Columns), &listing,
                                                       listingEnd, NULL, &err, emptyCol))
                 {
                     if (!isDir || file.NameLen > 2 ||

@@ -34759,6 +34759,7 @@ static void TestDarkControls512()
 #include "ll524_tests.inc"   // feature 524: the byte limits kept by 097 / 101 follow Windows
 #include "pb525_tests.inc"   // feature 525: paths on the heap
 #include "cp526_tests.inc"   // feature 526: names never through the code page
+#include "lp529_tests.inc"   // feature 529: a folder joined with a name, in UTF-16 units
 
 int main(int argc, char** argv)
 {
@@ -35083,6 +35084,7 @@ int main(int argc, char** argv)
     TestCodePage526();
     TestConvName527();
     TestExactPath523();
+    TestPathJoin529();
 
     printf("saltests: %d checks, %d failed\n", g_checks, g_failures);
     return g_failures;

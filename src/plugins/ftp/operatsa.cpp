@@ -810,11 +810,16 @@ void CFTPWorker::HandleEventInWorkingState4(CFTPWorkerEvent event, BOOL& sendQui
                         int transferMode = Oper->GetTransferMode();
                         BOOL copy = CurItem->Type == fqitUploadCopyExploreDir;
                         CQuadWord totalSize(0, 0); // total size (in bytes)
-                        char sourcePath[MAX_PATH];
-                        lstrcpyn(sourcePath, CurItem->Path, MAX_PATH);
+                        // feature 529: the local source folder whole on the heap (it was MAX_PATH bytes)
+                        CFTPHeapBuf sourcePathBuf((int)(strlen(HandleNULLStr(CurItem->Path)) + 1 +
+                                                        strlen(HandleNULLStr(CurItem->Name)) + 1));
+                        char* sourcePath = sourcePathBuf.Get();
+                        if (sourcePath != NULL)
+                            strcpy(sourcePath, HandleNULLStr(CurItem->Path));
 
                         BOOL err = ftpQueueItems == NULL || !HaveWorkingPath || DiskWork.DiskListing == NULL ||
-                                   !SalamanderGeneral->SalPathAppend(sourcePath, CurItem->Name, MAX_PATH) /* always true - an error would already have been reported by DoListDirectory() */;
+                                   sourcePath == NULL || // low memory
+                                   !SalamanderGeneral->SalPathAppend(sourcePath, HandleNULLStr(CurItem->Name), sourcePathBuf.Size()) /* always true - sized above */;
                         if (!err) // add queue items for files/directories from the listing
                         {
                             BOOL ok = TRUE;

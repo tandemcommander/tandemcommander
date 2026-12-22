@@ -1223,13 +1223,20 @@ BOOL CPluginFSInterface::CopyOrMoveFromDiskToFSEx(BOOL copy, int mode, const cha
                             CQuadWord size;
                             DWORD attr; // dummy
                             BOOL useMask = strchr(mask, '*') != NULL || strchr(mask, '?') != NULL;
-                            char linkName[MAX_PATH];
+                            // feature 529: the local source folder on the heap (it was MAX_PATH bytes: the
+                            // size of a link in a deep folder stayed unknown)
+                            CFTPHeapBuf linkNameBuf(FTP_MAX_PATH);
+                            char* linkName = linkNameBuf.Get();
+                            const int linkNameSize = linkName != NULL ? FTP_MAX_PATH : 0;
                             // feature 277: a source path that does not fit 'linkName' (with its backslash)
                             // leaves the size of a link unknown - the cut path + the name was another file
-                            BOOL linkPathWhole = (int)strlen(sourcePath) + 1 < _countof(linkName);
-                            lstrcpyn(linkName, sourcePath, _countof(linkName));
-                            SalamanderGeneral->SalPathAddBackslash(linkName, _countof(linkName));
-                            char* linkNameEnd = linkName + strlen(linkName);
+                            BOOL linkPathWhole = linkName != NULL && (int)strlen(sourcePath) + 1 < linkNameSize;
+                            if (linkPathWhole)
+                            {
+                                strcpy(linkName, sourcePath);
+                                SalamanderGeneral->SalPathAddBackslash(linkName, linkNameSize);
+                            }
+                            char* linkNameEnd = linkPathWhole ? linkName + strlen(linkName) : NULL;
                             BOOL ignoreAll = FALSE;
                             while ((name = next(parent, 0, &dosName, &isDir, &size, &attr, NULL, nextParam, NULL)) != NULL)
                             {
@@ -1258,7 +1265,7 @@ BOOL CPluginFSInterface::CopyOrMoveFromDiskToFSEx(BOOL copy, int mode, const cha
                                 // links: size == 0, the file size must be obtained via GetLinkTgtFileSize() later
                                 BOOL cancel = FALSE;
                                 if (!isDir && (attr & FILE_ATTRIBUTE_REPARSE_POINT) != 0 && linkPathWhole &&
-                                    linkNameEnd - linkName + strlen(name) < _countof(linkName))
+                                    linkNameEnd - linkName + strlen(name) < linkNameSize)
                                 { // this is a link to a file and the link name is not too long (otherwise reported elsewhere)
                                     CQuadWord linkSize;
                                     strcpy(linkNameEnd, name);

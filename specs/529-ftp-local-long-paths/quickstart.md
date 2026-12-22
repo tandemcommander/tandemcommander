@@ -11,11 +11,11 @@ plug-in to **passive mode** and uses only `127.0.0.1` (never active mode: firewa
 
 # FTP: download / upload / move with a local folder of 300, 900 and 3,000 units, View, edges
 powershell -File tools\run_on_hidden_desktop.ps1 -Log specs\529-ftp-local-long-paths\probe\result_ftp_after.txt `
-  -CommandLine "powershell -NoProfile -ExecutionPolicy Bypass -File specs\529-ftp-local-long-paths\probe\ftp529_probe.ps1 -Exe build\tandemcommander\Debug_x64\tandemcommander.exe -Expect after"
+  -CommandLine "powershell -NoProfile -ExecutionPolicy Bypass -File specs\529-ftp-local-long-paths\probe\ftp529_probe.ps1 -Exe build\tandemcommander\Debug_x64\tandemcommander.exe"
 
 # Batch Rename: long new names, subfolders, manual lines, regex, patterns, long panel folder
 powershell -File tools\run_on_hidden_desktop.ps1 -Log specs\529-ftp-local-long-paths\probe\result_ren_after.txt `
-  -CommandLine "powershell -NoProfile -ExecutionPolicy Bypass -File specs\529-ftp-local-long-paths\probe\ren529_probe.ps1 -Exe build\tandemcommander\Debug_x64\tandemcommander.exe -Expect after"
+  -CommandLine "powershell -NoProfile -ExecutionPolicy Bypass -File specs\529-ftp-local-long-paths\probe\ren529_probe.ps1 -Exe build\tandemcommander\Debug_x64\tandemcommander.exe -Expect fixed"
 ```
 
 Expected after the fix:

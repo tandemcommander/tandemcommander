@@ -29,7 +29,7 @@ protected:
     CRenamer Renamer;
 
     // data for rename operation
-    char (&Root)[MAX_PATH];
+    const char* Root; // the dialog's Root (feature 529: REN_MAX_NAME bytes)
     int& RootLen;
     TIndirectArray<CSourceFile>& SourceFiles;
     BOOL& SourceFilesValid;
@@ -57,7 +57,7 @@ public:
     void SetDirty() { Dirty = TRUE; }
     void Update(BOOL force = FALSE);
     void GetDispInfo(LV_DISPINFOW* info); // W notifications, see CRenamerDialog WM_NOTIFYFORMAT
-    char* GetItemText(int index, int subItem);
+    const char* GetItemText(int index, int subItem);
     BOOL CustomDraw(LPNMLVCUSTOMDRAW cd, LRESULT& result);
 
     int CompareFunc(CSourceFile* f1, CSourceFile* f2, int sortBy);

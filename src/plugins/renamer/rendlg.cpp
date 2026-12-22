@@ -1145,9 +1145,10 @@ void CRenamerDialog::LoadSelection()
     int files = 0, dirs = 0;
     SG->GetPanelSelection(PANEL_SOURCE, &files, &dirs);
 
-    // feature 207: a panel folder that does not fit Root is refused before the dialog opens
-    // (menu.cpp, on this same thread just before); defensive - nothing is loaded, never "\name"
-    if (!SG->GetPanelPath(PANEL_SOURCE, Root, MAX_PATH, NULL, NULL))
+    // feature 207 / 529: a panel folder that does not fit Root (REN_MAX_NAME bytes) or the longest path
+    // Windows takes is refused before the dialog opens (menu.cpp, on this same thread just before);
+    // defensive - nothing is loaded, never "\name"
+    if (!SG->GetPanelPath(PANEL_SOURCE, Root, REN_MAX_NAME, NULL, NULL) || !SalPathFitsU8(Root, SAL_PATHFIT_EXTENDED))
     {
         Root[0] = 0;
         RootLen = 0;
@@ -1248,7 +1249,7 @@ void CRenamerDialog::ReloadSourceFiles()
     EnableWindow(HWindow, FALSE);
 
     BOOL success = TRUE;
-    strcpy(pathBuf, Root); // Root has fewer than MAX_PATH bytes
+    strcpy(pathBuf, Root); // both REN_MAX_NAME bytes (feature 529)
     SkipAllLongNames = FALSE;
     SkipAllBadDirs = FALSE;
     TRACE_I("start reading files");
@@ -1283,7 +1284,7 @@ void CRenamerDialog::ReloadSourceFiles()
                     pathBuf[2] = '\\';
                     pathBuf[3] = 0;
                 }
-                success = LoadSubdir(pathBuf, item->Name, 1);
+                success = LoadSubdir(pathBuf, item->Name);
             }
             else // its folder does not fit the buffer: refused as LoadSubdir refuses a long path
             {
@@ -1391,73 +1392,123 @@ void CRenamerDialog::ReloadSourceFiles()
     SetWait(FALSE);
 }
 
-// feature 282: the levels "Include subdirectories" descends below the selected folder - the path is
-// no longer bounded by 260 bytes (~130 levels) but by the longest path (~16,000 levels of "a\"),
-// far past the thread's stack; a deeper folder is refused as a too long path (Skip / Skip all /
-// Cancel), never a crash. A level's frame is small: its find data and name are on the heap.
-#define REN_MAX_DEPTH 1024
-
-BOOL CRenamerDialog::LoadSubdir(char* path, const char* subdir, int depth)
+// feature 529: "Include subdirectories" walks the tree in a loop over a heap stack of open folders
+// (standing rule 528: 4,000 nested folders overflowed the stack of 282's recursion), with no depth
+// limit: a folder is refused as a too long path (Skip / Skip all / Cancel) only when its path does
+// not fit what Windows accepts (32,767 UTF-16 units in the long form, SalPathJoinFitsU8).
+struct CRenWalkLevel
 {
-    CALL_STACK_MESSAGE3("CRenamerDialog::LoadSubdir(, %s, %d)", subdir, depth);
-    // feature 282: 'path' holds REN_MAX_NAME bytes (it was MAX_PATH: refused at 260 bytes)
-    BOOL b = depth <= REN_MAX_DEPTH && SG->SalPathAppend(path, subdir, REN_MAX_NAME);
-    if (!b || !SG->SalPathAppend(path, "*.*", REN_MAX_NAME))
-    {
-        if (b)
-            SG->CutDirectory(path); // trim the subdirectory portion
-        BOOL skip;
-        FileError(HWindow, subdir, IDS_TOOLONGPATH, FALSE,
-                  &skip, &SkipAllLongNames, IDS_ERROR);
-        return skip;
-    }
+    HANDLE Find; // the folder's listing, open while the walk is inside it
+    int PathLen; // bytes of the folder's path in the walk's path buffer
+};
 
-    // 'path' is UTF-8 since plugin interface 104 -> enumerate via the W API
-    struct CLevel
+struct CRenWalkState
+{
+    WIN32_FIND_DATAW Fd;         // the entry being processed (of the innermost open folder)
+    char FileName[3 * MAX_PATH]; // Fd.cFileName in UTF-8 (a component: 255 units)
+    CRenWalkLevel* Levels;       // the open folders, outermost first
+    int Count;
+    int Capacity;
+
+    CRenWalkState() : Levels(NULL), Count(0), Capacity(0) {}
+    ~CRenWalkState()
     {
-        WIN32_FIND_DATAW Fd;
-        char FileName[3 * MAX_PATH]; // fd.cFileName converted to UTF-8 (a component: 255 units)
-    };
-    CLevel* level = (CLevel*)malloc(sizeof(CLevel));
-    if (level == NULL)
+        for (int i = 0; i < Count; i++)
+            FindClose(Levels[i].Find);
+        free(Levels);
+    }
+    BOOL Push(HANDLE find, int pathLen)
     {
-        SG->CutDirectory(path); // trim the *.* wildcard
-        SG->CutDirectory(path); // trim the subdirectory portion
+        if (Count == Capacity)
+        {
+            int capacity = Capacity == 0 ? 64 : 2 * Capacity;
+            CRenWalkLevel* levels = (CRenWalkLevel*)realloc(Levels, capacity * sizeof(CRenWalkLevel));
+            if (levels == NULL)
+                return FALSE;
+            Levels = levels;
+            Capacity = capacity;
+        }
+        Levels[Count].Find = find;
+        Levels[Count].PathLen = pathLen;
+        Count++;
+        return TRUE;
+    }
+};
+
+BOOL CRenamerDialog::LoadSubdir(char* path, const char* subdir)
+{
+    CALL_STACK_MESSAGE2("CRenamerDialog::LoadSubdir(, %s)", subdir);
+    // 'path' holds REN_MAX_NAME bytes (enough for any path Windows accepts); it is the folder that
+    // holds 'subdir' and is restored before returning
+    int basePathLen = (int)strlen(path);
+    CRenWalkState* walk = new CRenWalkState;
+    if (walk == NULL)
+    {
         Error(IDS_LOWMEM);
         return FALSE;
     }
-    struct CFreeLevel
+    struct CFreeWalk
     {
-        CLevel* P;
-        ~CFreeLevel() { free(P); }
-    } freeLevel = {level};
-    WIN32_FIND_DATAW& fd = level->Fd;
-    char* fileName = level->FileName;
-    HANDLE hFind;
+        CRenWalkState* P;
+        ~CFreeWalk() { delete P; }
+    } freeWalk = {walk};
+    WIN32_FIND_DATAW& fd = walk->Fd;
+    char* fileName = walk->FileName;
 
-    for (;;)
+    // opens the folder 'name' inside 'path' and pushes it (its first entry is in 'fd'):
+    // 1 = opened, 0 = skipped (refused or unreadable, the user chose Skip), -1 = cancel the walk
+    auto openLevel = [&](const char* name) -> int
     {
-        WCHAR* wPath = SplU8ToWExtAlloc(path);
-        hFind = wPath != NULL ? FindFirstFileW(wPath, &fd) : INVALID_HANDLE_VALUE;
-        free(wPath);
-        if (hFind != INVALID_HANDLE_VALUE)
-            break;
-        BOOL skip;
-        if (!FileError(HWindow, path, IDS_ERRREADDIR, TRUE,
-                       &skip, &SkipAllBadDirs, IDS_ERROR))
+        int parentLen = (int)strlen(path);
+        BOOL appended = SG->SalPathAppend(path, name, REN_MAX_NAME);
+        if (!appended || !SalPathJoinFitsU8(path, "*.*") || !SG->SalPathAppend(path, "*.*", REN_MAX_NAME))
         {
-            SG->CutDirectory(path); // trim the *.* wildcard
-            SG->CutDirectory(path); // trim the subdirectory portion
-            return skip;
+            // the folder's whole path when the buffer holds it (it only does not fit the system's limit)
+            BOOL skip;
+            FileError(HWindow, appended ? path : name, IDS_TOOLONGPATH, FALSE, &skip, &SkipAllLongNames, IDS_ERROR);
+            path[parentLen] = 0;
+            return skip ? 0 : -1;
         }
+        HANDLE hFind;
+        for (;;)
+        {
+            WCHAR* wPath = SplU8ToWExtAlloc(path);
+            hFind = wPath != NULL ? FindFirstFileW(wPath, &fd) : INVALID_HANDLE_VALUE;
+            free(wPath);
+            if (hFind != INVALID_HANDLE_VALUE)
+                break;
+            BOOL skip;
+            if (!FileError(HWindow, path, IDS_ERRREADDIR, TRUE, &skip, &SkipAllBadDirs, IDS_ERROR))
+            {
+                path[parentLen] = 0;
+                return skip ? 0 : -1;
+            }
+        }
+        SG->CutDirectory(path); // trim the *.* wildcard
+        if (!walk->Push(hFind, (int)strlen(path)))
+        {
+            FindClose(hFind);
+            path[parentLen] = 0;
+            Error(IDS_LOWMEM);
+            return -1;
+        }
+        return 1;
+    };
+
+    int opened = openLevel(subdir);
+    if (opened <= 0)
+    {
+        path[basePathLen] = 0;
+        return opened == 0;
     }
 
-    SG->CutDirectory(path); // trim the *.* wildcard
-
-    int pathLen = (int)strlen(path);
-    BOOL more = TRUE, ret = TRUE;
-    do
+    BOOL ret = TRUE;
+    while (walk->Count > 0)
     {
+        // 'fd' is the current entry of the innermost open folder, 'path' that folder
+        int pathLen = walk->Levels[walk->Count - 1].PathLen;
+        path[pathLen] = 0;
+
         // check for ESC
         if ((GetAsyncKeyState(VK_ESCAPE) & 0x8001) &&
             GetForegroundWindow() == HWindow)
@@ -1496,11 +1547,12 @@ BOOL CRenamerDialog::LoadSubdir(char* path, const char* subdir, int depth)
             Preview->SetItemCount(0, 0, 3);
         }
 
-        if (SplWToU8(fd.cFileName, fileName, (int)sizeof(level->FileName)) == 0)
+        if (SplWToU8(fd.cFileName, fileName, (int)sizeof(walk->FileName)) == 0)
             fileName[0] = 0; // name we cannot represent in UTF-8 (should not happen)
 
         if (fileName[0] != 0 && strcmp(fileName, ".") && strcmp(fileName, ".."))
         {
+            CSourceFile* item = NULL;
             if ((fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) &&
                 SalListedDirIsLink(fd.dwFileAttributes, TRUE, fd.dwReserved0))
             {
@@ -1510,31 +1562,18 @@ BOOL CRenamerDialog::LoadSubdir(char* path, const char* subdir, int depth)
                 // its name matched against the mask as a selected folder's (AgreeMasks with no
                 // extension given takes it from the name: "j.txt" matches "*.txt")
                 if (SalMaskGroup->AgreeMasks(fileName, NULL))
-                {
-                    CSourceFile* item = new CSourceFile(fd, fileName, path, pathLen, TRUE);
-                    if (item->NameLen < MAX_PATH)
-                        SourceFiles.Add(item);
-                    else
-                    {
-                        BOOL skip;
-                        FileError(HWindow, item->FullName, IDS_TOOLONGPATH, FALSE,
-                                  &skip, &SkipAllLongNames, IDS_ERROR);
-                        delete item;
-                        if (!skip)
-                        {
-                            ret = FALSE;
-                            break;
-                        }
-                    }
-                }
+                    item = new CSourceFile(fd, fileName, path, pathLen, TRUE);
             }
             else if (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)
             {
-                if (!LoadSubdir(path, fileName, depth + 1))
+                int r = openLevel(fileName);
+                if (r < 0)
                 {
                     ret = FALSE;
                     break;
                 }
+                if (r > 0)
+                    continue; // 'fd' holds the first entry of the folder just opened
             }
             else
             {
@@ -1545,41 +1584,63 @@ BOOL CRenamerDialog::LoadSubdir(char* path, const char* subdir, int depth)
                     ext++;
 
                 if (SalMaskGroup->AgreeMasks(fileName, ext))
+                    item = new CSourceFile(fd, fileName, path, pathLen);
+            }
+            if (item != NULL)
+            {
+                // feature 529: the limit Windows sets (the item was listed, so it nearly always fits)
+                if (item->FullName != NULL && SalPathFitsU8(item->FullName, SAL_PATHFIT_EXTENDED))
+                    SourceFiles.Add(item);
+                else
                 {
-                    CSourceFile* item = new CSourceFile(fd, fileName, path, pathLen);
-                    if (item->NameLen < REN_MAX_NAME) // feature 282: the limit of a selected item (was MAX_PATH)
-                        SourceFiles.Add(item);
-                    else
+                    BOOL skip;
+                    FileError(HWindow, item->FullName != NULL ? item->FullName : fileName, IDS_TOOLONGPATH, FALSE,
+                              &skip, &SkipAllLongNames, IDS_ERROR);
+                    delete item;
+                    if (!skip)
                     {
-                        BOOL skip;
-                        FileError(HWindow, item->FullName, IDS_TOOLONGPATH, FALSE,
-                                  &skip, &SkipAllLongNames, IDS_ERROR);
-                        delete item;
-                        if (!skip)
-                        {
-                            ret = FALSE;
-                            break;
-                        }
+                        ret = FALSE;
+                        break;
                     }
                 }
             }
         }
 
-        while (!FindNextFileW(hFind, &fd))
+        // the next entry: of this folder, or of the folders around it once it is listed whole
+        BOOL cancel = FALSE;
+        while (walk->Count > 0)
         {
-            if (GetLastError() == ERROR_NO_MORE_FILES ||
-                !FileError(HWindow, path, IDS_ERRREADDIR, TRUE,
-                           &ret, &SkipAllBadDirs, IDS_ERROR))
+            CRenWalkLevel& level = walk->Levels[walk->Count - 1];
+            path[level.PathLen] = 0;
+            BOOL more = TRUE;
+            while (!FindNextFileW(level.Find, &fd))
             {
-                more = FALSE;
-                break;
+                BOOL skip = TRUE;
+                if (GetLastError() == ERROR_NO_MORE_FILES ||
+                    !FileError(HWindow, path, IDS_ERRREADDIR, TRUE,
+                               &skip, &SkipAllBadDirs, IDS_ERROR))
+                {
+                    if (!skip)
+                        cancel = TRUE;
+                    more = FALSE;
+                    break;
+                }
             }
+            if (more)
+                break;
+            FindClose(level.Find);
+            walk->Count--;
+            if (cancel)
+                break;
         }
-    } while (more);
+        if (cancel)
+        {
+            ret = FALSE;
+            break;
+        }
+    }
 
-    FindClose(hFind);
-    SG->CutDirectory(path); // trim the subdirectory portion
-
+    path[basePathLen] = 0; // the folder that holds 'subdir' again
     return ret;
 }
 
@@ -1621,6 +1682,7 @@ BOOL CRenamerDialog::ReloadManualModeEdit()
     buf.Get()[size] = 0;
 
     SetWindowTextU8(ManualEdit->HWindow, buf.Get()); // feature 104: the UTF-8 names as UTF-16 (WM_SETTEXT A showed them as mojibake)
+    ManualLines.Invalidate();                        // feature 529: WM_SETTEXT of a multi-line edit sends no EN_CHANGE
 
     return TRUE;
 }
@@ -1726,16 +1788,17 @@ void CRenamerDialog::Validate(CTransferInfo& ti)
 
     if (ManualMode)
     {
-        // ignore empty lines at the end
-        int lines = (int)SendMessage(ManualEdit->HWindow, EM_GETLINECOUNT, 0, 0);
-        while (lines > 0)
+        // feature 529: the real lines (a line longer than 1,024 units wraps into display lines);
+        // read again here - the rename takes its names from this reading
+        ManualLines.Invalidate();
+        if (!ManualLines.Load(ManualEdit->HWindow))
         {
-            int index = (int)SendMessage(ManualEdit->HWindow, EM_LINEINDEX, lines - 1, 0);
-            if (SendMessage(ManualEdit->HWindow, EM_LINELENGTH, index, 0) <= 0)
-                lines--;
-            else
-                break;
+            Error(IDS_LOWMEM);
+            ti.ErrorOn(IDE_MANUAL);
+            return;
         }
+        // ignore empty lines at the end
+        int lines = ManualLines.GetCountWithoutTrailingEmpty();
         if (lines != SourceFiles.Count)
         {
             SG->SalMessageBox(HWindow, LoadStr(IDS_BADLINECOUNT), LoadStr(IDS_ERROR),
@@ -1752,19 +1815,21 @@ void CRenamerDialog::Transfer(CTransferInfo& ti)
     if (TransferDontSaveHistory)
     {
         ti.EditLine(IDC_MASK, Mask, MAX_GROUPMASK);
-        ti.EditLine(IDC_NEWNAME, RenamerOptions.NewName, 2 * MAX_PATH);
-        ti.EditLine(IDC_SEARCH, RenamerOptions.SearchFor, 2 * MAX_PATH);
-        ti.EditLine(IDC_REPLACE, RenamerOptions.ReplaceWith, MAX_PATH);
+        // feature 529: the patterns up to 32,767 UTF-16 units (REN_MAX_PATTERN bytes)
+        ti.EditLine(IDC_NEWNAME, RenamerOptions.NewName, REN_MAX_PATTERN);
+        ti.EditLine(IDC_SEARCH, RenamerOptions.SearchFor, REN_MAX_PATTERN);
+        ti.EditLine(IDC_REPLACE, RenamerOptions.ReplaceWith, REN_MAX_PATTERN);
     }
     else
     {
         HistoryComboBox(ti, IDC_MASK, Mask, MAX_GROUPMASK, MAX_HISTORY_ENTRIES, MaskHistory);
+        // feature 529: the patterns up to 32,767 UTF-16 units (REN_MAX_PATTERN bytes)
         HistoryComboBox(ti, IDC_NEWNAME, RenamerOptions.NewName,
-                        2 * MAX_PATH, MAX_HISTORY_ENTRIES, NewNameHistory);
+                        REN_MAX_PATTERN, MAX_HISTORY_ENTRIES, NewNameHistory);
         HistoryComboBox(ti, IDC_SEARCH, RenamerOptions.SearchFor,
-                        2 * MAX_PATH, MAX_HISTORY_ENTRIES, SearchHistory);
+                        REN_MAX_PATTERN, MAX_HISTORY_ENTRIES, SearchHistory);
         HistoryComboBox(ti, IDC_REPLACE, RenamerOptions.ReplaceWith,
-                        MAX_PATH, MAX_HISTORY_ENTRIES, ReplaceHistory);
+                        REN_MAX_PATTERN, MAX_HISTORY_ENTRIES, ReplaceHistory);
     }
     ti.CheckBox(IDC_SUBDIRS, Subdirs);
     ti.CheckBox(IDC_CASESENSITIVE, RenamerOptions.CaseSensitive);
@@ -1973,7 +2038,10 @@ CRenamerDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         case IDE_MANUAL:
         {
             if (HIWORD(wParam) == EN_CHANGE)
+            {
+                ManualLines.Invalidate(); // feature 529
                 Preview->SetDirty();
+            }
             break;
         }
 
@@ -2366,8 +2434,9 @@ CRenamerDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
     case WM_USER_CARETMOVE:
     {
+        // feature 529: the real line of the caret (a long line wraps into several display lines)
         int i = (int)SendMessage(ManualEdit->HWindow, EM_LINEINDEX, -1, 0);
-        i = (int)SendMessage(ManualEdit->HWindow, EM_LINEFROMCHAR, i, 0);
+        i = ManualLines.Load(ManualEdit->HWindow) ? ManualLines.GetLineFromChar(i) : 0;
         TRACE_I("I = " << i);
         int count = ListView_GetItemCount(Preview->HWindow);
         if (i >= count)

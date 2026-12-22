@@ -16,9 +16,10 @@
       sub-long-file  a folder "sub" holding "L.txt", "Include subdirectories" (IDC_SUBDIRS 102)
                      ticked: PASS = no box on loading, 1 preview row, renamed to sub\a.txt
       sub-long-dir   a folder "L" holding "x.txt", subdirectories ticked: PASS = L\y.txt
-      deep-guard     a folder "top" holding 1030 nested folders "d", subdirectories ticked: PASS =
-                     the existing "too long path" refusal on loading, no crash, nothing renamed
-      deep-ok        the same with 1020 levels (inside the guard): listed and renamed at the bottom
+      deep-guard     feature 529: a folder "top" holding 4,100 nested folders "d" (282 refused past 1,024
+                     levels; 4,000 overflowed a recursion's stack, rule 528), subdirectories ticked:
+                     PASS = listed and renamed at the bottom, no box, no crash
+      deep-ok        the same with 1020 levels: listed and renamed at the bottom
       over-max       review 1: "top" with 100 nested folders of 200 "a", relative-path mode, New name
                      "$(RelativePath)$(RelativePath)$(Name)" (~40,200 units - past the longest path):
                      PASS = "Expanded string is too large", no folder made, x.txt kept
@@ -29,7 +30,8 @@
                      relative-path mode, New name $(OriginalName), regular expression (a|\\)*x -> y:
                      PASS = no crash; renamed or refused with a box; x.txt in the tree or renamed (one file)
       man-wrap       282 review 2 MUST 2: x.txt, y.txt; manual mode, ONE real line of 1,032 units (it wraps
-                     into two display lines): PASS = refused "lines must match", both kept
+                     into two display lines): PASS = refused "lines must match" (one real line for two
+                     files - 282 read it as two names), both kept
       man-long       manual mode, two real lines, the first 1,212 units (six folders of 200 "b" + "cc.txt"),
                      relative-path mode: PASS = x.txt there whole, y.txt -> y2.txt
       pat-long       New name of 200 CJK letters + ".txt" (604 bytes; the field held 519): PASS = renamed
@@ -393,10 +395,11 @@ function Run-RenCases {
            Check = { $n = List-Tree $d; @(($n -ceq $want), (Short-L $n)) }.GetNewClosure() }
     }
     Run-Ren 'deep-guard' {
-        # 1030 folders "d" below "top": deeper than the listing's guard (1024 levels) - refused, never a crash
-        $d = $Root + '\deep-guard'; $bottom = $d + '\top' + ('\d' * 1030); NewDir $bottom; Put "$bottom\x.txt" 'DG'
-        @{ Folder = $d; Source = 'top'; SourceIsDir = $true; Subdirs = $true; NewName = 'z.txt'; Answers = @(2, 7); Want = 'too long path'; Rows = 1
-           Check = { $lp = '\\?\'; $ok = [IO.File]::Exists($lp + $bottom + '\x.txt') -and [IO.Directory]::Exists($lp + $d + '\top'); @($ok, ('the bottom file in place, "top" kept: ' + $ok)) }.GetNewClosure() }
+        # feature 529: 4,100 folders "d" below "top" - the walk is a loop (no depth guard, rule 528): listed and
+        # renamed at the bottom (282 refused past 1,024 levels; before that a recursion overflowed the stack)
+        $d = $Root + '\deep-guard'; $bottom = $d + '\top' + ('\d' * 4100); NewDir $bottom; Put "$bottom\x.txt" 'DG'
+        @{ Folder = $d; Source = 'top'; SourceIsDir = $true; Subdirs = $true; NewName = 'z.txt'; PreviewNew = 'z.txt'; Answers = @(6, 1); Want = $null; Rows = 1
+           Check = { $lp = '\\?\'; $ok = [IO.File]::Exists($lp + $bottom + '\z.txt') -and -not [IO.File]::Exists($lp + $bottom + '\x.txt'); @($ok, ('renamed at the bottom to z.txt: ' + $ok)) }.GetNewClosure() }
     }
     Run-Ren 'deep-ok' {
         # 1020 folders "d" below "top": inside the guard - listed and renamed (the stack holds that deep)
@@ -431,7 +434,7 @@ function Run-RenCases {
         # names (x.txt renamed to a cut name, y.txt to "tail.txt")
         $d = $Root + '\man-wrap'; NewDir $d; Put "$d\x.txt" 'MX'; Put "$d\y.txt" 'MY'
         $line = ((('b' * 200) + '\') * 5) + ('c' * 19) + 'tail.txt'
-        @{ Folder = $d; Source = 'x.txt'; Also = 'y.txt'; NewName = $line; Manual = $true; RelPath = $true; Answers = @(2, 7, 1); AnyBox = $true; Rows = 2
+        @{ Folder = $d; Source = 'x.txt'; Also = 'y.txt'; NewName = $line; Manual = $true; RelPath = $true; Answers = @(2, 7, 1); Want = 'must match'; Rows = 2
            Check = { $n = List-Tree $d; @(($n -ceq 'x.txt=MX,y.txt=MY'), $n) }.GetNewClosure() }
     }
     Run-Ren 'man-long' {

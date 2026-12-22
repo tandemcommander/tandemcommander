@@ -1596,8 +1596,13 @@ BOOL CRegExp::RegExec(char* string, int length, int offset, BOOL separateThread)
     __except (GetExceptionCode() == EXCEPTION_STACK_OVERFLOW)
     {
         State = reeStackOverflow;
-        return FALSE;
     }
+    // feature 529: the guard page of the stack is restored once the stack is unwound (after the
+    // handler, as the CRT requires); without it the next overflow ended the program (282's review 2:
+    // a regular expression over a long new name)
+    if (State == reeStackOverflow && !_resetstkoflw())
+        TRACE_E("CRegExp::RegExec(): _resetstkoflw() failed");
+    return FALSE;
 }
 
 DWORD WINAPI
