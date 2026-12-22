@@ -3110,7 +3110,8 @@ void LoadIconOvrlsInfo(const char* root)
     }
 }
 
-BOOL CMainWindow::LoadConfig(BOOL importingOldConfig, const CCommandLineParams* cmdLineParams)
+BOOL CMainWindow::LoadConfig(BOOL importingOldConfig, const CCommandLineParams* cmdLineParams,
+                             const CCommandLinePanelPaths* cmdLinePaths)
 {
     CALL_STACK_MESSAGE2("CMainWindow::LoadConfig(%d)", importingOldConfig);
     if (SALAMANDER_ROOT_REG == NULL)
@@ -4753,9 +4754,13 @@ BOOL CMainWindow::LoadConfig(BOOL importingOldConfig, const CCommandLineParams* 
         BOOL rightPanelPathSet = FALSE;
         if (ret && cmdLineParams != NULL)
         {
-            if (cmdLineParams->LeftPath[0] == 0 && cmdLineParams->RightPath[0] == 0 && cmdLineParams->ActivePath[0] != 0)
+            // feature 524: the paths whole (the fixed fields hold only what fits 519 bytes)
+            const char* cmdLeft = CmdLinePanelPath(cmdLineParams->LeftPath, cmdLinePaths != NULL ? cmdLinePaths->Left : NULL);
+            const char* cmdRight = CmdLinePanelPath(cmdLineParams->RightPath, cmdLinePaths != NULL ? cmdLinePaths->Right : NULL);
+            const char* cmdActive = CmdLinePanelPath(cmdLineParams->ActivePath, cmdLinePaths != NULL ? cmdLinePaths->Active : NULL);
+            if (cmdLeft[0] == 0 && cmdRight[0] == 0 && cmdActive[0] != 0)
             {
-                if (GetActivePanel()->ChangeDirLite(cmdLineParams->ActivePath)) // no point in combining this with left/right panel settings
+                if (GetActivePanel()->ChangeDirLite(cmdActive)) // no point in combining this with left/right panel settings
                 {
                     if (rightPanelFocused)
                         rightPanelPathSet = TRUE;
@@ -4768,17 +4773,17 @@ BOOL CMainWindow::LoadConfig(BOOL importingOldConfig, const CCommandLineParams* 
             }
             else
             {
-                if (cmdLineParams->LeftPath[0] != 0)
+                if (cmdLeft[0] != 0)
                 {
-                    if (LeftPanel->ChangeDirLite(cmdLineParams->LeftPath))
+                    if (LeftPanel->ChangeDirLite(cmdLeft))
                     {
                         leftPanelPathSet = TRUE;
                         LeftPanel->RefreshVisibleItemsArray(); // see "RefreshVisibleItemsArray" comment below
                     }
                 }
-                if (cmdLineParams->RightPath[0] != 0)
+                if (cmdRight[0] != 0)
                 {
-                    if (RightPanel->ChangeDirLite(cmdLineParams->RightPath))
+                    if (RightPanel->ChangeDirLite(cmdRight))
                         rightPanelPathSet = TRUE;
                 }
             }

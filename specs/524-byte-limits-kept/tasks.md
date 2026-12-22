@@ -26,11 +26,11 @@
 
 **Independent test**: probe rows CMDL-L600, CMDL-HANDOVER-600, CMDL-HANDOVER-SHORT.
 
-- [ ] T009 [US2] Append the long-path fields to `CCommandLineParams`, rename `Reserved1` to `Capabilities` in `src/tasklist.h` per `contracts/command-line-handover.md`
-- [ ] T010 [US2] In-process heap paths (`CCommandLinePanelPaths`): parsing in `src/salamdr1.cpp`, use at start-up in `src/mainwnd2.cpp` and in `ApplyCommandLineParams` (`src/mainwnd3.cpp`), the main loop copy in `src/salamdr1.cpp`
-- [ ] T011 [US2] Requester and receiver of the hand-over in `src/tasklist.cpp` (capability, mapping, duplicate, refusal for an older receiver with a message)
-- [ ] T012 [US2] `-c` refuses a path that does not fit instead of cutting it (`src/salamdr1.cpp`)
-- [ ] T013 [US2] Probe rows CMDL-* in `probe/pr524_probe.ps1`
+- [X] T009 [US2] Append the long-path fields to `CCommandLineParams`, rename `Reserved1` to `Capabilities` in `src/tasklist.h` per `contracts/command-line-handover.md`
+- [X] T010 [US2] In-process heap paths (`CCommandLinePanelPaths`): parsing in `src/salamdr1.cpp`, use at start-up in `src/mainwnd2.cpp` and in `ApplyCommandLineParams` (`src/mainwnd3.cpp`), the main loop copy in `src/salamdr1.cpp`
+- [X] T011 [US2] Requester and receiver of the hand-over in `src/tasklist.cpp` (capability, mapping, duplicate, refusal for an older receiver with a message)
+- [X] T012 [US2] `-c` refuses a path that does not fit instead of cutting it (`src/salamdr1.cpp`)
+- [X] T013 [US2] Probe rows CMDL-* in `probe/pr524_probe.ps1`
 
 ## Phase 5: User Story 3 - Hot paths (P2)
 

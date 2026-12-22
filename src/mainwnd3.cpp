@@ -1553,7 +1553,8 @@ void CMainWindow::SafeHandleMenuChngDrvMsg2(UINT uMsg, WPARAM wParam, LPARAM lPa
     }
 }
 
-void CMainWindow::ApplyCommandLineParams(const CCommandLineParams* cmdLineParams, BOOL setActivePanelAndPanelPaths)
+void CMainWindow::ApplyCommandLineParams(const CCommandLineParams* cmdLineParams, const CCommandLinePanelPaths* paths,
+                                         BOOL setActivePanelAndPanelPaths)
 {
     if (setActivePanelAndPanelPaths)
     {
@@ -1564,14 +1565,18 @@ void CMainWindow::ApplyCommandLineParams(const CCommandLineParams* cmdLineParams
             ChangePanel(FALSE);
         }
         // then we can set the path in the active panel
-        if (cmdLineParams->LeftPath[0] == 0 && cmdLineParams->RightPath[0] == 0 && cmdLineParams->ActivePath[0] != 0)
-            GetActivePanel()->ChangeDir(cmdLineParams->ActivePath); // makes no sense to combine with setting the left/right panel
+        // feature 524: the paths whole (the fixed fields hold only what fits 519 bytes)
+        const char* leftPath = CmdLinePanelPath(cmdLineParams->LeftPath, paths != NULL ? paths->Left : NULL);
+        const char* rightPath = CmdLinePanelPath(cmdLineParams->RightPath, paths != NULL ? paths->Right : NULL);
+        const char* activePath = CmdLinePanelPath(cmdLineParams->ActivePath, paths != NULL ? paths->Active : NULL);
+        if (leftPath[0] == 0 && rightPath[0] == 0 && activePath[0] != 0)
+            GetActivePanel()->ChangeDir(activePath); // makes no sense to combine with setting the left/right panel
         else
         {
-            if (cmdLineParams->LeftPath[0] != 0)
-                LeftPanel->ChangeDir(cmdLineParams->LeftPath);
-            if (cmdLineParams->RightPath[0] != 0)
-                RightPanel->ChangeDir(cmdLineParams->RightPath);
+            if (leftPath[0] != 0)
+                LeftPanel->ChangeDir(leftPath);
+            if (rightPath[0] != 0)
+                RightPanel->ChangeDir(rightPath);
         }
     }
 
@@ -3742,7 +3747,7 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
                 if (ret == IDCANCEL)
                 {
                     // navigate the user to the correct directory and focus the configuration file to make it easier
-                    char path[MAX_PATH];
+                    char path[sizeof(ConfigurationName)]; // feature 524: as long as ConfigurationName
                     char* s = strrchr(ConfigurationName, '\\');
                     if (s != NULL)
                     {

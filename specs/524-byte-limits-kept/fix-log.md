@@ -90,3 +90,32 @@ Every END row PASS (no crash, no report); registry restored identical every run.
   error at the end of an enumeration had only OK (could not cancel); it asks the same now.
 - Probe (new build): CMP-A300, CMP-C300, CMP-E600 PASS (before FAIL "too long name"); new row CMP-SKIP
   (L\A denied listing by icacls) PASS: asked with Skip, B marked, the comparison completed.
+
+### T009-T013 - US2 `-L/-R/-A`, the hand-over, `-c`
+
+- `src/tasklist.h`: `CProcessListItem::Reserved1` -> `Capabilities` (= `TL_CAPS_LONG_CMDLINE_PATHS` in every
+  524 copy); `CCommandLineParams` + `LongPathsPID/Size/Mapping` (16 bytes at the end, `CProcessList` 29,876 ->
+  29,892 bytes); `TL_PROCESSLIST_SIZE_BEFORE_524`; `CCommandLinePanelPaths` (heap paths, in-process only);
+  `CmdLinePanelPath(field, whole)`.
+- `src/tasklist.cpp`: the view must hold the pre-524 size; `LongFieldsUsable` when it holds the new one too
+  (copies and writes of the new fields only then). Requester (`ActivateRunningInstance`): a path over 519
+  bytes goes into an unnamed mapping (`SalLongPathsBlockBuild`), `Version = 2`; a receiver without the
+  capability is not asked (`*refused`). Receiver (control thread): `ReceiveLongCmdLinePaths` duplicates the
+  mapping from the requester (`PROCESS_DUP_HANDLE`), maps it read-only, copies it to private memory, parses
+  it (`SalLongPathsBlockParse`), all before "processed"; any failure drops the paths (the fixed fields of a
+  long path are empty: that panel is not changed - never a cut path).
+- `src/salamdr2.cpp` `CheckOnlyOneInstance`: a refused hand-over shows `IDS_TOOLONGPATH` and ends the start.
+- `src/salamdr1.cpp`: the arguments buffer is as long as the command line (was 4,096 bytes); every -L/-R/-A
+  value is expanded into a `CSalMaxPathBuffer`, refused when a disk path does not fit `SAL_PATHFIT_EXTENDED`,
+  kept whole (`SetCmdLinePanelPath`) and in the fixed field only when it fits 519 bytes; the main loop takes
+  the received paths with the parameters (`Swap` under `CommandLineParamsCS`). `LoadConfig` (start-up,
+  `src/mainwnd2.cpp`) and `ApplyCommandLineParams` (`src/mainwnd3.cpp`) use the whole paths.
+- `-c` (finding on the way, severity 3): `ConfigurationName` is `3 * MAX_PATH` bytes; a full `-c` name over
+  259 units (or the buffer) is refused with `IDS_TOOLONGPATH` and the start ends with that one message (was
+  cut to 259 bytes and the cut name used); a relative name that does not fit stays unused as before.
+  `CM_SAVECONFIG`'s folder buffer grew with it (`char path[sizeof(ConfigurationName)]` - it copied up to
+  the last backslash of ConfigurationName into `MAX_PATH`).
+- Probe (new build, `-OldExe` = the build of `main`): CMDL-C600, CMDL-E600 PASS (before FAIL); HAND-SHORT,
+  HAND-C600 PASS (before FAIL); HAND-OLDRECV-C600 PASS (an older running copy is not asked: "too long", its
+  panel unchanged); HAND-OLDRECV-SHORT, HAND-OLDREQ-SHORT PASS (short paths both ways between versions);
+  CFGC-A300 PASS (before FAIL: the cut name was used, "file not found", the program started).

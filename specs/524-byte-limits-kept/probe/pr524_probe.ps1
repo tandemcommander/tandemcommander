@@ -38,7 +38,8 @@ param(
     [string]$Label,
     [string]$OutFile,
     [string[]]$Only,
-    [string]$SevenZip = 'C:\Program Files\7-Zip\7z.exe'
+    [string]$SevenZip = 'C:\Program Files\7-Zip\7z.exe',
+    [string]$OldExe   # a build before 524 (main): the HAND-OLD* rows run a mixed pair when given
 )
 $ErrorActionPreference = 'Stop'
 $Exe = (Resolve-Path -LiteralPath $Exe).Path
@@ -107,10 +108,11 @@ function Set-Box([IntPtr]$Dlg, [int]$CtlId, [int]$State) {
     return ([Res524]::SendR($b, 0x00F0, 0, 0, 5000) -eq $State)
 }
 function Hidden([string]$Path) { return (([IO.File]::GetAttributes($LP + $Path) -band [IO.FileAttributes]::Hidden) -ne 0) }
-function Start-Args([string[]]$a, [hashtable]$Env) {
+function Start-Args([string[]]$a, [hashtable]$Env, [string]$Program) {
+    if (-not $Program) { $Program = $Exe }
     $saved = @{}
     if ($Env) { foreach ($k in $Env.Keys) { $saved[$k] = [Environment]::GetEnvironmentVariable($k); [Environment]::SetEnvironmentVariable($k, $Env[$k]) } }
-    try { $p = Start-Process -FilePath $Exe -ArgumentList $a -PassThru }
+    try { $p = Start-Process -FilePath $Program -ArgumentList $a -PassThru }
     finally { if ($Env) { foreach ($k in $Env.Keys) { [Environment]::SetEnvironmentVariable($k, $saved[$k]) } } }
     [void]$Started.Add($p.Id); [void]$p.Handle; $script:Procs[$p.Id] = $p
     $script:RowId = $p.Id
@@ -240,22 +242,67 @@ function Cmdl-Row([string]$kind, [int]$units) {
         Row $Case 'RUN' (V ((Same-Loc $loc $f) -and -not $script:StartMsgs.Count)) ("-l folder {0} units / {1} bytes; panel: {2}; at the start: {3}; windows: {4}" -f $f.Length, (U8Len $f), (Desc-Loc $loc $f), (Tail $pre 120), (Msgs $r))
     }
 }
-function Hand-Row([string]$Case, [string]$f) {
+# a running copy ($Receiver) and a second start "-o -l <f>" ($Requester). 'opened': the first copy shows
+# $f whole and the second start ends without a window; 'refused': the second start says "too long",
+# ends after OK, and the first copy keeps its folder (an older receiver must never get a cut path)
+function Hand-Row([string]$Case, [string]$f, [string]$Receiver, [string]$Requester, [string]$Expect = 'opened') {
+    if (-not $Receiver) { $Receiver = $Exe }
+    if (-not $Requester) { $Requester = $Exe }
     Run-Row $Case {
-        $id = Start-LR $StartDir $StartDir; $script:RowId = $id
+        $id = Start-Args @('-t', 'T524', '-l', ('"{0}"' -f $StartDir), '-r', ('"{0}"' -f $StartDir), '-p', '1') $null $Receiver; $script:RowId = $id
         [void](Serve $id 5)
-        $p2 = Start-Process -FilePath $Exe -ArgumentList @('-o', '-l', ('"{0}"' -f $f)) -PassThru
+        $p2 = Start-Process -FilePath $Requester -ArgumentList @('-o', '-l', ('"{0}"' -f $f)) -PassThru
         [void]$Started.Add($p2.Id); [void]$p2.Handle; $script:Procs[$p2.Id] = $p2
-        $ended = $p2.WaitForExit(20000)
-        $msg2 = '-'
+        $msgs2 = New-Object System.Collections.ArrayList
+        $sw = [Diagnostics.Stopwatch]::StartNew()
+        while ($sw.Elapsed.TotalSeconds -lt 20 -and -not $p2.HasExited) {
+            foreach ($h in @(Get-Tops $p2.Id | Where-Object { [Drv098f]::Cls($_) -eq '#32770' -and [Drv098f]::IsWindowEnabled($_) })) {
+                Start-Sleep -Milliseconds 600
+                if (-not [Drv098f]::IsWindow($h)) { continue }
+                [void]$msgs2.Add((WinDesc $h)); Click-Ok $h; Start-Sleep -Milliseconds 400
+            }
+            Start-Sleep -Milliseconds 150
+        }
+        $ended = $p2.HasExited
         if (-not $ended) {
-            $w = @(Get-Tops $p2.Id | ForEach-Object { WinDesc $_ }); $msg2 = ($w -join ' || ')
+            $w = @(Get-Tops $p2.Id | ForEach-Object { WinDesc $_ }); [void]$msgs2.Add('still running: ' + ($w -join ' || '))
             Kill-Mine $p2.Id
         }
         Start-Sleep -Milliseconds 1500
         $r = Serve $id 10
         $loc = Get-Loc $id
-        Row $Case 'RUN' (V ($ended -and (Same-Loc $loc $f))) ("handed {0} units / {1} bytes; the second start ended {2} (windows {3}); first copy's panel: {4}; its windows: {5}" -f $f.Length, (U8Len $f), $ended, (Tail $msg2 120), (Desc-Loc $loc $f), (Msgs $r))
+        $m2 = $(if ($msgs2.Count) { $msgs2 -join ' || ' } else { 'none' })
+        if ($Expect -eq 'refused') { $ok = $ended -and ($m2 -match 'too long') -and (Same-Loc $loc $StartDir) }
+        else { $ok = $ended -and $msgs2.Count -eq 0 -and (Same-Loc $loc $f) }
+        Row $Case 'RUN' (V $ok) ("expect {0}; handed {1} units / {2} bytes; second start ended {3}, its windows: {4}; first copy's panel: {5}; its windows: {6}" -f $Expect, $f.Length, (U8Len $f), $ended, (Tail $m2 140), (Desc-Loc $loc $f), (Msgs $r))
+    }
+}
+
+# -c with a configuration file of 300 units: refused with "too long" (one message), nothing started -
+# never a cut name (before: cut to 259 bytes)
+function Cfgc-Row {
+    $Case = 'CFGC-A300'
+    Run-Row $Case {
+        $f = (Deep ($Root + '\CFGC') 'A' 290) + '\config.reg'
+        $p = Start-Process -FilePath $Exe -ArgumentList @('-c', ('"{0}"' -f $f)) -PassThru
+        [void]$Started.Add($p.Id); [void]$p.Handle; $script:Procs[$p.Id] = $p
+        $msgs = New-Object System.Collections.ArrayList
+        $main = $false
+        $sw = [Diagnostics.Stopwatch]::StartNew()
+        while ($sw.Elapsed.TotalSeconds -lt 20 -and -not $p.HasExited) {
+            if ((Get-Main $p.Id) -ne [IntPtr]::Zero) { $main = $true; break }
+            foreach ($h in @(Get-Tops $p.Id | Where-Object { [Drv098f]::Cls($_) -eq '#32770' -and [Drv098f]::IsWindowEnabled($_) })) {
+                Start-Sleep -Milliseconds 600
+                if (-not [Drv098f]::IsWindow($h)) { continue }
+                [void]$msgs.Add((WinDesc $h)); Click-Ok $h; Start-Sleep -Milliseconds 400
+            }
+            Start-Sleep -Milliseconds 150
+        }
+        $ended = $p.HasExited
+        if (-not $ended) { Kill-Mine $p.Id }
+        $m = $(if ($msgs.Count) { $msgs -join ' || ' } else { 'none' })
+        $ok = $ended -and -not $main -and $msgs.Count -eq 1 -and ($m -match 'too long')
+        Row $Case 'RUN' (V $ok) ("-c file {0} units; main window {1}; ended {2}; messages {3}: {4}" -f $f.Length, $main, $ended, $msgs.Count, (Tail $m 160))
     }
 }
 
@@ -552,6 +599,14 @@ try {
     Cmdl-Row 'E' 600
     if (Want 'HAND-SHORT') { Hand-Row 'HAND-SHORT' (Deep ($Root + '\HS') 'A' 40) }
     if (Want 'HAND-C600') { Hand-Row 'HAND-C600' (Deep ($Root + '\HC') 'C' 600) }
+    if ($OldExe) {
+        $OldExe = (Resolve-Path -LiteralPath $OldExe).Path
+        # mixed versions: an older receiver never gets a path it cannot hold; short paths keep working both ways
+        if (Want 'HAND-OLDRECV-C600') { Hand-Row 'HAND-OLDRECV-C600' (Deep ($Root + '\HO') 'C' 600) $OldExe $Exe 'refused' }
+        if (Want 'HAND-OLDRECV-SHORT') { Hand-Row 'HAND-OLDRECV-SHORT' (Deep ($Root + '\HOS') 'C' 100) $OldExe $Exe }
+        if (Want 'HAND-OLDREQ-SHORT') { Hand-Row 'HAND-OLDREQ-SHORT' (Deep ($Root + '\HQS') 'C' 100) $Exe $OldExe }
+    }
+    if (Want 'CFGC') { Cfgc-Row }
     Hot-Row 'C' 600
     Arc-Rows
     Um-Rows

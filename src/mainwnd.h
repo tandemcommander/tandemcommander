@@ -22,7 +22,8 @@ struct CSalUpdRelease; // feature 420 (salupdcheck.h)
 struct CSalUpdVersion; // feature 421 (salupdcheck.h)
 
 // if the user disallows multiple instances, just activate the previous one
-BOOL CheckOnlyOneInstance(const CCommandLineParams* cmdLineParams);
+struct CCommandLinePanelPaths;
+BOOL CheckOnlyOneInstance(const CCommandLineParams* cmdLineParams, const CCommandLinePanelPaths* paths);
 
 // sends the WM_USER_CFGCHANGED message to open internal viewer and find windows
 void BroadcastConfigChanged();
@@ -654,7 +655,9 @@ public:
     // feature 245: what the Configuration dialog refreshes after OK (shared with the settings
     // import); 'old' was captured before the in-memory configuration changed
     void RefreshAfterConfiguration(const CCfgRefreshState& old, BOOL viewTemplatesDirty);
-    BOOL LoadConfig(BOOL importingOldConfig, const CCommandLineParams* cmdLineParams);
+    // feature 524: 'cmdLinePaths' (may be NULL) are the -L/-R/-A paths whole
+    BOOL LoadConfig(BOOL importingOldConfig, const CCommandLineParams* cmdLineParams,
+                    const CCommandLinePanelPaths* cmdLinePaths = NULL);
     void SavePanelConfig(CFilesWindow* panel, HKEY hSalamander, const char* reg);
     void LoadPanelConfig(char* panelPath, CFilesWindow* panel, HKEY hSalamander, const char* reg);
     void DeleteOldConfigurations(BOOL* deleteConfigurations, BOOL autoImportConfig,
@@ -865,7 +868,9 @@ public:
 
     void SafeHandleMenuChngDrvMsg2(UINT uMsg, WPARAM wParam, LPARAM lParam, LRESULT* plResult);
 
-    void ApplyCommandLineParams(const CCommandLineParams* params, BOOL setActivePanelAndPanelPaths = TRUE);
+    // feature 524: 'paths' (may be NULL) are the -L/-R/-A paths whole
+    void ApplyCommandLineParams(const CCommandLineParams* params, const CCommandLinePanelPaths* paths,
+                                BOOL setActivePanelAndPanelPaths = TRUE);
 
     void LockUI(BOOL lock, HWND hToolWnd, const char* lockReason);
     BOOL HasLockedUI() { return LockedUI; }

@@ -12,6 +12,7 @@ extern "C"
 }
 #include "salshlib.h"
 #include "salipcobj.h" // feature 495
+#include "common/sallonglimits.h" // feature 524
 
 #pragma warning(disable : 4074)
 #pragma init_seg(compiler) // inicializaci provedeme co nejdrive
@@ -38,7 +39,59 @@ const char* LOADSAVE_REGISTRY_MUTEX_NAME = "TandemCommanderLoadSaveRegistry"; //
 
 CRITICAL_SECTION CommandLineParamsCS;
 CCommandLineParams CommandLineParams;
+CCommandLinePanelPaths CommandLinePanelPaths;
 HANDLE CommandLineParamsProcessed;
+
+// feature 524: reads the long -L/-R/-A paths of a hand-over from the requester's unnamed mapping
+// (contracts/command-line-handover.md): duplicated from the requester, mapped read-only, copied to
+// private memory before it is checked; FALSE on any failure (the paths are then dropped - never cut)
+static BOOL ReceiveLongCmdLinePaths(const CCommandLineParams& params, CCommandLinePanelPaths& out)
+{
+    out.Clear();
+    DWORD size = params.LongPathsSize;
+    if (params.LongPathsPID == 0 || size < 3 || size > SAL_LONGPATHS_MAX_BYTES)
+        return FALSE;
+    HANDLE requester = OpenProcess(PROCESS_DUP_HANDLE, FALSE, params.LongPathsPID);
+    if (requester == NULL)
+        return FALSE;
+    HANDLE mapping = NULL;
+    BOOL dup = DuplicateHandle(requester, (HANDLE)(ULONG_PTR)params.LongPathsMapping, GetCurrentProcess(),
+                               &mapping, FILE_MAP_READ, FALSE, 0);
+    CloseHandle(requester);
+    if (!dup || mapping == NULL)
+        return FALSE;
+    BOOL ok = FALSE;
+    const char* view = (const char*)MapViewOfFile(mapping, FILE_MAP_READ, 0, 0, size);
+    if (view != NULL)
+    {
+        char* copy = SalIpcViewTrusted(view, size) ? (char*)malloc(size) : NULL;
+        if (copy != NULL)
+        {
+            memcpy(copy, view, size); // the requester cannot change what is checked below
+            const char* parts[3];
+            if (SalLongPathsBlockParse(copy, size, parts))
+            {
+                ok = TRUE;
+                char** dest[3] = {&out.Left, &out.Right, &out.Active};
+                for (int i = 0; i < 3 && ok; i++)
+                {
+                    if (parts[i][0] != 0)
+                    {
+                        *dest[i] = DupStr(parts[i]);
+                        if (*dest[i] == NULL)
+                            ok = FALSE; // low memory
+                    }
+                }
+                if (!ok)
+                    out.Clear();
+            }
+            free(copy);
+        }
+        UnmapViewOfFile(view);
+    }
+    CloseHandle(mapping);
+    return ok;
+}
 
 // handle hlavniho okna (neni dobre z control threadu pristupovat na MainWindow, ktere se nam muze pod rukama nastavit na NULL)
 HWND HSafeMainWindow = NULL;
@@ -162,7 +215,9 @@ DWORD WINAPI FControlThread(void* param)
 
             // poridime si kopii zabraneho ProcessList
             CProcessList processList;
-            memcpy(&processList, tasklist->ProcessList, sizeof(CProcessList));
+            // feature 524: the LongPaths* fields only when the view holds them (else they stay zero)
+            memcpy(&processList, tasklist->ProcessList,
+                   tasklist->LongFieldsUsable ? sizeof(CProcessList) : TL_PROCESSLIST_SIZE_BEFORE_524);
             // a uvolnime sdilenou pamet
             ReleaseMutex(tasklist->FMOMutex);
             // feature 495: the command is carried out from this copy; its texts end inside their fields
@@ -206,10 +261,22 @@ DWORD WINAPI FControlThread(void* param)
 
             case TASKLIST_TODO_ACTIVATE:
             {
+                // feature 524: the long paths are read while the requester still waits (it keeps its
+                // mapping open until "processed"); a failure drops them - the panels with a long path
+                // stay as they are (their fixed fields are empty)
+                CCommandLinePanelPaths longPaths;
+                if (processList.CommandLineParams.Version == TL_CMDLINE_PARAMS_VERSION_LONGPATHS &&
+                    processList.CommandLineParams.LongPathsPID != 0)
+                {
+                    if (!ReceiveLongCmdLinePaths(processList.CommandLineParams, longPaths))
+                        TRACE_E("FControlThread: the long -L/-R/-A paths of the request could not be read");
+                }
+
                 // nakopirujeme ProcessList do globalni promenne CommandLineParams,
                 // kterou monitoruje hlavni thread pri vstupu od idle;
                 NOHANDLES(EnterCriticalSection(&CommandLineParamsCS));
                 memcpy(&CommandLineParams, &processList.CommandLineParams, sizeof(CCommandLineParams));
+                CommandLinePanelPaths.Swap(longPaths); // the previous request's paths are freed with 'longPaths'
                 ResetEvent(CommandLineParamsProcessed);
                 NOHANDLES(LeaveCriticalSection(&CommandLineParamsCS));
 
@@ -282,6 +349,7 @@ CTaskList::CTaskList()
     TerminateEvent = NULL;
     RearmEvent = NULL;
     ControlThread = NULL;
+    LongFieldsUsable = FALSE;
     // vnitrni synchronizace mezi ControlThread a hlavnim vlaknem
     NOHANDLES(InitializeCriticalSection(&CommandLineParamsCS));
     CommandLineParamsProcessed = NULL;
@@ -396,8 +464,11 @@ BOOL CTaskList::OpenProcessList()
             if (FMO != NULL && (created || SalIpcFoundObjectTrusted(FMO)))
             {
                 ProcessList = (CProcessList*)NOHANDLES(MapViewOfFile(FMO, FILE_MAP_WRITE, 0, 0, 0));
-                if (ProcessList != NULL && SalIpcViewTrusted(ProcessList, sizeof(CProcessList)))
+                // feature 524: the view must hold what every copy lays out; the LongPaths* fields appended
+                // by 524 are used only when it holds them too (a block of an older copy is page-sized)
+                if (ProcessList != NULL && SalIpcViewTrusted(ProcessList, TL_PROCESSLIST_SIZE_BEFORE_524))
                 {
+                    LongFieldsUsable = SalIpcViewTrusted(ProcessList, sizeof(CProcessList));
                     // aby na event bylo mozne volat SetEvent(), musi mit nahozeny EVENT_MODIFY_STATE, pro Wait* potrebuje SYNCHRONIZE
                     Event = NOHANDLES(CreateEventW(&sa, TRUE, FALSE, eventName));
                     BOOL eventOK = Event != NULL && (GetLastError() != ERROR_ALREADY_EXISTS || SalIpcFoundObjectTrusted(Event));
@@ -663,13 +734,56 @@ BOOL CTaskList::FireEvent(DWORD todo, DWORD pid, BOOL* timeouted)
     return FALSE;
 }
 
-BOOL CTaskList::ActivateRunningInstance(const CCommandLineParams* cmdLineParams, BOOL* timeouted)
+BOOL CTaskList::ActivateRunningInstance(const CCommandLineParams* cmdLineParams, const CCommandLinePanelPaths* paths,
+                                        BOOL* refused, BOOL* timeouted)
 {
     if (timeouted != NULL)
         *timeouted = FALSE;
+    if (refused != NULL)
+        *refused = FALSE;
 
     if (!OK)
         return FALSE;
+
+    // feature 524: a path over the fixed fields (519 bytes) goes in an unnamed mapping of ours, for a
+    // running copy that reads it (TL_CAPS_LONG_CMDLINE_PATHS); any other copy is not asked
+    BOOL needLong = paths != NULL && (!SalCmdLinePathFitsOlderCopy(paths->Left) || !SalCmdLinePathFitsOlderCopy(paths->Right) ||
+                                      !SalCmdLinePathFitsOlderCopy(paths->Active));
+    HANDLE longMapping = NULL;
+    DWORD longSize = 0;
+    if (needLong)
+    {
+        longSize = SalLongPathsBlockSize(paths->Left, paths->Right, paths->Active);
+        if (longSize != 0 && LongFieldsUsable)
+            longMapping = CreateFileMappingW(INVALID_HANDLE_VALUE, NULL, PAGE_READWRITE, 0, longSize, NULL);
+        BOOL built = FALSE;
+        if (longMapping != NULL)
+        {
+            char* view = (char*)MapViewOfFile(longMapping, FILE_MAP_WRITE, 0, 0, longSize);
+            if (view != NULL)
+            {
+                built = SalLongPathsBlockBuild(paths->Left, paths->Right, paths->Active, view, longSize) == longSize;
+                UnmapViewOfFile(view);
+            }
+        }
+        if (!built)
+        {
+            if (longMapping != NULL)
+                CloseHandle(longMapping);
+            if (refused != NULL)
+                *refused = TRUE; // nothing is sent: a cut or missing path must not be opened
+            return FALSE;
+        }
+    }
+    struct CCloseLongMapping
+    {
+        HANDLE H;
+        ~CCloseLongMapping()
+        {
+            if (H != NULL)
+                CloseHandle(H);
+        }
+    } closeLongMapping = {longMapping}; // closed once the receiver answered (or gave up)
 
     CProcessListItem ourProcessInfo;
 
@@ -723,6 +837,15 @@ BOOL CTaskList::ActivateRunningInstance(const CCommandLineParams* cmdLineParams,
 
     CProcessListItem* item = &ProcessList->Items[firstRunnig];
 
+    // feature 524: a copy that cannot read the long paths gets nothing (it would open other folders)
+    if (needLong && item->Capabilities != TL_CAPS_LONG_CMDLINE_PATHS)
+    {
+        ReleaseMutex(FMOMutex);
+        if (refused != NULL)
+            *refused = TRUE;
+        return FALSE;
+    }
+
     // nastavime Todo, PID a parametry
     ProcessList->Todo = TASKLIST_TODO_ACTIVATE;
     ProcessList->TodoUID++; // rekneme procesum, ze se bude zpracovavat novy command
@@ -730,9 +853,24 @@ BOOL CTaskList::ActivateRunningInstance(const CCommandLineParams* cmdLineParams,
     ProcessList->PID = item->PID;
 
     // prebereme parametry z command-line
-    memcpy(&ProcessList->CommandLineParams, cmdLineParams, sizeof(CCommandLineParams));
+    // feature 524: the LongPaths* fields only when the view holds them
+    memcpy(&ProcessList->CommandLineParams, cmdLineParams,
+           LongFieldsUsable ? sizeof(CCommandLineParams) : offsetof(CCommandLineParams, LongPathsPID));
     // a nastavime nase vnitrni promenne
     ProcessList->CommandLineParams.Version = 1;
+    if (LongFieldsUsable)
+    {
+        ProcessList->CommandLineParams.LongPathsPID = 0;
+        ProcessList->CommandLineParams.LongPathsSize = 0;
+        ProcessList->CommandLineParams.LongPathsMapping = 0;
+        if (longMapping != NULL)
+        {
+            ProcessList->CommandLineParams.Version = TL_CMDLINE_PARAMS_VERSION_LONGPATHS;
+            ProcessList->CommandLineParams.LongPathsPID = GetCurrentProcessId();
+            ProcessList->CommandLineParams.LongPathsSize = longSize;
+            ProcessList->CommandLineParams.LongPathsMapping = (UINT64)(ULONG_PTR)longMapping;
+        }
+    }
     ProcessList->CommandLineParams.RequestUID = ProcessList->TodoUID;
     ProcessList->CommandLineParams.RequestTimestamp = ProcessList->TodoTimestamp;
 

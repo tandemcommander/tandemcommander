@@ -2218,7 +2218,7 @@ void MinimizeApp(HWND mainWnd)
 }
 
 // ****************************************************************************
-BOOL CheckOnlyOneInstance(const CCommandLineParams* cmdLineParams)
+BOOL CheckOnlyOneInstance(const CCommandLineParams* cmdLineParams, const CCommandLinePanelPaths* paths)
 {
     // :-) a small gift for the transition to the text config :-))))
     // load even if ForceOnlyOneInstance == TRUE
@@ -2240,7 +2240,16 @@ BOOL CheckOnlyOneInstance(const CCommandLineParams* cmdLineParams)
 
     if (Configuration.ForceOnlyOneInstance || Configuration.OnlyOneInstance)
     {
-        return TaskList.ActivateRunningInstance(cmdLineParams);
+        // feature 524: a running copy that cannot take a long -L/-R/-A path is not asked; this start
+        // tells the user and ends (opening another folder instead would be wrong)
+        BOOL refused = FALSE;
+        if (TaskList.ActivateRunningInstance(cmdLineParams, paths, &refused))
+            return TRUE;
+        if (refused)
+        {
+            SalMessageBox(NULL, LoadStr(IDS_TOOLONGPATH), SALAMANDER_TEXT_VERSION, MB_OK | MB_ICONEXCLAMATION);
+            return TRUE;
+        }
     }
     return FALSE;
 }

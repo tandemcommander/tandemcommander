@@ -29,6 +29,7 @@
 #include "gui.h"
 #include "salinserts.h" // feature 127
 #include "tasklist.h"
+#include "common/sallonglimits.h" // feature 524
 #include <uxtheme.h>
 #include "olespy.h"
 #include "plugreq111.h" // feature 449 (interface 111)
@@ -185,7 +186,7 @@ BOOL RunningAsAdmin = FALSE;
 DWORD CCVerMajor = 0;
 DWORD CCVerMinor = 0;
 
-char ConfigurationName[MAX_PATH];
+char ConfigurationName[3 * MAX_PATH]; // feature 524: 259 UTF-16 units of any characters (was MAX_PATH bytes, a -c path was cut)
 BOOL ConfigurationNameIgnoreIfNotExists = TRUE;
 
 int StopRefresh = 0;
@@ -3769,6 +3770,8 @@ void GetCommandLineParamExpandEnvVars(const char* argv, char* target, DWORD targ
     }
     if (!tooLong && !IsPluginFSPath(target))
     {
+        // feature 524: what a panel can open - Windows' long-path limit, counted in UTF-16 units
+        // (checked once more below, after the value is made absolute)
         // a relative value that fits 'target' but not once it is made absolute would stay
         // relative and be resolved against the panel's path later: refused as well. The current
         // folder is read whole (it may be longer than MAX_PATH); when it cannot be read, a
@@ -3802,6 +3805,8 @@ void GetCommandLineParamExpandEnvVars(const char* argv, char* target, DWORD targ
             if (!isAbsolute && *t != 0)
                 tooLong = TRUE;
         }
+        if (!tooLong && !SalPathFitsU8(target, SAL_PATHFIT_EXTENDED))
+            tooLong = TRUE;
     }
     if (tooLong)
     {
@@ -3812,13 +3817,44 @@ void GetCommandLineParamExpandEnvVars(const char* argv, char* target, DWORD targ
     }
 }
 
+// feature 524: a -L/-R/-A path (expanded into 'value'; "" = refused or not given) is kept whole in
+// '*whole' and, when an older running copy can take it, in its fixed field 'field' (2 * MAX_PATH)
+static void SetCmdLinePanelPath(const char* value, char* field, char** whole)
+{
+    free(*whole);
+    *whole = NULL;
+    field[0] = 0;
+    if (value == NULL || value[0] == 0)
+        return;
+    *whole = DupStr(value);
+    if (*whole == NULL)
+        return; // low memory: the path is not used at all (never a cut one)
+    if (SalCmdLinePathFitsOlderCopy(value))
+        memcpy(field, value, strlen(value) + 1);
+}
+
+// feature 524: TRUE once ParseCommandLineParameters told the user why it refuses (no second message)
+static BOOL CmdLineRefusalShown = FALSE;
+
+// feature 524: the -c configuration file whole or refused (it was cut to MAX_PATH bytes): FALSE when
+// 'name' does not fit ConfigurationName or Windows' classic limit (259 UTF-16 units)
+static BOOL SetConfigurationNameWhole(const char* name)
+{
+    if (name == NULL || strlen(name) >= sizeof(ConfigurationName) || !SalPathFitsU8(name, SAL_PATHFIT_CLASSIC))
+        return FALSE;
+    memcpy(ConfigurationName, name, strlen(name) + 1);
+    return TRUE;
+}
+
 // pokud jsou parametry OK, vraci TRUE, jinak vraci FALSE
-BOOL ParseCommandLineParameters(LPSTR cmdLine, CCommandLineParams* cmdLineParams)
+// feature 524: 'paths' receives the -L/-R/-A paths whole (the fields of 'cmdLineParams' only those an
+// older running copy can take)
+BOOL ParseCommandLineParameters(LPSTR cmdLine, CCommandLineParams* cmdLineParams, CCommandLinePanelPaths* paths)
 {
     // nechceme menit cesty, menit ikonu, menit prefix -- vse je potreba vynulovat
     ZeroMemory(cmdLineParams, sizeof(CCommandLineParams));
+    paths->Clear();
 
-    char buf[4096];
     char* argv[20];
     int p = 20; // pocet prvku pole argv
 
@@ -3837,7 +3873,8 @@ BOOL ParseCommandLineParameters(LPSTR cmdLine, CCommandLineParams* cmdLineParams
         (exeSlash = strrchr(ConfigurationName, '\\')) != NULL)
     {
         exeSlash[1] = 0;
-        if (!SalPathAppend(ConfigurationName, configReg, MAX_PATH))
+        if (!SalPathAppend(ConfigurationName, configReg, sizeof(ConfigurationName)) ||
+            !SalPathFitsU8(ConfigurationName, SAL_PATHFIT_CLASSIC))
             ConfigurationName[0] = 0;
     }
     else
@@ -3884,7 +3921,23 @@ BOOL ParseCommandLineParameters(LPSTR cmdLine, CCommandLineParams* cmdLineParams
         ~CCmdLineU8Free() { free(P); }
     } cmdLineU8Free = {cmdLineU8};
 
-    if (GetCmdLine(buf, _countof(buf), argv, p, cmdLine))
+    // feature 524: the arguments are as long as the command line (was 4,096 bytes: two long -L/-R
+    // paths of CJK letters did not fit)
+    size_t bufSize = strlen(cmdLine) + 1;
+    char* buf = (char*)malloc(bufSize);
+    struct CBufFree
+    {
+        char* P;
+        ~CBufFree() { free(P); }
+    } bufFree = {buf};
+    if (buf == NULL)
+        return FALSE;
+    // the expanded value of one -L/-R/-A path (any length Windows takes)
+    CSalMaxPathBuffer expanded;
+    if (expanded.Get() == NULL)
+        return FALSE;
+
+    if (GetCmdLine(buf, (int)bufSize, argv, p, cmdLine))
     {
         int i;
         for (i = 0; i < p; i++)
@@ -3893,7 +3946,8 @@ BOOL ParseCommandLineParameters(LPSTR cmdLine, CCommandLineParams* cmdLineParams
             {
                 if (i + 1 < p)
                 {
-                    GetCommandLineParamExpandEnvVars(argv[i + 1], cmdLineParams->LeftPath, 2 * MAX_PATH, FALSE);
+                    GetCommandLineParamExpandEnvVars(argv[i + 1], expanded, expanded.Size(), FALSE);
+                    SetCmdLinePanelPath(expanded, cmdLineParams->LeftPath, &paths->Left);
                     i++;
                     continue;
                 }
@@ -3903,7 +3957,8 @@ BOOL ParseCommandLineParameters(LPSTR cmdLine, CCommandLineParams* cmdLineParams
             {
                 if (i + 1 < p)
                 {
-                    GetCommandLineParamExpandEnvVars(argv[i + 1], cmdLineParams->RightPath, 2 * MAX_PATH, FALSE);
+                    GetCommandLineParamExpandEnvVars(argv[i + 1], expanded, expanded.Size(), FALSE);
+                    SetCmdLinePanelPath(expanded, cmdLineParams->RightPath, &paths->Right);
                     i++;
                     continue;
                 }
@@ -3913,7 +3968,8 @@ BOOL ParseCommandLineParameters(LPSTR cmdLine, CCommandLineParams* cmdLineParams
             {
                 if (i + 1 < p)
                 {
-                    GetCommandLineParamExpandEnvVars(argv[i + 1], cmdLineParams->ActivePath, 2 * MAX_PATH, FALSE);
+                    GetCommandLineParamExpandEnvVars(argv[i + 1], expanded, expanded.Size(), FALSE);
+                    SetCmdLinePanelPath(expanded, cmdLineParams->ActivePath, &paths->Active);
                     i++;
                     continue;
                 }
@@ -3923,7 +3979,8 @@ BOOL ParseCommandLineParameters(LPSTR cmdLine, CCommandLineParams* cmdLineParams
             {
                 if (i + 1 < p)
                 {
-                    GetCommandLineParamExpandEnvVars(argv[i + 1], cmdLineParams->ActivePath, 2 * MAX_PATH, TRUE);
+                    GetCommandLineParamExpandEnvVars(argv[i + 1], expanded, expanded.Size(), TRUE);
+                    SetCmdLinePanelPath(expanded, cmdLineParams->ActivePath, &paths->Active);
                     i++;
                     continue;
                 }
@@ -3937,7 +3994,13 @@ BOOL ParseCommandLineParameters(LPSTR cmdLine, CCommandLineParams* cmdLineParams
                     if (*s == '\\' && *(s + 1) == '\\' || // UNC full path
                         *s != 0 && *(s + 1) == ':')       // "c:\" full path
                     {                                     // plne jmeno
-                        lstrcpyn(ConfigurationName, argv[i + 1], MAX_PATH);
+                        // feature 524: refused, never cut (it was cut to MAX_PATH bytes)
+                        if (!SetConfigurationNameWhole(argv[i + 1]))
+                        {
+                            SalMessageBox(NULL, LoadStr(IDS_TOOLONGPATH), SALAMANDER_TEXT_VERSION, MB_OK | MB_ICONEXCLAMATION);
+                            CmdLineRefusalShown = TRUE;
+                            return FALSE;
+                        }
                     }
                     else // relativni jmeno
                     {
@@ -3949,7 +4012,8 @@ BOOL ParseCommandLineParameters(LPSTR cmdLine, CCommandLineParams* cmdLineParams
                             (exeSlash2 = strrchr(ConfigurationName, '\\')) != NULL)
                         {
                             exeSlash2[1] = 0;
-                            if (!SalPathAppend(ConfigurationName, s, MAX_PATH))
+                            if (!SalPathAppend(ConfigurationName, s, sizeof(ConfigurationName)) ||
+                                !SalPathFitsU8(ConfigurationName, SAL_PATHFIT_CLASSIC))
                                 ConfigurationName[0] = 0;
                         }
                         else
@@ -4404,9 +4468,11 @@ FIND_NEW_SLG_FILE:
                            LoadStr(IDS_ALLOCHANDLER_WRNIGNORE), LoadStr(IDS_ALLOCHANDLER_WRNABORT));
 
     CCommandLineParams cmdLineParams;
-    if (!ParseCommandLineParameters(cmdLine, &cmdLineParams))
+    CCommandLinePanelPaths cmdLinePaths; // feature 524: the -L/-R/-A paths whole
+    if (!ParseCommandLineParameters(cmdLine, &cmdLineParams, &cmdLinePaths))
     {
-        SalMessageBox(NULL, LoadStr(IDS_INVALIDCMDLINE), SALAMANDER_TEXT_VERSION, MB_OK | MB_ICONERROR);
+        if (!CmdLineRefusalShown) // feature 524: a refused -c path was explained already
+            SalMessageBox(NULL, LoadStr(IDS_INVALIDCMDLINE), SALAMANDER_TEXT_VERSION, MB_OK | MB_ICONERROR);
 
     EXIT_2:
         if (HLanguage != NULL)
@@ -4541,7 +4607,7 @@ FIND_NEW_SLG_FILE:
 
     // pokud uzivatel nechce vic instanci, pouze aktivujeme predchozi
     if (!currentCfgDoesNotExist &&
-        CheckOnlyOneInstance(&cmdLineParams))
+        CheckOnlyOneInstance(&cmdLineParams, &cmdLinePaths))
     {
         SplashScreenCloseIfExist();
         myExitCode = 0;
@@ -4764,7 +4830,7 @@ FIND_NEW_SLG_FILE:
                 BOOL setActivePanelAndPanelPaths = FALSE; // aktivni panel + cesty v panelech se nastavuji v MainWindow->LoadConfig()
                 // feature 245: no configuration of ours yet (SALAMANDER_ROOT_REG is still NULL then)
                 CfgImpFreshConfigAtStart = currentCfgDoesNotExist && !autoImportConfig;
-                if (!MainWindow->LoadConfig(currentCfgDoesNotExist, !importCfgFromFileWasSkipped ? &cmdLineParams : NULL))
+                if (!MainWindow->LoadConfig(currentCfgDoesNotExist, !importCfgFromFileWasSkipped ? &cmdLineParams : NULL, &cmdLinePaths))
                 {
                     setActivePanelAndPanelPaths = TRUE;
                     UpdateDefaultColors(CurrentColors, MainWindow->HighlightMasks, FALSE, TRUE);
@@ -4824,7 +4890,7 @@ FIND_NEW_SLG_FILE:
                 else
                 {
                     if (!importCfgFromFileWasSkipped) // jen pokud hned nedojde k exitu softu (to pak nema smysl)
-                        MainWindow->ApplyCommandLineParams(&cmdLineParams, setActivePanelAndPanelPaths);
+                        MainWindow->ApplyCommandLineParams(&cmdLineParams, &cmdLinePaths, setActivePanelAndPanelPaths);
 
                     if (Windows7AndLater)
                         CreateJumpList();
@@ -5082,6 +5148,7 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
                                 if (!SalamanderBusy && CommandLineParams.RequestUID > activateParamsRequestUID)
                                 {
                                     CCommandLineParams paramsCopy;
+                                    CCommandLinePanelPaths pathsCopy; // feature 524: the paths whole
                                     BOOL applyParams = FALSE;
 
                                     NOHANDLES(EnterCriticalSection(&CommandLineParamsCS));
@@ -5092,6 +5159,7 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
                                     if (CommandLineParams.RequestUID != 0 && tickCount - CommandLineParams.RequestTimestamp < TASKLIST_TODO_TIMEOUT)
                                     {
                                         memcpy(&paramsCopy, &CommandLineParams, sizeof(CCommandLineParams));
+                                        pathsCopy.Swap(CommandLinePanelPaths); // taken over: a request is applied once
                                         applyParams = TRUE;
 
                                         // ulozime UID, ktere jsme jiz odbavili, abychom necyklili
@@ -5105,7 +5173,7 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
                                     if (applyParams && MainWindow != NULL)
                                     {
                                         SendMessage(MainWindow->HWindow, WM_USER_SHOWWINDOW, 0, 0);
-                                        MainWindow->ApplyCommandLineParams(&paramsCopy);
+                                        MainWindow->ApplyCommandLineParams(&paramsCopy, &pathsCopy);
                                     }
                                 }
 
