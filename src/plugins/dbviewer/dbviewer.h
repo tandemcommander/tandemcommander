@@ -148,6 +148,7 @@ protected:
     BOOL GetCodingMenuIndex(const char* coding);
     BOOL GetNextCodingMenuIndex(const char* coding, BOOL next);
     void OnFind(WORD command);
+    void ShowRegExpError(const char* expr, WORD flags);
 
     BOOL InsertMenuBand();
     BOOL InsertToolBarBand();

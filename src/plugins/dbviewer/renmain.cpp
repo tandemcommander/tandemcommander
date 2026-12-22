@@ -501,10 +501,13 @@ void CRendererWindow::SelectConversion(const char* conversion)
 
 void CRendererWindow::Find(BOOL forward, BOOL wholeWords,
                            CSalamanderBMSearchData* bmSearchData,
-                           CSalamanderREGEXPSearchData* regexpSearchData)
+                           CSalamanderREGEXPSearchData* regexpSearchData,
+                           CSalTextPattern* textSearchData, CSalRegExpU* regexpUSearchData,
+                           const char* searchedText)
 {
-    if ((bmSearchData == NULL && regexpSearchData == NULL) ||
-        (bmSearchData != NULL && regexpSearchData != NULL))
+    BOOL unicode = Database.GetIsUnicode();
+    if ((bmSearchData != NULL) + (regexpSearchData != NULL) + (textSearchData != NULL) + (regexpUSearchData != NULL) != 1 ||
+        unicode != (textSearchData != NULL || regexpUSearchData != NULL))
     {
         TRACE_E("Parameters mismatch");
         return;
@@ -520,7 +523,7 @@ void CRendererWindow::Find(BOOL forward, BOOL wholeWords,
     Selection.GetFocus(&col, &row);
     int bufSize = 0;
 
-    if (UseCodeTable || Database.GetIsUnicode())
+    if (UseCodeTable && !unicode)
     {
         // we must do code-page conversion on the fly
         // first we determine the maximum column width
@@ -558,7 +561,7 @@ void CRendererWindow::Find(BOOL forward, BOOL wholeWords,
                     const char* text;
                     int offset = 0;
 
-                    if (!Database.GetIsUnicode())
+                    if (!unicode)
                     {
                         text = Database.GetCellText(column, &textLen);
 
@@ -571,13 +574,10 @@ void CRendererWindow::Find(BOOL forward, BOOL wholeWords,
                     }
                     else
                     {
-                        LPCWSTR textW = Database.GetCellTextW(column, &textLen);
-                        textLen = WideCharToMultiByte(CP_ACP, WC_COMPOSITECHECK, textW, (int)textLen, buf, bufSize, NULL, NULL);
-                        if (textLen < 0)
-                            textLen = 0; // ignore the error
-                        text = buf;
+                        const wchar_t* textW = Database.GetCellTextW(column, &textLen);
+                        found = FindInCellW(textW, textLen, wholeWords, textSearchData, regexpUSearchData) ? 0 : -1;
                     }
-                    do
+                    while (!unicode)
                     {
                         int foundLen;
                         if (bmSearchData != NULL)
@@ -597,7 +597,7 @@ void CRendererWindow::Find(BOOL forward, BOOL wholeWords,
                             (found + foundLen >= (int)textLen || !IsAlphaNumeric[*(text + found + foundLen)]))
                             break;
                         offset++;
-                    } while (1);
+                    }
                     if (found != -1)
                     {
                         SetCursor(hOldCursor);
@@ -654,13 +654,80 @@ void CRendererWindow::Find(BOOL forward, BOOL wholeWords,
 
     SetCursor(hOldCursor);
 
-    char text[1000];
-    if (bmSearchData != NULL)
-        sprintf(text, LoadStr(IDS_FIND_NOMATCH), bmSearchData->GetPattern());
-    else
-        sprintf(text, LoadStr(IDS_FIND_NOREGEXPMATCH), regexpSearchData->GetPattern());
-    SalGeneral->SalMessageBox(HWindow, text, LoadStr(IDS_FIND), MB_ICONINFORMATION);
+    ShowNotFound(regexpSearchData != NULL || regexpUSearchData != NULL, searchedText);
 } /* CRendererWindow::Find */
+
+void CRendererWindow::ShowNotFound(BOOL regexp, const char* searchedText)
+{
+    char text[1000];
+    _snprintf_s(text, _TRUNCATE, LoadStrU8(regexp ? IDS_FIND_NOREGEXPMATCH : IDS_FIND_NOMATCH), searchedText);
+    SplU8TrimTornTail(text);
+    SalGeneral->SalMessageBox(HWindow, text, LoadStrU8(IDS_FIND), MB_ICONINFORMATION);
+}
+
+// feature 530: the cell of a Unicode database is compared as it is (it was converted to the code page,
+// where every letter outside it is '?')
+BOOL CRendererWindow::FindInCellW(const wchar_t* text, size_t textLen, BOOL wholeWords, CSalTextPattern* textSearchData,
+                                  CSalRegExpU* regexpUSearchData)
+{
+    if (text == NULL || textLen == 0)
+        return FALSE;
+    BOOL ret = FALSE;
+    if (textSearchData != NULL)
+    {
+        const unsigned char* buf = (const unsigned char*)text;
+        size_t size = textLen * sizeof(wchar_t), from = 0;
+        while (!ret && from < size)
+        {
+            int len;
+            ptrdiff_t found = textSearchData->Forward(buf, size, from, &len);
+            if (found < 0)
+                break;
+            ret = !wholeWords || SalTextIsWholeWord(buf, size, found, found + len, STE_UTF16LE, NULL);
+            from = found + sizeof(wchar_t);
+        }
+    }
+    else
+    {
+        uint32_t* line = (uint32_t*)malloc(textLen * sizeof(uint32_t));
+        if (line == NULL)
+            return FALSE;
+        int count = 0;
+        for (size_t i = 0; i < textLen;)
+        {
+            int len;
+            line[count++] = SalTextDecode((const unsigned char*)(text + i), (textLen - i) * sizeof(wchar_t), STE_UTF16LE, false, &len);
+            i += len / sizeof(wchar_t);
+        }
+        int from = 0;
+        while (!ret && from <= count)
+        {
+            int len;
+            int found = regexpUSearchData->Search(line, count, from, &len);
+            if (found < 0)
+                break;
+            ret = !wholeWords || (found == 0 || !SalTextIsWordChar(line[found - 1])) &&
+                                     (found + len >= count || !SalTextIsWordChar(line[found + len]));
+            from = found + 1;
+        }
+        free(line);
+    }
+    if (!ret)
+    { // a letter with a separate accent is searched as one letter too, as it always was
+        BOOL marks = FALSE;
+        for (size_t i = 0; i < textLen && !marks; i++)
+            marks = text[i] >= 0x300 && text[i] <= 0x36F;
+        if (marks)
+        {
+            wchar_t* composed = (wchar_t*)malloc(textLen * sizeof(wchar_t));
+            int len = composed == NULL ? 0 : FoldStringW(MAP_PRECOMPOSED, text, (int)textLen, composed, (int)textLen);
+            if (len > 0 && (size_t)len < textLen) // shorter: something was composed, so this ends
+                ret = FindInCellW(composed, len, wholeWords, textSearchData, regexpUSearchData);
+            free(composed);
+        }
+    }
+    return ret;
+}
 
 void CRendererWindow::CreateGraphics()
 {

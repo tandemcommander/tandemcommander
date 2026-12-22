@@ -99,4 +99,18 @@ if (Want 'F-long') {
 }
 Grep-Row 'F-long' @(@{ Text = '^the.end$'; Regexp = $true; Want = @('long.txt') }) "$Root\long"
 $Csv = "id,name,town`r`n1,$RuLow,$Kun`r`n2,$RuUp,Brno`r`n3,x $RuLow y,$Smile`r`n4,abc,$Cjk`r`n"
-Db-Row 'D-u8' (Enc 'u8' $Csv) @(@{ Text = $RuLow; Hits = 3 }, @{ Text = $RuLow; Case = $true; Hits = 2 }, @{ Text = '^{41F}'; Hits = 0 })
+$DbU = @(@{ Text = $RuLow; Hits = 3 }, @{ Text = $RuLow; Case = $true; Hits = 2; Hist = $RuLow }, @{ Text = '^{41F}'; Hits = 0; Hist = $RuLow },
+    @{ Text = (U '^{41F}[{440}-{44F}{430}-{43F}]+$'); Regexp = $true; Hits = 2 }, @{ Text = $RuUp; Whole = $true; Hits = 3 },
+    @{ Text = $RuUp.Substring(1); Whole = $true; Hits = 0 }, @{ Text = '?'; Hits = 0 }, @{ Text = $KunUp; Hits = 1 }, @{ Text = $Smile; Hits = 1 },
+    @{ Text = (U '{4E2D}.{5B57}'); Regexp = $true; Hits = 1 }, @{ Text = 'BRNO'; Hits = 1 })
+Db-Row 'D-u8' (Enc 'u8' $Csv) $DbU
+Db-Row 'D-le' (Enc 'le' $Csv) $DbU
+$CsvA = "id,name,town`r`n1,$Kun,Brno`r`n2,x $KunUp y,what?`r`n"
+Db-Row 'D-acp' (Enc 'acp' $CsvA) @(@{ Text = $KunUp; Hits = 2 }, @{ Text = $KunUp; Case = $true; Hits = 1 }, @{ Text = $KunUp; Whole = $true; Hits = 2 },
+    @{ Text = "^$KunUp"; Regexp = $true; Hits = 1 }, @{ Text = '?'; Hits = 1 }, @{ Text = $RuLow; Hits = 0 }, @{ Text = '^x.*y$'; Regexp = $true; Hits = 1 })
+DbHist-Row 'D-hist' $RuLow
+$BigText = (("0123456789 abcdefg`r`n") * 25000)
+Big-Row 'B-ascii' ([byte[]]@()) (Enc 'acp' $BigText) 1000 2500
+Big-Row 'B-le' ([byte[]](0xFF, 0xFE)) (Enc 'le' $BigText -NoBom) 500 2500
+Big-Row 'B-le-line' ([byte[]](0xFF, 0xFE)) (Enc 'le' ((('x' * 9000) + "`r`n") * 50) -NoBom) 500 2500
+Big-Row 'B-u8-line' ([byte[]](0xEF, 0xBB, 0xBF)) (Enc 'u8' ((($Cjk * 1000) + "`r`n") * 99) -NoBom) 500 2500

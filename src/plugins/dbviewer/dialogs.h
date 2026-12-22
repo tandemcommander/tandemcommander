@@ -146,7 +146,8 @@ protected:
 
 // ****************************************************************************
 
-#define FIND_TEXT_LEN 201 // +1
+#define FIND_TEXT_LEN 201                            // +1; in characters of the field (UTF-16 units)
+#define FIND_TEXT_SIZE (3 * (FIND_TEXT_LEN - 1) + 1) // the same text in UTF-8
 
 class CFindDialog : public CCommonDialog
 {
@@ -156,7 +157,7 @@ public:
         CaseSensitive,
         Regular;
 
-    char Text[FIND_TEXT_LEN];
+    char Text[FIND_TEXT_SIZE]; // UTF-8 (feature 530)
 
     CFindDialog(HINSTANCE hInstance, int resID, int helpID)
         : CCommonDialog(hInstance, resID, helpID, NULL)
@@ -174,7 +175,7 @@ public:
         WholeWords = d.WholeWords;
         CaseSensitive = d.CaseSensitive;
         Regular = d.Regular;
-        memcpy(Text, d.Text, sizeof(Text[0]) * FIND_TEXT_LEN);
+        memcpy(Text, d.Text, sizeof(Text));
         return *this;
     }
 

@@ -23,7 +23,8 @@
                  compares the field's UTF-8 bytes with the file's code-page bytes)
       u8-tail    "caf" + byte E9 at the end of the file: the viewer's detection accepts a sequence
                  cut by the end of its sample, so it shows the file as UTF-8 with U+FFFD for E9.
-                 PASS = field "caf" + U+FFFD (the selection's last, incomplete character as the
+                 Since 530 the whole file is known to be read: it is code page text, PASS = field "caf" +
+                 U+00E9. Before: field "caf" + U+FFFD (the selection's last, incomplete character as the
                  viewer draws it); the search's answer is recorded only
       hex        control: "caf" + U+00E9 (UTF-8) with Hex on: Find, Hex ticked, "63" searched, then
                  Select All and Find again. PASS = field "63 61 66 C3 A9"
@@ -216,7 +217,7 @@ $Cases = [ordered]@{
     'u8-cjk'    = @{ Text = $Cjk70; Enc = 'utf8'; Expect = $Cjk70.Substring(0, 66) }
     'u8-astral' = @{ Text = ('a' * 198) + $Astral + 'b'; Enc = 'utf8'; Expect = ('a' * 198) }
     'legacy'    = @{ Text = $Word + ' au lait'; Enc = 'acp'; Expect = $Word + ' au lait'; FieldOnly = $true }
-    'u8-tail'   = @{ Text = $Word; Enc = 'acp'; Expect = 'caf' + [string][char]0xFFFD; FieldOnly = $true }
+    'u8-tail'   = @{ Text = $Word; Enc = 'acp'; Expect = $Word; FieldOnly = $true }
     'hex'       = @{ Text = $Word; Enc = 'utf8'; Expect = '63 61 66 C3 A9'; Hex = $true }
 }
 

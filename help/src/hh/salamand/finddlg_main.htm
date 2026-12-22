@@ -54,18 +54,21 @@ directories listed in the <i>Look in</i> box.</dd>
 <dd>Type some text which should be contained in a file. If you don't know a file's name,
 you may be able to find the file by typing some of its contents. You can specify
 four additional options: HEX-mode, Case sensitive, Whole words, and Regular
-expression. Use the drop-down list to select previous search strings.</dd>
+expression. Use the drop-down list to select previous search strings.
+The text is found in files in UTF-8, in UTF-16 (both byte orders) and in the system code page;
+a file does not need a mark (BOM). A regular expression is compared with UTF-16 text only in files
+that are UTF-16 text as a whole, not in programs and other binary files.</dd>
 
 <dt><i>HEX-mode</i></dt>
 <dd>Hexadecimal mode will be used to set character by character in hexadecimal
 numbers. You can also input normal text in the hexadecimal mode, but it must be
 quoted using double quotes. So if you set '01 02 "text" 00', it will be a pattern
-with 7 characters, 2+4+1.</dd>
+with 7 characters, 2+4+1. The bytes of the file are compared, whatever its encoding is.</dd>
 
 <dt><i>Case sensitive</i></dt>
 <dd>When selected, it searches for strings that match the <i>Containing</i>
 string exactly. Otherwise, it searches ignoring case of characters (lower and
-upper characters are equal).</dd>
+upper characters are equal), for the letters of all languages.</dd>
 
 <dt><i>Whole words</i></dt>
 <dd>When selected, the found string must be preceded and followed by a space, tab,

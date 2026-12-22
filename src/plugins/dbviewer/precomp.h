@@ -39,7 +39,9 @@
 #include "spl_vers.h"
 #include "spl_gui.h"
 #include "dbg.h"
-#include "../../common/salwintext.h" // feature 465: window text read whole or terminated at a whole letter
+#include "../../common/salwintext.h"    // feature 465: window text read whole or terminated at a whole letter
+#include "../../common/saltextsearch.h" // feature 530: search in Unicode cells
+#include "../../common/salregexu.h"
 #include "arraylt.h"
 #include "winliblt.h"
 

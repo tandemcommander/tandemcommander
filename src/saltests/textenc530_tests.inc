@@ -189,6 +189,10 @@ static void TestTextChars530()
             c += 6; // a sample
         }
     CHECK(most >= 2 && most < 8);
+    CHECK(SalTextIsDrawnMark(0x301) && SalTextIsDrawnMark(0x200D) && !SalTextIsDrawnMark(0xFEFF) && !SalTextIsDrawnMark(0x202E));
+    CHECK(SalTextIsWholeWord((const unsigned char*)"_a_", 3, 1, 2, STE_UTF8, NULL) &&
+          !SalTextIsWholeWord((const unsigned char*)"_a ", 3, 1, 2, STE_UTF8, NULL, true) &&
+          !SalTextIsWholeWord((const unsigned char*)" a_", 3, 1, 2, STE_UTF8, NULL, true));
     CHECK(SalTextIsWordChar('a') && SalTextIsWordChar('0') && !SalTextIsWordChar('_') && !SalTextIsWordChar(' '));
     CHECK(SalTextIsWordChar(0x17E) && SalTextIsWordChar(0x43F) && SalTextIsWordChar(0x4E2D) && SalTextIsWordChar(0x301));
     CHECK(!SalTextIsWordChar(0x1F600) && SalTextIsWordChar(0x20000) && !SalTextIsWordChar(0xFEFF) && !SalTextIsWordChar(0x200B));

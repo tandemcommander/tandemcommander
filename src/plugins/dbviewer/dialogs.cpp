@@ -30,9 +30,21 @@ char* FindHistory[FIND_HISTORY_SIZE];
 //
 // HistoryComboBox
 //
+// feature 530: 'Text' (a buffer of 'textSize' bytes) and 'history' are UTF-8; the field takes 'textLen' - 1
+// UTF-16 units. They were in the code page: a letter outside it became '?', and the history, which the
+// program's registry services hand over in UTF-8, came back garbled.
+
+// 'msg' = WM_SETTEXT, CB_ADDSTRING
+static void SendTextU8(HWND hwnd, UINT msg, const char* text)
+{
+    WCHAR* textW = SplU8ToWAlloc(text);
+    if (textW != NULL)
+        SendMessageW(hwnd, msg, 0, (LPARAM)textW);
+    free(textW);
+}
 
 void HistoryComboBox(HWND hWindow, CTransferInfo& ti, int ctrlID, char* Text,
-                     int textLen, int historySize, char* history[])
+                     int textSize, int textLen, int historySize, char* history[])
 {
     CALL_STACK_MESSAGE4("HistoryComboBox(, , %d, , %d, %d, )",
                         ctrlID, textLen, historySize);
@@ -43,14 +55,13 @@ void HistoryComboBox(HWND hWindow, CTransferInfo& ti, int ctrlID, char* Text,
         {
             SendMessage(hwnd, CB_RESETCONTENT, 0, 0);
             SendMessage(hwnd, CB_LIMITTEXT, textLen - 1, 0);
-            SendMessage(hwnd, WM_SETTEXT, 0, (LPARAM)Text);
+            SendTextU8(hwnd, WM_SETTEXT, Text);
         }
         else
         {
-            // feature 465: whole or refused - the A read left 'Text' unterminated under the UTF-8
-            // code page when the text's code-page form did not fit (the field keeps its text)
+            // feature 465: whole or refused (the field keeps its text)
             BOOL whole;
-            SalGetWindowTextCp(hwnd, Text, textLen, &whole);
+            SplGetWindowTextU8(hwnd, Text, textSize, &whole);
             if (!whole)
             {
                 Text[0] = 0;
@@ -61,7 +72,7 @@ void HistoryComboBox(HWND hWindow, CTransferInfo& ti, int ctrlID, char* Text,
             }
             SendMessage(hwnd, CB_RESETCONTENT, 0, 0);
             SendMessage(hwnd, CB_LIMITTEXT, textLen - 1, 0);
-            SendMessage(hwnd, WM_SETTEXT, 0, (LPARAM)Text);
+            SendTextU8(hwnd, WM_SETTEXT, Text);
 
             // everything is OK, add it to the history
             if (ti.IsGood())
@@ -111,7 +122,7 @@ void HistoryComboBox(HWND hWindow, CTransferInfo& ti, int ctrlID, char* Text,
         int i;
         for (i = 0; i < historySize; i++) // fill the combo box list
             if (history[i] != NULL)
-                SendMessage(hwnd, CB_ADDSTRING, 0, (LPARAM)history[i]);
+                SendTextU8(hwnd, CB_ADDSTRING, history[i]);
             else
                 break;
     }
@@ -860,7 +871,7 @@ void CFindDialog::Transfer(CTransferInfo& ti)
 {
     ti.CheckBox(IDC_FIND_REGEXP, Regular);
     HistoryComboBox(HWindow, ti, IDC_FIND_TEXT, Text, SizeOf(Text),
-                    FIND_HISTORY_SIZE, FindHistory);
+                    FIND_TEXT_LEN, FIND_HISTORY_SIZE, FindHistory);
     /*
   if (ti.Type == ttDataToWindow)
   { // initialize the search text from the selection in the viewer (the parent of this dialog)

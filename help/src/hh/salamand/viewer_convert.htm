@@ -19,6 +19,11 @@ settings). The viewer supports these conversions by the following commands:</p>
 
 <ul>
 <li>Auto-Select: if checked, the viewer tries to autodetect needed conversion.</li>
+<li>UTF-8, UTF-16 LE, UTF-16 BE: the file is shown as Unicode text. The viewer chooses the
+    encoding itself when the file begins with a mark (BOM), and also without a mark when the
+    content leaves no doubt; the title of the window then names the encoding. When it is not
+    certain (for example a UTF-16 file with only a few characters), choose the encoding here.
+    LE is the usual byte order in Windows.</li>
 <li>Don't Convert, custom conversions (they are defined in CONVERT directory
     in Open Salamander installation), OEM-ANSI, and ANSI-OEM: currently used
     conversion is checked (<i>Don't Convert</i> is checked if no conversion is used),

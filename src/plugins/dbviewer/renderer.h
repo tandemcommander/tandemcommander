@@ -278,9 +278,16 @@ public:
     int GetBookmarkCount() { return Bookmarks.GetCount(); }
 
     // Find
+    // feature 530: just one of the four; the last two are for a Unicode database, whose cells are compared as
+    // they are. 'searchedText' is UTF-8 (for the message)
     void Find(BOOL forward, BOOL wholeWords,
               CSalamanderBMSearchData* bmSearchData,
-              CSalamanderREGEXPSearchData* regexpSearchData);
+              CSalamanderREGEXPSearchData* regexpSearchData,
+              CSalTextPattern* textSearchData, CSalRegExpU* regexpUSearchData,
+              const char* searchedText);
+    BOOL FindInCellW(const wchar_t* text, size_t textLen, BOOL wholeWords, CSalTextPattern* textSearchData,
+                     CSalRegExpU* regexpUSearchData);
+    void ShowNotFound(BOOL regexp, const char* searchedText);
 
 protected:
     virtual LRESULT WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam);

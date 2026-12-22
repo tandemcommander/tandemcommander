@@ -417,7 +417,7 @@ BOOL CPluginInterface::Release(HWND parent, BOOL force)
     if (!ret && unattended)
         ret = ViewerWindowQueue.CloseAllWindows(FALSE, 5000);
     else if (!ret && (force || MessageBox(parent, LoadStr(IDS_OPENED_WINDOWS), LoadStr(IDS_PLUGINNAME),
-                                     MB_YESNO | MB_ICONQUESTION) == IDYES))
+                                          MB_YESNO | MB_ICONQUESTION) == IDYES))
     {
         ret = ViewerWindowQueue.CloseAllWindows(force) || force;
     }
@@ -1080,6 +1080,19 @@ int CViewerWindow::GetNextCodingMenuIndex(const char* coding, BOOL next)
     return menuIndex;
 }
 
+// the UTF-8 text in the code page the cells are in; FALSE = it does not hold every letter
+static BOOL GetTextInCodePage(const char* textU8, char* buf, int bufSize)
+{
+    WCHAR* textW = SplU8ToWAlloc(textU8);
+    if (textW == NULL)
+        return FALSE;
+    BOOL utf8 = GetACP() == CP_UTF8; // no flags and no default character there
+    BOOL usedDefault = FALSE;
+    int len = WideCharToMultiByte(CP_ACP, utf8 ? 0 : WC_NO_BEST_FIT_CHARS, textW, -1, buf, bufSize, NULL, utf8 ? NULL : &usedDefault);
+    free(textW);
+    return len > 0 && !usedDefault;
+}
+
 void CViewerWindow::OnFind(WORD command)
 {
     if (command == CM_FIND || FindDialog.Text[0] == 0)
@@ -1091,21 +1104,45 @@ void CViewerWindow::OnFind(WORD command)
     if (FindDialog.CaseSensitive)
         flags |= SASF_CASESENSITIVE;
 
+    if (Renderer.Database.GetIsUnicode()) // feature 530: the cells are searched in Unicode
+    {
+        uint32_t chars[FIND_TEXT_LEN];
+        int count = SalTextFromU8(FindDialog.Text, (int)strlen(FindDialog.Text), chars, _countof(chars));
+        if (FindDialog.Regular)
+        {
+            CSalRegExpU regexp;
+            int error = regexp.Set(chars, count, FindDialog.CaseSensitive != FALSE, true);
+            if (error == SREU_OK)
+                Renderer.Find(forward, FindDialog.WholeWords, NULL, NULL, NULL, &regexp, FindDialog.Text);
+            else
+                ShowRegExpError(error == SREU_INVALIDRANGE ? "[b-a]" : FindDialog.Text, flags);
+        }
+        else
+        {
+            CSalTextPattern pattern;
+            if (pattern.Set(chars, count, FindDialog.CaseSensitive != FALSE, STE_UTF16LE))
+                Renderer.Find(forward, FindDialog.WholeWords, NULL, NULL, &pattern, NULL, FindDialog.Text);
+        }
+        return;
+    }
+
+    // the cells are in the code page: a text it does not hold is in none of them (it was searched with '?'
+    // for its letters)
+    char text[FIND_TEXT_SIZE];
+    if (!GetTextInCodePage(FindDialog.Text, text, _countof(text)))
+    {
+        Renderer.ShowNotFound(FindDialog.Regular, FindDialog.Text);
+        return;
+    }
     if (FindDialog.Regular)
     {
         CSalamanderREGEXPSearchData* regexp = SalGeneral->AllocSalamanderREGEXPSearchData();
         if (regexp != NULL)
         {
-            if (regexp->Set(FindDialog.Text, flags))
-            {
-                Renderer.Find(forward, FindDialog.WholeWords, NULL, regexp);
-            }
+            if (regexp->Set(text, flags))
+                Renderer.Find(forward, FindDialog.WholeWords, NULL, regexp, NULL, NULL, FindDialog.Text);
             else // error - invalid regular expression (mismatched parentheses, etc.) or out of memory
-            {
-                char err[SAL_SHORTTEXT_U8];
-                regexp->GetLastErrorTextU8(err, _countof(err));
-                SalGeneral->SalMessageBox(HWindow, err, LoadStrU8(IDS_REGEXP_ERROR), MB_ICONEXCLAMATION);
-            }
+                ShowRegExpError(text, flags);
             SalGeneral->FreeSalamanderREGEXPSearchData(regexp);
         }
     }
@@ -1114,12 +1151,27 @@ void CViewerWindow::OnFind(WORD command)
         CSalamanderBMSearchData* bm = SalGeneral->AllocSalamanderBMSearchData();
         if (bm != NULL)
         {
-            bm->Set(FindDialog.Text, flags);
+            bm->Set(text, flags);
             if (bm->IsGood())
-                Renderer.Find(forward, FindDialog.WholeWords, bm, NULL);
+                Renderer.Find(forward, FindDialog.WholeWords, bm, NULL, NULL, NULL, FindDialog.Text);
             SalGeneral->FreeSalamanderBMSearchData(bm);
         }
     }
+}
+
+// shows why the expression 'expr' is refused; the texts are the program's
+void CViewerWindow::ShowRegExpError(const char* expr, WORD flags)
+{
+    CSalamanderREGEXPSearchData* regexp = SalGeneral->AllocSalamanderREGEXPSearchData();
+    if (regexp == NULL)
+        return;
+    char err[SAL_SHORTTEXT_U8];
+    if (regexp->Set(expr, flags))
+        SplU8CopyTrunc(err, _countof(err), SalGeneral->GetErrorText(ERROR_NOT_ENOUGH_MEMORY)); // nothing else is left
+    else
+        regexp->GetLastErrorTextU8(err, _countof(err));
+    SalGeneral->SalMessageBox(HWindow, err, LoadStrU8(IDS_REGEXP_ERROR), MB_ICONEXCLAMATION);
+    SalGeneral->FreeSalamanderREGEXPSearchData(regexp);
 }
 
 void CViewerWindow::LayoutWindows()

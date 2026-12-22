@@ -58,6 +58,8 @@ public static class Pr530
     [DllImport("kernel32.dll")] static extern bool WriteProcessMemory(IntPtr p, IntPtr a, byte[] b, IntPtr n, out IntPtr w);
     [DllImport("kernel32.dll")] static extern bool ReadProcessMemory(IntPtr p, IntPtr a, byte[] b, IntPtr n, out IntPtr w);
     [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr a, int x, int y, int cx, int cy, uint f);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr SendMessageW(IntPtr h, uint m, IntPtr w, System.Text.StringBuilder l);
+    public static string ComboItem(IntPtr h, int i) { var b = new System.Text.StringBuilder(1000); return SendMessageW(h, 0x148, (IntPtr)i, b).ToInt64() < 0 ? null : b.ToString(); }
     public static Bitmap Shot(IntPtr h)
     {
         RECT r; GetClientRect(h, out r);
@@ -380,6 +382,10 @@ function Db-Row([string]$Case, [byte[]]$Bytes, $Searches) {
             Set-Check $dlg 12306 ([bool]$s.Regexp); Set-Check $dlg 12304 ([bool]$s.Whole); Set-Check $dlg 12305 ([bool]$s.Case)
             Set-Field $dlg 12301 $s.Text
             $held = Get-Field $dlg 12301
+            if ($s.Hist) {                                      # an entry the previous search left in the list
+                $combo = @([Drv098f]::Kids($dlg) | Where-Object { [Drv098f]::GetDlgCtrlID($_) -eq 12301 }) | Select-Object -First 1
+                $h = [Pr530]::ComboItem($combo, 0); if ($h -cne $s.Hist) { $held = "history '" + $h + "'" }
+            }
             Click-Ok $dlg
             $hits = 0; $box = ''
             while ($hits -lt 20) {
@@ -396,6 +402,45 @@ function Db-Row([string]$Case, [byte[]]$Bytes, $Searches) {
         }
         if (-not $script:RowFatal) { $script:RowFatal = Fatal-Win $id }
         [void](Serve-Box $id @() 5)
+    }
+}
+
+# an entry the program wrote (the registry holds Unicode) is offered as it was typed
+function DbHist-Row([string]$Case, [string]$Entry) {
+    Run-Row $Case {
+        [Microsoft.Win32.Registry]::SetValue(($RegKey -replace '^HKCU', 'HKEY_CURRENT_USER') + '\Settings\Plugins Configuration\DBVIEWER\Find History', '1', $Entry)
+        $d = "$Root\$Case"; NewDir $d; [IO.File]::WriteAllBytes($LP + "$d\t.csv", (Enc 'u8' "a,b`r`n1,2`r`n"))
+        $id = Start-Tc $d; $script:RowId = $id
+        Key $id 0x24; Key $id 0x28; Start-Sleep -Milliseconds 200
+        $view = Open-ByCmd $id 742 15; Start-Sleep -Milliseconds 700
+        $known = Get-Tops $id
+        [void][Drv098f]::PostMessageW($view, 0x0111, [IntPtr]10007, [IntPtr]::Zero)
+        $dlg = Wait-NewWin $id $known 10; Start-Sleep -Milliseconds 300
+        $combo = @([Drv098f]::Kids($dlg) | Where-Object { [Drv098f]::GetDlgCtrlID($_) -eq 12301 }) | Select-Object -First 1
+        $h = [Pr530]::ComboItem($combo, 0)
+        Row $Case 'RUN' (V ($h -ceq $Entry)) ("history entry '{0}' (wanted '{1}')" -f (Esc $h), (Esc $Entry))
+        Close-Win $dlg; Start-Sleep -Milliseconds 300
+        [void][Drv098f]::PostMessageW($view, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero); Start-Sleep -Milliseconds 600
+        [void](Serve-Box $id @() 5)
+    }
+}
+# time to open a large file, to go to its end, and to answer after that (the thread of the viewer)
+function Big-Row([string]$Case, [byte[]]$Mark, [byte[]]$Block, [int]$Times, [int]$LimitMs) {
+    Run-Row $Case {
+        $d = "$Root\$Case"; NewDir $d
+        $f = [IO.File]::Create($LP + "$d\t.txt"); $f.Write($Mark, 0, $Mark.Length)
+        foreach ($i in 1..$Times) { $f.Write($Block, 0, $Block.Length) }; $size = $f.Length; $f.Close()
+        $id = Start-Tc $d; $script:RowId = $id
+        Key $id 0x24; Key $id 0x28; Start-Sleep -Milliseconds 300
+        $sw = [Diagnostics.Stopwatch]::StartNew()
+        $view = Open-ByCmd $id 753 30
+        $r = [IntPtr]::Zero; [void][Drv098f]::SendMessageTimeoutW($view, 0, [IntPtr]::Zero, [IntPtr]::Zero, 0, 30000, [ref]$r)
+        $open = $sw.ElapsedMilliseconds; $sw.Restart()
+        [void][Drv098f]::PostMessageW($view, 0x0111, [IntPtr]6057, [IntPtr]::Zero)
+        [void][Drv098f]::SendMessageTimeoutW($view, 0, [IntPtr]::Zero, [IntPtr]::Zero, 0, 30000, [ref]$r)
+        $end = $sw.ElapsedMilliseconds
+        Row $Case 'RUN' (V ($open -lt $LimitMs -and $end -lt $LimitMs)) ("{0:N0} MB: open {1} ms, to the end {2} ms; title '{3}'" -f ($size / 1MB), $open, $end, (Tail ([Drv098f]::Txt($view)) 30))
+        [void][Drv098f]::PostMessageW($view, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero); Start-Sleep -Milliseconds 500
     }
 }
 
