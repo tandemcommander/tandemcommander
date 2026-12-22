@@ -30,7 +30,7 @@
 
 **Independent test**: probe 494 DEEP 0 boxes; probe 380 LONG, CJK open.
 
-- [ ] T014 [US3] Program: file system paths in heap buffers with their size in `src/fileswn0.cpp`, `fileswn1.cpp`, `fileswn2.cpp`, `fileswn3.cpp`, `fileswn5.cpp`, `fileswn8.cpp`, `fileswn9.cpp`, `fileswna.cpp`, `fileswnb.cpp`, `mainwnd1.cpp`, `mainwnd3.cpp`, `mainwnd4.cpp`, `paneltabs.cpp`, `editwnd.cpp`, `stswnd.cpp`, `shellsup.cpp`, `salshlib.*`, `zip.cpp`, `dialogs6.cpp`, `bugreprt.cpp`, `salamdr3.cpp`, `salamdr5.cpp`; the name for the focus whole or not used
+- [ ] T014 [US3] Program: file system paths in heap buffers with their size in `src/fileswn0.cpp`, `fileswn1.cpp`, `fileswn2.cpp`, `fileswn3.cpp`, `fileswn5.cpp`, `fileswn8.cpp`, `fileswn9.cpp`, `fileswna.cpp`, `fileswnb.cpp`, `mainwnd1.cpp`, `mainwnd3.cpp`, `mainwnd4.cpp`, `paneltabs.cpp`, `editwnd.cpp`, `stswnd.cpp`, `shellsup.cpp`, `salshlib.*`, `zip.cpp`, `dialogs6.cpp`, `bugreprt.cpp`, `salamdr3.cpp`, `salamdr5.cpp`; the name for the focus whole or not used; a history item too long to be read back is not saved (FR-011)
 - [ ] T015 [US3] Registry Editor: `src/plugins/regedt/`
 - [ ] T016 [US3] Probe of the focus name: `probe/focus528_probe.ps1` (two values sharing their first 259 bytes)
 - [ ] T017 [US3] Run probes 494, 380 and the regression probes of the Registry Editor

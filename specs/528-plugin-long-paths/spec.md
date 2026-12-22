@@ -132,6 +132,7 @@ returns to it from the history.
 ## Assumptions
 
 - Assumption (autonomous run): local disk paths used by the FTP plug-in stay with the item `ftp-local-long-paths`, the target folder of an extraction with `archiver-plug-ins-extract-target-in-maxpath-bytes`.
+- Assumption (autonomous run): the CAB format keeps the whole name of a member in at most 255 bytes, so a deeper member cannot exist; SC-001 and story 1 mean ZIP, 7z, TAR and disc images, CAB is checked in its code and by a shallow member.
 - Assumption (autonomous run): a server or a device may have a smaller limit of its own; its refusal is shown.
 - Assumption (autonomous run): switched-off and sample plug-ins are rebuilt unchanged and keep the old limit; the sample shows how to declare the new one.
 - Assumption (autonomous run): a real server and a phone are checks owed to a person; the probes use a local server.
