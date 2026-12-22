@@ -13,13 +13,12 @@ procedure: `RELEASE.md`.
 
 Last triaged: 2026-12-21
 
-Go to: [In progress](#in-progress) (1) · [Next](#next) (196) · [Decisions for the maintainer](#decisions-for-the-maintainer) (32) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (86) · [Parked](#parked) (50) · [Rejected](#rejected) (45) · [Legend](#legend)
+Go to: [In progress](#in-progress) (0) · [Next](#next) (196) · [Decisions for the maintainer](#decisions-for-the-maintainer) (32) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (89) · [Parked](#parked) (50) · [Rejected](#rejected) (45) · [Legend](#legend)
 
 ## In progress
 
 | # | Item | Type | Sev | Area | Feature |
 |---|---|---|---|---|---|
-| 1 | [Viewer, Find Files and DB Viewer: UTF-16 text and letters outside the code page](items/internal-viewer-shows-utf-16-text-as-garbage/desc.md) | improvement | 5 | viewer | 530 |
 
 ## Next
 
@@ -457,6 +456,9 @@ Go to: [In progress](#in-progress) (1) · [Next](#next) (196) · [Decisions for 
 | [The real long-path limit is lower than 32,766 units and attribute checks misread it](items/the-real-long-path-limit-is-lower-than-32-766-units-and/desc.md) | bug | 3 | long-paths | measure:529 | 2026-12-22 |
 | [Tree view refuses an expanded folder whose path below the root has 780 bytes or more](items/tree-view-limit-of-780-bytes-below-the-root/desc.md) | improvement | 3 | long-paths | review:525 | 2026-12-22 |
 | [View (F3) of an FTP file with a long name is refused by the disk cache](items/view-f3-of-an-ftp-file-with-a-long-name-is-refused-by-the/desc.md) | bug | 3 | ftp | leftover:529 | 2026-12-22 |
+| [Viewer: a text dragged out of a UTF-8 or UTF-16 file carries old memory behind its end](items/viewer-dragged-unicode-text-carries-old-memory/desc.md) | bug | 3 | viewer | review:530 | 2026-12-22 |
+| [Viewer: scrolling up in one giant wrapped line of UTF-8 text is about ten times slower than before 530](items/viewer-slow-scroll-up-in-a-giant-wrapped-utf-8-line/desc.md) | bug | 3 | viewer | review:530 | 2026-12-22 |
+| [Viewer: three small leftovers of the second review of 530 (changed file, long line question, trace)](items/viewer-small-leftovers-of-review-530/desc.md) | bug | 2 | viewer | review:530 | 2026-12-22 |
 
 ## Parked
 

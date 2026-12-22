@@ -106,3 +106,15 @@ Opening 477 MB: code page 526 ms, UTF-16 516 ms, UTF-16 with lines of 9,000 char
 | N5 (2) files with zero bytes: two more passes | needed by FR-010; ASCII files are not affected |
 
 After the fixes: `--text530` 105,876 checks, probe groups `F-*`, `D-*` 66 PASS / 0 FAIL.
+
+### Round 2 (another independent agent, 2026-12-22): 0 MUST, 1 SHOULD, 4 NOTE - all of severity 1 to 3
+
+It compiled the real `viewer4.cpp` against a mock window (2 million random files, 97 million checks, 0 failures; the control with
+a wrong tab size failed at once) and drove files that shrink, grow and change their encoding. By the maintainer's rule for a round
+with only such findings nothing more is fixed; they are in Inbox:
+
+- S1 (3) `viewer-dragged-unicode-text-carries-old-memory`; N1 (3) `viewer-slow-scroll-up-in-a-giant-wrapped-utf-8-line`;
+  N2-N4 (2, 1, 1) `viewer-small-leftovers-of-review-530`.
+
+Checks at the end (after round 1's fixes): `saltests` 769,099 checks, 0 failed; `build.cmd` succeeded; guards 0 findings; probe
+rows `V-*` 46 / 0, `F-*` and `D-*` 66 / 0. The `P-*` and `B-*` rows and the speed were not run again: no code of theirs changed.

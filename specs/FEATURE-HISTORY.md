@@ -29,7 +29,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 | Releases and pre-release reviews | 056, 068, 243, 343 |
 | Translations (pipeline, policy, pins) | 038, 039, 055, 409, 462 (Git terminology, access-key clashes), 517 (popup and string identity, menu check); string additions in 084, 101, 106, 123, 420, 421 |
 | Rebrand, identity | 046 |
-| Encoding: UTF-8 / WTF-8 contracts, names, dialogs, titles | 052, 058, 066, 068, 069, 075, 092, 093, 100, 101, 121, 248, 256, 261, 264, 283, 289, 300, 379, 381, 397, 398, 445, 446, 453, 464, 465, 519, 520, 521, 522, 526, 527 |
+| Encoding: UTF-8 / WTF-8 contracts, names, dialogs, titles | 052, 058, 066, 068, 069, 075, 092, 093, 100, 101, 121, 248, 256, 261, 264, 283, 289, 300, 379, 381, 397, 398, 445, 446, 453, 464, 465, 519, 520, 521, 522, 526, 527, 530 |
 | Long paths, buffers | 088, 095, 097, 098, 121, 251, 259, 270, 274, 276, 280, 286, 291, 293, 295, 298, 299, 301, 304, 305, 311, 315, 380, 386, 389, 392, 468, 469, 498, 516, 518, 523 (whole-program regression suite), 524, 525, 528, 529 |
 | Data-loss guards (same file, links, safe replace, pack over source) | 098, 099, 103, 105, 106, 107, 119, 249, 253, 263, 268, 272, 281, 292, 294, 296, 297, 343, 390, 391, 406, 433 |
 | Archives in the core, disk cache, external archivers | 084, 095, 096, 097, 108, 109, 112, 144, 252, 260, 273, 275, 306, 308, 309, 310, 316, 317, 318, 319, 321, 325, 326, 327, 328, 329, 330, 331, 332, 333, 334, 335, 336, 337, 338, 339, 340, 349, 350, 351, 352, 353, 354, 355, 356, 357, 358, 359, 360, 361, 362, 363, 364, 365, 366, 367, 368, 369, 370, 377, 378, 382, 383, 393, 394, 395, 396, 400, 401, 402, 403, 471, 475, 478, 479, 484, 488, 492, 499, 500, 501, 502, 505, 509 |
@@ -10016,3 +10016,18 @@ a few early ones are out of sequence).
   - From backlog item `ftp-local-long-paths` (absorbed two Renamer items, carried over the stopped run 282). Probes `ftp529` 5 / 16 ->
     22 / 1 (VIEW), `ren529` 22 / 14 -> 36 / 0; regressions 199, 206, 207, 209, 210, 215 (passive wrapper), 254 pass; two reviews, 1 MUST
     in the first.
+- 530-viewer-utf16-text: the internal viewer showed UTF-16 text as garbage, Find Files missed text in UTF-16 files and letters whose case
+  or encoding differed, and the DB Viewer's Find took every letter outside the code page for `?` - now the viewer shows, wraps, searches,
+  selects and copies UTF-16 LE / BE by whole characters (chosen by itself or in *Convert*), Find Files finds the typed text in UTF-8, UTF-16
+  and the code page with *ignore case* and expressions for all languages, and the DB Viewer compares Unicode cells as they are.
+  - One set of rules in `src/common/`: `saltextenc.h` (detection, decoding), `saltextsearch.h`, `salregexu.h`, `saltextgrep.h` (Find Files),
+    `saltextlayout.h`; the viewer's code for UTF-8 / UTF-16 is `src/viewer4.cpp`, code page content and hex mode keep their old path.
+  - Traps: a file detected as UTF-16 may go on in single bytes (PowerShell `>`, then cmd `>>`) - search both, and do not count one byte
+    beside a zero byte; an expression must be tried on an empty cell; a detection that reads its sample byte by byte costs 6 to 8 % on
+    small ASCII files.
+  - Fixed on the way: Find Files looped for ever on an expression, a file over 40 MB and a line over 10,000 characters; copying more than
+    4 GB allocated a too small block; the DB Viewer's search history came back garbled.
+  - Limits: an expression is not compared with UTF-16 text inside a binary file; no normalisation (`e` + accent is not `é`) in the
+    viewer and Find Files; the mark decides the encoding shown.
+  - From backlog item `internal-viewer-shows-utf-16-text-as-garbage`. Probe `utf530` 130 PASS / 0 FAIL, and 3 rows (11 searches) added by the review;
+    regressions 311, 397, 398, 446 pass; two reviews, 2 MUST in the first.

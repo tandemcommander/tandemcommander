@@ -51,7 +51,7 @@
 - [X] T018 New probe rows (wrap, big-endian, no mark, CJK, selection, menu, expressions, whole words, code page, hex, UTF-32, large file, DB Viewer) in `specs/530-viewer-utf16-text/probe/utf530_rows.ps1`
 - [X] T019 Encoding guard, the build's checks, `.\build.cmd`, `saltests`; probe after; speed after on Release; regression probes 446, 398, 397, 311; results in `specs/530-viewer-utf16-text/fix-log.md`
 - [X] T020 [P] Manual pages of the viewer and Find in `help/src/hh/salamand/`
-- [ ] T021 `CHANGELOG.md` entry, `specs/FEATURE-HISTORY.md` entry (at close, SKILL step 8)
+- [X] T021 `CHANGELOG.md` entry, `specs/FEATURE-HISTORY.md` entry (at close, SKILL step 8)
 
 ## Dependencies
 

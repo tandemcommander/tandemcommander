@@ -7,11 +7,11 @@ area: panels-ui
 source: manual
 who: agent
 created: 2026-12-20
-updated: 2026-12-20
+updated: 2026-12-22
 verified: -
 effort: L
 feature: -
-related: [internal-viewer-shows-utf-16-text-as-garbage]
+related: []
 depends-on: []
 reason: merged into internal-viewer-shows-utf-16-text-as-garbage to save runs - one run does the work of both; maintainer 2026-12-20
 ---
@@ -52,3 +52,4 @@ Found on 2026-12-20 while checking a comparison of the Open Salamander forks mad
 - 2026-12-20 — relations added
 - 2026-12-20 — moved to Next
 - 2026-12-20 — moved to Rejected: merged into internal-viewer-shows-utf-16-text-as-garbage to save runs - one run does the work of both; maintainer 2026-12-20
+- 2026-12-22 — related item internal-viewer-shows-utf-16-text-as-garbage done in feature 530
