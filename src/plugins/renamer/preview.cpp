@@ -22,11 +22,20 @@ CPreviewWindow::CPreviewWindow(CRenamerDialog* renamerDialog)
     CachedItem = -1;
     Static = 0;
     State = -1;
+    // feature 282: NULL without memory - the column then shows nothing (GetItemText)
+    NewNameCache = (char*)malloc(REN_MAX_NAME);
+    PathText = NULL;
+    PathTextSize = 0;
+    TextBufferW = NULL;
+    TextBufferWSize = 0;
 }
 
 CPreviewWindow::~CPreviewWindow()
 {
     CALL_STACK_MESSAGE1("CPreviewWindow::~CPreviewWindow()");
+    free(NewNameCache);
+    free(PathText);
+    free(TextBufferW);
 }
 
 BOOL CPreviewWindow::InitColumns()
@@ -137,14 +146,32 @@ void CPreviewWindow::GetDispInfo(LV_DISPINFOW* info)
         {
             // the item texts are UTF-8 (names) or ANSI (resource strings) -> hand them over as UTF-16;
             // feature 522: a name is WTF-8 (an unpaired surrogate as its 3-byte form, legal on NTFS) - the
-            // strict UTF-8 probe used here sent such a name to the code page, shown as mojibake
+            // strict UTF-8 probe used here sent such a name to the code page, shown as mojibake.
+            // Feature 282 / 529: the buffer grows to the text (it held 780 units - a longer name showed
+            // empty); a text of n bytes never needs more than n + 1 UTF-16 units (UTF-8, WTF-8 or ANSI)
             const char* text = GetItemText(info->item.iItem, info->item.iSubItem);
-            if (SplU8ToW(text, TextBufferW, _countof(TextBufferW)) == 0 &&
-                MultiByteToWideChar(CP_ACP, 0, text, -1, TextBufferW, _countof(TextBufferW)) == 0)
+            int need = (int)strlen(text) + 1;
+            if (need > TextBufferWSize)
             {
-                TextBufferW[0] = 0;
+                WCHAR* grown = (WCHAR*)realloc(TextBufferW, need * sizeof(WCHAR));
+                if (grown != NULL)
+                {
+                    TextBufferW = grown;
+                    TextBufferWSize = need;
+                }
             }
-            info->item.pszText = TextBufferW;
+            if (TextBufferW == NULL) // no memory at all
+                info->item.pszText = emptyBufferW;
+            else
+            {
+                if (need > TextBufferWSize ||
+                    (SplU8ToW(text, TextBufferW, TextBufferWSize) == 0 &&
+                     MultiByteToWideChar(CP_ACP, 0, text, -1, TextBufferW, TextBufferWSize) == 0))
+                {
+                    TextBufferW[0] = 0;
+                }
+                info->item.pszText = TextBufferW;
+            }
         }
     }
     else
@@ -180,6 +207,11 @@ char* CPreviewWindow::GetItemText(int index, int subItem)
         break;
 
     case CI_NEWNAME:
+        if (NewNameCache == NULL) // feature 282: no memory for it - nothing shown, the warning icon
+        {
+            NewNameValid = FALSE;
+            break;
+        }
         if (CachedItem != index)
         {
             NewNameValid = FALSE;
@@ -202,8 +234,10 @@ char* CPreviewWindow::GetItemText(int index, int subItem)
                 //   else
                 //   {
                 // feature 104: the line as UTF-8 (see CRenamerDialog::GetManualModeNewName)
-                int l = GetEditLineU8(RenamerDialog->ManualEdit->HWindow, index, NewNameCache, MAX_PATH);
-                if (l == -1) // the line's UTF-8 form does not fit
+                int l = GetEditLineU8(RenamerDialog->ManualEdit->HWindow, index, NewNameCache, REN_MAX_NAME);
+                // feature 282 (review 1): with the folder part longer than the longest path - the
+                // same refusal as the rename's (GetManualModeNewName)
+                if (l == -1 || (l >= 0 && !RenNameFitsPath(RenamerOptions.Spec, item, Root, RootLen, NewNameCache, l)))
                     SalPrintf(NewNameCache, MAX_PATH, LoadStr(IDS_GENERICERR), LoadStr(IDS_EXP_SMALLBUFFER));
                 else // a missing line (fewer lines than files) is an empty name, as before
                     NewNameValid = ValidateFileName(NewNameCache, l < 0 ? 0 : l, RenamerOptions.Spec, NULL, NULL);
@@ -218,7 +252,7 @@ char* CPreviewWindow::GetItemText(int index, int subItem)
                 {
                     if (Renamer.IsGood())
                     {
-                        int l = Renamer.Rename(item, index, NewNameCache, FALSE);
+                        int l = Renamer.Rename(item, index, NewNameCache, REN_MAX_NAME, NULL);
                         if (l < 0)
                         {
                             SalPrintf(NewNameCache, MAX_PATH, LoadStr(IDS_GENERICERR), LoadStr(IDS_EXP_SMALLBUFFER));
@@ -266,13 +300,23 @@ char* CPreviewWindow::GetItemText(int index, int subItem)
         {
         case rsFileName:
         {
-            lstrcpyn(TextBuffer, item->FullName, _countof(TextBuffer));
-            if (item->NameLen < _countof(TextBuffer) ||
-                strchr(item->FullName + _countof(TextBuffer) - 1, '\\') == NULL)
+            // feature 282: the folder whole - it was copied into MAX_PATH bytes, cut inside a letter
+            int need = (int)strlen(item->FullName) + 1;
+            if (need > PathTextSize)
             {
-                SG->CutDirectory(TextBuffer);
+                char* grown = (char*)realloc(PathText, need);
+                if (grown != NULL)
+                {
+                    PathText = grown;
+                    PathTextSize = need;
+                }
             }
-            ret = TextBuffer;
+            if (PathText != NULL && need <= PathTextSize)
+            {
+                memcpy(PathText, item->FullName, need);
+                SG->CutDirectory(PathText);
+                ret = PathText;
+            }
             break;
         }
         case rsRelativePath:
