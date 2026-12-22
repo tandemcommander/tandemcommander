@@ -290,10 +290,7 @@ void COperationDlg::SetDlgTitle(int progressValue, const char* state)
             if (state != NULL)
             {
                 // feature 134: 'TitleText' is UTF-8 (names) - the state word joins it as UTF-8 too
-                // (the callers load it with LoadStrU8; a size text of the core is taken either way)
-                char stateU8[200];
-                FTPTextToU8(state, stateU8, sizeof(stateU8));
-                _snprintf_s(txt, _TRUNCATE, "(%s) %s", stateU8, TitleText);
+                _snprintf_s(txt, _TRUNCATE, "(%s) %s", state, TitleText);
                 SplU8TrimTornTail(txt);
             }
             else
@@ -374,9 +371,9 @@ BOOL COperationDlg::UpdateDataInDialog()
         IsDirtyProgress = FALSE;
 
         int progressValue = -1;
-        char statusText[300];
+        char statusText[6 * SAL_SHORTTEXT_U8]; // feature 527: all texts of the dialog are UTF-8
         statusText[0] = 0;
-        char timeLeftText[100];
+        char timeLeftText[SAL_SHORTTEXT_U8];
         timeLeftText[0] = 0;
         CQuadWord transferred(0, 0);
         CQuadWord total(0, 0);
@@ -421,9 +418,11 @@ BOOL COperationDlg::UpdateDataInDialog()
             (doneOrSkippedCount != DisplayedDoneOrSkippedCount ||
              totalCount != DisplayedTotalCount))
         {
-            char buf[200];
+            char buf[700]; // feature 527: 'OperationsTextOrig' is UTF-8 (at most 599 bytes)
             _snprintf_s(buf, _TRUNCATE, "%s (%d / %d)", OperationsTextOrig, doneOrSkippedCount, totalCount);
-            SetWindowText(GetDlgItem(HWindow, IDT_OPERATIONSTEXT), buf);
+            WCHAR bufW[700];
+            FTPCellTextToW(buf, bufW, _countof(bufW));
+            SetDlgItemTextW(HWindow, IDT_OPERATIONSTEXT, bufW);
             DisplayedDoneOrSkippedCount = doneOrSkippedCount;
             DisplayedTotalCount = totalCount;
         }
@@ -432,43 +431,43 @@ BOOL COperationDlg::UpdateDataInDialog()
         if (operState == opstInProgress) // verify there is at least one worker not paused; otherwise the operation is not actually running
             reallyInProgress = !WorkersList->EmptyOrAllShouldStop() && !PauseButtonIsResume && PauseButtonIsEnabled;
 
-        char num1[100];
-        char num2[100];
+        char num1[SAL_SHORTTEXT_U8];
+        char num2[SAL_SHORTTEXT_U8];
         if (operType == fotDelete || operType == fotChangeAttrs)
         {
             if (doneOrSkippedCount != 0 || totalCount != 0)
             {
                 CQuadWord param(totalCount, 0);
-                SalamanderGeneral->ExpandPluralString(num2, 100, LoadStr(IDS_OPERDLGSTATUS3), 1, &param);
+                SalamanderGeneral->ExpandPluralString(num2, _countof(num2), LoadStrU8(IDS_OPERDLGSTATUS3), 1, &param);
                 _snprintf_s(statusText, _TRUNCATE, num2, doneOrSkippedCount, totalCount);
             }
             if (errorsCount > 0)
             {
                 CQuadWord param(errorsCount, 0);
-                SalamanderGeneral->ExpandPluralString(num2, 100, LoadStr(IDS_OPERDLGSTATUS5), 1, &param);
+                SalamanderGeneral->ExpandPluralString(num2, _countof(num2), LoadStrU8(IDS_OPERDLGSTATUS5), 1, &param);
                 _snprintf_s(num1, _TRUNCATE, num2, errorsCount);
 
                 int statusTextLen = (int)strlen(statusText);
-                if (statusTextLen > 0 && statusTextLen + 2 < 300)
+                if (statusTextLen > 0 && statusTextLen + 2 < _countof(statusText))
                 {
                     statusText[statusTextLen++] = ',';
                     statusText[statusTextLen++] = ' ';
                 }
-                lstrcpyn(statusText + statusTextLen, num1, 300 - statusTextLen);
+                lstrcpyn(statusText + statusTextLen, num1, _countof(statusText) - statusTextLen);
             }
             if (unknownSizeCount != 0)
             {
                 CQuadWord param(unknownSizeCount, 0);
-                SalamanderGeneral->ExpandPluralString(num2, 100, LoadStr(IDS_OPERDLGSTATUS4), 1, &param);
+                SalamanderGeneral->ExpandPluralString(num2, _countof(num2), LoadStrU8(IDS_OPERDLGSTATUS4), 1, &param);
                 _snprintf_s(num1, _TRUNCATE, num2, unknownSizeCount);
 
                 int statusTextLen = (int)strlen(statusText);
-                if (statusTextLen > 0 && statusTextLen + 2 < 300)
+                if (statusTextLen > 0 && statusTextLen + 2 < _countof(statusText))
                 {
                     statusText[statusTextLen++] = ',';
                     statusText[statusTextLen++] = ' ';
                 }
-                lstrcpyn(statusText + statusTextLen, num1, 300 - statusTextLen);
+                lstrcpyn(statusText + statusTextLen, num1, _countof(statusText) - statusTextLen);
             }
             if (reallyInProgress) // show status only for a running operation
             {
@@ -505,20 +504,20 @@ BOOL COperationDlg::UpdateDataInDialog()
                         while (expon--)
                             dif *= 60;
                         secs = ((secs + dif / 2) / dif) * dif; // round 'secs' to 'dif' seconds
-                        SalamanderGeneral->PrintTimeLeft(timeLeftText, CQuadWord(secs, 0));
+                        SalamanderGeneral->PrintTimeLeftU8(timeLeftText, _countof(timeLeftText), CQuadWord(secs, 0));
                         LastTimeEstimation = secs;
                     }
 
                     if (transferIdleTime > 30)
                     {
                         int statusTextLen = (int)strlen(statusText);
-                        if (statusTextLen > 0 && statusTextLen + 2 < 300)
+                        if (statusTextLen > 0 && statusTextLen + 2 < _countof(statusText))
                         {
                             statusText[statusTextLen++] = ',';
                             statusText[statusTextLen++] = ' ';
                         }
-                        SalamanderGeneral->PrintTimeLeft(num1, CQuadWord(transferIdleTime, 0));
-                        _snprintf_s(statusText + statusTextLen, 300 - statusTextLen, _TRUNCATE, LoadStr(IDS_OPERDLGCONNECTIONSIDLE2), num1);
+                        SalamanderGeneral->PrintTimeLeftU8(num1, _countof(num1), CQuadWord(transferIdleTime, 0));
+                        _snprintf_s(statusText + statusTextLen, _countof(statusText) - statusTextLen, _TRUNCATE, LoadStrU8(IDS_OPERDLGCONNECTIONSIDLE2), num1);
                     }
                 }
                 //        else progressValue = -1;  // commented out because Pause/Resume resets progress to a nonsensical value
@@ -531,42 +530,42 @@ BOOL COperationDlg::UpdateDataInDialog()
             {
                 if (total != CQuadWord(0, 0) || transferred != CQuadWord(0, 0))
                 {
-                    SalamanderGeneral->PrintDiskSize(num1, transferred, 0);
+                    SalamanderGeneral->PrintDiskSizeU8(num1, _countof(num1), transferred, 0);
                     if (total != CQuadWord(0, 0))
                     {
-                        SalamanderGeneral->PrintDiskSize(num2, total, 0);
-                        _snprintf_s(statusText, _TRUNCATE, LoadStr(IDS_OPERDLGSTATUS2), num1, num2);
+                        SalamanderGeneral->PrintDiskSizeU8(num2, _countof(num2), total, 0);
+                        _snprintf_s(statusText, _TRUNCATE, LoadStrU8(IDS_OPERDLGSTATUS2), num1, num2);
                     }
                     else
-                        lstrcpyn(statusText, num1, 300);
+                        lstrcpyn(statusText, num1, _countof(statusText));
                 }
                 if (errorsCount > 0)
                 {
                     CQuadWord param(errorsCount, 0);
-                    SalamanderGeneral->ExpandPluralString(num2, 100, LoadStr(IDS_OPERDLGSTATUS5), 1, &param);
+                    SalamanderGeneral->ExpandPluralString(num2, _countof(num2), LoadStrU8(IDS_OPERDLGSTATUS5), 1, &param);
                     _snprintf_s(num1, _TRUNCATE, num2, errorsCount);
 
                     int statusTextLen = (int)strlen(statusText);
-                    if (statusTextLen > 0 && statusTextLen + 2 < 300)
+                    if (statusTextLen > 0 && statusTextLen + 2 < _countof(statusText))
                     {
                         statusText[statusTextLen++] = ',';
                         statusText[statusTextLen++] = ' ';
                     }
-                    lstrcpyn(statusText + statusTextLen, num1, 300 - statusTextLen);
+                    lstrcpyn(statusText + statusTextLen, num1, _countof(statusText) - statusTextLen);
                 }
                 if (unknownSizeCount != 0)
                 {
                     CQuadWord param(unknownSizeCount, 0);
-                    SalamanderGeneral->ExpandPluralString(num2, 100, LoadStr(IDS_OPERDLGSTATUS4), 1, &param);
+                    SalamanderGeneral->ExpandPluralString(num2, _countof(num2), LoadStrU8(IDS_OPERDLGSTATUS4), 1, &param);
                     _snprintf_s(num1, _TRUNCATE, num2, unknownSizeCount);
 
                     int statusTextLen = (int)strlen(statusText);
-                    if (statusTextLen > 0 && statusTextLen + 2 < 300)
+                    if (statusTextLen > 0 && statusTextLen + 2 < _countof(statusText))
                     {
                         statusText[statusTextLen++] = ',';
                         statusText[statusTextLen++] = ' ';
                     }
-                    lstrcpyn(statusText + statusTextLen, num1, 300 - statusTextLen);
+                    lstrcpyn(statusText + statusTextLen, num1, _countof(statusText) - statusTextLen);
                 }
                 if (reallyInProgress) // show status only for a running operation
                 {
@@ -603,31 +602,32 @@ BOOL COperationDlg::UpdateDataInDialog()
                             while (expon--)
                                 dif *= CQuadWord(60, 0);
                             secs = ((secs + dif / CQuadWord(2, 0)) / dif) * dif; // round 'secs' to 'dif' seconds
-                            SalamanderGeneral->PrintTimeLeft(timeLeftText, secs);
+                            SalamanderGeneral->PrintTimeLeftU8(timeLeftText, _countof(timeLeftText), secs);
                             LastTimeEstimation = (int)secs.Value;
                         }
 
                         int statusTextLen = (int)strlen(statusText);
-                        if (statusTextLen > 0 && statusTextLen + 2 < 300)
+                        if (statusTextLen > 0 && statusTextLen + 2 < _countof(statusText))
                         {
                             statusText[statusTextLen++] = ',';
                             statusText[statusTextLen++] = ' ';
                         }
                         if (transferIdleTime <= 30)
                         {
-                            SalamanderGeneral->PrintDiskSize(num1, CQuadWord(speed, 0), 0);
-                            _snprintf_s(statusText + statusTextLen, 300 - statusTextLen, _TRUNCATE, LoadStr(IDS_OPERDLGSTATUS1), num1);
+                            SalamanderGeneral->PrintDiskSizeU8(num1, _countof(num1), CQuadWord(speed, 0), 0);
+                            _snprintf_s(statusText + statusTextLen, _countof(statusText) - statusTextLen, _TRUNCATE, LoadStrU8(IDS_OPERDLGSTATUS1), num1);
                         }
                         else
                         {
-                            SalamanderGeneral->PrintTimeLeft(num1, CQuadWord(transferIdleTime, 0));
-                            _snprintf_s(statusText + statusTextLen, 300 - statusTextLen, _TRUNCATE, LoadStr(IDS_OPERDLGCONNECTIONSIDLE), num1);
+                            SalamanderGeneral->PrintTimeLeftU8(num1, _countof(num1), CQuadWord(transferIdleTime, 0));
+                            _snprintf_s(statusText + statusTextLen, _countof(statusText) - statusTextLen, _TRUNCATE, LoadStrU8(IDS_OPERDLGCONNECTIONSIDLE), num1);
                         }
                     }
                 }
             }
         }
 
+        SplU8TrimTornTail(statusText);
         Status->SetText(statusText);
 
         if (timeLeftText[0] == 0)
@@ -637,25 +637,25 @@ BOOL COperationDlg::UpdateDataInDialog()
             case opstInProgress:
             {
                 if (reallyInProgress || !WorkersList->EmptyOrAllShouldStop())
-                    lstrcpyn(timeLeftText, LoadStr(reallyInProgress ? IDS_LISTWNDESTIMTIMEUNKNOWN : IDS_OPERDLGTIMLEFTWAIT), 100);
+                    SplU8CopyTrunc(timeLeftText, _countof(timeLeftText), LoadStrU8(reallyInProgress ? IDS_LISTWNDESTIMTIMEUNKNOWN : IDS_OPERDLGTIMLEFTWAIT));
                 break;
             }
 
             case opstFinishedWithSkips:
             case opstSuccessfullyFinished:
-                lstrcpyn(timeLeftText, LoadStr(IDS_OPERDLGTIMLEFTDONE), 100);
+                SplU8CopyTrunc(timeLeftText, _countof(timeLeftText), LoadStrU8(IDS_OPERDLGTIMLEFTDONE));
                 break;
             case opstFinishedWithErrors:
-                lstrcpyn(timeLeftText, LoadStr(IDS_OPERDLGTIMLEFTWAIT), 100);
+                SplU8CopyTrunc(timeLeftText, _countof(timeLeftText), LoadStrU8(IDS_OPERDLGTIMLEFTWAIT));
                 break;
             }
             LastTimeEstimation = -1;
         }
         TimeLeft->SetText(timeLeftText);
 
-        char elapsedTime[100];
+        char elapsedTime[SAL_SHORTTEXT_U8];
         DWORD elapsedSecs = Oper->GetElapsedSeconds();
-        SalamanderGeneral->PrintTimeLeft(elapsedTime, CQuadWord(elapsedSecs, 0));
+        SalamanderGeneral->PrintTimeLeftU8(elapsedTime, _countof(elapsedTime), CQuadWord(elapsedSecs, 0));
         ElapsedTime->SetText(elapsedTime);
 
         if (progressValue > 1000)
@@ -677,7 +677,7 @@ BOOL COperationDlg::UpdateDataInDialog()
                      operType == fotCopyUpload || operType == fotMoveUpload) &&
                     transferred > CQuadWord(0, 0))
                 {
-                    SalamanderGeneral->PrintDiskSize(num1, transferred, 0);
+                    SalamanderGeneral->PrintDiskSizeU8(num1, _countof(num1), transferred, 0);
                 }
                 SetDlgTitle(-1, num1[0] != 0 ? num1 : NULL);
             }
@@ -691,9 +691,7 @@ BOOL COperationDlg::UpdateDataInDialog()
         }
         else
         {
-            // feature 134: the state word is loaded twice - as UTF-8 for the window title (it joins
-            // 'TitleText' with its UTF-8 names) and in the code page for the progress bar, which the
-            // core draws with an A call
+            // the state word goes to the window title and to the progress bar, both UTF-8 (features 134, 527)
             int stateResID;
             if (operState == opstFinishedWithErrors)
                 stateResID = IDS_OPERDLGTITLE_ERRORS;
@@ -708,12 +706,11 @@ BOOL COperationDlg::UpdateDataInDialog()
                 }
             }
             SetDlgTitle(-1, LoadStrU8(stateResID));
-            const char* progressTxt = LoadStr(stateResID);
             if ((int)ProgressValue < 0)
             {
                 if (ProgressValue == -1)
                     Progress->Stop(); // stop the progress animation immediately
-                Progress->SetProgress(0, progressTxt);
+                Progress->SetProgressU8(0, LoadStrU8(stateResID));
                 progressValue = -2;
             }
             else

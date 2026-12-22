@@ -1308,7 +1308,7 @@ void COperDlgListView::HideToolTip(int onlyIfOnIndex)
 CGetDiskFreeSpaceThread::CGetDiskFreeSpaceThread(const char* path, HWND dialog) : CThread("GetDiskFreeSpaceThread")
 {
     HANDLES(InitializeCriticalSection(&GetFreeSpaceCritSect));
-    lstrcpyn(Path, path, MAX_PATH);
+    Path = _strdup(path);
     FreeSpace.Set(-1, -1);
     Dialog = dialog;
     WorkOrTerminate = HANDLES(CreateEvent(NULL, FALSE, FALSE, NULL)); // auto, non-signaled
@@ -1319,6 +1319,7 @@ CGetDiskFreeSpaceThread::CGetDiskFreeSpaceThread(const char* path, HWND dialog) 
 
 CGetDiskFreeSpaceThread::~CGetDiskFreeSpaceThread()
 {
+    free(Path);
     HANDLES(DeleteCriticalSection(&GetFreeSpaceCritSect));
     if (WorkOrTerminate != NULL)
         HANDLES(CloseHandle(WorkOrTerminate));
@@ -1363,9 +1364,7 @@ CGetDiskFreeSpaceThread::Body()
 
         // determine what we should do
         HANDLES(EnterCriticalSection(&GetFreeSpaceCritSect));
-        char path[MAX_PATH];
         BOOL terminate = TerminateThread;
-        lstrcpyn(path, Path, MAX_PATH);
         HANDLES(LeaveCriticalSection(&GetFreeSpaceCritSect));
         if (terminate)
             break; // we are done...
@@ -1373,7 +1372,7 @@ CGetDiskFreeSpaceThread::Body()
         CQuadWord freeSpace;
         DWORD ti = GetTickCount();
 #pragma warning(suppress : 4995) // code-page call: the plug-in interface's own GetDiskFreeSpace (a UTF-8 path), renamed by the SDK macro - not the Windows function
-        SalamanderGeneral->GetDiskFreeSpace(&freeSpace, path, NULL);
+        SalamanderGeneral->GetDiskFreeSpace(&freeSpace, Path, NULL);
         if (GetTickCount() - ti > 10000)
             freeSpace.Set(-1, -1); // discard results older than ten seconds (the situation is completely different anyway)
 

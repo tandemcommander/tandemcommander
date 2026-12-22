@@ -340,7 +340,7 @@ BOOL CFTPListingPluginDataInterface::GetInfoLineContent(int panel, const CFileDa
             SplU8TrimTornTail(buffer);
         }
         else // size in bytes
-            SalamanderGeneral->ExpandPluralBytesFilesDirs(buffer, 1000, params[0], selectedFiles, 0, TRUE);
+            SalamanderGeneral->ExpandPluralBytesFilesDirsU8(buffer, 1000, params[0], selectedFiles, 0, TRUE);
         return SalamanderGeneral->LookForSubTexts(buffer, hotTexts, &hotTextsCount);
     }
     else

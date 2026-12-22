@@ -654,18 +654,19 @@ void CEditServerTypeDlg::Validate(CTransferInfo& ti)
     int errorPos = -1;
     int errorResID = -1;
     BOOL lowMem = FALSE;
-    char errBuf[200];
+    char errBuf[2 * SAL_SHORTTEXT_U8]; // feature 527: UTF-8
     errBuf[0] = 0;
-    CFTPAutodetCondNode* node = CompileAutodetectCond(cond, &errorPos, &errorResID, &lowMem, errBuf, 200);
+    CFTPAutodetCondNode* node = CompileAutodetectCond(cond, &errorPos, &errorResID, &lowMem, errBuf, _countof(errBuf));
     if (node != NULL)
         delete node; // the condition is OK, delete it again
     else             // display the error and mark the error in the "autodetect condition" edit box
     {
         if (errBuf[0] != 0 || errorResID != -1) // some "reasonable" error was found, comment on it
         {
-            char buf[300];
-            sprintf(buf, LoadStr(IDS_STPAR_UNABLECOMPAUTODCOND), (errBuf[0] == 0 ? LoadStr(errorResID) : errBuf));
-            SalamanderGeneral->SalMessageBox(HWindow, buf, LoadStr(IDS_FTPERRORTITLE),
+            char buf[4 * SAL_SHORTTEXT_U8];
+            _snprintf_s(buf, _TRUNCATE, LoadStrU8(IDS_STPAR_UNABLECOMPAUTODCOND), (errBuf[0] == 0 ? LoadStrU8(errorResID) : errBuf));
+            SplU8TrimTornTail(buf);
+            SalamanderGeneral->SalMessageBox(HWindow, buf, LoadStrU8(IDS_FTPERRORTITLE),
                                              MB_OK | MB_ICONEXCLAMATION);
             // mark the error location in the condition text
             SendMessage(HWindow, WM_NEXTDLGCTL, (WPARAM)GetDlgItem(HWindow, IDE_AUTODETECTCOND), TRUE);

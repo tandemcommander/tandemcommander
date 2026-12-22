@@ -541,11 +541,11 @@ void CConnectAdvancedDlg::Transfer(CTransferInfo& ti)
     }
 
     if (ti.Type == ttDataToWindow)
-        ti.EditLine(IDE_TARGETPATH, HandleNULLStr(Server->TargetPanelPath), MAX_PATH);
+        ti.EditLine(IDE_TARGETPATH, HandleNULLStr(Server->TargetPanelPath), FTP_TGTPATH_SIZE);
     else
     {
-        char targetPath[MAX_PATH];
-        ti.EditLine(IDE_TARGETPATH, targetPath, MAX_PATH);
+        char targetPath[FTP_TGTPATH_SIZE];
+        ti.EditLine(IDE_TARGETPATH, targetPath, FTP_TGTPATH_SIZE);
         UpdateStr(Server->TargetPanelPath, targetPath);
     }
     HWND combo;
@@ -904,19 +904,20 @@ CConnectAdvancedDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     {
         if (LOWORD(wParam) == IDB_BROWSE)
         {
-            char initDir[MAX_PATH];
-            // feature 010: the path is UTF-8 - read wide. Feature 465: a path that does not fit
-            // starts the browse from no folder (the A fallback left 'initDir' unterminated under the
-            // UTF-8 code page)
+            // feature 527: every text is UTF-8; the folder comes back as long as Windows allows (a path of
+            // MAX_PATH UTF-16 units needs up to three times as many bytes). Feature 465: a path that does
+            // not fit starts the browse from no folder
+            char initDir[FTP_TGTPATH_SIZE];
             BOOL initDirWhole;
-            SplGetWindowTextU8(GetDlgItem(HWindow, IDE_TARGETPATH), initDir, MAX_PATH, &initDirWhole);
+            SplGetWindowTextU8(GetDlgItem(HWindow, IDE_TARGETPATH), initDir, _countof(initDir), &initDirWhole);
             if (!initDirWhole)
                 initDir[0] = 0;
-            char path[MAX_PATH];
-            SalGetWindowTextCp(HWindow, path, MAX_PATH); // will have the same caption (feature 465: terminated)
-            if (SalamanderGeneral->GetTargetDirectory(HWindow, HWindow, path,
-                                                      LoadStr(IDS_SELECTTARGETDIR), path,
-                                                      FALSE, initDir))
+            char title[SAL_SHORTTEXT_U8];
+            SplGetWindowTextU8(HWindow, title, _countof(title)); // will have the same caption
+            char path[FTP_TGTPATH_SIZE];
+            if (SalamanderGeneral->GetTargetDirectoryU8(HWindow, title,
+                                                        LoadStrU8(IDS_SELECTTARGETDIR), path,
+                                                        _countof(path), FALSE, initDir))
             {
                 WCHAR* pathW = SplU8ToWAlloc(path); // feature 010: show the UTF-8 path as UTF-16
                 if (pathW != NULL)
@@ -924,8 +925,6 @@ CConnectAdvancedDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                     SetDlgItemTextW(HWindow, IDE_TARGETPATH, pathW);
                     free(pathW);
                 }
-                else
-                    SetDlgItemText(HWindow, IDE_TARGETPATH, path);
             }
             return TRUE;
         }

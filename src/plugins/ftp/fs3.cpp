@@ -966,8 +966,9 @@ void CPluginFSInterface::ContextMenu(const char* fsName, HWND parent, int menuX,
                 }
                 else
                 {
-                    MENUITEMINFO mi;
-                    char nameBuf[200];
+                    MENUITEMINFOW mi;
+                    char nameBuf[SAL_SHORTTEXT_U8];
+                    WCHAR nameW[SAL_SHORTTEXT_U8]; // feature 527: the menu gets the names as UTF-16
 
                     BOOL isfocusedDir = FALSE;
                     SalamanderGeneral->GetPanelFocusedItem(panel, &isfocusedDir);
@@ -978,7 +979,7 @@ void CPluginFSInterface::ContextMenu(const char* fsName, HWND parent, int menuX,
                     int salCmd;
                     BOOL enabled;
                     int type2, lastType = sctyUnknown;
-                    while (SalamanderGeneral->EnumSalamanderCommands(&index, &salCmd, nameBuf, 200, &enabled, &type2))
+                    while (SalamanderGeneral->EnumSalamanderCommandsU8(&index, &salCmd, nameBuf, _countof(nameBuf), &enabled, &type2))
                     {
                         if (!enabled || salCmd == SALCMD_OPEN || // we cannot "open" files yet, so do not add it (we only support it for directories, where it is not useful)
                             type2 == sctyForFocusedFile && isfocusedDir ||
@@ -994,7 +995,7 @@ void CPluginFSInterface::ContextMenu(const char* fsName, HWND parent, int menuX,
                             mi.cbSize = sizeof(mi);
                             mi.fMask = MIIM_TYPE;
                             mi.fType = MFT_SEPARATOR;
-                            InsertMenuItem(subMenu, i++, TRUE, &mi);
+                            InsertMenuItemW(subMenu, i++, TRUE, &mi);
                         }
                         lastType = type2;
 
@@ -1004,10 +1005,11 @@ void CPluginFSInterface::ContextMenu(const char* fsName, HWND parent, int menuX,
                         mi.fMask = MIIM_TYPE | MIIM_ID | MIIM_STATE;
                         mi.fType = MFT_STRING;
                         mi.wID = salCmd + 5000; // shift all Salamander commands by 5000 so they can be distinguished from FTP commands
-                        mi.dwTypeData = nameBuf;
-                        mi.cch = (UINT)strlen(nameBuf);
+                        FTPCellTextToW(nameBuf, nameW, _countof(nameW));
+                        mi.dwTypeData = nameW;
+                        mi.cch = (UINT)wcslen(nameW);
                         mi.fState = MFS_ENABLED;
-                        InsertMenuItem(subMenu, i++, TRUE, &mi);
+                        InsertMenuItemW(subMenu, i++, TRUE, &mi);
                     }
                 }
 

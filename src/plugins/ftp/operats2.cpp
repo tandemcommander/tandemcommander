@@ -1336,13 +1336,14 @@ BOOL CFTPOperation::GetDataActivityInLastPeriod()
     return (GetTickCount() - GlobalLastActivityTime.Get()) <= WORKER_STATUSUPDATETIMEOUT;
 }
 
-void CFTPOperation::GetTargetPath(char* buf, int bufSize)
+char* CFTPOperation::GetTargetPathAlloc()
 {
-    CALL_STACK_MESSAGE1("CFTPOperation::GetDiskOperDefaults()");
+    CALL_STACK_MESSAGE1("CFTPOperation::GetTargetPathAlloc()");
 
     HANDLES(EnterCriticalSection(&OperCritSect));
-    lstrcpyn(buf, TargetPath != NULL ? TargetPath : "", bufSize);
+    char* path = _strdup(TargetPath != NULL ? TargetPath : "");
     HANDLES(LeaveCriticalSection(&OperCritSect));
+    return path;
 }
 
 void CFTPOperation::GetDiskOperDefaults(CFTPDiskWork* diskWork)

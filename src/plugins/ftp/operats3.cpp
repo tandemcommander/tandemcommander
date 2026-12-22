@@ -400,22 +400,22 @@ void CFTPWorker::GetListViewData(LVITEM* itemData, char* buf, int bufSize)
         case 1: // Action
         {
             if (ShouldStop)
-                _snprintf_s(buf, bufSize, _TRUNCATE, LoadStr(IDS_OPERDLGCOACT_STOPPING));
+                _snprintf_s(buf, bufSize, _TRUNCATE, LoadStrU8(IDS_OPERDLGCOACT_STOPPING));
             else
             {
                 switch (State)
                 {
                 case fwsLookingForWork:
-                    _snprintf_s(buf, bufSize, _TRUNCATE, LoadStr(IDS_OPERDLGCOACT_LOOKFORWORK));
+                    _snprintf_s(buf, bufSize, _TRUNCATE, LoadStrU8(IDS_OPERDLGCOACT_LOOKFORWORK));
                     break;
                 case fwsSleeping:
-                    _snprintf_s(buf, bufSize, _TRUNCATE, LoadStr(IDS_OPERDLGCOACT_SLEEPING));
+                    _snprintf_s(buf, bufSize, _TRUNCATE, LoadStrU8(IDS_OPERDLGCOACT_SLEEPING));
                     break;
                 case fwsConnectionError:
-                    _snprintf_s(buf, bufSize, _TRUNCATE, LoadStr(IDS_OPERDLGCOACT_WAITFORUSER));
+                    _snprintf_s(buf, bufSize, _TRUNCATE, LoadStrU8(IDS_OPERDLGCOACT_WAITFORUSER));
                     break;
                 case fwsStopped:
-                    _snprintf_s(buf, bufSize, _TRUNCATE, LoadStr(IDS_OPERDLGCOACT_STOPPING));
+                    _snprintf_s(buf, bufSize, _TRUNCATE, LoadStrU8(IDS_OPERDLGCOACT_STOPPING));
                     break;
 
                 case fwsPreparing:
@@ -519,7 +519,7 @@ void CFTPWorker::GetListViewData(LVITEM* itemData, char* buf, int bufSize)
                 case fwsLookingForWork:
                 {
                     if (ShouldBePaused)
-                        _snprintf_s(buf, bufSize, _TRUNCATE, LoadStr(IDS_OPERDLGCOACT_PAUSED));
+                        _snprintf_s(buf, bufSize, _TRUNCATE, LoadStrU8(IDS_OPERDLGCOACT_PAUSED));
                     break;
                 }
 
@@ -528,16 +528,16 @@ void CFTPWorker::GetListViewData(LVITEM* itemData, char* buf, int bufSize)
                     break; // no text in these cases
 
                 case fwsPreparing:
-                    _snprintf_s(buf, bufSize, _TRUNCATE, LoadStr(IDS_OPERDLGCOACT_PREPARING));
+                    _snprintf_s(buf, bufSize, _TRUNCATE, LoadStrU8(IDS_OPERDLGCOACT_PREPARING));
                     break;
                 case fwsConnecting:
-                    _snprintf_s(buf, bufSize, _TRUNCATE, LoadStr(IDS_OPERDLGCOACT_CONNECTING));
+                    _snprintf_s(buf, bufSize, _TRUNCATE, LoadStrU8(IDS_OPERDLGCOACT_CONNECTING));
                     break;
 
                 case fwsWaitingForReconnect:
                 {
                     if (ShouldBePaused)
-                        _snprintf_s(buf, bufSize, _TRUNCATE, LoadStr(IDS_OPERDLGCOACT_PAUSED));
+                        _snprintf_s(buf, bufSize, _TRUNCATE, LoadStrU8(IDS_OPERDLGCOACT_PAUSED));
                     else
                     {
                         // feature 134: ErrorDescr is a server reply (unknown encoding), a code-page
@@ -570,7 +570,7 @@ void CFTPWorker::GetListViewData(LVITEM* itemData, char* buf, int bufSize)
                         int prefixLen = -1;
                         if (ShouldBePaused)
                         {
-                            prefixLen = _snprintf_s(buf, bufSize, _TRUNCATE, LoadStr(IDS_OPERDLGCOACT_PAUSED));
+                            prefixLen = _snprintf_s(buf, bufSize, _TRUNCATE, LoadStrU8(IDS_OPERDLGCOACT_PAUSED));
                             if (prefixLen >= 0 && prefixLen + 2 < bufSize)
                             {
                                 buf[prefixLen] = ':';
@@ -586,15 +586,15 @@ void CFTPWorker::GetListViewData(LVITEM* itemData, char* buf, int bufSize)
                             }
                         }
                         if (SubState == fwssWorkUploadWaitForListing)
-                            _snprintf_s(bufRest, bufRestSize, _TRUNCATE, LoadStr(IDS_OPERDLGCOACT_WAITFORLIST));
+                            _snprintf_s(bufRest, bufRestSize, _TRUNCATE, LoadStrU8(IDS_OPERDLGCOACT_WAITFORLIST));
                         else
                         {
                             if ((StatusType == wstDownloadStatus || StatusType == wstUploadStatus) && bufRestSize > 0 &&
                                 (StatusTransferred > CQuadWord(0, 0) || !ShouldBePaused && StatusConnectionIdleTime > 30))
                             {
-                                char num1[100];
-                                char num2[100];
-                                char num3[100];
+                                char num1[SAL_SHORTTEXT_U8];
+                                char num2[SAL_SHORTTEXT_U8];
+                                char num3[2 * SAL_SHORTTEXT_U8];
                                 if (ShouldBePaused)
                                     num3[0] = 0;
                                 else
@@ -603,16 +603,16 @@ void CFTPWorker::GetListViewData(LVITEM* itemData, char* buf, int bufSize)
                                     {
                                         if (StatusSpeed > 0)
                                         {
-                                            SalamanderGeneral->PrintDiskSize(num1, CQuadWord(StatusSpeed, 0), 0);
-                                            _snprintf_s(num3, _TRUNCATE, LoadStr(IDS_LISTWNDDOWNLOADSPEED), num1);
+                                            SalamanderGeneral->PrintDiskSizeU8(num1, _countof(num1), CQuadWord(StatusSpeed, 0), 0);
+                                            _snprintf_s(num3, _TRUNCATE, LoadStrU8(IDS_LISTWNDDOWNLOADSPEED), num1);
                                         }
                                         else
                                             num3[0] = 0;
                                     }
                                     else
                                     {
-                                        SalamanderGeneral->PrintTimeLeft(num1, CQuadWord(StatusConnectionIdleTime, 0));
-                                        _snprintf_s(num3, _TRUNCATE, LoadStr(IDS_LISTWNDCONNECTIONIDLE), num1);
+                                        SalamanderGeneral->PrintTimeLeftU8(num1, _countof(num1), CQuadWord(StatusConnectionIdleTime, 0));
+                                        _snprintf_s(num3, _TRUNCATE, LoadStrU8(IDS_LISTWNDCONNECTIONIDLE), num1);
                                     }
                                 }
                                 CQuadWord transferredSize;
@@ -624,17 +624,17 @@ void CFTPWorker::GetListViewData(LVITEM* itemData, char* buf, int bufSize)
                                 {
                                     transferredSize = ResumingFileOnServer ? FileOnServerResumedAtOffset + StatusTransferred : StatusTransferred;
                                 }
-                                SalamanderGeneral->PrintDiskSize(num1, transferredSize, 0); // careful, num1 is used when creating num3
+                                SalamanderGeneral->PrintDiskSizeU8(num1, _countof(num1), transferredSize, 0); // careful, num1 is used when creating num3
                                 if (StatusTotal != CQuadWord(-1, -1))
                                 {
                                     if (StatusType == wstUploadStatus && StatusTotal == transferredSize)
                                         num3[0] = 0; // nothing else will be uploaded
                                     int off = 0;
-                                    SalamanderGeneral->PrintDiskSize(num2, StatusTotal, 0);
-                                    off = _snprintf_s(bufRest, bufRestSize, _TRUNCATE, LoadStr(num3[0] != 0 ? IDS_LISTWNDSTATUS1 : IDS_OPERDLGSTATUS2),
+                                    SalamanderGeneral->PrintDiskSizeU8(num2, _countof(num2), StatusTotal, 0);
+                                    off = _snprintf_s(bufRest, bufRestSize, _TRUNCATE, LoadStrU8(num3[0] != 0 ? IDS_LISTWNDSTATUS1 : IDS_OPERDLGSTATUS2),
                                                       num1, num2, num3);
                                     if (off < 0)
-                                        off = bufRestSize;
+                                        off = bufRestSize; // cut: nothing more fits
                                     if (StatusTotal > CQuadWord(0, 0))
                                     {
                                         int progress = ((int)((CQuadWord(1000, 0) * transferredSize) / StatusTotal).Value /*+ 5*/) / 10; // do not round (100% must appear only at 100%, not at 99.5%)
@@ -643,7 +643,7 @@ void CFTPWorker::GetListViewData(LVITEM* itemData, char* buf, int bufSize)
                                         if (progress < 0)
                                             progress = 0;
 
-                                        char timeLeftText[200];
+                                        char timeLeftText[2 * SAL_SHORTTEXT_U8];
                                         timeLeftText[0] = 0;
                                         if (!ShouldBePaused && (StatusSpeed > 0 || StatusConnectionIdleTime > 30))
                                         {
@@ -678,22 +678,19 @@ void CFTPWorker::GetListViewData(LVITEM* itemData, char* buf, int bufSize)
                                                 while (expon--)
                                                     dif *= CQuadWord(60, 0);
                                                 secs = ((secs + dif / CQuadWord(2, 0)) / dif) * dif; // round 'secs' to 'dif' seconds
-                                                lstrcpyn(timeLeftText, LoadStr(IDS_OPERDLGCOACT_TIMELEFT), 200);
+                                                SplU8CopyTrunc(timeLeftText, SAL_SHORTTEXT_U8 - 1, LoadStrU8(IDS_OPERDLGCOACT_TIMELEFT)); // the rest holds the time
                                                 int len = (int)strlen(timeLeftText);
-                                                if (len < 99) // total of 200, so if 100 characters must remain for the time value, len must be < 99
-                                                {
-                                                    timeLeftText[len++] = ' ';
-                                                    SalamanderGeneral->PrintTimeLeft(timeLeftText + len, secs);
-                                                }
+                                                timeLeftText[len++] = ' ';
+                                                SalamanderGeneral->PrintTimeLeftU8(timeLeftText + len, _countof(timeLeftText) - len, secs);
                                                 LastTimeEstimation = (int)secs.Value;
                                             }
                                             else
                                             {
                                                 if (StatusConnectionIdleTime > 30)
                                                 {
-                                                    char idleTime[100];
-                                                    SalamanderGeneral->PrintTimeLeft(idleTime, CQuadWord(StatusConnectionIdleTime, 0));
-                                                    _snprintf_s(timeLeftText, _TRUNCATE, LoadStr(IDS_OPERDLGCONNECTIONSIDLE), idleTime);
+                                                    char idleTime[SAL_SHORTTEXT_U8];
+                                                    SalamanderGeneral->PrintTimeLeftU8(idleTime, _countof(idleTime), CQuadWord(StatusConnectionIdleTime, 0));
+                                                    _snprintf_s(timeLeftText, _TRUNCATE, LoadStrU8(IDS_OPERDLGCONNECTIONSIDLE), idleTime);
                                                 }
                                             }
                                         }
@@ -709,7 +706,7 @@ void CFTPWorker::GetListViewData(LVITEM* itemData, char* buf, int bufSize)
                                 else
                                 {
                                     if (num3[0] != 0)
-                                        _snprintf_s(bufRest, bufRestSize, _TRUNCATE, LoadStr(IDS_LISTWNDSTATUS2), num1, num3);
+                                        _snprintf_s(bufRest, bufRestSize, _TRUNCATE, LoadStrU8(IDS_LISTWNDSTATUS2), num1, num3);
                                     else
                                         lstrcpyn(bufRest, num1, bufRestSize);
                                 }
@@ -733,6 +730,7 @@ void CFTPWorker::GetListViewData(LVITEM* itemData, char* buf, int bufSize)
             break;
         }
         }
+        SplU8TrimTornTail(buf); // every text is UTF-8 (feature 527); a long one was cut by 'bufSize'
         itemData->pszText = buf;
     }
     HANDLES(LeaveCriticalSection(&WorkerCritSect));

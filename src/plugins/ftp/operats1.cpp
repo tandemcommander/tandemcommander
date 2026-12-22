@@ -1152,7 +1152,7 @@ void CFTPQueue::GetListViewDataFor(int index, NMLVDISPINFO* lvdi, char* buf, int
         if ((itemData->mask & LVIF_TEXT) && bufSize > 0)
         {
             char unixRights[20];
-            char size[110];
+            char size[2 * SAL_SHORTTEXT_U8];
             switch (itemData->iSubItem)
             {
             case 0: // description
@@ -1202,15 +1202,12 @@ void CFTPQueue::GetListViewDataFor(int index, NMLVDISPINFO* lvdi, char* buf, int
                 {
                     if (((CFTPQueueItemCopyOrMove*)item)->Size != CQuadWord(-1, -1))
                     { // if the size is known
-                        // feature 134: the size joins a UTF-8 sentence. The core's PrintDiskSize gives
-                        // the unit in the code page (the number's separator in UTF-8), NumberToStr UTF-8.
-                        char num[100];
+                        // feature 134: the size joins a UTF-8 sentence, so it is UTF-8 as well
+                        char num[SAL_SHORTTEXT_U8];
                         if (((CFTPQueueItemCopyOrMove*)item)->SizeInBytes) // size in bytes
                         {
-                            char numU8[300];
-                            SalamanderGeneral->PrintDiskSize(num, ((CFTPQueueItemCopyOrMove*)item)->Size, 0);
-                            FTPTextToU8(num, numU8, _countof(numU8));
-                            _snprintf_s(size, _TRUNCATE, " (%s)", numU8);
+                            SalamanderGeneral->PrintDiskSizeU8(num, _countof(num), ((CFTPQueueItemCopyOrMove*)item)->Size, 0);
+                            _snprintf_s(size, _TRUNCATE, " (%s)", num);
                         }
                         else // size in blocks
                         {
@@ -1242,11 +1239,9 @@ void CFTPQueue::GetListViewDataFor(int index, NMLVDISPINFO* lvdi, char* buf, int
                 case fqitUploadCopyFile:
                 case fqitUploadMoveFile:
                 {
-                    char num[100];
-                    char numU8[300];
-                    SalamanderGeneral->PrintDiskSize(num, ((CFTPQueueItemCopyOrMoveUpload*)item)->Size, 0);
-                    FTPTextToU8(num, numU8, _countof(numU8)); // feature 134: the unit comes in the code page
-                    _snprintf_s(size, _TRUNCATE, " (%s)", numU8);
+                    char num[SAL_SHORTTEXT_U8];
+                    SalamanderGeneral->PrintDiskSizeU8(num, _countof(num), ((CFTPQueueItemCopyOrMoveUpload*)item)->Size, 0);
+                    _snprintf_s(size, _TRUNCATE, " (%s)", num);
                     SplU8TrimTornTail(size);
 
                     CFTPQueueItemCopyOrMoveUpload* uploadItem = (CFTPQueueItemCopyOrMoveUpload*)item;

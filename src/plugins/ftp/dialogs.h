@@ -543,9 +543,10 @@ protected:
 
     char* Path;
     CFTPServerPathType PathType;
-    char Status[100];
-    char TimeLeft[20];
-    char TimeElapsed[20];
+    // feature 527: UTF-8; a status holds three short texts and its template
+    char Status[4 * SAL_SHORTTEXT_U8];
+    char TimeLeft[SAL_SHORTTEXT_U8];
+    char TimeElapsed[SAL_SHORTTEXT_U8];
     BOOL HasRefreshStatusTimer; // TRUE = timer LISTWAITWND_AUTOUPDATETIMER is running
     BOOL HasDelayedUpdateTimer; // TRUE = timer LISTWAITWND_DELAYEDUPDATETIMER is running
     BOOL NeedDelayedUpdate;     // TRUE = a delayed update is needed
@@ -1022,7 +1023,7 @@ protected:
     // critical section for accessing object data
     CRITICAL_SECTION GetFreeSpaceCritSect;
 
-    char Path[MAX_PATH]; // path where we check free space
+    char* Path;          // path where we check free space (never cut, feature 527; set only in the constructor)
     CQuadWord FreeSpace; // detected free space; -1 = free space unknown
     HWND Dialog;         // handle of the operation dialog that should receive it
 
@@ -1034,7 +1035,7 @@ public:
     ~CGetDiskFreeSpaceThread();
 
     // call after the constructor; if it returns FALSE the object cannot be used further
-    BOOL IsGood() { return WorkOrTerminate != NULL; }
+    BOOL IsGood() { return WorkOrTerminate != NULL && Path != NULL; }
 
     // the dialog schedules thread termination via this method
     void ScheduleTerminate();

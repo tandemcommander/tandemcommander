@@ -1138,16 +1138,12 @@ void CFTPWorker::HandleEventInWorkingState5(CFTPWorkerEvent event, BOOL& sendQui
             case fwssWorkUploadTestFileSizeOK:     // upload copy/move file: after an upload error the file size test succeeded
             case fwssWorkUploadTestFileSizeFailed: // upload copy/move file: after an upload error the file size test failed
             {
-                // feature 134: UTF-8 as a whole. The core's size text ("1 234 bytes") has its word
-                // in the code page - made UTF-8 (where the thousands separator is not ASCII the
-                // core's text is mixed in itself and the separator is then shown wrong, as before)
-                char num[100];
-                char numU8[300];
-                SalamanderGeneral->PrintDiskSize(num, OpenedInFileSize, 2);
-                FTPTextToU8(num, numU8, _countof(numU8));
+                // features 134, 527: UTF-8 as a whole
+                char num[SAL_SHORTTEXT_U8];
+                SalamanderGeneral->PrintDiskSizeU8(num, _countof(num), OpenedInFileSize, 2);
                 if (_snprintf_s(errText, 200 + FTP_MAX_PATH, _TRUNCATE,
                                 LoadStrU8(SubState == fwssWorkUploadTestFileSizeOK ? (curItem->AsciiTransferMode ? IDS_LOGMSGUPLOADISCOMPL2 : IDS_LOGMSGUPLOADISCOMPL) : (curItem->AsciiTransferMode ? IDS_LOGMSGUPLOADISNOTCOMPL2 : IDS_LOGMSGUPLOADISNOTCOMPL)),
-                                curItem->TgtName, numU8) < 0)
+                                curItem->TgtName, num) < 0)
                     FTPLogMsgCutKeepLineEnd(errText, 200 + FTP_MAX_PATH);
                 Logs.LogMessage(LogUID, errText, -1, TRUE);
 

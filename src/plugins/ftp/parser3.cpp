@@ -318,13 +318,14 @@ CFTPAutodetCondLexAn::GetActualElement()
                                                     if (!((CSalamanderREGEXPSearchData*)ActFuncAlgorithm)->Set(str, SASF_FORWARD)) // forward + case-insensitive
                                                     {
                                                         Cond = orgStrBeg;
-                                                        const char* err = ((CSalamanderREGEXPSearchData*)ActFuncAlgorithm)->GetLastErrorText();
                                                         if (ErrBufSize > 0)
-                                                        {
-                                                            if (err != NULL)
-                                                                _snprintf_s(ErrBuf, ErrBufSize, _TRUNCATE, LoadStr(IDS_STPAR_ERR_INVALREGEXP), err);
+                                                        { // feature 527: the whole text is UTF-8
+                                                            char err[SAL_SHORTTEXT_U8];
+                                                            if (((CSalamanderREGEXPSearchData*)ActFuncAlgorithm)->GetLastErrorTextU8(err, _countof(err)))
+                                                                _snprintf_s(ErrBuf, ErrBufSize, _TRUNCATE, LoadStrU8(IDS_STPAR_ERR_INVALREGEXP), err);
                                                             else
-                                                                _snprintf_s(ErrBuf, ErrBufSize, _TRUNCATE, LoadStr(IDS_STPAR_ERR_INVALREGEXP2));
+                                                                _snprintf_s(ErrBuf, ErrBufSize, _TRUNCATE, LoadStrU8(IDS_STPAR_ERR_INVALREGEXP2));
+                                                            SplU8TrimTornTail(ErrBuf);
                                                         }
                                                         SalamanderGeneral->FreeSalamanderREGEXPSearchData((CSalamanderREGEXPSearchData*)ActFuncAlgorithm);
                                                         ActFuncAlgorithm = NULL;

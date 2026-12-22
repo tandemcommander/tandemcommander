@@ -138,6 +138,7 @@ const char* CONFIG_FTPSRVPASSWD_ENCRYPTED = "PasswordE";
 const char* CONFIG_FTPSRVSAVEPASSWD = "Save Password";
 const char* CONFIG_FTPSRVPROXYSRVUID = "Proxy Server UID";
 const char* CONFIG_FTPSRVTGTPATH = "Target Path";
+const char* CONFIG_FTPSRVTGTPATH_LONG = "Target Path Long"; // feature 527: MAX_PATH bytes and more - versions up to 0.6.1 cannot read it
 const char* CONFIG_FTPSRVTYPE = "Server Type";
 const char* CONFIG_FTPSRVTRANSFMODE = "Transfer Mode";
 const char* CONFIG_FTPSRVPORT = "Port";
@@ -231,7 +232,7 @@ BOOL WindowsVistaAndLater = FALSE; // Windows Vista or later from the NT family
 
 // global variables for the FTPCMD_CHANGETGTPANELPATH command
 int TargetPanelPathPanel = PANEL_LEFT;
-char TargetPanelPath[MAX_PATH] = "";
+char TargetPanelPath[FTP_TGTPATH_SIZE] = "";
 
 char UserDefinedSuffix[100] = ""; // preloaded string for marking user-defined "server type"; UTF-8 (feature 134)
 
@@ -1519,7 +1520,7 @@ BOOL CFTPServer::Load(HWND parent, HKEY regKey, CSalamanderRegistryAbstract* reg
     int encryptedPasswordSize;
     int savePassword;
     int proxyServerUID;
-    char targetPanelPath[MAX_PATH];
+    char targetPanelPath[FTP_TGTPATH_SIZE];
     char serverType[SERVERTYPE_MAX_SIZE];
     int transferMode;
     int port;
@@ -1586,7 +1587,8 @@ BOOL CFTPServer::Load(HWND parent, HKEY regKey, CSalamanderRegistryAbstract* reg
     {
         proxyServerUID = -2; // "default"
     }
-    registry->GetValue(regKey, CONFIG_FTPSRVTGTPATH, REG_SZ, targetPanelPath, MAX_PATH);
+    if (!registry->GetValue(regKey, CONFIG_FTPSRVTGTPATH_LONG, REG_SZ, targetPanelPath, _countof(targetPanelPath)))
+        registry->GetValue(regKey, CONFIG_FTPSRVTGTPATH, REG_SZ, targetPanelPath, _countof(targetPanelPath));
     registry->GetValue(regKey, CONFIG_FTPSRVTYPE, REG_SZ, serverType, SERVERTYPE_MAX_SIZE);
     registry->GetValue(regKey, CONFIG_FTPSRVTRANSFMODE, REG_DWORD, &transferMode, sizeof(DWORD));
     registry->GetValue(regKey, CONFIG_FTPSRVPORT, REG_DWORD, &port, sizeof(DWORD));
@@ -1715,7 +1717,8 @@ void CFTPServer::Save(HWND parent, HKEY regKey, CSalamanderRegistryAbstract* reg
     if (ProxyServerUID != -2)
         registry->SetValue(regKey, CONFIG_FTPSRVPROXYSRVUID, REG_DWORD, &ProxyServerUID, sizeof(DWORD));
     if (IsNotEmptyStr(TargetPanelPath))
-        registry->SetValue(regKey, CONFIG_FTPSRVTGTPATH, REG_SZ, TargetPanelPath, -1);
+        registry->SetValue(regKey, strlen(TargetPanelPath) < MAX_PATH ? CONFIG_FTPSRVTGTPATH : CONFIG_FTPSRVTGTPATH_LONG,
+                           REG_SZ, TargetPanelPath, -1);
     if (IsNotEmptyStr(ServerType))
         registry->SetValue(regKey, CONFIG_FTPSRVTYPE, REG_SZ, ServerType, -1);
     if (TransferMode != 0)

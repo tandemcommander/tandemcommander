@@ -473,7 +473,7 @@ BOOL CPluginFSInterface::ChangePath(int currentFSNameIndex, char* fsName, int fs
             parsedPath = FALSE; // path entered by the user (never trim '/' or '\\' at the beginning)
 
             if (server->TargetPanelPath != NULL)
-                lstrcpyn(TargetPanelPath, server->TargetPanelPath, MAX_PATH);
+                lstrcpyn(TargetPanelPath, server->TargetPanelPath, _countof(TargetPanelPath));
 
             BOOL useListingsCache = Config.UseListingsCache;
             if (server->UseListingsCache != 2)

@@ -45,9 +45,9 @@ COperationDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         if (operType == fotCopyDownload || operType == fotMoveDownload)
         {
             // start a thread to fetch the free disk space
-            char pathBuf[MAX_PATH];
-            Oper->GetTargetPath(pathBuf, MAX_PATH);
-            GetDiskFreeSpaceThread = new CGetDiskFreeSpaceThread(pathBuf, HWindow);
+            char* path = Oper->GetTargetPathAlloc();
+            GetDiskFreeSpaceThread = path != NULL ? new CGetDiskFreeSpaceThread(path, HWindow) : NULL;
+            free(path);
             if (GetDiskFreeSpaceThread != NULL && GetDiskFreeSpaceThread->IsGood())
             {
                 if (GetDiskFreeSpaceThread->Create(AuxThreadQueue) == NULL)
@@ -88,8 +88,8 @@ COperationDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         LowDiskSpaceHint = SalamanderGUI->AttachHyperLink(HWindow, IDT_ERRORMSG, STF_DOTUNDERLINE);
         SendDlgItemMessage(HWindow, IDI_ERRORICON, STM_SETICON, (WPARAM)WarningIcon, 0);
 
-        char buf[100];
-        if (SalGetWindowTextCp(GetDlgItem(HWindow, IDT_OPERATIONSTEXT), buf, 100)) // feature 465: terminated
+        char buf[SAL_SHORTTEXT_U8];
+        if (SplGetWindowTextU8(GetDlgItem(HWindow, IDT_OPERATIONSTEXT), buf, _countof(buf))) // feature 527: UTF-8
         {
             if (OperationsTextOrig != NULL)
                 SalamanderGeneral->Free(OperationsTextOrig); // just in case...
@@ -371,15 +371,16 @@ COperationDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 LastNeededDiskSpace != CQuadWord(-1, -1) && // if we know the required space on the disk
                 LastNeededDiskSpace > freeSpace)
             {
-                char num1[100];
-                char num2[100];
-                char num3[100];
+                char num1[SAL_SHORTTEXT_U8]; // feature 527: UTF-8 texts
+                char num2[SAL_SHORTTEXT_U8];
+                char num3[SAL_SHORTTEXT_U8];
                 showLowDiskWarning = TRUE;
-                SalamanderGeneral->PrintDiskSize(num1, LastNeededDiskSpace, 1);
-                SalamanderGeneral->PrintDiskSize(num2, freeSpace, 1);
-                SalamanderGeneral->PrintDiskSize(num3, LastNeededDiskSpace - freeSpace, 1);
-                char buf[300];
-                _snprintf_s(buf, _TRUNCATE, LoadStr(IDS_LOWDISKSPACEONTGTPATH), num1, num2, num3);
+                SalamanderGeneral->PrintDiskSizeU8(num1, _countof(num1), LastNeededDiskSpace, 1);
+                SalamanderGeneral->PrintDiskSizeU8(num2, _countof(num2), freeSpace, 1);
+                SalamanderGeneral->PrintDiskSizeU8(num3, _countof(num3), LastNeededDiskSpace - freeSpace, 1);
+                char buf[5 * SAL_SHORTTEXT_U8];
+                _snprintf_s(buf, _TRUNCATE, LoadStrU8(IDS_LOWDISKSPACEONTGTPATH), num1, num2, num3);
+                SplU8TrimTornTail(buf);
                 if (LowDiskSpaceHint != NULL)
                     LowDiskSpaceHint->SetActionShowHint(buf);
             }

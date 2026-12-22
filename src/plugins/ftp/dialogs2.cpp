@@ -1583,32 +1583,33 @@ void CListWaitWindow::RefreshTimeAndStatusAndProgress(BOOL fromTimer)
             HasRefreshStatusTimer = FALSE;
     }
 
-    char num1[100];
-    char num2[100];
-    char num3[100];
+    char num1[SAL_SHORTTEXT_U8]; // feature 527: UTF-8 texts
+    char num2[SAL_SHORTTEXT_U8];
+    char num3[2 * SAL_SHORTTEXT_U8];
     if (connectionIdleTime <= 30)
     {
-        SalamanderGeneral->PrintDiskSize(num1, CQuadWord(speed, 0), 0);
-        _snprintf_s(num3, _TRUNCATE, LoadStr(IDS_LISTWNDDOWNLOADSPEED), num1);
+        SalamanderGeneral->PrintDiskSizeU8(num1, _countof(num1), CQuadWord(speed, 0), 0);
+        _snprintf_s(num3, _TRUNCATE, LoadStrU8(IDS_LISTWNDDOWNLOADSPEED), num1);
     }
     else
     {
-        SalamanderGeneral->PrintTimeLeft(num1, CQuadWord(connectionIdleTime, 0));
-        _snprintf_s(num3, _TRUNCATE, LoadStr(IDS_LISTWNDCONNECTIONIDLE), num1);
+        SalamanderGeneral->PrintTimeLeftU8(num1, _countof(num1), CQuadWord(connectionIdleTime, 0));
+        _snprintf_s(num3, _TRUNCATE, LoadStrU8(IDS_LISTWNDCONNECTIONIDLE), num1);
     }
-    SalamanderGeneral->PrintDiskSize(num1, CQuadWord(downloaded, 0), 0); // note: num1 is reused when building num3
-    char buf[100];
+    SalamanderGeneral->PrintDiskSizeU8(num1, _countof(num1), CQuadWord(downloaded, 0), 0); // note: num1 is reused when building num3
+    char buf[_countof(Status)];
     if (total != -1)
     {
-        SalamanderGeneral->PrintDiskSize(num2, CQuadWord(total, 0), 0);
-        _snprintf_s(buf, _TRUNCATE, LoadStr(IDS_LISTWNDSTATUS1), num1, num2, num3);
+        SalamanderGeneral->PrintDiskSizeU8(num2, _countof(num2), CQuadWord(total, 0), 0);
+        _snprintf_s(buf, _TRUNCATE, LoadStrU8(IDS_LISTWNDSTATUS1), num1, num2, num3);
     }
     else
-        _snprintf_s(buf, _TRUNCATE, LoadStr(IDS_LISTWNDSTATUS2), num1, num3);
+        _snprintf_s(buf, _TRUNCATE, LoadStrU8(IDS_LISTWNDSTATUS2), num1, num3);
+    SplU8TrimTornTail(buf);
 
     if (OperStatusText != NULL && strcmp(Status, buf) != 0)
     {
-        strcpy(Status, buf);
+        strcpy_s(Status, buf);
         OperStatusText->SetText(Status);
     }
 
@@ -1619,10 +1620,10 @@ void CListWaitWindow::RefreshTimeAndStatusAndProgress(BOOL fromTimer)
         ElapsedTime += ti;
         LastTickCountForElapsedTime += ti * 1000;
     }
-    SalamanderGeneral->PrintTimeLeft(buf, CQuadWord(ElapsedTime, 0));
+    SalamanderGeneral->PrintTimeLeftU8(buf, _countof(TimeElapsed), CQuadWord(ElapsedTime, 0));
     if (ElapsedTimeText != NULL && strcmp(TimeElapsed, buf) != 0)
     {
-        strcpy(TimeElapsed, buf);
+        strcpy_s(TimeElapsed, buf);
         ElapsedTimeText->SetText(TimeElapsed);
     }
 
@@ -1655,14 +1656,14 @@ void CListWaitWindow::RefreshTimeAndStatusAndProgress(BOOL fromTimer)
         while (expon--)
             dif *= 60;
         secs = ((secs + dif / 2) / dif) * dif; // round 'secs' to 'dif' seconds
-        SalamanderGeneral->PrintTimeLeft(buf, CQuadWord(secs, 0));
+        SalamanderGeneral->PrintTimeLeftU8(buf, _countof(TimeLeft), CQuadWord(secs, 0));
         LastTimeEstimation = secs;
     }
     else
-        lstrcpyn(buf, LoadStr(IDS_LISTWNDESTIMTIMEUNKNOWN), 20);
+        SplU8CopyTrunc(buf, _countof(TimeLeft), LoadStrU8(IDS_LISTWNDESTIMTIMEUNKNOWN));
     if (EstimatedTimeText != NULL && strcmp(TimeLeft, buf) != 0)
     {
-        strcpy(TimeLeft, buf);
+        strcpy_s(TimeLeft, buf);
         EstimatedTimeText->SetText(TimeLeft);
     }
 

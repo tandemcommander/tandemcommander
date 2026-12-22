@@ -20,6 +20,7 @@
 // is cut to 100 bytes by an older version.
 #define PASSWORD_MAX_SIZE SAL_FTP_SECRET_BUF // password (if changed, beware of USERPASSACCT_MAX_SIZE)
 #define ACCOUNT_MAX_SIZE SAL_FTP_SECRET_BUF  // account info (see FTP command "ACCT") (if changed, beware of USERPASSACCT_MAX_SIZE)
+#define FTP_TGTPATH_SIZE (3 * MAX_PATH)      // Windows path of the target panel, UTF-8: MAX_PATH UTF-16 units (feature 527)
 #define FTP_MAX_PATH 301                     // path on the FTP server (NOTE: this is not the limit for CFileData::Name - up to FTP_MAX_NAME_U8 bytes, feature 215)
 // feature 215: a name of the listing (UTF-8) has at most 3 * 255 bytes (interface 104; a longer one
 // is not listed) and a command carrying it ("SITE CHMOD 777 <name>", "RETR <name>", ... + CRLF)
@@ -156,7 +157,7 @@ extern BOOL WindowsVistaAndLater; // Windows Vista or later from the NT line
 
 // global variables for the FTPCMD_CHANGETGTPANELPATH command
 extern int TargetPanelPathPanel;
-extern char TargetPanelPath[MAX_PATH];
+extern char TargetPanelPath[FTP_TGTPATH_SIZE];
 
 extern char UserDefinedSuffix[100]; // preloaded string for marking user-defined "server types"; UTF-8 (feature 134)
 
@@ -538,7 +539,7 @@ struct CFTPServer
     int EncryptedPasswordSize;       // number of bytes stored in EncryptedPassword
     int SavePassword;                // TRUE = password should be stored on media (registry/config file)
     int ProxyServerUID;              // proxy server: -2 = default, -1 = not used, otherwise the proxy server UID from Config.FTPProxyServerList
-    char* TargetPanelPath;           // if not NULL or "", the target path in the panel should be set (max. MAX_PATH-1 characters)
+    char* TargetPanelPath;           // if not NULL or "", the target path in the panel should be set (max. FTP_TGTPATH_SIZE-1 bytes)
     char* ServerType;                // server type (for listing) - NULL == auto-detect, otherwise a textual name (format see CServerType::TypeName; the list of server types will gradually expand) (max. SERVERTYPE_MAX_SIZE-1 characters)
     char* ListCommand;               // command for listing - NULL == LIST_CMD_TEXT, otherwise the command text
     int TransferMode;                // 0 - default, 1 - binary, 2 - ascii, 3 - auto (uses Config.ASCIIFileMasks)

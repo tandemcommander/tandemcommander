@@ -2748,8 +2748,8 @@ public:
     // returns TRUE if there was any activity on worker data connections during the last WORKER_STATUSUPDATETIMEOUT milliseconds (applies to listing and download)
     BOOL GetDataActivityInLastPeriod();
 
-    // returns TargetPath in 'buf' of size 'bufSize'
-    void GetTargetPath(char* buf, int bufSize);
+    // returns a copy of TargetPath (never cut); free() it; NULL = low memory
+    char* GetTargetPathAlloc();
 
     // increments LastErrorOccurenceTime by one and returns the new LastErrorOccurenceTime value
     DWORD GiveLastErrorOccurenceTime();
