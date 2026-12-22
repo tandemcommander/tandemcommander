@@ -1,0 +1,21 @@
+zip481_probe (ZIP member names with .., ., trailing dot, device names) r532
+Program : D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe
+Date    : 2026-12-22 22:56; registry key existed True; ACP 1250
+
+UNP-DOTDOT END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+UNP-DOTDOT RUN    PASS        tgt: 8 file(s) of 8; data identical; outside tgt: none; windows: no window
+COPY-DOTDOT END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+COPY-DOTDOT RUN    PASS        tgt: 8 file(s) of 8; data identical; outside tgt: none; windows: no window
+UNP-PLAIN  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+UNP-PLAIN  RUN    PASS        tgt: 3 file(s) of 3; data identical; outside tgt: none; windows: no window
+UNP-WINNAMES END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+UNP-WINNAMES RUN    PASS        tgt: 4 file(s) of 4; data identical; outside tgt: none; windows: no window
+DEL-CON    END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+DEL-CON    RUN    PASS        members before: CON=con | keep.txt=keep; after: keep.txt=keep; wanted: keep.txt=keep; outside: none; windows: [#32770 'Confirm Delete'] [Static id=2477] Are you sure you want to delete file "_CON" from archive? | [Button id=6] &Yes | [Button id=7] &No
+DEL-TWIN   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+DEL-TWIN   RUN    PASS        members before: a.=dot | a_=underscore; after: a.=dot; wanted: exactly one of a.=dot / a_=underscore; outside: none; windows: [#32770 'Confirm Delete'] [Static id=2477] Are you sure you want to delete file "a_" from archive? | [Button id=6] &Yes | [Button id=7] &No
+ADD-OVER   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+ADD-OVER   RUN    PASS        members before: CON=old | keep.txt=keep; after: _CON=new | keep.txt=keep; wanted: _CON=new | keep.txt=keep; outside: none; windows: ...og) | [Button id=1] OK | [Button id=2] Cancel | [Button id=109] &Configure... | [Button id=9] Help || [#32770 'Confirm File Overwrite'] [Static id=1150] Overwrite file: | [Static id=182] 3, 02.01.2020, 3:04:06 | [Static id=1151] With file: | [Static id=184] 3, 22.12.2026, 22:57:00 | [Button id=6] &Yes | [Button id=185] &All | [Button id=173] &Skip | [Button id=174] S&kip All | [Button id=2] Cancel
+Registry: restored; identical=True; SHA-256 before 00D5C69D791DF47F84F3575CCEA497DFF1419B102E158F17E3140DE46F1FA385 / after 00D5C69D791DF47F84F3575CCEA497DFF1419B102E158F17E3140DE46F1FA385
+
+Rows: PASS 14, FAIL 0, NOT DRIVEN 0. Left running: 0; fixture removed: True; registry restored+identical: True

@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup Label="ProjectConfigurations">
     <ProjectConfiguration Include="Debug|Win32">
@@ -104,7 +104,13 @@
     </ClCompile>
     <ClCompile Include="..\..\common\moore.cpp">
     </ClCompile>
-    <!-- feature 532: the vendored zlib the core compiles (its compress.c left out: bzip2's has the same object name) -->
+    <!-- feature 532: the vendored zlib the core compiles, and pnglite, which saves the plug-in icons with it -->
+    <ClCompile Include="..\..\common\dep\pnglite\pnglite.c">
+    </ClCompile>
+    <ClCompile Include="..\..\common\dep\zlib\compress.c">
+      <!-- bzip2's compress.c has the same object name -->
+      <ObjectFileName>$(IntDir)zlib_compress.obj</ObjectFileName>
+    </ClCompile>
     <ClCompile Include="..\..\common\dep\zlib\adler32.c">
     </ClCompile>
     <ClCompile Include="..\..\common\dep\zlib\crc32.c">

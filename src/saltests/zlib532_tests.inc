@@ -11,6 +11,7 @@
 
 #include "dep/zlib/zlib.h"
 #include "../plugins/shared/spl_zlib.h"
+#include "dep/pnglite/pnglite.h"
 
 // the service hands these numbers to plug-ins as they are (interface contract)
 static_assert(SAL_Z_NO_FLUSH == Z_NO_FLUSH && SAL_Z_SYNC_FLUSH == Z_SYNC_FLUSH && SAL_Z_FULL_FLUSH == Z_FULL_FLUSH &&
@@ -83,8 +84,83 @@ static int Inflate532(const std::vector<unsigned char>& in, size_t outSize, size
     return ret;
 }
 
+// a heap for pnglite that notices a write past the end of a block
+static bool Overrun532 = false;
+static void* Alloc532(size_t size)
+{
+    unsigned char* p = (unsigned char*)malloc(size + 8 + 64);
+    if (p == NULL)
+        return NULL;
+    memcpy(p, &size, sizeof(size));
+    memset(p + 8 + size, 0xA5, 64);
+    return p + 8;
+}
+static void Free532(void* ptr)
+{
+    if (ptr == NULL)
+        return;
+    unsigned char* p = (unsigned char*)ptr - 8;
+    size_t size;
+    memcpy(&size, p, sizeof(size));
+    for (size_t i = 0; i < 64; i++)
+        if (p[8 + size + i] != 0xA5)
+            Overrun532 = true;
+    free(p);
+}
+struct CPng532
+{
+    std::vector<unsigned char> Data;
+    size_t Pos = 0;
+};
+static unsigned Write532(void* input, size_t size, size_t numel, void* user)
+{
+    CPng532* f = (CPng532*)user;
+    f->Data.insert(f->Data.end(), (unsigned char*)input, (unsigned char*)input + size * numel);
+    return (unsigned)numel;
+}
+static unsigned Read532(void* output, size_t size, size_t numel, void* user)
+{
+    CPng532* f = (CPng532*)user;
+    size_t n = size * numel;
+    if (n > f->Data.size() - f->Pos)
+        return 0;
+    if (output != NULL)
+        memcpy(output, f->Data.data() + f->Pos, n);
+    f->Pos += n;
+    return (unsigned)numel;
+}
+
+// the plug-in icons are saved as a PNG: also a picture that does not compress must come back, and
+// nothing may be written past the block (pnglite took no reserve for it)
+static void TestPng532(unsigned width, unsigned height, bool noise)
+{
+    std::vector<unsigned char> pic((size_t)width * height * 4);
+    unsigned s = 532;
+    for (unsigned char& c : pic)
+    {
+        s = s * 1103515245 + 12345;
+        c = noise ? (unsigned char)(s >> 16) : 7;
+    }
+    CPng532 file;
+    png_t png;
+    Overrun532 = false;
+    CHECK(png_init(Alloc532, Free532) == PNG_NO_ERROR);
+    CHECK(png_open_write(&png, Write532, &file) == PNG_NO_ERROR);
+    CHECK(png_set_data(&png, width, height, 8, PNG_TRUECOLOR_ALPHA, pic.data()) == PNG_NO_ERROR);
+    CHECK(!Overrun532);
+    std::vector<unsigned char> back(pic.size());
+    CHECK(png_open_read(&png, Read532, &file) == PNG_NO_ERROR);
+    CHECK(png.width == width && png.height == height);
+    CHECK(png_get_data(&png, back.data()) == PNG_NO_ERROR);
+    CHECK(back == pic);
+}
+
 static void TestZlib532()
 {
+    TestPng532(16, 16, false);
+    TestPng532(16, 16, true);
+    TestPng532(320, 32, true);
+
     CHECK(strcmp(zlibVersion(), ZLIB_VERSION) == 0);
     CHECK((zlibCompileFlags() & 0x20000) == 0); // not built with NO_GZIP (InflateInit2 reads gzip too)
 

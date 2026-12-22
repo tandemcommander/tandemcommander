@@ -2141,14 +2141,17 @@ BOOL CIconList::SaveToPNG(BYTE** rawPNG, DWORD* rawPNGSize)
     BYTE* output = (BYTE*)malloc(callbackData.FreeSpace);
     callbackData.RawPNGIterator = output;
     callbackData.NotEnoughSpace = FALSE;
+    if (output == NULL)
+        callbackData.FreeSpace = 0; // the callback then writes nothing
 
     png_t png;
     png_open_write(&png, PNGBitmapWriteCallback, &callbackData);
-    png_set_data(&png, ImageWidth * ImageCount, ImageHeight, 8, PNG_TRUECOLOR_ALPHA, (unsigned char*)buff);
+    int pngResult = png_set_data(&png, ImageWidth * ImageCount, ImageHeight, 8, PNG_TRUECOLOR_ALPHA, (unsigned char*)buff);
     free(buff);
 
-    if (callbackData.NotEnoughSpace)
+    if (pngResult != PNG_NO_ERROR || callbackData.NotEnoughSpace)
     {
+        free(output);
         *rawPNG = NULL;
         *rawPNGSize = 0;
         return FALSE;

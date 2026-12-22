@@ -533,8 +533,8 @@ Ordered by how likely a corporate security review flags it.
    scanners). *Done by feature 532: zlib 1.4, SQLite 3.55.0, libssh2 as the
    1.11.1 release.* 7-Zip 26.03 is current; unrar is off.
 2. **No `SECURITY.md`, no SBOM, no advisory channel**; `doc/third_party.txt`
-   lacks versions for SQLite, md4c and the Code Viewer bundle; nothing tracks
-   CVEs of vendored code.
+   lacks versions for md4c and the Code Viewer bundle (SQLite's was added by
+   feature 532); nothing tracks CVEs of vendored code.
 3. **Mark of the Web is not propagated**: `Zone.Identifier` appears only in
    the stream-ignore list (`fileswn6.cpp:1898`) and a ZIP comment
    (`plugins/zip/add.cpp:1112`); no `IAttachmentExecute` / `IZoneIdentifier`;

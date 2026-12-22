@@ -45,3 +45,30 @@
 - Fix: `SmallerTypeCheck` off for all nine zlib files and for `sqlite.dll` (Debug), noted in both `readme.txt`.
 - The maintainer's registry key: every probe restored it, SHA-256 00D5C69D... before and after. A start test of mine was
   begun while probe 531 still ran and backed up that probe's state; 531's own restore came later and was verified.
+
+## After the fix (Debug, commit c0293c593)
+
+- `probe/regress532.ps1`, the logs in `probe/regress_*_after.txt`: Google Drive 7 / 0, 484 34 / 0, 475 40 / 0,
+  481 14 / 0; 258 and 531 see *Final checks*. Every probe left the registry key identical.
+
+## Review
+
+Round 1 (independent agent, refute-first): no MUST. The origins, the unmodified files, the libssh2 patches, the
+callers, SQLite 3.28 against 3.55 on eight databases and the negative control of `zlib532_tests.inc` (10 failures on
+1.2.11) were confirmed.
+
+- S1 (severity 8, older than 532): the Inbox item missed upstream 97acf3df (a 32-bit sum lets a length near 4 GB
+  through) -> added as its first case, with the other fixes that name no advisory; severity 7 -> 8.
+- S2: probes and Release to be repeated on the fixed build -> *Final checks*.
+- S3: the placeholder in `FEATURE-HISTORY.md` -> filled at closing.
+- N1: the BOM of `FEATURE-HISTORY.md` and `saltests.vcxproj` as on `main` again. N2: `architecture/13`, SQLite's version.
+  N3: `architecture/12` is compared too.
+- N4 / N6: see below.
+
+## Findings fixed on the way
+
+- `pnglite.c`, `png_write_idats` (severity 3, older than 532): the block for the saved plug-in icons had no reserve for
+  data that do not compress; `compress` was given 4 bytes too many and its result was ignored. Now `compressBound`, the
+  result goes up to `CIconList::SaveToPNG`, which also frees its buffer on a failure. `saltests` compiles pnglite and
+  zlib's `compress.c` (own object name). Negative control with the old file: 4 failures (a write past the block, a
+  picture that does not come back); new: 7,146 checks, 0 failed.

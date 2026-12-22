@@ -1,4 +1,4 @@
-# Feature History — per-feature notes
+﻿# Feature History — per-feature notes
 
 What each feature changed, why, the traps it met and where its evidence
 lives. These notes were the *Recent Changes* section of `CLAUDE.md` until

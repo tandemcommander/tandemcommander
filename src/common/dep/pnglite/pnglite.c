@@ -4,6 +4,7 @@
 
 // Patched version based on pnglite-0.1.17.zip
 // Added support for indexed-color PNGs
+// Feature 532: png_write_idats has room for data that do not compress and reports a failure
 
 #pragma runtime_checks( "c", off )
 
@@ -497,16 +498,23 @@ static int png_write_idats(png_t* png, unsigned char* data)
 	unsigned long written;
 	unsigned long crc;
 	unsigned size = png->width * png->height * png->bpp + png->height;
-	
+	unsigned long bound = compressBound(size);
+
 	(void)png_init_deflate;
 	(void)png_end_deflate;
 	(void)png_deflate;
 
-	chunk = png_alloc(size);
+	chunk = png_alloc(bound + 8); /* the chunk name, the data, the crc */
+	if(!chunk)
+		return PNG_MEMORY_ERROR;
 	memcpy(chunk, "IDAT", 4);
-	
-	written = size;
-	compress(chunk+4, &written, data, size);
+
+	written = bound;
+	if(compress(chunk+4, &written, data, size) != Z_OK)
+	{
+		png_free(chunk);
+		return PNG_ZLIB_ERROR;
+	}
 	
 	crc = crc32(0L, Z_NULL, 0);
 	crc = crc32(crc, chunk, written+4);
@@ -931,6 +939,7 @@ int png_get_data(png_t* png, unsigned char* data)
 int png_set_data(png_t* png, unsigned width, unsigned height, char depth, int color, unsigned char* data)
 {
 	unsigned int i;
+	int result;
 	unsigned char *filtered;
 	png->width = width;
 	png->height = height;
@@ -939,6 +948,8 @@ int png_set_data(png_t* png, unsigned width, unsigned height, char depth, int co
 	png->bpp = png_get_bpp(png);
 
 	filtered = png_alloc(width * height * png->bpp + height);
+	if(!filtered)
+		return PNG_MEMORY_ERROR;
 
 	for(i = 0; i < png->height; i++)
 	{
@@ -948,10 +959,10 @@ int png_set_data(png_t* png, unsigned width, unsigned height, char depth, int co
 
 	png_filter(png, filtered);
 	png_write_ihdr(png);
-	png_write_idats(png, filtered);
-	
+	result = png_write_idats(png, filtered);
+
 	png_free(filtered);
-	return PNG_NO_ERROR;
+	return result;
 }
 
 int png_free_data(png_t* png)

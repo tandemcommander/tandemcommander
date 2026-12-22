@@ -41,6 +41,7 @@ LIBS = {
         (DEP + 'libssh2/readme.txt', r'Vendored version: release ' + VER, 1),
         (THIRD, r'\(https://libssh2\.org\), version\s+' + VER, 1),
         (ARCH, r'\| libssh2 ' + VER + r' \|', 1),
+        ('architecture/12-project-reference.md', r'SFTP plugin: vendored libssh2 ' + VER, 1),
         ('PRIVACY.md', r'SSH-2\.0-libssh2_' + VER, 1),
     ]),
 }
