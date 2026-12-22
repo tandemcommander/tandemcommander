@@ -250,6 +250,26 @@ void CParserInterfaceDBF::CloseFile()
     FileName = NULL;
 }
 
+// feature 527: one line "<name>:<tab><value>" of the file properties; the value is UTF-8 and the edit
+// control gets the line as UTF-16
+static void AddInfoLine(HWND hEdit, int nameID, const char* value)
+{
+    char line[2000];
+    _snprintf_s(line, _TRUNCATE, "%s:\t%s\r\n", LoadStrU8(nameID), value);
+    SplU8TrimTornTail(line);
+    WCHAR* lineW = SplDisplayTextToWAlloc(line);
+    if (lineW != NULL)
+        SendMessageW(hEdit, EM_REPLACESEL, FALSE, (LPARAM)lineW);
+    free(lineW);
+}
+
+static void AddInfoNumber(HWND hEdit, int nameID, DWORD value)
+{
+    char num[20];
+    sprintf_s(num, "%u", value);
+    AddInfoLine(hEdit, nameID, num);
+}
+
 BOOL CParserInterfaceDBF::GetFileInfo(HWND hEdit)
 {
     if (Dbf == NULL)
@@ -258,8 +278,7 @@ BOOL CParserInterfaceDBF::GetFileInfo(HWND hEdit)
         return FALSE;
     }
 
-    char buff[1000];
-    char buff2[1000];
+    char buff2[1000]; // feature 527: UTF-8
 
     SetWindowText(hEdit, "");
     DWORD tab = 80;
@@ -294,15 +313,19 @@ BOOL CParserInterfaceDBF::GetFileInfo(HWND hEdit)
         FileTimeToLocalFileTime(&fileTime, &ft);
         FileTimeToSystemTime(&ft, &st);
 
-        GetDateFormat(LOCALE_USER_DEFAULT, DATE_LONGDATE, &st, NULL, buff2, 100);
-        strcat(buff2, ", ");
-        GetTimeFormat(LOCALE_USER_DEFAULT, LOCALE_NOUSEROVERRIDE, &st, NULL, buff2 + strlen(buff2), 100);
-        sprintf(buff, "%s:\t%s\r\n", LoadStr(IDS_FINFO_MODIFIED), buff2);
-        SendMessage(hEdit, EM_REPLACESEL, FALSE, (LPARAM)buff);
+        WCHAR dateW[100];
+        WCHAR timeW[100];
+        WCHAR dateTimeW[210];
+        if (GetDateFormatW(LOCALE_USER_DEFAULT, DATE_LONGDATE, &st, NULL, dateW, _countof(dateW)) == 0)
+            dateW[0] = 0;
+        if (GetTimeFormatW(LOCALE_USER_DEFAULT, LOCALE_NOUSEROVERRIDE, &st, NULL, timeW, _countof(timeW)) == 0)
+            timeW[0] = 0;
+        swprintf_s(dateTimeW, L"%s, %s", dateW, timeW);
+        SplWToU8(dateTimeW, buff2, _countof(buff2));
+        AddInfoLine(hEdit, IDS_FINFO_MODIFIED, buff2);
 
-        SalGeneral->PrintDiskSize(buff2, fileSize, 1);
-        sprintf(buff, "%s:\t%s\r\n", LoadStr(IDS_FINFO_SIZE), buff2);
-        SendMessage(hEdit, EM_REPLACESEL, FALSE, (LPARAM)buff);
+        SalGeneral->PrintDiskSizeU8(buff2, _countof(buff2), fileSize, 1);
+        AddInfoLine(hEdit, IDS_FINFO_SIZE, buff2);
     }
 
     int verStrID;
@@ -331,28 +354,21 @@ BOOL CParserInterfaceDBF::GetFileInfo(HWND hEdit)
         break;
     }
 
-    sprintf(buff, "%s:\t%s\r\n", LoadStr(IDS_FINFO_VERSION), LoadStr(verStrID));
-    SendMessage(hEdit, EM_REPLACESEL, FALSE, (LPARAM)buff);
+    AddInfoLine(hEdit, IDS_FINFO_VERSION, LoadStrU8(verStrID));
 
-    sprintf(buff, "%s:\t%u\r\n", LoadStr(IDS_FINFO_RECCOUNT), DbfHdr->recordsCnt);
-    SendMessage(hEdit, EM_REPLACESEL, FALSE, (LPARAM)buff);
+    AddInfoNumber(hEdit, IDS_FINFO_RECCOUNT, DbfHdr->recordsCnt);
 
-    sprintf(buff, "%s:\t%u\r\n", LoadStr(IDS_FINFO_FIELDCOUNT), DbfHdr->fieldsCnt);
-    SendMessage(hEdit, EM_REPLACESEL, FALSE, (LPARAM)buff);
+    AddInfoNumber(hEdit, IDS_FINFO_FIELDCOUNT, DbfHdr->fieldsCnt);
 
-    sprintf(buff, "%s:\t%u\r\n", LoadStr(IDS_FINFO_MEMOCOUNT), DbfHdr->memoFieldsCnt);
-    SendMessage(hEdit, EM_REPLACESEL, FALSE, (LPARAM)buff);
+    AddInfoNumber(hEdit, IDS_FINFO_MEMOCOUNT, DbfHdr->memoFieldsCnt);
 
-    SalGeneral->PrintDiskSize(buff2, CQuadWord(DbfHdr->headerSize, 0), 2);
-    sprintf(buff, "%s:\t%s\r\n", LoadStr(IDS_FINFO_HDRSIZE), buff2);
-    SendMessage(hEdit, EM_REPLACESEL, FALSE, (LPARAM)buff);
+    SalGeneral->PrintDiskSizeU8(buff2, _countof(buff2), CQuadWord(DbfHdr->headerSize, 0), 2);
+    AddInfoLine(hEdit, IDS_FINFO_HDRSIZE, buff2);
 
-    SalGeneral->PrintDiskSize(buff2, CQuadWord(DbfHdr->recordSize, 0), 2);
-    sprintf(buff, "%s:\t%s\r\n", LoadStr(IDS_FINFO_RECSIZE), buff2);
-    SendMessage(hEdit, EM_REPLACESEL, FALSE, (LPARAM)buff);
+    SalGeneral->PrintDiskSizeU8(buff2, _countof(buff2), CQuadWord(DbfHdr->recordSize, 0), 2);
+    AddInfoLine(hEdit, IDS_FINFO_RECSIZE, buff2);
 
-    sprintf(buff, "%s:\t%u\r\n", LoadStr(IDS_FINFO_CODEPAGE), DbfHdr->codePage);
-    SendMessage(hEdit, EM_REPLACESEL, FALSE, (LPARAM)buff);
+    AddInfoNumber(hEdit, IDS_FINFO_CODEPAGE, DbfHdr->codePage);
 
     return TRUE;
 }
@@ -999,8 +1015,7 @@ BOOL CParserInterfaceCSV::GetFileInfo(HWND hEdit)
         return FALSE;
     }
 
-    char buff[1000];
-    char buff2[1000];
+    char buff2[1000]; // feature 527: UTF-8
 
     SetWindowText(hEdit, "");
     DWORD tab = 80;
@@ -1035,22 +1050,24 @@ BOOL CParserInterfaceCSV::GetFileInfo(HWND hEdit)
         FileTimeToLocalFileTime(&fileTime, &ft);
         FileTimeToSystemTime(&ft, &st);
 
-        GetDateFormat(LOCALE_USER_DEFAULT, DATE_LONGDATE, &st, NULL, buff2, 100);
-        strcat(buff2, ", ");
-        GetTimeFormat(LOCALE_USER_DEFAULT, LOCALE_NOUSEROVERRIDE, &st, NULL, buff2 + strlen(buff2), 100);
-        sprintf(buff, "%s:\t%s\r\n", LoadStr(IDS_FINFO_MODIFIED), buff2);
-        SendMessage(hEdit, EM_REPLACESEL, FALSE, (LPARAM)buff);
+        WCHAR dateW[100];
+        WCHAR timeW[100];
+        WCHAR dateTimeW[210];
+        if (GetDateFormatW(LOCALE_USER_DEFAULT, DATE_LONGDATE, &st, NULL, dateW, _countof(dateW)) == 0)
+            dateW[0] = 0;
+        if (GetTimeFormatW(LOCALE_USER_DEFAULT, LOCALE_NOUSEROVERRIDE, &st, NULL, timeW, _countof(timeW)) == 0)
+            timeW[0] = 0;
+        swprintf_s(dateTimeW, L"%s, %s", dateW, timeW);
+        SplWToU8(dateTimeW, buff2, _countof(buff2));
+        AddInfoLine(hEdit, IDS_FINFO_MODIFIED, buff2);
 
-        SalGeneral->PrintDiskSize(buff2, fileSize, 1);
-        sprintf(buff, "%s:\t%s\r\n", LoadStr(IDS_FINFO_SIZE), buff2);
-        SendMessage(hEdit, EM_REPLACESEL, FALSE, (LPARAM)buff);
+        SalGeneral->PrintDiskSizeU8(buff2, _countof(buff2), fileSize, 1);
+        AddInfoLine(hEdit, IDS_FINFO_SIZE, buff2);
     }
 
-    sprintf(buff, "%s:\t%u\r\n", LoadStr(IDS_FINFO_RECCOUNT), GetRecordCount());
-    SendMessage(hEdit, EM_REPLACESEL, FALSE, (LPARAM)buff);
+    AddInfoNumber(hEdit, IDS_FINFO_RECCOUNT, GetRecordCount());
 
-    sprintf(buff, "%s:\t%u\r\n", LoadStr(IDS_FINFO_FIELDCOUNT), GetFieldCount());
-    SendMessage(hEdit, EM_REPLACESEL, FALSE, (LPARAM)buff);
+    AddInfoNumber(hEdit, IDS_FINFO_FIELDCOUNT, GetFieldCount());
 
     return TRUE;
 }

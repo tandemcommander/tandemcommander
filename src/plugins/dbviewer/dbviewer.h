@@ -33,7 +33,7 @@ struct CCSVConfig
 };
 
 extern BOOL CfgAutoSelect;
-extern char CfgDefaultCoding[210];
+extern char CfgDefaultCoding[SAL_SHORTTEXT_U8]; // name of a conversion, UTF-8 (feature 527)
 extern CCSVConfig CfgDefaultCSV;
 
 void OnConfiguration(HWND hParent, BOOL bFromSalamander);

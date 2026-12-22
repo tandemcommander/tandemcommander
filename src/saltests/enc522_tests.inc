@@ -7,8 +7,7 @@
 //       probe they used re-read it in the code page, every other letter with it;
 //   (2) the HFS+ names: SplWToU8 keeps a lone surrogate (the lenient CP_UTF8 conversion made it U+FFFD),
 //       and the volume name buffer holds every HFS+ name - a name that does not fit is refused, never cut;
-//   (3) DbvSizeTextToW (src/plugins/dbviewer/fieldlen.h): DB Viewer's field length "1 024 bytes" with the
-//       UTF-8 separator and the code-page words, made UTF-16 (it was read as code page whole: "1Â 024").
+//   (3) DB Viewer's field length was here; since 527 the program gives the text as UTF-8 (PrintDiskSizeU8).
 
 static void TestEncoding522()
 {
@@ -72,31 +71,5 @@ static void TestEncoding522()
         CHECK(HfsLabelAccepted(SAL_LISTING_PATH_MAX_BYTES - (12 + lbl), 12 + lbl));
         CHECK(!HfsLabelAccepted(SAL_LISTING_PATH_MAX_BYTES - (12 + lbl) + 1, 12 + lbl));
         CHECK(!HfsLabelAccepted(0, 3 * 85 + lbl));
-    }
-
-    // ---- (3) DB Viewer's field length ---------------------------------------------------------------
-    {
-        WCHAR w[64];
-        // Czech: no-break space as UTF-8, the word in cp1250 ("bajt" + U+016F = F9)
-        CHECK(DbvSizeTextToW("1\xC2\xA0" "024 bajt\xF9", "1\xC2\xA0" "024", 1250, w, _countof(w)));
-        CHECK(wcscmp(w, L"1\x00A0" L"024 bajt\x016F") == 0);
-        CHECK(DbvSizeTextToW("1\xC2\xA0" "024 bytes", "1\xC2\xA0" "024", 1252, w, _countof(w)));
-        CHECK(wcscmp(w, L"1\x00A0" L"024 bytes") == 0);
-        // a template with words before the number
-        CHECK(DbvSizeTextToW("Size \xE8: 1\xC2\xA0" "024", "1\xC2\xA0" "024", 1250, w, _countof(w)));
-        CHECK(wcscmp(w, L"Size \x010D: 1\x00A0" L"024") == 0);
-        // an ASCII separator and a short number: unchanged texts
-        CHECK(DbvSizeTextToW("1,024 bytes", "1,024", 1252, w, _countof(w)) && wcscmp(w, L"1,024 bytes") == 0);
-        CHECK(DbvSizeTextToW("10 bytes", "10", 1252, w, _countof(w)) && wcscmp(w, L"10 bytes") == 0);
-        // the number not found: the whole text as display text
-        CHECK(DbvSizeTextToW("abc", "999", 1252, w, _countof(w)) && wcscmp(w, L"abc") == 0);
-        // too long for the buffer: refused, empty - never a part
-        WCHAR tiny[6];
-        CHECK(!DbvSizeTextToW("1\xC2\xA0" "024 bytes", "1\xC2\xA0" "024", 1252, tiny, _countof(tiny)) && tiny[0] == 0);
-        CHECK(!DbvSizeTextToW(NULL, "1", 1252, w, _countof(w)) && w[0] == 0);
-        // the conversion before the fix (negative control): the whole text in the code page - "1Â 024"
-        WCHAR old[64];
-        CHECK(MultiByteToWideChar(1250, 0, "1\xC2\xA0" "024 bytes", -1, old, _countof(old)) > 0);
-        CHECK(wcscmp(old, L"1\x00C2\x00A0" L"024 bytes") == 0);
     }
 }

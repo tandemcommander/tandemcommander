@@ -229,8 +229,8 @@ public:
     BOOL Creating; // window is being created -- do not erase background yet
 
     BOOL AutoSelect;
-    char Coding[210];
-    char DefaultCoding[210];
+    char Coding[SAL_SHORTTEXT_U8]; // names of conversions, UTF-8 (feature 527)
+    char DefaultCoding[SAL_SHORTTEXT_U8];
     BOOL UseCodeTable; // should the CodeTable be used for recoding?
     // CodeTable matters only when UseCodeTable is TRUE
     char CodeTable[256]; // encoding table

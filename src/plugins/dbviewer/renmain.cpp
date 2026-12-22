@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2023 Open Salamander Authors
+﻿// SPDX-FileCopyrightText: 2023 Open Salamander Authors
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
@@ -280,7 +280,7 @@ void CRendererWindow::SetViewerTitle()
 {
     // build the title on the heap (file name is UTF-8, path may exceed MAX_PATH)
     const char* fileName = Database.IsOpened() ? Database.GetFileName() : NULL;
-    size_t titleSize = (fileName != NULL ? strlen(fileName) : 0) + 400;
+    size_t titleSize = (fileName != NULL ? strlen(fileName) : 0) + 400 + SAL_SHORTTEXT_U8;
     char* title = (char*)malloc(titleSize);
     if (title == NULL)
         return;
@@ -292,10 +292,8 @@ void CRendererWindow::SetViewerTitle()
         _snprintf_s(title, titleSize, _TRUNCATE, "%s - %s", fileName, LoadStrU8(IDS_PLUGINNAME));
         if (UseCodeTable || Database.GetIsUnicode())
         {
-            char coding[3 * 210]; // the core's name of the conversion: UTF-8 or code page
-            SplLegacyToU8(Coding, coding, _countof(coding));
             size_t len = strlen(title);
-            _snprintf_s(title + len, titleSize - len, _TRUNCATE, " - [%s]", coding);
+            _snprintf_s(title + len, titleSize - len, _TRUNCATE, " - [%s]", Coding);
         }
     }
     else
@@ -335,12 +333,15 @@ BOOL CRendererWindow::OpenDataFile(const char* name, BOOL useDefaultConfig)
             if (DefaultCoding[0] != 0)
             {
                 char codeTable[256];
-                if (SalGeneral->GetConversionTable(HWindow, codeTable, DefaultCoding))
+                // 'Coding' gets the name of the found table: a default stored by an earlier version may be
+                // in a code page (feature 527)
+                if (SalGeneral->GetConversionTableU8(HWindow, codeTable, DefaultCoding, Coding, _countof(Coding)))
                 {
                     memcpy(CodeTable, codeTable, 256);
                     UseCodeTable = TRUE;
-                    strcpy(Coding, DefaultCoding);
                 }
+                else
+                    Coding[0] = 0;
             }
         }
     }
@@ -409,8 +410,8 @@ void CRendererWindow::RecognizeCodePage()
 
     Coding[0] = 0;
 
-    char winCodePage[101];
-    SalGeneral->GetWindowsCodePage(HWindow, winCodePage);
+    char winCodePage[SAL_SHORTTEXT_U8];
+    SalGeneral->GetWindowsCodePageU8(HWindow, winCodePage, _countof(winCodePage));
     if (winCodePage[0] != 0) // only if WindowsCodePage is known
     {
         char pattern[10000];
@@ -442,21 +443,22 @@ void CRendererWindow::RecognizeCodePage()
         if (iter > pattern)
         {
             *iter = 0;
-            char codePage[101];
-            SalGeneral->RecognizeFileType(HWindow, pattern, (int)(iter - pattern), TRUE, NULL, codePage);
+            char codePage[SAL_SHORTTEXT_U8];
+            SalGeneral->RecognizeFileTypeU8(HWindow, pattern, (int)(iter - pattern), TRUE, NULL, codePage, _countof(codePage));
             if (codePage[0] != 0)
             {
-                char conversion[205];
-                lstrcpy(conversion, codePage);
-                lstrcat(conversion, winCodePage);
+                char conversion[2 * SAL_SHORTTEXT_U8];
+                strcpy_s(conversion, codePage);
+                strcat_s(conversion, winCodePage);
 
                 char codeTable[256];
-                if (lstrcmp(codePage, winCodePage) != 0 &&
-                    SalGeneral->GetConversionTable(HWindow, codeTable, conversion))
+                if (strcmp(codePage, winCodePage) != 0 &&
+                    SalGeneral->GetConversionTableU8(HWindow, codeTable, conversion, NULL, 0))
                 {
                     memcpy(CodeTable, codeTable, 256);
                     UseCodeTable = TRUE;
-                    sprintf(Coding, "%s - %s", codePage, winCodePage);
+                    _snprintf_s(Coding, _TRUNCATE, "%s - %s", codePage, winCodePage);
+                    SplU8TrimTornTail(Coding);
                 }
             }
         }
@@ -485,11 +487,12 @@ void CRendererWindow::SelectConversion(const char* conversion)
     else
     {
         char codeTable[256];
-        if (SalGeneral->GetConversionTable(HWindow, codeTable, conversion))
+        char name[SAL_SHORTTEXT_U8];
+        if (SalGeneral->GetConversionTableU8(HWindow, codeTable, conversion, name, _countof(name)))
         {
             memcpy(CodeTable, codeTable, 256);
             UseCodeTable = TRUE;
-            lstrcpy(Coding, conversion);
+            strcpy_s(Coding, name);
         }
     }
     InvalidateRect(HWindow, NULL, TRUE);
@@ -1361,7 +1364,7 @@ void CRendererWindow::CopySelectionToClipboard()
     }
 
     if (!bUnicode)
-        SalGeneral->CopyTextToClipboard(buff, size, FALSE, HWindow);
+        SalGeneral->CopyTextToClipboard(buff, size, FALSE, HWindow); // code-page content: the cells of an 8-bit database
     else
         SalGeneral->CopyTextToClipboardW((LPWSTR)buff, size, FALSE, HWindow);
     free(buff);

@@ -6,11 +6,11 @@
 #include "data.h"
 #include "renderer.h"
 #include "dialogs.h"
-#include "fieldlen.h" // feature 522: the field length text as UTF-16
 #include "dbviewer.h"
 #include "dbviewer.rh"
 #include "dbviewer.rh2"
 #include "lang\lang.rh"
+#include "splunicode.h"
 
 // from windowsx.h
 #define GET_X_LPARAM(lp) ((int)(short)LOWORD(lp))
@@ -545,16 +545,14 @@ void CColumnsDialog::SetLVTexts(int index)
     // type
     ListView_SetItemText(HListView, index, 1, column->Type);
 
-    // len - feature 522: the text holds the locale's separator as UTF-8 and the words in the code page
-    // (fieldlen.h); handed over as UTF-16 (it was given to the code-page list as a whole: "1Â 024 bytes")
-    WCHAR lenW[200];
+    // len - handed over as UTF-16 (feature 522), the program's text is UTF-8 (feature 527)
+    WCHAR lenW[SAL_SHORTTEXT_U8];
     lenW[0] = 0;
     if (column->FieldLen != -1)
     {
-        char num[50];
-        SalGeneral->PrintDiskSize(buff, CQuadWord(column->FieldLen, 0), 2);
-        SalGeneral->NumberToStr(num, CQuadWord(column->FieldLen, 0));
-        if (!DbvSizeTextToW(buff, num, CP_ACP, lenW, _countof(lenW)))
+        char len[SAL_SHORTTEXT_U8];
+        if (!SalGeneral->PrintDiskSizeU8(len, _countof(len), CQuadWord(column->FieldLen, 0), 2) ||
+            SplU8ToW(len, lenW, _countof(lenW)) == 0)
             lenW[0] = 0;
     }
     ListView_SetItemTextW(HListView, index, 2, lenW);

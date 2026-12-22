@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2023 Open Salamander Authors
+﻿// SPDX-FileCopyrightText: 2023 Open Salamander Authors
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
@@ -75,7 +75,7 @@ LOGFONT CfgLogFont;
 BOOL CfgSavePosition = FALSE;
 WINDOWPLACEMENT CfgWindowPlacement;
 BOOL CfgAutoSelect = TRUE;
-char CfgDefaultCoding[210];
+char CfgDefaultCoding[SAL_SHORTTEXT_U8];
 CCSVConfig CfgDefaultCSV;
 
 #define IDX_TB_ROWNUMBER -3
@@ -544,7 +544,7 @@ void CPluginInterface::LoadConfiguration(HWND parent, HKEY regKey, CSalamanderRe
         registry->GetValue(regKey, CONFIG_SAVEPOS, REG_DWORD, &CfgSavePosition, sizeof(DWORD));
         registry->GetValue(regKey, CONFIG_WNDPLACEMENT, REG_BINARY, &CfgWindowPlacement, sizeof(WINDOWPLACEMENT));
         registry->GetValue(regKey, CONFIG_AUTOSELECT, REG_DWORD, &CfgAutoSelect, sizeof(DWORD));
-        registry->GetValue(regKey, CONFIG_DEFAULT_CODING, REG_SZ, &CfgDefaultCoding, 210);
+        registry->GetValue(regKey, CONFIG_DEFAULT_CODING, REG_SZ, &CfgDefaultCoding, _countof(CfgDefaultCoding));
 
         registry->GetValue(regKey, CONFIG_CSV_TEXTQUALIFIER, REG_DWORD, &CfgDefaultCSV.TextQualifier, sizeof(DWORD));
         registry->GetValue(regKey, CONFIG_CSV_VALUESEPARATOR, REG_DWORD, &CfgDefaultCSV.ValueSeparator, sizeof(DWORD));
@@ -1021,7 +1021,7 @@ BOOL CViewerWindow::InitCodingSubmenu()
     char buff[1000];
     mi.String = buff;
     mi.Enabler = &Enablers[vweUncertainEncoding];
-    while (SalGeneral->EnumConversionTables(HWindow, &index, &name, &table))
+    while (SalGeneral->EnumConversionTablesU8(HWindow, &index, &name, &table))
     {
         if (name == NULL)
         {
@@ -1044,14 +1044,19 @@ BOOL CViewerWindow::InitCodingSubmenu()
 
 int CViewerWindow::GetCodingMenuIndex(const char* coding)
 {
+    // feature 527: 'coding' may be a name stored by an earlier version (in a code page) - the program finds
+    // its table and gives the name the enumeration has
+    char conversion[SAL_SHORTTEXT_U8];
+    if (coding[0] == 0 || !SalGeneral->GetConversionTableU8(HWindow, NULL, coding, conversion, _countof(conversion)))
+        return 0; // none
     int index = 0;
     const char* name;
     int menuIndex = 1;
-    while (SalGeneral->EnumConversionTables(HWindow, &index, &name, NULL))
+    while (SalGeneral->EnumConversionTablesU8(HWindow, &index, &name, NULL))
     {
         if (name != NULL)
         {
-            if (lstrcmpi(name, coding) == 0)
+            if (strcmp(name, conversion) == 0)
                 return menuIndex;
             menuIndex++;
         }
@@ -1097,8 +1102,9 @@ void CViewerWindow::OnFind(WORD command)
             }
             else // error - invalid regular expression (mismatched parentheses, etc.) or out of memory
             {
-                SalGeneral->SalMessageBox(HWindow, regexp->GetLastErrorText(),
-                                          LoadStr(IDS_REGEXP_ERROR), MB_ICONEXCLAMATION);
+                char err[SAL_SHORTTEXT_U8];
+                regexp->GetLastErrorTextU8(err, _countof(err));
+                SalGeneral->SalMessageBox(HWindow, err, LoadStrU8(IDS_REGEXP_ERROR), MB_ICONEXCLAMATION);
             }
             SalGeneral->FreeSalamanderREGEXPSearchData(regexp);
         }
@@ -1550,11 +1556,11 @@ CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             CGUIMenuPopupAbstract* popup = MainMenu->GetSubMenu(CML_CONVERT, FALSE);
             if (popup != NULL)
             {
-                char conversion[220];
+                char conversion[SAL_SHORTTEXT_U8];
                 MENU_ITEM_INFO mii;
                 mii.Mask = MENU_MASK_STRING;
                 mii.String = conversion;
-                mii.StringLen = 220;
+                mii.StringLen = _countof(conversion);
                 if (popup->GetItemInfo(command, FALSE, &mii))
                     Renderer.SelectConversion(command == CM_CODING_FIRST ? NULL : conversion);
             }
@@ -1792,11 +1798,11 @@ CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             if ((popup != NULL) && !Renderer.Database.GetIsUnicode())
             {
                 int nextIndex = GetNextCodingMenuIndex(Renderer.Coding, command == CM_CODING_NEXT);
-                char conversion[220];
+                char conversion[SAL_SHORTTEXT_U8];
                 MENU_ITEM_INFO mii;
                 mii.Mask = MENU_MASK_STRING;
                 mii.String = conversion;
-                mii.StringLen = 220;
+                mii.StringLen = _countof(conversion);
                 if (popup->GetItemInfo(CM_CODING_FIRST + nextIndex, FALSE, &mii))
                     Renderer.SelectConversion(nextIndex == NULL ? NULL : conversion);
             }
@@ -1809,11 +1815,11 @@ CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             if (popup != NULL)
             {
                 int index = GetCodingMenuIndex(Renderer.Coding);
-                char conversion[220];
+                char conversion[SAL_SHORTTEXT_U8];
                 MENU_ITEM_INFO mii;
                 mii.Mask = MENU_MASK_STRING;
                 mii.String = conversion;
-                mii.StringLen = 220;
+                mii.StringLen = _countof(conversion);
                 if (popup->GetItemInfo(CM_CODING_FIRST + index, FALSE, &mii))
                 {
                     strcpy(Renderer.DefaultCoding, index == 0 ? "" : conversion);
