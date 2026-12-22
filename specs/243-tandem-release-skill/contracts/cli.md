@@ -69,7 +69,7 @@ Placeholders it may write (and `check` rejects): `TODO-SUMMARY`,
 ## `check <version>`
 
 Reads only. Verifies every record (research R9) for the version, the build
-(`prev_build + 1`), the release date and the previous version. Prints
+(`prev_build + 1`; since 533 the highest build of any release tag + 1, a tagged version keeps its own), the release date and the previous version. Prints
 findings `<path>:<line>: <rule>: <message>` and a last line `findings: N`.
 Rules:
 

@@ -4,7 +4,7 @@
 
 ## Phase 1: Setup
 
-- [ ] T001 Record the state before the change in specs/533-security-policy/fix-log.md
+- [X] T001 Record the state before the change in specs/533-security-policy/fix-log.md
 
 ## Phase 2: Foundational
 
@@ -14,26 +14,26 @@ None.
 
 **Independent test**: follow the reporting steps from the front page.
 
-- [ ] T002 [US1] Write the reporting, "what happens next" and advisory sections of SECURITY.md (FR-002, FR-003, FR-004, FR-005)
-- [ ] T003 [US1] Link the policy from README.md: a *Security* section and the root file list (FR-006)
+- [X] T002 [US1] Write the reporting, "what happens next" and advisory sections of SECURITY.md (FR-002, FR-003, FR-004, FR-005)
+- [X] T003 [US1] Link the policy from README.md: a *Security* section and the root file list (FR-006)
 
 ## Phase 4: User Story 2 - the support policy (P1)
 
 **Independent test**: 0.5.0's last day follows from the policy.
 
-- [ ] T004 [US2] Write the supported versions in SECURITY.md exactly as decided, with one dated example (FR-001)
-- [ ] T005 [P] [US2] Mark what is done in architecture/13-enterprise-readiness.md §8 and §9 item 2
+- [X] T004 [US2] Write the supported versions in SECURITY.md exactly as decided, with one dated example (FR-001)
+- [X] T005 [P] [US2] Mark what is done in architecture/13-enterprise-readiness.md §8 and §9 item 2
 
 ## Phase 5: User Story 3 - a fix of the previous MINOR (P3)
 
 **Independent test**: the procedure agrees with release.py, the update check and the winget workflow.
 
-- [ ] T006 [US3] Add *Security fixes and advisories* to backlog/RELEASE.md (FR-007)
+- [X] T006 [US3] Add *Security fixes and advisories* to backlog/RELEASE.md (FR-007)
 
 ## Phase 6: Polish
 
-- [ ] T007 Run the checks of specs/533-security-policy/quickstart.md and record them in fix-log.md
-- [ ] T008 Add the maintainer's steps to the release checklist item in backlog/items/manual-checks-owed-before-the-next-release/desc.md (FR-008)
+- [X] T007 Run the checks of specs/533-security-policy/quickstart.md and record them in fix-log.md
+- [X] T008 Add the maintainer's steps to the release checklist item in backlog/items/manual-checks-owed-before-the-next-release/desc.md (FR-008)
 
 ## Dependencies
 

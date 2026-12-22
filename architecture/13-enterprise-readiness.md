@@ -499,7 +499,7 @@ permissions, AppLocker/WDAC).
   self-update; a `SECURITY.md` support policy instead of an ESR branch
   (latest MINOR supported, security/data-loss fixes as PATCH, the previous
   MINOR for 30 days — releases come every ~2 weeks, so an LTS line is not
-  sustainable for one maintainer); an "For administrators" section in every
+  sustainable for one maintainer; *done by feature 533*); an "For administrators" section in every
   release note (policy/ADMX, installer switches and exit codes, network
   endpoints, configuration migration, plug-in interface, minimum OS, known
   issues); a rollback statement (all installers stay published; uninstall,
@@ -532,7 +532,9 @@ Ordered by how likely a corporate security review flags it.
    database, `shiconov.cpp:58-93`), libssh2 "1.11.1_DEV" (unmatchable by
    scanners). *Done by feature 532: zlib 1.4, SQLite 3.55.0, libssh2 as the
    1.11.1 release.* 7-Zip 26.03 is current; unrar is off.
-2. **No `SECURITY.md`, no SBOM, no advisory channel**; `doc/third_party.txt`
+2. **No `SECURITY.md`, no SBOM, no advisory channel** (*`SECURITY.md` and the
+   advisory channel done by feature 533; the maintainer switches private
+   reporting on in the repository settings*); `doc/third_party.txt`
    lacks versions for md4c and the Code Viewer bundle (SQLite's was added by
    feature 532); nothing tracks CVEs of vendored code.
 3. **Mark of the Web is not propagated**: `Zone.Identifier` appears only in

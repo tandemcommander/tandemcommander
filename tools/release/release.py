@@ -571,7 +571,12 @@ def load_context(root: Path, target: Version, date: dt.date, offline: bool) -> C
         ctx.prev_build = old.get("VERSINFO_BUILDNUMBER")
         ctx.prev_interface = old.get("LAST_VERSION_OF_SALAMANDER")
         if ctx.prev_build is not None:
-            ctx.build = ctx.prev_build + 1
+            # The highest build of any release, not only of the previous one: a fix of the previous
+            # MINOR is released later than the last version and has a higher build (feature 533).
+            # A version already tagged keeps its own.
+            builds = {v: spl_macros(git_out(root, "show", f"{v.tag}:{PATH_SPL}")).get("VERSINFO_BUILDNUMBER") or 0
+                      for v in local}
+            ctx.build = builds.get(target) or max(builds.values()) + 1
     ctx.branch = git_out(root, "branch", "--show-current").strip()
     ctx.head = git_out(root, "rev-parse", "--short", "HEAD").strip()
     ctx.clean = git_out(root, "status", "--porcelain").strip() == ""

@@ -306,7 +306,11 @@ Project-wide principles (build reproducibility, backward compatibility, incremen
 | `.specify/` | SpecKit configuration, templates and the project constitution |
 | `.github/workflows/` | Pull request checks inherited from upstream (Debug build, comment-translation guards) and the winget publishing workflow |
 
-Root files: `build.cmd` (the build), `plugins.cfg` (which plugins ship), [`CHANGELOG.md`](CHANGELOG.md), [`PRIVACY.md`](PRIVACY.md), `CLAUDE.md` (agent instructions), [`AUTHORS`](AUTHORS), `LICENSE`. See the [`architecture/`](architecture/) documents for a much deeper analysis.
+Root files: `build.cmd` (the build), `plugins.cfg` (which plugins ship), [`CHANGELOG.md`](CHANGELOG.md), [`PRIVACY.md`](PRIVACY.md), [`SECURITY.md`](SECURITY.md) (supported versions, reporting a vulnerability), `CLAUDE.md` (agent instructions), [`AUTHORS`](AUTHORS), `LICENSE`. See the [`architecture/`](architecture/) documents for a much deeper analysis.
+
+## Security
+
+Please report a vulnerability privately, not in a public issue. [SECURITY.md](SECURITY.md) says how, which versions get security fixes and where advisories are published.
 
 ## Privacy
 

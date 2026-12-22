@@ -73,7 +73,7 @@ the one list; `CLAUDE.md` and the constitution point here, and
 
 | Record | What the release sets |
 |--------|----------------------|
-| `src/plugins/shared/spl_vers.h` | `VERSINFO_SALAMANDER_*`, `VERSINFO_BUILDNUMBER` (= the previous release's build + 1) and its history entry naming the version; `LAST_VERSION_OF_SALAMANDER` changes only with the plug-in API |
+| `src/plugins/shared/spl_vers.h` | `VERSINFO_SALAMANDER_*`, `VERSINFO_BUILDNUMBER` (= the highest build of any release + 1, normally the previous one's) and its history entry naming the version; `LAST_VERSION_OF_SALAMANDER` changes only with the plug-in API |
 | `setup/tandemcommander.iss` | `MyAppVersion` |
 | `CHANGELOG.md` | one section `## [x.y.z] — YYYY-MM-DD` holding everything unreleased (the `## [Unreleased]` section), opened by the lead `**Build N.** <Kind> release. …` (the winget summary: ≤ 900 characters, no `#`) |
 | `PRIVACY.md` | "This statement describes Tandem Commander x.y.z … In <previous>, the version before it, …" and "Last updated YYYY-MM-DD." |
@@ -158,6 +158,41 @@ the one list; `CLAUDE.md` and the constitution point here, and
   `setup/output` (published installers are archived there; rebuilding an
   unbumped version overwrites them — verify the hash against
   `tools/winget/manifests`).
+
+## Security fixes and advisories
+
+The public promise is `SECURITY.md` (feature 533): the latest MINOR version,
+and serious security defects of the previous MINOR for 30 days after the newer
+one was released. A change of the promise changes that file.
+
+**A report** arrives as a draft advisory (repository *Security* tab →
+*Advisories*). Keep its details out of issues, public branches, commit messages
+and `backlog/` until the fix is released: `main` is public. Publish the
+advisory with the fix or after it, never before; it names the affected
+versions and the version with the fix.
+
+**A fix for the latest MINOR** is an ordinary PATCH release (*Version
+numbering*).
+
+**A fix for the previous MINOR** (say 0.5.1 while 0.6.1 is out):
+
+1. Branch `release-0.5` from the newest tag of that MINOR; only the fix goes
+   onto it.
+2. `/tandem-release` cannot prepare it: `release.py` refuses a version lower
+   than the last release (`not-higher`). Set the *Release records* by hand on
+   the branch, as they existed at its tag.
+3. The build number is the highest released one plus one, not the branch's
+   previous one plus one, which a newer version already has. `release.py check
+   0.5.1` of the branch may still expect that one (the tool of 0.6.1 and older
+   does); every other finding is real. The next release from `main` counts on
+   from the highest build by itself.
+4. Build with `build.cmd dist`, tag, and publish the GitHub release with both
+   files, with **Set as the latest release switched off**. GitHub switches it
+   on by default, and the program's update check reads the latest release: left
+   on, it would hide the newer version from every user.
+5. Add the version's changelog section to `main` as well. `release.py` expects
+   one section per release tag, sorted by version: 0.5.1 goes between 0.6.0
+   and 0.5.0.
 
 ## Standing dates
 

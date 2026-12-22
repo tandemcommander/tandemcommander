@@ -321,6 +321,19 @@ class NewVersion(Base):
         code, out = run(self.root, "status", "0.1.2", "--date", D1)
         self.assertIn("state: prepared-today", out)
 
+    def test_build_follows_the_highest_released_build(self):
+        # A fix of the previous MINOR released after the last version took the next build number (feature 533)
+        write(self.root, release.PATH_SPL, read(self.root, release.PATH_SPL)
+              .replace("MINORB 1", "MINORB 0").replace("BUILDNUMBER 185", "BUILDNUMBER 186"))
+        commit(self.root, "0.0.9")
+        git(self.root, "tag", "-a", "v0.0.9", "-m", "")
+        git(self.root, "reset", "-q", "--hard", "v0.1.1")
+        code, out = run(self.root, "status", "0.1.2", "--date", D1)
+        self.assertEqual(code, 0, out)
+        self.assertIn("previous: 0.1.1 (tag v0.1.1, build 185)   build: 187", out)
+        _, out = run(self.root, "status", "0.1.1", "--date", D1)
+        self.assertIn("previous: 0.1.0 (tag v0.1.0, build 184)   build: 185", out)
+
     def test_dry_run_writes_nothing(self):
         code, out = run(self.root, "stamp", "0.1.2", "--date", D1, "--dry-run")
         self.assertEqual(code, 0, out)
