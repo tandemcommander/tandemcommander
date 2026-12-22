@@ -47,6 +47,7 @@ function Start-Arc([string]$Left, [string]$Right) {
     return $p.Id
 }
 function Check-Tgt([string]$Tgt, $Want) {
+    if (-not [IO.Directory]::Exists($LP + $Tgt)) { return @($false, 'nothing copied') }
     $base = $LP + $Tgt + '\'
     $files = @([IO.Directory]::GetFiles($LP + $Tgt, '*', [IO.SearchOption]::AllDirectories) | ForEach-Object { $_.Substring($base.Length).Replace('\', '/') })
     $bad = @($Want.Keys | Where-Object { $files -notcontains $_ -or [IO.File]::ReadAllText($base + $_.Replace('/', '\')) -cne $Want[$_] })
@@ -60,6 +61,7 @@ function Run-Row([string]$Kind, [int]$Len, [bool]$Cjk) {
     if (-not (Want $name)) { return }
     $d = $Root + '\' + $name; $t1 = $d + '\t1'; $t2 = $d + '\t2'; $src = $d + '\src'
     $arc = $d + '\t.' + $(if ($Kind -eq 'UDF') { 'iso' } else { $Kind.ToLower() })
+    $sub = $(if ($Kind -eq 'UDF') { '\UDF (TC528)' } else { '' })   # the image shows its ISO 9660 tree beside the UDF one
     $id = 0; $before = Reports
     try {
         foreach ($x in $d, $t1, $t2, $src) { NewDir $x }
@@ -80,14 +82,14 @@ function Run-Row([string]$Kind, [int]$Len, [bool]$Cjk) {
         $part = @{ 'one.txt' = 'ONE'; 'two.txt' = 'TWO'; 'sub/three.txt' = 'THREE' }
         $id = Start-Arc $arc $t1
         Row $name 'OPEN' (V ($script:OpenMsgs -eq 'no window')) (Tail $script:OpenMsgs 200)
-        $m = Copy-All $id; $c = Check-Tgt $t1 $all
+        $m = Copy-All $id; $c = Check-Tgt ($t1 + $sub) $all
         Row $name 'COPY' (V ($c[0])) ($c[1] + '; windows: ' + (Tail $m 200))
         End-Row $name $id $null $before; $id = 0
 
         $id = Start-Arc $d $t2
-        [void](Do-ChangeDir $id ($arc + '\' + $deep.Replace('/', '\')))
+        [void](Do-ChangeDir $id ($arc + $sub + '\' + $deep.Replace('/', '\')))
         $m = Msgs (Serve $id 20); $loc = Get-Loc $id
-        $there = $loc.TrimEnd('\') -ceq ($arc + '\' + $deep.Replace('/', '\'))
+        $there = $loc.TrimEnd('\') -ceq ($arc + $sub + '\' + $deep.Replace('/', '\'))
         Row $name 'PATH' (V $there) (('panel path {0} characters: ' -f $loc.Length) + (Tail $loc 40) + '; windows: ' + (Tail $m 160))
         if ($there) {
             $m = Copy-All $id; $c = Check-Tgt $t2 $part
@@ -105,7 +107,7 @@ function Run-Row([string]$Kind, [int]$Len, [bool]$Cjk) {
         }
         End-Row $name $id $null $before; $id = 0
         if ($there -and ($Kind -eq 'ZIP' -or $Kind -eq '7Z')) {
-            $id = Start-Arc $src ($arc + '\' + $deep.Replace('/', '\'))
+            $id = Start-Arc $src ($arc + $sub + '\' + $deep.Replace('/', '\'))
             $b = Arc-List $arc; $m = Copy-All $id; $a = Arc-List $arc
             $gone = @($b | Where-Object { $a -notcontains $_ }); $new = @($a | Where-Object { $b -notcontains $_ })
             $ok = $gone.Count -eq 0 -and $new.Count -eq 1 -and $new[0] -match "^$($Len + 8) .*new\.txt' b'NEW'"

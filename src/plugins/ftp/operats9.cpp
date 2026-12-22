@@ -655,7 +655,7 @@ BOOL CUploadListingsOnServer::FindPath(const char* path, CFTPServerPathType path
             if (i > 0) // bubble the found index up to the first position in the lookup cache (giving it the longest lifetime)
             {
                 memmove(FoundPathIndexes + 1, FoundPathIndexes, sizeof(int) * i);
-                FoundPathIndexes[0] = i;
+                FoundPathIndexes[0] = ind; // feature 528: it was the position in this cache
             }
 #ifdef _DEBUG
             FoundPathIndexesInCache++;

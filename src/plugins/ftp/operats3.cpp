@@ -1720,7 +1720,7 @@ void CFTPWorker::ReceiveNetEvent(LPARAM lParam, int index)
                     {
                         int newSize = ReadBytesCount + FTPWORKER_BYTESTOREADONSOCKET +
                                       FTPWORKER_BYTESTOREADONSOCKETPREALLOC;
-                        char* newBuf = (char*)realloc(ReadBytes, newSize);
+                        char* newBuf = ReadBytesCount < FTPREPLY_MAX_UNREAD ? (char*)realloc(ReadBytes, newSize) : NULL;
                         if (newBuf != NULL)
                         {
                             ReadBytes = newBuf;

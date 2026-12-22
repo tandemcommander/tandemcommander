@@ -1245,6 +1245,10 @@ int CZipPack::CheckStoredName(const char* relName)
     size_t len = (size_t)RootLen + (RootLen ? 1 : 0) + strlen(relName);
     if (len + 1 > ZIP_STORED_NAME_MAX) // + the '/' of a folder
         return ERR_SKIP;
+    // a header is never divided between volumes: one longer than the volume would make "the space left"
+    // negative and the volume would grow over its size (256 = the header without the name, its extra fields)
+    if ((Options.Action & PA_MULTIVOL) && Options.VolumeSize != -1 && len + 1 + 256 > (QWORD)Options.VolumeSize)
+        return ERR_SKIP;
     char* full = (char*)malloc(len + 1);
     if (full == NULL)
         return ERR_LOWMEM;

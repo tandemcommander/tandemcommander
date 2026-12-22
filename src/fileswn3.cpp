@@ -2528,7 +2528,7 @@ CHANGE_AGAIN:
                                         nameTooLong = !PackArchiveNameFitsUnpacker(copy, &isArchive);
                                     }
                                     if (nameTooLong ||
-                                        (int)strlen(*end != 0 ? end + 1 : end) >= MAX_PATH) // path in the archive is too long
+                                        !PackInnerPathFitsUnpacker(copy, *end != 0 ? end + 1 : end)) // path in the archive is too long (feature 528: by the plug-in that lists it)
                                     {
                                         if (*end != 0 && !SalPathAppend(copy, end + 1, SAL_MAX_PATH_UTF8)) // if extending the archive name would leave no room for the path inside the archive, use the original form of the path
                                             strcpy(copy, path);

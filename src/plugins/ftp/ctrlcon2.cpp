@@ -927,7 +927,7 @@ void CControlConnectionSocket::ReceiveNetEvent(LPARAM lParam, int index)
                     {
                         int newSize = ReadBytesCount + CRTLCON_BYTESTOREADONSOCKET +
                                       CRTLCON_BYTESTOREADONSOCKETPREALLOC;
-                        char* newBuf = (char*)realloc(ReadBytes, newSize);
+                        char* newBuf = ReadBytesCount < FTPREPLY_MAX_UNREAD ? (char*)realloc(ReadBytes, newSize) : NULL;
                         if (newBuf != NULL)
                         {
                             ReadBytes = newBuf;
