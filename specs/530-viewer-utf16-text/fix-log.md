@@ -32,3 +32,63 @@ Backlog item `internal-viewer-shows-utf-16-text-as-garbage` (effort L, severity 
 
 - Viewer rows after step 2: every `V-*` and `P-*` row PASS; the `P-a*` pictures (ASCII text in UTF-16) are equal
   to the code page path pixel for pixel, wrapped and not, after End, Page Up, Select All, and scrolled right.
+3. **Find Files**: `src/common/saltextgrep.h` (`CSalTextGrep`) replaces the byte search of `find.cpp`; hex mode compares
+   bytes as before. Every form is searched only where it can be: UTF-16 forms in UTF-16 files and in blocks with zero
+   bytes, a text outside ASCII only in blocks with a byte over 0x7F.
+4. **DB Viewer**: the searched text and its history are UTF-8; Unicode cells are compared as they are, code page
+   databases go through the program's search services with the text converted exactly.
+
+## More findings fixed on the way (severity 5 or less)
+
+- Find Files, regular expression: a file of more than 40 MB with a line of more than 10,000 characters was searched for
+  ever (the offset of the next view did not move). Row `F-long`: before NOT FINISHED in 15 s, after found; unit checks.
+- DB Viewer: the history of searched texts came back garbled after a restart (row `D-hist`, before FAIL, after PASS).
+- DB Viewer: a letter outside the code page was searched as `?` and "found" every cell with a question mark.
+
+## Limits left
+
+- A regular expression is not compared with UTF-16 text inside a binary file (zero bytes at both parities).
+- A UTF-8 / UTF-16 text is not normalised: `e` + a separate accent is not found as `é` in the viewer and Find Files
+  (as before); the DB Viewer still finds it in its cells.
+- The viewer still offers hex mode for a line of more than 10,000 characters (bytes in UTF-8), as before.
+
+## After
+
+| Check | Result |
+|---|---|
+| `probe/utf530_probe.ps1` | `probe/result_after.txt`: 130 PASS, 0 FAIL |
+| `saltests.exe` (Debug) | 768,473 checks, 0 failed |
+| `python tools/check_encoding.py --strict` | TOTAL: 0 |
+| `build.cmd` | BUILD SUCCEEDED |
+| probes 446 / 397 / 311 | 36/0, 8/0, 26/0 - as before |
+| probe 398 | 13/1, then 14/0: row `u8-tail` expected the wrong U+FFFD of the old detection (a whole code page file "caf" + E9); now `é`. The row's expectation was corrected |
+
+Speed (Release, min / median ms, 3 runs, the same evening one after another; ASCII files):
+
+| | before | after |
+|---|---|---|
+| small ascii | 815 / 817 | 830 / 833 (+2 %) |
+| small ascii case | 801 / 807 | 816 / 817 (+2 %) |
+| small ascii whole | 798 / 817 | 833 / 846 (+4 %) |
+| small e-acute | 815 / 829 | 783 / 844 |
+| small cyrillic | 844 / 845 | 769 / 770 |
+| small regexp | 1055 / 1069 | 1068 / 1082 (+1 %) |
+| large ascii | 386 / 387 | 394 / 405 (+2 to 5 %) |
+| large ascii case | 355 / 358 | 357 / 359 |
+| large ascii whole | 390 / 390 | 391 / 405 |
+| large e-acute | 436 / 436 | 201 / 202 |
+| large cyrillic | 468 / 470 | 201 / 202 |
+| large regexp | 1175 / 1196 | 1224 / 1244 (+4 %) |
+
+The first version was over the limit (small files +6 to 8 %, large regexp +24 %): the detection read every sample byte by
+byte and every line was tested twice; now an ASCII sample is recognised 32 bytes at a time and the scan for the line end
+collects the high bits.
+
+Opening 477 MB: code page 526 ms, UTF-16 516 ms, UTF-16 with lines of 9,000 characters 520 ms (rows `B-*`).
+
+## Owed to a person
+
+- Copy with Ctrl+C / Auto-Copy and drag & drop of UTF-16 text to another program (the clipboard and a real mouse are
+  not driven on the hidden desktop).
+
+## Review

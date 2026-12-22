@@ -1,0 +1,137 @@
+utf530_probe after
+Program : D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe
+Date    : 2026-12-22 18:35; ACP 1250; registry key existed True
+
+V-le       RUN    PASS        title '...utf530\V-le\t.txt - Viewer - [UTF-16 LE]' (wanted /UTF-16 LE/); selection 'Hello \u043F\u0440\u0438\u0432\u0435\u0442 world'; find '\u043F\u0440\u0438\u0432\u0435\u0442': selected '\u043F\u0440\u0438\u0432\u0435\u0442'; find 'HELLO': box 'Cannot find the string 'HELLO'.'
+V-le       END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+V-le-case  RUN    PASS        find '\u041F\u0420\u0418\u0412\u0415\u0422': selected '\u043F\u0440\u0438\u0432\u0435\u0442'; next: selected '\u041F\u0420\u0418\u0412\u0415\u0422'; next: box 'Cannot find the string '\u041F\u0420\u0418\u0412\u0415\u0422'.'; prev: selected '\u041F\u0420\u0418\u0412\u0415\u0422'; prev: selected '\u043F\u0440\u0438\u0432\u0435\u0442'; prev: box 'Cannot find the string '\u041F\u0420\u0418\u0412\u0415\u0422'.'; find '\u041F\u0420\u0418\u0412\u0415\u0422': selected '\u041F\u0420\u0418\u0412\u0415\u0422'
+V-le-case  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+V-le-nobom RUN    PASS        title '...\V-le-nobom\t.txt - Viewer - [UTF-16 LE]' (wanted /UTF-16 LE/); find '\u4E2D\u6587\u5B57': selected '\u4E2D\u6587\u5B57'
+V-le-nobom END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+V-be       RUN    PASS        title '...utf530\V-be\t.txt - Viewer - [UTF-16 BE]' (wanted /UTF-16 BE/); selection 'Hello \u043F\u0440\u0438\u0432\u0435\u0442 world'; find '\u043F\u0440\u0438\u0432\u0435\u0442': selected '\u043F\u0440\u0438\u0432\u0435\u0442'; find 'HELLO': box 'Cannot find the string 'HELLO'.'
+V-be       END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+V-be-case  RUN    PASS        find '\u041F\u0420\u0418\u0412\u0415\u0422': selected '\u043F\u0440\u0438\u0432\u0435\u0442'; next: selected '\u041F\u0420\u0418\u0412\u0415\u0422'; next: box 'Cannot find the string '\u041F\u0420\u0418\u0412\u0415\u0422'.'; prev: selected '\u041F\u0420\u0418\u0412\u0415\u0422'; prev: selected '\u043F\u0440\u0438\u0432\u0435\u0442'; prev: box 'Cannot find the string '\u041F\u0420\u0418\u0412\u0415\u0422'.'; find '\u041F\u0420\u0418\u0412\u0415\u0422': selected '\u041F\u0420\u0418\u0412\u0415\u0422'
+V-be-case  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+V-be-nobom RUN    PASS        title '...\V-be-nobom\t.txt - Viewer - [UTF-16 BE]' (wanted /UTF-16 BE/); find '\u4E2D\u6587\u5B57': selected '\u4E2D\u6587\u5B57'
+V-be-nobom END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+V-u8       RUN    PASS        title '...p\tcutf530\V-u8\t.txt - Viewer - [UTF-8]' (wanted /UTF-8/); find '\u041F\u0420\u0418\u0412\u0415\u0422': selected '\u043F\u0440\u0438\u0432\u0435\u0442'; next: selected '\u041F\u0420\u0418\u0412\u0415\u0422'; next: box 'Cannot find the string '\u041F\u0420\u0418\u0412\u0415\u0422'.'
+V-u8       END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+P-le       RUN    PASS        client 587x344: 0 different pixels, 1474 inked
+P-le       END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+V-le-ways  RUN    PASS        find '\u041F\u0420\u0418\u0412\u0415\u0422': selected '\u043F\u0440\u0438\u0432\u0435\u0442'; next: box 'Cannot find the string '\u041F\u0420\u0418\u0412\u0415\u0422'.'; find '^42 .+\u0161': selected '42 p\u0159\u00EDli\u0161'; find '\uD83D\uDE00.': selected '\uD83D\uDE00q'; find '[0-9]+$': selected '12'; prev: box 'Cannot find a match for the regular expression '[0-9]+$'.'; find '61 62 63': box 'Cannot find the string '61 62 63'.'
+V-le-ways  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+V-le-ways2 RUN    PASS        find '[\u041F\u0420]\u0440?\u0438[^ ]+\.': selected '\u043F\u0440\u0438\u0432\u0435\u0442.'; find '\uD83D\uDE00': selected '\uD83D\uDE00'
+V-le-ways2 END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+V-be-ways  RUN    PASS        find '\u041F\u0420\u0418\u0412\u0415\u0422': selected '\u043F\u0440\u0438\u0432\u0435\u0442'; next: box 'Cannot find the string '\u041F\u0420\u0418\u0412\u0415\u0422'.'; find '^42 .+\u0161': selected '42 p\u0159\u00EDli\u0161'; find '\uD83D\uDE00.': selected '\uD83D\uDE00q'; find '[0-9]+$': selected '12'; prev: box 'Cannot find a match for the regular expression '[0-9]+$'.'; find '61 62 63': box 'Cannot find the string '61 62 63'.'
+V-be-ways  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+V-be-ways2 RUN    PASS        find '[\u041F\u0420]\u0440?\u0438[^ ]+\.': selected '\u043F\u0440\u0438\u0432\u0435\u0442.'; find '\uD83D\uDE00': selected '\uD83D\uDE00'
+V-be-ways2 END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+V-u8-ways  RUN    PASS        find '\u041F\u0420\u0418\u0412\u0415\u0422': selected '\u043F\u0440\u0438\u0432\u0435\u0442'; next: box 'Cannot find the string '\u041F\u0420\u0418\u0412\u0415\u0422'.'; find '^42 .+\u0161': selected '42 p\u0159\u00EDli\u0161'; find '\uD83D\uDE00.': selected '\uD83D\uDE00q'; find '[0-9]+$': selected '12'; prev: box 'Cannot find a match for the regular expression '[0-9]+$'.'; find '61 62 63': box 'Cannot find the string '61 62 63'.'
+V-u8-ways  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+V-u8-ways2 RUN    PASS        find '[\u041F\u0420]\u0440?\u0438[^ ]+\.': selected '\u043F\u0440\u0438\u0432\u0435\u0442.'; find '\uD83D\uDE00': selected '\uD83D\uDE00'
+V-u8-ways2 END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+V-le-far   RUN    PASS        find '\u041F\u0420\u0418\u0412\u0415\u0422': selected '\u043F\u0440\u0438\u0432\u0435\u0442'; next: selected '\u041F\u0420\u0418\u0412\u0415\u0422'; prev: selected '\u043F\u0440\u0438\u0432\u0435\u0442'; find '\u041F\u0420\u0418\u0412\u0415\u0422..': box 'Cannot find a match for the regular expression '\u041F\u0420\u0418\u0412\u0415\u0422..'.'
+V-le-far   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+V-u8-far   RUN    PASS        find '\u041F\u0420\u0418\u0412\u0415\u0422': selected '\u043F\u0440\u0438\u0432\u0435\u0442'; next: selected '\u041F\u0420\u0418\u0412\u0415\u0422'; prev: selected '\u043F\u0440\u0438\u0432\u0435\u0442'; find '\u041F\u0420\u0418\u0412\u0415\u0422..': box 'Cannot find a match for the regular expression '\u041F\u0420\u0418\u0412\u0415\u0422..'.'
+V-u8-far   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+V-le-sel   RUN    PASS        selection '\uD83D\uDE00\u4E2D'; selection '\uD83D\uDE00\u4E2D\u6587'; selection '\uD83D\uDE00'; selection '\uD83D\uDE00\u4E2D\u6587\u5B57'; selection 'p\u0159\u00EDli\u0161'; selection '\u4E2D\u6587\u5B57'; selection '\u4E2D\u6587\u5B57'
+V-le-sel   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+V-be-sel   RUN    PASS        selection '\uD83D\uDE00\u4E2D'; selection '\uD83D\uDE00\u4E2D\u6587'; selection '\uD83D\uDE00'; selection '\uD83D\uDE00\u4E2D\u6587\u5B57'; selection 'p\u0159\u00EDli\u0161'; selection '\u4E2D\u6587\u5B57'; selection '\u4E2D\u6587\u5B57'
+V-be-sel   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+V-u8-sel   RUN    PASS        selection '\uD83D\uDE00\u4E2D'; selection '\uD83D\uDE00\u4E2D\u6587'; selection '\uD83D\uDE00'; selection '\uD83D\uDE00\u4E2D\u6587\u5B57'; selection 'p\u0159\u00EDli\u0161'; selection '\u4E2D\u6587\u5B57'; selection '\u4E2D\u6587\u5B57'
+V-u8-sel   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+V-choose   RUN    PASS        title '...al\Temp\tcutf530\V-choose\t.txt - Viewer' (wanted /Viewer( - \[MAC CE - CP1250\])?$/); title '...30\V-choose\t.txt - Viewer - [UTF-16 LE]' (wanted /UTF-16 LE/); selection '\u043F\u0440\u0438\u0432\u0435\u0442\u043F\u0440\u0438\u0432\u0435\u0442'; title '...30\V-choose\t.txt - Viewer - [UTF-16 BE]' (wanted /UTF-16 BE/); title '...utf530\V-choose\t.txt - Viewer - [UTF-8]' (wanted /UTF-8/); title '...al\Temp\tcutf530\V-choose\t.txt - Viewer' (wanted /Viewer$/)
+V-choose   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+V-u32      RUN    PASS        title '...er - [EBCDIC IBM International - CP1250]' (wanted /Viewer( - \[[^U][^\]]*\])?$/)
+V-u32      END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+V-odd      RUN    PASS        title '...tf530\V-odd\t.txt - Viewer - [UTF-16 LE]' (wanted /UTF-16 LE/); find 'world': selected 'world'
+V-odd      END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+V-mark     RUN    PASS        find 'a': box 'Cannot find the string 'a'.'
+V-mark     END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+V-acp      RUN    PASS        find '48 65 6C': selected '48 65 6C'; find 'P\u0158\u00CDLI\u0160': selected 'p\u0159\u00EDli\u0161'; next: selected 'P\u0158\u00CDLI\u0160'; next: box 'Cannot find the string 'P\u0158\u00CDLI\u0160'.'; selection 'p\u0159\u00EDli\u0161'
+V-acp      END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+P-a        RUN    PASS        client 587x344: 0 different pixels, 37393 inked
+P-a        END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+P-a-end    RUN    PASS        client 587x344: 0 different pixels, 39352 inked
+P-a-end    END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+P-a-sel    RUN    PASS        client 400x344: 0 different pixels, 27005 inked
+P-a-sel    END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+P-m        RUN    PASS        client 346x344: 0 different pixels, 26379 inked
+P-m        END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+P-m-end    RUN    PASS        client 346x344: 0 different pixels, 25342 inked
+P-m-end    END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+P-a-w      RUN    PASS        client 587x344: 0 different pixels, 28440 inked
+P-a-w      END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+P-a-end-w  RUN    PASS        client 587x344: 0 different pixels, 27846 inked
+P-a-end-w  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+P-a-sel-w  RUN    PASS        client 400x344: 0 different pixels, 27177 inked
+P-a-sel-w  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+P-m-w      RUN    PASS        client 346x344: 0 different pixels, 22569 inked
+P-m-w      END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+P-m-end-w  RUN    PASS        client 346x344: 0 different pixels, 21537 inked
+P-m-end-w  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+P-a-right  RUN    PASS        client 587x344: 0 different pixels, 30851 inked
+P-a-right  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+F-plain    1      PASS        '\u043F\u0440\u0438\u0432\u0435\u0442' case: found [be.txt be-nobom.txt bin.txt le.txt le-nobom.txt u8.txt u8late.txt u8-nobom.txt]
+F-plain    2      PASS        '\u041F\u0420\u0418\u0412\u0415\u0422': found [be.txt be-nobom.txt bin.txt le.txt le-nobom.txt u8.txt u8late.txt u8-nobom.txt]
+F-plain    3      PASS        'hello': found [acp.txt be.txt be-nobom.txt bin.txt le.txt le-nobom.txt u8.txt u8late.txt u8-nobom.txt]
+F-plain    END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+F-ways     1      PASS        'P\u0158\u00CDLI\u0160': found [acp.txt be.txt be-nobom.txt le.txt le-nobom.txt u8.txt u8late.txt u8-nobom.txt]
+F-ways     2      PASS        '\u041F\u0420\u0418\u0412\u0415\u0422' whole: found [be.txt be-nobom.txt bin.txt le.txt le-nobom.txt u8.txt u8late.txt u8-nobom.txt]
+F-ways     3      PASS        '\u041F\u0420\u0418\u0412' whole: found []
+F-ways     4      PASS        '^XX .* [\u0430-\u044F]+ world' regexp: found [be.txt be-nobom.txt le.txt le-nobom.txt u8.txt u8late.txt u8-nobom.txt]
+F-ways     5      PASS        'hello ...... W' regexp: found [be.txt be-nobom.txt le.txt le-nobom.txt u8.txt u8late.txt u8-nobom.txt]
+F-ways     6      PASS        'hello w' regexp: found [acp.txt]
+F-ways     7      PASS        '\uD83D\uDE00 .+li\u0161' regexp: found [be.txt be-nobom.txt le.txt le-nobom.txt u8.txt u8late.txt u8-nobom.txt]
+F-ways     8      PASS        '68 65 6C 6C 6F' hex: found [acp.txt u8.txt u8late.txt u8-nobom.txt]
+F-ways     9      PASS        '00 6C 6C' hex: found []
+F-ways     10     PASS        '6C 00 6F 00 20 00' hex: found [bin.txt le.txt le-nobom.txt]
+F-ways     11     PASS        'nothing': found [none.txt]
+F-ways     END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+F-long     1      PASS        '^the.end$' regexp: found [long.txt]
+F-long     END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+D-u8       1      PASS        '\u043F\u0440\u0438\u0432\u0435\u0442': 3 hits (wanted 3), then 'Cannot find the string '\u043F\u0440\u0438\u0432\u0435\u0442'.'
+D-u8       2      PASS        '\u043F\u0440\u0438\u0432\u0435\u0442' case: 2 hits (wanted 2), then 'Cannot find the string '\u043F\u0440\u0438\u0432\u0435\u0442'.'
+D-u8       3      PASS        '^{41F}': 0 hits (wanted 0), then 'Cannot find the string '^{41F}'.'
+D-u8       4      PASS        '^\u041F[\u0440-\u044F\u0430-\u043F]+$' regexp: 2 hits (wanted 2), then 'Cannot find a match for the regular expression '^\u041F[\u0440-\u044F\u0430-\u043F]+$'.'
+D-u8       5      PASS        '\u041F\u0420\u0418\u0412\u0415\u0422' whole: 3 hits (wanted 3), then 'Cannot find the string '\u041F\u0420\u0418\u0412\u0415\u0422'.'
+D-u8       6      PASS        '\u0420\u0418\u0412\u0415\u0422' whole: 0 hits (wanted 0), then 'Cannot find the string '\u0420\u0418\u0412\u0415\u0422'.'
+D-u8       7      PASS        '?': 0 hits (wanted 0), then 'Cannot find the string '?'.'
+D-u8       8      PASS        'P\u0158\u00CDLI\u0160': 1 hits (wanted 1), then 'Cannot find the string 'P\u0158\u00CDLI\u0160'.'
+D-u8       9      PASS        '\uD83D\uDE00': 1 hits (wanted 1), then 'Cannot find the string '\uD83D\uDE00'.'
+D-u8       10     PASS        '\u4E2D.\u5B57' regexp: 1 hits (wanted 1), then 'Cannot find a match for the regular expression '\u4E2D.\u5B57'.'
+D-u8       11     PASS        'BRNO': 1 hits (wanted 1), then 'Cannot find the string 'BRNO'.'
+D-u8       END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+D-le       1      PASS        '\u043F\u0440\u0438\u0432\u0435\u0442': 3 hits (wanted 3), then 'Cannot find the string '\u043F\u0440\u0438\u0432\u0435\u0442'.'
+D-le       2      PASS        '\u043F\u0440\u0438\u0432\u0435\u0442' case: 2 hits (wanted 2), then 'Cannot find the string '\u043F\u0440\u0438\u0432\u0435\u0442'.'
+D-le       3      PASS        '^{41F}': 0 hits (wanted 0), then 'Cannot find the string '^{41F}'.'
+D-le       4      PASS        '^\u041F[\u0440-\u044F\u0430-\u043F]+$' regexp: 2 hits (wanted 2), then 'Cannot find a match for the regular expression '^\u041F[\u0440-\u044F\u0430-\u043F]+$'.'
+D-le       5      PASS        '\u041F\u0420\u0418\u0412\u0415\u0422' whole: 3 hits (wanted 3), then 'Cannot find the string '\u041F\u0420\u0418\u0412\u0415\u0422'.'
+D-le       6      PASS        '\u0420\u0418\u0412\u0415\u0422' whole: 0 hits (wanted 0), then 'Cannot find the string '\u0420\u0418\u0412\u0415\u0422'.'
+D-le       7      PASS        '?': 0 hits (wanted 0), then 'Cannot find the string '?'.'
+D-le       8      PASS        'P\u0158\u00CDLI\u0160': 1 hits (wanted 1), then 'Cannot find the string 'P\u0158\u00CDLI\u0160'.'
+D-le       9      PASS        '\uD83D\uDE00': 1 hits (wanted 1), then 'Cannot find the string '\uD83D\uDE00'.'
+D-le       10     PASS        '\u4E2D.\u5B57' regexp: 1 hits (wanted 1), then 'Cannot find a match for the regular expression '\u4E2D.\u5B57'.'
+D-le       11     PASS        'BRNO': 1 hits (wanted 1), then 'Cannot find the string 'BRNO'.'
+D-le       END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+D-acp      1      PASS        'P\u0158\u00CDLI\u0160': 2 hits (wanted 2), then 'Cannot find the string 'P\u0158\u00CDLI\u0160'.'
+D-acp      2      PASS        'P\u0158\u00CDLI\u0160' case: 1 hits (wanted 1), then 'Cannot find the string 'P\u0158\u00CDLI\u0160'.'
+D-acp      3      PASS        'P\u0158\u00CDLI\u0160' whole: 2 hits (wanted 2), then 'Cannot find the string 'P\u0158\u00CDLI\u0160'.'
+D-acp      4      PASS        '^P\u0158\u00CDLI\u0160' regexp: 1 hits (wanted 1), then 'Cannot find a match for the regular expression '^P\u0158\u00CDLI\u0160'.'
+D-acp      5      PASS        '?': 1 hits (wanted 1), then 'Cannot find the string '?'.'
+D-acp      6      PASS        '\u043F\u0440\u0438\u0432\u0435\u0442': 0 hits (wanted 0), then 'Cannot find the string '\u043F\u0440\u0438\u0432\u0435\u0442'.'
+D-acp      7      PASS        '^x.*y$' regexp: 1 hits (wanted 1), then 'Cannot find a match for the regular expression '^x.*y$'.'
+D-acp      END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+D-hist     RUN    PASS        history entry '\u043F\u0440\u0438\u0432\u0435\u0442' (wanted '\u043F\u0440\u0438\u0432\u0435\u0442')
+D-hist     END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+B-ascii    RUN    PASS        477 MB: open 518 ms, to the end 4 ms; title '...cutf530\B-ascii\t.txt - Viewer'
+B-ascii    END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+B-le       RUN    PASS        477 MB: open 516 ms, to the end 3 ms; title '...e\t.txt - Viewer - [UTF-16 LE]'
+B-le       END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+B-le-line  RUN    PASS        429 MB: open 513 ms, to the end 51 ms; title '...e\t.txt - Viewer - [UTF-16 LE]'
+B-le-line  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+B-u8-line  RUN    PASS        425 MB: open 518 ms, to the end 148 ms; title '...-line\t.txt - Viewer - [UTF-8]'
+B-u8-line  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+Registry: restored; identical=True; SHA-256 before 00D5C69D791DF47F84F3575CCEA497DFF1419B102E158F17E3140DE46F1FA385 / after 00D5C69D791DF47F84F3575CCEA497DFF1419B102E158F17E3140DE46F1FA385
+
+Rows: PASS 130, FAIL 0, NOT DRIVEN 0. Left running: 0; registry restored+identical: True
