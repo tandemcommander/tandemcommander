@@ -614,6 +614,29 @@ static HANDLE SnoopFindFirstChange(const WCHAR* path, CFilesWindow* win)
     return h;
 }
 
+// feature 525: starts the watch of the panel path 'path' (UTF-8, any length Windows opens). A path of
+// 780 or more characters used to be cut to a fixed buffer (converted through the code page): the panel
+// did not refresh by itself. A path beyond the classic limit goes in its \\?\ form.
+static HANDLE SnoopFindFirstChangeU8(const char* path, CFilesWindow* win)
+{
+    // if the path ends with a space or dot we must append '\\', otherwise FindFirstChangeNotification
+    // trims the trailing spaces/dots and thus works with a different path
+    const char* name = path;
+    CSalHeapString nameCopy;
+    MakeCopyWithBackslashIfNeeded(name, nameCopy);
+    WCHAR* nameW = SalU8ToWAlloc(name, -1);
+    if (nameW != NULL && wcslen(nameW) >= MAX_PATH - 12) // the reserve CreateDirectoryW counts, too
+    {
+        free(nameW);
+        nameW = SalPathToWExtAlloc(path); // exact: \\?\ trims nothing
+    }
+    HANDLE h = INVALID_HANDLE_VALUE;
+    if (nameW != NULL)
+        h = SnoopFindFirstChange(nameW, win); // feature 454: a tree watches its subtree
+    free(nameW);
+    return h;
+}
+
 void AddDirectory(CFilesWindow* win, const char* path, BOOL registerDevNotification)
 {
     CALL_STACK_MESSAGE3("AddDirectory(, %s, %d)", path, registerDevNotification);
@@ -621,20 +644,7 @@ void AddDirectory(CFilesWindow* win, const char* path, BOOL registerDevNotificat
     WaitForSingleObject(DataUsageMutex, INFINITE); // wait for it
     SetEvent(WantDataEvent);                       // the snooper can resume waiting on DataUsageMutex
                                                    //--- the data now belong to the main thread; the snooper is waiting
-    // if the path ends with a space or dot we must append '\\', otherwise FindFirstChangeNotification
-    // trims the trailing spaces/dots and thus works with a different path
-    char pathCopy[3 * MAX_PATH];
-    MakeCopyWithBackslashIfNeeded(path, pathCopy);
-    // the panel path is UTF-8 (feature 004): convert and call the W API, otherwise
-    // monitoring silently fails for paths with characters outside the ACP;
-    // CP_ACP fallback for invalid UTF-8
-    WCHAR wPath[3 * MAX_PATH];
-    if (SalU8ToW(path, -1, wPath, _countof(wPath)) == 0)
-    {
-        MultiByteToWideChar(CP_ACP, MB_PRECOMPOSED, path, -1, wPath, _countof(wPath));
-        wPath[_countof(wPath) - 1] = 0;
-    }
-    HANDLE h = SnoopFindFirstChange(wPath, win); // feature 454: a tree watches its subtree
+    HANDLE h = SnoopFindFirstChangeU8(path, win);
     if (h != INVALID_HANDLE_VALUE)
     {
         win->SetAutomaticRefresh(TRUE);
@@ -767,18 +777,7 @@ void ChangeDirectory(CFilesWindow* win, const char* newPath, BOOL registerDevNot
             SetEvent(SafeFindCloseStart);                    // start the cleanup
             WaitForSingleObject(SafeFindCloseFinished, 200); // 200 ms timeout for closing the handle
 
-            // if the path ends with a space or dot we must append '\\', otherwise FindFirstChangeNotification
-            // trims the trailing spaces/dots and thus works with a different path
-            char newPathCopy[3 * MAX_PATH];
-            MakeCopyWithBackslashIfNeeded(newPath, newPathCopy);
-            // the panel path is UTF-8 (feature 004): W API + CP_ACP fallback, see AddDirectory
-            WCHAR wNewPath[3 * MAX_PATH];
-            if (SalU8ToW(newPath, -1, wNewPath, _countof(wNewPath)) == 0)
-            {
-                MultiByteToWideChar(CP_ACP, MB_PRECOMPOSED, newPath, -1, wNewPath, _countof(wNewPath));
-                wNewPath[_countof(wNewPath) - 1] = 0;
-            }
-            ObjectArray[i] = SnoopFindFirstChange(wNewPath, win); // feature 454
+            ObjectArray[i] = SnoopFindFirstChangeU8(newPath, win);
             if ((HANDLE)ObjectArray[i] == INVALID_HANDLE_VALUE)
             {
                 win->SetAutomaticRefresh(FALSE);
@@ -799,18 +798,7 @@ void ChangeDirectory(CFilesWindow* win, const char* newPath, BOOL registerDevNot
     //---  not found -> add it
     if (i == WindowArray.Count)
     {
-        // if the path ends with a space or dot we must append '\\', otherwise FindFirstChangeNotification
-        // trims the trailing spaces/dots and thus works with a different path
-        char newPathCopy[3 * MAX_PATH];
-        MakeCopyWithBackslashIfNeeded(newPath, newPathCopy);
-        // the panel path is UTF-8 (feature 004): W API + CP_ACP fallback, see AddDirectory
-        WCHAR wNewPath[3 * MAX_PATH];
-        if (SalU8ToW(newPath, -1, wNewPath, _countof(wNewPath)) == 0)
-        {
-            MultiByteToWideChar(CP_ACP, MB_PRECOMPOSED, newPath, -1, wNewPath, _countof(wNewPath));
-            wNewPath[_countof(wNewPath) - 1] = 0;
-        }
-        HANDLE h = SnoopFindFirstChange(wNewPath, win); // feature 454
+        HANDLE h = SnoopFindFirstChangeU8(newPath, win);
         if (h != INVALID_HANDLE_VALUE)
         {
             win->SetAutomaticRefresh(TRUE);

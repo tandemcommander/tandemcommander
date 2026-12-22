@@ -1,0 +1,90 @@
+  592232  dialogs.obj        ?SetDlgTitle@CProgressDialog@@IEAAXH@Z (protected: void __cdecl CProgressDialog::SetDlgTitle(int))
+  498008  fileswn5.obj       ?RenameFileInternal@CFilesWindow@@QEAAXPEAUCFileData@@PEBDPEAH2@Z (public: void __cdecl CFilesWindow::RenameFi
+  497064  fileswn5.obj       ?EditFile@CFilesWindow@@QEAAXPEADK@Z (public: void __cdecl CFilesWindow::EditFile(char *,unsigned long))
+  398768  fileswn5.obj       ?ViewFileInt@@YAHPEAUHWND__@@PEBDHKHAEAPEAXAEAHHHH@Z (int __cdecl ViewFileInt(struct HWND__ *,char const *,int
+  397080  fileswn5.obj       ?CreateDir@CFilesWindow@@QEAAXPEAV1@@Z (public: void __cdecl CFilesWindow::CreateDir(class CFilesWindow *))
+  396224  paneltabs.obj      ?OpenIndexInNewTab@CFilesWindow@@QEAAXH@Z (public: void __cdecl CFilesWindow::OpenIndexInNewTab(int))
+  297720  fileswn5.obj       ?EditNewFile@CFilesWindow@@QEAAXXZ (public: void __cdecl CFilesWindow::EditNewFile(void))
+  264568  mainwnd5.obj       ?CompareFilesByContent@@YAHPEAUHWND__@@PEAVCCmpDirProgressDialog@@PEBD2AEBUCQuadWord@@PEAH4@Z (int __cdecl Com
+  230032  viewer3.obj        ?WindowProcBody@CViewerWindow@@IEAA_JI_K_J@Z (protected: __int64 __cdecl CViewerWindow::WindowProcBody(unsigne
+  213208  fileswn8.obj       ?FilesAction@CFilesWindow@@QEAAXW4CActionType@@PEAV1@H@Z (public: void __cdecl CFilesWindow::FilesAction(enum 
+  210616  mainwnd2.obj       ?LoadConfig@CMainWindow@@QEAAHHPEBUCCommandLineParams@@PEBUCCommandLinePanelPaths@@@Z (public: int __cdecl CMa
+  210408  shellsup.obj       ?ShellAction@@YAXPEAVCFilesWindow@@W4CShellAction@@HHH@Z (void __cdecl ShellAction(class CFilesWindow *,enum C
+  206776  fileswn3.obj       ?ChangeDir@CFilesWindow@@QEAAHPEBDH0HPEAHHH1@Z (public: int __cdecl CFilesWindow::ChangeDir(char const *,int,c
+  203128  fileswn6.obj       ?MoveFiles@CFilesWindow@@QEAAHPEBD000@Z (public: int __cdecl CFilesWindow::MoveFiles(char const *,char const *
+  203064  fileswnt.obj       ?TreeProbeMessage@CFilesWindow@@QEAAHI_K_J@Z (public: int __cdecl CFilesWindow::TreeProbeMessage(unsigned int,
+  201040  mainwnd2.obj       ?LoadPanelConfig@CMainWindow@@QEAAXPEADPEAVCFilesWindow@@PEAUHKEY__@@PEBD@Z (public: void __cdecl CMainWindow:
+  200608  dialogs.obj        ?ThreadProgressDlgBody@@YAIPEAX@Z (unsigned int __cdecl ThreadProgressDlgBody(void *))
+  200232  worker.obj         ?DoConvert@@YAHPEAUHWND__@@PEAD11AEBUCQuadWord@@PEAVCOperations@@AEAU2@AEAUCConvertData@@AEAUCProgressDlgData@
+  199968  paneltabs.obj      ?MoveTabToOtherPanel@CFilesWindow@@QEAAHH@Z (public: int __cdecl CFilesWindow::MoveTabToOtherPanel(int))
+  199672  salamdr5.obj       ?SalSplitWindowsPath@@YAHPEAUHWND__@@PEBD1HPEAD2HH11AEAPEAD@Z (int __cdecl SalSplitWindowsPath(struct HWND__ *
+  199576  fileswn1.obj       ??0CFilesWindow@@QEAA@PEAVCMainWindow@@@Z (public: __cdecl CFilesWindow::CFilesWindow(class CMainWindow *))
+  199440  paneltabs.obj      ?NewTabAsOtherPanel@CFilesWindow@@QEAAXXZ (public: void __cdecl CFilesWindow::NewTabAsOtherPanel(void))
+  199400  paneltabs.obj      ?SetTabsEnabled@CFilesWindow@@QEAAXH@Z (public: void __cdecl CFilesWindow::SetTabsEnabled(int))
+  199392  paneltabs.obj      ?DuplicateTab@CFilesWindow@@QEAAXH@Z (public: void __cdecl CFilesWindow::DuplicateTab(int))
+  199376  paneltabs.obj      ?NewTab@CFilesWindow@@QEAAXXZ (public: void __cdecl CFilesWindow::NewTab(void))
+  199256  fileswn6.obj       ?DropCopyMove@CFilesWindow@@QEAAXHPEADPEAVCCopyMoveData@@@Z (public: void __cdecl CFilesWindow::DropCopyMove(i
+  198920  viewer2.obj        ?ThreadViewerMessageLoopBody@@YAIPEAX@Z (unsigned int __cdecl ThreadViewerMessageLoopBody(void *))
+  198568  fileswn7.obj       ?AcceptChangeOnPathNotification@CFilesWindow@@QEAAXPEBDH@Z (public: void __cdecl CFilesWindow::AcceptChangeOnP
+  198552  fileswnt.obj       ?TreeIsCycle@@YAHPEAVCFilesWindow@@PEBDH@Z (int __cdecl TreeIsCycle(class CFilesWindow *,char const *,int))
+  198424  execute.obj        ?ExpandMakeFileList@@YAHPEAUHWND__@@PEBDPEAVCPluginDataInterfaceEncapsulation@@PEAUCFileData@@HPEADHHPEAHHK1H@
+  198424  execute.obj        ?ExpandInfoLineItems@@YAHPEAUHWND__@@PEBDPEAVCPluginDataInterfaceEncapsulation@@PEAUCFileData@@HPEADHPEAKPEAHK
+  154128  mainwnd3.obj       ?WindowProc@CMainWindow@@UEAA_JI_K_J@Z (public: virtual __int64 __cdecl CMainWindow::WindowProc(unsigned int,u
+  112072  fileswn3.obj       ?ReadDirectory@CFilesWindow@@QEAAHPEAUHWND__@@H@Z (public: int __cdecl CFilesWindow::ReadDirectory(struct HWND
+  107160  fileswn6.obj       ?BuildScriptFile@CFilesWindow@@QEAAHPEAVCOperations@@W4CActionType@@PEADH2W4CTargetPathState@@HH222AEBUCQuadWo
+  106456  fileswn0.obj       ?OnSysKeyDown@CFilesWindow@@QEAAHI_K_JPEA_J@Z (public: int __cdecl CFilesWindow::OnSysKeyDown(unsigned int,uns
+  104768  fileswn5.obj       ?ChangeAttr@CFilesWindow@@QEAAXHHHH@Z (public: void __cdecl CFilesWindow::ChangeAttr(int,int,int,int))
+  104744  fileswnt.obj       ?TreeReadFolderItems@@YAHPEAVCFilesWindow@@PEBDHW4CIconSizeEnum@@PEAV?$vector@V?$basic_string@DU?$char_traits@
+  104008  salamdr3.obj       ?CheckAndCreateDirectory@@YAHPEBDPEAUHWND__@@HPEADH2HH@Z (int __cdecl CheckAndCreateDirectory(char const *,str
+  103944  fileswn2.obj       ?ChangePathToDisk@CFilesWindow@@QEAAHPEAUHWND__@@PEBDH1PEAHHHH2HH@Z (public: int __cdecl CFilesWindow::ChangeP
+  103560  fileswn6.obj       ?BuildScriptMain@CFilesWindow@@QEAAHPEAVCOperations@@W4CActionType@@PEAD2HPEAHPEAUCFileData@@PEAUCAttrsData@@P
+  103384  shellib.obj        ?GetShellFolder@@YAHPEBDAEAPEAUIShellFolder@@AEAPEFAU_ITEMIDLIST@@@Z (int __cdecl GetShellFolder(char const *,
+  103040  fileswnt.obj       ?TreeGoUp@CFilesWindow@@QEAAHXZ (public: int __cdecl CFilesWindow::TreeGoUp(void))
+  102504  worker.obj         ?DoCopyADS@@YAHPEAUHWND__@@PEBDH1AEBUCQuadWord@@AEAU2@2AEAUCProgressDlgData@@PEAVCOperations@@PEAHPEAX@Z (int 
+  102392  finddlg2.obj       ?DialogProc@CFindManageDialog@@MEAA_JI_K_J@Z (protected: virtual __int64 __cdecl CFindManageDialog::DialogProc
+  102376  fileswn5.obj       ?ViewFile@CFilesWindow@@QEAAXPEADHKHH@Z (public: void __cdecl CFilesWindow::ViewFile(char *,int,unsigned long,
+  102152  fileswnt.obj       ?TreeFolderHasShownItem@@YAHPEAVCFilesWindow@@PEBDHPEAK2PEAHH@Z (int __cdecl TreeFolderHasShownItem(class CFil
+  101832  fileswn0.obj       ?FocusShortcutTarget@CFilesWindow@@QEAAXPEAV1@@Z (public: void __cdecl CFilesWindow::FocusShortcutTarget(class
+  101688  fileswn9.obj       ?ClipboardPaste@CFilesWindow@@QEAAHHHPEBD@Z (public: int __cdecl CFilesWindow::ClipboardPaste(int,int,char con
+  101656  fileswn8.obj       ?EmailFiles@CFilesWindow@@QEAAXXZ (public: void __cdecl CFilesWindow::EmailFiles(void))
+  101368  find.obj           ?Save@CFindOptionsItem@@QEAAHPEAUHKEY__@@@Z (public: int __cdecl CFindOptionsItem::Save(struct HKEY__ *))
+  101288  shellsup.obj       ?GetCurrentDir@@YAPEBDAEAU_POINTL@@PEAXPEAKHAEAHK3H@Z (char const * __cdecl GetCurrentDir(struct _POINTL &,voi
+  101272  shellib.obj        ?Drop@CImpDropTarget@@UEAAJPEAUIDataObject@@KU_POINTL@@PEAK@Z (public: virtual long __cdecl CImpDropTarget::Dr
+  101192  salamdr5.obj       ?SalSplitGeneralPath@@YAHPEAUHWND__@@PEBD1HPEAD22HH11AEAPEAD2P6AH11@Z@Z (int __cdecl SalSplitGeneralPath(struc
+  100936  fileswnt.obj       ?TreeIsLinkFolder@@YAHPEAVCFilesWindow@@PEBUCFileData@@@Z (int __cdecl TreeIsLinkFolder(class CFilesWindow *,s
+  100872  fileswn8.obj       ?DeleteThroughRecycleBin@CFilesWindow@@QEAAHPEAHHPEAUCFileData@@@Z (public: int __cdecl CFilesWindow::DeleteTh
+  100696  fileswn3.obj       ?ChangeDrive@CFilesWindow@@QEAAXD@Z (public: void __cdecl CFilesWindow::ChangeDrive(char))
+  100680  fileswn1.obj       ?RestoreGlobalSelection@CFilesWindow@@QEAAXXZ (public: void __cdecl CFilesWindow::RestoreGlobalSelection(void)
+  100600  salamdr6.obj       ?SafeGetSaveFileNameW@@YAHPEAUtagOFNW@@@Z (int __cdecl SafeGetSaveFileNameW(struct tagOFNW *))
+  100600  salamdr6.obj       ?SafeGetOpenFileNameW@@YAHPEAUtagOFNW@@@Z (int __cdecl SafeGetOpenFileNameW(struct tagOFNW *))
+  100584  shellsup.obj       ?ExecuteAssociation@@YAXPEAUHWND__@@PEBD1@Z (void __cdecl ExecuteAssociation(struct HWND__ *,char const *,char
+  100520  shellib.obj        ?OpenFolderAndFocusItem@@YAXPEAUHWND__@@PEBD1@Z (void __cdecl OpenFolderAndFocusItem(struct HWND__ *,char cons
+  100504  fileswnt.obj       ?TreeSetRootAt@CFilesWindow@@QEAAHH@Z (public: int __cdecl CFilesWindow::TreeSetRootAt(int))
+  100488  salamdr3.obj       ?LoadFromRegistry@CPathHistory@@QEAAXPEAUHKEY__@@PEBD@Z (public: void __cdecl CPathHistory::LoadFromRegistry(s
+  100472  fileswn1.obj       ?CanUnloadPlugin@CFilesWindow@@QEAAHPEAUHWND__@@PEAVCPluginInterfaceAbstract@@@Z (public: int __cdecl CFilesWi
+  100392  salamdr3.obj       ?FillPopupMenu@CFileHistory@@QEAAHPEAVCMenuPopup@@@Z (public: int __cdecl CFileHistory::FillPopupMenu(class CM
+  100312  salamdr6.obj       ?SafeGetSaveFileName@@YAHPEAUtagOFNA@@@Z (int __cdecl SafeGetSaveFileName(struct tagOFNA *))
+  100312  salamdr6.obj       ?SafeGetOpenFileName@@YAHPEAUtagOFNA@@@Z (int __cdecl SafeGetOpenFileName(struct tagOFNA *))
+  100184  salamdr5.obj       ?ThreadCheckPathFBody@@YAIPEAX@Z (unsigned int __cdecl ThreadCheckPathFBody(void *))
+  100184  finddlg1.obj       ?OnViewFileWith@CFindDialog@@IEAAXXZ (protected: void __cdecl CFindDialog::OnViewFileWith(void))
+  100168  execute.obj        ?ExpandCommandShellArguments@@YAHPEAUHWND__@@PEBD1PEADHH@Z (int __cdecl ExpandCommandShellArguments(struct HWN
+  100152  execute.obj        ?ExpandUserMenuArguments@@YAHPEAUHWND__@@PEBD11PEADHPEAHPEAUCUserMenuAdvancedData@@HH3@Z (int __cdecl ExpandUs
+  100152  execute.obj        ?ExpandInitDir@@YAHPEAUHWND__@@PEBD11PEADHHH@Z (int __cdecl ExpandInitDir(struct HWND__ *,char const *,char co
+  100152  execute.obj        ?ExpandHotPath@@YAHPEAUHWND__@@PEBDPEADHH@Z (int __cdecl ExpandHotPath(struct HWND__ *,char const *,char *,int
+  100152  execute.obj        ?ExpandCommand@@YAHPEAUHWND__@@PEBDPEADHHHPEAH@Z (int __cdecl ExpandCommand(struct HWND__ *,char const *,char 
+  100120  salamdr3.obj       ?SaveToRegistry@CPathHistory@@QEAAXPEAUHKEY__@@PEBDH@Z (public: void __cdecl CPathHistory::SaveToRegistry(stru
+  100120  fileswn3.obj       ?ChangePathToWslDistro@CFilesWindow@@QEAAHPEAUHWND__@@PEBD@Z (public: int __cdecl CFilesWindow::ChangePathToWs
+  100120  execute.obj        ?ExpandArguments@@YAHPEAUHWND__@@PEBD11PEADHPEAH@Z (int __cdecl ExpandArguments(struct HWND__ *,char const *,c
+  100104  finddlg1.obj       ?OnViewFile@CFindDialog@@IEAAXH@Z (protected: void __cdecl CFindDialog::OnViewFile(int))
+  100104  fileswn9.obj       ?ParsePath@CFilesWindow@@QEAAHPEADAEAH1AEAPEADPEBD0PEAHH3@Z (public: int __cdecl CFilesWindow::ParsePath(char 
+  100088  finddlg1.obj       ?OnEditFileWith@CFindDialog@@IEAAXXZ (protected: void __cdecl CFindDialog::OnEditFileWith(void))
+  100056  mainwnd3.obj       ?PostChangeOnPathNotification@CMainWindow@@QEAAXPEBDH@Z (public: void __cdecl CMainWindow::PostChangeOnPathNot
+  100008  finddlg1.obj       ?OnEditFile@CFindDialog@@IEAAXXZ (protected: void __cdecl CFindDialog::OnEditFile(void))
+  100008  fileswn3.obj       ?ChangePathToDrvType@CFilesWindow@@QEAAHPEAUHWND__@@HPEBD@Z (public: int __cdecl CFilesWindow::ChangePathToDrv
+   99960  viewer.obj         ??0CViewerWindow@@QEAA@PEBDW4CViewType@@0HW4CObjectOrigin@@HH@Z (public: __cdecl CViewerWindow::CViewerWindow(
+   99960  mainwnd1.obj       ?EditWindowSetDirectory@CMainWindow@@QEAAXXZ (public: void __cdecl CMainWindow::EditWindowSetDirectory(void))
+   99928  fileswnt.obj       ?PostChangeOnItemFolder@CFilesWindow@@QEAAXPEBUCFileData@@H@Z (public: void __cdecl CFilesWindow::PostChangeOn
+   68744  worker.obj         ?CheckFileOrDirADS@@YAHPEBDHPEAUCQuadWord@@PEAPEAPEA_WPEAH3PEAKK13@Z (int __cdecl CheckFileOrDirADS(char const
+   67784  worker.obj         ?DeleteAllADS@@YAHPEAXPEBD@Z (int __cdecl DeleteAllADS(void *,char const *))
+   34328  salamdr4.obj       ?TruncateText@CTruncatedString@@QEAAHPEAUHWND__@@H@Z (public: int __cdecl CTruncatedString::TruncateText(struc
+objects: 179, functions with a frame of 32768 bytes or more: 89

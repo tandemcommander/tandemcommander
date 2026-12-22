@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 Pavel Stupka
+﻿// SPDX-FileCopyrightText: 2026 Pavel Stupka
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
@@ -273,21 +273,32 @@ WCHAR* SalPathToWExtAlloc(const char* u8path)
         return w;
     }
 
-    // resolve relative forms against the current directory (the process
-    // current directory cannot exceed MAX_PATH, so this stays small)
+    // resolve relative forms against the current directory (feature 525: the
+    // result is taken whole - a relative path of 520 or more units used to be
+    // refused although the system opens it)
     BOOL isDrive = ((w[0] >= L'A' && w[0] <= L'Z') || (w[0] >= L'a' && w[0] <= L'z')) &&
                    w[1] == L':' && (w[2] == L'\\' || w[2] == L'/');
     BOOL isUNC = (w[0] == L'\\' || w[0] == L'/') && (w[1] == L'\\' || w[1] == L'/');
     if (!isDrive && !isUNC)
     {
-        WCHAR full[2 * MAX_PATH];
-        DWORD res = GetFullPathNameW(w, _countof(full), full, NULL);
+        WCHAR* full = NULL;
+        DWORD size = GetFullPathNameW(w, 0, NULL, NULL);
+        while (size > 0)
+        {
+            full = (WCHAR*)malloc(size * sizeof(WCHAR));
+            if (full == NULL)
+                break;
+            DWORD res = GetFullPathNameW(w, size, full, NULL);
+            if (res > 0 && res < size)
+                break; // whole
+            free(full);
+            full = NULL;
+            size = res; // 0 = error; more than 'size' = the current directory changed meanwhile
+        }
         free(w);
-        if (res == 0 || res >= _countof(full))
+        if (full == NULL)
             return NULL;
-        w = _wcsdup(full);
-        if (w == NULL)
-            return NULL;
+        w = full;
         isDrive = w[1] == L':';
         isUNC = !isDrive;
     }

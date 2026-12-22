@@ -257,7 +257,7 @@ BOOL MakeValidFileName(char* path);
 // se na konec '\\', pak se 'name' nasmeruje do 'nameCopy'; bezne API funkce
 // orezavaji tise mezery/tecky z konce cesty a pracuji pak s jinymi soubory/adresari
 // nez chceme, pridany '\\' na konci to resi
-void MakeCopyWithBackslashIfNeeded(const char*& name, char (&nameCopy)[3 * MAX_PATH]);
+void MakeCopyWithBackslashIfNeeded(const char*& name, CSalHeapString& nameCopy); // feature 525: a path of any length; low memory: 'name' is "" and the operation fails
 
 // vraci TRUE pokud jmeno konci na backslash ('\\' pridany na konci resi invalidni jmena)
 BOOL NameEndsWithBackslash(const char* name);

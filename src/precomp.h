@@ -62,6 +62,8 @@
 #include "salunicode.h"
 #include "salacpdraw.h"   // feature 464: code-page text drawn with the wide GDI functions
 #include "salpath.h"
+#include "salpathbuf.h"     // feature 525: paths on the heap, never in a fixed array
+#include "salheapstr.h"
 #include "salfileio.h"
 #include "salshell.h"     // feature 071: Command Shell presets
 #include "saltabs.h"      // feature 078: panel tabs (pure part)

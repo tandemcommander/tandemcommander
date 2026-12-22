@@ -1302,16 +1302,20 @@ BOOL SalSplitGeneralPath(HWND parent, const char* title, const char* errorTitle,
     }
 }
 
-void MakeCopyWithBackslashIfNeeded(const char*& name, char (&nameCopy)[3 * MAX_PATH])
+void MakeCopyWithBackslashIfNeeded(const char*& name, CSalHeapString& nameCopy)
 {
     int nameLen = (int)strlen(name);
-    if (nameLen > 0 && (name[nameLen - 1] <= ' ' || name[nameLen - 1] == '.') &&
-        nameLen + 1 < _countof(nameCopy))
+    if (nameLen > 0 && (name[nameLen - 1] <= ' ' || name[nameLen - 1] == '.'))
     {
-        memcpy(nameCopy, name, nameLen);
-        nameCopy[nameLen] = '\\';
-        nameCopy[nameLen + 1] = 0;
-        name = nameCopy;
+        // feature 525: a path of any length (one of 780 or more bytes was left without the backslash)
+        if (!nameCopy.Copy(name, 1))
+        {
+            name = ""; // low memory: the caller's file operation fails; the name as it is could mean another item
+            return;
+        }
+        nameCopy.Get()[nameLen] = '\\';
+        nameCopy.Get()[nameLen + 1] = 0;
+        name = nameCopy.Get();
     }
 }
 
