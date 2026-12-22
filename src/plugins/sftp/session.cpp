@@ -10,6 +10,7 @@
 #include "keyload.h"
 #include "session.h"
 #include "../../common/salsshhostkey.h" // feature 487
+#include "../../common/salsshkbdint.h"  // feature 531
 
 // ---------------------------------------------------------------------------
 // process-wide libssh2 lifecycle
@@ -76,10 +77,81 @@ CSFTPDirEntry::~CSFTPDirEntry()
 }
 
 // ---------------------------------------------------------------------------
-// keyboard-interactive single-prompt password callback (clarification #1)
+// feature 531: memory of the SSH library, wiped when released - its packets hold the password
+// and the answers typed by the user. malloc underneath: the library releases the answers the
+// callback below allocates.
 // ---------------------------------------------------------------------------
 
-static __declspec(thread) const char* g_kbdPassword = NULL;
+static void* WipingAlloc(size_t count, void** abstract)
+{
+    (void)abstract;
+    return malloc(count);
+}
+
+static void WipingFree(void* ptr, void** abstract)
+{
+    (void)abstract;
+    if (ptr != NULL)
+    {
+        SecureZeroMemory(ptr, _msize(ptr));
+        free(ptr);
+    }
+}
+
+static void* WipingRealloc(void* ptr, size_t count, void** abstract)
+{
+    if (ptr == NULL)
+        return malloc(count);
+    if (count == 0)
+    {
+        WipingFree(ptr, abstract);
+        return NULL;
+    }
+    void* mem = malloc(count);
+    if (mem == NULL)
+        return NULL; // 'ptr' stays valid, as with realloc
+    memcpy(mem, ptr, min(count, _msize(ptr)));
+    WipingFree(ptr, abstract);
+    return mem;
+}
+
+// ---------------------------------------------------------------------------
+// keyboard-interactive: the server's questions (feature 531)
+// ---------------------------------------------------------------------------
+
+// The server's text cleaned for showing ('maxUnits' at most); NULL = no memory, freed with free
+static WCHAR* CleanServerText(const void* text, size_t length, int maxUnits)
+{
+    if (length > 64 * 1024)
+        length = 64 * 1024;
+    char* copy = (char*)malloc(length + 1);
+    if (copy == NULL)
+        return NULL;
+    if (length > 0)
+        memcpy(copy, text, length);
+    copy[length] = 0;
+    for (size_t i = 0; i < length; i++)
+        if (copy[i] == 0)
+            copy[i] = ' '; // the text behind a zero belongs to the question too
+    WCHAR* w = SplU8ToWAlloc(CSFTPMsgText(copy).Get());
+    free(copy);
+    WCHAR* out = w != NULL ? (WCHAR*)malloc((maxUnits + 1) * sizeof(WCHAR)) : NULL;
+    if (out != NULL)
+        SalSshKbdCleanText(w, out, maxUnits);
+    free(w);
+    return out;
+}
+
+static BOOL SetKbdAnswer(LIBSSH2_USERAUTH_KBDINT_RESPONSE* response, const char* answer)
+{
+    size_t len = strlen(answer);
+    response->text = (char*)malloc(len + 1); // released (and wiped) by the library
+    if (response->text == NULL)
+        return FALSE;
+    memcpy(response->text, answer, len + 1);
+    response->length = (unsigned int)len;
+    return TRUE;
+}
 
 extern "C" void kbd_callback(const char* name, int name_len,
                              const char* instruction, int instruction_len,
@@ -88,27 +160,97 @@ extern "C" void kbd_callback(const char* name, int name_len,
                              LIBSSH2_USERAUTH_KBDINT_RESPONSE* responses,
                              void** abstract)
 {
-    (void)name;
-    (void)name_len;
-    (void)instruction;
-    (void)instruction_len;
-    (void)prompts;
-    (void)abstract;
-    // answer every prompt with the stored password; the common case is a single
-    // "Password:" prompt on servers that only offer keyboard-interactive
-    for (int i = 0; i < num_prompts; i++)
+    CSFTPSession* session = (CSFTPSession*)*abstract;
+    session->AnswerKbdQuestions(name, name_len, instruction, instruction_len, num_prompts, prompts, responses);
+}
+
+void CSFTPSession::AnswerKbdQuestions(const char* name, int nameLen, const char* instruction, int instructionLen,
+                                      int count, const LIBSSH2_USERAUTH_KBDINT_PROMPT* prompts,
+                                      LIBSSH2_USERAUTH_KBDINT_RESPONSE* responses)
+{
+    if (count <= 0)
+        return; // information only: nothing is asked, an empty answer goes back
+    if (KbdStopped)
+        return; // the socket is shut down already
+    WCHAR* wName = CleanServerText(name, nameLen > 0 ? nameLen : 0, 200);
+    WCHAR* wInstruction = CleanServerText(instruction, instructionLen > 0 ? instructionLen : 0, 3000);
+    BOOL ok = wName != NULL && wInstruction != NULL;
+    for (int i = 0; ok && i < count; i++)
     {
-        const char* pwd = g_kbdPassword != NULL ? g_kbdPassword : "";
-        size_t len = strlen(pwd);
-        responses[i].text = (char*)malloc(len + 1);
-        if (responses[i].text != NULL)
+        WCHAR* wPrompt = CleanServerText(prompts[i].text, prompts[i].length, 1000);
+        if (wPrompt == NULL)
+            ok = FALSE;
+        else if (SalSshKbdAnswerWithPassword(count, prompts[i].echo != 0, wPrompt, Params.Password[0] != 0, KbdPasswordUsed))
         {
-            memcpy(responses[i].text, pwd, len + 1);
-            responses[i].length = (unsigned int)len;
+            KbdPasswordUsed = TRUE;
+            ok = SetKbdAnswer(&responses[i], Params.Password);
         }
         else
-            responses[i].length = 0;
+        {
+            CSFTPKbdQuestion q;
+            q.Name = wName;
+            q.Instruction = wInstruction;
+            q.Prompt = wPrompt;
+            q.PasswordFor = NULL;
+            q.Echo = prompts[i].echo != 0;
+            ok = AskUser(&q) && SetKbdAnswer(&responses[i], q.Answer);
+            SecureZeroMemory(q.Answer, sizeof(q.Answer));
+        }
+        free(wPrompt);
     }
+    free(wName);
+    free(wInstruction);
+    if (!ok)
+    {
+        // Cancel, or nobody to ask: the library sends what is in 'responses' in any case, so the
+        // socket is shut down first - the server gets no answer at all
+        KbdStopped = TRUE;
+        EnterCriticalSection(&SocketLock);
+        if (Socket != INVALID_SOCKET)
+            shutdown(Socket, SD_BOTH);
+        LeaveCriticalSection(&SocketLock);
+    }
+}
+
+// Asks the user from inside the attempt: on the connect worker the question is handed to the UI
+// thread, which waits for the attempt (RunConnectAttemptOnWorker). The time the user takes does not
+// count into the operation timeout: the library measures it from the start of the authentication call.
+BOOL CSFTPSession::AskUser(CSFTPKbdQuestion* q)
+{
+    q->Answer[0] = 0;
+    if (UserParent == NULL || IsCancelRequested())
+    {
+        Log("The server asks a question and there is no window to show it in.");
+        return FALSE;
+    }
+    Log("The server asks a question - waiting for the user's answer."); // never the text or the answer
+    ULONGLONG start = GetTickCount64();
+    BOOL answered = FALSE;
+    if (AskEvent != NULL && GetCurrentThreadId() != UserThreadID)
+    {
+        Question = q;
+        QuestionAnswered = FALSE;
+        SetEvent(AskEvent);
+        WaitForSingleObject(AnswerEvent, INFINITE); // the UI thread always answers, it waits for this thread
+        Question = NULL;
+        answered = QuestionAnswered;
+    }
+    else
+        answered = ShowKbdQuestion(UserParent, Params.Host, Params.User, q);
+    UserAsked = TRUE;
+    ULONGLONG spent = GetTickCount64() - start;
+    if (Ssh != NULL)
+    {
+        long t = libssh2_session_get_timeout(Ssh);
+        if (t > 0)
+            libssh2_session_set_timeout(Ssh, (long)min((ULONGLONG)LONG_MAX, (ULONGLONG)t + spent));
+    }
+    if (!answered)
+    {
+        Log("The question was cancelled by the user.");
+        RequestCancel();
+    }
+    return answered;
 }
 
 // ---------------------------------------------------------------------------
@@ -135,6 +277,12 @@ CSFTPSession::CSFTPSession()
     CancelRequested = 0;
     InitializeCriticalSection(&SocketLock);
     LeftTempCount = 0;
+    UserParent = NULL;
+    UserThreadID = 0;
+    AskEvent = AnswerEvent = NULL;
+    Question = NULL;
+    QuestionAnswered = FALSE;
+    KbdPasswordUsed = KbdStopped = UserAsked = ConnectRunning = FALSE;
 }
 
 CSFTPSession::~CSFTPSession()
@@ -854,17 +1002,63 @@ static CSFTPAuthFailure ClassifyAuthFailure(int rc, int lastErrno)
     }
 }
 
-BOOL CSFTPSession::Authenticate(HWND parent, CSFTPConnectResult* result)
+// feature 531: the methods the server names now; FALSE = none given ('*authenticated': the login
+// is complete, or the connection is gone)
+struct CSFTPAuthMethods
+{
+    BOOL Known;
+    BOOL Password;
+    BOOL Kbd;
+    BOOL PublicKey;
+};
+
+static BOOL AuthListHas(const char* list, const char* method)
+{
+    size_t len = strlen(method);
+    for (const char* s = list; s != NULL; s = strchr(s, ','))
+    {
+        if (*s == ',')
+            s++;
+        if (strncmp(s, method, len) == 0 && (s[len] == 0 || s[len] == ','))
+            return TRUE;
+    }
+    return FALSE;
+}
+
+static void QueryAuthMethods(LIBSSH2_SESSION* ssh, const char* user, CSFTPAuthMethods* m)
+{
+    const char* list = libssh2_userauth_list(ssh, user, (unsigned int)strlen(user));
+    m->Known = list != NULL;
+    m->Password = AuthListHas(list, "password");
+    m->Kbd = AuthListHas(list, "keyboard-interactive");
+    m->PublicKey = AuthListHas(list, "publickey");
+}
+
+BOOL CSFTPSession::Authenticate(CSFTPConnectResult* result)
+{
+    KbdPasswordUsed = KbdStopped = UserAsked = FALSE;
+    long timeout = libssh2_session_get_timeout(Ssh);
+    BOOL ok = AuthenticateSteps(result);
+    libssh2_session_set_timeout(Ssh, timeout); // AskUser makes it longer
+    if (!ok && KbdStopped && !IsCancelRequested())
+    {
+        SplU8CopyTrunc(LastErrorText, sizeof(LastErrorText), LoadStrU8(IDS_ERR_LOGINREFUSED));
+        if (result != NULL)
+            *result = crAuthFailed;
+    }
+    return ok;
+}
+
+BOOL CSFTPSession::AuthenticateSteps(CSFTPConnectResult* result)
 {
     // discover which methods the server offers
-    char* authList = libssh2_userauth_list(Ssh, Params.User, (unsigned int)strlen(Params.User));
-    BOOL hasPassword = authList != NULL && strstr(authList, "password") != NULL;
-    BOOL hasKbd = authList != NULL && strstr(authList, "keyboard-interactive") != NULL;
-    BOOL hasPublicKey = authList != NULL && strstr(authList, "publickey") != NULL;
+    CSFTPAuthMethods methods;
+    QueryAuthMethods(Ssh, Params.User, &methods);
+    BOOL stepAccepted = FALSE; // feature 531: the server accepted a first step and wants another one
 
     if (Params.AuthMethod == saPrivateKey)
     {
-        if (!hasPublicKey && authList != NULL)
+        if (!methods.PublicKey && methods.Known)
         {
             SplU8CopyTrunc(LastErrorText, sizeof(LastErrorText), LoadStrU8(IDS_ERR_NOAUTHMETHOD));
             if (result != NULL)
@@ -947,48 +1141,120 @@ BOOL CSFTPSession::Authenticate(HWND parent, CSFTPConnectResult* result)
             return FALSE;
         }
 
-        // FR-006: the server refused the key. When it also offers password
-        // authentication, the UI thread offers that instead of sending the user
-        // back into the connection profile.
-        Log("Server rejected the private key.");
-        SplU8CopyTrunc(LastErrorText, sizeof(LastErrorText), LoadStrU8(IDS_ERR_AUTHKEY));
-        if (result != NULL)
-            *result = crAuthKey;
-        if (hasPassword)
+        // feature 531: a server that wants a second step answers an accepted key with a "failure"
+        // too and names the methods that are left: the key is not among them any more
+        CSFTPAuthMethods left;
+        QueryAuthMethods(Ssh, Params.User, &left);
+        if (left.Known && !left.PublicKey)
         {
-            ServerOffersPassword = TRUE;
-            Prompt = cpPassword;
+            Log("The server accepted the private key and asks for another step.");
+            methods = left;
+            stepAccepted = TRUE;
         }
-        return FALSE;
+        else
+        {
+            // FR-006: the server refused the key. When it also offers password
+            // authentication, the UI thread offers that instead of sending the user
+            // back into the connection profile.
+            Log("Server rejected the private key.");
+            SplU8CopyTrunc(LastErrorText, sizeof(LastErrorText), LoadStrU8(IDS_ERR_AUTHKEY));
+            if (result != NULL)
+                *result = crAuthKey;
+            if (methods.Password)
+            {
+                ServerOffersPassword = TRUE;
+                Prompt = cpPassword;
+            }
+            return FALSE;
+        }
     }
 
-    // password method: try plain password, then single-prompt keyboard-interactive
-    if (hasPassword || authList == NULL)
+    // The steps in the order the server allows: the plain password, then keyboard-interactive. After
+    // each one that did not finish the login the server is asked what is left (feature 531): a
+    // method that disappeared was accepted. Each method is used once. After a key the questions of
+    // the server come first - they say what is wanted.
+    BOOL passwordDone = FALSE, kbdDone = FALSE;
+    for (;;)
     {
-        int rc = libssh2_userauth_password_ex(Ssh, Params.User, (unsigned int)strlen(Params.User),
-                                              Params.Password, (unsigned int)strlen(Params.Password), NULL);
-        if (rc == 0)
+        BOOL usePassword = !passwordDone && (methods.Password || !methods.Known && !stepAccepted);
+        BOOL useKbd = !kbdDone && methods.Kbd;
+        if (usePassword && useKbd && Params.Password[0] == 0)
+            usePassword = FALSE;
+        if (!usePassword && !useKbd)
+            break;
+        int rc;
+        if (usePassword)
         {
-            Log("Authenticated with password.");
-            return TRUE;
+            passwordDone = TRUE;
+            if (Params.Password[0] == 0 && stepAccepted)
+            {
+                // the password as the second step: known to nobody yet, used for this login only
+                CSFTPKbdQuestion q;
+                q.Name = q.Instruction = q.Prompt = L"";
+                q.PasswordFor = Params.User;
+                q.Echo = FALSE;
+                BOOL answered = AskUser(&q);
+                rc = !answered ? LIBSSH2_ERROR_AUTHENTICATION_FAILED
+                               : libssh2_userauth_password_ex(Ssh, Params.User, (unsigned int)strlen(Params.User),
+                                                              q.Answer, (unsigned int)strlen(q.Answer), NULL);
+                SecureZeroMemory(q.Answer, sizeof(q.Answer));
+                if (!answered)
+                {
+                    KbdStopped = TRUE;
+                    return FALSE;
+                }
+            }
+            else
+                rc = libssh2_userauth_password_ex(Ssh, Params.User, (unsigned int)strlen(Params.User),
+                                                  Params.Password, (unsigned int)strlen(Params.Password), NULL);
+            if (rc == 0)
+            {
+                Log("Authenticated with password.");
+                return TRUE;
+            }
         }
-    }
-    if (hasKbd)
-    {
-        g_kbdPassword = Params.Password;
-        int rc = libssh2_userauth_keyboard_interactive_ex(Ssh, Params.User,
+        else
+        {
+            kbdDone = TRUE;
+            rc = libssh2_userauth_keyboard_interactive_ex(Ssh, Params.User,
                                                           (unsigned int)strlen(Params.User), &kbd_callback);
-        g_kbdPassword = NULL;
-        if (rc == 0)
-        {
-            Log("Authenticated with keyboard-interactive.");
-            return TRUE;
+            if (rc == 0 && !KbdStopped)
+            {
+                Log("Authenticated with keyboard-interactive.");
+                return TRUE;
+            }
+            if (KbdStopped)
+                return FALSE;
         }
+        if (UserAsked && ClassifyAuthFailure(rc, libssh2_session_last_errno(Ssh)) == afTransport)
+        {
+            // the server did not wait for the answer (a login time limit), nothing was refused
+            SplU8CopyTrunc(LastErrorText, sizeof(LastErrorText), LoadStrU8(IDS_ERR_CONNLOST));
+            if (result != NULL)
+                *result = crTimeout;
+            return FALSE;
+        }
+        CSFTPAuthMethods left;
+        QueryAuthMethods(Ssh, Params.User, &left);
+        if (!left.Known)
+        {
+            if (!usePassword || !methods.Kbd)
+                break;
+            continue; // as before 531: keyboard-interactive is tried in any case
+        }
+        if (usePassword ? !left.Password : !left.Kbd)
+        {
+            Log("The server accepted this step and asks for another one.");
+            stepAccepted = TRUE;
+        }
+        methods = left;
     }
 
-    SplU8CopyTrunc(LastErrorText, sizeof(LastErrorText), LoadStrU8(IDS_ERR_AUTHPASSWORD));
+    // a refused answer or a step this program cannot do is not a wrong password
+    BOOL refused = UserAsked || stepAccepted;
+    SplU8CopyTrunc(LastErrorText, sizeof(LastErrorText), LoadStrU8(refused ? IDS_ERR_LOGINREFUSED : IDS_ERR_AUTHPASSWORD));
     if (result != NULL)
-        *result = crAuthPassword;
+        *result = refused ? crAuthFailed : crAuthPassword;
     return FALSE;
 }
 
@@ -1036,7 +1302,7 @@ BOOL CSFTPSession::ConnectAttempt(CSFTPHostKeyList* trustStore, CSFTPConnectResu
         return FALSE;
     }
 
-    Ssh = libssh2_session_init_ex(NULL, NULL, NULL, this);
+    Ssh = libssh2_session_init_ex(WipingAlloc, WipingFree, WipingRealloc, this); // feature 531
     if (Ssh == NULL)
     {
         lstrcpynA(LastErrorText, "Cannot create SSH session.", sizeof(LastErrorText));
@@ -1071,7 +1337,7 @@ BOOL CSFTPSession::ConnectAttempt(CSFTPHostKeyList* trustStore, CSFTPConnectResu
         return FALSE;
     }
 
-    if (!Authenticate(NULL, result))
+    if (!Authenticate(result))
     {
         Log(LastErrorText);
         Disconnect();
@@ -1126,6 +1392,14 @@ BOOL CSFTPSession::RunConnectAttemptOnWorker(HWND parent, CSFTPHostKeyList* trus
 {
     InterlockedExchange(&CancelRequested, 0);
 
+    // feature 531: how a question of the server gets from the worker to the user (AskUser)
+    UserParent = parent;
+    UserThreadID = GetCurrentThreadId();
+    AskEvent = CreateEventW(NULL, FALSE, FALSE, NULL);
+    AnswerEvent = CreateEventW(NULL, FALSE, FALSE, NULL);
+    if (AskEvent == NULL || AnswerEvent == NULL)
+        UserParent = NULL; // nothing can be asked; a login without questions still works
+
     CSFTPConnectThreadCtx ctx;
     ctx.Session = this;
     ctx.TrustStore = trustStore;
@@ -1137,7 +1411,11 @@ BOOL CSFTPSession::RunConnectAttemptOnWorker(HWND parent, CSFTPHostKeyList* trus
     {
         // cannot spawn the worker - fall back to a direct attempt so the feature
         // still works (it is then as blocking as it was before this change)
-        return ConnectAttempt(trustStore, result);
+        BOOL direct = ConnectAttempt(trustStore, result);
+        ForgetUser();
+        if (!direct && IsCancelRequested() && result != NULL)
+            *result = crCancelled; // a question was cancelled
+        return direct;
     }
 
     HANDLE hThread = (HANDLE)th;
@@ -1146,10 +1424,24 @@ BOOL CSFTPSession::RunConnectAttemptOnWorker(HWND parent, CSFTPHostKeyList* trus
     SplU8TrimTornTail(waitText);
     SalamanderGeneral->CreateSafeWaitWindow(waitText, LoadStr(IDS_PLUGINNAME), 500, TRUE,
                                             SalamanderGeneral->GetMainWindowHWND());
+    HANDLE waitFor[2] = {hThread, AskEvent};
     for (;;)
     {
-        if (WaitForSingleObject(hThread, 100) == WAIT_OBJECT_0)
+        DWORD w = WaitForMultipleObjects(UserParent != NULL ? 2 : 1, waitFor, FALSE, 100);
+        if (w == WAIT_OBJECT_0)
             break;
+        if (w == WAIT_OBJECT_0 + 1)
+        {
+            // feature 531: the worker waits for the answer; the wait window would lie over the dialog
+            BOOL closePressed = SalamanderGeneral->GetSafeWaitWindowClosePressed();
+            SalamanderGeneral->DestroySafeWaitWindow();
+            QuestionAnswered = !closePressed && !IsCancelRequested() &&
+                               ShowKbdQuestion(UserParent, Params.Host, Params.User, Question);
+            SetEvent(AnswerEvent);
+            SalamanderGeneral->CreateSafeWaitWindow(waitText, LoadStr(IDS_PLUGINNAME), 500, TRUE,
+                                                    SalamanderGeneral->GetMainWindowHWND());
+            continue;
+        }
         if (SalamanderGeneral->GetSafeWaitWindowClosePressed())
         {
             if (!IsCancelRequested())
@@ -1161,6 +1453,7 @@ BOOL CSFTPSession::RunConnectAttemptOnWorker(HWND parent, CSFTPHostKeyList* trus
     }
     SalamanderGeneral->DestroySafeWaitWindow();
     ::CloseHandle(hThread); // the Win32 one - CSFTPSession has its own CloseHandle
+    ForgetUser();
 
     if (result != NULL)
         *result = ctx.Result;
@@ -1170,8 +1463,17 @@ BOOL CSFTPSession::RunConnectAttemptOnWorker(HWND parent, CSFTPHostKeyList* trus
         if (result != NULL)
             *result = crCancelled;
     }
-    (void)parent;
     return ctx.Ok;
+}
+
+void CSFTPSession::ForgetUser()
+{
+    UserParent = NULL;
+    if (AskEvent != NULL)
+        ::CloseHandle(AskEvent);
+    if (AnswerEvent != NULL)
+        ::CloseHandle(AnswerEvent);
+    AskEvent = AnswerEvent = NULL;
 }
 
 // UI-side orchestrator: repeats the non-interactive attempt, servicing whatever
@@ -1179,6 +1481,25 @@ BOOL CSFTPSession::RunConnectAttemptOnWorker(HWND parent, CSFTPHostKeyList* trus
 // Every dialog is shown here, on the UI thread; the worker never prompts.
 BOOL CSFTPSession::Connect(HWND parent, const CSFTPConnectParams* params,
                            CSFTPHostKeyList* trustStore, CSFTPConnectResult* result)
+{
+    // feature 531: a question of the server is shown while the worker is inside the SSH library; a
+    // message handled meanwhile must not start another connect on the same session
+    if (ConnectRunning)
+    {
+        TRACE_E("CSFTPSession::Connect(): the session is just being connected");
+        SplU8CopyTrunc(LastErrorText, sizeof(LastErrorText), LoadStrU8(IDS_ERR_NOTCONNECTED));
+        if (result != NULL)
+            *result = crCancelled;
+        return FALSE;
+    }
+    ConnectRunning = TRUE;
+    BOOL ok = ConnectRounds(parent, params, trustStore, result);
+    ConnectRunning = FALSE;
+    return ok;
+}
+
+BOOL CSFTPSession::ConnectRounds(HWND parent, const CSFTPConnectParams* params,
+                                 CSFTPHostKeyList* trustStore, CSFTPConnectResult* result)
 {
     if (params != NULL && params != &Params)
         Params = *params;
@@ -1270,7 +1591,8 @@ BOOL CSFTPSession::Connect(HWND parent, const CSFTPConnectParams* params,
 
 BOOL CSFTPSession::Reconnect(HWND parent, CSFTPHostKeyList* trustStore, CSFTPConnectResult* result)
 {
-    Disconnect();
+    if (!ConnectRunning)
+        Disconnect();
     LogFmt(LoadStrU8(IDS_RECONNECTING), Params.Host); // feature 130: the log is one UTF-8 text
     return Connect(parent, &Params, trustStore, result);
 }

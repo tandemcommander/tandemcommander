@@ -67,6 +67,9 @@ STRINGTABLE
  IDS_HOSTKEY_ABORT, "&Abort"
  IDS_HOSTKEY_ACCEPTNEW, "&Accept New Key"
 
+ IDS_KBD_SERVERASKS, "The server %s asks for more information to log in as %s. The text below was sent by the server."
+ IDS_ERR_LOGINREFUSED, "Authentication failed: the server did not accept the login."
+ IDS_PASSWORD_NOTPROTECTED, "Windows cannot protect the password. It will be used now, but it will not be saved."
  IDS_ERR_LISTDIR, "Cannot list directory ""%s"": %s"
  IDS_ERR_PERMDENIED, "Permission denied."
  IDS_ERR_DISKFULL, "There is not enough space to complete the operation."
@@ -177,6 +180,20 @@ BEGIN
     EDITTEXT        IDE_PROMPTPASSWORD, 7, 48, 246, 12, ES_AUTOHSCROLL | ES_PASSWORD
     DEFPUSHBUTTON   "OK", IDOK, 145, 68, 50, 14
     PUSHBUTTON      "Cancel", IDCANCEL, 203, 68, 50, 14
+END
+
+// feature 531: a question the server asks at login (a one-time code). The server's text is
+// shown in a read-only field: it can be long and is recognisable as foreign.
+IDD_KBDQUESTION DIALOGEX 0, 0, 300, 156
+STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "SFTP Client"
+FONT 8, "MS Shell Dlg", 400, 0, 0x1
+BEGIN
+    LTEXT           "", IDT_KBDHOST, 7, 7, 286, 34, SS_NOPREFIX
+    EDITTEXT        IDE_KBDTEXT, 7, 45, 286, 66, ES_MULTILINE | ES_READONLY | WS_VSCROLL
+    EDITTEXT        IDE_KBDANSWER, 7, 117, 286, 12, ES_AUTOHSCROLL | ES_PASSWORD
+    DEFPUSHBUTTON   "OK", IDOK, 185, 135, 50, 14
+    PUSHBUTTON      "Cancel", IDCANCEL, 243, 135, 50, 14
 END
 
 IDD_HOSTKEY DIALOGEX 0, 0, 340, 150

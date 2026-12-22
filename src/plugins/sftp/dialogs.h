@@ -43,6 +43,11 @@ int ShowHostKeyDialog(HWND parent, BOOL changed, const char* host, int port,
 // Generic single password/passphrase prompt. Returns TRUE on OK.
 BOOL ShowPasswordPrompt(HWND parent, const char* promptText, char* out, int outSize);
 
+// feature 531: one question the server asks at login; 'q->Answer' receives the answer (UTF-8).
+// Returns FALSE on Cancel (the answer is empty then).
+struct CSFTPKbdQuestion;
+BOOL ShowKbdQuestion(HWND parent, const char* host, const char* user, CSFTPKbdQuestion* q);
+
 // chmod dialog. 'mode' is in/out (permission bits incl. special bits).
 // 'multiple' relaxes checkbox tri-state handling for multi-selection.
 // On return, *recurse / *setTime / *mtime carry the extra options.

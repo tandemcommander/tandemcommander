@@ -1,7 +1,7 @@
 ﻿[EXPORTINFO]
 PROJECTNAME,"translator\projects\_template\sftp\sftp.atp"
 TEXTVERSION,"1.0 (x64)"
-VERSION,"1,0,0,184"
+VERSION,"1,0,0,200"
 
 [TRANSLATION]
 LANGID,1031
@@ -46,6 +46,14 @@ COMMENT,"Deutsche Version"
 630,7,48,246,12,1,""
 1,145,68,50,14,0,"OK"
 2,203,68,50,14,1,"Abbrechen"
+
+[DIALOG 512]
+300,156,1,"SFTP-Client"
+634,7,7,286,34,1,""
+633,7,45,286,66,1,""
+632,7,117,286,12,1,""
+1,185,135,50,14,0,"OK"
+2,243,135,50,14,1,"Abbrechen"
 
 [DIALOG 515]
 340,150,1,"Hostschlüssel überprüfen"
@@ -201,6 +209,9 @@ COMMENT,"Deutsche Version"
 65,1,"&Einmal verbinden"
 66,1,"&Abbrechen"
 67,1,"&Neuen Schlüssel akzeptieren"
+68,1,"Der Server %s benötigt weitere Angaben für die Anmeldung als %s. Der folgende Text wurde vom Server gesendet."
+69,1,"Die Authentifizierung ist fehlgeschlagen: Der Server hat die Anmeldung nicht akzeptiert."
+70,1,"Windows kann das Passwort nicht schützen. Es wird jetzt verwendet, aber nicht gespeichert."
 
 [STRINGTABLE 5]
 80,1,"Verzeichnis „%s“ kann nicht aufgelistet werden: %s"

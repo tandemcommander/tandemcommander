@@ -156,7 +156,7 @@ function Connect([int]$Id, [int]$Port, [string]$How = 'answer', [int]$Delay = 0)
                 if ($Shot) { [Drv531]::Shot($h, ($Shot + '_' + $script:CaseName + '_' + $q.Count + '.png')) }
                 if ($Delay) { Start-Sleep -Seconds $Delay }
                 if ($How -eq 'cancel') { Close-Win $h }
-                else { [void][Drv098f]::SetText($f, $(if ($t -match 'Password:') { $Password } else { $Code }), 5000); Click-Ok $h }
+                else { [void][Drv098f]::SetText($f, $(if ($t -match 'Password:|Enter password for') { $Password } else { $Code }), 5000); Click-Ok $h }
                 $acted = $true; break
             }
             $pw = Find-Ctl $h 630
@@ -275,6 +275,22 @@ try {
         $script:RowId = Start-Tc $StartDir; $g = ''
         $ok2 = Login-Ok $script:RowId $script:Port ([ref]$g)
         Row 'V-SCR' 'VAULT' (V ($ok1 -and $ok2 -and $st -eq ('3 ' + $Password))) ("first login {0}; stored '{1}'; second login {2}; {3}" -f $ok1, $st, $ok2, $g)
+    }
+    Run-Case 'V-STALE' 'pw' {
+        # what an older version left: both forms (the Master Password was set and removed again) and
+        # a second bookmark that says its password is not to be saved
+        $o = Vault @('old', $Master, 'stale-value')
+        Set-Bookmark $script:Port 0 (UnHex (Vault @('scrambled', $Password)))
+        Set-ItemProperty -Path ($SftpKey + '\Bookmarks\1') -Name 'PasswordE' -Value (UnHex $o[0]) -Type Binary
+        $b2 = $SftpKey + '\Bookmarks\2'; [void](New-Item -Path $b2 -Force)
+        Set-ItemProperty -Path $b2 -Name 'Name' -Value 'B531x' -Type String
+        Set-ItemProperty -Path $b2 -Name 'Address' -Value 'other.invalid' -Type String
+        Set-ItemProperty -Path $b2 -Name 'Save Password' -Value 0 -Type DWord
+        Set-ItemProperty -Path $b2 -Name 'PasswordS' -Value (UnHex (Vault @('scrambled', $Password))) -Type Binary
+        $script:RowId = Start-Tc $StartDir; $f = ''
+        $ok1 = Login-Ok $script:RowId $script:Port ([ref]$f); [void](Exit-Tc 'V-STALE')
+        $st = Read-Blob (Bm 'PasswordS') ''; $e = $null -ne (Bm 'PasswordE'); $s2 = $null -ne (Reg-Val $b2 'PasswordS'); $n2 = Reg-Val $b2 'Name'
+        Row 'V-STALE' 'VAULT' (V ($ok1 -and $st -eq ('3 ' + $Password) -and -not $e -and -not $s2 -and $n2 -eq 'B531x')) ("login {0}; stored '{1}'; old PasswordE left {2}; password not to be saved left {3}; second bookmark '{4}'; {5}" -f $ok1, $st, $e, $s2, $n2, $f)
     }
     Run-Case 'V-MP' 'pw' {
         $o = Vault @('old', $Master, $Password)

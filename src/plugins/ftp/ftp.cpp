@@ -842,6 +842,9 @@ void CPluginInterface::SaveConfiguration(HWND parent, HKEY regKey, CSalamanderRe
             }
         }
     }
+    // feature 531: passwords stored by older versions get the present form (what cannot be opened stays)
+    Config.FTPServerList.ConvertPasswords();
+    Config.FTPProxyServerList.ConvertPasswords();
     Config.FTPProxyServerList.Save(parent, regKey, registry);
     Config.FTPServerList.Save(parent, regKey, registry);
 
@@ -1425,9 +1428,6 @@ void UnscramblePassword(char* password)
         InitUnscrambleTable = FALSE;
     }
 
-    char backup[PASSWORD_MAX_SIZE + 50]; // backup for TRACE_E
-    lstrcpyn(backup, password, PASSWORD_MAX_SIZE + 50);
-
     char* s = password;
     int last = 31;
     while (*s != 0)
@@ -1458,9 +1458,8 @@ void UnscramblePassword(char* password)
     if (!ok)
     {
         password[0] = 0; // some error occurred, discard the password
-        TRACE_E("Unable to unscramble password! scrambled=" << backup);
+        TRACE_E("Unable to unscramble password!"); // feature 531: never the scrambled text
     }
-    memset(backup, 0, PASSWORD_MAX_SIZE + 50); // clean memory containing the password
 }
 
 void LoadPassword(HKEY regKey, CSalamanderRegistryAbstract* registry, const char* oldPwdName, const char* scrambledPwdName, const char* encryptedPwdName, BYTE** encryptedPassword, int* encryptedPasswordSize)
@@ -1779,11 +1778,11 @@ void CFTPServer::Save(HWND parent, HKEY regKey, CSalamanderRegistryAbstract* reg
 BOOL CFTPServer::EnsurePasswordCanBeDecrypted(HWND hParent)
 {
     CSalamanderPasswordManagerAbstract* passwordManager = SalamanderGeneral->GetSalamanderPasswordManager();
-    if (!AnonymousConnection && EncryptedPassword != NULL &&
-        passwordManager->IsPasswordEncrypted(EncryptedPassword, EncryptedPasswordSize))
+    if (!AnonymousConnection && EncryptedPassword != NULL) // feature 531: also one bound to another Windows account
     {
         // verify whether a master password is needed to decrypt the password
-        if (passwordManager->IsUsingMasterPassword() && !passwordManager->IsMasterPasswordSet())
+        if (passwordManager->IsPasswordEncrypted(EncryptedPassword, EncryptedPasswordSize) &&
+            passwordManager->IsUsingMasterPassword() && !passwordManager->IsMasterPasswordSet())
         {
             if (!passwordManager->AskForMasterPassword(hParent))
                 return FALSE; // the user did not enter the correct master password

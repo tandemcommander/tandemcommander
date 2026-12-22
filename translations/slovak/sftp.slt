@@ -1,7 +1,7 @@
 ﻿[EXPORTINFO]
 PROJECTNAME,"translator\projects\_template\sftp\sftp.atp"
 TEXTVERSION,"1.0 (x64)"
-VERSION,"1,0,0,184"
+VERSION,"1,0,0,200"
 
 [TRANSLATION]
 LANGID,1051
@@ -46,6 +46,14 @@ COMMENT,"Slovenská verzia"
 630,7,48,246,12,1,""
 1,145,68,50,14,0,"OK"
 2,203,68,50,14,1,"Zrušiť"
+
+[DIALOG 512]
+300,156,1,"SFTP Client"
+634,7,7,286,34,1,""
+633,7,45,286,66,1,""
+632,7,117,286,12,1,""
+1,185,135,50,14,0,"OK"
+2,243,135,50,14,1,"Zrušiť"
 
 [DIALOG 515]
 340,150,1,"Overiť kľúč hostiteľa"
@@ -201,6 +209,9 @@ COMMENT,"Slovenská verzia"
 65,1,"Prip&ojiť raz"
 66,1,"&Zrušiť"
 67,1,"&Prijmúť nový kľúč"
+68,1,"Server %s požaduje ďalšie informácie na prihlásenie ako %s. Text uvedený nižšie odoslal server."
+69,1,"Overenie sa nepodarilo: server neprijal prihlásenie."
+70,1,"Systém Windows nemôže heslo chrániť. Teraz sa použije, ale neuloží sa."
 
 [STRINGTABLE 5]
 80,1,"Nie je možné zobraziť zoznam adresára „%s“: %s"

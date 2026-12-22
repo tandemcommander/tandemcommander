@@ -341,15 +341,36 @@ bookmark, *Save passphrase* for an SFTP key, and *Save password* for an FTP
 proxy server. How it is protected depends on the Master Password
 (**Options → Configuration → Security → Use Master Password**):
 
-- **With a Master Password**, saved passwords are encrypted with AES-256 using
-  a key derived from your Master Password. The Master Password itself is
-  never stored; after you enter it, it is kept in memory until the program
-  closes. If you forget it, the passwords it protects cannot be recovered.
-- **Without a Master Password**, saved passwords are only scrambled, not
-  encrypted. The scrambling method is published with the program's source
-  code, so anyone who can read your registry settings or an exported
-  configuration can unscramble them. If you save passwords, please set a
-  Master Password.
+- **With a Master Password**, saved passwords are encrypted with AES-256
+  (AES-GCM) using a key derived from your Master Password (PBKDF2 with
+  HMAC-SHA-256, 600,000 rounds). The Master Password itself is never stored,
+  only an encrypted random value that tells whether the one you enter is
+  right; after you enter it, it is kept in memory until the program closes. If
+  you forget it, the passwords it protects cannot be recovered.
+- **Without a Master Password**, saved passwords are encrypted with Windows
+  data protection for your Windows account. Any program that runs under your
+  account can have Windows decrypt them; a Master Password protects against
+  that too. They cannot be read under another Windows account or on another
+  computer, also not from an exported configuration: there the passwords must
+  be entered again. To move saved passwords to another computer, set a
+  Master Password before you export.
+- **The portable edition without a Master Password** only scrambles saved
+  passwords, so that they work on every computer you use it on. The
+  scrambling method is published with the program's source code, so anyone
+  who can read its `settings` folder can unscramble them. If you save
+  passwords in the portable edition, please set a Master Password.
+
+Version 0.6.1 and older only scrambled passwords saved without a Master
+Password, and derived the key of a Master Password in a weaker way (PBKDF2
+with HMAC-SHA-1, 1,000 rounds). Passwords saved by them still work. They are
+changed to the forms above the next time the settings are saved in a session
+that used the FTP or SFTP plugin (and in which you entered the Master Password,
+if you use one); until then they stay in the old form, and so do the copies in
+configurations you exported and in the import's `Settings backups`.
+
+An SFTP server can ask further questions when you log in, for example for a
+one-time code. The program shows you such a question; what you type is sent to
+that server only, and is not saved, written to a log or used again.
 
 Passwords typed as part of an address (`ftp://user:password@server`) — in
 FTP Quick Connect, in Change Directory, as a copy or move target, in Find's
@@ -366,7 +387,8 @@ password field instead.
 Passwords the import from Altap Salamander or Open Salamander brings over
 (saved FTP and FTP proxy passwords) are stored the way Tandem Commander stores
 its own: encrypted under your Master Password if you use one (the import asks
-for it once if you have not entered it yet), otherwise scrambled. Passwords
+for it once if you have not entered it yet), otherwise with Windows data
+protection (the portable edition scrambles them). Passwords
 the old program protected with its own Master Password are imported only if
 you type that Master Password in the import; it is used for this import only
 and not stored. If Tandem Commander has no Master Password, such passwords

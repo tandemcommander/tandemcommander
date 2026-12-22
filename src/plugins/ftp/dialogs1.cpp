@@ -1813,8 +1813,10 @@ CConnectDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                         int encryptedPasswordSize = 0;
                         // only stored passwords make sense to encrypt
                         BOOL encrypt = s->SavePassword && passwordManager->IsUsingMasterPassword() && passwordManager->IsMasterPasswordSet();
-                        if (passwordManager->EncryptPassword(plainPassword, &encryptedPassword, &encryptedPasswordSize, encrypt))
+                        if (FTPProtectPassword(HWindow, plainPassword, &encryptedPassword, &encryptedPasswordSize, encrypt, &s->SavePassword)) // feature 531
                         {
+                            if (!s->SavePassword)
+                                CheckDlgButton(HWindow, IDC_SAVEPASSWORD, BST_UNCHECKED);
                             UpdateEncryptedPassword(&s->EncryptedPassword, &s->EncryptedPasswordSize, encryptedPassword, encryptedPasswordSize);
                             // free the buffer allocated in EncryptPassword()
                             memset(encryptedPassword, 0, encryptedPasswordSize);
@@ -1916,8 +1918,10 @@ CConnectDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                         int encryptedPasswordSize = 0;
                         // only stored passwords make sense to encrypt
                         BOOL encrypt = s->SavePassword && passwordManager->IsUsingMasterPassword() && passwordManager->IsMasterPasswordSet();
-                        if (passwordManager->EncryptPassword(plainPassword, &encryptedPassword, &encryptedPasswordSize, encrypt))
+                        if (FTPProtectPassword(HWindow, plainPassword, &encryptedPassword, &encryptedPasswordSize, encrypt, &s->SavePassword)) // feature 531
                         {
+                            if (!s->SavePassword)
+                                CheckDlgButton(HWindow, IDC_SAVEPASSWORD, BST_UNCHECKED);
                             UpdateEncryptedPassword(&s->EncryptedPassword, &s->EncryptedPasswordSize, encryptedPassword, encryptedPasswordSize);
                             // free the buffer allocated in EncryptPassword()
                             memset(encryptedPassword, 0, encryptedPasswordSize);
@@ -1953,6 +1957,14 @@ CConnectDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                     {
                         if (unlockVisible && !s->SavePassword && s->EncryptedPassword == NULL)
                             SelChanged(); // empty password without Save Password enabled -> hide Unlock and show an empty password edit box
+                        // feature 531: one kept only for this session (FTPProtectPassword) must not be saved
+                        if (s->SavePassword && !FTPConvertPassword(&s->EncryptedPassword, &s->EncryptedPasswordSize))
+                        {
+                            s->SavePassword = FALSE;
+                            CheckDlgButton(HWindow, IDC_SAVEPASSWORD, BST_UNCHECKED);
+                            SalamanderGeneral->SalMessageBox(HWindow, LoadStr(IDS_PASSWORD_NOTPROTECTED), LoadStr(IDS_FTPERRORTITLE),
+                                                             MB_OK | MB_ICONEXCLAMATION);
+                        }
                     }
                 }
                 break;

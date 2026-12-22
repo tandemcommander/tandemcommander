@@ -73,8 +73,10 @@ protected:
 // CPasswordManager
 //
 // Password storage. When the user enables the "Use Master Password" option,
-// configuration passwords are stored and encrypted with AES; otherwise they are only
-// scrambled using Petr's original FTP client method.
+// configuration passwords are stored and encrypted with AES-256-GCM under a key derived from it;
+// otherwise they are bound to the Windows account (DPAPI), in the portable edition only scrambled
+// (they travel with its folder). The values of 0.6.1 and older stay readable and are converted when
+// their owner saves them again (feature 531, src/common/salpwdblob.h).
 //
 // Password manager methods may be called only from Salamander's main thread.
 // Planned access points are: FTP connect, the
@@ -83,13 +85,21 @@ protected:
 
 #pragma pack(push)
 #pragma pack(1)
-struct CMasterPasswordVerifier
+struct CMasterPasswordVerifier // of 0.6.1 and older; read only
 {
     BYTE Salt[16];  // random salt, mode == 3
     BYTE Dummy[16]; // random encrypted data
     BYTE MAC[10];   // verification record used to check the correctness of the master password
 };
 #pragma pack(pop)
+
+struct CVaultKey // feature 531: a derived key kept in memory
+{
+    char* Password; // allocated, NULL = the slot is free
+    BYTE Salt[16];
+    DWORD Rounds;
+    BYTE Key[32];
+};
 
 class CPasswordManager
 {
@@ -98,6 +108,13 @@ private:
     char* PlainMasterPassword;                       // allocated password (in plaintext) terminated by a null character; NULL if the user has not entered it during this session; not stored into the registry
     char* OldPlainMasterPassword;                    // temporarily holds the previous PlainMasterPassword during the call to Plugins.PasswordManagerEvent(), allowing the plug-in to request decryption of its passwords
     CMasterPasswordVerifier* MasterPasswordVerifier; // used to verify the correctness of the master password; stored in the registry; may be NULL
+    BYTE* MasterPasswordCheck;                       // feature 531: its successor (allocated); NULL until the master password of an older version is entered
+    int MasterPasswordCheckSize;
+    BOOL ChangeFailed; // the last SetMasterPassword() changed nothing and told the user
+
+    CVaultKey Keys[2];
+    int NextKey;
+    SRWLOCK KeysLock;
 
     CSalamanderCryptAbstract* SalamanderCrypt; // interface for the work with cryptographic library
 
@@ -129,20 +146,18 @@ public:
     BOOL Save(HKEY hKey); // saves stored passwords to the Registry
     BOOL Load(HKEY hKey); // loads data from the registry
 
-    // 'encryptedPasswordSize' specifies the buffer size for the encrypted password to be stored; the size must be 50 characters greater than the 'plainPassword' length
-
-    // encrypts the plaintext password into the binary form using strong encryption (AES)
-    // before AES encryption, it performs an additional scramble that adds padding (hardening short passwords)
+    // converts the plaintext password into the binary form that is stored
     // if the caller requires AES password encryption ('encrypt' == TRUE), before calling the method he must call AskForMasterPassword() that must return TRUE
     // 'plainPassword' is the pointer to the zero-terminated password in text form
     // 'encryptedPassword' returns a pointer to a binary buffer allocated by Salamander with the encrypted password; this buffer must be deallocated using CSalamanderGeneralAbstract::Free
     // 'encryptedPasswordSize' returns the size of the 'encryptedPassword' buffer in bytes
-    // if 'encrypt' is TRUE, the function encrypts the password using AES (safe, protected by the master password); if FALSE, the password is only scrambled
+    // if 'encrypt' is TRUE, the password is protected by the master password; if FALSE, by the Windows account (only scrambled in the portable edition)
+    // returns FALSE when the password cannot be protected: it must not be stored then
     BOOL EncryptPassword(const char* plainPassword, BYTE** encryptedPassword, int* encryptedPasswordSize, BOOL encrypt);
     // 'plainPassword' must be deallocated using CSalamanderGeneralAbstract::Free
     // if 'plainPassword' is NULL, only checks whether the password can be decrypted
     BOOL DecryptPassword(const BYTE* encryptedPassword, int encryptedPasswordSize, char** plainPassword);
-    // returns TRUE for an AES-encrypted password, otherwise returns FALSE; the signature in the first byte of the password determines it
+    // returns TRUE for a password protected by the master password, otherwise returns FALSE; the signature in the first byte of the password determines it
     BOOL IsPasswordEncrypted(const BYTE* encyptedPassword, int encyptedPasswordSize);
 
     // adds a new password to the Passwords array; returns TRUE if successful (also fills 'passwordID' with a value greater than zero and less than 0xffffffff), otherwise FALSE
@@ -170,11 +185,22 @@ public:
     // verifier record of 'masterPassword', as an old program would have stored them
     BOOL DebugEncryptWithMasterPassword(const char* plain, const char* masterPassword, BYTE** blob, int* size);
     void DebugCreateVerifier(const char* masterPassword, BYTE* verifier /* sizeof(CMasterPasswordVerifier) */);
+    BOOL DebugScramble(const char* plain, BYTE** blob, int* size);
+    BOOL DebugOpen(const BYTE* blob, int size, const char* masterPassword, char** plain); // any stored form
 #endif
 
 protected:
-    // allocates and computes MasterPasswordVerifier, which is stored into the registry for subsequent verification
-    void CreateMasterPasswordVerifier(const char* password);
+    // makes MasterPasswordCheck, which is stored into the registry for subsequent verification;
+    // on a failure the present one stays
+    BOOL CreateMasterPasswordCheck(const char* password);
+    BOOL VerifyOldMasterPassword(const CMasterPasswordVerifier* verifier, const char* password, int len);
+
+    BOOL ScrambleBlob(const char* plain, BYTE** blob, int* size);
+    BOOL OpenBlob(const BYTE* blob, int size, const char* masterPassword, char** plainPassword);
+
+    BOOL GetKey(const char* masterPassword, const BYTE* salt, DWORD rounds, BYTE* key, BOOL remember);
+    void RememberKey(const char* masterPassword, const BYTE* salt, DWORD rounds, const BYTE* key);
+    void ForgetKeys();
 };
 
 extern CPasswordManager PasswordManager;

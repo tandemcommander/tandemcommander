@@ -1,7 +1,7 @@
 ﻿[EXPORTINFO]
 PROJECTNAME,"translator\projects\_template\sftp\sftp.atp"
 TEXTVERSION,"1.0 (x64)"
-VERSION,"1,0,0,184"
+VERSION,"1,0,0,200"
 
 [TRANSLATION]
 LANGID,1043
@@ -46,6 +46,14 @@ COMMENT,"Nederlandse versie"
 630,7,48,246,12,1,""
 1,145,68,50,14,0,"OK"
 2,203,68,50,14,1,"Annuleren"
+
+[DIALOG 512]
+300,156,1,"SFTP-client"
+634,7,7,286,34,1,""
+633,7,45,286,66,1,""
+632,7,117,286,12,1,""
+1,185,135,50,14,0,"OK"
+2,243,135,50,14,1,"Annuleren"
 
 [DIALOG 515]
 340,150,1,"Hostsleutel verifiëren"
@@ -201,6 +209,9 @@ COMMENT,"Nederlandse versie"
 65,1,"&Eenmalig verbinden"
 66,1,"&Afbreken"
 67,1,"&Nieuwe sleutel accepteren"
+68,1,"De server %s vraagt om meer informatie voor het aanmelden als %s. De onderstaande tekst is door de server verzonden."
+69,1,"Authenticatie is mislukt: de server heeft de aanmelding niet geaccepteerd."
+70,1,"Windows kan het wachtwoord niet beveiligen. Het wordt nu gebruikt, maar niet opgeslagen."
 
 [STRINGTABLE 5]
 80,1,"Kan de map „%s“ niet weergeven: %s"

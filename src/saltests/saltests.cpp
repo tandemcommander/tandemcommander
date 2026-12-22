@@ -34761,6 +34761,7 @@ static void TestDarkControls512()
 #include "cp526_tests.inc"   // feature 526: names never through the code page
 #include "lp529_tests.inc"   // feature 529: a folder joined with a name, in UTF-16 units
 #include "textenc530_tests.inc" // feature 530: encodings, search and expressions on characters
+#include "pwd531_tests.inc"  // feature 531: stored passwords, the questions at SSH login
 
 int main(int argc, char** argv)
 {
@@ -34779,6 +34780,14 @@ int main(int argc, char** argv)
     if (argc == 2 && strcmp(argv[1], "--text530") == 0) // feature 530: its rules alone, for work on them
     {
         TestTextEnc530();
+        printf("saltests: %d checks, %d failed\n", g_checks, g_failures);
+        return g_failures == 0 ? 0 : 1;
+    }
+
+    if (argc == 2 && strcmp(argv[1], "--pwd531") == 0) // feature 531, the same
+    {
+        TestPwdBlob531();
+        TestKbdInt531();
         printf("saltests: %d checks, %d failed\n", g_checks, g_failures);
         return g_failures == 0 ? 0 : 1;
     }
@@ -35095,6 +35104,8 @@ int main(int argc, char** argv)
     TestPathJoin529();
     TestTextEnc530();
     TestValidName529();
+    TestPwdBlob531();
+    TestKbdInt531();
 
     printf("saltests: %d checks, %d failed\n", g_checks, g_failures);
     return g_failures;

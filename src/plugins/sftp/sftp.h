@@ -140,6 +140,10 @@ public:
     // re-encrypt all stored password/passphrase blobs after a master-password
     // change (PasswordManagerEvent)
     void EncryptPasswords(HWND parent, BOOL encrypt);
+
+    // feature 531: secrets stored by older versions get the present form when they can be opened
+    // now (nobody is asked); the others stay as they are
+    void ConvertPasswords();
 };
 
 // ****************************************************************************

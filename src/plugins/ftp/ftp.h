@@ -303,6 +303,17 @@ void LoadPassword(HKEY regKey, CSalamanderRegistryAbstract* registry, const char
 // returns FALSE if the AES-encrypted password could not be decrypted, otherwise returns TRUE
 BOOL EncryptPasswordAux(BYTE** encryptedPassword, int* encryptedPasswordSize, BOOL savePassword, BOOL encrypt);
 
+// feature 531: a stored password in a form of an older version is stored again in the present one,
+// when it can be opened now (nobody is asked); otherwise it stays as it is. FALSE = it could be
+// opened, but it cannot be protected now
+BOOL FTPConvertPassword(BYTE** encryptedPassword, int* encryptedPasswordSize);
+
+// feature 531: EncryptPassword for a typed password. When it cannot be protected (a Windows profile
+// without protected storage), it is used for this session but not saved: the user is told so and
+// '*savePassword' is cleared. FALSE = low memory
+BOOL FTPProtectPassword(HWND parent, const char* plainPassword, BYTE** encryptedPassword, int* encryptedPasswordSize,
+                        BOOL encrypt, BOOL* savePassword);
+
 //
 // ****************************************************************************
 // CServerTypeList
@@ -711,6 +722,7 @@ public:
     // walks through the bookmark list and encrypts stored passwords with AES (encrypt==TRUE) or the scrambled method (encrypt==FALSE)
     // returns FALSE if some of the AES-encrypted passwords could not be decrypted, otherwise returns TRUE
     BOOL EncryptPasswords(HWND hParent, BOOL encrypt);
+    void ConvertPasswords(); // feature 531: FTPConvertPassword for all
 
     // returns TRUE if the bookmark list contains an item whose password is not encrypted with AES (only scrambled)
     BOOL ContainsUnsecuredPassword();
@@ -1023,6 +1035,7 @@ public:
     // walks through the server list and encrypts stored passwords with AES (encrypt==TRUE) or the scrambled method (encrypt==FALSE)
     // returns FALSE if some of the AES-encrypted passwords could not be decrypted, otherwise returns TRUE
     BOOL EncryptPasswords(HWND hParent, BOOL encrypt);
+    void ConvertPasswords(); // feature 531: FTPConvertPassword for all
 
     // returns TRUE if the server list contains an item whose password is not encrypted with AES (only scrambled)
     BOOL ContainsUnsecuredPassword();

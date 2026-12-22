@@ -104,6 +104,10 @@ Local patches (re-apply when updating; marked "Tandem Commander local patch"):
     key object when the key exchange failed before NEWKEYS (it was made
     before its signature was checked and leaked - the Debug build's leak
     report at exit).
+  - feature 531, src\userauth.c: userauth_list() releases the list and the
+    banner of an earlier call before it stores new ones. The SFTP plugin asks
+    for the methods again after each step of a login in several steps; every
+    repeated call leaked the previous list.
   - feature 476, src\sftp.c: sftp_open() sets data = NULL after freeing the
     STATUS (FX_OK) reply, before it waits for the HANDLE. The wait leaves
     data untouched when it fails with anything but EAGAIN or

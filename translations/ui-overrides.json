@@ -42,26 +42,54 @@
       "IDS_ERR_KEYTYPEUNSUP": "Privátní klíč používá algoritmus %s, který tato verze nepodporuje (lze použít pouze klíče RSA a ECDSA). Použijte klíč RSA nebo ECDSA.",
       "IDS_CONNECTING": "Připojování k %s...",
       "IDS_DOWNLOADINGFILE": "Stahování %s...",
-      "IDS_ERR_GENERIC": "Chyba SFTP %d: %s"
+      "IDS_ERR_GENERIC": "Chyba SFTP %d: %s",
+      "IDS_ERR_LOGINREFUSED": "Přihlášení selhalo: server přihlášení nepřijal."
     },
     "slovak": {
-      "IDS_ERR_GENERIC": "Chyba SFTP %d: %s"
+      "IDS_ERR_GENERIC": "Chyba SFTP %d: %s",
+      "IDS_KBD_SERVERASKS": "Server %s požaduje ďalšie informácie na prihlásenie ako %s. Text uvedený nižšie odoslal server.",
+      "IDS_ERR_LOGINREFUSED": "Overenie sa nepodarilo: server neprijal prihlásenie.",
+      "IDS_PASSWORD_NOTPROTECTED": "Systém Windows nemôže heslo chrániť. Teraz sa použije, ale neuloží sa.",
+      "#SFTP Client": "SFTP Client"
     },
     "french": {
-      "IDS_ERR_GENERIC": "Erreur SFTP %d : %s"
+      "IDS_ERR_GENERIC": "Erreur SFTP %d : %s",
+      "IDS_KBD_SERVERASKS": "Le serveur %s demande des informations supplémentaires pour la connexion en tant que %s. Le texte ci-dessous a été envoyé par le serveur.",
+      "IDS_ERR_LOGINREFUSED": "Échec de l'authentification : le serveur n'a pas accepté la connexion.",
+      "IDS_PASSWORD_NOTPROTECTED": "Windows ne peut pas protéger le mot de passe. Il sera utilisé maintenant, mais il ne sera pas enregistré."
     },
     "romanian": {
-      "IDS_ERR_GENERIC": "Eroare SFTP %d: %s"
+      "IDS_ERR_GENERIC": "Eroare SFTP %d: %s",
+      "IDS_KBD_SERVERASKS": "Serverul %s solicită informații suplimentare pentru autentificarea ca %s. Textul de mai jos a fost trimis de server.",
+      "IDS_ERR_LOGINREFUSED": "Autentificarea a eșuat: serverul nu a acceptat autentificarea.",
+      "IDS_PASSWORD_NOTPROTECTED": "Windows nu poate proteja parola. Aceasta va fi folosită acum, dar nu va fi salvată."
     },
     "spanish": {
-      "IDS_ERR_GENERIC": "Error de SFTP %d: %s"
+      "IDS_ERR_GENERIC": "Error de SFTP %d: %s",
+      "IDS_KBD_SERVERASKS": "El servidor %s solicita más información para iniciar sesión como %s. El siguiente texto lo ha enviado el servidor.",
+      "IDS_ERR_LOGINREFUSED": "Error de autenticación: el servidor no ha aceptado el inicio de sesión.",
+      "IDS_PASSWORD_NOTPROTECTED": "Windows no puede proteger la contraseña. Se utilizará ahora, pero no se guardará."
     },
     "german": {
-      "IDS_ERR_GENERIC": "SFTP-Fehler %d: %s"
+      "IDS_ERR_GENERIC": "SFTP-Fehler %d: %s",
+      "IDS_KBD_SERVERASKS": "Der Server %s benötigt weitere Angaben für die Anmeldung als %s. Der folgende Text wurde vom Server gesendet.",
+      "IDS_ERR_LOGINREFUSED": "Die Authentifizierung ist fehlgeschlagen: Der Server hat die Anmeldung nicht akzeptiert.",
+      "IDS_PASSWORD_NOTPROTECTED": "Windows kann das Passwort nicht schützen. Es wird jetzt verwendet, aber nicht gespeichert."
     },
     "dutch": {
-      "IDS_ERR_GENERIC": "SFTP-fout %d: %s"
-    }
+      "IDS_ERR_GENERIC": "SFTP-fout %d: %s",
+      "IDS_KBD_SERVERASKS": "De server %s vraagt om meer informatie voor het aanmelden als %s. De onderstaande tekst is door de server verzonden.",
+      "IDS_ERR_LOGINREFUSED": "Authenticatie is mislukt: de server heeft de aanmelding niet geaccepteerd.",
+      "IDS_PASSWORD_NOTPROTECTED": "Windows kan het wachtwoord niet beveiligen. Het wordt nu gebruikt, maar niet opgeslagen."
+    },
+    "hungarian": {
+      "IDS_KBD_SERVERASKS": "A(z) %s kiszolgáló további adatokat kér a következő felhasználó bejelentkezéséhez: %s. Az alábbi szöveget a kiszolgáló küldte.",
+      "IDS_ERR_LOGINREFUSED": "A hitelesítés sikertelen: a kiszolgáló nem fogadta el a bejelentkezést.",
+      "IDS_PASSWORD_NOTPROTECTED": "A Windows nem tudja védeni a jelszót. A program most használja, de nem menti."
+    },
+    "_feature_531": [
+      "The login question dialog. IDS_KBD_SERVERASKS, IDS_ERR_LOGINREFUSED and IDS_PASSWORD_NOTPROTECTED of all languages but Czech were written by the feature's run (the DeepL quota was exhausted), after the wording of the module's existing texts."
+    ]
   },
   "mdview": {
     "_feature_314": [

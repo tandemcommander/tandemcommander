@@ -1788,8 +1788,20 @@ void CProxyServerDlg::Transfer(CTransferInfo& ti)
             {
                 CSalamanderPasswordManagerAbstract* passwordManager = SalamanderGeneral->GetSalamanderPasswordManager();
                 BOOL encrypt = saveProxyPassword && passwordManager->IsUsingMasterPassword() && passwordManager->IsMasterPasswordSet();
-                passwordManager->EncryptPassword(proxyPlainPassword, &proxyEncryptedPassword, &proxyEncryptedPasswordSize, encrypt);
+                FTPProtectPassword(HWindow, proxyPlainPassword, &proxyEncryptedPassword, &proxyEncryptedPasswordSize, encrypt, &saveProxyPassword); // feature 531
                 deallocPassword = TRUE;
+            }
+        }
+        else if (saveProxyPassword && proxyEncryptedPassword != NULL)
+        {
+            // feature 531: one kept only for this session (FTPProtectPassword) must not be saved
+            proxyEncryptedPassword = DupEncryptedPassword(Proxy->ProxyEncryptedPassword, Proxy->ProxyEncryptedPasswordSize);
+            deallocPassword = TRUE;
+            if (!FTPConvertPassword(&proxyEncryptedPassword, &proxyEncryptedPasswordSize))
+            {
+                saveProxyPassword = FALSE;
+                SalamanderGeneral->SalMessageBox(HWindow, LoadStr(IDS_PASSWORD_NOTPROTECTED), LoadStr(IDS_FTPERRORTITLE),
+                                                 MB_OK | MB_ICONEXCLAMATION);
             }
         }
         TmpFTPProxyServerList->SetProxyServer(Proxy,

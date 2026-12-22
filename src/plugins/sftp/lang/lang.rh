@@ -65,6 +65,9 @@
 #define IDS_HOSTKEY_ONCE                65
 #define IDS_HOSTKEY_ABORT               66
 #define IDS_HOSTKEY_ACCEPTNEW           67
+#define IDS_KBD_SERVERASKS              68 // feature 531
+#define IDS_ERR_LOGINREFUSED            69
+#define IDS_PASSWORD_NOTPROTECTED       70
 
 // listing / operations
 #define IDS_ERR_LISTDIR                 80
@@ -154,6 +157,11 @@
 #define IDD_PASSWORD                    510
 #define IDE_PROMPTPASSWORD              630
 #define IDT_PROMPTTEXT                  631
+
+#define IDD_KBDQUESTION                 512 // feature 531
+#define IDE_KBDANSWER                   632
+#define IDE_KBDTEXT                     633
+#define IDT_KBDHOST                     634
 
 #define IDD_HOSTKEY                     515
 #define IDT_HOSTKEY_TEXT                640

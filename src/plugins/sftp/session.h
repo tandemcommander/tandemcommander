@@ -109,6 +109,17 @@ struct CSFTPHostKeyPrompt
     char StoredFingerprint[128]; // the stored key's, or (feature 487) the key approved during this connect
 };
 
+// feature 531: one question of the server for the user (texts cleaned by salsshkbdint.h)
+struct CSFTPKbdQuestion
+{
+    const WCHAR* Name;
+    const WCHAR* Instruction;
+    const WCHAR* Prompt;
+    const char* PasswordFor; // not NULL: no text of the server - the password of this user is wanted
+    BOOL Echo;               // TRUE = the answer may be shown while it is typed
+    char Answer[SFTP_SECRET_BUF]; // UTF-8; wiped by the one who asks
+};
+
 // ****************************************************************************
 // CSFTPSession - wraps one SSH transport + SFTP subsystem (blocking mode).
 // One session belongs to one panel FS or one operation worker; not shared
@@ -157,6 +168,18 @@ protected:
     // next upload. Memory only; kept by Disconnect (a reconnect reuses this object).
     char* LeftTemps[16]; // (MAX_LEFT_TEMPS)
     int LeftTempCount;
+
+    // feature 531: questions of the server during the login. Valid while one attempt runs.
+    HWND UserParent;         // NULL = nobody to ask
+    DWORD UserThreadID;      // the thread that shows the dialogs
+    HANDLE AskEvent;         // worker -> UI: 'Question' waits
+    HANDLE AnswerEvent;      // UI -> worker: 'QuestionAnswered' is set
+    CSFTPKbdQuestion* Question;
+    BOOL QuestionAnswered;
+    BOOL KbdPasswordUsed;    // the known password answered a question of this login already
+    BOOL KbdStopped;         // a question was not answered, the socket is shut down
+    BOOL UserAsked;          // the user was asked in this login
+    BOOL ConnectRunning;     // Connect is on the stack
 
 public:
     CSFTPSession();
@@ -266,15 +289,26 @@ public:
     void RequestCancel();
     BOOL IsCancelRequested() const { return CancelRequested != 0; }
 
+    // feature 531: called by the SSH library with the questions of one round
+    void AnswerKbdQuestions(const char* name, int nameLen, const char* instruction, int instructionLen,
+                            int count, const LIBSSH2_USERAUTH_KBDINT_PROMPT* prompts,
+                            LIBSSH2_USERAUTH_KBDINT_RESPONSE* responses);
+
 protected:
     BOOL OpenSocket(CSFTPConnectResult* result);
     // Non-interactive host-key check: verifies against the trust store and, when
     // the user must decide, fills 'HostKeyInfo' and sets Prompt = cpHostKey.
     BOOL EvaluateHostKey(CSFTPHostKeyList* trustStore, CSFTPConnectResult* result);
     void ClearHostKeyApproval(); // feature 487: forget the approval (and the pending key)
-    BOOL Authenticate(HWND parent, CSFTPConnectResult* result);
+    BOOL Authenticate(CSFTPConnectResult* result);
+    BOOL AuthenticateSteps(CSFTPConnectResult* result);
+    BOOL AskUser(CSFTPKbdQuestion* q); // feature 531; FALSE = no answer, the attempt ends
+    void ForgetUser();
+    BOOL ConnectRounds(HWND parent, const CSFTPConnectParams* params,
+                       CSFTPHostKeyList* trustStore, CSFTPConnectResult* result);
     // One complete non-interactive connect attempt (socket, handshake, host key,
-    // auth, sftp_init). Runs on the connect worker thread; never shows UI.
+    // auth, sftp_init). Runs on the connect worker thread; never shows UI itself (the
+    // questions of the server go through AskUser, feature 531).
     BOOL ConnectAttempt(CSFTPHostKeyList* trustStore, CSFTPConnectResult* result);
     // Runs ConnectAttempt on a worker thread while the UI thread waits with a
     // cancellable wait window (feature 051, D4).

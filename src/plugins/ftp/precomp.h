@@ -50,6 +50,7 @@
 #include "../../common/salmaskname.h" // feature 529: whole-character prefixes by units (SalNamePrefixBytesU8)
 #include "../../common/salvalidname.h" // feature 529: a valid local name, never shortened (SalMakeValidNameNoCutU8)
 #include "ftputils.h"
+#include "../../common/salpwdblob.h"   // feature 531: the stored forms of a password
 #include "../../common/salftpsecret.h" // feature 116: the secret fields' limits (PASSWORD_MAX_SIZE)
 #include "ftp.h"
 #include "dialogs.h"

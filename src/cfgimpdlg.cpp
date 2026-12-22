@@ -854,7 +854,7 @@ void CfgImpRunAutomation(HWND parent)
     char buf[4096];
     BOOL closeAfter = GetPrivateProfileIntW(L"import", L"close", 1, script) != 0;
     {
-        // probe check: decrypts a stored blob (hex) - scrambled, or AES under 'decodemaster'
+        // probe check: decrypts a stored blob (hex) of any form, 'decodemaster' = the Master Password
         WCHAR w[4096];
         GetPrivateProfileStringW(L"fixture", L"decode", L"", w, 4096, script);
         if (w[0] != 0)
@@ -874,7 +874,7 @@ void CfgImpRunAutomation(HWND parent)
             }
             char* plain = NULL;
             char text[600];
-            if (PasswordManager.DecryptWithMasterPassword(blob, size, master, &plain) && plain != NULL)
+            if (PasswordManager.DebugOpen(blob, size, master, &plain) && plain != NULL)
                 _snprintf_s(text, _TRUNCATE, "P %s\r\n", plain);
             else
                 strcpy_s(text, "X\r\n");
@@ -906,7 +906,7 @@ void CfgImpRunAutomation(HWND parent)
             blob = NULL;
             size = 0;
             if (kind == 0)
-                PasswordManager.EncryptPassword(plain, &blob, &size, FALSE);
+                PasswordManager.DebugScramble(plain, &blob, &size); // as the old program did (531)
             else if (kind == 1)
                 PasswordManager.DebugEncryptWithMasterPassword(plain, master, &blob, &size);
             else

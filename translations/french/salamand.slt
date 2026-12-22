@@ -3499,7 +3499,7 @@ SLGINCOMPLETE,""
 13900,1,"Mot de passe trop simple. Il est vulnérable aux attaques par dictionnaire ou par force brute\nL'utiliser tout de même ?\n\nNote : utiliser un mot de passe d'au moins six caractères qui mélangera des caractères minuscules, majuscules, des chiffres et des caractères spéciaux comme des délimiteurs, des symbôles, etc."
 13901,1,"(pas défini)"
 13902,1,"Modification du mot de passe effectuée"
-13903,1,"Votre mot de passe principal a été supprimé. Les autres mots de passe enregistrés (par exemple lFTP ou WinSCP) sont maintenant  vulnérables."
+13903,1,"Vous avez supprimé votre mot de passe principal. Vos mots de passe enregistrés (par exemple, FTP) ne sont plus protégés par celui-ci."
 
 [STRINGTABLE 146]
 13904,1,"Votre mot de passe principal a été modifié. Les autres mots de passe enregistrés (par exemple lFTP ou WinSCP) sont maintenant  moins protégés par un chiffrement AES."

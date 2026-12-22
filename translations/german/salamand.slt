@@ -3499,7 +3499,7 @@ SLGINCOMPLETE,""
 13900,1,"Ihr Passwort ist zu einfach und bietet nicht genügend Sicherheit gegen Wörterbuch oder Brute-Force-Angriffe.\nSind Sie sicher, dass Sie es verwenden möchten?\n\nHinweis: gute Passwörter bestehen aus mindestens sechs Zeichen und enthalten sowohl Groß- und Klein- buchstaben, Zahlen und Sonderzeichen, wie z. B. Trennzeichen, Symbole, Buchstaben mit Akzent, usw."
 13901,1,"(nicht gesetzt)"
 13902,1,"Passwort erfolgreich geändert"
-13903,1,"Sie haben Ihr Master-Passwort gelöscht. Ihre gepeicherten Passwörter (z.B. FTP und WinSCP) sind nicht mehr geschützt."
+13903,1,"Sie haben Ihr Master-Passwort gelöscht. Ihre gespeicherten Passwörter (z. B. FTP) sind nun nicht mehr durch dieses Passwort geschützt."
 
 [STRINGTABLE 146]
 13904,1,"Das Master-Passwort wurde erfolgreich geändert. Ihre gespeicherten Passwörter (z.B. FTP und WinSCP) sind jetzt von AES Cipher gesichert."

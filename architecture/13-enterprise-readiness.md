@@ -397,6 +397,8 @@ permissions, AppLocker/WDAC).
   DPAPI; Git Client has its own DPAPI store (`gitclient/gccred.cpp:631`).
   **Export Configuration writes the stored passwords to any file**
   (`CM_EXPORTCONFIG`, `mainwnd3.cpp:3721`).
+  *Since feature 531*: without a Master Password DPAPI (current user; the portable
+  edition still scrambles), with one AES-256-GCM and PBKDF2-HMAC-SHA256, 600,000 rounds.
 - **Configuration movement**: Import (`:3813`), Import from Altap/Open
   Salamander (`:3826`, first-start offer `cfgimpdlg.cpp:756`), `config.reg`.
 - **Defaults**: language, theme, icon set, skill level, visible drives,

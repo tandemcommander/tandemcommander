@@ -3499,7 +3499,7 @@ SLGINCOMPLETE,""
 13900,1,"A jelszava túl egyszerű és talán nem nyújt elég nagy biztonságot a szótáras vagy brute force támadások ellen.\nBiztos ezt akarja használni?\n\nmegjegyzés: a jó jelszó legalább hat karakteres, kis- és nagybetűt, számot és speciális karaktert is tartalmaz, mint a kötőjel, szimbólum, ékezetes betűk stb."
 13901,1,"(nincs megadva)"
 13902,1,"Jelszó sikeresen módosítva"
-13903,1,"Törölte a mester jelszót. A tárolt jelszavai (pl. FTP és WinSCP) védtelenek lesznek."
+13903,1,"Törölte a fő jelszavát. A tárolt jelszavai (például az FTP-jelszavai) már nem állnak a fő jelszó védelme alatt."
 
 [STRINGTABLE 146]
 13904,1,"A mester jelszó sikeresen módosítva. A tárolt jelszavai (pl. FTP és WinSCP) már AES titkosítással vannak védve."

@@ -7,6 +7,7 @@
 #include "salrandom.h"    // features 085/086: SalGenRandom (links bcrypt.lib)
 #include "salwintext.h"   // feature 465: the password fields read whole into the code-page buffer
 #include "salmasterpwd.h" // feature 467: a new Master Password only when every letter is kept
+#include "salpwdblob.h"   // feature 531: the stored forms of a password
 
 #include "cfgdlg.h"
 #include "pwdmngr.h"
@@ -15,7 +16,8 @@
 
 const char* SALAMANDER_PWDMNGR_FREEID = "Free ID";
 const char* SALAMANDER_PWDMNGR_USEMASTERPWD = "Use Master Password";
-const char* SALAMANDER_PWDMNGR_MASTERPWD_VERIFIER = "Master Password Verifier";
+const char* SALAMANDER_PWDMNGR_MASTERPWD_VERIFIER = "Master Password Verifier"; // up to 0.6.1; read, removed once the new one is stored
+const char* SALAMANDER_PWDMNGR_MASTERPWD_CHECK = "Master Password Check";       // feature 531
 
 CPasswordManager PasswordManager;
 
@@ -35,39 +37,11 @@ CSalamanderCryptAbstract* GetSalamanderCrypt();
 
 //****************************************************************************
 //
-// FillBufferWithRandomData
-//
-
-void FillBufferWithRandomData(BYTE* buf, int len)
-{
-    // feature 085 (F6): the AES salts and the Master Password verifier's salt
-    // come from the system's cryptographic generator. Until 0.1.8 they came from
-    // rand() seeded once with time ^ process id - a few bits of guessable state
-    // behind every salt. Salts are stored next to the data they protect, so
-    // everything written by older versions stays readable.
-    // Since feature 086 the call is the product's one generator, SalGenRandom
-    // (src/common/salrandom.h), shared with the ZIP plugin.
-    if (len <= 0 || SalGenRandom(buf, len))
-        return;
-
-    // practically unreachable; a weak salt is still better than an unchanged
-    // (possibly all-zero) buffer
-    TRACE_E("FillBufferWithRandomData(): BCryptGenRandom failed, falling back to rand()");
-    static unsigned calls = 0; // ensure a different random header each time
-
-    if (++calls == 1)
-        srand((unsigned)time(NULL) ^ (unsigned)_getpid());
-
-    while (len--)
-        *buf++ = (rand() >> 7) & 0xff;
-}
-
-//****************************************************************************
-//
 // ScramblePassword / UnscramblePassword
 //
 // Taken from the FTP plugin. Used in case the user does not set the master
-// password and strong AES encryption is therefore not used.
+// password and strong AES encryption is therefore not used. Since feature 531 written
+// only by the portable edition; read always (values of older versions).
 //
 
 unsigned char ScrambleTable[256] =
@@ -127,7 +101,7 @@ void ScramblePassword(char* password)
         s++;
     }
     strcpy(password, buf);
-    memset(buf, 0, len + SCRAMBLE_LENGTH_EXTENSION); // wipe the memory that contained the password
+    SecureZeroMemory(buf, len + SCRAMBLE_LENGTH_EXTENSION); // wipe the memory that contained the password
     free(buf);
 }
 
@@ -142,8 +116,6 @@ BOOL UnscramblePassword(char* password)
         }
         InitUnscrambleTable = FALSE;
     }
-
-    char* backup = DupStr(password); // backup for TRACE_E
 
     char* s = password;
     int last = 31;
@@ -175,10 +147,8 @@ BOOL UnscramblePassword(char* password)
     if (!ok)
     {
         password[0] = 0; // some error occured; clear the password
-        TRACE_E("Unable to unscramble password! scrambled=" << backup);
+        TRACE_E("Unable to unscramble password!"); // feature 531: never the scrambled text, anybody can read it
     }
-    memset(backup, 0, lstrlen(backup)); // wipe the memory that contained the password
-    free(backup);
     return ok;
 }
 
@@ -650,9 +620,18 @@ CCfgPageSecurity::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 // CPasswordManager
 //
 
-// signature values for passwords stored in the binary form
-#define PWDMNGR_SIGNATURE_SCRAMBLED 1 // the password is only scrambled; obtaining the plain text password does not require the master password
-#define PWDMNGR_SIGNATURE_ENCRYPTED 2 // the password is scrambled and then AES encrypted; it requires the master password
+// The forms of a stored password and the primitives of the new ones: salpwdblob.h (feature 531).
+// The two old ones (scrambled, AES with 1000 rounds of PBKDF2-HMAC-SHA1) are handled here.
+
+static void WipeFreeStr(char*& s)
+{
+    if (s != NULL)
+    {
+        SecureZeroMemory(s, strlen(s));
+        free(s);
+        s = NULL;
+    }
+}
 
 CPasswordManager::CPasswordManager()
 {
@@ -660,22 +639,82 @@ CPasswordManager::CPasswordManager()
     PlainMasterPassword = NULL;
     OldPlainMasterPassword = NULL;
     MasterPasswordVerifier = NULL;
+    MasterPasswordCheck = NULL;
+    MasterPasswordCheckSize = 0;
+    ChangeFailed = FALSE;
+    memset(Keys, 0, sizeof(Keys));
+    NextKey = 0;
+    InitializeSRWLock(&KeysLock);
 
     SalamanderCrypt = GetSalamanderCrypt();
 }
 
 CPasswordManager::~CPasswordManager()
 {
-    if (PlainMasterPassword != NULL)
-    {
-        free(PlainMasterPassword);
-        PlainMasterPassword = NULL;
-    }
+    WipeFreeStr(PlainMasterPassword);
     if (MasterPasswordVerifier != NULL)
     {
         delete MasterPasswordVerifier;
         MasterPasswordVerifier = NULL;
     }
+    free(MasterPasswordCheck);
+    MasterPasswordCheck = NULL;
+    ForgetKeys();
+}
+
+//
+// keys of form 4 (feature 531): a derivation takes a noticeable part of a second, so the keys of
+// the last two (password, salt, rounds) are kept - all values written here share the salt of the
+// check record, so opening any number of them costs one derivation. Two: the old and the new
+// Master Password while it is being changed.
+//
+
+BOOL CPasswordManager::GetKey(const char* masterPassword, const BYTE* salt, DWORD rounds, BYTE* key, BOOL remember)
+{
+    BOOL found = FALSE;
+    AcquireSRWLockExclusive(&KeysLock);
+    for (int i = 0; i < _countof(Keys) && !found; i++)
+    {
+        if (Keys[i].Password != NULL && Keys[i].Rounds == rounds && memcmp(Keys[i].Salt, salt, SALPWD_SALT) == 0 &&
+            strcmp(Keys[i].Password, masterPassword) == 0)
+        {
+            memcpy(key, Keys[i].Key, SALPWD_KEY);
+            found = TRUE;
+        }
+    }
+    ReleaseSRWLockExclusive(&KeysLock);
+    if (found)
+        return TRUE;
+    if (!SalPwdDeriveKey(masterPassword, salt, rounds, key))
+    {
+        TRACE_E("CPasswordManager::GetKey(): the key could not be derived");
+        return FALSE;
+    }
+    if (remember)
+        RememberKey(masterPassword, salt, rounds, key);
+    return TRUE;
+}
+
+void CPasswordManager::RememberKey(const char* masterPassword, const BYTE* salt, DWORD rounds, const BYTE* key)
+{
+    AcquireSRWLockExclusive(&KeysLock);
+    CVaultKey* k = &Keys[NextKey];
+    WipeFreeStr(k->Password);
+    k->Password = _strdup(masterPassword);
+    memcpy(k->Salt, salt, SALPWD_SALT);
+    k->Rounds = rounds;
+    memcpy(k->Key, key, SALPWD_KEY);
+    NextKey = (NextKey + 1) % _countof(Keys);
+    ReleaseSRWLockExclusive(&KeysLock);
+}
+
+void CPasswordManager::ForgetKeys()
+{
+    AcquireSRWLockExclusive(&KeysLock);
+    for (int i = 0; i < _countof(Keys); i++)
+        WipeFreeStr(Keys[i].Password);
+    SecureZeroMemory(Keys, sizeof(Keys));
+    ReleaseSRWLockExclusive(&KeysLock);
 }
 
 BOOL CPasswordManager::IsPasswordSecure(const char* password)
@@ -723,38 +762,55 @@ BOOL CPasswordManager::EncryptPassword(const char* plainPassword, BYTE** encrypt
         PortableStore_RequestPasswordNote();
 #endif
 
-    // always scramble the password to mitigate the risk of a short password length
-    char* scrambledPassword = (char*)malloc(lstrlen(plainPassword) + SCRAMBLE_LENGTH_EXTENSION); // reserve room for scrambling (the password becomes longer)
-    lstrcpy(scrambledPassword, plainPassword);
-    ScramblePassword(scrambledPassword);
-    int scrambledPasswordLen = (int)strlen(scrambledPassword);
-
+    BOOL ok;
     if (encrypt)
     {
-        *encryptedPassword = (BYTE*)malloc(1 + 16 + scrambledPasswordLen + 10);       // signature + AES salt + number of scrambled characters + AES MAC
-        **encryptedPassword = PWDMNGR_SIGNATURE_ENCRYPTED;                            // the first character carries the signature
-        FillBufferWithRandomData(*encryptedPassword + 1, 16);                         // fill the salt
-        memcpy(*encryptedPassword + 1 + 16, scrambledPassword, scrambledPasswordLen); // followed by the scrambled password without the terminator
-
-        CSalAES aes;
-        WORD dummy; // unnecessary weakness, ignored
-        int ret = SalamanderCrypt->AESInit(&aes, PASSWORD_MANAGER_AES_MODE, PlainMasterPassword, strlen(PlainMasterPassword), *encryptedPassword + 1, &dummy);
-        if (ret != SAL_AES_ERR_GOOD_RETURN)
-            TRACE_E("CPasswordManager::EncryptPassword(): unexpected state, ret=" << ret);       // should not happen
-        SalamanderCrypt->AESEncrypt(&aes, *encryptedPassword + 1 + 16, scrambledPasswordLen);    // run the scrambled password through AES encryption
-        SalamanderCrypt->AESEnd(&aes, *encryptedPassword + 1 + 16 + scrambledPasswordLen, NULL); // store including the MAC for individual passwords in case the configuration gets out of sync
-        *encryptedPasswordSize = 1 + 16 + scrambledPasswordLen + 10;                             // record the total length
+        // feature 531: AES-256-GCM, the key by PBKDF2-HMAC-SHA256 (salpwdblob.h); the salt of the
+        // check record is shared by all values, the nonce is random for each
+        const BYTE* salt;
+        DWORD rounds;
+        BYTE key[SALPWD_KEY];
+        ok = (MasterPasswordCheck != NULL || CreateMasterPasswordCheck(PlainMasterPassword)) &&
+             SalPwdMasterParams(MasterPasswordCheck, MasterPasswordCheckSize, &salt, &rounds) &&
+             GetKey(PlainMasterPassword, salt, rounds, key, TRUE) &&
+             SalPwdSealMaster(key, salt, rounds, (const BYTE*)plainPassword, (int)strlen(plainPassword),
+                              encryptedPassword, encryptedPasswordSize);
+        SecureZeroMemory(key, sizeof(key));
     }
     else
     {
-        *encryptedPassword = (BYTE*)malloc(1 + scrambledPasswordLen);            // signature + number of scrambled characters without the terminator
-        **encryptedPassword = PWDMNGR_SIGNATURE_SCRAMBLED;                       // the first character carries the signature
-        memcpy(*encryptedPassword + 1, scrambledPassword, scrambledPasswordLen); // followed by the scrambled password without the NULL terminator
-        *encryptedPasswordSize = 1 + scrambledPasswordLen;                       // record the total length
+#ifdef TC_PORTABLE
+        ok = ScrambleBlob(plainPassword, encryptedPassword, encryptedPasswordSize); // it travels with the folder (428)
+#else
+        ok = SalPwdSealAccount((const BYTE*)plainPassword, (int)strlen(plainPassword),
+                               encryptedPassword, encryptedPasswordSize);
+#endif
     }
-    free(scrambledPassword);
+    if (!ok) // never stored in a weaker form
+        TRACE_E("CPasswordManager::EncryptPassword(): the password could not be protected, encrypt=" << encrypt);
+    return ok;
+}
 
-    return TRUE;
+// form 1: signature + scrambled password without the terminator
+BOOL CPasswordManager::ScrambleBlob(const char* plain, BYTE** blob, int* size)
+{
+    *blob = NULL;
+    *size = 0;
+    char* scrambled = (char*)malloc(strlen(plain) + SCRAMBLE_LENGTH_EXTENSION); // the password becomes longer
+    if (scrambled == NULL)
+        return FALSE;
+    strcpy(scrambled, plain);
+    ScramblePassword(scrambled);
+    int len = (int)strlen(scrambled);
+    *blob = (BYTE*)malloc(1 + len);
+    if (*blob != NULL)
+    {
+        **blob = SALPWD_FORM_SCRAMBLED;
+        memcpy(*blob + 1, scrambled, len);
+        *size = 1 + len;
+    }
+    free(scrambled);
+    return *blob != NULL;
 }
 
 /*
@@ -776,90 +832,78 @@ BOOL CPasswordManager::DecryptPassword(const BYTE* encryptedPassword, int encryp
         TRACE_E("CPasswordManager::DecryptPassword(): encryptedPassword == NULL || encryptedPasswordSize == 0!");
         return FALSE;
     }
-    // if the password is encrypted with AES and we do not know the master password, we fail
-    BOOL encrypted = IsPasswordEncrypted(encryptedPassword, encryptedPasswordSize);
-    if (encrypted && (!UseMasterPassword || PlainMasterPassword == NULL) && OldPlainMasterPassword == NULL)
+    if (!IsPasswordEncrypted(encryptedPassword, encryptedPasswordSize))
+    {
+        if (OpenBlob(encryptedPassword, encryptedPasswordSize, NULL, plainPassword))
+            return TRUE;
+        TRACE_I("CPasswordManager::DecryptPassword(): the password cannot be opened (damaged, or stored under another Windows account)");
+        return FALSE;
+    }
+
+    // while the Master Password is being changed the value may be under the old one or already
+    // under the new one: both are tried (the message that the password cannot be decrypted would
+    // be misleading when the new one opens it)
+    const char* current = UseMasterPassword ? PlainMasterPassword : NULL;
+    if (OldPlainMasterPassword == NULL && current == NULL)
     {
         TRACE_I("CPasswordManager::DecryptPassword(): Master Password was not entered. Call AskForMasterPassword() first.");
         return FALSE;
     }
-    if (encrypted && (encryptedPasswordSize < 1 + 16 + 1 + 10)) // the password itself must contain at least one character (signature + SALT + password + MAC)
-    {
-        TRACE_E("CPasswordManager::DecryptPassword(): stored password is too small, probably corrupted!");
-        return FALSE;
-    }
+    if (OldPlainMasterPassword != NULL &&
+            OpenBlob(encryptedPassword, encryptedPasswordSize, OldPlainMasterPassword, plainPassword) ||
+        current != NULL &&
+            OpenBlob(encryptedPassword, encryptedPasswordSize, current, plainPassword))
+        return TRUE;
+    TRACE_I("CPasswordManager::DecryptPassword(): wrong master password, password cannot be decrypted!");
+    return FALSE;
+}
 
-    const char* plainMasterPassword;
-    plainMasterPassword = NULL;
-    if (OldPlainMasterPassword != NULL)
-        plainMasterPassword = OldPlainMasterPassword;
-    else
-        plainMasterPassword = PlainMasterPassword;
-
-TRY_DECRYPT_AGAIN:
-
-    BYTE* tmpBuff = (BYTE*)malloc(encryptedPasswordSize + 1); // +1 for the terminator so we can call unscramble after AES 
-    memcpy(tmpBuff, encryptedPassword, encryptedPasswordSize);
-    tmpBuff[encryptedPasswordSize] = 0; // terminator required by UnscramblePassword
-
-    int pwdOffset = 1; // signature
-    if (encrypted)
-    {
-        // decrypt the data with AES first
-        CSalAES aes;
-        WORD dummy;                                                                                                                                 // unnecessary weakness; ignore it
-        int ret = SalamanderCrypt->AESInit(&aes, PASSWORD_MANAGER_AES_MODE, plainMasterPassword, strlen(plainMasterPassword), tmpBuff + 1, &dummy); // the salt follows the signature in 16 bytes
-        if (ret != SAL_AES_ERR_GOOD_RETURN)
-            TRACE_E("CPasswordManager::DecryptPassword(): unexpected state, ret=" << ret);        // should not happen
-        SalamanderCrypt->AESDecrypt(&aes, tmpBuff + 1 + 16, encryptedPasswordSize - 1 - 16 - 10); // decrypt the password
-        BYTE mac[10];                                                                             // MAC is used to verify the correctness of the master password
-        SalamanderCrypt->AESEnd(&aes, mac, NULL);
-        if (memcmp(mac, &tmpBuff[encryptedPasswordSize - 10], 10) != 0)
-        {
-            memset(tmpBuff, 0, encryptedPasswordSize); // clear the buffer that held the plain password
-            free(tmpBuff);
-
-            if (plainMasterPassword == OldPlainMasterPassword && UseMasterPassword && PlainMasterPassword != NULL)
-            { // handle the case where the password is encrypted with the new master password
-              // (the password cannot be decrypted with the old master password, but can with the new one,
-              // therefore, the message that the password cannot be decrypted would be misleading,
-              // because when the user tries to decrypt it with the new master password, it succeeds
-              // meaning the user has no way to identify the undecryptable password)
-                plainMasterPassword = PlainMasterPassword;
-                goto TRY_DECRYPT_AGAIN;
-            }
-
-            TRACE_I("CPasswordManager::DecryptPassword(): wrong master password, password cannot be decrypted!");
-            return FALSE;
-        }
-        pwdOffset += 16;                         // skip the AES salt
-        tmpBuff[encryptedPasswordSize - 10] = 0; // terminator for unscramble (placed over the first MAC byte)
-    }
-    // data are stored scrambled; skip the signature and optional AES salt
-    if (!UnscramblePassword((char*)tmpBuff + pwdOffset))
-    {
-        memset(tmpBuff, 0, encryptedPasswordSize); // clear the buffer that held the plain password
-        free(tmpBuff);
-        return FALSE;
-    }
-
+// any stored form; 'masterPassword' is used by the two that need it
+BOOL CPasswordManager::OpenBlob(const BYTE* blob, int size, const char* masterPassword, char** plainPassword)
+{
     if (plainPassword != NULL)
+        *plainPassword = NULL;
+    BYTE* plain = NULL;
+    int len = 0;
+    switch (SalPwdBlobForm(blob, size))
     {
-        *plainPassword = DupStr((char*)tmpBuff + pwdOffset);
+    case SALPWD_FORM_SCRAMBLED:
+    case SALPWD_FORM_OLDAES:
+        return DecryptWithMasterPassword(blob, size, masterPassword, plainPassword);
+
+    case SALPWD_FORM_ACCOUNT:
+        SalPwdOpenAccount(blob, size, &plain, &len);
+        break;
+
+    case SALPWD_FORM_MASTER:
+    {
+        const BYTE* salt;
+        DWORD rounds;
+        BYTE key[SALPWD_KEY];
+        if (masterPassword != NULL && SalPwdMasterParams(blob, size, &salt, &rounds) &&
+            GetKey(masterPassword, salt, rounds, key, TRUE))
+        {
+            SalPwdOpenMaster(key, blob, size, &plain, &len);
+        }
+        SecureZeroMemory(key, sizeof(key));
+        break;
     }
-
-    memset(tmpBuff, 0, encryptedPasswordSize); // clear the buffer that held the plain password
-    free(tmpBuff);
-
-    return TRUE;
+    }
+    if (plain == NULL)
+        return FALSE;
+    BOOL ok = (int)strlen((char*)plain) == len; // a zero inside: not a password, never a part of one
+    if (ok && plainPassword != NULL)
+    {
+        *plainPassword = _strdup((char*)plain);
+        ok = *plainPassword != NULL;
+    }
+    SalPwdWipeFree(plain, len);
+    return ok;
 }
 
 BOOL CPasswordManager::IsPasswordEncrypted(const BYTE* encryptedPassword, int encryptedPasswordSize)
 {
-    if (encryptedPassword != NULL && encryptedPasswordSize > 0 && *encryptedPassword == PWDMNGR_SIGNATURE_ENCRYPTED)
-        return TRUE;
-    else
-        return FALSE;
+    return SalPwdBlobNeedsMaster(encryptedPassword, encryptedPasswordSize);
 }
 
 void CPasswordManager::SetMasterPassword(HWND hParent, const char* password)
@@ -869,13 +913,21 @@ void CPasswordManager::SetMasterPassword(HWND hParent, const char* password)
         TRACE_E("CPasswordManager::SetMasterPassword() unexpected situation, OldPlainMasterPassword != NULL");
     }
 
-    if (PlainMasterPassword != NULL)
+    // feature 531: the check record of the new password is made first - when it cannot be made
+    // nothing changes and the stored passwords stay as they are
+    ChangeFailed = FALSE;
+    BOOL remove = password == NULL || *password == 0;
+    if (!remove && !CreateMasterPasswordCheck(password))
     {
-        // if a master password is set, during this method we move it into OldPlainMasterPassword,
-        // so that plugins can decrypt the passwords that were encrypted for them
-        OldPlainMasterPassword = PlainMasterPassword;
-        PlainMasterPassword = NULL;
+        ChangeFailed = TRUE;
+        SalMessageBox(hParent, GetErrorText(ERROR_ENCRYPTION_FAILED), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+        return;
     }
+
+    // if a master password is set, during this method we move it into OldPlainMasterPassword,
+    // so that plugins can decrypt the passwords that were encrypted for them
+    OldPlainMasterPassword = PlainMasterPassword;
+    PlainMasterPassword = NULL;
 
     if (MasterPasswordVerifier != NULL)
     {
@@ -883,9 +935,12 @@ void CPasswordManager::SetMasterPassword(HWND hParent, const char* password)
         MasterPasswordVerifier = NULL;
     }
 
-    if (password == NULL || *password == 0)
+    if (remove)
     {
         // master password removed
+        free(MasterPasswordCheck);
+        MasterPasswordCheck = NULL;
+        MasterPasswordCheckSize = 0;
         UseMasterPassword = FALSE;
         Plugins.PasswordManagerEvent(hParent, PME_MASTERPASSWORDREMOVED);
     }
@@ -894,16 +949,12 @@ void CPasswordManager::SetMasterPassword(HWND hParent, const char* password)
         // master password set/changed
         UseMasterPassword = TRUE;
         PlainMasterPassword = DupStr(password);
-        CreateMasterPasswordVerifier(PlainMasterPassword);
         Plugins.PasswordManagerEvent(hParent, OldPlainMasterPassword == NULL ? PME_MASTERPASSWORDCREATED : PME_MASTERPASSWORDCHANGED);
     }
 
     // the thread has returned from calling Plugins.PasswordManagerEvent(), so we can discard OldPlainMasterPassword
-    if (OldPlainMasterPassword != NULL)
-    {
-        free(OldPlainMasterPassword);
-        OldPlainMasterPassword = NULL;
-    }
+    WipeFreeStr(OldPlainMasterPassword);
+    ForgetKeys(); // the key of the old password too
 }
 
 BOOL CPasswordManager::EnterMasterPassword(const char* password)
@@ -930,31 +981,37 @@ BOOL CPasswordManager::EnterMasterPassword(const char* password)
 
     PlainMasterPassword = DupStr(password);
 
+    // feature 531: a check record of 0.6.1 or older gets its new form now (in memory) and is stored
+    // with the next save of the configuration; on a failure the old one stays
+    if (MasterPasswordCheck == NULL)
+        CreateMasterPasswordCheck(PlainMasterPassword);
+
     return TRUE;
 }
 
-void CPasswordManager::CreateMasterPasswordVerifier(const char* password)
+// the check record (feature 531): a form 4 value of 32 random bytes; it opens only with the right
+// password, and its salt is the salt of all passwords stored under it
+BOOL CPasswordManager::CreateMasterPasswordCheck(const char* password)
 {
-    // allocate the structure for the verifier
-    CMasterPasswordVerifier* mpv;
-    mpv = new CMasterPasswordVerifier;
-
-    // fill Salt and Dummy with random data
-    FillBufferWithRandomData(mpv->Salt, 16);
-    FillBufferWithRandomData(mpv->Dummy, 16);
-
-    CSalAES aes;
-    WORD dummy; // unnecessary weakness; ignore it
-    int ret = SalamanderCrypt->AESInit(&aes, PASSWORD_MANAGER_AES_MODE, password, strlen(password), mpv->Salt, &dummy);
-    if (ret != SAL_AES_ERR_GOOD_RETURN)
-        TRACE_E("CPasswordManager::CreateMasterPasswordVerifier(): unexpected state, ret=" << ret); // should not happen
-    SalamanderCrypt->AESEncrypt(&aes, mpv->Dummy, 16);                                              // encrypt Dummy
-    SalamanderCrypt->AESEnd(&aes, mpv->MAC, NULL);                                                  // store the MAC for later internal verification
-
-    // store the allocated verifier
-    if (MasterPasswordVerifier != NULL)
-        delete MasterPasswordVerifier;
-    MasterPasswordVerifier = mpv;
+    BYTE salt[SALPWD_SALT];
+    BYTE text[32];
+    BYTE key[SALPWD_KEY];
+    BYTE* check = NULL;
+    int size = 0;
+    BOOL ok = SalGenRandom(salt, sizeof(salt)) && SalGenRandom(text, sizeof(text)) &&
+              GetKey(password, salt, SALPWD_ROUNDS, key, TRUE) &&
+              SalPwdSealMaster(key, salt, SALPWD_ROUNDS, text, sizeof(text), &check, &size);
+    SecureZeroMemory(key, sizeof(key));
+    SecureZeroMemory(text, sizeof(text));
+    if (!ok)
+    {
+        TRACE_E("CPasswordManager::CreateMasterPasswordCheck(): the check record could not be made");
+        return FALSE;
+    }
+    free(MasterPasswordCheck);
+    MasterPasswordCheck = check;
+    MasterPasswordCheckSize = size;
+    return TRUE;
 }
 
 BOOL CPasswordManager::VerifyMasterPassword(const char* password)
@@ -971,50 +1028,61 @@ BOOL CPasswordManager::VerifyMasterPassword(const char* password)
         return (strcmp(PlainMasterPassword, password) == 0);
     }
 
-    if (MasterPasswordVerifier == NULL)
+    // feature 531: the new check record; the key of a wrong password is not kept
+    const BYTE* salt;
+    DWORD rounds;
+    if (SalPwdMasterParams(MasterPasswordCheck, MasterPasswordCheckSize, &salt, &rounds))
     {
-        TRACE_E("CPasswordManager::VerifyMasterPassword() unexpected situation, MasterPasswordVerifier==NULL.");
-        return FALSE;
+        BYTE key[SALPWD_KEY];
+        BYTE* text = NULL;
+        int len = 0;
+        BOOL ok = GetKey(password, salt, rounds, key, FALSE) &&
+                  SalPwdOpenMaster(key, MasterPasswordCheck, MasterPasswordCheckSize, &text, &len);
+        SalPwdWipeFree(text, len);
+        if (ok)
+            RememberKey(password, salt, rounds, key);
+        SecureZeroMemory(key, sizeof(key));
+        return ok;
     }
 
-    CMasterPasswordVerifier mpv;
-    memcpy(&mpv, MasterPasswordVerifier, sizeof(CMasterPasswordVerifier));
+    if (MasterPasswordVerifier == NULL)
+    {
+        TRACE_E("CPasswordManager::VerifyMasterPassword() unexpected situation, there is no check record.");
+        return FALSE;
+    }
+    return VerifyOldMasterPassword(MasterPasswordVerifier, password, (int)strlen(password));
+}
 
+BOOL CPasswordManager::VerifyOldMasterPassword(const CMasterPasswordVerifier* verifier, const char* password, int len)
+{
+    CMasterPasswordVerifier mpv;
+    memcpy(&mpv, verifier, sizeof(CMasterPasswordVerifier));
     CSalAES aes;
     WORD dummy; // unnecessary weakness; ignore it
-    int ret = SalamanderCrypt->AESInit(&aes, PASSWORD_MANAGER_AES_MODE, password, strlen(password), mpv.Salt, &dummy);
+    int ret = SalamanderCrypt->AESInit(&aes, PASSWORD_MANAGER_AES_MODE, password, len, mpv.Salt, &dummy);
     if (ret != SAL_AES_ERR_GOOD_RETURN)
-        TRACE_E("CPasswordManager::VerifyMasterPassword(): unexpected state, ret=" << ret); // should not happen
-    SalamanderCrypt->AESDecrypt(&aes, mpv.Dummy, 16);                                       // let it decrypt Dummy
-    SalamanderCrypt->AESEnd(&aes, mpv.MAC, NULL);                                           // we will check the MAC
-    return (memcmp(mpv.MAC, MasterPasswordVerifier->MAC, sizeof(mpv.MAC)) == 0);
+    {
+        TRACE_E("CPasswordManager::VerifyOldMasterPassword(): unexpected state, ret=" << ret);
+        SecureZeroMemory(&mpv, sizeof(mpv));
+        return FALSE;
+    }
+    SalamanderCrypt->AESDecrypt(&aes, mpv.Dummy, 16);
+    SalamanderCrypt->AESEnd(&aes, mpv.MAC, NULL);
+    BOOL ok = memcmp(mpv.MAC, verifier->MAC, sizeof(mpv.MAC)) == 0;
+    SecureZeroMemory(&mpv, sizeof(mpv));
+    return ok;
 }
 
 BOOL CPasswordManager::VerifyForeignMasterPassword(const BYTE* verifier, int verifierSize, const char* password)
 {
     if (verifier == NULL || verifierSize != (int)sizeof(CMasterPasswordVerifier) || password == NULL)
         return FALSE;
-    CMasterPasswordVerifier mpv;
-    memcpy(&mpv, verifier, sizeof(CMasterPasswordVerifier));
-    CSalAES aes;
-    WORD dummy; // unnecessary weakness; ignore it
     // the old program read its master password with GetDlgItemText(..., SAL_AES_MAX_PWD_LENGTH):
     // at most 127 bytes were ever used
     int len = (int)strlen(password);
     if (len > SAL_AES_MAX_PWD_LENGTH - 1)
         len = SAL_AES_MAX_PWD_LENGTH - 1;
-    int ret = SalamanderCrypt->AESInit(&aes, PASSWORD_MANAGER_AES_MODE, password, len, mpv.Salt, &dummy);
-    if (ret != SAL_AES_ERR_GOOD_RETURN)
-    {
-        TRACE_E("CPasswordManager::VerifyForeignMasterPassword(): unexpected state, ret=" << ret);
-        SecureZeroMemory(&mpv, sizeof(mpv));
-        return FALSE;
-    }
-    SalamanderCrypt->AESDecrypt(&aes, mpv.Dummy, 16);
-    SalamanderCrypt->AESEnd(&aes, mpv.MAC, NULL);
-    BOOL ok = memcmp(mpv.MAC, ((const CMasterPasswordVerifier*)verifier)->MAC, sizeof(mpv.MAC)) == 0;
-    SecureZeroMemory(&mpv, sizeof(mpv));
-    return ok;
+    return VerifyOldMasterPassword((const CMasterPasswordVerifier*)verifier, password, len);
 }
 
 BOOL CPasswordManager::DecryptWithMasterPassword(const BYTE* encryptedPassword, int encryptedPasswordSize,
@@ -1024,9 +1092,9 @@ BOOL CPasswordManager::DecryptWithMasterPassword(const BYTE* encryptedPassword, 
         *plainPassword = NULL;
     if (encryptedPassword == NULL || encryptedPasswordSize < 2)
         return FALSE;
-    BOOL encrypted = IsPasswordEncrypted(encryptedPassword, encryptedPasswordSize);
-    if (!encrypted && *encryptedPassword != PWDMNGR_SIGNATURE_SCRAMBLED)
-        return FALSE; // unknown signature
+    BOOL encrypted = *encryptedPassword == SALPWD_FORM_OLDAES;
+    if (!encrypted && *encryptedPassword != SALPWD_FORM_SCRAMBLED)
+        return FALSE; // not a form of an old program
     if (encrypted && (masterPassword == NULL || *masterPassword == 0 || encryptedPasswordSize < 1 + 16 + 1 + 10))
         return FALSE;
     BYTE* tmpBuff = (BYTE*)malloc(encryptedPasswordSize + 1);
@@ -1089,8 +1157,8 @@ BOOL CPasswordManager::DebugEncryptWithMasterPassword(const char* plain, const c
         free(scrambled);
         return FALSE;
     }
-    **blob = PWDMNGR_SIGNATURE_ENCRYPTED;
-    FillBufferWithRandomData(*blob + 1, 16);
+    **blob = SALPWD_FORM_OLDAES;
+    SalGenRandom(*blob + 1, 16);
     memcpy(*blob + 1 + 16, scrambled, len);
     CSalAES aes;
     WORD dummy;
@@ -1105,8 +1173,8 @@ BOOL CPasswordManager::DebugEncryptWithMasterPassword(const char* plain, const c
 void CPasswordManager::DebugCreateVerifier(const char* masterPassword, BYTE* verifier)
 {
     CMasterPasswordVerifier mpv;
-    FillBufferWithRandomData(mpv.Salt, 16);
-    FillBufferWithRandomData(mpv.Dummy, 16);
+    SalGenRandom(mpv.Salt, 16);
+    SalGenRandom(mpv.Dummy, 16);
     CSalAES aes;
     WORD dummy;
     SalamanderCrypt->AESInit(&aes, PASSWORD_MANAGER_AES_MODE, masterPassword, strlen(masterPassword), mpv.Salt, &dummy);
@@ -1114,10 +1182,22 @@ void CPasswordManager::DebugCreateVerifier(const char* masterPassword, BYTE* ver
     SalamanderCrypt->AESEnd(&aes, mpv.MAC, NULL);
     memcpy(verifier, &mpv, sizeof(mpv));
 }
+
+BOOL CPasswordManager::DebugScramble(const char* plain, BYTE** blob, int* size)
+{
+    return ScrambleBlob(plain, blob, size);
+}
+
+BOOL CPasswordManager::DebugOpen(const BYTE* blob, int size, const char* masterPassword, char** plain)
+{
+    return OpenBlob(blob, size, masterPassword, plain);
+}
 #endif // _DEBUG
 
 void CPasswordManager::NotifyAboutMasterPasswordChange(HWND hParent)
 {
+    if (ChangeFailed)
+        return; // nothing changed and the user knows it (SetMasterPassword)
     BOOL set = IsUsingMasterPassword();
     SalMessageBox(hParent, LoadStr(set ? IDS_MASTERPASSWORD_SET : IDS_MASTERPASSWORD_REMOVED), LoadStr(IDS_MASTERPASSWORD_CHANGED_TITLE),
                   MB_OK | (set ? MB_ICONINFORMATION : MB_ICONWARNING));
@@ -1125,18 +1205,23 @@ void CPasswordManager::NotifyAboutMasterPasswordChange(HWND hParent)
 
 BOOL CPasswordManager::Save(HKEY hKey)
 {
-    BOOL ret = TRUE;
-
     // password manager configuration data
-    if (ret)
-        ret &= SetValue(hKey, SALAMANDER_PWDMNGR_USEMASTERPWD, REG_DWORD, &UseMasterPassword, sizeof(UseMasterPassword));
+    SetValue(hKey, SALAMANDER_PWDMNGR_USEMASTERPWD, REG_DWORD, &UseMasterPassword, sizeof(UseMasterPassword));
     if (UseMasterPassword)
     {
-        if (ret)
-            ret &= SetValue(hKey, SALAMANDER_PWDMNGR_MASTERPWD_VERIFIER, REG_BINARY, MasterPasswordVerifier, sizeof(CMasterPasswordVerifier));
+        // feature 531: the old record goes only once the new one is stored; until the Master Password
+        // is entered in this version there is only the old one, and it stays
+        if (MasterPasswordCheck != NULL)
+        {
+            if (SetValue(hKey, SALAMANDER_PWDMNGR_MASTERPWD_CHECK, REG_BINARY, MasterPasswordCheck, MasterPasswordCheckSize))
+                DeleteValue(hKey, SALAMANDER_PWDMNGR_MASTERPWD_VERIFIER);
+        }
+        else if (MasterPasswordVerifier != NULL)
+            SetValue(hKey, SALAMANDER_PWDMNGR_MASTERPWD_VERIFIER, REG_BINARY, MasterPasswordVerifier, sizeof(CMasterPasswordVerifier));
     }
     else
     {
+        DeleteValue(hKey, SALAMANDER_PWDMNGR_MASTERPWD_CHECK);
         DeleteValue(hKey, SALAMANDER_PWDMNGR_MASTERPWD_VERIFIER);
     }
 
@@ -1145,15 +1230,44 @@ BOOL CPasswordManager::Save(HKEY hKey)
 
 BOOL CPasswordManager::Load(HKEY hKey)
 {
-    BOOL ret = TRUE;
     // password manager configuration data
-    if (ret)
-        ret &= GetValue(hKey, SALAMANDER_PWDMNGR_USEMASTERPWD, REG_DWORD, &UseMasterPassword, sizeof(UseMasterPassword));
+    GetValue(hKey, SALAMANDER_PWDMNGR_USEMASTERPWD, REG_DWORD, &UseMasterPassword, sizeof(UseMasterPassword));
     if (UseMasterPassword)
     {
-        MasterPasswordVerifier = new CMasterPasswordVerifier;
-        if (ret)
-            ret &= GetValue(hKey, SALAMANDER_PWDMNGR_MASTERPWD_VERIFIER, REG_BINARY, MasterPasswordVerifier, sizeof(CMasterPasswordVerifier));
+        DWORD size = 0;
+        const BYTE* salt;
+        DWORD rounds;
+        if (GetSize(hKey, SALAMANDER_PWDMNGR_MASTERPWD_CHECK, REG_BINARY, size) && size > 0 && size <= 1024)
+        {
+            BYTE* check = (BYTE*)malloc(size);
+            if (check != NULL && GetValue(hKey, SALAMANDER_PWDMNGR_MASTERPWD_CHECK, REG_BINARY, check, size) &&
+                SalPwdMasterParams(check, (int)size, &salt, &rounds))
+            {
+                MasterPasswordCheck = check;
+                MasterPasswordCheckSize = (int)size;
+            }
+            else
+                free(check);
+        }
+        if (MasterPasswordCheck == NULL)
+        {
+            CMasterPasswordVerifier* verifier = new CMasterPasswordVerifier;
+            size = 0;
+            if (GetSize(hKey, SALAMANDER_PWDMNGR_MASTERPWD_VERIFIER, REG_BINARY, size) && size == sizeof(CMasterPasswordVerifier) &&
+                GetValue(hKey, SALAMANDER_PWDMNGR_MASTERPWD_VERIFIER, REG_BINARY, verifier, sizeof(CMasterPasswordVerifier)))
+                MasterPasswordVerifier = verifier;
+            else
+                delete verifier;
+        }
+        if (MasterPasswordCheck == NULL && MasterPasswordVerifier == NULL)
+        {
+            // feature 531: no record any password could be checked against - it was compared with
+            // memory that was never filled and every password was "wrong". Without a Master Password
+            // the user can set one again; the stored passwords stay untouched and the same password
+            // opens them
+            TRACE_E("CPasswordManager::Load(): the check record of the Master Password is missing or damaged, it is not used");
+            UseMasterPassword = FALSE;
+        }
     }
 
     return TRUE;

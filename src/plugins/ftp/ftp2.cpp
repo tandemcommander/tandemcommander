@@ -2986,11 +2986,24 @@ BOOL CFTPProxyServerList::ContainsUnsecuredPassword()
         CFTPProxyServer* s = At(i);
         if (s->SaveProxyPassword && s->ProxyEncryptedPassword != NULL)
         {
-            if (!passwordManager->IsPasswordEncrypted(s->ProxyEncryptedPassword, s->ProxyEncryptedPasswordSize))
+            if (!passwordManager->IsPasswordEncrypted(s->ProxyEncryptedPassword, s->ProxyEncryptedPasswordSize) && // feature 531: as in CFTPServerList
+                passwordManager->DecryptPassword(s->ProxyEncryptedPassword, s->ProxyEncryptedPasswordSize, NULL))
                 return TRUE;
         }
     }
     return FALSE;
+}
+
+void CFTPProxyServerList::ConvertPasswords()
+{
+    HANDLES(EnterCriticalSection(&ProxyServerListCS));
+    for (int i = 0; i < Count; i++)
+    {
+        CFTPProxyServer* s = At(i);
+        if (s->SaveProxyPassword)
+            FTPConvertPassword(&s->ProxyEncryptedPassword, &s->ProxyEncryptedPasswordSize);
+    }
+    HANDLES(LeaveCriticalSection(&ProxyServerListCS));
 }
 
 BOOL CFTPProxyServerList::EncryptPasswords(HWND hParent, BOOL encrypt)
@@ -3031,11 +3044,11 @@ BOOL CFTPProxyServerList::EnsurePasswordCanBeDecrypted(HWND hParent, int proxySe
     }
 
     CSalamanderPasswordManagerAbstract* passwordManager = SalamanderGeneral->GetSalamanderPasswordManager();
-    if (s->ProxyEncryptedPassword != NULL &&
-        passwordManager->IsPasswordEncrypted(s->ProxyEncryptedPassword, s->ProxyEncryptedPasswordSize))
+    if (s->ProxyEncryptedPassword != NULL) // feature 531: also one bound to another Windows account
     {
         // verify whether entering the master password is necessary to decrypt the password
-        if (passwordManager->IsUsingMasterPassword() && !passwordManager->IsMasterPasswordSet())
+        if (passwordManager->IsPasswordEncrypted(s->ProxyEncryptedPassword, s->ProxyEncryptedPasswordSize) &&
+            passwordManager->IsUsingMasterPassword() && !passwordManager->IsMasterPasswordSet())
         {
             if (!passwordManager->AskForMasterPassword(hParent))
                 return FALSE; // the user did not enter the correct master password

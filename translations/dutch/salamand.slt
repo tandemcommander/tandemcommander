@@ -3499,7 +3499,7 @@ SLGINCOMPLETE,""
 13900,1,"Uw wachtwoord is te simpel en kan niet genoeg beveiliging tegen woordenboek of brute kracht aanvallen.\nWeet u zeker dat u het wilt gebruiken?\n\nOpmerking: Goede wachtwoorden hebben tenminste zes karakters en bevatten zowel hoofdletters en kleine letters, cijfers en speciale tekens, zoals punt, comma, symbolen, letters met accenten, etc."
 13901,1,"(niet gezet)"
 13902,1,"Wachtwoord wijziging succesvol"
-13903,1,"U hebt uw hoofdwachtwoord verwijderd. Uw opgeslagen wachtwoorden (bijvoorbeeld FTP en WinSCP) zullen niet worden beschermd."
+13903,1,"U hebt uw hoofdwachtwoord verwijderd. Uw opgeslagen wachtwoorden (bijvoorbeeld voor FTP) worden hierdoor niet langer beschermd."
 
 [STRINGTABLE 146]
 13904,1,"Master wachtwoord succesvol gewijzigd. Uw opgeslagen wachtwoorden (bijvoorbeeld FTP en WinSCP) worden nu beveiligd door AES versleuteling."

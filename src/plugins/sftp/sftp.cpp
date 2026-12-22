@@ -9,6 +9,7 @@
 #include "dialogs.h"
 #include "logs.h"
 #include "fs.h"
+#include "../../common/salpwdblob.h" // feature 531
 
 // ---------------------------------------------------------------------------
 // globals
@@ -326,16 +327,15 @@ static void ReEncryptBlob(HWND parent, BYTE** blob, int* blobSize, BOOL encrypt)
     int newSize = 0;
     if (pm->EncryptPassword(plain, &newBlob, &newSize, encrypt) && newBlob != NULL)
     {
-        free(*blob);
         // password-manager buffer lives on Salamander's heap
-        *blob = (BYTE*)malloc(newSize);
-        if (*blob != NULL)
+        BYTE* copy = (BYTE*)malloc(newSize);
+        if (copy != NULL) // feature 531: without memory the stored secret stays
         {
-            memcpy(*blob, newBlob, newSize);
+            memcpy(copy, newBlob, newSize);
+            free(*blob);
+            *blob = copy;
             *blobSize = newSize;
         }
-        else
-            *blobSize = 0; // keep size consistent with the now-NULL blob on OOM
         SalamanderGeneral->Free(newBlob);
     }
     SecureZeroMemory(plain, strlen(plain));
@@ -352,6 +352,25 @@ void CSFTPServerList::EncryptPasswords(HWND parent, BOOL encrypt)
     }
     // feature 053: quick connect never holds a secret blob any more, so there is
     // nothing here to re-encrypt
+}
+
+void CSFTPServerList::ConvertPasswords()
+{
+    CSalamanderPasswordManagerAbstract* pm = SalamanderGeneral->GetSalamanderPasswordManager();
+    if (pm == NULL)
+        return;
+    BOOL master = pm->IsUsingMasterPassword();
+    if (master && !pm->IsMasterPasswordSet())
+        return; // it is not known now: at a later save
+    BOOL portable = SalamanderGeneral->IsPortableEdition();
+    for (int i = 0; i < Count; i++)
+    {
+        CSFTPServer* s = At(i);
+        if (SalPwdBlobNeedsConversion(s->EncryptedPassword, s->EncryptedPasswordSize, master, portable))
+            ReEncryptBlob(NULL, &s->EncryptedPassword, &s->EncryptedPasswordSize, master);
+        if (SalPwdBlobNeedsConversion(s->EncryptedPassphrase, s->EncryptedPassphraseSize, master, portable))
+            ReEncryptBlob(NULL, &s->EncryptedPassphrase, &s->EncryptedPassphraseSize, master);
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -460,10 +479,21 @@ static void LoadServer(CSalamanderRegistryAbstract* reg, HKEY key, CSFTPServer* 
     int spp = 0;
     RegGetDword(reg, key, SRV_SAVEPASS, &spp);
     srv->SavePassphrase = spp;
-    RegGetBlob(reg, key, SRV_PASSWORDE, &srv->EncryptedPassword, &srv->EncryptedPasswordSize);
+    // feature 531: older versions left both forms behind when the use of the Master Password changed;
+    // the one of the present setting is the newer one
+    CSalamanderPasswordManagerAbstract* pm = SalamanderGeneral->GetSalamanderPasswordManager();
+    BOOL accountFirst = pm != NULL && !pm->IsUsingMasterPassword();
+    if (accountFirst)
+    {
+        RegGetBlob(reg, key, SRV_PASSWORDS, &srv->EncryptedPassword, &srv->EncryptedPasswordSize);
+        RegGetBlob(reg, key, SRV_PASSPHRASES, &srv->EncryptedPassphrase, &srv->EncryptedPassphraseSize);
+    }
+    if (srv->EncryptedPassword == NULL)
+        RegGetBlob(reg, key, SRV_PASSWORDE, &srv->EncryptedPassword, &srv->EncryptedPasswordSize);
     if (srv->EncryptedPassword == NULL)
         RegGetBlob(reg, key, SRV_PASSWORDS, &srv->EncryptedPassword, &srv->EncryptedPasswordSize);
-    RegGetBlob(reg, key, SRV_PASSPHRASEE, &srv->EncryptedPassphrase, &srv->EncryptedPassphraseSize);
+    if (srv->EncryptedPassphrase == NULL)
+        RegGetBlob(reg, key, SRV_PASSPHRASEE, &srv->EncryptedPassphrase, &srv->EncryptedPassphraseSize);
     if (srv->EncryptedPassphrase == NULL)
         RegGetBlob(reg, key, SRV_PASSPHRASES, &srv->EncryptedPassphrase, &srv->EncryptedPassphraseSize);
     RegGetStr(reg, key, SRV_KEYFILE, &srv->KeyFile);
@@ -656,10 +686,14 @@ void WINAPI CPluginInterface::SaveConfiguration(HWND parent, HKEY regKey, CSalam
     RegSetDword(registry, regKey, CFG_LOGMAX, Config.LogMaxSize);
     RegSetDword(registry, regKey, CFG_LASTBOOKMARK, Config.LastBookmark);
 
+    Config.Bookmarks.ConvertPasswords(); // feature 531
+
+    // feature 531: cleared, not DeleteKey - that fails for a key with subkeys, so the values of an
+    // earlier save stayed (a password in its older form or one no longer to be saved, a deleted bookmark)
     HKEY bmKey;
-    registry->DeleteKey(regKey, CFG_BOOKMARKS);
     if (registry->CreateKey(regKey, CFG_BOOKMARKS, bmKey))
     {
+        registry->ClearKey(bmKey);
         for (int i = 0; i < Config.Bookmarks.Count; i++)
         {
             char sub[16];
@@ -682,9 +716,9 @@ void WINAPI CPluginInterface::SaveConfiguration(HWND parent, HKEY regKey, CSalam
     registry->DeleteKey(regKey, CFG_QUICKCONNECT);
 
     HKEY hkKey;
-    registry->DeleteKey(regKey, CFG_KNOWNHOSTS);
     if (registry->CreateKey(regKey, CFG_KNOWNHOSTS, hkKey))
     {
+        registry->ClearKey(hkKey); // feature 531: as above
         for (int i = 0; i < HostKeys.Count; i++)
         {
             char sub[16];

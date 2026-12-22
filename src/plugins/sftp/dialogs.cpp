@@ -6,6 +6,7 @@
 #include "sftputils.h"
 #include "keyload.h"
 #include "dialogs.h"
+#include "session.h" // feature 531: CSFTPKbdQuestion
 #include "splfiledlg.h" // feature 104: SplShowNameTooLong
 
 char ConnectPlainPassword[SFTP_SECRET_BUF] = "";
@@ -183,6 +184,102 @@ BOOL ShowPasswordPrompt(HWND parent, const char* promptText, char* out, int outS
     d.OutSize = outSize;
     out[0] = 0;
     return DialogBoxParam(HLanguage, MAKEINTRESOURCE(IDD_PASSWORD), parent, PasswordPromptProc, (LPARAM)&d) == IDOK;
+}
+
+// ---------------------------------------------------------------------------
+// a question of the server at login (feature 531)
+// ---------------------------------------------------------------------------
+
+struct CKbdQuestionData
+{
+    const char* Host;
+    const char* User;
+    CSFTPKbdQuestion* Question;
+};
+
+static INT_PTR CALLBACK KbdQuestionProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
+{
+    INT_PTR themeResult; // feature 036: dark-theme touchpoints
+    if (SFTPThemeDlgMsg(hwnd, msg, wParam, lParam, &themeResult))
+        return themeResult;
+    CKbdQuestionData* d = (CKbdQuestionData*)GetWindowLongPtr(hwnd, GWLP_USERDATA);
+    switch (msg)
+    {
+    case WM_INITDIALOG:
+    {
+        d = (CKbdQuestionData*)lParam;
+        SetWindowLongPtr(hwnd, GWLP_USERDATA, (LONG_PTR)d);
+        CSFTPKbdQuestion* q = d->Question;
+        char text[900];
+        _snprintf_s(text, _TRUNCATE, LoadStrU8(IDS_KBD_SERVERASKS), d->Host, d->User);
+        SplU8TrimTornTail(text);
+        SetDlgItemTextU8(hwnd, IDT_KBDHOST, text);
+        HWND edit = GetDlgItem(hwnd, IDE_KBDTEXT);
+        if (q->PasswordFor != NULL)
+        {
+            _snprintf_s(text, _TRUNCATE, LoadStrU8(IDS_ENTERPASSWORD), q->PasswordFor);
+            SplU8TrimTornTail(text);
+            SetDlgItemTextU8(hwnd, IDE_KBDTEXT, text);
+        }
+        else
+        {
+            size_t size = wcslen(q->Name) + wcslen(q->Instruction) + wcslen(q->Prompt) + 10;
+            WCHAR* w = (WCHAR*)malloc(size * sizeof(WCHAR));
+            if (w == NULL)
+            {
+                EndDialog(hwnd, IDCANCEL); // the question cannot be shown: never answered blindly
+                return TRUE;
+            }
+            w[0] = 0;
+            const WCHAR* parts[3] = {q->Name, q->Instruction, q->Prompt};
+            for (int i = 0; i < 3; i++)
+            {
+                if (parts[i][0] != 0)
+                {
+                    if (w[0] != 0)
+                        wcscat_s(w, size, L"\r\n");
+                    wcscat_s(w, size, parts[i]);
+                }
+            }
+            SetWindowTextW(edit, w);
+            free(w);
+        }
+        // the question itself is the last line: it must be in sight
+        int end = GetWindowTextLengthW(edit);
+        SendMessageW(edit, EM_SETSEL, end, end);
+        SendMessageW(edit, EM_SCROLLCARET, 0, 0);
+        if (q->Echo)
+            SendDlgItemMessage(hwnd, IDE_KBDANSWER, EM_SETPASSWORDCHAR, 0, 0);
+        SendDlgItemMessage(hwnd, IDE_KBDANSWER, EM_LIMITTEXT, SFTP_SECRET_MAX_CHARS, 0);
+        SalamanderGeneral->MultiMonCenterWindow(hwnd, GetParent(hwnd), TRUE);
+        SetFocus(GetDlgItem(hwnd, IDE_KBDANSWER));
+        return FALSE;
+    }
+    case WM_COMMAND:
+        if (LOWORD(wParam) == IDOK)
+        {
+            GetDlgItemSecretU8(hwnd, IDE_KBDANSWER, d->Question->Answer, sizeof(d->Question->Answer));
+            EndDialog(hwnd, IDOK);
+            return TRUE;
+        }
+        if (LOWORD(wParam) == IDCANCEL)
+        {
+            EndDialog(hwnd, IDCANCEL);
+            return TRUE;
+        }
+        break;
+    }
+    return FALSE;
+}
+
+BOOL ShowKbdQuestion(HWND parent, const char* host, const char* user, CSFTPKbdQuestion* q)
+{
+    CKbdQuestionData d;
+    d.Host = host;
+    d.User = user;
+    d.Question = q;
+    q->Answer[0] = 0;
+    return DialogBoxParam(HLanguage, MAKEINTRESOURCE(IDD_KBDQUESTION), parent, KbdQuestionProc, (LPARAM)&d) == IDOK;
 }
 
 // ---------------------------------------------------------------------------
@@ -936,6 +1033,13 @@ static BOOL ConnectReadFields(HWND hwnd, CSFTPServer* s, const CSFTPServer* sele
                     s->SetBlob(&s->EncryptedPassword, &s->EncryptedPasswordSize, blob, blobSize);
                     SalamanderGeneral->Free(blob);
                 }
+                else // feature 531: it cannot be protected - used for this connection, not saved
+                {
+                    s->SavePassword = FALSE;
+                    CheckDlgButton(hwnd, IDC_SAVEPASSWORD, BST_UNCHECKED);
+                    SalamanderGeneral->SalMessageBox(hwnd, LoadStr(IDS_PASSWORD_NOTPROTECTED), LoadStr(IDS_SFTPERRORTITLE),
+                                                     MB_OK | MB_ICONEXCLAMATION);
+                }
             }
             SecureZeroMemory(pwd, sizeof(pwd));
         }
@@ -976,6 +1080,13 @@ static BOOL ConnectReadFields(HWND hwnd, CSFTPServer* s, const CSFTPServer* sele
                 {
                     s->SetBlob(&s->EncryptedPassphrase, &s->EncryptedPassphraseSize, blob, blobSize);
                     SalamanderGeneral->Free(blob);
+                }
+                else // feature 531: it cannot be protected - used for this connection, not saved
+                {
+                    s->SavePassphrase = FALSE;
+                    CheckDlgButton(hwnd, IDC_SAVEPASSPHRASE, BST_UNCHECKED);
+                    SalamanderGeneral->SalMessageBox(hwnd, LoadStr(IDS_PASSWORD_NOTPROTECTED), LoadStr(IDS_SFTPERRORTITLE),
+                                                     MB_OK | MB_ICONEXCLAMATION);
                 }
             }
             SecureZeroMemory(pass, sizeof(pass));

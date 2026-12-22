@@ -1,7 +1,7 @@
 ﻿[EXPORTINFO]
 PROJECTNAME,"translator\projects\_template\sftp\sftp.atp"
 TEXTVERSION,"1.0 (x64)"
-VERSION,"1,0,0,184"
+VERSION,"1,0,0,200"
 
 [TRANSLATION]
 LANGID,3082
@@ -46,6 +46,14 @@ COMMENT,"Versión en español"
 630,7,48,246,12,1,""
 1,145,68,50,14,0,"OK"
 2,203,68,50,14,1,"Cancelar"
+
+[DIALOG 512]
+300,156,1,"Cliente SFTP"
+634,7,7,286,34,1,""
+633,7,45,286,66,1,""
+632,7,117,286,12,1,""
+1,185,135,50,14,0,"OK"
+2,243,135,50,14,1,"Cancelar"
 
 [DIALOG 515]
 340,150,1,"Verificar clave del host"
@@ -201,6 +209,9 @@ COMMENT,"Versión en español"
 65,1,"C&onectar una vez"
 66,1,"C&ancelar"
 67,1,"Aceptar &nueva clave"
+68,1,"El servidor %s solicita más información para iniciar sesión como %s. El siguiente texto lo ha enviado el servidor."
+69,1,"Error de autenticación: el servidor no ha aceptado el inicio de sesión."
+70,1,"Windows no puede proteger la contraseña. Se utilizará ahora, pero no se guardará."
 
 [STRINGTABLE 5]
 80,1,"No se puede mostrar el contenido del directorio «%s»: %s"

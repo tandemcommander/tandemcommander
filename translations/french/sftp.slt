@@ -1,7 +1,7 @@
 ﻿[EXPORTINFO]
 PROJECTNAME,"translator\projects\_template\sftp\sftp.atp"
 TEXTVERSION,"1.0 (x64)"
-VERSION,"1,0,0,184"
+VERSION,"1,0,0,200"
 
 [TRANSLATION]
 LANGID,1036
@@ -46,6 +46,14 @@ COMMENT,"Version française"
 630,7,48,246,12,1,""
 1,145,68,50,14,0,"OK"
 2,203,68,50,14,1,"Annuler"
+
+[DIALOG 512]
+300,156,1,"Client SFTP"
+634,7,7,286,34,1,""
+633,7,45,286,66,1,""
+632,7,117,286,12,1,""
+1,185,135,50,14,0,"OK"
+2,243,135,50,14,1,"Annuler"
 
 [DIALOG 515]
 340,150,1,"Vérifier la clé hôte"
@@ -201,6 +209,9 @@ COMMENT,"Version française"
 65,1,"C&onnexion unique"
 66,1,"&Annuler"
 67,1,"Accepter &une nouvelle clé"
+68,1,"Le serveur %s demande des informations supplémentaires pour la connexion en tant que %s. Le texte ci-dessous a été envoyé par le serveur."
+69,1,"Échec de l'authentification : le serveur n'a pas accepté la connexion."
+70,1,"Windows ne peut pas protéger le mot de passe. Il sera utilisé maintenant, mais il ne sera pas enregistré."
 
 [STRINGTABLE 5]
 80,1,"Impossible de lister le répertoire « %s » : %s"

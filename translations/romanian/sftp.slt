@@ -1,7 +1,7 @@
 ﻿[EXPORTINFO]
 PROJECTNAME,"translator\projects\_template\sftp\sftp.atp"
 TEXTVERSION,"1.0 (x64)"
-VERSION,"1,0,0,184"
+VERSION,"1,0,0,200"
 
 [TRANSLATION]
 LANGID,1048
@@ -46,6 +46,14 @@ COMMENT,"Versiunea romana"
 630,7,48,246,12,1,""
 1,145,68,50,14,0,"OK"
 2,203,68,50,14,1,"Anulare"
+
+[DIALOG 512]
+300,156,1,"Client SFTP"
+634,7,7,286,34,1,""
+633,7,45,286,66,1,""
+632,7,117,286,12,1,""
+1,185,135,50,14,0,"OK"
+2,243,135,50,14,1,"Anulare"
 
 [DIALOG 515]
 340,150,1,"Verifică cheia gazdei"
@@ -201,6 +209,9 @@ COMMENT,"Versiunea romana"
 65,1,"C&onectare o singură dată"
 66,1,"&Anulare"
 67,1,"Acceptare &cheie nouă"
+68,1,"Serverul %s solicită informații suplimentare pentru autentificarea ca %s. Textul de mai jos a fost trimis de server."
+69,1,"Autentificarea a eșuat: serverul nu a acceptat autentificarea."
+70,1,"Windows nu poate proteja parola. Aceasta va fi folosită acum, dar nu va fi salvată."
 
 [STRINGTABLE 5]
 80,1,"Nu se poate afișa lista din directorul „%s”: %s"

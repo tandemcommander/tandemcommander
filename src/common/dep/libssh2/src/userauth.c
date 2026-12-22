@@ -80,6 +80,14 @@ static char *userauth_list(LIBSSH2_SESSION *session, const char *username,
         memset(&session->userauth_list_packet_requirev_state, 0,
                sizeof(session->userauth_list_packet_requirev_state));
 
+        /* Tandem Commander local patch (feature 531): the list of an earlier
+           call is released; a login in several steps asks again after each
+           step and the old list leaked */
+        if(session->userauth_list_data) {
+            LIBSSH2_FREE(session, session->userauth_list_data);
+            session->userauth_list_data = NULL;
+        }
+
         session->userauth_list_data_len = username_len + 27;
 
         s = session->userauth_list_data =
@@ -153,6 +161,12 @@ static char *userauth_list(LIBSSH2_SESSION *session, const char *username,
                 _libssh2_error(session, LIBSSH2_ERROR_OUT_OF_BOUNDARY,
                                "Unexpected userauth banner size");
                 return NULL;
+            }
+            /* Tandem Commander local patch (feature 531): same for the banner
+               of an earlier call */
+            if(session->userauth_banner) {
+                LIBSSH2_FREE(session, session->userauth_banner);
+                session->userauth_banner = NULL;
             }
             session->userauth_banner = LIBSSH2_ALLOC(session, banner_len + 1);
             if(!session->userauth_banner) {

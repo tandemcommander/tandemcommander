@@ -14,15 +14,25 @@
 
 <h1>Using Password Manager</h1>
 
-<p>Open Salamander can protect sensitive information like FTP passwords by strong AES cipher.
+<p>Open Salamander can protect sensitive information like FTP and SFTP passwords by strong AES cipher.
 In order to protect such sensitive information you need to set a Master Password.
-When a Master Password is not set, stored passwords can be easily displayed in dialog
-boxes or decrypted by malicious software that have infiltrated your computer.</p>
+When a Master Password is not set, saved passwords are encrypted by Windows for your Windows account:
+another account or another computer cannot read them, but they can be displayed in dialog
+boxes or decrypted by malicious software that runs under your account.</p>
+
+<p>Passwords protected only by your Windows account cannot be read on another computer, also not from
+an exported configuration. To move them, set a Master Password before the export. The portable
+edition only scrambles passwords when a Master Password is not set, so that they work on every
+computer; set a Master Password there.</p>
+
+<p>Passwords saved by an older version still work. They get the present protection the next time
+the configuration is saved after they were loaded; an older version cannot read them any more then.</p>
 
 <p>If you set the Master Password, each new instance of Open Salamander will ask you to enter
 the Master Password the first time it needs to access protected information. Later you can change
 or remove the Master Password. If you remove the Master Password, sensitive information
-will not be protected anymore.</p>
+will be protected only by your Windows account (in the portable edition it will not be protected
+anymore).</p>
 
 
 <h3>To set the Master Password:</h3>

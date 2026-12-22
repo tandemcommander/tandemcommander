@@ -344,7 +344,9 @@ BOOL CFTPServerList::ContainsUnsecuredPassword()
         CFTPServer* s = At(i);
         if (s->SavePassword && s->EncryptedPassword != NULL)
         {
-            if (!passwordManager->IsPasswordEncrypted(s->EncryptedPassword, s->EncryptedPasswordSize))
+            // feature 531: one of another Windows account cannot be secured, nobody is asked about it at each save
+            if (!passwordManager->IsPasswordEncrypted(s->EncryptedPassword, s->EncryptedPasswordSize) &&
+                passwordManager->DecryptPassword(s->EncryptedPassword, s->EncryptedPasswordSize, NULL))
                 return TRUE;
         }
     }
@@ -418,6 +420,70 @@ BOOL EncryptPasswordAux(BYTE** encryptedPassword, int* encryptedPasswordSize, BO
         }
     }
     return ret;
+}
+
+BOOL FTPConvertPassword(BYTE** encryptedPassword, int* encryptedPasswordSize)
+{
+    CSalamanderPasswordManagerAbstract* passwordManager = SalamanderGeneral->GetSalamanderPasswordManager();
+    BOOL master = passwordManager->IsUsingMasterPassword();
+    if (!SalPwdBlobNeedsConversion(*encryptedPassword, *encryptedPasswordSize, master, SalamanderGeneral->IsPortableEdition()) ||
+        master && !passwordManager->IsMasterPasswordSet())
+        return TRUE;
+    char* plainPassword = NULL;
+    if (!passwordManager->DecryptPassword(*encryptedPassword, *encryptedPasswordSize, &plainPassword) || plainPassword == NULL)
+        return TRUE;
+    BYTE* blob = NULL;
+    int size = 0;
+    BOOL ok = passwordManager->EncryptPassword(plainPassword, &blob, &size, master) && blob != NULL;
+    if (ok)
+    {
+        UpdateEncryptedPassword(encryptedPassword, encryptedPasswordSize, blob, size);
+        SalamanderGeneral->Free(blob);
+    }
+    SecureZeroMemory(plainPassword, strlen(plainPassword));
+    SalamanderGeneral->Free(plainPassword);
+    return ok;
+}
+
+BOOL FTPProtectPassword(HWND parent, const char* plainPassword, BYTE** encryptedPassword, int* encryptedPasswordSize,
+                        BOOL encrypt, BOOL* savePassword)
+{
+    if (SalamanderGeneral->GetSalamanderPasswordManager()->EncryptPassword(plainPassword, encryptedPassword, encryptedPasswordSize, encrypt))
+        return TRUE;
+    *encryptedPassword = NULL;
+    *encryptedPasswordSize = 0;
+    size_t len = strlen(plainPassword);
+    if (len >= PASSWORD_MAX_SIZE)
+        return FALSE;
+    char scrambled[PASSWORD_MAX_SIZE + 50]; // the scrambled form lives only in memory
+    strcpy_s(scrambled, plainPassword);
+    ScramblePassword(scrambled);
+    len = strlen(scrambled);
+    *encryptedPassword = (BYTE*)SalamanderGeneral->Alloc((int)len + 1);
+    if (*encryptedPassword != NULL)
+    {
+        **encryptedPassword = SALPWD_FORM_SCRAMBLED;
+        memcpy(*encryptedPassword + 1, scrambled, len);
+        *encryptedPasswordSize = (int)len + 1;
+    }
+    SecureZeroMemory(scrambled, sizeof(scrambled));
+    if (*savePassword)
+    {
+        *savePassword = FALSE;
+        SalamanderGeneral->SalMessageBox(parent, LoadStr(IDS_PASSWORD_NOTPROTECTED), LoadStr(IDS_FTPERRORTITLE),
+                                         MB_OK | MB_ICONEXCLAMATION);
+    }
+    return *encryptedPassword != NULL;
+}
+
+void CFTPServerList::ConvertPasswords()
+{
+    for (int i = 0; i < Count; i++)
+    {
+        CFTPServer* s = At(i);
+        if (s->SavePassword)
+            FTPConvertPassword(&s->EncryptedPassword, &s->EncryptedPasswordSize);
+    }
 }
 
 BOOL CFTPServerList::EncryptPasswords(HWND hParent, BOOL encrypt)

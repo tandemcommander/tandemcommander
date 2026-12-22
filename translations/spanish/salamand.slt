@@ -3499,7 +3499,7 @@ SLGINCOMPLETE,""
 13900,1,"Su contraseña es demasiado fácil y puede que no represente buena seguridad contra ataques por diccionario o fuerza bruta.\n¿Está seguro de querer usarla?\n\nNota: las buenas contraseñas tienen al menos 6 caracteres y contienen letras en mayúscula y minúscula, números y caracteres especiales: delimitadores, símbolos, letras acentuadas, etc."
 13901,1,"(no asignada)"
 13902,1,"Contraseña cambiada con éxito"
-13903,1,"Ha borrado su contraseña maestra. Sus contraseñas guardadas (por ejemplo para FTP y WinSCP) no estarán protegidas."
+13903,1,"Ha eliminado su contraseña maestra. Sus contraseñas almacenadas (por ejemplo, FTP) ya no están protegidas por ella."
 
 [STRINGTABLE 146]
 13904,1,"Contraseña maestra cambiada con éxito. Sus contraseñas guardadas (por ejemplo para FTP y WinSCP) están seguras ahora por cifrado AES."

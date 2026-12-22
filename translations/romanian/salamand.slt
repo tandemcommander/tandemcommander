@@ -3499,7 +3499,7 @@ SLGINCOMPLETE,""
 13900,1,"Parola dvs  e prea simpla si poate nu asigura suficienta securitate contra hacker-ilor.\nSunteti sigur-a ca doriti s-o folositi?\n\nNota: parolele bune au cel putin sase caractere si contin atat litere mici cat si majuscule, numere si caractere speciale, cum ar fi: :,  -, # simboluri, litere cu accent, etc."
 13901,1,"(nesetat)"
 13902,1,"Parola Schimbata cu Succes"
-13903,1,"Ati sters Parola Master. Parolele dvs stocate nu vor mai fi protejate (de ex FTP si WINSCP)."
+13903,1,"Ați șters parola principală. Parolele dvs. salvate (de exemplu, FTP) nu mai sunt protejate de aceasta."
 
 [STRINGTABLE 146]
 13904,1,"Parola Master a fost schimbata cu succes. Parolele dvs stocate sunt securizate acum de cifrarea AES (de exemplu FTP si WinSCP)."

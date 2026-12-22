@@ -3499,7 +3499,7 @@ SLGINCOMPLETE,""
 13900,1,"Vaše heslo je příliš jednoduché a nemusí poskytovat dostatečné zabezpečení proti slovníkovému útoku nebo útoku hrubou silou.\nOpravdu chcete heslo použít?\n\nPoznámka: dobrá hesla mají nejméně šest znaků a obsahují malá a velká písmena, číslice a zvláštní znaky, jako oddělovače, symboly, písmena s akcentem, atd."
 13901,1,"(nenastaveno)"
 13902,1,"Heslo bylo úspěšně změněno"
-13903,1,"Hlavní heslo bylo odebráno. Vaše uložená hesla (například FTP a WinSCP) nebudou zabezpečena."
+13903,1,"Smazali jste své hlavní heslo. Vaše uložená hesla (například pro FTP) již nejsou tímto heslem chráněna."
 
 [STRINGTABLE 146]
 13904,1,"Hlavní heslo bylo úspěšně změněno. Vaše uložené hesla (například FTP a WinSCP) jsou nyní zabezpečena AES šifrou."
