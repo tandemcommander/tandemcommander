@@ -414,6 +414,7 @@
       "IDS_PORTABLE_PWDNOTE_SETMASTER": "&Nastavit hlavní heslo...",
       "IDS_PORTABLE_PWDNOTE_CONTINUE": "&Teď ne",
       "IDS_PORTABLE_PWDNOTE_DONTSHOW": "&Příště nezobrazovat",
+      "IDS_UPDATE_HINT_NOTIFYONLY": "Tandem Commander se na tomto počítači neaktualizuje sám. Nové verze instaluje správce počítače.",
       "IDS_UPDATE_HINT_PORTABLE_EDITION": "Toto je přenosná verze. Aktualizujete ji tak, že ze stránky vydání stáhnete nový přenosný archiv, rozbalíte ho vedle této kopie a do nové kopie zkopírujete složku settings.",
       "IDS_UPDATE_NOTEST_PORTABLE": "Test aktualizace (--updatetest) v přenosné verzi není k dispozici: přenosná verze aktualizace nikdy neinstaluje.",
       "IDS_PORTABLE_IMPORTPENDING": "Konfigurace z tohoto souboru se naimportuje při příštím spuštění programu Tandem Commander (pokud nebude otevřené žádné jiné okno této přenosné kopie):\\n%s\\n\\nDo té doby zůstává současné nastavení. Chcete Tandem Commander zavřít hned?",
@@ -480,6 +481,7 @@
       "IDC_TABSTYLE_SQUARE": "&Hranaté",
       "IDS_DESKTOPNOTFOUND": "Zložka Plocha sa nedá nájsť.",
       "IDS_PORTABLE_PWDNOTE_CONTINUE": "&Teraz nie",
+      "IDS_UPDATE_HINT_NOTIFYONLY": "Tandem Commander sa na tomto počítači neaktualizuje sám. Nové verzie inštaluje správca počítača.",
       "IDS_UPDATE_HINT_PORTABLE_EDITION": "Toto je prenosná verzia. Ak ju chcete aktualizovať, stiahnite si nový prenosný archív zo stránky s vydaniami, rozbaľte ho vedľa tejto kópie a skopírujte priečinok settings do novej kópie.",
       "IDS_BTBTEXTS_S": "KontNáp,,AktivZlož,UprNov,,PremNaMieste,ZmenAdr,Odstrániť,SkrCest,KontPon,,",
       "IDS_PLUGREQ111_NOFILECOMP": "Súbory nie je možné porovnať: plugin File Comparator nie je nainštalovaný.",
@@ -560,6 +562,7 @@
       "IDS_PORTABLE_PWDNOTE_CONTINUE": "Nicht &jetzt",
       "IDS_PORTABLE_IMPORTPENDING": "Die Konfiguration aus dieser Datei wird beim nächsten Start von Tandem Commander importiert (sofern kein anderes Fenster dieser portablen Kopie geöffnet ist):\\n%s\\n\\nBis dahin bleiben die aktuellen Einstellungen erhalten. Möchten Sie Tandem Commander jetzt schließen?",
       "IDS_PORTABLE_EXPORTHINT": "Um die exportierte Konfiguration in einer anderen portablen Kopie zu verwenden, wählen Sie dort „Optionen > Konfiguration importieren“. Ein installierter Tandem Commander importiert sie, wenn Sie die Datei öffnen (der Registrierungs-Editor fügt sie der Registrierung hinzu).\\n\\nWir empfehlen, das Löschen der bestehenden Konfiguration direkt in die exportierte Datei aufzunehmen. Andernfalls wird die importierte Konfiguration mit der aktuellen zusammengeführt, was zu inkonsistenten Einstellungen führen kann.",
+      "IDS_UPDATE_HINT_NOTIFYONLY": "Tandem Commander aktualisiert sich auf diesem Computer nicht selbst. Neue Versionen installiert der Administrator des Computers.",
       "IDS_UPDATE_HINT_PORTABLE_EDITION": "Dies ist die portable Version. Um sie zu aktualisieren, laden Sie das neue portable Archiv von der Release-Seite herunter, entpacken Sie es neben dieser Kopie und kopieren Sie den Ordner „settings“ in die neue Kopie.",
       "IDS_UPDATE_NOTEST_PORTABLE": "Der Update-Test (--updatetest) ist in der portablen Version nicht verfügbar: Die portable Version installiert niemals Updates.",
       "IDS_BTBTEXTS_S": "Kontexthilfe,,Akt. Verz.,Neue Datei,,An Ort umben.,Verz. wechseln,Löschen,Favoriten,Kontextmenü,,",
@@ -635,6 +638,7 @@
       "IDS_PORTABLE_PWDNOTE_CONTINUE": "&Pas maintenant",
       "IDS_PORTABLE_IMPORTPENDING": "La configuration de ce fichier sera importée au prochain démarrage de Tandem Commander (si aucune autre fenêtre de cette copie portable n’est ouverte) :\\n%s\\n\\nD’ici là, les paramètres actuels restent en vigueur. Voulez-vous fermer Tandem Commander maintenant ?",
       "IDS_PORTABLE_EXPORTHINT": "Pour utiliser la configuration exportée dans une autre copie portable, choisissez Options > Configuration d'Importation dans cette copie. Un Tandem Commander installé l’importe lorsque vous ouvrez le fichier (l’Éditeur du Registre l’ajoute au Registre).\\n\\nNous vous recommandons d’ajouter l’effacement de la configuration existante directement dans le fichier exporté. Sinon, la configuration importée est fusionnée avec la configuration actuelle, ce qui peut rendre les paramètres incohérents.",
+      "IDS_UPDATE_HINT_NOTIFYONLY": "Tandem Commander ne se met pas à jour lui-même sur cet ordinateur. Les nouvelles versions sont installées par l’administrateur de l’ordinateur.",
       "IDS_UPDATE_HINT_PORTABLE_EDITION": "Il s’agit de l’édition portable. Pour la mettre à jour, téléchargez la nouvelle archive portable depuis la page de publication, décompressez-la à côté de cette copie, puis copiez le dossier « settings » dans la nouvelle copie.",
       "IDS_PORTABLE_PWDNOTE": "Il s’agit de l’édition portable : les mots de passe qu’elle enregistre sont conservés dans son dossier et l’accompagnent partout. Sans mot de passe principal, toute personne qui met la main sur le dossier (par exemple, une clé USB perdue) peut les lire.\\n\\nSouhaitez-vous définir un mot de passe principal dès maintenant ?",
       "IDS_BTBTEXTS_S": "Aide contextuelle,,Dossier actif,Modifier/Nouveau,,RenomSurPlace,Changer de répertoire,Supprimer,Chemins d'accès,Menu contextuel,,",
@@ -650,6 +654,7 @@
       "IDS_FFMENU_OPTIONS": "Op&tions"
     },
     "dutch": {
+      "IDS_UPDATE_HINT_NOTIFYONLY": "Tandem Commander werkt zichzelf op deze computer niet bij. Nieuwe versies worden door de beheerder van de computer geïnstalleerd.",
       "IDS_SHDEL_SETASIDE": "Windows kan deze items niet naar de Prullenbak verplaatsen (hun paden zijn daarvoor te lang, ze zijn daarvoor te groot, of hun station heeft geen Prullenbak):\\n\\n%s\\n\\nWilt u ze definitief verwijderen? Ze kunnen niet worden hersteld.",
       "IDS_RECYCLE_TOOLONGFILE": "Windows kan dit item niet naar de Prullenbak verplaatsen (het pad is daarvoor te lang, het is daarvoor te groot, of het station heeft geen Prullenbak); het is niet verwijderd.",
       "IDS_MENU_TAB_MOVETOOTHER": "Naar ander paneel &verplaatsen",
@@ -762,6 +767,7 @@
       "IDS_PORTABLE_PWDNOTE_CONTINUE": "&Most nem",
       "IDS_PORTABLE_IMPORTPENDING": "A fájlban lévő konfigurációt a Tandem Commander a következő indításakor importálja (ha a hordozható példány más ablaka nincs megnyitva):\\n%s\\n\\nAddig a jelenlegi beállítások maradnak érvényben. Bezárja most a Tandem Commandert?",
       "IDS_PORTABLE_EXPORTHINT": "Ha az exportált konfigurációt egy másik hordozható példányban szeretné használni, ott válassza a Beállítások > Beállítások importálása parancsot. A telepített Tandem Commander akkor importálja, amikor megnyitja a fájlt (a Beállításszerkesztő hozzáadja a beállításjegyzékhez).\\n\\nJavasoljuk, hogy a meglévő konfiguráció törlését közvetlenül az exportált fájlba vegye fel. Ellenkező esetben az importált konfiguráció összeolvad a jelenlegivel, ami következetlen beállításokhoz vezethet.",
+      "IDS_UPDATE_HINT_NOTIFYONLY": "A Tandem Commander ezen a számítógépen nem frissíti önmagát. Az új verziókat a számítógép rendszergazdája telepíti.",
       "IDS_UPDATE_HINT_PORTABLE_EDITION": "Ez a hordozható kiadás. A frissítéshez töltse le az új hordozható archívumot a kiadási oldalról, csomagolja ki a jelenlegi példány mellé, majd másolja át a „settings” mappát az új példányba.",
       "IDS_PORTABLE_PWDNOTE": "Ez a hordozható kiadás: az általa mentett jelszavakat a saját mappájában tárolja, és azok vele együtt vándorolnak. Főjelszó nélkül bárki, aki a mappához jut (például egy elveszett USB-meghajtó esetén), elolvashatja őket.\\n\\nSzeretne most főjelszót beállítani?",
       "IDS_PORTABLE_PWDNOTE_DONTSHOW": "&Ne mutassa újból",
@@ -781,6 +787,7 @@
       "IDS_MASTERPASSWORD_WEAKOLD": "Az Ön mester jelszava olyan betűt tartalmaz, amelyet a rendszer kódlapja nem tud tárolni. A helyére kérdőjel vagy hasonló betű került, ezért a jelszó gyengébb, mint amilyennek látszik.\\n\\nKérjük, válasszon új mester jelszót a Konfiguráció > Biztonság menüpontban."
     },
     "romanian": {
+      "IDS_UPDATE_HINT_NOTIFYONLY": "Tandem Commander nu se actualizează singur pe acest computer. Versiunile noi sunt instalate de administratorul computerului.",
       "IDS_SHDEL_SETASIDE": "Windows nu poate muta aceste elemente în Coșul de gunoi (căile lor sunt prea lungi pentru acesta, sunt prea mari pentru acesta sau unitatea lor nu are Coș de gunoi):\\n\\n%s\\n\\nDoriți să le ștergeți definitiv? Acestea nu pot fi recuperate.",
       "IDS_RECYCLE_TOOLONGFILE": "Windows nu poate muta acest element în Coșul de gunoi (calea sa este prea lungă pentru acesta, este prea mare pentru acesta sau unitatea sa nu are Coș de gunoi); elementul nu a fost șters.",
       "IDS_MENU_TAB_MOVETOOTHER": "&Mutare în celălalt panou",
@@ -832,7 +839,17 @@
       "IDS_MASTERPASSWORD_NOTKEPT": "Parola Master conține o literă care nu poate fi stocată în pagina de coduri a sistemului (de exemplu, o literă dintr-un alt alfabet). Aceasta ar fi stocată sub forma unui semn de întrebare sau a unei litere similare, iar parola ar fi mai slabă decât pare.\\n\\nVă rugăm să alegeți o parolă care să conțină alte litere, cifre sau simboluri.",
       "IDS_MASTERPASSWORD_WEAKOLD": "Parola Master conține o literă care nu poate fi stocată în pagina de coduri a sistemului. Aceasta a fost stocată cu un semn de întrebare sau o literă similară în locul ei, astfel încât parola este mai slabă decât pare.\\n\\nVă rugăm să alegeți o nouă Parolă Master în Configurare > Securitate."
     },
+    "russian": {
+      "IDS_UPDATE_HINT_NOTIFYONLY": "Tandem Commander не обновляется самостоятельно на этом компьютере. Новые версии устанавливает администратор компьютера."
+    },
+    "ukrainian": {
+      "IDS_UPDATE_HINT_NOTIFYONLY": "Tandem Commander не оновлюється самостійно на цьому комп’ютері. Нові версії встановлює адміністратор комп’ютера."
+    },
+    "chinesesimplified": {
+      "IDS_UPDATE_HINT_NOTIFYONLY": "Tandem Commander 不会在此计算机上自行更新。新版本由计算机管理员安装。"
+    },
     "spanish": {
+      "IDS_UPDATE_HINT_NOTIFYONLY": "Tandem Commander no se actualiza por sí mismo en este equipo. Las nuevas versiones las instala el administrador del equipo.",
       "IDS_SHDEL_SETASIDE": "Windows no puede mover estos elementos a la Papelera (sus rutas son demasiado largas para ella, son demasiado grandes para ella o su unidad no tiene Papelera):\\n\\n%s\\n\\n¿Desea eliminarlos de forma permanente? No se podrán recuperar.",
       "IDS_RECYCLE_TOOLONGFILE": "Windows no puede mover este elemento a la Papelera (su ruta es demasiado larga para ella, es demasiado grande para ella o su unidad no tiene Papelera); no se ha eliminado.",
       "IDS_CONFIRM_RECYCLE": "¿Está seguro de querer mover %s a la Papelera?",
@@ -997,6 +1014,9 @@
     ],
     "_feature_431": [
       "Bottom toolbar, Shift layer: F6 = Rename in Place (IDS_BTBTEXTS_S, sixth field). The whole row is pinned so the other eleven labels stay byte-identical; each label abbreviates the language's own menu text of IDS_MENU_FILES_RENAMEINPLACE (cs 'Přejmenovat na místě', sk 'Premenovať na mieste', de 'An Ort und Stelle umbenennen', fr 'Renommer sur place', nl 'Naam ter plaatse veranderen', hu 'Helyben átnevezés', ro 'Redenumire pe loc', es 'Cambiar nombre en el mismo lugar') in the style of the row's other labels and fits the bar's 15 bytes (BOTTOMTB_TEXT_MAX) uncut."
+    ],
+    "_feature_534": [
+      "IDS_UPDATE_HINT_NOTIFYONLY: written by hand in every language (formal, the module's words for computer and administrator). russian, ukrainian and chinesesimplified are off; their files still hold the removed crash reporter's text under the same id 14100, so the pin keeps it from coming back when one is switched on."
     ],
     "_feature_446": [
       "IDS_VIEWERFIND_NOTINCP (viewer Find: not found, the search text holds characters the shown code page cannot hold): the characters are the search text's, not the file's - DeepL wrote 'Die Datei enthält' (de), 'Ce fichier contient' (fr) and 'a „%s” fájl' (hu, the text called a file); fixed to the text ('Der Text', 'Ce texte', 'A szöveg').",

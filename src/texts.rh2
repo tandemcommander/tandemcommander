@@ -2645,6 +2645,7 @@
 #define IDS_UPDATE_DLI_FAILED           14012 // %s = version: the download or its check failed
 // feature 428: the portable edition, free slots of the bundle of 14000
 #define IDS_UPDATE_HINT_PORTABLE_EDITION 14003 // notification hint: how a portable copy is updated
+#define IDS_UPDATE_HINT_NOTIFYONLY      14100 // feature 534, notification hint: updates are left to the computer's administrator
 #define IDS_UPDATE_NOTEST_PORTABLE      14013 // --updatetest refused in the portable edition
 #define IDS_PORTABLE_IMPORTPENDING      14014 // %s = file: Import Configuration in the portable edition, applied at the next start; Yes/No: close now
 #define IDS_PORTABLE_EXPORTHINT         14015 // Export Configuration in the portable edition: how the file is imported

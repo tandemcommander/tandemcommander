@@ -236,7 +236,9 @@ void UpdInstall_OnSettingsChanged()
 //
 
 static BOOL UpdiEligibleKnown = FALSE;
-static BOOL UpdiEligible = FALSE;
+static BOOL UpdiInstalled = FALSE; // installed by the installer (its uninstall entry names the program's folder)
+static BOOL UpdiNotifyOnly = FALSE; // feature 534: ... but its updates are the administrator's
+static BOOL UpdiEligible = FALSE;  // installed and not notify only
 static BOOL UpdiAllUsers = FALSE;
 
 // reads InstallLocation of the uninstall entry under 'root'\'subkey'; TRUE when it names 'folderU8'
@@ -277,6 +279,116 @@ static BOOL UpdiProgramFolderU8(char* buf, int bufSize, WCHAR* exeW, int exeWSiz
     return SalWToU8(folder, -1, buf, bufSize) > 0;
 }
 
+// Feature 534: is the user an administrator - also one whose program is not elevated? The filtered token
+// of such a user keeps the Administrators group (for deny only), a standard user's token has none.
+// FALSE when it cannot be told (the installation then only notifies).
+static BOOL UpdiUserIsAdministrator()
+{
+    BOOL admin = FALSE;
+    HANDLE token = NULL;
+    BYTE sid[SECURITY_MAX_SID_SIZE];
+    DWORD sidSize = sizeof(sid);
+    if (!CreateWellKnownSid(WinBuiltinAdministratorsSid, NULL, sid, &sidSize) ||
+        !NOHANDLES(OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &token)))
+        return FALSE;
+    DWORD size = 0;
+    GetTokenInformation(token, TokenGroups, NULL, 0, &size);
+    TOKEN_GROUPS* groups = size > 0 ? (TOKEN_GROUPS*)malloc(size) : NULL;
+    if (groups != NULL && GetTokenInformation(token, TokenGroups, groups, size, &size))
+    {
+        for (DWORD i = 0; i < groups->GroupCount && !admin; i++)
+            admin = EqualSid(groups->Groups[i].Sid, sid);
+    }
+    free(groups);
+    NOHANDLES(CloseHandle(token));
+    return admin;
+}
+
+// feature 534: Windows that lets several users work at once (SalUpdMultiSessionHost)
+static BOOL UpdiMultiSessionHost()
+{
+    typedef LONG(WINAPI * FRtlGetVersion)(OSVERSIONINFOEXW*);
+    OSVERSIONINFOEXW info;
+    memset(&info, 0, sizeof(info));
+    info.dwOSVersionInfoSize = sizeof(info);
+    HMODULE ntdll = GetModuleHandleW(L"ntdll.dll");
+    FRtlGetVersion getVersion = ntdll != NULL ? (FRtlGetVersion)GetProcAddress(ntdll, "RtlGetVersion") : NULL;
+    if (getVersion == NULL || getVersion(&info) != 0)
+        info.wSuiteMask = 0;
+    DWORD product = 0;
+    if (!GetProductInfo(10, 0, 0, 0, &product))
+        product = 0;
+    return SalUpdMultiSessionHost(info.wSuiteMask, product);
+}
+
+// Feature 534: the one place that decides whether an installation only notifies.
+// - A policy (backlog item policy-update-check-and-install) replaces the default here, in both
+//   directions; the user's stored level never does.
+// - An installation from an MSI never updates itself, whoever uses it: the MSI work must recognise it
+//   here BEFORE the uninstall entry of the installer counts (an old entry can name the same folder).
+//   Until then such a copy has no entry, so it is not eligible.
+static BOOL UpdiDecideNotifyOnly(BOOL installed, BOOL allUsers)
+{
+    BOOL administrator = UpdiUserIsAdministrator();
+    BOOL multiSession = UpdiMultiSessionHost();
+#ifdef _DEBUG
+    // test seam, Debug builds only: "<administrator><multi-session host>", e.g. "00", "11"
+    WCHAR seam[8];
+    if (GetEnvironmentVariableW(L"TC_UPDATE_PROBE_HOST", seam, _countof(seam)) == 2)
+    {
+        administrator = seam[0] == L'1';
+        multiSession = seam[1] == L'1';
+    }
+#endif // _DEBUG
+    BOOL notifyOnly = SalUpdNotifyOnlyDefault(installed, allUsers, administrator, multiSession);
+    TRACE_I("UpdInstall: administrator " << administrator << ", multi-session host " << multiSession
+                                         << ", notify only " << notifyOnly);
+    return notifyOnly;
+}
+
+BOOL UpdInstall_IsNotifyOnly()
+{
+    UpdInstall_IsEligible(NULL); // reads the facts
+    return UpdiNotifyOnly;
+}
+
+// the uninstall entry of the installer that names the program's folder
+static void UpdiReadInstallation(BOOL* installed, BOOL* allUsers)
+{
+    *installed = FALSE;
+    *allUsers = FALSE;
+    char folderU8[8200];
+    WCHAR exeW[2048];
+    if (!UpdiProgramFolderU8(folderU8, sizeof(folderU8), exeW, _countof(exeW)))
+        return;
+#ifdef _DEBUG
+    // test seam, Debug builds only: "ALLUSERS:<key under HKCU>" or "CURRENTUSER:<key under HKCU>"
+    // stands for the uninstall entry, so that a probe can make a build tree "installed"
+    WCHAR seam[600];
+    DWORD seamLen = GetEnvironmentVariableW(L"TC_UPDATE_PROBE_UNINSTALL", seam, _countof(seam));
+    if (seamLen > 0 && seamLen < _countof(seam))
+    {
+        BOOL all = wcsncmp(seam, L"ALLUSERS:", 9) == 0;
+        BOOL cur = wcsncmp(seam, L"CURRENTUSER:", 12) == 0;
+        if ((all || cur) &&
+            UpdiEntryNamesFolder(HKEY_CURRENT_USER, seam + (all ? 9 : 12), 0, folderU8)) // portable: system read (compiled out: UpdInstall_IsEligible is FALSE in TC_PORTABLE)
+        {
+            *installed = TRUE;
+            *allUsers = all;
+        }
+        TRACE_I("UpdInstall: probe seam for the installation, installed " << *installed);
+        return;
+    }
+#endif // _DEBUG
+    if (UpdiEntryNamesFolder(HKEY_LOCAL_MACHINE, UPDINST_UNINSTALL_KEY, KEY_WOW64_64KEY, folderU8))
+    {
+        *installed = TRUE;
+        *allUsers = TRUE;
+    }
+    else if (UpdiEntryNamesFolder(HKEY_CURRENT_USER, UPDINST_UNINSTALL_KEY, 0, folderU8)) // portable: system read (compiled out: UpdInstall_IsEligible is FALSE in TC_PORTABLE)
+        *installed = TRUE;
+}
+
 BOOL UpdInstall_IsEligible(BOOL* allUsers)
 {
 #ifdef TC_PORTABLE
@@ -289,44 +401,11 @@ BOOL UpdInstall_IsEligible(BOOL* allUsers)
     if (!UpdiEligibleKnown)
     {
         UpdiEligibleKnown = TRUE;
-        UpdiEligible = FALSE;
-        char folderU8[8200];
-        WCHAR exeW[2048];
-        if (UpdiProgramFolderU8(folderU8, sizeof(folderU8), exeW, _countof(exeW)))
-        {
-#ifdef _DEBUG
-            // test seam, Debug builds only: "ALLUSERS:<key under HKCU>" or "CURRENTUSER:<key under HKCU>"
-            // stands for the uninstall entry, so that a probe can make a build tree "installed"
-            WCHAR seam[600];
-            DWORD seamLen = GetEnvironmentVariableW(L"TC_UPDATE_PROBE_UNINSTALL", seam, _countof(seam));
-            if (seamLen > 0 && seamLen < _countof(seam))
-            {
-                BOOL all = wcsncmp(seam, L"ALLUSERS:", 9) == 0;
-                BOOL cur = wcsncmp(seam, L"CURRENTUSER:", 12) == 0;
-                if ((all || cur) &&
-                    UpdiEntryNamesFolder(HKEY_CURRENT_USER, seam + (all ? 9 : 12), 0, folderU8)) // portable: system read (compiled out: UpdInstall_IsEligible is FALSE in TC_PORTABLE)
-                {
-                    UpdiEligible = TRUE;
-                    UpdiAllUsers = all;
-                }
-                TRACE_I("UpdInstall: probe seam for the installation, eligible " << UpdiEligible);
-                if (allUsers != NULL)
-                    *allUsers = UpdiAllUsers;
-                return UpdiEligible;
-            }
-#endif // _DEBUG
-            if (UpdiEntryNamesFolder(HKEY_LOCAL_MACHINE, UPDINST_UNINSTALL_KEY, KEY_WOW64_64KEY, folderU8))
-            {
-                UpdiEligible = TRUE;
-                UpdiAllUsers = TRUE;
-            }
-            else if (UpdiEntryNamesFolder(HKEY_CURRENT_USER, UPDINST_UNINSTALL_KEY, 0, folderU8)) // portable: system read (compiled out: UpdInstall_IsEligible is FALSE in TC_PORTABLE)
-            {
-                UpdiEligible = TRUE;
-                UpdiAllUsers = FALSE;
-            }
-        }
-        TRACE_I("UpdInstall: installed by the installer: " << UpdiEligible << ", all users: " << UpdiAllUsers);
+        UpdiReadInstallation(&UpdiInstalled, &UpdiAllUsers);
+        UpdiNotifyOnly = UpdiDecideNotifyOnly(UpdiInstalled, UpdiAllUsers);
+        UpdiEligible = UpdiInstalled && !UpdiNotifyOnly;
+        TRACE_I("UpdInstall: installed by the installer: " << UpdiInstalled << ", all users: " << UpdiAllUsers
+                                                           << ", may update itself: " << UpdiEligible);
     }
     if (allUsers != NULL)
         *allUsers = UpdiAllUsers;
@@ -1735,7 +1814,9 @@ void UpdInstall_OnStartupComplete(HWND mainWindow)
     CSalUpdVersion running;
     UpdateCheck_GetInstalledVersion(&running);
     BOOL eligible = UpdInstall_IsEligible(NULL);
-    CSalUpdStartupArm decision = SalUpdStartupArmDecision(arm, UpdInstall_ArmHonoured(arm), UpdateTestMode, running, eligible);
+    BOOL notifyOnly = UpdInstall_IsNotifyOnly(); // feature 534: nothing is completed or offered, only cleaned up
+    CSalUpdStartupArm decision = notifyOnly ? SalUpdStartupArmNotifyOnly(arm, UpdateTestMode, running)
+                                            : SalUpdStartupArmDecision(arm, UpdInstall_ArmHonoured(arm), UpdateTestMode, running, eligible);
     // round 5: another instance runs or an installer runs (e.g. another instance's Install Now at its
     // elevation prompt) - the arm may be that one's plan
     BOOL alone = !arm.Present || (UpdiLastInstance() && !UpdiInstallerRunning());
@@ -1758,7 +1839,7 @@ void UpdInstall_OnStartupComplete(HWND mainWindow)
     default: // susaGiveUp keeps the arm with its used-up count (review S1); susaNone, susaComplete
         break;
     }
-    if (!eligible)
+    if (!eligible && !notifyOnly)
         return; // review: a copy not installed by the installer leaves the updates folder alone
 
     // leftovers of the updates folder (data-model.md, Files)
@@ -1789,7 +1870,7 @@ void UpdInstall_OnStartupComplete(HWND mainWindow)
                 CSalUpdVersion v;
                 CSalUpdFileKind kind;
                 if (SalUpdParseUpdateFileName(nameA, &v, &kind) &&
-                    !SalUpdKeepUpdateFile(kind, v, running, UpdateTestMode, decision == susaComplete, arm.Version))
+                    !SalUpdKeepUpdateFile(kind, v, running, UpdateTestMode && !notifyOnly, decision == susaComplete, arm.Version))
                 {
                     WCHAR path[UPDINST_MAX_FOLDER + MAX_PATH + 2];
                     if (_snwprintf_s(path, _countof(path), _TRUNCATE, L"%s\\%s", folder, fd.cFileName) >= 0)

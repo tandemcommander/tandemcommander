@@ -23,6 +23,7 @@
 #include "brand.h"    // the brand palette and TCPaintBrandHeader
 #include "updcheck.h" // feature 123: the About dialog shows what is known about a newer version
 #include "upddlg.h"
+#include "updinstall.h" // feature 534: UpdInstall_IsNotifyOnly
 
 #ifdef TC_PORTABLE
 // feature 428: the controls the About box of the portable edition adds at run time, and the
@@ -550,8 +551,9 @@ void CAboutDialog::RefreshUpdateLine()
             version[i] = versionA[i];
         version[i] = 0;
         _snwprintf_s(text, _TRUNCATE, LoadStrW(IDS_UPDATE_ABOUT_NEWER), version);
-        linkText = LoadStrU8(IDS_UPDATE_DOWNLOADLINK);
-        linkCommand = IDC_ABOUT_UPDATECMD; // download the installer of that version
+        // feature 534: no download where the computer's administrator installs the updates
+        linkText = LoadStrU8(UpdInstall_IsNotifyOnly() ? IDS_UPDATE_NOTESLINK : IDS_UPDATE_DOWNLOADLINK);
+        linkCommand = IDC_ABOUT_UPDATECMD; // download the installer of that version / its release notes
         break;
     }
 
@@ -824,14 +826,16 @@ CAboutDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             RefreshUpdateLine();
             return TRUE;
         }
-        if (LOWORD(wParam) == IDC_ABOUT_UPDATECMD) // the link "Download"
+        if (LOWORD(wParam) == IDC_ABOUT_UPDATECMD) // the link "Download" / "Release notes"
         {
             CUpdateState state;
             char url[SALUPD_URL_MAX];
 #ifdef TC_PORTABLE // feature 428 (FR-017): the release page with the portable archive
             if (UpdateCheck_GetKnownState(&state) == suksNewer && SalUpdReleaseNotesUrl(state.Latest, url, sizeof(url)))
 #else
-            if (UpdateCheck_GetKnownState(&state) == suksNewer && SalUpdInstallerUrl(state.Latest, url, sizeof(url)))
+            if (UpdateCheck_GetKnownState(&state) == suksNewer &&
+                (UpdInstall_IsNotifyOnly() ? SalUpdReleaseNotesUrl(state.Latest, url, sizeof(url))
+                                           : SalUpdInstallerUrl(state.Latest, url, sizeof(url))))
 #endif
                 UpdateCheck_OpenUrl(HWindow, url);
             return TRUE;

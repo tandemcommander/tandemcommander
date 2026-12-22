@@ -45,7 +45,7 @@ public static class W534 {
         IntPtr found = IntPtr.Zero; string all = "";
         EnumWindows((h, x) => { uint p; GetWindowThreadProcessId(h, out p);
             var c = new StringBuilder(100); GetClassNameW(h, c, 100);
-            if (Array.IndexOf(pids, p) >= 0 && IsWindowVisible(h) && c.ToString() != "TApplication" && !c.ToString().StartsWith("UAC_") && found == IntPtr.Zero) {
+            if (Array.IndexOf(pids, p) >= 0 && IsWindowVisible(h) && c.ToString() != "TApplication" && !c.ToString().StartsWith("UAC") && found == IntPtr.Zero) {
                 found = h; all = c + "|" + T(h);
                 EnumChildWindows(h, (k, y) => { var t = T(k); if (t != "") all += "|" + t; return true; }, IntPtr.Zero); }
             return true; }, IntPtr.Zero);

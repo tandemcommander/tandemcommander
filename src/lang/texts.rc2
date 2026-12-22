@@ -1904,6 +1904,7 @@ STRINGTABLE
  IDS_UPDATE_DLI_PROGRESS, "Downloading and checking the installer of version %s... %u %%"
  IDS_UPDATE_DLI_FAILED, "The installer of version %s could not be downloaded, or it did not pass the check.\n\nUse Download to get the installer in your web browser."
  IDS_UPDATE_HINT_PORTABLE_EDITION, "This is the portable edition. To update it, download the new portable archive from the release page, unpack it next to this copy and copy the settings folder into the new one."
+ IDS_UPDATE_HINT_NOTIFYONLY, "Tandem Commander does not update itself on this computer. New versions are installed by the computer's administrator."
  IDS_UPDATE_NOTEST_PORTABLE, "The update test (--updatetest) is not available in the portable edition: the portable edition never installs updates."
  IDS_PORTABLE_IMPORTPENDING, "The configuration in this file will be imported the next time Tandem Commander starts (while no other window of this portable copy is open):\n%s\n\nUntil then the current settings stay. Close Tandem Commander now?"
  IDS_PORTABLE_EXPORTHINT, "To use the exported configuration in another portable copy, choose Options > Import Configuration there. An installed Tandem Commander imports it when you open the file (Registry Editor adds it to the registry).\n\nWe recommend to add clearing of the existing configuration directly to the exported file. Otherwise the imported configuration is merged with the current one, which may result in inconsistent settings."

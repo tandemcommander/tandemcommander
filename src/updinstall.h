@@ -43,8 +43,14 @@ void UpdInstall_OnSettingsChanged();
 
 // The installation the running program belongs to: an uninstall entry of the program's AppId
 // whose install location is the program's folder. '*allUsers': HKLM (TRUE) or HKCU (FALSE).
-// Looked up once per session.
+// Looked up once per session. Feature 534: FALSE also for a notify-only installation - this is the
+// gate of every download, plan and installer start.
 BOOL UpdInstall_IsEligible(BOOL* allUsers);
+
+// feature 534: installed by the installer, but updates are left to the computer's administrator (an
+// installation for all users whose user is no administrator, a multi-session host): the program tells
+// about a new version and offers no download
+BOOL UpdInstall_IsNotifyOnly();
 
 // TRUE when Windows reports the current connection as metered (or costs data)
 BOOL UpdInstall_IsMetered();

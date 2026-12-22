@@ -1,0 +1,34 @@
+﻿D1         PASS  fresh 0.9.0: exit 0, installed 0.9.0/0.9.0
+D2         PASS  update to 0.10.0: exit 0, installed 0.10.0/0.10.0
+D3         PASS  silent downgrade: exit 1, installed 0.10.0/0.10.0, window '', log 'Feature 534: refused - version 0.10.0 is installed, this is the older 0.9.0'
+D4         PASS  without /SUPPRESSMSGBOXES: exit 1, installed 0.10.0/0.10.0, window ''
+D5         PASS  same version again: exit 0, installed 0.10.0/0.10.0
+D6 english PASS  exit 1, installed 0.10.0/0.10.0, '#32770|Setup|OK|A newer version of TC534 Probe (0.10.0) is already installed.
+
+Version 0.9.0 cannot be installed over it. To go back to the older version, uninstall TC534 Probe first and then run this installer again.'
+D6 czech   PASS  exit 1, installed 0.10.0/0.10.0, '#32770|Průvodce instalací|OK|Je již nainstalována novější verze programu TC534 Probe (0.10.0).
+
+Verzi 0.9.0 přes ni nelze nainstalovat. Chcete-li se vrátit ke starší verzi, program TC534 Probe nejprve odinstalujte a potom tento instalátor spusťte znovu.'
+D6 dutch   PASS  exit 1, installed 0.10.0/0.10.0, '#32770|Setup|OK|Er is al een nieuwere versie van TC534 Probe (0.10.0) geïnstalleerd.
+
+Versie 0.9.0 kan niet over deze versie worden geïnstalleerd. Als u wilt terugkeren naar de oudere versie, verwijdert u eerst TC534 Probe en start u daarna dit installatieprogramma opnieuw.'
+D6 french  PASS  exit 1, installed 0.10.0/0.10.0, '#32770|Installation|OK|Une version plus récente de TC534 Probe (0.10.0) est déjà installée.
+
+La version 0.9.0 ne peut pas être installée par-dessus. Pour revenir à l'ancienne version, désinstallez d'abord TC534 Probe, puis relancez ce programme d'installation.'
+D6 german  PASS  exit 1, installed 0.10.0/0.10.0, '#32770|Setup|OK|Eine neuere Version von TC534 Probe (0.10.0) ist bereits installiert.
+
+Version 0.9.0 kann nicht darüber installiert werden. Wenn Sie zur älteren Version zurückkehren möchten, deinstallieren Sie zuerst TC534 Probe und starten Sie dann dieses Installationsprogramm erneut.'
+D6 hungarian PASS  exit 1, installed 0.10.0/0.10.0, '#32770|Telepítő|OK|A(z) TC534 Probe újabb verziója (0.10.0) már telepítve van.
+
+A(z) 0.9.0 verzió nem telepíthető fölé. Ha vissza szeretne térni a régebbi verzióhoz, először távolítsa el a(z) TC534 Probe programot, majd futtassa újra ezt a telepítőt.'
+D6 slovak  PASS  exit 1, installed 0.10.0/0.10.0, '#32770|Sprievodca inštaláciou|OK|Už je nainštalovaná novšia verzia programu TC534 Probe (0.10.0).
+
+Verziu 0.9.0 cez ňu nemožno nainštalovať. Ak sa chcete vrátiť k staršej verzii, program TC534 Probe najprv odinštalujte a potom tento inštalátor spustite znova.'
+D6 spanish PASS  exit 1, installed 0.10.0/0.10.0, '#32770|Instalar|OK|Ya está instalada una versión más reciente de TC534 Probe (0.10.0).
+
+La versión 0.9.0 no se puede instalar encima. Si desea volver a la versión anterior, desinstale primero TC534 Probe y, a continuación, ejecute de nuevo este instalador.'
+D6 all     PASS  8 different texts
+D7         PASS  program file gone: exit 0, installed 0.9.0/0.9.0, log 'Feature 534: version 0.10.0 is registered, but its program is gone: C:\Users\pavel\AppData\Local\Programs\TC534 Probe\'
+D8         PASS  after an uninstall: exit 0, installed 0.9.0/0.9.0
+N1         NOT DRIVEN  the same for an installation for all users (needs elevation)
+TOTAL: 0 FAIL

@@ -183,7 +183,12 @@ only GPL files is aggregation. Avoid WiX-extension custom-action DLLs in v1.
 - **The in-app updater must treat an MSI install as managed and never run
   the Inno installer over it** (it identifies the installation only by
   `_is1`; an MSI install over an old Inno entry would be overwritten and the
-  MSI database would no longer describe the files).
+  MSI database would no longer describe the files). Rule of 2026-12-21, for
+  everybody including administrators, and no policy may lift it: recognise the
+  MSI install in `UpdiReadInstallation` / `UpdiDecideNotifyOnly`
+  (`src/updinstall.cpp`) *before* the `_is1` entry counts and return notify
+  only. Without that the notification calls the copy "not installed by the
+  installer" and offers the EXE in the browser.
 - Per-user Inno copies are invisible to a SYSTEM-context MSI: duplicate
   Start-menu entries are expected.
 
@@ -483,9 +488,29 @@ permissions, AppLocker/WDAC).
   + `/ALLUSERS|/CURRENTUSER` (`salupdinstall.h:437-457`), chosen by which
   `_is1` entry names the program folder (`updinstall.cpp:318`); `--updatetest`
   exists in Release builds.
+- **Defaults of managed installations** (feature 534, decision of 2026-12-21;
+  contract `specs/534-managed-update-defaults/contracts/managed-updates.md`):
+
+  | Installation | User | Windows | Self-update |
+  |---|---|---|---|
+  | all users | administrator | one interactive session | the user's level |
+  | all users | not an administrator | one interactive session | **notify only** |
+  | current user | any | one interactive session | the user's level |
+  | any | any | multi-session (RD Session Host, Enterprise multi-session) | **notify only** |
+  | MSI (none exists yet) | any | any | **notify only, always** (§4.3) |
+
+  Notify only = no download, no plan, no installer start, no download link; the
+  user's stored level has no effect. Decided in one place,
+  `UpdiDecideNotifyOnly` (`src/updinstall.cpp`); an administrator's policy
+  overrides the default there in both directions, except for an MSI install.
+- **Downgrade** (534): the Inno installer (`InitializeSetup`) refuses to replace
+  a newer version of the same install mode, silent or not, with exit code 1 and
+  a log line `Feature 534: refused`; going back = uninstall, then install.
+  Installers up to 0.6.1 do not have the check.
 - Switching off is a per-user HKCU value only (`Settings\Update Check`,
   `updcheck.cpp:18-26`, `updinstall.cpp:25`); nothing in HKLM or `Policies`.
-- **In a managed fleet**: a standard user on a per-machine install gets a
+- **In a managed fleet** (the state analysed on 2026-12-13; the first point and the
+  downloads on an RDS host are *done by feature 534*): a standard user on a per-machine install gets a
   download and an *Install Now* that ends in a UAC credential prompt; AppLocker's
   default rules block executables in `%LOCALAPPDATA%`; per-user installs
   drift from the deployed version; on an RDS host every session downloads
@@ -495,7 +520,7 @@ permissions, AppLocker/WDAC).
   per hour per IP fail behind a NAT; authenticating proxies never work.
 - **Recommendations**: an update policy (§6.3 6–7) gating every self-install
   path; notify-only by default for per-machine installs used by a
-  non-administrator and on multi-session hosts; MSI installs never
+  non-administrator and on multi-session hosts (*done by feature 534*); MSI installs never
   self-update; a `SECURITY.md` support policy instead of an ESR branch
   (latest MINOR supported, security/data-loss fixes as PATCH, the previous
   MINOR for 30 days — releases come every ~2 weeks, so an LTS line is not
@@ -632,7 +657,7 @@ Ordered by how likely a corporate security review flags it.
 
 - **Phase 0 — decisions and quick wins** (independent of MSI and GPO):
   the decisions of §13; bzip2 fix and dependency updates; `SECURITY.md`;
-  notify-only updates for non-administrators and multi-session hosts; the
+  notify-only updates for non-administrators and multi-session hosts (*done, 534*); the
   language fallback without a dialog; hardening flags; Inno fixes and a
   deployment guide for today's installer; the certificate-renewal plan.
 - **Phase A — policy foundation** (works for Inno and portable too): reader
@@ -660,7 +685,7 @@ Ordered by how likely a corporate security review flags it.
    offered?
 4. Supported platforms: Windows 11+ only, or also Server 2022/2025 and
    Windows 10 LTSC (constitution IV).
-5. Update default for managed installs (`sulOffer` → notify-only for
+5. *Decided 2026-12-21 (option A), done by features 533 and 534.* Update default for managed installs (`sulOffer` → notify-only for
    non-administrators and multi-session hosts?); MSI installs never
    self-update?; the support window (latest MINOR, or +30 days).
 6. Mark of the Web: propagation as the default behaviour (a security fix in

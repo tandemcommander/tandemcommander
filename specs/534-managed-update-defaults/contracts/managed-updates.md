@@ -1,6 +1,6 @@
 # Contract: managed installations and downgrades
 
-1. The table of `data-model.md` is the default. It is decided in one place, `UpdiFacts()` in `src/updinstall.cpp`.
+1. The table of `data-model.md` is the default. It is decided in one place, `UpdiDecideNotifyOnly()` in `src/updinstall.cpp`.
 2. **Policy** (item `policy-update-check-and-install`): a policy value replaces the default there, in both directions. The user's stored level never does.
 3. **MSI** (items `msi-installer-build`, `msi-inno-coexistence-and-updater`): an MSI installation is notify only for everybody, administrators included. It is recognised before the `_is1` entry is read. No policy may switch self-installing on for it.
 4. Notify only: no download, no plan, no installer start, no download link; the version, "the administrator installs it" and the release notes are shown.

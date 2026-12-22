@@ -492,6 +492,15 @@ Windows asks for an administrator's permission). Only a copy installed by the
 installer updates itself; a copy started from elsewhere only tells you about
 new versions.
 
+Where updates are left to the computer's administrator, the program also only
+tells you about a new version, whatever is chosen above: in an installation for
+all users when your Windows account is not an administrator, and in every
+installation on a Windows that several users work on at the same time (a
+Remote Desktop Session Host, Windows Enterprise multi-session). It then
+downloads no installer and offers none; the notification window and the About
+box open only the release notes, when you click them. To find this out, the
+program asks Windows on your computer; nothing about it is stored or sent.
+
 To turn the check off, clear **Options → Configuration → General → Check for
 a new version of Tandem Commander at start-up**, or the same option in the
 notification window. The program then asks only when you choose the command

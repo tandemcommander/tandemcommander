@@ -124,6 +124,7 @@ protected:
     void DrawArrow(DRAWITEMSTRUCT* dis);
     void ApplyForm(); // feature 420: the buttons and the hint of the form, laid out left to right
     // feature 421: the level choice (stored level; enabled for an installed copy with the check on)
+    void SetDefaultLater(BOOL redraw); // feature 534
     void RefreshLevel();
     // feature 421: the window shows (TRUE) or leaves (FALSE) the download of Download & Install
     void SetDownloading(BOOL on);
@@ -136,6 +137,7 @@ protected:
     CUpdateNoticeForm Form;
     BOOL Eligible;    // feature 421: the copy was installed by the installer
     BOOL DliOffered;  // feature 421: the classic form offers Download & Install
+    BOOL NotifyOnly;  // feature 534: updates are the administrator's, no download is offered
     BOOL Downloading; // feature 421: Download & Install waits for its download
     BOOL LevelPending; // feature 421 review S2: a level stepped to with the closed list waits to be applied
     CBitmap* HeaderBitmap;
@@ -156,6 +158,7 @@ CUpdateNoticeDialog::CUpdateNoticeDialog(HWND parent, const CSalUpdRelease& rele
     Form = form;
     Eligible = FALSE;
     DliOffered = FALSE;
+    NotifyOnly = FALSE;
     Downloading = FALSE;
     LevelPending = FALSE;
     HeaderBitmap = NULL;
@@ -272,6 +275,7 @@ void CUpdateNoticeDialog::ApplyForm()
     // feature 421: what this copy and this release allow
     Eligible = UpdInstall_IsEligible(NULL);
     DliOffered = Form == unfClassic && UpdInstall_DownloadInstallOffered(Release);
+    NotifyOnly = UpdInstall_IsNotifyOnly(); // feature 534
 
     // the texts of the form (the classic form keeps the dialog's own texts, except the hint)
     if (Form == unfOffer)
@@ -283,6 +287,16 @@ void CUpdateNoticeDialog::ApplyForm()
     {
         SetDlgItemTextW(HWindow, IDC_UPDN_DLINSTALL, LoadStrW(IDS_UPDATE_BTN_DLINSTALL));
         SetDlgItemTextW(HWindow, IDC_UPDN_HINT, LoadStrW(IDS_UPDATE_HINT_DLI));
+    }
+    else if (NotifyOnly) // feature 534: the administrator installs it - nothing to download here
+    {
+        SetDlgItemTextW(HWindow, IDC_UPDN_HINT, LoadStrW(IDS_UPDATE_HINT_NOTIFYONLY));
+        HWND download = GetDlgItem(HWindow, IDOK);
+        if (download != NULL)
+        {
+            ShowWindow(download, SW_HIDE);
+            EnableWindow(download, FALSE);
+        }
     }
     else if (!Eligible) // feature 421: say why this copy offers only the browser download
 #ifdef TC_PORTABLE // feature 428: how a portable copy is updated
@@ -303,6 +317,9 @@ void CUpdateNoticeDialog::ApplyForm()
         SendDlgItemMessage(HWindow, IDC_UPDN_DLINSTALL, BM_SETSTYLE, BS_DEFPUSHBUTTON, FALSE);
         SendMessage(HWindow, DM_SETDEFID, IDC_UPDN_DLINSTALL, 0);
     }
+
+    if (NotifyOnly) // feature 534: Remind Me Later is the default
+        SetDefaultLater(FALSE);
 
     // the visible buttons left to right, each at least as wide as in the template and wide enough
     // for its text (translations); the window grows when they do not fit; feature 421: Download &
@@ -428,6 +445,13 @@ void CUpdateNoticeDialog::ApplyForm()
         MapWindowPoints(NULL, HWindow, (POINT*)&ar, 2);
         SetWindowPos(accent, NULL, 0, ar.top, client.right, ar.bottom - ar.top, SWP_NOZORDER | SWP_NOACTIVATE);
     }
+}
+
+void CUpdateNoticeDialog::SetDefaultLater(BOOL redraw)
+{
+    SendDlgItemMessage(HWindow, IDOK, BM_SETSTYLE, BS_PUSHBUTTON, redraw);
+    SendDlgItemMessage(HWindow, IDCANCEL, BM_SETSTYLE, BS_DEFPUSHBUTTON, redraw);
+    SendMessage(HWindow, DM_SETDEFID, IDCANCEL, 0);
 }
 
 void CUpdateNoticeDialog::RefreshLevel()
@@ -618,6 +642,8 @@ CUpdateNoticeDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             if (UpdInstall_IsInstallRequested(Release.Version))
                 SetDownloading(TRUE);
         }
+        if (NotifyOnly) // feature 534: again after the base initialisation, as above
+            SetDefaultLater(TRUE);
         // TRUE lets the dialog manager give the keyboard focus to the first control - and with it
         // the activation, even for a window that is not visible yet. A notification that arrives
         // while the user works must take neither (contracts/ui.md, "Showing").
@@ -732,6 +758,8 @@ CUpdateNoticeDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         {
         case IDOK: // Download: the installer of the new version, in the default browser
         {
+            if (NotifyOnly) // feature 534: the button is hidden; no other way may start it
+                return TRUE;
             if (Form != unfClassic) // feature 420: Install Now - the installer closes the program
             {
                 // round 5 NOTE: InstallNow may show a message box, and while it is up this window can be

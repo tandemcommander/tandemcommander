@@ -67,6 +67,17 @@ Name: "hungarian"; MessagesFile: "compiler:Languages\Hungarian.isl"
 Name: "slovak"; MessagesFile: "compiler:Languages\Slovak.isl"
 Name: "spanish"; MessagesFile: "compiler:Languages\Spanish.isl"
 
+[CustomMessages]
+; Feature 534: %1 = the installed version, %2 = the version of this installer
+english.NewerVersionInstalled=A newer version of {#MyAppName} (%1) is already installed.%n%nVersion %2 cannot be installed over it. To go back to the older version, uninstall {#MyAppName} first and then run this installer again.
+czech.NewerVersionInstalled=Je již nainstalována novější verze programu {#MyAppName} (%1).%n%nVerzi %2 přes ni nelze nainstalovat. Chcete-li se vrátit ke starší verzi, program {#MyAppName} nejprve odinstalujte a potom tento instalátor spusťte znovu.
+dutch.NewerVersionInstalled=Er is al een nieuwere versie van {#MyAppName} (%1) geïnstalleerd.%n%nVersie %2 kan niet over deze versie worden geïnstalleerd. Als u wilt terugkeren naar de oudere versie, verwijdert u eerst {#MyAppName} en start u daarna dit installatieprogramma opnieuw.
+french.NewerVersionInstalled=Une version plus récente de {#MyAppName} (%1) est déjà installée.%n%nLa version %2 ne peut pas être installée par-dessus. Pour revenir à l'ancienne version, désinstallez d'abord {#MyAppName}, puis relancez ce programme d'installation.
+german.NewerVersionInstalled=Eine neuere Version von {#MyAppName} (%1) ist bereits installiert.%n%nVersion %2 kann nicht darüber installiert werden. Wenn Sie zur älteren Version zurückkehren möchten, deinstallieren Sie zuerst {#MyAppName} und starten Sie dann dieses Installationsprogramm erneut.
+hungarian.NewerVersionInstalled=A(z) {#MyAppName} újabb verziója (%1) már telepítve van.%n%nA(z) %2 verzió nem telepíthető fölé. Ha vissza szeretne térni a régebbi verzióhoz, először távolítsa el a(z) {#MyAppName} programot, majd futtassa újra ezt a telepítőt.
+slovak.NewerVersionInstalled=Už je nainštalovaná novšia verzia programu {#MyAppName} (%1).%n%nVerziu %2 cez ňu nemožno nainštalovať. Ak sa chcete vrátiť k staršej verzii, program {#MyAppName} najprv odinštalujte a potom tento inštalátor spustite znova.
+spanish.NewerVersionInstalled=Ya está instalada una versión más reciente de {#MyAppName} (%1).%n%nLa versión %2 no se puede instalar encima. Si desea volver a la versión anterior, desinstale primero {#MyAppName} y, a continuación, ejecute de nuevo este instalador.
+
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
 
@@ -176,6 +187,43 @@ begin
     Log('Feature 087: removed the obsolete 7zip plug-in helper: ' + FileName)
   else
     Log('Feature 087: the obsolete 7zip plug-in helper could not be deleted and was left behind: ' + FileName);
+end;
+
+{ Feature 534: an older version never replaces a newer one - the user (or a
+  deployment) uninstalls first. Checked before anything is changed; False ends
+  Setup with exit code 1. The entry read is the one of this run's install mode
+  (HKA): an installation for all users and a per-user one are separate copies.
+  An entry whose program is gone is no downgrade - its uninstaller may be gone
+  too, so refusing would leave no way out - and neither is a version that is not
+  a number. A silent run shows nothing, also without /SUPPRESSMSGBOXES: nobody
+  would close the message of an unattended deployment. The reason is in the log. }
+function InitializeSetup: Boolean;
+var
+  Key, Installed, Folder: String;
+  InstalledVersion, ThisVersion: Int64;
+begin
+  Result := True;
+  Key := ExpandConstant('Software\Microsoft\Windows\CurrentVersion\Uninstall\{#emit SetupSetting("AppId")}_is1');
+  if not RegQueryStringValue(HKA, Key, 'DisplayVersion', Installed) then
+    exit;
+  if not StrToVersion(Installed, InstalledVersion) or
+     not StrToVersion('{#MyAppVersion}', ThisVersion) then
+  begin
+    Log('Feature 534: the installed version cannot be compared: ' + Installed);
+    exit;
+  end;
+  if ComparePackedVersion(InstalledVersion, ThisVersion) <= 0 then
+    exit;
+  if RegQueryStringValue(HKA, Key, 'InstallLocation', Folder) and (Folder <> '') and
+     not FileExists(AddBackslash(Folder) + '{#MyAppExeName}') then
+  begin
+    Log('Feature 534: version ' + Installed + ' is registered, but its program is gone: ' + Folder);
+    exit;
+  end;
+  Log('Feature 534: refused - version ' + Installed + ' is installed, this is the older {#MyAppVersion}');
+  if not WizardSilent then
+    MsgBox(FmtMessage(CustomMessage('NewerVersionInstalled'), [Installed, '{#MyAppVersion}']), mbCriticalError, MB_OK);
+  Result := False;
 end;
 
 procedure CurStepChanged(CurStep: TSetupStep);

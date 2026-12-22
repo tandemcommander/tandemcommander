@@ -7,7 +7,7 @@ area: enterprise
 source: manual
 who: agent
 created: 2026-12-13
-updated: 2026-12-13
+updated: 2026-12-22
 verified: -
 effort: L
 feature: -
@@ -37,3 +37,4 @@ Payload `setup/tandemcommander.iss:74-89`; release asset names `tools/release/re
 - 2026-12-13 — created (source manual)
 - 2026-12-13 — depends-on restored: recorded as related by mistake at creation (feature 470)
 - 2026-12-13 — moved to Next
+- 2026-12-22 — feature 534: the default and the rules for a policy and an MSI install are in specs/534-managed-update-defaults/contracts/managed-updates.md; decided in UpdiDecideNotifyOnly (src/updinstall.cpp)

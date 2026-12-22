@@ -11016,6 +11016,31 @@ static void TestAutoUpdate420()
     CHECK(!SalUpdLevelChoiceEnabled(TRUE, FALSE)); // an unpacked copy: only notifies
     CHECK(!SalUpdLevelChoiceEnabled(FALSE, TRUE));
     CHECK(!SalUpdLevelChoiceEnabled(FALSE, FALSE));
+    // feature 534: a managed installation only notifies (specs/534-managed-update-defaults/data-model.md)
+    CHECK(!SalUpdNotifyOnlyDefault(FALSE, FALSE, FALSE, TRUE)); // not installed: it cannot update itself anyway
+    CHECK(!SalUpdNotifyOnlyDefault(TRUE, TRUE, TRUE, FALSE));   // all users, an administrator
+    CHECK(SalUpdNotifyOnlyDefault(TRUE, TRUE, FALSE, FALSE));   // all users, a standard user
+    CHECK(!SalUpdNotifyOnlyDefault(TRUE, FALSE, FALSE, FALSE)); // the user's own installation
+    CHECK(!SalUpdNotifyOnlyDefault(TRUE, FALSE, TRUE, FALSE));
+    CHECK(SalUpdNotifyOnlyDefault(TRUE, TRUE, TRUE, TRUE) && SalUpdNotifyOnlyDefault(TRUE, TRUE, FALSE, TRUE) &&
+          SalUpdNotifyOnlyDefault(TRUE, FALSE, TRUE, TRUE) && SalUpdNotifyOnlyDefault(TRUE, FALSE, FALSE, TRUE));
+    CHECK(SALUPD_SUITE_TERMINAL == VER_SUITE_TERMINAL && SALUPD_SUITE_SINGLEUSERTS == VER_SUITE_SINGLEUSERTS);
+    CHECK(!SalUpdMultiSessionHost(0x0110, 48)); // Windows 11 Pro (measured)
+    CHECK(SalUpdMultiSessionHost(0x0010, 7));   // a server with the Session Host role
+    CHECK(!SalUpdMultiSessionHost(0x0110, 7));  // a server with the administrative sessions only
+    CHECK(SalUpdMultiSessionHost(0x0110, 0xAF)); // Windows Enterprise multi-session
+    CHECK(!SalUpdMultiSessionHost(0, 0));       // unknown
+    CSalUpdArm managed;
+    memset(&managed, 0, sizeof(managed));
+    CHECK(SalUpdStartupArmNotifyOnly(managed, FALSE, v020) == susaNone);
+    managed.Present = TRUE;
+    managed.Version = v021;
+    managed.Source = SALUPD_ARM_USER;
+    CHECK(SalUpdStartupArmNotifyOnly(managed, FALSE, v020) == susaNone); // never completed
+    CHECK(SalUpdStartupArmNotifyOnly(managed, FALSE, v021) == susaDone);
+    managed.Test = TRUE;
+    CHECK(SalUpdStartupArmNotifyOnly(managed, FALSE, v020) == susaDropAll);
+    CHECK(SalUpdStartupArmNotifyOnly(managed, TRUE, v020) == susaNone);
     CSalUpdRelease full = Upd420Parse("\"url\":\"" UPD420_API_7 "\",\"digest\":\"sha256:" UPD420_HEX "\",", &ok);
     CHECK(SalUpdAfterCheck(sulOffer, TRUE, TRUE, FALSE, full) == suacDownload);
     CHECK(SalUpdAfterCheck(sulAutomatic, TRUE, TRUE, FALSE, full) == suacDownload);

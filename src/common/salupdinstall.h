@@ -64,6 +64,32 @@ inline BOOL SalUpdLevelChoiceEnabled(BOOL checkOn, BOOL eligible) { return check
 
 //
 // ****************************************************************************
+// Feature 534: a managed installation only notifies
+// (specs/534-managed-update-defaults/contracts/managed-updates.md)
+//
+
+#define SALUPD_SUITE_TERMINAL 0x0010      // VER_SUITE_TERMINAL
+#define SALUPD_SUITE_SINGLEUSERTS 0x0100  // VER_SUITE_SINGLEUSERTS
+#define SALUPD_PRODUCT_SERVERRDSH 0x00AF  // PRODUCT_SERVERRDSH, Windows Enterprise multi-session
+
+// does this Windows let several users work at once (Remote Desktop Session Host, Windows Enterprise
+// multi-session)? Remote Desktop with one session, or only the administrative ones, sets both suite bits
+inline BOOL SalUpdMultiSessionHost(DWORD suiteMask, DWORD productType)
+{
+    return productType == SALUPD_PRODUCT_SERVERRDSH ||
+           ((suiteMask & SALUPD_SUITE_TERMINAL) != 0 && (suiteMask & SALUPD_SUITE_SINGLEUSERTS) == 0);
+}
+
+// The default: an installation for all users whose user is no administrator (cannot confirm the
+// elevation), and every installation on a multi-session host, never download or install an update -
+// whatever level is stored. A copy not installed by the installer cannot anyway (feature 421).
+inline BOOL SalUpdNotifyOnlyDefault(BOOL installed, BOOL allUsers, BOOL administrator, BOOL multiSession)
+{
+    return installed && (multiSession || (allUsers && !administrator));
+}
+
+//
+// ****************************************************************************
 // After a check: download or only notify?
 //
 
@@ -554,6 +580,18 @@ inline CSalUpdStartupArm SalUpdStartupArmDecision(const CSalUpdArm& arm, BOOL ho
     if (arm.Launches > arm.ConfirmedAt)
         return susaOffer; // started since the user's last confirmation and not installed: the user decides
     return susaComplete;   // never started since it was planned (or confirmed): installed now
+}
+
+// Feature 534: the start-up decision in a notify-only installation. Nothing is completed or offered; a
+// plan made before is forgotten with its installer once the running version reached it (or it was a
+// test's). One for a newer version stays, inert: it can belong to the same user's own installation.
+inline CSalUpdStartupArm SalUpdStartupArmNotifyOnly(const CSalUpdArm& arm, BOOL testMode, const CSalUpdVersion& running)
+{
+    if (!arm.Present)
+        return susaNone;
+    if (arm.Test)
+        return testMode ? susaNone : susaDropAll;
+    return SalUpdVersionCompare(running, arm.Version) >= 0 ? susaDone : susaNone;
 }
 
 // Review S1: the form a downloaded and verified installer is shown in at the automatic level - an arm

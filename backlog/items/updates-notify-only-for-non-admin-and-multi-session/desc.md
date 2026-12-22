@@ -7,7 +7,7 @@ area: enterprise
 source: manual
 who: agent
 created: 2026-12-13
-updated: 2026-12-13
+updated: 2026-12-22
 verified: -
 effort: S
 feature: -
@@ -37,3 +37,4 @@ Without any policy: a per-machine install used by a non-administrator, or any in
 - 2026-12-13 — created (source manual)
 - 2026-12-13 — depends-on restored: recorded as related by mistake at creation (feature 470)
 - 2026-12-13 — moved to Next
+- 2026-12-22 — feature 534 did what this item expects (notify only for both conditions, probe notify534_probe.ps1); its run or the maintainer closes it
