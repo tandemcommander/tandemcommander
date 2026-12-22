@@ -4033,14 +4033,15 @@ BOOL CMainWindow::LoadConfig(BOOL importingOldConfig, const CCommandLineParams* 
             //               &Configuration.LastTipOfTheDay, sizeof(DWORD));
             GetValue(actKey, CONFIG_INFOLINECONTENT_REG, REG_SZ,
                      Configuration.InfoLineContent, 200);
-            GetValue(actKey, CONFIG_IFPATHISINACCESSIBLEGOTO_REG, REG_SZ,
-                     Configuration.IfPathIsInaccessibleGoTo, MAX_PATH);
+            GetValue(actKey, CONFIG_IFPATHISINACCESSIBLEGOTO_REG, REG_SZ, // feature 524: whole (was MAX_PATH)
+                     Configuration.IfPathIsInaccessibleGoTo, SAL_MAX_PATH_UTF8);
             if (!GetValue(actKey, CONFIG_IFPATHISINACCESSIBLEGOTOISMYDOCS_REG, REG_DWORD,
                           &Configuration.IfPathIsInaccessibleGoToIsMyDocs, sizeof(DWORD)))
             {
-                char path[MAX_PATH];
-                GetIfPathIsInaccessibleGoTo(path, TRUE);
-                if (SalPathEqualOrdinalCI(path, Configuration.IfPathIsInaccessibleGoTo)) // user wants to go to My Documents
+                CSalMaxPathBuffer path; // feature 524: Documents whole
+                if (path.Get() != NULL)
+                    GetIfPathIsInaccessibleGoTo(path, path.Size(), TRUE);
+                if (path.Get() != NULL && SalPathEqualOrdinalCI(path, Configuration.IfPathIsInaccessibleGoTo)) // user wants to go to My Documents
                 {
                     Configuration.IfPathIsInaccessibleGoToIsMyDocs = TRUE;
                     Configuration.IfPathIsInaccessibleGoTo[0] = 0;

@@ -283,7 +283,9 @@ struct CConfiguration
     CMaskGroup CompareIgnoreDirsMasks;
 
     BOOL IfPathIsInaccessibleGoToIsMyDocs;   // TRUE = ignore IfPathIsInaccessibleGoTo and fetch Documents from the system directly
-    char IfPathIsInaccessibleGoTo[MAX_PATH]; // path used when the current one becomes inaccessible (network outage, media removed from the removable drive, ...)
+    // path used when the current one becomes inaccessible (network outage, media removed from the
+    // removable drive, ...); feature 524: a path of any length Windows takes (was MAX_PATH bytes)
+    char IfPathIsInaccessibleGoTo[SAL_MAX_PATH_UTF8];
 
     DWORD LastUsedSpeedLimit; // remembers the last used speed limit (users often repeat one number)
 

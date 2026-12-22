@@ -1862,9 +1862,10 @@ CCfgPageDrives::CCfgPageDrives(BOOL focusIfPathIsInaccessibleGoTo)
 
 void CCfgPageDrives::Validate(CTransferInfo& ti)
 {
-    // feature 251: an edited path that does not fit is refused, never stored cut
+    // feature 251: an edited path that does not fit is refused, never stored cut; feature 524: a path
+    // of any length Windows takes (the field holds SAL_MAX_PATH_W - 1 units; was MAX_PATH bytes)
     if (IfPathIsInaccessibleGoToChanged)
-        DlgItemTextFitsU8(HWindow, IDE_DRVSPEC_ONERRGOTO, &ti, MAX_PATH);
+        DlgItemTextFitsU8(HWindow, IDE_DRVSPEC_ONERRGOTO, &ti, SAL_MAX_PATH_UTF8);
 }
 
 void CCfgPageDrives::Transfer(CTransferInfo& ti)
@@ -1880,20 +1881,30 @@ void CCfgPageDrives::Transfer(CTransferInfo& ti)
     ti.CheckBox(IDC_DRVSPEC_REMOTEMON, Configuration.DrvSpecRemoteMon);
     ti.CheckBox(IDC_DRVSPEC_REMOTESIMPLE, Configuration.DrvSpecRemoteSimple);
     ti.CheckBox(IDC_DRVSPEC_REMOTEACT, Configuration.DrvSpecRemoteDoNotRefreshOnAct);
-    char path[MAX_PATH];
-    char newPath[MAX_PATH];
+    // feature 524: the rescue path whole (Documents or a configured path; were MAX_PATH bytes)
+    CSalMaxPathBuffer pathBuf, newPathBuf;
+    char* path = pathBuf.Get();
+    char* newPath = newPathBuf.Get();
+    if (path == NULL || newPath == NULL)
+    {
+        if (ti.Type != ttDataToWindow && IfPathIsInaccessibleGoToChanged)
+            ti.ErrorOn(IDE_DRVSPEC_ONERRGOTO); // not stored: low memory (never a cut or empty value)
+        return;
+    }
     if (ti.Type == ttDataToWindow)
     {
-        GetIfPathIsInaccessibleGoTo(path);
-        ti.EditLine(IDE_DRVSPEC_ONERRGOTO, path, MAX_PATH);
+        GetIfPathIsInaccessibleGoTo(path, pathBuf.Size());
+        ti.EditLine(IDE_DRVSPEC_ONERRGOTO, path, pathBuf.Size());
+        // EditLine limits the field to the buffer's bytes as units: a path as Windows counts it
+        SendDlgItemMessageW(HWindow, IDE_DRVSPEC_ONERRGOTO, EM_LIMITTEXT, SAL_MAX_PATH_W - 1, 0);
         IfPathIsInaccessibleGoToChanged = FALSE;
     }
     else
     {
         if (IfPathIsInaccessibleGoToChanged) // change only if the user actually edited the path
         {
-            ti.EditLine(IDE_DRVSPEC_ONERRGOTO, newPath, MAX_PATH);
-            GetIfPathIsInaccessibleGoTo(path, TRUE);
+            ti.EditLine(IDE_DRVSPEC_ONERRGOTO, newPath, newPathBuf.Size());
+            GetIfPathIsInaccessibleGoTo(path, pathBuf.Size(), TRUE);
             if (SalPathEqualOrdinalCI(path, newPath)) // user wants to go to My Documents
             {
                 Configuration.IfPathIsInaccessibleGoToIsMyDocs = TRUE;
@@ -1902,7 +1913,7 @@ void CCfgPageDrives::Transfer(CTransferInfo& ti)
             else
             {
                 Configuration.IfPathIsInaccessibleGoToIsMyDocs = FALSE;
-                lstrcpyn(Configuration.IfPathIsInaccessibleGoTo, newPath, MAX_PATH);
+                lstrcpyn(Configuration.IfPathIsInaccessibleGoTo, newPath, SAL_MAX_PATH_UTF8); // fits: Validate
             }
         }
     }
@@ -1930,12 +1941,16 @@ CCfgPageDrives::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     {
         if (LOWORD(wParam) == IDB_BROWSECOMMAND)
         {
-            if (!DlgItemTextFitsU8(HWindow, IDE_DRVSPEC_ONERRGOTO, NULL, MAX_PATH)) // feature 251: never browse from a cut path
+            if (!DlgItemTextFitsU8(HWindow, IDE_DRVSPEC_ONERRGOTO, NULL, SAL_MAX_PATH_UTF8)) // feature 251: never browse from a cut path
                 return 0;
-            char path[MAX_PATH];
-            SalGetDlgItemTextU8(HWindow, IDE_DRVSPEC_ONERRGOTO, path, MAX_PATH); // path is UTF-8 (feature 010)
+            // feature 524: the path whole, the picked folder at any length (were MAX_PATH bytes)
+            CSalMaxPathBuffer pathBuf;
+            char* path = pathBuf.Get();
+            if (path == NULL)
+                return 0;
+            SalGetDlgItemTextU8(HWindow, IDE_DRVSPEC_ONERRGOTO, path, pathBuf.Size()); // path is UTF-8 (feature 010)
             if (GetTargetDirectory(HWindow, HWindow, LoadStrU8(IDS_BROWSEONERRGOTOTITLE),
-                                   LoadStrU8(IDS_BROWSEONERRGOTOTEXT), path, FALSE, path))
+                                   LoadStrU8(IDS_BROWSEONERRGOTOTEXT), path, FALSE, path, pathBuf.Size()))
             {
                 SalSetDlgItemTextU8(HWindow, IDE_DRVSPEC_ONERRGOTO, path);
             }

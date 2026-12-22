@@ -63,9 +63,9 @@
 
 ## Phase 9: User Story 7 - Rescue path (P3)
 
-- [ ] T025 [US7] `src/cfgdlg.h`, `src/salamdr6.cpp`, `src/consts.h`: heap `IfPathIsInaccessibleGoTo`, `GetIfPathIsInaccessibleGoTo(path, size)`
-- [ ] T026 [US7] Callers `src/fileswn2.cpp`, `src/dialogs5.cpp`, `src/mainwnd2.cpp` (load/save), `src/zip.cpp` (plug-in value per research R7)
-- [ ] T027 [US7] Probe rows RESCUE-* (feature 386's route) in `probe/pr524_probe.ps1`
+- [X] T025 [US7] `src/cfgdlg.h`, `src/salamdr6.cpp`, `src/consts.h`: heap `IfPathIsInaccessibleGoTo`, `GetIfPathIsInaccessibleGoTo(path, size)`
+- [X] T026 [US7] Callers `src/fileswn2.cpp`, `src/dialogs5.cpp`, `src/mainwnd2.cpp` (load/save), `src/zip.cpp` (plug-in value per research R7)
+- [X] T027 [US7] Probe rows RESCUE-* (feature 386's route) in `probe/pr524_probe.ps1`
 
 ## Phase 10: User Story 8 - Shared list edit / archiver auto-configuration (P3)
 

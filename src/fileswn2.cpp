@@ -774,8 +774,12 @@ BOOL CFilesWindow::ChangeToRescuePathOrFixedDrive(HWND parent, BOOL* noChange, B
     CALL_STACK_MESSAGE4("CFilesWindow::ChangeToRescuePathOrFixedDrive(, , %d, %d, %d,)",
                         refreshListBox, canForce, tryCloseReason);
     BOOL noChangeUsed = FALSE;
-    char ifPathIsInaccessibleGoTo[MAX_PATH];
-    GetIfPathIsInaccessibleGoTo(ifPathIsInaccessibleGoTo);
+    // feature 524: the rescue path whole (was MAX_PATH bytes: a longer Documents gave the drive root)
+    CSalMaxPathBuffer ifPathIsInaccessibleGoToBuf;
+    char* ifPathIsInaccessibleGoTo = ifPathIsInaccessibleGoToBuf.Get();
+    if (ifPathIsInaccessibleGoTo == NULL)
+        return ChangeToFixedDrive(parent, noChange, refreshListBox, canForce, failReason, tryCloseReason);
+    GetIfPathIsInaccessibleGoTo(ifPathIsInaccessibleGoTo, ifPathIsInaccessibleGoToBuf.Size());
     if (ifPathIsInaccessibleGoTo[0] == '\\' && ifPathIsInaccessibleGoTo[1] == '\\' ||
         ifPathIsInaccessibleGoTo[0] != 0 && ifPathIsInaccessibleGoTo[1] == ':')
     {
@@ -2046,9 +2050,13 @@ BOOL CFilesWindow::ChangePathToDisk(HWND parent, const char* path, int suggested
     BOOL fixedDrive = FALSE;
     BOOL canTryUserRescuePath = FALSE; // allows using Configuration.IfPathIsInaccessibleGoTo right before the fixed-drive path
     BOOL openIfPathIsInaccessibleGoToCfg = FALSE;
-    char ifPathIsInaccessibleGoTo[MAX_PATH];
-    GetIfPathIsInaccessibleGoTo(ifPathIsInaccessibleGoTo);
-    if ((ifPathIsInaccessibleGoTo[0] == '\\' && ifPathIsInaccessibleGoTo[1] == '\\' ||
+    // feature 524: the rescue path whole (was MAX_PATH bytes); without memory it is not tried
+    CSalMaxPathBuffer ifPathIsInaccessibleGoToBuf;
+    char* ifPathIsInaccessibleGoTo = ifPathIsInaccessibleGoToBuf.Get();
+    if (ifPathIsInaccessibleGoTo != NULL)
+        GetIfPathIsInaccessibleGoTo(ifPathIsInaccessibleGoTo, ifPathIsInaccessibleGoToBuf.Size());
+    if (ifPathIsInaccessibleGoTo != NULL &&
+        (ifPathIsInaccessibleGoTo[0] == '\\' && ifPathIsInaccessibleGoTo[1] == '\\' ||
          ifPathIsInaccessibleGoTo[0] != 0 && ifPathIsInaccessibleGoTo[1] == ':') &&
         !SalPathEqualOrdinalCI(path, ifPathIsInaccessibleGoTo))
     {
@@ -2180,7 +2188,7 @@ BOOL CFilesWindow::ChangePathToDisk(HWND parent, const char* path, int suggested
                         canTryUserRescuePath = FALSE; // we won't try it more than once
                         openIfPathIsInaccessibleGoToCfg = TRUE;
                         fixedDrive = FALSE; // we'll allow switching to a fixed-drive (perhaps it was tried already but the user path had priority)
-                        GetIfPathIsInaccessibleGoTo(changedPath);
+                        GetIfPathIsInaccessibleGoTo(changedPath, SAL_MAX_PATH_UTF8);
                         shorterPathWarning = TRUE; // we want to see errors for the "rescue" path
                         change = TRUE;
                     }
@@ -2257,11 +2265,11 @@ BOOL CFilesWindow::ChangePathToDisk(HWND parent, const char* path, int suggested
                         RefreshListBox(0, -1, -1, FALSE, FALSE);
                     }
                     // we report the error that caused the path to be shortened
-                    char errBuf[2 * MAX_PATH + 100];
-                    _snprintf_s(errBuf, _TRUNCATE, LoadStrU8(IDS_PATHERRORFORMAT), // path may exceed the buffer (long paths, feature 010)
-                                openIfPathIsInaccessibleGoToCfg ? ifPathIsInaccessibleGoTo : path,
-                                GetErrorText(lastErr));
-                    SalMessageBox(parent, errBuf, LoadStr(IDS_ERRORCHANGINGDIR),
+                    // feature 524: the message holds the path whole (2 * MAX_PATH + 100 bytes cut it)
+                    const char* shownPath = openIfPathIsInaccessibleGoToCfg ? ifPathIsInaccessibleGoTo : path;
+                    CSalHeapString errBuf;
+                    errBuf.Printf(LoadStrU8(IDS_PATHERRORFORMAT), shownPath, GetErrorText(lastErr));
+                    SalMessageBox(parent, errBuf.Size() > 0 ? errBuf.Get() : shownPath, LoadStr(IDS_ERRORCHANGINGDIR),
                                   MB_OK | MB_ICONEXCLAMATION);
                     if (openIfPathIsInaccessibleGoToCfg)
                         OpenCfgToChangeIfPathIsInaccessibleGoTo = TRUE;

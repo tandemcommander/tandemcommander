@@ -268,3 +268,27 @@ Every END row PASS (no crash, no report); registry restored identical every run.
   removes the folders made during its own run at the end.
 - Owed to a person (release checklist): Copy Selected To with the real folder picker into a folder
   longer than 259 units.
+
+### T025-T027 - US7 the rescue path ("If the path is inaccessible, go to")
+
+- `src/cfgdlg.h`: `Configuration.IfPathIsInaccessibleGoTo` is `SAL_MAX_PATH_UTF8` bytes (was MAX_PATH).
+  R7 said a heap string; a member array of the one global `Configuration` has the same effect (the
+  structure is never copied - `CommandShellProgram[SAL_MAX_PATH_UTF8]` is the precedent) with less code.
+- `src/salamdr6.cpp` / `src/consts.h`: `GetIfPathIsInaccessibleGoTo(path, pathSize, forceIsMyDocs)`;
+  Documents or the configured path whole; one that does not fit `pathSize` gives the Windows drive root
+  (feature 386's rule), never a cut path. Every caller passes its size; the one call with `TRUE` as its
+  second argument (the settings page) was changed by hand (it would have compiled as a size of 1).
+- `src/fileswn2.cpp`: both rescue routes hold the path whole (`CSalMaxPathBuffer`); the "path shortened"
+  message is built on the heap (2 x MAX_PATH + 100 bytes cut it).
+- `src/dialogs5.cpp` (Configuration > Drives): the field shows the path whole and takes 32,766 units;
+  Browse starts from and returns a folder of any length (`GetTargetDirectory` with the buffer's size).
+- `src/mainwnd2.cpp`: the stored value is loaded whole (a longer one was read as empty and saved over the
+  stored one); `src/bugreprt.cpp`: the bug report writes the path on its own line (was `sprintf` into
+  1,024 bytes - an overrun now that the value can be longer).
+- `src/zip.cpp` `SALCFG_IFPATHISINACCESSIBLEGOTO`: the plug-in interface stays MAX_PATH bytes; a longer
+  rescue path gives the Windows drive root there (R7; nothing cut).
+- Probe `-Only RESCUE` (hidden desktop): new build 10 PASS / 0 FAIL; main (with the seam) 5 FAIL:
+  RESCUE-LONG (Documents of 240 units / 640 bytes: main `C:\`), RESCUE-CFG300 (a configured 300-unit path:
+  main `C:\`), RESCUE-CFG300-SAVE (main stored an empty value - the user's path lost), RESCUE-PAGE-SHOWN
+  (main: an empty field), RESCUE-PAGE-TYPED (400 units typed: main refused, nothing stored). Registry
+  restored identical every time.

@@ -1387,8 +1387,10 @@ void CCallStack::PrintBugReport(EXCEPTION_POINTERS* Exception, DWORD ThreadID, D
         PrintLine(param, buf, TRUE);
         sprintf(buf, "AutoSave = %d", Configuration.AutoSave);
         PrintLine(param, buf, TRUE);
-        sprintf(buf, "IfPathIsInaccessibleGoTo (isMyDocs = %d) = %s", Configuration.IfPathIsInaccessibleGoToIsMyDocs, Configuration.IfPathIsInaccessibleGoTo);
+        // feature 524: the path may be longer than 'buf' - written on its own line, whole
+        sprintf(buf, "IfPathIsInaccessibleGoTo (isMyDocs = %d) =", Configuration.IfPathIsInaccessibleGoToIsMyDocs);
         PrintLine(param, buf, TRUE);
+        PrintLine(param, Configuration.IfPathIsInaccessibleGoTo, TRUE);
         sprintf(buf, "NoDrives = 0x%08X", SystemPolicies.GetNoDrives());
         PrintLine(param, buf, TRUE);
         sprintf(buf, "NoFind = %u", SystemPolicies.GetNoFind());

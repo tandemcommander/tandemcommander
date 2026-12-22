@@ -1814,25 +1814,27 @@ BOOL SafeGetOpenFileNameW(LPOPENFILENAMEW lpofn)
     return ret;
 }
 
-void GetIfPathIsInaccessibleGoTo(char* path, BOOL forceIsMyDocs)
+void GetIfPathIsInaccessibleGoTo(char* path, int pathSize, BOOL forceIsMyDocs)
 {
+    // feature 386: a Documents path that does not fit is refused (it used to be cut = another
+    // folder); the rescue path then takes the Windows drive root. Feature 524: 'pathSize' - the core
+    // holds Documents and a configured path whole; only a plug-in's MAX_PATH (the interface) is less
+    BOOL fits;
     if (forceIsMyDocs || Configuration.IfPathIsInaccessibleGoToIsMyDocs)
-    {
-        // feature 386: a Documents path that does not fit MAX_PATH bytes is refused (it used to
-        // be cut = another folder); the rescue path then takes the Windows drive root. The buffer
-        // stays MAX_PATH: the settings field and SALCFG_IFPATHISINACCESSIBLEGOTO hold MAX_PATH.
-        if (!GetMyDocumentsOrDesktopPath(path, MAX_PATH))
-        {
-            char winPath[MAX_PATH];
-            if (SalGetWindowsDirectoryU8(winPath, MAX_PATH) != 0)
-                GetRootPath(path, winPath);
-            else
-                strcpy(path, "C:\\");
-        }
-    }
+        fits = GetMyDocumentsOrDesktopPath(path, pathSize);
     else
+        fits = (int)strlen(Configuration.IfPathIsInaccessibleGoTo) + 2 <= pathSize; // + "\\" of "C:"
+    if (!fits)
     {
-        lstrcpyn(path, Configuration.IfPathIsInaccessibleGoTo, MAX_PATH);
+        char winPath[MAX_PATH];
+        if (SalGetWindowsDirectoryU8(winPath, MAX_PATH) != 0)
+            GetRootPath(path, winPath);
+        else
+            strcpy(path, "C:\\");
+    }
+    else if (!forceIsMyDocs && !Configuration.IfPathIsInaccessibleGoToIsMyDocs)
+    {
+        strcpy(path, Configuration.IfPathIsInaccessibleGoTo);
         if (path[0] != 0 && path[1] == ':')
         {
             path[0] = UpperCase[path[0]];

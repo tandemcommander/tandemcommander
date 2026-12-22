@@ -2715,7 +2715,9 @@ void ShellActionAux6(CFilesWindow* panel);
 
 // vraci v 'path' (buffer aspon MAX_PATH znaku) cestu Configuration.IfPathIsInaccessibleGoTo;
 // zohlednuje nastaveni Configuration.IfPathIsInaccessibleGoToIsMyDocs
-void GetIfPathIsInaccessibleGoTo(char* path, BOOL forceIsMyDocs = FALSE);
+// Feature 524: 'pathSize' bytes (the core passes SAL_MAX_PATH_UTF8: Documents and a configured path
+// whole); a path that does not fit 'pathSize' gives the Windows drive root (never a cut path)
+void GetIfPathIsInaccessibleGoTo(char* path, int pathSize, BOOL forceIsMyDocs = FALSE);
 
 // nacte z konfigurace v registry konfiguraci icon overlay handleru
 void LoadIconOvrlsInfo(const char* root);

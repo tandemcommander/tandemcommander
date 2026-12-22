@@ -3179,8 +3179,10 @@ BOOL CSalamanderGeneral::GetConfigParameter(int paramID, void* buffer, int buffe
     case SALCFG_IFPATHISINACCESSIBLEGOTO:
     {
         auxType = SALCFGTYPE_STRING;
+        // feature 524: the interface holds MAX_PATH bytes (unchanged); a longer rescue path gives the
+        // Windows drive root here, as a Documents path that did not fit did before (never a cut path)
         char ifPathIsInaccessibleGoTo[MAX_PATH];
-        GetIfPathIsInaccessibleGoTo(ifPathIsInaccessibleGoTo);
+        GetIfPathIsInaccessibleGoTo(ifPathIsInaccessibleGoTo, MAX_PATH);
         auxDataSize = (int)strlen(ifPathIsInaccessibleGoTo) + 1;
         if (auxDataSize > MAX_PATH)
             auxDataSize = MAX_PATH; // we limited the required buffer to MAX_PATH characters

@@ -31,6 +31,10 @@
                           stores them unchanged, no message
       RESCUE-SHORT / RESCUE-LONG  the rescue path "Documents" (Debug seam TC_PROBE_MYDOCS_FILE) with a
                           Documents folder of 200 CJK letters: PASS = the whole folder (before: a root)
+      RESCUE-CFG300 (-SAVE)  a configured rescue path of 300 CJK units: PASS = the panel goes there, and
+                          Save configuration stores it unchanged
+      RESCUE-PAGE-SHOWN / -TYPED  Configuration > Drives: the field shows the 300-unit path whole; a typed
+                          path of 400 CJK units is stored whole after OK and the exit
       ARC-COPYSELTO-SHORT / -A250 / -C300 / -EXIST / -KEEP  Archive Update > Copy Selected To (Debug seam
                           TC_PROBE_PICKFOLDER_FILE answers the folder picker): F4 of a.zip\sub\e.txt, the copy
                           edited, the archive left; target folder short / 250 ASCII / 300 CJK units (+ \sub\e.txt
@@ -571,10 +575,13 @@ function Rescue-Rows {
     if ($LASTEXITCODE -ne 0) { Row 'RESCUE' 'SUBST' 'FAIL' 'subst failed'; return }
     $deny = $null
     try {
-        foreach ($row in @(@{ Case = 'RESCUE-SHORT'; Docs = $short }, @{ Case = 'RESCUE-LONG'; Docs = $long })) {
+        $cfgLong = Deep ($Root + '\RCF') 'C' 300
+        foreach ($row in @(@{ Case = 'RESCUE-SHORT'; Docs = $short }, @{ Case = 'RESCUE-LONG'; Docs = $long }, @{ Case = 'RESCUE-CFG300'; Docs = $cfgLong; Cfg = $true })) {
             Run-Row $row.Case {
                 $docsFile = $Root + '\docs.txt'
-                [IO.File]::WriteAllText($docsFile, $row.Docs, $Utf8)
+                [IO.File]::WriteAllText($docsFile, $(if ($row.Cfg) { $short } else { $row.Docs }), $Utf8)
+                # RESCUE-CFG300: a configured rescue path of 300 CJK units (900 bytes), not Documents
+                if ($row.Cfg) { Reg-Set 'Configuration' 'If Path Is Inaccessible Go To My Docs' 0 DWord; Reg-Set 'Configuration' 'If Path Is Inaccessible Go To' $row.Docs String }
                 $id = Start-LR ($letter + ':\') $StartDir @{ TC_PROBE_MYDOCS_FILE = $docsFile }; $script:RowId = $id
                 [void](Serve $id 5)
                 & icacls.exe $subT /deny ($me + ':(RD)') | Out-Null; $deny = $subT
@@ -583,13 +590,59 @@ function Rescue-Rows {
                 $r = Serve $id 10
                 & icacls.exe $subT /remove:d $me | Out-Null; $deny = $null
                 $loc = Get-Loc $id
-                Row $row.Case 'RUN' (V (Same-Loc $loc $row.Docs)) ("Documents {0} units / {1} bytes; panel: {2}; windows: {3}" -f $row.Docs.Length, (U8Len $row.Docs), (Desc-Loc $loc $row.Docs), (Msgs $r))
+                Row $row.Case 'RUN' (V (Same-Loc $loc $row.Docs)) ("rescue path {0} units / {1} bytes; panel: {2}; windows: {3}" -f $row.Docs.Length, (U8Len $row.Docs), (Desc-Loc $loc $row.Docs), (Msgs $r))
+                if ($row.Cfg) {
+                    Post-Cmd (Get-Main $id) 687   # CM_SAVECONFIG: the configured path is stored back unchanged
+                    $r2 = Serve $id 10
+                    $kept = Reg-Get 'Configuration' 'If Path Is Inaccessible Go To'
+                    $isDocs = Reg-Get 'Configuration' 'If Path Is Inaccessible Go To My Docs'
+                    Row ($row.Case + '-SAVE') 'SAVE' (V (($kept -ceq $row.Docs) -and $isDocs -eq 0)) ("stored after Save: {0} units, unchanged {1}; 'My Docs' {2}; windows: {3}" -f "$kept".Length, ($kept -ceq $row.Docs), $isDocs, (Tail (Msgs $r2) 120))
+                    Reg-Set 'Configuration' 'If Path Is Inaccessible Go To My Docs' 1 DWord
+                }
             }
         }
     }
     finally {
         if ($deny) { & icacls.exe $deny /remove:d $me | Out-Null }
         & subst.exe ($letter + ':') /d | Out-Null
+    }
+}
+
+# Configuration > Drives: the field shows a configured rescue path of 300 CJK units whole; a typed one
+# of 400 units is stored whole (the registry after the exit)
+function Rescue-Page-Row {
+    $Case = 'RESCUE-PAGE'
+    if (-not (Want $Case)) { return }
+    $p1 = Deep ($Root + '\RP1') 'C' 300
+    $p2 = Deep ($Root + '\RP2') 'C' 400
+    $script:RpDrove = $false
+    Run-Row $Case {
+        Reg-Set 'Configuration' 'If Path Is Inaccessible Go To My Docs' 0 DWord
+        Reg-Set 'Configuration' 'If Path Is Inaccessible Go To' $p1 String
+        Reg-Set 'Configuration' 'Last Focused Page' 12 DWord
+        $id = Start-LR $StartDir $StartDir; $script:RowId = $id
+        [void](Serve $id 5)
+        $known = Get-Tops $id
+        [void][Drv098f]::PostMessageW((Get-Main $id), $WmUserConfiguration, [IntPtr]0, [IntPtr]0)
+        $cfg = Wait-NewWin $id $known 15
+        if ($cfg -eq [IntPtr]::Zero) { throw 'Configuration opened no window' }
+        Start-Sleep -Milliseconds 800
+        $ed = @([Drv098f]::Kids($cfg) | Where-Object { [Drv098f]::GetDlgCtrlID($_) -eq 488 -and [Drv098f]::IsWindowVisible($_) }) | Select-Object -First 1
+        if (-not $ed) { Row $Case 'RUN' 'NOT DRIVEN' 'the rescue path field (488) not found'; return }
+        $shown = [Drv098f]::GetText($ed, 5000)
+        Row ($Case + '-SHOWN') 'RUN' (V ($shown -ceq $p1)) ("configured {0} units / {1} bytes; the field shows {2} units, whole {3}" -f $p1.Length, (U8Len $p1), $shown.Length, ($shown -ceq $p1))
+        [void][Drv098f]::SetText($ed, $p2, 5000)   # WM_SETTEXT sends EN_CHANGE: the page takes it as edited
+        Start-Sleep -Milliseconds 300
+        $okb = Buttons $cfg | Where-Object { [Drv098f]::GetDlgCtrlID($_) -eq 5 -and [Drv098f]::GetParent($_) -eq $cfg } | Select-Object -First 1
+        if ($okb) { Click $okb } else { Click-Ok $cfg }
+        Start-Sleep -Milliseconds 700
+        $script:RpMsgs = (Msgs (Serve-Keep $id @() 8))
+        $script:RpDrove = $true
+    }
+    if ($script:RpDrove) {
+        $kept = Reg-Get 'Configuration' 'If Path Is Inaccessible Go To'
+        $isDocs = Reg-Get 'Configuration' 'If Path Is Inaccessible Go To My Docs'
+        Row ($Case + '-TYPED') 'SAVED' (V (($kept -ceq $p2) -and $isDocs -eq 0)) ("typed {0} units / {1} bytes; the registry after the exit: {2} units, whole {3}; 'My Docs' {4}; windows: {5}" -f $p2.Length, (U8Len $p2), "$kept".Length, ($kept -ceq $p2), $isDocs, (Tail $script:RpMsgs 160))
     }
 }
 
@@ -808,6 +861,7 @@ try {
     if (Want 'ARC-COPYSELTO-KEEP') { Arc-CopySel-Row 'ARC-COPYSELTO-KEEP' (Deep ($Root + '\ACK') 'C' 300) 'OLD-524' -Keep }
     Um-Rows
     Rescue-Rows
+    Rescue-Page-Row
     $b259 = $Root + '\' + ($Cjk * [int][Math]::Floor((250 - (U8Len $Root)) / 3)); $b259 = $b259 + ('a' * (259 - (U8Len $b259)))
     if (Want 'ELB-ARC-259B') { Elb-Arc-Row 'ELB-ARC-259B' $b259 }
     if (Want 'ELB-ARC-CJK259') { Elb-Arc-Row 'ELB-ARC-CJK259' ('C:\' + ($Cjk * 256)) }
