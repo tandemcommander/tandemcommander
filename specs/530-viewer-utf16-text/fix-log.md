@@ -92,3 +92,17 @@ Opening 477 MB: code page 526 ms, UTF-16 516 ms, UTF-16 with lines of 9,000 char
   not driven on the hidden desktop).
 
 ## Review
+
+### Round 1 (independent agent, 2026-12-22): 2 MUST, 0 SHOULD, 5 NOTE
+
+| Finding | Done |
+|---|---|
+| M1 (6) Find Files: a UTF-16 file that goes on in single bytes (PowerShell `>` then cmd `>>`; `FF FE` before ASCII) was no longer found by its ASCII text | fixed in `saltextgrep.h`: the bytes are searched too, one byte beside a zero byte does not count (without it `s` as a whole word is found in every UTF-16 file, as before 530). Unit checks `mixed`, probe row `F-mixed`: before 530 3/2, now 5/0 |
+| M2 (5) DB Viewer: an expression did not match an empty cell of a Unicode table | fixed in `FindInCellW`; rows `D-empty-u8`, `D-empty-acp`: 3 / 3 each, as before 530 |
+| N1 (3) UTF-8 content whose later part is in the code page: that part is not searched in the code page | limit, as before 530 (only UTF-8 bytes were searched) |
+| N2 (2) a file with the UTF-16 mark and an ASCII body is shown as UTF-16 | the mark decides (spec); *Convert* shows it as before |
+| N3 (2) viewer, expression in UTF-8 / UTF-16 content: a zero byte ended a line only with that option on | fixed: `EOL_NULL` is on during the search, as in the code page path |
+| N4 (1) a file opened in hex mode keeps the code page when switched to text | as before for UTF-8 |
+| N5 (2) files with zero bytes: two more passes | needed by FR-010; ASCII files are not affected |
+
+After the fixes: `--text530` 105,876 checks, probe groups `F-*`, `D-*` 66 PASS / 0 FAIL.

@@ -693,7 +693,13 @@ BOOL CViewerWindow::FindTextW(HANDLE* hFile, BOOL forward, BOOL& fatalErr, BOOL&
         return FALSE;
 
     if (FindDialog.Regular)
-        return FindRegExpW(hFile, text, textLen, forward, fatalErr, escPressed, noNotFound);
+    {
+        BOOL oldEolNull = Configuration.EOL_NULL;
+        Configuration.EOL_NULL = TRUE; // a zero byte ends a line of an expression, as in code page content
+        BOOL ret = FindRegExpW(hFile, text, textLen, forward, fatalErr, escPressed, noNotFound);
+        Configuration.EOL_NULL = oldEolNull;
+        return ret;
+    }
 
     CSalTextPattern pattern;
     if (!pattern.Set(text, textLen, FindDialog.CaseSensitive != FALSE, ContentEncoding))

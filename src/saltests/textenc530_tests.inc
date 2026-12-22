@@ -549,6 +549,55 @@ static void TestTextGrep530()
     }
     CHECK(found > 1000 && found < 5000);
 
+    // UTF-16 content that goes on in single bytes: these are found as before 530, a half of a UTF-16
+    // character is not taken for a text
+    for (int be = 0; be < 2; be++)
+    {
+        int enc = be ? STE_UTF16BE : STE_UTF16LE;
+        std::string bytes = "\r\nerror: disk full\r\n\r\nq p\xC5\x99\xC3\xADliv\r\nz\r\n";
+        std::string wide = Enc530(L"Log started \x43F\x440 a bc\r\nx\r\n", enc, true);
+        std::string big = wide;
+        while (big.size() < 40000)
+            big += Enc530(L"Log goes on\r\n", enc);
+        std::string files[] = {wide + bytes, std::string(be ? "\xFE\xFF" : "\xFF\xFE", 2) + bytes, big + bytes, big.substr(2) + bytes};
+        struct
+        {
+            const wchar_t* Text;
+            bool RegExp, Whole, Found, InWide;
+        } mixed[] = {
+            {L"error: disk", false, false, true, false},
+            {L"ERROR", false, true, true, false},
+            {L"rror", false, true, false, false},
+            {L"P\x158\xCDLIV", false, true, true, false},
+            {L"q", false, true, true, false},
+            {L"error: d.sk", true, false, true, false},
+            {L"^q p\x159.liv$", true, false, true, false},
+            {L"^$", true, false, true, false},
+            {L"^z$", true, false, true, false},
+            {L"^L$", true, false, false, false}, // the bytes 'L', 0
+            {L"^s$", true, false, false, false},
+            {L"b", false, true, false, false}, // of "bc"
+            {L"^Log .*", true, false, false, true},
+        };
+        for (int i = 0; i < _countof(mixed); i++)
+            for (int f = 0; f < _countof(files) + 2; f++)
+                for (int piece = 0; piece < 700; piece += 350)
+                {
+                    CSalTextGrep g;
+                    std::string t = Enc530(mixed[i].Text, STE_UTF8);
+                    CHECK(mixed[i].RegExp ? g.SetRegExp(t.c_str(), FALSE, mixed[i].Whole, TRUE, TRUE, TRUE, 100, notAlphaNum, 1250)
+                                          : g.SetText(t.c_str(), FALSE, mixed[i].Whole, notAlphaNum, 1250));
+                    if (piece != 0)
+                        g.SetBlock(64);
+                    bool pure = f >= _countof(files);
+                    int want = mixed[i].InWide ? f != 1 : mixed[i].Found && !pure;
+                    int got = Grep530(g, pure ? (f == _countof(files) ? wide : big) : files[f], piece);
+                    CHECK(got == want);
+                    if (got != want)
+                        printf("mixed %d, file %d, piece %d, BE %d: %d\n", i, f, piece, be, got);
+                }
+    }
+
     // hex mode: bytes only
     {
         CSalTextGrep g;

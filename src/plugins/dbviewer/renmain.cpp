@@ -670,8 +670,8 @@ void CRendererWindow::ShowNotFound(BOOL regexp, const char* searchedText)
 BOOL CRendererWindow::FindInCellW(const wchar_t* text, size_t textLen, BOOL wholeWords, CSalTextPattern* textSearchData,
                                   CSalRegExpU* regexpUSearchData)
 {
-    if (text == NULL || textLen == 0)
-        return FALSE;
+    if (text == NULL)
+        textLen = 0; // an expression may match an empty cell
     BOOL ret = FALSE;
     if (textSearchData != NULL)
     {
@@ -689,7 +689,7 @@ BOOL CRendererWindow::FindInCellW(const wchar_t* text, size_t textLen, BOOL whol
     }
     else
     {
-        uint32_t* line = (uint32_t*)malloc(textLen * sizeof(uint32_t));
+        uint32_t* line = (uint32_t*)malloc((textLen + 1) * sizeof(uint32_t));
         if (line == NULL)
             return FALSE;
         int count = 0;

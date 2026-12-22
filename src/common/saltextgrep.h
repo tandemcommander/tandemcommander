@@ -182,7 +182,17 @@ public:
         if (Kind != kRegExp)
             return SearchBlocks(buf, size, offset, atEnd, stop, next);
         if (SalTextIsUtf16(Enc))
-            return SearchLines<2>(buf, size, Enc, offset, atEnd, stop, next);
+        { // the lines of single bytes too, see SearchBlock
+            size_t next1;
+            int ret = SearchLines<2>(buf, size, Enc, offset, atEnd, stop, next);
+            if (ret == SALGREP_NOTFOUND && !*stop)
+            {
+                ret = SearchLines<1>(buf, size, STE_LEGACY, offset, atEnd, stop, &next1);
+                if (next1 < *next)
+                    *next = next1 & ~(size_t)1;
+            }
+            return ret;
+        }
 
         int ret = SearchLines<1>(buf, size, STE_LEGACY, offset, atEnd, stop, next);
         if (ret == SALGREP_NOTFOUND && Enc == STE_LEGACY && !*stop && memchr(buf, 0, size) != NULL)
@@ -239,8 +249,10 @@ protected:
 
     bool SearchBlock(const unsigned char* buf, size_t size, bool atBegin, bool atEnd)
     {
-        if (SalTextIsUtf16(Enc))
-            return SearchForm(Wide[Enc == STE_UTF16BE], Enc, buf, size, atBegin, atEnd);
+        // UTF-16 content may go on in single bytes (a log two programs write to, a mark before ASCII text):
+        // these are searched too, as they always were
+        if (SalTextIsUtf16(Enc) && SearchForm(Wide[Enc == STE_UTF16BE], Enc, buf, size, atBegin, atEnd))
+            return true;
         if (Kind == kBytes || Ascii)
         {
             if (SearchBytes(buf, size, atBegin, atEnd))
@@ -273,11 +285,23 @@ protected:
             int hit = Bytes.SearchForward((const char*)buf, (int)size, from);
             if (hit < 0)
                 return false;
-            if (!WholeWords || IsWholeWord(Kind == kBytes ? -1 : STE_LEGACY, buf, size, hit, hit + len, atBegin, atEnd))
+            if (!IsHalfOfUnit(buf, size, hit, hit + len, atBegin, atEnd) &&
+                (!WholeWords || IsWholeWord(Kind == kBytes ? -1 : STE_LEGACY, buf, size, hit, hit + len, atBegin, atEnd)))
+            {
                 return true;
+            }
             from = hit + 1;
         }
         return false;
+    }
+
+    // One byte next to a zero byte is no text of single bytes in UTF-16 content, it is a half of a UTF-16
+    // character. A byte at the edge of a block is judged in the block before / behind.
+    bool IsHalfOfUnit(const unsigned char* buf, size_t size, size_t start, size_t end, bool atBegin, bool atEnd)
+    {
+        if (!SalTextIsUtf16(Enc) || end - start > 1)
+            return false;
+        return (start > 0 ? buf[start - 1] == 0 : !atBegin) || (end < size ? buf[end] == 0 : !atEnd);
     }
 
     bool SearchForm(const CSalTextPattern& form, int enc, const unsigned char* buf, size_t size, bool atBegin, bool atEnd)
@@ -392,7 +416,12 @@ protected:
                 }
                 nextBeg = end;
             }
-            int ret = TestLine(buf + beg, end - beg, enc, all >= 0x80, offset + beg == 0);
+            int ret = SALGREP_NOTFOUND;
+            if (unit == 2 || !SalTextIsUtf16(Enc) || end - beg > 1 || // else see IsHalfOfUnit
+                (beg == 0 || buf[beg - 1] != 0) && (end == size || buf[end] != 0) && (nextBeg == size || buf[nextBeg] != 0))
+            {
+                ret = TestLine(buf + beg, end - beg, enc, all >= 0x80, offset + beg == 0);
+            }
             if (ret != SALGREP_NOTFOUND)
                 return ret;
             beg = nextBeg;
@@ -409,7 +438,7 @@ protected:
             if (Ascii && !u8)
                 return TestLineBytes(line, len);
             enc = STE_UTF8;
-            if (high && !u8) // the code page
+            if (high && !u8 && Enc == STE_LEGACY) // the code page
             {
                 int n = MultiByteToWideChar(CodePage, 0, (const char*)line, (int)len, LineW, LineLen);
                 line = (const unsigned char*)LineW;

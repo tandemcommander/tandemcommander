@@ -98,6 +98,19 @@ if (Want 'F-long') {
     $b = [Text.Encoding]::ASCII.GetBytes("the end`r`n"); $f.Write($b, 0, $b.Length); $f.Close()
 }
 Grep-Row 'F-long' @(@{ Text = '^the.end$'; Regexp = $true; Want = @('long.txt') }) "$Root\long"
+# UTF-16 content that goes on in single bytes (a log two programs write to, a mark before ASCII text)
+if (Want 'F-mixed') {
+    NewDir "$Root\mixed"
+    $e = (Enc 'acp' "`r`nerror: disk full`r`n")
+    [IO.File]::WriteAllBytes($LP + "$Root\mixed\mixed.txt", [byte[]]((Enc 'le' "Log started`r`n") + $e))
+    [IO.File]::WriteAllBytes($LP + "$Root\mixed\mark.txt", [byte[]](@(0xFF, 0xFE) + $e))
+    [IO.File]::WriteAllBytes($LP + "$Root\mixed\plain.txt", $e)
+    [IO.File]::WriteAllBytes($LP + "$Root\mixed\wide.txt", (Enc 'le' "Log started`r`n"))
+}
+$Mixed = @('mark.txt', 'mixed.txt', 'plain.txt')
+Grep-Row 'F-mixed' @(@{ Text = 'error: disk'; Want = $Mixed }, @{ Text = '^error: d.sk full$'; Regexp = $true; Want = $Mixed },
+    @{ Text = 'ERROR'; Whole = $true; Want = $Mixed }, @{ Text = 's'; Whole = $true; Want = @() },
+    @{ Text = 'log started'; Want = @('mixed.txt', 'wide.txt') }) "$Root\mixed"
 $Csv = "id,name,town`r`n1,$RuLow,$Kun`r`n2,$RuUp,Brno`r`n3,x $RuLow y,$Smile`r`n4,abc,$Cjk`r`n"
 $DbU = @(@{ Text = $RuLow; Hits = 3 }, @{ Text = $RuLow; Case = $true; Hits = 2; Hist = $RuLow }, @{ Text = '^{41F}'; Hits = 0; Hist = $RuLow },
     @{ Text = (U '^{41F}[{440}-{44F}{430}-{43F}]+$'); Regexp = $true; Hits = 2 }, @{ Text = $RuUp; Whole = $true; Hits = 3 },
@@ -108,6 +121,10 @@ Db-Row 'D-le' (Enc 'le' $Csv) $DbU
 $CsvA = "id,name,town`r`n1,$Kun,Brno`r`n2,x $KunUp y,what?`r`n"
 Db-Row 'D-acp' (Enc 'acp' $CsvA) @(@{ Text = $KunUp; Hits = 2 }, @{ Text = $KunUp; Case = $true; Hits = 1 }, @{ Text = $KunUp; Whole = $true; Hits = 2 },
     @{ Text = "^$KunUp"; Regexp = $true; Hits = 1 }, @{ Text = '?'; Hits = 1 }, @{ Text = $RuLow; Hits = 0 }, @{ Text = '^x.*y$'; Regexp = $true; Hits = 1 })
+# an expression matches empty cells
+$DbE = @(@{ Text = '^$'; Regexp = $true; Hits = 2 }, @{ Text = '^a*$'; Regexp = $true; Hits = 2 }, @{ Text = '^x?$'; Regexp = $true; Hits = 3 })
+Db-Row 'D-empty-u8' (Enc 'u8' "id,name,town`r`n1,,$Kun`r`n2,abc,Brno`r`n3,,x`r`n") $DbE
+Db-Row 'D-empty-acp' (Enc 'acp' "id,name,town`r`n1,,$Kun`r`n2,abc,Brno`r`n3,,x`r`n") $DbE
 DbHist-Row 'D-hist' $RuLow
 $BigText = (("0123456789 abcdefg`r`n") * 25000)
 Big-Row 'B-ascii' ([byte[]]@()) (Enc 'acp' $BigText) 1000 2500
