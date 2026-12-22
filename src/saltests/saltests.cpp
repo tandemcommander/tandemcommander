@@ -17502,6 +17502,25 @@ static void TestCfgImport245()
     SalCfgImpFreeHotPaths(hps, SALCFGIMP_HOTPATHS);
     CHECK(SalCfgImpParseHotPaths(NULL, 103, MAX_PATH, 4 * MAX_PATH, hps) == 0);
     SalCfgKeyFree(root);
+    // feature 524 (review 1): Save stores an unnamed slot's Name as its path text - a long hot path
+    // (300 CJK letters, 903 bytes) is read whole when the name may be as long as the path (the import
+    // passed MAX_PATH for the name: the slot was "too long" and Replace emptied it)
+    {
+        std::string longPath = "C:\\";
+        for (int k = 0; k < 300; k++)
+            longPath += "\xE4\xB8\xAD";
+        root = SalCfgKeyNew("src");
+        Cfg245HotPathKey(root, "1", longPath.c_str(), longPath.c_str(), 1);
+        memset(hps, 0, sizeof(hps));
+        used = SalCfgImpParseHotPaths(SalCfgKeyFind(root, "Hot Paths"), 103, 2 * SAL_MAX_PATH_UTF8, 2 * SAL_MAX_PATH_UTF8, hps);
+        CHECK(used == 1 && hps[0].Used && !hps[0].TooLong && hps[0].Name[0] == 0 && longPath == hps[0].Path);
+        SalCfgImpFreeHotPaths(hps, SALCFGIMP_HOTPATHS);
+        memset(hps, 0, sizeof(hps));
+        used = SalCfgImpParseHotPaths(SalCfgKeyFind(root, "Hot Paths"), 103, MAX_PATH, 2 * SAL_MAX_PATH_UTF8, hps);
+        CHECK(!hps[0].Used && hps[0].TooLong); // the old limit: the negative control
+        SalCfgImpFreeHotPaths(hps, SALCFGIMP_HOTPATHS);
+        SalCfgKeyFree(root);
+    }
 
     // ---- user menu parser + Add plan
     root = SalCfgKeyNew("src");

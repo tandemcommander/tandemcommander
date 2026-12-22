@@ -759,8 +759,10 @@ class CPackerConfig;
 class CPackDialog : public CCommonDialog
 {
 public:
+    // feature 524: 'pathSize' - the size of 'path' (an external archiver's archive name may use all of
+    // it; a plug-in's keeps MAX_PATH bytes)
     CPackDialog(HWND parent, char* path, const char* pathAlt,
-                CTruncatedString* subject, CPackerConfig* config);
+                CTruncatedString* subject, CPackerConfig* config, int pathSize = MAX_PATH);
 
     virtual void Validate(CTransferInfo& ti); // feature 468
     virtual void Transfer(CTransferInfo& ti);
@@ -770,10 +772,12 @@ public:
 protected:
     virtual INT_PTR DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam);
 
-    // changes the extension in buffer 'name' to 'ext'; returns TRUE on success
-    BOOL ChangeExtension(char* name, const char* ext);
+    // changes the extension in buffer 'name' (of 'nameSize' bytes) to 'ext'; returns TRUE on success
+    BOOL ChangeExtension(char* name, const char* ext, int nameSize);
+    int TargetLimit(); // feature 524: the archive name's limit for the selected packer
 
     char* Path;
+    int PathSize; // feature 524: the size of Path
     const char* PathAlt;
     CTruncatedString* Subject;
     CPackerConfig* PackerConfig;
@@ -788,9 +792,11 @@ class CUnpackerConfig;
 class CUnpackDialog : public CCommonDialog
 {
 public:
+    // feature 524: 'pathSize' - the size of 'path' (an external archiver's target may use all of it;
+    // a plug-in's keeps MAX_PATH bytes)
     CUnpackDialog(HWND parent, char* path, const char* pathAlt, char* mask,
                   CTruncatedString* subject, CUnpackerConfig* config,
-                  BOOL* delArchiveWhenDone);
+                  BOOL* delArchiveWhenDone, int pathSize = MAX_PATH);
 
     virtual void Validate(CTransferInfo& ti);
     virtual void Transfer(CTransferInfo& ti);
@@ -799,9 +805,11 @@ protected:
     virtual INT_PTR DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam);
 
     void EnableDelArcCheckbox();
+    int TargetLimit(); // feature 524
 
     char *Mask,
         *Path;
+    int PathSize; // feature 524: the size of Path
     const char* PathAlt;
     CTruncatedString* Subject;
     CUnpackerConfig* UnpackerConfig;

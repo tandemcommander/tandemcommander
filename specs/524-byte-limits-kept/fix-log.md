@@ -341,3 +341,86 @@ Every END row PASS (no crash, no report); registry restored identical every run.
 - T033: Inbox items `measure-rar-console-at-259-260-units` (RAR's rule measured by a person-installed
   Rar.exe) and `folder-picker-other-dialogs-refuses-over-259-bytes` (the picker's other callers keep
   MAX_PATH bytes; the plug-in route is interface) - both `leftover:524`.
+
+## Review
+
+### Round 1 (independent agent, refute-first, 2026-12-22)
+
+- **M1 MUST** - `-c` accepted only CLASSIC (259 units) while the import opens the file through `\\?\`:
+  a configuration file in a deeper folder was refused although Windows opens it. Fixed:
+  `ConfigurationName` is `SAL_MAX_PATH_UTF8` bytes and `SetConfigurationNameWhole` checks
+  `SAL_PATHFIT_EXTENDED`; `config.reg` beside the program is checked the same way. A relative `-c`
+  whose program-relative form does not fit and that `%APPDATA%` does not have is refused with
+  `IDS_TOOLONGPATH` at the start (it was silently ignored). Probe CFGC-A300 (a 301-unit `-c` file):
+  main FAIL ("cannot find the file" - the name was cut), new PASS (the import names `config.reg`).
+- **M2 MUST** - Copy Selected To (US6) overwrote an existing file in place: a copy failing midway lost
+  the old file. Fixed in `CopyEditedFileLongU8` (`src/salamdr3.cpp`): the existing target is checked
+  first (a folder is refused; a file asks `IDS_FILEALREADYEXIST`, and No returns before any folder is
+  created); a replacement is written to a temporary file beside the target (`SalCreateTempNextToW`) and
+  put in place by `SalReplaceWithTempW` (feature 105); a kept or left-aside state is reported with the
+  temporary file's name. Probe ARC-COPYSELTO-EXIST / -KEEP now also check that nothing else is left
+  beside the target. A copy failing midway (disk full) is not drivable on the hidden desktop: a release
+  checklist line.
+- **S1 SHOULD** - the program path for a relative `-c` was read into MAX_PATH bytes. Fixed
+  (`sizeof(ConfigurationName)`). The `%APPDATA%` helper keeps MAX_PATH: `SHGetFolderPathW` itself is
+  limited to MAX_PATH, and a profile folder is `C:\Users\<name of at most 20 letters>`.
+- **S2 SHOULD** - a hand-over whose long paths could not be read from shared memory was acknowledged
+  and dropped silently. Fixed (`src/tasklist.cpp`): the request is not taken and not acknowledged; the
+  requester times out and opens its own window with the paths whole.
+- NOTEs checked and accepted: the shared memory of the hand-over is sound; the 7-Zip ancestor folder
+  is safe; `pack2` `dstNameBuf` is safe; the ANSI/OEM list file keeps its byte limit (the list format
+  is the archiver's); an older build reading a long value loses it on downgrade (not new in kind - the
+  same as every value written whole since 097).
+
+### Second opinion (codex, read-only, input only - not a review round)
+
+`git status --short` was the same before and after. Each claim was checked in the code:
+
+| # | Claim | Verdict | Done |
+|---|---|---|---|
+| 1 | Copy Selected To: target checked, then overwritten (race) | real | the new file is copied with fail-if-exists; replacement through a temporary file |
+| 2 | external unpacker: a relative target expanded past the plug-in's MAX_PATH | real | `ParsePath` gets MAX_PATH for a plug-in unpacker, the long size only for an external one |
+| 3 | `PackExpArcDosName` `strcpy` of a long path into `DOSTmpFile[MAX_PATH]` | real | refused (`return NULL`) when the path does not fit |
+| 4 | hot path import: the name limited to MAX_PATH, a long path line cut | real | both limits `HOTPATHITEM_MAXPATH`; a too-long line in Replace mode keeps the slot; `curName` read whole |
+| 5 | hand-over failure acknowledged | real (= S2) | fixed |
+| 6 | `SalGetTempFileName` heap branch for a long folder | real | the heap branch is taken for a long folder when the caller's buffer is larger than MAX_PATH; the list-file part is not real (`%TEMP%` is a MAX_PATH folder) |
+| 7 | Pack / Unpack dialogs refuse a long target for an external archiver | real | `CPackDialog` / `CUnpackDialog` take the buffer size and allow it for an external archiver (`TargetLimit()`); plug-ins keep MAX_PATH (interface) |
+| 8 | relative `-c` silently ignored | real | refused at the start (M1) |
+| 9 | Copy Selected To goes on after a cancelled shell copy | real | the long-copy loop stops when `fAnyOperationsAborted` |
+| 10 | `ReadHotPathValue` treats low memory as a missing value | pre-existing, low memory only | note |
+| 11 | folder picker callers take MAX_PATH | real for the core | the core callers (Ctrl+B / directory menu, User Menu browse, Find Look in, Change Drive Network, `BrowseDirCommand`) use heap buffers; the plug-in route stays (interface) - Inbox |
+| 12 | rescue path: a bare `C:` needs one more byte | real | the need counts the added backslash |
+| 13 | Documents provider `WCHAR[MAX_PATH]` | not reachable | the shell's Documents folder cannot be longer than 259 units |
+| 14 | `GetExpandedHotPath` result unchecked | not a defect | every caller checks the expanded path before use |
+
+The remaining NOTEs (a progress line cut at 519 bytes in `dialogs6.cpp`, a diagnostic program name cut
+in `PackGetProgramName`) are display-only, severity 1-2.
+
+## Findings fixed on the way (review round 1 and its second opinion)
+
+- Pack (`src/fileswn7.cpp` `Pack`, `src/dialogs3.cpp` `CPackDialog`): with an external packer the
+  archive name may be as long as Windows takes; the overwrite-aside folder is built whole (was
+  `lstrcpyn` at MAX_PATH - a cut folder name). Probe PACK-DLG-C300 (7-Zip, `p.7z` in a 300-letter CJK
+  folder, checked with `7z l`): main FAIL ("The path specified is too long."), new PASS.
+- Unpack (`Unpack`, `CUnpackDialog`): with an external unpacker the target may be as long as Windows
+  takes. Probe UNPACK-DLG-C300: main FAIL (no dialog - refused before it), new PASS; control
+  UNPACK-DLG-ZIP300 (the ZIP plug-in, 300 units): refused on both, nothing unpacked.
+- ZIP plug-in extraction target (`UnpackZIPArchive`): the plug-in keeps MAX_PATH. Probe
+  ARC-EXTRACT-A250 (a 250-unit target, within the plug-in's limit): main FAIL (nothing extracted), new
+  PASS.
+- The core's folder picker callers (`src/salamdr3.cpp`, `src/dialogs2.cpp`, `src/execute.cpp`,
+  `src/fileswn0.cpp`, `src/fileswn3.cpp`, `src/toolbar6.cpp`, `src/finddlg1.cpp`): heap buffers of
+  `SAL_MAX_PATH_UTF8`; Find's Look in refuses (`IDS_TOOLONGPATH`) a pick that would not fit its field.
+  Needs a real keyboard / the shell's picker: release checklist line.
+- Hot path import (`src/cfgimport.cpp`): saltests feature 524 block - a 300-letter CJK path as name and
+  path parses whole; the old MAX_PATH name limit gives TooLong (negative control).
+- `SalGetTempFileName`, `PackExpArcDosName`, the rescue path's need, `CM_SAVECONFIG` (a 98 KB stack
+  array became a heap buffer): by reading, built, saltests green.
+
+### Checks after round 1
+
+- Build (Debug x64): BUILD SUCCEEDED. saltests: 662,440 checks, 0 failed.
+- Probe `-Only CFGC,ARC-EXTRACT,UNPACK-DLG,PACK-DLG,ARC-COPYSELTO`, new build: 19 PASS / 0 FAIL / 0 NOT
+  DRIVEN. Main with the seam (`-Only CFGC,ARC-EXTRACT-A250,UNPACK-DLG,PACK-DLG`): CFGC-A300,
+  ARC-EXTRACT-A250, UNPACK-DLG-C300, PACK-DLG-C300 FAIL; UNPACK-DLG-ZIP300 (control) PASS. Registry
+  restored identical, nothing left running.

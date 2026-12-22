@@ -1977,14 +1977,25 @@ CEnterPasswdDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 //
 
 CPackDialog::CPackDialog(HWND parent, char* path, const char* pathAlt,
-                         CTruncatedString* subject, CPackerConfig* config)
+                         CTruncatedString* subject, CPackerConfig* config, int pathSize)
     : CCommonDialog(HLanguage, IDD_PACK, IDD_PACK, parent)
 {
     Subject = subject;
     Path = path;
+    PathSize = pathSize;
     PathAlt = pathAlt;
     PackerConfig = config;
     SelectionEnd = -1;
+}
+
+static int GetSelectedConfigIndex(HWND combo); // below
+
+// feature 524: an external archiver takes an archive name of PathSize bytes (it checks the name by what
+// it takes: 7-Zip Windows' limit, RAR 259 units), a plug-in the MAX_PATH bytes of its interface
+int CPackDialog::TargetLimit()
+{
+    int i = GetSelectedConfigIndex(GetDlgItem(HWindow, IDC_PACKER));
+    return i != -1 && PackerConfig->GetPackerType(i) == CUSTOMPACKER_EXTERNAL ? PathSize : MAX_PATH;
 }
 
 void CPackDialog::SetSelectionEnd(int selectionEnd)
@@ -2008,9 +2019,10 @@ static int GetSelectedConfigIndex(HWND combo)
 void CPackDialog::Validate(CTransferInfo& ti)
 {
     CALL_STACK_MESSAGE1("CPackDialog::Validate()");
-    // feature 468: Transfer reads the archive name into the caller's MAX_PATH bytes - a name whose
-    // UTF-8 form does not fit is refused, never packed into a cut name (another file)
-    DlgItemTextFitsU8(HWindow, IDE_PATH, &ti, MAX_PATH);
+    // feature 468: Transfer reads the archive name into the caller's buffer - a name whose UTF-8 form
+    // does not fit is refused, never packed into a cut name (another file); feature 524: the limit of
+    // the selected packer (TargetLimit)
+    DlgItemTextFitsU8(HWindow, IDE_PATH, &ti, TargetLimit());
 }
 
 void CPackDialog::Transfer(CTransferInfo& ti)
@@ -2068,12 +2080,13 @@ void CPackDialog::Transfer(CTransferInfo& ti)
         SendMessage(combo, CB_SETCURSEL, 0, 0);
     }
     else
-        ti.EditLine(IDE_PATH, Path, MAX_PATH);
+        ti.EditLine(IDE_PATH, Path, TargetLimit()); // feature 524: Validate measured it against the same limit
 
     if (ti.Type == ttDataFromWindow) // if the entered name lacks an extension, add it automatically
     {
         if (PackerConfig->GetPreferedPacker() != -1) // if we have an extension, otherwise don't change the entered name
         {
+            int limit = TargetLimit(); // feature 524 (was MAX_PATH)
             const char* ext = PackerConfig->GetPackerExt(PackerConfig->GetPreferedPacker());
             char* s = strrchr(Path, '.');
             char* s2 = strrchr(Path, '\\');
@@ -2081,7 +2094,7 @@ void CPackDialog::Transfer(CTransferInfo& ti)
             if ((s == NULL || s2 != NULL && s2 > s) && // '.cvspass' in Windows is considered an extension ...
                 (s2 == NULL || (s2 - Path + 1) < nameLen) &&
                 nameLen > 0 &&
-                nameLen + 1 + 1 + strlen(ext) < MAX_PATH)
+                nameLen + 1 + 1 + strlen(ext) < (size_t)limit)
             {
                 strcpy(Path + nameLen, ".");
                 strcpy(Path + nameLen + 1, ext);
@@ -2110,14 +2123,14 @@ void CPackDialog::Transfer(CTransferInfo& ti)
     }
 }
 
-BOOL CPackDialog::ChangeExtension(char* name, const char* ext)
+BOOL CPackDialog::ChangeExtension(char* name, const char* ext, int nameSize)
 {
     char* s = strrchr(name, '.');
     char* s2 = strrchr(name, '\\');
     if (s != NULL && // '.cvspass' in Windows is considered an extension ...
                      //if (s != NULL && s > name &&
         (s2 == NULL || s > s2) &&
-        strlen(ext) + 1 + ((s + 1) - name) < MAX_PATH)
+        strlen(ext) + 1 + ((s + 1) - name) < (size_t)nameSize)
     {
         strcpy(s + 1, ext);
         return TRUE;
@@ -2128,7 +2141,7 @@ BOOL CPackDialog::ChangeExtension(char* name, const char* ext)
         if ((s == NULL || s2 != NULL && s2 > s) &&
             (s2 == NULL || (s2 - name + 1) < nameLen) &&
             nameLen > 0 &&
-            nameLen + 1 + 1 + strlen(ext) < MAX_PATH)
+            nameLen + 1 + 1 + strlen(ext) < (size_t)nameSize)
         {
             strcpy(name + nameLen, ".");
             strcpy(name + nameLen + 1, ext);
@@ -2174,9 +2187,17 @@ CPackDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             int i = GetSelectedConfigIndex((HWND)lParam); // feature 084: the configuration index
             if (i != -1)
             {
-                // swap extensions
-                char name[MAX_PATH];
-                char name2[MAX_PATH];
+                // swap extensions; feature 524: the names on the heap, as long as Path (an external
+                // archiver's name may be longer than MAX_PATH bytes)
+                char* name = (char*)malloc(PathSize);
+                char* name2 = (char*)malloc(PathSize);
+                if (name == NULL || name2 == NULL)
+                {
+                    free(name);
+                    free(name2);
+                    TRACE_E(LOW_MEMORY);
+                    break;
+                }
 
                 int curSel = (int)SendDlgItemMessage(HWindow, IDE_PATH, CB_GETCURSEL, 0, 0);
                 // we must retrieve the text here because CB_RESETCONTENT would wipe it; feature 465:
@@ -2195,7 +2216,7 @@ CPackDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 // read and written as UTF-8 twenty lines away, so the legacy
                 // CB_ADDSTRING here was the odd one out and mangled any path with
                 // a non-ASCII character.
-                if (ChangeExtension(name, PackerConfig->GetPackerExt(i)))
+                if (ChangeExtension(name, PackerConfig->GetPackerExt(i), PathSize))
                     SalComboAddStringU8(GetDlgItem(HWindow, IDE_PATH), name);
                 else
                     SalComboAddStringU8(GetDlgItem(HWindow, IDE_PATH), Path);
@@ -2204,7 +2225,7 @@ CPackDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 if (StrICmp(Path, PathAlt) != 0)
                 {
                     strcpy(name, PathAlt);
-                    if (ChangeExtension(name, PackerConfig->GetPackerExt(i)))
+                    if (ChangeExtension(name, PackerConfig->GetPackerExt(i), PathSize))
                         SalComboAddStringU8(GetDlgItem(HWindow, IDE_PATH), name);
                     else
                         SalComboAddStringU8(GetDlgItem(HWindow, IDE_PATH), PathAlt);
@@ -2217,8 +2238,8 @@ CPackDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                     // if the editline was modified, change the extension there as well; a path too
                     // long for 'name2' (or one whose extension cannot change) is put back as typed
                     BOOL changed = FALSE;
-                    if (typedW != NULL && SalWToU8(typedW, -1, name2, MAX_PATH) != 0 &&
-                        ChangeExtension(name2, PackerConfig->GetPackerExt(i)))
+                    if (typedW != NULL && SalWToU8(typedW, -1, name2, PathSize) != 0 &&
+                        ChangeExtension(name2, PackerConfig->GetPackerExt(i), PathSize))
                     {
                         WCHAR* name2W = SalU8ToWAlloc(name2); // the path is UTF-8 (feature 004)
                         if (name2W != NULL)
@@ -2232,6 +2253,8 @@ CPackDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                         SetWindowTextW(GetDlgItem(HWindow, IDE_PATH), typedW);
                 }
                 SalWindowTextWFree(typedW, typedUnits);
+                free(name);
+                free(name2);
 
                 BOOL supMove = TRUE;
                 if (PackerConfig->GetPackerType(i) == CUSTOMPACKER_EXTERNAL)
@@ -2255,7 +2278,7 @@ CPackDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
 CUnpackDialog::CUnpackDialog(HWND parent, char* path, const char* pathAlt, char* mask,
                              CTruncatedString* subject, CUnpackerConfig* config,
-                             BOOL* delArchiveWhenDone)
+                             BOOL* delArchiveWhenDone, int pathSize)
     : CCommonDialog(HLanguage, IDD_UNPACK, IDD_UNPACK, parent)
 {
     Subject = subject;
@@ -2264,6 +2287,15 @@ CUnpackDialog::CUnpackDialog(HWND parent, char* path, const char* pathAlt, char*
     Mask = mask;
     UnpackerConfig = config;
     DelArchiveWhenDone = delArchiveWhenDone;
+    PathSize = pathSize;
+}
+
+// feature 524: the target's limit for the unpacker selected in the dialog - an external archiver takes
+// PathSize bytes (it checks the target by what it takes), a plug-in the MAX_PATH bytes of its interface
+int CUnpackDialog::TargetLimit()
+{
+    int i = GetSelectedConfigIndex(GetDlgItem(HWindow, IDC_PACKER));
+    return i != -1 && UnpackerConfig->GetUnpackerType(i) == CUSTOMUNPACKER_EXTERNAL ? PathSize : MAX_PATH;
 }
 
 void CUnpackDialog::EnableDelArcCheckbox()
@@ -2277,8 +2309,9 @@ void CUnpackDialog::Validate(CTransferInfo& ti)
 {
     CALL_STACK_MESSAGE1("CUnpackDialog::Validate()");
     // feature 299: never cut (the caller's buffers are MAX_PATH bytes) - a cut path unpacked into
-    // another folder, a cut mask other files (with "Delete archive" checked the archive went too)
-    if (!DlgItemTextFitsU8(HWindow, IDE_PATH, &ti, MAX_PATH))
+    // another folder, a cut mask other files (with "Delete archive" checked the archive went too);
+    // feature 524: the target by the selected unpacker (TargetLimit)
+    if (!DlgItemTextFitsU8(HWindow, IDE_PATH, &ti, TargetLimit()))
         return;
     DlgItemTextFitsU8(HWindow, IDE_MASK, &ti, MAX_PATH);
 }
@@ -2328,7 +2361,7 @@ void CUnpackDialog::Transfer(CTransferInfo& ti)
     }
     else
     {
-        ti.EditLine(IDE_PATH, Path, MAX_PATH);
+        ti.EditLine(IDE_PATH, Path, TargetLimit()); // feature 524: Validate measured it against the same limit
         if (IsWindowEnabled(GetDlgItem(HWindow, IDC_DELETEARCHIVEFILES)))
             ti.CheckBox(IDC_DELETEARCHIVEFILES, *DelArchiveWhenDone);
         else

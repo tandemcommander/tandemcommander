@@ -1823,7 +1823,13 @@ void GetIfPathIsInaccessibleGoTo(char* path, int pathSize, BOOL forceIsMyDocs)
     if (forceIsMyDocs || Configuration.IfPathIsInaccessibleGoToIsMyDocs)
         fits = GetMyDocumentsOrDesktopPath(path, pathSize);
     else
-        fits = (int)strlen(Configuration.IfPathIsInaccessibleGoTo) + 2 <= pathSize; // + "\\" of "C:"
+    {
+        // the text and its terminator, + "\\" only for a bare "C:" (every byte counted: a 259-byte
+        // path still fits a plug-in's MAX_PATH)
+        const char* p = Configuration.IfPathIsInaccessibleGoTo;
+        int need = (int)strlen(p) + 1 + (p[0] != 0 && p[1] == ':' && p[2] == 0 ? 1 : 0);
+        fits = need <= pathSize;
+    }
     if (!fits)
     {
         char winPath[MAX_PATH];

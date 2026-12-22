@@ -1288,12 +1288,17 @@ CCompareArgsDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             int editID = LOWORD(wParam) == IDB_UMC_BROWSENAME1 ? IDE_UMC_NAME1 : IDE_UMC_NAME2;
             if (ComparingFiles)
                 BrowseCommand(HWindow, editID, IDS_ALLFILTER);
-            else if (DlgItemTextFitsU8(HWindow, editID, NULL, MAX_PATH)) // feature 251: never browse from a cut path
+            else
             {
-                char path[MAX_PATH];
-                SalGetDlgItemTextU8(HWindow, editID, path, MAX_PATH); // path is UTF-8 (feature 005)
+                // feature 251: never browse from a cut path; feature 524: the folders at any length
+                // (the fields take 32,766 units; were MAX_PATH bytes)
+                CSalMaxPathBuffer pathBuf;
+                char* path = pathBuf.Get();
+                if (path == NULL || !DlgItemTextFitsU8(HWindow, editID, NULL, pathBuf.Size()))
+                    return TRUE;
+                SalGetDlgItemTextU8(HWindow, editID, path, pathBuf.Size()); // path is UTF-8 (feature 005)
                 if (GetTargetDirectory(HWindow, HWindow, LoadStrU8(IDS_BROWSEUMCDIRTITLE),
-                                       LoadStrU8(IDS_BROWSEUMCDIRTEXT), path, FALSE, path))
+                                       LoadStrU8(IDS_BROWSEUMCDIRTEXT), path, FALSE, path, pathBuf.Size()))
                 {
                     SalSetDlgItemTextU8(HWindow, editID, path);
                 }

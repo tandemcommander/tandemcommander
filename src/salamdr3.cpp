@@ -19,6 +19,7 @@
 #include "salarcedit.h" // feature 108
 #include "salshortname.h" // feature 204
 #include "common/sallonglimits.h" // feature 524
+#include "salsafereplace.h"        // feature 524: Copy Selected To replaces a long target safely
 
 CUserMenuIconBkgndReader UserMenuIconBkgndReader;
 
@@ -311,13 +312,15 @@ BOOL SalGetTempFileName(const char* path, const char* prefix, char* tmpName, BOO
     char* tmpDir = tmpDirStack;
     char* end = tmpDir + MAX_PATH + 10;
     int limit = MAX_PATH; // the result with its terminator must fit this many bytes
-    // feature 097: a base path of MAX_PATH bytes or more, for a caller whose 'tmpName' holds it
+    // feature 097: a base path of MAX_PATH bytes or more, for a caller whose 'tmpName' holds it;
+    // feature 524: also a shorter base whose name would pass MAX_PATH bytes (a folder of about 250
+    // bytes failed while one of 260 worked)
     struct CTmpDirFree
     {
         char* P;
         ~CTmpDirFree() { free(P); }
     } tmpDirFree = {NULL};
-    if (path != NULL && strlen(path) >= MAX_PATH && tmpNameSize > MAX_PATH)
+    if (path != NULL && tmpNameSize > MAX_PATH && strlen(path) + strlen(prefix) + 14 >= MAX_PATH)
     {
         size_t need = strlen(path) + MAX_PATH + 10;
         tmpDirFree.P = (char*)malloc(need);
@@ -3843,9 +3846,11 @@ void CDynamicStringImp::DetachData()
 }
 
 // feature 524: one edited file the shell's copy cannot take (its source or target is longer than
-// MAX_PATH - 1 UTF-16 units) is copied by the program: the target's missing folders are created, an
-// existing target is replaced only after the user's Yes (No keeps it), a failure is reported. Returns
-// FALSE when the copy did not happen (refused, kept, failed)
+// MAX_PATH - 1 UTF-16 units) is copied by the program: an existing target is replaced only after the
+// user's Yes (No keeps it, nothing is created) and only by a complete copy (a temporary file beside it
+// and SalReplaceWithTempW - a failed copy leaves the old file as it was); a new target never replaces
+// a file that appeared meanwhile; the target's missing folders are created; a failure is reported.
+// Returns FALSE when the copy did not happen (refused, kept, failed)
 static BOOL CopyEditedFileLongU8(HWND parent, const char* from, const char* to)
 {
     CSalHeapString dir;
@@ -3873,9 +3878,28 @@ static BOOL CopyEditedFileLongU8(HWND parent, const char* from, const char* to)
         SalMessageBox(parent, text.Size() > 0 ? text.Get() : to, LoadStr(IDS_ERRORCREATINGFILE), MB_OK | MB_ICONEXCLAMATION);
         return FALSE;
     }
+    // an existing target first: the user's No keeps it and creates nothing
+    DWORD attrs = SalGetFileAttributes(to);
+    BOOL replace = FALSE;
+    if (attrs != INVALID_FILE_ATTRIBUTES)
+    {
+        if (attrs & FILE_ATTRIBUTE_DIRECTORY)
+        {
+            CSalHeapString text;
+            text.Printf("%s\n\n%s", to, GetErrorText(ERROR_ACCESS_DENIED));
+            SalMessageBox(parent, text.Size() > 0 ? text.Get() : to, LoadStr(IDS_ERRORCREATINGFILE), MB_OK | MB_ICONEXCLAMATION);
+            return FALSE;
+        }
+        CSalHeapString question;
+        question.Printf(LoadStrU8(IDS_FILEALREADYEXIST), to);
+        if (SalMessageBox(parent, question.Size() > 0 ? question.Get() : to, LoadStr(IDS_CONFIRMFILEOVERWRITING),
+                          MB_YESNO | MB_ICONQUESTION) != IDYES)
+            return FALSE; // kept
+        replace = TRUE;
+    }
     *nameStart = 0; // 'd' is the target's folder
     char* s = d + rootLen;
-    while (*s != 0)
+    while (!replace && *s != 0) // a replaced file's folder exists
     {
         char* end = strchr(s, '\\');
         char saved = end != NULL ? *end : 0;
@@ -3897,25 +3921,59 @@ static BOOL CopyEditedFileLongU8(HWND parent, const char* from, const char* to)
         *end = saved;
         s = end + 1;
     }
-    DWORD attrs = SalGetFileAttributes(to);
-    if (attrs != INVALID_FILE_ATTRIBUTES)
+    DWORD err = NO_ERROR;
+    if (!replace)
     {
-        if (attrs & FILE_ATTRIBUTE_DIRECTORY)
-        {
-            CSalHeapString text;
-            text.Printf("%s\n\n%s", to, GetErrorText(ERROR_ACCESS_DENIED));
-            SalMessageBox(parent, text.Size() > 0 ? text.Get() : to, LoadStr(IDS_ERRORCREATINGFILE), MB_OK | MB_ICONEXCLAMATION);
-            return FALSE;
-        }
-        CSalHeapString question;
-        question.Printf(LoadStrU8(IDS_FILEALREADYEXIST), to);
-        if (SalMessageBox(parent, question.Size() > 0 ? question.Get() : to, LoadStr(IDS_CONFIRMFILEOVERWRITING),
-                          MB_YESNO | MB_ICONQUESTION) != IDYES)
-            return FALSE; // kept
+        // a new file: one that appeared since the check is never replaced unasked
+        if (!SalCopyFile(from, to, TRUE))
+            err = GetLastError();
     }
-    if (!SalCopyFile(from, to, FALSE))
+    else
     {
-        DWORD err = GetLastError();
+        // CLAUDE.md (feature 105): the new content complete in a temporary file beside the target,
+        // then it takes the target's place - a failed copy leaves the old file untouched
+        WCHAR* toW = SalPathToWExtAlloc(to);
+        WCHAR* fromW = SalPathToWExtAlloc(from);
+        WCHAR* tmpW = NULL;
+        HANDLE h = INVALID_HANDLE_VALUE;
+        if (toW == NULL || fromW == NULL)
+            err = ERROR_NOT_ENOUGH_MEMORY;
+        else if (SalCreateTempNextToW(toW, L"tce", &tmpW, &h, &err))
+        {
+            CloseHandle(h);
+            CSalReplaceResult r = srrFailedKept;
+            if (!CopyFileW(fromW, tmpW, FALSE))
+                err = GetLastError();
+            else
+                r = SalReplaceWithTempW(toW, tmpW, TRUE, FALSE, &err);
+            if (r == srrFailedKept)
+                DeleteFileW(tmpW); // the target stays as it was
+            else if (r == srrLeftAtTemp)
+            {
+                // the target is gone and the new content stayed in the temporary file: name it
+                char* tmpU8 = SalWToU8Alloc(tmpW);
+                CSalHeapString text;
+                text.Printf("%s\n\n%s", tmpU8 != NULL ? tmpU8 : "", GetErrorText(err));
+                SalMessageBox(parent, text.Size() > 0 ? text.Get() : to, LoadStr(IDS_ERRORCREATINGFILE), MB_OK | MB_ICONEXCLAMATION);
+                free(tmpU8);
+                free(tmpW);
+                free(toW);
+                free(fromW);
+                return FALSE;
+            }
+            if (r == srrDone)
+                err = NO_ERROR;
+            else if (err == NO_ERROR)
+                err = ERROR_GEN_FAILURE;
+            free(tmpW);
+        }
+        else if (err == NO_ERROR)
+            err = ERROR_GEN_FAILURE;
+        free(toW);
+        free(fromW);
+    }
+    if (err != NO_ERROR)
+    {
         CSalHeapString text;
         text.Printf("%s\n\n%s", to, GetErrorText(err));
         SalMessageBox(parent, text.Size() > 0 ? text.Get() : to, LoadStr(IDS_ERRORCREATINGFILE), MB_OK | MB_ICONEXCLAMATION);
@@ -3939,6 +3997,7 @@ void CFileTimeStamps::CopyFilesTo(HWND parent, int* indexes, int count, const ch
         BOOL ok = TRUE;
         BOOL wideOk = TRUE;
         BOOL shellHasItems = FALSE;
+        BOOL shellAborted = FALSE;
         // feature 524: an item whose source or target the shell's call cannot take (longer than
         // MAX_PATH - 1 units) is copied by the program after the shell's copy (it was "too long name"
         // and nothing was copied)
@@ -4052,6 +4111,7 @@ void CFileTimeStamps::CopyFilesTo(HWND parent, int* indexes, int count, const ch
                 fow.lpszProgressTitle = titleW;
                 foRes = SHFileOperationW(&fow);
                 foAborted = fow.fAnyOperationsAborted;
+                shellAborted = foAborted;
             }
             else // feature 520: a name that cannot be converted is refused - the code-page call copied
             {    // other bytes than the user's names (another file, or none)
@@ -4065,10 +4125,11 @@ void CFileTimeStamps::CopyFilesTo(HWND parent, int* indexes, int count, const ch
             if (foRes != 0 || foAborted)
                 TRACE_E("CFileTimeStamps::CopyFilesTo: SHFileOperation failed, res=" << foRes << ", aborted=" << foAborted);
         }
-        // feature 524: the long ones, one by one (a refusal or a failure is shown for each)
+        // feature 524: the long ones, one by one (a refusal or a failure is shown for each); a copy the
+        // user cancelled in the shell's progress copies nothing more
         if (ok)
         {
-            for (i = 0; i < longFrom.Count; i++)
+            for (i = 0; i < longFrom.Count && !shellAborted; i++)
                 CopyEditedFileLongU8(parent, longFrom[i], longTo[i]);
         }
         else
@@ -4800,12 +4861,15 @@ void InvokeDirectoryMenuCommand(DWORD cmd, HWND hDialog, int editID, int editBuf
     case DIRECTORY_COMMAND_BROWSE:
     {
         // browse
-        if (!DlgItemTextFitsU8(hDialog, editID, NULL, MAX_PATH)) // feature 251: never browse from a cut path
+        // feature 251: never browse from a cut path; feature 524: the field and the picked folder at
+        // any length (the field's own size is checked below)
+        if (!DlgItemTextFitsU8(hDialog, editID, NULL, pathBuf.Size()))
             return;
-        SalGetDlgItemTextU8(hDialog, editID, path, MAX_PATH); // paths are UTF-8 (feature 010)
+        SalGetDlgItemTextU8(hDialog, editID, path, pathBuf.Size()); // paths are UTF-8 (feature 010)
         char caption[100];
         SalGetWindowTextU8(hDialog, caption, 100); // use the same caption as the dialog
-        if (GetTargetDirectory(hDialog, hDialog, caption, LoadStrU8(IDS_BROWSETARGETDIRECTORY), path, FALSE, path))
+        if (GetTargetDirectory(hDialog, hDialog, caption, LoadStrU8(IDS_BROWSETARGETDIRECTORY), path, FALSE, path,
+                               pathBuf.Size()))
             setPathToEdit = TRUE;
         break;
     }

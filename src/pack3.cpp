@@ -1000,6 +1000,14 @@ const char* WINAPI PackExpArcDosName(HWND msgParent, void* param)
                 }
 
                 // feature 069 (F-P1-06): 'path' comes from SalGetTempFileName
+                // feature 524: the substitute name ("PACKxxx.ext" beside the archive) can be longer
+                // than the archive's own name - DOSTmpFile holds MAX_PATH bytes (it was overrun for an
+                // archive in a folder of about 250 bytes)
+                if (strlen(path) >= MAX_PATH)
+                {
+                    TRACE_E("The substitute DOS name is too long in PackExpArcDosName().");
+                    return NULL;
+                }
                 HANDLE h = SalCreateFile(path, GENERIC_WRITE, 0, NULL, CREATE_NEW,
                                          FILE_ATTRIBUTE_NORMAL, NULL);
                 if (h != INVALID_HANDLE_VALUE)

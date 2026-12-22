@@ -3740,22 +3740,24 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
             // if an exported configuration already exists, show a warning
             if (FileExists(ConfigurationName))
             {
-                char buff[3000];
                 // encoding-check: allow mixed-composition - configuration name chosen in-app, not a file name
                 //   (feature 042, FR-010)
                 // feature 069 (F-P2-13): ConfigurationName is UTF-8 from every
                 // producer now (F-P1-10), so the template must be too - the user
                 // was being asked to confirm overwriting a file whose name they
                 // could not read, in seven of the eight shipped languages
-                _snprintf_s(buff, _TRUNCATE, LoadStrU8(IDS_SAVECFG_EXPFILEEXISTS), ConfigurationName);
-                int ret = SalMessageBox(HWindow, buff, LoadStr(IDS_INFOTITLE),
+                // feature 524: the message on the heap - the name whole (3,000 bytes cut a long one)
+                CSalHeapString buff;
+                buff.Printf(LoadStrU8(IDS_SAVECFG_EXPFILEEXISTS), ConfigurationName);
+                int ret = SalMessageBox(HWindow, buff.Text(), LoadStr(IDS_INFOTITLE),
                                         MB_ICONINFORMATION | MB_OKCANCEL);
                 if (ret == IDCANCEL)
                 {
                     // navigate the user to the correct directory and focus the configuration file to make it easier
-                    char path[sizeof(ConfigurationName)]; // feature 524: as long as ConfigurationName
+                    CSalMaxPathBuffer pathBuf; // feature 524: as long as ConfigurationName (never on the stack)
+                    char* path = pathBuf.Get();
                     char* s = strrchr(ConfigurationName, '\\');
-                    if (s != NULL)
+                    if (s != NULL && path != NULL)
                     {
                         memcpy(path, ConfigurationName, s - ConfigurationName);
                         path[s - ConfigurationName] = 0;

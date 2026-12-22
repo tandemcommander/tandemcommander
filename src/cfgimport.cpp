@@ -1918,8 +1918,9 @@ static int CfgImpCountHotPaths(CCfgImpRun* run)
 {
     CSalCfgImpHotPath hp[HOT_PATHS_COUNT];
     memset(hp, 0, sizeof(hp));
+    // feature 524: the stored Name of an unnamed slot is its path text (Save) - as long as the path
     int n = SalCfgImpParseHotPaths(SalCfgKeyFind(run->Snapshot, "Hot Paths"), run->Sources[run->Chosen].ConfigVersion,
-                                   MAX_PATH, HOTPATHITEM_MAXPATH, hp);
+                                   HOTPATHITEM_MAXPATH, HOTPATHITEM_MAXPATH, hp);
     int i;
     for (i = 0; i < HOT_PATHS_COUNT; i++)
     {
@@ -1967,8 +1968,10 @@ static BOOL CfgImpPlanHotPaths(CCfgImpRun* run, CCfgImpGroup* g)
     g->Data = data;
     CSalCfgImpHotPath src[HOT_PATHS_COUNT];
     memset(src, 0, sizeof(src));
-    SalCfgImpParseHotPaths(SalCfgKeyFind(run->Snapshot, "Hot Paths"), run->Sources[run->Chosen].ConfigVersion, MAX_PATH,
-                           HOTPATHITEM_MAXPATH, src);
+    // feature 524: the stored Name of an unnamed slot is its path text (Save) - as long as the path (a
+    // MAX_PATH limit made a long hot path "too long" and Replace emptied the slot)
+    SalCfgImpParseHotPaths(SalCfgKeyFind(run->Snapshot, "Hot Paths"), run->Sources[run->Chosen].ConfigVersion,
+                           HOTPATHITEM_MAXPATH, HOTPATHITEM_MAXPATH, src);
     char* curPath = (char*)malloc(HOTPATHITEM_MAXPATH); // feature 524: far too big for the stack
     if (curPath == NULL)
     {
@@ -1976,7 +1979,7 @@ static BOOL CfgImpPlanHotPaths(CCfgImpRun* run, CCfgImpGroup* g)
         return FALSE;
     }
     curPath[0] = 0;
-    char curName[MAX_PATH];
+
     BOOL occupied[HOT_PATHS_COUNT];
     int i;
     for (i = 0; i < HOT_PATHS_COUNT; i++)
@@ -1987,12 +1990,13 @@ static BOOL CfgImpPlanHotPaths(CCfgImpRun* run, CCfgImpGroup* g)
         for (i = 0; i < HOT_PATHS_COUNT; i++)
         {
             MainWindow->HotPaths.GetPath(i, curPath, HOTPATHITEM_MAXPATH);
-            MainWindow->HotPaths.GetName(i, curName, MAX_PATH);
+            const char* curName = MainWindow->HotPaths.PeekName(i); // feature 524: whole (was MAX_PATH bytes)
             if (src[i].TooLong)
             {
                 char num[16];
                 _snprintf_s(num, _TRUNCATE, "#%d", i + 1);
                 CfgImpAddLineF(g, CFGIMP_LINE_SKIPPED, IDS_CFGIMP_LN_TOOLONG, num);
+                continue; // feature 524: a skipped slot keeps what it has (it was emptied)
             }
             BOOL srcUsed = src[i].Used;
             if (occupied[i] && srcUsed && CfgImpSameHotPath(curPath, src[i].Path) && strcmp(curName, src[i].Name) == 0 &&

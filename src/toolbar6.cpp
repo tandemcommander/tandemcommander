@@ -144,7 +144,6 @@ void CDriveBar::Execute(DWORD id)
             if (DriveType != drvtPluginCmd)
                 panel->TopIndexMem.Clear(); // dlouhy skok
 
-            char path[MAX_PATH];
             switch (DriveType)
             {
             case drvtMyDocuments:
@@ -189,11 +188,13 @@ void CDriveBar::Execute(DWORD id)
             // jde o Network?
             case drvtNeighborhood:
             {
-                if (GetTargetDirectory(panel->HWindow, panel->HWindow, LoadStrU8(IDS_CHANGEDRIVE),
-                                       LoadStrU8(IDS_CHANGEDRIVETEXT), path, TRUE))
+                CSalMaxPathBuffer pickedBuf; // feature 524: a network folder of any length
+                if (pickedBuf.Get() != NULL &&
+                    GetTargetDirectory(panel->HWindow, panel->HWindow, LoadStrU8(IDS_CHANGEDRIVE),
+                                       LoadStrU8(IDS_CHANGEDRIVETEXT), pickedBuf.Get(), TRUE, NULL, pickedBuf.Size()))
                 {
                     UpdateWindow(MainWindow->HWindow);
-                    panel->ChangePathToDisk(panel->HWindow, path);
+                    panel->ChangePathToDisk(panel->HWindow, pickedBuf.Get());
                 }
                 return;
             }

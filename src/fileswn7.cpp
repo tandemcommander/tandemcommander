@@ -586,7 +586,10 @@ void CFilesWindow::UnpackZIPArchive(CFilesWindow* target, BOOL deleteOp, const c
                 goto _DLG_AGAIN;
             }
             CSalHeapString textBuf; // feature 524: the message with the path whole
-            if (ParsePath(path, pathType, pathIsDir, secondPart, LoadStr(IDS_ERRORCOPY), NULL, NULL, pathSize))
+            // feature 524: a relative target is made full here - for a plug-in it must still fit the
+            // MAX_PATH bytes of its interface after that (ParsePath refuses it with a message)
+            if (ParsePath(path, pathType, pathIsDir, secondPart, LoadStr(IDS_ERRORCOPY), NULL, NULL,
+                          PackUnpackerTakesLongTarget(GetZIPArchive()) ? pathSize : MAX_PATH))
             {
                 // instead of a 'switch', use 'if' so that 'break' and 'continue' work correctly
                 if (pathType == PATH_TYPE_WINDOWS) // Windows path (disk + UNC)
@@ -1796,6 +1799,28 @@ void ShowPackIntoItselfRefusal(HWND parent, const char* archive, BOOL move, cons
         .Execute();
 }
 
+// feature 524: how long the Pack archive name may be for the packer chosen now - an external archiver
+// takes 'bigSize' bytes (PackCompress checks the name by what it takes), a plug-in the MAX_PATH bytes
+// of its interface (and when none is chosen)
+static int PackNameLimit(int bigSize)
+{
+    int i = PackerConfig.GetPreferedPacker();
+    return i >= 0 && i < PackerConfig.GetPackersCount() && PackerConfig.GetPackerType(i) == CUSTOMPACKER_EXTERNAL
+               ? bigSize
+               : MAX_PATH;
+}
+
+// feature 524: how long the Unpack target may be for the unpacker chosen now - an external archiver
+// takes 'bigSize' bytes (it checks the target by what it takes), a plug-in the MAX_PATH bytes of its
+// interface (and when none is chosen)
+static int UnpackTargetLimit(int bigSize)
+{
+    int i = UnpackerConfig.GetPreferedUnpacker();
+    return i >= 0 && i < UnpackerConfig.GetUnpackersCount() && UnpackerConfig.GetUnpackerType(i) == CUSTOMUNPACKER_EXTERNAL
+               ? bigSize
+               : MAX_PATH;
+}
+
 void CFilesWindow::Pack(CFilesWindow* target, int pluginIndex, const char* pluginName, int delFilesAfterPacking)
 {
     CALL_STACK_MESSAGE4("CFilesWindow::Pack(, %d, %s, %d)", pluginIndex, pluginName, delFilesAfterPacking);
@@ -1916,8 +1941,19 @@ void CFilesWindow::Pack(CFilesWindow* target, int pluginIndex, const char* plugi
     data.EnumLastIndex = -1;
 
     //---  we are packing into a new file, ask for its name
-    char fileBuf[MAX_PATH];    // file we will pack into
-    char fileBufAlt[MAX_PATH]; // alternative name shown in the Pack dialog combo box
+    // feature 524: the names on the heap - an external archiver takes an archive name of any length it
+    // can (it checks the name by what it takes); a plug-in keeps the MAX_PATH bytes of its interface
+    // ('nameLimit' follows the packer chosen, here and in the dialog)
+    CSalMaxPathBuffer fileBufBuf, fileBufAltBuf, targetPathBuf, nextFocusBuf, asideBuf, folderBuf;
+    char* fileBuf = fileBufBuf.Get();       // file we will pack into
+    char* fileBufAlt = fileBufAltBuf.Get(); // alternative name shown in the Pack dialog combo box
+    if (fileBuf == NULL || fileBufAlt == NULL || targetPathBuf.Get() == NULL || nextFocusBuf.Get() == NULL ||
+        asideBuf.Get() == NULL || folderBuf.Get() == NULL)
+    {
+        delete[] (data.Indexes);
+        EndStopRefresh();
+        return;
+    }
 
     if (nameByItem && strlen(path) + 1 < MAX_PATH) // feature 027: inherit the item name only when it fits the MAX_PATH archive-name buffer
     {
@@ -1983,6 +2019,7 @@ void CFilesWindow::Pack(CFilesWindow* target, int pluginIndex, const char* plugi
     PackerConfig.SetPreferedPacker(PackerConfig.GetOfferedPreferedPacker());
     if (PackerConfig.GetPreferedPacker() != -1) // necessary even after Set (it might have failed -> still returns -1)
         strcat(fileBuf, PackerConfig.GetPackerExt(PackerConfig.GetPreferedPacker()));
+    int nameLimit = PackNameLimit(fileBufBuf.Size()); // feature 524
 
     strcpy(fileBufAlt, fileBuf);
 
@@ -1994,15 +2031,16 @@ void CFilesWindow::Pack(CFilesWindow* target, int pluginIndex, const char* plugi
         if (Configuration.UseAnotherPanelForPack)
             target->UserWorkedOnThisPath = TRUE; // default action = work with the path in the target panel
 
-        // feature 454 (FR-033): a tree panel's target is its focused folder (the panel path elsewhere)
-        char targetPath[MAX_PATH];
-        if (target->TreeTargetFolder(targetPath, MAX_PATH))
+        // feature 454 (FR-033): a tree panel's target is its focused folder (the panel path elsewhere);
+        // feature 524: as long as the packer's name may be (was MAX_PATH bytes)
+        char* targetPath = targetPathBuf.Get();
+        if (target->TreeTargetFolder(targetPath, nameLimit))
         {
             int l = (int)strlen(targetPath);
             if (l > 0 && targetPath[l - 1] == '\\')
                 l--;
             int ll = (int)strlen(buff);
-            if (l + 2 + ll < MAX_PATH)
+            if (l + 2 + ll < nameLimit)
             {
                 memmove(buff + l + 1, buff, ll + 1);
                 buff[l] = '\\';
@@ -2027,12 +2065,12 @@ void CFilesWindow::Pack(CFilesWindow* target, int pluginIndex, const char* plugi
     // feature 176: "Overwrite" moves the existing archive aside to this name (a temporary name in its
     // folder) instead of deleting it; it is deleted once the new archive was made, and put back when
     // the pack fails or is cancelled - the core deleted it before packing, a failed pack lost it
-    char overwriteAside[MAX_PATH];
+    char* overwriteAside = asideBuf.Get(); // feature 524: beside an archive of any length
 
 _PACK_AGAIN:
     overwriteAside[0] = 0;
 
-    CPackDialog dlg(HWindow, fileBuf, fileBufAlt, &str, &PackerConfig);
+    CPackDialog dlg(HWindow, fileBuf, fileBufAlt, &str, &PackerConfig, fileBufBuf.Size());
 
     // Since Windows Vista Microsoft introduced an odd behavior: quick rename selects only the name without the dot and extension
     // the same code is in another place as well
@@ -2053,10 +2091,11 @@ _PACK_AGAIN:
     if (dlg.Execute() == IDOK)
     {
         UpdateWindow(MainWindow->HWindow);
+        nameLimit = PackNameLimit(fileBufBuf.Size()); // feature 524: the packer chosen in the dialog
         //--- adjust the archive name to its full form
         int errTextID;
         BOOL empty = FALSE;
-        char nextFocus[MAX_PATH];
+        char* nextFocus = nextFocusBuf.Get(); // a relative name is copied here whole
         nextFocus[0] = 0;
         // feature 317: a relative archive name keeps its leading spaces (as Unpack's target, 316) - the
         // item ' report' offers ' report.zip'; trimmed, it packed into another archive 'report.zip'.
@@ -2069,7 +2108,7 @@ _PACK_AGAIN:
         // 'report.') is added to or overwritten as before - nothing new is created. Feature 319: a ':'
         // in the last part ('report:zip') is always refused - NTFS made it an empty file 'report' with
         // the archive hidden in its data stream 'zip.zip' (also when 'report' or the stream existed)
-        BOOL nameOk = SalGetFullName(fileBuf, &errTextID, Is(ptDisk) ? srcPath : NULL, nextFocus, NULL, MAX_PATH, TRUE);
+        BOOL nameOk = SalGetFullName(fileBuf, &errTextID, Is(ptDisk) ? srcPath : NULL, nextFocus, NULL, nameLimit, TRUE);
         if (nameOk && (SalPackNameHasStreamColon(fileBuf) || (SalPackNameIsNotKeptAsTyped(fileBuf) && !FileExists(fileBuf))))
         {
             errTextID = IDS_PATHISINVALID;
@@ -2150,12 +2189,14 @@ _PACK_AGAIN:
                     else
                     {
                         // feature 176: aside, not deleted (see overwriteAside)
-                        char folder[MAX_PATH];
-                        lstrcpyn(folder, fileBuf, MAX_PATH);
+                        // feature 524: the archive's folder whole (lstrcpyn cut it at MAX_PATH bytes)
+                        char* folder = folderBuf.Get();
+                        strcpy(folder, fileBuf); // both buffers are SAL_MAX_PATH_UTF8 bytes
                         char* lastBackslash = strrchr(folder, '\\');
                         if (lastBackslash != NULL)
                             *(lastBackslash + 1) = 0;
-                        BOOL aside = lastBackslash != NULL && SalGetTempFileName(folder, "arc", overwriteAside, TRUE);
+                        BOOL aside = lastBackslash != NULL &&
+                                     SalGetTempFileName(folder, "arc", overwriteAside, TRUE, asideBuf.Size());
                         if (aside && !SalMoveFileEx(fileBuf, overwriteAside, MOVEFILE_REPLACE_EXISTING))
                         {
                             DWORD moveErr = GetLastError();
@@ -2272,86 +2313,25 @@ void CFilesWindow::Unpack(CFilesWindow* target, int pluginIndex, const char* plu
         BeginStopRefresh();
 
         CFileData* file = &Files->At(i - Dirs->Count);
-        char path[MAX_PATH];
-        char pathAlt[MAX_PATH]; // alternate path displayed in the UnPack dialog combo box
+        // feature 524: the target on the heap - an external archiver takes a target of any length
+        // Windows opens (it checks it by what the archiver takes); a plug-in keeps the MAX_PATH bytes
+        // of its interface ('pathLimit' follows the unpacker chosen, below and in the dialog)
+        CSalMaxPathBuffer pathBuf, pathAltBuf, targetPathBuf, nextFocusBuf, newDirBuf;
+        char* path = pathBuf.Get();
+        char* pathAlt = pathAltBuf.Get(); // alternate path displayed in the UnPack dialog combo box
+        if (path == NULL || pathAlt == NULL || targetPathBuf.Get() == NULL || nextFocusBuf.Get() == NULL ||
+            newDirBuf.Get() == NULL)
+        {
+            EndStopRefresh();
+            return;
+        }
         char mask[MAX_PATH];
         char subject[MAX_PATH + 100];
         path[0] = 0;
         pathAlt[0] = 0;
-        if (target->Is(ptDisk))
-        {
-            // feature 315: the unpack dialog uses MAX_PATH target buffers; a longer panel path
-            // is left out (the entry stays empty, as for a non-disk panel) - never offered cut
-            // (a cut path is another folder: the files were unpacked into it); feature 454 (FR-033):
-            // a tree panel's target is its focused folder (the panel path elsewhere)
-            char targetPath[MAX_PATH];
-            const char* tgt = target->TreeTargetFolder(targetPath, MAX_PATH) ? targetPath : NULL;
-            if (Configuration.UseAnotherPanelForUnpack)
-            {
-                target->UserWorkedOnThisPath = TRUE; // default action = work with the path in the target panel
-                if (!SalUnpackDefaultCopy(tgt, path, MAX_PATH))
-                    TRACE_I("CFilesWindow::Unpack(): the other panel's path is too long to offer");
-            }
-            else
-            {
-                if (!SalUnpackDefaultCopy(tgt, pathAlt, MAX_PATH))
-                    TRACE_I("CFilesWindow::Unpack(): the other panel's path is too long to offer");
-            }
-        }
-        // feature 454 (FR-030): in a tree the archive's own folder and name (a tree row's Name is its
-        // path relative to the root); 'arcFolder' replaces GetPath() and 'ownName' file->Name below
-        CSalPathBuf arcFolder;
-        {
-            char* folderBuf = (char*)malloc(SAL_MAX_PATH_UTF8);
-            BOOL folderOk = folderBuf != NULL && TreeItemFolder(file, folderBuf, SAL_MAX_PATH_UTF8) &&
-                            arcFolder.Set(folderBuf);
-            if (folderBuf != NULL)
-                free(folderBuf);
-            if (!folderOk)
-            {
-                SalMessageBox(HWindow, LoadStr(IDS_TOOLONGPATH), LoadStr(IDS_ERRORUNPACK), MB_OK | MB_ICONEXCLAMATION);
-                EndStopRefresh();
-                return;
-            }
-        }
         char* ownName = file->Name + TreeNameSkip(file);
-        CSalPathBuf focusPrefix; // the archive's folder part in a tree ("src\app\"; "" elsewhere)
-        if (!focusPrefix.Set(file->Name, TreeNameSkip(file)))
-        {
-            TRACE_E(LOW_MEMORY);
-            EndStopRefresh();
-            return;
-        }
-        char fileName[SAL_FIND_NAME_U8]; // AlterFileName copies a full name unbounded (feature 027; was MAX_PATH)
-        AlterFileName(fileName, ownName, -1, Configuration.FileNameFormat, 0, FALSE);
-        int subdirNameLen = 0; // feature 315: the subfolder's name length (0 = no subfolder asked)
-        if (Configuration.UseSubdirNameByArchiveForUnpack)
-        {
-            // the name without ".ext", never past the altered name
-            int nameLen = (int)(file->Ext - ownName) - (*file->Ext == 0 ? 0 : 1);
-            if (nameLen > (int)strlen(fileName))
-                nameLen = (int)strlen(fileName);
-            subdirNameLen = nameLen;
-            int i2;
-            for (i2 = 0; i2 < 2; i2++) // for path and pathAlt
-            {
-                // feature 315: with its subfolder, or the path left out and the name alone (a
-                // subfolder next to the archive) - never the bare path (it unpacked straight into
-                // the other panel's folder)
-                if (!SalUnpackDefaultAddSubdir((i2 == 0) ? path : pathAlt, MAX_PATH, fileName, nameLen))
-                    TRACE_I("CFilesWindow::Unpack(): too long path to add archive name, the path is left out");
-            }
-        }
-        if (unpackMask == NULL)
-            strcpy(mask, "*.*");
-        else if (!SalUnpackDefaultCopy(unpackMask, mask, MAX_PATH)) // feature 315: whole or the default
-        {
-            TRACE_E("CFilesWindow::Unpack(): the plugin's unpack mask is too long, offering *.*");
-            strcpy(mask, "*.*");
-        }
-        CTruncatedString str;
-        str.Set(LoadStrU8(IDS_UNPACKARCHIVE), fileName);
 
+        // the unpacker offered first (feature 524: before the defaults - their limit follows it)
         if (pluginIndex != -1)
         {
             int i2;
@@ -2405,28 +2385,106 @@ void CFilesWindow::Unpack(CFilesWindow* target, int pluginIndex, const char* plu
                 }
             }
         }
+        int pathLimit = UnpackTargetLimit(pathBuf.Size());
+
+        if (target->Is(ptDisk))
+        {
+            // feature 315: a panel path the target cannot hold is left out (the entry stays empty,
+            // as for a non-disk panel) - never offered cut (a cut path is another folder: the files
+            // were unpacked into it); feature 454 (FR-033): a tree panel's target is its focused
+            // folder (the panel path elsewhere); feature 524: 'pathLimit' (was MAX_PATH bytes)
+            char* targetPath = targetPathBuf.Get();
+            const char* tgt = target->TreeTargetFolder(targetPath, pathLimit) ? targetPath : NULL;
+            if (Configuration.UseAnotherPanelForUnpack)
+            {
+                target->UserWorkedOnThisPath = TRUE; // default action = work with the path in the target panel
+                if (!SalUnpackDefaultCopy(tgt, path, pathLimit))
+                    TRACE_I("CFilesWindow::Unpack(): the other panel's path is too long to offer");
+            }
+            else
+            {
+                if (!SalUnpackDefaultCopy(tgt, pathAlt, pathLimit))
+                    TRACE_I("CFilesWindow::Unpack(): the other panel's path is too long to offer");
+            }
+        }
+        // feature 454 (FR-030): in a tree the archive's own folder and name (a tree row's Name is its
+        // path relative to the root); 'arcFolder' replaces GetPath() and 'ownName' file->Name below
+        CSalPathBuf arcFolder;
+        {
+            char* folderBuf = (char*)malloc(SAL_MAX_PATH_UTF8);
+            BOOL folderOk = folderBuf != NULL && TreeItemFolder(file, folderBuf, SAL_MAX_PATH_UTF8) &&
+                            arcFolder.Set(folderBuf);
+            if (folderBuf != NULL)
+                free(folderBuf);
+            if (!folderOk)
+            {
+                SalMessageBox(HWindow, LoadStr(IDS_TOOLONGPATH), LoadStr(IDS_ERRORUNPACK), MB_OK | MB_ICONEXCLAMATION);
+                EndStopRefresh();
+                return;
+            }
+        }
+        CSalPathBuf focusPrefix; // the archive's folder part in a tree ("src\app\"; "" elsewhere)
+        if (!focusPrefix.Set(file->Name, TreeNameSkip(file)))
+        {
+            TRACE_E(LOW_MEMORY);
+            EndStopRefresh();
+            return;
+        }
+        char fileName[SAL_FIND_NAME_U8]; // AlterFileName copies a full name unbounded (feature 027; was MAX_PATH)
+        AlterFileName(fileName, ownName, -1, Configuration.FileNameFormat, 0, FALSE);
+        int subdirNameLen = 0; // feature 315: the subfolder's name length (0 = no subfolder asked)
+        if (Configuration.UseSubdirNameByArchiveForUnpack)
+        {
+            // the name without ".ext", never past the altered name
+            int nameLen = (int)(file->Ext - ownName) - (*file->Ext == 0 ? 0 : 1);
+            if (nameLen > (int)strlen(fileName))
+                nameLen = (int)strlen(fileName);
+            subdirNameLen = nameLen;
+            int i2;
+            for (i2 = 0; i2 < 2; i2++) // for path and pathAlt
+            {
+                // feature 315: with its subfolder, or the path left out and the name alone (a
+                // subfolder next to the archive) - never the bare path (it unpacked straight into
+                // the other panel's folder)
+                if (!SalUnpackDefaultAddSubdir((i2 == 0) ? path : pathAlt, pathLimit, fileName, nameLen))
+                    TRACE_I("CFilesWindow::Unpack(): too long path to add archive name, the path is left out");
+            }
+        }
+        if (unpackMask == NULL)
+            strcpy(mask, "*.*");
+        else if (!SalUnpackDefaultCopy(unpackMask, mask, MAX_PATH)) // feature 315: whole or the default
+        {
+            TRACE_E("CFilesWindow::Unpack(): the plugin's unpack mask is too long, offering *.*");
+            strcpy(mask, "*.*");
+        }
+        CTruncatedString str;
+        str.Set(LoadStrU8(IDS_UNPACKARCHIVE), fileName);
+
         BOOL delArchiveWhenDone = FALSE;
     DO_AGAIN:
 
-        if (CUnpackDialog(HWindow, path, pathAlt, mask, &str, &UnpackerConfig, &delArchiveWhenDone).Execute() == IDOK)
+        if (CUnpackDialog(HWindow, path, pathAlt, mask, &str, &UnpackerConfig, &delArchiveWhenDone,
+                          pathBuf.Size())
+                .Execute() == IDOK)
         {
             UpdateWindow(MainWindow->HWindow);
+            pathLimit = UnpackTargetLimit(pathBuf.Size()); // the unpacker chosen in the dialog
             //--- adjust the archive name to its full form
             int errTextID;
-            char nextFocus[MAX_PATH];
+            char* nextFocus = nextFocusBuf.Get(); // a relative name is copied here whole
             nextFocus[0] = 0;
             const char* text = NULL;
             // feature 316: a relative target keeps its leading spaces (as Copy/Move targets do) - the
             // archive ' ssss.zip' offers ' ssss'; trimmed, it unpacked into another folder 'ssss'.
             // A new folder starting with a space is refused by CheckAndCreateDirectory below.
-            if (!SalGetFullName(path, &errTextID, Is(ptDisk) ? arcFolder.Get() : NULL, nextFocus, NULL, MAX_PATH, TRUE))
+            if (!SalGetFullName(path, &errTextID, Is(ptDisk) ? arcFolder.Get() : NULL, nextFocus, NULL, pathLimit, TRUE))
             {
                 if (errTextID == IDS_EMPTYNAMENOTALLOWED)
                 {
                     // an empty target = next to the archive; feature 315: a panel path that does not
-                    // fit the MAX_PATH buffer is refused (it was cut: unpacked into another folder),
-                    // so is a subfolder name that does not fit even alone (unpacked without it)
-                    if (!SalUnpackEmptyTarget(arcFolder.Get(), subdirNameLen, path, MAX_PATH))
+                    // fit the target is refused (it was cut: unpacked into another folder), so is a
+                    // subfolder name that does not fit even alone (unpacked without it)
+                    if (!SalUnpackEmptyTarget(arcFolder.Get(), subdirNameLen, path, pathLimit))
                         text = LoadStr(IDS_TOOLONGPATH);
                 }
                 else
@@ -2443,7 +2501,7 @@ void CFilesWindow::Unpack(CFilesWindow* target, int pluginIndex, const char* plu
                     EndStopRefresh();
                     return;
                 }
-                char newDir[MAX_PATH];
+                char* newDir = newDirBuf.Get(); // CheckAndCreateDirectory writes a full path here
                 if (CheckAndCreateDirectory(path, NULL, TRUE, NULL, 0, newDir, FALSE, TRUE))
                 {
                     // launch the unpacker

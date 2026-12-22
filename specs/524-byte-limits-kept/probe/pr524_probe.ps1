@@ -18,6 +18,17 @@
       ARC-LIST / ARC-EXTRACT  a 7z archive named x.arj (the 7-Zip console program, an external
                           archiver) in a 300-unit CJK folder: entered by -l (PASS = the panel is in the
                           archive), F5 of all to a 300-unit target (PASS = the files are there)
+      ARC-EXTRACT-A250    the same F5 into a target of 250 ASCII units (the temporary folder's name
+                          passes MAX_PATH bytes): PASS = the files are there
+      UNPACK-DLG-C300     Files > Unpack of x.arj with the 7-Zip unpacker into a typed target of 300 CJK
+                          units: PASS = the files are there
+      UNPACK-DLG-ZIP300   control: Unpack of a .zip with the ZIP plug-in into the same kind of target:
+                          PASS = "too long" in the dialog, nothing unpacked (the plug-in interface)
+      PACK-DLG-C300       Files > Pack with a 7-Zip packer (the configuration's RAR packer turned into
+                          "7-Zip probe") into p.7z in a folder of 300 CJK units: PASS = the archive holds
+                          both files
+      CFGC-A300           -c with a 300-unit configuration file that is not there: PASS = the import's
+                          message names it (not "too long")
       UM-LISTFIRST        User Menu $(ListOfSelectedFullNames) with the first selected item's full
                           name 300 units: PASS = the command ran with both names whole
       UM-INITDIR          a User Menu item whose initial folder is 200 CJK letters (206+ units, 600+
@@ -304,8 +315,9 @@ function Hand-Row([string]$Case, [string]$f, [string]$Receiver, [string]$Request
     }
 }
 
-# -c with a configuration file of 300 units: refused with "too long" (one message), nothing started -
-# never a cut name (before: cut to 259 bytes)
+# -c with a configuration file of 300 units (not there): the start takes the name whole as Windows
+# opens it (review 1 of 524: no 259-unit limit there) - PASS = one message that names the file and is
+# not "too long" (the import cannot open it), never a cut name (main: "too long"; before 524: cut)
 function Cfgc-Row {
     $Case = 'CFGC-A300'
     Run-Row $Case {
@@ -327,8 +339,8 @@ function Cfgc-Row {
         $ended = $p.HasExited
         if (-not $ended) { Kill-Mine $p.Id }
         $m = $(if ($msgs.Count) { $msgs -join ' || ' } else { 'none' })
-        $ok = $ended -and -not $main -and $msgs.Count -eq 1 -and ($m -match 'too long')
-        Row $Case 'RUN' (V $ok) ("-c file {0} units; main window {1}; ended {2}; messages {3}: {4}" -f $f.Length, $main, $ended, $msgs.Count, (Tail $m 160))
+        $ok = $msgs.Count -ge 1 -and ($m -notmatch 'too long') -and ($m -match 'config\.reg')
+        Row $Case 'RUN' (V $ok) ("-c file {0} units; main window {1}; ended {2}; messages {3}: {4}" -f $f.Length, $main, $ended, $msgs.Count, (Tail $m 200))
     }
 }
 
@@ -393,8 +405,49 @@ function Set-7zPath([string]$path) {
     }
     return $false
 }
+# a combo box item whose text is like $Like (and not like $NotLike) selected, its dialog told (CBN_SELCHANGE)
+function Pick-Combo([IntPtr]$Dlg, [int]$CtlId, [string]$Like, [string]$NotLike = '') {
+    $cb = @([Drv098f]::Kids($Dlg) | Where-Object { [Drv098f]::GetDlgCtrlID($_) -eq $CtlId -and [Drv098f]::Cls($_) -eq 'ComboBox' }) | Select-Object -First 1
+    if (-not $cb) { return '' }
+    $n = [Res524]::SendR($cb, 0x0146, 0, 0, 5000)   # CB_GETCOUNT
+    for ($i = 0; $i -lt $n; $i++) {
+        $buf = New-Object char[] 1024; $r = [IntPtr]::Zero
+        [void][Drv098f]::SendGetText($cb, 0x0148, [IntPtr]$i, $buf, 2, 5000, [ref]$r)   # CB_GETLBTEXT
+        $t = (New-Object string($buf, 0, [Math]::Max(0, [int]$r.ToInt64())))
+        if ($t -like $Like -and -not ($NotLike -and $t -like $NotLike)) {
+            [void][Res524]::SendR($cb, 0x014E, $i, 0, 5000)   # CB_SETCURSEL
+            [void][Res524]::SendR($Dlg, 0x0111, ((1 -shl 16) -bor $CtlId), $cb.ToInt64(), 5000)   # WM_COMMAND CBN_SELCHANGE
+            return $t
+        }
+    }
+    return ''
+}
+# the text of a dialog's combo box (with an edit) set as typed
+function Set-ComboText([IntPtr]$Dlg, [int]$CtlId, [string]$Text) {
+    $cb = Find-Ctl $Dlg $CtlId
+    if ($cb -eq [IntPtr]::Zero) { return $false }
+    [void][Res524]::SendR($cb, 0x014E, -1, 0, 5000)   # CB_SETCURSEL -1: the typed text counts
+    return [Drv098f]::SetText($cb, $Text, 5000)
+}
+# the RAR packer of the configuration (not installed here) turned into a 7-Zip packer named "7-Zip probe"
+function Seed-7zPacker {
+    foreach ($base in @(($Key + '\Configuration\Packers & Unpackers\Custom Packers'), ($Key + '\Packers & Unpackers\Custom Packers'))) {
+        foreach ($k in (Get-ChildItem $base -ErrorAction SilentlyContinue)) {
+            $c = (Get-ItemProperty -LiteralPath $k.PSPath -Name 'Copy Command' -ErrorAction SilentlyContinue).'Copy Command'
+            if ($c -eq '$(Rar32bitExecutable)') {
+                Set-ItemProperty -LiteralPath $k.PSPath -Name 'Copy Command' -Value '$(SevenZipExecutable)'
+                Set-ItemProperty -LiteralPath $k.PSPath -Name 'Copy Arguments' -Value 'a -sccUTF-8 -scsUTF-16LE "$(ArchiveFullName)" @"$(ListUnicodeFullName)"'
+                Set-ItemProperty -LiteralPath $k.PSPath -Name 'Title' -Value '7-Zip probe'
+                Set-ItemProperty -LiteralPath $k.PSPath -Name 'Ext' -Value '7z'
+                Set-ItemProperty -LiteralPath $k.PSPath -Name 'Support Move' -Value 0 -Type DWord
+                return $true
+            }
+        }
+    }
+    return $false
+}
 function Arc-Rows {
-    if (-not ((Want 'ARC-LIST') -or (Want 'ARC-EXTRACT'))) { return }
+    if (-not ((Want 'ARC-LIST') -or (Want 'ARC-EXTRACT') -or (Want 'UNPACK-DLG') -or (Want 'PACK-DLG'))) { return }
     if (-not (Test-Path -LiteralPath $SevenZip)) { Row 'ARC' 'SETUP' 'NOT DRIVEN' ('no ' + $SevenZip); return }
     # the configuration must hold the archivers: one start writes the defaults, then the path is set
     $id0 = Start-LR $StartDir $StartDir; Stop-Tc $id0
@@ -407,7 +460,7 @@ function Arc-Rows {
     & $SevenZip a $tmp7 "$src\in" "$src\b.txt" | Out-Null
     [IO.File]::Copy($tmp7, $LP + $arc, $true)
     $target = Deep ($Root + '\ARCT') 'C' 300
-    Run-Row 'ARC-LIST' {
+    if ((Want 'ARC-LIST') -or (Want 'ARC-EXTRACT')) { Run-Row 'ARC-LIST' {
         $id = Start-LR $arc $target; $script:RowId = $id
         $r = Serve $id 30
         $loc = Get-Loc $id
@@ -420,6 +473,98 @@ function Arc-Rows {
             $r2 = Serve $id 60 @(1, 6)
             $okA = [IO.File]::Exists($LP + "$target\in\a.txt"); $okB = [IO.File]::Exists($LP + "$target\b.txt")
             Row 'ARC-EXTRACT' 'RUN' (V ($okA -and $okB)) ("target {0} units / {1} bytes; in\a.txt {2}, b.txt {3}; windows: {4}" -f $target.Length, (U8Len $target), $okA, $okB, (Tail (Msgs $r2) 200))
+        }
+    } }
+    # review 1 of 524: a target of about 250 bytes - the temporary folder's name passes MAX_PATH bytes
+    # (SalGetTempFileName refused it while a 260-byte target worked)
+    if (Want 'ARC-EXTRACT-A250') {
+        $targetA = Deep ($Root + '\ARTA') 'A' 250
+        Run-Row 'ARC-EXTRACT-A250' {
+            $id = Start-LR $arc $targetA; $script:RowId = $id
+            [void](Serve $id 30)
+            Post-Cmd (Get-Main $id) 842   # select all
+            Start-Sleep -Milliseconds 500
+            Post-Cmd (Get-Main $id) 727   # F5
+            $r2 = Serve $id 60 @(1, 6)
+            $okA = [IO.File]::Exists($LP + "$targetA\in\a.txt"); $okB = [IO.File]::Exists($LP + "$targetA\b.txt")
+            Row 'ARC-EXTRACT-A250' 'RUN' (V ($okA -and $okB)) ("target {0} units / {1} bytes; in\a.txt {2}, b.txt {3}; windows: {4}" -f $targetA.Length, (U8Len $targetA), $okA, $okB, (Tail (Msgs $r2) 200))
+        }
+    }
+    # review 1 of 524: Files > Unpack (851) of x.arj with the 7-Zip unpacker (external) into a target of
+    # 300 CJK units typed into the dialog - PASS = the files there (main: "too long", the dialog's
+    # MAX_PATH bytes)
+    if (Want 'UNPACK-DLG-C300') {
+        $targetU = Deep ($Root + '\UNPT') 'C' 300
+        Run-Row 'UNPACK-DLG-C300' {
+            $id = Start-LR $folder $StartDir; $script:RowId = $id
+            [void](Serve $id 5)
+            Key $id 0x24; Key $id 0x23; Start-Sleep -Milliseconds 400   # Home, End: x.arj focused
+            $dlg = Open-ByCmd $id 851 10
+            if ($dlg -eq [IntPtr]::Zero) { throw 'Unpack opened no dialog' }
+            $picked = Pick-Combo $dlg 511 '*7-Zip*' '*Plugin*'
+            $set = Set-ComboText $dlg 210 $targetU
+            Start-Sleep -Milliseconds 300
+            Click-Ok $dlg
+            $r = Serve $id 60 @(1, 6)
+            $okA = [IO.File]::Exists($LP + "$targetU\in\a.txt"); $okB = [IO.File]::Exists($LP + "$targetU\b.txt")
+            Row 'UNPACK-DLG-C300' 'RUN' (V ($picked -and $set -and $okA -and $okB)) ("unpacker '{0}'; target {1} units / {2} bytes set {3}; in\a.txt {4}, b.txt {5}; windows: {6}" -f $picked, $targetU.Length, (U8Len $targetU), $set, $okA, $okB, (Tail (Msgs $r) 200))
+        }
+    }
+    # control: a .zip (the ZIP plug-in) keeps the target limit of the plug-in interface - a target of 300
+    # CJK units is refused with "too long" in the dialog and nothing is unpacked (both builds)
+    if (Want 'UNPACK-DLG-ZIP300') {
+        $targetZ = Deep ($Root + '\UNPZ') 'C' 300
+        $zdir = $Root + '\unpzip'; NewDir $zdir
+        Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
+        $zf = $zdir + '\z.zip'
+        if (-not [IO.File]::Exists($LP + $zf)) {
+            $z = [IO.Compression.ZipFile]::Open($LP + $zf, [IO.Compression.ZipArchiveMode]::Create)
+            try { $e = $z.CreateEntry('z.txt'); $w = New-Object IO.StreamWriter($e.Open()); $w.Write('Z524'); $w.Dispose() } finally { $z.Dispose() }
+        }
+        Run-Row 'UNPACK-DLG-ZIP300' {
+            $id = Start-LR $zdir $StartDir; $script:RowId = $id
+            [void](Serve $id 5)
+            Key $id 0x24; Key $id 0x23; Start-Sleep -Milliseconds 400
+            $dlg = Open-ByCmd $id 851 10
+            if ($dlg -eq [IntPtr]::Zero) { throw 'Unpack opened no dialog' }
+            $picked = Pick-Combo $dlg 511 'ZIP (Plugin)*'
+            $set = Set-ComboText $dlg 210 $targetZ
+            Start-Sleep -Milliseconds 300
+            Click-Ok $dlg
+            $r = Serve-Keep $id @($dlg) 8 @(1, 2)
+            if ([Drv098f]::IsWindow($dlg)) { Close-Win $dlg }
+            [void](Serve $id 5)
+            $none = -not [IO.File]::Exists($LP + "$targetZ\z.txt")
+            $m = Msgs $r
+            Row 'UNPACK-DLG-ZIP300' 'RUN' (V ($picked -and $set -and $none -and ($m -match 'too long'))) ("unpacker '{0}'; target {1} units set {2}; nothing unpacked {3}; windows: {4}" -f $picked, $targetZ.Length, $set, $none, (Tail $m 200))
+        }
+    }
+    # review 1 of 524: Files > Pack (850) of in + b.txt with a 7-Zip packer (external; the RAR packer of
+    # the configuration turned into "7-Zip probe") into an archive named in a folder of 300 CJK units -
+    # PASS = the archive there and 7-Zip lists both (main: "too long", the dialog's MAX_PATH bytes)
+    if (Want 'PACK-DLG-C300') {
+        $pfold = Deep ($Root + '\PCKT') 'C' 300
+        $parc = $pfold + '\p.7z'
+        Run-Row 'PACK-DLG-C300' {
+            $id0 = Start-LR $StartDir $StartDir; Stop-Tc $id0
+            $seeded = Seed-7zPacker
+            $id = Start-LR $src $StartDir; $script:RowId = $id
+            [void](Serve $id 5)
+            Post-Cmd (Get-Main $id) 842   # select all
+            Start-Sleep -Milliseconds 500
+            $dlg = Open-ByCmd $id 850 10
+            if ($dlg -eq [IntPtr]::Zero) { throw 'Pack opened no dialog' }
+            $picked = Pick-Combo $dlg 511 '7-Zip probe*'
+            Start-Sleep -Milliseconds 300
+            $set = Set-ComboText $dlg 210 $parc
+            Start-Sleep -Milliseconds 300
+            Click-Ok $dlg
+            $r = Serve $id 60 @(1, 6)
+            $made = [IO.File]::Exists($LP + $parc)
+            $list = ''
+            if ($made) { $list = (& $SevenZip l -sccUTF-8 ($parc) 2>&1 | Out-String) }
+            $both = ($list -match 'a\.txt') -and ($list -match 'b\.txt')
+            Row 'PACK-DLG-C300' 'RUN' (V ($seeded -and $picked -and $set -and $made -and $both)) ("packer seeded {0}, '{1}'; archive {2} units / {3} bytes set {4}; made {5}, holds a.txt and b.txt {6}; windows: {7}" -f $seeded, $picked, $parc.Length, (U8Len $parc), $set, $made, $both, (Tail (Msgs $r) 200))
         }
     }
 }
@@ -736,8 +881,11 @@ function Arc-CopySel-Row([string]$Case, [string]$Target, [string]$Old = '', [swi
         $asked = (Msgs $r2) -match 'already exists|overwrite|replace'
         Post-Cmd $upd 2   # Ignore All (the archive is left as it was), its question answered Yes
         $r3 = Serve $id 30 @(6, 1)
-        $ok = ($got -ceq $(if ($Keep) { $Old } else { 'EDITED-524' })) -and ((Msgs $r2) -notmatch 'too long') -and ($(if ($Old) { $asked } else { (Msgs $r2) -eq 'no window' }))
-        Row $Case 'RUN' (V $ok) ("target folder {0} units / {1} bytes, file {2} units; existing before '{3}'; after: '{4}'; asked {5}; windows: {6}; leaving: {7}" -f $Target.Length, (U8Len $Target), $dest.Length, $Old, (Tail $got 30), $asked, (Tail (Msgs $r2) 220), (Tail (Msgs $r3) 120))
+        # review 1 of 524: a replace goes through a temporary file beside the target - none is left
+        $left = 0
+        if ([IO.Directory]::Exists($LP + $Target + '\sub')) { $left = @([IO.Directory]::GetFiles($LP + $Target + '\sub') | Where-Object { [IO.Path]::GetFileName($_) -notlike 'e.txt' }).Count }
+        $ok = ($got -ceq $(if ($Keep) { $Old } else { 'EDITED-524' })) -and ((Msgs $r2) -notmatch 'too long') -and ($(if ($Old) { $asked } else { (Msgs $r2) -eq 'no window' })) -and $left -eq 0
+        Row $Case 'RUN' (V $ok) ("target folder {0} units / {1} bytes, file {2} units; existing before '{3}'; after: '{4}'; asked {5}; other files beside it {6}; windows: {7}; leaving: {8}" -f $Target.Length, (U8Len $Target), $dest.Length, $Old, (Tail $got 30), $asked, $left, (Tail (Msgs $r2) 220), (Tail (Msgs $r3) 120))
     }
 }
 

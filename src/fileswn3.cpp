@@ -2819,7 +2819,6 @@ void CFilesWindow::ChangeDrive(char drive)
 
         UpdateWindow(MainWindow->HWindow);
 
-        char path[MAX_PATH];
         switch (driveType)
         {
         case drvtMyDocuments:
@@ -2860,11 +2859,13 @@ void CFilesWindow::ChangeDrive(char drive)
         // is it Network?
         case drvtNeighborhood:
         {
-            if (GetTargetDirectory(HWindow, HWindow, LoadStrU8(IDS_CHANGEDRIVE),
-                                   LoadStrU8(IDS_CHANGEDRIVETEXT), path, TRUE))
+            CSalMaxPathBuffer pickedBuf; // feature 524: a network folder of any length
+            if (pickedBuf.Get() != NULL &&
+                GetTargetDirectory(HWindow, HWindow, LoadStrU8(IDS_CHANGEDRIVE),
+                                   LoadStrU8(IDS_CHANGEDRIVETEXT), pickedBuf.Get(), TRUE, NULL, pickedBuf.Size()))
             {
                 UpdateWindow(MainWindow->HWindow);
-                ChangePathToDisk(HWindow, path);
+                ChangePathToDisk(HWindow, pickedBuf.Get());
                 return;
             }
             else

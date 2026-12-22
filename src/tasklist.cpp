@@ -262,14 +262,18 @@ DWORD WINAPI FControlThread(void* param)
             case TASKLIST_TODO_ACTIVATE:
             {
                 // feature 524: the long paths are read while the requester still waits (it keeps its
-                // mapping open until "processed"); a failure drops them - the panels with a long path
-                // stay as they are (their fixed fields are empty)
+                // mapping open until "processed"); when they cannot be read the request is not taken
+                // and not answered - the requester's wait ends without "processed" and it starts its
+                // own window with the paths whole (never this window with the paths silently left out)
                 CCommandLinePanelPaths longPaths;
                 if (processList.CommandLineParams.Version == TL_CMDLINE_PARAMS_VERSION_LONGPATHS &&
                     processList.CommandLineParams.LongPathsPID != 0)
                 {
                     if (!ReceiveLongCmdLinePaths(processList.CommandLineParams, longPaths))
+                    {
                         TRACE_E("FControlThread: the long -L/-R/-A paths of the request could not be read");
+                        break;
+                    }
                 }
 
                 // nakopirujeme ProcessList do globalni promenne CommandLineParams,

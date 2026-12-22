@@ -186,7 +186,7 @@ BOOL RunningAsAdmin = FALSE;
 DWORD CCVerMajor = 0;
 DWORD CCVerMinor = 0;
 
-char ConfigurationName[3 * MAX_PATH]; // feature 524: 259 UTF-16 units of any characters (was MAX_PATH bytes, a -c path was cut)
+char ConfigurationName[SAL_MAX_PATH_UTF8]; // feature 524: any path Windows opens (was MAX_PATH bytes, a -c path was cut)
 BOOL ConfigurationNameIgnoreIfNotExists = TRUE;
 
 int StopRefresh = 0;
@@ -3837,10 +3837,11 @@ static void SetCmdLinePanelPath(const char* value, char* field, char** whole)
 static BOOL CmdLineRefusalShown = FALSE;
 
 // feature 524: the -c configuration file whole or refused (it was cut to MAX_PATH bytes): FALSE when
-// 'name' does not fit ConfigurationName or Windows' classic limit (259 UTF-16 units)
+// 'name' does not fit ConfigurationName or the limit Windows has for a file it opens (the import opens
+// it in the extended form, so the classic 259 units do not apply)
 static BOOL SetConfigurationNameWhole(const char* name)
 {
-    if (name == NULL || strlen(name) >= sizeof(ConfigurationName) || !SalPathFitsU8(name, SAL_PATHFIT_CLASSIC))
+    if (name == NULL || strlen(name) >= sizeof(ConfigurationName) || !SalPathFitsU8(name, SAL_PATHFIT_EXTENDED))
         return FALSE;
     memcpy(ConfigurationName, name, strlen(name) + 1);
     return TRUE;
@@ -3869,12 +3870,14 @@ BOOL ParseCommandLineParameters(LPSTR cmdLine, CCommandLineParams* cmdLineParams
     // (ConfigurationName stays empty), only the one in APPDATA.
     const char* configReg = "config.reg";
     char* exeSlash;
-    if (GetModuleFileNameU8(HInstance, ConfigurationName, MAX_PATH) != 0 &&
+    // feature 524: the program's path of any letters Windows starts it from (259 units, R9 - it was
+    // MAX_PATH bytes), config.reg beside it as long as Windows opens it
+    if (GetModuleFileNameU8(HInstance, ConfigurationName, sizeof(ConfigurationName)) != 0 &&
         (exeSlash = strrchr(ConfigurationName, '\\')) != NULL)
     {
         exeSlash[1] = 0;
         if (!SalPathAppend(ConfigurationName, configReg, sizeof(ConfigurationName)) ||
-            !SalPathFitsU8(ConfigurationName, SAL_PATHFIT_CLASSIC))
+            !SalPathFitsU8(ConfigurationName, SAL_PATHFIT_EXTENDED))
             ConfigurationName[0] = 0;
     }
     else
@@ -3882,7 +3885,7 @@ BOOL ParseCommandLineParameters(LPSTR cmdLine, CCommandLineParams* cmdLineParams
     if ((ConfigurationName[0] == 0 || !FileExists(ConfigurationName)) && GetOurPathInRoamingAPPDATA(curDir) &&
         SalPathAppend(curDir, configReg, MAX_PATH) && FileExists(curDir))
     { // pokud neexistuje soubor config.reg u .exe, hledame ho jeste v APPDATA
-        lstrcpyn(ConfigurationName, curDir, MAX_PATH);
+        memcpy(ConfigurationName, curDir, strlen(curDir) + 1); // curDir < MAX_PATH bytes
         ConfigurationNameIgnoreIfNotExists = FALSE;
     }
     OpenReadmeInNotepad[0] = 0;
@@ -4008,20 +4011,37 @@ BOOL ParseCommandLineParameters(LPSTR cmdLine, CCommandLineParams* cmdLineParams
                         // feature 520: no code-page fallback - a program path that does not fit
                         // leaves only the APPDATA candidate (never a name relative to the current folder)
                         char* exeSlash2;
-                        if (GetModuleFileNameU8(HInstance, ConfigurationName, MAX_PATH) != 0 &&
+                        // feature 524: beside the program as long as Windows opens it; a name that
+                        // fits neither there nor in APPDATA is refused like a full one (it was left
+                        // unused and the start went on without the requested configuration)
+                        BOOL tooLong = FALSE;
+                        if (GetModuleFileNameU8(HInstance, ConfigurationName, sizeof(ConfigurationName)) != 0 &&
                             (exeSlash2 = strrchr(ConfigurationName, '\\')) != NULL)
                         {
                             exeSlash2[1] = 0;
                             if (!SalPathAppend(ConfigurationName, s, sizeof(ConfigurationName)) ||
-                                !SalPathFitsU8(ConfigurationName, SAL_PATHFIT_CLASSIC))
+                                !SalPathFitsU8(ConfigurationName, SAL_PATHFIT_EXTENDED))
+                            {
                                 ConfigurationName[0] = 0;
+                                tooLong = TRUE;
+                            }
                         }
                         else
                             ConfigurationName[0] = 0;
-                        if ((ConfigurationName[0] == 0 || !FileExists(ConfigurationName)) && GetOurPathInRoamingAPPDATA(curDir) &&
-                            SalPathAppend(curDir, s, MAX_PATH) && FileExists(curDir))
+                        if (ConfigurationName[0] == 0 || !FileExists(ConfigurationName))
                         { // pokud neexistuje relativne zadany soubor za -C u .exe, hledame ho jeste v APPDATA
-                            lstrcpyn(ConfigurationName, curDir, MAX_PATH);
+                            if (GetOurPathInRoamingAPPDATA(curDir) && SalPathAppend(curDir, s, MAX_PATH) &&
+                                FileExists(curDir))
+                            {
+                                memcpy(ConfigurationName, curDir, strlen(curDir) + 1); // curDir < MAX_PATH bytes
+                                tooLong = FALSE;
+                            }
+                        }
+                        if (tooLong)
+                        {
+                            SalMessageBox(NULL, LoadStr(IDS_TOOLONGPATH), SALAMANDER_TEXT_VERSION, MB_OK | MB_ICONEXCLAMATION);
+                            CmdLineRefusalShown = TRUE;
+                            return FALSE;
                         }
                     }
                     ConfigurationNameIgnoreIfNotExists = FALSE;

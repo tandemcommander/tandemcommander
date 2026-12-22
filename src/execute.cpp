@@ -1735,16 +1735,18 @@ BOOL BrowseDirCommand(HWND hParent, int editlineResID, int filterResID)
     // feature 172: the field's text as UTF-8 both ways - GetTargetDirectory takes and returns
     // UTF-8, the field was read and written in the code page (a folder with accents came back
     // garbled)
-    char text[3 * 2 * MAX_PATH + 1];
-    SalGetDlgItemTextU8(hParent, editlineResID, text, (int)sizeof(text));
-    char path[MAX_PATH];
-    if (strlen(text) < MAX_PATH)
-        strcpy(path, text);
-    else
-        path[0] = 0; // longer than a folder the browser takes: start without it
+    // feature 524: the field's folder and the picked one at any length (were MAX_PATH bytes; the
+    // field's owner measures the text at OK)
+    CSalMaxPathBuffer pathBuf;
+    char* path = pathBuf.Get();
+    if (path == NULL)
+        return FALSE;
+    // every such field takes at most 32,766 units - their UTF-8 always fits SAL_MAX_PATH_UTF8
+    SalGetDlgItemTextU8(hParent, editlineResID, path, pathBuf.Size());
 
     CALL_STACK_MESSAGE1("BrowseDirCommand::GetOpenFileName");
-    if (GetTargetDirectory(hParent, hParent, LoadStrU8(IDS_BROWSEDIRECTORY_TITLE), LoadStrU8(IDS_BROWSEDIRECTORY_TEXT), path, FALSE, path))
+    if (GetTargetDirectory(hParent, hParent, LoadStrU8(IDS_BROWSEDIRECTORY_TITLE), LoadStrU8(IDS_BROWSEDIRECTORY_TEXT), path, FALSE, path,
+                           pathBuf.Size()))
     {
         CALL_STACK_MESSAGE2("BrowseDirCommand::SendMessage( , , ,%s)", path);
         SalSetDlgItemTextU8(hParent, editlineResID, path);

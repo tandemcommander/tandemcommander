@@ -3789,7 +3789,15 @@ MENU_TEMPLATE_ITEM FindLookInBrowseMenu[] =
                 if (cmd == 1)
                 {
                     // Browse...
-                    char path[2 * MAX_PATH + 8]; // feature 121: every ';' of a MAX_PATH path doubled + "; " on both sides (was MAX_PATH + 200)
+                    // feature 121: every ';' of the path doubled + "; " on both sides; feature 524: a
+                    // picked folder of any length (was MAX_PATH bytes), on the heap
+                    const int pickSize = SAL_MAX_PATH_UTF8;
+                    char* path = (char*)malloc(2 * pickSize + 8);
+                    if (path == NULL)
+                    {
+                        TRACE_E(LOW_MEMORY);
+                        return TRUE;
+                    }
                     // feature 093: the field is a Unicode control - read it wide; the
                     // selection offsets count UTF-16 units
                     // feature 121: the whole text (it was read into 1,024 units; the field holds
@@ -3799,6 +3807,7 @@ MENU_TEMPLATE_ITEM FindLookInBrowseMenu[] =
                     if (buff == NULL)
                     {
                         TRACE_E(LOW_MEMORY);
+                        free(path);
                         return TRUE;
                     }
                     DWORD start, end;
@@ -3809,9 +3818,9 @@ MENU_TEMPLATE_ITEM FindLookInBrowseMenu[] =
                     DWORD buffLen = (DWORD)wcslen(buff);
                     path[0] = 0;
                     if (start < end && end <= buffLen)
-                        SalWToU8(buff + start, end - start, path, MAX_PATH); // leaves "" when it does not fit
+                        SalWToU8(buff + start, end - start, path, pickSize); // leaves "" when it does not fit
                     if (GetTargetDirectory(HWindow, HWindow, LoadStrU8(IDS_CHANGE_DIRECTORY),
-                                           LoadStrU8(IDS_BROWSECHANGEDIRTEXT), path, FALSE, path))
+                                           LoadStrU8(IDS_BROWSECHANGEDIRTEXT), path, FALSE, path, pickSize))
                     {
                         char* s = path;
                         while (*s != 0) // duplicate ';' characters (escape sequence for ';' is ';;')
@@ -3845,9 +3854,16 @@ MENU_TEMPLATE_ITEM FindLookInBrowseMenu[] =
                         if (rightIndex != -1 && (buff[rightIndex] != L';' || buff[rightIndex + 1] == L';'))
                             lstrcat(path, "; ");
 
-                        EditLine->ReplaceText(path);
+                        // feature 524: the field keeps LOOKIN_TEXT_CHARS - 1 units; a folder that would
+                        // not fit beside the rest is refused, never inserted cut
+                        int insUnits = SalU8ToW(path, -1, NULL, 0) - 1;
+                        if (insUnits < 0 || (int)buffLen - (int)(end - start) + insUnits > LOOKIN_TEXT_CHARS - 1)
+                            SalMessageBox(HWindow, LoadStr(IDS_TOOLONGPATH), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+                        else
+                            EditLine->ReplaceText(path);
                     }
                     free(buff);
+                    free(path);
                     return TRUE;
                 }
                 if (cmd == 3 || cmd == 4)

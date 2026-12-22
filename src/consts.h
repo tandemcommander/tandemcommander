@@ -1987,7 +1987,7 @@ extern char RTCErrorDescription[RTC_ERROR_DESCRIPTION_SIZE];
 //#endif // MSVC_RUNTIME_CHECKS
 
 // nazev souboru, ktery bude importovan (pokud existuje) do registry
-extern char ConfigurationName[3 * MAX_PATH]; // feature 524: 259 UTF-16 units of any characters
+extern char ConfigurationName[SAL_MAX_PATH_UTF8]; // feature 524: any path Windows opens
 extern BOOL ConfigurationNameIgnoreIfNotExists;
 
 extern HWND PluginProgressDialog; // pokud si plug-in otevre progress dialog, je zde jeho HWND, jinak NULL

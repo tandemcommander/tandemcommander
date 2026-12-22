@@ -2270,12 +2270,14 @@ BOOL CFilesWindow::OnSysKeyDown(UINT uMsg, WPARAM wParam, LPARAM lParam, LRESULT
                     return TRUE;
                 }
 
-                if (GetTargetDirectory(HWindow, HWindow, LoadStrU8(IDS_CHANGEDRIVE),
-                                       LoadStrU8(IDS_CHANGEDRIVETEXT), path, TRUE))
+                CSalMaxPathBuffer pickedBuf; // feature 524: a network folder of any length
+                if (pickedBuf.Get() != NULL &&
+                    GetTargetDirectory(HWindow, HWindow, LoadStrU8(IDS_CHANGEDRIVE),
+                                       LoadStrU8(IDS_CHANGEDRIVETEXT), pickedBuf.Get(), TRUE, NULL, pickedBuf.Size()))
                 {
                     TopIndexMem.Clear(); // long jump
                     UpdateWindow(MainWindow->HWindow);
-                    ChangePathToDisk(HWindow, path);
+                    ChangePathToDisk(HWindow, pickedBuf.Get());
                 }
             }
             return TRUE;
