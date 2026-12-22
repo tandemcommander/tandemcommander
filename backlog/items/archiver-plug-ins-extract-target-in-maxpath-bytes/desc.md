@@ -11,7 +11,7 @@ updated: 2026-12-22
 verified: -
 effort: M
 feature: -
-related: [plug-in-interface-for-long-paths]
+related: []
 depends-on: []
 reason: -
 ---
@@ -48,3 +48,4 @@ plug-in.
 ## Log
 
 - 2026-12-22 — created (source review:524)
+- 2026-12-22 — related item plug-in-interface-for-long-paths done in feature 528

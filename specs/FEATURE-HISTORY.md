@@ -10000,4 +10000,4 @@ a few early ones are out of sequence).
   - Limits: CAB 255 bytes (format), SFTP 32,500 bytes of paths in one request, ZIP pack masks 780 bytes; Folders, the samples and the switched-off
     plug-ins keep 259.
   - From backlog item `plug-in-interface-for-long-paths`. Probes `arc528`, `focus528`, `srv528`, `hostile528`, `old528` (112 plug-ins in the new
-    program); numbers in `fix-log.md`.
+    program): 280 rows PASS, 0 FAIL (before: 25 boxes, 1 of 4 files copied, the addresses refused); three rounds of review, 1 MUST in the first.

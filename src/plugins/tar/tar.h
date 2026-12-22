@@ -331,7 +331,7 @@ private:
     BOOL GetStreamHeader(SCommonHeader& header);
 
     int ReadArchiveHeader(SCommonHeader& header, BOOL probe);
-    void ReportRefusedName(const char* name); // the system's "(206)" text with the whole name, once
+    void ReportRefusedName(const char* name); // the system's "(206)" text with the name (over 1,000 bytes its middle as "..."), once
     // feature 528: can a file be created at 'targetName'? FALSE = longer than Windows takes: reported as
     // ReportRefusedName, TargetRefused set - the caller leaves the member out and the rest goes on
     BOOL CheckTargetFits(const char* targetName);

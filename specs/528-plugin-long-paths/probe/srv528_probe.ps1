@@ -261,7 +261,7 @@ function Run-Endless {
             Start-Sleep -Milliseconds 500
         }
         $alive = [Drv098f]::Send((Get-Main $id), 0, 0, 0, 10000)
-        Row 'ENDLESS' 'RUN' (V ($alive -and $texts.Count -and $sw.Elapsed.TotalSeconds -lt 90 -and $peak -lt 50MB)) ("memory +{0} MB at most, answered {1}; {2}" -f [int]($peak / 1MB), $alive, ($texts -join ' || '))
+        Row 'ENDLESS' 'RUN' (V ($alive -and $texts.Count -and $sw.Elapsed.TotalSeconds -lt 90 -and $peak -lt 8MB -and ($texts -match 'timed out'))) ("memory +{0} MB at most, answered {1}; {2}" -f [int]($peak / 1MB), $alive, ($texts -join ' || '))
     }
     catch { Row 'ENDLESS' 'ERROR' 'FAIL' ($_.Exception.Message + ' @ ' + $_.ScriptStackTrace) }
     finally { if ($id) { End-Row 'ENDLESS' $id (Fatal-Win $id) $before } }
@@ -288,7 +288,7 @@ try {
     $servers += Start-Process $Python -PassThru -WindowStyle Hidden -ArgumentList @(($q -f (Join-Path $Here 'rootsftp528.py')), $Port, ($q -f ($LP + $Srv)), ($q -f ($Root + '\sftp.log')))
     $servers += Start-Process $Python -PassThru -WindowStyle Hidden -ArgumentList @(($q -f (Join-Path $Here '..\..\385-ftp-path-name-rule\probe\ftpmini385.py')), ($q -f ($LP + $Srv)), ($Port + 1), ($q -f ($Root + '\ftp.log')), 'utf-8')
     $servers += Start-Process $Python -PassThru -WindowStyle Hidden -ArgumentList @(($q -f (Join-Path $Here 'endless528.py')), ($Port + 2))
-    foreach ($n in 0, 1) {
+    foreach ($n in 0, 1, 2) {
         $sw = [Diagnostics.Stopwatch]::StartNew(); $up = $false
         while (-not $up -and $sw.Elapsed.TotalSeconds -lt 20) { try { $c = New-Object Net.Sockets.TcpClient('127.0.0.1', ($Port + $n)); $c.Close(); $up = $true } catch { Start-Sleep -Milliseconds 300 } }
         if (-not $up) { throw "test server $n did not start" }

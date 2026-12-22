@@ -11,7 +11,7 @@ updated: 2026-12-22
 verified: -
 effort: M
 feature: -
-related: [plug-in-interface-for-long-paths]
+related: []
 depends-on: []
 reason: -
 ---
@@ -39,3 +39,4 @@ shallow one. The limit of a single name (255 UTF-16 units) stays.
 ## Log
 
 - 2026-12-22 — created (source review:525)
+- 2026-12-22 — related item plug-in-interface-for-long-paths done in feature 528

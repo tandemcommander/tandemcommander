@@ -56,6 +56,7 @@
   format's own. SFTP: 32,500 bytes of paths in one request (libssh2), 128 nested folders of a transfer (139).
 - FTP: the queue of an operation holds a whole path per item, so its memory grows with the square of an endless nesting; every allocation is checked.
 
+- FTP: a reply over 1 MB (only a command like `STAT -R` typed by hand into Send FTP Command gives one) ends the connection by its timeout.
 - FTP bookmarks: an initial path of 301 bytes or more is stored as `Initial Path Long`; an older version does not see it and drops it when it saves.
 
 ## Findings fixed on the way (severity 5 or less, or part of making long paths safe)
@@ -107,3 +108,23 @@ Round 2, commit 8b054a5e1, two fresh reviewers by reading; 13 broken variants of
 | an inner path of 98,301 bytes without a backslash: one byte past the buffer while it is shortened | 1 | refused as a focus name |
 | wrong word in a comment of `zip.h` | 1 | fixed |
 | Undelete: Browse of an image over 259 bytes refused (typed it works); LISTEN samples; quadratic escaping; an old plug-in's refusal without the path; a load error shown twice; sizes per call covered by probes only | 1-2 | left |
+
+Round 3, the changes after round 2 (8b054a5e1..a828f1bf8), one fresh reviewer by reading. **No MUST.** ENDLESS now demands the server, the text
+"timed out" and less than 8 MB; the limit of a reply typed by hand is under *Limits left*; a comment of `tar.h` corrected. The row TARGET with `-Old`
+shows the same outcome as the whole 112 program, not the size given to `ParsePath` (that is by reading).
+
+## Regressions (final build)
+
+All rows PASS except these, each looked at:
+
+| Probe, rows | Why |
+|---|---|
+| 306 PAX-PATHPART, PAX-255DIR, PAX-DEB; 321 GNU-DEEP, GNU-255DIR, COPY-DEEP | expected the folder to be left out with "(206)"; it is listed and unpacked right now - what this feature is for |
+| 505 R-FLAT | fails by design since 509 (comment in the probe) |
+| 337, 20 rows | the same 20 rows as `specs/505-*/probe/regress_337_main.txt`; superseded by 366 / 367 |
+| 233 DLT, DLC, UPT | failed in 233's own results too (a defect of the probe, its control row fails); the folder of 304 bytes, refused then, is entered and its file sent to the right place |
+| 124 czech DEFAULT | the text recognition reads the last letter of "(Výchozí)" wrong; the 112 program gives the same three readings |
+
+- 279: 3 rows NOT DRIVEN (its OpenSSH container could not be prepared). The probe of 233 uses the active mode of FTP: the program listened for its data connections during that run (local server only,
+  no firewall rule added or changed); the probes of 528 use the passive mode.
+- Opening a ZIP of 100,000 files (`open481_timing.ps1`, median of 5): 1,568 ms, the 112 program 1,630 ms.
