@@ -321,6 +321,16 @@ if errorlevel 1 (
     exit /b 1
 )
 
+:: Feature 527: the services of the plug-in interface that give or take code-page text stay for plug-ins
+:: built earlier; no plug-in of the tree (shipped, switched off or sample) calls one that has a UTF-8 or
+:: UTF-16 replacement.
+python "%~dp0tools\check_plugin_services.py"
+if errorlevel 1 (
+    echo.
+    echo Plug-in services check FAILED - see the lines above ^(feature 527^).
+    exit /b 1
+)
+
 :: Feature 525: a user's path lives on the heap - the number of fixed path-sized buffers of the core
 :: (tools\path_buffers.tsv) can only fall, and none of the long-path size is on the stack.
 python "%~dp0tools\check_path_buffers.py"

@@ -46,9 +46,19 @@ PROGRESS = {"SetProgress": "SetProgressU8", "SetProgress2": "SetProgress2U8"}
 CLIPBOARD = "CopyTextToClipboard"
 MARK = "code-page content:"
 CALL = re.compile(r"(?:->|\.)\s*(%s)\s*\(" % "|".join([*REPLACED, *PROGRESS, CLIPBOARD]))
+# the program's own object: never an exception of OWN
+PROGRAM = re.compile(r"\b(?:SalamanderGeneral|SalGeneral|SG)\s*$")
 SUFFIXES = {".cpp", ".h", ".inc", ".rh", ".hpp", ".c"}
 # (path below src/plugins, name): why the method is not the program's service
-OWN = {}
+OWN = {
+    ("sftp/fs.cpp", "GetLastErrorText"): "CSFTPSession: the text of the session's last error, UTF-8",
+    ("sftp/operats.cpp", "GetLastErrorText"): "CSFTPSession: the text of the session's last error, UTF-8",
+    ("undelete/library/exfat.h", "SetProgress"): "CSnapshotProgressDlg: a number only",
+    ("undelete/library/fat.h", "SetProgress"): "CSnapshotProgressDlg: a number only",
+    ("undelete/library/ntfs.h", "SetProgress"): "CSnapshotProgressDlg: a number only",
+    ("pictview/render1.cpp", "SetProgress"): "CViewerWindow: a number only",
+    ("pictview/saveas.cpp", "SetProgress"): "CViewerWindow: a number only",
+}
 
 
 def strip(text):
@@ -112,7 +122,7 @@ def scan(text, rel):
     for m in CALL.finditer(code):
         name = m.group(1)
         line = code.count("\n", 0, m.start(1))
-        if (rel, name) in OWN:
+        if (rel, name) in OWN and not PROGRAM.search(code, 0, m.start()):
             continue
         if name in PROGRESS:
             if last_argument(code, m.end()) in ("NULL", "nullptr"):
@@ -145,10 +155,13 @@ def self_test():
         ("n = 1'000; a->PrintDiskSize(b, s, 0);", 1), ('L"\\""; a->PrintDiskSize(b, s, 0); "x"', 1),
         ("// text \\\n a->PrintDiskSize(b);\n a->PrintTimeLeft(b);", 1),
     ]
-    bad = [(t, want, scan(t, "x")) for t, want in cases if len(scan(t, "x")) != want]
+    own = next(iter(OWN))
+    cases_own = [(f"x->{own[1]}(5, a);", 0), (f"SalamanderGeneral->{own[1]}(5, a);", 1)]
+    bad = [(t, want, scan(t, own[0])) for t, want in cases_own if len(scan(t, own[0])) != want]
+    bad += [(t, want, scan(t, "x")) for t, want in cases if len(scan(t, "x")) != want]
     for x in bad:
         print("FAIL", x)
-    print(f"self-test: {len(cases)} cases, {len(bad)} failed")
+    print(f"self-test: {len(cases) + len(cases_own)} cases, {len(bad)} failed")
     return 1 if bad else 0
 
 
