@@ -7,11 +7,11 @@ area: long-paths
 source: review:519
 who: agent
 created: 2026-12-21
-updated: 2026-12-21
+updated: 2026-12-22
 verified: -
 effort: M
 feature: -
-related: [fixed-path-buffers-in-the-core-replaced-by-a-path-type]
+related: []
 depends-on: []
 reason: -
 ---
@@ -54,3 +54,4 @@ volume as certain.
 ## Log
 
 - 2026-12-21 — created (source review:519)
+- 2026-12-22 — related item fixed-path-buffers-in-the-core-replaced-by-a-path-type done in feature 525

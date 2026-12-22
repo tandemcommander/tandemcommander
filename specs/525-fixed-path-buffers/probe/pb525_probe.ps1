@@ -25,7 +25,8 @@
       LISTNAME-<kind><units>  Make File List into a file in a folder of that length: PASS = the list is
                           written there and a second start offers the same file name
       APPEND-FAIL         Make File List with Append into a file of the user whose next bytes another program
-                          has locked (the write fails): PASS = a message, the file is as it was
+                          has locked (the write fails): PASS = a message, the file is as it was. APPEND-PART: the first line of
+                          three is written before, it is cut off again
       PLUGLONG            the stored list of plug-ins gets one more whose path has over 260 bytes; the program
                           saves its configuration: PASS = the path whole in 'DLL Long', a short name in 'DLL', no
                           plug-in lost. With -OldExe also an older version saves it: no plug-in lost
@@ -310,15 +311,14 @@ function ListName-Row([string]$kind, [int]$units) {
     }
 }
 
-function Append-Row {
-    $Case = 'APPEND-FAIL'
+function Append-Row([string]$Case, [int]$Offset) {
     Run-Row $Case {
         $list = "$OutDir\mine.txt"
-        WriteFile "$StartDir\a.txt" 'a'; WriteFile $list "my own data`r`n"
+        WriteFile "$StartDir\a.txt" 'a'; WriteFile "$StartDir\b.txt" 'b'; WriteFile "$StartDir\c.txt" 'c'; WriteFile $list "my own data`r`n"
         $was = [IO.File]::ReadAllText($list)
         $id = Start-LR $StartDir $StartDir; $script:RowId = $id
         [void](Serve $id 10)
-        Key $id 0x23
+        Post-Cmd (Get-Main $id) 842; Start-Sleep -Milliseconds 500   # all three files
         $dlg = Open-ByCmd $id 811 10
         if ($dlg -eq [IntPtr]::Zero) { Row $Case 'RUN' 'NOT DRIVEN' 'Make File List opened no dialog'; return }
         [void][Drv098f]::SetText((Find-Ctl $dlg 2382), '$(FileName)$(CRLF)', 5000)
@@ -327,7 +327,7 @@ function Append-Row {
         $set = Set-Box $dlg 2386 1
         $fs = New-Object IO.FileStream($list, [IO.FileMode]::Open, [IO.FileAccess]::Read, ([IO.FileShare]::ReadWrite -bor [IO.FileShare]::Delete))
         try {
-            $fs.Lock($fs.Length, 1000)
+            $fs.Lock($fs.Length + $Offset, 1000)
             Click-Ok $dlg
             $r = Serve $id 20
         }
@@ -390,7 +390,8 @@ try {
     Drive-Row 'A' 600
     ListName-Row 'C' 120
     ListName-Row 'A' 600
-    Append-Row
+    Append-Row 'APPEND-FAIL' 0
+    Append-Row 'APPEND-PART' 7
     PlugLong-Row
 }
 catch { Out ('PROBE ERROR: ' + $_.Exception.Message + ' @ ' + $_.ScriptStackTrace) }

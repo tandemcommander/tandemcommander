@@ -93,3 +93,52 @@ PLUGLONG   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0
 Registry: restored; identical=True; SHA-256 before 00D5C69D791DF47F84F3575CCEA497DFF1419B102E158F17E3140DE46F1FA385 / after 00D5C69D791DF47F84F3575CCEA497DFF1419B102E158F17E3140DE46F1FA385
 
 Rows: PASS 6, FAIL 0, NOT DRIVEN 0. Left running: 0; fixture removed: True; registry restored+identical: True
+
+--- the whole probe on the final build (4db9f381d)
+pb525_probe (feature 525) final
+Program : D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe
+Date    : 2026-12-22 06:33; registry key existed True; ACP 1250
+
+REFRESH-A700 RUN    PASS        zz.txt hidden True, b.txt hidden False; panel 700 units, whole True, tail '...aaaaaaaaaaaa'; Hidden set True; after: no window
+REFRESH-A700 END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+REFRESH-C900 RUN    PASS        zz.txt hidden True, b.txt hidden False; panel 900 units, whole True, tail '...\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D'; Hidden set True; after: no window
+REFRESH-C900 END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+REFRESH-A1200 RUN    PASS        zz.txt hidden True, b.txt hidden False; panel 1200 units, whole True, tail '...aaaaaaaaaaaa'; Hidden set True; after: no window
+REFRESH-A1200 END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+CONVERT-C300 RUN    PASS        content 10 chars 'one\r\ntwo\r\n'; CRLF set True; no window; dialog: ...d=1154] Options | [Button id=248] Include &subdirectories | [Button id=1] OK | [Button id=2] Cancel | [Button id=9] Help
+CONVERT-C300 END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+MFL-A200   RUN    PASS        line 206 units of 206, tail '...aaaaaa\a.txt'; no window
+MFL-A200   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+MFL-A1200  RUN    PASS        line 1206 units of 1206, tail '...aaaaaa\a.txt'; no window
+MFL-A1200  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+CHDIR-WRONG1200 RUN    PASS        field held it True; message: ...32770 'Error Changing Directory'] [Static id=2477] Path: "C:\Users\pavel\AppData\Local\Temp\tc525\nothere" Error: The path specified was not found. | [Button id=1] OK || Change Directory dialog opened; panel '...ers\pavel\AppData\Local\Temp\tc525\start'
+CHDIR-WRONG1200 END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+TREE-200   RUN    PASS        the deepest file copied True; died False; no window
+TREE-200   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+DRIVE-C120 RUN    PASS        away 'D:\'; back: 124 units, whole True, tail '...\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\sub'; no window
+DRIVE-C120 END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+DRIVE-C120 AGAIN  PASS        stored: short '', long whole True; second start: 124 units, whole True, tail '...\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\sub'; no window; at start: 
+DRIVE-C120 END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+DRIVE-A600 RUN    PASS        away 'D:\'; back: 604 units, whole True, tail '...aaaaaaaa\sub'; no window
+DRIVE-A600 END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+DRIVE-A600 AGAIN  PASS        stored: short '', long whole True; second start: 604 units, whole True, tail '...aaaaaaaa\sub'; no window; at start: 
+DRIVE-A600 END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+LISTNAME-C120 RUN    PASS        list 'a.txt'; no window
+LISTNAME-C120 END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+LISTNAME-C120 AGAIN  PASS        offered 129 units, whole True
+LISTNAME-C120 END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+LISTNAME-A600 RUN    PASS        list 'a.txt'; no window
+LISTNAME-A600 END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+LISTNAME-A600 AGAIN  PASS        offered 609 units, whole True
+LISTNAME-A600 END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+APPEND-FAIL RUN    PASS        append set True; file as it was; ...rror'] [Static id=2477] (33) Proces nem\u016F\u017Ee pracovat se souborem, nebo\u0165 jin\u00FD proces uzamkl \u010D\u00E1st tohoto souboru.  | [Button id=1] OK
+APPEND-FAIL END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+APPEND-PART RUN    PASS        append set True; file as it was; ...rror'] [Static id=2477] (33) Proces nem\u016F\u017Ee pracovat se souborem, nebo\u0165 jin\u00FD proces uzamkl \u010D\u00E1st tohoto souboru.  | [Button id=1] OK
+APPEND-PART END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+PLUGLONG   RUN    PASS        plug-ins 22 of 22; DLL 'probe525.spl'; DLL Long whole True; at start: 
+PLUGLONG   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+PLUGLONG   OLD    PASS        plug-ins 22 of 22; DLL 'probe525.spl'; DLL Long whole False; at start: 
+PLUGLONG   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+Registry: restored; identical=True; SHA-256 before 00D5C69D791DF47F84F3575CCEA497DFF1419B102E158F17E3140DE46F1FA385 / after 00D5C69D791DF47F84F3575CCEA497DFF1419B102E158F17E3140DE46F1FA385
+
+Rows: PASS 40, FAIL 0, NOT DRIVEN 0. Left running: 0; fixture removed: True; registry restored+identical: True

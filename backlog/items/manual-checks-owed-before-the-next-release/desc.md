@@ -7,7 +7,7 @@ area: build-release
 source: manual
 who: person
 created: 2026-11-06
-updated: 2026-12-21
+updated: 2026-12-22
 verified: -
 effort: M
 feature: -
@@ -309,6 +309,7 @@ still shows a few "too long path name" boxes (Inbox `registry-editor-shows-up-to
 - [ ] Folder picker Browse to a folder of more than 259 units (feature 524): Ctrl+B / the directory menu's Browse, Find's *Look in* Browse, the Change Drive menu's Network, the User Menu editor's initial-folder Browse - each takes the picked folder whole (Find refuses with "too long" only when its field would overflow). Not driven (menus and the shell's picker need a real keyboard).
 - [ ] Archivers' auto-configuration under a long folder (feature 524): install or copy 7-Zip into a folder of about 100 CJK letters, run Configuration > Archivers > Auto Configuration - it finds `7z.exe` there and stores the folder whole. Not driven (the found list is another process's list view).
 - [ ] Assigning a hot path of more than 259 units with Ctrl+Shift+digit (feature 524): in a panel showing a folder of 300 CJK letters press Ctrl+Shift+1, restart, press Ctrl+1 - the panel goes to that folder. Not driven (needs a real keyboard).
+- [ ] A drive mapped to a deep folder of a share (feature 525): map a letter to a share folder whose path has more than 259 characters (e.g. `net use X: \\server\share\...`, if the server takes it) and open Drive Information on it (Commands > Drive Information). Expected: the whole network name is shown, no crash. Then with the real mouse choose a drive in the drive bar whose remembered folder has more than 87 Chinese letters: the panel goes to that folder. Not driven (needs a network share and a real mouse).
 
 ## Log
 
@@ -412,3 +413,4 @@ still shows a few "too long path name" boxes (Inbox `registry-editor-shows-up-to
 - 2026-12-21 — added to Steps
 - 2026-12-21 — added to Steps
 - 2026-12-21 — added to Steps
+- 2026-12-22 — feature 525: 1 check of a drive mapped to a deep folder appended

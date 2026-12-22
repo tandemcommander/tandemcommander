@@ -26,7 +26,7 @@ Process note: `tasks.md` was written directly from the plan (not through the spe
 | fixed path-sized arrays in the core | 974 | 642, each listed with class and reason (`check_path_buffers.py --summary`); before review 1: 627 - the 15 more are static or global whole-path buffers (configuration load, `DefaultDir`) and value buffers of the size of their limit |
 | arrays of the long-path size on the stack | 99 | 0 |
 | functions with a stack frame of 32 KB or more (Debug objects, `probe/frames.py`) | 89, largest 592,232 bytes | 1 (`CMainWindow::WindowProc`, 50,304 bytes) |
-| GUI probe `probe/pb525_probe.ps1` (`result_before.txt` / `result_after.txt`) | REFRESH-C900, REFRESH-A1200, CONVERT-C300, MFL-A1200, DRIVE-C120, DRIVE-A600, LISTNAME-C120, LISTNAME-A600, APPEND-FAIL, PLUGLONG FAIL | all 38 rows PASS |
+| GUI probe `probe/pb525_probe.ps1` (`result_before.txt` / `result_after.txt`) | REFRESH-C900, REFRESH-A1200, CONVERT-C300, MFL-A1200, DRIVE-C120, DRIVE-A600, LISTNAME-C120, LISTNAME-A600, APPEND-FAIL, PLUGLONG FAIL | all 40 rows PASS (4db9f381d) |
 
 - Symptoms the probe shows: the panel did not see a new file by itself in a folder over 780 characters; Convert ended with
   "file name too long" in a folder of 300 CJK letters; Make File List said "Expanded string is too large" for a path of 1,206 characters.
@@ -90,8 +90,18 @@ One MUST, fixed; the two fixes of round 1 confirmed.
   cut inside a doubled `&`; Drive Information of a drive mapped to a deep folder. Accepted: packer titles and extension lists over
   259 bytes are skipped by 0.6.1 (as commands since 524); a long folder may return after an older version stored the root.
 
+### Round 3 (one independent reviewer, 4db9f381d): no MUST, no SHOULD
+
+Notes of severity 1-3 only, so the reviewing ends. Done: the probe row APPEND-PART (the first line written, the second refused)
+drives the cut-back, which APPEND-FAIL did not. To the Inbox: `make-file-list-append-decides-before-opening` (whether the file
+existed is asked before it is opened). Accepted: after 0.6.1 saved its configuration a plug-in with a long path has only its
+file name left and has to be added again (0.6.1 clears the key); in `const CBig r1, r2[2];` the check names the first one only
+(it fails all the same).
+
 ## Regression suite (SC-004)
 
 - First run (Release tree of 311c6a314; cp1250-lpe1 and cp1250-lpe0): 118 PASS, 12 KNOWN, 2 FAIL. The FAIL `copy_unicode` (one in each state) is the known
   defect `copy-refuses-a-file-whose-name-ends-with-a-dot-or-a-space` (the same two files missing, the same error 123); its entry in
   `known-failures.json` still had the count of the test data before 523 added six items (OK=125, now 131) - corrected.
+- Final run (Release tree of 4db9f381d, the same two states): 118 PASS, 0 FAIL, 14 KNOWN; the host registry unchanged. The UTF-8 code page
+  states (utf8-lpe1, utf8-lpe0) were not run.

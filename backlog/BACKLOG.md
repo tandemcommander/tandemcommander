@@ -13,13 +13,12 @@ procedure: `RELEASE.md`.
 
 Last triaged: 2026-12-21
 
-Go to: [In progress](#in-progress) (1) · [Next](#next) (201) · [Decisions for the maintainer](#decisions-for-the-maintainer) (32) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (77) · [Parked](#parked) (50) · [Rejected](#rejected) (45) · [Legend](#legend)
+Go to: [In progress](#in-progress) (0) · [Next](#next) (201) · [Decisions for the maintainer](#decisions-for-the-maintainer) (32) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (78) · [Parked](#parked) (50) · [Rejected](#rejected) (45) · [Legend](#legend)
 
 ## In progress
 
 | # | Item | Type | Sev | Area | Feature |
 |---|---|---|---|---|---|
-| 1 | [Fixed 260-byte path buffers in the core replaced by a path type](items/fixed-path-buffers-in-the-core-replaced-by-a-path-type/desc.md) | tech-debt | 4 | long-paths | 525 |
 
 ## Next
 
@@ -448,6 +447,7 @@ Go to: [In progress](#in-progress) (1) · [Next](#next) (201) · [Decisions for 
 | [Drag and drop and the shell context menu act on twin when twin. is selected](items/drag-and-drop-and-the-shell-context-menu-act-on-twin-when/desc.md) | bug | 6 | file-ops | review:523 | 2026-12-22 |
 | [Plug-ins' folder picker refuses a folder of more than 259 bytes](items/folder-picker-other-dialogs-refuses-over-259-bytes/desc.md) | bug | 4 | long-paths | leftover:524 | 2026-12-22 |
 | [Long-path hand-over to a running copy waits 5 s when the copies differ in elevation](items/long-path-hand-over-elevated-sender-waits/desc.md) | bug | 2 | long-paths | review:524 | 2026-12-22 |
+| [Make File List: a file another program makes in the last moment can still be deleted](items/make-file-list-append-decides-before-opening/desc.md) | bug | 2 | panels-ui | review:525 | 2026-12-22 |
 | [Measure the RAR console program at 259 and 260 units and on long paths](items/measure-rar-console-at-259-260-units/desc.md) | tech-debt | 3 | archives | leftover:524 | 2026-12-22 |
 | [Pack offers a bare archive name when the other panel folder does not fit](items/pack-offers-bare-name-when-other-panel-folder-does-not-fit/desc.md) | bug | 2 | archives | review:524 | 2026-12-22 |
 | [Operation progress line and archiver program name cut at fixed byte buffers](items/progress-line-and-archiver-program-name-cut-at-fixed-bytes/desc.md) | bug | 1 | long-paths | review:524 | 2026-12-22 |

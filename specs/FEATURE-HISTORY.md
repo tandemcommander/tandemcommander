@@ -30,7 +30,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 | Translations (pipeline, policy, pins) | 038, 039, 055, 409, 462 (Git terminology, access-key clashes), 517 (popup and string identity, menu check); string additions in 084, 101, 106, 123, 420, 421 |
 | Rebrand, identity | 046 |
 | Encoding: UTF-8 / WTF-8 contracts, names, dialogs, titles | 052, 058, 066, 068, 069, 075, 092, 093, 100, 101, 121, 248, 256, 261, 264, 283, 289, 300, 379, 381, 397, 398, 445, 446, 453, 464, 465, 519, 520, 521, 522 |
-| Long paths, buffers | 088, 095, 097, 098, 121, 251, 259, 270, 274, 276, 280, 286, 291, 293, 295, 298, 299, 301, 304, 305, 311, 315, 380, 386, 389, 392, 468, 469, 498, 516, 518, 523 (whole-program regression suite), 524 |
+| Long paths, buffers | 088, 095, 097, 098, 121, 251, 259, 270, 274, 276, 280, 286, 291, 293, 295, 298, 299, 301, 304, 305, 311, 315, 380, 386, 389, 392, 468, 469, 498, 516, 518, 523 (whole-program regression suite), 524, 525 |
 | Data-loss guards (same file, links, safe replace, pack over source) | 098, 099, 103, 105, 106, 107, 119, 249, 253, 263, 268, 272, 281, 292, 294, 296, 297, 343, 390, 391, 406, 433 |
 | Archives in the core, disk cache, external archivers | 084, 095, 096, 097, 108, 109, 112, 144, 252, 260, 273, 275, 306, 308, 309, 310, 316, 317, 318, 319, 321, 325, 326, 327, 328, 329, 330, 331, 332, 333, 334, 335, 336, 337, 338, 339, 340, 349, 350, 351, 352, 353, 354, 355, 356, 357, 358, 359, 360, 361, 362, 363, 364, 365, 366, 367, 368, 369, 370, 377, 378, 382, 383, 393, 394, 395, 396, 400, 401, 402, 403, 471, 475, 478, 479, 484, 488, 492, 499, 500, 501, 502, 505, 509 |
 | ZIP plug-in | 086, 094, 106, 110, 113, 119, 271, 290, 320, 399, 480, 481, 490 |
@@ -9937,3 +9937,19 @@ a few early ones are out of sequence).
     refute-first reviews (round 1: 2 MUST - `-c` capped at 259 units, Copy Selected To overwrote in place;
     round 2: 1 MUST - `-c` in `%APPDATA%` in bytes; round 3: 1 MUST - Pack refused plug-in archive names by
     bytes; round 4: none above severity 3) plus a read-only second opinion (codex).
+- 525-fixed-path-buffers: **the core still held users' paths in 332 of its 974 fixed buffers, some of them 98 KB on the stack of
+  recursive functions** - a folder over 780 characters was not refreshed by itself, Convert, Make File List and "C:sub" failed in
+  folders Windows opens. Now every fixed path-sized array of the core (642) is listed with its class and reason in
+  `tools/path_buffers.tsv`, `tools/check_path_buffers.py` (run by `build.cmd`) fails when one is added, a path lives in a heap type
+  (`CSalMaxPathBuffer`, `CSalHeapArray`, `CSalPathBuf`, `CSalHeapString`) and no array of the long-path size is on the stack
+  (functions with a frame of 32 KB or more: 89 -> 1). The remembered folder of a drive and the Make File List name have any length.
+  - **Traps:** 0.6.1 drops its whole plug-in list, or reports an error at each start, when a stored value does not fit its
+    260 bytes: longer values have names of their own (`DLL Long`, `Default Directories Long`, `Make File List Name Long`);
+    `sizeof` of a heap type is a pointer; `GetRootPath`, `SalGetFullName`, `SalParsePath` take the size of the buffer; Make File
+    List with *Append* deleted the user's file when the list failed (old defect, found by review); `GetLongPathNameW` of a plain
+    path loses a trailing dot; the check's first scanner skipped functions returning `char*`.
+  - **Left:** the plug-in interface (`plug-in-interface-for-long-paths`), a tree row below 780 bytes
+    (`tree-view-limit-of-780-bytes-below-the-root`), `make-file-list-append-decides-before-opening`.
+  - From backlog item `fixed-path-buffers-in-the-core-replaced-by-a-path-type`. Probe `pb525_probe.ps1` before: REFRESH,
+    CONVERT, MFL, DRIVE, LISTNAME, APPEND-FAIL, PLUGLONG FAIL -> after 40 PASS / 0 FAIL; saltests 662,523; three review rounds
+    (round 1: 2 MUST, round 2: 1 MUST, round 3: none above severity 3).

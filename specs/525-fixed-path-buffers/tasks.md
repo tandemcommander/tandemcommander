@@ -28,7 +28,7 @@
 
 ## Phase 4: Closing
 
-- [ ] T030 Independent review, findings fixed
-- [ ] T031 History, changelog, closing report, backlog
+- [X] T030 Independent review, findings fixed
+- [X] T031 History, changelog, closing report, backlog
 
 Dependencies: Phase 1 before 2; T010-T016 touch disjoint files; T020 needs all of them.
