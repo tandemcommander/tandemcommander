@@ -224,7 +224,7 @@ inline BOOL SalUpdIsRedirectStatus(DWORD status)
 // Review 2: a single pin made a renewal impossible without one release that every installed copy
 // refuses; the procedure is in architecture/12-project-reference.md ("Automatic update").
 static const char* const SalUpdSignerThumbprints[] = {
-    "a3d05ccf5ca13eaff49cc7f64d1832f0e6ef6733", // Certum, valid to 2027-03-08 (feature 050)
+    "a3d05ccf5ca13eaff49cc7f64d1832f0e6ef6733", // Certum, valid to 2027-08-03 (feature 050)
 };
 
 inline int SalUpdHexValue(char c)

@@ -38,6 +38,9 @@ Commands (specs/243-tandem-release-skill/contracts/cli.md):
   artifacts <ver> the two files a release attaches - the installer and the portable ZIP - present
                  in setup/output, the ZIP one folder with the program (feature 428; after
                  build.cmd dist, before publishing)
+  body <ver>     the text of the GitHub release: the release notes with the SHA-256 of both files,
+                 written to setup/output/release_body_v<ver>.md; refused while 'artifacts' has a
+                 finding (feature 535)
 
 Design rules
 ------------
@@ -1390,13 +1393,21 @@ def cmd_summary(args) -> int:
     return 1 if (w["cut"] or w["dropped"] or findings) else 0
 
 
+def windows_powershell_env(**extra: str) -> dict[str, str]:
+    """The environment for powershell.exe (5.1): without PSModulePath, which PowerShell 7 fills with
+    its own modules - 5.1 then cannot load Get-AuthenticodeSignature and every file looks unsigned
+    (feature 535)."""
+    env = {k: v for k, v in os.environ.items() if k.upper() != "PSMODULEPATH"}
+    return {**env, **extra}
+
+
 def signature_status(path: Path) -> str:
     """Authenticode status of a file as Windows reports it ("Valid", "NotSigned", ...); "?" when
     PowerShell cannot be asked."""
     try:
         r = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command",
                             "(Get-AuthenticodeSignature -LiteralPath $env:TC_SIGCHECK_FILE).Status"],
-                           capture_output=True, text=True, timeout=120, env={**os.environ, "TC_SIGCHECK_FILE": str(path)})
+                           capture_output=True, text=True, timeout=120, env=windows_powershell_env(TC_SIGCHECK_FILE=str(path)))
         return r.stdout.strip() or "?"
     except (OSError, subprocess.SubprocessError):
         return "?"
@@ -1408,7 +1419,7 @@ def signature_statuses(folder: Path) -> dict[str, str]:
           "$_.FullName.Substring($env:TC_SIGCHECK_DIR.Length + 1) + '|' + (Get-AuthenticodeSignature -LiteralPath $_.FullName).Status }")
     try:
         r = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", ps], capture_output=True, text=True,
-                           timeout=600, env={**os.environ, "TC_SIGCHECK_DIR": str(folder)})
+                           timeout=600, env=windows_powershell_env(TC_SIGCHECK_DIR=str(folder)))
     except (OSError, subprocess.SubprocessError):
         return {}
     res = {}
@@ -1505,6 +1516,46 @@ def cmd_artifacts(args) -> int:
     return 1 if findings else 0
 
 
+def release_body(notes: str, hashes: list[tuple[str, str]]) -> str:
+    """Feature 535: the notes with a section 'SHA-256' between their last section and the footer."""
+    if any(PLACEHOLDER in ln for ln in notes.splitlines()):
+        raise UsageError("notes-todo: a TODO placeholder remains in the release notes")
+    if "## SHA-256" in notes:
+        raise UsageError("notes-hashes: the release notes already have a section 'SHA-256'")
+    text = notes.replace("\r\n", "\n").rstrip("\n")
+    tail = "\n---\n\n" + NOTES_FOOTER
+    if not text.endswith(tail):
+        raise UsageError("notes-footer: the release notes do not end with '---' and the fixed footer")
+    block = ["## SHA-256", "", "Check a download with `Get-FileHash <file>` in PowerShell.", "", "```text"]
+    block += [f"{digest}  {name}" for name, digest in hashes]
+    return text[:-len(tail)].rstrip("\n") + "\n\n" + "\n".join(block + ["```", ""]) + tail + "\n"
+
+
+def cmd_body(args) -> int:
+    ver = Version.parse(args.version)
+    if ver is None:
+        raise UsageError(f"version-form: '{args.version}' is not MAJOR.MINOR.PATCH without leading zeros")
+    import hashlib
+    notes = args.root / "release_notes" / f"release_notes_v{ver.text}.md"
+    out = args.root / "setup" / "output" / f"release_body_v{ver.text}.md"
+    out.unlink(missing_ok=True)  # a refused run must not leave the hashes of an earlier build
+    if not notes.is_file():
+        raise UsageError(f"notes-missing: {notes.name} does not exist")
+    findings = artifact_findings(args.root, ver)
+    for x in findings:
+        print(x)
+    if findings:
+        print(f"body {ver.text}: refused, {len(findings)} finding(s)")
+        return 1
+    hashes = [(n, hashlib.sha256((args.root / "setup" / "output" / n).read_bytes()).hexdigest())
+              for n in (ver.installer, ver.portable_zip)]
+    out.write_text(release_body(notes.read_text(encoding="utf-8-sig"), hashes), encoding="utf-8", newline="\n")
+    for n, digest in hashes:
+        print(f"{digest}  {n}")
+    print(f"body {ver.text}: setup/output/{out.name}")
+    return 0
+
+
 def parse_date(text: str) -> dt.date:
     if not DATE_RE.fullmatch(text):
         raise argparse.ArgumentTypeError(f"'{text}' is not YYYY-MM-DD")
@@ -1535,6 +1586,9 @@ def build_parser() -> argparse.ArgumentParser:
     s = sub.add_parser("artifacts", parents=[common],
                        help="the installer and the portable ZIP of the version in setup/output (428)")
     s.set_defaults(func=cmd_artifacts)
+    s = sub.add_parser("body", parents=[common],
+                       help="the GitHub release text: the notes with the SHA-256 of both files (535)")
+    s.set_defaults(func=cmd_body)
     return ap
 
 

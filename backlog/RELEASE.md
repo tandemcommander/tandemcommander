@@ -126,7 +126,10 @@ the one list; `CLAUDE.md` and the constitution point here, and
    aside as `*.before-dist-<time>`. Then
    `python tools/release/release.py artifacts <x.y.z>`: both files there, the
    ZIP's program the portable edition, every executable file of both validly
-   signed.
+   signed. After the last change of the files, `python tools/release/release.py
+   body <x.y.z>` writes `setup\output\release_body_v<x.y.z>.md`: the release notes
+   with the SHA-256 of both files (feature 535); it refuses while `artifacts` has a
+   finding.
 3. Tag `v<x.y.z>`. A rebuild after tagging (a fix found late) needs the tag
    removed first (it is not pushed yet) - `dist` refuses a tagged version.
 4. The **Publish to winget** workflow stays **on**: publishing the GitHub
@@ -139,10 +142,14 @@ the one list; `CLAUDE.md` and the constitution point here, and
    check offers a release to the installed program only with the installer,
    feature 123, and to the portable edition only with the ZIP, feature 428;
    the ZIP is part of every release from the one after 0.3.0; not a draft,
-   not a pre-release); its body is `release_notes/release_notes_vx.y.z.md`.
+   not a pre-release); its body is `setup\output\release_body_v<x.y.z>.md` of
+   step 2 (not the tracked notes: they have no hashes).
 
 ## After publishing (the maintainer)
 
+- Compare the SHA-256 GitHub reports for the uploaded files
+  (`gh release view v<x.y.z> --json assets`, field `digest`) with the release
+  text: a difference means that another build was attached.
 - Check the "newer version" notification once with the **previous** Release
   build against the real endpoint (feature 123).
 - Run one antivirus scan of the Release build (the core makes an outbound
@@ -207,5 +214,43 @@ branch at the last tag (*Version numbering*). Merge that branch back into
 
 ## Standing dates
 
-- The code-signing certificate: renew **with the same certificate identity**
-  before **2027-08-03** (antivirus reputation is tied to it).
+### Renewal of the code-signing certificate (expires 2027-08-03)
+
+Installed copies accept an update only when its signer's thumbprint is in the
+list they were built with (`SalUpdSignerThumbprints`,
+`src/common/salupdinstall.h`). A copy that does not know the new certificate
+refuses the installer and offers only the browser download. The thumbprint must
+therefore be out at least one release before the certificate signs anything:
+
+| By | Step |
+|----|------|
+| **2027-05-03** | Order the new certificate at Certum **with the same identity** (subject `CN=Open Source Developer Pavel Stupka, O=Open Source Developer, L=Tábor, S=Jihočeský kraj, C=CZ`): antivirus reputation and the administrators' publisher rules hang on it. Install it into the certificate store. |
+| **2027-06-01** | **Release A**: the new thumbprint is added to the list next to the old one; `tools/codesign/codesign.cfg` still names the old certificate, so release A is signed with the old one. |
+| at least one release and four weeks after A, at the latest **2027-07-26** | **Release B**: `codesign.cfg` names the new certificate. The old thumbprint stays in the list. |
+| 2027-08-03, 16:29 Czech time | The old certificate expires. Files signed before stay valid through their timestamp; nothing can be signed with it any more. |
+| the first release after it | The old thumbprint may leave the list. When the list changes, SHA-256 pins may replace the SHA-1 ones (optional; `tools/check_update_pin.py` and `codesign.cfg` change with it). |
+
+- Users who skip release A get the browser download once; say so in the notes
+  of release B.
+- A changed subject is announced in the notes of release B: the values are in
+  `architecture/13-enterprise-readiness.md` §9.1, which changes with it.
+- If the certificate is late and release A cannot come out before 2027-08-03,
+  no release can be signed in between: every installed copy then needs one
+  manual download. Order early.
+
+### A stolen or misused signing key
+
+1. Have Certum revoke the certificate and get a new one.
+2. Release at once a version signed with the **new** certificate whose list
+   holds **only** the new thumbprint. Installed copies refuse it and offer the
+   browser download; the release notes and an advisory (*Security fixes and
+   advisories*) say why.
+3. **Revocation never reaches installed copies.** The update check does not ask
+   for it (`WTD_REVOKE_NONE`, decided in feature 420: no further network
+   traffic). A stolen key is disowned only by a version that no longer lists its
+   thumbprint; until then a copy accepts a file signed with it, provided that
+   the file also comes from this repository's GitHub release, whose SHA-256 the
+   program compares.
+4. Tell administrators to deny the old certificate (§9.1). Asking for revocation
+   on line would be new network communication: a decision with a change of
+   `PRIVACY.md`, not a part of this procedure.

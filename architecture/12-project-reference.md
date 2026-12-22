@@ -234,7 +234,8 @@ Alternative scripts in `src\vcxproj\`: `build.cmd` (simple), `rebuild.cmd` (inte
   running version does not know are offered only as a browser download. So: (1) as soon as the new
   certificate exists, add its thumbprint to the list and ship a release still signed with the old
   certificate; (2) switch `codesign.cfg` to the new certificate for the next release - installed
-  copies of (1) and later accept it; (3) the old thumbprint may leave the list once it expired. A
+  copies of (1) and later accept it; (3) the old thumbprint may leave the list once it expired. The
+  dates and the procedure for a stolen key: `backlog/RELEASE.md` *Standing dates*. A
   release must keep the installer asset name and publish its `digest` (GitHub does for every upload).
   - **Test mode for the maintainer**: start an *installed* copy with `--updatetest` (new
     multi-word options take two dashes). The check runs at once, the published release counts as

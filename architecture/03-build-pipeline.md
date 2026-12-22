@@ -108,6 +108,16 @@ Interactive menu with options:
 
 Uses MSBuild with parallel compilation (`/m:%NUMBER_OF_PROCESSORS%`).
 
+### 5. The server's check (`.github/workflows/pr-msbuild.yml`, feature 535)
+
+Every push to `main`, every pull request and a manual run build on GitHub with
+the same `build.cmd`: Debug x64 followed by `saltests`, and `full release`
+(unsigned, nothing is published). `build.cmd` runs the source guards of `tools/`,
+so the workflow repeats no list of them. Warnings do not fail it, as locally.
+Win32 is not built: the core does not compile for it. The logs are attached to
+the run. `tools/check_workflow_pins.py` (every build) refuses an action that is
+not pinned to a commit; Dependabot proposes newer ones.
+
 ## Build Configurations
 
 | Configuration | Optimization | Debug Info | ASLR | Code Signing | Key Defines |

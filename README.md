@@ -119,7 +119,7 @@ None of this would exist without the people who built Servant Salamander, Altap 
 - Windows 11 or newer
 - [Visual Studio 2022](https://visualstudio.microsoft.com/downloads/) (17.x) Community, Professional or Enterprise with the **Desktop development with C++** workload (MSVC v143); the build finds it through `vswhere`
 - Windows 10/11 SDK (the projects use the latest SDK installed with the workload)
-- [Python 3](https://www.python.org/downloads/) on `PATH` — required: every build runs the source guards in `tools/` (`check_encoding.py --strict`, `check_update_pin.py`, `check_outdir_suffix.py`, `check_portable_regsites.py`, `check_licence_files.py`, `check_third_party_notices.py`, `check_webview_settings.py`), a Release build also `check_runtime_deps.py`, and the portable ZIP and `dist` use `tools/portable/*.py`; any failure stops the build. Machine translation (`tools/translate/`) and release preparation (`tools/release/`) are developer-side only.
+- [Python 3](https://www.python.org/downloads/) on `PATH` — required: every build runs the source guards in `tools/` (`check_encoding.py --strict`, `check_cp_calls.py`, `check_plugin_services.py`, `check_path_buffers.py`, `check_update_pin.py`, `check_outdir_suffix.py`, `check_portable_regsites.py`, `check_licence_files.py`, `check_third_party_notices.py`, `check_vendored_versions.py`, `check_webview_settings.py`, `check_workflow_pins.py`), a Release build also `check_runtime_deps.py`, and the portable ZIP and `dist` use `tools/portable/*.py`; any failure stops the build. Machine translation (`tools/translate/`) and release preparation (`tools/release/`) are developer-side only.
 - Optional: the `OPENSAL_BUILD_DIR` environment variable to choose the build output directory — the value must end with a backslash (e.g. `D:\Build\TandemCommander\`). When unset, the build defaults to `.\build\` under the repository root. The installer and `build.cmd dist` work only with the default.
 - [Git](https://git-scm.com/downloads) — optional for building; `build.cmd dist` refuses without it, and without it the portable ZIP is written into the build folder instead of `setup\output\` (both read the release tags)
 - Optional: [PowerShell 7.4+](https://learn.microsoft.com/en-us/powershell/scripting/install/installing-powershell-on-windows) and `clang-format` to run the `normalize.ps1` source formatter
@@ -179,7 +179,9 @@ sets an earlier build of the same version aside, ends with `DIST OK` and lists
 both files in `setup\output\` with size and SHA-256.
 `python tools/release/release.py artifacts <x.y.z>` then checks that both
 files are there, that the ZIP holds the portable program, and that the
-installer and every executable file in the ZIP are validly signed.
+installer and every executable file in the ZIP are validly signed, and
+`release.py body <x.y.z>` writes the text of the GitHub release: the release
+notes with the SHA-256 of both files.
 
 ### Release procedure
 
@@ -259,6 +261,9 @@ before it signs a release:
    timestamps keep previously released binaries valid after the old
    certificate expires.
 
+The dates of the next renewal and the steps after a stolen key are in
+[`backlog/RELEASE.md`](backlog/RELEASE.md), *Standing dates*.
+
 ### Publishing to winget
 
 Released versions are also published to the **Windows Package Manager**
@@ -319,7 +324,7 @@ Project-wide principles (build reproducibility, backward compatibility, incremen
 | `translations/` | UI translations, the shipped-language policy and translation pins |
 | `.claude/skills/` | Agent skills: SpecKit, `/tandem-backlog`, `/tandem-backlog-implement`, `/tandem-release` |
 | `.specify/` | SpecKit configuration, templates and the project constitution |
-| `.github/workflows/` | Pull request checks inherited from upstream (Debug build, comment-translation guards) and the winget publishing workflow |
+| `.github/workflows/` | The build of every push to `main` and every pull request (`build.cmd` Debug with the unit tests, and the complete Release), the comment-translation checks of pull requests inherited from upstream, and the winget publishing workflow |
 
 Root files: `build.cmd` (the build), `plugins.cfg` (which plugins ship), [`CHANGELOG.md`](CHANGELOG.md), [`PRIVACY.md`](PRIVACY.md), [`SECURITY.md`](SECURITY.md) (supported versions, reporting a vulnerability), `CLAUDE.md` (agent instructions), [`AUTHORS`](AUTHORS), `LICENSE`. See the [`architecture/`](architecture/) documents for a much deeper analysis.
 

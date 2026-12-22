@@ -1,0 +1,10 @@
+# Keeps the commit pins of the GitHub actions current (feature 535): one pull request a week at most.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]

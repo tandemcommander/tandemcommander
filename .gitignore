@@ -1,6 +1,8 @@
 /temp
 /build
 /build-*/
+# stray compiler output in the repository root (cl.exe run by hand, feature 535)
+/*.obj
 # OS files
 .DS_Store
 .cache

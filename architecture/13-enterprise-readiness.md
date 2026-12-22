@@ -534,8 +534,9 @@ permissions, AppLocker/WDAC).
   (`salupdinstall.h:200-202`); the renewed certificate's thumbprint must ship
   one release **before** it signs anything, or every installed copy refuses
   the new installer. The certificate (Certum "Open Source Developer",
-  `CN=Open Source Developer Pavel Stupka`) expires 2027-08-03; the comment at
-  `salupdinstall.h:201` has day and month swapped.
+  `CN=Open Source Developer Pavel Stupka`) expires 2027-08-03. *Feature 535*:
+  the dated steps and the procedure for a stolen key are in
+  `backlog/RELEASE.md`, *Standing dates*; what administrators change is in §9.1.
 - winget: `PavelStupka.TandemCommander`, InstallerType `inno`, machine scope
   (`tools/winget/templates/installer.yaml.in`); open items
   `winget-manifest-fixes-from-072-audit`, `winget-per-user-scope-entry`.
@@ -579,9 +580,9 @@ Ordered by how likely a corporate security review flags it.
    (`shiconov.cpp:1204`), `mscoree.dll` (`peviewer/pefile.cpp:2526`);
    plug-ins through plain `LoadLibraryW` (`common/salfileio.cpp:266`).
 5. **Signing identity**: individual Certum certificate (`O=Open Source Developer`
-   — AppLocker rules must use the full subject; WDAC publisher rules survive
-   a renewal only with the same CN; SmartScreen reputation is per
-   certificate). No published SHA-256 hashes in the release steps.
+   — rules and renewal: §9.1; SmartScreen reputation is per
+   certificate). *Feature 535*: the text of every GitHub release from the one
+   after 0.6.1 carries the SHA-256 of both files (`release.py body`).
 6. **Hardening flags**: no `/CETCOMPAT` on any of 27 binaries; no `/Qspectre`,
    `/sdl`; `fcremote.exe` without CFG and `/GS` (`fcremote_base.props:13,21`).
 7. **Saved passwords**: see §6.2.
@@ -591,13 +592,64 @@ Ordered by how likely a corporate security review flags it.
    Folder Access needs `tandemcommander.exe` allowed; the portable ZIP itself
    is unsigned (its content is signed).
 9. **Provenance**: releases built and signed on the maintainer's workstation;
-   no CI release build, no attestation, no `/Brepro`; one action pinned to
-   `@master` (`.github/workflows/pr-msbuild.yml:51`).
+   no attestation, no `/Brepro`. *Feature 535*: the server builds the unsigned
+   Release tree on every push to `main` and every pull request, and all actions
+   are pinned by commit (`tools/check_workflow_pins.py`). Attestations need a
+   release built on the server, i.e. cloud signing.
 10. **Crash reports**: plain text in `%LOCALAPPDATA%\Tandem Commander`,
     never uploaded or deleted; contain paths, command line, memory excerpts,
     drive and share mappings (`PRIVACY.md:256-269`).
 11. **WebView2 SmartScreen off** (`PRIVACY.md:549`) — justified (local
     content); expect the question.
+
+### 9.1 Publisher rules for AppLocker and App Control (WDAC)
+
+Read from the files of 0.6.1 on 2026-12-23 (feature 535) with
+`Get-AppLockerFileInformation` and `New-CIPolicyRule -Level Publisher`; the
+rules themselves were not enforced on a test machine. Text for the administrator
+guide, once its home is decided.
+
+**AppLocker**
+
+| Field | Value |
+|-------|-------|
+| Publisher | `O=OPEN SOURCE DEVELOPER, L=TÁBOR, S=JIHOČESKÝ KRAJ, C=CZ` |
+| Product | `TANDEM COMMANDER` (installer, program, plug-ins; **empty** in the language modules `.slg`) |
+| File name | e.g. `TANDEMCOMMANDER.EXE`, `ZIP.SPL`; empty in the installer |
+| Version | the file's own: the program 0.6.1.200, the ZIP plug-in 1.4.0.200, the installer 0.0.0.0 |
+
+- The publisher holds **no CN**. `O=Open Source Developer` is what Certum writes
+  for every such certificate, so the publisher alone also matches another holder
+  from the same town. Restrict the rule to the product `TANDEM COMMANDER`;
+  language modules then need a rule of their own (path or hash) where DLL rules
+  are on.
+- A minimum version is of no use for the installer: its version reads 0.0.0.0.
+
+**App Control (WDAC)**, level *Publisher*
+
+| Field | Value |
+|-------|-------|
+| Signer name | `Certum Code Signing 2021 CA` |
+| CertRoot (TBS) | `FE3E46CAAE9B3738657E194D23BEC1433CE0F8C8C83136E6563C6DDEE64F58865A267B30A81D5114F3CC6D23A301B03F` |
+| CertPublisher | `Open Source Developer Pavel Stupka` |
+
+The same rule covers the program and its plug-ins. The Microsoft runtime DLLs in
+the folder (`vcruntime140*.dll`, `msvcp140.dll`, `concrt140.dll`) keep Microsoft's
+signature and need Microsoft's rule.
+
+**What a renewal changes**
+
+| Rule | Same subject, same issuing CA | Otherwise |
+|------|------|------|
+| AppLocker publisher | nothing | a changed `O`, `L`, `S` or `C` needs a new rule |
+| WDAC publisher | nothing | a changed `CN` or issuing CA (its TBS hash) needs a new rule |
+| By certificate (WDAC *LeafCertificate*, a thumbprint) | a new rule | a new rule |
+| By file hash | a new rule with every version, always | the same |
+
+Keep the old rule while versions signed with the old certificate are installed.
+After a stolen key, deny the old **leaf certificate** - its thumbprint is
+`A3D05CCF5CA13EAFF49CC7F64D1832F0E6EF6733` - never the publisher, which the new
+certificate shares.
 
 ## 10. Multi-user, RDS, AVD, Citrix, FSLogix
 

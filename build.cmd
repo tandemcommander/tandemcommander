@@ -408,6 +408,15 @@ if errorlevel 1 (
     exit /b 1
 )
 
+:: Feature 535: every outside action of the GitHub workflows is pinned to one commit - a tag or a
+:: branch can be moved to other code.
+python "%~dp0tools\check_workflow_pins.py"
+if errorlevel 1 (
+    echo.
+    echo Workflow pin check FAILED - see the lines above.
+    exit /b 1
+)
+
 :: ============================================================
 :: Display build configuration
 :: ============================================================

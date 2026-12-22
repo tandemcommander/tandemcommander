@@ -106,9 +106,11 @@ def certificate_present():
     ps = ("$t='%s'; $hit=@(); foreach ($s in 'Cert:\\CurrentUser\\My','Cert:\\LocalMachine\\My') "
           "{ try { $hit += @(Get-ChildItem -Path $s -ErrorAction Stop | Where-Object { $_.Thumbprint -eq $t }) } catch {} }; "
           "if ($hit.Count) { exit 0 } else { exit 1 }" % thumb)
+    # without the PSModulePath of a PowerShell 7 parent: 5.1 cannot load the module of Cert: with it
+    env = {k: v for k, v in os.environ.items() if k.upper() != "PSMODULEPATH"}
     try:
         return subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", ps],
-                              capture_output=True, timeout=120).returncode == 0
+                              capture_output=True, timeout=120, env=env).returncode == 0
     except (OSError, subprocess.SubprocessError):
         return False
 

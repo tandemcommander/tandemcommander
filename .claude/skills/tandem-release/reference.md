@@ -215,7 +215,8 @@ Install over the previous version — settings are preserved · Free software un
   security**`, `**Other**` …), data loss first.
 - Every GitHub issue cited in the changelog section appears as `(#n)`
   (`notes-issues`).
-- No feature numbers, no file paths of the source tree, no SHA-256 or
+- No feature numbers, no file paths of the source tree, no SHA-256 (`release.py
+  body` adds the hashes after the build, feature 535) or
   VirusTotal link (removed from the procedure by feature 243).
 - Re-preparing: keep what is right, add the changes the notes do not yet
   describe, keep the style of the existing text.
@@ -264,12 +265,13 @@ registry values, temporary files or the installer.
 2. `build.cmd dist` (feature 428): the signed installer (it packs
    `build\tandemcommander\Release_x64`) and the portable ZIP of signed binaries,
    ending with `DIST OK` and both files with SHA-256; it refuses a version whose
-   tag exists. Then `python tools/release/release.py artifacts <ver>`.
+   tag exists. Then `python tools/release/release.py artifacts <ver>` and
+   `… body <ver>` (writes `setup\output\release_body_v<ver>.md`: the notes with the
+   SHA-256 of both files; feature 535).
 3. Merge / push the branch; tag `v<ver>` on the prepared commit; push the tag.
-4. While `microsoft/winget-pkgs#426090` is not settled: switch the
-   **Publish to winget** workflow **off** in the Actions tab and check that
-   it is off.
-5. GitHub release `v<ver>`: body = `release_notes/release_notes_v<ver>.md`;
+4. The **Publish to winget** workflow stays **on** (`backlog/RELEASE.md`,
+   *Releasing* step 4).
+5. GitHub release `v<ver>`: body = `setup\output\release_body_v<ver>.md` of step 2;
    assets `tandemcommander-<ver>-x64-setup.exe` and
    `tandemcommander-<ver>-x64-portable.zip` (exact names, uploaded - without the
    ZIP no portable copy hears of the release); not a draft, not a pre-release.

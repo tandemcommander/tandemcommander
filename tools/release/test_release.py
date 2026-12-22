@@ -200,6 +200,17 @@ class Artifacts(unittest.TestCase):
             self.assertTrue(any("not the portable edition" in f for f in found), found)
             self.assertTrue(any("artifact-unsigned" in f for f in found), found)
 
+    def test_signature_is_read_when_started_from_powershell_7(self):
+        # feature 535: with the PSModulePath of PowerShell 7 the 5.1 cmdlet did not load ("?")
+        from unittest import mock
+        with tempfile.TemporaryDirectory() as t:
+            fake = Path(t) / "Microsoft.PowerShell.Security"
+            fake.mkdir()
+            (fake / "Microsoft.PowerShell.Security.psd1").write_text(
+                "@{ ModuleVersion = '7.0.0.0'; PowerShellVersion = '7.0'; CmdletsToExport = 'Get-AuthenticodeSignature' }")
+            with mock.patch.dict(os.environ, {"PSModulePath": t}):
+                self.assertNotEqual(release.signature_status(Path(sys.executable)), "?")
+
     def test_names(self):
         self.assertEqual(release.Version.parse("0.4.0").portable_zip, "tandemcommander-0.4.0-x64-portable.zip")
 
@@ -219,6 +230,52 @@ class Artifacts(unittest.TestCase):
         self.assertTrue(any("artifact-zip" in f for f in self.findings(zip_names=no_exe)))
         partial = self.findings(zip_names=["TandemCommander-0.4.0-portable/tandemcommander.exe"], part=True)
         self.assertTrue(any("artifact-partial" in f for f in partial))
+
+
+class Body(unittest.TestCase):
+    """Feature 535: the text of the GitHub release carries the SHA-256 of both files."""
+
+    NOTES = "# Tandem Commander 0.4.0\n\n## Fixed\n\n- a fix\n\n---\n\n" + release.NOTES_FOOTER + "\n"
+
+    def run_body(self, root, findings=(), notes=NOTES):
+        import contextlib
+        import io
+        from unittest import mock
+        (root / "release_notes").mkdir(exist_ok=True)
+        (root / "release_notes" / "release_notes_v0.4.0.md").write_text(notes, encoding="utf-8")
+        buf = io.StringIO()
+        with mock.patch.object(release, "artifact_findings", return_value=list(findings)), \
+                contextlib.redirect_stdout(buf):
+            code = release.main(["body", "0.4.0", "--root", str(root)])
+        return code, buf.getvalue()
+
+    def test_hashes_between_the_last_section_and_the_footer(self):
+        import hashlib
+        with tempfile.TemporaryDirectory() as t:
+            root = Path(t)
+            Artifacts().make(root, zip_names=["TandemCommander-0.4.0-portable/tandemcommander.exe"])
+            code, _ = self.run_body(root)
+            self.assertEqual(code, 0)
+            out = root / "setup" / "output"
+            text = (out / "release_body_v0.4.0.md").read_text(encoding="utf-8")
+            for name in ("tandemcommander-0.4.0-x64-setup.exe", "tandemcommander-0.4.0-x64-portable.zip"):
+                self.assertIn(f"\n{hashlib.sha256((out / name).read_bytes()).hexdigest()}  {name}\n", text)
+            self.assertLess(text.index("- a fix"), text.index("## SHA-256"))
+            self.assertTrue(text.endswith("```\n\n---\n\n" + release.NOTES_FOOTER + "\n"))
+            self.assertEqual((root / "release_notes" / "release_notes_v0.4.0.md").read_text(encoding="utf-8"), self.NOTES)
+
+    def test_refused_and_no_old_body_left(self):
+        with tempfile.TemporaryDirectory() as t:
+            root = Path(t)
+            Artifacts().make(root, zip_names=["TandemCommander-0.4.0-portable/tandemcommander.exe"])
+            old = root / "setup" / "output" / "release_body_v0.4.0.md"
+            cases = [dict(findings=["artifact-missing: x"]), dict(notes=self.NOTES.replace("a fix", "TODO")),
+                     dict(notes="# no footer\n"), dict(notes=self.NOTES.replace("## Fixed", "## SHA-256"))]
+            for kw in cases:
+                old.write_text("old", encoding="utf-8")
+                code, text = self.run_body(root, **kw)
+                self.assertEqual(code, 1, text)
+                self.assertFalse(old.exists(), kw)
 
 
 class Summary(unittest.TestCase):
