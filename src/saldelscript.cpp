@@ -25,6 +25,7 @@ enum CDelWalkResult
     dwrAdded,     // its operations are in the script
     dwrKept,      // the user kept it (No to a hidden or system folder), wholly or in part
     dwrRefused,   // the drive returns another name for a folder of it: nothing of it is deleted
+    dwrReplaced,  // a folder of it was replaced by a link meanwhile: nothing of it is deleted
     dwrCancelled  // the user cancelled the whole delete
 };
 
@@ -147,6 +148,13 @@ private:
         return res == IDYES || res == IDNO ? res : IDCANCEL;
     }
 
+    // TRUE = 'folder' is a link now (one listed as an ordinary folder may have been replaced meanwhile)
+    static BOOL IsLinkNow(const char* folder)
+    {
+        DWORD now = SalGetFileAttributes(folder);
+        return now != INVALID_FILE_ATTRIBUTES && (now & FILE_ATTRIBUTE_REPARSE_POINT) != 0 && DeleteAsDirLink(folder);
+    }
+
     // Path is an ordinary folder: its files go to the script, its subfolders to the stack
     CDelWalkResult OpenFolder(std::vector<CFolder>& stack, DWORD attr)
     {
@@ -157,12 +165,15 @@ private:
         int res = AskHiddenFolder(attr, &asked);
         if (res != IDYES)
             return res == IDNO ? dwrKept : dwrCancelled;
-        if (asked)
+        // 'attr' comes from a listing that may be old: a question about any folder may have stood on the
+        // screen for long. A folder replaced by a link meanwhile is never entered
+        if (IsLinkNow(Path.c_str()))
+            return dwrReplaced;
+        if (asked) // nor is anything entered through a folder above it that was replaced
         {
-            // the question may have stood here for long: a folder replaced by a link is never entered
-            DWORD now = SalGetFileAttributes(Path.c_str());
-            if (now != INVALID_FILE_ATTRIBUTES && (now & FILE_ATTRIBUTE_REPARSE_POINT) != 0 && DeleteAsDirLink(Path.c_str()))
-                return dwrRefused;
+            for (const CFolder& above : stack)
+                if (IsLinkNow(Path.substr(0, above.PathLen).c_str()))
+                    return dwrReplaced;
         }
 
         stack.push_back(CFolder());
@@ -383,7 +394,12 @@ COperations* SalBuildDeleteScript(HWND parent, CShellDelete& del, BOOL (*isCance
             std::stable_sort(own.begin(), own.end(), [](const CDelItem& a, const CDelItem& b) { return a.Len > b.Len; });
 
         CDeleteScriptBuilder builder(parent, isCancelled);
-        std::vector<std::pair<int, int>> states; // applied when the script exists
+        struct CNewState
+        {
+            int Index, State;
+            HRESULT Error;
+        };
+        std::vector<CNewState> states; // applied when the script exists
         for (const CDelItem& item : own)
         {
             size_t before = builder.Count();
@@ -393,11 +409,12 @@ COperations* SalBuildDeleteScript(HWND parent, CShellDelete& del, BOOL (*isCance
                 cancelled = TRUE;
                 break;
             }
-            if (res == dwrRefused)
+            if (res == dwrRefused || res == dwrReplaced)
                 builder.Rollback(before);
-            states.push_back(std::make_pair(item.Index, res == dwrAdded  ? SALSHDEL_DONE
-                                                        : res == dwrKept ? SALSHDEL_DECLINED
-                                                                         : SALSHDEL_FAILED));
+            CNewState state = {item.Index, res == dwrAdded ? SALSHDEL_DONE : (res == dwrKept ? SALSHDEL_DECLINED : SALSHDEL_FAILED), S_OK};
+            if (state.State == SALSHDEL_FAILED)
+                state.Error = HRESULT_FROM_WIN32(res == dwrReplaced ? ERROR_FILE_INVALID : ERROR_INVALID_NAME);
+            states.push_back(state);
         }
         if (!cancelled)
         {
@@ -407,8 +424,8 @@ COperations* SalBuildDeleteScript(HWND parent, CShellDelete& del, BOOL (*isCance
                 if (script == NULL)
                     throw std::bad_alloc();
             }
-            for (const std::pair<int, int>& s : states)
-                del.SetState(s.first, s.second, s.second == SALSHDEL_FAILED ? HRESULT_FROM_WIN32(ERROR_INVALID_NAME) : S_OK);
+            for (const CNewState& s : states)
+                del.SetState(s.Index, s.State, s.Error);
             for (int i : covered)
                 del.SetState(i, SALSHDEL_DONE);
         }

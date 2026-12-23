@@ -4,6 +4,7 @@ hidden desktop and runs the script -In (exact542_in.ps1, or the measurement fs54
 maintainer's machine and never touches the host's registry.
   -Builds  label=folder[,label=folder...]   (the Release_x64 output folders)
   -Heap    page heap for the program (inside the sandbox): new memory is filled, see -In
+  -Py      a folder with python.exe and paramiko (Lib\site-packages) for the SFTP rows; without it they are left out
   -Out     output folder (results_<label>.txt, logs, captures)
 #>
 [CmdletBinding()]
@@ -13,6 +14,7 @@ param(
     [string]$In = 'exact542_in.ps1',
     [string]$Only = '',
     [switch]$Heap,
+    [string]$Py = '',
     [int]$Minutes = 40
 )
 $ErrorActionPreference = 'Stop'
@@ -21,6 +23,7 @@ if (-not $Repo -or -not (Test-Path (Join-Path $Repo 'tools\regression\native.cs'
 $wsbExe = (Get-Command wsb.exe).Source
 [void][IO.Directory]::CreateDirectory($Out); $Out = (Resolve-Path -LiteralPath $Out).Path
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot $In) -Destination $Out -Force
+if ($Py) { Copy-Item -LiteralPath (Join-Path $Repo 'specs\279-sftp-drop-folder-again\probe\dropsftp.py') -Destination $Out -Force }
 function Say([string]$s) { $l = ('{0} {1}' -f (Get-Date -Format 'HH:mm:ss'), $s); Write-Output $l; Add-Content -LiteralPath (Join-Path $Out 'host.log') -Value $l -Encoding UTF8 }
 function Wsb([string[]]$A) { $ErrorActionPreference = 'Continue'; $r = & $wsbExe @A 2>&1; return (($r | ForEach-Object { "$_" }) -join "`n").Trim() }
 if ((Wsb @('list', '--raw')) -match '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-') { Say 'REFUSED: a Windows Sandbox already runs'; exit 102 }
@@ -50,6 +53,7 @@ try {
     [void](Wsb @('share', '--id', $script:Id, '-f', (Join-Path $Repo 'tools\regression'), '-s', 'C:\map\regression'))
     $list = @($Builds -split ',' | Where-Object { $_ } | ForEach-Object { , ($_ -split '=', 2) })
     foreach ($b in $list) { [void](Wsb @('share', '--id', $script:Id, '-f', (Resolve-Path -LiteralPath $b[1]).Path, '-s', ('C:\map\b_' + $b[0]))) }
+    if ($Py) { [void](Wsb @('share', '--id', $script:Id, '-f', (Resolve-Path -LiteralPath $Py).Path, '-s', 'C:\map\py')) }
     Connect; Start-Sleep -Seconds 15
     $up = $false
     while (-not $up -and (Get-Date) -lt $deadline) {

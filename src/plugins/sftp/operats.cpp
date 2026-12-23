@@ -15,6 +15,7 @@
 #include "../../common/salsafereplace.h" // feature 139: a local file is replaced only by a complete one
 #include "../../common/salnameorder.h"   // feature 205: the file system's name rule
 #include "../../common/salpathfits.h"     // feature 528: a name longer than the file system takes
+#include "../../common/salexactpath.h"    // feature 542
 #include "splshortname.h"                // feature 205: a local name that is only another entry's short name
 
 #define XFER_BUFSIZE (256 * 1024)
@@ -64,10 +65,17 @@ static BOOL WideToUtf8(const wchar_t* s, char* out, int outCount)
 // a local UTF-8 path as the wide path of the file functions (feature 528: of any length).
 // CF-18: an empty (invalid) path if the conversion fails, so a caller that does not check gets
 // a clean CreateFileW error.
+// feature 542: a path Windows would read as another one ('twin.' -> 'twin') in its \\?\ form - an
+// upload sent, and a move then deleted, the other file.
 class CLocalWidePath
 {
 public:
-    CLocalWidePath(const char* utf8Path) { Text = Utf8ToWideAlloc(utf8Path); }
+    CLocalWidePath(const char* utf8Path)
+    {
+        char* exact = SalExactPathU8Alloc(utf8Path);
+        Text = exact != NULL ? Utf8ToWideAlloc(exact) : NULL;
+        free(exact);
+    }
     ~CLocalWidePath() { free(Text); }
     operator const wchar_t*() const { return Text != NULL ? Text : L""; }
 

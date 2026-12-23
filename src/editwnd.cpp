@@ -14,6 +14,7 @@
 #include "salclip.h"   // feature 516
 #include "shellib.h"   // feature 516: SalGetDropFirstPathU8
 #include "salcomspec.h" // feature 526
+#include "common/salexactpath.h" // feature 542
 #include <uxtheme.h>
 
 #include <Shlwapi.h>
@@ -494,6 +495,12 @@ CEditLine::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                             Configuration.CnfrmChangeDirTC = !dontShow;
                         }
                         // let the command fall through to the shell so the message box text stays simple
+                    }
+
+                    if (SalPathWin32Alters(panel->GetPath())) // feature 542: the command would run in another folder ('dir.' -> 'dir')
+                    {
+                        ShowShellNameRefused(HWindow, panel->GetPath());
+                        return 0;
                     }
 
                     CSalHeapString shell; // feature 526: salcomspec.h

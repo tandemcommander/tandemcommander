@@ -5,11 +5,13 @@
 #include "precomp.h"
 #include "salheapstr.h" // feature 183
 #include "common/sallonglimits.h" // feature 524
+#include "common/salexactpath.h"  // feature 542
 
 #include "cfgdlg.h"
 #include "zip.h"
 #include "plugins.h"
 #include "pack.h"
+#include "shellib.h"
 #include "common/salpacklist.h"
 
 //
@@ -200,7 +202,8 @@ BOOL PackUniversalCompress(HWND parent, const char* command, TPackErrorTable* co
     // feature 097: an external archiver gets the name on its command line - a name it cannot take
     // is refused here, never cut; feature 524: by what the archiver takes (7-Zip: Windows' limit,
     // the rest 259 UTF-16 units), not by bytes
-    if (!PackExternalArchiveNameFits(parent, archiveFileName, SalExternalArchiverUidOfCommand(command)))
+    if (!PackExternalArchiveNameFits(parent, archiveFileName, SalExternalArchiverUidOfCommand(command)) ||
+        !PackExternalPathIsExact(parent, sourceDir)) // feature 542: also a command that names it itself
         return FALSE;
     // feature 098: the source folder becomes the archiver's working folder (the list names are
     // relative to it); feature 524: decided here by the folder Windows starts a program in - the
@@ -322,6 +325,17 @@ BOOL PackUniversalCompress(HWND parent, const char* command, TPackErrorTable* co
     // pick the name
     while ((name = nextName(parent, 1, NULL, &isDir, NULL, NULL, NULL, param, &errorOccured)) != NULL)
     {
+        // feature 542: the archiver would pack - and with "move" delete - another item ('twin.' -> 'twin')
+        if (SalRelPathWin32Alters(name, name + strlen(name)))
+        {
+            fclose(listFile);
+            SalDeleteFile(tmpListNameBuf);
+            CSalHeapString full;
+            size_t sdl = strlen(sourceDir);
+            full.Printf(sdl > 0 && sourceDir[sdl - 1] == '\\' ? "%s%s" : "%s\\%s", sourceDir, name);
+            ShowShellNameRefused(parent, full.Size() > 0 ? full.Get() : name);
+            return FALSE;
+        }
         if (listEnc == PACKLIST_UNICODE) // UTF-8 names straight to UTF-16, nothing lost
         {
             if (!isDir && !PackWriteListLineW(listFile, name, NULL, NULL))

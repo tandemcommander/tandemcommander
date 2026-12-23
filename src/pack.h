@@ -761,6 +761,9 @@ BOOL PackArchiveNameFitsHandler(HWND parent, const char* archiveFileName, int bu
 // name): 7-Zip takes Windows' limit, every other one 259 UTF-16 units (SalExternalArchiveNameFits);
 // otherwise shows "The path specified is too long." and returns FALSE
 BOOL PackExternalArchiveNameFits(HWND parent, const char* archiveFileName, int archiverUID);
+// feature 542: FALSE (after the message that names 'path') when an external archiver would read 'path' - the
+// archive, the source or working folder, a packed item - as another one ('twin.' as 'twin')
+BOOL PackExternalPathIsExact(HWND parent, const char* path);
 // feature 524: TRUE when whoever lists and unpacks 'archiveFileName' takes the name (an external
 // archiver by what it takes, a plug-in by its interface version); 'isArchive' gets FALSE (and TRUE
 // is returned) when no one handles it. No message.

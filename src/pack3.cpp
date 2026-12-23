@@ -13,6 +13,8 @@
 #include "pack.h"
 #include "fileswnd.h"
 #include "common/sallonglimits.h" // feature 524
+#include "common/salexactpath.h"  // feature 542
+#include "shellib.h"
 #include "salheapstr.h"
 
 //
@@ -1429,10 +1431,21 @@ BOOL PackArchiveNameFitsHandler(HWND parent, const char* archiveFileName, int bu
 BOOL PackExternalArchiveNameFits(HWND parent, const char* archiveFileName, int archiverUID)
 {
     if (SalExternalArchiveNameFits(archiverUID, archiveFileName))
-        return TRUE;
+        return PackExternalPathIsExact(parent, archiveFileName);
     if (parent == NULL && MainWindow != NULL)
         parent = MainWindow->HWindow;
     SalMessageBox(parent, LoadStr(IDS_TOOLONGPATH), LoadStr(IDS_PACKERR_TITLE), MB_OK | MB_ICONEXCLAMATION);
+    return FALSE;
+}
+
+// feature 542: see pack.h
+BOOL PackExternalPathIsExact(HWND parent, const char* path)
+{
+    if (!SalPathWin32Alters(path))
+        return TRUE;
+    if (parent == NULL && MainWindow != NULL)
+        parent = MainWindow->HWindow;
+    ShowShellNameRefused(parent, path);
     return FALSE;
 }
 
@@ -1484,6 +1497,8 @@ BOOL PackCmdLineFits(HWND parent, const char* cmdLine)
 // feature 524: see pack.h
 BOOL PackFitWorkingDir(HWND parent, const char* folder, char* out, int outSize, BOOL allowAncestor)
 {
+    if (!PackExternalPathIsExact(parent, folder)) // feature 542: it would run in another folder
+        return FALSE;
     if (SalFitWorkingDirU8(folder, out, outSize, allowAncestor))
         return TRUE;
     if (parent == NULL && MainWindow != NULL)

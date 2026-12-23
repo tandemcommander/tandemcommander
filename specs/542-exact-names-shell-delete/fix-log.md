@@ -81,6 +81,11 @@ the change (`before`, of 89de79c0c) and after it (`after`), the last run of `aft
 | A: controls (properties, menu, mouse drag of ordinary files) | PASS | PASS |
 | A: `twin.` dragged with the mouse to the other panel (Ctrl) | nothing happens | PASS: `twin.` with its own text |
 | A: E-mail of `twin.`; Enter on `dir.\go.lnk` beside `dir\go.lnk` | offered for sending; the panel goes to the target of `dir\go.lnk` | PASS: the message; the right folder |
+| A: `twin.` and `dir.` moved to an SFTP server | the text of `twin` arrives, **`twin` and `dir\x.txt` are deleted** | PASS: their own text, `twin` and `dir` stay |
+| A: `twin.`, or a file in `dir.`, packed with move by an external archiver | the archiver reads `twin`, `dir\x.txt` | PASS: the message, it is not started |
+| A: Command Shell and a typed command in the panel of `dir.` | run in `dir` | PASS: the message |
+| A: `twin.` moved into a ZIP archive | `twin.` with its own text | the same |
+| B: a folder replaced by a junction during the question about another one | (build of review 1) the file the junction leads to is deleted | PASS: it stays, `D` is reported |
 | B: `dot.` in a folder, mixed selection, links, a file in use, a hidden folder | FAIL: the shell's "Item not found", the folder stays | PASS |
 | B: `twin.` beside `twin`, three levels of 250-unit names, ordinary items | PASS | PASS (recycled as before / asked and deleted) |
 | B: a file `CON` | reported, not deleted | PASS: asked, deleted |
@@ -122,3 +127,20 @@ operation of the program checks it; found items inside a deleted folder stay lis
   named in the report: kept, nothing is lost. NOTE (1), the spec's clarification on selected items: completed.
 - Older defect (6): `src/mapi.cpp` overruns the heap when it builds the subject - Inbox `email-files-subject-heap-overrun`.
 - Its open question about `SetCompressAndEncryptedAttrs` after a refused target: the function does nothing without a handle.
+
+### Review 2 (independent agent): two MUST
+
+- **MUST** (7): an upload to an SFTP server read `twin` for `twin.`, and a move then deleted `twin` - `CLocalWidePath` of the SFTP
+  plug-in used the plain path. Fixed there (`SalExactPathU8Alloc`), for uploads and downloads. The other plug-ins of the default build were searched
+  for file calls on plain paths: none. **External archivers** got `twin.` in their list file, or `dir.` as their folder; RAR's move
+  would delete the other file. Fixed: refused with the message before the archiver starts (`PackExternalPathIsExact`: the archive's
+  name, the source and working folder, every name of the list).
+- **MUST** (5): a folder replaced by a link while a question about *another* folder stood open was walked. Fixed: every
+  folder is looked at again just before it is listed, and after a question the folders above it too.
+- SHOULD (4): Command Shell in the panel of `dir.` started in `dir` - refused with the message; the same for a command typed in the command line.
+  The User Menu stays outside, as the spec says: its text is the user's, who may add `\\?\` in it. A refusal there was tried and taken back.
+- SHOULD (3), probe rows: A-SHELL, A-CMDLINE, A-ARC, A-ARCDIR, A-ZIP, A-SFTP, A-SFTPDIR, B-RACE, each with a control; the Shift rows
+  check that Shift is down.
+- NOTE (3), older, also with ordinary names: a nested selection in the Find window still shows the shell's "Access to the Recycle Bin was denied" - Inbox.
+- NOTE (2), a move on the same volume does not check the name it ends with: kept, Windows refuses to rename over an existing file, so
+  nothing is overwritten. NOTE (2), selected folders are matched byte by byte: kept, the paths of one selection come from one listing.

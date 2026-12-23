@@ -10,12 +10,19 @@ use the sandbox's own mouse and keyboard.
      A-DRAGCTL    the same with an ordinary file
      A-FINDCOPY   Find window, Copy: the clipboard names '\\?\...\twin.', never '...\twin' for it
      A-FINDPROP   Find window, Properties of 'twin.': the message
+     A-SHELL, A-CMDLINE   Command Shell and a typed command in the panel of 'dir.' (beside 'dir'): the message, nothing starts
+     A-ARC, A-ARCDIR   Pack with move by an external archiver (a stand-in that reads the files of its list): 'twin.' selected,
+                  the panel in 'dir.': the message, it does not run     A-ZIP  the ZIP plug-in packs 'twin.' with its own text
+     A-SFTP       'twin.' and the folder 'dir.' moved to an SFTP server (paramiko on 127.0.0.1): their own text arrives, 'twin' and 'dir' stay
+     ...CTL       controls with ordinary names: the shell, the command, the archiver and the upload do run
   B  a delete the user agreed to happens:
      B-DOT        a folder with a lone 'dot.': no shell window, the program's question, Yes = gone
      B-DOTNO      No = nothing changes        B-TWIN  'twin.' beside 'twin' inside: recycled without a question
      B-MIX        with ordinary items: only the folder is asked about
      B-LINK       a junction and a link inside: what they lead to stays
      B-LOCK       a file in use inside: the worker's error, Skip; that file stays, the rest is gone
+     B-RACE       during the question about a hidden folder another folder inside is replaced by a junction: what it leads to
+                  stays (B-RACECTL: not replaced)
      B-HIDDEN     a hidden folder inside, "ask about hidden folders" on, No: it stays, no error
      B-LONG       255-unit names 3 levels deep  B-CON  a selected file 'CON': asked about, Yes = gone
      B-CTL        control: ordinary items go to the Recycle Bin without a question
@@ -57,6 +64,7 @@ Add-Type -Namespace P542 -Name In -MemberDefinition @'
 [DllImport("user32.dll")] public static extern void keybd_event(byte vk, byte scan, uint f, UIntPtr e);
 [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
 [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+[DllImport("user32.dll")] public static extern short GetAsyncKeyState(int k);
 [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] public static extern bool CopyFileW(string a, string b, bool f);
 [StructLayout(LayoutKind.Sequential)] public struct PT { public int X, Y; }
 [DllImport("user32.dll")] public static extern IntPtr WindowFromPoint(PT p);
@@ -75,6 +83,22 @@ $k = 'HKCU\Software\Tandem Commander\Settings\Configuration'
 & reg.exe add $k /v 'Language' /t REG_SZ /d 'english.slg' /f | Out-Null
 & reg.exe add "$k\Confirmation" /v 'Close Salamander' /t REG_DWORD /d 0 /f | Out-Null
 & reg.exe add "$k\Confirmation" /v 'SH Dir Del' /t REG_DWORD /d 1 /f | Out-Null
+# a stand-in archiver / tool: notes its folder and the text of the files it is given
+[void][IO.Directory]::CreateDirectory('C:\fake'); $fakeLog = 'C:\fake\log.txt'
+if (-not (Test-Path 'C:\fake\fakearc.exe')) {
+    Add-Type -OutputType ConsoleApplication -OutputAssembly 'C:\fake\fakearc.exe' -TypeDefinition @'
+using System; using System.IO; using System.Text;
+class P { static int Main(string[] a) {
+    var o = new StringBuilder("in " + Environment.CurrentDirectory);
+    string[] f; if (a[0] == "pack") { f = File.ReadAllLines(a[2], Encoding.Default); File.WriteAllText(a[1], "arc"); } else { f = new string[a.Length - 1]; Array.Copy(a, 1, f, 0, f.Length); }
+    foreach (string n in f) { string t; try { t = File.ReadAllText(n); } catch (Exception e) { t = e.GetType().Name; } o.Append(" | " + n + " = " + t); }
+    File.AppendAllText(@"C:\fake\log.txt", o.ToString() + "\r\n"); return 0; } }
+'@
+}
+$pk = 'HKCU\Software\Tandem Commander\Settings\Packers & Unpackers\Custom Packers'
+$np = @(Get-ChildItem -LiteralPath "Registry::$($pk -replace '^HKCU', 'HKEY_CURRENT_USER')" -ErrorAction SilentlyContinue | Where-Object { $_.PSChildName -match '^\d+$' }).Count
+foreach ($v in @(@('Type', 'REG_DWORD', '0'), @('Title', 'REG_SZ', 'Fake'), @('Ext', 'REG_SZ', 'fak'), @('Support Long Names', 'REG_DWORD', '1'), @('Need ANSI List', 'REG_DWORD', '1'), @('Support Move', 'REG_DWORD', '1'), @('Copy Command', 'REG_SZ', 'C:\fake\fakearc.exe'), @('Move Command', 'REG_SZ', 'C:\fake\fakearc.exe'), @('Copy Arguments', 'REG_SZ', 'pack $(ArchiveFullName) $(ListFullName)'), @('Move Arguments', 'REG_SZ', 'pack $(ArchiveFullName) $(ListFullName)'))) { & reg.exe add "$pk\$($np + 1)" /v $v[0] /t $v[1] /d $v[2] /f | Out-Null }
+& reg.exe add $pk /v 'Preffered' /t REG_DWORD /d $np /f | Out-Null
 & cmd.exe /c "reg export `"HKCU\Software\Tandem Commander`" `"$env:TEMP\tc523_config.reg`" /y >nul 2>&1"
 
 function Put([string]$p, [string]$t) { [Tc523.LP]::WriteText($p, $t) }
@@ -167,6 +191,59 @@ if (Want 'A-LNK') {   # Enter on 'dir.\go.lnk' (to the folder t1) beside 'dir\go
     Answer $app 'A-LNK' @(); $n = @(Panel-Files $app) -join '|'
     Judge 'A-LNK' ($f -and $n -ceq "$S\t1\one.txt") "focused $f; the panel shows [$n]"; End-Life
 }
+# commands that start another program: it must not run for (or in the folder of) the altered name
+function Fake-Log { Start-Sleep -Milliseconds 1200; if (Test-Path $fakeLog) { return ((Get-Content -LiteralPath $fakeLog) -join ' / ') }; return '' }
+function Run-Row([string]$id, [string]$dir, [string[]]$select, [scriptblock]$do, [bool]$runs, [scriptblock]$check) {
+    if (-not (Want $id)) { return }
+    Wipe $S; Twins $S; Put "$S\one.txt" 'one'; Put "$S\two.txt" 'two'; foreach ($x in 'dir.', 'dir') { MkD "$S\$x"; Put "$S\$x\x.txt" "in $x" }; Wipe 'C:\P\t'
+    Remove-Item -LiteralPath $fakeLog -Force -ErrorAction SilentlyContinue
+    $app = App $dir; $f = $true
+    if ($select.Count -eq 1) { $f = Focus-Item $app "$dir\$($select[0])" }
+    $before = @(Get-Process | ForEach-Object { $_.Id }); & $do $app
+    Answer $app $id @(, @($refused, '^OK$')); $new = @(Get-Process | Where-Object { $before -notcontains $_.Id -and $_.ProcessName -match '^(cmd|WindowsTerminal|OpenConsole)$' })
+    $log = Fake-Log; foreach ($x in $new) { try { $x.Kill() } catch {} }
+    $v = & $check $log $new; $asked = $script:hits.Count
+    Judge $id ($f -and $v -and $asked -eq $(if ($runs) { 0 } else { 1 })) "focused $f; shells started $($new.Count); the tool: '$log'; $(ShowT $S)"
+}
+$shell = { param($a) Cmd $a 738 }
+Run-Row 'A-SHELLCTL' "$S\dir" @() $shell $true { param($l, $n) $n.Count -ge 1 }
+Run-Row 'A-SHELL' "$S\dir." @() $shell $false { param($l, $n) $n.Count -eq 0 }
+$cmdline = { param($a) $e = @([Tc523.Win]::Kids((Get-Main $a)) | Where-Object { [Tc523.Win]::Cls($_) -eq 'Edit' })[0]; [void][Tc523.Win]::SetText($e, 'echo x> made.txt & exit', 5000); [void][Tc523.Win]::Post($e, 0x0100, 0x0D, 1); Start-Sleep -Milliseconds 1500 }
+Run-Row 'A-CMDLINECTL' "$S\dir" @() $cmdline $true { There "$S\dir\made.txt" }
+Run-Row 'A-CMDLINE' "$S\dir." @() $cmdline $false { -not (There "$S\dir\made.txt") }
+$pack = { param($a) $known = @(Get-Tops $a); Cmd $a $CM.PACK; $d = Wait-NewWin $a $known 15; [void](Set-Field $d 210 'C:\P\t\a.fak'); $c = @([Tc523.Win]::Kids($d) | Where-Object { [Tc523.Win]::GetDlgCtrlID($_) -eq 512 })[0]; [void](Click $c); Start-Sleep -Milliseconds 300; [void][Tc523.Win]::Post($d, 0x0111, 1, 0); [void](Wait-Until { -not [Tc523.Win]::IsWindow($d) } 5 50) }
+Run-Row 'A-ARCCTL' $S @('one.txt') $pack $true { param($l) $l -like '*one.txt = one*' }
+Run-Row 'A-ARC' $S @('twin.') $pack $false { param($l) $l -eq '' -and -not (There 'C:\P\t\a.fak') }
+Run-Row 'A-ARCDIR' "$S\dir." @('x.txt') $pack $false { param($l) $l -eq '' -and -not (There 'C:\P\t\a.fak') }
+if (Want 'A-ZIP') {   # the ZIP plug-in: an empty-named packer is chosen by the extension of an archive opened in the other panel
+    Wipe $S; Twins $S; Wipe 'C:\P\t'; Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
+    $z = [IO.Compression.ZipFile]::Open('C:\P\t\a.zip', 'Create'); $w = New-Object IO.StreamWriter($z.CreateEntry('first.txt').Open()); $w.Write('1'); $w.Close(); $z.Dispose()
+    $app = App $S; [void](Set-Loc $app $script:r1 'C:\P\t\a.zip' $CM.RIGHT_CHANGEDIR); $f = Focus-Item $app "$S\twin."; $known = @(Get-Tops $app); Cmd $app $CM.MOVE; $d = Wait-NewWin $app $known 15; [void][Tc523.Win]::Post($d, 0x0111, 1, 0); [void](Wait-Until { -not [Tc523.Win]::IsWindow($d) } 5 50)
+    Answer $app 'A-ZIP' @(, @('.', '^(Yes|OK)$')); End-Life
+    $z = [IO.Compression.ZipFile]::OpenRead('C:\P\t\a.zip'); $in = @($z.Entries | ForEach-Object { $r = New-Object IO.StreamReader($_.Open()); "$($_.FullName)=$($r.ReadToEnd())"; $r.Close() }) -join '|'; $z.Dispose()
+    Judge 'A-ZIP' ($f -and $in -ceq 'first.txt=1|twin.=dotted' -and (ShowT $S) -ceq "twin.='-' twin='plain' gap_='spaced' gap='nospace'") "archive [$in]; left $(ShowT $S)"
+}
+if ((Want 'A-SFTP') -and (Test-Path 'C:\map\py\python.exe')) {
+    Wipe 'C:\P\srv'; $py = Start-Process -FilePath 'C:\map\py\python.exe' -ArgumentList @('-I', 'C:\map\out\dropsftp.py', '2279', '\\?\C:\P\srv', "C:\map\out\$Label\sftp.log") -WindowStyle Hidden -PassThru
+    Wipe $S; Twins $S; Put "$S\one.txt" 'one'; foreach ($x in 'dir.', 'dir') { MkD "$S\$x"; Put "$S\$x\x.txt" "in $x" }; Start-Sleep -Seconds 4
+    $app = App $S; $known = @(Get-Tops $app); Cmd $app $CM.RIGHT_CHANGEDIR; $d = Wait-NewWin $app $known 10; [void](Set-Field $d 210 'sftp:tctest@localhost:2279/pub'); [void][Tc523.Win]::Post($d, 0x0111, 1, 0)
+    $t = [Diagnostics.Stopwatch]::StartNew(); $quiet = 0
+    while ($t.Elapsed.TotalSeconds -lt 50 -and $quiet -lt 16) {   # the password (630) and the host key (644 / 643)
+        Start-Sleep -Milliseconds 400; $w = @(Get-Others $app | Where-Object { [Tc523.Win]::IsWindowEnabled($_) }); if (-not $w.Count) { $quiet++; continue }; $quiet = 0
+        $k = @([Tc523.Win]::Kids($w[0])); $pw = @($k | Where-Object { [Tc523.Win]::GetDlgCtrlID($_) -eq 630 }); $hk = @($k | Where-Object { 644, 643 -contains [Tc523.Win]::GetDlgCtrlID($_) } | Sort-Object { -[Tc523.Win]::GetDlgCtrlID($_) })
+        Log "SFTP $(Describe $w[0])"
+        if ($pw.Count) { [void][Tc523.Win]::SetText($pw[0], 'tandem123', 5000); [void][Tc523.Win]::Post($w[0], 0x0111, 1, 0) } elseif ($hk.Count) { Click $hk[0] }
+        Start-Sleep -Milliseconds 700
+    }
+    foreach ($x in @(@('A-SFTPCTL', 'one.txt'), @('A-SFTP', 'twin.'), @('A-SFTPDIR', 'dir.'))) {
+        $f = Focus-Item $app "$S\$($x[1])"; $known = @(Get-Tops $app); Cmd $app $CM.MOVE; $d = Wait-NewWin $app $known 15; [void](Shot "$Label`_$($x[0])" $d); [void][Tc523.Win]::Post($d, 0x0111, 1, 0); [void](Wait-Until { -not [Tc523.Win]::IsWindow($d) } 5 50)
+        Answer $app $x[0] @()
+        $srv = (@([Tc523.LP]::Names('C:\P\srv\pub')) | ForEach-Object { "$_=$(St "C:\P\srv\pub\$_")" }) -join '|'
+        $ok = $(switch ($x[0]) { 'A-SFTPCTL' { (St 'C:\P\srv\pub\one.txt') -eq 'one' -and -not (There "$S\one.txt") } 'A-SFTP' { (St 'C:\P\srv\pub\twin.') -eq 'dotted' -and -not (There "$S\twin.") -and (St "$S\twin") -eq 'plain' } 'A-SFTPDIR' { (St 'C:\P\srv\pub\dir.\x.txt') -eq 'in dir.' -and -not (There "$S\dir.") -and (St "$S\dir\x.txt") -eq 'in dir' } })
+        Judge $x[0] ($f -and $ok) "focused $f; server [$srv] dir.\x.txt='$(St 'C:\P\srv\pub\dir.\x.txt')'; here $(ShowT $S) dir.\x.txt='$(St "$S\dir.\x.txt")' dir\x.txt='$(St "$S\dir\x.txt")'"
+    }
+    End-Life; try { $py.Kill() } catch {}
+}
 # controls: a window / a menu of the ordinary item appears
 foreach ($c in @(@('A-PROPCTL', 812), @('A-MENUCTL', 858))) {
     if (-not (Want $c[0])) { continue }
@@ -250,13 +327,19 @@ B-Row 'B-MIX' { MkD "$S\D"; Put "$S\D\dot." 'd'; Put "$S\o.txt" 'o'; MkD "$S\E";
 B-Row 'B-LINK' { Wipe 'C:\P\real'; Put 'C:\P\real\keep.txt' 'keep'; MkD "$S\D\sub"; Put "$S\D\dot." 'd'; & cmd.exe /c "mklink /j $S\D\J C:\P\real" | Out-Null; & cmd.exe /c "mklink /j $S\D\sub\J2 C:\P\real" | Out-Null } @($yes, $confirm) { @((-not (There "$S\D") -and (St 'C:\P\real\keep.txt') -eq 'keep'), "D there $(There "$S\D"); the junctions' folder keeps '$(St 'C:\P\real\keep.txt')'") }
 B-Row 'B-LOCK' { MkD "$S\D"; Put "$S\D\dot." 'd'; Put "$S\D\locked.txt" 'l'; Put "$S\D\a.txt" 'a' } @(@($aside, '^Yes$', { $script:fs = [IO.File]::Open("$S\D\locked.txt", 'Open', 'Read', 'None') }), $confirm, @('Error Deleting File', '^Skip$'), @('Error Deleting', '^Skip$', { $script:fs.Close() })) { try { $script:fs.Close() } catch {}; @(((There "$S\D\locked.txt") -and -not (There "$S\D\dot.") -and -not (There "$S\D\a.txt")), "left [$(@([Tc523.LP]::Names("$S\D")) -join ',')]") }
 B-Row 'B-HIDDEN' { MkD "$S\D\H"; MkD "$S\D\E"; Put "$S\D\dot." 'd'; Put "$S\D\H\in.txt" 'in'; Put "$S\D\E\e.txt" 'e'; & attrib.exe +h "$S\D\H" } @(@('hidden|system', '^No$'), $yes, $confirm) { @(((St "$S\D\H\in.txt") -eq 'in' -and -not (There "$S\D\dot.") -and -not (There "$S\D\E") -and $script:hits -contains 'hidden|system'), "left in D [$(@([Tc523.LP]::Names("$S\D")) -join ',')]") }
+if (Want 'B-RACE') {
+    foreach ($v in @(@('B-RACECTL', $false), @('B-RACE', $true))) {
+        Wipe 'C:\P\real'; Put 'C:\P\real\keep.txt' 'keep'; $script:race = $v[1]
+        B-Row $v[0] { MkD "$S\D\H"; MkD "$S\D\Z"; Put "$S\D\dot." 'd'; Put "$S\D\H\in.txt" 'in'; & attrib.exe +h "$S\D\H" } @(@('hidden|system', '^Yes$', { if ($script:race) { & cmd.exe /c "rmdir $S\D\Z & mklink /j $S\D\Z C:\P\real" | Out-Null } }), $yes, $confirm, @('were not deleted', '^OK$')) { @(((St 'C:\P\real\keep.txt') -eq 'keep' -and (There "$S\D") -eq $script:race), "what the link leads to: '$(St 'C:\P\real\keep.txt')'; D there $(There "$S\D"), H\in.txt '$(St "$S\D\H\in.txt")'") }
+    }
+}
 B-Row 'B-LONG' { $n = 'n' * 250; MkD "$S\D\$n\$n\$n"; Put "$S\D\$n\$n\$n\x.txt" 'x' } @($yes, $confirm) $gone
 B-Row 'B-CTL' { MkD "$S\D"; Put "$S\D\a.txt" 'a'; Put "$S\o.txt" 'o' } @($yes, $confirm) { @((@([Tc523.LP]::Names($S)).Count -eq 0 -and $script:hits -notcontains $aside -and (Bin-Count) -eq $script:bin + 2), "left [$(@([Tc523.LP]::Names($S)) -join ',')]") }
 if (Want 'B-CON') { Wipe $S; Put "$S\CON" 'con'; $b = Bin-Count; $app = App $S; Press-Delete $app 'B-CON' @($yes, $confirm); Judge 'B-CON' (-not (There "$S\CON") -and $script:hits -contains $aside) "CON there $(There "$S\CON"); recycled $((Bin-Count) - $b)"; [void](Set-Loc $app $script:r1 'C:\P') }
 function Find-Del([string]$id, [string]$mask, [bool]$shift, [scriptblock]$prep, [object[]]$answers, [scriptblock]$check) {
     if (-not (Want $id)) { return }
     Wipe $S; & $prep; $script:bin = Bin-Count; $app = App 'C:\P'; $d = Open-Find $app $mask $S; $n = [Tc523.Win]::LvCount($script:lv)
-    if ($shift) { [void][P542.In]::SetForegroundWindow($d); Start-Sleep -Milliseconds 300; [P542.In]::keybd_event(0x10, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 250 }
+    if ($shift) { [void][P542.In]::SetForegroundWindow($d); Start-Sleep -Milliseconds 300; [P542.In]::keybd_event(0x10, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 250; $down = ([P542.In]::GetAsyncKeyState(0x10) -band 0x8000) -ne 0; Log "SHIFT down $down"; if (-not $down) { [P542.In]::keybd_event(0x10, 0, 2, [UIntPtr]::Zero); $script:hits = @(); Out-Row 'NOTDRIVEN' $id 'Shift is not down'; Close-Find $d; return } }
     [void][Tc523.Win]::Post($d, 0x0111, 2282, 0)
     if ($shift) { Start-Sleep -Milliseconds 600; [P542.In]::keybd_event(0x10, 0, 2, [UIntPtr]::Zero) }
     Answer $app $id $answers @($d); $left = [Tc523.Win]::LvCount($script:lv); $en = [Tc523.Win]::IsWindowEnabled($d); Close-Find $d

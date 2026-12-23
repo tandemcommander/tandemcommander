@@ -22,6 +22,8 @@
 #include "mainwnd.h"
 #include "cfgdlg.h"
 #include "dialogs.h"
+#include "shellib.h"
+#include "common/salexactpath.h"
 
 int GetCommandShellPresetNameResID(int preset)
 {
@@ -80,6 +82,11 @@ void CMainWindow::OpenCommandShell(CFilesWindow* activePanel, const char* folder
                                           : ((activePanel->Is(ptDisk) || activePanel->Is(ptZIPArchive)) ? activePanel->GetPath() : NULL);
     if (curDir != NULL && curDir[0] == 0)
         curDir = NULL;
+    if (curDir != NULL && SalPathWin32Alters(curDir)) // feature 542: the shell would start in another folder ('dir.' -> 'dir')
+    {
+        ShowShellNameRefused(HWindow, curDir);
+        return;
+    }
 
     int preset = Configuration.CommandShellPreset;
     if (preset < 0 || preset >= sspCount)

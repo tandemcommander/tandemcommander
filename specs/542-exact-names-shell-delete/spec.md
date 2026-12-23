@@ -98,7 +98,7 @@ The user deletes a folder the Recycle Bin refuses and answers Yes to "Do you wan
 
 ### Functional Requirements
 
-- **FR-001**: The system MUST never hand an altered name to the shell or another program in a form that names another item (the User Menu and the command line, whose text the user composes, are outside - see *Assumptions*).
+- **FR-001**: The system MUST never hand an altered name to the shell or another program in a form that names another item (the text of a User Menu command, which the user composes, is outside - see *Assumptions*). This covers an external archiver and a plug-in that uploads files, and a shell or a typed command that would start in another folder than the panel's.
 - **FR-002**: A drag from a panel (also its tree view) or the Find window with an altered name MUST carry the exact path of each such item and the ordinary path of the others.
 - **FR-003**: Copy and Cut in the Find window MUST follow the rule of FR-002, as the panel does since feature 523.
 - **FR-004**: The shell context menu, its commands, Properties and Permissions MUST be refused for a selection with an altered name, with a message that names an item concerned and says which commands can be used.
@@ -131,4 +131,4 @@ The user deletes a folder the Recycle Bin refuses and answers Yes to "Do you wan
 - Assumption (autonomous run): Explorer not accepting an exact path is a limit of Windows; the drag is then without effect, not without a word from the program.
 - Assumption (autonomous run): the *Convert* command and *Change Attributes* are not named by the item and keep their behaviour.
 - Assumption (autonomous run): a real mouse drag cannot be driven on the hidden desktop; the data the drag carries is checked instead and the drag itself is owed to a person.
-- Assumption (autonomous run): the User Menu and the command line pass text the user composes; the program does not judge it. They keep their behaviour.
+- Assumption (autonomous run): the User Menu and the command line pass text the user composes (it may add `\\?\` itself); the program does not judge it, and the User Menu keeps its behaviour. The folder a typed command or the Command Shell starts in is chosen by the program: one Windows would read as another folder is refused (review 2).
