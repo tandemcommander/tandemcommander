@@ -8,7 +8,7 @@ source: review:538
 who: agent
 created: 2026-12-23
 updated: 2026-12-23
-verified: -
+verified: 2026-12-23 b43c9849b
 effort: M
 feature: -
 related: []
@@ -51,3 +51,4 @@ Only the operation time-out ends a wait, and it always does: the elapsed time is
 - 2026-12-23 — edited Expected
 - 2026-12-23 — moved to Next position 1
 - 2026-12-23 — maintainer decisions of the batch of 2026-12-23
+- 2026-12-23 — verified at b43c9849b: reproduced at b43c9849b: 3 s answer ends with -9 after 2 s; upload to a stopped server never times out, 9.4 s of CPU
