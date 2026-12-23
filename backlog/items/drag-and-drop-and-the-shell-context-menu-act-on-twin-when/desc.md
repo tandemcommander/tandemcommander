@@ -102,6 +102,11 @@ folder copy do - or, if a target
 name ending with a dot or a space is not wanted (ordinary programs cannot open it, the rule of features
 317 / 318 for Pack), it says so clearly before the copy instead of an "invalid name" error per file.
 
+## Decisions
+
+- This item is one feature and is never split; its size or the length of a run is never a reason to stop or split (stop-rules row 5, condition c) - the maintainer wants the item finished whole (2026-12-23)
+- Stop rules 2 and 3 count ten here, not three: ten honest fix attempts, each different and recorded in `fix-log.md`, and ten review rounds with MUST findings (a stop for no progress only when three reviews in a row repeat the same MUST finding unchanged) - more rounds of testing are allowed so that the item closes successfully (2026-12-23)
+
 ## Notes
 
 Severity 6: a move can act on another file than the one selected (the rare case of two names that differ
@@ -142,3 +147,4 @@ suite keeps the row as KNOWN with this item's slug until it is done.
 - 2026-12-23 — merged with delete-to-the-recycle-bin-leaves-what-the-recycle-bin, copy-refuses-a-file-whose-name-ends-with-a-dot-or-a-space to save runs (maintainer 2026-12-23)
 - 2026-12-23 — merge note
 - 2026-12-23 — moved to Next position 4
+- 2026-12-23 — maintainer decisions of the batch of 2026-12-23

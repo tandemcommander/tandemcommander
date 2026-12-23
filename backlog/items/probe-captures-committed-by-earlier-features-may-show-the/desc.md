@@ -30,7 +30,13 @@ Feature 512, privacy finding N-B (specs/512-dark-program-wide/fix-log.md, sectio
 
 Every committed probe capture is checked for real-screen content; leaking captures are masked or removed, the probes that produced them mask the frame (or capture with PrintWindow only), and the maintainer decides whether published history must be rewritten. A shared capture helper under tools/ masks the DWM frame so new probes cannot repeat it.
 
+## Decisions
+
+- This item is one feature and is never split; its size or the length of a run is never a reason to stop or split (stop-rules row 5, condition c) - the maintainer wants the item finished whole (2026-12-23)
+- Stop rules 2 and 3 count ten here, not three: ten honest fix attempts, each different and recorded in `fix-log.md`, and ten review rounds with MUST findings (a stop for no progress only when three reviews in a row repeat the same MUST finding unchanged) - more rounds of testing are allowed so that the item closes successfully (2026-12-23)
+
 ## Log
 
 - 2026-12-17 — created (source measure:512)
 - 2026-12-23 — moved to Next position 5
+- 2026-12-23 — maintainer decisions of the batch of 2026-12-23

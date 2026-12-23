@@ -40,7 +40,13 @@ checked in the code; present before 526.
 - Copying asks or copies in the same way.
 - A probe on a virtual disk shows both, before and after.
 
+## Decisions
+
+- This item is one feature and is never split; its size or the length of a run is never a reason to stop or split (stop-rules row 5, condition c) - the maintainer wants the item finished whole (2026-12-23)
+- Stop rules 2 and 3 count ten here, not three: ten honest fix attempts, each different and recorded in `fix-log.md`, and ten review rounds with MUST findings (a stop for no progress only when three reviews in a row repeat the same MUST finding unchanged) - more rounds of testing are allowed so that the item closes successfully (2026-12-23)
+
 ## Log
 
 - 2026-12-22 — created (source review:526)
 - 2026-12-23 — moved to Next position 2
+- 2026-12-23 — maintainer decisions of the batch of 2026-12-23

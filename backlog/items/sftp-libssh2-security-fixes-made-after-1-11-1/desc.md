@@ -62,6 +62,11 @@ Merged from `sftp-link-length-of-the-reply-is-not-checked` (SFTP: a hostile serv
 
 A reply whose length does not fit the received packet is refused as a protocol error and nothing behind the packet is read; a correct reply works as before. The local change is listed in `src/common/dep/libssh2/readme.txt`, and a check of the SFTP harness with a hostile reply fails without it.
 
+## Decisions
+
+- This item is one feature and is never split; its size or the length of a run is never a reason to stop or split (stop-rules row 5, condition c) - the maintainer wants the item finished whole (2026-12-23)
+- Stop rules 2 and 3 count ten here, not three: ten honest fix attempts, each different and recorded in `fix-log.md`, and ten review rounds with MUST findings (a stop for no progress only when three reviews in a row repeat the same MUST finding unchanged) - more rounds of testing are allowed so that the item closes successfully (2026-12-23)
+
 ## Approach
 
 Proposed (discussed with the maintainer 2026-12-23, not a decision): no newer libssh2 release exists (1.11.1 is the latest, master is 1,174 commits ahead), so do not vendor master. Take over the upstream commits one by one as recorded local patches in `src/common/dep/libssh2/readme.txt`: first those a hostile server reaches with what the plug-in offers (97acf3df, 15257c08, 9438f90a, b5c37a91, ce2a7b80, e3379a5c, 7f28c290, b9254798, 0a17ea04, 83072b0e, 5d27ee28, and the unchecked link-length reply merged in below); then judge each remaining one and record it as taken over or not reachable with the reason. Extend `src/plugins/sftp/test/hostile_open_server.py` / `run_hostile_open.cmd` to send the huge and the short packet length, a zero packet size and a link reply with a false length - each must fail before the fix (negative control) and be refused after it; `sftp_smoke` and the key login harness stay green after every patch. As a further layer, consider moving `chacha20-poly1305@openssh.com` from the first place in `ApplyAlgorithmPreferences` (also helps against Terrapin) - it is no substitute for the patches.
@@ -86,3 +91,4 @@ Merged from `sftp-link-length-of-the-reply-is-not-checked` (SFTP: a hostile serv
 - 2026-12-23 — merged with sftp-link-length-of-the-reply-is-not-checked to save runs (maintainer 2026-12-23)
 - 2026-12-23 — merge note
 - 2026-12-23 — moved to Next position 1
+- 2026-12-23 — maintainer decisions of the batch of 2026-12-23

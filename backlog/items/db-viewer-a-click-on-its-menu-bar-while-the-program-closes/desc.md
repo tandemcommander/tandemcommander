@@ -55,6 +55,11 @@ unloads plug-ins) is not known; it looks like a race between the viewer thread a
 - Then the viewer's menu bar never reads freed data: a click while the program closes is ignored or
   the viewer is closed first - never a crash.
 
+## Decisions
+
+- This item is one feature and is never split; its size or the length of a run is never a reason to stop or split (stop-rules row 5, condition c) - the maintainer wants the item finished whole (2026-12-23)
+- Stop rules 2 and 3 count ten here, not three: ten honest fix attempts, each different and recorded in `fix-log.md`, and ten review rounds with MUST findings (a stop for no progress only when three reviews in a row repeat the same MUST finding unchanged) - more rounds of testing are allowed so that the item closes successfully (2026-12-23)
+
 ## Notes
 
 - Not verified whether a user can reach it with a real mouse (the probe posts the click; the close of
@@ -65,3 +70,4 @@ unloads plug-ins) is not known; it looks like a race between the viewer thread a
 
 - 2026-12-17 — created (source measure:513)
 - 2026-12-23 — moved to Next position 3
+- 2026-12-23 — maintainer decisions of the batch of 2026-12-23
