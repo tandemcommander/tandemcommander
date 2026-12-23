@@ -305,7 +305,6 @@ src/finddlg1.cpp	CFindDialog::OnCopyNameToClipboard	name	[SAL_FIND_NAME_U8]	1	na
 src/finddlg1.cpp	CFindDialog::StartSearch	buff	[MAX_PATH+100]	1	text	message or caption text
 src/finddlg1.cpp	CFindDialog::UpdateListViewItems	buf	[MAX_PATH+100]	1	text	caption with the number of found files
 src/finddlg1.cpp	CFindDialog::Validate	bufNamed	[NAMED_TEXT_LEN]	1	text	file masks of the Named field
-src/finddlg2.cpp	-	MyEnumFileNamesBuffer	[SAL_MAX_PATH_UTF8]	1	path	static memory, not on the stack, holds the longest path
 src/finddlg2.cpp	CFindLogDialog::OnFocusFile	FocusPath	[SAL_MAX_PATH_UTF8]	1	path	static memory, read by the posted message, holds the longest path
 src/geticon.cpp	SalGetIconFromPIDL	iconFile	[MAX_PATH]	1	path	IExtractIconA icon location, asked for with MAX_PATH; only extensions without the wide interface
 src/geticon.cpp	SalGetIconFromPIDL	iconFileW	[MAX_PATH]	1	path	IExtractIconW icon location; Windows extracts no icon from a longer one (measured)

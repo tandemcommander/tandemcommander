@@ -4993,6 +4993,17 @@ COPY_AGAIN:
                         }
                     }
 
+                    // feature 542: a server that strips the ending has just created 'dot' for 'dot.' (a new file:
+                    // CREATE_NEW): it goes away and the name is refused - a move would lose the name, and the
+                    // next file of that name would be offered as an overwrite
+                    if (out != INVALID_HANDLE_VALUE && !FileIsUnderItsOwnName(op->TargetName))
+                    {
+                        CloseHandle(out); // not in HANDLES yet
+                        out = INVALID_HANDLE_VALUE;
+                        SalDeleteFile(op->TargetName);
+                        invalidTgtName = TRUE;
+                    }
+
                     if (out == INVALID_HANDLE_VALUE && encryptionNotSupported && dlgData.FileOutLossEncrAll && !lossEncryptionAttr)
                     { // the user agreed to lose the Encrypted attribute for all problematic files, so make that happen here
                         lossEncryptionAttr = TRUE;
@@ -6785,6 +6796,8 @@ static DWORD SalRecycleSingleItem(HWND hProgressDlg, const char* name, const cha
         return ERROR_SUCCESS;
 
     case SALSHDEL_SETASIDE:
+        if (del.GetError(0) == HRESULT_FROM_WIN32(ERROR_INVALID_NAME))
+            return ERROR_INVALID_NAME; // feature 542: not its length, its name
         *errText = LoadStrU8(IDS_RECYCLE_TOOLONGFILE);
         return ERROR_FILENAME_EXCED_RANGE;
 

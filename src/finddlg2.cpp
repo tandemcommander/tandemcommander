@@ -4,6 +4,8 @@
 
 #include "precomp.h"
 
+#include <string>
+
 #include "cfgdlg.h"
 #include "edtlbwnd.h"
 #include "mainwnd.h"
@@ -187,6 +189,7 @@ void CFindDialog::DeletePendingPermanently(CShellDelete& del)
 {
     BOOL oldCanClose = CanClose;
     CanClose = FALSE; // this window is not closed under the questions and the progress dialog
+    OwnDelete = TRUE; // not even by the program's exit, which asked before the delete began (WM_USER_CLOSEFIND)
     HCURSOR hOldCursor = SetCursor(LoadCursor(NULL, IDC_WAIT));
     GetAsyncKeyState(VK_ESCAPE); // initialize GetAsyncKeyState - see help
     COperations* script = SalBuildDeleteScript(HWindow, del, FindDeleteScriptCancelled542);
@@ -201,6 +204,9 @@ void CFindDialog::DeletePendingPermanently(CShellDelete& del)
             FreeScript(script);
     }
     CanClose = oldCanClose;
+    OwnDelete = FALSE;
+    if (CloseAfterDelete)
+        PostMessage(HWindow, WM_USER_CLOSEFIND, 0, 0);
 }
 
 void CFindDialog::OnDelete(BOOL toRecycle)
@@ -1397,6 +1403,16 @@ BOOL CFindDialog::GetCommonPrefixPath(char* buffer, int bufferMax, int& commonPr
             else
             {
                 int count = CommonPrefixLength(path.Get(), file->Path);
+                // feature 542: 'D' and 'd' of a case-sensitive folder are two folders - the names are taken
+                // relative to this path; never shortened into the root ("C:\", "\\server\share")
+                int rootLen = path.Get()[0] == '\\' ? (int)(SkipRoot(path.Get()) - path.Get()) : 3;
+                while (count > rootLen && memcmp(path.Get() + rootLen, file->Path + rootLen, count - rootLen) != 0)
+                {
+                    int up = count - 1;
+                    while (up > rootLen && path.Get()[up] != '\\')
+                        up--;
+                    count = up;
+                }
                 if (count < pathLen)
                 {
                     // the path has shortened (truncation in place, never reallocates)
@@ -1427,9 +1443,9 @@ struct CMyEnumFileNamesData
     HWND HListView;
     int CommonPrefixChars; // number of characters in the common path
     int LastIndex;
+    std::string Name; // the last one returned (feature 542: each Find window has its own thread, no static buffer)
 };
 
-static char MyEnumFileNamesBuffer[SAL_MAX_PATH_UTF8]; // function is called from the GUI => cannot be called from multiple threads => we can afford a static buffer; long-path capable (feature 004)
 const char* MyEnumFileNames(int index, void* param)
 {
     CMyEnumFileNamesData* data = (CMyEnumFileNamesData*)param;
@@ -1440,15 +1456,19 @@ const char* MyEnumFileNames(int index, void* param)
         const char* p = data->FindDialog->GetPath(foundIndex) + data->CommonPrefixChars;
         while (*p == '\\')
             p++;
-        if (*p != 0)
+        try
         {
-            lstrcpy(MyEnumFileNamesBuffer, p);
-            SalPathAddBackslash(MyEnumFileNamesBuffer, _countof(MyEnumFileNamesBuffer));
+            data->Name = p;
+            if (!data->Name.empty() && data->Name.back() != '\\')
+                data->Name += '\\';
+            data->Name += data->FindDialog->GetName(foundIndex);
         }
-        else
-            MyEnumFileNamesBuffer[0] = 0;
-        lstrcat(MyEnumFileNamesBuffer, data->FindDialog->GetName(foundIndex));
-        return MyEnumFileNamesBuffer;
+        catch (...)
+        {
+            TRACE_E(LOW_MEMORY);
+            return NULL;
+        }
+        return data->Name.c_str();
     }
     TRACE_E("Next item was not found");
     return NULL;

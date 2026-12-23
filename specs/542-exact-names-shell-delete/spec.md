@@ -83,7 +83,7 @@ The user deletes a folder the Recycle Bin refuses and answers Yes to "Do you wan
 1. **Given** `dot.` and `dot` with different contents, **When** both are copied, **Then** the target holds both, each with its own contents.
 2. **Given** the target already holds `dot`, **When** `dot.` is copied there, **Then** there is no question about `dot` and `dot` is unchanged.
 3. **Given** the same files, **When** `dot.` is moved or permanently deleted, **Then** only `dot.` is.
-4. **Given** a copy to a typed new name ending with a dot, **When** it runs, **Then** it is refused as before.
+4. **Given** a copy to a typed new name ending with a dot, **When** it runs, **Then** no name ending with a dot is written, as before (the program drops the ending or refuses the name).
 
 ### Edge Cases
 
@@ -110,7 +110,7 @@ The user deletes a folder the Recycle Bin refuses and answers Yes to "Do you wan
 - **FR-010**: Shift+Delete in the Find window MUST delete items the shell cannot handle, after the program's question.
 - **FR-011**: Copy, Move and the permanent delete MUST process a file whose name ends with a dot or a space under its own name, including its attributes, times, streams and permissions.
 - **FR-012**: These operations MUST refuse such a file when the drive does not return exactly that name.
-- **FR-013**: A new name ending with a dot or a space MUST be refused as before.
+- **FR-013**: A new name ending with a dot or a space MUST never be written, as before (the program drops the ending or refuses the name).
 - **FR-014**: Actions on ordinary names MUST behave as before.
 - **FR-015**: The regression suite MUST expect these cases to pass; its records of known failures for them are removed.
 

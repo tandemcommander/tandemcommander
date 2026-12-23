@@ -16,13 +16,13 @@ use the sandbox's own mouse and keyboard.
      B-LINK       a junction and a link inside: what they lead to stays
      B-LOCK       a file in use inside: the worker's error, Skip; that file stays, the rest is gone
      B-HIDDEN     a hidden folder inside, "ask about hidden folders" on, No: it stays, no error
-     B-LONG       255-unit names 3 levels deep  B-CON  a selected file 'CON' (what the program does is recorded)
+     B-LONG       255-unit names 3 levels deep  B-CON  a selected file 'CON': asked about, Yes = gone
      B-CTL        control: ordinary items go to the Recycle Bin without a question
-     B-FIND, B-FINDNEST (the folder and items inside it), B-FINDSHIFT, B-FINDSHCTL (control)   the Find window
+     B-FIND, B-FINDNEST (the folder and items inside it), B-FINDONE ('a.b.' alone), B-FINDSHIFT, B-FINDSHCTL (control)   the Find window
   C  copy, move and the permanent delete work on the file's own name:
      C-COPY, C-COPYFAT  four files (one with a stream), each with its own text   C-BESIDE  'twin' in the target stays
      C-OVER  'twin.' in the target: the overwrite question, Yes   C-MOVE, C-MOVEVOL   C-PERM  only 'twin.' is deleted
-     C-NEWNAME  a typed new name 'new.' is refused
+     C-NEWNAME  a typed new name 'new.' becomes 'new', as before (the same on both builds)
   LIFE the program ended by itself with code 0, no crash report
 #>
 param([switch]$Setup, [switch]$Heap, [string]$Label = '', [string]$Only = '')
@@ -174,15 +174,18 @@ function Drag-Row([string]$id, [string]$name, [string]$text) {
     # the row: a click on each row until the clipboard names the item
     $y = -1
     for ($yy = $rl.Top + 8; $yy -lt $rl.Top + 220; $yy += 8) {
+        Key $app $VK.HOME; Start-Sleep -Milliseconds 60   # a click on the focused item would start the rename in the panel
         [void][P542.In]::SetCursorPos($rl.Left + 30, $yy); Start-Sleep -Milliseconds 60
         [P542.In]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); [P542.In]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 620   # no double click
-        if ((@(Selected-Files $app) -replace '^\\\\\?\\', '') -ceq "$S\$name") { $y = $yy; break }
+        $got = @(Selected-Files $app | ForEach-Object { $_ -replace '^\\\\\?\\', '' }) -join '|'; Log "MOUSE $yy [$(Esc $got)]"
+        if ($got -ceq "$S\$name") { $y = $yy; break }
     }
-    if ($y -lt 0) { $script:hits = @(); $script:odd = @(); Out-Row 'NOTDRIVEN' $id 'the mouse did not reach the item'; return }
+    if ($y -lt 0) { $script:hits = @(); $script:odd = @(); [void](Shot "$Label`_$id" $m); Out-Row 'NOTDRIVEN' $id 'the mouse did not reach the item'; return }
+    Key $app $VK.HOME; Start-Sleep -Milliseconds 700
     $tx = [int](($rr.Left + $rr.Right) / 2); $ty = [int](($rr.Top + $rr.Bottom) / 2)
     [void][P542.In]::SetCursorPos($rl.Left + 30, $y); [P542.In]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 200
     for ($i = 1; $i -le 20; $i++) { [void][P542.In]::SetCursorPos([int]($rl.Left + 30 + ($tx - $rl.Left - 30) * $i / 20), [int]($y + ($ty - $y) * $i / 20)); [P542.In]::mouse_event(1, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 40 }
-    Start-Sleep -Milliseconds 400; [P542.In]::keybd_event(0x11, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 200   # Ctrl = copy
+    Start-Sleep -Milliseconds 400; [void](Shot "$Label`_$id" $m); [P542.In]::keybd_event(0x11, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 200   # Ctrl = copy
     [P542.In]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 400; [P542.In]::keybd_event(0x11, 0, 2, [UIntPtr]::Zero)
     Answer $app $id @(@('Copy', '^(OK|Yes)$'), @('Confirm', '^(OK|Yes)$'))
     $names = @([Tc523.LP]::Names('C:\P\right')) -join ','
@@ -210,17 +213,19 @@ if (Want 'A-FINDPROP') {
     Wipe $S; Put "$S\twin." 'dotted'; Put "$S\twin" 'plain'; $app = App $S; $d = Open-Find $app 'twin*' $S; [void][Tc523.Win]::Post($d, 0x0111, 2249, 0)
     Answer $app 'A-FINDPROP' @(, @($refused, '^OK$')) @($d); Close-Find $d
     Judge 'A-FINDPROP' ($script:hits.Count -eq 1) 'Properties of [twin., twin]'
+    if ($script:odd.Count) { End-Life }   # the shell's property sheet stays open: the next rows get a program of their own
 }
 
 # ---- B
 $confirm = @("Are you sure you want to|Recycle Bin\?", '^Yes$')
 $aside = 'permanently'
-function Del($app, [string]$id, [object[]]$answers) { Cmd $app $CM.SELECTALL; [void](Sync $app); Start-Sleep -Milliseconds 250; Cmd $app $CM.DELETE; Answer $app $id $answers }
+# never 'Del': the alias of Remove-Item wins over a function
+function Press-Delete($app, [string]$id, [object[]]$answers) { Cmd $app $CM.SELECTALL; [void](Sync $app); Start-Sleep -Milliseconds 250; Cmd $app $CM.DELETE; Answer $app $id $answers }
 # the question about the items set aside comes first in the list: both texts speak of a Recycle Bin
 $yes = @($aside, '^Yes$'); $no = @($aside, '^No$')
 function B-Row([string]$id, [scriptblock]$prep, [object[]]$answers, [scriptblock]$check) {
     if (-not (Want $id)) { return }
-    Wipe $S; & $prep; $script:bin = Bin-Count; $app = App $S; Del $app $id $answers; $v = & $check
+    Wipe $S; & $prep; $script:bin = Bin-Count; $app = App $S; Press-Delete $app $id $answers; $v = & $check
     Judge $id $v[0] "$($v[1]); recycled $((Bin-Count) - $script:bin)"
     if (Alive $app) { [void](Set-Loc $app $script:r1 'C:\P') }
 }
@@ -234,7 +239,7 @@ B-Row 'B-LOCK' { MkD "$S\D"; Put "$S\D\dot." 'd'; Put "$S\D\locked.txt" 'l'; Put
 B-Row 'B-HIDDEN' { MkD "$S\D\H"; MkD "$S\D\E"; Put "$S\D\dot." 'd'; Put "$S\D\H\in.txt" 'in'; Put "$S\D\E\e.txt" 'e'; & attrib.exe +h "$S\D\H" } @(@('hidden|system', '^No$'), $yes, $confirm) { @(((St "$S\D\H\in.txt") -eq 'in' -and -not (There "$S\D\dot.") -and -not (There "$S\D\E") -and $script:hits -contains 'hidden|system'), "left in D [$(@([Tc523.LP]::Names("$S\D")) -join ',')]") }
 B-Row 'B-LONG' { $n = 'n' * 250; MkD "$S\D\$n\$n\$n"; Put "$S\D\$n\$n\$n\x.txt" 'x' } @($yes, $confirm) $gone
 B-Row 'B-CTL' { MkD "$S\D"; Put "$S\D\a.txt" 'a'; Put "$S\o.txt" 'o' } @($yes, $confirm) { @((@([Tc523.LP]::Names($S)).Count -eq 0 -and $script:hits -notcontains $aside -and (Bin-Count) -eq $script:bin + 2), "left [$(@([Tc523.LP]::Names($S)) -join ',')]") }
-if (Want 'B-CON') { Wipe $S; Put "$S\CON" 'con'; $b = Bin-Count; $app = App $S; Del $app 'B-CON' @($yes, $confirm); Judge 'B-CON' $true "CON there $(There "$S\CON"); recycled $((Bin-Count) - $b)" -Record; [void](Set-Loc $app $script:r1 'C:\P') }
+if (Want 'B-CON') { Wipe $S; Put "$S\CON" 'con'; $b = Bin-Count; $app = App $S; Press-Delete $app 'B-CON' @($yes, $confirm); Judge 'B-CON' (-not (There "$S\CON") -and $script:hits -contains $aside) "CON there $(There "$S\CON"); recycled $((Bin-Count) - $b)"; [void](Set-Loc $app $script:r1 'C:\P') }
 function Find-Del([string]$id, [string]$mask, [bool]$shift, [scriptblock]$prep, [object[]]$answers, [scriptblock]$check) {
     if (-not (Want $id)) { return }
     Wipe $S; & $prep; $script:bin = Bin-Count; $app = App 'C:\P'; $d = Open-Find $app $mask $S; $n = [Tc523.Win]::LvCount($script:lv)
@@ -247,7 +252,9 @@ function Find-Del([string]$id, [string]$mask, [bool]$shift, [scriptblock]$prep, 
 $dgone = { @((-not (There "$S\D") -and $left -eq 0), "D there $(There "$S\D")") }
 Find-Del 'B-FIND' 'D' $false { MkD "$S\D"; Put "$S\D\dot." 'd'; Put "$S\D\a.txt" 'a' } @($yes, $confirm) $dgone
 Find-Del 'B-FINDNEST' '*' $true { MkD "$S\D\sub"; Put "$S\D\dot." 'd'; Put "$S\D\sub\a.txt" 'a' } @(, @('Are you sure', '^Yes$')) $dgone
-Find-Del 'B-FINDSHIFT' 'twin.' $true { Put "$S\twin." 'dotted'; Put "$S\twin" 'plain' } @(, @('Are you sure', '^Yes$')) { @((-not (There "$S\twin.") -and (St "$S\twin") -eq 'plain'), "twin. there $(There "$S\twin."); twin '$(St "$S\twin")'") }
+# the mask 'a.b.' does not list 'a.b' ('twin.' would list 'twin' too: a name without an extension)
+Find-Del 'B-FINDSHIFT' 'a.b.' $true { Put "$S\a.b." 'dotted'; Put "$S\a.b" 'plain' } @(, @('Are you sure', '^Yes$')) { @((-not (There "$S\a.b.") -and (St "$S\a.b") -eq 'plain'), "a.b. there $(There "$S\a.b."); a.b '$(St "$S\a.b")'") }
+Find-Del 'B-FINDONE' 'a.b.' $false { Put "$S\a.b." 'dotted'; Put "$S\a.b" 'plain' } @($yes, $confirm) { @((-not (There "$S\a.b.") -and (St "$S\a.b") -eq 'plain' -and $script:hits -contains $aside), "a.b. there $(There "$S\a.b."); a.b '$(St "$S\a.b")'") }
 Find-Del 'B-FINDSHCTL' 'o.txt' $true { Put "$S\o.txt" 'o' } @(, @('o\.txt|DirectUI|uia', '^(Yes|Ano)$')) { @((-not (There "$S\o.txt") -and (Bin-Count) -eq $script:bin), "o.txt there $(There "$S\o.txt")") }
 
 # ---- C
@@ -268,7 +275,7 @@ C-Row 'C-OVER' $CM.COPY $T { Put "$S\twin." 'dotted'; Put "$T\twin." 'old'; Put 
 $mv = { @(((ShowT $tg) -ceq $allT -and @([Tc523.LP]::Names($S)).Count -eq 0), "target $(ShowT $tg); source left [$(@([Tc523.LP]::Names($S)) -join ',')]") }
 $tg = $T; C-Row 'C-MOVE' $CM.MOVE $T { Twins $S } "$T\" @() $mv
 $tg = 'W:\t'; C-Row 'C-MOVEVOL' $CM.MOVE 'W:\t' { Twins $S } 'W:\t\' @() $mv
-C-Row 'C-NEWNAME' $CM.COPY $T { Put "$S\plain.txt" 'ordinary' } "$T\new." @(, @('.', '^(Skip|OK|Cancel)$')) { @((@([Tc523.LP]::Names($T)).Count -eq 0 -and $script:hits.Count -ge 1), "target holds [$(@([Tc523.LP]::Names($T)) -join ',')]") }
+C-Row 'C-NEWNAME' $CM.COPY $T { Put "$S\plain.txt" 'ordinary' } "$T\new." @(, @('.', '^(Skip|OK|Cancel)$')) { @(((@([Tc523.LP]::Names($T)) -join ',') -ceq 'new'), "target holds [$(@([Tc523.LP]::Names($T)) -join ',')]") }
 End-Life
 if (Want 'C-PERM') {
     $script:ConfigDword = @{ 'Use Recycle Bin' = 0 }

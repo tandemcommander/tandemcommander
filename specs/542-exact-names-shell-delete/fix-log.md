@@ -46,6 +46,11 @@ One HIGH finding (FR-001 against the assumption on the User Menu): FR-001 narrow
 - **Progress in the Find window**: the progress dialog is modal to that window, in its thread; Minimize is off there (the
   disabled parent would stay behind).
 
+- **A selected item with an altered name in the Find window** (`dot.` listed beside the folder that holds it, a file `CON`)
+  is set aside and offered like the others when it is deleted to the Recycle Bin; before it was only reported as not deleted.
+  The panel keeps its own message for a selected `dot.` (518), which names Shift+Delete.
+- **A server that strips the ending**: a target `dot.` that comes out of its creation as `dot` is removed again and refused.
+
 ## Findings fixed on the way
 
 - `OpenFolderAndFocusItem`, the panel folder's context menu and a paste into a folder named with a trailing dot did nothing
@@ -67,3 +72,15 @@ Two texts of `salamand` changed: 14154 `IDS_SHDEL_SETASIDE` (names the shell can
 ## Measured after
 
 ## Review
+
+### Second opinion of `codex` (read only, 12 findings; `agy` was at its quota)
+
+Fixed: a target name the server changes while creating it (2); a link named `junction.` checked like a folder (5); a folder
+replaced by a link while the hidden-folder question stood open (1); an operation the shell stopped without a reason ends the
+run (8); names that could not be collected (low memory) are refused, not let through (10); device names set aside (11); a Find
+window closed by the program's exit while its delete runs closes after it (7). Older code used by the new one: `D` and `d` of a
+case-sensitive folder are not joined in the Find window's common path (4), its static name buffer is gone - each Find window
+has a thread of its own (6).
+Not taken: a hidden *link* is deleted without the hidden-folder question (9) - so does the panel's delete (062, 197), only the
+link goes; the ending of a *parent* folder is not checked again for each file (3) - the panel lists through the same path, no
+operation of the program checks it; found items inside a deleted folder stay listed (12) - as before.

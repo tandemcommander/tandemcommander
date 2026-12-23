@@ -1406,6 +1406,8 @@ CFindDialog::CFindDialog(HWND hCenterAgainst, const char* initPath)
     SearchInProgress = FALSE;
     StateOfFindCloseQuery = sofcqNotUsed;
     CanClose = TRUE;
+    OwnDelete = FALSE;
+    CloseAfterDelete = FALSE;
     GrepThread = NULL;
     // feature 127: the base is UTF-8 like the names appended to it - a code-page prefix made the
     // whole line invalid UTF-8 and the status bar drew the names as code page
@@ -3386,6 +3388,11 @@ CFindDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         // feature 540: this message is sent, so it arrives inside a menu loop too - end the menu and close after it
         if (SalMenuLoopPostAfter(HWindow, WM_USER_CLOSEFIND, 0, 0))
             return 0;
+        if (OwnDelete) // feature 542: the worker of the delete uses the progress dialog this window owns
+        {
+            CloseAfterDelete = TRUE;
+            return 0;
+        }
         if (SearchInProgress)
             StopSearch();
         DestroyWindow(HWindow);

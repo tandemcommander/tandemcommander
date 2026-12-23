@@ -1,33 +1,5 @@
 [
   {
-    "test": "copy_unicode",
-    "states": ["*"],
-    "match": "^disk: MISSING=2 OK=131 \\[MISSING s\\\\dot\\.; MISSING s\\\\space\\]$",
-    "slug": "copy-refuses-a-file-whose-name-ends-with-a-dot-or-a-space",
-    "why": "Copy (F5) refuses a file whose name ends with a dot or a space (error 123); folders and Move are fine"
-  },
-  {
-    "test": "delete_perm_unicode",
-    "states": ["*"],
-    "match": "^disk: 3 items left \\[s\\]$",
-    "slug": "copy-refuses-a-file-whose-name-ends-with-a-dot-or-a-space",
-    "why": "the program's permanent delete refuses s\\dot. and s\\space with error 123, so the folder s stays"
-  },
-  {
-    "test": "delete_unicode",
-    "states": ["*"],
-    "match": "^disk: 24 items left \\[c, s\\]$",
-    "slug": "delete-to-the-recycle-bin-leaves-what-the-recycle-bin",
-    "why": "the shell stops at s (names it trims: 'Item not found'); c (255-unit names) is set aside and the shell's permanent delete fails with error 122"
-  },
-  {
-    "test": "delete_long",
-    "states": ["*"],
-    "match": "^disk: 320 items left \\[lp\\]$",
-    "slug": "delete-to-the-recycle-bin-leaves-what-the-recycle-bin",
-    "why": "lp (the 32,000-character chain) is set aside and the shell's permanent delete does not delete it"
-  },
-  {
     "test": "pack_c255",
     "states": ["*"],
     "match": "^disk: MISSING=4 OK=3 \\[MISSING c\\\\d255_[a-j]+\\\\x\\.txt; MISSING c\\\\[^;]+\\.txt; MISSING c\\\\e[^;]+\\.txt; MISSING c\\\\P[^;]+\\.txt\\]$",

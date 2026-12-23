@@ -2292,9 +2292,15 @@ void ShowShellNameRefused(HWND hParent, const char* path)
 
 BOOL ShellNamesRefused(HWND hParent, const char* rootDir, int files, CEnumFileNamesFunction nextFile, void* param)
 {
+    if (files <= 0)
+        return FALSE;
     CShellItemPaths paths;
     if (!paths.Collect(rootDir, files, nextFile, param))
-        return FALSE; // low memory: CreateItemIdList refuses such a name itself
+    {
+        // not checked = not handed over (salopen.exe would get the plain path)
+        SalMessageBox(hParent, GetErrorText(ERROR_NOT_ENOUGH_MEMORY), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+        return TRUE;
+    }
     const char* altered = paths.FirstAltered();
     if (altered == NULL)
         return FALSE;

@@ -747,6 +747,8 @@ protected:
     CFindTBHeader* TBHeader;
     BOOL SearchInProgress;
     BOOL CanClose; // the window can be closed (we are not inside a method of this object)
+    BOOL OwnDelete;        // feature 542: the program's own delete runs in a dialog of this window
+    BOOL CloseAfterDelete; // WM_USER_CLOSEFIND came meanwhile: the window closes when the delete ends
     HANDLE GrepThread;
     CGrepData GrepData;
     CSearchingString SearchingText;

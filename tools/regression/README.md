@@ -91,11 +91,10 @@ a changed count fails. The entries of feature 523:
 
 | Rows | Owner |
 |---|---|
-| `copy_unicode`, `delete_perm_unicode` (`s\dot.`, `s\space `) | `copy-refuses-a-file-whose-name-ends-with-a-dot-or-a-space` |
-| `delete_unicode` (`c`, `s`), `delete_long` (`lp`) | `delete-to-the-recycle-bin-leaves-what-the-recycle-bin` |
 | `pack_c255`, `pack_long`, `unpack_browse_longpath` | `plug-in-interface-for-long-paths` |
 
-When the owning item is done, its entries are removed in the same change.
+When the owning item is done, its entries are removed in the same change. Removed so far: the rows of
+deletes and copies of names ending with a dot or a space and of deep folders (feature 542).
 
 ## Reading the results
 

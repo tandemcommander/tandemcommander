@@ -1089,6 +1089,8 @@ void CShellDelete::RunFoldersWithAlteredNames(HWND owner, int mode)
         limit.Start += GetTickCount() - start;          // the time of the shell's operation is not the walk's
         if (Cancelled || Items[i].State != SALSHDEL_FAILED)
             continue;
+        if (!FAILED(Items[i].Error))
+            return; // the shell gave no reason: it may be the user's Cancel, the run ends (Stopped)
         // the shell ended the operation at this folder: no other item was in it, the run goes on
         Stopped = FALSE;
         StopError = S_OK;
@@ -1316,10 +1318,13 @@ void CShellDelete::Run(HWND parent, int mode, const char* sewCaption)
     {
         if (Items[i].State != SALSHDEL_PENDING)
             continue;
-        if (Items[i].PathW == NULL || !ShellDeletePathIsExact(Items[i].PathU8))
+        if (Items[i].PathW == NULL || !ShellDeletePathIsExact(Items[i].PathU8) || SalPathWin32Alters(Items[i].PathU8))
         {
-            // does not convert, or the shell would trim it to another item's name: never handed over
-            Items[i].State = SALSHDEL_FAILED;
+            // does not convert, or the shell would take another item (it trims the name, or reads a
+            // device in it: 'CON'): never handed over.
+            // Feature 542: a name the Recycle Bin cannot handle is set aside like the others (the Find
+            // window lists such items also beside the folder that holds them)
+            Items[i].State = (mode & SHDEL_RECYCLE) && Items[i].PathW != NULL ? SALSHDEL_SETASIDE : SALSHDEL_FAILED;
             Items[i].Error = HRESULT_FROM_WIN32(ERROR_INVALID_NAME);
         }
         else if (!SalPathFitsU8(Items[i].PathU8, SAL_PATHFIT_SHELLITEM))

@@ -132,13 +132,15 @@ private:
     }
 
     // IDYES = delete the folder Path, IDNO = keep it, IDCANCEL = stop everything
-    int AskHiddenFolder(DWORD attr)
+    int AskHiddenFolder(DWORD attr, BOOL* asked)
     {
+        *asked = FALSE;
         if (!Configuration.CnfrmSHDirDel || (attr & (FILE_ATTRIBUTE_HIDDEN | FILE_ATTRIBUTE_SYSTEM)) == 0)
             return IDYES;
         CSalHeapString text;
         if (!text.Printf(LoadStrU8(IDS_DELETESHDIR), Path.c_str()))
             throw std::bad_alloc(); // nothing is deleted without the question
+        *asked = TRUE;
         int res = SalMessageBox(Parent, text.Get(), LoadStr(IDS_QUESTION), MB_YESNOCANCEL | MB_ICONQUESTION);
         if (IsWindow(Parent))
             UpdateWindow(Parent);
@@ -151,9 +153,17 @@ private:
         // what a drive that strips the ending would list under 'd.' is the content of 'd'
         if (!FileIsUnderItsOwnName(Path.c_str()))
             return dwrRefused;
-        int res = AskHiddenFolder(attr);
+        BOOL asked;
+        int res = AskHiddenFolder(attr, &asked);
         if (res != IDYES)
             return res == IDNO ? dwrKept : dwrCancelled;
+        if (asked)
+        {
+            // the question may have stood here for long: a folder replaced by a link is never entered
+            DWORD now = SalGetFileAttributes(Path.c_str());
+            if (now != INVALID_FILE_ATTRIBUTES && (now & FILE_ATTRIBUTE_REPARSE_POINT) != 0 && DeleteAsDirLink(Path.c_str()))
+                return dwrRefused;
+        }
 
         stack.push_back(CFolder());
         CFolder& folder = stack.back();
@@ -199,11 +209,15 @@ private:
         return dwrAdded;
     }
 
-    BOOL AddedAsLink(DWORD attr)
+    // TRUE = Path is a link to a folder: '*res' says what became of it (a hidden one is not asked about,
+    // as in the panel's own delete)
+    BOOL AddedAsLink(DWORD attr, CDelWalkResult* res)
     {
         if ((attr & FILE_ATTRIBUTE_REPARSE_POINT) == 0 || !DeleteAsDirLink(Path.c_str()))
             return FALSE;
-        AddOp(ocDeleteDirLink, DELETE_DIRLINK_SIZE, Path, attr);
+        *res = FileIsUnderItsOwnName(Path.c_str()) ? dwrAdded : dwrRefused;
+        if (*res == dwrAdded)
+            AddOp(ocDeleteDirLink, DELETE_DIRLINK_SIZE, Path, attr);
         return TRUE;
     }
 
@@ -211,11 +225,12 @@ private:
     CDelWalkResult AddFolder(const char* path, DWORD attr)
     {
         Path = path;
-        if (AddedAsLink(attr))
-            return dwrAdded;
+        CDelWalkResult res;
+        if (AddedAsLink(attr, &res))
+            return res;
         std::vector<CFolder> stack;
         BOOL anyKept = FALSE;
-        CDelWalkResult res = OpenFolder(stack, attr);
+        res = OpenFolder(stack, attr);
         if (res != dwrAdded)
             return res;
         while (!stack.empty())
@@ -231,8 +246,12 @@ private:
                     Path += '\\';
                 Path += top.Dirs[top.Next].first;
                 top.Next++;
-                if (AddedAsLink(subAttr))
+                if (AddedAsLink(subAttr, &res))
+                {
+                    if (res != dwrAdded)
+                        return res;
                     continue;
+                }
                 size_t parent = stack.size() - 1;
                 res = OpenFolder(stack, subAttr); // may move the stack: 'top' is not used any more
                 if (res == dwrKept)
