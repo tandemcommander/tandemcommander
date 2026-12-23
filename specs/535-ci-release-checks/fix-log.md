@@ -84,3 +84,12 @@ Found while repeating the checks (both would have made runs on the server fail n
 
 After these fixes, both at the same time: 8.3 `TEMP` 776600 checks, 0 failed; long `TEMP` 776608 checks, 0 failed (the difference: 8.3
 variants of the paths some tests make).
+
+**Review 2** (of the commit before the previous paragraph) - 1 MUST, 1 SHOULD, 4 NOTE; the fixes of review 1 confirmed:
+
+- M1: the 10 s wall-clock bounds; found and fixed by the run at the same time (above).
+- S1: `dist` started from PowerShell 7 passed its certificate check, then failed at signing: `sign_release.ps1` inherited the module path
+  too. `build.cmd` and `setup/build_setup.cmd` now clear `PSModulePath` for themselves and all they start.
+- N1: `RELEASE.md` and `release.py` still called the tracked notes the published text. Corrected.
+- N2: `{? uses` and `persist-credentials` as the text of another value passed the pin check. Refused, with tests.
+- N3 (container images: none used, not asked) and N4 (what only the first real run shows) stay; N4 is a line of the release checklist.

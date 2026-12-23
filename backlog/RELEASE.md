@@ -80,7 +80,7 @@ the one list; `CLAUDE.md` and the constitution point here, and
 | `CLAUDE.md` | the product line (version, build, release date, features, previous version / build / tag) and *Status* |
 | `architecture/12-project-reference.md` | the product line |
 | `backlog/RELEASE.md` | *Current release* (heading, state to release, branches not to tag, gating person steps) |
-| `release_notes/release_notes_vx.y.z.md` | the GitHub release body (tracked) |
+| `release_notes/release_notes_vx.y.z.md` | the text of the GitHub release (tracked); published with the hashes added by `release.py body` (*Releasing*, step 2) |
 | `README.md` | `**Current version**: x.y.z (released YYYY-MM-DD)`, and **the whole text reviewed against the release**: the feature list, installation, portable edition, build commands, policy counts, repository structure — whatever the release changed is rewritten; the marker `<!-- README reviewed for release: x.y.z -->` records the review (`stamp` sets it to `TODO-README`, `check` fails until the skill has reviewed; since 2026-12-20, after the README had stayed at 0.2.0 through four releases) |
 
 ## Preparing the tree

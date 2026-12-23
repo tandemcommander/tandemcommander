@@ -25,7 +25,7 @@ FOLDERS = (".github/workflows", ".github/actions")
 
 USES = re.compile(r"""^\s*(?:-\s+)?uses:\s+(?P<q>["']?)(?P<ref>[^\s"'#]+)(?P=q)(?:\s+#\s*(?P<note>\S.*))?\s*$""")
 ANY_USES = re.compile(r"""(?:^|[\s{,\-"'])uses["']?\s*:""")
-HIDDEN_KEY = re.compile(r"""^\s*(?:-\s+)*(?:\?(?:\s|$)|\*[^\s:]+\s*:(?:\s|$))|"[^"]*\\[^"]*"\s*:(?:\s|$)""")
+HIDDEN_KEY = re.compile(r"""^\s*(?:-\s+)*(?:[{,]?\s*\?(?:\s|$)|\*[^\s:]+\s*:(?:\s|$))|"[^"]*\\[^"]*"\s*:(?:\s|$)""")
 ACTION = re.compile(r"^[\w.-]+/[\w./-]+@[0-9a-f]{40}$")
 DOCKER = re.compile(r"^docker://\S+@sha256:[0-9a-f]{64}$")
 NO_CREDENTIALS = re.compile(r"^\s*persist-credentials:\s+(?:false|'false'|\"false\")\s*(?:#.*)?$")
@@ -50,15 +50,17 @@ def step_of(lines, i):
 
 def drops_token(step):
     """TRUE when the step's 'with:' holds 'persist-credentials: false'."""
-    level = None
+    level = child = None
     for line in step:
-        if not line.strip():
+        if not line.strip() or line.lstrip().startswith("#"):
             continue
         if level is not None and indent(line) > level:
-            if NO_CREDENTIALS.match(line):
+            child = indent(line) if child is None else child
+            if indent(line) == child and NO_CREDENTIALS.match(line):  # deeper: the text of another value
                 return True
             continue
         level = indent(line) if re.match(r"^\s*with:\s*(?:#.*)?$", line) else None
+        child = None
     return False
 
 

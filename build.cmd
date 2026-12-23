@@ -1,6 +1,10 @@
 @echo off
 setlocal enabledelayedexpansion
 
+:: Feature 535: started from PowerShell 7 this process inherits its module path, with which Windows
+:: PowerShell 5.1 cannot load Get-AuthenticodeSignature or Cert: - signing failed after the whole build.
+set "PSModulePath="
+
 :: Open Salamander Build Script
 :: Usage: build.cmd [rebuild] [release] [full] [sign] [setup]
 ::   (no args)       Incremental Debug x64 build

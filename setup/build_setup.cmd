@@ -1,5 +1,8 @@
 @echo off
 setlocal enabledelayedexpansion
+:: Feature 535: started from PowerShell 7 this process inherits its module path, with which Windows
+:: PowerShell 5.1 cannot load Get-AuthenticodeSignature or Cert: - signing failed after the whole build.
+set "PSModulePath="
 
 :: Tandem Commander installer build (feature 050)
 :: Usage: build_setup.cmd [sign]

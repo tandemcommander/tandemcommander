@@ -17,7 +17,7 @@ formats in specs/243-tandem-release-skill/contracts/records.md):
   CLAUDE.md                                product line, "## Status (date)"
   architecture/12-project-reference.md     product line
   backlog/RELEASE.md                       "## Current release: ...", "Gating person steps:"
-  release_notes/release_notes_v<x.y.z>.md  GitHub release body
+  release_notes/release_notes_v<x.y.z>.md  text of the GitHub release ("body" adds the hashes)
   README.md                                "**Current version**: ...", the review marker
                                            "<!-- README reviewed for release: x.y.z -->"
                                            and the policy counts of plugins.cfg and
