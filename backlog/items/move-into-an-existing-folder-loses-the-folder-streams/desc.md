@@ -1,7 +1,7 @@
 ---
 title: Moving a folder into an existing folder loses its own alternate streams
 type: bug
-status: open
+status: in-progress
 severity: 7
 area: data-safety
 source: review:526
@@ -10,7 +10,7 @@ created: 2026-12-22
 updated: 2026-12-23
 verified: 2026-12-23 6ba1117ac
 effort: M
-feature: -
+feature: 539
 related: []
 depends-on: []
 reason: -
@@ -51,3 +51,4 @@ checked in the code; present before 526.
 - 2026-12-23 — moved to Next position 2
 - 2026-12-23 — maintainer decisions of the batch of 2026-12-23
 - 2026-12-23 — verified at 6ba1117ac: reproduced on the Release build of 6ba1117ac in Windows Sandbox: the streams are gone without a question
+- 2026-12-23 — run started, feature 539
