@@ -8,7 +8,7 @@ source: measure:513
 who: agent
 created: 2026-12-17
 updated: 2026-12-23
-verified: -
+verified: 2026-12-23 af9251cb8
 effort: ?
 feature: -
 related: []
@@ -71,3 +71,4 @@ unloads plug-ins) is not known; it looks like a race between the viewer thread a
 - 2026-12-17 — created (source measure:513)
 - 2026-12-23 — moved to Next position 3
 - 2026-12-23 — maintainer decisions of the batch of 2026-12-23
+- 2026-12-23 — verified at af9251cb8: reproduced at af9251cb8: the viewer closed with its menu open crashes every time; PictView, Renamer and Find too (the shared CMenuBar)
