@@ -30,6 +30,7 @@ closes the program.
 - Q: Is the click ignored, or is the window closed? → A: the menu ends without a command and the window closes, as the user or the program asked (autonomous run: item, "the viewer is closed first")
 - Q: Only Database Viewer, or every window with the shared menu? → A: every one, also windows of plug-ins that are not part of this project: the defect is in the shared menu (autonomous run: item, "find which object the menu bar reads after it is freed")
 - Q: Does a plug-in have to change or be rebuilt? → A: no, the plug-in interface stays as it is (autonomous run: rule, the interface is append-only and maintainer-owned)
+- Q: Does the rule also hold for the program's main window and its own menu? → A: yes, the menu ends and the window then closes as it does without a menu, with all its usual questions (autonomous run: recommended, one shared menu)
 
 ## User Scenarios & Testing *(mandatory)*
 
