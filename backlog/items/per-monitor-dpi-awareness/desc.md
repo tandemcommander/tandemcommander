@@ -1,16 +1,16 @@
 ---
 title: Per-monitor DPI awareness (blurry UI on RDS and mixed-DPI setups)
 type: improvement
-status: open
+status: in-progress
 severity: 3
 area: enterprise
 source: manual
 who: agent
 created: 2026-12-13
-updated: 2026-12-20
-verified: -
+updated: 2026-12-23
+verified: 2026-12-23 483d331ea
 effort: L
-feature: -
+feature: 536
 related: []
 depends-on: []
 reason: -
@@ -47,3 +47,5 @@ PerMonitorV2 with correct relayout of panels, toolbars and dialogs on `WM_DPICHA
 - 2026-12-13 — moved to Next
 - 2026-12-20 — extended after the check of the fork comparison, 2026-12-20
 - 2026-12-20 — maintainer decisions 2026-12-20: never split, ten attempts
+- 2026-12-23 — verified at 483d331ea: confirmed at 483d331ea: probe - main, Find and viewer windows are system aware and ignore WM_DPICHANGED (11 FAIL)
+- 2026-12-23 — run started, feature 536

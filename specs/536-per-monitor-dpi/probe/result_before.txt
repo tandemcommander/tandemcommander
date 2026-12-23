@@ -1,0 +1,28 @@
+dpi536_probe before; theme default; 2026-12-23 01:50
+MAIN       AWARE  FAIL        window 1, process default 1
+BARS MAIN 96  ComboBox=23; Edit=15; ReBarWindow32=77; WinLib Universal Window2=22,22,24,23,985,20,23,23,17,19,29,985,20,23,23,17,19,29,21
+BARS MAIN 144 ComboBox=23; Edit=15; ReBarWindow32=77; WinLib Universal Window2=22,22,24,23,985,20,23,23,17,19,29,985,20,23,23,17,19,29,21
+MAIN       TO144  FAIL        sent ok; wanted (382,140)-(2502,1516), window (382,140)-(2149,1287); bars changed False
+BARS MAIN 192 ComboBox=23; Edit=15; ReBarWindow32=77; WinLib Universal Window2=22,22,24,23,985,20,23,23,17,19,29,985,20,23,23,17,19,29,21
+MAIN       TO192  FAIL        sent ok; wanted (382,140)-(3209,1975), window (382,140)-(2149,1287); bars changed False
+MAIN       BACK   PASS        29 children, differences 0 
+FIND       AWARE  FAIL        window 1, process default 1
+BARS FIND 96  ComboBox=21,21,21; Edit=15,15,15,21; WinLib Universal Window2=22,23
+BARS FIND 144 ComboBox=21,21,21; Edit=15,15,15,21; WinLib Universal Window2=22,23
+FIND       TO144  FAIL        sent ok; wanted (719,308)-(2029,1281), window (719,308)-(1811,1119); bars changed False
+BARS FIND 192 ComboBox=21,21,21; Edit=15,15,15,21; WinLib Universal Window2=22,23
+FIND       TO192  FAIL        sent ok; wanted (719,308)-(2466,1606), window (719,308)-(1811,1119); bars changed False
+FIND       BACK   PASS        28 children, differences 0 
+VIEW Salamander's Viewer Window
+VIEW       AWARE  FAIL        window 1, process default 1
+BARS VIEW 96  
+BARS VIEW 144 
+VIEW       TO144  FAIL        sent ok; wanted (382,140)-(2502,1516), window (382,140)-(2149,1287); bars changed False
+BARS VIEW 192 
+VIEW       TO192  FAIL        sent ok; wanted (382,140)-(3209,1975), window (382,140)-(2149,1287); bars changed False
+RUN        ERROR  FAIL        Cannot bind argument to parameter 'ReferenceObject' because it is null. @ at Drive-Dpi, D:\Projects\tandemcommander\specs\tmp536\probe\dpi536_probe.ps1: line 139
+at <ScriptBlock>, D:\Projects\tandemcommander\specs\tmp536\probe\dpi536_probe.ps1: line 166
+RUN        END    FAIL        exit 0x00000000; alive True; WM_NULL True; stray 1 ([Salamander's Viewer Window 'C:\Users\pavel\AppData\Local\Temp\tc536\files\a.zzz - Viewer'] ); new reports 0
+Registry: restored; identical=True; SHA-256 before 00D5C69D791DF47F84F3575CCEA497DFF1419B102E158F17E3140DE46F1FA385 / after 00D5C69D791DF47F84F3575CCEA497DFF1419B102E158F17E3140DE46F1FA385
+
+Rows: PASS 2, FAIL 11, NOT DRIVEN 0. Left running: 0; fixture removed: True; registry restored+identical: True

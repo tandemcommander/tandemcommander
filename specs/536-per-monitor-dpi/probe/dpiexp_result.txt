@@ -1,0 +1,27 @@
+main: SYSTEM sysdpi 96
+new thread context: SYSTEM
+PMv2 screen LOGPIXELS 96 sysdpi 96
+wndproc context (hwnd PMv2): PMv2
+wndproc context (hwnd PMv2): PMv2
+system child of PMv2 parent: 00000000053114D4 err 0 ctx PMv2
+system popup owned by PMv2: 000000000339161E ctx SYSTEM
+  dlgproc WM_SETFONT
+dialog 00000000029005DE ctx PMv2
+  dialog 316x202; [100] (8,8) 90x23 font -11; [101] (8,49) 90x23 font -11; [102] (150,98) 90x23 font -11;
+send WM_DPICHANGED 144
+  dlgproc WM_SIZE 434 x 261
+  dlgproc WM_DPICHANGED 144
+  dialog 450x300; [100] (0,0) 0x0 font 0; [101] (0,0) 0x0 font 0; [102] (0,0) 0x0 font 0;
+send WM_DPICHANGED 192
+  dlgproc WM_DPICHANGED 192
+  dialog 450x300; [100] (0,0) 0x0 font 0; [101] (0,0) 0x0 font 0; [102] (0,0) 0x0 font 0;
+send WM_DPICHANGED 96
+  dlgproc WM_DPICHANGED 96
+  dialog 450x300; [100] (0,0) 0x0 font 0; [101] (0,0) 0x0 font 0; [102] (0,0) 0x0 font 0;
+  dialog 450x300; [100] (0,0) 0x0 font 0; [101] (0,0) 0x0 font 0; [102] (200,20) 60x20 font 0;
+after own layout, 144
+  dlgproc WM_DPICHANGED 144
+  dialog 450x300; [100] (0,0) 0x0 font 0; [101] (0,0) 0x0 font 0; [102] (200,20) 60x20 font 0;
+dpi 96 menu -12 status -12 icon 1 -12 scroll 17
+dpi 144 menu -18 status -18 icon 1 -18 scroll 26
+dpi 192 menu -24 status -24 icon 1 -24 scroll 34
