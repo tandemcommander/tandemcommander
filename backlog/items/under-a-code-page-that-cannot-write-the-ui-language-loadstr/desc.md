@@ -7,7 +7,7 @@ area: encoding
 source: measure:464
 who: agent
 created: 2026-12-11
-updated: 2026-12-13
+updated: 2026-12-23
 verified: -
 effort: -
 feature: -
@@ -30,8 +30,16 @@ Measured in feature 464 in Windows Sandbox with ACP 1252 after a restart (`specs
 
 A Czech (or any) language module shows its letters on a Windows whose ANSI code page cannot write them: the UTF-8 sinks take `LoadStrU8`, the wide ones `LoadStrW` (CLAUDE.md *Text and names*), sink by sink. A probe in the sandbox's 1252 state compares the main window, the dialogs and the messages against the 1250 state.
 
+## Decisions
+
+- This item is one feature and is never split; its size or the length of a run is never a reason to stop or split (stop-rules row 5, condition c) - the maintainer wants the item finished whole (2026-12-23)
+- Stop rules 2 and 3 count ten here, not three: ten honest fix attempts, each different and recorded in `fix-log.md`, and ten review rounds with MUST findings (a stop for no progress only when three reviews in a row repeat the same MUST finding unchanged) - more rounds of testing are allowed so that the item closes successfully (2026-12-23)
+
 ## Log
 
 - 2026-12-11 — created (source measure:464)
 - 2026-12-11 — related item polozky-v-kontextove-nabidce-jsou-orezane done in feature 464
 - 2026-12-13 — moved to Next
+- 2026-12-23 — moved to Next position 3
+- 2026-12-23 — maintainer 2026-12-23: moved up, right behind the items of the running batch
+- 2026-12-23 — added to Decisions
