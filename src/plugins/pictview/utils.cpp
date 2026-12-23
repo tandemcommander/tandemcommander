@@ -145,6 +145,18 @@ BOOL SalGetFullName(LPTSTR name, int nameSize, int* errTextID, LPCTSTR curDir)
                             memmove(name + l2, s, (l1 + 1) * sizeof(TCHAR));
                             name[l2 - 1] = '\\';
                             memmove(name, curDir, (l2 - 1) * sizeof(TCHAR));
+                            if (curDir[0] == '\\' && curDir[1] == '\\') // 545: '..' never goes above '\\server\share'
+                            {
+                                LPTSTR root = name + 2;
+                                for (int part = 0; part < 2; part++)
+                                {
+                                    while (*root != 0 && *root != '\\')
+                                        root++;
+                                    if (part == 0 && *root != 0)
+                                        root++;
+                                }
+                                rootOffset = (int)(root - name) + (*root != 0 ? 1 : 0);
+                            }
                         }
                     }
                 }

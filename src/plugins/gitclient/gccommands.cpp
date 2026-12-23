@@ -188,7 +188,10 @@ static bool GcRecycle(const std::vector<std::wstring>& files, std::wstring* erro
 
 static bool GcPathExists(const std::wstring& path)
 {
-    return GetFileAttributesW(GcExact(path).c_str()) != INVALID_FILE_ATTRIBUTES;
+    if (GetFileAttributesW(GcExact(path).c_str()) != INVALID_FILE_ATTRIBUTES)
+        return true;
+    DWORD e = GetLastError(); // (an item that may not be read is there)
+    return e != ERROR_FILE_NOT_FOUND && e != ERROR_PATH_NOT_FOUND;
 }
 
 // deletes exactly 'path' (a file, a folder with all inside, a link - never what it leads to) for good; 0 = done,

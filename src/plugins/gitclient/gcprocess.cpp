@@ -526,8 +526,8 @@ std::wstring GcRunAlteredName(const CGcRun& run)
 }
 
 // 545: a run that would read, store or remove another file than the one it names is not started (the rules:
-// salgitrules.h). A run that takes every untracked file of the work tree (stage all, stash with untracked
-// files) first asks Git for their names. TRUE = the run may start; else 'r' says why not
+// salgitrules.h). A run that takes every file of the work tree or of the index by itself (stage all, stash,
+// reset --hard) first asks Git for the names. TRUE = the run may start; else 'r' says why not
 static bool GcRunNamesOk(const CGcRun& run, CGcResult* r)
 {
     std::wstring bad = GcRunAlteredName(run);
@@ -536,10 +536,16 @@ static bool GcRunNamesOk(const CGcRun& run, CGcResult* r)
         std::vector<std::string> args;
         for (const std::wstring& a : run.Args)
             args.push_back(GcU8(a));
+        std::vector<std::vector<std::string>> lists;
         if (SalGitRunSweepsUntracked(args))
+            lists.push_back({"ls-files", "--others", "--exclude-standard", "-z"});
+        if (SalGitRunSweepsTracked(args))
+            lists.push_back(SalGitAlteredTrackedArgs());
+        for (const std::vector<std::string>& list : lists)
         {
             CGcRun q;
-            q.Args = {L"ls-files", L"--others", L"--exclude-standard", L"-z"};
+            for (const std::string& a : list)
+                q.Args.push_back(GcW(a));
             q.Dir = run.Dir;
             q.WorkDir = run.WorkDir;
             q.Untrusted = run.Untrusted;
@@ -558,6 +564,8 @@ static bool GcRunNamesOk(const CGcRun& run, CGcResult* r)
                 return false;
             }
             bad = GcW(SalGitFirstAltered(l.Out));
+            if (!bad.empty())
+                break;
         }
     }
     if (bad.empty())

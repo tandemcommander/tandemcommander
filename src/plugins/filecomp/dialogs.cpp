@@ -280,6 +280,8 @@ static BOOL BrowseForFileW(HWND dialog, HWND field, int titleID)
         return FALSE;
     path[0] = 0;
     GetWindowTextW(field, path, maxFile);
+    if (SalPathWin32AltersW(path)) // 545: the dialog reads 'dir.' as 'dir' and would offer that folder's files
+        path[0] = 0;
 
     OPENFILENAMEW ofn;
     memset(&ofn, 0, sizeof(ofn));
@@ -310,7 +312,8 @@ static BOOL BrowseForFileW(HWND dialog, HWND field, int titleID)
                         cut[1] = 0;
                     else
                         *cut = 0;
-                    ofn.lpstrInitialDir = dir;
+                    if (!SalPathWin32AltersW(dir)) // 545
+                        ofn.lpstrInitialDir = dir;
                 }
             }
         }
@@ -322,6 +325,7 @@ static BOOL BrowseForFileW(HWND dialog, HWND field, int titleID)
     ofn.lpstrTitle = title;
     ofn.Flags = OFN_EXPLORER | OFN_FILEMUSTEXIST | OFN_HIDEREADONLY | OFN_NOCHANGEDIR;
 
+    // plain path: a folder or name Windows reads as another one is not offered (above)
     BOOL ret = GetOpenFileNameW(&ofn);
     if (!ret && CommDlgExtendedError() == FNERR_INVALIDFILENAME)
     {
@@ -333,6 +337,7 @@ static BOOL BrowseForFileW(HWND dialog, HWND field, int titleID)
         }
         ofn.lpstrInitialDir = initDir;
         path[0] = 0;
+        // plain path: the user's Documents or Desktop, no name
         ret = GetOpenFileNameW(&ofn);
     }
     if (!ret && CommDlgExtendedError() != 0) // not Cancel

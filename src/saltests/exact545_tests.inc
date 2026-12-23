@@ -133,6 +133,33 @@ static void TestGitNames545()
     CHECK(!SalGitRunSweepsUntracked({"commit", "-F", "-"}));
     CHECK(!SalGitRunSweepsUntracked({}));
 
+    // the commands that read or write every file of the index
+    CHECK(SalGitRunSweepsTracked({"add", "-A"}));
+    CHECK(SalGitRunSweepsTracked({"add", "-u"}));
+    CHECK(SalGitRunSweepsTracked({"commit", "-a", "-m", "x"}));
+    CHECK(SalGitRunSweepsTracked({"stash"}));
+    CHECK(SalGitRunSweepsTracked({"stash", "push", "-m", "x"}));
+    CHECK(SalGitRunSweepsTracked({"stash", "-u"}));
+    CHECK(SalGitRunSweepsTracked({"reset", "--no-recurse-submodules", "--hard", "abc"}));
+    CHECK(SalGitRunSweepsTracked({"reset", "--keep", "abc"}));
+    CHECK(SalGitRunSweepsTracked({"checkout", "--force", "main"}));
+    CHECK(!SalGitRunSweepsTracked({"reset", "--soft", "abc"}));
+    CHECK(!SalGitRunSweepsTracked({"reset", "-q", "--", "."}));
+    CHECK(!SalGitRunSweepsTracked({"stash", "list"}));
+    CHECK(!SalGitRunSweepsTracked({"stash", "pop"}));
+    CHECK(!SalGitRunSweepsTracked({"stash", "store", "-m", "x", "abc"}));
+    CHECK(!SalGitRunSweepsTracked({"commit", "-F", "-"}));
+    CHECK(!SalGitRunSweepsTracked({"add", "--", "-A"}));
+    CHECK(!SalGitRunSweepsTracked({"checkout", "main"}));
+    CHECK(!SalGitRunSweepsTracked({}));
+    // the names are asked for by patterns; a stash with untracked files needs Git's own ':/'
+    CHECK(!SalGitLiteralPathspecsFor(SalGitAlteredTrackedArgs()));
+    CHECK(SalGitLiteralPathspecsFor({"ls-files", "-z", "--", "*."}));
+    CHECK(!SalGitLiteralPathspecsFor({"stash", "push", "--include-untracked", "-m", "x"}));
+    CHECK(SalGitLiteralPathspecsFor({"stash", "push", "-m", "x"}));
+    CHECK(SalGitLiteralPathspecsFor({"stash", "push", "-u", "--", "a*"}));
+    CHECK(SalGitLiteralPathspecsFor({"add", "-A"}));
+
     const std::string in("plain\0dir./x\0", 13);
     // the work tree is read, written or cleaned
     CHECK(AlteredOf545({"add", "--pathspec-from-file=-", "--pathspec-file-nul"}, in) == "dir./x");
@@ -149,6 +176,12 @@ static void TestGitNames545()
     CHECK(AlteredOf545({"diff", "HEAD", "--", "twin."}) == "twin.");
     CHECK(AlteredOf545({"lfs", "track", "--filename", "twin."}) == "twin.");
     CHECK(AlteredOf545({"clone", "--progress", "--end-of-options", "https://h/r", "C:\\a\\rep."}) == "C:\\a\\rep.");
+    CHECK(AlteredOf545({"clone", "--end-of-options", "C:\\a\\rep.", "C:\\b\\rep"}) == "C:\\a\\rep.");
+    CHECK(AlteredOf545({"clone", "--end-of-options", "file:///C:/a/rep.", "C:\\b\\rep"}) == "C:/a/rep.");
+    CHECK(AlteredOf545({"clone", "--end-of-options", "\\\\srv\\share\\rep.", "C:\\b\\rep"}) == "\\\\srv\\share\\rep.");
+    CHECK(AlteredOf545({"clone", "--end-of-options", "C:/a/rep", "C:\\b\\rep"}).empty());
+    CHECK(AlteredOf545({"clone", "--end-of-options", "https://h./r.", "C:\\b\\rep"}).empty()); // an address
+    CHECK(AlteredOf545({"clone", "--end-of-options", "git@h:a/r.", "C:\\b\\rep"}).empty());
     CHECK(AlteredOf545({"apply", "--reverse", "-"}, "diff --git a/dir./x b/dir./x\n--- a/dir./x\n+++ b/dir./x\n@@ -1 +1 @@\n-a\n+b\n") == "dir./x");
     CHECK(AlteredOf545({"apply", "-"}, "--- /dev/null\r\n+++ \"b/twin.\"\r\n@@ -0,0 +1 @@\n+b\n") == "twin.");
     // only the index or the history: any name may be given

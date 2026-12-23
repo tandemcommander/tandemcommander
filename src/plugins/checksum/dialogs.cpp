@@ -1115,11 +1115,13 @@ BOOL CCalculateDialog::AskSaveFileName(char* buffer, int bufferSize, const char*
     BOOL ret = TRUE;
     for (;;)
     {
+        // plain path: a folder or name Windows reads as another one is not offered (above)
         BOOL dlgOK = GetSaveFileNameW(&ofn);
         if (!dlgOK && CommDlgExtendedError() == FNERR_INVALIDFILENAME)
         { // Windows refuses to open the dialog for an invalid/non-existent path -> retry with the default one
             wFile[0] = 0;
             ofn.lpstrInitialDir = NULL;
+            // plain path: no name and no folder is given
             dlgOK = GetSaveFileNameW(&ofn);
         }
         if (!dlgOK)
@@ -1156,7 +1158,12 @@ BOOL CCalculateDialog::AskSaveFileName(char* buffer, int bufferSize, const char*
                 wcscat(wFile, wExt);
         }
         WCHAR* wExact = SalExactPathWAlloc(wFile); // 545: SaveHashes writes exactly this name
-        BOOL isThere = wExact != NULL && GetFileAttributesW(wExact) != INVALID_FILE_ATTRIBUTES;
+        BOOL isThere = TRUE;                       // asked about unless Windows says that it is not there
+        if (wExact != NULL && GetFileAttributesW(wExact) == INVALID_FILE_ATTRIBUTES)
+        {
+            DWORD attrErr = GetLastError();
+            isThere = attrErr != ERROR_FILE_NOT_FOUND && attrErr != ERROR_PATH_NOT_FOUND;
+        }
         free(wExact);
         if (!isThere)
             break; // the file does not exist -> no overwrite prompt

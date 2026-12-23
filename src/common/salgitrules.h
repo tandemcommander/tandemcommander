@@ -1832,6 +1832,15 @@ inline bool SalGitEnvSshHintDropped(const std::string& name, bool toolRun)
     return !toolRun && SalGitLower(name) == "ssh_askpass_prompt";
 }
 
+inline bool SalGitRunSweepsUntracked(const std::vector<std::string>& args); // below
+
+// 545: lists the files in the index whose name, or a folder above them, ends with a dot or a space ('*' takes
+// '/' too). Only those: the whole index of a large repository is not read
+inline std::vector<std::string> SalGitAlteredTrackedArgs()
+{
+    return {"ls-files", "-z", "--cached", "--", "*.", "* ", "*./*", "* /*"};
+}
+
 // 510 (found on the way): every run of the Git Client passes Git's global option --literal-pathspecs, and Git
 // hands it on to git-lfs as GIT_LITERAL_PATHSPECS=1 - `git lfs checkout` (and `git lfs pull`) without a path
 // then match their default "every file" filter literally and put no file into the working tree (exit 0, no
@@ -1841,6 +1850,12 @@ inline bool SalGitEnvSshHintDropped(const std::string& name, bool toolRun)
 // every other command keeps it
 inline bool SalGitLiteralPathspecsFor(const std::vector<std::string>& args)
 {
+    if (!args.empty() && args[0] == "ls-files")
+        return args != SalGitAlteredTrackedArgs(); // 545: the one listing that asks by patterns
+    // 545: a stash that takes untracked files removes them with `git clean ... :/`; read literally that is a file
+    // ':/' and nothing was removed - the files were in the stash and stayed in the work tree, too (measured)
+    if (!args.empty() && args[0] == "stash" && std::find(args.begin(), args.end(), "--") == args.end())
+        return !SalGitRunSweepsUntracked(args);
     return !(args.size() == 2 && args[0] == "lfs" && (args[1] == "checkout" || args[1] == "pull"));
 }
 
@@ -1906,6 +1921,35 @@ inline bool SalGitRunSweepsUntracked(const std::vector<std::string>& args)
     return args[0] == "clean";
 }
 
+// the run reads or writes the files of the index in the work tree by itself. A 'twin.' in the index (from a
+// commit made elsewhere, or with core.protectNTFS switched off) is the neighbour 'twin' for Git: stage all
+// stores the content of 'twin' under it, a reset --hard writes over 'twin' (measured) - also with the default
+// core.protectNTFS for a file already in the index
+inline bool SalGitRunSweepsTracked(const std::vector<std::string>& args)
+{
+    if (args.empty())
+        return false;
+    auto has = [&args](std::initializer_list<const char*> what)
+    {
+        for (size_t i = 1; i < args.size() && args[i] != "--"; i++)
+            for (const char* w : what)
+                if (args[i] == w)
+                    return true;
+        return false;
+    };
+    if (args[0] == "add")
+        return has({"-A", "--all", "-u", "--update"});
+    if (args[0] == "commit")
+        return has({"-a", "--all"});
+    if (args[0] == "stash")
+        return args.size() == 1 || args[1] == "push" || args[1] == "save" || args[1].compare(0, 1, "-") == 0;
+    if (args[0] == "reset")
+        return has({"--hard", "--keep", "--merge"});
+    if (args[0] == "checkout" || args[0] == "switch")
+        return has({"-f", "--force", "--discard-changes"});
+    return false;
+}
+
 // the first name of a run that Git would open, write or remove in the work tree through a name Windows reads
 // as another one; "" = the run may start. 'args' = the command and its arguments, 'input' = its stdin. A
 // command that only reads or changes the index or the history takes any name (unstage, stop tracking, show).
@@ -1960,7 +2004,21 @@ inline std::string SalGitAlteredNameOf(const std::vector<std::string>& args, con
         return std::string();
     }
     if (cmd == "clone")
-        return args.size() > 1 && SalGitNameAltered(args.back()) ? args.back() : std::string(); // (the target folder)
+    {
+        if (args.size() > 1 && SalGitNameAltered(args.back())) // (the target folder)
+            return args.back();
+        if (args.size() > 2) // the source, when it is a folder of this computer or of a share - not an address
+        {
+            std::string src = args[args.size() - 2];
+            if (src.compare(0, 8, "file:///") == 0)
+                src.erase(0, 8);
+            bool local = (src.size() > 2 && src[1] == ':' && (src[2] == '/' || src[2] == '\\')) ||
+                         (!src.empty() && (src[0] == '/' || src[0] == '\\' || src[0] == '.'));
+            if (local && SalGitNameAltered(src))
+                return src;
+        }
+        return std::string();
+    }
     bool touches = false;
     if (cmd == "add" || cmd == "checkout" || cmd == "clean" || cmd == "stash" || cmd == "mergetool" || cmd == "hash-object" ||
         cmd == "mv")

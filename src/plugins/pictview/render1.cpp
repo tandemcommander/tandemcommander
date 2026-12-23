@@ -268,11 +268,13 @@ BOOL CRendererWindow::OnFileOpen(LPCTSTR defaultDirectory)
     ofn.nFilterIndex = 1;
     ofn.lpstrInitialDir = wDefaultDirectory;
     ofn.Flags = OFN_HIDEREADONLY | OFN_PATHMUSTEXIST | OFN_FILEMUSTEXIST;
+    // plain path: a folder or name Windows reads as another one is not offered (above)
     BOOL ok = GetOpenFileNameW(&ofn);
     if (!ok && CommDlgExtendedError() == FNERR_INVALIDFILENAME)
     { // Windows refuses to open the dialog for an invalid initial path -> retry without it
         file[0] = 0;
         ofn.lpstrInitialDir = NULL;
+        // plain path: no name and no folder is given
         ok = GetOpenFileNameW(&ofn);
     }
     if (ok)
@@ -2902,7 +2904,7 @@ LRESULT CALLBACK ToolTipWindowProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM l
     return DefWindowProc(hwnd, uMsg, wParam, lParam);
 }
 
-void GetInfo(LPTSTR buffer, HANDLE file)
+void GetInfo(TCHAR (&buffer)[101], HANDLE file)
 {
     FILETIME lastWrite;
     GetFileTime(file, NULL, NULL, &lastWrite);
@@ -2925,7 +2927,7 @@ void GetInfo(LPTSTR buffer, HANDLE file)
     else
         number[0] = 0; // error - size unknown
 
-    _stprintf(buffer, _T("%s, %s, %s"), number, date, time);
+    _sntprintf_s(buffer, _TRUNCATE, _T("%s, %s, %s"), number, date, time); // 545: the user's date format may be long
 }
 
 void MakeValidFileName(TCHAR* path)
@@ -3871,8 +3873,11 @@ void CRendererWindow::CopyExactFile(const char* dstNameU8)
                 HCURSOR hOldCur = SetCursor(LoadCursor(NULL, IDC_WAIT));
                 BOOL keepTemp = FALSE;
                 err = ERROR_SUCCESS;
+                CSalFileIdentity now;
                 if (!CopyFileExW(wSrc, wTemp, NULL, NULL, NULL, 0))
                     err = GetLastError();
+                else if (match == simDifferent && SalGetFileIdentityW(wDst, FALSE, &now) && SalFileIdMatch(b, now) == simDifferent)
+                    err = ERROR_FILE_EXISTS; // another file than the one asked about lies there now
                 else
                 {
                     SetFileAttributesW(wTemp, FILE_ATTRIBUTE_NORMAL); // the target keeps its attributes

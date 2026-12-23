@@ -413,6 +413,13 @@ CGcDiscoverResult GcDiscover(const std::wstring& folder, const std::wstring& saf
         *message = GcW(rp.GitDir);
         return gdrNotRepo;
     }
+    // 545: a .git file or a linked work tree may lead to a repository in 'repo.' - Git would work in 'repo'
+    for (const std::wstring& d : {out->TopLevel, out->GitDir, out->CommonDir})
+        if (SalPathWin32AltersW(d.c_str()))
+        {
+            *message = GcAlteredText(d);
+            return gdrError;
+        }
     return gdrOk;
 }
 
@@ -529,8 +536,6 @@ static std::vector<std::pair<std::string, std::string>> GcListHooks(const std::v
     if (dir.empty())
         return hooks;
     std::wstring pat = dir + L"\\*";
-    if (pat.size() >= 240 && pat.compare(0, 4, L"\\\\?\\") != 0)
-        pat = L"\\\\?\\" + pat;
     WIN32_FIND_DATAW fd;
     HANDLE f = FindFirstFileW(GcExact(pat).c_str(), &fd);
     if (f != INVALID_HANDLE_VALUE)
@@ -560,8 +565,7 @@ static bool GcReparseBelow(const std::wstring& base, const std::wstring& rel)
     {
         size_t e = rel.find_first_of(L"\\/", pos);
         cur += L"\\" + rel.substr(pos, e == std::wstring::npos ? std::wstring::npos : e - pos);
-        std::wstring q = cur.size() >= 240 && cur.compare(0, 4, L"\\\\?\\") != 0 ? L"\\\\?\\" + cur : cur;
-        DWORD a = GetFileAttributesW(GcExact(q).c_str());
+        DWORD a = GetFileAttributesW(GcExact(cur).c_str());
         if (a != INVALID_FILE_ATTRIBUTES && (a & FILE_ATTRIBUTE_REPARSE_POINT) != 0)
             return true;
         if (e == std::wstring::npos)
@@ -672,8 +676,7 @@ std::vector<CSalGitTrustFinding> GcTrustScan(const CGcRepoCtx& ctxIn, const CGcR
             std::wstring dir = cur.Top + L"\\" + rel;
             std::string where = cur.Where.empty() ? path : cur.Where + "/" + path;
             std::wstring dotGit = dir + L"\\.git";
-            std::wstring q = dotGit.size() >= 240 && dotGit.compare(0, 4, L"\\\\?\\") != 0 ? L"\\\\?\\" + dotGit : dotGit;
-            if (GetFileAttributesW(GcExact(q).c_str()) == INVALID_FILE_ATTRIBUTES)
+            if (GetFileAttributesW(GcExact(dotGit).c_str()) == INVALID_FILE_ATTRIBUTES)
                 continue; // not initialized: Git does not enter it
             if (GcReparseBelow(cur.Top, rel + L"\\.git"))
             {
@@ -719,8 +722,6 @@ std::vector<CSalGitTrustFinding> GcTrustScan(const CGcRepoCtx& ctxIn, const CGcR
         std::pair<std::wstring, int> d = dirs.back();
         dirs.pop_back();
         std::wstring pat = d.first + L"\\*";
-        if (pat.size() >= 240 && pat.compare(0, 4, L"\\\\?\\") != 0)
-            pat = L"\\\\?\\" + pat;
         WIN32_FIND_DATAW md;
         HANDLE mf = FindFirstFileW(GcExact(pat).c_str(), &md);
         if (mf == INVALID_HANDLE_VALUE)

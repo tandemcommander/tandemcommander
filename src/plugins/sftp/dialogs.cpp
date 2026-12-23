@@ -1377,7 +1377,7 @@ static void BrowseForKey(HWND hwnd)
     char u8file[MAX_PATH];
     WCHAR file[MAX_PATH];
     GetDlgItemTextU8(hwnd, IDE_KEYFILE, u8file, sizeof(u8file));
-    if (SplU8ToW(u8file, file, MAX_PATH) == 0)
+    if (SplU8ToW(u8file, file, MAX_PATH) == 0 || SalPathWin32AltersW(file)) // 545: 'dir.' would open 'dir'
         file[0] = 0;
     OPENFILENAMEW ofn;
     memset(&ofn, 0, sizeof(ofn));
@@ -1387,6 +1387,7 @@ static void BrowseForKey(HWND hwnd)
     ofn.lpstrFile = file;
     ofn.nMaxFile = MAX_PATH;
     ofn.Flags = OFN_FILEMUSTEXIST | OFN_HIDEREADONLY;
+    // plain path: a folder or name Windows reads as another one is not offered (above)
     if (GetOpenFileNameW(&ofn))
         SetDlgItemTextW(hwnd, IDE_KEYFILE, file);
 }

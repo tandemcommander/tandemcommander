@@ -728,11 +728,13 @@ static BOOL SaveAsDialogU8(OPENFILENAME* ofn)
     w.lpfnHook = ofn->lpfnHook;
     w.lpTemplateName = IS_INTRESOURCE(ofn->lpTemplateName) ? (LPCWSTR)ofn->lpTemplateName : NULL;
 
+    // plain path: a folder or name Windows reads as another one is not offered (above)
     BOOL ret = GetSaveFileNameW(&w);
     if (!ret && CommDlgExtendedError() == FNERR_INVALIDFILENAME)
     {
         file[0] = 0;
         w.lpstrInitialDir = NULL;
+        // plain path: no name and no folder is given
         ret = GetSaveFileNameW(&w);
     }
     if (ret)

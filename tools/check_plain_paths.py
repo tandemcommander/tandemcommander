@@ -73,6 +73,7 @@ FUNCTIONS = {
     "SetDllDirectory": None, "AddDllDirectory": None, "PathCanonicalize": None, "PathCchCanonicalize": None,
     "PathCchCanonicalizeEx": None, "_wsystem": None, "_wpopen": None, "_wchdir": None, "_wfullpath": None,
     "SetVirtualHostNameToFolderMapping": None, "CreateCoreWebView2EnvironmentWithOptions": None,
+    "GetOpenFileName": None, "GetSaveFileName": None,
     "SetWorkingDirectory": None, "SHEmptyRecycleBin": None, "SHQueryRecycleBin": None,
 }
 # methods of COM objects: the only listed names looked at after '->' or '.'
@@ -254,6 +255,9 @@ class Judge:
         if temp.search(code):
             code = temp.sub(r"\1", code)
             found = "exact"
+        # changed by a method of its own: what stands behind it is not seen (append only adds behind)
+        if re.search(r"(?<![\w.])(?<!->)%s\s*\.\s*(?:assign|swap|replace|insert|erase)\s*\(" % n, self.code):
+            return None
         # filled through its address or a copy: the check cannot see what it holds
         if re.search(r"(?:\b(?:wcscpy|wcsncpy|lstrcpyW|lstrcpynW|StringCchCopyW|wcscpy_s|swprintf|swprintf_s|_snwprintf|"
                      r"_snwprintf_s|StringCchPrintfW)\s*\(\s*%s\b)|(?:(?<!&)&\s*%s\b(?!\s*(?:\[|->|\.)))" % (n, n), code):
@@ -384,6 +388,8 @@ GOOD = [
     "class A\n{\n    void f()\n    {\n        WCHAR* w = SplU8ToWExtAlloc(p);\n        DeleteFileW(w);\n    }\n};",
 ]
 BAD = [
+    "void f()\n{\n    std::wstring w = GcExact(p);\n    w.assign(q);\n    DeleteFileW(w.c_str());\n}",
+    "void f()\n{\n    if (GetOpenFileNameW(&ofn))\n        x();\n}",
     'void f()\n{\n    FindFirstFileW((p + L"\\\\*").c_str(), &fd);\n}',
     "void f()\n{\n    SalReplaceWithTempW(SplU8ToWExtAlloc(p), t, TRUE, FALSE, &err);\n}",
     "void f()\n{\n    DeleteFileW(p);\n}", "void f()\n{\n    DeleteFile(p);\n}", "void f()\n{\n    ::DeleteFileW(p.c_str());\n}",

@@ -36,7 +36,7 @@ inline DWORD_PTR ZShellInfoU8(const char* path, SHFILEINFOW* shfi, UINT flags)
     }
     else
     {
-        WCHAR* wExact = SplU8ToWExtAlloc(path);
+        WCHAR* wExact = wcschr(wPath, L'\\') != NULL ? SplU8ToWExtAlloc(path) : NULL; // a bare name: only its text
         DWORD attr = wExact != NULL ? GetFileAttributesW(wExact) : INVALID_FILE_ATTRIBUTES;
         free(wExact);
         BOOL dir = attr != INVALID_FILE_ATTRIBUTES && (attr & FILE_ATTRIBUTE_DIRECTORY) != 0;
@@ -150,7 +150,10 @@ public:
         if (flags)
         {
             this->GetFullName(path, ARRAYSIZE(path));
-            DWORD_PTR result = ZShellInfoU8(path[0] != 0 ? path : this->_name, &shfi, flags);
+            // a path that does not fit: by the text of the name only (the name alone would be looked up in the
+            // current folder of the process)
+            DWORD_PTR result = path[0] != 0 ? ZShellInfoU8(path, &shfi, flags)
+                                            : ZShellInfoU8(this->_name, &shfi, flags | SHGFI_USEFILEATTRIBUTES);
 
             if (result != 0)
             {

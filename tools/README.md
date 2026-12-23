@@ -33,6 +33,13 @@
   scripts are listed in `probe_captures.tsv` and their number can only fall. `--images <files or folders>` points out
   pictures whose edges look like a copy of a screen. Tests: `python tools/test_check_probe_captures.py`.
 
+## Paths Given to Windows by the Plug-ins
+- `check_plain_paths.py` runs in every build (feature 545): Windows reads `twin.` and `twin ` as `twin`, so a plug-in
+  that gives a plain path to a Windows file function, the shell or another program can work on another file. A file
+  function takes the exact form (`SplU8ToWExtAlloc`, `SalExactPathWAlloc`), the shell and programs are asked about
+  with `SalPathWin32Alters` first; a plain path that is right carries `// plain path: <reason>`. `--list` prints every
+  place with its judgement, `--self-test` checks the rules, `--help` says how to put a finding right.
+
 ## Managing Dependencies
 - Add or update dependencies with `uv add <package>` and then commit the updated `pyproject.toml` and `uv.lock`.
 - To remove a dependency use `uv remove <package>` followed by `uv sync`.

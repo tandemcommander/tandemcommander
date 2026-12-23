@@ -795,6 +795,12 @@ BOOL CRawEditValDialog::ExportToTempFile()
 
     SG->SalPathAddBackslash(strcpy(TempFile, TempDir), MAX_PATH);
     int tlen = (int)strlen(TempFile);
+    if (tlen > MAX_PATH - 8) // 545: no room for a name (the characters below were written behind the buffer)
+    {
+        SG->RemoveTemporaryDir(TempDir);
+        *TempDir = *TempFile = 0;
+        return Error(IDS_CREATETEMP);
+    }
     TempFile[tlen++] = '_';
     // the value name becomes part of the temp file name; keep it UTF-8 (the
     // paths and the file APIs below are UTF-8/W, plugin interface 104)

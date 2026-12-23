@@ -418,11 +418,13 @@ inline BOOL SplGetFileNameU8(OPENFILENAMEA* ofn, BOOL save)
         w.FlagsEx = ofn->FlagsEx;
 #endif
 
+    // plain path: a folder or name Windows reads as another one is not offered (above)
     BOOL ret = save ? GetSaveFileNameW(&w) : GetOpenFileNameW(&w);
     if (!ret && CommDlgExtendedError() == FNERR_INVALIDFILENAME)
     { // the core's SafeGet*FileName rule: Windows refuses a name like "C:\" or a missing folder
         file[0] = 0;
         w.lpstrInitialDir = NULL;
+        // plain path: no name and no folder is given
         ret = save ? GetSaveFileNameW(&w) : GetOpenFileNameW(&w);
     }
     if (ret)
