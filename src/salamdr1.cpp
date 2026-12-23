@@ -15,6 +15,7 @@
 #include "mainwnd.h"
 #include "updcheck.h" // feature 123
 #include "updinstall.h" // feature 420
+#include "mapi.h" // feature 544
 #include "cfgimport.h" // feature 245
 #include "shellib.h"
 #include "worker.h"
@@ -4912,6 +4913,10 @@ FIND_NEW_SLG_FILE:
                             DiskCache.ClearTEMPIfNeeded(MainWindow->HWindow, MainWindow->GetActivePanelHWND());
                         }
 
+                        // feature 544: message files of Files > Email left by an earlier session
+                        if (DeleteOldMailDrafts())
+                            SetTimer(MainWindow->HWindow, IDT_MAILDRAFTS, 10 * 60 * 1000, NULL);
+
                         if (importCfgFromFileWasSkipped) // pokud jsme preskocili import config.reg nebo jineho .reg souboru (parametr -C)
                         {                                // informujeme usera o nutnosti noveho startu Salama a nechame ho exitnout soft
                             MSGBOXEX_PARAMS params;
@@ -5339,6 +5344,7 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
     TRACE_I("WindowsManager: " << WindowsManager.maxWndCount << " windows, " << WindowsManager.search << " searches, " << WindowsManager.cache << " cached searches.");
 #endif
     //---
+    DeleteOldMailDrafts();       // feature 544
     DestroySafeWaitWindow(TRUE); // povel "terminate" safe-wait-message threadu
     Sleep(1000);                 // nechame vsem threadum viewru cas, aby se ukoncili
     NBWNetAC3Thread.Close(TRUE); // bezici thread nechame zabit (presun do AuxThreads), dalsi akce zablokujeme

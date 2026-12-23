@@ -14,7 +14,8 @@
 
 <h1>Emailing Files</h1>
 
-<p>This command helps you to send files as email attachment.</p>
+<p>This command opens a new message with the selected files attached in your default mail app.
+Nothing is sent until you send the message there.</p>
 
 <h3>To email files:</h3>
 <ol> 
@@ -27,7 +28,15 @@
       toolbar.</td></tr>
  </table></li>
 <li>Choose the Yes button.</li>
+<li>Complete the message in the mail app and send it.</li>
 </ol>
+
+<h3>Which mail app is used</h3>
+<p>The command uses the app chosen for the link type MAILTO in Windows Settings &gt; Apps &gt; Default apps, for
+example Outlook or Thunderbird. The app must be able to open a message with files; a web browser cannot.
+If no app is chosen or it cannot take the files, the program tells you.</p>
+<p>Depending on the mail app, the files are passed to it directly or in a temporary message file, which the program
+deletes after an hour. Files passed in a message file can have at most 150 MB together.</p>
 
 <h4>See Also</h4>
 <p>

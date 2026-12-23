@@ -301,6 +301,14 @@ some operations, working copies are placed in your temporary folder
 program closes. If the program crashes, leftovers can remain; for its working
 folders, the program offers to delete them the next time it starts.
 
+**Files → Email** writes an unsent message with copies of the selected files
+into the folder `TandemCommanderMail` in your temporary folder (32 letters and
+digits and `.eml`) and opens it in your default mail app, unless that app takes
+the files directly (through Simple MAPI). The program deletes such a file once
+it is an hour old: while it runs, when it starts and when it closes. If you do
+not start the program again, the file remains. What the mail app keeps of the
+message is up to that app.
+
 PictView's *Save As* first writes the image into a temporary file in the
 folder you save to (named `pv`, four characters and `.tmp`), which takes the
 chosen name only when it is complete; the wallpaper picture is written the
@@ -546,8 +554,9 @@ you do:
   tandemcommander.org or the project's GitHub pages, except the PictView
   plugin's home page and support address, which belong to a third party,
   pictview.com.
-- **E-mail** — **Files → Email** passes the selected files to your e-mail
-  program; nothing is sent until you send the message there.
+- **E-mail** — **Files → Email** passes the selected files to the default
+  mail app of Windows, in some cases as a temporary message file (see
+  *Temporary files*); nothing is sent until you send the message there.
 - **Git Client** — the plugin runs Git (Git for Windows, installed separately) on your
   computer. Git connects to a repository's remote servers when you fetch, pull, push or clone,
   and Git LFS when you fetch, pull or push large files; they receive what Git and Git LFS send
@@ -678,7 +687,8 @@ it, outside the program's control.
 
 To remove the portable edition and everything it stores, delete its folder
 (and, after a crash, any `TandemCommander-portable-...` folder left in
-`%TEMP%`).
+`%TEMP%`, and the folder `TandemCommanderMail` there, if you used **Files →
+Email**).
 
 ## Installing and uninstalling
 
@@ -723,7 +733,8 @@ entry. It leaves in place:
      copied elsewhere;
    - in your temporary folder (`%TEMP%`), delete leftover files and folders
      whose names start with `SAL`, `PACK` or `MFL` and end with `.tmp`, if
-     there are any, and the folder `TandemGitClient`;
+     there are any, and the folders `TandemGitClient` and
+     `TandemCommanderMail`;
    - in a Git repository you used with the Git Client, its safety snapshots can be removed
      with `git for-each-ref --format="delete %(refname)" refs/tandem/ | git update-ref --stdin`;
      the settings the plugin wrote into your Git configuration at your request (identity,

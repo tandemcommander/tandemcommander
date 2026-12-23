@@ -1800,7 +1800,7 @@ void CFilesWindow::EmailFiles()
                     }
                     if (ret == IDYES)
                     {
-                        SimpleMAPISendMail(mapi); // own thread; handles destruction of the 'mapi' object
+                        SimpleMAPISendMail(HWindow, mapi); // the default mail app (feature 544); handles destruction of the 'mapi' object
                     }
                     else
                         delete mapi;

@@ -1342,7 +1342,14 @@ STRINGTABLE
 
  IDS_EMAILFILES_SUBJECT, "Emailing:"
  IDS_EMAILFILES_BODY, "Your files are attached and ready to send with this message."
- IDS_EMAILFILES_MAPIERROR, "Cannot send mail. No mail program is set up to send mail, MAPI32.DLL was not found."
+ IDS_EMAILFILES_NOAPP, "No default mail app is set in Windows, so the files cannot be attached to a message.\n\nIn Windows Settings > Apps > Default apps, choose a mail app for the link type MAILTO. Then use the command again."
+ IDS_EMAILFILES_PREPARING, "Preparing the message with your files, press the ESC key to cancel..."
+ IDS_EMAILFILES_NOFILES, "The default mail app, %s, does not accept files from other programs.\n\nAttach the files in the mail app yourself, or choose another mail app for the link type MAILTO in Windows Settings > Apps > Default apps."
+ IDS_EMAILFILES_NOTOPENED, "The default mail app, %s, could not be opened with your files.\n\nError: %s\n\nStart the mail app, check that it is set up, and use the command again."
+ IDS_EMAILFILES_MAPIFAILED, "The default mail app, %s, did not create the message with your files. It returned error %u.\n\nStart the mail app, check that it is set up, and use the command again."
+ IDS_EMAILFILES_TOOLARGE, "The files are too large for an email message. All files together can have at most %s.\n\nSelect fewer files or share them in another way."
+ IDS_EMAILFILES_READERR, "The message was not created because a file cannot be read.\n\nFile: %s\nError: %s"
+ IDS_EMAILFILES_WRITEERR, "The message with your files cannot be prepared.\n\nFolder: %s\nError: %s"
 
  IDS_PLUGINSUFFIX, " (Plugin)"
 

@@ -32,6 +32,7 @@
 #include <uxtheme.h>
 #include "zip.h"
 #include "upddlg.h" // feature 123: checking for a new version
+#include "mapi.h"   // feature 544: Files > Email
 #include "cfgimport.h" // feature 245: settings import
 #include "salcfglock.h" // feature 473
 #include "tasklist.h"
@@ -2950,6 +2951,21 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
             _snprintf_s(buf, _TRUNCATE, LoadStrU8(IDS_CFGMIGRATE_FAILED), CfgMigrateNewRoot, SALCFG_LEGACY_ROOT);
             SalMessageBox(HWindow, buf, SALAMANDER_TEXT_VERSION, MB_OK | MB_ICONWARNING);
         }
+        return 0;
+    }
+
+    case WM_USER_MAILFAILED: // feature 544: the default mail app did not create the message
+    {
+        GUITHREADINFO gti;
+        gti.cbSize = sizeof(gti);
+        BOOL busy = !IsWindowEnabled(HWindow) || GetCapture() != NULL ||
+                    (MenuBar != NULL && MenuBar->IsInMenuLoop()) ||
+                    (GetGUIThreadInfo(GetCurrentThreadId(), &gti) &&
+                     (gti.flags & (GUI_INMENUMODE | GUI_POPUPMENUMODE | GUI_SYSTEMMENUMODE | GUI_INMOVESIZE)) != 0);
+        if (busy)
+            SetTimer(HWindow, IDT_MAILFAILED, 1000, NULL);
+        else
+            ShowMailFailures(HWindow);
         return 0;
     }
 
@@ -7202,6 +7218,20 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
         {
             KillTimer(HWindow, IDT_CFGMIGRATE_FAILED);
             PostMessage(HWindow, WM_USER_CFGMIGRATE_FAILED, 0, 0);
+            break;
+        }
+
+        case IDT_MAILFAILED: // feature 544: the message waited for a free main window
+        {
+            KillTimer(HWindow, IDT_MAILFAILED);
+            PostMessage(HWindow, WM_USER_MAILFAILED, 0, 0);
+            break;
+        }
+
+        case IDT_MAILDRAFTS: // feature 544: message files of Files > Email that are old enough
+        {
+            if (!DeleteOldMailDrafts())
+                KillTimer(HWindow, IDT_MAILDRAFTS);
             break;
         }
 

@@ -30,3 +30,49 @@ Backlog item `email-files-subject-heap-overrun`. Newest last.
 | No default app, two candidates | `mailto` = `OpenWith.exe`, ProgId `Undecided` |
 | Edge as the default app | no `.eml` handler: it takes addresses only |
 | A Store app and an ordinary app that registered `.eml` | both listed as "recommended", the first with its app id, the second with its program file |
+
+## speckit-analyze
+
+CRITICAL 0, HIGH 0; 11 of 11 requirements have a task. MEDIUM: constitution II asks for opt-in behaviour changes - another mail program than before may open; it is the
+maintainer's binding decision and the changelog says so. Accepted.
+
+## Translations (stop-rules 2.13, module `salamand`)
+
+- Entries: 8 new strings (`IDS_EMAILFILES_NOAPP`, `_PREPARING`, `_NOFILES`, `_NOTOPENED`, `_MAPIFAILED`, `_TOOLARGE`, `_READERR`, `_WRITEERR`), 1 removed
+  (`_MAPIERROR`), none changed. The new ones have ids of their own, so no old translation is carried to another text.
+- `build_langs.cmd --export-templates --module salamand`; dry run: 8 unique gaps, ~1,086 characters in each of the 8 languages.
+- Real merge `--formality prefer_more --budget 19400`: 10,352 characters. 9 validation failures (kept English): `_NOTOPENED` in all 8 languages and
+  `_MAPIFAILED` in Hungarian - DeepL dropped line breaks or a `%s`. Read back; 26 pins in `translations/ui-overrides.json` with the reasons in `_feature_544`
+  (the failures; de *Meldung* for a mail; hu *törölheti* = delete, *kapcsolatos* = about; cs / sk attach in the app, not to it; one word for the app per
+  language; the wording of "press ESC" and "Folder" as in the module). Second merge: 1,730 characters, every row is a translation.
+- `git diff`: exactly +8 / -1 rows per language, no layout drift. `python -m translate.slt --verify`: 306 files, byte-exact.
+
+## Probe in Windows Sandbox, before / after (`probe/mail544_sbx.ps1` -> `mail544_in.ps1`, page heap on, code page 1250)
+
+Build before = Release of c72f1da87. Two stand-in mail programs: `fakemail.exe` (default app, with or without an own MAPI DLL) and *Fake Other*, the selected
+Simple MAPI client that is **not** the default app - what classic Outlook is on the reported machine.
+
+| Row | Before | After |
+|---|---|---|
+| M-DRAFT 4 files, 3 accented, default app without MAPI | *Fake Other* called, accented names garbled, files not found | the default app gets one message file; *Fake Other* nothing |
+| M-LONG 200-character name + `y.txt`, 10 times | **10 of 10 crash**: `access violation: write`, `CSimpleMAPI::SendMail()` | 10 of 10 good |
+| M-DEEP a file at 268 characters | *Fake Other*, file not found | message file with both |
+| M-READ a locked file | *Fake Other*, no message | message names the file and the error of Windows; no message file left |
+| M-BIG 160 MB | *Fake Other* | "too large ... at most 150 MB" |
+| M-OWNW default app with an own wide DLL that is not the selected client | *Fake Other* | its own DLL, exact names, files found |
+| M-LONGM as M-LONG through the own DLL | **10 of 10 crash** | 10 of 10 good, whole subject |
+| M-FAIL / M-ABORT the app returns 2 / 1 | *Fake Other* | message with the app and the error / nothing |
+| M-OWNA code-page DLL, names it can carry | *Fake Other*, garbled | `MAPISendMail`, exact names |
+| M-OWNAJ code-page DLL, `voilà.txt`, Japanese name | *Fake Other* | message file (the names would not arrive) |
+| M-STUB default app = selected client with `DLLPathEx` | called, accented names garbled, file not found | through `mapi32.dll`, exact names |
+| M-STUBNS the same, another client is selected | *Fake Other* | message file |
+| M-STORE a Store app is the default | *Fake Other* | message file opened in the Store app |
+| M-NOAPP / M-ASK nothing opens `mailto` / Windows would ask | *Fake Other* | "No default mail app is set in Windows" |
+| M-BROWSER Edge is the default | *Fake Other* | "Microsoft Edge does not accept files" |
+| M-EXIT, M-CLEAN, M-LINK | - | kept < 1 h; older ones of exactly our name go, `letter.eml` and `other.txt` stay; nothing written or deleted through a junction |
+
+First run of the new build: M-STUB and M-NOAPP failed through the probe's own set-up, not the program (`DLLPath` = `mapi32.dll` works only together with the
+`MSIComponentID` of an Office installation; with both extra apps removed `mailto` has no app at all instead of "Undecided"). Set-up corrected, M-ASK added, both repeated.
+Classic Outlook itself (the `MSIComponentID` route) stays a person check; the call of `mapi32.dll` is the one the program always made.
+
+`python probe/check_eml.py`: 7 of 7 message files parsed without a defect, names and contents equal to the source files.

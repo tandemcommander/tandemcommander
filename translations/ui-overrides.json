@@ -311,6 +311,13 @@
     }
   },
   "salamand": {
+    "_feature_544": [
+      "The messages of Files > E-mail (default mail app of Windows). IDS_EMAILFILES_NOTOPENED (all languages) and",
+      "_MAPIFAILED (hu) failed the merge's validation: DeepL dropped line breaks or a %s. The others: de 'Meldung' is",
+      "a program message, not a mail (Nachricht); hu 'törölheti' deletes, 'kapcsolatos' = about; cs/sk attach IN the",
+      "app, not to it; one word for the app per language; the ESC wording and the folder word as in the module's",
+      "existing texts; Settings of Windows 11 is 'Gépház' in Hungarian."
+    ],
     "_feature_542": [
       "Names ending with a dot or a space: the new refusal IDS_SHELLNAME_REFUSED and the third reason in",
       "IDS_SHDEL_SETASIDE are translated by hand - the commands are named as in each language's menus, the",
@@ -430,7 +437,11 @@
       "IDS_TREE_VIEW": "Str&om",
       "IDS_TREE_SETROOT": "&Nastavit jako kořen stromu\tCtrl+PgDn",
       "IDS_TREE_SHOWEXCLUDED": "Zo&brazit vyloučené položky ve stromu",
-      "IDS_TREE_UNREADABLE": "Obsah této složky nelze načíst: %s"
+      "IDS_TREE_UNREADABLE": "Obsah této složky nelze načíst: %s",
+      "IDS_EMAILFILES_PREPARING": "Připravuje se zpráva s vašimi soubory, stiskněte ESC pro zrušení...",
+      "IDS_EMAILFILES_NOFILES": "Výchozí poštovní aplikace %s nepřijímá soubory z jiných programů.\\n\\nPřipojte soubory přímo v poštovní aplikaci, nebo vyberte jinou poštovní aplikaci pro typ odkazu MAILTO v Nastavení Windows > Aplikace > Výchozí aplikace.",
+      "IDS_EMAILFILES_NOTOPENED": "Výchozí poštovní aplikaci %s se nepodařilo otevřít s vašimi soubory.\\n\\nChyba: %s\\n\\nSpusťte poštovní aplikaci, zkontrolujte, zda je nastavena, a použijte příkaz znovu.",
+      "IDS_EMAILFILES_NOAPP": "Ve Windows není nastavena žádná výchozí poštovní aplikace, takže soubory nelze připojit ke zprávě.\\n\\nV Nastavení Windows > Aplikace > Výchozí aplikace vyberte poštovní aplikaci pro typ odkazu MAILTO. Potom použijte příkaz znovu."
     },
     "slovak": {
       "IDS_SHDEL_SETASIDE": "Windows nemôže tieto položky presunúť do Koša (ich cesty sú preň príliš dlhé, sú preň príliš veľké, obsahujú názvy, s ktorými si Kôš neporadí, alebo ich disk nemá Kôš):\\n\\n%s\\n\\nChcete ich natrvalo odstrániť? Nie je možné ich obnoviť.",
@@ -497,7 +508,9 @@
       "IDS_TREE_SHOWEXCLUDED": "Zo&braziť vylúčené položky v strome",
       "IDS_TREE_VIEW": "St&rom",
       "IDS_TREE_SETROOT": "&Nastaviť ako koreň stromu\tCtrl+PgDn",
-      "IDS_TREE_UNREADABLE": "Obsah tohto priečinka nemožno načítať: %s"
+      "IDS_TREE_UNREADABLE": "Obsah tohto priečinka nemožno načítať: %s",
+      "IDS_EMAILFILES_NOFILES": "Predvolená e-mailová aplikácia %s neprijíma súbory z iných programov.\\n\\nPriložte súbory priamo v e-mailovej aplikácii alebo vyberte inú e-mailovú aplikáciu pre typ odkazu MAILTO v Nastaveniach Windows > Aplikácie > Predvolené aplikácie.",
+      "IDS_EMAILFILES_NOTOPENED": "Predvolenú e-mailovú aplikáciu %s sa nepodarilo otvoriť s vašimi súbormi.\\n\\nChyba: %s\\n\\nSpustite e-mailovú aplikáciu, skontrolujte, či je nastavená, a príkaz použite znovu."
     },
     "german": {
       "IDS_SHDEL_SETASIDE": "Windows kann diese Elemente nicht in den Papierkorb verschieben (ihre Pfade sind dafür zu lang, sie sind dafür zu groß, sie enthalten Namen, mit denen er nicht umgehen kann, oder ihr Laufwerk hat keinen Papierkorb):\\n\\n%s\\n\\nMöchten Sie sie endgültig löschen? Sie können nicht wiederhergestellt werden.",
@@ -584,7 +597,12 @@
       "IDS_TREE_NEWFILE_IN": "Neuer Dateiname (in %s):",
       "IDS_TREE_CYCLE": "Dieser Link führt zu einem übergeordneten Ordner zurück und wird daher nicht aufgeklappt.",
       "IDS_TREE_SHOWEXCLUDED": "Ausgesch&lossene Elemente im Baum anzeigen",
-      "IDS_TREE_VIEW": "Baum"
+      "IDS_TREE_VIEW": "Baum",
+      "IDS_EMAILFILES_PREPARING": "Die Nachricht mit Ihren Dateien wird vorbereitet, drücken Sie die ESC-Taste zum Abbrechen...",
+      "IDS_EMAILFILES_READERR": "Die Nachricht wurde nicht erstellt, da eine Datei nicht gelesen werden kann.\\n\\nDatei: %s\\nFehler: %s",
+      "IDS_EMAILFILES_MAPIFAILED": "Die Standard-E-Mail-App %s hat die Nachricht mit Ihren Dateien nicht erstellt. Sie hat den Fehler %u zurückgegeben.\\n\\nStarten Sie die E-Mail-App, überprüfen Sie, ob sie eingerichtet ist, und führen Sie den Befehl erneut aus.",
+      "IDS_EMAILFILES_NOAPP": "In Windows ist keine Standard-E-Mail-App festgelegt, daher können die Dateien nicht an eine Nachricht angehängt werden.\\n\\nWählen Sie unter „Windows-Einstellungen > Apps > Standard-Apps“ eine E-Mail-App für den Link-Typ „MAILTO“ aus. Führen Sie den Befehl anschließend erneut aus.",
+      "IDS_EMAILFILES_NOTOPENED": "Die Standard-E-Mail-App %s konnte nicht mit Ihren Dateien geöffnet werden.\\n\\nFehler: %s\\n\\nStarten Sie die E-Mail-App, überprüfen Sie, ob sie eingerichtet ist, und führen Sie den Befehl erneut aus."
     },
     "french": {
       "IDS_SHDEL_SETASIDE": "Windows ne peut pas placer ces éléments dans la Corbeille (leurs chemins d’accès sont trop longs pour celle-ci, ils sont trop volumineux pour celle-ci, ils contiennent des noms qu’elle ne peut pas traiter, ou leur lecteur n’a pas de Corbeille) :\\n\\n%s\\n\\nSouhaitez-vous les supprimer définitivement ? Ils ne pourront pas être restaurés.",
@@ -660,7 +678,9 @@
       "IDS_TREE_SETROOT": "Définir comme &racine de l’arborescence\tCtrl+PgDn",
       "IDS_TREE_UNREADABLE": "Impossible de lire le contenu de ce dossier : %s",
       "#&Options": "&Options",
-      "IDS_FFMENU_OPTIONS": "Op&tions"
+      "IDS_FFMENU_OPTIONS": "Op&tions",
+      "IDS_EMAILFILES_PREPARING": "Préparation du message avec vos fichiers, pour annuler taper la touche ESC...",
+      "IDS_EMAILFILES_NOTOPENED": "L'application de messagerie par défaut, %s, n'a pas pu être ouverte avec vos fichiers.\\n\\nErreur : %s\\n\\nLancez l'application de messagerie, vérifiez qu'elle est correctement configurée, puis réexécutez la commande."
     },
     "dutch": {
       "IDS_UPDATE_HINT_NOTIFYONLY": "Tandem Commander werkt zichzelf op deze computer niet bij. Nieuwe versies worden door de beheerder van de computer geïnstalleerd.",
@@ -727,7 +747,10 @@
       "IDS_TREE_SHOWEXCLUDED": "Uitgesloten &items in boomstructuur weergeven",
       "IDS_TREE_UNREADABLE": "De inhoud van deze map kan niet worden gelezen: %s",
       "IDS_TEXTTOOLONG": "De tekst is te lang. Kunt u deze alstublieft inkorten?",
-      "#&Edit": "B&ewerken"
+      "#&Edit": "B&ewerken",
+      "IDS_EMAILFILES_PREPARING": "Het bericht met uw bestanden wordt voorbereid, druk ESC om te annuleren...",
+      "IDS_EMAILFILES_NOAPP": "Er is geen standaard e-mailapp ingesteld in Windows, waardoor de bestanden niet aan een bericht kunnen worden toegevoegd.\\n\\nKies in Windows-instellingen > Apps > Standaardapps een e-mailapp voor het linktype MAILTO. Gebruik daarna de opdracht opnieuw.",
+      "IDS_EMAILFILES_NOTOPENED": "De standaard e-mailapp, %s, kan niet met uw bestanden worden geopend.\\n\\nFout: %s\\n\\nStart de e-mailapp, controleer of deze is ingesteld en gebruik de opdracht opnieuw."
     },
     "hungarian": {
       "IDS_SHDEL_SETASIDE": "A Windows nem tudja ezeket az elemeket a lomtárba helyezni (az elérési útjuk túl hosszú ahhoz, túl nagyok hozzá, olyan neveket tartalmaznak, amelyeket az nem tud kezelni, vagy a meghajtójukon nincs lomtár):\\n\\n%s\\n\\nVéglegesen törölni szeretné őket? Ezeket nem lehet visszaállítani.",
@@ -795,7 +818,13 @@
       "IDS_TREE_UNREADABLE": "A mappa tartalma nem olvasható be: %s",
       "IDS_MASTERPASSWORD_TOOLONG": "A mester jelszó túl hosszú. Kérjük, adjon meg egy rövidebb jelszót.\\n\\nA jelszó a rendszer kódlapján legfeljebb 127 bájt lehet; egy ékezetes vagy más írásrendszerből származó betű két-négy bájtot foglalhat el.",
       "IDS_MASTERPASSWORD_NOTKEPT": "A mester jelszó olyan betűt tartalmaz, amely nem tárolható a rendszer kódlapján (például egy másik írásrendszer betűje). Ez kérdőjelként vagy hasonló betűként lenne tárolva, és a jelszó gyengébb lenne, mint amilyennek látszik.\\n\\nKérjük, válasszon olyan jelszót, amely más betűket, számokat vagy szimbólumokat tartalmaz.",
-      "IDS_MASTERPASSWORD_WEAKOLD": "Az Ön mester jelszava olyan betűt tartalmaz, amelyet a rendszer kódlapja nem tud tárolni. A helyére kérdőjel vagy hasonló betű került, ezért a jelszó gyengébb, mint amilyennek látszik.\\n\\nKérjük, válasszon új mester jelszót a Konfiguráció > Biztonság menüpontban."
+      "IDS_MASTERPASSWORD_WEAKOLD": "Az Ön mester jelszava olyan betűt tartalmaz, amelyet a rendszer kódlapja nem tud tárolni. A helyére kérdőjel vagy hasonló betű került, ezért a jelszó gyengébb, mint amilyennek látszik.\\n\\nKérjük, válasszon új mester jelszót a Konfiguráció > Biztonság menüpontban.",
+      "IDS_EMAILFILES_PREPARING": "Az üzenet előkészítése a fájljaival, megszakítás ESC gombbal...",
+      "IDS_EMAILFILES_WRITEERR": "Az üzenet a fájljaival nem készíthető elő.\\n\\nMappa: %s\\nHiba: %s",
+      "IDS_EMAILFILES_NOFILES": "Az alapértelmezett e-mail-alkalmazás (%s) nem fogad el fájlokat más programoktól.\\n\\nCsatolja a fájlokat saját maga az e-mail-alkalmazásban, vagy válasszon másik e-mail-alkalmazást a MAILTO linktípushoz a Windows Gépház > Alkalmazások > Alapértelmezett alkalmazások lapján.",
+      "IDS_EMAILFILES_NOAPP": "A Windows rendszerben nincs beállítva alapértelmezett e-mail-alkalmazás, ezért a fájlok nem csatolhatók üzenethez.\\n\\nA Windows Gépház > Alkalmazások > Alapértelmezett alkalmazások lapján válasszon egy e-mail-alkalmazást a MAILTO linktípushoz. Ezután használja újra a parancsot.",
+      "IDS_EMAILFILES_NOTOPENED": "Az alapértelmezett e-mail-alkalmazás (%s) nem nyitható meg a fájljaival.\\n\\nHiba: %s\\n\\nIndítsa el az e-mail-alkalmazást, ellenőrizze, hogy be van-e állítva, és használja újra a parancsot.",
+      "IDS_EMAILFILES_MAPIFAILED": "Az alapértelmezett e-mail-alkalmazás (%s) nem hozta létre az üzenetet a fájljaival. A visszaadott hiba: %u.\\n\\nIndítsa el az e-mail-alkalmazást, ellenőrizze, hogy be van-e állítva, és használja újra a parancsot."
     },
     "romanian": {
       "IDS_UPDATE_HINT_NOTIFYONLY": "Tandem Commander nu se actualizează singur pe acest computer. Versiunile noi sunt instalate de administratorul computerului.",
@@ -849,7 +878,10 @@
       "IDS_TREE_UNREADABLE": "Conținutul acestui folder nu poate fi citit: %s",
       "IDS_MASTERPASSWORD_TOOLONG": "Parola Master este prea lungă. Vă rugăm să introduceți o parolă mai scurtă.\\n\\nParola poate avea cel mult 127 de octeți în pagina de coduri a sistemului; o literă cu accent sau dintr-un alt alfabet poate ocupa între doi și patru dintre aceștia.",
       "IDS_MASTERPASSWORD_NOTKEPT": "Parola Master conține o literă care nu poate fi stocată în pagina de coduri a sistemului (de exemplu, o literă dintr-un alt alfabet). Aceasta ar fi stocată sub forma unui semn de întrebare sau a unei litere similare, iar parola ar fi mai slabă decât pare.\\n\\nVă rugăm să alegeți o parolă care să conțină alte litere, cifre sau simboluri.",
-      "IDS_MASTERPASSWORD_WEAKOLD": "Parola Master conține o literă care nu poate fi stocată în pagina de coduri a sistemului. Aceasta a fost stocată cu un semn de întrebare sau o literă similară în locul ei, astfel încât parola este mai slabă decât pare.\\n\\nVă rugăm să alegeți o nouă Parolă Master în Configurare > Securitate."
+      "IDS_MASTERPASSWORD_WEAKOLD": "Parola Master conține o literă care nu poate fi stocată în pagina de coduri a sistemului. Aceasta a fost stocată cu un semn de întrebare sau o literă similară în locul ei, astfel încât parola este mai slabă decât pare.\\n\\nVă rugăm să alegeți o nouă Parolă Master în Configurare > Securitate.",
+      "IDS_EMAILFILES_PREPARING": "Se pregătește mesajul cu fișierele dvs., apăsați tasta ESC pentru anulare...",
+      "IDS_EMAILFILES_WRITEERR": "Mesajul cu fișierele dvs. nu poate fi pregătit.\\n\\nDirector: %s\\nEroare: %s",
+      "IDS_EMAILFILES_NOTOPENED": "Aplicația de e-mail implicită, %s, nu a putut fi deschisă cu fișierele dvs.\\n\\nEroare: %s\\n\\nPorniți aplicația de e-mail, verificați dacă este configurată și utilizați din nou comanda."
     },
     "russian": {
       "IDS_UPDATE_HINT_NOTIFYONLY": "Tandem Commander не обновляется самостоятельно на этом компьютере. Новые версии устанавливает администратор компьютера."
@@ -921,7 +953,8 @@
       "IDS_TREE_VIEW": "&Árbol",
       "IDS_TREE_SETROOT": "E&stablecer como raíz del árbol\tCtrl+PgDn",
       "IDS_TREE_SHOWEXCLUDED": "Mostrar elementos excluidos e&n el árbol",
-      "IDS_TREE_UNREADABLE": "No se puede leer el contenido de esta carpeta: %s"
+      "IDS_TREE_UNREADABLE": "No se puede leer el contenido de esta carpeta: %s",
+      "IDS_EMAILFILES_NOTOPENED": "La aplicación de correo predeterminada, %s, no se ha podido abrir con sus archivos.\\n\\nError: %s\\n\\nInicie la aplicación de correo, compruebe que está configurada y vuelva a ejecutar el comando."
     },
     "_feature_078": [
       "Panel tabs (feature 078): the term for a tab follows each language's platform",

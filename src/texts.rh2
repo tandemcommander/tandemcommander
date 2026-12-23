@@ -990,7 +990,15 @@
 // sending files through e-mail
 #define IDS_EMAILFILES_SUBJECT        10818
 #define IDS_EMAILFILES_BODY           10819
-#define IDS_EMAILFILES_MAPIERROR      10820
+// feature 544: the default mail app
+#define IDS_EMAILFILES_NOAPP          10838
+#define IDS_EMAILFILES_PREPARING      10816
+#define IDS_EMAILFILES_NOFILES        10817
+#define IDS_EMAILFILES_NOTOPENED      10822
+#define IDS_EMAILFILES_MAPIFAILED     10823
+#define IDS_EMAILFILES_TOOLARGE       10824
+#define IDS_EMAILFILES_READERR        10809
+#define IDS_EMAILFILES_WRITEERR       10837
 
 // Find Files/Ignore Directory: Reset confirmation
 #define IDS_FINDIGNORE_RESET          10821

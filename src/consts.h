@@ -1466,6 +1466,10 @@ struct COpenViewerData
 // the drag source - Explorer - until it is closed)
 #define WM_USER_DROPTOOLONG WM_APP + 431 // [0, 0]
 
+// feature 544: the default mail app reported that it did not create the message; shown when the main
+// window is free (ShowMailFailures in mapi.cpp)
+#define WM_USER_MAILFAILED WM_APP + 432 // [0, 0]
+
 // states for Shift+F1 help mode
 #define HELP_INACTIVE 0 // not in Shift+F1 help mode (must be 0)
 #define HELP_ACTIVE 1   // in Shift+F1 help mode (non-zero)
@@ -2091,6 +2095,8 @@ DWORD CfgSkillLevelToMenu(BYTE cfgSkillLevel);
 #define IDT_TREEPROBE 960         // feature 454: the next slice of looking into collapsed folders of a tree (panel)
 #define IDT_TREEPROBE_EMPTY 961   // feature 454: the tree's folders answered "empty" are looked at again (panel)
 #define IDT_CFGREADONLY 962       // feature 473: retry showing the "settings will not be saved" message (main window)
+#define IDT_MAILFAILED 964        // feature 544: retry showing a failure of the mail app (main window)
+#define IDT_MAILDRAFTS 965        // feature 544: delete the old message files of Files > Email (main window)
 #define IDT_VIEWERCLOSEPENDING 963 // feature 515: a pending close of the internal viewer ends its own boxes and menus (viewer)
 
 // Feature 428: the key the configuration root (SALAMANDER_ROOT_REG, SalamanderConfigurationRoots)

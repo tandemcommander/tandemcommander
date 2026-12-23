@@ -21,6 +21,7 @@ if (-not $Repo -or -not (Test-Path (Join-Path $Repo 'tools\regression\native.cs'
 $wsbExe = (Get-Command wsb.exe).Source
 [void][IO.Directory]::CreateDirectory($Out); $Out = (Resolve-Path -LiteralPath $Out).Path
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot $In) -Destination $Out -Force
+Copy-Item -Path (Join-Path $Repo 'tools\probe_capture.*') -Destination $Out -Force
 function Say([string]$s) { $l = ('{0} {1}' -f (Get-Date -Format 'HH:mm:ss'), $s); Write-Output $l; Add-Content -LiteralPath (Join-Path $Out 'host.log') -Value $l -Encoding UTF8 }
 function Wsb([string[]]$A) { $ErrorActionPreference = 'Continue'; $r = & $wsbExe @A 2>&1; return (($r | ForEach-Object { "$_" }) -join "`n").Trim() }
 if ((Wsb @('list', '--raw')) -match '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-') { Say 'REFUSED: a Windows Sandbox already runs'; exit 102 }
