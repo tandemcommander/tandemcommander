@@ -24,7 +24,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 
 | Area | Features |
 |------|----------|
-| Build, signing, installer, winget, CI | 002, 050, 072, 077, 080, 091, 428, 441, 443, 447, 456, 496 |
+| Build, signing, installer, winget, CI | 002, 050, 072, 077, 080, 091, 428, 441, 443, 447, 456, 496, 535 |
 | Backlog and project tooling | 242, 243, 247, 265, 342, 344, 371, 411, 412, 414, 415, 419, 426, 429, 435, 437, 438, 439, 470 |
 | Releases and pre-release reviews | 056, 068, 243, 343, 533 |
 | Translations (pipeline, policy, pins) | 038, 039, 055, 409, 462 (Git terminology, access-key clashes), 517 (popup and string identity, menu check); string additions in 084, 101, 106, 123, 420, 421 |
@@ -10084,3 +10084,18 @@ a few early ones are out of sequence).
     the switched-off languages, pinned there too.
   - From backlog item `enterprise-decide-update-defaults-and-support-window`. Probes `downgrade534_probe.ps1` (a silent downgrade went through
     -> 0 FAIL), `notify534_probe.ps1` 25 PASS; one refute-first review, no MUST (the probe on `main`: 10 FAIL).
+- 535-ci-release-checks: **nothing checked a change on the server** (the workflow ran for pull requests only, had never run, and would have
+  failed on each: Win32 does not compile, x64 stopped at 78 warnings) - now every push to `main` and every pull request runs `build.cmd` +
+  `saltests` and `build.cmd full release`; the release text carries the SHA-256 of both files (`release.py body`); the certificate renewal
+  has dates (`backlog/RELEASE.md` *Standing dates*).
+  - `build.cmd` is the one list of guards; the workflow repeats none. Actions are pinned by commit, `tools/check_workflow_pins.py` (every
+    build) refuses a tag, a branch or a checkout that keeps the token; `.github/dependabot.yml` proposes newer commits.
+  - Traps: a runner's `TEMP` is an 8.3 path - `saltests` failed 7 checks there and now uses the long form; "this is linear" checks measure
+    processor time (`ThreadCpuMs`), never the wall clock; an incremental build in a clone below `%TEMP%` does not see a changed `.inc`;
+    started from PowerShell 7, Windows PowerShell 5.1 inherits `PSModulePath` and reads no signature or certificate (`build.cmd`,
+    `build_setup.cmd`, `release.py`, `dist_summary.py` clear it).
+  - AppLocker / App Control publisher values measured on 0.6.1: `architecture/13-enterprise-readiness.md` §9.1. The AppLocker publisher holds
+    no CN. Revocation never reaches installed copies: a stolen key is disowned only by a version without its thumbprint.
+  - Limits: the workflow has not run on GitHub yet (release checklist); no attestation, no `/Brepro` (`builds-not-bit-reproducible`).
+  - From backlog item `ci-builds-only-debug-and-runs-none-of-the-build-checks`. Probe `run_workflow.py` runs the workflow's own steps in new
+    clones: 0 of 2 legs -> 2 of 2; three negative controls fail as they should; three reviews (MUST: the 8.3 `TEMP`, the wall-clock bounds).

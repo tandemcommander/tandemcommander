@@ -93,3 +93,13 @@ variants of the paths some tests make).
 - N1: `RELEASE.md` and `release.py` still called the tracked notes the published text. Corrected.
 - N2: `{? uses` and `persist-credentials` as the text of another value passed the pin check. Refused, with tests.
 - N3 (container images: none used, not asked) and N4 (what only the first real run shows) stay; N4 is a line of the release checklist.
+
+**Review 3** (of 709ac45f8) - 0 MUST, 0 SHOULD, 6 NOTE, the highest of severity 2; nothing changed since review 1 could be refuted:
+
+- N1 one place of the release skill still calls the tracked notes the published text; N2 the bound of the numbered-names check is only about
+  1.5 times below a slow version (88 s); N3 a comment names the old bound; N4 contrived YAML passes the pin check; N6 "eight records" in
+  `RELEASE.md`. By the maintainer's rule for a round of severity 1 - 3 only, not fixed here: item `small-leftovers-of-review-535`.
+- N5: refused although harmless (for example a script line beginning with `? `); none in the tree, on the safe side, left.
+
+**Final runs of the workflow's steps at 709ac45f8** (new clones, 8.3 `TEMP`, no vcpkg, both at the same time): Debug - `build.cmd` exit 0,
+`saltests` 776578 checks, 0 failed; Release - `build.cmd full release` exit 0, 21 plug-ins, 198 language modules, runtime closure OK.
