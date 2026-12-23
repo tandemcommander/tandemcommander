@@ -396,7 +396,7 @@ CSharesDialog::CreateImageList()
     HIMAGELIST himl = ImageList_Create(16, 16, GetImageListColorFlags() | ILC_MASK, 2, 0);
     //  ImageList_SetBkColor(himl, ThemeSysColor(COLOR_WINDOW)); // make transparent icons work under XP
 
-    HICON hIcon = SalLoadImage(4, 4, IconSizes[ICONSIZE_16], IconSizes[ICONSIZE_16], IconLRFlags); // symbolsDirectory
+    HICON hIcon = SalLoadImage(4, 4, GetIconSizeForSystemDPI(ICONSIZE_16), GetIconSizeForSystemDPI(ICONSIZE_16), IconLRFlags); // symbolsDirectory
     if (hIcon != NULL)
     {
         ImageList_ReplaceIcon(himl, -1, hIcon);
@@ -427,7 +427,7 @@ void CSharesDialog::InitColumns()
     }
     ListView_SetColumnWidth(HListView, 0, LVSCW_AUTOSIZE_USEHEADER);
     int width = ListView_GetColumnWidth(HListView, 0);
-    int scrollW = GetSystemMetrics(SM_CXHSCROLL);
+    int scrollW = SalDpiMetric(SM_CXHSCROLL);
     ListView_SetColumnWidth(HListView, 0, width + 15 + scrollW);
     ListView_SetColumnWidth(HListView, 1, width * 3);
     ListView_SetColumnWidth(HListView, 2, LVSCW_AUTOSIZE_USEHEADER); // the rest
@@ -885,7 +885,7 @@ CDisconnectDialog::CreateImageList()
     //  ImageList_SetBkColor(himl, ThemeSysColor(COLOR_WINDOW)); // make transparent icons work under XP
 
     // CONNECTION_ICON_NETWORK
-    HICON hIcon = SalLoadImage(33, 10, IconSizes[ICONSIZE_16], IconSizes[ICONSIZE_16], IconLRFlags); // accessible network drive
+    HICON hIcon = SalLoadImage(33, 10, GetIconSizeForSystemDPI(ICONSIZE_16), GetIconSizeForSystemDPI(ICONSIZE_16), IconLRFlags); // accessible network drive
     if (hIcon != NULL)
     {
         ImageList_ReplaceIcon(himl, -1, hIcon);
@@ -895,14 +895,14 @@ CDisconnectDialog::CreateImageList()
         TRACE_E("Icon was not found!");
 
     // CONNECTION_ICON_PLUGIN
-    hIcon = CreatePluginSetDefaultIcon(TRUE, IconSizes[ICONSIZE_16]); // feature 417: Fluent 2's default
+    hIcon = CreatePluginSetDefaultIcon(TRUE, GetIconSizeForSystemDPI(ICONSIZE_16)); // feature 417: Fluent 2's default
     if (hIcon == NULL)
-        hIcon = SalLoadIcon(HInstance, IDI_PLUGINFS, IconSizes[ICONSIZE_16]);
+        hIcon = SalLoadIcon(HInstance, IDI_PLUGINFS, GetIconSizeForSystemDPI(ICONSIZE_16));
     ImageList_ReplaceIcon(himl, -1, hIcon);
     HANDLES(DestroyIcon(hIcon));
 
     // CONNECTION_ICON_ACCESSIBLE
-    hIcon = SalLoadImage(33, 10, IconSizes[ICONSIZE_16], IconSizes[ICONSIZE_16], IconLRFlags); // accessible network drive
+    hIcon = SalLoadImage(33, 10, GetIconSizeForSystemDPI(ICONSIZE_16), GetIconSizeForSystemDPI(ICONSIZE_16), IconLRFlags); // accessible network drive
     if (hIcon != NULL)
     {
         ImageList_ReplaceIcon(himl, -1, hIcon);
@@ -912,7 +912,7 @@ CDisconnectDialog::CreateImageList()
         TRACE_E("Icon was not found!");
 
     // CONNECTION_ICON_INACCESSIBLE
-    hIcon = SalLoadImage(31, 11, IconSizes[ICONSIZE_16], IconSizes[ICONSIZE_16], IconLRFlags); // non-accessible network drive
+    hIcon = SalLoadImage(31, 11, GetIconSizeForSystemDPI(ICONSIZE_16), GetIconSizeForSystemDPI(ICONSIZE_16), IconLRFlags); // non-accessible network drive
     if (hIcon != NULL)
     {
         ImageList_ReplaceIcon(himl, -1, hIcon);
@@ -941,7 +941,7 @@ void CDisconnectDialog::InitColumns()
     }
     ListView_SetColumnWidth(HListView, 0, LVSCW_AUTOSIZE_USEHEADER);
     int width = ListView_GetColumnWidth(HListView, 0);
-    int scrollW = GetSystemMetrics(SM_CXHSCROLL);
+    int scrollW = SalDpiMetric(SM_CXHSCROLL);
     ListView_SetColumnWidth(HListView, 0, width + 15 + scrollW);
     ListView_SetColumnWidth(HListView, 1, LVSCW_AUTOSIZE_USEHEADER); // the rest
     ListView_SetColumnWidth(HListView, 0, width + 15);               // space for the scrollbar
@@ -1060,7 +1060,7 @@ void CDisconnectDialog::EnumConnections()
                 if (fs->GetChangeDriveOrDisconnectItem(fs->GetPluginFSName(), txt, icon, destroyIcon))
                 {
                     // feature 417: a shipped plug-in's Fluent 2 icon instead of the one it hands over
-                    HICON setIcon = CreatePluginSetIcon(fs->GetDLLName(), IconSizes[ICONSIZE_16], FALSE, TRUE);
+                    HICON setIcon = CreatePluginSetIcon(fs->GetDLLName(), GetIconSizeForSystemDPI(ICONSIZE_16), FALSE, TRUE);
                     if (setIcon != NULL)
                     {
                         if (destroyIcon && icon != NULL)
@@ -1152,7 +1152,7 @@ void CDisconnectDialog::EnumConnections()
 
                         BOOL destroyIcon = FALSE;
                         // feature 417: a shipped plug-in's Fluent 2 icon (not for Folders / DemoPlug: their icon is their current folder's / root's)
-                        HICON icon = CreatePluginSetIcon(fs->GetDLLName(), IconSizes[ICONSIZE_16], FALSE, TRUE);
+                        HICON icon = CreatePluginSetIcon(fs->GetDLLName(), GetIconSizeForSystemDPI(ICONSIZE_16), FALSE, TRUE);
                         if (icon != NULL)
                             destroyIcon = TRUE;
                         else

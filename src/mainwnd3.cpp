@@ -1657,6 +1657,129 @@ BOOL CMainWindow::SHChangeNotifyRelease()
 typedef WINSHELLAPI BOOL(WINAPI* FT_FileIconInit)(
     BOOL bFullInit);
 
+void CMainWindow::RebuildForDpi(int dpi)
+{
+    CALL_STACK_MESSAGE2("CMainWindow::RebuildForDpi(%d)", dpi);
+
+    BOOL canDraw[2] = {FALSE, FALSE};
+    CFilesWindow* panels[2] = {LeftPanel, RightPanel};
+    for (int i = 0; i < 2; i++)
+    {
+        if (panels[i] != NULL)
+        {
+            // the icon reader works with IconSizes and the lists replaced here
+            panels[i]->SleepIconCacheThread();
+            canDraw[i] = panels[i]->CanDrawItems;
+            panels[i]->CanDrawItems = FALSE;
+            panels[i]->IconCache->Destroy();
+        }
+    }
+
+    SystemDPI = dpi;
+    CreatePanelFont();
+    ColorsChanged(TRUE, FALSE, LeftPanel != NULL && RightPanel != NULL, TRUE); // sets IconSizes
+
+    Associations.Destroy(); // also its image lists: they are made for one icon size
+    Associations.ReadAssociations(FALSE);
+
+    for (int i = 0; i < 2; i++)
+    {
+        if (panels[i] != NULL)
+        {
+            panels[i]->RefreshSimplePluginIcons();
+            panels[i]->CanDrawItems = canDraw[i];
+        }
+    }
+}
+
+void CMainWindow::OnDpiChanged(int dpi, const RECT* place)
+{
+    CALL_STACK_MESSAGE2("CMainWindow::OnDpiChanged(%d, )", dpi);
+
+    int from = SystemDPI;
+    if (dpi != from)
+    {
+        RebuildForDpi(dpi);
+
+        // widths the user chose; before the window is moved, which may bring another DPI and this call again
+        ViewTemplates.ScaleColumns(from, dpi);
+        LeftPanel->ReloadColumnWidths();
+        RightPanel->ReloadColumnWidths();
+        ScaleBandWidths(from, dpi);
+        REBARBANDINFO rbbi;
+        rbbi.cbSize = sizeof(REBARBANDINFO);
+        rbbi.fMask = RBBIM_SIZE;
+        for (int i = (int)SendMessage(HTopRebar, RB_GETBANDCOUNT, 0, 0) - 1; i >= 0; i--)
+        {
+            if (SendMessage(HTopRebar, RB_GETBANDINFO, i, (LPARAM)&rbbi))
+            {
+                rbbi.cx = SalDpiScaleLength(rbbi.cx, from, dpi);
+                SendMessage(HTopRebar, RB_SETBANDINFO, i, (LPARAM)&rbbi);
+            }
+        }
+    }
+
+    if (place != NULL)
+    {
+        SetWindowPos(HWindow, NULL, place->left, place->top, place->right - place->left,
+                     place->bottom - place->top, SWP_NOZORDER | SWP_NOACTIVATE);
+    }
+    if (dpi != SystemDPI || dpi == from) // the new place brought another DPI (its own message did the work), or nothing changed
+        return;
+
+    SetFont();
+    SetEnvFont(TRUE);
+
+    // the heights the bars need now
+    int count = (int)SendMessage(HTopRebar, RB_GETBANDCOUNT, 0, 0);
+    for (int i = 0; i < count; i++)
+    {
+        REBARBANDINFO rbbi;
+        rbbi.cbSize = sizeof(REBARBANDINFO);
+        rbbi.fMask = RBBIM_ID | RBBIM_CHILDSIZE;
+        if (!SendMessage(HTopRebar, RB_GETBANDINFO, i, (LPARAM)&rbbi))
+            continue;
+        switch (rbbi.wID)
+        {
+        case BANDID_MENU:
+            rbbi.cyMinChild = MenuBar->GetNeededHeight();
+            break;
+        case BANDID_TOPTOOLBAR:
+            rbbi.cyMinChild = TopToolBar->GetNeededHeight();
+            break;
+        case BANDID_PLUGINSBAR:
+            rbbi.cyMinChild = PluginsBar->GetNeededHeight();
+            break;
+        case BANDID_UMTOOLBAR:
+            rbbi.cyMinChild = UMToolBar->GetNeededHeight();
+            break;
+        case BANDID_HPTOOLBAR:
+            rbbi.cyMinChild = HPToolBar->GetNeededHeight();
+            break;
+        case BANDID_DRIVEBAR:
+        case BANDID_DRIVEBAR2:
+            rbbi.cyMinChild = DriveBar->GetNeededHeight();
+            break;
+        }
+        rbbi.fMask = RBBIM_CHILDSIZE;
+        SendMessage(HTopRebar, RB_SETBANDINFO, i, (LPARAM)&rbbi);
+    }
+
+    if (!IsIconic(HWindow))
+    {
+        // the children lay themselves out only when their size changes; the size of the window itself is
+        // left alone - it could carry the window over to the other monitor again
+        RECT r;
+        GetClientRect(HWindow, &r);
+        SendMessage(HWindow, WM_SIZE, IsZoomed(HWindow) ? SIZE_MAXIMIZED : SIZE_RESTORED, MAKELPARAM(r.right + 1, r.bottom + 1));
+        SendMessage(HWindow, WM_SIZE, IsZoomed(HWindow) ? SIZE_MAXIMIZED : SIZE_RESTORED, MAKELPARAM(r.right, r.bottom));
+    }
+    LeftPanel->RefreshListBox(-1, -1, LeftPanel->FocusedIndex, FALSE, FALSE);
+    RightPanel->RefreshListBox(-1, -1, RightPanel->FocusedIndex, FALSE, FALSE);
+
+    Plugins.Event(PLUGINEVENT_SETTINGCHANGE, 0); // the fonts changed
+}
+
 BOOL CMainWindow::OnAssociationsChangedNotification(BOOL showWaitWnd)
 {
     // tweak the icon size
@@ -1823,6 +1946,10 @@ CMainWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     {
     case WM_CREATE:
     {
+        // feature 536: the graphics were made for the primary monitor; the window may open on another one
+        if (SalDpiOfWindow(HWindow) != SystemDPI)
+            RebuildForDpi(SalDpiOfWindow(HWindow));
+
         SHChangeNotifyInitialize(); // request receiving Shell Notifications
 
         SetTimer(HWindow, IDT_ADDNEWMODULES, 15000, NULL); // timer after 15 seconds for AddNewlyLoadedModulesToGlobalModulesStore()
@@ -2088,6 +2215,13 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
 
         // the color depth may have changed - rebuild image lists to obtain new icons
         ColorsChanged(TRUE, FALSE, TRUE); // rebuild everything; we have enough time
+        return 0;
+    }
+
+    case WM_DPICHANGED: // feature 536
+    {
+        if (Created && LeftPanel != NULL && RightPanel != NULL)
+            OnDpiChanged(HIWORD(wParam), (const RECT*)lParam);
         return 0;
     }
 

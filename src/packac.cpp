@@ -87,6 +87,9 @@ CPackACDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         PostMessage(GetDlgItem(HWindow, IDOK), BM_SETSTYLE, BS_PUSHBUTTON, TRUE);
         // the Start button becomes the default push button
         PostMessage(HWindow, DM_SETDEFID, IDB_ACSTOP, NULL);
+        // feature 536: this dialog lays out its own controls
+        Dpi = SalDpiOfWindow(HWindow);
+        SalDpiOwnDialogScaling(HWindow);
         // load parameters for window layout
         GetLayoutParams();
         // layout the window
@@ -258,6 +261,20 @@ CPackACDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     {
         LayoutControls();
         break;
+    }
+    case WM_DPICHANGED: // feature 536
+    {
+        int from = Dpi;
+        if (from == 0)
+            break;
+        Dpi = LOWORD(wParam);
+        SalDpiScaleDialog(HWindow, from, Dpi, &DpiFonts);
+        SalDpiScaleLengths(from, Dpi, {&MinDlgW, &MinDlgH, &HMargin, &VMargin, &ButtonW1, &ButtonW2, &ButtonW3, &ButtonW4, &ButtonW5, &ButtonMargin, &ButtonH, &StatusHeight, &CheckH, &ListY});
+        const RECT* s = (const RECT*)lParam;
+        SetWindowPos(HWindow, NULL, s->left, s->top, s->right - s->left, s->bottom - s->top, SWP_NOZORDER | SWP_NOACTIVATE);
+        LayoutControls();
+        RedrawWindow(HWindow, NULL, NULL, RDW_INVALIDATE | RDW_ERASE | RDW_FRAME | RDW_ALLCHILDREN);
+        return TRUE;
     }
     case WM_GETMINMAXINFO:
     {
@@ -1738,7 +1755,7 @@ void CPackACListView::SetColumnWidth()
     // subtract the scrollbar
     DWORD style = (DWORD)GetWindowLongPtr(HWindow, GWL_STYLE);
     if (!(style & WS_VSCROLL))
-        cx -= GetSystemMetrics(SM_CXHSCROLL);
+        cx -= SalDpiMetric(SM_CXHSCROLL);
     // and set the width of the variable column (fullname)
     ListView_SetColumnWidth(HWindow, 0, cx);
 }

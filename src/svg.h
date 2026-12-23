@@ -95,8 +95,9 @@ protected:
 //HBITMAP HArrowRight = NULL;
 //SIZE ArrowRightSize = { 0 };
 
-extern CSVGSprite SVGArrowRight;
-extern CSVGSprite SVGArrowRightSmall;
-extern CSVGSprite SVGArrowMore;
-extern CSVGSprite SVGArrowLess;
-extern CSVGSprite SVGArrowDropDown;
+// feature 536: the sprites belong to the graphics set of the calling thread's DPI (saldpi.h)
+#define SVGArrowRight (SalDpiGfx()->Sprites[sdsArrowRight])
+#define SVGArrowRightSmall (SalDpiGfx()->Sprites[sdsArrowRightSmall])
+#define SVGArrowMore (SalDpiGfx()->Sprites[sdsArrowMore])
+#define SVGArrowLess (SalDpiGfx()->Sprites[sdsArrowLess])
+#define SVGArrowDropDown (SalDpiGfx()->Sprites[sdsArrowDropDown])

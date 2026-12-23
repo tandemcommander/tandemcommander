@@ -783,6 +783,10 @@ CViewerWindow::WindowProcBody(UINT uMsg, WPARAM wParam, LPARAM lParam)
     {
         ViewerWindowQueue.Add(new CWindowQueueItem(HWindow));
 
+        // feature 536: the font was made by the thread that opens the viewer, for the scaling of its window
+        SalDpiSetThreadDpi(SalDpiOfWindow(HWindow));
+        SetViewerFont();
+
         FindDialog.SetParent(HWindow);
         EraseBkgnd = TRUE;
         if (FileName != NULL)
@@ -980,6 +984,18 @@ CViewerWindow::WindowProcBody(UINT uMsg, WPARAM wParam, LPARAM lParam)
             inThemeChanged = FALSE;
         }
         break; // DefWindowProc must still see WM_THEMECHANGED
+    }
+
+    case WM_DPICHANGED: // feature 536 (the dark menu was measured again in ViewerMenuHandleMessage)
+    {
+        SalDpiSetThreadDpi(HIWORD(wParam));
+        SetViewerFont();
+        const RECT* place = (const RECT*)lParam;
+        SetWindowPos(HWindow, NULL, place->left, place->top, place->right - place->left,
+                     place->bottom - place->top, SWP_NOZORDER | SWP_NOACTIVATE);
+        InvalidateRect(HWindow, NULL, TRUE);
+        ConfigHasChanged(); // the characters have another size also when the window's size stayed
+        return 0;
     }
 
     case WM_USER_CFGCHANGED:

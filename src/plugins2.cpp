@@ -1193,11 +1193,11 @@ BOOL CPlugins::AddItemsToChangeDrvMenu(CDrivesList* drvList, int& currentFSIndex
             if (drv.DriveText == NULL)
                 return FALSE;
             // feature 417: a shipped plug-in's Fluent 2 icon (Folders included: this is its identity)
-            HICON hSetIcon = CreatePluginSetIcon(p->DLLName, IconSizes[ICONSIZE_16], FALSE, FALSE);
+            HICON hSetIcon = CreatePluginSetIcon(p->DLLName, GetIconSizeForSystemDPI(ICONSIZE_16), FALSE, FALSE);
             if (hSetIcon != NULL)
             {
                 drv.HIcon = hSetIcon;
-                drv.HGrayIcon = getGrayIcons ? CreatePluginSetIcon(p->DLLName, IconSizes[ICONSIZE_16], TRUE, FALSE) : NULL;
+                drv.HGrayIcon = getGrayIcons ? CreatePluginSetIcon(p->DLLName, GetIconSizeForSystemDPI(ICONSIZE_16), TRUE, FALSE) : NULL;
                 drv.DestroyIcon = TRUE;
             }
             else if (p->PluginIcons != NULL && p->ChDrvMenuFSItemIconIndex != -1)
@@ -1211,9 +1211,9 @@ BOOL CPlugins::AddItemsToChangeDrvMenu(CDrivesList* drvList, int& currentFSIndex
             }
             else
             {
-                drv.HIcon = CreatePluginSetDefaultIcon(TRUE, IconSizes[ICONSIZE_16]); // feature 417: Fluent 2's default
+                drv.HIcon = CreatePluginSetDefaultIcon(TRUE, GetIconSizeForSystemDPI(ICONSIZE_16)); // feature 417: Fluent 2's default
                 if (drv.HIcon == NULL)
-                    drv.HIcon = SalLoadIcon(HInstance, IDI_PLUGINFS, IconSizes[ICONSIZE_16]);
+                    drv.HIcon = SalLoadIcon(HInstance, IDI_PLUGINFS, GetIconSizeForSystemDPI(ICONSIZE_16));
                 drv.HGrayIcon = NULL;
                 drv.DestroyIcon = TRUE;
             }

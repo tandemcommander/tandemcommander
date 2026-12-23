@@ -103,8 +103,7 @@ BOOL CMenuSharedResources::Create(HWND hParent, int width, int height)
 
     // generate a copy and a bold version from the menu font
     NONCLIENTMETRICS ncm;
-    ncm.cbSize = sizeof(ncm);
-    SystemParametersInfo(SPI_GETNONCLIENTMETRICS, ncm.cbSize, &ncm, 0);
+    SalDpiGetNonClientMetrics(&ncm); // feature 536
 
     LOGFONT* lf = &ncm.lfMenuFont;
     HNormalFont = HANDLES(CreateFontIndirect(lf));

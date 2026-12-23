@@ -1184,10 +1184,11 @@ BOOL ViewFileInt(HWND parent, const char* name, BOOL altView, DWORD handlerID, B
                 PROCESS_INFORMATION pi;
                 memset(&si, 0, sizeof(STARTUPINFO));
                 si.cb = sizeof(STARTUPINFO);
-                si.dwX = place.rcNormalPosition.left;
-                si.dwY = place.rcNormalPosition.top;
-                si.dwXSize = place.rcNormalPosition.right - place.rcNormalPosition.left;
-                si.dwYSize = place.rcNormalPosition.bottom - place.rcNormalPosition.top;
+                RECT r = SalDpiRectToSystem(place.rcNormalPosition); // feature 536: as before for other programs
+                si.dwX = r.left;
+                si.dwY = r.top;
+                si.dwXSize = r.right - r.left;
+                si.dwYSize = r.bottom - r.top;
                 si.dwFlags |= STARTF_USEPOSITION | STARTF_USESIZE |
                               STARTF_USESHOWWINDOW;
                 si.wShowWindow = SW_SHOWNORMAL;
@@ -1290,9 +1291,8 @@ BOOL ViewFileInt(HWND parent, const char* name, BOOL altView, DWORD handlerID, B
             CPluginData* plugin = Plugins.Get(-viewer->ViewerType - 1);
             if (plugin != NULL && plugin->SupportViewer)
             {
-                if (plugin->ViewFile(name, place.rcNormalPosition.left, place.rcNormalPosition.top,
-                                     place.rcNormalPosition.right - place.rcNormalPosition.left,
-                                     place.rcNormalPosition.bottom - place.rcNormalPosition.top,
+                RECT r = SalDpiRectToSystem(place.rcNormalPosition); // feature 536: plug-in threads are system aware
+                if (plugin->ViewFile(name, r.left, r.top, r.right - r.left, r.bottom - r.top,
                                      place.showCmd, Configuration.AlwaysOnTop,
                                      returnLock, &lockAux, &lockOwnerAux,
                                      enumFileNamesSourceUID, enumFileNamesLastFileIndex))
@@ -1535,10 +1535,11 @@ void CFilesWindow::EditFile(char* name, DWORD handlerID)
             PROCESS_INFORMATION pi;
             memset(&si, 0, sizeof(STARTUPINFO));
             si.cb = sizeof(STARTUPINFO);
-            si.dwX = place.rcNormalPosition.left;
-            si.dwY = place.rcNormalPosition.top;
-            si.dwXSize = place.rcNormalPosition.right - place.rcNormalPosition.left;
-            si.dwYSize = place.rcNormalPosition.bottom - place.rcNormalPosition.top;
+            RECT r = SalDpiRectToSystem(place.rcNormalPosition); // feature 536: as before for other programs
+            si.dwX = r.left;
+            si.dwY = r.top;
+            si.dwXSize = r.right - r.left;
+            si.dwYSize = r.bottom - r.top;
             si.dwFlags |= STARTF_USEPOSITION | STARTF_USESIZE |
                           STARTF_USESHOWWINDOW;
             si.wShowWindow = SW_SHOWNORMAL;

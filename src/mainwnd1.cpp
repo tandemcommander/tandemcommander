@@ -954,6 +954,28 @@ void CMainWindow::RebuildRebarBands()
     LockWindowUpdate(NULL);
 }
 
+void CBandWidths::Take(int from, int to)
+{
+    MenuWidth = SalDpiScaleLength(Configuration.MenuWidth, from, to);
+    TopToolbarWidth = SalDpiScaleLength(Configuration.TopToolbarWidth, from, to);
+    PluginsBarWidth = SalDpiScaleLength(Configuration.PluginsBarWidth, from, to);
+    UserMenuToolbarWidth = SalDpiScaleLength(Configuration.UserMenuToolbarWidth, from, to);
+    HotPathsBarWidth = SalDpiScaleLength(Configuration.HotPathsBarWidth, from, to);
+    DriveBarWidth = SalDpiScaleLength(Configuration.DriveBarWidth, from, to);
+}
+
+void ScaleBandWidths(int from, int to)
+{
+    CBandWidths bands;
+    bands.Take(from, to);
+    Configuration.MenuWidth = bands.MenuWidth;
+    Configuration.TopToolbarWidth = bands.TopToolbarWidth;
+    Configuration.PluginsBarWidth = bands.PluginsBarWidth;
+    Configuration.UserMenuToolbarWidth = bands.UserMenuToolbarWidth;
+    Configuration.HotPathsBarWidth = bands.HotPathsBarWidth;
+    Configuration.DriveBarWidth = bands.DriveBarWidth;
+}
+
 void CMainWindow::StoreBandsPos()
 {
     CALL_STACK_MESSAGE1("CMainWindow::StoreBandsPos()");
@@ -1453,25 +1475,15 @@ int CMainWindow::GetUnassignedHotPathIndex()
 // font for our GUI (the panel font can be defined in the configuration)
 BOOL GetSystemGUIFont(LOGFONT* lf)
 {
-    if (!SystemParametersInfo(SPI_GETICONTITLELOGFONT, sizeof(LOGFONT), lf, 0))
+    // feature 536: the size for the calling thread's DPI
+    if (!SalDpiGetIconTitleFont(lf))
     {
         // if SystemParametersInfo fails unexpectedly, use a fallback
         NONCLIENTMETRICS ncm;
-        ncm.cbSize = sizeof(ncm);
-        SystemParametersInfo(SPI_GETNONCLIENTMETRICS, ncm.cbSize, &ncm, 0);
+        SalDpiGetNonClientMetrics(&ncm);
         *lf = ncm.lfMessageFont;
         lf->lfWeight = FW_NORMAL;
     }
-    return TRUE;
-}
-
-// tooltip font
-BOOL GetSystemTooltipFont(LOGFONT* lf)
-{
-    NONCLIENTMETRICS ncm;
-    ncm.cbSize = sizeof(ncm);
-    SystemParametersInfo(SPI_GETNONCLIENTMETRICS, ncm.cbSize, &ncm, 0);
-    *lf = ncm.lfStatusFont;
     return TRUE;
 }
 
@@ -1484,7 +1496,10 @@ BOOL CreatePanelFont()
 
     LOGFONT lf;
     if (UseCustomPanelFont)
+    {
         lf = LogFont; // the user set a custom font
+        SalDpiScaleStoredFont(&lf); // feature 536
+    }
     else
         GetSystemGUIFont(&lf); // get the font from the system
 
@@ -1524,52 +1539,7 @@ BOOL CreatePanelFont()
 
 BOOL CreateEnvFonts()
 {
-    LOGFONT lf;
-    GetSystemGUIFont(&lf);
-
-    if (EnvFont != NULL)
-        HANDLES(DeleteObject(EnvFont));
-    EnvFont = HANDLES(CreateFontIndirect(&lf));
-    if (EnvFont == NULL)
-    {
-        TRACE_E("Unable to create font.");
-        return FALSE;
-    }
-
-    // create an underlined variant
-    lf.lfUnderline = TRUE;
-    if (EnvFontUL != NULL)
-        HANDLES(DeleteObject(EnvFontUL));
-    EnvFontUL = HANDLES(CreateFontIndirect(&lf));
-    if (EnvFontUL == NULL)
-    {
-        TRACE_E("Unable to create font.");
-        return FALSE;
-    }
-
-    HDC dc = HANDLES(GetDC(NULL));
-    HFONT oldFont = (HFONT)SelectObject(dc, EnvFont);
-    TEXTMETRIC tm;
-    GetTextMetrics(dc, &tm);
-    EnvFontCharHeight = tm.tmHeight;
-    SIZE sz;
-    GetTextExtentPoint32W(dc, L"...", 3, &sz); // feature 464: the panels draw L"..."
-    TextEllipsisWidthEnv = sz.cx;
-    SelectObject(dc, oldFont);
-    HANDLES(ReleaseDC(NULL, dc));
-
-    LOGFONT toolLF;
-    GetSystemTooltipFont(&toolLF);
-    if (TooltipFont != NULL)
-        HANDLES(DeleteObject(TooltipFont));
-    TooltipFont = HANDLES(CreateFontIndirect(&toolLF));
-    if (TooltipFont == NULL)
-    {
-        TRACE_E("Unable to create font.");
-        return FALSE;
-    }
-
-    return TRUE;
+    return SalDpiRebuildFonts(); // feature 536: for every DPI in use
 }
 
 void CMainWindow::SetFont()
@@ -1596,11 +1566,12 @@ void CMainWindow::SetFont()
     }
 }
 
-void CMainWindow::SetEnvFont()
+void CMainWindow::SetEnvFont(BOOL dpiOnly)
 {
     CALL_STACK_MESSAGE1("CMainWindow::SetEnvFont()");
 
-    CreateEnvFonts();
+    if (!dpiOnly) // feature 536: the fonts of the new DPI come with its graphics set
+        CreateEnvFonts();
 
     if (MenuBar != NULL)
         MenuBar->SetFont();

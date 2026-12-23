@@ -1,6 +1,6 @@
 # Tasks: Per-monitor DPI awareness
 
-- [ ] T001 [US1] Pure rules in src/common/saldpi.h, saltests TestDpiRules536 (FR-002, FR-008)
+- [ ] T001 [US1] Pure rules in src/common/saldpiscale.h, saltests TestDpiRules536 (FR-002, FR-008)
 - [ ] T002 [US1] src/saldpi.h / src/saldpi.cpp: thread mode, DPI queries, metrics, fonts, sets; project files (FR-001, FR-009)
 - [ ] T003 [US1] Graphics sets: consts.h, svg.h, salamdr1.cpp, mainwnd1.cpp fonts; IconSizes users on other threads (FR-002, FR-004)
 - [ ] T004 [US1] Main thread enters the mode; main window start DPI, WM_DPICHANGED, icon caches, rebar, columns, placement (FR-001..003, FR-006, FR-008)

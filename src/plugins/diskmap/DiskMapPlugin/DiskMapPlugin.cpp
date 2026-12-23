@@ -9,6 +9,7 @@
 
 #include "../DiskMap/GUI.MainWindow.h"
 #include "../DiskMap/Utils.CNoMemoryScope.h"
+#include "../../../common/saldpisystem.h" // feature 536: a place read for a window of a system-aware thread
 #include "../../../common/salloadstr.h" // feature 464: reload a string cut at the buffer end
 
 //for plugin registration... not translatable?
@@ -662,7 +663,12 @@ BOOL OpenDiskMapWindow(HWND parent, char* name)
     }
 
     RECT rect;
-    if (GetWindowRect(parent, &rect))
+    BOOL gotRect;
+    {
+        CSalSystemDpiScope systemDpi;
+        gotRect = GetWindowRect(parent, &rect);
+    }
+    if (gotRect)
     {
         data.Left = rect.left;
         data.Top = rect.top;

@@ -2720,10 +2720,9 @@ BOOL ViewFileInPluginViewer(const char* pluginSPL,
             {
                 HANDLE lock = NULL;
                 BOOL lockOwner = FALSE;
-                BOOL ret = data->GetPluginInterfaceForViewer()->ViewFile(fileName, place.rcNormalPosition.left,
-                                                                         place.rcNormalPosition.top,
-                                                                         place.rcNormalPosition.right - place.rcNormalPosition.left,
-                                                                         place.rcNormalPosition.bottom - place.rcNormalPosition.top,
+                RECT r = SalDpiRectToSystem(place.rcNormalPosition); // feature 536
+                BOOL ret = data->GetPluginInterfaceForViewer()->ViewFile(fileName, r.left,
+                                                                         r.top, r.right - r.left, r.bottom - r.top,
                                                                          place.showCmd, Configuration.AlwaysOnTop,
                                                                          useCache, &lock, &lockOwner, pluginData, -1, -1);
                 if (!ret)
@@ -3230,7 +3229,11 @@ BOOL CSalamanderGeneral::GetConfigParameter(int paramID, void* buffer, int buffe
         if (UseCustomViewerFont)
             *((LOGFONT*)auxBuf) = ViewerLogFont;
         else
+        {
+            // feature 536: plug-ins get the size for the system's scaling, their windows' threads work in it
             GetDefaultViewerLogFont((LOGFONT*)auxBuf);
+            ((LOGFONT*)auxBuf)->lfHeight = SalDpiScaleFontHeight(((LOGFONT*)auxBuf)->lfHeight, GetSystemDPI(), SalDpiBase());
+        }
         break;
     }
 

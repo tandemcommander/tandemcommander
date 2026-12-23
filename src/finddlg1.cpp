@@ -1346,13 +1346,13 @@ BOOL CFoundFilesListView::InitColumns()
     ListView_SetColumnWidth(HWindow, 2, ListView_GetStringWidth(HWindow, "000 000 000 000") + 20); // up to 1TB fits here
     int width;
     if (Configuration.FindColNameWidth != -1)
-        width = Configuration.FindColNameWidth;
+        width = SalDpiScaleLength(Configuration.FindColNameWidth, SalDpiBase(), GetSystemDPI()); // feature 536
     else
         width = 20 + ListView_GetStringWidth(HWindow, "XXXXXXXX.XXX") + 20;
     ListView_SetColumnWidth(HWindow, 0, width);
     cx -= ListView_GetColumnWidth(HWindow, 0) + ListView_GetColumnWidth(HWindow, 2) +
           ListView_GetColumnWidth(HWindow, 3) + ListView_GetColumnWidth(HWindow, 4) +
-          ListView_GetColumnWidth(HWindow, 5) + GetSystemMetrics(SM_CXHSCROLL) - 1;
+          ListView_GetColumnWidth(HWindow, 5) + SalDpiMetric(SM_CXHSCROLL) - 1;
     ListView_SetColumnWidth(HWindow, 1, cx);
     ListView_SetImageList(HWindow, HFindSymbolsImageList, LVSIL_SMALL);
 
@@ -1391,6 +1391,7 @@ CFindDialog::CFindDialog(HWND hCenterAgainst, const char* initPath)
     FindNowY = 0;
     Expanded = TRUE; // persistent
     MinDlgW = 0;
+    Dpi = 0;
     MinDlgH = 0;
 
     // additional data
@@ -1514,6 +1515,32 @@ void CFindDialog::GetLayoutParams()
     FindTextY = ResultsY - FindTextH;
 }
 
+void CFindDialog::OnDpiChanged(int dpi, const RECT* suggested)
+{
+    int from = Dpi;
+    if (from == 0 || MenuBar == NULL || TBHeader == NULL || MinDlgW == 0)
+        return; // not laid out yet
+    Dpi = dpi;
+    SalDpiSetThreadDpi(dpi);
+
+    SalDpiScaleDialog(HWindow, from, dpi, &DpiFonts);
+    SalDpiScaleLengths(from, dpi, {&MinDlgW, &MinDlgH, &HMargin, &VMargin, &ButtonW, &ButtonH, &FindNowY, &RegExpButtonW, &RegExpButtonY, &StatusHeight, &CombosX, &CombosH, &BrowseY, &Line2X, &SpacerH, &AdvancedY, &AdvancedTextX, &AdvancedTextY, &ResultsY});
+
+    // menu bar, toolbar and lists: the fonts and icons of the new scaling
+    MenuBar->SetFont();
+    TBHeader->SetFont();
+    OnColorsChange();
+    MenuBarHeight = MenuBar->GetNeededHeight();
+    FindTextH = TBHeader->GetNeededHeight();
+    FindTextY = ResultsY - FindTextH;
+
+    SetWindowPos(HWindow, NULL, suggested->left, suggested->top, suggested->right - suggested->left,
+                 suggested->bottom - suggested->top, SWP_NOZORDER | SWP_NOACTIVATE);
+    LayoutControls();
+    SetTwoStatusParts(TwoParts, TRUE);
+    RedrawWindow(HWindow, NULL, NULL, RDW_INVALIDATE | RDW_ERASE | RDW_FRAME | RDW_ALLCHILDREN);
+}
+
 void CFindDialog::UpdateProgressBarTheme()
 {
     if (HProgressBar == NULL)
@@ -1546,13 +1573,13 @@ void CFindDialog::SetTwoStatusParts(BOOL two, BOOL force)
 
     int gripWidth = HMargin;
     if (!IsZoomed(HWindow))
-        gripWidth = GetSystemMetrics(SM_CXVSCROLL);
+        gripWidth = SalDpiMetric(SM_CXVSCROLL);
 
     int progressWidth = 0;
     int progressHeight = 0;
     if (two)
     {
-        progressWidth = 104; // 100 plus the frame
+        progressWidth = SalDpiScaleLength(100, 96, GetSystemDPI()) + 4; // plus the frame
         if (HProgressBar == NULL)
         {
             HProgressBar = CreateWindowEx(0, PROGRESS_CLASS, NULL,
@@ -3110,6 +3137,11 @@ CFindDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     {
         FindDialogQueue.Add(new CWindowQueueItem(HWindow));
 
+        // feature 536: the window is alone on its thread, its scaling is the thread's
+        Dpi = SalDpiOfWindow(HWindow);
+        SalDpiSetThreadDpi(Dpi);
+        SalDpiOwnDialogScaling(HWindow);
+
         SalGetDlgItemTextCp(HWindow, IDOK, FindNowText, _countof(FindNowText)); // feature 465: terminated
 
         UpdateAdvancedText();
@@ -3200,7 +3232,9 @@ CFindDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         if (wp->length != 0)
         {
             RECT r = wp->rcNormalPosition;
-            SetWindowPos(HWindow, NULL, 0, 0, r.right - r.left, r.bottom - r.top, SWP_NOMOVE | SWP_NOZORDER);
+            // feature 536: the stored size is in pixels of the system scaling
+            SetWindowPos(HWindow, NULL, 0, 0, SalDpiScaleLength(r.right - r.left, SalDpiBase(), Dpi),
+                         SalDpiScaleLength(r.bottom - r.top, SalDpiBase(), Dpi), SWP_NOMOVE | SWP_NOZORDER);
             if (wp->showCmd == SW_MAXIMIZE || wp->showCmd == SW_SHOWMAXIMIZED)
                 ShowWindow(HWindow, SW_MAXIMIZE);
         }
@@ -3283,6 +3317,12 @@ CFindDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         else
             FlashIconsOnActivation = TRUE;
         return 0;
+    }
+
+    case WM_DPICHANGED:
+    {
+        OnDpiChanged(LOWORD(wParam), (const RECT*)lParam);
+        return TRUE;
     }
 
     case WM_USER_COLORCHANGEFIND:
@@ -4713,10 +4753,14 @@ MENU_TEMPLATE_ITEM FindLookInBrowseMenu[] =
         if (!DlgFailed)
         {
             // store the width of the Name column
-            Configuration.FindColNameWidth = ListView_GetColumnWidth(FoundFilesListView->HWindow, 0);
+            // (feature 536: this and the size below in pixels of the system scaling)
+            Configuration.FindColNameWidth = SalDpiScaleLength(ListView_GetColumnWidth(FoundFilesListView->HWindow, 0), Dpi, SalDpiBase());
             // store the window placement
             Configuration.FindDialogWindowPlacement.length = sizeof(WINDOWPLACEMENT);
             GetWindowPlacement(HWindow, &Configuration.FindDialogWindowPlacement);
+            RECT* np = &Configuration.FindDialogWindowPlacement.rcNormalPosition;
+            np->right = np->left + SalDpiScaleLength(np->right - np->left, Dpi, SalDpiBase());
+            np->bottom = np->top + SalDpiScaleLength(np->bottom - np->top, Dpi, SalDpiBase());
         }
         if (FoundFilesListView != NULL)
         {

@@ -2058,7 +2058,7 @@ void CEditWindow::ResizeChilds(int cx, int cy, BOOL repaint)
 
     if (EditLine != NULL && EditLine->HWindow != NULL)
         MoveWindow(EditLine->HWindow, EL_XBORDER + textWidth, 4,
-                   cx - 2 * EL_XBORDER - textWidth + 1 - GetSystemMetrics(SM_CXVSCROLL),
+                   cx - 2 * EL_XBORDER - textWidth + 1 - SalDpiMetric(SM_CXVSCROLL),
                    EnvFontCharHeight, repaint);
 }
 
@@ -2089,7 +2089,7 @@ CEditWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
     case WM_LBUTTONDOWN:
     {
-        int sbWidth = GetSystemMetrics(SM_CXVSCROLL);
+        int sbWidth = SalDpiMetric(SM_CXVSCROLL);
         RECT cr;
         GetClientRect(HWindow, &cr);
         if (!SendMessage(HWindow, CB_GETDROPPEDSTATE, 0, 0) &&
@@ -2158,7 +2158,7 @@ CEditWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             // combobox edge, otherwise garbage remains there
             (HPEN) SelectObject(hDC, WndPen);
             Rectangle(hDC, cr.left + EL_XBORDER - 1, cr.top + 4 - 1,
-                      cr.right - GetSystemMetrics(SM_CXVSCROLL) - 1, cr.bottom - 4 + 1);
+                      cr.right - SalDpiMetric(SM_CXVSCROLL) - 1, cr.bottom - 4 + 1);
         }
 
         // if a visual style is active, we won't decorate the button
@@ -2170,7 +2170,7 @@ CEditWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         }
 
         // ensure the 2-pixel frame around the button is not cleared during painting
-        int sbWidth = GetSystemMetrics(SM_CXVSCROLL);
+        int sbWidth = SalDpiMetric(SM_CXVSCROLL);
         r.left = cr.right - 2 - sbWidth;
         r.top = 2;
         r.right = cr.right - 2;

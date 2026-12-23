@@ -2144,30 +2144,33 @@ void CMainWindow::SaveConfig(HWND parent)
             if (CreateKey(salamander, SALAMANDER_CONFIG_REG, actKey))
             {
                 //---  top rebar begin
+                // feature 536: the stored widths are in pixels of SalDpiBase()
+                CBandWidths bands;
+                bands.Take(SystemDPI, SalDpiBase());
                 SetValue(actKey, CONFIG_MENUINDEX_REG, REG_DWORD,
                          &Configuration.MenuIndex, sizeof(DWORD));
                 SetValue(actKey, CONFIG_MENUBREAK_REG, REG_DWORD,
                          &Configuration.MenuBreak, sizeof(DWORD));
                 SetValue(actKey, CONFIG_MENUWIDTH_REG, REG_DWORD,
-                         &Configuration.MenuWidth, sizeof(DWORD));
+                         &bands.MenuWidth, sizeof(DWORD));
                 SetValue(actKey, CONFIG_TOOLBARINDEX_REG, REG_DWORD,
                          &Configuration.TopToolbarIndex, sizeof(DWORD));
                 SetValue(actKey, CONFIG_TOOLBARBREAK_REG, REG_DWORD,
                          &Configuration.TopToolbarBreak, sizeof(DWORD));
                 SetValue(actKey, CONFIG_TOOLBARWIDTH_REG, REG_DWORD,
-                         &Configuration.TopToolbarWidth, sizeof(DWORD));
+                         &bands.TopToolbarWidth, sizeof(DWORD));
                 SetValue(actKey, CONFIG_PLUGINSBARINDEX_REG, REG_DWORD,
                          &Configuration.PluginsBarIndex, sizeof(DWORD));
                 SetValue(actKey, CONFIG_PLUGINSBARBREAK_REG, REG_DWORD,
                          &Configuration.PluginsBarBreak, sizeof(DWORD));
                 SetValue(actKey, CONFIG_PLUGINSBARWIDTH_REG, REG_DWORD,
-                         &Configuration.PluginsBarWidth, sizeof(DWORD));
+                         &bands.PluginsBarWidth, sizeof(DWORD));
                 SetValue(actKey, CONFIG_USERMENUINDEX_REG, REG_DWORD,
                          &Configuration.UserMenuToolbarIndex, sizeof(DWORD));
                 SetValue(actKey, CONFIG_USERMENUBREAK_REG, REG_DWORD,
                          &Configuration.UserMenuToolbarBreak, sizeof(DWORD));
                 SetValue(actKey, CONFIG_USERMENUWIDTH_REG, REG_DWORD,
-                         &Configuration.UserMenuToolbarWidth, sizeof(DWORD));
+                         &bands.UserMenuToolbarWidth, sizeof(DWORD));
                 SetValue(actKey, CONFIG_USERMENULABELS_REG, REG_DWORD,
                          &Configuration.UserMenuToolbarLabels, sizeof(DWORD));
                 SetValue(actKey, CONFIG_HOTPATHSINDEX_REG, REG_DWORD,
@@ -2175,13 +2178,13 @@ void CMainWindow::SaveConfig(HWND parent)
                 SetValue(actKey, CONFIG_HOTPATHSBREAK_REG, REG_DWORD,
                          &Configuration.HotPathsBarBreak, sizeof(DWORD));
                 SetValue(actKey, CONFIG_HOTPATHSWIDTH_REG, REG_DWORD,
-                         &Configuration.HotPathsBarWidth, sizeof(DWORD));
+                         &bands.HotPathsBarWidth, sizeof(DWORD));
                 SetValue(actKey, CONFIG_DRIVEBARINDEX_REG, REG_DWORD,
                          &Configuration.DriveBarIndex, sizeof(DWORD));
                 SetValue(actKey, CONFIG_DRIVEBARBREAK_REG, REG_DWORD,
                          &Configuration.DriveBarBreak, sizeof(DWORD));
                 SetValue(actKey, CONFIG_DRIVEBARWIDTH_REG, REG_DWORD,
-                         &Configuration.DriveBarWidth, sizeof(DWORD));
+                         &bands.DriveBarWidth, sizeof(DWORD));
                 SetValue(actKey, CONFIG_GRIPSVISIBLE_REG, REG_DWORD,
                          &Configuration.GripsVisible, sizeof(DWORD));
 
@@ -3946,6 +3949,7 @@ BOOL CMainWindow::LoadConfig(BOOL importingOldConfig, const CCommandLineParams* 
                      &Configuration.DriveBarBreak, sizeof(DWORD));
             GetValue(actKey, CONFIG_DRIVEBARWIDTH_REG, REG_DWORD,
                      &Configuration.DriveBarWidth, sizeof(DWORD));
+            ScaleBandWidths(SalDpiBase(), SystemDPI); // feature 536
             GetValue(actKey, CONFIG_GRIPSVISIBLE_REG, REG_DWORD,
                      &Configuration.GripsVisible, sizeof(DWORD));
             //---  top rebar end
@@ -4798,7 +4802,7 @@ BOOL CMainWindow::LoadConfig(BOOL importingOldConfig, const CCommandLineParams* 
                 }
                 }
             }
-            SetWindowPlacement(HWindow, &place);
+            SalDpiSetWindowPlacement(HWindow, &place);
         }
         LeftPanel->SetupListBoxScrollBars();
         RightPanel->SetupListBoxScrollBars();

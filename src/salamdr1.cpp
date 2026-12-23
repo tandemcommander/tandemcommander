@@ -210,7 +210,6 @@ int DirColumnStrLen = 0;
 const char* ColExtStr = NULL;
 int ColExtStrLen = 0;
 int TextEllipsisWidth = 0;
-int TextEllipsisWidthEnv = 0;
 const char* ProgDlgHoursStr = NULL;
 const char* ProgDlgMinutesStr = NULL;
 const char* ProgDlgSecsStr = NULL;
@@ -279,12 +278,6 @@ LOGFONT LogFont;
 int FontCharHeight = 0;
 int FontCharAvgWidth = 7; // feature 454
 
-HFONT EnvFont = NULL;
-HFONT EnvFontUL = NULL;
-//LOGFONT EnvLogFont;
-int EnvFontCharHeight = 0;
-HFONT TooltipFont = NULL;
-
 HBRUSH HNormalBkBrush = NULL;
 HBRUSH HFocusedBkBrush = NULL;
 HBRUSH HSelectedBkBrush = NULL;
@@ -321,10 +314,6 @@ HPEN WndPen = NULL;
 HBITMAP HFilter = NULL;
 HBITMAP HHeaderSort = NULL;
 
-HIMAGELIST HFindSymbolsImageList = NULL;
-HIMAGELIST HMenuMarkImageList = NULL;
-HIMAGELIST HGrayToolBarImageList = NULL;
-HIMAGELIST HHotToolBarImageList = NULL;
 HIMAGELIST HBottomTBImageList = NULL;
 HIMAGELIST HHotBottomTBImageList = NULL;
 
@@ -337,8 +326,8 @@ HBITMAP HZoomBitmap = NULL;
 
 HCURSOR HHelpCursor = NULL;
 
-int SystemDPI = 0; // Globalni DPI pres vsechny monitory. Salamander nepodporuje Per-Monitor DPI, viz https://msdn.microsoft.com/library/windows/desktop/dn469266.aspx
-int IconSizes[] = {16, 32, 48};
+int SystemDPI = 0; // feature 536: the DPI of the main window (saldpi.h); read it with GetSystemDPI()
+int IconSizes[] = {16, 32, 48}; // of the main window (SystemDPI)
 int IconLRFlags = 0;
 HICON HSharedOverlays[] = {0};
 HICON HShortcutOverlays[] = {0};
@@ -2167,23 +2156,7 @@ void ReleaseConstGraphics()
         FontUL = NULL;
     }
 
-    if (TooltipFont != NULL)
-    {
-        HANDLES(DeleteObject(TooltipFont));
-        TooltipFont = NULL;
-    }
-
-    if (EnvFont != NULL)
-    {
-        HANDLES(DeleteObject(EnvFont));
-        EnvFont = NULL;
-    }
-
-    if (EnvFontUL != NULL)
-    {
-        HANDLES(DeleteObject(EnvFontUL));
-        EnvFontUL = NULL;
-    }
+    SalDpiReleaseGraphics(); // feature 536: the environment fonts of all DPIs
 }
 
 BOOL AuxAllocateImageLists()
@@ -2357,43 +2330,6 @@ int GetCurrentBPP(HDC hDC)
     return bpp;
 }
 
-int GetSystemDPI()
-{
-    if (SystemDPI == 0)
-    {
-        TRACE_E("GetSystemDPI() SystemDPI == 0!");
-        return 96;
-    }
-    else
-    {
-        return SystemDPI;
-    }
-}
-
-int GetScaleForSystemDPI()
-{
-    int dpi = GetSystemDPI();
-    int scale;
-    if (dpi <= 96)
-        scale = 100;
-    else if (dpi <= 120)
-        scale = 125;
-    else if (dpi <= 144)
-        scale = 150;
-    else if (dpi <= 192)
-        scale = 200;
-    else if (dpi <= 240)
-        scale = 250;
-    else if (dpi <= 288)
-        scale = 300;
-    else if (dpi <= 384)
-        scale = 400;
-    else
-        scale = 500;
-
-    return scale;
-}
-
 int GetIconSizeForSystemDPI(CIconSizeEnum iconSize)
 {
     if (SystemDPI == 0)
@@ -2426,23 +2362,7 @@ int GetIconSizeForSystemDPI(CIconSizeEnum iconSize)
     return (baseIconSize[iconSize] * scale) / 100;
 }
 
-void GetSystemDPI(HDC hDC)
-{
-    HDC hTmpDC;
-    if (hDC == NULL)
-        hTmpDC = GetDC(NULL);
-    else
-        hTmpDC = hDC;
-    SystemDPI = GetDeviceCaps(hTmpDC, LOGPIXELSX);
-#ifdef _DEBUG
-    if (SystemDPI != GetDeviceCaps(hTmpDC, LOGPIXELSY))
-        TRACE_E("Unexpected situation: LOGPIXELSX != LOGPIXELSY.");
-#endif
-    if (hDC == NULL)
-        ReleaseDC(NULL, hTmpDC);
-}
-
-BOOL InitializeGraphics(BOOL colorsOnly)
+BOOL InitializeGraphics(BOOL colorsOnly, BOOL dpiOnly)
 {
     // 48x48 az od XP
     // ve skutecnosti jsou velke ikonky podporeny uz davno, lze je nahodit
@@ -2456,7 +2376,6 @@ BOOL InitializeGraphics(BOOL colorsOnly)
     int iconColorsCount = 0;
     HDC hDesktopDC = GetDC(NULL);
     int bpp = GetCurrentBPP(hDesktopDC);
-    GetSystemDPI(hDesktopDC);
     ReleaseDC(NULL, hDesktopDC);
 
     IconSizes[ICONSIZE_16] = GetIconSizeForSystemDPI(ICONSIZE_16);
@@ -2501,14 +2420,17 @@ BOOL InitializeGraphics(BOOL colorsOnly)
     UpdateDefaultColors(CurrentColors, masks, TRUE, masks != NULL);
     if (!colorsOnly)
     {
-        ImageResDLL = HANDLES(LoadLibraryExW(L"imageres.dll", NULL, LOAD_LIBRARY_AS_DATAFILE));
+        // feature 536: kept loaded over a rebuild (ReleaseGraphics), a Find window may be loading icons
+        if (ImageResDLL == NULL)
+            ImageResDLL = HANDLES(LoadLibraryExW(L"imageres.dll", NULL, LOAD_LIBRARY_AS_DATAFILE));
         if (ImageResDLL == NULL)
         {
             TRACE_E("Unable to load library imageres.dll.");
             return FALSE;
         }
 
-        Shell32DLL = HANDLES(LoadLibraryExW(L"shell32.dll", NULL, LOAD_LIBRARY_AS_DATAFILE));
+        if (Shell32DLL == NULL)
+            Shell32DLL = HANDLES(LoadLibraryExW(L"shell32.dll", NULL, LOAD_LIBRARY_AS_DATAFILE));
         if (Shell32DLL == NULL) // to se snad vubec nemuze stat (zaklad win 4.0)
         {
             TRACE_E("Unable to load library shell32.dll.");
@@ -2593,54 +2515,12 @@ BOOL InitializeGraphics(BOOL colorsOnly)
             return FALSE;
         }
 
-        HFindSymbolsImageList = ImageList_Create(IconSizes[ICONSIZE_16], IconSizes[ICONSIZE_16], ILC_MASK | GetImageListColorFlags(), 2, 0);
-        if (HFindSymbolsImageList == NULL)
-        {
-            TRACE_E("Unable to create image list.");
-            return FALSE;
-        }
-        ImageList_SetImageCount(HFindSymbolsImageList, 2); // inicializace
-                                                           //    ImageList_SetBkColor(HFindSymbolsImageList, GetSysColor(COLOR_WINDOW)); // aby pod XP chodily pruhledne ikonky
-
-        int iconSize = IconSizes[ICONSIZE_16];
-        HBITMAP hTmpMaskBitmap;
-        HBITMAP hTmpGrayBitmap;
-        HBITMAP hTmpColorBitmap;
-        if (!CreateToolbarBitmaps(HInstance,
-                                  IDB_MENU,
-                                  RGB(255, 0, 255), ThemeSysColor(COLOR_BTNFACE),
-                                  hTmpMaskBitmap, hTmpGrayBitmap, hTmpColorBitmap,
-                                  FALSE, NULL, 0))
-            return FALSE;
-        HMenuMarkImageList = ImageList_Create(iconSize, iconSize, ILC_MASK | ILC_COLORDDB, 2, 1);
-        ImageList_Add(HMenuMarkImageList, hTmpColorBitmap, hTmpMaskBitmap);
-        HANDLES(DeleteObject(hTmpMaskBitmap));
-        HANDLES(DeleteObject(hTmpGrayBitmap));
-        HANDLES(DeleteObject(hTmpColorBitmap));
-
-        CSVGIcon* svgIcons;
-        int svgIconsCount;
+        // feature 536: toolbar, menu and Find image lists and the arrows are kept for every DPI in use
         GraphicsIconSet = GetActiveIconSet(); // feature 416: the set these image lists are built with
-        GetSVGIconsMainToolbar(&svgIcons, &svgIconsCount);
-        if (!CreateToolbarBitmaps(HInstance,
-                                  Use256ColorsBitmap() ? IDB_TOOLBAR_256 : IDB_TOOLBAR_16,
-                                  RGB(255, 0, 255), ThemeSysColor(COLOR_BTNFACE),
-                                  hTmpMaskBitmap, hTmpGrayBitmap, hTmpColorBitmap,
-                                  TRUE, svgIcons, svgIconsCount))
+        if (dpiOnly)
+            SalDpiGfx();
+        else if (!SalDpiRebuildImages())
             return FALSE;
-        HHotToolBarImageList = ImageList_Create(iconSize, iconSize, ILC_MASK | ILC_COLORDDB, IDX_TB_COUNT, 1);
-        HGrayToolBarImageList = ImageList_Create(iconSize, iconSize, ILC_MASK | ILC_COLORDDB, IDX_TB_COUNT, 1);
-        ImageList_Add(HHotToolBarImageList, hTmpColorBitmap, hTmpMaskBitmap);
-        ImageList_Add(HGrayToolBarImageList, hTmpGrayBitmap, hTmpMaskBitmap);
-        HANDLES(DeleteObject(hTmpMaskBitmap));
-        HANDLES(DeleteObject(hTmpGrayBitmap));
-        HANDLES(DeleteObject(hTmpColorBitmap));
-
-        if (HHotToolBarImageList == NULL || HGrayToolBarImageList == NULL)
-        {
-            TRACE_E("Unable to create image list.");
-            return FALSE;
-        }
 
         HBottomTBImageList = ImageList_Create(BOTTOMBAR_CX, BOTTOMBAR_CY, ILC_MASK | ILC_COLORDDB, 12, 0);
         HHotBottomTBImageList = ImageList_Create(BOTTOMBAR_CX, BOTTOMBAR_CY, ILC_MASK | ILC_COLORDDB, 12, 0);
@@ -2664,13 +2544,6 @@ BOOL InitializeGraphics(BOOL colorsOnly)
                 if (hIcon != NULL)
                 {
                     SimpleIconLists[sizeIndex]->ReplaceIcon(indexes[i], hIcon);
-                    if (sizeIndex == ICONSIZE_16)
-                    {
-                        if (indexes[i] == symbolsDirectory)
-                            ImageList_ReplaceIcon(HFindSymbolsImageList, 0, hIcon);
-                        if (indexes[i] == symbolsNonAssociated)
-                            ImageList_ReplaceIcon(HFindSymbolsImageList, 1, hIcon);
-                    }
                     HANDLES(DestroyIcon(hIcon));
                 }
                 else
@@ -2738,21 +2611,9 @@ BOOL InitializeGraphics(BOOL colorsOnly)
             TRACE_E("HUpDownBitmap == NULL || HZoomBitmap == NULL || HFilter == NULL");
             return FALSE;
         }
-
-        SVGArrowRight.Load(IDV_ARROW_RIGHT, -1, -1, SVGSTATE_ENABLED | SVGSTATE_DISABLED);
-        SVGArrowRightSmall.Load(IDV_ARROW_RIGHT, -1, (int)((double)iconSize / 2.5), SVGSTATE_ENABLED | SVGSTATE_DISABLED);
-        SVGArrowMore.Load(IDV_ARROW_MORE, -1, -1, SVGSTATE_ENABLED | SVGSTATE_DISABLED);
-        SVGArrowLess.Load(IDV_ARROW_LESS, -1, -1, SVGSTATE_ENABLED | SVGSTATE_DISABLED);
-        // feature 416: Fluent 2's chevron, its disabled state in COLOR_GRAYTEXT (COLOR_BTNSHADOW was
-        // invisible on the dark toolbar); Classic keeps today's triangle and colours
-        if (GetActiveIconSet() == SAL_ICONSET_FLUENT)
-            SVGArrowDropDown.Load(IDV_ARROW_DOWN_FLUENT, -1, -1, SVGSTATE_ENABLED | SVGSTATE_DISABLED, COLOR_GRAYTEXT);
-        else
-            SVGArrowDropDown.Load(IDV_ARROW_DOWN, -1, -1, SVGSTATE_ENABLED | SVGSTATE_DISABLED);
     }
 
-    ImageList_SetBkColor(HHotToolBarImageList, ThemeSysColor(COLOR_BTNFACE));
-    ImageList_SetBkColor(HGrayToolBarImageList, ThemeSysColor(COLOR_BTNFACE));
+    SalDpiUpdateImagesBkColor();
 
     if (SystemParametersInfo(SPI_GETMOUSEHOVERTIME, 0, &MouseHoverTime, FALSE) == 0)
     {
@@ -2865,7 +2726,7 @@ BOOL InitializeGraphics(BOOL colorsOnly)
 
 // ****************************************************************************
 
-void ReleaseGraphics(BOOL colorsOnly)
+void ReleaseGraphics(BOOL colorsOnly, BOOL rebuild)
 {
     if (!colorsOnly)
     {
@@ -3042,16 +2903,6 @@ void ReleaseGraphics(BOOL colorsOnly)
             HANDLES(DeleteObject(HDitherBrush));
             HDitherBrush = NULL;
         }
-        if (HHotToolBarImageList != NULL)
-        {
-            ImageList_Destroy(HHotToolBarImageList);
-            HHotToolBarImageList = NULL;
-        }
-        if (HGrayToolBarImageList != NULL)
-        {
-            ImageList_Destroy(HGrayToolBarImageList);
-            HGrayToolBarImageList = NULL;
-        }
         if (HBottomTBImageList != NULL)
         {
             ImageList_Destroy(HBottomTBImageList);
@@ -3061,11 +2912,6 @@ void ReleaseGraphics(BOOL colorsOnly)
         {
             ImageList_Destroy(HHotBottomTBImageList);
             HHotBottomTBImageList = NULL;
-        }
-        if (HMenuMarkImageList != NULL)
-        {
-            ImageList_Destroy(HMenuMarkImageList);
-            HMenuMarkImageList = NULL;
         }
         int i;
         for (i = 0; i < ICONSIZE_COUNT; i++)
@@ -3086,11 +2932,9 @@ void ReleaseGraphics(BOOL colorsOnly)
             delete LockFrames;
             LockFrames = NULL;
         }
-        if (HFindSymbolsImageList != NULL)
-        {
-            ImageList_Destroy(HFindSymbolsImageList);
-            HFindSymbolsImageList = NULL;
-        }
+        if (rebuild)
+            return; // feature 536: InitializeGraphics follows, the icon libraries stay loaded
+        SalDpiReleaseGraphics();
         if (Shell32DLL != NULL)
         {
             HANDLES(FreeLibrary(Shell32DLL));
@@ -3347,13 +3191,13 @@ BOOL PackErrorHandler(HWND parent, const WORD err, ...)
 // ColorsChanged
 //
 
-void ColorsChanged(BOOL refresh, BOOL colorsOnly, BOOL reloadUMIcons)
+void ColorsChanged(BOOL refresh, BOOL colorsOnly, BOOL reloadUMIcons, BOOL dpiOnly)
 {
     CALL_STACK_MESSAGE2("ColorsChanged(%d)", refresh);
     // POZOR! fonts musi byt FALSE, aby nedoslo k zmene handlu fontu, o ktere
     // se museji dozvedet toolbary, ktere jej pouzivaji
-    ReleaseGraphics(colorsOnly);
-    InitializeGraphics(colorsOnly);
+    ReleaseGraphics(colorsOnly, TRUE);
+    InitializeGraphics(colorsOnly, dpiOnly);
     ItemBitmap.ReCreateForScreenDC();
     // feature 049 (G4): the theme-engine contract mandates the CURRENT
     // array here; in the Default theme it aliases ViewerColors (unchanged
@@ -3379,7 +3223,9 @@ void ColorsChanged(BOOL refresh, BOOL colorsOnly, BOOL reloadUMIcons)
     }
 
     // dame vedet findum o zmene barev
-    FindDialogQueue.BroadcastMessage(WM_USER_COLORCHANGEFIND, 0, 0);
+    // feature 536: another scaling of the main window changes nothing for Find and viewer windows
+    if (!dpiOnly)
+        FindDialogQueue.BroadcastMessage(WM_USER_COLORCHANGEFIND, 0, 0);
 
     // rozesleme tuto novinku i mezi plug-iny
     Plugins.Event(PLUGINEVENT_COLORSCHANGED, 0);
@@ -3392,7 +3238,8 @@ void ColorsChanged(BOOL refresh, BOOL colorsOnly, BOOL reloadUMIcons)
         InvalidateRect(MainWindow->HWindow, NULL, TRUE);
     }
     // Internal Viewer a Find:  obnova vsech oken
-    BroadcastConfigChanged();
+    if (!dpiOnly)
+        BroadcastConfigChanged();
 }
 
 #ifdef USE_BETA_EXPIRATION_DATE
@@ -4163,6 +4010,8 @@ int WinMainBody(HINSTANCE hInstance, HINSTANCE /*hPrevInstance*/, LPSTR cmdLine,
 {
     int myExitCode = 1;
 
+    SalDpiInit(); // feature 536: before the first window
+
     //--- nechci zadne kriticke chyby jako "no disk in drive A:"
     SetErrorMode(SetErrorMode(0) | SEM_FAILCRITICALERRORS);
 
@@ -4551,8 +4400,6 @@ FIND_NEW_SLG_FILE:
 #endif // USE_BETA_EXPIRATION_DATE
 
     // otevreme splash screen
-
-    GetSystemDPI(NULL);
 
     // pokud konfigurace neexistuje nebo bude nasledne pri importu ze souboru zmenena, ma uzivatel
     // smulu a splash screen se bude ridit implicitni nebo starou hodnotou

@@ -2518,7 +2518,7 @@ void CFilesBox::LayoutChilds(BOOL updateAndCheck)
 
         if (HHScrollBar != NULL)
         {
-            int scrollH = GetSystemMetrics(SM_CYHSCROLL);
+            int scrollH = SalDpiMetric(SM_CYHSCROLL);
 
             // place the horizontal scrollbar
             BottomBarRect.left = 0;
@@ -2534,7 +2534,7 @@ void CFilesBox::LayoutChilds(BOOL updateAndCheck)
         // place the vertical scrollbar
         if (HVScrollBar != NULL)
         {
-            int scrollW = GetSystemMetrics(SM_CXVSCROLL);
+            int scrollW = SalDpiMetric(SM_CXVSCROLL);
             VScrollRect.left = FilesRect.right - scrollW;
             VScrollRect.top = 0;
             VScrollRect.right = FilesRect.right;

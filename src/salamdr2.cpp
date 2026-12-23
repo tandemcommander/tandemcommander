@@ -366,6 +366,7 @@ void ThreadSafeWaitWindowFBody(BOOL showCloseButton)
 {
     CALL_STACK_MESSAGE1("ThreadSafeWaitWindowFBody()");
     SetThreadNameInVCAndTrace("SafeWaitWindow");
+    SalDpiEnterThread(); // feature 536
     TRACE_I("Begin");
 
     CWaitWindow waitWnd(NULL, 0, showCloseButton, ooStatic);

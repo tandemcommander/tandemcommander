@@ -291,6 +291,9 @@
     <ClCompile Include="..\safefile.cpp">
       <Filter>cpp</Filter>
     </ClCompile>
+    <ClCompile Include="..\saldpi.cpp">
+      <Filter>cpp</Filter>
+    </ClCompile>
     <ClCompile Include="..\salamdr1.cpp">
       <Filter>cpp</Filter>
     </ClCompile>
@@ -582,6 +585,9 @@
       <Filter>h</Filter>
     </ClInclude>
     <ClInclude Include="..\color.h">
+      <Filter>h</Filter>
+    </ClInclude>
+    <ClInclude Include="..\saldpi.h">
       <Filter>h</Filter>
     </ClInclude>
     <ClInclude Include="..\consts.h">

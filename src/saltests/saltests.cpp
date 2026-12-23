@@ -90,6 +90,7 @@
 #include "salcodetable.h"     // feature 262
 #include "salconvname.h"      // feature 527
 #include "saldpirect.h"       // feature 424
+#include "saldpiscale.h"      // feature 536
 #include "salviewrefresh.h"   // feature 430
 #include "salregroot.h"       // feature 263
 #include "salfolderpick.h"    // feature 453
@@ -31251,6 +31252,47 @@ static void TestDpiRect424()
     CHECK(SameRect424(o, 1500000, 1500000, 3000000, 3000000));
 }
 
+// feature 536: per-monitor scaling (src/common/saldpiscale.h)
+static void TestDpiRules536()
+{
+    // the icon steps: a DPI between two steps takes the larger one, nothing below 100 %, 500 % at the end
+    static const int step[][2] = {{0, 100}, {72, 100}, {96, 100}, {97, 125}, {120, 125}, {121, 150}, {144, 150}, {168, 200}, {192, 200}, {193, 250}, {240, 250}, {288, 300}, {289, 400}, {384, 400}, {385, 500}, {480, 500}};
+    for (int i = 0; i < _countof(step); i++)
+        CHECK(SalDpiIconScale(step[i][0]) == step[i][1]);
+    // lengths: nearest pixel, an equal or unknown DPI changes nothing
+    CHECK(SalDpiScaleLength(100, 96, 144) == 150 && SalDpiScaleLength(100, 144, 96) == 67);
+    CHECK(SalDpiScaleLength(1, 96, 144) == 2 && SalDpiScaleLength(-1, 96, 144) == -2 && SalDpiScaleLength(0, 96, 144) == 0);
+    CHECK(SalDpiScaleLength(77, 120, 120) == 77 && SalDpiScaleLength(77, 0, 144) == 77 && SalDpiScaleLength(77, 96, 0) == 77 && SalDpiScaleLength(77, -1, 144) == 77);
+    // a stored width does not drift: base -> window -> base is the width itself when the window's DPI is
+    // the larger one, and after one step stable when it is the smaller one (any number of starts)
+    static const int dpis[] = {96, 120, 144, 168, 192, 240, 288};
+    for (int a = 0; a < _countof(dpis); a++)
+    {
+        for (int b = 0; b < _countof(dpis); b++)
+        {
+            BOOL same = TRUE, stable = TRUE;
+            for (int w = 0; w <= 2000; w++)
+            {
+                int once = SalDpiScaleLength(SalDpiScaleLength(w, dpis[a], dpis[b]), dpis[b], dpis[a]);
+                int twice = SalDpiScaleLength(SalDpiScaleLength(once, dpis[a], dpis[b]), dpis[b], dpis[a]);
+                same = same && once == w;
+                stable = stable && twice == once;
+            }
+            CHECK(stable);
+            CHECK(dpis[b] < dpis[a] || same);
+        }
+    }
+    // font heights: the sign (character / cell height) stays, a size never becomes 0 = the default size
+    CHECK(SalDpiScaleFontHeight(-12, 96, 144) == -18 && SalDpiScaleFontHeight(16, 96, 192) == 32);
+    CHECK(SalDpiScaleFontHeight(-1, 384, 96) == -1 && SalDpiScaleFontHeight(1, 384, 96) == 1 && SalDpiScaleFontHeight(0, 96, 192) == 0);
+    // rectangles: equal sizes stay equal wherever they sit
+    RECT a = {1, 1, 24, 24}, b = {2, 2, 25, 25};
+    RECT sa = SalDpiScaleRect(a, 96, 144), sb = SalDpiScaleRect(b, 96, 144);
+    CHECK(sa.right - sa.left == sb.right - sb.left && sa.bottom - sa.top == sb.bottom - sb.top);
+    CHECK(SameRect424(sa, 2, 2, 37, 37));
+    CHECK(SameRect424(SalDpiScaleRect(a, 96, 96), 1, 1, 24, 24));
+}
+
 // feature 431: a bottom-toolbar label is shortened at a whole character (src/common/salbottombar.h)
 static void TestBottomBarLabel431()
 {
@@ -35100,6 +35142,7 @@ int main(int argc, char** argv)
     TestIconSet416();
     TestPluginIcons417();
     TestDpiRect424();
+    TestDpiRules536();
     TestViewRefresh430();
     TestBottomBarLabel431();
     TestViewerFind432();

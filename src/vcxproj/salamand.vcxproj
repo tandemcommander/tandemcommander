@@ -557,6 +557,8 @@
     </ClCompile>
     <ClCompile Include="..\salamdr7.cpp">
     </ClCompile>
+    <ClCompile Include="..\saldpi.cpp">
+    </ClCompile>
     <ClCompile Include="..\salbzip2.cpp">
     </ClCompile>
     <ClCompile Include="..\salinflt.cpp">
@@ -811,6 +813,8 @@
     <ClInclude Include="..\common\trace.h">
     </ClInclude>
     <ClInclude Include="..\common\winlib.h">
+    </ClInclude>
+    <ClInclude Include="..\saldpi.h">
     </ClInclude>
     <ClInclude Include="..\consts.h">
     </ClInclude>

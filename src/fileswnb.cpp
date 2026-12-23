@@ -2052,6 +2052,32 @@ int CFilesWindow::GetThumbnailSize()
     }
 }
 
+void CFilesWindow::RefreshSimplePluginIcons()
+{
+    if (SimplePluginIcons == NULL || !PluginData.NotEmpty())
+        return;
+    CIconList* icons = PluginData.GetSimplePluginIcons(GetIconSizeForCurrentViewMode());
+    if (icons != NULL)
+    {
+        delete SimplePluginIcons;
+        SimplePluginIcons = icons;
+    }
+}
+
+void CFilesWindow::ReloadColumnWidths()
+{
+    BuildColumnsTemplate();
+    // the columns shown: only the widths, their set (and the plug-in's own columns) stays
+    for (int i = 0; i < Columns.Count; i++)
+    {
+        for (int j = 0; j < ColumnsTemplate.Count; j++)
+        {
+            if (Columns[i].ID != COLUMN_ID_CUSTOM && Columns[i].ID == ColumnsTemplate[j].ID && Columns[i].FixedWidth)
+                Columns[i].Width = ColumnsTemplate[j].Width;
+        }
+    }
+}
+
 void CFilesWindow::SetFont()
 {
     if (TabStrip != NULL) // feature 078

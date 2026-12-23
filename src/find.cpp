@@ -1912,6 +1912,7 @@ unsigned ThreadFindDialogMessageLoopBody(void* parameter)
 
     { // this block ensures destructors are called properly before calling _end_thread() (see below)
         SetThreadNameInVCAndTrace("FindDialog");
+        SalDpiEnterThread(); // feature 536
         TRACE_I("Begin");
         CTFDData* data = (CTFDData*)parameter;
         CFindDialog* findDialog = data->FindDialog;

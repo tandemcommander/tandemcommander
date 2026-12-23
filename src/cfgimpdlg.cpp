@@ -295,7 +295,7 @@ protected:
             ListView_SetExtendedListViewStyle(lv, LVS_EX_CHECKBOXES | LVS_EX_FULLROWSELECT);
             RECT r;
             GetClientRect(lv, &r);
-            int w = r.right - r.left - GetSystemMetrics(SM_CXVSCROLL);
+            int w = r.right - r.left - SalDpiMetric(SM_CXVSCROLL);
             LVCOLUMNW col;
             memset(&col, 0, sizeof(col));
             col.mask = LVCF_WIDTH | LVCF_TEXT;

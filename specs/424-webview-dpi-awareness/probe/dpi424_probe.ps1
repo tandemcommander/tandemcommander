@@ -8,7 +8,7 @@
     per viewer (CV, MD):
       AWARE       the viewer window and its controller window (Chrome_WidgetWin_0) awareness 2,
                   the browser process started by the program --embedded-browser-webview-dpi-awareness=2
-                  and awareness 2, the program's main window and process awareness 1
+                  and awareness 2, the main window 2 (since feature 536, before 1), the process awareness 1
                   (before the feature: viewer, controller and browser 1)
       GEOMETRY    the page window starts at the client origin and covers the client width and the
                   client height minus the status bar; with -Before <result file of the before build>
@@ -171,7 +171,7 @@ try {
             }
             $va = [Dpi424]::WinAware($w); $ca = -9; if ($page -ne [IntPtr]::Zero) { $ca = [Dpi424]::WinAware($page) }
             $ma = [Dpi424]::WinAware($main); $pa = [Dpi424]::ProcAware([uint32]$id)
-            $ok = ($va -eq 2 -and $ca -eq 2 -and $kids.Count -eq 1 -and $sw -eq '--embedded-browser-webview-dpi-awareness=2' -and $ba -eq 2 -and $ma -eq 1 -and $pa -eq 1)
+            $ok = ($va -eq 2 -and $ca -eq 2 -and $kids.Count -eq 1 -and $sw -eq '--embedded-browser-webview-dpi-awareness=2' -and $ba -eq 2 -and $ma -eq 2 -and $pa -eq 1)
             Row $tag 'AWARE' (V $ok) ("viewer {0}, controller {1}; browsers {2} '{3}' awareness {4}; main window {5}, program {6}" -f $va, $ca, $kids.Count, $sw, $ba, $ma, $pa)
             # GEOMETRY
             $wr = [Dpi424]::Win($w); $c = [Dpi424]::Client($w)

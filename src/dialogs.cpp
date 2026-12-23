@@ -292,6 +292,7 @@ unsigned ThreadProgressDlgBody(void* parameter)
 {
     CALL_STACK_MESSAGE1("ThreadProgressDlgBody()");
     SetThreadNameInVCAndTrace("ProgrDlg");
+    SalDpiEnterThread(); // feature 536
     TRACE_I("Begin");
     CStartProgressDialogData* data = (CStartProgressDialogData*)parameter;
     CChangeAttrsData attrsDataCopy;

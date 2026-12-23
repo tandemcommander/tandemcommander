@@ -187,8 +187,6 @@ BOOL ViewerMenuHandleMessage(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam,
     }
     return FALSE;
 }
-int CharWidth = 1,  // character width (in points); we divide by this value, so we will never set it to zero
-    CharHeight = 1; // character height (in points); we divide by this value, so we will never set it to zero
 
 CRITICAL_SECTION ViewerFontMeasureCS;
 BOOL ViewerFontMeasured = FALSE;
@@ -199,7 +197,7 @@ void GetDefaultViewerLogFont(LOGFONT* lf)
 {
     const int VIEWER_FONT_PTS = 10;
     memset(lf, 0, sizeof(*lf));
-    lf->lfHeight = -(VIEWER_FONT_PTS * SystemDPI) / 72;
+    lf->lfHeight = -(VIEWER_FONT_PTS * GetSystemDPI()) / 72;
     lf->lfWeight = FW_NORMAL;
     lf->lfCharSet = UserCharset;
     lf->lfOutPrecision = OUT_DEFAULT_PRECIS;
@@ -667,6 +665,7 @@ CViewerWindow::CViewerWindow(const char* fileName, CViewType type, const char* c
     BkgndBrush = NULL;
     BkgndBrushSel = NULL;
     ViewerFont = NULL;
+    CharWidth = CharHeight = 1;
 
     Width = Height = 0;
 
@@ -1675,6 +1674,8 @@ BOOL InitializeViewer()
         ViewerHistory[i] = NULL;
 
     GetDefaultViewerLogFont(&ViewerLogFont);
+    // feature 536: kept in pixels of SalDpiBase()
+    ViewerLogFont.lfHeight = SalDpiScaleFontHeight(ViewerLogFont.lfHeight, GetSystemDPI(), SalDpiBase());
 
     HANDLES(InitializeCriticalSection(&ViewerFontMeasureCS));
 
@@ -1782,7 +1783,10 @@ void CViewerWindow::SetViewerFont()
         HANDLES(DeleteObject(ViewerFont));
     LOGFONT lf;
     if (UseCustomViewerFont)
+    {
         lf = ViewerLogFont;
+        SalDpiScaleStoredFont(&lf); // feature 536
+    }
     else
         GetDefaultViewerLogFont(&lf);
     ViewerFont = HANDLES(CreateFontIndirect(&lf));

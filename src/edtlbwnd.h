@@ -180,6 +180,7 @@ public:
     // feature 468 (review 2): called by AddItem / InsertItem / SetItemData / DeleteItem / DeleteAllItems
     // before the list changes - keeps EditIndex on the edit's item or gives the edit up
     void OnItemsChanging(int index, int delta);
+    void CreateFonts(); // feature 536: from the font of the control
 
     // draws the button after the edit line
     void PaintButton();

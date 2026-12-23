@@ -2072,6 +2072,8 @@ public:
     int GetThumbnailSize();
 
     void SetFont();
+    void RefreshSimplePluginIcons(); // feature 536: the plug-in's simple icons in the current IconSizes
+    void ReloadColumnWidths();       // feature 536: the fixed widths of the view template were scaled
 
     void LockUI(BOOL lock);
 

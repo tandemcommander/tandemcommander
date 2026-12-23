@@ -2509,7 +2509,7 @@ BOOL CDrivesList::BuildData(BOOL noTimeout, TDirectArray<CDriveData>* copyDrives
                 if (fs->GetChangeDriveOrDisconnectItem(fs->GetPluginFSName(), txt, icon, destroyIcon))
                 {
                     // feature 417: a shipped plug-in's Fluent 2 icon instead of the one it hands over
-                    HICON setIcon = CreatePluginSetIcon(fs->GetDLLName(), IconSizes[ICONSIZE_16], FALSE, TRUE);
+                    HICON setIcon = CreatePluginSetIcon(fs->GetDLLName(), GetIconSizeForSystemDPI(ICONSIZE_16), FALSE, TRUE);
                     if (setIcon != NULL)
                     {
                         if (destroyIcon && icon != NULL)

@@ -504,6 +504,8 @@ protected:
 
     CBitmap Bitmap;
     HFONT ViewerFont;
+    int CharWidth;  // character width (in points); we divide by this value, so we will never set it to zero
+    int CharHeight; // character height (in points); feature 536: per window, windows may differ in scaling
 
     int EnumFileNamesSourceUID;     // UID of our source for enumerating names in the viewer
     int EnumFileNamesLastFileIndex; // index of the currently viewed file
@@ -585,8 +587,6 @@ void ViewerMenuPaintBarLine(HWND hwnd, HDC printDC); // after WM_NCPAINT / WM_NC
 void ViewerMenuApplyPopup(HMENU popup);              // a context menu before TrackPopupMenu (Dark only)
 void ViewerMenuReleasePopup(HMENU popup);            // ... and after it, before DestroyMenu
 BOOL ViewerMenuHandleMessage(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam, LRESULT& result);
-extern int CharWidth, // character width (in points)
-    CharHeight;       // character height (in points)
 
 // Vista: the fixedsys font contains characters that do not have the expected width (even though it is a fixed-width font), therefore
 // measure individual characters and map those with an incorrect width to a replacement character with the correct width

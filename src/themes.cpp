@@ -727,7 +727,7 @@ static LRESULT CALLBACK ThemeStatusBarSubclassProc(HWND hWnd, UINT uMsg, WPARAM 
             {
                 // at the icon's own size (review 4, S7: SM_CXSMICON stretched PictView's 16 px icons
                 // above 100 %)
-                int cx = GetSystemMetrics(SM_CXSMICON), cy = GetSystemMetrics(SM_CYSMICON);
+                int cx = SalDpiMetric(SM_CXSMICON), cy = SalDpiMetric(SM_CYSMICON);
                 ICONINFO ii;
                 if (GetIconInfo(partIcon, &ii))
                 {
@@ -1096,7 +1096,7 @@ static void ThemePaintOptionButton(HWND hWnd, HDC hDC)
     DWORD style = (DWORD)GetWindowLongPtr(hWnd, GWL_STYLE);
     BOOL isCheckbox = ThemeDarkButtonKind(true, style) == tbkCheckbox;
     BOOL enabled = IsWindowEnabled(hWnd);
-    int g = ThemeCheckGlyphSize(GetDeviceCaps(hDC, LOGPIXELSY), h);
+    int g = ThemeCheckGlyphSize(SalDpiOfWindow(hWnd), h);
     RECT gr = ThemeCheckGlyphRect(w, h, g, (style & BS_LEFTTEXT) != 0);
     LRESULT check = SendMessage(hWnd, BM_GETCHECK, 0, 0);
 
@@ -1670,7 +1670,7 @@ static void ThemePaintDisabledCombo(HWND hWnd, HDC hDC)
     memset(&cbi, 0, sizeof(cbi));
     cbi.cbSize = sizeof(cbi);
     BOOL haveInfo = GetComboBoxInfo(hWnd, &cbi);
-    int dpi = GetDeviceCaps(hDC, LOGPIXELSY);
+    int dpi = SalDpiOfWindow(hWnd);
     DWORD style = (DWORD)GetWindowLongPtr(hWnd, GWL_STYLE);
     if ((style & 3) == CBS_DROPDOWNLIST)
     {
@@ -1908,7 +1908,7 @@ static LRESULT CALLBACK ThemePushRingSubclassProc(HWND hWnd, UINT uMsg, WPARAM w
                 int target = ThemePushRingIndex(true, IsWindowEnabled(hWnd) != FALSE, emphasized != FALSE);
                 COLORREF tc = ThemeSysColor(target);
                 COLORREF fc = ThemeSysColor(COLOR_BTNFACE);
-                ThemeRemapPushRing((DWORD*)bits, w, h, ThemeScaleInset(2, GetDeviceCaps(hDC, LOGPIXELSY)),
+                ThemeRemapPushRing((DWORD*)bits, w, h, ThemeScaleInset(2, SalDpiOfWindow(hWnd)),
                                    (GetRValue(fc) + GetGValue(fc) + GetBValue(fc)) / 3,
                                    (GetRValue(tc) + GetGValue(tc) + GetBValue(tc)) / 3, s.Stride);
                 BitBlt(hDC, 0, 0, w, h, memDC, 0, 0, SRCCOPY);
@@ -1948,7 +1948,7 @@ static void ThemeInstallDarkCheckboxes(HWND hList)
     if (current != NULL && ImageList_GetIconSize(current, &cx, &cy) && cx > 0 && cy > 0)
         hIL = CreateCheckboxImagelistEx(cx, cy, cx < cy ? cx : cy);
     else
-        hIL = CreateCheckboxImagelist(IconSizes[ICONSIZE_16]);
+        hIL = CreateCheckboxImagelist(GetIconSizeForSystemDPI(ICONSIZE_16));
     if (hIL != NULL)
     {
         HIMAGELIST hOld = ListView_SetImageList(hList, hIL, LVSIL_STATE);
@@ -2013,7 +2013,7 @@ static void ThemePaintSpin(HWND hWnd, HDC hDC)
         part[0].bottom = r.bottom / 2;
         part[1].top = part[0].bottom;
     }
-    int dpi = GetDeviceCaps(hDC, LOGPIXELSY);
+    int dpi = SalDpiOfWindow(hWnd);
     for (int i = 0; i < 2; i++)
     {
         BOOL hot = inside && PtInRect(&part[i], cur);
@@ -2351,7 +2351,7 @@ static BOOL CALLBACK ThemeApplyChildEnumProc(HWND hChild, LPARAM lParam)
                 HIMAGELIST cur = ListView_GetImageList(hChild, LVSIL_STATE);
                 HIMAGELIST hIL = (cur != NULL && ImageList_GetIconSize(cur, &cx, &cy) && cx > 0 && cy > 0)
                                      ? CreateCheckboxImagelistEx(cx, cy, 0)
-                                     : CreateCheckboxImagelist(IconSizes[ICONSIZE_16]);
+                                     : CreateCheckboxImagelist(GetIconSizeForSystemDPI(ICONSIZE_16));
                 if (hIL != NULL)
                 {
                     HIMAGELIST hOld = ListView_SetImageList(hChild, hIL, LVSIL_STATE);
@@ -2549,7 +2549,7 @@ static void ThemePaintSheetTabs(HWND hTab, HDC dc)
     HIMAGELIST images = TabCtrl_GetImageList(hTab);
     HBRUSH outline = ThemeSysColorBrush(COLOR_BTNHIGHLIGHT);
     // feature 512 (F-20): the fixed insets (defined at 96 DPI) scale with the tab control's DPI
-    int dpi = GetDeviceCaps(dc, LOGPIXELSY);
+    int dpi = SalDpiOfWindow(hTab);
     int grow = ThemeScaleInset(2, dpi);
     int growBottom = ThemeScaleInset(1, dpi);
     int iconInset = ThemeScaleInset(6, dpi);

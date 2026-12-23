@@ -540,6 +540,22 @@ CStaticText::CStaticText(HWND hDlg, int ctrlID, DWORD flags)
         }
     }
 
+    TakeFont();
+
+    // obtain the initial text of the static
+    char buff[4096];
+    CWindow::WindowProc(WM_GETTEXT, 4096, (LPARAM)buff);
+    buff[4095] = 0; // just to be sure...
+    if (buff[0] != 0)
+        SetText(buff);
+}
+
+void CStaticText::TakeFont()
+{
+    if (HFont != NULL && DestroyFont)
+        HANDLES(DeleteObject(HFont));
+    DestroyFont = FALSE;
+
     // obtain the default font from the static
     HFont = (HFONT)SendMessage(HWindow, WM_GETFONT, 0, 0);
     if ((Flags & STF_BOLD) || (Flags & STF_UNDERLINE))
@@ -554,13 +570,6 @@ CStaticText::CStaticText(HWND hDlg, int ctrlID, DWORD flags)
         HFont = HANDLES(CreateFontIndirect(&lf));
         DestroyFont = TRUE;
     }
-
-    // obtain the initial text of the static
-    char buff[4096];
-    CWindow::WindowProc(WM_GETTEXT, 4096, (LPARAM)buff);
-    buff[4095] = 0; // just to be sure...
-    if (buff[0] != 0)
-        SetText(buff);
 }
 
 CStaticText::~CStaticText()
@@ -1013,6 +1022,15 @@ CStaticText::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     SLOW_CALL_STACK_MESSAGE4("CStaticText::WindowProc(0x%X, 0x%IX, 0x%IX)", uMsg, wParam, lParam);
     switch (uMsg)
     {
+    case WM_SETFONT: // feature 536: the dialog moved to another scaling
+    {
+        LRESULT ret = CWindow::WindowProc(uMsg, wParam, lParam);
+        TakeFont();
+        PrepareForPaint();
+        InvalidateRect(HWindow, NULL, FALSE);
+        return ret;
+    }
+
     case WM_SIZE:
     {
         Width = LOWORD(lParam);
@@ -4028,7 +4046,7 @@ HIMAGELIST CreateCheckboxImagelistEx(int cx, int cy, int glyph)
 
 HICON SalLoadIcon(HINSTANCE hInst, LPCTSTR iconName, CIconSizeEnum iconSize)
 {
-    int width = IconSizes[iconSize];
+    int width = GetIconSizeForSystemDPI(iconSize); // feature 536: of the calling thread
     HICON hIcon = NULL;
     HRESULT hres = LoadIconWithScaleDown(hInst, (PCWSTR)iconName, width, width, &hIcon);
     if (hres != S_OK)

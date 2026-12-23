@@ -1983,6 +1983,9 @@ void CCfgPageViewer::LoadControls()
         logFont = LocalViewerLogFont;
     else
         GetDefaultViewerLogFont(&logFont);
+    // feature 536: the user's font is in pixels of SalDpiBase() (ChooseFont gives them), the default one
+    // is for this window
+    int fontDpi = LocalUseCustomViewerFont ? SalDpiBase() : GetSystemDPI();
 
     HWND hEdit = GetDlgItem(HWindow, IDE_VIEWERFONT);
     int origHeight = logFont.lfHeight;
@@ -1990,16 +1993,13 @@ void CCfgPageViewer::LoadControls()
     if (HFont != NULL)
         HANDLES(DeleteObject(HFont));
     HFont = HANDLES(CreateFontIndirect(&logFont));
-    HDC hDC = HANDLES(GetDC(HWindow));
     SendMessage(hEdit, WM_SETFONT, (WPARAM)HFont, MAKELPARAM(TRUE, 0));
     char buf[LF_FACESIZE + 200];
     _snprintf_s(buf, _TRUNCATE, LoadStr(IDS_FONTDESCRIPTION),
-                MulDiv(-origHeight, 72, GetDeviceCaps(hDC, LOGPIXELSY)),
+                MulDiv(-origHeight, 72, fontDpi),
                 LocalViewerLogFont.lfFaceName,
                 LoadStr(LocalUseCustomViewerFont ? IDS_FONTDESCRIPTION_CST : IDS_FONTDESCRIPTION_DEF));
     SetWindowText(hEdit, buf);
-
-    HANDLES(ReleaseDC(HWindow, hDC));
 }
 
 INT_PTR

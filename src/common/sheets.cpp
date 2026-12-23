@@ -50,6 +50,16 @@ CElasticLayout::CElasticLayout(HWND hWindow)
     SplitY = 0;
 }
 
+void CElasticLayout::Scale(int from, int to)
+{
+    SplitY = SalDpiScaleLength(SplitY, from, to);
+    for (int i = 0; i < ResizeCtrls.Count; i++)
+    {
+        ResizeCtrls[i].Pos.x = SalDpiScaleLength(ResizeCtrls[i].Pos.x, from, to);
+        ResizeCtrls[i].Pos.y = SalDpiScaleLength(ResizeCtrls[i].Pos.y, from, to);
+    }
+}
+
 void CElasticLayout::AddResizeCtrl(int resID)
 {
     HWND hChild = GetDlgItem(HWindow, resID);
@@ -623,6 +633,7 @@ CTPHCaptionWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             HFONT hSrcFont = (HFONT)HANDLES(GetStockObject(DEFAULT_GUI_FONT));
             GetObject(hSrcFont, sizeof(srcLF), &srcLF);
             srcLF.lfHeight = (int)(srcLF.lfHeight * 1.2);
+            srcLF.lfHeight = SalDpiScaleFontHeight(srcLF.lfHeight, SalDpiBase(), SalDpiOfWindow(HWindow)); // feature 536
             // srcLF.lfWeight = FW_BOLD; // na vistach vypada bold dost hnusne + necitelne
             hFont = CreateFontIndirect(&srcLF);
             hOldFont = (HFONT)SelectObject(hdc, hFont);
@@ -689,6 +700,7 @@ CTreePropHolderDlg::CTreePropHolderDlg(HWND hParent, DWORD* windowHeight)
     MinWindowSize.cx = 0;
     MinWindowSize.cy = 0;
     WindowHeight = windowHeight;
+    Dpi = 0;
 }
 
 INT_PTR
@@ -701,6 +713,10 @@ CTreePropHolderDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     {
     case WM_INITDIALOG:
     {
+        // feature 536: this dialog lays out its own controls
+        Dpi = SalDpiOfWindow(HWindow);
+        SalDpiOwnDialogScaling(HWindow);
+
         HWND hwnd = GetDlgItem(HWindow, _TPD_IDC_RECT);
         GetWindowRect(hwnd, &ChildDialogRect);
         POINT p;
@@ -748,7 +764,7 @@ CTreePropHolderDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         CaptionWindow = new CTPHCaptionWindow(HWindow, _TPD_IDC_CAPTION);
         if (CaptionWindow == NULL)
             TRACE_ET(_T("Low memory!"));
-        TreeWidth = BuildAndMeasureTree() + 2 * treeIndent + treeIndent / 2 + GetSystemMetrics(SM_CXVSCROLL);
+        TreeWidth = BuildAndMeasureTree() + 2 * treeIndent + treeIndent / 2 + SalDpiMetric(SM_CXVSCROLL);
         if (TPD->StartPage < 0 || TPD->StartPage >= TPD->Count)
             TPD->StartPage = 0;
         TreeView_SelectItem(HTreeView, TPD->At(TPD->StartPage)->HTreeItem);
@@ -768,7 +784,7 @@ CTreePropHolderDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                            ButtonSize.cy + MarginSize.cy + marginH;
 
         // nastavime uzivatelsky rozmer okna a provedeme layout prvku
-        int height = (int)*WindowHeight;
+        int height = SalDpiScaleLength((int)*WindowHeight, SalDpiBase(), Dpi); // feature 536: stored in pixels of the system scaling
         RECT clipR; // nechceme byt vetsi nez vyska obrazovky
         MultiMonGetClipRectByWindow(HWindow, &clipR, NULL);
         if (height > clipR.bottom - clipR.top)
@@ -955,9 +971,18 @@ CTreePropHolderDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     {
         RECT r;
         GetWindowRect(HWindow, &r);
-        *WindowHeight = r.bottom - r.top;
+        if (Dpi != 0)
+            *WindowHeight = SalDpiScaleLength(r.bottom - r.top, Dpi, SalDpiBase());
         LayoutControls();
         break;
+    }
+
+    case WM_DPICHANGED:
+    {
+        if (Dpi == 0)
+            break;
+        OnDpiChanged(LOWORD(wParam), (const RECT*)lParam);
+        return TRUE;
     }
 
     case WM_SYSCOLORCHANGE:
@@ -969,9 +994,41 @@ CTreePropHolderDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     return CDialog::DialogProc(uMsg, wParam, lParam);
 }
 
+void CTreePropHolderDlg::OnDpiChanged(int dpi, const RECT* suggested)
+{
+    int from = Dpi;
+    Dpi = dpi;
+
+    int indent = TreeView_GetIndent(HTreeView);
+    for (int i = 0; i < TPD->Count; i++)
+    {
+        CPropSheetPage* page = TPD->At(i);
+        if (page->HWindow == NULL)
+            continue; // created later, for the new scaling
+        SalDpiScaleDialog(page->HWindow, from, dpi, &page->DpiFonts);
+        if (page->ElasticLayout != NULL)
+            page->ElasticLayout->Scale(from, dpi);
+    }
+    // the pages are direct children: their own layout runs here, with what was scaled above
+    SalDpiScaleDialog(HWindow, from, dpi, &DpiFonts);
+    TreeView_SetIndent(HTreeView, SalDpiScaleLength(indent, from, dpi));
+
+    int* lengths[] = {(int*)&MinWindowSize.cx, (int*)&MinWindowSize.cy, &TreeWidth, &CaptionHeight,
+                      (int*)&ButtonSize.cx, (int*)&ButtonSize.cy, &ButtonMargin,
+                      (int*)&MarginSize.cx, (int*)&MarginSize.cy};
+    for (int i = 0; i < _countof(lengths); i++)
+        *lengths[i] = SalDpiScaleLength(*lengths[i], from, dpi);
+    ChildDialogRect = SalDpiScaleRect(ChildDialogRect, from, dpi);
+
+    SetWindowPos(HWindow, NULL, suggested->left, suggested->top, suggested->right - suggested->left,
+                 suggested->bottom - suggested->top, SWP_NOZORDER | SWP_NOACTIVATE);
+    LayoutControls();
+    RedrawWindow(HWindow, NULL, NULL, RDW_INVALIDATE | RDW_ERASE | RDW_FRAME | RDW_ALLCHILDREN);
+}
+
 void CTreePropHolderDlg::LayoutControls()
 {
-    if (ChildDialog->HWindow == NULL)
+    if (ChildDialog == NULL || ChildDialog->HWindow == NULL)
         return;
 
     RECT cRect;
@@ -979,8 +1036,8 @@ void CTreePropHolderDlg::LayoutControls()
 
     int sepY = cRect.bottom - MarginSize.cy - ButtonSize.cy - MarginSize.cy - 1;
 
-    GripSize.cx = GetSystemMetrics(SM_CXVSCROLL);
-    GripSize.cy = GetSystemMetrics(SM_CYHSCROLL);
+    GripSize.cx = SalDpiMetric(SM_CXVSCROLL);
+    GripSize.cy = SalDpiMetric(SM_CYHSCROLL);
 
     HDWP hdwp = HANDLES(BeginDeferWindowPos(8));
     if (hdwp != NULL)
@@ -1122,6 +1179,8 @@ BOOL CTreePropHolderDlg::SelectPage(int pageIndex)
         {
             ChildDialog->SetParent(HWindow);
             ChildDialog->Create();
+            if (ChildDialog->HWindow != NULL)
+                SalDpiOwnDialogScaling(ChildDialog->HWindow); // feature 536: scaled in OnDpiChanged
         }
 
         NMHDR nmhdr;

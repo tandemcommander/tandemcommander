@@ -22,6 +22,7 @@
 #include "PixelAccess.h"
 #include "splloadstru8.h" // feature 130: LoadStrU8
 #include "../../common/themes_bitmap.h" // feature 427: Dark adaptation of the toolbar glyphs
+#include "../../common/saldpisystem.h" // feature 536: a place read for a window of a system-aware thread
 #include <uxtheme.h>
 #pragma comment(lib, "uxtheme.lib") // feature 427: SetWindowTheme of the image window
 
@@ -1290,7 +1291,10 @@ BOOL CPluginInterfaceForMenuExt::ExecuteMenuItem(CSalamanderForOperationsAbstrac
     LPCTSTR name = NULL;
     int nCmdShow = SW_SHOW;
 
-    GetWindowRect(hParent, &r);
+    {
+        CSalSystemDpiScope systemDpi;
+        GetWindowRect(hParent, &r);
+    }
     if (IsZoomed(hParent))
     {
         nCmdShow = SW_MAXIMIZE;

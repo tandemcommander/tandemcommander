@@ -93,8 +93,7 @@ void CMenuBar::SetFont()
 {
     CALL_STACK_MESSAGE1("CMenuBar::SetFont()");
     NONCLIENTMETRICS ncm;
-    ncm.cbSize = sizeof(ncm);
-    SystemParametersInfo(SPI_GETNONCLIENTMETRICS, ncm.cbSize, &ncm, 0);
+    SalDpiGetNonClientMetrics(&ncm); // feature 536
 
     LOGFONT* lf = &ncm.lfMenuFont;
     if (HFont != NULL)

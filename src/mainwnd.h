@@ -463,6 +463,15 @@ struct CDynString
 #define COMPARE_DIRECTORIES_IGNFILENAMES 0x00000080 // ignore file names matching Configuration.CompareIgnoreFilesMasks
 #define COMPARE_DIRECTORIES_IGNDIRNAMES 0x00000100  // ignore directory names matching Configuration.CompareIgnoreDirsMasks
 
+// feature 536: the widths of the top rebar's bands (Configuration.*Width) in pixels of another DPI
+struct CBandWidths
+{
+    int MenuWidth, TopToolbarWidth, PluginsBarWidth, UserMenuToolbarWidth, HotPathsBarWidth, DriveBarWidth;
+
+    void Take(int from, int to);
+};
+void ScaleBandWidths(int from, int to); // Configuration itself
+
 class CMainWindow : public CMainWindowAncestor
 {
 public:
@@ -687,7 +696,7 @@ public:
     int GetUnassignedHotPathIndex();
 
     void SetFont();
-    void SetEnvFont();
+    void SetEnvFont(BOOL dpiOnly = FALSE); // feature 536: only the scaling of the window changed
 
     void RefreshDiskFreeSpace();
     void RefreshDirs();
@@ -872,6 +881,11 @@ public:
     BOOL SHChangeNotifyInitialize();
     BOOL SHChangeNotifyRelease();
     BOOL OnAssociationsChangedNotification(BOOL showWaitWnd);
+
+    // feature 536: the graphics, icons and associations for the DPI of the window
+    void RebuildForDpi(int dpi);
+    // feature 536: the window moved to a monitor with another scaling, or the scaling changed
+    void OnDpiChanged(int dpi, const RECT* place);
 
     void SafeHandleMenuChngDrvMsg2(UINT uMsg, WPARAM wParam, LPARAM lParam, LRESULT* plResult);
 

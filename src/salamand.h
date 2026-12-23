@@ -16,8 +16,8 @@
 // the function is called with the parameter firstRun==FALSE
 //
 
-BOOL InitializeGraphics(BOOL colorsOnly);
-void ReleaseGraphics(BOOL colorsOnly);
+BOOL InitializeGraphics(BOOL colorsOnly, BOOL dpiOnly = FALSE); // feature 536: 'dpiOnly' see ColorsChanged
+void ReleaseGraphics(BOOL colorsOnly, BOOL rebuild = FALSE);    // 'rebuild' = InitializeGraphics follows
 
 // initialization of objects that do not change with color or resolution changes
 BOOL InitializeConstGraphics();
@@ -412,6 +412,7 @@ public:
     BOOL SwapItems(int index1, int index2); // swaps two items in the array
     BOOL CleanName(char* name);             // trims spaces and returns TRUE if name is ok
 
+    void ScaleColumns(int from, int to); // feature 536: the main window's DPI changed
     int SaveColumns(CColumnConfig* columns, char* buffer);  // convert the array to a string
     void LoadColumns(CColumnConfig* columns, char* buffer); // and back again
 

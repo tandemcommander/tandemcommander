@@ -103,6 +103,7 @@ protected:
     virtual LRESULT WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam);
 
     void PrepareForPaint();
+    void TakeFont(); // feature 536: HFont from the font of the control
 
     BOOL TextHitTest(POINT* screenCursorPos);
     int GetTextXOffset(); // na zaklade promennych Alignment, Width a TextWidth vraci X posunuti textu

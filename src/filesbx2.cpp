@@ -41,7 +41,7 @@ void CBottomBar::LayoutChilds()
         GetClientRect(HWindow, &cR);
 
         if (VertScrollSpace)
-            cR.right -= GetSystemMetrics(SM_CXVSCROLL);
+            cR.right -= SalDpiMetric(SM_CXVSCROLL);
         SetWindowPos(HScrollBar, NULL, 0, 0, cR.right, cR.bottom, SWP_NOZORDER | SWP_NOACTIVATE);
     }
 }
@@ -58,7 +58,7 @@ CBottomBar::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
       {
         RECT r;
         GetClientRect(HWindow, &r);
-        r.left = r.right - GetSystemMetrics(SM_CXVSCROLL);
+        r.left = r.right - SalDpiMetric(SM_CXVSCROLL);
         FillRect((HDC)wParam, &r, DialogBrush);
       }
       return TRUE;
@@ -75,7 +75,7 @@ CBottomBar::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         HDC hDC = HANDLES(BeginPaint(HWindow, &ps));
         RECT r;
         GetClientRect(HWindow, &r);
-        r.left = r.right - GetSystemMetrics(SM_CXVSCROLL);
+        r.left = r.right - SalDpiMetric(SM_CXVSCROLL);
         FillRect((HDC)hDC, &r, HDialogBrush);
         HANDLES(EndPaint(HWindow, &ps));
         return 0;

@@ -8329,6 +8329,7 @@ unsigned ThreadWorkerBody(void* parameter)
 {
     CALL_STACK_MESSAGE1("ThreadWorkerBody()");
     SetThreadNameInVCAndTrace("Worker");
+    SalDpiEnterThread(); // feature 536: its questions open over the progress dialog
     TRACE_I("Begin");
 
     CWorkerData* data = (CWorkerData*)parameter;

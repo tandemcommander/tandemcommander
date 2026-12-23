@@ -12,12 +12,6 @@
 #define NANOSVGRAST_IMPLEMENTATION
 #include "nanosvg\nanosvgrast.h"
 
-CSVGSprite SVGArrowRight;
-CSVGSprite SVGArrowRightSmall;
-CSVGSprite SVGArrowMore;
-CSVGSprite SVGArrowLess;
-CSVGSprite SVGArrowDropDown;
-
 // Alternative: http://stackoverflow.com/questions/11376288/fast-computing-of-log2-for-64-bit-integers
 // (we could probably find one for shorter versions as well)
 //

@@ -46,6 +46,7 @@ unsigned ThreadViewerMessageLoopBody(void* parameter)
 {
     CALL_STACK_MESSAGE1("ThreadViewerMessageLoopBody(): (text/hex viewer)");
     SetThreadNameInVCAndTrace("Viewer");
+    SalDpiEnterThread(); // feature 536
     TRACE_I("Begin");
     //  TRACE_I("MoresStanislav: ThreadViewerMessageLoopBody 1");
     CTVData* data = (CTVData*)parameter;

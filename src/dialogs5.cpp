@@ -67,7 +67,7 @@ void CPluginsDlg::SetColumnWidths()
 
     // sum the widths of columns we want to show completely (everything after name, which we may shorten)
     int nameWidth = ListView_GetColumnWidth(HListView, 0);
-    int otherWidths = 0 + GetSystemMetrics(SM_CXHSCROLL);
+    int otherWidths = 0 + SalDpiMetric(SM_CXHSCROLL);
     for (i = 1; i < 4; i++)
         otherWidths += ListView_GetColumnWidth(HListView, i);
 
@@ -2998,6 +2998,9 @@ void CCfgPageAppearance::LoadControls()
         logFont = LocalPanelLogFont;
     else
         GetSystemGUIFont(&logFont);
+    // feature 536: the user's font is in pixels of SalDpiBase() (ChooseFont gives them), the system's one
+    // is for this window
+    int fontDpi = LocalUseCustomPanelFont ? SalDpiBase() : GetSystemDPI();
 
     HWND hEdit = GetDlgItem(HWindow, IDE_PANELFONT);
     int origHeight = logFont.lfHeight;
@@ -3006,16 +3009,13 @@ void CCfgPageAppearance::LoadControls()
         HANDLES(DeleteObject(HPanelFont));
     HPanelFont = HANDLES(CreateFontIndirect(&logFont));
 
-    HDC hDC = HANDLES(GetDC(HWindow));
     SendMessage(hEdit, WM_SETFONT, (WPARAM)HPanelFont, MAKELPARAM(TRUE, 0));
     char buf[LF_FACESIZE + 200];
     _snprintf_s(buf, _TRUNCATE, LoadStr(IDS_FONTDESCRIPTION),
-                MulDiv(-origHeight, 72, GetDeviceCaps(hDC, LOGPIXELSY)),
+                MulDiv(-origHeight, 72, fontDpi),
                 logFont.lfFaceName,
                 LoadStr(LocalUseCustomPanelFont ? IDS_FONTDESCRIPTION_CST : IDS_FONTDESCRIPTION_DEF));
     SalSetWindowTextU8(hEdit, buf); // composed with localized UTF-8 text (feature 010)
-
-    HANDLES(ReleaseDC(HWindow, hDC));
 }
 
 void CCfgPageAppearance::EnableControls()

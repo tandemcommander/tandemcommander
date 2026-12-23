@@ -91,6 +91,7 @@
 #include "bitmap.h"
 #include "iconlist.h"
 #include "consts.h"
+#include "saldpi.h"         // feature 536: per-monitor DPI
 #include "themes.h"
 #include "icncache.h"
 #include "salamand.h"

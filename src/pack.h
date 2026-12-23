@@ -195,6 +195,7 @@ public:
         DrivesList = drivesList;
         HSearchThread = NULL;
         StopSearch = NULL;
+        Dpi = 0;
     }
 
     static DWORD WINAPI PackACDiskSearchThread(LPVOID instance);
@@ -240,6 +241,8 @@ protected:
     int CheckH;       // height of the check box
     int MinDlgW;      // minimal dialog dimensions
     int MinDlgH;
+    int Dpi;               // feature 536: the scaling the layout above is for
+    CSalDpiFonts DpiFonts; // the font of the controls after a change of the scaling
 };
 
 //*********************************************************************************

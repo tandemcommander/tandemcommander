@@ -7,7 +7,10 @@
                 so a plug-in thread that knows nothing about DPI is still scaled by Windows
       TO144     WM_DPICHANGED 144 with a rectangle: the window takes it and its bars grow
       TO192     the same, 192
-      BACK      WM_DPICHANGED 96 with the first rectangle: every child is where it was
+      BACK      WM_DPICHANGED 96 with the first rectangle: every child is where it was (exactly)
+      BACK2     the same from 192, one pixel of rounding allowed
+    START SAME  the graphics made for 144 (TC_PROBE_DPI_START), the window opened at 96: as a plain start
+    STORE BASE  the band and column widths stored at 144 are those stored at 96
     The machine has one 96-DPI monitor, so the message is sent by the probe. Windows itself scales the
     caption, menus and standard dialog controls only on a real change: a person's check.
     -Shots <folder>: PrintWindow images (never committed: they show folder names).
@@ -71,6 +74,25 @@ public static class DpiMain
             b.Save(file, System.Drawing.Imaging.ImageFormat.Png);
         }
     }
+    // the distance of two lines of text (the internal viewer): rows with ink in the left part of the client area
+    public static double Pitch(IntPtr w)
+    {
+        RECT c = Client(w); RECT r = Win(w); POINT o = Origin(w); int cw = Math.Min(c.R, 200);
+        using (var b = new System.Drawing.Bitmap(Math.Max(1, r.R - r.L), Math.Max(1, r.B - r.T)))
+        {
+            using (var g = System.Drawing.Graphics.FromImage(b)) { IntPtr dc = g.GetHdc(); PrintWindow(w, dc, 2); g.ReleaseHdc(dc); }
+            int x0 = o.X - r.L, y0 = o.Y - r.T, first = -1, last = -1, n = 0; bool was = true;
+            int bg = b.GetPixel(x0 + 1, y0 + c.B - 1).ToArgb();
+            for (int y = 0; y < c.B; y++)
+            {
+                bool ink = false;
+                for (int x = 1; x < cw && !ink; x++) ink = b.GetPixel(x0 + x, y0 + y).ToArgb() != bg;
+                if (ink && !was) { if (first < 0) first = y; last = y; n++; }
+                was = ink;
+            }
+            return n > 1 ? Math.Round((double)(last - first) / (n - 1), 2) : 0;
+        }
+    }
     public static int WinAware(IntPtr w) { return GetAwarenessFromDpiAwarenessContext(GetWindowDpiAwarenessContext(w)); }
     public static RECT Win(IntPtr w) { RECT r; GetWindowRect(w, out r); return r; }
     public static RECT Client(IntPtr w) { RECT r; GetClientRect(w, out r); return r; }
@@ -110,6 +132,7 @@ function Geo([IntPtr]$W) {
 # heights of the windows whose height the program derives from font and icons
 function Bars([IntPtr]$W) {
     $h = @{}
+    if ([Drv098f]::Kids($W).Count -eq 0) { return ('line pitch=' + [DpiMain]::Pitch($W)) } # the internal viewer
     foreach ($k in [Drv098f]::Kids($W)) {
         if (-not [Drv098f]::IsWindowVisible($k)) { continue }
         $c = [Drv098f]::Cls($k); if (@('ReBarWindow32', 'SalamanderToolbarWnd', 'ToolbarWindow32', 'WinLib Universal Window', 'WinLib Universal Window2', 'Edit', 'ComboBox') -notcontains $c) { continue }
@@ -118,26 +141,52 @@ function Bars([IntPtr]$W) {
     }
     return (($h.Keys | Sort-Object | ForEach-Object { $_ + '=' + ($h[$_] -join ',') }) -join '; ')
 }
+# the first combo box, the rebar or the text pitch of a Bars line: must grow with the DPI
+function Sizes([string]$B) { return @([regex]::Matches($B, '(ComboBox|Edit|ReBarWindow32|line pitch)=([\d.]+)') | ForEach-Object { [double]::Parse($_.Groups[2].Value, [Globalization.CultureInfo]::InvariantCulture) }) }
+function Grew([string]$From, [string]$To) { $a = @(Sizes $From); $b = @(Sizes $To); if ($a.Count -eq 0 -or $a.Count -ne $b.Count) { return $false }; for ($i = 0; $i -lt $a.Count; $i++) { if ($b[$i] -le $a[$i]) { return $false } }; return $true }
+# differences of two child lists; a place or size within $Tol pixels is the same (three roundings on the way)
+function GeoDiff($A, $B, [int]$Tol) {
+    $A = @($A); $B = @($B); if ($A.Count -ne $B.Count) { return @("count $($A.Count) / $($B.Count)") }
+    $l = @()
+    for ($i = 0; $i -lt $A.Count; $i++) {
+        if ($A[$i] -eq $B[$i]) { continue }
+        $na = @([regex]::Matches($A[$i], '-?\d+') | ForEach-Object { [int]$_.Value }); $nb = @([regex]::Matches($B[$i], '-?\d+') | ForEach-Object { [int]$_.Value })
+        $ok = $na.Count -eq $nb.Count -and (($A[$i] -replace '-?\d+', '') -eq ($B[$i] -replace '-?\d+', ''))
+        for ($k = 0; $ok -and $k -lt $na.Count; $k++) { if ([Math]::Abs($na[$k] - $nb[$k]) -gt $Tol) { $ok = $false } }
+        if (-not $ok) { $l += ($A[$i] + ' => ' + $B[$i]) }
+    }
+    return $l
+}
 function Shot([IntPtr]$W, [string]$Name) { if ($Shots) { [DpiMain]::Shot($W, (Join-Path $Shots ($Label + '_' + $Name + '.png'))) } }
 function Drive-Dpi([string]$Tag, [IntPtr]$W, [int]$Id, [int]$Pump) {
     $aw = [DpiMain]::WinAware($W); $pa = [DpiMain]::ProcAware([uint32]$Id)
     Row $Tag 'AWARE' (V ($aw -eq 2 -and $pa -eq 1)) ("window {0}, process default {1}" -f $aw, $pa)
-    $r0 = [DpiMain]::Win($W); $g0 = Geo $W; $b0 = Bars $W
+    if ($Tag -eq 'MAIN') { $script:MainGeo = @(Geo $W) }
+    $r0 = [DpiMain]::Win($W); $b0 = Bars $W; $g0 = @(Geo $W) + @('bars ' + $b0)
+    foreach ($l in $g0) { [void]$script:Lines.Add('GEO ' + $Tag + ' ' + $l) }
     Out ("BARS {0} 96  {1}" -f $Tag, $b0); Shot $W ($Tag + '_096')
+    $prev = $b0
     foreach ($d in 144, 192) {
         $want = New-Object DpiMain+RECT; $want.L = $r0.L; $want.T = $r0.T
-        $want.R = $r0.L + [int](($r0.R - $r0.L) * $d / 96 * 0.8); $want.B = $r0.T + [int](($r0.B - $r0.T) * $d / 96 * 0.8)
+        $want.R = $r0.L + [int](($r0.R - $r0.L) * $(if ($Tag -eq 'FIND') { $d / 96 * 0.8 } elseif ($d -eq 144) { 0.9 } else { 0.5 })); $want.B = $r0.T + [int](($r0.B - $r0.T) * $(if ($Tag -eq 'FIND') { $d / 96 * 0.8 } elseif ($d -eq 144) { 0.9 } else { 0.5 }))
         $s = [DpiMain]::SendDpiChanged($W, [uint32]$Id, $d, $want)
         Start-Sleep -Milliseconds $Pump
         $r = [DpiMain]::Win($W); $b = Bars $W
         Out ("BARS {0} {1} {2}" -f $Tag, $d, $b); Shot $W ('{0}_{1}' -f $Tag, $d)
-        Row $Tag ('TO' + $d) (V ($s -eq 'ok' -and (RectS $r) -eq (RectS $want) -and $b -ne $b0)) ("sent {0}; wanted {1}, window {2}; bars changed {3}" -f $s, (RectS $want), (RectS $r), ($b -ne $b0))
+        Row $Tag ('TO' + $d) (V ($s -eq 'ok' -and (RectS $r) -eq (RectS $want) -and (Grew $prev $b))) ("sent {0}; wanted {1}, window {2}; sizes grew {3}" -f $s, (RectS $want), (RectS $r), (Grew $prev $b))
+        $prev = $b
+        if ($d -eq 144) {
+            # there and back between two monitors: exact
+            [void][DpiMain]::SendDpiChanged($W, [uint32]$Id, 96, $r0); Start-Sleep -Milliseconds $Pump
+            $diff = @(GeoDiff $g0 (@(Geo $W) + @('bars ' + (Bars $W))) 0)
+            Row $Tag 'BACK' (V ((RectS ([DpiMain]::Win($W))) -eq (RectS $r0) -and $diff.Count -eq 0)) ("from 144: {0} children, differences {1} {2}" -f $g0.Count, $diff.Count, (($diff | Select-Object -First 6) -join ' | '))
+        }
     }
     $s = [DpiMain]::SendDpiChanged($W, [uint32]$Id, 96, $r0)
     Start-Sleep -Milliseconds $Pump
-    $g = Geo $W; Shot $W ($Tag + '_back')
-    $diff = @(Compare-Object $g0 $g | ForEach-Object { $_.SideIndicator + ' ' + $_.InputObject })
-    Row $Tag 'BACK' (V ((RectS ([DpiMain]::Win($W))) -eq (RectS $r0) -and $diff.Count -eq 0)) ("{0} children, differences {1} {2}" -f $g0.Count, $diff.Count, (($diff | Select-Object -First 6) -join ' | '))
+    $g = @(Geo $W) + @('bars ' + (Bars $W)); Shot $W ($Tag + '_back')
+    $diff = @(GeoDiff $g0 $g 1)
+    Row $Tag 'BACK2' (V ((RectS ([DpiMain]::Win($W))) -eq (RectS $r0) -and $diff.Count -eq 0)) ("{0} children, from 192: differences over 1 px {1} {2}" -f $g0.Count, $diff.Count, (($diff | Select-Object -First 6) -join ' | '))
 }
 
 $backup = Join-Path $env:TEMP 'tc536_backup.reg'
@@ -148,11 +197,15 @@ try {
     NewDir $StartDir; NewDir $Files
     if ($Shots) { [void][IO.Directory]::CreateDirectory($Shots) }
     Set-Config
+    # a fixed Size column of 100 px in the detailed view, both panels
+    & reg.exe add "$RegKey\Settings\View Templates\3" /v Columns /t REG_SZ /d '0,0,0,10064,0,0,0,0,0,0,0,0,10064,0,0,0,0,0' /f | Out-Null
     if ($Dark) { & reg.exe add "$RegKey\Settings\Configuration" /v 'Theme Mode' /t REG_DWORD /d 1 /f | Out-Null }
     $text = ''; for ($i = 1; $i -le 300; $i++) { $text += ("line {0:D4} the quick brown fox`r`n" -f $i) }
     WriteFile "$Files\a.zzz" $text
     NewDir "$Files\folder"
     Out ("dpi536_probe {0}; theme {1}; {2}" -f $Label, $(if ($Dark) { 'Dark' } else { 'default' }), (Get-Date -Format 'yyyy-MM-dd HH:mm'))
+    $widths = @{}; $c = Get-ItemProperty 'HKCU:\Software\Tandem Commander\Settings\Configuration'
+    foreach ($n in 'Menu Width', 'ToolBar Width', 'Hot Paths Width', 'Drive Bar Width', 'User Menu Width', 'PluginsBar Width') { if ($null -ne $c.$n) { $widths[$n] = $c.$n } }
     $id = 0; $before = Reports
     try {
         $id = Start-Tc $Files
@@ -167,6 +220,29 @@ try {
     }
     catch { Row 'RUN' 'ERROR' 'FAIL' ($_.Exception.Message + ' @ ' + $_.ScriptStackTrace) }
     finally { if ($id) { End-Row 'RUN' $id $null $before } }
+    # the start on a monitor with another scaling: the graphics are made for 144 (seam), the window opens at 96
+    try {
+        foreach ($n in $widths.Keys) { & reg.exe add "$RegKey\Settings\Configuration" /v $n /t REG_DWORD /d $widths[$n] /f | Out-Null }
+        $env:TC_PROBE_DPI_START = '144'
+        $before = Reports
+        $id = Start-Tc $Files
+        $env:TC_PROBE_DPI_START = $null
+        [void](Serve $id 10)
+        $main = Get-Main $id; Shot $main 'START'
+        $diff = @(GeoDiff $script:MainGeo (Geo $main) 0)
+        Row 'START' 'SAME' (V ($diff.Count -eq 0)) ("children as after a plain start: differences {0} {1}" -f $diff.Count, (($diff | Select-Object -First 6) -join ' | '))
+        # what is stored does not depend on the scaling the program ends with
+        $r0 = [DpiMain]::Win($main)
+        $cfg = "Registry::$($RegKey -replace '^HKCU', 'HKEY_CURRENT_USER')\Settings"
+        function Stored { $c = Get-ItemProperty "$cfg\Configuration"; return ('menu {0}, toolbar {1}, drives {2}, columns {3}' -f $c.'Menu Width', $c.'ToolBar Width', $c.'Drive Bar Width', (Get-ItemProperty "$cfg\View Templates\3").Columns) }
+        Post-Cmd $main 687; Start-Sleep -Milliseconds 1500; [void](Serve $id 5); $s96 = Stored
+        [void][DpiMain]::SendDpiChanged($main, [uint32]$id, 144, $r0); Start-Sleep -Milliseconds 1200
+        Post-Cmd $main 687; Start-Sleep -Milliseconds 1500; [void](Serve $id 5); $s144 = Stored
+        Row 'STORE' 'BASE' (V ($s96 -eq $s144 -and $s96 -match '10064')) ("at 96: $s96; at 144: $s144")
+        End-Row 'START' $id $null $before
+    }
+    catch { Row 'START' 'ERROR' 'FAIL' ($_.Exception.Message + ' @ ' + $_.ScriptStackTrace) }
+    finally { $env:TC_PROBE_DPI_START = $null }
 }
 catch { Out ('PROBE ERROR: ' + $_.Exception.Message + ' @ ' + $_.ScriptStackTrace) }
 finally {

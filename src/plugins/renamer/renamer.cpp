@@ -4,6 +4,7 @@
 #include "precomp.h"
 
 #include "splloadstru8.h" // feature 130
+#include "../../common/saldpisystem.h" // feature 536: a place read for a window of a system-aware thread
 
 // enables dumping of blocks that remain allocated on the heap after the plugin finishes
 // #define DUMP_MEM
@@ -404,6 +405,7 @@ void CPluginInterface::SaveConfiguration(HWND parent, HKEY regKey, CSalamanderRe
     {
         WINDOWPLACEMENT wndpl;
         wndpl.length = sizeof(WINDOWPLACEMENT);
+        CSalSystemDpiScope systemDpi;
         if (GetWindowPlacement(lastWnd, &wndpl))
         {
             DialogWidth = wndpl.rcNormalPosition.right - wndpl.rcNormalPosition.left;

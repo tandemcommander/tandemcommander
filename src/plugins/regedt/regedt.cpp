@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
+#include "../../common/saldpisystem.h" // feature 536: a place read for a window of a system-aware thread
 
 // enable dumping blocks left allocated on the heap when the plug-in ends
 // #define DUMP_MEM
@@ -530,6 +531,7 @@ void CPluginInterface::SaveConfiguration(HWND parent, HKEY regKey, CSalamanderRe
     {
         WINDOWPLACEMENT wndpl;
         wndpl.length = sizeof(WINDOWPLACEMENT);
+        CSalSystemDpiScope systemDpi;
         if (GetWindowPlacement(lastWnd, &wndpl))
         {
             DialogWidth = wndpl.rcNormalPosition.right - wndpl.rcNormalPosition.left;

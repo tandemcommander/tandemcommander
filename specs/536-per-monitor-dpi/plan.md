@@ -29,7 +29,7 @@ Constraints: plug-in ABI unchanged, registry layout unchanged, 100 % look unchan
 
 ## Structure
 
-- `src/common/saldpi.h` - pure rules (icon step, scaling of lengths and font heights); `saltests` `TestDpiRules536`
+- `src/common/saldpiscale.h` - pure rules (icon step, scaling of lengths and font heights); `saltests` `TestDpiRules536`
 - `src/saldpi.h`, `src/saldpi.cpp` - thread mode, DPI of a thread / window, metrics and fonts for a DPI, graphics set per DPI, scaling of a dialog that lays out its own controls, rectangle for plug-ins
 - `src/salamdr1.cpp`, `mainwnd1.cpp`, `mainwnd3.cpp`, `consts.h`, `svg.*` - sets, main window
 - `finddlg1.cpp`, `finddlg2.cpp`, `packac.cpp`, `common/sheets.cpp` - own-layout dialogs

@@ -726,6 +726,9 @@ protected:
     int MinDlgW; // minimal width of the Find dialog
     int MinDlgH; // minimal height
 
+    int Dpi;               // feature 536: the scaling the layout above is for
+    CSalDpiFonts DpiFonts; // the font of the controls after a change of the scaling
+
     int FileNameFormat; // how to adjust filenames after reading from disk, taken from global configuration due to synchronization issues
     BOOL SkipCharacter; // prevents a beep when Alt+Enter is pressed in Find
 
@@ -813,6 +816,7 @@ public:
 
 protected:
     void GetLayoutParams();
+    void OnDpiChanged(int dpi, const RECT* suggested); // feature 536
     void LayoutControls(); // arranges controls within the dialog
 
     void SetTwoStatusParts(BOOL two, BOOL force = FALSE); // sets one or two status bar parts; sizes are adjusted according to the status bar length

@@ -1034,7 +1034,8 @@ void AlterFileName(char* tgtName, char* filename, int filenameLen, int format, i
 // neni-li 'getTimeFailed' NULL, zapise se do nej TRUE pri chybe ziskavani casu souboru
 void GetFileOverwriteInfo(char* buff, int buffLen, HANDLE file, const char* fileName, FILETIME* fileTime = NULL, BOOL* getTimeFailed = NULL);
 
-void ColorsChanged(BOOL refresh, BOOL colorsOnly, BOOL reloadUMIcons);                // volat po zmene barev
+// volat po zmene barev; feature 536: 'dpiOnly' = only the scaling of the main window changed
+void ColorsChanged(BOOL refresh, BOOL colorsOnly, BOOL reloadUMIcons, BOOL dpiOnly = FALSE);
 HICON GetDriveIcon(const char* root, UINT type, BOOL accessible, BOOL large = FALSE); // ikona drivu
 HICON SalLoadIcon(HINSTANCE hDLL, int id, int iconSize);
 // feature 416: the Fluent 2 icon 'fluentName' while that set is active and has the file, else SalLoadIcon(hDLL, id, iconSize)
@@ -1672,10 +1673,11 @@ extern LOGFONT LogFont;         // struktura popisujici panel font
 
 BOOL CreatePanelFont(); // naplni Font, FontULa FontCharHeight na zaklade LogFont
 
-extern HFONT EnvFont;         // font prostredi (edit, toolbar, header, status)
-extern HFONT EnvFontUL;       // font listboxu podtrzeny
-extern int EnvFontCharHeight; // vyska fontu
-extern HFONT TooltipFont;     // font pro tooltips (a statusbars, ale tam ho nepouzivame)
+// feature 536: these belong to the graphics set of the calling thread's DPI (saldpi.h)
+#define EnvFont (SalDpiGfx()->EnvFont_)                     // font prostredi (edit, toolbar, header, status)
+#define EnvFontUL (SalDpiGfx()->EnvFontUL_)                 // font listboxu podtrzeny
+#define EnvFontCharHeight (SalDpiGfx()->EnvFontCharHeight_) // vyska fontu
+#define TooltipFont (SalDpiGfx()->TooltipFont_)             // font pro tooltips (a statusbars, ale tam ho nepouzivame)
 
 BOOL GetSystemGUIFont(LOGFONT* lf); // vrati font pouzivany pro hlavni okno Salamandera
 BOOL CreateEnvFonts();              // naplni EnvFont, EnvFontUL, EnvFontCharHeight, TooltipFont na zaklade metrics
@@ -1753,10 +1755,11 @@ enum CSymbolsImageListIndexes
     symbolsCount          // TERMINATOR
 };
 
-extern HIMAGELIST HFindSymbolsImageList; // symboly pro find
-extern HIMAGELIST HMenuMarkImageList;    // check marky pro menu
-extern HIMAGELIST HGrayToolBarImageList; // toolbar a menu v sedivem provedeni (pocitano z barevneho)
-extern HIMAGELIST HHotToolBarImageList;  // toolbar a menu v barevnem provedeni
+// feature 536: these belong to the graphics set of the calling thread's DPI (saldpi.h)
+#define HFindSymbolsImageList (SalDpiGfx()->HFindSymbolsImageList_) // symboly pro find
+#define HMenuMarkImageList (SalDpiGfx()->HMenuMarkImageList_)       // check marky pro menu
+#define HGrayToolBarImageList (SalDpiGfx()->HGrayToolBarImageList_) // toolbar a menu v sedivem provedeni (pocitano z barevneho)
+#define HHotToolBarImageList (SalDpiGfx()->HHotToolBarImageList_)   // toolbar a menu v barevnem provedeni
 extern HIMAGELIST HBottomTBImageList;    // bottom toolbar (F1 - F12)
 extern HIMAGELIST HHotBottomTBImageList; // bottom toolbar (F1 - F12)
 
@@ -1995,7 +1998,7 @@ extern int DirColumnStrLen;           // delka retezce
 extern const char* ColExtStr;         // LoadStr(IDS_COLUMN_NAME_EXT) - pouziva se prilis casto, cachujeme
 extern int ColExtStrLen;              // delka retezce
 extern int TextEllipsisWidth;         // sirka retezce "..." zobrazenho fontem 'Font'
-extern int TextEllipsisWidthEnv;      // sirka retezce "..." zobrazenho fontem 'FontEnv'
+#define TextEllipsisWidthEnv (SalDpiGfx()->TextEllipsisWidthEnv_) // sirka retezce "..." zobrazenho fontem 'FontEnv'
 extern const char* ProgDlgHoursStr;   // LoadStr(IDS_PROGDLGHOURS) - pouziva se prilis casto, cachujeme
 extern const char* ProgDlgMinutesStr; // LoadStr(IDS_PROGDLGMINUTES) - pouziva se prilis casto, cachujeme
 extern const char* ProgDlgSecsStr;    // LoadStr(IDS_PROGDLGSECS) - pouziva se prilis casto, cachujeme
@@ -2859,7 +2862,7 @@ extern UINT TaskbarBtnCreatedMsg;
 // pokud je 'large' TRUE, vraci rozmer pro velkou ikonu, jinak pro malou
 int GetIconSizeForSystemDPI(CIconSizeEnum iconSize);
 
-// vraci aktualni systemove DPI (96, 120, 144, ...)
+// vraci aktualni systemove DPI (96, 120, 144, ...); feature 536: the DPI of the calling thread, see saldpi.h
 int GetSystemDPI();
 
 // vraci scale odpovidajici aktualnimu DPI; misto 1.0 vraci 100, pro 1.25 vraci 125, atd

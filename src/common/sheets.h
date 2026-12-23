@@ -3,6 +3,8 @@
 
 #pragma once
 
+#include "../saldpi.h" // feature 536
+
 // ****************************************************************************
 
 class CPropertyDialog;
@@ -33,6 +35,8 @@ public:
     void AddResizeCtrl(int resID);
     // provede rozmisteni prvku
     void LayoutCtrls();
+    // feature 536: the stored lengths for another scaling
+    void Scale(int from, int to);
 
 protected:
     static BOOL CALLBACK FindMoveControls(HWND hChild, LPARAM lParam);
@@ -98,6 +102,7 @@ protected:
 
     // pokud je ruzne od NULL, se zmenou velikosti dialogu menime layout prvku
     CElasticLayout* ElasticLayout;
+    CSalDpiFonts DpiFonts; // feature 536: the font of the controls after a change of the scaling
 
     friend class CPropertyDialog;
     friend class CTreePropDialog;
@@ -198,6 +203,8 @@ protected:
     int ButtonMargin;    // mezera mezi tlacitky
     SIZE GripSize;       // rozmery resize gripu v pravem spodnim rohu dialogu
     SIZE MarginSize;     // vodorovny a svisly okraj
+    int Dpi;             // feature 536: the scaling the sizes above are for
+    CSalDpiFonts DpiFonts;
 
 public:
     CTreePropHolderDlg(HWND hParent, DWORD* windowHeight);
@@ -209,6 +216,7 @@ protected:
 
     void OnCtrlTab(BOOL shift);
     void LayoutControls();
+    void OnDpiChanged(int dpi, const RECT* suggested);
     int BuildAndMeasureTree();
     void EnableButtons();
     BOOL SelectPage(int pageIndex);

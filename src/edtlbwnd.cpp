@@ -134,11 +134,26 @@ CEditListBox::CEditListBox(HWND hDlg, int ctrlID, DWORD flags, CObjectOrigin ori
     Dragging = FALSE;
     HMarkWindow = NULL;
 
+    CreateFonts();
+
+    // MakeDragList subclasses the list box and we stop receiving basic messages
+    // such as WM_LBUTTONDOWN, WM_MOUSEMOVE, ect. That makes this function unusable,
+    // so we implement drag&drop support ourselves.
+    //  MakeDragList(HWindow);
+    //  DragNotify = RegisterWindowMessage(DRAGLISTMSGSTRING);
+}
+
+void CEditListBox::CreateFonts()
+{
     HFONT hFont = (HFONT)SendMessage(HWindow, WM_GETFONT, 0, 0);
 
     LOGFONT lf;
     GetObject(hFont, sizeof(lf), &lf);
     // construct two fonts
+    if (HNormalFont != NULL)
+        HANDLES(DeleteObject(HNormalFont));
+    if (HBoldFont != NULL)
+        HANDLES(DeleteObject(HBoldFont));
     HNormalFont = HANDLES(CreateFontIndirect(&lf));
     lf.lfWeight = FW_BOLD;
     HBoldFont = HANDLES(CreateFontIndirect(&lf));
@@ -149,14 +164,8 @@ CEditListBox::CEditListBox(HWND hDlg, int ctrlID, DWORD flags, CObjectOrigin ori
     GetTextMetrics(hdc, &tm);
     SelectObject(hdc, hOldFont);
     HANDLES(ReleaseDC(HWindow, hdc));
-    int itemHeight = max(tm.tmHeight + 4, IconSizes[ICONSIZE_16]);
+    int itemHeight = max(tm.tmHeight + 4, SalDpiSmallIconOfWindow(HWindow));
     SendMessage(HWindow, LB_SETITEMHEIGHT, 0, MAKELPARAM(itemHeight, 0));
-
-    // MakeDragList subclasses the list box and we stop receiving basic messages
-    // such as WM_LBUTTONDOWN, WM_MOUSEMOVE, ect. That makes this function unusable,
-    // so we implement drag&drop support ourselves.
-    //  MakeDragList(HWindow);
-    //  DragNotify = RegisterWindowMessage(DRAGLISTMSGSTRING);
 }
 
 CEditListBox::~CEditListBox()
@@ -512,7 +521,7 @@ void CEditListBox::OnBeginEdit(int start, int end)
 
     int iconWidth = 0;
     if (Flags & ELB_SHOWICON)
-        iconWidth = IconSizes[ICONSIZE_16] + 2;
+        iconWidth = SalDpiSmallIconOfWindow(HWindow) + 2;
 
     // feature 093: created and subclassed wide - a code-page subclass would turn
     // the edit into a code-page control (text outside the code page lost)
@@ -734,7 +743,7 @@ void CEditListBox::OnDrawItem(LPARAM lParam)
 
             RECT itemRect = lpdis->rcItem;
             if (Flags & ELB_SHOWICON)
-                itemRect.left += IconSizes[ICONSIZE_16];
+                itemRect.left += SalDpiSmallIconOfWindow(HWindow);
 
             FillRect(lpdis->hDC, &itemRect, ThemeSysColorBrush(bkColor));
             INT_PTR itemID = (INT_PTR)SendMessage(HWindow, LB_GETITEMDATA, lpdis->itemID, 0);
@@ -778,7 +787,7 @@ void CEditListBox::OnDrawItem(LPARAM lParam)
                         // under NT 4.0 US with 256 colors a black spot appears in the background;
                         // this patch fixes the problem.
                         HBRUSH hBrush = HANDLES(CreateSolidBrush(ThemeSysColor(COLOR_WINDOW)));
-                        int iconSize = IconSizes[ICONSIZE_16];
+                        int iconSize = SalDpiSmallIconOfWindow(HWindow);
                         DrawIconEx(lpdis->hDC, lpdis->rcItem.left + 1, lpdis->rcItem.top + 1,
                                    DispInfo.HIcon, iconSize, iconSize, 0, hBrush /*(HBRUSH)(COLOR_WINDOW + 1)*/, DI_NORMAL);
                         HANDLES(DeleteObject(hBrush));
@@ -787,7 +796,7 @@ void CEditListBox::OnDrawItem(LPARAM lParam)
                     {
                         // must clear the background
                         RECT r = lpdis->rcItem;
-                        r.right = IconSizes[ICONSIZE_16] + 2;
+                        r.right = SalDpiSmallIconOfWindow(HWindow) + 2;
                         FillRect(lpdis->hDC, &r, ThemeSysColorBrush(COLOR_WINDOW));
                     }
                 }
@@ -932,6 +941,14 @@ CEditListBox::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     }
     switch (uMsg)
     {
+    case WM_SETFONT: // feature 536: the dialog moved to another scaling
+    {
+        LRESULT ret = CWindow::WindowProc(uMsg, wParam, lParam);
+        CreateFonts();
+        InvalidateRect(HWindow, NULL, TRUE);
+        return ret;
+    }
+
     case WM_COMMAND:
     {
         if (HIWORD(wParam) == EN_KILLFOCUS && !EditRefused && !ShowingRefusal) // feature 468: a refused edit stays open
@@ -1112,7 +1129,7 @@ CEditListBox::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 CommandParent(LBN_SELCHANGE);
             }
 
-            if ((Flags & ELB_SHOWICON) && (pt.x < IconSizes[ICONSIZE_16] + 2))
+            if ((Flags & ELB_SHOWICON) && (pt.x < SalDpiSmallIconOfWindow(HWindow) + 2))
             {
                 DispInfo.ItemID = (INT_PTR)SendMessage(HWindow, LB_GETITEMDATA, index, 0);
                 DispInfo.Index = index;
@@ -1225,7 +1242,7 @@ CEditListBox::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         else
         {
             ReleaseCapture();
-            if ((Flags & ELB_SHOWICON) && (LOWORD(lParam) < IconSizes[ICONSIZE_16] + 2))
+            if ((Flags & ELB_SHOWICON) && (LOWORD(lParam) < SalDpiSmallIconOfWindow(HWindow) + 2))
             {
             }
             else if (!SelChanged && index != -1)
