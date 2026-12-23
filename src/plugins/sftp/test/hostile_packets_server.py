@@ -51,6 +51,7 @@ FXP_OPENDIR, FXP_READDIR, FXP_MKDIR, FXP_REALPATH, FXP_READLINK, FXP_SYMLINK = 1
 FXP_STATUS, FXP_HANDLE, FXP_DATA, FXP_NAME, FXP_ATTRS, FXP_EXTENDED = 101, 102, 103, 104, 105, 200
 
 CHACHA, CTR = 'chacha20-poly1305@openssh.com', 'aes256-ctr'
+TRANSFER_SIZE = 1000000
 P14 = int('FFFFFFFFFFFFFFFFC90FDAA22168C234C4C6628B80DC1CD129024E088A67CC74020BBEA63B139B22514A08798E3404DD'
           'EF9519B3CD3A431B302B0A6DF25F14374FE1356D6D51C245E485B576625E7EC6F44C42E9A637ED6B0BFF5CB6F406B7ED'
           'EE386BFB5A899FA5AE9F24117C4B1FE649286651ECE45B3DC2007CB8A163BF0598DA48361C55D39A69163FA8FD24CF5F'
@@ -153,12 +154,15 @@ class Server:
     kex_reply = None            # f(self, reply) -> the reply to send
     service_accept = u32(12) + b'ssh-userauth'
     methods = 'publickey,password,keyboard-interactive'
+    slow_reader = False
 
     def __init__(self, conn, options):
         self.conn, self.buf = conn, b''
         self.tx, self.rx, self.tx_seq, self.rx_seq = None, None, 0, 0
         self.session_id = None
         self.handles = 0
+        self.waiting = []           # what the client sent before its KEXINIT
+        self.trouble = []           # what a correct client would not have done
         for name, value in options.items():
             setattr(self, name, value.__get__(self) if callable(value) else value)
 
@@ -166,7 +170,9 @@ class Server:
 
     def read(self, n):
         while len(self.buf) < n:
-            data = self.conn.recv(65536)
+            if self.slow_reader:
+                time.sleep(0.001)
+            data = self.conn.recv(9000 if self.slow_reader else 65536)
             if not data:
                 raise Closed()
             self.buf += data
@@ -215,7 +221,10 @@ class Server:
         mine = self.kexinit()
         self.send(mine)
         theirs = client_kexinit or self.recv()
-        assert theirs[0] == KEXINIT, theirs[0]
+        while theirs[0] != KEXINIT:  # requests that were on their way already
+            assert theirs[0] >= 80, theirs[0]
+            self.waiting.append(theirs)
+            theirs = self.recv()
         blob = self.host_key_blob
         if blob is None:
             q = HOST_KEY.public_key().public_bytes(serialization.Encoding.X962,
@@ -273,7 +282,7 @@ class Server:
         self.v_c = line.strip()
         self.exchange()
         while True:
-            p = self.recv()
+            p = self.waiting.pop(0) if self.waiting else self.recv()
             r = Reader(p, 1)
             if p[0] == KEXINIT:
                 self.exchange(p)
@@ -461,6 +470,45 @@ def exit_signal(self, name, length=None):
               (st(name) if length is None else u32(length) + name) + b'\0' + st('m') + st(''))
 
 
+def pattern(offset, count):
+    """the file of the transfers, as TRANSFER_BYTE of the client"""
+    return bytes((i * 7 + (i >> 8)) & 255 for i in range(offset, min(offset + count, TRANSFER_SIZE)))
+
+
+def transfer(at, before, after=None, **more):
+    """a correct server that reads slowly; at the requests `at` it starts a key exchange (cipher
+    before -> after). The length of the handle keeps the packets off the block size by itself."""
+    def step(self, count):
+        if count in at:
+            self.c2s = self.s2c = after or before
+            self.exchange()
+
+    def on_read(self, rid, r, count):
+        r.s()
+        offset, size = struct.unpack('>Q', r.raw(8))[0], r.u32()
+        step(self, count)
+        if offset >= TRANSFER_SIZE:
+            self.status(rid, 1)
+        else:
+            self.fxp(FXP_DATA, rid + st(pattern(offset, size)))
+
+    def on_write(self, rid, r, count):
+        r.s()
+        offset, data = struct.unpack('>Q', r.raw(8))[0], r.s()
+        if data != pattern(offset, len(data)):
+            self.trouble.append('wrong data at %d' % offset)
+        step(self, count)
+        self.status(rid)
+
+    def on_sftp(self, kind, rid, r):
+        if kind not in (FXP_READ, FXP_WRITE):
+            return Server.on_sftp(self, kind, rid, r)
+        self.transfers = getattr(self, 'transfers', 0) + 1
+        (on_read if kind == FXP_READ else on_write)(self, rid, r, self.transfers)
+    return dict(c2s=before, s2c=before, slow_reader=True, on_sftp=on_sftp, answers={
+        FXP_OPEN: lambda self, rid, n: self.fxp(FXP_HANDLE, rid + st('h1xxxxxxxx'))}, **more)
+
+
 def rekey(self, *unused):
     """the server starts a second key exchange, with the other cipher"""
     self.c2s = self.s2c = CTR if self.s2c == CHACHA else CHACHA
@@ -567,6 +615,19 @@ ROWS = [
     ('rekey-slow-ctr-to-chacha', 'mkdir', slow_rekey(CTR, CHACHA, 40), OK),
     ('rekey-slow-group14', 'mkdir', slow_rekey(CTR, CTR, 40, kex=G14), OK),
     ('rekey-slow-gex', 'mkdir', slow_rekey(CHACHA, CHACHA, 40, kex=GEX), OK),
+    ('upload', 'upload', transfer((), CHACHA), OK),
+    ('download', 'download', transfer((), CHACHA), OK),
+    ('upload-rekey-chacha', 'upload', transfer((1, 9), CHACHA), OK),
+    ('upload-rekey-ctr', 'upload', transfer((1, 9), CTR), OK),
+    ('upload-rekey-group14', 'upload', transfer((2,), CTR, kex=G14), OK),
+    ('upload-rekey-gex', 'upload', transfer((2,), CHACHA, kex=GEX), OK),
+    ('upload-rekey-chacha-to-ctr-1', 'upload', transfer((1,), CHACHA, CTR), OK),
+    ('upload-rekey-chacha-to-ctr-2', 'upload', transfer((2,), CHACHA, CTR), OK),
+    ('upload-rekey-chacha-to-ctr-9', 'upload', transfer((9,), CHACHA, CTR), OK),
+    ('upload-rekey-ctr-to-chacha', 'upload', transfer((2,), CTR, CHACHA), OK),
+    ('download-rekey-chacha', 'download', transfer((1, 9), CHACHA), OK),
+    ('download-rekey-ctr', 'download', transfer((1, 9), CTR), OK),
+    ('download-rekey-chacha-to-ctr', 'download', transfer((3,), CHACHA, CTR), OK),
     ('first-kex-slow', 'mkdir', dict(send_body=send_body_in_two, cut=40), OK),
     ('good-list', 'list', {}, OK),
     ('good-kbdint', 'kbdint', {}, OK),
@@ -605,6 +666,8 @@ ROWS = [
     ('ctr-length-fffffff0', 'login', dict(CTRS, **raw(b'J' * 60, BIG)), 'fail handshake'),
     ('ctr-length-1', 'login', dict(CTRS, **raw(b'\0' + b'J' * 11, 1)), 'fail handshake'),
     ('ctr-length-4', 'login', dict(CTRS, **raw(b'\3' + b'J' * 11, 4)), 'fail handshake'),
+    ('ctr-length-13', 'login', dict(CTRS, **raw(b'\4' + b'J' * 12)), 'fail handshake'),
+    ('ctr-length-40', 'login', dict(CTRS, **raw(b'\4' + b'J' * 39)), 'fail handshake'),
     ('ctr-empty-payload', 'login', dict(CTRS, **raw(b'\x1b' + b'P' * 27)), 'fail handshake'),
     ('plain-empty-payload', 'handshake', dict(exchange=lambda self: (
         self.send_body(b'\x0b' + b'P' * 11), self.recv(), self.recv())), 'fail handshake'),
@@ -775,6 +838,8 @@ def run_row(exe, key_files, row):
     name, operation, options, expected = row
     listener = socket.create_server(('127.0.0.1', 0))
     listener.settimeout(20)
+    if options.get('slow_reader'):
+        listener.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 4096)
     trouble = []
 
     def serve():
@@ -787,7 +852,11 @@ def run_row(exe, key_files, row):
             conn.settimeout(20)
             conn.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
             try:
-                Server(conn, options).run()
+                server = Server(conn, options)
+                try:
+                    server.run()
+                finally:
+                    trouble.extend(server.trouble[:3])
             except (Closed, OSError):
                 pass
             except Exception as e:  # a mistake of this script must not pass for a refusal

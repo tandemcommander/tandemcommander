@@ -138,8 +138,11 @@ decrypt(LIBSSH2_SESSION * session, unsigned char *source,
     /* if we get called with a len that isn't an even number of blocksizes
        we risk losing those extra bytes. AAD is an exception, since those first
        few bytes aren't encrypted so it throws off the rest of the count. */
-    if(!CRYPT_FLAG_R(session, PKTLEN_AAD))
-        assert((len % blocksize) == 0);
+    if(!CRYPT_FLAG_R(session, PKTLEN_AAD) && (len % blocksize)) {
+        /* the length comes from the server: refused, not asserted */
+        SSH2_SAFEFREE(session, p->payload);
+        return LIBSSH2_ERROR_DECRYPT;
+    }
 
     while(len > 0) {
         /* normally decrypt up to blocksize bytes at a time */
@@ -1049,9 +1052,7 @@ int _libssh2_transport_send(LIBSSH2_SESSION *session,
                             const unsigned char *data, size_t data_len,
                             const unsigned char *data2, size_t data2_len)
 {
-    int blocksize =
-        (session->state & LIBSSH2_STATE_NEWKEYS) ?
-        session->local.crypt->blocksize : 8;
+    int blocksize;
     ssize_t padding_length;
     size_t packet_length;
     ssize_t total_length;
@@ -1085,7 +1086,20 @@ int _libssh2_transport_send(LIBSSH2_SESSION *session,
      * nothing is pending) still does.
      *
      * send_existing only sanity-checks data and data_len, not data2/data2_len.
+     *
+     * When the packet in transmission is not the caller's, it can be the key
+     * exchange's own (its KEXINIT did not fit the socket's buffer). Only the
+     * key exchange can finish that one, and a caller that retries its send
+     * without reading would wait for it for ever.
      */
+    if(p->olen && (data != p->odata || data_len != p->olen) &&
+       (session->state & LIBSSH2_STATE_EXCHANGING_KEYS) &&
+       !(session->state & LIBSSH2_STATE_KEX_ACTIVE)) {
+        rc = _libssh2_kex_exchange(session, 1, &session->startup_key_state);
+        if(rc)
+            return rc;
+    }
+
     rc = send_existing(session, data, data_len, &ret);
     if(rc)
         return rc;
@@ -1113,6 +1127,9 @@ int _libssh2_transport_send(LIBSSH2_SESSION *session,
     }
 
     encrypted = (session->state & LIBSSH2_STATE_NEWKEYS) ? 1 : 0;
+
+    /* only now: the key exchange above may have changed the cipher */
+    blocksize = encrypted ? session->local.crypt->blocksize : 8;
 
     if(encrypted && session->local.crypt &&
         CRYPT_FLAG_L(session, REQUIRES_FULL_PACKET)) {

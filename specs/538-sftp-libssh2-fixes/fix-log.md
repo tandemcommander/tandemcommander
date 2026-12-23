@@ -24,7 +24,7 @@ Backlog item `sftp-libssh2-security-fixes-made-after-1-11-1`. Measured from comm
 
 - 90 of the 531 later commits that touch a compiled file are ported (list in the vendored `readme.txt`, the verdict on
   each one in `research.md`).
-- `run_hostile_packets.cmd`: **153 of 153**, since review 1 **165 of 165**. `run_hostile_open.cmd` 8 of 8, `run_keyauth.cmd` 7 of 7.
+- `run_hostile_packets.cmd`: **153 of 153**, since review 1 **165 of 165**, since review 2 **180 of 180**. `run_hostile_open.cmd` 8 of 8, `run_keyauth.cmd` 7 of 7.
 
 ## Method and traps
 
@@ -64,3 +64,19 @@ neither gave a finding.
 - NOTE: the reasons given for not taking 343e55fe and 4c8ff933 corrected.
 - Taken from the reviewer: nine rows in which the packets of a key exchange arrive in two parts.
 - The tree before these fixes passes 161 of the 165 rows, the fixed one all.
+
+### Round 2 (one MUST, two SHOULD, one NOTE)
+
+- **MUST, severity 8 - an upload stood still until the time-out when the server started a key exchange during it.** Again
+  a taken upstream commit (5131a70a, unchanged in upstream's master): it finishes the caller's half-sent packet before the
+  key exchange, but when the half-sent packet is the key exchange's own KEXINIT, the caller tries its own packet for ever
+  and nobody finishes the other one. 1.11.1 does not hang there. Every large upload to a server that renews its keys would
+  have been hit. Now the key exchange runs first when the packet in transmission is not the caller's.
+- **SHOULD, severity 5**: `_libssh2_transport_send()` read the block size before the key exchange that may change the
+  cipher; an upload over a change from chacha20 to CTR then failed (1.11.1 too). Read after it now.
+- **SHOULD, severity 4**: the regression had no transfer. New rows `upload*` and `download*`: 1 MB each way with the
+  content compared, a server that reads slowly, small socket buffers, key exchanges in the middle. The tree of round 1
+  fails all eight `upload-rekey-*` rows.
+- NOTE, severity 2: `decrypt()` asserted the length the server sent (a Debug build ended); refused now, rows
+  `ctr-length-13`, `ctr-length-40`.
+- With today's 180 rows: unpatched 1.11.1 passes 118, the tree after round 1 170, the fixed tree 180 (three runs).

@@ -262,6 +262,13 @@ Local patches (re-apply when updating; marked "Tandem Commander local patch"):
         clears p->payload after the call and so loses the packet the key
         exchange inside it has begun to read - a crash when the server sends a
         KEXINIT and a part of the next packet together.
+        _libssh2_transport_send() runs the key exchange first when the packet
+        being sent is the key exchange's own: upstream's 5131a70a (still so in
+        42e3e67e) only tries the caller's packet again and an upload during
+        which the server starts a key exchange stands still until the
+        time-out. It also takes the block size after the key exchange, which
+        may change the cipher. decrypt() refuses a length that is not whole
+        blocks instead of asserting it.
       * kex.c: the host key of the previous key exchange is released on a
         rekey (105 bytes leaked by each one).
       * sftp.c: a file handle whose length does not fit the reply is refused

@@ -180,6 +180,10 @@ static void kbd(const char* name, int name_len, const char* instruction, int ins
     }
 }
 
+/* the file of the transfers; the server's pattern() is the same */
+#define TRANSFER_SIZE 1000000
+#define TRANSFER_BYTE(i) ((char)((i) * 7 + ((i) >> 8)))
+
 static void sftp_op(LIBSSH2_SFTP* sftp, const char* op)
 {
     LIBSSH2_SFTP_HANDLE* h;
@@ -254,6 +258,48 @@ static void sftp_op(LIBSSH2_SFTP* sftp, const char* op)
         rc = libssh2_sftp_close_handle(h);
         end(rc == 0, rc);
     }
+    else if (!strcmp(op, "download") || !strcmp(op, "upload"))
+    {
+        int up = op[0] == 'u';
+        char* data = malloc(TRANSFER_SIZE);
+        size_t total = 0, bad = 0;
+        if (data == NULL)
+            return;
+        for (size_t i = 0; i < TRANSFER_SIZE; i++)
+            data[i] = TRANSFER_BYTE(i);
+        begin("open");
+        h = libssh2_sftp_open(sftp, "/file", up ? LIBSSH2_FXF_WRITE | LIBSSH2_FXF_CREAT : LIBSSH2_FXF_READ, 0644);
+        if (!end(h != NULL, 0))
+        {
+            free(data);
+            return;
+        }
+        begin(op);
+        if (up)
+        {
+            rc = 1;
+            while (total < TRANSFER_SIZE &&
+                   (rc = (int)libssh2_sftp_write(h, data + total, min(TRANSFER_SIZE - total, 200000))) > 0)
+                total += rc;
+        }
+        else
+        {
+            char* got = malloc(100000);
+            while (got != NULL && (rc = (int)libssh2_sftp_read(h, got, 100000)) > 0)
+            {
+                if (total + rc > TRANSFER_SIZE || memcmp(got, data + total, rc) != 0)
+                    bad++;
+                total += rc;
+            }
+            free(got);
+        }
+        end(rc >= 0 && total == TRANSFER_SIZE && bad == 0, rc < 0 ? rc : 0);
+        printf("BYTES %zu, bad reads %zu\n", total, bad);
+        begin("close");
+        rc = libssh2_sftp_close_handle(h);
+        end(rc == 0, rc);
+        free(data);
+    }
 }
 
 int main(int argc, char** argv)
@@ -290,6 +336,13 @@ int main(int argc, char** argv)
     {
         printf("[setup] connect failed (%d)\n", WSAGetLastError());
         return 2;
+    }
+
+    if (!strcmp(op, "upload") || !strcmp(op, "download"))
+    {
+        int size = 2048; /* the sends of the client itself have to wait */
+        setsockopt(s, SOL_SOCKET, SO_SNDBUF, (char*)&size, sizeof(size));
+        setsockopt(s, SOL_SOCKET, SO_RCVBUF, (char*)&size, sizeof(size));
     }
 
     LIBSSH2_SESSION* ses = g_ses = libssh2_session_init_ex(guard_alloc, guard_free, guard_realloc, NULL);

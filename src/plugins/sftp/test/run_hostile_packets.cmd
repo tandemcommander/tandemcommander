@@ -13,7 +13,7 @@ setlocal
 
 set "HERE=%~dp0"
 set "LIBSSH2=%HERE%..\..\..\common\dep\libssh2"
-if not "%~1"=="" set "LIBSSH2=%~1"
+if not "%~1"=="" set "LIBSSH2=%~f1"
 :: two runs started in the same second draw the same %RANDOM%: a folder that exists is not ours
 set "TRIES=0"
 :pick_folder
