@@ -1,13 +1,13 @@
 ---
 title: DB Viewer: a click on its menu bar while the program closes crashes in CMenuBar
 type: bug
-status: new
+status: open
 severity: 7
 area: other-plugins
 source: measure:513
 who: agent
 created: 2026-12-17
-updated: 2026-12-17
+updated: 2026-12-23
 verified: -
 effort: ?
 feature: -
@@ -64,3 +64,4 @@ unloads plug-ins) is not known; it looks like a race between the viewer thread a
 ## Log
 
 - 2026-12-17 — created (source measure:513)
+- 2026-12-23 — moved to Next position 3

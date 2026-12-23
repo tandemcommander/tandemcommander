@@ -1,13 +1,13 @@
 ---
 title: Moving a folder into an existing folder loses its own alternate streams
 type: bug
-status: new
+status: open
 severity: 7
 area: data-safety
 source: review:526
 who: agent
 created: 2026-12-22
-updated: 2026-12-22
+updated: 2026-12-23
 verified: -
 effort: M
 feature: -
@@ -43,3 +43,4 @@ checked in the code; present before 526.
 ## Log
 
 - 2026-12-22 — created (source review:526)
+- 2026-12-23 — moved to Next position 2

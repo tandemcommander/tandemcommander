@@ -1,19 +1,19 @@
 ---
 title: SFTP: a hostile server makes the program read past a reply when it resolves a link
 type: bug
-status: new
+status: rejected
 severity: 6
 area: sftp
 source: measure:528
 who: agent
 created: 2026-12-22
-updated: 2026-12-22
+updated: 2026-12-23
 verified: -
 effort: S
 feature: -
 related: [sftp-open-handles-of-lost-connection-leak]
 depends-on: []
-reason: -
+reason: merged into sftp-libssh2-security-fixes-made-after-1-11-1 to save runs - one run does the work of both; maintainer 2026-12-23
 ---
 
 # SFTP: a hostile server makes the program read past a reply when it resolves a link
@@ -41,3 +41,4 @@ A reply whose length does not fit the received packet is refused as a protocol e
 
 - 2026-12-22 — created (source measure:528)
 - 2026-12-22 — related item update-vendored-zlib-sqlite-libssh2 done in feature 532
+- 2026-12-23 — moved to Rejected: merged into sftp-libssh2-security-fixes-made-after-1-11-1 to save runs - one run does the work of both; maintainer 2026-12-23

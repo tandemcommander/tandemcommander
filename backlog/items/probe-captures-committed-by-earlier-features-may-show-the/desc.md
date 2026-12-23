@@ -1,13 +1,13 @@
 ---
 title: Probe captures committed by earlier features may show the maintainer's screen
 type: bug
-status: new
+status: open
 severity: 6
 area: privacy-security
 source: measure:512
 who: both
 created: 2026-12-17
-updated: 2026-12-17
+updated: 2026-12-23
 verified: -
 effort: M
 feature: -
@@ -33,3 +33,4 @@ Every committed probe capture is checked for real-screen content; leaking captur
 ## Log
 
 - 2026-12-17 — created (source measure:512)
+- 2026-12-23 — moved to Next position 5

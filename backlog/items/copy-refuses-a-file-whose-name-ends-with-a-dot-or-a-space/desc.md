@@ -1,19 +1,19 @@
 ---
 title: Copy and permanent delete refuse a file whose name ends with a dot or a space
 type: bug
-status: new
+status: rejected
 severity: 4
 area: file-ops
 source: measure:523
 who: agent
 created: 2026-12-21
-updated: 2026-12-21
+updated: 2026-12-23
 verified: -
 effort: M
 feature: -
 related: []
 depends-on: []
-reason: -
+reason: merged into drag-and-drop-and-the-shell-context-menu-act-on-twin-when to save runs - one run does the work of both; maintainer 2026-12-23
 ---
 
 # Copy and permanent delete refuse a file whose name ends with a dot or a space
@@ -64,3 +64,4 @@ suite keeps the row as KNOWN with this item's slug until it is done.
 - 2026-12-21 — created (source measure:523)
 - 2026-12-21 — set title=Copy and permanent delete refuse a file whose name ends with a dot or a space
 - 2026-12-21 — extended: the permanent delete refuses the same names (suite row delete_perm_unicode)
+- 2026-12-23 — moved to Rejected: merged into drag-and-drop-and-the-shell-context-menu-act-on-twin-when to save runs - one run does the work of both; maintainer 2026-12-23

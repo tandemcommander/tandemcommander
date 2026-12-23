@@ -1,19 +1,19 @@
 ---
 title: Delete to the Recycle Bin leaves what the Recycle Bin refuses although the user chose to delete it permanently
 type: bug
-status: new
+status: rejected
 severity: 5
 area: file-ops
 source: measure:523
 who: agent
 created: 2026-12-21
-updated: 2026-12-21
+updated: 2026-12-23
 verified: -
 effort: M
 feature: -
 related: [copy-refuses-a-file-whose-name-ends-with-a-dot-or-a-space, recycle-bin-delete-reads-the-short-form-of-every-item-before]
 depends-on: []
-reason: -
+reason: merged into drag-and-drop-and-the-shell-context-menu-act-on-twin-when to save runs - one run does the work of both; maintainer 2026-12-23
 ---
 
 # Delete to the Recycle Bin leaves what the Recycle Bin refuses although the user chose to delete it permanently
@@ -68,3 +68,4 @@ item's slug (review of 523 asked for the reason to be named).
 
 - 2026-12-21 — created (source measure:523)
 - 2026-12-21 — set related=copy-refuses-a-file-whose-name-ends-with-a-dot-or-a-space,recycle-bin-delete-reads-the-short-form-of-every-item-before
+- 2026-12-23 — moved to Rejected: merged into drag-and-drop-and-the-shell-context-menu-act-on-twin-when to save runs - one run does the work of both; maintainer 2026-12-23
