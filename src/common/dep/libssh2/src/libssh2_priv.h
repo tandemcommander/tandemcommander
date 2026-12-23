@@ -970,6 +970,13 @@ struct _LIBSSH2_SESSION
     unsigned char keepalive_data[27];
     time_t keepalive_last_sent;
 
+    /* Tandem Commander local patch (feature 541): when channel data last went
+       out or came in, and when a part of a packet came in that is not
+       complete yet (_libssh2_now_ms(), 0 = none); the time-out of a wait
+       counts from them */
+    libssh2_int64_t data_moved;
+    libssh2_int64_t data_partial;
+
     /* Configurable timeout for packets. Replaces LIBSSH2_READ_TIMEOUT */
     long packet_read_timeout;
 };
@@ -1217,6 +1224,16 @@ ssize_t _libssh2_send(libssh2_socket_t socket, const void *buffer,
 
 #define LIBSSH2_DEFAULT_READ_TIMEOUT 60 /* generic timeout in seconds used when
                                            waiting for more data to arrive */
+
+/* Tandem Commander local patch (feature 541): with an operation time-out the
+   wait of the blocking call decides when an answer is late; the limit of the
+   library (packet_read_timeout, 60 s) would end it before a longer time-out */
+#define OPERATION_TIMEOUT_RULES(session) \
+    ((session)->api_block_mode && (session)->api_timeout > 0)
+
+/* and the clock of that time-out: time(NULL) counts whole seconds, which ends
+   a wait up to one second early, and it jumps when the clock is set */
+libssh2_int64_t _libssh2_now_ms(void);
 
 
 int _libssh2_kex_exchange(LIBSSH2_SESSION * session, int reexchange,

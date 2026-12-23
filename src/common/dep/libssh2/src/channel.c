@@ -2410,12 +2410,12 @@ _libssh2_channel_write(LIBSSH2_CHANNEL *channel, int stream_id,
              * would be back here immediately, but a readable socket might
              * herald an incoming window adjustment. But a packet of our own
              * that is not sent yet (the KEXINIT of a key exchange the server
-             * started) must go out, or both ends wait for each other.
+             * started) must go out, or both ends wait for each other. With
+             * such a packet the read above has set what to wait for (local
+             * patch, feature 541): when it could not send its own answer, a
+             * readable socket would only wake us in vain.
              */
-            if(session->packet.olen)
-                session->socket_block_directions |=
-                    LIBSSH2_SESSION_BLOCK_INBOUND;
-            else
+            if(!session->packet.olen)
                 session->socket_block_directions =
                     LIBSSH2_SESSION_BLOCK_INBOUND;
 

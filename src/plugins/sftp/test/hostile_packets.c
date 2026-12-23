@@ -9,8 +9,12 @@
  * is an access violation at once. A free of something that is not a live block is reported and
  * not done; a block of more than 32 MB (a length the server chose) is reported and refused.
  *
- * Usage: hostile_packets <port> <operation> [key file [passphrase]]
- * Prints "STAGE <name> ok" or "STAGE <name> fail <rc> <ms> <message>" per step, then "HEAP ..."
+ * Usage: hostile_packets <port> <operation>[:option...] [key file [passphrase]]
+ *        options: "ka=<s>" - a keepalive message every s seconds from the SFTP start on, as in the plug-in;
+ *                 "rt"     - the library's own limit for one answer (60 s) is 2 s;
+ *                 "bye"    - the time-out of the disconnecting is 2 s, as in the plug-in
+ * Prints "STAGE <name> ok" or "STAGE <name> fail <rc> <ms> <message>" and "CPU <name> <ms>" per step,
+ * then "HEAP ..."
  * Exit:  0 = the heap is sound (the runner judges the stages), 1 = it is not, 2 = setup failed,
  *        3 = crashed, 4 = hung
  */
@@ -131,12 +135,22 @@ static DWORD WINAPI watchdog(void* unused)
 }
 
 static LIBSSH2_SESSION* g_ses;
-static DWORD g_t0;
+static DWORD g_t0, g_cpu0;
+
+/* processor time of the process in ms */
+static DWORD cpu(void)
+{
+    FILETIME c, e, k, u;
+    GetProcessTimes(GetCurrentProcess(), &c, &e, &k, &u);
+    return (DWORD)(((((ULONGLONG)k.dwHighDateTime << 32) | k.dwLowDateTime) +
+                    (((ULONGLONG)u.dwHighDateTime << 32) | u.dwLowDateTime)) / 10000);
+}
 
 static void begin(const char* name)
 {
     g_stage = name;
     g_t0 = GetTickCount();
+    g_cpu0 = cpu();
 }
 
 /* prints the result of the step; returns ok */
@@ -151,6 +165,7 @@ static int end(int ok, int rc)
         printf("STAGE %s fail %d %lu %s (last %d)\n", g_stage, rc ? rc : last,
                (unsigned long)(GetTickCount() - g_t0), m ? m : "?", last);
     }
+    printf("CPU %s %lu\n", g_stage, (unsigned long)(cpu() - g_cpu0));
     return ok;
 }
 
@@ -328,7 +343,12 @@ int main(int argc, char** argv)
         printf("usage: %s port operation [keyfile [passphrase]]\n", argv[0]);
         return 2;
     }
-    const char* op = argv[2];
+    char* op = argv[2];
+    char* options = strchr(op, ':');
+    if (options != NULL)
+        *options++ = 0;
+    else
+        options = "";
     /* no box may ever appear: this runs unattended */
     SetErrorMode(SEM_FAILCRITICALERRORS | SEM_NOGPFAULTERRORBOX);
     SetUnhandledExceptionFilter(on_crash);
@@ -433,9 +453,21 @@ int main(int argc, char** argv)
                     g_reset = strstr(op, "-reset") != NULL;
                     op = g_reset ? "readdir" : "mkdir";
                 }
+                if (strstr(options, "ka="))
+                    libssh2_keepalive_config(ses, 1, atoi(strstr(options, "ka=") + 3));
+                if (strstr(options, "rt"))
+                    libssh2_session_set_read_timeout(ses, 2);
                 sftp_op(sftp, op);
                 begin("shutdown");
-                libssh2_sftp_shutdown(sftp);
+                if (strstr(options, "bye"))
+                    libssh2_session_set_timeout(ses, 2000);
+                rc = libssh2_sftp_shutdown(sftp);
+                if (rc != 0 && options[0])
+                {
+                    end(FALSE, rc); /* as the plug-in: the connection is ended and the step repeated */
+                    shutdown(s, SD_BOTH);
+                    libssh2_sftp_shutdown(sftp);
+                }
             }
         }
     }

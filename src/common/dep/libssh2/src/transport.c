@@ -352,6 +352,12 @@ fullpacket(LIBSSH2_SESSION * session, int encrypted /* 1 or 0 */ )
 
         session->fullpacket_packet_type = p->payload[0];
 
+        /* Tandem Commander local patch (feature 541): only now the type is
+           known, the parts of any other packet were no moved data */
+        if(session->fullpacket_packet_type == SSH_MSG_CHANNEL_DATA)
+            session->data_moved = _libssh2_now_ms();
+        session->data_partial = 0;
+
         debugdump(session, "libssh2_transport_read() plain",
                   p->payload, session->fullpacket_payload_len);
 
@@ -556,6 +562,8 @@ int _libssh2_transport_read(LIBSSH2_SESSION * session)
 
             debugdump(session, "libssh2_transport_read() raw",
                       &p->buf[remainbuf], nread);
+            session->data_partial = _libssh2_now_ms();
+
             /* advance write pointer */
             p->writeidx += nread;
 
@@ -961,6 +969,19 @@ libssh2_transport_read_point1:
     return LIBSSH2_ERROR_SOCKET_RECV; /* we never reach this point */
 }
 
+/* Tandem Commander local patch (feature 541): a packet could not be sent.
+   Whoever repeats the send does not read before it is out, so an unread
+   message must not wake him: the socket would be readable for ever. The
+   keepalive message is sent while somebody else waits for an answer. */
+static void
+send_blocked(LIBSSH2_SESSION *session, const unsigned char *data)
+{
+    if(data == session->keepalive_data)
+        session->socket_block_directions |= LIBSSH2_SESSION_BLOCK_OUTBOUND;
+    else
+        session->socket_block_directions = LIBSSH2_SESSION_BLOCK_OUTBOUND;
+}
+
 static int
 send_existing(LIBSSH2_SESSION *session, const unsigned char *data,
               size_t data_len, ssize_t *ret)
@@ -1003,6 +1024,8 @@ send_existing(LIBSSH2_SESSION *session, const unsigned char *data,
                        (void *)p->outbuf, (unsigned long)p->osent));
         debugdump(session, "libssh2_transport_write send()",
                   &p->outbuf[p->osent], rc);
+        if(rc > 0 && data[0] == SSH_MSG_CHANNEL_DATA)
+            session->data_moved = _libssh2_now_ms();
     }
 
     if(rc == length) {
@@ -1025,13 +1048,14 @@ send_existing(LIBSSH2_SESSION *session, const unsigned char *data,
             return LIBSSH2_ERROR_SOCKET_SEND;
         }
 
-        session->socket_block_directions |= LIBSSH2_SESSION_BLOCK_OUTBOUND;
+        send_blocked(session, data);
         return LIBSSH2_ERROR_EAGAIN;
     }
 
     p->osent += rc;         /* we sent away this much data */
 
-    return rc < length ? LIBSSH2_ERROR_EAGAIN : LIBSSH2_ERROR_NONE;
+    send_blocked(session, data);
+    return LIBSSH2_ERROR_EAGAIN;
 }
 
 /*
@@ -1120,6 +1144,8 @@ int _libssh2_transport_send(LIBSSH2_SESSION *session,
      */
     if(p->olen && data != p->odata && p->odata == session->keepalive_data) {
         rc = send_existing(session, session->keepalive_data, p->olen, &ret);
+        if(rc == LIBSSH2_ERROR_EAGAIN)
+            send_blocked(session, data); /* here the caller waits to send */
         if(rc)
             return rc;
     }
@@ -1391,12 +1417,14 @@ int _libssh2_transport_send(LIBSSH2_SESSION *session,
                        "Sent %ld/%ld bytes at %p",
                        (long)ret, (long)total_length, (void *)p->outbuf));
         debugdump(session, "libssh2_transport_write send()", p->outbuf, ret);
+        if(ret > 0 && orgdata[0] == SSH_MSG_CHANNEL_DATA)
+            session->data_moved = _libssh2_now_ms();
     }
 
     if(ret != total_length) {
         if(ret >= 0 || ret == -EAGAIN) {
             /* the whole packet could not be sent, save the rest */
-            session->socket_block_directions |= LIBSSH2_SESSION_BLOCK_OUTBOUND;
+            send_blocked(session, orgdata);
             p->odata = orgdata;
             p->olen = orgdata_len;
             p->osent = ret <= 0 ? 0 : ret;

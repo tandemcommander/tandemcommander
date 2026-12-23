@@ -312,7 +312,26 @@ Local patches (re-apply when updating; marked "Tandem Commander local patch"):
     (59329f34) corrects only the documentation of the keyboard-interactive
     answers; the plugin's answers come from the heap its allocator frees.
     Verified by src\plugins\sftp\test\run_hostile_packets.cmd (a hostile SSH
-    server; the tree before this feature fails 76 of its 199 rows).
+    server; the tree before this feature fails 76 of the 199 rows it had then).
+
+  - feature 541, src\session.c, session.h, transport.c, channel.c, packet.c,
+    sftp.c, libssh2_priv.h: the operation time-out and the keepalive interval
+    are two times, 1.11.1 and upstream mix them. Not upstream; a release that
+    corrects _libssh2_wait_socket() replaces the first point only.
+      * _libssh2_wait_socket(): a keepalive message that is due is sent and the
+        wait goes on (it ended with LIBSSH2_ERROR_TIMEOUT). The time-out is
+        checked on every pass, counted from the last channel data that moved
+        (data_moved, data_partial, set in transport.c); where 1.11.1 checks it,
+        still from the start of the call. A direction cleared by a key exchange
+        that ended inside the keepalive's send lets the caller try again.
+      * the time-out is measured by _libssh2_now_ms(), not in whole seconds.
+      * a blocked send waits for a writable socket only (send_blocked() in
+        transport.c, the exhausted window in channel.c): with unread data the
+        wait was a busy loop.
+      * the library's own limit of 60 s for an answer (packet_read_timeout)
+        does not end a wait that has an operation time-out.
+    Verified by the rows ka-* and no-ka-* of run_hostile_packets.cmd and by
+    specs\541-sftp-keepalive-timeout\probe\random541.py.
 
 How to update:
   1. Download the release archive libssh2-<ver>.tar.gz from https://libssh2.org

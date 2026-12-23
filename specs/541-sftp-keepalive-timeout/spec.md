@@ -83,12 +83,11 @@ A user uploads to a server that stops reading, or waits for an answer that never
 ## Success Criteria *(mandatory)*
 
 - **SC-001**: With keepalive 2 s and time-out 4 s an answer after 3 s succeeds in every run.
-- **SC-002**: With the same settings every dead operation ends 3 to 7 s after its last data.
+- **SC-002**: With the same settings every dead operation ends 3.9 to 5.5 s after its last data.
 - **SC-003**: The processor time of a dead operation is below 10 % of its duration.
 - **SC-004**: All 199 existing rows of the regression still pass.
 
 ## Assumptions
 
-- Assumption (autonomous run): times are counted in whole seconds, as today; a time-out may come up to a second early.
 - Assumption (autonomous run): a server that keeps sending data, however little, is not ended by the time-out where it is not today.
 - Scope: the bundled SSH library and its tests; no setting, text or stored value changes.

@@ -15,7 +15,10 @@ free, no leak, no block of a size the server made up) and the steps ended as the
     'fail STEP'   everything before STEP succeeded and STEP was refused, before the time-out
     'fail STEP N' the same, with the libssh2 error code N
     'late STEP'   the same, but the refusal may be the time-out (the server just went silent)
+    'timeout STEP [MIN MAX]' STEP ended with the time-out (-9): not before it (in ms) and soon after it
     'sound'       only the heap matters
+
+No step may take more than MAX_CPU ms of processor time.
 
 Exit: 0 = every row passed, 1 = a row failed, 2 = nothing ran.
 """
@@ -515,6 +518,83 @@ def silent_server(self, kind, rid, r):
     raise Closed()
 
 
+def slow_answer(seconds):
+    """answers late, but well before the time-out of the client (4 s); reads nothing meanwhile"""
+    def answer(self, rid, count):
+        time.sleep(seconds)
+        self.status(rid)
+    return answer
+
+
+def busy_answer(seconds, message, reply=lambda self, rid: self.status(rid), every=0.5):
+    """the answer comes late (or never); meanwhile the server sends `message` again and again"""
+    def answer(self, rid, count):
+        end = time.time() + seconds
+        while time.time() < end:
+            time.sleep(every)
+            message(self)
+        if not reply:
+            raise Closed()
+        reply(self, rid)
+    return answer
+
+
+def request_failure(self):
+    """what a server answers to a keepalive message"""
+    self.send(bytes([82]))
+
+
+def ignored(self):
+    self.send(bytes([IGNORE]) + st(b'i' * 40))
+
+
+def in_pieces(self, rid, size, pieces, pause):
+    """one DATA message in small pieces"""
+    raw, send_body = [], self.send_body
+
+    def keep(body, length=None):
+        raw.append(self.tx.seal(self.tx_seq, len(body), body))
+        self.tx_seq += 1
+    self.send_body = keep
+    self.fxp(FXP_DATA, rid + st(b'x' * size))
+    self.send_body = send_body
+    raw = b''.join(raw)
+    step = len(raw) // pieces + 1
+    for i in range(0, len(raw), step):
+        self.conn.sendall(raw[i:i + step])
+        time.sleep(pause)
+
+
+def trickle(self, rid, count):
+    """slower than the time-out, but never silent for long"""
+    if count > 1:
+        return self.status(rid, 1)
+    in_pieces(self, rid, 900, 10, 0.7)
+
+
+def trickle_after(self, rid, count):
+    """answers, then sends data nobody asked for and never answers the closing of the channel"""
+    self.status(rid)
+    in_pieces(self, b'late', 3000, 25, 0.25)
+    raise Closed()
+
+
+def stops_reading(noise, at=5):
+    """an upload whose server stops reading for good and has sent messages the client has not read yet"""
+    def on_sftp(self, kind, rid, r):
+        if kind != FXP_WRITE:
+            return Server.on_sftp(self, kind, rid, r)
+        self.writes = getattr(self, 'writes', 0) + 1
+        if self.writes < at:
+            return self.status(rid)
+        for _ in range(20):
+            noise(self)
+            time.sleep(0.02)
+        time.sleep(6.5)
+        raise Closed()
+    return on_sftp
+
+
 def reset_after(noise):
     """the same, then the connection is reset while the answers wait"""
     def step(self):
@@ -702,6 +782,29 @@ ROWS = [
     ('download-keepalive', 'download-keepalive', transfer((6, 15), CHACHA, pause=0.4), OK),
     ('mkdir-keepalive-silent', 'mkdir-keepalive', dict(on_sftp=silent_server), 'late mkdir -9'),
     ('opendir-keepalive-reset', 'readdir-keepalive-reset', dict(on_sftp=silent_server), 'late opendir -7'),
+    # keepalive every 2 s, time-out 4 s: only the time-out may end a wait, and it always has to
+    ('ka-slow-answer', 'mkdir:ka=2', sftp(FXP_MKDIR, slow_answer(3)), OK),
+    ('ka-slow-answer-ctr', 'mkdir:ka=2', sftp(FXP_MKDIR, slow_answer(3), **CTRS), OK),
+    ('ka-slow-answer-busy', 'mkdir:ka=2', sftp(FXP_MKDIR, busy_answer(3, request_failure)), OK),
+    ('ka-slow-answer-read-limit', 'stat:ka=2:rt', sftp(FXP_LSTAT, busy_answer(
+        3, request_failure, lambda self, rid: self.fxp(FXP_ATTRS, rid + ATTRS))), OK),
+    ('ka-silent', 'mkdir:ka=2', sftp(FXP_MKDIR, busy_answer(6.5, lambda self: None, None)), 'timeout mkdir'),
+    ('ka-no-answer-replies', 'mkdir:ka=2', sftp(FXP_MKDIR, busy_answer(6.5, request_failure, None)), 'timeout mkdir'),
+    ('ka-no-answer-ignore', 'mkdir:ka=2', sftp(FXP_MKDIR, busy_answer(6.5, ignored, None)), 'timeout mkdir'),
+    ('ka-no-answer-stderr', 'mkdir:ka=2', sftp(FXP_MKDIR, busy_answer(6.5, stderr_text, None)), 'timeout mkdir'),
+    ('ka-upload-stopped', 'upload:ka=2', dict(slow_reader=True, on_sftp=stops_reading(stderr_text)), 'timeout upload'),
+    ('ka-upload-stopped-ignore', 'upload:ka=2', dict(CTRS, slow_reader=True, on_sftp=stops_reading(ignored)),
+     'timeout upload'),
+    ('ka-upload-stopped-global-request', 'upload:ka=2', dict(slow_reader=True, on_sftp=stops_reading(global_request)),
+     'timeout upload'),
+    ('no-ka-upload-stopped', 'upload', dict(slow_reader=True, on_sftp=stops_reading(stderr_text)), 'timeout upload'),
+    ('ka-upload-slow', 'upload:ka=2', transfer((), CHACHA, pause=0.9), OK),
+    ('ka-download-slow', 'download:ka=2', transfer((), CHACHA, pause=0.9), OK),
+    ('ka-read-trickle', 'read:ka=2', sftp(FXP_READ, trickle), OK),
+    ('ka-very-long-interval', 'mkdir:ka=3000000', sftp(FXP_MKDIR, busy_answer(6.5, ignored, None)), 'timeout mkdir'),
+    ('ka-disconnect', 'mkdir:ka=60:bye', sftp(FXP_MKDIR, trickle_after), 'timeout shutdown 1900 3000'),
+    ('no-ka-disconnect', 'mkdir:bye', sftp(FXP_MKDIR, trickle_after), 'timeout shutdown 1900 3000'),
+    ('ka-read-trickle-ctr', 'read:ka=2', sftp(FXP_READ, trickle, **CTRS), OK),
     ('upload-silent-global-request', 'upload', transfer((), CHACHA, noise=silent_after(global_request)), 'late upload'),
     ('upload-silent-stderr', 'upload', transfer((), CHACHA, noise=silent_after(stderr_text)), 'late upload'),
     ('upload-silent-channel-request', 'upload', transfer((), CTR, noise=silent_after(channel_request)), 'late upload'),
@@ -916,6 +1019,9 @@ ROWS = [
 ] + [(name, name, {}, 'fail login') for name in KEY_FILES]
 
 
+MAX_CPU = 1000  # ms for one step: a wait must not be a busy loop
+
+
 def run_row(exe, key_files, row):
     name, operation, options, expected = row
     listener = socket.create_server(('127.0.0.1', 0))
@@ -958,8 +1064,17 @@ def run_row(exe, key_files, row):
 
     failed = re.search(r'^STAGE (\S+) fail (-?\d+) (\d+) (.*)$', out, re.M)
     problems = ['exit %d' % code] if code != 0 else []
+    for step, ms in re.findall(r'^CPU (\S+) (\d+)', out, re.M):
+        if int(ms) > MAX_CPU:
+            problems.append('%s took %s ms of processor time' % (step, ms))
     if expected == 'ok' and failed:
         problems.append('%s failed' % failed[1])
+    elif expected.startswith('timeout '):
+        step, least, most = (expected.split() + [3900, 5500])[1:4]
+        if not failed or failed[1] != step or failed[2] != '-9':
+            problems.append('%s was expected to end with the time-out' % step)
+        elif not int(least) <= int(failed[3]) <= int(most):
+            problems.append('%s ended after %s ms' % (step, failed[3]))
     elif expected.startswith(('fail ', 'late ')):
         step, code = (expected.split() + [None])[1:3]
         if not failed or failed[1] != step:

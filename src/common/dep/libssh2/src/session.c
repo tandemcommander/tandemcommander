@@ -588,20 +588,31 @@ libssh2_session_callback_set(LIBSSH2_SESSION * session,
 #pragma GCC diagnostic pop
 #endif
 
+/* Tandem Commander local patch (feature 541), see libssh2_priv.h */
+libssh2_int64_t _libssh2_now_ms(void)
+{
+#ifdef _WIN32
+    return (libssh2_int64_t)GetTickCount64();
+#else
+    return (libssh2_int64_t)time(NULL) * 1000;
+#endif
+}
+
 /*
  * _libssh2_wait_socket
  *
  * Utility function that waits for action on the socket. Returns 0 when ready
  * to run again or error on timeout.
  */
-int _libssh2_wait_socket(LIBSSH2_SESSION *session, time_t start_time)
+int _libssh2_wait_socket(LIBSSH2_SESSION *session,
+                         libssh2_int64_t start_time)
 {
     int rc;
     int seconds_to_next;
     int dir;
-    int has_timeout;
+    int has_timeout = 0;
+    int last_wait = 0; /* nothing but the time-out can come after it */
     long ms_to_next = 0;
-    long elapsed_ms;
 
     /* since libssh2 often sets EAGAIN internally before this function is
        called, we can decrease some amount of confusion in user programs by
@@ -609,7 +620,7 @@ int _libssh2_wait_socket(LIBSSH2_SESSION *session, time_t start_time)
        being stored as error when a blocking function has returned */
     session->err_code = LIBSSH2_ERROR_NONE;
 
-    dir = session->socket_block_directions & LIBSSH2_SESSION_BLOCK_OUTBOUND;
+    dir = session->socket_block_directions;
 
     /* a keepalive message that was sent only partly: a caller that waits for
        an answer sends nothing itself and would find the socket writable for
@@ -627,13 +638,47 @@ int _libssh2_wait_socket(LIBSSH2_SESSION *session, time_t start_time)
     if(rc)
         return rc;
 
-    /* a message that went out clears the direction; only the caller knows
-       whether it still has something to send, so it tries again */
-    if(dir &&
-       !(session->socket_block_directions & LIBSSH2_SESSION_BLOCK_OUTBOUND))
+    /* Tandem Commander local patch (feature 541): two times, of which only
+       the second one ends the wait - when the next keepalive message is due
+       and when the operation has to give up. It gives up when no channel data
+       has moved for the length of the time-out, whatever else is sent. The
+       time since the start of the call counts only where 1.11.1 looks at it
+       (the next keepalive is further away than the time-out, or there is
+       none): on every pass it would end slow transfers that work there. */
+    if(session->api_timeout > 0) {
+        libssh2_int64_t since = start_time;
+        libssh2_int64_t elapsed;
+
+        if(seconds_to_next > 0 &&
+           (libssh2_int64_t)seconds_to_next * 1000 <= session->api_timeout) {
+            if(since < session->data_moved)
+                since = session->data_moved;
+            if(since < session->data_partial)
+                since = session->data_partial;
+        }
+        elapsed = _libssh2_now_ms() - since;
+        if(elapsed >= session->api_timeout)
+            return _libssh2_error(session, LIBSSH2_ERROR_TIMEOUT,
+                                  "API timeout expired");
+        ms_to_next = session->api_timeout - (long)elapsed;
+        has_timeout = 1;
+        last_wait = 1;
+    }
+
+    /* A message that went out can clear a direction, and so can a key
+       exchange that was finished before it; only the caller knows whether it
+       still has something to send or to read, so it tries again */
+    if(dir & ~session->socket_block_directions)
         return 0;
 
-    ms_to_next = seconds_to_next * 1000;
+    if(seconds_to_next > 0 &&
+       (!has_timeout ||
+        (libssh2_int64_t)seconds_to_next * 1000 < ms_to_next)) {
+        ms_to_next = seconds_to_next < LONG_MAX / 1000 ?
+            seconds_to_next * 1000L : LONG_MAX;
+        has_timeout = 1;
+        last_wait = 0;
+    }
 
     /* figure out what to wait for */
     dir = libssh2_session_block_directions(session);
@@ -644,26 +689,12 @@ int _libssh2_wait_socket(LIBSSH2_SESSION *session, time_t start_time)
         /* To avoid that we hang below just because there's nothing set to
            wait for, we timeout on 1 second to also avoid busy-looping
            during this condition */
-        ms_to_next = 1000;
-    }
-
-    if(session->api_timeout > 0 &&
-        (seconds_to_next == 0 ||
-         ms_to_next > session->api_timeout)) {
-        time_t now = time(NULL);
-        elapsed_ms = (long)(1000*difftime(now, start_time));
-        if(elapsed_ms > session->api_timeout) {
-            return _libssh2_error(session, LIBSSH2_ERROR_TIMEOUT,
-                                  "API timeout expired");
+        if(!has_timeout || ms_to_next > 1000) {
+            ms_to_next = 1000;
+            has_timeout = 1;
+            last_wait = 0;
         }
-        ms_to_next = (session->api_timeout - elapsed_ms);
-        has_timeout = 1;
     }
-    else if(ms_to_next > 0) {
-        has_timeout = 1;
-    }
-    else
-        has_timeout = 0;
 
 #ifdef HAVE_POLL
     {
@@ -727,6 +758,8 @@ int _libssh2_wait_socket(LIBSSH2_SESSION *session, time_t start_time)
     }
 #endif
     if(rc == 0) {
+        if(!last_wait)
+            return 0; /* the keepalive message is due, then the wait goes on */
         return _libssh2_error(session, LIBSSH2_ERROR_TIMEOUT,
                               "Timed out waiting on socket");
     }

@@ -1702,7 +1702,8 @@ _libssh2_packet_requirev(LIBSSH2_SESSION *session,
             long left = session->packet_read_timeout -
                 (long)(time(NULL) - state->start);
 
-            if(left <= 0) {
+            if(left <= 0 && (ret != LIBSSH2_ERROR_EAGAIN ||
+                             !OPERATION_TIMEOUT_RULES(session))) {
                 state->start = 0;
                 return LIBSSH2_ERROR_TIMEOUT;
             }

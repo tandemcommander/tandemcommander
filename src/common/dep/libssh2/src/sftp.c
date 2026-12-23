@@ -640,7 +640,9 @@ sftp_packet_requirev(LIBSSH2_SFTP *sftp, int num_valid_responses,
                 sftp->channel->session->packet_read_timeout -
                 (long)(time(NULL) - sftp->requirev_start);
 
-            if(left <= 0) {
+            if(left <= 0 && (rc != LIBSSH2_ERROR_EAGAIN ||
+                             !OPERATION_TIMEOUT_RULES(
+                                 sftp->channel->session))) {
                 sftp->requirev_start = 0;
                 return LIBSSH2_ERROR_TIMEOUT;
             }
