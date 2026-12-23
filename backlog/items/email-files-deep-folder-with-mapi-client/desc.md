@@ -7,7 +7,7 @@ area: long-paths
 source: leftover:183
 who: person
 created: 2026-10-15
-updated: 2026-10-17
+updated: 2026-12-23
 verified: -
 effort: S
 feature: -
@@ -37,3 +37,4 @@ The error names the unreadable folder in full; no assertion, no crash.
 ## Log
 
 - 2026-10-17 — migrated from specs/NEXT-WORK.md §A (code work) (feature 242)
+- 2026-12-23 — since feature 544 the command needs a default mail app of Windows, not a Simple MAPI client: the check works on any machine where a mail app is set for MAILTO

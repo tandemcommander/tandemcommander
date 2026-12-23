@@ -99,6 +99,19 @@ Second opinion (`codex`, read only, not a review round; `agy` was at its quota):
   dead share blocks until Windows gives up, as in other commands that read files; half of a surrogate pair cannot be carried by any message; encoded words inside `name="..."` are
   against RFC 2047 but what mail programs write and read, the exact name is in `filename*`; a handle left when memory runs out.
 
-After the fixes of review 1: `saltests` 777,272 checks, 0 failed; `build.cmd` and `build.cmd release` BUILD SUCCEEDED; encoding guard TOTAL: 0. Probe (page heap), M-WAIT with the
-fixed build PASS (window after 1.0 s, Esc: nothing opened, no file left) and with the build of review 1 FAIL (no window; as Esc then reached nothing, the message opened);
-M-DRAFT, M-OWNW, M-OWNA, M-STORE PASS. M-BROWSER failed in the set-up only (Windows noticed Edge later than the probe asked): the probe now waits for the state.
+After the fixes of review 1: `saltests` 777,272 checks, 0 failed; `build.cmd` and `build.cmd release` BUILD SUCCEEDED; encoding guard TOTAL: 0. Whole probe on
+the fixed build (run `r5`, page heap): every row PASS, 7 of 7 message files as written.
+
+M-WAIT with both builds (run `r7`), the main window in front in 63 of 63 samples: the build of review 1 FAIL - no window (Esc did cancel); the fixed build PASS - window
+after 1.0 s, Esc cancels, nothing opened, no file left. **An earlier run of this row proved nothing**: Windows lets only the process of the last input put a window in
+front, so the build tested second was never in front and failed whichever it was. The probe now makes an input first and refuses the row without the program in front.
+It also waits until Windows has noticed a change of the default app (M-BROWSER failed once in the set-up).
+
+Review 2 (independent agent, a7a74b905): 0 MUST, 1 SHOULD (3), 4 NOTE (1-2). It confirmed the fixes of review 1 with negative controls, read back 600 random names and ten
+files around the buffer limits. Only severities 1-3 were left, so nothing more was changed (maintainer's rule); S1, N1, N2 and N4 are the Inbox item
+`email-files-small-improvements-after-544`, N3 (changelog) is in `closing-report.md`.
+
+## Owed to a person
+
+No real mail app was driven (new Outlook, classic Outlook, Thunderbird): one line of the release checklist. Classic Outlook is reached through `mapi32.dll` and its
+`MSIComponentID`, which the stand-in cannot have.

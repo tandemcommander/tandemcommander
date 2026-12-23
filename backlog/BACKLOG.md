@@ -13,13 +13,12 @@ procedure: `RELEASE.md`.
 
 Last triaged: 2026-12-23
 
-Go to: [In progress](#in-progress) (1) · [Next](#next) (190) · [Decisions for the maintainer](#decisions-for-the-maintainer) (32) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (91) · [Parked](#parked) (50) · [Rejected](#rejected) (48) · [Legend](#legend)
+Go to: [In progress](#in-progress) (0) · [Next](#next) (190) · [Decisions for the maintainer](#decisions-for-the-maintainer) (32) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (92) · [Parked](#parked) (50) · [Rejected](#rejected) (48) · [Legend](#legend)
 
 ## In progress
 
 | # | Item | Type | Sev | Area | Feature |
 |---|---|---|---|---|---|
-| 1 | [E-mail command: a heap overrun, and no mail when Windows uses new Outlook](items/email-files-subject-heap-overrun/desc.md) | bug | 6 | file-ops | 544 |
 
 ## Next
 
@@ -448,6 +447,7 @@ Go to: [In progress](#in-progress) (1) · [Next](#next) (190) · [Decisions for 
 | [Viewer: a text dragged out of a UTF-8 or UTF-16 file carries old memory behind its end](items/viewer-dragged-unicode-text-carries-old-memory/desc.md) | bug | 3 | viewer | review:530 | 2026-12-22 |
 | [Viewer: scrolling up in one giant wrapped line of UTF-8 text is about ten times slower than before 530](items/viewer-slow-scroll-up-in-a-giant-wrapped-utf-8-line/desc.md) | bug | 3 | viewer | review:530 | 2026-12-22 |
 | [Viewer: three small leftovers of the second review of 530 (changed file, long line question, trace)](items/viewer-small-leftovers-of-review-530/desc.md) | bug | 2 | viewer | review:530 | 2026-12-22 |
+| [Email files: four small improvements after feature 544](items/email-files-small-improvements-after-544/desc.md) | improvement | 3 | file-ops | review:544 | 2026-12-23 |
 | [Find window: deleting a folder together with items inside it shows a Recycle Bin error](items/find-window-deleting-a-folder-with-items-inside-it-shows-an/desc.md) | bug | 3 | file-ops | review:542 | 2026-12-23 |
 | [Permanent delete: a folder replaced by a link while the delete runs is deleted through the link](items/permanent-delete-through-a-folder-replaced-by-a-link/desc.md) | bug | 4 | file-ops | review:542 | 2026-12-23 |
 | [Plug-in windows on their own threads are blurry on a monitor with another scaling](items/plug-in-windows-blurry-on-another-scaling/desc.md) | improvement | 4 | other-plugins | leftover:536 | 2026-12-23 |

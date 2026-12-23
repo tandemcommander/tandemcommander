@@ -47,7 +47,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 | Crash reporting, antivirus findings | 077, 079 |
 | Cloud status icons | 058, 059 |
 | Panel Tree view (Alt+1: tree rows, root, empty-folder look, refresh pause, twins) | 454 |
-| User-facing features (Command Shell, panel tabs, new version check, quick search filter, settings import, network drive names, UNC share lists) | 071, 078, 123, 244, 245, 246, 284, 285, 312, 313, 346, 372, 373, 374, 375, 376, 404, 405, 407, 413, 416, 417, 418, 420, 421, 422, 423, 425, 431, 442, 444, 448, 454, 512, 534 |
+| User-facing features (Command Shell, panel tabs, new version check, quick search filter, settings import, network drive names, UNC share lists) | 071, 078, 123, 244, 245, 246, 284, 285, 312, 313, 346, 372, 373, 374, 375, 376, 404, 405, 407, 413, 416, 417, 418, 420, 421, 422, 423, 425, 431, 442, 444, 448, 454, 512, 534, 544 |
 
 ## Feature notes
 
@@ -10215,3 +10215,21 @@ a few early ones are out of sequence).
     such a window needs its own end, and the commit charge is watched beside the test.
   - From backlog item `probe-captures-committed-by-earlier-features-may-show-the`. Probe `capture543_probe.ps1`: helper of review 1 fails 20
     rows, of review 3 6, now 0; four reviews, the fixes of the fourth not reviewed again (maintainer 2026-12-23).
+- 544-email-default-mail-app: *Files > Email* wrote behind a memory block when several files were selected (a 200-character name and a
+  second file ended the program every time) and called the selected Simple MAPI client instead of the default mail app: with the new
+  Outlook as default the user got classic Outlook's "create a profile" dialog - now the message opens in the default mail app of Windows,
+  with exact names, and every failure is explained by a message of the program.
+  - **The default app is asked, not `mapi32.dll`**: `AssocQueryString` for `mailto` (program file, app id). `mapi32.dll` calls the default
+    value of `Software\Clients\Mail`, whatever opens `mailto`; it is used only when that client *is* the default app. The app's own DLL
+    is loaded directly otherwise.
+  - An app without Simple MAPI (new Outlook) gets an unsent message file (`X-Unsent: 1`, `src/common/salmaildraft.h`), opened by **that
+    app's own** `.eml` handler (`SHAssocEnumHandlers`, "recommended", the same app id or program) - the default app of `.eml` is often
+    classic Outlook again. The file is pure ASCII without a byte order mark and has a `Message-ID` never used before.
+  - The system's `MAPISendMailW` gives a client without a wide function best-fit names (`voila` for `voilà` = another file): names are
+    checked against the code page first, a name that does not pass sends the whole selection the message-file way.
+  - Message files live in `%TEMP%\TandemCommanderMail`, are deleted an hour after they were written (start, exit, next use, a timer),
+    only by exactly our name, never through a link. `PRIVACY.md` says so.
+  - `CreateSafeWaitWindow` shows its window only while the window it got is the foreground one: give it the main window, never a panel.
+  - No real mail app was driven; new Outlook, classic Outlook and Thunderbird are a line of the release checklist.
+  - From backlog item `email-files-subject-heap-overrun`. Probe `mail544_sbx.ps1` (Windows Sandbox, stand-in mail programs, page heap): two
+    files with a 200-character name 20 of 20 crashes -> 0, the wrong program called -> never; two reviews, the second without a MUST.

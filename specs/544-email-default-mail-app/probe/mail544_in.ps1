@@ -66,7 +66,7 @@ $hkcu = 'Registry::HKEY_CURRENT_USER'; $mail = 'Registry::HKEY_LOCAL_MACHINE\SOF
 $edgeReg = (Get-ItemProperty $regapps -ErrorAction SilentlyContinue).'Microsoft Edge'
 function SetDef([string]$key, [string]$v) { [void](New-Item -Path $key -Force -ErrorAction SilentlyContinue); Set-Item -Path $key -Value $v }
 function SetVal([string]$key, [string]$n, [string]$v) { if (-not (Test-Path $key)) { [void](New-Item -Path $key -Force) }; [void](New-ItemProperty -Path $key -Name $n -Value $v -Force) }
-Add-Type -Namespace P544 -Name Sh -MemberDefinition '[DllImport("shell32.dll")] public static extern void SHChangeNotify(int e, uint f, IntPtr a, IntPtr b); [DllImport("kernel32.dll")] public static extern IntPtr OpenThread(uint a, bool i, uint t); [DllImport("kernel32.dll")] public static extern uint SuspendThread(IntPtr h); [DllImport("kernel32.dll")] public static extern uint ResumeThread(IntPtr h); [DllImport("kernel32.dll")] public static extern bool CloseHandle(IntPtr h); [DllImport("user32.dll")] public static extern void keybd_event(byte v, byte s, uint f, UIntPtr e); [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h); [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, IntPtr p);'
+Add-Type -Namespace P544 -Name Sh -MemberDefinition '[DllImport("shell32.dll")] public static extern void SHChangeNotify(int e, uint f, IntPtr a, IntPtr b); [DllImport("kernel32.dll")] public static extern IntPtr OpenThread(uint a, bool i, uint t); [DllImport("kernel32.dll")] public static extern uint SuspendThread(IntPtr h); [DllImport("kernel32.dll")] public static extern uint ResumeThread(IntPtr h); [DllImport("kernel32.dll")] public static extern bool CloseHandle(IntPtr h); [DllImport("user32.dll")] public static extern void keybd_event(byte v, byte s, uint f, UIntPtr e); [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h); [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow(); [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, IntPtr p);'
 $desk = '"C:\fake\fakemail.exe" "%1"'
 # $default: desk | store | none (nothing opens mailto) | ask (two apps, no choice made: Windows would ask) | edge
 function Set-Default([string]$default) {
@@ -188,19 +188,21 @@ if (Want 'M-BIG') {
 if (Want 'M-WAIT') {
     Make @('a.txt'); & fsutil.exe file createnew "$S\big.bin" 146800640 | Out-Null
     Clear-Got; $a = App $S; Cmd $a $CM.UNSELECTALL; Cmd $a $CM.SELECTALL; [void](Sync $a); $before = Drafts; $main = Get-Main $a
-    [void][P544.Sh]::SetForegroundWindow($main); Cmd $a 733
+    # an unassigned key first: only the process of the last input may put a window in front
+    foreach ($f in 0, 2) { [P544.Sh]::keybd_event(0xE8, 0, $f, [UIntPtr]::Zero) }; Start-Sleep -Milliseconds 100; [void][P544.Sh]::SetForegroundWindow($main); Start-Sleep -Milliseconds 300; Cmd $a 733
     $q = $null; [void](Wait-Until { $script:q = @(Get-Others $a | Where-Object { (Describe $_) -match 'want to email' })[0]; $null -ne $script:q } 10 100); [void](Click-Rx $script:q '^Yes$')
     $new = $null; [void](Wait-Until { $script:new = @(Drafts | Where-Object { $before -notcontains $_ })[0]; $null -ne $script:new } 5 5)
-    $tid = [P544.Sh]::GetWindowThreadProcessId($main, [IntPtr]::Zero); $th = [P544.Sh]::OpenThread(2, $false, $tid); $sw = [Diagnostics.Stopwatch]::StartNew(); $seen = ''; $esc = $false
+    $tid = [P544.Sh]::GetWindowThreadProcessId($main, [IntPtr]::Zero); $th = [P544.Sh]::OpenThread(2, $false, $tid); $sw = [Diagnostics.Stopwatch]::StartNew(); $seen = ''; $esc = $false; $front = 0; $other = 0
     while ($sw.Elapsed.TotalSeconds -lt 4) {
         [void][P544.Sh]::SuspendThread($th); Start-Sleep -Milliseconds 60
+        if ([P544.Sh]::GetForegroundWindow() -eq $main) { $front++ } else { $other++ }
         if (-not $seen) { $w = @([Tc523.Win]::Top([uint32]$a.P.Id) | Where-Object { $_ -ne $main -and [Tc523.Win]::IsWindowVisible($_) }); if ($w.Count) { $seen = '{0} after {1:0.0} s' -f [Tc523.Win]::Cls($w[0]), $sw.Elapsed.TotalSeconds } }
         if ($sw.Elapsed.TotalSeconds -gt 2.5 -and -not $esc) { [P544.Sh]::keybd_event(0x1B, 1, 0, [UIntPtr]::Zero); $esc = $true }
         [void][P544.Sh]::ResumeThread($th)
     }
     [P544.Sh]::keybd_event(0x1B, 1, 2, [UIntPtr]::Zero); [void][P544.Sh]::CloseHandle($th); Serve-Mail $a 'M-WAIT'; Read-Got
     $left = @(Drafts | Where-Object { $before -notcontains $_ }).Count
-    Judge 'M-WAIT' ((Alive $a) -and $seen -and $esc -and $left -eq 0 -and $script:Eml.Count -eq 0 -and $script:boxes.Count -eq 0) "message file started: $([bool]$script:new); wait window: $seen; after Esc: left $left, $(Got)"
+    Judge 'M-WAIT' ((Alive $a) -and $other -eq 0 -and $seen -and $esc -and $left -eq 0 -and $script:Eml.Count -eq 0 -and $script:boxes.Count -eq 0) "message file started: $([bool]$script:new); in front $front of $($front + $other); wait window: $seen; after Esc: left $left, $(Got)"
 }
 Set-Client 'fakemapi_w.dll' 'Fake Other'
 if (Want 'M-OWNW') { Make @('a.txt', $cz, $fr, $jp); $a = Mail 'M-OWNW'; Judge 'M-OWNW' (IsMapi $a 'W fakemapi_w.dll' @('a.txt', $cz, $fr, $jp)) (Got) }

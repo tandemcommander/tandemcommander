@@ -37,8 +37,8 @@
 ## Phase 7: Verification and documents
 
 - [X] T013 Sandbox probe with the program before and after, page heap: probe/mail544_in.ps1 (SC-001 to SC-005), rows for each scenario of the spec
-- [X] T014 The message file read by an independent MIME parser (Python `email`) and, when possible in the sandbox, by Thunderbird
-- [ ] T015 PRIVACY.md, CHANGELOG.md, help/src/hh/salamand/advwork_email.htm (FR-011)
+- [X] T014 The message file read by an independent MIME parser (Python `email`); Thunderbird: a person check, no real mail app was driven
+- [X] T015 PRIVACY.md, CHANGELOG.md, help/src/hh/salamand/advwork_email.htm (FR-011)
 - [X] T016 Translations of module salamand (stop-rules 2.13)
 - [X] T017 Encoding guard, `build.cmd full`, saltests, the measurement of the defect repeated
 
