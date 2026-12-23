@@ -9,6 +9,7 @@
 #include <new>
 #include <string>
 #include <unordered_map>
+#include <unordered_set>
 #include <vector>
 
 #include "cfgdlg.h"
@@ -38,6 +39,7 @@ public:
         IsCancelled = isCancelled;
         LastCheck = GetTickCount();
         MayBeReplaced = FALSE;
+        Asked = FALSE;
     }
     ~CDeleteScriptBuilder() { Rollback(0); }
 
@@ -60,6 +62,39 @@ public:
             return AddFolder(path, attr);
         AddOp(ocDeleteFile, DELETE_FILE_SIZE, path, attr);
         return dwrAdded;
+    }
+
+    // A folder walked to its end may be replaced by a link during a question about a later one. To be
+    // called for the operations 'first' to 'end' (not included) of the item 'root' when the walk of all
+    // items is over: TRUE = a folder they lead through, from 'root' down, is a link now
+    BOOL LeadsThroughLinkNow(size_t first, size_t end, const char* root) const
+    {
+        if (!Asked)
+            return FALSE;
+        size_t rootLen = strlen(root);
+        std::unordered_set<std::string> checked;
+        for (size_t i = first; i < end; i++)
+        {
+            std::string up = Ops[i].SourceName;
+            size_t sep;
+            while ((sep = up.rfind('\\')) != std::string::npos && sep >= rootLen)
+            {
+                up.resize(sep);
+                if (!checked.insert(up).second)
+                    break; // and so are the folders above it
+                if (IsLinkNow(up.c_str()))
+                    return TRUE;
+            }
+        }
+        return FALSE;
+    }
+
+    // removes the operations 'first' to 'end' (not included)
+    void Remove(size_t first, size_t end)
+    {
+        for (size_t i = first; i < end; i++)
+            free(Ops[i].SourceName);
+        Ops.erase(Ops.begin() + first, Ops.begin() + end);
     }
 
     // hands the operations over; NULL = low memory
@@ -101,6 +136,7 @@ private:
     std::vector<COperation> Ops;
     std::string Path; // the folder being walked
     BOOL MayBeReplaced; // a question may have stood on the screen since the open folders were last looked at
+    BOOL Asked;         // a question may have stood on the screen since the walk began
 
     void AddOp(COperationCode code, const CQuadWord& size, const std::string& path, DWORD attr)
     {
@@ -130,8 +166,11 @@ private:
     {
         if (IsCancelled == NULL || GetTickCount() - LastCheck < 200)
             return FALSE;
+        DWORD start = GetTickCount();
         BOOL res = IsCancelled(); // may ask
         LastCheck = GetTickCount();
+        if (LastCheck != start) // no question is answered within one tick
+            Asked = TRUE;
         MayBeReplaced = TRUE;
         return res;
     }
@@ -145,6 +184,7 @@ private:
         if (!text.Printf(LoadStrU8(IDS_DELETESHDIR), Path.c_str()))
             throw std::bad_alloc(); // nothing is deleted without the question
         MayBeReplaced = TRUE;
+        Asked = TRUE;
         int res = SalMessageBox(Parent, text.Get(), LoadStr(IDS_QUESTION), MB_YESNOCANCEL | MB_ICONQUESTION);
         if (IsWindow(Parent))
             UpdateWindow(Parent);
@@ -359,10 +399,17 @@ COperations* SalBuildDeleteScript(HWND parent, CShellDelete& del, BOOL (*isCance
     {
         std::vector<CDelItem> items;
         std::unordered_map<std::string, DWORD> folders; // the selected folders and links to folders
+        std::unordered_set<std::string> seen;
+        std::vector<int> covered; // items deleted with a selected folder, or listed twice
         for (int i = 0; i < del.GetCount(); i++)
         {
             if (del.GetState(i) != SALSHDEL_PENDING)
                 continue;
+            if (!seen.insert(del.GetPath(i)).second)
+            {
+                covered.push_back(i); // the Find window lists an item once for each search folder it is in
+                continue;
+            }
             CDelItem item;
             item.Index = i;
             item.Len = strlen(del.GetPath(i));
@@ -380,7 +427,6 @@ COperations* SalBuildDeleteScript(HWND parent, CShellDelete& del, BOOL (*isCance
         // link lies between them (or is that folder): the link is deleted, not what it leads to, so
         // the item is deleted by itself, and before the link.
         BOOL nested = FALSE;
-        std::vector<int> covered; // items deleted with a selected folder
         std::vector<CDelItem> own;
         for (const CDelItem& item : items)
         {
@@ -412,6 +458,7 @@ COperations* SalBuildDeleteScript(HWND parent, CShellDelete& del, BOOL (*isCance
         {
             int Index, State;
             HRESULT Error;
+            size_t First, End; // its operations in the builder
         };
         std::vector<CNewState> states; // applied when the script exists
         for (const CDelItem& item : own)
@@ -425,10 +472,23 @@ COperations* SalBuildDeleteScript(HWND parent, CShellDelete& del, BOOL (*isCance
             }
             if (res == dwrRefused || res == dwrReplaced)
                 builder.Rollback(before);
-            CNewState state = {item.Index, res == dwrAdded ? SALSHDEL_DONE : (res == dwrKept ? SALSHDEL_DECLINED : SALSHDEL_FAILED), S_OK};
+            CNewState state = {item.Index, res == dwrAdded ? SALSHDEL_DONE : (res == dwrKept ? SALSHDEL_DECLINED : SALSHDEL_FAILED), S_OK, before, builder.Count()};
             if (state.State == SALSHDEL_FAILED)
                 state.Error = HRESULT_FROM_WIN32(res == dwrReplaced ? ERROR_FILE_INVALID : ERROR_INVALID_NAME);
             states.push_back(state);
+        }
+        if (!cancelled)
+        {
+            // from the last one: removing operations moves only those behind them
+            for (size_t i = states.size(); i-- > 0;)
+            {
+                CNewState& s = states[i];
+                if (!builder.LeadsThroughLinkNow(s.First, s.End, del.GetPath(s.Index)))
+                    continue;
+                builder.Remove(s.First, s.End);
+                s.State = SALSHDEL_FAILED;
+                s.Error = HRESULT_FROM_WIN32(ERROR_FILE_INVALID);
+            }
         }
         if (!cancelled)
         {

@@ -106,7 +106,7 @@ The user deletes a folder the Recycle Bin refuses and answers Yes to "Do you wan
 - **FR-006**: Items the user agreed to delete permanently after the Recycle Bin refused them MUST be deleted by the program's own delete, in the panel and in the Find window.
 - **FR-007**: A folder the shell cannot recycle because of a name inside it MUST be set aside and offered like the others, without the shell's own error window.
 - **FR-008**: Nothing MUST be deleted permanently without the user's Yes; a folder the Recycle Bin can take MUST still go there.
-- **FR-009**: The program's own delete MUST never follow a link out of the chosen folder.
+- **FR-009**: The program's own delete MUST never follow a link out of the chosen folder: no link found while the folders are read, and no folder replaced by a link by the time the reading and its questions are over. (A folder replaced later, while the delete already runs, is an older gap of every permanent delete of the program: Inbox.)
 - **FR-010**: Shift+Delete in the Find window MUST delete items the shell cannot handle, after the program's question.
 - **FR-011**: Copy, Move and the permanent delete MUST process a file whose name ends with a dot or a space under its own name, including its attributes, times, streams and permissions.
 - **FR-012**: These operations MUST refuse such a file when the drive does not return exactly that name.

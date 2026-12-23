@@ -13,7 +13,7 @@ procedure: `RELEASE.md`.
 
 Last triaged: 2026-12-23
 
-Go to: [In progress](#in-progress) (1) · [Next](#next) (190) · [Decisions for the maintainer](#decisions-for-the-maintainer) (32) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (92) · [Parked](#parked) (50) · [Rejected](#rejected) (48) · [Legend](#legend)
+Go to: [In progress](#in-progress) (1) · [Next](#next) (190) · [Decisions for the maintainer](#decisions-for-the-maintainer) (32) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (93) · [Parked](#parked) (50) · [Rejected](#rejected) (48) · [Legend](#legend)
 
 ## In progress
 
@@ -451,6 +451,7 @@ Go to: [In progress](#in-progress) (1) · [Next](#next) (190) · [Decisions for 
 | [E-mail command: two files, the first with a long name, overrun the heap](items/email-files-subject-heap-overrun/desc.md) | bug | 6 | file-ops | review:542 | 2026-12-23 |
 | [Find window: deleting a folder together with items inside it shows a Recycle Bin error](items/find-window-deleting-a-folder-with-items-inside-it-shows-an/desc.md) | bug | 3 | file-ops | review:542 | 2026-12-23 |
 | [Git Client: Discard of an untracked file whose name ends with a dot or a space deletes another file](items/git-client-discard-of-an-untracked-file-whose-name-ends-with/desc.md) | bug | 7 | git-client | review:542 | 2026-12-23 |
+| [Permanent delete: a folder replaced by a link while the delete runs is deleted through the link](items/permanent-delete-through-a-folder-replaced-by-a-link/desc.md) | bug | 4 | file-ops | review:542 | 2026-12-23 |
 | [PictView: Delete and Copy To act on another file when a name ends with a dot or a space](items/pictview-delete-and-copy-to-act-on-another-file/desc.md) | bug | 7 | pictview | review:542 | 2026-12-23 |
 | [Plug-in windows on their own threads are blurry on a monitor with another scaling](items/plug-in-windows-blurry-on-another-scaling/desc.md) | improvement | 4 | other-plugins | leftover:536 | 2026-12-23 |
 | [SFTP: closing a file in the middle of a send loses the session](items/sftp-closing-a-file-in-the-middle-of-a-send-loses-session/desc.md) | bug | 4 | sftp | review:538 | 2026-12-23 |

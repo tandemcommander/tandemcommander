@@ -24,13 +24,14 @@ class COperations;
 // Turns the items of 'del' in state SALSHDEL_PENDING into a script of the worker that deletes them
 // permanently (never through the Recycle Bin):
 // - a folder with all it holds, from the deepest folder up; a link (a symbolic link, a junction, a
-//   volume mount point) is deleted as the link and never followed (DeleteAsDirLink);
+//   volume mount point) is deleted as the link and never followed (DeleteAsDirLink); an item with a
+//   folder replaced by a link before the walk and its questions are over is refused (FAILED);
 // - a hidden or system folder is asked about when the configuration says so (CnfrmSHDirDel), as in the
 //   panel's own delete; No keeps it and the folders it is in, Cancel stops everything (the worker asks
 //   about hidden and system files itself);
-// - an item inside another selected folder is deleted with that folder.
+// - an item inside another selected folder is deleted with that folder, one listed twice only once.
 // The states after it: DONE = given to the script (the worker reports its own errors) or gone already,
-// DECLINED = the user kept it, FAILED = refused (the drive returns another name for it) or low memory,
+// DECLINED = the user kept it, FAILED = refused (the drive returns another name for it, a link took a folder's place) or low memory,
 // CANCELLED = the user cancelled - then there is no script.
 // 'parent' owns the questions; 'isCancelled' (may be NULL) is asked during the walk.
 // Returns the script (the caller starts or frees it), or NULL when there is nothing to delete.

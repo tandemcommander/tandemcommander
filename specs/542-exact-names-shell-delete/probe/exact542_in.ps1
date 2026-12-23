@@ -24,10 +24,12 @@ use the sandbox's own mouse and keyboard.
      B-RACE       during the question about a hidden folder another folder inside is replaced by a junction: what it leads to
                   stays (B-RACECTL: not replaced)
      B-RACENO     the same for the folder above, the answer No; B-RACEESC  the same, replaced while "cancel the operation?" is open
+     B-RACEPAST   the same for another selected folder that was already walked to its end
      B-HIDDEN     a hidden folder inside, "ask about hidden folders" on, No: it stays, no error
      B-LONG       255-unit names 3 levels deep  B-CON  a selected file 'CON': asked about, Yes = gone
      B-CTL        control: ordinary items go to the Recycle Bin without a question
      B-FIND, B-FINDNEST (the folder and items inside it), B-FINDONE ('a.b.' alone), B-FINDSHIFT, B-FINDSHCTL (control)   the Find window
+     B-FINDTWICE  the same folder searched twice, its item listed twice: deleted once, no error
   C  copy, move and the permanent delete work on the file's own name:
      C-COPY, C-COPYFAT  four files (one with a stream), each with its own text   C-BESIDE  'twin' in the target stays
      C-OVER  'twin.' in the target: the overwrite question, Yes   C-MOVE, C-MOVEVOL   C-PERM  only 'twin.' is deleted
@@ -341,12 +343,14 @@ $notDel = @('were not deleted', '^OK$')
 B-Row 'B-RACENO' { $script:swapped = $false; Wipe 'C:\P\real'; MkD 'C:\P\real\Z'; Put 'C:\P\real\Z\keep.txt' 'keep'; MkD "$S\D\H"; MkD "$S\D\Z"; Put "$S\D\dot." 'd'; & attrib.exe +h "$S\D\H" } @(@('hidden|system', '^No$', $swap), $yes, $confirm, $notDel) $raceJudge
 B-Row 'B-RACEESC' { $script:swapped = $false; Wipe 'C:\P\real'; MkD 'C:\P\real\Z'; Put 'C:\P\real\Z\keep.txt' 'keep'; MkD "$S\D"; for ($i = 0; $i -lt 15000; $i++) { [void][IO.Directory]::CreateDirectory("$S\D\a$i") }; MkD "$S\D\Z"; Put "$S\D\dot." 'd' } @(@('cancel', '^No$', { [P542.In]::keybd_event(0x1B, 0, 2, [UIntPtr]::Zero); & $swap }), @($aside, '^Yes$', { }, { [void][P542.In]::SetForegroundWindow((Get-Main $script:app)); [P542.In]::keybd_event(0x1B, 0, 0, [UIntPtr]::Zero) }), $confirm, $notDel) $raceJudge
 [P542.In]::keybd_event(0x1B, 0, 2, [UIntPtr]::Zero)
+$swapA = { Rename-Item -LiteralPath "$S\A" -NewName 'Aold'; & cmd.exe /c "mklink /j $S\A C:\P\real" | Out-Null; $script:swapped = There "$S\A\keep.txt"; Log "SWAPPED $script:swapped" }
+B-Row 'B-RACEPAST' { $script:swapped = $false; Wipe 'C:\P\real'; Put 'C:\P\real\keep.txt' 'keep'; MkD "$S\A"; Put "$S\A\keep.txt" 'mine'; Put "$S\A\dot." 'd'; MkD "$S\D\H"; Put "$S\D\dot." 'd'; & attrib.exe +h "$S\D\H" } @(@('hidden|system', '^Yes$', $swapA), $yes, $confirm, $notDel) { @(($script:swapped -and (St 'C:\P\real\keep.txt') -eq 'keep' -and -not (There "$S\D") -and $script:hits -contains 'were not deleted'), "replaced $script:swapped; what the link leads to: '$(St 'C:\P\real\keep.txt')'; D there $(There "$S\D")") }
 B-Row 'B-LONG' { $n = 'n' * 250; MkD "$S\D\$n\$n\$n"; Put "$S\D\$n\$n\$n\x.txt" 'x' } @($yes, $confirm) $gone
 B-Row 'B-CTL' { MkD "$S\D"; Put "$S\D\a.txt" 'a'; Put "$S\o.txt" 'o' } @($yes, $confirm) { @((@([Tc523.LP]::Names($S)).Count -eq 0 -and $script:hits -notcontains $aside -and (Bin-Count) -eq $script:bin + 2), "left [$(@([Tc523.LP]::Names($S)) -join ',')]") }
 if (Want 'B-CON') { Wipe $S; Put "$S\CON" 'con'; $b = Bin-Count; $app = App $S; Press-Delete $app 'B-CON' @($yes, $confirm); Judge 'B-CON' (-not (There "$S\CON") -and $script:hits -contains $aside) "CON there $(There "$S\CON"); recycled $((Bin-Count) - $b)"; [void](Set-Loc $app $script:r1 'C:\P') }
-function Find-Del([string]$id, [string]$mask, [bool]$shift, [scriptblock]$prep, [object[]]$answers, [scriptblock]$check) {
+function Find-Del([string]$id, [string]$mask, [bool]$shift, [scriptblock]$prep, [object[]]$answers, [scriptblock]$check, [string]$where = $S) {
     if (-not (Want $id)) { return }
-    Wipe $S; & $prep; $script:bin = Bin-Count; $app = App 'C:\P'; $d = Open-Find $app $mask $S; $n = [Tc523.Win]::LvCount($script:lv)
+    Wipe $S; & $prep; $script:bin = Bin-Count; $app = App 'C:\P'; $d = Open-Find $app $mask $where; $n = [Tc523.Win]::LvCount($script:lv)
     if ($shift) { [void][P542.In]::SetForegroundWindow($d); Start-Sleep -Milliseconds 300; [P542.In]::keybd_event(0x10, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 250; $down = ([P542.In]::GetAsyncKeyState(0x10) -band 0x8000) -ne 0; Log "SHIFT down for this process $down" }   # the row's result tells whether the program saw it: without Shift the question names the Recycle Bin
     [void][Tc523.Win]::Post($d, 0x0111, 2282, 0)
     if ($shift) { Start-Sleep -Milliseconds 600; [P542.In]::keybd_event(0x10, 0, 2, [UIntPtr]::Zero) }
@@ -355,6 +359,7 @@ function Find-Del([string]$id, [string]$mask, [bool]$shift, [scriptblock]$prep, 
 }
 $dgone = { @((-not (There "$S\D") -and $left -eq 0), "D there $(There "$S\D")") }
 Find-Del 'B-FIND' 'D' $false { MkD "$S\D"; Put "$S\D\dot." 'd'; Put "$S\D\a.txt" 'a' } @($yes, $confirm) $dgone
+Find-Del 'B-FINDTWICE' 'D' $false { MkD "$S\D"; Put "$S\D\dot." 'd'; Put "$S\D\a.txt" 'a' } @($yes, $confirm) { @((-not (There "$S\D") -and $n -eq 4 -and $left -eq 0), "D there $(There "$S\D")") } "$S;$S"
 Find-Del 'B-FINDNEST' '*' $true { MkD "$S\D\sub"; Put "$S\D\dot." 'd'; Put "$S\D\sub\a.txt" 'a' } @(, @('Are you sure', '^Yes$')) $dgone
 # the mask 'a.b.' does not list 'a.b' ('twin.' would list 'twin' too: a name without an extension)
 Find-Del 'B-FINDSHIFT' 'a.b.' $true { Put "$S\a.b." 'dotted'; Put "$S\a.b" 'plain' } @(, @('Are you sure', '^Yes$')) { @((-not (There "$S\a.b.") -and (St "$S\a.b") -eq 'plain'), "a.b. there $(There "$S\a.b."); a.b '$(St "$S\a.b")'") }

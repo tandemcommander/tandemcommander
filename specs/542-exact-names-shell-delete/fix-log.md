@@ -101,6 +101,11 @@ Regression suite (`tools/regression`, state cp1250-lpe1, groups browse, copy, mo
 After review 2: every row of the probe again with page heap: 0 FAIL; regression groups copy, move, delete, pack, unpack: PASS 19, FAIL 0,
 KNOWN 0. After review 3 (only `src/saldelscript.cpp` changed): the rows B-RACE*, B-HIDDEN and the three Shift rows, all PASS.
 
+After review 4 (again only `src/saldelscript.cpp`), with page heap, against the build of review 3 (`rev4` = 723542b84): B-RACEPAST PASS
+(before the fix the file the junction leads to is deleted), B-FINDTWICE PASS (before: "Error Deleting File" for every file), every other
+B row PASS. The rows that need a key held (B-RACEESC, B-FINDNEST, B-FINDSHIFT, B-FINDSHCTL) did not see the key at the end of a long run:
+they were run alone and pass; that is the probe, not the program.
+
 `saltests`: 777,193 checks, 0 failed. Encoding guard strict: 0. `build.cmd full` and `build.cmd full release`: BUILD SUCCEEDED.
 Mistakes of the probe found on the way: a function named `Del` (the alias of `Remove-Item` wins), a click on the focused item
 starts the rename in the panel, the mask `twin.` lists `twin` too, a property sheet of the shell left open disturbed the next rows.
@@ -164,3 +169,18 @@ operation of the program checks it; found items inside a deleted folder stay lis
   delete has the same gap, and closing it needs a check in the worker at the moment of each delete.
 - NOTE (2): an SFTP upload does not check that a network drive returned the asked name; NOTE (1): the SFTP rows cover uploads, not
   downloads into `dir.` - recorded as limits.
+
+### Review 4 (independent agent): no MUST
+
+- SHOULD (4): a selected folder walked to its end and then replaced by a junction during a question about a *later* folder was deleted
+  through the junction. Fixed: when the walk of all items is over, every folder the operations lead through is looked at once more
+  (`LeadsThroughLinkNow`, only after a question); such an item is reported and stays (row B-RACEPAST). What is left is the time while the
+  worker itself deletes and asks: older, the same in the panel's own delete with the Recycle Bin off (measured by the reviewer on the build before). Not fixed here although 4: the
+  worker does not know which item was selected, and a plain "is a folder above it a link" would refuse deletes in a panel that stands in a
+  junction or in an expanded junction of the Tree view. Inbox `permanent-delete-through-a-folder-replaced-by-a-link`; FR-009 says so now.
+- SHOULD (3): an item the Find window lists twice (the same folder searched twice) was put in the script twice, a false error for every
+  file. Fixed: a path is taken once (row B-FINDTWICE). Compared byte by byte: `D` and `d` may be two folders.
+- NOTE (2): without a key held, a drag of `twin.` copies where an ordinary file is moved (the shell's drop target decides): kept, Shift moves.
+- NOTE (2): the report "were not deleted" stands before the worker starts: kept, the progress dialog would come over it; the Inbox item covers the time.
+- NOTE (1): a folder with a file in use and `dot.`, freed before Retry, may still show the shell's "Item not found": kept, read only.
+- NOTE (1): `CopyFilesTo` gives plain paths to the shell, but no way leads there with such a name.
