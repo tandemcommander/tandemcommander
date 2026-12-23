@@ -1,35 +1,46 @@
 ---
-title: SFTP: the keepalive interval shortens the operation time-out
+title: SFTP: with keepalive on, the operation time-out comes too early or never
 type: bug
 status: new
-severity: 3
+severity: 6
 area: sftp
 source: review:538
 who: agent
 created: 2026-12-23
 updated: 2026-12-23
 verified: -
-effort: S
+effort: M
 feature: -
 related: []
 depends-on: []
 reason: -
 ---
 
-# SFTP: the keepalive interval shortens the operation time-out
+# SFTP: with keepalive on, the operation time-out comes too early or never
 
 ## Problem
 
-With keepalive on (the default is every 60 seconds), a server that needs longer than the keepalive interval to answer one request is reported as timed out, even when the configured operation time-out is longer. The connection is then treated as lost although the server is only slow.
+The wait for an answer mixes two times - when the next keepalive message is due and when the operation has to give up - so the operation time-out is not kept:
+- **too early**: a server that needs longer than the keepalive interval for one answer is reported as timed out, even when the configured time-out is longer; the connection is then treated as lost although the server is only slow;
+- **never**: when the keepalive interval is not longer than the time-out, an upload to a server that stops reading but has sent something we have not read yet never times out. The transfer stands still and takes a whole processor core; Cancel is asked only between two buffers, so it does not help.
+
+With the default settings (keepalive 60 s) the second case ends late, but it ends.
 
 ## Evidence
 
-Measured in review 4 of feature 538 with a randomized server that stays silent longer than the interval: the call ends with -9 in libssh2 1.11.1 and in the tree of 538 alike. In src/common/dep/libssh2/src/session.c, function _libssh2_wait_socket, the wait is cut to the time of the next keepalive, and when the socket stays quiet for that long the function returns LIBSSH2_ERROR_TIMEOUT instead of sending the keepalive and waiting on.
+Measured in reviews 4 and 6 of feature 538 (`specs/538-sftp-libssh2-fixes/fix-log.md`), with the unpatched libssh2 1.11.1 and with the tree of 538 alike; `src/common/dep/libssh2/src/session.c`, `_libssh2_wait_socket`:
+- too early: the wait is cut to the time of the next keepalive, and when the socket stays quiet for that long the function returns `LIBSSH2_ERROR_TIMEOUT` (-9) instead of sending the keepalive and waiting on;
+- never: the elapsed time is compared with `api_timeout` only when `seconds_to_next == 0` or the next keepalive is further away than the time-out. The rows `upload-silent-*` of `src/plugins/sftp/test/run_hostile_packets.cmd` run with keepalive 2 s, time-out 4 s and a silence of 25 s: no time-out, the upload went on when the server woke after 25.7 s, with 15 s of processor time in the first 15 s; 1.11.1 was still standing after 40 s.
+- The plug-in switches keepalive on in `src/plugins/sftp/session.cpp` (`libssh2_keepalive_config`); both times are user settings.
 
 ## Expected
 
-Only the operation time-out ends a wait. When the next keepalive is due first, it is sent and the wait goes on. A row for it in src/plugins/sftp/test/run_hostile_packets.cmd.
+Only the operation time-out ends a wait, and it always does: the elapsed time is checked on every pass, the wait takes the smaller of the two times, and when the keepalive is due first it is sent and the wait goes on. An operation that moves data is not ended by it more often than today. Rows for both cases in `src/plugins/sftp/test/run_hostile_packets.cmd`.
 
 ## Log
 
 - 2026-12-23 — created (source review:538)
+- 2026-12-23 — set severity=6, effort=M, title=SFTP: with keepalive on, the operation time-out comes too early or never
+- 2026-12-23 — edited Problem
+- 2026-12-23 — edited Evidence
+- 2026-12-23 — edited Expected

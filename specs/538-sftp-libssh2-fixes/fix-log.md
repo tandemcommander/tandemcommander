@@ -24,7 +24,7 @@ Backlog item `sftp-libssh2-security-fixes-made-after-1-11-1`. Measured from comm
 
 - 90 of the 531 later commits that touch a compiled file are ported (list in the vendored `readme.txt`, the verdict on
   each one in `research.md`).
-- `run_hostile_packets.cmd`: **153 of 153**, since review 1 **165 of 165**, since review 2 **180 of 180**, since review 3 **187 of 187**, since review 4 **197 of 197**, since review 5 **198 of 198**. `run_hostile_open.cmd` 8 of 8, `run_keyauth.cmd` 7 of 7.
+- `run_hostile_packets.cmd`: **153 of 153**, since review 1 **165 of 165**, since review 2 **180 of 180**, since review 3 **187 of 187**, since review 4 **197 of 197**, since review 5 **198 of 198**, since review 6 **199 of 199** (unpatched 1.11.1: 123). `run_hostile_open.cmd` 8 of 8, `run_keyauth.cmd` 7 of 7.
 
 ## Method and traps
 
@@ -139,6 +139,20 @@ neither gave a finding.
   put a packet into the middle of the lost one, which the server refuses.
 - GUI probe 133 on the build of round 4: 71 PASS, 5 FAIL - the four known rows and `UPFAIL`, in which not even the Copy box of
   the program opened (the machine was under the reviewer's load). Repeated alone: 6 of 6 PASS.
+
+### Round 6 (narrow, the commit of round 5; no MUST, two SHOULD, one NOTE)
+
+- **SHOULD, severity 4, brought in by round 5**: when the wait's own send of a pending keepalive met a lost connection, no error
+  was recorded; `libssh2_sftp_opendir()` returned NULL with the code 0, which the plug-in does not read as a dead session. The
+  code is recorded now; row `opendir-keepalive-reset`, which fails on the tree of round 5.
+- **SHOULD, severity 6, in 1.11.1 too**: with a keepalive interval not longer than the time-out, an upload whose packet is partly
+  sent while unread data waits from the server ignores the time-out and spins. To the backlog (rule 11): part of the item
+  `sftp-keepalive-interval-shortens-the-operation-time-out`, the same function mixes both times.
+- NOTE, severity 4, in 1.11.1 too: a download can stand still behind its own half-sent window adjust; seen only with artificial
+  refusals of the send function. Added to `sftp-closing-a-file-in-the-middle-of-a-send-loses-session`.
+- The standstills of rounds 4 and 5 stay cured (120 of 120, and 5 of 5 against 0 of 5). No review after this one: its only
+  correction in the library is the recorded error code.
+- GUI probes on the build of round 5: 258 PASS 19, FAIL 1; 133 PASS 72, FAIL 4 - the same known rows as with the library of `main`.
 
 ## Real OpenSSH with a very frequent key renewal (asked for by the maintainer, 2026-12-23)
 

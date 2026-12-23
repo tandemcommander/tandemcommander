@@ -30,7 +30,7 @@
 
 ## Phase 5: Checks
 
-- [ ] T011 Run the new regression on both trees, run_hostile_open, run_keyauth, sftp_smoke, build_and_run, the encoding guard, build.cmd and the SFTP window probe; record them in specs/538-sftp-libssh2-fixes/fix-log.md (FR-006, FR-007)
+- [X] T011 Run the new regression on both trees, run_hostile_open, run_keyauth, sftp_smoke, build_and_run, the encoding guard, build.cmd and the SFTP window probe; record them in specs/538-sftp-libssh2-fixes/fix-log.md (FR-006, FR-007)
 
 ## Dependencies
 

@@ -619,7 +619,8 @@ int _libssh2_wait_socket(LIBSSH2_SESSION *session, time_t start_time)
         rc = _libssh2_transport_send(session, session->keepalive_data,
                                      session->packet.olen, NULL, 0);
         if(rc && rc != LIBSSH2_ERROR_EAGAIN)
-            return rc;
+            return _libssh2_error(session, rc,
+                                  "Unable to send keepalive message");
     }
 
     rc = libssh2_keepalive_send(session, &seconds_to_next);

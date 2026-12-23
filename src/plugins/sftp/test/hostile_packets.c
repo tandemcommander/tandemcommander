@@ -306,13 +306,16 @@ static void sftp_op(LIBSSH2_SFTP* sftp, const char* op)
     }
 }
 
-/* passes the first send on and refuses the second one once, as a full socket does */
-static int g_sends;
+/* passes the first send on and refuses the second one once, as a full socket does; with g_reset the
+   connection is lost from the third one on */
+static int g_sends, g_reset;
 static LIBSSH2_SEND_FUNC(send_refused_once)
 {
     (void)abstract;
     if (++g_sends == 2)
         return -EAGAIN;
+    if (g_sends > 2 && g_reset)
+        return -ECONNRESET;
     int n = send(socket, (const char*)buffer, (int)length, flags);
     return n >= 0 ? n : WSAGetLastError() == WSAEWOULDBLOCK ? -EAGAIN : -EIO;
 }
@@ -422,12 +425,13 @@ int main(int argc, char** argv)
             LIBSSH2_SFTP* sftp = libssh2_sftp_init(ses);
             if (end(sftp != NULL, 0))
             {
-                if (!strcmp(op, "mkdir-keepalive"))
+                if (!strcmp(op, "mkdir-keepalive") || !strcmp(op, "readdir-keepalive-reset"))
                 {
                     /* the first message is due at once: the request goes out, the message waits */
                     libssh2_keepalive_config(ses, 1, 1);
                     libssh2_session_callback_set2(ses, LIBSSH2_CALLBACK_SEND, (libssh2_cb_generic*)send_refused_once);
-                    op = "mkdir";
+                    g_reset = strstr(op, "-reset") != NULL;
+                    op = g_reset ? "readdir" : "mkdir";
                 }
                 sftp_op(sftp, op);
                 begin("shutdown");

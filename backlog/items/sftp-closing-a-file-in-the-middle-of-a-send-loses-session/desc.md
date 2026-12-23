@@ -28,6 +28,7 @@ Measured in review 3 of feature 538 with a randomized correct server (`specs/538
 - operation `cancel` (write 200,000 bytes, take the first partial result, close): `cclose fail -9`; one configuration repeated 24 times passed 3 times with 1.11.1 and 2 times with the tree of 538. It needs a window or a packet size of the server that splits a WRITE, or a full send buffer.
 - `src/common/dep/libssh2/src/sftp.c` `sftp_close_handle`: sends SSH_FXP_CLOSE through `_libssh2_channel_write` without finishing the request of the handle whose bytes are partly sent (`sftp_write` keeps the rest in the chunk's `sent` / `lefttosend`).
 - Once in those runs the packet left half sent was the client's own window adjust, started by a read; the write that followed waited for it until the time-out. It is the deadlock 538 fixed for two other owners of the pending packet.
+- Review 6 of 538 met the window adjust again: with a client whose sends are refused or cut short at random, 14 of 91 mixed runs stood still in a download, each time with the 9-byte window adjust pending (`sftp_packet_read`: the adjust gets EAGAIN, `sftp_read` returns the bytes it has, nobody finishes the adjust). Also with 1.11.1; never seen with a real socket.
 
 ## Expected
 
@@ -40,3 +41,4 @@ Not driven in the program: how often a real cancelled upload meets it is not kno
 ## Log
 
 - 2026-12-23 — created (source review:538)
+- 2026-12-23 — added to Evidence

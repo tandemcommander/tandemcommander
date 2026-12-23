@@ -39,7 +39,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 | Git Client plug-in (window, Git engine, operations, Undo, LFS, progress window, New Tab page, sidebar, repository lock, tab order and drag) | 449, 451, 452, 455, 457, 458, 459, 460, 461, 462, 463, 466, 483, 503, 504, 507, 508, 510 |
 | WebView2 viewers (Markdown, Code) | 081, 085, 262, 314, 408, 424, 430, 450, 497 |
 | Privacy and security | 083, 085, 086, 090, 123, 420, 421, 422, 467, 473, 495, 533, 534 |
-| FTP / SFTP | 051, 056, 085, 090, 094, 099, 116, 121, 258, 269, 277, 279, 288, 303, 323, 341, 345, 347, 348, 384, 385, 410, 476, 477, 487, 529, 531, 532 |
+| FTP / SFTP | 051, 056, 085, 090, 094, 099, 116, 121, 258, 269, 277, 279, 288, 303, 323, 341, 345, 347, 348, 384, 385, 410, 476, 477, 487, 529, 531, 532, 538 |
 | PictView | 105, 111, 120, 267, 427, 440, 485, 511, 537 |
 | Undelete | 114, 115, 148, 324, 489, 491, 506 |
 | File Comparator, Renamer, Database Viewer, Checksum, Disk Map, RegEdit | 102, 104, 117, 118, 121, 143, 147, 254, 257, 266, 278, 287, 387, 388, 427, 474, 482, 486, 494, 513, 514, 529 |
@@ -10129,3 +10129,17 @@ a few early ones are out of sequence).
     `IDS_BYTES` has `%d` in every language; the 64-bit number is put in its place by the code.
   - From backlog item `pictview-computes-image-buffer-sizes-in-32-bits`. Probe `pv537_probe.ps1` 8 rows FAIL -> 21 PASS;
     harness 3 FAIL -> 0; one review, no MUST.
+- 538-sftp-libssh2-fixes: **a hostile or broken SFTP server could crash the program or make it read foreign memory** - 90 of the 531
+  commits upstream made after libssh2 1.11.1 are ported into the vendored copy (no release has them); a link, path or handle whose length
+  does not fit the reply is refused. List, verdicts and our own additions: the vendored `readme.txt` and the feature's `research.md`.
+  - **A taken upstream commit is not proof of itself:** 823a2286 brought in a crash (KEXINIT together with half of the next packet) and
+    5131a70a an upload that stops at a key renewal; both are still in upstream's master and are corrected here.
+  - **One family of standstills:** a half-sent packet is finished only by its owner - the key exchange, an answer of the packet reader, a
+    keepalive - while the caller tries its own packet for ever, or a lost wait direction. A change there needs the transfer rows, the
+    keepalive rows and a randomized correct server; two rare failures of it looked like timing and were real defects.
+  - Traps: `patch` puts hunks into the wrong function without a word (read the whole difference); a wait direction given back to a
+    caller that has nothing to send makes a wait without end; started from PowerShell 7 the 5.1 probes need a clean `PSModulePath`.
+  - Limits: the operation time-out is not kept with keepalive on, and closing a file in the middle of a send loses the session (both in
+    1.11.1 too, *Inbox*). DROP the patches when a release that contains them is vendored.
+  - From backlog item `sftp-libssh2-security-fixes-made-after-1-11-1`. `run_hostile_packets.cmd` 123 -> 199 of 199 rows; OpenSSH with a key
+    renewal every megabyte 18 -> 48 of 48 transfers; six reviews (3 MUST, one of them our own).

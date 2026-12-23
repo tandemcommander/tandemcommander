@@ -312,7 +312,7 @@ Local patches (re-apply when updating; marked "Tandem Commander local patch"):
     (59329f34) corrects only the documentation of the keyboard-interactive
     answers; the plugin's answers come from the heap its allocator frees.
     Verified by src\plugins\sftp\test\run_hostile_packets.cmd (a hostile SSH
-    server; the tree before this feature fails 75 of its 198 rows).
+    server; the tree before this feature fails 76 of its 199 rows).
 
 How to update:
   1. Download the release archive libssh2-<ver>.tar.gz from https://libssh2.org

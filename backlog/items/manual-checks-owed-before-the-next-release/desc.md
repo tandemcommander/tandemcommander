@@ -328,6 +328,7 @@ still shows a few "too long path name" boxes (Inbox `registry-editor-shows-up-to
 - [ ] Per-monitor scaling, two monitors with different scaling (feature 536): drag the main window, Find and a viewer from one to the other, maximize on each, open menus, tooltips, the drive list, a progress window and the update dialog there; close on the second monitor and start again - expected: sharp, right size, on the same monitor; the text in the status bar of Find fits its height.
 - [ ] Per-monitor scaling and plug-ins (feature 536): on the second monitor open a plug-in's configuration dialog, File Comparator, PictView and an FTP panel - expected: right size and place over the main window; the windows on a thread of their own may be blurry there, as before.
 - [ ] Per-monitor scaling over Remote Desktop (feature 536): start in a session from a 100 % client, disconnect, reconnect from a 150 % client without signing out - expected: the main window is sharp and laid out for the new scaling.
+- [ ] SFTP over a real network (feature 538): upload and download one file of at least 2 GB from a server on the internet, with the default settings - expected: no stop, no error, the content identical (compare a hash).
 
 ## Log
 
@@ -445,3 +446,5 @@ still shows a few "too long path name" boxes (Inbox `registry-editor-shows-up-to
 - 2026-12-23 — added to Steps
 - 2026-12-23 — feature 535: 5 steps appended (first server run, GitHub settings, release hashes, certificate dates, attestations)
 - 2026-12-23 — feature 536: 4 checks of per-monitor display scaling appended (Settings, two monitors, plug-ins, Remote Desktop)
+- 2026-12-23 — added to Steps
+- 2026-12-23 — feature 538: 1 check of a large SFTP transfer over a real network appended

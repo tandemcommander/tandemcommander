@@ -500,10 +500,10 @@ def silent_after(noise):
     return step
 
 
-def silent_at_mkdir(self, kind, rid, r):
+def silent_server(self, kind, rid, r):
     """never answers, only empties the socket. The client's keepalive message had to wait for the socket once;
     when it has gone out nothing is left to send, and the time-out has to end the wait before the server gives up (after 5 s)."""
-    if kind != FXP_MKDIR:
+    if kind not in (FXP_MKDIR, FXP_OPENDIR):
         return Server.on_sftp(self, kind, rid, r)
     end = time.time() + 5
     self.conn.settimeout(0.2)
@@ -700,7 +700,8 @@ ROWS = [
     ('upload-keepalive', 'upload-keepalive', transfer((), CTR, noise=channel_request, pause=0.4), OK),
     ('upload-keepalive-rekey', 'upload-keepalive', transfer((6, 15), CHACHA, pause=0.4), OK),
     ('download-keepalive', 'download-keepalive', transfer((6, 15), CHACHA, pause=0.4), OK),
-    ('mkdir-keepalive-silent', 'mkdir-keepalive', dict(on_sftp=silent_at_mkdir), 'late mkdir -9'),
+    ('mkdir-keepalive-silent', 'mkdir-keepalive', dict(on_sftp=silent_server), 'late mkdir -9'),
+    ('opendir-keepalive-reset', 'readdir-keepalive-reset', dict(on_sftp=silent_server), 'late opendir -7'),
     ('upload-silent-global-request', 'upload', transfer((), CHACHA, noise=silent_after(global_request)), 'late upload'),
     ('upload-silent-stderr', 'upload', transfer((), CHACHA, noise=silent_after(stderr_text)), 'late upload'),
     ('upload-silent-channel-request', 'upload', transfer((), CTR, noise=silent_after(channel_request)), 'late upload'),

@@ -10,7 +10,7 @@ Outcome: closed
 - A link, real path or file handle whose length does not fit the reply is refused as a protocol error; nothing behind the packet is
   read (the merged item `sftp-link-length-of-the-reply-is-not-checked`).
 - Our own corrections of two upstream commits that would have brought in a crash and a hang (see *Reviews*).
-- `src/plugins/sftp/test/run_hostile_packets.cmd`: a hostile and a correct but unusual SSH server, 197 rows.
+- `src/plugins/sftp/test/run_hostile_packets.cmd`: a hostile and a correct but unusual SSH server, 199 rows.
 - `probe/openssh538.py`: 50 MB transfers against a real OpenSSH that renews the keys every megabyte.
 
 ### CHANGELOG entry (no `[Unreleased]` section exists - for the maintainer to add)
@@ -25,7 +25,7 @@ Outcome: closed
 
 | Check | 1.11.1 as it was | now |
 |---|---|---|
-| `run_hostile_packets.cmd` | 122 of 197 rows | 197 of 197 |
+| `run_hostile_packets.cmd` | 123 of 199 rows | 199 of 199 |
 | real OpenSSH, `RekeyLimit 1M 10s`, 50 MB, four ciphers, password and two kinds of key | 18 of 48 legs (content right, memory leaked) | 48 of 48 |
 | randomized correct server, operations that end what they start | 39 of 80 in its mode `all` | 354 of 354 in four modes |
 
@@ -34,17 +34,18 @@ Outcome: closed
 - Encoding guard `TOTAL: 0 finding(s)`; `check_vendored_versions` 0; third-party notices unchanged; `build.cmd` succeeded.
 - `saltests` 776782 checks, 0 failed (before review 1; no file it compiles changed since).
 - `run_hostile_open.cmd` 8 of 8, `run_keyauth.cmd` 7 of 7, plug-in unit harness 280 of 280.
-- GUI probes on the build after review 2: 258 PASS 19, FAIL 1; 133 PASS 72, FAIL 4. None of the five is caused by this feature:
-  `DROPDIR2` fails by design since 279; `P1`, `P5`, `P5M` and `QRLONG` fail the same with the libssh2 of `main`
-  (`regress_133_main.txt`, `regress_133_main2.txt`) - they expect the path limits that features 518 and 528 removed.
-- The change of review 3 was not driven in the program: the maintainer's own Tandem Commander was running, and the probes share
-  its registry key. That code is covered by the three checks of the table.
+- GUI probes on the build after review 5 (review 6 changed only a recorded error code after it): 258 PASS 19, FAIL 1; 133 PASS 72,
+  FAIL 4. None of the five is caused by this feature: `DROPDIR2` fails by design since 279; `P1`, `P5`, `P5M` and `QRLONG` fail
+  the same with the libssh2 of `main` (`regress_133_main.txt`, `regress_133_main2.txt`) - they expect the path limits that
+  features 518 and 528 removed.
 
 ## Reviews
 
-Four rounds; details in `fix-log.md`. Two MUST findings, both brought in by upstream's own commits and still in upstream's master:
-a crash when a key exchange arrives with half of the next packet (823a2286), and an upload that stops when the server renews the
-keys (5131a70a).
+Six rounds; details in `fix-log.md`. Three MUST findings:
+
+- a crash when a key exchange arrives with half of the next packet (upstream's 823a2286, still in its master);
+- an upload that stops when the server renews the keys (upstream's 5131a70a, still in its master);
+- a wait that never timed out behind a keepalive message (our own correction of round 4, corrected in round 5).
 
 ## Findings fixed on the way (severity 5 or less, stop-rules rule 11)
 
@@ -58,6 +59,6 @@ One line added to `manual-checks-owed-before-the-next-release`: a large transfer
 ## New Inbox items
 
 - `sftp-closing-a-file-in-the-middle-of-a-send-loses-session` - SFTP: closing a file in the middle of a send loses the session
-- `sftp-keepalive-interval-shortens-the-operation-time-out` - SFTP: the keepalive interval shortens the operation time-out
+- `sftp-keepalive-interval-shortens-the-operation-time-out` - SFTP: with keepalive on, the operation time-out comes too early or never
 
 `sftp-short-reply-waits-for-timeout` is probably done by this feature (rows `sftp-length-4`, `version-short`); it was not changed here.
