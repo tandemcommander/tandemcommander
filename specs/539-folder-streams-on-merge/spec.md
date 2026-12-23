@@ -27,6 +27,7 @@ without a word. When the target folder does not exist, streams are copied (or as
 - Q: The stream has the same data on both sides? → A: no question; the target already has it (autonomous run: conservative)
 - Q: What does *Cancel* leave? → A: the source as it was, and in the target no stream this folder's merge has added (autonomous run: conservative)
 - Q: *Yes* in the overwrite question of an existing stream - is the old stream kept until the new one is whole? → A: no, the same as for files the user agreed to overwrite; the source still has its stream (autonomous run: rule of the existing file overwrite)
+- Q: The option "overwrite older, skip newer" is on - what about a stream, which has no time of its own? → A: the question is asked, as for a file whose time cannot be read (autonomous run: rule of the existing file overwrite)
 - Q: Does the user's "Ignore alternate data streams" option of Copy / Move stay valid? → A: yes, the streams are then left out without a question, as chosen (autonomous run: existing behaviour)
 
 ## User Scenarios & Testing *(mandatory)*
