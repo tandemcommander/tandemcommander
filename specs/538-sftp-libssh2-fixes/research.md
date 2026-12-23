@@ -193,7 +193,7 @@ The 531 commits (no merges) between tag `libssh2-1.11.1` (a312b433) and `42e3e67
 | 6fe98ab5 | 2026-07-18 | kex: fix indent in previous commit [ci skip] | no fault fixed in the code the plug-in runs: tidying, naming, build, documentation, messages or a new function |
 | 4cb5a711 | 2026-07-18 | kex: fail early on NULL session in `libssh2_session_supported_algs()` | no fault fixed in the code the plug-in runs: tidying, naming, build, documentation, messages or a new function |
 | b705010c | 2026-07-18 | session: sanity check public API arguments | no fault fixed in the code the plug-in runs: tidying, naming, build, documentation, messages or a new function |
-| 4c8ff933 | 2026-07-18 | keepalive: verify if `session` is non-NULL | not reached: this part is not called by the plug-in |
+| 4c8ff933 | 2026-07-18 | keepalive: verify if `session` is non-NULL | argument check only: the plug-in never passes a NULL session |
 | 7b1fdaa1 | 2026-07-18 | userauth: reset state machine to idle on fail in `userauth_password()` | not reached: the plug-in gives no password-change callback |
 | af1b5019 | 2026-07-18 | userauth: keep buffer lengths consistent with pointers on fail, nearby fixes | not reached: the plug-in gives no password-change callback |
 | d69ee04e | 2026-07-18 | transport: fix two memleaks on error paths in `transport_fullpacket()` | **taken** |
@@ -363,7 +363,7 @@ The 531 commits (no merges) between tag `libssh2-1.11.1` (a312b433) and `42e3e67
 | 34b45a08 | 2026-06-20 | openssl: fix server host key memleak on handshake failure | not compiled or no change of behaviour: another crypto backend / an included table |
 | b171deef | 2026-06-18 | crypto: ECDSA build tidy ups | no fault fixed in the code the plug-in runs: tidying, naming, build, documentation, messages or a new function |
 | 65a276e8 | 2026-06-17 | hostkey.c: fix ed25519-cert host key initialization (#2064) | not compiled: no Ed25519, X25519 or ML-KEM with Windows CNG |
-| 343e55fe | 2026-06-16 | sftp.c: Replace LIBSSH2_ERROR_BUFFER_TOO_SMALL with LIBSSH2_ERROR_PROTO (#2067) | not wanted: it turns BUFFER_TOO_SMALL into another code, which the plug-in relies on |
+| 343e55fe | 2026-06-16 | sftp.c: Replace LIBSSH2_ERROR_BUFFER_TOO_SMALL with LIBSSH2_ERROR_PROTO (#2067) | not wanted: the plug-in tells BUFFER_TOO_SMALL apart (a name too long, the session stays) |
 | a25f69ef | 2026-06-16 | tidy-up: miscellaneous | no fault fixed in the code the plug-in runs: tidying, naming, build, documentation, messages or a new function |
 | 3c2dc8f2 | 2026-06-16 | misc: clarify C syntax in `ssh2_store_bignum_bytes()` | no fault fixed in the code the plug-in runs: tidying, naming, build, documentation, messages or a new function |
 | f3ff0584 | 2026-06-16 | misc: assume POSIX `EWOULDBLOCK` macro is defined | no fault fixed in the code the plug-in runs: tidying, naming, build, documentation, messages or a new function |

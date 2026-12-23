@@ -257,7 +257,11 @@ Local patches (re-apply when updating; marked "Tandem Commander local patch"):
     release has them before dropping):
       * transport.c: the buffer of a packet is released and forgotten on every
         path that refuses it; the length of an encrypt-then-MAC packet is read
-        before it is checked.
+        before it is checked. fullpacket() hands the payload over before it
+        calls _libssh2_packet_add(): upstream's 823a2286 (still so in 42e3e67e)
+        clears p->payload after the call and so loses the packet the key
+        exchange inside it has begun to read - a crash when the server sends a
+        KEXINIT and a part of the next packet together.
       * kex.c: the host key of the previous key exchange is released on a
         rekey (105 bytes leaked by each one).
       * sftp.c: a file handle whose length does not fit the reply is refused
@@ -280,8 +284,9 @@ Local patches (re-apply when updating; marked "Tandem Commander local patch"):
         (21840ddf), the none MAC (91b0d464);
       * wraps of a 32-bit size_t (ff50682c, c097c681, 256d04b6, 66d73ffe,
         2fedc0b3, 338f4e50): the plugin is x64 only.
-    Not wanted: 343e55fe (LIBSSH2_ERROR_BUFFER_TOO_SMALL of the listing means
-    a longer buffer to the plugin); 826fdb28, 6019f6f0, 49d44ac8 (the plugin's
+    Not wanted: 343e55fe (the plugin tells LIBSSH2_ERROR_BUFFER_TOO_SMALL
+    apart: the listing ends with the message that a name is too long and the
+    session stays; never read on after it, the rest of the batch is gone); 826fdb28, 6019f6f0, 49d44ac8 (the plugin's
     allocator wipes everything it frees, feature 531). GHSA-p6p8-66vc-3f24
     (59329f34) corrects only the documentation of the keyboard-interactive
     answers; the plugin's answers come from the heap its allocator frees.

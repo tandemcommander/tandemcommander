@@ -13,6 +13,7 @@ free, no leak, no block of a size the server made up) and the steps ended as the
 
     'ok'          every step succeeded (a correct server, or an odd one that must be tolerated)
     'fail STEP'   everything before STEP succeeded and STEP was refused, before the time-out
+    'fail STEP N' the same, with the libssh2 error code N
     'late STEP'   the same, but the refusal may be the time-out (the server just went silent)
     'sound'       only the heap matters
 
@@ -516,8 +517,57 @@ G14 = 'diffie-hellman-group14-sha256'
 GEX = 'diffie-hellman-group-exchange-sha256'
 BIG = 0xFFFFFFF0
 
+def rekey_with_half_packet(self, rid, count):
+    """KEXINIT and the first half of an IGNORE packet arrive together, the other half later: the
+    key exchange the client starts inside its packet reader begins to read that packet"""
+    mine, raw = self.kexinit(), []
+    for payload in (mine, bytes([IGNORE]) + st(b'i' * 400)):
+        body = self.pack(payload)
+        raw.append(self.tx.seal(self.tx_seq, len(body), body))
+        self.tx_seq += 1
+    self.conn.sendall(raw[0] + raw[1][:200])
+    time.sleep(0.5)
+    self.conn.sendall(raw[1][200:])
+    self.kexinit = lambda: mine
+    self.send = lambda p: None if p is mine else type(self).send(self, p)
+    self.exchange()
+    self.status(rid)
+
+
+def send_body_in_two(self, body, length=None):
+    length = len(body) if length is None else length
+    raw = self.tx.seal(self.tx_seq, length, body) if self.tx else u32(length) + body
+    cut = min(self.cut, len(raw) - 1) if self.cut else len(raw)
+    self.conn.sendall(raw[:cut])
+    if raw[cut:]:
+        time.sleep(0.15)
+        self.conn.sendall(raw[cut:])
+    self.tx_seq = (self.tx_seq + 1) & 0xFFFFFFFF
+
+
+def slow_rekey(before, after, cut, **more):
+    """a key exchange (from cipher to cipher) whose packets all arrive in two parts"""
+    def answer(self, rid, count):
+        self.cut, self.c2s, self.s2c = cut, after, after
+        self.exchange()
+        self.cut = 0
+        self.status(rid)
+    return dict(c2s=before, s2c=before, cut=0, send_body=send_body_in_two, answers={FXP_MKDIR: answer}, **more)
+
+
 ROWS = [
     # name, client operation, options, expected
+    ('rekey-half-packet-chacha', 'mkdir', dict(answers={FXP_MKDIR: rekey_with_half_packet}), OK),
+    ('rekey-half-packet-ctr', 'mkdir', dict(CTRS, answers={FXP_MKDIR: rekey_with_half_packet}), OK),
+    ('rekey-slow-chacha-4', 'mkdir', slow_rekey(CHACHA, CHACHA, 4), OK),
+    ('rekey-slow-chacha-40', 'mkdir', slow_rekey(CHACHA, CHACHA, 40), OK),
+    ('rekey-slow-ctr-4', 'mkdir', slow_rekey(CTR, CTR, 4), OK),
+    ('rekey-slow-ctr-40', 'mkdir', slow_rekey(CTR, CTR, 40), OK),
+    ('rekey-slow-chacha-to-ctr', 'mkdir', slow_rekey(CHACHA, CTR, 40), OK),
+    ('rekey-slow-ctr-to-chacha', 'mkdir', slow_rekey(CTR, CHACHA, 40), OK),
+    ('rekey-slow-group14', 'mkdir', slow_rekey(CTR, CTR, 40, kex=G14), OK),
+    ('rekey-slow-gex', 'mkdir', slow_rekey(CHACHA, CHACHA, 40, kex=GEX), OK),
+    ('first-kex-slow', 'mkdir', dict(send_body=send_body_in_two, cut=40), OK),
     ('good-list', 'list', {}, OK),
     ('good-kbdint', 'kbdint', {}, OK),
     ('good-key-rsa', 'key', {}, OK),
@@ -665,7 +715,8 @@ ROWS = [
      'fail stat'),
     ('sftp-length-0', 'stat', sftp(FXP_LSTAT, lambda self, rid, n: self.data(u32(0) + b'\x69' + rid)),
      'fail stat'),
-    ('sftp-length-4', 'stat', sftp(FXP_LSTAT, lambda self, rid, n: self.fxp(FXP_ATTRS, rid[:3])), 'fail stat'),
+    ('sftp-length-4', 'stat', sftp(FXP_LSTAT, lambda self, rid, n: self.fxp(FXP_ATTRS, rid[:3])), 'fail stat -6'),
+    ('sftp-length-0-short', 'stat', sftp(FXP_LSTAT, lambda self, rid, n: self.data(u32(0) + b'abc')), 'fail stat -6'),
     ('sftp-end-in-header', 'stat', sftp(FXP_LSTAT, lambda self, rid, n: drop(self, u32(37) + b'\x69')),
      'fail stat'),
     ('sftp-end-in-body', 'stat', sftp(FXP_LSTAT, lambda self, rid, n: drop(self, u32(37) + b'\x69' + rid + b'\0\0')),
@@ -759,11 +810,13 @@ def run_row(exe, key_files, row):
     if expected == 'ok' and failed:
         problems.append('%s failed' % failed[1])
     elif expected.startswith(('fail ', 'late ')):
-        step = expected.split()[1]
+        step, code = (expected.split() + [None])[1:3]
         if not failed or failed[1] != step:
             problems.append('%s was expected to be refused' % step)
         elif expected.startswith('fail') and int(failed[3]) > 3000:
             problems.append('%s ended only by the time-out' % step)
+        elif code and failed[2] != code:
+            problems.append('%s ended with %s, not %s' % (step, failed[2], code))
     detail = ' | '.join(line for line in out.splitlines() if line.startswith('[') or ' fail ' in line)
     if expected == 'ok':
         problems += trouble

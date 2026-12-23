@@ -330,8 +330,9 @@ sftp_packet_read(LIBSSH2_SFTP *sftp)
                 if(sftp->packet_header_len >= 4 &&
                    _libssh2_ntohu32(sftp->packet_header) < 5) {
                     sftp->packet_header_len = 0;
-                    return _libssh2_error(session,
-                                          LIBSSH2_ERROR_SFTP_PROTOCOL,
+                    /* the code of the same check below: the stream is out
+                       of step, the session cannot be used any more */
+                    return _libssh2_error(session, LIBSSH2_ERROR_ALLOC,
                                           "Invalid SFTP packet size");
                 }
 

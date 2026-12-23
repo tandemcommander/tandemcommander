@@ -24,7 +24,7 @@ Backlog item `sftp-libssh2-security-fixes-made-after-1-11-1`. Measured from comm
 
 - 90 of the 531 later commits that touch a compiled file are ported (list in the vendored `readme.txt`, the verdict on
   each one in `research.md`).
-- `run_hostile_packets.cmd`: **153 of 153**. `run_hostile_open.cmd` 8 of 8, `run_keyauth.cmd` 7 of 7.
+- `run_hostile_packets.cmd`: **153 of 153**, since review 1 **165 of 165**. `run_hostile_open.cmd` 8 of 8, `run_keyauth.cmd` 7 of 7.
 
 ## Method and traps
 
@@ -44,3 +44,23 @@ Backlog item `sftp-libssh2-security-fixes-made-after-1-11-1`. Measured from comm
 - A PEM key file read with the session's allocator was released with the C one. In the plug-in both are the same heap,
   so nothing broke; upstream's 48eb7c9f is taken anyway (rows `key-der-*`).
 - `_libssh2_wincng_bignum_resize()` with length 0 would have left a released block in the number; refused.
+
+## Review
+
+Outside helpers: `agy` was at its usage limit and `codex` stopped without an answer (its provider's content filter);
+neither gave a finding.
+
+### Round 1 (one MUST, one SHOULD, three NOTE)
+
+- **MUST, severity 8 - a crash the port itself brought in.** Upstream's 823a2286 clears `p->payload` after
+  `_libssh2_packet_add()`; a KEXINIT makes that call run the key exchange, which reads the next packet into the same
+  structure. When a KEXINIT and a part of the next packet arrive together, the clearing lost the half-read packet and its
+  rest was written through NULL. Unpatched 1.11.1 does not crash there; upstream's master still does. Fixed in
+  `fullpacket()`: the payload is handed over before the call and taken back only when the call wants it again and no inner
+  read has left its own packet. Rows `rekey-half-packet-chacha`, `rekey-half-packet-ctr`: they crash on the tree before
+  this fix. The lesson: a taken upstream commit is not proof of itself - the rows sent whole packets only.
+- **SHOULD, severity 4**: a too short SFTP packet returned -31, which `SftpRcIsDeadTransport()` reads as a healthy
+  session; now -6 like the check below it. Rows `sftp-length-4`, `sftp-length-0-short` compare the code.
+- NOTE: the reasons given for not taking 343e55fe and 4c8ff933 corrected.
+- Taken from the reviewer: nine rows in which the packets of a key exchange arrive in two parts.
+- The tree before these fixes passes 161 of the 165 rows, the fixed one all.

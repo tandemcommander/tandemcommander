@@ -356,24 +356,29 @@ fullpacket(LIBSSH2_SESSION * session, int encrypted /* 1 or 0 */ )
     }
 
     if(session->fullpacket_state == libssh2_NB_state_created) {
-        rc = _libssh2_packet_add(session, p->payload,
+        /* The payload is handed over before the call: a KEXINIT makes
+         * _libssh2_packet_add() run the key exchange, which reads the next
+         * packets into this same structure. What p->payload holds afterwards
+         * is a packet of that inner read, never ours. */
+        unsigned char *payload = p->payload;
+
+        p->payload = NULL;
+        rc = _libssh2_packet_add(session, payload,
                                  session->fullpacket_payload_len,
                                  session->fullpacket_macstate, seq);
         if(rc == LIBSSH2_ERROR_EAGAIN) {
-            /* _libssh2_packet_add() queues the packet into
-             * session->packets before attempting follow-up
-             * work like key re-exchange. If EAGAIN occurs
-             * during that work, packAdd_state is reset to
-             * idle and the data is already owned by the
-             * packet queue. Clear p->payload to prevent
-             * double-free in session cleanup. */
-            if(session->packAdd_state == libssh2_NB_state_idle)
-                p->payload = NULL;
+            /* With packAdd_state idle the packet is in the queue already
+             * and owned by it (EAGAIN of the key exchange). Otherwise
+             * _libssh2_packet_add() wants the payload again, unless an inner
+             * read left its own unfinished packet here. */
+            if(session->packAdd_state != libssh2_NB_state_idle && !p->payload)
+                p->payload = payload;
             return rc;
         }
-        /* _libssh2_packet_add() takes ownership of the payload
-         * on all non-EAGAIN paths, so clear the pointer */
-        p->payload = NULL;
+        /* _libssh2_packet_add() has taken the payload; a packet that a failed
+         * key exchange left unfinished is dropped with it (the caller resets
+         * total_num) */
+        SSH2_SAFEFREE(session, p->payload);
         if(rc) {
             session->fullpacket_state = libssh2_NB_state_idle;
             return rc;
