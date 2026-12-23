@@ -572,6 +572,49 @@ def trickle(self, rid, count):
     in_pieces(self, rid, 900, 10, 0.7)
 
 
+def data_in_messages(self, rid, count):
+    """one answer in six complete channel messages, 5 s in all: only whole messages arrive, never a part of one"""
+    if count > 1:
+        return self.status(rid, 1)
+    body = bytes([FXP_DATA]) + rid + st(b'x' * 900)
+    raw = u32(len(body)) + body
+    step = len(raw) // 6 + 1
+    for i in range(0, len(raw), step):
+        time.sleep(1 if i else 0)
+        self.data(raw[i:i + step])
+
+
+def drained_slowly():
+    """an upload whose first 100 KB are taken in small portions, 5.5 s in all, before anything is answered"""
+    options = transfer((), CHACHA)
+    on_sftp = options['on_sftp']
+
+    def step(self, kind, rid, r):
+        if kind == FXP_WRITE and not hasattr(self, 'drained'):
+            self.drained = True
+            for _ in range(11):
+                time.sleep(0.5)
+                self.buf += self.conn.recv(9000)
+        on_sftp(self, kind, rid, r)
+    return dict(options, on_sftp=step)
+
+
+def rekey_within_keepalive(self, rid, count):
+    """a key exchange whose end arrives while the client (option "late") sleeps between its receive and
+    its wait: the keepalive message, due by then, finishes the exchange. The answer comes later."""
+    time.sleep(0.4)
+
+    def send(payload):
+        if payload[0] == 31:
+            time.sleep(0.4)
+        Server.send(self, payload)
+    self.send = send
+    self.exchange()
+    del self.send
+    time.sleep(0.5)
+    self.status(rid)
+
+
 def trickle_after(self, rid, count):
     """answers, then sends data nobody asked for and never answers the closing of the channel"""
     self.status(rid)
@@ -801,6 +844,10 @@ ROWS = [
     ('ka-upload-slow', 'upload:ka=2', transfer((), CHACHA, pause=0.9), OK),
     ('ka-download-slow', 'download:ka=2', transfer((), CHACHA, pause=0.9), OK),
     ('ka-read-trickle', 'read:ka=2', sftp(FXP_READ, trickle), OK),
+    ('ka-read-in-messages', 'read:ka=2', sftp(FXP_READ, data_in_messages), OK),
+    ('ka-upload-drained-slowly', 'upload:ka=2', drained_slowly(), OK),
+    ('ka-rekey-within-keepalive', 'mkdir:ka=2:late', sftp(FXP_MKDIR, rekey_within_keepalive), OK),
+    ('ka-rekey-within-keepalive-ctr', 'mkdir:ka=2:late', sftp(FXP_MKDIR, rekey_within_keepalive, **CTRS), OK),
     ('ka-very-long-interval', 'mkdir:ka=3000000', sftp(FXP_MKDIR, busy_answer(6.5, ignored, None)), 'timeout mkdir'),
     ('ka-disconnect', 'mkdir:ka=60:bye', sftp(FXP_MKDIR, trickle_after), 'timeout shutdown 1900 3000'),
     ('no-ka-disconnect', 'mkdir:bye', sftp(FXP_MKDIR, trickle_after), 'timeout shutdown 1900 3000'),

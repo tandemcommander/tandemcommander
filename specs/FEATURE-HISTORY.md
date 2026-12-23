@@ -39,7 +39,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 | Git Client plug-in (window, Git engine, operations, Undo, LFS, progress window, New Tab page, sidebar, repository lock, tab order and drag) | 449, 451, 452, 455, 457, 458, 459, 460, 461, 462, 463, 466, 483, 503, 504, 507, 508, 510 |
 | WebView2 viewers (Markdown, Code) | 081, 085, 262, 314, 408, 424, 430, 450, 497 |
 | Privacy and security | 083, 085, 086, 090, 123, 420, 421, 422, 467, 473, 495, 533, 534 |
-| FTP / SFTP | 051, 056, 085, 090, 094, 099, 116, 121, 258, 269, 277, 279, 288, 303, 323, 341, 345, 347, 348, 384, 385, 410, 476, 477, 487, 529, 531, 532, 538 |
+| FTP / SFTP | 051, 056, 085, 090, 094, 099, 116, 121, 258, 269, 277, 279, 288, 303, 323, 341, 345, 347, 348, 384, 385, 410, 476, 477, 487, 529, 531, 532, 538, 541 |
 | PictView | 105, 111, 120, 267, 427, 440, 485, 511, 537 |
 | Undelete | 114, 115, 148, 324, 489, 491, 506 |
 | File Comparator, Renamer, Database Viewer, Checksum, Disk Map, RegEdit | 102, 104, 117, 118, 121, 143, 147, 254, 257, 266, 278, 287, 387, 388, 427, 474, 482, 486, 494, 513, 514, 529, 540 |
@@ -10171,3 +10171,18 @@ a few early ones are out of sequence).
   - Limits: a dialog or box of a viewer open while the viewer is closed; the cross-thread part has no failing control.
   - From backlog item `db-viewer-a-click-on-its-menu-bar-while-the-program-closes`. Probe `menuclose_probe.ps1`: normal use the same, the close
     rows crash, hang or lose the close -> 50 of 50 PASS; three reviews.
+- 541-sftp-keepalive-timeout: **SFTP ended a slow operation after the keepalive interval, or never ended a dead one** - with an interval shorter than
+  the operation time-out the library took the wait for the next keepalive message for the time-out (-9 after 2 s of 4), or never looked at the
+  time. Now only the operation time-out ends a wait, and always; the keepalive message goes out and the wait goes on. With the default settings
+  (keepalive 60 s, time-out 30 s) a slow operation ends as before. Our patch of the vendored libssh2 (its `readme.txt`).
+  - **"Look at the elapsed time on every pass" alone would cut slow transfers that work:** 1.11.1 counts from the start of the call. With a
+    short interval the time counts from the last moved channel data (`data_moved`, `data_partial`); elsewhere the old rule stays - disconnecting
+    relies on it.
+  - A blocked send waits only for "writable" (`send_blocked`): with unread data waiting, "readable" made the wait a busy loop (7 s of processor
+    time). A key exchange can end inside the sending of a keepalive message and leave no direction: then the caller tries again.
+  - The library has a second limit of 60 s for one answer (`packet_read_timeout`); it no longer ends a wait before a longer operation time-out.
+  - `run_hostile_packets.cmd` checks the processor time of every step. A row proves its part of a fix only when it fails with that part taken
+    out: 218 green rows missed three parts (review).
+  - Limits: a server that keeps sending channel data in small pieces is never timed out; *Cancel* is asked only between two buffers.
+  - From backlog item `sftp-keepalive-interval-shortens-the-operation-time-out`. `run_hostile_packets.cmd` 203 -> 222 of 222 rows, randomized
+    correct server 32 of 45 -> 90 of 90, real OpenSSH 48 of 48; one review without MUST.

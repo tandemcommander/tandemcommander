@@ -12,7 +12,8 @@
  * Usage: hostile_packets <port> <operation>[:option...] [key file [passphrase]]
  *        options: "ka=<s>" - a keepalive message every s seconds from the SFTP start on, as in the plug-in;
  *                 "rt"     - the library's own limit for one answer (60 s) is 2 s;
- *                 "bye"    - the time-out of the disconnecting is 2 s, as in the plug-in
+ *                 "bye"    - the time-out of the disconnecting is 2 s, as in the plug-in;
+ *                 "late"   - one receive that found nothing is followed by 2.2 s in which the client does nothing
  * Prints "STAGE <name> ok" or "STAGE <name> fail <rc> <ms> <message>" and "CPU <name> <ms>" per step,
  * then "HEAP ..."
  * Exit:  0 = the heap is sound (the runner judges the stages), 1 = it is not, 2 = setup failed,
@@ -335,6 +336,25 @@ static LIBSSH2_SEND_FUNC(send_refused_once)
     return n >= 0 ? n : WSAGetLastError() == WSAEWOULDBLOCK ? -EAGAIN : -EIO;
 }
 
+/* what arrives after a receive that found nothing, but before the wait: the first such receive later
+   than 0.2 s after the start sleeps, so the rest of a key exchange is there when the keepalive message is due */
+static ULONGLONG g_lateFrom;
+static LIBSSH2_RECV_FUNC(recv_late)
+{
+    (void)abstract;
+    int n = recv(socket, (char*)buffer, (int)length, flags);
+    if (n >= 0)
+        return n;
+    if (WSAGetLastError() != WSAEWOULDBLOCK)
+        return -EIO;
+    if (g_lateFrom != 0 && GetTickCount64() >= g_lateFrom)
+    {
+        g_lateFrom = 0;
+        Sleep(2200);
+    }
+    return -EAGAIN;
+}
+
 int main(int argc, char** argv)
 {
     setvbuf(stdout, NULL, _IONBF, 0);
@@ -457,6 +477,11 @@ int main(int argc, char** argv)
                     libssh2_keepalive_config(ses, 1, atoi(strstr(options, "ka=") + 3));
                 if (strstr(options, "rt"))
                     libssh2_session_set_read_timeout(ses, 2);
+                if (strstr(options, "late"))
+                {
+                    g_lateFrom = GetTickCount64() + 200;
+                    libssh2_session_callback_set2(ses, LIBSSH2_CALLBACK_RECV, (libssh2_cb_generic*)recv_late);
+                }
                 sftp_op(sftp, op);
                 begin("shutdown");
                 if (strstr(options, "bye"))
