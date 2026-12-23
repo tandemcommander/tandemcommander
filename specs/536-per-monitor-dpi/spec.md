@@ -75,7 +75,7 @@ Plug-ins, also those built for older versions, load, open and place their window
 - **FR-005**: The program's dialogs that place their own controls MUST lay them out for the new scaling.
 - **FR-006**: The program MUST start in the scaling of the monitor its window is on, and a stored place MUST be restored in the stored size.
 - **FR-007**: The default mode of the process, and so of plug-in threads, MUST stay as it is; rectangles the program hands to plug-ins MUST stay in the coordinates plug-ins use.
-- **FR-008**: Fixed column widths MUST scale with a change of the scaling and return to their first value when it returns.
+- **FR-008**: Fixed column widths MUST scale with a change of the scaling and return to their first value after a change up and back (within one pixel after a change down and back).
 - **FR-009**: No stored setting, plug-in interface, network access or file changes its form.
 - **FR-010**: At an unchanged 100 % scaling the program MUST look exactly as before.
 
