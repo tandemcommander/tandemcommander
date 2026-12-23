@@ -1004,6 +1004,8 @@ CViewerWindow::WindowProcBody(UINT uMsg, WPARAM wParam, LPARAM lParam)
             if (Height == -1)
                 Height = r.bottom; // a hidden window ignores WM_SIZE
         }
+        if (FileName != NULL && Width > 0 && !IsIconic(HWindow)) // the whole line may fit now
+            OriginX = min(OriginX, GetMaxOriginX());
         InvalidateRect(HWindow, NULL, TRUE);
         return 0;
     }

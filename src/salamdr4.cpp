@@ -922,9 +922,15 @@ static DWORD ColumnWidthToStore(unsigned width, unsigned known)
     return (DWORD)SalDpiKnownBase((int)width, GetSystemDPI(), SalDpiBase(), (int)known) & 0xffff;
 }
 
+// the stored width; a senseless one is limited to 2000 pixels at 100 %
+static int ColumnWidthLimit(DWORD width)
+{
+    return min((int)(width & 0xffff), max(2000, SalDpiScaleLength(2000, 96, SalDpiBase())));
+}
+
 static unsigned ColumnWidthFromStore(DWORD width)
 {
-    return (unsigned)SalDpiScaleLength((int)min(width, (DWORD)2000), SalDpiBase(), GetSystemDPI());
+    return (unsigned)SalDpiScaleLength(ColumnWidthLimit(width), SalDpiBase(), GetSystemDPI());
 }
 
 void CViewTemplates::ScaleColumns(int from, int to)
@@ -982,7 +988,7 @@ void CViewTemplates::LoadColumns(CColumnConfig* columns, char* buffer)
         DWORD data;
         int i = sscanf(p, "%xl", &data);
         columns->LeftWidth = ColumnWidthFromStore(data & 0x0000ffff);
-        columns->LeftBase = columns->RightBase = min(data & 0x0000ffff, (DWORD)2000);
+        columns->LeftBase = columns->RightBase = ColumnWidthLimit(data);
         columns->LeftFixedWidth = (data & 0x00010000) >> 16;
         columns->RightWidth = columns->LeftWidth;
         columns->RightFixedWidth = columns->LeftFixedWidth;
@@ -997,7 +1003,7 @@ void CViewTemplates::LoadColumns(CColumnConfig* columns, char* buffer)
         DWORD data;
         int i = sscanf(p, "%xl", &data);
         columns->RightWidth = ColumnWidthFromStore(data & 0x0000ffff);
-        columns->RightBase = min(data & 0x0000ffff, (DWORD)2000);
+        columns->RightBase = ColumnWidthLimit(data);
         columns->RightFixedWidth = (data & 0x00010000) >> 16;
         p = strtok(NULL, ",");
         columns++;

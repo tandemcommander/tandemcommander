@@ -3025,6 +3025,20 @@ BOOL CUserMenuIconBkgndReader::AreUserMenuIconsInUse()
     return ret;
 }
 
+BOOL CUserMenuIconBkgndReader::EnterCSIfUMIconsNotInUse()
+{
+    HANDLES(EnterCriticalSection(&CS));
+    if (UserMenuIconsInUse == 0)
+        return TRUE;
+    HANDLES(LeaveCriticalSection(&CS));
+    return FALSE;
+}
+
+void CUserMenuIconBkgndReader::LeaveCSUMIconsNotInUse()
+{
+    HANDLES(LeaveCriticalSection(&CS));
+}
+
 void CUserMenuIconBkgndReader::EndUserMenuIconsInUse()
 {
     CALL_STACK_MESSAGE1("CUserMenuIconBkgndReader::EndUserMenuIconsInUse()");

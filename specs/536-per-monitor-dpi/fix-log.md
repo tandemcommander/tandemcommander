@@ -59,6 +59,9 @@ all later runs included, have it). Not reproduced, cause not known.
   so before this feature too (one set then, one per scaling now).
 - An icon read in progress when the scaling changes may still read the old or new icon size; its result is
   discarded and the icon read again.
+- A panel of a plug-in's file system (FTP) lists again when the scaling changes; when that fails or is cancelled
+  its icons stay the simple ones until the next refresh. A quick rename in progress is closed. Thumbnails keep
+  their size in pixels.
 - 100 % <-> 150 % returns exactly; through a third scaling a place may differ by 1 px (rounding).
 
 ## NOT DRIVEN (owed to a person)
@@ -77,7 +80,7 @@ standard dialog controls are scaled by Windows only on a real change.
 | S2 the button strip above lists in Configuration not laid out again | 3 | `CToolbarHeader` has a scaling of its own; probe row CONF HEADER |
 | S3 FTP Logs window: place read on the main thread | 3 | `CSalSystemDpiScope` |
 | N1 Views page wrote old widths back | 3 | scaled to the current scaling when stored |
-| N2 open quick rename kept the deleted font | 2 | `OnPanelFontReplaced` |
+| N2 open quick rename kept the deleted font | 2 | `OnPanelFontReplaced`; in practice the new layout closes the edit (as any resize of the panel does), see review 2 |
 | N3 one character mapping for viewers of different sizes | 2 | per window |
 | N4 the missing "Files" text explained without proof | 2 | wording corrected |
 | N5 no probe rows for some windows open during a change | 1 | listed as a person's check |
@@ -89,3 +92,29 @@ standard dialog controls are scaled by Windows only on a real change.
 | codex 6 static array of icon names shared by threads | 5 | `thread_local` |
 | (negative control) the four new probe rows on the build before these fixes | - | all 4 FAIL, `probe/result_negative_control.txt` |
 | codex 7 column widths drift with three scalings | 4 | the stored width is remembered (`SalDpiKnownBase`, saltests with a control) |
+
+### Review 2 (independent agent) - no MUST, 1 SHOULD (3), 8 NOTE (1-3); `codex` on the fixes of review 1 - 5 findings
+
+The agent's own probe (six view modes, archive and plug-in panels, quick search, minimized, 24 changes without a
+leak, viewer in text / wrap / hex) passed on this build; 15 of its icon rows fail on the build before the fixes.
+
+| Finding | Severity | Done |
+|---|---|---|
+| R2-1 the progress bar kept the dialog's former font | 3 | `WM_SETFONT` taken |
+| R2-2 quick rename is closed, not re-fonted | 2 | recorded above and in Limits |
+| R2-3 plug-in file system: refresh failed = simple icons | 3 | Limits |
+| R2-4 a second change inside `RebuildForDpi` | 2 | widths scaled once, from the scaling they are for |
+| R2-5 / codex 1 icons retired for one rebuild only | 6 | kept until a rebuild that finds no user menu open; also for a colour change |
+| R2-6 `ToolBar` used after the control was destroyed | 2 | checked |
+| R2-7 strip painted outside its own scaling | 2 | only `HIcon` items use the thread's size there, the strip has none: no change |
+| R2-8 Find's status bar text after a change | 2 | a person's check (Windows may scale it) |
+| R2-9 windows without a probe row | 1 | a person's check |
+| codex 2 Find opening the user menu between the test and the reload | 6 | the icons are replaced inside the reader's critical section |
+| codex 3 a wide column stored at a high base scaling cut to 2000 px | 4 | the limit is 2000 px at 100 % |
+| codex 4 button strip too low when scaled down from 150 % | 3 | the strip grows |
+| codex 5 viewer scrolled beyond the longest line after a change | 3 | limited again |
+
+The row VIEW SELECT failed once with 54612 pixels while these fixes were checked. Cause found: the caption, which
+Windows paints active or inactive (measured apart: the client area differs by 0 pixels in six changes, in both
+themes). The row now compares the client area and reports the caption on its own; on the build before the fixes
+it still fails with every pixel of the selection.

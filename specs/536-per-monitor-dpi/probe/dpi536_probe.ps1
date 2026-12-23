@@ -187,11 +187,18 @@ function Drive-Icons([IntPtr]$W, [int]$Id) {
     }
 }
 function Drive-Select([IntPtr]$W, [int]$Id) {
-    $r0 = [DpiMain]::Win($W); $none = [DpiMain]::Pixels($W, $r0)
-    Post-Cmd $W 6066; Start-Sleep -Milliseconds 500; $a = [DpiMain]::Pixels($W, $r0)
-    foreach ($d in 144, 96) { [void][DpiMain]::SendDpiChanged($W, [uint32]$Id, $d, $r0); Start-Sleep -Milliseconds 500 }
-    $b = [DpiMain]::Pixels($W, $r0); $n = [DpiMain]::Differ($a, $b)
-    Row 'VIEW' 'SELECT' (V ($n -eq 0 -and [DpiMain]::Differ($none, $a) -gt 1000)) ("pixels changed there and back {0}; the selection itself {1}" -f $n, [DpiMain]::Differ($none, $a))
+    # the client area; the caption is compared on its own: Windows paints it active or inactive
+    $r0 = [DpiMain]::Win($W); $o = [DpiMain]::Origin($W); $c = [DpiMain]::Client($W)
+    $rc = $r0; $rc.L = $o.X; $rc.T = $o.Y; $rc.R = $o.X + $c.R; $rc.B = $o.Y + $c.B; $rt = $r0; $rt.B = $o.Y
+    $none = [DpiMain]::Pixels($W, $rc)
+    Post-Cmd $W 6066; Start-Sleep -Milliseconds 500; $a = [DpiMain]::Pixels($W, $rc); $at = [DpiMain]::Pixels($W, $rt)
+    $l = @(); $t = @()
+    for ($i = 1; $i -le 6; $i++) {
+        foreach ($d in 144, 96) { [void][DpiMain]::SendDpiChanged($W, [uint32]$Id, $d, $r0); Start-Sleep -Milliseconds 500 }
+        $l += [DpiMain]::Differ($a, [DpiMain]::Pixels($W, $rc)); $t += [DpiMain]::Differ($at, [DpiMain]::Pixels($W, $rt))
+    }
+    $n = ($l | Where-Object { $_ -ne 0 } | Measure-Object).Count
+    Row 'VIEW' 'SELECT' (V ($n -eq 0 -and [DpiMain]::Differ($none, $a) -gt 1000)) ("six changes there and back, client pixels changed: {0} (caption {1}); the selection itself {2}" -f ($l -join ', '), ($t -join ', '), [DpiMain]::Differ($none, $a))
 }
 function Header-Bars([IntPtr]$W) {
     $l = @(); foreach ($k in [Drv098f]::Kids($W)) { $p = [DpiMain]::GetParent($k); if ([Drv098f]::Cls($k) -like 'WinLib Universal*' -and [Drv098f]::Cls($p) -eq 'Static') { $a = [DpiMain]::Win($k); $h = [DpiMain]::Win($p); $l += [pscustomobject]@{ Gap = $h.R - $a.R; Height = $a.B - $a.T; Width = $a.R - $a.L; Strip = $h.B - $h.T } } }

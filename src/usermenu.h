@@ -85,6 +85,10 @@ public:
     void BeginUserMenuIconsInUse();
     void EndUserMenuIconsInUse();
     BOOL AreUserMenuIconsInUse();
+    // FALSE = an open menu shows the icons; TRUE = they may be destroyed, and no menu opens before
+    // LeaveCSUMIconsNotInUse() (feature 536)
+    BOOL EnterCSIfUMIconsNotInUse();
+    void LeaveCSUMIconsNotInUse();
 
     // pokud se nacetly ikony pro jiz neaktualni user menu, vraci FALSE, jinak:
     // pokud jsou ikony prave v otevrenem menu (viz UserMenuIconsInUse), vraci FALSE;

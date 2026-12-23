@@ -819,7 +819,7 @@ public:
     // if the items are on a network drive, this can be extremely slow
     // (for example about 1500 ms per icon).
     void OnColorsChanged(BOOL reloadUMIcons);
-    void ReloadUserMenuIcons(); // feature 536
+    BOOL ReloadUserMenuIcons(); // feature 536: FALSE = an open menu shows them
 
     // Notifies the main window that plugins have changed (loading, adding or
     // removing plugins, or any action that modifies the Plugin Bar). The method

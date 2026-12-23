@@ -357,7 +357,7 @@ protected:
     int Dpi;
     void ReleaseImageLists();
     void SetDpi(int dpi);
-    void PlaceToolBar();
+    void PlaceToolBar(BOOL fitHeight); // 'fitHeight' = the strip grows when it is too low for the buttons
 };
 
 //****************************************************************************

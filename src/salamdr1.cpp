@@ -2737,24 +2737,28 @@ BOOL InitializeGraphics(BOOL colorsOnly, BOOL dpiOnly)
 // ****************************************************************************
 
 // feature 536: a change of the scaling comes while a menu may be open (also in a Find window, which shows the
-// user menu): its items hold the handles of these icons. They live until the next rebuild.
-static HICON RetiredIcons[2 + HOT_PATH_ICON_COUNT] = {0};
-static int RetiredIconsCount = 0;
+// user menu): its items hold the handles of these icons. They live until a rebuild that finds no user menu open.
+static TDirectArray<HICON> RetiredIcons(20, 20);
 
 static void ReleaseMenuIcon(HICON icon, BOOL retire)
 {
-    if (retire && RetiredIconsCount < _countof(RetiredIcons))
-        RetiredIcons[RetiredIconsCount++] = icon;
+    if (retire)
+    {
+        RetiredIcons.Add(icon);
+        if (!RetiredIcons.IsGood())
+            RetiredIcons.ResetState(); // low memory: the icon is left to the end of the process
+    }
     else
         HANDLES(DestroyIcon(icon));
 }
 
 void ReleaseGraphics(BOOL colorsOnly, BOOL rebuild, BOOL dpiOnly)
 {
-    if (!colorsOnly)
+    if (!colorsOnly && (!rebuild || !UserMenuIconBkgndReader.AreUserMenuIconsInUse()))
     {
-        while (RetiredIconsCount > 0)
-            HANDLES(DestroyIcon(RetiredIcons[--RetiredIconsCount]));
+        for (int r = 0; r < RetiredIcons.Count; r++)
+            HANDLES(DestroyIcon(RetiredIcons[r]));
+        RetiredIcons.DestroyMembers();
     }
     if (!colorsOnly)
     {
@@ -2780,7 +2784,7 @@ void ReleaseGraphics(BOOL colorsOnly, BOOL rebuild, BOOL dpiOnly)
 
         if (HGroupIcon != NULL)
         {
-            ReleaseMenuIcon(HGroupIcon, dpiOnly);
+            ReleaseMenuIcon(HGroupIcon, rebuild);
             HGroupIcon = NULL;
         }
 
@@ -2789,13 +2793,13 @@ void ReleaseGraphics(BOOL colorsOnly, BOOL rebuild, BOOL dpiOnly)
         for (int hpi = 0; hpi < HOT_PATH_ICON_COUNT; hpi++)
         {
             if (HHotPathIcons[hpi] != NULL && HHotPathIcons[hpi] != HFavoritIcon)
-                ReleaseMenuIcon(HHotPathIcons[hpi], dpiOnly);
+                ReleaseMenuIcon(HHotPathIcons[hpi], rebuild);
             HHotPathIcons[hpi] = NULL;
         }
 
         if (HFavoritIcon != NULL)
         {
-            ReleaseMenuIcon(HFavoritIcon, dpiOnly);
+            ReleaseMenuIcon(HFavoritIcon, rebuild);
             HFavoritIcon = NULL;
         }
 

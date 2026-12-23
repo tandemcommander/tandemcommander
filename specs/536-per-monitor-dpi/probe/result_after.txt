@@ -1,4 +1,4 @@
-dpi536_probe new6; theme default; 2026-12-23 02:39
+dpi536_probe new9; theme default; 2026-12-23 03:12
 MAIN       AWARE  PASS        window 2, process default 1
 GEO MAIN ReBarWindow32#0 (0,0) 1751x77
 GEO MAIN WinLib Universal Window2#0 (11,53) 1738x22
@@ -87,7 +87,7 @@ VIEW       BACK   PASS        from 144: 1 children, differences 0
 BARS VIEW 192 line pitch=31
 VIEW       TO192  PASS        sent ok; wanted (382,140)-(1266,714), window (382,140)-(1266,714); sizes grew True
 VIEW       BACK2  PASS        1 children, from 192: differences over 1 px 0 
-VIEW       SELECT PASS        pixels changed there and back 0; the selection itself 1853901
+VIEW       SELECT PASS        six changes there and back, client pixels changed: 0, 0, 0, 0, 0, 0 (caption 54612, 54612, 0, 0, 0, 0); the selection itself 1853901
 RUN        END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
 START      SAME   PASS        children as after a plain start: differences 0 
 STORE      BASE   PASS        at 96: menu 73, toolbar 871, drives 797, columns 0,0,0,10064,0,0,0,0,0,0,0,0,10064,0,0,0,0,0; at 144: menu 73, toolbar 871, drives 797, columns 0,0,0,10064,0,0,0,0,0,0,0,0,10064,0,0,0,0,0

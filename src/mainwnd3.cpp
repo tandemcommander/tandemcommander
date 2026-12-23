@@ -1711,9 +1711,19 @@ void CMainWindow::OnDpiChanged(int dpi, const RECT* place)
     CALL_STACK_MESSAGE2("CMainWindow::OnDpiChanged(%d, )", dpi);
 
     int from = SystemDPI;
+    BOOL rebuilt = FALSE;
     if (dpi != from)
     {
+        // the scaling the widths below are for: not 'from' when this call came inside another one's RebuildForDpi
+        static int widthsDpi = 0; // 0 = SystemDPI
+        if (widthsDpi == 0)
+            widthsDpi = from;
         RebuildForDpi(dpi);
+        if (dpi != SystemDPI)
+            return; // a nested call did the work, for its own scaling
+        from = widthsDpi;
+        widthsDpi = 0;
+        rebuilt = TRUE;
 
         // widths the user chose; before the window is moved, which may bring another DPI and this call again
         ViewTemplates.ScaleColumns(from, dpi);
@@ -1738,7 +1748,7 @@ void CMainWindow::OnDpiChanged(int dpi, const RECT* place)
         SetWindowPos(HWindow, NULL, place->left, place->top, place->right - place->left,
                      place->bottom - place->top, SWP_NOZORDER | SWP_NOACTIVATE);
     }
-    if (dpi != SystemDPI || dpi == from) // the new place brought another DPI (its own message did the work), or nothing changed
+    if (dpi != SystemDPI || !rebuilt) // the new place brought another DPI (its own message did the work), or nothing changed
         return;
 
     SetFont(); // refreshes the panels of a visible window, and with them the icons (RebuildForDpi)

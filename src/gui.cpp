@@ -437,6 +437,14 @@ CProgressBar::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         break;
     }
 
+    case WM_SETFONT: // feature 536: the dialog moved to another scaling, its former font is deleted
+    {
+        LRESULT ret = CWindow::WindowProc(uMsg, wParam, lParam);
+        HFont = wParam != 0 ? (HFONT)wParam : (HFONT)GetStockObject(DEFAULT_GUI_FONT);
+        InvalidateRect(HWindow, NULL, FALSE);
+        return ret;
+    }
+
     case WM_USER_SETPROGRESS:
     case WM_USER_SETPROGRESSU8: // feature 527: the text is UTF-8
         OnSetProgress((DWORD)wParam, (const char*)lParam, uMsg == WM_USER_SETPROGRESSU8);
@@ -2948,7 +2956,7 @@ void CToolbarHeader::SetDpi(int dpi)
 #endif
 }
 
-void CToolbarHeader::PlaceToolBar()
+void CToolbarHeader::PlaceToolBar(BOOL fitHeight)
 {
     if (ToolBar == NULL || ToolBar->HWindow == NULL || Dpi == 0)
         return;
@@ -2957,6 +2965,15 @@ void CToolbarHeader::PlaceToolBar()
     GetClientRect(HWindow, &r);
     int cx = ToolBar->GetNeededWidth();
     int cy = ToolBar->GetNeededHeight();
+    if (fitHeight && r.bottom < cy + 2)
+    {
+        // the icons do not shrink as much as the strip does: it grows upwards, the list below stays
+        RECT w;
+        GetWindowRect(HWindow, &w);
+        MapWindowPoints(NULL, GetParent(HWindow), (POINT*)&w, 2);
+        SetWindowPos(HWindow, NULL, w.left, w.bottom - (cy + 2), w.right - w.left, cy + 2, SWP_NOZORDER | SWP_NOACTIVATE);
+        GetClientRect(HWindow, &r);
+    }
     SetWindowPos(ToolBar->HWindow, HWND_TOP, r.right - cx - 1, max(1, (r.bottom - cy) / 2), cx, cy, SWP_SHOWWINDOW | SWP_NOACTIVATE);
 }
 
@@ -3018,7 +3035,7 @@ void CToolbarHeader::EnableToolbar(DWORD enableMask)
     int i;
     for (i = 0; i < TLBHDR_COUNT; i++)
     {
-        if ((1 << i) & ButtonMask)
+        if (ToolBar != NULL && ((1 << i) & ButtonMask))
             ToolBar->EnableItem(i + 1, FALSE, ((1 << i) & enableMask) != 0);
     }
 }
@@ -3028,7 +3045,7 @@ void CToolbarHeader::CheckToolbar(DWORD checkMask)
     int i;
     for (i = 0; i < TLBHDR_COUNT; i++)
     {
-        if ((1 << i) & ButtonMask)
+        if (ToolBar != NULL && ((1 << i) & ButtonMask))
             ToolBar->CheckItem(i + 1, FALSE, ((1 << i) & checkMask) != 0);
     }
 }
@@ -3063,7 +3080,7 @@ CToolbarHeader::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     if (uMsg == SalDpiChildScaledMessage() && uMsg != 0)
     {
         SetDpi((int)wParam);
-        PlaceToolBar();
+        PlaceToolBar(TRUE);
         return 0;
     }
     switch (uMsg)
@@ -3078,7 +3095,7 @@ CToolbarHeader::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     }
 
     case WM_SIZE: // feature 536
-        PlaceToolBar();
+        PlaceToolBar(FALSE);
         break;
 
 #ifndef WM_DPICHANGED_AFTERPARENT
@@ -3086,7 +3103,7 @@ CToolbarHeader::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 #endif
     case WM_DPICHANGED_AFTERPARENT: // a dialog Windows scales; those with their own layout send the message below
         SetDpi(SalDpiOfWindow(HWindow));
-        PlaceToolBar();
+        PlaceToolBar(TRUE);
         break;
 
     case WM_PAINT:
@@ -3122,7 +3139,7 @@ CToolbarHeader::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
     case WM_COMMAND:
     {
-        if ((HWND)lParam == ToolBar->HWindow)
+        if (ToolBar != NULL && (HWND)lParam == ToolBar->HWindow)
             PostMessage(HNotifyWindow, WM_COMMAND,
                         MAKEWPARAM((WORD)(UINT_PTR)GetMenu(HWindow), LOWORD(wParam)), (LPARAM)HWindow);
         break;

@@ -3337,10 +3337,9 @@ void CMainWindow::OnEnterIdle()
         PluginsStatesChanged = FALSE;
     }
 
-    if (!SalamanderBusy && UMIconsReloadPending && !UserMenuIconBkgndReader.AreUserMenuIconsInUse())
+    if (!SalamanderBusy && UMIconsReloadPending && ReloadUserMenuIcons())
     {
         UMIconsReloadPending = FALSE;
-        ReloadUserMenuIcons();
         if (UMToolBar != NULL && UMToolBar->HWindow != NULL)
             UMToolBar->CreateButtons();
     }
@@ -3355,12 +3354,16 @@ void CMainWindow::OnEnterIdle()
         RightPanel->RefreshVisibleItemsArray();
 }
 
-void CMainWindow::ReloadUserMenuIcons()
+BOOL CMainWindow::ReloadUserMenuIcons()
 {
+    if (!UserMenuIconBkgndReader.EnterCSIfUMIconsNotInUse())
+        return FALSE;
     CUserMenuIconDataArr* bkgndReaderData = new CUserMenuIconDataArr();
     for (int i = 0; i < UserMenuItems->Count; i++)
         UserMenuItems->At(i)->GetIconHandle(bkgndReaderData, FALSE);
+    UserMenuIconBkgndReader.LeaveCSUMIconsNotInUse();
     UserMenuIconBkgndReader.StartBkgndReadingIcons(bkgndReaderData); // NOTE: releases 'bkgndReaderData'
+    return TRUE;
 }
 
 void CMainWindow::OnColorsChanged(BOOL reloadUMIcons)
@@ -3404,10 +3407,8 @@ void CMainWindow::OnColorsChanged(BOOL reloadUMIcons)
             // The user menu may be open in Find (or the configuration, which works with a copy): its items hold
             // these icons. Feature 536: they are then replaced when the program is idle (OnEnterIdle); till
             // then the old ones are drawn in the new size.
-            UMIconsReloadPending = UserMenuIconBkgndReader.AreUserMenuIconsInUse();
-            if (!UMIconsReloadPending)
-                ReloadUserMenuIcons();
-            else
+            UMIconsReloadPending = !ReloadUserMenuIcons();
+            if (UMIconsReloadPending)
             {
                 for (int i = 0; i < UserMenuItems->Count; i++)
                 {
