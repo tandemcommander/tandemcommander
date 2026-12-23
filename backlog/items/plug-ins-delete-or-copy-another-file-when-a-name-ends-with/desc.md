@@ -1,16 +1,16 @@
 ---
 title: PictView and Git Client delete another file when a name ends with a dot or a space
 type: bug
-status: open
+status: in-progress
 severity: 7
 area: data-safety
 source: review:542
 who: agent
 created: 2026-12-23
 updated: 2026-12-23
-verified: -
+verified: 2026-12-23 7b407a170
 effort: M
-feature: -
+feature: 545
 related: []
 depends-on: []
 reason: -
@@ -86,3 +86,5 @@ of mistake is not found one place at a time. A check that runs with the build re
 - 2026-12-23 — created (source review:542)
 - 2026-12-23 — added to Decisions
 - 2026-12-23 — moved to Next position 2
+- 2026-12-23 — verified at 7b407a170: at 7b407a170: SHFileOperationW delete and copy of dir.\photo.png act on dir\photo.png, DeleteFileW of twin. deletes twin; both plug-ins still pass the plain path
+- 2026-12-23 — run started, feature 545
