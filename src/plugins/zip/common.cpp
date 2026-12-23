@@ -267,6 +267,14 @@ BOOL SetCurrentDirectoryU8(const char* path)
         SetLastError(ERROR_INVALID_NAME);
         return FALSE;
     }
+    // 545: 'dir.' would make 'dir' the current folder; every file is used by its full path, so none is set then
+    if (SalPathWin32AltersW(w))
+    {
+        free(w);
+        SetLastError(ERROR_INVALID_NAME);
+        return FALSE;
+    }
+    // plain path: a folder Windows reads as another one was refused above
     BOOL ret = SetCurrentDirectoryW(w);
     FreeKeepLastError(w);
     return ret;
@@ -293,9 +301,27 @@ HINSTANCE LoadLibraryExU8(const char* fileName, DWORD flags)
         SetLastError(ERROR_INVALID_NAME);
         return NULL;
     }
+    if (SalPathWin32AltersW(w)) // 545: the \\?\ form is not loaded, the plain one is another file
+    {
+        free(w);
+        SetLastError(ERROR_INVALID_NAME);
+        return NULL;
+    }
+    // plain path: a name Windows reads as another one was refused above
     HINSTANCE module = LoadLibraryExW(w, NULL, flags);
     FreeKeepLastError(w);
     return module;
+}
+
+// 545: the icon of exactly this file: the shell does not take the \\?\ form and reads the plain form of 'a.' as
+// 'a' - no icon then
+UINT ExtractIconExU8(const char* fileName, int index, HICON* iconLarge, HICON* iconSmall)
+{
+    WCHAR* w = SplU8ToWAlloc(fileName);
+    // plain path: a name Windows reads as another one is left out here
+    UINT ret = w != NULL && !SalPathWin32AltersW(w) ? ExtractIconExW(w, index, iconLarge, iconSmall, 1) : 0;
+    free(w);
+    return ret;
 }
 
 DWORD GetModuleFileNameU8(HMODULE module, char* buf, DWORD bufSize)
@@ -2195,6 +2221,7 @@ void CZipCommon::DetectRemovable()
     if (((p[0] >= 'A' && p[0] <= 'Z') || (p[0] >= 'a' && p[0] <= 'z')) && p[1] == ':')
     {
         WCHAR pathRoot[4] = {(WCHAR)p[0], L':', L'\\', 0}; // an ASCII drive letter (feature 521: the wide call)
+        // plain path: the root of a drive
         Removable = GetDriveTypeW(pathRoot) == DRIVE_REMOVABLE;
     }
     else

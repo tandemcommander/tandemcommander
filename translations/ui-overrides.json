@@ -1177,36 +1177,47 @@
   "renamer": {
     "czech": {
       "IDS_MOVETOITSELF": "Nelze přesunout soubor do sebe samého.",
-      "IDS_MOVEDIRTOITSELF": "Nelze přesunout adresář do sebe samého."
+      "IDS_MOVEDIRTOITSELF": "Nelze přesunout adresář do sebe samého.",
+      "IDS_E_ALTEREDDIR": "Systém Windows a jiné programy čtou název této složky jako jiný název, takže by příkaz pracoval se soubory jiné složky:\\n\\n%s\\n\\nNic nebylo provedeno. Nejprve složku přejmenujte."
     },
     "german": {
       "IDS_MOVETOITSELF": "Kann die Datei nicht auf sich selbst verschieben.",
-      "IDS_MOVEDIRTOITSELF": "Kann das Verzeichnis nicht auf sich selbst verschieben."
+      "IDS_MOVEDIRTOITSELF": "Kann das Verzeichnis nicht auf sich selbst verschieben.",
+      "IDS_E_ALTEREDDIR": "Windows und andere Programme lesen den Namen dieses Ordners als einen anderen Namen, daher würde der Befehl die Dateien eines anderen Ordners bearbeiten:\\n\\n%s\\n\\nEs wurde nichts ausgeführt. Benennen Sie den Ordner zuerst um."
     },
     "french": {
       "IDS_MOVETOITSELF": "Impossible de déplacer un fichier sur lui-même.",
-      "IDS_MOVEDIRTOITSELF": "Impossible de déplacer un répertoire sur lui-même."
+      "IDS_MOVEDIRTOITSELF": "Impossible de déplacer un répertoire sur lui-même.",
+      "IDS_E_ALTEREDDIR": "Windows et d’autres programmes lisent le nom de ce dossier comme un autre nom ; la commande utiliserait donc les fichiers d’un autre dossier :\\n\\n%s\\n\\nRien n’a été effectué. Renommez d’abord le dossier."
     },
     "dutch": {
       "IDS_MOVETOITSELF": "Kan bestand niet naar zichzelf verschuiven.",
-      "IDS_MOVEDIRTOITSELF": "Kan map niet naar zichzelf verschuiven."
+      "IDS_MOVEDIRTOITSELF": "Kan map niet naar zichzelf verschuiven.",
+      "IDS_E_ALTEREDDIR": "Windows en andere programma’s lezen de naam van deze map als een andere naam, waardoor de opdracht met de bestanden van een andere map zou werken:\\n\\n%s\\n\\nEr is niets uitgevoerd. Wijzig eerst de naam van de map."
     },
     "hungarian": {
       "IDS_MOVETOITSELF": "Nem helyezhető át a fájl önmagába.",
-      "IDS_MOVEDIRTOITSELF": "Nem helyezhető át a mappa önmagába."
+      "IDS_MOVEDIRTOITSELF": "Nem helyezhető át a mappa önmagába.",
+      "IDS_E_ALTEREDDIR": "A Windows és más programok ennek a mappának a nevét más névként olvassák, ezért a parancs egy másik mappa fájljaival dolgozna:\\n\\n%s\\n\\nNem történt semmi. Először nevezze át a mappát."
     },
     "romanian": {
       "IDS_MOVETOITSELF": "Nu pot muta un fisier peste el insusi.",
-      "IDS_MOVEDIRTOITSELF": "Nu pot muta un director peste el insusi."
+      "IDS_MOVEDIRTOITSELF": "Nu pot muta un director peste el insusi.",
+      "IDS_E_ALTEREDDIR": "Windows și alte programe citesc numele acestui folder ca pe un alt nume, astfel încât comanda ar lucra cu fișierele altui folder:\\n\\n%s\\n\\nNu s-a efectuat nimic. Redenumiți mai întâi folderul."
     },
     "slovak": {
       "IDS_MOVETOITSELF": "Nie je možné presunúť súbor do seba samého.",
-      "IDS_MOVEDIRTOITSELF": "Nie je možné presunúť adresár do seba samého."
+      "IDS_MOVEDIRTOITSELF": "Nie je možné presunúť adresár do seba samého.",
+      "IDS_E_ALTEREDDIR": "Systém Windows a iné programy čítajú názov tohto priečinka ako iný názov, takže by príkaz pracoval so súbormi iného priečinka:\\n\\n%s\\n\\nNič nebolo vykonané. Najprv priečinok premenujte."
     },
     "spanish": {
       "IDS_MOVETOITSELF": "Imposible trasladar un fichero a sí mismo.",
-      "IDS_MOVEDIRTOITSELF": "Imposible trasladar un directorio a sí mismo."
-    }
+      "IDS_MOVEDIRTOITSELF": "Imposible trasladar un directorio a sí mismo.",
+      "IDS_E_ALTEREDDIR": "Windows y otros programas leen el nombre de esta carpeta como otro nombre, por lo que el comando trabajaría con los archivos de otra carpeta:\\n\\n%s\\n\\nNo se ha realizado nada. Cambie primero el nombre de la carpeta."
+    },
+    "_feature_545": [
+      "545: the refusal of a name Windows reads as another one keeps the wording of the core's IDS_SHELLNAME_REFUSED (salamand 14173) in every language; DeepL gave 'would function with the files' (cs, sk, de, es, ro), a past tense (de) and the informal imperative (hu 'nevezd')."
+    ]
   },
   "portables": {
     "czech": {
@@ -1804,7 +1815,8 @@
       "IDS_PW_TAGSPUSHED": "Do vzdáleného repozitáře byly odeslány tagy: %s.",
       "IDS_E_PUSHTAGEXISTS": "Vzdálený repozitář už má jiný tag s názvem %s, proto nebyl odeslán. Přejmenujte lokální tag, nebo smažte ten vzdálený.",
       "IDS_E_PUSHTAGSTOOMANY": "Tato větev má %d tagů – příliš mnoho na jeden push. Nic nebylo odesláno. Proveďte push bez volby tagů a potřebné tagy pak odešlete příkazem Push tagu.",
-      "IDS_PW_PH_LFSCHECKOUT": "Checkout souborů Git LFS"
+      "IDS_PW_PH_LFSCHECKOUT": "Checkout souborů Git LFS",
+      "IDS_E_ALTEREDNAME": "Systém Windows a jiné programy, mezi nimi Git, čtou název této položky jako jiný název, takže by tento příkaz mohl použít jinou položku:\\n\\n%s\\n\\nNic nebylo provedeno. Nejprve položku přejmenujte."
     },
     "german": {
       "IDS_SI_F_THESERVERMID": "den Server",
@@ -2182,7 +2194,8 @@
       "IDS_M_CONTINUE": "V&organg fortsetzen",
       "IDS_PW_TAGSPUSHED": "Zum Remote gepushte Tags: %s.",
       "IDS_E_PUSHTAGEXISTS": "Das Remote hat bereits ein anderes Tag namens %s, daher wurde es nicht gepusht. Benennen Sie das lokale Tag um oder löschen Sie das Tag auf dem Remote.",
-      "IDS_E_PUSHTAGSTOOMANY": "Dieser Branch hat %d Tags – zu viele für einen Push. Es wurde nichts gepusht. Pushen Sie ohne die Tag-Option und pushen Sie die benötigten Tags dann mit „Push von Tag“."
+      "IDS_E_PUSHTAGSTOOMANY": "Dieser Branch hat %d Tags – zu viele für einen Push. Es wurde nichts gepusht. Pushen Sie ohne die Tag-Option und pushen Sie die benötigten Tags dann mit „Push von Tag“.",
+      "IDS_E_ALTEREDNAME": "Windows und andere Programme, darunter Git, lesen den Namen dieses Elements als einen anderen Namen, daher könnte dieser Befehl ein anderes Element verwenden:\\n\\n%s\\n\\nEs wurde nichts ausgeführt. Benennen Sie das Element zuerst um."
     },
     "french": {
       "IDS_SI_F_THESERVERMID": "ce serveur",
@@ -2569,7 +2582,8 @@
       "IDS_PW_TAGSPUSHED": "Tags poussés vers le dépôt distant : %s.",
       "IDS_E_PUSHTAGEXISTS": "Le dépôt distant a déjà un autre tag nommé %s ; il n’a donc pas été poussé. Renommez le tag local ou supprimez celui du dépôt distant.",
       "IDS_E_PUSHTAGSTOOMANY": "Cette branche a %d tags, trop pour un seul push. Rien n’a été poussé. Faites le push sans l’option des tags, puis poussez les tags nécessaires avec « Push du tag ».",
-      "IDS_PW_PH_LFSCHECKOUT": "Checkout des fichiers Git LFS"
+      "IDS_PW_PH_LFSCHECKOUT": "Checkout des fichiers Git LFS",
+      "IDS_E_ALTEREDNAME": "Windows et d’autres programmes, dont Git, lisent le nom de cet élément comme un autre nom ; cette commande pourrait donc utiliser un autre élément :\\n\\n%s\\n\\nRien n’a été effectué. Renommez d’abord l’élément."
     },
     "dutch": {
       "IDS_SI_D_TITLE_NOHOST": "Aanmelden",
@@ -2948,7 +2962,8 @@
       "IDS_G_PUSH_TAGS": "Ook de t&ags van deze branch pushen die de remote niet heeft",
       "IDS_PW_TAGSPUSHED": "Naar de remote gepushte tags: %s.",
       "IDS_E_PUSHTAGEXISTS": "De remote heeft al een andere tag met de naam %s, daarom is deze niet gepusht. Wijzig de naam van de lokale tag of verwijder die op de remote.",
-      "IDS_E_PUSHTAGSTOOMANY": "Deze branch heeft %d tags – te veel voor één push. Er is niets gepusht. Push zonder de tag-optie en push daarna de benodigde tags met ‘Push van tag’."
+      "IDS_E_PUSHTAGSTOOMANY": "Deze branch heeft %d tags – te veel voor één push. Er is niets gepusht. Push zonder de tag-optie en push daarna de benodigde tags met ‘Push van tag’.",
+      "IDS_E_ALTEREDNAME": "Windows en andere programma’s, waaronder Git, lezen de naam van dit item als een andere naam, waardoor deze opdracht een ander item zou kunnen gebruiken:\\n\\n%s\\n\\nEr is niets uitgevoerd. Wijzig eerst de naam van het item."
     },
     "hungarian": {
       "IDS_SI_F_SSHCHANGED": "Megváltozott az SSH-gazdagép kulcsa ehhez: %s. Ez azt jelentheti, hogy valaki lehallgatja a kapcsolatot.",
@@ -3456,7 +3471,8 @@
       "IDS_PW_TAGSPUSHED": "A távoli tárolóba pusholt tagek: %s.",
       "IDS_E_PUSHTAGEXISTS": "A távoli tárolóban már van egy másik %s nevű tag, ezért nem lett pusholva. Nevezze át a helyi taget, vagy törölje a távolit.",
       "IDS_E_PUSHTAGSTOOMANY": "Ennek az ágnak %d tagje van – ez túl sok egyetlen pushhoz. Semmi sem lett pusholva. Pusholjon a tagek beállítása nélkül, majd a szükséges tageket a „Push: tag” paranccsal pusholja.",
-      "IDS_PW_PH_LFSCHECKOUT": "Checkout: Git LFS-fájlok"
+      "IDS_PW_PH_LFSCHECKOUT": "Checkout: Git LFS-fájlok",
+      "IDS_E_ALTEREDNAME": "A Windows és más programok, köztük a Git, ennek az elemnek a nevét más névként olvassák, ezért ez a parancs egy másik elemet használhatna:\\n\\n%s\\n\\nNem történt semmi. Először nevezze át az elemet."
     },
     "romanian": {
       "IDS_SI_D_TITLE_NOHOST": "Conectați-vă",
@@ -3894,7 +3910,8 @@
       "IDS_PW_TAGSPUSHED": "Taguri trimise prin push în depozitul la distanță: %s.",
       "IDS_E_PUSHTAGEXISTS": "Depozitul la distanță are deja un alt tag numit %s, așa că nu a fost trimis prin push. Redenumiți tagul local sau ștergeți-l pe cel din depozitul la distanță.",
       "IDS_E_PUSHTAGSTOOMANY": "Această ramură are %d taguri – prea multe pentru un singur push. Nu s-a trimis nimic. Faceți push fără opțiunea pentru taguri, apoi trimiteți tagurile necesare cu „Push tag”.",
-      "IDS_PW_PH_LFSCHECKOUT": "Checkout pentru fișierele Git LFS"
+      "IDS_PW_PH_LFSCHECKOUT": "Checkout pentru fișierele Git LFS",
+      "IDS_E_ALTEREDNAME": "Windows și alte programe, printre care Git, citesc numele acestui element ca pe un alt nume, astfel încât această comandă ar putea folosi un alt element:\\n\\n%s\\n\\nNu s-a efectuat nimic. Redenumiți mai întâi elementul."
     },
     "slovak": {
       "IDS_SI_D_TITLE_NOHOST": "Prihlásenie",
@@ -4288,7 +4305,8 @@
       "IDS_PW_TAGSPUSHED": "Do vzdialeného repozitára boli odoslané tagy: %s.",
       "IDS_E_PUSHTAGEXISTS": "Vzdialený repozitár už má iný tag s názvom %s, preto nebol odoslaný. Premenujte lokálny tag alebo odstráňte ten vzdialený.",
       "IDS_E_PUSHTAGSTOOMANY": "Táto vetva má %d tagov – príliš veľa na jeden push. Nič nebolo odoslané. Vykonajte push bez voľby tagov a potrebné tagy potom odošlite príkazom Push tagu.",
-      "IDS_PW_PH_LFSCHECKOUT": "Checkout súborov Git LFS"
+      "IDS_PW_PH_LFSCHECKOUT": "Checkout súborov Git LFS",
+      "IDS_E_ALTEREDNAME": "Systém Windows a iné programy, medzi nimi Git, čítajú názov tejto položky ako iný názov, takže by tento príkaz mohol použiť inú položku:\\n\\n%s\\n\\nNič nebolo vykonané. Najprv položku premenujte."
     },
     "spanish": {
       "IDS_SI_D_TITLE_NOHOST": "Inicie sesión",
@@ -4667,7 +4685,8 @@
       "IDS_PW_TAGSPUSHED": "Se hizo push de estos tags al remoto: %s.",
       "IDS_E_PUSHTAGEXISTS": "El remoto ya tiene otro tag llamado %s, por lo que no se hizo push. Cambie el nombre del tag local o elimine el del remoto.",
       "IDS_E_PUSHTAGSTOOMANY": "Esta rama tiene %d tags, demasiados para un solo push. No se hizo push de nada. Haga push sin la opción de tags y después haga push de los tags que necesite con «Push del tag».",
-      "IDS_PW_PH_LFSCHECKOUT": "Checkout de archivos Git LFS"
+      "IDS_PW_PH_LFSCHECKOUT": "Checkout de archivos Git LFS",
+      "IDS_E_ALTEREDNAME": "Windows y otros programas, entre ellos Git, leen el nombre de este elemento como otro nombre, por lo que este comando podría usar otro elemento:\\n\\n%s\\n\\nNo se ha realizado nada. Cambie primero el nombre del elemento."
     },
     "_feature_452": [
       "452: 'open in a tab' is a state (the repository is open), not a command - every engine rendered the imperative.",
@@ -4724,6 +4743,9 @@
     ],
     "_feature_510": [
       "510: the new phase 'Checking out Git LFS files' (IDS_PW_PH_LFSCHECKOUT) keeps the module's term of the menu 'Checkout LFS Files' (IDS_M_LFS_CHECKOUT): DeepL gave cs 'Odebrani' (removing), sk 'Odhlasenie' (logging off), hu 'kivezetese', and fr / es / ro 'Extraction' / 'Extraccion' / 'Extragerea' where the module says 'Checkout'. de / nl (auschecken / uitchecken) already agree."
+    ],
+    "_feature_545": [
+      "545: the refusal of a name Windows reads as another one keeps the wording of the core's IDS_SHELLNAME_REFUSED (salamand 14173) in every language; DeepL gave 'would function with the files' (cs, sk, de, es, ro), a past tense (de) and the informal imperative (hu 'nevezd')."
     ]
   },
   "uncab": {
@@ -4782,25 +4804,42 @@
       "514: IDS_DISKMAP_NOMEMORY_TITLE (the map could not be built, the computer is out of memory) keeps the program's term for 'not enough memory' (salamand 11001: cs 'Nedostatek paměti', sk 'Nedostatok pamäti', de 'zu wenig Speicher', ro 'Memorie insuficienta'); DeepL's de 'Speicherplatz' is disk space - wrong in a disk map. fr: three dots like the line under it. nl / hu / es stay DeepL's. Keyed by the English text: the merge does not resolve the symbols of DiskMap.rh2."
     ],
     "czech": {
-      "#Not enough memory to show the map...": "Nedostatek paměti pro zobrazení mapy..."
+      "#Not enough memory to show the map...": "Nedostatek paměti pro zobrazení mapy...",
+      "#Windows and other programs read the name of this item as a different name, so a different item could be opened:\\n\\n%s\\n\\nNothing was done. Rename the item first.": "Systém Windows a jiné programy čtou název této položky jako jiný název, takže by se mohla otevřít jiná položka:\\n\\n%s\\n\\nNic nebylo provedeno. Nejprve položku přejmenujte."
     },
     "slovak": {
-      "#Not enough memory to show the map...": "Nedostatok pamäti na zobrazenie mapy..."
+      "#Not enough memory to show the map...": "Nedostatok pamäti na zobrazenie mapy...",
+      "#Windows and other programs read the name of this item as a different name, so a different item could be opened:\\n\\n%s\\n\\nNothing was done. Rename the item first.": "Systém Windows a iné programy čítajú názov tejto položky ako iný názov, takže by sa mohla otvoriť iná položka:\\n\\n%s\\n\\nNič nebolo vykonané. Najprv položku premenujte."
     },
     "german": {
-      "#Not enough memory to show the map...": "Zu wenig Speicher, um die Karte anzuzeigen..."
+      "#Not enough memory to show the map...": "Zu wenig Speicher, um die Karte anzuzeigen...",
+      "#Windows and other programs read the name of this item as a different name, so a different item could be opened:\\n\\n%s\\n\\nNothing was done. Rename the item first.": "Windows und andere Programme lesen den Namen dieses Elements als einen anderen Namen, daher könnte ein anderes Element geöffnet werden:\\n\\n%s\\n\\nEs wurde nichts ausgeführt. Benennen Sie das Element zuerst um."
     },
     "french": {
       "#Not enough memory to show the map...": "Mémoire insuffisante pour afficher la carte...",
-      "#&Options": "&Options"
+      "#&Options": "&Options",
+      "#Windows and other programs read the name of this item as a different name, so a different item could be opened:\\n\\n%s\\n\\nNothing was done. Rename the item first.": "Windows et d’autres programmes lisent le nom de cet élément comme un autre nom ; un autre élément pourrait donc être ouvert :\\n\\n%s\\n\\nRien n’a été effectué. Renommez d’abord l’élément."
     },
     "romanian": {
-      "#Not enough memory to show the map...": "Memorie insuficientă pentru a arăta harta..."
+      "#Not enough memory to show the map...": "Memorie insuficientă pentru a arăta harta...",
+      "#Windows and other programs read the name of this item as a different name, so a different item could be opened:\\n\\n%s\\n\\nNothing was done. Rename the item first.": "Windows și alte programe citesc numele acestui element ca pe un alt nume, astfel încât s-ar putea deschide un alt element:\\n\\n%s\\n\\nNu s-a efectuat nimic. Redenumiți mai întâi elementul."
     },
     "_feature_517": [
       "#&Options (fr): the original popup caption of MENU 6010 / 600 / 109 / 1105 / 400 is '&Options' (the French",
       "word is the English one), so the merge took it for untranslated; the accelerator dedupe of a flat MENU section then",
       "gave 'Opt&ions' or 'O&ptions'. Pinned to the original (review 2 of feature 517)."
+    ],
+    "dutch": {
+      "#Windows and other programs read the name of this item as a different name, so a different item could be opened:\\n\\n%s\\n\\nNothing was done. Rename the item first.": "Windows en andere programma’s lezen de naam van dit item als een andere naam, waardoor een ander item zou kunnen worden geopend:\\n\\n%s\\n\\nEr is niets uitgevoerd. Wijzig eerst de naam van het item."
+    },
+    "hungarian": {
+      "#Windows and other programs read the name of this item as a different name, so a different item could be opened:\\n\\n%s\\n\\nNothing was done. Rename the item first.": "A Windows és más programok ennek az elemnek a nevét más névként olvassák, ezért egy másik elem nyílhatna meg:\\n\\n%s\\n\\nNem történt semmi. Először nevezze át az elemet."
+    },
+    "spanish": {
+      "#Windows and other programs read the name of this item as a different name, so a different item could be opened:\\n\\n%s\\n\\nNothing was done. Rename the item first.": "Windows y otros programas leen el nombre de este elemento como otro nombre, por lo que podría abrirse otro elemento:\\n\\n%s\\n\\nNo se ha realizado nada. Cambie primero el nombre del elemento."
+    },
+    "_feature_545": [
+      "545: the refusal of a name Windows reads as another one keeps the wording of the core's IDS_SHELLNAME_REFUSED (salamand 14173) in every language; DeepL gave 'would function with the files' (cs, sk, de, es, ro), a past tense (de) and the informal imperative (hu 'nevezd')."
     ]
   },
   "filecomp": {
@@ -4817,5 +4856,28 @@
     "dutch": {
       "#&Help": "&Help"
     }
+  },
+  "pictview": {
+    "czech": {
+      "IDS_COPYTO_ITSELF": "Soubor nelze zkopírovat na sebe sama."
+    },
+    "slovak": {
+      "IDS_COPYTO_ITSELF": "Súbor nie je možné skopírovať na seba samého.",
+      "IDS_DELETE_NOTRECYCLED": "Systém Windows nemôže presunúť tento súbor do Koša (jeho cesta je preň príliš dlhá alebo obsahuje názov, s ktorým si neporadí):\\n\\n%s\\n\\nChcete ho natrvalo odstrániť? Nie je možné ho obnoviť."
+    },
+    "german": {
+      "IDS_COPYTO_ITSELF": "Die Datei kann nicht auf sich selbst kopiert werden."
+    },
+    "french": {
+      "IDS_DELETE_NOTRECYCLED": "Windows ne peut pas placer ce fichier dans la Corbeille (son chemin d’accès est trop long pour celle-ci ou contient un nom qu’elle ne peut pas traiter) :\\n\\n%s\\n\\nSouhaitez-vous le supprimer définitivement ? Il ne pourra pas être restauré."
+    },
+    "dutch": {
+      "IDS_COPYTO_ITSELF": "Het bestand kan niet over zichzelf worden gekopieerd.",
+      "IDS_ERRORDELETINGFILE": "Fout bij het verwijderen van het bestand",
+      "IDS_ERRORCOPYINGFILE": "Fout bij het kopiëren van het bestand"
+    },
+    "_feature_545": [
+      "545: 'onto itself' read 'into itself' (cs, sk, de, nl); the Recycle Bin is named as the core does (sk Kos, fr Corbeille with a capital)."
+    ]
   }
 }

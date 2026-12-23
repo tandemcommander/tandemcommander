@@ -71,6 +71,7 @@ BOOL CResEdit::BeginResourceUpdate(LPCWSTR pFileName, BOOL bDeleteExistingResour
 
 try_again:
     // feature 521: the wide name (a name outside the code page is opened whole)
+    // plain path: the callers of BeginResourceUpdate give the exact form
     File = CreateFileW(pFileName, GENERIC_WRITE | GENERIC_READ, 0, NULL, OPEN_EXISTING,
                        FILE_ATTRIBUTE_NORMAL, NULL);
 

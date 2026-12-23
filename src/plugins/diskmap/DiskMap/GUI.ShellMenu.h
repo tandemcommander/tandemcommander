@@ -54,6 +54,9 @@ http://blogs.msdn.com/oldnewthing/archive/2004/10/07/239197.aspx
 
 #include "GUI.LoopGuard.h" // feature 143
 
+extern CSalamanderGeneralAbstract* SalamanderGeneral; // defined in DiskMapPlugin.cpp
+extern HINSTANCE HLanguage;                           // defined in DiskMapPlugin.cpp
+
 class CShellMenu
 {
 protected:
@@ -75,6 +78,7 @@ protected:
     LPITEMIDLIST PIDL_GetFromPath(LPWSTR pszPath)
     {
         LPITEMIDLIST res = NULL;
+        // plain path: the callers refuse a name Windows reads as another one
         if (FAILED(this->_pDesktop->ParseDisplayName(this->_hWnd, NULL, pszPath, NULL, &res, NULL)))
         {
             return NULL;
@@ -307,6 +311,18 @@ public:
         if (wl == 0)
             return FALSE;
 #endif
+        // 545: the shell reads 'photo.' as 'photo' and would open that other file
+        if (SalPathWin32AltersW(wFileName))
+        {
+            const char* fmt = SplLoadStrU8(SalamanderGeneral, HLanguage, IDS_DISKMAP_ALTEREDNAME);
+            size_t size = strlen(fmt) + strlen(filename) + 1;
+            char* text = (char*)malloc(size);
+            if (text != NULL)
+                _snprintf_s(text, size, _TRUNCATE, fmt, filename);
+            SalamanderGeneral->SalMessageBox(this->_hWnd, text != NULL ? text : filename, CZResourceString::GetString(IDS_DISKMAP_TITLE), MB_OK | MB_ICONEXCLAMATION);
+            free(text);
+            return FALSE;
+        }
         BOOL res = FALSE;
         IContextMenu* pcm;
         if (SUCCEEDED(GetUIObjectOfFile(wFileName, IID_IContextMenu, (void**)&pcm)))
@@ -369,7 +385,10 @@ public:
         if (wl == 0)
             return FALSE;
 #endif
-        if (SUCCEEDED(GetUIObjectOfFile(wFileName, IID_IContextMenu, (void**)&this->_pcm)))
+        // 545: the shell reads 'photo.' as 'photo': no commands of Windows for such an item, they would work with
+        // that other one; the commands of the map stay
+        BOOL altered = SalPathWin32AltersW(wFileName);
+        if (altered || SUCCEEDED(GetUIObjectOfFile(wFileName, IID_IContextMenu, (void**)&this->_pcm)))
         {
             HMENU hmenu = CreatePopupMenu();
             if (hmenu)
@@ -399,7 +418,8 @@ MENU_TEMPLATE_ITEM FileMenu[] =
                     InsertMenu(hmenu, mPos++, MF_BYPOSITION | (canZoomIn ? MF_ENABLED : MF_GRAYED), IDM_ZOOMIN, CZResourceString::GetString(IDS_DISKMAP_SHELL_ZOOMIN)) &&
                     InsertMenu(hmenu, mPos++, MF_BYPOSITION | (canZoomOut ? MF_ENABLED : MF_GRAYED), IDM_ZOOMOUT, CZResourceString::GetString(IDS_DISKMAP_SHELL_ZOOMOUT)) &&
                     InsertMenu(hmenu, mPos++, MF_BYPOSITION | MF_SEPARATOR, NULL, NULL) &&
-                    SUCCEEDED(this->_pcm->QueryContextMenu(hmenu, mPos, SCRATCH_QCM_FIRST, SCRATCH_QCM_LAST, qcmFlags)))
+                    (altered ? InsertMenu(hmenu, mPos, MF_BYPOSITION | MF_GRAYED, 0, CZResourceString::GetString(IDS_DISKMAP_SHELL_ALTERED))
+                             : SUCCEEDED(this->_pcm->QueryContextMenu(hmenu, mPos, SCRATCH_QCM_FIRST, SCRATCH_QCM_LAST, qcmFlags))))
                 {
 #ifdef SALAMANDER
                     if (canZoomIn)
@@ -426,8 +446,11 @@ MENU_TEMPLATE_ITEM FileMenu[] =
                         SetMenuDefaultItem(hmenu, (UINT)-1, TRUE);
                     }
 #endif
-                    this->_pcm->QueryInterface(IID_IContextMenu2, (void**)&this->_pcm2);
-                    this->_pcm->QueryInterface(IID_IContextMenu3, (void**)&this->_pcm3);
+                    if (!altered)
+                    {
+                        this->_pcm->QueryInterface(IID_IContextMenu2, (void**)&this->_pcm2);
+                        this->_pcm->QueryInterface(IID_IContextMenu3, (void**)&this->_pcm3);
+                    }
 
                     int iCmd;
                     {
@@ -459,7 +482,7 @@ MENU_TEMPLATE_ITEM FileMenu[] =
                     {
                         res = iCmd;
                     }
-                    else if (iCmd > 0)
+                    else if (iCmd > 0 && !altered)
                     {
                         CMINVOKECOMMANDINFOEX info = {0};
                         info.cbSize = sizeof(info);
@@ -483,7 +506,8 @@ MENU_TEMPLATE_ITEM FileMenu[] =
                 }
                 DestroyMenu(hmenu);
             }
-            this->_pcm->Release();
+            if (this->_pcm != NULL)
+                this->_pcm->Release();
             this->_pcm = NULL;
         }
         return res;
@@ -518,7 +542,10 @@ MENU_TEMPLATE_ITEM FileMenu[] =
         if (wl == 0)
             return FALSE;
 #endif
-        if (SUCCEEDED(GetUIObjectOfFile(wFileName, IID_IContextMenu, (void**)&this->_pcm)))
+        // 545: the shell reads 'photo.' as 'photo': no commands of Windows for such an item, they would work with
+        // that other one; the commands of the map stay
+        BOOL altered = SalPathWin32AltersW(wFileName);
+        if (altered || SUCCEEDED(GetUIObjectOfFile(wFileName, IID_IContextMenu, (void**)&this->_pcm)))
         {
             HMENU hmenu = CreatePopupMenu();
             if (hmenu)
@@ -546,7 +573,8 @@ MENU_TEMPLATE_ITEM DirMenu[] =
 #endif
                     InsertMenu(hmenu, mPos++, MF_BYPOSITION | (canGoto ? MF_ENABLED : MF_GRAYED), IDM_GOTO, CZResourceString::GetString(IDS_DISKMAP_SHELL_DIRCHANGE)) &&
                     InsertMenu(hmenu, mPos++, MF_BYPOSITION | MF_SEPARATOR, NULL, NULL) &&
-                    SUCCEEDED(this->_pcm->QueryContextMenu(hmenu, mPos, SCRATCH_QCM_FIRST, SCRATCH_QCM_LAST, qcmFlags)))
+                    (altered ? InsertMenu(hmenu, mPos, MF_BYPOSITION | MF_GRAYED, 0, CZResourceString::GetString(IDS_DISKMAP_SHELL_ALTERED))
+                             : SUCCEEDED(this->_pcm->QueryContextMenu(hmenu, mPos, SCRATCH_QCM_FIRST, SCRATCH_QCM_LAST, qcmFlags))))
                 {
 #ifdef SALAMANDER
                     if (canGoto)
@@ -573,8 +601,11 @@ MENU_TEMPLATE_ITEM DirMenu[] =
                         SetMenuDefaultItem(hmenu, (UINT)-1, TRUE);
                     }
 #endif
-                    this->_pcm->QueryInterface(IID_IContextMenu2, (void**)&this->_pcm2);
-                    this->_pcm->QueryInterface(IID_IContextMenu3, (void**)&this->_pcm3);
+                    if (!altered)
+                    {
+                        this->_pcm->QueryInterface(IID_IContextMenu2, (void**)&this->_pcm2);
+                        this->_pcm->QueryInterface(IID_IContextMenu3, (void**)&this->_pcm3);
+                    }
 
                     int iCmd;
                     {
@@ -602,7 +633,7 @@ MENU_TEMPLATE_ITEM DirMenu[] =
                     {
                         res = iCmd;
                     }
-                    else if (iCmd > 0)
+                    else if (iCmd > 0 && !altered)
                     {
                         CMINVOKECOMMANDINFOEX info = {0};
                         info.cbSize = sizeof(info);
@@ -626,7 +657,8 @@ MENU_TEMPLATE_ITEM DirMenu[] =
                 }
                 DestroyMenu(hmenu);
             }
-            this->_pcm->Release();
+            if (this->_pcm != NULL)
+                this->_pcm->Release();
             this->_pcm = NULL;
         }
         return res;

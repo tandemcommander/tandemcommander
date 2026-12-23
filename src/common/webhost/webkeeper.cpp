@@ -223,6 +223,7 @@ void CTcWebKeeper::Arm(const TcWebKeeperConfig& config)
     TRACE_I(s->cfg.TraceName << ": arming (t=" << GetTickCount64() << " ms)");
 
     std::wstring udf = TcWebUserDataFolder();
+    // plain path: the program's own data folder (TcWebUserDataFolder)
     HRESULT hr = TcWebUserDataFolderRefused() ? E_ACCESSDENIED : // feature 428: no usable folder
                  CreateCoreWebView2EnvironmentWithOptions(
         NULL, udf.empty() ? NULL : udf.c_str(), TcWebBuildEnvOptions().Get(),

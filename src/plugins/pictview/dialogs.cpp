@@ -1829,11 +1829,12 @@ int COPYTO_EL_ID[COPYTO_LINES] = {IDC_COPYTO_EL_1, IDC_COPYTO_EL_2, IDC_COPYTO_E
 // BRowse
 int COPYTO_BR_ID[COPYTO_LINES] = {IDC_COPYTO_BR_1, IDC_COPYTO_BR_2, IDC_COPYTO_BR_3, IDC_COPYTO_BR_4, IDC_COPYTO_BR_5};
 
-CCopyToDlg::CCopyToDlg(HWND hParent, LPCTSTR srcName, LPTSTR dstName)
+CCopyToDlg::CCopyToDlg(HWND hParent, LPCTSTR srcName, LPTSTR dstName, int dstNameSize)
     : CCommonDialog(HLanguage, IDD_COPYTO, IDD_COPYTO, hParent)
 {
     SrcName = srcName;
     DstName = dstName;
+    DstNameSize = dstNameSize;
 }
 
 void CCopyToDlg::Validate(CTransferInfo& ti)
@@ -1843,27 +1844,46 @@ void CCopyToDlg::Validate(CTransferInfo& ti)
     for (i = 0; i < COPYTO_LINES; i++)
         ti.RadioButton(COPYTO_RB_ID[i], i, line);
 
-    TCHAR buff[MAX_PATH];
-    ti.EditLine(COPYTO_EL_ID[line], buff, SizeOf(buff));
-
-    TCHAR path[MAX_PATH];
-    _tcscpy(path, buff);
-
-    // put the full path of the viewed file into srcDir and trim off the name
-    TCHAR srcDir[MAX_PATH];
-    lstrcpyn(srcDir, SrcName, SizeOf(srcDir));
-    LPTSTR namePart = (LPTSTR)_tcsrchr(srcDir, '\\');
-    if (namePart == NULL)
+    // feature 545: buffers for a path of any length - the folder of the shown file was cut at MAX_PATH bytes and a
+    // full name that did not fit kept the bare folder; both named another place
+    CSalMaxPathBuffer path;
+    char* srcDir = _strdup(SrcName); // the full path of the viewed file, its name trimmed off below
+    if (path.Get() == NULL || srcDir == NULL)
     {
-        TRACE_E("Unexpected situation: cannot find the file name!");
+        free(srcDir);
         ti.ErrorOn(COPYTO_EL_ID[line]);
+        return;
+    }
+    ti.EditLine(COPYTO_EL_ID[line], path.Get(), path.Size());
+    LPTSTR namePart = (LPTSTR)_tcsrchr(srcDir, '\\');
+    if (!ti.IsGood() || namePart == NULL) // refused by EditLine (it said why)
+    {
+        if (namePart == NULL)
+        {
+            TRACE_E("Unexpected situation: cannot find the file name!");
+            ti.ErrorOn(COPYTO_EL_ID[line]);
+        }
+        free(srcDir);
         return;
     }
     *namePart = 0;
     namePart++;
 
-    int errTextID;
-    if (!SalGetFullName(path, &errTextID, srcDir))
+    int errTextID = 0;
+    BOOL ok = SalGetFullName(path.Get(), path.Size(), &errTextID, srcDir);
+    if (ok)
+    {
+        if ((int)strlen(path.Get()) < DstNameSize)
+            strcpy_s(DstName, DstNameSize, path.Get());
+        else
+            ok = FALSE;
+        if (!ok || !SalamanderGeneral->SalPathAppend(DstName, namePart, DstNameSize))
+        {
+            ok = FALSE;
+            errTextID = GFN_TOOLONGPATH;
+        }
+    }
+    if (!ok)
     {
         char errBuf[SAL_SHORTTEXT_U8] = ""; // feature 527: UTF-8
         if (errTextID == GFN_EMPTYNAMENOTALLOWED)
@@ -1874,31 +1894,31 @@ void CCopyToDlg::Validate(CTransferInfo& ti)
                                          MB_OK | MB_ICONEXCLAMATION);
         ti.ErrorOn(COPYTO_EL_ID[line]);
     }
-
-    // prepare the return buffer
-    if (ti.IsGood())
-    {
-        SalamanderGeneral->SalPathAppend(path, namePart, MAX_PATH);
-        _tcscpy(DstName, path);
-    }
+    free(srcDir);
 }
 
 void CCopyToDlg::Transfer(CTransferInfo& ti)
 {
+    CSalMaxPathBuffer buff; // feature 545: a longer stored path was cut
+    if (buff.Get() == NULL)
+    {
+        if (ti.Type == ttDataFromWindow)
+            ti.ErrorOn(COPYTO_EL_ID[0]);
+        return;
+    }
     int i;
     for (i = 0; i < COPYTO_LINES; i++)
     {
         ti.RadioButton(COPYTO_RB_ID[i], i, G.CopyToLastIndex);
 
-        TCHAR buff[MAX_PATH];
         if (ti.Type == ttDataToWindow)
         {
-            if (G.CopyToDestinations[i] != NULL)
-                lstrcpyn(buff, G.CopyToDestinations[i], SizeOf(buff));
+            if (G.CopyToDestinations[i] != NULL && (int)strlen(G.CopyToDestinations[i]) < buff.Size())
+                strcpy_s(buff.Get(), buff.Size(), G.CopyToDestinations[i]);
             else
-                buff[0] = 0;
+                buff.Get()[0] = 0;
         }
-        ti.EditLine(COPYTO_EL_ID[i], buff, SizeOf(buff));
+        ti.EditLine(COPYTO_EL_ID[i], buff.Get(), buff.Size());
         if (ti.Type == ttDataFromWindow)
         {
             if (G.CopyToDestinations[i] != NULL)
@@ -1906,8 +1926,8 @@ void CCopyToDlg::Transfer(CTransferInfo& ti)
                 SalamanderGeneral->Free(G.CopyToDestinations[i]);
                 G.CopyToDestinations[i] = NULL;
             }
-            if (buff[0] != 0)
-                G.CopyToDestinations[i] = SalamanderGeneral->DupStr(buff);
+            if (buff.Get()[0] != 0)
+                G.CopyToDestinations[i] = SalamanderGeneral->DupStr(buff.Get());
         }
     }
 
@@ -1960,10 +1980,10 @@ CCopyToDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 // the caption is the field's text, the comment IDS_SELECTTARGETDIR (as before)
                 WCHAR* titleW = SplU8ToWAlloc(cur != NULL ? cur : "");
                 WCHAR* commentW = SplFileDlgDetail::CodePageToWAlloc(LoadStr(IDS_SELECTTARGETDIR));
-                char path[MAX_PATH];
-                if (SplBrowseForFolderU8(HWindow, HWindow, titleW, commentW, path, MAX_PATH, FALSE, cur))
+                CSalMaxPathBuffer path; // feature 545: a folder of any length
+                if (path.Get() != NULL && SplBrowseForFolderU8(HWindow, HWindow, titleW, commentW, path.Get(), path.Size(), FALSE, cur))
                 {
-                    WCHAR* pathW = SplU8ToWAlloc(path);
+                    WCHAR* pathW = SplU8ToWAlloc(path.Get());
                     if (pathW != NULL)
                         SetWindowTextW(field, pathW);
                     free(pathW);

@@ -181,5 +181,8 @@ BEGIN
     IDS_DISKMAP_FORMAT_BYTE0,        "bytes"
     IDS_DISKMAP_FORMAT_BYTE1,        "byte"
     IDS_DISKMAP_FORMAT_BYTEN,        "bytes"
+
+    IDS_DISKMAP_SHELL_ALTERED,       "No Windows commands for this name"
+    IDS_DISKMAP_ALTEREDNAME,         "Windows and other programs read the name of this item as a different name, so a different item could be opened:\n\n%s\n\nNothing was done. Rename the item first."
 END
 

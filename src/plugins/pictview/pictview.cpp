@@ -93,6 +93,7 @@ LPCTSTR CONFIG_WINPOS = _T("WinPos");
 LPCTSTR CONFIG_FILESHISTORY = _T("FilesHistory");
 LPCTSTR CONFIG_DIRSHISTORY = _T("DirsHistory");
 LPCTSTR CONFIG_COPYTO = _T("CopyTo");
+static const char CONFIG_COPYTO_LONG[] = "%d Long"; // feature 545: a destination of MAX_PATH bytes and more (as 525)
 LPCTSTR CONFIG_TOOLBARVISIBLE = _T("ToolbarVisible");
 LPCTSTR CONFIG_STATUSBARVISIBLE = _T("StatusbarVisible");
 LPCTSTR CONFIG_EXIFHIGHLIGHTS = _T("ExifHighlights");
@@ -465,6 +466,7 @@ const char* WINAPI GetExtText(int msgID)
 // out of our reach. Salamander hands us UTF-8 names since plugin interface 104, so the
 // conversion has to happen here: UTF-8 -> ACP, and when the name does not fit the ACP
 // or MAX_PATH we retry with the short (8.3) name, which is always plain ASCII.
+// Feature 545: a name Windows reads as another one ("photo." -> "photo") goes the same way.
 // Returns a heap string (free() it) or NULL when the file is unreachable via ANSI.
 //
 
@@ -495,7 +497,7 @@ char* U8ToDLLPathAlloc(const char* u8Path)
     WCHAR* w = SplU8ToWAlloc(u8Path);
     if (w == NULL)
         return NULL;
-    char* ansi = WToANSIPathAlloc(w);
+    char* ansi = SalPathWin32AltersW(w) ? NULL : WToANSIPathAlloc(w);
     free(w);
     if (ansi != NULL)
         return ansi;
@@ -518,7 +520,7 @@ char* U8ToDLLPathAlloc(const char* u8Path)
             }
             else if (wcsncmp(s, L"\\\\?\\", 4) == 0)
                 s += 4;
-            ansi = WToANSIPathAlloc(s);
+            ansi = SalPathWin32AltersW(s) ? NULL : WToANSIPathAlloc(s); // no short name on the volume: the long one came back
         }
         free(wShort);
         free(wExt);
@@ -879,27 +881,29 @@ void CPluginInterface::LoadConfiguration(HWND parent, HKEY regKey, CSalamanderRe
         HKEY hCopyToKey;
         if (registry->OpenKey(regKey, CONFIG_COPYTO, hCopyToKey))
         {
-            TCHAR buf2[10];
+            char valName[20];
 
             int i;
             for (i = 0; i < COPYTO_LINES; i++)
             {
                 DWORD bufferSize;
 
-                _itot(i + 1, buf2, 10);
-                if (registry->GetSize(hCopyToKey, buf2, REG_SZ, bufferSize))
+                sprintf_s(valName, CONFIG_COPYTO_LONG, i + 1);
+                if (!registry->GetSize(hCopyToKey, valName, REG_SZ, bufferSize))
                 {
-                    // Must do this complicated way because the strings are later
-                    // freed via SalamanderGeneral->Free which may crash when using
-                    // various version of RTL (salrtl9.dll vs. msvcr90d/libcmtd)
-                    LPTSTR buff = (LPTSTR)malloc(bufferSize);
-                    if (buff == NULL)
-                        break;
-                    if (!registry->GetValue(hCopyToKey, buf2, REG_SZ, buff, bufferSize))
-                        break;
-                    G.CopyToDestinations[i] = SalamanderGeneral->DupStr(buff);
-                    free(buff);
+                    sprintf_s(valName, "%d", i + 1);
+                    if (!registry->GetSize(hCopyToKey, valName, REG_SZ, bufferSize))
+                        continue;
                 }
+                // Must do this complicated way because the strings are later
+                // freed via SalamanderGeneral->Free which may crash when using
+                // various version of RTL (salrtl9.dll vs. msvcr90d/libcmtd)
+                LPTSTR buff = (LPTSTR)malloc(bufferSize);
+                if (buff == NULL)
+                    break;
+                if (registry->GetValue(hCopyToKey, valName, REG_SZ, buff, bufferSize))
+                    G.CopyToDestinations[i] = SalamanderGeneral->DupStr(buff);
+                free(buff);
             }
             registry->CloseKey(hCopyToKey);
         }
@@ -1000,15 +1004,16 @@ void CPluginInterface::SaveConfiguration(HWND parent, HKEY regKey, CSalamanderRe
     if (registry->CreateKey(regKey, CONFIG_COPYTO, hCopyToKey))
     {
         registry->ClearKey(hCopyToKey); // store only variables that are not NULL
-        TCHAR buf2[10];
+        char valName[20];
         int j;
         for (j = 0; j < COPYTO_LINES; j++)
         {
             LPCTSTR line = G.CopyToDestinations[j];
             if (line != NULL)
             {
-                _itot(j + 1, buf2, 10);
-                registry->SetValue(hCopyToKey, buf2, REG_SZ, line, -1);
+                // feature 545: versions up to 0.6.1 cut a longer path and would copy to another folder: a name of its own
+                sprintf_s(valName, strlen(line) >= MAX_PATH ? CONFIG_COPYTO_LONG : "%d", j + 1);
+                registry->SetValue(hCopyToKey, valName, REG_SZ, line, -1);
             }
         }
         registry->CloseKey(hCopyToKey);
@@ -1573,6 +1578,7 @@ BOOL InitEXIF(HWND hParent, BOOL bSilent)
     if (slashW != NULL && (size_t)(slashW + 1 - pathW) + 9 <= MAX_PATH)
     {
         lstrcpyW(slashW + 1, L"exif.dll");
+        // plain path: the plug-in's own folder
         EXIFLibrary = LoadLibraryW(pathW); // load EXIF.DLL
     }
     else

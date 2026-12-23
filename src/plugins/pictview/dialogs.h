@@ -337,12 +337,13 @@ class CCopyToDlg : public CCommonDialog
 protected:
     LPCTSTR SrcName;
     LPTSTR DstName;
+    int DstNameSize;
 
 public:
-    // dstName must point to a buffer of at least MAX_PATH in size
+    // dstName must point to a buffer of dstNameSize bytes (UTF-8)
     // if Execute() returns IDOK, this buffer contains the full path to the file
     // we should write to (the user also confirmed overwriting if it already exists)
-    CCopyToDlg(HWND parent, LPCTSTR srcName, LPTSTR dstName);
+    CCopyToDlg(HWND parent, LPCTSTR srcName, LPTSTR dstName, int dstNameSize);
 
     virtual void Validate(CTransferInfo& ti);
     virtual void Transfer(CTransferInfo& ti);

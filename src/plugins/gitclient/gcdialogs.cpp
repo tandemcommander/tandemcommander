@@ -290,10 +290,14 @@ static std::wstring GcFindingTextAt(const CSalGitTrustFinding& fd)
 // 452: the full form of a folder typed in any form ("c:/a", "a\b", "C:") - unchanged if refused
 static std::wstring GcFullFolder(const std::wstring& path)
 {
+    if (SalPathWin32AltersW(path.c_str())) // 545: the full form would be another folder's
+        return path;
+    // plain path: such a name was left as it is above
     DWORD n = GetFullPathNameW(path.c_str(), 0, NULL, NULL);
     if (n == 0)
         return path;
     std::wstring full(n, L'\0');
+    // plain path: such a name was left as it is above
     DWORD got = GetFullPathNameW(path.c_str(), n, &full[0], NULL);
     if (got == 0 || got >= n)
         return path;
@@ -489,6 +493,8 @@ static std::string GcNameFromUrl(const std::string& urlIn)
     std::string name = p == std::string::npos ? url : url.substr(p + 1);
     if (name.size() > 4 && SalGitLower(name.substr(name.size() - 4)) == ".git")
         name = name.substr(0, name.size() - 4);
+    while (!name.empty() && (name.back() == '.' || name.back() == ' '))
+        name.pop_back(); // 545: Windows reads such a name as another one
     std::string clean;
     for (char c : name)
         clean += (c == '<' || c == '>' || c == '"' || c == '|' || c == '?' || c == '*') ? '_' : c;
@@ -497,13 +503,13 @@ static std::string GcNameFromUrl(const std::string& urlIn)
 
 static bool GcFolderUsable(const std::wstring& path)
 {
-    DWORD a = GetFileAttributesW(path.c_str());
+    DWORD a = GetFileAttributesW(GcExact(path).c_str());
     if (a == INVALID_FILE_ATTRIBUTES)
         return true;
     if ((a & FILE_ATTRIBUTE_DIRECTORY) == 0)
         return false;
     WIN32_FIND_DATAW fd;
-    HANDLE h = FindFirstFileW((path + L"\\*").c_str(), &fd);
+    HANDLE h = FindFirstFileW(GcExact(path + L"\\*").c_str(), &fd);
     if (h == INVALID_HANDLE_VALUE)
         return true;
     bool empty = true;
@@ -525,7 +531,7 @@ static std::wstring GcDefaultParentFolder(CGcFrame* f)
     if (repo != nullptr)
         return SalGitParentFolder(repo->Paths.TopLevel);
     std::wstring repos = GcExpandEnv(L"%USERPROFILE%\\source\\repos");
-    if (GetFileAttributesW(repos.c_str()) != INVALID_FILE_ATTRIBUTES)
+    if (GetFileAttributesW(GcExact(repos).c_str()) != INVALID_FILE_ATTRIBUTES)
         return repos;
     std::wstring buf = GcExpandEnv(L"%USERPROFILE%");
     return buf;
@@ -539,7 +545,7 @@ bool GcCloneRemoveLeft(const CGcResult& res, bool created, const std::wstring& t
     // never removed the folder itself (25 items left, .git among them). Review round 1 (V1-3): never a
     // clone that finished - a question of it cancelled while Git carried on (an LFS smudge's) left a
     // complete clone the user keeps
-    if (!((res.Cancelled || res.SignIn.Cancelled) && created && !res.Ok()) || GetFileAttributesW(target.c_str()) == INVALID_FILE_ATTRIBUTES)
+    if (!((res.Cancelled || res.SignIn.Cancelled) && created && !res.Ok()) || GetFileAttributesW(GcExact(target).c_str()) == INVALID_FILE_ATTRIBUTES)
         return false;
     std::wstring from = target;
     from.push_back(L'\0'); // double-null-terminated list
@@ -549,9 +555,10 @@ bool GcCloneRemoveLeft(const CGcResult& res, bool created, const std::wstring& t
     op.fFlags = FOF_NO_UI;
     {
         CGcModalScope modal; // 455 P9 (rule 143)
+        // plain path: the dialog refused a target Windows reads as another folder
         SHFileOperationW(&op);
     }
-    return GetFileAttributesW(target.c_str()) == INVALID_FILE_ATTRIBUTES;
+    return GetFileAttributesW(GcExact(target).c_str()) == INVALID_FILE_ATTRIBUTES;
 }
 
 void GcCloneDialog(CGcFrame* f, unsigned pageSerial)
@@ -616,6 +623,12 @@ void GcCloneDialog(CGcFrame* f, unsigned pageSerial)
         while (!p.empty() && p.back() == L'\\')
             p.pop_back();
         target = p + L"\\" + n;
+        if (SalPathWin32AltersW(target.c_str())) // 545: Git would work in another folder
+        {
+            fm.Error(GcAlteredText(target));
+            fm.Focus(SalPathWin32AltersW(n.c_str()) ? name : parent);
+            return false;
+        }
         if (!GcFolderUsable(target))
         {
             fm.Error(GcFormatStr(IDS_E_FOLDEREXISTS, target.c_str()));
@@ -629,7 +642,7 @@ void GcCloneDialog(CGcFrame* f, unsigned pageSerial)
     std::wstring parentDir = form.Get(parent);
     while (!parentDir.empty() && parentDir.back() == L'\\')
         parentDir.pop_back();
-    SHCreateDirectoryExW(NULL, parentDir.c_str(), NULL);
+    GcCreateFolders(parentDir);
     std::vector<std::wstring> args = {L"clone", L"--progress"};
     if (form.Checked(recurse))
         args.push_back(L"--recurse-submodules");
@@ -651,7 +664,7 @@ void GcCloneDialog(CGcFrame* f, unsigned pageSerial)
     auto res = std::make_shared<CGcResult>();
     auto signIn = std::make_shared<CGcSignInFailure>(); // 457
     // a cancelled clone removes the folder only when the clone created it (it did not exist)
-    bool created = GetFileAttributesW(target.c_str()) == INVALID_FILE_ATTRIBUTES;
+    bool created = GetFileAttributesW(GcExact(target).c_str()) == INVALID_FILE_ATTRIBUTES;
     // 451: the clone's run - no tab yet (TabId 0); its window and the strip show it
     std::wstring leaf = target;
     while (!leaf.empty() && leaf.back() == L'\\')
@@ -747,6 +760,11 @@ void GcInitDialog(CGcFrame* f, const std::wstring& folderIn, unsigned pageSerial
             fm.Error(GcStr(IDS_E_NOTEMPTY));
             return false;
         }
+        if (SalPathWin32AltersW(fm.Get(folder).c_str())) // 545: Git would work in another folder
+        {
+            fm.Error(GcAlteredText(fm.Get(folder)));
+            return false;
+        }
         return true;
     };
     if (form.Show(f->HWindow) != IDOK)
@@ -754,7 +772,7 @@ void GcInitDialog(CGcFrame* f, const std::wstring& folderIn, unsigned pageSerial
     std::wstring dir = form.Get(folder);
     while (dir.size() > 3 && dir.back() == L'\\')
         dir.pop_back();
-    SHCreateDirectoryExW(NULL, dir.c_str(), NULL);
+    GcCreateFolders(dir);
     auto res = std::make_shared<CGcResult>();
     f->Progress(IDS_OP_INIT, std::wstring(), -1);
     DWORD ae = GcAsync(

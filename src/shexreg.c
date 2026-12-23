@@ -426,6 +426,7 @@ BOOL MyGetValue(HKEY hKey, const char* name, DWORD type, void* buffer, DWORD buf
 // feature 519: the DLL's path is wide (the program's folder may be named outside the code page)
 BOOL SECFileExistsW(const WCHAR* fileName)
 {
+    // plain path: the shell extension's own library in the program's folder
     DWORD attr = GetFileAttributesW(fileName); // a file, as FileExists: a folder of that name is not one
     return attr != INVALID_FILE_ATTRIBUTES && (attr & FILE_ATTRIBUTE_DIRECTORY) == 0;
 }
@@ -447,6 +448,7 @@ BOOL CheckVersionOfDLL(const WCHAR* name)
 {
     typedef HRESULT(STDAPICALLTYPE * FDllCheckVersion)(REFCLSID rclsid);
     BOOL ok = FALSE;
+    // plain path: the shell extension's own library in the program's folder
     HMODULE dll = LoadLibraryW(name);
     if (dll != NULL)
     {

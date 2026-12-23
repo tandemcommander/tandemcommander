@@ -77,3 +77,7 @@ COMMENT,"Versión en español"
 78,1,"byte"
 79,1,"bytes"
 
+[STRINGTABLE 3]
+80,1,"No hay comandos de Windows para este nombre"
+81,1,"Windows y otros programas leen el nombre de este elemento como otro nombre, por lo que podría abrirse otro elemento:\n\n%s\n\nNo se ha realizado nada. Cambie primero el nombre del elemento."
+

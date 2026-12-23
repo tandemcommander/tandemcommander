@@ -141,6 +141,7 @@ inline BOOL SalGetNearestVolumeIdentityW(const WCHAR* path, CSalFileIdentity* id
     BOOL ok = FALSE;
     while (TRUE)
     {
+        // plain path: the callers of SalVolumeGuardForPaths give the exact form
         if (SalGetFileIdentityW(w, FALSE, id))
         {
             ok = id->Has64; // attribute data only: the volume is unknown

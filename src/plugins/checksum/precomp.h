@@ -33,6 +33,7 @@
 #include "spl_vers.h"
 
 #include "splunicode.h" // UTF-8 <-> UTF-16 helpers (plugin interface 104)
+#include "../../common/salexactpath.h" // feature 545: names Windows reads as other ones
 
 #include "dbg.h"
 #include "arraylt.h"

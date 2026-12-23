@@ -46,7 +46,7 @@ static BOOL GetDiskFreeSpaceU8(const char* path, LPDWORD lpSectorsPerCluster,
                                LPDWORD lpBytesPerSector, LPDWORD lpNumberOfFreeClusters,
                                LPDWORD lpTotalNumberOfClusters)
 {
-    WCHAR* w = SplU8ToWAlloc(path);
+    WCHAR* w = UndPathToWAlloc(path); // 545
     if (w == NULL)
     {
         SetLastError(ERROR_INVALID_NAME);

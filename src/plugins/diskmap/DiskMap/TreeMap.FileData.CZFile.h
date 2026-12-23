@@ -20,6 +20,36 @@
 class CZFile;
 class CZDirectory;
 
+// 545: what the shell says about the item 'path' (UTF-8). The shell does not take the \\?\ form (it returned
+// nothing: the file type was missing in every tooltip) and reads the plain form of 'a.' as 'a': an item with
+// such a name, or with a longer path than the shell takes, is asked about by its name and kind only
+inline DWORD_PTR ZShellInfoU8(const char* path, SHFILEINFOW* shfi, UINT flags)
+{
+    WCHAR* wPath = SplU8ToWAlloc(path);
+    if (wPath == NULL)
+        return 0;
+    DWORD_PTR ret;
+    if ((flags & SHGFI_USEFILEATTRIBUTES) == 0 && !SalPathWin32AltersW(wPath) && wcslen(wPath) < MAX_PATH)
+    {
+        // plain path: a name Windows reads as another one was left out above
+        ret = SHGetFileInfoW(wPath, 0, shfi, sizeof(*shfi), flags);
+    }
+    else
+    {
+        WCHAR* wExact = SplU8ToWExtAlloc(path);
+        DWORD attr = wExact != NULL ? GetFileAttributesW(wExact) : INVALID_FILE_ATTRIBUTES;
+        free(wExact);
+        BOOL dir = attr != INVALID_FILE_ATTRIBUTES && (attr & FILE_ATTRIBUTE_DIRECTORY) != 0;
+        const WCHAR* slash = wcsrchr(wPath, L'\\');
+        const WCHAR* name = slash != NULL && slash[1] != 0 ? slash + 1 : wPath;
+        // plain path: only the text of the name counts (SHGFI_USEFILEATTRIBUTES), no file is looked at
+        ret = SHGetFileInfoW(name, dir ? FILE_ATTRIBUTE_DIRECTORY : FILE_ATTRIBUTE_NORMAL, shfi, sizeof(*shfi),
+                             flags | SHGFI_USEFILEATTRIBUTES);
+    }
+    free(wPath);
+    return ret;
+}
+
 class CZFile
 {
 protected:
@@ -120,20 +150,7 @@ public:
         if (flags)
         {
             this->GetFullName(path, ARRAYSIZE(path));
-            WCHAR* wPath = SplU8ToWExtAlloc(path);
-            DWORD_PTR result = 0;
-            if (wPath != NULL)
-            {
-                result = SHGetFileInfoW(wPath, 0, &shfi, sizeof shfi, flags);
-            }
-            else
-            {
-                WCHAR* wName = SplU8ToWAlloc(this->_name);
-                if (wName != NULL)
-                    result = SHGetFileInfoW(wName, 0, &shfi, sizeof shfi, flags | SHGFI_USEFILEATTRIBUTES);
-                free(wName);
-            }
-            free(wPath);
+            DWORD_PTR result = ZShellInfoU8(path[0] != 0 ? path : this->_name, &shfi, flags);
 
             if (result != 0)
             {

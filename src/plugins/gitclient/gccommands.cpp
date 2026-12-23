@@ -78,7 +78,7 @@ static std::wstring GcTempFolder()
     if (n == 0 || n > MAX_PATH)
         return std::wstring();
     std::wstring dir = std::wstring(tmp) + L"TandemGitClient";
-    CreateDirectoryW(dir.c_str(), NULL);
+    CreateDirectoryW(GcExact(dir).c_str(), NULL);
     return dir;
 }
 
@@ -95,13 +95,13 @@ static std::wstring GcExtractTemp(const CGcRepoCtx& ctx, const std::string& rev,
     // windows) never take each other's place while a viewer has the first open
     static std::atomic<unsigned long> counter{0};
     dir += L"\\" + SalGitTempFolderName(GcW(SalGitTempLeafName(GcU8(tag))), GetCurrentProcessId(), ++counter);
-    CreateDirectoryW(dir.c_str(), NULL);
+    CreateDirectoryW(GcExact(dir).c_str(), NULL);
     // the last component only, made a safe Windows name: a name from a commit ("..\\x") never
     // leaves the folder (review:449)
     std::wstring leaf = GcW(SalGitTempLeafName(path));
     std::wstring file = dir + L"\\" + (leaf.empty() ? std::wstring(L"file") : leaf);
-    SetFileAttributesW(file.c_str(), FILE_ATTRIBUTE_NORMAL); // the copy of an earlier View is read-only
-    HANDLE h = CreateFileW(file.c_str(), GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
+    SetFileAttributesW(GcExact(file).c_str(), FILE_ATTRIBUTE_NORMAL); // the copy of an earlier View is read-only
+    HANDLE h = CreateFileW(GcExact(file).c_str(), GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
     if (h == INVALID_HANDLE_VALUE)
         return std::wstring();
     DWORD w = 0;
@@ -109,11 +109,22 @@ static std::wstring GcExtractTemp(const CGcRepoCtx& ctx, const std::string& rev,
     CloseHandle(h);
     if (!ok)
         return std::wstring();
-    SetFileAttributesW(file.c_str(), FILE_ATTRIBUTE_READONLY);
+    SetFileAttributesW(GcExact(file).c_str(), FILE_ATTRIBUTE_READONLY);
     return file;
 }
 
-// moves files to the Recycle Bin; 'error' = why not
+static std::wstring GcPathList(const std::vector<std::wstring>& paths)
+{
+    std::wstring s;
+    for (size_t i = 0; i < paths.size() && i < 10; i++)
+        s += paths[i] + L"\n";
+    if (paths.size() > 10)
+        s += L"...\n";
+    return s;
+}
+
+// moves files to the Recycle Bin; 'error' = why not. The names are ones Windows reads as they are (545: the
+// caller keeps the others - the shell would take another file)
 static bool GcRecycle(const std::vector<std::wstring>& files, std::wstring* error)
 {
     if (files.empty())
@@ -129,7 +140,14 @@ static bool GcRecycle(const std::vector<std::wstring>& files, std::wstring* erro
     std::set<std::wstring> volumes;
     for (const std::wstring& f : files)
     {
+        if (SalPathWin32AltersW(f.c_str())) // 545: never for the shell
+        {
+            if (error != nullptr)
+                *error = f;
+            return false;
+        }
         WCHAR vol[MAX_PATH + 1];
+        // plain path: names Windows reads as another one were refused above
         if (!GetVolumePathNameW(f.c_str(), vol, _countof(vol)))
         {
             if (error != nullptr)
@@ -141,6 +159,7 @@ static bool GcRecycle(const std::vector<std::wstring>& files, std::wstring* erro
     for (const std::wstring& v : volumes)
     {
         SHQUERYRBINFO info = {sizeof(info)};
+        // plain path: the root of a volume, its files were checked above
         if (FAILED(SHQueryRecycleBinW(v.c_str(), &info)) || GetDriveTypeW(v.c_str()) == DRIVE_REMOTE)
         {
             if (error != nullptr)
@@ -155,6 +174,7 @@ static bool GcRecycle(const std::vector<std::wstring>& files, std::wstring* erro
     int r;
     {
         CGcModalScope modal; // the shell may pump messages: a close waits for its end (rule 143)
+        // plain path: names Windows reads as another one were refused above
         r = SHFileOperationW(&op);
     }
     if (r != 0 || op.fAnyOperationsAborted)
@@ -166,38 +186,96 @@ static bool GcRecycle(const std::vector<std::wstring>& files, std::wstring* erro
     return true;
 }
 
-static bool GcDeleteTree(const std::wstring& path)
+static bool GcPathExists(const std::wstring& path)
 {
-    DWORD a = GetFileAttributesW(path.c_str());
-    if (a == INVALID_FILE_ATTRIBUTES)
-        return true;
-    if ((a & FILE_ATTRIBUTE_DIRECTORY) != 0 && (a & FILE_ATTRIBUTE_REPARSE_POINT) == 0)
+    return GetFileAttributesW(GcExact(path).c_str()) != INVALID_FILE_ATTRIBUTES;
+}
+
+// deletes exactly 'path' (a file, a folder with all inside, a link - never what it leads to) for good; 0 = done,
+// else the system's error of the first item that stays, 'at' = that item. A walk, not a recursion (528)
+static DWORD GcDeleteTree(const std::wstring& path, std::wstring* at)
+{
+    struct CItem
     {
-        WIN32_FIND_DATAW fd;
-        HANDLE h = FindFirstFileW((path + L"\\*").c_str(), &fd);
-        if (h != INVALID_HANDLE_VALUE)
+        std::wstring Path;
+        HANDLE Folder; // open while its content is deleted: nobody can put a link in its place
+    };
+    std::vector<CItem> todo = {{path, NULL}};
+    DWORD first = 0;
+    auto fail = [&first, at](const std::wstring& p, DWORD err)
+    {
+        if (first == 0)
         {
+            first = err != 0 ? err : ERROR_ACCESS_DENIED;
+            *at = p;
+        }
+    };
+    while (!todo.empty())
+    {
+        const std::wstring p = todo.back().Path;
+        const std::wstring exact = GcExact(p);
+        const bool listed = todo.back().Folder != NULL;
+        if (listed) // its content was gone through
+            CloseHandle(todo.back().Folder);
+        DWORD a = GetFileAttributesW(exact.c_str());
+        if (a == INVALID_FILE_ATTRIBUTES)
+        {
+            fail(p, GetLastError());
+            todo.pop_back();
+            continue;
+        }
+        const bool folder = (a & FILE_ATTRIBUTE_DIRECTORY) != 0 && (a & FILE_ATTRIBUTE_REPARSE_POINT) == 0;
+        if (folder && !listed)
+        {
+            HANDLE d = CreateFileW(exact.c_str(), FILE_READ_ATTRIBUTES | FILE_LIST_DIRECTORY, FILE_SHARE_READ | FILE_SHARE_WRITE, NULL,
+                                   OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT, NULL);
+            BY_HANDLE_FILE_INFORMATION bi;
+            if (d == INVALID_HANDLE_VALUE || !GetFileInformationByHandle(d, &bi) || (bi.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) != 0)
+            {
+                fail(p, d == INVALID_HANDLE_VALUE ? GetLastError() : ERROR_ACCESS_DENIED);
+                if (d != INVALID_HANDLE_VALUE)
+                    CloseHandle(d);
+                todo.pop_back();
+                continue;
+            }
+            todo.back().Folder = d;
+            WIN32_FIND_DATAW fd;
+            HANDLE h = FindFirstFileW(GcExact(p + L"\\*").c_str(), &fd);
+            if (h == INVALID_HANDLE_VALUE)
+            {
+                fail(p, GetLastError());
+                CloseHandle(d);
+                todo.pop_back();
+                continue;
+            }
             do
             {
                 if (wcscmp(fd.cFileName, L".") != 0 && wcscmp(fd.cFileName, L"..") != 0)
-                    GcDeleteTree(path + L"\\" + fd.cFileName);
+                    todo.push_back({p + L"\\" + fd.cFileName, NULL});
             } while (FindNextFileW(h, &fd));
             FindClose(h);
+            continue;
         }
-        return RemoveDirectoryW(path.c_str()) != 0;
+        todo.pop_back();
+        const bool readOnly = (a & FILE_ATTRIBUTE_READONLY) != 0;
+        if (readOnly)
+            SetFileAttributesW(exact.c_str(), a & ~FILE_ATTRIBUTE_READONLY);
+        if (!((a & FILE_ATTRIBUTE_DIRECTORY) != 0 ? RemoveDirectoryW(exact.c_str()) : DeleteFileW(exact.c_str())))
+        {
+            DWORD err = GetLastError();
+            if (readOnly)
+                SetFileAttributesW(exact.c_str(), a); // it stays as it was
+            fail(p, err);
+        }
     }
-    if (a & FILE_ATTRIBUTE_READONLY)
-        SetFileAttributesW(path.c_str(), a & ~FILE_ATTRIBUTE_READONLY);
-    if (a & FILE_ATTRIBUTE_DIRECTORY)
-        return RemoveDirectoryW(path.c_str()) != 0;
-    return DeleteFileW(path.c_str()) != 0;
+    return first;
 }
 
 // appends a line to a text file (.gitignore, info/exclude), keeping its bytes
 static bool GcAppendLine(const std::wstring& file, const std::string& line)
 {
     std::string data;
-    HANDLE h = CreateFileW(file.c_str(), GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, 0, NULL);
+    HANDLE h = CreateFileW(GcExact(file).c_str(), GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, 0, NULL);
     if (h != INVALID_HANDLE_VALUE)
     {
         LARGE_INTEGER sz;
@@ -792,7 +870,7 @@ static std::wstring GcGitPathFile(const CGcRepoCtx& c, const wchar_t* name)
 static std::string GcReadFetchHead(const std::wstring& path)
 {
     std::string s;
-    HANDLE h = CreateFileW(path.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL, OPEN_EXISTING, 0, NULL);
+    HANDLE h = CreateFileW(GcExact(path).c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL, OPEN_EXISTING, 0, NULL);
     if (h == INVALID_HANDLE_VALUE)
         return s;
     s.resize(65536);
@@ -968,7 +1046,7 @@ static bool GcRunPull(CGcFrame* f, CGcTabRepo* repo, const CGcPullReq& r, const 
             }
             // as pull: the file's existence, not a valid commit in it (review 451 round 3)
             std::wstring mh = GcGitPathFile(c, L"MERGE_HEAD");
-            if (!mh.empty() && GetFileAttributesW(mh.c_str()) != INVALID_FILE_ATTRIBUTES)
+            if (!mh.empty() && GetFileAttributesW(GcExact(mh).c_str()) != INVALID_FILE_ATTRIBUTES)
             {
                 *error = "error: You have not concluded your merge (MERGE_HEAD exists).\n";
                 if (hints)
@@ -1662,6 +1740,7 @@ void CGcFrame::OnCommand(int id, HWND from, int code)
     {
         CGcModalScope modal; // 455 P9: the shell may pump messages - a close waits for its end (rule 143)
         if (!GcProbeShellCall(HWindow))
+            // plain path: a web address of the program
             ShellExecuteW(HWindow, L"open", GcStr(id == CM_GITDOCS ? IDS_L_GITLINK : IDS_L_LFSLINK).c_str(), NULL, NULL, SW_SHOWNORMAL);
         return;
     }
@@ -1998,7 +2077,10 @@ void CGcFrame::OnCommand(int id, HWND from, int code)
     {
         std::wstring top = repo->Paths.TopLevel; // (the call may pump messages: no pointer into the tab)
         CGcModalScope modal;                     // 455 P9 (rule 143)
-        if (!GcProbeShellCall(HWindow))
+        if (SalPathWin32AltersW(top.c_str()))    // 545: Explorer would show another folder
+            ShowInfo(GcAlteredText(top));
+        else if (!GcProbeShellCall(HWindow))
+            // plain path: a folder Windows reads as another one was refused above
             ShellExecuteW(HWindow, L"open", top.c_str(), NULL, NULL, SW_SHOWNORMAL);
         return;
     }
@@ -2877,7 +2959,7 @@ void CGcFrame::OnCommand(int id, HWND from, int code)
             if (f.Status == 'D' || f.Conflict)
                 continue;
             WIN32_FILE_ATTRIBUTE_DATA fa;
-            if (!GetFileAttributesExW(AbsPath(f.Path).c_str(), GetFileExInfoStandard, &fa) || (fa.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY))
+            if (!GetFileAttributesExW(GcExact(AbsPath(f.Path)).c_str(), GetFileExInfoStandard, &fa) || (fa.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY))
                 continue;
             unsigned long long size = ((unsigned long long)fa.nFileSizeHigh << 32) | fa.nFileSizeLow;
             if (SalGitWarnLargeFile(size, threshold, f.Lfs, f.Path, repo->Settings.NoLargeWarn))
@@ -3070,15 +3152,31 @@ void CGcFrame::OnCommand(int id, HWND from, int code)
         {
             if (!r.Ok())
                 return false;
+            // 545: a name Windows reads as another one never goes to the shell (it would recycle the other
+            // file): it is deleted exactly, after the question about a permanent delete, whatever the bin says
+            std::vector<std::wstring> bin, permanent;
+            for (const std::wstring& p : recycle)
+                (SalPathWin32AltersW(p.c_str()) ? permanent : bin).push_back(p);
             std::wstring err;
-            if (!GcRecycle(recycle, &err))
+            if (!GcRecycle(bin, &err))
+                for (const std::wstring& p : bin)
+                    if (GcPathExists(p)) // (the shell may have taken some of them)
+                        permanent.push_back(p);
+            if (!permanent.empty() && GcAsk(this, GcFormatStr(IDS_Q_PERMANENT, GcPathList(permanent).c_str()), IDS_BTN_PERMANENT, 2, true))
             {
-                std::wstring list;
-                for (size_t i = 0; i < recycle.size() && i < 10; i++)
-                    list += recycle[i] + L"\n";
-                if (GcAsk(this, GcFormatStr(IDS_Q_PERMANENT, list.c_str()), IDS_BTN_PERMANENT, 2, true))
-                    for (const std::wstring& p : recycle)
-                        GcDeleteTree(p);
+                std::wstring kept;
+                int n = 0;
+                for (const std::wstring& p : permanent)
+                {
+                    std::wstring at;
+                    DWORD e = GcDeleteTree(p, &at);
+                    if (e != 0 && ++n <= 10)
+                        kept += at + L": " + GcWinErrorText(e) + L"\n";
+                }
+                if (n > 10)
+                    kept += L"...\n";
+                if (n > 0)
+                    ShowError(IDS_OP_DISCARD, GcFormatStr(IDS_E_NOTDELETED, kept.c_str()));
             }
             return false;
         };
@@ -3149,7 +3247,7 @@ void CGcFrame::OnCommand(int id, HWND from, int code)
         std::wstring file = r.Exclude ? (repo->Paths.CommonDir.empty() ? repo->Paths.GitDir : repo->Paths.CommonDir) + L"\\info\\exclude"
                                       : repo->Paths.TopLevel + L"\\.gitignore";
         if (r.Exclude)
-            CreateDirectoryW(((repo->Paths.CommonDir.empty() ? repo->Paths.GitDir : repo->Paths.CommonDir) + L"\\info").c_str(), NULL);
+            CreateDirectoryW(GcExact((repo->Paths.CommonDir.empty() ? repo->Paths.GitDir : repo->Paths.CommonDir) + L"\\info").c_str(), NULL);
         if (!GcAppendLine(file, r.Pattern))
         {
             ShowError(IDS_OP_IGNORE, GcFormatStr(IDS_E_WRITEFAILED, file.c_str()));

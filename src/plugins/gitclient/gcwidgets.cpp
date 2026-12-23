@@ -5,6 +5,7 @@
 
 #include "precomp.h"
 #include "gcwidgets.h"
+#include "gcprocess.h" // GcExact
 #include "gcdarkmenu.h"
 #include "../../common/salgitpage.h" // 462, 463: SalGitDragSlotAt, SalGitGlideOffset
 
@@ -41,7 +42,7 @@ bool GcProbeShellCall(HWND hwnd)
     n = GetEnvironmentVariableW(L"TC455_SHELL_LOG", log, _countof(log));
     if (n > 0 && n < _countof(log))
     {
-        HANDLE f = CreateFileW(log, FILE_APPEND_DATA, FILE_SHARE_READ | FILE_SHARE_WRITE, NULL, OPEN_ALWAYS, 0, NULL);
+        HANDLE f = CreateFileW(GcExact(log).c_str(), FILE_APPEND_DATA, FILE_SHARE_READ | FILE_SHARE_WRITE, NULL, OPEN_ALWAYS, 0, NULL);
         if (f != INVALID_HANDLE_VALUE)
         {
             const char* t = IsWindow(hwnd) ? "alive=1\r\n" : "alive=0\r\n";

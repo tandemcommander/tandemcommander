@@ -2116,6 +2116,7 @@ void CPluginFSInterface::OpenActiveFolder(const char* fsName, HWND parent)
     sei.lpParameters = L"";
     sei.lpDirectory = L"";
     sei.nShow = SW_SHOWNORMAL;
+    // plain path: regedit.exe in the Windows folder
     if (!ShellExecuteExW(&sei))
     {
         DWORD err = GetLastError();

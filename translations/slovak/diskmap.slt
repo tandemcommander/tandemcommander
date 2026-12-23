@@ -77,3 +77,7 @@ COMMENT,"Slovenská verzia"
 78,1,"bajt"
 79,1,"bajtov"
 
+[STRINGTABLE 3]
+80,1,"Pre tento názov neexistujú žiadne príkazy systému Windows"
+81,1,"Systém Windows a iné programy čítajú názov tejto položky ako iný názov, takže by sa mohla otvoriť iná položka:\n\n%s\n\nNič nebolo vykonané. Najprv položku premenujte."
+

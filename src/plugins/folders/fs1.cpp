@@ -133,6 +133,7 @@ void ProbeFldDump(const char* format, ...)
     _vsnprintf_s(line, _countof(line) - 2, _TRUNCATE, format, args);
     va_end(args);
     strcat_s(line, "\r\n");
+    // plain path: the log of a test in a debug build
     HANDLE h = CreateFileW(file, FILE_APPEND_DATA, FILE_SHARE_READ | FILE_SHARE_WRITE, NULL, OPEN_ALWAYS,
                            FILE_ATTRIBUTE_NORMAL, NULL);
     if (h != INVALID_HANDLE_VALUE)
@@ -153,6 +154,7 @@ static BOOL ProbeFldPick(const char* name, BOOL* acts)
         return FALSE;
     wcscat_s(file, L".pick");
     *acts = FALSE;
+    // plain path: the log of a test in a debug build
     HANDLE h = CreateFileW(file, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, NULL, OPEN_EXISTING,
                            FILE_ATTRIBUTE_NORMAL, NULL);
     if (h != INVALID_HANDLE_VALUE)

@@ -45,7 +45,7 @@
 - [ ] T017 [P] [US3] Checksum, Undelete, SFTP (`src/plugins/checksum/`, `undelete/`, `sftp/`)
 - [ ] T018 [P] [US3] ZIP and the other archivers (`src/plugins/zip/`, `7zip/`, `tar/`, `uncab/`, `uniso/`)
 - [ ] T019 [P] [US3] Shared helpers, helper programs and shell extension (`src/plugins/shared/`, `src/shellext/`)
-- [ ] T020 [US3] Every remaining place the check lists, in the other shipped plug-ins
+- [ ] T020 [US3] Every remaining place the check lists, in the other shipped plug-ins; other defects met in the code gone through (FR-011) are corrected with it and recorded in fix-log
 
 ## Phase 6: User Story 4 - the mistake cannot come back (P2)
 
@@ -61,6 +61,7 @@
 - [ ] T025 Probe `specs/545-plugin-exact-names/probe/exact545_sbx.ps1` in Windows Sandbox on the builds before and after
 - [ ] T026 `build.cmd full`, saltests, `check_encoding.py --strict`; results in fix-log
 - [ ] T027 A second opinion of an outside helper on the diff, findings checked
+- [ ] T028 `CHANGELOG.md` (*Unreleased*), `specs/FEATURE-HISTORY.md`, a line in `CLAUDE.md` for the new check
 
 ## Dependencies
 

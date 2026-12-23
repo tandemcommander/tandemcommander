@@ -20,7 +20,7 @@ void SetDlgItemTextU8(HWND hDlg, int idCtrl, const char* u8Text)
     free(w);
 }
 
-BOOL SalGetFullName(LPTSTR name, int* errTextID, LPCTSTR curDir)
+BOOL SalGetFullName(LPTSTR name, int nameSize, int* errTextID, LPCTSTR curDir)
 {
     CALL_STACK_MESSAGE3(_T("SalGetFullName(%s, , %s)"), name, curDir);
     int err = 0;
@@ -103,7 +103,7 @@ BOOL SalGetFullName(LPTSTR name, int* errTextID, LPCTSTR curDir)
                             root++; // '\\'
                             while (*root != 0 && *root != '\\')
                                 root++;
-                            if (l1 + (root - curDir) >= MAX_PATH)
+                            if (l1 + (root - curDir) >= (size_t)nameSize)
                                 err = GFN_TOOLONGPATH;
                             else // build the path from the root of the current drive
                             {
@@ -114,7 +114,7 @@ BOOL SalGetFullName(LPTSTR name, int* errTextID, LPCTSTR curDir)
                         }
                         else
                         {
-                            if (l1 + 2 >= MAX_PATH)
+                            if (l1 + 2 >= (size_t)nameSize)
                                 err = GFN_TOOLONGPATH;
                             else
                             {
@@ -138,7 +138,7 @@ BOOL SalGetFullName(LPTSTR name, int* errTextID, LPCTSTR curDir)
                         size_t l2 = _tcslen(curDir);
                         if (curDir[l2 - 1] != '\\')
                             l2++;
-                        if (l1 + l2 >= MAX_PATH)
+                        if (l1 + l2 >= (size_t)nameSize)
                             err = GFN_TOOLONGPATH;
                         else
                         {

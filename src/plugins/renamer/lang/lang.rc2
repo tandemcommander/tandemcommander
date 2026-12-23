@@ -272,6 +272,7 @@ STRINGTABLE
   IDS_SIZEOFTEMP, "Unable to get size of the temporary file. "
   IDS_READTEMP, "Unable to read from the temporary file. "
   IDS_PROCESS, "Unable to start new process: "
+  IDS_E_ALTEREDDIR, "Windows and other programs read the name of this folder as a different name, so the command would work with the files of a different folder:\n\n%s\n\nNothing was done. Rename the folder first."
   IDS_ERRLAUNCHEDIT, "Unable to start external editor. Check the Renamer Plugin configuration for external editor settings. "
   IDS_LONGDATA, "Unable to finish operation because of too long data."
   IDS_EXTEDIT, "When you have finished editing and saved your changes in the external editor, press OK to update names list from edited file.\n\nPres Cancel to return without changing names list."

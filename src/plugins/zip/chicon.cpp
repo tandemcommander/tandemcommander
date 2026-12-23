@@ -7,6 +7,7 @@
 #ifdef ZIP_DLL
 #include <ostream>
 #include "spl_base.h"
+#include "../../common/salexactpath.h" // feature 545
 #include "splunicode.h"
 #include "dbg.h"
 #else //ZIP_DLL
@@ -38,6 +39,13 @@ static HINSTANCE LoadIconModule(const char* iconFile)
     WCHAR* w = SplU8ToWAlloc(iconFile); // LoadLibrary does not like the \\?\ prefix
     if (w == NULL)
         return NULL;
+    if (SalPathWin32AltersW(w)) // 545: the plain form is another file
+    {
+        free(w);
+        SetLastError(ERROR_INVALID_NAME);
+        return NULL;
+    }
+    // plain path: a name Windows reads as another one was refused above
     HINSTANCE module = LoadLibraryExW(w, NULL, LOAD_LIBRARY_AS_DATAFILE);
     free(w);
     return module;
@@ -47,12 +55,14 @@ static HINSTANCE LoadIconModule(const char* iconFile)
 
 static HANDLE OpenIconFile(const char* iconFile)
 {
+    // plain path: the code-page tool zip2sfx, not the plug-in
     return CreateFile(iconFile, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING,
                       FILE_ATTRIBUTE_NORMAL, NULL);
 }
 
 static HINSTANCE LoadIconModule(const char* iconFile)
 {
+    // plain path: the code-page tool zip2sfx, not the plug-in
     return (HINSTANCE)LoadLibraryEx(iconFile, NULL, LOAD_LIBRARY_AS_DATAFILE);
 }
 

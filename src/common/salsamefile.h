@@ -229,6 +229,7 @@ inline BOOL SalGetFileIdentityW(const WCHAR* path, BOOL linkItself, CSalFileIden
     SalFileIdentityClear(id);
     if (path == NULL)
         return FALSE;
+    // plain path: the caller gives the exact form (OWN in tools/check_plain_paths.py)
     HANDLE h = CreateFileW(path, FILE_READ_ATTRIBUTES, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
                            NULL, OPEN_EXISTING,
                            FILE_FLAG_BACKUP_SEMANTICS | (linkItself ? FILE_FLAG_OPEN_REPARSE_POINT : 0), NULL);
@@ -242,6 +243,7 @@ inline BOOL SalGetFileIdentityW(const WCHAR* path, BOOL linkItself, CSalFileIden
             return TRUE;
     }
     WIN32_FILE_ATTRIBUTE_DATA d;
+    // plain path: the caller gives the exact form (OWN in tools/check_plain_paths.py)
     if (GetFileAttributesExW(path, GetFileExInfoStandard, &d))
     {
         SalFileIdentityFromAttrData(&d, id);

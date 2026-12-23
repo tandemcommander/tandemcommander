@@ -448,6 +448,8 @@ std::wstring CGcResult::Message() const
 {
     if (!Started)
     {
+        if (!StartText.empty())
+            return StartText;
         if (StartTextId != 0)
             return GcStr(StartTextId);
         WCHAR* buf = NULL;
@@ -475,6 +477,95 @@ static void GcCloseH(HANDLE& h)
 }
 
 static CGcResult GcRunRaw(const CGcRun& run);
+
+// 545: see gcprocess.h
+std::wstring GcExact(const std::wstring& path)
+{
+    WCHAR* w = SalExactPathWAlloc(path.c_str());
+    if (w == NULL)
+        throw std::bad_alloc();
+    std::wstring r = w;
+    free(w);
+    return r;
+}
+
+bool GcCreateFolders(const std::wstring& path)
+{
+    std::wstring p = GcExact(path);
+    size_t root = SalPathRootLenW(p.c_str());
+    for (size_t s = p.find(L'\\', root);; s = p.find(L'\\', s + 1))
+    {
+        std::wstring part = GcExact(s == std::wstring::npos ? p : p.substr(0, s));
+        DWORD a = GetFileAttributesW(part.c_str());
+        if (a == INVALID_FILE_ATTRIBUTES && !CreateDirectoryW(part.c_str(), NULL) && GetLastError() != ERROR_ALREADY_EXISTS)
+            return false;
+        if (s == std::wstring::npos)
+            break;
+    }
+    DWORD a = GetFileAttributesW(GcExact(p).c_str());
+    return a != INVALID_FILE_ATTRIBUTES && (a & FILE_ATTRIBUTE_DIRECTORY) != 0;
+}
+
+std::wstring GcAlteredText(const std::wstring& name)
+{
+    return GcFormatStr(IDS_E_ALTEREDNAME, name.c_str());
+}
+
+std::wstring GcRunAlteredName(const CGcRun& run)
+{
+    if (SalPathWin32AltersW(run.Dir.c_str()))
+        return run.Dir;
+    if (SalPathWin32AltersW(run.WorkDir.c_str()))
+        return run.WorkDir;
+    if (!run.Exe.empty()) // (not Git: a candidate of the detection, a tool of the Git Client)
+        return std::wstring();
+    std::vector<std::string> args;
+    for (const std::wstring& a : run.Args)
+        args.push_back(GcU8(a));
+    return GcW(SalGitAlteredNameOf(args, run.Stdin));
+}
+
+// 545: a run that would read, store or remove another file than the one it names is not started (the rules:
+// salgitrules.h). A run that takes every untracked file of the work tree (stage all, stash with untracked
+// files) first asks Git for their names. TRUE = the run may start; else 'r' says why not
+static bool GcRunNamesOk(const CGcRun& run, CGcResult* r)
+{
+    std::wstring bad = GcRunAlteredName(run);
+    if (bad.empty() && run.Exe.empty())
+    {
+        std::vector<std::string> args;
+        for (const std::wstring& a : run.Args)
+            args.push_back(GcU8(a));
+        if (SalGitRunSweepsUntracked(args))
+        {
+            CGcRun q;
+            q.Args = {L"ls-files", L"--others", L"--exclude-standard", L"-z"};
+            q.Dir = run.Dir;
+            q.WorkDir = run.WorkDir;
+            q.Untrusted = run.Untrusted;
+            q.Neutralize = run.Neutralize;
+            q.Config = run.Config;
+            q.SafeDirectory = run.SafeDirectory;
+            q.Env = run.Env;
+            q.Log = run.Log;
+            q.Cancel = run.Cancel;
+            CGcResult l = GcRunRaw(q);
+            if (!l.Ok() || l.OutCut) // the names are not known: nothing is swept
+            {
+                if (l.Ok())
+                    l.Exit = 1;
+                *r = l;
+                return false;
+            }
+            bad = GcW(SalGitFirstAltered(l.Out));
+        }
+    }
+    if (bad.empty())
+        return true;
+    r->StartError = ERROR_INVALID_NAME;
+    r->StartText = GcAlteredText(bad);
+    return false;
+}
 
 // the system folder: the current folder of a Git run that must read no repository
 static std::wstring GcSystemFolder()
@@ -515,11 +606,6 @@ struct CGcToolTemp
     std::wstring Merged; // the conflicted file it belongs to
     std::string Kind;    // BASE, LOCAL, REMOTE, BACKUP
 };
-
-static std::wstring GcLongPath(const std::wstring& p)
-{
-    return p.size() >= 240 && p.compare(0, 4, L"\\\\?\\") != 0 ? L"\\\\?\\" + p : p;
-}
 
 #ifdef _DEBUG
 static std::atomic<int> GcTestToolListings{0}; // review round 5 (V4-5): the folder listings of GcMergeToolTemps
@@ -565,7 +651,7 @@ static std::vector<CGcToolTemp> GcMergeToolTemps(const CGcRun& run)
     {
         std::wstring folder = run.Dir + L"\\" + f.RelDir;
         WIN32_FIND_DATAW fd;
-        HANDLE h = FindFirstFileExW(GcLongPath(folder + L"*").c_str(), FindExInfoBasic, &fd, FindExSearchNameMatch, NULL, 0);
+        HANDLE h = FindFirstFileExW(GcExact(folder + L"*").c_str(), FindExInfoBasic, &fd, FindExSearchNameMatch, NULL, 0);
 #ifdef _DEBUG
         GcTestToolListings++;
 #endif
@@ -597,7 +683,7 @@ static std::vector<CGcToolTemp> GcMergeToolTemps(const CGcRun& run)
 // the whole content of a file (FALSE: it could not be read, it is a link, or it is larger than 'limit')
 static bool GcReadWhole(const std::wstring& path, size_t limit, std::string* out)
 {
-    HANDLE h = CreateFileW(GcLongPath(path).c_str(), GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, FILE_FLAG_OPEN_REPARSE_POINT, NULL);
+    HANDLE h = CreateFileW(GcExact(path).c_str(), GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, FILE_FLAG_OPEN_REPARSE_POINT, NULL);
     if (h == INVALID_HANDLE_VALUE)
         return false;
     BY_HANDLE_FILE_INFORMATION bi;
@@ -677,7 +763,7 @@ static void GcMergeToolCleanup(const CGcRun& run, const std::vector<CGcToolTemp>
             if (!same)
                 continue;
         }
-        std::wstring p = GcLongPath(t.Full);
+        std::wstring p = GcExact(t.Full);
         DWORD attr = GetFileAttributesW(p.c_str());
         if (attr != INVALID_FILE_ATTRIBUTES && (attr & (FILE_ATTRIBUTE_DIRECTORY | FILE_ATTRIBUTE_REPARSE_POINT)) == 0)
             DeleteFileW(p.c_str());
@@ -981,6 +1067,8 @@ static CGcResult GcRunRaw(const CGcRun& run)
         r.Cancelled = true;
         return r;
     }
+    if (!GcRunNamesOk(run, &r)) // 545
+        return r;
     HANDLE job = CreateJobObjectW(NULL, NULL);
     DWORD jobError = job == NULL ? GetLastError() : 0;
 #ifdef _DEBUG
@@ -1116,6 +1204,7 @@ static CGcResult GcRunRaw(const CGcRun& run)
     DWORD flags = CREATE_NO_WINDOW | CREATE_UNICODE_ENVIRONMENT | CREATE_SUSPENDED | EXTENDED_STARTUPINFO_PRESENT;
     for (HANDLE h : inherit)
         SetHandleInformation(h, HANDLE_FLAG_INHERIT, HANDLE_FLAG_INHERIT);
+    // plain path: the Git found on PATH; the working folder was judged by GcRunNamesOk
     BOOL started = CreateProcessW(exe.c_str(), cmdBuf.data(), NULL, NULL, TRUE, flags, env.data(),
                                   run.WorkDir.empty() ? NULL : run.WorkDir.c_str(), (STARTUPINFOW*)&si, &pi);
     if (!started)
@@ -1580,7 +1669,7 @@ extern "C" __declspec(dllexport) int GcTest458Run(const wchar_t* gitExe, const w
     ReleaseSRWLockExclusive(&GcTestLock);
     GcTestRawRuns = 0;
     std::wstring cloneTarget = (flags & 64) != 0 && !run.Args.empty() ? run.Args.back() : std::wstring();
-    bool cloneCreated = !cloneTarget.empty() && GetFileAttributesW(cloneTarget.c_str()) == INVALID_FILE_ATTRIBUTES;
+    bool cloneCreated = !cloneTarget.empty() && GetFileAttributesW(GcExact(cloneTarget).c_str()) == INVALID_FILE_ATTRIBUTES;
     CGcCancel cancel;
     std::thread cancelThread;
     HANDLE runEnded = CreateEventW(NULL, TRUE, FALSE, NULL);
@@ -1621,13 +1710,13 @@ extern "C" __declspec(dllexport) int GcTest458Run(const wchar_t* gitExe, const w
     std::string cloneReport;
     if (!cloneTarget.empty())
     {
-        bool existed = GetFileAttributesW(cloneTarget.c_str()) != INVALID_FILE_ATTRIBUTES;
+        bool existed = GetFileAttributesW(GcExact(cloneTarget).c_str()) != INVALID_FILE_ATTRIBUTES;
         if (flags & 256) // review round 1 (V1-3): a question of the run was cancelled, the clone went on
             r.SignIn.Cancelled = true;
         bool removed = GcCloneRemoveLeft(r, cloneCreated, cloneTarget);
         cloneReport = " clone.created=" + std::to_string((int)cloneCreated) + " clone.folder-after-run=" + std::to_string((int)existed) +
                       " clone.removed=" + std::to_string((int)removed) + " clone.folder-left=" +
-                      std::to_string((int)(GetFileAttributesW(cloneTarget.c_str()) != INVALID_FILE_ATTRIBUTES));
+                      std::to_string((int)(GetFileAttributesW(GcExact(cloneTarget).c_str()) != INVALID_FILE_ATTRIBUTES));
     }
     if (owner != NULL)
         PostMessageW(owner, WM_CLOSE, 0, 0);

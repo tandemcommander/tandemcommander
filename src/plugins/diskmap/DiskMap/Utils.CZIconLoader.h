@@ -24,14 +24,11 @@ protected:
     }
     CZIconLoader(CZFile* file, DWORD flags)
     {
-        int len = (int)file->GetFullName(this->_filename, ARRAYSIZE(CZIconLoader::_filename));
-        //if the path is too long for SHGetFileInfo() to handle (the shell icon API does not take
-        //extended-length "\\?\" paths), fall back to querying by name + attributes
-        if (len > MAX_PATH)
+        // (a path too long for the shell: ZShellInfoU8 asks by the name)
+        if (file->GetFullName(this->_filename, ARRAYSIZE(CZIconLoader::_filename)) == 0)
         {
             _tcscpy(this->_filename, file->GetName());
             flags |= SHGFI_USEFILEATTRIBUTES;
-            //flags &= ~SHGFI_ADDOVERLAYS; //seems unnecessary
         }
         this->_flags = flags;
     }
@@ -77,16 +74,8 @@ public:
     {
         flags |= SHGFI_ICON;     //get the icon
         flags &= SHGFI_ICONMASK; //remove unwanted flags
-        // 'path' is UTF-8 since plugin interface 104 -> query via the W shell API; use the plain
-        // wide form (not "\\?\") because the shell icon API rejects extended-length paths - the
-        // constructor already switched long paths to the name + SHGFI_USEFILEATTRIBUTES fallback
         SHFILEINFOW shfi;
-        WCHAR* wPath = SplU8ToWAlloc(path);
-        if (wPath == NULL)
-            return NULL;
-        BOOL ok = SHGetFileInfoW(wPath, 0, &shfi, sizeof shfi, flags) != 0;
-        free(wPath);
-        if (!ok)
+        if (ZShellInfoU8(path, &shfi, flags) == 0)
             return NULL;
         return shfi.hIcon;
     }

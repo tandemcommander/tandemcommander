@@ -18,13 +18,13 @@ static CGcGitInfo GcGitInfoCache;
 
 static bool GcFileExists(const std::wstring& p)
 {
-    DWORD a = GetFileAttributesW(p.c_str());
+    DWORD a = GetFileAttributesW(GcExact(p).c_str());
     return a != INVALID_FILE_ATTRIBUTES && (a & FILE_ATTRIBUTE_DIRECTORY) == 0;
 }
 
 static bool GcDirExists(const std::wstring& p)
 {
-    DWORD a = GetFileAttributesW(p.c_str());
+    DWORD a = GetFileAttributesW(GcExact(p).c_str());
     return a != INVALID_FILE_ATTRIBUTES && (a & FILE_ATTRIBUTE_DIRECTORY) != 0;
 }
 
@@ -256,7 +256,7 @@ extern "C" __declspec(dllexport) int GcTest458Detect(int waitMs, char* report, i
 std::string GcIdentityOf(const std::wstring& path)
 {
     CSalFileIdentity id;
-    if (!SalGetFileIdentityW(path.c_str(), FALSE, &id) || !id.Valid)
+    if (!SalGetFileIdentityW(GcExact(path).c_str(), FALSE, &id) || !id.Valid)
         return std::string();
     char buf[80];
     if (id.Has128 && SalIdIsUsable(id.Id128, 16))
@@ -367,7 +367,7 @@ CGcDiscoverResult GcDiscover(const std::wstring& folder, const std::wstring& saf
         if (GcFileExists(gitdirFile))
         {
             // 455 P9: read whole (a long path does not fit 4 KiB; a cut one named another folder)
-            HANDLE h = CreateFileW(gitdirFile.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, NULL, OPEN_EXISTING, 0, NULL);
+            HANDLE h = CreateFileW(GcExact(gitdirFile).c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, NULL, OPEN_EXISTING, 0, NULL);
             if (h != INVALID_HANDLE_VALUE)
             {
                 LARGE_INTEGER size;
@@ -421,7 +421,7 @@ CGcDiscoverResult GcDiscover(const std::wstring& folder, const std::wstring& saf
 
 static std::string GcReadSmallFile(const std::wstring& p)
 {
-    HANDLE h = CreateFileW(p.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL, OPEN_EXISTING, 0, NULL);
+    HANDLE h = CreateFileW(GcExact(p).c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL, OPEN_EXISTING, 0, NULL);
     if (h == INVALID_HANDLE_VALUE)
         return std::string();
     char buf[1024];
@@ -482,7 +482,7 @@ CGcRepoState GcReadRepoState(const CGcRepoPaths& p)
     if (!s.Rebase)
     {
         std::wstring todo = p.GitDir + L"\\sequencer\\todo";
-        HANDLE h = CreateFileW(todo.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL, OPEN_EXISTING, 0, NULL);
+        HANDLE h = CreateFileW(GcExact(todo).c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL, OPEN_EXISTING, 0, NULL);
         if (h != INVALID_HANDLE_VALUE)
         {
             char buf[4096];
@@ -532,7 +532,7 @@ static std::vector<std::pair<std::string, std::string>> GcListHooks(const std::v
     if (pat.size() >= 240 && pat.compare(0, 4, L"\\\\?\\") != 0)
         pat = L"\\\\?\\" + pat;
     WIN32_FIND_DATAW fd;
-    HANDLE f = FindFirstFileW(pat.c_str(), &fd);
+    HANDLE f = FindFirstFileW(GcExact(pat).c_str(), &fd);
     if (f != INVALID_HANDLE_VALUE)
     {
         do
@@ -561,7 +561,7 @@ static bool GcReparseBelow(const std::wstring& base, const std::wstring& rel)
         size_t e = rel.find_first_of(L"\\/", pos);
         cur += L"\\" + rel.substr(pos, e == std::wstring::npos ? std::wstring::npos : e - pos);
         std::wstring q = cur.size() >= 240 && cur.compare(0, 4, L"\\\\?\\") != 0 ? L"\\\\?\\" + cur : cur;
-        DWORD a = GetFileAttributesW(q.c_str());
+        DWORD a = GetFileAttributesW(GcExact(q).c_str());
         if (a != INVALID_FILE_ATTRIBUTES && (a & FILE_ATTRIBUTE_REPARSE_POINT) != 0)
             return true;
         if (e == std::wstring::npos)
@@ -673,7 +673,7 @@ std::vector<CSalGitTrustFinding> GcTrustScan(const CGcRepoCtx& ctxIn, const CGcR
             std::string where = cur.Where.empty() ? path : cur.Where + "/" + path;
             std::wstring dotGit = dir + L"\\.git";
             std::wstring q = dotGit.size() >= 240 && dotGit.compare(0, 4, L"\\\\?\\") != 0 ? L"\\\\?\\" + dotGit : dotGit;
-            if (GetFileAttributesW(q.c_str()) == INVALID_FILE_ATTRIBUTES)
+            if (GetFileAttributesW(GcExact(q).c_str()) == INVALID_FILE_ATTRIBUTES)
                 continue; // not initialized: Git does not enter it
             if (GcReparseBelow(cur.Top, rel + L"\\.git"))
             {
@@ -722,7 +722,7 @@ std::vector<CSalGitTrustFinding> GcTrustScan(const CGcRepoCtx& ctxIn, const CGcR
         if (pat.size() >= 240 && pat.compare(0, 4, L"\\\\?\\") != 0)
             pat = L"\\\\?\\" + pat;
         WIN32_FIND_DATAW md;
-        HANDLE mf = FindFirstFileW(pat.c_str(), &md);
+        HANDLE mf = FindFirstFileW(GcExact(pat).c_str(), &md);
         if (mf == INVALID_HANDLE_VALUE)
             continue;
         do
@@ -877,7 +877,7 @@ bool GcUsesLfs(const CGcRepoCtx& ctx, const CGcRepoPaths& p)
 {
     std::string attrs;
     // shared for delete too: Git replaces the file by renaming its lock file over it
-    HANDLE h = CreateFileW((p.TopLevel + L"\\.gitattributes").c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+    HANDLE h = CreateFileW(GcExact(p.TopLevel + L"\\.gitattributes").c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
                            NULL, OPEN_EXISTING, 0, NULL);
     if (h != INVALID_HANDLE_VALUE)
     {

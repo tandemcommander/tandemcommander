@@ -68,6 +68,7 @@ namespace
             DWORD n = GetEnvironmentVariableW(L"TC_WPD_FAKE_DEVICE", buf, _countof(buf));
             if (n == 0 || n >= _countof(buf))
                 return false;
+            // plain path: the root folder of the tests' device
             DWORD attr = GetFileAttributesW(buf);
             if (attr == INVALID_FILE_ATTRIBUTES || !(attr & FILE_ATTRIBUTE_DIRECTORY))
                 return false;
@@ -313,6 +314,7 @@ namespace
             if (m_file != INVALID_HANDLE_VALUE)
                 CloseHandle(m_file);
             if (!m_committed)
+                // plain path: the constructor got the exact form (Full)
                 DeleteFileW(m_temp.c_str()); // a stream released without Commit leaves nothing
         }
         STDMETHODIMP QueryInterface(REFIID riid, void** ppv) override
@@ -354,6 +356,7 @@ namespace
             if (m_written != m_size)
                 return HRESULT_FROM_WIN32(ERROR_INVALID_DATA); // an MTP device refuses an object of another size
             std::wstring rel = m_parentRel.empty() ? m_name : m_parentRel + L"\\" + m_name;
+            // plain path: the constructor got the exact form (Full)
             if (!MoveFileExW(m_temp.c_str(), Store().Full(rel).c_str(), 0)) // never over an existing name
                 return LastErrorHr();
             m_committed = true;

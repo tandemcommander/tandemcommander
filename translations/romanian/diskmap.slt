@@ -77,3 +77,7 @@ COMMENT,"Versiunea romana"
 78,1,"octet"
 79,1,"octeți"
 
+[STRINGTABLE 3]
+80,1,"Nu există comenzi Windows pentru acest nume"
+81,1,"Windows și alte programe citesc numele acestui element ca pe un alt nume, astfel încât s-ar putea deschide un alt element:\n\n%s\n\nNu s-a efectuat nimic. Redenumiți mai întâi elementul."
+

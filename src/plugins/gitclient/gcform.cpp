@@ -1107,16 +1107,18 @@ static std::wstring GcPick(HWND parent, const std::wstring& title, const std::ws
     if (!start.empty())
     {
         std::wstring s = start;
-        DWORD a = GetFileAttributesW(s.c_str());
-        while (!s.empty() && (a == INVALID_FILE_ATTRIBUTES || (a & FILE_ATTRIBUTE_DIRECTORY) == 0))
+        DWORD a = GetFileAttributesW(GcExact(s).c_str());
+        // (545: nor in one the shell would take for another folder)
+        while (!s.empty() && (a == INVALID_FILE_ATTRIBUTES || (a & FILE_ATTRIBUTE_DIRECTORY) == 0 || SalPathWin32AltersW(s.c_str())))
         {
             std::wstring p = SalGitParentFolder(s);
             if (p == s || p.empty())
                 break;
             s = p;
-            a = GetFileAttributesW(s.c_str());
+            a = GetFileAttributesW(GcExact(s).c_str());
         }
         IShellItem* item = NULL;
+        // plain path: the loop above left out names Windows reads as another one
         if (a != INVALID_FILE_ATTRIBUTES && SUCCEEDED(SHCreateItemFromParsingName(s.c_str(), NULL, IID_PPV_ARGS(&item))))
         {
             dlg->SetFolder(item);

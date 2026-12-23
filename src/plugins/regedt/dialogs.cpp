@@ -802,6 +802,10 @@ BOOL CRawEditValDialog::ExportToTempFile()
     int nameBytes = WStrToU8(TempFile + tlen, MAX_PATH - tlen, KeyName, len);
     TempFile[tlen + (nameBytes > 0 ? nameBytes : 0)] = 0;
     ReplaceUnsafeCharacters(TempFile + tlen);
+    // 545: the external editor would read 'value.' as 'value' - a file that is not there, and the edit was lost
+    char* last = TempFile + strlen(TempFile) - 1;
+    if (*last == '.' || *last == ' ')
+        *last = '_';
 
     // create/open the temp file (local disk: W file API)
     WCHAR* tempFileW = SplU8ToWExtAlloc(TempFile);
@@ -815,7 +819,7 @@ BOOL CRawEditValDialog::ExportToTempFile()
     }
 
     DWORD written;
-    BOOL b = WriteFile(file, Data, Size, &written, NULL) || written != Size;
+    BOOL b = WriteFile(file, Data, Size, &written, NULL) && written == Size; // 545: a failed write passed as done
 
     CloseHandle(file);
 
@@ -861,7 +865,7 @@ BOOL CRawEditValDialog::ImportFromTempFile()
     }
 
     DWORD read;
-    BOOL b = ReadFile(file, newData, size.LoDWord, &read, NULL) || read != size.LoDWord;
+    BOOL b = ReadFile(file, newData, size.LoDWord, &read, NULL) && read == size.LoDWord; // 545: as in ExportToTempFile
 
     CloseHandle(file);
 
@@ -873,7 +877,10 @@ BOOL CRawEditValDialog::ImportFromTempFile()
         Size = Allocated = size.LoDWord;
     }
     else
+    {
         Error(IDS_READTEMP);
+        free(newData);
+    }
 
     return b;
 }

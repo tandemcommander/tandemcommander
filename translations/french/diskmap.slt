@@ -77,3 +77,7 @@ COMMENT,"Version française"
 78,1,"octet"
 79,1,"octets"
 
+[STRINGTABLE 3]
+80,1,"Aucune commande Windows pour ce nom"
+81,1,"Windows et d’autres programmes lisent le nom de cet élément comme un autre nom ; un autre élément pourrait donc être ouvert :\n\n%s\n\nRien n’a été effectué. Renommez d’abord l’élément."
+

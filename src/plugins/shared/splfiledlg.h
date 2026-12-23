@@ -294,7 +294,10 @@ inline WCHAR* ResolveNetHoodFolderW(const WCHAR* path, BOOL* refused = NULL)
         *refused = FALSE;
     if (path == NULL || path[0] == 0 || path[0] == L'\\' || path[1] != L':')
         return NULL; // UNC (or not a drive path) - cannot be NetHood
+    if (SalPathWin32AltersW(path)) // 545: Windows would read the files of another folder
+        return NULL;
     WCHAR root[4] = {path[0], L':', L'\\', 0};
+    // plain path: the root of a drive
     if (GetDriveTypeW(root) != DRIVE_FIXED)
         return NULL;
     size_t len = wcslen(path);
@@ -307,6 +310,7 @@ inline WCHAR* ResolveNetHoodFolderW(const WCHAR* path, BOOL* refused = NULL)
         name[dirLen++] = L'\\';
     wcscpy(name + dirLen, L"desktop.ini");
     BOOL tryTarget = FALSE;
+    // plain path: a folder Windows reads as another one was left out above
     HANDLE hFile = CreateFileW(name, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, NULL, OPEN_EXISTING,
                                FILE_FLAG_SEQUENTIAL_SCAN, NULL);
     if (hFile != INVALID_HANDLE_VALUE)
@@ -324,6 +328,7 @@ inline WCHAR* ResolveNetHoodFolderW(const WCHAR* path, BOOL* refused = NULL)
     if (tryTarget)
     {
         wcscpy(name + dirLen, L"target.lnk");
+        // plain path: a folder Windows reads as another one was left out above
         DWORD attrs = GetFileAttributesW(name);
         if (attrs != INVALID_FILE_ATTRIBUTES && (attrs & FILE_ATTRIBUTE_DIRECTORY) == 0)
         {
@@ -379,7 +384,12 @@ inline BOOL SplGetFileNameU8(OPENFILENAMEA* ofn, BOOL save)
     file[0] = 0;
     if (ofn->lpstrFile[0] != 0 && SplU8ToW(ofn->lpstrFile, file, fileUnits) == 0)
         file[0] = 0; // not UTF-8 (or too long): start without a name rather than with a wrong one
-    WCHAR* initDir = ofn->lpstrInitialDir != NULL ? SplU8ToWAlloc(ofn->lpstrInitialDir) : NULL;
+    // 545: the dialog reads 'dir.' as 'dir' - such a folder or name is not offered at all
+    if (SalPathWin32AltersW(file) || SalRelPathWin32AltersW(file, file + wcslen(file)))
+        file[0] = 0;
+    WCHAR* initDir = ofn->lpstrInitialDir != NULL && !SalPathWin32Alters(ofn->lpstrInitialDir)
+                         ? SplU8ToWAlloc(ofn->lpstrInitialDir)
+                         : NULL;
     WCHAR* filter = SplFileDlgDetail::CodePageListToWAlloc(ofn->lpstrFilter);
     WCHAR* title = SplFileDlgDetail::CodePageToWAlloc(ofn->lpstrTitle);
     WCHAR* defExt = SplFileDlgDetail::CodePageToWAlloc(ofn->lpstrDefExt);

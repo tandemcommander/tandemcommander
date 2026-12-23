@@ -7,6 +7,7 @@
 
 #include "precomp.h"
 #include "gcconfig.h"
+#include "gcprocess.h" // GcExact
 
 CGcConfig GcConfig;
 SRWLOCK GcConfigLock = SRWLOCK_INIT;
@@ -444,12 +445,12 @@ std::wstring GcRepoDataFolder(const std::string& identity)
     if (!SalamanderGeneral->GetUserDataFolderW(SALUSERDATA_LOCAL, base, _countof(base)))
         return std::wstring();
     std::wstring dir = std::wstring(base) + L"\\Git Client";
-    CreateDirectoryW(dir.c_str(), NULL);
+    CreateDirectoryW(GcExact(dir).c_str(), NULL);
     dir += L"\\repos";
-    CreateDirectoryW(dir.c_str(), NULL);
+    CreateDirectoryW(GcExact(dir).c_str(), NULL);
     dir += L"\\" + GcW(identity);
-    CreateDirectoryW(dir.c_str(), NULL);
-    DWORD a = GetFileAttributesW(dir.c_str());
+    CreateDirectoryW(GcExact(dir).c_str(), NULL);
+    DWORD a = GetFileAttributesW(GcExact(dir).c_str());
     if (a == INVALID_FILE_ATTRIBUTES || (a & FILE_ATTRIBUTE_DIRECTORY) == 0)
         return std::wstring();
     return dir;

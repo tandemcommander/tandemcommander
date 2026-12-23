@@ -22,6 +22,7 @@ GetSH32DirIcon()
         systemDir[0] = 0;
     __try
     {
+        // plain path: the system folder
         SHGetFileInfoW(systemDir, 0, &shi, sizeof(shi),
                        SHGFI_SMALLICON |
                            SHGFI_ICON | /*SHGFI_SYSICONINDEX |*/

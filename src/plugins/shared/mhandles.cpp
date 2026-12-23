@@ -1006,6 +1006,7 @@ C__Handles::CreateFile(LPCTSTR lpFileName, DWORD dwDesiredAccess,
                        DWORD dwCreationDisposition, DWORD dwFlagsAndAttributes,
                        HANDLE hTemplateFile)
 {
+    // plain path: given on as it came; the check judges the HANDLES() call
 #pragma warning(suppress : 4995) // code-page call: the Debug handle tracker's twin of the code-page function; every caller in a plug-in is refused at its own line
     HANDLE ret = ::CreateFile(lpFileName, dwDesiredAccess, dwShareMode,
                               lpSecurityAttributes, dwCreationDisposition,
@@ -1659,6 +1660,7 @@ BOOL C__Handles::CreateProcess(LPCTSTR lpApplicationName, LPTSTR lpCommandLine,
                                LPSTARTUPINFO lpStartupInfo,
                                LPPROCESS_INFORMATION lpProcessInformation)
 {
+    // plain path: given on as it came; the check judges the HANDLES() call
 #pragma warning(suppress : 4995) // code-page call: the Debug handle tracker's twin of the code-page function; every caller in a plug-in is refused at its own line
     BOOL ret = ::CreateProcess(lpApplicationName, lpCommandLine,
                                lpProcessAttributes, lpThreadAttributes,
@@ -2083,6 +2085,7 @@ HANDLE
 #pragma warning(suppress : 4995) // code-page call: the Debug handle tracker's twin of the code-page function; every caller in a plug-in is refused at its own line
 C__Handles::FindFirstFile(LPCTSTR lpFileName, LPWIN32_FIND_DATA lpFindFileData)
 {
+    // plain path: given on as it came; the check judges the HANDLES() call
 #pragma warning(suppress : 4995) // code-page call: the Debug handle tracker's twin of the code-page function; every caller in a plug-in is refused at its own line
     HANDLE ret = ::FindFirstFile(lpFileName, lpFindFileData);
     CheckCreate(ret != INVALID_HANDLE_VALUE, __htFindFile, __hoFindFirstFile,
@@ -2093,6 +2096,7 @@ C__Handles::FindFirstFile(LPCTSTR lpFileName, LPWIN32_FIND_DATA lpFindFileData)
 HANDLE
 C__Handles::FindFirstFileW(LPCWSTR lpFileName, LPWIN32_FIND_DATAW lpFindFileData)
 { // W variant (plugin interface 104); the tracker's diagnostic text stays narrow
+    // plain path: given on as it came; the check judges the HANDLES() call
     HANDLE ret = ::FindFirstFileW(lpFileName, lpFindFileData);
     CheckCreate(ret != INVALID_HANDLE_VALUE, __htFindFile, __hoFindFirstFile,
                 ret, GetLastError(), TRUE, NULL);
@@ -2106,6 +2110,7 @@ C__Handles::CreateFileW(LPCWSTR lpFileName, DWORD dwDesiredAccess,
                         DWORD dwCreationDisposition, DWORD dwFlagsAndAttributes,
                         HANDLE hTemplateFile)
 { // W variant (plugin interface 104); the tracker's diagnostic text stays narrow
+    // plain path: given on as it came; the check judges the HANDLES() call
     HANDLE ret = ::CreateFileW(lpFileName, dwDesiredAccess, dwShareMode,
                                lpSecurityAttributes, dwCreationDisposition,
                                dwFlagsAndAttributes, hTemplateFile);
@@ -2158,6 +2163,7 @@ HINSTANCE
 #pragma warning(suppress : 4995) // code-page call: the Debug handle tracker's twin of the code-page function; every caller in a plug-in is refused at its own line
 C__Handles::LoadLibrary(LPCTSTR lpLibFileName)
 {
+    // plain path: given on as it came; the check judges the HANDLES() call
 #pragma warning(suppress : 4995) // code-page call: the Debug handle tracker's twin of the code-page function; every caller in a plug-in is refused at its own line
     HINSTANCE ret = ::LoadLibrary(lpLibFileName);
     CheckCreate(ret != NULL, __htLibrary, __hoLoadLibrary, ret, GetLastError(), TRUE, lpLibFileName);
@@ -2168,6 +2174,7 @@ HINSTANCE
 #pragma warning(suppress : 4995) // code-page call: the Debug handle tracker's twin of the code-page function; every caller in a plug-in is refused at its own line
 C__Handles::LoadLibraryEx(LPCTSTR lpLibFileName, HANDLE hFile, DWORD dwFlags)
 {
+    // plain path: given on as it came; the check judges the HANDLES() call
 #pragma warning(suppress : 4995) // code-page call: the Debug handle tracker's twin of the code-page function; every caller in a plug-in is refused at its own line
     HINSTANCE ret = ::LoadLibraryEx(lpLibFileName, hFile, dwFlags);
     CheckCreate(ret != NULL, __htLibrary, __hoLoadLibraryEx, ret, GetLastError(), TRUE, lpLibFileName);
@@ -2178,6 +2185,7 @@ C__Handles::LoadLibraryEx(LPCTSTR lpLibFileName, HANDLE hFile, DWORD dwFlags)
 HINSTANCE
 C__Handles::LoadLibraryW(LPCWSTR lpLibFileName)
 {
+    // plain path: given on as it came; the check judges the HANDLES() call
     HINSTANCE ret = ::LoadLibraryW(lpLibFileName);
     CheckCreate(ret != NULL, __htLibrary, __hoLoadLibrary, ret, GetLastError(), TRUE);
     return ret;
@@ -2186,6 +2194,7 @@ C__Handles::LoadLibraryW(LPCWSTR lpLibFileName)
 HINSTANCE
 C__Handles::LoadLibraryExW(LPCWSTR lpLibFileName, HANDLE hFile, DWORD dwFlags)
 {
+    // plain path: given on as it came; the check judges the HANDLES() call
     HINSTANCE ret = ::LoadLibraryExW(lpLibFileName, hFile, dwFlags);
     CheckCreate(ret != NULL, __htLibrary, __hoLoadLibraryEx, ret, GetLastError(), TRUE);
     return ret;
@@ -2281,6 +2290,7 @@ HANDLE
 C__Handles::FindFirstChangeNotification(LPCTSTR lpPathName, BOOL bWatchSubtree,
                                         DWORD dwNotifyFilter)
 {
+    // plain path: given on as it came; the check judges the HANDLES() call
 #pragma warning(suppress : 4995) // code-page call: the Debug handle tracker's twin of the code-page function; every caller in a plug-in is refused at its own line
     HANDLE ret = ::FindFirstChangeNotification(lpPathName, bWatchSubtree,
                                                dwNotifyFilter);

@@ -437,6 +437,7 @@ CPluginFSInterface::OpenActiveFolder(const char* fsName, HWND parent)
     se.hwnd = parent;
     se.nShow = SW_SHOWNORMAL;
     se.lpIDList = CurrentPIDL;
+    // plain path: the folder is given by its ID list, not by a path
     ShellExecuteExW(&se);
 }
 

@@ -29,10 +29,12 @@ DWORD SalGetFileAttributes(const char* fileName)
         memcpy(fileNameCopy, fileName, fileNameLen);
         fileNameCopy[fileNameLen] = '\\';
         fileNameCopy[fileNameLen + 1] = 0;
+        // plain path: code that is not built (ENABLE_SH_MENU_EXT)
         return GetFileAttributes(fileNameCopy);
     }
     else // a regular path, nothing to solve, just call the Windows GetFileAttributes
     {
+        // plain path: code that is not built (ENABLE_SH_MENU_EXT)
         return GetFileAttributes(fileName);
     }
 }

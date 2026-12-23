@@ -271,6 +271,7 @@ struct COperationCtx
         // read through links, like the write that would follow; a file that cannot be opened
         // gives its metadata only - no ids, so the paths decide
         CSalFileIdentity id;
+        // plain path: the callers give CLocalWidePath, the exact form
         if (!SalGetFileIdentityW(wpath, FALSE, &id))
             return TRUE;
         for (CWrittenFile* w = Written; w != NULL; w = w->Next)
@@ -1654,6 +1655,7 @@ static CXferResult UploadFinishMove(COperationCtx* ctx, const wchar_t* wlocal, c
     // what ended the session). The source stays; UploadOneFile says why.
     if (res == xrOk && move && ctx->SessionLost())
         res = xrFailed;
+    // plain path: the callers give CLocalWidePath, the exact form
     if (res == xrOk && move && !DeleteFileW(wlocal))
     {
         // uploaded, but the source stays (and so does its folder); said once per operation

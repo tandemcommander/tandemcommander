@@ -28,6 +28,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <wchar.h>
+#include "salexactpath.h" // 545
 
 namespace SalFolderPickDetail
 {
@@ -194,9 +195,13 @@ inline IShellItem* StartItem(const WCHAR* startDir)
     {
         do
         {
+            if (SalPathWin32AltersW(folder)) // 545: the shell would open another folder; its parent is right
+                continue;
+            // plain path: a folder Windows reads as another one was left out above
             DWORD attrs = GetFileAttributesW(folder);
             if (attrs != INVALID_FILE_ATTRIBUTES && (attrs & FILE_ATTRIBUTE_DIRECTORY) != 0)
             {
+                // plain path: a folder Windows reads as another one was left out above
                 if (SUCCEEDED(SHCreateItemFromParsingName(folder, NULL, IID_PPV_ARGS(&item))))
                     break;
                 item = NULL;

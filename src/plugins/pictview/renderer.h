@@ -299,6 +299,10 @@ protected:
 
     void OnDelete(BOOL toRecycle);
     void OnCopyTo();
+    void SetDeletedTitle();
+    void DeleteExactFile(BOOL toRecycle);      // feature 545: a file the shell cannot be given
+    void CopyExactFile(const char* dstNameU8); // feature 545: the same for Copy To
+    void ShowFileOpError(DWORD err, const char* pathU8, int captionID);
 
     BOOL RenameFileInternal(LPCTSTR oldPath, LPCTSTR oldName, TCHAR (&newName)[3 * MAX_PATH], BOOL* tryAgain);
 

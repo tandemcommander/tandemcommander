@@ -159,6 +159,7 @@ struct CGcResult
     bool Started = false;
     DWORD StartError = 0;
     int StartTextId = 0; // 458 review round 4 (V3-1): why it was not started, in the plug-in's words (0 = StartError's text)
+    std::wstring StartText; // 545: the same with the name it is about (an altered name)
     DWORD Exit = (DWORD)-1;
     bool Cancelled = false;
     bool TimedOut = false; // 458 (R7-1): ended at the run's LimitMs
@@ -182,6 +183,21 @@ struct CGcResult
     // Git's message for the error panel: stderr (redacted), else stdout, else the start error
     std::wstring Message() const;
 };
+
+// 545: the \\?\ form of a full path (salexactpath.h) - a file function of Windows then takes a name ending
+// with a dot or a space as it is written, and a path of any length. Never for the shell, for Git or for a
+// working folder: ask SalPathWin32AltersW there and say GcAlteredText
+std::wstring GcExact(const std::wstring& path);
+// 545: creates the folder and those above it under exactly these names (SHCreateDirectoryExW does not take the
+// exact form); true = the folder is there
+bool GcCreateFolders(const std::wstring& path);
+// the system's text of an error code
+std::wstring GcWinErrorText(DWORD code);
+// 545: "Windows and other programs read the name of this item as a different name ... Nothing was done"
+std::wstring GcAlteredText(const std::wstring& name);
+// 545: the folder or the name because of which the run would work with another item ("" = none); a run that
+// takes all untracked files is judged only when it starts (GcRun)
+std::wstring GcRunAlteredName(const CGcRun& run);
 
 // runs git with the detected executable; any thread (not the UI thread for long commands)
 CGcResult GcRun(const CGcRun& run);

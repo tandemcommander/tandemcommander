@@ -139,7 +139,7 @@ static bool GcTestAsyncFault()
     DWORD fn = GetEnvironmentVariableW(L"GC458_FAILASYNCFILE", f, MAX_PATH);
     if (fn == 0 || fn >= MAX_PATH)
         return false;
-    HANDLE h = CreateFileW(f, GENERIC_READ | GENERIC_WRITE, 0, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
+    HANDLE h = CreateFileW(GcExact(f).c_str(), GENERIC_READ | GENERIC_WRITE, 0, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
     if (h == INVALID_HANDLE_VALUE)
         return false;
     char buf[16] = {0};
@@ -993,7 +993,7 @@ bool CGcFrame::CreateFrame(const std::vector<std::wstring>& openPaths)
                 SessionActive = t; // (kept while no tab is chosen - SaveOpenTabs)
             if (mentioned)
                 MentionedRestores.push_back(t); // (review 462 #1: its own route keeps its saved place)
-            if (!mentioned && GetFileAttributesW(t.c_str()) != INVALID_FILE_ATTRIBUTES)
+            if (!mentioned && GetFileAttributesW(GcExact(t).c_str()) != INVALID_FILE_ATTRIBUTES)
             {
                 PendingRestores.push_back(t); // 459: kept in the saved list until its restore ends
                 if (!ownFolder && (WantActive.empty() || (int)i == cfg.OpenTabsActive))

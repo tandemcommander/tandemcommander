@@ -315,6 +315,7 @@ public:
     {
         WrittenPaths.insert(PathKey(path));
         CSalFileIdentity id;
+        // plain path: the callers give LongW, the exact form
         if (SalGetFileIdentityW(path.c_str(), FALSE, &id))
         {
             std::vector<std::string> keys;
@@ -332,6 +333,7 @@ public:
         if (WrittenPaths.count(PathKey(path)) != 0)
             return true;
         CSalFileIdentity id;
+        // plain path: the callers give LongW, the exact form
         if (!SalGetFileIdentityW(path.c_str(), FALSE, &id))
             return true;
         std::vector<std::string> keys;

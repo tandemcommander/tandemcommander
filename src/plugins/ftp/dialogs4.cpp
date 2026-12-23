@@ -512,8 +512,7 @@ CSrvTypeTestParserDlg::CSrvTypeTestParserDlg(HWND parent, CFTPParser* parser,
             iconsDLL = HANDLES(LoadLibraryExW(L"imageres.dll", NULL, LOAD_LIBRARY_AS_DATAFILE));
         else
         {
-            const WCHAR* Shell32DLLName = L"shell32.dll";
-            iconsDLL = HANDLES(LoadLibraryExW(Shell32DLLName, NULL, LOAD_LIBRARY_AS_DATAFILE));
+            iconsDLL = HANDLES(LoadLibraryExW(L"shell32.dll", NULL, LOAD_LIBRARY_AS_DATAFILE));
         }
 
         BOOL err = FALSE;

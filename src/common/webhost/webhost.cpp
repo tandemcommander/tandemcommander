@@ -249,6 +249,7 @@ static void HostProbeSeam(const std::string& line)
     DWORD n = GetEnvironmentVariableW(L"TC_WEBHOST_PROBE_LOG", path, _countof(path));
     if (n == 0 || n >= _countof(path)) // unset, or longer than the buffer: never a cut path
         return;
+    // plain path: the log of a test in a debug build
     HANDLE h = CreateFileW(path, FILE_APPEND_DATA, FILE_SHARE_READ | FILE_SHARE_WRITE, NULL, OPEN_ALWAYS,
                            FILE_ATTRIBUTE_NORMAL, NULL);
     if (h == INVALID_HANDLE_VALUE)
@@ -774,6 +775,7 @@ bool CTcWebHost::Create(HWND parent, const std::wstring& userDataFolder,
     // feature 424: the browser takes this thread's DPI mode at this call - per-monitor v2,
     // as the keeper's (webkeeper.cpp); a viewer thread is per-monitor already
     CTcWebPerMonitorDpiScope dpiScope;
+    // plain path: the program's own data folder (TcWebUserDataFolder)
     HRESULT hr = CreateCoreWebView2EnvironmentWithOptions(
         NULL, userDataFolder.empty() ? NULL : userDataFolder.c_str(), options.Get(),
         Callback<ICoreWebView2CreateCoreWebView2EnvironmentCompletedHandler>(

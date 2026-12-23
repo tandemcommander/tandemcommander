@@ -88,6 +88,7 @@ LRESULT CALLBACK LinkControlProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lPa
         WCHAR* link = SalWindowTextWAlloc(hWnd, &units);
         if (link != NULL)
         {
+            // plain path: the web address of the self-extractor text
             ShellExecuteW(hWnd, L"open", link, NULL, NULL, SW_SHOWNORMAL);
             SalWindowTextWFree(link, units);
         }

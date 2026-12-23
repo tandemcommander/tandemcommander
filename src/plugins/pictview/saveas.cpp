@@ -703,7 +703,10 @@ static BOOL SaveAsDialogU8(OPENFILENAME* ofn)
         return FALSE;
     if (SplU8ToW(ofn->lpstrFile, file, fileUnits) == 0)
         file[0] = 0;
-    WCHAR* initDir = ofn->lpstrInitialDir != NULL && ofn->lpstrInitialDir[0] != 0 ? SplU8ToWAlloc(ofn->lpstrInitialDir) : NULL;
+    // feature 545: the dialog reads a folder "dir." as "dir" and would save into that other one: no initial folder then
+    WCHAR* initDir = ofn->lpstrInitialDir != NULL && ofn->lpstrInitialDir[0] != 0 && !SalPathWin32Alters(ofn->lpstrInitialDir)
+                         ? SplU8ToWAlloc(ofn->lpstrInitialDir)
+                         : NULL;
     WCHAR* filter = SplFileDlgDetail::CodePageListToWAlloc(ofn->lpstrFilter);
     WCHAR* defExt = SplFileDlgDetail::CodePageToWAlloc(ofn->lpstrDefExt);
     WCHAR* title = SplFileDlgDetail::CodePageToWAlloc(ofn->lpstrTitle);
@@ -1167,6 +1170,7 @@ BOOL CRendererWindow::IsShownFile(const WCHAR* wPath)
     if (!same)
     {
         CSalFileIdentity a, b;
+        // plain path: the callers give the \\?\ form (exact)
         if (SalGetFileIdentityW(wShown, FALSE, &a) && SalGetFileIdentityW(wPath, FALSE, &b))
         {
             int m = SalFileIdMatch(a, b);
@@ -1259,6 +1263,7 @@ int CRendererWindow::EncodeReplaceSafe(const WCHAR* wTarget, CWicEncodeParams* e
     WCHAR* wTemp = NULL;
     HANDLE hTemp = INVALID_HANDLE_VALUE;
     DWORD err = 0;
+    // plain path: the callers give the \\?\ form (exact)
     if (!SalCreateTempNextToW(wTarget, L"pv", &wTemp, &hTemp, &err))
     {
         // no file can be created in the target's folder (no write access, ...): nothing touched
@@ -1305,6 +1310,7 @@ int CRendererWindow::EncodeReplaceSafe(const WCHAR* wTarget, CWicEncodeParams* e
         if (targetExists)
             ReleaseShownFile(wTarget, TRUE, &rel);
         BOOL replaced = FALSE;
+        // plain path: the callers give the \\?\ form (exact)
         switch (SalReplaceWithTempW(wTarget, wTemp, targetExists, clearReadOnly, &err))
         {
         case srrDone:

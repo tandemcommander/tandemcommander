@@ -21,6 +21,8 @@
 #include <cstdlib>
 #include <cmath>
 
+#include "salexactpath.h" // 545: the names Windows reads as other ones
+
 //*****************************************************************************
 //
 // start folder (research D5)
@@ -1840,4 +1842,170 @@ inline bool SalGitEnvSshHintDropped(const std::string& name, bool toolRun)
 inline bool SalGitLiteralPathspecsFor(const std::vector<std::string>& args)
 {
     return !(args.size() == 2 && args[0] == "lfs" && (args[1] == "checkout" || args[1] == "pull"));
+}
+
+// ---------------------------------------------------------------------------
+// 545: Git gets names, never the \\?\ form of a path, and opens them as Windows reads them: `git clean -f --
+// twin.` deletes "twin", `git add twin.` with core.protectNTFS switched off stores its content, a run in the
+// folder "rep." works in "rep" (measured, specs/545-plugin-exact-names/fix-log.md). A run that would do so is
+// not started.
+
+// a name Git listed (UTF-8, '/' or '\' between the components, a '/' at the end = a folder) has a component
+// Windows reads as another name or as a device; "." and ".." are steps, not names
+inline bool SalGitNameAltered(const std::string& rel)
+{
+    size_t s = 0;
+    while (s < rel.size())
+    {
+        size_t e = rel.find_first_of("/\\", s);
+        if (e == std::string::npos)
+            e = rel.size();
+        size_t n = e - s;
+        bool step = (n == 1 && rel[s] == '.') || (n == 2 && rel[s] == '.' && rel[s + 1] == '.');
+        if (!step && SalComponentWin32Alters(rel.data() + s, rel.data() + e))
+            return true;
+        s = e + 1;
+    }
+    return false;
+}
+
+// the first such name in a NUL-separated listing of Git (ls-files -z), "" = none
+inline std::string SalGitFirstAltered(const std::string& listZ)
+{
+    size_t s = 0;
+    while (s < listZ.size())
+    {
+        size_t e = listZ.find('\0', s);
+        if (e == std::string::npos)
+            e = listZ.size();
+        std::string name = listZ.substr(s, e - s);
+        if (SalGitNameAltered(name))
+            return name;
+        s = e + 1;
+    }
+    return std::string();
+}
+
+// the run takes every untracked file of the work tree by itself (Git lists and opens the names): it is started
+// only when no untracked file has such a name
+inline bool SalGitRunSweepsUntracked(const std::vector<std::string>& args)
+{
+    if (args.empty())
+        return false;
+    auto has = [&args](const char* a, const char* b)
+    {
+        for (size_t i = 1; i < args.size() && args[i] != "--"; i++)
+            if (args[i] == a || args[i] == b)
+                return true;
+        return false;
+    };
+    if (args[0] == "add")
+        return has("-A", "--all");
+    if (args[0] == "stash")
+        return has("-u", "--include-untracked") || has("-a", "--all");
+    return args[0] == "clean";
+}
+
+// the first name of a run that Git would open, write or remove in the work tree through a name Windows reads
+// as another one; "" = the run may start. 'args' = the command and its arguments, 'input' = its stdin. A
+// command that only reads or changes the index or the history takes any name (unstage, stop tracking, show).
+inline std::string SalGitAlteredNameOf(const std::vector<std::string>& args, const std::string& input)
+{
+    if (args.empty())
+        return std::string();
+    const std::string& cmd = args[0];
+    size_t dd = 1;
+    while (dd < args.size() && args[dd] != "--")
+        dd++;
+    auto has = [&args, dd](const char* a)
+    {
+        for (size_t i = 1; i < dd; i++)
+            if (args[i] == a)
+                return true;
+        return false;
+    };
+    if (cmd == "apply")
+    {
+        if (has("--cached"))
+            return std::string();
+        // the names of the patch: "--- a/name", "+++ b/name" before the first hunk of each file
+        bool header = true;
+        size_t s = 0;
+        while (s < input.size())
+        {
+            size_t e = input.find('\n', s);
+            if (e == std::string::npos)
+                e = input.size();
+            std::string l = input.substr(s, e - s);
+            s = e + 1;
+            if (l.compare(0, 2, "@@") == 0)
+                header = false;
+            else if (l.compare(0, 5, "diff ") == 0)
+                header = true;
+            else if (header && (l.compare(0, 4, "--- ") == 0 || l.compare(0, 4, "+++ ") == 0))
+            {
+                std::string n = l.substr(4);
+                while (!n.empty() && (n.back() == '\r' || n.back() == '\t'))
+                    n.pop_back();
+                if (n.size() >= 2 && n[0] == '"' && n.back() == '"')
+                    n = n.substr(1, n.size() - 2);
+                if (n == "/dev/null")
+                    continue;
+                size_t slash = n.find('/');
+                n = slash == std::string::npos ? n : n.substr(slash + 1);
+                if (SalGitNameAltered(n))
+                    return n;
+            }
+        }
+        return std::string();
+    }
+    if (cmd == "clone")
+        return args.size() > 1 && SalGitNameAltered(args.back()) ? args.back() : std::string(); // (the target folder)
+    bool touches = false;
+    if (cmd == "add" || cmd == "checkout" || cmd == "clean" || cmd == "stash" || cmd == "mergetool" || cmd == "hash-object" ||
+        cmd == "mv")
+        touches = true;
+    else if (cmd == "rm")
+        touches = !has("--cached");
+    else if (cmd == "restore")
+        touches = has("--worktree") || has("-W") || !(has("--staged") || has("-S"));
+    else if (cmd == "diff")
+    {
+        // two revisions, or the index with one: the work tree is not read
+        size_t revs = 0;
+        for (size_t i = 1; i < dd; i++)
+            if (!args[i].empty() && args[i][0] != '-')
+                revs++;
+        touches = has("--no-index") || (!has("--cached") && !has("--staged") && revs < 2);
+    }
+    else if (cmd == "lfs" && args.size() > 1 && args[1] == "track")
+    {
+        // (Git LFS changes the time of the files the pattern names)
+        for (size_t i = 2; i + 1 < args.size(); i++)
+            if (args[i] == "--filename" && SalGitNameAltered(args[i + 1]))
+                return args[i + 1];
+        return std::string();
+    }
+    if (!touches)
+        return std::string();
+    for (size_t i = dd + 1; i < args.size(); i++)
+        if (args[i] != "/dev/null" && SalGitNameAltered(args[i]))
+            return args[i];
+    if (has("--pathspec-from-file=-"))
+        return SalGitFirstAltered(input);
+    if (has("--stdin-paths"))
+    {
+        size_t s = 0;
+        while (s < input.size())
+        {
+            size_t e = input.find('\n', s);
+            if (e == std::string::npos)
+                e = input.size();
+            std::string n = input.substr(s, e - s);
+            if (SalGitNameAltered(n))
+                return n;
+            s = e + 1;
+        }
+    }
+    return std::string();
 }

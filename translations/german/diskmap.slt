@@ -77,3 +77,7 @@ COMMENT,"Deutsche Version"
 78,1,"Byte"
 79,1,"Bytes"
 
+[STRINGTABLE 3]
+80,1,"Keine Windows-Befehle für diesen Namen"
+81,1,"Windows und andere Programme lesen den Namen dieses Elements als einen anderen Namen, daher könnte ein anderes Element geöffnet werden:\n\n%s\n\nEs wurde nichts ausgeführt. Benennen Sie das Element zuerst um."
+

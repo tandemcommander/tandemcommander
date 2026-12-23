@@ -1335,7 +1335,7 @@ void WINAPI CPluginFSInterface::ViewFile(const char* fsName, HWND parent,
         // download into the cache path
         // feature 131: (WTF-8 like the core's names) a failed conversion is an empty path;
         // CreateFileW then fails and FreeFileNameInCache below still runs
-        WCHAR* wpath = SplU8ToWAlloc(cacheName); // feature 528
+        WCHAR* wpath = SplU8ToWExtAlloc(cacheName); // feature 528; 545: exactly the name the viewer opens
         HANDLE lf = CreateFileW(wpath != NULL ? wpath : L"", GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
         DWORD openErr = GetLastError();
         free(wpath);

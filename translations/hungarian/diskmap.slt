@@ -77,3 +77,7 @@ COMMENT,"Magyar változat"
 78,1,"bájt"
 79,1,"bájt"
 
+[STRINGTABLE 3]
+80,1,"Ehhez a névhez nincs Windows-parancs"
+81,1,"A Windows és más programok ennek az elemnek a nevét más névként olvassák, ezért egy másik elem nyílhatna meg:\n\n%s\n\nNem történt semmi. Először nevezze át az elemet."
+

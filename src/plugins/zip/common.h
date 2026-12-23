@@ -7,6 +7,7 @@
 #include "spl_com.h"
 #include "spl_crypt.h"
 #include "spl_bzip2.h"
+#include "../../common/salexactpath.h" // feature 545: names Windows reads as other ones
 #include "splunicode.h"
 #include "splloadstru8.h" // feature 130: SplLoadStrU8, SplLegacyToU8
 
@@ -35,6 +36,7 @@ BOOL RemoveDirectoryU8(const char* path);
 BOOL SetCurrentDirectoryU8(const char* path);
 HANDLE FindFirstFileU8(const char* path, WIN32_FIND_DATAW* data);
 HINSTANCE LoadLibraryExU8(const char* fileName, DWORD flags);
+UINT ExtractIconExU8(const char* fileName, int index, HICON* iconLarge, HICON* iconSmall); // 545
 // module file name in UTF-8 (the plugin's own directory)
 DWORD GetModuleFileNameU8(HMODULE module, char* buf, DWORD bufSize);
 // UTF-16 name from WIN32_FIND_DATAW converted to UTF-8; returns FALSE on failure

@@ -77,3 +77,7 @@ COMMENT,"Česká verze"
 78,1,"bajt"
 79,1,"bajtů"
 
+[STRINGTABLE 3]
+80,1,"Pro tento název neexistují žádné příkazy systému Windows"
+81,1,"Systém Windows a jiné programy čtou název této položky jako jiný název, takže by se mohla otevřít jiná položka:\n\n%s\n\nNic nebylo provedeno. Nejprve položku přejmenujte."
+

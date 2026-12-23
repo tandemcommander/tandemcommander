@@ -167,6 +167,7 @@ DllMain(HINSTANCE hInstance, DWORD dwReason, LPVOID lpReserved)
             SECURITY_ATTRIBUTES* saPtr = CreateAccessableSecurityAttributes(&sa, &sd, SYNCHRONIZE /*| MUTEX_MODIFY_STATE*/, &psidEveryone, &paclNewDacl);
 
             GetModuleFileName(g_hmodThisDll, ModuleName, MAX_PATH);
+            // plain path: the log of a test build (SHEXT_LOG_ENABLED)
             LogFile = CreateFile(SHEXT_LOG_FILENAME, GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE,
                                  NULL, OPEN_ALWAYS, 0, NULL);
 

@@ -409,6 +409,7 @@ static void WpLogLine(const WCHAR* log, const WCHAR* a, const WCHAR* b)
     free(line);
     if (u8 == NULL)
         return;
+    // plain path: the dry-run log of the tests (seam of feature 111)
     HANDLE h = CreateFileW(log, FILE_APPEND_DATA, FILE_SHARE_READ, NULL, OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
     if (h != INVALID_HANDLE_VALUE)
     {
@@ -450,6 +451,7 @@ static WCHAR* WpRegRead(HKEY key, const WCHAR* name)
         WCHAR* value = (WCHAR*)malloc(32768 * sizeof(WCHAR));
         if (value == NULL)
             return NULL;
+        // plain path: the program's own settings folder
         GetPrivateProfileStringW(L"Wallpaper", name, L"", value, 32768, ini);
         return value;
     }
@@ -478,8 +480,10 @@ static BOOL WpRegWrite(HKEY key, const WCHAR* name, const WCHAR* value, const WC
     WCHAR ini[1100];
     if (WpIsBackupValue(name) && WpPortableBackupFile(ini, _countof(ini)))
     {
+        // plain path: the program's own settings folder
         if (GetFileAttributesW(ini) == INVALID_FILE_ATTRIBUTES) // UTF-16: the API keeps it UTF-16 then
         {
+            // plain path: the program's own settings folder
             HANDLE h = CreateFileW(ini, GENERIC_WRITE, 0, NULL, CREATE_NEW, FILE_ATTRIBUTE_NORMAL, NULL);
             if (h != INVALID_HANDLE_VALUE)
             {
@@ -489,6 +493,7 @@ static BOOL WpRegWrite(HKEY key, const WCHAR* name, const WCHAR* value, const WC
                 CloseHandle(h);
             }
         }
+        // plain path: the program's own settings folder
         return WritePrivateProfileStringW(L"Wallpaper", name, value, ini);
     }
     return RegSetValueExW(key, name, 0, REG_SZ, (const BYTE*)value, (DWORD)((wcslen(value) + 1) * sizeof(WCHAR))) == ERROR_SUCCESS;
@@ -546,6 +551,7 @@ int CRendererWindow::SaveWallpaperFile(WCHAR** path, DWORD* err)
     else
     {
         swprintf_s(file, len, L"%s\\Tandem Commander", dir);
+        // plain path: the program's own data folder
         CreateDirectoryW(file, NULL); // created on demand, as for the bug reports; an error shows below
     }
     wcscat_s(file, len, L"\\");

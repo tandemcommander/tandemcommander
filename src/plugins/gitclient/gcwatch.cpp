@@ -87,7 +87,7 @@ public:
         std::wstring dir = Dir;
         if (dir.size() > MAX_PATH - 12 && dir.compare(0, 4, L"\\\\?\\") != 0)
             dir = dir.compare(0, 2, L"\\\\") == 0 ? L"\\\\?\\UNC\\" + dir.substr(2) : L"\\\\?\\" + dir;
-        HANDLE h = CreateFileW(dir.c_str(), FILE_LIST_DIRECTORY, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL,
+        HANDLE h = CreateFileW(GcExact(dir).c_str(), FILE_LIST_DIRECTORY, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL,
                                OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OVERLAPPED, NULL);
         if (h == INVALID_HANDLE_VALUE)
             return 0;

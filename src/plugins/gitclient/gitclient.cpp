@@ -257,7 +257,7 @@ static void GcRunMainRequests()
         case gmrShowInPanel:
         {
             // a file: its folder in the active panel and the name focused; a folder: the folder
-            DWORD attr = GetFileAttributesW(r.Path.c_str());
+            DWORD attr = GetFileAttributesW(GcExact(r.Path).c_str());
             int panel = PANEL_SOURCE;
             if (attr != INVALID_FILE_ATTRIBUTES && (attr & FILE_ATTRIBUTE_DIRECTORY) != 0)
                 SalamanderGeneral->ChangePanelPathToDisk(panel, u8.c_str());

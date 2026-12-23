@@ -53,6 +53,7 @@ public:
         BYTE* tbs;
         BOOL val;
 
+        // plain path: the file of a cushion, no caller at present
         fa = CreateFileW(filename, FILE_READ_DATA, FILE_READ_DATA, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
         if (fa == INVALID_HANDLE_VALUE)
         {

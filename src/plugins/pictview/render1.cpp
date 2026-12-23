@@ -6,6 +6,7 @@
 #include <shlobj.h>
 #include "../../common/salsamefile.h" // feature 103: is an existing target the viewed file itself?
 #include "../../common/salnameorder.h" // feature 200: "the same name" by the file system's rule
+#include "../../common/salsafereplace.h" // feature 545: Copy To onto an existing file
 #include "../../common/salmoveback.h"  // feature 281: the move back of an entry moved aside, retried
 
 #include "lib/pvw32dll.h"
@@ -259,7 +260,9 @@ BOOL CRendererWindow::OnFileOpen(LPCTSTR defaultDirectory)
             *s = 0;
         s++;
     }
-    WCHAR* wDefaultDirectory = SplU8ToWAlloc(defaultDirectory); // the name is UTF-8
+    // the name is UTF-8; feature 545: the dialog reads a folder "dir." as "dir" - it would offer the files of that
+    // other folder, so it opens without an initial folder then
+    WCHAR* wDefaultDirectory = defaultDirectory == NULL || SalPathWin32Alters(defaultDirectory) ? NULL : SplU8ToWAlloc(defaultDirectory);
     ofn.lpstrFile = file;
     ofn.nMaxFile = fileSize;
     ofn.nFilterIndex = 1;
@@ -3753,13 +3756,181 @@ static WCHAR* MakeSHFileOpListW(LPCTSTR path)
     return list;
 }
 
+// feature 545: TRUE when the shell must not be given 'path' (UTF-8): it reads "photo.png." and "dir.\\a.png" as
+// "photo.png" and "dir\\a.png" - another file - and it does not take a path of MAX_PATH characters or more. PictView
+// works with such a file itself, through the exact form of its path (SplU8ToWExtAlloc)
+static BOOL ShellCannotTake(const char* path)
+{
+    if (SalPathWin32Alters(path))
+        return TRUE;
+    WCHAR* w = SplU8ToWAlloc(path);
+    BOOL ret = w == NULL || wcslen(w) >= MAX_PATH;
+    free(w);
+    return ret;
+}
+
+// the text 'fmt' (UTF-8, one %s) with 'path' (UTF-8) of any length; free() it, NULL = no memory
+static char* FormatPathAlloc(const char* fmt, const char* path)
+{
+    size_t size = strlen(fmt) + strlen(path) + 1;
+    char* text = (char*)malloc(size);
+    if (text != NULL)
+        _snprintf_s(text, size, _TRUNCATE, fmt, path);
+    return text;
+}
+
+void CRendererWindow::ShowFileOpError(DWORD err, const char* pathU8, int captionID)
+{
+    char errText[1000];
+    SalamanderGeneral->GetErrorText(err, errText, _countof(errText)); // UTF-8
+    size_t size = strlen(errText) + strlen(pathU8) + 3;
+    char* text = (char*)malloc(size);
+    if (text != NULL)
+        sprintf_s(text, size, "%s\n\n%s", errText, pathU8);
+    SalamanderGeneral->SalMessageBox(HWindow, text != NULL ? text : errText, LoadStr(captionID), MB_OK | MB_ICONEXCLAMATION);
+    free(text);
+}
+
+// reports a change in the folder of 'path' (UTF-8, any length)
+static void PostChangeInFolderOf(const char* path)
+{
+    char* changedPath = _strdup(path); // the path may be longer than MAX_PATH
+    if (changedPath != NULL)
+    {
+        SalamanderGeneral->CutDirectory(changedPath);
+        SalamanderGeneral->PostChangeOnPathNotification(changedPath, FALSE);
+        free(changedPath);
+    }
+}
+
+// feature 545: copies the shown file to 'dstNameU8' (a full name) when the shell cannot be given one of the two names
+void CRendererWindow::CopyExactFile(const char* dstNameU8)
+{
+    CALL_STACK_MESSAGE1("CRendererWindow::CopyExactFile()");
+    WCHAR* wSrc = SplU8ToWExtAlloc(FileName);
+    WCHAR* wDst = SplU8ToWExtAlloc(dstNameU8);
+    if (wSrc == NULL || wDst == NULL)
+    {
+        free(wSrc);
+        free(wDst);
+        ShowFileOpError(ERROR_INVALID_NAME, dstNameU8, IDS_ERRORCOPYINGFILE);
+        return;
+    }
+
+    DWORD err = ERROR_SUCCESS;
+    BOOL copied = FALSE;
+    WIN32_FILE_ATTRIBUTE_DATA fad;
+    if (!GetFileAttributesExW(wDst, GetFileExInfoStandard, &fad))
+    {
+        err = GetLastError();
+        if (err == ERROR_FILE_NOT_FOUND) // the usual case: a new file; one that appears meanwhile is not overwritten
+        {
+            HCURSOR hOldCur = SetCursor(LoadCursor(NULL, IDC_WAIT));
+            copied = CopyFileExW(wSrc, wDst, NULL, NULL, NULL, COPY_FILE_FAIL_IF_EXISTS);
+            err = copied ? ERROR_SUCCESS : GetLastError();
+            SetCursor(hOldCur);
+        }
+    }
+    else if (fad.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) // a folder of that name is never replaced
+        err = ERROR_ALREADY_EXISTS;
+    else
+    {
+        CSalFileIdentity a, b;
+        int match = SalGetFileIdentityW(wSrc, FALSE, &a) && SalGetFileIdentityW(wDst, FALSE, &b) ? SalFileIdMatch(a, b) : simUnknown;
+        if (match == simEqual || match == simUnknown && SalNameOrderEqualCI(FileName, -1, dstNameU8, -1))
+        {
+            SalamanderGeneral->SalMessageBox(HWindow, LoadStr(IDS_COPYTO_ITSELF), LoadStr(IDS_ERRORCOPYINGFILE),
+                                             MB_OK | MB_ICONEXCLAMATION);
+            free(wSrc);
+            free(wDst);
+            return;
+        }
+
+        TCHAR iAttr[101] = "", oAttr[101] = "";
+        HANDLE in = CreateFileW(wSrc, 0, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL, OPEN_EXISTING, 0, NULL);
+        if (in != INVALID_HANDLE_VALUE)
+        {
+            GetInfo(iAttr, in);
+            CloseHandle(in);
+        }
+        HANDLE out = CreateFileW(wDst, 0, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL, OPEN_EXISTING, 0, NULL);
+        if (out != INVALID_HANDLE_VALUE)
+        {
+            GetInfo(oAttr, out);
+            CloseHandle(out);
+        }
+        COverwriteDlg dlg(HWindow, dstNameU8, oAttr, FileName, iAttr);
+        if (dlg.Execute() == IDYES)
+        {
+            // the copy is made in full next to the target and only then takes its place (feature 105)
+            WCHAR* wTemp = NULL;
+            HANDLE hTemp = INVALID_HANDLE_VALUE;
+            if (SalCreateTempNextToW(wDst, L"pv", &wTemp, &hTemp, &err))
+            {
+                CloseHandle(hTemp);
+                HCURSOR hOldCur = SetCursor(LoadCursor(NULL, IDC_WAIT));
+                BOOL keepTemp = FALSE;
+                err = ERROR_SUCCESS;
+                if (!CopyFileExW(wSrc, wTemp, NULL, NULL, NULL, 0))
+                    err = GetLastError();
+                else
+                {
+                    SetFileAttributesW(wTemp, FILE_ATTRIBUTE_NORMAL); // the target keeps its attributes
+                    // the windows showing the target let it go for the replace (as Rename and Save As do)
+                    CShownFileRelease rel;
+                    ReleaseShownFile(wDst, FALSE, &rel);
+                    CSalReplaceResult res = SalReplaceWithTempW(wDst, wTemp, TRUE, TRUE, &err);
+                    copied = res == srrDone;
+                    keepTemp = res == srrLeftAtTemp; // the target is gone meanwhile: the copy is never deleted
+                    if (keepTemp)                    // say where it is
+                    {
+                        WCHAR* wTempPlain = SalExactPathPlainWAlloc(wTemp);
+                        char* tempU8 = SplWToU8Alloc(wTempPlain != NULL ? wTempPlain : wTemp);
+                        ShowFileOpError(err, tempU8 != NULL ? tempU8 : dstNameU8, IDS_ERRORCOPYINGFILE);
+                        err = ERROR_SUCCESS; // reported
+                        free(tempU8);
+                        free(wTempPlain);
+                    }
+                    RetakeShownFile(&rel, copied ? sfaReplaced : sfaSame, NULL);
+                }
+                SetCursor(hOldCur);
+                if (!copied && !keepTemp)
+                {
+                    SetFileAttributesW(wTemp, FILE_ATTRIBUTE_NORMAL);
+                    DeleteFileW(wTemp);
+                }
+                free(wTemp);
+            }
+        }
+        else
+            err = ERROR_SUCCESS; // No, Cancel
+    }
+    if (copied)
+        PostChangeInFolderOf(dstNameU8);
+    else if (err != ERROR_SUCCESS)
+        ShowFileOpError(err, dstNameU8, IDS_ERRORCOPYINGFILE);
+    free(wSrc);
+    free(wDst);
+}
+
 void CRendererWindow::OnCopyTo()
 {
     CALL_STACK_MESSAGE1("CRendererWindow::OnCopyTo()");
-    TCHAR dstName[MAX_PATH];
-    CCopyToDlg dlg(HWindow, FileName, dstName);
+    if (FileName == NULL || FileName[0] == '<') // <Clipboard>, <Deleted>, ...: no file
+        return;
+    CSalMaxPathBuffer dstName; // feature 545: of any length (a path over MAX_PATH bytes was cut: another folder)
+    if (dstName.Get() == NULL)
+        return;
+    CCopyToDlg dlg(HWindow, FileName, dstName.Get(), dstName.Size());
     if (dlg.Execute() == IDOK)
     {
+        // feature 545: the shell reads "photo.png." as "photo.png" and would copy (or overwrite) that other file
+        if (ShellCannotTake(FileName) || ShellCannotTake(dstName.Get()))
+        {
+            CopyExactFile(dstName.Get());
+            return;
+        }
+
         // SHFileOperation works with multiple paths which must be NULL-separated
         // Thus extra terminating NULL is needed
         // the names are UTF-8 -> the W variant of the shell API
@@ -3768,7 +3939,7 @@ void CRendererWindow::OnCopyTo()
         if (srcList == NULL)
             return;
 
-        WCHAR* dstList = MakeSHFileOpListW(dstName);
+        WCHAR* dstList = MakeSHFileOpListW(dstName.Get());
         if (dstList == NULL)
         {
             free(srcList);
@@ -3786,23 +3957,80 @@ void CRendererWindow::OnCopyTo()
         fo.lpszProgressTitle = L"";
         // perform the actual deletion - wonderfully simple, unfortunately it occasionally crashes for them ;-)
         CALL_STACK_MESSAGE1("CRendererWindow::OnCopyTo::SHFileOperationW");
-        LPTSTR changedPath = _tcsdup(FileName); // the path may be longer than MAX_PATH
-        if (SHFileOperationW(&fo) == 0 && changedPath != NULL)
-        {
-            // report the change on the path (renamed file)
-            SalamanderGeneral->CutDirectory(changedPath);
-            SalamanderGeneral->PostChangeOnPathNotification(changedPath, FALSE);
-        }
+        // plain path: names Windows reads as other ones went to CopyExactFile above
+        if (SHFileOperationW(&fo) == 0)
+            PostChangeInFolderOf(dstName.Get()); // the file appeared there (before 545 the source's folder was reported)
 
-        free(changedPath);
         free(srcList);
         free(dstList);
+    }
+}
+
+// feature 545: deletes the shown file when the shell cannot be given its name. The Recycle Bin is the shell's, so the
+// file can only be deleted permanently - and only when the user says so ("No" is the default)
+void CRendererWindow::DeleteExactFile(BOOL toRecycle)
+{
+    CALL_STACK_MESSAGE2("CRendererWindow::DeleteExactFile(%d)", toRecycle);
+    char* name = _strdup(FileName);
+    WCHAR* wName = SplU8ToWExtAlloc(FileName);
+    char* question = FormatPathAlloc(LoadStrU8(toRecycle ? IDS_DELETE_NOTRECYCLED : IDS_DELETE_PERMANENTLY), FileName);
+    if (name != NULL && wName != NULL && question != NULL &&
+        SalamanderGeneral->SalMessageBox(HWindow, question, LoadStr(IDS_PLUGINNAME),
+                                         MB_YESNO | MB_DEFBUTTON2 | MB_ICONQUESTION) == IDYES)
+    {
+        CShownFileRelease rel; // feature 111: every viewer window showing the file lets it go
+        ReleaseShownFile(wName, TRUE, &rel);
+        DWORD err = ERROR_SUCCESS;
+        BOOL gone = DeleteFileW(wName);
+        if (!gone)
+        {
+            err = GetLastError();
+            DWORD attr = GetFileAttributesW(wName);
+            if (err == ERROR_ACCESS_DENIED && attr != INVALID_FILE_ATTRIBUTES && (attr & FILE_ATTRIBUTE_READONLY) &&
+                SetFileAttributesW(wName, attr & ~FILE_ATTRIBUTE_READONLY)) // a read-only file: the user agreed above
+            {
+                gone = DeleteFileW(wName);
+                if (!gone)
+                {
+                    err = GetLastError();
+                    SetFileAttributesW(wName, attr);
+                }
+            }
+        }
+        RetakeShownFile(&rel, gone ? sfaGone : sfaSame, NULL);
+        if (gone)
+        {
+            SetDeletedTitle();
+            PostChangeInFolderOf(name);
+        }
+        else
+            ShowFileOpError(err, name, IDS_ERRORDELETINGFILE);
+    }
+    free(name);
+    free(wName);
+    free(question);
+}
+
+void CRendererWindow::SetDeletedTitle()
+{
+    if (_tcscmp(FileName, LoadStr(IDS_DELETED_TITLE)) != 0) // this window had no decoder to let go
+    {
+        SalamanderGeneral->Free(FileName);
+        FileName = SalamanderGeneral->DupStr(LoadStr(IDS_DELETED_TITLE));
+        SetTitle();
     }
 }
 
 void CRendererWindow::OnDelete(BOOL toRecycle)
 {
     CALL_STACK_MESSAGE2("CRendererWindow::OnDelete(%d)", toRecycle);
+    if (FileName == NULL || FileName[0] == '<') // <Clipboard>, <Deleted>, ...: no file
+        return;
+    if (ShellCannotTake(FileName)) // feature 545: the shell would delete "photo.png" for "photo.png."
+    {
+        DeleteExactFile(toRecycle);
+        return;
+    }
 
     // SHFileOperation works with multiple paths which must be NULL-separated
     // Thus extra terminating NULL is needed
@@ -3830,21 +4058,15 @@ void CRendererWindow::OnDelete(BOOL toRecycle)
     LPTSTR changedPath = _tcsdup(FileName); // the path may be longer than MAX_PATH
     // from the return values we cannot tell whether the file was deleted or
     // the user merely pressed Cancel in the confirmation dialog
+    // plain path: names Windows reads as other ones went to DeleteExactFile above
     BOOL gone = SHFileOperationW(&fo) == 0 && !SalamanderGeneral->FileExists(FileName);
     RetakeShownFile(&rel, gone ? sfaGone : sfaSame, NULL);
     free(wShown);
-    if (gone && _tcscmp(FileName, LoadStr(IDS_DELETED_TITLE)) != 0) // this window had no decoder to let go
-    {
-        SalamanderGeneral->Free(FileName);
-        FileName = SalamanderGeneral->DupStr(LoadStr(IDS_DELETED_TITLE));
-        SetTitle();
-    }
+    if (gone)
+        SetDeletedTitle();
     // report the change on the path (renamed file)
     if (changedPath != NULL)
-    {
-        SalamanderGeneral->CutDirectory(changedPath);
-        SalamanderGeneral->PostChangeOnPathNotification(changedPath, FALSE);
-    }
+        PostChangeInFolderOf(changedPath);
 
     free(changedPath);
     free(list);
@@ -3892,23 +4114,27 @@ LRESULT CRendererWindow::OnCommand(WPARAM wParam, LPARAM lParam, BOOL* closingVi
 
         if (!Loading)
         {
-            TCHAR path[MAX_PATH];
-
-            *path = 0;
+            char* path = NULL; // feature 545: of any length (it was cut at MAX_PATH bytes: another folder)
             if (FileName && (*FileName != '<'))
             {
                 // not clipboard, capture, scanned image
                 LPTSTR s = _tcsrchr(FileName, '\\');
                 if (s)
                 {
-                    if (s[-1] == ':')
+                    if (s > FileName && s[-1] == ':')
                     {
                         s++; // root dir -> keep the backslash
                     }
-                    lstrcpyn(path, FileName, (int)min(s - FileName + 1, SizeOf(path)));
+                    path = (char*)malloc(s - FileName + 1);
+                    if (path != NULL)
+                    {
+                        memcpy(path, FileName, s - FileName);
+                        path[s - FileName] = 0;
+                    }
                 }
             }
-            OnFileOpen(path);
+            OnFileOpen(path != NULL ? path : "");
+            free(path);
         }
         CanHideCursor = oldCanHideCursor;
         return 0;

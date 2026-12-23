@@ -119,7 +119,12 @@
 #define IDS_DISKMAP_FORMAT_BYTE1        78 //for "1 byte"
 #define IDS_DISKMAP_FORMAT_BYTEN        79 //for "n bytes"
 
-#define IDS_DISKMAP_LAST                79
+//Names Windows reads as another one (545)
+#define IDS_DISKMAP_SHELL_ALTERED       80
+
+#define IDS_DISKMAP_LAST                80
+
+#define IDS_DISKMAP_ALTEREDNAME         81 // a longer text, not among the strings CZLocalizer keeps
 
 
 #define IDR_CUSHIONDATA_LEGACY          1

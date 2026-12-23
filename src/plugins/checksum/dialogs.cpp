@@ -1075,7 +1075,9 @@ BOOL CCalculateDialog::AskSaveFileName(char* buffer, int bufferSize, const char*
     WCHAR wExt[MAX_PATH];
     if (SplU8ToW(buffer, wFile, SizeOf(wFile)) == 0)
         wFile[0] = 0;
-    WCHAR* wInitDir = SplU8ToWAlloc(SourcePath); // display form, the common dialog does not take "\\?\" paths
+    // display form, the common dialog does not take "\\?\" paths; none for a folder Windows reads as another
+    // one ('dir.' as 'dir'): the dialog would open that other folder (545)
+    WCHAR* wInitDir = SalPathWin32Alters(SourcePath) ? NULL : SplU8ToWAlloc(SourcePath);
 
     memset(&ofn, 0, sizeof(ofn));
     ofn.lStructSize = sizeof(ofn);
@@ -1153,7 +1155,10 @@ BOOL CCalculateDialog::AskSaveFileName(char* buffer, int bufferSize, const char*
             if (wcslen(wFile) + wcslen(wExt) < SizeOf(wFile))
                 wcscat(wFile, wExt);
         }
-        if (GetFileAttributesW(wFile) == INVALID_FILE_ATTRIBUTES)
+        WCHAR* wExact = SalExactPathWAlloc(wFile); // 545: SaveHashes writes exactly this name
+        BOOL isThere = wExact != NULL && GetFileAttributesW(wExact) != INVALID_FILE_ATTRIBUTES;
+        free(wExact);
+        if (!isThere)
             break; // the file does not exist -> no overwrite prompt
         char name[3 * MAX_PATH], text[3 * MAX_PATH + 200];
         if (SplWToU8(wFile, name, SizeOf(name)) == 0)

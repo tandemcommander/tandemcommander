@@ -917,7 +917,10 @@ int ExtractWinThumbnail(LPCTSTR filename, unsigned char** pptr)
     // Get FAT-format time - see comment below
     FileTimeToDosDateTime(&ffd.ftLastWriteTime, &fileDate, &fileTime);
 
-    hr = StgOpenStorage(pwcFile, NULL, STGM_DIRECT | STGM_READ | STGM_SHARE_EXCLUSIVE, NULL, 0, &pIStorage);
+    // feature 545: the exact form - the plain path of a folder "dir." opened the thumbnails of the folder "dir"
+    WCHAR* wThumbsDb = SalExactPathWAlloc(pwcFile);
+    hr = wThumbsDb == NULL ? E_OUTOFMEMORY : StgOpenStorage(wThumbsDb, NULL, STGM_DIRECT | STGM_READ | STGM_SHARE_EXCLUSIVE, NULL, 0, &pIStorage);
+    free(wThumbsDb);
     if (!FAILED(hr))
     {
         hr = pIStorage->OpenStream(L"Catalog", NULL, STGM_READ | STGM_SHARE_EXCLUSIVE,
@@ -1077,6 +1080,7 @@ int ExtractWinThumbnail(LPCTSTR filename, unsigned char** pptr)
         {
             HANDLE hFile;
 
+            // plain path: the exact form of the file with the name of its stream
             hFile = CreateFileW(wStreamName, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, 0, NULL);
             free(wStreamName);
             if (hFile != INVALID_HANDLE_VALUE)

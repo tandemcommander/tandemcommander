@@ -109,6 +109,7 @@ inline BOOL SalCreateTempNextToW(const WCHAR* targetPath, const WCHAR* prefix, W
             *err = ERROR_NOT_ENOUGH_MEMORY;
             return FALSE;
         }
+        // plain path: the caller gives the exact form (OWN in tools/check_plain_paths.py)
         HANDLE f = CreateFileW(p, GENERIC_READ | GENERIC_WRITE, 0, NULL, CREATE_NEW, FILE_ATTRIBUTE_NORMAL, NULL);
         if (f != INVALID_HANDLE_VALUE)
         {
@@ -133,6 +134,7 @@ inline BOOL SalCreateTempNextToW(const WCHAR* targetPath, const WCHAR* prefix, W
 // file in, which must never be decided on a guess
 inline BOOL SalPathIsGoneW(const WCHAR* path)
 {
+    // plain path: the caller gives the exact form (OWN in tools/check_plain_paths.py)
     if (GetFileAttributesW(path) != INVALID_FILE_ATTRIBUTES)
         return FALSE;
     DWORD e = GetLastError();
@@ -195,6 +197,7 @@ inline WCHAR* SalReplaceTargetOfLinkW(const WCHAR* name, HANDLE h)
     if (name == NULL || h == NULL || h == INVALID_HANDLE_VALUE)
         return NULL;
     WIN32_FIND_DATAW fd;
+    // plain path: the caller gives the exact form (OWN in tools/check_plain_paths.py)
     HANDLE f = FindFirstFileW(name, &fd);
     if (f == INVALID_HANDLE_VALUE)
         return NULL;
@@ -224,37 +227,45 @@ inline CSalReplaceResult SalReplaceWithTempW(const WCHAR* targetPath, const WCHA
 {
     if (!targetExisted)
     {
+        // plain path: the caller gives the exact form (OWN in tools/check_plain_paths.py)
         if (MoveFileExW(tempPath, targetPath, 0)) // never replaces: a file that appeared meanwhile stays
             return srrDone;
         *err = GetLastError();
         return srrFailedKept;
     }
 
+    // plain path: the caller gives the exact form (OWN in tools/check_plain_paths.py)
     DWORD oldAttr = GetFileAttributesW(targetPath);
     BOOL cleared = FALSE;
+    // plain path: the caller gives the exact form (OWN in tools/check_plain_paths.py)
     if (clearReadOnly && oldAttr != INVALID_FILE_ATTRIBUTES && (oldAttr & FILE_ATTRIBUTE_READONLY) &&
         SetFileAttributesW(targetPath, oldAttr & ~FILE_ATTRIBUTE_READONLY))
     {
         cleared = TRUE;
     }
+    // plain path: the caller gives the exact form (OWN in tools/check_plain_paths.py)
     if (ReplaceFileW(targetPath, tempPath, NULL, REPLACEFILE_IGNORE_MERGE_ERRORS | REPLACEFILE_IGNORE_ACL_ERRORS, NULL, NULL))
         return srrDone;
     DWORD e = GetLastError();
+    // plain path: the caller gives the exact form (OWN in tools/check_plain_paths.py)
     BOOL targetThere = !SalPathIsGoneW(targetPath);
-    BOOL tempThere = !SalPathIsGoneW(tempPath);
+    BOOL tempThere = !SalPathIsGoneW(tempPath); // plain path: the caller gives the exact form
     CSalReplaceFailureNext next = SalReplaceFailureNext(e, targetThere, tempThere);
     if (next == srnFallbackMove)
     {
+        // plain path: the caller gives the exact form (OWN in tools/check_plain_paths.py)
         if (MoveFileExW(tempPath, targetPath, MOVEFILE_REPLACE_EXISTING))
             return srrDone;
         e = GetLastError();
+        // plain path: the caller gives the exact form (OWN in tools/check_plain_paths.py)
         targetThere = !SalPathIsGoneW(targetPath);
-        tempThere = !SalPathIsGoneW(tempPath);
+        tempThere = !SalPathIsGoneW(tempPath); // plain path: the caller gives the exact form
         next = !targetThere ? (tempThere ? srnFinishMove : srnBothGone) : srnKeepTarget;
     }
     switch (next)
     {
     case srnFinishMove:
+        // plain path: the caller gives the exact form (OWN in tools/check_plain_paths.py)
         if (MoveFileExW(tempPath, targetPath, 0))
             return srrDone;
         *err = GetLastError();
@@ -266,6 +277,7 @@ inline CSalReplaceResult SalReplaceWithTempW(const WCHAR* targetPath, const WCHA
 
     default: // srnKeepTarget
         if (cleared)
+            // plain path: the caller gives the exact form (OWN in tools/check_plain_paths.py)
             SetFileAttributesW(targetPath, oldAttr); // the read-only attribute back
         *err = e;
         return srrFailedKept;

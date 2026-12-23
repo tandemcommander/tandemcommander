@@ -363,6 +363,11 @@
 #define IDS_SB_XY               1120
 #define IDS_SB_WH               1121
 #define IDS_SB_RGB              1122
+#define IDS_DELETE_NOTRECYCLED  1123 // %s = the file (545); Yes = delete it permanently
+#define IDS_DELETE_PERMANENTLY  1124 // %s = the file (545)
+#define IDS_ERRORDELETINGFILE   1125
+#define IDS_ERRORCOPYINGFILE    1126
+#define IDS_COPYTO_ITSELF       1127 // 545
 #define IDS_SB_TIP_SELECT_SQUARE 1129
 #define IDS_SB_CAGE             1130
 #define IDS_SB_ZOOM             1131

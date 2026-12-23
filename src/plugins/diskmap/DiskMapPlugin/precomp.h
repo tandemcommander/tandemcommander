@@ -59,6 +59,8 @@
 #include "spl_gui.h"
 
 #include "splunicode.h" // UTF-8 <-> UTF-16 helpers (plugin interface 104)
+#include "splloadstru8.h"                 // feature 545
+#include "../../../common/salexactpath.h" // feature 545: names Windows reads as other ones
 
 #include "dbg.h"
 #include "auxtools.h"

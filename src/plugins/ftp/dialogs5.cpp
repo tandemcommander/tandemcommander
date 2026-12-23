@@ -51,12 +51,11 @@ COperationDlg::COperationDlg(HWND parent, HWND centerToWnd, CFTPOperation* oper,
     if (ItemsImageList != NULL)
     {
         ImageList_SetImageCount(ItemsImageList, 2); // initialization
-        const WCHAR* Shell32DLLName = L"shell32.dll";
         HINSTANCE iconsDLL;
         if (WindowsVistaAndLater)
             iconsDLL = HANDLES(LoadLibraryExW(L"imageres.dll", NULL, LOAD_LIBRARY_AS_DATAFILE));
         else
-            iconsDLL = HANDLES(LoadLibraryExW(Shell32DLLName, NULL, LOAD_LIBRARY_AS_DATAFILE));
+            iconsDLL = HANDLES(LoadLibraryExW(L"shell32.dll", NULL, LOAD_LIBRARY_AS_DATAFILE));
         BOOL err = FALSE;
         if (iconsDLL != NULL)
         {

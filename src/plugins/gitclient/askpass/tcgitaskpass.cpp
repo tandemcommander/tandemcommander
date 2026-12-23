@@ -129,6 +129,7 @@ namespace
         HANDLE h = INVALID_HANDLE_VALUE;
         for (int attempt = 0; attempt < 20; attempt++)
         {
+            // plain path: the name of a pipe made by the Git Client
             h = CreateFileW(name.c_str(), GENERIC_READ | GENERIC_WRITE, 0, nullptr, OPEN_EXISTING,
                             SECURITY_SQOS_PRESENT | SECURITY_IDENTIFICATION, nullptr);
             if (h != INVALID_HANDLE_VALUE)

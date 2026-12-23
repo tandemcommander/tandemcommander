@@ -35,6 +35,11 @@ extern BOOL IsWindowsVistaAndLater;
 //
 //  Auxiliary functions
 //
+
+// feature 545: the UTF-8 'path' for a Windows call: plain, or its \\?\ form when Windows would read the plain path as
+// another one ("C:\disk." as "C:\disk"). free() the result, NULL = no memory
+WCHAR* UndPathToWAlloc(const char* path);
+
 template <typename CHAR>
 class OS
 {
@@ -489,6 +494,7 @@ DWORD OS<CHAR>::OS_GetDriveFormFactor(const CHAR* drive)
         {
             WCHAR tsz[8]; // feature 521: "\\.\X:" for the drive letter of the root
             swprintf_s(tsz, L"\\\\.\\%c:", (WCHAR)(drive[0]));
+            // plain path: the device of a drive letter
             h = HANDLES_Q(CreateFileW(tsz, 0, FILE_SHARE_WRITE, 0, OPEN_EXISTING, 0, 0));
         }
         else

@@ -335,6 +335,16 @@ if errorlevel 1 (
     exit /b 1
 )
 
+:: Feature 545: Windows and the shell read a name ending with a dot or a space as another name, so a shipped
+:: plug-in gives them the exact form of a path (\\?\) or refuses the name; a place that may take a plain path is
+:: marked "// plain path: <reason>".
+python "%~dp0tools\check_plain_paths.py"
+if errorlevel 1 (
+    echo.
+    echo Plain path check FAILED - see the lines above ^(feature 545^).
+    exit /b 1
+)
+
 :: Feature 525: a user's path lives on the heap - the number of fixed path-sized buffers of the core
 :: (tools\path_buffers.tsv) can only fall, and none of the long-path size is on the stack.
 python "%~dp0tools\check_path_buffers.py"

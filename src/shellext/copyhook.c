@@ -261,9 +261,11 @@ static BOOL CH_IsFakeDir(const char* fakeDirName, const char* srcFile)
     char buf2[MAX_PATH];
     if (lstrcmpi(fakeDirName, srcFile) == 0)
         return TRUE;
+        // plain path: the empty folder in TEMP the program made itself (its own name)
 #pragma warning(suppress : 4995) // code-page call: the fake directory and the copy hook's name are both code page (feature 069); copy-hook-for-drag-out-of-archives
     if (!GetShortPathName(fakeDirName, buf1, MAX_PATH))
         return FALSE;
+        // plain path: only compared with that folder; another one never matches it
 #pragma warning(suppress : 4995) // code-page call: the copy hook's name comes from ICopyHookA in the code page; copy-hook-for-drag-out-of-archives
     if (!GetShortPathName(srcFile, buf2, MAX_PATH))
         return FALSE;

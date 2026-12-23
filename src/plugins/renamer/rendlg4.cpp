@@ -37,7 +37,7 @@ BOOL CRenamerDialog::ExportToTempFile()
     DWORD len = (DWORD)strlen(text);
 
     DWORD written;
-    BOOL b = WriteFile(file, text, len, &written, NULL) || written != len;
+    BOOL b = WriteFile(file, text, len, &written, NULL) && written == len; // 545: a failed write passed as done
     free(text);
 
     CloseHandle(file);
@@ -83,7 +83,7 @@ BOOL CRenamerDialog::ImportFromTempFile()
     }
 
     DWORD read;
-    BOOL b = ReadFile(file, buffer.Get(), size.LoDWord, &read, NULL) || read != size.LoDWord;
+    BOOL b = ReadFile(file, buffer.Get(), size.LoDWord, &read, NULL) && read == size.LoDWord; // 545: as in ExportToTempFile
 
     CloseHandle(file);
 
@@ -156,6 +156,11 @@ BOOL CRenamerDialog::ExecuteCommand(const char* command)
             return Error(IDS_LONGDATA);
     }
 
+    // 545: a process cannot be started in 'dir.' - Windows starts it in 'dir', another folder, and the command
+    // would work with the files there
+    if (SalPathWin32Alters(Root))
+        return Error(IDS_E_ALTEREDDIR, Root);
+
     char tempDir[3 * MAX_PATH]; // the temp path is UTF-8 (up to 3 bytes per character)
     char outName[3 * MAX_PATH];
     char errName[3 * MAX_PATH];
@@ -194,7 +199,11 @@ BOOL CRenamerDialog::ExecuteCommand(const char* command)
                          GetCurrentProcess(), &inPipeWrDup, 0,
                          FALSE,
                          DUPLICATE_SAME_ACCESS))
-        return FALSE;
+    {
+        inPipeWrDup = INVALID_HANDLE_VALUE;
+        ret = Error(IDS_CREATEPIPE);
+        goto LERROR;
+    }
     CloseHandle(inPipeWr);
     inPipeWr = INVALID_HANDLE_VALUE;
 
@@ -227,9 +236,7 @@ BOOL CRenamerDialog::ExecuteCommand(const char* command)
     if (text == NULL || !buffer.Reserve((int)strlen(text) + 1))
     {
         free(text);
-        SG->CutDirectory(TempFile);
-        SG->RemoveTemporaryDir(TempFile);
-        ret = Error(IDS_LOWMEM);
+        ret = Error(IDS_LOWMEM); // 545: not TempFile's folder, which belongs to the external editor
         goto LERROR;
     }
     DWORD len;
@@ -270,6 +277,7 @@ BOOL CRenamerDialog::ExecuteCommand(const char* command)
     si.hStdOutput = outFile;
     si.hStdError = errFile;
 
+    // plain path: the shell and the command of the user; its folder was checked above
     if (!CreateProcessW(NULL, wCmdLine, NULL, NULL, TRUE,
                         CREATE_DEFAULT_ERROR_MODE | NORMAL_PRIORITY_CLASS,
                         NULL, wRoot, &si, &pi))

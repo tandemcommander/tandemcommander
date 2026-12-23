@@ -209,6 +209,7 @@ public:
         op.wFunc = FO_DELETE;
         op.pFrom = from.data();
         op.fFlags = FOF_NO_UI;
+        // plain path: the plug-in's own folder of older versions, a fixed name
         SHFileOperationW(&op); // best-effort; a locked folder is retried next session
         return 0;
     }
@@ -230,6 +231,7 @@ void MdCleanupOldUserDataFolder()
     if (FAILED(SHGetFolderPathW(NULL, CSIDL_LOCAL_APPDATA, NULL, 0, path)))
         return;
     std::wstring old = std::wstring(path) + L"\\Tandem Commander\\mdview.WebView2";
+    // plain path: the plug-in's own folder of older versions, a fixed name
     if (GetFileAttributesW(old.c_str()) == INVALID_FILE_ATTRIBUTES)
         return; // already gone
     CMdUdfJanitorThread* t = new CMdUdfJanitorThread(old);

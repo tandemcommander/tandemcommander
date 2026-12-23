@@ -186,7 +186,7 @@ std::wstring GcCredStorePath()
         if (SalamanderGeneral != NULL && SalamanderGeneral->GetUserDataFolderW(SALUSERDATA_LOCAL, base, _countof(base)))
         {
             std::wstring dir = std::wstring(base) + L"\\Git Client";
-            CreateDirectoryW(dir.c_str(), NULL);
+            CreateDirectoryW(GcExact(dir).c_str(), NULL);
             // the portable edition's folder may be used by several Windows accounts (a USB drive, a
             // shared folder): each account gets a file of its own - another account's file is
             // readable by nobody else and could not even be set aside (review 457, packaging P2) -
@@ -254,7 +254,7 @@ public:
         {
             // (a link is opened as itself: a link someone placed there is never followed - its
             // target is never deleted at the close; security round 3, R3-5)
-            File = CreateFileW(lp.c_str(), GENERIC_READ | GENERIC_WRITE | DELETE, 0, NULL, OPEN_ALWAYS,
+            File = CreateFileW(GcExact(lp).c_str(), GENERIC_READ | GENERIC_WRITE | DELETE, 0, NULL, OPEN_ALWAYS,
                                FILE_ATTRIBUTE_HIDDEN | FILE_FLAG_DELETE_ON_CLOSE | FILE_FLAG_OPEN_REPARSE_POINT, NULL);
             if (File != INVALID_HANDLE_VALUE)
             {
@@ -292,7 +292,7 @@ public:
             bool gone = false;
             if (e == ERROR_ACCESS_DENIED)
             {
-                DWORD at = GetFileAttributesW(lp.c_str());
+                DWORD at = GetFileAttributesW(GcExact(lp).c_str());
                 if (ns != 0)
                     busy = ns == statusDeletePending;
                 else if (at != INVALID_FILE_ATTRIBUTES)
@@ -364,7 +364,7 @@ static std::vector<std::pair<FILETIME, std::wstring>> GcStoreLeftCopies(const st
     std::vector<std::pair<FILETIME, std::wstring>> r;
     WIN32_FIND_DATAW fd;
     std::wstring dir = path.substr(0, path.find_last_of(L'\\') + 1);
-    HANDLE f = FindFirstFileW((path + L".new-*").c_str(), &fd);
+    HANDLE f = FindFirstFileW(GcExact(path + L".new-*").c_str(), &fd);
     if (f == INVALID_HANDLE_VALUE)
         return r;
     do
@@ -385,7 +385,7 @@ static bool GcOwnedHere(const std::wstring& file)
     {
         DWORD flags = 0;
         BOOL got = FALSE;
-        HANDLE h = CreateFileW(file.c_str(), FILE_READ_ATTRIBUTES, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL,
+        HANDLE h = CreateFileW(GcExact(file).c_str(), FILE_READ_ATTRIBUTES, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL,
                                OPEN_EXISTING, FILE_FLAG_OPEN_REPARSE_POINT, NULL);
         if (h != INVALID_HANDLE_VALUE)
         {
@@ -394,8 +394,10 @@ static bool GcOwnedHere(const std::wstring& file)
         }
         else
         {
-            std::vector<WCHAR> root(file.size() + 2);
-            if (GetVolumePathNameW(file.c_str(), root.data(), (DWORD)root.size()))
+            std::wstring exact = GcExact(file);
+            std::vector<WCHAR> root(exact.size() + 2);
+            if (GetVolumePathNameW(GcExact(file).c_str(), root.data(), (DWORD)root.size()))
+                // plain path: the root Windows gave for the exact path
                 got = GetVolumeInformationW(root.data(), NULL, 0, NULL, NULL, &flags, NULL, 0);
         }
         if (got && (flags & FILE_PERSISTENT_ACLS) == 0)
@@ -403,7 +405,7 @@ static bool GcOwnedHere(const std::wstring& file)
     }
     PSID owner = NULL;
     PSECURITY_DESCRIPTOR sd = NULL;
-    if (GetNamedSecurityInfoW(file.c_str(), SE_FILE_OBJECT, OWNER_SECURITY_INFORMATION, &owner, NULL, NULL, NULL, &sd) != ERROR_SUCCESS)
+    if (GetNamedSecurityInfoW(GcExact(file).c_str(), SE_FILE_OBJECT, OWNER_SECURITY_INFORMATION, &owner, NULL, NULL, NULL, &sd) != ERROR_SUCCESS)
         return true; // (a file system without owners - FAT: nothing to tell; DPAPI still decides)
     bool ok = false;
     const std::vector<BYTE>& own = GcOwnSid();
@@ -452,7 +454,7 @@ static CGcStoreState GcStoreRecoverLocked(const std::wstring& path, std::wstring
         }
         if (storeTime == nullptr)
         {
-            if (!MoveFileExW(c.second.c_str(), path.c_str(), 0)) // (never replaces)
+            if (!MoveFileExW(GcExact(c.second).c_str(), GcExact(path).c_str(), 0)) // (never replaces)
             {
                 *error = GcSysError(GetLastError()) + L" (" + c.second + L")";
                 return gcsUnreadable;
@@ -473,7 +475,7 @@ static CGcStoreState GcStoreRecoverLocked(const std::wstring& path, std::wstring
                 return gcsMissing; // (the read that follows reports the store's own state)
         }
         DWORD err = 0;
-        CSalReplaceResult rr = SalReplaceWithTempW(path.c_str(), c.second.c_str(), TRUE, FALSE, &err);
+        CSalReplaceResult rr = SalReplaceWithTempW(GcExact(path).c_str(), GcExact(c.second).c_str(), TRUE, FALSE, &err);
         if (rr != srrDone)
         {
             *error = GcSysError(err != 0 ? err : ERROR_ACCESS_DENIED) + L" (" + c.second + L")";
@@ -495,7 +497,7 @@ static CGcStoreState GcStoreReadLocked(const std::wstring& path, std::vector<CSa
     {
         // a copy newer than the store (or any, while the store is missing) is taken first
         WIN32_FILE_ATTRIBUTE_DATA a;
-        bool exists = GetFileAttributesExW(path.c_str(), GetFileExInfoStandard, &a) != FALSE;
+        bool exists = GetFileAttributesExW(GcExact(path).c_str(), GetFileExInfoStandard, &a) != FALSE;
         DWORD ae = exists ? 0 : GetLastError();
         if (exists || ae == ERROR_FILE_NOT_FOUND)
         {
@@ -519,7 +521,7 @@ static CGcStoreState GcStoreReadFile(const std::wstring& path, std::vector<CSalG
     if (damaged != nullptr)
         *damaged = false;
     *openError = 0;
-    HANDLE h = CreateFileW(path.c_str(), GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
+    HANDLE h = CreateFileW(GcExact(path).c_str(), GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
     if (h == INVALID_HANDLE_VALUE)
     {
         DWORD e = GetLastError();
@@ -591,7 +593,7 @@ static void GcStoreRemoveReplaceLeftovers(const std::wstring& path, const FILETI
     size_t slash = path.find_last_of(L'\\');
     std::wstring dir = path.substr(0, slash + 1), prefix = path.substr(slash + 1) + L"~RF";
     WIN32_FIND_DATAW fd;
-    HANDLE f = FindFirstFileW((path + L"~RF*.TMP").c_str(), &fd);
+    HANDLE f = FindFirstFileW(GcExact(path + L"~RF*.TMP").c_str(), &fd);
     if (f == INVALID_HANDLE_VALUE)
         return;
     do
@@ -602,7 +604,7 @@ static void GcStoreRemoveReplaceLeftovers(const std::wstring& path, const FILETI
                      CompareStringOrdinal(n.c_str() + n.size() - 4, 4, L".TMP", 4, TRUE) == CSTR_EQUAL;
         if (named && !(fd.dwFileAttributes & (FILE_ATTRIBUTE_DIRECTORY | FILE_ATTRIBUTE_REPARSE_POINT)) &&
             CompareFileTime(&fd.ftLastWriteTime, &storeTime) <= 0)
-            DeleteFileW((dir + n).c_str());
+            DeleteFileW(GcExact(dir + n).c_str());
     } while (FindNextFileW(f, &fd));
     FindClose(f);
 }
@@ -661,7 +663,7 @@ static bool GcStoreWriteLocked(const std::wstring& path, const std::vector<CSalG
     }
     std::wstring temp = path + L".new-" + GcW(SalGitHex(rnd, sizeof(rnd)));
     SECURITY_ATTRIBUTES sa = {sizeof(sa), sd, FALSE};
-    HANDLE h = CreateFileW(temp.c_str(), GENERIC_WRITE, 0, &sa, CREATE_NEW, FILE_ATTRIBUTE_NORMAL, NULL);
+    HANDLE h = CreateFileW(GcExact(temp).c_str(), GENERIC_WRITE, 0, &sa, CREATE_NEW, FILE_ATTRIBUTE_NORMAL, NULL);
     err = GetLastError();
     LocalFree(sd);
     if (h == INVALID_HANDLE_VALUE)
@@ -675,37 +677,37 @@ static bool GcStoreWriteLocked(const std::wstring& path, const std::vector<CSalG
     CloseHandle(h);
     if (!ok)
     {
-        DeleteFileW(temp.c_str());
+        DeleteFileW(GcExact(temp).c_str());
         *error = GcSysError(err);
         return false;
     }
     // the store as it was read (under the lock): copies older than it are superseded
     WIN32_FILE_ATTRIBUTE_DATA before;
-    BOOL existed = GetFileAttributesExW(path.c_str(), GetFileExInfoStandard, &before);
-    CSalReplaceResult rr = SalReplaceWithTempW(path.c_str(), temp.c_str(), existed, FALSE, &err);
+    BOOL existed = GetFileAttributesExW(GcExact(path).c_str(), GetFileExInfoStandard, &before);
+    CSalReplaceResult rr = SalReplaceWithTempW(GcExact(path).c_str(), GcExact(temp).c_str(), existed, FALSE, &err);
     // the old file is gone and the new content waits in the temporary file: moved into place again
     // (a scanner may hold it for a moment); still there, the next read takes it (GcStoreRecoverLocked)
     for (int i = 0; i < 10 && rr == srrLeftAtTemp; i++)
     {
         Sleep(50);
-        if (MoveFileExW(temp.c_str(), path.c_str(), 0))
+        if (MoveFileExW(GcExact(temp).c_str(), GcExact(path).c_str(), 0))
             rr = srrDone;
     }
     // 458 (R2-8 a): a replace another program refused for a moment (a scanner holding the store) is
     // tried again the same way
-    for (int i = 0; i < 10 && rr == srrFailedKept && !SalPathIsGoneW(temp.c_str()); i++)
+    for (int i = 0; i < 10 && rr == srrFailedKept && !SalPathIsGoneW(GcExact(temp).c_str()); i++)
     {
         Sleep(50);
-        rr = SalReplaceWithTempW(path.c_str(), temp.c_str(), existed, FALSE, &err);
+        rr = SalReplaceWithTempW(GcExact(path).c_str(), GcExact(temp).c_str(), existed, FALSE, &err);
     }
     // 458 (R2-8 a): ReplaceFileW can put the new content in place and still fail - the replaced
     // store it set aside ("~RF....TMP") was held by another program and could not be deleted
     // (measured: probe/store458 stress458.ps1, 7 updates reported failed were in the store). A
     // failure whose temporary file is gone while the store holds exactly what was written (this
     // write holds the lock: nobody else writes it) is a finished write
-    if (rr == srrFailedKept && GetFileAttributesW(temp.c_str()) == INVALID_FILE_ATTRIBUTES && GetLastError() == ERROR_FILE_NOT_FOUND)
+    if (rr == srrFailedKept && GetFileAttributesW(GcExact(temp).c_str()) == INVALID_FILE_ATTRIBUTES && GetLastError() == ERROR_FILE_NOT_FOUND)
     {
-        HANDLE h = CreateFileW(path.c_str(), GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
+        HANDLE h = CreateFileW(GcExact(path).c_str(), GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
         if (h != INVALID_HANDLE_VALUE)
         {
             LARGE_INTEGER size;
@@ -724,11 +726,11 @@ static bool GcStoreWriteLocked(const std::wstring& path, const std::vector<CSalG
     // content came into the store after the write was reported failed)
     if (rr == srrFailedKept)
     {
-        bool gone = DeleteFileW(temp.c_str()) || SalPathIsGoneW(temp.c_str());
+        bool gone = DeleteFileW(GcExact(temp).c_str()) || SalPathIsGoneW(GcExact(temp).c_str());
         for (int i = 0; i < 10 && !gone; i++)
         {
             Sleep(50);
-            gone = DeleteFileW(temp.c_str()) || SalPathIsGoneW(temp.c_str());
+            gone = DeleteFileW(GcExact(temp).c_str()) || SalPathIsGoneW(GcExact(temp).c_str());
         }
         if (!gone)
             rr = srrLeftAtTemp;
@@ -755,7 +757,7 @@ static bool GcStoreWriteLocked(const std::wstring& path, const std::vector<CSalG
                 CGcStoreState st = GcStoreReadFile(c.second, &probe, &why, &damaged, &openError);
                 GcWipeRecords(probe);
                 if (st == gcsOk)
-                    DeleteFileW(c.second.c_str());
+                    DeleteFileW(GcExact(c.second).c_str());
             }
         GcStoreRemoveReplaceLeftovers(path, before.ftLastWriteTime);
     }
@@ -789,7 +791,7 @@ enum CGcAdopt
 static CGcAdopt GcPortableAdopt(const std::wstring& path, const std::wstring& oldPath, std::wstring* why)
 {
     auto missing = [](const std::wstring& p)
-    { return GetFileAttributesW(p.c_str()) == INVALID_FILE_ATTRIBUTES && GetLastError() == ERROR_FILE_NOT_FOUND; };
+    { return GetFileAttributesW(GcExact(p).c_str()) == INVALID_FILE_ATTRIBUTES && GetLastError() == ERROR_FILE_NOT_FOUND; };
     if (!missing(path) || (missing(oldPath) && GcStoreLeftCopies(oldPath).empty()))
         return gcaSettled; // (the common case costs two attribute reads)
     CGcStoreLock lock(path);
@@ -821,8 +823,8 @@ static CGcAdopt GcPortableAdopt(const std::wstring& path, const std::wstring& ol
     if (st == gcsUnreadable)
         return damaged ? gcaSettled : gcaRetry; // (does not decrypt here: never moved; else not now)
     WIN32_FILE_ATTRIBUTE_DATA a;
-    bool timed = GetFileAttributesExW(oldPath.c_str(), GetFileExInfoStandard, &a) != FALSE;
-    if (!MoveFileExW(oldPath.c_str(), path.c_str(), 0)) // (never replaces: a store that appeared stays)
+    bool timed = GetFileAttributesExW(GcExact(oldPath).c_str(), GetFileExInfoStandard, &a) != FALSE;
+    if (!MoveFileExW(GcExact(oldPath).c_str(), GcExact(path).c_str(), 0)) // (never replaces: a store that appeared stays)
     {
         DWORD e = GetLastError();
         if (!missing(path))
@@ -842,7 +844,7 @@ static CGcAdopt GcPortableAdopt(const std::wstring& path, const std::wstring& ol
                 CGcStoreState cs = GcStoreReadFile(c.second, &probe, &w, &d, &openError);
                 GcWipeRecords(probe);
                 if (cs == gcsOk)
-                    DeleteFileW(c.second.c_str());
+                    DeleteFileW(GcExact(c.second).c_str());
             }
         GcStoreRemoveReplaceLeftovers(oldPath, a.ftLastWriteTime);
     }
@@ -973,7 +975,7 @@ bool GcCredStoreStartNew(std::wstring* error)
     SYSTEMTIME t;
     GetLocalTime(&t);
     std::wstring aside = path + GcFormat(L".unreadable-%04u%02u%02u-%02u%02u%02u", t.wYear, t.wMonth, t.wDay, t.wHour, t.wMinute, t.wSecond);
-    if (!MoveFileExW(path.c_str(), aside.c_str(), 0)) // never replaces: the file is set aside, not deleted
+    if (!MoveFileExW(GcExact(path).c_str(), GcExact(aside).c_str(), 0)) // never replaces: the file is set aside, not deleted
     {
         *error = GcSysError(GetLastError());
         return false;
@@ -1589,7 +1591,7 @@ static std::wstring GcSshAbove(std::wstring p, int levels)
             break;
         p = p.substr(0, slash);
         std::wstring ssh = p + L"\\usr\\bin\\ssh.exe";
-        DWORD a = GetFileAttributesW(ssh.c_str());
+        DWORD a = GetFileAttributesW(GcExact(ssh).c_str());
         if (a != INVALID_FILE_ATTRIBUTES && !(a & FILE_ATTRIBUTE_DIRECTORY))
             return ssh;
     }
@@ -1686,6 +1688,7 @@ static bool GcSshConfigOf(const std::wstring& ssh, const std::string& name, cons
         si.StartupInfo.hStdError = wr;
         si.lpAttributeList = attrs;
         SetHandleInformation(wr, HANDLE_FLAG_INHERIT, HANDLE_FLAG_INHERIT);
+        // plain path: the ssh of Git or of Windows, started in the system folder
         ok = CreateProcessW(ssh.c_str(), cmdBuf.data(), NULL, NULL, TRUE,
                             CREATE_NO_WINDOW | CREATE_SUSPENDED | EXTENDED_STARTUPINFO_PRESENT, NULL, GcSystemDir().c_str(),
                             (STARTUPINFOW*)&si, &pi) != FALSE;
@@ -2496,7 +2499,7 @@ std::wstring GcAskpassExe()
     }
     std::wstring r = exe;
     ReleaseSRWLockExclusive(&lock);
-    DWORD a = r.empty() ? INVALID_FILE_ATTRIBUTES : GetFileAttributesW(r.c_str());
+    DWORD a = r.empty() ? INVALID_FILE_ATTRIBUTES : GetFileAttributesW(GcExact(r).c_str());
     return a != INVALID_FILE_ATTRIBUTES && !(a & FILE_ATTRIBUTE_DIRECTORY) ? r : std::wstring();
 }
 
@@ -2737,6 +2740,7 @@ static std::string GcTestAskWatch(const std::wstring& prompt)
         std::wstring c1 = L"\"" + exe + L"\"";
         std::vector<WCHAR> b1(c1.begin(), c1.end());
         b1.push_back(0);
+        // plain path: test code, the Git of the test
         if (CreateProcessW(exe.c_str(), b1.data(), NULL, NULL, FALSE, CREATE_SUSPENDED | CREATE_NO_WINDOW, NULL, NULL, &si, &git) &&
             AssignProcessToJobObject(job, git.hProcess) && GcCredAttach(s, job, git.dwProcessId))
         {
@@ -2757,6 +2761,7 @@ static std::string GcTestAskWatch(const std::wstring& prompt)
             std::wstring c2 = L"\"" + exe + L"\" \"" + prompt + L"\"";
             std::vector<WCHAR> b2(c2.begin(), c2.end());
             b2.push_back(0);
+            // plain path: test code, the Git of the test
             if (CreateProcessW(exe.c_str(), b2.data(), NULL, NULL, FALSE, CREATE_SUSPENDED | CREATE_NO_WINDOW | CREATE_UNICODE_ENVIRONMENT,
                                env.data(), NULL, &si, &cli) &&
                 AssignProcessToJobObject(job, cli.hProcess))

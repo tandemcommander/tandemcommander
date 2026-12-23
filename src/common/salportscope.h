@@ -53,6 +53,7 @@ inline void SalPortableFolderScope(const WCHAR* dir, char* out)
     for (int i = 0; i < 16; i++)
         id16[i] = 0;
     BOOL ok = FALSE;
+    // plain path: the folder the program itself runs from
     HANDLE h = CreateFileW(dir, FILE_READ_ATTRIBUTES, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL,
                            OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS, NULL);
     if (h != INVALID_HANDLE_VALUE)

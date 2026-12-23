@@ -38,8 +38,6 @@ std::string GcRevParse(const CGcRepoCtx& ctx, const std::string& rev)
 }
 
 static std::atomic<int> GcSnapshotCounter{0};
-static std::wstring GcWinErrorText(DWORD code);
-static std::wstring GcLongPathW(const std::wstring& p);
 
 // A file standing where a parent folder of 'full' (below 'top') should be: Git deletes it to
 // restore the path (final review F1). Returns its name, "" when there is none.
@@ -52,7 +50,7 @@ static std::wstring GcFileInPlaceOfFolder(const std::wstring& full, const std::w
         if (slash == std::wstring::npos || slash + 1 <= top.size())
             return std::wstring();
         p.resize(slash);
-        DWORD a = GetFileAttributesW(p.c_str());
+        DWORD a = GetFileAttributesW(GcExact(p).c_str());
         if (a == INVALID_FILE_ATTRIBUTES)
             continue; // missing too: look further up
         return (a & FILE_ATTRIBUTE_DIRECTORY) != 0 ? std::wstring() : p;
@@ -69,9 +67,7 @@ std::string GcMakeSnapshot(const CGcRepoCtx& ctx, const std::vector<std::string>
     for (const std::string& p : pathsIn)
     {
         std::wstring full = top + GcW(SalGitToWindowsPath(p));
-        if (full.size() >= 240 && full.compare(0, 4, L"\\\\?\\") != 0)
-            full = full.compare(0, 2, L"\\\\") == 0 ? L"\\\\?\\UNC\\" + full.substr(2) : L"\\\\?\\" + full;
-        DWORD a = GetFileAttributesW(full.c_str());
+        DWORD a = GetFileAttributesW(GcExact(full).c_str());
         if (a == INVALID_FILE_ATTRIBUTES)
         {
             DWORD e = GetLastError();
@@ -92,7 +88,7 @@ std::string GcMakeSnapshot(const CGcRepoCtx& ctx, const std::vector<std::string>
         }
         if ((a & FILE_ATTRIBUTE_DIRECTORY) == 0)
             paths.push_back(p);
-        else if (GetFileAttributesW((full + L"\\.git").c_str()) == INVALID_FILE_ATTRIBUTES)
+        else if (GetFileAttributesW(GcExact(full + L"\\.git").c_str()) == INVALID_FILE_ATTRIBUTES)
         {
             // a folder of the person's where Git restores a file (it would delete the folder's
             // files); a submodule (a folder with .git) is left alone by the restore and skipped.
@@ -107,15 +103,15 @@ std::string GcMakeSnapshot(const CGcRepoCtx& ctx, const std::vector<std::string>
             {
                 std::pair<std::wstring, std::string> d = dirs.back();
                 dirs.pop_back();
-                if ((GetFileAttributesW(d.first.c_str()) & FILE_ATTRIBUTE_REPARSE_POINT) != 0 ||
-                    (d.first != full && GetFileAttributesW((d.first + L"\\.git").c_str()) != INVALID_FILE_ATTRIBUTES))
+                if ((GetFileAttributesW(GcExact(d.first).c_str()) & FILE_ATTRIBUTE_REPARSE_POINT) != 0 ||
+                    (d.first != full && GetFileAttributesW(GcExact(d.first + L"\\.git").c_str()) != INVALID_FILE_ATTRIBUTES))
                 {
                     fail = ERROR_DIRECTORY_NOT_SUPPORTED; // (a link, a nested repository)
                     failAt = d.first;
                     break;
                 }
                 WIN32_FIND_DATAW fd;
-                HANDLE fh = FindFirstFileW((d.first + L"\\*").c_str(), &fd);
+                HANDLE fh = FindFirstFileW(GcExact(d.first + L"\\*").c_str(), &fd);
                 if (fh == INVALID_HANDLE_VALUE)
                 {
                     fail = GetLastError();
@@ -240,7 +236,7 @@ static std::string GcContentTree(const CGcRepoCtx& ctx, const std::vector<std::s
     std::vector<std::string> paths;
     for (const std::string& p : pathsIn)
     {
-        std::wstring full = GcLongPathW(top + GcW(SalGitToWindowsPath(p)));
+        std::wstring full = GcExact(top + GcW(SalGitToWindowsPath(p)));
         DWORD a = GetFileAttributesW(full.c_str());
         if (a == INVALID_FILE_ATTRIBUTES)
         {
@@ -500,7 +496,7 @@ static bool GcStepHasHook(const CGcRepoCtx& ctx, CSalGitStepKind kind)
         for (wchar_t& c : p)
             if (c == L'/')
                 c = L'\\';
-        DWORD a = GetFileAttributesW(p.c_str());
+        DWORD a = GetFileAttributesW(GcExact(p).c_str());
         if (a != INVALID_FILE_ATTRIBUTES && !(a & FILE_ATTRIBUTE_DIRECTORY))
             return true;
     }
@@ -644,6 +640,20 @@ bool GcRunJob(CGcFrame* f, CGcJob job)
             {
                 const CGcJob& j = *shared;
                 CGcRunSnap plan = run->Read();
+                // 545: no step runs when one of them would work with another file than the one it names
+                for (const CGcJobStep& st : j.Steps)
+                {
+                    CGcRun names = ctx.Make(st.Args);
+                    names.Stdin = st.Stdin;
+                    std::wstring bad = GcRunAlteredName(names);
+                    if (bad.empty())
+                        continue;
+                    out->Res.StartError = ERROR_INVALID_NAME;
+                    out->Res.StartText = GcAlteredText(bad);
+                    for (size_t i = 0; i < plan.Steps.size(); i++)
+                        run->EndStep((int)i, gssSkipped);
+                    return;
+                }
                 bool journal = !j.Op.empty();
                 CGcRefState before;
                 if (journal)
@@ -976,7 +986,7 @@ static void GcAppendFile(const std::wstring& file, const std::string& line)
 {
     if (file.empty())
         return;
-    HANDLE h = CreateFileW(file.c_str(), FILE_APPEND_DATA, FILE_SHARE_READ, NULL, OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
+    HANDLE h = CreateFileW(GcExact(file).c_str(), FILE_APPEND_DATA, FILE_SHARE_READ, NULL, OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
     if (h == INVALID_HANDLE_VALUE)
         return;
     DWORD w;
@@ -993,10 +1003,10 @@ void GcJournalAdd(CGcTabRepo* repo, const CSalGitJournalEntry& e)
     // the last 500 operations (storage contract, PRIVACY.md): checked when the file has grown
     // past ~600 lines' worth, rewritten through a temporary file
     WIN32_FILE_ATTRIBUTE_DATA fa;
-    if (file.empty() || !GetFileAttributesExW(file.c_str(), GetFileExInfoStandard, &fa) || fa.nFileSizeHigh != 0 ||
+    if (file.empty() || !GetFileAttributesExW(GcExact(file).c_str(), GetFileExInfoStandard, &fa) || fa.nFileSizeHigh != 0 ||
         fa.nFileSizeLow < 600 * 200 || fa.nFileSizeLow > 64 * 1024 * 1024)
         return;
-    HANDLE h = CreateFileW(file.c_str(), GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
+    HANDLE h = CreateFileW(GcExact(file).c_str(), GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
     if (h == INVALID_HANDLE_VALUE)
         return;
     std::string text(fa.nFileSizeLow, '\0');
@@ -1060,17 +1070,7 @@ bool GcCanUndo(CGcTabRepo* repo, std::wstring* name)
 }
 
 // the undo of one journal entry (worker); returns an error text, "" on success
-// a path the wide API takes at any length (a work tree may be deeper than MAX_PATH)
-static std::wstring GcLongPathW(const std::wstring& p)
-{
-    if (p.size() < 240 || p.compare(0, 4, L"\\\\?\\") == 0)
-        return p;
-    if (p.compare(0, 2, L"\\\\") == 0)
-        return L"\\\\?\\UNC\\" + p.substr(2);
-    return L"\\\\?\\" + p;
-}
-
-static std::wstring GcWinErrorText(DWORD code)
+std::wstring GcWinErrorText(DWORD code)
 {
     WCHAR* buf = NULL;
     FormatMessageW(FORMAT_MESSAGE_ALLOCATE_BUFFER | FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS, NULL, code, 0,
@@ -1087,10 +1087,10 @@ static std::wstring GcWinErrorText(DWORD code)
 // target's place (salsafereplace.h, feature 105) - a failure leaves the target as it was
 std::wstring GcWriteFileExact(const std::wstring& target, const std::string& bytes)
 {
-    std::wstring t = GcLongPathW(target);
+    std::wstring t = GcExact(target);
     size_t slash = t.find_last_of(L'\\');
     if (slash != std::wstring::npos)
-        SHCreateDirectoryExW(NULL, t.substr(0, slash).c_str(), NULL); // the folder of a removed file
+        GcCreateFolders(t.substr(0, slash)); // the folder of a removed file
     WCHAR* tmp = NULL;
     HANDLE h = INVALID_HANDLE_VALUE;
     DWORD err = 0;
@@ -1123,7 +1123,7 @@ std::wstring GcWriteFileExact(const std::wstring& target, const std::string& byt
             return result; // the only copy of the content: kept
         }
     }
-    DeleteFileW(tmp);
+    DeleteFileW(GcExact(tmp).c_str());
     free(tmp);
     return target + L": " + GcWinErrorText(err);
 }
@@ -1214,7 +1214,7 @@ static std::wstring GcUndoEntry(const CGcRepoCtx& ctx, const CSalGitJournalEntry
             if (!top.empty() && top.back() != L'\\')
                 top += L'\\';
             for (auto& f : snapFiles)
-                if (GetFileAttributesW(GcLongPathW(top + GcW(SalGitToWindowsPath(f.second))).c_str()) != INVALID_FILE_ATTRIBUTES)
+                if (GetFileAttributesW(GcExact(top + GcW(SalGitToWindowsPath(f.second))).c_str()) != INVALID_FILE_ATTRIBUTES)
                     return changed(); // a file (perhaps ignored) took the removed one's place
         }
     }
@@ -1255,7 +1255,7 @@ static std::wstring GcUndoEntry(const CGcRepoCtx& ctx, const CSalGitJournalEntry
         if (!top.empty() && top.back() != L'\\')
             top += L'\\';
         for (const std::wstring& b : blockers)
-            if (!DeleteFileW(GcLongPathW(b).c_str()) && GetLastError() != ERROR_FILE_NOT_FOUND)
+            if (!DeleteFileW(GcExact(b).c_str()) && GetLastError() != ERROR_FILE_NOT_FOUND)
                 return b + L": " + GcWinErrorText(GetLastError());
         for (auto& f : snapFiles)
         {
@@ -1324,7 +1324,7 @@ static std::wstring GcUndoEntry(const CGcRepoCtx& ctx, const CSalGitJournalEntry
             if (GcTreeIds(ctx, e.FilesAfter, &after))
                 for (auto& kv : after)
                     if (snapped.count(kv.first) == 0)
-                        DeleteFileW(GcLongPathW(top + GcW(SalGitToWindowsPath(kv.first))).c_str());
+                        DeleteFileW(GcExact(top + GcW(SalGitToWindowsPath(kv.first))).c_str());
         }
         return err.empty() ? indexBack() : err;
     }
@@ -1521,7 +1521,7 @@ void GcSaveDraft(CGcTabRepo* repo)
     std::wstring file = dir + L"\\draft.txt";
     if (repo->DraftMessage.empty() || !GcSaveHistoryAllowed())
     {
-        DeleteFileW(file.c_str());
+        DeleteFileW(GcExact(file).c_str());
         return;
     }
     // review round 4 (F-F3): written as the journal is - a temporary file, flushed, then put in
@@ -1533,7 +1533,7 @@ void GcSaveDraft(CGcTabRepo* repo)
 // control characters, but the commit box does not produce this one)
 static std::string GcReadSmallFile(const std::wstring& file)
 {
-    HANDLE h = CreateFileW(file.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL, OPEN_EXISTING, 0, NULL);
+    HANDLE h = CreateFileW(GcExact(file).c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL, OPEN_EXISTING, 0, NULL);
     if (h == INVALID_HANDLE_VALUE)
         return std::string();
     LARGE_INTEGER sz;
@@ -1602,15 +1602,15 @@ void GcForgetAllMessages()
     if (any.empty())
         return;
     std::wstring repos = any.substr(0, any.find_last_of(L'\\'));
-    RemoveDirectoryW(any.c_str()); // (made by the lookup above when it was new)
+    RemoveDirectoryW(GcExact(any).c_str()); // (made by the lookup above when it was new)
     WIN32_FIND_DATAW fd;
-    HANDLE f = FindFirstFileW((repos + L"\\*").c_str(), &fd);
+    HANDLE f = FindFirstFileW(GcExact(repos + L"\\*").c_str(), &fd);
     if (f == INVALID_HANDLE_VALUE)
         return;
     do
     {
         if ((fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0 && wcscmp(fd.cFileName, L".") != 0 && wcscmp(fd.cFileName, L"..") != 0)
-            DeleteFileW((repos + L"\\" + fd.cFileName + L"\\messages.txt").c_str());
+            DeleteFileW(GcExact(repos + L"\\" + fd.cFileName + L"\\messages.txt").c_str());
     } while (FindNextFileW(f, &fd));
     FindClose(f);
 }
@@ -1620,7 +1620,7 @@ std::wstring GcLoadDraft(CGcTabRepo* repo)
     std::wstring dir = GcRepoDataFolder(repo->Paths.Identity);
     if (dir.empty())
         return std::wstring();
-    HANDLE h = CreateFileW((dir + L"\\draft.txt").c_str(), GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, 0, NULL);
+    HANDLE h = CreateFileW(GcExact(dir + L"\\draft.txt").c_str(), GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, 0, NULL);
     if (h == INVALID_HANDLE_VALUE)
         return std::wstring();
     LARGE_INTEGER sz;

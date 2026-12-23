@@ -171,6 +171,7 @@ static HINSTANCE LoadLibraryU8(const char* libName)
         SetLastError(ERROR_INVALID_NAME);
         return NULL;
     }
+    // plain path: the OpenSSL library in the plug-in's own folder or a bare system name
     HINSTANCE h = LoadLibraryW(w);
     DWORD err = GetLastError();
     free(w);

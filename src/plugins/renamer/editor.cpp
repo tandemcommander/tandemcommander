@@ -201,6 +201,7 @@ static const char* GetSystemFolderU8(CExpData* data, int which, BOOL dos)
     if (dos)
     {
         WCHAR s[MAX_PATH];
+        // plain path: the Windows or the system folder
         DWORD sl = GetShortPathNameW(w, s, MAX_PATH);
         if (sl == 0 || sl >= MAX_PATH)
             return data->Buffer;
@@ -421,10 +422,13 @@ BOOL ExpandArguments(const char* varText, char* arguments, int argumentsSize,
 static BOOL GetShortPathNameU8(const char* path, char* buffer, int bufferSize)
 {
     WCHAR wShort[MAX_PATH];
-    WCHAR* w = SplU8ToWAlloc(path);
-    BOOL ret = w != NULL && GetShortPathNameW(w, wShort, _countof(wShort)) > 0 &&
-               SplWToU8(wShort, buffer, bufferSize) > 0;
+    WCHAR* w = SplU8ToWExtAlloc(path); // 545: exactly this file, not the one Windows reads the plain name as
+    DWORD len = w != NULL ? GetShortPathNameW(w, wShort, _countof(wShort)) : 0;
     free(w);
+    WCHAR* plain = len > 0 && len < _countof(wShort) ? SalExactPathPlainWAlloc(wShort) : NULL;
+    // (without a short name the long one comes back: it may still be one other programs read differently)
+    BOOL ret = plain != NULL && !SalPathWin32AltersW(plain) && SplWToU8(plain, buffer, bufferSize) > 0;
+    free(plain);
     return ret;
 }
 
@@ -487,9 +491,11 @@ BOOL ExecuteEditor(const char* tempFile)
     // launch the editor on the W layer: the arguments carry the (UTF-8) temp file path
     WCHAR* wCmdLine = TextToWAlloc(cmdLine.Get());
     WCHAR* wDirectory = directory[0] ? TextToWAlloc(directory) : NULL;
-    if (wCmdLine == NULL)
+    if (wCmdLine == NULL || SalPathWin32AltersW(wDirectory)) // 545: the editor would start in another folder
     {
+        free(wCmdLine);
         free(wDirectory);
+        SetLastError(ERROR_INVALID_NAME);
         return Error(IDS_ERRLAUNCHEDIT);
     }
 
@@ -501,6 +507,7 @@ BOOL ExecuteEditor(const char* tempFile)
     si.dwFlags = STARTF_USESHOWWINDOW;
     si.wShowWindow = SW_SHOWNORMAL;
 
+    // plain path: the command the user set; its folder was checked above
     BOOL created = CreateProcessW(NULL, wCmdLine, NULL, NULL, FALSE,
                                   CREATE_DEFAULT_ERROR_MODE | NORMAL_PRIORITY_CLASS,
                                   NULL, wDirectory, &si, &pi);

@@ -74,6 +74,7 @@ BOOL CTwain::InitTwain(CViewerWindow* viewer)
         _tcscat(buff, _T("\\"));
     _tcscat(buff, _T("TWAIN_32.DLL"));
 
+    // plain path: a library in the folder of Windows
     HTwainDLL = LoadLibrary(buff);
 
     if (HTwainDLL == NULL)

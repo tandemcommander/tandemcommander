@@ -77,3 +77,7 @@ COMMENT,"Nederlandse versie"
 78,1,"byte"
 79,1,"bytes"
 
+[STRINGTABLE 3]
+80,1,"Geen Windows-opdrachten voor deze naam"
+81,1,"Windows en andere programma’s lezen de naam van dit item als een andere naam, waardoor een ander item zou kunnen worden geopend:\n\n%s\n\nEr is niets uitgevoerd. Wijzig eerst de naam van het item."
+

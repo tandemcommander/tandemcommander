@@ -44,6 +44,7 @@
 #include "auxtools.h"
 
 #include "splunicode.h"
+#include "../../../common/salexactpath.h" // feature 545: names Windows reads as other ones
 
 // old SDKs support
 #ifndef INVALID_FILE_ATTRIBUTES

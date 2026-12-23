@@ -80,12 +80,22 @@ BOOL OS<char>::OS_GetLogicalDriveStringsExists() { return TRUE; }
 BOOL OS<char>::OS_GetDiskFreeSpaceExExists() { return TRUE; }
 BOOL OS<char>::OS_GetVolumePathNamesForVolumeNameExists() { return TRUE; }
 
+// feature 545: a mount folder may have a name Windows reads as another one ('disk.' as 'disk'): such a path
+// is given to Windows in its exact form, any other path and a device path as it is; free() the result
+WCHAR* UndPathToWAlloc(const char* path)
+{
+    char* exact = SalExactPathU8Alloc(path);
+    WCHAR* w = exact != NULL ? SplU8ToWAlloc(exact) : NULL;
+    free(exact);
+    return w;
+}
+
 template <>
 BOOL OS<char>::OS_GetVolumeNameForVolumeMountPoint(const char* VolumeMountPoint, char* VolumeName, DWORD BufferLength)
 {
     if (BufferLength > 0)
         VolumeName[0] = 0;
-    WCHAR* mpW = SplU8ToWAlloc(VolumeMountPoint);
+    WCHAR* mpW = UndPathToWAlloc(VolumeMountPoint);
     if (mpW == NULL)
     {
         SetLastError(ERROR_INVALID_NAME);
@@ -205,7 +215,7 @@ template <>
 BOOL OS<char>::OS_GetDiskFreeSpaceEx(const char* DirectoryName, ULARGE_INTEGER* FreeBytesAvailableToCaller,
                                      ULARGE_INTEGER* TotalNumberOfBytes, ULARGE_INTEGER* TotalNumberOfFreeBytes)
 {
-    WCHAR* dirW = SplU8ToWAlloc(DirectoryName);
+    WCHAR* dirW = UndPathToWAlloc(DirectoryName);
     if (dirW == NULL)
     {
         SetLastError(ERROR_INVALID_NAME);
@@ -283,7 +293,7 @@ BOOL UndGetVolumePathNameU8(const char* path, char* root, DWORD rootSize)
 {
     if (rootSize > 0)
         root[0] = 0;
-    WCHAR* pathW = SplU8ToWAlloc(path);
+    WCHAR* pathW = UndPathToWAlloc(path);
     if (pathW == NULL)
     {
         SetLastError(ERROR_INVALID_NAME);
@@ -295,6 +305,14 @@ BOOL UndGetVolumePathNameU8(const char* path, char* root, DWORD rootSize)
     BOOL ok = rootW != NULL && GetVolumePathNameW(pathW, rootW, capW);
     DWORD err = rootW == NULL ? ERROR_NOT_ENOUGH_MEMORY : GetLastError();
     free(pathW);
+    if (ok && SalExactPathHasPlainForm(rootW)) // 545: the root of an exact path comes back in that form
+    {
+        WCHAR* plainW = SalExactPathPlainWAlloc(rootW);
+        free(rootW);
+        rootW = plainW;
+        ok = rootW != NULL;
+        err = ERROR_NOT_ENOUGH_MEMORY;
+    }
     if (ok && !SalVolumePathWToU8(rootW, root, (int)rootSize))
     {
         ok = FALSE;
@@ -318,7 +336,7 @@ template <>
 VolumeType OS<char>::OS_GetVolumeType(const char* root)
 {
     // root is UTF-8 (plugin interface 104): query on the W layer
-    WCHAR* rootW = SplU8ToWAlloc(root);
+    WCHAR* rootW = UndPathToWAlloc(root);
     VolumeType type = static_cast<VolumeType>(rootW == NULL ? DRIVE_UNKNOWN : ::GetDriveTypeW(rootW));
     free(rootW);
     return type;
@@ -332,7 +350,8 @@ void OS<char>::OS_GetDisplayNameFromSystem(const char* root, char* volumeName, i
     // root is UTF-8 (plugin interface 104): query on the W layer and hand the
     // display name back as UTF-8
     SHFILEINFOW fi = {0};
-    WCHAR* rootW = SplU8ToWAlloc(root);
+    WCHAR* rootW = UndPathToWAlloc(root);
+    // plain path: the exact form of a name Windows would alter; the shell then gives nothing
     if (rootW != NULL && SHGetFileInfoW(rootW, 0, &fi, sizeof(fi), SHGFI_DISPLAYNAME))
     {
         SplWToU8(fi.szDisplayName, volumeName, volumeNameBufSize);
@@ -356,7 +375,7 @@ BOOL OS<char>::OS_GetVolumeInfo(const char* rootPathName, char* volumeNameBuffer
 {
     // rootPathName is UTF-8 (plugin interface 104): query on the W layer and
     // hand the volume label and file-system name back as UTF-8
-    WCHAR* rootW = SplU8ToWAlloc(rootPathName);
+    WCHAR* rootW = UndPathToWAlloc(rootPathName);
     if (rootW == NULL)
         return FALSE;
     WCHAR volNameW[MAX_PATH];
@@ -387,7 +406,7 @@ HANDLE OS<char>::OS_CreateFile(const char* fileName, DWORD desiredAccess, DWORD 
     // (NOT the extended "\\?\" form, which would corrupt "\\.\" device paths).
     // Feature 528: an image file with a longer path needs the extended form.
     BOOL device = fileName[0] == '\\' && fileName[1] == '\\' && (fileName[2] == '.' || fileName[2] == '?');
-    WCHAR* fileNameW = !device && strlen(fileName) >= MAX_PATH ? SplU8ToWExtAlloc(fileName) : SplU8ToWAlloc(fileName);
+    WCHAR* fileNameW = !device && strlen(fileName) >= MAX_PATH ? SplU8ToWExtAlloc(fileName) : UndPathToWAlloc(fileName);
     if (fileNameW == NULL)
     {
         SetLastError(ERROR_INVALID_NAME);
@@ -414,8 +433,9 @@ HICON OS<char>::OS_GetFileOrPathIconAux(const char* path, BOOL large)
         // feature 114: 'path' is UTF-8 (a drive root or a mount folder): the W function
         SHFILEINFOW shi;
         shi.hIcon = NULL;
-        WCHAR* pathW = SplU8ToWAlloc(path);
+        WCHAR* pathW = UndPathToWAlloc(path);
         if (pathW != NULL)
+            // plain path: the exact form of a name Windows would alter; the shell then gives nothing
             SHGetFileInfoW(pathW, 0, &shi, sizeof(shi),
                            SHGFI_ICON | SHGFI_SHELLICONSIZE | (large ? 0 : SHGFI_SMALLICON));
         free(pathW);

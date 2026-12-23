@@ -109,8 +109,10 @@ static WCHAR* FullPathW(const WCHAR* arg)
     if (FcIsDriveW(arg) && !FcIsSlashW(arg[2]))
     {
         WCHAR drive[3] = {arg[0], L':', 0};
+        // plain path: only "X:" - the current folder of that drive
         DWORD dsize = GetFullPathNameW(drive, 0, NULL, NULL);
         driveDir = dsize > 0 ? (WCHAR*)FcAlloc((SIZE_T)dsize * sizeof(WCHAR)) : NULL;
+        // plain path: only "X:" - the current folder of that drive
         if (driveDir != NULL && GetFullPathNameW(drive, dsize, driveDir, NULL) == 0)
         {
             FcFree(driveDir);
@@ -193,6 +195,7 @@ static void FcChannelNames(HINSTANCE hInstance, char* channel, char* started)
             lstrcpyW(exe, dir);
             if (FcPathAppendW(exe, L"tandemcommander.exe", size))
             {
+                // plain path: the program's own executable, two folders above this one
                 HMODULE h = LoadLibraryExW(exe, NULL, LOAD_LIBRARY_AS_DATAFILE | LOAD_LIBRARY_AS_IMAGE_RESOURCE);
                 if (h != NULL)
                 {
@@ -334,6 +337,7 @@ int RemoteCompareFiles(HINSTANCE hInstance, const WCHAR* lpCmdLine)
                             si.lpTitle = NULL;
                             si.dwFlags = STARTF_USESHOWWINDOW;
                             si.wShowWindow = SW_SHOWNORMAL;
+                            // plain path: the program's own executable, two folders above this one
                             if (CreateProcessW(sal, NULL, NULL, NULL, FALSE, CREATE_DEFAULT_ERROR_MODE | NORMAL_PRIORITY_CLASS, NULL, NULL, &si, &pi))
                             {
                                 launched = TRUE;

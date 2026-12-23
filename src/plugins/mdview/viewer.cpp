@@ -659,6 +659,7 @@ void CViewerWindow::SeamLog(const std::wstring& line)
     if (sl == 0 || sl >= _countof(seam))
         return;
     std::string u8 = WToUtf8Str(line + L"\r\n");
+    // plain path: the log of a test in a debug build
     HANDLE h = CreateFileW(seam, FILE_APPEND_DATA, FILE_SHARE_READ | FILE_SHARE_WRITE, NULL, OPEN_ALWAYS,
                            FILE_ATTRIBUTE_NORMAL, NULL);
     if (h != INVALID_HANDLE_VALUE)
@@ -970,6 +971,7 @@ void CViewerWindow::UpdateWatch()
             }
         }
     }
+    // plain path: the folder part of the exact form above
     w->Dir = CreateFileW(dir.c_str(), FILE_LIST_DIRECTORY, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
                          NULL, OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OVERLAPPED, NULL);
     w->Event = CreateEventW(NULL, FALSE, FALSE, NULL); // auto-reset: the wait consumes each signal
@@ -1332,6 +1334,7 @@ void CViewerWindow::CopyCodeBlock(size_t index)
     if (sl > 0 && sl < _countof(seam))
     {
         std::string u8 = WToUtf8Str(text);
+        // plain path: the log of a test in a debug build
         HANDLE h = CreateFileW(seam, GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
         if (h != INVALID_HANDLE_VALUE)
         {
@@ -1353,6 +1356,7 @@ void CViewerWindow::CopyCodeBlock(size_t index)
         // the seam's second file: the notice text (the probe cannot read a tooltip's text)
         std::wstring nf = std::wstring(seam) + L".notice";
         std::string u8 = WToUtf8Str(notice);
+        // plain path: the log of a test in a debug build
         HANDLE h = CreateFileW(nf.c_str(), GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
         if (h != INVALID_HANDLE_VALUE)
         {
@@ -1453,6 +1457,7 @@ void CViewerWindow::ActivateLink(const std::wstring& uri)
         {
             std::wstring sf = std::wstring(seam) + L".shell";
             std::string u8 = WToUtf8Str(uri);
+            // plain path: the log of a test in a debug build
             HANDLE h = CreateFileW(sf.c_str(), GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
             if (h != INVALID_HANDLE_VALUE)
             {
@@ -1463,6 +1468,7 @@ void CViewerWindow::ActivateLink(const std::wstring& uri)
             return;
         }
 #endif
+        // plain path: a web or mail address, never a file
         ShellExecuteW(HWindow, L"open", uri.c_str(), NULL, NULL, SW_SHOWNORMAL);
     }
     else

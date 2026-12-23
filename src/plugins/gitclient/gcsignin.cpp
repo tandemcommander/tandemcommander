@@ -861,7 +861,7 @@ static std::wstring GcSiGlobalFile(HWND dlg)
                 files.push_back(GcW(SalGitToWindowsPath(t)));
         }
     auto exists = [](const std::wstring& p)
-    { return GetFileAttributesW(p.c_str()) != INVALID_FILE_ATTRIBUTES; };
+    { return GetFileAttributesW(GcExact(p).c_str()) != INVALID_FILE_ATTRIBUTES; };
     if (files.size() == 1)
         return files[0];
     if (files.size() >= 2) // (the XDG file, then ~/.gitconfig)
@@ -873,7 +873,7 @@ static std::wstring GcSiGlobalFile(HWND dlg)
     if (home.empty() || home == L"%HOME%")
     {
         std::wstring hd = GcExpandEnv(L"%HOMEDRIVE%"), hp = GcExpandEnv(L"%HOMEPATH%");
-        DWORD a = GetFileAttributesW((hd + hp).c_str());
+        DWORD a = GetFileAttributesW(GcExact(hd + hp).c_str());
         if (hd != L"%HOMEDRIVE%" && hp != L"%HOMEPATH%" && !hd.empty() && !hp.empty() && a != INVALID_FILE_ATTRIBUTES &&
             (a & FILE_ATTRIBUTE_DIRECTORY) != 0)
             home = hd + hp;
@@ -1911,6 +1911,7 @@ extern "C" __declspec(dllexport) int GcTest458SignIn(const wchar_t* op, const wc
                                                      const wchar_t* arg, char* report, int reportSize)
 {
     if (lang != nullptr && *lang != 0 && HLanguage == NULL)
+        // plain path: test code, the language file of the test
         HLanguage = LoadLibraryExW(lang, NULL, LOAD_LIBRARY_AS_DATAFILE | LOAD_LIBRARY_AS_IMAGE_RESOURCE);
     GcSetGitExe(gitExe);
     CGcRepoCtx ctx;

@@ -25,6 +25,7 @@ static BOOL GetExportToolDir(BOOL wholeRegistry, WCHAR* dir, UINT size, DWORD* e
 static ULONGLONG ExportFileSize(const WCHAR* name)
 {
     WIN32_FILE_ATTRIBUTE_DATA d;
+    // plain path: the exact name SalCreateTempNextToW made
     if (!GetFileAttributesExW(name, GetFileExInfoStandard, &d))
         return 0;
     return ((ULONGLONG)d.nFileSizeHigh << 32) | d.nFileSizeLow;
@@ -72,6 +73,7 @@ static BOOL RunExportTool(BOOL wholeRegistry, const WCHAR* keyArg, const WCHAR* 
     DWORD flags = CREATE_DEFAULT_ERROR_MODE | NORMAL_PRIORITY_CLASS;
     if (!env.empty())
         flags |= CREATE_UNICODE_ENVIRONMENT;
+    // plain path: reg.exe / regedit.exe by its full path; the file is in its exact form
     if (!CreateProcessW(NULL, &line[0], NULL, NULL, FALSE, flags, env.empty() ? NULL : (LPVOID)env.data(),
                         NULL, &si, &pi))
     {
@@ -101,24 +103,28 @@ static BOOL RunExportTool(BOOL wholeRegistry, const WCHAR* keyArg, const WCHAR* 
     return TRUE;
 }
 
-// feature 486: the full wide path of the UTF-8 'file' (GetFullPathNameW: forward slashes, a
-// relative name, "." and ".." resolved); NULL when it cannot be converted. malloc'ed.
+// the full wide path of the UTF-8 'file' (forward slashes, a relative name, "." and ".." resolved) in its exact
+// form (\\?\): GetFullPathNameW, used for it since feature 486, reads 'dir.\a.reg' as 'dir\a.reg', and the export
+// went to that other folder (545). NULL when it cannot be converted or is relative with such a name. malloc'ed.
 static WCHAR* ExportFullPathAlloc(const char* file)
 {
     WCHAR* raw = SplU8ToWAlloc(file);
     if (raw == NULL)
         return NULL;
     WCHAR* full = NULL;
-    DWORD need = GetFullPathNameW(raw, 0, NULL, NULL);
-    if (need != 0)
+    size_t root = SalPathRootLenW(raw);
+    if (root > 2) // a full path; "C:name" and "name" depend on the current folder
+        full = SalExactPathWAlloc(raw);
+    else if (!SalPathWin32AltersW(raw))
     {
-        full = (WCHAR*)malloc(need * sizeof(WCHAR));
-        DWORD got = full != NULL ? GetFullPathNameW(raw, need, full, NULL) : 0;
-        if (got == 0 || got >= need) // failed, or the current folder changed meanwhile
-        {
-            free(full);
-            full = NULL;
-        }
+        // plain path: a relative name Windows reads as another one was refused above
+        DWORD need = GetFullPathNameW(raw, 0, NULL, NULL);
+        WCHAR* abs = need != 0 ? (WCHAR*)malloc(need * sizeof(WCHAR)) : NULL;
+        // plain path: a relative name Windows reads as another one was refused above
+        DWORD got = abs != NULL ? GetFullPathNameW(raw, need, abs, NULL) : 0;
+        if (got != 0 && got < need) // else failed, or the current folder changed meanwhile
+            full = SalExactPathWAlloc(abs);
+        free(abs);
     }
     free(raw);
     return full;
@@ -202,8 +208,10 @@ BOOL ExportKey(LPWSTR fullName)
 
         // the name the question shows, the export replaces and the panel refresh announces: the
         // full path (review 2 of 486: a trailing dot or space kept by a \\?\ check but dropped by
-        // GetFullPathNameW made the question and the replace see different files)
-        char* targetU8 = SplWToU8Alloc(targetW);
+        // GetFullPathNameW made the question and the replace see different files); without the \\?\ prefix
+        WCHAR* shownW = SalExactPathPlainWAlloc(targetW);
+        char* targetU8 = shownW != NULL ? SplWToU8Alloc(shownW) : NULL;
+        free(shownW);
         if (targetU8 == NULL)
         {
             free(targetW);
@@ -213,6 +221,7 @@ BOOL ExportKey(LPWSTR fullName)
 
         // an existing target is replaced only with the user's consent - and (feature 486) only
         // once the new export is complete: it is never deleted first
+        // plain path: ExportFullPathAlloc gave the exact form
         DWORD attr = GetFileAttributesW(targetW);
         BOOL targetExisted = attr != INVALID_FILE_ATTRIBUTES;
         if (targetExisted)
@@ -240,11 +249,15 @@ BOOL ExportKey(LPWSTR fullName)
         WCHAR* replaceTarget = NULL;
         if (targetExisted)
         {
+            // plain path: ExportFullPathAlloc gave the exact form
             HANDLE h = CreateFileW(targetW, FILE_READ_ATTRIBUTES, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
                                    NULL, OPEN_EXISTING, 0, NULL);
             if (h != INVALID_HANDLE_VALUE)
             {
-                replaceTarget = SalReplaceTargetOfLinkW(targetW, h);
+                // plain path: ExportFullPathAlloc gave the exact form
+                WCHAR* linkTarget = SalReplaceTargetOfLinkW(targetW, h);
+                replaceTarget = SalExactPathWAlloc(linkTarget); // 545: exactly that file (NULL stays NULL)
+                free(linkTarget);
                 CloseHandle(h);
             }
         }
@@ -256,6 +269,7 @@ BOOL ExportKey(LPWSTR fullName)
         HANDLE hTmp = INVALID_HANDLE_VALUE;
         DWORD err = 0;
         BOOL ret = FALSE;
+        // plain path: ExportFullPathAlloc gave the exact form
         if (!SalCreateTempNextToW(target, L"tcr", &tmp, &hTmp, &err))
             ErrorL(err, IDS_BADEXPORT); // a missing or read-only folder: nothing touched
         else
@@ -265,6 +279,7 @@ BOOL ExportKey(LPWSTR fullName)
             BOOL keepTmp = FALSE; // the temporary file holds the only copy of the export
             if (RunExportTool(root == -1, keyArg, tmp))
             {
+                // plain path: ExportFullPathAlloc gave the exact form
                 switch (SalReplaceWithTempW(target, tmp, targetExisted, TRUE, &err))
                 {
                 case srrDone:
@@ -292,7 +307,9 @@ BOOL ExportKey(LPWSTR fullName)
             SG->PostChangeOnPathNotification(targetU8, FALSE);
             if (replaceTarget != NULL) // a link: the file it leads to changed in its own folder
             {
-                char* realU8 = SplWToU8Alloc(replaceTarget);
+                WCHAR* realW = SalExactPathPlainWAlloc(replaceTarget);
+                char* realU8 = realW != NULL ? SplWToU8Alloc(realW) : NULL;
+                free(realW);
                 if (realU8 != NULL)
                 {
                     SG->CutDirectory(realU8);

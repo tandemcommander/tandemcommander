@@ -239,10 +239,8 @@ CAdvancedSEDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 BOOL CAdvancedSEDialog::OnInit(WPARAM wParam, LPARAM lParam)
 {
     CALL_STACK_MESSAGE3("CAdvancedSEDialog::OnInit(0x%IX, 0x%IX)", wParam, lParam);
-    WCHAR wIconFile[MAX_PATH]; // the icon file name is UTF-8 (interface 104)
-    if (SplU8ToW(TmpSfxSettings.IconFile, wIconFile, MAX_PATH) != 0)
-        ExtractIconExW(wIconFile, TmpSfxSettings.IconIndex,
-                       &LargeIcon, &SmallIcon, 1);
+    // the icon file name is UTF-8 (interface 104)
+    ExtractIconExU8(TmpSfxSettings.IconFile, TmpSfxSettings.IconIndex, &LargeIcon, &SmallIcon);
     SubClassSmallIcon(IDC_EXEICON, true);
 
     ResetValueControls();
@@ -559,8 +557,8 @@ BOOL CAdvancedSEDialog::OnChangeIcon(WORD wNotifyCode, WORD wID, HWND hwndCtl)
             DWORD index = TmpSfxSettings.IconIndex;
             WCHAR wfile[MAX_PATH]; // PickIconDlg (ordinal 62) is the W variant
 
-            if (SplU8ToW(TmpSfxSettings.IconFile, wfile, MAX_PATH) == 0)
-                *wfile = 0;
+            if (SplU8ToW(TmpSfxSettings.IconFile, wfile, MAX_PATH) == 0 || SalPathWin32AltersW(wfile))
+                *wfile = 0; // 545: the dialog would show the icons of another file
 
             if (PickIconDlg(Dlg, (LPSTR)wfile, MAX_PATH, &index))
             {
@@ -591,7 +589,7 @@ BOOL CAdvancedSEDialog::OnChangeIcon(WORD wNotifyCode, WORD wID, HWND hwndCtl)
                 }
                 if (!errorID)
                 {
-                    if (ExtractIconExW(wfile, index, &iconLarge, &iconSmall, 1))
+                    if (ExtractIconExU8(file, index, &iconLarge, &iconSmall))
                     {
                         lstrcpyn(TmpSfxSettings.IconFile, file, MAX_PATH);
                         TmpSfxSettings.IconIndex = index;
@@ -1433,9 +1431,7 @@ BOOL CAdvancedSEDialog::OnResetValues()
         }
         if (!errorID)
         {
-            WCHAR wFile[MAX_PATH];
-            if (SplU8ToW(file, wFile, MAX_PATH) != 0 &&
-                ExtractIconExW(wFile, -IDI_SFXICON, &iconLarge, &iconSmall, 1))
+            if (ExtractIconExU8(file, -IDI_SFXICON, &iconLarge, &iconSmall))
             {
                 lstrcpyn(TmpSfxSettings.IconFile, file, MAX_PATH);
                 TmpSfxSettings.IconIndex = -IDI_SFXICON;
@@ -1715,9 +1711,8 @@ BOOL CAdvancedSEDialog::LoadFavSettings(CSfxSettings* sfxSettings)
     }
     if (!errorID)
     {
-        WCHAR wIconFile[MAX_PATH]; // the icon file name is UTF-8 (interface 104)
-        if (SplU8ToW(sfxSettings->IconFile, wIconFile, MAX_PATH) != 0 &&
-            ExtractIconExW(wIconFile, sfxSettings->IconIndex, &iconLarge, &iconSmall, 1))
+        // the icon file name is UTF-8 (interface 104)
+        if (ExtractIconExU8(sfxSettings->IconFile, sfxSettings->IconIndex, &iconLarge, &iconSmall))
         {
             lstrcpyn(TmpSfxSettings.IconFile, sfxSettings->IconFile, MAX_PATH);
             TmpSfxSettings.IconIndex = sfxSettings->IconIndex;

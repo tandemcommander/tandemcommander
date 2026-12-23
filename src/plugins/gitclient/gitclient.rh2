@@ -738,6 +738,8 @@
 #define IDS_TR_UNRESOLVED 2044
 #define IDS_TR_INSUBMODULE 2045
 #define IDS_DF_TOOLARGE 2046
+#define IDS_E_ALTEREDNAME 2047 // 545: %s = the item Windows would read as another one
+#define IDS_E_NOTDELETED 2006  // 545: %s = the items, one per line
 #define IDS_Q_SKIP 2137
 #define IDS_Q_UNDOPUSHED 2138
 #define IDS_Q_REVERTMERGE 2139

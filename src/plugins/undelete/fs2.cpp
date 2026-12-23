@@ -2484,6 +2484,7 @@ void CPluginFSInterface::FragmentFile(HWND parent, const DIR_ITEM_I<char>* di, c
     // sourcePanelGUIDPath is a UTF-8 "\\?\Volume{GUID}" device path (plugin
     // interface 104): open the volume on the W layer (plain convert, keep "\\?\")
     WCHAR* volumeGuidW = SplU8ToWAlloc(sourcePanelGUIDPath);
+    // plain path: a volume GUID path, a device
     hVolume = volumeGuidW == NULL ? INVALID_HANDLE_VALUE : CreateFileW(volumeGuidW, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, NULL, OPEN_EXISTING, 0, NULL);
     free(volumeGuidW);
     if (hVolume == INVALID_HANDLE_VALUE)

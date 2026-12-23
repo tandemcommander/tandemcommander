@@ -853,12 +853,12 @@ static std::wstring GcDiffExtract(const CGcRepoCtx& ctx, const std::string& rev,
     if (n == 0 || n > MAX_PATH)
         return std::wstring();
     std::wstring dir = std::wstring(tmp) + L"TandemGitClient";
-    CreateDirectoryW(dir.c_str(), NULL);
+    CreateDirectoryW(GcExact(dir).c_str(), NULL);
     // review round 4 (D-F4): a folder of its own per request, as GcExtractTemp (455 H3) - two files of
     // one name (docs\README.md, src\README.md) against HEAD took each other's place in the comparator
     static std::atomic<unsigned long> counter{0};
     dir += L"\\" + SalGitTempFolderName(GcW(SalGitTempLeafName(GcU8(tag))), GetCurrentProcessId(), ++counter);
-    CreateDirectoryW(dir.c_str(), NULL);
+    CreateDirectoryW(GcExact(dir).c_str(), NULL);
     std::string data;
     // an empty 'path' = the side does not exist (compared with an empty file); a side that cannot be
     // read is an error, never an empty file (review:449)
@@ -866,8 +866,8 @@ static std::wstring GcDiffExtract(const CGcRepoCtx& ctx, const std::string& rev,
         return std::wstring();
     std::wstring leaf = GcW(SalGitTempLeafName(path.empty() ? std::string("(empty)") : path));
     std::wstring file = dir + L"\\" + (leaf.empty() ? std::wstring(L"file") : leaf);
-    SetFileAttributesW(file.c_str(), FILE_ATTRIBUTE_NORMAL);
-    HANDLE h = CreateFileW(file.c_str(), GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
+    SetFileAttributesW(GcExact(file).c_str(), FILE_ATTRIBUTE_NORMAL);
+    HANDLE h = CreateFileW(GcExact(file).c_str(), GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
     if (h == INVALID_HANDLE_VALUE)
         return std::wstring();
     DWORD w = 0;
@@ -875,7 +875,7 @@ static std::wstring GcDiffExtract(const CGcRepoCtx& ctx, const std::string& rev,
     CloseHandle(h);
     if (!ok)
         return std::wstring();
-    SetFileAttributesW(file.c_str(), FILE_ATTRIBUTE_READONLY);
+    SetFileAttributesW(GcExact(file).c_str(), FILE_ATTRIBUTE_READONLY);
     return file;
 }
 

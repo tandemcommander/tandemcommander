@@ -398,6 +398,9 @@ BOOL AskForFileName(HWND parent, const char* title, const char* filter, char* bu
     WCHAR bufferW[MAX_PATH];
     if (SplU8ToW(buffer, bufferW, MAX_PATH) == 0)
         bufferW[0] = 0;
+    // 545: the dialog would open another folder ('dir.' read as 'dir'): it starts empty instead
+    if (SalPathWin32AltersW(bufferW))
+        bufferW[0] = 0;
     WCHAR* filterW = SplDisplayTextToWAlloc(filter);
     WCHAR* titleW = title != NULL ? SplDisplayTextToWAlloc(title) : NULL;
     for (WCHAR* s = filterW; s != NULL && *s != 0; s++) // build the double-null-separated list
@@ -414,7 +417,7 @@ BOOL AskForFileName(HWND parent, const char* title, const char* filter, char* bu
     if (attrW != 0xFFFFFFFF && (attrW & FILE_ATTRIBUTE_DIRECTORY))
     {
         fileNameW[0] = 0;
-        ofnW.lpstrInitialDir = bufferW;
+        ofnW.lpstrInitialDir = bufferW[0] != 0 ? bufferW : NULL;
     }
     else
         wcscpy_s(fileNameW, bufferW);

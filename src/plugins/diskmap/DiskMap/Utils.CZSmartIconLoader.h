@@ -15,7 +15,7 @@ protected:
 
     volatile int _requestedIconId;
     volatile DWORD _requestedFlags;
-    TCHAR _requestedFilename[2 * MAX_PATH + 1];
+    TCHAR _requestedFilename[3 * MAX_PATH + 1]; // UTF-8 path (up to 3 bytes per character)
     volatile LPVOID _requestedlParam;
 
     static DWORD_PTR WINAPI WorkerThreadProc(CWorkerThread* mythread, LPVOID lpParam)
