@@ -26,6 +26,14 @@
 - This item is one feature and is never split; its size or the length of a run is never a reason to stop or split (stop-rules row 5, condition c) - the maintainer wants the item finished whole (2026-12-23) - binding
 - Stop rules 2 and 3 count ten here, not three: ten honest fix attempts, each different and recorded in `fix-log.md`, and ten review rounds with MUST findings (a stop for no progress only when three reviews in a row repeat the same MUST finding unchanged) - more rounds of testing are allowed so that the item closes successfully (2026-12-23) - not followed (procedure): it decides how the run works, not what is built (SKILL.md step 3.0); the maintainer's instructions for this batch set the same limits, so the run keeps them
 
+### Session 2026-12-23
+
+- Q: How does a default app that is no Simple MAPI client get the files: an unsent message file, or the Windows Share dialog? → A: the message file; it opens the new message at once, the Share dialog asks for the app again (autonomous run: item, "opens a new message with the files attached in the default mail app")
+- Q: The default app is a registered Simple MAPI client, but another program is the selected one? → A: it gets the files through its own registered interface; when it has none that can be used, through a message file (autonomous run: item, "Simple MAPI stays the way for a default app that is itself the registered MAPI client")
+- Q: A default app that opens addresses but no message files (a web browser)? → A: a message names the app and says what to do; no other mail program is tried (autonomous run: item, "the program says so itself")
+- Q: How large may the files of a message file be? → A: 150 MB together, the largest message common mail services accept; more is refused with a message (autonomous run: conservative, no gigabytes written to the disk)
+- Q: How long is a message file kept? → A: one hour; mail apps read it when they open it, and a shorter time could take it away from an app that is still starting (autonomous run: conservative)
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - The message opens in the mail app I use (Priority: P1)
@@ -99,7 +107,7 @@ same folder stays.
 
 - Several files with the same name from different subfolders: each is attached.
 - More text than a subject can reasonably hold (hundreds of files): the subject is shortened at a whole name; every file is attached.
-- Files too large for any mail service: refused with a message instead of writing gigabytes to the disk.
+- Files of more than 150 MB together, too large for any mail service: refused with a message instead of writing gigabytes to the disk.
 - The user cancels while a slow (network) file is read: nothing opens, the temporary file is deleted.
 - The disk is full: a message, the temporary file is deleted.
 - A name ending with a dot or a space is refused as since feature 542.
@@ -112,7 +120,7 @@ same folder stays.
 - **FR-001**: The text of the subject MUST be composed without writing outside its memory for every number and length of names.
 - **FR-002**: The command MUST use the default mail app of the current Windows user, the one chosen for `mailto`.
 - **FR-003**: Another mail program MUST NOT be started or called because it is the registered Simple MAPI client.
-- **FR-004**: A default app that is itself a registered Simple MAPI client MUST get the files through that interface.
+- **FR-004**: A default app that is itself a registered Simple MAPI client MUST get the files through its own interface, also when another program is the selected client.
 - **FR-005**: Any other default app that opens message files MUST get an unsent message with the subject, the text and all files attached.
 - **FR-006**: Names of files MUST arrive exactly, whatever letters they hold; a route that cannot carry a name MUST NOT be used for it.
 - **FR-007**: No default app, an app that cannot take files, an unreadable file, a full disk, files over the size limit and a failure of the mail program MUST each
