@@ -1,11 +1,30 @@
-PASS control window DC, unpainted       without the helper: frame 10530 client 44306 colours
-PASS control PrintWindow, unpainted     without the helper: client 44306 colours
+PASS control window DC, unpainted       without the helper: frame 3640 client 14848 colours
+PASS control PrintWindow, unpainted     without the helper: client 14848 colours
 PASS Surface painted                    frame 1 client 1 own 100%
 PASS Surface unpainted                  frame 1 client 1
 PASS Surface borderless                 client 1
 PASS Window painted                     frame 94 client 1 own 100%
 PASS Window unpainted                   frame 94 client 1
 PASS Window borderless                  client 1
+PASS Window flag 0 painted 1            client 1
+PASS Window flag 0 painted 2            client 1
+PASS Window flag 0 unpainted 1          client 1
+PASS Window flag 0 unpainted 2          client 1
+PASS Window flag 0 menu 1               client 1
+PASS Window flag 0 menu 2               client 1
+PASS Window flag 0 borderless 1         client 1
+PASS Window flag 0 borderless 2         client 1
+PASS RenderedClient flag 0 painted 1    client 1
+PASS RenderedClient flag 0 painted 2    client 1
+PASS RenderedClient flag 0 unpainted 1  client 1
+PASS RenderedClient flag 0 unpainted 2  client 1
+PASS RenderedClient flag 0 menu 1       client 1
+PASS RenderedClient flag 0 menu 2       client 1
+PASS RenderedClient flag 0 borderless 1 client 1
+PASS RenderedClient flag 0 borderless 2 client 1
+PASS reason from another thread         the window is gone
+PASS resizing window, flag 0            pictures 201, refused 120, with foreign pixels 0
+PASS resizing window, flag 2            pictures 21, refused 168, with foreign pixels 0
 PASS control grown unpainted            no longer all grey without the helper: client 2 colours
 PASS Window grown unpainted             client 1
 PASS Surface grown unpainted            client 1
@@ -17,7 +36,8 @@ PASS Client child control               200x100
 PASS RenderedClient child control       200x100
 PASS Surface child control              200x100
 PASS Window child control               200x100
-PASS Surface asks for no repaint        paints 3 -> 3
+PASS Surface asks for no repaint        paints 11 -> 11
+PASS Client sampled 50 times            4,5 ms each
 PASS command line saves                 exit 0
 PASS hung window refused                3,0 s
 PASS hidden window refused              

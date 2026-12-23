@@ -638,7 +638,7 @@ function Cap-Win([IntPtr]$H, [string]$Id, [string]$Theme, [string]$Window, [stri
     if (-not [Drv098f]::IsWindow($H)) { Not-Driven $Id $Theme $Window $What 'the window is gone'; return $false }
     if (-not $NoRepaint) { if (-not [Pl512]::RepaintTimed($H, 15000)) { Not-Driven $Id $Theme $Window $What 'the repaint (RedrawWindow) blocked for 15 s (the program stayed responding?)'; return $false }; Start-Sleep -Milliseconds 300 }
     $b = Stable-Capture $H
-    if ($null -eq $b) { Not-Driven $Id $Theme $Window $What 'the capture (PrintWindow) blocked for 15 s'; return $false }
+    if ($null -eq $b) { Not-Driven $Id $Theme $Window $What "no picture within 15 s: $([TcProbeCapture]::Refusal)"; return $false }
     $b = Fix-Unpainted $H $b ([Pl512]::UnpaintedButtons($H, $b)) { param($w) [TcProbeCapture]::Surface($w) } { param($w, $x) [Pl512]::UnpaintedButtons($w, $x) }
     Save-Cap $b $Id $Theme $Window $What $State $Notes
     $b.Dispose()

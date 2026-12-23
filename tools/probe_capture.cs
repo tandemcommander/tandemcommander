@@ -54,8 +54,8 @@ public static class TcProbeCapture
     public const int Grey = 0x808080;      // the colour of everything nobody painted
     public static int TimeoutMs = 10000;   // how long a window may take to repaint or to render itself
 
-    [ThreadStatic] static string why;
-    // why the last picture of this thread was refused
+    static volatile string why; // not per thread: probes take a picture on a worker thread and ask on their own
+    // why the last picture was refused
     public static string Refusal { get { return why; } }
     static bool No(string reason) { why = reason; return false; }
 
@@ -129,62 +129,73 @@ public static class TcProbeCapture
         return !IsIconic(root) || No("the window is minimized");
     }
 
-    // a copy of the surface of the top-level window, frame as it is
-    static Bitmap RawSurface(IntPtr root)
+    // a copy of a rectangle (screen coordinates) of the surface of the top-level window as it is; grey outside of it
+    static Bitmap Copy(IntPtr root, RECT part)
     {
         RECT r;
-        if (!GetWindowRect(root, out r)) return null;
-        int w = r.right - r.left, hh = r.bottom - r.top;
-        if (w <= 0 || hh <= 0) return null;
+        int w = part.right - part.left, hh = part.bottom - part.top;
+        if (w <= 0 || hh <= 0 || !GetWindowRect(root, out r)) return null;
+        int x0 = Math.Max(part.left, r.left), y0 = Math.Max(part.top, r.top);
+        int x1 = Math.Min(part.right, r.right), y1 = Math.Min(part.bottom, r.bottom);
         Bitmap b = new Bitmap(w, hh, PixelFormat.Format32bppRgb);
-        bool ok;
+        bool ok = true;
         using (Graphics g = Graphics.FromImage(b))
         {
-            IntPtr dc = g.GetHdc(), src = GetWindowDC(root);
-            ok = src != IntPtr.Zero && BitBlt(dc, 0, 0, w, hh, src, 0, 0, 0x00CC0020 /*SRCCOPY*/);
-            if (src != IntPtr.Zero) ReleaseDC(root, src);
-            g.ReleaseHdc(dc);
+            if (x0 > part.left || y0 > part.top || x1 < part.right || y1 < part.bottom) g.Clear(Color.FromArgb(128, 128, 128));
+            if (x1 > x0 && y1 > y0)
+            {
+                IntPtr dc = g.GetHdc(), src = GetWindowDC(root);
+                ok = src != IntPtr.Zero && BitBlt(dc, x0 - part.left, y0 - part.top, x1 - x0, y1 - y0, src, x0 - r.left, y0 - r.top, 0x00CC0020 /*SRCCOPY*/);
+                if (src != IntPtr.Zero) ReleaseDC(root, src);
+                g.ReleaseHdc(dc);
+            }
         }
         if (!ok) { b.Dispose(); return null; }
         return b;
     }
 
-    // true when every pixel of the DWM frame is still the grey of Neutralize
-    static bool FrameIsGrey(IntPtr root, Bitmap b)
+    // true when every pixel of the DWM frame is still the grey of Neutralize: then the surface has been the prepared
+    // one until now, and so is every copy taken from it before this check. Reads the frame only (a probe that samples
+    // a small area many times a second must not copy the whole window each time).
+    static bool Marked(IntPtr root)
     {
         int l, t, r, m;
-        if (!Frame(root, out l, out t, out r, out m)) return false; // no mark: the caller prepares the window
-        int w = b.Width, hh = b.Height;
-        BitmapData d = b.LockBits(new Rectangle(0, 0, w, hh), ImageLockMode.ReadOnly, PixelFormat.Format32bppRgb);
-        try
+        RECT w;
+        if (!Frame(root, out l, out t, out r, out m) || !GetWindowRect(root, out w)) return false; // no mark: the caller prepares the window
+        return GreyPart(root, w.left, w.top, w.right, w.top + t) && GreyPart(root, w.left, w.bottom - m, w.right, w.bottom)
+            && GreyPart(root, w.left, w.top + t, w.left + l, w.bottom - m) && GreyPart(root, w.right - r, w.top + t, w.right, w.bottom - m);
+    }
+
+    static bool GreyPart(IntPtr root, int left, int top, int right, int bottom)
+    {
+        if (right <= left || bottom <= top) return true;
+        RECT part = new RECT();
+        part.left = left; part.top = top; part.right = right; part.bottom = bottom;
+        using (Bitmap b = Copy(root, part))
         {
-            int[] row = new int[w];
-            for (int y = 0; y < hh; y++)
+            if (b == null) return false;
+            int w = b.Width, hh = b.Height;
+            BitmapData d = b.LockBits(new Rectangle(0, 0, w, hh), ImageLockMode.ReadOnly, PixelFormat.Format32bppRgb);
+            try
             {
-                Marshal.Copy(new IntPtr(d.Scan0.ToInt64() + (long)y * d.Stride), row, 0, w);
-                bool whole = y < t || y >= hh - m;
-                for (int x = 0; x < w; x++)
+                int[] row = new int[w];
+                for (int y = 0; y < hh; y++)
                 {
-                    if (!whole && x == l) x = Math.Max(l, w - r);
-                    if (x < w && (row[x] & 0xFFFFFF) != Grey) return false;
+                    Marshal.Copy(new IntPtr(d.Scan0.ToInt64() + (long)y * d.Stride), row, 0, w);
+                    for (int x = 0; x < w; x++)
+                        if ((row[x] & 0xFFFFFF) != Grey) return false;
                 }
             }
+            finally { b.UnlockBits(d); }
+            return true;
         }
-        finally { b.UnlockBits(d); }
-        return true;
     }
 
-    // The surface of the top-level window with nothing foreign in it, or null. Asks for a repaint only when the
-    // surface is not the prepared one. marked = the grey mark is there; false for a window without a DWM frame
-    // and for a program that paints its own frame: these are prepared before every capture.
-    static Bitmap SafeSurface(IntPtr root, out bool marked)
-    {
-        Bitmap b;
-        return Ready(root, true, out marked, out b) ? b : null;
-    }
-
-    // the same without the picture when 'want' is false (a popup lives for a moment only: no needless copies)
-    static bool Ready(IntPtr root, bool want, out bool marked, out Bitmap b)
+    // Makes the surface of the top-level window the prepared one and copies the area of h from it (area: 0 = nothing,
+    // 1 = h, 2 = the client area of h) with nothing foreign in it. Asks for a repaint only when the surface is not the
+    // prepared one. marked = the grey mark is there; false for a window without a DWM frame and for a program that
+    // paints its own frame: these are prepared before every picture.
+    static bool Ready(IntPtr root, IntPtr h, int area, out bool marked, out Bitmap b)
     {
         int l, t, r, m;
         marked = false;
@@ -193,27 +204,37 @@ public static class TcProbeCapture
         bool frame = Frame(root, out l, out t, out r, out m);
         if (frame)
         {
-            b = RawSurface(root);
-            if (b == null) return No("the surface could not be read");
-            marked = FrameIsGrey(root, b);
-            if (marked && want) return true;
-            b.Dispose();
-            b = null;
+            if (area != 0 && (b = Part(root, h, area)) == null) return No("the surface could not be read");
+            marked = Marked(root);
             if (marked) return true;
+            if (b != null) { b.Dispose(); b = null; }
         }
         RECT before;
         if (!GetWindowRect(root, out before)) return No("the window is gone");
         if (!Neutralize(root)) return false;
-        if (frame || want)
-        {
-            b = RawSurface(root);
-            if (b == null) return No("the surface could not be read");
-            marked = frame && FrameIsGrey(root, b);
-            if (!want) { b.Dispose(); b = null; }
-        }
+        if (area != 0 && (b = Part(root, h, area)) == null) return No("the surface could not be read");
+        marked = frame && Marked(root);
         if (SameSize(root, before)) return true; // else a new surface meanwhile
         if (b != null) { b.Dispose(); b = null; }
         return No("the window changed its size");
+    }
+
+    static Bitmap Part(IntPtr root, IntPtr h, int area)
+    {
+        RECT r;
+        return Area(h, area == 2, out r) ? Copy(root, r) : null;
+    }
+
+    // the window or its client area on the screen
+    static bool Area(IntPtr h, bool client, out RECT r)
+    {
+        if (!GetWindowRect(h, out r)) return false;
+        if (!client) return true;
+        RECT c;
+        POINT o = new POINT();
+        if (!GetClientRect(h, out c) || !ClientToScreen(h, ref o)) return false;
+        r.left = o.x; r.top = o.y; r.right = o.x + c.right; r.bottom = o.y + c.bottom;
+        return true;
     }
 
     static bool SameSize(IntPtr h, RECT r)
@@ -242,50 +263,26 @@ public static class TcProbeCapture
     {
         IntPtr root = Root(h);
         bool marked;
-        Bitmap b = SafeSurface(root, out marked);
-        if (b == null) return null;
-        MaskFrame(root, b);
-        if (root == h) return b;
-        using (b) return Cut(b, root, h, false);
+        Bitmap b;
+        if (!Ready(root, h, 1, out marked, out b)) return null;
+        if (root == h) MaskFrame(root, b);
+        return b;
     }
 
     // the client area of a window or control, from the surface
     public static Bitmap Client(IntPtr h)
     {
-        IntPtr root = Root(h);
         bool marked;
-        Bitmap b = SafeSurface(root, out marked);
-        if (b == null) return null;
-        MaskFrame(root, b);
-        using (b) return Cut(b, root, h, true);
-    }
-
-    static Bitmap Cut(Bitmap b, IntPtr root, IntPtr h, bool client)
-    {
-        RECT w, r;
-        if (!GetWindowRect(root, out w) || !GetWindowRect(h, out r)) return null;
-        if (client)
-        {
-            RECT c;
-            POINT o = new POINT();
-            if (!GetClientRect(h, out c) || !ClientToScreen(h, ref o)) return null;
-            r.left = o.x; r.top = o.y; r.right = o.x + c.right; r.bottom = o.y + c.bottom;
-        }
-        int cw = r.right - r.left, ch = r.bottom - r.top;
-        if (cw <= 0 || ch <= 0) return null;
-        Bitmap res = new Bitmap(cw, ch, PixelFormat.Format32bppRgb);
-        using (Graphics g = Graphics.FromImage(res))
-        {
-            g.Clear(Color.FromArgb(128, 128, 128)); // a control reaching out of its window
-            g.DrawImage(b, new Rectangle(0, 0, cw, ch), new Rectangle(r.left - w.left, r.top - w.top, cw, ch), GraphicsUnit.Pixel);
-        }
-        return res;
+        Bitmap b;
+        return Ready(Root(h), h, 2, out marked, out b) ? b : null;
     }
 
     // the window (or control) as Windows renders it, title bar included
     public static Bitmap Window(IntPtr h) { return Window(h, 2 /*PW_RENDERFULLCONTENT*/); }
 
     // flags of PrintWindow: 2 = as composed, 0 = the window paints itself (WM_PRINT)
+    // With 0 Windows draws a classic frame into the surface and so removes the mark (measured, 543): the mark is
+    // checked before, only the size after, and the next picture prepares the window again.
     public static Bitmap Window(IntPtr h, uint flags)
     {
         IntPtr root = Root(h);
@@ -293,7 +290,7 @@ public static class TcProbeCapture
         bool marked;
         if (!GetWindowRect(root, out whole)) { No("the window is gone"); return null; }
         Bitmap none;
-        if (!Ready(root, false, out marked, out none)) return null;
+        if (!Ready(root, root, 0, out marked, out none)) return null;
         if (!GetWindowRect(h, out r)) { No("the window is gone"); return null; }
         int w = r.right - r.left, hh = r.bottom - r.top;
         if (w <= 0 || hh <= 0) { No("the window is empty"); return null; }
@@ -311,8 +308,7 @@ public static class TcProbeCapture
         if (!ok) { No("the window did not render itself in time"); return null; } // b may still be in use by the thread left behind: not disposed
         // the surface may have been made again while the window was rendering itself
         bool good = SameSize(root, whole) && SameSize(h, r);
-        if (good && marked)
-            using (Bitmap again = RawSurface(root)) good = again != null && FrameIsGrey(root, again);
+        if (good && marked && (flags & 2) != 0) good = Marked(root);
         if (!good) { b.Dispose(); No("the window changed its size or its surface"); return null; }
         return b;
     }
@@ -323,7 +319,17 @@ public static class TcProbeCapture
     {
         IntPtr root = Root(h);
         using (Bitmap b = Window(root, flags))
-            return b == null ? null : Cut(b, root, h, true);
+        {
+            RECT w, r;
+            if (b == null || !GetWindowRect(root, out w) || !Area(h, true, out r) || r.right <= r.left || r.bottom <= r.top) return null;
+            Bitmap res = new Bitmap(r.right - r.left, r.bottom - r.top, PixelFormat.Format32bppRgb);
+            using (Graphics g = Graphics.FromImage(res))
+            {
+                g.Clear(Color.FromArgb(128, 128, 128)); // a control reaching out of its window
+                g.DrawImage(b, new Rectangle(0, 0, res.Width, res.Height), new Rectangle(r.left - w.left, r.top - w.top, res.Width, res.Height), GraphicsUnit.Pixel);
+            }
+            return res;
+        }
     }
 
     // for the C# code of a probe, which cannot name this class: assign one to a static field of it

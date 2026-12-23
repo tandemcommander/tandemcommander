@@ -15,6 +15,8 @@ public class TestForm543 : Form {
   protected override void WndProc(ref Message m) {
     if (m.Msg == 0x8001) { BringToFront(); Size = new Size(m.WParam.ToInt32(), m.LParam.ToInt32()); return; }
     if (m.Msg == 0x8002) { System.Threading.Thread.Sleep(m.WParam.ToInt32()); return; }
+    if (m.Msg == 0x8004) { var t = new Timer(); int end = Environment.TickCount + m.WParam.ToInt32(); bool big = false; t.Interval = 15;
+      t.Tick += delegate { big = !big; Size = big ? new Size(900, 600) : new Size(700, 450); if (Environment.TickCount > end) { t.Stop(); Size = new Size(700, 450); } }; t.Start(); return; }
     if (m.Msg == 0x8003) { m.Result = (IntPtr)Paints; return; }
     base.WndProc(ref m); }
   public static void Run() {
@@ -50,6 +52,9 @@ public static class T543 {
   [DllImport("gdi32.dll")] static extern bool BitBlt(IntPtr d, int x, int y, int w, int h, IntPtr s, int a, int b, uint r);
   public static Bitmap Raw(IntPtr h, bool print) { R r; GetWindowRect(h, out r); var b = new Bitmap(r.r - r.l, r.b - r.t, PixelFormat.Format32bppRgb);
     using (var g = Graphics.FromImage(b)) { IntPtr d = g.GetHdc(); if (print) PrintWindow(h, d, 2); else { IntPtr s = GetWindowDC(h); BitBlt(d, 0, 0, b.Width, b.Height, s, 0, 0, 0xCC0020); ReleaseDC(h, s); } g.ReleaseHdc(d); } return b; } // probe-capture: control, counted only
+  public static int Colours(Bitmap b) { var c = new HashSet<int>(); var d = b.LockBits(new Rectangle(0, 0, b.Width, b.Height), ImageLockMode.ReadOnly, PixelFormat.Format32bppRgb); var row = new int[b.Width];
+    for (int y = 0; y < b.Height; y++) { Marshal.Copy(IntPtr.Add(d.Scan0, y * d.Stride), row, 0, b.Width); foreach (int p in row) c.Add(p & 0xFFFFFF); } b.UnlockBits(d); return c.Count; }
+  public static bool RefusedElsewhere(Func<IntPtr, uint, Bitmap> f, IntPtr h) { bool r = false; var t = new System.Threading.Thread(delegate() { r = f(h, 2) == null; }); t.Start(); t.Join(); return r; }
   // colours in: the frame, the client area; share of the client area in the form's own green
   public static int[] Count(IntPtr h, Bitmap b) { R w, c; P o = new P(); GetWindowRect(h, out w); GetClientRect(h, out c); ClientToScreen(h, ref o); int x0 = o.x - w.l, y0 = o.y - w.t;
     var fr = new HashSet<int>(); var cl = new HashSet<int>(); long own = 0, n = 0;
@@ -80,6 +85,16 @@ try {
         $s = Stat $w.unpainted ([TcProbeCapture]::$m($w.unpainted)); Row "$m unpainted" ($s -and $s[1] -eq 1 -and ($m -eq 'Window' -or $s[0] -eq 1)) "frame $($s[0]) client $($s[1])"
         $s = Stat $w.borderless ([TcProbeCapture]::$m($w.borderless)); Row "$m borderless" ($s -and $s[1] -eq 1) "client $($s[1])"
     }
+    # flag 0 (WM_PRINT): Windows draws a classic frame into the surface, the mark is gone afterwards - twice in a row
+    foreach ($m in 'Window', 'RenderedClient') { foreach ($n in 'painted', 'unpainted', 'menu', 'borderless') { foreach ($k in 1, 2) {
+        $b = [TcProbeCapture]::$m($w[$n], 0); $t = [TcProbeCapture]::Refusal; $s = if ($m -eq 'Window') { Stat $w[$n] $b } elseif ($b) { $o = [T543]::Colours($b); $b.Dispose(); , @(0, $o) } else { , @(-1, -1) }
+        Row "$m flag 0 $n $k" ($s[1] -eq 1) "client $($s[1])$(if ($s[1] -lt 0) { ': ' + $t })" } } }
+    # the reason of a refusal on another thread is seen here; many small samples do not copy the whole window
+    $s = [T543]::RefusedElsewhere([TcProbeCapture]::WindowCall, [IntPtr]0x7ffffff0); Row 'reason from another thread' ($s -and [TcProbeCapture]::Refusal -eq 'the window is gone') ([TcProbeCapture]::Refusal)
+    # a window that changes its size all the time: refused or clean, never the screen
+    foreach ($f in 0, 2) { [void][T543]::PostMessageW($w.unpainted, 0x8004, [IntPtr]3000, [IntPtr]::Zero); $none = 0; $got = 0; $dirty = 0; $t0 = Get-Date
+        while (((Get-Date) - $t0).TotalMilliseconds -lt 3000) { $b = [TcProbeCapture]::RenderedClient($w.unpainted, $f); if ($null -eq $b) { $none++ } else { $got++; if ([T543]::Colours($b) -gt 2) { $dirty++ }; $b.Dispose() } }
+        Row "resizing window, flag $f" ($dirty -eq 0) "pictures $got, refused $none, with foreign pixels $dirty"; Start-Sleep -Milliseconds 300 }
     # grown: the new area is not prepared - the screen (measured in research.md R1) or black, as Windows makes it
     foreach ($n in 'unpainted', 'borderless') {
         [void][T543]::SendMessageW($w[$n], 0x8001, [IntPtr]950, [IntPtr]640); Start-Sleep -Milliseconds 200
@@ -92,8 +107,10 @@ try {
     $kid = [T543]::FindWindowExW($w.child, [IntPtr]::Zero, [IntPtr]::Zero, [IntPtr]::Zero)
     foreach ($m in 'Client', 'RenderedClient', 'Surface', 'Window') { $b = [TcProbeCapture]::$m($kid); $ok = $b -and $b.Width -eq 200 -and $b.Height -eq 100 -and (($b.GetPixel(5, 5).ToArgb() -band 0xFFFFFF) -eq 0xC80A1E); $t = if ($b) { "$($b.Width)x$($b.Height)"; $b.Dispose() } else { 'null' }; Row "$m child control" ([bool]$ok) $t }
     # no repaint once the window is prepared
-    $n0 = [T543]::SendMessageW($w.painted, 0x8003, [IntPtr]::Zero, [IntPtr]::Zero); $b = [TcProbeCapture]::Surface($w.painted); $b.Dispose(); $n1 = [T543]::SendMessageW($w.painted, 0x8003, [IntPtr]::Zero, [IntPtr]::Zero)
+    $b = [TcProbeCapture]::Surface($w.painted); $b.Dispose(); $n0 = [T543]::SendMessageW($w.painted, 0x8003, [IntPtr]::Zero, [IntPtr]::Zero); $b = [TcProbeCapture]::Surface($w.painted); $b.Dispose(); $n1 = [T543]::SendMessageW($w.painted, 0x8003, [IntPtr]::Zero, [IntPtr]::Zero)
     Row 'Surface asks for no repaint' ($n0 -eq $n1) "paints $n0 -> $n1"
+    $b = [TcProbeCapture]::Client($w.painted); $b.Dispose(); $sw = [Diagnostics.Stopwatch]::StartNew(); for ($i = 0; $i -lt 50; $i++) { $b = [TcProbeCapture]::Client($w.painted); $b.Dispose() }; $ms = $sw.Elapsed.TotalMilliseconds / 50
+    Row 'Client sampled 50 times' ($ms -lt 15) ('{0:n1} ms each' -f $ms)
     # the command line form
     $png = Join-Path $env:TEMP 'tc543_own.png'; & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot '..\..\..\tools\probe_capture.ps1') -Hwnd $w.painted -Path $png
     Row 'command line saves' ($LASTEXITCODE -eq 0 -and (Test-Path $png)) "exit $LASTEXITCODE"; Remove-Item $png -ErrorAction SilentlyContinue

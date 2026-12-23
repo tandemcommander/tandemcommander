@@ -9,7 +9,7 @@ window DC or from the screen can so carry the maintainer's screen into the repos
 helper fills the surface grey first and refuses a picture it cannot guarantee.
 
 The build fails (exit 1) when a script of specs/, tools/, bin/, setup/, translations/, help/ or
-backlog/ (.ps1 .psm1 .py .cs .c .cc .cpp .h .hpp .cmd .bat .vbs .js .mjs .ts)
+backlog/ (.ps1 .psm1 .py .cs .c .cc .cpp .cxx .h .hpp .cmd .bat .vbs .sh .js .mjs .cjs .jsx .ts .tsx)
   * declares or calls PrintWindow, GetWindowDC, GetDC, GetDCEx, CopyFromScreen, Graphics.FromHwnd,
     CreateDC, a DWM thumbnail, Windows.Graphics.Capture, desktop duplication or a Python screen
     grabber, and is not listed in tools/probe_captures.tsv,
@@ -32,17 +32,21 @@ Usage:
         screen does. A help for the eye, not a proof: look at every new picture before it is committed.
 """
 
+import ast
 import os
 import re
 import sys
+import warnings
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 LIST_REL = "tools/probe_captures.tsv"
 DIRS = ("specs", "tools", "bin", "setup", "translations", "help", "backlog")
-EXTS = (".ps1", ".psm1", ".py", ".cs", ".c", ".cc", ".cpp", ".h", ".hpp", ".cmd", ".bat", ".vbs", ".js", ".mjs", ".ts")
+EXTS = (".ps1", ".psm1", ".py", ".cs", ".c", ".cc", ".cpp", ".cxx", ".h", ".hpp", ".cmd", ".bat", ".vbs", ".sh",
+        ".js", ".mjs", ".cjs", ".jsx", ".ts", ".tsx")
 # the helper itself, and this check with its test
 OWN = {"tools/probe_capture.cs", "tools/probe_capture.ps1", "tools/check_probe_captures.py", "tools/test_check_probe_captures.py"}
-SKIP_DIRS = {"node_modules", "__pycache__", ".venv", "venv", "dist", "build"}
+SKIP_DIRS = {"node_modules", "__pycache__", ".venv", "venv"}
+SKIP_OUTPUT = {"dist", "build"}   # build outputs of tools/; under specs/ such a folder is evidence like any other
 
 API = r"(?:PrintWindow|GetWindowDC|GetDCEx|GetDC|CreateDC[AW]?|CreateIC[AW]?)"
 FORBIDDEN = re.compile(
@@ -50,13 +54,15 @@ FORBIDDEN = re.compile(
     r"|\bPrintWindow\s*\((?!\s*(?:\d|PW_)[^,()]*\))"      # the same; PrintWindow(0) is prose, a call has three arguments
     r"|\b" + API + r"\s*\.\s*(?:argtypes|restype|Invoke)\b"
     r"|\.\s*" + API + r"\b(?!\s*\()"                       # u32.PrintWindow taken as a value
-    r"|EntryPoint\s*=\s*\"" + API + r"\""
+    r"|[=&]\s*" + API + r"\b(?!\s*\()"                    # &PrintWindow, f = PrintWindow
+    r"|EntryPoint\s*=\s*@?\"" + API + r"\""
     r"|(?:GetProcAddress|getattr)\s*\([^\n]*[\"']" + API + r"[\"']"
     r"|\bCopyFromScreen\b"
     r"|\bGraphics\s*\]?\s*(?:\.|::)\s*FromHwnd"
     r"|\bDwmRegisterThumbnail\b|\bGraphicsCaptureItem\b|\bGraphicsCaptureSession\b|\bIDXGIOutputDuplication\b|\bDuplicateOutput\b"
-    r"|\bImageGrab\b|\bpyautogui\b|\bpyscreenshot\b|\bimport\s+mss\b|\bfrom\s+mss\b",
+    r"|\bImageGrab\b|\bpyautogui\b|\bpyscreenshot\b|\bimport\s[^\n;]*\bmss\b|\bfrom\s+mss\b",
     re.IGNORECASE)
+QUICK = re.compile(r"printwindow|getwindowdc|getdc|createdc|createic|fromscreen|fromhwnd|thumbnail|graphicscapture|duplicat|imagegrab|pyautogui|pyscreenshot|mss", re.I)
 PY_QUOTED = re.compile(r"[\"']" + API + r"[\"']")            # a table of ctypes functions
 MARK = re.compile(r"(?:#|//|/\*).*?probe-capture:\s*(\S.*)?")
 
@@ -64,20 +70,49 @@ MARK = re.compile(r"(?:#|//|/\*).*?probe-capture:\s*(\S.*)?")
 def comment_start(line, ext):
     """where a whole-line or trailing comment starts; only what is certain (a '#' or '//' after blanks)"""
     s = line.lstrip()
-    lead = ("#",) if ext in (".ps1", ".psm1", ".py") else ("//", "*") if ext not in (".cmd", ".bat", ".vbs") else ("rem ", "::", "'")
+    if ext in (".ps1", ".psm1", ".py", ".sh"):
+        lead = () if re.match(r"#\s*define\b", s) else ("#",)   # C code inside a string
+    elif ext in (".cmd", ".bat", ".vbs"):
+        lead = ("rem ", "::", "'")
+    else:
+        lead = ("//", "* ")   # "*out = ..." is code
     if s.lower().startswith(lead) or (ext == ".ps1" and s.startswith("//")):   # // = C# inside a here-string
         return 0
     return len(line)
 
 
+def without_docstrings(text):
+    """a Python file with its docstrings (strings that are a whole statement) blanked, lines kept; every
+    other string stays, a probe keeps its C# or PowerShell code in one. Not parsable: nothing is blanked."""
+    try:
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            tree = ast.parse(text)
+    except (SyntaxError, ValueError):
+        return text
+    lines = [x.encode("utf-8") for x in re.split(r"\r\n|\r|\n", text)]
+    for node in ast.walk(tree):
+        if not (isinstance(node, ast.Expr) and isinstance(node.value, ast.Constant) and isinstance(node.value.value, str)):
+            continue
+        a, b = node.lineno - 1, node.end_lineno - 1
+        head, tail = lines[a][:node.col_offset], lines[b][node.end_col_offset:]
+        for i in range(a, b + 1):
+            lines[i] = b""
+        lines[a] = head
+        lines[b] += tail
+    return "\n".join(x.decode("utf-8", "replace") for x in lines)
+
+
 def scan_text(text, ext):
     """[(line number, text)] of the places, [(line number, text)] of marks without a reason"""
     found, bad = [], []
-    if ext == ".ps1":
-        text = re.sub(r"<#.*?#>", lambda m: "\n" * m.group(0).count("\n"), text, flags=re.S)
+    if not QUICK.search(text):   # most files
+        return found, bad
+    if ext in (".ps1", ".psm1"):
+        text = re.sub(r"(?m)^[ \t]*<#.*?#>", lambda m: "\n" * m.group(0).count("\n"), text, flags=re.S)
     elif ext == ".py":
-        text = re.sub(r'(?m)^(\s*[rRuU]*)("""|\'\'\')(.*?)\2', lambda m: "\n" * m.group(0).count("\n"), text, flags=re.S)
-    for n, line in enumerate(text.splitlines(), 1):
+        text = without_docstrings(text)
+    for n, line in enumerate(re.split(r"\r\n|\r|\n", text), 1):
         code = line[:comment_start(line, ext)]
         hits = len(FORBIDDEN.findall(code)) + (len(PY_QUOTED.findall(code)) if ext == ".py" else 0)
         if not hits:
@@ -95,7 +130,7 @@ def scan_tree(root):
     res, bad = {}, []
     for d in DIRS:
         for base, dirs, files in os.walk(os.path.join(root, d)):
-            dirs[:] = [x for x in dirs if x not in SKIP_DIRS]
+            dirs[:] = [x for x in dirs if x not in SKIP_DIRS and (d == "specs" or x not in SKIP_OUTPUT)]
             for f in files:
                 ext = os.path.splitext(f)[1].lower()
                 if ext not in EXTS:

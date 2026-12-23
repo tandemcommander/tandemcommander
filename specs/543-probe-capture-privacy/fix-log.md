@@ -23,15 +23,18 @@ colours against other captures of the same name and size, then all 2,171 distinc
 
 | Pictures | What shows | Where | Done |
 |---|---|---|---|
-| 8 `captures_after8/hotkey_*` of 511 | the real screen in the frame | history of `main`, commit ad3b4d4b7, tag v0.6.1; masked in the tree since 610c4816c | decision |
+| 14 files, 8 different: `captures_after8/hotkey_*` of 511 | the real screen (wallpaper) in the frame | history of `main`, commit ad3b4d4b7, tag v0.6.1; masked in the tree since 610c4816c | decision |
 | 12 `captures_before/*-window-surface__*` of 512 | the real screen in the frame | commit 0e4a088bd, only in three local `worktree-agent-*` branches | decision |
-| 6 main windows of 032, 033, 034 | the maintainer's real folders | tree and history | masked |
+| 6 main windows of 032, 033, 034 | the maintainer's real folders; those of 033 the project folders with names of customers | tree and history | masked |
 | 2 of 039, 3 of 071 | a strip of the window behind the dialog | tree and history | masked |
+| 2 of 458 | the SID of the Windows account | tree and history | masked (review 1) |
 | 64 of 512 (desktop listing 16, recent pictures 32, volumes 16) | private names | tree and history | masked |
 
 Not masked, listed in the decision: pictures the maintainer attached (FR-003). Kept as harmless: the hot paths "Downloads" and
 "Filmy", the tab names "Tandem", "Filmy", "AI", drive letters and free space, `C:\Users\pavel` in fixture paths (it is in many texts too).
-The 8 of 511 are the only pictures of the real screen itself in the published history.
+The 14 files of 511 are the only pictures of the real screen itself in the history of `main`. Whether the pictures of 512 before its
+branch was rewritten are still on GitHub is open: 512's closing report says the branch was never pushed, the release checklist item
+says it was pushed and deleted. Not checked (the run sends nothing out); the decision item has the command.
 
 **The other probes named by the item**: 071 and 081 used `CopyFromScreen` (081 committed no such picture); 404, 405, 413, 423 and
 458 use `GetDC(0)` only to measure a text - no pixel is read, their pictures come from PrintWindow and are clean. Found beyond the
@@ -43,7 +46,7 @@ item: 120, 376 (client DC), 511, 512 (window DC), 514, and three capture librari
   as the mark that the surface is still the prepared one; anything it cannot guarantee is refused with a reason.
 - 071, 081, 120, 376, 511, 512 (three scripts), 514, the libraries of 124, 416, 449 and the regression suite take every picture from it.
 - `tools/check_probe_captures.py` in `build.cmd`; `tools/probe_captures.tsv` holds the 34 older scripts (80 places), it can only fall.
-- 75 pictures masked by `probe/mask543.py` (`masks543.tsv`), each distinct picture looked at before and after.
+- 77 pictures masked by `probe/mask543.py` (`masks543.tsv`), each distinct picture looked at before and after.
 - Rules in `CLAUDE.md`, stop-rules §2.7, `tools/README.md`.
 
 ## Attempts and corrections
@@ -65,15 +68,17 @@ item: 120, 376 (client DC), 511, 512 (window DC), 514, and three capture librari
 | `probe/capture543_probe.ps1` on the hidden desktop | 0 failed rows (`probe/result_after.txt`); its control rows without the helper show the leak |
 | 511 probe, `-Only pvonly` and `-Only dlg`, both themes | `ROWS: 0 FAIL` twice; 22 and 54 pictures, `--images` 0 to look at; looked at; registry restored, identical |
 | 512 probes, `dark512_core -Only viewer`, `dark512_plugins -Only codeview`, Dark | 29 + 26 pictures, 0 NOT DRIVEN, looked at: what the window does not paint is grey, the frame included |
-| the converted scripts and `tools/regression/native.cs` | parse and compile, 0 bad; 071, 081, 120, 376, 514, 124, 416, 449 and the regression suite were not run live |
-| `tools/test_check_probe_captures.py` | 8 tests OK |
+| the converted scripts and `tools/regression/native.cs` | parse and compile, 0 bad; 376 and 418 (library of 416, flag 0) run live after review 1; 071, 081, 120, 514, 124, 449 and the regression suite not run live |
+| `tools/test_check_probe_captures.py` | 10 tests OK |
 | `tools/check_probe_captures.py` | 0 findings; 34 old scripts, 80 places; runs inside `build.cmd` |
-| `probe/mask543.py --check` | 75 pictures, 0 findings |
+| `probe/mask543.py --check` | 77 pictures, 0 findings |
 | attachments | `git diff main -- '*attachments*'` empty |
 | `tools/check_encoding.py --strict` | TOTAL: 0 |
 | `build.cmd` | BUILD SUCCEEDED |
 
 The trial pictures of these runs were deleted, none is committed. `saltests` not needed: no program source changed.
+| 376 probe, `-Rounds 2` | 14 rows, 0 FAIL; 411 and 409 samples in 4 s, one per 10 ms (6.5 ms before the feature, about 16 ms with the first helper); the flash it looks for lasted 300 ms, so about 30 samples of it |
+| 418 `measure_tabs.ps1` | both themes captured with flag 0, registry restored, identical |
 
 ## Findings fixed on the way
 
@@ -83,3 +88,18 @@ The trial pictures of these runs were deleted, none is committed. `saltests` not
   `published-history-holds-private-pictures`.
 
 ## Review
+
+**Review 1** (independent, refute-first): 3 MUST, 3 SHOULD, 3 NOTE. The helper let no foreign pixel through in any attack (layered,
+resizing, custom frames, over 4,400 pictures). All confirmed here before the fix.
+
+| Finding | What was done |
+|---|---|
+| M1 `Window(h, 0)` / `RenderedClient(h, 0)` refused every window with a title bar: Windows draws a classic frame into the surface and removes the mark; callers of the 416 library and 449 lost their picture | the mark is checked before, only the size after; 18 new rows (four windows, twice each, both methods; a window resized every 15 ms: 201 pictures with flag 0, 21 with flag 2, 0 foreign pixels) |
+| M2 the decision item: 14 files of 511, not 8; the push of branch 512 contradicts the records; the customer names of 033 not named | item rewritten, each point checked in Git and by eye |
+| M3 the guard took a closing `"""` for an opening one and skipped the code after it | docstrings are found with `ast`, every other string is scanned; tests for the layout. Nothing in the tree had been hidden |
+| S1 067's volume picture, the SID in 2 pictures of 458 | 067 is the maintainer's own: listed; 458 masked; the SID in text logs listed (option C) |
+| S2 the 376 probe sampled three times slower | the helper reads the frame and the wanted area only; probe run again (above) |
+| S3 `*out = GetWindowDC(h)`, `import os, mss`, `&PrintWindow`, `EntryPoint = @"..."`, `.sh .tsx .cxx`, `build` / `dist` under `specs/` | seen now, with tests |
+| N1 the reason of a refusal on a worker thread was lost | one reason for the process; 512's plug-in probe prints it |
+| N2 some callers end with an exception on a refused picture | left: loud, and no wrong picture is saved |
+| N3 the run's scratch folder with extracted pictures | deleted at the end of the run |

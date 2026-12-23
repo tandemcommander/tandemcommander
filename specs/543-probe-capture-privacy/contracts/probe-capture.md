@@ -12,6 +12,11 @@ Load: `. "$PSScriptRoot\..\..\..\tools\probe_capture.ps1"` (Windows PowerShell 5
 | `WindowCall`, `RenderedClientCall`, `SurfaceCall`, `ClientCall` | the same as delegates, for the C# code of a probe |
 | `MaskFrame(hwnd, bitmap)` | greys the DWM frame of a whole-window bitmap; keeps the menu bar |
 
+`flags` are those of `PrintWindow`: 2 (default) as composed, 0 the window paints itself (WM_PRINT). With 0 Windows draws a classic
+frame into the surface and removes the mark: the mark is checked before the picture and only the size after it, and the next picture
+asks the window for a repaint again. `Refusal` is the reason of the last refusal in the process, also one on a worker thread.
+A frame is the mark, so `Surface` and `Client` read only the frame and the wanted area, not the whole window.
+
 Rules: a pixel nobody painted is (128,128,128). A window that cannot be prepared gives null, never a picture.
 `Save-ProbeCapture -Hwnd <h> -Path <png> [-Mode Window|Surface|Client|RenderedClient]` saves and returns true / false.
 Other languages: `powershell -NoProfile -ExecutionPolicy Bypass -File tools\probe_capture.ps1 -Hwnd <n> -Path <png> [-Mode …]`,

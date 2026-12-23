@@ -37,6 +37,16 @@ BAD = [  # (extension, line): each takes a picture or a DC of a window / the scr
     (".py", "import mss"),
     (".py", "pyautogui.screenshot('x.png')"),
     (".py", "dc = win32gui.GetDC(0)"),
+    (".py", "import os, mss"),
+    (".py", "from mss import mss"),
+    (".py", '"""doc"""; u32.PrintWindow(h, mem, 1)'),
+    (".cpp", "    *out = GetWindowDC(h);"),
+    (".cxx", "    call(&PrintWindow, h);"),
+    (".cpp", "    grab = PrintWindow;"),
+    (".cs", "    [DllImport(\"user32.dll\", EntryPoint = @\"PrintWindow\")]"),
+    (".ps1", "#define GRAB PrintWindow(h, dc, 2)"),
+    (".sh", "powershell -c '$g.CopyFromScreen(0, 0, 0, 0, $s)'"),
+    (".tsx", "lib.func('PrintWindow').call(PrintWindow(h, d, 2))"),
 ]
 GOOD = [
     (".ps1", "    # the picture of PrintWindow(h, dc, 2) was wrong"),
@@ -49,6 +59,8 @@ GOOD = [
     (".cs", "        // IntPtr s = GetWindowDC(h);"),
     (".cs", "        IntPtr m = CreateCompatibleDC(dc);"),
     (".py", "# u32.PrintWindow(h, mem, 1)"),
+    (".cpp", " * the picture of PrintWindow(h, dc, 2) was wrong"),
+    (".sh", "# CopyFromScreen is not used"),
 ]
 
 
@@ -91,6 +103,25 @@ class Tree(unittest.TestCase):
         self.put("specs/900-x/c.py", '"""PrintWindow(h, dc, 2)\nfrom PIL import ImageGrab\n"""\n')
         self.assertEqual(self.findings(), [])
         self.put("specs/900-x/a.ps1", "<# note #> $g.CopyFromScreen(1)\n")
+        self.assertEqual(len(self.findings()), 1)
+
+    def test_code_between_and_inside_python_strings(self):
+        a, b = '"' * 3, "'" * 3
+        for q in (a, b):
+            for code in ("def grab(h, m):\n    u32.PrintWindow(h, m, 2)\n", "from PIL import ImageGrab\n"):
+                with self.subTest(q=q, code=code):
+                    self.put("specs/900-x/p.py", "PS = r%s\nWrite-Output 1\n%s\n\n%s\nPS2 = r%s\nx\n%s\n" % (q, q, code, q, q))
+                    self.assertEqual(len(self.findings()), 1)
+            self.put("specs/900-x/p.py", "run(\n    r%s\nPrintWindow(h, dc, 2);\n%s)\n" % (q, q))
+            self.assertEqual(len(self.findings()), 1)
+        self.put("specs/900-x/p.py", 'def f():\n    %s\u017e PrintWindow(h, dc, 2)\n    %s\n    return 1\n' % (a, a))
+        self.assertEqual(self.findings(), [])
+        self.put("specs/900-x/p.py", "print 'python 2'\nu32.PrintWindow(h, m, 2)\n")
+        self.assertIn("p.py:2:", self.findings()[0])
+
+    def test_folders(self):
+        self.put("specs/900-x/build/p.ps1", "$g.CopyFromScreen(1)\n")
+        self.put("tools/app/dist/p.js", "GetWindowDC(h)\n")
         self.assertEqual(len(self.findings()), 1)
 
     def test_mark_needs_a_reason(self):

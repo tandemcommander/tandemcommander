@@ -9,3 +9,4 @@ specs/512-dark-program-wide/probe/captures_*/folders-panel__*.png	rect:9,180,811
 specs/512-dark-program-wide/probe/captures_*/pictview-menu-1-sub-row15__*.png	rect:34,25,437,188	recently opened pictures
 specs/512-dark-program-wide/probe/captures_*/pictview-menu-1-sub-row16__*.png	rect:34,25,351,188	recently used folders
 specs/512-dark-program-wide/probe/captures_*/undelete-dlg-restore__*.png	rect:32,92,615,120	the volumes of the computer with their identifiers
+specs/458-git-credential-security-audit/probe/probe458/shots/g3_r2_2_*_page.png	rect:36,276,466,28	the identifier (SID) of the Windows account
