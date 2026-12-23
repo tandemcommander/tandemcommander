@@ -42,7 +42,7 @@
 - [X] T021 Encoding guard, `build.cmd full`, saltests
 - [X] T022 `build.cmd full release`; regression groups copy, move, delete, browse; `tools/regression/known-failures.json` and `README.md` (FR-015, SC-002, SC-003)
 - [X] T023 The manual's delete page, when it describes the changed behaviour
-- [ ] T024 The checklist line for the real mouse drag
+- [X] T024 The checklist line for the real mouse drag
 
 ## Dependencies
 

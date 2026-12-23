@@ -119,6 +119,8 @@ Each is one line of a longer story; the number is the feature whose entry in
   target's limit (`SalPathFitsU8`, `src/common/salpathfits.h`), never `strlen` against `MAX_PATH`. A delete
   to the Recycle Bin goes through `CShellDelete` (`salshdelete.h`): the system's own limit decides, and what
   it would delete permanently is set aside, never destroyed without the user's Yes (518).
+- Windows reads `twin.` and `twin ` as `twin`: a path given to the shell or another program (menu, drag, list file, working folder, e-mail)
+  is checked with `SalPathWin32Alters` first - its exact form (`SalExactPathU8Alloc`) or `ShowShellNameRefused`, never the plain path (542).
 - A path in the core lives in a heap type (`CSalMaxPathBuffer`, `CSalHeapArray`, `CSalPathBuf`, `CSalHeapString`, checked for NULL),
   never in a fixed or stack buffer; `tools/check_path_buffers.py` fails the build for a new one, `tools/path_buffers.tsv` lists the
   rest. A longer stored value older versions cannot read gets a registry name of its own (525).

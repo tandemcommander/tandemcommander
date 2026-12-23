@@ -30,7 +30,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 | Translations (pipeline, policy, pins) | 038, 039, 055, 409, 462 (Git terminology, access-key clashes), 517 (popup and string identity, menu check); string additions in 084, 101, 106, 123, 420, 421 |
 | Rebrand, identity | 046 |
 | Encoding: UTF-8 / WTF-8 contracts, names, dialogs, titles | 052, 058, 066, 068, 069, 075, 092, 093, 100, 101, 121, 248, 256, 261, 264, 283, 289, 300, 379, 381, 397, 398, 445, 446, 453, 464, 465, 519, 520, 521, 522, 526, 527, 530 |
-| Long paths, buffers | 088, 095, 097, 098, 121, 251, 259, 270, 274, 276, 280, 286, 291, 293, 295, 298, 299, 301, 304, 305, 311, 315, 380, 386, 389, 392, 468, 469, 498, 516, 518, 523 (whole-program regression suite), 524, 525, 528, 529 |
+| Long paths, buffers | 088, 095, 097, 098, 121, 251, 259, 270, 274, 276, 280, 286, 291, 293, 295, 298, 299, 301, 304, 305, 311, 315, 380, 386, 389, 392, 468, 469, 498, 516, 518, 523 (whole-program regression suite), 524, 525, 528, 529, 542 |
 | Data-loss guards (same file, links, safe replace, pack over source) | 098, 099, 103, 105, 106, 107, 119, 249, 253, 263, 268, 272, 281, 292, 294, 296, 297, 343, 390, 391, 406, 433, 539 |
 | Archives in the core, disk cache, external archivers | 084, 095, 096, 097, 108, 109, 112, 144, 252, 260, 273, 275, 306, 308, 309, 310, 316, 317, 318, 319, 321, 325, 326, 327, 328, 329, 330, 331, 332, 333, 334, 335, 336, 337, 338, 339, 340, 349, 350, 351, 352, 353, 354, 355, 356, 357, 358, 359, 360, 361, 362, 363, 364, 365, 366, 367, 368, 369, 370, 377, 378, 382, 383, 393, 394, 395, 396, 400, 401, 402, 403, 471, 475, 478, 479, 484, 488, 492, 499, 500, 501, 502, 505, 509 |
 | ZIP plug-in | 086, 094, 106, 110, 113, 119, 271, 290, 320, 399, 480, 481, 490 |
@@ -10186,3 +10186,19 @@ a few early ones are out of sequence).
   - Limits: a server that keeps sending channel data in small pieces is never timed out; *Cancel* is asked only between two buffers.
   - From backlog item `sftp-keepalive-interval-shortens-the-operation-time-out`. `run_hostile_packets.cmd` 203 -> 222 of 222 rows, randomized
     correct server 32 of 45 -> 90 of 90, real OpenSSH 48 of 48; one review without MUST.
+- 542-exact-names-shell-delete: Windows reads `twin.` and `twin ` as `twin`, so Properties, the context menu, an e-mail or an SFTP upload of such a
+  file worked with the file beside it (a move then deleted it), and a copy or permanent delete ended with an error - now each acts on exactly the
+  selected item or is refused with a message, and what the user agreed to delete permanently is deleted by the program's worker, not by the shell.
+  - `src/common/salexactpath.h`: `SalPathWin32Alters` says whether Windows would read a path as another item, `SalExactPathU8Alloc` gives the
+    exact `\\?\` form. A drag, Copy and Cut carry the exact form; whatever hands a plain path to another program (shell menu, archivers, e-mail,
+    Command Shell) asks the first and shows `ShowShellNameRefused`.
+  - **A search for file calls misses these routes:** a path also leaves the program in a list file, a working folder, a mail message or a shell
+    structure (`SHFileOperation` in a plug-in). Three reviews each found another one.
+  - `src/saldelscript.cpp` builds the worker's script. Any question (hidden folder, "cancel?") lets time pass, and a folder may be a junction
+    afterwards: whatever the answer, all open folders are looked at again (`OpenFolderReplaced`), each one just before it is listed,
+    and every folder of the script after the last question (`LeadsThroughLinkNow`).
+  - A new name with such an ending is still never written; the User Menu and commands inside plug-ins' own windows are outside (PictView and Git
+    Client: Inbox). A folder replaced by a link while the worker already deletes stays a gap of every permanent delete (Inbox).
+  - Probe traps: a PowerShell function named `Del` loses to the alias; the mask `twin.` lists `twin` too; a shell sheet left open disturbs later rows.
+  - From backlog item `drag-and-drop-and-the-shell-context-menu-act-on-twin-when`. Probe `exact542_sbx.ps1` (Windows Sandbox): most rows of the
+    old build FAIL -> 0 FAIL, page heap included; regression suite 28 of 28, four known failures gone; five reviews.

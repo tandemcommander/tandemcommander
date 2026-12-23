@@ -184,3 +184,14 @@ operation of the program checks it; found items inside a deleted folder stay lis
 - NOTE (2): the report "were not deleted" stands before the worker starts: kept, the progress dialog would come over it; the Inbox item covers the time.
 - NOTE (1): a folder with a file in use and `dot.`, freed before Retry, may still show the shell's "Item not found": kept, read only.
 - NOTE (1): `CopyFilesTo` gives plain paths to the shell, but no way leads there with such a name.
+
+### Review 5 (independent agent): no MUST, no SHOULD
+
+21 rows of the probe run again on HEAD (all PASS) and on the build before (17 FAIL as the item says, one of them a Shift the probe did
+not deliver), and five rows of its own against the build of review 3: several replaced folders, one of them nested; a folder partly kept; links selected; every item listed twice.
+
+- NOTE (2): the last look at all folders cannot be cancelled (2.7 s for 30,000 folders on a local disk) and may run without a question
+  when a clock tick falls into the check for Esc: kept, it errs on the safe side.
+- NOTE (1): the question about the items set aside may name an item listed twice in the Find window twice: kept, it is deleted once.
+- NOTE (1): CHANGELOG and FEATURE-HISTORY had no entry yet: written at the closing.
+- Not measured by anyone: a network server that strips the ending of a name; that check is verified by reading.

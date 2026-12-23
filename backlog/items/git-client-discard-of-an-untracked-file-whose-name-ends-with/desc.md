@@ -11,7 +11,7 @@ updated: 2026-12-23
 verified: -
 effort: S
 feature: -
-related: [drag-and-drop-and-the-shell-context-menu-act-on-twin-when]
+related: []
 depends-on: []
 reason: -
 ---
@@ -42,3 +42,4 @@ Discard removes exactly the chosen file, or refuses it with a message, and never
 ## Log
 
 - 2026-12-23 — created (source review:542)
+- 2026-12-23 — related item drag-and-drop-and-the-shell-context-menu-act-on-twin-when done in feature 542
