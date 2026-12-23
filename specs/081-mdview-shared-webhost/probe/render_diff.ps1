@@ -19,9 +19,9 @@
     and the verdict is the share of differing pixels.
 
 .NOTES
-    Windows PowerShell 5.1 compatible. Needs a visible desktop session: the
-    capture is a screen grab, so the viewer window must actually be on screen
-    (do not run this over a disconnected RDP session).
+    Windows PowerShell 5.1 compatible. Runs on the hidden desktop
+    (tools\run_on_hidden_desktop.ps1) since feature 543: the picture comes from
+    tools\probe_capture.ps1, no longer from the screen.
 
     Debug builds pop the pre-existing "Detected memory leaks!" dialog on exit
     (fix-log T002b); it is dismissed and ignored.
@@ -41,6 +41,8 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+# feature 543: every picture comes from the shared helper - the real screen never shows in one
+. (Join-Path $PSScriptRoot '..\..\..\tools\probe_capture.ps1')
 Add-Type -AssemblyName System.Drawing
 
 Add-Type -ReferencedAssemblies System.Drawing -TypeDefinition @'

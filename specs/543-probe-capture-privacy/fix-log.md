@@ -67,9 +67,12 @@ item: 120, 376 (client DC), 511, 512 (window DC), 514, and three capture librari
 |---|---|
 | `probe/capture543_probe.ps1` on the hidden desktop | 0 failed rows (`probe/result_after.txt`); its control rows without the helper show the leak |
 | 511 probe, `-Only pvonly` and `-Only dlg`, both themes | `ROWS: 0 FAIL` twice; 22 and 54 pictures, `--images` 0 to look at; looked at; registry restored, identical |
+| 376 probe, `-Rounds 2` | 14 rows, 0 FAIL; 411 and 409 samples in 4 s, one per 10 ms (6.5 ms before the feature, about 16 ms with the first helper); the flash it looks for lasted 300 ms, so about 30 samples of it |
+| 418 `measure_tabs.ps1` | both themes captured with flag 0, registry restored, identical |
+| 081 probe, the same build as both sides, registry saved around it | PASS, 984x741, 0 pixels differ; picture looked at |
 | 512 probes, `dark512_core -Only viewer`, `dark512_plugins -Only codeview`, Dark | 29 + 26 pictures, 0 NOT DRIVEN, looked at: what the window does not paint is grey, the frame included |
-| the converted scripts and `tools/regression/native.cs` | parse and compile, 0 bad; 376 and 418 (library of 416, flag 0) run live after review 1; 071, 081, 120, 514, 124, 449 and the regression suite not run live |
-| `tools/test_check_probe_captures.py` | 10 tests OK |
+| the converted scripts and `tools/regression/native.cs` | parse and compile, 0 bad; 376 and 418 (library of 416, flag 0) run live after review 1; 081 after review 2; 071, 120, 514, 124, 449 and the regression suite not run live |
+| `tools/test_check_probe_captures.py` | 11 tests OK |
 | `tools/check_probe_captures.py` | 0 findings; 34 old scripts, 80 places; runs inside `build.cmd` |
 | `probe/mask543.py --check` | 77 pictures, 0 findings |
 | attachments | `git diff main -- '*attachments*'` empty |
@@ -77,8 +80,6 @@ item: 120, 376 (client DC), 511, 512 (window DC), 514, and three capture librari
 | `build.cmd` | BUILD SUCCEEDED |
 
 The trial pictures of these runs were deleted, none is committed. `saltests` not needed: no program source changed.
-| 376 probe, `-Rounds 2` | 14 rows, 0 FAIL; 411 and 409 samples in 4 s, one per 10 ms (6.5 ms before the feature, about 16 ms with the first helper); the flash it looks for lasted 300 ms, so about 30 samples of it |
-| 418 `measure_tabs.ps1` | both themes captured with flag 0, registry restored, identical |
 
 ## Findings fixed on the way
 
@@ -103,3 +104,13 @@ resizing, custom frames, over 4,400 pictures). All confirmed here before the fix
 | N1 the reason of a refusal on a worker thread was lost | one reason for the process; 512's plug-in probe prints it |
 | N2 some callers end with an exception on a refused picture | left: loud, and no wrong picture is saved |
 | N3 the run's scratch folder with extracted pictures | deleted at the end of the run |
+
+**Review 2** (independent, refute-first): 2 MUST, 1 SHOULD, 6 NOTE; the findings of review 1 resolved.
+
+| Finding | What was done |
+|---|---|
+| M1 the first fill of a `WS_CLIPCHILDREN` window can leave out a child that paints nothing (seen beside a popup that changes its size while it paints), `FillRect` succeeds and the frame is grey: the child showed the screen | reproduced as the first rows of the probe: 3 of 3 runs leak (9,790 colours) before, 0 of 7 after. The surface is read back and filled again until every pixel was seen grey once; not reached = the mark is taken away and the picture refused |
+| M2 081 did not load the helper: it stopped at the first picture | loaded, run live (above). The build guard now refuses a script that names the helper and loads it neither itself nor through a library |
+| S1 the control rows failed on a uniform screen | such a control is NOT DRIVEN, not PASS or FAIL, and counted |
+| N3 empty client area without a reason; N4 right-to-left windows measured from the wrong edge; N5 `GetMethod("PrintWindow")`, `desktopCapturer`; N6 the table above | fixed |
+| N1 thread objects wait for the garbage collector; N2 a window that paints its own frame is checked by its size only | left: no leak was found by 500 and 493 pictures |

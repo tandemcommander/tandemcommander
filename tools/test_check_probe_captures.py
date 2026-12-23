@@ -45,6 +45,7 @@ BAD = [  # (extension, line): each takes a picture or a DC of a window / the scr
     (".cpp", "    grab = PrintWindow;"),
     (".cs", "    [DllImport(\"user32.dll\", EntryPoint = @\"PrintWindow\")]"),
     (".ps1", "#define GRAB PrintWindow(h, dc, 2)"),
+    (".ps1", "$m = [W].GetMethod('PrintWindow')"),
     (".sh", "powershell -c '$g.CopyFromScreen(0, 0, 0, 0, $s)'"),
     (".tsx", "lib.func('PrintWindow').call(PrintWindow(h, d, 2))"),
 ]
@@ -53,7 +54,7 @@ GOOD = [
     (".ps1", "    Row 'x' 'captured through PrintWindow(0) (WM_PRINT)'"),
     (".ps1", "    Row 'x' 'PrintWindow(PW_RENDERFULLCONTENT) misses it'"),
     (".ps1", "    foreach ($k in 'PrintWindow', 'WindowDC') { }"),
-    (".ps1", "    $b = [TcProbeCapture]::Window($h)"),
+    (".ps1", ". (Join-Path $PSScriptRoot 'x\\tools\\probe_capture.ps1')\n    $b = [TcProbeCapture]::Window($h)"),
     (".ps1", "    ReleaseDC($h, $dc)"),
     (".ps1", "    [W]::GetDC($h)  # probe-capture: reads the DPI only"),
     (".cs", "        // IntPtr s = GetWindowDC(h);"),
@@ -118,6 +119,16 @@ class Tree(unittest.TestCase):
         self.assertEqual(self.findings(), [])
         self.put("specs/900-x/p.py", "print 'python 2'\nu32.PrintWindow(h, m, 2)\n")
         self.assertIn("p.py:2:", self.findings()[0])
+
+    def test_the_helper_is_loaded(self):
+        use = "$b = [TcProbeCapture]::Window($h)\n"
+        self.put("specs/900-x/p.ps1", use)
+        self.assertIn("does not load", self.findings()[0])
+        self.put("specs/900-x/p.ps1", "# tools\\probe_capture.ps1 takes the picture\n" + use)
+        self.assertIn("does not load", self.findings()[0])
+        self.put("specs/900-x/lib900.ps1", ". '..\\tools\\probe_capture.ps1'\n")
+        self.put("specs/900-x/p.ps1", ". '.\\lib900.ps1'\n" + use)
+        self.assertEqual(self.findings(), [])
 
     def test_folders(self):
         self.put("specs/900-x/build/p.ps1", "$g.CopyFromScreen(1)\n")

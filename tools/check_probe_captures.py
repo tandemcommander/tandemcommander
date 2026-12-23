@@ -56,13 +56,13 @@ FORBIDDEN = re.compile(
     r"|\.\s*" + API + r"\b(?!\s*\()"                       # u32.PrintWindow taken as a value
     r"|[=&]\s*" + API + r"\b(?!\s*\()"                    # &PrintWindow, f = PrintWindow
     r"|EntryPoint\s*=\s*@?\"" + API + r"\""
-    r"|(?:GetProcAddress|getattr)\s*\([^\n]*[\"']" + API + r"[\"']"
+    r"|(?:GetProcAddress|getattr|GetMethod)\s*\([^\n]*[\"']" + API + r"[\"']"
     r"|\bCopyFromScreen\b"
     r"|\bGraphics\s*\]?\s*(?:\.|::)\s*FromHwnd"
     r"|\bDwmRegisterThumbnail\b|\bGraphicsCaptureItem\b|\bGraphicsCaptureSession\b|\bIDXGIOutputDuplication\b|\bDuplicateOutput\b"
-    r"|\bImageGrab\b|\bpyautogui\b|\bpyscreenshot\b|\bimport\s[^\n;]*\bmss\b|\bfrom\s+mss\b",
+    r"|\bImageGrab\b|\bdesktopCapturer\b|\bpyautogui\b|\bpyscreenshot\b|\bimport\s[^\n;]*\bmss\b|\bfrom\s+mss\b",
     re.IGNORECASE)
-QUICK = re.compile(r"printwindow|getwindowdc|getdc|createdc|createic|fromscreen|fromhwnd|thumbnail|graphicscapture|duplicat|imagegrab|pyautogui|pyscreenshot|mss", re.I)
+QUICK = re.compile(r"printwindow|getwindowdc|getdc|createdc|createic|fromscreen|fromhwnd|thumbnail|graphicscapture|desktopcapturer|duplicat|imagegrab|pyautogui|pyscreenshot|mss", re.I)
 PY_QUOTED = re.compile(r"[\"']" + API + r"[\"']")            # a table of ctypes functions
 MARK = re.compile(r"(?:#|//|/\*).*?probe-capture:\s*(\S.*)?")
 
@@ -126,8 +126,20 @@ def scan_text(text, ext):
     return found, bad
 
 
+def not_loaded(texts):
+    """PowerShell scripts that name the helper and load it neither themselves nor through a library that does"""
+    load = {rel for rel, t in texts.items() if re.search(r"(?m)^\s*\.\s.*probe_capture\.ps1", t)}
+    libs = {os.path.basename(rel).lower() for rel in load}
+    res = []
+    for rel, t in sorted(texts.items()):
+        m = re.search(r"\[TcProbeCapture\]|(?m:^[^#\n]*\bSave-ProbeCapture\b)", t)
+        if m and rel not in load and not any(b in t.lower() for b in libs):
+            res.append("%s:%d: uses the shared helper but does not load tools\\probe_capture.ps1" % (rel, t.count("\n", 0, m.start()) + 1))
+    return res
+
+
 def scan_tree(root):
-    res, bad = {}, []
+    res, bad, texts = {}, [], {}
     for d in DIRS:
         for base, dirs, files in os.walk(os.path.join(root, d)):
             dirs[:] = [x for x in dirs if x not in SKIP_DIRS and (d == "specs" or x not in SKIP_OUTPUT)]
@@ -142,11 +154,14 @@ def scan_tree(root):
                 with open(full, "rb") as fh:
                     raw = fh.read()
                 enc = "utf-16" if raw[:2] in (b"\xff\xfe", b"\xfe\xff") else "utf-8-sig"
-                places, marks = scan_text(raw.decode(enc, "replace"), ext)
+                text = raw.decode(enc, "replace")
+                if ext in (".ps1", ".psm1"):
+                    texts[rel] = text
+                places, marks = scan_text(text, ext)
                 if places:
                     res[rel] = places
                 bad += ["%s:%d: 'probe-capture:' without a reason" % (rel, n) for n, _ in marks]
-    return res, bad
+    return res, bad + not_loaded({r: t for r, t in texts.items() if "probecapture" in t.lower() or "probe_capture" in t.lower()})
 
 
 def read_list(root):

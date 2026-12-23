@@ -46,6 +46,7 @@ public static class TcProbeCapture
     [DllImport("user32.dll")] static extern bool RedrawWindow(IntPtr h, IntPtr r, IntPtr rgn, uint flags);
     [DllImport("user32.dll", SetLastError = true)]
     static extern IntPtr SendMessageTimeoutW(IntPtr h, uint msg, IntPtr w, IntPtr l, uint flags, uint ms, out IntPtr res);
+    [DllImport("dwmapi.dll")] static extern int DwmFlush();
     [DllImport("gdi32.dll")] static extern IntPtr CreateSolidBrush(int color);
     [DllImport("gdi32.dll")] static extern bool DeleteObject(IntPtr o);
     [DllImport("gdi32.dll")] static extern bool BitBlt(IntPtr d, int x, int y, int w, int h, IntPtr s, int sx, int sy, uint rop);
@@ -68,11 +69,10 @@ public static class TcProbeCapture
         int style = GetWindowLong(h, -16);
         if ((style & 0x40000000) != 0 || (style & 0x00C00000) != 0x00C00000) return false; // WS_CHILD, no WS_CAPTION
         RECT w, c;
-        if (!GetWindowRect(h, out w) || !GetClientRect(h, out c)) return false;
-        POINT o = new POINT();
-        if (!ClientToScreen(h, ref o)) return false;
-        left = Math.Max(0, o.x - w.left);
-        top = Math.Max(0, o.y - w.top);
+        if (!GetWindowRect(h, out w)) return false;
+        if (!Area(h, true, out c)) return false;
+        left = Math.Max(0, c.left - w.left);
+        top = Math.Max(0, c.top - w.top);
         right = left;   // a scroll bar of the window itself lies between the client area and the border
         bottom = left;
         MENUBARINFO m = new MENUBARINFO();
@@ -107,19 +107,61 @@ public static class TcProbeCapture
         if (!Shown(root)) return false;
         if (!Answers(root)) return No("the window does not answer");
         if (!GetWindowRect(root, out r)) return No("the window is gone");
+        if (!FillGrey(root, r)) return false;
+        // RDW_INVALIDATE | RDW_ERASE | RDW_ALLCHILDREN | RDW_UPDATENOW | RDW_FRAME
+        return Timed(delegate() { return RedrawWindow(root, IntPtr.Zero, IntPtr.Zero, 0x1 | 0x4 | 0x80 | 0x100 | 0x400); }) || No("the window did not repaint in time");
+    }
+
+    // Fills the surface grey until every pixel of it was seen grey. One FillRect is not enough: the window DC of a
+    // WS_CLIPCHILDREN window sometimes leaves out the area of a child, and FillRect still succeeds (measured, 543
+    // review 2: the child then showed the screen under a grey frame). What was grey once and is not grey later has
+    // been painted by the window. Not reached: the mark is taken away again and the window is refused.
+    static bool FillGrey(IntPtr root, RECT r)
+    {
+        int w = r.right - r.left, hh = r.bottom - r.top;
+        if (w <= 0 || hh <= 0) return No("the window is empty");
+        DwmFlush(); // a change of size still under way makes the surface again
+        bool[] seen = new bool[w * hh];
+        int left = seen.Length;
+        for (int n = 0; n < 12 && left > 0; n++)
+        {
+            if (n > 5) Thread.Sleep(10);
+            if (!Fill(root, 0, 0, w, hh, Grey)) return No("the surface could not be filled");
+            using (Bitmap b = Copy(root, r))
+            {
+                if (b == null) return No("the surface could not be read");
+                BitmapData d = b.LockBits(new Rectangle(0, 0, w, hh), ImageLockMode.ReadOnly, PixelFormat.Format32bppRgb);
+                try
+                {
+                    int[] row = new int[w];
+                    for (int y = 0, k = 0; y < hh; y++)
+                    {
+                        Marshal.Copy(new IntPtr(d.Scan0.ToInt64() + (long)y * d.Stride), row, 0, w);
+                        for (int x = 0; x < w; x++, k++)
+                            if (!seen[k] && (row[x] & 0xFFFFFF) == Grey) { seen[k] = true; left--; }
+                    }
+                }
+                finally { b.UnlockBits(d); }
+            }
+            if (!SameSize(root, r)) { Fill(root, 0, 0, w, hh, 0); return No("the window changed its size"); }
+        }
+        if (left == 0) return true;
+        Fill(root, 0, 0, w, hh, 0);
+        return No("the surface could not be filled whole");
+    }
+
+    static bool Fill(IntPtr root, int x, int y, int w, int h, int color)
+    {
         IntPtr dc = GetWindowDC(root);
-        if (dc == IntPtr.Zero) return No("no window DC");
-        IntPtr brush = CreateSolidBrush(Grey);
+        if (dc == IntPtr.Zero) return false;
+        IntPtr brush = CreateSolidBrush(color);
         RECT all = new RECT();
-        all.right = r.right - r.left;
-        all.bottom = r.bottom - r.top;
-        bool filled = FillRect(dc, ref all, brush) != 0;
+        all.left = x; all.top = y; all.right = x + w; all.bottom = y + h;
+        bool ok = FillRect(dc, ref all, brush) != 0;
         GdiFlush();
         DeleteObject(brush);
         ReleaseDC(root, dc);
-        // RDW_INVALIDATE | RDW_ERASE | RDW_ALLCHILDREN | RDW_UPDATENOW | RDW_FRAME
-        if (!filled) return No("the surface could not be filled");
-        return Timed(delegate() { return RedrawWindow(root, IntPtr.Zero, IntPtr.Zero, 0x1 | 0x4 | 0x80 | 0x100 | 0x400); }) || No("the window did not repaint in time");
+        return ok;
     }
 
     static bool Shown(IntPtr root)
@@ -231,9 +273,12 @@ public static class TcProbeCapture
         if (!GetWindowRect(h, out r)) return false;
         if (!client) return true;
         RECT c;
-        POINT o = new POINT();
-        if (!GetClientRect(h, out c) || !ClientToScreen(h, ref o)) return false;
-        r.left = o.x; r.top = o.y; r.right = o.x + c.right; r.bottom = o.y + c.bottom;
+        POINT o = new POINT(), e = new POINT();
+        if (!GetClientRect(h, out c)) return false;
+        e.x = c.right; e.y = c.bottom;
+        if (!ClientToScreen(h, ref o) || !ClientToScreen(h, ref e)) return false;
+        r.left = Math.Min(o.x, e.x); r.right = Math.Max(o.x, e.x); // a right-to-left window counts from its right edge
+        r.top = o.y; r.bottom = e.y;
         return true;
     }
 
@@ -321,7 +366,9 @@ public static class TcProbeCapture
         using (Bitmap b = Window(root, flags))
         {
             RECT w, r;
-            if (b == null || !GetWindowRect(root, out w) || !Area(h, true, out r) || r.right <= r.left || r.bottom <= r.top) return null;
+            if (b == null) return null;
+            if (!GetWindowRect(root, out w) || !Area(h, true, out r)) { No("the window is gone"); return null; }
+            if (r.right <= r.left || r.bottom <= r.top) { No("the client area is empty"); return null; }
             Bitmap res = new Bitmap(r.right - r.left, r.bottom - r.top, PixelFormat.Format32bppRgb);
             using (Graphics g = Graphics.FromImage(res))
             {

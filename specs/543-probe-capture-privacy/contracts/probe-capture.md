@@ -4,7 +4,7 @@ Load: `. "$PSScriptRoot\..\..\..\tools\probe_capture.ps1"` (Windows PowerShell 5
 
 | Member of `[TcProbeCapture]` | Result |
 |---|---|
-| `Neutralize(hwnd)` | prepares the top-level window: grey surface, full repaint. Call once when the window appears if the scenario must not see a later repaint. False = the window did not answer |
+| `Neutralize(hwnd)` | prepares the top-level window: grey surface (read back; filled again until every pixel was seen grey), full repaint. Call once when the window appears if the scenario must not see a later repaint. False = the window did not answer |
 | `Window(hwnd[, flags])` | the window as Windows renders it (`PrintWindow`, full content); a `Bitmap`, or null |
 | `Surface(hwnd)` | the window's own surface without asking for a repaint when it is still prepared; the DWM frame is grey |
 | `Client(hwnd)` | the client area of a window or control, from the surface |

@@ -8,6 +8,14 @@ $ErrorActionPreference = 'Stop'
 if ($Child) {
     Add-Type -ReferencedAssemblies System.Drawing, System.Windows.Forms -TypeDefinition @'
 using System; using System.Drawing; using System.Runtime.InteropServices; using System.Windows.Forms;
+// a child that paints nothing, and a popup that changes its size while it paints: with both the first fill of the
+// surface of a WS_CLIPCHILDREN window left out the child (review 2)
+public class Hole543 : Control {
+  public Hole543() { SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.Opaque, true); } protected override void OnPaint(PaintEventArgs e) { } }
+public class Busy543 : Form {
+  [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr h, IntPtr a, int x, int y, int w, int hh, uint f);
+  protected override void OnPaintBackground(PaintEventArgs e) { }
+  protected override void OnPaint(PaintEventArgs e) { SetWindowPos(Handle, IntPtr.Zero, 0, 0, 900, 620, 0x16); SetWindowPos(Handle, IntPtr.Zero, 0, 0, 600, 400, 0x16); Invalidate(); } }
 public class TestForm543 : Form {
   public bool PaintIt; public bool Hang; public int Paints;
   protected override void OnPaintBackground(PaintEventArgs e) { if (PaintIt) e.Graphics.Clear(Color.FromArgb(10, 200, 30)); }
@@ -22,6 +30,9 @@ public class TestForm543 : Form {
   public static void Run() {
     SetProcessDPIAware();
     var first = new Form(); first.Text = "tc543 hidden"; first.Show(); // takes the "hidden" of the process start
+    var clip = new TestForm543(); clip.Text = "tc543 clip"; clip.StartPosition = FormStartPosition.Manual; clip.Bounds = new Rectangle(100, 100, 600, 400);
+    var hole = new Hole543(); hole.Bounds = new Rectangle(40, 40, 300, 200); clip.Controls.Add(hole); clip.Show();
+    var busy = new Busy543(); busy.Text = "tc543 busy"; busy.FormBorderStyle = FormBorderStyle.None; busy.StartPosition = FormStartPosition.Manual; busy.Bounds = new Rectangle(160, 140, 600, 400); busy.Show();
     string[] names = { "painted", "unpainted", "borderless", "menu", "child", "hung" };
     for (int i = 0; i < names.Length; i++) {
       var f = new TestForm543(); f.Text = "tc543 " + names[i]; f.StartPosition = FormStartPosition.Manual; f.Bounds = new Rectangle(150 + 40 * i, 120 + 30 * i, 700, 450);
@@ -65,21 +76,27 @@ public static class T543 {
 }
 '@
 [void][T543]::SetProcessDPIAware()
-$script:fail = 0
+$script:fail = 0; $script:nd = 0
 function Row([string]$name, [bool]$ok, [string]$text) { if (-not $ok) { $script:fail++ }; '{0} {1,-34} {2}' -f $(if ($ok) { 'PASS' } else { 'FAIL' }), $name, $text }
 function Stat($h, $b) { if ($null -eq $b) { return , @(-1, -1, -1) }; $s = [T543]::Count($h, $b); $b.Dispose(); , $s }
 $p = Start-Process powershell -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$PSCommandPath`"", '-Child' -PassThru -WindowStyle Hidden
 try {
     $w = @{}
-    foreach ($n in 'painted', 'unpainted', 'borderless', 'menu', 'child', 'hung') {
+    foreach ($n in 'clip', 'busy', 'painted', 'unpainted', 'borderless', 'menu', 'child', 'hung') {
         for ($i = 0; $i -lt 150; $i++) { $w[$n] = [T543]::FindWindowW([IntPtr]::Zero, "tc543 $n"); if ($w[$n] -ne [IntPtr]::Zero) { break }; Start-Sleep -Milliseconds 100 }
         if ($w[$n] -eq [IntPtr]::Zero) { throw "no window $n" }
     }
     Start-Sleep -Milliseconds 500
+    # first of all captures: a child nobody paints next to a window that changes its size while it paints
+    foreach ($m in 'Client', 'Surface', 'RenderedClient') { $b = [TcProbeCapture]::$m($w.clip); $n = if ($b) { [T543]::Colours($b); $b.Dispose() } else { -1 }; Row "$m unpainted child, busy neighbour" ($n -eq 1) "$n colours $(if ($n -lt 0) { [TcProbeCapture]::Refusal })" }
+    [void][T543]::PostMessageW($w.busy, 0x10, [IntPtr]::Zero, [IntPtr]::Zero)
     # controls: without the helper the screen shows (needs a many-coloured screen; a black one gives no control)
     $c = Stat $w.unpainted ([T543]::Raw($w.unpainted, $false)); $q = Stat $w.unpainted ([T543]::Raw($w.unpainted, $true))
-    Row 'control window DC, unpainted' ($c[1] -gt 50) "without the helper: frame $($c[0]) client $($c[1]) colours"
-    Row 'control PrintWindow, unpainted' ($q[1] -gt 50) "without the helper: client $($q[1]) colours"
+    # a control that shows nothing (a uniform screen at that place; Windows kept the larger surface of an earlier size):
+    # then the rows of the helper beside it prove nothing in this run
+    function Control([string]$name, [int]$n, [string]$text, [int]$above = 50) { if ($n -gt $above) { Row $name $true $text } else { $script:nd++; 'NOT DRIVEN {0,-27} {1}' -f $name, "$text - nothing foreign to see in this run, run it again" } }
+    Control 'control window DC, unpainted' $c[1] "without the helper: frame $($c[0]) client $($c[1]) colours"
+    Control 'control PrintWindow, unpainted' $q[1] "without the helper: client $($q[1]) colours"
     foreach ($m in 'Surface', 'Window') {
         $s = Stat $w.painted ([TcProbeCapture]::$m($w.painted)); Row "$m painted" ($s -and $s[1] -eq 1 -and $s[2] -eq 100) "frame $($s[0]) client $($s[1]) own $($s[2])%"
         $s = Stat $w.unpainted ([TcProbeCapture]::$m($w.unpainted)); Row "$m unpainted" ($s -and $s[1] -eq 1 -and ($m -eq 'Window' -or $s[0] -eq 1)) "frame $($s[0]) client $($s[1])"
@@ -98,7 +115,7 @@ try {
     # grown: the new area is not prepared - the screen (measured in research.md R1) or black, as Windows makes it
     foreach ($n in 'unpainted', 'borderless') {
         [void][T543]::SendMessageW($w[$n], 0x8001, [IntPtr]950, [IntPtr]640); Start-Sleep -Milliseconds 200
-        $c = Stat $w[$n] ([T543]::Raw($w[$n], $true)); Row "control grown $n" ($c[1] -gt 1) "no longer all grey without the helper: client $($c[1]) colours"
+        $c = Stat $w[$n] ([T543]::Raw($w[$n], $true)); Control "control grown $n" $c[1] "without the helper: client $($c[1]) colours" 1
         foreach ($m in 'Window', 'Surface') { $s = Stat $w[$n] ([TcProbeCapture]::$m($w[$n])); Row "$m grown $n" ($s -and $s[1] -eq 1) "client $($s[1])" }
     }
     # a menu bar stays, the title bar goes
@@ -121,5 +138,5 @@ try {
     Row 'no window refused' ($null -eq [TcProbeCapture]::Window([IntPtr]0x7ffffff0)) ''
 }
 finally { if (-not $p.HasExited) { $p.Kill() } }
-"failed rows: $script:fail"
+"failed rows: $script:fail, not driven: $script:nd"
 exit $script:fail
