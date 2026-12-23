@@ -1,7 +1,7 @@
 ---
 title: DB Viewer: a click on its menu bar while the program closes crashes in CMenuBar
 type: bug
-status: open
+status: in-progress
 severity: 7
 area: other-plugins
 source: measure:513
@@ -10,7 +10,7 @@ created: 2026-12-17
 updated: 2026-12-23
 verified: 2026-12-23 af9251cb8
 effort: ?
-feature: -
+feature: 540
 related: []
 depends-on: []
 reason: -
@@ -72,3 +72,4 @@ unloads plug-ins) is not known; it looks like a race between the viewer thread a
 - 2026-12-23 — moved to Next position 3
 - 2026-12-23 — maintainer decisions of the batch of 2026-12-23
 - 2026-12-23 — verified at af9251cb8: reproduced at af9251cb8: the viewer closed with its menu open crashes every time; PictView, Renamer and Find too (the shared CMenuBar)
+- 2026-12-23 — run started, feature 540
