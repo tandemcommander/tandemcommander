@@ -921,6 +921,7 @@ struct _LIBSSH2_SESSION
     libssh2_nonblocking_states packAdd_state;
     LIBSSH2_CHANNEL *packAdd_channelp; /* keeper of the channel during EAGAIN
                                           states */
+    unsigned char packAdd_reply[5]; /* the refusal of a channel request */
     packet_queue_listener_state_t packAdd_Qlstn_state;
     packet_x11_open_state_t packAdd_x11open_state;
     packet_authagent_state_t packAdd_authagent_state;

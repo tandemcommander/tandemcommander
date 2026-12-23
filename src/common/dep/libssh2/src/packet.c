@@ -1250,8 +1250,11 @@ libssh2_packet_add_jump_point1:
 
 
                 if(want_reply) {
-                    unsigned char packet[5];
+                    /* kept in the session: a send that is continued must
+                       come with the same address */
+                    unsigned char *packet;
 libssh2_packet_add_jump_point4:
+                    packet = session->packAdd_reply;
                     session->packAdd_state = libssh2_NB_state_jump4;
                     packet[0] = SSH_MSG_CHANNEL_FAILURE;
                     memcpy(&packet[1], data + 1, 4);

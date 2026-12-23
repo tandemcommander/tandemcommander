@@ -1099,6 +1099,18 @@ int _libssh2_transport_send(LIBSSH2_SESSION *session,
         if(rc)
             return rc;
     }
+    /*
+     * The same with an answer _libssh2_packet_add() was sending (a window
+     * adjust, the refusal of a request): only the interrupted read finishes
+     * it.
+     */
+    if(p->olen && (data != p->odata || data_len != p->olen) &&
+       session->readPack_state == libssh2_NB_state_jump1 &&
+       session->packAdd_state != libssh2_NB_state_idle) {
+        rc = _libssh2_transport_read(session);
+        if(rc < 0)
+            return rc;
+    }
 
     rc = send_existing(session, data, data_len, &ret);
     if(rc)

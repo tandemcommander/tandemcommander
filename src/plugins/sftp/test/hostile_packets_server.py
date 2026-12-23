@@ -475,10 +475,24 @@ def pattern(offset, count):
     return bytes((i * 7 + (i >> 8)) & 255 for i in range(offset, min(offset + count, TRANSFER_SIZE)))
 
 
-def transfer(at, before, after=None, **more):
+def stderr_text(self):
+    self.send(bytes([CH_EXT_DATA]) + u32(self.peer) + u32(1) + st('warning ' * 25))
+
+
+def global_request(self):
+    self.send(bytes([GLOBAL_REQUEST]) + st('keepalive@openssh.com') + b'\1')
+
+
+def channel_request(self):
+    self.send(bytes([CH_REQUEST]) + u32(self.peer) + st('keepalive@openssh.com') + b'\1')
+
+
+def transfer(at, before, after=None, noise=None, **more):
     """a correct server that reads slowly; at the requests `at` it starts a key exchange (cipher
-    before -> after). The length of the handle keeps the packets off the block size by itself."""
+    before -> after), at every third one it sends `noise`, a message the client answers or skips. The length of the handle keeps the packets off the block size by itself."""
     def step(self, count):
+        if noise and count % 3 == 0:
+            noise(self)
         if count in at:
             self.c2s = self.s2c = after or before
             self.exchange()
@@ -625,6 +639,13 @@ ROWS = [
     ('upload-rekey-chacha-to-ctr-2', 'upload', transfer((2,), CHACHA, CTR), OK),
     ('upload-rekey-chacha-to-ctr-9', 'upload', transfer((9,), CHACHA, CTR), OK),
     ('upload-rekey-ctr-to-chacha', 'upload', transfer((2,), CTR, CHACHA), OK),
+    ('upload-stderr', 'upload', transfer((), CHACHA, noise=stderr_text), OK),
+    ('upload-global-request', 'upload', transfer((), CHACHA, noise=global_request), OK),
+    ('upload-channel-request', 'upload', transfer((), CTR, noise=channel_request), OK),
+    ('upload-rekey-stderr', 'upload', transfer((1, 9), CHACHA, noise=stderr_text), OK),
+    ('upload-rekey-global-request', 'upload', transfer((1, 9), CTR, noise=global_request), OK),
+    ('upload-rekey-channel-request', 'upload', transfer((1, 9), CHACHA, noise=channel_request), OK),
+    ('download-channel-request', 'download', transfer((3,), CHACHA, noise=channel_request), OK),
     ('download-rekey-chacha', 'download', transfer((1, 9), CHACHA), OK),
     ('download-rekey-ctr', 'download', transfer((1, 9), CTR), OK),
     ('download-rekey-chacha-to-ctr', 'download', transfer((3,), CHACHA, CTR), OK),

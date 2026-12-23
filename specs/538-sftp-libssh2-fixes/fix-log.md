@@ -24,7 +24,7 @@ Backlog item `sftp-libssh2-security-fixes-made-after-1-11-1`. Measured from comm
 
 - 90 of the 531 later commits that touch a compiled file are ported (list in the vendored `readme.txt`, the verdict on
   each one in `research.md`).
-- `run_hostile_packets.cmd`: **153 of 153**, since review 1 **165 of 165**, since review 2 **180 of 180**. `run_hostile_open.cmd` 8 of 8, `run_keyauth.cmd` 7 of 7.
+- `run_hostile_packets.cmd`: **153 of 153**, since review 1 **165 of 165**, since review 2 **180 of 180**, since review 3 **187 of 187**. `run_hostile_open.cmd` 8 of 8, `run_keyauth.cmd` 7 of 7.
 
 ## Method and traps
 
@@ -84,6 +84,22 @@ neither gave a finding.
   tree after round 1 stops an upload at 5 MB with the time-out; the fixed tree and 1.11.1 pass both ways, 1.11.1 leaking
   104 bytes for every key exchange, the fixed tree nothing.
 
+### Round 3 (no MUST, one SHOULD, three NOTE)
+
+- **SHOULD, severity 5, in 1.11.1 too**: the deadlock of round 2 with another owner of the half-sent packet - an answer of
+  `_libssh2_packet_add()` (window adjust after text on stderr, refusal of a global or a channel request) during an upload with
+  a full send buffer. `_libssh2_transport_send()` lets the interrupted read finish it; the refusal of a channel request is kept
+  in the session, because a continued send must come with the same address. Rows `upload-stderr`, `upload-global-request`,
+  `upload-channel-request` and three with key exchanges: all six fail on the tree before this fix.
+- NOTE, severity 3, in 1.11.1 too: closing a file while one of its WRITE requests is only partly sent loses the session -
+  Inbox item `sftp-closing-a-file-in-the-middle-of-a-send-loses-the-session`.
+- NOTE: the row counts in the readme corrected.
+- The reviewer's randomized correct server (window, packet size, ciphers, buffers, key exchanges, requests, pauses) on the
+  final tree: **317 of 317** runs of operations that end what they start; 1.11.1 passes 39 of the 80 runs of its mode `all`
+  (crashes, time-outs, leaks) and 74 of 79 of `global`. One run in the reviewer's own copy had ended with a code and no
+  message; it did not come back in these runs.
+- 187 rows today: the final tree 187 (three runs), the tree before this round 181, unpatched 1.11.1 118.
+
 ## Real OpenSSH with a very frequent key renewal (asked for by the maintainer, 2026-12-23)
 
 `probe/openssh538.py`: temporary containers of the image `tandem-sftp-test` (OpenSSH 9.6p1) with `RekeyLimit 1M 10s`, published
@@ -95,4 +111,4 @@ chacha20-poly1305, aes256 / 192 / 128-ctr; it offers no GCM - and with group14, 
 |---|---|---|
 | this feature (`probe/openssh_result.txt`) | **48 of 48**, 45 to 92 key renewals inside each transfer | - |
 | unpatched 1.11.1 (`probe/openssh_result_before.txt`) | 18 of 48 | content always right; 104 bytes leaked by each renewal with ECDH |
-| this feature after review 1 (same file) | 4 of 48 | every upload stops at the time-out (the MUST of review 2); the downloads after it find the short file |
+| this feature after review 1 (same file) | 4 of 48 | 22 of the 24 uploads stop at the time-out (the MUST of review 2); the downloads after it find the short file |

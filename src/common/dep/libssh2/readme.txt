@@ -266,7 +266,8 @@ Local patches (re-apply when updating; marked "Tandem Commander local patch"):
         being sent is the key exchange's own: upstream's 5131a70a (still so in
         42e3e67e) only tries the caller's packet again and an upload during
         which the server starts a key exchange stands still until the
-        time-out. It also takes the block size after the key exchange, which
+        time-out. The same for an answer the packet reader was sending (not
+        in upstream either). It also takes the block size after the key exchange, which
         may change the cipher. decrypt() refuses a length that is not whole
         blocks instead of asserting it.
       * kex.c: the host key of the previous key exchange is released on a
@@ -298,7 +299,7 @@ Local patches (re-apply when updating; marked "Tandem Commander local patch"):
     (59329f34) corrects only the documentation of the keyboard-interactive
     answers; the plugin's answers come from the heap its allocator frees.
     Verified by src\plugins\sftp\test\run_hostile_packets.cmd (a hostile SSH
-    server; the tree before this feature fails 42 of its 153 rows).
+    server; the tree before this feature fails 69 of its 187 rows).
 
 How to update:
   1. Download the release archive libssh2-<ver>.tar.gz from https://libssh2.org
