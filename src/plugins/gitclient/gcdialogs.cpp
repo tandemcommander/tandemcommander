@@ -522,6 +522,12 @@ static bool GcFolderUsable(const std::wstring& path)
     return empty;
 }
 
+// 545: a drive or a share at the start - a relative path would lead to the program's current folder
+static bool GcIsFullPath(const std::wstring& path)
+{
+    return GcExact(path).compare(0, 4, L"\\\\?\\") == 0;
+}
+
 static std::wstring GcDefaultParentFolder(CGcFrame* f)
 {
     // 452: the page's folder (not inside a repository) is where the user is
@@ -623,6 +629,12 @@ void GcCloneDialog(CGcFrame* f, unsigned pageSerial)
         while (!p.empty() && p.back() == L'\\')
             p.pop_back();
         target = p + L"\\" + n;
+        if (!GcIsFullPath(target))
+        {
+            fm.Error(GcStr(IDS_E_NOTFULLPATH));
+            fm.Focus(parent);
+            return false;
+        }
         if (SalPathWin32AltersW(target.c_str())) // 545: Git would work in another folder
         {
             fm.Error(GcAlteredText(target));
@@ -758,6 +770,11 @@ void GcInitDialog(CGcFrame* f, const std::wstring& folderIn, unsigned pageSerial
         if (fm.Get(folder).empty())
         {
             fm.Error(GcStr(IDS_E_NOTEMPTY));
+            return false;
+        }
+        if (!GcIsFullPath(fm.Get(folder)))
+        {
+            fm.Error(GcStr(IDS_E_NOTFULLPATH));
             return false;
         }
         if (SalPathWin32AltersW(fm.Get(folder).c_str())) // 545: Git would work in another folder

@@ -409,6 +409,8 @@ STRINGTABLE
  IDS_TR_INSUBMODULE,     "Submodule %s: %s"
  IDS_E_ALTEREDNAME,      "Windows and other programs, Git among them, read the name of this item as a different name, so this command could use a different item:\n\n%s\n\nNothing was done. Rename the item first."
  IDS_E_NOTDELETED,       "These items were not deleted:\n\n%s"
+ IDS_E_ALTEREDTRACKED,   "The repository contains a name that Windows and other programs, Git among them, read as a different name, so this command could use or change a different item:\n\n%s\n\nNothing was done. Rename the item in the folder that has this name without the dot or space at the end, or stop tracking this name."
+ IDS_E_NOTFULLPATH,      "Enter the full path of the folder, for example C:\\Projects\\Name."
  IDS_DF_TOOLARGE,        "This diff is larger than the Git Client shows (32 MB). Compare the file with an external program."
  IDS_Q_SKIP,             "Skip the current commit? Its changes, and the conflict resolutions you made in its files, are left out. A snapshot of your files is kept."
  IDS_Q_UNDOPUSHED,       "The commit is already on a remote: undoing it rewrites history that others may have fetched."

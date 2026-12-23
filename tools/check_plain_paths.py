@@ -92,6 +92,18 @@ CONVERTERS = {"SplU8ToWExtAlloc", "SalExactPathWAlloc", "SalU8ToWExtAlloc", "GcE
 # a variable of these types holds the exact form
 EXACT_TYPES = {"CLocalWidePath"}  # SFTP
 
+# functions that fill a buffer given to them as it stands: what it holds then is not seen
+FILLERS = (r"(?:wcscpy|wcsncpy|wcscat|wcsncat|lstrcpy|lstrcpyn|lstrcat|StringC[cb]h\w+|swprintf|vswprintf|_snwprintf|_vsnwprintf|wsprintf|"
+           r"wvsprintf|memcpy|memmove|wmemcpy|wmemmove|GetWindowText|GetDlgItemText|GetModuleFileName\w*|GetTempPath\w*|GetTempFileName|"
+           r"GetCurrentDirectory|GetFullPathName|GetLongPathName|GetShortPathName|GetFinalPathNameByHandle|GetEnvironmentVariable|"
+           r"ExpandEnvironmentStrings|SHGetFolderPath|SHGetPathFromIDList\w*|SHGetSpecialFolderPath|LoadString|DragQueryFile|"
+           r"MultiByteToWideChar|PathC\w+|PathA\w+|PathR\w+|SendDlgItemMessage|SendMessage)[AW]?(?:_s)?")
+# functions of the tree that only read a string given to them (const std::wstring&)
+READERS = {"WasWritten", "NoteWritten"}  # Portable Devices
+# files of the C++ library: they take the path as it is written, always a mark
+STREAM_RE = re.compile(r"\bstd::(?:(?:basic_)?w?[io]?fstream|w?filebuf|filesystem::(?!path\b)\w+)\b")
+STRINGS = r"(?:std::)?wstring"
+
 MARK_RE = re.compile(r"plain path:\s*(.*?)\s*$")
 CALL_RE = re.compile(r"(?<![\w])(%s)([AW]?)\s*\(" %
                      "|".join(sorted([*FUNCTIONS, *ONLY_WITH], key=len, reverse=True)))
@@ -205,6 +217,11 @@ class Judge:
         for i, c in enumerate(e):
             depth += (c in "([{") - (c in ")]}")
             if c == "+" and depth == 0 and e[i + 1:i + 2] not in ("+", "=") and i > 0 and e[i - 1] != "+":
+                # a pointer moved past the prefix is the plain path again
+                left = strip_outer(e[:i])
+                if re.match(r"\s*(?:\d|w?cslen\b|lstrlen|sizeof\b)", e[i + 1:]) or \
+                   (re.fullmatch(r"\w+", left) and not self.is_string(left)):
+                    return None
                 return "exact" if self.exact(e[:i], seen) == "exact" else None
         m = re.match(r"^(?:\w+\(\)\s*(?:\.|->)\s*)?([\w:]+)\s*\(", e)
         if m and m.group(1).split("::")[-1] in CONVERTERS | EXACT_TYPES:
@@ -217,9 +234,30 @@ class Judge:
             return None
         return self.variable(m.group(1), seen + (m.group(1),))
 
+    def is_string(self, name):
+        """a std::wstring (or auto from GcExact and the like), not a pointer"""
+        n = re.escape(name)
+        return re.search(r"\b%s\s*&?\s*(?:\w+\s*(?:=[^;]*?)?,\s*)*%s\b|\bauto\s+%s\s*=\s*(?:GcExact|LongW|Full)\b" % (STRINGS, n, n), self.code)
+
     def variable(self, name, seen):
         n = re.escape(name)
         found = None
+        # a parameter or the variable of a loop: what it holds comes from elsewhere
+        if re.search(r"(?:\b(?:WCHAR|wchar_t|TCHAR)\s*(?:const\s*)?\*+\s*(?:const\s+)?|\bLPC?[WT]STR\s+|\b%s\s*&?\s+&?|\bauto\s*[&*]*\s*)"
+                     r"%s\s*(?:\)|:(?!:))" % (STRINGS, n), self.code):
+            return None
+        # moved, or filled by a function that gets it as it stands
+        if not self.is_string(name) and re.search(r"(?<![\w.])(?<!->)(?:%s\s*(?:\+\+|\+=)|\+\+\s*%s\b)" % (n, n), self.code):
+            return None
+        for m in re.finditer(r"(?<!\w)%s\s*\(" % FILLERS, self.code):
+            args, _ = split_args(self.code, m.end())
+            if args and re.match(r"Get(?:Short|Long|Full)Path|Expand", m.group(0)):
+                args = [""] + args[1:]  # (the first one is only read)
+            if args and any(re.fullmatch(r"(?:\([^()]*\)\s*)?%s(?:\.data\(\))?" % n, a) for a in args):
+                # (copied from: the second argument of a copy is only read)
+                if not (re.match(r"(?:wcs|lstr|memc|memm|wmem|StringC)", m.group(0)) and
+                        not re.fullmatch(r"(?:\([^()]*\)\s*)?%s(?:\.data\(\))?" % n, args[0])):
+                    return None
         if EXACT_TYPES:
             if re.search(r"\b(?:%s)\s+(?:\w+\s*(?:\([^;]*?\))?\s*,\s*)*%s\b" % ("|".join(sorted(EXACT_TYPES)), n), self.code):
                 return "exact"
@@ -249,6 +287,13 @@ class Judge:
             if r is None:
                 return None
             found = r if found in (None, "NULL") else found
+        # a string given as it stands to a function that may change it (by reference)
+        if self.is_string(name) and not re.search(r"\bconst\s+(?:%s|auto)\s*&?\s*%s\b" % (STRINGS, n), self.code):
+            for m in re.finditer(r"(?<![\w])(\w+)\s*\((?=[^;{}]*?(?<![\w.>])%s\s*[,)])" % n, self.code):
+                args, _ = split_args(self.code, m.end())
+                if args and name in args and m.group(1) not in READERS and m.group(1) not in CONVERTERS and \
+                   m.group(1) not in ("if", "while", "for", "switch", "return", "wstring"):
+                    return None
         # the temporary file SalCreateTempNextToW made beside a path that is judged itself
         code = self.code
         temp = re.compile(r"(\bSalCreateTempNextToW\s*\([^;]*?)&\s*%s\b" % n)
@@ -259,8 +304,7 @@ class Judge:
         if re.search(r"(?<![\w.])(?<!->)%s\s*\.\s*(?:assign|swap|replace|insert|erase)\s*\(" % n, self.code):
             return None
         # filled through its address or a copy: the check cannot see what it holds
-        if re.search(r"(?:\b(?:wcscpy|wcsncpy|lstrcpyW|lstrcpynW|StringCchCopyW|wcscpy_s|swprintf|swprintf_s|_snwprintf|"
-                     r"_snwprintf_s|StringCchPrintfW)\s*\(\s*%s\b)|(?:(?<!&)&\s*%s\b(?!\s*(?:\[|->|\.)))" % (n, n), code):
+        if re.search(r"(?<!&)&\s*%s\b(?!\s*(?:\[|->|\.))" % n, code):
             return None
         return found
 
@@ -356,6 +400,14 @@ def scan(text):
             used.add(mark)
         shown = args[idx[0]] if idx and idx[0] < len(args) else ", ".join(args)
         found.append((line, name, judged, " ".join(shown.split()), mark))
+    for m in STREAM_RE.finditer(code):
+        line = line_of(m.start())
+        if code[code.rfind("\n", 0, m.start()) + 1:m.start()].lstrip().startswith("#"):
+            continue
+        mark = next((i for i in (line, line - 1) if i in marks), None)
+        if mark is not None:
+            used.add(mark)
+        found.append((line, m.group(0), None, " ".join(raw[line].split()), mark))
     for i in marks:
         if i not in used:
             problems.append((i, "the mark guards nothing (no call here needs it)"))
@@ -369,6 +421,8 @@ def sources(root):
 
 
 GOOD = [
+    'void f()\n{\n    std::wstring w = GcExact(p);\n    DeleteFileW((w + L"\\\\" + name).c_str());\n}',
+    "void f()\n{\n    WCHAR* w = SplU8ToWExtAlloc(p);\n    lstrcpynW(buf, w, 5);\n    DeleteFileW(w);\n}",
     "void f()\n{\n    CreateFileW(NULL, 0);\n}", 'void f()\n{\n    CreateFileW(L"\\\\\\\\.\\\\C:", 0);\n}',
     "void f()\n{\n    DeleteFileW(SplU8ToWExtAlloc(p));\n}",
     "void f()\n{\n    WCHAR* w = SplU8ToWExtAlloc(p);\n    if (w != NULL)\n        DeleteFileW(w);\n    free(w);\n}",
@@ -388,6 +442,15 @@ GOOD = [
     "class A\n{\n    void f()\n    {\n        WCHAR* w = SplU8ToWExtAlloc(p);\n        DeleteFileW(w);\n    }\n};",
 ]
 BAD = [
+    "void f()\n{\n    WCHAR* w = SplU8ToWExtAlloc(p);\n    DeleteFileW(w + 4);\n}",
+    "void f()\n{\n    WCHAR* w = SplU8ToWExtAlloc(p);\n    DeleteFileW(w + skip);\n}",
+    "void f()\n{\n    DeleteFileW(SplU8ToWExtAlloc(p) + 4);\n}",
+    "void f()\n{\n    WCHAR* w = SplU8ToWExtAlloc(p);\n    w += 4;\n    DeleteFileW(w);\n}",
+    "void f()\n{\n    WCHAR* w = SplU8ToWExtAlloc(p);\n    GetWindowTextW(h, w, n);\n    DeleteFileW(w);\n}",
+    "void f(WCHAR* w)\n{\n    if (x)\n        w = SplU8ToWExtAlloc(p);\n    DeleteFileW(w);\n}",
+    "void f()\n{\n    {\n        std::wstring w = GcExact(p);\n    }\n    for (const std::wstring& w : all)\n        DeleteFileW(w.c_str());\n}",
+    "void f()\n{\n    std::wstring w = GcExact(p);\n    Fill(w);\n    DeleteFileW(w.c_str());\n}",
+    "void f()\n{\n    std::ofstream o(p);\n}", "void f()\n{\n    std::filesystem::remove(p);\n}",
     "void f()\n{\n    std::wstring w = GcExact(p);\n    w.assign(q);\n    DeleteFileW(w.c_str());\n}",
     "void f()\n{\n    if (GetOpenFileNameW(&ofn))\n        x();\n}",
     'void f()\n{\n    FindFirstFileW((p + L"\\\\*").c_str(), &fd);\n}',

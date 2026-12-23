@@ -522,29 +522,43 @@ std::wstring GcRunAlteredName(const CGcRun& run)
     std::vector<std::string> args;
     for (const std::wstring& a : run.Args)
         args.push_back(GcU8(a));
-    return GcW(SalGitAlteredNameOf(args, run.Stdin));
+    return GcW(SalGitAlteredNameOf(SalGitCommandArgs(args), run.Stdin));
+}
+
+// 545: is there an item under this name of the repository? 'exact' = the item with exactly this name, else the one
+// Git and other programs get for it. An item that may not be read is there
+static bool GcAlteredOnDisk(const std::wstring& dir, const std::string& name, bool exact)
+{
+    std::wstring p = dir + L"\\" + GcW(name);
+    std::replace(p.begin(), p.end(), L'/', L'\\');
+    // plain path: asks on purpose for the other item Git would use
+    DWORD a = exact ? GetFileAttributesW(GcExact(p).c_str()) : GetFileAttributesW(p.c_str());
+    if (a != INVALID_FILE_ATTRIBUTES)
+        return true;
+    DWORD e = GetLastError(); // (ERROR_INVALID_NAME: 'what?.' from another system cannot be here)
+    return e != ERROR_FILE_NOT_FOUND && e != ERROR_PATH_NOT_FOUND && e != ERROR_INVALID_NAME;
 }
 
 // 545: a run that would read, store or remove another file than the one it names is not started (the rules:
 // salgitrules.h). A run that takes every file of the work tree or of the index by itself (stage all, stash,
-// reset --hard) first asks Git for the names. TRUE = the run may start; else 'r' says why not
+// reset --hard) first asks Git for the names; one that brings the work tree to another state (switch, merge ...)
+// is judged by the names that differ, and only when core.protectNTFS is switched off - else Git itself leaves the
+// other item alone. TRUE = the run may start; else 'r' says why not
 static bool GcRunNamesOk(const CGcRun& run, CGcResult* r)
 {
     std::wstring bad = GcRunAlteredName(run);
+    int text = IDS_E_ALTEREDNAME;
     if (bad.empty() && run.Exe.empty())
     {
         std::vector<std::string> args;
         for (const std::wstring& a : run.Args)
             args.push_back(GcU8(a));
-        std::vector<std::vector<std::string>> lists;
-        if (SalGitRunSweepsUntracked(args))
-            lists.push_back({"ls-files", "--others", "--exclude-standard", "-z"});
-        if (SalGitRunSweepsTracked(args))
-            lists.push_back(SalGitAlteredTrackedArgs());
-        for (const std::vector<std::string>& list : lists)
+        args = SalGitCommandArgs(args);
+        const std::wstring& dir = !run.Dir.empty() ? run.Dir : run.WorkDir;
+        auto ask = [&run](const std::vector<std::string>& what)
         {
             CGcRun q;
-            for (const std::string& a : list)
+            for (const std::string& a : what)
                 q.Args.push_back(GcW(a));
             q.Dir = run.Dir;
             q.WorkDir = run.WorkDir;
@@ -555,23 +569,104 @@ static bool GcRunNamesOk(const CGcRun& run, CGcResult* r)
             q.Env = run.Env;
             q.Log = run.Log;
             q.Cancel = run.Cancel;
-            CGcResult l = GcRunRaw(q);
-            if (!l.Ok() || l.OutCut) // the names are not known: nothing is swept
-            {
-                if (l.Ok())
-                    l.Exit = 1;
-                *r = l;
-                return false;
-            }
+            return GcRunRaw(q);
+        };
+        // the names are not known: nothing is changed
+        auto unknown = [r](CGcResult& l)
+        {
+            if (l.Ok())
+                l.Exit = 1;
+            *r = l;
+            return false;
+        };
+        if (SalGitRunSweepsUntracked(args))
+        {
+            CGcResult l = ask({"ls-files", "--others", "--exclude-standard", "-z"});
+            if (!l.Ok() || l.OutCut)
+                return unknown(l);
             bad = GcW(SalGitFirstAltered(l.Out));
-            if (!bad.empty())
-                break;
+        }
+        bool sweeps = SalGitRunSweepsTracked(args);
+        CSalGitMove move = SalGitMoveOf(args);
+        if (bad.empty() && move.Moves)
+        {
+            CGcResult c = ask({"config", "--type=bool", "--get", "core.protectNTFS"});
+            if (c.Cancelled)
+                return unknown(c);
+            if (c.Started && ((c.Ok() && SalGitTrimEol(c.Out) == "true") || (c.Exit == 1 && c.Out.empty()))) // (1 = not set)
+                move.Moves = false;
+        }
+        std::map<std::string, std::string> index;
+        if (bad.empty() && (sweeps || move.Moves))
+        {
+            CGcResult l = ask(SalGitAlteredTrackedArgs());
+            if (!l.Ok() || l.OutCut)
+                return unknown(l);
+            index = SalGitAlteredEntries(l.Out);
+            text = IDS_E_ALTEREDTRACKED;
+            for (const auto& n : index)
+                if (GcAlteredOnDisk(dir, n.first, false) || (sweeps && GcAlteredOnDisk(dir, n.first, true)))
+                {
+                    if (!sweeps && !move.AnyName)
+                        continue;
+                    bad = GcW(n.first);
+                    break;
+                }
+        }
+        if (bad.empty() && move.Moves)
+        {
+            if (args[0] == "pull") // what comes is not known before it is here
+            {
+                CGcRun f = run;
+                f.Args = {L"fetch"};
+                bool options = true;
+                for (size_t i = 1; i < args.size(); i++)
+                {
+                    options = options && args[i] != "--end-of-options";
+                    if (!options || args[i] == "--progress" || args[i].empty() || args[i][0] != '-')
+                        f.Args.push_back(GcW(args[i]));
+                }
+                CGcResult l = GcRunRaw(f);
+                if (!l.Ok())
+                    return unknown(l);
+            }
+            for (const auto& p : move.Pairs)
+            {
+                std::map<std::string, std::string> side[2];
+                bool known = true;
+                for (int i = 0; i < 2 && known; i++)
+                {
+                    const std::string& rev = i == 0 ? p.first : p.second;
+                    if (rev.empty())
+                    {
+                        side[i] = index;
+                        continue;
+                    }
+                    CGcResult l = ask({"ls-tree", "-r", "-z", "--full-tree", rev});
+                    if (l.Cancelled || !l.Started || l.OutCut)
+                        return unknown(l);
+                    if (l.Ok())
+                        side[i] = SalGitAlteredEntries(l.Out);
+                    else if (i == 1) // no such commit: Git says so itself (a first commit has nothing before it)
+                        known = false;
+                }
+                if (!known)
+                    continue;
+                for (const std::string& n : SalGitAlteredChanged(side[0], side[1]))
+                    if (GcAlteredOnDisk(dir, n, false))
+                    {
+                        bad = GcW(n);
+                        break;
+                    }
+                if (!bad.empty())
+                    break;
+            }
         }
     }
     if (bad.empty())
         return true;
     r->StartError = ERROR_INVALID_NAME;
-    r->StartText = GcAlteredText(bad);
+    r->StartText = GcFormatStr(text, bad.c_str());
     return false;
 }
 

@@ -27,8 +27,20 @@ Git, also with its default `core.protectNTFS=true`:
 | `git add twin.`, `add -A`, `hash-object twin.` | refused; with `core.protectNTFS=false` the content of `twin` is stored under `twin.` |
 | `git -C rep.`, or started in `rep.` | works in the repository `rep` |
 
-| `git add -A` when `twin.` is in the index and `twin` has changed, default settings | returns 0, the content of `twin` is stored under `twin.` |
-| `git reset --hard` in such a repository with `core.protectNTFS=false` | writes the stored `twin.` over the changed `twin` |
+`twin.` in the index beside the file `twin` (written there with `core.protectNTFS=false`; measured again after review 1, with
+`core.fscache` on and off - the first version of this table said that `add -A` stores the wrong content also by default, which is not so):
+
+| Command | `core.protectNTFS=true` (default) | `core.protectNTFS=false` |
+|---|---|---|
+| `add -A`, `commit -a` | error 128, or `twin.` leaves the index | the content of `twin` is stored under `twin.` |
+| `reset --hard`, `stash push` | "invalid path", `twin` stays | the stored `twin.` is written over the changed `twin` |
+| `switch`, `checkout`, fast-forward `merge`, `cherry-pick`, `revert` that remove `twin.` | refused by Git | `twin` with the same content is deleted; a changed one: refused by Git |
+| `merge` / `rebase --autostash` that change `twin.` | refused by Git | `twin` is overwritten, also with conflict markers |
+| `reset --hard` to a commit that brings `twin.`, `twin` not in the index | refused by Git | `twin` is overwritten |
+| `switch`, `merge`, `stash pop` that bring `twin.`, `twin` ignored | refused by Git | `twin` is overwritten |
+
+| Command | Result |
+|---|---|
 | `git --literal-pathspecs stash push -u` | the untracked files are in the stash and stay in the work tree, too: Git's own `clean :/` is read literally |
 
 Recycle Bin (measured in 542): a folder with `twin.` and `twin` inside is recycled whole; with a lone `dot.` inside 0x80070002,
@@ -38,8 +50,8 @@ nothing touched.
 
 `tools/check_plain_paths.py` looks at every call of a listed function of Windows, the shell and the C library in the sources of
 the 21 shipped plug-ins, their helpers, the shared plug-in code and the shell extension. First run 308 places without a
-judgement, at the end `TOTAL: 0 finding(s), 495 places in 778 files`; the list is `places.md`. Self-test: 46 cases, 0 failed.
-Known limit: `LoadImage` is looked at only when the call itself says `LR_LOADFROMFILE`.
+judgement, at the end `TOTAL: 0 finding(s), 498 places in 778 files`; the list is `places.md`. Self-test: 58 cases, 0 failed.
+Known limits: `LoadImage` is looked at only when the call itself says `LR_LOADFROMFILE`; vendored code (7za, exif) is reported, not checked.
 
 Negative control (T022), in a copy of the tree: one call with a plain path (`DeleteFileW`, `SHFileOperationW`, `CreateFileW`,
 `ShellExecuteW` in turn) added to a source of each of the 21 shipped plug-ins, of the shared code, the shell extension and
@@ -56,6 +68,12 @@ Negative control (T022), in a copy of the tree: one call with a plain path (`Del
 - **Git Client**: the guard sits where Git is started (`GcRunAlteredName`) and where a job begins, so that no step of a job runs
   when a later one would be refused. A sweep of the work tree (stash with untracked files, stage all, clean) first reads the
   untracked names; when they cannot be read, nothing is swept.
+- **Git Client, commands that bring the work tree to another state** (switch, merge, pull, rebase, cherry-pick, revert, reset, stash
+  pop): Git itself leaves the neighbour alone unless `core.protectNTFS` is switched off, so only then the names of the index and of
+  the target are compared, and the run is refused only when a name that differs has a neighbour on the disk. A refusal of every
+  repository with such a name would have held the user on the branch. A stage all or a stash is refused only when the name or its
+  neighbour is on the disk: a name that is nowhere is just recorded as deleted. A pull in one step fetches first. The message names two
+  ways out (rename the neighbour, stop tracking the name).
 - **External programs** get the exact form only where it was measured to work (`regedit /e`); otherwise they are not started.
 
 ## Findings fixed on the way (severity 5 or less, and the maintainer's decision on the code gone through)
@@ -71,6 +89,21 @@ Negative control (T022), in a copy of the tree: one call with a plain path (`Del
   *Pop* then refused): the plug-in's literal reading of paths reached Git's own clean-up. Found by the control row of the probe.
 - ZIP: the icon of a self-extractor and Undelete's volume paths go the exact way.
 - Registry Editor: a temporary name whose last character would be a dot or a space gets `_` there.
+
+## The places that were wrong
+
+PictView and the Git Client have probe rows (below). In the other plug-ins these acted on, or offered, another item:
+
+| Plug-in | Place | Now | Proof |
+|---|---|---|---|
+| Renamer | a command (filter) in the folder `dir.` ran in `dir` | refused with a message | probe N-CMD |
+| Disk Map | opening `photo.` from the map, Windows' commands in its menu | refused; the menu says why | probe D-OPEN (the menu: the same test of the name) |
+| Registry Editor | export to `dir.\key.reg` was written to `dir\key.reg` | written to exactly that file | probe R-EXP |
+| Registry Editor, Renamer | the external editor got the 8.3 name of, or a folder of, another file | the exact file's 8.3 name, or refused | read; `GetShortPathNameW` measured above, the test of the name in `saltests` |
+| Checksum | Save: the question about an existing file looked at another one | the exact file | read; the same exact form as in `saltests` |
+| Checksum, File Comparator, SFTP, Registry Editor | the file dialog opened in `dir` for `dir.` | opens without a folder | read; the test of the name in `saltests` |
+| Disk Map | icon and type of `photo.` taken from `photo` | by the text of the name | read |
+| ZIP, Undelete | icon file and volume folder with such a name | the exact form | read |
 
 ## Second opinion (T027)
 
@@ -96,10 +129,26 @@ checked in the code or measured:
 
 ## Translations
 
-New texts: Git Client 2, Renamer 1, Disk Map 2, PictView 5, in 8 languages. Dry runs showed exactly those gaps (Spanish PictView
-one more: an older text that stays English). DeepL: 2,208 + 1,816 + 1,832 + 3,148 characters. Pinned in
+New texts: Git Client 4 (two of them after review 1), Renamer 1, Disk Map 2, PictView 5, in 8 languages. Dry runs showed exactly those gaps (Spanish PictView
+one more: an older text that stays English). DeepL: 2,208 + 1,816 + 1,832 + 3,148 + 3,320 characters. Pinned in
 `translations/ui-overrides.json` (`_feature_545`): the wording of the core's message on altered names, the formal register, the
 words for the Recycle Bin. `translate.slt --verify`: 306 files byte-exact.
+
+## Review
+
+### Review 1 (e13b0545e): 1 MUST, 4 SHOULD, 5 NOTE
+
+| Finding | Done |
+|---|---|
+| MUST: with `core.protectNTFS=false` switch, merge, pull, rebase, revert, cherry-pick delete or overwrite the neighbour | measured (above, also the direction the reviewer had not tried: the target brings `twin.`), fixed: `SalGitMoveOf`, `SalGitAlteredChanged`, `GcRunNamesOk`; probe G-POP, G-PULL |
+| SHOULD: the record said `add -A` stores the wrong content also by default | measured again, corrected here and in the comment; G-STAGETRK runs with `core.protectNTFS=false` |
+| SHOULD: *Create Repository* and *Clone* with a relative folder made it in the program's current folder | fixed: a full path is asked for (new text) |
+| SHOULD: the check took `w + 4`, a buffer filled again, `std::ofstream` | fixed, 12 more self-test cases; one place gave nothing new |
+| SHOULD: no evidence for the other plug-ins | table above, probe rows N, D, R |
+| NOTE: "Rename the item first" cannot be followed for a name that is only in the index | a text of its own; a name that is nowhere on the disk is no longer refused |
+| NOTE: G-OPEN judges the title only | kept: the reason is painted text, the picture was looked at; the strip names the repository, *Details* the reason |
+| NOTE: a space typed behind the folder in Copy To | fixed: it counts only when such a folder exists; probe P-COPYSPACE |
+| NOTE: vendored code | named in the list and check section |
 
 ## Checks
 

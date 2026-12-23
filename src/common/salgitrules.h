@@ -1838,7 +1838,7 @@ inline bool SalGitRunSweepsUntracked(const std::vector<std::string>& args); // b
 // '/' too). Only those: the whole index of a large repository is not read
 inline std::vector<std::string> SalGitAlteredTrackedArgs()
 {
-    return {"ls-files", "-z", "--cached", "--", "*.", "* ", "*./*", "* /*"};
+    return {"ls-files", "-z", "--cached", "--stage", "--", "*.", "* ", "*./*", "* /*"};
 }
 
 // 510 (found on the way): every run of the Git Client passes Git's global option --literal-pathspecs, and Git
@@ -1922,9 +1922,9 @@ inline bool SalGitRunSweepsUntracked(const std::vector<std::string>& args)
 }
 
 // the run reads or writes the files of the index in the work tree by itself. A 'twin.' in the index (from a
-// commit made elsewhere, or with core.protectNTFS switched off) is the neighbour 'twin' for Git: stage all
-// stores the content of 'twin' under it, a reset --hard writes over 'twin' (measured) - also with the default
-// core.protectNTFS for a file already in the index
+// commit made elsewhere, or with core.protectNTFS switched off) is the neighbour 'twin' for Git: with
+// core.protectNTFS=false stage all stores the content of 'twin' under it and a reset --hard writes over 'twin';
+// with the default Git fails, or drops 'twin.' from the index although it is there (measured)
 inline bool SalGitRunSweepsTracked(const std::vector<std::string>& args)
 {
     if (args.empty())
@@ -1948,6 +1948,169 @@ inline bool SalGitRunSweepsTracked(const std::vector<std::string>& args)
     if (args[0] == "checkout" || args[0] == "switch")
         return has({"-f", "--force", "--discard-changes"});
     return false;
+}
+
+// the command of a run and its arguments, without Git's own options before it (-c <name>=<value>)
+inline std::vector<std::string> SalGitCommandArgs(const std::vector<std::string>& args)
+{
+    size_t i = 0;
+    while (i + 1 < args.size() && args[i] == "-c")
+        i += 2;
+    return std::vector<std::string>(args.begin() + i, args.end());
+}
+
+// The run brings the work tree to another state (switch, merge, rebase, reset, a stash that comes back ...). With
+// core.protectNTFS switched off Git then removes or overwrites 'twin' for a 'twin.' that goes, changes or comes
+// (measured; with the default Git itself leaves 'twin' alone).
+struct CSalGitMove
+{
+    bool Moves = false;   // it does
+    bool AnyName = false; // where it goes is not known here: every such name of the index counts
+    // the states to compare, "from" -> "to"; an empty "from" is the index. A name that differs is touched
+    std::vector<std::pair<std::string, std::string>> Pairs;
+};
+
+inline CSalGitMove SalGitMoveOf(const std::vector<std::string>& args)
+{
+    CSalGitMove m;
+    if (args.empty())
+        return m;
+    const std::string& cmd = args[0];
+    std::vector<std::string> revs; // the arguments that are no options
+    bool options = true, paths = false, onlyIndex = false, resume = false;
+    for (size_t i = 1; i < args.size(); i++)
+    {
+        const std::string& a = args[i];
+        if (options && a == "--end-of-options")
+            options = false;
+        else if (a == "--")
+        {
+            paths = true; // files are named: SalGitAlteredNameOf judges them
+            break;
+        }
+        else if (options && !a.empty() && a[0] == '-')
+        {
+            if (a == "--abort" || a == "--skip" || a == "--continue")
+                resume = true;
+            else if (a == "--quit" || a == "--soft" || a == "--mixed")
+                onlyIndex = true;
+            else if (a.compare(0, 21, "--pathspec-from-file=") == 0)
+                paths = true;
+            else if (a == "--onto")
+            {
+                if (++i < args.size())
+                    revs.push_back(args[i]);
+            }
+            else if (a == "-c" || a == "-C" || a == "-b" || a == "-B" || a == "-X" || a == "-s" ||
+                     (a == "-m" && cmd != "checkout" && cmd != "switch" && cmd != "rebase"))
+                i++; // (its value: the name of a new branch, a parent's number, a message)
+        }
+        else
+            revs.push_back(a);
+    }
+    if (onlyIndex)
+        return m;
+    if (cmd == "switch" || cmd == "checkout")
+    {
+        if (paths)
+            return m;
+        for (const std::string& r : revs)
+        {
+            m.Pairs.push_back({"", "refs/heads/" + r}); // (a branch wins over a tag of the same name)
+            m.Pairs.push_back({"", r});
+        }
+        m.Moves = !m.Pairs.empty(); // (only a new branch: nothing moves)
+    }
+    else if (cmd == "reset")
+    {
+        m.Moves = false;
+        for (const std::string& a : args)
+            m.Moves = m.Moves || a == "--hard" || a == "--keep" || a == "--merge";
+        if (m.Moves)
+            m.Pairs.push_back({"", revs.empty() ? "HEAD" : revs[0]});
+    }
+    else if (cmd == "merge" || cmd == "rebase")
+    {
+        m.Moves = true;
+        for (const std::string& r : revs)
+            m.Pairs.push_back({"", r});
+        m.AnyName = resume || m.Pairs.empty();
+    }
+    else if (cmd == "pull") // (the caller fetches first and looks at what came)
+    {
+        m.Moves = true;
+        m.Pairs.push_back({"", "FETCH_HEAD"});
+    }
+    else if (cmd == "cherry-pick" || cmd == "revert")
+    {
+        m.Moves = true;
+        for (const std::string& r : revs)
+            m.Pairs.push_back({r + "^", r});
+        m.AnyName = resume || m.Pairs.empty();
+    }
+    else if (cmd == "stash" && args.size() > 1 && (args[1] == "pop" || args[1] == "apply" || args[1] == "branch"))
+    {
+        m.Moves = true;
+        std::string r = revs.size() > 1 ? revs.back() : "stash@{0}"; // (revs[0] = pop, apply)
+        m.Pairs.push_back({r + "^", r});
+        if (args[1] == "branch")
+            m.Pairs.push_back({"", r + "^"});
+    }
+    return m;
+}
+
+// the altered names of a listing with the content of each: 'ls-files -z --stage' ("mode oid stage<TAB>name") or
+// 'ls-tree -r -z' ("mode type oid<TAB>name"); equal texts = the same file
+inline std::map<std::string, std::string> SalGitAlteredEntries(const std::string& listZ)
+{
+    std::map<std::string, std::string> res;
+    size_t s = 0;
+    while (s < listZ.size())
+    {
+        size_t e = listZ.find('\0', s);
+        if (e == std::string::npos)
+            e = listZ.size();
+        size_t tab = listZ.find('\t', s);
+        if (tab != std::string::npos && tab < e)
+        {
+            std::string name = listZ.substr(tab + 1, e - tab - 1);
+            if (SalGitNameAltered(name))
+            {
+                std::string v;
+                size_t b = s;
+                while (b < tab)
+                {
+                    size_t w = listZ.find(' ', b);
+                    if (w == std::string::npos || w > tab)
+                        w = tab;
+                    std::string word = listZ.substr(b, w - b);
+                    if (word != "0" && word != "blob" && word != "commit") // (stage 0 and the type say nothing new)
+                        v += word + " ";
+                    b = w + 1;
+                }
+                res[name] += v; // (a conflict has up to three entries)
+            }
+        }
+        s = e + 1;
+    }
+    return res;
+}
+
+// the names that are only in one of the two, or not the same in both
+inline std::vector<std::string> SalGitAlteredChanged(const std::map<std::string, std::string>& from,
+                                                     const std::map<std::string, std::string>& to)
+{
+    std::vector<std::string> res;
+    for (const auto& n : from)
+    {
+        auto t = to.find(n.first);
+        if (t == to.end() || t->second != n.second)
+            res.push_back(n.first);
+    }
+    for (const auto& n : to)
+        if (from.find(n.first) == from.end())
+            res.push_back(n.first);
+    return res;
 }
 
 // the first name of a run that Git would open, write or remove in the work tree through a name Windows reads

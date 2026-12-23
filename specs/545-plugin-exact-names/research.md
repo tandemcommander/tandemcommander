@@ -23,7 +23,10 @@ Measured on Windows 11 build 26300 with Git 2.51.1; the scripts and raw results 
 - **Rationale**: `git clean -f -- twin.` removes `twin` with `core.protectNTFS` on and off. `git add` fails by default, but stores the
   neighbour's content when it is off. `git stash -u` runs the same clean inside. `git -C rep.` works in `rep`.
 - **Alternatives**: forcing `core.protectNTFS=true` for every run - it would stop repositories that hold names such as `aux.c` from working, and it does not help `clean`.
-- **Limit**: a checkout or merge that Git makes of a tracked altered name, with its protection switched off by the user, is Git's own business; it is documented.
+- **Tracked names** (added after review 1, which refuted "a checkout or merge is Git's own business"): with `core.protectNTFS` off a switch,
+  merge, rebase, reset, revert or stash pop deletes or overwrites the neighbour (measured, `fix-log.md`). The names that differ between
+  the index and the target are compared and the run is refused when one of them has a neighbour on the disk.
+- **Limit**: the work trees of submodules are not looked into (the client's own commands leave them out or run in the submodule itself).
 
 ## R4 How the build check knows a path is exact
 

@@ -1873,6 +1873,19 @@ void CCopyToDlg::Validate(CTransferInfo& ti)
     BOOL ok = SalGetFullName(path.Get(), path.Size(), &errTextID, srcDir);
     if (ok)
     {
+        // a space typed (or pasted) behind the folder does not show: it counts only when there is such a folder
+        size_t end = strlen(path.Get());
+        if (end > 0 && path.Get()[end - 1] == ' ')
+        {
+            WCHAR* exact = SplU8ToWExtAlloc(path.Get());
+            if (exact != NULL && GetFileAttributesW(exact) == INVALID_FILE_ATTRIBUTES &&
+                (GetLastError() == ERROR_FILE_NOT_FOUND || GetLastError() == ERROR_PATH_NOT_FOUND))
+            {
+                while (end > 0 && path.Get()[end - 1] == ' ')
+                    path.Get()[--end] = 0;
+            }
+            free(exact);
+        }
         if ((int)strlen(path.Get()) < DstNameSize)
             strcpy_s(DstName, DstNameSize, path.Get());
         else

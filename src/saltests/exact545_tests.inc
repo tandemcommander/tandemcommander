@@ -102,6 +102,63 @@ static std::string AlteredOf545(std::vector<std::string> args, const std::string
     return SalGitAlteredNameOf(args, input);
 }
 
+// the states a run compares, as "from>to" joined by blanks; "*" = every name of the index, "-" = nothing moves
+static std::string MoveOf545(const std::vector<std::string>& args)
+{
+    CSalGitMove m = SalGitMoveOf(SalGitCommandArgs(args));
+    if (!m.Moves)
+        return "-";
+    std::string s = m.AnyName ? "*" : "";
+    for (const auto& p : m.Pairs)
+        s += (s.empty() ? "" : " ") + p.first + ">" + p.second;
+    return s;
+}
+
+static void TestGitMoves545()
+{
+    CHECK(MoveOf545({"switch", "--progress", "--no-guess", "--end-of-options", "b"}) == ">refs/heads/b >b");
+    CHECK(MoveOf545({"switch", "-c", "new", "--track", "--end-of-options", "origin/x"}) == ">refs/heads/origin/x >origin/x");
+    CHECK(MoveOf545({"switch", "-c", "new"}) == "-");
+    CHECK(MoveOf545({"checkout", "main"}) == ">refs/heads/main >main");
+    CHECK(MoveOf545({"checkout", "--no-recurse-submodules", "-m", "--pathspec-from-file=-", "--pathspec-file-nul"}) == "-");
+    CHECK(MoveOf545({"checkout", "--ours", "--", "a"}) == "-");
+    CHECK(MoveOf545({"reset", "--no-recurse-submodules", "--hard", "abc"}) == ">abc");
+    CHECK(MoveOf545({"reset", "--hard"}) == ">HEAD");
+    CHECK(MoveOf545({"reset", "--soft", "abc"}) == "-");
+    CHECK(MoveOf545({"reset", "-q", "--", "."}) == "-");
+    CHECK(MoveOf545({"merge", "--no-edit", "--autostash", "--end-of-options", "x"}) == ">x");
+    CHECK(MoveOf545({"merge", "-m", "text", "x"}) == ">x");
+    CHECK(MoveOf545({"merge", "--quit"}) == "-");
+    CHECK(MoveOf545({"rebase", "--autostash", "--end-of-options", "x"}) == ">x");
+    CHECK(MoveOf545({"rebase", "--onto", "a", "b"}) == ">a >b");
+    CHECK(MoveOf545({"rebase", "--continue"}) == "*");
+    CHECK(MoveOf545({"-c", "submodule.recurse=false", "merge", "--abort"}) == "*");
+    CHECK(MoveOf545({"cherry-pick", "-m", "1", "x", "y"}) == "x^>x y^>y");
+    CHECK(MoveOf545({"revert", "--no-edit", "x"}) == "x^>x");
+    CHECK(MoveOf545({"stash", "pop"}) == "stash@{0}^>stash@{0}");
+    CHECK(MoveOf545({"stash", "apply", "stash@{2}"}) == "stash@{2}^>stash@{2}");
+    CHECK(MoveOf545({"stash", "drop", "stash@{2}"}) == "-");
+    CHECK(MoveOf545({"stash", "push", "-m", "x"}) == "-");
+    CHECK(MoveOf545({"pull", "--progress", "--no-edit"}) == ">FETCH_HEAD");
+    CHECK(MoveOf545({"fetch", "origin"}) == "-");
+    CHECK(MoveOf545({"commit", "-F", "-"}) == "-");
+    CHECK(MoveOf545({}) == "-");
+
+    // the same file in the index and in a commit gives the same text
+    std::string z(1, '\0');
+    std::string index = "100644 aaa 0\ttwin." + z + "100644 bbb 0\tone.txt" + z + "100644 ccc 0\tdir./x" + z;
+    std::string tree = "100644 blob aaa\ttwin." + z + "100644 blob ddd\tdir./x" + z + "100644 blob eee\tnew " + z;
+    std::map<std::string, std::string> i = SalGitAlteredEntries(index), t = SalGitAlteredEntries(tree);
+    CHECK(i.size() == 2 && t.size() == 3);
+    CHECK(i["twin."] == t["twin."] && !i["twin."].empty());
+    std::vector<std::string> d = SalGitAlteredChanged(i, t);
+    CHECK(d.size() == 2 && d[0] == "dir./x" && d[1] == "new ");
+    CHECK(SalGitAlteredChanged(i, i).empty());
+    CHECK(SalGitAlteredChanged(i, {}).size() == 2);
+    CHECK(SalGitAlteredEntries("100644 a 1\ttwin.") != SalGitAlteredEntries("100644 a 0\ttwin.")); // a conflict
+    CHECK(SalGitAlteredEntries("").empty());
+}
+
 static void TestGitNames545()
 {
     CHECK(SalGitNameAltered("twin."));
@@ -150,8 +207,9 @@ static void TestGitNames545()
     CHECK(!SalGitRunSweepsTracked({"stash", "store", "-m", "x", "abc"}));
     CHECK(!SalGitRunSweepsTracked({"commit", "-F", "-"}));
     CHECK(!SalGitRunSweepsTracked({"add", "--", "-A"}));
-    CHECK(!SalGitRunSweepsTracked({"checkout", "main"}));
+    CHECK(!SalGitRunSweepsTracked({"checkout", "main"})); // (judged by the names that differ, below)
     CHECK(!SalGitRunSweepsTracked({}));
+    TestGitMoves545();
     // the names are asked for by patterns; a stash with untracked files needs Git's own ':/'
     CHECK(!SalGitLiteralPathspecsFor(SalGitAlteredTrackedArgs()));
     CHECK(SalGitLiteralPathspecsFor({"ls-files", "-z", "--", "*."}));

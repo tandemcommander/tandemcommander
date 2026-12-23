@@ -4,7 +4,7 @@ Written by `python tools/check_plain_paths.py --list` at the end of feature 545;
 current. *exact*: the call gets the exact form (`\\?\...`), so Windows takes the name as it is written. *literal*: a fixed
 text of the program or NULL. *plain*: the plain path is right there, the reason stands as a mark in the source.
 
-Total: 495 places - 335 exact, 143 plain, 17 literal.
+Total: 498 places - 337 exact, 144 plain, 17 literal.
 
 ## src/common
 
@@ -206,11 +206,11 @@ Total: 495 places - 335 exact, 143 plain, 17 literal.
 | `gcdialogs.cpp:301` | `GetFullPathName(path.c_str(), n, &full[0], NULL)` | plain - such a name was left as it is above |
 | `gcdialogs.cpp:506` | `GetFileAttributes(GcExact(path).c_str())` | exact |
 | `gcdialogs.cpp:512` | `FindFirstFile(GcExact(path + L"").c_str())` | exact |
-| `gcdialogs.cpp:534` | `GetFileAttributes(GcExact(repos).c_str())` | exact |
-| `gcdialogs.cpp:548` | `GetFileAttributes(GcExact(target).c_str())` | exact |
-| `gcdialogs.cpp:559` | `SHFileOperation(&op)` | plain - the dialog refused a target Windows reads as another folder |
-| `gcdialogs.cpp:561` | `GetFileAttributes(GcExact(target).c_str())` | exact |
-| `gcdialogs.cpp:667` | `GetFileAttributes(GcExact(target).c_str())` | exact |
+| `gcdialogs.cpp:540` | `GetFileAttributes(GcExact(repos).c_str())` | exact |
+| `gcdialogs.cpp:554` | `GetFileAttributes(GcExact(target).c_str())` | exact |
+| `gcdialogs.cpp:565` | `SHFileOperation(&op)` | plain - the dialog refused a target Windows reads as another folder |
+| `gcdialogs.cpp:567` | `GetFileAttributes(GcExact(target).c_str())` | exact |
+| `gcdialogs.cpp:679` | `GetFileAttributes(GcExact(target).c_str())` | exact |
 | `gcdiffwnd.cpp:856` | `CreateDirectory(GcExact(dir).c_str())` | exact |
 | `gcdiffwnd.cpp:861` | `CreateDirectory(GcExact(dir).c_str())` | exact |
 | `gcdiffwnd.cpp:869` | `SetFileAttributes(GcExact(file).c_str())` | exact |
@@ -259,14 +259,16 @@ Total: 495 places - 335 exact, 143 plain, 17 literal.
 | `gcprocess.cpp:499` | `GetFileAttributes(part.c_str())` | exact |
 | `gcprocess.cpp:500` | `CreateDirectory(part.c_str())` | exact |
 | `gcprocess.cpp:505` | `GetFileAttributes(GcExact(p).c_str())` | exact |
-| `gcprocess.cpp:662` | `FindFirstFileEx(GcExact(folder + L"").c_str())` | exact |
-| `gcprocess.cpp:694` | `CreateFile(GcExact(path).c_str())` | exact |
-| `gcprocess.cpp:775` | `GetFileAttributes(p.c_str())` | exact |
-| `gcprocess.cpp:777` | `DeleteFile(p.c_str())` | exact |
-| `gcprocess.cpp:1216` | `CreateProcess(exe.c_str(), cmdBuf.data(), NULL, NULL, TRUE, flags, env.data(), ru...)` | plain - the Git found on PATH; the working folder was judged by GcRunNamesOk |
-| `gcprocess.cpp:1680` | `GetFileAttributes(GcExact(cloneTarget).c_str())` | exact |
-| `gcprocess.cpp:1721` | `GetFileAttributes(GcExact(cloneTarget).c_str())` | exact |
-| `gcprocess.cpp:1727` | `GetFileAttributes(GcExact(cloneTarget).c_str())` | exact |
+| `gcprocess.cpp:535` | `GetFileAttributes(GcExact(p).c_str())` | exact |
+| `gcprocess.cpp:535` | `GetFileAttributes(p.c_str())` | plain - asks on purpose for the other item Git would use |
+| `gcprocess.cpp:757` | `FindFirstFileEx(GcExact(folder + L"").c_str())` | exact |
+| `gcprocess.cpp:789` | `CreateFile(GcExact(path).c_str())` | exact |
+| `gcprocess.cpp:870` | `GetFileAttributes(p.c_str())` | exact |
+| `gcprocess.cpp:872` | `DeleteFile(p.c_str())` | exact |
+| `gcprocess.cpp:1311` | `CreateProcess(exe.c_str(), cmdBuf.data(), NULL, NULL, TRUE, flags, env.data(), ru...)` | plain - the Git found on PATH; the working folder was judged by GcRunNamesOk |
+| `gcprocess.cpp:1775` | `GetFileAttributes(GcExact(cloneTarget).c_str())` | exact |
+| `gcprocess.cpp:1816` | `GetFileAttributes(GcExact(cloneTarget).c_str())` | exact |
+| `gcprocess.cpp:1822` | `GetFileAttributes(GcExact(cloneTarget).c_str())` | exact |
 | `gcprogress.cpp:750` | `LoadLibraryEx(L"", NULL, LOAD_LIBRARY_SEARCH_SYSTEM32)` | literal |
 | `gcsignin.cpp:864` | `GetFileAttributes(GcExact(p).c_str())` | exact |
 | `gcsignin.cpp:876` | `GetFileAttributes(GcExact(hd + hp).c_str())` | exact |
@@ -307,6 +309,7 @@ Total: 495 places - 335 exact, 143 plain, 17 literal.
 | Place | Call | Judged |
 |---|---|---|
 | `dialogs.cpp:1607` | `_wfopen(wFileName)` | exact |
+| `dialogs.cpp:1881` | `GetFileAttributes(exact)` | exact |
 | `pictview.cpp:509` | `GetShortPathName(wExt)` | exact |
 | `pictview.cpp:511` | `GetShortPathName(wExt)` | exact |
 | `pictview.cpp:1582` | `LoadLibrary(pathW)` | plain - the plug-in's own folder |
