@@ -141,14 +141,27 @@ def not_loaded(texts):
     """PowerShell scripts that name the helper and load it neither themselves nor through a library that does"""
     code = {rel: re.sub(r"(?m)^[ \t]*#.*$", "", re.sub(r"(?ms)^[ \t]*<#.*?#>", lambda m: "\n" * m.group(0).count("\n"), t)) for rel, t in texts.items()}
     loads = {rel: loaded_names(t) for rel, t in code.items()}
-    good, more = {"probe_capture.ps1"}, True
+    where = {}
+    for rel in texts:
+        where.setdefault(os.path.basename(rel).lower(), []).append(rel.replace(os.sep, "/"))
+    good, more = set(), True
+
+    def loaded(rel):
+        here = os.path.dirname(rel.replace(os.sep, "/"))
+        for name in loads[rel]:
+            files = where.get(name, [])
+            beside = [f for f in files if os.path.dirname(f) == here]   # two libraries of one name: the nearer one
+            if name == "probe_capture.ps1" or any(f in good for f in beside or files):
+                return True
+        return False
+
     while more:   # libraries that load a library
-        new = {os.path.basename(rel).lower() for rel, names in loads.items() if names & good} - good
+        new = {rel.replace(os.sep, "/") for rel in loads if loaded(rel)} - good
         good, more = good | new, bool(new)
     res = []
     for rel, t in sorted(code.items()):
         m = re.search(r"\[TcProbeCapture\]|\bSave-ProbeCapture\b", t)
-        if m and not loads[rel] & good:
+        if m and rel.replace(os.sep, "/") not in good:
             res.append("%s:%d: uses the shared helper but does not load tools\\probe_capture.ps1" % (rel, t.count("\n", 0, m.start()) + 1))
     return res
 

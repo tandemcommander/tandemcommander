@@ -13,9 +13,12 @@ Load: `. "$PSScriptRoot\..\..\..\tools\probe_capture.ps1"` (Windows PowerShell 5
 | `MaskFrame(hwnd, bitmap)` | greys the DWM frame of a whole-window bitmap; keeps the menu bar |
 
 `flags` are those of `PrintWindow`: 2 (default) as composed, 0 the window paints itself (WM_PRINT). With 0 Windows draws a classic
-frame into the surface and removes the mark: the mark is checked before the picture and only the size after it, and the next picture
-asks the window for a repaint again. `Refusal` is the reason of the last refusal in the process, also one on a worker thread.
-A frame is the mark, so `Surface` and `Client` read only the frame and the wanted area, not the whole window.
+frame into the surface and removes the mark: the mark is checked before the picture and only the size and the window's events after it, and
+the next picture asks the window for a repaint again. `Refusal` is the reason of the last refusal in the process, also one on a worker thread.
+A frame is the mark, so `Surface` and `Client` read only the frame and the wanted area, not the whole window. It counts only when it
+was read in every row and column of the window that is on a monitor; else the window is prepared before every picture.
+Every picture is watched: a window that changed its size or place, was shown or hidden meanwhile is tried again twice, then refused.
+With flag 2 a picture that is grey where the surface no longer is comes from before the repaint and is taken again (up to 6 times).
 
 Rules: a pixel nobody painted is (128,128,128), and so is every part of a window outside of the monitors (a maximized window reaches
 8 pixels over the edges). A window that cannot be prepared gives null, never a picture.

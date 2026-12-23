@@ -26,14 +26,20 @@ PASS RenderedClient flag 0 menu 2       client 1
 PASS RenderedClient flag 0 borderless 1 client 1
 PASS RenderedClient flag 0 borderless 2 client 1
 PASS reason from another thread         the window is gone
-PASS resizing window, flag 0            pictures 80, refused 144, with foreign pixels 0
-PASS resizing window, flag 2            pictures 36, refused 151, with foreign pixels 0
-NOT DRIVEN control grown unpainted     without the helper: client 1 colours - nothing foreign to see in this run, run it again
+PASS resizing unpainted, 0              pictures 55, refused 30, not one colour 0
+PASS resizing unpainted, 2              pictures 1, refused 53, not one colour 0
+PASS resizing unpainted, Client         pictures 90, refused 21, not one colour 0
+PASS resizing borderless, 0             pictures 73, refused 10, not one colour 0
+PASS resizing borderless, 2             pictures 0, refused 53, not one colour 0
+PASS resizing borderless, Client        pictures 91, refused 17, not one colour 0
+PASS control grown unpainted            without the helper: client 2 colours
 PASS Window grown unpainted             client 1
 PASS Surface grown unpainted            client 1
 PASS control grown borderless           without the helper: client 2 colours
 PASS Window grown borderless            client 1
 PASS Surface grown borderless           client 1
+PASS Window shows the repaint           12 of 12
+PASS RenderedClient shows the repaint   12 of 12
 PASS Client maximized                   1 colours
 PASS Surface maximized                  1 colours
 PASS RenderedClient maximized           1 colours
@@ -46,15 +52,19 @@ PASS Client over the bottom edge        1 colours
 PASS Surface over the bottom edge       1 colours
 PASS RenderedClient over the bottom edge 1 colours
 PASS Window over the bottom edge        1 colours
+PASS Client title bar only, grown       1 colours
+PASS Surface title bar only, grown      1 colours
+PASS RenderedClient title bar only, grown 1 colours
+PASS Window title bar only, grown       1 colours
 PASS Surface menu bar kept              frame with the menu bar 26 client 1
 PASS Client child control               200x100
 PASS RenderedClient child control       200x100
 PASS Surface child control              200x100
 PASS Window child control               200x100
-PASS Surface asks for no repaint        paints 11 -> 11
-PASS Client sampled 50 times            4,4 ms each
+PASS Surface asks for no repaint        paints 80 -> 80
+PASS Client sampled 50 times            5,3 ms each
 PASS command line saves                 exit 0
 PASS hung window refused                3,0 s
 PASS hidden window refused              
 PASS no window refused                  
-failed rows: 0, not driven: 1
+failed rows: 0, not driven: 0

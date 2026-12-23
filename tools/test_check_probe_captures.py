@@ -134,6 +134,10 @@ class Tree(unittest.TestCase):
         for load in (". '.\\my_lib900.ps1'\n", "# . '.\\lib900.ps1'\n", "<#\n. '.\\lib900.ps1'\n#>\n", "$x = 'lib900.ps1'\n"):
             self.put("specs/900-x/p.ps1", load + use)
             self.assertIn("does not load", " ".join(self.findings()), load)
+        self.put("tools/r/lib.ps1", ". '..\\probe_capture.ps1'\n")
+        self.put("specs/900-x/lib.ps1", "$x = 1\n")
+        self.put("specs/900-x/p.ps1", ". '.\\lib.ps1'\n" + use)
+        self.assertIn("does not load", " ".join(self.findings()))
         self.put("specs/900-x/p.ps1", "<#\n uses [TcProbeCapture]\n#>\n$x = 1\n")
         self.assertEqual(self.findings(), [])
 

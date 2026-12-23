@@ -47,6 +47,13 @@ public static class TcProbeCapture
     [DllImport("user32.dll")] static extern bool RedrawWindow(IntPtr h, IntPtr r, IntPtr rgn, uint flags);
     [DllImport("user32.dll", SetLastError = true)]
     static extern IntPtr SendMessageTimeoutW(IntPtr h, uint msg, IntPtr w, IntPtr l, uint flags, uint ms, out IntPtr res);
+    delegate void WinEventProc(IntPtr hook, uint ev, IntPtr h, int obj, int child, uint thread, uint time);
+    [DllImport("user32.dll")] static extern IntPtr SetWinEventHook(uint first, uint last, IntPtr mod, WinEventProc f, uint pid, uint tid, uint flags);
+    [DllImport("user32.dll")] static extern bool UnhookWinEvent(IntPtr hook);
+    [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+    [StructLayout(LayoutKind.Sequential)]
+    struct MSG { public IntPtr hwnd; public uint message; public IntPtr w, l; public uint time; public POINT p; }
+    [DllImport("user32.dll")] static extern bool PeekMessageW(out MSG m, IntPtr h, uint first, uint last, uint remove);
     delegate bool MonitorProc(IntPtr monitor, IntPtr dc, ref RECT r, IntPtr l);
     [DllImport("user32.dll")] static extern bool EnumDisplayMonitors(IntPtr dc, IntPtr clip, MonitorProc f, IntPtr l);
     [DllImport("dwmapi.dll")] static extern int DwmFlush();
@@ -83,6 +90,52 @@ public static class TcProbeCapture
         if (GetMenuBarInfo(h, unchecked((int)0xFFFFFFFD) /*OBJID_MENU*/, 0, ref m) && m.rcBar.bottom > m.rcBar.top)
             top = Math.Max(0, Math.Min(top, m.rcBar.top - w.top)); // the program paints its menu bar
         return top > 0;
+    }
+
+    // Sees every change of size or place, hide and show of the top-level window from its making to Changed(). A window
+    // that grows and shrinks back between two looks has the old size and a new surface, with the screen in it, and
+    // only the grey mark would tell - which a window without a DWM frame does not have and PrintWindow with flag 0
+    // removes (measured, 543: 1 of 91 pictures of a frameless window showed the screen). Windows queues the event of a change before the next change
+    // begins, so when the size is the old one again, the event is there.
+    sealed class Watch : IDisposable
+    {
+        readonly IntPtr root, hook;
+        readonly WinEventProc proc; // kept: Windows calls it as long as the hook lives
+        bool changed;
+        public Watch(IntPtr root)
+        {
+            this.root = root;
+            proc = delegate(IntPtr k, uint ev, IntPtr h, int obj, int child, uint thread, uint time)
+            {
+                if (h == this.root && obj == 0 /*OBJID_WINDOW*/ && (ev == 0x800B /*LOCATIONCHANGE*/ || ev == 0x8002 /*SHOW*/ || ev == 0x8003 /*HIDE*/)) changed = true;
+            };
+            uint pid, tid = GetWindowThreadProcessId(root, out pid);
+            hook = tid == 0 ? IntPtr.Zero : SetWinEventHook(0x8002, 0x800B, IntPtr.Zero, proc, pid, tid, 0 /*WINEVENT_OUTOFCONTEXT*/);
+        }
+        // the events come while this thread asks for a message; its own messages stay in the queue
+        public bool Changed()
+        {
+            MSG m;
+            if (hook == IntPtr.Zero) return true; // not seen = not proven
+            PeekMessageW(out m, IntPtr.Zero, 0, 0, 0 /*PM_NOREMOVE*/);
+            return changed;
+        }
+        public void Dispose() { if (hook != IntPtr.Zero) UnhookWinEvent(hook); }
+    }
+
+    // takes a picture while the window is watched; a window that changed meanwhile gets two more tries
+    static Bitmap Watched(IntPtr h, Func<Bitmap> take)
+    {
+        IntPtr root = Root(h);
+        for (int n = 0; ; n++)
+        {
+            bool changed;
+            Bitmap b;
+            using (Watch w = new Watch(root)) { b = take(); changed = w.Changed(); }
+            if (b != null && !changed) return b;
+            if (b != null) { b.Dispose(); No("the window changed its size or its place"); }
+            if (!changed || n == 2 || !IsWindow(root)) return null;
+        }
     }
 
     static bool Answers(IntPtr h)
@@ -247,20 +300,36 @@ public static class TcProbeCapture
     // true when every pixel of the DWM frame is still the grey of Neutralize: then the surface has been the prepared
     // one until now, and so is every copy taken from it before this check. Reads the frame only (a probe that samples
     // a small area many times a second must not copy the whole window each time).
+    // The frame proves it only when it was read in every row and every column of the window that is on a monitor: with
+    // the side and bottom borders off the screen, or taken away by the program, the title bar stays grey although the
+    // window grew downwards (543 review 4). Then the window is prepared before every picture.
     static bool Marked(IntPtr root)
     {
         int l, t, r, m;
         RECT w;
         if (!Frame(root, out l, out t, out r, out m) || !GetWindowRect(root, out w)) return false; // no mark: the caller prepares the window
+        if (w.right <= w.left || w.bottom <= w.top) return false;
         RECT[] monitors = Monitors();
-        int seen = 0;
-        return GreyPart(root, monitors, ref seen, w.left, w.top, w.right, w.top + t) && GreyPart(root, monitors, ref seen, w.left, w.bottom - m, w.right, w.bottom)
-            && GreyPart(root, monitors, ref seen, w.left, w.top + t, w.left + l, w.bottom - m) && GreyPart(root, monitors, ref seen, w.right - r, w.top + t, w.right, w.bottom - m)
-            && seen > 0;
+        bool[] rows = new bool[w.bottom - w.top], cols = new bool[w.right - w.left];
+        if (!GreyPart(root, w, monitors, rows, cols, w.left, w.top, w.right, w.top + t)
+            || !GreyPart(root, w, monitors, rows, cols, w.left, w.bottom - m, w.right, w.bottom)
+            || !GreyPart(root, w, monitors, rows, cols, w.left, w.top + t, w.left + l, w.bottom - m)
+            || !GreyPart(root, w, monitors, rows, cols, w.right - r, w.top + t, w.right, w.bottom - m)) return false;
+        bool any = false;
+        foreach (RECT o in monitors)
+        {
+            if (o.left >= w.right || o.right <= w.left || o.top >= w.bottom || o.bottom <= w.top) continue;
+            any = true;
+            for (int y = Math.Max(o.top, w.top); y < Math.Min(o.bottom, w.bottom); y++)
+                if (!rows[y - w.top]) return false;
+            for (int x = Math.Max(o.left, w.left); x < Math.Min(o.right, w.right); x++)
+                if (!cols[x - w.left]) return false;
+        }
+        return any;
     }
 
-    // seen: the pixels on a monitor; those outside cannot be painted and say nothing
-    static bool GreyPart(IntPtr root, RECT[] monitors, ref int seen, int left, int top, int right, int bottom)
+    // rows, cols: where a pixel on a monitor was read; those outside cannot be painted and say nothing
+    static bool GreyPart(IntPtr root, RECT w, RECT[] monitors, bool[] rows, bool[] cols, int left, int top, int right, int bottom)
     {
         if (right <= left || bottom <= top) return true;
         RECT part = new RECT();
@@ -269,19 +338,20 @@ public static class TcProbeCapture
         using (Bitmap b = Copy(root, part))
         {
             if (b == null) return false;
-            int w = b.Width, hh = b.Height;
-            BitmapData d = b.LockBits(new Rectangle(0, 0, w, hh), ImageLockMode.ReadOnly, PixelFormat.Format32bppRgb);
+            BitmapData d = b.LockBits(new Rectangle(0, 0, b.Width, b.Height), ImageLockMode.ReadOnly, PixelFormat.Format32bppRgb);
             try
             {
-                int[] row = new int[w];
-                for (int y = 0; y < hh; y++)
+                int[] row = new int[b.Width];
+                for (int y = 0; y < b.Height; y++)
                 {
-                    Marshal.Copy(new IntPtr(d.Scan0.ToInt64() + (long)y * d.Stride), row, 0, w);
-                    for (int x = 0; x < w; x++)
+                    Marshal.Copy(new IntPtr(d.Scan0.ToInt64() + (long)y * d.Stride), row, 0, row.Length);
+                    for (int x = 0; x < row.Length; x++)
                     {
                         if (!whole && !OnMonitor(monitors, left + x, top + y)) continue;
                         if ((row[x] & 0xFFFFFF) != Grey) return false;
-                        seen++;
+                        int ry = top + y - w.top, cx = left + x - w.left;
+                        if (ry >= 0 && ry < rows.Length) rows[ry] = true;
+                        if (cx >= 0 && cx < cols.Length) cols[cx] = true;
                     }
                 }
             }
@@ -366,7 +436,8 @@ public static class TcProbeCapture
     }
 
     // what the window painted, without asking it to repaint when it is prepared; the frame is grey
-    public static Bitmap Surface(IntPtr h)
+    public static Bitmap Surface(IntPtr h) { return Watched(h, delegate() { return TakeSurface(h); }); }
+    static Bitmap TakeSurface(IntPtr h)
     {
         IntPtr root = Root(h);
         bool marked;
@@ -377,7 +448,8 @@ public static class TcProbeCapture
     }
 
     // the client area of a window or control, from the surface
-    public static Bitmap Client(IntPtr h)
+    public static Bitmap Client(IntPtr h) { return Watched(h, delegate() { return TakeClient(h); }); }
+    static Bitmap TakeClient(IntPtr h)
     {
         bool marked;
         Bitmap b;
@@ -389,8 +461,9 @@ public static class TcProbeCapture
 
     // flags of PrintWindow: 2 = as composed, 0 = the window paints itself (WM_PRINT)
     // With 0 Windows draws a classic frame into the surface and so removes the mark (measured, 543): the mark is
-    // checked before, only the size after, and the next picture prepares the window again.
-    public static Bitmap Window(IntPtr h, uint flags)
+    // checked before, only the size and the events of Watch after, and the next picture prepares the window again.
+    public static Bitmap Window(IntPtr h, uint flags) { return Watched(h, delegate() { return TakeWindow(h, flags); }); }
+    static Bitmap TakeWindow(IntPtr h, uint flags)
     {
         IntPtr root = Root(h);
         RECT whole, r;
@@ -402,16 +475,21 @@ public static class TcProbeCapture
         int w = r.right - r.left, hh = r.bottom - r.top;
         if (w <= 0 || hh <= 0) { No("the window is empty"); return null; }
         Bitmap b = new Bitmap(w, hh, PixelFormat.Format32bppRgb);
-        bool ok = Timed(delegate()
+        bool ok = false;
+        for (int n = 0; n < 6; n++)
         {
-            using (Graphics g = Graphics.FromImage(b))
+            ok = Timed(delegate()
             {
-                IntPtr dc = g.GetHdc();
-                bool done = PrintWindow(h, dc, flags);
-                g.ReleaseHdc(dc);
-                return done;
-            }
-        });
+                using (Graphics g = Graphics.FromImage(b))
+                {
+                    IntPtr dc = g.GetHdc();
+                    bool done = PrintWindow(h, dc, flags);
+                    g.ReleaseHdc(dc);
+                    return done;
+                }
+            });
+            if (!ok || (flags & 2) == 0 || !Stale(root, r, b)) break;
+        }
         if (!ok) { No("the window did not render itself in time"); return null; } // b may still be in use by the thread left behind: not disposed
         // the surface may have been made again while the window was rendering itself
         bool good = SamePlace(root, whole) && SamePlace(h, r);
@@ -421,12 +499,41 @@ public static class TcProbeCapture
         return b;
     }
 
+    // With flag 2 PrintWindow gives the last picture Windows composed, which can still be the one from between the grey
+    // fill and the repaint (Windows composes an idle screen a few times a second; measured, 543: whole menus came out
+    // grey). True when the picture is grey where the surface no longer is: a newer one is worth waiting for.
+    static bool Stale(IntPtr root, RECT r, Bitmap b)
+    {
+        using (Bitmap now = Copy(root, r))
+        {
+            if (now == null) return false;
+            Rectangle all = new Rectangle(0, 0, b.Width, b.Height);
+            BitmapData p = b.LockBits(all, ImageLockMode.ReadOnly, PixelFormat.Format32bppRgb);
+            BitmapData q = now.LockBits(all, ImageLockMode.ReadOnly, PixelFormat.Format32bppRgb);
+            try
+            {
+                int[] a = new int[b.Width], c = new int[b.Width];
+                for (int y = 0; y < b.Height; y++)
+                {
+                    Marshal.Copy(new IntPtr(p.Scan0.ToInt64() + (long)y * p.Stride), a, 0, a.Length);
+                    Marshal.Copy(new IntPtr(q.Scan0.ToInt64() + (long)y * q.Stride), c, 0, c.Length);
+                    for (int x = 0; x < a.Length; x++)
+                        if ((a[x] & 0xFFFFFF) == Grey && (c[x] & 0xFFFFFF) != Grey) return true;
+                }
+            }
+            finally { b.UnlockBits(p); now.UnlockBits(q); }
+            return false;
+        }
+    }
+
     // the client area of a window or control as Windows renders it (WebView2 and other composed content too)
     public static Bitmap RenderedClient(IntPtr h) { return RenderedClient(h, 2); }
-    public static Bitmap RenderedClient(IntPtr h, uint flags)
+    // cut out while the window is still watched: a size read later belongs to another picture (543 review 4)
+    public static Bitmap RenderedClient(IntPtr h, uint flags) { return Watched(h, delegate() { return TakeRenderedClient(h, flags); }); }
+    static Bitmap TakeRenderedClient(IntPtr h, uint flags)
     {
         IntPtr root = Root(h);
-        using (Bitmap b = Window(root, flags))
+        using (Bitmap b = TakeWindow(root, flags))
         {
             RECT w, r;
             if (b == null) return null;

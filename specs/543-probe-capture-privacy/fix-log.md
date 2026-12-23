@@ -65,7 +65,9 @@ item: 120, 376 (client DC), 511, 512 (window DC), 514, and three capture librari
 
 | Check | Result |
 |---|---|
-| `probe/capture543_probe.ps1` on the hidden desktop | 0 failed rows (`probe/result_after.txt`); its control rows without the helper show the leak |
+| `probe/capture543_probe.ps1` on the hidden desktop | 0 failed rows, 4 runs in a row with the final helper (`probe/result_after.txt`); its control rows without the helper show the leak; the helper of review 3 fails 6 rows of it, that of review 1 fails 20 |
+| memory (review 4) | the test: commit 27.3 GB before, 29.3 at the highest, 27.3 after; 600 pictures: + 0.3 GB, back afterwards, 0 refused |
+| 511 `-Only pvonly` and 376 `-Rounds 1` with the final helper | 0 FAIL each, registry identical |
 | 511 probe, `-Only pvonly` and `-Only dlg`, both themes | `ROWS: 0 FAIL` twice; 22 and 54 pictures, `--images` 0 to look at; looked at; registry restored, identical |
 | 376 probe, `-Rounds 2` | 14 rows, 0 FAIL; 411 and 409 samples in 4 s, one per 10 ms (6.5 ms before the feature, about 16 ms with the first helper); the flash it looks for lasted 300 ms, so about 30 samples of it |
 | 418 `measure_tabs.ps1` | both themes captured with flag 0, registry restored, identical |
@@ -129,3 +131,34 @@ resizing, custom frames, over 4,400 pictures). All confirmed here before the fix
 | N1 the read-back also closed a leak of windows with a region | kept |
 | N2 a surface made again between two passes at the same size | not produced in 1,100 pictures; left |
 | N3 the scratch files of the run | deleted at the end of the run |
+
+**Review 4** (independent, refute-first): 1 MUST (severity 4), 1 SHOULD (severity 4), 4 NOTE; the findings of review 3 resolved.
+
+| Finding | What was done |
+|---|---|
+| M1 the grey mark survives when a window grows downwards while its side and bottom borders are off the screen or taken away by the program: the new part was not prepared | the mark counts only when the frame was read in every row and column on a monitor. Row "title bar only, grown": fails in all four methods with the helper of review 3, passes now. The first form of these rows (a window wider than the screen) passed with the old helper too and was replaced |
+| S1 the test's window that changes its size while it paints had no end. The reviewer's own script left it running and Windows kept the surfaces: the computer's memory was used up (100 of 101 GB) until the process was ended | the first fix (a time limit on `Invalidate`) did not work, because growing asks for the next paint by itself: measured, 60 GB in two minutes before the process was ended. Now the window changes its size only when asked, 2 s at most, and the child process ends after 90 s |
+| N1 grown rows could not tell black from the screen | the rows demand the grey of the helper |
+| N2 two libraries of one name in the guard | the one beside the script counts; test added |
+| N3 `Window` on a child outside of its parent gives black there | left: nothing foreign |
+| N4 the leak appears after the first `GetWindowDC` | note only |
+
+Found while the fixes were measured, and fixed:
+
+- A frameless window that grew and shrank back between the check and the copy has its old size and a new surface: with the helper of
+  review 3, 1 of 91 pictures showed the screen (72,338 colours). The window's events are watched now; 0 in 4 runs.
+- `RenderedClient` cut the client area out with a size read after the picture: a strip of the window's own border could get into it
+  (2 colours; not the screen). Cut out while the window is watched.
+- Whole menus came out grey in 2 to 6 rows of the 511 probe, with the helper of review 3 as well: `PrintWindow` gives the last picture
+  Windows composed, which was still the one of before the repaint. Such a picture is taken again; 511 has 0 FAIL in 3 runs since.
+
+**No review 5.** The fixes of review 4 and the three above were tested as written here but **not reviewed again**: on 2026-12-23 at 20:44
+the maintainer decided to close the feature now (passed on by the supervising session of the batch).
+
+## Known limits
+
+- A window that changes its size all the time gives few pictures (0 to 10 in 2.5 s with flag 2); the rest is refused.
+- A menu that closes itself while its picture is taken gives none; the 511 and 512 probes open it again.
+- Not run with the final helper: 081, 120, 409, 418, 460, 512, 514 (run with the helper of reviews 1 to 3); never run: 071 and the
+  regression suite (see *Checks*).
+- A picture that is wholly grey means the window painted nothing: look at every picture before committing it.
