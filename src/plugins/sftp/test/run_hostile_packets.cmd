@@ -56,6 +56,13 @@ set "CLEXIT=%errorlevel%"
 if %CLEXIT% neq 0 ( type "%WORK%\cl.txt" & popd & rmdir /s /q "%WORK%" 2>nul & echo COMPILE FAILED & exit /b 2 )
 popd
 
+:: a caller that only wants the program (feature 538's openssh538.py) names a file for it
+if defined HOSTILE_EXE_OUT (
+    copy /y "%WORK%\hostile_packets.exe" "%HOSTILE_EXE_OUT%" >nul
+    rmdir /s /q "%WORK%" 2>nul
+    exit /b 0
+)
+
 python "%HERE%hostile_packets_server.py" "%WORK%\hostile_packets.exe" "%~2"
 set "RUNEXIT=%errorlevel%"
 

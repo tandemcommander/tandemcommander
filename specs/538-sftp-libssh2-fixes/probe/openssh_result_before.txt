@@ -1,0 +1,99 @@
+50 MB, RekeyLimit 1M 10s, OpenSSH_9.6p1 Ubuntu-3ubuntu13.18, OpenSSL 3.0.13 30 Jan 2024
+FAIL  main     password  upload   chacha20-poly1305, default key exchange; 46 key renewals | exit 1 | HEAP bad-frees=0 never-freed=46 (4784 bytes) big-blocks=0 crt=sound
+FAIL  main     password  download chacha20-poly1305, default key exchange; 61 key renewals | exit 1 | HEAP bad-frees=0 never-freed=61 (6344 bytes) big-blocks=0 crt=sound
+FAIL  main     ec key    upload   chacha20-poly1305, default key exchange; 46 key renewals | exit 1 | HEAP bad-frees=0 never-freed=46 (4784 bytes) big-blocks=0 crt=sound
+FAIL  main     ec key    download chacha20-poly1305, default key exchange; 61 key renewals | exit 1 | HEAP bad-frees=0 never-freed=61 (6344 bytes) big-blocks=0 crt=sound
+FAIL  main     rsa key   upload   chacha20-poly1305, default key exchange; 46 key renewals | exit 1 | HEAP bad-frees=0 never-freed=46 (4784 bytes) big-blocks=0 crt=sound
+FAIL  main     rsa key   download chacha20-poly1305, default key exchange; 61 key renewals | exit 1 | HEAP bad-frees=0 never-freed=61 (6344 bytes) big-blocks=0 crt=sound
+FAIL  round1   password  upload   chacha20-poly1305, default key exchange; 9 key renewals | exit 1 | STAGE upload fail -9 5532 API timeout expired (last -9) | STAGE close fail -9 5000 API timeout expired (last -9) | HEAP bad-frees=0 never-freed=38 (291155 bytes) big-blocks=0 crt=sound | not the whole file | the file on the server differs | only 9 renewals
+FAIL  round1   password  download chacha20-poly1305, default key exchange; 13 key renewals | STAGE download fail 0 1188  (last 0) | not the whole file | only 13 renewals
+FAIL  round1   ec key    upload   chacha20-poly1305, default key exchange; 3 key renewals | exit 1 | STAGE upload fail -9 4532 API timeout expired (last -9) | STAGE close fail -9 5000 API timeout expired (last -9) | HEAP bad-frees=0 never-freed=38 (291155 bytes) big-blocks=0 crt=sound | not the whole file | the file on the server differs | only 3 renewals
+FAIL  round1   ec key    download chacha20-poly1305, default key exchange; 5 key renewals | STAGE download fail 0 469  (last 0) | not the whole file | only 5 renewals
+FAIL  round1   rsa key   upload   chacha20-poly1305, default key exchange; 0 key renewals | exit 1 | STAGE upload fail -9 4625 API timeout expired (last -9) | STAGE close fail -9 5000 API timeout expired (last -9) | HEAP bad-frees=0 never-freed=38 (291155 bytes) big-blocks=0 crt=sound | not the whole file | the file on the server differs | only 0 renewals
+FAIL  round1   rsa key   download chacha20-poly1305, default key exchange; 1 key renewals | STAGE download fail 0 79  (last 0) | not the whole file | only 1 renewals
+FAIL  main     password  upload   aes256-ctr, default key exchange; 46 key renewals | exit 1 | HEAP bad-frees=0 never-freed=46 (4784 bytes) big-blocks=0 crt=sound
+FAIL  main     password  download aes256-ctr, default key exchange; 90 key renewals | exit 1 | HEAP bad-frees=0 never-freed=90 (9360 bytes) big-blocks=0 crt=sound
+FAIL  main     ec key    upload   aes256-ctr, default key exchange; 46 key renewals | exit 1 | HEAP bad-frees=0 never-freed=46 (4784 bytes) big-blocks=0 crt=sound
+FAIL  main     ec key    download aes256-ctr, default key exchange; 91 key renewals | exit 1 | HEAP bad-frees=0 never-freed=91 (9464 bytes) big-blocks=0 crt=sound
+FAIL  main     rsa key   upload   aes256-ctr, default key exchange; 46 key renewals | exit 1 | HEAP bad-frees=0 never-freed=46 (4784 bytes) big-blocks=0 crt=sound
+FAIL  main     rsa key   download aes256-ctr, default key exchange; 90 key renewals | exit 1 | HEAP bad-frees=0 never-freed=90 (9360 bytes) big-blocks=0 crt=sound
+FAIL  round1   password  upload   aes256-ctr, default key exchange; 2 key renewals | exit 1 | STAGE upload fail -9 4907 API timeout expired (last -9) | STAGE close fail -9 5000 API timeout expired (last -9) | HEAP bad-frees=0 never-freed=38 (291158 bytes) big-blocks=0 crt=sound | not the whole file | the file on the server differs | only 2 renewals
+FAIL  round1   password  download aes256-ctr, default key exchange; 5 key renewals | STAGE download fail 0 344  (last 0) | not the whole file | only 5 renewals
+FAIL  round1   ec key    upload   aes256-ctr, default key exchange; 2 key renewals | exit 1 | STAGE upload fail -9 4469 API timeout expired (last -9) | STAGE close fail -9 5000 API timeout expired (last -9) | HEAP bad-frees=0 never-freed=38 (291158 bytes) big-blocks=0 crt=sound | not the whole file | the file on the server differs | only 2 renewals
+FAIL  round1   ec key    download aes256-ctr, default key exchange; 5 key renewals | STAGE download fail 0 375  (last 0) | not the whole file | only 5 renewals
+FAIL  round1   rsa key   upload   aes256-ctr, default key exchange; 13 key renewals | exit 1 | STAGE upload fail -9 5610 API timeout expired (last -9) | STAGE close fail -9 5000 API timeout expired (last -9) | HEAP bad-frees=0 never-freed=38 (291158 bytes) big-blocks=0 crt=sound | not the whole file | the file on the server differs | only 13 renewals
+FAIL  round1   rsa key   download aes256-ctr, default key exchange; 27 key renewals | STAGE download fail 0 2125  (last 0) | not the whole file
+FAIL  main     password  upload   aes192-ctr, default key exchange; 46 key renewals | exit 1 | HEAP bad-frees=0 never-freed=46 (4784 bytes) big-blocks=0 crt=sound
+FAIL  main     password  download aes192-ctr, default key exchange; 90 key renewals | exit 1 | HEAP bad-frees=0 never-freed=90 (9360 bytes) big-blocks=0 crt=sound
+FAIL  main     ec key    upload   aes192-ctr, default key exchange; 46 key renewals | exit 1 | HEAP bad-frees=0 never-freed=46 (4784 bytes) big-blocks=0 crt=sound
+FAIL  main     ec key    download aes192-ctr, default key exchange; 91 key renewals | exit 1 | HEAP bad-frees=0 never-freed=91 (9464 bytes) big-blocks=0 crt=sound
+FAIL  main     rsa key   upload   aes192-ctr, default key exchange; 45 key renewals | exit 1 | HEAP bad-frees=0 never-freed=45 (4680 bytes) big-blocks=0 crt=sound
+FAIL  main     rsa key   download aes192-ctr, default key exchange; 91 key renewals | exit 1 | HEAP bad-frees=0 never-freed=91 (9464 bytes) big-blocks=0 crt=sound
+FAIL  round1   password  upload   aes192-ctr, default key exchange; 3 key renewals | exit 1 | STAGE upload fail -9 4516 API timeout expired (last -9) | STAGE close fail -9 5000 API timeout expired (last -9) | HEAP bad-frees=0 never-freed=38 (291158 bytes) big-blocks=0 crt=sound | not the whole file | the file on the server differs | only 3 renewals
+FAIL  round1   password  download aes192-ctr, default key exchange; 7 key renewals | STAGE download fail 0 515  (last 0) | not the whole file | only 7 renewals
+FAIL  round1   ec key    upload   aes192-ctr, default key exchange; 4 key renewals | exit 1 | STAGE upload fail -9 5250 API timeout expired (last -9) | STAGE close fail -9 5000 API timeout expired (last -9) | HEAP bad-frees=0 never-freed=38 (291158 bytes) big-blocks=0 crt=sound | not the whole file | the file on the server differs | only 4 renewals
+FAIL  round1   ec key    download aes192-ctr, default key exchange; 9 key renewals | STAGE download fail 0 719  (last 0) | not the whole file | only 9 renewals
+FAIL  round1   rsa key   upload   aes192-ctr, default key exchange; 14 key renewals | exit 1 | STAGE upload fail -9 6313 API timeout expired (last -9) | STAGE close fail -9 5000 API timeout expired (last -9) | HEAP bad-frees=0 never-freed=38 (291158 bytes) big-blocks=0 crt=sound | not the whole file | the file on the server differs | only 14 renewals
+FAIL  round1   rsa key   download aes192-ctr, default key exchange; 29 key renewals | STAGE download fail 0 2344  (last 0) | not the whole file
+FAIL  main     password  upload   aes128-ctr, default key exchange; 46 key renewals | exit 1 | HEAP bad-frees=0 never-freed=46 (4784 bytes) big-blocks=0 crt=sound
+FAIL  main     password  download aes128-ctr, default key exchange; 90 key renewals | exit 1 | HEAP bad-frees=0 never-freed=90 (9360 bytes) big-blocks=0 crt=sound
+FAIL  main     ec key    upload   aes128-ctr, default key exchange; 46 key renewals | exit 1 | HEAP bad-frees=0 never-freed=46 (4784 bytes) big-blocks=0 crt=sound
+FAIL  main     ec key    download aes128-ctr, default key exchange; 91 key renewals | exit 1 | HEAP bad-frees=0 never-freed=91 (9464 bytes) big-blocks=0 crt=sound
+FAIL  main     rsa key   upload   aes128-ctr, default key exchange; 45 key renewals | exit 1 | HEAP bad-frees=0 never-freed=45 (4680 bytes) big-blocks=0 crt=sound
+FAIL  main     rsa key   download aes128-ctr, default key exchange; 90 key renewals | exit 1 | HEAP bad-frees=0 never-freed=90 (9360 bytes) big-blocks=0 crt=sound
+FAIL  round1   password  upload   aes128-ctr, default key exchange; 8 key renewals | exit 1 | STAGE upload fail -9 5000 API timeout expired (last -9) | STAGE close fail -9 5000 API timeout expired (last -9) | HEAP bad-frees=0 never-freed=38 (291158 bytes) big-blocks=0 crt=sound | not the whole file | the file on the server differs | only 8 renewals
+FAIL  round1   password  download aes128-ctr, default key exchange; 17 key renewals | STAGE download fail 0 1203  (last 0) | not the whole file | only 17 renewals
+FAIL  round1   ec key    upload   aes128-ctr, default key exchange; 1 key renewals | exit 1 | STAGE upload fail -9 4516 API timeout expired (last -9) | STAGE close fail -9 5000 API timeout expired (last -9) | HEAP bad-frees=0 never-freed=38 (291158 bytes) big-blocks=0 crt=sound | not the whole file | the file on the server differs | only 1 renewals
+FAIL  round1   ec key    download aes128-ctr, default key exchange; 3 key renewals | STAGE download fail -37 281 would block (last -37) | not the whole file | only 3 renewals
+FAIL  round1   rsa key   upload   aes128-ctr, default key exchange; 1 key renewals | exit 1 | STAGE upload fail -9 4703 API timeout expired (last -9) | STAGE close fail -9 5000 API timeout expired (last -9) | HEAP bad-frees=0 never-freed=38 (291158 bytes) big-blocks=0 crt=sound | not the whole file | the file on the server differs | only 1 renewals
+FAIL  round1   rsa key   download aes128-ctr, default key exchange; 3 key renewals | STAGE download fail 0 360  (last 0) | not the whole file | only 3 renewals
+PASS  main     password  upload   chacha20-poly1305, diffie-hellman-group14-sha256; 45 key renewals
+PASS  main     password  download chacha20-poly1305, diffie-hellman-group14-sha256; 61 key renewals
+PASS  main     ec key    upload   chacha20-poly1305, diffie-hellman-group14-sha256; 45 key renewals
+PASS  main     ec key    download chacha20-poly1305, diffie-hellman-group14-sha256; 61 key renewals
+PASS  main     rsa key   upload   chacha20-poly1305, diffie-hellman-group14-sha256; 45 key renewals
+PASS  main     rsa key   download chacha20-poly1305, diffie-hellman-group14-sha256; 61 key renewals
+FAIL  round1   password  upload   chacha20-poly1305, diffie-hellman-group14-sha256; 19 key renewals | exit 1 | STAGE upload fail -9 6391 API timeout expired (last -9) | STAGE close fail -9 5000 API timeout expired (last -9) | HEAP bad-frees=0 never-freed=38 (291111 bytes) big-blocks=0 crt=sound | not the whole file | the file on the server differs | only 19 renewals
+FAIL  round1   password  download chacha20-poly1305, diffie-hellman-group14-sha256; 26 key renewals | STAGE download fail 0 2234  (last 0) | not the whole file
+FAIL  round1   ec key    upload   chacha20-poly1305, diffie-hellman-group14-sha256; 10 key renewals | exit 1 | STAGE upload fail -9 5922 API timeout expired (last -9) | STAGE close fail -9 5000 API timeout expired (last -9) | HEAP bad-frees=0 never-freed=38 (291111 bytes) big-blocks=0 crt=sound | not the whole file | the file on the server differs | only 10 renewals
+FAIL  round1   ec key    download chacha20-poly1305, diffie-hellman-group14-sha256; 14 key renewals | STAGE download fail 0 1578  (last 0) | not the whole file | only 14 renewals
+FAIL  round1   rsa key   upload   chacha20-poly1305, diffie-hellman-group14-sha256; 29 key renewals | exit 1 | STAGE upload fail -9 8344 API timeout expired (last -9) | STAGE close fail -9 5000 API timeout expired (last -9) | HEAP bad-frees=0 never-freed=38 (291111 bytes) big-blocks=0 crt=sound | not the whole file | the file on the server differs
+FAIL  round1   rsa key   download chacha20-poly1305, diffie-hellman-group14-sha256; 39 key renewals | STAGE download fail -37 3609 would block (last -37) | not the whole file
+PASS  main     password  upload   aes256-ctr, diffie-hellman-group-exchange-sha256; 46 key renewals
+PASS  main     password  download aes256-ctr, diffie-hellman-group-exchange-sha256; 91 key renewals
+PASS  main     ec key    upload   aes256-ctr, diffie-hellman-group-exchange-sha256; 46 key renewals
+PASS  main     ec key    download aes256-ctr, diffie-hellman-group-exchange-sha256; 90 key renewals
+PASS  main     rsa key   upload   aes256-ctr, diffie-hellman-group-exchange-sha256; 46 key renewals
+PASS  main     rsa key   download aes256-ctr, diffie-hellman-group-exchange-sha256; 90 key renewals
+FAIL  round1   password  upload   aes256-ctr, diffie-hellman-group-exchange-sha256; 0 key renewals | exit 1 | STAGE upload fail -9 4157 API timeout expired (last -9) | STAGE close fail -9 5000 API timeout expired (last -9) | HEAP bad-frees=0 never-freed=37 (290869 bytes) big-blocks=0 crt=sound | not the whole file | the file on the server differs | only 0 renewals
+FAIL  round1   password  download aes256-ctr, diffie-hellman-group-exchange-sha256; 1 key renewals | STAGE download fail 0 172  (last 0) | not the whole file | only 1 renewals
+FAIL  round1   ec key    upload   aes256-ctr, diffie-hellman-group-exchange-sha256; 3 key renewals | exit 1 | STAGE upload fail -9 5203 API timeout expired (last -9) | STAGE close fail -9 5000 API timeout expired (last -9) | HEAP bad-frees=0 never-freed=37 (290869 bytes) big-blocks=0 crt=sound | not the whole file | the file on the server differs | only 3 renewals
+FAIL  round1   ec key    download aes256-ctr, diffie-hellman-group-exchange-sha256; 7 key renewals | STAGE download fail 0 890  (last 0) | not the whole file | only 7 renewals
+FAIL  round1   rsa key   upload   aes256-ctr, diffie-hellman-group-exchange-sha256; 0 key renewals | exit 1 | STAGE upload fail -9 4844 API timeout expired (last -9) | STAGE close fail -9 5000 API timeout expired (last -9) | HEAP bad-frees=0 never-freed=37 (290869 bytes) big-blocks=0 crt=sound | not the whole file | the file on the server differs | only 0 renewals
+FAIL  round1   rsa key   download aes256-ctr, diffie-hellman-group-exchange-sha256; 1 key renewals | STAGE download fail 0 125  (last 0) | not the whole file | only 1 renewals
+PASS  main     password  upload   chacha20-poly1305, diffie-hellman-group16-sha512; 45 key renewals
+PASS  main     password  download chacha20-poly1305, diffie-hellman-group16-sha512; 61 key renewals
+PASS  main     ec key    upload   chacha20-poly1305, diffie-hellman-group16-sha512; 46 key renewals
+PASS  main     ec key    download chacha20-poly1305, diffie-hellman-group16-sha512; 61 key renewals
+PASS  main     rsa key   upload   chacha20-poly1305, diffie-hellman-group16-sha512; 46 key renewals
+PASS  main     rsa key   download chacha20-poly1305, diffie-hellman-group16-sha512; 61 key renewals
+PASS  round1   password  upload   chacha20-poly1305, diffie-hellman-group16-sha512; 46 key renewals
+PASS  round1   password  download chacha20-poly1305, diffie-hellman-group16-sha512; 61 key renewals
+FAIL  round1   ec key    upload   chacha20-poly1305, diffie-hellman-group16-sha512; 4 key renewals | exit 1 | STAGE upload fail -9 5625 API timeout expired (last -9) | STAGE close fail -9 5000 API timeout expired (last -9) | HEAP bad-frees=0 never-freed=38 (291463 bytes) big-blocks=0 crt=sound | not the whole file | the file on the server differs | only 4 renewals
+FAIL  round1   ec key    download chacha20-poly1305, diffie-hellman-group16-sha512; 6 key renewals | STAGE download fail 0 718  (last 0) | not the whole file | only 6 renewals
+PASS  round1   rsa key   upload   chacha20-poly1305, diffie-hellman-group16-sha512; 45 key renewals
+PASS  round1   rsa key   download chacha20-poly1305, diffie-hellman-group16-sha512; 61 key renewals
+FAIL  main     password  upload   aes256-ctr, ecdh-sha2-nistp521; 46 key renewals | exit 1 | HEAP bad-frees=0 never-freed=46 (4784 bytes) big-blocks=0 crt=sound
+FAIL  main     password  download aes256-ctr, ecdh-sha2-nistp521; 91 key renewals | exit 1 | HEAP bad-frees=0 never-freed=91 (9464 bytes) big-blocks=0 crt=sound
+FAIL  main     ec key    upload   aes256-ctr, ecdh-sha2-nistp521; 46 key renewals | exit 1 | HEAP bad-frees=0 never-freed=46 (4784 bytes) big-blocks=0 crt=sound
+FAIL  main     ec key    download aes256-ctr, ecdh-sha2-nistp521; 91 key renewals | exit 1 | HEAP bad-frees=0 never-freed=91 (9464 bytes) big-blocks=0 crt=sound
+FAIL  main     rsa key   upload   aes256-ctr, ecdh-sha2-nistp521; 46 key renewals | exit 1 | HEAP bad-frees=0 never-freed=46 (4784 bytes) big-blocks=0 crt=sound
+FAIL  main     rsa key   download aes256-ctr, ecdh-sha2-nistp521; 91 key renewals | exit 1 | HEAP bad-frees=0 never-freed=91 (9464 bytes) big-blocks=0 crt=sound
+FAIL  round1   password  upload   aes256-ctr, ecdh-sha2-nistp521; 3 key renewals | exit 1 | STAGE upload fail -9 5313 API timeout expired (last -9) | STAGE close fail -9 5000 API timeout expired (last -9) | HEAP bad-frees=0 never-freed=38 (291082 bytes) big-blocks=0 crt=sound | not the whole file | the file on the server differs | only 3 renewals
+FAIL  round1   password  download aes256-ctr, ecdh-sha2-nistp521; 7 key renewals | STAGE download fail 0 657  (last 0) | not the whole file | only 7 renewals
+FAIL  round1   ec key    upload   aes256-ctr, ecdh-sha2-nistp521; 33 key renewals | exit 1 | STAGE upload fail -9 8235 API timeout expired (last -9) | STAGE close fail -9 5000 API timeout expired (last -9) | HEAP bad-frees=0 never-freed=38 (291082 bytes) big-blocks=0 crt=sound | not the whole file | the file on the server differs
+FAIL  round1   ec key    download aes256-ctr, ecdh-sha2-nistp521; 66 key renewals | STAGE download fail 0 5125  (last 0) | not the whole file
+FAIL  round1   rsa key   upload   aes256-ctr, ecdh-sha2-nistp521; 8 key renewals | exit 1 | STAGE upload fail -9 5782 API timeout expired (last -9) | STAGE close fail -9 5000 API timeout expired (last -9) | HEAP bad-frees=0 never-freed=38 (291082 bytes) big-blocks=0 crt=sound | not the whole file | the file on the server differs | only 8 renewals
+FAIL  round1   rsa key   download aes256-ctr, ecdh-sha2-nistp521; 17 key renewals | STAGE download fail 0 1234  (last 0) | not the whole file | only 17 renewals
+TOTAL main: 18 of 48 legs passed
+TOTAL round1: 4 of 48 legs passed

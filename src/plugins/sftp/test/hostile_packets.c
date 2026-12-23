@@ -25,7 +25,9 @@
 #include <libssh2.h>
 #include <libssh2_sftp.h>
 
+#ifndef WATCHDOG_MS /* a build for bigger transfers sets both on the command line */
 #define WATCHDOG_MS 12000
+#endif
 #define TIMEOUT_MS 4000
 #define MAX_BLOCK (32u * 1024 * 1024)
 #define PAGE 4096
@@ -181,7 +183,9 @@ static void kbd(const char* name, int name_len, const char* instruction, int ins
 }
 
 /* the file of the transfers; the server's pattern() is the same */
+#ifndef TRANSFER_SIZE
 #define TRANSFER_SIZE 1000000
+#endif
 #define TRANSFER_BYTE(i) ((char)((i) * 7 + ((i) >> 8)))
 
 static void sftp_op(LIBSSH2_SFTP* sftp, const char* op)
@@ -382,7 +386,7 @@ int main(int argc, char** argv)
             rc = libssh2_userauth_keyboard_interactive(ses, "tctest", kbd);
             ok = end(rc == 0, rc);
         }
-        else if (!strcmp(op, "key"))
+        else if (argc > 3) /* a key file: "key" ends after the login, any other operation goes on */
         {
             size_t len = 0;
             char* key = argc > 3 ? read_file(argv[3], &len) : NULL;
@@ -397,16 +401,17 @@ int main(int argc, char** argv)
         {
             rc = libssh2_userauth_password(ses, "tctest", "tandem123");
             ok = end(rc == 0, rc);
-            if (ok && strcmp(op, "login") != 0)
+        }
+        if (ok && strcmp(op, "list") != 0 && strcmp(op, "kbdint") != 0 && strcmp(op, "key") != 0 &&
+            strcmp(op, "login") != 0)
+        {
+            begin("sftp");
+            LIBSSH2_SFTP* sftp = libssh2_sftp_init(ses);
+            if (end(sftp != NULL, 0))
             {
-                begin("sftp");
-                LIBSSH2_SFTP* sftp = libssh2_sftp_init(ses);
-                if (end(sftp != NULL, 0))
-                {
-                    sftp_op(sftp, op);
-                    begin("shutdown");
-                    libssh2_sftp_shutdown(sftp);
-                }
+                sftp_op(sftp, op);
+                begin("shutdown");
+                libssh2_sftp_shutdown(sftp);
             }
         }
     }

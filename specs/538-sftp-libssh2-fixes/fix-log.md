@@ -80,3 +80,19 @@ neither gave a finding.
 - NOTE, severity 2: `decrypt()` asserted the length the server sent (a Debug build ended); refused now, rows
   `ctr-length-13`, `ctr-length-40`.
 - With today's 180 rows: unpatched 1.11.1 passes 118, the tree after round 1 170, the fixed tree 180 (three runs).
+- Checked against a real OpenSSH as well (a temporary container, `RekeyLimit 1M`, 20 MB each way, content by MD5): the
+  tree after round 1 stops an upload at 5 MB with the time-out; the fixed tree and 1.11.1 pass both ways, 1.11.1 leaking
+  104 bytes for every key exchange, the fixed tree nothing.
+
+## Real OpenSSH with a very frequent key renewal (asked for by the maintainer, 2026-12-23)
+
+`probe/openssh538.py`: temporary containers of the image `tandem-sftp-test` (OpenSSH 9.6p1) with `RekeyLimit 1M 10s`, published
+on 127.0.0.1 and removed at the end; the container `tandem-sftp` and its configuration are not touched. 50 MB up (SHA-256 on the
+server) and down (compared by the client), by password, by an ECDSA key and by an RSA key, with every cipher the plug-in offers -
+chacha20-poly1305, aes256 / 192 / 128-ctr; it offers no GCM - and with group14, group exchange, group16 and ECDH P-521.
+
+| Tree | Legs passed | What fails |
+|---|---|---|
+| this feature (`probe/openssh_result.txt`) | **48 of 48**, 45 to 92 key renewals inside each transfer | - |
+| unpatched 1.11.1 (`probe/openssh_result_before.txt`) | 18 of 48 | content always right; 104 bytes leaked by each renewal with ECDH |
+| this feature after review 1 (same file) | 4 of 48 | every upload stops at the time-out (the MUST of review 2); the downloads after it find the short file |
