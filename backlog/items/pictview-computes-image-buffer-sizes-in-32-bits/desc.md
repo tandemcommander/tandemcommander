@@ -7,8 +7,8 @@ area: pictview
 source: manual
 who: agent
 created: 2026-12-20
-updated: 2026-12-20
-verified: -
+updated: 2026-12-23
+verified: 2026-12-23 b8b08e795
 effort: S
 feature: -
 related: []
@@ -47,3 +47,4 @@ Found on 2026-12-20 while checking a comparison of the Open Salamander forks mad
 - 2026-12-20 — created (source manual)
 - 2026-12-20 — moved to Next
 - 2026-12-20 — maintainer decisions 2026-12-20: never split, ten attempts
+- 2026-12-23 — verified at b8b08e795: confirmed at b8b08e795 by a harness over wicengine.cpp: the reduced thumbnail decode hands the codec 262144 bytes for rows of 4295229440; the two DIB sites are refused by CreateDIBSection above 2 GB
