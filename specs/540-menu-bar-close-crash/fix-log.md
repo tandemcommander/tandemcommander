@@ -9,12 +9,13 @@
 | Row | Before | After |
 |---|---|---|
 | DB / PV / RN / FI -POP-post, -sys, -send (a popup open; close posted, from the taskbar's command, sent) | crash (access violation, report) | PASS |
-| DB / PV / RN / FI -POP-exit (the program closes) | crash | PASS (4 runs before review 1, 1 after) |
+| DB / PV / RN / FI -POP-exit (the program closes) | crash | PASS (4 runs before review 1, 1 after each review) |
 | DB / RN / FI -BAR-post, -send, PV-BAR-send (the bar's loop without a popup) | the thread never ends, the program does not answer (a Debug box of GetDC) | PASS |
 | PV-BAR-post | PASS | PASS |
 | DB-SUB-post, -send (a submenu open) | crash | PASS |
 | DB / PV -CTX-post, -send (a context menu) | the thread never ends, the program cannot exit | PASS |
 | FI-CTX-post, -send, -exit (the context menu of the found files; rows added after review 1) | the thread never ends; exit: leaks reported | PASS |
+| PV-TB-post, -send, -exit (the drop-down menu of a toolbar button; rows added after review 2) | the thread never ends; exit: leaks reported | PASS |
 | MW-POP-post, -sys, -send (the main window's own menu open) | the close request is lost, the program stays | PASS, exit 0 |
 | XT-MENUS (menus of two threads closed by one of them) | the 5 rounds pass; the close with a menu open at its end crashes | PASS (4 runs) |
 | normal use: DB / PV / RN / FI -USE, DB-CMD | PASS | PASS |
@@ -47,8 +48,14 @@
 - `CMenuWindowQueue` read its flag `UsingData` outside the critical section, so an activation could skip closing the menus or leave a
   closed one in the list. The flag is gone: windows are taken out of the list one by one and told outside the section. Severity 3, by reading.
 
+- A toolbar button's drop-down menu closed with its window: `CToolBar::WindowProc` ran on in the deleted toolbar. Before 540 the thread hung in
+  the menu; with the menu ending the program ended with 0xC0000409. It stops now when its window is gone. Severity 5 (review 2); PV-TB-*.
+
 ## Known limits
 
+- A close request of the main window that comes while a modal box is open above a menu of the same thread is kept until both ended; it was
+  refused as busy before. The question about closing is asked as always. No way to such a box was found.
+- PictView's histogram window has the same toolbar and is fixed by the same line; its row was not driven.
 - A dialog or message box of a viewer open while the viewer is closed is not covered (R6).
 - A plug-in's own code after `Track` still runs when its window was closed by a *sent* `WM_CLOSE`; Database Viewer and PictView do nothing there
   (rows DB / PV -CTX-send). The core's Find has none of this: it never closes inside a menu.
@@ -65,3 +72,7 @@
   2. A sent `WM_CLOSE` of the main window was lost with its menu open. Fixed the same way. Row MW-POP-send.
   SHOULD: the missing probe rows (added), *Known limits* corrected. NOTE: the endless re-post (fixed, see above); a character replayed
   through the code page (characters are not replayed now); no negative control for the cross-thread call (stays, said above).
+- Review 2 (independent agent, c2035b343): no MUST. SHOULD (severity 5): a sent `WM_CLOSE` with PictView's toolbar menu open ended the program -
+  fixed with rows, see above. NOTE: the guard of the main window under a modal box (kept, *Known limits*); a key replayed to the window behind the
+  menu (keys are not replayed now); no negative control for the cross-thread call (stays). It also drove the Change Drive menu, the shell menu
+  nested in it and Batch Rename's drop-down button: all PASS, the first two fail on the build before.

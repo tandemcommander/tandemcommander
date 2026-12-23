@@ -131,21 +131,11 @@ void SalDestroyMenuPopup(CMenuPopup* popup)
 
 void SalMenuLoopReplay(const MSG* msg)
 {
-    switch (msg->message)
-    {
-    case WM_QUIT:
+    if (msg->message == WM_QUIT)
         PostQuitMessage((int)msg->wParam);
-        break;
-
-    case WM_PAINT: // comes again by itself
-    case WM_CHAR:  // typed into the menu that has ended
-    case WM_SYSCHAR:
-        break;
-
-    default:
+    else if (msg->message != WM_PAINT &&                                // comes again by itself
+             (msg->message < WM_KEYFIRST || msg->message > WM_KEYLAST)) // typed into the menu that has ended
         PostMessage(msg->hwnd, msg->message, msg->wParam, msg->lParam);
-        break;
-    }
 }
 
 //*****************************************************************************

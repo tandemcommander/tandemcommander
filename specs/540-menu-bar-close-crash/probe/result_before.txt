@@ -94,3 +94,12 @@ MW-POP-send  FAIL main menu open; program still running: [TandemCommanderMainWin
 Registry: restored; identical=True; SHA-256 before 2490AF25E76D7FEAECD3CBACCDBDEFF1E0E4FF4011EAE821EBE63CE1C19E6749 / after 2490AF25E76D7FEAECD3CBACCDBDEFF1E0E4FF4011EAE821EBE63CE1C19E6749
 registry restored+identical: True
 TOTAL: 0 PASS, 4 FAIL / not driven in 68 s
+# rows added after review 2
+## part before3.txt
+menuclose probe on %USERPROFILE%\AppData\Local\Temp\tcmc\old\tandemcommander.exe (2026-12-23 11:33:23)
+PV-TB-post   FAIL toolbar button at 388, popups 1; window gone True; its thread ended False; popups left 0; answers True; program still running: ; reports 0
+PV-TB-send   FAIL toolbar button at 388, popups 1; window gone True; its thread ended False; popups left 0; answers True; program still running: ; reports 0
+PV-TB-exit   FAIL toolbar button at 388, popups 1; window gone True; its thread ended True; popups left 0; answers True; program still running: [#32770 'Heap Message'] [Button id=2] OK | [Static id=65535] Detected memory leaks!; reports 0 Q:...] [Static id=2477] Some PictView windows are opened. Do you want to close them? | [Button id=6] &Yes | [Button id=7] &No Q:...477] PictView plugin has rejected to unload. Do you want to force it to unload? | [Button id=6] &Yes | [Button id=7] &No Q:...emained opened. Number of opened handles: 11 Do you want to list opened handles to Trace Server (ensure it is running) ? Q:[#32770 'Heap Message'] [Button id=2] OK | [Static id=65535] Detected memory leaks!
+Registry: restored; identical=True; SHA-256 before 2490AF25E76D7FEAECD3CBACCDBDEFF1E0E4FF4011EAE821EBE63CE1C19E6749 / after 2490AF25E76D7FEAECD3CBACCDBDEFF1E0E4FF4011EAE821EBE63CE1C19E6749
+registry restored+identical: True
+TOTAL: 0 PASS, 3 FAIL / not driven in 61 s

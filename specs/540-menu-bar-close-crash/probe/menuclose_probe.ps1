@@ -12,6 +12,7 @@
 #           SUB  the same with a submenu open (DB only)
 #           BAR  the bar's own loop without a popup (its popup closed by Esc)
 #           CTX  the context menu of the grid / image / found files (the menu key; DB, PV, FI)
+#           TB   the drop-down menu of a toolbar button (Zoom; PV)
 #   how     post   WM_CLOSE posted (what CWindowQueue::CloseAllWindows and Task Manager do)
 #           sys    WM_SYSCOMMAND SC_CLOSE posted (the taskbar's Close window)
 #           send   WM_CLOSE sent from another process (arrives inside PeekMessage)
@@ -192,6 +193,24 @@ function Row-Run([string]$Kind, [string]$Where, [string]$How) {
         $state = $state0 + "popups $(@(Pops $id).Count)"
         if (-not $ready) { $state += "; target " + (WinDesc $grid) + "; kids " + ((@([Drv098f]::Kids($w)) | ForEach-Object { $q = Rect $_; [Drv098f]::Cls($_) + " " + ($q.Right - $q.Left) + "x" + ($q.Bottom - $q.Top) }) -join ", ") }
     }
+    elseif ($Where -eq 'TB') {
+        # the drop-down button of the toolbar: found by asking the window for the menu of each button, then really clicked
+        $ready = $false; $bx = -1
+        foreach ($tb in @([Drv098f]::Kids($w) | Where-Object { [Drv098f]::Cls($_) -eq $LineClass -and $_ -ne $bar })) {
+            for ($i = 0; $i -lt 40 -and $bx -lt 0; $i++) {
+                Post $w 0x80DC $tb.ToInt64() $i   # WM_USER_TBDROPDOWN
+                if (Until { @(Pops $id).Count -ge 1 } 0.15) {
+                    $bx = (Rect (Pops $id)[0]).Left - (Rect $tb).Left + 6
+                    Post $w 0x0100 0x1B 1; [void](Until { @(Pops $id).Count -eq 0 } 2); Start-Sleep -Milliseconds 300
+                    $lp = ([int](((Rect $tb).Bottom - (Rect $tb).Top) / 2) -shl 16) -bor $bx
+                    Post $tb 0x0201 1 $lp; Post $tb 0x0202 0 $lp
+                    $ready = Until { @(Pops $id).Count -ge 1 } 3
+                }
+            }
+            if ($bx -ge 0) { break }
+        }
+        $state = "toolbar button at $bx, popups $(@(Pops $id).Count)"
+    }
     if (-not $ready) { $d = Fatal-Win $id; Drop-Tc; [void](Take-Reports $before); Skip $rid "the menu state was not reached ($state) $d"; return }
     $q = ''
     if ($How -eq 'post') { Post $w 0x0010 0 0 }
@@ -346,8 +365,10 @@ try {
             foreach ($h in 'post', 'send') { Row-Run $k 'BAR' $h }
             if ($k -eq 'DB') { foreach ($h in 'post', 'send') { Row-Run $k 'SUB' $h } }
             if ($k -ne 'RN') { foreach ($h in 'post', 'send') { Row-Run $k 'CTX' $h } }
+            if ($k -eq 'PV') { foreach ($h in 'post', 'send') { Row-Run $k 'TB' $h } }
             End-Tc
             Row-Run $k 'POP' 'exit'
+            if ($k -eq 'PV') { Row-Run $k 'TB' 'exit' }
             if ($k -eq 'FI') { Row-Run $k 'CTX' 'exit' }
         }
         foreach ($h in 'post', 'sys', 'send') { Row-Main $h }

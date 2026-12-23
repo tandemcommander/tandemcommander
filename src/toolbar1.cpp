@@ -1031,7 +1031,11 @@ CToolBar::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                     if (GetCapture() == HWindow)
                         ReleaseCapture();
                     WindowProc(WM_MOUSELEAVE, 0, 0);
+                    HWND hToolBar = HWindow;
                     SendMessage(HNotifyWindow, WM_USER_TBDROPDOWN, (WPARAM)HWindow, (LPARAM)DownIndex);
+                    // feature 540: a window closed while its drop-down menu was open has deleted this object
+                    if (!IsWindow(hToolBar))
+                        return 0;
                     item->State &= ~(TLBI_STATE_PRESSED | TLBI_STATE_DROPDOWNPRESSED);
                     MonitorCapture = oldMonitorCapture;
                     POINT p;
