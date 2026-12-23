@@ -1834,11 +1834,30 @@ inline bool SalGitEnvSshHintDropped(const std::string& name, bool toolRun)
 
 inline bool SalGitRunSweepsUntracked(const std::vector<std::string>& args); // below
 
-// 545: lists the files in the index whose name, or a folder above them, ends with a dot or a space ('*' takes
-// '/' too). Only those: the whole index of a large repository is not read
+// 545: a listing of only the files whose name, or a folder above them, ends with a dot or a space ('*' takes '/'
+// too): the whole index, or every file of a long history, is not read
+inline std::vector<std::string> SalGitAlteredOnly(std::vector<std::string> args)
+{
+    args.insert(args.end(), {"--", "*.", "* ", "*./*", "* /*"});
+    return args;
+}
+
+// such files in the index, each with its mark (-v: SalGitAlteredEntries)
 inline std::vector<std::string> SalGitAlteredTrackedArgs()
 {
-    return {"ls-files", "-z", "--cached", "--stage", "--", "*.", "* ", "*./*", "* /*"};
+    return SalGitAlteredOnly({"ls-files", "-v", "-z", "--cached", "--stage"});
+}
+
+// such files the commits touch, each merge against every parent: of the range 'range', or with an empty
+// one of exactly the commits given on stdin
+inline std::vector<std::string> SalGitAlteredTouchedArgs(const std::string& range)
+{
+    std::vector<std::string> a = {"log", "--format=", "--name-only", "-z", "-m", "--full-history", "--no-renames"};
+    if (range.empty())
+        a.insert(a.end(), {"--no-walk", "--ignore-missing", "--stdin"});
+    else
+        a.push_back(range);
+    return SalGitAlteredOnly(a);
 }
 
 // 510 (found on the way): every run of the Git Client passes Git's global option --literal-pathspecs, and Git
@@ -1850,8 +1869,8 @@ inline std::vector<std::string> SalGitAlteredTrackedArgs()
 // every other command keeps it
 inline bool SalGitLiteralPathspecsFor(const std::vector<std::string>& args)
 {
-    if (!args.empty() && args[0] == "ls-files")
-        return args != SalGitAlteredTrackedArgs(); // 545: the one listing that asks by patterns
+    if (!args.empty() && (args[0] == "ls-files" || args[0] == "log")) // 545: the listings that ask by patterns
+        return args.size() < 6 || SalGitAlteredOnly(std::vector<std::string>(args.begin(), args.end() - 5)) != args;
     // 545: a stash that takes untracked files removes them with `git clean ... :/`; read literally that is a file
     // ':/' and nothing was removed - the files were in the stash and stayed in the work tree, too (measured)
     if (!args.empty() && args[0] == "stash" && std::find(args.begin(), args.end(), "--") == args.end())
@@ -1947,7 +1966,24 @@ inline bool SalGitRunSweepsTracked(const std::vector<std::string>& args)
         return has({"--hard", "--keep", "--merge"});
     if (args[0] == "checkout" || args[0] == "switch")
         return has({"-f", "--force", "--discard-changes"});
+    // --autostash is a stash and a reset --hard before the command. Measured: also with the default of
+    // core.protectNTFS a merge then ends with an error and leaves the changes of every file in no stash
+    if (args[0] == "merge" || args[0] == "rebase" || args[0] == "pull")
+        return has({"--autostash"});
     return false;
+}
+
+// the settings that make the run put the changes aside as --autostash does (one of them "true" is enough)
+inline std::vector<std::string> SalGitAutostashSettings(const std::vector<std::string>& args)
+{
+    if (args.empty() || (args[0] != "merge" && args[0] != "rebase" && args[0] != "pull"))
+        return {};
+    for (const std::string& a : args)
+        if (a == "--autostash" || a == "--no-autostash" || a == "--abort" || a == "--continue" || a == "--skip" || a == "--quit")
+            return {};
+    if (args[0] == "pull")
+        return {"rebase.autoStash", "merge.autoStash"};
+    return {args[0] + ".autoStash"};
 }
 
 // the command of a run and its arguments, without Git's own options before it (-c <name>=<value>)
@@ -1966,8 +2002,11 @@ struct CSalGitMove
 {
     bool Moves = false;   // it does
     bool AnyName = false; // where it goes is not known here: every such name of the index counts
+    bool Resume = false;  // it goes on with, or gives up, what Git keeps in its state files (SalGitTodoCommits)
     // the states to compare, "from" -> "to"; an empty "from" is the index. A name that differs is touched
     std::vector<std::pair<std::string, std::string>> Pairs;
+    // ranges of commits done again one after another: every name they touch counts, also one that comes and goes
+    std::vector<std::string> Replays;
 };
 
 inline CSalGitMove SalGitMoveOf(const std::vector<std::string>& args)
@@ -1977,6 +2016,7 @@ inline CSalGitMove SalGitMoveOf(const std::vector<std::string>& args)
         return m;
     const std::string& cmd = args[0];
     std::vector<std::string> revs; // the arguments that are no options
+    std::string onto, parent;      // --onto; the parent of a merge a cherry-pick or a revert goes by (-m)
     bool options = true, paths = false, onlyIndex = false, resume = false;
     for (size_t i = 1; i < args.size(); i++)
     {
@@ -1999,11 +2039,16 @@ inline CSalGitMove SalGitMoveOf(const std::vector<std::string>& args)
             else if (a == "--onto")
             {
                 if (++i < args.size())
-                    revs.push_back(args[i]);
+                    onto = args[i];
+            }
+            else if ((a == "-m" || a == "--mainline") && (cmd == "cherry-pick" || cmd == "revert"))
+            {
+                if (++i < args.size())
+                    parent = args[i];
             }
             else if (a == "-c" || a == "-C" || a == "-b" || a == "-B" || a == "-X" || a == "-s" ||
                      (a == "-m" && cmd != "checkout" && cmd != "switch" && cmd != "rebase"))
-                i++; // (its value: the name of a new branch, a parent's number, a message)
+                i++; // (its value: the name of a new branch, a message)
         }
         else
             revs.push_back(a);
@@ -2029,24 +2074,44 @@ inline CSalGitMove SalGitMoveOf(const std::vector<std::string>& args)
         if (m.Moves)
             m.Pairs.push_back({"", revs.empty() ? "HEAD" : revs[0]});
     }
-    else if (cmd == "merge" || cmd == "rebase")
+    else if (cmd == "merge")
     {
         m.Moves = true;
         for (const std::string& r : revs)
             m.Pairs.push_back({"", r});
         m.AnyName = resume || m.Pairs.empty();
     }
+    else if (cmd == "rebase") // [--onto <onto>] <upstream> [<branch>]
+    {
+        m.Moves = true;
+        if (!onto.empty())
+            m.Pairs.push_back({"", onto});
+        for (size_t i = onto.empty() ? 0 : 1; i < revs.size(); i++)
+            m.Pairs.push_back({"", revs[i]});
+        if (!revs.empty())
+            m.Replays.push_back(revs[0] + ".." + (revs.size() > 1 ? revs[1] : "HEAD"));
+        m.AnyName = resume || revs.empty();
+    }
     else if (cmd == "pull") // (the caller fetches first and looks at what came)
     {
         m.Moves = true;
         m.Pairs.push_back({"", "FETCH_HEAD"});
+        m.Replays.push_back("FETCH_HEAD..HEAD"); // (it may rebase)
+    }
+    else if (cmd == "commit") // (the end of a merge brings back what its --autostash put aside)
+    {
+        m.Moves = true;
+        m.Pairs.push_back({"MERGE_AUTOSTASH^", "MERGE_AUTOSTASH"});
     }
     else if (cmd == "cherry-pick" || cmd == "revert")
     {
         m.Moves = true;
         for (const std::string& r : revs)
-            m.Pairs.push_back({r + "^", r});
-        m.AnyName = resume || m.Pairs.empty();
+            if (r.find("..") != std::string::npos)
+                m.Replays.push_back(r);
+            else
+                m.Pairs.push_back({r + "^" + parent, r});
+        m.AnyName = resume || revs.empty();
     }
     else if (cmd == "stash" && args.size() > 1 && (args[1] == "pop" || args[1] == "apply" || args[1] == "branch"))
     {
@@ -2056,12 +2121,58 @@ inline CSalGitMove SalGitMoveOf(const std::vector<std::string>& args)
         if (args[1] == "branch")
             m.Pairs.push_back({"", r + "^"});
     }
+    if (resume && m.Moves)
+    {
+        m.Resume = true;
+        m.Pairs.push_back({"", "HEAD"}); // (--abort of a merge, --skip)
+        m.Pairs.push_back({"MERGE_AUTOSTASH^", "MERGE_AUTOSTASH"});
+    }
     return m;
 }
 
-// the altered names of a listing with the content of each: 'ls-files -z --stage' ("mode oid stage<TAB>name") or
-// 'ls-tree -r -z' ("mode type oid<TAB>name"); equal texts = the same file
-inline std::map<std::string, std::string> SalGitAlteredEntries(const std::string& listZ)
+// a commit's full or shortened id
+inline bool SalGitIsCommitId(const std::string& s)
+{
+    return s.size() >= 4 && s.size() <= 64 && s.find_first_not_of("0123456789abcdefABCDEF") == std::string::npos;
+}
+
+// the commits still to come in a queue of Git (rebase-merge/git-rebase-todo, sequencer/todo), one per line:
+// "pick <id> <subject>", "fixup -C <id>", "merge -C <id> <label>"
+inline std::string SalGitTodoCommits(const std::string& todo)
+{
+    std::string res;
+    size_t s = 0;
+    while (s < todo.size())
+    {
+        size_t e = todo.find('\n', s);
+        if (e == std::string::npos)
+            e = todo.size();
+        std::vector<std::string> w; // the first three words
+        size_t b = s;
+        while (b < e && w.size() < 3)
+        {
+            size_t t = todo.find_first_of(" \t\r", b);
+            if (t == std::string::npos || t > e)
+                t = e;
+            if (t > b)
+                w.push_back(todo.substr(b, t - b));
+            b = t + 1;
+        }
+        s = e + 1;
+        if (w.size() < 2 || w[0][0] == '#' || w[0] == "exec" || w[0] == "x" || w[0] == "label" || w[0] == "l" ||
+            w[0] == "reset" || w[0] == "t" || w[0] == "update-ref" || w[0] == "u")
+            continue;
+        const std::string& id = w[1][0] == '-' && w.size() > 2 ? w[2] : w[1];
+        if (SalGitIsCommitId(id))
+            res += id + "\n";
+    }
+    return res;
+}
+
+// the altered names of a listing with the content of each: 'ls-files -v -z --stage' ("mark mode oid
+// stage<TAB>name") or 'ls-tree -r -z' ("mode type oid<TAB>name"); equal texts = the same file. 'leftAlone' gets
+// those Git was told not to look at in the work tree (skip-worktree 'S', assume-unchanged: a small letter)
+inline std::map<std::string, std::string> SalGitAlteredEntries(const std::string& listZ, std::set<std::string>* leftAlone = nullptr)
 {
     std::map<std::string, std::string> res;
     size_t s = 0;
@@ -2084,7 +2195,12 @@ inline std::map<std::string, std::string> SalGitAlteredEntries(const std::string
                     if (w == std::string::npos || w > tab)
                         w = tab;
                     std::string word = listZ.substr(b, w - b);
-                    if (word != "0" && word != "blob" && word != "commit") // (stage 0 and the type say nothing new)
+                    if (b == s && word.size() == 1) // the mark
+                    {
+                        if (leftAlone != nullptr && (word[0] == 'S' || (word[0] >= 'a' && word[0] <= 'z')))
+                            leftAlone->insert(name);
+                    }
+                    else if (word != "0" && word != "blob" && word != "commit") // (stage 0 and the type say nothing new)
                         v += word + " ";
                     b = w + 1;
                 }

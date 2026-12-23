@@ -41,6 +41,9 @@ Git, also with its default `core.protectNTFS=true`:
 
 | Command | Result |
 |---|---|
+| `rebase` over a commit that adds `twin.` and a later one that removes it (review 2), `twin` ignored, `core.protectNTFS=false` | `twin` is deleted, also with `--continue` and `--skip` after a stop |
+| `merge --autostash` with `twin.` in the index and `twin` changed, default | error 128; the changes of every file are gone from the work tree and in no stash (only `.git/MERGE_AUTOSTASH` names them) |
+| the same with `core.protectNTFS=false`, and `rebase --autostash` | `twin` is overwritten |
 | `git --literal-pathspecs stash push -u` | the untracked files are in the stash and stay in the work tree, too: Git's own `clean :/` is read literally |
 
 Recycle Bin (measured in 542): a folder with `twin.` and `twin` inside is recycled whole; with a lone `dot.` inside 0x80070002,
@@ -50,8 +53,9 @@ nothing touched.
 
 `tools/check_plain_paths.py` looks at every call of a listed function of Windows, the shell and the C library in the sources of
 the 21 shipped plug-ins, their helpers, the shared plug-in code and the shell extension. First run 308 places without a
-judgement, at the end `TOTAL: 0 finding(s), 498 places in 778 files`; the list is `places.md`. Self-test: 58 cases, 0 failed.
+judgement, at the end `TOTAL: 0 finding(s), 499 places in 778 files`; the list is `places.md`. Self-test: 63 cases, 0 failed.
 Known limits: `LoadImage` is looked at only when the call itself says `LR_LOADFROMFILE`; vendored code (7za, exif) is reported, not checked.
+A converter gives a relative path back as it is (only a full path has an exact form); the check does not see that.
 
 Negative control (T022), in a copy of the tree: one call with a plain path (`DeleteFileW`, `SHFileOperationW`, `CreateFileW`,
 `ShellExecuteW` in turn) added to a source of each of the 21 shipped plug-ins, of the shared code, the shell extension and
@@ -72,8 +76,14 @@ Negative control (T022), in a copy of the tree: one call with a plain path (`Del
   pop): Git itself leaves the neighbour alone unless `core.protectNTFS` is switched off, so only then the names of the index and of
   the target are compared, and the run is refused only when a name that differs has a neighbour on the disk. A refusal of every
   repository with such a name would have held the user on the branch. A stage all or a stash is refused only when the name or its
-  neighbour is on the disk: a name that is nowhere is just recorded as deleted. A pull in one step fetches first. The message names two
+  neighbour is on the disk: a name that is nowhere is just recorded as deleted. A pull in one step fetches first. A rebase does commits again one after another: every name
+  those commits touch counts, also one that comes and goes; `--continue`, `--skip` and `--abort` read what is still to come from Git's
+  own state files. `--autostash` (also from `rebase.autoStash` / `merge.autoStash`) is judged as the stash it is, whatever
+  `core.protectNTFS` says. The message names two
   ways out (rename the neighbour, stop tracking the name).
+- **Who is held by this**: with `core.protectNTFS=false` and only `twin.` in the repository Git's own checkout makes the file `twin`; from
+  then on *Stage All*, *Stash* and a switch to a branch without `twin.` are refused until one of the two ways out is taken. Nothing
+  tells that file from one of the user's; refusing is the safe side.
 - **External programs** get the exact form only where it was measured to work (`regedit /e`); otherwise they are not started.
 
 ## Findings fixed on the way (severity 5 or less, and the maintainer's decision on the code gone through)
@@ -150,11 +160,28 @@ words for the Recycle Bin. `translate.slt --verify`: 306 files byte-exact.
 | NOTE: a space typed behind the folder in Copy To | fixed: it counts only when such a folder exists; probe P-COPYSPACE |
 | NOTE: vendored code | named in the list and check section |
 
+### Review 2 (09ac29b84): 2 MUST, 3 SHOULD, 3 NOTE
+
+| Finding | Done |
+|---|---|
+| MUST: a rebase (also `pull --rebase`, `--continue`, `--skip`) deletes `twin` when a commit adds `twin.` and a later one removes it | fixed: `CSalGitMove::Replays`, `SalGitAlteredTouchedArgs`, `SalGitTodoCommits`, `GcReadGitState`; a `commit` that brings back `MERGE_AUTOSTASH` is judged, too |
+| MUST: `--autostash` and the two settings are a stash that was not judged | fixed: `SalGitRunSweepsTracked`, `SalGitAutostashSettings` |
+| SHOULD: `revert -m 2` was compared with parent 1 | fixed, the same for `cherry-pick -m` |
+| SHOULD: D-OPEN and R-EXP named as proof although the rows did not drive the plug-ins | the probe's mistakes corrected, run again (table below) |
+| SHOULD: *Stage All* refused for a file marked skip-worktree or assume-unchanged | fixed: Git does not open such a file, it is left out |
+| NOTE: who is held by the refusal | named above |
+| NOTE: the check missed an alias of `std::filesystem`, `using`, a function pointer | fixed, 5 more self-test cases |
+| NOTE: a relative path given to a converter | named in the list and check section |
+
+Measured with `probe/guard545.py` (the plug-in's own start of Git against real Git, 38 rows, half of them with the default of
+`core.protectNTFS`): every row as wanted; ordinary repositories, marked files and a rebase without a neighbour run.
+
 ## Checks
 
 | Check | Result |
 |---|---|
 | `build.cmd` (Debug) | BUILD SUCCEEDED |
 | `build.cmd full release` | BUILD SUCCEEDED |
-| `saltests` | 777,404 checks, 0 failed |
+| `probe/guard545.py` | 38 rows, 0 wrong |
+| `saltests` | 777,493 checks, 0 failed |
 | the source guards | 0 findings each |

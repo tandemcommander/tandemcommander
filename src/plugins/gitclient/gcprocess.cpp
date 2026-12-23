@@ -10,6 +10,7 @@
 #include "../../common/salgitrules.h"
 #include "../../common/salgitprogress.h"
 
+#include <set>
 #include <thread>
 
 static SRWLOCK GcGitExeLock = SRWLOCK_INIT;
@@ -539,6 +540,87 @@ static bool GcAlteredOnDisk(const std::wstring& dir, const std::string& name, bo
     return e != ERROR_FILE_NOT_FOUND && e != ERROR_PATH_NOT_FOUND && e != ERROR_INVALID_NAME;
 }
 
+static bool GcReadWhole(const std::wstring& path, size_t limit, std::string* out);
+
+// 545: what a stopped rebase, cherry-pick or revert keeps in the repository's folder
+struct CGcGitState
+{
+    std::vector<std::string> States;  // commits the work tree goes to
+    std::vector<std::string> Stashes; // what an --autostash put aside
+    std::vector<std::string> Ranges;  // commits done again
+    std::string Commits;              // the ones still to come, one per line
+};
+
+// not Ok() = a file is there and could not be read, or the place of the files is not known
+template <class ASK>
+static CGcResult GcReadGitState(const ASK& ask, const std::wstring& dir, CGcGitState* st)
+{
+    static const char* const names[] = {"rebase-merge/orig-head", "rebase-merge/onto", "rebase-merge/autostash", "rebase-merge/git-rebase-todo",
+                                        "rebase-apply/orig-head", "rebase-apply/onto", "rebase-apply/autostash", "rebase-apply/git-rebase-todo",
+                                        "sequencer/head", "sequencer/todo"};
+    std::vector<std::string> what = {"rev-parse"};
+    for (const char* n : names)
+    {
+        what.push_back("--git-path");
+        what.push_back(n);
+    }
+    CGcResult l = ask(what);
+    if (!l.Ok())
+        return l;
+    std::vector<std::string> text;
+    size_t s = 0;
+    while (text.size() < _countof(names))
+    {
+        size_t e = l.Out.find('\n', s);
+        if (e == std::string::npos || l.OutCut)
+        {
+            l.Exit = 1;
+            return l;
+        }
+        std::wstring p = GcW(SalGitTrimEol(l.Out.substr(s, e - s)));
+        s = e + 1;
+        std::replace(p.begin(), p.end(), L'/', L'\\');
+        if (p.compare(0, 2, L"\\\\") != 0 && p.compare(1, 1, L":") != 0)
+            p = dir + L"\\" + p;
+        std::string t;
+        if (!GcReadWhole(p, 16 * 1024 * 1024, &t))
+        {
+            DWORD a = GetFileAttributesW(GcExact(p).c_str());
+            DWORD e2 = GetLastError();
+            if (a != INVALID_FILE_ATTRIBUTES || (e2 != ERROR_FILE_NOT_FOUND && e2 != ERROR_PATH_NOT_FOUND))
+            {
+                l = CGcResult();
+                l.StartError = ERROR_READ_FAULT;
+                return l;
+            }
+            t.clear();
+        }
+        text.push_back(t);
+    }
+    auto id = [&text](size_t i)
+    {
+        std::string t = SalGitTrimEol(text[i]);
+        return SalGitIsCommitId(t) ? t : std::string();
+    };
+    for (size_t b = 0; b <= 4; b += 4) // the two ways Git rebases
+    {
+        std::string orig = id(b), onto = id(b + 1), stash = id(b + 2);
+        if (!orig.empty())
+            st->States.push_back(orig);
+        if (!onto.empty())
+            st->States.push_back(onto);
+        if (!orig.empty() && !onto.empty())
+            st->Ranges.push_back(onto + ".." + orig);
+        if (!stash.empty())
+            st->Stashes.push_back(stash);
+        st->Commits += SalGitTodoCommits(text[b + 3]);
+    }
+    if (!id(8).empty())
+        st->States.push_back(id(8));
+    st->Commits += SalGitTodoCommits(text[9]);
+    return l;
+}
+
 // 545: a run that would read, store or remove another file than the one it names is not started (the rules:
 // salgitrules.h). A run that takes every file of the work tree or of the index by itself (stage all, stash,
 // reset --hard) first asks Git for the names; one that brings the work tree to another state (switch, merge ...)
@@ -555,9 +637,11 @@ static bool GcRunNamesOk(const CGcRun& run, CGcResult* r)
             args.push_back(GcU8(a));
         args = SalGitCommandArgs(args);
         const std::wstring& dir = !run.Dir.empty() ? run.Dir : run.WorkDir;
-        auto ask = [&run](const std::vector<std::string>& what)
+        auto ask = [&run](const std::vector<std::string>& what, const std::string& input = std::string())
         {
             CGcRun q;
+            q.HasStdin = !input.empty();
+            q.Stdin = input;
             for (const std::string& a : what)
                 q.Args.push_back(GcW(a));
             q.Dir = run.Dir;
@@ -587,6 +671,14 @@ static bool GcRunNamesOk(const CGcRun& run, CGcResult* r)
             bad = GcW(SalGitFirstAltered(l.Out));
         }
         bool sweeps = SalGitRunSweepsTracked(args);
+        for (const std::string& name : SalGitAutostashSettings(args))
+            if (bad.empty() && !sweeps)
+            {
+                CGcResult c = ask({"config", "--type=bool", "--get", name});
+                if (c.Cancelled)
+                    return unknown(c);
+                sweeps = !(c.Started && ((c.Ok() && SalGitTrimEol(c.Out) == "false") || (c.Exit == 1 && c.Out.empty()))); // (1 = not set)
+            }
         CSalGitMove move = SalGitMoveOf(args);
         if (bad.empty() && move.Moves)
         {
@@ -602,10 +694,13 @@ static bool GcRunNamesOk(const CGcRun& run, CGcResult* r)
             CGcResult l = ask(SalGitAlteredTrackedArgs());
             if (!l.Ok() || l.OutCut)
                 return unknown(l);
-            index = SalGitAlteredEntries(l.Out);
+            std::set<std::string> leftAlone;
+            index = SalGitAlteredEntries(l.Out, &leftAlone);
             text = IDS_E_ALTEREDTRACKED;
             for (const auto& n : index)
-                if (GcAlteredOnDisk(dir, n.first, false) || (sweeps && GcAlteredOnDisk(dir, n.first, true)))
+                if ((args[0] == "add" || args[0] == "commit") && leftAlone.count(n.first) != 0) // (Git does not open it)
+                    continue;
+                else if (GcAlteredOnDisk(dir, n.first, false) || (sweeps && GcAlteredOnDisk(dir, n.first, true)))
                 {
                     if (!sweeps && !move.AnyName)
                         continue;
@@ -630,8 +725,52 @@ static bool GcRunNamesOk(const CGcRun& run, CGcResult* r)
                 if (!l.Ok())
                     return unknown(l);
             }
+            // a commit that is not there: Git says so itself. One that is there and cannot be read: not known
+            auto exists = [&ask](const std::string& rev)
+            {
+                CGcResult l = ask({"rev-parse", "--verify", "--quiet", rev + "^{commit}"});
+                return l.Cancelled || !l.Started || l.Ok();
+            };
+            auto touched = [&](const std::string& range, const std::string& commits, CGcResult* l)
+            {
+                *l = ask(SalGitAlteredTouchedArgs(range), commits);
+                size_t s = 0;
+                while (l->Ok() && !l->OutCut && bad.empty() && s < l->Out.size())
+                {
+                    size_t e = l->Out.find('\0', s);
+                    if (e == std::string::npos)
+                        e = l->Out.size();
+                    std::string n = l->Out.substr(s, e - s);
+                    if (SalGitNameAltered(n) && GcAlteredOnDisk(dir, n, false))
+                        bad = GcW(n);
+                    s = e + 1;
+                }
+                return l->Ok() && !l->OutCut;
+            };
+            if (move.Resume)
+            {
+                CGcGitState st;
+                CGcResult l = GcReadGitState(ask, dir, &st);
+                if (!l.Ok())
+                    return unknown(l);
+                for (const std::string& c : st.States)
+                    move.Pairs.push_back({"", c});
+                for (const std::string& c : st.Stashes)
+                    move.Pairs.push_back({c + "^", c});
+                move.Replays.insert(move.Replays.end(), st.Ranges.begin(), st.Ranges.end());
+                if (!st.Commits.empty() && !touched(std::string(), st.Commits, &l))
+                    return unknown(l);
+            }
+            for (const std::string& range : move.Replays)
+            {
+                CGcResult l;
+                if (bad.empty() && !touched(range, std::string(), &l) && (l.OutCut || exists(range.substr(0, range.find("..")))))
+                    return unknown(l);
+            }
             for (const auto& p : move.Pairs)
             {
+                if (!bad.empty())
+                    break;
                 std::map<std::string, std::string> side[2];
                 bool known = true;
                 for (int i = 0; i < 2 && known; i++)
@@ -647,7 +786,9 @@ static bool GcRunNamesOk(const CGcRun& run, CGcResult* r)
                         return unknown(l);
                     if (l.Ok())
                         side[i] = SalGitAlteredEntries(l.Out);
-                    else if (i == 1) // no such commit: Git says so itself (a first commit has nothing before it)
+                    else if (exists(rev))
+                        return unknown(l);
+                    else if (i == 1) // (a first commit has nothing before it)
                         known = false;
                 }
                 if (!known)
@@ -658,8 +799,6 @@ static bool GcRunNamesOk(const CGcRun& run, CGcResult* r)
                         bad = GcW(n);
                         break;
                     }
-                if (!bad.empty())
-                    break;
             }
         }
     }

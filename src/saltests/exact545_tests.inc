@@ -102,15 +102,18 @@ static std::string AlteredOf545(std::vector<std::string> args, const std::string
     return SalGitAlteredNameOf(args, input);
 }
 
-// the states a run compares, as "from>to" joined by blanks; "*" = every name of the index, "-" = nothing moves
+// the states a run compares, as "from>to" joined by blanks; "*" = every name of the index, "+" = the state
+// files of Git, "[a..b]" = these commits done again, "-" = nothing moves
 static std::string MoveOf545(const std::vector<std::string>& args)
 {
     CSalGitMove m = SalGitMoveOf(SalGitCommandArgs(args));
     if (!m.Moves)
         return "-";
-    std::string s = m.AnyName ? "*" : "";
+    std::string s = std::string(m.AnyName ? "*" : "") + (m.Resume ? "+" : "");
     for (const auto& p : m.Pairs)
         s += (s.empty() ? "" : " ") + p.first + ">" + p.second;
+    for (const std::string& r : m.Replays)
+        s += " [" + r + "]";
     return s;
 }
 
@@ -129,24 +132,31 @@ static void TestGitMoves545()
     CHECK(MoveOf545({"merge", "--no-edit", "--autostash", "--end-of-options", "x"}) == ">x");
     CHECK(MoveOf545({"merge", "-m", "text", "x"}) == ">x");
     CHECK(MoveOf545({"merge", "--quit"}) == "-");
-    CHECK(MoveOf545({"rebase", "--autostash", "--end-of-options", "x"}) == ">x");
-    CHECK(MoveOf545({"rebase", "--onto", "a", "b"}) == ">a >b");
-    CHECK(MoveOf545({"rebase", "--continue"}) == "*");
-    CHECK(MoveOf545({"-c", "submodule.recurse=false", "merge", "--abort"}) == "*");
-    CHECK(MoveOf545({"cherry-pick", "-m", "1", "x", "y"}) == "x^>x y^>y");
+    CHECK(MoveOf545({"rebase", "--autostash", "--end-of-options", "x"}) == ">x [x..HEAD]");
+    CHECK(MoveOf545({"rebase", "x", "b"}) == ">x >b [x..b]");
+    CHECK(MoveOf545({"rebase", "--onto", "a", "b"}) == ">a [b..HEAD]");
+    CHECK(MoveOf545({"rebase", "--onto", "a", "b", "c"}) == ">a >c [b..c]");
+    CHECK(MoveOf545({"rebase"}) == "*");
+    CHECK(MoveOf545({"rebase", "--continue"}) == "*+ >HEAD MERGE_AUTOSTASH^>MERGE_AUTOSTASH");
+    CHECK(MoveOf545({"rebase", "--quit"}) == "-");
+    CHECK(MoveOf545({"cherry-pick", "--skip"}) == "*+ >HEAD MERGE_AUTOSTASH^>MERGE_AUTOSTASH");
+    CHECK(MoveOf545({"-c", "submodule.recurse=false", "merge", "--abort"}) == "*+ >HEAD MERGE_AUTOSTASH^>MERGE_AUTOSTASH");
+    CHECK(MoveOf545({"cherry-pick", "-m", "1", "x", "y"}) == "x^1>x y^1>y");
+    CHECK(MoveOf545({"cherry-pick", "a..b"}) == " [a..b]");
+    CHECK(MoveOf545({"revert", "--no-edit", "-m", "2", "x"}) == "x^2>x");
     CHECK(MoveOf545({"revert", "--no-edit", "x"}) == "x^>x");
     CHECK(MoveOf545({"stash", "pop"}) == "stash@{0}^>stash@{0}");
     CHECK(MoveOf545({"stash", "apply", "stash@{2}"}) == "stash@{2}^>stash@{2}");
     CHECK(MoveOf545({"stash", "drop", "stash@{2}"}) == "-");
     CHECK(MoveOf545({"stash", "push", "-m", "x"}) == "-");
-    CHECK(MoveOf545({"pull", "--progress", "--no-edit"}) == ">FETCH_HEAD");
+    CHECK(MoveOf545({"pull", "--progress", "--no-edit"}) == ">FETCH_HEAD [FETCH_HEAD..HEAD]");
     CHECK(MoveOf545({"fetch", "origin"}) == "-");
-    CHECK(MoveOf545({"commit", "-F", "-"}) == "-");
+    CHECK(MoveOf545({"commit", "-F", "-"}) == "MERGE_AUTOSTASH^>MERGE_AUTOSTASH");
     CHECK(MoveOf545({}) == "-");
 
     // the same file in the index and in a commit gives the same text
     std::string z(1, '\0');
-    std::string index = "100644 aaa 0\ttwin." + z + "100644 bbb 0\tone.txt" + z + "100644 ccc 0\tdir./x" + z;
+    std::string index = "H 100644 aaa 0\ttwin." + z + "100644 bbb 0\tone.txt" + z + "100644 ccc 0\tdir./x" + z;
     std::string tree = "100644 blob aaa\ttwin." + z + "100644 blob ddd\tdir./x" + z + "100644 blob eee\tnew " + z;
     std::map<std::string, std::string> i = SalGitAlteredEntries(index), t = SalGitAlteredEntries(tree);
     CHECK(i.size() == 2 && t.size() == 3);
@@ -157,6 +167,28 @@ static void TestGitMoves545()
     CHECK(SalGitAlteredChanged(i, {}).size() == 2);
     CHECK(SalGitAlteredEntries("100644 a 1\ttwin.") != SalGitAlteredEntries("100644 a 0\ttwin.")); // a conflict
     CHECK(SalGitAlteredEntries("").empty());
+    // what Git was told not to look at in the work tree
+    std::set<std::string> alone;
+    i = SalGitAlteredEntries("S 100644 aaa 0\ta." + z + "h 100644 aaa 0\tb." + z + "H 100644 aaa 0\tc." + z + "S 100644 aaa 0\td" + z, &alone);
+    CHECK(i.size() == 3 && i["a."] == i["c."] && i["a."] == t["twin."]);
+    CHECK(alone.size() == 2 && alone.count("a.") == 1 && alone.count("b.") == 1);
+
+    // the queue of a stopped rebase or cherry-pick
+    CHECK(SalGitTodoCommits("pick 0123abcd first\nfixup -C 0123abce x\r\nmerge -C 0123abcf side # t\np 0123abd0") ==
+          "0123abcd\n0123abce\n0123abcf\n0123abd0\n");
+    CHECK(SalGitTodoCommits("# pick 0123abcd\n\nexec 0123abcd\nlabel 0123abcd\nreset 0123abcd\nbreak\nnoop\nedit xyz1\nmerge side").empty());
+    CHECK(SalGitTodoCommits("").empty());
+
+    // putting the changes aside is a stash
+    CHECK(SalGitRunSweepsTracked({"merge", "--no-edit", "--autostash", "--end-of-options", "x"}));
+    CHECK(SalGitRunSweepsTracked({"rebase", "--autostash", "--end-of-options", "x"}));
+    CHECK(!SalGitRunSweepsTracked({"rebase", "--no-autostash", "x"}));
+    CHECK(SalGitAutostashSettings({"merge", "x"}) == std::vector<std::string>({"merge.autoStash"}));
+    CHECK(SalGitAutostashSettings({"rebase", "x"}) == std::vector<std::string>({"rebase.autoStash"}));
+    CHECK(SalGitAutostashSettings({"pull", "--progress"}).size() == 2);
+    CHECK(SalGitAutostashSettings({"rebase", "--no-autostash", "x"}).empty());
+    CHECK(SalGitAutostashSettings({"rebase", "--continue"}).empty());
+    CHECK(SalGitAutostashSettings({"switch", "x"}).empty() && SalGitAutostashSettings({}).empty());
 }
 
 static void TestGitNames545()
@@ -212,6 +244,10 @@ static void TestGitNames545()
     TestGitMoves545();
     // the names are asked for by patterns; a stash with untracked files needs Git's own ':/'
     CHECK(!SalGitLiteralPathspecsFor(SalGitAlteredTrackedArgs()));
+    CHECK(!SalGitLiteralPathspecsFor(SalGitAlteredTouchedArgs("a..b")));
+    CHECK(!SalGitLiteralPathspecsFor(SalGitAlteredTouchedArgs("")));
+    CHECK(SalGitLiteralPathspecsFor({"log", "-z", "--stat", "abc", "--", "*."}));
+    CHECK(SalGitLiteralPathspecsFor({"log"}) && SalGitLiteralPathspecsFor({"ls-files"}));
     CHECK(SalGitLiteralPathspecsFor({"ls-files", "-z", "--", "*."}));
     CHECK(!SalGitLiteralPathspecsFor({"stash", "push", "--include-untracked", "-m", "x"}));
     CHECK(SalGitLiteralPathspecsFor({"stash", "push", "-m", "x"}));

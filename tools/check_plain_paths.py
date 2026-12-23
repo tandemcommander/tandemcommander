@@ -100,13 +100,17 @@ FILLERS = (r"(?:wcscpy|wcsncpy|wcscat|wcsncat|lstrcpy|lstrcpyn|lstrcat|StringC[c
            r"MultiByteToWideChar|PathC\w+|PathA\w+|PathR\w+|SendDlgItemMessage|SendMessage)[AW]?(?:_s)?")
 # functions of the tree that only read a string given to them (const std::wstring&)
 READERS = {"WasWritten", "NoteWritten"}  # Portable Devices
-# files of the C++ library: they take the path as it is written, always a mark
-STREAM_RE = re.compile(r"\bstd::(?:(?:basic_)?w?[io]?fstream|w?filebuf|filesystem::(?!path\b)\w+)\b")
+# files of the C++ library: they take the path as it is written, always a mark - also under another name (an alias of the
+# namespace, 'using'), where the calls themselves are not seen
+STREAM_RE = re.compile(r"(?:\bstd::|(?<![\w:.>]))(?:basic_)?w?(?:[io]?fstream|filebuf)\b|\bstd::filesystem\b(?!::path\b)|"
+                       r"\bnamespace\s+filesystem\b")
 STRINGS = r"(?:std::)?wstring"
 
 MARK_RE = re.compile(r"plain path:\s*(.*?)\s*$")
 CALL_RE = re.compile(r"(?<![\w])(%s)([AW]?)\s*\(" %
                      "|".join(sorted([*FUNCTIONS, *ONLY_WITH], key=len, reverse=True)))
+# a listed function that is not called here (its address, another name for it): the call behind it is not seen
+ADDRESS_RE = re.compile(r"(?<![\w:.>])(?:%s)[AW]?\b(?!\s*\()" % "|".join(sorted(FUNCTIONS, key=len, reverse=True)))
 DECL_WORDS = {"return", "else", "do", "case", "throw", "co_return", "new", "delete", "and", "or", "not", "goto"}
 NULLS = {"NULL", "nullptr", "0"}
 
@@ -400,7 +404,7 @@ def scan(text):
             used.add(mark)
         shown = args[idx[0]] if idx and idx[0] < len(args) else ", ".join(args)
         found.append((line, name, judged, " ".join(shown.split()), mark))
-    for m in STREAM_RE.finditer(code):
+    for m in [*STREAM_RE.finditer(code), *ADDRESS_RE.finditer(code)]:
         line = line_of(m.start())
         if code[code.rfind("\n", 0, m.start()) + 1:m.start()].lstrip().startswith("#"):
             continue
@@ -428,6 +432,7 @@ GOOD = [
     "void f()\n{\n    WCHAR* w = SplU8ToWExtAlloc(p);\n    if (w != NULL)\n        DeleteFileW(w);\n    free(w);\n}",
     "void f()\n{\n    WCHAR* w;\n    w = SplU8ToWExtAlloc(p);\n    HANDLE h = w != NULL ? CreateFileW(w, 0) : NULL;\n}",
     "void f()\n{\n    WCHAR* a = SplU8ToWExtAlloc(p);\n    WCHAR* b = a != NULL ? SplU8ToWExtAlloc(q) : NULL;\n    MoveFileExW(a, b, 0);\n}",
+    "#include <fstream>\nvoid f()\n{\n    std::filesystem::path q(p);\n    x.DeleteFile = 1;\n}",
     "HANDLE CreateFileW(LPCWSTR name, DWORD a);", "void f()\n{\n    x->DeleteFileW(p);\n    CreateFileU8(p);\n}",
     "// DeleteFileW(p)\n/* CreateFileW(p) */", 'void f()\n{\n    s = "DeleteFileW(p)";\n}',
     "void f()\n{\n    // plain path: a name the program made itself\n    DeleteFileW(p);\n}",
@@ -451,6 +456,8 @@ BAD = [
     "void f()\n{\n    {\n        std::wstring w = GcExact(p);\n    }\n    for (const std::wstring& w : all)\n        DeleteFileW(w.c_str());\n}",
     "void f()\n{\n    std::wstring w = GcExact(p);\n    Fill(w);\n    DeleteFileW(w.c_str());\n}",
     "void f()\n{\n    std::ofstream o(p);\n}", "void f()\n{\n    std::filesystem::remove(p);\n}",
+    "namespace fs = std::filesystem;\nvoid f()\n{\n    fs::remove(p);\n}", "using namespace std;\nvoid f()\n{\n    ofstream o(p);\n}",
+    "void f()\n{\n    BOOL(WINAPI * del)(LPCWSTR) = DeleteFileW;\n    del(p);\n}", "void f()\n{\n    auto m = &MoveFileExW;\n    m(p, q, 0);\n}",
     "void f()\n{\n    std::wstring w = GcExact(p);\n    w.assign(q);\n    DeleteFileW(w.c_str());\n}",
     "void f()\n{\n    if (GetOpenFileNameW(&ofn))\n        x();\n}",
     'void f()\n{\n    FindFirstFileW((p + L"\\\\*").c_str(), &fd);\n}',

@@ -4,7 +4,7 @@ Written by `python tools/check_plain_paths.py --list` at the end of feature 545;
 current. *exact*: the call gets the exact form (`\\?\...`), so Windows takes the name as it is written. *literal*: a fixed
 text of the program or NULL. *plain*: the plain path is right there, the reason stands as a mark in the source.
 
-Total: 498 places - 337 exact, 144 plain, 17 literal.
+Total: 499 places - 338 exact, 144 plain, 17 literal.
 
 ## src/common
 
@@ -256,19 +256,20 @@ Total: 498 places - 337 exact, 144 plain, 17 literal.
 | `gcops.cpp:1607` | `FindFirstFile(GcExact(repos + L"").c_str())` | exact |
 | `gcops.cpp:1613` | `DeleteFile(GcExact(repos + L"" + fd.cFileName + L"").c_str())` | exact |
 | `gcops.cpp:1623` | `CreateFile(GcExact(dir + L"").c_str())` | exact |
-| `gcprocess.cpp:499` | `GetFileAttributes(part.c_str())` | exact |
-| `gcprocess.cpp:500` | `CreateDirectory(part.c_str())` | exact |
-| `gcprocess.cpp:505` | `GetFileAttributes(GcExact(p).c_str())` | exact |
-| `gcprocess.cpp:535` | `GetFileAttributes(GcExact(p).c_str())` | exact |
-| `gcprocess.cpp:535` | `GetFileAttributes(p.c_str())` | plain - asks on purpose for the other item Git would use |
-| `gcprocess.cpp:757` | `FindFirstFileEx(GcExact(folder + L"").c_str())` | exact |
-| `gcprocess.cpp:789` | `CreateFile(GcExact(path).c_str())` | exact |
-| `gcprocess.cpp:870` | `GetFileAttributes(p.c_str())` | exact |
-| `gcprocess.cpp:872` | `DeleteFile(p.c_str())` | exact |
-| `gcprocess.cpp:1311` | `CreateProcess(exe.c_str(), cmdBuf.data(), NULL, NULL, TRUE, flags, env.data(), ru...)` | plain - the Git found on PATH; the working folder was judged by GcRunNamesOk |
-| `gcprocess.cpp:1775` | `GetFileAttributes(GcExact(cloneTarget).c_str())` | exact |
-| `gcprocess.cpp:1816` | `GetFileAttributes(GcExact(cloneTarget).c_str())` | exact |
-| `gcprocess.cpp:1822` | `GetFileAttributes(GcExact(cloneTarget).c_str())` | exact |
+| `gcprocess.cpp:500` | `GetFileAttributes(part.c_str())` | exact |
+| `gcprocess.cpp:501` | `CreateDirectory(part.c_str())` | exact |
+| `gcprocess.cpp:506` | `GetFileAttributes(GcExact(p).c_str())` | exact |
+| `gcprocess.cpp:536` | `GetFileAttributes(GcExact(p).c_str())` | exact |
+| `gcprocess.cpp:536` | `GetFileAttributes(p.c_str())` | plain - asks on purpose for the other item Git would use |
+| `gcprocess.cpp:588` | `GetFileAttributes(GcExact(p).c_str())` | exact |
+| `gcprocess.cpp:896` | `FindFirstFileEx(GcExact(folder + L"").c_str())` | exact |
+| `gcprocess.cpp:928` | `CreateFile(GcExact(path).c_str())` | exact |
+| `gcprocess.cpp:1009` | `GetFileAttributes(p.c_str())` | exact |
+| `gcprocess.cpp:1011` | `DeleteFile(p.c_str())` | exact |
+| `gcprocess.cpp:1450` | `CreateProcess(exe.c_str(), cmdBuf.data(), NULL, NULL, TRUE, flags, env.data(), ru...)` | plain - the Git found on PATH; the working folder was judged by GcRunNamesOk |
+| `gcprocess.cpp:1914` | `GetFileAttributes(GcExact(cloneTarget).c_str())` | exact |
+| `gcprocess.cpp:1955` | `GetFileAttributes(GcExact(cloneTarget).c_str())` | exact |
+| `gcprocess.cpp:1961` | `GetFileAttributes(GcExact(cloneTarget).c_str())` | exact |
 | `gcprogress.cpp:750` | `LoadLibraryEx(L"", NULL, LOAD_LIBRARY_SEARCH_SYSTEM32)` | literal |
 | `gcsignin.cpp:864` | `GetFileAttributes(GcExact(p).c_str())` | exact |
 | `gcsignin.cpp:876` | `GetFileAttributes(GcExact(hd + hp).c_str())` | exact |

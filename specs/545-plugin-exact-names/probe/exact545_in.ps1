@@ -353,7 +353,9 @@ if (Want 'D-OPEN') {
         Remove-Item C:\P\ran_*.txt -Force -ErrorAction SilentlyContinue
         $app = App "$S\$($c[1])"; $script:hits = @(); $script:odd = @(); $known = @(Get-Tops $app)
         Press-Combo (Get-Main $app) @(0x11, 0x10) 0x44
-        $w = Wait-NewWin $app $known 15; Start-Sleep -Milliseconds 2500; $note = ''
+        $w = Wait-NewWin $app $known 12
+        if ($w -eq [IntPtr]::Zero) { Press-Combo (Get-Main $app) @(0x11, 0x10) 0x44; $w = Wait-NewWin $app $known 12 } # (the first key of a life can be lost)
+        Start-Sleep -Milliseconds 2500; $note = ''
         if ($w -ne [IntPtr]::Zero) {
             [void](Shot "$Label`_$($c[0])_map" $w)
             $area = 0; $view = [IntPtr]::Zero
@@ -382,6 +384,8 @@ if (Want 'R-EXP') {
         if ((Get-ItemProperty $p.PSPath).DLL -notmatch 'regedt\.spl$') { continue }
         foreach ($m in @(Get-ChildItem (Join-Path $p.PSPath 'Menu') -ErrorAction SilentlyContinue)) { if ((Get-ItemProperty $m.PSPath).ID -eq 4) { Set-ItemProperty -LiteralPath $m.PSPath -Name 'HotKey' -Value 0x1034B -Type DWord; $set++ } }
     }
+    # (every start of the program gets the saved configuration back)
+    & cmd.exe /c "reg export `"HKCU\Software\Tandem Commander`" `"$env:TEMP\tc523_config.reg`" /y >nul 2>&1"
     [void](New-Item 'HKCU:\Software\TcProbe545' -Force); Set-ItemProperty 'HKCU:\Software\TcProbe545' -Name v -Value 'exported'
     foreach ($c in @(@('R-EXP', 'dir.'), @('R-EXPCTL', 'dir'))) {
         Wipe $S; foreach ($x in @('dir.', 'dir')) { MkD "$S\$x" }; Put "$S\dir\key.reg" 'plain old'

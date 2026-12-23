@@ -16,7 +16,7 @@ Each call of a listed Windows function that takes a path (file, folder, shell, m
 3. a variable of the same function that is filled only by 1 or 2.
 
 A variable does not pass when it is a parameter or the variable of a loop, when it is moved (`w + 4`, `w += 4` - the text behind `\\?\` is the
-plain path), or when it was given to a function that fills or may change it. Files of the C++ library (`std::ofstream`, `std::filesystem::...`)
+plain path), or when it was given to a function that fills or may change it. Another name for such a function (its address, a function pointer) and files of the C++ library (`std::ofstream`, `std::filesystem::...`, also behind an alias or `using`)
 always need a mark.
 
 Shell and process functions never pass by 2 or 3: they need a mark that says why the path cannot be an altered name or how it was checked.
