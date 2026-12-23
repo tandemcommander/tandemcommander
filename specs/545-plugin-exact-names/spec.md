@@ -28,6 +28,14 @@ on exactly the chosen item. Its plug-ins still have places that do not:
 - This item is one feature and is never split; its size or the length of a run is never a reason to stop or split (stop-rules row 5, condition c) - the maintainer wants the item finished whole (2026-12-23) - binding
 - Stop rules 2 and 3 count ten here, not three: ten honest fix attempts, each different and recorded in `fix-log.md`, and ten review rounds with MUST findings (a stop for no progress only when three reviews in a row repeat the same MUST finding unchanged) - more rounds of testing are allowed so that the item closes successfully (2026-12-23) - not followed (procedure): it decides how the run works, not what is built (SKILL.md step 3.0); the maintainer's instructions for the batch (CLAUDE.local.md) set the same limits, so the run keeps them
 
+### Session 2026-12-23
+
+- Q: Delete of an item the Recycle Bin cannot take because of its altered name: refuse, or delete it permanently after a question? → A: ask, with No as the default, and delete exactly that item on Yes; Shift+Delete asks too, because the shell's own question is not available for such a name (autonomous run: item, "removes exactly the chosen file, or refuses it"; the rule of feature 542)
+- Q: Git commands that sweep the whole work tree (stash with untracked files, stage all) while it holds an untracked altered name? → A: refused as a whole before anything runs, the message names one such item; Git would remove or store its neighbour (autonomous run: conservative, loses no data)
+- Q: A repository whose folder, or a folder above it, is an altered name? → A: refused with a message; Git has no exact form for its working folder and would run in the neighbour (autonomous run: item, "or refuses it with a message"; conservative)
+- Q: An external program (editor, viewer, Regedit, archiver helper) that would get an altered name? → A: it gets the exact form only where that program is known to take it, otherwise it is not started and a message says why (autonomous run: rule of feature 542, "its exact form or refused, never the plain path")
+- Q: Which places may stay plain in the build check? → A: only what cannot hold an altered name chosen by the user, or where Windows' own reading of a typed text is wanted; each carries a mark with the reason (autonomous run: item, "a marked exception where the plain path is right")
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - PictView deletes and copies the shown picture (Priority: P1)
@@ -57,7 +65,7 @@ A work tree holds the untracked files `twin.` and `twin`, or `dir.\x` and `dir\x
 1. **Given** the pair, **When** `twin.` is discarded, **Then** `twin` stays, and `twin.` is deleted only after the user agreed to a permanent delete.
 2. **Given** a selection of `twin.` and an ordinary file, **When** it is discarded, **Then** the ordinary file goes to the Recycle Bin and only `twin.` is asked about.
 3. **Given** the pair, **When** a command would make Git remove or store `twin` in place of `twin.`, **Then** the command is refused with a message that names the file.
-4. **Given** a repository in the folder `rep.`, **When** it is opened, **Then** the client works with exactly that repository or refuses it with a message; it never shows or changes the one in `rep`.
+4. **Given** a repository in the folder `rep.`, **When** it is opened, **Then** it is refused with a message; the client never shows or changes the one in `rep`.
 5. **Given** only ordinary names, **When** any command is used, **Then** it works as before.
 
 ### User Story 3 - The other shipped plug-ins (Priority: P2)
@@ -102,8 +110,8 @@ A developer adds a call that gives a plain path to Windows or the shell.
 - **FR-001**: PictView's Delete MUST delete exactly the shown picture or nothing; an altered name MUST be deleted only after a question that says the delete is permanent.
 - **FR-002**: PictView's Copy To MUST copy exactly the shown picture to exactly the chosen place, asking before it replaces a file, or refuse with a message.
 - **FR-003**: The Git Client's Discard MUST remove exactly the chosen items; those the Recycle Bin cannot take because of their name MUST be named in the question about a permanent delete, the others MUST go to the Recycle Bin as before.
-- **FR-004**: The Git Client MUST refuse, with a message that names an item concerned, a command that would make Git read, store or remove another file than the listed one.
-- **FR-005**: The Git Client MUST NOT open a repository whose folder is an altered name as the repository Git would find under the other name.
+- **FR-004**: The Git Client MUST refuse, with a message that names an item concerned, a command that would make Git read, store or remove another file than the listed one; this covers stash with untracked files and stage all when an untracked altered name lies anywhere in the work tree.
+- **FR-005**: The Git Client MUST refuse with a message to open, create or clone a repository in a folder with an altered name in its path.
 - **FR-006**: Every place where a shipped plug-in, its helper programs or the code it shares gives a path to Windows or to another program MUST be listed once with its judgement: exact, plain and right (why), or wrong and corrected.
 - **FR-007**: Every place judged wrong MUST act on exactly the chosen item or refuse with a message, whatever its severity.
 - **FR-008**: The build MUST fail for a new place of a shipped plug-in that gives a plain path to Windows, the shell or another program, unless it carries a mark with a reason.
