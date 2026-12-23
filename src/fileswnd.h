@@ -1895,6 +1895,7 @@ public:
     // QuickRenameWindow
     void AdjustQuickRenameRect(const char* text, RECT* r, BOOL creating = TRUE); // adjusts 'r' so it doesn't exceed the panel and is large enough at the same time
     void AdjustQuickRenameWindow();
+    void OnPanelFontReplaced(); // feature 536: an open rename edit held the font of the former scaling
     void QuickRenameOnIndex(int index); // calls QuickRenameBegin for the given index (keyboard start, feature 346)
     void QuickRenameBegin(int index, const RECT* labelRect); // opens QuickRenameWindow
     void QuickRenameEnd();                                   // ends Quick Rename mode

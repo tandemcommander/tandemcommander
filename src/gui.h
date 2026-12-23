@@ -352,6 +352,12 @@ protected:
     virtual LRESULT WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam);
 
     void OnPaint(HDC hDC, BOOL hideAccel, BOOL prefixOnly);
+
+    // feature 536: the icons for one scaling, and the buttons at the right end of the strip
+    int Dpi;
+    void ReleaseImageLists();
+    void SetDpi(int dpi);
+    void PlaceToolBar();
 };
 
 //****************************************************************************

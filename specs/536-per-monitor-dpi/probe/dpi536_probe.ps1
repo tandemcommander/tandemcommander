@@ -9,6 +9,9 @@
       TO192     the same, 192
       BACK      WM_DPICHANGED 96 with the first rectangle: every child is where it was (exactly)
       BACK2     the same from 192, one pixel of rounding allowed
+      ICONS     the icon column of the panel after a change is the one after a manual refresh
+      SELECT    (VIEW) the selected text and the place in the file survive a change there and back
+      HEADER    (CONF) the button strip above a list keeps its buttons at the right end, icons grow
     START SAME  the graphics made for 144 (TC_PROBE_DPI_START), the window opened at 96: as a plain start
     STORE BASE  the band and column widths stored at 144 are those stored at 96
     The machine has one 96-DPI monitor, so the message is sent by the probe. Windows itself scales the
@@ -74,6 +77,20 @@ public static class DpiMain
             b.Save(file, System.Drawing.Imaging.ImageFormat.Png);
         }
     }
+    [DllImport("user32.dll")] public static extern IntPtr GetParent(IntPtr w);
+    // the pixels of a part of a window (screen rectangle)
+    public static int[] Pixels(IntPtr w, RECT p)
+    {
+        RECT r = Win(w); int cx = p.R - p.L, cy = p.B - p.T; var o = new int[Math.Max(0, cx * cy)];
+        using (var b = new System.Drawing.Bitmap(Math.Max(1, r.R - r.L), Math.Max(1, r.B - r.T)))
+        {
+            using (var g = System.Drawing.Graphics.FromImage(b)) { IntPtr dc = g.GetHdc(); PrintWindow(w, dc, 2); g.ReleaseHdc(dc); }
+            for (int y = 0; y < cy; y++) for (int x = 0; x < cx; x++) o[y * cx + x] = b.GetPixel(p.L - r.L + x, p.T - r.T + y).ToArgb();
+        }
+        return o;
+    }
+    public static int Differ(int[] a, int[] b) { if (a.Length != b.Length) return -1; int n = 0; for (int i = 0; i < a.Length; i++) if (a[i] != b[i]) n++; return n; }
+    public static int Colours(int[] a) { return new HashSet<int>(a).Count; }
     // the distance of two lines of text (the internal viewer): rows with ink in the left part of the client area
     public static double Pitch(IntPtr w)
     {
@@ -157,6 +174,43 @@ function GeoDiff($A, $B, [int]$Tol) {
     }
     return $l
 }
+# the left panel's icon column (as wide as 40 px at 100 %)
+function Icons([IntPtr]$W, [int]$Id, [int]$Dpi) { $r = [DpiMain]::Win((Get-LeftList $Id)); $r.R = $r.L + [int](40 * $Dpi / 96); $r.B = $r.T + [int](280 * $Dpi / 96); return , [DpiMain]::Pixels($W, $r) }
+function Drive-Icons([IntPtr]$W, [int]$Id) {
+    $r0 = [DpiMain]::Win($W)
+    foreach ($d in 144, 96) {
+        [void][DpiMain]::SendDpiChanged($W, [uint32]$Id, $d, $r0); Start-Sleep -Milliseconds 3500
+        $a = Icons $W $Id $d; Shot $W ('ICONS_{0}' -f $d)
+        Post-Cmd $W 740; Start-Sleep -Milliseconds 2500
+        $b = Icons $W $Id $d; $n = [DpiMain]::Differ($a, $b)
+        Row 'MAIN' ('ICONS' + $d) (V ($n -ge 0 -and $n -le 20)) ("pixels other than after a manual refresh {0}; colours {1} / {2}" -f $n, [DpiMain]::Colours($a), [DpiMain]::Colours($b))
+    }
+}
+function Drive-Select([IntPtr]$W, [int]$Id) {
+    $r0 = [DpiMain]::Win($W); $none = [DpiMain]::Pixels($W, $r0)
+    Post-Cmd $W 6066; Start-Sleep -Milliseconds 500; $a = [DpiMain]::Pixels($W, $r0)
+    foreach ($d in 144, 96) { [void][DpiMain]::SendDpiChanged($W, [uint32]$Id, $d, $r0); Start-Sleep -Milliseconds 500 }
+    $b = [DpiMain]::Pixels($W, $r0); $n = [DpiMain]::Differ($a, $b)
+    Row 'VIEW' 'SELECT' (V ($n -eq 0 -and [DpiMain]::Differ($none, $a) -gt 1000)) ("pixels changed there and back {0}; the selection itself {1}" -f $n, [DpiMain]::Differ($none, $a))
+}
+function Header-Bars([IntPtr]$W) {
+    $l = @(); foreach ($k in [Drv098f]::Kids($W)) { $p = [DpiMain]::GetParent($k); if ([Drv098f]::Cls($k) -like 'WinLib Universal*' -and [Drv098f]::Cls($p) -eq 'Static') { $a = [DpiMain]::Win($k); $h = [DpiMain]::Win($p); $l += [pscustomobject]@{ Gap = $h.R - $a.R; Height = $a.B - $a.T; Width = $a.R - $a.L; Strip = $h.B - $h.T } } }
+    return $l
+}
+function Drive-Conf([IntPtr]$W, [int]$Id) {
+    $r0 = [DpiMain]::Win($W); $a = @(Header-Bars $W); Shot $W 'CONF_096'
+    $want = $r0; $want.R = $r0.L + [int](($r0.R - $r0.L) * 1.5); $want.B = $r0.T + [int](($r0.B - $r0.T) * 1.5)
+    [void][DpiMain]::SendDpiChanged($W, [uint32]$Id, 144, $want); Start-Sleep -Milliseconds 700
+    $b = @(Header-Bars $W); Shot $W 'CONF_144'
+    [void][DpiMain]::SendDpiChanged($W, [uint32]$Id, 96, $r0); Start-Sleep -Milliseconds 700; $c = @(Header-Bars $W)
+    if ($a.Count -eq 0) { Row 'CONF' 'HEADER' 'NOT DRIVEN' 'the page shown has no button strip'; return }
+    $ok = $a.Count -eq $b.Count -and $a.Count -eq $c.Count; $t = @()
+    for ($i = 0; $ok -and $i -lt $a.Count; $i++) {
+        $t += ('gap {0}/{1}/{2}, height {3}/{4}/{5} in {6}/{7}/{8}' -f $a[$i].Gap, $b[$i].Gap, $c[$i].Gap, $a[$i].Height, $b[$i].Height, $c[$i].Height, $a[$i].Strip, $b[$i].Strip, $c[$i].Strip)
+        $ok = $a[$i].Gap -eq $b[$i].Gap -and $a[$i].Gap -eq $c[$i].Gap -and $b[$i].Height -gt $a[$i].Height -and $c[$i].Height -eq $a[$i].Height -and $b[$i].Height -lt $b[$i].Strip
+    }
+    Row 'CONF' 'HEADER' (V $ok) ('96/144/96: ' + ($t -join '; '))
+}
 function Shot([IntPtr]$W, [string]$Name) { if ($Shots) { [DpiMain]::Shot($W, (Join-Path $Shots ($Label + '_' + $Name + '.png'))) } }
 function Drive-Dpi([string]$Tag, [IntPtr]$W, [int]$Id, [int]$Pump) {
     $aw = [DpiMain]::WinAware($W); $pa = [DpiMain]::ProcAware([uint32]$Id)
@@ -202,6 +256,7 @@ try {
     if ($Dark) { & reg.exe add "$RegKey\Settings\Configuration" /v 'Theme Mode' /t REG_DWORD /d 1 /f | Out-Null }
     $text = ''; for ($i = 1; $i -le 300; $i++) { $text += ("line {0:D4} the quick brown fox`r`n" -f $i) }
     WriteFile "$Files\a.zzz" $text
+    foreach ($n in '0a.txt', '0b.html', '0c.bat', '0d.ini', '0e.xml', '0f.zip', '0g.reg', '0h.js', '0i.png') { WriteFile "$Files\$n" "x`r`n" } # files with icons of their own
     NewDir "$Files\folder"
     Out ("dpi536_probe {0}; theme {1}; {2}" -f $Label, $(if ($Dark) { 'Dark' } else { 'default' }), (Get-Date -Format 'yyyy-MM-dd HH:mm'))
     $widths = @{}; $c = Get-ItemProperty 'HKCU:\Software\Tandem Commander\Settings\Configuration'
@@ -212,11 +267,14 @@ try {
         [void](Serve $id 10)
         $main = Get-Main $id
         Drive-Dpi 'MAIN' $main $id 1500
+        Drive-Icons $main $id
         $w = Open-ByCmd $id 741 10
         if ($w -eq [IntPtr]::Zero) { Row 'FIND' 'OPEN' 'NOT DRIVEN' 'no window' } else { Drive-Dpi 'FIND' $w $id 700; Close-Win $w; Start-Sleep -Milliseconds 700 }
+        $w = Open-ByCmd $id 686 10
+        if ($w -eq [IntPtr]::Zero) { Row 'CONF' 'OPEN' 'NOT DRIVEN' 'no window' } else { Start-Sleep -Milliseconds 700; Drive-Conf $w $id; [void][Drv098f]::PostMessageW($w, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero); Start-Sleep -Milliseconds 700 }
         Key $id 0x23; Start-Sleep -Milliseconds 300
         $w = Open-ByCmd $id 742 10
-        if ($w -eq [IntPtr]::Zero) { Row 'VIEW' 'OPEN' 'NOT DRIVEN' 'no window' } else { Out ('VIEW ' + [Drv098f]::Cls($w)); Drive-Dpi 'VIEW' $w $id 700; [void][Drv098f]::PostMessageW($w, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero); Start-Sleep -Milliseconds 700 }
+        if ($w -eq [IntPtr]::Zero) { Row 'VIEW' 'OPEN' 'NOT DRIVEN' 'no window' } else { Out ('VIEW ' + [Drv098f]::Cls($w)); Drive-Dpi 'VIEW' $w $id 700; Drive-Select $w $id; [void][Drv098f]::PostMessageW($w, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero); Start-Sleep -Milliseconds 700 }
     }
     catch { Row 'RUN' 'ERROR' 'FAIL' ($_.Exception.Message + ' @ ' + $_.ScriptStackTrace) }
     finally { if ($id) { End-Row 'RUN' $id $null $before } }

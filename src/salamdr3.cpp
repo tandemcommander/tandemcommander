@@ -3017,6 +3017,14 @@ void CUserMenuIconBkgndReader::BeginUserMenuIconsInUse()
     HANDLES(LeaveCriticalSection(&CS));
 }
 
+BOOL CUserMenuIconBkgndReader::AreUserMenuIconsInUse()
+{
+    HANDLES(EnterCriticalSection(&CS));
+    BOOL ret = UserMenuIconsInUse > 0;
+    HANDLES(LeaveCriticalSection(&CS));
+    return ret;
+}
+
 void CUserMenuIconBkgndReader::EndUserMenuIconsInUse()
 {
     CALL_STACK_MESSAGE1("CUserMenuIconBkgndReader::EndUserMenuIconsInUse()");

@@ -1,4 +1,4 @@
-dpi536_probe new5; theme default; 2026-12-23 02:22
+dpi536_probe new6; theme default; 2026-12-23 02:39
 MAIN       AWARE  PASS        window 2, process default 1
 GEO MAIN ReBarWindow32#0 (0,0) 1751x77
 GEO MAIN WinLib Universal Window2#0 (11,53) 1738x22
@@ -37,6 +37,8 @@ MAIN       BACK   PASS        from 144: 30 children, differences 0
 BARS MAIN 192 ComboBox=40; Edit=32; ReBarWindow32=126; WinLib Universal Window2=38,38,40,40,329,37,40,40,34,36,56,329,37,40,40,34,36,56,38
 MAIN       TO192  PASS        sent ok; wanted (382,140)-(1266,714), window (382,140)-(1266,714); sizes grew True
 MAIN       BACK2  PASS        30 children, from 192: differences over 1 px 0 
+MAIN       ICONS144 PASS        pixels other than after a manual refresh 0; colours 2386 / 2386
+MAIN       ICONS96 PASS        pixels other than after a manual refresh 0; colours 945 / 945
 FIND       AWARE  PASS        window 2, process default 1
 GEO FIND Static#2518 (0,22) 1076x2
 GEO FIND Static#1150 (9,36) 42x13
@@ -74,6 +76,7 @@ FIND       BACK   PASS        from 144: 29 children, differences 0
 BARS FIND 192 ComboBox=35,35,35; Edit=29,29,29,42; WinLib Universal Window2=38,40
 FIND       TO192  PASS        sent ok; wanted (719,308)-(2466,1606), window (719,308)-(2466,1606); sizes grew True
 FIND       BACK2  PASS        29 children, from 192: differences over 1 px 0 
+CONF       HEADER PASS        96/144/96: gap 1/1/1, height 22/30/22 in 24/36/24
 VIEW Salamander's Viewer Window
 VIEW       AWARE  PASS        window 2, process default 1
 GEO VIEW bars line pitch=15
@@ -84,10 +87,11 @@ VIEW       BACK   PASS        from 144: 1 children, differences 0
 BARS VIEW 192 line pitch=31
 VIEW       TO192  PASS        sent ok; wanted (382,140)-(1266,714), window (382,140)-(1266,714); sizes grew True
 VIEW       BACK2  PASS        1 children, from 192: differences over 1 px 0 
+VIEW       SELECT PASS        pixels changed there and back 0; the selection itself 1853901
 RUN        END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
 START      SAME   PASS        children as after a plain start: differences 0 
 STORE      BASE   PASS        at 96: menu 73, toolbar 871, drives 797, columns 0,0,0,10064,0,0,0,0,0,0,0,0,10064,0,0,0,0,0; at 144: menu 73, toolbar 871, drives 797, columns 0,0,0,10064,0,0,0,0,0,0,0,0,10064,0,0,0,0,0
 START      END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
 Registry: restored; identical=True; SHA-256 before 00D5C69D791DF47F84F3575CCEA497DFF1419B102E158F17E3140DE46F1FA385 / after 00D5C69D791DF47F84F3575CCEA497DFF1419B102E158F17E3140DE46F1FA385
 
-Rows: PASS 19, FAIL 0, NOT DRIVEN 0. Left running: 0; fixture removed: True; registry restored+identical: True
+Rows: PASS 23, FAIL 0, NOT DRIVEN 0. Left running: 0; fixture removed: True; registry restored+identical: True

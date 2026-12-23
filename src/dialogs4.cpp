@@ -1186,6 +1186,7 @@ void CCfgPageView::Transfer(CTransferInfo& ti)
     if (ti.Type == ttDataToWindow)
     {
         Config.Load(MainWindow->ViewTemplates);
+        ConfigDpi = GetSystemDPI();
 
         DisableNotification = TRUE;
         char buff[20];
@@ -1242,6 +1243,11 @@ void CCfgPageView::Transfer(CTransferInfo& ti)
     }
     else
     {
+        if (ConfigDpi != GetSystemDPI()) // the scaling changed while the dialog was open
+        {
+            Config.ScaleColumns(ConfigDpi, GetSystemDPI());
+            ConfigDpi = GetSystemDPI();
+        }
         MainWindow->ViewTemplates.Load(Config);
     }
 }
@@ -1948,10 +1954,9 @@ void CCfgPageViewer::Transfer(CTransferInfo& ti)
     {
         UseCustomViewerFont = LocalUseCustomViewerFont;
         if (memcmp(&ViewerLogFont, &LocalViewerLogFont, sizeof(LocalViewerLogFont)) != 0)
-        { // when the font changes we must measure the new one
+        {
             HANDLES(EnterCriticalSection(&ViewerFontMeasureCS));
             memcpy(&ViewerLogFont, &LocalViewerLogFont, sizeof(LocalViewerLogFont));
-            ViewerFontMeasured = FALSE;
             HANDLES(LeaveCriticalSection(&ViewerFontMeasureCS));
         }
         BOOL colorChanged = FALSE;

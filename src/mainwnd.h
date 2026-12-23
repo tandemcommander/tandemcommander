@@ -582,6 +582,7 @@ protected:
 
     BOOL IdleStatesChanged;    // set by the CheckAndSet() method
     BOOL PluginsStatesChanged; // the plugin bar needs to be rebuilt
+    BOOL UMIconsReloadPending; // feature 536: the user menu's icons wait for the menu that shows them
 
 public:
     CMainWindow();
@@ -818,6 +819,7 @@ public:
     // if the items are on a network drive, this can be extremely slow
     // (for example about 1500 ms per icon).
     void OnColorsChanged(BOOL reloadUMIcons);
+    void ReloadUserMenuIcons(); // feature 536
 
     // Notifies the main window that plugins have changed (loading, adding or
     // removing plugins, or any action that modifies the Plugin Bar). The method

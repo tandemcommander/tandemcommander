@@ -2835,8 +2835,76 @@ CToolbarHeader::CToolbarHeader(HWND hDlg, int ctrlID, HWND hAlignWindow, DWORD b
     CALL_STACK_MESSAGE3("CToolbarHeader::CToolbarHeader(, %d, , %u)", ctrlID, buttonMask);
     HNotifyWindow = hDlg;
     ButtonMask = buttonMask;
+#ifdef TOOLBARHDR_USE_SVG
+    HEnabledImageList = HDisabledImageList = NULL;
+#else
+    HHotImageList = HGrayImageList = NULL;
+#endif
+    Dpi = 0;
     ToolBar = new CToolBar(HWindow);
     ToolBar->CreateWnd(HWindow);
+    SetDpi(SalDpiOfWindow(hDlg)); // feature 536: the dialog may be on another monitor than the main window
+
+    UIState = (WORD)SendMessage(HWindow, WM_QUERYUISTATE, 0, 0);
+
+    TLBI_ITEM_INFO2 tii;
+    tii.Mask = TLBI_MASK_ID | TLBI_MASK_IMAGEINDEX;
+    int buttonsCount = 0;
+    int i;
+    for (i = 0; i < TLBHDR_COUNT; i++)
+    {
+        if ((1 << i) & ButtonMask)
+        {
+            tii.ImageIndex = i;
+            tii.ID = i + 1;
+            ToolBar->InsertItem2(buttonsCount, TRUE, &tii);
+            buttonsCount++;
+        }
+    }
+
+    SIZE sz;
+    {
+        CSalDpiThreadScope scope(Dpi);
+        sz.cx = ToolBar->GetNeededWidth();
+        sz.cy = ToolBar->GetNeededHeight();
+    }
+
+    RECT r;
+    GetWindowRect(hAlignWindow, &r);
+    int width = r.right - r.left;
+    int height = sz.cy + 2;
+    POINT p;
+    p.x = r.left;
+    p.y = r.top - height;
+    ScreenToClient(hDlg, &p);
+    SetWindowPos(HWindow, 0, p.x, p.y, width, height, SWP_NOZORDER);
+    SetWindowPos(ToolBar->HWindow, HWND_TOP, width - sz.cx - 1, 1, sz.cx, sz.cy, SWP_SHOWWINDOW);
+}
+
+void CToolbarHeader::ReleaseImageLists()
+{
+#ifdef TOOLBARHDR_USE_SVG
+    if (HEnabledImageList != NULL)
+        ImageList_Destroy(HEnabledImageList);
+    if (HDisabledImageList != NULL)
+        ImageList_Destroy(HDisabledImageList);
+    HEnabledImageList = HDisabledImageList = NULL;
+#else
+    if (HHotImageList != NULL)
+        ImageList_Destroy(HHotImageList);
+    if (HGrayImageList != NULL)
+        ImageList_Destroy(HGrayImageList);
+    HHotImageList = HGrayImageList = NULL;
+#endif
+}
+
+void CToolbarHeader::SetDpi(int dpi)
+{
+    if (dpi == Dpi)
+        return;
+    Dpi = dpi;
+    CSalDpiThreadScope scope(dpi);
+    ReleaseImageLists();
 
 #ifdef TOOLBARHDR_USE_SVG
     CreateImageLists(&HEnabledImageList, &HDisabledImageList);
@@ -2878,38 +2946,18 @@ CToolbarHeader::CToolbarHeader(HWND hDlg, int ctrlID, HWND hAlignWindow, DWORD b
     //HANDLES(DeleteObject(hbmp));
     //ToolBar->SetImageList(HImageList);
 #endif
+}
 
-    UIState = (WORD)SendMessage(HWindow, WM_QUERYUISTATE, 0, 0);
-
-    TLBI_ITEM_INFO2 tii;
-    tii.Mask = TLBI_MASK_ID | TLBI_MASK_IMAGEINDEX;
-    int buttonsCount = 0;
-    int i;
-    for (i = 0; i < TLBHDR_COUNT; i++)
-    {
-        if ((1 << i) & ButtonMask)
-        {
-            tii.ImageIndex = i;
-            tii.ID = i + 1;
-            ToolBar->InsertItem2(buttonsCount, TRUE, &tii);
-            buttonsCount++;
-        }
-    }
-
-    SIZE sz;
-    sz.cx = ToolBar->GetNeededWidth();
-    sz.cy = ToolBar->GetNeededHeight();
-
+void CToolbarHeader::PlaceToolBar()
+{
+    if (ToolBar == NULL || ToolBar->HWindow == NULL || Dpi == 0)
+        return;
+    CSalDpiThreadScope scope(Dpi);
     RECT r;
-    GetWindowRect(hAlignWindow, &r);
-    int width = r.right - r.left;
-    int height = sz.cy + 2;
-    POINT p;
-    p.x = r.left;
-    p.y = r.top - height;
-    ScreenToClient(hDlg, &p);
-    SetWindowPos(HWindow, 0, p.x, p.y, width, height, SWP_NOZORDER);
-    SetWindowPos(ToolBar->HWindow, HWND_TOP, width - sz.cx - 1, 1, sz.cx, sz.cy, SWP_SHOWWINDOW);
+    GetClientRect(HWindow, &r);
+    int cx = ToolBar->GetNeededWidth();
+    int cy = ToolBar->GetNeededHeight();
+    SetWindowPos(ToolBar->HWindow, HWND_TOP, r.right - cx - 1, max(1, (r.bottom - cy) / 2), cx, cy, SWP_SHOWWINDOW | SWP_NOACTIVATE);
 }
 
 #ifdef TOOLBARHDR_USE_SVG
@@ -3012,25 +3060,34 @@ LRESULT
 CToolbarHeader::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
     CALL_STACK_MESSAGE4("CToolbarHeader::WindowProc(0x%X, 0x%IX, 0x%IX)", uMsg, wParam, lParam);
+    if (uMsg == SalDpiChildScaledMessage() && uMsg != 0)
+    {
+        SetDpi((int)wParam);
+        PlaceToolBar();
+        return 0;
+    }
     switch (uMsg)
     {
     case WM_DESTROY:
     {
         if (ToolBar != NULL)
             DestroyWindow(ToolBar->HWindow);
-#ifdef TOOLBARHDR_USE_SVG
-        if (HEnabledImageList != NULL)
-            ImageList_Destroy(HEnabledImageList);
-        if (HDisabledImageList != NULL)
-            ImageList_Destroy(HDisabledImageList);
-#else
-        if (HHotImageList != NULL)
-            ImageList_Destroy(HHotImageList);
-        if (HGrayImageList != NULL)
-            ImageList_Destroy(HGrayImageList);
-#endif
+        ToolBar = NULL;
+        ReleaseImageLists();
         break;
     }
+
+    case WM_SIZE: // feature 536
+        PlaceToolBar();
+        break;
+
+#ifndef WM_DPICHANGED_AFTERPARENT
+#define WM_DPICHANGED_AFTERPARENT 0x02E3
+#endif
+    case WM_DPICHANGED_AFTERPARENT: // a dialog Windows scales; those with their own layout send the message below
+        SetDpi(SalDpiOfWindow(HWindow));
+        PlaceToolBar();
+        break;
 
     case WM_PAINT:
     {

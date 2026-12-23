@@ -38,6 +38,14 @@ inline int SalDpiScaleLength(int length, int from, int to)
     return (int)SalDpiScaleRound(length, to, from);
 }
 
+// A stored width kept in pixels of 'base' DPI and shown as 'length' in pixels of 'dpi': the stored form.
+// 'known' (the one 'length' was made from) while 'length' is still what it gives, so that a width the user
+// did not touch never drifts, whatever scalings it was shown in; else the user's new width converted.
+inline int SalDpiKnownBase(int length, int dpi, int base, int known)
+{
+    return SalDpiScaleLength(known, base, dpi) == length ? known : SalDpiScaleLength(length, dpi, base);
+}
+
 // A LOGFONT height (negative = character height, positive = cell height): the sign stays, a height
 // other than 0 never becomes 0 (0 would select the default size).
 inline int SalDpiScaleFontHeight(int height, int from, int to)

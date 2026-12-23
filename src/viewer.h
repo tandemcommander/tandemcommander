@@ -507,6 +507,12 @@ protected:
     int CharWidth;  // character width (in points); we divide by this value, so we will never set it to zero
     int CharHeight; // character height (in points); feature 536: per window, windows may differ in scaling
 
+    // Vista: the fixedsys font contains characters that do not have the expected width (even though it is a fixed-width font), therefore
+    // measure individual characters and map those with an incorrect width to a replacement character with the correct width
+    BOOL ViewerFontNeedsMapping; // TRUE = ViewerFontMapping must be used; FALSE = the font is OK and mapping is unnecessary
+    char ViewerFontMapping[256]; // remapping to characters that have the expected fixed width
+    void MyTextOut(HDC hdc, int nXStart, int nYStart, LPCTSTR lpString, int cbString);
+
     int EnumFileNamesSourceUID;     // UID of our source for enumerating names in the viewer
     int EnumFileNamesLastFileIndex; // index of the currently viewed file
 
@@ -588,12 +594,7 @@ void ViewerMenuApplyPopup(HMENU popup);              // a context menu before Tr
 void ViewerMenuReleasePopup(HMENU popup);            // ... and after it, before DestroyMenu
 BOOL ViewerMenuHandleMessage(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam, LRESULT& result);
 
-// Vista: the fixedsys font contains characters that do not have the expected width (even though it is a fixed-width font), therefore
-// measure individual characters and map those with an incorrect width to a replacement character with the correct width
-extern CRITICAL_SECTION ViewerFontMeasureCS; // critical section for measuring the font
-extern BOOL ViewerFontMeasured;              // TRUE = the font created from ViewerLogFont was already measured; FALSE = the font must be measured
-extern BOOL ViewerFontNeedsMapping;          // TRUE = ViewerFontMapping must be used; FALSE = the font is OK and mapping is unnecessary
-extern char ViewerFontMapping[256];          // remapping to characters that have the expected fixed width
+extern CRITICAL_SECTION ViewerFontMeasureCS; // guards ViewerLogFont
 
 extern HANDLE ViewerContinue; // helper event - waiting for the message-loop thread to start
 

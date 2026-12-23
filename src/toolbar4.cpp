@@ -409,7 +409,7 @@ DWORD RightToolBarButtons[] =
 
 void GetSVGIconsMainToolbar(CSVGIcon** svgIcons, int* svgIconsCount, int iconSet)
 {
-    static CSVGIcon SVGIcons[TBBE_TERMINATOR];
+    static thread_local CSVGIcon SVGIcons[TBBE_TERMINATOR]; // feature 536: a Find window builds its image lists on its own thread
     iconSet = SalIconSetNormalize(iconSet < 0 ? GetActiveIconSet() : iconSet);
     for (auto i = 0; i < TBBE_TERMINATOR; i++)
     {

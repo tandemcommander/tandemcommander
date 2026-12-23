@@ -3054,6 +3054,18 @@ void CFilesWindow::AdjustQuickRenameWindow()
                  SWP_NOMOVE | SWP_NOZORDER);
 }
 
+void CFilesWindow::OnPanelFontReplaced()
+{
+    if (!IsQuickRenameActive())
+        return;
+    SendMessage(QuickRenameWindow.HWindow, WM_SETFONT, (WPARAM)Font, TRUE);
+    RECT r;
+    GetWindowRect(QuickRenameWindow.HWindow, &r);
+    SetWindowPos(QuickRenameWindow.HWindow, NULL, 0, 0, r.right - r.left, FontCharHeight + 4,
+                 SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
+    AdjustQuickRenameWindow();
+}
+
 // feature 346: the keyboard start of the in-place rename (Shift+F6, Files > Rename in Place) - the
 // label rectangle of the item's cell as the mouse start passes it (CFilesBox::GetIndex fills it for
 // every view mode from a point inside the cell). Upstream shelved this for Tab-to-the-next-item

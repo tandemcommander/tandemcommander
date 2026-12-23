@@ -32,6 +32,25 @@ void SalDpiEnterThread();
 // The DPI of the calling thread's only window (0 = follow the main window).
 void SalDpiSetThreadDpi(int dpi);
 
+int SalDpiGetThreadDpi(); // what SalDpiSetThreadDpi set, 0 = follow the main window
+
+// The calling thread works for 'dpi' for the life of the object (one control in another scaling).
+class CSalDpiThreadScope
+{
+public:
+    CSalDpiThreadScope(int dpi)
+    {
+        Old = SalDpiGetThreadDpi();
+        SalDpiSetThreadDpi(dpi);
+    }
+    ~CSalDpiThreadScope() { SalDpiSetThreadDpi(Old); }
+
+private:
+    CSalDpiThreadScope(const CSalDpiThreadScope&);
+    CSalDpiThreadScope& operator=(const CSalDpiThreadScope&);
+    int Old;
+};
+
 // The scaling the process started with: the DPI of the stored font heights and of the coordinates a
 // system-aware thread works with.
 int SalDpiBase();
@@ -78,6 +97,9 @@ public:
     HFONT Font; // font of the dialog and its children, NULL = still the font of the template
 };
 void SalDpiScaleDialog(HWND hDlg, int from, int to, CSalDpiFonts* fonts);
+
+// The registered message SalDpiScaleDialog sends to every scaled child: wParam = the new DPI.
+UINT SalDpiChildScaledMessage();
 
 // Pixel lengths a dialog remembers for its layout.
 void SalDpiScaleLengths(int from, int to, std::initializer_list<int*> lengths);

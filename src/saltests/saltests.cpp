@@ -31282,6 +31282,28 @@ static void TestDpiRules536()
             CHECK(dpis[b] < dpis[a] || same);
         }
     }
+    // three scalings (stored in one, started in the second, restored in the third): the stored width stays
+    // for any number of starts; plain conversion drifts (negative control)
+    {
+        BOOL stays = TRUE;
+        for (int w = 0; w <= 2000; w++)
+        {
+            for (int a = 0; a < _countof(dpis); a++)
+            {
+                for (int b = 0; b < _countof(dpis); b++)
+                {
+                    int known = SalDpiKnownBase(SalDpiScaleLength(w, 192, dpis[a]), dpis[a], 192, w);
+                    stays = stays && known == w && SalDpiKnownBase(SalDpiScaleLength(known, 192, dpis[b]), dpis[b], 192, known) == w;
+                }
+            }
+        }
+        CHECK(stays);
+        int plain = 300;
+        for (int i = 0; i < 3; i++)
+            plain = SalDpiScaleLength(SalDpiScaleLength(SalDpiScaleLength(plain, 192, 144), 144, 168), 168, 192);
+        CHECK(plain != 300);
+        CHECK(SalDpiKnownBase(150, 144, 96, 80) == 100); // the user changed it: converted
+    }
     // font heights: the sign (character / cell height) stays, a size never becomes 0 = the default size
     CHECK(SalDpiScaleFontHeight(-12, 96, 144) == -18 && SalDpiScaleFontHeight(16, 96, 192) == 32);
     CHECK(SalDpiScaleFontHeight(-1, 384, 96) == -1 && SalDpiScaleFontHeight(1, 384, 96) == 1 && SalDpiScaleFontHeight(0, 96, 192) == 0);

@@ -917,9 +917,9 @@ BOOL CViewTemplates::CleanName(char* name)
 }
 
 // feature 536: the stored widths are in pixels of SalDpiBase(), the ones in memory of the main window's DPI
-static DWORD ColumnWidthToStore(unsigned width)
+static DWORD ColumnWidthToStore(unsigned width, unsigned known)
 {
-    return (DWORD)SalDpiScaleLength((int)width, GetSystemDPI(), SalDpiBase()) & 0xffff;
+    return (DWORD)SalDpiKnownBase((int)width, GetSystemDPI(), SalDpiBase(), (int)known) & 0xffff;
 }
 
 static unsigned ColumnWidthFromStore(DWORD width)
@@ -934,8 +934,10 @@ void CViewTemplates::ScaleColumns(int from, int to)
         for (int j = 0; j < STANDARD_COLUMNS_COUNT; j++)
         {
             CColumnConfig* column = &Items[i].Columns[j];
-            column->LeftWidth = SalDpiScaleLength(column->LeftWidth, from, to);
-            column->RightWidth = SalDpiScaleLength(column->RightWidth, from, to);
+            column->LeftBase = SalDpiKnownBase(column->LeftWidth, from, SalDpiBase(), column->LeftBase);
+            column->RightBase = SalDpiKnownBase(column->RightWidth, from, SalDpiBase(), column->RightBase);
+            column->LeftWidth = SalDpiScaleLength(column->LeftBase, SalDpiBase(), to);
+            column->RightWidth = SalDpiScaleLength(column->RightBase, SalDpiBase(), to);
         }
     }
 }
@@ -952,7 +954,7 @@ int CViewTemplates::SaveColumns(CColumnConfig* columns, char* buffer)
             *s = ',';
             s++;
         }
-        DWORD data = ColumnWidthToStore(column->LeftWidth) | column->LeftFixedWidth << 16;
+        DWORD data = ColumnWidthToStore(column->LeftWidth, column->LeftBase) | column->LeftFixedWidth << 16;
         s += sprintf(s, "%lx", data);
     }
     *s++ = ',';
@@ -964,7 +966,7 @@ int CViewTemplates::SaveColumns(CColumnConfig* columns, char* buffer)
             *s = ',';
             s++;
         }
-        DWORD data = ColumnWidthToStore(column->RightWidth) | column->RightFixedWidth << 16;
+        DWORD data = ColumnWidthToStore(column->RightWidth, column->RightBase) | column->RightFixedWidth << 16;
         s += sprintf(s, "%lx", data);
     }
     *s = 0;
@@ -980,6 +982,7 @@ void CViewTemplates::LoadColumns(CColumnConfig* columns, char* buffer)
         DWORD data;
         int i = sscanf(p, "%xl", &data);
         columns->LeftWidth = ColumnWidthFromStore(data & 0x0000ffff);
+        columns->LeftBase = columns->RightBase = min(data & 0x0000ffff, (DWORD)2000);
         columns->LeftFixedWidth = (data & 0x00010000) >> 16;
         columns->RightWidth = columns->LeftWidth;
         columns->RightFixedWidth = columns->LeftFixedWidth;
@@ -994,6 +997,7 @@ void CViewTemplates::LoadColumns(CColumnConfig* columns, char* buffer)
         DWORD data;
         int i = sscanf(p, "%xl", &data);
         columns->RightWidth = ColumnWidthFromStore(data & 0x0000ffff);
+        columns->RightBase = min(data & 0x0000ffff, (DWORD)2000);
         columns->RightFixedWidth = (data & 0x00010000) >> 16;
         p = strtok(NULL, ",");
         columns++;

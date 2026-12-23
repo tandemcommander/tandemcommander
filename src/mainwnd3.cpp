@@ -1679,6 +1679,12 @@ void CMainWindow::RebuildForDpi(int dpi)
     CreatePanelFont();
     ColorsChanged(TRUE, FALSE, LeftPanel != NULL && RightPanel != NULL, TRUE); // sets IconSizes
 
+    for (int i = 0; i < 2; i++)
+    {
+        if (panels[i] != NULL)
+            panels[i]->SleepIconCacheThread(); // ColorsChanged woke it; what it uses is replaced below
+    }
+
     Associations.Destroy(); // also its image lists: they are made for one icon size
     Associations.ReadAssociations(FALSE);
 
@@ -1688,6 +1694,14 @@ void CMainWindow::RebuildForDpi(int dpi)
         {
             panels[i]->RefreshSimplePluginIcons();
             panels[i]->CanDrawItems = canDraw[i];
+
+            // The cache is empty: the refresh posted by OnDpiChanged must start the reader, which it does only
+            // for a cache not valid. The reader sleeps till then; a 'reading finished' it posted for the
+            // emptied cache would make it valid again.
+            panels[i]->IconCacheValid = FALSE;
+            MSG msg;
+            while (PeekMessage(&msg, panels[i]->HWindow, WM_USER_ICONREADING_END, WM_USER_ICONREADING_END, PM_REMOVE))
+                ;
         }
     }
 }
@@ -1727,7 +1741,18 @@ void CMainWindow::OnDpiChanged(int dpi, const RECT* place)
     if (dpi != SystemDPI || dpi == from) // the new place brought another DPI (its own message did the work), or nothing changed
         return;
 
-    SetFont();
+    SetFont(); // refreshes the panels of a visible window, and with them the icons (RebuildForDpi)
+    if (!IsWindowVisible(HWindow))
+    {
+        HANDLES(EnterCriticalSection(&TimeCounterSection));
+        int t1 = MyTimeCounter++;
+        int t2 = MyTimeCounter++;
+        HANDLES(LeaveCriticalSection(&TimeCounterSection));
+        PostMessage(LeftPanel->HWindow, WM_USER_REFRESH_DIR, 0, t1);
+        PostMessage(RightPanel->HWindow, WM_USER_REFRESH_DIR, 0, t2);
+    }
+    LeftPanel->OnPanelFontReplaced();
+    RightPanel->OnPanelFontReplaced();
     SetEnvFont(TRUE);
 
     // the heights the bars need now

@@ -30,16 +30,16 @@ no bar, font or icon changes. Gap confirmed at HEAD: `src/manifest.xml` says `dp
 
 | Check | Result |
 |---|---|
-| probe, default theme (`probe/result_after.txt`) | PASS 19, FAIL 0 |
-| probe, dark theme (`probe/result_after_dark.txt`) | PASS 19, FAIL 0 |
+| probe, default theme (`probe/result_after.txt`) | PASS 23, FAIL 0 |
+| probe, dark theme (`probe/result_after_dark.txt`) | PASS 23, FAIL 0 |
 | the same probe on the build before (negative control) | 9 FAIL |
 | 100 %: place of every child window, before / after | 60 lines identical |
 | 424 probe (viewers), main window awareness now 2 | PASS 7, FAIL 0 |
-| saltests | 776730 checks, 0 failed |
+| saltests | 776733 checks, 0 failed |
 | `check_encoding.py --strict` | TOTAL: 0 |
 
-One of 12 pictures of Find at 100 % lacked the text "Files" of the menu bar (first run only; 11 others, all
-later runs included, have it). Not reproduced; taken as a race of the capture.
+One of 12 pictures of Find at 100 % lacked the text "Files" of the menu bar (first run only; the 11 others,
+all later runs included, have it). Not reproduced, cause not known.
 
 ## Findings fixed on the way (severity 5 or less)
 
@@ -51,9 +51,14 @@ later runs included, have it). Not reproduced; taken as a race of the capture.
 - Windows a plug-in opens on its own thread are unchanged: right size, blurry on a monitor whose scaling
   differs from the one at sign-in. Plug-in dialogs on the main thread are per-monitor aware.
 - A change while a dialog is open: the update dialog's and the logo's heading font and a wait window keep
-  the size they were opened with. The configuration dialog on another monitor than the main window uses the
-  main window's toolbar icons; its View page writes open widths back unscaled.
+  the size they were opened with.
 - Custom column widths a plug-in keeps itself are not scaled.
+- The widths of the top toolbar's bands are converted directly between scalings: with three different ones
+  (sign-in, start monitor, restored monitor) a stored band width may move by 1 px per start. Column widths do not.
+- A theme or icon-set change replaces image lists a Find window still paints with until it gets the message:
+  so before this feature too (one set then, one per scaling now).
+- An icon read in progress when the scaling changes may still read the old or new icon size; its result is
+  discarded and the icon read again.
 - 100 % <-> 150 % returns exactly; through a third scaling a place may differ by 1 px (rounding).
 
 ## NOT DRIVEN (owed to a person)
@@ -62,3 +67,24 @@ Real monitors with different scaling, a change in Settings, an RDS reconnect: ca
 standard dialog controls are scaled by Windows only on a real change.
 
 ## Review
+
+### Review 1 (independent agent) - 1 MUST, 3 SHOULD, 5 NOTE; `codex` (static, second opinion) - 7 findings; `agy` not run (quota)
+
+| Finding | Severity | Done |
+|---|---|---|
+| M1 file icons of the panels lost after every change: the emptied cache stayed "valid", the refresh did not read | 6 | `RebuildForDpi` marks the cache not valid and removes the pending "reading finished"; probe rows ICONS144 / ICONS96 |
+| S1 the icon reader awake while associations and simple icons are replaced | 4 | put to sleep again after `ColorsChanged` |
+| S2 the button strip above lists in Configuration not laid out again | 3 | `CToolbarHeader` has a scaling of its own; probe row CONF HEADER |
+| S3 FTP Logs window: place read on the main thread | 3 | `CSalSystemDpiScope` |
+| N1 Views page wrote old widths back | 3 | scaled to the current scaling when stored |
+| N2 open quick rename kept the deleted font | 2 | `OnPanelFontReplaced` |
+| N3 one character mapping for viewers of different sizes | 2 | per window |
+| N4 the missing "Files" text explained without proof | 2 | wording corrected |
+| N5 no probe rows for some windows open during a change | 1 | listed as a person's check |
+| codex 1 image lists replaced under Find by a theme change | - | as before the feature, see Limits |
+| codex 2 user-menu icons destroyed under an open Find menu | 6 | icons retired till the next rebuild; the reload waits for the menu (`UMIconsReloadPending`) |
+| codex 3 pens and brushes shared with other threads destroyed by a change of the scaling | 6 | kept: they do not depend on it |
+| codex 4 `IconSizes` read by a running extraction | 5 | result is discarded, see Limits |
+| codex 5 moving a viewer cleared the selection | 5 | only the layout is made again; probe row VIEW SELECT |
+| codex 6 static array of icon names shared by threads | 5 | `thread_local` |
+| codex 7 column widths drift with three scalings | 4 | the stored width is remembered (`SalDpiKnownBase`, saltests with a control) |

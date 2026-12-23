@@ -582,6 +582,7 @@ protected:
     CToolbarHeader* Header2;
     HWND HListView2;
     CViewTemplates Config;
+    int ConfigDpi; // feature 536: the scaling the widths in Config are for
     BOOL DisableNotification;
     BOOL LabelEdit;
     int SelectIndex;

@@ -3,6 +3,7 @@
 // CommentsTranslationProject: TRANSLATED
 
 #include "precomp.h"
+#include "../../common/saldpisystem.h" // feature 536: a place read for a window of a system-aware thread
 
 const char* LogsSeparator = "\r\n=================\r\n\r\n";
 
@@ -2134,6 +2135,7 @@ void CLogs::SaveLogsDlgPos()
     if (LogsDlg != NULL && LogsDlg->HWindow != NULL)
     {
         Config.LogsDlgPlacement.length = sizeof(WINDOWPLACEMENT);
+        CSalSystemDpiScope systemDpi; // called also on the main thread
         GetWindowPlacement(LogsDlg->HWindow, &Config.LogsDlgPlacement);
     }
     HANDLES(LeaveCriticalSection(&LogCritSect));

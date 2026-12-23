@@ -120,6 +120,17 @@ void SalDpiSetThreadDpi(int dpi)
     ThreadDpi = dpi;
 }
 
+int SalDpiGetThreadDpi()
+{
+    return ThreadDpi;
+}
+
+UINT SalDpiChildScaledMessage()
+{
+    static const UINT message = RegisterWindowMessageW(L"TandemCommanderDpiChildScaled");
+    return message;
+}
+
 int SalDpiBase()
 {
     return BaseDpi > 0 ? BaseDpi : 96;
@@ -301,6 +312,8 @@ void SalDpiScaleDialog(HWND hDlg, int from, int to, CSalDpiFonts* fonts)
                      SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOREDRAW);
         if (_stricmp(className, WC_LISTVIEWA) == 0)
             SalDpiScaleListColumns(child, from, to);
+        if (SalDpiChildScaledMessage() != 0)
+            SendMessage(child, SalDpiChildScaledMessage(), to, 0);
         child = GetWindow(child, GW_HWNDNEXT);
     }
 

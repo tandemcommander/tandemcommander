@@ -2522,8 +2522,11 @@ BOOL InitializeGraphics(BOOL colorsOnly, BOOL dpiOnly)
         else if (!SalDpiRebuildImages())
             return FALSE;
 
-        HBottomTBImageList = ImageList_Create(BOTTOMBAR_CX, BOTTOMBAR_CY, ILC_MASK | ILC_COLORDDB, 12, 0);
-        HHotBottomTBImageList = ImageList_Create(BOTTOMBAR_CX, BOTTOMBAR_CY, ILC_MASK | ILC_COLORDDB, 12, 0);
+        if (!dpiOnly)
+        {
+            HBottomTBImageList = ImageList_Create(BOTTOMBAR_CX, BOTTOMBAR_CY, ILC_MASK | ILC_COLORDDB, 12, 0);
+            HHotBottomTBImageList = ImageList_Create(BOTTOMBAR_CX, BOTTOMBAR_CY, ILC_MASK | ILC_COLORDDB, 12, 0);
+        }
         if (HBottomTBImageList == NULL || HHotBottomTBImageList == NULL)
         {
             TRACE_E("Unable to create image list.");
@@ -2591,6 +2594,13 @@ BOOL InitializeGraphics(BOOL colorsOnly, BOOL dpiOnly)
             hIcon = LoadArchiveIcon(IconSizes[sizeIndex], IconSizes[sizeIndex], IconLRFlags);
             SimpleIconLists[sizeIndex]->ReplaceIcon(symbolsArchive, hIcon);
             HANDLES(DestroyIcon(hIcon));
+        }
+
+        if (dpiOnly) // the rest was kept, see ReleaseGraphics
+        {
+            HANDLES(ReleaseDC(NULL, dc));
+            SalDpiUpdateImagesBkColor();
+            return TRUE;
         }
 
         WORD bits[8] = {0x0055, 0x00aa, 0x0055, 0x00aa,
@@ -2726,8 +2736,26 @@ BOOL InitializeGraphics(BOOL colorsOnly, BOOL dpiOnly)
 
 // ****************************************************************************
 
-void ReleaseGraphics(BOOL colorsOnly, BOOL rebuild)
+// feature 536: a change of the scaling comes while a menu may be open (also in a Find window, which shows the
+// user menu): its items hold the handles of these icons. They live until the next rebuild.
+static HICON RetiredIcons[2 + HOT_PATH_ICON_COUNT] = {0};
+static int RetiredIconsCount = 0;
+
+static void ReleaseMenuIcon(HICON icon, BOOL retire)
 {
+    if (retire && RetiredIconsCount < _countof(RetiredIcons))
+        RetiredIcons[RetiredIconsCount++] = icon;
+    else
+        HANDLES(DestroyIcon(icon));
+}
+
+void ReleaseGraphics(BOOL colorsOnly, BOOL rebuild, BOOL dpiOnly)
+{
+    if (!colorsOnly)
+    {
+        while (RetiredIconsCount > 0)
+            HANDLES(DestroyIcon(RetiredIcons[--RetiredIconsCount]));
+    }
     if (!colorsOnly)
     {
         int i;
@@ -2752,7 +2780,7 @@ void ReleaseGraphics(BOOL colorsOnly, BOOL rebuild)
 
         if (HGroupIcon != NULL)
         {
-            HANDLES(DestroyIcon(HGroupIcon));
+            ReleaseMenuIcon(HGroupIcon, dpiOnly);
             HGroupIcon = NULL;
         }
 
@@ -2761,14 +2789,38 @@ void ReleaseGraphics(BOOL colorsOnly, BOOL rebuild)
         for (int hpi = 0; hpi < HOT_PATH_ICON_COUNT; hpi++)
         {
             if (HHotPathIcons[hpi] != NULL && HHotPathIcons[hpi] != HFavoritIcon)
-                HANDLES(DestroyIcon(HHotPathIcons[hpi]));
+                ReleaseMenuIcon(HHotPathIcons[hpi], dpiOnly);
             HHotPathIcons[hpi] = NULL;
         }
 
         if (HFavoritIcon != NULL)
         {
-            HANDLES(DestroyIcon(HFavoritIcon));
+            ReleaseMenuIcon(HFavoritIcon, dpiOnly);
             HFavoritIcon = NULL;
+        }
+
+        if (dpiOnly)
+        {
+            // the rest does not depend on the scaling and Find, viewer and menu threads draw with it
+            for (i = 0; i < ICONSIZE_COUNT; i++)
+            {
+                if (SimpleIconLists[i] != NULL)
+                {
+                    delete SimpleIconLists[i];
+                    SimpleIconLists[i] = NULL;
+                }
+            }
+            if (ThrobberFrames != NULL)
+            {
+                delete ThrobberFrames;
+                ThrobberFrames = NULL;
+            }
+            if (LockFrames != NULL)
+            {
+                delete LockFrames;
+                LockFrames = NULL;
+            }
+            return;
         }
 
         if (HZoomBitmap != NULL)
@@ -3196,7 +3248,7 @@ void ColorsChanged(BOOL refresh, BOOL colorsOnly, BOOL reloadUMIcons, BOOL dpiOn
     CALL_STACK_MESSAGE2("ColorsChanged(%d)", refresh);
     // POZOR! fonts musi byt FALSE, aby nedoslo k zmene handlu fontu, o ktere
     // se museji dozvedet toolbary, ktere jej pouzivaji
-    ReleaseGraphics(colorsOnly, TRUE);
+    ReleaseGraphics(colorsOnly, TRUE, dpiOnly);
     InitializeGraphics(colorsOnly, dpiOnly);
     ItemBitmap.ReCreateForScreenDC();
     // feature 049 (G4): the theme-engine contract mandates the CURRENT

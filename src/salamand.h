@@ -17,7 +17,7 @@
 //
 
 BOOL InitializeGraphics(BOOL colorsOnly, BOOL dpiOnly = FALSE); // feature 536: 'dpiOnly' see ColorsChanged
-void ReleaseGraphics(BOOL colorsOnly, BOOL rebuild = FALSE);    // 'rebuild' = InitializeGraphics follows
+void ReleaseGraphics(BOOL colorsOnly, BOOL rebuild = FALSE, BOOL dpiOnly = FALSE); // 'rebuild' = InitializeGraphics follows
 
 // initialization of objects that do not change with color or resolution changes
 BOOL InitializeConstGraphics();
@@ -379,6 +379,9 @@ struct CColumnConfig
     unsigned RightWidth : 16;
     unsigned LeftFixedWidth : 1;
     unsigned RightFixedWidth : 1;
+    // feature 536: the widths above in pixels of SalDpiBase(), as they are stored (SalDpiKnownBase)
+    unsigned LeftBase : 16;
+    unsigned RightBase : 16;
 };
 
 struct CViewTemplate

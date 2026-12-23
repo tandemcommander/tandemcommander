@@ -84,6 +84,7 @@ public:
     // behem provadeni teto sekce updatit (hlavne jde o otevreni user menu)
     void BeginUserMenuIconsInUse();
     void EndUserMenuIconsInUse();
+    BOOL AreUserMenuIconsInUse();
 
     // pokud se nacetly ikony pro jiz neaktualni user menu, vraci FALSE, jinak:
     // pokud jsou ikony prave v otevrenem menu (viz UserMenuIconsInUse), vraci FALSE;

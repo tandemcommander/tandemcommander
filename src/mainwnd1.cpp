@@ -465,6 +465,7 @@ CMainWindow::CMainWindow() : ChangeNotifArray(3, 5)
     CmdShow = SW_SHOWNORMAL;
     IdleStatesChanged = TRUE;
     PluginsStatesChanged = FALSE;
+    UMIconsReloadPending = FALSE;
     CaptionIsActive = FALSE;
     SHChangeNotifyRegisterID = 0;
     IgnoreWM_SETTINGCHANGE = FALSE;
@@ -3336,6 +3337,14 @@ void CMainWindow::OnEnterIdle()
         PluginsStatesChanged = FALSE;
     }
 
+    if (!SalamanderBusy && UMIconsReloadPending && !UserMenuIconBkgndReader.AreUserMenuIconsInUse())
+    {
+        UMIconsReloadPending = FALSE;
+        ReloadUserMenuIcons();
+        if (UMToolBar != NULL && UMToolBar->HWindow != NULL)
+            UMToolBar->CreateButtons();
+    }
+
     // make sure the bottom toolbar reflects the current state (if it doesn't already)
     UpdateBottomToolBar();
 
@@ -3344,6 +3353,14 @@ void CMainWindow::OnEnterIdle()
         LeftPanel->RefreshVisibleItemsArray();
     if (RightPanel != NULL)
         RightPanel->RefreshVisibleItemsArray();
+}
+
+void CMainWindow::ReloadUserMenuIcons()
+{
+    CUserMenuIconDataArr* bkgndReaderData = new CUserMenuIconDataArr();
+    for (int i = 0; i < UserMenuItems->Count; i++)
+        UserMenuItems->At(i)->GetIconHandle(bkgndReaderData, FALSE);
+    UserMenuIconBkgndReader.StartBkgndReadingIcons(bkgndReaderData); // NOTE: releases 'bkgndReaderData'
 }
 
 void CMainWindow::OnColorsChanged(BOOL reloadUMIcons)
@@ -3384,14 +3401,20 @@ void CMainWindow::OnColorsChanged(BOOL reloadUMIcons)
         UMToolBar->OnColorsChanged(); // new CacheBitmap
         if (reloadUMIcons)
         {
-            CUserMenuIconDataArr* bkgndReaderData = new CUserMenuIconDataArr();
-            // Theoretically, the user menu might be open in Find and WM_COLORCHANGE could arrive,
-            // which would trash the icons under its feet. In practice, this should not happen, so we'll ignore it.
-            // If solved later: also handle the case where the configuration dialog is open and colors change;
-            // after closing the dialog with OK (new user menu version) the icons must be reloaded
-            for (int i = 0; i < UserMenuItems->Count; i++)
-                UserMenuItems->At(i)->GetIconHandle(bkgndReaderData, FALSE);
-            UserMenuIconBkgndReader.StartBkgndReadingIcons(bkgndReaderData); // NOTE: releases 'bkgndReaderData'
+            // The user menu may be open in Find (or the configuration, which works with a copy): its items hold
+            // these icons. Feature 536: they are then replaced when the program is idle (OnEnterIdle); till
+            // then the old ones are drawn in the new size.
+            UMIconsReloadPending = UserMenuIconBkgndReader.AreUserMenuIconsInUse();
+            if (!UMIconsReloadPending)
+                ReloadUserMenuIcons();
+            else
+            {
+                for (int i = 0; i < UserMenuItems->Count; i++)
+                {
+                    if (UserMenuItems->At(i)->Type == umitSubmenuBegin)
+                        UserMenuItems->At(i)->UMIcon = HGroupIcon; // the shared icon was made again
+                }
+            }
         }
         UMToolBar->CreateButtons(); // group icon handle changed
     }

@@ -189,9 +189,6 @@ BOOL ViewerMenuHandleMessage(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam,
 }
 
 CRITICAL_SECTION ViewerFontMeasureCS;
-BOOL ViewerFontMeasured = FALSE;
-BOOL ViewerFontNeedsMapping = FALSE;
-char ViewerFontMapping[256];
 
 void GetDefaultViewerLogFont(LOGFONT* lf)
 {
@@ -878,12 +875,8 @@ void PrintHexOffset(char* s, unsigned __int64 offset, int mode)
     TRACE_E("Unexpected situation in PrintHexOffset().");
 }
 
-void MyTextOut(HDC hdc, int nXStart, int nYStart, LPCTSTR lpString, int cbString)
+void CViewerWindow::MyTextOut(HDC hdc, int nXStart, int nYStart, LPCTSTR lpString, int cbString)
 {
-#ifdef _DEBUG
-    if (!ViewerFontMeasured)
-        TRACE_E("MyTextOut(): ViewerFontMeasured is FALSE!");
-#endif // _DEBUG
     if (ViewerFontNeedsMapping)
     {
         const char* s = lpString;
@@ -1817,16 +1810,9 @@ void CViewerWindow::SetViewerFont()
         if (Bitmap.HBmp != NULL)
             Bitmap.ReCreateForScreenDC(Width, CharHeight);
 
-        HANDLES(EnterCriticalSection(&ViewerFontMeasureCS));
-
         // Vista: the fixedsys font contains characters that do not have the expected width (even though it is a fixed-width font), therefore
         // we measure individual characters and map those with an incorrect width to a replacement character with the correct width
-        if (!WindowsXP64AndLater && !ViewerFontMeasured) // before XP64 and Vista we did not run into this mess, so we will not even test it (on XP, W2K, NT4, etc.)
-        {
-            ViewerFontMeasured = TRUE;
-            ViewerFontNeedsMapping = FALSE;
-        }
-        if (!ViewerFontMeasured)
+        // (feature 536: per window - windows differ in the size of the font)
         {
             HFONT oldFont = (HFONT)SelectObject(Bitmap.HMemDC, ViewerFont);
             int oldMode = SetBkMode(Bitmap.HMemDC, TRANSPARENT);
@@ -1867,10 +1853,6 @@ void CViewerWindow::SetViewerFont()
 
             SetBkMode(Bitmap.HMemDC, oldMode);
             SelectObject(Bitmap.HMemDC, oldFont);
-
-            ViewerFontMeasured = TRUE;
         }
-
-        HANDLES(LeaveCriticalSection(&ViewerFontMeasureCS));
     }
 }

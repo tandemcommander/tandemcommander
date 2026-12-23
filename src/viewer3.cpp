@@ -990,11 +990,21 @@ CViewerWindow::WindowProcBody(UINT uMsg, WPARAM wParam, LPARAM lParam)
     {
         SalDpiSetThreadDpi(HIWORD(wParam));
         SetViewerFont();
+        // the characters have another size also when the window's size stays: an unknown height makes
+        // WM_SIZE lay out the text again; the selection and the place in the file stay
+        Height = -1;
         const RECT* place = (const RECT*)lParam;
         SetWindowPos(HWindow, NULL, place->left, place->top, place->right - place->left,
                      place->bottom - place->top, SWP_NOZORDER | SWP_NOACTIVATE);
+        if (Height == -1)
+        {
+            RECT r;
+            GetClientRect(HWindow, &r);
+            SendMessage(HWindow, WM_SIZE, SIZE_RESTORED, MAKELPARAM(r.right, r.bottom));
+            if (Height == -1)
+                Height = r.bottom; // a hidden window ignores WM_SIZE
+        }
         InvalidateRect(HWindow, NULL, TRUE);
-        ConfigHasChanged(); // the characters have another size also when the window's size stayed
         return 0;
     }
 
