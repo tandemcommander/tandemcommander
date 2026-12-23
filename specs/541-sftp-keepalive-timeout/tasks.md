@@ -24,7 +24,7 @@
 ## Phase 4: Record and checks
 
 - [X] T007 Record the patch in src/common/dep/libssh2/readme.txt (FR-008)
-- [ ] T008 Run the whole regression, run_hostile_open, run_keyauth, build_and_run, a randomized correct server written for this feature (that of 538 was not kept), the encoding guard, build.cmd and GUI probe 133; record them in specs/541-sftp-keepalive-timeout/fix-log.md (FR-007)
+- [X] T008 Run the whole regression, run_hostile_open, run_keyauth, build_and_run, a randomized correct server written for this feature (that of 538 was not kept), the encoding guard, build.cmd and GUI probe 133; record them in specs/541-sftp-keepalive-timeout/fix-log.md (FR-007)
 
 ## Dependencies
 

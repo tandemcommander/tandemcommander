@@ -22,6 +22,9 @@ New rows of `run_hostile_packets.cmd` (keepalive 2 s, time-out 4 s) against the 
   dead operations end after 4.0 s with 0 to 16 ms of processor time.
 - `run_hostile_open.cmd` 8 of 8, `run_keyauth.cmd` 7 of 7, `build_and_run.cmd` 280 of 280.
 - `probe/random541.py`, a correct server with random habits: 90 of 90 (unchanged library 32 of 45).
+- GUI probe 133 (`probe/regress_133.txt`): PASS 72, FAIL 4 - `P1`, `P5`, `P5M` and `QRLONG`, the same four that fail without
+  this feature (record of 538); registry restored and identical.
+- A real OpenSSH server (`openssh538.py --mb 6` of 538): 48 of 48 legs in 24 s. Encoding guard 0 findings, `build.cmd` succeeded.
 
 ## Decisions and traps
 
@@ -41,3 +44,5 @@ New rows of `run_hostile_packets.cmd` (keepalive 2 s, time-out 4 s) against the 
 - The processor time is now checked in every row; four rows of 538 were busy loops in the unchanged library.
 
 ## Review
+
+- Second opinions: `agy` was at its quota and `codex` answered without reviewing anything; neither changed a file.
