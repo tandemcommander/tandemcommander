@@ -1,16 +1,16 @@
 ---
 title: SFTP: libssh2 security fixes after 1.11.1; a hostile server crashes or over-reads
 type: bug
-status: open
+status: in-progress
 severity: 8
 area: sftp
 source: measure:532
 who: agent
 created: 2026-12-22
 updated: 2026-12-23
-verified: -
+verified: 2026-12-23 4d013390c
 effort: L
-feature: -
+feature: 538
 related: [sftp-link-length-of-the-reply-is-not-checked, sftp-open-handles-of-lost-connection-leak]
 depends-on: []
 reason: -
@@ -92,3 +92,5 @@ Merged from `sftp-link-length-of-the-reply-is-not-checked` (SFTP: a hostile serv
 - 2026-12-23 — merge note
 - 2026-12-23 — moved to Next position 1
 - 2026-12-23 — maintainer decisions of the batch of 2026-12-23
+- 2026-12-23 — verified at 4d013390c: reproduced at 4d013390c with a raw hostile SSH server and a page-guarded client: 41 of 132 rows fail, among them crashes on huge and short packet lengths and on a false link length
+- 2026-12-23 — run started, feature 538
