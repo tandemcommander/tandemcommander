@@ -280,7 +280,8 @@ Local patches (re-apply when updating; marked "Tandem Commander local patch"):
       * keepalive.c, session.c, libssh2_priv.h: the keepalive message is kept in
         the session, not on the stack, and _libssh2_transport_send() finishes a
         partly sent one before the caller's packet;
-        _libssh2_wait_socket() keeps the caller's direction across it. 1.11.1
+        _libssh2_wait_socket() finishes it as well and lets the caller try again
+        when a message that went out cleared its direction. 1.11.1
         and upstream stop an upload there until the time-out.
       * kex.c: the host key of the previous key exchange is released on a
         rekey (105 bytes leaked by each one).
@@ -311,7 +312,7 @@ Local patches (re-apply when updating; marked "Tandem Commander local patch"):
     (59329f34) corrects only the documentation of the keyboard-interactive
     answers; the plugin's answers come from the heap its allocator frees.
     Verified by src\plugins\sftp\test\run_hostile_packets.cmd (a hostile SSH
-    server; the tree before this feature fails 75 of its 197 rows).
+    server; the tree before this feature fails 75 of its 198 rows).
 
 How to update:
   1. Download the release archive libssh2-<ver>.tar.gz from https://libssh2.org

@@ -609,13 +609,28 @@ int _libssh2_wait_socket(LIBSSH2_SESSION *session, time_t start_time)
        being stored as error when a blocking function has returned */
     session->err_code = LIBSSH2_ERROR_NONE;
 
-    /* a keepalive message that went out clears the direction the caller is
-       waiting for */
     dir = session->socket_block_directions & LIBSSH2_SESSION_BLOCK_OUTBOUND;
+
+    /* a keepalive message that was sent only partly: a caller that waits for
+       an answer sends nothing itself and would find the socket writable for
+       ever */
+    if(session->packet.olen &&
+       session->packet.odata == session->keepalive_data) {
+        rc = _libssh2_transport_send(session, session->keepalive_data,
+                                     session->packet.olen, NULL, 0);
+        if(rc && rc != LIBSSH2_ERROR_EAGAIN)
+            return rc;
+    }
+
     rc = libssh2_keepalive_send(session, &seconds_to_next);
     if(rc)
         return rc;
-    session->socket_block_directions |= dir;
+
+    /* a message that went out clears the direction; only the caller knows
+       whether it still has something to send, so it tries again */
+    if(dir &&
+       !(session->socket_block_directions & LIBSSH2_SESSION_BLOCK_OUTBOUND))
+        return 0;
 
     ms_to_next = seconds_to_next * 1000;
 

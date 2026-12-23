@@ -24,7 +24,7 @@ Backlog item `sftp-libssh2-security-fixes-made-after-1-11-1`. Measured from comm
 
 - 90 of the 531 later commits that touch a compiled file are ported (list in the vendored `readme.txt`, the verdict on
   each one in `research.md`).
-- `run_hostile_packets.cmd`: **153 of 153**, since review 1 **165 of 165**, since review 2 **180 of 180**, since review 3 **187 of 187**, since review 4 **197 of 197**. `run_hostile_open.cmd` 8 of 8, `run_keyauth.cmd` 7 of 7.
+- `run_hostile_packets.cmd`: **153 of 153**, since review 1 **165 of 165**, since review 2 **180 of 180**, since review 3 **187 of 187**, since review 4 **197 of 197**, since review 5 **198 of 198**. `run_hostile_open.cmd` 8 of 8, `run_keyauth.cmd` 7 of 7.
 
 ## Method and traps
 
@@ -120,6 +120,25 @@ neither gave a finding.
 - NOTE, severity 3, in 1.11.1 too: with keepalive on, a server silent longer than the keepalive interval ends the call with -9 -
   Inbox item `sftp-keepalive-interval-shortens-the-operation-time-out`.
 - The randomized server on the final code: **354 of 354** in the four modes. 197 rows: all pass; unpatched 1.11.1 passes 122.
+
+### Round 5 (narrow, the commit of round 4; one MUST, one SHOULD, three NOTE)
+
+- **MUST, severity 7, brought in by round 4**: `_libssh2_wait_socket()` gave the caller its "wants to write" direction back after
+  every keepalive. A caller that has sent everything and only waits for the answer kept a direction that nobody clears: the
+  socket is always writable, so the wait never ended and took a whole processor, when the keepalive interval is not longer than
+  the time-out and the server is silent. Now the wait finishes a pending keepalive itself and, when the direction was cleared,
+  lets the caller try again - only the caller knows whether it has something left to send. On real sockets it came back in
+  1 of 72 tries; the row `mkdir-keepalive-silent` refuses the message once in the client's own send function and so meets it
+  every time: the tree of round 4 fails it, 1.11.1, the tree of round 3 and the fixed tree pass.
+- **SHOULD, severity 4**: the same cause made an upload with a used-up window and a pending keepalive spin until the window came
+  back (about a million waits, now under a hundred in the reviewer's copy with the same fix).
+- NOTE, severity 3: of the rows added in round 4 only `upload-small-window-rekey*` and `upload-reset-global-request` fail every
+  time on the tree before it; `*-keepalive*` and `upload-silent-*` depend on timing. They stay as rows of a correct transfer.
+- NOTE, severity 3 and 2, both out of the plug-in's reach (it does not use a session after a failed write): a partly sent write
+  given up by its caller reports its own length to a next caller with a shorter buffer; a send after a hard send error could
+  put a packet into the middle of the lost one, which the server refuses.
+- GUI probe 133 on the build of round 4: 71 PASS, 5 FAIL - the four known rows and `UPFAIL`, in which not even the Copy box of
+  the program opened (the machine was under the reviewer's load). Repeated alone: 6 of 6 PASS.
 
 ## Real OpenSSH with a very frequent key renewal (asked for by the maintainer, 2026-12-23)
 

@@ -1,20 +1,20 @@
 50 MB, RekeyLimit 1M 10s, OpenSSH_9.6p1 Ubuntu-3ubuntu13.18, OpenSSL 3.0.13 30 Jan 2024
-PASS  vendored password  upload   chacha20-poly1305, default key exchange; 46 key renewals
+PASS  vendored password  upload   chacha20-poly1305, default key exchange; 45 key renewals
 PASS  vendored password  download chacha20-poly1305, default key exchange; 61 key renewals
-PASS  vendored ec key    upload   chacha20-poly1305, default key exchange; 46 key renewals
+PASS  vendored ec key    upload   chacha20-poly1305, default key exchange; 45 key renewals
 PASS  vendored ec key    download chacha20-poly1305, default key exchange; 61 key renewals
-PASS  vendored rsa key   upload   chacha20-poly1305, default key exchange; 45 key renewals
+PASS  vendored rsa key   upload   chacha20-poly1305, default key exchange; 46 key renewals
 PASS  vendored rsa key   download chacha20-poly1305, default key exchange; 61 key renewals
 PASS  vendored password  upload   aes256-ctr, default key exchange; 46 key renewals
 PASS  vendored password  download aes256-ctr, default key exchange; 91 key renewals
 PASS  vendored ec key    upload   aes256-ctr, default key exchange; 46 key renewals
-PASS  vendored ec key    download aes256-ctr, default key exchange; 90 key renewals
+PASS  vendored ec key    download aes256-ctr, default key exchange; 91 key renewals
 PASS  vendored rsa key   upload   aes256-ctr, default key exchange; 46 key renewals
-PASS  vendored rsa key   download aes256-ctr, default key exchange; 90 key renewals
+PASS  vendored rsa key   download aes256-ctr, default key exchange; 91 key renewals
 PASS  vendored password  upload   aes192-ctr, default key exchange; 46 key renewals
 PASS  vendored password  download aes192-ctr, default key exchange; 91 key renewals
 PASS  vendored ec key    upload   aes192-ctr, default key exchange; 46 key renewals
-PASS  vendored ec key    download aes192-ctr, default key exchange; 91 key renewals
+PASS  vendored ec key    download aes192-ctr, default key exchange; 90 key renewals
 PASS  vendored rsa key   upload   aes192-ctr, default key exchange; 46 key renewals
 PASS  vendored rsa key   download aes192-ctr, default key exchange; 90 key renewals
 PASS  vendored password  upload   aes128-ctr, default key exchange; 46 key renewals
@@ -23,7 +23,7 @@ PASS  vendored ec key    upload   aes128-ctr, default key exchange; 46 key renew
 PASS  vendored ec key    download aes128-ctr, default key exchange; 91 key renewals
 PASS  vendored rsa key   upload   aes128-ctr, default key exchange; 46 key renewals
 PASS  vendored rsa key   download aes128-ctr, default key exchange; 91 key renewals
-PASS  vendored password  upload   chacha20-poly1305, diffie-hellman-group14-sha256; 45 key renewals
+PASS  vendored password  upload   chacha20-poly1305, diffie-hellman-group14-sha256; 46 key renewals
 PASS  vendored password  download chacha20-poly1305, diffie-hellman-group14-sha256; 61 key renewals
 PASS  vendored ec key    upload   chacha20-poly1305, diffie-hellman-group14-sha256; 46 key renewals
 PASS  vendored ec key    download chacha20-poly1305, diffie-hellman-group14-sha256; 61 key renewals
@@ -34,7 +34,7 @@ PASS  vendored password  download aes256-ctr, diffie-hellman-group-exchange-sha2
 PASS  vendored ec key    upload   aes256-ctr, diffie-hellman-group-exchange-sha256; 46 key renewals
 PASS  vendored ec key    download aes256-ctr, diffie-hellman-group-exchange-sha256; 91 key renewals
 PASS  vendored rsa key   upload   aes256-ctr, diffie-hellman-group-exchange-sha256; 46 key renewals
-PASS  vendored rsa key   download aes256-ctr, diffie-hellman-group-exchange-sha256; 90 key renewals
+PASS  vendored rsa key   download aes256-ctr, diffie-hellman-group-exchange-sha256; 92 key renewals
 PASS  vendored password  upload   chacha20-poly1305, diffie-hellman-group16-sha512; 46 key renewals
 PASS  vendored password  download chacha20-poly1305, diffie-hellman-group16-sha512; 61 key renewals
 PASS  vendored ec key    upload   chacha20-poly1305, diffie-hellman-group16-sha512; 46 key renewals
@@ -46,5 +46,5 @@ PASS  vendored password  download aes256-ctr, ecdh-sha2-nistp521; 90 key renewal
 PASS  vendored ec key    upload   aes256-ctr, ecdh-sha2-nistp521; 46 key renewals
 PASS  vendored ec key    download aes256-ctr, ecdh-sha2-nistp521; 91 key renewals
 PASS  vendored rsa key   upload   aes256-ctr, ecdh-sha2-nistp521; 46 key renewals
-PASS  vendored rsa key   download aes256-ctr, ecdh-sha2-nistp521; 90 key renewals
+PASS  vendored rsa key   download aes256-ctr, ecdh-sha2-nistp521; 91 key renewals
 TOTAL vendored: 48 of 48 legs passed
