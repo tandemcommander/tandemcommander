@@ -8,7 +8,7 @@ source: review:526
 who: agent
 created: 2026-12-22
 updated: 2026-12-23
-verified: -
+verified: 2026-12-23 6ba1117ac
 effort: M
 feature: -
 related: []
@@ -50,3 +50,4 @@ checked in the code; present before 526.
 - 2026-12-22 — created (source review:526)
 - 2026-12-23 — moved to Next position 2
 - 2026-12-23 — maintainer decisions of the batch of 2026-12-23
+- 2026-12-23 — verified at 6ba1117ac: reproduced on the Release build of 6ba1117ac in Windows Sandbox: the streams are gone without a question
