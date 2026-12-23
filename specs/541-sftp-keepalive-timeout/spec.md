@@ -29,6 +29,7 @@ Without keepalive the same upload ends on time, but takes a whole processor core
 - Q: What counts as moved data? → A: bytes of the SFTP channel's data, sent or received, also of a message that is still incomplete. Keepalive messages and their answers, ignored messages, warnings and key exchanges do not count (autonomous run: item, "it always does")
 - Q: Does a pass without the answer still use a whole processor core until the time-out? → A: no; the item describes it as part of the fault (autonomous run: item)
 - Q: The library has a limit of its own of 60 s for some answers. Does it stay when the user sets a longer time-out? → A: no, only the operation time-out ends a wait; without an operation time-out the limit stays (autonomous run: item)
+- Q: Is *Cancel* asked during a single wait as well? → A: no, it is asked between two buffers as today; the time-out now bounds the wait for a dead server (autonomous run: conservative)
 - Q: Do the two settings, their defaults or the messages change? → A: no (autonomous run: conservative)
 
 ## User Scenarios & Testing *(mandatory)*
