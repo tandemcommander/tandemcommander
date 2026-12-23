@@ -94,7 +94,7 @@ The maintainer gets a decision with the exact list of what is already public, wh
 
 - **SC-001**: 0 agent-made captures in the tree show the real screen or the private names found by the review.
 - **SC-002**: A test window that paints nothing gives exactly 1 colour in its client area through every way of the helper (before: about 59,800).
-- **SC-003**: 0 scripts read the screen or a window surface outside the helper, except recorded font measurements that copy no pixels.
+- **SC-003**: 0 scripts read the screen or a window surface outside the helper, except recorded calls that copy no picture (font measurements, single marker pixels the probe itself set).
 - **SC-004**: A script added with a forbidden call is refused by the build in every tried form.
 - **SC-005**: The decision item lists 100 % of the published leaking pictures found.
 

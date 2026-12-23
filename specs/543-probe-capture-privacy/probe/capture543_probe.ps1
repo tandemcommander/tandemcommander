@@ -1,0 +1,108 @@
+# Feature 543: the shared capture helper (tools/probe_capture.ps1) on windows that paint all, some or nothing.
+# NUMBERS ONLY: no picture is written to disk (one of our own painted form is, to %TEMP%, and deleted).
+# The windows belong to a second process, as in a real probe. Run it with tools\run_on_hidden_desktop.ps1:
+#   powershell -File tools\run_on_hidden_desktop.ps1 -Log specs\543-probe-capture-privacy\probe\result_after.txt `
+#     -CommandLine "powershell -NoProfile -ExecutionPolicy Bypass -File specs\543-probe-capture-privacy\probe\capture543_probe.ps1"
+param([switch]$Child)
+$ErrorActionPreference = 'Stop'
+if ($Child) {
+    Add-Type -ReferencedAssemblies System.Drawing, System.Windows.Forms -TypeDefinition @'
+using System; using System.Drawing; using System.Runtime.InteropServices; using System.Windows.Forms;
+public class TestForm543 : Form {
+  public bool PaintIt; public bool Hang; public int Paints;
+  protected override void OnPaintBackground(PaintEventArgs e) { if (PaintIt) e.Graphics.Clear(Color.FromArgb(10, 200, 30)); }
+  protected override void OnPaint(PaintEventArgs e) { Paints++; }
+  protected override void WndProc(ref Message m) {
+    if (m.Msg == 0x8001) { BringToFront(); Size = new Size(m.WParam.ToInt32(), m.LParam.ToInt32()); return; }
+    if (m.Msg == 0x8002) { System.Threading.Thread.Sleep(m.WParam.ToInt32()); return; }
+    if (m.Msg == 0x8003) { m.Result = (IntPtr)Paints; return; }
+    base.WndProc(ref m); }
+  public static void Run() {
+    SetProcessDPIAware();
+    var first = new Form(); first.Text = "tc543 hidden"; first.Show(); // takes the "hidden" of the process start
+    string[] names = { "painted", "unpainted", "borderless", "menu", "child", "hung" };
+    for (int i = 0; i < names.Length; i++) {
+      var f = new TestForm543(); f.Text = "tc543 " + names[i]; f.StartPosition = FormStartPosition.Manual; f.Bounds = new Rectangle(150 + 40 * i, 120 + 30 * i, 700, 450);
+      f.PaintIt = names[i] == "painted"; if (names[i] == "borderless") f.FormBorderStyle = FormBorderStyle.None;
+      if (names[i] == "menu") { f.Menu = new MainMenu(new[] { new MenuItem("File"), new MenuItem("Edit") }); }
+      if (names[i] == "child") { var p = new Panel(); p.Bounds = new Rectangle(50, 40, 200, 100); p.BackColor = Color.FromArgb(200, 10, 30); f.Controls.Add(p); }
+      f.Show(); }
+    Application.Run(); }
+  [DllImport("user32.dll")] static extern bool SetProcessDPIAware();
+}
+'@
+    [TestForm543]::Run(); exit 0
+}
+. (Join-Path $PSScriptRoot '..\..\..\tools\probe_capture.ps1')
+Add-Type -ReferencedAssemblies System.Drawing -TypeDefinition @'
+using System; using System.Collections.Generic; using System.Drawing; using System.Drawing.Imaging; using System.Runtime.InteropServices;
+public static class T543 {
+  [StructLayout(LayoutKind.Sequential)] public struct R { public int l, t, r, b; } [StructLayout(LayoutKind.Sequential)] public struct P { public int x, y; }
+  [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindowW(IntPtr c, string t);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindowExW(IntPtr p, IntPtr a, IntPtr c, IntPtr t);
+  [DllImport("user32.dll")] public static extern IntPtr SendMessageW(IntPtr h, uint m, IntPtr w, IntPtr l);
+  [DllImport("user32.dll")] public static extern bool PostMessageW(IntPtr h, uint m, IntPtr w, IntPtr l);
+  [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out R r); [DllImport("user32.dll")] static extern bool GetClientRect(IntPtr h, out R r);
+  [DllImport("user32.dll")] static extern bool ClientToScreen(IntPtr h, ref P p);
+  [DllImport("user32.dll")] static extern IntPtr GetWindowDC(IntPtr h); [DllImport("user32.dll")] static extern int ReleaseDC(IntPtr h, IntPtr d); // probe-capture: control, counted only
+  [DllImport("user32.dll")] static extern bool PrintWindow(IntPtr h, IntPtr d, uint f);                                                           // probe-capture: control, counted only
+  [DllImport("gdi32.dll")] static extern bool BitBlt(IntPtr d, int x, int y, int w, int h, IntPtr s, int a, int b, uint r);
+  public static Bitmap Raw(IntPtr h, bool print) { R r; GetWindowRect(h, out r); var b = new Bitmap(r.r - r.l, r.b - r.t, PixelFormat.Format32bppRgb);
+    using (var g = Graphics.FromImage(b)) { IntPtr d = g.GetHdc(); if (print) PrintWindow(h, d, 2); else { IntPtr s = GetWindowDC(h); BitBlt(d, 0, 0, b.Width, b.Height, s, 0, 0, 0xCC0020); ReleaseDC(h, s); } g.ReleaseHdc(d); } return b; } // probe-capture: control, counted only
+  // colours in: the frame, the client area; share of the client area in the form's own green
+  public static int[] Count(IntPtr h, Bitmap b) { R w, c; P o = new P(); GetWindowRect(h, out w); GetClientRect(h, out c); ClientToScreen(h, ref o); int x0 = o.x - w.l, y0 = o.y - w.t;
+    var fr = new HashSet<int>(); var cl = new HashSet<int>(); long own = 0, n = 0;
+    var d = b.LockBits(new Rectangle(0, 0, b.Width, b.Height), ImageLockMode.ReadOnly, PixelFormat.Format32bppRgb); var row = new int[b.Width];
+    for (int y = 0; y < b.Height; y++) { Marshal.Copy(IntPtr.Add(d.Scan0, y * d.Stride), row, 0, b.Width);
+      for (int x = 0; x < b.Width; x++) { int p = row[x] & 0xFFFFFF; if (x >= x0 && x < x0 + c.r && y >= y0 && y < y0 + c.b) { cl.Add(p); n++; if (p == 0x0AC81E) own++; } else fr.Add(p); } }
+    b.UnlockBits(d); return new[] { fr.Count, cl.Count, (int)(own * 100 / Math.Max(1, n)) }; }
+}
+'@
+[void][T543]::SetProcessDPIAware()
+$script:fail = 0
+function Row([string]$name, [bool]$ok, [string]$text) { if (-not $ok) { $script:fail++ }; '{0} {1,-34} {2}' -f $(if ($ok) { 'PASS' } else { 'FAIL' }), $name, $text }
+function Stat($h, $b) { if ($null -eq $b) { return , @(-1, -1, -1) }; $s = [T543]::Count($h, $b); $b.Dispose(); , $s }
+$p = Start-Process powershell -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$PSCommandPath`"", '-Child' -PassThru -WindowStyle Hidden
+try {
+    $w = @{}
+    foreach ($n in 'painted', 'unpainted', 'borderless', 'menu', 'child', 'hung') {
+        for ($i = 0; $i -lt 150; $i++) { $w[$n] = [T543]::FindWindowW([IntPtr]::Zero, "tc543 $n"); if ($w[$n] -ne [IntPtr]::Zero) { break }; Start-Sleep -Milliseconds 100 }
+        if ($w[$n] -eq [IntPtr]::Zero) { throw "no window $n" }
+    }
+    Start-Sleep -Milliseconds 500
+    # controls: without the helper the screen shows (needs a many-coloured screen; a black one gives no control)
+    $c = Stat $w.unpainted ([T543]::Raw($w.unpainted, $false)); $q = Stat $w.unpainted ([T543]::Raw($w.unpainted, $true))
+    Row 'control window DC, unpainted' ($c[1] -gt 50) "without the helper: frame $($c[0]) client $($c[1]) colours"
+    Row 'control PrintWindow, unpainted' ($q[1] -gt 50) "without the helper: client $($q[1]) colours"
+    foreach ($m in 'Surface', 'Window') {
+        $s = Stat $w.painted ([TcProbeCapture]::$m($w.painted)); Row "$m painted" ($s -and $s[1] -eq 1 -and $s[2] -eq 100) "frame $($s[0]) client $($s[1]) own $($s[2])%"
+        $s = Stat $w.unpainted ([TcProbeCapture]::$m($w.unpainted)); Row "$m unpainted" ($s -and $s[1] -eq 1 -and ($m -eq 'Window' -or $s[0] -eq 1)) "frame $($s[0]) client $($s[1])"
+        $s = Stat $w.borderless ([TcProbeCapture]::$m($w.borderless)); Row "$m borderless" ($s -and $s[1] -eq 1) "client $($s[1])"
+    }
+    # grown: the new area is not prepared - the screen (measured in research.md R1) or black, as Windows makes it
+    foreach ($n in 'unpainted', 'borderless') {
+        [void][T543]::SendMessageW($w[$n], 0x8001, [IntPtr]950, [IntPtr]640); Start-Sleep -Milliseconds 200
+        $c = Stat $w[$n] ([T543]::Raw($w[$n], $true)); Row "control grown $n" ($c[1] -gt 1) "no longer all grey without the helper: client $($c[1]) colours"
+        foreach ($m in 'Window', 'Surface') { $s = Stat $w[$n] ([TcProbeCapture]::$m($w[$n])); Row "$m grown $n" ($s -and $s[1] -eq 1) "client $($s[1])" }
+    }
+    # a menu bar stays, the title bar goes
+    $s = Stat $w.menu ([TcProbeCapture]::Surface($w.menu)); Row 'Surface menu bar kept' ($s -and $s[0] -gt 1 -and $s[0] -lt 300 -and $s[1] -eq 1) "frame with the menu bar $($s[0]) client $($s[1])"
+    # a child control: only its area, its own colour
+    $kid = [T543]::FindWindowExW($w.child, [IntPtr]::Zero, [IntPtr]::Zero, [IntPtr]::Zero)
+    foreach ($m in 'Client', 'Surface', 'Window') { $b = [TcProbeCapture]::$m($kid); $ok = $b -and $b.Width -eq 200 -and $b.Height -eq 100 -and (($b.GetPixel(5, 5).ToArgb() -band 0xFFFFFF) -eq 0xC80A1E); $t = if ($b) { "$($b.Width)x$($b.Height)"; $b.Dispose() } else { 'null' }; Row "$m child control" ([bool]$ok) $t }
+    # no repaint once the window is prepared
+    $n0 = [T543]::SendMessageW($w.painted, 0x8003, [IntPtr]::Zero, [IntPtr]::Zero); $b = [TcProbeCapture]::Surface($w.painted); $b.Dispose(); $n1 = [T543]::SendMessageW($w.painted, 0x8003, [IntPtr]::Zero, [IntPtr]::Zero)
+    Row 'Surface asks for no repaint' ($n0 -eq $n1) "paints $n0 -> $n1"
+    # the command line form
+    $png = Join-Path $env:TEMP 'tc543_own.png'; & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot '..\..\..\tools\probe_capture.ps1') -Hwnd $w.painted -Path $png
+    Row 'command line saves' ($LASTEXITCODE -eq 0 -and (Test-Path $png)) "exit $LASTEXITCODE"; Remove-Item $png -ErrorAction SilentlyContinue
+    # a hung window gives no picture
+    [TcProbeCapture]::TimeoutMs = 1500; [void][T543]::PostMessageW($w.hung, 0x8002, [IntPtr]12000, [IntPtr]::Zero); Start-Sleep -Milliseconds 300
+    $t0 = Get-Date; $a = [TcProbeCapture]::Window($w.hung); $b = [TcProbeCapture]::Surface($w.hung); Row 'hung window refused' ($null -eq $a -and $null -eq $b) ('{0:n1} s' -f ((Get-Date) - $t0).TotalSeconds)
+    Row 'hidden window refused' ($null -eq [TcProbeCapture]::Window([T543]::FindWindowW([IntPtr]::Zero, 'tc543 hidden'))) ''
+    Row 'no window refused' ($null -eq [TcProbeCapture]::Window([IntPtr]0x7ffffff0)) ''
+}
+finally { if (-not $p.HasExited) { $p.Kill() } }
+"failed rows: $script:fail"
+exit $script:fail
