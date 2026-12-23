@@ -46,7 +46,7 @@ A user works on a server that needs longer than the keepalive interval for one a
 
 1. **Given** keepalive shorter than the time-out, **When** an answer comes after the keepalive interval and before the time-out, **Then** the operation succeeds and the connection stays.
 2. **Given** the same, **When** the wait lasts for several intervals, **Then** a keepalive message goes out in each of them.
-3. **Given** a slow transfer that moves data all the time, **When** one step of it lasts longer than the time-out, **Then** it goes on.
+3. **Given** keepalive shorter than the time-out and a slow transfer that moves data all the time, **When** one step of it lasts longer than the time-out, **Then** it goes on, as today.
 
 ### User Story 2 - A dead operation ends (Priority: P1)
 
