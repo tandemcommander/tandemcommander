@@ -1,7 +1,7 @@
 ---
 title: PictView computes image buffer sizes in 32 bits
 type: bug
-status: open
+status: in-progress
 severity: 2
 area: pictview
 source: manual
@@ -10,7 +10,7 @@ created: 2026-12-20
 updated: 2026-12-23
 verified: 2026-12-23 b8b08e795
 effort: S
-feature: -
+feature: 537
 related: []
 depends-on: []
 reason: -
@@ -48,3 +48,4 @@ Found on 2026-12-20 while checking a comparison of the Open Salamander forks mad
 - 2026-12-20 — moved to Next
 - 2026-12-20 — maintainer decisions 2026-12-20: never split, ten attempts
 - 2026-12-23 — verified at b8b08e795: confirmed at b8b08e795 by a harness over wicengine.cpp: the reduced thumbnail decode hands the codec 262144 bytes for rows of 4295229440; the two DIB sites are refused by CreateDIBSection above 2 GB
+- 2026-12-23 — run started, feature 537
