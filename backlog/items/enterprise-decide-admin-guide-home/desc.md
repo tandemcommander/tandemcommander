@@ -7,11 +7,11 @@ area: enterprise
 source: manual
 who: person
 created: 2026-12-13
-updated: 2026-12-13
+updated: 2026-12-23
 verified: -
 effort: S
 feature: -
-related: [help-contents-fails-no-manual-shipped]
+related: []
 depends-on: []
 reason: -
 ---
@@ -50,3 +50,4 @@ A: versioned with the code, reviewable, generated parts (policy reference) can b
 
 - 2026-12-13 — created (source manual)
 - 2026-12-13 — moved to Decisions for the maintainer
+- 2026-12-23 — related item help-contents-fails-no-manual-shipped closed: decided 2026-12-23: the ways to the manual are not shown while none is shipped, done by help-buttons-lead-nowhere-because-no-manual-is-shipped; maintainer

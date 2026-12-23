@@ -7,11 +7,11 @@ area: help-docs
 source: leftover:070
 who: agent
 created: 2026-08-26
-updated: 2026-10-17
+updated: 2026-12-23
 verified: -
 effort: S
 feature: -
-related: [help-contents-fails-no-manual-shipped]
+related: []
 depends-on: []
 reason: -
 ---
@@ -37,3 +37,4 @@ Re-check the list of excluded grammars before stating it (src/plugins/codeview/t
 ## Log
 
 - 2026-10-17 — migrated from specs/*/REMAINING-WORK.md (feature 242)
+- 2026-12-23 — related item help-contents-fails-no-manual-shipped closed: decided 2026-12-23: the ways to the manual are not shown while none is shipped, done by help-buttons-lead-nowhere-because-no-manual-is-shipped; maintainer
