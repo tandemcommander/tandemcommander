@@ -34789,6 +34789,22 @@ static void TestDarkControls512()
 #include "textenc530_tests.inc" // feature 530: encodings, search and expressions on characters
 #include "pwd531_tests.inc"  // feature 531: stored passwords, the questions at SSH login
 
+// feature 535: the tests build their folders below the temporary folder and compare paths with the ones
+// the system resolves. Where TEMP is an 8.3 path (GitHub's runners: C:\Users\RUNNER~1\...) both differ,
+// so this process uses the long form; a test of 8.3 names makes its own short path.
+static void UseLongTempPath535()
+{
+    WCHAR tmp[MAX_PATH + 1], full[1024];
+    if (GetTempPathW(_countof(tmp), tmp) == 0)
+        return;
+    DWORD n = GetLongPathNameW(tmp, full, _countof(full));
+    if (n > 0 && n < _countof(full))
+    {
+        SetEnvironmentVariableW(L"TMP", full);
+        SetEnvironmentVariableW(L"TEMP", full);
+    }
+}
+
 int main(int argc, char** argv)
 {
     // feature 126: "saltests --package-path <family>" prints what the program's real package
@@ -34817,6 +34833,8 @@ int main(int argc, char** argv)
         printf("saltests: %d checks, %d failed\n", g_checks, g_failures);
         return g_failures == 0 ? 0 : 1;
     }
+
+    UseLongTempPath535();
 
     TestConversions();
     TestNormalization();

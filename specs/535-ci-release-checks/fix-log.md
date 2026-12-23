@@ -19,3 +19,58 @@
   `certificate_present False`; after: OK, `True`. Test `test_signature_is_read_when_started_from_powershell_7` fails with the old code.
 - `.claude/skills/tandem-release/reference.md` still told to switch the winget workflow off (settled 2026-10-08).
 - `README.md` listed 7 of the 12 guards of `build.cmd`.
+
+## Analyze
+
+13 of 13 requirements have a task, no CRITICAL or HIGH finding. The answers of *clarify* were written with the spec; `tasks.md` and `plan.md`
+were written directly in the form of the skills' templates.
+
+## Checks (after)
+
+`probe/run_workflow.py` runs the `run:` steps of the workflow file itself, as the runner starts them, in fresh depth-1 clones of the branch:
+
+| Leg | Result |
+|-----|--------|
+| Debug x64 + unit checks | `build.cmd` exit 0 (171 s), `saltests` exit 0 (290 s): 776578 checks, 0 failed |
+| Release x64 (full) | `build.cmd full release` exit 0 (213 s): 21 plug-ins, 198 language modules, runtime closure OK |
+
+Negative controls, each in a clone of its own:
+
+| Change | Result |
+|--------|--------|
+| `SHCNF_PATH` added to `src/fileswn3.cpp` | exit 1: "Code-page call check FAILED", file and line named |
+| `actions/setup-python@v7` | exit 1: "not pinned to a commit", file and line named |
+| one wrong expectation in `wt465_tests.inc`, new clone | build exit 0, *Unit checks* exit 1: 1 failed, the line named |
+
+The third control first passed (776578 checks, 0 failed) when repeated in an already built clone: MSBuild records no dependency on files
+below `%TEMP%`, so the changed `.inc` was not compiled. Not a defect of the tree: there the dependency log lists all 56 `.inc` files, and the
+server always starts from nothing. Repeated in a new clone it fails as shown.
+
+This machine has vcpkg integrated into MSBuild, a GitHub runner has not: both legs repeated with `VCPkgLocalAppDataDisabled=1` - Debug and
+`full release` build, exit 0, no vcpkg path in the logs. The release build does not depend on it.
+
+- `release.py body 0.6.1`: both hashes equal the `digest` GitHub reports for the published files.
+- `test_release.py` 56 OK, `test_check_workflow_pins.py` 6 OK, `test_dist_summary.py` OK.
+- **`saltests` under other code pages** (manifest `activeCodePage` in a copy): 65001 0 failed; en-US (1252) **3 failed**, all of feature 465
+  comparing with `GetWindowTextA`. Not a defect and not expected on GitHub: a small program shows that Windows converts window text by the
+  *system* code page (1250 here) while `CP_ACP` was 1252 through the manifest; on a system whose code page is 1252 both are the same.
+  Only the first real run proves it (release checklist).
+
+## Not driven
+
+Nothing is pushed by a run, so the workflow has not run on GitHub: the runner's image, the actions themselves, Dependabot. The publisher
+rules were read from the files, not enforced.
+
+## Review
+
+**Review 1** - 1 MUST, 2 SHOULD, 5 NOTE:
+
+- M1 (severity 6): with an 8.3 `TEMP`, as GitHub's runners have (`C:\Users\RUNNER~1\...`), `saltests` had 7 failed checks (`saltests.cpp`
+  6503, 6798, 6832, 10091, 10097, `cp520_tests.inc` 217 twice); the probe had hidden it by a long `TEMP`. Fixed: `saltests` uses the long form
+  of the temporary folder (`UseLongTempPath535`), and the probe now runs with an 8.3 `TEMP`. Only the tests compare paths this way.
+- S1, S2: `check_workflow_pins.py` let through `? uses`, alias and escaped keys, a local action outside `.github/actions` and
+  `persist-credentials` outside `with:`. All refused now, with tests.
+- N1: `english.slg` does carry the product name (22 of 22), the eight translated languages do not. §9.1 corrected.
+- N2: the TBS hash of the leaf certificate, read with `New-CIPolicyRule -Level LeafCertificate`, replaces the SHA-1 thumbprint in §9.1;
+  AppLocker has no rule by certificate.
+- N3: the date of the pinned commit corrected. N4 (the runner's newer compiler) and N5 (measured above) belong to the first real run.

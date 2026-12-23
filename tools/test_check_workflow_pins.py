@@ -45,6 +45,9 @@ class Tests(unittest.TestCase):
     def test_refused(self):
         for ref in ("a/b@v1", "a/b@master", "a/b", "a/b@%s" % SHA, "a/b@%s # v1" % SHA[:12], "docker://img:3 # 3"):
             self.assertEqual(len(findings("      - uses: %s\n" % ref)), 1, ref)
+        for text in ("- ? uses\n  : a/b@v1\n", '- "\\x75ses": a/b@v1\n', "- name: &k uses\n  *k : a/b@v1\n",
+                     '- {"\\x75ses": a/b@v1}\n', "- uses: ./tools/act\n", "- uses: ./.github/actions/../../tools/act\n"):
+            self.assertEqual(len(findings(text)), 1, text)
         for text in ("- {name: x, uses: a/b@v1}\n", "- uses:\n    a/b@v1\n", '- "uses": a/b@v1\n', "- uses : a/b@v1\n"):
             self.assertEqual(len(findings(text)), 1, text)
 
@@ -54,6 +57,8 @@ class Tests(unittest.TestCase):
         self.assertEqual(len(findings(step)), 1)
         self.assertEqual(len(findings(step + other)), 1)
         self.assertEqual(len(findings(step + "        with:\n          persist-credentials: true\n")), 1)
+        self.assertEqual(len(findings(step + "        env:\n          persist-credentials: false\n")), 1)
+        self.assertEqual(len(findings(step + "        with:\n          path: s\n        env:\n          persist-credentials: false\n")), 1)
         self.assertEqual(findings(step + "        with:\n          path: s\n\n          persist-credentials: false\n"), [])
         short = "      - uses: actions/checkout@%s # v7\n        with:\n          persist-credentials: false\n" % SHA
         self.assertEqual(findings(short), [])

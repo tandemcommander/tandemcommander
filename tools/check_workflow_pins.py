@@ -5,10 +5,11 @@ A tag or a branch can be moved to other code after it was reviewed. In .github/w
 
     uses: owner/repository@<40 hex digits> # <version>
 
-(a docker:// image needs @sha256:<64 hex digits>; a folder of this repository, ./..., has nothing to
-pin), and every step with actions/checkout must state 'persist-credentials: false', so that later
-steps do not find the token in the clone. 'uses' written in another form (flow mapping, value on the
-next line) is refused, because this check could not read it. build.cmd runs it on every build;
+(a docker:// image needs @sha256:<64 hex digits>; an action of this repository, ./.github/actions/...,
+has nothing to pin and is checked itself), and every step with actions/checkout must state
+'persist-credentials: false' below 'with:', so that later steps do not find the token in the clone.
+'uses' written in another form (flow mapping, value on the next line) and keys that can hide one
+('? key', '*alias :', a quoted key with an escape) are refused, because this check could not read them. build.cmd runs it on every build;
 .github/dependabot.yml proposes newer commits.
 
 Usage: python tools/check_workflow_pins.py [--help]
@@ -24,6 +25,7 @@ FOLDERS = (".github/workflows", ".github/actions")
 
 USES = re.compile(r"""^\s*(?:-\s+)?uses:\s+(?P<q>["']?)(?P<ref>[^\s"'#]+)(?P=q)(?:\s+#\s*(?P<note>\S.*))?\s*$""")
 ANY_USES = re.compile(r"""(?:^|[\s{,\-"'])uses["']?\s*:""")
+HIDDEN_KEY = re.compile(r"""^\s*(?:-\s+)*(?:\?(?:\s|$)|\*[^\s:]+\s*:(?:\s|$))|"[^"]*\\[^"]*"\s*:(?:\s|$)""")
 ACTION = re.compile(r"^[\w.-]+/[\w./-]+@[0-9a-f]{40}$")
 DOCKER = re.compile(r"^docker://\S+@sha256:[0-9a-f]{64}$")
 NO_CREDENTIALS = re.compile(r"^\s*persist-credentials:\s+(?:false|'false'|\"false\")\s*(?:#.*)?$")
@@ -46,6 +48,20 @@ def step_of(lines, i):
     return lines[first:last]
 
 
+def drops_token(step):
+    """TRUE when the step's 'with:' holds 'persist-credentials: false'."""
+    level = None
+    for line in step:
+        if not line.strip():
+            continue
+        if level is not None and indent(line) > level:
+            if NO_CREDENTIALS.match(line):
+                return True
+            continue
+        level = indent(line) if re.match(r"^\s*with:\s*(?:#.*)?$", line) else None
+    return False
+
+
 def check_text(rel, text):
     """(findings, number of 'uses:') of one file."""
     found = []
@@ -54,6 +70,8 @@ def check_text(rel, text):
     for i, line in enumerate(lines):
         if line.lstrip().startswith("#"):
             continue
+        if HIDDEN_KEY.search(line):
+            found.append("%s:%d: a key in a form that can hide 'uses': %s" % (rel, i + 1, line.strip()))
         m = USES.match(line)
         if not m:
             if ANY_USES.search(line):
@@ -63,12 +81,14 @@ def check_text(rel, text):
         count += 1
         ref = m.group("ref")
         if ref.startswith("./"):
+            if not ref.startswith("./.github/actions/") or ".." in ref:
+                found.append("%s:%d: %s is outside .github/actions, which this check reads" % (rel, i + 1, ref))
             continue
         if not ACTION.match(ref) and not DOCKER.match(ref):
             found.append("%s:%d: %s is not pinned to a commit" % (rel, i + 1, ref))
         elif not m.group("note"):
             found.append("%s:%d: %s has no '# <version>' behind the commit" % (rel, i + 1, ref))
-        if ref.lower().startswith("actions/checkout@") and not any(NO_CREDENTIALS.match(x) for x in step_of(lines, i)):
+        if ref.lower().startswith("actions/checkout@") and not drops_token(step_of(lines, i)):
             found.append("%s:%d: the checkout keeps the token - add 'persist-credentials: false'" % (rel, i + 1))
     return found, count
 

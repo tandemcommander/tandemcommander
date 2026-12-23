@@ -6,6 +6,7 @@ is given - a fresh clone, never the working tree. Needs PyYAML.
 
 Prints one line per step and exits 1 at the first failing step ('if: always()' steps and 'uses:' are
 only listed)."""
+import ctypes
 import os
 import subprocess
 import sys
@@ -27,7 +28,11 @@ def expand(text):
     return text
 
 
-tmp = tempfile.mkdtemp(prefix="tc535_")
+tmp = tempfile.mkdtemp(prefix="tc535_long_name_")
+buf = ctypes.create_unicode_buffer(260)  # a runner's TEMP is an 8.3 path (C:\\Users\\RUNNER~1\\...)
+ctypes.windll.kernel32.GetShortPathNameW(tmp, buf, 260)
+tmp = buf.value or tmp
+print("TEMP %s" % tmp)
 base = {k: v for k, v in os.environ.items() if k not in ("OPENSAL_BUILD_DIR", "PSModulePath")}
 base.update(job["env"], TEMP=tmp, TMP=tmp)
 for step in job["steps"]:

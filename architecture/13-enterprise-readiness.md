@@ -614,14 +614,14 @@ guide, once its home is decided.
 | Field | Value |
 |-------|-------|
 | Publisher | `O=OPEN SOURCE DEVELOPER, L=TÁBOR, S=JIHOČESKÝ KRAJ, C=CZ` |
-| Product | `TANDEM COMMANDER` (installer, program, plug-ins; **empty** in the language modules `.slg`) |
+| Product | `TANDEM COMMANDER` (installer, program, plug-ins, `english.slg`; **empty** in the translated language modules) |
 | File name | e.g. `TANDEMCOMMANDER.EXE`, `ZIP.SPL`; empty in the installer |
 | Version | the file's own: the program 0.6.1.200, the ZIP plug-in 1.4.0.200, the installer 0.0.0.0 |
 
 - The publisher holds **no CN**. `O=Open Source Developer` is what Certum writes
   for every such certificate, so the publisher alone also matches another holder
   from the same town. Restrict the rule to the product `TANDEM COMMANDER`;
-  language modules then need a rule of their own (path or hash) where DLL rules
+  the translated language modules then need a rule of their own (path or hash) where DLL rules
   are on.
 - A minimum version is of no use for the installer: its version reads 0.0.0.0.
 
@@ -647,9 +647,12 @@ signature and need Microsoft's rule.
 | By file hash | a new rule with every version, always | the same |
 
 Keep the old rule while versions signed with the old certificate are installed.
-After a stolen key, deny the old **leaf certificate** - its thumbprint is
-`A3D05CCF5CA13EAFF49CC7F64D1832F0E6EF6733` - never the publisher, which the new
-certificate shares.
+After a stolen key, deny the old **leaf certificate** in App Control (level
+*LeafCertificate*, TBS hash
+`C2D6B3BBE3DC8A4F212F19B03B05786C10EE5BCE23DED07440AA0C93A6132E6C`), never the
+publisher, which the new certificate shares. AppLocker has no rule by
+certificate: there only the publisher with a minimum file version tells the
+releases apart.
 
 ## 10. Multi-user, RDS, AVD, Citrix, FSLogix
 

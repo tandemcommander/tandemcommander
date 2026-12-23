@@ -61,7 +61,7 @@ jobs:
           python-version: "3.12"
 
       - name: Register MSVC problem matcher
-        uses: ammaraskar/msvc-problem-matcher@47189a176388253d16c6f0b79eee6274512b761a # master of 2026-12-23
+        uses: ammaraskar/msvc-problem-matcher@47189a176388253d16c6f0b79eee6274512b761a # master of 2026-09-05
 
       - name: Toolchain
         run: |
