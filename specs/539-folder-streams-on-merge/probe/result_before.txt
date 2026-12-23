@@ -1,0 +1,23 @@
+# before: Release_x64 of 6ba1117ac (build.cmd full release), Windows Sandbox, 2026-12-23
+# (FAT-NEST: the check of this first version of the probe was wrong, see fix-log.md)
+FAIL MOVE-SAME: asked [] target \u4E2D\u6587='-' big='-' file 'file'; source there False
+FAIL MOVE-OTHER: asked [] target \u4E2D\u6587='-' big='-' file 'file'; source there False
+FAIL COPY: asked [] target \u4E2D\u6587='-' big='-' file 'file'; source \u4E2D\u6587='one' big='3000000:708890BC' file 'file'
+FAIL NESTED: asked [] target '-'; source there False
+FAIL RACE: asked [Confirm File Overwrite] target B '-', made meanwhile True; source there False
+PASS SAMEDATA: asked [] target \u4E2D\u6587='one' big='3000000:708890BC' file 'file'; source there False
+FAIL DIFF-YES: asked [] target a='-' c='fromtarget' file 'file'; source there False
+FAIL DIFF-SKIP: asked [] target a='-' c='fromtarget' file 'file'; source a='-' c='-' file '-'
+FAIL DIFF-SKIPN: asked [] target 'fromtarget'; source '-'
+FAIL DIFF-CANCEL: asked [] target a='-' c='fromtarget' file 'file'; source a='-' c='-' file '-'
+FAIL DIFF-COPYSK: asked [] target a='-' c='fromtarget' file 'file'; source a='extra' c='fromsource' file 'file'
+FAIL READONLY: asked [] target \u4E2D\u6587='-' big='-' file 'file'; source there False; attributes ReadOnly, Directory
+FAIL FULL: asked [] target there True a '-' zbig '-'; source a '-' zbig '-' file '-'
+FAIL FAT-YES: asked [] target file 'file'; source there False
+FAIL FAT-SKIP: asked [] source \u4E2D\u6587='-' big='-' file '-'; target file there True
+FAIL FAT-CANCEL: asked [] source \u4E2D\u6587='-' big='-' file '-'; target file there True
+FAIL FAT-COPY: asked [] source \u4E2D\u6587='one' big='3000000:708890BC' file 'file'; target file there True
+PASS FAT-NEST: asked [] False
+PASS FAT-ZONE: asked [] source there False
+PASS NOSTREAM: asked [] target a='-' c='fromtarget' file 'file'; source there False
+PASS NEW: asked [] target \u4E2D\u6587='one' big='3000000:708890BC' file 'file'; source there False
