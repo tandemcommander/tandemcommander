@@ -2489,7 +2489,8 @@ BOOL CMenuPopup::CreatePopupWindow(CMenuPopup* firstPopup, int x, int y, int sub
         LoadFromHandle();
     }
 
-    if (Items.Count == 0 || FirstPopup->Closing) // the menu could have been closed during init
+    if (Items.Count == 0 || FirstPopup->Closing ||               // the menu could have been closed during init
+        Deferred.DeleteFn != NULL || MenuLoopState.EndRequested) // feature 540: or deleted, or asked to end
     {
         // send a notification that pairs with WM_USER_INITMENUPOPUP
         if (!(TrackFlags & MENU_TRACK_NONOTIFY))

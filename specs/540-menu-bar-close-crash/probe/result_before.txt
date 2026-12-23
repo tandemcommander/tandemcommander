@@ -84,3 +84,13 @@ DB-END       FAIL the program that served the rows before exits: still running: 
 Registry: restored; identical=True; SHA-256 before 2490AF25E76D7FEAECD3CBACCDBDEFF1E0E4FF4011EAE821EBE63CE1C19E6749 / after 2490AF25E76D7FEAECD3CBACCDBDEFF1E0E4FF4011EAE821EBE63CE1C19E6749
 registry restored+identical: True
 TOTAL: 0 PASS, 2 FAIL / not driven in 25 s
+# rows added after review 1
+## part before2.txt
+menuclose probe on %USERPROFILE%\AppData\Local\Temp\tcmc\old\tandemcommander.exe (2026-12-23 11:33:23)
+FI-CTX-post  FAIL found 2, selected 2; popups 1; window gone True; its thread ended False; popups left 0; answers True; program still running: ; reports 0
+FI-CTX-send  FAIL found 2, selected 2; popups 1; window gone True; its thread ended False; popups left 0; answers True; program still running: ; reports 0
+FI-CTX-exit  FAIL found 2, selected 2; popups 1; window gone True; its thread ended True; popups left 0; answers True; program still running: [#32770 'Heap Message'] [Button id=2] OK | [Static id=65535] Detected memory leaks!; reports 0 Q:...emained opened. Number of opened handles: 11 Do you want to list opened handles to Trace Server (ensure it is running) ? Q:[#32770 'Heap Message'] [Button id=2] OK | [Static id=65535] Detected memory leaks!
+MW-POP-send  FAIL main menu open; program still running: [TandemCommanderMainWindowVer01 'TMC - MW - Tandem Commander 0.6.1 (x64) ST'] ; reports 0
+Registry: restored; identical=True; SHA-256 before 2490AF25E76D7FEAECD3CBACCDBDEFF1E0E4FF4011EAE821EBE63CE1C19E6749 / after 2490AF25E76D7FEAECD3CBACCDBDEFF1E0E4FF4011EAE821EBE63CE1C19E6749
+registry restored+identical: True
+TOTAL: 0 PASS, 4 FAIL / not driven in 68 s

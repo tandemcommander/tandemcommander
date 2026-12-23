@@ -11,13 +11,13 @@
 #   where   POP  a popup of the menu bar is open (posted click on the bar)
 #           SUB  the same with a submenu open (DB only)
 #           BAR  the bar's own loop without a popup (its popup closed by Esc)
-#           CTX  the context menu of the grid / image (the menu key; DB, PV)
+#           CTX  the context menu of the grid / image / found files (the menu key; DB, PV, FI)
 #   how     post   WM_CLOSE posted (what CWindowQueue::CloseAllWindows and Task Manager do)
 #           sys    WM_SYSCOMMAND SC_CLOSE posted (the taskbar's Close window)
 #           send   WM_CLOSE sent from another process (arrives inside PeekMessage)
 #           exit   the program's main window is closed, the plug-in's question answered Yes
 # Controls: <window>-USE: the menu opens, Esc closes it, it opens again, then WM_CLOSE with no menu open.
-#           MW-POP-post / MW-POP-sys: the main window's own menu is open and the main window is closed.
+#           MW-POP-post / -sys / -send: the main window's own menu is open and the main window is closed.
 #           XT-MENUS: menus of two threads are open, a cancel in one thread closes both.
 #           DB-CMD: a command chosen from the menu by the keyboard is carried out.
 [CmdletBinding()]
@@ -46,6 +46,7 @@ public static class Mc540
     public static uint Tid(IntPtr h) { uint p; return GetWindowThreadProcessId(h, out p); }
     public static IntPtr Thread_(uint tid) { return OpenThread(0x00100000, false, tid); }
     public static bool Ended(IntPtr t, uint ms) { return WaitForSingleObject(t, ms) == 0; }
+    public static long Ask(IntPtr h, uint m) { IntPtr r; return SendMessageTimeoutW(h, m, IntPtr.Zero, IntPtr.Zero, 0, 3000, out r) == IntPtr.Zero ? -1 : r.ToInt64(); }
     public static void Free(IntPtr t) { CloseHandle(t); }
     public static string ModKey(IntPtr target, int vk, int mods)
     {
@@ -173,11 +174,22 @@ function Row-Run([string]$Kind, [string]$Where, [string]$How) {
         $state = 'bar loop'
     }
     elseif ($Where -eq 'CTX') {
-        $grid = @([Drv098f]::Kids($w) | Where-Object { $q = Rect $_; [Drv098f]::Cls($_) -like "*$LineClass" -and ($q.Bottom - $q.Top) -gt 100 }) | Select-Object -First 1
+        if ($Kind -eq 'FI') {
+            # Find Now, wait for the two files, Select All: the results list has its context menu then
+            Click (@(Buttons $w | Where-Object { [Drv098f]::GetDlgCtrlID($_) -eq 1 }) | Select-Object -First 1)
+            $grid = @([Drv098f]::Kids($w) | Where-Object { [Drv098f]::GetDlgCtrlID($_) -eq 2510 }) | Select-Object -First 1
+            [void](Until { [Mc540]::Ask($grid, 0x1004) -ge 2 } 8)   # LVM_GETITEMCOUNT
+            Post $w 0x0111 2231 0; [void](Until { [Mc540]::Ask($grid, 0x1032) -ge 2 } 4)   # LVM_GETSELECTEDCOUNT
+            $state0 = "found $([Mc540]::Ask($grid, 0x1004)), selected $([Mc540]::Ask($grid, 0x1032)); "
+        }
+        else {
+            $grid = @([Drv098f]::Kids($w) | Where-Object { $q = Rect $_; [Drv098f]::Cls($_) -like "*$LineClass" -and ($q.Bottom - $q.Top) -gt 100 }) | Select-Object -First 1
+            $state0 = ''
+        }
         # the menu key; again when it came before the window was ready (a file still being loaded)
         $ready = $false
-        for ($k = 0; $k -lt 4 -and -not $ready; $k++) { Post $grid 0x0100 0x5D 1; $ready = Until { @(Pops $id).Count -ge 1 } 1.5 }
-        $state = "popups $(@(Pops $id).Count)"
+        for ($k = 0; $k -lt 4 -and -not $ready; $k++) { Post $grid 0x0100 0x5D 1; $ready = Until { @(Pops $id).Count -ge 1 } $(if ($Kind -eq 'FI') { 5 } else { 1.5 }) }
+        $state = $state0 + "popups $(@(Pops $id).Count)"
         if (-not $ready) { $state += "; target " + (WinDesc $grid) + "; kids " + ((@([Drv098f]::Kids($w)) | ForEach-Object { $q = Rect $_; [Drv098f]::Cls($_) + " " + ($q.Right - $q.Left) + "x" + ($q.Bottom - $q.Top) }) -join ", ") }
     }
     if (-not $ready) { $d = Fatal-Win $id; Drop-Tc; [void](Take-Reports $before); Skip $rid "the menu state was not reached ($state) $d"; return }
@@ -276,7 +288,7 @@ function Row-Main([string]$How) {
     $m = Get-Main $id
     $o = Open-Popup $id (Find-Bar $m)
     if (-not $o) { Drop-Tc; Skip $rid 'the main menu did not open'; return }
-    if ($How -eq 'post') { Post $m 0x0010 0 0 } else { Post $m 0x0112 0xF060 0 }
+    if ($How -eq 'post') { Post $m 0x0010 0 0 } elseif ($How -eq 'sys') { Post $m 0x0112 0xF060 0 } else { [void][Drv098f]::Send($m, 0x0010, 0, 0, 3000) }
     [void](Until { -not (Test-Alive $id) -or (Fatal-Win $id) } 15)
     if (Test-Alive $id) { $ec = 'still running: ' + ((Get-Tops $id | ForEach-Object { Tail (WinDesc $_) 160 }) -join ' || '); Drop-Tc } else { $ec = ExitCodeOf $id; $script:Inst = 0 }
     $rep = Take-Reports $before
@@ -333,11 +345,12 @@ try {
             foreach ($h in 'post', 'sys', 'send') { Row-Run $k 'POP' $h }
             foreach ($h in 'post', 'send') { Row-Run $k 'BAR' $h }
             if ($k -eq 'DB') { foreach ($h in 'post', 'send') { Row-Run $k 'SUB' $h } }
-            if ($k -eq 'DB' -or $k -eq 'PV') { foreach ($h in 'post', 'send') { Row-Run $k 'CTX' $h } }
+            if ($k -ne 'RN') { foreach ($h in 'post', 'send') { Row-Run $k 'CTX' $h } }
             End-Tc
             Row-Run $k 'POP' 'exit'
+            if ($k -eq 'FI') { Row-Run $k 'CTX' 'exit' }
         }
-        foreach ($h in 'post', 'sys') { Row-Main $h }
+        foreach ($h in 'post', 'sys', 'send') { Row-Main $h }
     }
 }
 catch { if (-not $script:Foreign) { Out ('PROBE ERROR: ' + $_.Exception.Message + ' @ ' + $_.ScriptStackTrace); $code = 1 } }

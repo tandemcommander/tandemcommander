@@ -7621,6 +7621,12 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
     {
         CALL_STACK_MESSAGE1("WM_USER_CLOSE_MAINWND::1");
 
+        // feature 540: inside a menu loop the close would be refused below (SalamanderBusy) and lost - end the
+        // menu and close after it
+        if ((uMsg == WM_USER_CLOSE_MAINWND || uMsg == WM_USER_FORCECLOSE_MAINWND) &&
+            SalMenuLoopPostAfter(HWindow, uMsg, wParam, lParam))
+            return 0;
+
         DWORD msgArrivalTime = GetTickCount(); // critical shutdown lasts 5s + 5s; if exceeded, we are killed, so we measure the time
 
         // feature 080: the question stage of an installer's close request (Restart Manager);

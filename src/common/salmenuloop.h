@@ -17,6 +17,8 @@
 //
 //   a posted close request   - ends the menu without a command and is put back
 //                              into the queue: the window closes outside the menu
+//   a close by a sent message - ends the menu too; the window posts it to itself
+//                              when the last menu code of the thread is off the stack
 //   a menu deleted in a loop - its window goes at once, the object only when no
 //                              menu code of the thread is on the stack any more
 //
@@ -46,6 +48,8 @@ struct CSalMenuLoopState // one per thread
     int Depth = 0;             // menu code on the stack
     BOOL EndRequested = FALSE; // all loops of the thread are to end
     CSalMenuDeferred* First = NULL;
+    MSG Pending[4] = {}; // to be posted after the loops
+    int PendingCount = 0;
 };
 
 inline void SalMenuLoopEnter(CSalMenuLoopState* s)
@@ -69,12 +73,37 @@ inline void SalMenuLoopLeave(CSalMenuLoopState* s)
     }
 }
 
-// asks all loops of the thread to end; FALSE = there is none
-inline BOOL SalMenuLoopRequestEnd(CSalMenuLoopState* s)
+// a message that must not be carried out inside a menu loop: asks all loops of the thread to end and keeps the
+// message until then (not in the queue: a modal box above the menu would take it and get it back endlessly);
+// FALSE = no loop, the caller carries the message out
+inline BOOL SalMenuLoopKeepForAfter(CSalMenuLoopState* s, HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam)
 {
     if (s->Depth <= 0)
         return FALSE;
     s->EndRequested = TRUE;
+    for (int i = 0; i < s->PendingCount; i++)
+        if (s->Pending[i].hwnd == hwnd && s->Pending[i].message == message && s->Pending[i].wParam == wParam)
+            return TRUE;                                                     // asked for again
+    if (s->PendingCount < (int)(sizeof(s->Pending) / sizeof(s->Pending[0]))) // more close requests of one thread say nothing new
+    {
+        MSG* msg = &s->Pending[s->PendingCount++];
+        msg->hwnd = hwnd;
+        msg->message = message;
+        msg->wParam = wParam;
+        msg->lParam = lParam;
+    }
+    return TRUE;
+}
+
+// the next kept message once no menu code is on the stack, in the order they came
+inline BOOL SalMenuLoopTakeKept(CSalMenuLoopState* s, MSG* msg)
+{
+    if (s->Depth > 0 || s->PendingCount <= 0)
+        return FALSE;
+    *msg = s->Pending[0];
+    s->PendingCount--;
+    for (int i = 0; i < s->PendingCount; i++)
+        s->Pending[i] = s->Pending[i + 1];
     return TRUE;
 }
 

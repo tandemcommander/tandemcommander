@@ -22,7 +22,6 @@ CMenuWindowQueue::CMenuWindowQueue()
     : Data(5, 5)
 {
     CALL_STACK_MESSAGE_NONE
-    UsingData = FALSE;
     HANDLES(InitializeCriticalSection(&DataCriticalSection));
 }
 
@@ -51,10 +50,7 @@ void CMenuWindowQueue::Remove(HWND hWindow)
 {
     CALL_STACK_MESSAGE1("CMenuWindowQueue::Remove()");
 
-    if (UsingData)
-        return;
     HANDLES(EnterCriticalSection(&DataCriticalSection));
-    UsingData = TRUE;
     int i;
     for (i = Data.Count - 1; i >= 0; i--)
         if (Data[i] == hWindow)
@@ -63,30 +59,33 @@ void CMenuWindowQueue::Remove(HWND hWindow)
             //      TRACE_I("XXX CMenuWindowQueue::Remove() hWnd="<<hex<<hWindow);
             break;
         }
-    UsingData = FALSE;
     HANDLES(LeaveCriticalSection(&DataCriticalSection));
 }
 
 void CMenuWindowQueue::DispatchCloseMenu()
 {
     CALL_STACK_MESSAGE1("CMenuWindowQueue::DispatchCloseMenu()");
-    if (UsingData)
-        return;
-    HANDLES(EnterCriticalSection(&DataCriticalSection));
-    UsingData = TRUE;
-    int i;
-    for (i = Data.Count - 1; i >= 0; i--)
+    // feature 540: the windows are taken out first and told outside the section - what a window does then may
+    // come back here, and the menus of other threads must not wait for it
+    while (TRUE)
     {
-        //    TRACE_I("XXX CMenuWindowQueue::DispatchCloseMenu() hWnd="<<hex<<Data[i]);
-        // feature 540: a menu of another thread runs its own loop and may be deleted there
-        if (GetWindowThreadProcessId(Data[i], NULL) == GetCurrentThreadId())
-            CWindow::CWindowProc(Data[i], WM_USER_CLOSEMENU, 0, 0);
+        HWND hWindow = NULL;
+        HANDLES(EnterCriticalSection(&DataCriticalSection));
+        if (Data.Count > 0)
+        {
+            hWindow = Data[Data.Count - 1];
+            Data.Detach(Data.Count - 1);
+        }
+        HANDLES(LeaveCriticalSection(&DataCriticalSection));
+        if (hWindow == NULL)
+            break;
+        //    TRACE_I("XXX CMenuWindowQueue::DispatchCloseMenu() hWnd="<<hex<<hWindow);
+        // a menu of another thread runs its own loop and may be deleted there
+        if (GetWindowThreadProcessId(hWindow, NULL) == GetCurrentThreadId())
+            CWindow::CWindowProc(hWindow, WM_USER_CLOSEMENU, 0, 0);
         else
-            PostMessage(Data[i], WM_USER_CLOSEMENU, 0, 0);
+            PostMessage(hWindow, WM_USER_CLOSEMENU, 0, 0);
     }
-    Data.DetachMembers();
-    UsingData = FALSE;
-    HANDLES(LeaveCriticalSection(&DataCriticalSection));
 }
 
 //*****************************************************************************
@@ -95,6 +94,19 @@ void CMenuWindowQueue::DispatchCloseMenu()
 //
 
 thread_local CSalMenuLoopState MenuLoopState;
+
+CMenuLoopScope::~CMenuLoopScope()
+{
+    SalMenuLoopLeave(&MenuLoopState);
+    MSG msg;
+    while (SalMenuLoopTakeKept(&MenuLoopState, &msg))
+        PostMessage(msg.hwnd, msg.message, msg.wParam, msg.lParam);
+}
+
+BOOL SalMenuLoopPostAfter(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam)
+{
+    return SalMenuLoopKeepForAfter(&MenuLoopState, hwnd, message, wParam, lParam);
+}
 
 void SalDestroyMenuBar(CMenuBar* menuBar)
 {
@@ -125,8 +137,9 @@ void SalMenuLoopReplay(const MSG* msg)
         PostQuitMessage((int)msg->wParam);
         break;
 
-    case WM_PAINT: // these two come again by themselves
-    case WM_TIMER:
+    case WM_PAINT: // comes again by itself
+    case WM_CHAR:  // typed into the menu that has ended
+    case WM_SYSCHAR:
         break;
 
     default:

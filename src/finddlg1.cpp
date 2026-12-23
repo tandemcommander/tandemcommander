@@ -3384,11 +3384,8 @@ CFindDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     case WM_USER_CLOSEFIND:
     {
         // feature 540: this message is sent, so it arrives inside a menu loop too - end the menu and close after it
-        if (SalMenuLoopRequestEnd(&MenuLoopState))
-        {
-            PostMessage(HWindow, WM_USER_CLOSEFIND, 0, 0);
+        if (SalMenuLoopPostAfter(HWindow, WM_USER_CLOSEFIND, 0, 0))
             return 0;
-        }
         if (SearchInProgress)
             StopSearch();
         DestroyWindow(HWindow);
@@ -3615,6 +3612,10 @@ CFindDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
         case IDCANCEL:
         {
+            // feature 540: WM_CLOSE inside a menu loop - this object must not be deleted under the code that
+            // opened the menu (Esc never gets here, the menu takes it)
+            if (SalMenuLoopPostAfter(HWindow, uMsg, wParam, lParam))
+                return TRUE;
             if (!CanCloseWindow())
                 return TRUE;
             if (SearchInProgress)

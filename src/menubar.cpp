@@ -309,7 +309,7 @@ void CMenuBar::EnterMenu()
     //  test crash, it can be triggered by pressing the Alt key
     //  int a = 0;
     //  printf("%d", 5 / a);
-    CMenuLoopScope menuLoopScope;       // feature 540: 'this' may be gone after it
+    CMenuLoopScope menuLoopScope;        // feature 540: 'this' may be gone after it
     EnterMenuInternal(-1, FALSE, FALSE); // user pressed VK_MENU
 }
 

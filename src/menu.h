@@ -45,7 +45,6 @@ class CMenuWindowQueue
 private:
     TDirectArray<HWND> Data;
     CRITICAL_SECTION DataCriticalSection; // kriticka sekce pro pristup k datum
-    BOOL UsingData;
 
 public:
     CMenuWindowQueue();
@@ -71,7 +70,7 @@ class CMenuLoopScope
 {
 public:
     CMenuLoopScope() { SalMenuLoopEnter(&MenuLoopState); }
-    ~CMenuLoopScope() { SalMenuLoopLeave(&MenuLoopState); }
+    ~CMenuLoopScope();
     CMenuLoopScope(const CMenuLoopScope&) = delete;
     CMenuLoopScope& operator=(const CMenuLoopScope&) = delete;
 };
@@ -79,6 +78,10 @@ public:
 // destroy the window at once and the object now or, inside a menu loop of this thread, after it
 void SalDestroyMenuBar(CMenuBar* menuBar);
 void SalDestroyMenuPopup(CMenuPopup* popup);
+
+// a window's own close message that came inside a menu loop of its thread: TRUE = the menu ends and the
+// message is posted after it, the caller only returns; FALSE = no menu, carry it out
+BOOL SalMenuLoopPostAfter(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam);
 
 // puts a message a menu loop took but did not carry out back into the queue
 void SalMenuLoopReplay(const MSG* msg);

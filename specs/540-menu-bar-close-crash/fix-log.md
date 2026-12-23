@@ -9,12 +9,13 @@
 | Row | Before | After |
 |---|---|---|
 | DB / PV / RN / FI -POP-post, -sys, -send (a popup open; close posted, from the taskbar's command, sent) | crash (access violation, report) | PASS |
-| DB / PV / RN / FI -POP-exit (the program closes) | crash | PASS (4 runs) |
+| DB / PV / RN / FI -POP-exit (the program closes) | crash | PASS (4 runs before review 1, 1 after) |
 | DB / RN / FI -BAR-post, -send, PV-BAR-send (the bar's loop without a popup) | the thread never ends, the program does not answer (a Debug box of GetDC) | PASS |
 | PV-BAR-post | PASS | PASS |
 | DB-SUB-post, -send (a submenu open) | crash | PASS |
 | DB / PV -CTX-post, -send (a context menu) | the thread never ends, the program cannot exit | PASS |
-| MW-POP-post, -sys (the main window's own menu open) | the close request is lost, the program stays | PASS, exit 0 |
+| FI-CTX-post, -send, -exit (the context menu of the found files; rows added after review 1) | the thread never ends; exit: leaks reported | PASS |
+| MW-POP-post, -sys, -send (the main window's own menu open) | the close request is lost, the program stays | PASS, exit 0 |
 | XT-MENUS (menus of two threads closed by one of them) | the 5 rounds pass; the close with a menu open at its end crashes | PASS (4 runs) |
 | normal use: DB / PV / RN / FI -USE, DB-CMD | PASS | PASS |
 | *-END (the program that served the rows exits with 0) | - | PASS |
@@ -28,11 +29,13 @@
   once; objects are deleted when no menu code of the thread is on the stack; a menu of another thread gets the close notice posted.
 - `plugins3.cpp`, `finddlg1.cpp`, `mainwnd3.cpp`: menu bars and menus are destroyed through `SalDestroyMenuBar` / `SalDestroyMenuPopup`; Find's
   `WM_USER_CLOSEFIND` waits for the end of the menu.
+- After review 1: `SalMenuLoopPostAfter` keeps a window's own close message until the menu's loops are off the stack; Find uses it for
+  `WM_USER_CLOSEFIND` and `IDCANCEL` (what `WM_CLOSE` becomes in a dialog), the main window for `WM_USER_CLOSE_MAINWND`.
 - Interface unchanged (113), no UI string changed: no `.slt` refresh.
 
 ## Checks
 
-- `build.cmd` (Debug): BUILD SUCCEEDED. `saltests`: 777132 checks, 0 failed. `check_encoding.py --strict`: TOTAL: 0 finding(s).
+- `build.cmd` (Debug): BUILD SUCCEEDED. `saltests`: 777144 checks, 0 failed. `check_encoding.py --strict`: TOTAL: 0 finding(s).
 - Registry key restored and identical after every probe run. One run on the old build outlasted the time limit of the hidden-desktop
   wrapper; the probe ended by itself and restored the key (hash compared).
 
@@ -41,10 +44,24 @@
 - A replayed message went through `TranslateMessage` first; for a key that would add a second `WM_CHAR`. The replay does not translate now
   (it was used only for mouse messages, for which translating does nothing). Severity 1.
 - The main window's close request was lost while its own menu was open (rows MW-*). Severity 3; the same change fixes it.
+- `CMenuWindowQueue` read its flag `UsingData` outside the critical section, so an activation could skip closing the menus or leave a
+  closed one in the list. The flag is gone: windows are taken out of the list one by one and told outside the section. Severity 3, by reading.
 
 ## Known limits
 
 - A dialog or message box of a viewer open while the viewer is closed is not covered (R6).
-- A plug-in's own code after `Track` still runs when its window was closed by a *sent* `WM_CLOSE`; Database Viewer and PictView do nothing there.
+- A plug-in's own code after `Track` still runs when its window was closed by a *sent* `WM_CLOSE`; Database Viewer and PictView do nothing there
+  (rows DB / PV -CTX-send). The core's Find has none of this: it never closes inside a menu.
 
 ## Review
+
+- Outside helper `codex` (read-only, a9e8c47e0; not a round): 7 findings. Taken: Find deleted under its context menu; `WM_USER_CLOSEFIND`
+  posted again and again under a modal box; a menu deleted while it is being initialized was still opened; `UsingData`; `WM_TIMER`
+  dropped by the replay. Not taken: a stale `WM_USER_CLOSEMENU` (Windows drops messages of a destroyed window, the bar ignores one
+  outside its loop); `WM_CLOSE` goes behind messages already in the queue (as a click outside the menu does since ever).
+- Review 1 (independent agent, a9e8c47e0): 2 MUST, attempt 1 for both.
+  1. A sent `WM_CLOSE` with the context menu of Find's results open crashed (the dialog object deleted under `OnContextMenu`). Fixed:
+     `IDCANCEL` inside a menu loop is kept until the menu ended. Rows FI-CTX-*.
+  2. A sent `WM_CLOSE` of the main window was lost with its menu open. Fixed the same way. Row MW-POP-send.
+  SHOULD: the missing probe rows (added), *Known limits* corrected. NOTE: the endless re-post (fixed, see above); a character replayed
+  through the code page (characters are not replayed now); no negative control for the cross-thread call (stays, said above).
