@@ -87,4 +87,5 @@ standard dialog controls are scaled by Windows only on a real change.
 | codex 4 `IconSizes` read by a running extraction | 5 | result is discarded, see Limits |
 | codex 5 moving a viewer cleared the selection | 5 | only the layout is made again; probe row VIEW SELECT |
 | codex 6 static array of icon names shared by threads | 5 | `thread_local` |
+| (negative control) the four new probe rows on the build before these fixes | - | all 4 FAIL, `probe/result_negative_control.txt` |
 | codex 7 column widths drift with three scalings | 4 | the stored width is remembered (`SalDpiKnownBase`, saltests with a control) |
