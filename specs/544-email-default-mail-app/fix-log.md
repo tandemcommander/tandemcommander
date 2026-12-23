@@ -72,7 +72,33 @@ Simple MAPI client that is **not** the default app - what classic Outlook is on 
 | M-EXIT, M-CLEAN, M-LINK | - | kept < 1 h; older ones of exactly our name go, `letter.eml` and `other.txt` stay; nothing written or deleted through a junction |
 
 First run of the new build: M-STUB and M-NOAPP failed through the probe's own set-up, not the program (`DLLPath` = `mapi32.dll` works only together with the
-`MSIComponentID` of an Office installation; with both extra apps removed `mailto` has no app at all instead of "Undecided"). Set-up corrected, M-ASK added, both repeated.
+`MSIComponentID` of an Office installation; with both extra apps removed `mailto` has no app at all instead of "Undecided"). Set-up corrected, M-ASK added; the three rows repeated: 3 of 3 PASS (run `r3`, 21:29; a run before
+it without the stand-in programs in its folder proved nothing).
 Classic Outlook itself (the `MSIComponentID` route) stays a person check; the call of `mapi32.dll` is the one the program always made.
 
 `python probe/check_eml.py`: 7 of 7 message files parsed without a defect, names and contents equal to the source files.
+
+## Review
+
+Review 1 (independent agent, 766a47e73): 1 MUST, 1 SHOULD, 4 NOTE.
+
+- **M1 (severity 5)** the wait window "Preparing the message ... press the ESC key" never appeared: `CreateSafeWaitWindow` got the panel, and it shows the window only
+  while the window it got is the foreground one. Fixed: the main window. New probe row M-WAIT (140 MB, the main thread slowed down, Esc) with the
+  build of review 1 as the negative control.
+- **S1 (3)** no check noticed an encoded word cut inside a character: `saltests` now decodes every word by itself.
+- N1 the log claimed the repeated rows before they had passed: corrected above. N2 a mail app that saved the user's text back into our message file would lose it after an
+  hour: apps save drafts in their own store; added to the person check. N3 an app may report a cancel by another number than 1: accepted in the spec. N4 the
+  changelog: at closing.
+
+Second opinion (`codex`, read only, not a review round; `agy` was at its quota): 8 findings, each checked in the code.
+
+- Fixed: the name for a code-page client was cut at the byte of `\`, which on code page 932 is also the second byte of a letter - now taken from the UTF-8 path; two
+  different application ids never match by a shared program file (`SalMailSameApp`, web apps of one browser); the clean-up timer starts before the file is written, so
+  it also covers a failure; the first encoded word leaves room for the name of the header (76 characters in a line).
+- Not changed: the message file has the access rights of the temporary folder, as every temporary copy of the program (per user by default); reading files from a
+  dead share blocks until Windows gives up, as in other commands that read files; half of a surrogate pair cannot be carried by any message; encoded words inside `name="..."` are
+  against RFC 2047 but what mail programs write and read, the exact name is in `filename*`; a handle left when memory runs out.
+
+After the fixes of review 1: `saltests` 777,272 checks, 0 failed; `build.cmd` and `build.cmd release` BUILD SUCCEEDED; encoding guard TOTAL: 0. Probe (page heap), M-WAIT with the
+fixed build PASS (window after 1.0 s, Esc: nothing opened, no file left) and with the build of review 1 FAIL (no window; as Esc then reached nothing, the message opened);
+M-DRAFT, M-OWNW, M-OWNA, M-STORE PASS. M-BROWSER failed in the set-up only (Windows noticed Edge later than the probe asked): the probe now waits for the state.

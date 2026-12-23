@@ -61,16 +61,33 @@ static void TestMailText544()
     std::string e = SalMailHeaderText(std::string(1, 'a') + []
                                       { std::string s; for (int i = 0; i < 100; i++) s += "\xE6\x97\xA5"; return s; }());
     size_t from = 0, words = 0;
+    unsigned bits = 0;
+    int have = 0;
+    std::string decoded;
     while (from < e.size())
     {
         size_t to = e.find("\r\n ", from);
         if (to == std::string::npos)
             to = e.size();
         CHECK(to - from <= 75 && e.compare(from, 10, "=?utf-8?B?") == 0 && e.compare(to - 2, 2, "?=") == 0);
+        // decoded alone every word is whole characters, together they are the text
+        std::string word;
+        for (size_t i = from + 10; i < to - 2; i++)
+        {
+            static const char digits[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+            const char* d = strchr(digits, e[i]);
+            bits = (bits << 6) | (d != NULL ? (unsigned)(d - digits) : 0);
+            if (e[i] != '=' && (have += 6) >= 8)
+                word += (char)(bits >> (have -= 8));
+        }
+        have = 0;
+        CHECK(MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, word.data(), (int)word.size(), NULL, 0) > 0);
+        decoded += word;
+        CHECK(words > 0 || to <= 67); // "Subject: " stands before the first one
         words++;
         from = to + 3;
     }
-    CHECK(words == 7);
+    CHECK(words == 7 && decoded.size() == 301 && SalMailUnits(decoded.c_str()) == 101);
 
     CHECK(SalMailFileNameParam("a b.txt") == ";\r\n filename=\"a b.txt\"");
     CHECK(SalMailFileNameParam("\xC5\xBE 1.txt") == ";\r\n filename*=UTF-8''%C5%BE%201.txt");
@@ -154,4 +171,7 @@ static void RunTests544()
     TestMailText544();
     TestMailDraftFile544();
     TestMailRoute544();
+    // the app by its id; the program file only when one side has no id
+    CHECK(SalMailSameApp(L"App.Id", L"app.id", FALSE) && !SalMailSameApp(L"App.A", L"App.B", TRUE));
+    CHECK(SalMailSameApp(L"", L"App.B", TRUE) && SalMailSameApp(L"App.A", L"", TRUE) && !SalMailSameApp(L"", L"", FALSE));
 }

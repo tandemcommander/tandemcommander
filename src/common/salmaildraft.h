@@ -129,7 +129,8 @@ inline void SalMailBase64(const void* data, size_t len, BOOL lines, std::string&
 }
 
 // RFC 2047: the text as encoded words of at most 75 characters, each with whole characters only,
-// folded with CR LF and a space; a plain text stays as it is
+// folded with CR LF and a space; the first one is shorter, the name of the header stands before it
+// (76 characters in a line). A plain text stays as it is
 inline std::string SalMailHeaderText(const std::string& u8)
 {
     if (SalMailIsPlain(u8))
@@ -138,7 +139,7 @@ inline std::string SalMailHeaderText(const std::string& u8)
     size_t i = 0;
     while (i < u8.size())
     {
-        size_t e = i + 45;
+        size_t e = i + (out.empty() ? 36 : 45);
         if (e >= u8.size())
             e = u8.size();
         else
@@ -332,6 +333,15 @@ inline BOOL SalMailCodePageCarries(const WCHAR* text, UINT cp)
         return WideCharToMultiByte(cp, WC_ERR_INVALID_CHARS, text, len, NULL, 0, NULL, NULL) > 0;
     BOOL usedDefault = FALSE;
     return WideCharToMultiByte(cp, WC_NO_BEST_FIT_CHARS, text, len, NULL, 0, NULL, &usedDefault) > 0 && !usedDefault;
+}
+
+// Is the handler of a file type the default mail app? Two application ids decide alone: one program
+// file may start several apps (the web apps of a browser)
+inline BOOL SalMailSameApp(const WCHAR* appId, const WCHAR* handlerId, BOOL sameProgram)
+{
+    if (appId[0] != 0 && handlerId[0] != 0)
+        return _wcsicmp(appId, handlerId) == 0;
+    return sameProgram;
 }
 
 // can the path be given to a Simple MAPI client? 'wide' = the client is known to take wide names

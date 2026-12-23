@@ -320,15 +320,16 @@ template <class CH, class FN>
 static ULONG CallSendMail(FN fn, TDirectArray<char*>& files, const std::string& subjectU8)
 {
     std::vector<std::basic_string<CH>> paths(files.Count);
+    std::vector<std::basic_string<CH>> names(files.Count);
     std::vector<CMapiFileDescT<CH>> desc(files.Count);
     for (int i = 0; i < files.Count; i++)
     {
         paths[i] = MapiText(files[i], (CH*)NULL);
-        size_t name = paths[i].rfind((CH)'\\');
+        names[i] = MapiText(SalMailFileName(files[i]), (CH*)NULL); // in a code page a letter may contain the byte of '\\'
         ZeroMemory(&desc[i], sizeof(desc[i]));
         desc[i].nPosition = (ULONG)-1; // position not specified
         desc[i].lpszPathName = &paths[i][0];
-        desc[i].lpszFileName = &paths[i][name == std::basic_string<CH>::npos ? 0 : name + 1]; // the name the user sees
+        desc[i].lpszFileName = &names[i][0]; // the name the user sees
     }
     std::basic_string<CH> subject = MapiText(subjectU8.c_str(), (CH*)NULL);
     std::basic_string<CH> body = MapiText(LoadStrU8(IDS_EMAILFILES_BODY), (CH*)NULL);
@@ -567,17 +568,18 @@ static HRESULT OpenInMailApp(const CSalMailApp& app, const WCHAR* path)
         if (handler->IsRecommended() == S_OK) // it registered .eml; the others open any file (editors, browsers)
         {
             IObjectWithAppUserModelID* withId = NULL;
-            if (!app.AppId.empty() && SUCCEEDED(handler->QueryInterface(IID_PPV_ARGS(&withId))))
+            PWSTR id = NULL;
+            if (SUCCEEDED(handler->QueryInterface(IID_PPV_ARGS(&withId))))
             {
-                PWSTR id = NULL;
-                if (SUCCEEDED(withId->GetAppID(&id)) && id != NULL)
-                    match = _wcsicmp(id, app.AppId.c_str()) == 0;
-                CoTaskMemFree(id);
+                if (FAILED(withId->GetAppID(&id)))
+                    id = NULL;
                 withId->Release();
             }
             PWSTR name = NULL;
-            if (!match && SUCCEEDED(handler->GetName(&name)) && name != NULL)
-                match = SameProgramW(name, app.Exe);
+            if (FAILED(handler->GetName(&name)))
+                name = NULL;
+            match = SalMailSameApp(app.AppId.c_str(), id != NULL ? id : L"", name != NULL && SameProgramW(name, app.Exe));
+            CoTaskMemFree(id);
             CoTaskMemFree(name);
         }
         if (match)
@@ -643,9 +645,12 @@ BOOL CSimpleMAPI::OpenDraft(HWND hParent)
     }
     if (file != INVALID_HANDLE_VALUE)
     {
+        // looks for old message files until none is left, also when this one cannot be deleted below
+        SetTimer(HNotify, IDT_MAILDRAFTS, 10 * 60 * 1000, NULL);
         HCURSOR oldCur = SetCursor(LoadCursor(NULL, IDC_WAIT));
         GetAsyncKeyState(VK_ESCAPE); // initialize GetAsyncKeyState - see help
-        CreateSafeWaitWindow(LoadStr(IDS_EMAILFILES_PREPARING), NULL, 1000, TRUE, hParent);
+        // the main window, not a panel: it is shown only while this window is the foreground one
+        CreateSafeWaitWindow(LoadStr(IDS_EMAILFILES_PREPARING), NULL, 1000, TRUE, HNotify);
         BOOL ok = FALSE;
         try
         {
@@ -696,10 +701,7 @@ BOOL CSimpleMAPI::OpenDraft(HWND hParent)
     HRESULT hr = OpenInMailApp(App, path.c_str());
     SetCursor(oldCur);
     if (hr == S_OK)
-    {
-        SetTimer(HNotify, IDT_MAILDRAFTS, 10 * 60 * 1000, NULL); // looks for old message files until none is left
         return TRUE;
-    }
     DeleteFileW(path.c_str());
     BOOL ok;
     if (hr == S_FALSE)
