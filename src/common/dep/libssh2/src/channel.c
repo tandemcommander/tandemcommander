@@ -2408,9 +2408,16 @@ _libssh2_channel_write(LIBSSH2_CHANNEL *channel, int stream_id,
 
             /* Waiting on the socket to be writable would be wrong because we
              * would be back here immediately, but a readable socket might
-             * herald an incoming window adjustment.
+             * herald an incoming window adjustment. But a packet of our own
+             * that is not sent yet (the KEXINIT of a key exchange the server
+             * started) must go out, or both ends wait for each other.
              */
-            session->socket_block_directions = LIBSSH2_SESSION_BLOCK_INBOUND;
+            if(session->packet.olen)
+                session->socket_block_directions |=
+                    LIBSSH2_SESSION_BLOCK_INBOUND;
+            else
+                session->socket_block_directions =
+                    LIBSSH2_SESSION_BLOCK_INBOUND;
 
             return rc == LIBSSH2_ERROR_EAGAIN ? rc : 0;
         }
@@ -2455,6 +2462,18 @@ _libssh2_channel_write(LIBSSH2_CHANNEL *channel, int stream_id,
     }
 
     if(channel->write_state == libssh2_NB_state_created) {
+        /* a write its caller gave up before a byte of it was sent, and now
+           another one with a shorter buffer: write_bufwrite bytes are not
+           there. (Once a part was sent the rest waits in outbuf and the
+           buffer is not read again; that one has to be finished.) */
+        if(buflen < channel->write_bufwrite &&
+           !(session->packet.olen == channel->write_packet_len &&
+             session->packet.odata == channel->write_packet)) {
+            channel->write_state = libssh2_NB_state_idle;
+            return _libssh2_error(session, LIBSSH2_ERROR_SOCKET_SEND,
+                                  "Another write has not been finished");
+        }
+
         rc = _libssh2_transport_send(session, channel->write_packet,
                                      channel->write_packet_len,
                                      buf, channel->write_bufwrite);

@@ -121,7 +121,7 @@ Local patches (re-apply when updating; marked "Tandem Commander local patch"):
     src\plugins\sftp\test\run_hostile_open.cmd (a hostile paramiko server;
     the unpatched tree fails its two okbad rows with a double free).
 
-  - feature 538, include\libssh2.h and 16 files of src\: the fixes upstream made
+  - feature 538, include\libssh2.h and 17 files of src\: the fixes upstream made
     after 1.11.1 (up to master 42e3e67e of 2026-12-22) in code the SFTP plugin
     runs, ported one by one; no release contains them yet. The names are those
     of 1.11.1 (upstream renamed its internal functions later); a macro of
@@ -261,15 +261,27 @@ Local patches (re-apply when updating; marked "Tandem Commander local patch"):
         calls _libssh2_packet_add(): upstream's 823a2286 (still so in 42e3e67e)
         clears p->payload after the call and so loses the packet the key
         exchange inside it has begun to read - a crash when the server sends a
-        KEXINIT and a part of the next packet together.
+        KEXINIT and a part of the next packet together (upstream has an open
+        request for it with another change, #2754). Another open request there,
+        #2741, is about decrypt() and a length that is not whole blocks.
         _libssh2_transport_send() runs the key exchange first when the packet
         being sent is the key exchange's own: upstream's 5131a70a (still so in
         42e3e67e) only tries the caller's packet again and an upload during
         which the server starts a key exchange stands still until the
         time-out. The same for an answer the packet reader was sending (not
-        in upstream either). It also takes the block size after the key exchange, which
-        may change the cipher. decrypt() refuses a length that is not whole
-        blocks instead of asserting it.
+        in upstream either). A packet whose send failed is not pending any
+        more. _libssh2_transport_send() also takes the block size after the
+        key exchange, which may change the cipher. decrypt() refuses a length
+        that is not whole blocks instead of asserting it.
+      * channel.c: _libssh2_channel_write() refuses a shorter buffer than the
+        write it left unfinished, unless that write is already in the output
+        buffer; with the window exhausted it waits for a writable socket too
+        while a packet of ours (a KEXINIT) is not sent.
+      * keepalive.c, session.c, libssh2_priv.h: the keepalive message is kept in
+        the session, not on the stack, and _libssh2_transport_send() finishes a
+        partly sent one before the caller's packet;
+        _libssh2_wait_socket() keeps the caller's direction across it. 1.11.1
+        and upstream stop an upload there until the time-out.
       * kex.c: the host key of the previous key exchange is released on a
         rekey (105 bytes leaked by each one).
       * sftp.c: a file handle whose length does not fit the reply is refused
@@ -299,7 +311,7 @@ Local patches (re-apply when updating; marked "Tandem Commander local patch"):
     (59329f34) corrects only the documentation of the keyboard-interactive
     answers; the plugin's answers come from the heap its allocator frees.
     Verified by src\plugins\sftp\test\run_hostile_packets.cmd (a hostile SSH
-    server; the tree before this feature fails 69 of its 187 rows).
+    server; the tree before this feature fails 75 of its 197 rows).
 
 How to update:
   1. Download the release archive libssh2-<ver>.tar.gz from https://libssh2.org

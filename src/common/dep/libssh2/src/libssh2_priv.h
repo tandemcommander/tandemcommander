@@ -965,6 +965,9 @@ struct _LIBSSH2_SESSION
     /* Keepalive variables used by keepalive.c. */
     int keepalive_interval;
     int keepalive_want_reply;
+    /* kept here, not on the stack: a message sent only partly can then be
+       finished by whoever sends next (_libssh2_transport_send()) */
+    unsigned char keepalive_data[27];
     time_t keepalive_last_sent;
 
     /* Configurable timeout for packets. Replaces LIBSSH2_READ_TIMEOUT */

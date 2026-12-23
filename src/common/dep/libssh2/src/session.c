@@ -609,9 +609,13 @@ int _libssh2_wait_socket(LIBSSH2_SESSION *session, time_t start_time)
        being stored as error when a blocking function has returned */
     session->err_code = LIBSSH2_ERROR_NONE;
 
+    /* a keepalive message that went out clears the direction the caller is
+       waiting for */
+    dir = session->socket_block_directions & LIBSSH2_SESSION_BLOCK_OUTBOUND;
     rc = libssh2_keepalive_send(session, &seconds_to_next);
     if(rc)
         return rc;
+    session->socket_block_directions |= dir;
 
     ms_to_next = seconds_to_next * 1000;
 

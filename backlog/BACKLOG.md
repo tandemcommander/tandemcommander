@@ -13,7 +13,7 @@ procedure: `RELEASE.md`.
 
 Last triaged: 2026-12-23
 
-Go to: [In progress](#in-progress) (1) · [Next](#next) (193) · [Decisions for the maintainer](#decisions-for-the-maintainer) (32) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (87) · [Parked](#parked) (50) · [Rejected](#rejected) (48) · [Legend](#legend)
+Go to: [In progress](#in-progress) (1) · [Next](#next) (193) · [Decisions for the maintainer](#decisions-for-the-maintainer) (32) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (89) · [Parked](#parked) (50) · [Rejected](#rejected) (48) · [Legend](#legend)
 
 ## In progress
 
@@ -452,6 +452,8 @@ Go to: [In progress](#in-progress) (1) · [Next](#next) (193) · [Decisions for 
 | [Viewer: scrolling up in one giant wrapped line of UTF-8 text is about ten times slower than before 530](items/viewer-slow-scroll-up-in-a-giant-wrapped-utf-8-line/desc.md) | bug | 3 | viewer | review:530 | 2026-12-22 |
 | [Viewer: three small leftovers of the second review of 530 (changed file, long line question, trace)](items/viewer-small-leftovers-of-review-530/desc.md) | bug | 2 | viewer | review:530 | 2026-12-22 |
 | [Plug-in windows on their own threads are blurry on a monitor with another scaling](items/plug-in-windows-blurry-on-another-scaling/desc.md) | improvement | 4 | other-plugins | leftover:536 | 2026-12-23 |
+| [SFTP: closing a file in the middle of a send loses the session](items/sftp-closing-a-file-in-the-middle-of-a-send-loses-session/desc.md) | bug | 4 | sftp | review:538 | 2026-12-23 |
+| [SFTP: the keepalive interval shortens the operation time-out](items/sftp-keepalive-interval-shortens-the-operation-time-out/desc.md) | bug | 3 | sftp | review:538 | 2026-12-23 |
 | [Small leftovers of the third review of feature 535 (release text, linear-bound check, pin check)](items/small-leftovers-of-review-535/desc.md) | tech-debt | 2 | build-release | review:535 | 2026-12-23 |
 | [Small leftovers of the third review of feature 536 (display scaling)](items/small-leftovers-of-review-536/desc.md) | tech-debt | 3 | panels-ui | review:536 | 2026-12-23 |
 | [PictView: 32-bit products left after feature 537, and no panel thumbnail probe](items/small-leftovers-of-review-537/desc.md) | tech-debt | 2 | pictview | review:537 | 2026-12-23 |

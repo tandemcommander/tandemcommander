@@ -1,0 +1,14 @@
+sftp133_probe (feature 133), expect: fixed
+Program : D:\Projects\tandemcommander\build\tandemcommander\Release_x64\tandemcommander.exe
+Date    : 2026-12-23 07:50; desktop 'tc_probe_4260'; ACP 1250; registry key existed True; export SHA-256 2490AF25E76D7FEAECD3CBACCDBDEFF1E0E4FF4011EAE821EBE63CE1C19E6749
+Server  : prepared: /home/tctest/tc133; p4 tree end is 4043 bytes, p5 file path 4043 bytes
+
+P1         ROW    FAIL        go to the deep link and create a directory with a 250-byte name: panel at '.../dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd/dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd'; entries in the deep directory 2, longest name 250 bytes; local target: 0 folders, 0 levels; connected: False [password] at '...dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd'; dialogs: typed into [Create Directory]
+P1         END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+P5         ROW    FAIL        download a tree whose files would get local names beyond 4,095 bytes: 'too long' shown False; local files 2, with a shortened name 0; files on the server 2 of 2; local target: 16 folders, 16 levels; connected: True [password] at 'sftp:tctest@localhost:2222/home/tctest/tc133/p5'; dialogs: [#32770 'Copy'] [Static id=209] Copy directory "tree" to | [Button id=1] OK | [Button id=2] Cancel | [Button id=9] Help
+P5         END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+P5M        ROW    FAIL        move that tree: 'too long' shown False; local files 2, with a shortened name 0; files on the server -1 of 2; local target: 16 folders, 16 levels; connected: True [password] at 'sftp:tctest@localhost:2222/home/tctest/tc133/p5m'; dialogs: [#32770 'Move/Rename'] [Static id=209] Move directory "tree" to | [Button id=1] OK | [Button id=2] Cancel | [Button id=9] Help
+P5M        END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+Registry: restored; identical=True; SHA-256 before 2490AF25E76D7FEAECD3CBACCDBDEFF1E0E4FF4011EAE821EBE63CE1C19E6749 / after 2490AF25E76D7FEAECD3CBACCDBDEFF1E0E4FF4011EAE821EBE63CE1C19E6749
+
+Rows: PASS 3, FAIL 3, NOT DRIVEN 0. Left running: 0; fixture removed: True; registry restored+identical: True

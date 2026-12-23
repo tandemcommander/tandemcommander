@@ -262,7 +262,7 @@ static void sftp_op(LIBSSH2_SFTP* sftp, const char* op)
         rc = libssh2_sftp_close_handle(h);
         end(rc == 0, rc);
     }
-    else if (!strcmp(op, "download") || !strcmp(op, "upload"))
+    else if (!strncmp(op, "download", 8) || !strncmp(op, "upload", 6))
     {
         int up = op[0] == 'u';
         char* data = malloc(TRANSFER_SIZE);
@@ -278,7 +278,7 @@ static void sftp_op(LIBSSH2_SFTP* sftp, const char* op)
             free(data);
             return;
         }
-        begin(op);
+        begin(up ? "upload" : "download");
         if (up)
         {
             rc = 1;
@@ -342,7 +342,7 @@ int main(int argc, char** argv)
         return 2;
     }
 
-    if (!strcmp(op, "upload") || !strcmp(op, "download"))
+    if (!strncmp(op, "upload", 6) || !strncmp(op, "download", 8))
     {
         int size = 2048; /* the sends of the client itself have to wait */
         setsockopt(s, SOL_SOCKET, SO_SNDBUF, (char*)&size, sizeof(size));
@@ -354,6 +354,8 @@ int main(int argc, char** argv)
         return 2;
     libssh2_session_set_blocking(ses, 1);
     libssh2_session_set_timeout(ses, TIMEOUT_MS);
+    if (strstr(op, "-keepalive")) /* the plug-in sets it as well */
+        libssh2_keepalive_config(ses, 1, 1);
     /* what the plug-in offers: ApplyAlgorithmPreferences of session.cpp */
     libssh2_session_method_pref(ses, LIBSSH2_METHOD_KEX,
                                 "ecdh-sha2-nistp256,ecdh-sha2-nistp384,ecdh-sha2-nistp521,"

@@ -1017,9 +1017,13 @@ send_existing(LIBSSH2_SESSION *session, const unsigned char *data,
     }
     else if(rc < 0) {
         /* nothing was sent */
-        if(rc != -EAGAIN)
-            /* send failure! */
+        if(rc != -EAGAIN) {
+            /* send failure! The packet is lost with the connection; left
+               pending it would make every later send wait for it */
+            p->ototal_num = 0;
+            p->olen = 0;
             return LIBSSH2_ERROR_SOCKET_SEND;
+        }
 
         session->socket_block_directions |= LIBSSH2_SESSION_BLOCK_OUTBOUND;
         return LIBSSH2_ERROR_EAGAIN;
@@ -1109,6 +1113,14 @@ int _libssh2_transport_send(LIBSSH2_SESSION *session,
        session->packAdd_state != libssh2_NB_state_idle) {
         rc = _libssh2_transport_read(session);
         if(rc < 0)
+            return rc;
+    }
+    /*
+     * And with a keepalive message, which nobody sends again.
+     */
+    if(p->olen && data != p->odata && p->odata == session->keepalive_data) {
+        rc = send_existing(session, session->keepalive_data, p->olen, &ret);
+        if(rc)
             return rc;
     }
 

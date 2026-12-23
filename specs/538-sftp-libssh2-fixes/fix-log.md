@@ -24,7 +24,7 @@ Backlog item `sftp-libssh2-security-fixes-made-after-1-11-1`. Measured from comm
 
 - 90 of the 531 later commits that touch a compiled file are ported (list in the vendored `readme.txt`, the verdict on
   each one in `research.md`).
-- `run_hostile_packets.cmd`: **153 of 153**, since review 1 **165 of 165**, since review 2 **180 of 180**, since review 3 **187 of 187**. `run_hostile_open.cmd` 8 of 8, `run_keyauth.cmd` 7 of 7.
+- `run_hostile_packets.cmd`: **153 of 153**, since review 1 **165 of 165**, since review 2 **180 of 180**, since review 3 **187 of 187**, since review 4 **197 of 197**. `run_hostile_open.cmd` 8 of 8, `run_keyauth.cmd` 7 of 7.
 
 ## Method and traps
 
@@ -54,8 +54,9 @@ neither gave a finding.
 
 - **MUST, severity 8 - a crash the port itself brought in.** Upstream's 823a2286 clears `p->payload` after
   `_libssh2_packet_add()`; a KEXINIT makes that call run the key exchange, which reads the next packet into the same
-  structure. When a KEXINIT and a part of the next packet arrive together, the clearing lost the half-read packet and its
-  rest was written through NULL. Unpatched 1.11.1 does not crash there; upstream's master still does. Fixed in
+  structure. When a KEXINIT and a part of the next packet arrive together, the clearing lost the half-read packet: its
+  rest still arrived in the right (now leaked) buffer, but the finished packet was read through the NULL `p->payload` - by
+  the move of a chacha20 payload or by the MAC check of aes-ctr. A key exchange after the login only. Unpatched 1.11.1 does not crash there; upstream's master still does. Fixed in
   `fullpacket()`: the payload is handed over before the call and taken back only when the call wants it again and no inner
   read has left its own packet. Rows `rekey-half-packet-chacha`, `rekey-half-packet-ctr`: they crash on the tree before
   this fix. The lesson: a taken upstream commit is not proof of itself - the rows sent whole packets only.
@@ -92,13 +93,33 @@ neither gave a finding.
   in the session, because a continued send must come with the same address. Rows `upload-stderr`, `upload-global-request`,
   `upload-channel-request` and three with key exchanges: all six fail on the tree before this fix.
 - NOTE, severity 3, in 1.11.1 too: closing a file while one of its WRITE requests is only partly sent loses the session -
-  Inbox item `sftp-closing-a-file-in-the-middle-of-a-send-loses-the-session`.
+  Inbox item `sftp-closing-a-file-in-the-middle-of-a-send-loses-session`.
 - NOTE: the row counts in the readme corrected.
 - The reviewer's randomized correct server (window, packet size, ciphers, buffers, key exchanges, requests, pauses) on the
   final tree: **317 of 317** runs of operations that end what they start; 1.11.1 passes 39 of the 80 runs of its mode `all`
   (crashes, time-outs, leaks) and 74 of 79 of `global`. One run in the reviewer's own copy had ended with a code and no
   message; it did not come back in these runs.
 - 187 rows today: the final tree 187 (three runs), the tree before this round 181, unpatched 1.11.1 118.
+
+### Round 4 (narrow, the commit of round 3; no MUST, two SHOULD, two NOTE)
+
+- **SHOULD, severity 5, brought in by round 3**: a write its caller gave up before a byte of it was sent was sent later from
+  the next caller's shorter buffer - bytes behind the buffer were read. The plug-in does not get there (it does not use a
+  session after a failed write). The reviewer's reproduction crashed 27 of 90 runs, now 0 of 90: such a write is refused.
+  The refusal first ignored that a write partly sent already lies in the output buffer; closing then hung (15 of 18
+  `upload-*` rows). It refuses only a write that is not in transmission.
+- **SHOULD, severity 4**: a packet whose send failed stayed pending, so releasing the session waited 12 to 18 s and leaked.
+  Now it ends at once. Rows `upload-silent-*` and `upload-reset-global-request`.
+- **Two more standstills, in 1.11.1 too**, found by repeating the randomized server's rare failures instead of calling them timing:
+  - the window of the server is used up while our KEXINIT is only partly sent: the write waited for a readable socket only.
+    Seed 3030 passed 3 to 5 of 16 runs, now 16 of 16. Rows `upload-small-window-rekey*`;
+  - a keepalive message sent only partly was finished by nobody, and one that went out made the wait forget that the caller
+    wants to write. The plug-in switches keepalive on (`session.cpp`). Seed 3060 passed 37 of 40 runs, now 120 of 120. Rows
+    `*-keepalive*`; `upload-keepalive` depends on timing, on the tree before this fix it failed one run of two.
+- NOTE, severity 3: the keepalive message lay on the stack while pending; fixed with the above.
+- NOTE, severity 3, in 1.11.1 too: with keepalive on, a server silent longer than the keepalive interval ends the call with -9 -
+  Inbox item `sftp-keepalive-interval-shortens-the-operation-time-out`.
+- The randomized server on the final code: **354 of 354** in the four modes. 197 rows: all pass; unpatched 1.11.1 passes 122.
 
 ## Real OpenSSH with a very frequent key renewal (asked for by the maintainer, 2026-12-23)
 

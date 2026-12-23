@@ -38,6 +38,9 @@
  */
 
 #include "libssh2_priv.h"
+
+/* Tandem Commander local patch (feature 538): this file carries upstream fixes
+   made after 1.11.1; readme.txt lists the commits and our own additions */
 #include "transport.h" /* _libssh2_transport_write */
 
 /* Keep-alive stuff. */
@@ -71,15 +74,17 @@ libssh2_keepalive_send(LIBSSH2_SESSION *session,
     if(session->keepalive_last_sent + session->keepalive_interval <= now) {
         /* Format is
            "SSH_MSG_GLOBAL_REQUEST || 4-byte len || str || want-reply". */
-        unsigned char keepalive_data[]
+        static const unsigned char keepalive_msg[]
             = "\x50\x00\x00\x00\x15keepalive@libssh2.orgW";
-        size_t len = sizeof(keepalive_data) - 1;
+        size_t len = sizeof(session->keepalive_data);
         int rc;
 
-        keepalive_data[len - 1] =
+        memcpy(session->keepalive_data, keepalive_msg, len);
+        session->keepalive_data[len - 1] =
             (unsigned char)session->keepalive_want_reply;
 
-        rc = _libssh2_transport_send(session, keepalive_data, len, NULL, 0);
+        rc = _libssh2_transport_send(session, session->keepalive_data, len,
+                                     NULL, 0);
         /* Silently ignore PACKET_EAGAIN here: if the write buffer is
            already full, sending another keepalive is not useful. */
         if(rc && rc != LIBSSH2_ERROR_EAGAIN) {

@@ -487,10 +487,39 @@ def channel_request(self):
     self.send(bytes([CH_REQUEST]) + u32(self.peer) + st('keepalive@openssh.com') + b'\1')
 
 
-def transfer(at, before, after=None, noise=None, **more):
+def silent_after(noise):
+    """once: ten messages the client answers while its upload fills the socket, then silence past its
+    time-out. The write that waited behind an answer is given up; the close comes with a shorter buffer."""
+    def step(self):
+        if getattr(self, 'was_silent', False):
+            return
+        self.was_silent = True
+        for _ in range(10):
+            noise(self)
+        time.sleep(5)
+    return step
+
+
+def reset_after(noise):
+    """the same, then the connection is reset while the answers wait"""
+    def step(self):
+        for _ in range(20):
+            noise(self)
+        time.sleep(0.5)
+        self.conn.recv(10000)
+        time.sleep(0.5)
+        self.conn.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, struct.pack('hh', 1, 0))
+        self.conn.close()
+        raise Closed()
+    return step
+
+
+def transfer(at, before, after=None, noise=None, window=1 << 21, pause=0, **more):
     """a correct server that reads slowly; at the requests `at` it starts a key exchange (cipher
     before -> after), at every third one it sends `noise`, a message the client answers or skips. The length of the handle keeps the packets off the block size by itself."""
     def step(self, count):
+        if pause and count % 4 == 0:
+            time.sleep(pause)
         if noise and count % 3 == 0:
             noise(self)
         if count in at:
@@ -512,6 +541,10 @@ def transfer(at, before, after=None, noise=None, **more):
         if data != pattern(offset, len(data)):
             self.trouble.append('wrong data at %d' % offset)
         step(self, count)
+        self.credit = getattr(self, 'credit', 0) + len(data)
+        if self.credit >= window // 2:
+            self.send(bytes([CH_ADJUST]) + u32(self.peer) + u32(self.credit))
+            self.credit = 0
         self.status(rid)
 
     def on_sftp(self, kind, rid, r):
@@ -519,7 +552,8 @@ def transfer(at, before, after=None, noise=None, **more):
             return Server.on_sftp(self, kind, rid, r)
         self.transfers = getattr(self, 'transfers', 0) + 1
         (on_read if kind == FXP_READ else on_write)(self, rid, r, self.transfers)
-    return dict(c2s=before, s2c=before, slow_reader=True, on_sftp=on_sftp, answers={
+    return dict(c2s=before, s2c=before, slow_reader=True, on_sftp=on_sftp,
+                on_open=lambda self: self.confirm(window), answers={
         FXP_OPEN: lambda self, rid, n: self.fxp(FXP_HANDLE, rid + st('h1xxxxxxxx'))}, **more)
 
 
@@ -645,6 +679,16 @@ ROWS = [
     ('upload-rekey-stderr', 'upload', transfer((1, 9), CHACHA, noise=stderr_text), OK),
     ('upload-rekey-global-request', 'upload', transfer((1, 9), CTR, noise=global_request), OK),
     ('upload-rekey-channel-request', 'upload', transfer((1, 9), CHACHA, noise=channel_request), OK),
+    ('upload-small-window', 'upload', transfer((), CHACHA, window=100000), OK),
+    ('upload-small-window-rekey', 'upload', transfer((5, 11, 20, 27), CHACHA, window=100000), OK),
+    ('upload-small-window-rekey-ctr', 'upload', transfer((7, 14, 20, 29), CTR, window=70000), OK),
+    ('upload-keepalive', 'upload-keepalive', transfer((), CTR, noise=channel_request, pause=0.4), OK),
+    ('upload-keepalive-rekey', 'upload-keepalive', transfer((6, 15), CHACHA, pause=0.4), OK),
+    ('download-keepalive', 'download-keepalive', transfer((6, 15), CHACHA, pause=0.4), OK),
+    ('upload-silent-global-request', 'upload', transfer((), CHACHA, noise=silent_after(global_request)), 'late upload'),
+    ('upload-silent-stderr', 'upload', transfer((), CHACHA, noise=silent_after(stderr_text)), 'late upload'),
+    ('upload-silent-channel-request', 'upload', transfer((), CTR, noise=silent_after(channel_request)), 'late upload'),
+    ('upload-reset-global-request', 'upload', transfer((), CHACHA, noise=reset_after(global_request)), 'fail upload -7'),
     ('download-channel-request', 'download', transfer((3,), CHACHA, noise=channel_request), OK),
     ('download-rekey-chacha', 'download', transfer((1, 9), CHACHA), OK),
     ('download-rekey-ctr', 'download', transfer((1, 9), CTR), OK),
