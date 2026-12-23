@@ -70,8 +70,13 @@ item: 120, 376 (client DC), 511, 512 (window DC), 514, and three capture librari
 | 376 probe, `-Rounds 2` | 14 rows, 0 FAIL; 411 and 409 samples in 4 s, one per 10 ms (6.5 ms before the feature, about 16 ms with the first helper); the flash it looks for lasted 300 ms, so about 30 samples of it |
 | 418 `measure_tabs.ps1` | both themes captured with flag 0, registry restored, identical |
 | 081 probe, the same build as both sides, registry saved around it | PASS, 984x741, 0 pixels differ; picture looked at |
+| 120 probe, `-Only hist-*` | 6 PASS, 0 FAIL |
+| 514 probe, `--only map`, portable Debug build | 9 PASS, 0 FAIL |
+| 460 probe (library of 449) | 0 FAIL, 1 NOT DRIVEN (a click, as before) |
+| 409 `comparedirs_shot.ps1` (library of 124) | 4 PASS |
+| 512 `diag512_paint`, page General, Dark | all rows; content 6,111 as before (6,091), time to content in the window DC 54 ms (37 - 53 stored). The time through PrintWindow, 224 ms (37 - 43 stored), is not the helper: a plain `PrintWindow(h, dc, 2)` took 265 ms then, `DwmFlush` 250 ms - Windows composed the screen about four times a second |
 | 512 probes, `dark512_core -Only viewer`, `dark512_plugins -Only codeview`, Dark | 29 + 26 pictures, 0 NOT DRIVEN, looked at: what the window does not paint is grey, the frame included |
-| the converted scripts and `tools/regression/native.cs` | parse and compile, 0 bad; 376 and 418 (library of 416, flag 0) run live after review 1; 081 after review 2; 071, 120, 514, 124, 449 and the regression suite not run live |
+| the converted scripts and `tools/regression/native.cs` | parse and compile, 0 bad; 376 and 418 (library of 416, flag 0) run live after review 1; 081, 120, 514, diag512 and the libraries of 124 and 449 after review 2. Not run: 071 (written for a folder of drive E that is gone) and the regression suite (Windows Sandbox, 20 minutes a state) |
 | `tools/test_check_probe_captures.py` | 11 tests OK |
 | `tools/check_probe_captures.py` | 0 findings; 34 old scripts, 80 places; runs inside `build.cmd` |
 | `probe/mask543.py --check` | 77 pictures, 0 findings |
