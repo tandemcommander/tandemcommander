@@ -1877,11 +1877,11 @@ static void TestGit458R12()
         };
         for (const std::string& t : inputs)
         {
-            DWORD t0 = GetTickCount();
+            DWORD t0 = ThreadCpuMs();
             std::string a = SalGitRedact(t);
-            DWORD t1 = GetTickCount();
+            DWORD t1 = ThreadCpuMs();
             std::string m = SalGitRunMessage(t, "", false);
-            DWORD t2 = GetTickCount();
+            DWORD t2 = ThreadCpuMs();
             CSalGitOutputBuffer b;
             for (size_t p = 0; p < t.size();)
             {
@@ -1891,11 +1891,11 @@ static void TestGit458R12()
                 b.Add(t.substr(p, e - p), false, true);
                 p = e + 1;
             }
-            DWORD t3 = GetTickCount();
-            CHECK(t1 - t0 < 10000);
-            CHECK(t2 - t1 < 10000);
-            CHECK(t3 - t2 < 10000);
-            if (t1 - t0 >= 10000 || t2 - t1 >= 10000 || t3 - t2 >= 10000)
+            DWORD t3 = ThreadCpuMs();
+            CHECK(t1 - t0 < LINEAR_COST_LIMIT_MS);
+            CHECK(t2 - t1 < LINEAR_COST_LIMIT_MS);
+            CHECK(t3 - t2 < LINEAR_COST_LIMIT_MS);
+            if (t1 - t0 >= LINEAR_COST_LIMIT_MS || t2 - t1 >= LINEAR_COST_LIMIT_MS || t3 - t2 >= LINEAR_COST_LIMIT_MS)
                 printf("  458 R12 cost: %zu B: redact %lu ms, message %lu ms, window %lu ms\n", t.size(), t1 - t0, t2 - t1, t3 - t2);
         }
     }
@@ -2053,9 +2053,9 @@ static void TestGit458R13()
         std::string big;
         while (big.size() < 1024 * 1024)
             big += "a b c: line 2: x: command not found\nf() { echo S\n";
-        DWORD t0 = GetTickCount();
+        DWORD t0 = ThreadCpuMs();
         std::string e = SalGitLogExcerpt(big, 16 * 1024);
-        CHECK(GetTickCount() - t0 < 10000 && e.size() <= 16 * 1024);
+        CHECK(ThreadCpuMs() - t0 < LINEAR_COST_LIMIT_MS && e.size() <= 16 * 1024);
     }
 
     // 6: bash's line number makes that many earlier lines the command's (a 66-line command, the secret on line 1 -
@@ -2147,11 +2147,11 @@ static void TestGit458R13()
         };
         for (const std::string& t : inputs)
         {
-            DWORD t0 = GetTickCount();
+            DWORD t0 = ThreadCpuMs();
             std::string a = SalGitRedact(t);
-            DWORD t1 = GetTickCount();
+            DWORD t1 = ThreadCpuMs();
             std::string m = SalGitLogExcerpt(t, 64 * 1024);
-            DWORD t2 = GetTickCount();
+            DWORD t2 = ThreadCpuMs();
             CSalGitOutputBuffer b;
             for (size_t p = 0; p < t.size();)
             {
@@ -2161,11 +2161,11 @@ static void TestGit458R13()
                 b.Add(t.substr(p, e - p), false, (p / 7) % 3 != 0); // (the streams mixed)
                 p = e + 1;
             }
-            DWORD t3 = GetTickCount();
-            CHECK(t1 - t0 < 10000);
-            CHECK(t2 - t1 < 10000);
-            CHECK(t3 - t2 < 10000);
-            if (t1 - t0 >= 10000 || t2 - t1 >= 10000 || t3 - t2 >= 10000)
+            DWORD t3 = ThreadCpuMs();
+            CHECK(t1 - t0 < LINEAR_COST_LIMIT_MS);
+            CHECK(t2 - t1 < LINEAR_COST_LIMIT_MS);
+            CHECK(t3 - t2 < LINEAR_COST_LIMIT_MS);
+            if (t1 - t0 >= LINEAR_COST_LIMIT_MS || t2 - t1 >= LINEAR_COST_LIMIT_MS || t3 - t2 >= LINEAR_COST_LIMIT_MS)
                 printf("  458 R13 cost: %zu B: redact %lu ms, log %lu ms, window %lu ms\n", t.size(), t1 - t0, t2 - t1, t3 - t2);
         }
     }
@@ -2358,11 +2358,11 @@ static void TestGit458R14()
         };
         for (const std::string& t : inputs)
         {
-            DWORD t0 = GetTickCount();
+            DWORD t0 = ThreadCpuMs();
             std::string a = SalGitRedact(t);
-            DWORD t1 = GetTickCount();
+            DWORD t1 = ThreadCpuMs();
             std::string m = SalGitLogExcerpt(t, 64 * 1024);
-            DWORD t2 = GetTickCount();
+            DWORD t2 = ThreadCpuMs();
             CSalGitOutputBuffer b;
             for (size_t p = 0; p < t.size();)
             {
@@ -2372,11 +2372,11 @@ static void TestGit458R14()
                 b.Add(t.substr(p, e - p), false, (p / 7) % 3 != 0); // (the streams mixed)
                 p = e + 1;
             }
-            DWORD t3 = GetTickCount();
-            CHECK(t1 - t0 < 10000);
-            CHECK(t2 - t1 < 10000);
-            CHECK(t3 - t2 < 10000);
-            if (t1 - t0 >= 10000 || t2 - t1 >= 10000 || t3 - t2 >= 10000)
+            DWORD t3 = ThreadCpuMs();
+            CHECK(t1 - t0 < LINEAR_COST_LIMIT_MS);
+            CHECK(t2 - t1 < LINEAR_COST_LIMIT_MS);
+            CHECK(t3 - t2 < LINEAR_COST_LIMIT_MS);
+            if (t1 - t0 >= LINEAR_COST_LIMIT_MS || t2 - t1 >= LINEAR_COST_LIMIT_MS || t3 - t2 >= LINEAR_COST_LIMIT_MS)
                 printf("  458 R14 cost: %zu B: redact %lu ms, log %lu ms, window %lu ms\n", t.size(), t1 - t0, t2 - t1, t3 - t2);
         }
     }
@@ -2544,14 +2544,14 @@ static void TestGit458R15()
         };
         for (const std::string& t : inputs)
         {
-            DWORD t0 = GetTickCount();
+            DWORD t0 = ThreadCpuMs();
             std::string a = SalGitRedact(t);
-            DWORD t1 = GetTickCount();
+            DWORD t1 = ThreadCpuMs();
             std::string w = window(t);
-            DWORD t2 = GetTickCount();
-            CHECK(t1 - t0 < 10000);
-            CHECK(t2 - t1 < 10000);
-            if (t1 - t0 >= 10000 || t2 - t1 >= 10000)
+            DWORD t2 = ThreadCpuMs();
+            CHECK(t1 - t0 < LINEAR_COST_LIMIT_MS);
+            CHECK(t2 - t1 < LINEAR_COST_LIMIT_MS);
+            if (t1 - t0 >= LINEAR_COST_LIMIT_MS || t2 - t1 >= LINEAR_COST_LIMIT_MS)
                 printf("  458 R15 cost: %zu B: redact %lu ms, window %lu ms\n", t.size(), t1 - t0, t2 - t1);
         }
     }
@@ -2843,15 +2843,15 @@ static void TestGit458R16()
         };
         for (const std::string& t : inputs)
         {
-            DWORD t0 = GetTickCount();
+            DWORD t0 = ThreadCpuMs();
             std::string a = SalGitRedact(t);
-            DWORD t1 = GetTickCount();
+            DWORD t1 = ThreadCpuMs();
             std::string m = SalGitRunMessage(t, "", false);
-            DWORD t2 = GetTickCount();
+            DWORD t2 = ThreadCpuMs();
             std::string w = window(t);
-            DWORD t3 = GetTickCount();
-            CHECK(t1 - t0 < 10000 && t2 - t1 < 10000 && t3 - t2 < 10000);
-            if (t1 - t0 >= 10000 || t2 - t1 >= 10000 || t3 - t2 >= 10000)
+            DWORD t3 = ThreadCpuMs();
+            CHECK(t1 - t0 < LINEAR_COST_LIMIT_MS && t2 - t1 < LINEAR_COST_LIMIT_MS && t3 - t2 < LINEAR_COST_LIMIT_MS);
+            if (t1 - t0 >= LINEAR_COST_LIMIT_MS || t2 - t1 >= LINEAR_COST_LIMIT_MS || t3 - t2 >= LINEAR_COST_LIMIT_MS)
                 printf("  458 R16 cost: %zu B: redact %lu ms, message %lu ms, window %lu ms\n", t.size(), t1 - t0, t2 - t1, t3 - t2);
         }
     }

@@ -187,6 +187,20 @@ static int g_failures = 0;
         } \
     } while (0)
 
+// feature 535: the bound of the "this is linear" checks and the clock they use. Processor time of the
+// thread, not the wall clock: parallel builds stretched 8 s to more than the former 10 s, and a build
+// server is slower than a workstation. A quadratic pass over the 1 MiB inputs takes many minutes.
+static const DWORD LINEAR_COST_LIMIT_MS = 60000;
+static DWORD ThreadCpuMs()
+{
+    FILETIME created, exited, kernel, user;
+    if (!GetThreadTimes(GetCurrentThread(), &created, &exited, &kernel, &user))
+        return GetTickCount();
+    ULONGLONG k = ((ULONGLONG)kernel.dwHighDateTime << 32) | kernel.dwLowDateTime;
+    ULONGLONG u = ((ULONGLONG)user.dwHighDateTime << 32) | user.dwLowDateTime;
+    return (DWORD)((k + u) / 10000);
+}
+
 // UTF-8 byte sequences used below:
 //   NFC c-caron (U+010D)          = C4 8D
 //   NFD c + combining caron       = 63 CC 8C
@@ -439,7 +453,7 @@ static void TestFileIO()
     CHECK(base.AppendComponent("saltests-deep"));
     CHECK(SalCreateDirectory(base.Get(), NULL) || GetLastError() == ERROR_ALREADY_EXISTS);
     CSalPathBuf dir(base);
-    while (dir.Length() < 300) // push well past MAX_PATH
+    while (dir.Length() <= 300) // push well past MAX_PATH
     {
         CHECK(dir.AppendComponent("component-eighteen"));
         CHECK(SalCreateDirectory(dir.Get(), NULL) || GetLastError() == ERROR_ALREADY_EXISTS);
@@ -13697,9 +13711,9 @@ static void TestNumberName148()
             names[i] = store[i];
             ren[i] = TRUE;
         }
-        DWORD t0 = GetTickCount();
+        DWORD t0 = ThreadCpuMs();
         ok = ok && SalPickNumberedNames(count, names, ren, out);
-        DWORD ms = GetTickCount() - t0;
+        DWORD ms = ThreadCpuMs() - t0;
         if (ok)
         {
             qsort(out, count, sizeof(out[0]), SalNumberNameDetail::CmpPtr);
@@ -13707,7 +13721,7 @@ static void TestNumberName148()
                 ok = SalNameOrderCompareCI(out[i - 1], -1, out[i], -1) != 0;
         }
         CHECK(ok);
-        CHECK(ms < 10000); // seconds at most even in a Debug build (the quadratic version: minutes)
+        CHECK(ms < LINEAR_COST_LIMIT_MS); // seconds at most even in a Debug build (the quadratic version: minutes)
         for (int i = 0; out != NULL && i < count; i++)
             free(out[i]);
         for (int i = 0; store != NULL && i < count; i++)

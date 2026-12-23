@@ -74,3 +74,13 @@ rules were read from the files, not enforced.
 - N2: the TBS hash of the leaf certificate, read with `New-CIPolicyRule -Level LeafCertificate`, replaces the SHA-1 thumbprint in §9.1;
   AppLocker has no rule by certificate.
 - N3: the date of the pinned commit corrected. N4 (the runner's newer compiler) and N5 (measured above) belong to the first real run.
+
+Found while repeating the checks (both would have made runs on the server fail now and then; severity 3, fixed):
+
+- The "this is linear" checks of `git458_tests.inc` and of the numbered names allowed 10 s on the wall clock. One input needs 8 s here;
+  with parallel builds both runs of the working tree took 10.0 - 10.2 s and failed. They now measure the thread's processor
+  time against 60 s.
+- `TestFileIO` failed when the length of `TEMP` made its deep folder exactly 300 characters long (`< 300`, then `> 300` expected).
+
+After these fixes, both at the same time: 8.3 `TEMP` 776600 checks, 0 failed; long `TEMP` 776608 checks, 0 failed (the difference: 8.3
+variants of the paths some tests make).
