@@ -1,16 +1,16 @@
 ---
 title: Probe captures committed by earlier features may show the maintainer's screen
 type: bug
-status: open
+status: in-progress
 severity: 6
 area: privacy-security
 source: measure:512
 who: both
 created: 2026-12-17
 updated: 2026-12-23
-verified: -
+verified: 2026-12-23 86b166f4f
 effort: M
-feature: -
+feature: 543
 related: []
 depends-on: []
 reason: -
@@ -40,3 +40,5 @@ Every committed probe capture is checked for real-screen content; leaking captur
 - 2026-12-17 — created (source measure:512)
 - 2026-12-23 — moved to Next position 5
 - 2026-12-23 — maintainer decisions of the batch of 2026-12-23
+- 2026-12-23 — verified at 86b166f4f: measured at 86b166f4f: 511 probe still unmasked, unpainted client areas leak too (window DC and PrintWindow), 60+ captures show real folders
+- 2026-12-23 — run started, feature 543
