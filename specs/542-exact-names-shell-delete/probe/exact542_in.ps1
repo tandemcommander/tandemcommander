@@ -23,6 +23,7 @@ use the sandbox's own mouse and keyboard.
      B-LOCK       a file in use inside: the worker's error, Skip; that file stays, the rest is gone
      B-RACE       during the question about a hidden folder another folder inside is replaced by a junction: what it leads to
                   stays (B-RACECTL: not replaced)
+     B-RACENO     the same for the folder above, the answer No; B-RACEESC  the same, replaced while "cancel the operation?" is open
      B-HIDDEN     a hidden folder inside, "ask about hidden folders" on, No: it stays, no error
      B-LONG       255-unit names 3 levels deep  B-CON  a selected file 'CON': asked about, Yes = gone
      B-CTL        control: ordinary items go to the Recycle Bin without a question
@@ -132,7 +133,7 @@ function Focus-Item($app, [string]$path) {
     }
     return $false
 }
-# answers the windows: @(regex of the text, button regex[, block]); every window is noted; one no pair knows is
+# answers the windows: @(regex of the text, button regex[, block before the click[, block after it]]); every window is noted; one no pair knows is
 # "unexpected" and is closed. Ends when no window was open for ~2 s
 function Answer($app, [string]$id, [object[]]$answers, $keep = @(), [double]$max = 60) {
     $script:hits = @(); $script:odd = @(); $quiet = 0; $n = 0; $t = [Diagnostics.Stopwatch]::StartNew()
@@ -147,7 +148,7 @@ function Answer($app, [string]$id, [object[]]$answers, $keep = @(), [double]$max
         Start-Sleep -Milliseconds 350; $n++
         if (-not [Tc523.Win]::IsWindow($w[0])) { continue }
         $txt = Describe $w[0]; [void](Shot "$Label`_$id`_$n" $w[0]); $hit = $false; Log "WIN $id $txt"
-        foreach ($a in $answers) { if ($txt -match $a[0]) { $script:hits += $a[0]; if ($a.Count -gt 2) { & $a[2] }; [void](Click-Rx $w[0] $a[1]); $hit = $true; break } }
+        foreach ($a in $answers) { if ($txt -match $a[0]) { $script:hits += $a[0]; if ($a.Count -gt 2) { & $a[2] }; [void](Click-Rx $w[0] $a[1]); if ($a.Count -gt 3) { & $a[3] }; $hit = $true; break } }
         if (-not $hit) { $script:odd += $txt; if (-not (Click-Rx $w[0] '^(Cancel|Skip|OK|Close|Zru\u0161it)$')) { [void][Tc523.Win]::Post($w[0], 0x0010, 0, 0) } }
         Start-Sleep -Milliseconds 350
         if ($n -gt 15) { return }
@@ -333,13 +334,20 @@ if (Want 'B-RACE') {
         B-Row $v[0] { MkD "$S\D\H"; MkD "$S\D\Z"; Put "$S\D\dot." 'd'; Put "$S\D\H\in.txt" 'in'; & attrib.exe +h "$S\D\H" } @(@('hidden|system', '^Yes$', { if ($script:race) { & cmd.exe /c "rmdir $S\D\Z & mklink /j $S\D\Z C:\P\real" | Out-Null } }), $yes, $confirm, @('were not deleted', '^OK$')) { @(((St 'C:\P\real\keep.txt') -eq 'keep' -and (There "$S\D") -eq $script:race), "what the link leads to: '$(St 'C:\P\real\keep.txt')'; D there $(There "$S\D"), H\in.txt '$(St "$S\D\H\in.txt")'") }
     }
 }
+# D itself becomes a junction to 'real', which holds the same subfolder Z with a file
+$swap = { Rename-Item -LiteralPath "$S\D" -NewName 'Dold'; & cmd.exe /c "mklink /j $S\D C:\P\real" | Out-Null; $script:swapped = There "$S\D\Z\keep.txt"; Log "SWAPPED $script:swapped" }
+$raceJudge = { @(($script:swapped -and (St 'C:\P\real\Z\keep.txt') -eq 'keep'), "replaced $script:swapped; what the link leads to: '$(St 'C:\P\real\Z\keep.txt')'") }
+$notDel = @('were not deleted', '^OK$')
+B-Row 'B-RACENO' { $script:swapped = $false; Wipe 'C:\P\real'; MkD 'C:\P\real\Z'; Put 'C:\P\real\Z\keep.txt' 'keep'; MkD "$S\D\H"; MkD "$S\D\Z"; Put "$S\D\dot." 'd'; & attrib.exe +h "$S\D\H" } @(@('hidden|system', '^No$', $swap), $yes, $confirm, $notDel) $raceJudge
+B-Row 'B-RACEESC' { $script:swapped = $false; Wipe 'C:\P\real'; MkD 'C:\P\real\Z'; Put 'C:\P\real\Z\keep.txt' 'keep'; MkD "$S\D"; for ($i = 0; $i -lt 15000; $i++) { [void][IO.Directory]::CreateDirectory("$S\D\a$i") }; MkD "$S\D\Z"; Put "$S\D\dot." 'd' } @(@('cancel', '^No$', { [P542.In]::keybd_event(0x1B, 0, 2, [UIntPtr]::Zero); & $swap }), @($aside, '^Yes$', { }, { [void][P542.In]::SetForegroundWindow((Get-Main $script:app)); [P542.In]::keybd_event(0x1B, 0, 0, [UIntPtr]::Zero) }), $confirm, $notDel) $raceJudge
+[P542.In]::keybd_event(0x1B, 0, 2, [UIntPtr]::Zero)
 B-Row 'B-LONG' { $n = 'n' * 250; MkD "$S\D\$n\$n\$n"; Put "$S\D\$n\$n\$n\x.txt" 'x' } @($yes, $confirm) $gone
 B-Row 'B-CTL' { MkD "$S\D"; Put "$S\D\a.txt" 'a'; Put "$S\o.txt" 'o' } @($yes, $confirm) { @((@([Tc523.LP]::Names($S)).Count -eq 0 -and $script:hits -notcontains $aside -and (Bin-Count) -eq $script:bin + 2), "left [$(@([Tc523.LP]::Names($S)) -join ',')]") }
 if (Want 'B-CON') { Wipe $S; Put "$S\CON" 'con'; $b = Bin-Count; $app = App $S; Press-Delete $app 'B-CON' @($yes, $confirm); Judge 'B-CON' (-not (There "$S\CON") -and $script:hits -contains $aside) "CON there $(There "$S\CON"); recycled $((Bin-Count) - $b)"; [void](Set-Loc $app $script:r1 'C:\P') }
 function Find-Del([string]$id, [string]$mask, [bool]$shift, [scriptblock]$prep, [object[]]$answers, [scriptblock]$check) {
     if (-not (Want $id)) { return }
     Wipe $S; & $prep; $script:bin = Bin-Count; $app = App 'C:\P'; $d = Open-Find $app $mask $S; $n = [Tc523.Win]::LvCount($script:lv)
-    if ($shift) { [void][P542.In]::SetForegroundWindow($d); Start-Sleep -Milliseconds 300; [P542.In]::keybd_event(0x10, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 250; $down = ([P542.In]::GetAsyncKeyState(0x10) -band 0x8000) -ne 0; Log "SHIFT down $down"; if (-not $down) { [P542.In]::keybd_event(0x10, 0, 2, [UIntPtr]::Zero); $script:hits = @(); Out-Row 'NOTDRIVEN' $id 'Shift is not down'; Close-Find $d; return } }
+    if ($shift) { [void][P542.In]::SetForegroundWindow($d); Start-Sleep -Milliseconds 300; [P542.In]::keybd_event(0x10, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 250; $down = ([P542.In]::GetAsyncKeyState(0x10) -band 0x8000) -ne 0; Log "SHIFT down for this process $down" }   # the row's result tells whether the program saw it: without Shift the question names the Recycle Bin
     [void][Tc523.Win]::Post($d, 0x0111, 2282, 0)
     if ($shift) { Start-Sleep -Milliseconds 600; [P542.In]::keybd_event(0x10, 0, 2, [UIntPtr]::Zero) }
     Answer $app $id $answers @($d); $left = [Tc523.Win]::LvCount($script:lv); $en = [Tc523.Win]::IsWindowEnabled($d); Close-Find $d

@@ -98,7 +98,7 @@ The user deletes a folder the Recycle Bin refuses and answers Yes to "Do you wan
 
 ### Functional Requirements
 
-- **FR-001**: The system MUST never hand an altered name to the shell or another program in a form that names another item (the text of a User Menu command, which the user composes, is outside - see *Assumptions*). This covers an external archiver and a plug-in that uploads files, and a shell or a typed command that would start in another folder than the panel's.
+- **FR-001**: The system MUST never hand an altered name to the shell or another program in a form that names another item (the text of a User Menu command, which the user composes, is outside - see *Assumptions*). This covers an external archiver and a plug-in that uploads files, and a shell or a typed command that would start in another folder than the panel's. Commands a plug-in runs in its own window (Delete in PictView, Discard in the Git Client) are outside: found by review 3, items of their own.
 - **FR-002**: A drag from a panel (also its tree view) or the Find window with an altered name MUST carry the exact path of each such item and the ordinary path of the others.
 - **FR-003**: Copy and Cut in the Find window MUST follow the rule of FR-002, as the panel does since feature 523.
 - **FR-004**: The shell context menu, its commands, Properties and Permissions MUST be refused for a selection with an altered name, with a message that names an item concerned and says which commands can be used.

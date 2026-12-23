@@ -37,6 +37,7 @@ public:
         Parent = parent;
         IsCancelled = isCancelled;
         LastCheck = GetTickCount();
+        MayBeReplaced = FALSE;
     }
     ~CDeleteScriptBuilder() { Rollback(0); }
 
@@ -99,6 +100,7 @@ private:
     DWORD LastCheck;
     std::vector<COperation> Ops;
     std::string Path; // the folder being walked
+    BOOL MayBeReplaced; // a question may have stood on the screen since the open folders were last looked at
 
     void AddOp(COperationCode code, const CQuadWord& size, const std::string& path, DWORD attr)
     {
@@ -128,20 +130,21 @@ private:
     {
         if (IsCancelled == NULL || GetTickCount() - LastCheck < 200)
             return FALSE;
+        BOOL res = IsCancelled(); // may ask
         LastCheck = GetTickCount();
-        return IsCancelled();
+        MayBeReplaced = TRUE;
+        return res;
     }
 
     // IDYES = delete the folder Path, IDNO = keep it, IDCANCEL = stop everything
-    int AskHiddenFolder(DWORD attr, BOOL* asked)
+    int AskHiddenFolder(DWORD attr)
     {
-        *asked = FALSE;
         if (!Configuration.CnfrmSHDirDel || (attr & (FILE_ATTRIBUTE_HIDDEN | FILE_ATTRIBUTE_SYSTEM)) == 0)
             return IDYES;
         CSalHeapString text;
         if (!text.Printf(LoadStrU8(IDS_DELETESHDIR), Path.c_str()))
             throw std::bad_alloc(); // nothing is deleted without the question
-        *asked = TRUE;
+        MayBeReplaced = TRUE;
         int res = SalMessageBox(Parent, text.Get(), LoadStr(IDS_QUESTION), MB_YESNOCANCEL | MB_ICONQUESTION);
         if (IsWindow(Parent))
             UpdateWindow(Parent);
@@ -155,26 +158,35 @@ private:
         return now != INVALID_FILE_ATTRIBUTES && (now & FILE_ATTRIBUTE_REPARSE_POINT) != 0 && DeleteAsDirLink(folder);
     }
 
+    // TRUE = one of the open folders is a link now: what its path leads to is no longer the chosen folder
+    BOOL OpenFolderReplaced(const std::vector<CFolder>& stack)
+    {
+        if (!MayBeReplaced)
+            return FALSE;
+        MayBeReplaced = FALSE;
+        for (const CFolder& folder : stack)
+            if (IsLinkNow(Path.substr(0, folder.PathLen).c_str()))
+                return TRUE;
+        return FALSE;
+    }
+
     // Path is an ordinary folder: its files go to the script, its subfolders to the stack
     CDelWalkResult OpenFolder(std::vector<CFolder>& stack, DWORD attr)
     {
         // what a drive that strips the ending would list under 'd.' is the content of 'd'
         if (!FileIsUnderItsOwnName(Path.c_str()))
             return dwrRefused;
-        BOOL asked;
-        int res = AskHiddenFolder(attr, &asked);
+        int res = AskHiddenFolder(attr);
+        if (res == IDCANCEL)
+            return dwrCancelled;
+        if (OpenFolderReplaced(stack)) // whatever the answer: the walk goes on in the folders above
+            return dwrReplaced;
         if (res != IDYES)
-            return res == IDNO ? dwrKept : dwrCancelled;
-        // 'attr' comes from a listing that may be old: a question about any folder may have stood on the
-        // screen for long. A folder replaced by a link meanwhile is never entered
+            return dwrKept;
+        // 'attr' comes from a listing that may be old: a question may have stood on the screen for long.
+        // A folder replaced by a link meanwhile is never entered
         if (IsLinkNow(Path.c_str()))
             return dwrReplaced;
-        if (asked) // nor is anything entered through a folder above it that was replaced
-        {
-            for (const CFolder& above : stack)
-                if (IsLinkNow(Path.substr(0, above.PathLen).c_str()))
-                    return dwrReplaced;
-        }
 
         stack.push_back(CFolder());
         CFolder& folder = stack.back();
@@ -250,6 +262,8 @@ private:
                 return dwrCancelled;
             CFolder& top = stack.back();
             Path.resize(top.PathLen);
+            if (OpenFolderReplaced(stack))
+                return dwrReplaced;
             if (top.Next < top.Dirs.size())
             {
                 DWORD subAttr = top.Dirs[top.Next].second;

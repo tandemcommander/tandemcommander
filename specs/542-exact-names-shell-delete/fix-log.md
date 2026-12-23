@@ -86,6 +86,8 @@ the change (`before`, of 89de79c0c) and after it (`after`), the last run of `aft
 | A: Command Shell and a typed command in the panel of `dir.` | run in `dir` | PASS: the message |
 | A: `twin.` moved into a ZIP archive | `twin.` with its own text | the same |
 | B: a folder replaced by a junction during the question about another one | (build of review 1) the file the junction leads to is deleted | PASS: it stays, `D` is reported |
+| B: the chosen folder itself replaced by a junction during a question answered No | (build of review 2) the file the junction leads to is deleted | PASS: it stays, `D` is reported |
+| B: the same while "cancel this operation?" (Esc) is open | (build of review 2) not driven: Esc came too late; the reviewer's harness showed the file in the script | PASS |
 | B: `dot.` in a folder, mixed selection, links, a file in use, a hidden folder | FAIL: the shell's "Item not found", the folder stays | PASS |
 | B: `twin.` beside `twin`, three levels of 250-unit names, ordinary items | PASS | PASS (recycled as before / asked and deleted) |
 | B: a file `CON` | reported, not deleted | PASS: asked, deleted |
@@ -95,6 +97,9 @@ the change (`before`, of 89de79c0c) and after it (`after`), the last run of `aft
 
 Regression suite (`tools/regression`, state cp1250-lpe1, groups browse, copy, move, delete): PASS 28, FAIL 0, KNOWN 0; `copy_unicode`,
 `delete_perm_unicode`, `delete_unicode` and `delete_long` were known failures before this feature.
+
+After review 2: every row of the probe again with page heap: 0 FAIL; regression groups copy, move, delete, pack, unpack: PASS 19, FAIL 0,
+KNOWN 0. After review 3 (only `src/saldelscript.cpp` changed): the rows B-RACE*, B-HIDDEN and the three Shift rows, all PASS.
 
 `saltests`: 777,193 checks, 0 failed. Encoding guard strict: 0. `build.cmd full` and `build.cmd full release`: BUILD SUCCEEDED.
 Mistakes of the probe found on the way: a function named `Del` (the alias of `Remove-Item` wins), a click on the focused item
@@ -131,8 +136,8 @@ operation of the program checks it; found items inside a deleted folder stay lis
 ### Review 2 (independent agent): two MUST
 
 - **MUST** (7): an upload to an SFTP server read `twin` for `twin.`, and a move then deleted `twin` - `CLocalWidePath` of the SFTP
-  plug-in used the plain path. Fixed there (`SalExactPathU8Alloc`), for uploads and downloads. The other plug-ins of the default build were searched
-  for file calls on plain paths: none. **External archivers** got `twin.` in their list file, or `dir.` as their folder; RAR's move
+  plug-in used the plain path. Fixed there (`SalExactPathU8Alloc`), for uploads and downloads. (A search of the other plug-ins was
+  written here as "none": wrong, it looked for file calls only, see review 3.) **External archivers** got `twin.` in their list file, or `dir.` as their folder; RAR's move
   would delete the other file. Fixed: refused with the message before the archiver starts (`PackExternalPathIsExact`: the archive's
   name, the source and working folder, every name of the list).
 - **MUST** (5): a folder replaced by a link while a question about *another* folder stood open was walked. Fixed: every
@@ -144,3 +149,18 @@ operation of the program checks it; found items inside a deleted folder stay lis
 - NOTE (3), older, also with ordinary names: a nested selection in the Find window still shows the shell's "Access to the Recycle Bin was denied" - Inbox.
 - NOTE (2), a move on the same volume does not check the name it ends with: kept, Windows refuses to rename over an existing file, so
   nothing is overwritten. NOTE (2), selected folders are matched byte by byte: kept, the paths of one selection come from one listing.
+
+### Review 3 (independent agent): three MUST, one inside the scope
+
+- **MUST** (5): the check of review 2 ran only after the answer Yes. With No, or after Esc and No to "cancel this operation?", a folder
+  above that had been replaced by a link was walked on, and a file the link leads to was deleted. Fixed: after any question, whatever the
+  answer, all open folders are looked at again before the walk goes on (`OpenFolderReplaced`; rows B-RACENO, B-RACEESC).
+- **MUST** (7), older, outside the item: Delete and "Copy To" in the PictView window, and the Git Client's Discard of an untracked file, hand
+  the plain path to the shell. Checked in the code: true. Not in the scope of this item (a panel's drag, menu and deletes), severity 6 or more:
+  Inbox `pictview-delete-and-copy-to-act-on-another-file`, `git-client-discard-of-an-untracked-file-whose-name-ends-with`
+  (stop-rules rule 11); FR-001 says so now.
+- SHOULD (3): the Inbox item of review 2's Find window note was not written yet - `find-window-deleting-a-folder-with-items-inside-it-shows-an`.
+- NOTE (3): a folder walked to its end and replaced by a link before the worker deletes is deleted through the link - kept: the panel's own
+  delete has the same gap, and closing it needs a check in the worker at the moment of each delete.
+- NOTE (2): an SFTP upload does not check that a network drive returned the asked name; NOTE (1): the SFTP rows cover uploads, not
+  downloads into `dir.` - recorded as limits.
