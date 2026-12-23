@@ -78,11 +78,61 @@ void CMenuWindowQueue::DispatchCloseMenu()
     for (i = Data.Count - 1; i >= 0; i--)
     {
         //    TRACE_I("XXX CMenuWindowQueue::DispatchCloseMenu() hWnd="<<hex<<Data[i]);
-        CWindow::CWindowProc(Data[i], WM_USER_CLOSEMENU, 0, 0);
+        // feature 540: a menu of another thread runs its own loop and may be deleted there
+        if (GetWindowThreadProcessId(Data[i], NULL) == GetCurrentThreadId())
+            CWindow::CWindowProc(Data[i], WM_USER_CLOSEMENU, 0, 0);
+        else
+            PostMessage(Data[i], WM_USER_CLOSEMENU, 0, 0);
     }
     Data.DetachMembers();
     UsingData = FALSE;
     HANDLES(LeaveCriticalSection(&DataCriticalSection));
+}
+
+//*****************************************************************************
+//
+// A window closed while its menu is open (feature 540)
+//
+
+thread_local CSalMenuLoopState MenuLoopState;
+
+void SalDestroyMenuBar(CMenuBar* menuBar)
+{
+    if (menuBar->HWindow != NULL)
+        DestroyWindow(menuBar->HWindow);
+    if (!SalMenuLoopDefer(&MenuLoopState, &menuBar->Deferred, menuBar, [](void* object)
+                          { delete (CMenuBar*)object; }))
+        delete menuBar;
+}
+
+void SalDestroyMenuPopup(CMenuPopup* popup)
+{
+    if (SalMenuLoopDefer(&MenuLoopState, &popup->Deferred, popup, [](void* object)
+                         { delete (CMenuPopup*)object; }))
+    {
+        if (popup->HWindow != NULL)
+            DestroyWindow(popup->HWindow);
+    }
+    else
+        delete popup;
+}
+
+void SalMenuLoopReplay(const MSG* msg)
+{
+    switch (msg->message)
+    {
+    case WM_QUIT:
+        PostQuitMessage((int)msg->wParam);
+        break;
+
+    case WM_PAINT: // these two come again by themselves
+    case WM_TIMER:
+        break;
+
+    default:
+        PostMessage(msg->hwnd, msg->message, msg->wParam, msg->lParam);
+        break;
+    }
 }
 
 //*****************************************************************************

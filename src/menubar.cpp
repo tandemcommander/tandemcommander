@@ -207,6 +207,8 @@ void CMenuBar::DrawItem(HDC hDC, int index, int x)
 void CMenuBar::DrawItem(int index)
 {
     CALL_STACK_MESSAGE2("CMenuBar::DrawItem(%d)", index);
+    if (HWindow == NULL) // feature 540: destroyed inside the menu loop; GetDC(NULL) is the screen
+        return;
 
     HDC hDC = HANDLES(GetDC(HWindow));
     HFONT hOldFont = (HFONT)SelectObject(hDC, HFont);
@@ -307,6 +309,7 @@ void CMenuBar::EnterMenu()
     //  test crash, it can be triggered by pressing the Alt key
     //  int a = 0;
     //  printf("%d", 5 / a);
+    CMenuLoopScope menuLoopScope;       // feature 540: 'this' may be gone after it
     EnterMenuInternal(-1, FALSE, FALSE); // user pressed VK_MENU
 }
 
@@ -331,7 +334,8 @@ void CMenuBar::EnterMenuInternal(int index, BOOL openWidthSelect, BOOL byMouse)
     // hook this thread
     HHOOK hOldHookProc = OldMenuHookTlsAllocator.HookThread();
     // add ourselves to the monitoring of closing messages
-    MenuWindowQueue.Add(HWindow);
+    HWND hQueuedWindow = HWindow; // feature 540: the window may be destroyed inside the loop
+    MenuWindowQueue.Add(hQueuedWindow);
 
     if (GetCapture() != NULL)
         ReleaseCapture();
@@ -367,12 +371,24 @@ void CMenuBar::EnterMenuInternal(int index, BOOL openWidthSelect, BOOL byMouse)
     MSG msg;
     while (!leaveLoop)
     {
-        if (Closing)
+        if (Closing || LoopMustEnd())
         {
             leaveLoop = TRUE;
             continue;
         }
-        if (PeekMessage(&msg, NULL, 0, 0, PM_REMOVE) != 0)
+        BOOL msgTaken = PeekMessage(&msg, NULL, 0, 0, PM_REMOVE) != 0;
+        if (LoopMustEnd() || // PeekMessage also delivers sent messages, one of them may have closed the window
+            msgTaken && SalMenuLoopEndsFor(msg.message, msg.wParam))
+        {
+            leaveLoop = TRUE;
+            if (msgTaken) // carried out after the menu
+            {
+                DelayedMsg = msg;
+                DispatchDelayedMsg = TRUE;
+            }
+            continue;
+        }
+        if (msgTaken)
         {
             //      TRACE_I("MenuLoop msg=0x"<<hex<<msg.message<<" wParam=0x"<<msg.wParam<<" lParam=0x"<<msg.lParam);
             switch (msg.message)
@@ -568,19 +584,22 @@ void CMenuBar::EnterMenuInternal(int index, BOOL openWidthSelect, BOOL byMouse)
     if (ForceAccelVisible)
     {
         ForceAccelVisible = FALSE;
-        InvalidateRect(HWindow, NULL, FALSE);
-        UpdateWindow(HWindow);
+        if (HWindow != NULL) // NULL would repaint all windows of the desktop
+        {
+            InvalidateRect(HWindow, NULL, FALSE);
+            UpdateWindow(HWindow);
+        }
     }
 
     // remove ourselves from monitoring closing messages
-    MenuWindowQueue.Remove(HWindow);
+    MenuWindowQueue.Remove(hQueuedWindow);
     // if we hooked, we will also unhook
     if (hOldHookProc != NULL)
         OldMenuHookTlsAllocator.UnhookThread(hOldHookProc);
 
     MenuLoop = FALSE;
 
-    if (MouseIsTracked)
+    if (MouseIsTracked && HWindow != NULL)
         WindowProc(WM_MOUSELEAVE, 0, 0);
 
     SendMessage(HNotifyWindow, WM_USER_LEAVEMENULOOP, 0, 0);
@@ -604,10 +623,7 @@ void CMenuBar::EnterMenuInternal(int index, BOOL openWidthSelect, BOOL byMouse)
 
     // we willdeliver the delayed message
     if (DispatchDelayedMsg)
-    {
-        TranslateMessage(&DelayedMsg);
-        PostMessage(DelayedMsg.hwnd, DelayedMsg.message, DelayedMsg.wParam, DelayedMsg.lParam);
-    }
+        SalMenuLoopReplay(&DelayedMsg);
 
     // return the command
     if (RetValue != 0)
@@ -702,6 +718,7 @@ BOOL CMenuBar::IsMenuBarMessage(CONST MSG* lpMsg)
 BOOL CMenuBar::IsMenuBarMessageEx(CONST MSG* lpMsg, BOOL unicodeMsg)
 {
     SLOW_CALL_STACK_MESSAGE4("CMenuBar::IsMenuBarMessage(0x%X, 0x%IX, 0x%IX)", lpMsg->message, lpMsg->wParam, lpMsg->lParam);
+    CMenuLoopScope menuLoopScope; // feature 540: 'this' may be gone after it
     switch (lpMsg->message)
     {
     case WM_KEYDOWN:
@@ -758,6 +775,8 @@ BOOL CMenuBar::IsMenuBarMessageEx(CONST MSG* lpMsg, BOOL unicodeMsg)
             {
                 HandlingVK_MENU = FALSE;
                 EnterMenu();
+                if (HWindow == NULL) // feature 540: the window was closed while the menu was open
+                    return TRUE;
                 //          return TRUE;
             }
             if (WheelDuringMenu)
@@ -826,6 +845,8 @@ CMenuBar::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     case WM_USER_CLOSEMENU:
     {
         //      TRACE_I("WM_USER_CLOSEMENU");
+        if (!MenuLoop) // feature 540: posted by another thread, the menu has ended since
+            return 0;
         Closing = TRUE;
         if (HotIndex != -1)
             DrawItem(HotIndex); // remove HotIndex highlight (Closing == TRUE)
@@ -953,6 +974,7 @@ CMenuBar::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
     case WM_LBUTTONDOWN:
     {
+        CMenuLoopScope menuLoopScope; // feature 540: 'this' may be gone after it
         MainWindow->CancelPanelsUI(); // cancel QuickSearch and QuickEdit
         UpdateWindow(MainWindow->HWindow);
 
@@ -965,6 +987,8 @@ CMenuBar::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         // so HotIndex == -1, therefore the condition index == HotIndex is removed.
         if (hitItem && /*index == HotIndex && */ !HotIndexIsTracked)
             EnterMenuInternal(index, FALSE, TRUE);
+        if (HWindow == NULL) // the window was closed while the menu was open
+            return 0;
         break;
     }
     }

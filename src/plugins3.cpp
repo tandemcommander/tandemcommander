@@ -378,7 +378,7 @@ BOOL CSalamanderGUI::DestroyMenuPopup(CGUIMenuPopupAbstract* popup)
         TRACE_E("CSalamanderGUI::DestroyMenuPopup popup==NULL!");
         return FALSE;
     }
-    delete (CMenuPopup*)popup;
+    SalDestroyMenuPopup((CMenuPopup*)popup); // feature 540: maybe called inside its loop
     return TRUE;
 }
 
@@ -401,10 +401,7 @@ BOOL CSalamanderGUI::DestroyMenuBar(CGUIMenuBarAbstract* menuBar)
         return FALSE;
     }
 
-    CMenuBar* bar = (CMenuBar*)menuBar;
-    if (bar->HWindow != NULL)
-        DestroyWindow(bar->HWindow);
-    delete bar;
+    SalDestroyMenuBar((CMenuBar*)menuBar); // feature 540: maybe called inside its loop
     return TRUE;
 }
 

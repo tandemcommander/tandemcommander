@@ -3383,6 +3383,12 @@ CFindDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     // used for remote closing of the window because Salamander is shutting down
     case WM_USER_CLOSEFIND:
     {
+        // feature 540: this message is sent, so it arrives inside a menu loop too - end the menu and close after it
+        if (SalMenuLoopRequestEnd(&MenuLoopState))
+        {
+            PostMessage(HWindow, WM_USER_CLOSEFIND, 0, 0);
+            return 0;
+        }
         if (SearchInProgress)
             StopSearch();
         DestroyWindow(HWindow);
@@ -4769,13 +4775,12 @@ MENU_TEMPLATE_ITEM FindLookInBrowseMenu[] =
         }
         if (MenuBar != NULL)
         {
-            DestroyWindow(MenuBar->HWindow);
-            delete MenuBar;
+            SalDestroyMenuBar(MenuBar); // feature 540: maybe inside its loop
             MenuBar = NULL;
         }
         if (MainMenu != NULL)
         {
-            delete MainMenu;
+            SalDestroyMenuPopup(MainMenu);
             MainMenu = NULL;
         }
         if (TBHeader != NULL)

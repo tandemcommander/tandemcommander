@@ -1995,9 +1995,11 @@ void CMenuPopup::DoDispatchMessage(MSG* msg, BOOL* leaveMenu, DWORD* retValue, B
     *dispatchLater = FALSE;
     switch (msg->message)
     {
-    case WM_USER_CLOSEMENU:
+    case WM_USER_CLOSEMENU: // posted by another thread (CMenuWindowQueue::DispatchCloseMenu)
     {
         *leaveMenu = TRUE;
+        if (SharedRes->MenuBar != NULL)              // we were opened from the menubar
+            SharedRes->MenuBar->ExitMenuLoop = TRUE; // so we exit it
         return;
     }
 
@@ -2914,6 +2916,7 @@ DWORD
 CMenuPopup::Track(DWORD trackFlags, int x, int y, HWND hwnd, const RECT* exclude)
 {
     CALL_STACK_MESSAGE4("CMenuPopup::Track(0x%X, %d, %d, , )", trackFlags, x, y);
+    CMenuLoopScope menuLoopScope; // feature 540: 'this' may be gone after it
     MSG msg;
     BOOL dispatchMsg;
 
@@ -2949,10 +2952,7 @@ CMenuPopup::Track(DWORD trackFlags, int x, int y, HWND hwnd, const RECT* exclude
     }
     // deliver the delayed message
     if (dispatchMsg)
-    {
-        TranslateMessage(&msg);
-        PostMessage(msg.hwnd, msg.message, msg.wParam, msg.lParam);
-    }
+        SalMenuLoopReplay(&msg);
     // return the command
     DWORD ret = TRUE;
 
@@ -3030,7 +3030,23 @@ CMenuPopup::TrackInternal(DWORD trackFlags, int x, int y, HWND hwnd, const RECT*
         }
 
         // add ourselves to the close message monitoring
-        MenuWindowQueue.Add(HWindow);
+        HWND hQueuedWindow = HWindow; // feature 540: the window may be destroyed inside the loop
+        MenuWindowQueue.Add(hQueuedWindow);
+
+        // feature 540: a window was destroyed inside the loop or the loop was asked to end
+        auto mustEnd = [this, menuBar]()
+        {
+            return HWindow == NULL || MenuLoopState.EndRequested || menuBar != NULL && menuBar->LoopMustEnd();
+        };
+        auto endWithoutCommand = [menuBar](BOOL* leaveMenu)
+        {
+            *leaveMenu = TRUE;
+            if (menuBar != NULL) // we were opened from the menubar, so we exit it
+            {
+                menuBar->ExitMenuLoop = TRUE;
+                menuBar->IndexToOpen = -1;
+            }
+        };
 
         MSG msg;
         BOOL leaveMenu = FALSE;
@@ -3044,12 +3060,25 @@ CMenuPopup::TrackInternal(DWORD trackFlags, int x, int y, HWND hwnd, const RECT*
                 if (SharedRes->MenuBar != NULL)              // we were opened from the menubar
                     SharedRes->MenuBar->ExitMenuLoop = TRUE; // so we exit it
             }
+            else if (mustEnd())
+                endWithoutCommand(&leaveMenu);
             else
             {
                 //        TRACE_I("MENU: entering message queue");
                 // feature 256: a wide loop - typed characters reach OnChar whole (a code-page loop
                 // turned a character outside the keyboard layout's code page into '?', a DBCS one into bytes)
-                if (PeekMessageW(&msg, NULL, 0, 0, PM_REMOVE) != 0)
+                BOOL msgTaken = PeekMessageW(&msg, NULL, 0, 0, PM_REMOVE) != 0;
+                if (mustEnd() || // PeekMessageW also delivers sent messages, one of them may have closed the window
+                    msgTaken && SalMenuLoopEndsFor(msg.message, msg.wParam))
+                {
+                    endWithoutCommand(&leaveMenu);
+                    if (msgTaken) // carried out after the menu
+                    {
+                        delayedMsg = msg;
+                        dispatchDelayedMsg = TRUE;
+                    }
+                }
+                else if (msgTaken)
                 {
                     if (!leaveMenu)
                     {
@@ -3114,9 +3143,10 @@ CMenuPopup::TrackInternal(DWORD trackFlags, int x, int y, HWND hwnd, const RECT*
         CloseOpenedSubmenu();
 
         // remove ourselves from the close message monitoring
-        MenuWindowQueue.Remove(HWindow);
+        MenuWindowQueue.Remove(hQueuedWindow);
 
-        DestroyWindow(HWindow);
+        if (HWindow != NULL)
+            DestroyWindow(HWindow);
     }
     EndStopIconRepaint();
     EndStopRefresh();

@@ -17,6 +17,8 @@
 #           send   WM_CLOSE sent from another process (arrives inside PeekMessage)
 #           exit   the program's main window is closed, the plug-in's question answered Yes
 # Controls: <window>-USE: the menu opens, Esc closes it, it opens again, then WM_CLOSE with no menu open.
+#           MW-POP-post / MW-POP-sys: the main window's own menu is open and the main window is closed.
+#           XT-MENUS: menus of two threads are open, a cancel in one thread closes both.
 #           DB-CMD: a command chosen from the menu by the keyboard is carried out.
 [CmdletBinding()]
 param([Parameter(Mandatory = $true)][string]$Exe, [string]$Repo = 'D:\Projects\tandemcommander',
@@ -172,9 +174,11 @@ function Row-Run([string]$Kind, [string]$Where, [string]$How) {
     }
     elseif ($Where -eq 'CTX') {
         $grid = @([Drv098f]::Kids($w) | Where-Object { $q = Rect $_; [Drv098f]::Cls($_) -like "*$LineClass" -and ($q.Bottom - $q.Top) -gt 100 }) | Select-Object -First 1
-        Post $grid 0x0100 0x5D 1     # the menu key
-        $ready = Until { @(Pops $id).Count -ge 1 } 3
+        # the menu key; again when it came before the window was ready (a file still being loaded)
+        $ready = $false
+        for ($k = 0; $k -lt 4 -and -not $ready; $k++) { Post $grid 0x0100 0x5D 1; $ready = Until { @(Pops $id).Count -ge 1 } 1.5 }
         $state = "popups $(@(Pops $id).Count)"
+        if (-not $ready) { $state += "; target " + (WinDesc $grid) + "; kids " + ((@([Drv098f]::Kids($w)) | ForEach-Object { $q = Rect $_; [Drv098f]::Cls($_) + " " + ($q.Right - $q.Left) + "x" + ($q.Bottom - $q.Top) }) -join ", ") }
     }
     if (-not $ready) { $d = Fatal-Win $id; Drop-Tc; [void](Take-Reports $before); Skip $rid "the menu state was not reached ($state) $d"; return }
     $q = ''
@@ -262,10 +266,58 @@ function Row-Cmd {
     Rec $rid ($o -and $gone -and -not $f -and $rep.Count -eq 0 -and $ec -eq 'in use') ("popup {0}; the last command of the first menu closed the viewer {1}; exit {2}; reports {3}" -f $o, $gone, $ec, $rep.Count)
 }
 
+function Row-Main([string]$How) {
+    # the main window's own menu is open and its close is posted: the menu ends, the program exits with 0
+    $rid = "MW-POP-$How"
+    if ($Only -and -not (@($Only.Split(',')) | Where-Object { $rid -like $_ })) { return }
+    Guard
+    $before = Reports
+    $id = Use-Tc 'MW'
+    $m = Get-Main $id
+    $o = Open-Popup $id (Find-Bar $m)
+    if (-not $o) { Drop-Tc; Skip $rid 'the main menu did not open'; return }
+    if ($How -eq 'post') { Post $m 0x0010 0 0 } else { Post $m 0x0112 0xF060 0 }
+    [void](Until { -not (Test-Alive $id) -or (Fatal-Win $id) } 15)
+    if (Test-Alive $id) { $ec = 'still running: ' + ((Get-Tops $id | ForEach-Object { Tail (WinDesc $_) 160 }) -join ' || '); Drop-Tc } else { $ec = ExitCodeOf $id; $script:Inst = 0 }
+    $rep = Take-Reports $before
+    Rec $rid ($ec -eq '0x00000000' -and $rep.Count -eq 0) ("main menu open; program {0}; reports {1}" -f $ec, $rep.Count)
+}
+
+function Row-Cross {
+    # the menus of two threads are open at once (main menu + the grid's context menu); what closes one closes both
+    $rid = 'XT-MENUS'
+    if ($Only -and -not (@($Only.Split(',')) | Where-Object { $rid -like $_ })) { return }
+    Guard
+    $before = Reports; $facts = @()
+    $id = Use-Tc 'DB'; $m = Get-Main $id
+    $w = Open-Win $id 'DB'; Start-Sleep -Milliseconds 700
+    $grid = @([Drv098f]::Kids($w) | Where-Object { $q = Rect $_; [Drv098f]::Cls($_) -like "*$LineClass" -and ($q.Bottom - $q.Top) -gt 100 }) | Select-Object -First 1
+    # some seconds after the start the system deactivates a window once more and that closes both menus before the
+    # test does (the unfixed build too): such a round proves nothing and is repeated, at most twice
+    $lost = 0
+    for ($i = 0; $i -lt 5; $i++) {
+        $o = Open-Popup $id (Find-Bar $m)
+        Post $grid 0x0100 0x5D 1; $two = Until { @(Pops $id).Count -eq 2 } 3
+        $tids = @(Pops $id | ForEach-Object { [Mc540]::Tid($_) } | Sort-Object -Unique).Count
+        [void][Drv098f]::Send($m, 0x001F, 0, 0, 5000)   # WM_CANCELMODE: the hook of the main thread closes all menus
+        $none = Until { @(Pops $id).Count -eq 0 } 3
+        if ($o -and $none -and $tids -eq 0 -and $lost -lt 2) { $lost++; $i--; Start-Sleep -Milliseconds 300; continue }
+        $facts += "$o/$two/$tids/$none"; Start-Sleep -Milliseconds 200
+    }
+    $again = Open-Popup $id (Find-Bar $w)
+    Post $w 0x0010 0 0
+    $gone = Until { -not [Drv098f]::IsWindow($w) } 5
+    $f = Fatal-Win $id
+    if (-not $f -and (Test-Alive $id)) { $ec = 'in use' } else { $ec = 'failed'; Drop-Tc }
+    $rep = Take-Reports $before
+    $ok = $again -and $gone -and -not $f -and $rep.Count -eq 0 -and $ec -eq 'in use' -and @($facts | Where-Object { $_ -ne 'True/True/2/True' }).Count -eq 0
+    Rec $rid $ok ("main menu/both/threads/both closed: {0}; rounds repeated {5}; the viewer's menu opens again {1}; closed {2}; program {3}; reports {4}{6}" -f ($facts -join ' '), $again, $gone, $ec, $rep.Count, $lost, $(if ($rep.Count) { ' [' + ($rep -join ' ;; ') + ']' } else { '' }))
+}
+
 $existed = $false; $backed = $false; $code = 0
 try {
     if (Test-Path -LiteralPath $Root) { Remove-Item -LiteralPath $Root -Recurse -Force }
-    foreach ($d in 'right', 'DB', 'PV', 'RN', 'FI') { NewDir ($Root + '\' + $d) }
+    foreach ($d in 'right', 'DB', 'PV', 'RN', 'FI', 'MW') { NewDir ($Root + '\' + $d) }
     WriteFile ($Root + '\DB\data.csv') "Id,Name,Value`r`n1,Alpha,10`r`n2,Beta,20`r`n3,Gamma,30`r`n"
     foreach ($f in 'one.txt', 'two.txt') { WriteFile ($Root + '\RN\' + $f) "x`r`n"; WriteFile ($Root + '\FI\' + $f) "x`r`n" }
     Add-Type -AssemblyName System.Drawing
@@ -277,7 +329,7 @@ try {
     for ($n = 0; $n -lt $Repeat; $n++) {
         foreach ($k in 'DB', 'PV', 'RN', 'FI') {
             Row-Use $k
-            if ($k -eq 'DB') { Row-Cmd }
+            if ($k -eq 'DB') { Row-Cmd; Row-Cross }
             foreach ($h in 'post', 'sys', 'send') { Row-Run $k 'POP' $h }
             foreach ($h in 'post', 'send') { Row-Run $k 'BAR' $h }
             if ($k -eq 'DB') { foreach ($h in 'post', 'send') { Row-Run $k 'SUB' $h } }
@@ -285,6 +337,7 @@ try {
             End-Tc
             Row-Run $k 'POP' 'exit'
         }
+        foreach ($h in 'post', 'sys') { Row-Main $h }
     }
 }
 catch { if (-not $script:Foreign) { Out ('PROBE ERROR: ' + $_.Exception.Message + ' @ ' + $_.ScriptStackTrace); $code = 1 } }

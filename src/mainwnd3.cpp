@@ -8444,9 +8444,7 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
         }
         if (MenuBar != NULL)
         {
-            if (MenuBar->HWindow != NULL)
-                DestroyWindow(MenuBar->HWindow);
-            delete MenuBar;
+            SalDestroyMenuBar(MenuBar); // feature 540
             MenuBar = NULL;
         }
         SetMessagesParent(NULL);

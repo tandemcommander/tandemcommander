@@ -3,6 +3,8 @@
 
 #pragma once
 
+#include "salmenuloop.h" // feature 540
+
 extern const char* WC_POPUPMENU;
 
 #define UPDOWN_ARROW_WIDTH 9
@@ -55,6 +57,31 @@ public:
 };
 
 extern CMenuWindowQueue MenuWindowQueue;
+
+//*****************************************************************************
+//
+// A window closed while its menu is open (feature 540, salmenuloop.h)
+//
+
+extern thread_local CSalMenuLoopState MenuLoopState;
+
+// menu code that runs a loop, or runs on in a menu object after one; declare it before
+// anything that touches the object: the object may be gone after it
+class CMenuLoopScope
+{
+public:
+    CMenuLoopScope() { SalMenuLoopEnter(&MenuLoopState); }
+    ~CMenuLoopScope() { SalMenuLoopLeave(&MenuLoopState); }
+    CMenuLoopScope(const CMenuLoopScope&) = delete;
+    CMenuLoopScope& operator=(const CMenuLoopScope&) = delete;
+};
+
+// destroy the window at once and the object now or, inside a menu loop of this thread, after it
+void SalDestroyMenuBar(CMenuBar* menuBar);
+void SalDestroyMenuPopup(CMenuPopup* popup);
+
+// puts a message a menu loop took but did not carry out back into the queue
+void SalMenuLoopReplay(const MSG* msg);
 
 //*****************************************************************************
 //
@@ -465,6 +492,9 @@ protected:
 
     LRESULT WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam);
 
+    CSalMenuDeferred Deferred; // feature 540
+
+    friend void SalDestroyMenuPopup(CMenuPopup* popup);
     friend class CMenuItem;
     friend class CMenuBar;
 };
@@ -559,6 +589,12 @@ protected:
     // 'hotKey' is a UTF-16 unit (feature 093)
     BOOL HotKeyIndexLookup(WCHAR hotKey, int& itemIndex);
 
+    // feature 540: the window is gone or the loop was asked to end - draw nothing, wait for nothing, leave
+    BOOL LoopMustEnd() { return HWindow == NULL || MenuLoopState.EndRequested; }
+
+    CSalMenuDeferred Deferred; // feature 540
+
+    friend void SalDestroyMenuBar(CMenuBar* menuBar);
     friend class CMenuPopup;
 };
 

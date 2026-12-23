@@ -1,0 +1,90 @@
+# Probe menuclose_probe.ps1 on the build with the fix (Debug), run in parts
+## part after_db.txt
+menuclose probe on <ROOT>\build\tandemcommander\Debug_x64\tandemcommander.exe (2026-12-23 12:31:30)
+DB-USE       PASS opened/popups after Right/closed by Esc: True/1/True True/1/True True/1/True; window stays True; closed True; program in use; reports 0
+DB-CMD       PASS popup True; the last command of the first menu closed the viewer True; exit in use; reports 0
+DB-POP-post  PASS popups 1; window gone True; its thread ended True; popups left 0; answers True; program in use; reports 0
+DB-POP-sys   PASS popups 1; window gone True; its thread ended True; popups left 0; answers True; program in use; reports 0
+DB-POP-send  PASS popups 1; window gone True; its thread ended True; popups left 0; answers True; program in use; reports 0
+DB-BAR-post  PASS bar loop; window gone True; its thread ended True; popups left 0; answers True; program in use; reports 0
+DB-BAR-send  PASS bar loop; window gone True; its thread ended True; popups left 0; answers True; program in use; reports 0
+DB-SUB-post  PASS popups 2; window gone True; its thread ended True; popups left 0; answers True; program in use; reports 0
+DB-SUB-send  PASS popups 2; window gone True; its thread ended True; popups left 0; answers True; program in use; reports 0
+DB-CTX-post  PASS popups 1; window gone True; its thread ended True; popups left 0; answers True; program in use; reports 0
+DB-CTX-send  PASS popups 1; window gone True; its thread ended True; popups left 0; answers True; program in use; reports 0
+DB-END       PASS the program that served the rows before exits: 0x00000000; reports 0
+DB-POP-exit  PASS popups 1; window gone True; its thread ended True; popups left 0; answers True; program 0x00000000; reports 0 Q:...n id=6] &Ano | [Button id=7] &Ne | [Static id=65535] Some Database Viewer windows are opened. Do you want to close them?
+MW-POP-post  PASS main menu open; program 0x00000000; reports 0
+MW-POP-sys   PASS main menu open; program 0x00000000; reports 0
+Registry: restored; identical=True; SHA-256 before 2490AF25E76D7FEAECD3CBACCDBDEFF1E0E4FF4011EAE821EBE63CE1C19E6749 / after 2490AF25E76D7FEAECD3CBACCDBDEFF1E0E4FF4011EAE821EBE63CE1C19E6749
+registry restored+identical: True
+TOTAL: 15 PASS, 0 FAIL / not driven in 33 s
+## part after_pv.txt
+menuclose probe on <ROOT>\build\tandemcommander\Debug_x64\tandemcommander.exe (2026-12-23 12:31:30)
+DB-CTX-post  PASS popups 1; window gone True; its thread ended True; popups left 0; answers True; program in use; reports 0
+DB-CTX-send  PASS popups 1; window gone True; its thread ended True; popups left 0; answers True; program in use; reports 0
+DB-END       PASS the program that served the rows before exits: 0x00000000; reports 0
+PV-USE       PASS opened/popups after Right/closed by Esc: True/1/True True/1/True True/1/True; window stays True; closed True; program in use; reports 0
+PV-POP-post  PASS popups 1; window gone True; its thread ended True; popups left 0; answers True; program in use; reports 0
+PV-POP-sys   PASS popups 1; window gone True; its thread ended True; popups left 0; answers True; program in use; reports 0
+PV-POP-send  PASS popups 1; window gone True; its thread ended True; popups left 0; answers True; program in use; reports 0
+PV-BAR-post  PASS bar loop; window gone True; its thread ended True; popups left 0; answers True; program in use; reports 0
+PV-BAR-send  PASS bar loop; window gone True; its thread ended True; popups left 0; answers True; program in use; reports 0
+PV-CTX-post  PASS popups 1; window gone True; its thread ended True; popups left 0; answers True; program in use; reports 0
+PV-CTX-send  PASS popups 1; window gone True; its thread ended True; popups left 0; answers True; program in use; reports 0
+PV-END       PASS the program that served the rows before exits: 0x00000000; reports 0
+PV-POP-exit  PASS popups 1; window gone True; its thread ended True; popups left 0; answers True; program 0x00000000; reports 0 Q:...] [Static id=2477] Some PictView windows are opened. Do you want to close them? | [Button id=6] &Yes | [Button id=7] &No
+Registry: restored; identical=True; SHA-256 before 2490AF25E76D7FEAECD3CBACCDBDEFF1E0E4FF4011EAE821EBE63CE1C19E6749 / after 2490AF25E76D7FEAECD3CBACCDBDEFF1E0E4FF4011EAE821EBE63CE1C19E6749
+registry restored+identical: True
+TOTAL: 13 PASS, 0 FAIL / not driven in 29 s
+## part after_rnfi.txt
+menuclose probe on <ROOT>\build\tandemcommander\Debug_x64\tandemcommander.exe (2026-12-23 12:31:30)
+RN-USE       PASS opened/popups after Right/closed by Esc: True/1/True True/1/True True/1/True; window stays True; closed True; program in use; reports 0
+RN-POP-post  PASS popups 1; window gone True; its thread ended True; popups left 0; answers True; program in use; reports 0
+RN-POP-sys   PASS popups 1; window gone True; its thread ended True; popups left 0; answers True; program in use; reports 0
+RN-POP-send  PASS popups 1; window gone True; its thread ended True; popups left 0; answers True; program in use; reports 0
+RN-BAR-post  PASS bar loop; window gone True; its thread ended True; popups left 0; answers True; program in use; reports 0
+RN-BAR-send  PASS bar loop; window gone True; its thread ended True; popups left 0; answers True; program in use; reports 0
+RN-END       PASS the program that served the rows before exits: 0x00000000; reports 0
+RN-POP-exit  PASS popups 1; window gone True; its thread ended True; popups left 0; answers True; program 0x00000000; reports 0
+FI-USE       PASS opened/popups after Right/closed by Esc: True/1/True True/1/True True/1/True; window stays True; closed True; program in use; reports 0
+FI-POP-post  PASS popups 1; window gone True; its thread ended True; popups left 0; answers True; program in use; reports 0
+FI-POP-sys   PASS popups 1; window gone True; its thread ended True; popups left 0; answers True; program in use; reports 0
+FI-POP-send  PASS popups 1; window gone True; its thread ended True; popups left 0; answers True; program in use; reports 0
+FI-BAR-post  PASS bar loop; window gone True; its thread ended True; popups left 0; answers True; program in use; reports 0
+FI-BAR-send  PASS bar loop; window gone True; its thread ended True; popups left 0; answers True; program in use; reports 0
+FI-END       PASS the program that served the rows before exits: 0x00000000; reports 0
+FI-POP-exit  PASS popups 1; window gone True; its thread ended True; popups left 0; answers True; program 0x00000000; reports 0
+Registry: restored; identical=True; SHA-256 before 2490AF25E76D7FEAECD3CBACCDBDEFF1E0E4FF4011EAE821EBE63CE1C19E6749 / after 2490AF25E76D7FEAECD3CBACCDBDEFF1E0E4FF4011EAE821EBE63CE1C19E6749
+registry restored+identical: True
+TOTAL: 16 PASS, 0 FAIL / not driven in 39 s
+## part after_exit3.txt
+menuclose probe on <ROOT>\build\tandemcommander\Debug_x64\tandemcommander.exe (2026-12-23 12:31:30)
+DB-POP-exit  PASS popups 1; window gone True; its thread ended True; popups left 0; answers True; program 0x00000000; reports 0 Q:...n id=6] &Ano | [Button id=7] &Ne | [Static id=65535] Some Database Viewer windows are opened. Do you want to close them?
+PV-POP-exit  PASS popups 1; window gone True; its thread ended True; popups left 0; answers True; program 0x00000000; reports 0 Q:...] [Static id=2477] Some PictView windows are opened. Do you want to close them? | [Button id=6] &Yes | [Button id=7] &No
+RN-POP-exit  PASS popups 1; window gone True; its thread ended True; popups left 0; answers True; program 0x00000000; reports 0
+FI-POP-exit  PASS popups 1; window gone True; its thread ended True; popups left 0; answers True; program 0x00000000; reports 0
+DB-POP-exit  PASS popups 1; window gone True; its thread ended True; popups left 0; answers True; program 0x00000000; reports 0 Q:...n id=6] &Ano | [Button id=7] &Ne | [Static id=65535] Some Database Viewer windows are opened. Do you want to close them?
+PV-POP-exit  PASS popups 1; window gone True; its thread ended True; popups left 0; answers True; program 0x00000000; reports 0 Q:...] [Static id=2477] Some PictView windows are opened. Do you want to close them? | [Button id=6] &Yes | [Button id=7] &No
+RN-POP-exit  PASS popups 1; window gone True; its thread ended True; popups left 0; answers True; program 0x00000000; reports 0
+FI-POP-exit  PASS popups 1; window gone True; its thread ended True; popups left 0; answers True; program 0x00000000; reports 0
+DB-POP-exit  PASS popups 1; window gone True; its thread ended True; popups left 0; answers True; program 0x00000000; reports 0 Q:...n id=6] &Ano | [Button id=7] &Ne | [Static id=65535] Some Database Viewer windows are opened. Do you want to close them?
+PV-POP-exit  PASS popups 1; window gone True; its thread ended True; popups left 0; answers True; program 0x00000000; reports 0 Q:...] [Static id=2477] Some PictView windows are opened. Do you want to close them? | [Button id=6] &Yes | [Button id=7] &No
+RN-POP-exit  PASS popups 1; window gone True; its thread ended True; popups left 0; answers True; program 0x00000000; reports 0
+FI-POP-exit  PASS popups 1; window gone True; its thread ended True; popups left 0; answers True; program 0x00000000; reports 0
+Registry: restored; identical=True; SHA-256 before 2490AF25E76D7FEAECD3CBACCDBDEFF1E0E4FF4011EAE821EBE63CE1C19E6749 / after 2490AF25E76D7FEAECD3CBACCDBDEFF1E0E4FF4011EAE821EBE63CE1C19E6749
+registry restored+identical: True
+TOTAL: 12 PASS, 0 FAIL / not driven in 49 s
+## part after_xt.txt
+menuclose probe on <ROOT>\build\tandemcommander\Debug_x64\tandemcommander.exe (2026-12-23 12:31:30)
+XT-MENUS     PASS main menu/both/threads/both closed: True/True/2/True True/True/2/True True/True/2/True True/True/2/True True/True/2/True; rounds repeated 1; the viewer's menu opens again True; closed True; program in use; reports 0
+DB-END       PASS the program that served the rows before exits: 0x00000000; reports 0
+XT-MENUS     PASS main menu/both/threads/both closed: True/True/2/True True/True/2/True True/True/2/True True/True/2/True True/True/2/True; rounds repeated 1; the viewer's menu opens again True; closed True; program in use; reports 0
+DB-END       PASS the program that served the rows before exits: 0x00000000; reports 0
+XT-MENUS     PASS main menu/both/threads/both closed: True/True/2/True True/True/2/True True/True/2/True True/True/2/True True/True/2/True; rounds repeated 0; the viewer's menu opens again True; closed True; program in use; reports 0
+DB-END       PASS the program that served the rows before exits: 0x00000000; reports 0
+XT-MENUS     PASS main menu/both/threads/both closed: True/True/2/True True/True/2/True True/True/2/True True/True/2/True True/True/2/True; rounds repeated 1; the viewer's menu opens again True; closed True; program in use; reports 0
+DB-END       PASS the program that served the rows before exits: 0x00000000; reports 0
+Registry: restored; identical=True; SHA-256 before 2490AF25E76D7FEAECD3CBACCDBDEFF1E0E4FF4011EAE821EBE63CE1C19E6749 / after 2490AF25E76D7FEAECD3CBACCDBDEFF1E0E4FF4011EAE821EBE63CE1C19E6749
+registry restored+identical: True
+TOTAL: 8 PASS, 0 FAIL / not driven in 34 s
