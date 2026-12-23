@@ -8,7 +8,7 @@ source: review:523
 who: agent
 created: 2026-12-22
 updated: 2026-12-23
-verified: -
+verified: 2026-12-23 89de79c0c
 effort: L
 feature: -
 related: [copy-refuses-a-file-whose-name-ends-with-a-dot-or-a-space, delete-to-the-recycle-bin-leaves-what-the-recycle-bin, recycle-bin-delete-reads-the-short-form-of-every-item-before]
@@ -148,3 +148,4 @@ suite keeps the row as KNOWN with this item's slug until it is done.
 - 2026-12-23 — merge note
 - 2026-12-23 — moved to Next position 4
 - 2026-12-23 — maintainer decisions of the batch of 2026-12-23
+- 2026-12-23 — verified at 89de79c0c: confirmed at 89de79c0c: a plain drop and the shell parse twin. as twin (measured, the other file was moved); a folder with a lone dot. is refused by the shell; copy and delete of dot. are guarded with error 123
