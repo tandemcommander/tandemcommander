@@ -17,6 +17,8 @@ harness over PictView's own engine source:
   memory. This was measured with a stand-in decoder, not with a real file.
 - By reading, the limit "no thumbnails of pictures over N megapixels" wraps the same way: 65536 x 65536 points
   count as 0 and pass.
+- By reading, Image Information can be opened for a picture that was recognised but could not be loaded, and shows
+  the wrapped size: 505,032,704 bytes for 40000 x 30000 points (true 4,800,000,000), a negative number from 2 to 4 GB.
 
 ## Clarifications
 
@@ -30,6 +32,7 @@ harness over PictView's own engine source:
 - Q: Which error does a refused size give? → A: the one such pictures give today, "Not enough memory to process the image." (autonomous run: item, "the usual error")
 - Q: What is the largest accepted size? → A: what a 32-bit size can state exactly, because the decoders take the size as such a number; Windows' own limit of 2 GB for the shown picture stays (autonomous run: conservative)
 - Q: What happens when the reduced picture is refused? → A: as for any failure there: the ordinary decode is tried and refuses it too; the file gets no thumbnail (autonomous run: conservative)
+- Q: Is the wrong size in Image Information part of this feature? → A: yes, the same mistake and of low severity; the text of the dialog stays, only its number becomes exact (autonomous run: rule, stop-rules 11)
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -56,6 +59,14 @@ A user opens, or only shows as a thumbnail, a file whose header claims a huge pi
 1. **Given** a picture of 65536 x 65536 points and the default limit, **When** thumbnails are made, **Then** it is skipped as too large.
 2. **Given** a limit of 4096 megapixels or more, **When** thumbnails are made, **Then** ordinary pictures still get one.
 
+### User Story 3 - Image Information shows the true size (Priority: P3)
+
+**Independent Test**: open a small file claiming 40000 x 30000 points, confirm the message, open Image Information.
+
+**Acceptance Scenarios**:
+
+1. **Given** that file, **When** Image Information is opened, **Then** the size reads 4800000000 bytes.
+
 ### Edge Cases
 
 - A row alone does not fit; a size of exactly 4 GB (wraps to zero); a width or height of zero; a decoder reporting no bits per point.
@@ -68,6 +79,7 @@ A user opens, or only shows as a thumbnail, a file whose header claims a huge pi
 - **FR-002**: A size that does not fit MUST be refused before memory is taken and before a decoder is asked.
 - **FR-003**: A refused picture MUST end with the existing "not enough memory" result.
 - **FR-004**: The thumbnail size limit MUST compare exact numbers.
+- **FR-006**: Image Information MUST show the exact size, never a wrapped or negative one.
 - **FR-005**: Pictures that open today MUST look the same.
 
 ## Success Criteria *(mandatory)*
@@ -78,5 +90,5 @@ A user opens, or only shows as a thumbnail, a file whose header claims a huge pi
 
 ## Assumptions
 
-- Assumption (autonomous run): Image Information multiplies the same way but only for a picture that was opened, which is below 2 GB; it stays as it is.
+- Assumption (autonomous run): the size of the file in Image Information is kept as a 32-bit number by the engine; a file over 4 GB still shows a wrong file size there (outside the item).
 - Assumption (autonomous run): no new text; the change is invisible to users of ordinary pictures.
