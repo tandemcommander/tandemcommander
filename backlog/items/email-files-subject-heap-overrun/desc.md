@@ -1,16 +1,16 @@
 ---
 title: E-mail command: a heap overrun, and no mail when Windows uses new Outlook
 type: bug
-status: open
+status: in-progress
 severity: 6
 area: file-ops
 source: review:542
 who: agent
 created: 2026-12-23
 updated: 2026-12-23
-verified: -
+verified: 2026-12-23 c72f1da87
 effort: M
-feature: -
+feature: 544
 related: [email-files-deep-folder-with-mapi-client]
 depends-on: []
 reason: -
@@ -79,3 +79,5 @@ or changes the maintainer's own mail program, accounts or default apps; what nee
 - 2026-12-23 — added to Evidence
 - 2026-12-23 — added to Expected
 - 2026-12-23 — added to Decisions
+- 2026-12-23 — verified at c72f1da87: subject loop copied verbatim, AddressSanitizer: READ of size 200 past ", "; the default mail app (new Outlook) is not the registered Simple MAPI client, registry read
+- 2026-12-23 — run started, feature 544
