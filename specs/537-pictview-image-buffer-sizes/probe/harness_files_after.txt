@@ -1,0 +1,22 @@
+FILE  bmp_1073741825x4.bmp  open 97
+FILE  bmp_1073741840x1.bmp  open 97
+FILE  bmp_10x10.bmp  open 0  10 x 10  thumbnail 94  read 0 (No error.)
+FILE  bmp_1x1073741840.bmp  open 97
+FILE  bmp_30000x30000.bmp  open 97
+FILE  bmp_40000x30000.bmp  open 97
+FILE  bmp_65536x16385.bmp  open 97
+FILE  bmp_flat_1000x1.bmp  open 0  1000 x 1  thumbnail 94  read 0 (No error.)
+FILE  png_1073741825x4.png  open 97
+FILE  png_1073741840x1.png  open 97
+FILE  png_1x1073741840.png  open 97
+FILE  png_2415919104x1.png  open 97
+FILE  png_30000x30000.png  open 0  30000 x 30000  thumbnail 94  read -3 (Not enough memory to process the image.)
+FILE  png_40000x30000.png  open 0  40000 x 30000  thumbnail 94  read -3 (Not enough memory to process the image.)
+FILE  png_65536x16385.png  open 0  65536 x 16385  thumbnail 94  read -3 (Not enough memory to process the image.)
+FILE  tif_1073741825x4.tif  open 0  1073741825 x 4  thumbnail 94  read -3 (Not enough memory to process the image.)
+FILE  tif_1073741840x1.tif  open 0  1073741840 x 1  thumbnail 94  read -3 (Not enough memory to process the image.)
+FILE  tif_1x1073741840.tif  open 0  1 x 1073741840  thumbnail 94  read -3 (Not enough memory to process the image.)
+FILE  tif_2415919104x1.tif  open 97
+FILE  tif_30000x30000.tif  open 0  30000 x 30000  thumbnail 94  read -3 (Not enough memory to process the image.)
+FILE  tif_40000x30000.tif  open 0  40000 x 30000  thumbnail 94  read -3 (Not enough memory to process the image.)
+FILE  tif_65536x16385.tif  open 0  65536 x 16385  thumbnail 94  read -3 (Not enough memory to process the image.)

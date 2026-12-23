@@ -26,6 +26,7 @@
 #include "pictview.h"
 #include "wicengine.h"
 #include "../../common/salpvsource.h" // feature 111: source colors, the JPEG comment's NUL
+#include "../../common/salimagebuf.h" // feature 537: the size of a picture's memory
 
 #pragma comment(lib, "ole32.lib")
 #pragma comment(lib, "oleaut32.lib") // VariantInit (feature 105: encoder options)
@@ -151,15 +152,18 @@ static void DestroyWicImage(CWicImage* img)
     free(img);
 }
 
-// allocate the 32bpp top-down DIB for w x h; returns FALSE on failure
-static BOOL AllocDib(CWicImage* img, int w, int h)
+// allocate the 32bpp top-down DIB for w x h; returns FALSE on failure. '*stride' and '*size' are
+// what a decoder is told: exact, a size over 32 bits is refused here (feature 537)
+static BOOL AllocDib(CWicImage* img, UINT w, UINT h, UINT* stride, UINT* size)
 {
     FreeDib(img);
+    if (!SalImageBufferSize(w, h, 32, stride, size))
+        return FALSE; // so w and h are below 2^30 from here on
     BITMAPINFO bi;
     memset(&bi, 0, sizeof(bi));
     bi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
-    bi.bmiHeader.biWidth = w;
-    bi.bmiHeader.biHeight = -h; // top-down
+    bi.bmiHeader.biWidth = (LONG)w;
+    bi.bmiHeader.biHeight = -(LONG)h; // top-down
     bi.bmiHeader.biPlanes = 1;
     bi.bmiHeader.biBitCount = 32;
     bi.bmiHeader.biCompression = BI_RGB;
@@ -171,8 +175,8 @@ static BOOL AllocDib(CWicImage* img, int w, int h)
         return FALSE;
     }
     img->DibBits = (BYTE*)bits;
-    img->Width = w;
-    img->Height = h;
+    img->Width = (int)w;
+    img->Height = (int)h;
     return TRUE;
 }
 
@@ -419,8 +423,9 @@ static PVCODE OpenFromCallbacks(CWicImage* img, TPVReadFunc readFunc, TPVSeekFun
     {
         if (total == cap)
         {
-            DWORD newCap = cap * 2;
-            BYTE* nb = (BYTE*)realloc(buf, newCap);
+            // feature 537: past 2 GB the doubled size would be 0 - realloc then frees 'buf'
+            DWORD newCap = cap <= MAXDWORD / 2 ? cap * 2 : 0;
+            BYTE* nb = newCap != 0 ? (BYTE*)realloc(buf, newCap) : NULL;
             if (nb == NULL)
             {
                 free(buf);
@@ -477,7 +482,8 @@ static PVCODE AttachBitmap(CWicImage* img, HBITMAP hBmp)
     BITMAP bm;
     if (hBmp == NULL || GetObject(hBmp, sizeof(bm), &bm) == 0 || bm.bmWidth <= 0 || bm.bmHeight <= 0)
         return PVC_INCORRECT_PARAMETER;
-    if (!AllocDib(img, bm.bmWidth, bm.bmHeight))
+    UINT stride, size;
+    if (!AllocDib(img, (UINT)bm.bmWidth, (UINT)bm.bmHeight, &stride, &size))
         return PVC_OOM;
 
     BITMAPINFO bi;
@@ -594,14 +600,15 @@ static PVCODE DecodeFrame(CWicImage* img, int frame, TProgressProc progress, voi
     if (SUCCEEDED(hr))
         fr->GetResolution(&dx, &dy);
 
+    UINT stride, size;
     PVCODE code = PVC_OK;
     if (FAILED(hr) || w == 0 || h == 0)
         code = (hr == E_OUTOFMEMORY) ? PVC_OOM : PVC_READING_ERROR;
-    else if (!AllocDib(img, (int)w, (int)h))
+    else if (!AllocDib(img, w, h, &stride, &size))
         code = PVC_OOM;
     else
     {
-        hr = conv->CopyPixels(NULL, w * 4, w * 4 * h, img->DibBits);
+        hr = conv->CopyPixels(NULL, stride, size, img->DibBits);
         if (FAILED(hr))
         {
             FreeDib(img);
@@ -654,14 +661,15 @@ static PVCODE DecodeSourceToDib(CWicImage* img, IWICBitmapSource* src)
     if (SUCCEEDED(hr))
         hr = conv->Initialize(src, GUID_WICPixelFormat32bppPBGRA, WICBitmapDitherTypeNone,
                               NULL, 0.0, WICBitmapPaletteTypeCustom);
+    UINT stride, size;
     PVCODE code = PVC_OK;
     if (FAILED(hr))
         code = (hr == E_OUTOFMEMORY) ? PVC_OOM : PVC_READING_ERROR;
-    else if (!AllocDib(img, (int)w, (int)h))
+    else if (!AllocDib(img, w, h, &stride, &size))
         code = PVC_OOM;
     else
     {
-        hr = conv->CopyPixels(NULL, w * 4, w * 4 * h, img->DibBits);
+        hr = conv->CopyPixels(NULL, stride, size, img->DibBits);
         if (FAILED(hr))
         {
             FreeDib(img);
@@ -733,10 +741,11 @@ static PVCODE TryReducedDecode(CWicImage* img, IWICBitmapFrameDecode* fr,
         }
         if (bpp >= 8)
         {
-            UINT stride = (w * bpp + 7) / 8;
-            stride = (stride + 3) & ~3u; // DWORD-aligned rows for CreateBitmapFromMemory
-            UINT size = stride * h;
-            BYTE* buf = (BYTE*)malloc(size);
+            // feature 537: the size of a crafted picture used to wrap here (262144 bytes for
+            // 65536 x 16385 points) and only the decoder's own check kept it from writing behind
+            // the memory; the rows are DWORD-aligned for CreateBitmapFromMemory
+            UINT stride, size;
+            BYTE* buf = SalImageBufferSize(w, h, bpp, &stride, &size) ? (BYTE*)malloc(size) : NULL;
             if (buf != NULL)
             {
                 HRESULT hr = st->CopyPixels(NULL, w, h, &fmt, WICBitmapTransformRotate0,

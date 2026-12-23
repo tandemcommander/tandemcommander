@@ -1,0 +1,35 @@
+Traceback (most recent call last):
+  File "D:\Projects\tandemcommander\specs\537-pictview-image-buffer-sizes\probe\fixtures.py", line 45, in <module>
+    save('bmp_%dx%d.bmp' % (w, h), bmp(w, h))
+                                   ~~~^^^^^^
+  File "D:\Projects\tandemcommander\specs\537-pictview-image-buffer-sizes\probe\fixtures.py", line 28, in bmp
+    struct.pack('<IiiHHIIiiII', 40, w, h, 1, bpp, 0, 0, dx, dy, len(pal) // 4, 0) + pal + b'\0' * 4096)
+    ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+struct.error: 'i' format requires -2147483648 <= number <= 2147483647
+pv537_probe (feature 537)
+Program : D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe
+Date    : 2026-12-23 03:31; ACP 1250; desktop 'tc_probe_42712'; registry key existed True; backup SHA-256 00D5C69D791DF47F84F3575CCEA497DFF1419B102E158F17E3140DE46F1FA385
+
+small      OPEN   PASS        bmp_10x10.bmp: no box
+small      INFO   PASS        size '400 bytes' (want '400 bytes'), file size '4158 bytes' (want '4158 bytes')
+small      END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+huge-4800M OPEN   PASS        tif_40000x30000.tif: [#32770 'Error calling PVW32Cnv.DLL'] [Static id=2477] Not enough memory to process the image. | [Button id=1] OK
+huge-4800M INFO   FAIL        size '505032704 bytes' (want '4800000000 bytes'), file size '4218 bytes' (want '4218 bytes')
+huge-4800M END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+huge-3600M OPEN   FAIL        no viewer
+huge-3600M END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+huge-row   OPEN   FAIL        tif_1073741840x1.tif: no box
+huge-row   INFO   FAIL        Image Information did not open
+huge-row   END    FAIL        exit did not exit in 30 s - ended by the probe; alive True; WM_NULL True; stray 115 ([PICTVIEW - WinLib Universal Window2 '...fix\tif_1073741840x1.tif (1073741840 x 1 x 2 colors - 100%) - PictView']  || at exit: [#32770 'PictView'] [Static id=2477] Some PictView windows are opened. Do you want to close them? | [Button id=6] &Yes | [Button id=7] &No || at exit: [#32770 'Question'] [Static id=2477] ...
+huge-col   OPEN   PASS        tif_1x1073741840.tif: [#32770 'Error calling PVW32Cnv.DLL'] [Static id=2477] Not enough memory to process the image. | [Button id=1] OK
+huge-col   INFO   FAIL        size '64 bytes' (want '4294967360 bytes'), file size '4218 bytes' (want '4218 bytes')
+huge-col   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+over-int   OPEN   FAIL        no viewer
+over-int   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+flat-turn  OPEN   PASS        bmp_flat_1000x1.bmp: no box
+flat-turn  INFO   PASS        size '4000 bytes' (want '4000 bytes'), file size '4158 bytes' (want '4158 bytes')
+flat-turn  TURN   FAIL        turned right: alive True, title 'C:\Users\pavel\AppData\Local\Temp\tc537p\fix\bmp_flat_1000x1.bmp (1000 x 1 x 2 colors - 100%) - PictView', boxes: no box
+flat-turn  END    FAIL        exit 0x00000001; alive False; WM_NULL False; stray 0; new reports 1 [TC0.6.1X64-20261223-033459.TXT: Information About Exception: / Exception: divide by zero / CThread::UniversalBody(thread name = "PICTVIEW") / ViewerThreadBody() PictView.spl 2.13 (x64) WIC engine 1.00 / ViewerThreadBody::SetEvent / ViewerThreadBody::ShowWindow / ViewerThreadBody::message-loop / CViewerWindow::WindowProc(0x111, 0x...
+Registry: restored; identical=True; SHA-256 before 00D5C69D791DF47F84F3575CCEA497DFF1419B102E158F17E3140DE46F1FA385 / after 00D5C69D791DF47F84F3575CCEA497DFF1419B102E158F17E3140DE46F1FA385
+
+Rows: PASS 11, FAIL 9, NOT DRIVEN 0. Left running: 0; fixture removed: True; registry restored+identical: True

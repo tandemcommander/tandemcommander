@@ -80,6 +80,7 @@ A user opens, or only shows as a thumbnail, a file whose header claims a huge pi
 - **FR-003**: A refused picture MUST end with the existing "not enough memory" result.
 - **FR-004**: The thumbnail size limit MUST compare exact numbers.
 - **FR-006**: Image Information MUST show the exact size, never a wrapped or negative one.
+- **FR-007**: The viewer MUST stay usable and MUST NOT end for a picture of any claimed size or resolution (found while implementing: a hang and a division by zero).
 - **FR-005**: Pictures that open today MUST look the same.
 
 ## Success Criteria *(mandatory)*

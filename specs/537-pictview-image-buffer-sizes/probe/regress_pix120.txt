@@ -1,0 +1,21 @@
+fixtures: 9 images 37x5 (one 40x30) by Pillow 12.1.1 in C:\Users\pavel\AppData\Local\Temp\tc120\pixharness\fix
+NEW 'rgb24.png'            OK    pipette 0/185 pixels wrong; histogram channels wrong: none; turn + new background: 5x37 b2cebb19 (want 5x37 b2cebb19); three turns + white: 5x37 308a9741 (want 5x37 308a9741)
+NEW 'rgba_opaque.png'      OK    pipette 0/185 pixels wrong; histogram channels wrong: none; turn + new background: 5x37 b2cebb19 (want 5x37 b2cebb19); three turns + white: 5x37 308a9741 (want 5x37 308a9741)
+NEW 'rgba_alpha.png'       OK    pipette 0/185 pixels wrong; histogram channels wrong: none; turn + new background: 5x37 d24888a6 (want 5x37 d24888a6); three turns + white: 5x37 fb25e700 (want 5x37 fb25e700)
+NEW 'pal8.gif'             OK    pipette 0/185 pixels wrong; histogram channels wrong: none; turn + new background: 5x37 016148d2 (want 5x37 016148d2); three turns + white: 5x37 28e8108a (want 5x37 28e8108a)
+NEW 'pal16.png'            OK    pipette 0/185 pixels wrong; histogram channels wrong: none; turn + new background: 5x37 e00f48d8 (want 5x37 e00f48d8); three turns + white: 5x37 ed636498 (want 5x37 ed636498)
+NEW 'bilevel.png'          OK    pipette 0/185 pixels wrong; histogram channels wrong: none; turn + new background: 5x37 efd20217 (want 5x37 efd20217); three turns + white: 5x37 efd20217 (want 5x37 efd20217)
+NEW 'gray.png'             OK    pipette 0/185 pixels wrong; histogram channels wrong: none; turn + new background: 5x37 bde42deb (want 5x37 bde42deb); three turns + white: 5x37 ac32c3d3 (want 5x37 ac32c3d3)
+NEW 'one_color.png'        OK    pipette 0/1200 pixels wrong; histogram channels wrong: none; turn + new background: 30x40 d92ca285 (want 30x40 d92ca285); three turns + white: 30x40 d92ca285 (want 30x40 d92ca285)
+NEW 'P\u0159\xedklad \u65e5.png' OK    pipette 0/185 pixels wrong; histogram channels wrong: none; turn + new background: 5x37 b2cebb19 (want 5x37 b2cebb19); three turns + white: 5x37 308a9741 (want 5x37 308a9741)
+OLD 'rgb24.png'            OK    pipette 0/185 pixels wrong; histogram channels wrong: none; turn + new background: 5x37 b2cebb19 (want 5x37 b2cebb19); three turns + white: 5x37 308a9741 (want 5x37 308a9741)
+OLD 'rgba_opaque.png'      OK    pipette 0/185 pixels wrong; histogram channels wrong: none; turn + new background: 5x37 b2cebb19 (want 5x37 b2cebb19); three turns + white: 5x37 308a9741 (want 5x37 308a9741)
+OLD 'rgba_alpha.png'       OK    pipette 0/185 pixels wrong; histogram channels wrong: none; turn + new background: 5x37 d24888a6 (want 5x37 d24888a6); three turns + white: 5x37 fb25e700 (want 5x37 fb25e700)
+OLD 'pal8.gif'             OK    pipette 0/185 pixels wrong; histogram channels wrong: none; turn + new background: 5x37 016148d2 (want 5x37 016148d2); three turns + white: 5x37 28e8108a (want 5x37 28e8108a)
+OLD 'pal16.png'            OK    pipette 0/185 pixels wrong; histogram channels wrong: none; turn + new background: 5x37 e00f48d8 (want 5x37 e00f48d8); three turns + white: 5x37 ed636498 (want 5x37 ed636498)
+OLD 'bilevel.png'          OK    pipette 0/185 pixels wrong; histogram channels wrong: none; turn + new background: 5x37 efd20217 (want 5x37 efd20217); three turns + white: 5x37 efd20217 (want 5x37 efd20217)
+OLD 'gray.png'             OK    pipette 0/185 pixels wrong; histogram channels wrong: none; turn + new background: 5x37 bde42deb (want 5x37 bde42deb); three turns + white: 5x37 ac32c3d3 (want 5x37 ac32c3d3)
+OLD 'one_color.png'        OK    pipette 0/1200 pixels wrong; histogram channels wrong: none; turn + new background: 30x40 d92ca285 (want 30x40 d92ca285); three turns + white: 30x40 d92ca285 (want 30x40 d92ca285)
+OLD 'P\u0159\xedklad \u65e5.png' OK    pipette 0/185 pixels wrong; histogram channels wrong: none; turn + new background: 5x37 b2cebb19 (want 5x37 b2cebb19); three turns + white: 5x37 308a9741 (want 5x37 308a9741)
+OLD (control): 0 mismatching checks - the defect shows when > 0
+NEW: 0 mismatching checks

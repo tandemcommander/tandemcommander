@@ -1,0 +1,28 @@
+pv537_probe (feature 537)
+Program : D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe
+Date    : 2026-12-23 03:41; ACP 1250; desktop 'tc_probe_45216'; registry key existed True; backup SHA-256 00D5C69D791DF47F84F3575CCEA497DFF1419B102E158F17E3140DE46F1FA385
+
+small      OPEN   PASS        bmp_10x10.bmp: no box
+small      INFO   PASS        size '400 bytes' (want '400 bytes'), file size '4158 bytes' (want '4158 bytes')
+small      END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+huge-4800M OPEN   PASS        tif_40000x30000.tif: [#32770 'Error calling PVW32Cnv.DLL'] [Static id=2477] Not enough memory to process the image. | [Button id=1] OK
+huge-4800M INFO   PASS        size '4800000000 bytes' (want '4800000000 bytes'), file size '4218 bytes' (want '4218 bytes')
+huge-4800M END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+huge-3600M OPEN   PASS        png_30000x30000.png: [#32770 'Error calling PVW32Cnv.DLL'] [Static id=2477] Not enough memory to process the image. | [Button id=1] OK
+huge-3600M INFO   PASS        size '3600000000 bytes' (want '3600000000 bytes'), file size '84 bytes' (want '84 bytes')
+huge-3600M END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+huge-row   OPEN   PASS        tif_1073741840x1.tif: [#32770 'Error calling PVW32Cnv.DLL'] [Static id=2477] Not enough memory to process the image. | [Button id=1] OK
+huge-row   INFO   PASS        size '4294967360 bytes' (want '4294967360 bytes'), file size '4218 bytes' (want '4218 bytes')
+huge-row   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+huge-col   OPEN   PASS        tif_1x1073741840.tif: [#32770 'Error calling PVW32Cnv.DLL'] [Static id=2477] Not enough memory to process the image. | [Button id=1] OK
+huge-col   INFO   PASS        size '4294967360 bytes' (want '4294967360 bytes'), file size '4218 bytes' (want '4218 bytes')
+huge-col   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+over-int   OPEN   PASS        tif_2415919104x1.tif: [#32770 'PictView Error'] [Static id=2477] Could not open file C:\Users\pavel\AppData\Local\Temp\tc537p\fix\tif_2415919104x1.tif: The image file is damaged or has an unknown structure. | [Button id=1] OK
+over-int   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+flat-turn  OPEN   PASS        bmp_flat_1000x1.bmp: no box
+flat-turn  INFO   PASS        size '4000 bytes' (want '4000 bytes'), file size '4158 bytes' (want '4158 bytes')
+flat-turn  TURN   PASS        turned right: alive True, title 'C:\Users\pavel\AppData\Local\Temp\tc537p\fix\bmp_flat_1000x1.bmp (1 x 1000 x 2 colors - 100%) - PictView', boxes: no box
+flat-turn  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+Registry: restored; identical=True; SHA-256 before 00D5C69D791DF47F84F3575CCEA497DFF1419B102E158F17E3140DE46F1FA385 / after 00D5C69D791DF47F84F3575CCEA497DFF1419B102E158F17E3140DE46F1FA385
+
+Rows: PASS 21, FAIL 0, NOT DRIVEN 0. Left running: 0; fixture removed: True; registry restored+identical: True

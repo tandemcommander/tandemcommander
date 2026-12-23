@@ -26,6 +26,7 @@
 #include "exif/exif.h"
 #include "PixelAccess.h"
 #include "wicengine.h"               // feature 111: let the shown file go and take it back
+#include "../../common/salimagebuf.h" // feature 537: the ranges of a picture of any claimed size
 #include "../../common/salpvpixel.h" // feature 120: the pipette reads the pixel under the cursor
 // feature 267: Exif auto-rotation
 #include "../../common/salexiforient.h"
@@ -449,15 +450,8 @@ BOOL CRendererWindow::OpenImageFile(LPCTSTR name, int showCmd, HBITMAP hBmp)
             ImageLoaded = FALSE;
         }
         XStart = YStart = 0;
-        XStretchedRange = XRange = max(1, pvii.Width);
-        if (pvii.HorDPI && pvii.VerDPI)
-        {
-            YRange = pvii.Height * pvii.HorDPI / pvii.VerDPI;
-        }
-        else
-        {
-            YRange = pvii.Height;
-        }
+        XStretchedRange = XRange = SalImageShownWidth(pvii.Width); // feature 537
+        YRange = SalImageShownHeight(pvii.Height, pvii.HorDPI, pvii.VerDPI);
         YStretchedRange = YRange;
         ZoomFactor = ZOOM_SCALE_FACTOR;
     }
@@ -816,17 +810,17 @@ void CRendererWindow::WMSize(void)
             XStretchedRange = PageWidth;
         else
             XStretchedRange = XRange;
-        YStretchedRange = (int)(YRange * XStretchedRange) / XRange;
+        YStretchedRange = (int)min((__int64)YRange * XStretchedRange / XRange, (__int64)INT_MAX); // feature 537: 64 bits
         if (YStretchedRange > PageHeight)
         {
             YStretchedRange = PageHeight;
-            XStretchedRange = (int)(XRange * YStretchedRange) / YRange;
+            XStretchedRange = (int)((__int64)XRange * YStretchedRange / YRange);
         }
         if (!XStretchedRange)
             XStretchedRange = 1;
         if (!YStretchedRange)
             YStretchedRange = 1;
-        ZoomFactor = (ZOOM_SCALE_FACTOR * XStretchedRange) / XRange;
+        ZoomFactor = (__int64)ZOOM_SCALE_FACTOR * XStretchedRange / XRange;
         DetermineZoomIndex();
         break;
 
@@ -858,8 +852,8 @@ void CRendererWindow::WMSize(void)
                 XStretchedRange = PageWidth;
             else
                 XStretchedRange = XRange;
-            ZoomFactor = (ZOOM_SCALE_FACTOR * XStretchedRange) / XRange;
-            YStretchedRange = (int)(YRange * ZoomFactor) / ZOOM_SCALE_FACTOR;
+            ZoomFactor = (__int64)ZOOM_SCALE_FACTOR * XStretchedRange / XRange;
+            YStretchedRange = (int)(YRange * ZoomFactor / ZOOM_SCALE_FACTOR);
             DetermineZoomIndex();
 
             sc.cbSize = sizeof(sc);
@@ -873,7 +867,7 @@ void CRendererWindow::WMSize(void)
                     pw += GetSystemMetrics(SM_CXVSCROLL);
             }
 
-            tmp1 = YRange * pw / XRange;
+            tmp1 = (int)min((__int64)YRange * pw / XRange, (__int64)INT_MAX);
             if ((tmp1 <= PageHeight) && (pw <= (UINT32)XRange))
             {
                 PageWidth = pw;
@@ -883,11 +877,11 @@ void CRendererWindow::WMSize(void)
             else
             {
                 tmp1 = pw - GetSystemMetrics(SM_CXVSCROLL);
-                if ((YRange * tmp1 / XRange <= PageHeight) && (YRange >= PageHeight))
+                if (((__int64)YRange * tmp1 / XRange <= PageHeight) && (YRange >= PageHeight))
                 {
                     PageWidth = pw;
                     YStretchedRange = PageHeight;
-                    XStretchedRange = XRange * PageHeight / YRange;
+                    XStretchedRange = (int)((__int64)XRange * PageHeight / YRange);
                 }
             }
         }
@@ -978,6 +972,11 @@ void CRendererWindow::DetermineZoomIndex(void)
     __int64 zf = ZoomFactor;
 
     ZoomIndex = 0;
+
+    // feature 537: a picture over 100,000 times wider than the window gives 0 - doubling it below
+    // never ended and the viewer hung
+    if (zf < 1)
+        zf = 1;
 
     if (zf > ZOOM_SCALE_FACTOR)
     {

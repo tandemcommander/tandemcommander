@@ -38,6 +38,7 @@ Re-checked after the design: PASS.
 - `src/plugins/pictview/wicengine.cpp` - `DecodeFrame`, `DecodeSourceToDib`, `TryReducedDecode`, `OpenFromCallbacks`
 - `src/plugins/pictview/thumbs.cpp` - the megapixel limit
 - `src/plugins/pictview/dialogs.cpp` - Image Information
+- `src/plugins/pictview/render1.cpp`, `render2.cpp` - the ranges and the zoom of the viewer (found on the way)
 - `specs/537-pictview-image-buffer-sizes/probe/` - harness, fixtures, viewer probe
 
 ## Complexity Tracking

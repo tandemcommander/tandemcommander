@@ -47,6 +47,7 @@
 #include "salcsumlist.h"    // feature 117
 #include "salpackvol.h"     // feature 119
 #include "salpvpixel.h"     // feature 120
+#include "salimagebuf.h"    // feature 537
 #include "salmsgwrap.h"     // feature 121
 #include "salfindtext.h"    // feature 121
 #include "salupdcheck.h"    // feature 123
@@ -34489,6 +34490,7 @@ static void TestFolderPickShortcut453()
 #include "mp467_tests.inc" // feature 467: every letter of a new Master Password counts
 #include "elb469_tests.inc" // feature 469: long paths in Find's ignore list
 #include "bz471_tests.inc" // feature 471: one bzip2 1.0.8 for the core and TAR (CVE-2019-12900)
+#include "imagebuf537_tests.inc" // feature 537: the size of the memory for a picture
 #include "zlib532_tests.inc" // feature 532: the vendored zlib 1.4 (CVE-2018-25032) and the plug-in service's constants
 #include "slg472_tests.inc" // feature 472: the start-up language choice without the selector
 #include "cfglock473_tests.inc" // feature 473: the user namespace and the bounded configuration lock
@@ -35230,6 +35232,7 @@ int main(int argc, char** argv)
     TestValidName529();
     TestPwdBlob531();
     TestKbdInt531();
+    TestImageBuf537();
 
     printf("saltests: %d checks, %d failed\n", g_checks, g_failures);
     return g_failures;

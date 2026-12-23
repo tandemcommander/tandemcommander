@@ -15,6 +15,7 @@
 #include "exif/exif.h"
 #include "exif/libexif/exif-tag.h"
 #include "utils.h"
+#include "../../common/salimagebuf.h" // feature 537
 
 // Enforces ANSI variant
 #define ListView_SetItemTextA(hwndLV, i, iSubItem_, pszText_) \
@@ -152,6 +153,24 @@ CAboutDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 // CImgPropDialog
 //
 
+// feature 537: shows 'bytes' by IDS_BYTES. The text has one %d in every language and the number does
+// not fit it above 2 GB (it was shown negative or wrapped), so the number is put in its place here
+static void SetByteCount(HWND ctrl, ULONGLONG bytes)
+{
+    TCHAR fmt[64], number[32], text[sizeof(fmt) + sizeof(number)];
+    CQuadWord q;
+    q.SetUI64(bytes);
+    // encoding-check: allow ansi-template-number - the number takes the place of the template's %d (ASCII, not grouped); template and Static_SetText are code page (255)
+    SalamanderGeneral->ExpandPluralString(fmt, sizeof(fmt), LoadStr(IDS_BYTES), 1, &q);
+    _stprintf(number, _T("%I64u"), bytes);
+    const TCHAR* d = _tcsstr(fmt, _T("%d"));
+    if (d != NULL)
+        _stprintf(text, _T("%.*s%s%s"), (int)(d - fmt), fmt, number, d + 2);
+    else
+        _tcscpy(text, number);
+    Static_SetText(ctrl, text);
+}
+
 CImgPropDialog::CImgPropDialog(HWND hParent, const PVImageInfo* pvii, const char* comment, int frames)
     : CCommonDialog(HLanguage, DLG_IMGPROP, DLG_IMGPROP, hParent)
 {
@@ -232,16 +251,10 @@ CImgPropDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         }
         Static_SetText(GetDlgItem(HWindow, IDC_IMGPROP_COLORS), s);
 
-        CQuadWord q1(PVII->BytesPerLine * PVII->Height, 0);
-        // encoding-check: allow ansi-template-number - the number is printed by the template's %d (ASCII, not grouped); template and Static_SetText are code page (255)
-        SalamanderGeneral->ExpandPluralString(fmt, sizeof(fmt), LoadStr(IDS_BYTES), 1, &q1);
-        _stprintf(buffer, fmt, PVII->BytesPerLine * PVII->Height);
-        Static_SetText(GetDlgItem(HWindow, IDC_IMGPROP_SIZE), buffer);
-        CQuadWord qFS(PVII->FileSize, 0);
-        // encoding-check: allow ansi-template-number - the number is printed by the template's %d (ASCII, not grouped); template and Static_SetText are code page (255)
-        SalamanderGeneral->ExpandPluralString(fmt, sizeof(fmt), LoadStr(IDS_BYTES), 1, &qFS);
-        _stprintf(buffer, fmt, PVII->FileSize);
-        Static_SetText(GetDlgItem(HWindow, IDC_IMGPROP_FSIZE), buffer);
+        // feature 537: a picture that was recognised but could not be loaded (its header claims
+        // 40000 x 30000 points) is described here too; the engine's rows have 32 bits per point
+        SetByteCount(GetDlgItem(HWindow, IDC_IMGPROP_SIZE), SalImageBytes(PVII->Width, PVII->Height, 32));
+        SetByteCount(GetDlgItem(HWindow, IDC_IMGPROP_FSIZE), PVII->FileSize);
 
         if (PVII->VerDPI)
         {

@@ -1,0 +1,13 @@
+pv537_probe (feature 537)
+Program : D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe
+Date    : 2026-12-23 03:35; ACP 1250; desktop 'tc_probe_13468'; registry key existed True; backup SHA-256 00D5C69D791DF47F84F3575CCEA497DFF1419B102E158F17E3140DE46F1FA385
+
+huge-3600M OPEN   PASS        png_30000x30000.png: [#32770 'Error calling PVW32Cnv.DLL'] [Static id=2477] Not enough memory to process the image. | [Button id=1] OK
+huge-3600M INFO   FAIL        size '-694967296 bytes' (want '3600000000 bytes'), file size '84 bytes' (want '84 bytes')
+huge-3600M END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+over-int   OPEN   FAIL        tif_2415919104x1.tif: [#32770 'PictView Error'] [Static id=2477] Could not open file C:\Users\pavel\AppData\Local\Temp\tc537p\fix\tif_2415919104x1.tif: The image file is damaged or has an unknown structure. | [Button id=1] OK
+over-int   INFO   FAIL        Image Information did not open
+over-int   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+Registry: restored; identical=True; SHA-256 before 00D5C69D791DF47F84F3575CCEA497DFF1419B102E158F17E3140DE46F1FA385 / after 00D5C69D791DF47F84F3575CCEA497DFF1419B102E158F17E3140DE46F1FA385
+
+Rows: PASS 3, FAIL 3, NOT DRIVEN 0. Left running: 0; fixture removed: True; registry restored+identical: True

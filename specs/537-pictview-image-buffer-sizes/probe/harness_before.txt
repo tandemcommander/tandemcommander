@@ -1,0 +1,21 @@
+INFO  AllocDib 23170 x 23170 (2147395600 bytes, low 32 bits 2147395600): allocated
+INFO  AllocDib 23171 x 23171 (2147580964 bytes, low 32 bits 2147580964): refused
+INFO  AllocDib 32768 x 32767 (4294836224 bytes, low 32 bits 4294836224): refused
+INFO  AllocDib 32768 x 32768 (4294967296 bytes, low 32 bits 0): refused
+INFO  AllocDib 40000 x 30000 (4800000000 bytes, low 32 bits 505032704): refused
+INFO  AllocDib 65536 x 16385 (4295229440 bytes, low 32 bits 262144): refused
+INFO  AllocDib 1073741840 x 1 (4294967360 bytes, low 32 bits 64): refused
+INFO  AllocDib 1073741825 x 4 (17179869200 bytes, low 32 bits 16): refused
+INFO  AllocDib 2147483649 x 1 (8589934596 bytes, low 32 bits 4): refused
+INFO  AllocDib 1 x 2147483649 (8589934596 bytes, low 32 bits 4): refused
+PASS  source 64 x 64  code 0, codec asked 1, stride 256, size 16384 (true 16384)
+PASS  source 65536 x 16385  code -3, codec asked 0, stride 0, size 0 (true 4295229440)
+PASS  source 40000 x 30000  code -3, codec asked 0, stride 0, size 0 (true 4800000000)
+PASS  source 1073741840 x 1  code -3, codec asked 0, stride 0, size 0 (true 4294967360)
+PASS  source 2147483649 x 1  code -3, codec asked 0, stride 0, size 0 (true 8589934596)
+PASS  source 1 x 2147483649  code -3, codec asked 0, stride 0, size 0 (true 8589934596)
+PASS  reduced 64 x 64 32bpp  code 0, codec asked 1, stride 256, size 16384 (true 16384)
+FAIL  reduced 65536 x 16385 32bpp  code 94, codec asked 1, stride 262144, size 262144 (true 4295229440)
+FAIL  reduced 268435472 x 8 128bpp  code 94, codec asked 1, stride 256, size 2048 (true 34359740416)
+FAIL  reduced 32768 x 16385 128bpp  code 94, codec asked 1, stride 524288, size 524288 (true 8590458880)
+3 FAIL

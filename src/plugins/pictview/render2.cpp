@@ -12,6 +12,7 @@
 #include "pictview.rh"
 #include "pictview.rh2"
 #include "lang/lang.rh"
+#include "../../common/salimagebuf.h" // feature 537
 
 //****************************************************************************
 //
@@ -302,15 +303,8 @@ PVCODE CRendererWindow::InitiatePageLoad(void)
         memcpy(&pvii, &pviiNew, sizeof(PVImageInfo));
 
         DuplicateComment(); // automatically frees the old comment
-        XStretchedRange = XRange = max(1, pvii.Width);
-        if (pvii.HorDPI && pvii.VerDPI)
-        {
-            YRange = pvii.Height * pvii.HorDPI / pvii.VerDPI;
-        }
-        else
-        {
-            YRange = pvii.Height;
-        }
+        XStretchedRange = XRange = SalImageShownWidth(pvii.Width); // feature 537
+        YRange = SalImageShownHeight(pvii.Height, pvii.HorDPI, pvii.VerDPI);
         YStretchedRange = YRange;
         ZoomFactor = ZOOM_SCALE_FACTOR;
         ZoomIndex = 0;

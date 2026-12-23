@@ -12,6 +12,7 @@
 #include "lang/lang.rh"
 #include "../../common/salsafereplace.h" // feature 105: replace only by a complete file
 #include "../../common/saljpegkeep.h"    // feature 132: ... that is still the user's picture
+#include "../../common/salimagebuf.h"    // feature 537: the megapixel limit
 
 // Salamander-proprietary flag for super-fast low-quality JPEG-decompression
 
@@ -1183,7 +1184,7 @@ BOOL CPluginInterfaceForThumbLoader::LoadThumbnail(LPCTSTR filename, int thumbWi
         free(thumbData);
         return FALSE; // probably not a bitmap
     }
-    if (pvii.Height * pvii.Width > G.MaxThumbImgSize * 1024 * 1024)
+    if (SalImageOverMegapixels(pvii.Width, pvii.Height, G.MaxThumbImgSize))
     {
         // image too large and presumably thumbnailing it would take too much time
         free(thumbData);

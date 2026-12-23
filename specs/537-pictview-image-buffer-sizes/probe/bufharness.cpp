@@ -15,6 +15,7 @@
 #undef UINT32
 #endif
 
+#include <type_traits>
 #include WICENGINE_CPP
 
 CPVW32DLL PVW32DLL;
@@ -134,11 +135,24 @@ public:
     }
 };
 
+// AllocDib before 537: (img, int, int); since 537 it gives the sizes too
+template <class F>
+static BOOL CallAllocDib(F f, CWicImage* img, UINT w, UINT h)
+{
+    if constexpr (std::is_invocable_v<F, CWicImage*, int, int>)
+        return f(img, (int)w, (int)h);
+    else
+    {
+        UINT stride, size;
+        return f(img, w, h, &stride, &size);
+    }
+}
+
 static void DibRow(UINT w, UINT h)
 {
     CWicImage img;
     memset(&img, 0, sizeof(img));
-    BOOL ok = AllocDib(&img, (int)w, (int)h);
+    BOOL ok = CallAllocDib(AllocDib, &img, w, h);
     printf("INFO  AllocDib %u x %u (%llu bytes, low 32 bits %u): %s\n", w, h, (ULONGLONG)w * h * 4,
            (UINT)(w * 4 * h), ok ? "allocated" : "refused");
     FreeDib(&img);

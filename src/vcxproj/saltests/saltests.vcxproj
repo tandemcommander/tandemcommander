@@ -182,6 +182,8 @@
     </ClInclude>
     <ClInclude Include="..\..\common\salpvpixel.h">
     </ClInclude>
+    <ClInclude Include="..\..\common\salimagebuf.h">
+    </ClInclude>
     <ClInclude Include="..\..\common\salcacheedit.h">
     </ClInclude>
     <ClInclude Include="..\..\common\salzipmember.h">
