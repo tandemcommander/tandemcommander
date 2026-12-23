@@ -64,7 +64,7 @@ item: 120, 376 (client DC), 511, 512 (window DC), 514, and three capture librari
 |---|---|
 | `probe/capture543_probe.ps1` on the hidden desktop | 0 failed rows (`probe/result_after.txt`); its control rows without the helper show the leak |
 | 511 probe, `-Only pvonly` and `-Only dlg`, both themes | `ROWS: 0 FAIL` twice; 22 and 54 pictures, `--images` 0 to look at; looked at; registry restored, identical |
-| 512 probes, `dark512_core -Only viewer`, `dark512_plugins -Only codeview`, Dark | 29 + 26 pictures, 0 NOT DRIVEN, looked at: what the window does not paint is grey (the client of Code View's window surface showed the real screen before) |
+| 512 probes, `dark512_core -Only viewer`, `dark512_plugins -Only codeview`, Dark | 29 + 26 pictures, 0 NOT DRIVEN, looked at: what the window does not paint is grey, the frame included |
 | the converted scripts and `tools/regression/native.cs` | parse and compile, 0 bad; 071, 081, 120, 376, 514, 124, 416, 449 and the regression suite were not run live |
 | `tools/test_check_probe_captures.py` | 8 tests OK |
 | `tools/check_probe_captures.py` | 0 findings; 34 old scripts, 80 places; runs inside `build.cmd` |
