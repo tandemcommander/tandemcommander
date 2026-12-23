@@ -1,0 +1,93 @@
+dpi536_probe new5; theme default; 2026-12-23 02:22
+MAIN       AWARE  PASS        window 2, process default 1
+GEO MAIN ReBarWindow32#0 (0,0) 1751x77
+GEO MAIN WinLib Universal Window2#0 (11,53) 1738x22
+GEO MAIN WinLib Universal Window2#0 (884,28) 865x22
+GEO MAIN WinLib Universal Window2#0 (11,27) 858x24
+GEO MAIN WinLib Universal Window2#0 (11,2) 1738x23
+GEO MAIN WinLib Universal Window2#0 (1,77) 873x985
+GEO MAIN WinLib Universal Window2#951 (1,1042) 873x20
+GEO MAIN WinLib Universal Window2#952 (1,106) 873x23
+GEO MAIN WinLib Universal Window2#0 (1,106) 33x23
+GEO MAIN SalamanderItemsBox#950 (1,129) 873x913
+GEO MAIN WinLib Universal Window2#0 (2,1024) 871x17
+GEO MAIN ScrollBar#0 (2,1024) 854x17
+GEO MAIN ScrollBar#0 (856,130) 17x894
+GEO MAIN WinLib Universal Window2#0 (2,130) 854x19
+GEO MAIN WinLib Universal Window2#958 (1,77) 873x29
+GEO MAIN WinLib Universal Window2#0 (877,77) 873x985
+GEO MAIN WinLib Universal Window2#951 (877,1042) 873x20
+GEO MAIN WinLib Universal Window2#952 (877,106) 873x23
+GEO MAIN WinLib Universal Window2#0 (877,106) 33x23
+GEO MAIN SalamanderItemsBox#950 (877,129) 873x913
+GEO MAIN WinLib Universal Window2#0 (878,1024) 871x17
+GEO MAIN ScrollBar#0 (878,1024) 854x17
+GEO MAIN ScrollBar#0 (1732,130) 17x894
+GEO MAIN WinLib Universal Window2#0 (878,130) 854x19
+GEO MAIN WinLib Universal Window2#958 (877,77) 873x29
+GEO MAIN WinLib Universal Window2#0 (1,1087) 1749x21
+GEO MAIN ComboBox#955 (0,1064) 1751x23
+GEO MAIN Edit#1001 (270,1068) 1461x15
+GEO MAIN Static#957 (4,1068) 266x15
+GEO MAIN bars ComboBox=23; Edit=15; ReBarWindow32=77; WinLib Universal Window2=22,22,24,23,985,20,23,23,17,19,29,985,20,23,23,17,19,29,21
+BARS MAIN 96  ComboBox=23; Edit=15; ReBarWindow32=77; WinLib Universal Window2=22,22,24,23,985,20,23,23,17,19,29,985,20,23,23,17,19,29,21
+BARS MAIN 144 ComboBox=33; Edit=25; ReBarWindow32=104; WinLib Universal Window2=31,31,32,33,823,30,33,33,26,29,44,823,30,33,33,26,29,44,31
+MAIN       TO144  PASS        sent ok; wanted (382,140)-(1972,1172), window (382,140)-(1972,1172); sizes grew True
+MAIN       BACK   PASS        from 144: 30 children, differences 0 
+BARS MAIN 192 ComboBox=40; Edit=32; ReBarWindow32=126; WinLib Universal Window2=38,38,40,40,329,37,40,40,34,36,56,329,37,40,40,34,36,56,38
+MAIN       TO192  PASS        sent ok; wanted (382,140)-(1266,714), window (382,140)-(1266,714); sizes grew True
+MAIN       BACK2  PASS        30 children, from 192: differences over 1 px 0 
+FIND       AWARE  PASS        window 2, process default 1
+GEO FIND Static#2518 (0,22) 1076x2
+GEO FIND Static#1150 (9,36) 42x13
+GEO FIND ComboBox#2505 (92,33) 893x21
+GEO FIND Edit#1001 (95,36) 870x15
+GEO FIND Button#1 (992,31) 75x23
+GEO FIND Static#1151 (9,65) 42x13
+GEO FIND ComboBox#2501 (92,62) 893x21
+GEO FIND Edit#1001 (95,65) 870x15
+GEO FIND Button#2502 (992,60) 75x23
+GEO FIND Button#2503 (92,89) 131x20
+GEO FIND Button#2508 (9,112) 109x20
+GEO FIND Static#2519 (121,122) 946x2
+GEO FIND Static#2520 (9,141) 62x13
+GEO FIND ComboBox#2504 (92,138) 950x21
+GEO FIND Edit#1001 (95,141) 927x15
+GEO FIND Button#2523 (1049,138) 18x21
+GEO FIND Button#2516 (92,166) 90x20
+GEO FIND Button#2515 (225,166) 90x20
+GEO FIND Button#2514 (92,185) 90x20
+GEO FIND Button#2513 (225,185) 114x20
+GEO FIND Button#2506 (9,219) 75x23
+GEO FIND Edit#2507 (92,221) 975x21
+GEO FIND Static#2512 (9,251) 1058x24
+GEO FIND WinLib Universal Window2#0 (10,252) 234x22
+GEO FIND SysListView32#2510 (9,275) 1058x474
+GEO FIND SysHeader32#0 (11,277) 1054x24
+GEO FIND msctls_statusbar32#2517 (0,749) 1076x23
+GEO FIND WinLib Universal Window2#0 (0,-1) 1076x23
+GEO FIND bars ComboBox=21,21,21; Edit=15,15,15,21; WinLib Universal Window2=22,23
+BARS FIND 96  ComboBox=21,21,21; Edit=15,15,15,21; WinLib Universal Window2=22,23
+BARS FIND 144 ComboBox=29,29,29; Edit=23,23,23,32; WinLib Universal Window2=31,33
+FIND       TO144  PASS        sent ok; wanted (719,308)-(2029,1281), window (719,308)-(2029,1281); sizes grew True
+FIND       BACK   PASS        from 144: 29 children, differences 0 
+BARS FIND 192 ComboBox=35,35,35; Edit=29,29,29,42; WinLib Universal Window2=38,40
+FIND       TO192  PASS        sent ok; wanted (719,308)-(2466,1606), window (719,308)-(2466,1606); sizes grew True
+FIND       BACK2  PASS        29 children, from 192: differences over 1 px 0 
+VIEW Salamander's Viewer Window
+VIEW       AWARE  PASS        window 2, process default 1
+GEO VIEW bars line pitch=15
+BARS VIEW 96  line pitch=15
+BARS VIEW 144 line pitch=23
+VIEW       TO144  PASS        sent ok; wanted (382,140)-(1972,1172), window (382,140)-(1972,1172); sizes grew True
+VIEW       BACK   PASS        from 144: 1 children, differences 0 
+BARS VIEW 192 line pitch=31
+VIEW       TO192  PASS        sent ok; wanted (382,140)-(1266,714), window (382,140)-(1266,714); sizes grew True
+VIEW       BACK2  PASS        1 children, from 192: differences over 1 px 0 
+RUN        END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+START      SAME   PASS        children as after a plain start: differences 0 
+STORE      BASE   PASS        at 96: menu 73, toolbar 871, drives 797, columns 0,0,0,10064,0,0,0,0,0,0,0,0,10064,0,0,0,0,0; at 144: menu 73, toolbar 871, drives 797, columns 0,0,0,10064,0,0,0,0,0,0,0,0,10064,0,0,0,0,0
+START      END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+Registry: restored; identical=True; SHA-256 before 00D5C69D791DF47F84F3575CCEA497DFF1419B102E158F17E3140DE46F1FA385 / after 00D5C69D791DF47F84F3575CCEA497DFF1419B102E158F17E3140DE46F1FA385
+
+Rows: PASS 19, FAIL 0, NOT DRIVEN 0. Left running: 0; fixture removed: True; registry restored+identical: True

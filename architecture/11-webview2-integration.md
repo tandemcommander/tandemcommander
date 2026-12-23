@@ -286,7 +286,11 @@ already been used in the session.
   engine running and a newer one cannot both show a viewer). A window hosting a `CTcWebHost` runs per-monitor v2 on its
   own thread (`TcWebEnterPerMonitorDpiThread`), maps a rectangle from the core
   with `TcWebSystemRectToPerMonitor`, and handles `WM_DPICHANGED`
-  (`TcWebApplyDpiChanged` + its own metrics). The core stays system aware.
+  (`TcWebApplyDpiChanged` + its own metrics). The process default stays system
+  aware (it is what a plug-in's own thread starts in); since feature 536 the
+  core's own window threads are per-monitor v2 too (`SalDpiEnterThread`,
+  `src/saldpi.h`), and the rectangle the core hands to a viewer is still in
+  system coordinates (`SalDpiRectToSystem`), so the mapping above stays.
   Contract: `specs/424-webview-dpi-awareness/contracts/webhost-dpi.md`.
 - **Displaying local content**: prefer mdview's pattern — private virtual
   host + `WebResourceRequested` default-deny interception, navigation

@@ -22,7 +22,7 @@ BARS VIEW 192
 VIEW       TO192  FAIL        sent ok; wanted (382,140)-(3209,1975), window (382,140)-(2149,1287); bars changed False
 RUN        ERROR  FAIL        Cannot bind argument to parameter 'ReferenceObject' because it is null. @ at Drive-Dpi, D:\Projects\tandemcommander\specs\tmp536\probe\dpi536_probe.ps1: line 139
 at <ScriptBlock>, D:\Projects\tandemcommander\specs\tmp536\probe\dpi536_probe.ps1: line 166
-RUN        END    FAIL        exit 0x00000000; alive True; WM_NULL True; stray 1 ([Salamander's Viewer Window 'C:\Users\pavel\AppData\Local\Temp\tc536\files\a.zzz - Viewer'] ); new reports 0
+RUN        END    FAIL        exit 0x00000000; alive True; WM_NULL True; stray 1 ([Salamander's Viewer Window '%USERPROFILE%\AppData\Local\Temp\tc536\files\a.zzz - Viewer'] ); new reports 0
 Registry: restored; identical=True; SHA-256 before 00D5C69D791DF47F84F3575CCEA497DFF1419B102E158F17E3140DE46F1FA385 / after 00D5C69D791DF47F84F3575CCEA497DFF1419B102E158F17E3140DE46F1FA385
 
 Rows: PASS 2, FAIL 11, NOT DRIVEN 0. Left running: 0; fixture removed: True; registry restored+identical: True

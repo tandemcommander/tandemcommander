@@ -144,7 +144,7 @@ try {
     Out ("Date    : {0}; registry key existed {1}; baseline {2}; theme {3}" -f (Get-Date -Format 'yyyy-MM-dd HH:mm'), $existed, $(if ($Before) { $Before } else { '-' }), $(if ($Dark) { 'Dark' } else { 'default' }))
     Out ''
 
-    $id = 0; $before = Reports
+    $id = 0; $reportsBefore = Reports
     try {
         $id = Start-Tc $Files
         [void](Serve $id 10)
@@ -195,7 +195,7 @@ try {
         }
     }
     catch { Row 'RUN' 'ERROR' 'FAIL' ($_.Exception.Message + ' @ ' + $_.ScriptStackTrace) }
-    finally { if ($id) { End-Row 'RUN' $id $null $before } }
+    finally { if ($id) { End-Row 'RUN' $id $null $reportsBefore } }
 }
 catch { Out ('PROBE ERROR: ' + $_.Exception.Message + ' @ ' + $_.ScriptStackTrace) }
 finally {
