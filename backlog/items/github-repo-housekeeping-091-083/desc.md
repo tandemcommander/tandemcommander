@@ -7,7 +7,7 @@ area: build-release
 source: leftover:091
 who: person
 created: 2026-10-01
-updated: 2026-10-17
+updated: 2026-12-23
 verified: -
 effort: S
 feature: -
@@ -37,9 +37,11 @@ PRIVACY.md is a public claim referenced by winget - change it in the same change
 ## Steps
 
 - [ ] Run each of the four workflows once on GitHub (a real run after the Node 24 bump of 091)
-- [ ] Enable GitHub private vulnerability reporting on the repository
-- [ ] Settle the second contact line of PRIVACY.md (083)
+- [x] Enable GitHub private vulnerability reporting on the repository
+- [x] Settle the second contact line of PRIVACY.md (083)
 
 ## Log
 
 - 2026-10-17 — migrated from specs/NEXT-WORK.md header and §B (person steps) (feature 242)
+- 2026-12-23 — step 2 done
+- 2026-12-23 — step 3 done

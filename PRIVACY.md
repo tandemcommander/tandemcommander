@@ -743,6 +743,11 @@ Questions about privacy can be asked in the project's issue tracker:
 <https://github.com/tandemcommander/tandemcommander/issues>. Issues there are
 public, so please do not include passwords or other personal information.
 
+To report a security vulnerability, or anything you would rather not discuss
+in public, use the private report form:
+<https://github.com/tandemcommander/tandemcommander/security/advisories/new>.
+Only the project's maintainers see such a report (see `SECURITY.md`).
+
 Changes to this statement can be followed in the history of this file in the
 project's repository.
 
