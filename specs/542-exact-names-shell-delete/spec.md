@@ -38,6 +38,9 @@ programs and Explorer read `twin.` as `twin` - another item when both exist. In 
 - Q: Selected items that themselves have an altered name, deleted to the Recycle Bin? → A: refused with the message of feature 518 as today; it advises Shift+Delete, which now works (autonomous run: conservative)
 - Q: May Copy, Move or Rename give a new name ending with a dot or a space? → A: no, a new name is refused as today; only a name kept from the source is written (autonomous run: item, "under its own name"; conservative)
 - Q: A drive that itself drops the dot or space (some file systems)? → A: before a file with such a name is read, replaced or deleted, the program checks that the drive returns exactly that name; if not, the file is refused as today (autonomous run: conservative, never another item)
+- Q: After the user agreed to delete a list of items permanently, does the program ask again? → A: only what its own permanent delete asks anyway (hidden and system files and folders, by the user's settings); the "folder is not empty" question is left out, because the user has just agreed to it (autonomous run: conservative)
+- Q: How does the permanent delete show itself? → A: in the program's own progress window; in the panel as every permanent delete there, in the Find window it is waited for, so that the list then shows only what is still there (autonomous run: item, existing behaviour)
+- Q: Folders of very many files: must the check for altered names finish before the delete starts? → A: it is limited; a folder too large to be checked goes to the Recycle Bin as today (autonomous run: conservative)
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -87,6 +90,7 @@ The user deletes a folder the Recycle Bin refuses and answers Yes to "Do you wan
 - A selection mixing ordinary and altered names is judged as a whole for the menu; in a drag each item has its own form.
 - A target drive that drops the trailing dot: the file is refused, an existing `dot` there is never replaced or deleted.
 - A locked, protected or read-only file inside a folder being permanently deleted: the program's own questions apply.
+- A hidden or system folder inside, answered No: it stays, with the folders above it, without an error.
 - Cancel in the permanent delete: what was not reached stays; the Find window lists only what still exists.
 - Paths of more than 260 characters and network paths take part in all of this.
 
